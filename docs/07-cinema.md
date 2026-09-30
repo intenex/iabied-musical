@@ -36,6 +36,7 @@ See `docs/img/quality-gap.jpg`: take-1 frames on the left, the reference on the 
 5. **Sync.** Anything the voice triggers keys off aligned **word times** (`clock.linesIn(id)[i].words[j].t0`), not bars. Beat-driven motion uses the clock (`clock.T(bar, beat)`, `clock.audio.kickP(t)`).
 6. **Motion craft.** Anticipation, overshoot and overlap (letters stagger 20–40 ms), follow-through. Nothing pops on or off without a transition, except deliberate hard cuts on downbeats.
 7. **One idea at a time, done deeply.** If a line has no strong visual, hold the hero shot and let the camera travel; don't invent a new cheap gag.
+8. **Read-along lyrics, always.** Every sung line is on screen, word-synced, styled into each shot through the section's `lyrics(ctx, t)` hook. See [09-lyrics.md](09-lyrics.md).
 
 ## API (what you build with)
 
@@ -108,3 +109,4 @@ A dev server with HMR runs at `http://127.0.0.1:5178`.
 | Type | overlaid captions | type as architecture: in-space, lit, choreographed, or HUD tracking 3D |
 | Sync | approximate | hits land on word onsets and downbeats |
 | Idea | literal clip-art | the argument made visible in one striking image |
+| Lyrics | missing, late, clashing or unreadable | every line readable as it's sung, integrated into the shot, flashy, never fighting the HUD |
