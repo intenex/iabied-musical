@@ -135,10 +135,12 @@ export const FilmPlayer = forwardRef<PlayerHandle, { film: Film; onState?: (s: P
     const box = useRef<HTMLDivElement>(null);
     const [portrait, setPortrait] = useState(false);
     const [err, setErr] = useState<string | null>(null);
+    const [useFallback, setUseFallback] = useState(false);
     const st = useRef<PlayerState>({ t: 0, duration: 1, playing: false, sections: [], ready: false });
     const cbs = useRef({ onState, onEnded });
     cbs.current = { onState, onEnded };
-    const src = portrait && film.portrait ? film.portrait : film.landscape;
+    const set = useFallback && film.fallback ? film.fallback : film;
+    const src = portrait && set.portrait ? set.portrait : set.landscape;
 
     useImperativeHandle(ref, () => ({
       play: () => void vid.current?.play().catch(() => {}),
@@ -209,12 +211,37 @@ export const FilmPlayer = forwardRef<PlayerHandle, { film: Film; onState?: (s: P
         } else if (autoPlay) v.play().catch(() => {});
       };
       const end = () => cbs.current.onEnded?.();
-      const fail = () => setErr('film unavailable');
+      const fail = () => {
+        if (!useFallback && film.fallback) {
+          resume.current = { t: st.current.t, playing: st.current.playing };
+          setUseFallback(true);
+        } else setErr('film unavailable');
+      };
       v.addEventListener('loadedmetadata', meta);
       v.addEventListener('ended', end);
       v.addEventListener('error', fail);
+      // HLS: Safari plays it natively, everything else through hls.js (adaptive 480p-1080p)
+      let hls: { destroy(): void } | null = null;
+      let dead = false;
+      if (src.endsWith('.m3u8') && !v.canPlayType('application/vnd.apple.mpegurl')) {
+        import('hls.js').then(({ default: Hls }) => {
+          if (dead) return;
+          if (!Hls.isSupported()) return fail();
+          const h = new Hls({ capLevelToPlayerSize: true, maxBufferLength: 20 });
+          h.on(Hls.Events.ERROR, (_e, data) => {
+            if (data.fatal) fail();
+          });
+          h.loadSource(src);
+          h.attachMedia(v);
+          hls = h;
+        });
+      } else {
+        v.src = src;
+      }
       tick();
       return () => {
+        dead = true;
+        hls?.destroy();
         cancelAnimationFrame(raf);
         v.removeEventListener('loadedmetadata', meta);
         v.removeEventListener('ended', end);
@@ -227,7 +254,6 @@ export const FilmPlayer = forwardRef<PlayerHandle, { film: Film; onState?: (s: P
         <video
           ref={vid}
           key={src}
-          src={src}
           playsInline
           preload="auto"
           className="video"

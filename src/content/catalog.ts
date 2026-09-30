@@ -38,10 +38,12 @@ export interface Song {
 }
 
 export interface Film {
-  /** 16:9 cut */
+  /** 16:9 cut (an .m3u8 HLS stream or an .mp4) */
   landscape: string;
   /** 9:16 cut, shown when the frame is taller than wide */
   portrait?: string;
+  /** progressive MP4 fallbacks if the stream fails */
+  fallback?: { landscape: string; portrait?: string };
   /** score-bearing video id, for section markers on the timeline */
   score?: string;
 }
@@ -96,7 +98,12 @@ export const SONGS: Song[] = [
     hook: "We didn't build it, we grew it.",
     genre: 'Dark electropop / hyperpop', engines: ['SIGNAL', 'LATTICE', 'GLOW'], minutes: 3.5,
     claims: ['C2'], dependsOn: ['and-yet'], video: 'grown-not-crafted',
-    film: { landscape: '/films/grown-not-crafted-720p.mp4', portrait: '/films/grown-not-crafted-720x1280.mp4', score: 'grown-3d' },
+    film: {
+      landscape: 'https://iabied-films.pages.dev/grown-not-crafted/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/grown-not-crafted/portrait/master.m3u8',
+      fallback: { landscape: '/films/grown-not-crafted-720p.mp4', portrait: '/films/grown-not-crafted-720x1280.mp4' },
+      score: 'grown-3d',
+    },
     exits: [
       { label: "It's still just predicting text. It doesn't want anything.", to: 'go-hard' },
       { label: "Then we'll just train it to be nice.", to: 'ice-cream' },

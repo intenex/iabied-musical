@@ -31,7 +31,9 @@
 1. Build the render bundle from a clean checkout of the commit you're shipping, so HMR from ongoing work can't disturb it. A git worktree works well: `vite build --outDir out/dist-rc`, then `vite preview --outDir out/dist-rc --port 5180`.
 2. Render both aspects, for example `npx tsx render/render.ts --video grown-3d --workers 2 --w 1920 --h 1080 --base http://127.0.0.1:5180 --crf 20 --maxrate 16M --audio public/audio/<id>.m4a --out out/<id>_final_1920x1080.mp4`, and the same with `--w 1080 --h 1920`. On an M-series Mac a 3:46 song takes 10–20 minutes per aspect.
 3. Phone cuts under 30 MB (for messaging): `bash render/phone.sh out/<file>.mp4 <highlight_start> 45`.
-4. Site cuts: 1280×720 and 720×1280 H.264 at about 1.2 Mbps go in `public/films/` (gitignored; regenerate from the renders). The song's catalog entry points at them (`film: { landscape, portrait, score }`). The theater plays the film and picks the vertical cut when the frame is taller than wide. The free Vercel plan caps a CLI deploy at 100 MB, so full-quality 1080p needs external video hosting.
+4. **Streaming (free, full quality): Cloudflare Pages.** `bash render/hls.sh <landscape.mp4> <portrait.mp4> out/films-site/<id>` packages adaptive HLS (1080p/720p/480p, 4 s fMP4 segments, all under Pages' 25 MiB per-file cap, with a `_headers` file for CORS and content types). Then `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main`. The streams live at `https://iabied-films.pages.dev/<id>/{landscape,portrait}/master.m3u8`. Pages bandwidth is free and unlimited.
+5. **Fallback cuts:** 1280×720 and 720×1280 H.264 at about 1.2 Mbps go in `public/films/` (gitignored; regenerate from the renders) and deploy with the site.
+6. **Catalog:** `film: { landscape, portrait, fallback, score }` on the song. The theater streams the film (native HLS in Safari, hls.js elsewhere), picks the vertical cut when the frame is taller than wide, and falls back to the MP4s if the stream fails.
 
 ## Mixed media (next experiment)
 
