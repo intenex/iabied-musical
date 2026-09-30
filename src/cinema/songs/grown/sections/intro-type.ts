@@ -32,6 +32,11 @@ export function typeMaterial(o: { hatch?: number; faceGain?: number } = {}) {
       uEmisCol: { value: new THREE.Vector3(0.24, 0.48, 1.0) },
       uOpacity: { value: 1 },
       uSolid: { value: 0 },
+      /** a backlight: direction toward it (world) and colour; rims the silhouette */
+      uBackDir: { value: new THREE.Vector3(0, 1, -1).normalize() },
+      uBackCol: { value: new THREE.Vector3(0, 0, 0) },
+      /** the reveal seam: width, intensity */
+      uSeam: { value: new THREE.Vector2(0.06, 3.0) },
     },
     vertexShader: /* glsl */ `
       varying vec3 vW; varying vec3 vN; varying vec3 vO; varying vec3 vON;
@@ -49,6 +54,7 @@ export function typeMaterial(o: { hatch?: number; faceGain?: number } = {}) {
       uniform vec3 uKeyDir, uKeyCol, uCrackO, uEmisCol;
       uniform vec4 uKeyPos;
       uniform float uLampAmt, uHatch, uFace, uGlow, uRed, uCrack, uReveal, uRevealT, uEmissive, uOpacity, uSolid;
+      uniform vec3 uBackDir, uBackCol; uniform vec2 uSeam;
       uniform vec4 uRevealSpan;
       varying vec3 vW; varying vec3 vN; varying vec3 vO; varying vec3 vON;
       ${NOISE}
@@ -70,9 +76,11 @@ export function typeMaterial(o: { hatch?: number; faceGain?: number } = {}) {
         float span = clamp((vW.x - uRevealSpan.x) / max(1e-3, uRevealSpan.y - uRevealSpan.x), 0.0, 1.0);
         float nz = vnoise(vW * 0.35 + 3.0) * 0.35 + vnoise(vW * 2.1) * 0.15;
         float thr = span * 0.7 + nz;
-        float rev = uReveal * 1.3 - thr;
+        // at uReveal = 1 every fragment is past the seam and its afterglow
+        float rev = uReveal * (1.25 + 5.0 * uSeam.x) - thr;
         if (rev < 0.0) discard;
-        float seam = 1.0 - smoothstep(0.0, 0.06, rev);
+        float seam = 1.0 - smoothstep(0.0, uSeam.x, rev);
+        float after = 1.0 - smoothstep(0.0, uSeam.x * 5.0, rev);
 
         vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
         vec3 V = normalize(cameraPosition - vW);
@@ -100,8 +108,12 @@ export function typeMaterial(o: { hatch?: number; faceGain?: number } = {}) {
         col += uKeyCol * pow(max(dot(n, H), 0.0), 60.0) * (0.3 + 1.6 * bevel);
         float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0);
         col += uRimCol * rim * 0.45;
+        // the backlight: a hard rim on every edge that turns toward it, a wash on the sides
+        float bk = clamp(dot(n, uBackDir), 0.0, 1.0);
+        float edgeRim = pow(1.0 - max(dot(n, V), 0.0), 1.6) * (0.25 + 0.75 * bk);
+        col += uBackCol * (edgeRim * (0.6 + 1.4 * bevel) + bk * (1.0 - face) * 0.35);
         // Cherenkov from within the seams and behind the reveal front
-        col += uEmisCol * (uGlow * (1.0 - face) * 0.4 + seam * 3.0 + uEmissive);
+        col += uEmisCol * (uGlow * (1.0 - face) * 0.4 + seam * uSeam.y + after * uSeam.y * 0.12 + uEmissive);
         // red takeover + cracks
         if (uRed > 0.0) {
           col = mix(col, red * (0.05 + 0.9 * light.r * (0.2 + 0.8 * fh * face) + rim * 0.5), uRed * 0.85);

@@ -28,6 +28,7 @@ let body: TypewriterBody;
 let paper: Paper;
 let inst: Instrument;
 let title: Title;
+let backGlow: THREE.Mesh;
 let dust: Dust;
 const atmo = new Atmosphere();
 let strikes: Strike[] = [];
@@ -145,7 +146,7 @@ function camC(t: number, P0x: THREE.Vector3, portrait: boolean): Cam {
 }
 
 function titleLayout(portrait: boolean) {
-  const S = portrait ? 25 : 42;
+  const S = portrait ? 29 : 42;
   return [
     { text: 'GROWN,', size: S, y: S * 0.12 },
     { text: 'NOT CRAFTED', size: S * 0.38, y: -S * 0.42, spacing: 0.08 },
@@ -190,11 +191,33 @@ const section: CinemaSection = {
     titleQ = new THREE.Quaternion().setFromRotationMatrix(m);
     title.group.position.copy(titleCenter);
     title.group.quaternion.copy(titleQ);
+    // the backlight's bloom in the haze behind the letters (a soft elongated glow card)
+    {
+      const cv = document.createElement('canvas');
+      cv.width = 256;
+      cv.height = 256;
+      const c = cv.getContext('2d')!;
+      const gr = c.createRadialGradient(128, 128, 0, 128, 128, 127);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.15, 'rgba(255,255,255,0.6)');
+      gr.addColorStop(0.4, 'rgba(255,255,255,0.16)');
+      gr.addColorStop(0.7, 'rgba(255,255,255,0.03)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gr;
+      c.fillRect(0, 0, 256, 256);
+      const tex = new THREE.CanvasTexture(cv);
+      const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(0, 0, 0) });
+      backGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m);
+      backGlow.scale.set(title.width * 2.0, title.width * 0.95, 1);
+      backGlow.position.copy(new THREE.Vector3(0, portrait ? 6 : 4, -26).applyQuaternion(titleQ).add(titleCenter));
+      backGlow.quaternion.copy(titleQ);
+      backGlow.renderOrder = -5;
+    }
     dust = new Dust(ctx.cin.lensUniforms, 700, new THREE.Vector3(60, 30, 60), new THREE.Color(1.0, 0.82, 0.6));
     dust.mat.uniforms.uScale.value = 0.18;
     dust.mat.uniforms.uRise.value = 0.3;
     dust.mat.uniforms.uAmt.value = 0.35;
-    ctx.group.add(atmo.mesh, tw.group, paper.group, inst.group, title.group, title.swarm, dust.points);
+    ctx.group.add(atmo.mesh, tw.group, paper.group, inst.group, backGlow, title.group, title.swarm, dust.points);
   },
 
   prepare(ctx, t) {
@@ -211,8 +234,12 @@ const section: CinemaSection = {
     atmo.update(t);
     atmo.mat.uniforms.uTop.value.setRGB(0.004, 0.0035, 0.003);
     atmo.mat.uniforms.uBottom.value.setRGB(0.001, 0.001, 0.0012);
-    atmo.mat.uniforms.uGlowCol.value.setRGB(0.02, 0.016, 0.014);
-    atmo.mat.uniforms.uGlowDir.value.set(0.05, 0.06, -1).normalize();
+    // behind the title: the backlight's glow in the haze
+    const kT = smooth(seg(t, T_D + 0.3, T_D + 1.8));
+    atmo.mat.uniforms.uGlowCol.value.setRGB(lerp(0.02, 0.003, kT), lerp(0.016, 0.006, kT), lerp(0.014, 0.018, kT));
+    (backGlow.material as THREE.MeshBasicMaterial).color.setRGB(0.035, 0.08, 0.26).multiplyScalar(kT * (1 - seg(t, tEnd - 0.03, tEnd)));
+    backGlow.visible = kT > 0.001;
+    if (camCEnd) atmo.mat.uniforms.uGlowDir.value.copy(titleCenter.clone().add(new THREE.Vector3(0, 8, 0)).sub(camCEnd.pos).normalize()).lerp(new THREE.Vector3(0.05, 0.06, -1).normalize(), 1 - kT).normalize();
     atmo.mat.uniforms.uMurk.value = 0.4;
     dust.update(t);
 
@@ -239,7 +266,7 @@ const section: CinemaSection = {
       lamp.uLampDir.value.copy(aim.sub(lamp.uLampPos.value).normalize());
       lamp.uLampRange.value = lerp(30, 90, open);
       lamp.uLampCone.value.set(Math.cos(lerp(0.012, 0.3, open)), Math.cos(lerp(0.12, 0.85, open)));
-      lamp.uLampCol.value.set(1.0, 0.8, 0.58).multiplyScalar(4.8 * warm * lerp(1, 0.66, open));
+      lamp.uLampCol.value.set(1.0, 0.8, 0.58).multiplyScalar(4.8 * warm * lerp(1, 0.66, open) * (1 - 0.72 * smooth(seg(t, T_D + 0.4, T_D + 1.8))));
     }
     lamp.uAmb.value.set(0.006, 0.007, 0.01).multiplyScalar(1 + 5 * open);
     // the page bounces warm light back at the metal (toward the typist side and up)
@@ -290,25 +317,36 @@ const section: CinemaSection = {
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(titleQ);
     tm.uRevealSpan.value.set(titleCenter.x - hw * Math.abs(right.x), titleCenter.x + hw * Math.abs(right.x), 0, 0);
     // a warm key hung up and left of the title: light falls off across the letters
-    const kp = new THREE.Vector3(-150, 70, 110).applyQuaternion(titleQ).add(titleCenter);
-    tm.uKeyPos.value.set(kp.x, kp.y, kp.z, 150);
-    tm.uKeyCol.value.set(1.0, 0.86, 0.68).multiplyScalar(portrait ? 2.2 : 1.7);
-    tm.uGlow.value = 0.6;
+    const kp = new THREE.Vector3(-120, 80, 95).applyQuaternion(titleQ).add(titleCenter);
+    tm.uKeyPos.value.set(kp.x, kp.y, kp.z, 130);
+    tm.uKeyCol.value.set(1.0, 0.86, 0.68).multiplyScalar(portrait ? 3.0 : 2.5);
+    tm.uGlow.value = 0.35;
+    // a hard Cherenkov backlight from behind and above: separates the type from the dark
+    tm.uBackDir.value.copy(new THREE.Vector3(0.25, 0.85, -0.9).applyQuaternion(titleQ).normalize());
+    tm.uBackCol.value.set(0.3, 0.55, 1.2).multiplyScalar(2.2 * smooth(seg(t, T_D + 0.6, T_D + 1.6)));
+    tm.uSeam.value.set(0.16, 8.0);
 
     // ---------------------------------------------------------------- camera
     let cam: Cam;
     if (t < tB) {
-      // A: looking down into the basket: the sunburst of bars converging on the print point,
-      // the page glowing above it; the camera tilts forward as the lamp warms
-      const u = seg(t, 0.2, tB);
+      // A: a slow arc across the basket as the lamp warms: the sunburst of bars sweeps past
+      // under the camera and the focus runs along the bars toward the print point
+      const u = seg(t, 0.15, tB + 0.05);
       const e = easeInOutCubic(u);
       const S = P0.clone().add(new THREE.Vector3(cx, -6.2, 0.4));
-      const pk = portrait ? 1.35 : 1;
-      const pos = S.clone().add(new THREE.Vector3(0.3, 25, 2.2).lerp(new THREE.Vector3(1.6, 17.5, 8.8), e).multiplyScalar(pk));
-      const tgt = S.clone().add(new THREE.Vector3(0.3, 0, 2.3).lerp(new THREE.Vector3(0.8, 1.0, 1.4), e));
+      const pk = portrait ? 1.3 : 1;
+      const C = S.clone().add(new THREE.Vector3(0, 0.6, 3.2));
+      const az = lerp(-0.95, -0.28, e);
+      const el = lerp(1.08, 0.9, e);
+      const R = lerp(20, 15, e) * pk;
+      const pos = C.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(el) * R, Math.sin(el) * R, Math.cos(az) * Math.cos(el) * R));
+      const tgt = C.clone().lerp(P0.clone().setX(P0.x + cx).add(new THREE.Vector3(0, -1.6, 0.6)), 0.25 + 0.25 * e);
       pos.add(shake(t, 0.02, 1));
-      const focusPt = S.clone().add(new THREE.Vector3(0, 0.8, 7.2));
-      cam = { pos, tgt, fov: portrait ? 44 : 34, aperture: 0.1, focus: pos.distanceTo(focusPt) };
+      // focus pulls from the near bars out to the slugs gathered under the print point
+      const fNear = C.clone().add(new THREE.Vector3(Math.sin(az) * 5.5, 0.4, Math.cos(az) * 5.5));
+      const fFar = P0.clone().setX(P0.x + cx).add(new THREE.Vector3(0, -1.2, 0.8));
+      const focus = lerp(pos.distanceTo(fNear), pos.distanceTo(fFar), smooth(seg(u, 0.2, 0.95)));
+      cam = { pos, tgt, fov: portrait ? 44 : 32, aperture: 0.11, focus };
     } else if (t < T_C) {
       // the camera glides after the cursor (a smoothed carriage), while the paper steps under it
       const Ps = P0.clone().setX(P0.x + carriageS(t));
@@ -325,7 +363,7 @@ const section: CinemaSection = {
     } else {
       // D: glide forward over the plain, rising toward the title
       const u = easeInOutCubic(seg(t, T_C1, tEnd + 0.4));
-      const pos = camCEnd.pos.clone().add(new THREE.Vector3(1.5, 5, -38).multiplyScalar(u));
+      const pos = camCEnd.pos.clone().add(new THREE.Vector3(1.5, 6, -52).multiplyScalar(u));
       const k = smooth(seg(t, T_D, T_C1 + 0.8));
       const tgt = camCEnd.tgt.clone().lerp(titleCenter.clone().add(new THREE.Vector3(0, -3, 0)), k);
       pos.add(shake(t, 0.18 * seg(t, T_C1, T_C1 + 0.6), 7));

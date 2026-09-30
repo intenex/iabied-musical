@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
-import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { clamp01, easeInOutCubic, easeOutBack, easeOutExpo, hit, lerp, seg, shake, smooth, spring } from '../../../kit/anim.ts';
 import { glyphAtlas, type GlyphAtlas } from './intro-atlas.ts';
 import { lamp, lampWarm } from './intro-look.ts';
@@ -12,7 +12,7 @@ import { Instrument } from './intro-instrument.ts';
 import { debugCam } from './intro-debug.ts';
 import { LAYERS, Lattice, PITCH_Z, TILE_D, TILE_T, cardBackMaterial } from './v1-lattice.ts';
 import { FlapCard, flapAtlas, type FlapSeq } from './v1-flap.ts';
-import { Beams } from './v1-beams.ts';
+import { NPANE, PANE_H, PG, Panes, Z0 } from './v1-panes.ts';
 
 /**
  * VERSE 1 (9.68–26.66 s): THE LATTICE. The recipe, made visible.
@@ -28,7 +28,7 @@ import { Beams } from './v1-beams.ts';
 
 let atlas: GlyphAtlas;
 let lat: Lattice;
-let beams: Beams;
+let panes: Panes;
 let cards: FlapCard[] = [];
 let digits: THREE.Group[] = [];
 let digitMat: THREE.ShaderMaterial;
@@ -89,7 +89,7 @@ const FLAPS = ['O', 'N', 'C', '15', '14', '03', '7', 'A', '2', '9', 'K', '4', '1
 let flapSeqs: FlapSeq[] = [];
 const GAP = 5.0;
 const TOP = GAP * (LAYERS - 1);
-const OUT = new THREE.Vector3(0, TOP + 6.2, -0.4);
+const OUT = new THREE.Vector3(0, 3.9, Z0 + (NPANE - 1) * PG + 6.5);
 const CANDS = [
   { tok: 'b', p: 0.31 },
   { tok: 'a', p: 0.22 },
@@ -170,54 +170,96 @@ function camAt(t: number, portrait: boolean): Cam {
     return { pos, tgt, fov: lerp(32, 40, e) * fovP, ap: 0.045 * Math.pow(d / 3, 0.5) };
   };
   if (t < Wt.call) return s3(t);
-  // S4: dive into the stack through a column gap, then dolly between sheets
-  const gx = 0.5;
-  const gz = PITCH_Z * 4.5;
-  const yMid = GAP * 2.5;
-  if (t < Wt.mult) {
+  // S4-S6: the glass layers (a 3/4 view of the row of panes)
+  const paneC = (L: number) => new THREE.Vector3(0, 3.6, Z0 + L * PG);
+  const orbit = (tgt: THREE.Vector3, az: number, el: number, d: number) =>
+    tgt.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d));
+  const lead = leadPane(t);
+  const focusOn = (pos: THREE.Vector3, L: number) => pos.distanceTo(paneC(L).add(new THREE.Vector3(0, 0, 0.2)));
+  const tOver = Wt.let + 0.1;
+  const overview = (tt: number) => {
+    // arc from the side (the panes stand apart) round to the front of the stack
+    const u = easeInOutCubic(seg(tt, tOver, Wt.mult - 0.05));
+    const tgt = new THREE.Vector3(0, 3.4, 12).lerp(new THREE.Vector3(-0.8, 3.6, 13), u);
+    const d = lerp(31, 24, u) * pk;
+    const pos = orbit(tgt, lerp(0.95, 0.52, u), lerp(0.36, 0.22, u), d);
+    tgt.y -= 0.3 * u;
+    return { pos, tgt, fov: 40 * fovP, ap: 0.05, focus: pos.distanceTo(paneC(0)) };
+  };
+  if (t < tOver) {
     const a = s3(t);
-    const u = easeInOutCubic(seg(t, Wt.call, Wt.let + 0.1));
-    const dive = new THREE.Vector3(gx, yMid, gz + 1.0);
-    const pos = a.pos.clone().lerp(dive, u);
-    // along the final approach stay in the gap column
-    pos.x = lerp(pos.x, gx, smooth(seg(u, 0.6, 1)));
-    pos.z = lerp(pos.z, gz + 1.0, smooth(seg(u, 0.6, 1)));
-    const dolly = easeInOutCubic(seg(t, Wt.let, Wt.mult));
-    pos.z -= dolly * 1.3;
-    const tgt = a.tgt.clone().lerp(new THREE.Vector3(-1.2, yMid - 1.5, -7.5), u);
-    return { pos, tgt, fov: lerp(40, 44, u) * fovP, ap: lerp(0.2, 0.05, u) };
+    const o = overview(tOver);
+    const k = easeInOutCubic(seg(t, Wt.call, tOver));
+    return { pos: a.pos.clone().lerp(o.pos, k), tgt: a.tgt.clone().lerp(o.tgt, k), fov: lerp(a.fov, o.fov, k), ap: lerp(a.ap, o.ap, k), focus: lerp(a.pos.distanceTo(a.tgt), o.focus, k) };
   }
-  // S5: crane up through the gap with the cascade
-  if (t < Wt.every) {
-    const u = easeInOutCubic(seg(t, Wt.mult + 0.1, Wt.every));
-    const pos = new THREE.Vector3(gx, lerp(yMid, TOP + 3.4, u), gz - 0.3);
-    const tgt = new THREE.Vector3(-1.2, lerp(yMid - 1.5, TOP - 0.6, u), -7.5);
-    return { pos, tgt, fov: 44 * fovP, ap: 0.05 };
+  if (t < Wt.mult - 0.05) return overview(t);
+  // S5: truck alongside the cascade as it runs toward us; focus rides the leading pane
+  const cascEnd = Wt.up + 0.3;
+  const cascade = (tt: number) => {
+    // a calm frame looking into the stack from the front; the light marches toward us and the focus racks with it
+    const u = easeInOutCubic(seg(tt, Wt.mult - 0.05, cascEnd));
+    const tgt = new THREE.Vector3(-0.8, 3.3, 13).lerp(new THREE.Vector3(-0.4, 3.5, 19.5), u);
+    const d = lerp(24, 21.5, u) * pk;
+    const pos = orbit(tgt, lerp(0.52, 0.47, u), 0.22, d);
+    // portrait: tilt down a touch so the stack sits in the middle of the tall frame
+    if (portrait) tgt.y -= 1.8;
+    return { pos, tgt, fov: 40 * fovP, ap: 0.06 };
+  };
+  if (t < cascEnd) {
+    const c = cascade(t);
+    return { ...c, focus: focusOn(c.pos, lead) };
   }
-  // S6: above the top sheet, looking down across it
-  const top = TOP;
-  if (t < Wt.out) {
-    const u = smooth(seg(t, Wt.every, Wt.out));
-    const pos = new THREE.Vector3(lerp(gx, -3.5, u), top + lerp(3.4, 6.8, u), lerp(gz - 0.3, 8.5, u)).multiplyScalar(1);
-    const tgt = new THREE.Vector3(lerp(-1.2, 0, u), top - lerp(0.6, 0.2, u), lerp(-7.5, -3, u));
-    return { pos, tgt, fov: lerp(44, 40, u) * fovP, ap: 0.08 };
-  }
-  // S7: tilt up to the output: the b
+  // S6: face the last pane for the ReLU
+  const relu = (tt: number) => {
+    const c = cascade(cascEnd);
+    const u = smooth(seg(tt, cascEnd - 0.1, Wt.zero - 0.05));
+    const tgt = c.tgt.clone().lerp(paneC(NPANE - 1).add(new THREE.Vector3(0, 0.1, 0)), u);
+    const d = lerp(21.5 * pk, 10.8 * (portrait ? 1.7 : 1), u) - 0.5 * seg(tt, Wt.zero, Wt.out);
+    const pos = orbit(tgt, lerp(0.47, 0.42, u), lerp(0.22, 0.08, u), d);
+    return { pos, tgt, fov: 40 * fovP, ap: lerp(0.06, 0.05, u), focus: lerp(focusOn(pos, Math.round(leadPane(tt))), focusOn(pos, NPANE - 1), u) };
+  };
+  if (t < Wt.out) return relu(t);
+  // S7: pull round to the output: the b pops in front of the stack
+  const bPos = OUT.clone().add(new THREE.Vector3(-2.2 * pk, 0.6, 7.2 * pk));
+  const bTgt = OUT.clone().add(new THREE.Vector3(0.1, 0.2, 0));
   if (t < Wt.wrong) {
+    const r = relu(Wt.out);
     const u = easeInOutCubic(seg(t, Wt.out, Wt.b + 0.2));
-    const pos = new THREE.Vector3(-3.5, top + 6.8, 8.5).lerp(new THREE.Vector3(-2.2 * pk, OUT.y + 0.6, 7.2 * pk), u);
-    const tgt = new THREE.Vector3(0, top - 0.2, -3).lerp(OUT.clone().add(new THREE.Vector3(0.1, 0.2, 0)), u);
+    const pos = r.pos.clone().lerp(bPos, u);
+    pos.y += Math.sin(u * Math.PI) * 1.2;
+    const tgt = r.tgt.clone().lerp(bTgt, u);
     const drift = seg(t, Wt.b, Wt.wrong + 2);
     pos.z -= drift * 0.8;
-    return { pos, tgt, fov: lerp(40, 38, u) * fovP, ap: lerp(0.08, 0.12, u), focus: lerp(pos.distanceTo(tgt), pos.distanceTo(OUT), u) };
+    return { pos, tgt, fov: lerp(40, 38, u) * fovP, ap: lerp(0.05, 0.12, u), focus: lerp(r.focus!, pos.distanceTo(OUT), u) };
   }
-  // S8: wrong. the gradient forms and sinks toward the lattice; the camera tilts down after it
+  // S8: wrong. the gradient forms and sinks toward the field; the camera tilts down after it
   const u = easeInOutCubic(seg(t, Wt.hero, T1 + 0.15));
-  const base = new THREE.Vector3(-2.2 * pk, OUT.y + 0.6, 7.2 * pk - 0.8 * seg(t, Wt.b, Wt.wrong + 2));
+  const base = bPos.clone().add(new THREE.Vector3(0, 0, -0.8 * seg(t, Wt.b, Wt.wrong + 2)));
   const pos = base.clone().add(new THREE.Vector3(0.8, 1.2, -1.2).multiplyScalar(u));
-  const nab = OUT.clone().add(new THREE.Vector3(0, 0.1 - 5.5 * u, 1.4));
-  const tgt = OUT.clone().add(new THREE.Vector3(0.1, 0.2, 0)).lerp(nab.clone().add(new THREE.Vector3(0, -1.5, 0)), smooth(seg(t, Wt.hero + 0.1, T1)));
+  const nab = OUT.clone().add(new THREE.Vector3(0, 0.1 - NAB_SINK * u, 1.4));
+  const tgt = bTgt.clone().lerp(nab.clone().add(new THREE.Vector3(0, -1.5, 0)), smooth(seg(t, Wt.hero + 0.1, T1)));
   return { pos, tgt, fov: 38 * fovP, ap: 0.1, focus: pos.distanceTo(nab) };
+}
+
+const NAB_SINK = 2.6;
+
+/** hop timing: beams leave pane L at hop0[L] and arrive at pane L+1 at hop1[L] (one pane per word) */
+function hops() {
+  const s0 = [Wt.mult, Wt.em1, Wt.add, Wt.em2, Wt.up, Wt.out];
+  const s1 = [Wt.mult + 0.38, Wt.em1 + 0.15, Wt.add + 0.1, Wt.em2 + 0.12, Wt.up + 0.24, Wt.pops];
+  return { s0, s1 };
+}
+/** time each pane lights */
+function litTimes() {
+  const { s1 } = hops();
+  return [Wt.mult - 0.04, s1[0], s1[1], s1[2], s1[3], s1[4]];
+}
+/** the leading lit pane, continuous (for the focus pull) */
+function leadPane(t: number) {
+  const lt = litTimes();
+  if (t <= lt[0]) return 0;
+  for (let L = 0; L < NPANE - 1; L++) if (t < lt[L + 1]) return L + smooth(clamp01((t - lt[L]) / (lt[L + 1] - lt[L]) * 1.2 - 0.2));
+  return NPANE - 1;
 }
 
 const section: CinemaSection = {
@@ -228,7 +270,7 @@ const section: CinemaSection = {
     const display = await loadTTF(TTF_URL.display);
     const serif = await loadTTF(TTF_URL.serifBold);
     lat = new Lattice(atlas);
-    beams = new Beams(8, 60, 5);
+    panes = new Panes(atlas, OUT);
     const fa = flapAtlas(FLAPS);
     const body = cardBackMaterial();
     flapSeqs = [
@@ -290,11 +332,11 @@ const section: CinemaSection = {
     nabla.position.copy(OUT).add(new THREE.Vector3(0, 0.1, 1.2));
     inst = new Instrument(CANDS, { width: 0.26, depth: 0.26, spacing: 0.62, maxH: 3.2 });
     // landscape: beside the b; portrait: a row under it
-    inst.group.position.copy(OUT).add(ctx.cin.portrait ? new THREE.Vector3(-1.5, -3.9, 0.9) : new THREE.Vector3(2.4, -2.2, -0.6));
+    inst.group.position.copy(OUT).add(ctx.cin.portrait ? new THREE.Vector3(-1.5, -3.3, 0.9) : new THREE.Vector3(2.4, -2.2, -0.6));
     dust = new Dust(ctx.cin.lensUniforms, 1600, new THREE.Vector3(40, 26, 40), new THREE.Color(1.0, 0.86, 0.66));
     dust.mat.uniforms.uScale.value = 0.3;
     dust.mat.uniforms.uAmt.value = 0.4;
-    ctx.group.add(atmo.mesh, lat.mesh, beams.mesh, bMesh, nabla, inst.group, dust.points, ...cards.map((c) => c.pivot), ...digits);
+    ctx.group.add(atmo.mesh, lat.mesh, panes.group, bMesh, nabla, inst.group, dust.points, ...cards.map((c) => c.pivot), ...digits);
   },
 
   prepare(ctx, t) {
@@ -360,30 +402,46 @@ const section: CinemaSection = {
     recent.forEach((s, i) => u.uShock.value[i].set(s[0], s[1] * PITCH_Z, s[2], s[3]));
     const rise = smooth(seg(t, Wt.call, Wt.call + 1.0));
     u.uRise.value = rise;
-    u.uTileS.value = 0.5;
+    u.uLayersOn.value = 0;
+    u.uTileS.value = 0.62;
     u.uGap.value = GAP;
     u.uNight.value = smooth(seg(t, Wt.call - 0.2, Wt.call + 0.9));
     u.uFar.value = smooth(seg(t, Wt.fill + 0.1, Wt.trillion + 0.2));
     u.uGlowTop.value = 1;
-    u.uHeight.value = clamp01(spring(t, Wt.weights, 1.6, 0.5)) * 1.0 + (t > Wt.weights ? 0 : 0);
-    const lt = layerTimes();
-    lt.forEach((v, i) => (u.uLayerT.value[i] = v));
-    u.uLayerT.value[LAYERS] = Wt.pops;
-    u.uCasc.value.set(smooth(seg(t, Wt.mult - 0.1, Wt.mult + 0.1)) * (1 - 0.6 * seg(t, Wt.wrong, Wt.wrong + 0.5)), 0, 0, 0);
+    u.uHeight.value = clamp01(spring(t, Wt.weights, 1.6, 0.5)) * 0.35;
+    u.uCasc.value.set(0, 0, 0, 0);
     u.uRelu.value.set(smooth(seg(t, Wt.neg, Wt.neg + 0.35)), lerp(-30, 30, seg(t, Wt.zero - 0.05, Wt.zero + 0.55)), 6, 0);
     u.uBlue.value = 0.55 * smooth(seg(t, Wt.fill + 0.2, Wt.random)) + 0.3 * smooth(seg(t, Wt.mult, Wt.every));
     u.uFlicker.value = 0.22 * (seg(t, Wt.fill + 0.2, Wt.trillion) * (1 - seg(t, Wt.random, Wt.call)));
 
-    // ---- beams
-    const bu = beams.mat.uniforms;
-    bu.uTimeL.value = t;
-    bu.uRise.value = rise;
-    bu.uGap.value = GAP;
-    bu.uOut.value.copy(OUT);
-    lt.forEach((v, i) => (bu.uLayerT.value[i] = v));
-    bu.uLayerT.value[LAYERS - 1] = Wt.out - 0.05;
-    bu.uLayerT.value[LAYERS] = Wt.pops;
-    bu.uGain.value = 1.2 * (1 - seg(t, Wt.wrong, Wt.wrong + 0.4));
+    // ---- the glass layers
+    {
+      const { s0, s1 } = hops();
+      const fold: number[] = [];
+      const appear: number[] = [];
+      const front: number[] = [];
+      for (let L = 0; L < NPANE; L++) {
+        const t0 = Wt.call + 0.02 + L * 0.085;
+        fold.push(clamp01(easeOutBack(seg(t, t0, t0 + 0.5), 1.25)));
+        appear.push(seg(t, t0 - 0.08, t0 + 0.22));
+        // ReLU: the nearest pane first, then back through the stack
+        const f0 = Wt.zero - 0.02 + (NPANE - 1 - L) * 0.07;
+        front.push(lerp(-6.2, 6.2, easeInOutCubic(seg(t, f0, f0 + 0.5))));
+      }
+      panes.pose(t, {
+        fold,
+        appear,
+        height: clamp01(spring(t, Wt.weights, 1.8, 0.5)),
+        lit: litTimes(),
+        hop0: s0,
+        hop1: s1,
+        cold: smooth(seg(t, Wt.every, Wt.every + 0.25)) * (1 + 0.5 * hit(t, Wt.neg, 0.25)),
+        front,
+        dim: 1 - 0.7 * seg(t, Wt.pops, Wt.b + 0.3),
+        beamGain: 1.3 * (1 - seg(t, Wt.wrong, Wt.wrong + 0.4)),
+      });
+      panes.group.visible = t > Wt.call - 0.2;
+    }
 
     // ---- hero cards and digits
     cards.forEach((c, i) => {
@@ -436,7 +494,7 @@ const section: CinemaSection = {
     nm.uEmissive.value = 0.9 * (1 - smooth(seg(t, Wt.hero + 0.15, Wt.hero + 0.7))) + 0.06;
     nm.uKeyPos.value.set(OUT.x - 5, OUT.y + 4, OUT.z + 8, 14);
     nm.uKeyCol.value.set(0.8, 0.9, 1.1).multiplyScalar(1.6);
-    nabla.position.copy(OUT).add(new THREE.Vector3(0, 0.1 - 5.5 * easeInOutCubic(seg(t, Wt.hero, T1 + 0.15)), 1.4));
+    nabla.position.copy(OUT).add(new THREE.Vector3(0, 0.1 - NAB_SINK * easeInOutCubic(seg(t, Wt.hero, T1 + 0.15)), 1.4));
     nabla.rotation.y = 0.25 * (1 - easeOutExpo(nv));
 
     // ---------------------------------------------------------------- camera
@@ -583,23 +641,40 @@ const section: CinemaSection = {
       c.fillText('PARAMETERS  ·  RANDOM INIT  N(0, 0.02)', W / 2, y + 30);
       c.textAlign = 'left';
     }
-    // S4-S5: layer rulers on the left edge, tracking the sheets
-    const aL = seg(t, Wt.call + 0.5, Wt.call + 0.9) * (1 - seg(t, Wt.every + 0.3, Wt.every + 0.6));
+    // S4-S6: labels ride the top corner of each pane; a callout reads the sum on the newest lit pane
+    const aL = seg(t, Wt.weights, Wt.weights + 0.4) * (1 - seg(t, Wt.every - 0.1, Wt.every + 0.25));
     if (aL > 0.01) {
-      const lt = layerTimes();
-      for (let L = 0; L < LAYERS; L++) {
-        const p = cin.project(lat.cellPos(-3, -2, L));
-        if (!p.visible || p.y < 40 || p.y > H - 40) continue;
+      const lt = litTimes();
+      const ops = ['INPUT', '× W', '× W', '+ Σ', '+ Σ', 'Σ ↑'];
+      for (let L = 0; L < NPANE; L++) {
+        const p = cin.project(panes.paneCorner(L));
+        if (!p.visible || p.x < 20 || p.x > W - 20 || p.y < 20 || p.y > H - 20) continue;
         const fired = t >= lt[L];
-        c.globalAlpha = aL * (fired ? 1 : 0.5);
+        c.globalAlpha = aL * (fired ? 1 : 0.55);
         c.strokeStyle = fired ? HUD.blue : HUD.faint;
+        c.lineWidth = 1;
         c.beginPath();
-        c.moveTo(pad, p.y);
-        c.lineTo(pad + 26, p.y);
+        c.moveTo(p.x, p.y);
+        c.lineTo(p.x, p.y - 22);
+        c.lineTo(p.x + 14, p.y - 22);
         c.stroke();
         mono(c, 10, fired ? 500 : 400);
         c.fillStyle = fired ? HUD.blue : HUD.dim;
-        c.fillText(`L${L + 1}  ${fired ? 'Σ w·x' : '4096'}`, pad + 32, p.y + 3.5);
+        c.fillText(`L${L + 1}  ${fired ? ops[L] : '4096'}`, p.x + 18, p.y - 18.5);
+      }
+      // the sum callout on the newest lit pane's brightest cell
+      let cur = -1;
+      for (let L = 0; L < NPANE; L++) if (t >= lt[L]) cur = L;
+      const aS = seg(t, Wt.mult, Wt.mult + 0.1) * (1 - seg(t, Wt.every + 0.3, Wt.every + 0.6));
+      if (cur >= 0 && aS > 0.01) {
+        const k = panes.hero[cur];
+        if (k >= 0) {
+          const pp = cin.project(panes.cellPos(k));
+          const since = t - lt[cur];
+          const r = 16 + 10 * Math.exp(-since * 8);
+          const val = cur === 0 ? '15 · 14 · 03' : `Σ w·x = ${(0.6 + 1.9 * Math.abs(panes.cells[k].w) + cur * 0.37).toFixed(2)}`;
+          callout(c, pp.x, pp.y, r, pp.x + (cin.portrait ? 60 : 120), pp.y - 90, cur === 0 ? 'INPUT TOKENS' : `LAYER ${cur + 1} · SUM`, val, aS);
+        }
       }
     }
     // S6: ReLU inset
