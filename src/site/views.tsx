@@ -378,11 +378,24 @@ export function Constellation() {
       const cy = H / 2 + 10;
       const R = Math.min(W, H) * 0.4;
       // a spiral: the argument winds inward toward the finale
+      // walk an Archimedean-ish spiral at constant arc spacing so the inner
+      // turns don't crowd: the argument winds inward to the finale
+      const aspect = W > H ? Math.min(1.6, W / H) : 1;
+      const pts: { a: number; r: number }[] = [];
+      let a = -Math.PI / 2;
+      const r0 = R;
+      const r1 = R * 0.26;
+      const total = SONGS.length - 1;
+      for (let i = 0; i <= total; i++) {
+        const u = i / total;
+        const r = r0 + (r1 - r0) * Math.pow(u, 0.85);
+        pts.push({ a, r });
+        a += (R * 0.62) / Math.max(r, R * 0.3) * 0.52;
+      }
       pos.current = SONGS.map((s, i) => {
-        const u = i / (SONGS.length - 1);
-        const a = -Math.PI / 2 + u * Math.PI * 3.2 + t * 0.02;
-        const r = R * (1 - u * 0.78);
-        return { s, x: cx + Math.cos(a) * r * (W > H ? 1.35 : 1), y: cy + Math.sin(a) * r };
+        const p = pts[i];
+        const ang = p.a + t * 0.015;
+        return { s, x: cx + Math.cos(ang) * p.r * aspect, y: cy + Math.sin(ang) * p.r };
       });
       // threads
       for (const p of pos.current) {
