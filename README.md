@@ -1,3 +1,25 @@
-# If Anyone Builds It, Everyone Dies — The Interactive Musical
+# If Anyone Builds It, Everyone Dies: The Interactive Musical
 
-Work in progress.
+Nineteen songs that make the whole argument of *If Anyone Builds It, Everyone Dies* (Yudkowsky & Soares). Every music video is **live code** rendered in the browser. Watch the whole show, or start from the claim you doubt most and argue with it.
+
+## Start here
+- `docs/00-vision.md`: the pitch, the CHERENKOV visual language, big ideas
+- `docs/01-musical.md`: running order, cast/Personas, argument map
+- `songs/*/lyrics.md`: lyrics and copy-paste Suno prompts for all 19 songs
+- `docs/02-branching.md`: how the show follows your doubt
+- `docs/03-site.md`: the site
+- `docs/04-engines.md`: the motion engine
+- `docs/05-production.md`: the song → video pipeline
+
+## Run
+```bash
+npm install
+npm run dev                 # site at http://127.0.0.1:5178, studio at /studio/?video=grown-not-crafted
+npm run synth -- grown-not-crafted   # scratch instrumental + events for a score
+```
+Render a video (from a static build, so code edits can't disturb it):
+```bash
+npm run build:render && npm run serve:render   # serves on :5179
+npx tsx render/render.ts --video grown-not-crafted --base http://127.0.0.1:5179 --workers 4
+```
+The Guide (talk-back) runs in offline mock mode by default. Copy `.env.example` to `.env` to use a real model.
