@@ -57,6 +57,12 @@
 | *But nobody's built it yet (not yet) / We can still decide* | Intro closing: ASI doesn't exist yet and humanity could decide not to build it; the nuclear precedent | the ending of the story is still conditional | this is the turn of the whole song; give it the most emotional weight |
 | *Where there's life… there's hope.* | last line of the Intro; title of Ch. 14 | hope as a call to act, not comfort | |
 
+## Echoes elsewhere in the book (for callbacks and wit)
+
+- **Coda to Part II:** the same move made with chess. You can't predict which moves a strong chess engine like Stockfish will make, but "it wins" is an easy call. The only real prediction in the Sable story is its ending.
+- **Ch. 12, the ladder in the dark:** whether we die is an easy call; *when* is a hard one. This is No. 17's image, so a light nod here is fine.
+- **Ch. 14, "Where there's life, there's hope":** the nuclear-war precedent, told at length (No. 19).
+
 ## Facts for the screen (checked)
 
 - **Ice:**

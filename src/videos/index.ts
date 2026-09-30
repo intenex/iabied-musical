@@ -6,4 +6,5 @@ export const VIDEOS: Record<string, () => Promise<VideoDef>> = {
   'grown-not-crafted': () => import('./grown-not-crafted/video.ts').then((m) => m.default),
   // the Cinema (3D, offline-quality) rebuild
   'grown-3d': () => import('../cinema/songs/grown/video.ts').then((m) => m.default as unknown as VideoDef),
+  'easy-3d': () => import('../cinema/songs/easy/video.ts').then((m) => m.default as unknown as VideoDef),
 };

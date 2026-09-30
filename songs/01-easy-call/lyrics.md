@@ -133,6 +133,14 @@ Where there's life... there's hope.
 [End]
 ```
 
+## Take 1 (the take in use)
+
+`audio/take1.m4a`: 120.2 BPM, 3:47. It was sung from a slightly edited lyric:
+- every chorus has **three** lead "If anyone builds it, everyone dies" (the `(If anyone builds it)` echo moved to lead)
+- chorus 2 was submitted with an extra "It's an easy call" pickup, which the take doesn't sing separately
+- chorus 1 ends with a two-bar instrumental tag
+The score (`src/videos/easy-call/score.ts`) follows the take, and the video's storyboard is `docs/storyboard-01.md`.
+
 ## Visual treatment
 - **Cold open:** black. One Cherenkov-blue point of light. The clock tick is a hairline second hand drawn in light.
 - **Verse 1:** a paper specimen plate, "PLATE I: THE ICE CUBE." An engraved cube melts in a glass. Around it, 4,000 molecule paths are drawn as chaotic hairlines, all converging into a warm-water blob with an annotation: `ENDPOINT: CERTAIN`. Then a lottery drum of ping-pong balls, each with a probability readout of `1 / 292,201,338`, and a stamped ticket reading `WILL NOT WIN`.
