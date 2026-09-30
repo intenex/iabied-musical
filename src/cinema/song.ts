@@ -4,6 +4,7 @@ import type { Clock, VideoDef } from '../motion/video.ts';
 import { loadClock } from '../motion/video.ts';
 import type { Cinema, SubFrame } from './cinema.ts';
 import { flushText } from './kit/text3d.ts';
+import { drawLyrics, type LyricLook } from './kit/lyrics.ts';
 
 /**
  * A music video on the Cinema renderer: a score, its audio, and one module
@@ -32,6 +33,12 @@ export interface CinemaSection {
   update(ctx: SectionCtx, sub: SubFrame): void;
   /** draw the HUD overlay for frame time t (clock is at t) */
   hud?(ctx: SectionCtx, t: number): void;
+  /**
+   * How the read-along lyrics sit in this shot at time t (placement, theme,
+   * font, size, 'quiet' when hero type already shows the words). The lyrics
+   * are always drawn; this only styles them. See kit/lyrics.ts.
+   */
+  lyrics?(ctx: SectionCtx, t: number): LyricLook | null | undefined;
   /** sub-frames per frame for this section (default: the song's); a function can vary it per shot */
   samples?: number | ((ctx: SectionCtx, t: number) => number);
 }
@@ -49,6 +56,8 @@ export interface CinemaVideoDef {
   samples?: number;
   /** which section is on screen at t (defaults to the clock's; override for pickups) */
   sectionAt?(clock: Clock, t: number): string;
+  /** read-along lyrics (default true) */
+  lyrics?: boolean;
 }
 
 export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
@@ -126,6 +135,15 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
       () => {
         clock.at(t);
         if (m && !m.error && m.sec.hud) m.sec.hud(m.ctx, t);
+        if (def.lyrics !== false) {
+          let look: LyricLook | null | undefined;
+          try {
+            look = m && !m.error ? m.sec.lyrics?.(m.ctx, t) : undefined;
+          } catch {
+            look = undefined;
+          }
+          drawLyrics(cin, clock, t, look ?? {});
+        }
         if (m?.error || !m) {
           const c = cin.hud;
           c.fillStyle = '#FF3B2F';

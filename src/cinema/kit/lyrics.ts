@@ -1,0 +1,422 @@
+import type { Clock } from '../../motion/video.ts';
+import type { TimedLine } from '../../score/timemap.ts';
+import type { Cinema } from '../cinema.ts';
+
+/**
+ * READ-ALONG LYRICS: every sung line on screen, word-synced, for every video.
+ *
+ * A line appears just before its first word with every word dimly visible
+ * (so the viewer can read ahead), then each word lights exactly as it is
+ * sung: a karaoke fill that sweeps through the word over its sung duration,
+ * a pop, a chromatic split that converges, sparks at the fill edge, and real
+ * bloom (the lit part is also drawn into cin.glow, the HDR overlay). A
+ * Cherenkov cursor glides under the word being sung. Lines leave with a
+ * rise and blur.
+ *
+ * The song runtime draws this after each section's HUD. Sections steer it
+ * with `lyrics(ctx, t)`, returning a LyricLook (placement, theme, font,
+ * size, emphasis) so the words sit inside the composition of each shot.
+ * Every sung line is always shown; `mode: 'quiet'` only makes it smaller and
+ * calmer when the shot's own hero type already carries the same words.
+ */
+
+export type LyricTheme = 'night' | 'paper' | 'red' | 'blue';
+export type LyricFont = 'serif' | 'display' | 'mono' | 'sans';
+
+export interface LyricLook {
+  /** vertical anchor: 'low' (default), 'high', 'mid', or a 0..1 fraction of the frame height */
+  place?: 'low' | 'high' | 'mid' | number;
+  /** horizontal anchor 0..1 (default 0.5) */
+  x?: number;
+  align?: 'center' | 'left' | 'right';
+  theme?: LyricTheme;
+  /** overrides the voice/section default font */
+  font?: LyricFont;
+  /** size multiplier */
+  scale?: number;
+  /** 'quiet' when the shot's hero type already shows these words */
+  mode?: 'full' | 'quiet';
+  /** max line width as a fraction of the frame width */
+  width?: number;
+  /** kick pulse 0..1 for the active word's glow */
+  pulse?: number;
+}
+
+interface Palette {
+  /** fill at the sweep edge */
+  hot: string;
+  /** extrusion / depth colour */
+  deep: string;
+  lit: string;
+  dim: string;
+  accent: string;
+  glow: string;
+  scrim: string;
+  fringeA: string;
+  fringeB: string;
+}
+
+const PAL: Record<LyricTheme, Palette> = {
+  night: { hot: '#D9E6FF', deep: '#0A1330', lit: '#F2EDE2', dim: 'rgba(236,230,216,0.30)', accent: '#6FA0FF', glow: '#5B8FFF', scrim: 'rgba(3,5,10,0.62)', fringeA: '#FF4A3D', fringeB: '#3D7BFF' },
+  blue: { hot: '#FFFFFF', deep: '#081542', lit: '#EAF1FF', dim: 'rgba(170,196,255,0.34)', accent: '#8FB6FF', glow: '#3D7BFF', scrim: 'rgba(2,6,18,0.62)', fringeA: '#FF4A3D', fringeB: '#7FDBFF' },
+  red: { hot: '#FFFFFF', deep: '#3A0706', lit: '#FFE3DF', dim: 'rgba(255,120,105,0.34)', accent: '#FF3B2F', glow: '#FF3B2F', scrim: 'rgba(14,2,2,0.62)', fringeA: '#FFB35C', fringeB: '#FF2A6D' },
+  paper: { hot: '#1F3F99', deep: 'rgba(21,17,13,0.18)', lit: '#15110D', dim: 'rgba(21,17,13,0.28)', accent: '#1F3F99', glow: '#3D7BFF', scrim: 'rgba(236,230,216,0.72)', fringeA: '#C23A2B', fringeB: '#1F3F99' },
+};
+
+const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean; upper: boolean; track: number }> = {
+  serif: { family: 'Fraunces', weight: 460, italic: true, upper: false, track: 0 },
+  display: { family: 'Big Shoulders Display', weight: 800, italic: false, upper: true, track: 0.02 },
+  mono: { family: 'Martian Mono', weight: 500, italic: false, upper: true, track: 0.04 },
+  sans: { family: 'Inter Tight', weight: 700, italic: false, upper: false, track: -0.01 },
+};
+
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const seg = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
+const easeOut = (x: number) => 1 - Math.pow(1 - clamp01(x), 3);
+const hash = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/** when a line is on screen */
+function windowOf(line: TimedLine, next: TimedLine | undefined) {
+  const first = line.words[0]?.t0 ?? line.t0;
+  const last = line.words[line.words.length - 1];
+  const end = Math.max(last?.t1 ?? line.t1, (last?.t0 ?? line.t0) + 0.25);
+  const appear = first - 0.4;
+  let vanish = end + 0.7;
+  if (next) vanish = Math.min(vanish, (next.words[0]?.t0 ?? next.t0) - 0.3);
+  return { appear, vanish: Math.max(vanish, end + 0.1), first, end };
+}
+
+function isBacking(l: TimedLine) {
+  return l.voice === 'backing';
+}
+
+function displayText(w: string, upper: boolean) {
+  const s = w.replace(/^\(|\)$/g, '').replace(/[()]/g, '');
+  return upper ? s.toUpperCase() : s;
+}
+
+function defaultFont(clock: Clock, l: TimedLine): LyricFont {
+  if (l.voice === 'whisper' || l.voice === 'robot') return 'mono';
+  const kind = clock.score.sections.find((s) => s.id === l.section)?.kind;
+  if (kind === 'chorus' || kind === 'drop') return 'display';
+  return 'serif';
+}
+
+function defaultTheme(l: TimedLine): LyricTheme {
+  if (l.voice === 'whisper') return 'red';
+  return 'night';
+}
+
+interface Laid {
+  line: TimedLine;
+  rows: { words: { i: number; text: string; x: number; w: number }[]; y: number; width: number }[];
+  size: number;
+  font: (typeof FONTS)[LyricFont];
+  pal: Palette;
+  quiet: boolean;
+}
+
+function setFont(c: CanvasRenderingContext2D, f: (typeof FONTS)[LyricFont], size: number) {
+  c.font = `${f.italic ? 'italic ' : ''}${f.weight} ${size}px "${f.family}"`;
+  (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${f.track * size}px`;
+}
+
+function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, secondary: boolean): Laid {
+  const c = cin.hud;
+  const fontKey = look.font ?? defaultFont(clock, line);
+  const f = FONTS[fontKey];
+  const quiet = look.mode === 'quiet';
+  const base = cin.portrait ? 50 : 56;
+  const k = (fontKey === 'display' ? 1.28 : fontKey === 'mono' ? 0.72 : 1) * (look.scale ?? 1) * (quiet ? 0.72 : 1) * (secondary ? 0.66 : 1);
+  const size = base * k;
+  const maxW = cin.W * (look.width ?? (cin.portrait ? 0.86 : 0.72));
+  setFont(c, f, size);
+  const space = c.measureText(' ').width + f.track * size;
+  const rows: Laid['rows'] = [];
+  let cur: Laid['rows'][number] = { words: [], y: 0, width: 0 };
+  line.words.forEach((w, i) => {
+    const text = displayText(w.text, f.upper);
+    const ww = c.measureText(text).width;
+    const add = cur.words.length ? space + ww : ww;
+    if (cur.words.length && cur.width + add > maxW) {
+      rows.push(cur);
+      cur = { words: [], y: 0, width: 0 };
+    }
+    const x = cur.words.length ? cur.width + space : 0;
+    cur.words.push({ i, text, x, w: ww });
+    cur.width = x + ww;
+  });
+  if (cur.words.length) rows.push(cur);
+  const lh = size * (fontKey === 'display' ? 1.02 : 1.18);
+  rows.forEach((r, j) => (r.y = j * lh));
+  const theme = look.theme ?? defaultTheme(line);
+  return { line, rows, size, font: f, pal: PAL[theme], quiet };
+}
+
+/** draw all lines active at t */
+export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook = {}) {
+  const all = clock.lines.filter((l) => l.detected !== false && l.words.length);
+  const leads = all.filter((l) => !isBacking(l));
+  const backs = all.filter(isBacking);
+  const active = (arr: TimedLine[]) =>
+    arr
+      .map((l, i) => ({ l, w: windowOf(l, arr[i + 1]) }))
+      .filter(({ w }) => t >= w.appear && t <= w.vanish);
+  const lead = active(leads);
+  const back = active(backs);
+  if (!lead.length && !back.length) return;
+  const H = cin.H;
+  const anchorY =
+    typeof look.place === 'number' ? look.place * H : look.place === 'high' ? H * 0.17 : look.place === 'mid' ? H * 0.5 : H * (cin.portrait ? 0.83 : 0.86);
+  const anchorX = (look.x ?? 0.5) * cin.W;
+  const align = look.align ?? 'center';
+  // lead lines stack upward from the anchor if two overlap in time (the older one leaves)
+  let y = anchorY;
+  const drawn: { lay: Laid; w: ReturnType<typeof windowOf> }[] = [];
+  for (const { l, w } of lead) drawn.push({ lay: layout(cin, clock, l, look, false), w });
+  const blockH = (lay: Laid) => lay.rows[lay.rows.length - 1].y + lay.size;
+  // bottom-anchored: the block's last row sits on the anchor
+  const place = (lay: Laid) => (look.place === 'high' ? y : y - blockH(lay) + lay.size);
+  const backLays = back.map(({ l, w }) => ({ lay: layout(cin, clock, l, { ...look, font: 'serif' }, true), w }));
+  // scrim behind everything, sized to the text
+  let maxWidth = 0;
+  let totalH = 0;
+  for (const d of drawn) {
+    maxWidth = Math.max(maxWidth, ...d.lay.rows.map((r) => r.width));
+    totalH += blockH(d.lay);
+  }
+  for (const b of backLays) {
+    maxWidth = Math.max(maxWidth, ...b.lay.rows.map((r) => r.width));
+    totalH += blockH(b.lay) + 10;
+  }
+  const vis = Math.max(
+    ...drawn.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
+    ...backLays.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
+  );
+  const pal0 = (drawn[0] ?? backLays[0]).lay.pal;
+  if (vis > 0) scrim(cin, anchorX, align, look.place === 'high' ? anchorY + totalH / 2 - 20 : anchorY - totalH / 2 + 10, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
+  for (const d of drawn) {
+    drawLine(cin, t, d.lay, d.w, anchorX, place(d.lay), align, look.pulse ?? 0);
+    y += look.place === 'high' ? blockH(d.lay) + 12 : -(blockH(d.lay) + 12);
+  }
+  // backing vocals: an echo under (or over) the lead
+  let by = look.place === 'high' ? y + 6 : anchorY + (drawn.length ? 12 : 0) + (drawn.length ? backLays[0]?.lay.size ?? 0 : 0);
+  if (!drawn.length) by = anchorY;
+  for (const b of backLays) {
+    drawLine(cin, t, b.lay, b.w, anchorX, by, align, 0);
+    by += blockH(b.lay) + 6;
+  }
+}
+
+function scrim(cin: Cinema, x: number, align: string, cy: number, w: number, h: number, pal: Palette, a: number) {
+  const c = cin.hud;
+  const cx = align === 'center' ? x : align === 'left' ? x + w / 2 : x - w / 2;
+  const rx = w * 0.62 + 120;
+  const ry = h * 0.9 + 70;
+  c.save();
+  c.globalAlpha = a;
+  c.translate(cx, cy);
+  c.scale(1, ry / rx);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, pal.scrim);
+  g.addColorStop(0.55, pal.scrim.replace(/[\d.]+\)$/, (m) => `${parseFloat(m) * 0.55})`));
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g;
+  c.fillRect(-rx, -rx, rx * 2, rx * 2);
+  c.restore();
+}
+
+function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof windowOf>, ax: number, ay: number, align: string, pulse: number) {
+  const c = cin.hud;
+  const g = cin.glow;
+  const { line, rows, size, font, pal, quiet } = lay;
+  const inP = easeOut(seg(t, win.appear, win.appear + 0.32));
+  const outP = seg(t, win.vanish - 0.28, win.vanish);
+  if (inP <= 0 || outP >= 1) return;
+  const words = line.words;
+  // which word is being sung (the last one that has started)
+  let cur = -1;
+  for (let i = 0; i < words.length; i++) if (t >= words[i].t0 - 0.03) cur = i;
+  setFont(c, font, size);
+  setFont(g, font, size);
+  c.textBaseline = 'alphabetic';
+  g.textBaseline = 'alphabetic';
+  const rise = (1 - inP) * size * 0.45 - outP * size * 0.5;
+  // entrance: a thin light line sweeps across the line as it arrives
+  const sw = seg(t, win.appear, win.appear + 0.42);
+  if (sw > 0 && sw < 1 && !quiet) {
+    const r0 = rows[rows.length - 1];
+    const rx0 = align === 'center' ? ax - r0.width / 2 : align === 'left' ? ax : ax - r0.width;
+    const wmax = Math.max(...rows.map((r) => r.width));
+    const lx = rx0 - 30 + (wmax + 60) * easeOut(sw);
+    const ly = ay + r0.y + size * 0.26;
+    for (const ctx of [c, g]) {
+      ctx.save();
+      ctx.globalAlpha = Math.sin(sw * Math.PI) * (ctx === g ? 0.8 : 0.9);
+      const lg = ctx.createLinearGradient(lx - 260, 0, lx, 0);
+      lg.addColorStop(0, 'rgba(0,0,0,0)');
+      lg.addColorStop(1, pal.accent);
+      ctx.fillStyle = lg;
+      ctx.fillRect(lx - 260, ly, 260, 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(lx - 3, ly - 1, 6, 4);
+      ctx.restore();
+    }
+  }
+  let cursor: { x: number; y: number; w: number; a: number } | null = null;
+  rows.forEach((row) => {
+    const rx = align === 'center' ? ax - row.width / 2 : align === 'left' ? ax : ax - row.width;
+    const ry = ay + row.y + rise;
+    row.words.forEach((rw, k) => {
+      const w = words[rw.i];
+      const x = rx + rw.x;
+      const stagger = seg(t, win.appear + k * 0.022, win.appear + k * 0.022 + 0.3);
+      const alphaIn = easeOut(stagger) * (1 - outP);
+      if (alphaIn <= 0) return;
+      const started = t >= w.t0 - 0.03;
+      const dur = Math.max(0.12, Math.min(1.6, (w.t1 ?? w.t0 + 0.3) - w.t0));
+      const fill = started ? clamp01((t - (w.t0 - 0.03)) / dur) : 0;
+      const age = t - w.t0;
+      const pop = started ? Math.exp(-Math.max(0, age) / 0.09) : 0;
+      const isCur = rw.i === cur;
+      // entrance blur, per word
+      const blur = (1 - stagger) * 6 + outP * 8;
+      c.save();
+      c.globalAlpha = alphaIn;
+      if (blur > 0.3) c.filter = `blur(${blur.toFixed(1)}px)`;
+      const sc = 1 + pop * (quiet ? 0.06 : 0.14);
+      const cx0 = x + rw.w / 2;
+      c.translate(cx0, ry);
+      c.scale(sc, sc);
+      c.translate(-cx0, -ry);
+      // chromatic split converging on the onset
+      if (pop > 0.05 && !quiet) {
+        const d = pop * size * 0.09;
+        c.globalCompositeOperation = cin.portrait || pal === PAL.paper ? 'source-over' : 'lighter';
+        c.globalAlpha = alphaIn * pop * 0.8;
+        c.fillStyle = pal.fringeA;
+        c.fillText(rw.text, x - d, ry);
+        c.fillStyle = pal.fringeB;
+        c.fillText(rw.text, x + d, ry);
+        c.globalCompositeOperation = 'source-over';
+        c.globalAlpha = alphaIn;
+      }
+      // depth: display type is extruded (a stack of offset copies), serif gets a soft drop
+      const deep = font.family === 'Big Shoulders Display' && !quiet;
+      if (deep) {
+        const layers = 6;
+        const dx = size * 0.011;
+        const dy = size * 0.016;
+        c.fillStyle = pal.deep;
+        for (let L = layers; L >= 1; L--) c.fillText(rw.text, x + dx * L, ry + dy * L);
+      }
+      // unsung: dim ghost (read ahead)
+      c.fillStyle = pal.dim;
+      c.fillText(rw.text, x, ry);
+      // sung part: karaoke fill sweeping through the word, hot at the leading edge
+      if (fill > 0) {
+        const fw = (rw.w + size * 0.1) * fill;
+        c.save();
+        c.beginPath();
+        c.rect(x - size, ry - size * 1.3, fw + size, size * 1.9);
+        c.clip();
+        if (!deep) {
+          c.shadowColor = pal === PAL.paper ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.6)';
+          c.shadowBlur = size * 0.22;
+          c.shadowOffsetY = size * 0.04;
+        }
+        const edge = x + fw;
+        const gr = c.createLinearGradient(edge - size * 1.6, 0, edge, 0);
+        gr.addColorStop(0, pal.lit);
+        gr.addColorStop(1, fill < 1 ? pal.hot : pal.lit);
+        c.fillStyle = gr;
+        c.fillText(rw.text, x, ry);
+        c.restore();
+        // the light blade at the sweep edge
+        if (fill < 1 && !quiet) {
+          c.save();
+          const bx = x + fw;
+          const bg = c.createLinearGradient(0, ry - size * 0.95, 0, ry + size * 0.2);
+          bg.addColorStop(0, 'rgba(255,255,255,0)');
+          bg.addColorStop(0.5, pal === PAL.paper ? pal.accent : '#FFFFFF');
+          bg.addColorStop(1, 'rgba(255,255,255,0)');
+          c.fillStyle = bg;
+          c.globalAlpha = alphaIn * 0.9;
+          c.fillRect(bx - 1.2, ry - size * 0.95, 2.4, size * 1.15);
+          c.restore();
+        }
+      }
+      c.restore();
+      // bloom: the word being sung glows in the HDR overlay
+      if (fill > 0 && (isCur || pop > 0.02)) {
+        const glowA = (isCur ? 0.32 + 0.3 * pulse : 0) + pop * 0.7;
+        g.save();
+        g.globalAlpha = Math.min(1, glowA) * alphaIn * (quiet ? 0.5 : 1);
+        g.beginPath();
+        g.rect(x - size, ry - size * 1.3, (rw.w + size * 0.1) * fill + size, size * 1.9);
+        g.clip();
+        g.translate(cx0, ry);
+        g.scale(sc, sc);
+        g.translate(-cx0, -ry);
+        g.fillStyle = pal.glow;
+        g.fillText(rw.text, x, ry);
+        g.restore();
+        // sparks off the fill edge while the word is sung
+        if (isCur && fill < 1 && !quiet) {
+          const ex = x + rw.w * fill;
+          g.save();
+          g.globalAlpha = alphaIn;
+          g.strokeStyle = pal.accent;
+          g.lineWidth = 1.6;
+          for (let s = 0; s < 7; s++) {
+            const seed = rw.i * 31 + s * 7 + Math.floor(t * 24);
+            const a = (hash(seed) - 0.5) * 2.4 - 1.57;
+            const len = size * (0.12 + 0.3 * hash(seed + 1));
+            const oy = ry - size * (0.1 + 0.6 * hash(seed + 2));
+            g.beginPath();
+            g.moveTo(ex, oy);
+            g.lineTo(ex + Math.cos(a) * len, oy + Math.sin(a) * len);
+            g.stroke();
+          }
+          g.restore();
+        }
+      }
+      if (isCur) cursor = { x, y: ry, w: rw.w, a: alphaIn };
+    });
+  });
+  // the singing cursor: a light bar gliding under the current word
+  if (cursor && !quiet) {
+    const cr = cursor as { x: number; y: number; w: number; a: number };
+    const w = words[cur];
+    const into = seg(t, w.t0 - 0.03, w.t0 + 0.09);
+    const prev = cur > 0 ? findWord(rows, cur - 1, ax, ay + rise, align) : null;
+    let bx = cr.x;
+    let bw = cr.w;
+    if (prev && prev.y === cr.y) {
+      bx = prev.x + (cr.x - prev.x) * easeOut(into);
+      bw = prev.w + (cr.w - prev.w) * easeOut(into);
+    }
+    const by = cr.y + size * 0.2;
+    c.save();
+    c.globalAlpha = cr.a * 0.95;
+    c.fillStyle = pal.accent;
+    c.fillRect(bx, by, bw, Math.max(2, size * 0.05));
+    c.restore();
+    g.save();
+    g.globalAlpha = cr.a * 0.55;
+    g.fillStyle = pal.glow;
+    g.fillRect(bx, by, bw, Math.max(3, size * 0.06));
+    g.restore();
+  }
+}
+
+function findWord(rows: Laid['rows'], i: number, ax: number, ay: number, align: string) {
+  for (const row of rows) {
+    const rx = align === 'center' ? ax - row.width / 2 : align === 'left' ? ax : ax - row.width;
+    for (const rw of row.words) if (rw.i === i) return { x: rx + rw.x, y: ay + row.y, w: rw.w };
+  }
+  return null;
+}

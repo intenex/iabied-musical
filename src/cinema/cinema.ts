@@ -47,6 +47,8 @@ export interface Grade {
   fade: number;
   /** 0..1 horizontal glitch tearing */
   glitch: number;
+  /** HDR gain of the emissive overlay (cin.glow) */
+  overlayGlow: number;
 }
 
 export const defaultGrade = (): Grade => ({
@@ -66,6 +68,7 @@ export const defaultGrade = (): Grade => ({
   flashColor: [1, 1, 1],
   fade: 0,
   glitch: 0,
+  overlayGlow: 2.5,
 });
 
 export interface SubFrame {
@@ -98,6 +101,13 @@ export class Cinema {
   /** Canvas2D overlay in design units */
   readonly hudCanvas: HTMLCanvasElement;
   readonly hud: CanvasRenderingContext2D;
+  /**
+   * Emissive overlay (design units, like the HUD): whatever is drawn here is
+   * added to the HDR image before bloom, so it glows, blooms, fringes and
+   * takes grain like light in the scene. Draw the crisp version on `hud`.
+   */
+  readonly glowCanvas: HTMLCanvasElement;
+  readonly glow: CanvasRenderingContext2D;
   readonly envMap: THREE.Texture;
 
   private rtScene!: THREE.WebGLRenderTarget;
@@ -108,6 +118,8 @@ export class Cinema {
   private upQuad: FullScreenQuad;
   private finalQuad: FullScreenQuad;
   private hudTex: THREE.CanvasTexture;
+  private glowTex: THREE.CanvasTexture;
+  private glowQuad: FullScreenQuad;
   private base = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
   /**
    * Shared uniforms for materials that defocus themselves (point sprites):
@@ -140,6 +152,27 @@ export class Cinema {
     this.hudTex.premultiplyAlpha = false;
     this.hudTex.minFilter = THREE.LinearFilter;
     this.hudTex.generateMipmaps = false;
+    this.glowCanvas = document.createElement('canvas');
+    this.glow = this.glowCanvas.getContext('2d')!;
+    this.glowTex = new THREE.CanvasTexture(this.glowCanvas);
+    this.glowTex.colorSpace = THREE.NoColorSpace;
+    this.glowTex.minFilter = THREE.LinearFilter;
+    this.glowTex.generateMipmaps = false;
+    this.glowQuad = new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        vertexShader: QUAD_VERT,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D tSrc; uniform float uGain; varying vec2 vUv;
+          void main(){ vec4 c = texture2D(tSrc, vUv); vec3 lin = pow(c.rgb, vec3(2.2)) * c.a; gl_FragColor = vec4(lin * uGain, 0.0); }`,
+        uniforms: { tSrc: { value: this.glowTex }, uGain: { value: 2.5 } },
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneFactor,
+        blendEquation: THREE.AddEquation,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
     const pm = new THREE.PMREMGenerator(this.renderer);
     this.envMap = pm.fromScene(new RoomEnvironment(), 0.04).texture;
     pm.dispose();
@@ -239,6 +272,8 @@ export class Cinema {
     this.renderer.setSize(pxW, pxH, false);
     this.hudCanvas.width = pxW;
     this.hudCanvas.height = pxH;
+    this.glowCanvas.width = pxW;
+    this.glowCanvas.height = pxH;
     this.camera.aspect = pxW / pxH;
     const mk = (w: number, h: number, depth: boolean) =>
       new THREE.WebGLRenderTarget(w, h, {
@@ -294,6 +329,13 @@ export class Cinema {
     c.clearRect(0, 0, this.pxW, this.pxH);
     c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     c.textBaseline = 'alphabetic';
+    const g = this.glow;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    g.clearRect(0, 0, this.pxW, this.pxH);
+    g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    g.textBaseline = 'alphabetic';
     this.grade = defaultGrade();
   }
 
@@ -377,6 +419,13 @@ export class Cinema {
     const r = this.renderer;
     const G = this.grade;
     // bloom: 13-tap downsample chain, tent upsample accumulate
+    // emissive overlay joins the HDR image before bloom
+    this.glowTex.needsUpdate = true;
+    (this.glowQuad.material as THREE.ShaderMaterial).uniforms.uGain.value = G.overlayGlow;
+    r.setRenderTarget(this.rtAccum);
+    r.autoClear = false;
+    this.glowQuad.render(r);
+    r.autoClear = true;
     const down = this.downQuad.material as THREE.ShaderMaterial;
     let src: THREE.Texture = this.rtAccum.texture;
     let sw = this.pxW;
