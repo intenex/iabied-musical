@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { frostGeometry, frostMaterial } from './pre2-frost.ts';
 
 /**
  * A frosted glass pane, pre-fractured: radial cracks and concentric rings
@@ -59,6 +59,7 @@ export interface PaneOpts {
   seed?: number;
   tint?: THREE.ColorRepresentation;
   roughness?: number;
+  intactThick?: number;
 }
 
 export class GlassPane {
@@ -116,7 +117,7 @@ export class GlassPane {
       const F = new THREE.Vector3(0, 0, 1), Bk = new THREE.Vector3(0, 0, -1);
       for (let i = 0; i < poly.length; i++) {
         const a = poly[i], b = poly[(i + 1) % poly.length];
-        crk.push(a.x, a.y, thick / 2 + 0.002, b.x, b.y, thick / 2 + 0.002);
+        crk.push(a.x, a.y, (o.intactThick ?? 0.09) / 2 + 0.002, b.x, b.y, (o.intactThick ?? 0.09) / 2 + 0.002);
         // front fan
         push(c, zf, F, 0); push(a, zf, F, 1); push(b, zf, F, 1);
         // back fan
@@ -158,60 +159,11 @@ export class GlassPane {
     g.setAttribute('aCenter', new THREE.BufferAttribute(new Float32Array(ctr), 3));
     g.setAttribute('aRand', new THREE.BufferAttribute(new Float32Array(rnd), 4));
     g.setAttribute('aEdge', new THREE.BufferAttribute(new Float32Array(edg), 1));
-    // the intact pane: a convincing fake of frosted glass (full control, no transmission
-    // pass): a dark tinted slab, frost grain, diffused lights behind it (soft blobs
-    // computed on the surface), a hairline bevel highlight, a slow sheen
-    const W = o.w, H = o.h, R = o.radius ?? 0.12;
-    this.intactMat = new THREE.ShaderMaterial({
-      uniforms: {
-        uSize: { value: new THREE.Vector3(W, H, R) },
-        uLit: { value: 1 },
-        uBlob: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0.5, 0)) },
-        uBlobCol: { value: [0, 1, 2, 3].map(() => new THREE.Color(0.3, 0.55, 1.6)) },
-        uRedGlow: { value: new THREE.Vector4(0, 0, 1, 0) },
-        uRim: { value: new THREE.Color(0.35, 0.5, 0.9) },
-        uRedRim: { value: 0 },
-        uTint: { value: new THREE.Color(0.05, 0.06, 0.085) },
-      },
-      vertexShader: /* glsl */ `
-        varying vec3 vL; varying vec3 vW; varying vec3 vN;
-        void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: /* glsl */ `
-        uniform vec3 uSize, uRim, uTint; uniform float uLit, uRedRim; uniform vec4 uBlob[4]; uniform vec3 uBlobCol[4]; uniform vec4 uRedGlow;
-        varying vec3 vL; varying vec3 vW; varying vec3 vN;
-        float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
-        float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h12(i), h12(i+vec2(1,0)), f.x), mix(h12(i+vec2(0,1)), h12(i+vec2(1,1)), f.x), f.y); }
-        float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
-        void main(){
-          vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
-          vec3 V = normalize(cameraPosition - vW);
-          vec2 p = vL.xy;
-          float d = sdRR(p, uSize.xy*0.5, uSize.z);
-          float fres = pow(1.0 - clamp(abs(dot(n, V)), 0.0, 1.0), 3.0);
-          // lights behind the frost, diffused
-          vec3 glow = vec3(0.0);
-          for(int i=0;i<4;i++){ vec2 q = (p - uBlob[i].xy) / uBlob[i].z; glow += uBlobCol[i] * uBlob[i].w * exp(-dot(q, q)); }
-          vec2 rq = (p - uRedGlow.xy) / uRedGlow.z;
-          glow += vec3(1.0, 0.044, 0.028) * uRedGlow.w * exp(-dot(rq*vec2(0.55, 1.4), rq*vec2(0.55, 1.4)));
-          float frost = 0.85 + 0.3 * vn(p * 90.0) * vn(p * 23.0 + 7.0);
-          vec3 col = uTint * (0.1 + 0.9*uLit) * frost + glow * frost * 0.9;
-          // a cool vertical gradient of screen light
-          col += vec3(0.03, 0.04, 0.07) * uLit * smoothstep(-uSize.y*0.5, uSize.y*0.5, p.y);
-          // sheen: a soft diagonal band
-          float band = exp(-pow((p.x*0.55 + p.y - 0.25 + (cameraPosition.x - vW.x)*0.08) * 2.4, 2.0));
-          col += vec3(0.05, 0.06, 0.08) * band * uLit;
-          // the bevel: a hairline highlight around the edge, brighter at the top
-          float edge = exp(-abs(d) * 90.0) + 0.35*exp(-abs(d + 0.035) * 60.0);
-          float top = 0.4 + 0.6 * smoothstep(-0.3, 0.9, (p.y + p.x*0.3) / uSize.y);
-          col += (uRim * uLit + vec3(1.0, 0.12, 0.08) * uRedRim) * edge * top * 1.2;
-          col += (uRim * 0.25 * uLit + vec3(1.0, 0.1, 0.07) * uRedRim * 0.5) * fres;
-          float a = clamp(0.84 + 0.15*fres, 0.0, 1.0);
-          gl_FragColor = vec4(col, a);
-        }`,
-      transparent: true,
-      depthWrite: true,
-    });
-    this.intact = new THREE.Mesh(new RoundedBoxGeometry(o.w, o.h, thick * 1.6, 3, Math.min(o.radius ?? 0.12, thick * 0.8)), this.intactMat);
+    // the intact pane: thick bevelled frosted glass (pre2-frost.ts)
+    const W = o.w, H = o.h;
+    const IT = o.intactThick ?? 0.09;
+    this.intactMat = frostMaterial({ w: W, h: H, r: o.radius ?? 0.12, tint: new THREE.Color(0.03, 0.036, 0.055), alpha: 0.88, glowGain: 0.7, frost: 0.4 });
+    this.intact = new THREE.Mesh(frostGeometry(W, H, o.radius ?? 0.12, IT), this.intactMat);
     this.intact.renderOrder = 1;
     // hairline cracks, growing out from the impact point
     const cg = new THREE.BufferGeometry();

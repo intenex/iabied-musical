@@ -168,7 +168,8 @@ export class Canyon {
           float txt = mix(code, nums, m);
           float d = length(cameraPosition - vW);
           // search band: a red wall of light sweeping down the canyon
-          float band = exp(-pow((vW.z - uScanZ) * 0.9, 2.0)) * uScan;
+          float band = exp(-pow((vW.z - uScanZ) * 0.7, 2.0)) * uScan;
+          float bandLine = exp(-pow((vW.z - uScanZ) * 8.0, 2.0)) * uScan;
           vec3 bone = vec3(0.86, 0.83, 0.76);
           vec3 red = vec3(1.0, 0.23, 0.18);
           vec3 base = vec3(0.008, 0.008, 0.01);
@@ -177,6 +178,8 @@ export class Canyon {
           vec3 col = base + ink * txt * inward * lit * uBright * (1.0 + 2.5*band);
           // the morph front itself glows
           col += vec3(0.3, 0.55, 1.4) * exp(-pow((vW.z - uMorphZ) * 1.2, 2.0)) * txt * inward * 2.0 * step(uMorphZ, 5.0);
+          // the scan line itself: a thin red plane of light across every face
+          col += red * bandLine * 1.4 * (0.4 + 0.6*step(0.5, inward));
           // edges of the slabs catch a little light
           vec3 e = abs(vL - vec3(0.0, 0.5, 0.0));
           float edge = step(0.485, max(e.x, e.z)) * step(0.5, n.y);

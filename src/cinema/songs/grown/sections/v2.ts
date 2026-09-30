@@ -188,7 +188,7 @@ const section: CinemaSection = {
       ctx.group.add(top, bot, bond);
       return { top, bot, bond };
     });
-    ctx.group.add(atmo.mesh, paper.mesh, dust.points, helix.group, letters.points, child.points, lattice.points);
+    ctx.group.add(atmo.mesh, paper.mesh, dust.points, helix.group, letters.points, child.points, lattice.points, lattice.ring);
     const feedEnd = 0;
     const hiRow = Math.floor((sCR - feedEnd) / paper.rowH);
     W = { atmo, dust, R, H, sCR, sCH, dsEnd, paper, helix, letters, child, lattice, feedEnd, hiRow, pairs, numStrs: na.strs, galaxyCore: lattice.core };
@@ -245,7 +245,7 @@ const section: CinemaSection = {
 
     // ---- the helix: ignites behind the burn front ----
     const reveal = t < tC + 0.2 ? 0 : Math.max(0, burn + 0.6);
-    W.helix.update({ phase: phaseAt(t), reveal, frontW: 1.4, time: t, glow: 1, flash: 0.12 * hit(t, tC + 0.2, 0.25), bright: t >= tD && t < tFace ? 0.5 : 1 });
+    W.helix.update({ phase: phaseAt(t), reveal, frontW: 0.45, time: t, glow: 1, flash: 0.5 * hit(t, tC + 0.2, 0.2), bright: t >= tD && t < tFace ? 0.5 : 1 });
     W.letters.mat.uniforms.uAmt.value = smooth(seg(t, tD - 0.1, tD + 0.2)) * (t < tFace ? 1 : 0);
 
     // ---- the child ----
@@ -275,10 +275,11 @@ const section: CinemaSection = {
       lSpread: 1.1,
       front: t < tE + 0.9 ? 0 : 2 + 16 * easeInOutCubic(seg(t, tE + 0.9, tF + 0.2)) + 260 * Math.pow(fp, 1.6),
       bright: 1,
-      wave: t > tWave - 0.05 ? 1 - seg(t, TT.t1 - 0.05, TT.t1) : 0,
-      waveR: 4 + 190 * Math.pow(seg(t, tWave - 0.05, TT.t1), 0.8),
+      wave: smooth(seg(t, tWave - 0.25, tWave)),
+      waveR: 2 + 170 * Math.pow(seg(t, tWave - 0.02, TT.t1 + 0.05), 0.85),
     });
     W.lattice.points.visible = t >= tE;
+    W.lattice.ring.visible = t >= tE;
 
     // ---- the letter pairs (B) ----
     const rowS = (W.hiRow + 0.5) * W.paper.rowH + W.feedEnd;

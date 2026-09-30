@@ -6,6 +6,7 @@ import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { text3d, setText, type Text3D } from '../../../kit/text3d.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, hit, spring, clamp01 } from '../../../kit/anim.ts';
 import { GlassPane } from './pre2-glass.ts';
+import { frostGeometry, frostMaterial, setFrame } from './pre2-frost.ts';
 import { extrudeText } from './pre2-extrude.ts';
 import { Canyon } from './pre2-canyon.ts';
 import { numberAtlas } from './v2-lattice.ts';
@@ -26,6 +27,9 @@ import { chip, label, line, bracket, commas } from './v2-hud.ts';
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // signal red #FF3B2F (hex is sRGB; three converts it to the linear working space)
 const RED = new THREE.Color(0xff3b2f);
+// the canyon: where the search camera stops and where the verdict sits
+const CAM_END = -8.5;
+const RES_Z = -17;
 
 interface PaneDef {
   c: THREE.Vector3;
@@ -46,7 +50,7 @@ const PH_SIZE = [0.5, 0.46, 0.46, 0.78];
 
 interface Bubble {
   mesh: THREE.Mesh;
-  mat: THREE.MeshBasicMaterial;
+  mat: THREE.ShaderMaterial;
   text: Text3D;
 }
 
@@ -78,7 +82,11 @@ interface Scene {
   result: Text3D;
   zero: { group: THREE.Group; letters: THREE.Mesh[]; xs: number[]; caps: THREE.MeshStandardMaterial; sides: THREE.MeshStandardMaterial; width: number };
   paneRoot: THREE.Group;
-  orbs: { base: THREE.Color; home: THREE.Vector3 }[];
+  orbs: { base: THREE.Color; home: THREE.Vector3; r: number }[];
+  uiFrost: THREE.ShaderMaterial[];
+  ghosts: GlassPane[];
+  ghostGroups: THREE.Group[];
+  shadows: THREE.Mesh[];
   stream: THREE.Points;
   streamMat: THREE.ShaderMaterial;
 }
@@ -127,6 +135,13 @@ function decode(target: string, from: string, u: number, t: number) {
   return out;
 }
 
+/** canyon travel: ease in, cruise, ease out onto the result (0..1) */
+function canyonE(t: number, t0: number, t1: number) {
+  const u = seg(t, t0, t1 + 0.05);
+  // sine ease: peak speed only 1.57x the average
+  return 0.5 - 0.5 * Math.cos(Math.PI * u);
+}
+
 const section: CinemaSection = {
   samples: 14,
   async setup(ctx) {
@@ -159,9 +174,34 @@ const section: CinemaSection = {
       paneGroups.push(g);
     });
 
+    // ---- ghost windows stacked just behind the chat: parallax, and they shatter with it ----
+    const ghosts: GlassPane[] = [];
+    const ghostGroups: THREE.Group[] = [];
+    [
+      [0.62, 0.42, -0.6, 3.2, 2.0],
+      [1.24, 0.84, -1.2, 2.9, 1.8],
+    ].forEach(([x, y, z, w, h], k) => {
+      const g = new THREE.Group();
+      g.position.set(x, y, z);
+      const gp = new GlassPane({ w, h, hit: new THREE.Vector2(-0.35 - x, 0.1 - y), seed: 11 + k, rays: 14, rings: 5, intactThick: 0.07 });
+      gp.uniforms.uHit.value.set(-0.35 - x, 0.1 - y, 0);
+      g.add(gp.group);
+      // a few faint bubbles on each
+      for (let b = 0; b < 4; b++) {
+        const right = b % 2 === 0;
+        const bw = 0.8 + ((b * 37 + k * 11) % 10) / 10 * 0.9;
+        const m = new THREE.Mesh(frostGeometry(bw, 0.24, 0.12, 0.03, 0.012), frostMaterial({ w: bw, h: 0.24, r: 0.12, tint: right ? new THREE.Color(0.05, 0.16, 0.6) : new THREE.Color(0.15, 0.16, 0.2), alpha: 0.8, glowGain: 0.5 }));
+        m.position.set(right ? w / 2 - 0.25 - bw / 2 : -w / 2 + 0.25 + bw / 2, h / 2 - 0.45 - b * 0.34, 0.06);
+        g.add(m);
+      }
+      paneGroups[0].add(g);
+      ghosts.push(gp);
+      ghostGroups.push(g);
+    });
+
     // ---- the chat UI on the front pane ----
     const ui = new THREE.Group();
-    ui.position.set(0, 0, 0.07);
+    ui.position.set(0, 0, 0.046);
     paneGroups[0].add(ui);
     const uiMats: Scene['uiMats'] = [];
     const texts: Scene['texts'] = [];
@@ -177,37 +217,57 @@ const section: CinemaSection = {
     };
     const W0 = PANES[0].w, H0 = PANES[0].h;
     const header = tx('Assistant', { font: 'sans', size: 0.13, color: 0xf2f4fa, intensity: 1.1, anchorX: 'left', anchorY: 'middle' });
-    header.position.set(-W0 / 2 + 0.42, H0 / 2 - 0.26, 0.001);
+    header.position.set(-W0 / 2 + 0.42, H0 / 2 - 0.26, 0.004);
     const avatar = mk(new THREE.CircleGeometry(0.1, 40), new THREE.Color(0.35, 0.62, 1.8));
     avatar.position.set(-W0 / 2 + 0.24, H0 / 2 - 0.26, 0);
     const status = tx('online · always happy to help', { font: 'sans', size: 0.06, color: 0x9fb4d8, intensity: 0.9, anchorX: 'left', anchorY: 'middle' });
-    status.position.set(-W0 / 2 + 1.25, H0 / 2 - 0.265, 0.001);
+    status.position.set(-W0 / 2 + 1.25, H0 / 2 - 0.265, 0.004);
     const divider = mk(new THREE.PlaneGeometry(W0 - 0.3, 0.004), new THREE.Color(0.5, 0.6, 0.8), 0.35);
     divider.position.set(0, H0 / 2 - 0.46, 0);
     ui.add(header, avatar, status, divider);
-    const bubble = (w: number, h: number, x: number, y: number, fill: THREE.Color, op: number, str: string, textCol: number, anchor: 'left' | 'right') => {
-      const mesh = mk(roundRect(w, h, Math.min(0.12, h / 2)), fill, op);
-      mesh.position.set(x, y, 0);
-      const t = tx(str, { font: 'sans', size: 0.085, color: textCol, intensity: 1, anchorX: 'left', anchorY: 'middle', maxWidth: w - 0.24 });
-      t.position.set(x - w / 2 + 0.13, y, 0.002);
-      ui.add(mesh, t);
-      void anchor;
-      return { mesh, mat: mesh.material as THREE.MeshBasicMaterial, text: t };
+    // bubbles: raised slabs of glass floating above the pane, each casting a soft shadow
+    const uiFrost: THREE.ShaderMaterial[] = [];
+    const shadows: THREE.Mesh[] = [];
+    const shadowMat = new THREE.ShaderMaterial({
+      uniforms: { uA: { value: 0.55 } },
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'uniform float uA; varying vec2 vUv; void main(){ vec2 q = (vUv - 0.5) * 2.0; q = max(abs(q) - vec2(0.72, 0.35), 0.0) / vec2(0.28, 0.65); float a = exp(-dot(q, q) * 3.0); gl_FragColor = vec4(0.0, 0.0, 0.0, a * uA); }',
+      transparent: true,
+      depthWrite: false,
+    });
+    const slab = (w: number, h: number, x: number, y: number, z: number, tint: THREE.Color, alpha: number, gain: number) => {
+      const mat = frostMaterial({ w, h, r: Math.min(0.12, h / 2), tint, alpha, glowGain: gain, frost: 0.4, edge: 0xaec8ff });
+      uiFrost.push(mat);
+      const mesh = new THREE.Mesh(frostGeometry(w, h, Math.min(0.12, h / 2), 0.035, 0.014), mat);
+      mesh.position.set(x, y, z);
+      const sh = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.25, h * 1.9), shadowMat);
+      sh.position.set(x + 0.04, y - 0.05, 0.002);
+      shadows.push(sh);
+      ui.add(mesh, sh);
+      return mesh;
     };
-    const userB = bubble(1.72, 0.3, W0 / 2 - 0.3 - 0.86, 0.5, new THREE.Color(0.1, 0.26, 0.95), 1, 'hey, are you there?', 0xffffff, 'right');
-    const botB = bubble(2.5, 0.46, -W0 / 2 + 0.3 + 1.25, -0.02, new THREE.Color(0.8, 0.84, 0.95), 0.16, DIGITS, 0xeef2fb, 'left');
-    const botB2 = bubble(2.2, 0.3, -W0 / 2 + 0.3 + 1.1, -0.55, new THREE.Color(0.8, 0.84, 0.95), 0.16, TALK, 0xeef2fb, 'left');
-    const input = mk(roundRect(W0 - 0.5, 0.26, 0.13), new THREE.Color(0.8, 0.85, 1.0), 0.08);
-    input.position.set(0, -H0 / 2 + 0.3, 0);
+    const bubble = (w: number, h: number, x: number, y: number, fill: THREE.Color, op: number, str: string, textCol: number, anchor: 'left' | 'right') => {
+      const z = 0.075;
+      const mesh = slab(w, h, x, y, z, fill, op, anchor === 'right' ? 0.25 : 0.45);
+      const t = tx(str, { font: 'sans', size: 0.085, color: textCol, intensity: 1, anchorX: 'left', anchorY: 'middle', maxWidth: w - 0.24 });
+      t.position.set(x - w / 2 + 0.13, y, z + 0.02);
+      ui.add(t);
+      return { mesh, mat: mesh.material as THREE.ShaderMaterial, text: t };
+    };
+    const userB = bubble(1.72, 0.3, W0 / 2 - 0.3 - 0.86, 0.5, new THREE.Color(0.03, 0.13, 0.75), 0.96, 'hey, are you there?', 0xffffff, 'right');
+    const botB = bubble(2.5, 0.46, -W0 / 2 + 0.3 + 1.25, -0.02, new THREE.Color(0.07, 0.08, 0.11), 0.9, DIGITS, 0xf2f5fc, 'left');
+    const botB2 = bubble(2.2, 0.3, -W0 / 2 + 0.3 + 1.1, -0.55, new THREE.Color(0.07, 0.08, 0.11), 0.9, TALK, 0xf2f5fc, 'left');
+    const input = slab(W0 - 0.5, 0.26, 0, -H0 / 2 + 0.3, 0.05, new THREE.Color(0.03, 0.035, 0.05), 0.9, 0.5);
+    void input;
     const ph = tx('Message the assistant…', { font: 'sans', size: 0.07, color: 0x8b98b4, intensity: 0.9, anchorX: 'left', anchorY: 'middle' });
-    ph.position.set(-W0 / 2 + 0.42, -H0 / 2 + 0.3, 0.002);
+    ph.position.set(-W0 / 2 + 0.42, -H0 / 2 + 0.3, 0.075);
     const send = mk(new THREE.CircleGeometry(0.085, 32), new THREE.Color(0.3, 0.55, 1.5));
-    send.position.set(W0 / 2 - 0.42, -H0 / 2 + 0.3, 0.001);
-    ui.add(input, ph, send);
+    send.position.set(W0 / 2 - 0.42, -H0 / 2 + 0.3, 0.074);
+    ui.add(ph, send);
     ui.traverse((o) => (o.renderOrder = 3));
     const typing: THREE.Mesh[] = [0, 1, 2].map((i) => {
       const m = new THREE.Mesh(new THREE.CircleGeometry(0.03, 20), new THREE.MeshBasicMaterial({ color: RED.clone().multiplyScalar(3), transparent: true, depthWrite: false }));
-      m.position.set(-W0 / 2 + 0.5 + i * 0.1, -0.86, 0.002);
+      m.position.set(-W0 / 2 + 0.5 + i * 0.1, -0.86, 0.02);
       m.renderOrder = 4;
       ui.add(m);
       return m;
@@ -264,53 +324,68 @@ const section: CinemaSection = {
 
     // ---- glass-morphism: lights behind the front pane, diffused by the frost ----
     const orbs: Scene['orbs'] = [
-      { home: new THREE.Vector3(-1.1, 0.5, 0.8), base: new THREE.Color(0.2, 0.42, 1.5) },
-      { home: new THREE.Vector3(1.2, -0.45, 1.0), base: new THREE.Color(0.32, 0.26, 1.25) },
-      { home: new THREE.Vector3(0.35, 0.85, 0.6), base: new THREE.Color(0.16, 0.6, 1.4) },
-      { home: new THREE.Vector3(-0.45, -0.75, 0.75), base: new THREE.Color(0.25, 0.4, 1.6) },
+      { home: new THREE.Vector3(-1.1, 0.55, -0.7), base: new THREE.Color(0.2, 0.42, 1.5), r: 0.22 },
+      { home: new THREE.Vector3(1.25, -0.4, -1.3), base: new THREE.Color(0.36, 0.22, 1.3), r: 0.3 },
+      { home: new THREE.Vector3(0.35, 0.95, -1.8), base: new THREE.Color(0.12, 0.62, 1.4), r: 0.22 },
+      { home: new THREE.Vector3(-0.5, -0.8, -1.0), base: new THREE.Color(0.25, 0.4, 1.6), r: 0.25 },
     ];
-    // ---- the numbers learning to talk: a stream of digits pouring into the reply ----
+    // ---- the numbers learning to talk: a slow cloud of weights around the window,
+    // legible near the lens, that converges into the reply on "learned" ----
     const na = await numberAtlas();
-    const NS = 2400;
+    const NS = 650;
     const sAttr = new Float32Array(NS * 4);
+    const sPos = new Float32Array(NS * 3);
     for (let i = 0; i < NS; i++) {
       const h = (k: number) => {
         const v = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
         return v - Math.floor(v);
       };
-      sAttr[i * 4] = h(1);
-      sAttr[i * 4 + 1] = h(2);
-      sAttr[i * 4 + 2] = h(3);
+      // a shell around the pane: in front (toward the lens) and behind, never inside the glass
+      const front = h(5) < 0.55;
+      sPos[i * 3] = (h(1) - 0.5) * (front ? 5.2 : 7.5);
+      sPos[i * 3 + 1] = (h(2) - 0.5) * (front ? 3.2 : 4.6);
+      sPos[i * 3 + 2] = front ? 0.35 + 2.6 * Math.pow(h(3), 1.4) : -0.4 - 3.5 * h(3);
+      sAttr[i * 4] = h(6);
+      sAttr[i * 4 + 1] = h(7);
+      sAttr[i * 4 + 2] = h(8);
       sAttr[i * 4 + 3] = Math.floor(h(4) * 64);
     }
     const sg = new THREE.BufferGeometry();
-    sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NS * 3), 3));
+    sg.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
     sg.setAttribute('aS', new THREE.BufferAttribute(sAttr, 4));
     const streamMat = new THREE.ShaderMaterial({
-      uniforms: { ...ctx.cin.lensUniforms, uTime: { value: 0 }, uT0: { value: 94.2 }, uT1: { value: 95.4 }, uDst: { value: new THREE.Vector3() }, uAtlas: { value: na.tex }, uCols: { value: na.cols } },
+      uniforms: { ...ctx.cin.lensUniforms, uTime: { value: 0 }, uT0: { value: 95.2 }, uT1: { value: 96.0 }, uDst: { value: new THREE.Vector3() }, uFrame: { value: new THREE.Matrix4() }, uAtlas: { value: na.tex }, uCols: { value: na.cols }, uAmt: { value: 1 } },
       vertexShader: /* glsl */ `
-        attribute vec4 aS; uniform mat4 uBaseView, uBaseProj; uniform float uFocus, uCoC, uPxH, uTime, uT0, uT1; uniform vec3 uDst;
+        attribute vec4 aS; uniform mat4 uBaseView, uBaseProj, uFrame; uniform float uFocus, uCoC, uPxH, uTime, uT0, uT1, uAmt; uniform vec3 uDst;
         varying vec4 vCol; varying float vSoft; varying float vG; varying float vSize;
         void main(){
-          float st = uT0 + aS.x * (uT1 - uT0 - 0.85);
-          float f = clamp((uTime - st) / 0.95, 0.0, 1.0);
-          float fe = f*f*(3.0 - 2.0*f);
-          float ang = aS.y * 6.2831853;
-          vec3 src = uDst + vec3(cos(ang) * (3.5 + 4.0*aS.z), sin(ang) * (2.2 + 2.5*aS.z), 0.8 + 3.2*aS.z);
-          vec3 mid = mix(src, uDst, 0.5) + vec3(cos(ang + 1.6), sin(ang + 1.6), 0.4) * 0.9;
-          vec3 p = mix(mix(src, mid, fe), mix(mid, uDst + vec3((aS.z - 0.5)*1.9, (aS.y - 0.5)*0.3, 0.12), fe), fe);
-          vec4 mv = uBaseView * vec4(p, 1.0);
+          // slow drift (a few cm a second), then a staggered converge into the reply
+          vec3 p = position + vec3(sin(uTime*0.35 + aS.x*20.0), cos(uTime*0.3 + aS.y*17.0), sin(uTime*0.25 + aS.z*13.0)) * 0.07;
+          p.x += (uTime - 94.0) * 0.05 * (aS.y - 0.5);
+          vec3 world = (uFrame * vec4(p, 1.0)).xyz;
+          // a third of them flow into the reply (slowly, so they stay legible); the rest dim away
+          bool conv = aS.z < 0.36;
+          float st = uT0 + aS.x * (uT1 - uT0 - 1.3);
+          float f = conv ? clamp((uTime - st) / 1.3, 0.0, 1.0) : 0.0;
+          float fadeOut = conv ? 1.0 : 1.0 - smoothstep(uT0 + aS.x * 0.4, uT0 + aS.x * 0.4 + 0.5, uTime);
+          float fe = f*f*f*(f*(f*6.0 - 15.0) + 10.0);
+          vec3 dst = uDst + vec3((aS.z - 0.5) * 2.0, (aS.y - 0.5) * 0.3, 0.02);
+          vec3 mid = mix(world, dst, 0.5) + vec3(0.0, 0.25, 0.35) * (aS.z - 0.3);
+          vec3 w = mix(mix(world, mid, fe), mix(mid, dst, fe), fe);
+          vec4 mv = uBaseView * vec4(w, 1.0);
           gl_Position = uBaseProj * mv;
           float z = max(0.05, -mv.z);
-          float core = 0.055 * uBaseProj[1][1] * uPxH * 0.5 / z;
+          float core = min(0.12 * uBaseProj[1][1] * uPxH * 0.5 / z, 46.0) * (1.0 - 0.6*fe);
           float coc = uCoC * abs(1.0/z - 1.0/uFocus);
           float size = max(core, coc);
-          gl_PointSize = clamp(size, 1.0, 96.0);
-          float a = step(0.001, f) * (1.0 - smoothstep(0.85, 1.0, f));
-          vCol = vec4(vec3(0.35, 0.62, 1.7) * 1.8 * clamp((core*core)/(size*size), 0.03, 1.0), a);
+          gl_PointSize = clamp(size, 1.0, 120.0);
+          float a = (1.0 - step(0.999, f)) * uAmt * (0.55 + 0.45*aS.y) * fadeOut;
+          vec3 cher = vec3(0.35, 0.62, 1.7); vec3 bone = vec3(0.93, 0.89, 0.82);
+          vec3 c = mix(cher, bone, step(0.8, aS.y)) * (0.9 + 1.2*fe);
+          vCol = vec4(c * clamp((core*core)/(size*size), 0.03, 1.0), a);
           vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
-          vG = aS.w; vSize = size;
-          if(a < 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+          vG = aS.w; vSize = core;
+          if(a < 0.001 || z < 0.3) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
         }`,
       fragmentShader: /* glsl */ `
         uniform sampler2D uAtlas; uniform float uCols; varying vec4 vCol; varying float vSoft; varying float vG; varying float vSize;
@@ -318,9 +393,11 @@ const section: CinemaSection = {
           vec2 c = gl_PointCoord - 0.5; float r = length(c)*2.0;
           vec2 cell = vec2(mod(vG, uCols), floor(vG / uCols));
           vec2 uv = (cell + gl_PointCoord) / uCols;
-          float gl = texture2D(uAtlas, vec2(uv.x, 1.0 - uv.y)).a * 2.5;
-          float disc = (1.0 - smoothstep(0.6, 1.0, r)) * 0.5;
-          float shape = mix(gl, disc, max(vSoft, 1.0 - smoothstep(6.0, 14.0, vSize)));
+          float gl = texture2D(uAtlas, vec2(uv.x, 1.0 - uv.y)).a * 2.6;
+          float disc = (1.0 - smoothstep(0.55, 1.0, r)) * 0.35;
+          float k = smoothstep(10.0, 22.0, vSize) * (1.0 - vSoft);
+          float shape = mix(disc, gl, k);
+          if(r > 1.0 && k < 0.5) discard;
           gl_FragColor = vec4(vCol.rgb * shape * vCol.a, 1.0);
         }`,
       transparent: true,
@@ -351,7 +428,7 @@ const section: CinemaSection = {
     term.add(tb, tp, termTitle, termText, termOut, cursor);
     canyonG.add(term);
     const result = text3d('0 results', { font: 'monoMed', size: 0.62, color: RED, intensity: 1.4, anchorX: 'center', anchorY: 'middle' });
-    result.position.set(0, 1.35, -27);
+    result.position.set(0, 1.35, RES_Z);
     canyonG.add(result);
     const zx = await extrudeText('0 LINES', { size: 4.2, depth: 1.6, bevel: 0.12, letterSpacing: 0.05 });
     const zcaps = new THREE.MeshStandardMaterial({ color: RED.clone().multiplyScalar(0.6), emissive: RED, emissiveIntensity: 1.6, roughness: 0.32, metalness: 0.25 });
@@ -373,7 +450,7 @@ const section: CinemaSection = {
     paneGroups.forEach((g) => paneRoot.add(g));
     words.forEach((w) => paneRoot.add(w.group));
 
-    S = { atmo, dust, panes, paneGroups, ui, uiMats, texts, header, userB, botB, botB2, typing, far, words, key, redRim, flash, amb, canyon, canyonG, term, termText, termOut, cursor, result, zero: { group: zg, letters: zl, xs: zxs, caps: zcaps, sides: zsides, width: zx.width }, paneRoot, orbs, stream, streamMat };
+    S = { atmo, dust, panes, paneGroups, ui, uiMats, texts, header, userB, botB, botB2, typing, far, words, key, redRim, flash, amb, canyon, canyonG, term, termText, termOut, cursor, result, zero: { group: zg, letters: zl, xs: zxs, caps: zcaps, sides: zsides, width: zx.width }, paneRoot, orbs, stream, streamMat, uiFrost, ghosts, ghostGroups, shadows };
   },
 
   prepare(ctx, t) {
@@ -423,24 +500,60 @@ const section: CinemaSection = {
     const kick = ctx.clock.audio.kickP(t, 0.1);
     const lit0 = (1 - dieMain) * flick(tOne2);
     const U0 = S.panes[0].intactMat.uniforms;
+    const blobs: [THREE.Vector4, number, THREE.Color][] = [];
     S.orbs.forEach((o, i) => {
       const die = seg(t, outs[i], outs[i] + 0.1);
       const fl = t > outs[i] - 0.1 && t < outs[i] ? (Math.floor(t * 50 + i) % 2 ? 0.3 : 1) : 1;
-      const b = U0.uBlob.value[i] as THREE.Vector4;
-      b.set(o.home.x + 0.25 * Math.sin(t * 0.5 + i * 1.7), o.home.y + 0.18 * Math.cos(t * 0.43 + i * 2.3), o.home.z * 0.8, (1 - die) * fl * (0.26 + 0.08 * kick));
-      (U0.uBlobCol.value[i] as THREE.Color).copy(o.base);
+      const v = new THREE.Vector4(o.home.x + 0.25 * Math.sin(t * 0.5 + i * 1.7), o.home.y + 0.18 * Math.cos(t * 0.43 + i * 2.3), o.home.z, (1 - die) * fl * (0.55 + 0.12 * kick));
+      blobs.push([v, o.r, o.base]);
     });
+    const applyBlobs = (u: Record<string, THREE.IUniform>, gain: number) => {
+      blobs.forEach(([v, r, c], i) => {
+        (u.uBlob.value[i] as THREE.Vector4).copy(v).setW(v.w * gain);
+        u.uBlobR.value[i] = r;
+        (u.uBlobCol.value[i] as THREE.Color).copy(c);
+      });
+    };
+    applyBlobs(U0, 1);
     S.panes.forEach((p, i) => {
       const u = p.intactMat.uniforms;
+      setFrame(p.intactMat, S.paneGroups[i]);
       u.uLit.value = i === 0 ? lit0 : (1 - (i === 1 ? dieSide : i === 2 ? dieFar : dieBg));
-      if (i > 0) (u.uBlob.value as THREE.Vector4[]).forEach((b, k) => b.set(Math.sin(i * 3 + k) * 1.2, Math.cos(i * 2 + k) * 0.7, 0.8, 0.16 * u.uLit.value));
+      if (i > 0) (u.uBlob.value as THREE.Vector4[]).forEach((b, k) => b.set(Math.sin(i * 3 + k) * 1.2, Math.cos(i * 2 + k) * 0.7, -1.0, 0.25 * u.uLit.value));
     });
+    S.ghosts.forEach((g, k) => {
+      setFrame(g.intactMat, S.paneGroups[0]);
+      applyBlobs(g.intactMat.uniforms, 0.7);
+      g.intactMat.uniforms.uLit.value = (1 - seg(t, outs[k], outs[k] + 0.12)) * flick(outs[k]) * 0.8;
+      g.intactMat.uniforms.uRedRim.value = 0;
+      g.uniforms.uImpact.value = hits[0] + 0.035 * (k + 1);
+      g.uniforms.uPower.value = 0.9;
+      g.set(t, 0);
+      g.group.parent!.children.forEach((ch) => {
+        if (ch !== g.group) ch.visible = t < hits[0] + 0.035 * (k + 1);
+        const m = (ch as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
+        if (m && m.uniforms?.uLit && ch !== g.group) {
+          setFrame(m, S.paneGroups[0]);
+          m.uniforms.uLit.value = g.intactMat.uniforms.uLit.value;
+          applyBlobs(m.uniforms, 0.5);
+        }
+      });
+    });
+    S.uiFrost.forEach((m) => {
+      setFrame(m, S.paneGroups[0]);
+      applyBlobs(m.uniforms, 1);
+      m.uniforms.uLit.value = lit0;
+    });
+    S.shadows.forEach((m) => ((m.material as THREE.ShaderMaterial).uniforms.uA.value = 0.55 * lit0));
     const dst = S.botB.mesh.getWorldPosition(new THREE.Vector3());
+    S.paneGroups[0].updateWorldMatrix(true, false);
+    S.streamMat.uniforms.uFrame.value.copy(S.paneGroups[0].matrixWorld);
     S.streamMat.uniforms.uTime.value = t;
-    S.streamMat.uniforms.uT0.value = TT.t0 - 0.35;
-    S.streamMat.uniforms.uT1.value = wt(0, 3, 95.3) + 0.35;
+    S.streamMat.uniforms.uT0.value = wt(0, 3, 95.3) - 0.1;
+    S.streamMat.uniforms.uT1.value = wt(0, 3, 95.3) + 1.6;
     S.streamMat.uniforms.uDst.value.copy(dst);
-    S.stream.visible = t < wt(0, 3, 95.3) + 0.5;
+    S.streamMat.uniforms.uAmt.value = 1;
+    S.stream.visible = t < wt(0, 3, 95.3) + 1.7;
     S.uiMats.forEach(({ mat, base }) => mat.color.copy(base).multiplyScalar(mainL));
     S.texts.forEach(({ t: tt, base }) => (tt.color as THREE.Color).copy(base).multiplyScalar(mainL));
     S.far.forEach(({ mat, base }, i) => {
@@ -554,11 +667,13 @@ const section: CinemaSection = {
       S.dust.mat.uniforms.uAmt.value = 0.25;
       S.dust.mat.uniforms.uColor.value.setRGB(1, 0.3, 0.22);
       const scanU = seg(t, tWrote - 0.1, tLine + 0.1);
+      const camZ = lerp(4.25, CAM_END, canyonE(t, tWrote, tLine));
+      const race = seg(t, tLine - 0.05, tLine + 0.55);
       S.canyon.update({
         time: t,
-        scanZ: lerp(4, -150, Math.pow(scanU, 1.3)),
-        scan: scanU > 0 && scanU < 1 ? 1 : 0,
-        morphZ: t < tNobody2 ? 20 : lerp(-15, -160, Math.pow(seg(t, tNobody2, tNobody2 + 0.95), 1.4)),
+        scanZ: lerp(camZ - 6.5, -150, race * race),
+        scan: scanU > 0 && race < 1 ? 1 - race * 0.5 : 0,
+        morphZ: t < tNobody2 ? 20 : lerp(-8, -160, Math.pow(seg(t, tNobody2, tNobody2 + 0.95), 1.4)),
         fall: seg(t, tThen, tThen + 0.85),
         bright: 1 - 0.5 * seg(t, tThen + 0.3, tThen + 0.9),
         red: 0.35 * hit(t, tLine, 0.4),
@@ -614,25 +729,26 @@ const section: CinemaSection = {
         aperture = 0.02;
         focus = cam.distanceTo(V3(-0.3, 0.2, 3.2));
       } else if (t < tNobody2) {
-        // down the canyon behind the search; stop at the result
-        const u = seg(t, tWrote, tLine + 0.05);
-        const e = easeInOutCubic(u);
-        const drift = seg(t, tLine, tNobody2);
-        cam = V3(lerp(0.35, 0.0, e), lerp(0.45, 1.1, e) + 0.3 * drift, lerp(4.25, -18.5, e) - 0.8 * drift);
+        // down the canyon behind the search band; stop at the result. The camera is
+        // evaluated on a shortened shutter (35%) so the walls of code stay readable
+        const tc = sub.frameT + (t - sub.frameT) * 0.35;
+        const e = canyonE(tc, tWrote, tLine);
+        const drift = seg(tc, tLine, tNobody2);
+        cam = V3(lerp(0.35, 0.0, e), lerp(0.45, 1.1, e) + 0.3 * drift, lerp(4.25, CAM_END, e) - 0.8 * drift);
         tgt = V3(0, lerp(0.3, 1.3, e), cam.z - 8);
-        fov = lerp(34, 44, Math.sin(Math.PI * e));
-        aperture = lerp(0.03, 0.01, drift);
-        focus = cam.distanceTo(V3(0, 1.35, -27));
-        roll = 0.08 * Math.sin(Math.PI * e);
-        cam.add(shake(t, 0.01 + 0.02 * Math.sin(Math.PI * e), 21));
+        fov = lerp(34, 42, Math.sin(Math.PI * e));
+        aperture = lerp(0.025, 0.01, drift);
+        focus = cam.distanceTo(V3(0, 1.35, RES_Z));
+        roll = 0.06 * Math.sin(Math.PI * e);
+        cam.add(shake(tc, 0.008 + 0.012 * Math.sin(Math.PI * e), 21));
       } else {
         // the canyon is numbers; 0 LINES
         // rise out of the canyon: it is an endless city of weights; 0 LINES stands over it
         const u = seg(t, tNobody2, TT.t1);
         const e = easeInOutCubic(seg(t, tNobody2 + 0.1, tSingle + 0.1));
-        cam = V3(0.4 * e, lerp(1.4, 21, e), lerp(-19.3, -36, e) - 2.0 * u);
+        cam = V3(0.4 * e, lerp(1.4, 21, e), lerp(CAM_END - 0.8, -36, e) - 2.0 * u);
         if (cin.portrait) cam.z += 16 * e;
-        tgt = V3(0, lerp(1.35, 20.5, easeInOutCubic(seg(t, tNobody2 + 0.2, tSingle))), lerp(-27, -62, e));
+        tgt = V3(0, lerp(1.35, 20.5, easeInOutCubic(seg(t, tNobody2 + 0.2, tSingle))), lerp(RES_Z, -62, e));
         fov = lerp(42, 38, e);
         aperture = 0.03;
         focus = cam.distanceTo(V3(0, 19.5, -62));
@@ -642,9 +758,14 @@ const section: CinemaSection = {
       // drifting in on the chat window
       const u = seg(t, TT.t0, hits[0]);
       const e = easeInOutCubic(u);
-      cam = V3(lerp(1.6, 0.45, e), lerp(0.55, 0.12, e), lerp(6.8, 4.3, e));
-      tgt = V3(lerp(0.2, -0.1, e), lerp(0.0, -0.05, e), 0);
-      if (cin.portrait) cam.sub(tgt).multiplyScalar(1.85).add(tgt);
+      // a slow arc from low right, pushing in: the stacked windows slide past each other
+      cam = V3(lerp(2.5, 0.4, e), lerp(-0.25, 0.14, e) + 0.12 * Math.sin(Math.PI * e), lerp(6.4, 4.3, e));
+      tgt = V3(lerp(0.7, -0.1, e), lerp(0.25, -0.05, e), 0);
+      if (cin.portrait) {
+        cam.x = 0.35 + (cam.x - 0.35) * 0.45;
+        tgt.x = 0.35;
+        cam.sub(tgt).multiplyScalar(1.6).add(tgt);
+      }
       fov = 36;
       aperture = 0.04;
       focus = cam.distanceTo(V3(0, 0, 0)) - 0.02;
@@ -703,11 +824,23 @@ const section: CinemaSection = {
       const tLearn = wt(0, 3, 95.3);
       const ab = seg(t, TT.t0 + 0.3, TT.t0 + 0.6) * (1 - seg(t, tAnd - 0.3, tAnd));
       if (b.visible && ab > 0.01) {
-        line(c, b.x, b.y, b.x - 40, b.y - 50, ab, HUD.blue, 1.2);
-        line(c, b.x - 40, b.y - 50, b.x - 90, b.y - 50, ab, HUD.blue, 1.2);
         const decoded = t > tLearn + 0.5;
-        label(c, b.x - 96, b.y - 58, decoded ? 'OUTPUT · DECODED' : 'OUTPUT · RAW LOGITS', ab, HUD.blue, 12, 500, 'right', 1);
-        label(c, b.x - 96, b.y - 40, decoded ? 'nobody wrote this sentence' : 'sampling 1.76T weights', ab * 0.8, HUD.dim, 11, 400, 'right');
+        const l1 = decoded ? 'OUTPUT · DECODED' : 'OUTPUT · RAW LOGITS';
+        const l2 = decoded ? 'nobody wrote this sentence' : 'sampling 1.76T weights';
+        if (P) {
+          // portrait: label under the window, leader up to the reply
+          const pb = cin.project(S.paneGroups[0].localToWorld(new THREE.Vector3(-PANES[0].w / 2 + 0.3, -PANES[0].h / 2 - 0.05, 0)));
+          const lx = Math.max(mx, pb.x);
+          const ly = pb.y + 70;
+          line(c, lx, ly - 22, lx, b.y + 60, ab * 0.6, HUD.blue, 1);
+          label(c, lx + 8, ly, l1, ab, HUD.blue, 12, 500, 'left', 1);
+          label(c, lx + 8, ly + 18, l2, ab * 0.8, HUD.dim, 11, 400, 'left');
+        } else {
+          line(c, b.x, b.y, b.x - 40, b.y - 50, ab, HUD.blue, 1.2);
+          line(c, b.x - 40, b.y - 50, b.x - 90, b.y - 50, ab, HUD.blue, 1.2);
+          label(c, b.x - 96, b.y - 58, l1, ab, HUD.blue, 12, 500, 'right', 1);
+          label(c, b.x - 96, b.y - 40, l2, ab * 0.8, HUD.dim, 11, 400, 'right');
+        }
       }
       // "one night": the clock, and a red record dot on "said"
       const an = seg(t, tNight, tNight + 0.2);

@@ -40,7 +40,7 @@ uniform vec3 uKey, uKeyCol, uRimCol, uGlowCol, uFog;
 uniform float uFogD, uGlow, uReveal, uFrontW, uLines, uFlash, uBright;
 ${NOISE}
 float engr(float f, float lit){
-  float w = mix(0.04, 0.5, lit*lit);
+  float w = mix(0.03, 0.3, lit*lit);
   float x = abs(fract(f) - 0.5);
   float aa = fwidth(f) * 1.2;
   return 1.0 - smoothstep(w*0.5 - aa, w*0.5 + aa, x);
@@ -48,19 +48,26 @@ float engr(float f, float lit){
 vec3 shade(vec3 n, vec3 w, float stripe, float emit, float gloss){
   vec3 v = normalize(cameraPosition - w);
   float dif = clamp(dot(n, uKey), 0.0, 1.0);
-  float wrap = clamp(dot(n, uKey)*0.5 + 0.5, 0.0, 1.0);
   float L = engr(stripe * uLines, dif);
-  vec3 base = vec3(0.004, 0.005, 0.008);
-  vec3 lineC = uKeyCol * (0.015 + 1.35*dif);
+  // obsidian: near-black, glossy; bone engraving that thickens in the key light
+  vec3 base = vec3(0.003, 0.004, 0.006);
+  vec3 lineC = uKeyCol * (0.01 + 1.2*dif);
   vec3 col = mix(base, lineC, L);
-  float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 6.0);
-  float back = clamp(dot(n, -uKey)*0.5 + 0.6, 0.0, 1.0);
-  col += uRimCol * fres * back * 0.8;
+  float nv = clamp(dot(n, v), 0.0, 1.0);
+  float F = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
+  // reflections of a dark studio: a soft overhead strip and a faint blue horizon
+  vec3 r = reflect(-v, n);
+  vec3 env = vec3(0.35, 0.33, 0.3) * smoothstep(0.55, 0.95, r.y) * smoothstep(0.9, 0.2, abs(r.x))
+           + vec3(0.03, 0.06, 0.14) * smoothstep(0.4, -0.1, abs(r.y));
+  col += env * F * gloss * (1.0 - 0.6*L);
+  // a tight key specular (a hard glint, not a sheen)
   vec3 h = normalize(uKey + v);
-  col += uKeyCol * pow(clamp(dot(n, h), 0.0, 1.0), 120.0) * gloss * 1.5;
-  // the obsidian picks up a little of the blue void
-  col += vec3(0.01, 0.02, 0.05) * pow(1.0 - wrap, 2.0) * gloss;
-  col += uGlowCol * emit * uGlow;
+  col += uKeyCol * pow(clamp(dot(n, h), 0.0, 1.0), 260.0) * gloss * 2.2;
+  // Cherenkov rim from behind, only on the silhouette
+  float back = clamp(dot(n, -uKey)*0.5 + 0.5, 0.0, 1.0);
+  col += uRimCol * pow(1.0 - nv, 7.0) * back * 0.55;
+  // emission lives in the engraved grooves, not on the whole surface
+  col += uGlowCol * emit * uGlow * (0.12 + 0.88*L);
   return col * uBright;
 }
 vec3 fogIt(vec3 col, vec3 w){
@@ -135,7 +142,7 @@ export class Helix {
             attr[k * 3 + 2] = st;
             if (i < ns && j < na) {
               const a = base + i * (na + 1) + j;
-              idx.push(a, a + na + 1, a + 1, a + 1, a + na + 1, a + na + 2);
+              idx.push(a, a + 1, a + na + 1, a + 1, a + na + 2, a + na + 1);
             }
             k++;
           }
@@ -172,7 +179,7 @@ export class Helix {
             if(fr < 0.0) discard;
             vec3 n = normalize(vN);
             float front = 1.0 - smoothstep(0.0, uFrontW, fr);
-            vec3 col = shade(n, vW, vDs * 22.0 + vA * 0.159, front*front*front*1.6 + uFlash, 0.9);
+            vec3 col = shade(n, vW, vDs * 52.0, front*front*2.2 + uFlash, 1.0);
             gl_FragColor = vec4(fogIt(col, vW), 1.0);
           }`,
       });

@@ -57,6 +57,8 @@ export interface LatticeParams {
 
 export class Lattice {
   readonly points: THREE.Points;
+  readonly ring: THREE.Points;
+  readonly ringMat: THREE.ShaderMaterial;
   readonly mat: THREE.ShaderMaterial;
   readonly cells0: THREE.Vector3[] = [];
   readonly core: THREE.Vector3;
@@ -185,9 +187,15 @@ export class Lattice {
           vec3 col = level < 0.5 ? mix(bone*1.1, cher*1.2, step(0.7, seed)) * fl : mix(cher, bone, step(0.85, seed)) * 0.9 * fl * exp(-ord / 7.0);
           if(level > 1.5) col = mix(cher*0.5, bone*0.8, smoothstep(0.55, 1.0, seed));
           // the wave: a shell of light rolling out through the lattice
-          float dw = abs(distance(p, uCenter) - uWaveR);
-          col *= 1.0 + uWave * 7.0 * exp(-dw*dw / 60.0);
-          col = mix(col, col * vec3(0.8, 1.0, 1.6), uWave * exp(-dw*dw / 400.0));
+          // the wave: a shell of light rolling out from the child through the galaxy.
+          // Ahead of it the numbers are dim and still; the shell blazes; behind it they
+          // stay lit (the numbers have started to talk)
+          float dc = distance(p, uCenter);
+          float sw = 1.5 + 0.04 * uWaveR;
+          float sh = exp(-pow((dc - uWaveR) / sw, 2.0));
+          float behind = smoothstep(uWaveR + sw, uWaveR - sw, dc);
+          col *= mix(1.0, mix(0.4, 0.95, behind) + 9.0 * sh, uWave);
+          col = mix(col, col * vec3(0.75, 1.0, 1.7) + vec3(0.1, 0.16, 0.3) * sh * 3.0, uWave * sh);
           col *= uBright;
           vec4 mv = uBaseView * vec4(p, 1.0);
           gl_Position = uBaseProj * mv;
@@ -232,6 +240,45 @@ export class Lattice {
       blending: THREE.AdditiveBlending,
     });
     this.points = new THREE.Points(g, this.mat);
+    // the wave front drawn explicitly: a ring of light in the galaxy plane
+    const NR = 5000;
+    const rp = new Float32Array(NR * 3);
+    for (let i = 0; i < NR; i++) {
+      const a = (i / NR) * Math.PI * 2;
+      const j = hash(i * 3.7 + 1.0) - 0.5, k = hash(i * 5.1 + 2.0) - 0.5;
+      rp[i * 3] = Math.cos(a);
+      rp[i * 3 + 1] = Math.sin(a);
+      rp[i * 3 + 2] = j * 0.05 + k * 0.03;
+    }
+    const rg = new THREE.BufferGeometry();
+    rg.setAttribute('position', new THREE.BufferAttribute(rp, 3));
+    this.ringMat = new THREE.ShaderMaterial({
+      uniforms: { ...lens, uR: { value: 0 }, uA: { value: 0 }, uC: { value: C.clone() }, uE1: { value: e1.clone() }, uE2: { value: e2.clone() }, uN: { value: nG.clone() } },
+      vertexShader: /* glsl */ `
+        uniform mat4 uBaseView, uBaseProj; uniform float uFocus, uCoC, uPxH, uR, uA; uniform vec3 uC, uE1, uE2, uN;
+        varying vec3 vCol; varying float vSoft;
+        void main(){
+          vec3 p = uC + (uE1 * position.x + uE2 * position.y) * uR * (1.0 + position.z) + uN * position.z * uR * 0.3;
+          vec4 mv = uBaseView * vec4(p, 1.0);
+          gl_Position = uBaseProj * mv;
+          float z = max(0.05, -mv.z);
+          float core = max(2.2, 0.004 * uR * uBaseProj[1][1] * uPxH * 0.5 / z);
+          float coc = uCoC * abs(1.0/z - 1.0/uFocus);
+          float size = max(core, coc);
+          gl_PointSize = clamp(size, 1.0, 40.0);
+          vCol = vec3(0.45, 0.72, 1.9) * uA * 2.3 * clamp((core*core)/(size*size), 0.05, 1.0);
+          vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
+          if(uA < 0.001) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+        }`,
+      fragmentShader: /* glsl */ `
+        varying vec3 vCol; varying float vSoft;
+        void main(){ vec2 c = gl_PointCoord - 0.5; float r = length(c)*2.0; if(r > 1.0) discard; gl_FragColor = vec4(vCol * mix(1.0 - r*r, 1.0, vSoft), 1.0); }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.ring = new THREE.Points(rg, this.ringMat);
+    this.ring.frustumCulled = false;
     this.points.frustumCulled = false;
   }
 
@@ -244,5 +291,7 @@ export class Lattice {
     if (p.bright !== undefined) u.uBright.value = p.bright;
     if (p.wave !== undefined) u.uWave.value = p.wave;
     if (p.waveR !== undefined) u.uWaveR.value = p.waveR;
+    if (p.waveR !== undefined) this.ringMat.uniforms.uR.value = p.waveR;
+    if (p.wave !== undefined) this.ringMat.uniforms.uA.value = p.wave * (1 - Math.min(1, Math.max(0, (u.uWaveR.value - 60) / 110)));
   }
 }

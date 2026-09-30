@@ -260,7 +260,7 @@ export class Printout {
           col = mix(col, vec3(0.3, 0.6, 1.6) * 3.5 + col * 0.3, hiInk * uHi);
           // burn edge
           float edge = smoothstep(-0.35, 0.0, burnT);
-          col += vec3(0.25, 0.55, 1.6) * edge * edge * 5.0;
+          col += vec3(0.25, 0.55, 1.6) * edge * edge * 3.0;
           col = mix(col, vec3(0.9, 0.7, 0.5), edge * edge * edge * 0.0);
           float d = length(cameraPosition - vW);
           col = mix(col, uFog, 1.0 - exp(-d * uFogD));
