@@ -1,6 +1,6 @@
 # If Anyone Builds It, Everyone Dies: The Interactive Musical
 
-Nineteen songs that make the whole argument of *If Anyone Builds It, Everyone Dies* (Yudkowsky & Soares). Every music video is **live code** rendered in the browser. Watch the whole show, or start from the claim you doubt most and argue with it.
+Nineteen songs that make the whole argument of *If Anyone Builds It, Everyone Dies* (Yudkowsky & Soares). Every music video is **code**: a three.js offline-quality renderer (Cinema) for the films, plus a live 2D engine for the site's interactive layers. Watch the whole show, or start from the claim you doubt most and argue with it.
 
 ## Start here
 - `docs/00-vision.md`: the pitch, the CHERENKOV visual language, big ideas
@@ -10,6 +10,9 @@ Nineteen songs that make the whole argument of *If Anyone Builds It, Everyone Di
 - `docs/03-site.md`: the site
 - `docs/04-engines.md`: the motion engine
 - `docs/05-production.md`: the song → video pipeline
+- `docs/06-sync.md`: lyric sync, the aligner stages and the QA gate every take must pass
+- `docs/07-cinema.md`: the Cinema renderer, the visual language in 3D, the quality bar and review loop
+- `docs/storyboard-03.md`: the shot-by-shot plan for No. 03
 
 ## Run
 ```bash
