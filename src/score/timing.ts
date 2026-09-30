@@ -186,6 +186,25 @@ export function applyTiming(score: Score, timing: SongTiming, opts: ApplyTimingO
     };
   });
 
+  // repeated phrases (chants, chops) can pull a weakly aligned line past its
+  // neighbours; such a line goes back to the score grid
+  const barSec = (60 / score.bpm) * score.beatsPerBar;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (l.confidence >= 0.5 || Math.abs(l.t0 - base[i].t0) < barSec) continue;
+    const prev = lines[i - 1];
+    const next = lines[i + 1];
+    const disorder =
+      (prev?.section === l.section && l.t0 < prev.t0) || (next?.section === l.section && l.t0 > next.t0);
+    if (!disorder) continue;
+    lines[i] = {
+      ...base[i],
+      words: base[i].words.map((w) => ({ ...w, confidence: 0, method: 'score' })),
+      confidence: 0,
+      detected: false,
+    };
+  }
+
   const secById = new Map<string, TimingSection>();
   for (const s of timing.sections) secById.set(s.id, s);
   const sections: TimedSection[] = score.sections.map((s) => {

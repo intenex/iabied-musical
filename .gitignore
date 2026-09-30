@@ -18,3 +18,5 @@ __pycache__/
 .vercel/
 .vercel
 .env*
+
+songs/*/audio/*.wav

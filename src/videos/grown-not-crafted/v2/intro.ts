@@ -11,19 +11,22 @@ import { L, flashOn, hit, organism, stock } from './kit.ts';
 
 const TYPED = 'Once upon a ti';
 
+/** the take opens on the spoken prompt, samples the m, then the title grows out of it */
+const TITLE_AT = 2.9;
 export function intro(F: F) {
-  const b = F.c.bar;
-  if (b < 3.75) titleShot(F);
-  else typeShot(F);
+  if (F.c.bar < TITLE_AT) typeShot(F);
+  else titleShot(F);
 }
 
 // bars 0 - 3.75 : ignition + title over the organism
 function titleShot(F: F) {
   const { s, c, glow, hud, ink } = F;
   const t = c.t;
-  const b = c.bar;
+  // its authored timeline (virtual bars 0.9 - 3.75) squeezed into the bars left after the m
+  const k = (5 - TITLE_AT) / (3.75 - 0.9);
+  const b = (c.bar - TITLE_AT) / k + 0.9;
+  const T = (vb: number) => c.T(TITLE_AT + (vb - 0.9) * k);
   stock(F, 'night');
-  s.P.fade = 1 - ease.outCubic(seg(b, 0, 0.6));
   const cx = s.cx;
   const cy = s.cy;
   // camera: slow push, tiny roll
@@ -60,8 +63,8 @@ function titleShot(F: F) {
   const tsz = s.portrait ? 190 : 260;
   const tf: FontSpec = { family: 'Fraunces', size: tsz, weight: 800, tracking: -0.02 };
   const tY = s.portrait ? cy - 20 : cy + tsz * 0.12;
-  const t0 = c.T(1);
-  const exit = c.T(3, 2.8);
+  const t0 = T(1);
+  const exit = T(3.7);
   flyText(hud, tf, 'Grown,', cx, tY, t, t0, { color: C.cherenkovHot, from: 'camera', trails: 5, weightFrom: 150, weightTo: 800, stagger: 0.05, dur: 0.7, t1: exit, exitTo: 'scatter', exitDur: 0.35 });
   flyText(glow, tf, 'Grown,', cx, tY, t, t0, { color: C.cherenkov, from: 'camera', trails: 0, alpha: 0.45, weightFrom: 150, weightTo: 800, stagger: 0.05, dur: 0.7, t1: exit, exitTo: 'scatter', exitDur: 0.35 });
   const nc: FontSpec = { family: 'Fraunces', size: tsz * 0.62, weight: 250, italic: true };
@@ -79,7 +82,7 @@ function titleShot(F: F) {
   }
   embers(glow, t, { x: 0, y: 0, w: s.W, h: s.H, n: 90, alpha: 0.5 * seg(b, 0.8, 2) });
   // explosion into the cut
-  const boom = c.T(3, 3);
+  const boom = T(3.75);
   sparks(glow, cx, tY - tsz * 0.3, t, boom, { n: 160, speed: 1800, life: 0.6 });
   shockwave(glow, cx, cy, t, boom, { r: 1400, dur: 0.4, width: 10 });
   flashOn(F, boom, 0.9, 0.06);
@@ -105,6 +108,7 @@ function typeShot(F: F) {
   const f: FontSpec = { family: 'Martian Mono', size, weight: 300 };
   const shown = charsShown(L0, t, TYPED);
   const mOn = t >= L1.t0;
+  s.P.fade = 1 - ease.outCubic(seg(t, 0, 1.2));
   const full = TYPED + 'm';
   const totalW = measure(ink, f, full);
   // the camera tracks the cursor while typing, then pulls back hard on the m
@@ -112,7 +116,7 @@ function typeShot(F: F) {
   const x0 = s.portrait ? s.W * 0.08 : s.W * 0.1;
   const y0 = s.cy + size * 0.3;
   const trackX = Math.min(0, s.W * 0.74 - (x0 + typedW));
-  const pull = ease.inOutCubic(seg(b, 6.35, 7.6));
+  const pull = ease.inOutCubic(seg(t, L1.t0 + 0.35, c.T(TITLE_AT)));
   const zoom = lerp(1, s.portrait ? 0.42 : 0.34, pull);
   // keystroke punch
   let key = 0;
@@ -121,7 +125,7 @@ function typeShot(F: F) {
   withCam(s, { x: lerp(trackX, 0, pull), zoom: zoom * (1 + key * 0.012) + hit(F, L1.t0, 0.1) * 0.03, px, py: y0 - size * 0.3, shake: hit(F, L1.t0, 0.2) * 14 }, t, () => {
     // a page of training text around the line, revealed by the pull back
     if (pull > 0) corpus(F, x0, y0, size, pull);
-    typewriter(ink, f, TYPED, x0, y0, b < 3.9 ? 0 : shown, {
+    typewriter(ink, f, TYPED, x0, y0, Math.max(0, shown), {
       color: th.ink,
       cursor: !mOn,
       cursorBlink: c.phase < 0.5 ? 1 : 0,
@@ -171,13 +175,13 @@ function typeShot(F: F) {
     }
   });
   // p(next | context) panel (screen space, big)
-  const pr = seg(b, 5.1, 5.6) * (1 - seg(b, 6.05, 6.3));
+  const pr = seg(t, L0.t1 + 0.1, L0.t1 + 0.5) * (1 - seg(t, L1.t0 + 0.05, L1.t0 + 0.35));
   if (pr > 0) {
     const pw = s.portrait ? s.W * 0.8 : 560;
     const ppx = s.portrait ? s.cx - pw / 2 : s.W * 0.64;
     const ppy = s.portrait ? s.H * 0.58 : s.H * 0.14;
     hud.save();
-    const sl = (1 - ease.outCubic(seg(b, 5.1, 5.5))) * 80 + ease.inCubic(seg(b, 6.05, 6.3)) * 300;
+    const sl = (1 - ease.outCubic(seg(t, L0.t1 + 0.1, L0.t1 + 0.45))) * 80 + ease.inCubic(seg(t, L1.t0 + 0.05, L1.t0 + 0.35)) * 300;
     hud.translate(sl, 0);
     probPanel(hud, th, ppx, ppy, pw, [
       { label: 'm', p: 0.964 },
@@ -185,11 +189,10 @@ function typeShot(F: F) {
       { label: 'c', p: 0.006 },
       { label: 'e', p: 0.004 },
       { label: 'd', p: 0.002 },
-    ], { reveal: pr, pick: seg(b, 5.6, 6.0), chosen: 0, chosenColor: C.cherenkovDeep, scale: 1.35, title: 'p( next │ "Once upon a ti" )' });
+    ], { reveal: pr, pick: seg(t, L1.t0 - 0.6, L1.t0), chosen: 0, chosenColor: C.cherenkovDeep, scale: 1.35, title: 'p( next │ "Once upon a ti" )' });
     hud.restore();
   }
-  // flash of paper at the cut-in
-  s.P.flash = Math.max(s.P.flash, 0.9 * (1 - seg(b, 3.75, 3.9)));
+
 }
 
 /** the corpus: thousands of typed lines around the one we care about */

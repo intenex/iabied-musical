@@ -18,18 +18,30 @@ export function bridge(F: F) {
   const { s, c, th, hud, glow } = F;
   const t = c.t;
   const lb = c.rel('bridge');
-  if (lb >= 6 && lb < 6.5) {
-    stopFrame(F, lb - 6);
+  const all = c.linesIn('bridge');
+  const [, end] = c.range('bridge');
+  const bar = c.T(1) - c.T(0);
+  const at = (i: number) => all[i].t0 - 0.1;
+  const bars = (from: number) => (t - from) / bar;
+  // 0-1 gather on the period · 2 the fox · 3 Stop. · 4-5 boat and plane · 6-9 the mask
+  const stopT = all[3].t0;
+  if (t >= stopT - 0.05 && t < stopT + bar * 0.5) {
+    stopFrame(F, stopT);
     return;
   }
   stock(F, 'night');
-  if (lb < 4) blackHole(F, lb);
-  else if (lb < 6) periodScene(F, lb, 1);
-  else if (lb < 9) boatAndPlane(F, lb - 7, clamp((lb - 6.5) * 3) * (1 - seg(lb, 8.8, 9.2)));
-  else if (lb < 13) mask(F, lb - 9, seg(lb, 8.9, 9.4));
-  else reveal(F, lb - 13);
+  if (t < at(2)) blackHole(F, lb);
+  else if (t < stopT) periodScene(F, 2 + bars(at(2)), 1);
+  else if (t < at(6)) {
+    const b0 = stopT + bar * 0.5;
+    boatAndPlane(F, bars(b0) - 0.5, clamp(bars(b0) * 3) * (1 - seg(t, at(6) - 0.4 * bar, at(6) + 0.2 * bar)));
+  } else {
+    // the mask lifts right as "doesn't make it your friend" lands
+    const m = (7 * (t - at(6))) / (end - at(6));
+    mask(F, m, seg(t, at(6) - 0.2 * bar, at(6) + 0.4 * bar));
+  }
   const ls = c.linesIn('bridge').filter((l) => l.voice !== 'spoken' && !l.text.startsWith('The quick'));
-  if (lb > 8.5) knockout(glow, s.cx, s.H * 0.89, s.W * 0.42, 70, 0.9);
+  if (t > at(5) - 0.3) knockout(glow, s.cx, s.H * 0.89, s.W * 0.42, 70, 0.9);
   captionLyrics(hud, F.th, ls, t, {
     x: s.cx,
     y: s.portrait ? s.H * 0.92 : s.H * 0.9,
@@ -87,11 +99,10 @@ function blackHole(F: F, lb: number) {
   drawRun(hud, { family: 'Martian Mono', size: 14, weight: 400, tracking: 0.2 }, scramble('ATTENTION · THOUGHTS GATHER ON THE “.”', seg(lb, 0.5, 2), t, 3), s.W * 0.06, s.H * 0.12, { color: C.nightDim });
 }
 
-function stopFrame(F: F, p: number) {
+function stopFrame(F: F, t0: number) {
   const { s, c, ink, hud } = F;
   const t = c.t;
   stock(F, 'paper');
-  const t0 = c.T(78);
   const r = s.H * 0.28 * (1 + 0.08 * decay(t - t0, 0.08));
   ink.save();
   ink.fillStyle = C.ink;
@@ -102,7 +113,6 @@ function stopFrame(F: F, p: number) {
   drawRun(hud, { family: 'Martian Mono', size: 20, weight: 400, tracking: 0.5 }, 'STOP.', s.cx, s.cy + r + 70, { align: 'center', color: C.ink });
   s.P.flash = Math.max(s.P.flash, 0.4 * decay(t - t0, 0.05));
   s.P.vignette = 0.1;
-  void p;
 }
 
 function reveal(F: F, lb: number) {

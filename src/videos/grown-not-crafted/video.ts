@@ -18,15 +18,21 @@ const video: VideoDef = {
   title: 'Grown, Not Crafted',
   score,
   audio: {
-    src: '/audio/grown-not-crafted.scratch.m4a',
-    events: '/audio/grown-not-crafted.events.json',
+    // Suno take 1; word and beat timing from tools/align
+    src: '/audio/grown-not-crafted.m4a',
     timing: '/timing/grown-not-crafted.json',
   },
   setup(ctx) {
     ctx.cache.assets = buildAssets();
   },
   render(s, c, ctx) {
-    const id = c.section.id;
+    let id = c.section.id;
+    // a pickup ("It talks") pulls the chorus in ahead of its downbeat
+    const ns = score.sections[score.sections.indexOf(c.section) + 1];
+    if (ns?.kind === 'chorus') {
+      const first = c.linesIn(ns.id)[0];
+      if (first && c.t >= first.t0 - 0.12) id = ns.id;
+    }
     const F: F = {
       s,
       c,
@@ -50,12 +56,12 @@ const video: VideoDef = {
       case 'ch1':
       case 'ch2':
       case 'ch3':
-        chorus(F, id);
+        chorus(F, id as 'ch1' | 'ch2' | 'ch3');
         break;
       case 'drop1':
       case 'drop2':
       case 'drop3':
-        drop(F, id);
+        drop(F, id as 'drop1' | 'drop2' | 'drop3');
         break;
       case 'v2':
         verse2(F);
@@ -76,7 +82,7 @@ const video: VideoDef = {
       number: 'III',
       title: 'Grown, Not Crafted',
       reveal: seg(c.bar, 0.4, 2.6),
-      alpha: (1 - seg(c.bar, 110.5, 111.5)) * 0.9,
+      alpha: (1 - seg(c.bar, c.sec('outro').bar - 0.5, c.sec('outro').bar + 0.5)) * 0.9,
       caption: c.section.label.toUpperCase(),
       captionRight: `BAR ${String(bar + 1).padStart(3, '0')} · ${score.bpm} BPM · ${score.key.toUpperCase()}`,
     });

@@ -10,14 +10,14 @@ import { odometer } from '../../../motion/kit/instruments.ts';
 import { knockout, stamp } from '../../../motion/kit/plate.ts';
 import { captionLyrics } from '../../../motion/kit/lyrics.ts';
 import type { F } from '../shared.ts';
-import { L, beatCam, flashOn, hit, stock, wt } from './kit.ts';
+import { L, beatCam, flashOn, hit, stock, wt, lineShots } from './kit.ts';
 
 export function verse1(F: F) {
-  const lb = F.c.rel('v1');
-  const shot = Math.floor(lb);
+  // one shot per sung line, each cut landing just ahead of its line
+  const { shot, p, cut } = lineShots(F, 'v1', 8);
   // a flash frame on every cut
-  F.s.P.flash = Math.max(F.s.P.flash, 0.22 * Math.exp(-(F.c.t - F.c.T(F.c.sec('v1').bar + shot)) / 0.035));
-  [s8, s9, s10, s11, s12, s13, s14, s15][Math.min(7, Math.max(0, shot))](F, lb - shot);
+  if (shot > 0) F.s.P.flash = Math.max(F.s.P.flash, 0.22 * Math.exp(-(F.c.t - cut) / 0.035));
+  [s8, s9, s10, s11, s12, s13, s14, s15][shot](F, p);
 }
 
 function sub(F: F, i: number, color?: string) {

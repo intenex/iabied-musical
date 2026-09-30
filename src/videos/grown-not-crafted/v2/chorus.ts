@@ -31,9 +31,9 @@ export function chorus(F: F, id: ChorusId) {
   const startNight = id === 'ch3';
   const t0 = c.T(c.sec(id).bar);
   stock(F, startNight ? 'night' : 'paper');
-  const prog = clamp(ease.outCubic(seg(lb, 0, 6.5)) * 0.92 + seg(lb, 6.5, 8) * 0.08);
+  const prog = clamp(ease.outCubic(seg(lb, 0, 9)) * 0.92 + seg(lb, 9, 13) * 0.08);
   const cam = beatCam(F, 1.2);
-  const zoom = 1 + 0.08 * seg(lb, 0, 8);
+  const zoom = 1 + 0.12 * seg(lb, 0, c.sec(id).bars);
   const xf = growthXf(s, zoom);
   if (!startNight) {
     const cover = ease.inOutCubic(seg(lb, 2.4, 5));
@@ -65,7 +65,52 @@ export function chorus(F: F, id: ChorusId) {
   });
   flashOn(F, t0, 0.7, 0.07);
   s.P.bloom = 1 + 0.6 * hit(F, t0, 0.3);
+  gapWall(F, id);
   lines(F, id);
+}
+
+/** 0 it talks · 1 build · 2 grown · 3 nobody knows · 4 write · 5 grown again · 6 we know · 7 we don't know */
+function chorusKind(ls: { text: string }[], li: number): number {
+  const txt = ls[li].text;
+  if (/^it talks/i.test(txt)) return 0;
+  if (/build/i.test(txt)) return 1;
+  if (/write/i.test(txt)) return 4;
+  if (/^grown/i.test(txt)) return ls.slice(0, li).some((l) => /^grown/i.test(l.text)) ? 5 : 2;
+  if (/^nobody/i.test(txt)) return 3;
+  if (/don't know/i.test(txt)) return 7;
+  return 6;
+}
+
+/** the three-bar instrumental in the middle of every chorus: the phrase as a moving wall */
+function gapWall(F: F, id: ChorusId) {
+  const { s, c, ink, glow } = F;
+  const t = c.t;
+  const ls = leads(F, id);
+  const a = ls.find((l) => /^nobody/i.test(l.text));
+  const b = ls.find((l) => /write/i.test(l.text));
+  if (!a || !b) return;
+  const k = seg(t, a.t1 + 0.2, a.t1 + 0.9) * (1 - seg(t, b.t0 - 0.7, b.t0 - 0.15));
+  if (k <= 0) return;
+  ink.save();
+  ink.globalAlpha = k;
+  typeWall(ink, t, {
+    x: -100,
+    y: -100,
+    w: s.W + 200,
+    h: s.H + 200,
+    text: 'NOBODY KNOWS HOW',
+    f: { family: 'Big Shoulders Display', size: s.portrait ? 120 : 170, weight: 900 },
+    speed: 320,
+    color: 'rgba(90,110,150,0.34)',
+    alt: 'rgba(90,110,150,0.16)',
+    outlineRows: (r) => r % 2 === 0,
+    highlight: (r, col) => (r === Math.floor(t * 4) % 7 && col === 1 ? rgba(C.cherenkov, 0.85) : undefined),
+    skew: -0.12,
+  });
+  ink.restore();
+  // a kick-driven shockwave keeps the pulse alive while nothing is sung
+  const kp = c.audio.kickP(t, 0.12);
+  orb(glow, s.cx, s.cy, 20 + 60 * kp, k * 0.8);
 }
 
 function lines(F: F, id: ChorusId) {
@@ -76,13 +121,16 @@ function lines(F: F, id: ChorusId) {
   const P = s.portrait;
   const W = s.W;
   // which line is current
-  let i = 0;
-  for (let k = 0; k < ls.length; k++) if (t >= ls[k].t0 - 0.12) i = k;
-  const L = ls[i];
-  const next = ls[i + 1];
-  const endT = next ? next.t0 - 0.12 : L.t1 + 1.2;
+  let li = 0;
+  for (let k = 0; k < ls.length; k++) if (t >= ls[k].t0 - 0.12) li = k;
+  const L = ls[li];
+  const next = ls[li + 1];
+  // treatments are keyed by what is sung, not by position (the final chorus
+  // enters without "It talks")
+  const i = chorusKind(ls, li);
+  const endT = next ? Math.min(next.t0 - 0.12, L.t1 + 1.6) : L.t1 + 1.2;
   if (t > endT) return;
-  const out = next ? 0 : seg(t, L.t1 + 0.6, L.t1 + 1.2);
+  const out = next && endT < next.t0 - 0.12 ? seg(t, endT - 0.5, endT) : next ? 0 : seg(t, L.t1 + 0.6, L.t1 + 1.2);
   knockout(glow, s.cx, s.cy, W * (P ? 0.55 : 0.47), s.H * (P ? 0.32 : 0.36), 0.92);
   const exitT = next ? next.t0 - 0.22 : undefined;
   const hot = C.cherenkovHot;
@@ -315,16 +363,15 @@ export function drop(F: F, id: DropId) {
     embers(glow, t, { x: 0, y: 0, w: s.W, h: s.H, n: 140, alpha: 0.7, rise: 120 });
   });
   // chops: each sung word slams huge, alternating treatments
-  let n = 0;
-  for (const L of ls) {
-    L.words.forEach((w, wi) => {
-      const next = L.words[wi + 1];
-      const dur = next ? next.t0 - w.t0 : 0.9;
-      const age = t - w.t0;
-      n++;
-      if (age < 0 || age > dur) return;
+  const words = ls.flatMap((L) => L.words.map((w, wi) => ({ w, wi }))).sort((a, b) => a.w.t0 - b.w.t0);
+  words.forEach(({ w, wi }, n) => {
+    const nx = words[n + 1];
+    const dur = Math.min(0.9, nx ? nx.w.t0 - w.t0 : 0.9);
+    const age = t - w.t0;
+    if (age < 0 || age > dur) return;
+    {
       const word = w.text.replace(/[(),]/g, '').toUpperCase();
-      const style = (n + wi) % 3;
+      const style = (n + 1 + wi) % 3;
       const f: FontSpec = { family: style === 1 ? 'Fraunces' : 'Big Shoulders Display', size: 100, weight: style === 1 ? 250 : 900, italic: style === 1 };
       setFont(hud, f);
       const fit = Math.min((100 * s.W * 0.92) / hud.measureText(word).width, s.H * 0.62);
@@ -352,11 +399,29 @@ export function drop(F: F, id: DropId) {
       shockwave(glow, s.cx, s.cy, t, w.t0, { r: 1100, dur: 0.45, width: 8 });
       sparks(glow, s.cx, s.cy, t, w.t0, { n: 50, speed: 1500, life: 0.45, seed: n });
       F.s.P.flash = Math.max(F.s.P.flash, 0.3 * decay(age, 0.04));
-    });
+    }
+  });
+  // after the last chant of the finale, the letters of life come back as noise
+  const last = words[words.length - 1];
+  if (id === 'drop3' && last && t > last.w.t1 + 0.1) {
+    const k = seg(t, last.w.t1 + 0.1, last.w.t1 + 0.5);
+    const f: FontSpec = { family: 'Martian Mono', size: s.portrait ? 72 : 110, weight: 300 };
+    const rows = s.portrait ? 9 : 7;
+    for (let r = 0; r < rows; r++) {
+      const src = Array.from({ length: 14 }, (_, j) => 'ACGT'[Math.floor(hash(r * 31 + j, Math.floor(t * 12)) * 4)]).join('');
+      const y = s.cy + (r - (rows - 1) / 2) * f.size * 1.25;
+      const on = seg(t, last.w.t1 + 0.1 + r * 0.05, last.w.t1 + 0.3 + r * 0.05);
+      if (on <= 0) continue;
+      hud.save();
+      hud.globalAlpha = k * on;
+      drawRun(hud, f, src, s.cx, y, { color: r === rows >> 1 ? C.cherenkovHot : C.nightDim, align: 'center' });
+      hud.restore();
+    }
+    F.s.P.glitch = Math.max(F.s.P.glitch, 0.25 * k);
   }
   // strobe on snares, glitch at the end
   F.s.P.flash = Math.max(F.s.P.flash, sn * 0.12);
-  if (c.audio.stutter(t) || lb > 7.5) {
+  if (c.audio.stutter(t) || lb > c.sec(id).bars - 0.5) {
     F.s.P.glitch = 0.5;
     F.s.P.aberration = 3;
   }

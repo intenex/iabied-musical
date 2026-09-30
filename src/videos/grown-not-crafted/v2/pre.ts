@@ -23,8 +23,10 @@ function stepsAt(b: number) {
 export function pre1(F: F) {
   const { s, c, ink, glow, hud } = F;
   const t = c.t;
-  const b = c.bar;
-  const lb = b - 16;
+  // authored against a pre-chorus at bar 16; b is that virtual bar
+  const lb = c.rel('pre1');
+  const b = lb + 16;
+  const T = (bar: number, beat = 0) => c.T(bar - 16 + c.sec('pre1').bar, beat);
   const th = stock(F, 'paper');
   const A = F.cache;
   const path = A.path;
@@ -87,7 +89,7 @@ export function pre1(F: F) {
     if (bp.ok) {
       orb(glow, bp.x, bp.y, 10 + 6 * c.audio.kickP(t, 0.1) + implode * 18);
       // each step throws sparks
-      if (lb < 4) sparks(glow, bp.x, bp.y, t, c.T(Math.floor(b * 4) / 4), { n: 10, speed: 300, life: 0.3, seed: Math.floor(b * 4) });
+      if (lb < 4) sparks(glow, bp.x, bp.y, t, T(Math.floor(b * 4) / 4), { n: 10, speed: 300, life: 0.3, seed: Math.floor(b * 4) });
     }
     // lyric on the ground plane, near the bead (bars 16-18)
     if (lb < 2.2) {
@@ -216,8 +218,8 @@ export function pre1(F: F) {
   // bar 23: implosion
   if (lb >= 7) {
     const L7 = ls[7];
-    flyText(hud, { family: 'Fraunces', size: s.portrait ? 64 : 84, weight: 300, italic: true }, 'Nobody could.', s.cx, s.cy - 140, t, L7.t0, { color: th.ink, from: 'below', t1: c.T(23, 2.6), exitTo: 'depth' });
-    flyText(hud, { family: 'Fraunces', size: s.portrait ? 48 : 56, weight: 300, italic: true }, 'And then…', s.cx, s.cy + 190, t, wt(L7, 2), { color: C.cherenkovDeep, from: 'below', t1: c.T(23, 3.4), exitTo: 'depth' });
+    flyText(hud, { family: 'Fraunces', size: s.portrait ? 64 : 84, weight: 300, italic: true }, 'Nobody could.', s.cx, s.cy - 140, t, L7.t0, { color: th.ink, from: 'below', t1: T(23, 2.6), exitTo: 'depth' });
+    flyText(hud, { family: 'Fraunces', size: s.portrait ? 48 : 56, weight: 300, italic: true }, 'And then…', s.cx, s.cy + 190, t, wt(L7, 2), { color: C.cherenkovDeep, from: 'below', t1: T(23, 3.4), exitTo: 'depth' });
     // particles converge into the bead
     const k = seg(lb, 7, 7.75);
     glow.save();
@@ -236,7 +238,7 @@ export function pre1(F: F) {
   if (lb < 3) {
     captionLyrics(hud, th, ls.slice(0, 3), t, { x: s.cx, y: s.portrait ? s.H * 0.9 : s.H * 0.9, maxW: s.W * 0.8, size: s.portrait ? 40 : 44, italic: true, align: 'center', history: 0, color: th.ink, weightRest: 330, weightPeak: 560 });
   }
-  flashOn(F, c.T(20), 0.15);
-  flashOn(F, c.T(22), 0.2);
+  flashOn(F, T(20), 0.15);
+  flashOn(F, T(22), 0.2);
   void hit;
 }

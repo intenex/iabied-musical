@@ -13,18 +13,19 @@ export function outro(F: F) {
   const lb = c.rel('outro');
   stock(F, 'night');
   // the organism dims to embers
-  const dim = 1 - seg(lb, 0, 6);
+  // four bars in the take; the recording ends just after the last m
+  const dim = 1 - seg(lb, 0, 3.2);
   if (dim > 0) {
     const size = Math.min(s.W, s.H) * 1.1;
     organism().draw(s, { t, grow: 1, pulse: 0.2 * dim, rotY: t * 0.2, rotX: 0.3, arms: 14, glowGain: 0.35 * dim, ink: rgbf('#2A3448'), glow: rgbf(C.cherenkov) }, { x: s.cx - size / 2, y: s.cy - size / 2, w: size, h: size }, dim);
   }
-  embers(glow, t, { x: 0, y: 0, w: s.W, h: s.H, n: 60, alpha: 0.4 * (1 - seg(lb, 5, 7.5)), rise: 20 });
+  embers(glow, t, { x: 0, y: 0, w: s.W, h: s.H, n: 60, alpha: 0.4 * (1 - seg(lb, 2.8, 3.9)), rise: 20 });
   const lines = c.linesIn('outro');
   const size = s.portrait ? 60 : 76;
   const f: FontSpec = { family: 'Martian Mono', size, weight: 300 };
   const text = 'Nobody knows';
   const w = measure(ink, f, text);
-  const fade = 1 - seg(lb, 6.4, 7.6);
+  const fade = 1 - seg(lb, 3.72, 3.92);
   lines.forEach((L, i) => {
     if (L.voice === 'robot' || t < L.t0) return;
     const shown = Math.floor(clamp((t - L.t0) / Math.max(0.1, L.t1 - L.t0)) * text.length);
@@ -46,7 +47,7 @@ export function outro(F: F) {
     glow.restore();
     orb(glow, s.cx, y + 30, 4 * fade);
   }
-  const card = seg(lb, 5.8, 6.8) * (1 - seg(lb, 7.6, 8));
+  const card = seg(lb, 1.3, 2.0) * fade;
   if (card > 0) {
     hud.save();
     hud.globalAlpha = card;
@@ -55,5 +56,5 @@ export function outro(F: F) {
     drawRun(hud, mono, 'NO. 03 · GROWN, NOT CRAFTED · BOOK CH. 2', s.cx, s.H * 0.84 + 28, { align: 'center', color: C.nightDim });
     hud.restore();
   }
-  s.P.fade = seg(lb, 7.3, 8);
+  s.P.fade = seg(lb, 3.72, 3.92);
 }

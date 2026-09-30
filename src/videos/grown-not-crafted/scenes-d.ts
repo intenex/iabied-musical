@@ -91,7 +91,8 @@ export function periodScene(F: F, lb: number, alpha: number) {
   });
   // the period: it gathers
   const gather = ease.inOutCubic(seg(lb, 0.5, 4));
-  const stop = decay(t - c.T(78), 0.15) * (t >= c.T(78) ? 1 : 0);
+  const stopT = lines(F).find((l) => l.text === '(Stop.)')?.t0 ?? Infinity;
+  const stop = t >= stopT ? decay(t - stopT, 0.15) : 0;
   ink.save();
   ink.globalAlpha = alpha;
   setFont(ink, f);

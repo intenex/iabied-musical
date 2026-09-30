@@ -115,3 +115,20 @@ export function wordsFly(
   });
   return placed;
 }
+
+/**
+ * One shot per lead line of a section: shot i runs from just ahead of line i
+ * to just ahead of line i+1 (the first from the section start, the last to
+ * its end). p is 0..1 through the shot; `cut` is when it began.
+ */
+export function lineShots(F: F, id: string, n: number, lead = 0.08) {
+  const { c } = F;
+  const [s0, s1] = c.range(id);
+  const ls = c.linesIn(id).filter((l) => l.voice === 'lead').slice(0, n);
+  const starts = ls.map((l, i) => (i === 0 ? s0 : l.t0 - lead));
+  starts.push(s1);
+  let shot = 0;
+  while (shot < ls.length - 1 && c.t >= starts[shot + 1]) shot++;
+  const p = Math.max(0, Math.min(1, (c.t - starts[shot]) / (starts[shot + 1] - starts[shot])));
+  return { shot, p, cut: starts[shot] };
+}
