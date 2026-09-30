@@ -345,6 +345,7 @@ export class TheatreShot {
     const smiley = this.hook(5).clone().add(new THREE.Vector3(0, -0.36, 0));
     const drift = smooth(seg(t, this.tWho[0], this.tEnd + 0.1));
     const lookB = rackMid.clone().lerp(smiley, 0.45 * drift);
+    if (!portrait) lookB.x -= 0.62; // the rack sits right of centre: the lyric lives in the dark on the left
     const posB = new THREE.Vector3(portrait ? 2.6 : 2.3, 1.62, portrait ? 4.6 : 3.3).add(new THREE.Vector3(0.35 * drift, 0, -0.35 * drift));
     const pos = posA.clone().lerp(posB, racked);
     const look = lookA.clone().lerp(lookB, racked);
@@ -403,14 +404,14 @@ export class TheatreShot {
     const worn = this.wear.find((s) => t >= s.on && t < s.off + 0.1);
     if (worn && !racked) {
       const fp = cin.project(head.clone().add(new THREE.Vector3(0, 0.02, 0.12).applyQuaternion(hq)));
-      callout(c, fp.x, fp.y, 34, fp.x - (cin.portrait ? 110 : 230), fp.y - 110, `ROLE · ${MASKS[worn.i].label}`, `worn at t ${worn.on.toFixed(2)}`, clamp01((t - worn.on) / 0.06), HUD.bone);
+      callout(c, fp.x, fp.y, 34, fp.x + (cin.portrait ? 110 : 230), fp.y - 110, `ROLE · ${MASKS[worn.i].label}`, `worn at t ${worn.on.toFixed(2)}`, clamp01((t - worn.on) / 0.06), HUD.bone);
     }
     // sober: a spirit level that locks at 0.0
     const sob = clamp01((t - this.tStill - 0.25) / 0.2) * (1 - clamp01((t - this.tKnows + 0.1) / 0.15));
     if (sob > 0) {
       const roll = new THREE.Euler().setFromQuaternion(hq).z + new THREE.Euler().setFromQuaternion(this.bodyQuat(t)).z;
       const cx = cin.W / 2;
-      const cy = cin.H * (cin.portrait ? 0.8 : 0.86);
+      const cy = cin.H * (cin.portrait ? 0.2 : 0.86);
       c.globalAlpha = sob;
       c.strokeStyle = HUD.bone;
       c.lineWidth = 1.2;

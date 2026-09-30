@@ -209,6 +209,20 @@ const section: CinemaSection = {
 
   samples: 16,
 
+  /**
+   * Read-along: the first "Nobody knows" under the tiny machine in the dark; the
+   * second rides just under the page where it is being typed (quiet: the paper
+   * already shows the words); the last (m) in Cherenkov blue, the only light left.
+   */
+  lyrics(ctx, t) {
+    const portrait = ctx.cin.portrait;
+    const lines = ctx.clock.linesIn('outro');
+    const l2 = lines[1]?.words[0]?.t0 ?? 223.3;
+    if (t < l2 - 0.4) return { place: portrait ? 0.8 : 0.86, theme: 'night', scale: 1.08 };
+    if (t < tM - 0.4) return { place: portrait ? 0.78 : 0.79, theme: 'night', mode: 'quiet' };
+    return { place: portrait ? 0.78 : 0.79, theme: 'blue', scale: 1.9 };
+  },
+
   hud(ctx, t) {
     const c = ctx.cin.hud;
     const cin = ctx.cin;
@@ -232,7 +246,8 @@ const section: CinemaSection = {
     if (aE > 0.01) {
       c.globalAlpha = aE;
       c.textAlign = 'center';
-      const y = H - pad - (cin.portrait ? 120 : 70);
+      // the end card sits at the very bottom; the read-along line owns the band above it
+      const y = H - pad - (cin.portrait ? 34 : 22);
       const big = cin.portrait ? 17 : 20;
       c.font = `500 ${big}px "Martian Mono"`;
       c.fillStyle = HUD.bone;
@@ -243,13 +258,14 @@ const section: CinemaSection = {
       } else c.fillText(line1, W / 2, y);
       mono(c, 11, 400);
       c.fillStyle = HUD.dim;
-      c.fillText('THE INTERACTIVE MUSICAL  ·  NO. 03  ·  GROWN, NOT CRAFTED', W / 2, y + 30);
+      c.fillText('THE INTERACTIVE MUSICAL  ·  NO. 03  ·  GROWN, NOT CRAFTED', W / 2, y + 26);
       // a thin rule that draws itself
       const rw = (cin.portrait ? 380 : 520) * easeInOutCubic(seg(t, tM - 0.8, tM + 0.2));
+      const ry = (cin.portrait ? y - 26 : y) - big - 14;
       c.strokeStyle = HUD.faint;
       c.beginPath();
-      c.moveTo(W / 2 - rw / 2, y - big - 18);
-      c.lineTo(W / 2 + rw / 2, y - big - 18);
+      c.moveTo(W / 2 - rw / 2, ry);
+      c.lineTo(W / 2 + rw / 2, ry);
       c.stroke();
       c.textAlign = 'left';
     }

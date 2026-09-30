@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
 import { HoleShot } from './bridge-hole.ts';
 import { StopShot } from './bridge-stop.ts';
 import { SeaShot } from './bridge-sea.ts';
@@ -85,6 +86,25 @@ const section: CinemaSection = {
     else if (id === 'sea') sea.update(ctx, sub);
     else if (id === 'theatre') theatre.update(ctx, sub);
     else mask.update(ctx, sub);
+  },
+  /**
+   * Read-along lyrics. One placement per continuous shot (consecutive bridge
+   * lines overlap in time, so a mid-shot change would move a line while it is
+   * sung); looks change only at the hard cuts.
+   */
+  lyrics(ctx, t): LyricLook {
+    const id = which(t);
+    const portrait = ctx.cin.portrait;
+    // the black hole: the sentence, the ring and the pangram are the hero type
+    if (id === 'hole') return { place: portrait ? 0.84 : 0.87, mode: 'quiet', theme: 'night', scale: 1.15, width: portrait ? 0.86 : 0.66 };
+    // (Stop.): dark ink on bone paper, under the dot; big while it's the only word
+    if (id === 'stop') return { place: portrait ? 0.86 : 0.9, theme: 'paper', scale: 1.2, width: portrait ? 0.9 : 0.8 };
+    // over the sea, under the machines
+    if (id === 'sea') return { place: 'low', theme: 'night', width: portrait ? 0.86 : 0.7 };
+    // in the dark beside the actor (16:9); low in 9:16 where there is no side
+    if (id === 'theatre') return portrait ? { place: 'low', theme: 'night', width: 0.84 } : { place: 0.5, x: 0.2, align: 'center', theme: 'night', width: 0.3 };
+    // the mask: under the product shot; the punchline a touch bigger
+    return { place: 'low', theme: 'night', scale: t > mask.tDoesnt - 0.3 ? 1.12 : 1, width: portrait ? 0.84 : 0.6 };
   },
   hud(ctx, t) {
     const id = which(t);

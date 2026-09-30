@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { CrackingShoggoth } from './bridge-shog.ts';
@@ -382,6 +383,16 @@ function hudTunnel(ctx: SectionCtx, S: TunnelState, t: number) {
   const W = cin.W;
   const H = cin.H;
   const fadeIn = clamp01((t - S.t0) / 0.4);
+  // a graduated dark band at the bottom (a grad filter): calm ground for the read-along line
+  {
+    const g = c.createLinearGradient(0, H * (cin.portrait ? 0.7 : 0.72), 0, H);
+    const k = cin.portrait ? 0.62 : 0.45;
+    g.addColorStop(0, 'rgba(2,3,7,0)');
+    g.addColorStop(0.45, `rgba(2,3,7,${(k * 0.8).toFixed(3)})`);
+    g.addColorStop(1, `rgba(2,3,7,${k.toFixed(3)})`);
+    c.fillStyle = g;
+    c.fillRect(0, H * 0.7, W, H * 0.3);
+  }
   frameMarks(c, W, H, 0.7 * fadeIn);
   mono(c, 12, 500);
   c.fillStyle = HUD.dim;
@@ -392,31 +403,7 @@ function hudTunnel(ctx: SectionCtx, S: TunnelState, t: number) {
   mono(c, 10, 400);
   c.fillStyle = HUD.faint;
   c.fillText(`${ctx.id.toUpperCase()} · POST-CHORUS · ${(clock.bar + 1).toFixed(0).padStart(3, '0')}`, 56, 88);
-  // chop word chips
-  for (const ch of S.chops) {
-    if (endFade < 0.02) break;
-    if (t < ch.t0 - 0.05 || t > ch.tOut + 0.3) continue;
-    let x = 56;
-    const y = H - 64;
-    ch.words.forEach((w) => {
-      const on = t >= w.t0;
-      const txt = w.letters.map(() => '').length ? w.group.children.length : 0;
-      void txt;
-      const label = ['GROWN', 'NOT', 'CRAFTED'][ch.words.indexOf(w)] ?? '';
-      mono(c, 12, 500);
-      const tw = c.measureText(label).width;
-      c.globalAlpha = on ? 1 : 0.25;
-      c.fillStyle = on ? HUD.bone : HUD.faint;
-      c.fillRect(x, y - 13, tw + 14, 19);
-      c.fillStyle = '#05070b';
-      c.fillText(label, x + 7, y + 1.5);
-      mono(c, 9, 400);
-      c.fillStyle = HUD.dim;
-      const tl = `t ${w.t0.toFixed(2)}`;
-      c.fillText(tl, x, y + 20);
-      x += Math.max(tw + 14, c.measureText(tl).width) + 14;
-    });
-  }
+  // (the chop word chips are gone: the read-along lyric layer carries the words now)
   c.globalAlpha = 1;
 }
 
@@ -437,6 +424,19 @@ const section: CinemaSection = {
     if (!S) return;
     if (S.kind === 'tunnel') updateTunnel(ctx, S, sub);
     else S.tower.update(ctx, sub);
+  },
+  /**
+   * Read-along lyrics: the chop lockups and the tower tiers spell the sung
+   * words in 3D, so the line is 'quiet'; it pulses on the kick. In the
+   * tunnel it sits under the lockup; in the tower, high in the sky above the
+   * tier being sung.
+   */
+  lyrics(ctx, t): LyricLook {
+    const S = states.get(ctx.id);
+    const kick = ctx.clock.audio.kickP(t, 0.12);
+    const portrait = ctx.cin.portrait;
+    if (S?.kind === 'tower') return { place: portrait ? 0.14 : 'high', mode: 'quiet', pulse: kick, theme: 'blue', scale: 1.15, width: portrait ? 0.9 : 0.6 };
+    return { place: portrait ? 0.87 : 'low', mode: 'quiet', pulse: kick, theme: 'night', scale: portrait ? 1.45 : 1.2, width: portrait ? 0.92 : 0.6 };
   },
   hud(ctx, t) {
     const S = states.get(ctx.id);

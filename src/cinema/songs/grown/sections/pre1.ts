@@ -441,6 +441,10 @@ const section: CinemaSection = {
     pose(ctx, world, T, t);
   },
   samples: 16,
+  /** read-along: always high, in the sky above the landscape (one placement, so lines never jump) */
+  lyrics(ctx) {
+    return { place: ctx.cin.portrait ? 0.14 : 0.15, theme: 'night', scale: ctx.cin.portrait ? 1.1 : 1.15 };
+  },
   hud(ctx, t) {
     if (!world || !TT) return;
     const W = world;

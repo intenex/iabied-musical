@@ -59,7 +59,7 @@ interface Palette {
 const PAL: Record<LyricTheme, Palette> = {
   night: { hot: '#D9E6FF', deep: '#0A1330', lit: '#F2EDE2', dim: 'rgba(236,230,216,0.30)', accent: '#6FA0FF', glow: '#5B8FFF', scrim: 'rgba(3,5,10,0.62)', fringeA: '#FF4A3D', fringeB: '#3D7BFF' },
   blue: { hot: '#FFFFFF', deep: '#081542', lit: '#EAF1FF', dim: 'rgba(170,196,255,0.34)', accent: '#8FB6FF', glow: '#3D7BFF', scrim: 'rgba(2,6,18,0.62)', fringeA: '#FF4A3D', fringeB: '#7FDBFF' },
-  red: { hot: '#FFFFFF', deep: '#3A0706', lit: '#FFE3DF', dim: 'rgba(255,120,105,0.34)', accent: '#FF3B2F', glow: '#FF3B2F', scrim: 'rgba(14,2,2,0.62)', fringeA: '#FFB35C', fringeB: '#FF2A6D' },
+  red: { hot: '#FFFFFF', deep: '#3A0706', lit: '#FFE3DF', dim: 'rgba(255,120,105,0.42)', accent: '#FF3B2F', glow: '#FF3B2F', scrim: 'rgba(10,1,1,0.78)', fringeA: '#FFB35C', fringeB: '#FF2A6D' },
   paper: { hot: '#1F3F99', deep: 'rgba(21,17,13,0.18)', lit: '#15110D', dim: 'rgba(21,17,13,0.28)', accent: '#1F3F99', glow: '#3D7BFF', scrim: 'rgba(236,230,216,0.72)', fringeA: '#C23A2B', fringeB: '#1F3F99' },
 };
 
@@ -223,7 +223,8 @@ function scrim(cin: Cinema, x: number, align: string, cy: number, w: number, h: 
   const g = c.createRadialGradient(0, 0, 0, 0, 0, rx);
   g.addColorStop(0, pal.scrim);
   g.addColorStop(0.55, pal.scrim.replace(/[\d.]+\)$/, (m) => `${parseFloat(m) * 0.55})`));
-  g.addColorStop(1, 'rgba(0,0,0,0)');
+  // fade to the scrim's own colour at zero alpha (fading to transparent black rings grey on paper)
+  g.addColorStop(1, pal.scrim.replace(/[\d.]+\)$/, '0)'));
   c.fillStyle = g;
   c.fillRect(-rx, -rx, rx * 2, rx * 2);
   c.restore();

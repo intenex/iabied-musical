@@ -88,7 +88,8 @@ export class MaskShot {
     const pos = close.clone().lerp(wide, pull);
     // after the reveal a slow push toward the eyes
     pos.lerp(body.clone().add(new THREE.Vector3(-0.4, 0.4, 4.2)), push * 0.35);
-    const look = mc.clone().lerp(mc.clone().lerp(body, 0.55), pull);
+    // the mask sits high in the product shot: the read-along line lives below it
+    const look = mc.clone().add(new THREE.Vector3(0, -0.2, 0)).lerp(mc.clone().lerp(body, 0.55), pull);
     const sh = new THREE.Vector3(noise1(t * 0.8, 1), noise1(t * 0.7, 2), 0).multiplyScalar(0.01 + 0.03 * Math.exp(-Math.max(0, t - this.tFriend) / 0.2) * (t > this.tFriend ? 1 : 0));
     pos.add(sh);
     const focusD = lerp(pos.distanceTo(mc), lerp(pos.distanceTo(mc), pos.distanceTo(body), 0.45), smooth(seg(t, this.tDoesnt, this.tDoesnt + 0.45)));
@@ -137,7 +138,7 @@ export class MaskShot {
     c.save();
     c.globalAlpha = a;
     const x0 = cin.portrait ? 60 : 96;
-    const y0 = cin.portrait ? cin.H * 0.14 : cin.H - 250;
+    const y0 = cin.portrait ? cin.H * 0.14 : 130;
     rows.forEach((r, i) => {
       const k = clamp01((t - this.tTrain - 0.25 - i * 0.14) / 0.12);
       if (k <= 0) return;
@@ -153,7 +154,7 @@ export class MaskShot {
         c.fillText(cracked ? '✕ UNVERIFIED' : '✓ TRAINED', x0 + 190, y0 + i * 34 + 8);
       }
     });
-    if (mp.visible && t < this.tDoesnt + 0.3) callout(c, mp.x, mp.y, 90, mp.x + (cin.portrait ? 80 : 220), mp.y - 150, 'SURFACE', 'RLHF · 0.3% of the weights', a * (1 - clamp01((t - this.tDoesnt) / 0.3)), HUD.bone);
+    if (mp.visible && t < this.tDoesnt + 0.3) callout(c, mp.x, mp.y, 90, cin.portrait ? cin.W * 0.6 : mp.x + 220, cin.portrait ? Math.max(90, mp.y - cin.H * 0.34) : mp.y - 150, 'SURFACE', 'RLHF · 0.3% of the weights', a * (1 - clamp01((t - this.tDoesnt) / 0.3)), HUD.bone);
     // eyes behind it
     const eyesA = clamp01((t - this.tDoesnt - 0.25) / 0.2);
     if (eyesA > 0) {
@@ -166,6 +167,9 @@ export class MaskShot {
       for (const side of [false, true]) {
         const col = items.filter((it) => it.right === side).sort((a, b) => a.ly - b.ly);
         for (let k = 1; k < col.length; k++) col[k].ly = Math.max(col[k].ly, col[k - 1].ly + 46);
+        // keep the whole column above the lyric zone
+        const over = (col[col.length - 1]?.ly ?? 0) - cin.H * 0.66;
+        if (over > 0) col.forEach((it) => (it.ly -= over));
       }
       items.forEach(({ e, i, right, ly }) => {
         const lx = right ? Math.max(e.x + 90, cin.W * 0.7) : Math.min(e.x - 90, cin.W * 0.3);

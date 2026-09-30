@@ -437,7 +437,7 @@ const section: CinemaSection = {
         hop1: s1,
         cold: smooth(seg(t, Wt.every, Wt.every + 0.25)) * (1 + 0.5 * hit(t, Wt.neg, 0.25)),
         front,
-        dim: 1 - 0.7 * seg(t, Wt.pops, Wt.b + 0.3),
+        dim: 1 - 0.7 * smooth(seg(t, Wt.out - 0.35, Wt.out + 0.2)),
         beamGain: 1.3 * (1 - seg(t, Wt.wrong, Wt.wrong + 0.4)),
       });
       panes.group.visible = t > Wt.call - 0.2;
@@ -528,6 +528,26 @@ const section: CinemaSection = {
   },
 
   samples: 16,
+
+  /**
+   * Read-along, placed per shot (switches happen as each new line arrives):
+   *  cards        under the flip cards (their labels own the top)
+   *  field/stack  high in the dark sky (the odometer and the pane grid own the bottom/middle)
+   *  ReLU         low, icy blue like the negatives
+   *  the b        16:9 low-left, clear of the instrument; 9:16 high, above the b
+   *  Wrong        turns signal red on the word
+   */
+  lyrics(ctx, t) {
+    const portrait = ctx.cin.portrait;
+    const pulse = 0.7 * ctx.clock.audio.kickP(t, 0.2);
+    const arrive = (w: number) => w - 0.4;
+    if (t < arrive(Wt.fill)) return { place: portrait ? 0.8 : 0.875, theme: 'night', pulse, scale: 1.06 };
+    if (t < arrive(Wt.every)) return { place: 'high', theme: t < arrive(Wt.mult) ? 'night' : 'blue', pulse, scale: 1.06 };
+    if (t < arrive(Wt.out)) return { place: portrait ? 0.82 : 0.875, theme: 'blue', pulse, scale: 1.06 };
+    const theme = t >= Wt.wrong ? 'red' : 'night';
+    if (portrait) return { place: 0.19, theme, pulse, scale: 1.02 };
+    return { place: 0.875, x: 0.35, theme, pulse, scale: 1.06, width: 0.56 };
+  },
 
   hud(ctx, t) {
     const c = ctx.cin.hud;
@@ -678,7 +698,7 @@ const section: CinemaSection = {
       }
     }
     // S6: ReLU inset
-    const aR = seg(t, Wt.every, Wt.every + 0.3) * (1 - seg(t, Wt.out, Wt.out + 0.3));
+    const aR = seg(t, Wt.every, Wt.every + 0.3) * (1 - seg(t, Wt.out - 0.6, Wt.out - 0.4));
     if (aR > 0.01) {
       c.globalAlpha = aR;
       const bx = pad;

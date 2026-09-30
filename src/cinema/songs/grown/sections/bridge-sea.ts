@@ -489,7 +489,7 @@ export class SeaShot {
       const sc = cin.project(S.p.clone().add(new THREE.Vector3(0, 2.5, 0)));
       const pc = cin.project(this.plane.engines[0].clone().applyMatrix4(this.plane.group.matrixWorld));
       const coreK = clamp01((t - this.tCore) / 0.2);
-      if (sc.visible) callout(c, sc.x, sc.y, 40, sc.x - 160, sc.y + 120, 'CORE · CANVAS + WIND', coreK > 0 ? '0 moving parts' : 'scanning…', k, HUD.blue);
+      if (sc.visible) callout(c, sc.x, sc.y, 40, sc.x - 190, Math.min(sc.y - 90, cin.H * 0.55), 'CORE · CANVAS + WIND', coreK > 0 ? '0 moving parts' : 'scanning…', k, HUD.blue);
       if (pc.visible) callout(c, pc.x, pc.y, 30, pc.x + 150, pc.y - 90, 'CORE · TURBOFAN · JET-A', coreK > 0 ? '≈ 25,000 parts' : 'scanning…', k, HUD.blue);
       mono(c, 11, 500);
       c.fillStyle = HUD.dim;

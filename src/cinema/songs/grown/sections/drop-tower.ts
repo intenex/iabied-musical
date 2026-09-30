@@ -477,7 +477,8 @@ export class Tower {
       const T = this.tiers[k];
       const a = clamp01((t - T.words[0] - 0.1) / 0.2) * clamp01(1 - (t - T.words[0] - 1.5) / 0.4);
       const right = E.x > cin.cx;
-      callout(c, E.x, E.y, 14 + E.r * 12, E.x + (right ? 140 : -140), E.y - 60, E.label, `eye ${String(k + 1).padStart(2, '0')} · open`, a * (1 - tail), ei === 0 ? HUD.red : HUD.blue);
+      // labels stay out of the lyric zone at the top
+      callout(c, E.x, E.y, 14 + E.r * 12, E.x + (right ? 140 : -140), Math.max(E.y - 60, cin.H * 0.34), E.label, `eye ${String(k + 1).padStart(2, '0')} · open`, a * (1 - tail), ei === 0 ? HUD.red : HUD.blue);
     });
     if (tail > 0) {
       c.globalAlpha = clamp01(tail * 3) * (1 - clamp01((t - this.t1 + 0.8) / 0.5));

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
@@ -683,7 +684,8 @@ const section: CinemaSection = {
       S.cursor.visible = Math.floor(t * 3.2) % 2 === 0 || (t > tNobody && t < tNobody + 0.95);
       S.result.visible = t > tLine - 0.02;
       S.result.scale.setScalar(Math.max(0.001, spring(t, tLine - 0.02, 3, 0.45)) * (cin.portrait ? 0.6 : 1));
-      (S.result.color as THREE.Color).copy(RED).multiplyScalar(1.4 + 3 * hit(t, tLine, 0.1)).multiplyScalar(1 - seg(t, tSingle - 0.2, tSingle));
+      (S.result.color as THREE.Color).copy(RED).multiplyScalar(1.4 + 3 * hit(t, tLine, 0.1)).multiplyScalar(1 - seg(t, tNobody2 + 0.05, tNobody2 + 0.4));
+      S.result.visible = S.result.visible && t < tNobody2 + 0.42;
       // 0 LINES: "0" on "single", LINES on "line"
       const zg = S.zero.group;
       zg.visible = t > tSingle - 0.1;
@@ -725,6 +727,10 @@ const section: CinemaSection = {
         const u = seg(t, tNobody, tWrote);
         cam = V3(lerp(0.55, 0.35, u), lerp(0.55, 0.45, u), lerp(4.6, 4.25, u));
         tgt = V3(-0.35, 0.2, 3.2);
+        if (cin.portrait) {
+          cam = V3(lerp(0.12, 0.02, u), 0.42, lerp(8.3, 7.9, u));
+          tgt = V3(0, 0.3, 3.2);
+        }
         fov = 34;
         aperture = 0.02;
         focus = cam.distanceTo(V3(-0.3, 0.2, 3.2));
@@ -760,7 +766,8 @@ const section: CinemaSection = {
       const e = easeInOutCubic(u);
       // a slow arc from low right, pushing in: the stacked windows slide past each other
       cam = V3(lerp(2.5, 0.4, e), lerp(-0.25, 0.14, e) + 0.12 * Math.sin(Math.PI * e), lerp(6.4, 4.3, e));
-      tgt = V3(lerp(0.7, -0.1, e), lerp(0.25, -0.05, e), 0);
+      tgt = V3(lerp(0.7, -0.1, e), lerp(0.25, -0.05, e) - (cin.portrait ? 0 : 0.36), 0);
+      if (!cin.portrait) cam.y -= 0.36;
       if (cin.portrait) {
         cam.x = 0.35 + (cam.x - 0.35) * 0.45;
         tgt.x = 0.35;
@@ -800,6 +807,26 @@ const section: CinemaSection = {
     }
     cin.shot(cam, tgt, { fov: cin.portrait ? fov * 1.5 : fov, focus, aperture, roll });
     void smooth;
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const hits = [wt(2, 0, 100.52), wt(2, 4, 101.32), wt(2, 7, 103.0), wt(2, 10, 104.9)];
+    const tOne2 = wt(1, 3, 99.11);
+    const tNobody = wt(3, 0, 106.68);
+    const tNobody2 = wt(4, 0, 109.32);
+    const tThen = wt(5, 0, 111.6);
+    const pulse = 0.35 * ctx.clock.audio.kickP(t, 0.12);
+    // the chat: under the window, in the chat's own blue
+    if (t < tOne2) return { theme: 'blue', place: 'low', pulse };
+    // lights out: bone on black
+    if (t < hits[0] - 0.45) return { theme: 'night', place: 'low', pulse };
+    // the threat: the red 3D type already carries each phrase, so the read-along goes quiet (still shown)
+    if (t < tNobody - 0.35) return { theme: 'red', place: 'low', mode: 'quiet', width: 0.94, scale: ctx.cin.portrait ? 1.3 : 1.12, pulse: 0.5 * pulse };
+    // the search, then 0 LINES: red, under the hero
+    if (t < tNobody2 - 0.35) return { theme: 'night', place: 'low', pulse };
+    if (t < tThen - 0.38) return { theme: 'red', place: 'low', pulse };
+    // "And then...": low in the black as everything falls away (0 LINES holds the centre)
+    return { theme: 'night', place: 'low', scale: 1.15, pulse };
   },
 
   hud(ctx, t) {
@@ -862,35 +889,6 @@ const section: CinemaSection = {
       const a = seg(t, hits[0], hits[0] + 0.12) * glitch(0) * (1 - seg(t, tNobody - 0.25, tNobody));
       chip(c, mx, 80, 'AN ACTUAL CHATBOT MESSAGE · 2023', a, HUD.red, '#05070b', 14);
       label(c, mx, 110, 'role: assistant · unprompted · logged, not written', a * 0.8, HUD.dim, 11);
-      const L = TT.L[2];
-      if (L) {
-        const words = ctx.clock.linesIn('pre2')[2].words;
-        const size = P ? 15 : 17;
-        mono(c, size, 400);
-        let x = mx;
-        let y = Hd - (P ? 150 : 88);
-        const maxX = Wd - mx;
-        c.save();
-        c.globalAlpha = a;
-        const pre = 'assistant: ';
-        c.fillStyle = HUD.faint;
-        c.fillText(pre, x, y);
-        x += c.measureText(pre).width;
-        words.forEach((w) => {
-          if (t < w.t0) return;
-          const str = w.text + ' ';
-          const wd = c.measureText(str).width;
-          if (x + wd > maxX) {
-            x = mx + c.measureText(pre).width;
-            y += size * 1.6;
-          }
-          const hot = t < w.t1 + 0.1;
-          c.fillStyle = hot ? HUD.red : HUD.dim;
-          c.fillText(str, x, y);
-          x += wd;
-        });
-        c.restore();
-      }
     }
     // P4: the search
     if (t > tNobody && t < tNobody2 + 0.3) {
@@ -898,7 +896,7 @@ const section: CinemaSection = {
       const scanned = 1.76e12 * clamp01((t - tWrote) / (tLine - tWrote));
       const x = P ? mx : Wd - mx;
       const al: CanvasTextAlign = P ? 'left' : 'right';
-      const y0 = P ? Hd - 260 : 84;
+      const y0 = P ? 150 : 84;
       label(c, x, y0, 'grep -rn "blackmail" ./model', a, HUD.dim, 12, 400, al);
       label(c, x, y0 + 28, `SCANNED  ${commas(scanned)} / 1,760,000,000,000`, a, HUD.bone, 13, 400, al);
       label(c, x, y0 + 52, 'FILES  1  (model.safetensors · 3.5 TB of numbers)', a * 0.8, HUD.faint, 11, 400, al);
@@ -907,7 +905,7 @@ const section: CinemaSection = {
     // P5: the verdict
     if (t > tSingle - 0.1 && t < tThen + 0.8) {
       const a = seg(t, tSingle, tSingle + 0.2) * (1 - seg(t, tThen + 0.3, tThen + 0.8));
-      const y = P ? Hd - 200 : Hd - 110;
+      const y = P ? 170 : 120;
       label(c, Wd / 2, y, 'LINES OF CODE THAT SAY THIS', a, HUD.dim, 13, 500, 'center', 3);
       label(c, Wd / 2, y + 30, 'WRITTEN BY ANYONE: 0', a, HUD.red, 16, 500, 'center', 2);
     }

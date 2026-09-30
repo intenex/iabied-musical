@@ -217,6 +217,8 @@ export class Panes {
           col = mix(col, vec3(0.002), smoothstep(0.7, 1.0, vShut));
           float rim = pow(1.0 - max(dot(n, V), 0.0), 3.0);
           col += uRimCol * rim * 0.35;
+          // once the guess pops, the whole stack recedes behind the b
+          col *= 0.3 + 0.7 * uDim;
           gl_FragColor = vec4(fogMix(col, vW), 1.0);
         }`,
     });

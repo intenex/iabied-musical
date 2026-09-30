@@ -397,6 +397,16 @@ const section: CinemaSection = {
 
   samples: 16,
 
+  /**
+   * Read-along: the spoken line sits ON the bone paper above the typed line, in ink
+   * (paper theme, the sung word filling in Cherenkov-blue ink); the model's (m)
+   * lands under it in the same blue as the m it types.
+   */
+  lyrics(ctx) {
+    const portrait = ctx.cin.portrait;
+    return { place: portrait ? 0.3 : 0.25, theme: 'paper', scale: portrait ? 1.15 : 1.35 };
+  },
+
   hud(ctx, t) {
     const c = ctx.cin.hud;
     const cin = ctx.cin;

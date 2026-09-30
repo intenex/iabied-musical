@@ -703,7 +703,8 @@ function shotPanel(ctx: SectionCtx, W: World, T: Times, t: number) {
   // the thing waits behind the glass, out of focus
   W.shog.mesh.visible = true;
   const sc = [1.55, 1.9, 3.3][v];
-  const sp = v === 2 ? SHOG_POS.clone().add(new THREE.Vector3(0, 2.2, -2)) : SHOG_POS;
+  // ch3: colossal, looming beside and behind the glass (never under the rows or the sung line)
+  const sp = v === 2 ? SHOG_POS.clone().add(cin.portrait ? new THREE.Vector3(4.2, -2.4, -7) : new THREE.Vector3(5.5, -1.8, -6)) : SHOG_POS.clone().add(new THREE.Vector3(0, -0.5, 0));
   W.shog.update(t, { grow: 1, agitation: 0.4 + 0.2 * v, pulse: ctx.clock.audio.kickP(t) * 0.5, eyesOpen: 1, gaze: cin.camera.position, mask: 0, glow: v === 0 ? 0.25 : 0.8, pos: sp, scale: sc, yaw: 0.15 });
   shogLight(W, v);
   const order = v === 0 ? [0, 2] : v === 1 ? [0, 2, 1, 3, 5, 4] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -712,8 +713,9 @@ function shotPanel(ctx: SectionCtx, W: World, T: Times, t: number) {
   const fov = portrait ? 60 : 34;
   const k = easeInOutCubic(seg(t, T.wk[0] - 0.4, T.wd[0]));
   const pc = PANEL_POS;
-  const pos = pc.clone().add(portrait ? new THREE.Vector3(lerp(1.0, 0.3, k), lerp(0.7, 0.1, k), lerp(8.2, 7.1, k)) : new THREE.Vector3(lerp(1.6, 0.5, k), lerp(0.9, 0.2, k), lerp(9.4, 7.4, k)));
-  const tgt = pc.clone().add(new THREE.Vector3(lerp(0.3, 0, k), lerp(0.1, 0, k), 0));
+  const pos = pc.clone().add(portrait ? new THREE.Vector3(lerp(1.0, 0.3, k), lerp(0.9, 0.5, k), lerp(9.6, 8.6, k)) : new THREE.Vector3(lerp(1.6, 0.5, k), lerp(1.3, 0.8, k), lerp(11.2, 9.6, k)));
+  // aim above the panel so it sits in the lower three quarters (the lyric line lives on top)
+  const tgt = pc.clone().add(new THREE.Vector3(lerp(0.3, 0, k), lerp(0.75, 0.6, k) * (portrait ? 1.3 : 1), 0));
   pos.add(shake(t, 0.004, 13));
   cin.shot(pos, tgt, { fov, focus: pos.distanceTo(pc), aperture: 0.07, roll: -0.03 + 0.01 * Math.sin(t) });
   const G = baseGrade(ctx);
@@ -747,7 +749,8 @@ function shotMade(ctx: SectionCtx, W: World, T: Times, t: number) {
   const offA = v === 2 ? new THREE.Vector3(4.4, -5.2, 17.5) : v === 1 ? new THREE.Vector3(3.0, 0.6, 9.8) : new THREE.Vector3(2.4, 0.7, 5.2 + sc * 1.2);
   const offB = v === 2 ? new THREE.Vector3(2.6, -5.8, 15.5) : v === 1 ? new THREE.Vector3(1.7, 0.2, 8.6) : new THREE.Vector3(1.4, 0.3, 5.2 + sc * 0.9);
   const pos = sp.clone().add(offA.clone().lerp(offB, settle)).add(new THREE.Vector3(0, 0, -0.5 * creep));
-  const tgt = sp.clone().add(new THREE.Vector3(0, v === 2 ? 1.2 : 0, 0));
+  // aim a little above the creature: it sits lower in frame, leaving the top band to the sung line
+  const tgt = sp.clone().add(new THREE.Vector3(0, (v === 2 ? 1.2 : 0) + sc * (portrait ? 0.12 : 0.28), 0));
   if (portrait) pos.add(pos.clone().sub(tgt).multiplyScalar(v === 2 ? 0.2 : 0.45));
   pos.add(shake(t, 0.006 + 0.08 * glitch + 0.02 * hit(t, what, 0.1) + 0.03 * hit(t, t0, 0.1), 15));
   cin.shot(pos, tgt, { fov: fov + (v === 2 ? 10 : 0), focus: pos.distanceTo(sp) - sc * 0.7, aperture: 0.05, roll: 0.03 + 0.06 * glitch - 0.04 * (1 - settle) });
@@ -811,6 +814,26 @@ const section: CinemaSection = {
     else shotMade(ctx, W, T, t);
   },
   samples: 16,
+  /**
+   * read-along: one placement for the whole chorus (high, in the dark above
+   * the hero), so a line never jumps while it is on screen. Only the mode
+   * changes, and only at hard cuts: 'quiet' while the hero type itself shows
+   * the sung words (BUILD/GREW, GROWN / not crafted, the recipe panel).
+   */
+  lyrics(ctx, t) {
+    const T = timesCache.get(ctx.id);
+    if (!T) return undefined;
+    const sh = shotAt(T, t);
+    const quiet = (sh === 'burst' && t >= T.we1 - 0.4) || sh === 'grown1' || sh === 'grown2' || sh === 'panel';
+    return {
+      place: ctx.cin.portrait ? 0.13 : 0.14,
+      theme: 'night',
+      // quiet shrinks to 0.72; scale it back up so the backing echo still reads on a phone
+      scale: quiet ? 1.3 : ctx.cin.portrait ? 1.05 : 1.0,
+      mode: quiet ? 'quiet' : 'full',
+      pulse: clamp01(ctx.clock.audio.kickP(t) * 0.9),
+    };
+  },
   hud(ctx, t) {
     const W = world;
     if (!W) return;
@@ -867,7 +890,7 @@ const section: CinemaSection = {
         const q = cin.project(p);
         if (!q.visible) return;
         const right = q.x < cin.cx;
-        callout(c, q.x, q.y, 12, q.x + (right ? 120 : -120), q.y - 60, labels[i], `role: unknown · act ${(0.5 + 0.5 * Math.sin(t * 9 + i)).toFixed(2)}`, on * a);
+        callout(c, q.x, q.y, 12, q.x + (right ? 120 : -120), Math.max(cin.H * 0.27, q.y - 60), labels[i], `role: unknown · act ${(0.5 + 0.5 * Math.sin(t * 9 + i)).toFixed(2)}`, on * a);
       });
     }
     if ((s === 'reveal' || s === 'made') && v > 0) {
@@ -879,7 +902,7 @@ const section: CinemaSection = {
         mono(c, 13, 500);
         const tw = Math.max(c.measureText(e.label).width + 16, 190);
         const lx = right ? Math.min(Math.max(e.x + 90, cin.W * 0.7), cin.W - 40 - 28 - tw) : Math.max(Math.min(e.x - 90, cin.W * 0.3), 40 + 28 + tw);
-        const ly = e.y - 40 - (i % 3) * 22;
+        const ly = Math.max(cin.H * (cin.portrait ? 0.22 : 0.27) + (i % 3) * 20, e.y - 40 - (i % 3) * 22);
         const dist = Math.max(0.5, cin.camera.position.distanceTo(W.shog.last.eyes[i].c));
         const px = (e.r * cin.H) / dist / Math.tan(THREE.MathUtils.degToRad(cin.lens.fov) / 2) / 2;
         const red = i === 5 || i === 6;
@@ -892,10 +915,10 @@ const section: CinemaSection = {
       c.globalAlpha = a;
       mono(c, 12, 500);
       c.fillStyle = HUD.bone;
-      c.fillText('intelligence.js', L, 100);
+      c.fillText('intelligence.js', L, B - 22);
       mono(c, 11);
       c.fillStyle = HUD.dim;
-      c.fillText('3 lines · 0 written by hand · 1,000,000,000,000 weights not shown', L, 120);
+      c.fillText(cin.portrait ? '0 lines written by hand' : '3 lines · 0 written by hand · 1,000,000,000,000 weights not shown', L, B);
       c.globalAlpha = 1;
     }
   },

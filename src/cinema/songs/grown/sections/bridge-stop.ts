@@ -73,7 +73,7 @@ export class StopShot {
     void sub;
     // perfectly still: straight down, no jitter
     cin.shot({ x: 0, y: 7, z: 0.0001 }, { x: 0, y: 0, z: 0 }, { fov: cin.portrait ? 42 : 30, aperture: 0, focus: 7 });
-    this.mat.uniforms.uDotR.value = cin.portrait ? 0.95 : 1.05;
+    this.mat.uniforms.uDotR.value = cin.portrait ? 0.78 : 0.86;
     this.mat.uniforms.uLight.value = 2.1;
     void t0;
     const G = cin.grade;
@@ -95,12 +95,9 @@ export class StopShot {
     if (a <= 0) return;
     c.save();
     c.globalAlpha = a * 0.8;
-    mono(c, 11, 500);
-    c.fillStyle = 'rgba(5,7,11,0.7)';
-    c.fillText('(STOP.)', 56, ctx.cin.H - 64);
-    mono(c, 9, 400);
-    c.fillStyle = 'rgba(5,7,11,0.45)';
-    c.fillText('U+002E FULL STOP', 56, ctx.cin.H - 46);
+    mono(c, 10, 500);
+    c.fillStyle = 'rgba(5,7,11,0.5)';
+    c.fillText('U+002E FULL STOP', 56, 70);
     c.restore();
     void HUD;
   }

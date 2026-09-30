@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
 import { HUD, frameMarks, mono, callout } from '../../../hud.ts';
@@ -461,6 +462,23 @@ const section: CinemaSection = {
     void L0; void L1; void L4;
   },
 
+  lyrics(ctx, t): LyricLook {
+    const P = ctx.cin.portrait;
+    const tB = TT.letters[0] - 0.06;
+    const tC = wt(2, 1, 84.38);
+    const tD = TT.db[4];
+    const pulse = 0.35 * ctx.clock.audio.kickP(t, 0.12);
+    // the printout: dark ink on the bone paper
+    if (t < TT.db[1]) return { theme: 'paper', place: 'low', pulse };
+    // the coil: in the dark below the loops
+    if (t < tB) return { theme: 'night', place: 'low', pulse };
+    // C-A-T-T-C-A close-up: on the paper, under the lifting letters
+    if (t < tC + 0.35) return { theme: 'paper', place: 'low', pulse };
+    // the child assembling: in the dark above the helix, beside the fetus
+    if (t < tD) return P ? { theme: 'blue', place: 'low', pulse } : { theme: 'blue', place: 'high', x: 0.4, width: 0.56, pulse };
+    return { theme: t < TT.db[5] ? 'night' : 'blue', place: 'low', pulse };
+  },
+
   hud(ctx, t) {
     const c = ctx.cin.hud;
     const cin = ctx.cin;
@@ -488,7 +506,8 @@ const section: CinemaSection = {
       const u = seg(t, tThree, tLong);
       const a = seg(t, tThree - 0.1, tThree + 0.1) * (1 - seg(t, tB - 0.05, tB + 0.05));
       const n = 3e9 * easeOutExpo(u);
-      const x = mx, y = P ? Hd - 260 : Hd - 150;
+      // top-left, clear of the read-along lyrics
+      const x = mx, y = P ? 250 : 236;
       label(c, x, y - 64, 'LETTERS', a, HUD.dim, 13, 500, 'left', 3);
       c.save();
       c.globalAlpha = a;
@@ -532,7 +551,7 @@ const section: CinemaSection = {
     if (t > tD && t < tE) {
       const a = seg(t, tD, tD + 0.2) * (1 - seg(t, TT.db[5] + 0.25, TT.db[5] + 0.6));
       const yr = 1 + Math.floor(99 * easeInOutCubic(seg(t, tRead, tYears + 0.9)));
-      const x = mx, y = P ? Hd - 300 : Hd - 170;
+      const x = mx, y = P ? 250 : 196;
       label(c, x, y - 70, 'READING', a, HUD.dim, 13, 500, 'left', 3);
       c.save();
       c.globalAlpha = a;
@@ -562,18 +581,20 @@ const section: CinemaSection = {
     // F: the verdict
     if (t > tF - 0.2) {
       const a = seg(t, tF + 0.3, tF + 0.8);
-      const cx = Wd / 2;
-      const y = P ? Hd * 0.72 : Hd - 190;
-      label(c, cx, y - 64, 'PARAMETERS VISIBLE   100.000 %', a, HUD.dim, 14, 400, 'center', 2);
+      // top-left in landscape (clear of the child and the lyrics), top-centre in portrait
+      const al: CanvasTextAlign = P ? 'center' : 'left';
+      const cx = P ? Wd / 2 : mx;
+      const y = P ? 290 : 196;
+      label(c, cx, y - 64, 'PARAMETERS VISIBLE   100.000 %', a, HUD.dim, 14, 400, al, 2);
       c.save();
       c.globalAlpha = a;
-      c.textAlign = 'center';
+      c.textAlign = al;
       c.font = `300 ${P ? 58 : 72}px "Martian Mono"`;
       c.fillStyle = HUD.bone;
       c.fillText('UNDERSTOOD  0.000%', cx, y);
       c.restore();
-      line(c, cx - 300, y + 26, cx + 300, y + 26, a * 0.6, HUD.faint, 1);
-      label(c, cx, y + 54, `CELLS  ${commas(3e9 * Math.min(1, seg(t, tF, TT.t1) * 1.4))}`, a * 0.8, HUD.faint, 12, 400, 'center', 2);
+      line(c, P ? cx - 300 : cx, y + 26, P ? cx + 300 : cx + 640, y + 26, a * 0.6, HUD.faint, 1);
+      label(c, cx, y + 54, `CELLS  ${commas(3e9 * Math.min(1, seg(t, tF, TT.t1) * 1.4))}`, a * 0.8, HUD.faint, 12, 400, al, 2);
     }
     mono(c, 11);
     c.fillStyle = HUD.faint;

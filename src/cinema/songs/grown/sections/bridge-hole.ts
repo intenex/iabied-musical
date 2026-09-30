@@ -290,7 +290,7 @@ export class HoleShot {
     // "BUILDS A WORLD" arches over the hole on the far side (facing inward);
     // "ON THE DOT AT THE END" curves under it on the near side (facing out)
     const ringA = this.camAngle(t) - 0.12 * (t - this.t2);
-    const split = 3;
+    const split = this.s2.length; // the whole line arches over the far side (the lyric lives below)
     const far = this.s2.slice(0, split);
     const nearW = this.s2.slice(split);
     const gapW = 0.3;
