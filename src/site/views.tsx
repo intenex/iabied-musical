@@ -48,9 +48,9 @@ export function Curtain() {
             <div className="d-s">Tell us what you don’t buy. The show follows you there.</div>
           </button>
         </div>
-      </div>
-      <div className="credit">
-        Based on <b>If Anyone Builds It, Everyone Dies</b> by Eliezer Yudkowsky &amp; Nate Soares
+        <div className="credit">
+          Based on <b>If Anyone Builds It, Everyone Dies</b> by Eliezer Yudkowsky &amp; Nate Soares
+        </div>
       </div>
     </div>
   );

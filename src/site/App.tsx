@@ -11,7 +11,7 @@ export function App() {
   const progress = watched.size / SONGS.length;
   return (
     <>
-      <Backdrop progress={progress} intensity={route.view === 'theater' ? 0.45 : 1} />
+      <Backdrop progress={progress} intensity={route.view === 'theater' ? 0.45 : 1} hero={route.view === 'curtain'} />
       <div className="app">
         <header className="topbar">
           <button className="brand" onClick={() => go({ view: 'curtain' })}>

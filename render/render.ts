@@ -30,6 +30,7 @@ const workers = Number(args.get('workers') ?? 4);
 const base = args.get('base') ?? 'http://127.0.0.1:5178';
 const crf = args.get('crf') ?? '23';
 const extra = `&grain=${args.get('grain') ?? '0.6'}`;
+const maxrate = args.get('maxrate');
 const out = resolve(args.get('out') ?? `out/${video}_${w}x${h}.mp4`);
 const audio = resolve(args.get('audio') ?? `public/audio/${video}.scratch.m4a`);
 const tmp = resolve(`out/.tmp_${video}_${w}x${h}`);
@@ -64,6 +65,7 @@ async function worker(k: number) {
     '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
     '-c:v', 'libx264', '-preset', 'slow', '-crf', crf, '-pix_fmt', 'yuv420p',
     '-x264-params', 'aq-mode=3',
+    ...(maxrate ? ['-maxrate', maxrate, '-bufsize', String(parseFloat(maxrate) * 2) + 'M'] : []),
     seg,
   ], { stdio: ['pipe', 'inherit', 'inherit'] });
   const closed = new Promise<void>((res, rej) => ff.on('close', (code) => (code === 0 ? res() : rej(new Error('ffmpeg ' + code)))));

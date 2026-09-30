@@ -36,7 +36,11 @@ export function useRoute(): Route {
   useEffect(() => {
     const on = () => setR(parseHash(location.hash));
     addEventListener('hashchange', on);
-    return () => removeEventListener('hashchange', on);
+    addEventListener('popstate', on);
+    return () => {
+      removeEventListener('hashchange', on);
+      removeEventListener('popstate', on);
+    };
   }, []);
   return r;
 }

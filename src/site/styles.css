@@ -59,9 +59,10 @@ a { color: inherit; }
 
 /* ---------------- curtain */
 .curtain { position: absolute; inset: 0; display: grid; place-items: center; padding: 64px 24px; }
-.curtain-inner { max-width: 1100px; width: 100%; text-align: center; }
+.curtain-inner { max-width: 1100px; width: 100%; text-align: center; position: relative; }
+.curtain-inner::before { content: ''; position: absolute; inset: -12% -18%; z-index: -1; background: radial-gradient(ellipse at 50% 55%, rgba(6,8,13,.78) 0%, rgba(6,8,13,.55) 38%, rgba(6,8,13,0) 70%); pointer-events: none; }
 .kicker { font-family: var(--mono); font-size: 12px; letter-spacing: 0.32em; text-transform: uppercase; color: var(--night-dim); margin-bottom: 28px; }
-.title { font-family: var(--serif); font-weight: 300; font-size: clamp(44px, 8.6vw, 132px); line-height: 0.94; letter-spacing: -0.02em; margin: 0; color: var(--night-ink); font-variation-settings: 'opsz' 144; }
+.title { font-family: var(--serif); font-weight: 300; font-size: clamp(44px, min(8.6vw, 11.5vh), 132px); text-shadow: 0 2px 40px rgba(6,8,13,.9); line-height: 0.94; letter-spacing: -0.02em; margin: 0; color: var(--night-ink); font-variation-settings: 'opsz' 144; }
 .title .ln { display: block; }
 .title .ch { display: inline-block; animation: typeset 1.1s var(--ease) both; }
 .title em { font-style: italic; font-weight: 200; color: var(--ck-hot); text-shadow: 0 0 24px rgba(61,123,255,.55); }
@@ -70,8 +71,8 @@ a { color: inherit; }
   60% { opacity: 1; filter: blur(0); }
   100% { opacity: 1; font-variation-settings: 'wght' 340, 'opsz' 144; transform: none; }
 }
-.subtitle { font-family: var(--serif); font-style: italic; font-weight: 300; font-size: clamp(18px, 2.2vw, 26px); color: var(--night-dim); margin: 26px auto 0; max-width: 720px; line-height: 1.4; }
-.doors { display: flex; gap: 18px; justify-content: center; margin-top: 54px; flex-wrap: wrap; }
+.subtitle { font-family: var(--serif); font-style: italic; font-weight: 300; font-size: clamp(17px, 2vw, 24px); color: #b9bfcc; text-shadow: 0 1px 18px rgba(6,8,13,1); margin: 26px auto 0; max-width: 720px; line-height: 1.4; }
+.doors { display: flex; gap: 18px; justify-content: center; margin-top: clamp(24px, 5vh, 54px); flex-wrap: wrap; }
 .door { position: relative; min-width: 300px; padding: 22px 26px 20px; text-align: left; border: 1px solid var(--hair-2); border-radius: 2px; background: linear-gradient(180deg, rgba(12,17,27,.72), rgba(6,8,13,.72)); backdrop-filter: blur(6px); transition: transform .5s var(--ease), border-color .3s, box-shadow .4s; overflow: hidden; }
 .door:hover { transform: translateY(-3px); border-color: rgba(61,123,255,.7); box-shadow: 0 20px 60px -20px rgba(61,123,255,.45), inset 0 0 0 1px rgba(61,123,255,.25); }
 .door .d-k { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--night-dim); }
@@ -80,7 +81,7 @@ a { color: inherit; }
 .door .d-s { font-size: 14px; color: var(--night-dim); margin-top: 6px; }
 .door.primary { border-color: rgba(61,123,255,.5); }
 .door .d-arrow { position: absolute; right: 20px; top: 22px; font-family: var(--mono); color: var(--ck); }
-.credit { position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--night-dim); }
+.credit { margin-top: clamp(18px, 4vh, 40px); position: relative; text-align: center; font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--night-dim); }
 .credit b { font-style: normal; font-weight: 500; color: var(--night-ink); }
 
 /* ---------------- doubt picker */

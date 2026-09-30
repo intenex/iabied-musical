@@ -1,7 +1,7 @@
 import { C, rgba, rgbf } from '../../../motion/palette.ts';
 import { clamp, decay, ease, hash, lerp, seg, spring } from '../../../motion/math.ts';
 import { drawRun, measure, setFont, type FontSpec } from '../../../motion/type.ts';
-import { drawOnText, extrudeText, flyText, glitchText, maskedText, slam, typeWall } from '../../../motion/fx/kinetic.ts';
+import { drawOnText, extrudeText, flyText, glitchText, maskedText, scramble, slam, typeWall } from '../../../motion/fx/kinetic.ts';
 import { embers, flare, orb, rays, shockwave, sparks } from '../../../motion/fx/particles.ts';
 import { withCam } from '../../../motion/fx/camera2d.ts';
 import { knockout } from '../../../motion/kit/plate.ts';
@@ -94,13 +94,50 @@ function lines(F: F, id: ChorusId) {
   hud.globalAlpha = 1 - out;
   switch (i) {
     case 0: {
-      // IT TALKS
-      const f: FontSpec = { family: 'Fraunces', size: P ? 230 : 340, weight: 900, tracking: -0.03 };
-      both((cx, col, a) => flyText(cx, f, 'It talks', s.cx, s.cy + f.size * 0.33, t, L.t0 - 0.05, { color: col, alpha: a, from: 'camera', trails: a === 1 ? 6 : 0, weightFrom: 200, weightTo: 900, stagger: 0.035, dur: 0.5, t1: exitT, exitTo: 'camera' }));
+      // IT TALKS: three different entrances across the three choruses
+      if (id === 'ch2') {
+        const f: FontSpec = { family: 'Martian Mono', size: P ? 150 : 230, weight: 200 };
+        const p = seg(t, L.t0 - 0.05, L.t0 + 0.35);
+        const txt = scramble('IT TALKS', p, t, 8);
+        glitchText(hud, f, txt, s.cx, s.cy + f.size * 0.33, t, 0.3 + 0.7 * hit(F, L.t0, 0.25), { align: 'center', color: hot });
+        drawRun(glow, f, txt, s.cx, s.cy + f.size * 0.33, { align: 'center', color: C.cherenkov });
+      } else if (id === 'ch3') {
+        const f: FontSpec = { family: 'Big Shoulders Display', size: P ? 260 : 420, weight: 900, tracking: 0.02 };
+        const sc = spring(t - L.t0, 3, 0.45);
+        hud.save();
+        hud.translate(s.cx, s.cy + f.size * 0.34);
+        hud.scale(lerp(2.2, 1, sc), lerp(2.2, 1, sc));
+        extrudeText(hud, f, 'IT TALKS', 0, 0, { depth: 40, dx: 1.2, dy: 1.2, front: C.cherenkovHot, side: '#102a66', align: 'center' });
+        hud.restore();
+      } else {
+        const f: FontSpec = { family: 'Fraunces', size: P ? 230 : 340, weight: 900, tracking: -0.03 };
+        both((cx, col, a) => flyText(cx, f, 'It talks', s.cx, s.cy + f.size * 0.33, t, L.t0 - 0.05, { color: col, alpha: a, from: 'camera', trails: a === 1 ? 6 : 0, weightFrom: 200, weightTo: 900, stagger: 0.035, dur: 0.5, t1: exitT, exitTo: 'camera' }));
+      }
       break;
     }
     case 1:
     case 4: {
+      if (id === 'ch2') {
+        // a column of slammed words, then the correction in light
+        const verb = i === 1 ? 'BUILD' : 'WRITE';
+        const words = ['WE', "DIDN'T", verb, 'IT,'];
+        const f: FontSpec = { family: 'Big Shoulders Display', size: P ? 190 : 250, weight: 900, tracking: 0.02 };
+        const rowH = f.size * 0.86;
+        const y0 = s.cy - rowH * 1.5 + f.size * 0.34;
+        const tGrew = wt(L, 4);
+        words.forEach((w, k) => {
+          const tk = wt(L, Math.min(k, 3));
+          const fade = seg(t, tGrew, tGrew + 0.25);
+          if (t < tk) return;
+          hud.save();
+          hud.globalAlpha = 1 - fade * 0.8;
+          slam(hud, f, w, s.cx + (k % 2 ? 60 : -60), y0 + k * rowH, t, tk, { align: 'center', color: k === 2 ? C.red : C.nightInk, stroke: k === 2 ? undefined : 3, from: 1.8 });
+          hud.restore();
+        });
+        const gf: FontSpec = { family: 'Fraunces', size: P ? 170 : 240, weight: 800, italic: true };
+        both((cx, col, a) => flyText(cx, gf, 'we grew it', s.cx, s.cy + gf.size * 0.33, t, tGrew, { color: col, alpha: a, from: 'camera', trails: a === 1 ? 5 : 0, stagger: 0.04, weightFrom: 300, weightTo: 800, t1: exitT, exitTo: 'up' }));
+        break;
+      }
       // WE DIDN'T | BUILD IT, (struck) | WE GREW IT
       const verb = i === 1 ? 'BUILD IT,' : 'WRITE IT,';
       const m: FontSpec = { family: 'Martian Mono', size: P ? 34 : 44, weight: 400, tracking: 0.3 };

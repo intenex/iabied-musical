@@ -5,6 +5,7 @@ import { Growth, rectAttractors } from '../motion/growth.ts';
 import { C, rgba, rgbf } from '../motion/palette.ts';
 import { embers, orb } from '../motion/fx/particles.ts';
 import { clamp, hash } from '../motion/math.ts';
+import { Organism } from '../motion/fx/sdf.ts';
 
 /**
  * The site's living backdrop, rendered by the same engine as the videos.
@@ -12,12 +13,14 @@ import { clamp, hash } from '../motion/math.ts';
  * further across the page the more of the show you've seen. A soft light
  * follows the cursor.
  */
-export function Backdrop({ progress, intensity = 1 }: { progress: number; intensity?: number }) {
+export function Backdrop({ progress, intensity = 1, hero = false }: { progress: number; intensity?: number; hero?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const prog = useRef(progress);
   const inten = useRef(intensity);
+  const heroRef = useRef(hero);
   prog.current = progress;
   inten.current = intensity;
+  heroRef.current = hero;
 
   useEffect(() => {
     const cv = ref.current!;
@@ -51,6 +54,14 @@ export function Backdrop({ progress, intensity = 1 }: { progress: number; intens
     addEventListener('resize', resize);
     resize();
     let shown = 0;
+    let heroA = 0;
+    let org: Organism | null = null;
+    try {
+      org = new Organism();
+      org.scale = 0.5;
+    } catch {
+      org = null;
+    }
     let last = 0;
     loadFonts('/fonts/').catch(() => {});
     const frame = (now: number) => {
@@ -117,6 +128,17 @@ export function Backdrop({ progress, intensity = 1 }: { progress: number; intens
         const [x, y] = xf(tips[i].x, tips[i].y);
         glow.fillStyle = rgba(C.cherenkovHot, (0.4 + 0.6 * hash(i, Math.floor(t * 4))) * inten.current);
         glow.fillRect(x - 1, y - 1, 2, 2);
+      }
+      // hero: the grown organism turns slowly behind the title, following the pointer
+      heroA += ((heroRef.current ? 1 : 0) - heroA) * 0.04;
+      if (org && heroA > 0.01) {
+        const size = Math.min(W, H) * 1.05;
+        org.draw(
+          stage,
+          { t, grow: 0.55 + 0.25 * Math.sin(t * 0.25), pulse: 0.25 + 0.25 * Math.sin(t * 2.1), rotY: t * 0.12 + (mouse.sx - 0.5) * 1.2, rotX: 0.3 + (mouse.sy - 0.5) * 0.8, arms: 12, glowGain: 0.45, ink: rgbf('#28324a'), glow: rgbf(C.cherenkov) },
+          { x: W / 2 - size / 2, y: H / 2 - size / 2, w: size, h: size },
+          heroA * 0.85,
+        );
       }
       orb(glow, mx, my, 3, 0.35);
       embers(glow, t, { x: 0, y: 0, w: W, h: H, n: 50, alpha: 0.35, rise: 14 });
