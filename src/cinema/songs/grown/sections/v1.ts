@@ -1,27 +1,684 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
-import { text3d, type Text3D } from '../../../kit/text3d.ts';
-import { HUD, mono } from '../../../hud.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import { Atmosphere } from '../../../atmosphere.ts';
+import { Dust } from '../../../dust.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { clamp01, easeInOutCubic, easeOutBack, easeOutExpo, hit, lerp, seg, shake, smooth, spring } from '../../../kit/anim.ts';
+import { glyphAtlas, type GlyphAtlas } from './intro-atlas.ts';
+import { lamp, lampWarm } from './intro-look.ts';
+import { extrudeText, loadTTF, TTF_URL } from './intro-ttf.ts';
+import { typeMaterial } from './intro-type.ts';
+import { Instrument } from './intro-instrument.ts';
+import { debugCam } from './intro-debug.ts';
+import { LAYERS, Lattice, PITCH_Z, TILE_D, TILE_T, cardBackMaterial } from './v1-lattice.ts';
+import { FlapCard, flapAtlas, type FlapSeq } from './v1-flap.ts';
+import { Beams } from './v1-beams.ts';
 
-// PLACEHOLDER — replaced by the section build (see docs/storyboard-03.md)
-let label: Text3D;
+/**
+ * VERSE 1 (9.68–26.66 s): THE LATTICE. The recipe, made visible.
+ *  S1  9.68  a field of face-down cards under one lamp, waiting
+ *  S2 12.00  O N C stand up and split-flap into 15 14 03; the numbers slam out
+ *  S3 15.76  pull back: a trillion slots flip to random numbers
+ *  S4 17.44  the field lifts into stacked sheets; heights become weights
+ *  S5 19.54  multiply, add: light climbs the stack layer by layer
+ *  S6 21.04  every negative to zero: the shutters close
+ *  S7 22.72  out pops a guess: the b
+ *  S8 24.72  wrong. red. the gradient points down
+ */
+
+let atlas: GlyphAtlas;
+let lat: Lattice;
+let beams: Beams;
+let cards: FlapCard[] = [];
+let digits: THREE.Group[] = [];
+let digitMat: THREE.ShaderMaterial;
+let bMesh: THREE.Group;
+let bMat: THREE.ShaderMaterial;
+let nabla: THREE.Group;
+let nablaMat: THREE.ShaderMaterial;
+let inst: Instrument;
+let dust: Dust;
+const atmo = new Atmosphere();
+let T0 = 9.677;
+let T1 = 26.664;
+
+/** word onsets (with fallbacks from the storyboard) */
+const Wt: Record<string, number> = {};
+function words(ctx: SectionCtx) {
+  const L = ctx.clock.linesIn('v1');
+  const w = (li: number, wi: number, fb: number) => L[li]?.words[wi]?.t0 ?? fb;
+  Object.assign(Wt, {
+    turn: w(0, 0, 12.0),
+    the: w(0, 1, 12.24),
+    letters: w(0, 2, 12.38),
+    into: w(0, 3, 12.74),
+    numbers: w(0, 4, 12.98),
+    fif: w(1, 0, 13.84),
+    four: w(1, 1, 14.66),
+    three: w(1, 2, 14.92),
+    fill: w(2, 0, 15.76),
+    trillion: w(2, 2, 16.02),
+    slots: w(2, 3, 16.42),
+    random: w(2, 5, 16.78),
+    call: w(3, 0, 17.44),
+    weights: w(3, 2, 17.7),
+    let: w(3, 4, 18.16),
+    be: w(3, 6, 18.62),
+    mult: w(4, 0, 19.54),
+    em1: w(4, 1, 20.14),
+    add: w(4, 2, 20.32),
+    em2: w(4, 3, 20.44),
+    up: w(4, 4, 20.58),
+    every: w(5, 0, 21.04),
+    neg: w(5, 1, 21.3),
+    to: w(5, 2, 21.78),
+    zero: w(5, 3, 21.92),
+    out: w(6, 0, 22.72),
+    pops: w(6, 1, 22.88),
+    guess: w(6, 3, 23.26),
+    next: w(6, 5, 23.6),
+    lettersB: w(6, 6, 23.86),
+    b: w(6, 7, 24.3),
+    wrong: w(7, 0, 24.72),
+    so: w(7, 1, 25.1),
+    hero: w(7, 4, 25.72),
+  });
+}
+
+const FLAPS = ['O', 'N', 'C', '15', '14', '03', '7', 'A', '2', '9', 'K', '4', '1', '8', 'E', '6', '0', '3', 'R', '12', '5'];
+let flapSeqs: FlapSeq[] = [];
+const GAP = 5.0;
+const TOP = GAP * (LAYERS - 1);
+const OUT = new THREE.Vector3(0, TOP + 6.2, -0.4);
+const CANDS = [
+  { tok: 'b', p: 0.31 },
+  { tok: 'a', p: 0.22 },
+  { tok: 'o', p: 0.12 },
+  { tok: 't', p: 0.09 },
+  { tok: 's', p: 0.05 },
+  { tok: 'e', p: 0.015 },
+];
+
+function layerTimes() {
+  return [Wt.mult, Wt.mult + 0.3, Wt.em1, Wt.add, Wt.em2, Wt.up, Wt.up + 0.2, Wt.every];
+}
+
+function standOf(t: number, i: number) {
+  const t0 = [Wt.turn, Wt.the, Wt.letters][i];
+  const up = easeOutBack(seg(t, t0, t0 + 0.32), 1.4);
+  const down = easeInOutCubic(seg(t, Wt.fill - 0.25 + i * 0.05, Wt.fill + 0.2 + i * 0.05));
+  return clamp01(up) + down;
+}
+
+function slamOf(t: number, i: number) {
+  const t0 = [Wt.fif, Wt.four, Wt.three][i];
+  const out = t < t0 ? 0 : spring(t, t0, 2.4, 0.45);
+  const back = easeInOutCubic(seg(t, Wt.fill - 0.4, Wt.fill - 0.05));
+  return out * (1 - back);
+}
+
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  ap: number;
+  focus?: number;
+  roll?: number;
+}
+
+function camAt(t: number, portrait: boolean): Cam {
+  const pk = portrait ? 1.3 : 1;
+  const fovP = portrait ? 1.45 : 1;
+  const tgtCards = new THREE.Vector3(0, 0.5, -0.45);
+  // S1: drift low over the face-down field
+  const s1 = (tt: number): Cam => {
+    const u = easeInOutCubic(seg(tt, T0, Wt.turn + 0.2));
+    const pos = new THREE.Vector3(-2.6, 1.05, 6.0).lerp(new THREE.Vector3(-1.4, 0.95, 4.4), u).multiplyScalar(portrait ? 1.7 : 1);
+    return { pos, tgt: new THREE.Vector3(0.2, 0.15, -0.3), fov: 30 * fovP, ap: 0.06 };
+  };
+  // S2: orbit the three standing cards; push on every slam
+  const s2 = (tt: number): Cam => {
+    const u = smooth(seg(tt, Wt.turn, Wt.fill));
+    const az = lerp(-0.42, 0.34, u);
+    let r = lerp(4.7, 4.1, u) * (portrait ? 1.8 : 1);
+    let push = 0;
+    for (const k of [Wt.fif, Wt.four, Wt.three]) push += tt > k ? Math.exp(-(tt - k) * 5) * (1 - Math.exp(-(tt - k) * 40)) : 0;
+    r -= push * 0.35;
+    const pos = tgtCards.clone().add(new THREE.Vector3(Math.sin(az) * r, 0.62 + 0.1 * u, Math.cos(az) * r));
+    let slam = 0;
+    for (let i = 0; i < 3; i++) slam = Math.max(slam, slamOf(tt, i));
+    return { pos, tgt: tgtCards.clone(), fov: 32 * fovP, ap: 0.045, focus: r - 0.55 * slam };
+  };
+  if (t < Wt.turn) return s1(t);
+  if (t < Wt.fill) {
+    const a = s1(Wt.turn + 0.2);
+    const b = s2(t);
+    const k = smooth(seg(t, Wt.turn - 0.1, Wt.turn + 0.8));
+    return { pos: a.pos.lerp(b.pos, k), tgt: a.tgt.lerp(b.tgt, k), fov: b.fov, ap: b.ap, focus: lerp(a.pos.distanceTo(a.tgt), b.focus!, k) };
+  }
+  // S3: pull back fast; the field runs to the horizon
+  const s3 = (tt: number): Cam => {
+    const u = seg(tt, Wt.fill, Wt.call + 0.3);
+    const e = 1 - Math.pow(1 - u, 2.2);
+    // starts exactly where the S2 orbit ends (no pop on the cut to the pull-back)
+    const d0 = 4.1 * (portrait ? 1.8 : 1);
+    const d = d0 * Math.pow((72 * pk) / d0, e);
+    const el = lerp(Math.atan2(0.72, d0), 0.5, smooth(e));
+    const az = lerp(0.34, 0.62, e);
+    const tgt = tgtCards.clone().lerp(new THREE.Vector3(0, 0, -4), smooth(e));
+    const pos = tgt.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d));
+    return { pos, tgt, fov: lerp(32, 40, e) * fovP, ap: 0.045 * Math.pow(d / 3, 0.5) };
+  };
+  if (t < Wt.call) return s3(t);
+  // S4: dive into the stack through a column gap, then dolly between sheets
+  const gx = 0.5;
+  const gz = PITCH_Z * 4.5;
+  const yMid = GAP * 2.5;
+  if (t < Wt.mult) {
+    const a = s3(t);
+    const u = easeInOutCubic(seg(t, Wt.call, Wt.let + 0.1));
+    const dive = new THREE.Vector3(gx, yMid, gz + 1.0);
+    const pos = a.pos.clone().lerp(dive, u);
+    // along the final approach stay in the gap column
+    pos.x = lerp(pos.x, gx, smooth(seg(u, 0.6, 1)));
+    pos.z = lerp(pos.z, gz + 1.0, smooth(seg(u, 0.6, 1)));
+    const dolly = easeInOutCubic(seg(t, Wt.let, Wt.mult));
+    pos.z -= dolly * 1.3;
+    const tgt = a.tgt.clone().lerp(new THREE.Vector3(-1.2, yMid - 1.5, -7.5), u);
+    return { pos, tgt, fov: lerp(40, 44, u) * fovP, ap: lerp(0.2, 0.05, u) };
+  }
+  // S5: crane up through the gap with the cascade
+  if (t < Wt.every) {
+    const u = easeInOutCubic(seg(t, Wt.mult + 0.1, Wt.every));
+    const pos = new THREE.Vector3(gx, lerp(yMid, TOP + 3.4, u), gz - 0.3);
+    const tgt = new THREE.Vector3(-1.2, lerp(yMid - 1.5, TOP - 0.6, u), -7.5);
+    return { pos, tgt, fov: 44 * fovP, ap: 0.05 };
+  }
+  // S6: above the top sheet, looking down across it
+  const top = TOP;
+  if (t < Wt.out) {
+    const u = smooth(seg(t, Wt.every, Wt.out));
+    const pos = new THREE.Vector3(lerp(gx, -3.5, u), top + lerp(3.4, 6.8, u), lerp(gz - 0.3, 8.5, u)).multiplyScalar(1);
+    const tgt = new THREE.Vector3(lerp(-1.2, 0, u), top - lerp(0.6, 0.2, u), lerp(-7.5, -3, u));
+    return { pos, tgt, fov: lerp(44, 40, u) * fovP, ap: 0.08 };
+  }
+  // S7: tilt up to the output: the b
+  if (t < Wt.wrong) {
+    const u = easeInOutCubic(seg(t, Wt.out, Wt.b + 0.2));
+    const pos = new THREE.Vector3(-3.5, top + 6.8, 8.5).lerp(new THREE.Vector3(-2.2 * pk, OUT.y + 0.6, 7.2 * pk), u);
+    const tgt = new THREE.Vector3(0, top - 0.2, -3).lerp(OUT.clone().add(new THREE.Vector3(0.1, 0.2, 0)), u);
+    const drift = seg(t, Wt.b, Wt.wrong + 2);
+    pos.z -= drift * 0.8;
+    return { pos, tgt, fov: lerp(40, 38, u) * fovP, ap: lerp(0.08, 0.12, u), focus: lerp(pos.distanceTo(tgt), pos.distanceTo(OUT), u) };
+  }
+  // S8: wrong. the gradient forms and sinks toward the lattice; the camera tilts down after it
+  const u = easeInOutCubic(seg(t, Wt.hero, T1 + 0.15));
+  const base = new THREE.Vector3(-2.2 * pk, OUT.y + 0.6, 7.2 * pk - 0.8 * seg(t, Wt.b, Wt.wrong + 2));
+  const pos = base.clone().add(new THREE.Vector3(0.8, 1.2, -1.2).multiplyScalar(u));
+  const nab = OUT.clone().add(new THREE.Vector3(0, 0.1 - 5.5 * u, 1.4));
+  const tgt = OUT.clone().add(new THREE.Vector3(0.1, 0.2, 0)).lerp(nab.clone().add(new THREE.Vector3(0, -1.5, 0)), smooth(seg(t, Wt.hero + 0.1, T1)));
+  return { pos, tgt, fov: 38 * fovP, ap: 0.1, focus: pos.distanceTo(nab) };
+}
 
 const section: CinemaSection = {
-  setup(ctx) {
-    label = text3d('v1'.toUpperCase(), { font: 'display', size: 1.4, color: 0xece6d8 });
-    ctx.group.add(label);
+  async setup(ctx) {
+    words(ctx);
+    [T0, T1] = ctx.clock.range('v1');
+    atlas = await glyphAtlas();
+    const display = await loadTTF(TTF_URL.display);
+    const serif = await loadTTF(TTF_URL.serifBold);
+    lat = new Lattice(atlas);
+    beams = new Beams(8, 60, 5);
+    const fa = flapAtlas(FLAPS);
+    const body = cardBackMaterial();
+    flapSeqs = [
+      { seq: ['O', '7', 'A', '2', '9', '15'], t0: Wt.into, step: 0.05 },
+      { seq: ['N', 'K', '4', '1', '8', '14'], t0: Wt.into + 0.1, step: 0.05 },
+      { seq: ['C', 'E', '6', 'R', '0', '03'], t0: Wt.into + 0.2, step: 0.05 },
+    ];
+    cards = [0, 1, 2].map((i) => {
+      const c = new FlapCard(fa, body);
+      c.pivot.position.x = i - 1;
+      return c;
+    });
+    // extruded digits that slam out of the cards
+    digitMat = typeMaterial({ hatch: 64 });
+    digits = ['15', '14', '3'].map((s, i) => {
+      const g = new THREE.Group();
+      const r = extrudeText(display, s, { size: 0.72, depth: 0.26, bevel: 0.012, bevelSegments: 2, curveSegments: 8 });
+      for (const gl of r.glyphs) {
+        const m = new THREE.Mesh(gl.geo, digitMat);
+        m.position.set(gl.x - r.width / 2, -0.26, 0);
+        g.add(m);
+      }
+      g.position.set(i - 1, TILE_D / 2, -TILE_D / 2);
+      return g;
+    });
+    // the b
+    bMat = typeMaterial({ hatch: 7 });
+    bMesh = new THREE.Group();
+    {
+      const r = extrudeText(serif, 'b', { size: 4.2, depth: 0.8, bevel: 0.05, bevelSegments: 3, curveSegments: 14 });
+      for (const gl of r.glyphs) {
+        const m = new THREE.Mesh(gl.geo, bMat);
+        m.position.set(gl.x - r.width / 2, -1.4, 0);
+        bMesh.add(m);
+      }
+    }
+    bMesh.position.copy(OUT);
+    // the gradient: an open downward triangle
+    nablaMat = typeMaterial({ hatch: 10 });
+    nabla = new THREE.Group();
+    {
+      const s = new THREE.Shape();
+      const A = 1.6;
+      s.moveTo(-A, A * 0.55);
+      s.lineTo(A, A * 0.55);
+      s.lineTo(0, -A * 1.15);
+      s.closePath();
+      const hole = new THREE.Path();
+      const k = 0.62;
+      hole.moveTo(-A * k, A * 0.55 * k + 0.08);
+      hole.lineTo(0, -A * 1.15 * k + 0.12);
+      hole.lineTo(A * k, A * 0.55 * k + 0.08);
+      hole.closePath();
+      s.holes.push(hole);
+      const geo = new THREE.ExtrudeGeometry(s, { depth: 0.35, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2 });
+      geo.translate(0, 0, -0.17);
+      nabla.add(new THREE.Mesh(geo, nablaMat));
+    }
+    nabla.position.copy(OUT).add(new THREE.Vector3(0, 0.1, 1.2));
+    inst = new Instrument(CANDS, { width: 0.26, depth: 0.26, spacing: 0.62, maxH: 3.2 });
+    // landscape: beside the b; portrait: a row under it
+    inst.group.position.copy(OUT).add(ctx.cin.portrait ? new THREE.Vector3(-1.5, -3.9, 0.9) : new THREE.Vector3(2.4, -2.2, -0.6));
+    dust = new Dust(ctx.cin.lensUniforms, 1600, new THREE.Vector3(40, 26, 40), new THREE.Color(1.0, 0.86, 0.66));
+    dust.mat.uniforms.uScale.value = 0.3;
+    dust.mat.uniforms.uAmt.value = 0.4;
+    ctx.group.add(atmo.mesh, lat.mesh, beams.mesh, bMesh, nabla, inst.group, dust.points, ...cards.map((c) => c.pivot), ...digits);
   },
+
+  prepare(ctx, t) {
+    section.samples = t > Wt.call && t < Wt.mult ? 20 : 16;
+  },
+
   update(ctx, sub) {
-    const s = ctx.clock.sp;
-    ctx.cin.shot({ x: Math.sin(sub.t * 0.3) * 1.5, y: 0.3, z: 6 - s }, { x: 0, y: 0, z: 0 }, { fov: 35, aperture: 0.05 });
-    ctx.cin.scene.background = new THREE.Color(0x05070b);
-    void ctx;
+    const t = sub.t;
+    const cin = ctx.cin;
+    const portrait = cin.portrait;
+    cin.scene.background = new THREE.Color(0x020203);
+    lamp.uTime.value = t;
+    atmo.update(t);
+    atmo.mat.uniforms.uTop.value.setRGB(0.004, 0.004, 0.005);
+    atmo.mat.uniforms.uBottom.value.setRGB(0.001, 0.001, 0.0015);
+    atmo.mat.uniforms.uGlowCol.value.setRGB(0.01, 0.014, 0.03);
+    atmo.mat.uniforms.uMurk.value = 0.5;
+    dust.update(t);
+
+    // ---- the lamp, slowly swallowed by blue
+    const warm = lampWarm(t, T0 + 0.12);
+    const swallow = smooth(seg(t, Wt.call, Wt.every));
+    lamp.uLampPos.value.set(-5.5, 7.5, 4.5);
+    lamp.uLampDir.value.copy(new THREE.Vector3(0.2, 0, -0.6).sub(lamp.uLampPos.value).normalize());
+    lamp.uLampCone.value.set(Math.cos(lerp(0.25, 0.6, smooth(seg(t, Wt.fill, Wt.call)))), Math.cos(lerp(0.72, 1.25, smooth(seg(t, Wt.fill, Wt.call)))));
+    lamp.uLampRange.value = lerp(9, 30, smooth(seg(t, Wt.fill, Wt.call)));
+    lamp.uLampCol.value.set(1.0, 0.8, 0.58).multiplyScalar(3.3 * warm * lerp(1, 0.3, swallow));
+    lamp.uAmb.value.set(0.01, 0.014, 0.03).multiplyScalar(0.6 + 5 * swallow);
+    lamp.uRimCol.value.set(0.24, 0.48, 1.0).multiplyScalar(0.15 + 0.6 * swallow);
+    lamp.uFogCol.value.set(0.002, 0.0025, 0.004);
+    lamp.uFogD.value = lerp(lerp(0.03, 0.02, smooth(seg(t, Wt.fill, Wt.trillion))), 0.02, swallow);
+    // blue emitter: the output cell, then the b
+    const popT = Wt.pops;
+    const pop = t > popT ? Math.exp(-(t - popT) * 3) * 3 + 0.8 : 0;
+    lamp.uGlowPos.value.copy(OUT);
+    lamp.uGlowCol.value.set(0.24, 0.48, 1.0).multiplyScalar(pop * (1 - seg(t, Wt.wrong, Wt.wrong + 0.1)));
+    lamp.uGlowRange.value = 4;
+
+    // ---- lattice state
+    const u = lat.u;
+    u.uTimeL.value = t;
+    // wrap the grid around the region the camera is looking at (from this sub-frame's pose: pure)
+    {
+      const cp = camAt(t, portrait);
+      const fw = cp.tgt.clone().sub(cp.pos);
+      fw.y = 0;
+      if (fw.lengthSq() > 1e-6) fw.normalize();
+      const reach = Math.min(70, 0.8 * Math.abs(cp.pos.y) + 10);
+      u.uCam.value.set(cp.pos.x + fw.x * reach, cp.pos.z + fw.z * reach);
+    }
+    u.uHide.value = 1;
+    const cam = camAt(t, portrait);
+    const flipR = t < Wt.fill ? -10 : t < Wt.call + 1 ? 1.5 + 2.6 * cam.pos.distanceTo(cam.tgt) * smooth(seg(t, Wt.fill, Wt.fill + 0.35)) : 900;
+    u.uFlip.value.set(0, 0, flipR, 3.5);
+    const shocks: [number, number, number, number][] = [
+      [0, 0, ctx.clock.T(ctx.clock.sec('v1').bar + 1), 0.12],
+      [-1, 0, Wt.fif, 0.4],
+      [0, 0, Wt.four, 0.4],
+      [1, 0, Wt.three, 0.45],
+    ];
+    const recent = shocks.filter((s) => s[2] <= t + 0.001).slice(-3);
+    while (recent.length < 3) recent.unshift([0, 0, -99, 0]);
+    recent.forEach((s, i) => u.uShock.value[i].set(s[0], s[1] * PITCH_Z, s[2], s[3]));
+    const rise = smooth(seg(t, Wt.call, Wt.call + 1.0));
+    u.uRise.value = rise;
+    u.uTileS.value = 0.5;
+    u.uGap.value = GAP;
+    u.uNight.value = smooth(seg(t, Wt.call - 0.2, Wt.call + 0.9));
+    u.uFar.value = smooth(seg(t, Wt.fill + 0.1, Wt.trillion + 0.2));
+    u.uGlowTop.value = 1;
+    u.uHeight.value = clamp01(spring(t, Wt.weights, 1.6, 0.5)) * 1.0 + (t > Wt.weights ? 0 : 0);
+    const lt = layerTimes();
+    lt.forEach((v, i) => (u.uLayerT.value[i] = v));
+    u.uLayerT.value[LAYERS] = Wt.pops;
+    u.uCasc.value.set(smooth(seg(t, Wt.mult - 0.1, Wt.mult + 0.1)) * (1 - 0.6 * seg(t, Wt.wrong, Wt.wrong + 0.5)), 0, 0, 0);
+    u.uRelu.value.set(smooth(seg(t, Wt.neg, Wt.neg + 0.35)), lerp(-30, 30, seg(t, Wt.zero - 0.05, Wt.zero + 0.55)), 6, 0);
+    u.uBlue.value = 0.55 * smooth(seg(t, Wt.fill + 0.2, Wt.random)) + 0.3 * smooth(seg(t, Wt.mult, Wt.every));
+    u.uFlicker.value = 0.22 * (seg(t, Wt.fill + 0.2, Wt.trillion) * (1 - seg(t, Wt.random, Wt.call)));
+
+    // ---- beams
+    const bu = beams.mat.uniforms;
+    bu.uTimeL.value = t;
+    bu.uRise.value = rise;
+    bu.uGap.value = GAP;
+    bu.uOut.value.copy(OUT);
+    lt.forEach((v, i) => (bu.uLayerT.value[i] = v));
+    bu.uLayerT.value[LAYERS - 1] = Wt.out - 0.05;
+    bu.uLayerT.value[LAYERS] = Wt.pops;
+    bu.uGain.value = 1.2 * (1 - seg(t, Wt.wrong, Wt.wrong + 0.4));
+
+    // ---- hero cards and digits
+    cards.forEach((c, i) => {
+      // the number physically leaves the card when it slams out, and returns as it settles
+      const lift = seg(t, [Wt.fif, Wt.four, Wt.three][i] - 0.02, [Wt.fif, Wt.four, Wt.three][i] + 0.03) * (1 - seg(t, Wt.fill - 0.12, Wt.fill - 0.02));
+      c.pose(t, standOf(t, i), flapSeqs[i], 0.25 * seg(t, Wt.fill, Wt.call), 1 - lift);
+      const vis = t < Wt.call + 0.6;
+      c.pivot.visible = vis;
+      const s = 1 - 0.54 * rise;
+      c.pivot.scale.setScalar(s);
+    });
+    digits.forEach((g, i) => {
+      const k = slamOf(t, i);
+      g.visible = k > 0.001;
+      g.position.set(i - 1, TILE_D / 2, -TILE_D / 2 + 0.02 + k * 0.62);
+      g.scale.setScalar(0.85 + 0.2 * k);
+      g.rotation.y = (1 - k) * 0.4 * (i - 1);
+    });
+    const dm = digitMat.uniforms;
+    dm.uKeyPos.value.set(-4, 5, 5, 12);
+    dm.uKeyCol.value.set(1.0, 0.86, 0.68).multiplyScalar(1.0);
+    dm.uSolid.value = 0.85;
+    dm.uGlow.value = 0.0;
+
+    // ---- output: pops, the instrument, the b
+    const bShow = spring(t, Wt.b, 2.2, 0.5);
+    bMesh.visible = t > Wt.b - 0.02;
+    bMesh.scale.setScalar(Math.max(0.001, bShow));
+    bMesh.rotation.y = (1 - bShow) * 0.9 - 0.18 + 0.04 * Math.sin(t * 0.8);
+    const shakeW = hit(t, Wt.wrong, 0.25);
+    bMesh.position.copy(OUT).add(shake(t * 4, 0.12 * shakeW, 11));
+    const bm = bMat.uniforms;
+    bm.uKeyPos.value.set(OUT.x - 6, OUT.y + 5, OUT.z + 7, 16);
+    bm.uKeyCol.value.set(1.0, 0.9, 0.78).multiplyScalar(1.6);
+    bm.uGlow.value = 1.0;
+    bm.uEmissive.value = 0.8 * Math.exp(-Math.max(0, t - Wt.b) * 3) * (t > Wt.b ? 1 : 0);
+    bm.uRed.value = smooth(seg(t, Wt.wrong, Wt.wrong + 0.15));
+    bm.uCrack.value = easeOutExpo(seg(t, Wt.wrong, Wt.wrong + 0.9)) * 1.4;
+    bm.uCrackO.value.set(0.4, 2.2, 0.3);
+    bm.uReveal.value = 1;
+    const riseI = (i: number) => clamp01(spring(t, Wt.guess + i * 0.05, 2.6, 0.45)) * (1 - seg(t, Wt.hero - 0.2, Wt.hero + 0.3));
+    inst.pose(t, riseI, easeOutExpo(seg(t, Wt.b, Wt.b + 0.12)), 0, seg(t, Wt.guess, Wt.next) * (1 - seg(t, Wt.lettersB, Wt.b)));
+    inst.group.visible = t > Wt.guess - 0.05;
+    // the gradient, formed out of light
+    const nv = seg(t, Wt.hero - 0.1, Wt.hero + 0.45);
+    nabla.visible = nv > 0;
+    const nm = nablaMat.uniforms;
+    nm.uReveal.value = nv;
+    nm.uRevealSpan.value.set(OUT.x - 1.6, OUT.x + 1.6, 0, 0);
+    nm.uEmissive.value = 0.9 * (1 - smooth(seg(t, Wt.hero + 0.15, Wt.hero + 0.7))) + 0.06;
+    nm.uKeyPos.value.set(OUT.x - 5, OUT.y + 4, OUT.z + 8, 14);
+    nm.uKeyCol.value.set(0.8, 0.9, 1.1).multiplyScalar(1.6);
+    nabla.position.copy(OUT).add(new THREE.Vector3(0, 0.1 - 5.5 * easeInOutCubic(seg(t, Wt.hero, T1 + 0.15)), 1.4));
+    nabla.rotation.y = 0.25 * (1 - easeOutExpo(nv));
+
+    // ---------------------------------------------------------------- camera
+    const c0 = camAt(t, portrait);
+    const pos = c0.pos.clone();
+    let jolt = 0;
+    for (const k of [Wt.fif, Wt.four, Wt.three]) jolt += hit(t, k, 0.18);
+    jolt += hit(t, Wt.wrong, 0.3) * 1.5 + hit(t, Wt.pops, 0.2) * 0.5;
+    pos.add(shake(t * 2.5, 0.006 + 0.03 * jolt, 5));
+    cin.shot(pos, c0.tgt, { fov: c0.fov, aperture: c0.ap, focus: c0.focus ?? pos.distanceTo(c0.tgt) });
+    debugCam(cin);
+
+    // ---------------------------------------------------------------- grade
+    const g = cin.grade;
+    g.exposure = 1.0;
+    g.bloom = 0.34 + 0.1 * swallow;
+    g.bloomRadius = 0.85;
+    g.halation = lerp(0.4, 0.25, swallow);
+    g.vignette = 0.6;
+    g.grain = 0.06;
+    g.lift = [0.0025, 0.0028, 0.004];
+    g.saturation = 0.92;
+    g.contrast = 1.08;
+    // in from black on the downbeat
+    g.fade = 1 - seg(t, T0, T0 + 0.35);
+    // wrong: a red flash
+    const rf = hit(t, Wt.wrong, 0.12);
+    g.flash = rf * 0.5;
+    g.flashColor = [1.0, 0.23, 0.18];
+    g.aberration = 0.7 + 2.5 * rf;
   },
+
+  samples: 16,
+
   hud(ctx, t) {
     const c = ctx.cin.hud;
-    mono(c, 14);
+    const cin = ctx.cin;
+    const W = cin.W;
+    const H = cin.H;
+    const pad = cin.portrait ? 56 : 64;
+    const a0 = seg(t, T0 + 0.3, T0 + 0.8);
+    frameMarks(c, W, H, 0.55 * a0);
+    c.save();
+    c.globalAlpha = a0;
+    mono(c, 11, 400);
     c.fillStyle = HUD.dim;
-    c.fillText(`${ctx.id} · ${t.toFixed(2)}s · placeholder`, 56, ctx.cin.H - 50);
+    c.fillText('NO. 03 · GROWN, NOT CRAFTED', pad, pad + 6);
+    // the recipe: a checklist that ticks as the verse walks through it
+    const steps: [string, number][] = [
+      ['TOKENIZE', Wt.turn],
+      ['INITIALIZE', Wt.fill],
+      ['WEIGHTS', Wt.call],
+      ['MULTIPLY · ADD', Wt.mult],
+      ['RELU', Wt.every],
+      ['PREDICT', Wt.out],
+      ['LOSS', Wt.wrong],
+      ['GRADIENT', Wt.hero],
+    ];
+    const rx = W - pad - (cin.portrait ? 190 : 210);
+    let ry = pad + 6;
+    mono(c, 10, 400);
+    c.fillStyle = HUD.faint;
+    c.fillText('RECIPE', rx, ry);
+    ry += 20;
+    steps.forEach(([name, ts], i) => {
+      const next = steps[i + 1]?.[1] ?? 1e9;
+      const active = t >= ts && t < next;
+      const done = t >= next;
+      const on = seg(t, ts - 0.1, ts + 0.1);
+      const col = name === 'LOSS' && active ? HUD.red : active ? HUD.blue : done ? HUD.dim : HUD.faint;
+      c.fillStyle = col;
+      mono(c, 11, active ? 500 : 400);
+      c.fillText(`${String(i + 1).padStart(2, '0')}  ${name}`, rx + 18, ry);
+      c.strokeStyle = col;
+      c.lineWidth = 1;
+      c.strokeRect(rx, ry - 9, 9, 9);
+      if (done || active) {
+        c.globalAlpha = a0 * (done ? 1 : on);
+        c.fillRect(rx + 2, ry - 7, 5, 5);
+        c.globalAlpha = a0;
+      }
+      ry += 18;
+    });
+    // S2: token -> id callouts on the cards
+    const aCards = seg(t, Wt.numbers + 0.2, Wt.numbers + 0.5) * (1 - seg(t, Wt.fill - 0.3, Wt.fill));
+    if (aCards > 0.01) {
+      ['O', 'N', 'C'].forEach((ch, i) => {
+        const p = cin.project(new THREE.Vector3(i - 1, TILE_D + 0.12, -TILE_D / 2));
+        const ids = ['15', '14', '03'];
+        c.globalAlpha = aCards;
+        c.strokeStyle = HUD.bone;
+        c.beginPath();
+        c.moveTo(p.x, p.y - 6);
+        c.lineTo(p.x, p.y - 40);
+        c.stroke();
+        mono(c, 12, 500);
+        const label = `'${ch}'`;
+        const tw = c.measureText(label).width + 12;
+        c.fillStyle = HUD.bone;
+        c.fillRect(p.x - tw / 2, p.y - 62, tw, 19);
+        c.fillStyle = '#05070b';
+        c.fillText(label, p.x - tw / 2 + 6, p.y - 48);
+        mono(c, 11, 400);
+        c.fillStyle = HUD.dim;
+        c.textAlign = 'center';
+        c.fillText(`ID ${ids[i]}`, p.x, p.y - 72);
+        c.textAlign = 'left';
+      });
+    }
+    // S3: the parameter odometer
+    const aOdo = seg(t, Wt.trillion - 0.1, Wt.trillion + 0.2) * (1 - seg(t, Wt.be, Wt.be + 0.4));
+    if (aOdo > 0.01) {
+      c.globalAlpha = aOdo;
+      const target = 1e12;
+      const p = easeOutExpo(seg(t, Wt.trillion, Wt.random + 0.35));
+      const val = Math.floor(Math.pow(10, 12 * p)) * (p >= 1 ? 1 : 1);
+      const s = (p >= 0.999 ? target : val).toLocaleString('en-US');
+      const size = cin.portrait ? 44 : 56;
+      c.font = `700 ${size}px "Martian Mono"`;
+      c.textAlign = 'center';
+      const y = H - pad - 40;
+      // rolling digits: each glyph blurs vertically while it spins
+      const tw = c.measureText(s).width;
+      let x = W / 2 - tw / 2;
+      for (let i = 0; i < s.length; i++) {
+        const ch = s[i];
+        const cw = c.measureText(ch).width;
+        const spin = p < 1 && ch !== ',' ? 1 - (i / s.length) * 0.5 : 0;
+        c.globalAlpha = aOdo * (spin > 0 ? 0.55 : 1);
+        c.fillStyle = HUD.bone;
+        c.textAlign = 'left';
+        if (spin > 0) {
+          for (let k = -2; k <= 2; k++) {
+            c.globalAlpha = aOdo * (0.5 - Math.abs(k) * 0.12);
+            c.fillText(ch, x, y + k * 5 * spin);
+          }
+        } else c.fillText(ch, x, y);
+        x += cw;
+      }
+      c.globalAlpha = aOdo;
+      mono(c, 12, 500);
+      c.fillStyle = HUD.blue;
+      c.textAlign = 'center';
+      c.fillText('PARAMETERS  ·  RANDOM INIT  N(0, 0.02)', W / 2, y + 30);
+      c.textAlign = 'left';
+    }
+    // S4-S5: layer rulers on the left edge, tracking the sheets
+    const aL = seg(t, Wt.call + 0.5, Wt.call + 0.9) * (1 - seg(t, Wt.every + 0.3, Wt.every + 0.6));
+    if (aL > 0.01) {
+      const lt = layerTimes();
+      for (let L = 0; L < LAYERS; L++) {
+        const p = cin.project(lat.cellPos(-3, -2, L));
+        if (!p.visible || p.y < 40 || p.y > H - 40) continue;
+        const fired = t >= lt[L];
+        c.globalAlpha = aL * (fired ? 1 : 0.5);
+        c.strokeStyle = fired ? HUD.blue : HUD.faint;
+        c.beginPath();
+        c.moveTo(pad, p.y);
+        c.lineTo(pad + 26, p.y);
+        c.stroke();
+        mono(c, 10, fired ? 500 : 400);
+        c.fillStyle = fired ? HUD.blue : HUD.dim;
+        c.fillText(`L${L + 1}  ${fired ? 'Σ w·x' : '4096'}`, pad + 32, p.y + 3.5);
+      }
+    }
+    // S6: ReLU inset
+    const aR = seg(t, Wt.every, Wt.every + 0.3) * (1 - seg(t, Wt.out, Wt.out + 0.3));
+    if (aR > 0.01) {
+      c.globalAlpha = aR;
+      const bx = pad;
+      const by = H - pad - 120;
+      const bw = 150;
+      const bh = 90;
+      c.strokeStyle = HUD.faint;
+      c.strokeRect(bx, by, bw, bh);
+      c.beginPath();
+      c.moveTo(bx, by + bh * 0.62);
+      c.lineTo(bx + bw, by + bh * 0.62);
+      c.moveTo(bx + bw / 2, by);
+      c.lineTo(bx + bw / 2, by + bh);
+      c.stroke();
+      const z = smooth(seg(t, Wt.zero - 0.05, Wt.zero + 0.4));
+      c.strokeStyle = HUD.blue;
+      c.lineWidth = 1.5;
+      c.beginPath();
+      // the negative half folds up to zero
+      c.moveTo(bx + 6, by + bh * 0.62 + (1 - z) * 30);
+      c.lineTo(bx + bw / 2, by + bh * 0.62);
+      c.lineTo(bx + bw - 6, by + 8);
+      c.stroke();
+      c.lineWidth = 1;
+      mono(c, 11, 500);
+      c.fillStyle = HUD.blue;
+      c.fillText('max(0, x)', bx, by - 8);
+      mono(c, 10, 400);
+      c.fillStyle = HUD.dim;
+      const killed = Math.floor(2048 * z);
+      c.fillText(`${killed.toLocaleString('en-US')} NEGATIVES ZEROED`, bx, by + bh + 18);
+    }
+    // S7: the instrument's labels
+    const aI = seg(t, Wt.guess + 0.1, Wt.guess + 0.35) * (1 - seg(t, Wt.hero - 0.2, Wt.hero + 0.2));
+    inst.hud(cin, aI, 0, "p( next | 'ONC' )", t, (i) => seg(t, Wt.guess + 0.12 + i * 0.04, Wt.guess + 0.4 + i * 0.04), HUD.blue, t > Wt.wrong ? 5 : -1);
+    // S8: LOSS
+    const aW = seg(t, Wt.wrong, Wt.wrong + 0.06);
+    if (aW > 0.01) {
+      c.globalAlpha = aW * (1 - seg(t, T1 - 0.1, T1));
+      const bp = cin.project(OUT.clone().add(new THREE.Vector3(-1.4, 2.6, 0)));
+      const x = Math.max(pad, Math.min(W - 360, bp.x - 300));
+      const y = Math.max(pad + 110, bp.y);
+      c.font = `900 ${cin.portrait ? 64 : 84}px "Big Shoulders Display"`;
+      c.fillStyle = HUD.red;
+      const jitter = hit(t, Wt.wrong, 0.1) * 6;
+      c.fillText('LOSS 4.21', x + jitter, y);
+      mono(c, 12, 500);
+      c.fillText(`TARGET  'e'   p 0.015   ·   PREDICTED  'b'   p 0.310`, x, y + 28);
+      mono(c, 11, 400);
+      c.fillStyle = HUD.dim;
+      c.fillText('−log p(e) = 4.21', x, y + 48);
+    }
+    const aG = seg(t, Wt.hero, Wt.hero + 0.3);
+    if (aG > 0.01) {
+      const np = cin.project(nabla.position);
+      c.globalAlpha = aG * (1 - seg(t, T1 - 0.1, T1));
+      c.strokeStyle = HUD.blue;
+      c.beginPath();
+      c.arc(np.x, np.y, 70, 0, Math.PI * 2);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(np.x + 50, np.y + 50);
+      c.lineTo(np.x + 110, np.y + 110);
+      c.lineTo(np.x + 200, np.y + 110);
+      c.stroke();
+      mono(c, 12, 500);
+      c.fillStyle = HUD.blue;
+      c.fillRect(np.x + 112, np.y + 92, 118, 19);
+      c.fillStyle = '#05070b';
+      c.fillText('∇ LOSS', np.x + 120, np.y + 106);
+      mono(c, 11, 400);
+      c.fillStyle = HUD.dim;
+      c.fillText('points downhill', np.x + 112, np.y + 128);
+    }
+    c.restore();
   },
 };
 export default section;

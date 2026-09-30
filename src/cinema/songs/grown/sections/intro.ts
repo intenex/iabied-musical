@@ -1,27 +1,433 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
-import { text3d, type Text3D } from '../../../kit/text3d.ts';
-import { HUD, mono } from '../../../hud.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import { Atmosphere } from '../../../atmosphere.ts';
+import { Dust } from '../../../dust.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { clamp01, easeInOutCubic, easeOutExpo, lerp, path, seg, shake, smooth, spring } from '../../../kit/anim.ts';
+import { glyphAtlas, type GlyphAtlas } from './intro-atlas.ts';
+import { lamp, lampWarm } from './intro-look.ts';
+import { Paper, type TypedChar } from './intro-paper.ts';
+import { CHAR_W, NP, P0, Typewriter, UP, barFor, type Strike } from './intro-typewriter.ts';
+import { Instrument } from './intro-instrument.ts';
+import { TypewriterBody } from './intro-body.ts';
+import { Title } from './intro-title.ts';
+import { loadTTF, TTF_URL } from './intro-ttf.ts';
+import { debugCam } from './intro-debug.ts';
 
-// PLACEHOLDER — replaced by the section build (see docs/storyboard-03.md)
-let label: Text3D;
+/**
+ * INTRO (0.24–9.68 s): the last keystroke written by a human.
+ *  A  0.24–2.12  looking down into the basket of typebars, the lamp warming up
+ *  B  2.12–4.50  macro on the print point: "Once upon a ti—", then the model's m
+ *  C  4.50–7.55  crane up: the line is one of thousands, the corpus
+ *  D  7.25–9.68  GROWN, NOT CRAFTED assembles from the corpus; cut to black
+ */
+
+let atlas: GlyphAtlas;
+let tw: Typewriter;
+let body: TypewriterBody;
+let paper: Paper;
+let inst: Instrument;
+let title: Title;
+let dust: Dust;
+const atmo = new Atmosphere();
+let strikes: Strike[] = [];
+const X0 = -3.2;
+let tM = 4.02;
+let tB = 2.124;
+let mCol = 14;
+const T_C = 4.5;
+const T_C1 = 7.55;
+const T_D = 7.05;
+let tEnd = 9.677;
+
+const CANDS = [
+  { tok: 'm', p: 0.964 },
+  { tok: 'n', p: 0.012 },
+  { tok: 'c', p: 0.006 },
+  { tok: 'l', p: 0.005 },
+  { tok: 'd', p: 0.004 },
+  { tok: 'e', p: 0.003 },
+];
+
+function buildStrikes(ctx: SectionCtx) {
+  const lines = ctx.clock.linesIn('intro');
+  const words = lines[0]?.words ?? [];
+  const out: Strike[] = [];
+  let col = 0;
+  words.forEach((w, wi) => {
+    const txt = w.text.replace(/[^A-Za-z]/g, '');
+    const dur = Math.max(0.06, w.t1 - w.t0);
+    const step = txt.length > 1 ? Math.min(0.06, (dur * 0.85) / (txt.length - 1)) : 0;
+    const isLast = wi === words.length - 1;
+    [...txt].forEach((ch, k) => {
+      const t = w.t0 + k * (isLast ? 0.085 : step);
+      out.push({ t, ch: col === 0 ? ch.toUpperCase() : ch, bar: barFor(ch), col: col++ });
+    });
+    if (!isLast) {
+      const next = words[wi + 1];
+      const lastT = out[out.length - 1].t;
+      out.push({ t: (lastT + next.t0) / 2, ch: ' ', bar: -1, col: col++ });
+    }
+  });
+  const m = lines[1];
+  tM = m ? m.t0 : 4.02;
+  mCol = col;
+  out.push({ t: tM + 0.05, ch: 'm', bar: barFor('m'), col: col++, emit: true, ghost: true });
+  return out;
+}
+
+/** carriage x of the print point: steps one column after each strike (escapement) */
+function carriageX(t: number) {
+  let x = X0 + CHAR_W * 0.5;
+  for (const s of strikes) {
+    const u = clamp01((t - (s.t + (s.ghost ? 0.12 : 0.028))) / (s.ghost ? 0.2 : 0.03));
+    const e = u <= 0 ? 0 : u >= 1 ? 1 : 1 - Math.pow(1 - u, 3) + Math.sin(u * Math.PI) * (s.ghost ? 0.02 : 0.12);
+    x += CHAR_W * e;
+  }
+  return x - P0.x;
+}
+
+/** the carriage as the camera sees it: a short moving average (pure) */
+function carriageS(t: number) {
+  let sx = 0;
+  for (let k = 0; k < 6; k++) sx += carriageX(t - 0.02 - k * 0.035);
+  return sx / 6;
+}
+
+// the camera: B framing and the crane, as functions of time
+const B_OFF = new THREE.Vector3(-2.7, 0.75, 3.0);
+const B_OFF_P = new THREE.Vector3(-4.3, 0.95, 2.3);
+function camB(t: number, P: THREE.Vector3, portrait = false) {
+  const u = easeInOutCubic(seg(t, tB, 3.04));
+  // portrait: look along the line from the left, so the typed words run diagonally through the tall frame
+  const tgt = P.clone().add(portrait ? new THREE.Vector3(-0.2, 0.14, 0) : new THREE.Vector3(0.6, 0.14, 0));
+  // after the m: widen a touch and lift to include the instrument
+  const k = easeInOutCubic(seg(t, tM - 0.05, tM + 0.5));
+  tgt.add(new THREE.Vector3(0.55 * k, 0.55 * k, 0));
+  const off = (portrait ? B_OFF_P : B_OFF).clone().multiplyScalar(lerp(1.22, 1.0, u) * (1 + 0.35 * k));
+  return { pos: tgt.clone().add(off), tgt };
+}
+
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  aperture: number;
+  focus: number;
+}
+
+let camCEnd: Cam | null = null;
+let titleCenter = new THREE.Vector3();
+let titleQ = new THREE.Quaternion();
+
+function camC(t: number, P0x: THREE.Vector3, portrait: boolean): Cam {
+  // P0x: the print point at the end of typing (fixed through the crane)
+  const b = camB(T_C, P0x, portrait);
+  const u = easeInOutCubic(seg(t, T_C, T_C1));
+  const pk = portrait ? 1.25 : 1;
+  const P = P0x;
+  const pos = path(
+    [
+      b.pos,
+      P.clone().add(new THREE.Vector3(-3.4, 3.6, 9.5)),
+      P.clone().add(new THREE.Vector3(-6, 11, 26).multiplyScalar(pk)),
+      P.clone().add(new THREE.Vector3(-7, 23, 62).multiplyScalar(pk)),
+    ],
+    u,
+  );
+  const tgt = path(
+    [b.tgt, P.clone().add(new THREE.Vector3(1.2, 0.6, -2)), P.clone().add(new THREE.Vector3(2, 1, -22)), P.clone().add(new THREE.Vector3(3, 2, -70))],
+    u,
+  );
+  const fov = lerp(30, portrait ? 50 : 36, smooth(u));
+  const d = pos.distanceTo(P);
+  return { pos, tgt, fov, aperture: 0.05 * Math.pow(Math.max(1, d / 5.2), 0.45), focus: lerp(pos.distanceTo(tgt) * 0.8, d, 1 - smooth(seg(u, 0.4, 1))) };
+}
+
+function titleLayout(portrait: boolean) {
+  const S = portrait ? 25 : 42;
+  return [
+    { text: 'GROWN,', size: S, y: S * 0.12 },
+    { text: 'NOT CRAFTED', size: S * 0.38, y: -S * 0.42, spacing: 0.08 },
+  ];
+}
 
 const section: CinemaSection = {
-  setup(ctx) {
-    label = text3d('intro'.toUpperCase(), { font: 'display', size: 1.4, color: 0xece6d8 });
-    ctx.group.add(label);
+  async setup(ctx) {
+    atlas = await glyphAtlas();
+    const font = await loadTTF(TTF_URL.display);
+    tw = new Typewriter(atlas);
+    body = new TypewriterBody(atlas);
+    tw.carriage.add(body.group);
+    paper = new Paper(atlas);
+    paper.mat.uniforms.uX0.value = X0;
+    paper.mat.uniforms.uCorpusRow0.value = 4;
+    paper.mat.uniforms.uGrowA.value = 9;
+    paper.mat.uniforms.uGrowV.value = 12;
+    paper.mat.uniforms.uSheetTop.value = -1;
+    tB = ctx.clock.T(1);
+    tEnd = ctx.clock.range('intro')[1];
+    strikes = buildStrikes(ctx);
+    const rowArr: TypedChar[] = [];
+    for (const s of strikes) {
+      if (s.ch === ' ') continue;
+      rowArr[s.col] = { code: atlas.code(s.ch), t: s.t, emit: s.emit ? 1 : 0, density: 0.9 + 0.1 * Math.abs(Math.sin(s.col * 12.9898)) };
+    }
+    paper.setTyped([rowArr, []]);
+    // instrument: glass bars standing on the line, right of the m
+    inst = new Instrument(CANDS, { width: 0.13, depth: 0.13, spacing: 0.3, maxH: 1.25 });
+    const mX = X0 + CHAR_W * (mCol + 0.5);
+    inst.group.position.copy(P0).setX(mX + CHAR_W * 2.2).addScaledVector(NP, 0.22).addScaledVector(UP, -0.12);
+    inst.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), UP);
+    // title
+    const portrait = ctx.cin.portrait;
+    title = new Title(font, atlas, titleLayout(portrait), 12000);
+    // where the crane ends, and the title above the horizon ahead of it
+    const Pend = P0.clone().setX(P0.x + carriageS(T_C));
+    camCEnd = camC(T_C1, Pend, portrait);
+    titleCenter = Pend.clone().add(new THREE.Vector3(3, portrait ? 40 : 30, -150));
+    const m = new THREE.Matrix4().lookAt(camCEnd.pos.clone().add(new THREE.Vector3(0, 0, -40)), titleCenter, new THREE.Vector3(0, 1, 0));
+    titleQ = new THREE.Quaternion().setFromRotationMatrix(m);
+    title.group.position.copy(titleCenter);
+    title.group.quaternion.copy(titleQ);
+    dust = new Dust(ctx.cin.lensUniforms, 700, new THREE.Vector3(60, 30, 60), new THREE.Color(1.0, 0.82, 0.6));
+    dust.mat.uniforms.uScale.value = 0.18;
+    dust.mat.uniforms.uRise.value = 0.3;
+    dust.mat.uniforms.uAmt.value = 0.35;
+    ctx.group.add(atmo.mesh, tw.group, paper.group, inst.group, title.group, title.swarm, dust.points);
   },
+
+  prepare(ctx, t) {
+    // fast typebars need more sub-frames to read as a smear, not a strobe
+    section.samples = t > 2.95 && t < 3.75 ? 32 : t > T_D + 0.2 ? 20 : 16;
+  },
+
   update(ctx, sub) {
-    const s = ctx.clock.sp;
-    ctx.cin.shot({ x: Math.sin(sub.t * 0.3) * 1.5, y: 0.3, z: 6 - s }, { x: 0, y: 0, z: 0 }, { fov: 35, aperture: 0.05 });
-    ctx.cin.scene.background = new THREE.Color(0x05070b);
-    void ctx;
+    const t = sub.t;
+    const cin = ctx.cin;
+    const portrait = cin.portrait;
+    cin.scene.background = new THREE.Color(0x020203);
+    lamp.uTime.value = t;
+    atmo.update(t);
+    atmo.mat.uniforms.uTop.value.setRGB(0.004, 0.0035, 0.003);
+    atmo.mat.uniforms.uBottom.value.setRGB(0.001, 0.001, 0.0012);
+    atmo.mat.uniforms.uGlowCol.value.setRGB(0.02, 0.016, 0.014);
+    atmo.mat.uniforms.uGlowDir.value.set(0.05, 0.06, -1).normalize();
+    atmo.mat.uniforms.uMurk.value = 0.4;
+    dust.update(t);
+
+    const cx = carriageX(t);
+    const caps = tw.pose(t, strikes, cx);
+    body.pose(t, strikes);
+    paper.setShadows(caps);
+    const P = P0.clone().setX(P0.x + cx);
+
+    // ---- lamp: one warm desk lamp, cheated per shot (as a DP would)
+    const warm = lampWarm(t, 0.3);
+    const open = smooth(seg(t, T_C + 0.3, T_C1));
+    if (t < tB) {
+      // A: high and behind-left, raking across the basket so every bar catches a line of light
+      lamp.uLampPos.value.set(P0.x + cx - 14, P0.y + 16, P0.z - 6);
+      lamp.uLampDir.value.copy(new THREE.Vector3(P0.x + cx + 1, P0.y - 6.5, P0.z + 6.5).sub(lamp.uLampPos.value).normalize());
+      lamp.uLampCone.value.set(Math.cos(0.3), Math.cos(0.75));
+      lamp.uLampRange.value = 30;
+      lamp.uLampCol.value.set(1.0, 0.8, 0.58).multiplyScalar(3.4 * warm);
+    } else {
+      const lp = new THREE.Vector3(-22, 8, 9).lerp(new THREE.Vector3(-34, 48, 26), open);
+      lamp.uLampPos.value.set(P0.x + cx + lp.x, P0.y + lp.y, P0.z + lp.z);
+      const aim = new THREE.Vector3(P0.x + cx + 1.5, P0.y - 1.0, P0.z - 1.0).lerp(new THREE.Vector3(P0.x + cx + 6, P0.y + 1.6, P0.z - 40), open);
+      lamp.uLampDir.value.copy(aim.sub(lamp.uLampPos.value).normalize());
+      lamp.uLampRange.value = lerp(30, 90, open);
+      lamp.uLampCone.value.set(Math.cos(lerp(0.012, 0.3, open)), Math.cos(lerp(0.12, 0.85, open)));
+      lamp.uLampCol.value.set(1.0, 0.8, 0.58).multiplyScalar(4.8 * warm * lerp(1, 0.66, open));
+    }
+    lamp.uAmb.value.set(0.006, 0.007, 0.01).multiplyScalar(1 + 5 * open);
+    // the page bounces warm light back at the metal (toward the typist side and up)
+    lamp.uBounceDir.value.set(0, -0.35, -1).normalize();
+    lamp.uBounceCol.value.set(0.55, 0.45, 0.34).multiplyScalar(warm * (t < tB ? 0.25 : 0.6) * (1 - open));
+    lamp.uRimCol.value.set(0.24, 0.48, 1.0).multiplyScalar(0.1 * warm);
+    lamp.uFogD.value = lerp(0.003, 0.0065, open);
+    lamp.uFogCol.value.set(0.0025, 0.0024, 0.003);
+
+    // ---- the model's m: the instrument decides, the m is typed in light
+    const mX = X0 + CHAR_W * (mCol + 0.5);
+    const mOn = t >= tM + 0.05 ? Math.exp(-(t - tM - 0.05) * 2.5) * 0.9 + 0.3 : 0;
+    lamp.uGlowPos.value.copy(P0).setX(mX).addScaledVector(NP, 0.2);
+    lamp.uGlowCol.value.set(0.24, 0.48, 1.0).multiplyScalar(mOn * 0.9 * (1 - seg(t, T_C1 - 1, T_C1)));
+    lamp.uGlowRange.value = 0.45;
+    const think = seg(t, 3.93, tM) * (1 - seg(t, tM, tM + 0.02));
+    const riseAll = (i: number) => {
+      const t0 = 3.93 + i * 0.012;
+      const pre = 0.25 * smooth(seg(t, t0, tM));
+      const snap = spring(t, tM + i * 0.02, 3.2, 0.42);
+      return clamp01(pre + (1 - 0.25) * snap) * (1 - seg(t, T_C1 - 0.8, T_C1 - 0.1));
+    };
+    inst.pose(t, riseAll, easeOutExpo(seg(t, tM, tM + 0.12)) * (0.85 + 0.15 * Math.sin(t * 30)), 0, think);
+
+    // ---- corpus: sparks wake as we rise
+    const uC = seg(t, T_C, T_C1);
+    paper.mat.uniforms.uSpark.value = 0.1 + 0.5 * smooth(seg(uC, 0.15, 0.7));
+    paper.mat.uniforms.uSparkDensity.value = 0.002 + 0.006 * smooth(uC);
+    paper.mat.uniforms.uFill.value = 0.1 * smooth(seg(uC, 0.3, 1));
+
+    // ---- title swarm
+    const tt = t - T_D;
+    title.swarmMat.uniforms.uT.value = tt;
+    title.swarmMat.uniforms.uDur.value = 0.95;
+    title.swarmMat.uniforms.uSpread.value = 0.8;
+    title.swarmMat.uniforms.uFuse.value = 1;
+    title.swarmMat.uniforms.uGlyph.value = portrait ? 0.9 : 0.8;
+    title.group.updateMatrixWorld(true);
+    title.swarmMat.uniforms.uTitleM.value.copy(title.group.matrixWorld);
+    title.swarmMat.uniforms.uGround.value.set(titleCenter.z + 70, P0.y + 1.61, 170, 110);
+    title.swarm.visible = tt > -0.1;
+    title.group.visible = tt > 0.3;
+    // solid type dissolves in behind the swarm, left to right
+    const rev = seg(t, T_D + 0.7, T_D + 1.75);
+    const tm = title.mat.uniforms;
+    tm.uReveal.value = rev;
+    const hw = title.width / 2;
+    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(titleQ);
+    tm.uRevealSpan.value.set(titleCenter.x - hw * Math.abs(right.x), titleCenter.x + hw * Math.abs(right.x), 0, 0);
+    // a warm key hung up and left of the title: light falls off across the letters
+    const kp = new THREE.Vector3(-150, 70, 110).applyQuaternion(titleQ).add(titleCenter);
+    tm.uKeyPos.value.set(kp.x, kp.y, kp.z, 150);
+    tm.uKeyCol.value.set(1.0, 0.86, 0.68).multiplyScalar(portrait ? 2.2 : 1.7);
+    tm.uGlow.value = 0.6;
+
+    // ---------------------------------------------------------------- camera
+    let cam: Cam;
+    if (t < tB) {
+      // A: looking down into the basket: the sunburst of bars converging on the print point,
+      // the page glowing above it; the camera tilts forward as the lamp warms
+      const u = seg(t, 0.2, tB);
+      const e = easeInOutCubic(u);
+      const S = P0.clone().add(new THREE.Vector3(cx, -6.2, 0.4));
+      const pk = portrait ? 1.35 : 1;
+      const pos = S.clone().add(new THREE.Vector3(0.3, 25, 2.2).lerp(new THREE.Vector3(1.6, 17.5, 8.8), e).multiplyScalar(pk));
+      const tgt = S.clone().add(new THREE.Vector3(0.3, 0, 2.3).lerp(new THREE.Vector3(0.8, 1.0, 1.4), e));
+      pos.add(shake(t, 0.02, 1));
+      const focusPt = S.clone().add(new THREE.Vector3(0, 0.8, 7.2));
+      cam = { pos, tgt, fov: portrait ? 44 : 34, aperture: 0.1, focus: pos.distanceTo(focusPt) };
+    } else if (t < T_C) {
+      // the camera glides after the cursor (a smoothed carriage), while the paper steps under it
+      const Ps = P0.clone().setX(P0.x + carriageS(t));
+      const b = camB(t, Ps, portrait);
+      let j = 0;
+      for (const s of strikes) if (!s.ghost && s.bar >= 0 && t > s.t) j += Math.exp(-(t - s.t) * 40);
+      const pos = b.pos.clone().add(shake(t * 3, 0.008 + 0.01 * Math.min(1, j), 3));
+      const fov = portrait ? 40 : 30;
+      const mHold = smooth(seg(t, tM - 0.1, tM + 0.3));
+      cam = { pos, tgt: b.tgt, fov, aperture: lerp(0.05, 0.032, mHold), focus: pos.distanceTo(P) };
+    } else if (t < T_C1 || !camCEnd) {
+      const Pend = P0.clone().setX(P0.x + carriageS(T_C));
+      cam = camC(t, Pend, portrait);
+    } else {
+      // D: glide forward over the plain, rising toward the title
+      const u = easeInOutCubic(seg(t, T_C1, tEnd + 0.4));
+      const pos = camCEnd.pos.clone().add(new THREE.Vector3(1.5, 5, -38).multiplyScalar(u));
+      const k = smooth(seg(t, T_D, T_C1 + 0.8));
+      const tgt = camCEnd.tgt.clone().lerp(titleCenter.clone().add(new THREE.Vector3(0, -3, 0)), k);
+      pos.add(shake(t, 0.18 * seg(t, T_C1, T_C1 + 0.6), 7));
+      cam = { pos, tgt, fov: camCEnd.fov, aperture: lerp(camCEnd.aperture, 0.28, smooth(seg(t, T_C1, T_C1 + 0.8))), focus: pos.distanceTo(titleCenter) };
+    }
+    // the D push starts inside the crane: blend its target toward the title
+    if (t >= T_D && t < T_C1 && camCEnd) {
+      const k = smooth(seg(t, T_D, T_C1 + 0.8));
+      cam.tgt.lerp(titleCenter.clone().add(new THREE.Vector3(0, -3, 0)), k);
+      cam.focus = lerp(cam.focus, cam.pos.distanceTo(titleCenter), smooth(seg(t, T_D, T_C1)));
+    }
+    cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.aperture, focus: cam.focus });
+    debugCam(cin);
+
+    // ---------------------------------------------------------------- grade
+    const g = cin.grade;
+    g.exposure = 1.0;
+    g.bloom = 0.32;
+    g.bloomRadius = 0.85;
+    g.halation = 0.4;
+    g.vignette = 0.6;
+    g.grain = 0.06;
+    g.lift = [0.0025, 0.0025, 0.0035];
+    g.gain = [1.02, 1.0, 0.97];
+    g.saturation = 0.92;
+    g.contrast = 1.08;
+    g.aberration = 0.7;
+    // cut to black on the downbeat into verse 1
+    g.fade = seg(t, tEnd - 0.03, tEnd);
   },
+
+  samples: 16,
+
   hud(ctx, t) {
     const c = ctx.cin.hud;
-    mono(c, 14);
+    const cin = ctx.cin;
+    const W = cin.W;
+    const H = cin.H;
+    const a0 = clamp01((t - 0.7) / 0.5) * (1 - seg(t, tEnd - 0.05, tEnd));
+    frameMarks(c, W, H, 0.55 * a0);
+    const pad = cin.portrait ? 56 : 64;
+    mono(c, 11, 400);
+    c.globalAlpha = a0;
     c.fillStyle = HUD.dim;
-    c.fillText(`${ctx.id} · ${t.toFixed(2)}s · placeholder`, 56, ctx.cin.H - 50);
+    c.fillText('NO. 03 · GROWN, NOT CRAFTED', pad, pad + 6);
+    c.fillStyle = HUD.faint;
+    const tc = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}:${String(Math.floor((t % 1) * 30)).padStart(2, '0')}`;
+    c.textAlign = 'right';
+    c.fillText(`TC ${tc}`, W - pad, pad + 6);
+    c.textAlign = 'left';
+    // keystroke log
+    const typed = strikes.filter((s) => !s.ghost && s.t <= t).length;
+    const byModel = t >= tM + 0.05;
+    const aK = seg(t, tB + 0.2, tB + 0.6) * (1 - seg(t, T_C + 0.5, T_C + 0.9));
+    if (aK > 0.01) {
+      c.globalAlpha = aK;
+      mono(c, 11, 500);
+      const y = H - pad;
+      c.fillStyle = byModel ? HUD.blue : HUD.bone;
+      c.fillText(`KEYSTROKE ${String(typed + (byModel ? 1 : 0)).padStart(3, '0')}`, pad, y);
+      mono(c, 11, 400);
+      c.fillStyle = byModel ? HUD.blue : HUD.dim;
+      c.fillText(byModel ? 'SOURCE  MODEL · p 0.964' : 'SOURCE  HUMAN', pad + 150, y);
+      if (byModel) {
+        c.fillStyle = HUD.faint;
+        c.fillText('the last keystroke written by a person was the i', pad, y - 20);
+      }
+    }
+    // the instrument's labels
+    const aI = seg(t, tM, tM + 0.25) * (1 - seg(t, T_C + 0.5, T_C + 1.1));
+    inst.hud(cin, aI, 0, "p( next | 'Once upon a ti' )", t, (i) => seg(t, tM + 0.04 + i * 0.03, tM + 0.3 + i * 0.03));
+    // crane: a tracker stays on our line as it becomes one of thousands
+    const aT = seg(t, T_C + 1.0, T_C + 1.4) * (1 - seg(t, T_D + 0.3, T_D + 0.8));
+    if (aT > 0.01) {
+      const lp = cin.project(P0.clone().setX(X0 + CHAR_W * 7));
+      c.globalAlpha = aT;
+      c.strokeStyle = HUD.bone;
+      c.lineWidth = 1;
+      const r = 14;
+      c.beginPath();
+      c.arc(lp.x, lp.y, r, 0, Math.PI * 2);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(lp.x + r, lp.y);
+      c.lineTo(lp.x + 90, lp.y - 60);
+      c.lineTo(lp.x + 190, lp.y - 60);
+      c.stroke();
+      mono(c, 12, 500);
+      c.fillStyle = HUD.bone;
+      c.fillRect(lp.x + 96, lp.y - 78, 150, 19);
+      c.fillStyle = '#05070b';
+      c.fillText('ONCE UPON A TIM', lp.x + 103, lp.y - 64);
+      mono(c, 11, 400);
+      c.fillStyle = HUD.dim;
+      const n = Math.floor(Math.pow(10, 1 + 12 * smooth(seg(t, T_C + 1, T_C1 - 0.2))));
+      c.fillText(`LINE 1 OF ${n.toLocaleString('en-US')}`, lp.x + 103, lp.y - 42);
+      mono(c, 11, 500);
+      c.fillStyle = HUD.blue;
+      const tok = Math.floor(15e12 * smooth(seg(t, T_C + 1, T_C1)));
+      c.fillText(`CORPUS  ${tok.toLocaleString('en-US')} TOKENS`, pad, H - pad);
+    }
+    c.globalAlpha = 1;
   },
 };
 export default section;
