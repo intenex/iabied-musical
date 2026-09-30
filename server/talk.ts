@@ -223,7 +223,7 @@ const MOCK: Record<string, { text: string; next: string; why: string; followups:
   },
 };
 
-function route(text: string): string {
+function routes(text: string): string[] {
   const t = text.toLowerCase();
   const rules: [RegExp, string][] = [
     [/autocomplete|parrot|just (a )?(tool|predict)|next word|statistic/, 'autocomplete'],
@@ -242,20 +242,21 @@ function route(text: string): string {
     [/predict|future|certain|know that/, 'prediction'],
     [/hopeless|scared|anxious|despair|doomed|what can i do|what do i do/, 'hopeless'],
   ];
-  for (const [re, id] of rules) if (re.test(t)) return id;
-  return 'autocomplete';
+  const hits = rules.filter(([re]) => re.test(t)).map(([, id]) => id);
+  return hits.length ? hits : ['autocomplete'];
 }
 
 async function streamMock(messages: Msg[], songId: string | undefined, watched: string[], res: ServerResponse) {
   const last = messages.filter((m) => m.role === 'user').pop()?.content ?? '';
-  let id = route(last);
-  // match against preset doubt labels exactly when possible
+  const seen = new Set([songId, ...watched]);
+  // exact preset doubt first, then every keyword match; prefer an answer whose song is unseen
   const d = DOUBTS.find((x) => x.label.toLowerCase() === last.toLowerCase().trim());
-  if (d && MOCK[d.id]) id = d.id;
+  const candidates = [...(d && MOCK[d.id] ? [d.id] : []), ...routes(last)];
+  const id = candidates.find((c) => MOCK[c] && !seen.has(MOCK[c].next)) ?? candidates.find((c) => MOCK[c]) ?? 'autocomplete';
   const m = MOCK[id] ?? MOCK.autocomplete;
   let next = m.next;
-  if (next === songId || watched.includes(next)) {
-    const alt = (d?.answers ?? []).find((x) => x !== songId && !watched.includes(x));
+  if (seen.has(next)) {
+    const alt = (d?.answers ?? DOUBTS.find((x) => x.id === id)?.answers ?? []).find((x) => !seen.has(x));
     if (alt) next = alt;
   }
   const words = m.text.split(/(\s+)/);

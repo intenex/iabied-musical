@@ -1,0 +1,51 @@
+import { useState } from 'react';
+import { SONGS } from '../content/catalog.ts';
+import { Backdrop } from './Backdrop.tsx';
+import { go, useRoute, useWatched } from './state.ts';
+import { ActPage, Constellation, Curtain, DoubtPicker, Theater } from './views.tsx';
+
+export function App() {
+  const route = useRoute();
+  const watched = useWatched();
+  const [seed, setSeed] = useState<{ text: string; nonce: number } | null>(null);
+  const progress = watched.size / SONGS.length;
+  return (
+    <>
+      <Backdrop progress={progress} intensity={route.view === 'theater' ? 0.45 : 1} />
+      <div className="app">
+        <header className="topbar">
+          <button className="brand" onClick={() => go({ view: 'curtain' })}>
+            <span className="dot" />
+            <span>IABIED</span>
+            <span className="full">· The Musical</span>
+          </button>
+          <span className="spacer" />
+          <button className={'navbtn' + (route.view === 'theater' ? ' on' : '')} onClick={() => go({ view: 'theater', song: route.view === 'theater' ? route.song : 'easy-call', mode: 'show' })}>
+            Show
+          </button>
+          <button className={'navbtn' + (route.view === 'doubt' ? ' on' : '')} onClick={() => go({ view: 'doubt' })}>
+            Doubt
+          </button>
+          <button className={'navbtn' + (route.view === 'map' ? ' on' : '')} onClick={() => go({ view: 'map' })}>
+            Map
+          </button>
+          <button className={'navbtn' + (route.view === 'act' ? ' on' : '')} onClick={() => go({ view: 'act' })}>
+            Act
+          </button>
+        </header>
+        {route.view === 'curtain' && <Curtain />}
+        {route.view === 'doubt' && (
+          <DoubtPicker
+            onOwn={(text) => {
+              setSeed({ text, nonce: Date.now() });
+              go({ view: 'theater', song: 'easy-call', mode: 'branch' });
+            }}
+          />
+        )}
+        {route.view === 'theater' && <Theater songId={route.song} mode={route.mode} seedTalk={seed} />}
+        {route.view === 'map' && <Constellation />}
+        {route.view === 'act' && <ActPage />}
+      </div>
+    </>
+  );
+}
