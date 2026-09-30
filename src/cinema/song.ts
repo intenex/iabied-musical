@@ -79,7 +79,12 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
         return;
       }
       try {
-        await sec.setup(ctx);
+        // one section must never block the whole video: setups get 30 s
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        await Promise.race([
+          Promise.resolve(sec.setup(ctx)),
+          new Promise((_, rej) => (timer = setTimeout(() => rej(new Error('setup timed out (30 s)')), 30000))),
+        ]).finally(() => clearTimeout(timer));
         mods.set(id, { sec, ctx });
       } catch (e) {
         console.error(`section ${id} setup failed:`, e);

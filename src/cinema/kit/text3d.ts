@@ -27,8 +27,16 @@ export const FONT = {
 export type FontKey = keyof typeof FONT;
 
 const pending = new Set<Promise<void>>();
+/** wait for every pending text layout (gives up after 8 s so a stuck glyph can't hang a render) */
 export const flushText = async () => {
-  while (pending.size) await Promise.all([...pending]);
+  const deadline = performance.now() + 8000;
+  while (pending.size && performance.now() < deadline) {
+    await Promise.race([Promise.all([...pending]), new Promise((r) => setTimeout(r, Math.max(1, deadline - performance.now())))]);
+  }
+  if (pending.size) {
+    console.warn(`flushText: ${pending.size} text layout(s) still pending after 8 s; rendering anyway`);
+    pending.clear();
+  }
 };
 
 function track(t: any) {
