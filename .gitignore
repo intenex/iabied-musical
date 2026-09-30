@@ -12,3 +12,5 @@ ref/
 
 # audio-analysis work files (stems, caches, test renders)
 songs/*/work/
+public/audio/*.wav
+.claude/

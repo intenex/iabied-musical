@@ -1,0 +1,160 @@
+import { loadFonts } from '../src/motion/fonts.ts';
+import { Stage } from '../src/motion/stage.ts';
+import { loadVideo, type LoadedVideo } from '../src/motion/video.ts';
+import { VIDEOS } from '../src/videos/index.ts';
+
+// Studio: live preview + scrubbing for development, and the deterministic
+// render target for headless export (?mode=render&w=1920&h=1080).
+
+const q = new URLSearchParams(location.search);
+const mode = q.get('mode') ?? 'preview';
+const videoId = q.get('video') ?? 'grown-not-crafted';
+const out = document.getElementById('out') as HTMLCanvasElement;
+if (mode === 'render') document.body.classList.add('render');
+
+declare global {
+  interface Window {
+    __ready: Promise<{ duration: number }>;
+    __render: (t: number) => void;
+    __grab: (type?: string, quality?: number) => Promise<string>;
+    __grabBytes: (type?: string, quality?: number) => Promise<Uint8Array>;
+  }
+}
+
+async function boot() {
+  await loadFonts('/fonts/');
+  const def = await VIDEOS[videoId]();
+  const lv: LoadedVideo = await loadVideo(def);
+  const stage = new Stage(out, { preserve: mode === 'render' });
+
+  const draw = (t: number) => {
+    lv.clock.at(t);
+    stage.begin(t);
+    def.render(stage, lv.clock, lv.ctx);
+    stage.end();
+  };
+
+  if (mode === 'render') {
+    const w = Number(q.get('w') ?? 1920);
+    const h = Number(q.get('h') ?? 1080);
+    out.style.width = w / devicePixelRatio + 'px';
+    out.style.height = h / devicePixelRatio + 'px';
+    stage.resize(w, h);
+    window.__render = (t: number) => draw(t);
+    window.__grab = (type = 'image/png', quality = 0.95) =>
+      new Promise((res) => out.toBlob((b) => {
+        const fr = new FileReader();
+        fr.onload = () => res(String(fr.result).split(',')[1]);
+        fr.readAsDataURL(b!);
+      }, type, quality));
+    return { duration: lv.duration };
+  }
+
+  // ---------------- preview mode
+  const audio = new Audio(def.audio.src);
+  audio.preload = 'auto';
+  let aspect = q.get('aspect') ?? '16:9';
+  const aspectSel = document.getElementById('aspect') as HTMLSelectElement;
+  aspectSel.value = aspect;
+  aspectSel.onchange = () => {
+    aspect = aspectSel.value;
+    layout();
+  };
+  const hud = document.getElementById('hud')!;
+  const tl = document.getElementById('tl')!;
+  const timeEl = document.getElementById('time')!;
+  const playBtn = document.getElementById('play')!;
+  let t = Number(q.get('t') ?? 0);
+  let playing = false;
+
+  function layout() {
+    const [aw, ah] = aspect.split(':').map(Number);
+    const maxW = innerWidth - 24;
+    const maxH = innerHeight - 56 - 24;
+    let cw = maxW;
+    let ch = (cw * ah) / aw;
+    if (ch > maxH) {
+      ch = maxH;
+      cw = (ch * aw) / ah;
+    }
+    out.style.width = cw + 'px';
+    out.style.height = ch + 'px';
+    const dpr = Math.min(2, devicePixelRatio);
+    stage.resize(cw * dpr, ch * dpr);
+  }
+  addEventListener('resize', layout);
+  layout();
+
+  // timeline
+  const dur = lv.duration;
+  for (const s of def.score.sections) {
+    const el = document.createElement('div');
+    el.className = 'sec';
+    const t0 = lv.clock.T(s.bar);
+    const t1 = lv.clock.T(s.bar + s.bars);
+    el.style.left = (t0 / dur) * 100 + '%';
+    el.style.width = ((t1 - t0) / dur) * 100 + '%';
+    el.textContent = s.label;
+    el.style.background = `rgba(61,123,255,${s.energy * 0.12})`;
+    tl.appendChild(el);
+  }
+  const head = document.createElement('div');
+  head.className = 'head';
+  tl.appendChild(head);
+  const seek = (nt: number) => {
+    t = Math.max(0, Math.min(dur, nt));
+    audio.currentTime = t;
+  };
+  tl.addEventListener('pointerdown', (e) => {
+    const r = tl.getBoundingClientRect();
+    seek(((e.clientX - r.left) / r.width) * dur);
+    const move = (ev: PointerEvent) => seek(((ev.clientX - r.left) / r.width) * dur);
+    const up = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+  });
+  const toggle = () => {
+    playing = !playing;
+    if (playing) {
+      audio.currentTime = t;
+      audio.play().catch(() => {});
+    } else audio.pause();
+    playBtn.textContent = playing ? '❚❚' : '▶';
+  };
+  playBtn.onclick = toggle;
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      toggle();
+    }
+    const spbar = (60 / def.score.bpm) * def.score.beatsPerBar;
+    if (e.code === 'ArrowRight') seek(t + (e.shiftKey ? spbar * 8 : spbar));
+    if (e.code === 'ArrowLeft') seek(t - (e.shiftKey ? spbar * 8 : spbar));
+  });
+
+  let last = performance.now();
+  let fps = 60;
+  const loop = (now: number) => {
+    const dt = (now - last) / 1000;
+    last = now;
+    fps = fps * 0.95 + (1 / Math.max(0.001, dt)) * 0.05;
+    if (playing) {
+      t = audio.currentTime;
+      if (audio.ended) toggle();
+    }
+    draw(t);
+    head.style.left = (t / dur) * 100 + '%';
+    const m = Math.floor(t / 60);
+    timeEl.textContent = `${m}:${(t - m * 60).toFixed(1).padStart(4, '0')}`;
+    const c = lv.clock;
+    hud.textContent = `${def.title}\nbar ${c.bar.toFixed(2)}  ${c.section.label}\n${fps.toFixed(0)} fps  ${stage.pxW}×${stage.pxH}`;
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  return { duration: dur };
+}
+
+window.__ready = boot();

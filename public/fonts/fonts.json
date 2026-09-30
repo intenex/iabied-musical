@@ -1,0 +1,44 @@
+[
+ {
+  "family": "Big Shoulders Display",
+  "style": "normal",
+  "weight": "100 900",
+  "stretch": null,
+  "file": "BigShouldersDisplay-normal.woff2"
+ },
+ {
+  "family": "Fraunces",
+  "style": "italic",
+  "weight": "100 900",
+  "stretch": null,
+  "file": "Fraunces-italic.woff2"
+ },
+ {
+  "family": "Fraunces",
+  "style": "normal",
+  "weight": "100 900",
+  "stretch": null,
+  "file": "Fraunces-normal.woff2"
+ },
+ {
+  "family": "Inter Tight",
+  "style": "italic",
+  "weight": "100 900",
+  "stretch": null,
+  "file": "InterTight-italic.woff2"
+ },
+ {
+  "family": "Inter Tight",
+  "style": "normal",
+  "weight": "100 900",
+  "stretch": null,
+  "file": "InterTight-normal.woff2"
+ },
+ {
+  "family": "Martian Mono",
+  "style": "normal",
+  "weight": "100 800",
+  "stretch": "75% 112.5%",
+  "file": "MartianMono-normal.woff2"
+ }
+]
