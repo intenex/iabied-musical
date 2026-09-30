@@ -1,0 +1,10 @@
+{
+  "note": "Word starts read off the vocal stem (tools/align/syncsheet.py zooms, onset strength, RMS) for words neither model hears confidently. Each agrees with Whisper's and the forced aligner's low-confidence guesses. null keeps the model's own time.",
+  "lines": [
+    { "section": "bridge", "text": "Once upon a time we planted the barley", "words": [null, null, null, null, null, null, 156.86, 157.08], "why": "interp had 'barley' 0.5 s early; CTC in a tight window (p 0.5/0.4) and Whisper ('belly' 157.03) agree" },
+    { "section": "bridge", "text": "Once upon a time", "words": [162.16, 162.89, 163.55, 164.11], "why": "slow choir line; vocal onsets 162.89/163.55/164.11 after a breath at 162.4; Whisper and the Suno line stamp put 'Once' at 162.1" },
+    { "section": "break", "text": "Normality always ends", "nth": 1, "words": [177.9, null, null], "why": "second whisper: interp had 'Normality' in the silence at 177.3; energy returns at 177.9 (CTC 177.88)" },
+    { "section": "ch3", "text": "But nobody's built it yet", "words": [201.96, 202.06, 202.47, 202.70, 202.90], "why": "gang vocals, CTC token p 0.03; Whisper: Nobody's 201.97, built 202.49, yet 202.93" },
+    { "section": "ch3", "text": "(not yet)", "words": [203.28, 203.58], "why": "backing echo over the held 'yet'; the onset fit had put it before the line" }
+  ]
+}
