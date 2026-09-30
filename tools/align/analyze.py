@@ -364,6 +364,131 @@ def reject_outlier_lines(lines: list[dict], score_map, spb: float, log=print) ->
     return n
 
 
+# timing methods backed by the audio (anything else is a guess)
+EVIDENCE = ('ctc', 'asr', 'gapctc', 'template', 'onset')
+
+
+def _located(l: dict) -> bool:
+    """A line counts as located when most of its words were heard (CTC or ASR)."""
+    ws = l['words']
+    det = [w for w in ws if w['method'] in EVIDENCE and w['confidence'] >= 0.25]
+    return len(det) * 2 >= len(ws)
+
+
+def gap_fill(lines: list[dict], ctc, em: np.ndarray, score_map, spb: float, bpb: int, log=print) -> dict:
+    """Forced-align every stretch of lines that ASR could not anchor.
+
+    Whisper often hallucinates on fast or heavily processed singing, and
+    blocks are built from its anchors, so whole verses can end up on the
+    score grid. Forced alignment does not need ASR: it only needs the text and
+    a window. Each run of unlocated lines is aligned jointly between the
+    nearest located neighbours, every line confined to +-3 bars of where the
+    section warp puts it. Short optional lines (the sampled "m", spoken
+    asides) are aligned on their own in a +-1 bar window."""
+    order = sorted(lines, key=lambda l: l['index'])
+    loc = {l['index']: _located(l) for l in order}
+    bar = spb * bpb
+    n_lines = n_words = 0
+    low = []
+
+    def bounds(i0: int, i1: int) -> tuple[float, float]:
+        prev = next((order[j] for j in range(i0 - 1, -1, -1) if loc[order[j]['index']] and not order[j]['optional']), None)
+        nxt = next((order[j] for j in range(i1 + 1, len(order)) if loc[order[j]['index']] and not order[j]['optional']), None)
+        lo = max(w['t1'] or w['t0'] for w in prev['words'] if w['t0'] is not None) + 0.05 if prev else 0.0
+        hi = min(w['t0'] for w in nxt['words'] if w['t0'] is not None) - 0.05 if nxt else len(em) * 0.02
+        return lo, hi
+
+    def solo(l: dict) -> bool:
+        return l['optional'] and len(l['words']) <= 2
+
+    def apply(run: list[dict], res) -> None:
+        nonlocal n_lines, n_words
+        for l, row in zip(run, res):
+            probs = [r[2] for r in row if r is not None]
+            if not probs or len(probs) < len(row):
+                continue
+            mp = float(np.mean(probs))
+            if mp < 0.12:
+                # the model did not recognise these words: keep the placement only as a guess
+                for w, r in zip(l['words'], row):
+                    w.update(t0=r[0], t1=r[1], method='gapweak', confidence=0.1)
+                low.append((l['index'], round(mp, 3), l['text'][:40]))
+                continue
+            for w, r in zip(l['words'], row):
+                w.update(t0=r[0], t1=r[1], method='gapctc', confidence=round(float(np.clip(0.3 + mp, 0.3, 0.9)), 3))
+            n_lines += 1
+            n_words += len(row)
+
+    i = 0
+    while i < len(order):
+        l = order[i]
+        if loc[l['index']] or solo(l):
+            i += 1
+            continue
+        j = i
+        while j + 1 < len(order) and not loc[order[j + 1]['index']]:
+            j += 1
+        run = [x for x in order[i:j + 1] if not solo(x)]
+        lo, hi = bounds(i, j)
+        wins = []
+        for x in run:
+            c = float(score_map(x['startBeat']))
+            wins.append([(max(lo, c - 3 * bar), min(hi, c + 3 * bar + sum(w['beats'] for w in x['words']) * spb))] + [None] * (len(x['words']) - 1))
+        res = ctc.align(em, lo, hi, [[w['norm'] for w in x['words']] for x in run], wins)
+        if res is None:
+            res = ctc.align(em, lo, hi, [[w['norm'] for w in x['words']] for x in run])
+        if res is not None:
+            apply(run, res)
+            for x in run:
+                loc[x['index']] = _located(x)
+        else:
+            log(f'  gap-fill: could not align lines {run[0]["index"]}..{run[-1]["index"]} in {lo:.2f}-{hi:.2f}s')
+        i = j + 1
+    # short optional lines on their own
+    for k, l in enumerate(order):
+        if not solo(l) or loc[l['index']]:
+            continue
+        lo, hi = bounds(k, k)
+        c = float(score_map(l['startBeat']))
+        a, b = max(lo, c - bar), min(hi, c + bar + sum(w['beats'] for w in l['words']) * spb)
+        if b - a < 0.3:
+            continue
+        res = ctc.align(em, a, b, [[w['norm'] for w in l['words']]])
+        if res is not None:
+            apply([l], res)
+            loc[l['index']] = _located(l)
+    for idx, mp, txt in low:
+        log(f'  gap-fill: line {idx} not recognised (mean token p {mp}), left for repeats/onsets: {txt}')
+    return {'lines': n_lines, 'words': n_words, 'weak': len(low)}
+
+
+
+def untangle(lines: list[dict], spb: float, log=print) -> int:
+    """No lead line may run into the next one: words that start at or after the
+    next lead line's first word (a stretched CTC tail) are re-spread between the
+    line's last good word and that start, by syllables."""
+    lead = sorted([l for l in lines if not l['optional'] and l['words'][0]['t0'] is not None], key=lambda l: l['index'])
+    fixed = 0
+    for a, b in zip(lead, lead[1:]):
+        limit = b['words'][0]['t0'] - 0.05
+        ws = a['words']
+        bad = [k for k, w in enumerate(ws) if w['t0'] is not None and w['t0'] >= limit]
+        if not bad or bad[0] == 0:
+            continue
+        k0 = bad[0]
+        start = ws[k0 - 1]['t0']
+        span = max(0.1, limit - start)
+        tot = sum(w['syl'] for w in ws[k0 - 1:]) or 1
+        acc = ws[k0 - 1]['syl']
+        for w in ws[k0:]:
+            w.update(t0=start + span * acc / tot, t1=None, method='interp', confidence=0.2)
+            acc += w['syl']
+        fixed += 1
+        log(f'  untangle: line {a["index"]} ran into line {b["index"]}: re-spread {len(ws) - k0} word(s)')
+    return fixed
+
+
+
 def place_undetected(lines: list[dict], score_map, lyr: dict, spb: float) -> None:
     """Lines with nothing resolved: musical position through the score->real
     warp, corrected by the median offset of located lines within 4 bars in the section."""
@@ -397,7 +522,7 @@ def finish_word_ends(lines: list[dict], vocal_db: np.ndarray | None, fps: float,
             nxt = ws[i + 1]['t0'] if i + 1 < len(ws) and ws[i + 1]['t0'] is not None else None
             limit = nxt - 0.01 if nxt is not None else min(duration, w['t0'] + max(0.3, w['beats'] * spb * 1.5))
             lo = w['t0'] + 0.06
-            if w.get('t1') is not None and w['method'] in ('ctc', 'asr'):
+            if w.get('t1') is not None and w['method'] in ('ctc', 'asr', 'gapctc', 'template'):
                 lo = max(lo, min(w['t1'], limit))
             end = limit
             if vocal_db is not None and limit > lo:
@@ -513,8 +638,8 @@ def main() -> None:
         log(f'  ctc: {cst["blocks_ok"]}/{cst["blocks"]} blocks aligned, {cst["lines"]} lines; ASR timing bias '
             f'{bias * 1000:+.0f} ms')
         ctc_name = 'MMS_FA'
-        del ctc
     else:
+        ctc = em = None
         bias = 0.0
         log('[4/6] CTC skipped (word starts are raw Whisper timestamps, typically ~0.1 s early)')
     rst = resolve_words(lines, bias, spb)
@@ -548,6 +673,47 @@ def main() -> None:
         return float(sbt[i] + (b - i) * (sbt[i + 1] - sbt[i]))
 
     reject_outlier_lines(lines, score_map, spb, log=log)
+    if ctc is not None:
+        gst = gap_fill(lines, ctc, em, score_map, spb, bpb, log=log)
+        log(f'  gap-fill: forced-aligned {gst["lines"]} unanchored lines ({gst["words"]} words), '
+            f'{gst["weak"]} not recognised')
+        del ctc
+    if vocal_path:
+        from repeats import VocalFeatures, onset_fit, template_fill
+
+        vf = VocalFeatures(load_audio(vocal_path, 22050), 22050)
+
+        def mean_conf(l):
+            return float(np.mean([w['confidence'] for w in l['words']]))
+
+        def strong(l):
+            return all(w['method'] in ('ctc', 'asr', 'gapctc') for w in l['words']) and mean_conf(l) >= 0.75
+
+        def weak(l):
+            return mean_conf(l) < 0.6 or not _located(l)
+
+        tst = template_fill(lines, vf, score_map, spb, bpb, weak, strong, log=log)
+        log(f'  repeats: {tst["placed"]} weak lines placed from a clearly sung twin')
+        n_on = 0
+        order = sorted(lines, key=lambda l: l['index'])
+        for k, l in enumerate(order):
+            if not any(w['method'] in ('gapweak', 'grid', None) for w in l['words']):
+                continue
+            if l['optional'] and len(l['words']) > 2:
+                continue  # a chop with no recognisable twin match may simply not be sung: no evidence
+            if any(w['t0'] is None for w in l['words']):
+                continue
+            prev = next((o for o in reversed(order[:k]) if _located(o)), None)
+            nxt = next((o for o in order[k + 1:] if _located(o)), None)
+            lo = prev['words'][-1]['t0'] + 0.08 if prev else 0.0
+            hi = nxt['words'][0]['t0'] - 0.08 if nxt else duration
+            n_on += onset_fit(l, vf, lo, hi, spb)
+        log(f'  onsets: {n_on} lines fitted to vocal onsets')
+        untangle(lines, spb, log=log)
+        for l in lines:
+            for w in l['words']:
+                if w['method'] == 'gapweak':
+                    w.update(t0=None, t1=None, method=None, confidence=0.0)
     place_undetected(lines, score_map, lyr, spb)
     timings['sections'] = time.time() - t
 
@@ -580,7 +746,7 @@ def main() -> None:
     for l in lines:
         ws = [{'text': w['text'], 't0': round(float(w['t0']), 3), 't1': round(float(w['t1']), 3),
                'confidence': round(float(w['confidence']), 3), 'method': w['method']} for w in l['words']]
-        det = [w for w in l['words'] if w['method'] in ('ctc', 'asr')]
+        det = [w for w in l['words'] if w['method'] in EVIDENCE]
         out_lines.append({'index': l['index'], 'section': l['section'], 'text': l['text'], 'voice': l['voice'],
                           't0': ws[0]['t0'] if ws else None, 't1': ws[-1]['t1'] if ws else None,
                           'detected': len(det) > 0,
@@ -621,6 +787,16 @@ def main() -> None:
     log(f'\nwrote {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out} '
         f'({out.stat().st_size / 1024:.0f} KB) in {time.time() - t_start:.1f}s total')
     (work / 'report.txt').write_text('\n'.join(LOG_LINES) + '\n')
+    # visual QA: every word on the vocal spectrogram (work/syncsheet.png)
+    if vocal_path:
+        import subprocess
+
+        subprocess.run([sys.executable, str(Path(__file__).with_name('syncsheet.py')), '--song', args.song,
+                        '--timing', str(out), '--stem', str(vocal_path)], check=False)
+    lead_missing = [l for l in out_lines if not l['detected'] and l['voice'] in ('lead', 'spoken', 'whisper')]
+    if lead_missing:
+        log(f'\n!! {len(lead_missing)} sung line(s) have no audio evidence and sit on the score grid: '
+            + ', '.join(str(l['index']) for l in lead_missing) + ' -- fix the score or check the take')
 
 
 def map_sections_wrapper(lyr, grid, lines, mix22, duration):
@@ -635,18 +811,18 @@ def report(timing: dict, lines: list[dict], lyr: dict) -> None:
     for s in timing['sections']:
         log(f'  {s["id"]:8s} {s["t0"]:7.2f} - {s["t1"]:7.2f}  {s["bars"]:5.1f} bars (score {s["scoreBars"]})  '
             f'{"ANCHORED" if s["anchored"] else "        "}  {s["how"]}')
-    log('\n-- lines  (t0, mean confidence, methods: C=ctc A=asr i=interp g=grid)')
+    log('\n-- lines  (t0, mean confidence, methods: C=ctc A=asr F=forced gap-fill T=template repeat O=onset i=interp g=grid)')
     missing = []
     for l, ol in zip(lines, timing['lines']):
-        code = ''.join({'ctc': 'C', 'asr': 'A', 'interp': 'i', 'grid': 'g'}.get(w['method'], '?') for w in l['words'])
+        code = ''.join({'ctc': 'C', 'asr': 'A', 'gapctc': 'F', 'template': 'T', 'onset': 'O', 'interp': 'i', 'grid': 'g'}.get(w['method'], '?') for w in l['words'])
         flag = ' ' if ol['detected'] else '!'
         log(f' {flag}{l["index"]:3d} {l["section"]:7s} {l["voice"][:5]:5s} {ol["t0"]:7.2f}  c={ol["confidence"]:.2f}  '
             f'{code:12s} {l["text"]}')
-        um = [w['text'] for w in l['words'] if w['method'] not in ('ctc', 'asr')]
+        um = [w['text'] for w in l['words'] if w['method'] not in EVIDENCE]
         if um:
             missing.append((l['index'], um))
     n_words = sum(len(l['words']) for l in lines)
-    n_det = sum(1 for l in lines for w in l['words'] if w['method'] in ('ctc', 'asr'))
+    n_det = sum(1 for l in lines for w in l['words'] if w['method'] in EVIDENCE)
     log(f'\n-- {n_det}/{n_words} words located from audio; {n_words - n_det} interpolated/placed on the grid')
     if missing:
         log('   unmatched words (line: words):')

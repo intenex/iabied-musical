@@ -323,7 +323,8 @@ export function drop(F: F, id: DropId) {
   const k = c.audio.kickP(t, 0.1);
   const sn = c.audio.snareP(t, 0.1);
   // camera roll on every chop
-  const ls = c.linesIn(id);
+  // chops the take never sang (no audio evidence) stay silent
+  const ls = c.linesIn(id).filter((l) => l.detected !== false);
   let roll = 0;
   let chopAge = 9;
   let chopIdx = 0;

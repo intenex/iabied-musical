@@ -1,0 +1,49 @@
+# Lyric sync: how every take gets frame-accurate timing
+
+Every lyric-driven visual keys off word start times in `songs/<id>/timing.json`. If a time is wrong, the animation lands before or after the voice. This doc explains how those times are produced and checked, and the rule that keeps them honest: **no sung line ships on a guessed time.**
+
+## What went wrong on take 1 of No. 03
+
+In verse 1 the video ran about 2.3 s ahead of the voice. The cause was structural:
+
+- The aligner only ran forced alignment inside regions anchored by Whisper.
+- On the verse's fast, processed delivery, Whisper transcribed nonsense, so the verse had no anchors.
+- All eight lines therefore fell back to the score grid, and the grid put the verse's first line on the section's downbeat. The singer actually comes in 1.2 bars later.
+
+The report flagged these lines (`g` = grid, confidence 0.00), but nothing stopped them from shipping.
+
+A second failure hid in the drops. Suno's chopped, vocoded chants ("We don't know what we made" nine times) can't be recognised by either model: token probabilities were near zero. Those lines were guesses too, off by up to 0.4 s.
+
+The render and encode chain adds no offset. Cross-correlating every encoded file against the analysed WAV gives 0.0 ms. So all of the drift came from alignment.
+
+## The pipeline (tools/align/analyze.py)
+
+The stages run in order, and each one only fills what the earlier stages could not:
+
+| stage | evidence | tag | good for |
+|---|---|---|---|
+| 1. Beat grid + downbeats | drums | | the bar/beat warp the score is mapped through |
+| 2. Whisper ASR + text alignment | recognised words | `A` | anchoring sections and blocks |
+| 3. CTC forced alignment (MMS_FA), windowed on ASR anchors | the known lyric vs the vocal stem | `C` | ~20 ms word starts wherever ASR anchored |
+| 4. **Gap-fill forced alignment** | the known lyric, no ASR needed | `F` | every run of lines ASR missed, aligned jointly between the nearest located neighbours, each line within ±3 bars of its score position |
+| 5. **Repeat templates** | audio of a clearly sung twin (same words; same voice preferred) | `T` | chops, chants, post-choruses, backing repeats. Normalised cross-correlation of the stem's log-mel + chroma finds each repeat to ~10 ms, a DP keeps repeats in order, and word offsets transfer from the twin |
+| 6. **Onset fit** | vocal onsets (spectral flux + rises out of silence, vocal band only) | `O` | single weak lines (a sampled "m", a mumbled count) |
+| 7. Untangle | | `i` | a stretched line may not run into the next one |
+| 8. Grid | none | `g` | last resort, flagged as having no evidence |
+
+An optional line (chop, backing, robot) that nothing can find is written with `detected: false`, and the videos treat it as unsung. A sung lead line with no evidence prints a `!!` warning at the end of the run: fix the score (the take probably sings something different) and re-run.
+
+## The QA gate (do this for every take)
+
+1. `python3 tools/align/analyze.py --song <id> --audio songs/<dir>/audio/<take>.wav --asr-prompt`
+2. Read the sections table. Every section should be ANCHORED, or placed by a bar count that makes sense. If one is stretched or squeezed, Suno rearranged the song: rewrite the score to match the take and re-run.
+3. Read the lines table. Lead lines must be `C`, `F`, `T` or `O`. Any `g` on a sung line is a failure.
+4. **Open `songs/<dir>/work/syncsheet.png`.** This is the vocal stem's spectrogram with every word tick, coloured by method, one row per 4 bars. Each tick must sit on the left edge of its syllable's energy. Skim every row. This is where you catch alignment that is confident but wrong (like a line stretched over the next one); tables can't show that.
+5. Zoom into doubtful stretches: `python3 tools/align/syncsheet.py --song <id> --from 56 --to 61 --bars 2 --out /tmp/x.png`.
+6. Copy `timing.json` to `public/timing/<id>.json` and render stills at the start of each section to confirm the visuals land on the voice.
+
+## Rules for scenes
+
+- Cut and hit on aligned **word or line times** (`lineShots`, `wt(line, i)`, `c.linesIn`), never on bar numbers, for anything tied to the voice. Bars are for things tied to the beat.
+- Skip lines with `detected === false`.
+- A cut may lead its line by up to 80 ms (`lineShots` uses 0.08 s). The eye tolerates visuals slightly early much better than late.

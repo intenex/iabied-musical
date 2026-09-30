@@ -21,7 +21,7 @@
 ## When the Suno take lands
 
 1. Put the file in `songs/<NN-slug>/audio/` (keep the original; a WAV decode for analysis is gitignored).
-2. Run the alignment pipeline (`tools/align/analyze.py`). It separates vocals, tracks beats and downbeats, transcribes with Whisper, forced-aligns to the known lyrics, snaps sections, and writes `timing.json`.
+2. Run the alignment pipeline (`tools/align/analyze.py`) and pass its QA gate. See [06-sync.md](06-sync.md) for the stages and the sync sheet review that every take must pass.
 3. Read the report before trusting it. Suno rearranges freely. Take 1 of No. 03 had a 5-bar intro, 14-bar choruses with a 3-bar instrumental in the middle, no "It talks" in the final chorus, and a nine-bar chant in the final drop. When sections come out stretched or squeezed, rewrite the score to the real structure (section lengths, line positions, repeats) and re-run until every section is anchored or placed by a sensible bar count.
 4. Copy `timing.json` to `public/timing/<id>.json`, encode the take to AAC at `public/audio/<id>.m4a`, and point the video's `audio.src` at it. The video then picks up the real beat grid and word times; kicks and snares come from onset detection. The renderer prefers `<id>.m4a` over the scratch track.
 5. Re-review stills. Scenes should cut on aligned line times (`lineShots`, `c.linesIn`), and key treatments on the lyric text rather than on fixed bars or line indices, so they survive re-arrangement. Chorus pickups that start before the downbeat pull the chorus scene in early.

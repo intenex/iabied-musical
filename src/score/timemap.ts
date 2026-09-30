@@ -116,6 +116,8 @@ export interface TimedLine extends LyricLine {
   t0: number;
   t1: number;
   words: TimedWord[];
+  /** false when a real take has no audio evidence for the line (an optional chop that was not sung) */
+  detected?: boolean;
 }
 
 export function timeLyrics(score: Score, map: TimeMap): TimedLine[] {
