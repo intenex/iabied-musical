@@ -164,6 +164,33 @@ def map_sections(lyr: dict, grid: BeatGrid, lines: list[dict], y: np.ndarray, sr
                 starts.pop(i)
                 info.pop(i)
 
+    # --- weak anchors (a single line, or scattered votes) must agree with bar
+    # counting from the nearest strong anchor; otherwise one misaligned line
+    # would shift a whole section by a bar
+    def strength(i):
+        v = votes[secs[i]['id']]
+        n_lines = len(v)
+        est = _wmedian([a for a, _ in v], [b for _, b in v])
+        agree = sum(1 for a, _ in v if abs(a - est) <= 1.5)
+        return agree >= 2 and n_lines >= 2
+
+    strong = {i for i in starts if strength(i)}
+    for i in sorted(starts):
+        if i in strong:
+            continue
+        preds = []
+        j = max([k for k in strong if k < i], default=None)
+        k = min([k for k in strong if k > i], default=None)
+        if j is not None:
+            preds.append(starts[j] + (secs[i]['bar'] - secs[j]['bar']) * bpb)
+        if k is not None:
+            preds.append(starts[k] - (secs[k]['bar'] - secs[i]['bar']) * bpb)
+        if preds and all(p != starts[i] for p in preds) and not (i == 0 and all(p < first_db for p in preds)):
+            log(f'  section {secs[i]["id"]}: weak anchor disagrees with bar counting from strong neighbours, '
+                f're-placed by bar counting')
+            starts.pop(i)
+            info.pop(i)
+
     # --- place unanchored sections by bar counting
     anchored = sorted(starts)
     nov = _novelty_at_downbeats(grid, y, sr) if len(anchored) < len(secs) else {}
@@ -260,12 +287,11 @@ def map_sections(lyr: dict, grid: BeatGrid, lines: list[dict], y: np.ndarray, sr
         est = float(np.median([float(grid.time_to_beat(w['t0'])) - (w['beat'] - sbar) for w in good]))
         line_knots.setdefault(si, []).append((float(sbar), float(snap(est))))
 
-    def seg_map(sa, ra, sb_, rb, b, last):
+    def seg_map(sa, ra, sb_, rb, b):
+        """1:1 when the beat counts match, else a uniform stretch/squeeze."""
         ds, dr = sb_ - sa, rb - ra
         if ds <= 0:
             return ra
-        if abs(dr - ds) < 1e-6 or (dr > ds and last):
-            return ra + (b - sa) if b < sb_ or abs(dr - ds) < 1e-6 else rb
         return ra + (b - sa) * dr / ds
 
     sbeats = np.arange(total + 1, dtype=float)
@@ -290,7 +316,7 @@ def map_sections(lyr: dict, grid: BeatGrid, lines: list[dict], y: np.ndarray, sr
                 elif last and rb - ra > sb_ - sa:
                     real[b] = ra + (b - sa)  # 1:1, surplus held on the final beat
                 else:
-                    real[b] = seg_map(sa, ra, sb_, rb, b, last)
+                    real[b] = seg_map(sa, ra, sb_, rb, b)
     real[total] = out[-1]['_r1']
     score_beat_times = grid.beat_to_time(real)
     # strictly increasing (TimeMap requirement)

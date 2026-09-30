@@ -74,7 +74,7 @@ def _refine(times: np.ndarray, env_db: np.ndarray, fr: float, before: float = 0.
     return np.array(out)
 
 
-def drum_onsets(perc: np.ndarray, sr: int, grid_period: float | None = None) -> dict:
+def drum_onsets(perc: np.ndarray, sr: int, grid_period: float | None = None, raw: np.ndarray | None = None) -> dict:
     """Kick-like (20-150 Hz) and snare-like (150-400 Hz body + 1-5 kHz crack)
     onsets from a percussive / instrumental signal. Candidates come from
     band-limited spectral flux; each is then moved onto the attack using a
@@ -94,7 +94,7 @@ def drum_onsets(perc: np.ndarray, sr: int, grid_period: float | None = None) -> 
     body = flux((freqs >= 150) & (freqs < 400))
     crack = flux((freqs >= 1000) & (freqs < 5000))
     hat = flux(freqs >= 7000)
-    snare = np.clip(0.4 * body + 0.8 * crack - 0.5 * hat - 0.3 * low, 0, None)
+    snare = np.clip(0.3 * body + crack - 0.3 * hat, 0, None)
     snare = snare / (np.percentile(snare, 99.5) + 1e-9)
 
     def pick(env, delta):
@@ -102,18 +102,29 @@ def drum_onsets(perc: np.ndarray, sr: int, grid_period: float | None = None) -> 
                                           pre_max=3, post_max=3, pre_avg=20, post_avg=20, delta=delta, wait=wait)
 
     kf, sfm = pick(low, 0.2), pick(snare, 0.2)
-    # drop snare candidates that are a kick's click
-    keep = []
-    for f in sfm:
-        k = kf[np.argmin(np.abs(kf - f))] if len(kf) else None
-        if k is not None and abs(int(k) - int(f)) <= 3 and crack[f] < 1.3 * low[k]:
-            continue
-        keep.append(f)
+    # drop snare candidates that are only a kick's click: a snare's noise keeps
+    # ringing in the crack band for tens of ms (decays < 12 dB by 30-90 ms),
+    # a beater click does not. Needs the instrumental stem: vocals mask this.
     fine_hop, fine_win = 32, 256
     fr = sr / fine_hop
     c = fine_win / 2 / sr
-    kt = _refine(librosa.frames_to_time(kf, sr=sr, hop_length=hop), _band_env(perc, sr, 30, 150, fine_hop, fine_win),
+    src = raw if raw is not None else perc
+    crack_fine = _band_env(src, sr, 1000, 5000, fine_hop, fine_win)
+    lin = 10 ** (crack_fine / 10)
+
+    def decay_db(t):
+        """crack-band energy 30-90 ms after the hit relative to its attack peak"""
+        i = int(round((t - c) * fr))
+        a0, a1 = max(0, i - int(0.03 * fr)), i + int(0.02 * fr)
+        b0, b1 = i + int(0.03 * fr), i + int(0.09 * fr)
+        if b1 >= len(lin) or a1 <= a0:
+            return 0.0
+        return 10 * np.log10(lin[b0:b1].mean() / (lin[a0:a1].max() + 1e-12) + 1e-12)
+
+    # onset times refined on the unprocessed signal (HPSS masking smears attacks earlier)
+    kt = _refine(librosa.frames_to_time(kf, sr=sr, hop_length=hop), _band_env(src, sr, 30, 150, fine_hop, fine_win),
                  fr, win_center=c)
-    st = _refine(librosa.frames_to_time(np.array(keep, dtype=int), sr=sr, hop_length=hop),
-                 _band_env(perc, sr, 1000, 5000, fine_hop, fine_win), fr, win_center=c)
+    st_all = _refine(librosa.frames_to_time(np.asarray(sfm, dtype=int), sr=sr, hop_length=hop), crack_fine, fr,
+                     win_center=c)
+    st = [t for t in st_all if not (len(kt) and np.min(np.abs(kt - t)) <= 0.035 and decay_db(t) < -12.0)]
     return {'kick': [round(float(t), 3) for t in kt], 'snare': [round(float(t), 3) for t in st]}

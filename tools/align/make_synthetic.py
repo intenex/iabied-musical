@@ -35,7 +35,7 @@ from scipy.signal import butter, resample_poly, sosfilt, fftconvolve
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from common import resolve_song_dir  # noqa: E402
+from common import FFMPEG, resolve_song_dir  # noqa: E402
 
 SR = 44100
 
@@ -116,7 +116,7 @@ def median_f0(y: np.ndarray) -> float | None:
     return float(np.median(voiced)) if len(voiced) else None
 
 
-def shape_word(y: np.ndarray, target_len: float, target_midi: float | None) -> np.ndarray:
+def shape_word(y: np.ndarray, target_len: float, target_midi: float | None, max_rate: float = 1.7) -> np.ndarray:
     import librosa
 
     y = trim(y)
@@ -128,7 +128,7 @@ def shape_word(y: np.ndarray, target_len: float, target_midi: float | None) -> n
                 y = librosa.effects.pitch_shift(y, sr=SR, n_steps=steps)
     cur = len(y) / SR
     if cur > 0.05 and target_len > 0.05:
-        rate = float(np.clip(cur / target_len, 0.5, 1.7))
+        rate = float(np.clip(cur / target_len, 0.5, max_rate))
         if abs(rate - 1) > 0.04:
             y = librosa.effects.time_stretch(y, rate=rate)
     y = trim(y, -45)
@@ -264,7 +264,9 @@ def synth_instrumental(total: float, sections: list[dict], bar_t, bpb: int, spb:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--song', default='grown-not-crafted')
-    ap.add_argument('--variant', choices=['basic', 'restructured'], default='basic')
+    ap.add_argument('--variant', choices=['basic', 'restructured', 'sung'], default='basic',
+                    help="basic: score structure at 128 BPM; restructured: 125.5 BPM, 6-bar intro, 12-bar drop2, "
+                         "drop1 chops not sung; sung: basic structure but the lead is macOS's singing 'Good News' voice")
     ap.add_argument('--bpm', type=float, default=None, help='override tempo (default: score bpm for basic, 125.5 for restructured)')
     ap.add_argument('--offset', type=float, default=None, help='seconds before bar 0 (default 0.35 basic, 1.2 restructured)')
     ap.add_argument('--jitter', type=float, default=0.025, help='+- humanisation of word starts (s)')
@@ -276,6 +278,10 @@ def main() -> None:
     lyr = json.loads((song_dir / 'work' / 'lyrics.json').read_text())
     bpb = lyr['beatsPerBar']
     restructured = args.variant == 'restructured'
+    sung = args.variant == 'sung'
+    if sung:
+        VOICE_FOR['lead'] = 'Good News'  # sings every word to a melody
+        PITCHED.discard('lead')
     bpm = args.bpm or (125.5 if restructured else lyr['bpm'])
     offset = args.offset if args.offset is not None else (1.2 if restructured else 0.35)
     spb = 60.0 / bpm
@@ -340,7 +346,8 @@ def main() -> None:
         if not p['sung']:
             continue
         y = clips[(say_text(p['text']), VOICE_FOR.get(p['voice'], 'Samantha'))]
-        y = shape_word(y.copy(), p['dur_nom'] * 0.9, p['midi'])
+        y = shape_word(y.copy(), p['dur_nom'] * 0.9, p['midi'] if not (sung and p['voice'] == 'lead') else None,
+                       max_rate=4.0 if (sung and p['voice'] == 'lead') else 1.7)
         t0 = p['t_nom'] + float(rng.uniform(-args.jitter, args.jitter))
         t0 = max(0.0, t0)
         target = backing if p['voice'] == 'backing' else vocal
@@ -364,7 +371,7 @@ def main() -> None:
     stereo /= np.abs(stereo).max() / 0.89
     sf.write(str(out_dir / 'mix.wav'), stereo, SR, subtype='PCM_16')
     sf.write(str(out_dir / 'vocals_dry.wav'), vocal + backing, SR, subtype='PCM_16')
-    subprocess.run(['/opt/homebrew/bin/ffmpeg', '-y', '-loglevel', 'error', '-i', str(out_dir / 'mix.wav'),
+    subprocess.run([FFMPEG, '-y', '-loglevel', 'error', '-i', str(out_dir / 'mix.wav'),
                     '-codec:a', 'libmp3lame', '-b:a', '256k', str(out_dir / 'mix.mp3')], check=True)
 
     beats = [offset + k * spb for k in range(total_bars * bpb + 1)]

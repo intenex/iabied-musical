@@ -14,3 +14,4 @@ ref/
 songs/*/work/
 public/audio/*.wav
 .claude/
+__pycache__/

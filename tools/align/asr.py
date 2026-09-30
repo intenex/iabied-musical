@@ -100,18 +100,30 @@ def transcribe_words(y16: np.ndarray, model_id: str, device: str, is_stem: bool,
     gen = {'language': 'en', 'task': 'transcribe'}
     if prompt:
         gen['prompt_ids'] = torch.tensor(proc.get_prompt_ids(prompt)).to(dev)
-    inputs = [{'raw': y16[int(s * SR):int(e * SR)].astype(np.float32), 'sampling_rate': SR} for s, e in segs]
     t = time.time()
+
+    def run(p, dev_):
+        out = []
+        for s0, e0 in segs:
+            g = dict(gen)
+            # cap decoding: sung lines run ~2-4 words/s; runaway hallucination loops are the main slowdown
+            g['max_new_tokens'] = int(min(440, 16 + 7 * (e0 - s0)))
+            x = {'raw': y16[int(s0 * SR):int(e0 * SR)].astype(np.float32), 'sampling_rate': SR}
+            out.append(p(x, batch_size=batch_size, return_timestamps='word', generate_kwargs=g))
+        return out
+
     try:
-        results = pipe(inputs, batch_size=batch_size, return_timestamps='word', generate_kwargs=gen)
+        results = run(pipe, dev)
     except Exception as e:
         if dev.type == 'cpu':
             raise
         log(f'  asr on {dev} failed ({type(e).__name__}: {str(e)[:160]}); retrying on CPU fp32')
         model = model.to('cpu', dtype=torch.float32)
+        if 'prompt_ids' in gen:
+            gen['prompt_ids'] = gen['prompt_ids'].cpu()
         pipe = pipeline('automatic-speech-recognition', model=model, tokenizer=proc.tokenizer,
                         feature_extractor=proc.feature_extractor, dtype=torch.float32, device='cpu')
-        results = pipe(inputs, batch_size=batch_size, return_timestamps='word', generate_kwargs=gen)
+        results = run(pipe, torch.device('cpu'))
     words: list[dict] = []
     for si, ((s, e), res) in enumerate(zip(segs, results)):
         for ch in res.get('chunks', []):

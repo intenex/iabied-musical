@@ -1,5 +1,6 @@
 import type { Score, Section } from '../score/types.ts';
 import { TimeMap, timeLyrics, type TimedLine } from '../score/timemap.ts';
+import { applyTiming, type SongTiming } from '../score/timing.ts';
 import { AudioFeatures, type EventsFile } from './audio.ts';
 import type { Stage } from './stage.ts';
 
@@ -111,32 +112,34 @@ export async function loadVideo(def: VideoDef) {
       /* fall back to grid */
     }
   }
-  let beatTimes: number[] | undefined;
-  let timing: any = null;
+  let timing: SongTiming | null = null;
   if (def.audio.timing) {
     try {
       const r = await fetch(def.audio.timing);
-      if (r.ok) {
-        timing = await r.json();
-        beatTimes = timing.beatTimes;
-      }
+      // dev servers answer unknown paths with index.html; only accept JSON
+      if (r.ok && (r.headers.get('content-type') ?? '').includes('json')) timing = await r.json();
     } catch {
-      /* no timing yet */
+      /* no timing yet: scratch track */
     }
   }
-  const map = new TimeMap(def.score, beatTimes);
-  let lines = timeLyrics(def.score, map);
-  if (timing?.lines) {
-    // aligned words from a real recording override the scratch timing
-    lines = lines.map((l) => {
-      const tl = timing.lines.find((x: any) => x.index === l.index);
-      if (!tl || !tl.words?.length) return l;
-      const words = l.words.map((w, i) => ({ ...w, t0: tl.words[i]?.t0 ?? w.t0, t1: tl.words[i]?.t1 ?? w.t1 }));
-      return { ...l, words, t0: words[0].t0, t1: words[words.length - 1].t1 };
-    });
+  let map: TimeMap;
+  let lines: TimedLine[];
+  if (timing) {
+    // real performance: score bars mapped onto the recording's beat grid,
+    // aligned word times override the scratch timing
+    const applied = applyTiming(def.score, timing);
+    map = applied.map;
+    lines = applied.lines;
+  } else {
+    map = new TimeMap(def.score);
+    lines = timeLyrics(def.score, map);
   }
   const audio = events ? AudioFeatures.fromEvents(events, def.score) : AudioFeatures.fromScore(def.score, map);
   if (timing?.env) audio.env = timing.env;
+  if (timing?.onsets && !events) {
+    audio.kick = timing.onsets.kick ?? audio.kick;
+    audio.snare = timing.onsets.snare ?? audio.snare;
+  }
   const clock = new Clock(def.score, map, lines, audio);
   const ctx: VideoContext = { cache: {} };
   await def.setup?.(ctx);

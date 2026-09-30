@@ -2,14 +2,16 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
-FFMPEG = '/opt/homebrew/bin/ffmpeg'
+FFMPEG = os.environ.get('FFMPEG') or shutil.which('ffmpeg') or '/opt/homebrew/bin/ffmpeg'
 
 
 def resolve_song_dir(song_id: str) -> Path:

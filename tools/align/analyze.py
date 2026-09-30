@@ -26,6 +26,7 @@ sys.path.insert(0, str(HERE))
 from common import ROOT, file_hash, load_audio, normalize_text, resolve_song_dir  # noqa: E402
 
 LOG_LINES: list[str] = []
+ASR_VERSION = 'v2'  # bump when ASR segmentation / decoding changes (invalidates work/asr-*.json caches)
 
 
 def log(msg: str = '') -> None:
@@ -281,7 +282,10 @@ def resolve_words(lines: list[dict], bias: float = 0.0, spb: float = 0.5, tol: f
                 if line_has_asr:
                     ok = pred is not None and abs(ct[0] - pred) < 0.3
                 else:
-                    ok = bool(ct_conf) and float(np.mean(ct_conf)) >= 0.05
+                    # nothing heard by ASR in this line: CTC alone derails easily, so it
+                    # must land within ~a beat of where the neighbouring lines put it
+                    ok = pred is not None and abs(ct[0] - pred) < max(0.5, spb) and bool(ct_conf) \
+                        and float(np.mean(ct_conf)) >= 0.05
                 if ok:
                     w.update(t0=ct[0], t1=ct[1], method='ctc', confidence=round(0.35 if line_has_asr else 0.25, 3))
                     counts['ctc'] += 1
@@ -330,9 +334,39 @@ def interpolate_lines(lines: list[dict], spb: float) -> None:
             ws[k].update(t0=t, method='interp', confidence=round(0.2 * ws[last]['confidence'], 3))
 
 
+def reject_outlier_lines(lines: list[dict], score_map, spb: float, log=print) -> int:
+    """A located line whose offset from the section warp differs from its
+    section's typical offset by more than max(1 s, 2 beats) was aligned to the
+    wrong place (a wrong ASR anchor dragging CTC along): un-resolve it so it is
+    re-placed from the grid."""
+    offs: dict[str, list[float]] = {}
+    per_line = {}
+    for l in lines:
+        if l['optional']:
+            continue
+        good = [w for w in l['words'] if w['method'] in ('ctc', 'asr', 'interp')]
+        if not good:
+            continue
+        d = float(np.median([w['t0'] - score_map(w['beat']) for w in good]))
+        per_line[l['index']] = d
+        offs.setdefault(l['section'], []).append(d)
+    n = 0
+    for l in lines:
+        d = per_line.get(l['index'])
+        if d is None or len(offs[l['section']]) < 3:
+            continue
+        med = float(np.median(offs[l['section']]))
+        if abs(d - med) > max(1.0, 2 * spb):
+            log(f'  line {l["index"]} ({l["text"][:30]}...) is {d - med:+.2f}s off its section: re-placed on the grid')
+            for w in l['words']:
+                w.update(t0=None, t1=None, method=None, confidence=0.0)
+            n += 1
+    return n
+
+
 def place_undetected(lines: list[dict], score_map, lyr: dict, spb: float) -> None:
     """Lines with nothing resolved: musical position through the score->real
-    warp, corrected by the offset of the nearest detected line in the section."""
+    warp, corrected by the median offset of located lines within 4 bars in the section."""
     bpb = lyr['beatsPerBar']
     for l in lines:
         if any(w['method'] for w in l['words']):
@@ -346,7 +380,8 @@ def place_undetected(lines: list[dict], score_map, lyr: dict, spb: float) -> Non
                 continue
             off = float(np.median([w['t0'] - score_map(w['beat']) for w in good]))
             cands.append((abs(o['startBeat'] - l['startBeat']), off))
-        off = min(cands)[1] if cands else 0.0
+        # median offset of nearby located lines, shrunk towards the score position when evidence is thin
+        off = float(np.median([c[1] for c in cands])) * len(cands) / (len(cands) + 1) if cands else 0.0
         off = float(np.clip(off, -spb, spb))
         for w in l['words']:
             w.update(t0=float(score_map(w['beat'])) + off, method='grid', confidence=0.05 if cands else 0.0)
@@ -447,7 +482,7 @@ def main() -> None:
     t = time.time()
     log('[3/6] ASR word timestamps')
     src16 = load_audio(vocal_path if vocal_path else audio, 16000)
-    src_hash = file_hash(vocal_path if vocal_path else audio, args.asr_model + str(args.asr_prompt))
+    src_hash = file_hash(vocal_path if vocal_path else audio, f'{args.asr_model}|{args.asr_prompt}|{ASR_VERSION}')
     cache = None if args.no_cache else work / f'asr-{src_hash}.json'
     prompt = None
     if args.asr_prompt:
@@ -483,7 +518,7 @@ def main() -> None:
         bias = 0.0
         log('[4/6] CTC skipped (word starts are raw Whisper timestamps, typically ~0.1 s early)')
     rst = resolve_words(lines, bias, spb)
-    log(f'  resolved: {rst["ctc"]} by CTC (agreeing with ASR), {rst["asr"]} ASR-only, {rst["conflict"]} conflicts arbitrated;'
+    log(f'  resolved: {rst["ctc"]} by CTC, {rst["asr"]} ASR-only, {rst["conflict"]} conflicts arbitrated;'
         f' ASR bias {rst["whisper_bias_ms"]} ms')
     interpolate_lines(lines, spb)
     timings['ctc'] = time.time() - t
@@ -512,6 +547,7 @@ def main() -> None:
         i = int(b)
         return float(sbt[i] + (b - i) * (sbt[i + 1] - sbt[i]))
 
+    reject_outlier_lines(lines, score_map, spb, log=log)
     place_undetected(lines, score_map, lyr, spb)
     timings['sections'] = time.time() - t
 
@@ -526,10 +562,12 @@ def main() -> None:
     import librosa
 
     if no_vocals_path:
-        perc = librosa.effects.percussive(load_audio(no_vocals_path, 22050), margin=2.0)
+        inst = load_audio(no_vocals_path, 22050)
+        perc = librosa.effects.percussive(inst, margin=2.0)
     else:
+        inst = mix22
         perc = bfeat['y_p']  # percussive part of the full mix from beat tracking
-    onsets = drum_onsets(perc, 22050, spb)
+    onsets = drum_onsets(perc, 22050, spb, raw=inst)
     vdb = None
     if voc44 is not None:
         vr = librosa.feature.rms(y=voc44, frame_length=2048, hop_length=441)[0]
