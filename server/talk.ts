@@ -48,6 +48,16 @@ function requireModel(): string {
 }
 
 async function readJson(req: IncomingMessage): Promise<any> {
+  // some hosts pre-parse the body
+  const pre = (req as any).body;
+  if (pre && typeof pre === 'object' && !Buffer.isBuffer(pre)) return pre;
+  if (typeof pre === 'string') {
+    try {
+      return JSON.parse(pre);
+    } catch {
+      return {};
+    }
+  }
   const chunks: Buffer[] = [];
   for await (const c of req) chunks.push(c as Buffer);
   try {

@@ -15,3 +15,6 @@ songs/*/work/
 public/audio/*.wav
 .claude/
 __pycache__/
+.vercel/
+.vercel
+.env*
