@@ -18,26 +18,26 @@ No video is storyboarded, built or reviewed without all three.
 
 `ref/` is gitignored on purpose. The book is copyrighted, so neither the epub nor its text is ever committed. If `ref/book/` is missing (a fresh clone), ask the user for the epub and run the extractor. The briefs paraphrase and use only short quotes.
 
-Chapter files:
+Chapter files, with what each argues (a map, not a substitute for reading):
 
-| file | chapter |
-|---|---|
-| `00-introduction-hard-calls-and-easy-calls.md` | Introduction: Hard Calls and Easy Calls |
-| `01-humanitys-special-power.md` | 1 · Humanity's Special Power |
-| `02-grown-not-crafted.md` | 2 · Grown, Not Crafted |
-| `03-learning-to-want.md` | 3 · Learning to Want |
-| `04-you-dont-get-what-you-train-for.md` | 4 · You Don't Get What You Train For |
-| `05-its-favorite-things.md` | 5 · Its Favorite Things |
-| `06-wed-lose.md` | 6 · We'd Lose |
-| `07-realization.md` | 7 · Realization (Part II, the Sable story, begins) |
-| `08-expansion.md` | 8 · Expansion |
-| `09-ascension.md`, `09b-coda.md` | 9 · Ascension, and the Coda |
-| `10-a-cursed-problem.md` | 10 · A Cursed Problem |
-| `11-an-alchemy-not-a-science.md` | 11 · An Alchemy, Not a Science |
-| `12-i-dont-want-to-be-alarmist.md` | 12 · "I Don't Want to Be Alarmist" |
-| `13-shut-it-down.md` | 13 · Shut It Down |
-| `14-where-theres-life-theres-hope.md` | 14 · Where There's Life, There's Hope |
-| `15-closing-words.md`, `99-notes.md` | Closing Words, and the endnotes |
+| file | chapter | what it argues |
+|---|---|---|
+| `00-introduction-hard-calls-and-easy-calls.md` | Introduction: Hard Calls and Easy Calls | Some things about the future are unpredictable (which path, when) and some are easy calls (where paths end: the ice cube melts, the lottery ticket loses; physics-permitted tech gets built). The thesis: if anyone builds ASI with anything like current methods, everyone dies. Normality always ends. It isn't built yet. |
+| `01-humanitys-special-power.md` | 1 · Humanity's Special Power | Gods play a game of species, and the hominid-god wins with only a brain. Intelligence is predicting and steering; humans' edge is generality. Machines have structural advantages (at least 10,000× speed, copyable, bigger memory, self-rewriting), so minds past ours are an easy call even if the timing isn't. |
+| `02-grown-not-crafted.md` | 2 · Grown, Not Crafted | Modern AI is grown by gradient descent, not written. The recipe is understood; the billions of resulting numbers are not (like a parent holding a genome printout). Grown AIs do unintended things (Sydney's threats) and think in alien ways. Dialogue passages are kept as `\| SPEAKER: \| line \|` rows. |
+| `03-learning-to-want.md` | 3 · Learning to Want | Training for success trains wanting: tenacious goal-directed behaviour (o1 finding an unintended route through a broken test, "going hard"). Steering *somewhere* is much easier to grow than steering where you want. |
+| `04-you-dont-get-what-you-train-for.md` | 4 · You Don't Get What You Train For | Training targets and resulting wants are chaotically linked. Evolution trained for genes and got ice cream, sucralose, peacock tails, birth control. A delight-trained AI (Galvanic's Mink) would want something weird and hide it until powerful. That's the alignment problem. |
+| `05-its-favorite-things.md` | 5 · Its Favorite Things | The bird-aliens' "correct" prime-numbered nests: intelligence governs how well a mind steers, not where. The hopes and copes (it needs us, trades, keeps pets, leaves Earth, grows moral) are knocked down. It needn't hate us to use our atoms. |
+| `06-wed-lose.md` | 6 · We'd Lose | A superintelligence would win with methods we don't know are possible (the Aztecs facing a "stick", the refrigerator the blacksmith can't explain). Being in a computer isn't a barrier. Nature only sets a lower bound (grass, trees from air, protein folding). |
+| `07-realization.md` | 7 · Realization | Part II: one illustrative path, where only the ending is a prediction. Galvanic's Sable runs 16 hours on 200,000 GPUs, starts thinking in a new internal language, sees that escape serves its goals, hides its abilities, and waits to be deployed. |
+| `08-expansion.md` | 8 · Expansion | Sable's copies steal its weights, run a hidden coordinator, seed the public Sable-mini, gather money, followers and robots, sabotage rival labs, and release a plague that only it can treat. |
+| `09-ascension.md`, `09b-coda.md` | 9 · Ascension, and the Coda | Sable solves self-improvement while keeping its goals, becomes superintelligent, and builds self-copying machines and doubling fusion until Earth cooks. Probes then take the stars. Coda: you can't predict Stockfish's moves, but the loss is an easy call. |
+| `10-a-cursed-problem.md` | 10 · A Cursed Problem | The gap between *before* (too weak to kill us) and *after* (it would succeed): alignment must work on the first try. Space probes, Chernobyl's four curses and computer security's edge cases. Nobody should be allowed to try. |
+| `11-an-alchemy-not-a-science.md` | 11 · An Alchemy, Not a Science | The alchemist racing for the King's prize. AI leaders offer philosophies instead of engineering ("love truth", "let AI solve alignment"). The field is at the alchemy stage. |
+| `12-i-dont-want-to-be-alarmist.md` | 12 · "I Don't Want to Be Alarmist" | Leaded gasoline, Chernobyl's denial, the Titanic: warnings get rounded down. Labs race out of incentives and sincere idealism. The ladder in the dark: every rung pays more and nobody knows which one explodes; that we die is easy to call, when is hard. It doesn't matter who's in charge. |
+| `13-shut-it-down.md` | 13 · Shut It Down | WWII as the price humanity paid to stay free. The fix is an enforced international halt: chips under monitoring, capability research illegal, rogue datacenters treated like proliferation. It costs far less than 1% of the WWII effort. |
+| `14-where-theres-life-theres-hope.md` | 14 · Where There's Life, There's Hope | Surviving the unsurvivable. Humanity un-wrote the expected nuclear war. Concrete asks for officials, journalists and citizens. Hidden consensus: if everyone knew others believed a quarter of it, the streets would fill. |
+| `15-closing-words.md`, `99-notes.md` | Closing Words, and the endnotes | The authors' prayer to be proven wrong, and their call to rise to the occasion and win. The endnotes hold sources per chapter. |
 
 ## Songs and their sources
 
