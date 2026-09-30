@@ -9,3 +9,6 @@ renders/*.mp4
 !.env.example
 .cache/
 ref/
+
+# audio-analysis work files (stems, caches, test renders)
+songs/*/work/
