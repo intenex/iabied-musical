@@ -1,7 +1,8 @@
 import { useEffect, useImperativeHandle, useRef, useState, forwardRef } from 'react';
 import { Stage } from '../motion/stage.ts';
 import { loadFonts } from '../motion/fonts.ts';
-import { loadVideo, type LoadedVideo } from '../motion/video.ts';
+import { loadClock, loadVideo, type LoadedVideo } from '../motion/video.ts';
+import type { Film } from '../content/catalog.ts';
 import { VIDEOS } from '../videos/index.ts';
 
 export interface PlayerHandle {
@@ -118,6 +119,121 @@ export const Player = forwardRef<PlayerHandle, { videoId: string; onState?: (s: 
       <div ref={box} style={{ position: 'absolute', inset: 0 }}>
         <canvas ref={cv} className="video" />
         {err && <div className="mono" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>video unavailable: {err}</div>}
+      </div>
+    );
+  },
+);
+
+/**
+ * Film player: plays a rendered Cinema film (the videos are too heavy to
+ * render live on a phone). Picks the 9:16 cut when the frame is taller than
+ * it is wide, and keeps the position when the shape changes.
+ */
+export const FilmPlayer = forwardRef<PlayerHandle, { film: Film; onState?: (s: PlayerState) => void; onEnded?: () => void; autoPlay?: boolean }>(
+  function FilmPlayer({ film, onState, onEnded, autoPlay }, ref) {
+    const vid = useRef<HTMLVideoElement>(null);
+    const box = useRef<HTMLDivElement>(null);
+    const [portrait, setPortrait] = useState(false);
+    const [err, setErr] = useState<string | null>(null);
+    const st = useRef<PlayerState>({ t: 0, duration: 1, playing: false, sections: [], ready: false });
+    const cbs = useRef({ onState, onEnded });
+    cbs.current = { onState, onEnded };
+    const src = portrait && film.portrait ? film.portrait : film.landscape;
+
+    useImperativeHandle(ref, () => ({
+      play: () => void vid.current?.play().catch(() => {}),
+      pause: () => vid.current?.pause(),
+      toggle: () => {
+        const v = vid.current;
+        if (!v) return;
+        if (v.paused) v.play().catch(() => {});
+        else v.pause();
+      },
+      seek: (t: number) => {
+        const v = vid.current;
+        if (v) v.currentTime = Math.max(0, Math.min(st.current.duration, t));
+        st.current.t = t;
+      },
+    }));
+
+    // section markers from the score (optional)
+    useEffect(() => {
+      let alive = true;
+      if (film.score && VIDEOS[film.score]) {
+        VIDEOS[film.score]()
+          .then((def) => loadClock(def.score, def.audio).then(({ clock }) => {
+            if (alive) st.current.sections = def.score.sections.map((s) => ({ t0: clock.T(s.bar), label: s.label }));
+          }))
+          .catch(() => {});
+      }
+      return () => {
+        alive = false;
+      };
+    }, [film.score]);
+
+    // shape: portrait cut when the frame is taller than wide
+    useEffect(() => {
+      const ro = new ResizeObserver(() => {
+        const r = box.current?.getBoundingClientRect();
+        if (r) setPortrait(r.height > r.width * 1.05);
+      });
+      if (box.current) ro.observe(box.current);
+      return () => ro.disconnect();
+    }, []);
+
+    // keep time and play state across a source switch
+    const resume = useRef<{ t: number; playing: boolean } | null>(null);
+    useEffect(() => {
+      // the element remounts on a new src: carry over the last known position and state
+      if (st.current.ready) resume.current = { t: st.current.t, playing: st.current.playing };
+    }, [src]);
+
+    useEffect(() => {
+      const v = vid.current;
+      if (!v) return;
+      let raf = 0;
+      const tick = () => {
+        raf = requestAnimationFrame(tick);
+        st.current.t = v.currentTime;
+        st.current.playing = !v.paused;
+        if (Number.isFinite(v.duration) && v.duration > 0) st.current.duration = v.duration;
+        cbs.current.onState?.({ ...st.current });
+      };
+      const meta = () => {
+        st.current.ready = true;
+        const r = resume.current;
+        if (r) {
+          v.currentTime = r.t;
+          if (r.playing) v.play().catch(() => {});
+          resume.current = null;
+        } else if (autoPlay) v.play().catch(() => {});
+      };
+      const end = () => cbs.current.onEnded?.();
+      const fail = () => setErr('film unavailable');
+      v.addEventListener('loadedmetadata', meta);
+      v.addEventListener('ended', end);
+      v.addEventListener('error', fail);
+      tick();
+      return () => {
+        cancelAnimationFrame(raf);
+        v.removeEventListener('loadedmetadata', meta);
+        v.removeEventListener('ended', end);
+        v.removeEventListener('error', fail);
+      };
+    }, [src]);
+
+    return (
+      <div ref={box} style={{ position: 'absolute', inset: 0, background: '#05070b' }}>
+        <video
+          ref={vid}
+          key={src}
+          src={src}
+          playsInline
+          preload="auto"
+          className="video"
+          style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+        />
+        {err && <div className="mono" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}>{err}</div>}
       </div>
     );
   },

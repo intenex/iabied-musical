@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ACTS, DOUBTS, SONGS, songById, nextInShow, type Song } from '../content/catalog.ts';
-import { Player, type PlayerHandle, type PlayerState } from './Player.tsx';
+import { FilmPlayer, Player, type PlayerHandle, type PlayerState } from './Player.tsx';
 import { Talk } from './Talk.tsx';
 import { go, markWatched, useWatched } from './state.ts';
 
@@ -229,7 +229,13 @@ export function Theater({ songId, mode, seedTalk }: { songId: string; mode: 'sho
       <div className="stage-wrap">
         <div className="stage">
           <div className="frame">
-            {song.video ? <Player ref={player} videoId={song.video} onState={setPs} onEnded={ended} autoPlay={false} /> : <Plate song={song} />}
+            {song.film ? (
+              <FilmPlayer ref={player} film={song.film} onState={setPs} onEnded={ended} autoPlay={false} />
+            ) : song.video ? (
+              <Player ref={player} videoId={song.video} onState={setPs} onEnded={ended} autoPlay={false} />
+            ) : (
+              <Plate song={song} />
+            )}
           </div>
           {exits && (
             <div className="exits">

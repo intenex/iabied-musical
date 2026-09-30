@@ -26,6 +26,13 @@
 4. Copy `timing.json` to `public/timing/<id>.json`, encode the take to AAC at `public/audio/<id>.m4a`, and point the video's `audio.src` at it. The video then picks up the real beat grid and word times; kicks and snares come from onset detection. The renderer prefers `<id>.m4a` over the scratch track.
 5. Re-review stills. Scenes should cut on aligned line times (`lineShots`, `c.linesIn`), and key treatments on the lyric text rather than on fixed bars or line indices, so they survive re-arrangement. Chorus pickups that start before the downbeat pull the chorus scene in early.
 
+## Rendering and shipping a Cinema film
+
+1. Build the render bundle from a clean checkout of the commit you're shipping, so HMR from ongoing work can't disturb it. A git worktree works well: `vite build --outDir out/dist-rc`, then `vite preview --outDir out/dist-rc --port 5180`.
+2. Render both aspects, for example `npx tsx render/render.ts --video grown-3d --workers 2 --w 1920 --h 1080 --base http://127.0.0.1:5180 --crf 20 --maxrate 16M --audio public/audio/<id>.m4a --out out/<id>_final_1920x1080.mp4`, and the same with `--w 1080 --h 1920`. On an M-series Mac a 3:46 song takes 10–20 minutes per aspect.
+3. Phone cuts under 30 MB (for messaging): `bash render/phone.sh out/<file>.mp4 <highlight_start> 45`.
+4. Site cuts: 1280×720 and 720×1280 H.264 at about 1.2 Mbps go in `public/films/` (gitignored; regenerate from the renders). The song's catalog entry points at them (`film: { landscape, portrait, score }`). The theater plays the film and picks the vertical cut when the frame is taller than wide. The free Vercel plan caps a CLI deploy at 100 MB, so full-quality 1080p needs external video hosting.
+
 ## Mixed media (next experiment)
 
 The engine can composite real video-model footage as a layer, either treated with the CHERENKOV finish (cyanotype on paper, emissive on night) or used as rotoscope reference under the code animation. Worth testing on one song (e.g. No. 08's shoreline, No. 12's cosmic sequence) to see whether a mixed style beats pure code. Pure code keeps the site's live and responsive advantages, so video would be additive, not a replacement.

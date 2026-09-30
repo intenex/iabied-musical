@@ -33,6 +33,17 @@ export interface Song {
   exits: Exit[];
   /** does a live code video exist yet? */
   video?: string;
+  /** a rendered film (Cinema) to play instead of the live video */
+  film?: Film;
+}
+
+export interface Film {
+  /** 16:9 cut */
+  landscape: string;
+  /** 9:16 cut, shown when the frame is taller than wide */
+  portrait?: string;
+  /** score-bearing video id, for section markers on the timeline */
+  score?: string;
 }
 
 export interface Doubt {
@@ -85,6 +96,7 @@ export const SONGS: Song[] = [
     hook: "We didn't build it, we grew it.",
     genre: 'Dark electropop / hyperpop', engines: ['SIGNAL', 'LATTICE', 'GLOW'], minutes: 3.5,
     claims: ['C2'], dependsOn: ['and-yet'], video: 'grown-not-crafted',
+    film: { landscape: '/films/grown-not-crafted-720p.mp4', portrait: '/films/grown-not-crafted-720x1280.mp4', score: 'grown-3d' },
     exits: [
       { label: "It's still just predicting text. It doesn't want anything.", to: 'go-hard' },
       { label: "Then we'll just train it to be nice.", to: 'ice-cream' },
