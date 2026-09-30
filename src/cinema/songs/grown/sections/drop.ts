@@ -190,8 +190,9 @@ function updateTunnel(ctx: SectionCtx, S: TunnelState, sub: SubFrame) {
   let open = 0;
   let collapse = 0;
   const lastChop = S.chops[S.chops.length - 1];
+  void lastChop;
   if (!isD2) open = smooth(seg(sb, endBar - 0.4, endBar + 0.35));
-  else collapse = easeInOutCubic(seg(t, (lastChop?.t1 ?? S.t1 - 1) + 0.05, S.t1 - 0.22));
+  else collapse = smooth(seg(t, (lastChop?.t1 ?? S.t1 - 1) - 0.1, S.t1 - 0.12));
   // glimpses outside: one wall parts
   let breachL = 0;
   let breachR = 0;
@@ -259,29 +260,50 @@ function updateTunnel(ctx: SectionCtx, S: TunnelState, sub: SubFrame) {
       });
     });
   }
-  // ---- tunnel pose
-  const flick = 0.06 + 0.18 * snare + (isD2 ? 0.06 : 0);
-  const waveZ = -120 + ((t - S.t0) % (60 / 128.27)) / (60 / 128.27) * 140;
+  // ---- tunnel light: varies per bar
+  // colour temperature swaps bone <-> Cherenkov on each bar line (drop2 leans blue)
+  const barIdx = Math.floor(sb + 0.02);
+  const blueBar = (barIdx + (isD2 ? 1 : 0)) % 2 === 1;
+  const swap = smooth(clamp01((sb - barIdx) / 0.06));
+  const prevBlue = (barIdx - 1 + (isD2 ? 1 : 0)) % 2 === 1;
+  const blueK = lerp(prevBlue ? 1 : 0, blueBar ? 1 : 0, swap);
+  const bone = new THREE.Color(1.0, 0.93, 0.84);
+  const cher = new THREE.Color(0.32, 0.58, 1.35);
+  const lightCol = bone.clone().lerp(cher, blueK);
+  // a sweep of light down the corridor on every snare
+  const snAge = clock.audio.since(clock.audio.snare, t);
+  const waveZ = 12 - snAge * 260;
+  const waveAmt = snAge < 0.7 ? Math.exp(-snAge / 0.35) * 2.2 : 0;
+  // one or two rows flare emissive on each kick
+  const kIdx = Math.floor(clock.beat + 0.02);
+  const kickAge = (clock.beat - kIdx) * (60 / 128.27);
+  const flick = 0.05 + 0.12 * snare + (isD2 ? 0.05 : 0);
   S.tunnel.update(
     { travel, W: W * (1 + 0.6 * (1 - entry)), H: H * (1 + 0.6 * (1 - entry)), open, collapse, collapseZ: -60, size: 2.3, t, breachL, breachR },
     (r, m) => {
+      const lit = hash(kIdx * 7.13 + r.seed * 3.1) > 0.84;
+      const flare = lit ? Math.exp(-kickAge / 0.16) : 0;
       m.uniforms.uFlick.value = flick * (r.seed % 3 === 0 ? 1.4 : 0.7);
       m.uniforms.uSeed.value = r.seed * 7.31 + Math.floor(t * 12) * 0.137;
+      m.uniforms.uFlickCol.value.copy(lightCol).multiplyScalar(2.0);
       m.uniforms.uWaveZ.value = waveZ;
-      m.uniforms.uWaveAmt.value = (0.15 + 0.6 * kick) * (1 - collapse);
-      m.uniforms.uWaveW.value = 5;
+      m.uniforms.uWaveAmt.value = waveAmt * (1 - collapse);
+      m.uniforms.uWaveW.value = 6;
       m.uniforms.uPtPos.value.set(0, 1.0, -16);
-      const pl = (0.4 + 0.7 * kick + 0.4 * snare) * (1 - 0.8 * collapse);
-      m.uniforms.uPtCol.value.setRGB(0.95 * pl, 0.92 * pl, 0.88 * pl);
+      const pl = (0.4 + 0.6 * kick + 0.35 * snare) * (1 - 0.8 * collapse);
+      m.uniforms.uPtCol.value.copy(lightCol).multiplyScalar(pl);
       m.uniforms.uPtRange.value = 18;
       m.uniforms.uKeyAmt.value = 0.3;
       m.uniforms.uFogD.value = 0.03;
       m.uniforms.uRimAmt.value = 0.5;
-      m.uniforms.uHotCol.value.setRGB(0.24, 0.48, 1.0);
-      m.uniforms.uHot.value = isD2 && r.surface === 'R' && r.slot === 2 ? 0.8 : 0;
+      m.uniforms.uRim.value.copy(cher).multiplyScalar(0.8);
+      m.uniforms.uHotCol.value.copy(lightCol);
+      m.uniforms.uHot.value = flare * 1.3 + collapse * collapse * 1.6;
       m.uniforms.uOpacity.value = 1;
     },
   );
+  const glowM = S.glow.material as THREE.ShaderMaterial;
+  glowM.uniforms.uColor.value.copy(lightCol).multiplyScalar(0.9);
   // ---- the thing outside the walls: glimpsed through breaches, revealed when drop1's walls fall
   const rise = smooth(seg(sb, endBar - 0.6, endBar + 0.4));
   const seen = Math.max(bAmt, open);
@@ -306,12 +328,20 @@ function updateTunnel(ctx: SectionCtx, S: TunnelState, sub: SubFrame) {
   });
   // ---- streaks, glow, atmosphere
   S.streaks.mat.uniforms.uTravel.value = travel;
-  S.streaks.mat.uniforms.uAmt.value = (0.7 + 0.8 * kick) * (1 - fin * 0.7) * (1 - collapse);
-  S.streaks.mat.uniforms.uSquash.value = portrait ? 0.6 : 1;
+  S.streaks.mat.uniforms.uAmt.value = (0.7 + 0.8 * kick) * (1 - fin * 0.7) * (1 - 0.6 * collapse);
+  S.streaks.mat.uniforms.uSquash.value = (portrait ? 0.6 : 1) * (1 - 0.97 * collapse);
+  S.streaks.mat.uniforms.uColor.value.copy(lightCol).multiplyScalar(0.85);
+  if (collapse > 0.6) {
+    // the light collapses into the period the bridge begins on: bone, not blue
+    glowM.uniforms.uColor.value.lerp(new THREE.Color(1.0, 0.95, 0.88), smooth(seg(collapse, 0.6, 1)));
+  }
   S.glow.position.set(0, 0, lerp(-150, -60, collapse));
   S.glow.scale.setScalar(1 - 0.94 * collapse);
   (S.glow.material as THREE.ShaderMaterial).uniforms.uAmt.value = (0.7 + 0.6 * kick) * (1 - open) * (1 - collapse) + collapse * 3.5;
   S.atmo.update(t);
+  // the fold ends on black: only the bone point remains (the bridge's period)
+  S.atmo.mat.uniforms.uGlowCol.value.setRGB(0.004, 0.007, 0.016).multiplyScalar(1 - collapse);
+  S.atmo.mat.uniforms.uMurk.value = 0.4 * (1 - collapse);
   // ---- camera
   const sway = new THREE.Vector3(noise1(t * 0.35, 3) * 1.1, noise1(t * 0.3, 5) * 0.6, 0);
   shakeAmt *= 1 - collapse;
@@ -356,13 +386,15 @@ function hudTunnel(ctx: SectionCtx, S: TunnelState, t: number) {
   mono(c, 12, 500);
   c.fillStyle = HUD.dim;
   const depth = Math.floor(travelAt(S, t, 7.5) / 4);
-  c.globalAlpha = fadeIn;
+  const endFade = ctx.id === 'drop2' ? 1 - smooth(seg(t, S.t1 - 0.6, S.t1 - 0.2)) : 1;
+  c.globalAlpha = fadeIn * endFade;
   c.fillText(`DEPTH L.${String(depth).padStart(4, '0')} / ∞`, 56, 70);
   mono(c, 10, 400);
   c.fillStyle = HUD.faint;
   c.fillText(`${ctx.id.toUpperCase()} · POST-CHORUS · ${(clock.bar + 1).toFixed(0).padStart(3, '0')}`, 56, 88);
   // chop word chips
   for (const ch of S.chops) {
+    if (endFade < 0.02) break;
     if (t < ch.t0 - 0.05 || t > ch.tOut + 0.3) continue;
     let x = 56;
     const y = H - 64;
@@ -380,8 +412,9 @@ function hudTunnel(ctx: SectionCtx, S: TunnelState, t: number) {
       c.fillText(label, x + 7, y + 1.5);
       mono(c, 9, 400);
       c.fillStyle = HUD.dim;
-      c.fillText(`t ${w.t0.toFixed(2)}`, x, y + 20);
-      x += tw + 26;
+      const tl = `t ${w.t0.toFixed(2)}`;
+      c.fillText(tl, x, y + 20);
+      x += Math.max(tw + 14, c.measureText(tl).width) + 14;
     });
   }
   c.globalAlpha = 1;

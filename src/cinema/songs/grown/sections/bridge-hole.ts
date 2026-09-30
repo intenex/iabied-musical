@@ -107,7 +107,7 @@ export class HoleShot {
     this.t2 = L2.t0;
     // line 3: the pangram, italic, torn into the disk
     for (const w of L3.words) {
-      const b = buildWord(serifI, w.text, 0.34, 0, { lineFreq: 26 });
+      const b = buildWord(serifI, w.text, 0.42, 0, { lineFreq: 26 });
       this.group.add(b.group);
       this.s3.push({ text: w.text, t0: w.t0, t1: w.t1, group: b.group, glyphs: b.glyphs, width: b.width, home: new THREE.Vector3() });
     }
@@ -228,20 +228,21 @@ export class HoleShot {
       w.group.rotation.set(0, th, 0);
       const stretch = 1 + 0.6 * late * late * (1 - R / 3);
       w.group.scale.set(stretch, 1, 1);
-      // fall into the hole at the very end
-      const fall = seg(t, this.tStop - 1.2 + wi * 0.05, this.tStop - 0.1);
-      if (fall > 0) {
-        w.group.position.lerp(new THREE.Vector3(C.x, 0.02, C.z), easeInOutCubic(fall) * 0.9);
-        w.group.scale.set(stretch * (1 + 3 * fall), 1 - 0.7 * fall, 1);
+      // parked when the pangram arrives: each word sinks flat into the disk and dissolves
+      const park = smooth(seg(t, this.t3 - 0.2 + wi * 0.04, this.t3 + 0.55 + wi * 0.04));
+      if (park > 0) {
+        w.group.position.y = lerp(w.group.position.y, 0.0, park);
+        w.group.scale.set(stretch * (1 + 0.8 * park), 1 - 0.85 * park, 1);
       }
-      w.group.visible = t > w.t0 - 0.2 && fall < 0.98;
+      const fall = park;
+      w.group.visible = t > w.t0 - 0.2 && park < 0.98;
       w.glyphs.forEach((g, gi) => {
         const a = w.t0 - 0.04 + gi * 0.028;
         const u = easeOutExpo(clamp01((t - a) / 0.45));
         g.mesh.position.set(g.home.x, g.home.y - 0.22 * (1 - u), g.home.z + 0.15 * (1 - u));
         g.mesh.rotation.x = (1 - u) * 0.6;
-        g.mat.uniforms.uOpacity.value = u;
-        g.mat.transparent = u < 1;
+        g.mat.uniforms.uOpacity.value = u * (1 - fall);
+        g.mat.transparent = u * (1 - fall) < 1;
         const hot = Math.exp(-Math.max(0, t - a) / 0.25) * (t >= a ? 1 : 0);
         g.mat.uniforms.uHot.value = hot * 1.4;
         g.mat.uniforms.uHotCol.value.setRGB(0.5, 0.75, 1.4);
@@ -311,21 +312,20 @@ export class HoleShot {
           const u = spring(t, a, 2.4, 0.5);
           const baseY = isFar ? 1.05 : -0.78;
           let y = lerp(baseY - 1.6, baseY, u);
-          // captured during the pangram: near arc first, then the far arch
-          const order = (isFar ? 14 : 0) + letterIndex++;
-          const tcap = this.tStop - 1.25 + order * 0.025;
-          const cu = seg(t, tcap, tcap + 0.9);
-          const ce = Math.pow(cu, 1.5);
-          const Rr = lerp(R, 0.35, ce);
-          phi += 2.4 * cu * cu * (isFar ? 1 : -1) * 0 + 2.4 * cu * cu;
-          y = lerp(y, 0.03, Math.pow(cu, 0.8));
+          // parked as the pangram arrives: letters sink back under the grid, staggered
+          const order = (isFar ? 0 : 14) + letterIndex++;
+          const pk = easeInOutCubic(seg(t, this.t3 - 0.25 + order * 0.018, this.t3 + 0.35 + order * 0.018));
+          y = lerp(y, baseY - 2.2, pk);
+          const cu = pk;
+          const ce = 0;
+          const Rr = R;
           g.mesh.position.set(Math.cos(phi) * Rr, y, Math.sin(phi) * Rr);
-          const faceIn = isFar && cu < 0.5;
+          const faceIn = isFar;
           g.mesh.rotation.set(0, faceIn ? -Math.PI / 2 - phi : Math.PI / 2 - phi, 0);
-          g.mat.uniforms.uOpacity.value = clamp01((t - a) / 0.12) * (1 - smooth(seg(cu, 0.8, 1)));
+          g.mat.uniforms.uOpacity.value = clamp01((t - a) / 0.12) * (1 - smooth(seg(cu, 0.5, 1)));
           g.mat.transparent = g.mat.uniforms.uOpacity.value < 1;
           const hot = Math.exp(-Math.max(0, t - a) / 0.3) * (t >= a ? 1 : 0);
-          g.mat.uniforms.uHot.value = hot * 1.6 + cu * cu * 2.5;
+          g.mat.uniforms.uHot.value = hot * 1.6;
           g.mat.uniforms.uHotCol.value.setRGB(0.6, 0.8, 1.4);
           g.mat.uniforms.uPtPos.value.copy(C);
           const pl = isFar ? 3.2 : 1.2;
@@ -344,25 +344,28 @@ export class HoleShot {
     place(nearW, false);
     // ---------------------------------------------------------- line 3: the pangram
     this.s3.forEach((w, wi) => {
-      const life = (t - (w.t0 - 0.1)) / 2.2;
+      const life = (t - (w.t0 - 0.1)) / 2.0;
       w.group.visible = life > 0 && life < 1;
       if (!w.group.visible) return;
       const u = clamp01(life);
-      const a0 = this.camAngle(w.t0) + Math.PI * 0.82 + wi * 0.06;
-      const R = lerp(6.5, 0.4, Math.pow(u, 1.1));
-      const phi = a0 + 2.4 * Math.pow(u, 1.2);
-      const y = lerp(2.3 - (wi % 3) * 0.3, 0.05, Math.pow(u, 0.8));
+      // enter at the side of the hole (readable), swing across the near side, dive in
+      const ca = this.camAngle(t);
+      const side = wi % 2 === 0 ? 1 : -1;
+      const phi = ca + side * lerp(1.55, 0.2, Math.pow(u, 0.9));
+      const R = lerp(3.7, 0.35, Math.pow(u, 1.8));
+      const y = lerp(1.0 - (wi % 3) * 0.3, 0.04, Math.pow(u, 1.2));
       w.group.position.set(C.x + R * Math.cos(phi), y, C.z + R * Math.sin(phi));
       // readable: faces the camera, leaning into its orbit as it is pulled in
       w.group.quaternion.copy(cin.camera.quaternion);
-      w.group.rotateZ(-0.5 * u * u);
-      const st = 1 + 3.6 * Math.pow(u, 3.2);
-      w.group.scale.set(st, 1 - 0.55 * u * u * u, 1);
+      w.group.rotateZ(side * 0.45 * u * u);
+      const st = 1 + 4 * Math.pow(u, 3.5);
+      w.group.scale.set(st, 1 - 0.6 * Math.pow(u, 3), 1);
       w.glyphs.forEach((g, gi) => {
         const a = w.t0 - 0.06 + gi * 0.025;
-        g.mat.uniforms.uOpacity.value = clamp01((t - a) / 0.1) * (1 - smooth(seg(u, 0.82, 1)));
+        g.mat.uniforms.uOpacity.value = clamp01((t - a) / 0.1) * (1 - smooth(seg(u, 0.85, 1)));
         g.mat.transparent = true;
-        g.mat.uniforms.uHot.value = u * u * 2.2;
+        g.mat.uniforms.uHot.value = Math.pow(u, 2.5) * 3.0 + Math.exp(-Math.max(0, t - a) / 0.2) * (t >= a ? 1.2 : 0);
+        g.mat.uniforms.uEmit.value = 0.25;
         g.mat.uniforms.uHotCol.value.setRGB(0.4, 0.65, 1.3);
         g.mat.uniforms.uPtPos.value.copy(C);
         g.mat.uniforms.uPtCol.value.setRGB(2.4, 2.3, 2.2);
@@ -400,7 +403,7 @@ export class HoleShot {
     c.fillText(pre ? 'LAYER 22 · HEAD 07 · ATTENTION' : 'CONTEXT → 1 TOKEN', 56, 70);
     mono(c, 10, 400);
     c.fillStyle = HUD.faint;
-    c.fillText(pre ? 'query: every token · key: "."' : `r_s ${(RS * smooth(seg(t, this.tCollapse, this.tCollapse + 0.9))).toFixed(3)} · orbiting tokens ${this.s1.length + this.s2.filter((w) => t > w.t0).length}`, 56, 88);
+    c.fillText(pre ? 'query: every token · key: "."' : `r_s ${(RS * smooth(seg(t, this.tCollapse, this.tCollapse + 0.9))).toFixed(3)} · tokens in the disk ${this.s1.length + this.s2.filter((w) => t > w.t0).length + this.s3.filter((w) => t > w.t0).length}`, 56, 88);
     // the period, tracked
     const pp = cin.project(C);
     if (pp.visible) {

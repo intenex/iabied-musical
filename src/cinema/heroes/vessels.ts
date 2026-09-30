@@ -31,6 +31,8 @@ export interface VesselMatOpts {
   /** interior parts: glowing emissive (only visible past the scan plane) */
   interior?: boolean;
   emissive?: number;
+  /** airliner skin: frames + stringers on the fuselage, ribs on the wings, a window row */
+  plane?: boolean;
 }
 
 export function vesselUniforms() {
@@ -62,7 +64,7 @@ export function vesselMaterial(U: VesselUniforms, o: VesselMatOpts = {}) {
       uBase: { value: o.base ?? 0.012 },
       uEmis: { value: o.emissive ?? 1 },
     },
-    defines: { PASS: pass, INTERIOR: o.interior ? 1 : 0 },
+    defines: { PASS: pass, INTERIOR: o.interior ? 1 : 0, PLANE: o.plane ? 1 : 0 },
     side: o.side ?? THREE.DoubleSide,
     transparent: pass === 1 || !!o.interior,
     depthWrite: pass === 0 && !o.interior,
@@ -88,8 +90,8 @@ export function vesselMaterial(U: VesselUniforms, o: VesselMatOpts = {}) {
       void main(){
         float sd = dot(vW, uScanN) - uScanD;       // > 0: x-rayed side
         vec3 n = normalize(vN);
-        if(!gl_FrontFacing) n = -n;
         vec3 v = normalize(cameraPosition - vW);
+        if(dot(n, v) < 0.0) n = -n;   // consistent lighting regardless of winding
         float fres = pow(1.0 - abs(dot(n, v)), 2.2);
         float d = length(cameraPosition - vW);
         float fog = 1.0 - exp(-d*uFogD);
@@ -119,8 +121,32 @@ export function vesselMaterial(U: VesselUniforms, o: VesselMatOpts = {}) {
           // cross-hatch in the half-tones and shadows
           float sh = (1.0 - smoothstep(0.1, 0.55, lit));
           L = max(L, lines(dot(vO, uAxis2) * uFreq * 0.9, 0.2, 0.05, 0.3) * sh * 0.5);
+          float win = 0.0;
+          #if PLANE == 1
+          {
+            // fuselage vs flying surfaces: distance from the fuselage axis
+            float rf = length(vO.yz - vec2(max(0.0, -vO.x - 3.0)*0.12, 0.0));
+            float fus = 1.0 - smoothstep(0.66, 0.78, rf);
+            float ang = atan(vO.z, vO.y);
+            // fuselage: frames (rings) + stringers (lines along the length), engraved tone lines between
+            float frames = lines(vO.x * 2.6, 0.2, 0.09, 0.09);
+            float str = lines(ang * 4.77, 0.2, 0.08, 0.08);
+            float tone = lines(ang * 14.0 + vO.x*0.3, lit, 0.05, 0.6);
+            float Lf = max(tone, max(frames, str) * (0.55 + 0.45*lit));
+            // window row and doors
+            float wy = abs(vO.y - 0.16);
+            float wx = abs(fract(vO.x * 4.2) - 0.5);
+            win = fus * step(0.3, abs(vO.z)) * (1.0 - smoothstep(0.045, 0.055, wy)) * (1.0 - smoothstep(0.17, 0.2, wx)) * step(-3.6, vO.x) * step(vO.x, 4.6);
+            // wings / tail: ribs (spanwise stations) + chordwise tone lines, a spar line
+            float ribs = lines(vO.z * 2.2 + vO.y * 2.2, 0.2, 0.09, 0.09);
+            float chord = lines(vO.z * 9.0 + vO.x * 0.4, lit, 0.05, 0.55);
+            float Lw = max(chord, ribs * (0.55 + 0.45*lit));
+            L = mix(Lw, Lf, fus);
+          }
+          #endif
           vec3 base = vec3(uBase) * vec3(0.9, 0.95, 1.1);
           vec3 col = mix(base, uKeyCol * (0.05 + 1.4*lit), L);
+          col = mix(col, vec3(0.004) + uKeyCol * 0.35 * lit * (1.0 - smoothstep(0.02, 0.04, abs(abs(vO.y - 0.16) - 0.045))), win);
           col += uRim * pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0) * (0.25 + 0.5*L);
           // the scan front glows as it passes
           if(uXray > 0.01) col += cher * exp(-abs(sd)*14.0) * 3.0 * uXray;
@@ -313,7 +339,12 @@ export function buildShip(U: VesselUniforms): Ship {
   }
   const sparMesh = new THREE.Mesh(merge(spars), vesselMaterial(U, { axis: new THREE.Vector3(0, 1, 0), freq: 14 }));
   const sparX = new THREE.Mesh(sparMesh.geometry, vesselMaterial(U, { pass: 1, axis: new THREE.Vector3(0, 1, 0), freq: 14 }));
-  const sailG = merge(sailGs);
+  const nSquare = masts.length * 3;
+  const foreAft = merge(sailGs.slice(nSquare));
+  const sailG = merge(sailGs.slice(0, nSquare));
+  const faSails = new THREE.Mesh(foreAft, vesselMaterial(U, { axis: new THREE.Vector3(1, 0, 0), freq: 13, axis2: new THREE.Vector3(0, 1, 0), base: 0.015 }));
+  const faSailsX = new THREE.Mesh(foreAft, vesselMaterial(U, { pass: 1, axis: new THREE.Vector3(1, 0, 0), freq: 13 }));
+  group.add(faSails, faSailsX);
   // canvas: vertical seams, horizontal reef bands in shadow
   const sails = new THREE.Mesh(sailG, vesselMaterial(U, { axis: new THREE.Vector3(0, 0, 1), freq: 13, axis2: new THREE.Vector3(0, 1, 0), base: 0.015 }));
   const sailsX = new THREE.Mesh(sailG, vesselMaterial(U, { pass: 1, axis: new THREE.Vector3(0, 0, 1), freq: 13 }));
@@ -445,7 +476,7 @@ export function buildPlane(U: VesselUniforms): Plane {
     skin.push(new THREE.BoxGeometry(1.2, 0.5, 0.08).translate(e.x - 0.2, e.y + 0.45, e.z));
   }
   const skinG = merge(skin);
-  const body = new THREE.Mesh(skinG, vesselMaterial(U, { axis: new THREE.Vector3(1, 0, 0), freq: 3.4, axis2: new THREE.Vector3(0, 1, 0.5) }));
+  const body = new THREE.Mesh(skinG, vesselMaterial(U, { axis: new THREE.Vector3(1, 0, 0), freq: 3.4, axis2: new THREE.Vector3(0, 1, 0.5), plane: true, base: 0.008 }));
   const bodyX = new THREE.Mesh(skinG, vesselMaterial(U, { pass: 1, axis: new THREE.Vector3(1, 0, 0), freq: 3.4 }));
   group.add(body, bodyX);
   // interior: turbofans (fan + compressor stages + burning core + shaft), fuel lines

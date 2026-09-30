@@ -2,18 +2,25 @@ import * as THREE from 'three';
 import { NOISE, SDF } from '../glsl/common.glsl.ts';
 
 /**
- * THE THEATRE: a raymarched stage. One spotlight in haze (volumetric, with
- * the masks and the actor casting shafts of shadow through it), a heavy
- * curtain, engraved boards, an actor (an obsidian mannequin engraved with
- * bone contour lines) and carved porcelain masks: a shell with a nose ridge,
- * brows and cheeks, eye holes and a mouth cut through it, each with its own
- * expression (the drunk, the fool, the king, the smiley...).
+ * THE THEATRE: a raymarched stage with real depth.
  *
- * Masks are posed from JS (position, rotation, expression) so they can hang
- * on the rack, swing, and fly to the actor's face. Writes gl_FragDepth.
+ * - An actor: a full standing figure (obsidian, engraved with bone contour
+ *   rings), whose upper body leans with `bodyQuat` and whose head turns with
+ *   `headQuat`.
+ * - Carved porcelain masks posed from JS (the fool, the king, the drunk, the
+ *   villain, the mourner, the smiley), each with an expression and a flash
+ *   of light (`glow`) for the moment it lands.
+ * - One hard spotlight in haze, raymarched inside the cone only, with shadow
+ *   shafts; a soft second light on the mask rack.
+ * - Stage architecture done analytically (cheap, exact): boards that run
+ *   back into the dark, an apron edge and pit, layered wing flats and
+ *   borders receding in depth, a proscenium, and a folded back curtain.
+ *
+ * Writes gl_FragDepth, so meshes (seat backs, dust) composite correctly.
  */
 
 export const NM = 6;
+export const NW = 4; // wing layers per side (index 0 = proscenium)
 
 export interface MaskPose {
   pos: THREE.Vector3;
@@ -21,13 +28,15 @@ export interface MaskPose {
   /** x mouth curve (+ smile / - frown), y eye openness, z brow tilt, w kind (0 plain,1 king crown,2 fool points,3 smiley painted, 4 drunk) */
   expr: THREE.Vector4;
   scale: number;
-  /** 0..1 hot highlight (HUD focus) */
+  /** 0..1 flash of light (landing) */
   glow: number;
 }
 
 export interface TheatreParams {
   head: THREE.Vector3;
   headQuat: THREE.Quaternion;
+  /** upper-body lean about the hips */
+  bodyQuat: THREE.Quaternion;
   masks: MaskPose[];
   /** rack bar ends */
   rackA: THREE.Vector3;
@@ -47,11 +56,25 @@ export interface TheatreParams {
   t: number;
 }
 
+/** stage layout shared with JS (meshes, HUD) */
+export const STAGE = {
+  apronZ: 3.2,
+  backZ: -6.5,
+  /** wing flats: z, inner edge |x|, border bottom y */
+  wings: [
+    { z: 3.0, xin: 4.6, yb: 5.3 },
+    { z: -1.1, xin: 3.35, yb: 4.9 },
+    { z: -2.8, xin: 2.95, yb: 4.55 },
+    { z: -4.6, xin: 2.55, yb: 4.2 },
+  ],
+  hips: new THREE.Vector3(0, 0.96, 0),
+};
+
 const FRAG = /* glsl */ `
 precision highp float;
 uniform vec3 uCamPos; uniform mat4 uInvPV; uniform mat4 uPV;
-uniform vec3 uHead; uniform vec4 uHeadQ;
-uniform vec4 uMP[${NM}]; uniform vec4 uMQ[${NM}]; uniform vec4 uME[${NM}];
+uniform vec3 uHead; uniform vec4 uHeadQ; uniform vec4 uBodyQ;
+uniform vec4 uMP[${NM}]; uniform vec4 uMQ[${NM}]; uniform vec4 uME[${NM}]; uniform float uMG[${NM}];
 uniform vec3 uRackA, uRackB, uSpotPos, uSpotDir;
 uniform float uSpotCos, uSpot, uHaze, uFill, uTime;
 uniform vec3 uS2Pos, uS2Dir; uniform float uS2Cos, uS2;
@@ -115,28 +138,50 @@ float sdMask(vec3 p, vec4 E){
   return d;
 }
 
-float mapScene(vec3 p, bool withMasks){
-  gMat = 0.0; gM = -1;
-  float d = 1e9;
-  // actor: an obsidian mannequin
+
+const vec3 HIPS = vec3(0.0, 0.96, 0.0);
+
+// the actor: a standing figure, feet at the origin, facing +z
+float sdActor(vec3 p){
+  float hh;
+  if(length(p - vec3(0.0, 0.95, 0.0)) > 1.25) return length(p - vec3(0.0, 0.95, 0.0)) - 1.1;
+  // lower body (not leaning)
+  float pelvis = sdEll(p - vec3(0.0, 0.98, 0.0), vec3(0.165, 0.12, 0.11));
+  vec3 q = vec3(abs(p.x), p.y, p.z);
+  float thigh = sdRoundCone(q, vec3(0.095, 0.92, 0.0), vec3(0.1, 0.5, 0.025), 0.078, 0.055, hh);
+  float shin = sdRoundCone(q, vec3(0.1, 0.5, 0.025), vec3(0.1, 0.085, -0.01), 0.052, 0.034, hh);
+  float foot = sdEll(q - vec3(0.1, 0.035, 0.06), vec3(0.045, 0.035, 0.115));
+  float d = smin(pelvis, smin(thigh, smin(shin, foot, 0.03), 0.04), 0.05);
+  // upper body: leans about the hips
+  vec3 u = qinv(uBodyQ, p - HIPS) + HIPS;
+  float waist = sdEll(u - vec3(0.0, 1.12, 0.0), vec3(0.14, 0.13, 0.095));
+  float chest = sdEll(u - vec3(0.0, 1.3, 0.01), vec3(0.185, 0.17, 0.115));
+  float shoulders = sdEll(u - vec3(0.0, 1.41, 0.0), vec3(0.21, 0.06, 0.09));
+  float torso = smin(waist, smin(chest, shoulders, 0.08), 0.1);
+  vec3 uq = vec3(abs(u.x), u.y, u.z);
+  float upper = sdRoundCone(uq, vec3(0.205, 1.4, 0.0), vec3(0.245, 1.12, 0.03), 0.048, 0.04, hh);
+  float fore = sdRoundCone(uq, vec3(0.245, 1.12, 0.03), vec3(0.262, 0.87, 0.075), 0.038, 0.03, hh);
+  float hand = sdEll(uq - vec3(0.265, 0.8, 0.085), vec3(0.028, 0.06, 0.042));
+  float arm = smin(upper, smin(fore, hand, 0.02), 0.025);
+  float neck = sdCap(u, vec3(0.0, 1.43, -0.005), vec3(0.0, 1.5, -0.01), 0.043);
+  d = smin(d, torso, 0.06);
+  d = smin(d, arm, 0.035);
+  d = smin(d, neck, 0.04);
+  // head (its own rotation)
   vec3 hp = qinv(uHeadQ, p - uHead);
   float head = sdEll(hp, vec3(0.093, 0.125, 0.105));
   head = smin(head, sdEll(hp - vec3(0.0, -0.075, 0.025), vec3(0.068, 0.06, 0.07)), 0.05);
-  float neck = sdCap(hp, vec3(0.0, -0.1, -0.01), vec3(0.0, -0.24, -0.015), 0.045);
-  float body = smin(head, neck, 0.04);
-  vec3 bp = p - (uHead + vec3(0.0, -0.33, -0.02));
-  float shoulders = sdEll(bp, vec3(0.25, 0.085, 0.12));
-  float chest = sdEll(bp - vec3(0.0, -0.16, 0.01), vec3(0.2, 0.2, 0.115));
-  float bust = smin(shoulders, chest, 0.1);
-  bust = max(bust, -(bp.y + 0.3));          // flat cut base of the bust
-  body = smin(body, bust, 0.06);
-  float pole = sdCap(p, uHead + vec3(0.0, -0.62, -0.02), vec3(uHead.x, 0.0, uHead.z - 0.02), 0.022);
-  body = min(body, pole);
-  if(body < d){ d = body; gMat = 2.0; }
-  // the rack: a bar on two stands, strings to the masks
+  d = smin(d, head, 0.035);
+  return d;
+}
+
+float mapScene(vec3 p, bool withMasks){
+  gMat = 0.0; gM = -1;
+  float d = sdActor(p); gMat = 2.0;
+  // the rack: a bar on two stands
   float bar = sdCap(p, uRackA, uRackB, 0.018);
-  float st1 = sdCap(p, uRackA, vec3(uRackA.x, 0.0, uRackA.z), 0.02);
-  float st2 = sdCap(p, uRackB, vec3(uRackB.x, 0.0, uRackB.z), 0.02);
+  float st1 = sdCap(p, uRackA, vec3(uRackA.x, 8.0, uRackA.z), 0.005);
+  float st2 = sdCap(p, uRackB, vec3(uRackB.x, 8.0, uRackB.z), 0.005);
   float rack = min(bar, min(st1, st2));
   if(rack < d){ d = rack; gMat = 3.0; }
   if(withMasks){
@@ -194,14 +239,37 @@ float lines(float f, float lit, float lo, float hi){
   return 1.0 - smoothstep(w*0.5 - aa, w*0.5 + aa, x);
 }
 
+// curtain folds: z offset as a function of x (and its derivative)
+float fold(float x, float ph){ return 0.09*sin(x*6.0 + ph + 0.8*sin(x*2.1 + ph)) + 0.035*sin(x*15.0 + ph*2.0); }
+float foldD(float x, float ph){ return 0.09*cos(x*6.0 + ph + 0.8*sin(x*2.1 + ph))*(6.0 + 0.8*2.1*cos(x*2.1 + ph)) + 0.035*15.0*cos(x*15.0 + ph*2.0); }
+
 void main(){
   vec2 ndc = vUv*2.0 - 1.0;
   vec4 wp = uInvPV * vec4(ndc, 1.0, 1.0); wp /= wp.w;
   vec3 ro = uCamPos; vec3 rd = normalize(wp.xyz - ro);
-  // floor and curtain (analytic) bound the march
-  float tFloor = rd.y < -1e-4 ? -ro.y / rd.y : 1e4;
-  float tCurt = rd.z < -1e-4 ? (-2.6 - ro.z) / rd.z : 1e4;
-  float tmax = min(min(tFloor, tCurt), 30.0);
+  // ---- analytic architecture: nearest of floor, pit, back curtain, wings, borders
+  float tA = 1e4; int kind = 0; float layer = 0.0;
+  // stage floor (only on stage: z < apron), pit floor in front
+  if(rd.y < -1e-4){
+    float tf = -ro.y / rd.y; vec3 pf = ro + rd*tf;
+    if(pf.z < ${STAGE.apronZ.toFixed(3)} && tf > 0.0){ tA = tf; kind = 1; }
+    float tp = (-1.3 - ro.y) / rd.y; vec3 pp = ro + rd*tp;
+    if(pp.z >= ${STAGE.apronZ.toFixed(3)} && tp > 0.0 && tp < tA){ tA = tp; kind = 6; }
+  }
+  // apron face (vertical, z = apron, y in [-1.3, 0])
+  if(abs(rd.z) > 1e-4){
+    float ta = (${STAGE.apronZ.toFixed(3)} - ro.z) / rd.z; vec3 pa = ro + rd*ta;
+    if(ta > 0.0 && ta < tA && pa.y < 0.0 && pa.y > -1.3){ tA = ta; kind = 7; }
+  }
+  // back curtain
+  if(rd.z < -1e-4){
+    float tc = (${STAGE.backZ.toFixed(3)} - ro.z) / rd.z;
+    if(tc > 0.0 && tc < tA){ tA = tc; kind = 2; }
+  }
+  // wing flats and borders (planes facing the audience)
+  ${wingsGLSL()}
+  float tmax = min(tA, 30.0);
+  // ---- raymarch the actor, rack and masks
   float t = 0.05; float hit = -1.0;
   for(int i = 0; i < 140; i++){
     vec3 p = ro + rd*t;
@@ -210,75 +278,96 @@ void main(){
     t += d*0.85;
     if(t > tmax) break;
   }
-  bool floorHit = hit < 0.0 && tFloor < 1e3 && tFloor <= tCurt;
-  bool curtHit = hit < 0.0 && !floorHit && tCurt < 1e3;
-  float tHit = hit > 0.0 ? hit : (floorHit ? tFloor : (curtHit ? tCurt : 40.0));
+  bool archHit = hit < 0.0 && tA < 1e3;
+  float tHit = hit > 0.0 ? hit : (archHit ? tA : 40.0);
   vec3 bone = vec3(0.93, 0.89, 0.82);
   vec3 cher = vec3(0.24, 0.48, 1.0);
   vec3 col = vec3(0.0);
   vec3 P = ro + rd*tHit;
-  if(hit > 0.0 || floorHit || curtHit){
-    vec3 n; float mat; int mi; vec3 lp;
+  if(hit > 0.0 || archHit){
+    vec3 n; float mat; int mi = -1; vec3 lp = P;
     if(hit > 0.0){ map(P); mat = gMat; mi = gM; lp = gL; n = calcN(P); }
-    else if(floorHit){ mat = 5.0; mi = -1; n = vec3(0.0, 1.0, 0.0); lp = P; }
+    else if(kind == 1){ mat = 5.0; n = vec3(0.0, 1.0, 0.0); }
+    else if(kind == 6){ mat = 6.0; n = vec3(0.0, 1.0, 0.0); }
+    else if(kind == 7){ mat = 7.0; n = vec3(0.0, 0.0, 1.0); }
     else {
-      mat = 1.0; mi = -1; lp = P;
-      // folds: z offset(x) -> normal
-      float dz = 0.09*7.0*cos(P.x*7.0 + 0.8*sin(P.x*2.3))*(1.0 + 0.8*2.3*cos(P.x*2.3)) + 0.04*17.0*cos(P.x*17.0 + P.y*0.5);
+      mat = kind == 2 ? 1.0 : (kind == 3 ? 8.0 : 9.0);
+      float ph = layer * 1.7;
+      float dz = kind == 4 ? 0.0 : foldD(P.x, ph);
       n = normalize(vec3(-dz, 0.0, 1.0));
     }
     vec3 L = normalize(uSpotPos - P);
     float sa = spotAtt(P);
-    float sh = sa > 0.001 ? shadow(P + n*0.004, L, length(uSpotPos - P), 18) : 0.0;
-    float dif = clamp(dot(n, L), 0.0, 1.0);
-    float wrap = clamp(dot(n, L)*0.5 + 0.5, 0.0, 1.0);
+    float sh = (sa > 0.001 && mat < 4.5) ? shadow(P + n*0.004, L, length(uSpotPos - P), 18) : (sa > 0.001 ? shadow(P + n*0.004, L, length(uSpotPos - P), 10) : 0.0);
     float light = sa * sh;
-    // the rack light (soft, no shadows)
     vec3 L2 = normalize(uS2Pos - P);
     float l2 = spot2(P) * clamp(dot(n, L2)*0.6 + 0.4, 0.0, 1.0);
     if(l2 > light){ L = normalize(mix(L2, L, light/(l2 + 1e-4))); }
-    dif = clamp(dot(n, L), 0.0, 1.0);
-    wrap = clamp(dot(n, L)*0.5 + 0.5, 0.0, 1.0);
+    float dif = clamp(dot(n, L), 0.0, 1.0);
+    float wrap = clamp(dot(n, L)*0.5 + 0.5, 0.0, 1.0);
     light += l2;
+    // spill: the pool of light on the boards bounces faintly onto everything nearby
+    float spill = uSpot * 0.35 / (1.0 + dot(P.xz, P.xz)*0.35) * (0.5 + 0.5*n.y*-1.0 + 0.5);
     vec3 v = -rd;
     float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
     vec3 rimDir = normalize(vec3(0.3, 0.4, -1.0));
     float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.5) * clamp(dot(n, rimDir)*0.5 + 0.5, 0.0, 1.0);
-    if(mat < 1.5){
-      // curtain: heavy dark velvet with engraved fold lines
-      float f = P.x * 34.0 + 3.0*sin(P.x*7.0);
-      float Ln = lines(f, clamp(dif*light, 0.0, 1.0), 0.05, 0.4);
-      col = vec3(0.006, 0.006, 0.008) + bone * Ln * (0.02 + 0.5*dif*light) + bone*0.01*uFill;
+    if(mat < 1.5 || mat > 7.5){
+      // velvet: dark, engraved fold lines, lit by the spill and the edge of the spot
+      float ph = layer * 1.7;
+      float f = P.x * 16.0 + 2.0*sin(P.x*6.0 + ph);
+      if(mat > 8.5) f = P.y * 14.0 + P.x*1.2;       // borders: horizontal pleats
+      // fold shading: the side of each fold facing the light carries the lines, the far side falls to black
+      float foldLit = mat > 8.5 ? 0.7 : smoothstep(-0.2, 0.9, dot(n, normalize(vec3(0.35, 0.0, 1.0))) * 1.0 + n.x*0.6);
+      // a dim work light from the flies keeps the folds legible; each flat's inner edge catches it as a bright line
+      float house = uFill * (0.05 + 0.05*smoothstep(0.0, 5.0, P.y)) * exp(-max(0.0, -P.z - 1.0)*0.12);
+      float vl = sa*sh*dif + 0.35*l2*dif;              // the rack light only grazes the velvet
+      float lit = clamp((vl + spill*0.25 + house*2.0) * foldLit, 0.0, 1.0);
+      float Ln = lines(f, lit, 0.04, 0.22);
+      float depthFade = mat < 1.5 ? 0.6 : 1.0;
+      col = vec3(0.004, 0.004, 0.006) + bone * Ln * (0.006 + 0.35*vl + 0.07*spill + house) * foldLit * foldLit * depthFade;
+      if(mat > 7.5){
+        
+        // lit edges: the inner vertical edge of each leg and the bottom of each border
+        float e = 0.0;
+        if(abs(layer - 0.0) < 0.1){ e = max(e, (1.0 - smoothstep(0.0, 0.035, abs(abs(P.x) - 4.600))) * step(P.y, 5.300)); e = max(e, (1.0 - smoothstep(0.0, 0.03, abs(P.y - 5.300))) * step(4.600 - 0.2, 9.0)); }
+        if(abs(layer - 1.0) < 0.1){ e = max(e, (1.0 - smoothstep(0.0, 0.035, abs(abs(P.x) - 3.350))) * step(P.y, 4.900)); e = max(e, (1.0 - smoothstep(0.0, 0.03, abs(P.y - 4.900))) * step(3.350 - 0.2, 9.0)); }
+        if(abs(layer - 2.0) < 0.1){ e = max(e, (1.0 - smoothstep(0.0, 0.035, abs(abs(P.x) - 2.950))) * step(P.y, 4.550)); e = max(e, (1.0 - smoothstep(0.0, 0.03, abs(P.y - 4.550))) * step(2.950 - 0.2, 9.0)); }
+        if(abs(layer - 3.0) < 0.1){ e = max(e, (1.0 - smoothstep(0.0, 0.035, abs(abs(P.x) - 2.550))) * step(P.y, 4.200)); e = max(e, (1.0 - smoothstep(0.0, 0.03, abs(P.y - 4.200))) * step(2.550 - 0.2, 9.0)); }
+        col += bone * e * (0.1 + 0.25*spill) * exp(-max(0.0, -P.z)*0.08);
+
+      }
+      // the back curtain: a soft oval wash behind the actor
+      if(mat < 1.5) col += bone * 0.035 * uFill * exp(-pow(P.x/2.6, 2.0) - pow((P.y - 2.2)/2.0, 2.0)) * (0.5 + 0.5*Ln);
+      col += cher * rim * 0.08 * uFill;
     } else if(mat < 2.5){
-      // obsidian mannequin engraved with contour lines
-      vec3 q = P - uHead;
-      float f = (q.y + 0.12*q.x + 0.035*fbm3(q*9.0)) * 120.0;
-      float lit = clamp(dif*light*0.8, 0.0, 1.0);
-      float Ln = lines(f, lit, 0.03, 0.42);
-      col = mix(vec3(0.006, 0.007, 0.01), bone * (0.03 + 1.3*lit), Ln);
+      // obsidian figure engraved with contour rings that follow the body
+      vec3 q = P;
+      float f = (q.y + 0.03*fbm3(q*9.0)) * 115.0;
+      float lit = clamp(pow(dif, 1.4)*light*0.9, 0.0, 1.0);
+      float Ln = lines(f, lit, 0.025, 0.46);
+      float occ = clamp(0.35 + 0.65*smoothstep(0.0, 1.2, P.y), 0.0, 1.0);
+      col = mix(vec3(0.005, 0.006, 0.009), bone * (0.02 + 1.35*lit) * occ, Ln);
       vec3 h = normalize(L + v);
       col += bone * pow(clamp(dot(n, h), 0.0, 1.0), 60.0) * 0.4 * light;
-      col += cher * rim * 0.35 * uFill;
+      col += cher * rim * 0.4 * uFill + bone * rim * spill * 0.15;
     } else if(mat < 3.5){
-      // brass-dark rack
       col = vec3(0.02) + bone * 0.4 * pow(clamp(dot(reflect(-L, n), v), 0.0, 1.0), 20.0) * light + cher*rim*0.2*uFill;
     } else if(mat < 4.5){
-      // porcelain: soft wrap light, clearcoat, painted accents
+      // porcelain: soft wrap light, clearcoat, painted accents, a flash as it lands
       vec4 E = uME[mi];
+      float G = uMG[mi];
       vec3 alb = vec3(0.93, 0.91, 0.87);
       float ao = clamp(map(P + n*0.02)/0.02, 0.0, 1.0);
       vec3 base = alb * (0.018 + (0.12*wrap + 0.9*dif) * light) * (0.6 + 0.4*ao);
-      // subsurface: light bleeding through the thin shell edges
       base += alb * 0.08 * light * pow(1.0 - abs(dot(n, v)), 2.0);
       vec3 h = normalize(L + v);
       base += vec3(1.0) * pow(clamp(dot(n, h), 0.0, 1.0), 110.0) * 1.4 * light;
       base += vec3(0.8, 0.85, 1.0) * fres * 0.08 * (light + 0.2*uFill);
-      // painted eye rims and lips: thin dark lines near the cut edges
       vec2 q = vec2(abs(lp.x) - 0.043, lp.y - 0.03);
       float eyeD = abs(length(q / vec2(0.028, 0.02)) - 1.0);
       float paint = (1.0 - smoothstep(0.0, 0.12, eyeD)) * 0.7;
       if(E.w > 2.5 && E.w < 3.5){
-        // the smiley: painted dots and a smile over a smooth face
         float dots = min(length((lp.xy - vec2(-0.035, 0.03)) / vec2(0.011, 0.016)), length((lp.xy - vec2(0.035, 0.03)) / vec2(0.011, 0.016)));
         vec2 sc = lp.xy - vec2(0.0, 0.01);
         float sm = abs(length(sc) - 0.055);
@@ -286,18 +375,28 @@ void main(){
         paint = max(1.0 - smoothstep(0.9, 1.05, dots), smile);
       }
       base = mix(base, vec3(0.015), paint * step(0.06, lp.z));
-      col = base + cher * rim * 0.25 * uFill + cher * uMP[mi].w * 0.0;
-    } else {
-      // stage boards: engraved seams and grain, a pool of light
-      float seam = lines(P.x * 5.5, 0.0, 0.04, 0.04);
-      float grain = lines(P.z * 28.0 + 3.0*fbm3(vec3(P.x*5.5, P.z*0.8, 0.0)), clamp(light*0.5, 0.0, 1.0), 0.04, 0.5);
+      // the click of light: a rim flash racing around the edge, and a glow across the face
+      base += bone * G * (0.6*fres*8.0 + 0.35);
+      col = base + cher * rim * 0.25 * uFill;
+    } else if(mat < 5.5){
+      // stage boards: planks running back into the dark, engraved grain, the pool of light
+      float seam = lines(P.x * 4.2, 0.0, 0.035, 0.035);
+      float ends = lines(P.z * 0.45 + floor(P.x * 4.2)*0.37, 0.0, 0.02, 0.02);
+      float grain = lines(P.x * 55.0 + 2.0*fbm3(vec3(P.x*4.2, P.z*0.6, 0.0)), clamp(light*0.5, 0.0, 1.0), 0.03, 0.45);
       float lit = clamp(light * 0.7, 0.0, 1.0);
-      col = vec3(0.005, 0.005, 0.006) + bone * (grain * (0.01 + 0.8*lit) * (1.0 - seam)) + bone * lit * 0.12;
-      col *= 1.0 - 0.8*seam;
-      col += bone * 0.004 * uFill;
+      float far = exp(-max(0.0, -P.z - 1.0) * 0.18);
+      col = vec3(0.004, 0.004, 0.005) + bone * (grain * (0.012 + 0.8*lit) * (1.0 - seam)) * far + bone * lit * 0.12;
+      col += bone * 0.05 * spill * (1.0 - seam) * far;
+      col *= 1.0 - 0.8*max(seam, ends*0.6);
+      col += bone * (0.004 + 0.03*grain) * uFill * far * (1.0 - seam);
+    } else if(mat < 6.5){
+      col = vec3(0.001);      // the pit
+    } else {
+      // apron face: dark lip with a thin lit edge at the top
+      col = vec3(0.004) + bone * smoothstep(-0.025, 0.0, P.y) * (0.12 + 0.5*spill) + bone * 0.01 * uFill * lines(P.x*6.0, 0.0, 0.05, 0.05);
     }
   }
-  // volumetric spotlight: integrate the haze only inside the cone (analytic entry/exit), with shadows
+  // ---- volumetric spotlight inside the cone (analytic entry/exit), with shadow shafts
   {
     vec3 co = ro - uSpotPos;
     float cc = uSpotCos*uSpotCos;
@@ -309,7 +408,6 @@ void main(){
       float sq = sqrt(disc);
       float ta = (-B - sq)/(2.0*A), tb = (-B + sq)/(2.0*A);
       if(ta > tb){ float tt = ta; ta = tb; tb = tt; }
-      // keep the forward nappe only
       bool inA = dot(co + rd*ta, uSpotDir) > 0.0, inB = dot(co + rd*tb, uSpotDir) > 0.0;
       bool inside0 = cv > 0.0 && cv*cv > dot(co, co)*cc;
       if(inside0){ t0 = 0.0; t1 = (inA && ta > 0.0) ? ta : ((inB && tb > 0.0) ? tb : 40.0); }
@@ -319,7 +417,7 @@ void main(){
     }
     t0 = max(t0, 0.0); t1 = min(t1, tHit);
     if(t1 > t0 && uSpot > 0.001){
-      const int NS = 11;
+      const int NS = 12;
       float dt = (t1 - t0) / float(NS);
       float jitter = hash13(vec3(gl_FragCoord.xy, uTime*60.0));
       float acc = 0.0;
@@ -328,19 +426,40 @@ void main(){
         vec3 q = ro + rd*s;
         float a = spotAtt(q);
         if(a < 0.002) continue;
-        // streaky haze: slow rolling fbm, stretched along the beam
-        float dens = uHaze * pow(fbm3(vec3(q.x*2.2, q.y*0.6 - uTime*0.08, q.z*2.2) + vec3(0.0, 0.0, uTime*0.04)), 2.0) * 2.2;
+        // rolling haze, streaky along the beam, thicker low where it pools
+        float fb = fbm3(vec3(q.x*2.6, q.y*0.55 - uTime*0.1, q.z*2.6) + vec3(0.0, 0.0, uTime*0.05));
+        float dens = uHaze * (0.07 + 2.6*pow(smoothstep(0.3, 0.85, fb), 2.0)) * (1.0 + 0.8*exp(-q.y*0.9));
         float shv = shadow(q, normalize(uSpotPos - q), length(uSpotPos - q), 6);
         acc += a * dens * shv * dt;
       }
-      col += bone * acc * 0.045;
+      col += bone * acc * 0.05;
     }
   }
   gl_FragColor = vec4(col, 1.0);
   vec4 clip = uPV * vec4(P, 1.0);
-  gl_FragDepth = (hit > 0.0 || floorHit || curtHit) ? clamp((clip.z/clip.w)*0.5 + 0.5, 0.0, 0.99999) : 0.99999;
+  gl_FragDepth = (hit > 0.0 || archHit) ? clamp((clip.z/clip.w)*0.5 + 0.5, 0.0, 0.99999) : 0.99999;
 }
 `;
+
+function wingsGLSL() {
+  // each layer: a flat at z facing +z covering |x| > xin (legs), and a border above y > yb
+  return STAGE.wings
+    .map(
+      (w, i) => `
+  if(abs(rd.z) > 1e-4){
+    float tw = (${w.z.toFixed(3)} - ro.z) / rd.z;
+    if(tw > 0.0 && tw < tA){
+      vec3 pw = ro + rd*tw;
+      float fz = fold(pw.x, ${(i * 1.7).toFixed(3)});
+      if(abs(pw.x) > ${w.xin.toFixed(3)} + fz*0.3 && abs(pw.x) < 9.0 && pw.y > -0.2 && pw.y < 8.0){ tA = tw; kind = 3; layer = ${i.toFixed(1)}; }
+      else if(pw.y > ${w.yb.toFixed(3)} + 0.08*sin(pw.x*3.0 + ${i.toFixed(1)}) && pw.y < 8.0 && abs(pw.x) < 9.0){ tA = tw; kind = 4; layer = ${i.toFixed(1)}; }
+    }
+  }`,
+    )
+    .join('\n');
+}
+
+const FRAG_FINAL = FRAG;
 
 const VERT = /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
@@ -351,16 +470,18 @@ export class Theatre {
     const v4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
-      fragmentShader: FRAG,
+      fragmentShader: FRAG_FINAL,
       uniforms: {
         uCamPos: { value: new THREE.Vector3() },
         uInvPV: { value: new THREE.Matrix4() },
         uPV: { value: new THREE.Matrix4() },
-        uHead: { value: new THREE.Vector3(0, 1.55, 0) },
+        uHead: { value: new THREE.Vector3(0, 1.58, 0) },
         uHeadQ: { value: new THREE.Vector4(0, 0, 0, 1) },
+        uBodyQ: { value: new THREE.Vector4(0, 0, 0, 1) },
         uMP: { value: v4(NM) },
         uMQ: { value: v4(NM) },
         uME: { value: v4(NM) },
+        uMG: { value: new Array(NM).fill(0) },
         uRackA: { value: new THREE.Vector3() },
         uRackB: { value: new THREE.Vector3() },
         uSpotPos: { value: new THREE.Vector3(0, 6, 1) },
@@ -396,15 +517,18 @@ export class Theatre {
     const u = this.mat.uniforms;
     u.uHead.value.copy(P.head);
     u.uHeadQ.value.set(P.headQuat.x, P.headQuat.y, P.headQuat.z, P.headQuat.w);
+    u.uBodyQ.value.set(P.bodyQuat.x, P.bodyQuat.y, P.bodyQuat.z, P.bodyQuat.w);
     for (let i = 0; i < NM; i++) {
       const m = P.masks[i];
       if (!m) {
         u.uMP.value[i].set(0, 0, 0, 0);
+        u.uMG.value[i] = 0;
         continue;
       }
       u.uMP.value[i].set(m.pos.x, m.pos.y, m.pos.z, m.scale);
       u.uMQ.value[i].set(m.quat.x, m.quat.y, m.quat.z, m.quat.w);
       u.uME.value[i].copy(m.expr);
+      u.uMG.value[i] = m.glow;
     }
     u.uRackA.value.copy(P.rackA);
     u.uRackB.value.copy(P.rackB);

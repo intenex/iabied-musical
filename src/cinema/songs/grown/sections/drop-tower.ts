@@ -334,7 +334,9 @@ export class Tower {
       U.uHotCol.value.setRGB(0.3, 0.6, 1.4);
       U.uEmit.value = T.i >= 7 ? -0.35 + 0.25 * kick + 0.15 * full : T.emit * 0.1 * kick;
       U.uPtPos.value.set(0, this.builtY(t) + 3, 0);
-      const pl = 0.6 + 1.2 * kick + 0.5 * full;
+      const early = Math.exp(-Math.max(0, t - this.t0) / 1.5) * (T.i < 2 ? 1 : 0);
+      const pl = 0.6 + 1.2 * kick + 0.5 * full + 2.5 * early;
+      if (T.i < 2) U.uEmit.value += 0.5 * early + 0.15;
       U.uPtCol.value.setRGB(0.5 * pl, 0.7 * pl, 1.3 * pl);
       U.uPtRange.value = 14;
       U.uKeyAmt.value = 0.8;
@@ -416,9 +418,11 @@ export class Tower {
     // ---- camera: cranes up with the tower, orbits; pulls back for the full reveal
     const by = this.builtY(t);
     const ang = 0.15 + 0.045 * (t - this.t0) + 0.2 * full;
-    const r = lerp(portrait ? 15 : 11.5, portrait ? 46 : 38, full) + 0.45 * by;
-    const camY = lerp(Math.max(0.6, by - 3.2) + 0.5 * Math.sin(t * 0.5), this.topY * 0.35, full) - 5 * tail;
-    const lookY = lerp(by - 0.2, this.topY * 0.62, full) - 7 * tail * tail;
+    const r = lerp(portrait ? 14 : 10.5, portrait ? 46 : 38, full) + 0.45 * by;
+    // low worm's-eye: the camera starts near the floor looking up at the first rings, and cranes with the tower
+    const low = 1 - smooth(seg(t, this.t0 + 1.0, this.t0 + 6.0));
+    const camY = lerp(lerp(Math.max(0.6, by - 3.2), 0.35, low) + 0.5 * Math.sin(t * 0.5) * (1 - low), this.topY * 0.35, full) - 5 * tail;
+    const lookY = lerp(lerp(by - 0.2, by + 2.2, low), this.topY * 0.62, full) - 7 * tail * tail;
     const sh = new THREE.Vector3(noise1(t * 9, 1), noise1(t * 8.3, 2), noise1(t * 7.7, 3)).multiplyScalar(0.02 + 0.1 * kick + 0.2 * Math.min(1, landingFlash * 0.02));
     const pos = new THREE.Vector3(Math.sin(ang) * r, camY, Math.cos(ang) * r).add(sh);
     const look = new THREE.Vector3(0, lookY, 0);
@@ -439,8 +443,12 @@ export class Tower {
     G.grain = 0.075;
     G.saturation = 0.95;
     G.contrast = 1.1;
-    G.flash = (1 - entry) * 0.35 + 0.05 * snare * (1 - tail);
-    G.flashColor = [0.75, 0.85, 1.0];
+    // entrance: a hard white-blue hit on the downbeat, then the ring blazes
+    const hitK = t >= this.t0 ? Math.exp(-(t - this.t0) / 0.12) : 0;
+    G.flash = hitK * 0.6 + 0.05 * snare * (1 - tail);
+    G.flashColor = [0.8, 0.88, 1.0];
+    G.exposure += 0.45 * Math.exp(-Math.max(0, t - this.t0) / 0.45);
+    G.bloom += 0.4 * Math.exp(-Math.max(0, t - this.t0) / 0.6);
     G.fade = smooth(seg(t, this.t1 - 0.6, this.t1));
     cin.scene.background = new THREE.Color(0x010204);
   }

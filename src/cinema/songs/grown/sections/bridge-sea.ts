@@ -4,9 +4,11 @@ import type { SubFrame } from '../../../cinema.ts';
 import { NOISE } from '../../../glsl/common.glsl.ts';
 import { engraveMaterial, withGlow } from '../../../kit/engrave.ts';
 import { buildPlane, buildShip, vesselUniforms, type Plane, type Ship, type VesselUniforms } from '../../../heroes/vessels.ts';
-import { clamp01, easeInOutCubic, lerp, noise1, seg, smooth } from '../../../kit/anim.ts';
+import { clamp01, easeInOutCubic, easeOutExpo, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { Threads } from './bridge-threads.ts';
+import { blockFont, blockMaterial, type BlockMaterial } from '../../../heroes/blocktype.ts';
+import { text3d, type Text3D } from '../../../kit/text3d.ts';
 
 /**
  * "A sailboat and a plane can reach the same shore / Different machines, a
@@ -62,6 +64,12 @@ export class SeaShot {
   skyMat!: THREE.ShaderMaterial;
   land!: THREE.Mesh;
   wind = new Threads(90, 40);
+  headings = new Threads(4, 48);
+  plaque = new THREE.Group();
+  plaqueLetters: { mesh: THREE.Mesh; mat: BlockMaterial; home: THREE.Vector3 }[] = [];
+  plaqueMono!: Text3D;
+  plaquePlate!: THREE.Mesh;
+  marker = new THREE.Vector3(5.5, 3.0, -68);
   trails = new Threads(4, 40);
   sunDir = new THREE.Vector3(-0.08, 0.1, -1).normalize();
   shore = new THREE.Vector3(9, 0, -78);
@@ -73,7 +81,7 @@ export class SeaShot {
   tCore = 165.6;
   tEnd = 165.95;
 
-  setup(ctx: SectionCtx) {
+  async setup(ctx: SectionCtx) {
     const lines = ctx.clock.linesIn('bridge');
     const L5 = lines[4];
     const L6 = lines[5];
@@ -104,7 +112,7 @@ export class SeaShot {
           float pitch = uPix * 5.5;
           float f = el / pitch + 0.18*sin(rd.x*23.0 + rd.z*17.0) + 0.1*sin(rd.x*71.0 - el*40.0);
           float aa = fwidth(f) * 1.1;
-          float w = clamp(tone * tone * 1.1, 0.03, 0.9);
+          float w = clamp(tone * tone * 1.1, 0.03, 0.58);
           float L = 1.0 - smoothstep(w*0.5 - aa, w*0.5 + aa, abs(fract(f) - 0.5));
           vec3 col = vec3(0.006, 0.007, 0.009) + bone * L * (0.16 + 0.55*tone);
           col += bone * 0.04 * exp(-sd*5.0);
@@ -209,9 +217,34 @@ export class SeaShot {
     this.ship = buildShip(this.U);
     this.plane = buildPlane(this.UP);
     this.group.add(this.ship.group, this.plane.group);
-    this.group.add(this.wind.mesh, this.trails.mesh);
+    this.group.add(this.wind.mesh, this.trails.mesh, this.headings.mesh);
+    // the plaque: SAME SHORE in engraved display type on a survey plate, standing on the headland
+    const font = await blockFont({ depth: 0.25, bevel: 0.03, curveSegments: 5, bevelSegments: 1 });
+    const size = 2.0;
+    const { xs, width } = font.layout('SAME SHORE', 0.08);
+    [...'SAME SHORE'].forEach((ch, i) => {
+      if (ch === ' ') return;
+      const mat = blockMaterial({ mode: 0, lineFreq: 14, fogDensity: 0.004, fog: new THREE.Color(0.06, 0.06, 0.064), rimAmt: 0.4, emit: 0.35 });
+      mat.uniforms.uKey.value.set(-0.35, 0.5, 0.8).normalize();
+      const mesh = new THREE.Mesh(font.glyph(ch), mat);
+      mesh.scale.setScalar(size);
+      const home = new THREE.Vector3((xs[i] - width / 2) * size, 0, 0);
+      mesh.position.copy(home);
+      this.plaque.add(mesh);
+      this.plaqueLetters.push({ mesh, mat, home });
+    });
+    const plateG = withGlow(new THREE.BoxGeometry(width * size + 2.2, size * 2.05, 0.18));
+    this.plaquePlate = new THREE.Mesh(plateG, engraveMaterial({ mode: 'hatch', freq: 5, line: 0x55524c, base: 0x040405, keyDir: new THREE.Vector3(-0.35, 0.5, 0.8), rimAmt: 0.2, fog: new THREE.Color(0.06, 0.06, 0.064), fogDensity: 0.004 }));
+    this.plaquePlate.position.set(0, size * 0.35, -0.3);
+    this.plaque.add(this.plaquePlate);
+    this.plaqueMono = text3d('52°58′N · 004°12′W · DESTINATION: IDENTICAL', { font: 'monoMed', size: 0.42, color: 0xece6d8, intensity: 0.9, anchorX: 'center', anchorY: 'top' });
+    this.plaqueMono.position.set(0, -0.35, 0.05);
+    this.plaque.add(this.plaqueMono);
+    this.plaque.position.copy(this.marker);
+    this.plaque.rotation.y = -0.12;
+    this.group.add(this.plaque);
     for (const U of [this.U, this.UP]) {
-      U.uKey.value.set(-0.35, 0.5, 0.8).normalize();
+      U.uKey.value.set(U === this.UP ? 0.3 : -0.35, U === this.UP ? -0.25 : 0.5, 0.85).normalize();
       U.uFog.value.setRGB(0.06, 0.06, 0.064);
       U.uFogD.value = 0.012;
     }
@@ -309,7 +342,7 @@ export class SeaShot {
       const fovWide = portrait ? 58 : 38;
       fov = Math.exp(lerp(Math.log(portrait ? 3.1 : 2.2), Math.log(fovWide), z));
       focus = lerp(100, 24, z);
-      aperture = 0.01;
+      aperture = 0.012 * z;
     } else {
       // x-ray plate: a 3/4 two-shot from ahead, tracking at the machines' speed
       const k = t - tDiff;
@@ -368,6 +401,30 @@ export class SeaShot {
       this.trails.set(i, b, b.clone().lerp(a, 0.33), b.clone().lerp(a, 0.66), a, { alpha: 0.35, width: 2.4, reveal: 1, hue: 0, pulse: 0, taper: 1 });
     });
     this.trails.commit(t);
+    // the plaque rises on "same", heading lines converge on it on "shore"
+    const pa = this.tSame - 0.1;
+    this.plaque.visible = !xrayShot && t > pa;
+    this.plaqueLetters.forEach((L, i) => {
+      const a = pa + i * 0.03;
+      const u = spring(t, a, 2.2, 0.55);
+      L.mesh.position.set(L.home.x, L.home.y - 1.2 * (1 - u), L.home.z);
+      L.mesh.visible = t > a;
+      L.mat.uniforms.uHot.value = Math.exp(-Math.max(0, t - a) / 0.3) * (t >= a ? 1.2 : 0);
+      L.mat.uniforms.uHotCol.value.setRGB(0.9, 0.9, 0.95);
+    });
+    (this.plaqueMono.material as THREE.MeshBasicMaterial).opacity = clamp01((t - pa - 0.35) / 0.2);
+    (this.plaqueMono.material as THREE.MeshBasicMaterial).transparent = true;
+    this.plaquePlate.scale.set(1, easeOutExpo(clamp01((t - pa) / 0.35)), 1);
+    this.headings.clear();
+    if (!xrayShot) {
+      const conv = easeOutExpo(clamp01((t - (this.tSame + 0.1)) / 0.55));
+      const target = this.marker.clone().add(new THREE.Vector3(0, -1.8, 0));
+      [S.p.clone().add(new THREE.Vector3(0, 2.5, 0)), P.p.clone()].forEach((from, k) => {
+        const mid = from.clone().lerp(target, 0.5).add(new THREE.Vector3(0, k === 0 ? 3 : 1.5, 0));
+        this.headings.set(k, from, from.clone().lerp(mid, 0.66), target.clone().lerp(mid, 0.66), target, { alpha: 1.0 * conv, width: 2.2, reveal: conv, phase: k * 0.5, hue: 0, pulse: 1.6, speed: 0.9, taper: 0 });
+      });
+    }
+    this.headings.commit(t);
     // ---- grade: dawn grey
     const G = cin.grade;
     G.exposure = 1.05;
@@ -405,23 +462,26 @@ export class SeaShot {
     if (!xr) {
       if (sp.visible) callout(c, sp.x, sp.y, 26, sp.x - 120, sp.y - 90, 'VESSEL A · SAIL', `heading 071° · ${(4.2 + 0.1 * Math.sin(t)).toFixed(1)} kn`, aS * a, HUD.bone);
       if (pp.visible) callout(c, pp.x, pp.y, 22, pp.x + 110, pp.y - 70, 'VESSEL B · JET', `heading 074° · 262 kn`, aP * a, HUD.bone);
-      // same shore: both headings converge on one point
-      const sa = clamp01((t - this.tSame) / 0.35);
-      const so = cin.project(this.shore.clone().add(new THREE.Vector3(0, 3, 0)));
+      // the plaque is tracked by a thin frame bracket (the destination, locked)
+      const sa = clamp01((t - this.tSame - 0.3) / 0.3);
+      const so = cin.project(this.marker.clone().add(new THREE.Vector3(0, 0.6, 0)));
       if (sa > 0 && so.visible) {
         c.save();
         c.globalAlpha = sa * a;
-        c.setLineDash([4, 6]);
         c.strokeStyle = HUD.bone;
-        c.lineWidth = 1;
-        for (const q of [sp, pp]) {
+        c.lineWidth = 1.2;
+        const bw = 150;
+        const bh = 62;
+        for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
           c.beginPath();
-          c.moveTo(q.x, q.y);
-          c.lineTo(so.x, so.y);
+          c.moveTo(so.x + sx * bw, so.y + sy * (bh - 14));
+          c.lineTo(so.x + sx * bw, so.y + sy * bh);
+          c.lineTo(so.x + sx * (bw - 14), so.y + sy * bh);
           c.stroke();
         }
-        c.setLineDash([]);
-        callout(c, so.x, so.y, 14, so.x + 90, so.y - 60, 'SAME SHORE', 'destination: identical', sa * a, HUD.bone);
+        mono(c, 10, 500);
+        c.fillStyle = HUD.bone;
+        c.fillText('LOCK · 2 HEADINGS · 1 SHORE', so.x - bw, so.y - bh - 10);
         c.restore();
       }
     } else {

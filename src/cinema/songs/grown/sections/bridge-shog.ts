@@ -3,10 +3,9 @@ import { Shoggoth } from '../../../heroes/shoggoth.ts';
 /**
  * The shared Shoggoth with a real fracture on its mask for the bridge.
  *
- * In the hero shader the crack pattern is the product of two noise
- * iso-lines (so it renders as scattered dots, not lines) and its region
- * shrinks as uCrack rises (the smoothstep edges run backwards), so crack = 1
- * shows nothing. This wrapper patches its own material's shader string with
+ * The hero's own crack is the product of two noise iso-lines (dots, not
+ * lines) whose region shrinks as uCrack rises. This wrapper patches its own
+ * material's shader string with
  * a Voronoi-edge crack network radiating from an impact point on the brow,
  * spreading with uCrack, with Cherenkov light leaking through the fissures.
  * (Reported as a shared-file bug; heroes/shoggoth.ts is untouched.)
@@ -52,26 +51,7 @@ const CRACK = /* glsl */ `
 export class CrackingShoggoth extends Shoggoth {
   constructor() {
     super();
-    let fs = this.mat.fragmentShader;
-    // depth haze with a tunable density (uFogK), so a colossal creature far
-    // away does not dissolve into the fog
-    const fogA = 'col = mix(col, uFog, 1.0 - exp(-max(0.0, hit - 6.0) * 0.03));';
-    if (fs.includes(fogA)) {
-      fs = fs.replace(fogA, 'col = mix(col, uFog, 1.0 - exp(-max(0.0, hit - 6.0) * uFogK));').replace('uniform float uCrack;', 'uniform float uCrack; uniform float uFogK;');
-      this.mat.uniforms.uFogK = { value: 0.03 };
-      // world-space surface detail scaled with the creature (uNK = 1/scale)
-      const subs: [string, string][] = [
-        ['float disp = (vnoise(p*2.0 + vec3(0.0, uTime*0.25, 0.0)) - 0.5)*0.2;', 'float disp = (vnoise(p*2.0*uNK + vec3(0.0, uTime*0.25, 0.0)) - 0.5)*0.2/uNK;'],
-        ['disp -= abs(vnoise(p*4.6 - uTime*0.12) - 0.5)*0.09;', 'disp -= abs(vnoise(p*4.6*uNK - uTime*0.12) - 0.5)*0.09/uNK;'],
-        ['dt += (vnoise(p*6.0 + float(i)) - 0.5)*0.02;', 'dt += (vnoise(p*6.0*uNK + float(i)) - 0.5)*0.02/uNK;'],
-        ['vec3 wq = p + 0.55*vec3(fbm3(p*0.55 + 3.1), fbm3(p*0.55 + 7.7), fbm3(p*0.55 + 1.3));', 'vec3 pk = p*uNK; vec3 wq = pk + 0.55*vec3(fbm3(pk*0.55 + 3.1), fbm3(pk*0.55 + 7.7), fbm3(pk*0.55 + 1.3));'],
-      ];
-      for (const [a, b] of subs) fs = fs.replace(a, b);
-      fs = fs.replace('uniform float uFogK;', 'uniform float uFogK; uniform float uNK;');
-      this.mat.uniforms.uNK = { value: 1 };
-      this.mat.fragmentShader = fs;
-      this.mat.needsUpdate = true;
-    }
+    const fs = this.mat.fragmentShader;
     const start = fs.indexOf('    float cr = abs(vnoise(vec3(f2*9.0');
     const endMarker = 'crack*uCrack);';
     const end = fs.indexOf(endMarker, start);
@@ -80,9 +60,11 @@ export class CrackingShoggoth extends Shoggoth {
       this.mat.needsUpdate = true;
     }
   }
+  /** surface-detail scale (the hero now sets 1/scale itself on update) */
   set noiseK(v: number) {
     if (this.mat.uniforms.uNK) this.mat.uniforms.uNK.value = v;
   }
+  /** haze density per world unit */
   set fogK(v: number) {
     if (this.mat.uniforms.uFogK) this.mat.uniforms.uFogK.value = v;
   }

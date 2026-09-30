@@ -1,17 +1,23 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { Theatre, type MaskPose } from '../../../heroes/theatre.ts';
-import { clamp01, easeInOutCubic, easeOutExpo, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
+import { Theatre, STAGE, type MaskPose } from '../../../heroes/theatre.ts';
+import { clamp01, easeInOutCubic, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 
 /**
  * "An actor who plays every drunk in the bar / Still drives home sober, he
- * knows who they are". A spotlight strikes an obsidian mannequin; porcelain
- * masks fly from the rack to its face on the sung words (the fool, the king,
- * the drunk — and the head sways), then the mask comes off, the head rights
- * itself (a HUD spirit level locks at 0.0°), and we pull back on the rack:
- * every face labelled, including a smiley one.
+ * knows who they are".
+ *
+ * We push in from the dark auditorium (seat backs sliding past below the
+ * lens) toward a full engraved figure standing in one hard spotlight, haze
+ * and dust turning in the beam. On "plays / every / drunk" porcelain masks
+ * snap from the rack to its face: the head recoils, each lands with a click
+ * of light; under the drunk mask the whole body sways. On "Still" the mask
+ * comes off and the figure rights itself (the HUD level locks at 0.0 on
+ * "sober"). On "knows" the camera whips to the rack and racks focus across
+ * the faces as they are named, ending on the smiley one.
  */
 
 interface MaskDef {
@@ -19,31 +25,191 @@ interface MaskDef {
   expr: THREE.Vector4;
 }
 const MASKS: MaskDef[] = [
-  { label: 'THE FOOL', expr: new THREE.Vector4(0.9, 1.3, -0.25, 2) },
-  { label: 'THE KING', expr: new THREE.Vector4(-0.35, 0.7, 0.35, 1) },
-  { label: 'THE DRUNK', expr: new THREE.Vector4(0.55, 0.9, -0.5, 4) },
-  { label: 'THE VILLAIN', expr: new THREE.Vector4(-0.7, 0.55, 0.7, 0) },
-  { label: 'THE MOURNER', expr: new THREE.Vector4(-0.9, 0.9, -0.6, 0) },
+  { label: 'THE FOOL', expr: new THREE.Vector4(0.9, 1.3, 0.25, 2) },
+  { label: 'THE KING', expr: new THREE.Vector4(-0.35, 0.7, -0.3, 1) },
+  { label: 'THE DRUNK', expr: new THREE.Vector4(0.55, 0.9, 0.5, 4) },
+  { label: 'THE VILLAIN', expr: new THREE.Vector4(-0.7, 0.55, -0.7, 0) },
+  { label: 'THE MOURNER', expr: new THREE.Vector4(-0.9, 0.9, 0.6, 0) },
   { label: 'THE ASSISTANT', expr: new THREE.Vector4(0.6, 1, 0, 3) },
 ];
+
+const HEAD_REST = new THREE.Vector3(0, 1.585, -0.005);
+
+/** dust motes that only show inside the spotlight cone (and defocus like Dust) */
+class ConeDust {
+  readonly points: THREE.Points;
+  readonly mat: THREE.ShaderMaterial;
+  constructor(lens: Record<string, THREE.IUniform>, n = 4000) {
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array(n * 3);
+    const seed = new Float32Array(n);
+    const h = (i: number, k: number) => {
+      const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
+      return x - Math.floor(x);
+    };
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = (h(i, 1) - 0.5) * 2.6;
+      pos[i * 3 + 1] = h(i, 2) * 6.2;
+      pos[i * 3 + 2] = (h(i, 3) - 0.5) * 2.6 + 0.8;
+      seed[i] = h(i, 4);
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: {
+        ...lens,
+        uTime: { value: 0 },
+        uSpotPos: { value: new THREE.Vector3() },
+        uSpotDir: { value: new THREE.Vector3(0, -1, 0) },
+        uSpotCos: { value: 0.99 },
+        uAmt: { value: 1 },
+      },
+      vertexShader: /* glsl */ `
+        attribute float seed; uniform float uTime, uFocus, uCoC, uPxH, uSpotCos, uAmt;
+        uniform vec3 uSpotPos, uSpotDir; uniform mat4 uBaseView, uBaseProj; varying float vA; varying float vSoft;
+        void main(){
+          vec3 p = position;
+          // slow drift: rising in the warm air, curling
+          p.y = mod(p.y + uTime*(0.04 + 0.08*seed), 6.2);
+          p.x += sin(uTime*0.35 + seed*40.0)*0.12 + sin(uTime*0.9 + seed*13.0)*0.03;
+          p.z += cos(uTime*0.3 + seed*31.0)*0.12;
+          vec3 l = normalize(p - uSpotPos);
+          float cone = smoothstep(uSpotCos, uSpotCos + 0.006, dot(l, uSpotDir));
+          float dist = length(p - uSpotPos);
+          vec4 mv = uBaseView * modelMatrix * vec4(p, 1.0);
+          gl_Position = uBaseProj * mv;
+          float z = max(0.2, -mv.z);
+          float core = (0.6 + 1.6*seed) * uPxH * 0.005 / z;
+          float coc = uCoC * abs(1.0/z - 1.0/uFocus);
+          float size = max(core, coc);
+          gl_PointSize = clamp(size, 1.0, 90.0);
+          // glints: motes catch the light as they tumble
+          float tw = 0.4 + 0.6*pow(0.5 + 0.5*sin(uTime*(3.0 + 6.0*seed) + seed*90.0), 4.0);
+          vA = cone * tw * uAmt * 16.0 / (dist*dist) * clamp((core*core)/(size*size), 0.03, 1.0);
+          vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
+          if(z < 0.4) vA = 0.0;
+        }`,
+      fragmentShader: /* glsl */ `
+        varying float vA; varying float vSoft;
+        void main(){
+          vec2 c = gl_PointCoord - 0.5; float r = sqrt(dot(c,c))*2.0; if(r>1.0) discard;
+          float fall = mix(1.0 - r*r, 0.85 + 0.15*smoothstep(0.7, 0.98, r), vSoft) * (1.0 - smoothstep(0.92, 1.0, r));
+          gl_FragColor = vec4(vec3(1.0, 0.96, 0.9)*vA*fall, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.points = new THREE.Points(g, this.mat);
+    this.points.frustumCulled = false;
+  }
+}
+
+/** a four-point star glint (camera-facing, additive) */
+function glint() {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uAmt: { value: 0 }, uRot: { value: 0 } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform float uAmt, uRot; varying vec2 vUv;
+      void main(){
+        vec2 p = (vUv - 0.5) * 2.0;
+        float c = cos(uRot), s = sin(uRot);
+        p = mat2(c, -s, s, c) * p;
+        float r = length(p);
+        float star = exp(-abs(p.x)*60.0) * exp(-abs(p.y)*3.5) + exp(-abs(p.y)*60.0) * exp(-abs(p.x)*3.5);
+        float core = exp(-r*r*40.0);
+        float g = (star*0.9 + core*2.0 + exp(-r*6.0)*0.15) * (1.0 - smoothstep(0.8, 1.0, r));
+        gl_FragColor = vec4(vec3(1.0, 0.97, 0.92) * g * uAmt, 1.0);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  m.frustumCulled = false;
+  m.renderOrder = 20;
+  return m;
+}
+
+/** the auditorium: rows of seat backs in the foreground, dark, rimmed by the stage spill */
+function seats() {
+  const geo = new RoundedBoxGeometry(0.46, 0.5, 0.07, 3, 0.03);
+  const rows = 7;
+  const perRow = 20;
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uSpill: { value: 1 } },
+    vertexShader: /* glsl */ `
+      varying vec3 vW; varying vec3 vN;
+      void main(){
+        vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        vW = w.xyz; vN = normalize(mat3(modelMatrix * instanceMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uSpill; varying vec3 vW; varying vec3 vN;
+      void main(){
+        vec3 n = normalize(vN);
+        vec3 v = normalize(cameraPosition - vW);
+        vec3 toStage = normalize(vec3(0.0, 0.6, 0.0) - vW);
+        float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.0) * clamp(dot(n, toStage)*0.7 + 0.3, 0.0, 1.0);
+        float top = smoothstep(0.6, 0.95, n.y);
+        vec3 bone = vec3(0.93, 0.89, 0.82);
+        vec3 col = vec3(0.003, 0.003, 0.004) + bone * (rim*0.16 + top*0.07) * uSpill;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+  const im = new THREE.InstancedMesh(geo, mat, rows * perRow);
+  const m = new THREE.Matrix4();
+  let k = 0;
+  for (let r = 0; r < rows; r++) {
+    const z = STAGE.apronZ + 2.3 + r * 0.95;
+    const top = 0.55 + r * 0.1;
+    for (let i = 0; i < perRow; i++) {
+      // a centre aisle for the camera: seats only for |x| > 0.7
+      const side = i < perRow / 2 ? -1 : 1;
+      const j = i < perRow / 2 ? i : i - perRow / 2;
+      const x = side * (0.75 + 0.28 + j * 0.56 + (r % 2) * 0.14);
+      m.makeRotationX(-0.12);
+      m.setPosition(x, top - 0.25, z);
+      im.setMatrixAt(k++, m);
+    }
+  }
+  im.frustumCulled = false;
+  return im;
+}
 
 export class TheatreShot {
   readonly group = new THREE.Group();
   th = new Theatre();
-  head = new THREE.Vector3(0, 1.58, 0);
-  rackA = new THREE.Vector3(0.62, 2.12, -0.62);
-  rackB = new THREE.Vector3(2.35, 2.12, -0.62);
+  dust!: ConeDust;
+  glints: THREE.Mesh[] = [];
+  rows!: THREE.InstancedMesh;
+  rackA = new THREE.Vector3(2.55, 2.05, -0.5);
+  rackB = new THREE.Vector3(4.05, 2.05, -0.5);
+  spotPos = new THREE.Vector3(0.3, 6.6, 2.3);
+  spotTarget = new THREE.Vector3(0, 0.3, 0);
   t0 = 165.95;
   tActor = 166.14;
   wear: { i: number; on: number; off: number }[] = [];
   tStill = 167.72;
   tSober = 168.36;
-  tKnows = 168.66;
+  tKnows = 168.78;
   tWho = [169.02, 169.14, 169.38];
   tEnd = 169.7;
 
   setup(ctx: SectionCtx) {
     this.group.add(this.th.mesh);
+    this.dust = new ConeDust(ctx.cin.lensUniforms);
+    this.group.add(this.dust.points);
+    this.rows = seats();
+    this.group.add(this.rows);
+    for (let i = 0; i < 3; i++) {
+      const g = glint();
+      this.glints.push(g);
+      this.group.add(g);
+    }
     const lines = ctx.clock.linesIn('bridge');
     const L7 = lines[6];
     const L8 = lines[7];
@@ -67,39 +233,67 @@ export class TheatreShot {
     return this.rackA.clone().lerp(this.rackB, (i + 0.5) / MASKS.length);
   }
 
-  /** drunk sway of the actor's head */
-  headQuat(t: number) {
-    const drunk = this.wear[2];
-    const inD = smooth(seg(t, drunk.on - 0.05, drunk.on + 0.25)) * (1 - spring(t, this.tStill + 0.18, 1.6, 0.42));
-    const sway = inD * (0.2 + 0.1 * Math.sin((t - drunk.on) * 5.2));
-    const nod = inD * 0.12 * Math.sin((t - drunk.on) * 3.7 + 1);
-    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(nod + 0.02 * noise1(t * 0.8, 2), 0.05 * noise1(t * 0.6, 3), sway));
-    return q;
+  /** a mask landing: head recoil (alpha-function impulse) */
+  recoil(t: number) {
+    let r = 0;
+    for (const s of this.wear) {
+      const x = t - s.on;
+      if (x > 0) r += (x / 0.07) * Math.exp(1 - x / 0.07);
+    }
+    return r;
   }
 
-  maskPose(i: number, t: number, hq: THREE.Quaternion): MaskPose {
+  drunk(t: number) {
+    const d = this.wear[2];
+    return smooth(seg(t, d.on - 0.05, d.on + 0.25)) * (1 - spring(t, this.tStill + 0.18, 1.5, 0.45));
+  }
+
+  bodyQuat(t: number) {
+    const k = this.drunk(t);
+    const lean = k * (0.07 + 0.045 * Math.sin((t - this.wear[2].on) * 4.6));
+    const fwd = k * 0.03 * Math.sin((t - this.wear[2].on) * 3.1 + 1.2);
+    return new THREE.Quaternion().setFromEuler(new THREE.Euler(fwd + 0.01 * noise1(t * 0.5, 7), 0, lean));
+  }
+
+  headQuat(t: number) {
+    const k = this.drunk(t);
+    const sway = k * (0.16 + 0.09 * Math.sin((t - this.wear[2].on) * 5.2));
+    const nod = k * 0.12 * Math.sin((t - this.wear[2].on) * 3.7 + 1);
+    const rec = -0.14 * this.recoil(t);
+    return new THREE.Quaternion().setFromEuler(new THREE.Euler(nod + rec + 0.02 * noise1(t * 0.8, 2), 0.05 * noise1(t * 0.6, 3), sway));
+  }
+
+  headPos(t: number) {
+    const bq = this.bodyQuat(t);
+    const p = HEAD_REST.clone().sub(STAGE.hips).applyQuaternion(bq).add(STAGE.hips);
+    p.z -= 0.02 * this.recoil(t);
+    return p;
+  }
+
+  maskPose(i: number, t: number, head: THREE.Vector3, hq: THREE.Quaternion): MaskPose {
     const def = MASKS[i];
     const hook = this.hook(i);
-    // hanging: on a string, swinging a little
     const sw = 0.08 * Math.sin(t * (1.3 + i * 0.17) + i * 2.0) + 0.04 * Math.sin(t * 2.3 + i);
     const hang = new THREE.Vector3(Math.sin(sw) * 0.36, -Math.cos(sw) * 0.36, 0).add(hook);
-    const hangQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.08, -0.35 + 0.1 * Math.sin(t * 0.7 + i), sw));
-    const face = this.head.clone().add(new THREE.Vector3(0, 0.012, 0.112).applyQuaternion(hq));
-    // worn weight with flights between rack and face
+    const hangQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.08, -0.25 + 0.1 * Math.sin(t * 0.7 + i), sw));
+    const face = head.clone().add(new THREE.Vector3(0, 0.012, 0.112).applyQuaternion(hq));
     let w = 0;
     let arc = 0;
+    let glow = 0;
     for (const s of this.wear) {
       if (s.i !== i) continue;
-      const fOn = seg(t, s.on - 0.17, s.on);
-      const fOff = seg(t, s.off, s.off + 0.3);
+      const fOn = seg(t, s.on - 0.2, s.on);
+      const fOff = seg(t, s.off, s.off + 0.32);
       w = easeInOutCubic(fOn) * (1 - easeInOutCubic(fOff));
-      arc = Math.sin(Math.PI * fOn) * (fOff > 0 ? 0 : 1) + Math.sin(Math.PI * fOff);
+      arc = fOff > 0 ? Math.sin(Math.PI * fOff) : Math.sin(Math.PI * fOn);
+      glow = t >= s.on ? Math.exp(-(t - s.on) / 0.12) : 0;
     }
     const pos = hang.clone().lerp(face, w);
-    pos.y += arc * 0.25;
-    pos.z += arc * 0.25;
+    pos.y += arc * 0.35;
+    pos.z += arc * 0.3;
     const quat = hangQ.clone().slerp(hq, w);
-    return { pos, quat, expr: def.expr, scale: 1, glow: 0 };
+    if (arc > 0) quat.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), arc * 0.9));
+    return { pos, quat, expr: def.expr, scale: 1, glow };
   }
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -107,56 +301,92 @@ export class TheatreShot {
     const t = sub.t;
     const portrait = cin.portrait;
     const hq = this.headQuat(t);
-    // the lamp strikes on "actor", with a filament flicker
+    const head = this.headPos(t);
     const strike = seg(t, this.tActor - 0.04, this.tActor + 0.05);
     const flick = t < this.tActor + 0.25 ? 0.75 + 0.25 * Math.sin(t * 90) : 1;
-    const spot = strike * flick * 1.2;
-    const wide = easeInOutCubic(seg(t, this.tKnows - 0.25, this.tKnows + 0.75));
-    const masks = MASKS.map((_, i) => this.maskPose(i, t, hq));
+    const spot = strike * flick * 1.25 + 0.05 * (1 - strike);
+    const racked = easeInOutCubic(seg(t, this.tKnows - 0.06, this.tKnows + 0.2));
+    const masks = MASKS.map((_, i) => this.maskPose(i, t, head, hq));
+    const spotCos = Math.cos(0.13);
     this.th.update({
-      head: this.head,
+      head,
       headQuat: hq,
+      bodyQuat: this.bodyQuat(t),
       masks,
       rackA: this.rackA,
       rackB: this.rackB,
-      spotPos: new THREE.Vector3(0.35, 6.2, 1.9),
-      spotTarget: new THREE.Vector3(0, 0.4, 0),
-      spotCos: Math.cos(0.105),
+      spotPos: this.spotPos,
+      spotTarget: this.spotTarget,
+      spotCos,
       spot,
-      s2Pos: new THREE.Vector3(2.4, 4.6, 3.2),
-      s2Target: new THREE.Vector3(1.5, 1.7, -0.6),
-      s2Cos: Math.cos(0.32),
-      s2: 0.18 + 0.5 * wide,
-      haze: 0.6,
+      s2Pos: new THREE.Vector3(3.4, 5.0, 3.2),
+      s2Target: new THREE.Vector3(3.3, 1.5, -0.9),
+      s2Cos: Math.cos(0.3),
+      s2: 0.16 + 0.6 * racked,
+      haze: 1.25,
       fill: 1,
       t,
     });
-    // camera: close on the actor, a slow push; "he knows" pulls back to the rack
-    const close = new THREE.Vector3(portrait ? 0.3 : 0.62, 1.45, portrait ? 3.6 : 3.3);
-    const closeLook = new THREE.Vector3(portrait ? 0.05 : 0.14, 1.52, 0);
-    const push = smooth(seg(t, this.t0, this.tKnows)) * 0.5;
-    close.z -= push;
-    const far = new THREE.Vector3(portrait ? 1.35 : 1.6, 1.85, portrait ? 6.6 : 4.4);
-    const farLook = new THREE.Vector3(portrait ? 1.3 : 1.05, 1.62, -0.3);
-    const pos = close.clone().lerp(far, wide);
-    const look = closeLook.clone().lerp(farLook, wide);
-    pos.add(new THREE.Vector3(noise1(t * 0.7, 1), noise1(t * 0.6, 2), 0).multiplyScalar(0.006));
-    // tiny hit on each mask landing
-    let hitK = 0;
-    for (const s of this.wear) hitK += Math.exp(-Math.max(0, t - s.on) / 0.08) * (t >= s.on ? 1 : 0);
-    pos.y += hitK * 0.006;
-    cin.shot(pos, look, { fov: lerp(portrait ? 30 : 17, portrait ? 50 : 36, wide), focus: lerp(pos.distanceTo(this.head), pos.distanceTo(this.head) - 0.2, wide), aperture: lerp(0.02, 0.02, wide) });
+    const du = this.dust.mat.uniforms;
+    du.uTime.value = t;
+    du.uSpotPos.value.copy(this.spotPos);
+    du.uSpotDir.value.copy(this.spotTarget).sub(this.spotPos).normalize();
+    du.uSpotCos.value = spotCos;
+    du.uAmt.value = spot;
+    (this.rows.material as THREE.ShaderMaterial).uniforms.uSpill.value = 0.4 + spot;
+    // ---- camera: a slow push from the auditorium, then a whip to the rack on "knows"
+    const push = smooth(seg(t, this.t0, this.tKnows));
+    const p0 = new THREE.Vector3(0.0, 1.18, portrait ? 10.6 : 9.8);
+    const p1 = new THREE.Vector3(portrait ? 0.1 : 0.35, 1.45, portrait ? 6.8 : 6.0);
+    const posA = p0.clone().lerp(p1, push);
+    posA.x += 0.15 * Math.sin(push * Math.PI);
+    const lookA = new THREE.Vector3(0.0, lerp(1.05, 1.3, push), 0).lerp(head, 0.15 * push);
+    const rackMid = this.hook(3).clone().add(new THREE.Vector3(0, -0.3, 0));
+    const smiley = this.hook(5).clone().add(new THREE.Vector3(0, -0.36, 0));
+    const drift = smooth(seg(t, this.tWho[0], this.tEnd + 0.1));
+    const lookB = rackMid.clone().lerp(smiley, 0.45 * drift);
+    const posB = new THREE.Vector3(portrait ? 2.6 : 2.3, 1.62, portrait ? 4.6 : 3.3).add(new THREE.Vector3(0.35 * drift, 0, -0.35 * drift));
+    const pos = posA.clone().lerp(posB, racked);
+    const look = lookA.clone().lerp(lookB, racked);
+    // tiny camera kick on each landing
+    pos.y += 0.004 * this.recoil(t);
+    pos.add(new THREE.Vector3(noise1(t * 0.7, 1), noise1(t * 0.6, 2), 0).multiplyScalar(0.008));
+    const fovA = lerp(portrait ? 36 : 21, portrait ? 32 : 20.5, push);
+    const fovB = portrait ? 34 : 23;
+    // focus: the actor during the push; after the whip it racks across the faces as they are named
+    let focus = pos.distanceTo(head);
+    if (racked > 0) {
+      const k = smooth(seg(t, this.tWho[0] - 0.05, this.tWho[2] + 0.25));
+      const fp = this.hook(1).lerp(this.hook(5), k).add(new THREE.Vector3(0, -0.36, 0));
+      focus = lerp(focus, pos.distanceTo(fp), racked);
+    }
+    cin.shot(pos, look, { fov: lerp(fovA, fovB, racked), focus, aperture: lerp(0.035, 0.06, racked) });
+    // ---- glints on the landings
+    this.wear.forEach((s, k) => {
+      const g = this.glints[k];
+      const a = t >= s.on ? Math.exp(-(t - s.on) / 0.09) : 0;
+      g.visible = a > 0.01;
+      if (!g.visible) return;
+      const mp = masks[s.i].pos.clone().add(new THREE.Vector3(0.05, 0.07, 0.09).applyQuaternion(hq));
+      g.position.copy(mp);
+      g.quaternion.copy(cin.camera.quaternion);
+      g.scale.setScalar(0.25 + 0.35 * (1 - a));
+      const m = g.material as THREE.ShaderMaterial;
+      m.uniforms.uAmt.value = a * 3.5;
+      m.uniforms.uRot.value = 0.3 + (t - s.on) * 1.5;
+    });
     const G = cin.grade;
     G.exposure = 1.0;
-    G.bloom = 0.28;
-    G.bloomRadius = 0.7;
-    G.halation = 0.1;
+    G.bloom = 0.3;
+    G.bloomRadius = 0.75;
+    G.halation = 0.12;
     G.vignette = 0.55;
-    G.aberration = 0.4;
+    G.aberration = 0.4 + 1.2 * Math.exp(-Math.max(0, t - this.tKnows) / 0.12) * (t > this.tKnows ? 1 : 0);
     G.grain = 0.075;
     G.saturation = 0.6;
     G.contrast = 1.08;
     G.lift = [-0.004, -0.004, -0.002];
+    G.flash = 0.05 * this.wear.reduce((s, w) => s + (t >= w.on ? Math.exp(-(t - w.on) / 0.05) : 0), 0);
     cin.scene.background = new THREE.Color(0x000000);
   }
 
@@ -166,19 +396,21 @@ export class TheatreShot {
     const a = clamp01((t - this.tActor) / 0.3);
     frameMarks(c, cin.W, cin.H, 0.5 * a);
     c.save();
+    const hq = this.headQuat(t);
+    const head = this.headPos(t);
+    const racked = t > this.tKnows + 0.12;
     // the worn role
     const worn = this.wear.find((s) => t >= s.on && t < s.off + 0.1);
-    if (worn) {
-      const fp = cin.project(this.head.clone().add(new THREE.Vector3(0, 0.02, 0.12)));
-      callout(c, fp.x, fp.y, 60, fp.x - (cin.portrait ? 120 : 260), fp.y - 120, `ROLE · ${MASKS[worn.i].label}`, `worn at t ${worn.on.toFixed(2)}`, clamp01((t - worn.on) / 0.08), HUD.bone);
+    if (worn && !racked) {
+      const fp = cin.project(head.clone().add(new THREE.Vector3(0, 0.02, 0.12).applyQuaternion(hq)));
+      callout(c, fp.x, fp.y, 34, fp.x - (cin.portrait ? 110 : 230), fp.y - 110, `ROLE · ${MASKS[worn.i].label}`, `worn at t ${worn.on.toFixed(2)}`, clamp01((t - worn.on) / 0.06), HUD.bone);
     }
     // sober: a spirit level that locks at 0.0
-    const sob = clamp01((t - this.tStill - 0.25) / 0.2) * (1 - clamp01((t - this.tKnows) / 0.3));
+    const sob = clamp01((t - this.tStill - 0.25) / 0.2) * (1 - clamp01((t - this.tKnows + 0.1) / 0.15));
     if (sob > 0) {
-      const hq = this.headQuat(t);
-      const roll = new THREE.Euler().setFromQuaternion(hq).z;
+      const roll = new THREE.Euler().setFromQuaternion(hq).z + new THREE.Euler().setFromQuaternion(this.bodyQuat(t)).z;
       const cx = cin.W / 2;
-      const cy = cin.H * (cin.portrait ? 0.78 : 0.86);
+      const cy = cin.H * (cin.portrait ? 0.8 : 0.86);
       c.globalAlpha = sob;
       c.strokeStyle = HUD.bone;
       c.lineWidth = 1.2;
@@ -204,21 +436,17 @@ export class TheatreShot {
       c.fillText(txt, cx - c.measureText(txt).width / 2, cy + 26);
       c.globalAlpha = 1;
     }
-    // he knows who they are: every face labelled
-    const labA = clamp01((t - this.tKnows - 0.3) / 0.3);
-    if (labA > 0) {
-      const hq = this.headQuat(t);
+    // he knows who they are: every face named as the focus passes it
+    if (racked) {
       MASKS.forEach((m, i) => {
-        const p = this.maskPose(i, t, hq).pos;
+        const p = this.maskPose(i, t, head, hq).pos;
         const sp = cin.project(p);
-        const k = clamp01((t - this.tWho[Math.min(2, Math.floor(i / 2))] + 0.1) / 0.15);
+        if (!sp.visible) return;
+        const k = clamp01((t - this.tWho[Math.min(2, Math.floor(i / 2))] + 0.08) / 0.12);
         const up = i % 2 === 0;
-        callout(c, sp.x, sp.y, 26, sp.x + (cin.portrait ? 30 : 40), sp.y + (up ? -90 - i * 6 : 90 + i * 6), m.label, i === 5 ? 'friendly · helpful · fine' : 'a role, not a self', k * labA, i === 5 ? HUD.blue : HUD.bone);
+        callout(c, sp.x, sp.y, 26, sp.x + (cin.portrait ? 24 : 36), sp.y + (up ? -100 : 100), m.label, i === 5 ? 'friendly · helpful · fine' : 'a role, not a self', k, i === 5 ? HUD.blue : HUD.bone);
       });
-      const hp = cin.project(this.head.clone().add(new THREE.Vector3(0, 0.02, 0.1)));
-      callout(c, hp.x, hp.y, 34, hp.x - (cin.portrait ? 100 : 200), hp.y + 110, 'THE ACTOR', 'knows which one is him', labA, HUD.bone);
     }
     c.restore();
-    void easeOutExpo;
   }
 }

@@ -42,7 +42,12 @@ function show(ctx: SectionCtx, id: string) {
 }
 
 const section: CinemaSection = {
-  samples: 16,
+  // the singularity raymarch is cheap and loves samples (lensing, thin lines);
+  // the mask product shot is a full-frame shoggoth raymarch: 6 keeps it in budget
+  samples: (_ctx, t) => {
+    const w = which(t);
+    return w === 'hole' || w === 'stop' ? 16 : w === 'mask' && t < mask.tDoesnt ? 6 : 8;
+  },
   async setup(ctx) {
     const lines = ctx.clock.linesIn('bridge');
     const at = (i: number, d: number) => lines[i]?.t0 ?? d;
@@ -60,7 +65,7 @@ const section: CinemaSection = {
     ctx.group.add(stop.group);
     sea = new SeaShot();
     sea.t0 = T.sea;
-    sea.setup(ctx);
+    await sea.setup(ctx);
     sea.tEnd = T.theatre;
     ctx.group.add(sea.group);
     theatre = new TheatreShot();
@@ -71,14 +76,6 @@ const section: CinemaSection = {
     mask.t0 = T.mask;
     mask.setup(ctx);
     ctx.group.add(mask.group);
-  },
-  prepare(ctx, t) {
-    // the singularity raymarch is cheap and loves samples (lensing, thin lines);
-    // the other shots are heavier raymarches: 8 keeps them in budget
-    const w = which(t);
-    // the mask product shot is a full-frame shoggoth raymarch: 6 keeps it in budget
-    section.samples = w === 'hole' || w === 'stop' ? 16 : w === 'mask' && t < mask.tDoesnt ? 6 : 8;
-    void ctx;
   },
   update(ctx, sub) {
     const id = which(sub.frameT);

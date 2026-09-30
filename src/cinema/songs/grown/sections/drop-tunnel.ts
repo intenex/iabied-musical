@@ -126,8 +126,9 @@ export class TypeTunnel {
       // collapse: every row funnels toward the axis
       const cl = P.collapse;
       if (cl > 0) {
-        across.x *= 1 - cl;
-        across.y *= 1 - cl;
+        const k = Math.pow(cl, 1.6);
+        across.x *= 1 - k;
+        across.y *= 1 - k;
       }
       // local origin: the row's reading start, centred on its letter height
       pos.copy(across).addScaledVector(by, -0.5 * size);
@@ -135,7 +136,7 @@ export class TypeTunnel {
       const zStart = r.surface === 'R' ? -(r.length * size - this.behind) + off : this.behind + off;
       pos.z = zStart + (cl > 0 ? P.collapseZ * cl * cl * 0.0 : 0);
       m.makeBasis(bx, by, bz);
-      const s = size * (1 - 0.92 * cl);
+      const s = size * (1 - 0.9 * Math.pow(cl, 2.2));
       m.scale(new THREE.Vector3(s, s, s * (1 + 0.8 * o)));
       if (o > 0) {
         const tumble = new THREE.Matrix4().makeRotationAxis(bx, o * o * ((r.seed % 2) * 2 - 1) * 0.5);
@@ -145,8 +146,10 @@ export class TypeTunnel {
       if (cl > 0) {
         // squeeze depth toward the far point: z' = zc + (z - zc) * (1 - cl)
         const zc = P.collapseZ;
-        const sq = new THREE.Matrix4().makeTranslation(0, 0, zc).multiply(new THREE.Matrix4().makeScale(1, 1, 1 - 0.85 * cl)).multiply(new THREE.Matrix4().makeTranslation(0, 0, -zc));
+        const sq = new THREE.Matrix4().makeTranslation(0, 0, zc).multiply(new THREE.Matrix4().makeScale(1, 1, 1 - 0.9 * Math.pow(cl, 1.4))).multiply(new THREE.Matrix4().makeTranslation(0, 0, -zc));
         m.premultiply(sq);
+        // and the whole corridor wrings itself into a vortex as it folds
+        m.premultiply(new THREE.Matrix4().makeRotationZ(cl * 3.4 * (r.slot % 2 ? 1 : 0.75)));
       }
       r.mesh.matrix.copy(m);
       r.mesh.matrixWorldNeedsUpdate = true;
