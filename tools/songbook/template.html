@@ -1,0 +1,179 @@
+<title>IABIED Songbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..600&family=Martian+Mono:wdth,wght@75..100,300..600&display=swap">
+<style>
+/* Layout: one reading column of song "sheets" on printer's stock, an act-grouped index up top.
+   Paper (humanity) in light, night stock in dark; Cherenkov blue marks every action. */
+:root {
+  --paper: #ECE6D8;
+  --sheet: #F3EEE3;
+  --ink: #17150F;
+  --dim: #6D675B;
+  --rule: rgba(23, 21, 15, 0.16);
+  --accent: #1B46E0;
+  --accent-soft: rgba(27, 70, 224, 0.1);
+  --warn: #C8281E;
+  --display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --mono: 'Martian Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #06080D; --sheet: #0D121C; --ink: #E7E2D5; --dim: #8A92A1;
+    --rule: rgba(231, 226, 213, 0.14); --accent: #7FA8FF; --accent-soft: rgba(127, 168, 255, 0.12); --warn: #FF6A5E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #06080D; --sheet: #0D121C; --ink: #E7E2D5; --dim: #8A92A1;
+  --rule: rgba(231, 226, 213, 0.14); --accent: #7FA8FF; --accent-soft: rgba(127, 168, 255, 0.12); --warn: #FF6A5E;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font-family: var(--display); font-size: 17px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 780px; margin: 0 auto; padding-inline: 18px; padding-block: 28px 80px; }
+a { color: var(--accent); }
+.kicker, .fl, .num, .count, .meta, .act h3, .ix, .top, th { font-family: var(--mono); }
+.kicker { font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--dim); }
+h1 { font-weight: 300; font-size: clamp(44px, 11vw, 76px); line-height: 0.95; letter-spacing: -0.02em; margin: 14px 0 12px; font-variation-settings: 'opsz' 144; text-wrap: balance; }
+h1 em { font-style: italic; font-weight: 500; color: var(--accent); }
+.lede { font-size: 19px; max-width: 60ch; margin: 0 0 18px; }
+.live { display: inline-flex; gap: 8px; align-items: center; font-family: var(--mono); font-size: 13px; padding: 9px 12px; border: 1.5px solid var(--accent); border-radius: 3px; text-decoration: none; overflow-wrap: anywhere; }
+.live .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); flex: none; }
+.panel { margin-top: 30px; padding-top: 18px; border-top: 1px solid var(--rule); }
+.panel h2 { font-size: 26px; font-weight: 400; margin: 0 0 10px; text-wrap: balance; }
+.tips { margin: 0; padding-left: 1.2em; }
+.tips li { margin: 6px 0; max-width: 64ch; }
+.tips code { font-family: var(--mono); font-size: 0.8em; background: var(--accent-soft); padding: 1px 5px; border-radius: 3px; }
+.tablewrap { overflow-x: auto; margin-top: 8px; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 15px; }
+th { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); text-align: left; font-weight: 400; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--rule); }
+td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+td b { font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; font-weight: 500; }
+.index { display: grid; gap: 16px; margin-top: 10px; }
+.act h3 { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); font-weight: 400; margin: 0 0 6px; }
+.act nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 4px 16px; }
+.act a { display: flex; gap: 10px; align-items: baseline; padding: 6px 0; color: var(--ink); text-decoration: none; border-bottom: 1px dashed var(--rule); min-width: 0; }
+.act a:hover, .act a:focus-visible { color: var(--accent); }
+.ix { font-size: 11px; color: var(--accent); flex: none; }
+.song { margin-top: 44px; padding: 26px 22px 20px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 2px; scroll-margin-top: 16px; }
+.song-h { display: flex; gap: 14px; align-items: flex-start; }
+.num { font-size: 12px; letter-spacing: 0.1em; color: var(--accent); padding-top: 12px; flex: none; }
+.song-t { min-width: 0; }
+.song h2 { font-size: clamp(30px, 7vw, 42px); font-weight: 400; line-height: 1.02; margin: 0 0 8px; font-variation-settings: 'opsz' 96; text-wrap: balance; }
+.meta { font-size: 11.5px; line-height: 1.6; color: var(--dim); margin: 0; letter-spacing: 0.02em; }
+.meta b { font-weight: 500; color: var(--ink); }
+.persona { color: var(--accent); margin-top: 4px; }
+.hook { margin: 18px 0 6px; padding-left: 14px; border-left: 3px solid var(--accent); font-style: italic; font-size: 20px; line-height: 1.4; }
+.lands { margin: 12px 0 4px; }
+.lands summary { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); cursor: pointer; padding: 6px 0; }
+.lands ul { margin: 6px 0 0; padding-left: 1.1em; font-size: 15.5px; }
+.lands li { margin: 5px 0; }
+.field { margin-top: 18px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.half { min-width: 0; }
+.fh { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+.fl { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; }
+.count { font-size: 10.5px; color: var(--dim); font-variant-numeric: tabular-nums; }
+.copy { margin-left: auto; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em; color: var(--accent); background: transparent; border: 1.5px solid var(--accent); border-radius: 3px; padding: 7px 11px; cursor: pointer; min-height: 36px; }
+.copy:hover { background: var(--accent-soft); }
+.copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.copy.done { background: var(--accent); color: var(--sheet); }
+.box { margin: 0; font-family: var(--mono); font-size: 13px; line-height: 1.65; padding: 12px 14px; background: var(--paper); border: 1px solid var(--rule); border-radius: 2px; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.box.small { font-size: 12.5px; }
+.box.plain { user-select: text; -webkit-user-select: text; font-family: var(--display); font-size: 14.5px; }
+.lyrics { margin: 0; white-space: pre-wrap; font-family: var(--display); font-size: 16.5px; line-height: 1.55; padding: 14px 16px; background: var(--paper); border: 1px solid var(--rule); border-radius: 2px; overflow-wrap: anywhere; display: flex; flex-direction: column; }
+.lyrics .tag { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--accent); margin-top: 4px; }
+.lyrics .bk { color: var(--dim); font-style: italic; }
+.lyrics .gap { height: 0.7em; }
+.raw { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.top { display: inline-block; margin-top: 16px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); text-decoration: none; }
+.top:hover { color: var(--accent); }
+.foot { margin-top: 48px; font-size: 14px; color: var(--dim); }
+@media (max-width: 560px) {
+  .two { grid-template-columns: 1fr; }
+  .song { padding: 22px 16px 18px; }
+  .song-h { flex-direction: column; gap: 2px; }
+  .num { padding-top: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .copy { transition: background 0.15s, color 0.15s; }
+}
+</style>
+
+<div class="wrap" id="top">
+  <div class="kicker">If Anyone Builds It, Everyone Dies · The Interactive Musical</div>
+  <h1>The <em>Songbook</em></h1>
+  <p class="lede">All {{COUNT}} songs, with lyrics and the exact Suno prompts. Tap a button to copy a field, then paste it into Suno’s Custom mode.</p>
+  <a class="live" href="https://iabied-musical.vercel.app" target="_blank" rel="noopener"><span class="dot"></span>Live site: iabied-musical.vercel.app</a>
+
+  <div class="panel">
+    <h2>Before you generate</h2>
+    <ol class="tips">
+      <li>Use <b>Custom</b> mode. Paste <b>Style of Music</b> and <b>Lyrics</b> exactly as written.</li>
+      <li>Paste <b>Exclude Styles</b> into the exclude field under More Options, then set the sliders from <b>Settings</b>.</li>
+      <li>Generate 4–8 takes. Pick for the hook first, then diction. The lyrics carry the argument, so reject a take that mumbles a key line.</li>
+      <li>When a take nails a character’s voice, save it as a <b>Persona</b> and reuse it for that character (see the cast below).</li>
+      <li>Numbers are written as words on purpose. <code>[brackets]</code> are directions and aren’t sung. <code>(parentheses)</code> are backing vocals.</li>
+      <li>If a take runs long, drop a verse rather than a chorus. If it cuts off, use <b>Extend</b> from the last good section.</li>
+    </ol>
+  </div>
+
+  <div class="panel">
+    <h2>The cast</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>Persona</th><th>Voice</th><th>Create it in</th><th>Reuse in</th></tr></thead>
+        <tbody>
+          <tr><td><b>NARRATOR</b></td><td>Clear, powerful female lead with warm grit</td><td>No. 01 Easy Call</td><td>13, 18, 19</td></tr>
+          <tr><td><b>SABLE</b></td><td>Intimate, breathy, unnervingly calm</td><td>No. 10 Sixteen Hours</td><td>05 (Mink), 11</td></tr>
+          <tr><td><b>SKEPTIC</b></td><td>Charming, confident baritone</td><td>No. 08 Point a Stick</td><td>07, 09, 15</td></tr>
+          <tr><td><b>SISTER</b></td><td>Fierce mezzo</td><td>No. 15 Lead Into Gold</td><td>06, 19</td></tr>
+          <tr><td><b>CHORUS</b></td><td>Gospel choir, gang vocals, crowd</td><td>—</td><td>02, 07, 18, 19</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Running order</h2>
+    <div class="index">{{INDEX}}</div>
+  </div>
+
+  {{SONGS}}
+
+  <p class="foot">Based on the book by Eliezer Yudkowsky and Nate Soares. Start with No. 03: its code music video is already built and will re-sync to your take.</p>
+</div>
+
+<script>
+(function () {
+  function fallbackSelect(el) {
+    try {
+      if (el.tagName === 'TEXTAREA') {
+        el.style.position = 'fixed'; el.style.left = '0'; el.style.top = '0'; el.style.opacity = '0';
+        el.focus(); el.select();
+        document.execCommand && document.execCommand('copy');
+        el.style.position = ''; el.style.left = ''; el.style.top = '';
+      } else {
+        var r = document.createRange(); r.selectNodeContents(el);
+        var s = window.getSelection(); s.removeAllRanges(); s.addRange(r);
+        document.execCommand && document.execCommand('copy');
+      }
+    } catch (e) {}
+  }
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest && ev.target.closest('.copy');
+    if (!btn) return;
+    var el = document.getElementById(btn.getAttribute('data-copy'));
+    if (!el) return;
+    var text = el.tagName === 'TEXTAREA' ? el.value : el.textContent;
+    var label = btn.textContent;
+    function ok() { btn.textContent = 'Copied'; btn.classList.add('done'); setTimeout(function () { btn.textContent = label; btn.classList.remove('done'); }, 1400); }
+    function fail() { fallbackSelect(el); btn.textContent = 'Selected: press copy'; setTimeout(function () { btn.textContent = label; }, 2200); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, fail);
+      else fail();
+    } catch (e) { fail(); }
+  });
+})();
+</script>
