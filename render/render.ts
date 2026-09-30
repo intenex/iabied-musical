@@ -32,7 +32,8 @@ const crf = args.get('crf') ?? '23';
 const extra = `&grain=${args.get('grain') ?? '0.6'}`;
 const maxrate = args.get('maxrate');
 const out = resolve(args.get('out') ?? `out/${video}_${w}x${h}.mp4`);
-const audio = resolve(args.get('audio') ?? `public/audio/${video}.scratch.m4a`);
+// the real take once there is one, else the scratch track
+const audio = resolve(args.get('audio') ?? [`public/audio/${video}.m4a`, `public/audio/${video}.scratch.m4a`].find((p) => existsSync(p))!);
 const tmp = resolve(`out/.tmp_${video}_${w}x${h}`);
 mkdirSync(dirname(out), { recursive: true });
 mkdirSync(tmp, { recursive: true });
