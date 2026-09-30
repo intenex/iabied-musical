@@ -1,27 +1,526 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
-import { text3d, type Text3D } from '../../../kit/text3d.ts';
-import { HUD, mono } from '../../../hud.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import { Atmosphere } from '../../../atmosphere.ts';
+import { Dust } from '../../../dust.ts';
+import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { Terrain, Needles, Trail, Racks, GlyphRain, descentPath, pathAt, lossH } from '../../../heroes/losscape.ts';
+import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 
-// PLACEHOLDER — replaced by the section build (see docs/storyboard-03.md)
-let label: Text3D;
+/**
+ * PRE-CHORUS 1: THE LOSS LANDSCAPE. One terrain, seven shots:
+ *  needles (every weight a little bigger / smaller) -> the nudge (chase the
+ *  bead) -> again, again, again (jump cuts, the surface flattening) -> text
+ *  rain (trillions of words) -> the data centre (hundreds of millions) ->
+ *  skimming the numbers (nobody reads them) -> and then... (only the bead).
+ * The last frame hands the bead to the chorus, framed the same way.
+ */
 
+interface Times {
+  D0: number;
+  end: number;
+  ew: number;
+  weight: number;
+  big: number;
+  bigger: number;
+  eo: number;
+  one: number;
+  small: number;
+  smaller: number;
+  nudge: number[];
+  again: number[];
+  tril: number[];
+  hund: number[];
+  nob1: number[];
+  nob2: number[];
+  talk: number;
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, '').trim();
+
+function timesFor(ctx: SectionCtx): Times {
+  const c = ctx.clock;
+  const sec = c.sec(ctx.id);
+  const D0 = c.T(sec.bar);
+  const end = c.T(sec.bar + sec.bars);
+  const L = c.linesIn(ctx.id);
+  const f = (s: string) => L.find((l) => norm(l.text).startsWith(s));
+  const ws = (s: string, fb: number[]) => f(s)?.words.map((w) => w.t0) ?? fb;
+  const bar = (k: number) => c.T(sec.bar + k);
+  const ew = ws('every weight', [bar(0.25), bar(0.5)]);
+  const big = ws('a little bigger', [bar(0.75), bar(0.8), bar(0.95)]);
+  const eo = ws('every one', [bar(1.25), bar(1.5)]);
+  const small = ws('a little smaller', [bar(1.75), bar(1.8), bar(1.95)]);
+  const nextCh = c.score.sections[c.score.sections.indexOf(sec) + 1];
+  const talkL = nextCh ? c.linesIn(nextCh.id)[0] : undefined;
+  return {
+    D0,
+    end,
+    ew: ew[0],
+    weight: ew[1],
+    big: big[0],
+    bigger: big[big.length - 1],
+    eo: eo[0],
+    one: eo[1],
+    small: small[0],
+    smaller: small[small.length - 1],
+    nudge: ws('nudge it', [2.25, 2.4, 2.5, 2.7, 2.9].map(bar)),
+    again: ws('do it again', [3.3, 3.37, 3.45, 3.5, 3.6, 3.7, 3.8].map(bar)),
+    tril: ws('trillions', [4.05, 4.3, 4.5, 4.7, 4.85, 5.0].map(bar)),
+    hund: ws('hundreds', [5.05, 5.25, 5.4, 5.55, 5.65].map(bar)),
+    nob1: ws('nobody reads', [6.2, 6.6, 6.75, 6.9].map(bar)),
+    nob2: ws('nobody could', [7.0, 7.25, 7.4, 7.5].map(bar)),
+    talk: talkL && norm(talkL.text).startsWith('it talks') ? talkL.t0 : end,
+  };
+}
+
+// ---------------------------------------------------------------- world
+interface World {
+  root: THREE.Group;
+  atmo: Atmosphere;
+  dust: Dust;
+  terrain: Terrain;
+  needles: Needles;
+  trail: Trail;
+  racks: Racks;
+  rain: GlyphRain;
+  path: Float32Array;
+  bead: THREE.Mesh;
+  halo: THREE.Mesh;
+  picks: THREE.Vector2[];
+}
+
+let world: World | null = null;
+let TT: Times | null = null;
+
+function haloMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(0.25, 0.5, 1.2) }, uAmt: { value: 1 }, uStreak: { value: 0.5 } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.0,0.0,0.0,1.0); mv.xy += position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: /* glsl */ `uniform vec3 uColor; uniform float uAmt; uniform float uStreak; varying vec2 vUv;
+      void main(){ vec2 q = (vUv - 0.5)*2.0; float r = length(q);
+        float g = exp(-r*r*90.0)*0.4 + exp(-r*120.0)*3.0 + exp(-r*r*12.0)*0.04;
+        float st = exp(-abs(q.y)*260.0) * exp(-abs(q.x)*2.2) * uStreak;
+        gl_FragColor = vec4(uColor * (g + st) * uAmt * (1.0 - smoothstep(0.9, 1.0, max(r, abs(q.x)))), 1.0); }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+}
+
+function build(ctx: SectionCtx): World {
+  const root = new THREE.Group();
+  const atmo = new Atmosphere();
+  const au = atmo.mat.uniforms;
+  au.uTop.value.setRGB(0.003, 0.004, 0.007);
+  au.uBottom.value.setRGB(0.0006, 0.0008, 0.0015);
+  au.uGlowCol.value.setRGB(0.003, 0.006, 0.014);
+  au.uGlowDir.value.set(0.4, 0.12, -1).normalize();
+  au.uMurk.value = 0.6;
+  root.add(atmo.mesh);
+  const dust = new Dust(ctx.cin.lensUniforms, 2400, new THREE.Vector3(40, 14, 40));
+  dust.mat.uniforms.uAmt.value = 0.3;
+  root.add(dust.points);
+  const terrain = new Terrain(220, 700);
+  root.add(terrain.mesh);
+  const path = descentPath(900);
+  const p0 = { x: path[0], z: path[1] };
+  const needles = new Needles({ x: p0.x + 1.2, z: p0.z + 2.0 }, 9, 0.15);
+  root.add(needles.mesh);
+  const trail = new Trail(path, 4);
+  root.add(trail.mesh);
+  const racks = new Racks();
+  root.add(racks.mesh);
+  const rain = new GlyphRain({ x: 2, z: 4 }, 22, 60000);
+  root.add(rain.mesh);
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.035, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.8, 1.6).multiplyScalar(14) }));
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), haloMaterial());
+  root.add(bead, halo);
+  const picks = [new THREE.Vector2(p0.x + 0.6, p0.z + 2.3), new THREE.Vector2(p0.x + 1.7, p0.z + 1.4), new THREE.Vector2(p0.x - 0.4, p0.z + 1.6)];
+  return { root, atmo, dust, terrain, needles, trail, racks, rain, path, bead, halo, picks };
+}
+
+// ---------------------------------------------------------------- the bead's schedule (fractional step index)
+function idxAt(T: Times, t: number) {
+  if (t < T.nudge[0]) return 0;
+  if (t < T.again[0]) {
+    // each stressed word is a nudge: one eased step
+    const hits = [T.nudge[0], T.nudge[2], T.nudge[3], T.nudge[4], (T.nudge[4] + T.again[0]) / 2];
+    let s = 0;
+    for (const h of hits) s += easeInOutCubic(seg(t, h - 0.04, h + 0.3));
+    return s;
+  }
+  // time-lapse: hundreds of steps per "again"
+  const keys: [number, number][] = [
+    [T.again[0], 5],
+    [T.again[1], 30],
+    [T.again[3], 150],
+    [T.again[5] ?? T.again[3] + 0.4, 330],
+    [T.tril[0], 470],
+    [T.hund[0], 600],
+    [T.nob1[0], 700],
+    [T.nob2[2] ?? T.nob2[0] + 0.7, 870],
+    [T.end, 899],
+  ];
+  for (let i = 0; i < keys.length - 1; i++) {
+    const [ta, ia] = keys[i];
+    const [tb, ib] = keys[i + 1];
+    if (t < tb) return lerp(ia, ib, smooth(clamp01((t - ta) / (tb - ta))) * 0.35 + clamp01((t - ta) / (tb - ta)) * 0.65);
+  }
+  return 899;
+}
+const morphAt = (idx: number) => Math.min(1, idx / 250);
+
+type Shot = 'needles' | 'nudge' | 'again' | 'rain' | 'racks' | 'numbers' | 'then';
+function shotAt(T: Times, t: number): Shot {
+  if (t < T.nudge[0] - 0.02) return 'needles';
+  if (t < T.again[0]) return 'nudge';
+  if (t < T.tril[0] - 0.02) return 'again';
+  if (t < T.hund[0] - 0.02) return 'rain';
+  if (t < T.nob1[0] - 0.02) return 'racks';
+  if (t < T.nob2[2] - 0.02) return 'numbers';
+  return 'then';
+}
+
+function baseGrade(ctx: SectionCtx) {
+  const G = ctx.cin.grade;
+  G.bloom = 0.3;
+  G.exposure = 1.0;
+  G.vignette = 0.5;
+  G.lift = [0.0005, 0.0008, 0.0016];
+  G.grain = 0.045;
+  G.contrast = 1.14;
+  return G;
+}
+
+// ---------------------------------------------------------------- update
+function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const portrait = cin.portrait;
+  const shot = shotAt(T, t);
+  const idx = idxAt(T, t);
+  const m = morphAt(idx);
+  const bead = pathAt(W.path, idx, m, 0.07);
+  const tu = W.terrain.u;
+  tu.uMorph.value = m;
+  tu.uTime.value = t;
+  tu.uBead.value.copy(bead);
+  tu.uBeadI.value = 1;
+  tu.uDigits.value = 0;
+  tu.uDrain.value = 0;
+  tu.uExpose.value = 1;
+  tu.uWave.value = 0;
+  tu.uGridAmt.value = 0.55;
+  tu.uContourAmt.value = 1;
+  tu.uFogD.value = 0.034;
+  tu.uDigitCell.value = 0.32;
+  W.terrain.mesh.visible = true;
+  W.needles.mesh.visible = false;
+  W.racks.mesh.visible = false;
+  W.rain.mesh.visible = false;
+  W.trail.mesh.visible = idx > 0.05;
+  const tr = W.trail.u;
+  tr.uMorph.value = m;
+  tr.uHead.value = idx;
+  tr.uTail.value = idx < 8 ? 1.6 : 40;
+  tr.uAmt.value = 1;
+  tr.uWidth.value = idx < 8 ? 0.028 : 0.06;
+  // the bead
+  W.bead.position.copy(bead);
+  W.halo.position.copy(bead);
+  const bm = W.bead.material as THREE.MeshBasicMaterial;
+  const hu = (W.halo.material as THREE.ShaderMaterial).uniforms;
+  let beadK = 1;
+  W.bead.visible = W.halo.visible = true;
+
+  let pos: THREE.Vector3;
+  let tgt: THREE.Vector3;
+  let fov = portrait ? 58 : 36;
+  let focus: number | undefined;
+  let aperture = 0.04;
+  let roll = 0;
+  const G = baseGrade(ctx);
+
+  if (shot === 'needles') {
+    // a close-up of the surface: a field of needles, one per weight, lit by the bead
+    W.needles.mesh.visible = true;
+    const nu = W.needles.u;
+    nu.uMorph.value = m;
+    nu.uTime.value = t;
+    nu.uBead.value.copy(bead);
+    const bigK = t > T.big ? hit(t, T.big, 0.6) : 0;
+    const smK = t > T.small ? hit(t, T.small, 0.6) : 0;
+    nu.uTilt.value = 0;
+    nu.uGrowK.value = 0;
+    nu.uBigT.value = T.big + 0.05;
+    nu.uSmallT.value = T.small + 0.05;
+    nu.uAmp.value = 0.65;
+    // light waves on "every weight" / "every one"
+    const w1 = t < T.eo - 0.2 ? T.ew : T.eo;
+    nu.uWaveT.value = w1;
+    nu.uLightW.value = 0.8;
+    nu.uWaveO.value.set(bead.x, bead.y, bead.z);
+    nu.uGlow.value = 0.05 + 0.15 * (bigK + smK);
+    nu.uFade.value = smooth(seg(t, T.D0 - 0.1, T.D0 + 0.5));
+    tu.uWave.value = 0.12 * (hit(t, T.ew, 0.3) + hit(t, T.eo, 0.3));
+    const p0 = new THREE.Vector3(W.path[0], 0, W.path[1]);
+    const k = smooth(seg(t, T.D0, T.nudge[0]));
+    const cx = lerp(p0.x + 3.6, p0.x + 1.9, k);
+    const cz = lerp(p0.z + 3.9, p0.z + 4.5, k);
+    pos = new THREE.Vector3(cx, lossH(cx, cz, m) + lerp(0.5, 0.75, k), cz);
+    tgt = bead.clone().add(new THREE.Vector3(0, 0.05, 0));
+    focus = lerp(1.9, 2.6, k);
+    aperture = 0.02;
+    W.needles.u.uLen.value = 0.42;
+    fov = portrait ? 56 : 34;
+    roll = -0.04 + 0.02 * Math.sin(t * 0.5);
+    pos.add(shake(t, 0.004 + 0.01 * (hit(t, T.big, 0.2) + hit(t, T.small, 0.2)), 2));
+    beadK = 0.75 + 0.25 * Math.sin(t * 2.2);
+  } else if (shot === 'nudge') {
+    // chase the bead downhill; every stressed word a step
+    const behind = pathAt(W.path, Math.max(0, idx - 1.3), m, 0);
+    const ahead = pathAt(W.path, idx + 2.5, m, 0);
+    const dir = ahead.clone().sub(behind).setY(0).normalize();
+    const side = new THREE.Vector3(-dir.z, 0, dir.x);
+    pos = bead.clone().addScaledVector(dir, -2.3).addScaledVector(side, 0.55);
+    pos.y = Math.max(lossH(pos.x, pos.z, m), bead.y) + 0.75;
+    tgt = bead.clone().addScaledVector(dir, 2.2).add(new THREE.Vector3(0, -0.15, 0));
+    focus = pos.distanceTo(bead);
+    aperture = 0.035;
+    const step = [T.nudge[0], T.nudge[2], T.nudge[3], T.nudge[4]].reduce((s, h) => s + hit(t, h, 0.12), 0);
+    pos.add(shake(t, 0.006 + 0.02 * step, 4));
+    roll = 0.05 * Math.sin(t * 0.8);
+    beadK = 1 + 0.6 * step;
+    W.needles.mesh.visible = t < T.nudge[0] + 0.6;
+    if (W.needles.mesh.visible) {
+      const nu = W.needles.u;
+      nu.uMorph.value = m;
+      nu.uTime.value = t;
+      nu.uBead.value.copy(bead);
+      nu.uTilt.value = 0.1;
+      nu.uGrowK.value = 0;
+      nu.uFade.value = 1 - seg(t, T.nudge[0], T.nudge[0] + 0.6);
+    }
+  } else if (shot === 'again') {
+    // time-lapse: three jump cuts, each deeper; the surface flattens under the trail
+    const cuts = [T.again[0], T.again[1], T.again[3], T.again[5] ?? T.again[3] + 0.4];
+    let ci = 0;
+    for (let i = 0; i < cuts.length; i++) if (t >= cuts[i] - 0.001) ci = i;
+    const lt = t - cuts[ci];
+    const setups = [
+      { off: new THREE.Vector3(-2.2, 0.8, 1.6), look: 2.5, fov: 36 },
+      { off: new THREE.Vector3(7.5, 8.5, 6.5), look: 0, fov: 38 },
+      { off: new THREE.Vector3(-5.5, 2.4, -4.8), look: 0, fov: 34 },
+      { off: new THREE.Vector3(13, 17, 15), look: 0, fov: 40 },
+    ];
+    const S = setups[ci];
+    pos = bead.clone().add(S.off.clone().multiplyScalar(1 - 0.08 * lt));
+    tgt = bead.clone();
+    if (ci === 0) {
+      const ahead = pathAt(W.path, idx + 2.5, m, 0);
+      tgt = ahead;
+    }
+    fov = portrait ? S.fov + 20 : S.fov;
+    focus = pos.distanceTo(bead);
+    aperture = ci === 0 ? 0.035 : 0.06;
+    pos.add(shake(t, 0.006 + 0.03 * hit(t, cuts[ci], 0.1), 5));
+    roll = [0.02, -0.08, 0.06, -0.03][ci];
+    G.flash = 0.12 * hit(t, cuts[ci], 0.05) * (ci > 0 ? 1 : 0);
+    G.flashColor = [0.6, 0.75, 1.0];
+    beadK = 1.2;
+  } else if (shot === 'rain') {
+    // trillions of words fall like snow into the landscape
+    W.rain.mesh.visible = true;
+    const ru = W.rain.u;
+    ru.uTime.value = t;
+    ru.uMorph.value = m;
+    ru.uAmt.value = smooth(seg(t, T.tril[0] - 0.1, T.tril[0] + 0.3)) * (1 + 0.8 * hit(t, T.tril[2], 0.3));
+    ru.uSpeed.value = 3.5 + 2.5 * seg(t, T.tril[3], T.tril[5] ?? T.tril[3] + 0.6);
+    const k = easeInOutCubic(seg(t, T.tril[0], T.hund[0]));
+    pos = new THREE.Vector3(lerp(11, 6, k), lerp(4.8, 3.6, k), lerp(15, 11, k));
+    tgt = bead.clone().add(new THREE.Vector3(0, lerp(1.6, 0.8, k), 0));
+    focus = pos.distanceTo(bead) * 0.8;
+    aperture = 0.022;
+    fov = portrait ? 60 : 40;
+    roll = 0.03;
+    pos.add(shake(t, 0.005, 6));
+  } else if (shot === 'racks') {
+    // the valley floor is a data centre
+    W.racks.mesh.visible = true;
+    const rk = W.racks.u;
+    rk.uMorph.value = m;
+    rk.uTime.value = t;
+    rk.uRise.value = (t - T.hund[0] + 0.15) * 1.0;
+    rk.uRiseSpeed.value = 22;
+    rk.uLed.value = smooth(seg(t, T.hund[0] + 0.2, T.hund[0] + 0.8));
+    const k = easeInOutCubic(seg(t, T.hund[0] - 0.05, T.nob1[0] + 0.1));
+    const e = easeOutExpo(seg(t, T.hund[0], T.hund[0] + 0.5));
+    pos = new THREE.Vector3(lerp(3.5, 16, k), lerp(0.9, 30, k * k * 0.3 + k * 0.7), lerp(9, 26, k));
+    pos.y += lossH(pos.x, pos.z, m);
+    tgt = new THREE.Vector3(lerp(bead.x, -2, k), lerp(bead.y + 0.8, 0, k), lerp(bead.z, -6, k));
+    focus = pos.distanceTo(tgt);
+    aperture = lerp(0.04, 0.12, k);
+    fov = portrait ? 60 : lerp(36, 42, k);
+    roll = lerp(0.05, -0.12, k);
+    pos.add(shake(t, 0.006 + 0.03 * hit(t, T.hund[0], 0.2) * e, 7));
+    tu.uGridAmt.value = 0.35;
+  } else if (shot === 'numbers') {
+    // skim the ocean of numbers, low and fast: nobody reads them
+    tu.uDigits.value = smooth(seg(t, T.nob1[0] - 0.05, T.nob1[0] + 0.3));
+    W.trail.u.uAmt.value = 0.45;
+    tu.uGridAmt.value = 0.2;
+    tu.uContourAmt.value = 0.55;
+    const k = seg(t, T.nob1[0], T.nob2[2]);
+    const e = 1 - Math.pow(1 - k, 2.2);
+    const a = new THREE.Vector3(26, 0, -22);
+    const b = bead.clone().add(new THREE.Vector3(1.2, 0, 1.9));
+    pos = a.clone().lerp(b, e);
+    const hgt = lerp(0.38, 0.75, smooth(seg(t, T.nob2[0], T.nob2[2])));
+    pos.y = lossH(pos.x, pos.z, m) + hgt;
+    const fwd = b.clone().sub(a).setY(0).normalize();
+    tgt = pos.clone().addScaledVector(fwd, 6).setY(lossH(pos.x + fwd.x * 6, pos.z + fwd.z * 6, m) + 0.1);
+    tgt.lerp(bead, smooth(seg(t, T.nob2[0], T.nob2[2])));
+    focus = 2.6;
+    aperture = 0.02;
+    fov = portrait ? 64 : 44;
+    tu.uDigitCell.value = 0.2;
+    roll = 0.1 * (1 - k) + 0.03 * Math.sin(t * 2);
+    pos.add(shake(t, 0.012 * (1 - k), 8));
+  } else {
+    // and then... everything drains to black except the bead
+    const t0 = T.nob2[2] ?? T.nob2[0] + 0.7;
+    const d = smooth(seg(t, t0 - 0.05, t0 + 0.45));
+    tu.uDigits.value = 1 - d;
+    tu.uDrain.value = d;
+    tu.uDrainC.value.copy(bead);
+    tu.uDrainR.value = lerp(40, 0.3, d);
+    tu.uExpose.value = 1 - 0.85 * d;
+    W.trail.u.uAmt.value = 1 - d;
+    const k = easeInOutCubic(seg(t, t0 - 0.2, t0 + 0.4));
+    const from = bead.clone().add(new THREE.Vector3(1.2, 0.8, 1.9));
+    const to = bead.clone().add(new THREE.Vector3(0.28, 0.1, 2.0));
+    pos = from.lerp(to, k);
+    tgt = bead.clone();
+    focus = pos.distanceTo(bead);
+    aperture = lerp(0.035, 0.02, k);
+    fov = portrait ? 56 : 36;
+    beadK = 1 + 0.9 * hit(t, T.nob2[3] ?? t0 + 0.14, 0.18);
+    G.vignette = 0.6;
+  }
+  // bead look
+  const bi = 6.5 * beadK;
+  bm.color.setRGB(0.5, 0.8, 1.6).multiplyScalar(bi);
+  W.bead.scale.setScalar(0.8 + 0.4 * beadK);
+  const hs = 2.4 * (0.8 + 0.3 * beadK);
+  W.halo.scale.set(hs, hs, 1);
+  hu.uAmt.value = beadK;
+  tu.uBeadI.value = 0.6 + 0.6 * beadK;
+  if (portrait && shot !== 'then' && shot !== 'needles') pos.add(pos.clone().sub(tgt).multiplyScalar(0.2));
+  cin.shot(pos, tgt, { fov, focus, aperture, roll });
+}
+
+// ---------------------------------------------------------------- section
 const section: CinemaSection = {
   setup(ctx) {
-    label = text3d('pre1'.toUpperCase(), { font: 'display', size: 1.4, color: 0xece6d8 });
-    ctx.group.add(label);
+    const t0 = performance.now();
+    world = build(ctx);
+    ctx.group.add(world.root);
+    TT = timesFor(ctx);
+    console.log(`[pre1] setup ${(performance.now() - t0).toFixed(0)}ms`);
   },
   update(ctx, sub) {
-    const s = ctx.clock.sp;
-    ctx.cin.shot({ x: Math.sin(sub.t * 0.3) * 1.5, y: 0.3, z: 6 - s }, { x: 0, y: 0, z: 0 }, { fov: 35, aperture: 0.05 });
-    ctx.cin.scene.background = new THREE.Color(0x05070b);
-    void ctx;
+    if (!world || !TT) return;
+    const T = TT;
+    const t = sub.t;
+    ctx.cin.scene.background = new THREE.Color(0x010204);
+    world.atmo.update(t);
+    world.dust.update(t);
+    pose(ctx, world, T, t);
   },
+  samples: 16,
   hud(ctx, t) {
-    const c = ctx.cin.hud;
-    mono(c, 14);
-    c.fillStyle = HUD.dim;
-    c.fillText(`${ctx.id} · ${t.toFixed(2)}s · placeholder`, 56, ctx.cin.H - 50);
+    if (!world || !TT) return;
+    const W = world;
+    const T = TT;
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const shot = shotAt(T, t);
+    frameMarks(c, cin.W, cin.H, 0.6 * (shot === 'then' ? 1 - seg(t, T.nob2[2], T.nob2[2] + 0.4) : 1));
+    const L = 56;
+    const B = cin.H - 50;
+    const idx = idxAt(T, t);
+    const m = morphAt(idx);
+    const bead = pathAt(W.path, idx, m, 0.07);
+    const loss = Math.max(0.08, lossH(bead.x, bead.z, m) * 0.72 + 0.35);
+    mono(c, 11);
+    c.fillStyle = HUD.faint;
+    if (shot !== 'then') c.fillText('PRE-CHORUS · GRADIENT DESCENT', L, 62);
+    const label = (k: string, v: string, a: number, big = 34) => {
+      c.globalAlpha = a;
+      mono(c, 12, 500);
+      c.fillStyle = HUD.blue;
+      c.fillText(k, L, B - big - 10);
+      mono(c, big, 300);
+      c.fillStyle = HUD.bone;
+      c.fillText(v, L, B);
+      c.globalAlpha = 1;
+    };
+    if (shot === 'needles') {
+      const a = smooth(seg(t, T.ew, T.ew + 0.3));
+      label('UPDATE RULE', 'w ← w − η · ∂L/∂w', a, 26);
+      const sgn = t > T.small ? -1 : t > T.big ? 1 : 0;
+      W.picks.forEach((p, i) => {
+        const on = smooth(seg(t, T.ew + 0.15 + i * 0.12, T.ew + 0.4 + i * 0.12));
+        const q = cin.project(new THREE.Vector3(p.x, lossH(p.x, p.y, m) + 0.2, p.y));
+        if (!q.visible) return;
+        const val = sgn === 0 ? '±0.0000' : `${sgn > 0 ? '+' : '−'}0.000${3 + i}`;
+        callout(c, q.x, q.y, 9, q.x + (i === 1 ? 110 : -110), q.y - 70 - i * 18, `w[${[40912, 7, 88301][i].toLocaleString('en-US')}]`, `Δ ${val}`, on, sgn < 0 ? HUD.dim : HUD.blue);
+      });
+    }
+    if (shot === 'nudge') {
+      const q = cin.project(bead);
+      const a = smooth(seg(t, T.nudge[0], T.nudge[0] + 0.25));
+      if (q.visible) callout(c, q.x, q.y, 16, q.x + 150, q.y - 90, `LOSS ${loss.toFixed(2)}`, `step ${Math.floor(idx + 1)} · ∇ ${(0.9 / (1 + idx * 0.1)).toFixed(3)}`, a);
+      label('STEP', String(Math.floor(idx + 1)).padStart(6, '0'), a);
+    }
+    if (shot === 'again') {
+      const steps = Math.floor(idx * idx * 28 + idx * 90);
+      label('STEP', steps.toLocaleString('en-US'), 1, 44);
+      c.textAlign = 'right';
+      mono(c, 12, 500);
+      c.fillStyle = HUD.blue;
+      c.fillText('LOSS', cin.W - L, B - 54);
+      mono(c, 44, 300);
+      c.fillStyle = HUD.bone;
+      c.fillText(loss.toFixed(3), cin.W - L, B);
+      c.textAlign = 'left';
+    }
+    if (shot === 'rain') {
+      const k = seg(t, T.tril[0], T.hund[0]);
+      const day = 1 + Math.floor(96 * Math.pow(k, 0.8));
+      const a = smooth(seg(t, T.tril[0], T.tril[0] + 0.25));
+      label('DAY', String(day).padStart(3, '0'), a, 44);
+      c.globalAlpha = a;
+      mono(c, 11);
+      c.fillStyle = HUD.dim;
+      c.fillText(`TOKENS SEEN  ${Math.floor(1.2e12 * k).toLocaleString('en-US')}`, L + 200, B);
+      c.globalAlpha = 1;
+    }
+    if (shot === 'racks') {
+      const k = seg(t, T.hund[0], T.hund[4] ?? T.hund[0] + 0.9);
+      const cost = Math.floor(300_000_000 * (1 - Math.pow(1 - k, 3)));
+      const a = smooth(seg(t, T.hund[0], T.hund[0] + 0.2));
+      label('COMPUTE', `$ ${cost.toLocaleString('en-US')}`, a, 44);
+      c.globalAlpha = a;
+      mono(c, 11);
+      c.fillStyle = HUD.dim;
+      c.fillText(`GPUs ${Math.floor(25000 * k).toLocaleString('en-US')} · 97 DAYS · 1 RUN`, L, B + 22);
+      c.globalAlpha = 1;
+    }
+    if (shot === 'numbers') {
+      const a = smooth(seg(t, T.nob1[0], T.nob1[0] + 0.3)) * (1 - seg(t, T.nob2[2] - 0.2, T.nob2[2]));
+      label('READ BY A HUMAN', '0 / 1,000,000,000,000', a, 30);
+    }
   },
 };
+
 export default section;

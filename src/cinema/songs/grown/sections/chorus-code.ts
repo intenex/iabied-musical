@@ -1,0 +1,92 @@
+import * as THREE from 'three';
+import { text3d, type Text3D, type TextOpts } from '../../../kit/text3d.ts';
+import { colonize, scatter, GrowthMesh, GrowthPoints, hashN } from '../../../heroes/growth.ts';
+
+/**
+ * "We didn't WRITE it, we grew it": a function nobody wrote. Three lines of
+ * code hang in the dark, the body empty but for a blinking cursor. On "grew"
+ * the glyphs crumble left to right and branches erupt from where they were.
+ */
+
+/**
+ * per-glyph line (like kit GlyphRun, which never resolves: its probe.sync()
+ * callback is dropped because text3d() already started the sync). Built from
+ * the probe's 'synccomplete' event instead; glyph texts are tracked by text3d
+ * so the runtime's flushText still waits for them. Nothing here is awaited.
+ */
+export class GlyphLine extends THREE.Group {
+  readonly glyphs: (Text3D & { home: THREE.Vector3 })[] = [];
+  constructor(str: string, o: TextOpts = {}) {
+    super();
+    const probe = text3d(str, { ...o, anchorX: 'left', anchorY: 'baseline' });
+    const onDone = () => {
+      probe.removeEventListener('synccomplete' as never, onDone);
+      const cp = probe.textRenderInfo?.caretPositions;
+      if (!cp) return;
+      const x0 = cp[0];
+      for (let i = 0; i < str.length; i++) {
+        if (str[i] === ' ') continue;
+        const g = text3d(str[i], { ...o, anchorX: 'left', anchorY: 'baseline' }) as Text3D & { home: THREE.Vector3 };
+        g.home = new THREE.Vector3(cp[i * 4] - x0, 0, 0);
+        g.position.copy(g.home);
+        this.glyphs.push(g);
+        this.add(g);
+      }
+      probe.visible = false;
+    };
+    probe.addEventListener('synccomplete' as never, onDone);
+    probe.visible = false;
+    this.add(probe);
+  }
+}
+
+export const CODE_LINES = ['function intelligence() {', '  ', '}'];
+
+export interface CodeSet {
+  group: THREE.Group;
+  runs: GlyphLine[];
+  cursor: THREE.Mesh;
+  gutter: GlyphLine[];
+  tree: GrowthMesh;
+  pts: GrowthPoints;
+  size: number;
+}
+
+export function buildCode(lens: Record<string, THREE.IUniform>): CodeSet {
+  const group = new THREE.Group();
+  const size = 0.62;
+  const lh = size * 1.55;
+  const runs: GlyphLine[] = [];
+  const gutter: GlyphLine[] = [];
+  CODE_LINES.forEach((ln, i) => {
+    if (ln.trim().length) {
+      const r = new GlyphLine(ln.trim(), { font: 'mono', size, color: new THREE.Color(0xece6d8) });
+        r.position.set(-7.2 + (ln.length - ln.trimStart().length) * size * 0.62, lh - i * lh, 0);
+      group.add(r);
+      runs.push(r);
+    }
+    const g = new GlyphLine(String(i + 1).padStart(3, '0'), { font: 'mono', size: size * 0.7, color: new THREE.Color(0.25, 0.3, 0.4), });
+    g.position.set(-9.0, lh - i * lh, 0);
+    group.add(g);
+    gutter.push(g);
+  });
+  const cursor = new THREE.Mesh(new THREE.PlaneGeometry(size * 0.55, size * 1.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.6, 1.4).multiplyScalar(3), transparent: true, toneMapped: false }));
+  cursor.position.set(-7.2 + size * 0.62 * 2 + size * 0.28, lh - lh + size * 0.3, 0.01);
+  group.add(cursor);
+  // branches erupt from the code: roots along the text, attractors in a slab around it
+  const roots: [number, number, number][] = [];
+  for (let k = 0; k < 9; k++) roots.push([-6.8 + k * 1.45, lh + size * 0.3 - (k % 3) * lh * 0.5, 0]);
+  // a rising plume: narrow at the code, spreading into a ragged canopy above it
+  const att = scatter(4600, new THREE.Box3(new THREE.Vector3(-11, -1.2, -2.6), new THREE.Vector3(11, 5.2, 2.0)), (x, y, z) => {
+    const u = (y + 1.2) / 6.4;
+    const half = 5.5 + 5.0 * Math.sqrt(u) + 1.2 * Math.sin(x * 0.7 + 1.3) * u;
+    const lobes = 0.75 + 0.25 * Math.sin(x * 1.1 + 0.4) * Math.cos(y * 0.9);
+    const top = 5.2 - 1.2 * (0.5 + 0.5 * Math.sin(x * 0.55 + 2.1)) - 3.0 * (x / 11) ** 2;
+    return Math.abs(x + 1.5) < half * lobes && y < top && Math.abs(z) < 0.6 + 1.6 * u && !(y < 1.6 && y > -1.2 && Math.abs(z) < 0.35 && hashN(x * 5.1 + y * 3.3) < 0.6);
+  }, 17);
+  const tr = colonize({ attractors: att, roots, influence: 0.9, kill: 0.14, step: 0.06, rTip: 0.005, rMax: 0.05, jitter: 0.3, seed: 31, tropism: [0, 0.25, 0] });
+  const tree = new GrowthMesh(tr, { rings: 60 });
+  const pts = new GrowthPoints(tr, lens, 18);
+  group.add(tree, pts);
+  return { group, runs, cursor, gutter, tree, pts, size };
+}

@@ -31,6 +31,8 @@ export interface ShoggothParams {
   pulse: number;
   /** 0..1 global eye opening */
   eyesOpen: number;
+  /** optional per-eye opening multipliers (index = eye; missing = 1) */
+  eyeOpen?: number[];
   /** where the eyes look (world) */
   gaze: THREE.Vector3Like;
   /** 0..1 the mask is held up */
@@ -173,8 +175,9 @@ export function rig(t: number, P: ShoggothParams): Rig {
       minB.min(wp);
       maxB.max(wp);
       // bend: travelling wave + per-tentacle curl, stronger toward the tip
-      const a1 = Math.sin(t * (1.1 + 0.3 * h1(i + 3)) * ag - u * 3.2 + i * 1.7) * (0.35 + 0.55 * u) * ag;
-      const a2 = Math.cos(t * (0.8 + 0.25 * h1(i + 5)) * ag - u * 2.6 + i * 0.9) * (0.3 + 0.5 * u) * ag;
+      // phase speed is fixed; agitation only scales the amplitude (so it can vary over time safely)
+      const a1 = Math.sin(t * (1.1 + 0.3 * h1(i + 3)) * 0.9 - u * 3.2 + i * 1.7) * (0.35 + 0.55 * u) * ag;
+      const a2 = Math.cos(t * (0.8 + 0.25 * h1(i + 5)) * 0.9 - u * 2.6 + i * 0.9) * (0.3 + 0.5 * u) * ag;
       const curl = (h1(i + 11) - 0.5) * 0.9 * u + (looper ? 0.62 : 0);
       hd = hd
         .clone()
@@ -207,7 +210,7 @@ export function rig(t: number, P: ShoggothParams): Rig {
     const bp = 2.4 + 3.1 * h1(i + 41);
     const bt = ((t + h1(i + 7) * bp) % bp) / 0.17;
     const blink = bt < 1 ? Math.sin(bt * Math.PI) : 0;
-    const open = Math.max(0, (0.78 + 0.1 * h1(i + 2)) * P.eyesOpen * (1 - blink));
+    const open = Math.max(0, (0.78 + 0.1 * h1(i + 2)) * P.eyesOpen * (P.eyeOpen?.[i] ?? 1) * (1 - blink));
     return { c, r, n, gaze: gz, open, label: e.label };
   });
   // the mask rides the tip of tentacle 0, facing the camera side
@@ -222,7 +225,13 @@ export function rig(t: number, P: ShoggothParams): Rig {
   const mq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), face);
   mq.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.sin(t * 0.7) * 0.08 + lift * 0.9));
   const mask = { c: mc, q: mq, s: P.mask * 0.5 * S };
-  const bound = new THREE.Vector4(origin.x, origin.y, origin.z, 4.2 * S * g + (P.mask > 0 ? 1.5 * S : 0));
+  // tight bounding sphere from the rig itself (the raymarch skips everything outside it)
+  let br = 0;
+  for (const b of body) br = Math.max(br, Math.hypot(b.x - origin.x, b.y - origin.y, b.z - origin.z) + b.w * 1.25);
+  for (const b of tentB) br = Math.max(br, Math.hypot(b.x - origin.x, b.y - origin.y, b.z - origin.z) + b.w);
+  for (const e of eyes) br = Math.max(br, e.c.distanceTo(origin) + e.r * 1.4);
+  if (P.mask > 0) br = Math.max(br, mc.distanceTo(origin) + 0.9 * S);
+  const bound = new THREE.Vector4(origin.x, origin.y, origin.z, br + 0.25 * S);
   return { body, knobs, tent, tentB, eyes, mask, bound };
 }
 
@@ -233,6 +242,8 @@ uniform float uTime, uGlow, uLines, uPulse;
 uniform vec4 uBody[${NB}];
 uniform vec4 uKnob[${NK}];
 uniform float uCrack;
+uniform float uNK;   // 1/scale: surface detail follows the creature's size
+uniform float uFogK; // haze density per world unit
 uniform vec4 uTent[${NT * NS}];
 uniform vec4 uTentB[${NT}];
 uniform vec4 uEye[${NE}];
@@ -263,8 +274,9 @@ float map(vec3 p){
   float d = 1e9;
   for(int i=0;i<${NB};i++){ d = smin(d, length(p - uBody[i].xyz) - uBody[i].w, 0.42); }
   // folds: slow swell plus ridged wrinkles
-  float disp = (vnoise(p*2.0 + vec3(0.0, uTime*0.25, 0.0)) - 0.5)*0.2;
-  disp -= abs(vnoise(p*4.6 - uTime*0.12) - 0.5)*0.09;
+  vec3 pk = p*uNK;
+  float disp = (vnoise(pk*2.0 + vec3(0.0, uTime*0.25, 0.0)) - 0.5)*0.2/uNK;
+  disp -= abs(vnoise(pk*4.6 - uTime*0.12) - 0.5)*0.09/uNK;
   d += disp;
   for(int i=0;i<${NK};i++){ d = smin(d, length(p - uKnob[i].xyz) - uKnob[i].w, 0.12); }
   gMat = 0.0; gU = 0.0; gEye = -1;
@@ -278,7 +290,7 @@ float map(vec3 p){
       float hh; float dc = sdRoundCone(p, a.xyz, b.xyz, a.w, b.w, hh);
       if(dc < dt){ dt = dc; ut = (float(s) + hh) / ${(NS - 1).toFixed(1)} + float(i)*7.31; }
     }
-    dt += (vnoise(p*6.0 + float(i)) - 0.5)*0.02;
+    dt += (vnoise(pk*6.0 + float(i)) - 0.5)*0.02/uNK;
     float nd = smin(d, dt, 0.22);
     if(dt < d){ gMat = 1.0; gU = ut; }
     d = nd;
@@ -370,10 +382,11 @@ void main(){
   if(mat < 1.5 || mat > 2.5 && mat < 3.5){
     // skin: stripe field — rings along tentacles, warped contours on the body, lids echo the eye
     float f;
-    if(mat > 0.5 && mat < 1.5) f = u * 70.0 * uLines + fbm3(p*1.3)*1.2;
+    if(mat > 0.5 && mat < 1.5) f = u * 70.0 * uLines + fbm3(p*uNK*1.3)*1.2;
     else {
       // long contours that flow around the forms: height warped by slow noise
-      vec3 wq = p + 0.55*vec3(fbm3(p*0.55 + 3.1), fbm3(p*0.55 + 7.7), fbm3(p*0.55 + 1.3));
+      vec3 pn = p*uNK;
+      vec3 wq = pn + 0.55*vec3(fbm3(pn*0.55 + 3.1), fbm3(pn*0.55 + 7.7), fbm3(pn*0.55 + 1.3));
       f = (wq.y*1.0 + 0.35*wq.x + 0.8*fbm3(wq*0.9)) * 24.0 * uLines;
     }
     float lit = clamp(dif*1.05, 0.0, 1.0);
@@ -445,7 +458,7 @@ void main(){
     col += vec3(1.0) * pow(clamp(dot(n, h), 0.0, 1.0), 90.0) * 0.8 * sh;
   }
   // depth haze
-  col = mix(col, uFog, 1.0 - exp(-max(0.0, hit - 6.0) * 0.03));
+  col = mix(col, uFog, 1.0 - exp(-max(0.0, hit - 6.0/uNK) * uFogK));
   vec4 clip = uPV * vec4(p, 1.0);
   gl_FragDepth = clamp((clip.z / clip.w) * 0.5 + 0.5, 0.0, 1.0);
   gl_FragColor = vec4(col, 1.0);
@@ -479,6 +492,8 @@ export class Shoggoth {
         uBody: { value: v4(NB) },
         uKnob: { value: v4(NK) },
         uCrack: { value: 0 },
+        uNK: { value: 1 },
+        uFogK: { value: 0.03 },
         uTent: { value: v4(NT * NS) },
         uTentB: { value: v4(NT) },
         uEye: { value: v4(NE) },
@@ -520,6 +535,7 @@ export class Shoggoth {
     u.uLines.value = this.P.lines;
     u.uPulse.value = this.P.pulse;
     u.uCrack.value = this.P.crack;
+    u.uNK.value = 1 / Math.max(1e-3, this.P.scale);
     R.body.forEach((v, i) => u.uBody.value[i].copy(v));
     R.knobs.forEach((v, i) => u.uKnob.value[i].copy(v));
     R.tent.forEach((v, i) => u.uTent.value[i].copy(v));

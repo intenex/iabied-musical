@@ -1,27 +1,900 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
-import { text3d, type Text3D } from '../../../kit/text3d.ts';
-import { HUD, mono } from '../../../hud.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import { Atmosphere } from '../../../atmosphere.ts';
+import { Dust } from '../../../dust.ts';
+import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { Shoggoth } from '../../../heroes/shoggoth.ts';
+import { colonize, scatter, pruneTree, pathTree, GrowthMesh, GrowthPoints, hashN } from '../../../heroes/growth.ts';
+import { SlabType, rasterMask, maskAttractors } from './chorus-type.ts';
+import { buildGrown, fitGhost, type GrownSet } from './chorus-grown.ts';
+import { buildCode, type CodeSet } from './chorus-code.ts';
+import { buildPanel, type PanelSet } from './chorus-panel.ts';
+import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 
-// PLACEHOLDER — replaced by the section build (see docs/storyboard-03.md)
-let label: Text3D;
+/**
+ * CHORUS (ch1 / ch2 / ch3): THE GROWTH. One module, three variants by ctx.id
+ * (ch1 suggests the thing, ch2 half-reveals it, ch3 is everything at maximum).
+ * Storyboard: docs/storyboard-03.md. Every hit keys off aligned word times,
+ * matched by text (ch3 has no "It talks").
+ */
 
+// ---------------------------------------------------------------- lyric times
+interface Times {
+  D0: number;
+  end: number;
+  talks: number;
+  it0: number;
+  we1: number;
+  build: number;
+  we1b: number;
+  grew1: number;
+  grown1: number;
+  not1: number;
+  crafted1: number;
+  back1: number;
+  back1c: number;
+  nobody: number;
+  knows: number;
+  how: number;
+  numbers: number;
+  make: number;
+  talk: number;
+  talkEnd: number;
+  we2: number;
+  write: number;
+  grew2: number;
+  grown2: number;
+  not2: number;
+  crafted2: number;
+  back2: number;
+  back2c: number;
+  wk: number[];
+  wd: number[];
+  made: number;
+  beats: number[];
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, '').trim();
+
+function timesFor(ctx: SectionCtx): Times {
+  const c = ctx.clock;
+  const sec = c.sec(ctx.id);
+  const D0 = c.T(sec.bar);
+  const end = c.T(sec.bar + sec.bars);
+  const lines = c.linesIn(ctx.id);
+  const find = (txt: string) => lines.find((l) => norm(l.text).startsWith(txt));
+  const w = (l: (typeof lines)[number] | undefined, i: number, fb: number) => l?.words[i]?.t0 ?? fb;
+  const bar = (k: number) => c.T(sec.bar + k);
+  const talksL = find('it talks');
+  const b = find('we didnt build');
+  const lead = lines.filter((l) => norm(l.text).startsWith('grown not crafted') && !l.text.trim().startsWith('('));
+  const back = lines.filter((l) => norm(l.text).startsWith('grown not crafted') && l.text.trim().startsWith('('));
+  const nb = find('nobody knows');
+  const wr = find('we didnt write');
+  const wk = find('we know how');
+  const wd = find('we dont know');
+  const beats: number[] = [];
+  for (let k = 0; k < sec.bars * 4; k++) beats.push(c.T(sec.bar, k));
+  return {
+    D0,
+    end,
+    talks: talksL ? w(talksL, 1, D0) : D0,
+    it0: talksL ? w(talksL, 0, D0 - 0.4) : D0 - 0.45,
+    we1: w(b, 0, bar(0.6)),
+    build: w(b, 2, bar(1)),
+    we1b: w(b, 4, bar(1.2)),
+    grew1: w(b, 5, bar(1.4)),
+    grown1: w(lead[0], 0, bar(1.6)),
+    not1: w(lead[0], 1, bar(1.8)),
+    crafted1: w(lead[0], 2, bar(1.9)),
+    back1: w(back[0], 0, bar(2.6)),
+    back1c: w(back[0], 2, bar(2.9)),
+    nobody: w(nb, 0, bar(3.5)),
+    knows: w(nb, 1, bar(3.8)),
+    how: w(nb, 2, bar(4.5)),
+    numbers: w(nb, 4, bar(4.9)),
+    make: w(nb, 5, bar(5.4)),
+    talk: w(nb, 7, bar(5.9)),
+    talkEnd: nb ? nb.t1 : bar(6.1),
+    we2: w(wr, 0, bar(8.6)),
+    write: w(wr, 2, bar(8.9)),
+    grew2: w(wr, 5, bar(9.3)),
+    grown2: w(lead[1], 0, bar(9.5)),
+    not2: w(lead[1], 1, bar(9.7)),
+    crafted2: w(lead[1], 2, bar(9.8)),
+    back2: w(back[1], 0, bar(10.6)),
+    back2c: w(back[1], 2, bar(10.9)),
+    wk: wk ? wk.words.map((x) => x.t0) : [0, 1, 2, 3, 4, 5].map((k) => bar(11.1 + k * 0.2)),
+    wd: wd ? wd.words.map((x) => x.t0) : [0, 1, 2, 3, 4, 5].map((k) => bar(12.9 + k * 0.15)),
+    made: wd ? wd.words[wd.words.length - 1].t0 : bar(13.6),
+    beats,
+  };
+}
+
+// ---------------------------------------------------------------- layout
+const ROOT = new THREE.Vector3(0, -1.0, 0);
+const BUILD_POS = new THREE.Vector3(0, 0.55, -5.2);
+const GREW_POS = new THREE.Vector3(5.6, -0.5, -10.2);
+const GROWN_POS = new THREE.Vector3(0, 0, 36);
+const CODE_POS = new THREE.Vector3(-70, 0, 0);
+const PANEL_POS = new THREE.Vector3(0, 0.35, 10.5);
+const SHOG_POS = new THREE.Vector3(0, 0.5, -0.8);
+
+interface World {
+  root: THREE.Group;
+  atmo: Atmosphere;
+  dust: Dust;
+  org: GrowthMesh;
+  orgPts: GrowthPoints;
+  orgS: Float32Array;
+  bead: THREE.Mesh;
+  beadHalo: THREE.Mesh;
+  build: SlabType;
+  grew: SlabType;
+  strike: GrowthMesh;
+  strikePts: GrowthPoints;
+  grewTree: GrowthMesh;
+  grewPts: GrowthPoints;
+  grewG: THREE.Group;
+  grown: GrownSet;
+  code: CodeSet;
+  panel: PanelSet;
+  panelP: PanelSet;
+  shog: Shoggoth;
+  cityPicks: THREE.Vector3[];
+}
+
+let worldP: Promise<World> | null = null;
+let world: World | null = null;
+const timesCache = new Map<string, Times>();
+
+function haloMaterial(color: THREE.Color) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: color }, uAmt: { value: 1 }, uStreak: { value: 0.5 } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.0,0.0,0.0,1.0); mv.xy += position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: /* glsl */ `uniform vec3 uColor; uniform float uAmt; uniform float uStreak; varying vec2 vUv;
+      void main(){ vec2 q = (vUv - 0.5)*2.0; float r = length(q);
+        float g = exp(-r*r*90.0)*0.4 + exp(-r*120.0)*3.0 + exp(-r*r*16.0)*0.01;
+        float st = exp(-abs(q.y)*260.0) * exp(-abs(q.x)*2.2) * uStreak;
+        gl_FragColor = vec4(uColor * (g + st) * uAmt * (1.0 - smoothstep(0.9, 1.0, max(r, abs(q.x)))), 1.0); }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+}
+
+function segDist(p: THREE.Vector3, a: THREE.Vector3, b: THREE.Vector3) {
+  const ab = b.clone().sub(a);
+  const t = clamp01(p.clone().sub(a).dot(ab) / ab.lengthSq());
+  return p.distanceTo(a.clone().addScaledVector(ab, t));
+}
+
+async function buildWorld(ctx: SectionCtx): Promise<World> {
+  const root = new THREE.Group();
+  const atmo = new Atmosphere();
+  const au = atmo.mat.uniforms;
+  au.uTop.value.setRGB(0.0035, 0.0045, 0.008);
+  au.uBottom.value.setRGB(0.0006, 0.0008, 0.0015);
+  au.uGlowCol.value.setRGB(0.0025, 0.005, 0.012);
+  au.uMurk.value = 0.5;
+  root.add(atmo.mesh);
+  const dust = new Dust(ctx.cin.lensUniforms, 2600, new THREE.Vector3(30, 18, 34));
+  dust.mat.uniforms.uAmt.value = 0.35;
+  root.add(dust.points);
+
+  // ---- the organism: one root at the bead, attractors in a lumpy volume, a tunnel for the camera
+  const R = 7.2;
+  const inside = (x: number, y: number, z: number) => {
+    const d = Math.hypot(x, y * 1.15, z);
+    const th = Math.atan2(z, x);
+    const ph = Math.atan2(y, Math.hypot(x, z));
+    const rr = R * (0.82 + 0.14 * Math.sin(3 * th + 1.1) * Math.cos(2 * ph) + 0.08 * Math.sin(5 * th - 2 * ph));
+    return d < rr && Math.hypot(x - ROOT.x, y - ROOT.y, z - ROOT.z) > 0.25;
+  };
+  const att = scatter(9000, new THREE.Box3(new THREE.Vector3(-R, -R, -R), new THREE.Vector3(R, R, R)), inside, 3);
+  const tree0 = colonize({ attractors: att, roots: [[ROOT.x, ROOT.y, ROOT.z]], influence: 1.4, kill: 0.24, step: 0.08, rTip: 0.006, rMax: 0.07, rExp: 2.4, jitter: 0.25, seed: 7 });
+  const pA = new THREE.Vector3(0.2, 0.4, -2.5);
+  const pB = GREW_POS.clone().add(new THREE.Vector3(-0.6, 0.2, 2.5));
+  const tmp = new THREE.Vector3();
+  const tree = pruneTree(tree0, (x, y, z) => {
+    if (Math.hypot(x - ROOT.x, y - ROOT.y, z - ROOT.z) < 0.45) return false;
+    if (Math.abs(x) < 2.3 && Math.abs(y - 0.45) < 1.1 && z > -4.9 && z < 7.5) return true;
+    // a shaft above the seed for the crane shot
+    if (Math.abs(x - 0.2) < 1.3 && Math.abs(z - 0.9) < 1.3 && y > -0.1 && y < 7) return true;
+    return segDist(tmp.set(x, y, z), pA, pB) < 1.5;
+  });
+  const org = new GrowthMesh(tree, { rings: 58 });
+  const orgPts = new GrowthPoints(tree, ctx.cin.lensUniforms, 70);
+  root.add(org, orgPts);
+  const orgS = Float32Array.from(tree.s).sort();
+  const cityPicks: THREE.Vector3[] = [];
+  for (let k = 0; k < 7; k++) {
+    const i = Math.floor(hashN(k * 7.3 + 1.9) * tree.n);
+    cityPicks.push(new THREE.Vector3(tree.pos[i * 3], tree.pos[i * 3 + 1], tree.pos[i * 3 + 2]));
+  }
+
+  // ---- the bead
+  const bead = new THREE.Mesh(new THREE.SphereGeometry(0.035, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.8, 1.6).multiplyScalar(14) }));
+  const beadHalo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), haloMaterial(new THREE.Color(0.25, 0.5, 1.2)));
+  root.add(bead, beadHalo);
+
+  // ---- BUILD / GREW
+  const build = new SlabType('BUILD', { size: 2.3, depth: 0.42, layers: 12, stripes: 19, face: new THREE.Color(0xece6d8).multiplyScalar(1.05) });
+  build.position.copy(BUILD_POS);
+  const grew = new SlabType('GREW', { size: 2.6, depth: 0.45, layers: 12, stripes: 17, face: new THREE.Color(0xece6d8).multiplyScalar(0.42), side: 0x0b0e15 });
+  grew.position.copy(GREW_POS);
+  grew.rotation.y = -0.42;
+  root.add(build, grew);
+  const B = BUILD_POS;
+  const sTree = pathTree(
+    [
+      new THREE.Vector3(B.x - 5.8, B.y - 1.6, B.z - 0.8),
+      new THREE.Vector3(B.x - 3.3, B.y - 0.55, B.z + 0.4),
+      new THREE.Vector3(B.x - 1.0, B.y - 0.02, B.z + 0.5),
+      new THREE.Vector3(B.x + 1.3, B.y + 0.18, B.z + 0.45),
+      new THREE.Vector3(B.x + 3.1, B.y + 0.62, B.z + 0.3),
+      new THREE.Vector3(B.x + 4.6, B.y + 1.45, B.z + 0.0),
+    ],
+    { r0: 0.17, r1: 0.03, step: 0.04, twigs: 16, twigLen: 0.9, seed: 3 },
+  );
+  const strike = new GrowthMesh(sTree, { rings: 34 });
+  const strikePts = new GrowthPoints(sTree, ctx.cin.lensUniforms, 0);
+  root.add(strike, strikePts);
+  const M = rasterMask('GREW', '900 {px}px "Big Shoulders Display"', 360);
+  const H = 2.6 * 0.72;
+  const { pts: gPts, map } = maskAttractors(M, H, 4200, 0.24, 'skin', 5);
+  const roots: [number, number, number][] = [];
+  for (let k = 0; k < 9; k++) roots.push([(-0.5 + (k + 0.5) / 9) * map.width, -H * 0.6, (k % 2 ? 1 : -1) * 0.3]);
+  const gTree = colonize({ attractors: gPts, roots, influence: 0.4, kill: 0.06, step: 0.03, rTip: 0.006, rMax: 0.045, jitter: 0.4, seed: 5 });
+  const grewTree = new GrowthMesh(gTree, { rings: 50 });
+  const grewPts = new GrowthPoints(gTree, ctx.cin.lensUniforms, 14);
+  const grewG = new THREE.Group();
+  grewG.add(grewTree, grewPts);
+  grewG.position.copy(GREW_POS);
+  grewG.rotation.y = -0.42;
+  root.add(grewG);
+
+  // ---- GROWN, the code, the panel, the thing
+  const grown = buildGrown(ctx.cin.lensUniforms);
+  grown.group.position.copy(GROWN_POS);
+  root.add(grown.group);
+  const code = buildCode(ctx.cin.lensUniforms);
+  code.group.position.copy(CODE_POS);
+  root.add(code.group);
+  const panel = buildPanel();
+  panel.group.position.copy(PANEL_POS);
+  root.add(panel.group);
+  // portrait: a narrower, taller slab so the rows stay legible on a phone
+  const panelP = buildPanel(4.3, 5.2, 0.118, 0.62);
+  panelP.group.position.copy(PANEL_POS);
+  root.add(panelP.group);
+  const shog = new Shoggoth();
+  root.add(shog.mesh);
+
+  // fit the SDF ghosts once troika has laid them out (callback; never block setup on text)
+  for (const g of [grown.ghost, grown.ghostBack]) {
+    const f = () => fitGhost(g);
+    g.addEventListener('synccomplete' as never, f);
+  }
+  return { root, atmo, dust, org, orgPts, orgS, bead, beadHalo, build, grew, strike, strikePts, grewTree, grewPts, grewG, grown, code, panel, panelP, shog, cityPicks };
+}
+
+// ---------------------------------------------------------------- helpers
+const V = (id: string) => (id === 'ch3' ? 2 : id === 'ch2' ? 1 : 0);
+
+function growFront(t: number, t0: number, maxS: number, tau: number, tail = 0) {
+  if (t < t0) return -0.01;
+  const x = t - t0;
+  return maxS * (1 - Math.exp(-x / tau)) + tail * x;
+}
+
+function setGrowth(m: GrowthMesh, p: GrowthPoints | null, t: number, F: number, o: Partial<Record<string, number>> = {}) {
+  m.visible = true;
+  const u = m.u;
+  u.uFront.value = F;
+  u.uTime.value = t;
+  u.uTipHeat.value = o.tipHeat ?? 7;
+  u.uTipLen.value = o.tipLen ?? 0.3;
+  u.uGrowR.value = o.growR ?? 1.0;
+  u.uSignal.value = o.signal ?? 0.5;
+  u.uEmit.value = o.emit ?? 0.04;
+  u.uDim.value = o.dim ?? 1;
+  u.uLineAmt.value = o.lineAmt ?? 1;
+  u.uScaleR.value = o.scaleR ?? 1;
+  u.uPull.value = o.pull ?? 0;
+  u.uSigSpeed.value = o.sigSpeed ?? 7;
+  u.uSway.value = o.sway ?? 1;
+  u.uFogD.value = o.fog ?? 0.035;
+  if (p) {
+    p.visible = true;
+    const q = p.u;
+    q.uFront.value = F;
+    q.uTime.value = t;
+    q.uTips.value = o.tips ?? 7;
+    q.uAct.value = o.act ?? 0;
+    q.uPull.value = o.pull ?? 0;
+    q.uWaveSpeed.value = o.waveSpeed ?? 3;
+    q.uWaveLen.value = o.waveLen ?? 3;
+    q.uSway.value = o.sway ?? 1;
+  }
+}
+
+function hideAll(W: World) {
+  W.orgPts.u.uScale.value = 1;
+  W.grown.pts.u.uScale.value = 2.2;
+  for (const o of [W.org, W.orgPts, W.bead, W.beadHalo, W.build, W.grew, W.strike, W.strikePts, W.grewTree, W.grewPts, W.grown.group, W.code.group, W.panel.group, W.panelP.group, W.shog.mesh]) o.visible = false;
+}
+
+/** shoggoth light rigs: silhouette (ch1), half (ch2), full (ch3) */
+function shogLight(W: World, mode: number) {
+  const u = W.shog.mat.uniforms;
+  if (mode === 0) {
+    // ch1: a silhouette: key from behind, thin hard rim, eyes carry the frame
+    u.uKeyDir.value.set(0.2, 0.5, -1).normalize();
+    u.uRimDir.value.set(-0.3, 0.4, -1).normalize();
+    u.uRimCol.value.set(0.12, 0.26, 0.9);
+  } else if (mode === 1) {
+    u.uKeyDir.value.set(0.95, 0.35, 0.05).normalize();
+    u.uRimDir.value.set(-0.7, 0.3, -0.7).normalize();
+    u.uRimCol.value.set(0.3, 0.6, 1.8);
+  } else {
+    u.uKeyDir.value.set(-0.6, 0.75, 0.35).normalize();
+    u.uRimDir.value.set(0.6, 0.3, -0.75).normalize();
+    u.uRimCol.value.set(0.3, 0.6, 1.5);
+  }
+}
+
+/**
+ * tighten the raymarch bounding sphere to the rig's actual extent (the stock
+ * bound is 4.2 x scale; rays inside it march even when they miss). Same
+ * silhouette, far fewer wasted steps when the creature fills the frame.
+ */
+function tightBound(W: World) {
+  const R = W.shog.last;
+  const c = new THREE.Vector3(R.bound.x, R.bound.y, R.bound.z);
+  let r = 0;
+  const grow = (x: number, y: number, z: number, rad: number) => {
+    r = Math.max(r, Math.hypot(x - c.x, y - c.y, z - c.z) + rad);
+  };
+  for (const b of R.body) grow(b.x, b.y, b.z, b.w * 1.35);
+  for (const k of R.knobs) grow(k.x, k.y, k.z, k.w * 1.2);
+  for (const tp of R.tent) grow(tp.x, tp.y, tp.z, tp.w * 1.3 + 0.03);
+  for (const e of R.eyes) grow(e.c.x, e.c.y, e.c.z, e.r * 1.4);
+  if (R.mask.s > 0) grow(R.mask.c.x, R.mask.c.y, R.mask.c.z, R.mask.s * 1.2);
+  W.shog.mat.uniforms.uBound.value.set(c.x, c.y, c.z, Math.min(R.bound.w, r + 0.15 * W.shog.P.scale));
+}
+
+/** per-eye opening (the rig only has a global one) + optional exact stare at a point */
+function shogEyes(W: World, open: (i: number) => number, stare?: THREE.Vector3, stareAmt = 0) {
+  tightBound(W);
+  const u = W.shog.mat.uniforms;
+  W.shog.last.eyes.forEach((e, i) => {
+    e.open *= clamp01(open(i));
+    u.uEyeG.value[i].w = e.open;
+    if (stare && stareAmt > 0) {
+      const d = stare.clone().sub(e.c).normalize();
+      const g = new THREE.Vector3(u.uEyeG.value[i].x, u.uEyeG.value[i].y, u.uEyeG.value[i].z).lerp(d, stareAmt).normalize();
+      u.uEyeG.value[i].x = g.x;
+      u.uEyeG.value[i].y = g.y;
+      u.uEyeG.value[i].z = g.z;
+    }
+  });
+}
+
+function baseGrade(ctx: SectionCtx) {
+  const G = ctx.cin.grade;
+  G.bloom = 0.3;
+  G.exposure = 1.0;
+  G.vignette = 0.45;
+  G.lift = [0.0005, 0.0008, 0.0016];
+  G.grain = 0.045;
+  G.contrast = 1.14;
+  return G;
+}
+
+// ---------------------------------------------------------------- S1 + S2: the burst, BUILD, GREW
+function shotBurst(ctx: SectionCtx, W: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const v = V(ctx.id);
+  const maxS = W.org.tree.maxS;
+  const F = growFront(t, T.talks, maxS * 1.02, 0.62 - 0.08 * v, 0.0);
+  setGrowth(W.org, W.orgPts, t, F, { tipHeat: 9 + 2 * v, tipLen: 0.9, growR: 1.4, emit: 0.06, signal: 0.8 * seg(t, T.talks + 0.4, T.talks + 1.4), act: 0.4 * seg(t, T.talks + 0.8, T.talks + 2), fog: 0.02 });
+  const pre = t < T.talks;
+  W.bead.visible = W.beadHalo.visible = t < T.talks + 0.35;
+  const pulse = hit(t, T.it0, 0.18);
+  const burst = hit(t, T.talks, 0.09);
+  W.bead.position.copy(ROOT);
+  W.beadHalo.position.copy(ROOT);
+  const beadIn = ctx.id === 'ch1' ? 1 : seg(t, T.it0 - 0.35, T.it0 + 0.05);
+  W.bead.scale.setScalar(pre ? (1 + 0.5 * pulse) * Math.max(0.05, beadIn) : 1 + 5 * (1 - Math.exp(-(t - T.talks) / 0.05)));
+  (W.bead.material as THREE.MeshBasicMaterial).color.setRGB(0.5, 0.8, 1.6).multiplyScalar(pre ? 6.5 * (1 + pulse) * beadIn : 30 * (1 - seg(t, T.talks, T.talks + 0.35)));
+  const hs = pre ? 2.4 * (1 + 0.3 * pulse) : 2.4 + 2.5 * seg(t, T.talks, T.talks + 0.2);
+  W.beadHalo.scale.set(hs, hs, 1);
+  (W.beadHalo.material as THREE.ShaderMaterial).uniforms.uAmt.value = pre ? (1 + pulse) * beadIn : 2 * (1 - seg(t, T.talks, T.talks + 0.3));
+
+  if (t > T.we1 - 0.15) {
+    W.build.visible = true;
+    W.build.opacity = smooth(seg(t, T.we1 - 0.15, T.we1 + 0.25));
+    W.build.scale.setScalar(0.92 + 0.08 * easeOutExpo(seg(t, T.we1 - 0.15, T.we1 + 0.6)));
+    const struck = seg(t, T.build + 0.05, T.build + 0.35);
+    W.build.faceMat.uni.uGain.value = 1.0 - 0.7 * struck + 1.4 * hit(t, T.build + 0.08, 0.08);
+    const sF = growFront(t, T.build - 0.1, W.strike.tree.maxS * 1.05, 0.14);
+    setGrowth(W.strike, W.strikePts, t, sF, { tipHeat: 10, growR: 0.5, tips: 10, signal: 0.8 });
+  }
+  if (t > T.we1b - 0.3) {
+    W.grew.visible = true;
+    W.grew.opacity = smooth(seg(t, T.we1b - 0.3, T.grew1));
+    W.grew.faceMat.uni.uGlow.value = 0.25 * hit(t, T.grew1, 0.25);
+    const gF = growFront(t, T.grew1 - 0.05, W.grewTree.tree.maxS * 1.05, 0.25, 0.2);
+    setGrowth(W.grewTree, W.grewPts, t, gF, { tipHeat: 9, growR: 0.35, emit: 0.1, tips: 8, act: 0.3 });
+  }
+
+  // camera: close on the bead; recoil as it bursts; down the tunnel of growth to BUILD; truck to GREW
+  const portrait = cin.portrait;
+  const fov = portrait ? 56 : 36;
+  let pos: THREE.Vector3;
+  let tgt: THREE.Vector3;
+  let focus: number;
+  let ap = 0.035;
+  if (pre) {
+    const k = seg(t, T.it0 - 0.3, T.talks);
+    pos = new THREE.Vector3(0.28, 0.1, lerp(2.0, 1.7, smooth(k))).add(ROOT);
+    tgt = ROOT.clone();
+    focus = pos.distanceTo(ROOT);
+    ap = 0.02;
+  } else if (t < T.we1b) {
+    // crane up the shaft as it bursts (a starburst seen from above), then swoop down the tunnel to BUILD
+    const k1 = easeOutExpo(seg(t, T.talks, T.talks + 0.9));
+    const k2 = easeInOutCubic(seg(t, T.talks + 0.7, T.build + 0.1));
+    const a = new THREE.Vector3(0.28, 0.1, 1.7).add(ROOT).lerp(new THREE.Vector3(0.35, 4.6, 1.35), k1);
+    pos = a.lerp(new THREE.Vector3(-0.1, 0.55, 1.0), k2);
+    tgt = ROOT.clone().lerp(BUILD_POS, smooth(seg(t, T.talks + 0.75, T.we1 + 0.2)));
+    focus = lerp(pos.distanceTo(ROOT), pos.distanceTo(BUILD_POS), smooth(seg(t, T.talks + 0.7, T.we1)));
+  } else {
+    const k = easeInOutCubic(seg(t, T.we1b - 0.05, T.grown1 + 0.1));
+    pos = new THREE.Vector3(-0.1, 0.55, 1.0).lerp(new THREE.Vector3(3.3, -0.05, -3.9), k);
+    tgt = BUILD_POS.clone().lerp(GREW_POS, smooth(seg(t, T.we1b, T.grew1 + 0.1)));
+    focus = lerp(pos.distanceTo(BUILD_POS), pos.distanceTo(GREW_POS), smooth(seg(t, T.grew1 - 0.2, T.grew1 + 0.15)));
+  }
+  if (portrait) pos.add(pos.clone().sub(tgt).multiplyScalar(t > T.we1 - 0.3 ? 0.75 : 0.25));
+  pos.add(shake(t, 0.006 + 0.05 * burst + 0.03 * hit(t, T.build + 0.05, 0.12) + 0.02 * hit(t, T.grew1, 0.12), 3));
+  cin.shot(pos, tgt, { fov, focus, aperture: ap, roll: 0.03 * Math.sin(t * 0.6) + 0.04 * burst + 0.45 * Math.sin(Math.PI * seg(t, T.talks + 0.25, T.we1 + 0.35)) * (pre ? 0 : 1) });
+  const G = baseGrade(ctx);
+  G.bloom = 0.3 + 0.6 * burst;
+  G.flash = 0.16 * burst;
+  G.flashColor = [0.55, 0.72, 1.0];
+  G.aberration = 0.8 + 3 * burst;
+}
+
+// ---------------------------------------------------------------- S3 / S7: GROWN, not crafted
+function shotGrown(ctx: SectionCtx, W: World, T: Times, t: number, second: boolean) {
+  const cin = ctx.cin;
+  const v = V(ctx.id);
+  const S = W.grown;
+  S.group.visible = true;
+  const g0 = second ? T.grown2 : T.grown1;
+  const n0 = second ? T.not2 : T.not1;
+  const c0 = second ? T.crafted2 : T.crafted1;
+  const b0 = second ? T.back2 : T.back1;
+  const bc = second ? T.back2c : T.back1c;
+  const end = second ? T.wk[0] : T.nobody;
+  const maxS = S.tree.tree.maxS;
+  const F = growFront(t, g0 - 0.06, maxS * 1.03, 0.3, 0.05);
+  const pulse = hit(t, b0, 0.35) + 0.6 * hit(t, bc, 0.3);
+  setGrowth(S.tree, S.pts, t, F, { tipHeat: 8, tipLen: 0.25, growR: 0.5, signal: 0.6 + 1.0 * pulse, emit: 0.3 + 0.35 * pulse, tips: 12, act: 0.9 + 1.0 * pulse, sigSpeed: 9, sway: 0.3, fog: 0.006, lineAmt: 1 });
+  S.tree.u.uRimAmt.value = 2.2;
+  S.tree.u.uLine.value.setRGB(0.93, 0.9, 0.85).multiplyScalar(1.6);
+  const glow = smooth(seg(F, 0.2, maxS * 0.9));
+  const gh = S.ghost as unknown as { color: THREE.Color; outlineColor: THREE.Color; fillOpacity: number; outlineOpacity: number };
+  gh.color = new THREE.Color(0.2, 0.42, 1.0).multiplyScalar(0.03 * glow * (1 + 1.5 * pulse));
+  gh.outlineColor = new THREE.Color(0.3, 0.55, 1.3).multiplyScalar(0.3 * glow * (1 + 1.2 * pulse));
+  (S.ghostBack as unknown as { color: THREE.Color }).color = new THREE.Color(0.05, 0.12, 0.35).multiplyScalar(0.02 * glow);
+  // the plate: seams glow on "not", it blows apart on "crafted"
+  const crack = smooth(seg(t, n0 - 0.05, n0 + 0.2)) * (0.8 + 0.2 * Math.sin(t * 60));
+  S.plate.group.visible = t < c0 + 2.2;
+  S.plate.pose(t - c0, crack, hit(t, c0, 0.25), t);
+
+  // the thing behind the word (second pass only)
+  if (second) {
+    W.shog.mesh.visible = true;
+    const sc = [2.2, 2.6, 3.4][v];
+    W.shog.update(t, { grow: 1, agitation: 0.5, pulse: ctx.clock.audio.kickP(t) * 0.6, eyesOpen: 1, gaze: cin.camera.position, mask: 0, glow: 0.9, pos: GROWN_POS.clone().add(new THREE.Vector3(0.6, 0.4, -9.5)), scale: sc, yaw: 0.2 });
+    shogLight(W, v);
+    const eyesFor = v === 0 ? [0, 2] : v === 1 ? [0, 1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+    shogEyes(W, (i) => (eyesFor.includes(i) ? seg(t, g0 + 0.2 + i * 0.12, g0 + 0.5 + i * 0.12) : 0), cin.camera.position, 0.8);
+  }
+
+  // camera
+  const portrait = cin.portrait;
+  const fov = portrait ? 64 : 34;
+  const G0 = GROWN_POS;
+  let pos: THREE.Vector3;
+  let tgt: THREE.Vector3;
+  if (!second) {
+    const k1 = easeOutExpo(seg(t, g0, g0 + 1.4));
+    const k2 = easeInOutCubic(seg(t, b0 - 0.4, end + 0.2));
+    pos = new THREE.Vector3(-1.1, 0.6, 16.2).lerp(new THREE.Vector3(-0.3, 0.1, 13.2), k1).lerp(new THREE.Vector3(6.0, -1.5, 10.6), k2).add(G0);
+    tgt = new THREE.Vector3(0, -0.45, 0).lerp(new THREE.Vector3(0.9, -0.2, 0), k2).add(G0);
+  } else {
+    const k1 = easeOutExpo(seg(t, g0, g0 + 1.4));
+    const k2 = easeInOutCubic(seg(t, b0 - 0.3, end + 0.1));
+    pos = new THREE.Vector3(-5.0, -3.2, 12.2).lerp(new THREE.Vector3(-2.0, -2.3, 11.0), k1).lerp(new THREE.Vector3(1.3, 0.2, 16.5), k2).add(G0);
+    tgt = new THREE.Vector3(0, 0.1, 0).lerp(new THREE.Vector3(0.3, 0.4, -3), k2).add(G0);
+  }
+  if (portrait) {
+    // sight along the word: G near and huge, N receding into the dark
+    const kk = easeOutExpo(seg(t, g0, g0 + 1.6));
+    const k2 = easeInOutCubic(seg(t, b0 - 0.4, end + 0.1));
+    pos = (second ? new THREE.Vector3(-8.8, -2.6, 6.2) : new THREE.Vector3(-9.6, 0.4, 7.4)).lerp(second ? new THREE.Vector3(-7.4, -2.0, 5.4) : new THREE.Vector3(-8.2, 0.1, 6.2), kk).lerp(second ? new THREE.Vector3(-6.2, 0.5, 9.0) : new THREE.Vector3(-4.6, -1.2, 8.8), k2).add(G0);
+    tgt = new THREE.Vector3(-1.4, -0.5, 0).lerp(new THREE.Vector3(-0.4, -0.2, -0.5), k2).add(G0);
+  }
+  const imp = hit(t, c0, 0.14);
+  pos.add(shake(t, 0.006 + 0.07 * imp + 0.02 * hit(t, g0, 0.1), 5));
+  const focus = portrait ? pos.distanceTo(G0.clone().add(new THREE.Vector3(-2, 0, 0))) : pos.distanceTo(G0) * 0.98;
+  cin.shot(pos, tgt, { fov, focus, aperture: 0.06, roll: -0.02 + 0.015 * Math.sin(t * 0.5) + 0.05 * imp * Math.sin(t * 40) });
+  const G = baseGrade(ctx);
+  G.bloom = 0.32 + 0.35 * imp + 0.2 * hit(t, g0, 0.2);
+  G.flash = 0.1 * hit(t, g0, 0.08) + 0.12 * imp;
+  G.flashColor = [0.6, 0.75, 1.0];
+  G.aberration = 0.8 + 2.5 * imp;
+}
+
+// ---------------------------------------------------------------- S4: nobody knows (the city at night)
+function shotCity(ctx: SectionCtx, W: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const v = V(ctx.id);
+  const k = seg(t, T.nobody, T.talkEnd + 0.3);
+  const flash = hit(t, T.talk, 0.25);
+  setGrowth(W.org, W.orgPts, t, 1e9, {
+    tipHeat: 0,
+    dim: 0.16 + 0.25 * flash,
+    lineAmt: 0.6,
+    signal: 0.9 + 0.8 * hit(t, T.numbers, 0.5),
+    sigSpeed: 5,
+    emit: 0.015,
+    tips: 0,
+    act: (2.2 + 1.5 * hit(t, T.knows, 0.6) + 2.0 * hit(t, T.numbers, 0.4) + 3.0 * flash) * (0.8 + 0.25 * v),
+    waveSpeed: 2.4,
+    waveLen: 2.2,
+    sway: 0.6,
+  });
+  W.orgPts.u.uScale.value = 7;
+  const portrait = cin.portrait;
+  const fov = portrait ? 62 : 42;
+  const e = easeInOutCubic(k);
+  const hgt = lerp(11.5, 2.6, e);
+  const ang = lerp(0.2, 1.4, e);
+  const pos = new THREE.Vector3(Math.sin(ang) * lerp(1.5, 4.8, e), hgt, Math.cos(ang) * lerp(1.5, 4.8, e));
+  const tgt = new THREE.Vector3(0, lerp(0, 0.6, e), 0);
+  if (portrait) pos.multiplyScalar(1.2);
+  pos.add(shake(t, 0.01 + 0.04 * flash, 7));
+  cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt) * lerp(0.95, 0.8, e), aperture: lerp(0.035, 0.03, e), roll: lerp(0.4, -0.15, e) });
+  const G = baseGrade(ctx);
+  G.bloom = 0.42 + 0.3 * flash;
+}
+
+// ---------------------------------------------------------------- S5: the gap (it gathers into a form)
+const k0 = (t: number, g0: number) => easeInOutCubic(seg(t, g0 - 0.3, g0 + 2.4));
+function gapBeats(T: Times) {
+  const g0 = T.talkEnd + 0.3;
+  return T.beats.filter((b) => b > g0 + 0.9 && b < T.we2 - 0.2);
+}
+
+function shotReveal(ctx: SectionCtx, W: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const v = V(ctx.id);
+  const g0 = T.talkEnd + 0.3;
+  const pull = smooth(seg(t, g0 - 0.2, g0 + 1.8));
+  const fade = smooth(seg(t, g0 + 0.9, g0 + 2.6));
+  if (fade < 0.999) {
+    setGrowth(W.org, W.orgPts, t, 1e9, { tipHeat: 0, dim: 0.5 * (1 - fade), lineAmt: 0.8, signal: 1.2 * (1 - fade), emit: 0.03, tips: 0, act: 1.2 * (1 - fade), pull, scaleR: 1 - 0.7 * fade });
+    W.org.u.uPullC.value.copy(SHOG_POS);
+    W.orgPts.u.uPullC.value.copy(SHOG_POS);
+  }
+  const sc = [1.55, 1.9, 3.3][v];
+  const sp = v === 2 ? SHOG_POS.clone().add(new THREE.Vector3(0, 2.2, -2)) : SHOG_POS;
+  const grow = smooth(seg(t, g0 + 0.5, g0 + 2.6));
+  W.shog.mesh.visible = grow > 0.001;
+  const beats = gapBeats(T);
+  W.shog.update(t, { grow: 0.2 + 0.8 * grow, agitation: 0.45 + 0.3 * v, pulse: ctx.clock.audio.kickP(t) * 0.8, eyesOpen: 1, gaze: cin.camera.position, mask: 0, glow: (v === 0 ? 0.25 : 1) * (0.3 + 0.7 * grow), pos: sp, scale: sc * (0.4 + 0.6 * grow), yaw: 0.15 });
+  shogLight(W, v);
+  const order = v === 0 ? [0, 2] : v === 1 ? [0, 2, 1, 3, 5, 4] : [0, 2, 1, 3, 5, 4, 6, 7, 8, 9, 10];
+  shogEyes(W, (i) => {
+    const k = order.indexOf(i);
+    if (k < 0) return 0;
+    const bt = beats[Math.min(beats.length - 1, Math.floor(k * Math.max(1, beats.length / order.length)))] ?? g0 + 1.5 + k * 0.3;
+    return easeOutExpo(seg(t, bt - 0.02, bt + 0.18));
+  }, cin.camera.position, 0.6);
+  // camera: from above the growth, sinking to face what it became
+  const portrait = cin.portrait;
+  const fov = (portrait ? 58 : 36) + (v === 2 ? 8 * k0(t, g0) : 0);
+  const k = easeInOutCubic(seg(t, g0 - 0.3, g0 + 2.4));
+  const k2 = seg(t, g0 + 2.4, T.we2);
+  let pos: THREE.Vector3;
+  let tgt: THREE.Vector3;
+  if (v === 2) {
+    // colossal: low and far, looking up at it
+    pos = new THREE.Vector3(4.8, 5, 6.5).lerp(new THREE.Vector3(3.2, -3.4, 17.5), k).add(new THREE.Vector3(-1.2 * k2, 0.2 * k2, -1.5 * k2));
+    tgt = new THREE.Vector3(0, 0.6, 0).lerp(sp.clone().add(new THREE.Vector3(0, 1.4, 0)), k);
+  } else {
+    pos = new THREE.Vector3(4.8, 5, 6.5).lerp(new THREE.Vector3(0.9, 0.7, 7.2 - v * 0.6), k).add(new THREE.Vector3(-0.3 * k2, 0, -0.9 * k2));
+    tgt = new THREE.Vector3(0, 0.6, 0).lerp(sp, k);
+  }
+  if (portrait) pos.add(pos.clone().sub(tgt).multiplyScalar(v === 2 ? -0.35 * k : 0.45));
+  pos.add(shake(t, 0.006 + 0.012 * ctx.clock.audio.kickP(t), 9));
+  cin.shot(pos, tgt, { fov, focus: pos.distanceTo(sp) - sc * 0.6, aperture: 0.05, roll: 0.02 * Math.sin(t * 0.4) });
+  const G = baseGrade(ctx);
+  G.bloom = 0.32;
+}
+
+// ---------------------------------------------------------------- S6: WRITE (a function nobody wrote)
+function shotWrite(ctx: SectionCtx, W: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const C = W.code;
+  C.group.visible = true;
+  const on = smooth(seg(t, T.we2 - 0.1, T.we2 + 0.25));
+  const hl = hit(t, T.write, 0.3);
+  const dis0 = T.write + 0.12;
+  let gi = 0;
+  const total = C.runs.reduce((s, r) => s + r.glyphs.length, 0);
+  for (const r of C.runs) {
+    for (const g of r.glyphs) {
+      const x = gi / Math.max(1, total - 1);
+      const td = dis0 + x * 0.35;
+      const d = clamp01((t - td) / 0.45);
+      const a = on * (1 - smooth(d));
+      g.visible = a > 0.01;
+      g.position.copy(g.home);
+      g.position.y += d * d * (0.5 + hashN(gi) * 1.2);
+      g.position.z += d * (hashN(gi * 3.1) - 0.3) * 1.5;
+      g.rotation.z = d * (hashN(gi * 5.3) - 0.5) * 2;
+      g.fillOpacity = a;
+      gi++;
+    }
+  }
+  for (const g of C.gutter) for (const gl of g.glyphs) gl.fillOpacity = on * (1 - smooth(seg(t, dis0, dis0 + 0.6)));
+  const blink = Math.floor((t - T.we2) * 2.4) % 2 === 0 ? 1 : 0.15;
+  C.cursor.visible = t < dis0 + 0.3;
+  (C.cursor.material as THREE.MeshBasicMaterial).opacity = on * blink * (1 + 2 * hl);
+  const F = growFront(t, dis0 + 0.1, C.tree.tree.maxS * 1.05, 0.45, 0.3);
+  const gp = hit(t, T.grew2, 0.3);
+  setGrowth(C.tree, C.pts, t, F, { tipHeat: 9, growR: 0.5, tips: 9, act: 0.3 + 1.2 * gp, signal: 0.6 + 1.2 * gp, emit: 0.05 + 0.2 * gp, sway: 0.4, fog: 0.012 });
+  const portrait = cin.portrait;
+  const fov = portrait ? 62 : 36;
+  const k = easeInOutCubic(seg(t, T.we2 - 0.2, T.grown2));
+  const pos = CODE_POS.clone().add(new THREE.Vector3(lerp(-3.2, -0.2, k), lerp(0.9, -0.3, k), lerp(14.5, 17.5, easeOutExpo(seg(t, dis0, dis0 + 1.4)) * 0.7 + k * 0.3)));
+  const tgt = CODE_POS.clone().add(new THREE.Vector3(lerp(-1.6, -0.6, k), 0.1 + 1.6 * easeInOutCubic(seg(t, T.write + 0.3, T.grown2)), 0));
+  if (portrait) {
+    pos.copy(CODE_POS).add(new THREE.Vector3(lerp(-10.5, -9.0, k), lerp(0.6, 0.2, k), lerp(5.6, 8.5, k)));
+    tgt.copy(CODE_POS).add(new THREE.Vector3(lerp(-4.2, -2.0, k), lerp(0.1, 1.2, k), 0));
+  }
+  pos.add(shake(t, 0.005 + 0.04 * hit(t, dis0, 0.15) + 0.03 * hit(t, T.grew2, 0.12), 11));
+  cin.shot(pos, tgt, { fov, focus: portrait ? pos.distanceTo(CODE_POS.clone().add(new THREE.Vector3(-4, 0, 0))) : pos.distanceTo(tgt), aperture: 0.045, roll: 0.02 });
+  const G = baseGrade(ctx);
+  G.bloom = 0.32 + 0.3 * hit(t, T.grew2, 0.2);
+}
+
+// ---------------------------------------------------------------- S8: we know how to make it (the panel)
+function shotPanel(ctx: SectionCtx, W: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const v = V(ctx.id);
+  const P = cin.portrait ? W.panelP : W.panel;
+  P.group.visible = true;
+  const on = smooth(seg(t, T.wk[0] - 0.25, T.wk[0] + 0.1));
+  const gu = (P.glass.material as THREE.ShaderMaterial).uniforms;
+  gu.uAmt.value = on;
+  gu.uScan.value = P.h / 2 - (((t - T.wk[0]) * 3.2) % (P.h + 1));
+  const ticks = [T.wk[0], T.wk[1], T.wk[2], T.wk[3], T.wk[4]];
+  P.rows.forEach((r, i) => {
+    const a = on * smooth(seg(t, T.wk[0] - 0.2 + i * 0.04, T.wk[0] + 0.1 + i * 0.04));
+    r.fillOpacity = a;
+    P.nums[i].fillOpacity = a;
+    const f = seg(t, ticks[i] - 0.02, ticks[i] + 0.06);
+    const bm = P.boxes[i].material as THREE.ShaderMaterial;
+    bm.uniforms.uFill.value = f * a + 0.0001;
+    bm.uniforms.uHot.value = hit(t, ticks[i], 0.18);
+    P.boxes[i].visible = a > 0.01;
+    P.checks[i].visible = f > 0.01;
+    P.checks[i].scale.setScalar(easeOutExpo(f) * (1 + 0.4 * hit(t, ticks[i], 0.1)));
+  });
+  for (const x of [P.title, P.sub, P.footer]) x.fillOpacity = on;
+  P.stamp.fillOpacity = smooth(seg(t, T.wk[5] - 0.02, T.wk[5] + 0.15));
+  P.stamp.scale.setScalar(1 + 0.3 * hit(t, T.wk[5], 0.12));
+  // the thing waits behind the glass, out of focus
+  W.shog.mesh.visible = true;
+  const sc = [1.55, 1.9, 3.3][v];
+  const sp = v === 2 ? SHOG_POS.clone().add(new THREE.Vector3(0, 2.2, -2)) : SHOG_POS;
+  W.shog.update(t, { grow: 1, agitation: 0.4 + 0.2 * v, pulse: ctx.clock.audio.kickP(t) * 0.5, eyesOpen: 1, gaze: cin.camera.position, mask: 0, glow: v === 0 ? 0.25 : 0.8, pos: sp, scale: sc, yaw: 0.15 });
+  shogLight(W, v);
+  const order = v === 0 ? [0, 2] : v === 1 ? [0, 2, 1, 3, 5, 4] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  shogEyes(W, (i) => (order.includes(i) ? 1 : 0), cin.camera.position, 0.4);
+  const portrait = cin.portrait;
+  const fov = portrait ? 60 : 34;
+  const k = easeInOutCubic(seg(t, T.wk[0] - 0.4, T.wd[0]));
+  const pc = PANEL_POS;
+  const pos = pc.clone().add(portrait ? new THREE.Vector3(lerp(1.0, 0.3, k), lerp(0.7, 0.1, k), lerp(8.2, 7.1, k)) : new THREE.Vector3(lerp(1.6, 0.5, k), lerp(0.9, 0.2, k), lerp(9.4, 7.4, k)));
+  const tgt = pc.clone().add(new THREE.Vector3(lerp(0.3, 0, k), lerp(0.1, 0, k), 0));
+  pos.add(shake(t, 0.004, 13));
+  cin.shot(pos, tgt, { fov, focus: pos.distanceTo(pc), aperture: 0.07, roll: -0.03 + 0.01 * Math.sin(t) });
+  const G = baseGrade(ctx);
+  G.saturation = 0.85;
+}
+
+// ---------------------------------------------------------------- S9: we don't know what we made
+function shotMade(ctx: SectionCtx, W: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const v = V(ctx.id);
+  const t0 = T.wd[0];
+  const what = T.wd[3] ?? T.made - 0.6;
+  const P = cin.portrait ? W.panelP : W.panel;
+  const k = easeInOutCubic(seg(t, t0 - 0.1, t0 + 0.55));
+  P.group.visible = k < 0.999;
+  (P.glass.material as THREE.ShaderMaterial).uniforms.uAmt.value = 1;
+  W.shog.mesh.visible = true;
+  const sc = [1.55, 1.9, 3.3][v];
+  const sp = v === 2 ? SHOG_POS.clone().add(new THREE.Vector3(0, 2.2, -2)) : SHOG_POS;
+  const glitch = hit(t, T.made, 0.3);
+  const stare = smooth(seg(t, what - 0.05, what + 0.12));
+  W.shog.update(t, { grow: 1, agitation: 0.5 + 0.3 * v + 0.6 * glitch, pulse: ctx.clock.audio.kickP(t) * 0.6 + glitch, eyesOpen: 1, gaze: cin.camera.position, mask: 0, glow: (v === 0 ? 0.3 : 0.9) + 0.8 * glitch, pos: sp, scale: sc, yaw: 0.15 });
+  shogLight(W, v);
+  const base = v === 0 ? [0, 2] : v === 1 ? [0, 2, 1, 3, 5, 4] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  shogEyes(W, (i) => (base.includes(i) ? 1 : 0) + stare, cin.camera.position, 0.5 + 0.5 * stare);
+  // camera: past the glass to the thing itself
+  const portrait = cin.portrait;
+  const fov = portrait ? 60 : 34;
+  const pc = PANEL_POS;
+  const from = pc.clone().add(new THREE.Vector3(0.5, 0.2, 7.4));
+  const to = v === 2 ? sp.clone().add(new THREE.Vector3(2.6, -5.8, 15.5)) : v === 1 ? sp.clone().add(new THREE.Vector3(1.7, 0.2, 8.6)) : sp.clone().add(new THREE.Vector3(1.4, 0.3, 5.2 + sc * 0.9));
+  const pos = from.clone().lerp(to, k).add(new THREE.Vector3(0, 0, -0.6 * seg(t, t0 + 0.55, T.end)));
+  const tgt = pc.clone().lerp(sp.clone().add(new THREE.Vector3(0, v === 2 ? 1.2 : 0, 0)), k);
+  if (portrait) pos.add(pos.clone().sub(tgt).multiplyScalar(v === 2 ? -0.35 * k : 0.45));
+  pos.add(shake(t, 0.006 + 0.08 * glitch + 0.02 * hit(t, what, 0.1), 15));
+  cin.shot(pos, tgt, { fov: fov + (v === 2 ? 10 * k : 0), focus: lerp(pos.distanceTo(pc), pos.distanceTo(sp) - sc * 0.7, k), aperture: 0.05, roll: 0.03 * k + 0.06 * glitch });
+  const G = baseGrade(ctx);
+  G.glitch = 0.9 * glitch;
+  G.aberration = 0.8 + 5 * glitch;
+  G.flash = 0.25 * hit(t, T.made, 0.07);
+  G.flashColor = [0.75, 0.85, 1.0];
+  G.bloom = 0.32 + 0.3 * glitch;
+}
+
+// ---------------------------------------------------------------- dispatch
+type ShotId = 'burst' | 'grown1' | 'city' | 'reveal' | 'write' | 'grown2' | 'panel' | 'made';
+function shotAt(T: Times, t: number): ShotId {
+  if (t < T.grown1 - 0.02) return 'burst';
+  if (t < T.nobody - 0.05) return 'grown1';
+  if (t < T.talkEnd + 0.3) return 'city';
+  if (t < T.we2 - 0.1) return 'reveal';
+  if (t < T.grown2 - 0.02) return 'write';
+  if (t < T.wk[0] - 0.3) return 'grown2';
+  if (t < T.wd[0] - 0.1) return 'panel';
+  return 'made';
+}
+
+const SHOG_SHOTS: ShotId[] = ['reveal', 'grown2', 'panel', 'made'];
 const section: CinemaSection = {
-  setup(ctx) {
-    label = text3d('chorus'.toUpperCase(), { font: 'display', size: 1.4, color: 0xece6d8 });
-    ctx.group.add(label);
+  prepare(ctx, t) {
+    const T = timesCache.get(ctx.id);
+    if (!T) return;
+    const sh = shotAt(T, t);
+    // the raymarched creature is the expensive part: fewer sub-frames when it fills the frame
+    const fastPush = sh === 'made' && t < T.wd[0] + 0.6;
+    const v = V(ctx.id);
+    section.samples = fastPush ? 9 : sh === 'made' || (sh === 'reveal' && t > T.talkEnd + 2.0) ? 6 : sh === 'panel' && v === 2 ? 6 : SHOG_SHOTS.includes(sh) && !(sh === 'reveal' && t < T.talkEnd + 1.0) ? 7 : 16;
+  },
+  async setup(ctx) {
+    const t0 = performance.now();
+    if (!worldP) worldP = buildWorld(ctx);
+    world = await worldP;
+    timesCache.set(ctx.id, timesFor(ctx));
+    console.log(`[chorus] setup ${ctx.id} ${(performance.now() - t0).toFixed(0)}ms`);
   },
   update(ctx, sub) {
-    const s = ctx.clock.sp;
-    ctx.cin.shot({ x: Math.sin(sub.t * 0.3) * 1.5, y: 0.3, z: 6 - s }, { x: 0, y: 0, z: 0 }, { fov: 35, aperture: 0.05 });
-    ctx.cin.scene.background = new THREE.Color(0x05070b);
-    void ctx;
+    const W = world;
+    if (!W) return;
+    if (W.root.parent !== ctx.group) ctx.group.add(W.root);
+    const T = timesCache.get(ctx.id)!;
+    const t = sub.t;
+    ctx.cin.scene.background = new THREE.Color(0x010204);
+    W.atmo.update(t);
+    W.dust.update(t);
+    hideAll(W);
+    const s = shotAt(T, t);
+    if (s === 'burst') shotBurst(ctx, W, T, t);
+    else if (s === 'grown1') shotGrown(ctx, W, T, t, false);
+    else if (s === 'city') shotCity(ctx, W, T, t);
+    else if (s === 'reveal') shotReveal(ctx, W, T, t);
+    else if (s === 'write') shotWrite(ctx, W, T, t);
+    else if (s === 'grown2') shotGrown(ctx, W, T, t, true);
+    else if (s === 'panel') shotPanel(ctx, W, T, t);
+    else shotMade(ctx, W, T, t);
   },
+  samples: 16,
   hud(ctx, t) {
-    const c = ctx.cin.hud;
-    mono(c, 14);
-    c.fillStyle = HUD.dim;
-    c.fillText(`${ctx.id} · ${t.toFixed(2)}s · placeholder`, 56, ctx.cin.H - 50);
+    const W = world;
+    if (!W) return;
+    const T = timesCache.get(ctx.id)!;
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const v = V(ctx.id);
+    frameMarks(c, cin.W, cin.H, 0.6);
+    const s = shotAt(T, t);
+    const L = 56;
+    const B = cin.H - 50;
+    mono(c, 11);
+    c.fillStyle = HUD.faint;
+    c.fillText(`${ctx.id.toUpperCase()} · GROWN, NOT CRAFTED`, L, 62);
+    if (s === 'burst' && t > T.talks) {
+      // how much of it exists yet
+      const F = growFront(t, T.talks, W.org.tree.maxS * 1.02, 0.62 - 0.08 * v);
+      let lo = 0;
+      let hi = W.orgS.length;
+      while (lo < hi) {
+        const m = (lo + hi) >> 1;
+        if (W.orgS[m] < F) lo = m + 1;
+        else hi = m;
+      }
+      const a = smooth(seg(t, T.talks, T.talks + 0.3)) * (1 - seg(t, T.we1 - 0.3, T.we1));
+      c.globalAlpha = a;
+      mono(c, 12, 500);
+      c.fillStyle = HUD.blue;
+      c.fillText('GROWTH', L, B - 26);
+      mono(c, 26, 300);
+      c.fillStyle = HUD.bone;
+      c.fillText(`${(lo * 1_000_003).toLocaleString('en-US')} params`, L, B);
+      c.globalAlpha = 1;
+    }
+    if (s === 'city') {
+      const a = smooth(seg(t, T.nobody, T.nobody + 0.5)) * (1 - seg(t, T.talkEnd, T.talkEnd + 0.3));
+      c.globalAlpha = a;
+      mono(c, 12, 500);
+      c.fillStyle = HUD.blue;
+      c.fillText('INTERPRETABILITY', L, B - 46);
+      mono(c, 44, 300);
+      c.fillStyle = HUD.bone;
+      c.fillText(`${(0.3 + 0.02 * Math.sin(t * 7)).toFixed(1)}%`, L, B - 6);
+      c.fillStyle = HUD.faint;
+      c.fillRect(L, B + 8, 260, 2);
+      c.fillStyle = HUD.blue;
+      c.fillRect(L, B + 8, 260 * 0.03, 2);
+      c.globalAlpha = 1;
+      // callouts on neurons nobody can explain
+      const labels = ['NEURON 4,112,907', 'FEATURE #88,201', 'HEAD 31.7', 'NEURON 902,114', 'CIRCUIT ???', 'FEATURE #7', 'NEURON 12,660,041'];
+      W.cityPicks.forEach((p, i) => {
+        const on = seg(t, T.knows + i * 0.45, T.knows + i * 0.45 + 0.2) * (1 - seg(t, T.knows + i * 0.45 + 1.6, T.knows + i * 0.45 + 1.8));
+        if (on <= 0) return;
+        const q = cin.project(p);
+        if (!q.visible) return;
+        const right = q.x < cin.cx;
+        callout(c, q.x, q.y, 12, q.x + (right ? 120 : -120), q.y - 60, labels[i], `role: unknown · act ${(0.5 + 0.5 * Math.sin(t * 9 + i)).toFixed(2)}`, on * a);
+      });
+    }
+    if ((s === 'reveal' || s === 'made') && v > 0) {
+      const eyes = W.shog.eyesOnScreen(cin);
+      eyes.forEach((e, i) => {
+        if (i > 8 || e.open < 0.2 || !e.visible) return;
+        const right = e.x > cin.cx;
+        const lx = right ? Math.max(e.x + 90, cin.W * 0.7) : Math.min(e.x - 90, cin.W * 0.3);
+        const ly = e.y - 40 - (i % 3) * 22;
+        const dist = Math.max(0.5, cin.camera.position.distanceTo(W.shog.last.eyes[i].c));
+        const px = (e.r * cin.H) / dist / Math.tan(THREE.MathUtils.degToRad(cin.lens.fov) / 2) / 2;
+        const red = i === 5 || i === 6;
+        const gate = s === 'made' ? smooth(seg(t, T.wd[0] + 0.45, T.wd[0] + 0.75)) : 1;
+        callout(c, e.x, e.y, Math.max(10, px * 1.1), lx, ly, e.label, `open ${e.open.toFixed(2)} · gaze: camera`, clamp01((e.open - 0.2) * 3) * gate, red ? HUD.red : HUD.blue);
+      });
+    }
+    if (s === 'write') {
+      const a = smooth(seg(t, T.we2 - 0.1, T.we2 + 0.2)) * (1 - seg(t, T.grew2, T.grew2 + 0.4));
+      c.globalAlpha = a;
+      mono(c, 12, 500);
+      c.fillStyle = HUD.bone;
+      c.fillText('intelligence.js', L, 100);
+      mono(c, 11);
+      c.fillStyle = HUD.dim;
+      c.fillText('3 lines · 0 written by hand · 1,000,000,000,000 weights not shown', L, 120);
+      c.globalAlpha = 1;
+    }
   },
 };
+
 export default section;

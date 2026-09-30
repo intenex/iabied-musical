@@ -32,8 +32,8 @@ export interface CinemaSection {
   update(ctx: SectionCtx, sub: SubFrame): void;
   /** draw the HUD overlay for frame time t (clock is at t) */
   hud?(ctx: SectionCtx, t: number): void;
-  /** sub-frames per frame for this section (default: the song's) */
-  samples?: number;
+  /** sub-frames per frame for this section (default: the song's); a function can vary it per shot */
+  samples?: number | ((ctx: SectionCtx, t: number) => number);
 }
 
 export interface CinemaVideoDef {
@@ -108,7 +108,8 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
     await flushText();
     clock.at(t);
     cin.begin();
-    cin.samples = m?.sec.samples ?? def.samples ?? 8;
+    const spp = m?.sec.samples;
+    cin.samples = (typeof spp === 'function' ? spp(m!.ctx, t) : spp) ?? def.samples ?? 8;
     cin.frame(
       t,
       (sub) => {

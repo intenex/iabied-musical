@@ -1,27 +1,415 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
-import { text3d, type Text3D } from '../../../kit/text3d.ts';
-import { HUD, mono } from '../../../hud.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import { Atmosphere } from '../../../atmosphere.ts';
+import { CrackingShoggoth } from './bridge-shog.ts';
+import { blockFont, blockMaterial, type BlockFont, type BlockMaterial } from '../../../heroes/blocktype.ts';
+import { clamp01, easeInOutCubic, easeOutExpo, hash, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { TypeTunnel, Streaks, glowDisc, type TunnelRowSpec } from './drop-tunnel.ts';
+import { Tower } from './drop-tower.ts';
 
-// PLACEHOLDER — replaced by the section build (see docs/storyboard-03.md)
-let label: Text3D;
+/**
+ * DROPS: type architecture at speed (docs/storyboard-03.md).
+ *  drop1 / drop2: a corridor of giant extruded letters rushing past; each sung
+ *    chop ("Grown, not crafted") slams to camera as massive letter blocks that
+ *    lock into a lockup, then the camera punches through it. The creature is
+ *    glimpsed through the slits between rows. drop1 ends with the walls blown
+ *    open on the creature; drop2 ends with the whole corridor funnelling into
+ *    a single point (the period the bridge begins on).
+ *  drop3: the climax tower (drop-tower.ts).
+ */
+
+let fontP: Promise<BlockFont> | null = null;
+let chopFontP: Promise<BlockFont> | null = null;
+const getFont = () => (fontP ??= blockFont({ depth: 0.62, bevel: 0.03, curveSegments: 4, bevelSegments: 1 }));
+const getChopFont = () => (chopFontP ??= blockFont({ depth: 0.55, bevel: 0.035, curveSegments: 8, bevelSegments: 2 }));
+
+interface Letter {
+  mesh: THREE.Mesh;
+  mat: BlockMaterial;
+  home: THREE.Vector3;
+  w: number;
+}
+interface ChopWord {
+  t0: number;
+  t1: number;
+  letters: Letter[];
+  group: THREE.Group;
+}
+interface Chop {
+  t0: number;
+  t1: number;
+  words: ChopWord[];
+  group: THREE.Group;
+  /** when the camera punches through */
+  tOut: number;
+}
+
+interface TunnelState {
+  kind: 'tunnel';
+  atmo: Atmosphere;
+  tunnel: TypeTunnel;
+  streaks: Streaks;
+  glow: THREE.Mesh;
+  shog: CrackingShoggoth;
+  breaches: { t: number; side: -1 | 1 }[];
+  chops: Chop[];
+  beats: number[];
+  t0: number;
+  t1: number;
+  v: number;
+}
+interface TowerState {
+  kind: 'tower';
+  tower: Tower;
+}
+const states = new Map<string, TunnelState | TowerState>();
+
+const ROWS: TunnelRowSpec[] = [
+  { surface: 'L', slot: 0, phrase: 'GROWN NOT CRAFTED', mode: 1 },
+  { surface: 'L', slot: 1, phrase: 'WE DIDN\'T BUILD IT  WE GREW IT', mode: 2, emit: -0.55 },
+  { surface: 'L', slot: 2, phrase: 'NOBODY KNOWS', mode: 1 },
+  { surface: 'R', slot: 0, phrase: 'NOBODY READS THE NUMBERS', mode: 1 },
+  { surface: 'R', slot: 1, phrase: 'GROWN NOT CRAFTED', mode: 1 },
+  { surface: 'R', slot: 2, phrase: 'GROWN  GROWN  GROWN', mode: 3 },
+  { surface: 'F', slot: 0, phrase: 'NOT CRAFTED', mode: 1 },
+  { surface: 'F', slot: 1, phrase: 'GROWN NOT CRAFTED', mode: 3 },
+  { surface: 'C', slot: 0, phrase: 'A TRILLION NUMBERS', mode: 3 },
+];
+
+async function buildChopWord(font: BlockFont, text: string, size: number, mode: number, parent: THREE.Group): Promise<Letter[]> {
+  const { xs, width } = font.layout(text, 0.05);
+  const letters: Letter[] = [];
+  [...text].forEach((ch, i) => {
+    if (ch === ' ') return;
+    const mat = blockMaterial({ mode, lineFreq: 26, fogDensity: 0.01, rimAmt: 1.1 });
+    const mesh = new THREE.Mesh(font.glyph(ch), mat);
+    mesh.frustumCulled = false;
+    const home = new THREE.Vector3((xs[i] - width / 2) * size, -0.5 * size, 0);
+    mesh.scale.setScalar(size);
+    parent.add(mesh);
+    letters.push({ mesh, mat, home, w: font.adv(ch) * size });
+  });
+  return letters;
+}
+
+async function setupTunnel(ctx: SectionCtx): Promise<TunnelState> {
+  const font = await getFont();
+  const chopFont = await getChopFont();
+  const g = ctx.group;
+  const atmo = new Atmosphere();
+  atmo.mat.uniforms.uGlowCol.value.setRGB(0.004, 0.007, 0.016);
+  atmo.mat.uniforms.uTop.value.setRGB(0.002, 0.003, 0.005);
+  atmo.mat.uniforms.uBottom.value.setRGB(0.0005, 0.0007, 0.001);
+  atmo.mat.uniforms.uMurk.value = 0.4;
+  g.add(atmo.mesh);
+  const tunnel = new TypeTunnel(font, ROWS, { L: 3, R: 3, F: 2, C: 1 });
+  g.add(tunnel.group);
+  const streaks = new Streaks(ctx.cin.lensUniforms);
+  g.add(streaks.points);
+  const glow = glowDisc(new THREE.Color(0.55, 0.7, 1.3), 60);
+  g.add(glow);
+  const shog = new CrackingShoggoth();
+  g.add(shog.mesh);
+  // chops: one lockup per sung line
+  const lines = ctx.clock.linesIn(ctx.id).filter((l) => l.detected !== false);
+  const chops: Chop[] = [];
+  for (const l of lines) {
+    const group = new THREE.Group();
+    g.add(group);
+    const words: ChopWord[] = [];
+    const spec = [
+      { size: 2.3, mode: 2, y: 1.35, x: 0 },
+      { size: 0.85, mode: 3, y: -0.35, x: -1.9 },
+      { size: 1.25, mode: 0, y: -1.45, x: 0.55 },
+    ];
+    for (let i = 0; i < l.words.length && i < 3; i++) {
+      const w = l.words[i];
+      const text = w.text.replace(/[^A-Za-z']/g, '').toUpperCase();
+      const wg = new THREE.Group();
+      group.add(wg);
+      const s = spec[i];
+      const letters = await buildChopWord(chopFont, text, s.size, s.mode, wg);
+      wg.position.set(s.x, s.y, 0);
+      words.push({ t0: w.t0, t1: w.t1, letters, group: wg });
+    }
+    const bar = ctx.clock.T(Math.floor(ctx.clock.rel(ctx.id) + 0) + ctx.clock.sec(ctx.id).bar);
+    void bar;
+    chops.push({ t0: l.t0, t1: l.t1, words, group, tOut: l.t1 + 0.32 });
+  }
+  // drop2 ends by funnelling into a point: its last lockup never punches through
+  if (ctx.id === 'drop2' && chops.length) chops[chops.length - 1].tOut = 1e9;
+  // glimpses: the walls part on off-beats between the chops
+  const T = (b: number, beat: number) => ctx.clock.T(ctx.clock.sec(ctx.id).bar + b, beat);
+  const breaches: { t: number; side: -1 | 1 }[] =
+    ctx.id === 'drop1'
+      ? [{ t: T(0, 2.5), side: 1 }, { t: T(1, 1.5), side: -1 }, { t: T(4, 2.2), side: 1 }]
+      : [{ t: T(0, 2.5), side: -1 }, { t: T(1, 1.5), side: 1 }];
+  const [t0, t1] = ctx.clock.range(ctx.id);
+  const beats: number[] = [];
+  const sec = ctx.clock.sec(ctx.id);
+  for (let b = 0; b <= sec.bars * 4 + 4; b++) beats.push(ctx.clock.T(sec.bar, b));
+  return { kind: 'tunnel', atmo, tunnel, streaks, glow, shog, chops, beats, t0, t1, v: 7, breaches };
+}
+
+/** pure travel integral: base speed plus a decaying surge on every beat */
+function travelAt(S: TunnelState, t: number, surge: number, tau = 0.13) {
+  const dt = t - S.t0;
+  let x = S.v * dt;
+  for (const b of S.beats) {
+    if (b > t) break;
+    if (b < S.t0 - 0.01) continue;
+    x += surge * (1 - Math.exp(-(t - b) / tau));
+  }
+  return x;
+}
+
+function beatPulse(ctx: SectionCtx, t: number, tau = 0.14) {
+  const b = ctx.clock.beat;
+  void t;
+  const f = b - Math.floor(b);
+  const spb = 60 / 128.27;
+  return Math.exp(-(f * spb) / tau);
+}
+
+function updateTunnel(ctx: SectionCtx, S: TunnelState, sub: SubFrame) {
+  const { cin, clock } = ctx;
+  const t = sub.t;
+  const id = ctx.id;
+  const portrait = cin.portrait;
+  const sb = clock.rel(id); // bars since drop start
+  const bars = clock.sec(id).bars;
+  const kick = beatPulse(ctx, t, 0.12);
+  const snare = clock.audio.snareP(t, 0.09);
+  const isD2 = id === 'drop2';
+  // ---- the story beats of this drop
+  const endBar = bars - 1; // final bar: drop1 opens on the creature, drop2 collapses to a point
+  const fin = clamp01(sb - endBar);
+  const entry = easeOutExpo(clamp01((t - S.t0) / 0.5));
+  let open = 0;
+  let collapse = 0;
+  const lastChop = S.chops[S.chops.length - 1];
+  if (!isD2) open = smooth(seg(sb, endBar - 0.4, endBar + 0.35));
+  else collapse = easeInOutCubic(seg(t, (lastChop?.t1 ?? S.t1 - 1) + 0.05, S.t1 - 0.22));
+  // glimpses outside: one wall parts
+  let breachL = 0;
+  let breachR = 0;
+  let bSide = 0;
+  let bAmt = 0;
+  for (const b of S.breaches) {
+    const e = smooth(seg(t, b.t - 0.08, b.t + 0.08)) * (1 - smooth(seg(t, b.t + 0.45, b.t + 0.8)));
+    if (e > bAmt) {
+      bAmt = e;
+      bSide = b.side;
+    }
+    if (b.side < 0) breachL = Math.max(breachL, e);
+    else breachR = Math.max(breachR, e);
+  }
+  // speed: slams in fast, decelerates at the end
+  const speedMul = 1 - 0.85 * smooth(fin);
+  const travel = travelAt(S, t, 7.5);
+  const W = portrait ? 3.6 : 6.6;
+  const H = portrait ? 6.4 : 3.9;
+  // ---- chops
+  let roll = 0;
+  let punch = 0;
+  let shakeAmt = 0.012 + 0.05 * kick;
+  let flash = 0;
+  for (const c of S.chops) {
+    const active = t > c.t0 - 0.4 && t < c.tOut + 0.6;
+    c.group.visible = active;
+    // camera rolls a step on every chop word
+    c.words.forEach((w, i) => {
+      const dir = (i % 2 ? -1 : 1) * (hash(c.t0 + i) > 0.5 ? 1 : -1);
+      roll += dir * 0.11 * (spring(t, w.t0, 2.2, 0.45) - spring(t, c.tOut + 0.1, 1.5, 0.6));
+      flash += 0.35 * Math.exp(-Math.max(0, t - w.t0) / 0.06) * (t >= w.t0 ? 1 : 0);
+      shakeAmt += 0.09 * Math.exp(-Math.max(0, t - w.t0) / 0.1) * (t >= w.t0 ? 1 : 0);
+    });
+    if (!active) continue;
+    // lockup sits ahead of the camera; punches through at tOut
+    const pt = clamp01((t - c.tOut) / 0.45);
+    punch = Math.max(punch, pt);
+    const zc = lerp(-7.2 + 12 * pt * pt, -60, collapse);
+    c.group.position.set(0, (portrait ? 0.4 : 0.15) * (1 - collapse), zc);
+    const lockScale = (portrait ? 0.62 : 1) * (1 - 0.97 * collapse);
+    c.group.scale.setScalar(lockScale);
+    c.words.forEach((w, wi) => {
+      w.letters.forEach((L, li) => {
+        const la = w.t0 + li * 0.024;
+        const u = clamp01((t - (la - 0.16)) / 0.16);
+        // hurled from the depth of the tunnel, accelerating into place
+        const approach = 1 - u * u;
+        const sp = spring(t, la, 3.2, 0.42);
+        const over = t >= la ? 1 + 0.18 * (1 - sp) * -1 : 1;
+        const z = -75 * approach;
+        const spinY = approach * (hash(li + wi * 7) - 0.5) * 2.2;
+        L.mesh.visible = u > 0;
+        // punch-through: letters split around the camera
+        const side = L.home.x >= 0 ? 1 : -1;
+        const ex = pt * pt * side * (2 + 3 * hash(li * 3.1 + wi));
+        const ey = pt * pt * (L.home.y + 0.5) * 2.5;
+        L.mesh.position.set(L.home.x + ex, L.home.y + ey, z + (over - 1) * 3);
+        L.mesh.rotation.set(0, spinY + pt * side * 0.9, pt * side * 0.3);
+        const hot = Math.exp(-Math.max(0, t - la) / 0.18) * (t >= la ? 1 : 0);
+        L.mat.uniforms.uHot.value = hot * 1.4;
+        L.mat.uniforms.uEmit.value = wi === 0 ? 0.25 + 0.3 * kick : 0.0;
+        L.mat.uniforms.uGlowEdge.value = wi === 1 ? 0.8 : 0;
+        L.mat.uniforms.uOpacity.value = 1;
+      });
+    });
+  }
+  // ---- tunnel pose
+  const flick = 0.06 + 0.18 * snare + (isD2 ? 0.06 : 0);
+  const waveZ = -120 + ((t - S.t0) % (60 / 128.27)) / (60 / 128.27) * 140;
+  S.tunnel.update(
+    { travel, W: W * (1 + 0.6 * (1 - entry)), H: H * (1 + 0.6 * (1 - entry)), open, collapse, collapseZ: -60, size: 2.3, t, breachL, breachR },
+    (r, m) => {
+      m.uniforms.uFlick.value = flick * (r.seed % 3 === 0 ? 1.4 : 0.7);
+      m.uniforms.uSeed.value = r.seed * 7.31 + Math.floor(t * 12) * 0.137;
+      m.uniforms.uWaveZ.value = waveZ;
+      m.uniforms.uWaveAmt.value = (0.15 + 0.6 * kick) * (1 - collapse);
+      m.uniforms.uWaveW.value = 5;
+      m.uniforms.uPtPos.value.set(0, 1.0, -16);
+      const pl = (0.4 + 0.7 * kick + 0.4 * snare) * (1 - 0.8 * collapse);
+      m.uniforms.uPtCol.value.setRGB(0.95 * pl, 0.92 * pl, 0.88 * pl);
+      m.uniforms.uPtRange.value = 18;
+      m.uniforms.uKeyAmt.value = 0.3;
+      m.uniforms.uFogD.value = 0.03;
+      m.uniforms.uRimAmt.value = 0.5;
+      m.uniforms.uHotCol.value.setRGB(0.24, 0.48, 1.0);
+      m.uniforms.uHot.value = isD2 && r.surface === 'R' && r.slot === 2 ? 0.8 : 0;
+      m.uniforms.uOpacity.value = 1;
+    },
+  );
+  // ---- the thing outside the walls: glimpsed through breaches, revealed when drop1's walls fall
+  const rise = smooth(seg(sb, endBar - 0.6, endBar + 0.4));
+  const seen = Math.max(bAmt, open);
+  S.shog.mesh.visible = seen > 0.001 && collapse < 0.5;
+  const sideX = bAmt >= open ? bSide * (W + (portrait ? 5 : 6.5)) : lerp(portrait ? 7.5 : 12.5, portrait ? 2.2 : 6.5, rise);
+  const scl = bAmt >= open ? 2.6 : lerp(3.2, 3.8, rise);
+  S.shog.noiseK = 1 / scl;
+  S.shog.update(t, {
+    grow: 0.85 + 0.15 * rise,
+    agitation: 0.6, // constant: the rig's tentacle phase is t*agitation
+    pulse: kick,
+    eyesOpen: bAmt >= open ? smooth(bAmt) : 0.3 + 0.7 * smooth(seg(sb, 0.5, 2)),
+    gaze: cin.camera.position,
+    glow: 1.2 + 0.8 * kick,
+    lines: 0.8,
+    pos: { x: sideX, y: bAmt >= open ? 0.2 : lerp(1.2, 0.4, rise), z: bAmt >= open ? -14 : lerp(-30, -22, rise) },
+    scale: scl,
+    yaw: bAmt >= open ? -bSide * 0.9 : -0.6 + 0.5 * rise,
+    mask: 0,
+    maskLift: 0,
+    crack: 0,
+  });
+  // ---- streaks, glow, atmosphere
+  S.streaks.mat.uniforms.uTravel.value = travel;
+  S.streaks.mat.uniforms.uAmt.value = (0.7 + 0.8 * kick) * (1 - fin * 0.7) * (1 - collapse);
+  S.streaks.mat.uniforms.uSquash.value = portrait ? 0.6 : 1;
+  S.glow.position.set(0, 0, lerp(-150, -60, collapse));
+  S.glow.scale.setScalar(1 - 0.94 * collapse);
+  (S.glow.material as THREE.ShaderMaterial).uniforms.uAmt.value = (0.7 + 0.6 * kick) * (1 - open) * (1 - collapse) + collapse * 3.5;
+  S.atmo.update(t);
+  // ---- camera
+  const sway = new THREE.Vector3(noise1(t * 0.35, 3) * 1.1, noise1(t * 0.3, 5) * 0.6, 0);
+  shakeAmt *= 1 - collapse;
+  const sh = new THREE.Vector3(noise1(t * 9, 11), noise1(t * 8.3, 12), 0).multiplyScalar(shakeAmt);
+  const back = 2 * (1 - entry);
+  const pos = new THREE.Vector3(sway.x + sh.x, sway.y + sh.y, 4 + back);
+  pos.x *= 1 - collapse;
+  pos.y *= 1 - collapse;
+  const look = new THREE.Vector3(sway.x * 0.4 * (1 - collapse), sway.y * 0.3 * (1 - collapse) + (open > 0 ? 0.6 * open : 0), -20);
+  if (bAmt > 0) look.x += bSide * 2.2 * bAmt;
+  if (open > 0) {
+    // turn toward the creature as the walls fall
+    look.x = lerp(look.x, S.shog.P.pos.x * 0.8, smooth(open));
+    look.z = lerp(look.z, S.shog.P.pos.z, smooth(open));
+  }
+  const rollBase = (noise1(t * 0.4, 9) * 0.05 + roll + (isD2 ? Math.sin((t - S.t0) * 0.7) * 0.06 : 0)) * (1 - collapse);
+  cin.shot(pos, look, { fov: (portrait ? 68 : 52) + 10 * (1 - entry) - 6 * punch + 4 * kick, aperture: 0.035, focus: punch > 0 ? 7 : 11, roll: rollBase });
+  // ---- grade
+  const G = cin.grade;
+  G.exposure = 1.05 + 0.25 * kick;
+  G.bloom = 0.42 + 0.3 * kick;
+  G.halation = 0.18;
+  G.aberration = 0.9 + 2.2 * kick + 3 * flash;
+  G.vignette = 0.45;
+  G.flash = Math.min(0.5, flash * 0.5 + 0.2 * snare * 0) + (1 - entry) * 0.6;
+  G.flashColor = [0.92, 0.9, 0.86];
+  G.grain = 0.07;
+  G.contrast = 1.1;
+  G.saturation = 0.85;
+  G.glitch = flash > 0.2 ? 0.25 * flash : 0;
+  if (!isD2) G.fade = smooth(seg(t, S.t1 - 0.35, S.t1));
+  cin.scene.background = new THREE.Color(0x020306);
+}
+
+function hudTunnel(ctx: SectionCtx, S: TunnelState, t: number) {
+  const { cin, clock } = ctx;
+  const c = cin.hud;
+  const W = cin.W;
+  const H = cin.H;
+  const fadeIn = clamp01((t - S.t0) / 0.4);
+  frameMarks(c, W, H, 0.7 * fadeIn);
+  mono(c, 12, 500);
+  c.fillStyle = HUD.dim;
+  const depth = Math.floor(travelAt(S, t, 7.5) / 4);
+  c.globalAlpha = fadeIn;
+  c.fillText(`DEPTH L.${String(depth).padStart(4, '0')} / ∞`, 56, 70);
+  mono(c, 10, 400);
+  c.fillStyle = HUD.faint;
+  c.fillText(`${ctx.id.toUpperCase()} · POST-CHORUS · ${(clock.bar + 1).toFixed(0).padStart(3, '0')}`, 56, 88);
+  // chop word chips
+  for (const ch of S.chops) {
+    if (t < ch.t0 - 0.05 || t > ch.tOut + 0.3) continue;
+    let x = 56;
+    const y = H - 64;
+    ch.words.forEach((w) => {
+      const on = t >= w.t0;
+      const txt = w.letters.map(() => '').length ? w.group.children.length : 0;
+      void txt;
+      const label = ['GROWN', 'NOT', 'CRAFTED'][ch.words.indexOf(w)] ?? '';
+      mono(c, 12, 500);
+      const tw = c.measureText(label).width;
+      c.globalAlpha = on ? 1 : 0.25;
+      c.fillStyle = on ? HUD.bone : HUD.faint;
+      c.fillRect(x, y - 13, tw + 14, 19);
+      c.fillStyle = '#05070b';
+      c.fillText(label, x + 7, y + 1.5);
+      mono(c, 9, 400);
+      c.fillStyle = HUD.dim;
+      c.fillText(`t ${w.t0.toFixed(2)}`, x, y + 20);
+      x += tw + 26;
+    });
+  }
+  c.globalAlpha = 1;
+}
 
 const section: CinemaSection = {
-  setup(ctx) {
-    label = text3d('drop'.toUpperCase(), { font: 'display', size: 1.4, color: 0xece6d8 });
-    ctx.group.add(label);
+  async setup(ctx) {
+    if (ctx.id === 'drop3') {
+      const tower = new Tower();
+      await tower.setup(ctx);
+      states.set(ctx.id, { kind: 'tower', tower });
+    } else states.set(ctx.id, await setupTunnel(ctx));
+  },
+  prepare(ctx, t) {
+    const S = states.get(ctx.id);
+    if (S?.kind === 'tower') return S.tower.prepare(ctx, t);
   },
   update(ctx, sub) {
-    const s = ctx.clock.sp;
-    ctx.cin.shot({ x: Math.sin(sub.t * 0.3) * 1.5, y: 0.3, z: 6 - s }, { x: 0, y: 0, z: 0 }, { fov: 35, aperture: 0.05 });
-    ctx.cin.scene.background = new THREE.Color(0x05070b);
-    void ctx;
+    const S = states.get(ctx.id);
+    if (!S) return;
+    if (S.kind === 'tunnel') updateTunnel(ctx, S, sub);
+    else S.tower.update(ctx, sub);
   },
   hud(ctx, t) {
-    const c = ctx.cin.hud;
-    mono(c, 14);
-    c.fillStyle = HUD.dim;
-    c.fillText(`${ctx.id} · ${t.toFixed(2)}s · placeholder`, 56, ctx.cin.H - 50);
+    const S = states.get(ctx.id);
+    if (!S) return;
+    if (S.kind === 'tunnel') hudTunnel(ctx, S, t);
+    else S.tower.hud(ctx, t);
   },
 };
 export default section;
