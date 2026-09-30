@@ -66,7 +66,14 @@ uniform float uExposure, uBloom, uHalation, uVignette, uAberr, uGrain, uSat, uCo
 uniform vec3 uLift, uGamma, uGain, uFlashColor;
 varying vec2 vUv;
 
-float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+// integer hash (a fract-based hash on integer pixel coordinates repeats every few pixels)
+float ihash(uvec2 q){
+  q = q * uvec2(1597334673u, 3812015801u);
+  uint n = (q.x ^ q.y) * 1597334673u;
+  n ^= n >> 16; n *= 2246822519u; n ^= n >> 13;
+  return float(n) * (1.0/4294967296.0);
+}
+float hash(vec2 p){ return ihash(uvec2(ivec2(floor(p)) + 65536)); }
 
 // AgX-style filmic curve (Troy Sobotka's AgX, minimal fit)
 vec3 agxContrast(vec3 x){ vec3 x2=x*x, x4=x2*x2; return 15.5*x4*x2 - 40.14*x4*x + 31.96*x4 - 6.868*x2*x + 0.4298*x2 + 0.1191*x - 0.00232; }
@@ -125,8 +132,10 @@ void main(){
   s = mix(s, uFlashColor, clamp(uFlash, 0.0, 1.0));
   s *= 1.0 - clamp(uFade, 0.0, 1.0);
   // grain: luminance-weighted, refreshed 12x a second
-  float g = hash(gl_FragCoord.xy + uSeed * 17.13) - 0.5;
-  g += hash(gl_FragCoord.xy * 0.5 + uSeed * 3.7) - 0.5;
+  uvec2 fc = uvec2(gl_FragCoord.xy);
+  uint sd = uint(uSeed) * 7919u;
+  float g = ihash(fc + uvec2(sd, sd * 3u)) - 0.5;
+  g += ihash(fc / 2u + uvec2(sd * 5u + 11u, sd)) - 0.5;
   s += g * uGrain * (0.35 + 0.65 * (1.0 - dot(s, vec3(0.333))));
   gl_FragColor = vec4(s, 1.0);
 }
