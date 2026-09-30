@@ -12,6 +12,8 @@ Nineteen songs that make the whole argument of *If Anyone Builds It, Everyone Di
 - `docs/05-production.md`: the song → video pipeline
 - `docs/06-sync.md`: lyric sync, the aligner stages and the QA gate every take must pass
 - `docs/07-cinema.md`: the Cinema renderer, the visual language in 3D, the quality bar and review loop
+- `docs/08-quality-bar.md`: **the bar every video must meet**, with reference frames, techniques and the production process
+- `docs/09-lyrics.md`: read-along lyrics (required in every video)
 - `docs/storyboard-03.md`: the shot-by-shot plan for No. 03
 
 ## Run

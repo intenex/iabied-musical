@@ -1,5 +1,7 @@
 # Cinema: building music videos at the reference bar
 
+**The bar is [08-quality-bar.md](08-quality-bar.md) and its frames in `docs/img/bar/` (No. 03 final). Match or beat them; nothing ships below them.**
+
 Read this before building any section. Also read: [storyboard-03.md](storyboard-03.md) (what to build), [06-sync.md](06-sync.md) (how timing works).
 
 ## Why take 1 looked crude, and what changed
@@ -95,7 +97,7 @@ A dev server with HMR runs at `http://127.0.0.1:5178`.
 1. **Stills at the sync moments**, full size:
    `npx tsx render/frames.ts --video grown-3d --w 1920 --h 1080 --out /tmp/<you>/r1 --at 42.9,44.8,48.4`
    Then open each PNG at full size (the Read tool). Never judge from a contact sheet alone.
-2. **Compare side by side with the bar.** Look at `ref/study/*.png` (full-res reference frames, e.g. `sh_35.6.png`, `mx_44.png`), `ref/frames/_mexicat_*/sheet_*.jpg`, and `docs/img/quality-gap.jpg`. Ask honestly: *would this frame hold up next to the reference?*
+2. **Compare side by side with the bar.** First `docs/img/bar/*.jpg` (our own finished frames, the house bar), then `ref/study/*.png` (full-res reference frames, e.g. `sh_35.6.png`, `mx_44.png`), `ref/frames/_mexicat_*/sheet_*.jpg`, and `docs/img/quality-gap.jpg`. Ask honestly: *would this frame hold up next to the reference?*
 3. **Motion check.** Render 2–4 s of your section at 12 fps into a strip: `--at` with a list of times 1/12 s apart, then `--sheet`. Look for pops, dead moments, linear moves, stiff type.
 4. **Portrait check:** `--w 1080 --h 1920` at 3–4 key moments.
 5. **Score each shot 1–5 on the rubric** below. Iterate until every shot scores at least 4 on every row. That means **at least three rounds of look-dev per shot**. The first version is never the one.
