@@ -727,9 +727,8 @@ function shotMade(ctx: SectionCtx, W: World, T: Times, t: number) {
   const t0 = T.wd[0];
   const what = T.wd[3] ?? T.made - 0.6;
   const P = cin.portrait ? W.panelP : W.panel;
-  const k = easeInOutCubic(seg(t, t0 - 0.1, t0 + 0.55));
-  P.group.visible = k < 0.999;
-  (P.glass.material as THREE.ShaderMaterial).uniforms.uAmt.value = 1;
+  // hard cut on "We": the panel is gone and we are face to face with the thing
+  P.group.visible = false;
   W.shog.mesh.visible = true;
   const sc = [1.55, 1.9, 3.3][v];
   const sp = v === 2 ? SHOG_POS.clone().add(new THREE.Vector3(0, 2.2, -2)) : SHOG_POS;
@@ -739,17 +738,19 @@ function shotMade(ctx: SectionCtx, W: World, T: Times, t: number) {
   shogLight(W, v);
   const base = v === 0 ? [0, 2] : v === 1 ? [0, 2, 1, 3, 5, 4] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   shogEyes(W, (i) => (base.includes(i) ? 1 : 0) + stare, cin.camera.position, 0.5 + 0.5 * stare);
-  // camera: past the glass to the thing itself
+  // camera: after the cut, a slow orbit-and-settle toward it (slow enough to stay crisp in the shutter)
   const portrait = cin.portrait;
   const fov = portrait ? 60 : 34;
-  const pc = PANEL_POS;
-  const from = pc.clone().add(new THREE.Vector3(0.5, 0.2, 7.4));
-  const to = v === 2 ? sp.clone().add(new THREE.Vector3(2.6, -5.8, 15.5)) : v === 1 ? sp.clone().add(new THREE.Vector3(1.7, 0.2, 8.6)) : sp.clone().add(new THREE.Vector3(1.4, 0.3, 5.2 + sc * 0.9));
-  const pos = from.clone().lerp(to, k).add(new THREE.Vector3(0, 0, -0.6 * seg(t, t0 + 0.55, T.end)));
-  const tgt = pc.clone().lerp(sp.clone().add(new THREE.Vector3(0, v === 2 ? 1.2 : 0, 0)), k);
-  if (portrait) pos.add(pos.clone().sub(tgt).multiplyScalar(v === 2 ? -0.35 * k : 0.45));
-  pos.add(shake(t, 0.006 + 0.08 * glitch + 0.02 * hit(t, what, 0.1), 15));
-  cin.shot(pos, tgt, { fov: fov + (v === 2 ? 10 * k : 0), focus: lerp(pos.distanceTo(pc), pos.distanceTo(sp) - sc * 0.7, k), aperture: 0.05, roll: 0.03 * k + 0.06 * glitch });
+  const sx = seg(t, t0, t0 + 1.6);
+  const settle = 1 - (1 - sx) * (1 - sx);
+  const creep = seg(t, t0, T.end);
+  const offA = v === 2 ? new THREE.Vector3(4.4, -5.2, 17.5) : v === 1 ? new THREE.Vector3(3.0, 0.6, 9.8) : new THREE.Vector3(2.4, 0.7, 5.2 + sc * 1.2);
+  const offB = v === 2 ? new THREE.Vector3(2.6, -5.8, 15.5) : v === 1 ? new THREE.Vector3(1.7, 0.2, 8.6) : new THREE.Vector3(1.4, 0.3, 5.2 + sc * 0.9);
+  const pos = sp.clone().add(offA.clone().lerp(offB, settle)).add(new THREE.Vector3(0, 0, -0.5 * creep));
+  const tgt = sp.clone().add(new THREE.Vector3(0, v === 2 ? 1.2 : 0, 0));
+  if (portrait) pos.add(pos.clone().sub(tgt).multiplyScalar(v === 2 ? 0.2 : 0.45));
+  pos.add(shake(t, 0.006 + 0.08 * glitch + 0.02 * hit(t, what, 0.1) + 0.03 * hit(t, t0, 0.1), 15));
+  cin.shot(pos, tgt, { fov: fov + (v === 2 ? 10 : 0), focus: pos.distanceTo(sp) - sc * 0.7, aperture: 0.05, roll: 0.03 + 0.06 * glitch - 0.04 * (1 - settle) });
   const G = baseGrade(ctx);
   G.glitch = 0.9 * glitch;
   G.aberration = 0.8 + 5 * glitch;
@@ -767,7 +768,7 @@ function shotAt(T: Times, t: number): ShotId {
   if (t < T.we2 - 0.1) return 'reveal';
   if (t < T.grown2 - 0.02) return 'write';
   if (t < T.wk[0] - 0.3) return 'grown2';
-  if (t < T.wd[0] - 0.1) return 'panel';
+  if (t < T.wd[0] - 0.03) return 'panel';
   return 'made';
 }
 
@@ -778,7 +779,7 @@ const section: CinemaSection = {
     if (!T) return;
     const sh = shotAt(T, t);
     // the raymarched creature is the expensive part: fewer sub-frames when it fills the frame
-    const fastPush = sh === 'made' && t < T.wd[0] + 0.6;
+    const fastPush = false;
     const v = V(ctx.id);
     section.samples = fastPush ? 9 : sh === 'made' || (sh === 'reveal' && t > T.talkEnd + 2.0) ? 6 : sh === 'panel' && v === 2 ? 6 : SHOG_SHOTS.includes(sh) && !(sh === 'reveal' && t < T.talkEnd + 1.0) ? 7 : 16;
   },
@@ -874,12 +875,15 @@ const section: CinemaSection = {
       eyes.forEach((e, i) => {
         if (i > 8 || e.open < 0.2 || !e.visible) return;
         const right = e.x > cin.cx;
-        const lx = right ? Math.max(e.x + 90, cin.W * 0.7) : Math.min(e.x - 90, cin.W * 0.3);
+        // keep each label chip (and its value line) inside the frame, in both aspects
+        mono(c, 13, 500);
+        const tw = Math.max(c.measureText(e.label).width + 16, 190);
+        const lx = right ? Math.min(Math.max(e.x + 90, cin.W * 0.7), cin.W - 40 - 28 - tw) : Math.max(Math.min(e.x - 90, cin.W * 0.3), 40 + 28 + tw);
         const ly = e.y - 40 - (i % 3) * 22;
         const dist = Math.max(0.5, cin.camera.position.distanceTo(W.shog.last.eyes[i].c));
         const px = (e.r * cin.H) / dist / Math.tan(THREE.MathUtils.degToRad(cin.lens.fov) / 2) / 2;
         const red = i === 5 || i === 6;
-        const gate = s === 'made' ? smooth(seg(t, T.wd[0] + 0.45, T.wd[0] + 0.75)) : 1;
+        const gate = s === 'made' ? smooth(seg(t, T.wd[0] + 0.25, T.wd[0] + 0.55)) : 1;
         callout(c, e.x, e.y, Math.max(10, px * 1.1), lx, ly, e.label, `open ${e.open.toFixed(2)} · gaze: camera`, clamp01((e.open - 0.2) * 3) * gate, red ? HUD.red : HUD.blue);
       });
     }

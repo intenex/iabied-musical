@@ -241,76 +241,155 @@ export class Terrain {
 
 // ---------------------------------------------------------------- needles (one per weight)
 const NEEDLE_VERT = /* glsl */ `
-  attribute vec2 aP; attribute float aSeed;
-  uniform float uMorph, uTime, uLen, uTilt, uGrowK, uLightW, uWaveT, uWaveSpeed, uGlow, uBigT, uSmallT, uAmp;
+  attribute vec2 aP; attribute float aSeed; attribute float aPart; attribute vec3 aNrm;
+  uniform float uMorph, uTime, uLen, uTilt, uGrowK, uLightW, uWaveT, uWaveSpeed, uGlow, uBigT, uSmallT, uAmp, uHold, uStemR, uTipR;
   uniform vec3 uWaveO;
-  varying vec3 vW; varying vec3 vN; varying float vTip; varying float vLight; varying float vSeed;
+  varying vec3 vW; varying vec3 vN; varying float vTip; varying float vLight; varying float vSeed; varying float vPart; varying float vBend; varying vec2 vRing;
   ${LOSS_GLSL}
   void main(){
     vec3 base = vec3(aP.x, lossH(aP, uMorph), aP.y);
     vec3 nrm = lossN(aP, uMorph);
-    // downhill = the gradient direction the nudge follows
-    vec3 down = normalize(vec3(nrm.x, 0.0, nrm.z) + vec3(1e-4));
+    // surface frame: downhill (the direction the nudge pushes) and across
+    vec3 down = normalize(vec3(nrm.x, 0.0, nrm.z) + vec3(1e-4, 0.0, 0.0));
+    vec3 across = normalize(cross(nrm, down));
+    down = normalize(cross(across, nrm));
     float d = length(aP - uWaveO.xz);
     float lag = d / uWaveSpeed;
     float tb = uTime - uBigT - lag; float ts = uTime - uSmallT - lag;
-    float kb = tb > 0.0 ? (1.0 - exp(-tb/0.07)) * exp(-tb/0.6) : 0.0;
-    float ks = ts > 0.0 ? (1.0 - exp(-ts/0.07)) * exp(-ts/0.6) : 0.0;
-    float tilt = (uTilt + uAmp*(ks - kb)) * (0.7 + 0.6*aSeed) + 0.06*sin(uTime*1.3 + aSeed*20.0 + aP.x*0.5);
-    float grow = uGrowK + 0.35*kb - 0.3*ks;
-    vec3 axis = normalize(nrm + down * tilt);
-    float len = uLen * (0.55 + 0.9*aSeed) * (1.0 + grow);
-    vec3 side = normalize(cross(axis, vec3(0.0, 0.0, 1.0) + vec3(0.3, 0.0, 0.0)));
-    vec3 side2 = cross(axis, side);
-    float w = 0.0028 + 0.0075 * smoothstep(0.86, 0.9, position.y) * (1.0 - smoothstep(0.97, 1.0, position.y));
-    vec3 p = base + axis * position.y * len + (side * position.x + side2 * position.z) * w;
-    vW = p; vN = normalize(side * position.x + side2 * position.z + axis*0.2);
-    vTip = position.y;
-    // the light wave (every weight / every one) passing outward
+    // wind over grass: a quick lean as the wave arrives, held, then a slow spring back
+    float kb = tb > 0.0 ? (1.0 - exp(-tb/0.09)) * exp(-tb/uHold) : 0.0;
+    float ks = ts > 0.0 ? (1.0 - exp(-ts/0.09)) * exp(-ts/uHold) : 0.0;
+    float breeze = 0.07*sin(uTime*1.4 + aSeed*6.0 + aP.x*0.9 + aP.y*0.4);
+    float tilt = (uTilt + uAmp*(ks - kb)) * (0.75 + 0.5*aSeed) + breeze;
+    float grow = uGrowK + 0.4*kb - 0.32*ks;
+    vec3 axis = normalize(nrm*cos(tilt) + down*sin(tilt));
+    vec3 side = normalize(cross(axis, across));
+    vec3 side2 = cross(side, axis);
+    float len = uLen * (0.7 + 0.6*aSeed) * (1.0 + grow);
+    vec3 p; vec3 n;
+    if(aPart < 0.5){
+      // stem: a tapered spike
+      float y = position.y;
+      float r = uStemR * (1.0 - 0.8*y);
+      p = base + axis*(y*len) + (side*position.x + side2*position.z)*r;
+      n = normalize(side*aNrm.x + side2*aNrm.z);
+      vTip = y;
+    } else if(aPart < 1.5){
+      // tip bead
+      p = base + axis*len + (side*position.x + axis*position.y + side2*position.z)*uTipR;
+      n = normalize(side*aNrm.x + axis*aNrm.y + side2*aNrm.z);
+      vTip = 1.0;
+    } else {
+      // pivot: an engraved ring + hub flat on the surface
+      // (down, nrm, -across) keeps the disc's winding right-handed (front face up)
+      p = base + (down*position.x - across*position.z) + nrm*0.003;
+      n = nrm;
+      vTip = 0.0;
+      vRing = position.xz;
+    }
+    vW = p; vN = n; vPart = aPart; vBend = abs(tilt);
     float lt = uTime - uWaveT - lag;
-    vLight = uLightW * exp(-abs(lt) / 0.12) * step(-0.3, lt);
+    // a thin ring of light sweeping outward (leading edge sharp, short afterglow)
+    vLight = uLightW * (lt < 0.0 ? exp(lt / 0.025) : exp(-lt / 0.09)) * step(-0.1, lt);
     vSeed = aSeed;
     gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
   }`;
 const NEEDLE_FRAG = /* glsl */ `
-  uniform vec3 uKey, uLine, uCher, uFog, uBead; uniform float uFogD, uBeadI, uGlow, uFade;
-  varying vec3 vW; varying vec3 vN; varying float vTip; varying float vLight; varying float vSeed;
+  uniform vec3 uKey, uLine, uCher, uFog, uBead, uRim; uniform float uFogD, uBeadI, uGlow, uFade, uNear;
+  varying vec3 vW; varying vec3 vN; varying float vTip; varying float vLight; varying float vSeed; varying float vPart; varying float vBend; varying vec2 vRing;
   void main(){
     vec3 n = normalize(vN);
-    float dif = clamp(dot(n, uKey)*0.6 + 0.4, 0.0, 1.0);
-    float head = smoothstep(0.86, 0.93, vTip);
-    vec3 col = uLine * (0.002 + 0.05*dif*dif*dif) * (0.3 + 0.7*vTip) * (1.0 - head);
-    col += uLine * head * (0.01 + 0.35*pow(dif, 4.0)) * (0.4 + 0.6*vSeed);
+    vec3 v = normalize(cameraPosition - vW);
+    float ndl = dot(n, uKey);
+    float dif = clamp(ndl, 0.0, 1.0);
+    float fres = pow(1.0 - abs(dot(n, v)), 2.0);
     float db = length(vW - uBead);
-    col += uCher * uBeadI * (0.08*vTip + 2.5*head) * exp(-db*0.9) * 2.0;
-    col += mix(uCher, vec3(1.0), 0.35) * vLight * (0.3*vTip + 3.0*head) * 2.0;
-    col += uCher * uGlow * head * (0.5 + vSeed) * 3.0;
+    float beadL = uBeadI * (2.2 * exp(-db*1.15) + 0.12 * exp(-db*0.35));
+    vec3 col;
+    if(vPart < 0.5){
+      // bone stem: shaped by the key, a cold rim on the far edge, brighter toward the tip
+      float g = 0.2 + 0.8*vTip;
+      float facing = clamp(dot(n, normalize(uBead - vW)), 0.0, 1.0);
+      col = uLine * (0.002 + 0.07*dif*dif) * g;
+      col += uRim * fres * (0.1 + 0.9*vTip) * 0.34;
+      // the bead is the lantern: bone on the side facing it, blue spill beyond
+      col += mix(uCher, uLine, 0.55) * beadL * (0.2 + 1.0*vTip) * (0.15 + 0.85*facing) * 1.3;
+      col += mix(uCher, vec3(1.0), 0.45) * vLight * (0.15 + 1.4*vTip*vTip);
+    } else if(vPart < 1.5){
+      col = uLine * (0.006 + 0.07*dif) * (0.6 + 0.4*vSeed);
+      col += mix(uCher, uLine, 0.4) * beadL * 2.0 + uCher * uGlow * (1.0 + vSeed) * 2.0;
+      col += mix(uCher, vec3(1.0), 0.5) * vLight * 3.0;
+      col += vec3(1.0) * pow(clamp(dot(reflect(-v, n), uKey), 0.0, 1.0), 24.0) * 0.12;
+    } else {
+      // pivot ring: an engraved dial base catching the bead light
+      float rr = length(vRing);
+      float aa = fwidth(rr) * 1.2;
+      float ring = 1.0 - smoothstep(0.0022 - aa, 0.0022 + aa, abs(rr - 0.024));
+      float hub = 1.0 - smoothstep(0.0055 - aa, 0.0055 + aa, rr);
+      float ink = max(ring * 0.8, hub);
+      // pivots are a close-up detail: they fade out with distance before they turn into texture
+      ink *= 1.0 - smoothstep(2.2, 4.5, length(cameraPosition - vW));
+      if(ink < 0.02) discard;
+      col = uLine * ink * (0.002 + 0.02*dif) + mix(uCher, uLine, 0.5) * ink * beadL * 1.1 + uCher * ink * vLight * 0.6;
+    }
     float dist = length(cameraPosition - vW);
     col = mix(col, uFog, 1.0 - exp(-dist*uFogD));
-    // needles brushing the lens only smear into big bokeh bars: let them go dark
-    col *= smoothstep(0.7, 1.6, dist);
+    // keep the lens clear: weights closer than uNear fade away (no giant bokeh bars)
+    col *= smoothstep(uNear*0.6, uNear, dist);
     gl_FragColor = vec4(col * uFade, 1.0);
   }`;
+
+function needleGeometry() {
+  // stem (part 0): tapered 6-sided cylinder along +y (0..1), unit radius in x/z
+  const stem = new THREE.CylinderGeometry(1, 1, 1, 6, 6, true);
+  stem.translate(0, 0.5, 0);
+  // tip (part 1): a small sphere, unit radius
+  const tip = new THREE.SphereGeometry(1, 8, 6);
+  // pivot (part 2): ring + hub + ticks drawn in the shader on a flat disc
+  const piv = new THREE.CircleGeometry(0.032, 20);
+  piv.rotateX(-Math.PI / 2);
+  const parts = [stem, tip, piv];
+  const pos: number[] = [];
+  const nrm: number[] = [];
+  const part: number[] = [];
+  const idx: number[] = [];
+  let off = 0;
+  parts.forEach((g, k) => {
+    const gp = g.getAttribute('position');
+    const gn = g.getAttribute('normal');
+    for (let i = 0; i < gp.count; i++) {
+      pos.push(gp.getX(i), gp.getY(i), gp.getZ(i));
+      nrm.push(gn.getX(i), gn.getY(i), gn.getZ(i));
+      part.push(k);
+    }
+    const gi = g.index!;
+    for (let i = 0; i < gi.count; i++) idx.push(gi.getX(i) + off);
+    off += gp.count;
+  });
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+  g.setAttribute('aNrm', new THREE.BufferAttribute(new Float32Array(nrm), 3));
+  g.setAttribute('aPart', new THREE.BufferAttribute(new Float32Array(part), 1));
+  g.setIndex(idx);
+  return g;
+}
 
 export class Needles {
   readonly mesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
-  constructor(center: { x: number; z: number }, half = 14, spacing = 0.085) {
-    const base = new THREE.CylinderGeometry(1, 1, 1, 5, 8, false);
-    base.translate(0, 0.5, 0);
-    const g = new THREE.InstancedBufferGeometry();
-    g.index = base.index;
-    g.setAttribute('position', base.getAttribute('position'));
+  constructor(center: { x: number; z: number }, half = 8, spacing = 0.15) {
+    const g = needleGeometry();
     const n1 = Math.floor((half * 2) / spacing);
     const P: number[] = [];
     const S: number[] = [];
     let k = 0;
     for (let i = 0; i < n1; i++)
       for (let j = 0; j < n1; j++) {
-        const x = center.x - half + (i + hash(k * 1.3) * 0.9) * spacing;
-        const z = center.z - half + (j + hash(k * 2.7 + 1) * 0.9) * spacing;
+        // jittered grid: even coverage, no clumps
+        const x = center.x - half + (i + 0.15 + hash(k * 1.3) * 0.7) * spacing;
+        const z = center.z - half + (j + 0.15 + hash(k * 2.7 + 1) * 0.7) * spacing;
         const r = Math.hypot(x - center.x, z - center.z) / half;
-        if (r < 1 && hash(k * 5.1) > r * r * 0.7) {
+        if (r < 1 && hash(k * 5.1) > r * r * 0.6) {
           P.push(x, z);
           S.push(hash(k * 3.3 + 0.7));
         }
@@ -325,21 +404,26 @@ export class Needles {
       uniforms: {
         uMorph: { value: 0 },
         uTime: { value: 0 },
-        uLen: { value: 0.3 },
+        uLen: { value: 0.42 },
+        uStemR: { value: 0.0042 },
+        uTipR: { value: 0.0072 },
         uTilt: { value: 0 },
         uBigT: { value: -10 },
         uSmallT: { value: -10 },
-        uAmp: { value: 0.6 },
+        uAmp: { value: 0.7 },
+        uHold: { value: 1.1 },
         uGrowK: { value: 0 },
         uLightW: { value: 0 },
         uWaveT: { value: -10 },
-        uWaveSpeed: { value: 7 },
+        uWaveSpeed: { value: 6 },
         uWaveO: { value: new THREE.Vector3() },
         uGlow: { value: 0 },
         uFade: { value: 1 },
+        uNear: { value: 1.5 },
         uKey: { value: new THREE.Vector3(-0.5, 0.75, 0.4).normalize() },
         uLine: { value: new THREE.Color(0xece6d8) },
         uCher: { value: new THREE.Color(0.24, 0.48, 1.0) },
+        uRim: { value: new THREE.Color(0.08, 0.2, 0.75) },
         uFog: { value: new THREE.Color(0.002, 0.003, 0.006) },
         uBead: { value: new THREE.Vector3() },
         uBeadI: { value: 1 },

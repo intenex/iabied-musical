@@ -124,7 +124,8 @@ function build(ctx: SectionCtx): World {
   root.add(terrain.mesh);
   const path = descentPath(900);
   const p0 = { x: path[0], z: path[1] };
-  const needles = new Needles({ x: p0.x + 1.2, z: p0.z + 2.0 }, 9, 0.15);
+  const needles = new Needles({ x: p0.x + 1.0, z: p0.z + 1.8 }, 7.5, 0.12);
+  console.log(`[pre1] weights ${needles.count}`);
   root.add(needles.mesh);
   const trail = new Trail(path, 4);
   root.add(trail.mesh);
@@ -253,27 +254,30 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
     nu.uGrowK.value = 0;
     nu.uBigT.value = T.big + 0.05;
     nu.uSmallT.value = T.small + 0.05;
-    nu.uAmp.value = 0.65;
+    nu.uAmp.value = 0.7;
     // light waves on "every weight" / "every one"
     const w1 = t < T.eo - 0.2 ? T.ew : T.eo;
     nu.uWaveT.value = w1;
-    nu.uLightW.value = 0.8;
+    nu.uLightW.value = 1.0;
     nu.uWaveO.value.set(bead.x, bead.y, bead.z);
     nu.uGlow.value = 0.05 + 0.15 * (bigK + smK);
     nu.uFade.value = smooth(seg(t, T.D0 - 0.1, T.D0 + 0.5));
     tu.uWave.value = 0.12 * (hit(t, T.ew, 0.3) + hit(t, T.eo, 0.3));
+    // the far ridge only smears at this focus: let it sink into the dark
+    tu.uFogD.value = 0.085;
+    tu.uContourAmt.value = 0.75;
+    nu.uFogD.value = 0.06;
     const p0 = new THREE.Vector3(W.path[0], 0, W.path[1]);
     const k = smooth(seg(t, T.D0, T.nudge[0]));
     const cx = lerp(p0.x + 3.6, p0.x + 1.9, k);
     const cz = lerp(p0.z + 3.9, p0.z + 4.5, k);
-    pos = new THREE.Vector3(cx, lossH(cx, cz, m) + lerp(0.5, 0.75, k), cz);
-    tgt = bead.clone().add(new THREE.Vector3(0, 0.05, 0));
-    focus = lerp(1.9, 2.6, k);
-    aperture = 0.02;
-    W.needles.u.uLen.value = 0.42;
+    pos = new THREE.Vector3(cx, lossH(cx, cz, m) + lerp(0.62, 0.85, k), cz);
+    tgt = bead.clone().add(new THREE.Vector3(0, -0.12, 0));
+    focus = pos.distanceTo(bead) * 0.92;
+    aperture = 0.009;
     fov = portrait ? 56 : 34;
     roll = -0.04 + 0.02 * Math.sin(t * 0.5);
-    pos.add(shake(t, 0.004 + 0.01 * (hit(t, T.big, 0.2) + hit(t, T.small, 0.2)), 2));
+    pos.add(shake(t, 0.003 + 0.006 * (hit(t, T.big, 0.2) + hit(t, T.small, 0.2)), 2));
     beadK = 0.75 + 0.25 * Math.sin(t * 2.2);
   } else if (shot === 'nudge') {
     // chase the bead downhill; every stressed word a step
