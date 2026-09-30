@@ -27,7 +27,7 @@ pack() {
 }
 pack "$L" "$OUT/landscape" landscape
 pack "$P" "$OUT/portrait" portrait
-cat > "$OUT/../_headers" <<'H'
+cat > "$(dirname "$(dirname "$OUT")")/_headers" <<'H'
 /*
   Access-Control-Allow-Origin: *
   Access-Control-Allow-Headers: Range
