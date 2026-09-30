@@ -39,8 +39,27 @@ export const flushText = async () => {
   }
 };
 
+/**
+ * Resolves once the text's current layout is done. (troika's sync(cb) drops cb
+ * when a sync is already under way, so never pass callbacks to sync() on a
+ * text3d() object: wait on this instead.)
+ */
+export function whenSynced(t: any): Promise<void> {
+  if (!t._needsSync && !t._isSyncing && t.textRenderInfo) return Promise.resolve();
+  return new Promise<void>((res) => {
+    const on = () => {
+      if (t._needsSync || t._isSyncing) return; // a newer layout is still coming
+      t.removeEventListener('synccomplete', on);
+      res();
+    };
+    t.addEventListener('synccomplete', on);
+    if (t._needsSync && !t._isSyncing) t.sync();
+  });
+}
+
 function track(t: any) {
-  const p = new Promise<void>((res) => t.sync(() => res()));
+  if (t._needsSync && !t._isSyncing) t.sync();
+  const p = whenSynced(t);
   pending.add(p);
   p.then(() => pending.delete(p));
   return p;
@@ -78,6 +97,7 @@ export type Text3D = THREE.Mesh & {
   strokeOpacity: number;
   letterSpacing: number;
   textRenderInfo: { caretPositions: Float32Array; blockBounds: [number, number, number, number] } | null;
+  /** don't pass a callback (troika may drop it); use whenSynced(t) */
   sync(cb?: () => void): void;
   dispose(): void;
 };
@@ -131,7 +151,7 @@ export class GlyphRun extends THREE.Group {
     super();
     const probe = text3d(str, { ...o, anchorX: 'left', anchorY: 'baseline' });
     this.ready = new Promise<void>((res) => {
-      probe.sync(() => {
+      whenSynced(probe).then(() => {
         const info = probe.textRenderInfo!;
         const cp = info.caretPositions;
         const x0 = cp[0];
@@ -150,7 +170,7 @@ export class GlyphRun extends THREE.Group {
           g.position.copy(g.home);
           this.glyphs.push(g);
           this.add(g);
-          waits.push(new Promise<void>((r) => g.sync(() => r())));
+          waits.push(whenSynced(g));
         }
         probe.dispose();
         Promise.all(waits).then(() => res());
