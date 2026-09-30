@@ -1,0 +1,133 @@
+// Post-processing shaders for the Cinema renderer.
+
+export const QUAD_VERT = /* glsl */ `
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+`;
+
+export const ACCUM_FRAG = /* glsl */ `
+uniform sampler2D tSrc; uniform float uWeight;
+varying vec2 vUv;
+void main(){ vec4 c = texture2D(tSrc, vUv); gl_FragColor = vec4(max(c.rgb, 0.0) * uWeight, uWeight); }
+`;
+
+// 13-tap "Call of Duty" downsample; the first pass applies a soft knee and
+// Karis average so single hot pixels don't flicker
+export const BLOOM_DOWN_FRAG = /* glsl */ `
+uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uFirst;
+varying vec2 vUv;
+vec3 s(vec2 o){ return texture2D(tSrc, vUv + o * uTexel).rgb; }
+float luma(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+vec3 karis(vec3 c){ return c / (1.0 + luma(c)); }
+void main(){
+  vec3 a=s(vec2(-2,2)), b=s(vec2(0,2)), c=s(vec2(2,2));
+  vec3 d=s(vec2(-2,0)), e=s(vec2(0,0)), f=s(vec2(2,0));
+  vec3 g=s(vec2(-2,-2)), h=s(vec2(0,-2)), i=s(vec2(2,-2));
+  vec3 j=s(vec2(-1,1)), k=s(vec2(1,1)), l=s(vec2(-1,-1)), m=s(vec2(1,-1));
+  vec3 col;
+  if(uFirst > 0.5){
+    vec3 g0=(a+b+d+e)*0.25, g1=(b+c+e+f)*0.25, g2=(d+e+g+h)*0.25, g3=(e+f+h+i)*0.25, g4=(j+k+l+m)*0.25;
+    float w0=1.0/(1.0+luma(g0)), w1=1.0/(1.0+luma(g1)), w2=1.0/(1.0+luma(g2)), w3=1.0/(1.0+luma(g3)), w4=1.0/(1.0+luma(g4));
+    col = (g0*w0*0.125 + g1*w1*0.125 + g2*w2*0.125 + g3*w3*0.125 + g4*w4*0.5) / (w0*0.125+w1*0.125+w2*0.125+w3*0.125+w4*0.5);
+    // soft threshold: only energy above ~0.8 blooms
+    float br = max(col.r, max(col.g, col.b));
+    float knee = 0.45;
+    float soft = clamp(br - 0.8 + knee, 0.0, 2.0*knee); soft = soft*soft/(4.0*knee + 1e-4);
+    col *= max(soft, br - 0.8) / max(br, 1e-4);
+  } else {
+    col = e*0.125 + (a+c+g+i)*0.03125 + (b+d+f+h)*0.0625 + (j+k+l+m)*0.125;
+  }
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+export const BLOOM_UP_FRAG = /* glsl */ `
+uniform sampler2D tSrc; uniform vec2 uTexel; uniform float uRadius;
+varying vec2 vUv;
+void main(){
+  vec2 o = uTexel * uRadius;
+  vec3 c = texture2D(tSrc, vUv).rgb * 4.0;
+  c += texture2D(tSrc, vUv + vec2(-o.x, 0.0)).rgb * 2.0;
+  c += texture2D(tSrc, vUv + vec2( o.x, 0.0)).rgb * 2.0;
+  c += texture2D(tSrc, vUv + vec2(0.0, -o.y)).rgb * 2.0;
+  c += texture2D(tSrc, vUv + vec2(0.0,  o.y)).rgb * 2.0;
+  c += texture2D(tSrc, vUv + vec2(-o.x, -o.y)).rgb;
+  c += texture2D(tSrc, vUv + vec2( o.x, -o.y)).rgb;
+  c += texture2D(tSrc, vUv + vec2(-o.x,  o.y)).rgb;
+  c += texture2D(tSrc, vUv + vec2( o.x,  o.y)).rgb;
+  gl_FragColor = vec4(c / 16.0, 1.0);
+}
+`;
+
+export const FINAL_FRAG = /* glsl */ `
+uniform sampler2D tAccum, tBloom, tHud;
+uniform vec2 uRes; uniform float uTime, uSeed;
+uniform float uExposure, uBloom, uHalation, uVignette, uAberr, uGrain, uSat, uContrast, uFlash, uFade, uGlitch;
+uniform vec3 uLift, uGamma, uGain, uFlashColor;
+varying vec2 vUv;
+
+float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+
+// AgX-style filmic curve (Troy Sobotka's AgX, minimal fit)
+vec3 agxContrast(vec3 x){ vec3 x2=x*x, x4=x2*x2; return 15.5*x4*x2 - 40.14*x4*x + 31.96*x4 - 6.868*x2*x + 0.4298*x2 + 0.1191*x - 0.00232; }
+vec3 agx(vec3 c){
+  const mat3 inM = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051,
+                        0.0784335999999992, 0.878468636469772, 0.0784336,
+                        0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+  const mat3 outM = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438,
+                         -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+                         -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+  c = inM * max(c, 0.0);
+  c = clamp(log2(c + 1e-10), -12.47393, 4.026069);
+  c = (c + 12.47393) / 16.49999;
+  c = agxContrast(c);
+  c = outM * c;
+  return pow(max(c, 0.0), vec3(2.2));
+}
+vec3 toSRGB(vec3 c){ return mix(12.92*c, 1.055*pow(c, vec3(1.0/2.4)) - 0.055, step(0.0031308, c)); }
+
+void main(){
+  vec2 uv = vUv;
+  // glitch: horizontal tearing bands
+  if(uGlitch > 0.0){
+    float band = floor(uv.y * 38.0 + uSeed * 7.0);
+    float r = hash(vec2(band, uSeed));
+    if(r < uGlitch * 0.35) uv.x += (hash(vec2(band, uSeed + 3.0)) - 0.5) * 0.08 * uGlitch;
+  }
+  vec2 d = uv - 0.5;
+  float r2 = dot(d, d);
+  // radial chromatic aberration (lens), stronger at the edges
+  vec2 ca = d * r2 * uAberr * 0.012;
+  vec3 col;
+  col.r = texture2D(tAccum, uv - ca).r;
+  col.g = texture2D(tAccum, uv).g;
+  col.b = texture2D(tAccum, uv + ca).b;
+  vec3 bloom = texture2D(tBloom, uv).rgb;
+  col += bloom * uBloom;
+  // halation: film's red glow around hot edges
+  col += bloom * vec3(1.0, 0.28, 0.12) * uHalation * 0.6;
+  col *= uExposure;
+  col = agx(col);
+  // grade: lift / gamma / gain, contrast about mid grey, saturation
+  col = uGain * (col + uLift * (1.0 - col));
+  col = pow(max(col, 0.0), 1.0 / uGamma);
+  col = (col - 0.18) * uContrast + 0.18;
+  float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+  col = mix(vec3(l), col, uSat);
+  // vignette (optical falloff)
+  col *= mix(1.0, smoothstep(1.05, 0.25, length(d * vec2(uRes.x / uRes.y, 1.0)) * 0.9), uVignette);
+  col = clamp(col, 0.0, 1.0);
+  vec3 s = toSRGB(col);
+  // HUD over the image (straight alpha from the canvas)
+  vec4 hud = texture2D(tHud, vUv);
+  s = mix(s, hud.rgb, hud.a);
+  // flash / fade
+  s = mix(s, uFlashColor, clamp(uFlash, 0.0, 1.0));
+  s *= 1.0 - clamp(uFade, 0.0, 1.0);
+  // grain: luminance-weighted, refreshed 12x a second
+  float g = hash(gl_FragCoord.xy + uSeed * 17.13) - 0.5;
+  g += hash(gl_FragCoord.xy * 0.5 + uSeed * 3.7) - 0.5;
+  s += g * uGrain * (0.35 + 0.65 * (1.0 - dot(s, vec3(0.333))));
+  gl_FragColor = vec4(s, 1.0);
+}
+`;

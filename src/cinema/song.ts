@@ -1,0 +1,133 @@
+import * as THREE from 'three';
+import type { Score } from '../score/types.ts';
+import type { Clock, VideoDef } from '../motion/video.ts';
+import { loadClock } from '../motion/video.ts';
+import type { Cinema, SubFrame } from './cinema.ts';
+import { flushText } from './kit/text3d.ts';
+
+/**
+ * A music video on the Cinema renderer: a score, its audio, and one module
+ * per section. Sections load independently (a broken section only blanks its
+ * own time range), own a THREE.Group that is visible only while they play,
+ * and are pure functions of time.
+ */
+
+export interface SectionCtx {
+  cin: Cinema;
+  clock: Clock;
+  /** this section's root: add everything here */
+  group: THREE.Group;
+  /** assets shared across sections (built once) */
+  shared: Record<string, any>;
+  /** this section's score entry */
+  id: string;
+}
+
+export interface CinemaSection {
+  /** build meshes/materials once (may be async) */
+  setup(ctx: SectionCtx): void | Promise<void>;
+  /** once per output frame before rendering (clock at t): change text content here, may be async */
+  prepare?(ctx: SectionCtx, t: number): void | Promise<void>;
+  /** pose the scene and camera for sub-frame time sub.t (clock is already at sub.t) */
+  update(ctx: SectionCtx, sub: SubFrame): void;
+  /** draw the HUD overlay for frame time t (clock is at t) */
+  hud?(ctx: SectionCtx, t: number): void;
+  /** sub-frames per frame for this section (default: the song's) */
+  samples?: number;
+}
+
+export interface CinemaVideoDef {
+  kind: 'cinema';
+  id: string;
+  title: string;
+  score: Score;
+  audio: VideoDef['audio'];
+  /** section id -> module (several ids may share one module) */
+  sections: Record<string, () => Promise<{ default: CinemaSection }>>;
+  /** shared assets for all sections */
+  shared?(cin: Cinema, shared: Record<string, any>): void | Promise<void>;
+  samples?: number;
+  /** which section is on screen at t (defaults to the clock's; override for pickups) */
+  sectionAt?(clock: Clock, t: number): string;
+}
+
+export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
+  const { clock, duration } = await loadClock(def.score, def.audio);
+  const shared: Record<string, any> = {};
+  await def.shared?.(cin, shared);
+  const mods = new Map<string, { sec: CinemaSection; ctx: SectionCtx; error?: string }>();
+  const byLoader = new Map<() => Promise<{ default: CinemaSection }>, CinemaSection | string>();
+  await Promise.all(
+    Object.entries(def.sections).map(async ([id, load]) => {
+      let sec = byLoader.get(load);
+      if (sec === undefined) {
+        try {
+          sec = (await load()).default;
+        } catch (e) {
+          sec = String((e as Error)?.message ?? e);
+          console.error(`section ${id} failed to load:`, e);
+        }
+        byLoader.set(load, sec);
+      }
+      const group = new THREE.Group();
+      group.visible = false;
+      group.name = id;
+      cin.scene.add(group);
+      const ctx: SectionCtx = { cin, clock, group, shared, id };
+      if (typeof sec === 'string') {
+        mods.set(id, { sec: { setup() {}, update() {} }, ctx, error: sec });
+        return;
+      }
+      try {
+        await sec.setup(ctx);
+        mods.set(id, { sec, ctx });
+      } catch (e) {
+        console.error(`section ${id} setup failed:`, e);
+        mods.set(id, { sec: { setup() {}, update() {} }, ctx, error: String((e as Error)?.message ?? e) });
+      }
+    }),
+  );
+
+  const frame = async (t: number) => {
+    clock.at(t);
+    const id = def.sectionAt ? def.sectionAt(clock, t) : clock.section.id;
+    const m = mods.get(id);
+    for (const [k, v] of mods) v.ctx.group.visible = k === id;
+    if (m && !m.error && m.sec.prepare) {
+      try {
+        await m.sec.prepare(m.ctx, t);
+      } catch (e) {
+        m.error = String((e as Error)?.message ?? e);
+      }
+    }
+    await flushText();
+    clock.at(t);
+    cin.begin();
+    cin.samples = m?.sec.samples ?? def.samples ?? 8;
+    cin.frame(
+      t,
+      (sub) => {
+        clock.at(sub.t);
+        if (m && !m.error) {
+          try {
+            m.sec.update(m.ctx, sub);
+          } catch (e) {
+            m.error = String((e as Error)?.message ?? e);
+            console.error(`section ${id} update failed:`, e);
+          }
+        }
+      },
+      () => {
+        clock.at(t);
+        if (m && !m.error && m.sec.hud) m.sec.hud(m.ctx, t);
+        if (m?.error || !m) {
+          const c = cin.hud;
+          c.fillStyle = '#FF3B2F';
+          c.font = '500 22px "Martian Mono"';
+          c.fillText(`section ${id}: ${m?.error ?? 'missing'}`.slice(0, 120), 60, 80);
+        }
+      },
+    );
+  };
+  return { clock, duration, frame, mods };
+}

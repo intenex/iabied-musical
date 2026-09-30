@@ -35,7 +35,9 @@ const files: string[] = [];
 for (let attempt = 0; attempt < 3; attempt++) {
   try {
     await new Promise((r) => setTimeout(r, attempt * 1500));
-    const { page } = await openRenderPage(browser, base, video, w, h);
+    // --lab <name> renders a look-dev lab instead of a video; --q adds raw query params
+    const extra = (args.get('lab') ? `&lab=${args.get('lab')}` : '') + (args.get('q') ?? '');
+    const { page } = await openRenderPage(browser, base, video, w, h, extra);
     files.length = 0;
     for (const t of at) {
       const t0 = performance.now();

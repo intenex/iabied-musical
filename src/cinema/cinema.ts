@@ -1,0 +1,440 @@
+import * as THREE from 'three';
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { ACCUM_FRAG, BLOOM_DOWN_FRAG, BLOOM_UP_FRAG, FINAL_FRAG, QUAD_VERT } from './post.glsl.ts';
+
+/**
+ * Cinema: an offline-quality 3D renderer for the music videos.
+ *
+ * Every output frame is the average of N sub-frames rendered at different
+ * instants inside the shutter (true motion blur) through different points of
+ * a thin lens (true depth of field and bokeh), each with a sub-pixel offset
+ * (anti-aliasing). Scenes are pure functions of time, so this is exact and
+ * deterministic, like a path tracer's accumulation, not a screen-space fake.
+ *
+ * The accumulated HDR image goes through bloom, halation, a filmic curve,
+ * grade, chromatic aberration, vignette and grain; a Canvas2D HUD layer (type,
+ * callouts, instruments) is composited crisp on top.
+ *
+ * Design units match the 2D Stage: the short side of the frame is 1080 units.
+ */
+
+export interface Lens {
+  /** vertical field of view, degrees */
+  fov: number;
+  /** distance to the plane in focus (world units) */
+  focus: number;
+  /** aperture radius in world units (0 = pinhole) */
+  aperture: number;
+}
+
+export interface Grade {
+  exposure: number;
+  bloom: number;
+  bloomRadius: number;
+  halation: number;
+  vignette: number;
+  aberration: number;
+  grain: number;
+  /** lift/gamma/gain per channel */
+  lift: [number, number, number];
+  gamma: [number, number, number];
+  gain: [number, number, number];
+  saturation: number;
+  contrast: number;
+  flash: number;
+  flashColor: [number, number, number];
+  fade: number;
+  /** 0..1 horizontal glitch tearing */
+  glitch: number;
+}
+
+export const defaultGrade = (): Grade => ({
+  exposure: 1,
+  bloom: 0.35,
+  bloomRadius: 0.8,
+  halation: 0.25,
+  vignette: 0.35,
+  aberration: 0.6,
+  grain: 0.06,
+  lift: [0.004, 0.006, 0.012],
+  gamma: [1, 1, 1],
+  gain: [1, 1, 1],
+  saturation: 1,
+  contrast: 1.05,
+  flash: 0,
+  flashColor: [1, 1, 1],
+  fade: 0,
+  glitch: 0,
+});
+
+export interface SubFrame {
+  /** sub-frame time (seconds) */
+  t: number;
+  /** output frame time */
+  frameT: number;
+  k: number;
+  n: number;
+}
+
+const GOLDEN = Math.PI * (3 - Math.sqrt(5));
+
+export class Cinema {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.05, 400);
+  readonly lens: Lens = { fov: 35, focus: 10, aperture: 0 };
+  grade: Grade = defaultGrade();
+  /** sub-frames per output frame */
+  samples = 8;
+  /** shutter as a fraction of the frame (0.5 = 180 degrees) */
+  shutter = 0.5;
+  fps = 30;
+  W = 1920;
+  H = 1080;
+  pxW = 1920;
+  pxH = 1080;
+  scale = 1;
+  /** Canvas2D overlay in design units */
+  readonly hudCanvas: HTMLCanvasElement;
+  readonly hud: CanvasRenderingContext2D;
+  readonly envMap: THREE.Texture;
+
+  private rtScene!: THREE.WebGLRenderTarget;
+  private rtAccum!: THREE.WebGLRenderTarget;
+  private bloomMips: THREE.WebGLRenderTarget[] = [];
+  private accumQuad: FullScreenQuad;
+  private downQuad: FullScreenQuad;
+  private upQuad: FullScreenQuad;
+  private finalQuad: FullScreenQuad;
+  private hudTex: THREE.CanvasTexture;
+  private base = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() };
+  /**
+   * Shared uniforms for materials that defocus themselves (point sprites):
+   * the camera before lens jitter, the focus distance and the circle of
+   * confusion scale (pixels of blur per unit of 1/depth difference).
+   */
+  readonly lensUniforms = {
+    uBaseView: { value: new THREE.Matrix4() },
+    uBaseProj: { value: new THREE.Matrix4() },
+    uFocus: { value: 10 },
+    uCoC: { value: 0 },
+    uPxH: { value: 1080 },
+  };
+
+  constructor(readonly out: HTMLCanvasElement, opts: { preserve?: boolean } = {}) {
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: out,
+      antialias: false,
+      alpha: false,
+      preserveDrawingBuffer: !!opts.preserve,
+      powerPreference: 'high-performance',
+    });
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.autoClear = true;
+    this.hudCanvas = document.createElement('canvas');
+    this.hud = this.hudCanvas.getContext('2d')!;
+    this.hudTex = new THREE.CanvasTexture(this.hudCanvas);
+    this.hudTex.colorSpace = THREE.NoColorSpace;
+    this.hudTex.premultiplyAlpha = false;
+    this.hudTex.minFilter = THREE.LinearFilter;
+    this.hudTex.generateMipmaps = false;
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    this.envMap = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+    pm.dispose();
+    this.scene.environment = this.envMap;
+    this.scene.background = new THREE.Color(0x05070b);
+    this.accumQuad = new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        vertexShader: QUAD_VERT,
+        fragmentShader: ACCUM_FRAG,
+        uniforms: { tSrc: { value: null }, uWeight: { value: 1 } },
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneFactor,
+        blendEquation: THREE.AddEquation,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    this.downQuad = new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        vertexShader: QUAD_VERT,
+        fragmentShader: BLOOM_DOWN_FRAG,
+        uniforms: { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uFirst: { value: 0 } },
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    this.upQuad = new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        vertexShader: QUAD_VERT,
+        fragmentShader: BLOOM_UP_FRAG,
+        uniforms: { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uRadius: { value: 1 } },
+        blending: THREE.CustomBlending,
+        blendSrc: THREE.OneFactor,
+        blendDst: THREE.OneFactor,
+        blendEquation: THREE.AddEquation,
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    this.finalQuad = new FullScreenQuad(
+      new THREE.ShaderMaterial({
+        vertexShader: QUAD_VERT,
+        fragmentShader: FINAL_FRAG,
+        uniforms: {
+          tAccum: { value: null },
+          tBloom: { value: null },
+          tHud: { value: this.hudTex },
+          uRes: { value: new THREE.Vector2() },
+          uTime: { value: 0 },
+          uExposure: { value: 1 },
+          uBloom: { value: 0.35 },
+          uHalation: { value: 0.25 },
+          uVignette: { value: 0.35 },
+          uAberr: { value: 0.6 },
+          uGrain: { value: 0.06 },
+          uLift: { value: new THREE.Vector3() },
+          uGamma: { value: new THREE.Vector3(1, 1, 1) },
+          uGain: { value: new THREE.Vector3(1, 1, 1) },
+          uSat: { value: 1 },
+          uContrast: { value: 1 },
+          uFlash: { value: 0 },
+          uFlashColor: { value: new THREE.Vector3(1, 1, 1) },
+          uFade: { value: 0 },
+          uGlitch: { value: 0 },
+          uSeed: { value: 0 },
+        },
+        depthTest: false,
+        depthWrite: false,
+      }),
+    );
+    this.resize(1920, 1080);
+  }
+
+  get aspect() {
+    return this.W / this.H;
+  }
+  get portrait() {
+    return this.H > this.W;
+  }
+  get cx() {
+    return this.W / 2;
+  }
+  get cy() {
+    return this.H / 2;
+  }
+
+  resize(pxW: number, pxH: number) {
+    pxW = Math.max(2, Math.round(pxW));
+    pxH = Math.max(2, Math.round(pxH));
+    this.pxW = pxW;
+    this.pxH = pxH;
+    this.scale = Math.min(pxW, pxH) / 1080;
+    this.W = pxW / this.scale;
+    this.H = pxH / this.scale;
+    this.renderer.setPixelRatio(1);
+    this.renderer.setSize(pxW, pxH, false);
+    this.hudCanvas.width = pxW;
+    this.hudCanvas.height = pxH;
+    this.camera.aspect = pxW / pxH;
+    const mk = (w: number, h: number, depth: boolean) =>
+      new THREE.WebGLRenderTarget(w, h, {
+        type: THREE.HalfFloatType,
+        format: THREE.RGBAFormat,
+        colorSpace: THREE.LinearSRGBColorSpace,
+        depthBuffer: depth,
+        samples: depth ? 4 : 0,
+        minFilter: THREE.LinearFilter,
+        magFilter: THREE.LinearFilter,
+        generateMipmaps: false,
+      });
+    this.rtScene?.dispose();
+    this.rtAccum?.dispose();
+    this.bloomMips.forEach((m) => m.dispose());
+    this.rtScene = mk(pxW, pxH, true);
+    this.rtAccum = new THREE.WebGLRenderTarget(pxW, pxH, {
+      type: THREE.FloatType,
+      format: THREE.RGBAFormat,
+      depthBuffer: false,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      generateMipmaps: false,
+    });
+    this.bloomMips = [];
+    let w = pxW;
+    let h = pxH;
+    for (let i = 0; i < 7; i++) {
+      w = Math.max(2, w >> 1);
+      h = Math.max(2, h >> 1);
+      this.bloomMips.push(mk(w, h, false));
+    }
+  }
+
+  /** set the camera's base pose (before lens jitter) */
+  shot(pos: THREE.Vector3Like, target: THREE.Vector3Like, opts: { fov?: number; roll?: number; focus?: number; aperture?: number } = {}) {
+    this.camera.position.set(pos.x, pos.y, pos.z);
+    this.camera.up.set(0, 1, 0);
+    this.camera.lookAt(target.x, target.y, target.z);
+    if (opts.roll) this.camera.rotateZ(opts.roll);
+    this.lens.fov = opts.fov ?? this.lens.fov;
+    this.lens.focus =
+      opts.focus ?? Math.hypot(target.x - pos.x, target.y - pos.y, target.z - pos.z);
+    this.lens.aperture = opts.aperture ?? this.lens.aperture;
+  }
+
+  /** begin a frame: clears the HUD (drawn in design units) and resets the grade */
+  begin() {
+    const c = this.hud;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+    c.clearRect(0, 0, this.pxW, this.pxH);
+    c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
+    c.textBaseline = 'alphabetic';
+    this.grade = defaultGrade();
+  }
+
+  /**
+   * Render one output frame. `update(sub)` must pose the whole scene (objects,
+   * uniforms, camera via shot()) for sub.t; it is called once per sub-frame.
+   */
+  frame(t: number, update: (sub: SubFrame) => void, hud?: () => void) {
+    const r = this.renderer;
+    const n = Math.max(1, this.samples | 0);
+    for (let k = 0; k < n; k++) {
+      const ts = t + ((k + 0.5) / n - 0.5) * (this.shutter / this.fps);
+      update({ t: ts, frameT: t, k, n });
+      this.applyLens(k, n);
+      r.setRenderTarget(this.rtScene);
+      r.setClearColor(this.scene.background instanceof THREE.Color ? this.scene.background : new THREE.Color(0), 1);
+      r.render(this.scene, this.camera);
+      this.restoreCamera();
+      const m = this.accumQuad.material as THREE.ShaderMaterial;
+      m.uniforms.tSrc.value = this.rtScene.texture;
+      m.uniforms.uWeight.value = 1 / n;
+      r.setRenderTarget(this.rtAccum);
+      if (k === 0) {
+        r.setClearColor(0x000000, 0);
+        r.clear(true, false, false);
+      }
+      r.autoClear = false;
+      this.accumQuad.render(r);
+      r.autoClear = true;
+    }
+    hud?.();
+    this.post(t);
+  }
+
+  private applyLens(k: number, n: number) {
+    const cam = this.camera;
+    this.base.pos.copy(cam.position);
+    this.base.quat.copy(cam.quaternion);
+    cam.fov = this.lens.fov;
+    cam.updateMatrixWorld(true);
+    const near = cam.near;
+    const top = near * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2);
+    const right = top * cam.aspect;
+    // aperture sample: golden-angle spiral over the disk; pixel jitter: R2 sequence
+    let ox = 0;
+    let oy = 0;
+    if (this.lens.aperture > 0 && n > 1) {
+      const rr = Math.sqrt((k + 0.5) / n) * this.lens.aperture;
+      const th = k * GOLDEN;
+      ox = Math.cos(th) * rr;
+      oy = Math.sin(th) * rr;
+    }
+    const jx = n > 1 ? ((0.5 + k * 0.7548776662) % 1) - 0.5 : 0;
+    const jy = n > 1 ? ((0.5 + k * 0.5698402909) % 1) - 0.5 : 0;
+    cam.updateProjectionMatrix();
+    this.lensUniforms.uBaseView.value.copy(cam.matrixWorldInverse);
+    this.lensUniforms.uBaseProj.value.copy(cam.projectionMatrix);
+    this.lensUniforms.uFocus.value = this.lens.focus;
+    // blur diameter in pixels for a point at depth z: aperture * |1/z - 1/focus| * near-plane scale
+    this.lensUniforms.uCoC.value = (2 * this.lens.aperture * this.pxH) / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2));
+    this.lensUniforms.uPxH.value = this.pxH;
+    const rightV = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+    const upV = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
+    cam.position.addScaledVector(rightV, ox).addScaledVector(upV, oy);
+    const f = Math.max(near * 2, this.lens.focus);
+    const sx = (-near * ox) / f + (jx * 2 * right) / this.pxW;
+    const sy = (-near * oy) / f + (jy * 2 * top) / this.pxH;
+    cam.updateMatrixWorld(true);
+    cam.projectionMatrix.makePerspective(-right + sx, right + sx, top + sy, -top + sy, near, cam.far);
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+  }
+
+  private restoreCamera() {
+    this.camera.position.copy(this.base.pos);
+    this.camera.quaternion.copy(this.base.quat);
+    this.camera.updateMatrixWorld(true);
+    this.camera.updateProjectionMatrix();
+  }
+
+  private post(t: number) {
+    const r = this.renderer;
+    const G = this.grade;
+    // bloom: 13-tap downsample chain, tent upsample accumulate
+    const down = this.downQuad.material as THREE.ShaderMaterial;
+    let src: THREE.Texture = this.rtAccum.texture;
+    let sw = this.pxW;
+    let sh = this.pxH;
+    this.bloomMips.forEach((mip, i) => {
+      down.uniforms.tSrc.value = src;
+      down.uniforms.uTexel.value.set(1 / sw, 1 / sh);
+      down.uniforms.uFirst.value = i === 0 ? 1 : 0;
+      r.setRenderTarget(mip);
+      this.downQuad.render(r);
+      src = mip.texture;
+      sw = mip.width;
+      sh = mip.height;
+    });
+    const up = this.upQuad.material as THREE.ShaderMaterial;
+    r.autoClear = false;
+    for (let i = this.bloomMips.length - 1; i > 0; i--) {
+      const from = this.bloomMips[i];
+      up.uniforms.tSrc.value = from.texture;
+      up.uniforms.uTexel.value.set(1 / from.width, 1 / from.height);
+      up.uniforms.uRadius.value = G.bloomRadius;
+      r.setRenderTarget(this.bloomMips[i - 1]);
+      this.upQuad.render(r);
+    }
+    r.autoClear = true;
+    this.hudTex.needsUpdate = true;
+    const u = (this.finalQuad.material as THREE.ShaderMaterial).uniforms;
+    u.tAccum.value = this.rtAccum.texture;
+    u.tBloom.value = this.bloomMips[0].texture;
+    u.uRes.value.set(this.pxW, this.pxH);
+    u.uTime.value = t;
+    u.uSeed.value = Math.floor(t * 12);
+    u.uExposure.value = G.exposure;
+    u.uBloom.value = G.bloom;
+    u.uHalation.value = G.halation;
+    u.uVignette.value = G.vignette;
+    u.uAberr.value = G.aberration;
+    u.uGrain.value = G.grain;
+    u.uLift.value.set(...G.lift);
+    u.uGamma.value.set(...G.gamma);
+    u.uGain.value.set(...G.gain);
+    u.uSat.value = G.saturation;
+    u.uContrast.value = G.contrast;
+    u.uFlash.value = G.flash;
+    u.uFlashColor.value.set(...G.flashColor);
+    u.uFade.value = G.fade;
+    u.uGlitch.value = G.glitch;
+    r.setRenderTarget(null);
+    this.finalQuad.render(r);
+  }
+
+  /** project a world point to design-unit screen coordinates (for HUD callouts) */
+  project(p: THREE.Vector3Like): { x: number; y: number; z: number; visible: boolean } {
+    const v = new THREE.Vector3(p.x, p.y, p.z);
+    this.camera.updateMatrixWorld(true);
+    this.camera.fov = this.lens.fov;
+    this.camera.updateProjectionMatrix();
+    v.project(this.camera);
+    return { x: ((v.x + 1) / 2) * this.W, y: ((1 - v.y) / 2) * this.H, z: v.z, visible: v.z > -1 && v.z < 1 };
+  }
+}

@@ -15,14 +15,83 @@ if (mode === 'render') document.body.classList.add('render');
 declare global {
   interface Window {
     __ready: Promise<{ duration: number }>;
-    __render: (t: number) => void;
+    __render: (t: number) => void | Promise<void>;
     __grab: (type?: string, quality?: number) => Promise<string>;
     __grabBytes: (type?: string, quality?: number) => Promise<Uint8Array>;
   }
 }
 
+async function bootLab(name: string) {
+  const { Cinema } = await import('../src/cinema/cinema.ts');
+  const { LABS } = await import('../src/cinema/labs/index.ts');
+  const lab = await LABS[name]();
+  const cin = new Cinema(out, { preserve: true });
+  const w = Number(q.get('w') ?? 1920);
+  const h = Number(q.get('h') ?? 1080);
+  out.style.width = w / devicePixelRatio + 'px';
+  out.style.height = h / devicePixelRatio + 'px';
+  cin.resize(w, h);
+  await lab.setup(cin);
+  window.__render = (t: number) => lab.frame(cin, t);
+  window.__grab = (type = 'image/png', quality = 0.95) =>
+    new Promise((res) => out.toBlob((b) => {
+      const fr = new FileReader();
+      fr.onload = () => res(String(fr.result).split(',')[1]);
+      fr.readAsDataURL(b!);
+    }, type, quality));
+  if (mode !== 'render') {
+    const t0 = performance.now();
+    const loop = () => {
+      lab.frame(cin, ((performance.now() - t0) / 1000) % lab.duration);
+      requestAnimationFrame(loop);
+    };
+    loop();
+  }
+  return { duration: lab.duration };
+}
+
+async function bootCinema(def: import('../src/cinema/song.ts').CinemaVideoDef) {
+  const { Cinema } = await import('../src/cinema/cinema.ts');
+  const { loadCinemaVideo } = await import('../src/cinema/song.ts');
+  const cin = new Cinema(out, { preserve: true });
+  const w = Number(q.get('w') ?? 1920);
+  const h = Number(q.get('h') ?? 1080);
+  out.style.width = w / devicePixelRatio + 'px';
+  out.style.height = h / devicePixelRatio + 'px';
+  cin.resize(w, h);
+  const lv = await loadCinemaVideo(def, cin);
+  const spp = q.get('samples');
+  window.__render = async (t: number) => {
+    if (spp) (def as { samples?: number }).samples = Number(spp);
+    await lv.frame(t);
+  };
+  window.__grab = (type = 'image/png', quality = 0.95) =>
+    new Promise((res) => out.toBlob((b) => {
+      const fr = new FileReader();
+      fr.onload = () => res(String(fr.result).split(',')[1]);
+      fr.readAsDataURL(b!);
+    }, type, quality));
+  if (mode !== 'render') {
+    const audio = new Audio(def.audio.src);
+    let t = Number(q.get('t') ?? 0);
+    audio.currentTime = t;
+    addEventListener('click', () => (audio.paused ? audio.play() : audio.pause()));
+    const loop = () => {
+      if (!audio.paused) t = audio.currentTime;
+      lv.frame(t);
+      requestAnimationFrame(loop);
+    };
+    loop();
+  }
+  return { duration: lv.duration };
+}
+
 async function boot() {
   await loadFonts('/fonts/');
+  const labName = q.get('lab');
+  if (labName) return bootLab(labName);
+  const any = (await VIDEOS[videoId]()) as unknown as { kind?: string };
+  if (any.kind === 'cinema') return bootCinema(any as unknown as import('../src/cinema/song.ts').CinemaVideoDef);
   const def = await VIDEOS[videoId]();
   const lv: LoadedVideo = await loadVideo(def);
   const stage = new Stage(out, { preserve: mode === 'render' });

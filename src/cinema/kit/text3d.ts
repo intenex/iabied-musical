@@ -1,0 +1,154 @@
+import * as THREE from 'three';
+// @ts-expect-error troika ships JS only
+import { Text } from 'troika-three-text';
+
+/**
+ * 3D type: crisp SDF text living in the scene (lit by the lens: it motion-
+ * blurs and defocuses like everything else). Fonts are static instances of
+ * the site's variable fonts (tools/fonts/instance.py).
+ *
+ * troika lays text out asynchronously. Everything created or changed goes
+ * into a pending set; the song runtime awaits flushText() before rendering a
+ * frame, so offline frames never show stale glyphs. Change text content only
+ * in a section's prepare(), never inside update() (which runs per sub-frame).
+ */
+
+export const FONT = {
+  display: '/fonts/static/BigShoulders-900.ttf',
+  display700: '/fonts/static/BigShoulders-700.ttf',
+  serif: '/fonts/static/Fraunces-300.ttf',
+  serifBold: '/fonts/static/Fraunces-700.ttf',
+  serifItalic: '/fonts/static/Fraunces-300i.ttf',
+  mono: '/fonts/static/MartianMono-300.ttf',
+  monoMed: '/fonts/static/MartianMono-500.ttf',
+  sans: '/fonts/static/InterTight-500.ttf',
+  sansBlack: '/fonts/static/InterTight-800.ttf',
+} as const;
+export type FontKey = keyof typeof FONT;
+
+const pending = new Set<Promise<void>>();
+export const flushText = async () => {
+  while (pending.size) await Promise.all([...pending]);
+};
+
+function track(t: any) {
+  const p = new Promise<void>((res) => t.sync(() => res()));
+  pending.add(p);
+  p.then(() => pending.delete(p));
+  return p;
+}
+
+export interface TextOpts {
+  font?: FontKey;
+  size?: number;
+  color?: THREE.ColorRepresentation | THREE.Color;
+  /** multiply colour for HDR glow (> 1 blooms) */
+  intensity?: number;
+  anchorX?: 'left' | 'center' | 'right' | number;
+  anchorY?: 'top' | 'middle' | 'bottom' | 'baseline' | number;
+  letterSpacing?: number;
+  maxWidth?: number;
+  align?: 'left' | 'center' | 'right' | 'justify';
+  lineHeight?: number;
+  outlineWidth?: number | string;
+  outlineColor?: THREE.ColorRepresentation;
+  strokeWidth?: number | string;
+  strokeColor?: THREE.ColorRepresentation;
+  fillOpacity?: number;
+  /** lit material instead of unlit */
+  lit?: boolean;
+}
+
+export type Text3D = THREE.Mesh & {
+  text: string;
+  fontSize: number;
+  color: any;
+  fillOpacity: number;
+  outlineWidth: number | string;
+  outlineOpacity: number;
+  strokeWidth: number | string;
+  strokeOpacity: number;
+  letterSpacing: number;
+  textRenderInfo: { caretPositions: Float32Array; blockBounds: [number, number, number, number] } | null;
+  sync(cb?: () => void): void;
+  dispose(): void;
+};
+
+export function text3d(str: string, o: TextOpts = {}): Text3D {
+  const t = new Text() as Text3D & Record<string, any>;
+  t.text = str;
+  t.font = FONT[o.font ?? 'display'];
+  t.fontSize = o.size ?? 1;
+  const c = new THREE.Color(o.color ?? 0xece6d8);
+  if (o.intensity) c.multiplyScalar(o.intensity);
+  t.color = c;
+  t.anchorX = o.anchorX ?? 'center';
+  t.anchorY = o.anchorY ?? 'middle';
+  t.letterSpacing = o.letterSpacing ?? 0;
+  if (o.maxWidth) t.maxWidth = o.maxWidth;
+  t.textAlign = o.align ?? 'left';
+  t.lineHeight = o.lineHeight ?? 'normal';
+  if (o.outlineWidth !== undefined) {
+    t.outlineWidth = o.outlineWidth;
+    t.outlineColor = new THREE.Color(o.outlineColor ?? 0x000000);
+  }
+  if (o.strokeWidth !== undefined) {
+    t.strokeWidth = o.strokeWidth;
+    t.strokeColor = new THREE.Color(o.strokeColor ?? 0xece6d8);
+  }
+  if (o.fillOpacity !== undefined) t.fillOpacity = o.fillOpacity;
+  t.sdfGlyphSize = 128;
+  if (o.lit) t.material = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0 });
+  track(t);
+  return t;
+}
+
+/** change a text's content (call from prepare()) */
+export function setText(t: Text3D, str: string) {
+  if (t.text === str) return;
+  t.text = str;
+  track(t);
+}
+
+/**
+ * A run of per-glyph meshes laid out like one string, for kinetic type
+ * (every letter can fly, spin, scale and fade on its own). glyphs[i].home is
+ * the letter's resting position in the run's local space.
+ */
+export class GlyphRun extends THREE.Group {
+  readonly glyphs: (Text3D & { home: THREE.Vector3; char: string })[] = [];
+  readonly ready: Promise<void>;
+  width = 0;
+  constructor(readonly str: string, readonly o: TextOpts = {}) {
+    super();
+    const probe = text3d(str, { ...o, anchorX: 'left', anchorY: 'baseline' });
+    this.ready = new Promise<void>((res) => {
+      probe.sync(() => {
+        const info = probe.textRenderInfo!;
+        const cp = info.caretPositions;
+        const x0 = cp[0];
+        const x1 = cp[(str.length - 1) * 4 + 1];
+        this.width = x1 - x0;
+        const ax = o.anchorX === 'left' ? 0 : o.anchorX === 'right' ? this.width : this.width / 2;
+        const size = o.size ?? 1;
+        const ay = o.anchorY === 'top' ? size * 0.75 : o.anchorY === 'bottom' || o.anchorY === 'baseline' ? 0 : size * 0.36;
+        const waits: Promise<void>[] = [];
+        for (let i = 0; i < str.length; i++) {
+          const ch = str[i];
+          if (ch === ' ') continue;
+          const g = text3d(ch, { ...o, anchorX: 'left', anchorY: 'baseline' }) as Text3D & { home: THREE.Vector3; char: string };
+          g.home = new THREE.Vector3(cp[i * 4] - x0 - ax, -ay, 0);
+          g.char = ch;
+          g.position.copy(g.home);
+          this.glyphs.push(g);
+          this.add(g);
+          waits.push(new Promise<void>((r) => g.sync(() => r())));
+        }
+        probe.dispose();
+        Promise.all(waits).then(() => res());
+      });
+    });
+    pending.add(this.ready);
+    this.ready.then(() => pending.delete(this.ready));
+  }
+}

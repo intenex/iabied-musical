@@ -73,7 +73,7 @@ async function worker(k: number) {
   for (let f = a; f < b; f++) {
     const t = f / fps;
     const b64 = await page.evaluate(async (tt) => {
-      window.__render(tt);
+      await window.__render(tt);
       return window.__grab('image/jpeg', 0.95);
     }, t);
     const buf = Buffer.from(b64, 'base64');

@@ -102,20 +102,21 @@ export class Clock {
   }
 }
 
-export async function loadVideo(def: VideoDef) {
+/** the song's clock from its score + audio metadata (real-take timing when available) */
+export async function loadClock(score: Score, audioDef: VideoDef['audio']) {
   let events: EventsFile | null = null;
-  if (def.audio.events) {
+  if (audioDef.events) {
     try {
-      const r = await fetch(def.audio.events);
+      const r = await fetch(audioDef.events);
       if (r.ok) events = await r.json();
     } catch {
       /* fall back to grid */
     }
   }
   let timing: SongTiming | null = null;
-  if (def.audio.timing) {
+  if (audioDef.timing) {
     try {
-      const r = await fetch(def.audio.timing);
+      const r = await fetch(audioDef.timing);
       // dev servers answer unknown paths with index.html; only accept JSON
       if (r.ok && (r.headers.get('content-type') ?? '').includes('json')) timing = await r.json();
     } catch {
@@ -127,23 +128,28 @@ export async function loadVideo(def: VideoDef) {
   if (timing) {
     // real performance: score bars mapped onto the recording's beat grid,
     // aligned word times override the scratch timing
-    const applied = applyTiming(def.score, timing);
+    const applied = applyTiming(score, timing);
     map = applied.map;
     lines = applied.lines;
   } else {
-    map = new TimeMap(def.score);
-    lines = timeLyrics(def.score, map);
+    map = new TimeMap(score);
+    lines = timeLyrics(score, map);
   }
-  const audio = events ? AudioFeatures.fromEvents(events, def.score) : AudioFeatures.fromScore(def.score, map);
+  const audio = events ? AudioFeatures.fromEvents(events, score) : AudioFeatures.fromScore(score, map);
   if (timing?.env) audio.env = timing.env;
   if (timing?.onsets && !events) {
     audio.kick = timing.onsets.kick ?? audio.kick;
     audio.snare = timing.onsets.snare ?? audio.snare;
   }
-  const clock = new Clock(def.score, map, lines, audio);
+  const clock = new Clock(score, map, lines, audio);
+  const duration = audio.duration || map.barToTime(score.bars);
+  return { clock, duration };
+}
+
+export async function loadVideo(def: VideoDef) {
+  const { clock, duration } = await loadClock(def.score, def.audio);
   const ctx: VideoContext = { cache: {} };
   await def.setup?.(ctx);
-  const duration = audio.duration || map.barToTime(def.score.bars);
   return { def, clock, ctx, duration };
 }
 

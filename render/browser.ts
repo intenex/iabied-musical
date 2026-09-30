@@ -32,7 +32,7 @@ export async function openRenderPage(browser: Browser, base: string, video: stri
 export async function grab(page: Page, t: number, type = 'image/png', quality = 0.95): Promise<Buffer> {
   const b64 = await page.evaluate(
     async ([tt, ty, q]) => {
-      window.__render(tt as number);
+      await window.__render(tt as number);
       return window.__grab(ty as string, q as number);
     },
     [t, type, quality] as const,
