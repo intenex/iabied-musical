@@ -1,13 +1,17 @@
 import type { VideoDef } from '../../motion/video.ts';
-import { applyTheme, theme } from '../../motion/kit/theme.ts';
+import { theme } from '../../motion/kit/theme.ts';
 import { plate } from '../../motion/kit/plate.ts';
 import { seg } from '../../motion/math.ts';
 import score from './score.ts';
 import { buildAssets, type Assets, type F } from './shared.ts';
-import { intro, pre, verse1 } from './scenes-a.ts';
-import { chorus, drop } from './scenes-b.ts';
-import { pre2, verse2 } from './scenes-c.ts';
-import { bridge, outro } from './scenes-d.ts';
+import { intro } from './v2/intro.ts';
+import { verse1 } from './v2/verse1.ts';
+import { pre1 } from './v2/pre.ts';
+import { chorus, drop } from './v2/chorus.ts';
+import { verse2 } from './v2/verse2.ts';
+import { pre2 } from './v2/pre2.ts';
+import { bridge } from './v2/bridge.ts';
+import { outro } from './v2/outro.ts';
 
 const video: VideoDef = {
   id: 'grown-not-crafted',
@@ -23,15 +27,10 @@ const video: VideoDef = {
   },
   render(s, c, ctx) {
     const id = c.section.id;
-    const nightSections = ['drop1', 'drop2', 'drop3', 'bridge', 'ch3', 'outro'];
-    let night = nightSections.includes(id) ? 1 : 0;
-    if (id === 'ch1' || id === 'ch2') night = seg(c.rel(id), 0.5, 3.5);
-    const th = theme(night);
-    applyTheme(s, th);
     const F: F = {
       s,
       c,
-      th,
+      th: theme(0),
       ink: s.ink.ctx,
       glow: s.glow.ctx,
       hud: s.hud.ctx,
@@ -46,7 +45,7 @@ const video: VideoDef = {
         verse1(F);
         break;
       case 'pre1':
-        pre(F, 'pre1');
+        pre1(F);
         break;
       case 'ch1':
       case 'ch2':
@@ -71,12 +70,13 @@ const video: VideoDef = {
         outro(F);
         break;
     }
+    // the plate chrome follows whichever stock the shot chose
     const bar = Math.max(0, Math.floor(c.bar));
-    plate(s, th, {
+    plate(s, theme(s.P.night > 0.5 ? 1 : 0), {
       number: 'III',
       title: 'Grown, Not Crafted',
       reveal: seg(c.bar, 0.4, 2.6),
-      alpha: 1 - seg(c.bar, 110.5, 111.5),
+      alpha: (1 - seg(c.bar, 110.5, 111.5)) * 0.9,
       caption: c.section.label.toUpperCase(),
       captionRight: `BAR ${String(bar + 1).padStart(3, '0')} · ${score.bpm} BPM · ${score.key.toUpperCase()}`,
     });

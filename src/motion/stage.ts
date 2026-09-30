@@ -30,6 +30,8 @@ export class Stage {
   P: PostParams = defaultPost();
   /** current time (s) */
   t = 0;
+  /** export-time grain multiplier (grain is costly to encode) */
+  grainScale = 1;
   /** free-form per-frame info for debugging overlays */
   debug: Record<string, unknown> = {};
 
@@ -110,6 +112,7 @@ export class Stage {
   }
 
   end() {
+    this.P.grain *= this.grainScale;
     this.post.render(
       this.ink.canvas as HTMLCanvasElement,
       this.glow.canvas as HTMLCanvasElement,

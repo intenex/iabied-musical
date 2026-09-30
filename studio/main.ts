@@ -26,6 +26,7 @@ async function boot() {
   const def = await VIDEOS[videoId]();
   const lv: LoadedVideo = await loadVideo(def);
   const stage = new Stage(out, { preserve: mode === 'render' });
+  stage.grainScale = Number(q.get('grain') ?? 1);
 
   const draw = (t: number) => {
     lv.clock.at(t);

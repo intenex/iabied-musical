@@ -30,15 +30,25 @@ const at = (args.get('at') ?? '0').split(',').map((s) => {
 mkdirSync(out, { recursive: true });
 
 const browser = await launch();
-const { page } = await openRenderPage(browser, base, video, w, h);
 const files: string[] = [];
-for (const t of at) {
-  const t0 = performance.now();
-  const png = await grab(page, t);
-  const f = join(out, `${video}_${t.toFixed(3).padStart(8, '0')}.png`);
-  writeFileSync(f, png);
-  files.push(f);
-  console.log(f, `${(performance.now() - t0).toFixed(0)}ms`);
+// dev-server hot reloads can destroy the page mid-run; reopen and retry
+for (let attempt = 0; attempt < 3; attempt++) {
+  try {
+    await new Promise((r) => setTimeout(r, attempt * 1500));
+    const { page } = await openRenderPage(browser, base, video, w, h);
+    files.length = 0;
+    for (const t of at) {
+      const t0 = performance.now();
+      const png = await grab(page, t);
+      const f = join(out, `${video}_${t.toFixed(3).padStart(8, '0')}.png`);
+      writeFileSync(f, png);
+      files.push(f);
+      console.log(f, `${(performance.now() - t0).toFixed(0)}ms`);
+    }
+    break;
+  } catch (e) {
+    console.log('retrying after:', String(e).split('\n')[0]);
+  }
 }
 await browser.close();
 if (args.has('sheet') && files.length > 1) {

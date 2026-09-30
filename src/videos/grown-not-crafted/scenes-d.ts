@@ -47,7 +47,7 @@ export function bridge(F: F) {
   void hud;
 }
 
-function periodScene(F: F, lb: number, alpha: number) {
+export function periodScene(F: F, lb: number, alpha: number) {
   const { s, c, th, ink, glow, hud } = F;
   const t = c.t;
   const sentence = ['The', 'quick', 'brown', 'fox', 'jumps', 'over', 'the', 'lazy', 'dog'];
@@ -159,7 +159,7 @@ function lines(F: F) {
   return F.c.linesIn('bridge');
 }
 
-function boatAndPlane(F: F, lb: number, alpha: number) {
+export function boatAndPlane(F: F, lb: number, alpha: number) {
   const { s, ink, hud, th } = F;
   const shoreY = s.portrait ? s.H * 0.62 : s.H * 0.66;
   const meet = ease.inOutCubic(seg(lb, 0, 1.6));
@@ -232,7 +232,7 @@ function boatAndPlane(F: F, lb: number, alpha: number) {
   annotate(hud, th, s.cx, shoreY - 12, s.cx + 10, shoreY - 150, 'same shore · different machine', seg(lb, 1.2, 1.8) * alpha, { size: 18, color: C.nightDim });
 }
 
-function mask(F: F, lb: number, alpha: number) {
+export function mask(F: F, lb: number, alpha: number) {
   const { s, c, ink, glow } = F;
   const t = c.t;
   // the growth waits behind the mask, brightening

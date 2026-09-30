@@ -165,7 +165,8 @@ void main(){
   float vg = uVignette*smoothstep(0.3, 1.1, length(vc)*1.35);
   col *= 1.0 - vg*vec3(0.92, 1.0, 1.08);
   float lum = dot(col, vec3(.299,.587,.114));
-  float gr = h21(px + fract(uTime*37.1)*vec2(113.1, 71.7)) - .5;
+  float gt = floor(uTime*12.0)/12.0; // grain steps at 12fps: reads as film, compresses sanely
+  float gr = h21(px + fract(gt*37.1)*vec2(113.1, 71.7)) - .5;
   col += gr*uGrain*(1.2-lum*0.6);
   col = mix(col, vec3(1.0), uFlash);
   col *= 1.0-uFade;

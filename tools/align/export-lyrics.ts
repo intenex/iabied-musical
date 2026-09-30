@@ -68,6 +68,7 @@ export interface ExpectedSection {
   bars: number;
   energy: number;
   halfTime: boolean;
+  chords: string[];
   t0: number;
   t1: number;
   lineIndices: number[];
@@ -125,6 +126,7 @@ export function buildExpected(score: Score, songDir: string): ExpectedLyrics {
     bars: s.bars,
     energy: s.energy,
     halfTime: !!s.halfTime,
+    chords: s.chords,
     t0: r3(map.barToTime(s.bar)),
     t1: r3(map.barToTime(s.bar + s.bars)),
     lineIndices: lines.filter((l) => l.section === s.id).map((l) => l.index),

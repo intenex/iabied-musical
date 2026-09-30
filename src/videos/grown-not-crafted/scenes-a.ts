@@ -503,14 +503,14 @@ export function pre(F: F, id: 'pre1') {
   const toW = (u: number, v: number, h: number): Vec3 => [(u - 0.5) * 12, h * hs - 1.2, (v - 0.5) * 8];
   const focus = toW(cur.u, cur.v, cur.h);
   const push = ease.inCubic(seg(lb, 5, 7.9));
-  const dist = lerp(15, 5.5, push);
+  const dist = lerp(s.portrait ? 19 : 15, s.portrait ? 7 : 5.5, push);
   const tgt: Vec3 = [lerp(0, focus[0], push), lerp(-0.5, focus[1], push), lerp(0, focus[2], push)];
   const cam = new Camera().set({
     eye: [tgt[0] + Math.sin(orbit) * dist, tgt[1] + dist * 0.62, tgt[2] - Math.cos(orbit) * dist],
     target: tgt,
-    fov: s.portrait ? 55 : 42,
+    fov: s.portrait ? 62 : 42,
     cx: s.cx,
-    cy: s.cy + (s.portrait ? -40 : 30),
+    cy: s.cy + (s.portrait ? 60 : 30),
     h: s.H,
   });
   // engraved contours, lifted into 3D
@@ -642,17 +642,10 @@ export function pre(F: F, id: 'pre1') {
     hud.restore();
   }
   // collapse to darkness around the bead before the chorus
-  if (collapse > 0 && bp.ok) {
-    // iris closes to night around the bead; light turns emissive
-    s.P.night = collapse;
-    const rad = Math.hypot(s.W, s.H) * (1 - ease.inCubic(collapse)) * 0.9 + 40;
-    const g = ink.createRadialGradient(bp.x, bp.y, rad * 0.55, bp.x, bp.y, rad);
-    g.addColorStop(0, rgba(C.night, 0));
-    g.addColorStop(1, rgba(C.night, clamp(collapse * 1.6)));
-    ink.save();
-    ink.fillStyle = g;
-    ink.fillRect(0, 0, s.W, s.H);
-    ink.restore();
+  if (collapse > 0) {
+    // inhale: the sheet empties to a single point of light
+    s.P.vignette = 0.2 + collapse * 0.3;
+    s.P.exposure = 1 - collapse * 0.08;
   }
   void smoothstep;
 }

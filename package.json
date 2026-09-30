@@ -9,7 +9,9 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "preview": "vite preview",
     "synth": "tsx tools/synth/render.ts",
-    "render": "tsx render/render.ts"
+    "render": "tsx render/render.ts",
+    "build:render": "vite build --outDir out/dist-render --emptyOutDir",
+    "serve:render": "vite preview --outDir out/dist-render --port 5179 --strictPort"
   },
   "devDependencies": {
     "@types/node": "^26.6.3",

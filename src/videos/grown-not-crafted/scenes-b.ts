@@ -1,6 +1,6 @@
 import { C, rgba } from '../../motion/palette.ts';
 import { clamp, decay, ease, hash, lerp, seg } from '../../motion/math.ts';
-import { drawRun, setFont, type FontSpec } from '../../motion/type.ts';
+import { drawRun, measure, setFont, type FontSpec } from '../../motion/type.ts';
 import { chop, clean, heroLine } from '../../motion/kit/lyrics.ts';
 import { knockout } from '../../motion/kit/plate.ts';
 import { Camera, type Vec3 } from '../../motion/lattice.ts';
@@ -22,13 +22,13 @@ export function drawGrowthLight(F: F, g: Growth, prog: number, xf: (x: number, y
   glow.save();
   glow.globalCompositeOperation = 'lighter';
   g.draw(glow, prog, {
-    color: rgba(C.cherenkovDeep, 0.5 * bright),
-    widthFn: (th, age) => (1.5 + th * 22) * Math.min(1, age * 30),
+    color: rgba(C.cherenkovDeep, 0.28 * bright),
+    widthFn: (th, age) => (1 + th * 13) * Math.min(1, age * 30),
     transform: xf,
   });
   g.draw(glow, prog, {
-    color: rgba(C.cherenkov, 0.85 * bright),
-    widthFn: (th, age) => (0.8 + th * 7) * Math.min(1, age * 40),
+    color: rgba(C.cherenkov, 0.75 * bright),
+    widthFn: (th, age) => (0.6 + th * 5) * Math.min(1, age * 40),
     transform: xf,
   });
   g.draw(glow, prog, {
@@ -59,10 +59,14 @@ function chorusLyrics(F: F, id: string) {
   if (anyActive) knockout(glow, s.cx, s.cy - 10, s.W * (s.portrait ? 0.55 : 0.46), size * 1.25, 0.9);
   lead.forEach((L, i) => {
     const next = lead[i + 1];
-    const hold = next ? Math.max(0, next.t0 - L.t1 - 0.22) : 1.2;
+    const hold = next ? Math.max(0, next.t0 - L.t1 - 0.16) : 1.2;
     const isItTalks = L.text === 'It talks';
     const isGrown = /^Grown, not crafted$/.test(L.text);
-    const big = isItTalks ? 1.6 : isGrown ? 1.35 : 1;
+    let big = isItTalks ? 1.6 : isGrown ? 1.35 : 1;
+    // long lines shrink (to a floor) before they wrap
+    const maxW = s.W * (s.portrait ? 0.86 : 0.8);
+    const wpk = measure(F.hud, { family: 'Fraunces', size: size * big, weight: 780 }, L.text);
+    if (wpk > maxW) big *= Math.max(s.portrait ? 0.62 : 0.74, maxW / wpk);
     const base = {
       cx: s.cx,
       cy: s.cy + (isGrown ? -30 : 0),
@@ -71,7 +75,7 @@ function chorusLyrics(F: F, id: string) {
       weightRest: isItTalks ? 200 : 260,
       weightPeak: isItTalks ? 700 : 780,
       hold,
-      fadeDur: next ? 0.2 : 0.5,
+      fadeDur: next ? 0.12 : 0.5,
       outline: (w: string) => isGrown && /not|crafted/i.test(w),
     };
     // halo on the glow layer, crisp letterforms on the hud layer

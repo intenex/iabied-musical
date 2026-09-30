@@ -18,13 +18,13 @@ export async function launch(): Promise<Browser> {
   });
 }
 
-export async function openRenderPage(browser: Browser, base: string, video: string, w: number, h: number): Promise<{ page: Page; duration: number }> {
+export async function openRenderPage(browser: Browser, base: string, video: string, w: number, h: number, extra = ''): Promise<{ page: Page; duration: number }> {
   const page = await browser.newPage({ viewport: { width: Math.ceil(w / 2), height: Math.ceil(h / 2) }, deviceScaleFactor: 2 });
   page.on('console', (m) => {
     if (m.type() === 'error' || m.type() === 'warning') console.log('[page]', m.type(), m.text());
   });
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-  await page.goto(`${base}/studio/?mode=render&video=${video}&w=${w}&h=${h}`);
+  await page.goto(`${base}/studio/?mode=render&video=${video}&w=${w}&h=${h}${extra}`);
   const { duration } = await page.evaluate(() => window.__ready);
   return { page, duration };
 }
