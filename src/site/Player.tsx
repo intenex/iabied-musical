@@ -90,7 +90,8 @@ export const Player = forwardRef<PlayerHandle, { videoId: string; onState?: (s: 
           const loop = () => {
             if (!alive || !lv || !stage) return;
             raf = requestAnimationFrame(loop);
-            const t = a.paused ? st.current.t : a.currentTime;
+            // follow the audio clock even while paused, so any seek shows immediately
+            const t = a.readyState > 0 ? a.currentTime : st.current.t;
             st.current.t = t;
             st.current.playing = !a.paused;
             lv.clock.at(t);
