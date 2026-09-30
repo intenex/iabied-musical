@@ -29,9 +29,10 @@ The stages run in order, and each one only fills what the earlier stages could n
 | 5. **Repeat templates** | audio of a clearly sung twin (same words; same voice preferred) | `T` | chops, chants, post-choruses, backing repeats. Normalised cross-correlation of the stem's log-mel + chroma finds each repeat to ~10 ms, a DP keeps repeats in order, and word offsets transfer from the twin |
 | 6. **Onset fit** | vocal onsets (spectral flux + rises out of silence, vocal band only) | `O` | single weak lines (a sampled "m", a mumbled count) |
 | 7. Untangle | | `i` | a stretched line may not run into the next one |
+| 7b. **Manual anchors** | word starts read off the sync sheet by eye (`songs/<dir>/anchors.json`) | `M` | the rare line neither model can hear (dense gang vocals, a slow choir line). Each anchor must sit on visible syllable energy and agree with Whisper's and the forced aligner's low-confidence guesses; write the reason in its `why` |
 | 8. Grid | none | `g` | last resort, flagged as having no evidence |
 
-An optional line (chop, backing, robot) that nothing can find is written with `detected: false`, and the videos treat it as unsung. A sung lead line with no evidence prints a `!!` warning at the end of the run: fix the score (the take probably sings something different) and re-run.
+An optional line (chop, backing, robot) that nothing can find is written with `detected: false`, and the videos treat it as unsung. A sung lead line with no evidence prints a `!!` warning at the end of the run: fix the score (the take probably sings something different) and re-run. If the text is right and the models still can't hear it, zoom the sync sheet (`--from/--to` in seconds, `--bars 1`), check the onset strength and RMS of the vocal stem, and anchor the words in `anchors.json` (null keeps a model's time for that word; `nth` picks a repeated line).
 
 ## The QA gate (do this for every take)
 

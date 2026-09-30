@@ -18,7 +18,7 @@ import numpy as np
 
 from common import ROOT, load_audio, resolve_song_dir
 
-COL = {'ctc': '#3DDC84', 'asr': '#9BE15D', 'gapctc': '#35C9FF', 'template': '#C77DFF', 'onset': '#FFB35C',
+COL = {'ctc': '#3DDC84', 'asr': '#9BE15D', 'gapctc': '#35C9FF', 'template': '#C77DFF', 'onset': '#FFB35C', 'manual': '#F2F2F2',
        'interp': '#FF6B6B', 'grid': '#FF3B2F', None: '#FF3B2F'}
 
 

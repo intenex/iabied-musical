@@ -365,7 +365,36 @@ def reject_outlier_lines(lines: list[dict], score_map, spb: float, log=print) ->
 
 
 # timing methods backed by the audio (anything else is a guess)
-EVIDENCE = ('ctc', 'asr', 'gapctc', 'template', 'onset')
+EVIDENCE = ('ctc', 'asr', 'gapctc', 'template', 'onset', 'manual')
+
+
+def apply_anchors(lines: list[dict], song_dir: Path, log=print) -> int:
+    """Word starts read off the sync sheet by eye, for the rare line neither
+    model can hear (dense gang vocals). songs/<dir>/anchors.json:
+      {"lines": [{"section": "ch3", "text": "...", "words": [t0 | null, ...], "why": "..."}]}
+    (null keeps the model's time for that word; "nth": k picks the k-th repeat of that text in the section)
+    Every anchor must be checked against the spectrogram (and should agree with
+    Whisper's and the forced aligner's low-confidence guesses); it is tagged M."""
+    p = song_dir / 'anchors.json'
+    if not p.exists():
+        return 0
+    n = 0
+    for a in json.loads(p.read_text()).get('lines', []):
+        same = [x for x in sorted(lines, key=lambda x: x['index']) if x['section'] == a['section'] and x['text'] == a['text']]
+        l = same[a.get('nth', 0)] if a.get('nth', 0) < len(same) else None
+        if l is None or len(a['words']) != len(l['words']):
+            log(f'  anchors: no match for {a["section"]} "{a["text"]}" ({len(a["words"])} words)')
+            continue
+        # null keeps a word's own timing (already heard by a model)
+        ts = [t if t is not None else w['t0'] for t, w in zip(a['words'], l['words'])]
+        for k, w in enumerate(l['words']):
+            if a['words'][k] is None:
+                continue
+            t1 = ts[k + 1] - 0.02 if k + 1 < len(ts) and ts[k + 1] is not None else ts[k] + 0.35
+            w.update(t0=float(ts[k]), t1=float(t1), method='manual', confidence=0.8)
+        n += 1
+    log(f'  anchors: {n} line(s) placed from songs/{song_dir.name}/anchors.json')
+    return n
 
 
 def _located(l: dict) -> bool:
@@ -714,6 +743,7 @@ def main() -> None:
             for w in l['words']:
                 if w['method'] == 'gapweak':
                     w.update(t0=None, t1=None, method=None, confidence=0.0)
+    apply_anchors(lines, song_dir, log=log)
     place_undetected(lines, score_map, lyr, spb)
     timings['sections'] = time.time() - t
 
@@ -811,10 +841,10 @@ def report(timing: dict, lines: list[dict], lyr: dict) -> None:
     for s in timing['sections']:
         log(f'  {s["id"]:8s} {s["t0"]:7.2f} - {s["t1"]:7.2f}  {s["bars"]:5.1f} bars (score {s["scoreBars"]})  '
             f'{"ANCHORED" if s["anchored"] else "        "}  {s["how"]}')
-    log('\n-- lines  (t0, mean confidence, methods: C=ctc A=asr F=forced gap-fill T=template repeat O=onset i=interp g=grid)')
+    log('\n-- lines  (t0, mean confidence, methods: C=ctc A=asr F=forced gap-fill T=template repeat O=onset M=manual anchor i=interp g=grid)')
     missing = []
     for l, ol in zip(lines, timing['lines']):
-        code = ''.join({'ctc': 'C', 'asr': 'A', 'gapctc': 'F', 'template': 'T', 'onset': 'O', 'interp': 'i', 'grid': 'g'}.get(w['method'], '?') for w in l['words'])
+        code = ''.join({'ctc': 'C', 'asr': 'A', 'gapctc': 'F', 'template': 'T', 'onset': 'O', 'manual': 'M', 'interp': 'i', 'grid': 'g'}.get(w['method'], '?') for w in l['words'])
         flag = ' ' if ol['detected'] else '!'
         log(f' {flag}{l["index"]:3d} {l["section"]:7s} {l["voice"][:5]:5s} {ol["t0"]:7.2f}  c={ol["confidence"]:.2f}  '
             f'{code:12s} {l["text"]}')
