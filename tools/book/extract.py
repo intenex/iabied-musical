@@ -49,9 +49,18 @@ def main() -> None:
             continue
         s = BeautifulSoup(z.read(os.path.join(base, href) if base else href), 'html.parser')
         out = []
-        for el in s.body.find_all(['h1', 'h2', 'h3', 'h4', 'p', 'li', 'blockquote', 'img']):
+        for el in s.body.find_all(['h1', 'h2', 'h3', 'h4', 'p', 'li', 'blockquote', 'img', 'tr']):
             if el.name == 'img':
                 out.append(f"[figure: {el.get('src')}]")
+                continue
+            # dialogue and chat transcripts are set as tables: keep each row as "speaker | line"
+            if el.name == 'tr':
+                cells = [re.sub(r'\s+', ' ', td.get_text(' ')).strip() for td in el.find_all(['td', 'th'], recursive=False)]
+                cells = [x for x in cells if x]
+                if cells:
+                    out.append('| ' + ' | '.join(cells) + ' |')
+                continue
+            if el.find_parent(['td', 'th']):
                 continue
             if el.name == 'p' and el.find_parent(['li', 'blockquote']):
                 continue
