@@ -45,9 +45,9 @@ Common to all of them:
 ## How we got there: the process (repeat it for every song)
 
 1. **Alignment first.** Run the aligner and pass its QA gate (spectrogram sync sheet) before any visuals.
-2. **Storyboard with one hero concept per section,** tied to the song's argument, with sync points from the aligned times (`docs/storyboard-NN.md`). Plan the colour arc across the song.
+2. **Book first, then the storyboard.** Read the song's brief (`docs/book/NN-slug.md`) and the chapters it cites in full ([10-book.md](10-book.md)). Then storyboard one hero concept per section, tied to the song's argument: every lyric line mapped to its idea in the book and to the image that explains it, witty but clear, with sync points from the aligned times (`docs/storyboard-NN.md`). Plan the colour arc and one recurring device across the song.
 3. **Build the heroes and shared kit before the sections** (new materials, creatures, type systems).
-4. **Parallel section builders with strict file ownership.** Four builders, each owning a set of sections and their helpers, briefed with [07-cinema.md](07-cinema.md), the storyboard, and this doc and its bar frames. They must not edit shared files; they report shared bugs.
+4. **Parallel section builders with strict file ownership.** Four builders, each owning a set of sections and their helpers, briefed with [07-cinema.md](07-cinema.md), the storyboard, the book brief and the chapter paths, and this doc and its bar frames. They must not edit shared files; they report shared bugs.
 5. **Every builder iterates three or more rounds per shot:** build, render full-size stills at the sync moments, compare side by side with `img/bar/`, score on the rubric, and improve. Contact sheets are only for motion (12 fps strips).
 6. **Director review at full size.** Open real 1920×1080 frames, not thumbnails. Anything under 4 on any rubric row gets a specific polish note: what's wrong, and what the fix should achieve. Send polish lists and repeat until every row is 4 or more.
 7. **Fix shared-kit bugs immediately and tell every builder.** The bugs we hit:
@@ -71,7 +71,7 @@ Common to all of them:
 ## Checklist before a video ships
 
 - [ ] Sync sheet passes: no sung line on a guessed time.
-- [ ] Every section scores at least 4 on every rubric row at full size, 16:9 and 9:16.
+- [ ] Every section scores at least 4 on every rubric row at full size, 16:9 and 9:16, including Clarity: a non-reader could explain every line from the picture.
 - [ ] Read-along lyrics: every line readable as sung, integrated, never clashing with the HUD.
 - [ ] Side by side with `img/bar/`, the new frames hold up.
 - [ ] Final render from a worktree; phone cuts under 30 MB; site cuts deployed.

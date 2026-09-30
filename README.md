@@ -14,6 +14,7 @@ Nineteen songs that make the whole argument of *If Anyone Builds It, Everyone Di
 - `docs/07-cinema.md`: the Cinema renderer, the visual language in 3D, the quality bar and review loop
 - `docs/08-quality-bar.md`: **the bar every video must meet**, with reference frames, techniques and the production process
 - `docs/09-lyrics.md`: read-along lyrics (required in every video)
+- `docs/10-book.md`: **the book drives every video's direction**, with a brief per song in `docs/book/` (the book text lives in gitignored `ref/book/`)
 - `docs/storyboard-03.md`: the shot-by-shot plan for No. 03
 
 ## Run

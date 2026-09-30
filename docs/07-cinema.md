@@ -2,7 +2,7 @@
 
 **The bar is [08-quality-bar.md](08-quality-bar.md) and its frames in `docs/img/bar/` (No. 03 final). Match or beat them; nothing ships below them.**
 
-Read this before building any section. Also read: [storyboard-03.md](storyboard-03.md) (what to build), [06-sync.md](06-sync.md) (how timing works).
+Read this before building any section. Also read: the song's storyboard (`docs/storyboard-NN.md`, what to build), its book brief (`docs/book/NN-slug.md`, what every line means, [10-book.md](10-book.md)), and [06-sync.md](06-sync.md) (how timing works).
 
 ## Why take 1 looked crude, and what changed
 
@@ -39,6 +39,7 @@ See `docs/img/quality-gap.jpg`: take-1 frames on the left, the reference on the 
 6. **Motion craft.** Anticipation, overshoot and overlap (letters stagger 20–40 ms), follow-through. Nothing pops on or off without a transition, except deliberate hard cuts on downbeats.
 7. **One idea at a time, done deeply.** If a line has no strong visual, hold the hero shot and let the camera travel; don't invent a new cheap gag.
 8. **Read-along lyrics, always.** Every sung line is on screen, word-synced, styled into each shot through the section's `lyrics(ctx, t)` hook. See [09-lyrics.md](09-lyrics.md).
+9. **Explain the book.** Every line's image makes its meaning, and its source in the book, clear to someone who never read it, with wit on top. Read the song's brief (`docs/book/NN-slug.md`) and the chapters it cites (`ref/book/chapters/`) before building. See [10-book.md](10-book.md).
 
 ## API (what you build with)
 
@@ -112,3 +113,4 @@ A dev server with HMR runs at `http://127.0.0.1:5178`.
 | Sync | approximate | hits land on word onsets and downbeats |
 | Idea | literal clip-art | the argument made visible in one striking image |
 | Lyrics | missing, late, clashing or unreadable | every line readable as it's sung, integrated into the shot, flashy, never fighting the HUD |
+| Clarity | pretty but unrelated; you'd need the book to get it | a non-reader understands what the line means and why, from the picture alone, and smiles at the wit |
