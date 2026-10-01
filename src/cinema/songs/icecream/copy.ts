@@ -540,10 +540,10 @@ export const BRIDGE = {
     /** pair 3 (143.7–147.2): the peacock's tail, v2's own tag · src: book (the peacock: "huge, heavy … harder for them to flee from predators") */
     { header: 'PRIZE · A PEACOCK’S TAIL', rows: [{ label: 'Trained for:', value: 'Genes' }, { label: 'Got:', value: 'Predator bait' }], foot: 'HUGE · HEAVY · HARD TO FLEE', code: '0 05 0059 0003' },
   ],
-  /** pair 1, the twin door: the pill pack's day row and title (SETUP; the same pack as v2's, PROPS.pill) */
-  pill: { days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], title: '28 DAYS' },
-  /** pair 2, the twin door: the sweetener packet (SETUP; the same packet as v2's, PROPS.packet) */
-  packet: { word: 'SWEET', kcal: '0 kcal', sub: 'FAKE SUGAR · SWEETENER', back: ['SWEET TASTE', 'EVOLVED TO FIND: ENERGY', 'THIS PACKET: 0 kcal'] },
+  /** pair 1, the twin door: the pill pack (SETUP; the same pack as v2's: edit PROPS.pill) */
+  pill: PROPS.pill,
+  /** pair 2, the twin door: the sweetener packet (SETUP; the same packet as v2's: edit PROPS.packet) */
+  packet: PROPS.packet,
   /** pair 0, shot B: the DELIGHT gauge (HUD instrument beside the smiles), swinging up on "smiles" and pinned on "exactly" (129.7–132.0) */
   gauge: { label: 'DELIGHT', max: '100%', pinned: 'PINNED' },
   /** pair 1: the callout on the paper person in Mink's door before it's swapped out ("twist" → "swap", 136.5–137.4) */
