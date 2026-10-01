@@ -60,6 +60,32 @@ export const TABLE = {
   },
 };
 
+// ===== INTRO (builder A)
+/**
+ * INTRO · "The gods' table" (sections/intro.ts), 0–35.60. HUD words (live).
+ */
+export const INTRO = {
+  /** shot 1–2, top left as the first candle catches until the masks light · src: Ch. 1, "though of course nothing like this ever happened, it being just a parable" */
+  slate: { top: 'A FABLE', sub: 'nothing like this ever happened' },
+  /** shot 2, a small tag under each mask as it lights on "gods" (who backs whom; the plates on the table say the creature) · src: Ch. 1, the tiger-, redwood-, scorpion-, whale-, bacteria- and smallpox-gods */
+  gods: {
+    tiger: 'THE TIGER-GOD',
+    redwood: 'THE REDWOOD-GOD',
+    scorpion: 'THE SCORPION-GOD',
+    whale: 'THE WHALE-GOD',
+    bacteria: 'THE BACTERIA-GOD',
+    smallpox: 'THE SMALLPOX-GOD',
+  },
+  /** shot 3 ("Me? I backed the apes"), the callout on the ape-god's hand · src: Ch. 1, "an obscure ape-god" (also called the hominid-god) */
+  apeGod: { label: 'THE APE-GOD', sub: 'backs the apes' },
+  /** shot 4 ("a few more moves"), the readout as the piece slides one square · src: storyboard, the spiral track (log-spaced years) */
+  move: { label: 'MOVE 1', sub: (from: string, to: string) => `${from} → ${to} YEARS AGO` },
+  /** shot 6 (the confused silence, 21.5–35.6), the readout while the gods peer at the board · src: Ch. 1, "a confused silence, as many gods looked over the gameboard trying to see what they had missed" */
+  silence: { label: 'THE GODS PEER AT THE BOARD', sub: 'no claws · no armor · no poison' },
+  /** shot 6's end, the title, small, top left, from the last downbeat */
+  title: 'No. 02 · AND YET',
+};
+
 // ===== V2 (builder D)
 /**
  * VERSE 2 · "How? Predict and steer" (sections/v2.ts and its v2-* helpers),

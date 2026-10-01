@@ -156,7 +156,7 @@ export const GT = {
   floorY: -1.35,
   seatR: 4.0,
   maskR: 5.25,
-  maskY: 2.95,
+  maskY: 3.25,
   hallR: 13.5,
   /** the latitude at the board's rim (the map runs from the North Pole at the centre to here) */
   latRim: -62,
@@ -199,7 +199,7 @@ export function seatPos(id: SeatId, r = GT.edgeR) {
 }
 const at = (th: number, r: number, y: number) => new THREE.Vector3(Math.sin(th) * r, y, Math.cos(th) * r);
 /** seat surface heights above the floor and radii (thrones, the ape's stool, the eighth chair) */
-const SEAT_TOP = { throne: 0.78, stool: 0.655, chair: 0.76 };
+const SEAT_TOP = { throne: 0.78, stool: 0.69, chair: 0.76 };
 const SEAT_RAD = { throne: GT.seatR, stool: GT.seatR - 0.35, chair: GT.seatR - 0.15 };
 const easeSlide = (nc: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, nc)), 3);
 /** the eighth chair's pose for a slide value 0..1 (its seat-surface centre and facing yaw) */
@@ -562,8 +562,11 @@ function surfaceMaterial(o: {
                float tile = engr(rr * 6.0, lum, 0.0, 0.03) * 0.4;
                L = max(max(rings, joints), tile); base *= 0.7 + 0.6*fbm3(vW*0.6);`
             : mode === 'column'
-              ? `float ang = atan(vO.x, vO.z); L = engr(ang * 24.0 / 6.2832, lum, 0.05, 0.4) * 0.8;
-                 L = max(L, engr(vO.y * 0.5, lum, 0.02, 0.1)*0.4); base *= 0.8 + 0.4*fbm3(vW*0.8);`
+              ? `float ang = atan(vO.x, vO.z); float wash = exp(-(vW.y + 1.35) / 3.2);
+                 lum = max(lum, wash * 0.6);
+                 L = engr(ang * 24.0 / 6.2832, lum, 0.05, 0.4) * 0.8;
+                 L = max(L, engr(vO.y * 0.5, lum, 0.02, 0.1)*0.4); base *= 0.8 + 0.4*fbm3(vW*0.8);
+                 dif += vec3(1.0, 0.55, 0.25) * 0.05 * wash * uDim;`
               : mode === 'seat'
                 ? `L = engr((vO.x*0.8 + vO.y*0.6) * uFreq, lum, 0.04, 0.35);
                    L = max(L, engr((vO.y*0.8 - vO.z*0.6) * uFreq, lum*0.7, 0.0, 0.2) * smoothstep(0.1, 0.5, 1.0 - lum));`
@@ -677,7 +680,7 @@ function boardMaterial(earth: THREE.Texture) {
         col += GOLD * grat * dif * 0.5;
         // inner glow: the coasts and the graticule are lit from within
         vec3 glow = GOLD * (coastL * 0.12 + grat * 0.05 + lines * 0.014 + ticks * 0.07 + land * 0.004) + vec3(0.03, 0.06, 0.14) * 0.03 * (1.0 - land) * (0.4 + 0.6*ocean);
-        col = col * (0.2 + 0.8*rev) + glow * uGlow * rev + GOLD * edge * 0.12 * (0.3 + coastL*2.0 + grat);
+        col = col * (0.2 + 0.8*rev) + glow * 1.6 * uGlow * rev + GOLD * edge * 0.12 * (0.3 + coastL*2.0 + grat);
         col += spec * 0.25 * (0.3 + 0.7*(1.0-land));
         // ---- layers
         // fires: campfires spreading out of East Africa across the land
@@ -1211,6 +1214,7 @@ interface MaskObj {
   cavMat: THREE.MeshBasicMaterial;
   def: MaskDef;
   state: MaskState;
+  chains: THREE.Group;
 }
 
 // =============================================================== the hero
@@ -1375,12 +1379,13 @@ export class GodTable {
       const mk = s.mark;
       const word = mk && mk !== 'start' && mk !== 'now' ? TABLE.marks[mk].word : '';
       const str = mk === 'start' ? TABLE.start.join('\n') : word ? `${s.label}\n${word}` : s.label;
-      const fs = s.size * (mk === 'start' ? 0.13 : s.label.length > 7 ? 0.15 : 0.19);
+      const fs = s.size * (mk === 'start' ? 0.135 : s.label.length > 7 ? 0.165 : 0.2);
       const t = text3d(str, { font: 'serifBold', size: fs, color: ink, anchorX: 'center', anchorY: 'middle', align: 'center', lineHeight: 1.05 });
       // lying on the tile, reading along the track, upright when seen from the rim
       t.rotation.order = 'YXZ';
       t.rotation.set(-Math.PI / 2, ang - Math.PI / 2, 0);
-      t.position.copy(s.p).setY(GT.tileY + 0.0015);
+      // on the rim side of the tile, so a piece standing in the middle never hides it from the rim
+      t.position.copy(s.p).addScaledVector(s.out, s.size * (mk === 'start' ? 0.17 : 0.2)).setY(GT.tileY + 0.0015);
       this.root.add(t);
       this.labels.push(t);
       waits.push(whenSynced(t));
@@ -1442,13 +1447,16 @@ export class GodTable {
       pivot.add(cav);
       // chains up into the dark
       const chainMat = surfaceMaterial({ mode: 'iron', base: 0x120d08, line: 0xb08850, shin: 50, specK: 1.5, freq: 60 });
+      // (they hang straight up from the anchor whatever the mask does)
+      const chains = new THREE.Group();
       for (const sx of [-1, 1]) {
         const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 9, 6), chainMat);
         c.position.set(sx * def.chainX, 4.5, -0.05);
-        pivot.add(c);
+        chains.add(c);
       }
+      this.root.add(chains);
       this.root.add(pivot);
-      this.masks.set(g, { id: g, pivot, mesh, mat, cavity: cav, cavMat, def, state: maskRest(g) });
+      this.masks.set(g, { id: g, pivot, mesh, mat, cavity: cav, cavMat, def, state: maskRest(g), chains });
     }
 
     // ---- candles: wax, flames, halos
@@ -1627,9 +1635,11 @@ export class GodTable {
       b.deleteAttribute('uv');
       parts.push(b.toNonIndexed());
     };
-    box(0.62, 0.07, 0.55, 0, 0.62, 0);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.05, 0.62, 0.05, sx * 0.26, 0.31, sz * 0.22);
-    box(0.62, 0.42, 0.05, 0, 0.98, -0.25);
+    // a small plain ladder-back chair: its back just clears the table edge
+    box(0.6, 0.06, 0.52, 0, 0.66, 0);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.05, 0.66, 0.05, sx * 0.26, 0.33, sz * 0.22);
+    for (const sx of [-1, 1]) box(0.055, 0.9, 0.055, sx * 0.26, 1.13, -0.24);
+    for (const y of [1.0, 1.25, 1.5]) box(0.52, 0.07, 0.035, 0, y, -0.24);
     return mergeGeometries(parts)!;
   }
 
@@ -1819,6 +1829,8 @@ export class GodTable {
       q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, 0, roll)));
       M.pivot.position.copy(pos);
       M.pivot.quaternion.copy(q);
+      M.chains.position.copy(pos);
+      M.chains.quaternion.copy(quat);
       const light = mp.light ?? 0;
       const u = M.mat.uniforms;
       u.uLight.value = light * candles * (1 - 0.7 * gutter);
@@ -1862,7 +1874,7 @@ export class GodTable {
     });
     {
       const i = CANDLES.findIndex((c) => c.kind === 'ape');
-      setL(6, CANDLES[i].pos.clone().setY(0.3), CANDLE_COL, levels[i] * flick(0.37) * 0.3, 0.7);
+      setL(6, CANDLES[i].pos.clone().setY(0.3), CANDLE_COL, levels[i] * flick(0.37) * 0.32, 1.15);
     }
     // masks: stand candles light from below; the heraldic light washes the face
     GODS.forEach((g, k) => {
@@ -1874,7 +1886,7 @@ export class GodTable {
       // the heraldic key: above and to one side of the face, so the carving reads
       const side = new THREE.Vector3(1, 0, 0).applyQuaternion(st.quat);
       const front = st.pos.clone().addScaledVector(st.fwd, 0.55).addScaledVector(side, 1.05 * (k % 2 ? -1 : 1)).add(new THREE.Vector3(0, 0.75, 0));
-      setL(13 + k, front, GOD_COLOR[g], light * candles * (1 + 0.6 * flare) * 0.9 * (1 - 0.8 * gutter), 0.95);
+      setL(13 + k, front, GOD_COLOR[g], light * candles * (1 + 0.6 * flare) * 1.4 * (1 - 0.8 * gutter), 1.1);
     });
     // extra lights
     for (let k = 0; k < 4; k++) {
@@ -1888,8 +1900,8 @@ export class GodTable {
     setL(23, new THREE.Vector3(0, moonY, 0), MOON_COL, moonL * 0.8, 2.5);
     // ambient: moon shaft + hall
     const shaft = p.moonShaft ?? 0.5;
-    RIG.uMoonCol.value.set(0.006, 0.009, 0.018).multiplyScalar(shaft * hall);
-    RIG.uAmb.value.set(0.0012, 0.0015, 0.0024).multiplyScalar(0.5 + 0.5 * hall);
+    RIG.uMoonCol.value.set(0.012, 0.018, 0.036).multiplyScalar(shaft * hall);
+    RIG.uAmb.value.set(0.0026, 0.0031, 0.0048).multiplyScalar(0.4 + 0.6 * hall);
     const bglow = (p.board ?? 1) * (p.boardReveal ?? 1);
     RIG.uBoardGlow.value.set(BOARD_COL.r, BOARD_COL.g, BOARD_COL.b).multiplyScalar(0.07 * bglow);
 
@@ -1976,7 +1988,7 @@ export class GodTable {
       const c = LC[src];
       const s = Math.max(c.x, c.y, c.z);
       L.color.setRGB(c.x / (s || 1), c.y / (s || 1), c.z / (s || 1));
-      L.intensity = s * 18;
+      L.intensity = s * 4;
     }
   }
 }
