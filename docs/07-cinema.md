@@ -79,7 +79,7 @@ const section: CinemaSection = {
   - `atmosphere.ts` provides `Atmosphere` (the void background, drawn first).
   - `dust.ts` provides `Dust(cin.lensUniforms, n)` (bokeh motes).
   - `heroes/shoggoth.ts`: `Shoggoth` with `update(t, params)` (grow, agitation, pulse, eyesOpen, gaze, mask, maskLift, crack, glow, pos, scale, yaw) and `eyesOnScreen(cin)`.
-  - `hud.ts`: `callout, frameMarks, mono, HUD` colours.
+  - `hud.ts`: `callout, frameMarks, mono, HUD` colours. `callout(…, color, k, valueColor)`: `k` scales the label (≈1.6 for phone-legible), `valueColor` sets the sub-line (pass dark ink on paper sets). `kit/verdict.ts` takes `subInk` for the same reason.
   - `glsl/common.glsl.ts`: `NOISE` (hash, vnoise, fbm3) and `SDF` (smin, smax, sdRoundCone, qrot) chunks for your own shaders.
 - **Raymarched heroes:** copy the pattern in `heroes/shoggoth.ts`. A full-screen quad whose `onBeforeRender` reads the jittered camera matrices; the fragment shader marches, shades and writes `gl_FragDepth`, so it composites with meshes and gets motion blur and DOF for free.
 
