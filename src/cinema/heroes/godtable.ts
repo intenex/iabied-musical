@@ -60,6 +60,11 @@ import { buildMaskGeometry, MASK_DEFS, type MaskDef } from '../songs/andyet/sect
  *   seatDir(id)         unit vector from the centre toward the seat
  *   seatPos(id, r?)     point on the table top in front of the seat (default r = GT.edgeR):
  *                       where that god's hand, cards and seal go
+ *   seatSurface(id)     { pos, yaw }: the centre of the seat's sitting surface (world) and the
+ *                       yaw that faces the table (a figure group at pos with rotation.y = yaw
+ *                       faces the centre with its +z). Table top is 0.57 above a throne seat.
+ *   newChairAt(slide)   the same for the eighth chair at a slide value (0 out in the dark, 1 in
+ *                       place = seatSurface('new')); sit the new player on it while it slides
  *   maskRest(id)        the mask's rest pose { pos (face centre), quat, fwd (facing) }
  *   gt.mask(id)         the mask's CURRENT pose after update() (same shape, plus eyes [L, R]
  *                       world points): aim HUD callouts or effects at it
@@ -186,6 +191,27 @@ export function seatPos(id: SeatId, r = GT.edgeR) {
   return seatDir(id).multiplyScalar(r).setY(GT.topY);
 }
 const at = (th: number, r: number, y: number) => new THREE.Vector3(Math.sin(th) * r, y, Math.cos(th) * r);
+/** seat surface heights above the floor and radii (thrones, the ape's stool, the eighth chair) */
+const SEAT_TOP = { throne: 0.78, stool: 0.655, chair: 0.76 };
+const SEAT_RAD = { throne: GT.seatR, stool: GT.seatR - 0.35, chair: GT.seatR - 0.15 };
+const easeSlide = (nc: number) => 1 - Math.pow(1 - Math.max(0, Math.min(1, nc)), 3);
+/** the eighth chair's pose for a slide value 0..1 (its seat-surface centre and facing yaw) */
+export function newChairAt(slide: number) {
+  const a = SEAT_ANGLE.new;
+  const e = easeSlide(slide);
+  const base = at(a, SEAT_RAD.chair + (1 - e) * 6.5, GT.floorY);
+  const yaw = a + Math.PI + (1 - e) * 0.6;
+  return { base, pos: base.clone().setY(GT.floorY + SEAT_TOP.chair), yaw };
+}
+export function seatSurface(id: SeatId) {
+  if (id === 'new') {
+    const c = newChairAt(1);
+    return { pos: c.pos, yaw: c.yaw };
+  }
+  const a = SEAT_ANGLE[id];
+  const k = id === 'ape' ? 'stool' : 'throne';
+  return { pos: at(a, SEAT_RAD[k], GT.floorY + SEAT_TOP[k]), yaw: a + Math.PI };
+}
 
 // =============================================================== the track
 export interface Square {
@@ -1491,7 +1517,7 @@ export class GodTable {
     for (const id of [...GODS, 'ape' as const]) {
       const a = SEAT_ANGLE[id];
       const m = new THREE.Mesh(id === 'ape' ? stool : throne, seatMat);
-      m.position.copy(at(a, id === 'ape' ? GT.seatR - 0.35 : GT.seatR, GT.floorY));
+      m.position.copy(at(a, id === 'ape' ? SEAT_RAD.stool : SEAT_RAD.throne, GT.floorY));
       m.rotation.y = a + Math.PI;
       this.root.add(m);
     }
@@ -1859,10 +1885,9 @@ export class GodTable {
     const nc = p.newChair ?? 0;
     this.newChair.visible = nc > 0.001;
     if (nc > 0) {
-      const a = SEAT_ANGLE.new;
-      const e = 1 - Math.pow(1 - Math.min(1, nc), 3);
-      this.newChair.position.copy(at(a, GT.seatR - 0.15 + (1 - e) * 6.5, GT.floorY));
-      this.newChair.rotation.y = a + Math.PI + (1 - e) * 0.6;
+      const c = newChairAt(nc);
+      this.newChair.position.copy(c.base);
+      this.newChair.rotation.y = c.yaw;
       this.newChairMat.uniforms.uGlow.value = p.newChairGlow ?? nc;
     }
 
