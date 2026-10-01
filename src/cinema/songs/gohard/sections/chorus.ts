@@ -285,8 +285,8 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
     case 'card': {
       const cs = cardSet(P);
       const mid = P ? V3(0.05, 1.18, 6.1) : V3(0.08, 0.72, 6.1);
-      const d0 = P ? 5.9 : 6.4;
-      const d1 = P ? 5.3 : 5.6;
+      const d0 = P ? 5.9 : 7.0;
+      const d1 = P ? 5.3 : 6.2;
       const c: Cam = { pos: mid.clone().add(V3(P ? 0.2 : 0.35, P ? 0.45 : 0.42, lerp(d0, d1, e))), tgt: mid.clone().add(V3(0, 0, 0)), fov: P ? 50 : 33, ap: 0.02 };
       c.focus = c.pos.distanceTo(cs.card);
       const fm = flipMotion(t, [T.wants1 + FLIP_AFTER_WANTS, T.wants2 + FLIP_AFTER_WANTS]);
@@ -340,7 +340,7 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       const d = (width / 2 + (P ? 0.5 : 1.1)) / Math.tan(hfov(fov) / 2);
       const ctr = (P ? V3(0, 1.0, 6.0) : V3(0, 1.0, 6.7)).add(v === 2 ? V3(0, 0.5, -6.1) : V3(0, 0, 0));
       const a = ctr.clone().add(P ? V3(0.2, 6.2, d) : V3(0.3, -0.25, d));
-      const b = ctr.clone().add(P ? V3(-2.0, 6.8, d * 0.94) : V3(-d * 0.42, 0.7, d * 0.9));
+      const b = ctr.clone().add(P ? V3(-2.0, 6.8, d * 0.94) : V3(-d * 0.3, 0.7, d * 1.0));
       const pos = mix3(a, b, k2).add(V3(0, 0, -0.5 * seg(t, sp.t0, sp.t1)));
       const c: Cam = { pos, tgt: ctr.clone().add(P ? V3(0, 0.5, -0.9) : V3(0, 0.1, 0)), fov, ap: 0.02, roll: lerp(0, P ? 0.03 : 0.04, k2) };
       c.focus = c.pos.distanceTo(ctr);
