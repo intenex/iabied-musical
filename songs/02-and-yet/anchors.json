@@ -1,0 +1,13 @@
+{
+  "note": "Word starts for choir lines neither model hears confidently (held melismas, stacked gospel voices). Read from Whisper large-v3 with the lyric prompt on the vocal stem, corrected by its measured bias against confident CTC words next to each line (+0.2 s in chorus 1, +0.1 s in chorus 2), and checked against the onsets on the sync-sheet zooms. null keeps the model's own time.",
+  "lines": [
+    { "section": "ch1", "text": "Tamed the fire, built the farms, and they ain't done yet", "words": [73.28, 75.14, 75.28, 75.58, 75.72, 75.92, 76.36, 76.42, 76.58, 76.82, 77.02], "why": "'Tamed' is held ~1.8 s (as in chorus 2); template had put it at 74.57. v3 Tamed 73.08 (+0.2) matches the onset after the breath at 73.1-73.25" },
+    { "section": "ch1", "text": "Walked on the moon with no rocket in their blood", "words": [77.76, 78.16, 78.28, 78.48, 78.64, 78.82, 78.92, 79.34, 79.60, 79.72], "why": "onset-fitted before (c 0.45); v3 words +0.2" },
+    { "section": "ch1", "text": "AND YET!", "nth": 1, "words": [80.10, 80.24], "why": "second AND YET of chorus 1; v3 79.90/80.04 +0.2" },
+    { "section": "ch1", "text": "(And yet, and yet)", "words": [80.84, 81.10, 81.96, 82.26], "why": "was grid-placed (no evidence); v3 hears the echo at 80.64/80.90/81.76/82.06, onsets at ~80.8 and ~81.95" },
+    { "section": "ch2", "text": "Tamed the fire, built the farms, and they ain't done yet", "words": [116.68, null, null, null, null, null, null, null, null, null, null], "why": "CTC squeezed the held 'Tamed' to 118.2; both Whisper models put it at 116.56-116.69" },
+    { "section": "ch2", "text": "AND YET!", "nth": 1, "words": [123.52, 123.78], "why": "onset-placed before; v3 123.44/123.70 +0.1, just before the bridge's 'Now' (CTC 124.12)" },
+    { "section": "ch3", "text": "AND YET!", "words": [164.52, 164.98], "why": "after the 0.9 s silence, the choir enters at 164.5 and holds YET for ~10 s; template had 164.80" },
+    { "section": "outro", "text": "But I think I've got this game in the bag.", "words": [178.04, null, null, null, null, null, null, null, null, null], "why": "the AI says 'but' right after 'moves' (vocal blob at 178.0-178.3), then pauses 3 s; both Whisper models hear 'but' at 178.0-178.2" }
+  ]
+}

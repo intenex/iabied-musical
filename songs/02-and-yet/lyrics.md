@@ -172,3 +172,17 @@ The song mostly worked: the parable, hook, chorus, genre and structure stay. The
 | was | now | why |
 |---|---|---|
 | *"You can't out-think a tiger!" / "Brains won't take you to the moon!" / "Brains ain't never won a thing!" / "Billion years, and brains don't rule!"* | *"No claws? No fangs? That's a snack!" (tiger-god) / "No sting? No shell? No comeback!" (scorpion-god) / "Touch the sky? Baby, I'm three hundred feet!" (redwood-god) / "Brains? I got none, and I've never been beat!" (bacteria-god)* | Each god now brags with its own superpower, in punchy rhymed taunts (snack/comeback, feet/beat). They list exactly what the chorus throws back (*No claws, no shell, no poison*). "No comeback!" hands the choir its cue: AND YET *is* the comeback. The redwood's height brag is paid off by the moon landing, and the bacteria's punchline (no brain, never beaten) is the show's first laugh and the argument in one line. |
+
+## Take 1 (2026-09-30)
+- **File and tempo:** `audio/take1.m4a`, Suno, sung from the current lyrics (with the revised pre-chorus). 93.7 BPM, 3:30.
+- **Structure (bars):**
+
+  | intro | v1 | pre | ch1 | v2 | ch2 | bridge | ch3 | outro |
+  |---|---|---|---|---|---|---|---|---|
+  | 14 | 8 | 5 | 8 | 9 | 4 | 12 | 8 | 14 |
+
+- **Deviations from the lyric sheet:**
+  - Chorus 2 is half length.
+  - The final "AND YET!" is held about ten seconds.
+  - The outro adds a wordless choir before "(Said the AI)".
+- **Timing:** `timing.json` has all 467 words located from the audio. Choir lines are pinned in `anchors.json`.
