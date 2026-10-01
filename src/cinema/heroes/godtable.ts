@@ -130,6 +130,8 @@ import { buildMaskGeometry, MASK_DEFS, type MaskDef } from '../songs/andyet/sect
  *                       lean, peer, laugh, recoil (0..1 each), turnTo (world point) + turn (0..1),
  *                       glow (eye glow, default = light), shake (0..1 tremble) }
  *   plates[seat]        nameplate glow 0..1 (e.g. plates: { new: 1 } lights AI)
+ *   plateStand[seat]    0..1 the seat's nameplate flips up into a standing place card, large type,
+ *                       turned toward plateFace[seat] (a world point, e.g. the camera) or the centre
  *   apeSeat [0]         the little candle at the ape's seat
  *   newChair [0]        0..1: the eighth chair slides in from the dark (1 = in place)
  *   newChairGlow [newChair]  its edge light
@@ -1323,6 +1325,8 @@ export interface TableParams {
   layers?: { fires?: number; farms?: number; cities?: number; moon?: number };
   masks?: Partial<Record<GodId, MaskPose>>;
   plates?: Partial<Record<SeatId, number>>;
+  plateStand?: Partial<Record<SeatId, number>>;
+  plateFace?: Partial<Record<SeatId, THREE.Vector3Like>>;
   apeSeat?: number;
   newChair?: number;
   newChairGlow?: number;
@@ -1382,6 +1386,7 @@ export class GodTable {
   private hallGroup = new THREE.Group();
   private hallMats: THREE.ShaderMaterial[] = [];
   private plates = new Map<SeatId, { text: Text3D; base: THREE.Color; mesh: THREE.Mesh; mat: THREE.ShaderMaterial }>();
+  private stands = new Map<SeatId, { group: THREE.Group; flap: THREE.Group; text: Text3D; mat: THREE.ShaderMaterial }>();
   private newChair!: THREE.Group;
   private newChairMat!: THREE.ShaderMaterial;
   private dust!: Dust;
@@ -1713,6 +1718,24 @@ export class GodTable {
       waits.push(whenSynced(txt));
       this.plates.set(id, { text: txt, base: ink.clone(), mesh: plate, mat });
       if (id === 'new') plate.visible = txt.visible = false;
+      // the standing place card the plate flips up into (plateStand): bigger type, hinged on its bottom edge
+      const smat = surfaceMaterial({ mode: 'brass', base: 0x7a5624, line: 0xffd7a0, shin: 70, specK: 2.4, freq: 200 });
+      const sw = id === 'new' ? 0.34 : 0.58;
+      const cg = new THREE.BoxGeometry(sw, 0.22, 0.014);
+      cg.translate(0, 0.11, 0);
+      const card = new THREE.Mesh(cg, smat);
+      const flap = new THREE.Group();
+      flap.add(card);
+      const stxt = text3d(TABLE.plates[id], { font: 'serifBold', size: 0.13, color: ink, letterSpacing: 0.14 });
+      stxt.position.set(0, 0.11, 0.0085);
+      flap.add(stxt);
+      waits.push(whenSynced(stxt));
+      const group = new THREE.Group();
+      group.position.copy(at(a, r, 0.0));
+      group.add(flap);
+      group.visible = false;
+      this.root.add(group);
+      this.stands.set(id, { group, flap, text: stxt, mat: smat });
     }
     // the eighth chair: black glass with a Cherenkov edge
     this.newChairMat = lightEdgeMaterial();
@@ -2150,6 +2173,25 @@ export class GodTable {
       } else {
         (P.text as unknown as { color: THREE.Color }).color = new THREE.Color().lerpColors(P.base, new THREE.Color(1.6, 1.0, 0.45), Math.min(1, g));
       }
+    }
+    // ---- standing place cards
+    for (const [id, S] of this.stands) {
+      const u = Math.max(0, Math.min(1, p.plateStand?.[id] ?? 0));
+      S.group.visible = u > 0.001;
+      const P = this.plates.get(id)!;
+      if (u > 0.001) {
+        P.mesh.visible = P.text.visible = false;
+        const f = p.plateFace?.[id];
+        const c = S.group.position;
+        const yaw = f ? Math.atan2(f.x - c.x, f.z - c.z) : Math.atan2(-c.x, -c.z);
+        S.group.rotation.y = yaw;
+        // flips up from lying face down (toward the face point) to standing (with a small overshoot)
+        const e = u < 1 ? 1 - Math.pow(1 - u, 3) * (1 - 2.2 * u * (1 - u)) : 1;
+        S.flap.rotation.x = (1 - e) * (Math.PI / 2);
+        const g = p.plates?.[id] ?? 0;
+        S.mat.uniforms.uGlowCol.value.setRGB(0.5, 0.32, 0.12).multiplyScalar(0.05 + g * 0.25);
+        (S.text as unknown as { color: THREE.Color }).color = new THREE.Color().lerpColors(P.base, new THREE.Color(1.6, 1.0, 0.45), Math.min(1, g));
+      } else if (id !== 'new') P.mesh.visible = P.text.visible = true;
     }
     // ---- the eighth chair
     const nc = p.newChair ?? 0;

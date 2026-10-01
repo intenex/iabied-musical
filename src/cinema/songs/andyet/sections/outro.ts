@@ -67,6 +67,11 @@ const LEAN_FROM = 185.6;
 const LEAN_STEP = 1.27;
 const LEAN_ORDER: GodId[] = ['whale', 'scorpion', 'bacteria', 'redwood', 'smallpox', 'tiger'];
 const PEER_AT = 192.0;
+/** the peer orbit: camera azimuth round the two pieces (radians; ~π/2 looks across them side by side) */
+const PEER_AZ = [1.2, 2.0] as const;
+/** in the peer and the crane the AI piece's own light is held down so its lattice reads (and the bloom with it) */
+const AI_LIGHT_PEER = 0.6;
+const BLOOM_PEER = 0.6;
 /** the orbit runs until CRANE_AT, then the crane up and away until the end card */
 const ORBIT_LEAD = 0.45;
 const CRANE_AT = 194.5;
@@ -117,6 +122,7 @@ let TT: T | null = null;
 let lp: LightPlayer | null = null;
 let ai: Piece | null = null;
 let ape: Piece | null = null;
+const aiEmit: { c: THREE.Color; base: THREE.Color }[] = [];
 const NOW = TRACK[SQ.now].p.clone().setY(GT.tileY);
 
 type Shot = 'ember' | 'move' | 'bag' | 'peer' | 'crane';
@@ -215,16 +221,16 @@ function camera(T: T, t: number, P: boolean): CamPose {
     const tgt = p.clone().addScaledVector(dir, 1.7).setY(0.55);
     return pose(pos, tgt, P ? 54 : 40, 0.018, pos.distanceTo(p) + 0.1);
   }
-  // the confused silence, ours: a low orbit round the AI piece, the human masks leaning in behind it
-  const p = square2Pos(1);
+  // the confused silence, ours: a low orbit round the two pieces side by side (the AI piece on the bright
+  // spiral, the small human left on NOW), the human masks leaning in behind them; both pieces stay in focus
+  const pair = square2Pos(1).add(NOW.clone().add(APE_AT)).multiplyScalar(0.5);
   const orbit = (tt: number) => {
     const u = smooth(seg(tt, T.bag + ORBIT_LEAD, CRANE_AT));
-    const az = lerp(0.55, -0.75, u);
-    const R = P ? 1.7 : 1.45;
-    const pos = p.clone().add(V(Math.sin(az) * R, lerp(0.3, 0.4, u), Math.cos(az) * R));
-    const tgt = p.clone().add(V(-Math.sin(az) * 3.5, lerp(1.2, 1.35, u), -Math.cos(az) * 3.5));
-    const toMask = smooth(seg(tt, LEAN_FROM - 0.5, LEAN_FROM + 1.5)) * (1 - smooth(seg(tt, PEER_AT - 0.5, PEER_AT + 0.8)));
-    return pose(pos, tgt, P ? 58 : 40, 0.014, lerp(R, 5.4, toMask));
+    const az = lerp(PEER_AZ[0], PEER_AZ[1], u);
+    const R = P ? 1.75 : 1.95;
+    const pos = pair.clone().add(V(Math.sin(az) * R, P ? lerp(0.34, 0.42, u) : lerp(0.46, 0.52, u), Math.cos(az) * R));
+    const tgt = pair.clone().add(V(-Math.sin(az) * 3.5, P ? lerp(1.0, 1.15, u) : lerp(0.72, 0.82, u), -Math.cos(az) * 3.5));
+    return pose(pos, tgt, P ? 58 : 50, 0.006, R + 0.05);
   };
   if (sh === 'peer') return orbit(t);
   // crane up and away behind the new player's seat (the mirror of the intro's wide behind the ape-god's):
@@ -250,6 +256,15 @@ const section: CinemaSection = {
     ai = new Piece('ai');
     ape = new Piece('ape');
     ai.group.scale.setScalar(AI_SCALE);
+    // remember the AI piece's emissive colours so a shot can turn its light down (pieces.ts has no such param)
+    ai.group.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
+      if (!m) return;
+      if ((m as THREE.ShaderMaterial).uniforms?.uCol?.value instanceof THREE.Color) {
+        const c = (m as THREE.ShaderMaterial).uniforms.uCol.value as THREE.Color;
+        aiEmit.push({ c, base: c.clone() });
+      } else if (m instanceof THREE.MeshBasicMaterial) aiEmit.push({ c: m.color, base: m.color.clone() });
+    });
     ape.group.scale.setScalar(PIECE_SCALE);
     ctx.group.add(ai.group, ape.group);
   },
@@ -287,6 +302,9 @@ const section: CinemaSection = {
     ai.group.position.copy(aiPos(T, t));
     ai.group.rotation.y = ATN + Math.PI;
     ai.update({ grow: 1, time: t, glow: 0.18 + 0.5 * hit(t, T.moves, 0.5) + 0.3 * hit(t, T.bag, 0.4) });
+    const sh = shotAt(T, t);
+    const aiK = sh === 'peer' || sh === 'crane' ? AI_LIGHT_PEER : 1;
+    for (const e of aiEmit) e.c.copy(e.base).multiplyScalar(aiK);
     // ---- the table: candles out, smoke, the last ember, the board cold, the bright spiral lit
     const head = lp.head();
     const masks: Partial<Record<GodId, MaskPose>> = {};
@@ -313,7 +331,7 @@ const section: CinemaSection = {
       newChairGlow: 0.6 + 0.4 * said,
       lights: [
         { pos: head.clone().add(new THREE.Vector3(0, 0.1, 0)), color: CHER, power: 0.7 + 0.3 * said, range: 2.4 },
-        { pos: aiPos(T, t).add(new THREE.Vector3(0, 0.35, 0)), color: CHER, power: 0.35 + 0.5 * hit(t, T.moves, 0.5), range: 1.4 },
+        { pos: aiPos(T, t).add(new THREE.Vector3(0, 0.35, 0)), color: CHER, power: (0.35 + 0.5 * hit(t, T.moves, 0.5)) * aiK, range: 1.4 },
       ],
       shadows: [
         { x: NOW.x + APE_AT.x, z: NOW.z + APE_AT.z, r: 0.13, k: 0.4 },
@@ -326,7 +344,7 @@ const section: CinemaSection = {
     // ---- grade
     const G = cin.grade;
     G.exposure = GRADE.exposure;
-    G.bloom = GRADE.bloom + 0.12 * hit(t, T.moves, 0.5);
+    G.bloom = (GRADE.bloom + 0.12 * hit(t, T.moves, 0.5)) * (aiK < 1 ? BLOOM_PEER : 1);
     G.halation = GRADE.halation;
     G.vignette = GRADE.vignette;
     G.grain = GRADE.grain;
