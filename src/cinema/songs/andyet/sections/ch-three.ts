@@ -175,7 +175,7 @@ function blueStamp(C: Ch3, at: THREE.Vector3, tHit: number, t: number) {
   st.set({ pos: { x: at.x, y: at.y + sl.height + 0.5 * enter, z: at.z }, yaw: PA, tiltX: sl.tiltX, squash: sl.squash, time: t, glow: 0.6 + 1.6 * sl.kick, opacity: onScreen ? 1 : 0 });
   // in the close-ups the stamp is held by a hand of light threads (the player's arm stays at rest)
   rig.lightHand!.group.visible = true;
-  rig.lightHand!.set({ pose: HAND_POSES.grip, time: t, glow: 0.55 });
+  rig.lightHand!.set({ pose: HAND_POSES.grip, time: t, glow: 0.4 });
   return { sl, grip: st.group.position.clone().add(V(0, 0.62 * SCALE.stamp, 0)) };
 }
 

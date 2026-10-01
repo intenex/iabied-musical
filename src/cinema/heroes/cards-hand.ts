@@ -390,17 +390,20 @@ void main(){
   vec3 up = cross(side, ax);
   vec3 rel = nL;
   float ang = atan(dot(rel, up), dot(rel, side));
-  float f = u > 0.99 ? ang * 3.0 : p.x * 26.0 + 0.4*sin(p.z*7.0);
-  float th = 1.0 - smoothstep(0.0, 0.18 + fwidth(f), abs(fract(f) - 0.5) - 0.06);
-  float cross_ = 1.0 - smoothstep(0.0, 0.08 + fwidth(u*14.0), abs(fract(u * 14.0 - uTime*0.6) - 0.5) - 0.42);
-  float fres = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.0);
-  // the arm dissolves into the dark
+  // fine threads (like the new player's lattice): thin bright lines on a nearly dark body
+  float f = u > 0.99 ? ang * 5.0 : p.x * 40.0 + 0.4*sin(p.z*7.0);
+  float th = 1.0 - smoothstep(0.0, 0.06 + fwidth(f), abs(fract(f) - 0.5) - 0.43);
+  float cross_ = 1.0 - smoothstep(0.0, 0.05 + fwidth(u*22.0), abs(fract(u * 22.0 - uTime*0.6) - 0.5) - 0.45);
+  // signals running along the threads
+  float pulse_ = smoothstep(0.85, 1.0, fract(u * 3.0 - uTime * 1.4 + floor(f) * 0.37));
+  float fres = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 3.0);
+  // the hand begins at the wrist
   float fade = smoothstep(0.02, 0.32, p.z);
   vec3 cher = vec3(0.24, 0.48, 1.0);
-  col = cher * (0.06 + 1.6*th + 0.6*cross_*th + 1.2*fres) * uGlow;
-  col += vec3(0.8, 0.9, 1.0) * th * 0.35 * uGlow * (0.5 + 0.5*dot(n, kd));
+  col = cher * (0.012 + 0.9*th + 0.35*cross_ + 0.7*fres + 1.6*th*pulse_) * uGlow;
+  col += vec3(0.8, 0.9, 1.0) * th * pulse_ * 0.5 * uGlow;
   col *= fade * (0.75 + 0.25*occ);
-  col += cher * halo * 0.9 * uGlow;
+  col += cher * halo * 0.5 * uGlow;
   col *= uOpacity;
 #else
   float sh = softShadow(p + nL*0.01, kdL);
