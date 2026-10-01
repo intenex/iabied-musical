@@ -24,6 +24,28 @@ export const SHARED = {
 // one export per section, with a comment per shot saying when it's on screen.
 // Shared heroes keep their default words in the owner's group; callers pass their own.
 
+// ============================================================== V1 (builder B) · 31.8–54.8
+// Verse 1, the boy-bird: "Surely the wisest minds…". The hill, the sky resolving
+// into worlds (each with its mind-instrument), the five warm nests, RIGHT with
+// two footnotes, and his dream: a star sitting in a nest of septillions of stones.
+// Margin notes are the human mathematician's (the birds never do sums).
+export const V1 = {
+  /** B · worlds ("Every" → "Two"): the margin note on "wiser minds" (the boy's assumption: every needle points at the warm star) */
+  minds: { note: 'every star: a world, a mind', sub: 'all heading for our nest?' },
+  /** C · nests ("Two" → "Surely"): a tally as each nest lights, then the bracket (src: book, 2, 3, 5, 7 and 11 are correct; the mathematician's "prime" is a margin note, never the birds') */
+  tally: (n: number) => `${n} stones ✓`,
+  primes: '(primes)',
+  /** C · on "right": the double word and its footnotes (src: book, "right" for "2 + 2 = 4" and for saving a child from a burning building) */
+  right: {
+    word: 'RIGHT',
+    marks: '¹²',
+    foot1: { head: '¹ TRUE', text: '2 + 2 = 4' },
+    foot2: { head: '² GOOD', text: 'carrying a child out of a fire' },
+  },
+  /** D · the dream ("Surely" → end): the margin note on the star in its nest (src: book, "nests as large as stars, containing septillions of stones") */
+  dream: { note: 'SEPTILLIONS OF STONES · CORRECT?', sub: 'a nest built round a whole star' },
+};
+
 // ============================================================== CHORUS (builder C) · ch1 79.2–100.9 · ch2 144.9–166.4 · ch3 205.7–230.9
 /**
  * The mind-instrument's engraving (heroes/cn-compass.ts; SETUP). Every mind in
