@@ -16,7 +16,31 @@ import { MaskShot } from './bridge-mask.ts';
  *   sea      a sailboat and a plane converge on one shore; x-ray of their cores
  *   theatre  a spotlight, a rack of porcelain masks, the actor stays sober
  *   mask     the friendly mask, held by the shoggoth; eyes open; it cracks
+ *
+ * Lyrics per shot (times from the current take):
+ *   hole     148.47  It gathers its thoughts on the period / Builds a world on
+ *                    the dot at the end / The quick brown fox jumps over the lazy dog
+ *   stop     159.58  (Stop.)
+ *   sea      160.55  A sailboat and a plane can reach the same shore / Different
+ *                    machines, a different core
+ *   theatre  165.95  An actor who plays every drunk in the bar / Still drives home
+ *                    sober, he knows who they are
+ *   mask     169.70  Train it to talk like a friend all you like / Doesn't make it your friend
+ * On-screen words: copy.ts BRIDGE. Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- timing & tuning
+/** FALLBACK line onsets (seconds) for the cuts: "(Stop.)", "An actor…", "Train it…" */
+const FB = { stop: 159.58, actor: 166.0, train: 169.76 };
+/** the sea shot cuts in this long after "(Stop.)" (the dot holds for half a bar) */
+const SEA_AFTER_STOP = 0.97;
+/** the theatre and mask shots cut in this long before their lines */
+const THEATRE_LEAD = 0.05;
+const MASK_LEAD = 0.06;
+/** sub-frames: the black hole and the dot; the mask product shot (a full-frame raymarch) until "Doesn't"; everything else */
+const SAMPLES_HOLE = 16;
+const SAMPLES_MASK = 6;
+const SAMPLES = 8;
 
 interface Shot {
   group: THREE.Group;
@@ -26,6 +50,7 @@ let stop: StopShot;
 let sea: SeaShot;
 let theatre: TheatreShot;
 let mask: MaskShot;
+/** shot cut times (fallbacks; set from the clock in setup) */
 let T = { stop: 159.58, sea: 160.55, theatre: 165.95, mask: 169.7, end: 172.53 };
 
 function which(t: number) {
@@ -47,16 +72,16 @@ const section: CinemaSection = {
   // the mask product shot is a full-frame shoggoth raymarch: 6 keeps it in budget
   samples: (_ctx, t) => {
     const w = which(t);
-    return w === 'hole' || w === 'stop' ? 16 : w === 'mask' && t < mask.tDoesnt ? 6 : 8;
+    return w === 'hole' || w === 'stop' ? SAMPLES_HOLE : w === 'mask' && t < mask.tDoesnt ? SAMPLES_MASK : SAMPLES;
   },
   async setup(ctx) {
     const lines = ctx.clock.linesIn('bridge');
     const at = (i: number, d: number) => lines[i]?.t0 ?? d;
     T = {
-      stop: at(3, 159.58),
-      sea: at(3, 159.58) + 0.97,
-      theatre: at(6, 166.0) - 0.05,
-      mask: at(8, 169.76) - 0.06,
+      stop: at(3, FB.stop),
+      sea: at(3, FB.stop) + SEA_AFTER_STOP,
+      theatre: at(6, FB.actor) - THEATRE_LEAD,
+      mask: at(8, FB.train) - MASK_LEAD,
       end: ctx.clock.range('bridge')[1],
     };
     hole = new HoleShot();

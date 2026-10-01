@@ -7,6 +7,22 @@ import { Atmosphere } from '../../../atmosphere.ts';
 import { Dust } from '../../../dust.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, noise1, seg, smooth } from '../../../kit/anim.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { BRIDGE, SHARED } from '../copy.ts';
+
+// ---------------------------------------------------------------- tuning
+/** the grade: a product shot (the crack on "friend" adds aberration and glitch in update) */
+const GRADE = {
+  exposure: 1.05,
+  bloom: 0.3,
+  halation: 0.12,
+  /** vignette before / after the pull-back */
+  vignette: [0.3, 0.55] as [number, number],
+  aberration: 0.5,
+  grain: 0.07,
+  saturation: 0.7,
+  contrast: 1.06,
+  lift: [0, 0, 0] as [number, number, number],
+};
 
 /**
  * "Train it to talk like a friend all you like / Doesn't make it your friend".
@@ -20,6 +36,7 @@ export class MaskShot {
   shog = new CrackingShoggoth();
   atmo = new Atmosphere();
   dust!: Dust;
+  /** fallbacks (shot start, line/word onsets, section end); all set from the clock by bridge.ts / setup */
   t0 = 169.7;
   tTrain = 169.76;
   tLike = 171.16;
@@ -36,10 +53,10 @@ export class MaskShot {
     const lines = ctx.clock.linesIn('bridge');
     const L9 = lines[8];
     const L10 = lines[9];
-    this.tTrain = L9?.t0 ?? 169.76;
-    this.tLike = L9?.words[L9.words.length - 1]?.t0 ?? 171.16;
-    this.tDoesnt = L10?.t0 ?? 171.34;
-    this.tFriend = L10?.words[L10.words.length - 1]?.t0 ?? 172.04;
+    this.tTrain = L9?.t0 ?? this.tTrain;
+    this.tLike = L9?.words[L9.words.length - 1]?.t0 ?? this.tLike;
+    this.tDoesnt = L10?.t0 ?? this.tDoesnt;
+    this.tFriend = L10?.words[L10.words.length - 1]?.t0 ?? this.tFriend;
     this.tEnd = ctx.clock.range('bridge')[1];
   }
 
@@ -111,16 +128,16 @@ export class MaskShot {
     this.atmo.update(t);
     this.dust.update(t);
     const G = cin.grade;
-    G.exposure = 1.05;
-    G.bloom = 0.3;
-    G.halation = 0.12;
-    G.vignette = lerp(0.3, 0.55, pull);
-    G.aberration = 0.5 + 1.5 * Math.exp(-Math.max(0, t - this.tFriend) / 0.12) * (t > this.tFriend ? 1 : 0);
-    G.grain = 0.07;
-    G.saturation = 0.7;
-    G.contrast = 1.06;
+    G.exposure = GRADE.exposure;
+    G.bloom = GRADE.bloom;
+    G.halation = GRADE.halation;
+    G.vignette = lerp(GRADE.vignette[0], GRADE.vignette[1], pull);
+    G.aberration = GRADE.aberration + 1.5 * Math.exp(-Math.max(0, t - this.tFriend) / 0.12) * (t > this.tFriend ? 1 : 0);
+    G.grain = GRADE.grain;
+    G.saturation = GRADE.saturation;
+    G.contrast = GRADE.contrast;
     G.glitch = t > this.tFriend ? 0.3 * Math.exp(-(t - this.tFriend) / 0.12) : 0;
-    G.lift = [0, 0, 0];
+    G.lift = [...GRADE.lift];
     cin.scene.background = new THREE.Color(0x000000);
   }
 
@@ -134,7 +151,7 @@ export class MaskShot {
     // the persona readout, product-label style, glitching to red on "friend"
     const a = clamp01((t - this.tTrain - 0.2) / 0.3);
     const cracked = t > this.tFriend;
-    const rows = ['ASSISTANT PERSONA', 'FRIENDLY', 'HELPFUL', 'FINE'];
+    const rows = BRIDGE.mask.persona;
     c.save();
     c.globalAlpha = a;
     const x0 = cin.portrait ? 60 : 96;
@@ -151,10 +168,10 @@ export class MaskShot {
       if (i > 0) {
         mono(c, 11, 400);
         c.fillStyle = cracked ? HUD.red : HUD.blue;
-        c.fillText(cracked ? '✕ UNVERIFIED' : '✓ TRAINED', x0 + 190, y0 + i * 34 + 8);
+        c.fillText(cracked ? BRIDGE.mask.unverified : BRIDGE.mask.trained, x0 + 190, y0 + i * 34 + 8);
       }
     });
-    if (mp.visible && t < this.tDoesnt + 0.3) callout(c, mp.x, mp.y, 90, cin.portrait ? cin.W * 0.6 : mp.x + 220, cin.portrait ? Math.max(90, mp.y - cin.H * 0.34) : mp.y - 150, 'SURFACE', 'RLHF · 0.3% of the weights', a * (1 - clamp01((t - this.tDoesnt) / 0.3)), HUD.bone);
+    if (mp.visible && t < this.tDoesnt + 0.3) callout(c, mp.x, mp.y, 90, cin.portrait ? cin.W * 0.6 : mp.x + 220, cin.portrait ? Math.max(90, mp.y - cin.H * 0.34) : mp.y - 150, BRIDGE.mask.surfaceLabel, BRIDGE.mask.surfaceValue, a * (1 - clamp01((t - this.tDoesnt) / 0.3)), HUD.bone);
     // eyes behind it
     const eyesA = clamp01((t - this.tDoesnt - 0.25) / 0.2);
     if (eyesA > 0) {
@@ -173,7 +190,7 @@ export class MaskShot {
       }
       items.forEach(({ e, i, right, ly }) => {
         const lx = right ? Math.max(e.x + 90, cin.W * 0.7) : Math.min(e.x - 90, cin.W * 0.3);
-        callout(c, e.x, e.y, 16 + e.r * 60, lx, ly, e.label, `open ${e.open.toFixed(2)}`, eyesA * clamp01((t - this.tDoesnt - 0.25 - i * 0.07) / 0.1), i === 0 ? HUD.red : HUD.blue);
+        callout(c, e.x, e.y, 16 + e.r * 60, lx, ly, SHARED.eyeLabels[i] ?? e.label, BRIDGE.mask.eyeValue(e.open.toFixed(2)), eyesA * clamp01((t - this.tDoesnt - 0.25 - i * 0.07) / 0.1), i === 0 ? HUD.red : HUD.blue);
       });
     }
     c.restore();

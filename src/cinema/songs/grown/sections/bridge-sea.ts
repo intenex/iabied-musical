@@ -9,6 +9,7 @@ import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { Threads } from './bridge-threads.ts';
 import { blockFont, blockMaterial, type BlockMaterial } from '../../../heroes/blocktype.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
+import { BRIDGE } from '../copy.ts';
 
 /**
  * "A sailboat and a plane can reach the same shore / Different machines, a
@@ -73,6 +74,7 @@ export class SeaShot {
   trails = new Threads(4, 40);
   sunDir = new THREE.Vector3(-0.08, 0.1, -1).normalize();
   shore = new THREE.Vector3(9, 0, -78);
+  /** fallbacks (shot start, line onsets, cut); all set from the clock by bridge.ts / setup */
   t0 = 160.55;
   tLine = 160.78;
   tPlane = 162.34;
@@ -86,11 +88,11 @@ export class SeaShot {
     const L5 = lines[4];
     const L6 = lines[5];
     const w = (l: typeof L5, k: number, d: number) => l?.words[k]?.t0 ?? d;
-    this.tLine = L5?.t0 ?? 160.78;
-    this.tPlane = w(L5, 4, 162.34);
-    this.tSame = w(L5, 8, 163.28);
-    this.tDiff = L6?.t0 ?? 164.22;
-    this.tCore = w(L6, 4, 165.6);
+    this.tLine = L5?.t0 ?? this.tLine;
+    this.tPlane = w(L5, 4, this.tPlane);
+    this.tSame = w(L5, 8, this.tSame);
+    this.tDiff = L6?.t0 ?? this.tDiff;
+    this.tCore = w(L6, 4, this.tCore);
     // --- sky: engraved horizontal hatching, a pale sun
     this.skyMat = new THREE.ShaderMaterial({
       uniforms: { uInvPV: { value: new THREE.Matrix4() }, uCamPos: { value: new THREE.Vector3() }, uSun: { value: this.sunDir }, uSunR: { value: 0.014 }, uPix: { value: 0.001 }, uTime: { value: 0 } },
@@ -221,8 +223,8 @@ export class SeaShot {
     // the plaque: SAME SHORE in engraved display type on a survey plate, standing on the headland
     const font = await blockFont({ depth: 0.25, bevel: 0.03, curveSegments: 5, bevelSegments: 1 });
     const size = 2.0;
-    const { xs, width } = font.layout('SAME SHORE', 0.08);
-    [...'SAME SHORE'].forEach((ch, i) => {
+    const { xs, width } = font.layout(BRIDGE.sea.plaque, 0.08);
+    [...BRIDGE.sea.plaque].forEach((ch, i) => {
       if (ch === ' ') return;
       const mat = blockMaterial({ mode: 0, lineFreq: 14, fogDensity: 0.004, fog: new THREE.Color(0.06, 0.06, 0.064), rimAmt: 0.4, emit: 0.35 });
       mat.uniforms.uKey.value.set(-0.35, 0.5, 0.8).normalize();
@@ -237,7 +239,7 @@ export class SeaShot {
     this.plaquePlate = new THREE.Mesh(plateG, engraveMaterial({ mode: 'hatch', freq: 5, line: 0x55524c, base: 0x040405, keyDir: new THREE.Vector3(-0.35, 0.5, 0.8), rimAmt: 0.2, fog: new THREE.Color(0.06, 0.06, 0.064), fogDensity: 0.004 }));
     this.plaquePlate.position.set(0, size * 0.35, -0.3);
     this.plaque.add(this.plaquePlate);
-    this.plaqueMono = text3d('52°58′N · 004°12′W · DESTINATION: IDENTICAL', { font: 'monoMed', size: 0.42, color: 0xece6d8, intensity: 0.9, anchorX: 'center', anchorY: 'top' });
+    this.plaqueMono = text3d(BRIDGE.sea.plaqueSub, { font: 'monoMed', size: 0.42, color: 0xece6d8, intensity: 0.9, anchorX: 'center', anchorY: 'top' });
     this.plaqueMono.position.set(0, -0.35, 0.05);
     this.plaque.add(this.plaqueMono);
     this.plaque.position.copy(this.marker);
@@ -460,8 +462,8 @@ export class SeaShot {
     const aS = clamp01((t - (this.tLine + 0.2)) / 0.3);
     const aP = clamp01((t - this.tPlane) / 0.3);
     if (!xr) {
-      if (sp.visible) callout(c, sp.x, sp.y, 26, sp.x - 120, sp.y - 90, 'VESSEL A · SAIL', `heading 071° · ${(4.2 + 0.1 * Math.sin(t)).toFixed(1)} kn`, aS * a, HUD.bone);
-      if (pp.visible) callout(c, pp.x, pp.y, 22, pp.x + 110, pp.y - 70, 'VESSEL B · JET', `heading 074° · 262 kn`, aP * a, HUD.bone);
+      if (sp.visible) callout(c, sp.x, sp.y, 26, sp.x - 120, sp.y - 90, BRIDGE.sea.sailLabel, BRIDGE.sea.sailValue((4.2 + 0.1 * Math.sin(t)).toFixed(1)), aS * a, HUD.bone);
+      if (pp.visible) callout(c, pp.x, pp.y, 22, pp.x + 110, pp.y - 70, BRIDGE.sea.jetLabel, BRIDGE.sea.jetValue, aP * a, HUD.bone);
       // the plaque is tracked by a thin frame bracket (the destination, locked)
       const sa = clamp01((t - this.tSame - 0.3) / 0.3);
       const so = cin.project(this.marker.clone().add(new THREE.Vector3(0, 0.6, 0)));
@@ -481,7 +483,7 @@ export class SeaShot {
         }
         mono(c, 10, 500);
         c.fillStyle = HUD.bone;
-        c.fillText('LOCK · 2 HEADINGS · 1 SHORE', so.x - bw, so.y - bh - 10);
+        c.fillText(BRIDGE.sea.lock, so.x - bw, so.y - bh - 10);
         c.restore();
       }
     } else {
@@ -489,12 +491,12 @@ export class SeaShot {
       const sc = cin.project(S.p.clone().add(new THREE.Vector3(0, 2.5, 0)));
       const pc = cin.project(this.plane.engines[0].clone().applyMatrix4(this.plane.group.matrixWorld));
       const coreK = clamp01((t - this.tCore) / 0.2);
-      if (sc.visible) callout(c, sc.x, sc.y, 40, sc.x - 190, Math.min(sc.y - 90, cin.H * 0.55), 'CORE · CANVAS + WIND', coreK > 0 ? '0 moving parts' : 'scanning…', k, HUD.blue);
-      if (pc.visible) callout(c, pc.x, pc.y, 30, pc.x + 150, pc.y - 90, 'CORE · TURBOFAN · JET-A', coreK > 0 ? '≈ 25,000 parts' : 'scanning…', k, HUD.blue);
+      if (sc.visible) callout(c, sc.x, sc.y, 40, sc.x - 190, Math.min(sc.y - 90, cin.H * 0.55), BRIDGE.sea.sailCore, coreK > 0 ? BRIDGE.sea.sailCoreValue : BRIDGE.sea.scanning, k, HUD.blue);
+      if (pc.visible) callout(c, pc.x, pc.y, 30, pc.x + 150, pc.y - 90, BRIDGE.sea.jetCore, coreK > 0 ? BRIDGE.sea.jetCoreValue : BRIDGE.sea.scanning, k, HUD.blue);
       mono(c, 11, 500);
       c.fillStyle = HUD.dim;
       c.globalAlpha = k;
-      c.fillText('X-RAY · SAME DESTINATION · DIFFERENT CORE', 56, 70);
+      c.fillText(BRIDGE.sea.xray, 56, 70);
       c.globalAlpha = 1;
     }
   }

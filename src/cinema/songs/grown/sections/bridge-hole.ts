@@ -7,6 +7,7 @@ import { Dust } from '../../../dust.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hash, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { Threads } from './bridge-threads.ts';
+import { BRIDGE } from '../copy.ts';
 
 /**
  * BRIDGE, part 1: "It gathers its thoughts on the period / Builds a world on
@@ -18,7 +19,30 @@ import { Threads } from './bridge-threads.ts';
  * accretion disk ignites, and the sentence's words are captured into orbit.
  * The next line rises as a ring of monumental type around the hole; the fox
  * pangram streams in and is torn into the disk.
+ * The 3D words are the sung words (from the score); the HUD reads copy.ts BRIDGE.hole.
  */
+
+// ---------------------------------------------------------------- timing & tuning
+/** the bridge fades in from black over these seconds (the section starts at 148.47) */
+const FADE_IN_FROM = 148.47;
+const FADE_IN_TO = 149.1;
+/** the HUD fades in from here (seconds) */
+const HUD_IN = 148.9;
+/** the dot collapses into the black hole this long after "period" */
+const COLLAPSE_AFTER_PERIOD = 0.36;
+/** the grade: monochrome night (the collapse flash adds aberration in update) */
+const GRADE = {
+  exposure: 1.0,
+  bloom: 0.22,
+  bloomRadius: 0.6,
+  halation: 0.12,
+  vignette: 0.5,
+  aberration: 0.7,
+  grain: 0.065,
+  saturation: 0.8,
+  contrast: 1.08,
+  lift: [-0.012, -0.012, -0.01] as [number, number, number],
+};
 
 type Glyph = { mesh: THREE.Mesh; mat: BlockMaterial; home: THREE.Vector3; ch: string };
 interface Word {
@@ -61,6 +85,7 @@ export class HoleShot {
   s1: Word[] = [];
   s2: Word[] = [];
   s3: Word[] = [];
+  /** fallbacks ("period", the collapse, line 2, line 3, "(Stop.)"); all set from the clock in setup */
   tPeriod = 151.94;
   tCollapse = 152.3;
   t2 = 153.12;
@@ -97,7 +122,7 @@ export class HoleShot {
       this.s1.push({ text: w.text, t0: w.t0, t1: w.t1, group: b.group, glyphs: b.glyphs, width: b.width, home });
     }
     this.tPeriod = words1[words1.length - 1].t0;
-    this.tCollapse = this.tPeriod + 0.36;
+    this.tCollapse = this.tPeriod + COLLAPSE_AFTER_PERIOD;
     // line 2: monumental ring type
     for (const w of L2.words) {
       const b = buildWord(display, w.text.toUpperCase(), 0.62, 0, { lineFreq: 16 });
@@ -112,7 +137,7 @@ export class HoleShot {
       this.s3.push({ text: w.text, t0: w.t0, t1: w.t1, group: b.group, glyphs: b.glyphs, width: b.width, home: new THREE.Vector3() });
     }
     this.t3 = L3.t0;
-    this.tStop = lines[3]?.t0 ?? 159.58;
+    this.tStop = lines[3]?.t0 ?? this.tStop;
   }
 
   /** camera orbit angle (radians) around the hole at time t */
@@ -376,41 +401,41 @@ export class HoleShot {
     this.threads.commit(t);
     this.dust.update(t);
     const G = cin.grade;
-    G.exposure = 1.0;
-    G.bloom = 0.22;
-    G.bloomRadius = 0.6;
-    G.halation = 0.12;
-    G.vignette = 0.5;
-    G.aberration = 0.7 + 2 * flash;
-    G.grain = 0.065;
-    G.saturation = 0.8;
-    G.contrast = 1.08;
-    G.lift = [-0.012, -0.012, -0.01];
-    G.fade = 1 - smooth(seg(t, 148.47, 149.1));
+    G.exposure = GRADE.exposure;
+    G.bloom = GRADE.bloom;
+    G.bloomRadius = GRADE.bloomRadius;
+    G.halation = GRADE.halation;
+    G.vignette = GRADE.vignette;
+    G.aberration = GRADE.aberration + 2 * flash;
+    G.grain = GRADE.grain;
+    G.saturation = GRADE.saturation;
+    G.contrast = GRADE.contrast;
+    G.lift = [...GRADE.lift];
+    G.fade = 1 - smooth(seg(t, FADE_IN_FROM, FADE_IN_TO));
     cin.scene.background = new THREE.Color(0x000000);
   }
 
   hud(ctx: SectionCtx, t: number) {
     const { cin } = ctx;
     const c = cin.hud;
-    const a = clamp01((t - 148.9) / 0.5) * (1 - seg(t, this.tStop - 0.15, this.tStop));
+    const a = clamp01((t - HUD_IN) / 0.5) * (1 - seg(t, this.tStop - 0.15, this.tStop));
     frameMarks(c, cin.W, cin.H, 0.6 * a);
     c.save();
     c.globalAlpha = a;
     mono(c, 11, 500);
     c.fillStyle = HUD.dim;
     const pre = t < this.tCollapse;
-    c.fillText(pre ? 'LAYER 22 · HEAD 07 · ATTENTION' : 'CONTEXT → 1 TOKEN', 56, 70);
+    c.fillText(pre ? BRIDGE.hole.headPre : BRIDGE.hole.headPost, 56, 70);
     mono(c, 10, 400);
     c.fillStyle = HUD.faint;
-    c.fillText(pre ? 'query: every token · key: "."' : `r_s ${(RS * smooth(seg(t, this.tCollapse, this.tCollapse + 0.9))).toFixed(3)} · tokens in the disk ${this.s1.length + this.s2.filter((w) => t > w.t0).length + this.s3.filter((w) => t > w.t0).length}`, 56, 88);
+    c.fillText(pre ? BRIDGE.hole.subPre : BRIDGE.hole.subPost((RS * smooth(seg(t, this.tCollapse, this.tCollapse + 0.9))).toFixed(3), this.s1.length + this.s2.filter((w) => t > w.t0).length + this.s3.filter((w) => t > w.t0).length), 56, 88);
     // the period, tracked
     const pp = cin.project(C);
     if (pp.visible) {
       const gath = this.s1.filter((w) => t > w.t0 + 0.38).length;
       const w = gath / this.s1.length;
-      const label = pre ? `TOKEN 08 · "."` : 'SINGULARITY';
-      const val = pre ? `attention mass ${(0.12 + 0.86 * w).toFixed(2)}` : 'every thought, one point';
+      const label = pre ? BRIDGE.hole.periodLabel : BRIDGE.hole.holeLabel;
+      const val = pre ? BRIDGE.hole.periodValue((0.12 + 0.86 * w).toFixed(2)) : BRIDGE.hole.holeValue;
       const ca = pre ? clamp01((t - this.s1[0].t0) / 0.4) : clamp01(1 - (t - this.tCollapse - 1.6) / 0.4);
       const r = pre ? 16 + 10 * w : 60;
       callout(c, pp.x, pp.y, r, pp.x + (cin.portrait ? -120 : 150), pp.y - (cin.portrait ? 160 : 110), label, val, ca, HUD.bone);

@@ -5,6 +5,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { Theatre, STAGE, type MaskPose } from '../../../heroes/theatre.ts';
 import { clamp01, easeInOutCubic, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { BRIDGE } from '../copy.ts';
 
 /**
  * "An actor who plays every drunk in the bar / Still drives home sober, he
@@ -24,14 +25,34 @@ interface MaskDef {
   label: string;
   expr: THREE.Vector4;
 }
+/** the rack, left to right (names in copy.ts BRIDGE.theatre.masks); expr shapes each face */
 const MASKS: MaskDef[] = [
-  { label: 'THE FOOL', expr: new THREE.Vector4(0.9, 1.3, 0.25, 2) },
-  { label: 'THE KING', expr: new THREE.Vector4(-0.35, 0.7, -0.3, 1) },
-  { label: 'THE DRUNK', expr: new THREE.Vector4(0.55, 0.9, 0.5, 4) },
-  { label: 'THE VILLAIN', expr: new THREE.Vector4(-0.7, 0.55, -0.7, 0) },
-  { label: 'THE MOURNER', expr: new THREE.Vector4(-0.9, 0.9, 0.6, 0) },
-  { label: 'THE ASSISTANT', expr: new THREE.Vector4(0.6, 1, 0, 3) },
+  { label: BRIDGE.theatre.masks[0], expr: new THREE.Vector4(0.9, 1.3, 0.25, 2) },
+  { label: BRIDGE.theatre.masks[1], expr: new THREE.Vector4(-0.35, 0.7, -0.3, 1) },
+  { label: BRIDGE.theatre.masks[2], expr: new THREE.Vector4(0.55, 0.9, 0.5, 4) },
+  { label: BRIDGE.theatre.masks[3], expr: new THREE.Vector4(-0.7, 0.55, -0.7, 0) },
+  { label: BRIDGE.theatre.masks[4], expr: new THREE.Vector4(-0.9, 0.9, 0.6, 0) },
+  { label: BRIDGE.theatre.masks[5], expr: new THREE.Vector4(0.6, 1, 0, 3) },
 ];
+
+// ---------------------------------------------------------------- timing & tuning
+/** FALLBACK onsets of "plays", "every", "drunk" (the three masks snap on); the rest are class-field fallbacks */
+const FB_PLAYS = 166.52;
+const FB_EVERY = 166.74;
+const FB_DRUNK = 166.98;
+/** the grade: haze and one hard spotlight (the click of light on each mask rides on it in update) */
+const GRADE = {
+  exposure: 1.0,
+  bloom: 0.3,
+  bloomRadius: 0.75,
+  halation: 0.12,
+  vignette: 0.55,
+  aberration: 0.4,
+  grain: 0.075,
+  saturation: 0.6,
+  contrast: 1.08,
+  lift: [-0.004, -0.004, -0.002] as [number, number, number],
+};
 
 const HEAD_REST = new THREE.Vector3(0, 1.585, -0.005);
 
@@ -190,6 +211,7 @@ export class TheatreShot {
   rackB = new THREE.Vector3(4.05, 2.05, -0.5);
   spotPos = new THREE.Vector3(0.3, 6.6, 2.3);
   spotTarget = new THREE.Vector3(0, 0.3, 0);
+  /** fallbacks (shot start, line/word onsets, cut); all set from the clock by bridge.ts / setup */
   t0 = 165.95;
   tActor = 166.14;
   wear: { i: number; on: number; off: number }[] = [];
@@ -214,14 +236,14 @@ export class TheatreShot {
     const L7 = lines[6];
     const L8 = lines[7];
     const w = (l: typeof L7, k: number, d: number) => l?.words[k]?.t0 ?? d;
-    this.tActor = w(L7, 1, 166.14);
-    const tPlays = w(L7, 3, 166.52);
-    const tEvery = w(L7, 4, 166.74);
-    const tDrunk = w(L7, 5, 166.98);
-    this.tStill = L8?.t0 ?? 167.72;
-    this.tSober = w(L8, 3, 168.36);
-    this.tKnows = w(L8, 5, 168.78);
-    this.tWho = [w(L8, 6, 169.02), w(L8, 7, 169.14), w(L8, 8, 169.38)];
+    this.tActor = w(L7, 1, this.tActor);
+    const tPlays = w(L7, 3, FB_PLAYS);
+    const tEvery = w(L7, 4, FB_EVERY);
+    const tDrunk = w(L7, 5, FB_DRUNK);
+    this.tStill = L8?.t0 ?? this.tStill;
+    this.tSober = w(L8, 3, this.tSober);
+    this.tKnows = w(L8, 5, this.tKnows);
+    this.tWho = [w(L8, 6, this.tWho[0]), w(L8, 7, this.tWho[1]), w(L8, 8, this.tWho[2])];
     this.wear = [
       { i: 0, on: tPlays, off: tEvery },
       { i: 1, on: tEvery, off: tDrunk },
@@ -377,16 +399,16 @@ export class TheatreShot {
       m.uniforms.uRot.value = 0.3 + (t - s.on) * 1.5;
     });
     const G = cin.grade;
-    G.exposure = 1.0;
-    G.bloom = 0.3;
-    G.bloomRadius = 0.75;
-    G.halation = 0.12;
-    G.vignette = 0.55;
-    G.aberration = 0.4 + 1.2 * Math.exp(-Math.max(0, t - this.tKnows) / 0.12) * (t > this.tKnows ? 1 : 0);
-    G.grain = 0.075;
-    G.saturation = 0.6;
-    G.contrast = 1.08;
-    G.lift = [-0.004, -0.004, -0.002];
+    G.exposure = GRADE.exposure;
+    G.bloom = GRADE.bloom;
+    G.bloomRadius = GRADE.bloomRadius;
+    G.halation = GRADE.halation;
+    G.vignette = GRADE.vignette;
+    G.aberration = GRADE.aberration + 1.2 * Math.exp(-Math.max(0, t - this.tKnows) / 0.12) * (t > this.tKnows ? 1 : 0);
+    G.grain = GRADE.grain;
+    G.saturation = GRADE.saturation;
+    G.contrast = GRADE.contrast;
+    G.lift = [...GRADE.lift];
     G.flash = 0.05 * this.wear.reduce((s, w) => s + (t >= w.on ? Math.exp(-(t - w.on) / 0.05) : 0), 0);
     cin.scene.background = new THREE.Color(0x000000);
   }
@@ -404,7 +426,7 @@ export class TheatreShot {
     const worn = this.wear.find((s) => t >= s.on && t < s.off + 0.1);
     if (worn && !racked) {
       const fp = cin.project(head.clone().add(new THREE.Vector3(0, 0.02, 0.12).applyQuaternion(hq)));
-      callout(c, fp.x, fp.y, 34, fp.x + (cin.portrait ? 110 : 230), fp.y - 110, `ROLE · ${MASKS[worn.i].label}`, `worn at t ${worn.on.toFixed(2)}`, clamp01((t - worn.on) / 0.06), HUD.bone);
+      callout(c, fp.x, fp.y, 34, fp.x + (cin.portrait ? 110 : 230), fp.y - 110, BRIDGE.theatre.role(MASKS[worn.i].label), BRIDGE.theatre.wornAt(worn.on.toFixed(2)), clamp01((t - worn.on) / 0.06), HUD.bone);
     }
     // sober: a spirit level that locks at 0.0
     const sob = clamp01((t - this.tStill - 0.25) / 0.2) * (1 - clamp01((t - this.tKnows + 0.1) / 0.15));
@@ -433,7 +455,7 @@ export class TheatreShot {
       const deg = Math.abs(THREE.MathUtils.radToDeg(roll));
       const locked = t > this.tSober;
       c.fillStyle = locked ? HUD.bone : HUD.dim;
-      const txt = locked ? 'LEVEL 0.0° · SOBER' : `LEVEL ${deg.toFixed(1)}°`;
+      const txt = locked ? BRIDGE.theatre.levelLocked : BRIDGE.theatre.level(deg.toFixed(1));
       c.fillText(txt, cx - c.measureText(txt).width / 2, cy + 26);
       c.globalAlpha = 1;
     }
@@ -445,7 +467,7 @@ export class TheatreShot {
         if (!sp.visible) return;
         const k = clamp01((t - this.tWho[Math.min(2, Math.floor(i / 2))] + 0.08) / 0.12);
         const up = i % 2 === 0;
-        callout(c, sp.x, sp.y, 26, sp.x + (cin.portrait ? 24 : 36), sp.y + (up ? -100 : 100), m.label, i === 5 ? 'friendly · helpful · fine' : 'a role, not a self', k, i === 5 ? HUD.blue : HUD.bone);
+        callout(c, sp.x, sp.y, 26, sp.x + (cin.portrait ? 24 : 36), sp.y + (up ? -100 : 100), m.label, i === 5 ? BRIDGE.theatre.friendlyNote : BRIDGE.theatre.maskNote, k, i === 5 ? HUD.blue : HUD.bone);
       });
     }
     c.restore();
