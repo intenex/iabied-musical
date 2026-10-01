@@ -8,6 +8,7 @@ import { flyerUniforms, buildFlyer1903, buildGlider1901, buildRail, type WrightM
 import { duneUniforms, duneMesh, DuneSky, SandDrift, duneH, duneN, shadowCaster, HILL, CREST, type DuneU } from './v2-dunes.ts';
 import { tapeTexture, cardTexture, blueprintTexture, stampTexture, Sheet, canvasTex, type Tape, type CardSpec } from './v2-paper.ts';
 import { Build } from './v2-build.ts';
+import { SHARED, V2 } from '../copy.ts';
 
 /**
  * VERSE 2: KITTY HAWK. Book (Intro): in 1901 Wilbur Wright, fed up with the
@@ -23,7 +24,18 @@ import { Build } from './v2-build.ts';
  *  corridor  a wall of wrong forecasts; the AI jumps light up the timeline; past 2025, fog. HARD CALL: WHEN
  *  prints    blueprints stamped CALLED IN ADVANCE; then the brain: EXISTENCE PROOF · 1.4 KG
  *  build     the brain's lines rise into a datacenter. EASY CALL: SOMEBODY BUILDS IT
+ *
+ * Words on screen (cards, blueprints, the tape, the quote): copy.ts (V2).
+ * Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- tuning (seconds)
+/** each cut leads its line's first word by: tape ("Told"), quote ("Man"), flyer ("Nineteen-oh-three"), corridor ("Nobody"), prints ("But"), build ("Somebody") */
+const CUT_LEAD = { tape: 0.05, quote: 0.06, flyer: 0.04, corridor: 0.05, prints: 0.05, build: 0.05 };
+/** the build's EASY CALL chip starts riffling this long before "does", so it slams home on the word */
+const BUILD_CHIP_LEAD = 0.25;
+/** the base grade (shots set exposure; the build flashes on "does") */
+const GRADE = { bloom: 0.38, vignette: 0.5, contrast: 1.1, grain: 0.05, halation: 0.3 };
 
 // ---------------------------------------------------------------- timing
 interface Times {
@@ -76,12 +88,12 @@ function timesFor(ctx: SectionCtx): Times {
     l6,
     l7,
     l8,
-    cTape: l2[0] - 0.05,
-    cQuote: l3[0] - 0.06,
-    cFlyer: l4[0] - 0.04,
-    cCorr: l5[0] - 0.05,
-    cPrints: l7[0] - 0.05,
-    cBuild: l8[0] - 0.05,
+    cTape: l2[0] - CUT_LEAD.tape,
+    cQuote: l3[0] - CUT_LEAD.quote,
+    cFlyer: l4[0] - CUT_LEAD.flyer,
+    cCorr: l5[0] - CUT_LEAD.corridor,
+    cPrints: l7[0] - CUT_LEAD.prints,
+    cBuild: l8[0] - CUT_LEAD.build,
   };
 }
 type Shot = 'glider' | 'tape' | 'quote' | 'flyer' | 'corridor' | 'prints' | 'build';
@@ -114,13 +126,7 @@ function pickGliderSpot() {
 }
 /** the timeline runs along +x: 1900-2010 compressed on the left, then a year every 0.55 m */
 const yx = (y: number) => (y < 2010 ? -2.6 + ((y - 1900) / 110) * 2.6 : (y - 2010) * 0.75);
-const MILESTONES = [
-  { y: '2012', s: 'IMAGES', x: yx(2012) },
-  { y: '2016', s: 'GO', x: yx(2016) },
-  { y: '2020', s: 'GPT-3', x: yx(2020) },
-  { y: '2022', s: 'CHATGPT', x: yx(2022) },
-  { y: '2024', s: 'REASONING', x: yx(2024) },
-];
+const MILESTONES = V2.milestones.map((m) => ({ ...m, x: yx(Number(m.y)) }));
 const FOG_X = yx(2025.6);
 
 interface World {
@@ -221,14 +227,7 @@ function figureGeometry() {
   return g;
 }
 
-const GENERIC: CardSpec[] = [
-  { subject: 'FLIGHT', asked: 'ASKED 1901', forecast: '1000 YRS', actual: '2' },
-  { subject: 'CHATGPT-LEVEL TALK', asked: 'ASKED 2015', forecast: '30–50 YRS', actual: '7' },
-  { subject: 'THE WHEN', asked: 'ASKED ANY YEAR', forecast: '?? YRS', actual: '?' },
-  { subject: 'BEATS GO CHAMPION', asked: 'ASKED 2014', forecast: '10 YRS', actual: '2' },
-  { subject: 'THE WHEN', asked: 'ASKED AGAIN', forecast: 'SOON', actual: 'LATER' },
-  { subject: 'THE WHEN', asked: 'ASKED AGAIN', forecast: 'NEVER', actual: 'SOONER' },
-];
+const GENERIC: CardSpec[] = V2.cards;
 
 const FIG_POS = new THREE.Vector3();
 /** Wilbur stands on the skyline beside the wreck: march out along a bearing from the glider shot's camera and take the terrain point with the highest elevation angle (so the sky is behind him) */
@@ -280,7 +279,7 @@ async function build(ctx: SectionCtx): Promise<World> {
   const rail = buildRail(fu, 18.3);
   root.add(rail.group);
   // ---- the typed strip
-  const tokens = ['FROM', 'WILBUR', '·', 'TO', 'ORVILLE', '—', '(SIGH)'];
+  const tokens = V2.tape;
   const tape = tapeTexture(tokens);
   const tapeW = 2.4;
   const tapeH = tapeW / 18;
@@ -308,7 +307,7 @@ async function build(ctx: SectionCtx): Promise<World> {
   root.add(tapeMesh);
   // ---- the quote, word by word in the dusk sky
   const qroot = new THREE.Group();
-  const qwords = ['“Man', 'won’t', 'fly', 'for a', 'thousand', 'years”'];
+  const qwords = V2.quote;
   const words = qwords.map((w, i) => text3d(w, { font: 'serifItalic', size: i >= 4 ? 4.6 : 3.4, color: 0xece6d8, intensity: 1.15, anchorX: 'left', anchorY: 'baseline' }));
   for (const w of words) qroot.add(w);
   root.add(qroot);
@@ -431,14 +430,14 @@ async function build(ctx: SectionCtx): Promise<World> {
     return { beam, mat, label, sub };
   });
   const years: Text3D[] = [];
-  for (const yr of [1900, 1950, 2000, 2010, 2014, 2018, 2026, 2028, 2030, 2032]) {
-    const t = text3d(yr > 2025 ? '20??' : String(yr), { font: 'monoMed', size: 0.11, color: 0xb8c8e8, intensity: 1.2, anchorX: 'center', anchorY: 'top', letterSpacing: 0.08 });
+  for (const yr of V2.floorYears) {
+    const t = text3d(yr > 2025 ? V2.future : String(yr), { font: 'monoMed', size: 0.11, color: 0xb8c8e8, intensity: 1.2, anchorX: 'center', anchorY: 'top', letterSpacing: 0.08 });
     t.position.set(yx(yr), 0.004, 0.14);
     t.rotation.set(-Math.PI / 2, 0, 0);
     corr.add(t);
     years.push(t);
   }
-  const nowT = text3d('NOW', { font: 'monoMed', size: 0.13, color: 0xdfe8ff, intensity: 2.0, anchorX: 'center', anchorY: 'top', letterSpacing: 0.12 });
+  const nowT = text3d(V2.now, { font: 'monoMed', size: 0.13, color: 0xdfe8ff, intensity: 2.0, anchorX: 'center', anchorY: 'top', letterSpacing: 0.12 });
   nowT.position.set(yx(2025.2), 0.004, 0.14);
   nowT.rotation.set(-Math.PI / 2, 0, 0);
   corr.add(nowT);
@@ -500,7 +499,7 @@ async function build(ctx: SectionCtx): Promise<World> {
     prints.add(s.mesh);
     return s;
   });
-  const stampTex = stampTexture(['CALLED IN ADVANCE', 'AND BUILT']);
+  const stampTex = stampTexture(V2.printStamp);
   const stamps = [0, 1, 2].map(() => {
     const s = new Sheet(stampTex, 0.62, 0.22, { seg: 2, transparent: true });
     s.u.uEmis.value = 0.25;
@@ -638,11 +637,11 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
   const portrait = cin.portrait;
   const shot = shotAt(T, t);
   const G = cin.grade;
-  G.bloom = 0.38;
-  G.vignette = 0.5;
-  G.contrast = 1.1;
-  G.grain = 0.05;
-  G.halation = 0.3;
+  G.bloom = GRADE.bloom;
+  G.vignette = GRADE.vignette;
+  G.contrast = GRADE.contrast;
+  G.grain = GRADE.grain;
+  G.halation = GRADE.halation;
   cin.scene.background = new THREE.Color(0, 0, 0);
   const outdoors = shot === 'glider' || shot === 'tape' || shot === 'quote' || shot === 'flyer';
   W.dunes.visible = W.sky.mesh.visible = W.sand.mesh.visible = outdoors;
@@ -742,7 +741,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
       if (t >= t0) reveal = Math.max(reveal, w.u0 + (w.u1 - w.u0) * f);
     });
     const win = 0.42;
-    const charU = (W.tape.tape.words[1].u1 - W.tape.tape.words[1].u0) / 6;
+    const charU = (W.tape.tape.words[1].u1 - W.tape.tape.words[1].u0) / W.tape.tokens[1].length;
     const steps = reveal / charU;
     const stepped = (Math.floor(steps) + easeOutExpo(clamp01((steps - Math.floor(steps)) * 3))) * charU;
     const head = Math.max(win * 0.82, stepped + 0.01);
@@ -1054,11 +1053,11 @@ function gauge(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: 
   const ry = y + r + 22;
   mono(c, 11, 500);
   c.fillStyle = HUD.blue;
-  c.fillText('FORECAST · W. WRIGHT, 1901', rx, ry);
+  c.fillText(V2.gauge.label, rx, ry);
   mono(c, 30, 300);
   c.fillStyle = HUD.bone;
   const shownYears = phase === 'quote' ? Math.round(Math.min(1000, v)) : 1000;
-  const txt = `${shownYears.toLocaleString('en-US')} YEARS`;
+  const txt = V2.gauge.years(shownYears.toLocaleString('en-US'));
   c.fillText(txt, rx, ry + 36);
   if (phase === 'flyer' && t >= sky) {
     // struck through, corrected
@@ -1077,11 +1076,11 @@ function gauge(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: 
     c.scale(k2, k2);
     c.fillStyle = HUD.blue;
     c.font = 'italic 460 60px "Fraunces"';
-    c.fillText('2', 0, 0);
+    c.fillText(V2.correction.digit, 0, 0);
     c.restore();
     mono(c, 12, 500);
     c.fillStyle = HUD.bone;
-    c.fillText(typeOn('ACTUAL: 2 YEARS · 12 SECONDS · 120 FEET', t, sky + 0.04, 110), rx, ry + 64);
+    c.fillText(typeOn(V2.correction.actual, t, sky + 0.04, 110), rx, ry + 64);
   }
   c.restore();
 }
@@ -1104,7 +1103,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     c.fillText(typeOn(sub, t, t0 + 0.12, 140), M, top + 18);
     c.restore();
   };
-  if (shot === 'glider' || shot === 'tape' || shot === 'quote') stamp('1901 · KILL DEVIL HILLS, N.C.', 'the glider, after another bad hop', T.D0 + 0.25);
+  if (shot === 'glider' || shot === 'tape' || shot === 'quote') stamp(V2.stamp1901.line, V2.stamp1901.sub, T.D0 + 0.25);
   if (shot === 'glider') {
     // a callout on the wreck; a bracket on the distant figure on "Wilbur"
     const gp = W.glider.group.localToWorld(W.glider.poi.centre.clone());
@@ -1124,14 +1123,14 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       c.lineTo(lx + 24, ly);
       c.stroke();
       mono(c, 13, 500);
-      const tw = c.measureText('1901 GLIDER').width;
+      const tw = c.measureText(V2.glider.label).width;
       c.fillStyle = HUD.bone;
       c.fillRect(lx + 28, ly - 11, tw + 16, 19);
       c.fillStyle = '#05070b';
-      c.fillText('1901 GLIDER', lx + 36, ly + 3.5);
+      c.fillText(V2.glider.label, lx + 36, ly + 3.5);
       mono(c, 11, 400);
       c.fillStyle = HUD.dim;
-      c.fillText('lift: ⅓ of what the tables promised', lx + 36, ly + 24);
+      c.fillText(V2.glider.sub, lx + 36, ly + 24);
       c.restore();
     }
     const fTop = cin.project(W.figure.position.clone().add(v3(0, 2.1, 0)));
@@ -1165,10 +1164,10 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       c.textAlign = leftSide ? 'right' : 'left';
       mono(c, portrait ? 16 : 13, 600);
       c.fillStyle = HUD.blue;
-      c.fillText('WILBUR', lx2, y0 + 12);
+      c.fillText(V2.wilbur.label, lx2, y0 + 12);
       mono(c, portrait ? 14 : 11, 400);
       c.fillStyle = HUD.dim;
-      c.fillText('fed up with the glider', lx2, y0 + (portrait ? 32 : 28));
+      c.fillText(V2.wilbur.sub, lx2, y0 + (portrait ? 32 : 28));
       c.restore();
     }
   }
@@ -1178,7 +1177,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     gauge(c, gx, gy, portrait ? 70 : 84, t, T, smooth(seg(t, T.cQuote + 0.2, T.cQuote + 0.6)), 'quote');
   }
   if (shot === 'flyer') {
-    stamp('17 DEC 1903 · KITTY HAWK, N.C.', 'first powered flight · 10:35 am · 27 mph wind', T.cFlyer + 0.05);
+    stamp(V2.stamp1903.line, V2.stamp1903.sub, T.cFlyer + 0.05);
     const gx = portrait ? 140 : cin.W - 330;
     const gy = portrait ? cin.H * 0.64 : cin.H * 0.52;
     gauge(c, gx, gy, portrait ? 70 : 84, t, T, 1, 'flyer');
@@ -1204,9 +1203,9 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
         c.restore();
       };
       void fs;
-      lab(W.flyer.poi.elevator, 'ELEVATOR', 30, -60);
-      lab(W.flyer.poi.propL, 'TWIN PROPELLERS', -30, -70);
-      lab(W.flyer.poi.rudder, 'RUDDERS', -40, -40);
+      lab(W.flyer.poi.elevator, V2.parts.elevator, 30, -60);
+      lab(W.flyer.poi.propL, V2.parts.props, -30, -70);
+      lab(W.flyer.poi.rudder, V2.parts.rudders, -40, -40);
     }
   }
   if (shot === 'corridor') {
@@ -1216,10 +1215,10 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     c.save();
     mono(c, 11, 500);
     c.fillStyle = HUD.faint;
-    c.fillText('AI CAPABILITY JUMPS · NOT ONE CALLED ON TIME', M, top);
+    c.fillText(V2.corridorTitle, M, top);
     c.restore();
     const fogT = wf[3] ?? wf[0] + 0.5;
-    if (t >= fogT - 0.05) verdict(cin, M, cin.H - (portrait ? 190 : 110), 'hard', t, fogT, { sub: 'WHEN: ???', align: 'left', scale: portrait ? 1.0 : 1.1 });
+    if (t >= fogT - 0.05) verdict(cin, M, cin.H - (portrait ? 190 : 110), 'hard', t, fogT, { label: SHARED.chip.hard, sub: V2.whenChip, align: 'left', scale: portrait ? 1.0 : 1.1 });
     void ws;
   }
   if (shot === 'prints') {
@@ -1227,7 +1226,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     c.save();
     mono(c, 11, 500);
     c.fillStyle = HUD.faint;
-    c.fillText('IF PHYSICS ALLOWS IT · CALLED IN ADVANCE', M, top);
+    c.fillText(V2.printsTitle, M, top);
     c.restore();
     // the brain's annotation
     const t0 = ws[5] ?? ws[ws.length - 1];
@@ -1247,14 +1246,14 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       c.lineTo(lx + 30, ly);
       c.stroke();
       mono(c, 15, 500);
-      const tw = c.measureText('EXISTENCE PROOF').width;
+      const tw = c.measureText(V2.proof.label).width;
       c.fillStyle = HUD.bone;
       c.fillRect(lx + 34, ly - 13, tw + 18, 23);
       c.fillStyle = '#05070b';
-      c.fillText('EXISTENCE PROOF', lx + 43, ly + 4);
+      c.fillText(V2.proof.label, lx + 43, ly + 4);
       mono(c, 13, 400);
       c.fillStyle = HUD.bone;
-      c.fillText('1.4 KG · thinking matter is possible', lx + 43, ly + 28);
+      c.fillText(V2.proof.sub, lx + 43, ly + 28);
       c.restore();
     }
   }
@@ -1267,13 +1266,13 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     c.fillStyle = HUD.blue;
     const B = M;
     const yb = cin.H - (portrait ? 150 : 70);
-    c.fillText('RACKS ONLINE', B, yb - 34);
+    c.fillText(V2.racks.label, B, yb - 34);
     mono(c, 30, 300);
     c.fillStyle = HUD.bone;
-    c.fillText(`${Math.floor(W.build.count * k).toLocaleString('en-US')} / ${W.build.count.toLocaleString('en-US')}`, B, yb);
+    c.fillText(V2.racks.count(Math.floor(W.build.count * k).toLocaleString('en-US'), W.build.count.toLocaleString('en-US')), B, yb);
     c.restore();
     // starts riffling just ahead so the cells slam home on "does" (the cut to pre2 comes 0.4 s later)
-    if (t >= does - 0.3) verdict(cin, cin.W - M, yb - 40, 'easy', t, does - 0.25, { label: 'EASY CALL', sub: 'SOMEBODY BUILDS IT', align: 'right', scale: portrait ? 1.0 : 1.1 });
+    if (t >= does - 0.3) verdict(cin, cin.W - M, yb - 40, 'easy', t, does - BUILD_CHIP_LEAD, { label: SHARED.chip.easy, sub: V2.buildChip, align: 'right', scale: portrait ? 1.0 : 1.1 });
   }
 }
 

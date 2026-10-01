@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { V2 } from '../copy.ts';
 
 /**
  * Verse 2's paper: the typed strip (Wilbur to Orville), the forecast cards
@@ -6,6 +7,9 @@ import * as THREE from 'three';
  * called in advance (flight, nuclear energy, the Moon rocket, and the brain:
  * the existence proof), and the stamp. All drawn procedurally on canvases and
  * shown on lit sheets that curl a little and catch the key light.
+ *
+ * Their words come from copy.ts (V2); drawn once at setup. Note: a card's grain
+ * and a blueprint's mottling are seeded by its text length.
  */
 
 const BONE = '#ECE6D8';
@@ -113,7 +117,7 @@ export function cardTexture(s: CardSpec, hero: boolean) {
     c.stroke();
     c.fillStyle = INK;
     c.font = '500 30px "Martian Mono"';
-    c.fillText('FORECAST', 40, 70);
+    c.fillText(V2.card.head, 40, 70);
     c.textAlign = 'right';
     c.fillText(s.asked, 860, 70);
     c.textAlign = 'left';
@@ -146,7 +150,7 @@ export function cardTexture(s: CardSpec, hero: boolean) {
     c.restore();
     c.fillStyle = PENCIL;
     c.font = 'italic 460 34px "Fraunces"';
-    c.fillText('actual', 70 + fw, 515);
+    c.fillText(V2.card.actual, 70 + fw, 515);
   });
 }
 
@@ -225,7 +229,8 @@ function dim(c: CanvasRenderingContext2D, x0: number, y0: number, x1: number, y1
 }
 
 function drawFlyerBP(c: CanvasRenderingContext2D, W: number, H: number) {
-  bpBase(c, W, H, 'FLIGHT', 'WRIGHT FLYER · 1903 · 1:24');
+  const B = V2.blueprints.flight;
+  bpBase(c, W, H, B.title, B.sub);
   c.strokeStyle = BPL;
   c.lineWidth = 2;
   // top view: wings with ribs, canard, rudders, props
@@ -257,7 +262,7 @@ function drawFlyerBP(c: CanvasRenderingContext2D, W: number, H: number) {
     c.stroke();
   }
   c.strokeRect(cx - 16, cy + ch / 2 + 110, 32, 22);
-  dim(c, cx - sp / 2, cy + ch / 2 + 165, cx + sp / 2, cy + ch / 2 + 165, '40 FT 4 IN');
+  dim(c, cx - sp / 2, cy + ch / 2 + 165, cx + sp / 2, cy + ch / 2 + 165, B.span);
   // front view: biplane, struts, droop
   const fy = H * 0.73;
   c.lineWidth = 2;
@@ -284,13 +289,14 @@ function drawFlyerBP(c: CanvasRenderingContext2D, W: number, H: number) {
   }
   c.fillStyle = BPL;
   c.font = '500 18px "Martian Mono"';
-  c.fillText('TOP', cx - sp / 2, cy - ch / 2 - 175);
-  c.fillText('FRONT', cx - sp / 2, fy - 80);
-  c.fillText('12 HP · 2 PROPS · 605 LB', cx + sp / 2 - 250, fy + 110);
+  c.fillText(B.top, cx - sp / 2, cy - ch / 2 - 175);
+  c.fillText(B.front, cx - sp / 2, fy - 80);
+  c.fillText(B.specs, cx + sp / 2 - 250, fy + 110);
 }
 
 function drawNuclearBP(c: CanvasRenderingContext2D, W: number, H: number) {
-  bpBase(c, W, H, 'NUCLEAR ENERGY', 'CHAIN REACTION · 1942–1945');
+  const B = V2.blueprints.nuclear;
+  bpBase(c, W, H, B.title, B.sub);
   c.strokeStyle = BPL;
   c.fillStyle = BPL;
   c.lineWidth = 2;
@@ -336,9 +342,9 @@ function drawNuclearBP(c: CanvasRenderingContext2D, W: number, H: number) {
     c.fill();
   }
   c.font = '500 18px "Martian Mono"';
-  c.fillText('n', 102, y - 18);
-  c.fillText('U-235', 266, y + 92);
-  c.fillText('E = mc²', 610, y - 150);
+  c.fillText(B.neutron, 102, y - 18);
+  c.fillText(B.fuel, 266, y + 92);
+  c.fillText(B.formula, 610, y - 150);
   // a reactor pile in section: graphite blocks, control rods
   const px = W * 0.66;
   const py = H * 0.2;
@@ -355,12 +361,13 @@ function drawNuclearBP(c: CanvasRenderingContext2D, W: number, H: number) {
     c.stroke();
   }
   c.font = '500 16px "Martian Mono"';
-  c.fillText('CONTROL RODS', px, py - 70);
-  c.fillText('GRAPHITE PILE · SECTION A–A', px, py + 340);
+  c.fillText(B.rods, px, py - 70);
+  c.fillText(B.pile, px, py + 340);
 }
 
 function drawMoonBP(c: CanvasRenderingContext2D, W: number, H: number) {
-  bpBase(c, W, H, 'CREWED MOON ROCKET', 'THREE STAGES · 363 FT · 1969');
+  const B = V2.blueprints.moon;
+  bpBase(c, W, H, B.title, B.sub);
   c.strokeStyle = BPL;
   c.fillStyle = BPL;
   c.lineWidth = 2;
@@ -370,10 +377,10 @@ function drawMoonBP(c: CanvasRenderingContext2D, W: number, H: number) {
   const L = 900;
   const R = 52;
   const sec = [
-    [0, 0.36, 'S-IC'],
-    [0.36, 0.63, 'S-II'],
-    [0.63, 0.8, 'S-IVB'],
-    [0.8, 0.88, 'LM · SM'],
+    [0, 0.36, B.stages[0]],
+    [0.36, 0.63, B.stages[1]],
+    [0.63, 0.8, B.stages[2]],
+    [0.8, 0.88, B.stages[3]],
   ] as const;
   for (const [a, b, lab] of sec) {
     const r = a < 0.62 ? R : R * 0.7;
@@ -401,7 +408,7 @@ function drawMoonBP(c: CanvasRenderingContext2D, W: number, H: number) {
     c.lineTo(x0, y + k * 18 + 7);
     c.stroke();
   }
-  dim(c, x0, y - R - 30, x0 + L, y - R - 30, '363 FT');
+  dim(c, x0, y - R - 30, x0 + L, y - R - 30, B.length);
   // the trajectory: Earth to the Moon
   c.lineWidth = 1.5;
   c.beginPath();
@@ -417,8 +424,8 @@ function drawMoonBP(c: CanvasRenderingContext2D, W: number, H: number) {
   c.stroke();
   c.setLineDash([]);
   c.font = '500 16px "Martian Mono"';
-  c.fillText('EARTH', 190, H * 0.78 + 80);
-  c.fillText('MOON', 858, H * 0.72 + 44);
+  c.fillText(B.earth, 190, H * 0.78 + 80);
+  c.fillText(B.moon, 858, H * 0.72 + 44);
 }
 
 /** a human brain in side view (cortex, sulci, cerebellum, stem), and the annotation */
@@ -451,7 +458,8 @@ export function brainOutline(W: number, H: number) {
 }
 
 function drawBrainBP(c: CanvasRenderingContext2D, W: number, H: number) {
-  bpBase(c, W, H, 'THINKING MATTER', 'HOMO SAPIENS · CORTEX · LATERAL VIEW');
+  const B = V2.blueprints.brain;
+  bpBase(c, W, H, B.title, B.sub);
   c.strokeStyle = BPL;
   c.fillStyle = BPL;
   const b = brainOutline(W, H);
@@ -512,9 +520,9 @@ function drawBrainBP(c: CanvasRenderingContext2D, W: number, H: number) {
   c.moveTo(b.cx + b.rx * 0.38, b.cy + b.ry * 0.7);
   c.quadraticCurveTo(b.cx + b.rx * 0.42, b.cy + b.ry * 1.2, b.cx + b.rx * 0.36, b.cy + b.ry * 1.55);
   c.stroke();
-  dim(c, b.cx - b.rx, b.cy - b.ry - 40, b.cx + b.rx * 1.05, b.cy - b.ry - 40, '≈ 17 CM');
+  dim(c, b.cx - b.rx, b.cy - b.ry - 40, b.cx + b.rx * 1.05, b.cy - b.ry - 40, B.length);
   c.font = '500 19px "Martian Mono"';
-  c.fillText('86 BILLION NEURONS · ≈ 20 W', 70, H - 70);
+  c.fillText(B.specs, 70, H - 70);
 }
 
 export type BPKind = 'flight' | 'nuclear' | 'moon' | 'brain';
