@@ -53,6 +53,8 @@ export interface PacketText {
   sub?: string;
   /** fine-print lines on the back panel */
   back?: string[];
+  /** the tiny word printed by the tear line (default 'TEAR') */
+  tear?: string;
 }
 
 const PK = { w: 0.07, h: 0.05, puff: 0.0042, band: 0.0055, tearAt: 0.0175 };
@@ -145,7 +147,7 @@ export class SweetenerPacket {
         c.fillStyle = 'rgba(27,20,32,0.55)';
         c.font = `500 30px ${CF.mono}`;
         c.textAlign = 'left';
-        c.fillText('TEAR', 34, ty - 14);
+        c.fillText(tx.tear ?? 'TEAR', 34, ty - 14);
         // white rounded panel
         const px = w * 0.08;
         const py = h * 0.27;
