@@ -429,13 +429,22 @@ export function brainOutline(W: number, H: number) {
   const cy = H * 0.44;
   const rx = W * 0.3;
   const ry = H * 0.28;
-  for (let k = 0; k < 120; k++) {
-    const a = (k / 120) * Math.PI * 2;
-    let r = 1 + 0.06 * Math.sin(3 * a + 0.6) + 0.03 * Math.sin(7 * a);
+  const g = (a: number, c: number, w: number) => {
+    let d = a - c;
+    d = Math.atan2(Math.sin(d), Math.cos(d));
+    return Math.exp(-(d * d) / w);
+  };
+  for (let k = 0; k < 240; k++) {
+    const a = (k / 240) * Math.PI * 2;
+    // lateral view, frontal lobe to the left, occipital to the right (canvas y points down):
+    // a domed crown, a temporal lobe bulging low at the front with the lateral-sulcus notch above it,
+    // a tucked-in base where the cerebellum sits, and small gyral bumps along the rim
+    let r = 1 + 0.05 * Math.sin(3 * a + 0.6) + 0.025 * Math.sin(7 * a);
+    r += 0.09 * g(a, 2.35, 0.09) - 0.085 * g(a, 2.9, 0.012) + 0.05 * g(a, 3.6, 0.12) - 0.07 * g(a, 1.1, 0.06);
+    r += 0.012 * Math.sin(a * 29.0) + 0.008 * Math.sin(a * 47.0 + 1.3);
     let y = Math.sin(a);
     if (y > 0) y *= 0.78 + 0.1 * Math.cos(a); // flatter base
     const x = Math.cos(a) * (1 + (Math.cos(a) > 0 ? 0.05 : 0));
-    r *= 1;
     pts.push([cx + x * rx * r, cy + y * ry * r]);
   }
   return { pts, cx, cy, rx, ry };

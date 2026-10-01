@@ -17,6 +17,8 @@ const fr = (x: number) => x - Math.floor(x);
 
 /** the big hill's height scale (1 at Kill Devil Hill in 1901; lower for the level ground of 1903) */
 export const HILL = { k: 1 };
+/** one placeable dune crest (x, z, height, radius): where Wilbur stands against the sky */
+export const CREST = { x: 999, z: 999, h: 0, r: 1 };
 /** the big hill sits to the north-west; transverse dunes march across the wind (+x) */
 export function duneH(x: number, z: number) {
   let h = 0;
@@ -29,6 +31,11 @@ export function duneH(x: number, z: number) {
   const prof = ss(0, 0.82, saw) * (1 - ss(0.82, 1.0, saw));
   h += 2.4 * prof * (0.6 + 0.4 * Math.sin(z * 0.05 + 2.0));
   h += 0.8 * Math.sin(x * 0.05 + 0.3) * Math.sin(z * 0.043 - 1.1) + 0.3 * Math.sin(x * 0.13 - z * 0.07);
+  {
+    const dx = (x - CREST.x) / CREST.r;
+    const dz = (z - CREST.z) / (CREST.r * 1.8);
+    h += CREST.h * Math.exp(-(dx * dx + dz * dz));
+  }
   // the level ground where the rail is laid: a corridor along +x from the origin
   const sx = Math.max(-6, Math.min(40, x));
   const r = Math.hypot(x - sx, z);
@@ -43,6 +50,7 @@ export function duneN(x: number, z: number) {
 
 const DUNE_GLSL = /* glsl */ `
 uniform float uHill;
+uniform vec4 uCrest;
 float duneH(vec2 p){
   float h = 0.0;
   vec2 q = vec2((p.x + 40.0) / 55.0, (p.y + 95.0) / 40.0);
@@ -53,6 +61,8 @@ float duneH(vec2 p){
   float prof = smoothstep(0.0, 0.82, saw) * (1.0 - smoothstep(0.82, 1.0, saw));
   h += 2.4 * prof * (0.6 + 0.4 * sin(p.y * 0.05 + 2.0));
   h += 0.8 * sin(p.x * 0.05 + 0.3) * sin(p.y * 0.043 - 1.1) + 0.3 * sin(p.x * 0.13 - p.y * 0.07);
+  vec2 cq = (p - uCrest.xy) / vec2(uCrest.w, uCrest.w * 1.8);
+  h += uCrest.z * exp(-dot(cq, cq));
   float sx = clamp(p.x, -6.0, 40.0);
   float r = length(vec2(p.x - sx, p.y));
   return h * (0.06 + 0.94 * smoothstep(9.0, 34.0, r));
@@ -80,6 +90,7 @@ export function duneUniforms() {
     uSkid1: { value: new THREE.Vector4(999, 999, 999, 999) },
     uSkidAmt: { value: 0 },
     uHill: { value: 1 },
+    uCrest: { value: new THREE.Vector4(999, 999, 0, 1) },
   };
 }
 export type DuneU = ReturnType<typeof duneUniforms>;
@@ -263,6 +274,7 @@ export class SandDrift {
         uCol: { value: new THREE.Color(0.9, 0.85, 0.75) },
         uLift: { value: 0.6 },
         uHill: { value: 1 },
+        uCrest: { value: new THREE.Vector4(999, 999, 0, 1) },
       },
       vertexShader: /* glsl */ `
         ${DUNE_GLSL}

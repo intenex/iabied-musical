@@ -35,6 +35,8 @@ export function flyerUniforms() {
     uTime: { value: 0 },
     uFade: { value: 1 },
     uBlue: { value: 0 },
+    /** 0 engraved bone, 1 real materials: varnished spruce, off-white muslin with a sheen */
+    uReal: { value: 0 },
   };
 }
 export type FlyerU = ReturnType<typeof flyerUniforms>;
@@ -58,7 +60,7 @@ export function flyerMaterial(U: FlyerU, kind: Kind) {
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uKey, uKeyCol, uRim, uAmb, uFog;
-      uniform float uKeyI, uRimI, uFogD, uBack, uTime, uFade, uBlue;
+      uniform float uKeyI, uRimI, uFogD, uBack, uTime, uFade, uBlue, uReal;
       varying vec3 vW; varying vec3 vN; varying vec3 vO; varying vec3 vGrain; varying vec3 vCloth;
       float lines(float f, float w){
         float fw = max(fwidth(f), 1e-5);
@@ -82,6 +84,15 @@ export function flyerMaterial(U: FlyerU, kind: Kind) {
           vec3 wood = vec3(0.86, 0.8, 0.68);
           col = mix(wood * 0.025, wood * (0.06 + 1.2 * dif) * uKeyCol * uKeyI, L);
           col += uAmb * 0.6 + uRim * rim * uRimI * 0.6;
+          if(uReal > 0.0){
+            // varnished spruce: warm albedo, darker grain, a soft varnish highlight
+            vec3 spruce = vec3(0.7, 0.47, 0.26);
+            vec3 light = uAmb * 1.8 + uKeyCol * (0.04 + 1.0 * dif) * uKeyI;
+            vec3 real = spruce * light * (0.72 + 0.28 * (1.0 - L));
+            real += uKeyCol * pow(max(dot(reflect(-v, n), uKey), 0.0), 16.0) * 0.14 * uKeyI;
+            real += uRim * rim * uRimI * 0.5;
+            col = mix(col, real, uReal);
+          }
         #elif KIND == 1
           // muslin, engraved: lines run along the chord (parallel to the ribs) with an octave LOD so they stay
           // ~6 px apart at any distance; every rib is a bolder line; light through the fabric from behind
@@ -99,6 +110,21 @@ export function flyerMaterial(U: FlyerU, kind: Kind) {
           float tr = max(-ndl, 0.0) * uBack;
           col += cloth * uKeyCol * tr * (0.5 - 0.42 * rib) * (0.35 + 0.65 * L);
           col += uAmb * (0.35 + 0.65 * L) + uRim * rim * uRimI * 0.4;
+          if(uReal > 0.0){
+            // real muslin: off-white, a faint weave, a soft sheen, warm sun glowing through with the ribs in silhouette
+            float ribR = lines(vCloth.y / vCloth.z, 0.11) * (1.0 - smoothstep(0.25, 0.6, fwidth(vCloth.y / vCloth.z)));
+            float weave = 0.5 + 0.5 * sin(vCloth.x * 900.0) * sin(vCloth.y * 900.0);
+            vec3 c2 = vec3(0.95, 0.91, 0.82);
+            vec3 real = c2 * (uAmb * 1.6 + uKeyCol * (0.1 + 0.9 * dif) * uKeyI) * (0.95 + 0.05 * weave);
+            real = mix(real, real * 0.7, ribR * 0.45);
+            real += uKeyCol * pow(max(dot(reflect(-v, n), uKey), 0.0), 7.0) * 0.16 * uKeyI;
+            // light through the cloth: stronger looking toward the sun (forward scatter)
+            float fwdS = pow(max(dot(-v, uKey), 0.0), 3.0);
+            float trR = min(1.1, max(-ndl, 0.0) * uBack * (0.55 + 1.6 * fwdS));
+            real += vec3(1.0, 0.82, 0.56) * uKeyCol * trR * (0.7 - 0.64 * ribR) * (0.92 + 0.08 * weave);
+            real += uRim * rim * uRimI * 0.3;
+            col = mix(col, real, uReal);
+          }
           col = mix(col, vec3(0.25, 0.5, 1.0) * (0.4 + 0.6 * L) * 0.6, uBlue);
         #elif KIND == 2
           // metal: dark with a hard highlight

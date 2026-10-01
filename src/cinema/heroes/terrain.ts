@@ -1019,6 +1019,8 @@ export function terrainMaterial(ws: Watershed, fog: FogU) {
       uCI: { value: 0.12 },
       uLineDen: { value: 0.19 },
       uShadowAmt: { value: 1 },
+      uBaseLit: { value: 0 },
+      uSkyFill: { value: new THREE.Color(0, 0, 0) },
       uExpose: { value: 1 },
       uWaveC: { value: new THREE.Vector2() },
       uWaveR: { value: -10 },
@@ -1037,8 +1039,8 @@ export function terrainMaterial(ws: Watershed, fog: FogU) {
     fragmentShader: /* glsl */ `
       ${WS_GLSL}
       ${FOG_GLSL}
-      uniform vec3 uKey, uKeyCol, uLine, uBase, uCher;
-      uniform float uKeyI, uAmb, uSpill, uCI, uLineDen, uShadowAmt, uExpose, uWaveR, uWaveAmt, uTime;
+      uniform vec3 uKey, uKeyCol, uLine, uBase, uCher, uSkyFill;
+      uniform float uKeyI, uAmb, uSpill, uCI, uLineDen, uShadowAmt, uExpose, uWaveR, uWaveAmt, uTime, uBaseLit;
       uniform vec2 uWaveC;
       varying vec3 vW;
       // an engraved line family: width follows the light, constant AA, fades to its mean tone when crowded
@@ -1077,6 +1079,8 @@ export function terrainMaterial(ws: Watershed, fog: FogU) {
         // the sea line: a bright shoreline where the land meets the water
         float shore = exp(-abs(h) * 14.0) * step(-0.05, h);
         vec3 col = uBase * (0.3 + 0.7 * dif);
+        // daylight: sunlit stone between the lines, and cool sky fill in the shade
+        col += uLine * uKeyCol * lit * uBaseLit + uSkyFill * (0.4 + 0.6 * n.y) * (1.0 - 0.6 * lit);
         float ao = 0.45 + 0.55 * smoothstep(0.0, 3.5, hr.y);
         vec3 ink = (uLine * uKeyCol * (0.006 + 1.05 * pow(lit, 1.4)) + uLine * uAmb * (0.5 + 0.5 * n.y)) * ao;
         col = mix(col, ink, clamp(L, 0.0, 1.0));

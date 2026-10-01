@@ -21,7 +21,7 @@ import { verdict } from '../../../kit/verdict.ts';
 import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { Dust } from '../../../dust.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
-import { FoldPaper, paperTexture } from './pre-map.ts';
+import { FoldPaper, paperTexture, stampTexture } from './pre-map.ts';
 
 /**
  * PRE-CHORUS: THE WATERSHED (pre1 by day, pre2 the same land by night).
@@ -313,7 +313,7 @@ async function build(ctx: SectionCtx): Promise<World> {
   root.add(dust.points);
 
   // ---- the map
-  const paper = new FoldPaper(paperTexture(night ? 'roadmap' : 'map'), 1.0, 0.667);
+  const paper = new FoldPaper(paperTexture(night ? 'roadmap' : 'map', ws), 1.0, 0.667, 96, 64, stampTexture('NOT REQUIRED'));
   root.add(paper.mesh);
 
   // ---- the dive: down a long river on the south side, on into the sea
@@ -392,19 +392,22 @@ function look(ctx: SectionCtx, W: World, t: number) {
   const su = W.sky.mat.uniforms;
   F.uFogT.value = t;
   if (!W.night) {
-    F.uFogCol.value.setRGB(0.021, 0.022, 0.025);
-    F.uFogSun.value.setRGB(0.05, 0.045, 0.038);
-    F.uFogA.value = 0.022;
-    F.uFogH.value = 4.0;
-    F.uSeaFogCol.value.setRGB(0.03, 0.08, 0.26);
-    F.uSeaFog.value = 0.45;
-    su.uZen.value.setRGB(0.004, 0.005, 0.008);
-    su.uHor.value.setRGB(0.04, 0.042, 0.046);
-    su.uSunI.value = 0.6;
+    // dawn: cool pale sky, low sun on the ridges, mist pooled in the valleys
+    F.uFogCol.value.setRGB(0.24, 0.28, 0.34);
+    F.uFogSun.value.setRGB(0.42, 0.3, 0.17);
+    F.uFogA.value = 0.032;
+    F.uFogH.value = 2.6;
+    F.uSeaFogCol.value.setRGB(0.04, 0.1, 0.26);
+    F.uSeaFog.value = 0.35;
+    su.uZen.value.setRGB(0.06, 0.1, 0.19);
+    su.uHor.value.setRGB(0.42, 0.43, 0.46);
+    su.uSunI.value = 1.6;
     su.uStars.value = 0;
-    setAll(W, 'uKeyI', 1.15);
-    setAll(W, 'uAmb', 0.015);
-    setAll(W, 'uSpill', 0.55);
+    setAll(W, 'uKeyI', 1.3);
+    setAll(W, 'uAmb', 0.05);
+    setAll(W, 'uSpill', 0.5);
+    setAll(W, 'uBaseLit', 0.09);
+    for (const m of W.tmats) m.uniforms.uSkyFill.value.setRGB(0.012, 0.018, 0.032);
   } else {
     F.uFogCol.value.setRGB(0.006, 0.008, 0.015);
     F.uFogSun.value.setRGB(0.008, 0.01, 0.016);
@@ -419,11 +422,13 @@ function look(ctx: SectionCtx, W: World, t: number) {
     setAll(W, 'uKeyI', 0.32);
     setAll(W, 'uAmb', 0.012);
     setAll(W, 'uSpill', 2.0);
+    setAll(W, 'uBaseLit', 0);
+    for (const m of W.tmats) m.uniforms.uSkyFill.value.setRGB(0, 0, 0);
   }
   su.uTime.value = t;
   for (const m of W.tmats) {
     m.uniforms.uTime.value = t;
-    m.uniforms.uKeyCol.value.setRGB(...((W.night ? [0.7, 0.8, 1.0] : [1.0, 0.96, 0.9]) as [number, number, number]));
+    m.uniforms.uKeyCol.value.setRGB(...((W.night ? [0.7, 0.8, 1.0] : [1.0, 0.9, 0.76]) as [number, number, number]));
   }
 }
 
@@ -443,7 +448,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
   G.contrast = 1.12;
   G.grain = 0.05;
   G.halation = 0.3;
-  G.lift = [0.0008, 0.001, 0.0018];
+  G.lift = W.night ? [0.0008, 0.001, 0.0018] : [0.002, 0.0026, 0.0036];
   cin.scene.background = new THREE.Color(0, 0, 0);
 
   const fov0 = portrait ? 62 : 38;
@@ -456,7 +461,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
   su.uSeaI.value = W.night ? 1.0 : 0.75;
   su.uFlare.value = 0;
   su.uRings.value = W.night ? 1 : 0;
-  su.uSky.value.setRGB(...((W.night ? [0.01, 0.015, 0.03] : [0.06, 0.07, 0.085]) as [number, number, number]));
+  su.uSky.value.setRGB(...((W.night ? [0.01, 0.015, 0.03] : [0.3, 0.33, 0.38]) as [number, number, number]));
   for (const m of [rm, lm, D.splitMat]) {
     m.uniforms.uTime.value = t;
     m.uniforms.uFront.value = -100;
@@ -555,7 +560,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
       su2.uHeadGlow.value = 1;
       su2.uWidth.value = 0.01;
       su2.uLift.value = 0.006;
-      su2.uAmt.value = W.night ? 1.5 : 1.15;
+      su2.uAmt.value = W.night ? 1.5 : 2.4;
       su2.uPx.value = pxA(fov0) * 1.0;
       su2.uFogK.value = 1.0;
       su2.uPulseAmt.value = 0.25;
@@ -564,7 +569,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
 
   if (shot === 'ridge') {
     // inside a cloud on the crest: nothing beyond a few metres
-    F.uDeckA.value = W.night ? 0.5 : 0.55;
+    F.uDeckA.value = W.night ? 0.5 : 0.36;
     F.uDeckY.value = P.y - 1.7;
     F.uDeckW.value = 1.6;
     F.uDeckN.value = 0.25;
@@ -606,7 +611,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
     aperture = lerp(0.012, 0.0, e);
     // the cloud cap stays on the ridge as we rise out of it
     // the cloud sea settles into the valleys as we rise
-    F.uDeckA.value = lerp(0.55, 0.16, e);
+    F.uDeckA.value = lerp(W.night ? 0.5 : 0.36, 0.16, e);
     F.uDeckY.value = lerp(P.y - 1.7, 4.0, e);
     F.uDeckW.value = lerp(1.6, 1.4, e);
     F.uDeckN.value = lerp(0.25, 1.0, e);
@@ -632,10 +637,14 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
     pos = v3(SEA_C.x + Math.cos(a) * R, 21 - 2 * k, SEA_C.z + Math.sin(a) * R);
     tgt = v3(SEA_C.x - 4, 0, SEA_C.z - 4);
     fov = portrait ? 64 : 40;
-    focus = pos.distanceTo(tgt);
-    aperture = 0.004;
+    // focus holds on the map, then racks out to the watershed as the wind takes it
+    const PS = paperState(T, t);
+    const rack = smooth(seg(t, PS.tGo, PS.tGo + 0.32));
+    const dPaper = lerp(3.2, 1.55, PS.kIn) - lerp(0, 0.33, PS.kOpen) - 0.07;
+    focus = lerp(dPaper, pos.distanceTo(tgt), PS.visible ? rack : 1);
+    aperture = lerp(0.012, 0.004, rack);
     su.uFlare.value = 0.5;
-    pos.add(shake(t, 0.01, 6));
+    pos.add(shake(t, 0.006 + 0.012 * hit(t, T.map, 0.08), 6));
     roll = 0.015;
   } else {
     // the dive: down one river, fast, into the light
@@ -657,6 +666,11 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
     focus = 14;
     aperture = 0.008;
     roll = 0.08 * Math.sin((t - T.cDive) * 1.7) * (1 - k * 0.5);
+    if (!W.night) {
+      F.uFogA.value = 0.016;
+      F.uFogH.value = 2.0;
+      F.uDeckA.value = 0.05;
+    }
     pos.add(shake(t, 0.015 + 0.03 * k, 7));
     // light rushes down the rivers ahead of us; the sea fills with light on "know"
     for (const m of [rm, lm]) {
@@ -719,43 +733,68 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
   if (shot === 'map') posePaper(ctx, W, T, t);
 }
 
+/** the map's choreography (camera space): in folded, unfolds toward the lens, stamped on "map", snatched by the wind */
+function paperState(T: Times, t: number) {
+  const tIn = T.cMap - 0.12;
+  const tOpen0 = (T.l3[1] ?? T.cMap + 0.4) - 0.12;
+  const tOpen1 = (T.l3[2] ?? T.map - 0.4) + 0.05;
+  const tGo = T.map + 0.07;
+  const kIn = easeOutExpo(seg(t, tIn, tOpen0 + 0.1));
+  const kOpen = easeInOutCubic(seg(t, tOpen0, tOpen1));
+  const away = Math.max(0, t - tGo);
+  return { tIn, tOpen0, tOpen1, tGo, kIn, kOpen, away, visible: t > tIn && away < 0.75 };
+}
+
 function posePaper(ctx: SectionCtx, W: World, T: Times, t: number) {
   const cam = ctx.cin.camera;
   const portrait = ctx.cin.portrait;
-  const t0 = T.cMap - 0.2;
-  const k = seg(t, t0, T.map + 0.05);
-  if (t < t0 || t > T.map + 0.6) return;
+  const S = paperState(T, t);
+  if (!S.visible) return;
   W.paper.mesh.visible = true;
   const right = v3(1, 0, 0).applyQuaternion(cam.quaternion);
   const up = v3(0, 1, 0).applyQuaternion(cam.quaternion);
   const fwd = v3(0, 0, -1).applyQuaternion(cam.quaternion);
-  const d = 1.9;
-  const halfW = Math.tan(THREE.MathUtils.degToRad(ctx.cin.lens.fov) / 2) * d * cam.aspect;
-  // drift in from the left, tumbling; snatched away up and out on "map"
-  const away = Math.max(0, t - T.map);
-  const ex = (portrait ? lerp(-1.7, -0.05, easeInOutCubic(k)) : lerp(-1.35, 0.35, easeInOutCubic(k))) + away * away * 9 + away * 1.5;
-  const ey = (portrait ? -0.25 : -0.12) + 0.12 * Math.sin(k * 5) + away * away * 5;
-  const ez = d + away * 3;
-  const p = cam.position.clone().addScaledVector(right, ex * halfW).addScaledVector(up, ey * halfW * (portrait ? 0.6 : 1)).addScaledVector(fwd, ez);
+  const { kIn, kOpen, away } = S;
+  const settle = smooth(seg(t, S.tOpen1, T.map));
+  const thunk = hit(t, T.map, 0.06);
+  // camera-space position: from low-left and far, to the middle of the frame, close
+  let x = lerp(-0.95, -0.12, kIn) + lerp(0, portrait ? 0.12 : 0.14, kOpen);
+  let y = lerp(-0.75, -0.16, kIn) + lerp(0, 0.1, kOpen) + (portrait ? -0.02 : 0);
+  let z = lerp(3.2, 1.55, kIn) - lerp(0, 0.33, kOpen) - 0.07 * settle + 0.05 * thunk;
+  // the wind: up and to the right, past the lens
+  x += away * away * 6.5 + away * 1.2;
+  y += away * away * 3.2 + away * 0.4;
+  z -= away * 1.6;
+  const p = cam.position.clone().addScaledVector(right, x).addScaledVector(up, y).addScaledVector(fwd, z);
   W.paper.mesh.position.copy(p);
-  // tumble: face the lens through the middle of the line, then cartwheel away
+  // orientation: tumbling on the way in, squaring up to the lens as it opens, cartwheeling away
   const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(cam.position, p, up));
-  const calm = 1 - 0.7 * Math.exp(-Math.pow((k - 0.62) / 0.25, 2));
+  const wild = (1 - kOpen) * (1 - 0.5 * kIn);
   const tumble = new THREE.Euler(
-    (0.45 * Math.sin(t * 1.7) - 0.2) * calm + away * 9,
-    (0.8 * Math.sin(t * 1.1 + 1) * (1 - k * 0.6) + (1 - k) * 1.4) * calm + away * 4,
-    0.3 * Math.sin(t * 1.3) * calm + away * 6,
+    -0.18 + wild * (0.9 * Math.sin(t * 2.1) + 0.6) + 0.06 * Math.sin(t * 1.3) * (1 - settle) - 0.04 * thunk + away * away * 14,
+    0.1 + wild * (1.3 * Math.sin(t * 1.6 + 1.0) + 0.9) + away * 5,
+    0.05 + wild * 0.7 * Math.sin(t * 1.2) + away * away * 9,
   );
   q.multiply(new THREE.Quaternion().setFromEuler(tumble));
   W.paper.mesh.quaternion.copy(q);
-  const sc = portrait ? 0.62 : 0.85;
-  W.paper.mesh.scale.setScalar(sc);
-  W.paper.pose({ fold: 0.35 + 0.15 * Math.sin(t * 3.1) + away * 0.8, half: 0.3 + 0.25 * Math.sin(t * 2.2), flutter: 1 + away * 2, time: t });
+  W.paper.mesh.scale.setScalar(portrait ? 0.66 : 0.82);
+  W.paper.pose({
+    fold: Math.min(1, lerp(1, 0.05, kOpen) + away * 1.4),
+    half: lerp(2.75, 0, easeInOutCubic(seg(t, S.tOpen0, S.tOpen1 - 0.15))) + away * 1.2,
+    flutter: lerp(0.6, 0.35, settle) + away * 3,
+    time: t,
+  });
   const pu = W.paper.mat.uniforms;
-  pu.uKey.value.copy(up).multiplyScalar(0.7).addScaledVector(right, -0.5).addScaledVector(fwd, -0.6).normalize();
-  pu.uKeyI.value = W.night ? 0.45 : 0.82;
-  pu.uAmb.value.setRGB(...((W.night ? [0.03, 0.05, 0.1] : [0.05, 0.06, 0.08]) as [number, number, number]));
+  // lit from the camera side (upper left), a little light through the sheet
+  pu.uKey.value.copy(up).multiplyScalar(0.55).addScaledVector(right, -0.45).addScaledVector(fwd, -0.75).normalize();
+  pu.uKeyI.value = W.night ? 0.78 : 0.8;
+  pu.uKeyCol.value.setRGB(...((W.night ? [0.82, 0.88, 1.0] : [1.0, 0.95, 0.86]) as [number, number, number]));
+  pu.uAmb.value.setRGB(...((W.night ? [0.04, 0.06, 0.11] : [0.05, 0.055, 0.065]) as [number, number, number]));
   pu.uFade.value = 1;
+  // the stamp thunks on with "map"
+  const ks = seg(t, T.map - 0.01, T.map + 0.04);
+  pu.uStamp.value = ks;
+  pu.uStampXf.value.set(W.night ? 0.4 : 0.62, W.night ? 0.13 : 0.27, 0.46 * (1 + 0.25 * (1 - ks)), 0.18);
 }
 
 // ---------------------------------------------------------------- HUD
@@ -790,7 +829,8 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       const len = Math.min(h.s[h.s.length - 1], 2.2);
       c.save();
       c.globalAlpha = life * 0.85;
-      c.strokeStyle = HUD.bone;
+      const inkC = W.night ? HUD.bone : '#1B2233';
+      c.strokeStyle = inkC;
       c.lineWidth = 1.3;
       c.setLineDash([6, 6]);
       c.lineDashOffset = -t * 40;
@@ -807,8 +847,8 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       c.stroke();
       c.setLineDash([]);
       if (last) {
-        mono(c, 12, 500);
-        c.fillStyle = HUD.bone;
+        mono(c, cin.portrait ? 16 : 13, 600);
+        c.fillStyle = inkC;
         c.fillText(`${W.night ? ROUTES[i] ?? 'ROUTE' : 'ROUTE ' + String.fromCharCode(65 + i)} ?`, last.x + 8, last.y + 4);
       }
       c.restore();
@@ -937,62 +977,6 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     }
   }
 
-  if (shot === 'map' && W.paper.mesh.visible) {
-    const a = smooth(seg(t, T.cMap, T.cMap + 0.3)) * (1 - seg(t, T.map, T.map + 0.25));
-    const m = W.paper.mesh;
-    m.updateMatrixWorld(true);
-    let x0 = Infinity;
-    let y0 = Infinity;
-    let x1 = -Infinity;
-    let y1 = -Infinity;
-    for (const [u, v] of [
-      [-0.5, -0.5],
-      [0.5, -0.5],
-      [-0.5, 0.5],
-      [0.5, 0.5],
-      [0, 0.5],
-      [0, -0.5],
-    ]) {
-      const q = cin.project(v3(u * W.paper.w, v * W.paper.h, 0).applyMatrix4(m.matrixWorld));
-      x0 = Math.min(x0, q.x);
-      y0 = Math.min(y0, q.y);
-      x1 = Math.max(x1, q.x);
-      y1 = Math.max(y1, q.y);
-    }
-    if (a > 0.01 && x1 > 0 && x0 < cin.W) {
-      const pad = 16;
-      x0 -= pad;
-      y0 -= pad;
-      x1 += pad;
-      y1 += pad;
-      c.save();
-      c.globalAlpha = a;
-      c.strokeStyle = HUD.bone;
-      c.lineWidth = 1.1;
-      const L = 18;
-      for (const [px, py, sx, sy] of [
-        [x0, y0, 1, 1],
-        [x1, y0, -1, 1],
-        [x0, y1, 1, -1],
-        [x1, y1, -1, -1],
-      ]) {
-        c.beginPath();
-        c.moveTo(px, py + sy * L);
-        c.lineTo(px, py);
-        c.lineTo(px + sx * L, py);
-        c.stroke();
-      }
-      mono(c, 12, 500);
-      c.fillStyle = HUD.bone;
-      const tag = W.night ? 'ROADMAP' : 'MAP';
-      c.fillText(tag, x0, y0 - 10);
-      const tw = c.measureText(tag + ' ').width;
-      c.fillStyle = HUD.dim;
-      c.fillText('· NOT REQUIRED', x0 + tw, y0 - 10);
-      c.restore();
-    }
-  }
-
   if (shot === 'dive') {
     const k = seg(t, T.cDive, T.know);
     const a = smooth(seg(t, T.cDive, T.cDive + 0.2)) * A;
@@ -1027,7 +1011,10 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       const p2 = pathAt(r.p, r.s, s);
       const q = cin.project(v3(p2.x, W.ws.height(p2.x, p2.y) + 0.3, p2.y));
       if (!q.visible || q.x < -50 || q.x > cin.W + 50) return;
-      const a = (shot === 'crane' ? smooth(seg(t, T.cCrane + 0.1 + i * 0.07, T.cCrane + 0.5 + i * 0.07)) : 1) * A;
+      // tags step aside while the roadmap is up
+      const PS = paperState(T, t);
+      const paperUp = shot === 'map' ? smooth(seg(t, PS.tIn, PS.tOpen0)) * (1 - smooth(seg(t, PS.tGo, PS.tGo + 0.35))) : 0;
+      const a = (shot === 'crane' ? smooth(seg(t, T.cCrane + 0.1 + i * 0.07, T.cCrane + 0.5 + i * 0.07)) : 1) * A * (1 - paperUp);
       if (a <= 0.01) return;
       c.save();
       c.globalAlpha = a;
@@ -1103,9 +1090,12 @@ const section: CinemaSection = {
     const portrait = ctx.cin.portrait;
     if (!T) return { place: 'high' };
     const white = clamp01(seg(t, T.know - 0.05, T.know + 0.3));
+    const s = shotAt(T, t);
+    // dawn (pre1): dark ink on the pale mist of the ridge and the dive; night theme over the mountain band
+    const pale = !worlds.get(ctx.id)?.night && (s === 'ridge' || s === 'dive');
     return {
       place: portrait ? 0.15 : 0.14,
-      theme: white > 0.5 ? 'paper' : 'night',
+      theme: white > 0.5 || pale ? 'paper' : 'night',
       scale: portrait ? 1.05 : 1.12,
     };
   },

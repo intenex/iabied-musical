@@ -5,7 +5,7 @@ import { verdict } from '../../../kit/verdict.ts';
 import { text3d, whenSynced, type Text3D } from '../../../kit/text3d.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, hit, shake, lerp, clamp01, hash } from '../../../kit/anim.ts';
 import { flyerUniforms, buildFlyer1903, buildGlider1901, buildRail, type WrightMachine, type FlyerU } from '../../../heroes/flyer.ts';
-import { duneUniforms, duneMesh, DuneSky, SandDrift, duneH, duneN, shadowCaster, HILL, type DuneU } from './v2-dunes.ts';
+import { duneUniforms, duneMesh, DuneSky, SandDrift, duneH, duneN, shadowCaster, HILL, CREST, type DuneU } from './v2-dunes.ts';
 import { tapeTexture, cardTexture, blueprintTexture, stampTexture, Sheet, canvasTex, type Tape, type CardSpec } from './v2-paper.ts';
 import { Build } from './v2-build.ts';
 
@@ -197,12 +197,18 @@ function railGlowMaterial() {
 }
 
 function figureGeometry() {
+  // a man in a coat and flat cap, hands at his sides, legs apart (a silhouette, no face)
   const parts = [
-    new THREE.CapsuleGeometry(0.2, 0.9, 4, 8).translate(0, 1.0, 0),
-    new THREE.SphereGeometry(0.13, 10, 8).translate(0, 1.72, 0),
-    new THREE.CapsuleGeometry(0.08, 0.8, 4, 6).translate(0.1, 0.42, 0),
-    new THREE.CapsuleGeometry(0.08, 0.8, 4, 6).translate(-0.1, 0.42, 0),
-    new THREE.CylinderGeometry(0.16, 0.18, 0.08, 10).translate(0, 1.86, 0),
+    new THREE.CapsuleGeometry(0.17, 0.55, 4, 10).scale(1.15, 1, 0.75).translate(0, 1.22, 0),
+    new THREE.CylinderGeometry(0.2, 0.27, 0.42, 10).translate(0, 0.86, 0),
+    new THREE.SphereGeometry(0.115, 12, 10).translate(0, 1.74, 0),
+    new THREE.CylinderGeometry(0.05, 0.06, 0.12, 8).translate(0, 1.6, 0),
+    new THREE.CapsuleGeometry(0.065, 0.62, 4, 6).translate(0.12, 0.38, 0).rotateZ(-0.05),
+    new THREE.CapsuleGeometry(0.065, 0.62, 4, 6).translate(-0.12, 0.38, 0).rotateZ(0.05),
+    new THREE.CapsuleGeometry(0.05, 0.56, 4, 6).translate(0.29, 1.12, 0).rotateZ(0.06),
+    new THREE.CapsuleGeometry(0.05, 0.56, 4, 6).translate(-0.29, 1.12, 0).rotateZ(-0.06),
+    new THREE.CylinderGeometry(0.13, 0.13, 0.05, 12).translate(0, 1.84, 0),
+    new THREE.BoxGeometry(0.2, 0.02, 0.14).translate(0, 1.82, 0.12),
   ];
   const g = new THREE.BufferGeometry();
   const pos: number[] = [];
@@ -224,9 +230,34 @@ const GENERIC: CardSpec[] = [
   { subject: 'THE WHEN', asked: 'ASKED AGAIN', forecast: 'NEVER', actual: 'SOONER' },
 ];
 
+const FIG_POS = new THREE.Vector3();
+/** Wilbur stands on the skyline beside the wreck: march out along a bearing from the glider shot's camera and take the terrain point with the highest elevation angle (so the sky is behind him) */
+function placeFigure() {
+  const sunXZ = new THREE.Vector2(DUSK_SUN.x, DUSK_SUN.z).normalize();
+  const side = new THREE.Vector2(-sunXZ.y, sunXZ.x);
+  const cx = G_POS.x - sunXZ.x * 5.25 + side.x * 11.5;
+  const cz = G_POS.z - sunXZ.y * 5.25 + side.y * 11.5;
+  const cy = duneH(cx, cz) + 1.7;
+  const toG = new THREE.Vector2(G_POS.x - cx, G_POS.z - cz).normalize();
+  // screen-right of the camera looking along toG is (-toG.y, toG.x): stand him up-right of the wreck
+  const right = new THREE.Vector2(-toG.y, toG.x);
+  const dir = toG.clone().addScaledVector(right, Math.tan(0.2)).normalize();
+  const D = 44;
+  const x = cx + dir.x * D;
+  const z = cz + dir.y * D;
+  // raise a dune crest there whose top sits above the camera's eyeline, so he is seen against the sky
+  const base = duneH(x, z);
+  CREST.x = x;
+  CREST.z = z;
+  CREST.r = 11;
+  CREST.h = Math.max(0, cy + 0.35 - base);
+  FIG_POS.set(x, duneH(x, z), z);
+}
+
 async function build(ctx: SectionCtx): Promise<World> {
   const root = ctx.group;
   pickGliderSpot();
+  placeFigure();
   // ---- the dunes
   const du = duneUniforms();
   const sky = new DuneSky(du);
@@ -337,10 +368,15 @@ async function build(ctx: SectionCtx): Promise<World> {
         float L = max(gx, gz * 0.7);
         float fade = exp(-abs(vW.z) * 0.32) * exp(-max(0.0, vW.x - uFogX) * 0.5);
         vec3 col = vec3(0.004, 0.006, 0.012) + vec3(0.2, 0.32, 0.6) * L * 0.16 * fade;
-        gl_FragColor = vec4(col, 1.0);
+        // a glossy black floor: the mirrored wall shows through, more at grazing angles
+        vec3 vd = normalize(cameraPosition - vW);
+        float a = mix(0.62, 0.9, clamp(vd.y * 1.6, 0.0, 1.0));
+        gl_FragColor = vec4(col, a);
       }`,
     extensions: { derivatives: true } as never,
   });
+  floorMat.transparent = true;
+  floorMat.depthWrite = false;
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 30).rotateX(-Math.PI / 2).translate(8, -0.002, 2), floorMat);
   floor.frustumCulled = false;
   corr.add(floor);
@@ -408,6 +444,22 @@ async function build(ctx: SectionCtx): Promise<World> {
   corr.add(nowT);
   years.push(nowT);
   await Promise.all([...marks.flatMap((m) => [whenSynced(m.label), whenSynced(m.sub)]), ...years.map(whenSynced)]);
+  // the mirror world under the glossy floor: the forecast wall, the hero cards and the beams, flipped
+  const refl = new THREE.Group();
+  refl.scale.set(1, -1, 1);
+  const mirror = (m: THREE.Mesh) => {
+    const r = new THREE.Mesh(m.geometry, m.material);
+    r.position.copy(m.position);
+    r.quaternion.copy(m.quaternion);
+    r.scale.copy(m.scale);
+    r.frustumCulled = false;
+    refl.add(r);
+    return r;
+  };
+  for (const s2 of [...cards, ...hero]) mirror(s2.mesh);
+  const reflBeams = marks.map((m) => mirror(m.beam));
+  void reflBeams;
+  corr.add(refl);
   // the fog bank: past now, the line runs into it
   const fogMat = fogCardMaterial();
   const fog: THREE.Mesh[] = [];
@@ -483,6 +535,8 @@ async function build(ctx: SectionCtx): Promise<World> {
 function duskLook(W: World) {
   const U = W.du;
   U.uSun.value.copy(DUSK_SUN);
+  U.uLine.value.setRGB(0.93, 0.88, 0.78);
+  U.uBase.value.setRGB(0.02, 0.019, 0.018);
   U.uSunCol.value.setRGB(1.0, 0.89, 0.78);
   U.uSunI.value = 0.95;
   U.uSky.value.setRGB(0.02, 0.03, 0.07);
@@ -503,30 +557,35 @@ function duskLook(W: World) {
   F.uRimI.value = 0.35;
   F.uFog.value.setRGB(0.05, 0.055, 0.08);
   F.uFogD.value = 0.006;
+  F.uReal.value = 0.55;
 }
 function morningLook(W: World) {
+  // 17 Dec 1903: a low, cold winter sun raking in from the side; deep blue zenith, pale horizon
   const U = W.du;
-  U.uSun.value.set(-0.35, 0.72, 0.6).normalize();
-  U.uSunCol.value.setRGB(1.0, 0.98, 0.96);
-  U.uSunI.value = 0.95;
-  U.uSky.value.setRGB(0.05, 0.065, 0.1);
-  U.uFog.value.setRGB(0.2, 0.23, 0.28);
-  U.uFogD.value = 0.005;
-  U.uZen.value.setRGB(0.05, 0.08, 0.16);
-  U.uHor.value.setRGB(0.3, 0.33, 0.38);
+  U.uSun.value.set(-0.76, 0.22, -0.62).normalize();
+  U.uLine.value.setRGB(1.0, 0.86, 0.66);
+  U.uBase.value.setRGB(0.035, 0.03, 0.026);
+  U.uSunCol.value.setRGB(1.0, 0.86, 0.68);
+  U.uSunI.value = 1.35;
+  U.uSky.value.setRGB(0.03, 0.04, 0.07);
+  U.uFog.value.setRGB(0.36, 0.42, 0.52);
+  U.uFogD.value = 0.0042;
+  U.uZen.value.setRGB(0.01, 0.04, 0.16);
+  U.uHor.value.setRGB(0.4, 0.46, 0.55);
   U.uStars.value = 0;
-  U.uClouds.value = 0.45;
+  U.uClouds.value = 0.22;
   U.uWind.value.set(-1, -0.1).normalize();
   const F = W.fu;
   F.uKey.value.copy(U.uSun.value);
-  F.uKeyCol.value.setRGB(1.0, 0.98, 0.96);
-  F.uKeyI.value = 0.95;
-  F.uBack.value = 1.4;
-  F.uAmb.value.setRGB(0.03, 0.035, 0.05);
-  F.uRim.value.setRGB(0.4, 0.48, 0.65);
+  F.uKeyCol.value.setRGB(1.0, 0.88, 0.72);
+  F.uKeyI.value = 1.2;
+  F.uBack.value = 2.4;
+  F.uAmb.value.setRGB(0.05, 0.07, 0.12);
+  F.uRim.value.setRGB(0.35, 0.45, 0.65);
   F.uRimI.value = 0.3;
-  F.uFog.value.setRGB(0.2, 0.23, 0.28);
-  F.uFogD.value = 0.005;
+  F.uFog.value.setRGB(0.36, 0.42, 0.52);
+  F.uFogD.value = 0.0042;
+  F.uReal.value = 1;
 }
 
 // ---------------------------------------------------------------- pose
@@ -603,6 +662,11 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
   HILL.k = shot === 'flyer' ? 0.22 : 1;
   W.du.uHill.value = HILL.k;
   sm.uHill.value = HILL.k;
+  const crestOn = shot !== 'flyer';
+  W.du.uCrest.value.set(CREST.x, CREST.z, crestOn ? CREST.h : 0, CREST.r);
+  sm.uCrest.value.copy(W.du.uCrest.value);
+  const savedH = CREST.h;
+  if (!crestOn) CREST.h = 0;
 
   let pos = v3(0, 2, 6);
   let tgt = v3(0, 1, 0);
@@ -617,12 +681,8 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
     W.gShadow.update(n, v3(G_POS.x, duneH(G_POS.x, G_POS.z) + 0.02, G_POS.z), W.du.uSun.value);
     W.gShadow.mat.opacity = 0.42;
     // the distant figure on a crest against the glow
-    const sunXZ0 = new THREE.Vector2(DUSK_SUN.x, DUSK_SUN.z).normalize();
-    const side0 = new THREE.Vector2(-sunXZ0.y, sunXZ0.x);
-    const fx = G_POS.x - side0.x * 34 + sunXZ0.x * 9;
-    const fz = G_POS.z - side0.y * 34 + sunXZ0.y * 9;
-    W.figure.position.set(fx, duneH(fx, fz) - 0.05, fz);
-    W.figure.scale.setScalar(1);
+    W.figure.position.set(FIG_POS.x, FIG_POS.y - 0.04, FIG_POS.z);
+    W.figure.scale.setScalar(1.08);
     sm.uC.value.set(G_POS.x + 6, 0, G_POS.z + 2);
     sm.uSpeed.value = 5;
     sm.uAmt.value = 0.35;
@@ -740,7 +800,8 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
     W.rail.group.position.set(0, duneH(0, 0) * 0, 0);
     for (const p of W.flyer.props) p.rotation.x = t * 2 * Math.PI * 5.6 * (p.userData.dir as number);
     W.fShadow.update(v3(0, 1, 0), v3(0, 0.0, 0), W.du.uSun.value);
-    W.fShadow.mat.opacity = 0.45;
+    W.fShadow.mat.opacity = 0.62;
+    W.fShadow.mat.color.setRGB(0.02, 0.03, 0.07);
     // tracking alongside, a little ahead, at wing height
     const k = seg(t, T.cFlyer, T.cCorr);
     const cx = fs.x + lerp(7.5, 4.5, k) + (portrait ? 1.5 : 0);
@@ -752,8 +813,8 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
     roll = -0.02 + 0.03 * smooth(k);
     sm.uC.value.set(fs.x + 2, 0, 5);
     sm.uSpeed.value = 9;
-    sm.uAmt.value = 0.3;
-    sm.uSize.value = 0.008;
+    sm.uAmt.value = 0.5;
+    sm.uSize.value = 0.01;
     sm.uWind.value.set(-1, -0.1).normalize();
     sm.uCol.value.setRGB(0.95, 0.94, 0.9);
     sm.uLift.value = 0.5;
@@ -788,9 +849,8 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
     if (portrait) {
       // tall frame: crane up and look down the timeline so the floor of years fills the lower half
       tgt.x -= lerp(1.2, 0, intoFog);
-      pos.y = lerp(4.6, 3.2, intoFog);
-      tgt.y = lerp(0.6, 0.9, intoFog);
-      tgt.z = 0.6;
+      pos.y = lerp(2.5, 1.9, intoFog);
+      tgt.y = lerp(0.8, 1.0, intoFog);
     }
     fov = portrait ? 64 : 46;
     focus = lerp(pos.distanceTo(v3(cx, 1.0, 1.3)), 5, intoFog);
@@ -905,6 +965,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
     }
     G.exposure = 1.0;
   }
+  CREST.h = savedH;
   const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('v2dbg') : null;
   if (dbg) {
     // look-dev: orbit a machine (1 = Flyer, 2 = glider) in plain light
@@ -1037,13 +1098,13 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     c.save();
     mono(c, 12, 500);
     c.fillStyle = HUD.bone;
-    c.fillText(typeOn(line, t, t0, 45), M, top);
+    c.fillText(typeOn(line, t, t0, 140), M, top);
     mono(c, 11, 400);
     c.fillStyle = HUD.dim;
-    c.fillText(typeOn(sub, t, t0 + 0.3, 45), M, top + 18);
+    c.fillText(typeOn(sub, t, t0 + 0.12, 140), M, top + 18);
     c.restore();
   };
-  if (shot === 'glider' || shot === 'tape' || shot === 'quote') stamp('1901 · KILL DEVIL HILLS, N.C.', 'the glider, after another bad hop', T.D0 + 0.4);
+  if (shot === 'glider' || shot === 'tape' || shot === 'quote') stamp('1901 · KILL DEVIL HILLS, N.C.', 'the glider, after another bad hop', T.D0 + 0.25);
   if (shot === 'glider') {
     // a callout on the wreck; a bracket on the distant figure on "Wilbur"
     const gp = W.glider.group.localToWorld(W.glider.poi.centre.clone());
@@ -1073,18 +1134,41 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       c.fillText('lift: ⅓ of what the tables promised', lx + 36, ly + 24);
       c.restore();
     }
-    const fq = cin.project(W.figure.position.clone().add(v3(0, 1.0, 0)));
+    const fTop = cin.project(W.figure.position.clone().add(v3(0, 2.1, 0)));
+    const fBot = cin.project(W.figure.position.clone().add(v3(0, -0.05, 0)));
     const fa = smooth(seg(t, T.l1[1] - 0.05, T.l1[1] + 0.25));
-    if (fq.visible && fa > 0.01) {
+    if (fTop.visible && fa > 0.01) {
       c.save();
       c.globalAlpha = fa;
       c.strokeStyle = HUD.blue;
-      c.lineWidth = 1;
-      const r = 13;
-      c.strokeRect(fq.x - r * 0.6, fq.y - r * 1.4, r * 1.2, r * 2.8);
-      mono(c, 11, 500);
+      c.lineWidth = 1.2;
+      const hgt = Math.max(16, fBot.y - fTop.y) + 10;
+      const wdt = hgt * 0.5;
+      const x0 = fTop.x - wdt / 2;
+      const y0 = fTop.y - 5;
+      const L = 6;
+      for (const [px, py, sx, sy] of [
+        [x0, y0, 1, 1],
+        [x0 + wdt, y0, -1, 1],
+        [x0, y0 + hgt, 1, -1],
+        [x0 + wdt, y0 + hgt, -1, -1],
+      ]) {
+        c.beginPath();
+        c.moveTo(px, py + sy * L);
+        c.lineTo(px, py);
+        c.lineTo(px + sx * L, py);
+        c.stroke();
+      }
+      // the label goes on whichever side has room
+      const leftSide = x0 + wdt + 260 > cin.W - 30;
+      const lx2 = leftSide ? x0 - 8 : x0 + wdt + 8;
+      c.textAlign = leftSide ? 'right' : 'left';
+      mono(c, portrait ? 16 : 13, 600);
       c.fillStyle = HUD.blue;
-      c.fillText('WILBUR', fq.x + r, fq.y - r);
+      c.fillText('WILBUR', lx2, y0 + 12);
+      mono(c, portrait ? 14 : 11, 400);
+      c.fillStyle = HUD.dim;
+      c.fillText('fed up with the glider', lx2, y0 + (portrait ? 32 : 28));
       c.restore();
     }
   }
@@ -1220,7 +1304,7 @@ const section: CinemaSection = {
     const s = shotAt(TT, t);
     if (s === 'quote') return { place: portrait ? 0.86 : 0.88, mode: 'quiet', theme: 'night' };
     if (s === 'tape') return { place: portrait ? 0.2 : 0.17, theme: 'night' };
-    if (s === 'corridor') return { place: portrait ? 0.18 : 0.15, theme: 'night' };
+    if (s === 'corridor') return { place: portrait ? 0.7 : 0.15, theme: 'night' };
     if (s === 'prints' || s === 'build') return { place: portrait ? 0.15 : 0.13, theme: 'night' };
     return { place: portrait ? 0.84 : 0.86, theme: 'night' };
   },
