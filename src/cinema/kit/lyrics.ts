@@ -187,7 +187,8 @@ export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook
   // as it goes
   const handed = (arr: TimedLine[], i: number) => {
     const w = win(arr, i);
-    const n = arr === backs && !arr[i + 1] ? nextAny(arr[i]) : arr[i + 1];
+    // a backing echo hands over to whatever is sung next (any voice) when another section owns it
+    const n = arr === backs ? nextAny(arr[i]) : arr[i + 1];
     if (only && n && only(arr[i]) !== only(n)) w.vanish = Math.max(w.end + 0.25, Math.min(w.vanish, (n.words[0]?.t0 ?? n.t0) - 0.2));
     return w;
   };
