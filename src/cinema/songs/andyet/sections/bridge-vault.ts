@@ -113,7 +113,7 @@ export class Vault {
       }
     this.group.add(this.racks);
     const bg = polygonize(brainSDF, new THREE.Box3(V(-0.08, -0.09, -0.08), V(0.08, 0.06, 0.08)), 0.0018);
-    this.brain = new THREE.Mesh(bg, new THREE.MeshPhysicalMaterial({ color: 0xd8cbb4, roughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color(0.9, 0.7, 0.6), clearcoat: 0.25 }));
+    this.brain = new THREE.Mesh(bg, new THREE.MeshPhysicalMaterial({ color: 0x9c8f7c, roughness: 0.62, sheen: 0.25, sheenColor: new THREE.Color(0.7, 0.55, 0.5), clearcoat: 0.15 }));
     this.plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.14, 48), new THREE.MeshPhysicalMaterial({ color: 0x07080b, roughness: 0.25, clearcoat: 1 }));
     this.brainGroup.add(this.brain, this.plinth);
     this.labelBrain = text3d(BRIDGE.memory.brain, { font: 'monoMed', size: 0.018, color: new THREE.Color(0.92, 0.88, 0.8), intensity: 1.0, letterSpacing: 0.12 });
@@ -127,7 +127,7 @@ export class Vault {
     this.brainGroup.rotation.y = yaw;
     this.plinth.position.set(0, 0.07, 0);
     this.brain.position.set(0, 0.14 + 0.05, 0);
-    this.brain.rotation.y = 0.7;
+    this.brain.rotation.y = Math.PI + 0.75;
     this.labelBrain.position.set(0, 0.06, 0.105);
     this.labelVault.position.set(0, P ? 0.62 : 0.7, -2.4);
     this.labelVault.scale.setScalar(P ? 0.62 : 1);

@@ -102,7 +102,7 @@ const REDRAW_DUR = 0.95;
 /** shot cuts (relative to the words that open them): a lead before the word */
 const CUT_LEAD = 0.06;
 /** the hall after chorus 2 has guttered: embers, a cold moon shaft, the board barely glowing */
-const HALL = { hall: 0.42, moonShaft: 0.3, candles: 0.1, gutter: 1, board: 0.3 };
+const HALL = { hall: 0.42, moonShaft: 0.3, candles: 0.1, gutter: 1, board: 0.38, apeSeat: 0 };
 /** the new chair's edge light (kept low: the figure is the light) */
 const CHAIR_GLOW = 0.22;
 /** grade: cold, low, deep blacks */
@@ -213,6 +213,26 @@ class Bridge {
     // S9–S10: the sketch on its easel and the sign
     this.sketch = new Sketch();
     ctx.group.add(this.sketch.group);
+    // three r186: scene.environment would give every Standard/Physical material a milky fill at
+    // intensity 1; give ours the env map explicitly so a low envMapIntensity holds (dark, cold)
+    const tame = (root: THREE.Object3D, k: number) =>
+      root.traverse((o) => {
+        const ms = (o as THREE.Mesh).material;
+        for (const m of Array.isArray(ms) ? ms : ms ? [ms] : []) {
+          const sm = m as THREE.MeshStandardMaterial;
+          if (sm.isMeshStandardMaterial && !sm.envMap) {
+            sm.envMap = ctx.cin.envMap;
+            sm.envMapIntensity = k;
+            sm.needsUpdate = true;
+          }
+        }
+      });
+    tame(this.speed.group, 0.25);
+    tame(this.statues.group, 0.2);
+    tame(this.einsteins.group, 0.2);
+    tame(this.vault.brainGroup, 0.15);
+    tame(this.sketch.group, 0.12);
+    for (const m of this.marble) m.mat.envMap = ctx.cin.envMap, (m.mat.envMapIntensity = 0.2);
     // the only light left: the new player's cold glow, a faint cold fill, the moon through the oculus
     this.key = new THREE.PointLight(0x5b8cff, 0, 10, 1.6);
     this.fill = new THREE.PointLight(0x8fa8ff, 0, 6, 1.5);
@@ -243,7 +263,8 @@ class Bridge {
       t,
       ...HALL,
       newChair: chair,
-      newChairGlow: chair * CHAIR_GLOW,
+      // the chair's edge light flares while it slides in from the dark, then settles low
+      newChairGlow: chair * CHAIR_GLOW + 0.5 * Math.sin(Math.PI * Math.min(1, chair)),
       plates: { new: smooth(seg(t, T.ai, T.ai + 0.6)) },
       track2: 0.12 * seg(t, T.ai, T.ai + 0.8),
       lights: [{ pos: head, color: new THREE.Color(0.25, 0.45, 1.0), power: 2.0 * smooth(seg(t, T.chair, T.chair + GROW_DUR)), range: 7 }],
@@ -265,7 +286,7 @@ class Bridge {
     const T = this.T;
     this.ape.group.position.copy(this.now).add(APE_AT).setY(GT.tileY);
     this.ape.group.rotation.y = Math.PI * 0.85;
-    this.ape.update({ evolve: 1, time: t, glow: 0.15 });
+    this.ape.update({ evolve: 1, time: t, glow: 0 });
     if (t >= T.ai) {
       this.ai.group.position.copy(this.now).add(AI_AT).setY(GT.tileY);
       this.ai.group.rotation.y = this.seatA + Math.PI;
@@ -317,7 +338,7 @@ class Bridge {
     const look = seat.clone().add(V(0, 1.0, 0));
     const toSeat = seat.clone().setY(0).normalize();
     const side = new THREE.Vector3().crossVectors(toSeat, V(0, 1, 0)).normalize();
-    const a: Cam = { pos: this.now.clone().addScaledVector(toSeat, -2.2).addScaledVector(side, 0.35).add(V(0, 0.5, 0)), tgt: look, fov: P ? 50 : 32, ap: 0.02 };
+    const a: Cam = { pos: this.now.clone().addScaledVector(toSeat, -0.9).addScaledVector(side, 0.3).add(V(0, 0.42, 0)), tgt: look.clone().add(V(0, -0.15, 0)), fov: P ? 50 : 32, ap: 0.02 };
     const b: Cam = { pos: this.now.clone().addScaledVector(toSeat, -0.2).addScaledVector(side, 0.15).add(V(0, 0.55, 0)), tgt: look.clone().add(V(0, 0.05, 0)), fov: P ? 48 : 30, ap: 0.025 };
     let cam = mixCam(a, b, easeInOutCubic(seg(t, T.start, T.andPiece)));
     if (t >= T.andPiece - CUT_LEAD) {
@@ -437,8 +458,10 @@ class Bridge {
     this.statues.group.position.copy(head).add(V(0, 0.16, 0)).addScaledVector(toCam, 0.05);
     this.statues.group.rotation.y = Math.atan2(toCam.x, toCam.z);
     const side = new THREE.Vector3().crossVectors(V(0, 1, 0), toCam).normalize();
-    this.statues.bubble.position.set(0.12, 0.02, 0);
-    this.statues.clock.position.set(0.12 + this.statues.W / 2 + 0.17, 0.0, 0);
+    // landscape: the clock beside the bubble; portrait: above it
+    this.statues.bubble.position.set(P ? 0.05 : 0.12, 0.02, 0);
+    if (P) this.statues.clock.position.set(0.1, 0.34, 0);
+    else this.statues.clock.position.set(0.12 + this.statues.W / 2 + 0.17, 0.0, 0);
     void side;
     this.statues.update(t, u, smooth(seg(t, T.were, T.statues + 0.2)));
     return cam;
@@ -446,7 +469,7 @@ class Bridge {
   s6cam(P: boolean): Cam {
     // over the new player's shoulder, down at the frozen humans: what a mind 10,000× faster sees
     const head = this.lp.head();
-    const tgt = this.now.clone().add(APE_AT).add(V(-0.02, 0.36, -0.05));
+    const tgt = this.now.clone().add(APE_AT).add(V(-0.02, P ? 0.36 : 0.27, -0.05));
     const d = tgt.clone().sub(head).normalize();
     const side = new THREE.Vector3().crossVectors(d, V(0, 1, 0)).normalize();
     const pos = tgt.clone().addScaledVector(d, -2.15).addScaledVector(side, 0.25).add(V(0, 0.16, 0));
@@ -508,8 +531,8 @@ class Bridge {
     this.vault.update(t, T.bigger, 1);
     const brain = this.vault.brain.getWorldPosition(new THREE.Vector3());
     // the brain sharp in the foreground (left of centre), the racks rising behind it to the far side
-    const c0: Cam = { pos: brain.clone().add(V(-0.12, 0.05, P ? -0.75 : -0.52)), tgt: brain.clone().add(V(0.14, 0.06, 0.6)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 0.76 : 0.54 };
-    const c1: Cam = { pos: brain.clone().add(V(-0.16, 0.1, P ? -1.0 : -0.72)), tgt: brain.clone().add(V(0.2, 0.2, 1.4)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 1.0 : 0.74 };
+    const c0: Cam = { pos: brain.clone().add(V(-0.14, 0.16, P ? -0.85 : -0.6)), tgt: brain.clone().add(V(0.12, 0.1, 0.6)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 0.86 : 0.62 };
+    const c1: Cam = { pos: brain.clone().add(V(-0.18, 0.22, P ? -1.1 : -0.8)), tgt: brain.clone().add(V(0.2, 0.24, 1.4)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 1.1 : 0.82 };
     return mixCam(c0, c1, easeInOutCubic(seg(t, T.bigger - 0.1, T.upgrades)));
   }
 
@@ -549,9 +572,9 @@ class Bridge {
     this.sketch.group.rotation.set(0, Math.atan2(-E.toSeat.x, -E.toSeat.z) + 0.35, 0);
     this.sketch.group.rotateX(-0.22);
     // the sign pops up on "laughed" and is quietly lowered on "dumb"
-    const up = smooth(seg(t, T.laughed - 0.05, T.laughed + 0.2));
-    const down = smooth(seg(t, T.dumb + 0.3, T.ever + 0.35));
-    this.sketch.sign.position.set(this.sketch.W * 0.5 + 0.28, -this.sketch.H * 0.62 - 0.32 * down + 0.05 * Math.sin(Math.PI * seg(t, T.laughed, T.laughed + 0.3)), 0.12);
+    const up = smooth(seg(t, T.felt - 0.08, T.felt + 0.14));
+    const down = smooth(seg(t, T.dumb, T.ever));
+    this.sketch.sign.position.set(this.sketch.W * 0.5 + 0.28, -this.sketch.H * 0.62 - 0.32 * down + 0.05 * Math.sin(Math.PI * seg(t, T.felt, T.felt + 0.3)), 0.12);
     this.sketch.sign.rotation.set(0.22 - 0.5 * down, -0.2, (1 - up) * 1.4 + 0.08 * Math.sin(t * 9) * up * (1 - down));
     this.sketch.sign.visible = up > 0.001 && down < 0.999;
     this.idle(t, { headPitch: 0.45, lean: 0.1, look: this.sketch.group.position, lookAmt: 0.6 });
@@ -566,8 +589,8 @@ class Bridge {
     const mpos = signW.clone().addScaledVector(E.toSeat, 1.1).addScaledVector(E.side, -0.35).add(V(0, 0.45, 0));
     const cM: Cam = { pos: mpos, tgt: far.clone().add(V(0, -0.35, 0)), fov: P ? 50 : 38, ap: 0.006, focus: mpos.distanceTo(far) * 0.8 };
     let cam = c0;
-    if (t > T.laughed - CUT_LEAD && t < T.thats - CUT_LEAD) cam = mixCam(cM, { ...cM, pos: cM.pos.clone().addScaledVector(away, 0.25), fov: cM.fov - 3 }, smooth(seg(t, T.laughed, T.thats)));
-    else if (t >= T.thats - CUT_LEAD) cam = { ...c0, pos: c0.pos.clone().addScaledVector(away, 0.12).add(V(0, 0.02, 0)) };
+    if (t > T.laughed - CUT_LEAD && t < T.felt - CUT_LEAD) cam = mixCam(cM, { ...cM, pos: cM.pos.clone().addScaledVector(away, 0.2), fov: cM.fov - 3 }, smooth(seg(t, T.laughed, T.felt)));
+    else if (t >= T.felt - CUT_LEAD) cam = mixCam({ ...c0, pos: c0.pos.clone().addScaledVector(away, 0.25), fov: c0.fov + 4 }, { ...c0, pos: c0.pos.clone().addScaledVector(away, 0.12).add(V(0, 0.02, 0)) }, easeInOutCubic(seg(t, T.felt, T.dumb)));
     return cam;
   }
 
@@ -599,7 +622,7 @@ class Bridge {
     on(shot === 's6', this.marbleHand.group, this.statues.group, ...this.humans.map((h) => h.group));
     on(shot === 's3', this.speed.group);
     on(shot === 's7', this.einsteins.group, this.plinthLabel);
-    on(shot === 's8', this.vault.group);
+    on(shot === 's8', this.vault.group, this.vault.brainGroup);
     on(shot === 's8b', this.mold.mesh);
     on(shot === 's9', this.sketch.group);
     if (shot !== 's6') for (const m of this.marble) m.set(-10, false);
@@ -622,7 +645,7 @@ class Bridge {
     this.key.position.copy(head).addScaledVector(seatSurface('new').pos.setY(0).normalize(), -0.55);
     this.key.intensity = 5 * smooth(seg(t, T.chair, T.chair + GROW_DUR));
     this.fill.position.copy(cam.pos).add(V(0, 0.6, 0));
-    this.fill.intensity = shot === 's1' ? 0.4 : shot === 's9' ? 1.6 : shot === 's2' || shot === 's6' ? 0.6 : shot === 's8' ? 0.25 : 1.0;
+    this.fill.intensity = shot === 's1' ? 0.4 : shot === 's9' ? 0.9 : shot === 's2' || shot === 's6' ? 0.6 : shot === 's8' ? 1.6 : 1.0;
     const sh = shake(t, 0.004, 5).add(shake(t, 0.03, 9).multiplyScalar(hit(t, T.ten, 0.18) + hit(t, T.breaks, 0.15)));
     cin.shot(cam.pos.clone().add(sh), cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus, roll: cam.roll });
     Object.assign(cin.grade, GRADE);
@@ -672,11 +695,11 @@ class Bridge {
       const tip = (pt: [number, number]) => cin.project(this.sketch.canvasToWorld(pt[0], pt[1]));
       if (bad > 0.01) {
         const p = tip(SIXTH_TIP);
-        callout(c, p.x, p.y, 26 * k * 0.8, p.x + 120 * k, p.y - 90 * k, H.fingers(6), '', bad, HUD.red, k);
+        callout(c, p.x, p.y, 24 * k, p.x + 110 * k, p.y - 80 * k, H.fingers(6), '', bad, HUD.red, k * 1.45);
       }
       if (good > 0.01) {
         const p = tip(FIFTH_TIP);
-        callout(c, p.x, p.y, 26 * k * 0.8, p.x + 120 * k, p.y - 90 * k, H.fingers(5), '', good, HUD.blue, k);
+        callout(c, p.x, p.y, 24 * k, p.x + 110 * k, p.y - 80 * k, H.fingers(5), '', good, HUD.blue, k * 1.45);
       }
       // No. 01's call chips: HOW SOON: HARD CALL on "ever", WHERE IT ENDS: EASY CALL on "be."
       drawCalls(cin, t, T.ever, T.be);
@@ -688,6 +711,8 @@ class Bridge {
     const shot = this.shotAt(t);
     // the rap sits low in cold night serif; above the equation when it is up
     if (shot === 's3' && t < this.T.lowball - 0.1) return { theme: 'night', place: 'high' };
+    if (shot === 's2') return { theme: 'night', place: 'high' };
+    if (shot === 's6') return { theme: 'night', place: P ? 0.9 : 0.93, scale: 0.92 };
     return { theme: 'night', place: P ? 0.86 : 'low' };
   }
 }

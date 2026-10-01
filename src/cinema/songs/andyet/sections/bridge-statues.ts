@@ -92,6 +92,7 @@ export function marbleSkin(root: THREE.Object3D) {
   }
   return {
     u,
+    mat,
     set(front: number, on = true) {
       u.uFront.value = front;
       for (const k of added) k.visible = on;
@@ -207,8 +208,8 @@ export class Statues {
     this.hourH.rotation.z = -((10 + u) / 12) * Math.PI * 2;
     this.sweepMat.uniforms.uU.value = clamp01(u);
     this.group.visible = on > 0.001;
-    this.bubble.scale.setScalar(Math.max(0.001, smooth(on)));
-    this.clock.scale.setScalar(Math.max(0.001, smooth(seg(on, 0.2, 1))));
+    this.bubble.scale.setScalar(Math.max(0.001, smooth(on)) * 0.78);
+    this.clock.scale.setScalar(Math.max(0.001, smooth(seg(on, 0.2, 1))) * 0.78);
     this.rate.fillOpacity = smooth(seg(u, 0.05, 0.25));
     this.sub.fillOpacity = smooth(seg(u, 0.15, 0.35));
     void t;

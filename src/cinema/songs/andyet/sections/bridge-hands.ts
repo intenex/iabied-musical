@@ -206,7 +206,7 @@ function drawStrokes(c: CanvasRenderingContext2D, S: Stroke[], u: number, alpha:
         if (i === 0) c.moveTo(p[0] + j, p[1] + j);
         else c.lineTo(p[0] + j, p[1] - j);
       });
-      c.strokeStyle = `rgba(28,26,24,${(pass ? 0.35 : 1) * s.a * alpha})`;
+      c.strokeStyle = `rgba(18,16,15,${Math.min(1, (pass ? 0.4 : 1.15) * s.a) * alpha})`;
       c.lineWidth = s.w * (pass ? 0.7 : 1) * weight;
       c.lineCap = 'round';
       c.lineJoin = 'round';
@@ -235,7 +235,7 @@ export class Sketch {
     this.tex = new THREE.CanvasTexture(this.cv);
     this.tex.colorSpace = THREE.SRGBColorSpace;
     this.tex.anisotropy = 8;
-    const mat = new THREE.MeshPhysicalMaterial({ map: this.tex, roughness: 0.85, sheen: 0.3, emissiveMap: this.tex, emissive: new THREE.Color(0.32, 0.33, 0.36) });
+    const mat = new THREE.MeshPhysicalMaterial({ map: this.tex, roughness: 0.85, sheen: 0.3, emissiveMap: this.tex, emissive: new THREE.Color(0.16, 0.17, 0.2) });
     this.sheet = new THREE.Mesh(new THREE.PlaneGeometry(this.W, this.H), mat);
     // an easel: a black board behind the sheet, two legs and a ledge
     const dark = new THREE.MeshPhysicalMaterial({ color: 0x0a0806, roughness: 0.5, clearcoat: 0.4 });
