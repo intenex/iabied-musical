@@ -111,10 +111,16 @@ const CAM = {
 };
 /** where the shelf tag hangs (its string over the right ear) and its size */
 const TAG_AT = { pos: V(1.75, 4.32, 1.2), scale: 1.45, yaw: -0.28 };
+/** 9:16: the tag hangs further in front of the screen's right side, bigger (the frame is narrow) */
+const TAG_AT_P = { pos: V(1.05, 4.15, 2.3), scale: 1.75, yaw: -0.18 };
 /** the inside tag (hung from the case's ceiling beside the frosted glass) */
 const IN_TAG = { pos: V(-0.42, 4.05, -0.3), scale: 0.72, yaw: 1.0 };
 /** the report card's hinge (clipped to the brow, over the chat) */
 const CARD_AT = V(0.62, 4.2, 1.34);
+/** 9:16: the card clips on further left, so it fits the narrow frame */
+const CARD_AT_P = V(0.3, 4.2, 1.34);
+/** 9:16: shot E aims this much further right, so the checklist stays whole in frame */
+const E_SHIFT_P = V(0.75, 0, 0.2);
 /** the checklist on the desk, right of the foot */
 const KC_AT = { pos: V(2.95, 1.0, 2.35), scale: 1.5, yaw: -0.42, lean: -0.2 };
 
@@ -276,6 +282,10 @@ function camAt(ctx: SectionCtx, s: Shot, t: number): Cam {
   } else {
     const u = easeInOutCubic(seg(t, T.iJust - 0.3, T.t1 - 0.05));
     c = lerpCam(CAM.e0, CAM.e1, u);
+    if (P) {
+      c.t.add(E_SHIFT_P);
+      c.p.add(E_SHIFT_P);
+    }
     c.p.add(V(-0.25, 0, -0.35).multiplyScalar(seg(t, shotStart('E'), T.iJust)));
   }
   if (P) {
@@ -313,7 +323,7 @@ const section: CinemaSection = {
     const inTag = new ShelfTag({ front: V3.inside.tag, paper: 'lilac', hang: 'string', stringLen: 0.8, env });
     ctx.group.add(inTag.group);
     const card = new ReportCard(env);
-    card.group.position.copy(CARD_AT);
+    card.group.position.copy(cin.portrait ? CARD_AT_P : CARD_AT);
     ctx.group.add(card.group);
     const kc = new KnowCare({ env, text: V3.knowcare, board: 'clipboard' });
     kc.group.position.copy(KC_AT.pos);
@@ -346,11 +356,12 @@ const section: CinemaSection = {
     S.mink.update(t, minkPose(t, sub.frameT, s));
     // the shelf tag: drops onto the ear on "trained", swings; stays through shot C
     const tagOn = s === 'B';
+    const TA = cin.portrait ? TAG_AT_P : TAG_AT;
     const drop = easeOutExpo(seg(t, T.trained - TAG_LEAD, T.trained - TAG_LEAD + 0.32));
     W.tag.pose({
-      pos: TAG_AT.pos.clone().add(V(0, 4.5 * (1 - drop), 0)),
-      scale: TAG_AT.scale,
-      yaw: TAG_AT.yaw,
+      pos: TA.pos.clone().add(V(0, 4.5 * (1 - drop), 0)),
+      scale: TA.scale,
+      yaw: TA.yaw,
       swing: swing(t, T.trained - TAG_LEAD + 0.3, { amp: 0.55, freq: 1.2, damp: 0.16 }),
       glow: hit(t, T.trained - TAG_LEAD + 0.3, 0.3),
       visible: tagOn && t > T.trained - TAG_LEAD - 0.05,
