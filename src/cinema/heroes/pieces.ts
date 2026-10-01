@@ -44,7 +44,7 @@ import { Sculpt, meshSculpt, sphere, ellipsoid, cone, chain, box, torus, cylinde
  *   scorpion   black obsidian, venom-green enamel             0.48    0.70
  *   whale      sperm whale, blue-black scrimshaw on a wave    0.60    0.62
  *   bacteria   teal glass bacilli colony on a dish            0.36    0.56   (spread → creeps out to r ≈ 1.6)
- *   smallpox   ochre "lantern" virion on a stem               0.82    0.50
+ *   smallpox   ochre "lantern" virion on a turned collar      0.54    0.50
  *   beaver     walnut beaver with a stick                     0.42    0.56
  *   saturn     Saturn V in white enamel on a gold-banded base 1.26    0.40   (rise → lifts up to +3.2)
  *   ai         a small block of datacenter made of light      0.62    0.50
@@ -60,6 +60,7 @@ import { Sculpt, meshSculpt, sphere, ellipsoid, cone, chain, box, torus, cylinde
  *                              → 1 upright human (big cranium, flat face)
  *              holding         'none' | 'torch' | 'spear' | 'tools' (right hand)
  *              brain 0..1      the brain lights inside the head as engraved wiring
+ *              sag 0..1        slumps: shoulders droop, head drops, knees give (the laugh)
  *   tiger      claws 0..1      claws spring out of the front paws, the near paw lifts, head rears
  *   redwood    grow 0..1       grows to 3× its height (1 + 2·grow), a little wider
  *   scorpion   strike 0..1     the tail arches and the stinger snaps forward, pincers
@@ -102,6 +103,7 @@ export interface PieceParams {
   evolve?: number;
   holding?: Holding;
   brain?: number;
+  sag?: number;
   claws?: number;
   grow?: number;
   strike?: number;
@@ -118,15 +120,15 @@ export interface PieceOpts {
   shadow?: boolean;
 }
 
-/** each god's heraldic colour (masks, seals, HUD tints should match) */
+/** each god's heraldic colour (matches the gods' table GOD_HEX; masks, seals, HUD tints) */
 export const HERALDRY: Record<PieceKind, { name: string; color: number }> = {
   ape: { name: 'ape', color: 0xd9a845 },
-  tiger: { name: 'tiger', color: 0xf0922e },
-  redwood: { name: 'redwood', color: 0x7f9a46 },
-  scorpion: { name: 'scorpion', color: 0x8fe04a },
-  whale: { name: 'whale', color: 0x3c6cd6 },
-  bacteria: { name: 'bacteria', color: 0x2fc9b5 },
-  smallpox: { name: 'smallpox', color: 0xc9a43a },
+  tiger: { name: 'tiger', color: 0xff9a2e },
+  redwood: { name: 'redwood', color: 0xa8c25a },
+  scorpion: { name: 'scorpion', color: 0x7cf04a },
+  whale: { name: 'whale', color: 0x4f6bff },
+  bacteria: { name: 'bacteria', color: 0x2fe0c8 },
+  smallpox: { name: 'smallpox', color: 0xe2b83c },
   beaver: { name: 'beaver', color: 0xa5703f },
   saturn: { name: 'saturn', color: 0xd9a845 },
   ai: { name: 'ai', color: 0x3d7bff },
@@ -147,7 +149,7 @@ const h1 = (n: number) => {
 // ====================================================================== materials
 
 /** carved-detail patterns (shader) */
-export const PAT = { none: 0, ivory: 1, tiger: 2, bark: 3, leaf: 4, scrimshaw: 5, pocks: 6, stone: 7, saturn: 8, fur: 9 } as const;
+export const PAT = { none: 0, ivory: 1, tiger: 2, bark: 3, leaf: 4, scrimshaw: 5, pocks: 6, stone: 7, saturn: 8, fur: 9, lapis: 10, chitin: 11 } as const;
 type PatName = keyof typeof PAT;
 
 interface MatSpec {
@@ -170,6 +172,8 @@ interface MatSpec {
   /** inlay colour (niello, scrimshaw lines, rocket paint) */
   ink?: number;
   inkAmt?: number;
+  /** metalness of the inlay (gold flecks = 1) */
+  inkMetal?: number;
   /** HDR emission colour driven by uEmit (lanterns, flames) */
   emit?: number;
   envMapIntensity?: number;
@@ -181,28 +185,34 @@ const FRAG_PARS = /* glsl */ `
 ${NOISE}
 varying float vAO;
 varying vec3 vObj;
-uniform float uGlow, uBrainAmt, uTime, uCavityAmt, uPatina, uPatScale, uPatDepth, uInkAmt, uEmitAmt, uBand;
+uniform float uGlow, uBrainAmt, uTime, uCavityAmt, uPatina, uPatScale, uPatDepth, uInkAmt, uEmitAmt, uBand, uPatAmt, uInkMetal;
 uniform vec3 uGlowCol, uBrainCol, uCavity, uInk, uEmitCol;
 uniform vec4 uBrain;
 vec2 gPat;      // x: height (1 = surface, 0 = groove), y: inlay amount
 float gCav;     // crevice amount from AO
 float gFade;    // pattern fade (anti-alias)
+float gVein;    // pale veins (lapis)
 float lineAA(float f, float w){ float x = abs(fract(f) - 0.5); float aa = fwidth(f) * 1.2; return 1.0 - smoothstep(w - aa, w + aa, x); }
 vec2 piecePattern(vec3 p){
   vec2 r = vec2(1.0, 0.0);
 #if PAT == 1
-  // ivory: long fine grain and faint growth lines
-  float g = fbm3(p * vec3(14.0, 2.5, 14.0) * uPatScale);
-  float f = g * 18.0;
-  r.x = 1.0 - 0.6 * lineAA(f, 0.06);
+  // ivory: faint long grain (Schreger-like) and the odd growth line
+  float g = fbm3(p * vec3(18.0, 3.0, 18.0) * uPatScale);
+  float f = g * 22.0;
+  r.x = 1.0 - 0.5 * lineAA(f, 0.05);
   gFade = 1.0 - smoothstep(0.25, 0.6, fwidth(f));
 #elif PAT == 2
-  // tiger: niello stripes across the body (tapering toward the belly) and fur strokes
-  float s = p.x * uPatScale * 9.0 + 1.3 * fbm3(p * vec3(3.0, 11.0, 11.0)) + 0.7 * sin(p.z * 30.0);
-  float w = 0.16 * smoothstep(0.05, 0.3, p.y) + 0.02;
+  // tiger: many narrow niello stripes (varying width, forked, broken on the belly), carved fur
+  vec3 q = p * uPatScale;
+  float s = q.x * 30.0 + 2.6 * fbm3(q * vec3(3.0, 13.0, 13.0)) + 0.8 * sin(q.z * 40.0 + q.y * 25.0);
+  float id = floor(s);
+  float w = mix(0.05, 0.2, hash12(vec2(id, 3.1))) * smoothstep(0.11, 0.17, q.y + 0.03 * vnoise(q * 60.0));
   float stripe = lineAA(s, w);
-  float fur = fbm3(p * vec3(60.0, 160.0, 60.0) * uPatScale);
-  r.x = 1.0 - 0.5 * stripe - 0.25 * smoothstep(0.45, 0.75, fur);
+  // a forked partner stripe on some
+  float s2 = s + 0.35 + 0.3 * vnoise(q * 30.0);
+  stripe = max(stripe, lineAA(s2, w * 0.45) * step(0.55, hash12(vec2(id, 7.7))));
+  float fur = fbm3(q * vec3(90.0, 260.0, 90.0));
+  r.x = 1.0 - 0.6 * stripe - 0.3 * smoothstep(0.45, 0.8, fur);
   r.y = stripe;
   gFade = 1.0 - smoothstep(0.3, 0.7, fwidth(s));
 #elif PAT == 3
@@ -213,21 +223,20 @@ vec2 piecePattern(vec3 p){
   r.x = smoothstep(0.0, 0.7, fur);
   gFade = 1.0 - smoothstep(0.3, 0.8, fwidth(f));
 #elif PAT == 4
-  // canopy: carved needle sprays (overlapping scales)
-  vec2 q = vec2(atan(p.z, p.x) * 6.0, p.y * 40.0) * uPatScale;
-  vec2 cell = floor(q); vec2 fq = fract(q) - 0.5;
-  float sc = length(fq * vec2(1.0, 1.6));
-  r.x = smoothstep(0.62, 0.25, sc) * 0.7 + 0.3;
-  r.x *= 0.85 + 0.15 * fbm3(p * 90.0);
-  gFade = 1.0 - smoothstep(0.35, 0.8, max(fwidth(q.x), fwidth(q.y)));
-#elif PAT == 5
-  // scrimshaw: bone engraved contour lines on dark stone
-  vec3 q = p * uPatScale + 0.06 * vec3(fbm3(p * 9.0), fbm3(p * 9.0 + 7.1), fbm3(p * 9.0 + 3.3));
-  float f = (q.y * 0.9 + q.x * 0.25) * 70.0;
-  float l = lineAA(f, 0.11);
-  r.x = 1.0 - 0.4 * l;
-  r.y = l;
+  // canopy: fine drooping needle strokes carved into the clumps
+  vec3 q = p * uPatScale;
+  float f = fbm3(q * vec3(55.0, 12.0, 55.0)) * 16.0 + q.y * 30.0;
+  float l = lineAA(f, 0.16);
+  r.x = 1.0 - 0.7 * l;
   gFade = 1.0 - smoothstep(0.3, 0.75, fwidth(f));
+#elif PAT == 5
+  // scrimshaw: fine bone engraved lines on dark stone
+  vec3 q = p * uPatScale + 0.05 * vec3(fbm3(p * 9.0), fbm3(p * 9.0 + 7.1), fbm3(p * 9.0 + 3.3));
+  float f = (q.y * 0.95 + q.x * 0.2) * 150.0;
+  float l = lineAA(f, 0.05);
+  r.x = 1.0 - 0.3 * l;
+  r.y = l;
+  gFade = 1.0 - smoothstep(0.25, 0.6, fwidth(f));
 #elif PAT == 6
   // pocks: cratered pustules
   vec3 q = p * 26.0 * uPatScale;
@@ -238,7 +247,7 @@ vec2 piecePattern(vec3 p){
     vec3 c = o + vec3(hash13(ip + o), hash13(ip + o + 3.1), hash13(ip + o + 7.7));
     md = min(md, length(c - fp));
   }
-  float pit = smoothstep(0.42, 0.12, md);
+  float pit = smoothstep(0.38, 0.1, md);
   r.x = 1.0 - pit * 0.9;
   r.y = pit;
   gFade = 1.0 - smoothstep(0.08, 0.3, fwidth(q.x));
@@ -246,7 +255,6 @@ vec2 piecePattern(vec3 p){
   // stone: polished black marble with faint veins
   float v = fbm3(p * 7.0 * uPatScale);
   float vein = lineAA(v * 9.0, 0.03);
-  r.x = 1.0;
   r.y = vein * 0.5;
   gFade = 1.0 - smoothstep(0.3, 0.8, fwidth(v * 9.0));
 #elif PAT == 8
@@ -255,20 +263,40 @@ vec2 piecePattern(vec3 p){
   float quad = step(0.0, sin(a * 2.0));
   float y = p.y;
   float ink = 0.0;
-  ink = max(ink, quad * step(0.06, y) * step(y, 0.22));           // S-IC roll pattern (lower)
-  ink = max(ink, step(0.355, y) * step(y, 0.385));                // S-IC top band
-  ink = max(ink, step(0.40, y) * step(y, 0.425));                 // S-II lower band
-  ink = max(ink, quad * step(0.725, y) * step(y, 0.80));          // S-IVB pattern
-  ink = max(ink, step(0.88, y) * step(y, 0.895));                 // instrument unit
+  ink = max(ink, quad * step(0.06, y) * step(y, 0.22));
+  ink = max(ink, step(0.355, y) * step(y, 0.385));
+  ink = max(ink, step(0.40, y) * step(y, 0.425));
+  ink = max(ink, quad * step(0.725, y) * step(y, 0.80));
+  ink = max(ink, step(0.88, y) * step(y, 0.895));
   r.y = ink;
-  r.x = 1.0 - 0.3 * lineAA(y * 140.0, 0.04) * step(0.04, y);      // panel seams
+  r.x = 1.0 - 0.3 * lineAA(y * 140.0, 0.04) * step(0.04, y);
   gFade = 1.0 - smoothstep(0.3, 0.8, fwidth(y * 140.0));
 #elif PAT == 9
-  // fur: fine carved strokes (beaver)
-  float f = fbm3(p * vec3(70.0, 180.0, 70.0) * uPatScale);
-  r.x = 1.0 - 0.45 * smoothstep(0.4, 0.75, f);
-  gFade = 1.0 - smoothstep(0.3, 0.8, fwidth(p.y * 180.0));
+  // fur: carved strands falling down the form
+  vec3 q = p * uPatScale;
+  float f = fbm3(q * vec3(120.0, 30.0, 120.0)) * 12.0 + q.y * 20.0;
+  float l = lineAA(f, 0.18);
+  r.x = 1.0 - 0.75 * l;
+  gFade = 1.0 - smoothstep(0.3, 0.75, fwidth(f));
+#elif PAT == 10
+  // lapis: ultramarine stone with pyrite flecks and pale calcite veins
+  vec3 q = p * 260.0 * uPatScale;
+  vec3 ip = floor(q);
+  vec3 c = vec3(hash13(ip), hash13(ip + 3.1), hash13(ip + 7.7));
+  float fleck = step(0.86, hash13(ip + 11.0)) * smoothstep(0.3, 0.12, length(fract(q) - c * 0.6 - 0.2));
+  float vein = lineAA(fbm3(p * 9.0) * 7.0, 0.012) * 0.35;
+  r.y = fleck;
+  r.x = 1.0 - 0.2 * vein;
+  gVein = vein;
+  gFade = 1.0 - smoothstep(0.2, 0.6, fwidth(q.x));
+#elif PAT == 11
+  // chitin: fine granulation
+  float g = vnoise(p * 420.0 * uPatScale);
+  r.x = 1.0 - 0.45 * smoothstep(0.5, 0.85, g);
+  gFade = 1.0 - smoothstep(0.2, 0.5, fwidth(p.x * 420.0));
 #endif
+  r.x = mix(1.0, r.x, uPatAmt);
+  r.y *= uPatAmt;
   return r;
 }
 vec3 pieceBump(vec3 surfPos, vec3 n, float h, float faceDir){
@@ -290,7 +318,7 @@ function pieceMaterial(s: MatSpec) {
     clearcoatRoughness: s.clearcoatRoughness ?? 0.15,
     sheen: s.sheen ?? 0,
     sheenColor: new THREE.Color(s.sheenColor ?? 0xffffff),
-    envMapIntensity: s.envMapIntensity ?? 0.35,
+    envMapIntensity: s.envMapIntensity ?? 0.12,
     transparent: s.transparent ?? false,
     opacity: s.opacity ?? 1,
   });
@@ -311,6 +339,8 @@ function pieceMaterial(s: MatSpec) {
     uEmitCol: { value: new THREE.Color(s.emit ?? 0x000000) },
     uEmitAmt: { value: 0 },
     uBand: { value: 0 },
+    uPatAmt: { value: 1 },
+    uInkMetal: { value: s.inkMetal ?? 0 },
   };
   const pat = PAT[s.pat ?? 'none'];
   m.defines = { ...(m.defines ?? {}), PAT: pat };
@@ -326,23 +356,25 @@ function pieceMaterial(s: MatSpec) {
         '#include <color_fragment>',
         /* glsl */ `#include <color_fragment>
         gFade = 1.0;
+        gVein = 0.0;
         gPat = piecePattern(vObj);
         gPat = mix(vec2(1.0, gPat.y * 0.6), gPat, gFade);
         gCav = 1.0 - smoothstep(0.3, 0.95, vAO);
         diffuseColor.rgb = mix(diffuseColor.rgb, uCavity, gCav * uCavityAmt);
-        diffuseColor.rgb = mix(diffuseColor.rgb, uInk, clamp(gPat.y * uInkAmt, 0.0, 1.0));`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, uInk, clamp(gPat.y * uInkAmt, 0.0, 1.0));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.55, 0.6, 0.7), gVein * gFade);`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         /* glsl */ `#include <roughnessmap_fragment>
         roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.7), gCav * uPatina);
-        roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.45), clamp(gPat.y * uInkAmt, 0.0, 1.0));`,
+        roughnessFactor = mix(roughnessFactor, mix(max(roughnessFactor, 0.45), 0.25, uInkMetal), clamp(gPat.y * uInkAmt, 0.0, 1.0));`,
       )
       .replace(
         '#include <metalnessmap_fragment>',
         /* glsl */ `#include <metalnessmap_fragment>
         metalnessFactor *= 1.0 - 0.85 * gCav * uPatina;
-        metalnessFactor *= 1.0 - clamp(gPat.y * uInkAmt, 0.0, 1.0);`,
+        metalnessFactor = mix(metalnessFactor, uInkMetal, clamp(gPat.y * uInkAmt, 0.0, 1.0));`,
       )
       .replace(
         '#include <normal_fragment_maps>',
@@ -395,11 +427,11 @@ function withAO<T extends THREE.BufferGeometry>(g: T, ao = 1): T {
 
 /** the shared materials of the set */
 const MAT = {
-  ivory: (): MatSpec => ({ color: 0xeee2c8, roughness: 0.38, clearcoat: 0.35, clearcoatRoughness: 0.3, sheen: 0.4, sheenColor: 0xfff3dd, cavity: 0x6b5232, cavityAmt: 0.75, pat: 'ivory', patDepth: 0.0006 }),
-  bronze: (): MatSpec => ({ color: 0xc88a3c, roughness: 0.3, metalness: 1, cavity: 0x23301f, cavityAmt: 0.85, patina: 1, pat: 'tiger', patDepth: 0.0012, ink: 0x0b0806, inkAmt: 0.9, envMapIntensity: 0.6 }),
-  obsidian: (): MatSpec => ({ color: 0x0b0c0e, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, cavity: 0x000000, cavityAmt: 0.5, envMapIntensity: 0.7 }),
-  baseStone: (): MatSpec => ({ color: 0x0d0d10, roughness: 0.2, clearcoat: 0.8, clearcoatRoughness: 0.12, cavity: 0x000000, cavityAmt: 0.4, pat: 'stone', ink: 0x5a5a62, inkAmt: 0.25, envMapIntensity: 0.6 }),
-  gold: (): MatSpec => ({ color: 0xe0b45a, roughness: 0.22, metalness: 1, envMapIntensity: 0.8 }),
+  ivory: (): MatSpec => ({ color: 0xe6d6b4, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.35, sheen: 0.35, sheenColor: 0xfff0d0, cavity: 0x5a4024, cavityAmt: 0.8, pat: 'ivory', patDepth: 0.0005, envMapIntensity: 0.1 }),
+  bronze: (): MatSpec => ({ color: 0xb87a35, roughness: 0.32, metalness: 1, cavity: 0x1c2618, cavityAmt: 0.9, patina: 1, pat: 'tiger', patDepth: 0.0011, ink: 0x080605, inkAmt: 0.92, envMapIntensity: 0.22 }),
+  obsidian: (): MatSpec => ({ color: 0x08090b, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, cavity: 0x000000, cavityAmt: 0.5, pat: 'chitin', patDepth: 0.00025, envMapIntensity: 0.25 }),
+  baseStone: (): MatSpec => ({ color: 0x070708, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, cavity: 0x000000, cavityAmt: 0.4, pat: 'stone', ink: 0x4a4a52, inkAmt: 0.25, envMapIntensity: 0.08 }),
+  gold: (): MatSpec => ({ color: 0xd9a84e, roughness: 0.24, metalness: 1, envMapIntensity: 0.3 }),
 };
 
 // ====================================================================== shared parts
@@ -634,41 +666,71 @@ const APE_J: V3[] = [
 const APE_P = [-1, 0, 1, 2, 3, 4, 4, 2, 7, 8, 2, 10, 11, 0, 13, 14, 0, 16, 17];
 
 function apeSculpt() {
-  const S = new Sculpt().bounds([-0.085, -0.004, -0.045], [0.085, 0.46, 0.06]);
-  // torso
-  S.add(ellipsoid([0, 0.243, 0], [0.034, 0.026, 0.023]), 0, 0.01);
-  S.add(ellipsoid([0, 0.282, 0.003], [0.028, 0.036, 0.021]), 1, 0.012);
-  S.add(ellipsoid([0, 0.336, 0], [0.04, 0.04, 0.026]), 2, 0.012);
-  S.add(cone([-0.047, 0.362, -0.002], [0.047, 0.362, -0.002], 0.012, 0.012), 2, 0.012);
-  S.add(ellipsoid([0, 0.335, -0.012], [0.03, 0.03, 0.02]), 2, 0.01); // back
+  const S = new Sculpt().bounds([-0.088, -0.004, -0.048], [0.088, 0.462, 0.062]);
+  // pelvis, glutes, belly
+  S.add(ellipsoid([0, 0.243, 0], [0.032, 0.024, 0.022]), 0, 0.01);
+  S.add(sphere([0.014, 0.236, -0.012], 0.014), 0, 0.01);
+  S.add(sphere([-0.014, 0.236, -0.012], 0.014), 0, 0.01);
+  S.add(ellipsoid([0, 0.276, 0.004], [0.026, 0.032, 0.02]), 1, 0.012);
+  // ribcage, pecs, back, shoulders, trapezius
+  S.add(ellipsoid([0, 0.33, 0], [0.036, 0.038, 0.024]), 2, 0.012);
+  S.add(ellipsoid([0.014, 0.343, 0.014], [0.016, 0.012, 0.009]), 2, 0.008);
+  S.add(ellipsoid([-0.014, 0.343, 0.014], [0.016, 0.012, 0.009]), 2, 0.008);
+  S.add(ellipsoid([0, 0.335, -0.012], [0.028, 0.03, 0.016]), 2, 0.01);
+  S.add(cone([-0.044, 0.36, -0.002], [0.044, 0.36, -0.002], 0.0105, 0.0105), 2, 0.012);
+  S.add(sphere([0.047, 0.358, 0], 0.0125), 7, 0.006); // deltoids
+  S.add(sphere([-0.047, 0.358, 0], 0.0125), 10, 0.006);
+  S.add(cone([0, 0.372, -0.004], [0.036, 0.362, -0.003], 0.011, 0.007), 2, 0.01);
+  S.add(cone([0, 0.372, -0.004], [-0.036, 0.362, -0.003], 0.011, 0.007), 2, 0.01);
   // neck and head
-  S.add(cone([0, 0.365, -0.002], [0, 0.398, 0.004], 0.011, 0.01), 3, 0.008);
-  S.add(ellipsoid([0, 0.421, -0.003], [0.025, 0.026, 0.029]), 6, 0.01); // cranium
-  S.add(ellipsoid([0, 0.405, 0.012], [0.02, 0.022, 0.02]), 4, 0.008); // face
-  S.add(ellipsoid([0, 0.397, 0.027], [0.015, 0.012, 0.013]), 5, 0.008); // muzzle
-  S.add(cone([-0.015, 0.417, 0.025], [0.015, 0.417, 0.025], 0.0055, 0.0055), 5, 0.006); // brow ridge
-  S.add(sphere([0.024, 0.409, -0.001], 0.0058), 4, 0.004);
-  S.add(sphere([-0.024, 0.409, -0.001], 0.0058), 4, 0.004);
-  S.sub(sphere([0.0085, 0.41, 0.031], 0.0048), 0.003);
-  S.sub(sphere([-0.0085, 0.41, 0.031], 0.0048), 0.003);
-  // arms
+  S.add(cone([0, 0.362, -0.002], [0, 0.398, 0.003], 0.0105, 0.0095), 3, 0.008);
+  S.add(ellipsoid([0, 0.422, -0.004], [0.0235, 0.0245, 0.027]), 6, 0.008); // cranium
+  S.add(ellipsoid([0, 0.405, 0.012], [0.0185, 0.021, 0.019]), 4, 0.007); // face
+  S.add(ellipsoid([0, 0.393, 0.02], [0.014, 0.012, 0.013]), 5, 0.006); // jaw / muzzle
+  S.add(ellipsoid([0, 0.403, 0.029], [0.011, 0.008, 0.008]), 5, 0.004); // upper lip / snout
+  S.add(ellipsoid([0, 0.409, 0.031], [0.0045, 0.006, 0.004]), 4, 0.003); // nose
+  S.add(cone([-0.0135, 0.4165, 0.026], [0.0135, 0.4165, 0.026], 0.0048, 0.0048), 5, 0.004); // brow ridge
+  S.add(sphere([0.012, 0.404, 0.022], 0.0062), 4, 0.004); // cheekbones
+  S.add(sphere([-0.012, 0.404, 0.022], 0.0062), 4, 0.004);
+  S.add(ellipsoid([0.0235, 0.41, -0.002], [0.0035, 0.0065, 0.0055]), 4, 0.003); // ears
+  S.add(ellipsoid([-0.0235, 0.41, -0.002], [0.0035, 0.0065, 0.0055]), 4, 0.003);
+  S.sub(sphere([0.0076, 0.4105, 0.0298], 0.0032), 0.002); // eye sockets
+  S.sub(sphere([-0.0076, 0.4105, 0.0298], 0.0032), 0.002);
+  S.add(sphere([0.0076, 0.4105, 0.0272], 0.0024), 4, 0.001); // eyes
+  S.add(sphere([-0.0076, 0.4105, 0.0272], 0.0024), 4, 0.001);
+  S.sub(ellipsoid([0, 0.3965, 0.032], [0.007, 0.0012, 0.004]), 0.0015); // mouth line
   for (const s of [1, -1]) {
     const b = s > 0 ? 7 : 10;
-    S.add(cone([s * 0.05, 0.364, 0], [s * 0.059, 0.296, 0.001], 0.0105, 0.0082), b, 0.006);
-    S.add(cone([s * 0.059, 0.296, 0.001], [s * 0.063, 0.236, 0.004], 0.0082, 0.0066), b + 1, 0.005);
-    S.add(ellipsoid([s * 0.064, 0.219, 0.006], [0.0068, 0.0155, 0.0088]), b + 2, 0.005);
+    // upper arm with biceps, elbow, forearm, hand (palm, fingers, thumb)
+    S.add(cone([s * 0.049, 0.362, 0], [s * 0.058, 0.298, 0.001], 0.0095, 0.0072), b, 0.006);
+    S.add(ellipsoid([s * 0.054, 0.335, 0.004], [0.0075, 0.016, 0.0075]), b, 0.005);
+    S.add(sphere([s * 0.058, 0.297, -0.002], 0.0068), b + 1, 0.004);
+    S.add(cone([s * 0.058, 0.296, 0.001], [s * 0.063, 0.238, 0.004], 0.0078, 0.0055), b + 1, 0.005);
+    S.add(ellipsoid([s * 0.06, 0.28, 0.003], [0.0072, 0.014, 0.0068]), b + 1, 0.005);
+    S.add(ellipsoid([s * 0.064, 0.224, 0.005], [0.0048, 0.011, 0.0078]), b + 2, 0.004);
+    for (let f = 0; f < 4; f++) {
+      const z = 0.0105 - f * 0.0042;
+      S.add(cone([s * 0.064, 0.215, z * 0.9], [s * 0.0645, 0.2, z], 0.0021, 0.0017), b + 2, 0.002);
+    }
+    S.add(cone([s * 0.062, 0.222, 0.011], [s * 0.059, 0.212, 0.016], 0.0024, 0.0018), b + 2, 0.002);
+    // thigh (quad), knee, shin and calf, ankle, foot with toes
     const l = s > 0 ? 13 : 16;
-    S.add(cone([s * 0.027, 0.236, 0], [s * 0.029, 0.126, 0.004], 0.0155, 0.0105), l, 0.008);
-    S.add(cone([s * 0.029, 0.126, 0.004], [s * 0.03, 0.03, -0.002], 0.0105, 0.0068), l + 1, 0.006);
-    S.add(ellipsoid([s * 0.03, 0.011, 0.012], [0.0088, 0.0072, 0.021]), l + 2, 0.006);
+    S.add(cone([s * 0.026, 0.236, 0], [s * 0.028, 0.13, 0.004], 0.0145, 0.0095), l, 0.008);
+    S.add(ellipsoid([s * 0.027, 0.19, 0.008], [0.011, 0.03, 0.0095]), l, 0.007);
+    S.add(sphere([s * 0.028, 0.126, 0.007], 0.0085), l + 1, 0.004);
+    S.add(cone([s * 0.028, 0.124, 0.004], [s * 0.029, 0.03, -0.002], 0.0088, 0.0055), l + 1, 0.005);
+    S.add(ellipsoid([s * 0.029, 0.093, -0.006], [0.0085, 0.022, 0.0085]), l + 1, 0.006);
+    S.add(sphere([s * 0.029, 0.026, -0.003], 0.0062), l + 2, 0.003);
+    S.add(ellipsoid([s * 0.029, 0.01, 0.01], [0.0075, 0.0062, 0.019]), l + 2, 0.005);
+    for (let tq = 0; tq < 3; tq++) S.add(sphere([s * (0.0255 + tq * 0.0035), 0.0048, 0.0275], 0.0028), l + 2, 0.002);
   }
   return S;
 }
 
 function buildApe(): Built {
-  const geo = cached('ape', () => meshSculpt(apeSculpt(), 0.0021, APE_J.length, { aoScale: 0.004, boneSoft: 0.006 }).geometry);
-  const mat = pieceMaterial(MAT.ivory());
-  mat.u.uBrain.value.set(0, 0.423, 0, 0.022);
+  const geo = cached('ape', () => meshSculpt(apeSculpt(), 0.0017, APE_J.length, { aoScale: 0.0035, boneSoft: 0.005 }).geometry);
+  const mat = pieceMaterial({ ...MAT.ivory(), pat: 'fur', patDepth: 0.0006, patScale: 2.2 });
+  mat.u.uBrain.value.set(0, 0.424, -0.002, 0.021);
   mat.u.uBrainCol.value.set(0.55, 0.85, 2.4);
   const rig = makeRig(APE_J, APE_P);
   const mesh = skinned(geo, mat, rig);
@@ -676,33 +738,50 @@ function buildApe(): Built {
   fig.add(mesh);
   const B = rig.bones;
   // props in the right hand (bone 12)
-  const wood = pieceMaterial({ color: 0x5b3a22, roughness: 0.6, cavity: 0x120a04, cavityAmt: 0.5 });
-  const flint = pieceMaterial({ color: 0x3a3632, roughness: 0.35, clearcoat: 0.6, cavity: 0x0a0908, cavityAmt: 0.4 });
-  const flameMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(4.0, 1.9, 0.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-  const handFig: V3 = [-0.064, 0.219, 0.008];
+  const wood = pieceMaterial({ color: 0x5b3a22, roughness: 0.6, cavity: 0x120a04, cavityAmt: 0.5, pat: 'bark', patDepth: 0.0003, patScale: 4 });
+  const flint = pieceMaterial({ color: 0x3a3632, roughness: 0.3, clearcoat: 0.6, cavity: 0x0a0908, cavityAmt: 0.4, envMapIntensity: 0.2 });
+  const flameMat = new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position; vec4 mv = modelViewMatrix * vec4(position,1.0); vV = -mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: /* glsl */ `
+      uniform float uT; varying vec3 vP; varying vec3 vN; varying vec3 vV;
+      ${NOISE}
+      void main(){
+        float f = abs(dot(normalize(vN), normalize(vV)));
+        float y = clamp(vP.y / 0.034 + 0.5, 0.0, 1.0);
+        float n = fbm3(vec3(vP.x * 300.0, vP.y * 200.0 - uT * 9.0, vP.z * 300.0));
+        vec3 hot = mix(vec3(5.0, 3.2, 1.4), vec3(3.2, 0.9, 0.18), y);
+        float a = pow(f, 1.5) * (1.0 - y * 0.85) * (0.7 + 0.6 * n);
+        gl_FragColor = vec4(hot * a, a);
+      }`,
+  });
+  const handFig: V3 = [-0.064, 0.214, 0.008];
   const torch = new THREE.Group();
   {
-    const stick = new THREE.Mesh(withAO(new THREE.CylinderGeometry(0.0028, 0.0022, 0.1, 10)), wood);
+    const stick = new THREE.Mesh(withAO(new THREE.CylinderGeometry(0.0026, 0.002, 0.1, 10)), wood);
     stick.position.set(0, 0.03, 0);
-    const head = new THREE.Mesh(withAO(new THREE.SphereGeometry(0.0065, 12, 10)), wood);
+    const head = new THREE.Mesh(withAO(new THREE.SphereGeometry(0.0062, 12, 10)), wood);
     head.scale.set(1, 1.5, 1);
     head.position.set(0, 0.08, 0);
-    const fl = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.034, 12, 1, true), flameMat);
-    fl.position.set(0, 0.1, 0);
-    const core = new THREE.Mesh(new THREE.SphereGeometry(0.007, 12, 10), flameMat);
-    core.position.set(0, 0.088, 0);
-    torch.add(stick, head, fl, core);
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 16, 12), flameMat);
+    fl.scale.set(1, 1.9, 1);
+    fl.position.set(0, 0.099, 0);
+    torch.add(stick, head, fl);
     torch.userData.flame = fl;
-    torch.userData.core = core;
   }
   const spear = new THREE.Group();
   {
-    const shaft = new THREE.Mesh(withAO(new THREE.CylinderGeometry(0.0022, 0.0022, 0.3, 8)), wood);
+    const shaft = new THREE.Mesh(withAO(new THREE.CylinderGeometry(0.002, 0.002, 0.3, 8)), wood);
     shaft.position.set(0, 0.06, 0);
     const tip = new THREE.Mesh(withAO(new THREE.OctahedronGeometry(0.01, 0)), flint);
     tip.scale.set(0.55, 2.0, 0.3);
     tip.position.set(0, 0.225, 0);
-    spear.add(shaft, tip);
+    const bind = new THREE.Mesh(withAO(new THREE.CylinderGeometry(0.0028, 0.0028, 0.008, 8)), wood);
+    bind.position.set(0, 0.207, 0);
+    spear.add(shaft, tip, bind);
   }
   const tools = new THREE.Group();
   {
@@ -716,12 +795,13 @@ function buildApe(): Built {
   const anchors = {
     top: boneMarker(B[6], [0, 0.5, 0]),
     head: boneMarker(B[4], [0, 0.41, 0.01]),
-    brain: boneMarker(B[6], [0, 0.424, 0]),
+    brain: boneMarker(B[6], [0, 0.425, -0.002]),
     weapon: handR,
     center: boneMarker(B[2], [0, 0.3, 0]),
   };
   const footL = new THREE.Vector3();
   const footR = new THREE.Vector3();
+  const inv = new THREE.Matrix4();
   return {
     fig,
     height: 0.46,
@@ -732,27 +812,29 @@ function buildApe(): Built {
     apply(p) {
       const e = smooth(p.evolve ?? 0);
       const t = p.time ?? 0;
+      const sag = smooth(p.sag ?? 0);
       resetRig(rig);
       const a = 1 - e;
-      // hunch → upright
-      B[0].rotation.x = 0.2 * a;
-      B[1].rotation.x = 0.32 * a;
-      B[2].rotation.x = 0.3 * a + 0.02 * Math.sin(t * 1.3);
-      B[3].rotation.x = -0.3 * a;
-      B[4].rotation.x = -0.42 * a;
+      const br = 0.012 * Math.sin(t * 1.6);
+      // hunch → upright; sag slumps the shoulders and drops the head
+      B[0].rotation.x = 0.22 * a + 0.08 * sag;
+      B[1].rotation.x = 0.34 * a + 0.18 * sag;
+      B[2].rotation.x = 0.3 * a + br + 0.22 * sag;
+      B[3].rotation.x = -0.3 * a + 0.25 * sag;
+      B[4].rotation.x = -0.45 * a + 0.3 * sag;
       // cranium grows, muzzle and brow recede
-      B[6].scale.setScalar(lerp(0.84, 1.12, e));
-      B[5].scale.set(lerp(1.25, 0.82, e), lerp(1.15, 0.9, e), lerp(1.65, 0.6, e));
+      B[6].scale.setScalar(lerp(0.82, 1.14, e));
+      B[5].scale.set(lerp(1.3, 0.8, e), lerp(1.2, 0.88, e), lerp(1.75, 0.55, e));
       // long arms reaching down (ape) → shorter, relaxed (human)
       for (const [ua, fa, s] of [
         [7, 8, 1],
         [10, 11, -1],
       ] as const) {
-        B[ua].scale.set(1, lerp(1.22, 0.97, e), 1);
-        B[fa].scale.set(1, lerp(1.24, 0.98, e), 1);
-        B[ua].rotation.x = -0.35 * a;
-        B[ua].rotation.z = s * lerp(0.1, 0.06, e);
-        B[fa].rotation.x = -0.15 * a;
+        B[ua].scale.set(1, lerp(1.24, 0.97, e), 1);
+        B[fa].scale.set(1, lerp(1.26, 0.98, e), 1);
+        B[ua].rotation.x = -0.38 * a + 0.1 * sag;
+        B[ua].rotation.z = s * (lerp(0.12, 0.07, e) - 0.05 * sag);
+        B[fa].rotation.x = -0.18 * a - 0.1 * e;
       }
       // bent legs (ape) → straight, longer (human)
       for (const [th, sh, ft] of [
@@ -761,9 +843,9 @@ function buildApe(): Built {
       ] as const) {
         B[th].scale.set(1, lerp(0.9, 1.04, e), 1);
         B[sh].scale.set(1, lerp(0.9, 1.04, e), 1);
-        B[th].rotation.x = -0.55 * a;
-        B[sh].rotation.x = 0.72 * a;
-        B[ft].rotation.x = -0.17 * a;
+        B[th].rotation.x = -0.55 * a - 0.2 * sag;
+        B[sh].rotation.x = 0.72 * a + 0.32 * sag;
+        B[ft].rotation.x = -0.17 * a - 0.12 * sag;
       }
       // holding: the right arm raises what it holds
       const hold = p.holding ?? 'none';
@@ -775,9 +857,9 @@ function buildApe(): Built {
         B[11].rotation.x += -0.7;
         B[12].rotation.x = 1.5;
         const fl = torch.userData.flame as THREE.Mesh;
-        const k = 1 + 0.18 * Math.sin(t * 23) + 0.12 * Math.sin(t * 37 + 1);
-        fl.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k));
-        (torch.userData.core as THREE.Mesh).scale.setScalar(0.9 + 0.15 * Math.sin(t * 29));
+        const k = 1 + 0.16 * Math.sin(t * 23) + 0.1 * Math.sin(t * 37 + 1);
+        fl.scale.set(1 / Math.sqrt(k), 1.9 * k, 1 / Math.sqrt(k));
+        flameMat.uniforms.uT.value = t;
       } else if (hold === 'spear') {
         B[10].rotation.x += -0.35;
         B[11].rotation.x += -0.6;
@@ -788,15 +870,15 @@ function buildApe(): Built {
       }
       // keep the feet on the base
       fig.updateMatrixWorld(true);
-      const inv = new THREE.Matrix4().copy(fig.matrixWorld).invert();
+      inv.copy(fig.matrixWorld).invert();
       B[15].getWorldPosition(footL).applyMatrix4(inv);
       B[18].getWorldPosition(footR).applyMatrix4(inv);
       const low = Math.min(footL.y, footR.y);
       B[0].position.y += APE_J[15][1] - low;
-      const br = clamp01(p.brain ?? 0);
-      mat.u.uBrainAmt.value = br;
-      mat.u.uBrain.value.w = 0.022 * lerp(0.84, 1.12, e);
-      flameMat.opacity = 1;
+      // fur fades as it becomes human; the brain lights as wiring
+      mat.u.uPatAmt.value = lerp(1, 0.08, e);
+      mat.u.uBrainAmt.value = clamp01(p.brain ?? 0);
+      mat.u.uBrain.value.w = 0.021 * lerp(0.82, 1.14, e);
     },
   };
 }
@@ -804,53 +886,76 @@ function buildApe(): Built {
 // ---------------------------------------------------------------------- tiger (bronze)
 const TIG_J: V3[] = [
   [0, 0.18, 0], // 0 body
-  [0.19, 0.22, 0.01], // 1 head
-  [0.125, 0.18, 0.045], // 2 front leg near (+z)
+  [0.19, 0.225, 0.008], // 1 head
+  [0.12, 0.18, 0.045], // 2 front leg near (+z): the raised paw
   [0.095, 0.18, -0.045], // 3 front leg far
-  [-0.2, 0.2, 0], // 4 tail 1
-  [-0.27, 0.21, 0.004], // 5 tail 2
-  [-0.33, 0.25, 0.02], // 6 tail 3
+  [-0.2, 0.19, 0], // 4 tail 1
+  [-0.29, 0.18, 0.015], // 5 tail 2
+  [-0.34, 0.24, 0.025], // 6 tail 3
+  [0.255, 0.205, 0.012], // 7 jaw
 ];
-const TIG_P = [-1, 0, 0, 0, 0, 4, 5];
+const TIG_P = [-1, 0, 0, 0, 0, 4, 5, 1];
 function tigerSculpt() {
-  const S = new Sculpt().bounds([-0.37, -0.004, -0.11], [0.32, 0.35, 0.11]);
-  S.add(ellipsoid([0.07, 0.172, 0], [0.11, 0.074, 0.062]), 0, 0.03);
-  S.add(ellipsoid([-0.04, 0.164, 0], [0.1, 0.058, 0.052]), 0, 0.04);
-  S.add(ellipsoid([-0.13, 0.17, 0], [0.075, 0.076, 0.062]), 0, 0.04);
-  S.add(ellipsoid([0.1, 0.205, 0.035], [0.05, 0.035, 0.026]), 0, 0.02);
-  S.add(ellipsoid([0.1, 0.205, -0.035], [0.05, 0.035, 0.026]), 0, 0.02);
+  const S = new Sculpt().bounds([-0.37, -0.004, -0.1], [0.32, 0.35, 0.11]);
+  // torso: chest, shoulders, ribs, belly line, loins, haunches
+  S.add(ellipsoid([0.085, 0.178, 0], [0.09, 0.078, 0.058]), 0, 0.03);
+  S.add(ellipsoid([0.108, 0.205, 0.038], [0.055, 0.045, 0.026]), 0, 0.02);
+  S.add(ellipsoid([0.108, 0.205, -0.038], [0.055, 0.045, 0.026]), 0, 0.02);
+  S.add(ellipsoid([0.0, 0.172, 0], [0.12, 0.062, 0.056]), 0, 0.04);
+  S.add(ellipsoid([0.01, 0.14, 0], [0.085, 0.028, 0.042]), 0, 0.03);
+  S.add(ellipsoid([-0.095, 0.176, 0], [0.07, 0.052, 0.046]), 0, 0.035);
+  S.add(ellipsoid([-0.148, 0.178, 0.033], [0.064, 0.068, 0.034]), 0, 0.03);
+  S.add(ellipsoid([-0.148, 0.178, -0.033], [0.064, 0.068, 0.034]), 0, 0.03);
+  S.add(cone([-0.03, 0.225, 0], [0.12, 0.228, 0], 0.012, 0.014), 0, 0.03); // spine ridge
   // neck and head
-  S.add(cone([0.13, 0.19, 0], [0.2, 0.222, 0.008], 0.052, 0.044), 1, 0.03);
-  S.add(sphere([0.222, 0.236, 0.012], 0.047), 1, 0.02);
-  S.add(ellipsoid([0.21, 0.214, 0.012], [0.042, 0.043, 0.057]), 1, 0.02); // ruff
-  S.add(ellipsoid([0.264, 0.218, 0.014], [0.032, 0.027, 0.033]), 1, 0.015); // muzzle
-  S.add(ellipsoid([0.291, 0.228, 0.014], [0.011, 0.009, 0.013]), 1, 0.008); // nose
-  S.add(ellipsoid([0.246, 0.252, 0.012], [0.03, 0.016, 0.042]), 1, 0.014); // brow
-  S.add(ellipsoid([0.254, 0.196, 0.014], [0.03, 0.014, 0.025]), 1, 0.01); // jaw
-  S.add(ellipsoid([0.2, 0.277, 0.046], [0.012, 0.017, 0.009]), 1, 0.008); // ears
-  S.add(ellipsoid([0.2, 0.277, -0.022], [0.012, 0.017, 0.009]), 1, 0.008);
-  S.sub(sphere([0.262, 0.244, 0.037], 0.0075), 0.004); // eyes
-  S.sub(sphere([0.262, 0.244, -0.011], 0.0075), 0.004);
-  // front legs
+  S.add(cone([0.12, 0.2, 0], [0.19, 0.226, 0.006], 0.05, 0.043), 1, 0.03);
+  S.add(sphere([0.212, 0.24, 0.008], 0.044), 1, 0.02); // cranium
+  S.add(ellipsoid([0.212, 0.218, 0.044], [0.03, 0.034, 0.018]), 1, 0.014); // cheek ruff (near)
+  S.add(ellipsoid([0.212, 0.218, -0.028], [0.03, 0.034, 0.018]), 1, 0.014);
+  S.add(ellipsoid([0.255, 0.244, 0.008], [0.036, 0.014, 0.017]), 1, 0.012); // nose bridge
+  S.add(ellipsoid([0.262, 0.224, 0.008], [0.032, 0.025, 0.028]), 1, 0.012); // muzzle
+  S.add(sphere([0.283, 0.214, 0.02], 0.0125), 1, 0.006); // whisker pads
+  S.add(sphere([0.283, 0.214, -0.004], 0.0125), 1, 0.006);
+  S.add(ellipsoid([0.293, 0.231, 0.008], [0.0085, 0.008, 0.012]), 1, 0.005); // nose pad
+  S.add(ellipsoid([0.24, 0.256, 0.026], [0.014, 0.008, 0.011]), 1, 0.006); // brows
+  S.add(ellipsoid([0.24, 0.256, -0.01], [0.014, 0.008, 0.011]), 1, 0.006);
+  S.add(ellipsoid([0.196, 0.276, 0.04], [0.011, 0.016, 0.0065]), 1, 0.007); // ears
+  S.add(ellipsoid([0.196, 0.276, -0.024], [0.011, 0.016, 0.0065]), 1, 0.007);
+  S.sub(ellipsoid([0.2, 0.276, 0.045], [0.006, 0.01, 0.003]), 0.002);
+  S.sub(ellipsoid([0.2, 0.276, -0.029], [0.006, 0.01, 0.003]), 0.002);
+  S.sub(sphere([0.255, 0.244, 0.031], 0.0068), 0.003); // eye sockets
+  S.sub(sphere([0.255, 0.244, -0.015], 0.0068), 0.003);
+  S.add(sphere([0.252, 0.244, 0.0285], 0.0048), 1, 0.0015); // eyes
+  S.add(sphere([0.252, 0.244, -0.0125], 0.0048), 1, 0.0015);
+  S.add(ellipsoid([0.262, 0.197, 0.008], [0.026, 0.011, 0.02]), 7, 0.008); // lower jaw
+  S.add(cone([0.282, 0.205, 0.016], [0.284, 0.192, 0.017], 0.0032, 0.0008), 7, 0.001); // fangs
+  S.add(cone([0.282, 0.205, 0.0], [0.284, 0.192, -0.001], 0.0032, 0.0008), 7, 0.001);
+  // front legs: shoulder, forearm, wrist, paw with toes
   for (const [b, z, dx] of [
-    [2, 0.045, 0],
-    [3, -0.045, -0.03],
+    [2, 0.046, 0],
+    [3, -0.046, -0.028],
   ] as const) {
-    S.add(cone([0.125 + dx, 0.18, z], [0.15 + dx, 0.085, z * 1.02], 0.034, 0.023), b, 0.02);
-    S.add(cone([0.15 + dx, 0.085, z * 1.02], [0.162 + dx, 0.022, z * 1.03], 0.023, 0.019), b, 0.012);
-    S.add(ellipsoid([0.175 + dx, 0.014, z * 1.03], [0.03, 0.0145, 0.024]), b, 0.012);
+    S.add(cone([0.118 + dx, 0.18, z], [0.143 + dx, 0.092, z * 1.03], 0.034, 0.023), b, 0.02);
+    S.add(ellipsoid([0.14 + dx, 0.12, z * 1.04], [0.024, 0.04, 0.02]), b, 0.012);
+    S.add(cone([0.143 + dx, 0.092, z * 1.03], [0.152 + dx, 0.03, z * 1.04], 0.022, 0.017), b, 0.012);
+    S.add(ellipsoid([0.164 + dx, 0.015, z * 1.04], [0.028, 0.015, 0.023]), b, 0.01);
+    for (let k = 0; k < 4; k++) S.add(sphere([0.185 + dx, 0.011, z * 1.04 + (k - 1.5) * 0.0105], 0.0072), b, 0.004);
   }
-  // hind legs
-  for (const z of [0.045, -0.045]) {
-    S.add(ellipsoid([-0.14, 0.15, z], [0.06, 0.07, 0.03]), 0, 0.025);
-    S.add(cone([-0.16, 0.1, z], [-0.195, 0.042, z], 0.026, 0.018), 0, 0.015);
-    S.add(cone([-0.195, 0.042, z], [-0.162, 0.016, z], 0.018, 0.017), 0, 0.01);
-    S.add(ellipsoid([-0.15, 0.013, z], [0.027, 0.013, 0.022]), 0, 0.01);
+  // hind legs: thigh, gaskin, hock, paw
+  for (const [z, dx] of [
+    [0.046, 0.02],
+    [-0.046, -0.01],
+  ] as const) {
+    S.add(ellipsoid([-0.145 + dx * 0.5, 0.152, z], [0.058, 0.064, 0.027]), 0, 0.025);
+    S.add(cone([-0.16 + dx, 0.11, z], [-0.193 + dx, 0.046, z], 0.025, 0.015), 0, 0.014);
+    S.add(cone([-0.193 + dx, 0.046, z], [-0.17 + dx, 0.018, z], 0.0155, 0.016), 0, 0.008);
+    S.add(ellipsoid([-0.155 + dx, 0.014, z], [0.026, 0.0135, 0.021]), 0, 0.008);
+    for (let k = 0; k < 4; k++) S.add(sphere([-0.135 + dx, 0.0105, z + (k - 1.5) * 0.0095], 0.0066), 0, 0.004);
   }
-  // tail
-  S.add(cone([-0.19, 0.195, 0], [-0.27, 0.21, 0.004], 0.019, 0.015), 4, 0.012);
-  S.add(cone([-0.27, 0.21, 0.004], [-0.33, 0.25, 0.02], 0.015, 0.012), 5, 0.008);
-  S.add(chain([[-0.33, 0.25, 0.02], [-0.345, 0.3, 0.03], [-0.325, 0.335, 0.03]], [0.012, 0.0105, 0.009], 0.005), 6, 0.008);
+  // tail: down, then a proud curl up
+  S.add(chain([[-0.19, 0.195, 0], [-0.24, 0.185, 0.005], [-0.29, 0.18, 0.015]], [0.017, 0.015, 0.0135], 0.006), 4, 0.012);
+  S.add(chain([[-0.29, 0.18, 0.015], [-0.325, 0.2, 0.022], [-0.34, 0.24, 0.025]], [0.0135, 0.0125, 0.0115], 0.006), 5, 0.006);
+  S.add(chain([[-0.34, 0.24, 0.025], [-0.335, 0.28, 0.026], [-0.315, 0.305, 0.024], [-0.296, 0.302, 0.02]], [0.0115, 0.011, 0.0105, 0.0095], 0.005), 6, 0.006);
   return S;
 }
 function clawSculpt() {
@@ -859,36 +964,34 @@ function clawSculpt() {
   return S;
 }
 function buildTiger(): Built {
-  const geo = cached('tiger', () => meshSculpt(tigerSculpt(), CELL * 0.8, TIG_J.length, { aoScale: 0.008, boneSoft: 0.012 }).geometry);
+  const geo = cached('tiger', () => meshSculpt(tigerSculpt(), CELL * 0.62, TIG_J.length, { aoScale: 0.007, boneSoft: 0.01 }).geometry);
   const clawGeo = cached('claw', () => meshSculpt(clawSculpt(), 0.0009, 1, { aoScale: 0.002 }).geometry);
   const mat = pieceMaterial(MAT.bronze());
-  const clawMat = pieceMaterial({ ...MAT.gold(), color: 0xf2d38a, roughness: 0.15 });
+  const clawMat = pieceMaterial({ ...MAT.gold(), color: 0xf0d088, roughness: 0.12, envMapIntensity: 0.5 });
   const rig = makeRig(TIG_J, TIG_P);
   const mesh = skinned(geo, mat, rig);
   const fig = new THREE.Group();
   fig.add(mesh);
   const B = rig.bones;
   // four claws per front paw, retracted inside the toes
-  const claws: { m: THREE.Mesh; home: THREE.Vector3; out: THREE.Vector3 }[] = [];
+  const claws: THREE.Mesh[] = [];
   for (const [b, z, dx] of [
-    [2, 0.045, 0],
-    [3, -0.045, -0.03],
+    [2, 0.046, 0],
+    [3, -0.046, -0.028],
   ] as const) {
     for (let i = 0; i < 4; i++) {
       const m = new THREE.Mesh(clawGeo, clawMat);
-      const zz = z * 1.03 + (i - 1.5) * 0.011;
-      const home = new THREE.Vector3(0.188 + dx, 0.014, zz);
-      const mk = boneMarker(B[b], [home.x, home.y, home.z]);
+      const zz = z * 1.04 + (i - 1.5) * 0.0105;
+      const mk = boneMarker(B[b], [0.19 + dx, 0.012, zz]);
       mk.add(m);
-      claws.push({ m, home: mk.position.clone(), out: new THREE.Vector3(0.016, 0.002, 0) });
-      m.userData.mk = mk;
+      claws.push(m);
     }
   }
   const anchors = {
     top: boneMarker(B[1], [0.22, 0.32, 0.01]),
     head: boneMarker(B[1], [0.24, 0.24, 0.012]),
-    brain: boneMarker(B[1], [0.22, 0.245, 0.012]),
-    weapon: boneMarker(B[2], [0.2, 0.012, 0.046]),
+    brain: boneMarker(B[1], [0.215, 0.245, 0.008]),
+    weapon: boneMarker(B[2], [0.2, 0.012, 0.048]),
     center: boneMarker(B[0], [0, 0.18, 0]),
   };
   return {
@@ -901,20 +1004,22 @@ function buildTiger(): Built {
       const c = clamp01(p.claws ?? 0);
       const t = p.time ?? 0;
       resetRig(rig);
-      // the near paw lifts for a swipe, head rears, tail lashes
-      B[2].rotation.z = 0.75 * smooth(c);
-      B[2].rotation.x = -0.12 * smooth(c);
-      B[1].rotation.z = 0.14 * c;
-      B[1].rotation.y = -0.12 * c;
-      B[0].rotation.z = 0.05 * c;
-      B[0].position.y -= 0.006 * c;
-      const sway = Math.sin(t * 1.7) * 0.12 + c * 0.3;
+      const sc = smooth(c);
+      // heraldic passant: the near paw always a little raised; claws lift it into a swipe, the head rears and snarls
+      B[2].rotation.z = 0.22 + 0.75 * sc;
+      B[2].rotation.x = -0.1 * sc;
+      B[1].rotation.z = 0.05 + 0.16 * c;
+      B[1].rotation.y = -0.18 * c;
+      B[7].rotation.z = -0.32 * c;
+      B[0].rotation.z = 0.04 * c;
+      B[0].position.y -= 0.004 * c;
+      const sway = Math.sin(t * 1.5) * 0.1 + c * 0.25;
       B[4].rotation.y = sway * 0.4;
-      B[5].rotation.z = 0.1 + sway * 0.3;
-      B[6].rotation.z = 0.15 * Math.sin(t * 2.3);
-      claws.forEach(({ m }, i) => {
+      B[5].rotation.z = 0.05 + sway * 0.25;
+      B[6].rotation.z = 0.12 * Math.sin(t * 2.1);
+      claws.forEach((m, i) => {
         const k = smooth((c - (i % 4) * 0.04) / 0.84);
-        m.position.set(lerp(-0.012, 0.004, k), lerp(0.004, 0, k), 0);
+        m.position.set(lerp(-0.012, 0.003, k), lerp(0.004, 0, k), 0);
         m.scale.setScalar(lerp(0.25, 1.15, k));
         m.visible = k > 0.01;
       });
@@ -924,51 +1029,58 @@ function buildTiger(): Built {
 
 // ---------------------------------------------------------------------- redwood
 function trunkSculpt() {
-  const S = new Sculpt().bounds([-0.1, -0.004, -0.1], [0.1, 0.98, 0.1]);
-  S.add(cone([0, 0, 0], [0, 0.95, 0], 0.052, 0.01), 0, 0.01);
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2 + 0.3;
-    S.add(cone([Math.cos(a) * 0.075, 0.004, Math.sin(a) * 0.075], [Math.cos(a) * 0.012, 0.13, Math.sin(a) * 0.012], 0.018, 0.016), 0, 0.03);
+  const S = new Sculpt().bounds([-0.1, -0.004, -0.1], [0.1, 1.0, 0.1]);
+  S.add(cone([0, 0, 0], [0, 0.97, 0], 0.046, 0.008), 0, 0.01);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.3;
+    const r = 0.068 + 0.01 * h1(i * 3.3);
+    S.add(cone([Math.cos(a) * r, 0.003, Math.sin(a) * r], [Math.cos(a) * 0.01, 0.14 + 0.03 * h1(i), Math.sin(a) * 0.01], 0.016, 0.014), 0, 0.03);
+  }
+  // short drooping limbs into the crown
+  for (let i = 0; i < 26; i++) {
+    const u = i / 25;
+    const y = 0.44 + u * 0.5;
+    const a = i * 2.399963;
+    const L = (0.15 * Math.pow(1 - u, 0.9) + 0.03) * 0.8;
+    S.add(cone([0, y, 0], [Math.cos(a) * L, y - 0.03 - L * 0.25, Math.sin(a) * L], 0.008 * (1 - u * 0.6), 0.003), 0, 0.006);
   }
   return S;
 }
 function canopySculpt() {
-  const S = new Sculpt().bounds([-0.2, 0.25, -0.2], [0.2, 1.08, 0.2]);
-  const tiers = 11;
-  for (let i = 0; i < tiers; i++) {
-    const u = i / (tiers - 1);
-    const y = 0.33 + u * 0.66;
-    const R = 0.165 * Math.pow(1 - u, 0.85) + 0.025;
-    S.add(cone([0, y + 0.03, 0], [0, y - 0.034, 0], 0.016, R), 0, 0.012);
-    // drooping lobes break the perfect cone
-    for (let k = 0; k < 5; k++) {
-      const a = k * 1.2566 + i * 0.7;
-      const rr = R * 0.78;
-      S.add(ellipsoid([Math.cos(a) * rr, y - 0.022, Math.sin(a) * rr], [R * 0.36, 0.022, R * 0.36]), 0, 0.012);
-    }
+  const S = new Sculpt().bounds([-0.2, 0.36, -0.2], [0.2, 1.1, 0.2]);
+  // irregular drooping clumps on a spiral: a narrow, ragged crown (not a cone of skirts)
+  const n = 46;
+  for (let i = 0; i < n; i++) {
+    const u = i / (n - 1);
+    const y = 0.44 + u * 0.56 + (h1(i * 5.1) - 0.5) * 0.02;
+    const a = i * 2.399963;
+    const R = 0.15 * Math.pow(1 - u, 0.9) + 0.022;
+    const rr = R * (0.55 + 0.25 * h1(i * 1.7));
+    const sz = R * (0.55 + 0.25 * h1(i * 2.9));
+    S.add(ellipsoid([Math.cos(a) * rr, y - rr * 0.25, Math.sin(a) * rr], [sz, sz * 0.42, sz]), 0, 0.016);
   }
-  S.add(cone([0, 0.98, 0], [0, 1.065, 0], 0.012, 0.002), 0, 0.01);
+  S.add(cone([0, 0.92, 0], [0, 1.08, 0], 0.016, 0.002), 0, 0.012);
   return S;
 }
 function buildRedwood(): Built {
-  const tg = cached('trunk', () => meshSculpt(trunkSculpt(), CELL, 1, { aoScale: 0.01 }).geometry);
-  const cg = cached('canopy', () => meshSculpt(canopySculpt(), CELL, 1, { aoScale: 0.012 }).geometry);
-  const wood = pieceMaterial({ color: 0x7a3a22, roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.3, cavity: 0x1a0906, cavityAmt: 0.8, pat: 'bark', patDepth: 0.004, envMapIntensity: 0.4 });
-  const jade = pieceMaterial({ color: 0x3f6b3a, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.15, sheen: 0.3, sheenColor: 0xbfe0a0, cavity: 0x0a1608, cavityAmt: 0.85, pat: 'leaf', patDepth: 0.003, envMapIntensity: 0.45 });
+  const tg = cached('trunk', () => meshSculpt(trunkSculpt(), CELL * 0.8, 1, { aoScale: 0.01 }).geometry);
+  const cg = cached('canopy', () => meshSculpt(canopySculpt(), CELL, 1, { aoScale: 0.014 }).geometry);
+  const wood = pieceMaterial({ color: 0x8a3e22, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.3, cavity: 0x1a0906, cavityAmt: 0.85, pat: 'bark', patDepth: 0.004, envMapIntensity: 0.12 });
+  const jade = pieceMaterial({ color: 0x4a7a3c, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.18, sheen: 0.4, sheenColor: 0xc8eaa0, cavity: 0x07120a, cavityAmt: 0.9, pat: 'leaf', patDepth: 0.0025, envMapIntensity: 0.15 });
   const tree = new THREE.Group();
   tree.add(new THREE.Mesh(tg, wood), new THREE.Mesh(cg, jade));
   const fig = new THREE.Group();
   fig.add(tree);
   const anchors = {
-    top: marker(tree, 0, 1.12, 0),
+    top: marker(tree, 0, 1.13, 0),
     head: marker(tree, 0, 0.95, 0),
     brain: marker(tree, 0, 0.7, 0),
-    weapon: marker(tree, 0, 1.065, 0),
+    weapon: marker(tree, 0, 1.08, 0),
     center: marker(tree, 0, 0.5, 0),
   };
   return {
     fig,
-    height: 1.065,
+    height: 1.08,
     baseR: 0.28,
     mats: [wood, jade],
     anchors,
@@ -984,7 +1096,7 @@ function buildRedwood(): Built {
 // ---------------------------------------------------------------------- scorpion
 const SCO_J: V3[] = [
   [0, 0.045, 0], // 0 body
-  [-0.14, 0.05, 0], // 1 tail base
+  [-0.135, 0.05, 0], // 1 tail base
   [-0.19, 0.09, 0], // 2
   [-0.215, 0.15, 0], // 3
   [-0.2, 0.21, 0], // 4
@@ -995,13 +1107,20 @@ const SCO_J: V3[] = [
 ];
 const SCO_P = [-1, 0, 1, 2, 3, 4, 5, 0, 0];
 function scorpionSculpt() {
-  const S = new Sculpt().bounds([-0.25, -0.004, -0.2], [0.34, 0.31, 0.2]);
-  S.add(ellipsoid([0.085, 0.048, 0], [0.058, 0.024, 0.048]), 0, 0.012);
-  for (let i = 0; i < 6; i++) {
-    const x = 0.035 - i * 0.03;
-    S.add(ellipsoid([x, 0.047 + i * 0.001, 0], [0.024, 0.021, 0.054 - i * 0.004]), 0, 0.004);
+  const S = new Sculpt().bounds([-0.25, -0.004, -0.2], [0.35, 0.31, 0.2]);
+  // carapace with a median ridge and eye tubercle
+  S.add(ellipsoid([0.085, 0.048, 0], [0.056, 0.022, 0.046]), 0, 0.008);
+  S.add(ellipsoid([0.1, 0.068, 0], [0.012, 0.006, 0.01]), 0, 0.006);
+  S.add(sphere([0.104, 0.072, 0.006], 0.0035), 0, 0.002);
+  S.add(sphere([0.104, 0.072, -0.006], 0.0035), 0, 0.002);
+  // seven tergites, overlapping plates with a keel
+  for (let i = 0; i < 7; i++) {
+    const x = 0.035 - i * 0.026;
+    const w = 0.052 - i * 0.0035;
+    S.add(ellipsoid([x, 0.047 + i * 0.0012, 0], [0.019, 0.02, w]), 0, 0.0025);
+    S.add(ellipsoid([x + 0.004, 0.066 + i * 0.0012, 0], [0.012, 0.003, 0.006]), 0, 0.003);
   }
-  // metasoma segments (tail), beaded
+  // metasoma: five beaded segments
   const tp: V3[] = [
     [-0.135, 0.05, 0],
     [-0.19, 0.09, 0],
@@ -1011,52 +1130,51 @@ function scorpionSculpt() {
     [-0.095, 0.27, 0],
   ];
   for (let i = 0; i < 5; i++) {
-    const r = 0.021 - i * 0.0015;
-    S.add(cone(tp[i], tp[i + 1], r, r * 0.88), i + 1, 0.004);
+    const r = 0.0195 - i * 0.0012;
+    const a = tp[i];
+    const b = tp[i + 1];
+    const m: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0];
+    S.add(cone(a, m, r * 0.78, r), i + 1, 0.003);
+    S.add(cone(m, b, r, r * 0.8), i + 1, 0.003);
   }
-  // telson: bulb and curved stinger
-  S.add(ellipsoid([-0.072, 0.266, 0], [0.026, 0.017, 0.017]), 6, 0.006);
-  S.add(chain([[-0.05, 0.264, 0], [-0.034, 0.252, 0], [-0.028, 0.235, 0], [-0.033, 0.222, 0]], [0.008, 0.005, 0.0025, 0.0008], 0.002), 6, 0.004);
-  // pedipalps and chelae
+  // telson: vesicle and curved aculeus
+  S.add(ellipsoid([-0.071, 0.266, 0], [0.025, 0.016, 0.016]), 6, 0.005);
+  S.add(chain([[-0.05, 0.264, 0], [-0.034, 0.252, 0], [-0.028, 0.235, 0], [-0.033, 0.222, 0]], [0.0075, 0.0048, 0.0024, 0.0007], 0.002), 6, 0.003);
+  // pedipalps: segmented arms and bulbous chelae with fingers
   for (const [b, s] of [
     [7, 1],
     [8, -1],
   ] as const) {
-    S.add(chain([[0.11, 0.05, s * 0.04], [0.16, 0.058, s * 0.095], [0.215, 0.058, s * 0.085]], [0.011, 0.01, 0.011], 0.004), b, 0.006);
-    S.add(ellipsoid([0.25, 0.058, s * 0.078], [0.038, 0.019, 0.024]), b, 0.006);
-    S.add(chain([[0.275, 0.064, s * 0.084], [0.3, 0.064, s * 0.08], [0.322, 0.06, s * 0.072]], [0.008, 0.005, 0.0016], 0.002), b, 0.003);
-    S.add(chain([[0.275, 0.052, s * 0.07], [0.298, 0.052, s * 0.066], [0.316, 0.056, s * 0.062]], [0.007, 0.0045, 0.0014], 0.002), b, 0.003);
+    S.add(chain([[0.11, 0.05, s * 0.04], [0.15, 0.062, s * 0.09]], [0.0095, 0.0085], 0.003), b, 0.004);
+    S.add(chain([[0.15, 0.062, s * 0.09], [0.205, 0.06, s * 0.088]], [0.0085, 0.0105], 0.003), b, 0.004);
+    S.add(ellipsoid([0.245, 0.06, s * 0.08], [0.04, 0.021, 0.026]), b, 0.006);
+    S.add(chain([[0.274, 0.066, s * 0.087], [0.302, 0.066, s * 0.082], [0.326, 0.061, s * 0.073]], [0.0075, 0.0048, 0.0014], 0.002), b, 0.003);
+    S.add(chain([[0.274, 0.053, s * 0.071], [0.298, 0.053, s * 0.067], [0.318, 0.057, s * 0.063]], [0.0065, 0.0042, 0.0012], 0.002), b, 0.003);
   }
-  // eight legs
+  // eight legs: femur up and out, patella, tibia down, tarsus to the ground
   for (let i = 0; i < 4; i++) {
-    const x = 0.07 - i * 0.035;
+    const x = 0.075 - i * 0.03;
+    const sweep = (1.5 - i) * 0.035;
     for (const s of [1, -1]) {
-      S.add(
-        chain(
-          [
-            [x, 0.045, s * 0.04],
-            [x + 0.005 - i * 0.008, 0.075, s * 0.1],
-            [x - i * 0.02, 0.003, s * (0.15 + i * 0.006)],
-          ],
-          [0.0075, 0.006, 0.003],
-          0.003,
-        ),
-        0,
-        0.004,
-      );
+      const p0: V3 = [x, 0.043, s * 0.038];
+      const p1: V3 = [x + sweep * 0.6, 0.083, s * 0.085];
+      const p2: V3 = [x + sweep * 1.1, 0.06, s * 0.118];
+      const p3: V3 = [x + sweep * 1.5, 0.004, s * (0.142 + i * 0.006)];
+      S.add(chain([p0, p1, p2, p3], [0.0068, 0.0058, 0.0042, 0.0022], 0.0025), 0, 0.003);
     }
   }
   return S;
 }
 function buildScorpion(): Built {
-  const geo = cached('scorpion', () => meshSculpt(scorpionSculpt(), CELL * 0.62, SCO_J.length, { aoScale: 0.005, boneSoft: 0.006 }).geometry);
+  const geo = cached('scorpion', () => meshSculpt(scorpionSculpt(), CELL * 0.56, SCO_J.length, { aoScale: 0.004, boneSoft: 0.006 }).geometry);
   const mat = pieceMaterial(MAT.obsidian());
   const rig = makeRig(SCO_J, SCO_P);
   const mesh = skinned(geo, mat, rig);
   const fig = new THREE.Group();
   fig.add(mesh);
   const B = rig.bones;
-  const venom = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 4.0, 0.9) }));
+  const venomMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 4.0, 0.9) });
+  const venom = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 16, 12), venomMat);
   const tip = boneMarker(B[6], [-0.033, 0.219, 0]);
   tip.add(venom);
   const anchors = {
@@ -1078,7 +1196,7 @@ function buildScorpion(): Built {
       resetRig(rig);
       const idle = Math.sin(t * 2.1) * 0.04;
       // the tail coils back (anticipation), then snaps forward
-      const coil = Math.sin(Math.min(s, 0.5) * Math.PI) * (s < 0.5 ? 1 : 0);
+      const coil = s < 0.5 ? Math.sin(s * Math.PI) : 0;
       const snap = smooth((s - 0.35) / 0.65);
       for (let i = 1; i <= 5; i++) B[i].rotation.z = idle * 0.5 + 0.08 * coil - 0.13 * snap;
       B[6].rotation.z = -0.35 * snap + 0.1 * coil;
@@ -1089,47 +1207,55 @@ function buildScorpion(): Built {
       const drop = 0.4 + 0.9 * smooth((s - 0.4) / 0.6);
       venom.scale.set(drop, drop * (1 + 0.35 * snap), drop);
       venom.position.y = -0.004 * snap;
-      (venom.material as THREE.MeshBasicMaterial).color.setRGB(1.2 * (0.5 + s), 4.0 * (0.5 + s) * (1 + 0.15 * Math.sin(t * 9)), 0.9 * (0.5 + s));
+      venomMat.color.setRGB(1.2 * (0.5 + s), 4.0 * (0.5 + s) * (1 + 0.15 * Math.sin(t * 9)), 0.9 * (0.5 + s));
     },
   };
 }
 
 // ---------------------------------------------------------------------- whale (sperm whale over a carved wave)
 function whaleSculpt() {
-  const S = new Sculpt().bounds([-0.4, -0.004, -0.13], [0.34, 0.4, 0.13]);
-  // the wave pedestal
-  S.add(cone([0.02, 0, 0], [-0.01, 0.19, 0], 0.055, 0.03), 1, 0.03);
-  S.add(ellipsoid([0.06, 0.12, 0.02], [0.05, 0.03, 0.035]), 1, 0.03);
-  S.add(ellipsoid([-0.05, 0.075, -0.015], [0.055, 0.028, 0.04]), 1, 0.03);
-  S.add(chain([[0.09, 0.13, 0.025], [0.13, 0.15, 0.03], [0.15, 0.13, 0.03], [0.14, 0.11, 0.025]], [0.022, 0.016, 0.01, 0.006], 0.01), 1, 0.01);
-  // head block (spermaceti), trunk, tail stock, flukes
-  S.add(box([0.17, 0.27, 0], [0.13, 0.072, 0.058], 0.055), 0, 0.03);
-  S.add(ellipsoid([-0.02, 0.262, 0], [0.165, 0.068, 0.06]), 0, 0.05);
-  S.add(cone([-0.14, 0.27, 0], [-0.32, 0.292, 0], 0.048, 0.015), 0, 0.04);
-  S.add(ellipsoid([-0.355, 0.296, 0.05], [0.036, 0.007, 0.06]), 0, 0.012);
-  S.add(ellipsoid([-0.355, 0.296, -0.05], [0.036, 0.007, 0.06]), 0, 0.012);
-  // underslung jaw, flippers, dorsal knuckles
-  S.add(cone([0.27, 0.205, 0], [0.07, 0.21, 0], 0.011, 0.021), 0, 0.012);
-  S.add(ellipsoid([0.07, 0.212, 0.062], [0.034, 0.008, 0.02]), 0, 0.012);
-  S.add(ellipsoid([0.07, 0.212, -0.062], [0.034, 0.008, 0.02]), 0, 0.012);
-  for (let i = 0; i < 4; i++) S.add(sphere([-0.11 - i * 0.04, 0.322 - i * 0.004, 0], 0.012 - i * 0.002), 0, 0.02);
-  S.sub(sphere([0.13, 0.243, 0.06], 0.0065), 0.004);
-  S.sub(sphere([0.13, 0.243, -0.06], 0.0065), 0.004);
+  const S = new Sculpt().bounds([-0.41, -0.004, -0.13], [0.34, 0.4, 0.13]);
+  // the wave pedestal: a column of water curling into a breaker under the whale
+  S.add(cone([0.02, 0, 0], [-0.01, 0.2, 0], 0.05, 0.028), 1, 0.03);
+  S.add(chain([[0.03, 0.06, 0.0], [0.08, 0.1, 0.01], [0.12, 0.14, 0.015], [0.14, 0.17, 0.015], [0.13, 0.19, 0.012], [0.11, 0.18, 0.01], [0.105, 0.162, 0.009]], [0.03, 0.026, 0.02, 0.015, 0.011, 0.008, 0.005], 0.006), 1, 0.02);
+  S.add(chain([[-0.02, 0.05, -0.01], [-0.07, 0.08, -0.02], [-0.11, 0.1, -0.02], [-0.13, 0.118, -0.015], [-0.12, 0.13, -0.012]], [0.028, 0.022, 0.016, 0.01, 0.006], 0.006), 1, 0.02);
+  for (let i = 0; i < 7; i++) {
+    const a = i * 0.9;
+    S.add(sphere([0.06 * Math.cos(a), 0.015 + 0.01 * h1(i), 0.06 * Math.sin(a)], 0.022 + 0.008 * h1(i * 2)), 1, 0.02);
+  }
+  // head block (spermaceti): squared, blunt front, slightly tapered top
+  S.add(box([0.17, 0.268, 0], [0.13, 0.07, 0.056], 0.05), 0, 0.03);
+  S.add(ellipsoid([0.21, 0.3, 0], [0.09, 0.04, 0.05]), 0, 0.03);
+  S.add(ellipsoid([-0.02, 0.26, 0], [0.165, 0.068, 0.06]), 0, 0.05);
+  S.add(cone([-0.14, 0.268, 0], [-0.32, 0.292, 0], 0.048, 0.014), 0, 0.04);
+  // flukes: swept wings with a notch
+  for (const s of [1, -1]) {
+    S.add(chain([[-0.32, 0.292, 0], [-0.345, 0.296, s * 0.04], [-0.37, 0.299, s * 0.075], [-0.385, 0.3, s * 0.088]], [0.012, 0.009, 0.006, 0.003], 0.004), 0, 0.01);
+    S.add(chain([[-0.33, 0.294, s * 0.02], [-0.36, 0.297, s * 0.05], [-0.38, 0.3, s * 0.07]], [0.009, 0.007, 0.004], 0.004), 0, 0.008);
+  }
+  // underslung jaw, flippers, dorsal knuckles, blowhole, eyes
+  S.add(cone([0.27, 0.206, 0], [0.07, 0.21, 0], 0.01, 0.02), 0, 0.012);
+  S.add(ellipsoid([0.07, 0.212, 0.06], [0.034, 0.007, 0.02]), 0, 0.012);
+  S.add(ellipsoid([0.07, 0.212, -0.06], [0.034, 0.007, 0.02]), 0, 0.012);
+  for (let i = 0; i < 5; i++) S.add(sphere([-0.1 - i * 0.04, 0.322 - i * 0.005, 0], 0.011 - i * 0.0016), 0, 0.02);
+  S.sub(ellipsoid([0.285, 0.33, 0.02], [0.008, 0.004, 0.004]), 0.003);
+  S.sub(sphere([0.12, 0.242, 0.058], 0.0062), 0.003);
+  S.sub(sphere([0.12, 0.242, -0.058], 0.0062), 0.003);
   return S;
 }
 function buildWhale(): Built {
-  const geo = cached('whale', () => meshSculpt(whaleSculpt(), CELL * 0.85, 1, { aoScale: 0.01 }).geometry);
-  const mat = pieceMaterial({ color: 0x0f1d36, roughness: 0.22, clearcoat: 0.9, clearcoatRoughness: 0.1, cavity: 0x020408, cavityAmt: 0.6, pat: 'scrimshaw', patScale: 1, patDepth: 0.0008, ink: 0xd9d2c0, inkAmt: 0.8, envMapIntensity: 0.6 });
-  mat.u.uBrain.value.set(0.075, 0.262, 0, 0.032);
-  mat.u.uBrainCol.value.set(0.6, 1.0, 2.6);
+  const geo = cached('whale', () => meshSculpt(whaleSculpt(), CELL * 0.75, 1, { aoScale: 0.009 }).geometry);
+  const mat = pieceMaterial({ color: 0x1a2f86, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.08, cavity: 0x02040e, cavityAmt: 0.6, pat: 'lapis', patDepth: 0.0002, ink: 0xe8c060, inkAmt: 1, inkMetal: 1, envMapIntensity: 0.18 });
+  mat.u.uBrain.value.set(0.08, 0.262, 0, 0.03);
+  mat.u.uBrainCol.value.set(0.9, 1.3, 3.0);
   const body = new THREE.Mesh(geo, mat);
   const fig = new THREE.Group();
   fig.add(body);
   const anchors = {
     top: marker(fig, 0.05, 0.4, 0),
     head: marker(fig, 0.2, 0.28, 0.03),
-    brain: marker(fig, 0.075, 0.262, 0),
-    weapon: marker(fig, 0.075, 0.262, 0),
+    brain: marker(fig, 0.08, 0.262, 0),
+    weapon: marker(fig, 0.08, 0.262, 0),
     center: marker(fig, 0, 0.26, 0),
   };
   return {
@@ -1241,39 +1367,44 @@ function buildBacteria(): Built {
 
 // ---------------------------------------------------------------------- smallpox virion
 function virionSculpt() {
-  const S = new Sculpt().bounds([-0.14, -0.004, -0.12], [0.14, 0.7, 0.12]);
-  S.add(cone([0, 0, 0], [0, 0.28, 0], 0.05, 0.022), 0, 0.02);
-  S.add(torus([0, 0.285, 0], 0.03, 0.009), 0, 0.01);
-  S.add(cone([0, 0.28, 0], [0, 0.34, 0], 0.022, 0.03), 0, 0.02);
-  // brick-shaped virion with knobbly surface tubules
-  const brick = box([0, 0.48, 0], [0.105, 0.135, 0.085], 0.07);
+  const S = new Sculpt().bounds([-0.15, -0.004, -0.13], [0.15, 0.5, 0.13]);
+  // a short turned collar
+  S.add(cone([0, 0, 0], [0, 0.05, 0], 0.075, 0.042), 0, 0.02);
+  S.add(torus([0, 0.062, 0], 0.036, 0.011), 0, 0.008);
+  S.add(cone([0, 0.06, 0], [0, 0.11, 0], 0.03, 0.04), 0, 0.02);
+  // the brick-shaped virion, knobbed all over with short surface tubules
+  const brick = box([0, 0.27, 0], [0.11, 0.14, 0.09], 0.075);
   S.add(
-    displace(brick, (x, y, z) => {
-      const n = vnoise3(x * 55, y * 55, z * 55);
-      const n2 = vnoise3(x * 120 + 3, y * 120, z * 120);
-      return -0.006 * Math.abs(Math.sin(n * 9)) - 0.002 * n2;
-    }),
+    displace(
+      brick,
+      (x, y, z) => {
+        const n = vnoise3(x * 95, y * 95, z * 95);
+        const k = Math.min(1, Math.max(0, (n - 0.5) / 0.3));
+        return -0.006 * k * k * (3 - 2 * k) + 0.001;
+      },
+      0.007,
+    ),
     0,
     0.02,
   );
   return S;
 }
 function buildSmallpox(): Built {
-  const geo = cached('virion', () => meshSculpt(virionSculpt(), CELL * 0.75, 1, { aoScale: 0.008 }).geometry);
-  const mat = pieceMaterial({ color: 0xa8842e, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.2, sheen: 0.4, sheenColor: 0xffe08a, cavity: 0x2a1a04, cavityAmt: 0.8, pat: 'pocks', patScale: 1, patDepth: 0.003, ink: 0x3a2405, inkAmt: 0.4, emit: 0xffb43c, envMapIntensity: 0.45 });
+  const geo = cached('virion', () => meshSculpt(virionSculpt(), CELL * 0.62, 1, { aoScale: 0.006 }).geometry);
+  const mat = pieceMaterial({ color: 0x9a7424, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2, sheen: 0.4, sheenColor: 0xffe08a, cavity: 0x241402, cavityAmt: 0.9, pat: 'pocks', patScale: 1.4, patDepth: 0.0025, ink: 0x2a1802, inkAmt: 0.5, emit: 0xffa830, envMapIntensity: 0.15 });
   const body = new THREE.Mesh(geo, mat);
   const fig = new THREE.Group();
   fig.add(body);
   const anchors = {
-    top: marker(fig, 0, 0.7, 0),
-    head: marker(fig, 0, 0.5, 0.09),
-    brain: marker(fig, 0, 0.48, 0),
-    weapon: marker(fig, 0, 0.48, 0),
-    center: marker(fig, 0, 0.4, 0),
+    top: marker(fig, 0, 0.47, 0),
+    head: marker(fig, 0, 0.29, 0.1),
+    brain: marker(fig, 0, 0.27, 0),
+    weapon: marker(fig, 0, 0.27, 0),
+    center: marker(fig, 0, 0.24, 0),
   };
   return {
     fig,
-    height: 0.62,
+    height: 0.42,
     baseR: 0.25,
     mats: [mat],
     anchors,
@@ -1495,7 +1626,7 @@ function aiLattice(): Branch[] {
     }
     grow(cur, V(d.x * 0.5, 1, d.z * 0.5).normalize(), t, depth + 1, r * 0.8);
   };
-  for (let k = 0; k < 4; k++) grow(V(0, 0.01, 0), V(Math.cos(k * 1.57) * 0.4, 1, Math.sin(k * 1.57) * 0.4).normalize(), k * 0.03, 0, 0.0042);
+  for (let k = 0; k < 6; k++) grow(V(0, 0.01, 0), V(Math.cos(k * 1.047) * 0.45, 1, Math.sin(k * 1.047) * 0.45).normalize(), k * 0.02, 0, 0.0052);
   const tmax = Math.max(...out.map((b) => b.t1));
   for (const b of out) {
     b.t0 /= tmax;
@@ -1538,7 +1669,7 @@ function buildAI(): Built {
     return mergeGeos(parts);
   });
   const latMat = new THREE.ShaderMaterial({
-    uniforms: { uGrow: { value: 1 }, uCol: { value: blue.clone().multiplyScalar(3.2) }, uT: { value: 0 } },
+    uniforms: { uGrow: { value: 1 }, uCol: { value: blue.clone().multiplyScalar(4.0) }, uT: { value: 0 } },
     vertexShader: /* glsl */ `attribute float birth; varying float vB; varying vec3 vN; varying vec3 vV; void main(){ vB = birth; vec4 mv = modelViewMatrix * vec4(position,1.0); vV = -mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }`,
     fragmentShader: /* glsl */ `
       uniform float uGrow, uT; uniform vec3 uCol; varying float vB; varying vec3 vN; varying vec3 vV;
@@ -1573,7 +1704,7 @@ function buildAI(): Built {
         gl_FragColor = vec4(c * uAmt, 1.0);
       }`,
   });
-  const postMat = new THREE.MeshBasicMaterial({ color: blue.clone().multiplyScalar(2.2) });
+  const postMat = new THREE.MeshBasicMaterial({ color: blue.clone().multiplyScalar(3.0) });
   const rack = new THREE.Group();
   const shelves: THREE.Mesh[] = [];
   const posts: THREE.Mesh[] = [];
@@ -1587,7 +1718,27 @@ function buildAI(): Built {
     rack.add(s);
     shelves.push(s);
   }
-  const postGeo = cached('ai-post', () => new THREE.BoxGeometry(0.008, 1, 0.008).translate(0, 0.5, 0));
+  const postGeo = cached('ai-post', () => new THREE.BoxGeometry(0.013, 1, 0.013).translate(0, 0.5, 0));
+  // the frame's top and bottom edges
+  const barGeo = cached('ai-bar', () => new THREE.BoxGeometry(W * 2 + 0.013, 0.01, 0.01));
+  const bars: THREE.Mesh[] = [];
+  for (const y of [0.006, top])
+    for (const [z, rot] of [
+      [W, 0],
+      [-W, 0],
+      [0, 1],
+    ] as const) {
+      for (const sgn of rot ? [1, -1] : [1]) {
+        const m = new THREE.Mesh(barGeo, postMat);
+        if (rot) {
+          m.rotation.y = Math.PI / 2;
+          m.position.set(sgn * W, y, 0);
+        } else m.position.set(0, y, z);
+        m.userData.y = y;
+        rack.add(m);
+        bars.push(m);
+      }
+    }
   for (const [x, z] of [
     [W, W],
     [-W, W],
@@ -1648,6 +1799,12 @@ function buildAI(): Built {
         p.scale.y = Math.max(0.001, height);
         p.visible = g > 0.01;
       });
+      bars.forEach((b) => {
+        const y = b.userData.y as number;
+        const k = y < 0.05 ? smooth(g / 0.15) : smooth((g - 0.9) / 0.1);
+        b.visible = k > 0.01;
+        b.scale.set(Math.max(0.01, k), 1, 1);
+      });
       // LEDs only on built shelves, blinking deterministically
       const m4 = new THREE.Matrix4();
       const c = new THREE.Color();
@@ -1664,8 +1821,8 @@ function buildAI(): Built {
         }
       leds.instanceMatrix.needsUpdate = true;
       if (leds.instanceColor) leds.instanceColor.needsUpdate = true;
-      core.scale.setScalar(0.6 + 0.4 * (1 - g) + 0.08 * Math.sin(t * 3));
-      (core.material as THREE.MeshBasicMaterial).color.copy(blue).multiplyScalar(2 + 3 * (1 - g * 0.6));
+      core.scale.setScalar(0.45 + 0.25 * (1 - g) + 0.05 * Math.sin(t * 3));
+      (core.material as THREE.MeshBasicMaterial).color.copy(blue).multiplyScalar(1.6 + 1.2 * (1 - g));
     },
   };
 }
