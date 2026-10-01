@@ -32,7 +32,8 @@ const video: CinemaVideoDef = {
   //  - hold-back: when a section's last line runs past the next section's
   //    downbeat (ch2's last "AND YET!" into the bridge; "It won't be long"
   //    into ch3; v1's last line; v2's "THAT'S THE SPECIAL POWER!"), the earlier
-  //    section keeps the screen until just before the next section's first word.
+  //    section keeps the screen until that line ends (+0.25 s), never past
+  //    the next section's first word.
   sectionAt(clock) {
     const LEAD = 0.12;
     const secs = clock.score.sections;
@@ -48,7 +49,10 @@ const video: CinemaVideoDef = {
       const prevLines = clock.linesIn(prev.id);
       const prevLast = prevLines[prevLines.length - 1];
       const start = clock.T(clock.section.bar);
-      if (myFirst && prevLast && prevLast.t1 > start && clock.t < myFirst.t0 - LEAD) return prev.id;
+      // hold only while the overrunning line is still sounding (plus a breath),
+      // and never past the next section's first word
+      const holdUntil = Math.min(prevLast ? prevLast.t1 + 0.25 : 0, myFirst ? myFirst.t0 - LEAD : 0);
+      if (myFirst && prevLast && prevLast.t1 > start && clock.t < holdUntil) return prev.id;
     }
     return clock.section.id;
   },
