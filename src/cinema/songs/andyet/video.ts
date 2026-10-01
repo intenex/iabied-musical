@@ -27,14 +27,28 @@ const video: CinemaVideoDef = {
     ch3: chorus,
     outro: () => import('./sections/outro.ts'),
   },
-  // a sung pickup pulls the next section in ahead of its downbeat
+  // Sections follow the singing, not the bar lines:
+  //  - pull-in: a sung pickup pulls the next section in just ahead of its first word;
+  //  - hold-back: when a section's last line runs past the next section's
+  //    downbeat (ch2's last "AND YET!" into the bridge; "It won't be long"
+  //    into ch3; v1's last line; v2's "THAT'S THE SPECIAL POWER!"), the earlier
+  //    section keeps the screen until just before the next section's first word.
   sectionAt(clock) {
+    const LEAD = 0.12;
     const secs = clock.score.sections;
     const i = secs.indexOf(clock.section);
     const next = secs[i + 1];
     if (next) {
       const first = clock.linesIn(next.id)[0];
-      if (first && first.t0 < clock.T(next.bar) && clock.t >= first.t0 - 0.12) return next.id;
+      if (first && first.t0 < clock.T(next.bar) && clock.t >= first.t0 - LEAD) return next.id;
+    }
+    const prev = secs[i - 1];
+    if (prev) {
+      const myFirst = clock.linesIn(clock.section.id)[0];
+      const prevLines = clock.linesIn(prev.id);
+      const prevLast = prevLines[prevLines.length - 1];
+      const start = clock.T(clock.section.bar);
+      if (myFirst && prevLast && prevLast.t1 > start && clock.t < myFirst.t0 - LEAD) return prev.id;
     }
     return clock.section.id;
   },
