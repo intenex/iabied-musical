@@ -146,8 +146,14 @@ export const SONGS: Song[] = [
     claim: "You don't get what you train for. Preferences come out weird and unpredictable.",
     logline: 'Evolution trained us for calories. We invented ice cream.',
     hook: "You don't get what you train for. You get ice cream!",
-    genre: 'Bubblegum Y2K pop', engines: ['INK', 'GLOW'], minutes: 3.1,
-    claims: ['C4'], dependsOn: ['go-hard'],
+    genre: 'Bubblegum Y2K pop', engines: ['INK', 'GLOW'], minutes: 3.0,
+    claims: ['C4'], dependsOn: ['go-hard'], video: 'icecream-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/ice-cream/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/ice-cream/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/ice-cream-720p.mp4', portrait: '/films/ice-cream-720x1280.mp4' },
+      score: 'icecream-3d',
+    },
     exits: [
       { label: "We'll just keep retraining until it's right.", to: 'first-try' },
       { label: "So a smarter AI would still be nice to us, right?", to: 'correct-nest' },
