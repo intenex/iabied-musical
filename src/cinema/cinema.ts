@@ -333,6 +333,9 @@ export class Cinema {
     c.clearRect(0, 0, this.pxW, this.pxH);
     c.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     c.textBaseline = 'alphabetic';
+    // canvas state that save/restore elsewhere may not cover must not leak
+    // between frames (a frame has to look the same rendered alone or in sequence)
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
     const g = this.glow;
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.globalAlpha = 1;
@@ -340,6 +343,7 @@ export class Cinema {
     g.clearRect(0, 0, this.pxW, this.pxH);
     g.setTransform(this.scale, 0, 0, this.scale, 0, 0);
     g.textBaseline = 'alphabetic';
+    (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
     this.grade = defaultGrade();
   }
 
