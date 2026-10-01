@@ -78,6 +78,13 @@ const POUR_LEAD = 0.36;
 /** the hologram (space local) and its scale */
 const SCAN_AT = new THREE.Vector3(1.25, 1.2, 0.9);
 const SCAN_S = 0.6;
+/** shot B: the orbit round the canopy (radians, start → end) */
+const B_ORBIT: [number, number] = [-0.42, 0.12];
+/** shot E: the push toward the bubble starts this long before the first "No"; the kick on the pop (world units) */
+const E_PUSH_LEAD = 0.4;
+/** shot E: how far toward the bubble the push goes (0..1 of the way to its close-up) */
+const E_PUSH = 0.6;
+const E_KICK = 0.022;
 /** the bubble pops this long before the second "no" lands (the WRONG stamp lands on it) */
 const POP_LEAD = 0.06;
 /** the stamps: when each lands (relative to its word) */
@@ -202,10 +209,16 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       return { pos, tgt, fov: fovP(ctx, 36, 58), focus: pos.distanceTo(sc), ap: 0.02 };
     }
     case 'B': {
-      // outside the canopy, a slow push on the two aliens at the scope
-      const pos = P ? SP(lerp(0.3, 0.2, u), 1.05, lerp(2.5, 2.2, u)) : SP(lerp(0.4, 0.25, u), lerp(1.0, 0.95, u), lerp(2.1, 1.85, u));
-      const tgt = SP(-0.0, 0.76, 0.06);
-      return { pos, tgt, fov: fovP(ctx, 32, 52), focus: pos.distanceTo(SP(0, 0.8, 0.1)), ap: 0.012 };
+      // a slow orbit round the canopy as the little one leans in; focus racks from it to the smarter one
+      const c = SP(0.02, 0.8, 0.08);
+      const ang = lerp(B_ORBIT[0], B_ORBIT[1], u);
+      const r = P ? 2.3 : 1.95;
+      const pos = c.clone().add(V3(Math.sin(ang) * r, P ? 0.28 : 0.22, Math.cos(ang) * r));
+      const naive = W.saucer.anchor('naiveHead');
+      const smart = W.saucer.anchor('smartHead');
+      const rack = smooth(seg(t, a + 0.25, b - 0.15));
+      const fpt = naive.clone().lerp(smart, rack);
+      return { pos, tgt: c, fov: fovP(ctx, 30, 50), focus: pos.distanceTo(fpt), ap: 0.014 };
     }
     case 'C': {
       // the scope's view: low, across the fire at the sunset; a slow creep in, focus racking in as the iris opens
@@ -227,13 +240,20 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       return { pos, tgt, fov: fovP(ctx, lerp(34, 30, push), lerp(54, 48, push)), focus: pos.distanceTo(push > 0.5 ? sp(JET_AT) : SP(-0.36, 0.95, 0.12)), ap: 0.014 };
     }
     case 'E': {
-      // wide enough for the smarter alien and the bubble it pops
-      const pos = P ? SP(lerp(0.15, 0.05, u), 1.45, lerp(4.0, 3.8, u)) : SP(lerp(0.25, 0.12, u), lerp(1.4, 1.36, u), lerp(3.3, 3.1, u));
-      const tgt = SP(-0.12, P ? 1.25 : 1.2, 0.35);
-      const kick = t > T.no1 ? 0.4 * Math.exp(-(t - T.no1) / 0.15) : 0;
-      const kick2 = t > T.no2 ? Math.exp(-(t - T.no2) / 0.15) : 0;
-      pos.add(shake(t * 3, 0.008 * kick + 0.012 * kick2, 5));
-      return { pos, tgt, fov: fovP(ctx, 36, 56), focus: pos.distanceTo(SP(0.3, 0.9, 0.2)), ap: 0.012 };
+      // on the smarter alien and the bubble; on "No, no" the camera pushes toward the bubble, kicks on the pop, eases back
+      const wide = P ? SP(0.15, 1.45, 4.0) : SP(0.25, 1.4, 3.3);
+      const wideT = SP(-0.12, P ? 1.25 : 1.2, 0.35);
+      const near = sp(JET_AT).add(P ? V3(0.35, -0.1, 1.75) : V3(0.45, -0.12, 1.35));
+      const push = easeInOutCubic(seg(t, T.no1 - E_PUSH_LEAD, T.no2 - POP_LEAD));
+      const back = smooth(seg(t, T.no2 + 0.1, b));
+      const k = E_PUSH * push * (1 - 0.3 * back);
+      const pos = wide.clone().lerp(near, k);
+      const tgt = wideT.clone().lerp(sp(JET_AT).add(V3(0.05, -0.12, 0)), k * 0.9);
+      const pop = T.no2 - POP_LEAD;
+      const kick = t > pop ? Math.exp(-(t - pop) / 0.12) : 0;
+      pos.add(shake(t * 4, E_KICK * kick, 5));
+      const fpt = SP(0.3, 0.9, 0.2).lerp(sp(JET_AT), k);
+      return { pos, tgt, fov: fovP(ctx, 36, 56), focus: pos.distanceTo(fpt), ap: 0.012 };
     }
     case 'F': {
       // close on the hologram, a slow arc
@@ -533,7 +553,8 @@ const section: CinemaSection = {
       const head = proj(W.saucer.anchor('smartHead'));
       const a = smooth(seg(t, T.smarter + 0.05, T.smarter + 0.3)) * (1 - smooth(seg(t, T.no2 - 0.1, T.no2 + 0.1)));
       if (a > 0.01) {
-        const box = chip(c, P ? cin.W - EDGE : Math.min(cin.W - EDGE, head.x + 380), P ? cin.H * 0.6 : head.y - 40, V1.smart.title, [V1.smart.sub], a, { k, align: 'right' });
+        // above the lyric zone, whatever the push does to the head's screen position
+        const box = chip(c, P ? cin.W - EDGE : Math.min(cin.W - EDGE, head.x + 380), P ? cin.H * 0.6 : Math.min(head.y - 40, cin.H * 0.58), V1.smart.title, [V1.smart.sub], a, { k, align: 'right' });
         leader(c, head.x, head.y, box, a, CREAM, k);
       }
       // WRONG over the popped bubble
