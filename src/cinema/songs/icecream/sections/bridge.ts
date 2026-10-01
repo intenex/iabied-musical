@@ -102,6 +102,8 @@ const A_TUBE_U = 4.6;
 const SEPARATORS = [1, 4, 7, 10, 13];
 /** the aisle's master light at night (A's night tube and door glows; rung doors compensate) */
 const SET_LIGHT = 0.45;
+/** the lyric turns red this long before "angry" (and back to blue as the word ends) */
+const RED_LEAD = 0.03;
 /** grade */
 const GRADE = { vignette: 0.6, aberration: 1.35, grain: 0.08, bloom: 0.3, bloomRadius: 0.8, halation: 0.22, saturation: 0.92, contrast: 1.08 };
 
@@ -441,8 +443,9 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const T = W?.T;
-    // Mink is the machine voice: blue mono; red only while "angry" is sung
-    const red = !!T && t >= T.angry - 0.03 && t < T.angryEnd + 0.12;
+    // Mink is the machine voice: blue mono; red only while "angry" is sung (the kit themes a whole
+    // line, so the window is exactly the word: it ends before "Nobody" starts)
+    const red = !!T && t >= T.angry - RED_LEAD && t < Math.min(T.angryEnd, T.nobody - 0.01);
     return { place: 'low', theme: red ? 'red' : 'blue', font: 'mono', width: P ? 0.9 : 0.74, scale: P ? 0.92 : 1 };
   },
 };
