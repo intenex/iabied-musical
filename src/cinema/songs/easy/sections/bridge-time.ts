@@ -9,6 +9,18 @@ import type { Clock } from '../../../../motion/video.ts';
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 
+/**
+ * The three page turns [start, end] in seconds. They fall in the music between
+ * the sung lines, so they are set in seconds, not keyed to words. Used by the
+ * book (bridge-book.ts) and the HUD's page counter (bridge.ts); the camera
+ * beats around each turn are TURN1..3 at the top of bridge.ts.
+ */
+export const TURNS: [number, number][] = [
+  [144.56, 146.12],
+  [152.48, 153.66],
+  [160.52, 161.22],
+];
+
 export interface Word {
   text: string;
   t0: number;

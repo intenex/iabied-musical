@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Art, BOOK } from '../../../heroes/popup.ts';
 import { hash, noise1 } from '../../../kit/anim.ts';
+import { BRIDGE } from '../copy.ts';
 
 /**
  * The illustrations of the pop-up book of deep time: every page print and
@@ -11,6 +12,9 @@ import { hash, noise1 } from '../../../kit/anim.ts';
  * Page prints: a near page (the ground of the scene) has its art bottom at
  * the outer edge nearest the camera and its top at the spine; a far page
  * (the sky) has its bottom at the spine.
+ *
+ * The words drawn here (the cover, the page numbers, the storybook text and
+ * its stamp) come from copy.ts (BRIDGE); they are drawn once, at setup.
  */
 
 export type Tex2 = { ink: THREE.DataTexture; wash: THREE.DataTexture; phase: THREE.DataTexture };
@@ -189,9 +193,9 @@ export function coverArt(): Tex2 {
     });
   };
   for (const c of [art.tone, art.ang]) {
-    spaced(c, 'ONCE UPON', 1.42, 0.44, 0.06);
-    spaced(c, 'A TIME', 0.6, 0.44, 0.14);
-    text(art, c, 'four tales, each shorter than the last', w / 2, 0.36, 0.085, 'italic 400 {px} "Fraunces"', 'center', 0.02);
+    spaced(c, BRIDGE.cover.line1, 1.42, 0.44, 0.06);
+    spaced(c, BRIDGE.cover.line2, 0.6, 0.44, 0.14);
+    text(art, c, BRIDGE.cover.sub, w / 2, 0.36, 0.085, 'italic 400 {px} "Fraunces"', 'center', 0.02);
   }
   return art.build();
 }
@@ -413,7 +417,7 @@ export function ground1Art(): Tex2 {
   }
   art.blurWash(2);
   border(art, 0.09, w, h);
-  pageNumber(art, '2,500,000,000', 'years ago');
+  pageNumber(art, BRIDGE.pages[0].label, BRIDGE.yearsAgo);
   return art.build();
 }
 
@@ -451,7 +455,7 @@ export function ground2Art(): Tex2 {
   art.shape(rect(0, TEXT_TOP, w, h - TEXT_TOP), { wash: '#8f8c86', anim: 1 });
   art.blurWash(2);
   border(art, 0.09, w, h);
-  pageNumber(art, '470,000,000', 'years ago');
+  pageNumber(art, BRIDGE.pages[1].label, BRIDGE.yearsAgo);
   return art.build();
 }
 
@@ -467,7 +471,7 @@ export function ground3Art(): Tex2 {
     art.line(crest((x) => y - 0.014 + 0.006 * Math.sin(x * 5 + r), 0.1, w - 0.1, 120), 0.0022, 0.6);
   }
   border(art, 0.09, w, h);
-  pageNumber(art, '10,000', 'years ago');
+  pageNumber(art, BRIDGE.pages[2].label, BRIDGE.yearsAgo);
   return art.build();
 }
 
@@ -476,7 +480,7 @@ export function ground4Art(): Tex2 {
   const h = BOOK.D;
   const art = new Art(w, h, PPU_PAGE, 0.25, true);
   border(art, 0.09, w, h);
-  pageNumber(art, 'NOW', '');
+  pageNumber(art, BRIDGE.pages[3].label, '');
   return art.build();
 }
 
@@ -1126,7 +1130,7 @@ export function pageText(lines: string[], w: number, h: number, opts: { size: nu
     c.textAlign = 'center';
     c.fillText(st.num, 0, R * 0.25);
     c.font = `600 ${(R * 0.17).toFixed(1)}px "Martian Mono"`;
-    const ring = '· NEVER THE SAME · NEVER THE SAME ';
+    const ring = BRIDGE.stamp.ring;
     for (let i = 0; i < ring.length; i++) {
       const a = (i / ring.length) * Math.PI * 2 - Math.PI / 2;
       c.save();

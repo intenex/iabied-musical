@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { BOOK, Leaf, POPUP_GLSL, SHADOW_OUT, type PopupU } from '../../../heroes/popup.ts';
 import { clamp01, easeInOutCubic, seg } from '../../../kit/anim.ts';
-import type { BT } from './bridge-time.ts';
+import { TURNS, type BT } from './bridge-time.ts';
 
 /**
  * The book itself: front cover (cloth, embossed), four leaves, back cover,
@@ -113,9 +113,9 @@ export class Book {
     const L = this.leaves;
     // the cover is read first ("Once upon a..." is its title); it flies open on "time" and settles on the stand
     const cov = turn(t, T.time1 - 0.12, T.time1 + 0.92, 3.5);
-    const t1 = turn(t, 144.56, 146.12);
-    const t2 = turn(t, 152.48, 153.66);
-    const t3 = turn(t, 160.52, 161.22);
+    const t1 = turn(t, TURNS[0][0], TURNS[0][1]);
+    const t2 = turn(t, TURNS[1][0], TURNS[1][1]);
+    const t3 = turn(t, TURNS[2][0], TURNS[2][1]);
     const ang = [cov.a, t1.a, t2.a, t3.a, 0, 0];
     const bend: [number, number][] = [
       [cov.k0, cov.k1],

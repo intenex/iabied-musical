@@ -13,7 +13,8 @@ import { Forest } from './bridge-forest.ts';
 import { callout, counter, frameMarks, heightLine, ruler } from './bridge-hud.ts';
 import { Lattice } from './bridge-lattice.ts';
 import { Shore, SHORE_SKY } from './bridge-shore.ts';
-import { bridgeTimes, type BT } from './bridge-time.ts';
+import { TURNS, bridgeTimes, type BT } from './bridge-time.ts';
+import { BRIDGE } from '../copy.ts';
 
 /**
  * BRIDGE · "Once upon a time": the pop-up book of deep time.
@@ -27,7 +28,34 @@ import { bridgeTimes, type BT } from './bridge-time.ts';
  *                  taller than the city, unfinished; the book closes on it.
  * Pop-ups are layered paper that rise as a page opens and fold flat as it
  * turns. See docs/storyboard-01.md (BRIDGE) and the book's Introduction.
+ *
+ * Words on screen (the pages, the cover, the HUD, the callouts): copy.ts
+ * (BRIDGE). Word times: bridge-time.ts. Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- tuning: the music-driven beats (absolute seconds)
+// The sung words drive each page (bridge-time.ts). The page turns (TURNS in
+// bridge-time.ts) fall in the music between the lines, so they and the beats
+// around them are set in seconds. To retime a turn, move TURNS and these together.
+/** the section opens: the closed book from above */
+const OPEN = 138.28;
+/**
+ * per turn: the wide before it holds until `wideUntil`; the crane over the turn
+ * runs `craneFrom`-`craneTo`; the next page's first shot starts at `nextShot`
+ * (easing in from `settleFrom`); `fastFrom`-`fastTo` is the short-shutter,
+ * high-sample window (and the wide lyric placement ends at `fastFrom`)
+ */
+const TURN1 = { wideUntil: 144.45, craneFrom: 144.35, craneTo: 145.3, nextShot: 145.75, settleFrom: 145.75, fastFrom: 144.5, fastTo: 146.2 };
+const TURN2 = { wideUntil: 152.4, craneFrom: 152.35, craneTo: 153.0, nextShot: 153.45, settleFrom: 153.4, fastFrom: 152.4, fastTo: 153.75 };
+const TURN3 = { wideUntil: 160.4, craneFrom: 160.4, craneTo: 160.9, nextShot: 161.15, settleFrom: 161.1, fastFrom: 160.45, fastTo: 161.3 };
+/** each page's callouts: shown until `until`, fading out from `out` */
+const P1_CALLOUTS = { o2Until: 144.6, o2Out: 144.3, oldLifeUntil: 144.5, oldLifeOut: 144.2 };
+const P2_CALLOUTS = { plantsUntil: 152.4, plantsOut: 152.1 };
+const P3_CALLOUTS = { farmsUntil: 160.5, farmsOut: 160.2 };
+/** the blank page (page 4) is up: the lyric moves to the top of frame */
+const BLANK_PAGE_AT = 161.3;
+/** the grade (bloom rises as the mind grows; a flash kicks on each page's stamp) */
+const GRADE = { exposure: 1.0, bloom: 0.14, bloomRadius: 0.7, halation: 0.1, vignette: 0.6, aberration: 0.35, grain: 0.055, saturation: 1.0, contrast: 1.18, lift: [0.002, 0.002, 0.004] as [number, number, number] };
 
 interface CamPose {
   pos: THREE.Vector3;
@@ -121,10 +149,12 @@ class Bridge {
     L[5].u.uPhF.value = bl.phase;
     L[5].u.uWashF.value = bl.wash;
     // the sung words ink into each near page as they are sung
-    this.pageWords(1, ['Once upon a time the air turned to poison.', 'And the world was never the same.'], [T.l1, T.n1], { num: '1', t: T.same1 });
-    this.pageWords(2, ['Once upon a time the stone turned to forest.', 'And the world was never the same.'], [T.l2, T.n2], { num: '2', t: T.same2 });
-    this.pageWords(3, ['Once upon a time we planted the barley.', 'And the world was never the same.'], [T.l3, T.n3], { num: '3', t: T.same3 });
-    this.pageWords(4, ['Once upon a time, humanity was on the brink', 'of building a mind smarter than itself...'], [[...T.l4, ...T.sp.slice(0, 6)], T.sp.slice(6)]);
+    const PT = BRIDGE.pageText;
+    const SN = BRIDGE.stamp.nums;
+    this.pageWords(1, PT[0], [T.l1, T.n1], { num: SN[0], t: T.same1 });
+    this.pageWords(2, PT[1], [T.l2, T.n2], { num: SN[1], t: T.same2 });
+    this.pageWords(3, PT[2], [T.l3, T.n3], { num: SN[2], t: T.same3 });
+    this.pageWords(4, PT[3], [[...T.l4, ...T.sp.slice(0, 6)], T.sp.slice(6)]);
     this.shore = new Shore(this.U, cin.lensUniforms, T);
     this.shore.bubbles.mat.uniforms.uLampPos = this.U.uLampPos;
     ctx.group.add(this.shore.group);
@@ -175,18 +205,18 @@ class Bridge {
     // the title is read as it is sung; on "time" the cover flies open: rise back to watch the shore pop up
     const s1b: CamPose = { pos: P ? V(0.1, 5.6, 3.2) : V(0.12, 3.25, 2.85), look: V(0, 0.1, P ? 1.3 : 1.6), fov: P ? 44 : 42, ap: 0.02 };
     const s1c: CamPose = { pos: P ? V(0.3, 2.4, 6.4) : V(0.55, 1.75, 4.9), look: V(-0.05, P ? 0.75 : 0.62, 0.6), fov: P ? 46 : 38, ap: 0.022 };
-    if (t < T.time1 - 0.12) return mix(s1a, s1b, smooth(seg(t, 138.28, T.time1 - 0.12)));
+    if (t < T.time1 - 0.12) return mix(s1a, s1b, smooth(seg(t, OPEN, T.time1 - 0.12)));
     // hard cut into the macro on "air" (60 ms ahead of the word)
     if (t < T.air - 0.06) return mix(s1b, s1c, easeInOutCubic(seg(t, T.time1 - 0.12, T.air - 0.06)));
     // hard cut on "poison" (80 ms ahead of the word)
     if (t < T.poison - 0.08) return mix(s2a, s2b, smooth(seg(t, T.air - 0.06, T.poison - 0.08)));
     if (t < T.and1 + 0.3) return mix(s2c, s2d, smooth(seg(t, T.poison - 0.08, T.and1 + 0.3)));
-    if (t < 144.45) return mix(s2d, wide1, easeInOutCubic(seg(t, T.and1 + 0.3, T.same1 + 0.1)));
+    if (t < TURN1.wideUntil) return mix(s2d, wide1, easeInOutCubic(seg(t, T.and1 + 0.3, T.same1 + 0.1)));
     // S3 · turn 1: crane up and look down as the leaf lifts: the shore folds flat on it, the rock rises beneath
     const turnA: CamPose = { pos: P ? V(0.5, 4.9, 3.9) : V(0.7, 4.2, 3.7), look: V(0.05, 0.4, 1.05), fov: P ? 48 : 40, ap: 0.025 };
     const s4a: CamPose = { pos: P ? V(0.7, 0.62, 3.0) : V(0.95, 0.56, 2.85), look: V(-0.2, 0.5, 0.7), fov: P ? 44 : 34, ap: 0.018, focus: 2.3 };
-    if (t < 145.75) return mix(wide1, turnA, easeInOutCubic(seg(t, 144.35, 145.3)));
-    if (t < T.once2 + 0.3) return mix(turnA, s4a, easeInOutCubic(seg(t, 145.75, T.once2 + 0.3)));
+    if (t < TURN1.nextShot) return mix(wide1, turnA, easeInOutCubic(seg(t, TURN1.craneFrom, TURN1.craneTo)));
+    if (t < T.once2 + 0.3) return mix(turnA, s4a, easeInOutCubic(seg(t, TURN1.settleFrom, T.once2 + 0.3)));
     // S4 · page 2: across the bare rock; on "forest" a medium on the whole land as the green wave crosses it; rise over the forest
     const s4b: CamPose = { pos: P ? V(0.2, 0.55, 2.8) : V(0.35, 0.5, 2.65), look: V(-0.75, 0.42, 0.85), fov: P ? 44 : 34, ap: 0.018, focus: 2.0 };
     const s4m: CamPose = { pos: P ? V(0.8, 1.05, 4.6) : V(1.5, 0.95, 4.1), look: V(-0.1, 0.42, 0.95), fov: P ? 46 : 36, ap: 0.02, focus: 3.4 };
@@ -196,13 +226,13 @@ class Bridge {
     const cutF = T.forest - 0.08;
     if (t < cutF) return mix(s4a, s4b, smooth(seg(t, T.once2 + 0.3, cutF)));
     if (t < T.and2 + 0.4) return mix(s4m, s4m2, smooth(seg(t, cutF, T.and2 + 0.4)));
-    if (t < 152.4) return mix(s4m2, s4c, easeInOutCubic(seg(t, T.and2 + 0.4, T.same2 + 0.1)));
+    if (t < TURN2.wideUntil) return mix(s4m2, s4c, easeInOutCubic(seg(t, T.and2 + 0.4, T.same2 + 0.1)));
     // S5 · turn 2 (faster): from above again, the other side
     const turnB: CamPose = { pos: P ? V(-0.6, 5.0, 3.7) : V(-0.9, 4.3, 3.5), look: V(-0.05, 0.4, 1.05), fov: P ? 48 : 40, ap: 0.025 };
     // looking down over the furrows: the rows pop up as they are sown, front to back
     const s6a: CamPose = { pos: P ? V(0.55, 1.15, 3.55) : V(0.95, 0.95, 3.25), look: V(0.0, 0.12, 1.3), fov: P ? 44 : 34, ap: 0.012, focus: P ? 1.95 : 1.75 };
-    if (t < 153.45) return mix(s4c, turnB, easeInOutCubic(seg(t, 152.35, 153.0)));
-    if (t < T.once3) return mix(turnB, s6a, easeInOutCubic(seg(t, 153.4, T.once3)));
+    if (t < TURN2.nextShot) return mix(s4c, turnB, easeInOutCubic(seg(t, TURN2.craneFrom, TURN2.craneTo)));
+    if (t < T.once3) return mix(turnB, s6a, easeInOutCubic(seg(t, TURN2.settleFrom, T.once3)));
     // S6 · page 3: low in the barley as it is planted; the village pops; the city grows; crane up
     // on "barley": down into the field, focus racks from the ears to the village popping up behind
     const s6b: CamPose = { pos: P ? V(0.4, 0.42, 3.05) : V(0.6, 0.38, 2.9), look: V(0.0, 0.2, 1.0), fov: P ? 42 : 32, ap: 0.012, focus: P ? 2.1 : 1.95 };
@@ -220,13 +250,13 @@ class Bridge {
       m.ap = 0.009;
       return m;
     }
-    if (t < 160.4) return mix(s6b, s6c, easeInOutCubic(seg(t, T.and3, T.same3 + 0.25)));
+    if (t < TURN3.wideUntil) return mix(s6b, s6c, easeInOutCubic(seg(t, T.and3, T.same3 + 0.25)));
     // S7 · turn 3 (the fastest): straight up and over; the city folds flat; the blank page
     const turnC: CamPose = { pos: P ? V(0.1, 5.2, 3.6) : V(0.2, 4.5, 3.4), look: V(0, 0.35, 1.1), fov: P ? 48 : 40, ap: 0.025 };
     const s8a: CamPose = { pos: P ? V(0.0, 5.4, 3.9) : V(0.0, 4.4, 3.9), look: V(0, 0.15, 1.2), fov: P ? 46 : 38, ap: 0.02 };
     const s8b: CamPose = { pos: P ? V(0.1, 0.5, 2.8) : V(0.15, 0.4, 2.7), look: V(0, P ? 0.2 : 0.12, 1.2), fov: P ? 42 : 34, ap: 0.012, focus: 1.53 };
-    if (t < 161.15) return mix(s6c, turnC, easeInOutCubic(seg(t, 160.4, 160.9)));
-    if (t < T.once4) return mix(turnC, s8a, easeInOutCubic(seg(t, 161.1, T.once4)));
+    if (t < TURN3.nextShot) return mix(s6c, turnC, easeInOutCubic(seg(t, TURN3.craneFrom, TURN3.craneTo)));
+    if (t < T.once4) return mix(turnC, s8a, easeInOutCubic(seg(t, TURN3.settleFrom, T.once4)));
     // S8 · "Once upon a time": the blank page; on "time" a point of light; push down to it
     if (t < T.humanity - 0.45) return mix(s8a, s8b, easeInOutCubic(seg(t, T.once4 + 0.3, T.humanity - 0.45)));
     // S9 · grazing the page at its edge (the brink); rise over it on "brink"; then the whole mind, outgrowing the city
@@ -243,11 +273,7 @@ class Bridge {
 
   /** which page the HUD is on (0..3) and how far into the turn to the next */
   hudState(t: number) {
-    const turns = [
-      [144.56, 146.12],
-      [152.48, 153.66],
-      [160.52, 161.22],
-    ];
+    const turns = TURNS;
     let page = 0;
     let turn = 0;
     for (let i = 0; i < 3; i++) {
@@ -319,16 +345,16 @@ class Bridge {
     this.shadow.render(cin.renderer, cin.scene, V(0.0, 0.6, 0.4));
     cin.scene.background = new THREE.Color(0x030405);
     const G = cin.grade;
-    G.exposure = 1.0;
-    G.bloom = 0.14 + 0.12 * smooth(seg(t, T.humanity, T.smarter));
-    G.bloomRadius = 0.7;
-    G.halation = 0.1;
-    G.vignette = 0.6;
-    G.aberration = 0.35;
-    G.grain = 0.055;
-    G.saturation = 1.0;
-    G.contrast = 1.18;
-    G.lift = [0.002, 0.002, 0.004];
+    G.exposure = GRADE.exposure;
+    G.bloom = GRADE.bloom + 0.12 * smooth(seg(t, T.humanity, T.smarter));
+    G.bloomRadius = GRADE.bloomRadius;
+    G.halation = GRADE.halation;
+    G.vignette = GRADE.vignette;
+    G.aberration = GRADE.aberration;
+    G.grain = GRADE.grain;
+    G.saturation = GRADE.saturation;
+    G.contrast = GRADE.contrast;
+    G.lift = GRADE.lift;
     G.flash = 0.06 * kick;
     G.flashColor = [1, 0.96, 0.9];
     // the end: dark before the breakdown's void
@@ -354,37 +380,38 @@ class Bridge {
     // callout label scale: readable on a phone
     const ck = P ? 1.5 : 1.25;
     // page 1: the new gas, and the old life it poisons
-    if (t > T.air - 0.05 && t < 144.6) {
+    if (t > T.air - 0.05 && t < P1_CALLOUTS.o2Until) {
       // the ring locks onto one stream rising from the living cap of the central dome
       const p = this.shore.streamPoint(-0.18, 1.0, L[1].pose, 0.15);
       const sp = cin.project(p);
-      const k = clamp01((t - T.air + 0.05) / 0.12) * (1 - clamp01((t - 144.3) / 0.25));
+      const k = clamp01((t - T.air + 0.05) / 0.12) * (1 - clamp01((t - P1_CALLOUTS.o2Out) / 0.25));
       const r = THREE.MathUtils.clamp(34 / Math.max(0.3, cin.camera.position.distanceTo(p)), 14, 48);
       if (sp.visible)
-        callout(c, sp.x, sp.y, r, sp.x + (P ? 110 : 200), sp.y - (P ? 170 : 130), 'O₂ · NEW WASTE GAS', t > T.same1 - 0.2 ? 'toxic · you are breathing it' : 'made by the new life · toxic', k, HUD.blue, ck);
+        callout(c, sp.x, sp.y, r, sp.x + (P ? 110 : 200), sp.y - (P ? 170 : 130), BRIDGE.oxygen.label, t > T.same1 - 0.2 ? BRIDGE.oxygen.subLate : BRIDGE.oxygen.sub, k, HUD.blue, ck);
     }
-    if (t > T.poison + 0.2 && t < 144.5) {
+    if (t > T.poison + 0.2 && t < P1_CALLOUTS.oldLifeUntil) {
       const m = this.shore.mats[2];
       const f = L[1].pose.frame(m.xc, m.s - 0.1);
       const sp = cin.project(f.P);
-      const k = clamp01((t - T.poison - 0.2) / 0.12) * (1 - clamp01((t - 144.2) / 0.25));
-      if (sp.visible && sp.x > 40 && sp.x < cin.W - 40) callout(c, sp.x, sp.y, 20, sp.x + (P ? 60 : 90), sp.y - (P ? 170 : 150), 'OLD LIFE · POISONED', 'most life on Earth died', k, HUD.bone, ck);
+      const k = clamp01((t - T.poison - 0.2) / 0.12) * (1 - clamp01((t - P1_CALLOUTS.oldLifeOut) / 0.25));
+      if (sp.visible && sp.x > 40 && sp.x < cin.W - 40) callout(c, sp.x, sp.y, 20, sp.x + (P ? 60 : 90), sp.y - (P ? 170 : 150), BRIDGE.oldLife.label, BRIDGE.oldLife.sub, k, HUD.bone, ck);
     }
     // page 2: the green wave
-    if (t > T.forest - 0.1 && t < 152.4) {
+    if (t > T.forest - 0.1 && t < P2_CALLOUTS.plantsUntil) {
       const x = lerp(this.forest.x0, this.forest.x1, seg(t, this.forest.tA, this.forest.tB));
       const f = L[2].pose.frame(THREE.MathUtils.clamp(x - 0.2, -1.9, 1.9), 1.5);
       const sp = cin.project(f.P.clone().add(V(0, 0.2, 0)));
-      const k = clamp01((t - T.forest + 0.1) / 0.15) * (1 - clamp01((t - 152.1) / 0.25));
-      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x - (P ? 60 : 160), sp.y - 120, 'FIRST LAND PLANTS', 'bare rock → forest', k, HUD.bone, ck);
+      const k = clamp01((t - T.forest + 0.1) / 0.15) * (1 - clamp01((t - P2_CALLOUTS.plantsOut) / 0.25));
+      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x - (P ? 60 : 160), sp.y - 120, BRIDGE.plants.label, BRIDGE.plants.sub, k, HUD.bone, ck);
     }
     // page 3: barley, village, city
-    if (t > T.barley && t < 160.5) {
+    if (t > T.barley && t < P3_CALLOUTS.farmsUntil) {
       const f = L[3].pose.frame(0.35, 1.0);
       const sp = cin.project(f.P.clone().add(V(0, 0.12, 0)));
-      const k = clamp01((t - T.barley) / 0.15) * (1 - clamp01((t - 160.2) / 0.25));
-      const lab = t > T.same3 ? 'CITIES' : t > T.world3 ? 'TOWNS' : 'FIRST FARMS · VILLAGES';
-      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x + (P ? 40 : 170), sp.y - 130, lab, t > T.same3 ? 'in a blink' : 'barley, domesticated', k, HUD.bone, ck);
+      const k = clamp01((t - T.barley) / 0.15) * (1 - clamp01((t - P3_CALLOUTS.farmsOut) / 0.25));
+      const F = BRIDGE.farms;
+      const lab = t > T.same3 ? F.cities : t > T.world3 ? F.towns : F.villages;
+      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x + (P ? 40 : 170), sp.y - 130, lab, t > T.same3 ? F.subCities : F.sub, k, HUD.bone, ck);
     }
     // page 4: the height of the city (the page before) and the mind outgrowing it
     if (t > T.mind - 0.3 && t < T.itself + 1.4) {
@@ -395,14 +422,14 @@ class Bridge {
       const b = base.clone().addScaledVector(up, hc).add(V(0.9, 0, 0));
       const k = clamp01((t - T.mind + 0.3) / 0.3) * (1 - clamp01((t - T.itself - 1.1) / 0.3));
       const passed = this.lat.h > hc;
-      heightLine(cin, a, b, passed ? '③ THE CITY · OUTGROWN' : '③ THE CITY', 'our tallest page', k, passed ? HUD.dim : HUD.bone, ck);
+      heightLine(cin, a, b, passed ? BRIDGE.city.passed : BRIDGE.city.label, BRIDGE.city.sub, k, passed ? HUD.dim : HUD.bone, ck);
     }
     if (t > T.humanity + 0.3 && t < T.itself + 1.4) {
       const sp = cin.project(this.lat.top);
       const k = clamp01((t - T.humanity - 0.3) / 0.2) * (1 - clamp01((t - T.itself - 1.1) / 0.3));
       const done = t > T.itself;
       const ly = Math.max(P ? 300 : 110, sp.y - 60);
-      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x + (P ? (done ? -70 : 90) : 190), ly, done ? 'UNFINISHED · STILL THINKING' : 'A MIND · WIRING ITSELF', done ? 'the last page is still being written' : `${(this.lat.h * 10).toFixed(1)} cm · still rising`, k, HUD.blue, ck);
+      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x + (P ? (done ? -70 : 90) : 190), ly, done ? BRIDGE.mind.done : BRIDGE.mind.label, done ? BRIDGE.mind.doneSub : BRIDGE.mind.rising((this.lat.h * 10).toFixed(1)), k, HUD.blue, ck);
     }
   }
 
@@ -412,10 +439,10 @@ class Bridge {
     // the cover's own title carries "Once upon a time": the lyric goes quiet under it
     if (t < T.time1 + 0.25) return { theme: 'night', place: P ? 0.86 : 0.9, mode: 'quiet' };
     if (t >= T.humanity - 0.5) return { theme: 'night', font: 'serif', place: P ? 0.84 : 0.86, scale: 1.18, width: P ? 0.9 : 0.8 };
-    if (t >= 161.3) return { theme: 'paper', place: P ? 0.24 : 'high' };
+    if (t >= BLANK_PAGE_AT) return { theme: 'paper', place: P ? 0.24 : 'high' };
     // wide shots in portrait: the lyric sits below the book, on the dark desk
     const T2 = this.T;
-    const wide = (t > T2.and1 + 0.6 && t < 144.5) || (t > T2.and2 + 0.9 && t < 152.4);
+    const wide = (t > T2.and1 + 0.6 && t < TURN1.fastFrom) || (t > T2.and2 + 0.9 && t < TURN2.fastFrom);
     if (P && wide) return { theme: 'night', place: 'low' };
     // the lock: keep the page's stamp (right of the text) clear
     if (!P && wide) return { theme: 'paper', place: 'low', x: 0.4 };
@@ -430,8 +457,8 @@ const section: CinemaSection = {
     const T = shot.T;
     if (!T) return 0.5;
     if (t > T.time1 - 0.15 && t < T.air) return 0.3;
-    if ((t > 144.5 && t < 146.2) || (t > 152.4 && t < 153.75)) return 0.22;
-    if (t > 160.45 && t < 161.3) return 0.14;
+    if ((t > TURN1.fastFrom && t < TURN1.fastTo) || (t > TURN2.fastFrom && t < TURN2.fastTo)) return 0.22;
+    if (t > TURN3.fastFrom && t < TURN3.fastTo) return 0.14;
     if (t > T.itself + 0.5 && t < T.itself + 3.3) return 0.35;
     return 0.5;
   },
@@ -440,8 +467,8 @@ const section: CinemaSection = {
     const T = shot.T;
     if (!T) return 12;
     if (t > T.time1 - 0.15 && t < T.air) return 20;
-    if (t > 160.45 && t < 161.3) return 24;
-    const fast = (t > 144.5 && t < 146.2) || (t > 152.4 && t < 153.75) || (t > T.itself + 0.5 && t < T.itself + 3.3);
+    if (t > TURN3.fastFrom && t < TURN3.fastTo) return 24;
+    const fast = (t > TURN1.fastFrom && t < TURN1.fastTo) || (t > TURN2.fastFrom && t < TURN2.fastTo) || (t > T.itself + 0.5 && t < T.itself + 3.3);
     return fast ? 20 : 12;
   },
   setup: (ctx) => shot.setup(ctx),

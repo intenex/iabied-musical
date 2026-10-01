@@ -3,20 +3,19 @@ import type { Cinema } from '../../../cinema.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { clamp01, hash, seg, smooth } from '../../../kit/anim.ts';
 import type { BT } from './bridge-time.ts';
+import { BRIDGE } from '../copy.ts';
 
 /**
  * The bridge's film UI: a page counter whose page numbers are YEARS AGO
  * (rolling down on every turn), a deep-time ruler that shows each "once upon
  * a time" arriving faster than the last, and callouts on the story.
+ * Its words and the pages' years: copy.ts (BRIDGE).
  */
 
-export const PAGES = [
-  { num: 2_500_000_000, label: '2,500,000,000', gap: '2,030,000,000 years' },
-  { num: 470_000_000, label: '470,000,000', gap: '469,990,000 years' },
-  { num: 10_000, label: '10,000', gap: '10,000 years' },
-  { num: 0, label: 'NOW', gap: '?' },
-];
-const CIRC = ['①', '②', '③', '④'];
+export const PAGES = BRIDGE.pages;
+const CIRC = BRIDGE.circled;
+/** the last page's label (NOW): the counter rolls to it, and then reads THE PAGE WE ARE ON */
+const LAST = PAGES[PAGES.length - 1].label;
 
 const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
 
@@ -56,12 +55,12 @@ export function counter(cin: Cinema, t: number, st: HudState) {
   c.globalAlpha = st.alpha;
   mono(c, Math.round(12 * (P ? 1.3 : 1)), 500);
   c.fillStyle = HUD.dim;
-  c.fillText(`ONCE UPON A TIME · PAGE ${CIRC[st.page]}`, x, y);
+  c.fillText(BRIDGE.counter.page(CIRC[st.page]), x, y);
   // the number: during a turn it rolls down to the next page's number (log-spaced, fast)
   let label = cur.label;
   const roll = smooth(seg(st.turn, 0.18, 0.86));
   if (st.turn > 0.18 && st.page < 3) {
-    if (next.num === 0 && roll > 0.85) label = 'NOW';
+    if (next.num === 0 && roll > 0.85) label = LAST;
     else {
       const a = Math.log10(cur.num);
       const b = Math.log10(Math.max(1, next.num));
@@ -75,7 +74,7 @@ export function counter(cin: Cinema, t: number, st: HudState) {
   mono(c, Math.round(13 * (P ? 1.3 : 1)), 500);
   c.fillStyle = HUD.bone;
   (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '3px';
-  c.fillText(label === 'NOW' ? 'THE PAGE WE ARE ON' : 'YEARS AGO', x, y + (P ? 80 : 88));
+  c.fillText(label === LAST ? BRIDGE.counter.now : BRIDGE.counter.yearsAgo, x, y + (P ? 80 : 88));
   (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
   c.restore();
 }
@@ -119,19 +118,19 @@ export function ruler(cin: Cinema, t: number, st: HudState) {
   }
   mono(c, Math.round(10 * (P ? 1.3 : 1)), 400);
   c.fillStyle = HUD.faint;
-  c.fillText('2.5 BILLION YEARS AGO', x0, y + 22);
-  const nw = c.measureText('NOW').width;
-  c.fillText('NOW', x0 + L - nw, y + 22);
+  c.fillText(BRIDGE.ruler.start, x0, y + 22);
+  const nw = c.measureText(BRIDGE.ruler.end).width;
+  c.fillText(BRIDGE.ruler.end, x0 + L - nw, y + 22);
   // the gap to the next page: it shrinks every time
   const gp = PAGES[Math.min(3, seen)];
   mono(c, Math.round(11 * (P ? 1.3 : 1)), 500);
   c.fillStyle = HUD.dim;
-  const txt = seen >= 3 ? 'NEXT PAGE IN  ?' : `NEXT PAGE IN  ${gp.gap.toUpperCase()}`;
+  const txt = seen >= 3 ? BRIDGE.ruler.nextLast : BRIDGE.ruler.next(gp.gap.toUpperCase());
   c.fillText(txt, x0, y + 44);
   if (seen === 2) {
     mono(c, Math.round(10 * (P ? 1.3 : 1)), 400);
     c.fillStyle = HUD.faint;
-    c.fillText('(10,000 years: thinner than this line at this scale)', x0, y + 62);
+    c.fillText(BRIDGE.ruler.thin, x0, y + 62);
   }
   c.restore();
 }
