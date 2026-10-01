@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
+import { CHORUS } from '../copy.ts';
 
 /**
  * "We know how to make it": a clean, cold instrument panel in the space: the
@@ -8,13 +9,8 @@ import { text3d, type Text3D } from '../../../kit/text3d.ts';
  * sung words. What it learned is not on the list.
  */
 
-export const RECIPE = [
-  'TURN THE LETTERS INTO NUMBERS',
-  'FILL A TRILLION SLOTS WITH RANDOM',
-  'MULTIPLY, ADD, NEGATIVES TO ZERO',
-  'NUDGE WEIGHTS TOWARD THE ANSWER',
-  'AGAIN AND AGAIN AND AGAIN',
-];
+/** the checklist rows (copy.ts CHORUS.panel.rows); each ticks on one sung word */
+export const RECIPE = CHORUS.panel.rows;
 
 const GLASS_FRAG = /* glsl */ `
   uniform vec2 uSize; uniform float uAmt, uScan;
@@ -70,9 +66,9 @@ export function buildPanel(w = 6.4, h = 4.3, ts = 0.165, gap = 0.62): PanelSet {
   );
   group.add(glass);
   const bone = new THREE.Color(0xece6d8);
-  const title = text3d('RECIPE', { font: 'monoMed', size: 0.2 * k, color: bone, anchorX: 'left', anchorY: 'middle', letterSpacing: 0.25 });
+  const title = text3d(CHORUS.panel.title, { font: 'monoMed', size: 0.2 * k, color: bone, anchorX: 'left', anchorY: 'middle', letterSpacing: 0.25 });
   title.position.set(-w / 2 + 0.3 * k, h / 2 - 0.36 * k, 0.01);
-  const sub = text3d('GRADIENT DESCENT · v1.0 · 5 STEPS', { font: 'mono', size: 0.11 * k, color: new THREE.Color(0.55, 0.58, 0.62), anchorX: 'right', anchorY: 'middle' });
+  const sub = text3d(CHORUS.panel.sub, { font: 'mono', size: 0.11 * k, color: new THREE.Color(0.55, 0.58, 0.62), anchorX: 'right', anchorY: 'middle' });
   sub.position.set(w / 2 - 0.3 * k, h / 2 - 0.36 * k, 0.01);
   group.add(title, sub);
   const rows: Text3D[] = [];
@@ -116,9 +112,9 @@ export function buildPanel(w = 6.4, h = 4.3, ts = 0.165, gap = 0.62): PanelSet {
     boxes.push(b);
     checks.push(ck);
   });
-  const footer = text3d('WHAT IT LEARNED: NOT IN RECIPE', { font: 'mono', size: 0.12 * k, color: new THREE.Color(0.5, 0.54, 0.6), anchorX: 'left', anchorY: 'middle' });
+  const footer = text3d(CHORUS.panel.footer, { font: 'mono', size: 0.12 * k, color: new THREE.Color(0.5, 0.54, 0.6), anchorX: 'left', anchorY: 'middle' });
   footer.position.set(-w / 2 + 0.32 * k, -h / 2 + 0.32 * k, 0.01);
-  const stamp = text3d('COMPLETE', { font: 'monoMed', size: 0.16 * k, color: new THREE.Color(0.35, 0.6, 1.4).multiplyScalar(2), anchorX: 'right', anchorY: 'middle', letterSpacing: 0.3 });
+  const stamp = text3d(CHORUS.panel.stamp, { font: 'monoMed', size: 0.16 * k, color: new THREE.Color(0.35, 0.6, 1.4).multiplyScalar(2), anchorX: 'right', anchorY: 'middle', letterSpacing: 0.3 });
   stamp.position.set(w / 2 - 0.3 * k, -h / 2 + 0.32 * k + (w < 5 ? 0.3 : 0), 0.01);
   group.add(footer, stamp);
   return { group, glass, rows, nums, boxes, checks, title, sub, footer, stamp, w, h };

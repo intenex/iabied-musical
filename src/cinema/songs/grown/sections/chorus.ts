@@ -10,13 +10,81 @@ import { buildGrown, fitGhost, type GrownSet } from './chorus-grown.ts';
 import { buildCode, type CodeSet } from './chorus-code.ts';
 import { buildPanel, type PanelSet } from './chorus-panel.ts';
 import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
+import { CHORUS, SHARED } from '../copy.ts';
 
 /**
  * CHORUS (ch1 / ch2 / ch3): THE GROWTH. One module, three variants by ctx.id
  * (ch1 suggests the thing, ch2 half-reveals it, ch3 is everything at maximum).
  * Storyboard: docs/storyboard-03.md. Every hit keys off aligned word times,
  * matched by text (ch3 has no "It talks").
+ *
+ * Shots (shotAt(); ch1 times, ch2/ch3 in ../EDIT.md):
+ *  burst   41.22  It talks (the bead bursts) / We didn't build it, we grew it (BUILD struck, GREW overgrown)
+ *  grown1  44.78  Grown, not crafted / (grown, not crafted): GROWN made of branches, the plate shatters
+ *  city    48.33  Nobody knows how the numbers make it talk: the growth as a city at night
+ *  reveal  53.60  3-bar gap: it gathers into a form, eyes open on the kicks (ch2/ch3 eye callouts)
+ *  write   57.86  We didn't write it, we grew it: a function nobody wrote crumbles into branches
+ *  grown2  59.58  Grown, not crafted / (grown, not crafted): GROWN again, the thing behind it
+ *  panel   62.90  We know how to make it: the recipe panel ticks
+ *  made    66.53  We don't know what we made: face to face, glitch on "made"
+ * On-screen words: copy.ts CHORUS (+ SHARED.eyeLabels). Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- timing & tuning
+/**
+ * FALLBACK word onsets, in bars from the chorus downbeat, used only when a
+ * line is missing from the aligned timing.
+ */
+const FB_BARS = {
+  we1: 0.6,
+  build: 1,
+  we1b: 1.2,
+  grew1: 1.4,
+  grown1: 1.6,
+  not1: 1.8,
+  crafted1: 1.9,
+  back1: 2.6,
+  back1c: 2.9,
+  nobody: 3.5,
+  knows: 3.8,
+  how: 4.5,
+  numbers: 4.9,
+  make: 5.4,
+  talk: 5.9,
+  talkEnd: 6.1,
+  we2: 8.6,
+  write: 8.9,
+  grew2: 9.3,
+  grown2: 9.5,
+  not2: 9.7,
+  crafted2: 9.8,
+  back2: 10.6,
+  back2c: 10.9,
+  /** "We know how to make it": first word, then one word every wkStep bars */
+  wk0: 11.1,
+  wkStep: 0.2,
+  /** "We don't know what we made": first word, then one word every wdStep bars */
+  wd0: 12.9,
+  wdStep: 0.15,
+  made: 13.6,
+};
+/** fallback: "It" of "It talks", seconds before the downbeat, if the line exists but the word is missing */
+const FB_IT_LEAD = 0.4;
+/** ch3 has no "It talks": the bead's pulse is placed this many seconds before the downbeat */
+const IT_LEAD_NO_PICKUP = 0.45;
+/** sub-frames: default; shots where the raymarched creature is on screen; where it fills the frame */
+const SAMPLES = 16;
+const SAMPLES_SHOG = 7;
+const SAMPLES_SHOG_FULL = 6;
+/** the base grade every shot starts from (each shot adds its flashes in its own function) */
+const GRADE = {
+  bloom: 0.3,
+  exposure: 1.0,
+  vignette: 0.45,
+  lift: [0.0005, 0.0008, 0.0016] as [number, number, number],
+  grain: 0.045,
+  contrast: 1.14,
+};
 
 // ---------------------------------------------------------------- lyric times
 interface Times {
@@ -79,34 +147,34 @@ function timesFor(ctx: SectionCtx): Times {
     D0,
     end,
     talks: talksL ? w(talksL, 1, D0) : D0,
-    it0: talksL ? w(talksL, 0, D0 - 0.4) : D0 - 0.45,
-    we1: w(b, 0, bar(0.6)),
-    build: w(b, 2, bar(1)),
-    we1b: w(b, 4, bar(1.2)),
-    grew1: w(b, 5, bar(1.4)),
-    grown1: w(lead[0], 0, bar(1.6)),
-    not1: w(lead[0], 1, bar(1.8)),
-    crafted1: w(lead[0], 2, bar(1.9)),
-    back1: w(back[0], 0, bar(2.6)),
-    back1c: w(back[0], 2, bar(2.9)),
-    nobody: w(nb, 0, bar(3.5)),
-    knows: w(nb, 1, bar(3.8)),
-    how: w(nb, 2, bar(4.5)),
-    numbers: w(nb, 4, bar(4.9)),
-    make: w(nb, 5, bar(5.4)),
-    talk: w(nb, 7, bar(5.9)),
-    talkEnd: nb ? nb.t1 : bar(6.1),
-    we2: w(wr, 0, bar(8.6)),
-    write: w(wr, 2, bar(8.9)),
-    grew2: w(wr, 5, bar(9.3)),
-    grown2: w(lead[1], 0, bar(9.5)),
-    not2: w(lead[1], 1, bar(9.7)),
-    crafted2: w(lead[1], 2, bar(9.8)),
-    back2: w(back[1], 0, bar(10.6)),
-    back2c: w(back[1], 2, bar(10.9)),
-    wk: wk ? wk.words.map((x) => x.t0) : [0, 1, 2, 3, 4, 5].map((k) => bar(11.1 + k * 0.2)),
-    wd: wd ? wd.words.map((x) => x.t0) : [0, 1, 2, 3, 4, 5].map((k) => bar(12.9 + k * 0.15)),
-    made: wd ? wd.words[wd.words.length - 1].t0 : bar(13.6),
+    it0: talksL ? w(talksL, 0, D0 - FB_IT_LEAD) : D0 - IT_LEAD_NO_PICKUP,
+    we1: w(b, 0, bar(FB_BARS.we1)),
+    build: w(b, 2, bar(FB_BARS.build)),
+    we1b: w(b, 4, bar(FB_BARS.we1b)),
+    grew1: w(b, 5, bar(FB_BARS.grew1)),
+    grown1: w(lead[0], 0, bar(FB_BARS.grown1)),
+    not1: w(lead[0], 1, bar(FB_BARS.not1)),
+    crafted1: w(lead[0], 2, bar(FB_BARS.crafted1)),
+    back1: w(back[0], 0, bar(FB_BARS.back1)),
+    back1c: w(back[0], 2, bar(FB_BARS.back1c)),
+    nobody: w(nb, 0, bar(FB_BARS.nobody)),
+    knows: w(nb, 1, bar(FB_BARS.knows)),
+    how: w(nb, 2, bar(FB_BARS.how)),
+    numbers: w(nb, 4, bar(FB_BARS.numbers)),
+    make: w(nb, 5, bar(FB_BARS.make)),
+    talk: w(nb, 7, bar(FB_BARS.talk)),
+    talkEnd: nb ? nb.t1 : bar(FB_BARS.talkEnd),
+    we2: w(wr, 0, bar(FB_BARS.we2)),
+    write: w(wr, 2, bar(FB_BARS.write)),
+    grew2: w(wr, 5, bar(FB_BARS.grew2)),
+    grown2: w(lead[1], 0, bar(FB_BARS.grown2)),
+    not2: w(lead[1], 1, bar(FB_BARS.not2)),
+    crafted2: w(lead[1], 2, bar(FB_BARS.crafted2)),
+    back2: w(back[1], 0, bar(FB_BARS.back2)),
+    back2c: w(back[1], 2, bar(FB_BARS.back2c)),
+    wk: wk ? wk.words.map((x) => x.t0) : [0, 1, 2, 3, 4, 5].map((k) => bar(FB_BARS.wk0 + k * FB_BARS.wkStep)),
+    wd: wd ? wd.words.map((x) => x.t0) : [0, 1, 2, 3, 4, 5].map((k) => bar(FB_BARS.wd0 + k * FB_BARS.wdStep)),
+    made: wd ? wd.words[wd.words.length - 1].t0 : bar(FB_BARS.made),
     beats,
   };
 }
@@ -219,9 +287,9 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   root.add(bead, beadHalo);
 
   // ---- BUILD / GREW
-  const build = new SlabType('BUILD', { size: 2.3, depth: 0.42, layers: 12, stripes: 19, face: new THREE.Color(0xece6d8).multiplyScalar(1.05) });
+  const build = new SlabType(CHORUS.build, { size: 2.3, depth: 0.42, layers: 12, stripes: 19, face: new THREE.Color(0xece6d8).multiplyScalar(1.05) });
   build.position.copy(BUILD_POS);
-  const grew = new SlabType('GREW', { size: 2.6, depth: 0.45, layers: 12, stripes: 17, face: new THREE.Color(0xece6d8).multiplyScalar(0.42), side: 0x0b0e15 });
+  const grew = new SlabType(CHORUS.grew, { size: 2.6, depth: 0.45, layers: 12, stripes: 17, face: new THREE.Color(0xece6d8).multiplyScalar(0.42), side: 0x0b0e15 });
   grew.position.copy(GREW_POS);
   grew.rotation.y = -0.42;
   root.add(build, grew);
@@ -240,7 +308,7 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const strike = new GrowthMesh(sTree, { rings: 34 });
   const strikePts = new GrowthPoints(sTree, ctx.cin.lensUniforms, 0);
   root.add(strike, strikePts);
-  const M = rasterMask('GREW', '900 {px}px "Big Shoulders Display"', 360);
+  const M = rasterMask(CHORUS.grew, '900 {px}px "Big Shoulders Display"', 360);
   const H = 2.6 * 0.72;
   const { pts: gPts, map } = maskAttractors(M, H, 4200, 0.24, 'skin', 5);
   const roots: [number, number, number][] = [];
@@ -383,12 +451,12 @@ function shogEyes(W: World, open: (i: number) => number, stare?: THREE.Vector3, 
 
 function baseGrade(ctx: SectionCtx) {
   const G = ctx.cin.grade;
-  G.bloom = 0.3;
-  G.exposure = 1.0;
-  G.vignette = 0.45;
-  G.lift = [0.0005, 0.0008, 0.0016];
-  G.grain = 0.045;
-  G.contrast = 1.14;
+  G.bloom = GRADE.bloom;
+  G.exposure = GRADE.exposure;
+  G.vignette = GRADE.vignette;
+  G.lift = [...GRADE.lift];
+  G.grain = GRADE.grain;
+  G.contrast = GRADE.contrast;
   return G;
 }
 
@@ -784,7 +852,7 @@ const section: CinemaSection = {
     // the raymarched creature is the expensive part: fewer sub-frames when it fills the frame
     const fastPush = false;
     const v = V(ctx.id);
-    section.samples = fastPush ? 9 : sh === 'made' || (sh === 'reveal' && t > T.talkEnd + 2.0) ? 6 : sh === 'panel' && v === 2 ? 6 : SHOG_SHOTS.includes(sh) && !(sh === 'reveal' && t < T.talkEnd + 1.0) ? 7 : 16;
+    section.samples = fastPush ? 9 : sh === 'made' || (sh === 'reveal' && t > T.talkEnd + 2.0) ? SAMPLES_SHOG_FULL : sh === 'panel' && v === 2 ? SAMPLES_SHOG_FULL : SHOG_SHOTS.includes(sh) && !(sh === 'reveal' && t < T.talkEnd + 1.0) ? SAMPLES_SHOG : SAMPLES;
   },
   async setup(ctx) {
     const t0 = performance.now();
@@ -813,7 +881,7 @@ const section: CinemaSection = {
     else if (s === 'panel') shotPanel(ctx, W, T, t);
     else shotMade(ctx, W, T, t);
   },
-  samples: 16,
+  samples: SAMPLES,
   /**
    * read-along: one placement for the whole chorus (high, in the dark above
    * the hero), so a line never jumps while it is on screen. Only the mode
@@ -847,7 +915,7 @@ const section: CinemaSection = {
     const B = cin.H - 50;
     mono(c, 11);
     c.fillStyle = HUD.faint;
-    c.fillText(`${ctx.id.toUpperCase()} · GROWN, NOT CRAFTED`, L, 62);
+    c.fillText(CHORUS.slate(ctx.id.toUpperCase()), L, 62);
     if (s === 'burst' && t > T.talks) {
       // how much of it exists yet
       const F = growFront(t, T.talks, W.org.tree.maxS * 1.02, 0.62 - 0.08 * v);
@@ -862,10 +930,10 @@ const section: CinemaSection = {
       c.globalAlpha = a;
       mono(c, 12, 500);
       c.fillStyle = HUD.blue;
-      c.fillText('GROWTH', L, B - 26);
+      c.fillText(CHORUS.burst.label, L, B - 26);
       mono(c, 26, 300);
       c.fillStyle = HUD.bone;
-      c.fillText(`${(lo * 1_000_003).toLocaleString('en-US')} params`, L, B);
+      c.fillText(CHORUS.burst.params((lo * 1_000_003).toLocaleString('en-US')), L, B);
       c.globalAlpha = 1;
     }
     if (s === 'city') {
@@ -873,41 +941,42 @@ const section: CinemaSection = {
       c.globalAlpha = a;
       mono(c, 12, 500);
       c.fillStyle = HUD.blue;
-      c.fillText('INTERPRETABILITY', L, B - 46);
+      c.fillText(CHORUS.city.label, L, B - 46);
       mono(c, 44, 300);
       c.fillStyle = HUD.bone;
-      c.fillText(`${(0.3 + 0.02 * Math.sin(t * 7)).toFixed(1)}%`, L, B - 6);
+      c.fillText(CHORUS.city.value((CHORUS.city.pct + 0.02 * Math.sin(t * 7)).toFixed(1)), L, B - 6);
       c.fillStyle = HUD.faint;
       c.fillRect(L, B + 8, 260, 2);
       c.fillStyle = HUD.blue;
       c.fillRect(L, B + 8, 260 * 0.03, 2);
       c.globalAlpha = 1;
       // callouts on neurons nobody can explain
-      const labels = ['NEURON 4,112,907', 'FEATURE #88,201', 'HEAD 31.7', 'NEURON 902,114', 'CIRCUIT ???', 'FEATURE #7', 'NEURON 12,660,041'];
+      const labels = CHORUS.city.neurons;
       W.cityPicks.forEach((p, i) => {
         const on = seg(t, T.knows + i * 0.45, T.knows + i * 0.45 + 0.2) * (1 - seg(t, T.knows + i * 0.45 + 1.6, T.knows + i * 0.45 + 1.8));
         if (on <= 0) return;
         const q = cin.project(p);
         if (!q.visible) return;
         const right = q.x < cin.cx;
-        callout(c, q.x, q.y, 12, q.x + (right ? 120 : -120), Math.max(cin.H * 0.27, q.y - 60), labels[i], `role: unknown · act ${(0.5 + 0.5 * Math.sin(t * 9 + i)).toFixed(2)}`, on * a);
+        callout(c, q.x, q.y, 12, q.x + (right ? 120 : -120), Math.max(cin.H * 0.27, q.y - 60), labels[i], CHORUS.city.role((0.5 + 0.5 * Math.sin(t * 9 + i)).toFixed(2)), on * a);
       });
     }
     if ((s === 'reveal' || s === 'made') && v > 0) {
       const eyes = W.shog.eyesOnScreen(cin);
       eyes.forEach((e, i) => {
         if (i > 8 || e.open < 0.2 || !e.visible) return;
+        const lab = SHARED.eyeLabels[i] ?? e.label;
         const right = e.x > cin.cx;
         // keep each label chip (and its value line) inside the frame, in both aspects
         mono(c, 13, 500);
-        const tw = Math.max(c.measureText(e.label).width + 16, 190);
+        const tw = Math.max(c.measureText(lab).width + 16, 190);
         const lx = right ? Math.min(Math.max(e.x + 90, cin.W * 0.7), cin.W - 40 - 28 - tw) : Math.max(Math.min(e.x - 90, cin.W * 0.3), 40 + 28 + tw);
         const ly = Math.max(cin.H * (cin.portrait ? 0.22 : 0.27) + (i % 3) * 20, e.y - 40 - (i % 3) * 22);
         const dist = Math.max(0.5, cin.camera.position.distanceTo(W.shog.last.eyes[i].c));
         const px = (e.r * cin.H) / dist / Math.tan(THREE.MathUtils.degToRad(cin.lens.fov) / 2) / 2;
         const red = i === 5 || i === 6;
         const gate = s === 'made' ? smooth(seg(t, T.wd[0] + 0.25, T.wd[0] + 0.55)) : 1;
-        callout(c, e.x, e.y, Math.max(10, px * 1.1), lx, ly, e.label, `open ${e.open.toFixed(2)} · gaze: camera`, clamp01((e.open - 0.2) * 3) * gate, red ? HUD.red : HUD.blue);
+        callout(c, e.x, e.y, Math.max(10, px * 1.1), lx, ly, lab, CHORUS.eyeValue(e.open.toFixed(2)), clamp01((e.open - 0.2) * 3) * gate, red ? HUD.red : HUD.blue);
       });
     }
     if (s === 'write') {
@@ -915,10 +984,10 @@ const section: CinemaSection = {
       c.globalAlpha = a;
       mono(c, 12, 500);
       c.fillStyle = HUD.bone;
-      c.fillText('intelligence.js', L, B - 22);
+      c.fillText(CHORUS.write.file, L, B - 22);
       mono(c, 11);
       c.fillStyle = HUD.dim;
-      c.fillText(cin.portrait ? '0 lines written by hand' : '3 lines · 0 written by hand · 1,000,000,000,000 weights not shown', L, B);
+      c.fillText(cin.portrait ? CHORUS.write.notePortrait : CHORUS.write.noteLandscape, L, B);
       c.globalAlpha = 1;
     }
   },

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { colonize, GrowthMesh, GrowthPoints, hashN, type Tree } from '../../../heroes/growth.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
 import { rasterMask, maskAttractors, inkAt, type GlyphMask } from './chorus-type.ts';
+import { CHORUS } from '../copy.ts';
 import { NOISE } from '../../../glsl/common.glsl.ts';
 
 /**
@@ -48,7 +49,7 @@ function stemRoots(M: GlyphMask, H: number, map: ReturnType<typeof maskAttractor
 
 export function buildGrown(lens: Record<string, THREE.IUniform>): GrownSet {
   const group = new THREE.Group();
-  const M = rasterMask('GROWN', '900 {px}px "Big Shoulders Display"', 420);
+  const M = rasterMask(CHORUS.grown, '900 {px}px "Big Shoulders Display"', 420);
   const H = GROWN_H;
   const { pts: att, map } = maskAttractors(M, H, 15000, 0.34, 'fill', 9);
   const roots = stemRoots(M, H, map);
@@ -58,8 +59,8 @@ export function buildGrown(lens: Record<string, THREE.IUniform>): GrownSet {
   group.add(mesh, pts);
 
   // SDF ghost: the word glowing from inside the growth (fitted to the mask's ink box in setup)
-  const ghost = text3d('GROWN', { font: 'display', size: H * 1.4, color: new THREE.Color(0.2, 0.42, 1.0), anchorX: 'center', anchorY: 'middle', outlineWidth: '0.6%', outlineColor: 0x4d8cff });
-  const ghostBack = text3d('GROWN', { font: 'display', size: H * 1.4, color: new THREE.Color(0.05, 0.12, 0.35), anchorX: 'center', anchorY: 'middle' });
+  const ghost = text3d(CHORUS.grown, { font: 'display', size: H * 1.4, color: new THREE.Color(0.2, 0.42, 1.0), anchorX: 'center', anchorY: 'middle', outlineWidth: '0.6%', outlineColor: 0x4d8cff });
+  const ghostBack = text3d(CHORUS.grown, { font: 'display', size: H * 1.4, color: new THREE.Color(0.05, 0.12, 0.35), anchorX: 'center', anchorY: 'middle' });
   for (const g of [ghost, ghostBack]) {
     const m = g.material as THREE.MeshBasicMaterial;
     m.transparent = true;
@@ -160,7 +161,7 @@ export class Plate {
     c2.textAlign = 'center';
     c2.textBaseline = 'middle';
     c2.font = `italic 300 ${Math.round(tc.height * 0.62)}px "Fraunces"`;
-    c2.fillText('not crafted', tc.width / 2, tc.height * 0.5);
+    c2.fillText(CHORUS.plate, tc.width / 2, tc.height * 0.5);
     // thin engraved frame rule
     c2.strokeStyle = '#fff';
     c2.lineWidth = 3;

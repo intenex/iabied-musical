@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { text3d, type Text3D, type TextOpts } from '../../../kit/text3d.ts';
 import { colonize, scatter, GrowthMesh, GrowthPoints, hashN } from '../../../heroes/growth.ts';
+import { CHORUS } from '../copy.ts';
 
 /**
  * "We didn't WRITE it, we grew it": a function nobody wrote. Three lines of
@@ -40,7 +41,8 @@ export class GlyphLine extends THREE.Group {
   }
 }
 
-export const CODE_LINES = ['function intelligence() {', '  ', '}'];
+/** the three lines of code (copy.ts CHORUS.write.code); line 2 is the empty body where the cursor blinks */
+export const CODE_LINES = CHORUS.write.code;
 
 export interface CodeSet {
   group: THREE.Group;
