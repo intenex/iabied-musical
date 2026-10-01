@@ -67,6 +67,12 @@ Common to all of them:
 - **Physicality sells motion.** A recoil, a click of light when a mask lands, a camera kick on impact, overshoot and settle.
 - **Fast moves ghost under a long shutter.** Shorten that move within the shutter, or cut instead.
 - **Every section needs one image someone would screenshot.** If you can't name it, the section isn't done.
+- **Glass needs something behind it.** A transparent hero against black reads as metal. Put a soft light card or a beam behind it, on the line of sight, so the refraction shows. (No. 01, the falling tumbler.)
+- **Show data as an instrument, never as dye.** Tinting real water to show temperature made it read as tea. A framed THERMAL VIEW beside the NAKED EYE half reads instantly. (No. 01, "it gets warm".)
+- **Every label needs its subject in the same frame.** "MELTED" means nothing unless the ICE CUBE is in the frame too. Frame claims as whole sentences. (No. 01, the board.)
+- **Engraving aliases at speed and out of focus.** Fade line work to its average tone when it's defocused or moving fast, or it turns into stripe moiré.
+- **Shorten the shutter per shot** (the section's `shutter` option) for page turns, drops and whips. Don't add samples instead.
+- **Keep every HUD element at least 64 px from the frame edge, in both aspects.** Put verdict chips on clean wall or floor, never over busy detail.
 
 ## Checklist before a video ships
 
