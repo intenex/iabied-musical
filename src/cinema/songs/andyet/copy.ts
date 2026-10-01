@@ -59,3 +59,83 @@ export const TABLE = {
     new: 'AI',
   },
 };
+
+// ===== BRIDGE (builder E)
+/**
+ * BRIDGE · 124.0–154.0 · "A new player pulls up a chair" (sections/bridge*.ts).
+ * Source for every fact: Ch. 1's machine-advantages list
+ * (ref/book/chapters/01-humanitys-special-power.md; brief = docs/book/02-and-yet.md).
+ */
+export const BRIDGE = {
+  /** S2 · 128.6–133.6 · the gods' inventory card, now over the AI piece (rows are "LABEL|VALUE") */
+  card: {
+    title: 'THE NEW PLAYER',
+    rows: ['CLAWS|0', 'SHELL|0', 'BODY|0', 'BRAIN|✓'],
+    foot: 'INVENTORY',
+  },
+  /** S2 · 132.0–133.6 · the ape's own card from verse 1, beside it (the mirror: "Sound like mine?") (src: storyboard v1 48.96) */
+  apeCard: {
+    title: 'THE APE-GOD',
+    rows: ['CLAWS|0', 'SHELL|0', 'POISON|0', 'SIZE|SMALL'],
+    foot: 'INVENTORY',
+  },
+  /** S3–S5 · 133.7–141.9 · the two clocks and the division (SETUP: 3D type) */
+  speed: {
+    // src: Ch. 1 "Transistors ... can switch on and off billions of times per second"
+    chip: 'COMPUTER CHIP',
+    chipRate: 'BILLIONS / SECOND',
+    // src: Ch. 1 "unusually fast neurons, by contrast, spike only a hundred times per second"
+    cell: 'FAST BRAIN CELL',
+    cellRate: '100 / SECOND',
+    // the arithmetic, with the book's handicap step on screen (the brief: never a bare billion ÷ 100)
+    eq1: '1,000,000,000 ÷ 100 = 10,000,000',
+    eq2: '÷ 1,000',
+    // src: Ch. 1 "Even if it took 1,000 transistor operations to do the work of a single neural spike"
+    eq2note: 'LOWBALL: 1,000 CHIP STEPS PER SPIKE',
+    // src: Ch. 1 "human-quality thinking could be emulated 10,000 times faster"
+    result: '= 10,000×',
+    resultSub: 'FASTER',
+  },
+  /** S6 · 141.9–144.0 · statues: one word per its hour */
+  statues: {
+    // what the frozen human is saying; only the first word gets out (one letter at a time)
+    bubble: 'Hello there, how',
+    // src: Ch. 1 "humans would appear little more than statues ... speak about one word per hour"; endnote 2
+    rate: '1 WORD / HOUR',
+    clock: 'ITS CLOCK',
+    sub: 'AT 10,000× SPEED',
+  },
+  /** S7 · 144.0–146.4 · Einstein, copied */
+  einstein: {
+    plinth: 'EINSTEIN',
+    // src: Ch. 1 "genius could be replicated on demand"
+    caption: 'GENIUS · COPIED ON DEMAND',
+    count: (n: number) => `COPIES ${n.toLocaleString('en-US')}`,
+    // src: Ch. 1 "Albert Einstein's genius died with him"
+    note: "EINSTEIN'S OWN GENIUS DIED WITH HIM",
+  },
+  /** S8 · 146.4–149.1 · memory, self-edit, the mold */
+  memory: {
+    brain: '1 HUMAN BRAIN',
+    // src: Ch. 1 "a datacenter ... over a thousand times more storage than a human brain"
+    vault: "1,000× A BRAIN'S STORAGE",
+    // src: Ch. 1 "Self-experimentation and self-rewriting capabilities"
+    edit: 'REWRITING ITSELF',
+    old: 'OLD WIRING',
+    new: 'NEW DESIGN',
+  },
+  /** S9–S10 · 149.2–154.0 · the six-finger hand (src: Ch. 1, 2021 generative art) */
+  hands: {
+    sign: ["ILLUSTRATORS'", 'JOBS ARE SAFE'],
+    year: 'AI ART · 2021',
+    fingers: (n: number) => `${n} FINGERS`,
+    now: 'AI ART · NOW',
+  },
+  /** S10 · 152.0–154.0 · No. 01's call chips (src: Ch. 1 "Pathways are harder to predict than endpoints") */
+  calls: {
+    soon: 'HOW SOON',
+    soonSub: 'NOBODY KNOWS THE PATH',
+    end: 'WHERE IT ENDS',
+    endSub: 'MACHINES HOLD THE ADVANTAGES',
+  },
+};
