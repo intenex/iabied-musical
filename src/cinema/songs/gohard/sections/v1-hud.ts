@@ -38,11 +38,14 @@ export class Placard {
   readonly texts: Text3D[] = [];
   constructor(
     lines: PlacardLine[],
-    card: { w: number; h: number; color: THREE.Color; border?: THREE.Color; borderW?: number; depth?: number },
+    card: { w: number; h: number; color: THREE.Color; border?: THREE.Color; borderW?: number; depth?: number; glow?: number },
   ) {
     this.group.add(this.inner);
     const d = card.depth ?? 0.07;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(card.w, card.h, d), new THREE.MeshStandardMaterial({ color: card.color, roughness: 0.75, envMapIntensity: 0.2 }));
+    // glow: the card lights itself a little (stays legible under the blinds' shadow stripes)
+    const bodyMat = new THREE.MeshStandardMaterial({ color: card.color, roughness: 0.75, envMapIntensity: 0.2 });
+    if (card.glow) bodyMat.emissive.copy(card.color).multiplyScalar(card.glow);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(card.w, card.h, d), bodyMat);
     body.castShadow = true;
     body.receiveShadow = true;
     this.inner.add(body);
@@ -171,7 +174,8 @@ export function tag(
   const tw = c.measureText(label).width;
   const pd = 9 * k;
   const left = lx >= q.x;
-  const bx = left ? lx : lx - tw - pd * 2;
+  // keep the whole label inside the 64-unit safe margin (the leader follows it)
+  const bx = left ? Math.min(lx, cin.W - 64 - tw - pd * 2) : Math.max(64, lx - tw - pd * 2);
   c.fillStyle = col;
   c.fillRect(bx, ly - 13 * k, tw + pd * 2, 23 * k);
   c.fillStyle = '#05070b';
@@ -233,4 +237,92 @@ function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number,
   c.lineTo(x, y + r);
   c.quadraticCurveTo(x, y, x + r, y);
   c.closePath();
+}
+
+/**
+ * A soft dark band under the lyric line (a vertical gradient over the bottom of
+ * frame) so the read-along stays high-contrast over a busy field. `a` 0..1.
+ */
+export function lyricBand(c: CanvasRenderingContext2D, W: number, H: number, portrait: boolean, a: number) {
+  if (a <= 0.01) return;
+  const yLine = H * (portrait ? 0.87 : 0.86);
+  const y0 = yLine - (portrait ? 230 : 190);
+  const g = c.createLinearGradient(0, y0, 0, H);
+  g.addColorStop(0, 'rgba(2,4,8,0)');
+  g.addColorStop(0.45, `rgba(2,4,8,${(0.85 * a).toFixed(3)})`);
+  g.addColorStop(1, `rgba(2,4,8,${a.toFixed(3)})`);
+  c.save();
+  c.fillStyle = g;
+  c.fillRect(0, y0, W, H - y0);
+  c.restore();
+}
+
+/**
+ * THE CONDITIONS as a big cut-paper plate (cream card, red tag, display lines,
+ * mono source), legible on a phone. `age` = seconds since it landed (it slams
+ * in over the first 0.2 s); `dock` 0..1 shrinks it into the top-left corner
+ * where the small chip takes over. Strings come from copy.ts (V1.conditions).
+ */
+export function conditionsPlate(
+  c: CanvasRenderingContext2D,
+  W: number,
+  H: number,
+  portrait: boolean,
+  top: number,
+  age: number,
+  dock: number,
+  s: { tag: string; lines: string[]; src: string },
+) {
+  if (age < -0.02 || dock >= 1) return;
+  const x0 = 64;
+  const y0 = top + (portrait ? 60 : 44);
+  const cw = portrait ? W - 128 : 820;
+  const pad = portrait ? 34 : 30;
+  // fit the display lines to the card
+  let fs = portrait ? 70 : 60;
+  c.save();
+  c.font = `800 ${fs}px "Big Shoulders Display"`;
+  const widest = Math.max(...s.lines.map((L) => c.measureText(L).width));
+  if (widest > cw - pad * 2) fs *= (cw - pad * 2) / widest;
+  const tagH = portrait ? 34 : 30;
+  const srcS = portrait ? 17 : 15;
+  const ch = pad + tagH + 18 + s.lines.length * fs * 0.98 + 18 + srcS + pad;
+  // slam in, then dock: scale about the card's top-left toward the chip's spot
+  const land = clamp01(age / 0.2);
+  const k = lerp(1.12, 1, easeOutBack(land, 2.0)) * lerp(1, 0.32, dock);
+  const tx = lerp(x0, 64, dock);
+  const ty = lerp(y0, top - 15, dock);
+  c.globalAlpha = clamp01(land * 1.5) * (1 - dock);
+  c.translate(tx, ty);
+  c.scale(k, k);
+  c.rotate((1 - land) * -0.03);
+  // shadow (cut paper sits off the page), red border, cream card
+  c.fillStyle = 'rgba(0,0,0,0.5)';
+  c.fillRect(10, 10, cw, ch);
+  c.fillStyle = '#C81F18';
+  c.fillRect(-7, -7, cw + 14, ch + 14);
+  c.fillStyle = '#EFE4CC';
+  c.fillRect(0, 0, cw, ch);
+  // the tag
+  mono(c, portrait ? 19 : 17, 600);
+  const tw = c.measureText(s.tag).width;
+  c.fillStyle = '#C81F18';
+  c.fillRect(pad, pad, tw + 24, tagH);
+  c.fillStyle = '#EFE4CC';
+  c.textBaseline = 'middle';
+  c.fillText(s.tag, pad + 12, pad + tagH / 2 + 1);
+  // the lines
+  c.textBaseline = 'alphabetic';
+  c.font = `800 ${fs}px "Big Shoulders Display"`;
+  c.fillStyle = '#0C0C0E';
+  let y = pad + tagH + 18 + fs * 0.82;
+  for (const L of s.lines) {
+    c.fillText(L, pad, y);
+    y += fs * 0.98;
+  }
+  // the source
+  mono(c, srcS, 500);
+  c.fillStyle = 'rgba(12,12,14,0.78)';
+  c.fillText(s.src, pad, y - fs * 0.98 + 18 + srcS + 8);
+  c.restore();
 }

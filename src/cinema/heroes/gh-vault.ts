@@ -393,6 +393,8 @@ export class Vault {
   private crackLight: THREE.PointLight;
   private pipeLight: THREE.PointLight;
   private blankMats: THREE.MeshStandardMaterial[] = [];
+  /** the blank safes' outline (pinstripe) glows cold-white when `impossible` is up */
+  private blankLine = new THREE.MeshStandardMaterial({ color: 0xefe4cc, roughness: 0.6, emissive: new THREE.Color(0.85, 0.92, 1.0), emissiveIntensity: 0 });
   private brassMats: THREE.MeshStandardMaterial[] = [];
   private crate: THREE.Group;
   private packetsU = { value: new Array(8).fill(-1) };
@@ -794,7 +796,7 @@ export class Vault {
       }
       if (impossible.includes(k)) {
         // a blank door: the pinstripe frame, and nothing inside it (no dial, no handle, no keyhole)
-        const stripe = new THREE.Mesh(ring2d(w - 0.42, h - 0.42, 0.025), safeTrim);
+        const stripe = new THREE.Mesh(ring2d(w - 0.42, h - 0.42, 0.035), this.blankLine);
         stripe.position.set(0, h / 2 + 0.25, fz + 0.006);
         g.add(stripe);
       }
@@ -908,6 +910,7 @@ export class Vault {
     for (const m of this.brassMats) m.emissive?.setRGB(0.25 * sl, 0.16 * sl, 0.04 * sl);
     const im = clamp01(p.impossible ?? 0);
     for (const m of this.blankMats) m.emissiveIntensity = 0.5 * im;
+    this.blankLine.emissiveIntensity = 2.2 * im;
     // the crate
     if (p.crate && p.crate.u >= 0) {
       this.crate.visible = true;

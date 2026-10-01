@@ -60,20 +60,28 @@ export const V1 = {
   task: { title: 'THE EXAM', sub: 'EACH SAFE = A COMPUTER PROGRAM TO BREAK INTO' },
   /** shot C · 45.22–48.06 · the door rolls shut · src: brief ("highly isolated": no internet; storyboard label) */
   sandbox: { big: 'SANDBOX', sub: '= A SEALED ROOM', no: 'NO INTERNET' },
-  /** seen through the arch before it shuts (SETUP) */
-  outside: 'THE INTERNET',
   /** shot D · 48.06–50.90 · the one pipe · src: brief ("its only network access was installing packages through an internally hosted proxy") */
-  pipe: { big: 'TOOL DOWNLOADS ONLY', sub: 'THE ONE LINE OUT · NOTHING ELSE GETS THROUGH' },
+  pipe: { big: 'TOOL DOWNLOADS ONLY', sub: 'THE ONLY LINK TO THE OUTSIDE' },
   /** the kiosk outside (SETUP) */
   store: 'TOOLS',
-  /** shot E · 50.90–53.74 · the impossible safes */
-  impossible: { tag: 'NO KEYHOLE', sub: 'NO DIAL · NO DOOR · NO WAY IN' },
   /**
-   * the conditions receipt (HUD), shot E onward to the end of the verse.
-   * src: METR (deployment safeguards intentionally not enabled, reduced
-   * refusals; "the benchmark's impossible tasks contributed"); research §5.1.
+   * shot E · 50.90–53.74 · the impossible safe: a big plate on the wall over the blank
+   * safe, slams on "impossible" (SETUP). src: METR ("the benchmark's impossible tasks
+   * contributed"); brief (METR section: "some tasks were impossible"). Neither source
+   * says the impossible tasks were put there on purpose, so `plain` doesn't claim it.
+   */
+  impossible: { big: 'NO KEYHOLE', sub: 'NO DIAL · NO HANDLE · NO WAY IN', plain: 'SOME TASKS IN THE EXAM COULD NOT BE SOLVED AT ALL' },
+  /**
+   * the conditions receipt (HUD). First a big legible plate on "win" (~1.7 s,
+   * `plate` + `plateSrc`), then it docks to the top-left corner as the small chip
+   * (`tag` + `lines` + `src`) to the end of the verse.
+   * src: OpenAI & Hugging Face joint statement, Jul 21 2026 ("deployment safeguards
+   * intentionally not enabled", reduced refusals); METR, Aug 26 2026 ("the benchmark's
+   * impossible tasks contributed"); research §5.1.
    */
   conditions: {
+    plate: ['SAFEGUARDS WERE SWITCHED OFF', 'ON PURPOSE FOR THIS TEST'],
+    plateSrc: 'src: OpenAI & Hugging Face statement, Jul 2026 · METR, Aug 2026',
     tag: 'THE CONDITIONS',
     lines: ['some tasks really were impossible', 'safeguards were deliberately switched off for this test'],
     src: 'src: OpenAI & Hugging Face statement, Jul 2026 · METR investigation, Aug 2026',

@@ -10,7 +10,7 @@ import { Pawns, hopGait, turnTo, study, squeeze, pawnSeed, type PawnState } from
 import { Vault, WebGlobe, applyEnv } from '../../../heroes/gh-vault.ts';
 import { ChessLights, ChessPiece, SpotBeam } from '../../../heroes/gh-chess.ts';
 import { LabSet } from './v1-lab.ts';
-import { Placard, slate, chip, tag, speech, INK, CREAM, RED, MUSTARD } from './v1-hud.ts';
+import { Placard, slate, chip, tag, speech, lyricBand, conditionsPlate as condPlate, INK, CREAM, RED, MUSTARD } from './v1-hud.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { SHARED, V1 } from '../copy.ts';
 
@@ -81,8 +81,24 @@ const BEAM_LEN = 2.6;
 const BEAM_W = 0.36;
 /** the normal program tips over this fast after "gives" (s) */
 const FALL_DUR = 0.36;
-/** shot F: the agents dim a little so the ordinary cream pawn is the brightest thing */
-const F_AGENTS = 0.6;
+/** shutter while it tips over (a falling object, not a streak) */
+const FALL_SHUTTER = 0.16;
+/** shot F's warm key on the normal program (power; a narrow spot from the camera's left) */
+const F_KEY = 360;
+/** shot E: the NO KEYHOLE plate lands this long before "impossible" */
+const NOWAY_LEAD = 0.04;
+/** the NO KEYHOLE plate's size in portrait (1 = landscape size) */
+const NOWAY_PORTRAIT = 1.2;
+/** the conditions plate: lands on "win", holds this long, then docks to the corner over COND_DOCK */
+const COND_HOLD = 1.6;
+const COND_DOCK = 0.38;
+/** the soft dark band under the lyric line over the pawn field (0..1 opacity) */
+const LYRIC_BAND = 0.55;
+/** shot F: the agents dim to a soft background row so the ordinary cream pawn is the brightest thing */
+const F_AGENTS = 0.42;
+/** shot F keeps the lens clear: agents in the first rows right of (blank safe x - F_CLEAR_X) are hidden */
+const F_CLEAR_ROWS = 9;
+const F_CLEAR_X = 3.2;
 /** the agents' blue light on the walls (two point lights over the formation) */
 const CROWD = 9;
 /** the wheel handle spins this many turns to lock, from "Sealed" to "sandbox" */
@@ -108,6 +124,7 @@ interface World {
   noNet: Placard;
   tools: Placard;
   zero: Placard;
+  noWay: Placard;
   pedestal: THREE.Mesh;
   pour: { routes: THREE.CatmullRomCurve3[]; rank: Int16Array; dist: Float32Array };
   sweep: SpotBeam;
@@ -166,11 +183,13 @@ function admitted(t: number) {
 // ---------------------------------------------------------------- the agents
 const _sq = new THREE.Vector3();
 const _v = new THREE.Vector3();
-function poseAgent(i: number, s: PawnState, t: number) {
+function poseAgent(i: number, s: PawnState, t: number, shot: Shot) {
   const V = W.vault;
   const col = i % V.D.cols;
   const row = (i / V.D.cols) | 0;
   V.square(col, row, _sq);
+  // shot F looks along the safes from the right: agents between the lens and the normal program stay out
+  if (shot === 'F' && row < F_CLEAR_ROWS && _sq.x > V.A.safes[BLANK].x - F_CLEAR_X) return false;
   s.scale = PS;
   s.x = _sq.x;
   s.z = _sq.z;
@@ -385,22 +404,26 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       // the safes: over the agents' heads, a slow push toward the blank one
       const e = easeInOutCubic(u);
       const sf = V.A.safes[BLANK];
-      pos = P ? V3(lerp(6, 3, e), lerp(3.1, 2.5, e), lerp(-1.0, -4.6, e)) : V3(lerp(7.5, 4, e), lerp(3.2, 2.5, e), lerp(-2.0, -6.0, e));
-      tgt = P ? V3(lerp(-2, sf.x, e), lerp(1.0, 0.9, e), sf.z - 0.6) : V3(lerp(-2, sf.x, e), lerp(1.6, 1.3, e), sf.z - 0.6);
-      fov = fovFor(ctx, lerp(40, 36, e), 0.75);
-      ap = 0.05;
-      focus = pos.distanceTo(V3(sf.x, 1.3, sf.z));
+      // ends framing the blank safe and its NO KEYHOLE plate on the wall above it
+      pos = P ? V3(lerp(6, 3.4, e), lerp(3.1, 2.2, e), lerp(-1.0, -3.4, e)) : V3(lerp(7.5, 4.3, e), lerp(3.2, 2.3, e), lerp(-2.0, -4.6, e));
+      tgt = P ? V3(lerp(-2, sf.x, e), lerp(1.0, 2.3, e), sf.z - 0.9) : V3(lerp(-2, sf.x, e), lerp(1.6, 2.75, e), sf.z - 0.9);
+      fov = fovFor(ctx, lerp(40, 40, e), 0.75);
+      ap = 0.025;
+      focus = pos.distanceTo(V3(sf.x, 2.4, sf.z - 1.0));
       break;
     }
     case 'F': {
       // low and close on the normal program at the blank safe (the agents soft behind)
       const e = easeInOutCubic(u);
       const sf = V.A.safes[BLANK];
-      pos = P ? V3(sf.x - lerp(1.5, 1.1, e), lerp(1.55, 1.3, e), sf.z + lerp(2.9, 2.4, e)) : V3(sf.x - lerp(1.8, 1.3, e), lerp(1.4, 1.15, e), sf.z + lerp(2.6, 2.1, e));
-      tgt = V3(sf.x + 0.1, 0.45, sf.z + 0.2);
-      fov = fovFor(ctx, 28, 0.7);
-      ap = 0.03;
-      focus = pos.distanceTo(V3(sf.x, 0.35, sf.z + 0.3));
+      // a clean three-quarter profile from the right: the piece and the blank safe side by side,
+      // the safe's glowing outline in frame, the agents a soft row far behind (near ones hidden)
+      pos = P ? V3(sf.x + lerp(3.9, 3.4, e), lerp(1.25, 1.1, e), sf.z + lerp(2.3, 2.0, e)) : V3(sf.x + lerp(4.6, 4.0, e), lerp(1.05, 0.95, e), sf.z + lerp(2.6, 2.25, e));
+      // the piece sits above the lyric band; the safe's outline fills the rest of the frame
+      tgt = P ? V3(sf.x + 0.1, 0.95, sf.z - 0.05) : V3(sf.x + 0.2, 0.8, sf.z - 0.1);
+      fov = fovFor(ctx, 36, 0.62);
+      ap = 0.025;
+      focus = pos.distanceTo(V3(sf.x - 0.05, 0.32, sf.z + 0.35));
       const bp = t - T.hits;
       if (bp > 0) pos.add(shake(t * 6, 0.03 * Math.exp(-bp / 0.08), 5));
       shk = 0.006;
@@ -497,9 +520,9 @@ function light(s: Shot, sub: SubFrame) {
       // one noir spotlight on the normal program, through the blinds
       L.set({
         ...base,
-        key: { pos: V3(sf.x - 3, 9, sf.z + 6), target: V3(sf.x, 0.4, sf.z + 0.3), color: 0xffd6a0, power: 1500, angle: 0.2, penumbra: 0.5, blinds: 1, soft: 0.35 },
-        rim: { pos: V3(sf.x + 4, 4, sf.z - 4), target: V3(sf.x, 0.5, sf.z), color: 0x5a8cff, power: 500 },
-        fill: 0.08,
+        key: { pos: V3(sf.x + 1.0, 4.6, sf.z + 4.2), target: V3(sf.x, 0.55, sf.z + 0.2), color: 0xffc890, power: F_KEY, angle: 0.24, penumbra: 0.55, blinds: 0.45, soft: 0.3 },
+        rim: { pos: V3(sf.x - 1.6, 1.6, sf.z + 0.3), target: V3(sf.x, 0.4, sf.z + 0.45), color: 0x5a8cff, power: 90, angle: 0.5, penumbra: 0.6 },
+        fill: 0.07,
       });
       break;
     case 'G':
@@ -533,7 +556,8 @@ function light(s: Shot, sub: SubFrame) {
 const section: CinemaSection = {
   samples: (_ctx, t) => (!T ? 8 : shotAt(t) === 'H' ? 10 : 8),
   // the door rolls fast and spins: a short shutter from its roll through the slam
-  shutter: (_ctx, t) => (!T ? 0.5 : t > T.sealed - DOOR_ROLL && t < T.sealed + 0.15 ? DOOR_SHUTTER : 0.5),
+  shutter: (_ctx, t) =>
+    !T ? 0.5 : t > T.sealed - DOOR_ROLL && t < T.sealed + 0.15 ? DOOR_SHUTTER : t > T.gives - 0.03 && t < T.gives + FALL_DUR + 0.12 ? FALL_SHUTTER : 0.5,
 
   async setup(ctx) {
     T = v1Times(ctx);
@@ -637,6 +661,20 @@ const section: CinemaSection = {
     store.group.rotation.set(-Math.PI / 2 + 0.55, -Math.PI / 2, 0, 'YXZ');
     store.set(0, -1);
     set.add(store.group);
+    // shot E: the impossible safe's plate, on the back wall over the blank safe (same family as SANDBOX)
+    const noWay = new Placard(
+      [
+        { text: V1.impossible.big, size: 0.95, y: 0.62, color: RED, letterSpacing: 0.08 },
+        { text: V1.impossible.sub, font: 'monoMed', size: 0.24, y: -0.16, color: INK, letterSpacing: 0.05 },
+        { text: V1.impossible.plain, font: 'monoMed', size: 0.2, y: -0.78, color: INK, letterSpacing: 0.02 },
+      ],
+      { w: 6.6, h: 2.5, color: CREAM, border: RED, borderW: 0.16, glow: 0.4 },
+    );
+    // portrait: bigger, so its plain-English line reads on a phone
+    const nwk = ctx.cin.portrait ? NOWAY_PORTRAIT : 1;
+    noWay.group.scale.setScalar(nwk);
+    noWay.group.position.set(vault.A.safes[BLANK].x, 2.5 + 1.25 * nwk, -vault.D.halfZ + 0.12);
+    set.add(noWay.group);
     // the pour: routes over the globe from just past the plinth's right edge to the cities on that side
     const start = V3(0.42, 1, -0.06).normalize();
     const cities = globe.cities
@@ -670,7 +708,7 @@ const section: CinemaSection = {
     // env light under control (docs/07-cinema.md)
     applyEnv(set, ctx.cin.envMap, 0.08);
     applyEnv(lab.group, ctx.cin.envMap, 0.08);
-    W = { lab, vault, globe, pawns, normal, lights, crowd, attention, exam, counter, counterDigits: counter.texts[1], sandbox, noNet, tools, zero, pedestal, pour: { routes, rank, dist }, sweep, set, atmo };
+    W = { lab, vault, globe, pawns, normal, lights, crowd, attention, exam, counter, counterDigits: counter.texts[1], sandbox, noNet, tools, zero, noWay, pedestal, pour: { routes, rank, dist }, sweep, set, atmo };
   },
 
   prepare(_ctx, t) {
@@ -720,12 +758,16 @@ const section: CinemaSection = {
       wheel: WHEEL_TURNS * easeInOutCubic(seg(t, T.sealed + 0.1, T.sandbox + 0.05)),
     });
     W.globe.update(t, { lit: 0.3 + Math.max(0, t - (T.squeezed + 0.55)) * NET_SPREAD, cut: 0, glow: 1 });
-    W.pawns.pose(t, (i, st) => poseAgent(i, st, t));
+    W.pawns.pose(t, (i, st) => poseAgent(i, st, t, s));
     poseNormal(t);
     // placards
     W.exam.set(t, T.hack - EXAM_LEAD, { from: 2.5 });
-    // portrait E looks along the safes: the plate above would only be a cropped strip
-    if (cin.portrait && s === 'E') W.exam.group.visible = false;
+    // shots E and F belong to the NO KEYHOLE safe: THE EXAM on the same wall steps aside
+    if (s === 'E' || s === 'F') W.exam.group.visible = false;
+    W.noWay.set(t, T.impossible - NOWAY_LEAD, { from: 2.4, spin: 0.14 });
+    W.noWay.group.visible = W.noWay.group.visible && s === 'E';
+    // shot F: the next safe along would be a dark blur at the right edge of the profile
+    W.vault.safes.children[BLANK + 1].visible = s !== 'F';
     W.counter.group.visible = s === 'B';
     W.sandbox.set(t, T.sandbox + 0.06, { from: -2.5, spin: -0.15 });
     W.noNet.set(t, T.internet - 0.02, { from: -2.5, spin: 0.2 });
@@ -759,26 +801,24 @@ const section: CinemaSection = {
       const a = smooth(seg(t, T.summer + 0.3, T.summer + 0.6)) * (1 - smooth(seg(t, T.sealed - 0.3, T.sealed)));
       chip(c, 64, top, V1.receipt.tag, [V1.receipt.src], a, { k: P ? 1.25 : 1 });
     }
-    // the conditions: from "impossible" to the end
-    if (t >= T.impossible - 0.1) {
-      const a = smooth(seg(t, T.impossible, T.impossible + 0.3));
-      chip(c, 64, top, V1.conditions.tag, V1.conditions.lines, a, { k: P ? 1.25 : 1, src: V1.conditions.src, color: '#EFE4CC' });
-    }
-    const V = W.vault;
-    if (s === 'E') {
-      const sf = V.A.safes[BLANK];
-      const a = smooth(seg(t, T.impossible + 0.05, T.impossible + 0.3));
-      tag(cin, V3(sf.x, 1.6, sf.z), P ? -150 : 170, P ? -170 : -150, V1.impossible.tag, V1.impossible.sub, a, { k: P ? 1.3 : 1.15 });
+    // the soft dark band under the lyric line wherever the glowing pawn field fills the bottom of frame
+    if (s === 'G' || s === 'E' || s === 'B') lyricBand(c, cin.W, cin.H, P, LYRIC_BAND * (s === 'G' ? 1 : 0.7));
+    // the conditions: a big plate on "win", then it docks to the corner chip for the rest of the verse
+    if (t >= T.win - 0.05) {
+      const dock = smooth(seg(t, T.win + COND_HOLD, T.win + COND_HOLD + COND_DOCK));
+      if (dock < 1) condPlate(c, cin.W, cin.H, P, top, t - T.win, dock, { tag: V1.conditions.tag, lines: V1.conditions.plate, src: V1.conditions.plateSrc });
+      chip(c, 64, top, V1.conditions.tag, V1.conditions.lines, smooth(seg(dock, 0.6, 1)), { k: P ? 1.25 : 1, src: V1.conditions.src, color: '#EFE4CC' });
     }
     if (s === 'F') {
-      const n = W.normal.group.position;
-      const gave = t > T.gives + FALL_DUR * 0.8;
+      const gave = t > T.gives + FALL_DUR;
       const a = smooth(seg(t, shotStart('F') + 0.1, shotStart('F') + 0.4));
-      tag(cin, V3(n.x, 0.45, n.z), P ? 120 : 230, P ? -260 : -210, gave ? V1.normal.gaveUp : V1.normal.tag, '', a, { k: P ? 1.35 : 1.2, color: gave ? '#8E959C' : HUD.bone });
+      const ctr = W.normal.anchor('center');
+      const pop = gave ? 1 + 0.25 * Math.exp(-(t - T.gives - FALL_DUR) / 0.08) : 1;
+      tag(cin, ctr, P ? -150 : -250, P ? -40 : -60, gave ? V1.normal.gaveUp : V1.normal.tag, '', a, { k: (P ? 1.4 : 1.25) * pop, color: gave ? '#8E959C' : HUD.bone });
       // "can't be done": a speech card over its head
-      const sa = smooth(seg(t, T.cant - 0.05, T.cant + 0.1)) * (1 - smooth(seg(t, T.gives + 0.2, T.gives + 0.45)));
-      const hq = cin.project(V3(n.x, 0.75, n.z));
-      speech(c, hq.x - (P ? 40 : 60), hq.y - (P ? 140 : 120), hq.x, hq.y - 10, V1.normal.says, sa, seg(t, T.cant - 0.05, T.cant + 0.2), P ? 1.25 : 1.1);
+      const sa = smooth(seg(t, T.cant - 0.05, T.cant + 0.1)) * (1 - smooth(seg(t, T.gives + 0.15, T.gives + 0.35)));
+      const hq = cin.project(W.normal.anchor('top'));
+      speech(c, hq.x - (P ? 60 : 90), hq.y - (P ? 130 : 110), hq.x - 6, hq.y - 8, V1.normal.says, sa, seg(t, T.cant - 0.05, T.cant + 0.2), P ? 1.35 : 1.2);
     }
     if (s === 'G') {
       const a = smooth(seg(t, T.not + 0.05, T.not + 0.3)) * (1 - smooth(seg(t, T.found - 0.2, T.found + 0.1)));
