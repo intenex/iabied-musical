@@ -172,6 +172,8 @@ export const V2 = {
     /** the flip counter under the clock (HUD-lit 3D card, SETUP glyphs) */
     from: '00:00',
     to: '13:00',
+    /** the maker's band printed on the clock face (SETUP) */
+    face: 'ELAPSED',
     /** the line under the counter · src: HF (cluster-admin in under 13 hours, ~17,600 actions) */
     under: 'IN UNDER 13 HOURS',
     /** the tag on the key ring (SETUP) · src: brief (cluster-admin across multiple Hugging Face clusters) */

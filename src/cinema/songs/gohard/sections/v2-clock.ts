@@ -87,7 +87,7 @@ function faceArt() {
     // a red maker's band
     c.fillStyle = PAL.red;
     setFont(c, FAM.mono, 500, 26, 0.2);
-    c.fillText('ELAPSED', cx, cy + R * 0.36);
+    c.fillText(V2.clock.face, cx, cy + R * 0.36);
   });
 }
 
