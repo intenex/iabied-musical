@@ -66,19 +66,24 @@ import { COMPASS } from '../songs/nest/copy.ts';
  *   f.commit()                                   // after the set() calls of a sub-frame
  *   (simplified detail, no pips or engraving bump: fine below ~15% of the frame height)
  *
- *   const tr = new MindTrail(cin.lensUniforms, { color, width?, n?, head? })   // a mind's trail
+ *   const tr = new MindTrail(cin.lensUniforms, { color, width?, n?, head?, defocus? })   // a mind's trail
  *   group.add(tr.mesh)                   // a camera-facing ribbon of light (additive HDR, blooms)
  *   tr.setPoints(pts)                    // any control points (world); resampled smoothly by length
  *   tr.update({ draw, tail?, bright?, width?, head? })
  *       draw   0..1 how much of the path is drawn from its start (the head rides at `draw`)
  *       tail   0..1 erase from the start up to here (a moving comet: tail = draw - 0.4)
  *       bright HDR multiplier (1 = a clear line; 2-4 blooms)   width: px at 1080 (default 5)
- *       head   0..1 the comet head's size
+ *       head   0..1 the comet head's size   defocus: 0..1 how much it follows the lens blur (0.35;
+ *       it draws its own smooth, energy-conserving blur, so far trails behind a macro hero stay readable)
  *   tr.headPoint(out?)                   // world position of the head (for HUD tags)
  *   steerPath(from, dir, { length, straight, seed?, up?, arc? })  // a mind's path: low `straight`
  *       meanders and curls; 1 = a confident straight line. Returns control points.
  *   arcPath(from, to, { lift?, bend?, n? })  // a smooth arc between two points (arrows to targets)
  *
+ *   BIRD_STAR                            // world direction of the birds' warm star (their needle's
+ *                                        //   target; "OUR NEST"); place things at camPos + BIRD_STAR * d
+ *   new WarmStar(cin.lensUniforms)       // that star: s.place(p); s.update({ t, glow, size }); s.mesh
+ *   new GlowPoints(cin.lensUniforms, n)  // instanced points of light: set(i, pos, { size, color, spikes }), commit()
  *   moonEnv(renderer)                    // PMREM: night sky, a bright moon, a faint warm horizon
  *   COMPASS_TINT                         // the variants' light colours (paint, pips, trails)
  *
@@ -109,7 +114,10 @@ const YOKE_X = 0.385;
 const MERID_R = 0.4;
 const MERID_W = 0.032;
 /** the throttle: pivot, radius, the lever's sweep (deg from +x, counter-clockwise) */
-const THR_PIVOT = new THREE.Vector3(0.43, 0.17, 0.07);
+const THR_PIVOT = new THREE.Vector3(0.45, 0.3, 0.06);
+/** the quadrant's face turns this far toward the front-right (rad) */
+const THR_YAW = 0.42;
+const THR_FRAME = new THREE.Matrix4().compose(THR_PIVOT, new THREE.Quaternion().setFromEuler(new THREE.Euler(0, THR_YAW, 0)), new THREE.Vector3(1, 1, 1));
 const THR_R = 0.27;
 const THR_A0 = -8;
 const THR_A1 = 80;
@@ -122,9 +130,9 @@ export const COMPASS_TINT = {
 };
 /** brass tints per variant (linear) */
 const BRASS = {
-  birds: new THREE.Color(0.98, 0.66, 0.4),
-  alien: new THREE.Color(0.9, 0.7, 0.38),
-  grown: new THREE.Color(0.9, 0.7, 0.38),
+  birds: new THREE.Color(1.0, 0.64, 0.36),
+  alien: new THREE.Color(0.98, 0.72, 0.33),
+  grown: new THREE.Color(0.98, 0.72, 0.33),
 };
 
 // ---------------------------------------------------------------- deterministic noise
@@ -516,7 +524,7 @@ function quadSet(word: string): EngraveSet {
       c.closePath();
       c.fill();
       // the word, engraved in serif capitals, horizontal in the fan's lower half
-      c.font = `700 ${Math.round(W * 0.13)}px ${FONT_SERIF}`;
+      c.font = `700 ${Math.round(W * 0.11)}px ${FONT_SERIF}`;
       c.textAlign = 'center';
       c.textBaseline = 'alphabetic';
       (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(W * 0.012)}px`;
@@ -538,11 +546,11 @@ function needleSet(word: string): EngraveSet {
   const W = 1024;
   const H = 192;
   const letters = (c: CanvasRenderingContext2D) => {
-    c.font = `700 ${Math.round(H * 0.56)}px ${FONT_SERIF}`;
+    c.font = `700 ${Math.round(H * 0.5)}px ${FONT_SERIF}`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(H * 0.06)}px`;
-    c.fillText(word, W * 0.47, H * 0.53);
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(H * 0.04)}px`;
+    c.fillText(word, W * 0.665, H * 0.53);
     // the arrowhead's luminous tip (the right end)
     c.beginPath();
     c.moveTo(W * 0.86, H * 0.5);
@@ -572,6 +580,46 @@ function needleSet(word: string): EngraveSet {
       c.strokeStyle = '#fff';
       letters(c);
     },
+    0.3,
+  );
+}
+
+/** the lever blade's top face: polished brass, the word engraved along it (u: pivot -> grip) */
+function leverSet(word: string): EngraveSet {
+  const W = 1024;
+  const H = 160;
+  const letters = (c: CanvasRenderingContext2D) => {
+    c.font = `700 ${Math.round(H * 0.6)}px ${FONT_SERIF}`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(H * 0.08)}px`;
+    c.fillText(word, W * 0.5, H * 0.54);
+    c.lineWidth = 3;
+    c.strokeRect(W * 0.2, H * 0.14, W * 0.6, H * 0.74);
+  };
+  return engraved(
+    W,
+    H,
+    (c) => {
+      c.fillStyle = '#D8B474';
+      c.fillRect(0, 0, W, H);
+      const id = c.getImageData(0, 0, W, H);
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) {
+          const n = noiseAt(x / 260 + 0.7, y / 90) - 0.5;
+          const i = (y * W + x) * 4;
+          id.data[i] += n * 40;
+          id.data[i + 1] += n * 34;
+          id.data[i + 2] += n * 22;
+        }
+      c.putImageData(id, 0, 0);
+    },
+    (c) => {
+      c.fillStyle = '#000';
+      c.strokeStyle = '#000';
+      letters(c);
+    },
+    undefined,
     0.3,
   );
 }
@@ -629,6 +677,7 @@ let TX: {
   merid: EngraveSet;
   quads: Map<string, EngraveSet>;
   needles: Map<string, EngraveSet>;
+  levers: Map<string, EngraveSet>;
   glow: THREE.Texture;
 } | null = null;
 
@@ -654,6 +703,7 @@ export function compassReady(): Promise<void> {
         merid: meridSet(),
         quads: new Map(),
         needles: new Map(),
+        levers: new Map(),
         glow: tex(g, false),
       };
     })();
@@ -662,6 +712,11 @@ export function compassReady(): Promise<void> {
 function quadTex(word: string) {
   let s = TX!.quads.get(word);
   if (!s) TX!.quads.set(word, (s = quadSet(word)));
+  return s;
+}
+function leverTex(word: string) {
+  let s = TX!.levers.get(word);
+  if (!s) TX!.levers.set(word, (s = leverSet(word)));
   return s;
 }
 function needleTex(word: string) {
@@ -687,8 +742,8 @@ export function moonEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
       fragmentShader: /* glsl */ `varying vec3 vD;
         void main(){
           float y = vD.y;
-          vec3 zen = vec3(0.010, 0.016, 0.040);
-          vec3 hor = vec3(0.035, 0.050, 0.090);
+          vec3 zen = vec3(0.014, 0.016, 0.024);
+          vec3 hor = vec3(0.040, 0.044, 0.056);
           vec3 c = mix(hor, zen, smoothstep(0.0, 0.7, y));
           // a faint warm glow along the horizon (the world's lit edge, distant nests)
           c += vec3(0.11, 0.06, 0.025) * exp(-abs(y + 0.02) * 14.0);
@@ -713,9 +768,11 @@ export function moonEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
     m.lookAt(0, 0, 0);
     scene.add(m);
   };
-  card(40, 40, new THREE.Vector3(0, 30, 0), new THREE.Color(0.05, 0.065, 0.11));
-  card(10, 4, new THREE.Vector3(30, 3, -12), new THREE.Color(1.0, 0.55, 0.22).multiplyScalar(0.7));
-  card(16, 3, new THREE.Vector3(-24, 6, -26), new THREE.Color(0.5, 0.58, 0.8).multiplyScalar(0.35));
+  card(40, 40, new THREE.Vector3(0, 30, 0), new THREE.Color(0.07, 0.075, 0.09));
+  // warm: a big soft card low on the right (the nests' glow, the warm star) and a warm floor bounce
+  card(26, 10, new THREE.Vector3(28, 4, 8), new THREE.Color(1.0, 0.6, 0.28).multiplyScalar(0.55));
+  card(30, 30, new THREE.Vector3(0, -26, 6), new THREE.Color(0.5, 0.32, 0.16).multiplyScalar(0.25));
+  card(16, 3, new THREE.Vector3(-24, 6, -26), new THREE.Color(0.6, 0.64, 0.75).multiplyScalar(0.4));
   const pm = new THREE.PMREMGenerator(renderer);
   const env = pm.fromScene(scene, 0.02).texture;
   pm.dispose();
@@ -724,7 +781,7 @@ export function moonEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
 }
 
 // ---------------------------------------------------------------- materials
-type MatKey = 'brass' | 'brassDark' | 'brassPolished' | 'dial' | 'quad' | 'needle' | 'merid' | 'bone' | 'glass' | 'jewel' | 'star' | 'pip' | 'lacquer';
+type MatKey = 'brass' | 'brassDark' | 'brassPolished' | 'dial' | 'quad' | 'needle' | 'lever' | 'merid' | 'bone' | 'glass' | 'jewel' | 'star' | 'pip' | 'lacquer';
 
 const LIGHT_VERT = /* glsl */ `
   varying vec3 vN; varying vec3 vV; varying vec2 vUv;
@@ -794,6 +851,7 @@ function makeMats(variant: CompassVariant, words: { smart: string; wants: string
   const paint = COMPASS_TINT[variant];
   const q = quadTex(words.smart);
   const nd = needleTex(words.wants);
+  const lv = leverTex(words.smart);
   if (variant === 'grown') {
     const m: Record<MatKey, THREE.Material> = {
       brass: lightMat(null, 0.05, 1.3, 0),
@@ -802,6 +860,7 @@ function makeMats(variant: CompassVariant, words: { smart: string; wants: string
       dial: lightMat(T.dial.ink, 0.035, 0.6, 1.4),
       quad: lightMat(q.ink, 0.04, 0.8, 1.6),
       needle: lightMat(nd.ink, 0.25, 1.2, 3.0),
+      lever: lightMat(lv.ink, 0.08, 1.4, 2.4),
       merid: lightMat(T.merid.ink, 0.06, 1.2, 1.6),
       bone: lightMat(null, 0.1, 1.6, 0),
       glass: lightMat(null, 0.0, 0.35, 0),
@@ -843,6 +902,7 @@ function makeMats(variant: CompassVariant, words: { smart: string; wants: string
     quad: plate(q, { color: 0xffffff, metalness: 0, roughness: 1, clearcoat: 0.45, clearcoatRoughness: 0.3 }),
     needle: plate(nd, { color: 0xffffff, metalness: 0.2, roughness: 1, clearcoat: 0.8, clearcoatRoughness: 0.15, emissive: lumNeedle, emissiveMap: nd.lum, emissiveIntensity: 1.2 }),
     merid: plate(T.merid, { color: tint.clone().multiplyScalar(1.05), metalness: 1, roughness: 1 }),
+    lever: plate(lv, { color: tint.clone().multiplyScalar(1.1), metalness: 0.92, roughness: 1, clearcoat: 0.4, clearcoatRoughness: 0.2 }),
     bone: (() => {
       const b = new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#D9CDB4'), roughness: 0.42, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.3, sheen: 0.3, sheenColor: new THREE.Color('#fff4e0') });
       b.userData.envK = 0.6;
@@ -959,7 +1019,7 @@ function buildParts(lod: 'hero' | 'small'): Part[] {
 
   // ---- the yoke: a U-shaped fork from the collar up to the gimbal pivots at +-YOKE_X
   const yoke = new THREE.CatmullRomCurve3([V(-YOKE_X, BOWL_Y, 0), V(-YOKE_X + 0.01, BOWL_Y - 0.12, 0), V(-0.25, 0.27, 0), V(-0.08, 0.232, 0), V(0, 0.228, 0), V(0.08, 0.232, 0), V(0.25, 0.27, 0), V(YOKE_X - 0.01, BOWL_Y - 0.12, 0), V(YOKE_X, BOWL_Y, 0)]);
-  add('yoke', new THREE.TubeGeometry(yoke, seg(96), 0.016, seg(14), false), 'brass');
+  add('yoke', new THREE.TubeGeometry(yoke, seg(96), 0.021, seg(14), false), 'brass');
   // pivot bosses (where the gimbal and meridian ring meet the fork)
   for (const s of [-1, 1]) {
     const boss = new THREE.CylinderGeometry(0.03, 0.03, 0.05, seg(24));
@@ -1112,11 +1172,15 @@ function buildParts(lod: 'hero' | 'small'): Part[] {
     add('shackle', shackle, 'brassPolished');
   }
 
-  // ---- the throttle: bracket, quadrant frame, enamel face, pips, lever with bone grip
+  // ---- the throttle: bracket, quadrant frame, enamel face, pips, lever with bone grip.
+  // Built in the pivot's own frame (x along the 3 o'clock lever, y up, z out of the face),
+  // then placed by THR_FRAME (pivot position + a yaw toward the front-right).
   {
-    const P0 = THR_PIVOT;
-    // bracket from the column to the pivot
-    const br = new THREE.CatmullRomCurve3([V(0.06, 0.175, 0.0), V(0.2, 0.15, 0.03), V(P0.x - 0.02, P0.y - 0.02, P0.z - 0.02)]);
+    const M = THR_FRAME;
+    const fixed = (name: string, g: THREE.BufferGeometry, mat: MatKey) => add(name, g.applyMatrix4(M), mat);
+    // bracket from the yoke's right arm to the back of the quadrant
+    const pivW = V(0, 0, -0.03).applyMatrix4(M);
+    const br = new THREE.CatmullRomCurve3([V(YOKE_X - 0.01, BOWL_Y - 0.14, 0), V(YOKE_X + 0.02, BOWL_Y - 0.16, 0.03), pivW]);
     add('bracket', new THREE.TubeGeometry(br, seg(24), 0.014, seg(10), false), 'brass');
     const a0 = (THR_A0 - 6) * (Math.PI / 180);
     const a1 = (THR_A1 + 6) * (Math.PI / 180);
@@ -1125,9 +1189,9 @@ function buildParts(lod: 'hero' | 'small'): Part[] {
     frame.absarc(0, 0, THR_R + 0.02, a0, a1, false);
     frame.absarc(0, 0, 0.05, a1, a0, true);
     const fg = new THREE.ExtrudeGeometry(frame, { depth: 0.022, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: seg(48) });
-    fg.translate(P0.x, P0.y, P0.z - 0.03);
-    add('quadFrame', fg, 'brass');
-    // the enamel face (slightly inset, proud of the frame's front)
+    fg.translate(0, 0, -0.03);
+    fixed('quadFrame', fg, 'brass');
+    // the enamel face, proud of the frame's front (frame front cap at z = -0.004)
     const face = new THREE.Shape();
     const b0 = (THR_A0 - 3) * (Math.PI / 180);
     const b1 = (THR_A1 + 3) * (Math.PI / 180);
@@ -1135,39 +1199,39 @@ function buildParts(lod: 'hero' | 'small'): Part[] {
     face.absarc(0, 0, THR_R, b0, b1, false);
     face.absarc(0, 0, 0.07, b1, b0, true);
     const facG = new THREE.ShapeGeometry(face, seg(48));
-    // canvas covers x 0..R, y -0.06R..0.94R (texture y up): u = x / R, v = (y / R)
+    // canvas covers x 0..R, y 0..R (texture y up): u = x / R, v = y / R
     planarUV(facG, (p) => [p.x / THR_R, p.y / THR_R]);
-    facG.translate(P0.x, P0.y, P0.z - 0.0045);
-    add('quadFace', facG, 'quad');
+    facG.translate(0, 0, -0.0022);
+    fixed('quadFace', facG, 'quad');
     // pips: little glass lamps along the arc (lit by smart)
     for (let k = 0; k < THR_PIPS; k++) {
       const a = (THR_A0 + ((THR_A1 - THR_A0) * k) / (THR_PIPS - 1)) * (Math.PI / 180);
       const g = new THREE.SphereGeometry(0.0085, seg(14), seg(8), 0, Math.PI * 2, 0, Math.PI / 2);
       g.rotateX(Math.PI / 2);
-      g.translate(P0.x + Math.cos(a) * THR_R * 0.82, P0.y + Math.sin(a) * THR_R * 0.82, P0.z - 0.0035);
-      add('pip' + k, g, 'pip');
+      g.translate(Math.cos(a) * THR_R * 0.82, Math.sin(a) * THR_R * 0.82, -0.0018);
+      fixed('pip' + k, g, 'pip');
     }
     // the pivot hub
     const hub = new THREE.CylinderGeometry(0.03, 0.034, 0.03, seg(28));
     hub.rotateX(Math.PI / 2);
-    hub.translate(P0.x, P0.y, P0.z + 0.01);
-    add('hub', hub, 'brassPolished');
-    // the lever: a tapered blade along +x from the pivot (rotated by the throttle), a bone grip at its end
+    hub.translate(0, 0, 0.004);
+    fixed('hub', hub, 'brassPolished');
+    // the lever (in the pivot frame; the instrument turns it about z): a tapered blade along +x, a bone grip
     const bl = new THREE.Shape();
-    bl.moveTo(-0.03, -0.013);
-    bl.lineTo(THR_R + 0.01, -0.007);
-    bl.lineTo(THR_R + 0.02, 0);
-    bl.lineTo(THR_R + 0.01, 0.007);
-    bl.lineTo(-0.03, 0.013);
-    bl.lineTo(-0.03, -0.013);
-    const blg = new THREE.ExtrudeGeometry(bl, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1 });
-    blg.translate(P0.x, P0.y, P0.z + 0.02);
-    add('lever', blg, 'brassPolished', 'lever');
+    bl.moveTo(-0.045, -0.027);
+    bl.lineTo(THR_R - 0.01, -0.016);
+    bl.quadraticCurveTo(THR_R + 0.035, 0, THR_R - 0.01, 0.016);
+    bl.lineTo(-0.045, 0.027);
+    bl.quadraticCurveTo(-0.065, 0, -0.045, -0.027);
+    const blg = new THREE.ExtrudeGeometry(bl, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 2, curveSegments: 8 });
+    planarUV(blg, (p) => [(p.x + 0.065) / (THR_R + 0.1), (p.y + 0.027) / 0.054]);
+    blg.translate(0, 0, 0.018);
+    add('lever', blg, 'lever', 'lever');
     const nut = new THREE.CylinderGeometry(0.016, 0.016, 0.014, 6);
     nut.rotateX(Math.PI / 2);
-    nut.translate(P0.x, P0.y, P0.z + 0.034);
+    nut.translate(0, 0, 0.034);
     add('nut', nut, 'brassPolished', 'lever');
-    // the grip: turned bone, sticking out toward the viewer (+z)
+    // the grip: turned bone, sticking out of the face toward the viewer (+z)
     const grip: [number, number][] = [
       [0, 0],
       [0.012, 0],
@@ -1180,11 +1244,11 @@ function buildParts(lod: 'hero' | 'small'): Part[] {
     ];
     const gg = lathe(grip, seg(28));
     gg.rotateX(Math.PI / 2);
-    gg.translate(P0.x + THR_R - 0.005, P0.y, P0.z + 0.03);
+    gg.translate(THR_R - 0.005, 0, 0.03);
     add('grip', gg, 'bone', 'lever');
     const ferrule = new THREE.CylinderGeometry(0.0135, 0.0135, 0.012, seg(20));
     ferrule.rotateX(Math.PI / 2);
-    ferrule.translate(P0.x + THR_R - 0.005, P0.y, P0.z + 0.034);
+    ferrule.translate(THR_R - 0.005, 0, 0.034);
     add('ferrule', ferrule, 'brassPolished', 'lever');
   }
   return P;
@@ -1264,7 +1328,6 @@ export class MindInstrument {
           this.needlePivot.add(mesh);
           break;
         case 'lever':
-          mesh.position.copy(THR_PIVOT).negate();
           this.leverPivot.add(mesh);
           break;
         default:
@@ -1306,7 +1369,7 @@ export class MindInstrument {
     this.needlePivot.rotation.y = bearing;
     // the lever: rotates about z through the sweep; a shudder on a kick
     const ang = THR_A0 + (THR_A1 - THR_A0) * smart;
-    this.leverPivot.rotation.z = (ang * Math.PI) / 180 + kick * 0.012 * Math.sin(t * 40);
+    this.leverPivot.rotation.set(0, THR_YAW, (ang * Math.PI) / 180 + kick * 0.012 * Math.sin(t * 40), 'YZX');
     // pips light as the lever passes them; the luminous paint follows glow
     const n = this.pips.length || this.pipLight.length;
     for (let k = 0; k < n; k++) {
@@ -1339,9 +1402,9 @@ export class MindInstrument {
       case 'throttle':
         return this.leverPivot.localToWorld(out.set(THR_R - 0.005, 0, 0.09));
       case 'quadrant':
-        return this.group.localToWorld(out.set(THR_PIVOT.x + 0.12, THR_PIVOT.y + 0.1, THR_PIVOT.z));
+        return this.group.localToWorld(out.set(0.12, 0.1, 0).applyMatrix4(THR_FRAME));
       case 'smartLabel':
-        return this.group.localToWorld(out.set(THR_PIVOT.x + 0.5 * THR_R, THR_PIVOT.y + 0.12 * THR_R + 0.012, THR_PIVOT.z));
+        return this.group.localToWorld(out.set(0.5 * THR_R, 0.12 * THR_R + 0.012, 0).applyMatrix4(THR_FRAME));
       case 'dome':
         return this.gimZ.localToWorld(out.set(0, 0.03 + 0.12, 0));
       case 'crest':
@@ -1473,7 +1536,7 @@ export class CompassFlock {
       const nm = body.clone().multiply(tmp);
       for (const m of this.needles) m.setMatrixAt(i, nm);
       const ang = ((THR_A0 + (THR_A1 - THR_A0) * Math.max(0, Math.min(1, p.smart ?? 0))) * Math.PI) / 180;
-      tmp.makeTranslation(THR_PIVOT.x, THR_PIVOT.y, THR_PIVOT.z).multiply(_m.makeRotationZ(ang)).multiply(new THREE.Matrix4().makeTranslation(-THR_PIVOT.x, -THR_PIVOT.y, -THR_PIVOT.z));
+      tmp.copy(THR_FRAME).multiply(_m.makeRotationZ(ang));
       const lm = body.clone().multiply(tmp);
       for (const m of this.levers) m.setMatrixAt(i, lm);
       glowSum += vis ? p.glow ?? 1 : 0;
@@ -1493,15 +1556,18 @@ export class CompassFlock {
 // ---------------------------------------------------------------- the trails
 const TRAIL_VERT = /* glsl */ `
   attribute vec3 prev; attribute vec3 next; attribute float side; attribute float u;
-  uniform float uWidth, uPxH, uDraw, uTail, uHead;
-  varying float vU; varying float vSide;
+  uniform float uWidth, uPxH, uDraw, uTail, uHead, uFocus, uCoC, uDefocus;
+  uniform mat4 uBaseView, uBaseProj;
+  varying float vU; varying float vSide; varying float vE;
   void main(){
-    mat4 mvp = projectionMatrix * modelViewMatrix;
-    vec4 c = mvp * vec4(position, 1.0);
-    vec4 p = mvp * vec4(prev, 1.0);
-    vec4 n = mvp * vec4(next, 1.0);
-    float aspect = projectionMatrix[1][1] / projectionMatrix[0][0];
-    vec2 sc = c.xy / max(c.w, 1e-4);
+    // the ribbon skips the lens jitter and draws its own (energy-conserving) defocus,
+    // so a far trail behind a macro hero stays a smooth, readable line of light
+    mat4 vm = uBaseView * modelMatrix;
+    vec4 mv = vm * vec4(position, 1.0);
+    vec4 c = uBaseProj * mv;
+    vec4 p = uBaseProj * (vm * vec4(prev, 1.0));
+    vec4 n = uBaseProj * (vm * vec4(next, 1.0));
+    float aspect = uBaseProj[1][1] / uBaseProj[0][0];
     vec2 sp = p.xy / max(p.w, 1e-4);
     vec2 sn = n.xy / max(n.w, 1e-4);
     sp.x *= aspect; sn.x *= aspect;
@@ -1514,7 +1580,11 @@ const TRAIL_VERT = /* glsl */ `
     float along = clamp((u - uTail) / max(uDraw - uTail, 1e-4), 0.0, 1.0);
     float w = uWidth * k * mix(0.35, 1.0, smoothstep(0.0, 0.85, along));
     w *= 1.0 + uHead * 2.8 * exp(-max(uDraw - u, 0.0) * 90.0) * step(u, uDraw + 0.002);
-    vec2 off = nrm * side * w / uPxH;
+    float z = max(0.05, -mv.z);
+    float coc = uDefocus * uCoC * abs(1.0 / z - 1.0 / uFocus);
+    float wd = sqrt(w * w + coc * coc);
+    vE = clamp(w / wd, 0.08, 1.0);
+    vec2 off = nrm * side * wd / uPxH;
     off.x /= aspect;
     c.xy += off * c.w;
     vU = u; vSide = side;
@@ -1522,15 +1592,16 @@ const TRAIL_VERT = /* glsl */ `
   }`;
 const TRAIL_FRAG = /* glsl */ `
   uniform vec3 uColor; uniform float uBright, uDraw, uTail, uFade, uHead;
-  varying float vU; varying float vSide;
+  varying float vU; varying float vSide; varying float vE;
   void main(){
     if (vU > uDraw + 0.002 || vU < uTail) discard;
     float x = abs(vSide);
-    float core = exp(-x * x * 14.0);
+    // in focus: a hot core and a soft halo; defocused: a flatter, dimmer band
+    float core = mix(exp(-x * x * 3.0), exp(-x * x * 14.0), vE);
     float halo = exp(-x * x * 2.5) * 0.28;
     float along = smoothstep(uTail, uTail + uFade, vU);
     float head = exp(-max(uDraw - vU, 0.0) * 60.0) * uHead;
-    float a = (core + halo) * along * (0.45 + 0.55 * smoothstep(uTail, uDraw, vU));
+    float a = (core + halo) * along * (0.45 + 0.55 * smoothstep(uTail, uDraw, vU)) * vE;
     vec3 col = mix(uColor, vec3(1.0), 0.35 * core * head);
     gl_FragColor = vec4(col * uBright * a * (1.0 + 2.5 * head), 1.0);
   }`;
@@ -1544,7 +1615,7 @@ export class MindTrail {
   private n: number;
   private drawAt = 1;
 
-  constructor(lens: Record<string, THREE.IUniform>, o: { color?: THREE.ColorRepresentation; width?: number; n?: number; head?: number } = {}) {
+  constructor(lens: Record<string, THREE.IUniform>, o: { color?: THREE.ColorRepresentation; width?: number; n?: number; head?: number; defocus?: number } = {}) {
     const n = (this.n = o.n ?? 160);
     this.geo = new THREE.BufferGeometry();
     const pos = new Float32Array(n * 2 * 3);
@@ -1571,6 +1642,11 @@ export class MindTrail {
       fragmentShader: TRAIL_FRAG,
       uniforms: {
         uPxH: lens.uPxH,
+        uBaseView: lens.uBaseView,
+        uBaseProj: lens.uBaseProj,
+        uFocus: lens.uFocus,
+        uCoC: lens.uCoC,
+        uDefocus: { value: o.defocus ?? 0.35 },
         uColor: { value: new THREE.Color(o.color ?? CN.moon) },
         uWidth: { value: o.width ?? 5 },
         uDraw: { value: 1 },
@@ -1612,8 +1688,9 @@ export class MindTrail {
     pos.needsUpdate = prev.needsUpdate = next.needsUpdate = true;
   }
 
-  update(o: { draw?: number; tail?: number; bright?: number; width?: number; head?: number; fade?: number; color?: THREE.ColorRepresentation }) {
+  update(o: { draw?: number; tail?: number; bright?: number; width?: number; head?: number; fade?: number; color?: THREE.ColorRepresentation; defocus?: number }) {
     const U = this.mat.uniforms;
+    if (o.defocus !== undefined) U.uDefocus.value = o.defocus;
     this.drawAt = Math.max(0, Math.min(1, o.draw ?? 1));
     U.uDraw.value = this.drawAt;
     U.uTail.value = Math.max(0, Math.min(1, o.tail ?? 0));
@@ -1679,4 +1756,126 @@ export function arcPath(from: THREE.Vector3, to: THREE.Vector3, o: { lift?: THRE
 /** the soft round glow texture (for sprites: trail heads, stars) */
 export function compassGlowTexture(): THREE.Texture {
   return TX!.glow;
+}
+
+// ---------------------------------------------------------------- stars of light
+/**
+ * The birds' warm star: where their WANTS needle points (their "eleven", our
+ * nest in the choruses). A world direction (unit vector), up and to the left
+ * of the big moon, clear of the Milky Way's core. Not SKY.sol (that's our Sun).
+ */
+export const BIRD_STAR = new THREE.Vector3(-0.75, 0.5, -0.45).normalize();
+
+const GLOW_VERT = /* glsl */ `
+  attribute vec2 corner;
+  attribute vec3 iPos; attribute vec3 iCol; attribute vec2 iSize; // size px (halo radius at 1080), spikes
+  uniform mat4 uBaseView, uBaseProj; uniform float uPxH, uFocus, uCoC, uDefocus;
+  varying vec2 vC; varying float vE; varying vec3 vCol; varying float vSp;
+  void main(){
+    vec4 mv = uBaseView * modelMatrix * vec4(iPos, 1.0);
+    vec4 c = uBaseProj * mv;
+    float aspect = uBaseProj[1][1] / uBaseProj[0][0];
+    float k = uPxH * min(1.0, aspect) / 1080.0;
+    float z = max(0.05, -mv.z);
+    float coc = 0.5 * uDefocus * uCoC * abs(1.0 / z - 1.0 / uFocus);
+    float s = iSize.x * k;
+    float sd = sqrt(s * s + coc * coc);
+    vE = clamp(s / sd, 0.08, 1.0);
+    vec2 off = corner * 2.0 * sd / uPxH;
+    off.x /= aspect;
+    c.xy += off * c.w;
+    vC = corner; vCol = iCol; vSp = iSize.y;
+    gl_Position = iSize.x <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : c;
+  }`;
+const GLOW_FRAG = /* glsl */ `
+  varying vec2 vC; varying float vE; varying vec3 vCol; varying float vSp;
+  void main(){
+    float r = length(vC);
+    if (r > 1.0) discard;
+    float core = exp(-r * r * 260.0) * 3.0;
+    float mid = exp(-r * r * 40.0) * 0.6;
+    float halo = exp(-r * r * 7.0) * 0.22;
+    float sp = (exp(-abs(vC.x) * 120.0) * exp(-abs(vC.y) * 3.5) + exp(-abs(vC.y) * 120.0) * exp(-abs(vC.x) * 3.5)) * vSp;
+    float a = ((core + mid + sp) * vE * vE + halo * vE) * (1.0 - smoothstep(0.8, 1.0, r));
+    gl_FragColor = vec4(vCol * a, 1.0);
+  }`;
+
+/**
+ * Points of light (stars, beacons, nodes): instanced camera-facing glows with
+ * a hot core, a soft halo and optional four-point spikes. They skip the lens
+ * jitter and draw their own smooth defocus (like the trails).
+ *   const g = new GlowPoints(cin.lensUniforms, n, { defocus? });  group.add(g.mesh)
+ *   g.set(i, pos, { size (halo radius px at 1080), color (HDR: multiply for bloom), spikes 0..1 })
+ *   g.hide(i); g.commit()
+ */
+export class GlowPoints {
+  readonly mesh: THREE.Mesh;
+  readonly mat: THREE.ShaderMaterial;
+  private pos: THREE.InstancedBufferAttribute;
+  private col: THREE.InstancedBufferAttribute;
+  private size: THREE.InstancedBufferAttribute;
+  constructor(lens: Record<string, THREE.IUniform>, readonly n: number, o: { defocus?: number } = {}) {
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
+    g.setAttribute('corner', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, 1, 1, -1, 1]), 2));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    this.pos = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
+    this.col = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
+    this.size = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage) as THREE.InstancedBufferAttribute;
+    g.setAttribute('iPos', this.pos);
+    g.setAttribute('iCol', this.col);
+    g.setAttribute('iSize', this.size);
+    g.instanceCount = n;
+    this.mat = new THREE.ShaderMaterial({
+      vertexShader: GLOW_VERT,
+      fragmentShader: GLOW_FRAG,
+      uniforms: { uBaseView: lens.uBaseView, uBaseProj: lens.uBaseProj, uPxH: lens.uPxH, uFocus: lens.uFocus, uCoC: lens.uCoC, uDefocus: { value: o.defocus ?? 0.35 } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.mesh = new THREE.Mesh(g, this.mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 4;
+  }
+  set(i: number, p: THREE.Vector3Like, o: { size?: number; color?: THREE.Color; spikes?: number } = {}) {
+    this.pos.setXYZ(i, p.x, p.y, p.z);
+    const c = o.color ?? new THREE.Color(1, 1, 1);
+    this.col.setXYZ(i, c.r, c.g, c.b);
+    this.size.setXY(i, o.size ?? 20, o.spikes ?? 0);
+  }
+  hide(i: number) {
+    this.size.setXY(i, 0, 0);
+  }
+  commit() {
+    this.pos.needsUpdate = this.col.needsUpdate = this.size.needsUpdate = true;
+  }
+}
+
+/**
+ * The birds' warm star (or any one star of light): an ember point with a soft
+ * halo and faint spikes that twinkles a little.
+ *   const s = new WarmStar(cin.lensUniforms);  group.add(s.mesh)
+ *   s.place(worldPos);  s.update({ t, glow?: 0..2, size?: px at 1080, color? })
+ *   Place it far along BIRD_STAR from the camera (e.g. camPos + BIRD_STAR * 400).
+ */
+export class WarmStar {
+  readonly pts: GlowPoints;
+  readonly mesh: THREE.Mesh;
+  private at = new THREE.Vector3();
+  constructor(lens: Record<string, THREE.IUniform>) {
+    this.pts = new GlowPoints(lens, 1, { defocus: 0.15 });
+    this.mesh = this.pts.mesh;
+  }
+  place(p: THREE.Vector3Like) {
+    this.at.set(p.x, p.y, p.z);
+  }
+  update(o: { t: number; glow?: number; size?: number; color?: THREE.ColorRepresentation }) {
+    const g = o.glow ?? 1;
+    const tw = 1 + 0.08 * Math.sin(o.t * 3.1) + 0.05 * Math.sin(o.t * 7.7 + 1.3);
+    const col = new THREE.Color(o.color ?? CN.ember).multiplyScalar(2.2 * g * tw);
+    this.pts.set(0, this.at, { size: (o.size ?? 26) * (0.85 + 0.15 * g), color: col, spikes: 0.5 });
+    this.pts.commit();
+    this.mesh.visible = g > 0.001;
+  }
 }
