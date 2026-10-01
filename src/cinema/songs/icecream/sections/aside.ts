@@ -83,7 +83,7 @@ const CAM = {
   /** 9:16: the pivoted monitor, framed whole under the high lyric */
   s2P: { p0: V(1.1, 5.0, 8.4), p1: V(0.8, 4.95, 7.6), t: V(0, 4.75, -2.27), fov: 42 },
   s4P: { p0: V(1.3, 4.9, 8.2), p1: V(1.0, 4.85, 7.4), t: V(0.1, 4.7, -2.27), fov: 42 },
-  s3P: { p0: V(2.2, 4.6, 15.5), p1: V(1.8, 4.5, 14.2), t: V(-0.2, 3.9, -2.3), fov: 44 },
+  s3P: { p0: V(1.5, 4.5, 11.6), p1: V(1.2, 4.4, 10.6), t: V(-0.1, 3.6, -2.3), fov: 42 },
   /** S3: from behind the empty chair, over its backrest, onto the monitor typing by itself */
   s3: { p0: V(2.6, 4.2, 12.4), p1: V(2.0, 4.05, 11.2), t: V(-0.3, 3.75, -2.3), fov: 31 },
 };
