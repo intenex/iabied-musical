@@ -196,8 +196,8 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
     transparent: true,
     opacity: 1,
     depthWrite: false,
-    envMapIntensity: 0.45,
-    clearcoat: 0.6,
+    envMapIntensity: 0.2,
+    clearcoat: 0.2,
     clearcoatRoughness: 0.03,
     side: THREE.DoubleSide,
   });
@@ -550,7 +550,7 @@ export class Aisle {
     const doorU = { uDoorL: { value: this.uDoorL }, uDoorR: { value: this.uDoorR }, uTintL: { value: this.uTintL }, uTintR: { value: this.uTintR }, uAisleInv: { value: this.aisleInv } };
 
     // --- materials
-    const steel = new THREE.MeshPhysicalMaterial({ color: '#D9DEE5', metalness: 1, roughness: 0.3, anisotropy: 0.7, envMapIntensity: 1.0 });
+    const steel = new THREE.MeshPhysicalMaterial({ color: '#D9DEE5', metalness: 1, roughness: 0.3, anisotropy: 0.7, envMapIntensity: 0.75 });
     const chrome = new THREE.MeshPhysicalMaterial({ color: '#F2F5F8', metalness: 1, roughness: 0.07, envMapIntensity: 1.2 });
     const panel = new THREE.MeshStandardMaterial({ color: '#3A2E3F', roughness: 0.5, envMapIntensity: 0.35 });
     const kick = new THREE.MeshPhysicalMaterial({ color: '#8E8796', metalness: 0.9, roughness: 0.3, envMapIntensity: 0.6 });
@@ -576,8 +576,8 @@ export class Aisle {
       this.interiorMats.push(m);
       return m;
     };
-    const backM = interiorEmissive('#F4FAFF', 0.26, false, true);
-    const capM = interiorEmissive('#DDE3EA', 0.16);
+    const backM = interiorEmissive('#F4FAFF', 0.17, false, true);
+    const capM = interiorEmissive('#DDE3EA', 0.11);
     capM.side = THREE.DoubleSide;
     const shelfM = interiorEmissive('#DDE3EA', 0.14, true);
     const ledM = interiorEmissive('#FFFFFF', 3.0, true);
@@ -630,7 +630,7 @@ export class Aisle {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 tp = (uAisleInv * modelMatrix * instanceMatrix * vec4(0.0,0.0,0.0,1.0)).xyz; vAisle = tp; if (doorAt(tp).a < 0.75) transformed *= 0.0;')
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vAisle;\n${DOOR_LOOKUP(n)}`)
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec4 dd = doorAt(vAisle); totalEmissiveRadiance += dd.rgb * 0.3 * diffuseColor.rgb; }');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec4 dd = doorAt(vAisle); totalEmissiveRadiance += dd.rgb * 0.24 * diffuseColor.rgb; }');
     };
     this.interiorMats.push(tm);
     const tubs = new THREE.InstancedMesh(tg, tm, nT);
@@ -774,7 +774,7 @@ export class Aisle {
     const glowAttr = new Float32Array(this.nFix * 2).fill(1);
     this.fixtureGlow = new THREE.InstancedBufferAttribute(glowAttr, 1);
     fg.setAttribute('aGlow', this.fixtureGlow);
-    const fm = new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: new THREE.Color(IC.freezer), emissiveIntensity: 5, roughness: 0.4 });
+    const fm = new THREE.MeshStandardMaterial({ color: '#FFFFFF', emissive: new THREE.Color(IC.freezer), emissiveIntensity: 2.8, roughness: 0.4 });
     fm.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aGlow; varying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = aGlow;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vGlow; diffuseColor.rgb *= 0.3 + 0.7 * min(vGlow, 1.0);');
@@ -862,7 +862,7 @@ export class Aisle {
 
     // --- lights: two long tube strips down the ceiling, the night tube, a soft fill
     for (const x of [-0.55, 0.55]) {
-      const r = new THREE.RectAreaLight(IC.freezer, 3, 0.22, 24);
+      const r = new THREE.RectAreaLight(IC.freezer, 1.8, 0.22, 24);
       r.position.set(x, CEIL_Y - 0.08, -12.5);
       // face straight down (local -z → -y), long side along the aisle
       r.rotation.set(-Math.PI / 2, 0, 0);
@@ -995,7 +995,7 @@ export class Aisle {
     }
     this.fixtureGlow.needsUpdate = true;
     this.dividers.instanceMatrix.needsUpdate = true;
-    for (const r of this.strips) r.intensity = 3 * (1 - night) * light;
+    for (const r of this.strips) r.intensity = 1.8 * (1 - night) * light;
     this.nightLight.intensity = 14 * night * flick * light;
     const tz = this.fixZ[Math.max(0, Math.min(this.fixZ.length - 1, tube))] ?? -2;
     this.nightLight.position.set(-0.55, CEIL_Y - 0.1, tz);

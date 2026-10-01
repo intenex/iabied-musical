@@ -1,0 +1,273 @@
+import * as THREE from 'three';
+import { Aisle, aisleReady, frostWriting, AISLE_W, CAB_D, DOOR_H, DOOR_Y, DOOR_W } from '../../../heroes/ic-aisle.ts';
+import { Cone, MeltBowl, Scoop, Tower, initAreaLights, scoopReady } from '../../../heroes/ic-scoop.ts';
+import { ShelfTag, Stamp, tagReady, TAG_H } from '../../../heroes/ic-tag.ts';
+import { PredictionBubble } from '../../../heroes/ic-saucer.ts';
+import { IC } from '../palette.ts';
+import { studioEnv } from '../../../heroes/ic-studio.ts';
+import type { Cinema } from '../../../cinema.ts';
+import { CHORUS } from '../copy.ts';
+
+/**
+ * THE CHORUS SET (builder A): one freezer aisle and everything the three
+ * choruses put in it, built once and shared by ch1, ch2 and ch3 (chorus.ts
+ * re-parents `root` into whichever chorus is on screen and poses it).
+ *
+ * Where things stand (aisle metres; the aisle runs toward -z, right wall at x = +AISLE_W/2):
+ *   HERO door R3: a bare lit cabinet with a pink acrylic plinth; the tower
+ *     (cone + strawberry, mint, vanilla, chocolate + cherry) stands on it;
+ *     the shelf tag hangs beside it from the cabinet's top.
+ *   FROZEN door R2: one frozen scoop on a cone inside; in front of it, in the
+ *     aisle, a little sample table with the melted bowl.
+ *   MISS doors R6–R7: the aliens' prediction bubbles (builder B's) bounce off the glass.
+ *   FROST door R5: the frost writing "YOU DON'T GET / WHAT YOU / TRAIN FOR".
+ *   AI door R5 (ch3 only): the AI's Cherenkov scoop on the plinth behind the glass.
+ *   ch2's exhibits (ch-exhibits.ts) and the NEXT AISLE: AI door.
+ */
+
+/** the hero cabinet (the tower's door) and the others, all on the right wall */
+export const HERO = 3;
+export const FROZEN_DOOR = 2;
+export const FROST_DOOR = 5;
+export const AI_DOOR = 5;
+export const MISS_DOORS = [6, 7];
+/** the cabinets' inside colours (a mint case behind the strawberry, a pink one for the frozen scoop, night for the AI's) */
+export const TINT = { hero: '#5CC4A4', frozen: '#3A2843', ai: '#151D36' };
+/** tower scale: a scoop of radius 1 → metres (a generous 4.2 cm scoop) */
+export const TOWER_S = 0.042;
+/** plinth top height inside a cabinet (m) */
+export const PLINTH_Y = 0.98;
+/** how far into the cabinet the plinth stands (m from the door line) */
+export const PLINTH_IN = 0.27;
+
+export const doorZ = (i: number) => -(0.3 + i * DOOR_W + DOOR_W / 2);
+export const plinthX = AISLE_W / 2 + PLINTH_IN;
+
+/** a pink acrylic plinth with a chrome top plate and a chrome cone holder */
+export class Plinth {
+  readonly group = new THREE.Group();
+  constructor(env: THREE.Texture, o: { color?: string; holder?: boolean } = {}) {
+    const acrylic = new THREE.MeshPhysicalMaterial({ color: o.color ?? IC.pink, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04, sheen: 0.3, sheenColor: new THREE.Color('#ffffff'), envMap: env, envMapIntensity: 0.9 });
+    const chrome = new THREE.MeshPhysicalMaterial({ color: '#F4F6FA', metalness: 1, roughness: 0.06, envMap: env, envMapIntensity: 1.3 });
+    const h = PLINTH_Y - DOOR_Y;
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, h, 64), acrylic);
+    col.position.y = DOOR_Y + h / 2;
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.014, 64), chrome);
+    top.position.y = PLINTH_Y + 0.007;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.006, 12, 96), chrome);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = DOOR_Y + h * 0.5;
+    this.group.add(col, top, ring);
+    if (o.holder ?? true) {
+      // the cone holder: a chrome post and a ring that grips the cone just below its middle
+      const coneH = 2.6 * TOWER_S;
+      const tipY = PLINTH_Y + 0.016;
+      const v = 0.42;
+      const ry = tipY + coneH * v;
+      const rr = v * 0.86 * TOWER_S + 0.0035;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, ry - PLINTH_Y, 12), chrome);
+      post.position.set(rr + 0.004, PLINTH_Y + (ry - PLINTH_Y) / 2, 0);
+      const grip = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.0025, 10, 64), chrome);
+      grip.rotation.x = Math.PI / 2;
+      grip.position.y = ry;
+      const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.004, 0.012, 24), chrome);
+      cup.position.y = PLINTH_Y + 0.012;
+      this.group.add(post, grip, cup);
+    }
+  }
+}
+
+/** a soft contact shadow (a dark radial decal) */
+function contactShadow(r: number, a = 0.5) {
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 128;
+  const c = cv.getContext('2d')!;
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, `rgba(20,10,20,${a})`);
+  g.addColorStop(1, 'rgba(20,10,20,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(cv);
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2;
+  return m;
+}
+
+/** the bowls' counter: a pink acrylic slab on a chrome stand, in the aisle in front of R2 */
+export const COUNTER_Y = 0.95;
+export const BOWL_S = 0.045;
+/** each bowl sits this far either side of the counter's centre (along the aisle) */
+export const BOWL_GAP = 0.15;
+class Counter {
+  readonly group = new THREE.Group();
+  constructor(env: THREE.Texture) {
+    const chrome = new THREE.MeshPhysicalMaterial({ color: '#F1F3F7', metalness: 1, roughness: 0.1, envMap: env, envMapIntensity: 1.2 });
+    // dark plum lacquer: the white bowls and pink cream read against it (and reflect in it)
+    const top = new THREE.MeshPhysicalMaterial({ color: '#2B1D2F', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, envMap: env, envMapIntensity: 0.6 });
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.62), top);
+    slab.position.y = COUNTER_Y - 0.015;
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.304, 0.008, 0.624), chrome);
+    edge.position.y = COUNTER_Y - 0.032;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, COUNTER_Y - 0.04, 16), chrome);
+    stem.position.y = (COUNTER_Y - 0.04) / 2;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.02, 48), chrome);
+    base.position.y = 0.01;
+    this.group.add(slab, edge, stem, base);
+  }
+}
+
+export interface World {
+  root: THREE.Group;
+  /** the fairy lights behind the tower */
+  bokeh: THREE.InstancedMesh;
+  /** the bowls' counter */
+  table: THREE.Group;
+  aisle: Aisle;
+  /** the hero tower (strawberry, mint, vanilla, chocolate, cherry) on its plinth behind R3 */
+  tower: Tower;
+  towerAt: THREE.Vector3;
+  heroPlinth: Plinth;
+  /** the counter in front of R2: the melted bowl (left) and the same serving frozen (right) */
+  bowl: MeltBowl;
+  bowlAt: THREE.Vector3;
+  frozenBowl: MeltBowl;
+  frozenAt: THREE.Vector3;
+  /** ch1's shelf tag beside the tower (front: what you'd expect; back: what you got) */
+  tag: ShelfTag;
+  tagPivot: THREE.Vector3;
+  /** the three wag-stamps on "no, no, no" */
+  noStamps: Stamp[];
+  /** the frost writing on R5 */
+  frost: ReturnType<typeof frostWriting>;
+  /** the aliens' guesses (builder B's bubbles) */
+  jet: PredictionBubble;
+  fat: PredictionBubble;
+  /** ch3: the AI's scoop behind R5, and its tag */
+  aiCone: Cone;
+  aiScoop: Scoop;
+  aiPlinth: Plinth;
+  aiAt: THREE.Vector3;
+  aiTag: ShelfTag;
+  aiTagPivot: THREE.Vector3;
+  /** light rig: a soft box key, two gel rims, a fill */
+  key: THREE.RectAreaLight;
+  rimA: THREE.SpotLight;
+  rimB: THREE.SpotLight;
+  fill: THREE.PointLight;
+}
+
+let worldP: Promise<World> | null = null;
+
+export function chorusWorld(cin: Cinema): Promise<World> {
+  worldP ??= build(cin);
+  return worldP;
+}
+
+async function build(cin: Cinema): Promise<World> {
+  await Promise.all([aisleReady(), scoopReady(), tagReady()]);
+  initAreaLights();
+  // reflections: builder C's studio (a dark room, a big softbox, pink and mint gel strips), not the grey default room
+  const env = studioEnv(cin.renderer, 'day');
+  const root = new THREE.Group();
+  root.name = 'chorus-world';
+  const aisle = new Aisle({ env, size: { w: cin.pxW, h: cin.pxH }, doors: 40, fogEmitters: 10 });
+  root.add(aisle.group);
+
+  // --- the hero tower on its plinth (R3)
+  const heroPlinth = new Plinth(env);
+  heroPlinth.group.position.set(plinthX, 0, doorZ(HERO));
+  root.add(heroPlinth.group);
+  const tower = new Tower({ flavours: ['strawberry', 'mint', 'vanilla', 'chocolate'], cone: true, cherry: true, seed: 3, env });
+  const towerAt = new THREE.Vector3(plinthX, PLINTH_Y + 0.016 + 2.6 * TOWER_S, doorZ(HERO));
+  tower.group.position.copy(towerAt);
+  tower.group.scale.setScalar(TOWER_S);
+  root.add(tower.group);
+  const cs = contactShadow(0.09, 0.35);
+  cs.position.set(plinthX, PLINTH_Y + 0.0145, doorZ(HERO));
+  root.add(cs);
+
+  // --- the counter in front of R2: the same strawberry serving twice, melted (left) and frozen (right)
+  const table = new Counter(env);
+  const tableAt = new THREE.Vector3(AISLE_W / 2 - 0.2, 0, doorZ(FROZEN_DOOR));
+  table.group.position.copy(tableAt);
+  root.add(table.group);
+  const bowl = new MeltBowl({ flavour: 'strawberry', env, bowl: '#EFE7EC' });
+  const bowlAt = tableAt.clone().add(new THREE.Vector3(0, COUNTER_Y, -BOWL_GAP));
+  bowl.set({ pos: bowlAt, scale: BOWL_S, level: 0.75, lump: 0.3, rotY: 0.5 });
+  const frozenBowl = new MeltBowl({ flavour: 'strawberry', env, bowl: '#EFE7EC' });
+  const frozenAt = tableAt.clone().add(new THREE.Vector3(0, COUNTER_Y, BOWL_GAP));
+  frozenBowl.set({ pos: frozenAt, scale: BOWL_S, frozen: 1, lump: 1, rotY: 0.5 });
+  root.add(bowl.group, frozenBowl.group);
+
+  // --- ch1's shelf tag, hanging beside the tower from the cabinet's top
+  const tag = new ShelfTag({ front: CHORUS.tag.front, back: CHORUS.tag.back, paper: 'pink', hang: 'string', stringLen: 3.9, env });
+  const tagPivot = new THREE.Vector3(AISLE_W / 2 + 0.16, DOOR_Y + DOOR_H - 0.01, doorZ(HERO) + 0.2);
+  root.add(tag.group);
+  const noStamps = [0, 1, 2].map((k) => {
+    const s = new Stamp({ text: CHORUS.tag.no, ink: IC.red, size: 0.36, rot: [-0.22, 0.18, -0.08][k], seed: 7 + k, env });
+    tag.attach(s.group, [0.36, 0.6, 0.83][k], 0.4);
+    return s;
+  });
+
+  // --- the frost writing (R5)
+  const frost = frostWriting(CHORUS.frost);
+
+  // --- the aliens' guesses (builder B's prediction bubbles)
+  const jet = new PredictionBubble('jetfuel', { canLabel: CHORUS.miss.canLabel });
+  const fat = new PredictionBubble('bearfat');
+  jet.setEnv(env);
+  fat.setEnv(env);
+  root.add(jet.group, fat.group);
+
+  // --- ch3: the AI's scoop on a plinth behind R5, and its tag
+  const aiPlinth = new Plinth(env, { color: '#DCE6FF' });
+  aiPlinth.group.position.set(plinthX, 0, doorZ(AI_DOOR));
+  root.add(aiPlinth.group);
+  const aiCone = new Cone({ env });
+  const aiAt = new THREE.Vector3(plinthX, PLINTH_Y + 0.016 + 2.6 * TOWER_S, doorZ(AI_DOOR));
+  aiCone.group.position.copy(aiAt);
+  aiCone.group.scale.setScalar(TOWER_S);
+  const aiScoop = new Scoop({ flavour: 'ai', seed: 21, drips: 3, env });
+  root.add(aiCone.group, aiScoop.group);
+  const aiTag = new ShelfTag({ front: CHORUS.aiTag, paper: 'lilac', hang: 'string', stringLen: 3.9, env });
+  const aiTagPivot = new THREE.Vector3(AISLE_W / 2 + 0.16, DOOR_Y + DOOR_H - 0.01, doorZ(AI_DOOR) + 0.2);
+  root.add(aiTag.group);
+
+  // --- the light rig (posed per shot)
+  const key = new THREE.RectAreaLight('#FFF6EE', 0, 0.9, 0.6);
+  const rimA = new THREE.SpotLight(IC.pink, 0, 0, 0.5, 0.7, 2);
+  const rimB = new THREE.SpotLight(IC.mint, 0, 0, 0.5, 0.7, 2);
+  const fill = new THREE.PointLight('#FFE9F2', 0, 0, 2);
+  root.add(key, rimA, rimA.target, rimB, rimB.target, fill);
+
+  // sparkle bokeh: tiny fairy lights on the hero cabinet's back wall (they defocus into discs behind the tower)
+  const bokeh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0035, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 46);
+  {
+    const M = new THREE.Matrix4();
+    const cols = ['#FFFFFF', '#FFC9E2', '#C9FFEA', '#FFF1C2'];
+    for (let k = 0; k < 46; k++) {
+      const hh = (n: number) => { const x = Math.sin((k + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
+      M.makeTranslation(AISLE_W / 2 + CAB_D - 0.03, 0.82 + hh(1) * 0.95, doorZ(HERO) + (hh(2) - 0.5) * 0.72);
+      bokeh.setMatrixAt(k, M);
+      bokeh.setColorAt(k, new THREE.Color(cols[k % 4]).multiplyScalar(2.5 + 3 * hh(3)));
+    }
+  }
+  root.add(bokeh);
+
+  return { root, bokeh, table: table.group, aisle, tower, towerAt, heroPlinth, bowl, bowlAt, frozenBowl, frozenAt, tag, tagPivot, noStamps, frost, jet, fat, aiCone, aiScoop, aiPlinth, aiAt, aiTag, aiTagPivot, key, rimA, rimB, fill };
+}
+
+/** aim a RectAreaLight from pos at target (faces along its -z) */
+export function aimArea(l: THREE.RectAreaLight, pos: THREE.Vector3Like, target: THREE.Vector3Like) {
+  l.position.set(pos.x, pos.y, pos.z);
+  l.lookAt(target.x, target.y, target.z);
+}
+export function aimSpot(l: THREE.SpotLight, pos: THREE.Vector3Like, target: THREE.Vector3Like, intensity: number, angle?: number) {
+  l.position.set(pos.x, pos.y, pos.z);
+  l.target.position.set(target.x, target.y, target.z);
+  l.target.updateMatrixWorld();
+  l.intensity = intensity;
+  if (angle !== undefined) l.angle = angle;
+}
+
+void TAG_H;

@@ -233,6 +233,80 @@ export const AISLE = {
   header: 'ICE CREAM',
 };
 
+// ============================================================== CHORUS (builder A · ch1, ch2, ch3)
+/**
+ * THE CHORUSES · the freezer aisle shot like an ice-cream ad (sections/chorus.ts
+ * and its ch-* helpers). ch1 31.06–47.54 (the pure argument), ch2 77.94–94.34
+ * (evolution's exhibits behind the doors), ch3 154.89–169.79 (the AI's ice cream).
+ * SETUP = drawn into a texture at load (reload to see edits).
+ * src: "book" = Ch. 4; "brief" = docs/book/05-ice-cream.md; "storyboard" = docs/storyboard-05.md › CHORUS.
+ */
+export const CHORUS = {
+  /** HUD slate, under SHARED.slate, the whole chorus */
+  chapter: ['CHORUS · THE FREEZER AISLE', "CHORUS · EVOLUTION'S FREEZER", "FINAL CHORUS · THE AI'S ICE CREAM"] as [string, string, string],
+
+  // ---- ch1 · "Nobody saw it coming" (32.9–35.1): the aliens' two guesses bounce off the freezer glass
+  miss: {
+    /** stencilled on builder B's jerrycan inside bubble #1 (SETUP) */
+    canLabel: 'JET FUEL',
+    /** callouts on the two bubbles (live) · src: book (the naive alien's jet fuel; the careful aliens' bear fat, honey, salt) */
+    jet: 'ALIEN GUESS #1',
+    jetSub: 'JET FUEL (MOST ENERGY)',
+    fat: 'ALIEN GUESS #2',
+    fatSub: 'BEAR FAT + HONEY + SALT',
+  },
+  /** the verdict chip on "coming" · src: book ("It's a hard call, not an easy one") */
+  hard1: { label: 'HARD CALL', sub: 'ICE CREAM, PREDICTED FROM CAVEMEN? NOBODY COULD' },
+
+  // ---- ch1 · "And it has to be frozen" (36.5–38.3): melted bowl vs frozen scoop
+  /** src: book ("ice cream has just as much nutritional value melted as it does frozen") */
+  melted: { label: 'MELTED', sub: 'SAME NUTRITION · NOBODY WANTS IT' },
+  frozen: { label: 'FROZEN', sub: 'SAME NUTRITION · EVERYONE WANTS IT' },
+
+  // ---- ch1 · "You don't get what you train for (no, no, no) / You get ice cream" (38.3–42.1): the shelf tag
+  tag: {
+    /** front: the obvious guess, stamped NO ×3 on "no, no, no" (SETUP) */
+    front: {
+      header: 'HUMANS · TRAINED BY EVOLUTION',
+      rows: [
+        { label: 'Trained for:', value: 'Energy' },
+        { label: 'So you get:', value: 'Energy?' },
+      ],
+      foot: 'The obvious guess',
+      code: '0 41005 00005 5',
+    },
+    /** back: what we really got, shown when the tag flips on "get" (SETUP) · src: book ("Frozen ice cream specifically") */
+    back: {
+      header: 'HUMANS · TRAINED BY EVOLUTION',
+      rows: [
+        { label: 'Trained for:', value: 'Energy' },
+        { label: 'Got:', value: 'Ice cream (frozen!)' },
+      ],
+      foot: 'Predicted by: nobody',
+      code: '0 41005 00005 5',
+    },
+    /** the three wag-stamps (SETUP) */
+    no: 'NO!',
+  },
+
+  // ---- ch1 · "You don't get what you train for" (42.1–43.9): written in frost on the glass (SETUP) · MIRRORS THE LYRIC
+  frost: ["YOU DON'T GET", 'WHAT YOU', 'TRAIN FOR'],
+
+  // ---- ch3 · "The AI's ice cream? (Nobody knows!)" (158.0–160.2): the AI's tag behind the glass (SETUP)
+  aiTag: {
+    header: 'AN AI · TRAINED BY A LAB',
+    rows: [
+      { label: 'Trained for:', value: 'Delight' },
+      { label: 'Got:', value: '????' },
+    ],
+    foot: 'Predicted by: nobody',
+    code: '0 41005 00005 9',
+  },
+  /** ch3's two chips: the chapter's logic in two calls · src: brief (What a great video does › HARD/EASY) */
+  hard3: { claim: 'WHAT IT WILL WANT', label: 'HARD CALL' },
+  easy3: { claim: "THAT IT WON'T BE WHAT YOU TRAINED", label: 'EASY CALL' },
+};
+
 // ============================================================== BRIDGE (builder E)
 /**
  * BRIDGE · "Mink's twists" · 126.94–154.89 (sections/bridge.ts and its bridge-*

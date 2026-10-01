@@ -41,7 +41,8 @@ import { SCOOP } from '../songs/icecream/copy.ts';
  *     .seat(k)   local seat position of scoop k (k = scoops.length → the top)
  *   new Tub({ flavour, label?, env })  a pint tub; .set({ pos, scale, rotY, lid?: 0..1 lifted })
  *   new TubField({ count, env, labels? })  instanced tubs for shelves; .place(i, matrix, flavourIndex); .commit()
- *   new MeltBowl({ flavour, env, bowl?: colour })  .set({ level?: 0..1, t, lump?: 0..1 })  the melted puddle in a bowl
+ *   new MeltBowl({ flavour, env, bowl?: colour })  .set({ level?: 0..1, t, lump?: 0..1, frozen?: 0..1 })  the melted puddle in a bowl
+ *     (frozen 1 = the same serving still frozen: one perfect scoop in the bowl, no puddle)
  *
  * Default strings (tub labels) come from copy.ts › SCOOP.
  */
@@ -194,7 +195,7 @@ const LIP_H = (LIP_Y - SEAT_Y) * SQUASH_Y;
 
 // ---------------------------------------------------------------- scoop material
 const SCOOP_PARS = /* glsl */ `
-  uniform float uFlavour, uTime, uMelt, uGlow, uSeed, uSSSAmt;
+  uniform float uFlavour, uTime, uMelt, uGlow, uSeed, uSSSAmt, uBump;
   uniform vec3 uSSS, uRimDir;
   varying vec3 vObj;
   ${NOISE}
@@ -229,7 +230,7 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
     sheen: 0.35,
     sheenRoughness: 0.5,
     sheenColor: new THREE.Color(FLAVOUR_COLOR[flavour]).lerp(new THREE.Color('#ffffff'), 0.5),
-    envMapIntensity: 0.32,
+    envMapIntensity: 0.24,
   });
   if (env) m.envMap = env;
   const u = {
@@ -240,6 +241,7 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
     uSeed: { value: seed },
     uSSS: { value: new THREE.Color(SSS_COLOR[flavour]) },
     uSSSAmt: { value: ai ? 1.0 : 0.38 },
+    uBump: { value: 1 },
     uRimDir: { value: new THREE.Vector3(0.3, 0.5, -1).normalize() },
   };
   m.userData.u = u;
@@ -294,7 +296,7 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
         /* glsl */ `#include <normal_fragment_maps>
         {
           // procedural bump (screen-space derivatives of the cream's height field)
-          float H = creamH(P) * mix(1.0, 0.25, uMelt) + inclusion * 0.6;
+          float H = (creamH(P) * mix(1.0, 0.25, uMelt) + inclusion * 0.6) * uBump;
           vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
           float dhx = dFdx(H), dhy = dFdy(H);
           vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
@@ -940,6 +942,13 @@ export class MeltBowl {
     // the melted cream: a soft rippling pool
     this.liqMat = scoopMaterial(o.flavour, 3, o.env);
     this.liqMat.userData.u.uMelt.value = 1;
+    // melted cream has lost its air: deeper colour, a glossy skin
+    this.liqMat.color.set(o.flavour === 'ai' ? FLAVOUR_COLOR.ai : SSS_COLOR[o.flavour]).lerp(new THREE.Color(FLAVOUR_COLOR[o.flavour]), 0.45);
+    this.liqMat.envMapIntensity = 0.12;
+    this.liqMat.clearcoat = 0.25;
+    this.liqMat.userData.u.uMelt.value = 0.55;
+    // a liquid is smooth (no cream grain, no glitter)
+    this.liqMat.userData.u.uBump.value = 0.05;
     const lg = new THREE.CircleGeometry(1.3, 128, 0, Math.PI * 2);
     lg.rotateX(-Math.PI / 2);
     this.liquid = new THREE.Mesh(lg, this.liqMat);
@@ -948,20 +957,32 @@ export class MeltBowl {
     this.lump = new Scoop({ flavour: o.flavour, seed: 6, env: o.env });
     this.group.add(bowl, this.liquid, this.lump.group);
   }
-  set(p: { pos?: THREE.Vector3Like; scale?: number; rotY?: number; level?: number; t?: number; lump?: number; visible?: boolean }) {
+  set(p: { pos?: THREE.Vector3Like; scale?: number; rotY?: number; level?: number; t?: number; lump?: number; frozen?: number; visible?: boolean }) {
     this.group.visible = p.visible ?? true;
     if (p.pos) this.group.position.set(p.pos.x, p.pos.y, p.pos.z);
     this.group.scale.setScalar(p.scale ?? 1);
     this.group.rotation.y = p.rotY ?? 0;
-    const lv = p.level ?? 0.8;
+    const fz = clamp01(p.frozen ?? 0);
+    const lv = (p.level ?? 0.8) * (1 - fz);
     // inner radius of the bowl at this height (sphere-ish profile)
     const y = 0.2 + lv * 0.75;
     const a = Math.acos(clamp01(1 - (y - 0.21) / 0.95));
     const rr = Math.max(0.2, Math.sin(a) * 1.5 - 0.07);
     this.liquid.position.y = y;
+    this.liquid.visible = lv > 0.02;
     this.liquid.scale.set(rr / 1.3, 1, rr / 1.3);
     this.liqMat.userData.u.uTime.value = p.t ?? 0;
     const l = p.lump ?? 0.35;
-    this.lump.set({ pos: { x: 0.25, y: y - 0.32 * (1 - l), z: -0.1 }, scale: 0.25 + 0.35 * l, squash: 0.45 + 0.4 * l, melt: 1, rotY: 0.7, visible: l > 0.02, time: p.t ?? 0 });
+    // melted: a slumped island in the puddle; frozen: one whole scoop sitting in the bowl
+    const lumpY = y - 0.32 * (1 - l);
+    this.lump.set({
+      pos: { x: 0.25 * (1 - fz), y: lumpY + (0.2 - lumpY) * fz, z: -0.1 * (1 - fz) },
+      scale: 0.25 + 0.35 * l + (0.78 - (0.25 + 0.35 * l)) * fz,
+      squash: 0.45 + 0.4 * l + (0.97 - (0.45 + 0.4 * l)) * fz,
+      melt: 1 - fz,
+      rotY: 0.7,
+      visible: l > 0.02 || fz > 0.02,
+      time: p.t ?? 0,
+    });
   }
 }

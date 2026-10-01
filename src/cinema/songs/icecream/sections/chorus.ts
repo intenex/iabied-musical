@@ -1,10 +1,540 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import { callout, frameMarks, mono } from '../../../hud.ts';
+import { clamp01, easeInOutCubic, easeOutBack, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { verdict } from '../../../kit/verdict.ts';
+import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
+import type { DoorState } from '../../../heroes/ic-aisle.ts';
+import { AISLE_W } from '../../../heroes/ic-aisle.ts';
+import { chorusTimes, type ChorusTimes } from './ch-time.ts';
+import { chorusWorld, aimArea, aimSpot, doorZ, TINT, BOWL_S, BOWL_GAP, HERO, FROZEN_DOOR, FROST_DOOR, MISS_DOORS, TOWER_S, type World } from './ch-set.ts';
+import { IC } from '../palette.ts';
+import { CHORUS, SHARED } from '../copy.ts';
 
-/** STUB (chorus): replaced by its section builder. See docs/storyboard-05.md. */
+/**
+ * CHORUS (ch1 31.06–47.54 · ch2 77.94–94.34 · ch3 154.89–169.79): THE FREEZER
+ * AISLE, SHOT LIKE AN ICE-CREAM AD. One module, three variants by ctx.id.
+ *
+ * Book (Ch. 4): evolution "trained" us for energy; nobody, not even a smart
+ * alien in orbit, could have predicted that supermarkets would pack freezers
+ * with ice cream — frozen ice cream specifically ("a hard call, not an easy
+ * one"). You don't get what you train for.
+ *
+ * ch1 · the pure argument (each shot cuts CUT_LEAD before its line's first word):
+ *   OPEN    "Ice cream!"              the doors down both walls swing open on "Ice", cold fog rolls out
+ *   BEAUTY  "cream! (Ice cream!)"     macro: a strawberry scoop lands in the cone on "cream", mint on the echo
+ *   MISS    "Nobody saw it coming"    the aliens' two guesses (jet fuel, bear fat) bounce off the glass; HARD CALL
+ *   STACK   "Ice cream! (Ice cream!)" two more scoops land; the camera cranes up the tower
+ *   FROZEN  "And it has to be frozen" the melted bowl (same nutrition, nobody wants it) beside the frozen scoop;
+ *                                     frost crystallises over the glass on "frozen"
+ *   TAG     "You don't get what you train for (no, no, no) / You get ice cream"
+ *                                     the shelf tag swings in: TRAINED FOR: ENERGY / SO YOU GET: ENERGY?;
+ *                                     NO! ×3 on "no, no, no"; it flips on "get": GOT: ICE CREAM (FROZEN!);
+ *                                     pull back as the cherry lands on "cream"
+ *   FROST   "You don't get what you train for"  the words write themselves in frost on the freezer glass
+ *   AISLE   "You get something weird and sweet (ice cream!)"  pull back down the endless aisle; every door
+ *                                     lights in a wave and flings open on "(ice cream!)"
+ * ch2 · evolution's exhibits behind the doors (ch-exhibits.ts) → the NEXT AISLE: AI door.
+ * ch3 · the lights slam back on; the AI's scoop glows blue behind fogging glass; HARD CALL / EASY CALL.
+ *
+ * Words: copy.ts CHORUS. Times: ch-time.ts (by line text, then word text).
+ * Set: ch-set.ts (one shared world). Edit map: ../EDIT.md "Choruses (builder A)".
+ */
+
+// ---------------------------------------------------------------- tuning
+/** every shot cuts this long before its line's first word */
+const CUT_LEAD = 0.06;
+/** OPEN: the doors open in a cascade from "Ice", this long apart, nearest first */
+const OPEN_STAGGER = 0.04;
+/** the doors start swinging this long before "Ice" (anticipation) and take OPEN_DUR to open */
+const OPEN_EARLY = 0.05;
+const OPEN_DUR = 0.26;
+/** a scoop lands this long after its word begins (it falls FALL s before that) */
+const LAND_AFTER = 0.04;
+const FALL = 0.36;
+/** MISS: guess #1 hits the glass on "saw", guess #2 on "coming", this long after the word */
+const HIT_AFTER = 0.02;
+/** MISS: the HARD CALL chip lands this long after "coming" */
+const HARD_AFTER = 0.18;
+/** FROZEN: frost grows over the glass from "frozen" for this long, to this amount */
+const FROST_GROW = 0.55;
+const FROST_TO = 0.3;
+/** FROZEN: the bowls' half-gap in portrait (landscape: ch-set.ts BOWL_GAP) */
+const BOWL_GAP_P = 0.085;
+/** TAG: it swings in on "You" (release), flips on "get" over FLIP_DUR */
+const FLIP_DUR = 0.34;
+/** TAG: the stamps land this long after each "no" */
+const STAMP_AFTER = 0.02;
+/** AISLE: doors flash open on "(ice" in a cascade this long apart */
+const AISLE_STAGGER = 0.035;
+/** the base grade (the bright candy-chrome ad) */
+const GRADE = { exposure: 0.8, bloom: 0.22, halation: 0.12, vignette: 0.34, grain: 0.045, saturation: 1.28, contrast: 1.26 };
+/** the hero cabinet's backdrop glow (a mint wash behind the strawberry), and the frozen cabinet's (cold) */
+const HERO_GLOW = 0.9;
+const HERO_TINT = '#E8FFF6';
+/** the wide shots' pastel cases, door by door */
+const PASTELS = ['#FFD3E6', '#CFF6E6', '#FFF0C8', '#E6DBFF'];
+/** light levels: the soft box key, the gel rims, the fill */
+const LIGHT = { key: 14, rim: 3.5, fill: 0.05 };
+
+type Shot = 'open' | 'beauty' | 'miss' | 'stack' | 'frozen' | 'tag' | 'frost' | 'aisle';
+interface Span {
+  shot: Shot;
+  t0: number;
+  t1: number;
+}
+interface State {
+  T: ChorusTimes;
+  spans: Span[];
+  /** scoop landing times (strawberry, mint, vanilla, chocolate) and the cherry */
+  lands: number[];
+  cherryAt: number;
+}
+let world: World | null = null;
+const states = new Map<string, State>();
+
+function buildState(ctx: SectionCtx): State {
+  const T = chorusTimes(ctx);
+  const S: { t0: number; shot: Shot }[] = [
+    { t0: T.start, shot: 'open' },
+    { t0: T.cream1 - CUT_LEAD - 0.04, shot: 'beauty' },
+    { t0: T.nobody - CUT_LEAD, shot: 'miss' },
+    { t0: T.L[2] - CUT_LEAD, shot: 'stack' },
+    { t0: T.and4 - CUT_LEAD, shot: 'frozen' },
+    { t0: T.you5 - CUT_LEAD, shot: 'tag' },
+    { t0: T.you7 - CUT_LEAD, shot: 'frost' },
+    { t0: T.you8 - CUT_LEAD, shot: 'aisle' },
+  ];
+  const spans = S.map((s, i) => ({ shot: s.shot, t0: s.t0, t1: S[i + 1]?.t0 ?? T.end }));
+  const lands = [T.cream1 + LAND_AFTER, T.eIce1 + LAND_AFTER, T.ice3 + LAND_AFTER, T.eIce3 + LAND_AFTER];
+  return { T, spans, lands, cherryAt: T.cream6 + LAND_AFTER };
+}
+function spanAt(S: State, t: number): Span {
+  let s = S.spans[0];
+  for (const x of S.spans) if (t >= x.t0) s = x;
+  return s;
+}
+
+// ---------------------------------------------------------------- cameras
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  ap: number;
+  focus?: number;
+  roll?: number;
+}
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const mix3 = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
+/** the tower's centre line, at a height above its seat (m) */
+const towerPt = (W: World, dy: number) => W.towerAt.clone().add(V3(0, dy, 0));
+/** the two bowls on the counter (0 melted, 1 frozen); closer together in portrait */
+const bowlPos = (W: World, P: boolean, k: 0 | 1) => mix3(W.bowlAt, W.frozenAt, 0.5).add(V3(0, 0, (k === 0 ? -1 : 1) * (P ? BOWL_GAP_P : BOWL_GAP)));
+const tagCentre = (W: World) => V3(W.tagPivot.x, W.tagPivot.y - 0.2 * (3.9 + TAG_H / 2 - HOLE_FROM_TOP), W.tagPivot.z);
+
+function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const W = world!;
+  const T = S.T;
+  const u = clamp01((t - sp.t0) / Math.max(0.1, sp.t1 - sp.t0));
+  const e = easeInOutCubic(u);
+  switch (sp.shot) {
+    case 'open': {
+      // down the aisle from its mouth, a slow push; a kick when the doors fly open
+      const pos = mix3(P ? V3(0.05, 1.32, 1.6) : V3(0.1, 1.28, 1.25), P ? V3(0.05, 1.3, 0.9) : V3(0.1, 1.26, 0.6), e);
+      const c: Cam = { pos, tgt: V3(0.25, 1.12, -9), fov: P ? 62 : 44, ap: 0.012 };
+      c.focus = 4.5;
+      c.pos.add(shake(t, 0.012 * hit(t, T.ice1, 0.25), 1));
+      return c;
+    }
+    case 'beauty': {
+      // macro, low, a slow push and a drift round the cone (slow motion feel)
+      const tgt = towerPt(W, P ? 0.05 : 0.04);
+      const d = lerp(P ? 0.62 : 0.5, P ? 0.52 : 0.4, e);
+      const ang = lerp(0.42, 0.24, e);
+      const pos = tgt.clone().add(V3(-Math.cos(ang) * d, -0.035 + 0.02 * e, Math.sin(ang) * d));
+      const c: Cam = { pos, tgt, fov: P ? 46 : 30, ap: 0.0035 };
+      c.focus = pos.distanceTo(towerPt(W, 0.02));
+      c.pos.add(shake(t, 0.004 * (hit(t, S.lands[0], 0.14) + hit(t, S.lands[1], 0.14)), 2));
+      return c;
+    }
+    case 'miss': {
+      // three-quarters onto the closed doors; the guesses float in and bounce off the glass
+      const z0 = doorZ(MISS_DOORS[0]);
+      const pos = mix3(P ? V3(-0.25, 1.32, z0 + 2.3) : V3(-0.15, 1.28, z0 + 1.75), P ? V3(-0.2, 1.3, z0 + 2.05) : V3(-0.05, 1.26, z0 + 1.5), e);
+      const tgt = V3(AISLE_W / 2 - 0.25, 1.18, z0 - 0.35);
+      const c: Cam = { pos, tgt, fov: P ? 58 : 40, ap: 0.008 };
+      c.focus = pos.distanceTo(V3(AISLE_W / 2 - 0.3, 1.2, z0 - 0.3));
+      c.pos.add(shake(t, 0.01 * (hit(t, T.saw + HIT_AFTER, 0.12) + hit(t, T.coming + HIT_AFTER, 0.12)), 3));
+      return c;
+    }
+    case 'stack': {
+      // crane up the growing tower
+      const k = smooth(seg(t, sp.t0, sp.t1 + 0.3));
+      const tgt = towerPt(W, lerp(0.05, 0.12, k));
+      const d = P ? 0.66 : 0.52;
+      const ang = lerp(-0.2, -0.36, k);
+      const pos = tgt.clone().add(V3(-Math.cos(ang) * d, lerp(-0.07, 0.04, k), Math.sin(ang) * d));
+      const c: Cam = { pos, tgt, fov: P ? 50 : 32, ap: 0.0035 };
+      c.focus = pos.distanceTo(towerPt(W, 0.12));
+      c.pos.add(shake(t, 0.004 * (hit(t, S.lands[2], 0.14) + hit(t, S.lands[3], 0.14)), 4));
+      return c;
+    }
+    case 'frozen': {
+      // the melted bowl (near, in the aisle) and the frozen scoop (behind the R2 glass); focus racks to it on "frozen"
+      // the counter, square on: the melted bowl left, the frozen one right, the freezer behind; a slow push
+      const zf = doorZ(FROZEN_DOOR);
+      const mid = mix3(bowlPos(W, P, 0), bowlPos(W, P, 1), 0.5).add(V3(0, 0.03, 0));
+      const pos = mix3(P ? V3(mid.x - 0.62, mid.y + 0.42, zf) : V3(mid.x - 0.66, mid.y + 0.2, zf), P ? V3(mid.x - 0.56, mid.y + 0.38, zf) : V3(mid.x - 0.58, mid.y + 0.18, zf), e);
+      const c: Cam = { pos, tgt: mid.clone().add(V3(0, P ? 0.1 : 0.015, 0)), fov: P ? 52 : 30, ap: 0.0045 };
+      c.focus = pos.distanceTo(mid);
+      c.pos.add(shake(t, 0.006 * hit(t, T.frozen, 0.2), 5));
+      return c;
+    }
+    case 'tag': {
+      // close on the tag as it swings in (the camera follows it); after the flip, pull back and up to the tower's top for the cherry
+      const tc = mix3(tagCentre(W), W.tag.uvToWorld(0.5, 0.5), 0.85);
+      const back = smooth(seg(t, T.get6 + 0.15, T.cream6 + 0.1));
+      const near = tc.clone().add(P ? V3(-0.5, 0.0, 0.02) : V3(-0.42, 0.0, 0.03));
+      const far = P ? V3(W.towerAt.x - 0.95, 1.24, W.towerAt.z + 0.12) : V3(W.towerAt.x - 0.74, 1.26, W.towerAt.z + 0.32);
+      const pos = mix3(near, far, back);
+      const tgt = mix3(tc.clone().add(V3(0.05, 0, 0)), towerPt(W, P ? 0.14 : 0.11).add(V3(0, 0, P ? 0.13 : 0.1)), back);
+      const c: Cam = { pos, tgt, fov: P ? 52 : 34, ap: lerp(0.003, 0.004, back) };
+      c.focus = pos.distanceTo(mix3(tc, towerPt(W, 0.14), back * 0.7));
+      const kick = T.no.reduce((a, x) => a + hit(t, x + STAMP_AFTER, 0.12), 0);
+      c.pos.add(shake(t, 0.006 * kick + 0.004 * hit(t, S.cherryAt, 0.15), 6));
+      return c;
+    }
+    case 'frost': {
+      // square onto the R5 glass as the words freeze onto it
+      const zf = doorZ(FROST_DOOR);
+      const pos = mix3(P ? V3(0.0, 1.14, zf + 0.04) : V3(0.15, 1.12, zf + 0.12), P ? V3(0.12, 1.14, zf + 0.03) : V3(0.27, 1.12, zf + 0.1), e);
+      const tgt = V3(AISLE_W / 2 + 0.02, 1.12, zf);
+      const c: Cam = { pos, tgt, fov: P ? 62 : 36, ap: 0.006 };
+      c.focus = pos.distanceTo(tgt);
+      return c;
+    }
+    case 'aisle':
+    default: {
+      // from the frost door, pull back and swing round to look down the endless aisle
+      const zf = doorZ(FROST_DOOR);
+      const k = easeInOutCubic(seg(t, sp.t0, sp.t0 + 1.6));
+      const k2 = smooth(seg(t, sp.t0 + 0.6, sp.t1));
+      const startPos = P ? V3(0.12, 1.14, zf + 0.03) : V3(0.27, 1.12, zf + 0.1);
+      const startTgt = V3(AISLE_W / 2 + 0.02, 1.12, zf);
+      const pos = mix3(startPos, P ? V3(0.0, 1.5, 0.4) : V3(0.0, 1.45, 0.2), k).add(V3(0, 0.15 * k2, 1.2 * k2));
+      const tgt = mix3(startTgt, V3(0, 1.15, -18), k);
+      const c: Cam = { pos, tgt, fov: P ? 64 : lerp(36, 46, k), ap: lerp(0.006, 0.01, k) };
+      c.focus = lerp(1.2, 7, k);
+      c.pos.add(shake(t, 0.012 * hit(t, T.eIce8, 0.25), 8));
+      return c;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- doors per shot
+function doorsFor(S: State, sp: Span, t: number): DoorState[] {
+  const T = S.T;
+  const D: DoorState[] = [];
+  // the doors that swing open on "Ice", nearest first, both walls
+  const cascade = (t0: number, n: number, stagger: number, skip: Set<string>, extra: Partial<DoorState> = {}) => {
+    for (let k = 0; k < n; k++) {
+      for (const side of ['R', 'L'] as const) {
+        const i = 1 + k;
+        if (skip.has(side + i)) continue;
+        const to = t0 + (k * 2 + (side === 'L' ? 1 : 0)) * stagger;
+        const o = t < to ? 0 : clamp01(easeOutBack(seg(t, to, to + OPEN_DUR), 1.2));
+        if (o <= 0) continue;
+        D.push({ side, i, open: Math.min(o, 1.04) * 0.9, openT: to, ...extra });
+      }
+    }
+  };
+  // the hero door stands open from "Ice" on; its cabinet is bare (the plinth and tower live there)
+  const heroOpen = t < T.ice1 - OPEN_EARLY ? 0 : clamp01(easeOutBack(seg(t, T.ice1 - OPEN_EARLY, T.ice1 - OPEN_EARLY + OPEN_DUR), 1.2));
+  // (the cold fog only rolls in the wide shots: in a macro it would haze the lens)
+  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, shelves: false, glow: HERO_GLOW, glowColor: HERO_TINT, tint: TINT.hero, fogOut: sp.shot === 'open' || sp.shot === 'aisle' ? heroOpen : 0 });
+  // the frozen-scoop cabinet: bare, frost grows on "frozen"
+  const frost = sp.shot === 'frozen' || sp.shot === 'tag' || sp.shot === 'frost' || sp.shot === 'aisle' ? FROST_TO * smooth(seg(t, T.frozen - 0.05, T.frozen - 0.05 + FROST_GROW)) : 0;
+  D.push({ side: 'R', i: FROZEN_DOOR, shelves: false, tint: TINT.frozen, glow: 0.35, frost: 0.05 + frost, fog: 0.03 });
+  if (sp.shot === 'open') cascade(T.ice1 - OPEN_EARLY + OPEN_STAGGER, 5, OPEN_STAGGER, new Set(['R' + HERO, 'R' + FROZEN_DOOR]));
+  // the wide shots: every door's case a different pastel (the candy aisle)
+  if (sp.shot === 'open' || sp.shot === 'aisle' || sp.shot === 'miss') {
+    const have = new Set(D.map((d) => d.side + d.i));
+    for (let i = 0; i < 26; i++)
+      for (const side of ['R', 'L'] as const) {
+        const tint = PASTELS[(i + (side === 'L' ? 2 : 0)) % PASTELS.length];
+        const ex = D.find((d) => d.side === side && d.i === i);
+        if (ex) ex.tint ??= tint;
+        else if (!have.has(side + i)) D.push({ side, i, tint });
+      }
+  }
+  if (sp.shot === 'miss') {
+    // the glass shivers when a guess hits it
+    for (const [k, i] of MISS_DOORS.entries()) {
+      const th = k === 0 ? T.saw + HIT_AFTER : T.coming + HIT_AFTER;
+      D.push({ side: 'R', i, open: 0.012 * hit(t, th, 0.08) * Math.sin((t - th) * 60), fog: 0.05 + 0.25 * hit(t, th, 0.5) });
+    }
+  }
+  if (sp.shot === 'frost' || sp.shot === 'aisle') {
+    // the frost writing: each word freezes on as it's sung
+    const W = world!;
+    const ws = W.frost.words;
+    let rev = 0;
+    for (let k = 0; k < ws.length; k++) {
+      const [a, b] = T.words7[k] ?? [T.you7, T.l7end];
+      const f = clamp01((t - a + 0.04) / Math.max(0.12, (b - a) * 0.8));
+      if (t >= a - 0.04) rev = lerp(ws[k].g0, ws[k].g1, f) + 0.0005;
+    }
+    D.push({ side: 'R', i: FROST_DOOR, fog: 0.22, frost: 0.18, glow: 0.55, write: { map: W.frost.map, reveal: rev } });
+  }
+  if (sp.shot === 'aisle') {
+    // every door lights in a wave down the aisle, then flings open on "(ice cream!)"
+    const skip = new Set(['R' + HERO, 'R' + FROZEN_DOOR, 'R' + FROST_DOOR]);
+    for (let k = 0; k < 24; k++)
+      for (const side of ['R', 'L'] as const) {
+        const i = 1 + k;
+        if (skip.has(side + i)) continue;
+        const wave = smooth(seg(t, T.something + k * 0.07, T.something + k * 0.07 + 0.25));
+        const to = T.eIce8 + (k * 2 + (side === 'L' ? 1 : 0)) * AISLE_STAGGER;
+        const o = t < to ? 0 : clamp01(easeOutBack(seg(t, to, to + 0.4), 1.25));
+        D.push({ side, i, glow: 1 + 0.6 * wave + 0.8 * hit(t, to, 0.3), open: Math.min(o, 1.04) * 0.85, openT: to, fogOut: k < 5 ? o : 0 });
+      }
+  }
+  return D;
+}
+
+// ---------------------------------------------------------------- HUD
+/**
+ * A callout whose label always stays 64+ px inside the frame (both aspects):
+ * the label's row is clamped, and it flips to the other side of its leader
+ * when it would run off the edge.
+ */
+function safeCallout(cin: SectionCtx['cin'], x: number, y: number, r: number, lx: number, ly: number, label: string, sub: string, a: number, color: string, k: number) {
+  const c = cin.hud;
+  mono(c, Math.round(13 * k), 500);
+  const w1 = c.measureText(label).width + 16 * k;
+  mono(c, Math.round(11 * k), 400);
+  const w = Math.max(w1, c.measureText(sub).width) + 28;
+  const M = 72;
+  // the label box sits 28 px beyond the leader's end, on the side away from the target
+  let X = lx;
+  if (X >= x && X + 28 + w > cin.W - M) X = x - (lx - x);
+  if (X < x && X - 28 - w < M) X = x + (x - lx);
+  if (X >= x) X = Math.min(X, cin.W - M - 28 - w);
+  else X = Math.max(X, M + 28 + w);
+  const Y = Math.max(M + 24, Math.min(cin.H - M - 36 * k, ly));
+  callout(c, x, y, r, X, Y, label, '', a, color, k);
+  if (!sub || a <= 0.01) return;
+  // the sub-line on its own soft plate, under the label box (same geometry as hud.ts callout)
+  mono(c, Math.round(13 * k), 500);
+  const tw = c.measureText(label).width;
+  const pd = 8 * k;
+  const bx = X > x ? X + 28 : X - 28 - tw - pd * 2;
+  mono(c, Math.round(11 * k), 500);
+  const sw = c.measureText(sub).width;
+  c.save();
+  c.globalAlpha = a;
+  c.fillStyle = 'rgba(22,14,26,0.62)';
+  c.beginPath();
+  c.roundRect(bx, Y + 10 * k, sw + pd * 2, 18 * k, 3 * k);
+  c.fill();
+  c.fillStyle = '#F6EEF2';
+  c.fillText(sub, bx + pd, Y + 23.5 * k);
+  c.restore();
+}
+
+// ---------------------------------------------------------------- section
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  async setup(ctx) {
+    world = await chorusWorld(ctx.cin);
+    states.set(ctx.id, buildState(ctx));
+  },
+  samples: (ctx, t) => {
+    const S = states.get(ctx.id);
+    if (!S) return 8;
+    const sp = spanAt(S, t);
+    return sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' ? 12 : 10;
+  },
+  shutter: (ctx, t) => {
+    const S = states.get(ctx.id);
+    if (!S) return 0.5;
+    const sp = spanAt(S, t);
+    if (sp.shot === 'aisle' && t < sp.t0 + 1.6) return 0.3;
+    if (sp.shot === 'tag') return 0.25;
+    return 0.45;
+  },
+  update(ctx, sub: SubFrame) {
+    const W = world;
+    const S = states.get(ctx.id);
+    if (!W || !S) return;
+    const t = sub.t;
+    const T = S.T;
+    // the shot is chosen by the FRAME's time: a cut inside a frame's shutter must not blend two shots
+    const sp = spanAt(S, sub.frameT);
+    if (W.root.parent !== ctx.group) ctx.group.add(W.root);
+    ctx.cin.scene.background = new THREE.Color(0x0b0a0e);
+
+    // ---- the aisle
+    const close = sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' || sp.shot === 'frost';
+    W.aisle.update({ t, mode: 0, light: 1, reflect: !close, doors: doorsFor(S, sp, t) });
+
+    // ---- the tower
+    const rim = V3(1, 0.35, 0.15);
+    W.tower.pose(t, { lands: S.lands, cherryAt: S.cherryAt, drop: 5.5, fall: FALL, dripAfter: 0.6, dripDur: 6, rimDir: rim });
+    // ---- the counter: melted (left) and frozen (right)
+    const bowlOn = T.v === 0 && sp.shot === 'frozen';
+    W.bowl.set({ pos: bowlPos(W, ctx.cin.portrait, 0), scale: BOWL_S, level: 0.75, lump: 0.3, rotY: 0.5, t, visible: bowlOn });
+    W.frozenBowl.set({ pos: bowlPos(W, ctx.cin.portrait, 1), scale: BOWL_S, frozen: 1, lump: 1, rotY: 2.0, t, visible: bowlOn });
+    W.table.visible = bowlOn;
+
+    // ---- the tag beside the tower (front until it flips on "get")
+    const flip = smooth(seg(t, T.get6, T.get6 + FLIP_DUR));
+    const tagOn = T.v === 0 ? t >= T.you5 - 0.4 : true;
+    W.tag.pose({
+      pos: W.tagPivot,
+      scale: 0.2,
+      yaw: -Math.PI / 2,
+      swing: T.v === 0 ? swing(t, T.you5, { amp: 0.9, freq: 0.9, damp: 0.34 }) + 0.12 * hit(t, S.cherryAt, 0.25) * Math.sin((t - S.cherryAt) * 14) : 0.02 * Math.sin(t * 1.3),
+      flip: T.v === 0 ? flip : 1,
+      glow: 0.2 * hit(t, T.get6 + FLIP_DUR, 0.3),
+      visible: tagOn,
+    });
+    W.noStamps.forEach((s, k) => s.pose(t, T.v === 0 ? T.no[k] + STAMP_AFTER : -1, { alpha: T.v === 0 ? 1 - flip : 0 }));
+
+    // ---- the aliens' guesses (MISS): float in, hit the glass, bounce back out
+    const missOn = T.v === 0 && sp.shot === 'miss';
+    W.jet.group.visible = missOn;
+    W.fat.group.visible = missOn;
+    if (missOn) {
+      const R = 0.26;
+      const glassX = AISLE_W / 2 - R - 0.03;
+      const flight = (b: typeof W.jet, z: number, y: number, tHit: number, seed: number) => {
+        const a = tHit - 0.75;
+        const kIn = smooth(seg(t, a, tHit));
+        const out = t > tHit ? 1 - Math.exp(-(t - tHit) / 0.35) : 0;
+        const x = lerp(-0.4, glassX, kIn) - 0.55 * out;
+        const sq = t > tHit ? 1 - 0.18 * Math.exp(-(t - tHit) / 0.06) * Math.cos((t - tHit) * 50) : 1;
+        b.group.position.set(x, y + 0.03 * Math.sin(t * 2.1 + seed) + 0.06 * out, z + 0.1 * out);
+        b.group.scale.set(R * sq, R / Math.sqrt(sq), R / Math.sqrt(sq));
+        b.group.rotation.set(0.1 * Math.sin(t + seed), -0.9 + 0.3 * out, 0);
+        b.update(t, b.kind === 'jetfuel' ? { grow: 1, pour: 1, wobble: 0.3 + hit(t, tHit, 0.2) } : { grow: 1, honey: 1, salt: 1, wobble: 0.3 + hit(t, tHit, 0.2) });
+      };
+      flight(W.jet, doorZ(MISS_DOORS[0]), 1.5, T.saw + HIT_AFTER, 1);
+      flight(W.fat, doorZ(MISS_DOORS[1]) - 0.1, 1.2, T.coming + HIT_AFTER, 2);
+    }
+
+    // ---- ch3's AI scoop (hidden in ch1, ch2)
+    const ai = T.v === 2;
+    W.aiCone.group.visible = ai;
+    W.aiScoop.group.visible = ai;
+    W.aiPlinth.group.visible = ai;
+    W.aiTag.group.visible = ai;
+    if (ai) {
+      W.aiScoop.set({ pos: W.aiAt.clone().add(V3(0, -0.05 * TOWER_S, 0)), scale: TOWER_S, rotY: 0.8, glow: 1, drip: 0.6, rimDir: rim, time: t });
+      W.aiTag.pose({ pos: W.aiTagPivot, scale: 0.2, yaw: -Math.PI / 2, swing: 0.02 * Math.sin(t * 1.1) });
+    }
+
+    // ---- light rig: a soft box key from the upper left, pink and mint gel rims from inside the cabinet
+    W.key.intensity = 0;
+    W.rimA.intensity = 0;
+    W.rimB.intensity = 0;
+    W.fill.intensity = 0;
+    const hero = (tgt: THREE.Vector3, k = 1) => {
+      aimArea(W.key, tgt.clone().add(V3(-0.55, 0.42, -0.4)), tgt);
+      W.key.intensity = LIGHT.key * k;
+      aimSpot(W.rimA, tgt.clone().add(V3(0.4, 0.3, 0.32)), tgt, LIGHT.rim, 0.45);
+      aimSpot(W.rimB, tgt.clone().add(V3(0.4, 0.25, -0.34)), tgt, LIGHT.rim, 0.45);
+      W.fill.position.copy(tgt.clone().add(V3(-0.6, -0.15, 0.25)));
+      W.fill.intensity = LIGHT.fill;
+    };
+    switch (sp.shot) {
+      case 'beauty':
+      case 'stack':
+        hero(towerPt(W, 0.1));
+        break;
+      case 'tag':
+        hero(mix3(tagCentre(W), towerPt(W, 0.12), 0.5));
+        break;
+      case 'frozen':
+        // white ceramic: half the key
+        hero(mix3(W.bowlAt, W.frozenAt, 0.5).add(V3(0, 0.03, 0)), 0.28);
+        break;
+      case 'miss':
+        hero(V3(AISLE_W / 2 - 0.3, 1.2, doorZ(MISS_DOORS[0]) - 0.4));
+        break;
+      default:
+        break;
+    }
+
+    // ---- camera
+    const cam = camFor(ctx, S, sp, t);
+    ctx.cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap, roll: cam.roll ?? 0 });
+
+    // ---- grade
+    const G = ctx.cin.grade;
+    G.exposure = GRADE.exposure;
+    G.bloom = GRADE.bloom;
+    G.halation = GRADE.halation;
+    G.vignette = GRADE.vignette;
+    G.grain = GRADE.grain;
+    G.saturation = GRADE.saturation;
+    G.contrast = GRADE.contrast;
+    if (sp.shot === 'aisle') {
+      G.flash = 0.25 * hit(t, T.eIce8, 0.22);
+      G.flashColor = [1, 0.96, 0.98];
+    }
+    if (sp.shot === 'open') G.flash = 0.12 * hit(t, T.ice1, 0.2);
+  },
+  hud(ctx, t) {
+    const S = states.get(ctx.id);
+    if (!S || !world) return;
+    const W = world;
+    const T = S.T;
+    const sp = spanAt(S, t);
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    frameMarks(c, cin.W, cin.H, 0.4);
+    mono(c, 11, 500);
+    c.save();
+    c.shadowColor = 'rgba(10,6,12,0.6)';
+    c.shadowBlur = 6;
+    c.fillStyle = 'rgba(246,238,242,0.62)';
+    c.fillText(SHARED.slate, 64, 66);
+    c.fillText(CHORUS.chapter[T.v], 64, 84);
+    c.restore();
+    const k = P ? 1.65 : 1.35;
+    if (sp.shot === 'miss' && T.v === 0) {
+      const a1 = seg(t, T.nobody + 0.1, T.nobody + 0.3);
+      const j = cin.project(W.jet.group.position);
+      const f = cin.project(W.fat.group.position);
+      if (j.visible) safeCallout(cin, j.x, j.y, P ? 70 : 60, j.x - (P ? 40 : 120), j.y - (P ? 230 : 170), CHORUS.miss.jet, CHORUS.miss.jetSub, a1, IC.pinkDeep, k);
+      const a2 = seg(t, T.saw + 0.1, T.saw + 0.3);
+      if (f.visible) safeCallout(cin, f.x, f.y, P ? 70 : 60, f.x - (P ? 40 : 140), f.y + (P ? 230 : 160), CHORUS.miss.fat, CHORUS.miss.fatSub, a2, IC.mintDeep, k);
+      verdict(cin, P ? cin.W / 2 : cin.W - 120, P ? 210 : 150, 'hard', t, T.coming + HARD_AFTER, { align: P ? 'center' : 'right', scale: P ? 1.6 : 1.3, sub: CHORUS.hard1.sub, subInk: '#F6EEF2' });
+    }
+    if (sp.shot === 'frozen' && T.v === 0) {
+      const b = cin.project(bowlPos(W, P, 0).add(V3(0, 0.03, 0)));
+      const z = cin.project(bowlPos(W, P, 1).add(V3(0, 0.05, 0)));
+      const a1 = seg(t, T.and4 + 0.05, T.and4 + 0.25);
+      const a2 = seg(t, T.frozen + 0.05, T.frozen + 0.25);
+      if (b.visible) safeCallout(cin, b.x, b.y, P ? 70 : 90, P ? b.x + 30 : b.x - 90, b.y - (P ? 420 : 250), CHORUS.melted.label, CHORUS.melted.sub, a1, IC.pinkDeep, k);
+      if (z.visible) safeCallout(cin, z.x, z.y, P ? 70 : 90, P ? z.x - 30 : z.x - 160, z.y - (P ? 250 : 250), CHORUS.frozen.label, CHORUS.frozen.sub, a2, IC.mintDeep, k);
+    }
+  },
+  lyrics(ctx, t) {
+    const S = states.get(ctx.id);
+    if (!S) return undefined;
+    const sp = spanAt(S, t);
+    const P = ctx.cin.portrait;
+    const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
+    switch (sp.shot) {
+      case 'frost':
+        return { mode: 'quiet', place: P ? 0.9 : 0.9, theme: 'night', pulse };
+      default:
+        return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+    }
   },
 };
 export default section;
