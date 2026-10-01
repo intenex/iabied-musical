@@ -47,9 +47,9 @@ Smallpox-god laughing, "I infect 'em and they die"
 I said "For now." The trick's the brain behind their eyes.
 
 [Pre-Chorus: Choir, THE OTHER GODS, mocking]
-"You can't think your way to orbit!"
-(Said the redwood-god)
-"Bodies don't make rocket fuel!"
+"You can't out-think a tiger!"
+(Said the tiger-god)
+"Brains won't take you to the moon!"
 (Said the redwood-god)
 "Brains ain't never won a thing!"
 (Said the bacteria-god)
@@ -161,3 +161,8 @@ The song mostly worked: the parable, hook, chorus, genre and structure stay. The
 
 **Facts checked against the book (Ch. 1):** chips switch billions of times a second; unusually fast neurons spike about 100 times a second; allowing 1,000 operations per spike still gives at least 10,000×; at that speed humans would seem to speak about one word an hour; generative art drew impossible hands in 2021 and draws them fine now. No outside facts were added.
 
+
+### Follow-up (user note, 2026-09-30)
+| was | now | why |
+|---|---|---|
+| *"You can't think your way to orbit!" (Said the redwood-god) / "Bodies don't make rocket fuel!" (Said the redwood-god)* | *"You can't out-think a tiger!" (Said the tiger-god) / "Brains won't take you to the moon!" (Said the redwood-god)* | The redwood-god no longer speaks twice in a row. "Orbit" and "rocket fuel" needed the book's context; the moon line is plain and sets up the chorus's *Walked on the moon with no rocket in their blood*. Each objection now comes from a different god, and every one is a brain-versus-body jab the chorus answers. |
