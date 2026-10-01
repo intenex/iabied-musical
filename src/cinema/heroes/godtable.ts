@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { buildEarth, SDF_RANGE } from './planet.ts';
 import { text3d, whenSynced, type Text3D } from '../kit/text3d.ts';
@@ -134,7 +135,8 @@ import { buildMaskGeometry, MASK_DEFS, type MaskDef } from '../songs/andyet/sect
  *                       turned toward plateFace[seat] (a world point, e.g. the camera) or the centre
  *   apeSeat [0]         the little candle at the ape's seat
  *   newChair [0]        0..1: the eighth chair slides in from the dark (1 = in place)
- *   newChairGlow [newChair]  its edge light
+ *   newChairGlow [newChair]  its edge light (black glass; only its rounded edges glow, so a figure
+ *                       seated in it separates from the back)
  *   lights              up to 4 extra point lights [{ pos, color, power, range }] (e.g. the new
  *                       player's blue light, a fire on a square)
  *   shadows             up to 12 soft contact shadows on the board [{ x, z, r, k? }] (pieces)
@@ -1150,22 +1152,32 @@ function moonMaterial() {
 function lightEdgeMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: { ...RIG, uGlow: { value: 0 } },
-    vertexShader: VERT_W,
+    vertexShader: /* glsl */ `
+      varying vec3 vW; varying vec3 vN; varying vec3 vNo;
+      void main(){
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); vNo = normal;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
     fragmentShader: /* glsl */ `
       uniform float uGlow;
-      varying vec3 vW; varying vec3 vN; varying vec3 vO;
+      varying vec3 vW; varying vec3 vN; varying vec3 vNo;
       ${NOISE}
       ${RIG_GLSL}
       void main(){
         vec3 n = normalize(vN);
         vec3 v = normalize(cameraPosition - vW);
-        vec3 dif, spec; rigShade(vW, n, v, 120.0, dif, spec);
-        // black glass with a Cherenkov edge (the new player's chair)
-        vec3 col = vec3(0.004, 0.005, 0.008) * dif * 4.0 + spec * 1.2;
-        float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 4.0);
-        vec3 a = abs(vO);
-        float e = smoothstep(0.88, 0.99, max(max(a.x / 0.5, a.y / 0.5), a.z / 0.5));
-        col += vec3(0.24, 0.48, 1.0) * uGlow * (rim * 0.6 + 0.08);
+        vec3 dif, spec; rigShade(vW, n, v, 160.0, dif, spec);
+        // the new player's chair: black glass, nearly no fill; its rounded edges (the bevels, where the
+        // object-space normal leaves the box axes) catch a thin Cherenkov line, so it reads as a cut,
+        // carved shape and the figure of light separates from it
+        vec3 no = abs(normalize(vNo));
+        float axisK = max(max(no.x, no.y), no.z);
+        float edge = 1.0 - smoothstep(0.78, 0.99, axisK);
+        vec3 col = vec3(0.0025, 0.003, 0.005) * dif * 3.0 + spec * 1.4;
+        float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 5.0);
+        vec3 cher = vec3(0.24, 0.48, 1.0);
+        col += cher * uGlow * (edge * (0.75 + 0.9 * rim + 0.45 * pow(max(dot(n, v), 0.0), 2.0)) + rim * 0.1 * (1.0 - edge));
         gl_FragColor = vec4(rigFog(col, vW), 1.0);
       }`,
   });
@@ -1737,18 +1749,21 @@ export class GodTable {
       this.root.add(group);
       this.stands.set(id, { group, flap, text: stxt, mat: smat });
     }
-    // the eighth chair: black glass with a Cherenkov edge
+    // the eighth chair: black glass, its rounded edges lit in Cherenkov (a framed back with a raised panel, a crest rail)
     this.newChairMat = lightEdgeMaterial();
     this.newChair = new THREE.Group();
     const parts: THREE.BufferGeometry[] = [];
-    const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
-      const b = new THREE.BoxGeometry(w, h, d);
+    const box = (w: number, h: number, d: number, x: number, y: number, z: number, r = 0.03) => {
+      const b = new RoundedBoxGeometry(w, h, d, 3, r);
+      b.deleteAttribute('uv');
       b.translate(x, y, z);
-      parts.push(b);
+      parts.push(b.index ? b.toNonIndexed() : b);
     };
     box(0.9, 0.08, 0.8, 0, 0.72, 0);
-    box(0.9, 1.6, 0.08, 0, 1.5, -0.38);
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.06, 0.72, 0.06, sx * 0.4, 0.36, sz * 0.34);
+    box(0.9, 1.56, 0.12, 0, 1.48, -0.39, 0.055);
+    box(0.6, 1.12, 0.05, 0, 1.44, -0.32, 0.024);
+    box(1.0, 0.13, 0.15, 0, 2.3, -0.39, 0.06);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.06, 0.72, 0.06, sx * 0.4, 0.36, sz * 0.34, 0.02);
     this.newChair.add(new THREE.Mesh(mergeGeometries(parts)!, this.newChairMat));
     this.newChair.visible = false;
     this.root.add(this.newChair);
