@@ -1,0 +1,1115 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { Sculpt, meshSculpt, sphere, ellipsoid, cone, chain, vnoise3, type SDF, type V3 } from './pieces-sculpt.ts';
+import { applyIcEnv, normalMapFrom } from './ic-musicbox.ts';
+import { IC } from '../songs/icecream/palette.ts';
+
+/**
+ * THE SAUCER, THE ALIENS, THE SCOPE AND THE PREDICTION BUBBLES (No. 05 "Ice
+ * Cream"; builder B). Verse 1's orbiting observers, shot as a candy-chrome
+ * toy commercial:
+ *   - a polished chrome Y2K saucer (lathe-turned hull, a candy-jelly rim with
+ *     a ring of pink / mint / butter lamps, a glass bubble canopy, a jelly
+ *     belly dome with a beam emitter);
+ *   - two designer vinyl-toy aliens (articulated like real toys, translucent
+ *     candy vinyl, glossy black almond eyes): the NAIVE one, small and mint,
+ *     with antennae; the SMART one, lilac, with a big clear cranium and a
+ *     candy-pink brain inside (smarter, not dumber: the book's careful alien);
+ *   - a brass scope on the deck between them;
+ *   - the scope's iris view (a camera-attached iris mask with a brass bezel,
+ *     and its HUD reticle);
+ *   - the prediction thought-bubbles: glossy iridescent bubbles holding the
+ *     naive guess (jet fuel poured neat into a rocks glass) and the smart
+ *     guess (raw bear fat drenched in honey under falling salt flakes).
+ *
+ * ---------------------------------------------------------------- API
+ *   const s = new Saucer();  group.add(s.group);  s.setEnv(env)   // origin: hull centre; +y up; nose +z
+ *     s.update(t, { lamps?: 0..1, beam?: 0..1, chase?: number (lamp chase phase), wobble?: 0..1 })
+ *     s.naive / s.smart              the two ToyAliens (already seated in the canopy)
+ *     s.scope                         the brass scope group (eyepiece toward the naive alien)
+ *     s.anchor('canopy' | 'scopeEye' | 'naiveHead' | 'smartHead' | 'belly' | 'rim', out?)  world points
+ *     Saucer.R                        hull radius (2.0 units); canopy radius s.canopyR
+ *
+ *   const a = new ToyAlien('naive' | 'smart');  a.setEnv(env)   // origin: between the feet; faces +z
+ *     a.pose({ lean, headYaw, headPitch, headTilt, armL: [pitch, yaw], armR: [pitch, yaw],
+ *              bob, blink: 0..1, brain: 0..1 (smart: the brain lights), t })
+ *     a.headPoint(out?)  world centre of the head (thought bubbles grow from just above it)
+ *
+ *   const iris = new ScopeIris();  scene.add(iris.group)
+ *     iris.place(camera, { open: 0..1, radius?: fraction of the frame's short side, ring?: 0..1 })
+ *       (call after cin.shot(...) in update: it parents nothing, it just sits on the lens)
+ *   drawScopeHUD(c, cx, cy, r, t, { label, sub, zoom, a })   the reticle and readouts (design units)
+ *
+ *   const b = new PredictionBubble('jetfuel' | 'bearfat', { card?: [line1, line2] });  b.setEnv(env)
+ *     b.group (origin = bubble centre; radius 1, scale it); b.trail (the little bubbles: place
+ *       from the head to the bubble with b.setTrail(from, to))
+ *     b.update(t, { grow: 0..1, pour?: 0..1, honey?: 0..1, salt?: 0..1, pop?: 0..1, spin?, wobble? })
+ *       grow: the bubble inflates (with a wobble); pop: bursts into droplets and the contents drop out
+ *       jetfuel: pour = the can tips and pours, the glass fills (1 = full, can upright again)
+ *       bearfat: honey = the drizzle runs and sheets over the fat; salt = flakes fall and settle
+ *     For a finished bubble (ch1's "Nobody saw it coming"): update(t, { grow: 1, pour: 1 }) or
+ *       { grow: 1, honey: 1, salt: 1 }.
+ */
+
+// ================================================================ materials
+const phys = (o: THREE.MeshPhysicalMaterialParameters & { envK?: number }) => {
+  const { envK, ...rest } = o;
+  const m = new THREE.MeshPhysicalMaterial(rest);
+  m.userData.envK = envK ?? 1;
+  return m;
+};
+/**
+ * Clear glass / soap film that only ADDS its reflections (and iridescence) over
+ * whatever is behind it. Unlike transmission, everything inside stays visible
+ * (three's transmission pass skips transmissive and transparent objects behind
+ * a transmissive one), so canopies and bubbles can hold translucent things.
+ */
+export function addGlass(o: { iridescence?: number; envK?: number; tint?: THREE.ColorRepresentation } = {}) {
+  const m = phys({
+    color: 0x000000,
+    metalness: 0,
+    roughness: 0.02,
+    clearcoat: 1,
+    clearcoatRoughness: 0.0,
+    iridescence: o.iridescence ?? 0,
+    iridescenceIOR: 1.3,
+    iridescenceThicknessRange: [240, 680],
+    specularColor: new THREE.Color(o.tint ?? 0xffffff),
+    envK: o.envK ?? 1.4,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.FrontSide,
+  });
+  return m;
+}
+
+/**
+ * Candy vinyl that reads translucent without transmission: a deep body colour,
+ * a wet clearcoat, and light that seems to glow through the thin edges (an
+ * inverse-fresnel emission in the attenuation colour) plus a soft wrap.
+ */
+export function jellyVinyl(color: THREE.ColorRepresentation, glowColor: THREE.ColorRepresentation, o: { glow?: number; envK?: number; vertexColors?: boolean } = {}) {
+  const m = phys({ color, vertexColors: o.vertexColors ?? false, roughness: 0.26, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 0.5, sheenColor: new THREE.Color(glowColor).lerp(new THREE.Color('#ffffff'), 0.5), sheenRoughness: 0.3, envK: o.envK ?? 0.9 });
+  const glow = new THREE.Color(glowColor);
+  const k = o.glow ?? 0.55;
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uJelly = { value: glow.multiplyScalar(k) };
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uJelly;')
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        {
+          float ndv = abs(dot(normalize(normal), normalize(vViewPosition)));
+          // thin edges let light through; the core is denser
+          totalEmissiveRadiance += uJelly * (pow(1.0 - ndv, 2.2) * 0.9 + 0.12);
+        }`,
+      );
+  };
+  return m;
+}
+
+const hashN = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const smooth = (x: number) => {
+  const u = clamp01(x);
+  return u * u * (3 - 2 * u);
+};
+
+function bakeAO(g: THREE.BufferGeometry, col: THREE.Color, dark: THREE.Color, k = 1) {
+  const A = g.getAttribute('ao') as THREE.BufferAttribute;
+  const n = (g.getAttribute('position') as THREE.BufferAttribute).count;
+  const C = new Float32Array(n * 3);
+  const c = new THREE.Color();
+  for (let i = 0; i < n; i++) {
+    c.copy(col).lerp(dark, clamp01((1 - (A ? A.getX(i) : 1)) * k));
+    C[i * 3] = c.r;
+    C[i * 3 + 1] = c.g;
+    C[i * 3 + 2] = c.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3));
+}
+
+// ================================================================ the aliens
+export type AlienKind = 'naive' | 'smart';
+export interface AlienPose {
+  lean: number;
+  headYaw: number;
+  headPitch: number;
+  headTilt: number;
+  armL: [number, number];
+  armR: [number, number];
+  bob: number;
+  blink: number;
+  brain: number;
+  t: number;
+}
+
+const ALIEN_CACHE = new Map<string, THREE.BufferGeometry>();
+function sculptOnce(key: string, build: () => THREE.BufferGeometry) {
+  let g = ALIEN_CACHE.get(key);
+  if (!g) ALIEN_CACHE.set(key, (g = build()));
+  return g;
+}
+const mesh = (S: Sculpt, cell: number, ao = 0.01) => meshSculpt(S, cell, 1, { aoScale: ao }).geometry;
+
+/**
+ * A designer vinyl toy alien, articulated at the neck, shoulders and hips like
+ * the real thing (rigid parts, seams), in translucent candy vinyl with a wet
+ * clearcoat; glossy black eyes. Origin between the feet, facing +z.
+ */
+export class ToyAlien {
+  readonly group = new THREE.Group();
+  readonly hips = new THREE.Group();
+  readonly torso = new THREE.Group();
+  readonly head = new THREE.Group();
+  readonly armL = new THREE.Group();
+  readonly armR = new THREE.Group();
+  readonly lids: THREE.Mesh[] = [];
+  private brainMat: THREE.MeshPhysicalMaterial | null = null;
+  readonly headR: number;
+  readonly headY: number;
+  constructor(readonly kind: AlienKind) {
+    const smart = kind === 'smart';
+    const col = new THREE.Color(smart ? IC.lilac : IC.mint);
+    const deep = new THREE.Color(smart ? '#7B58C9' : IC.mintDeep);
+    const vinyl = jellyVinyl(0xffffff, col.clone().lerp(deep, 0.25), { vertexColors: true, glow: 0.5 });
+    const eyeMat = phys({ color: 0x050307, roughness: 0.04, clearcoat: 1, clearcoatRoughness: 0.02, envK: 1.4 });
+    // sizes
+    const headR = smart ? 0.25 : 0.19;
+    const headY = smart ? 0.52 : 0.47;
+    this.headR = headR;
+    this.headY = headY;
+    const s = smart ? 1.04 : 1;
+    // ---- legs (fixed to hips), torso
+    const legs = sculptOnce(kind + ':legs', () => {
+      const S = new Sculpt();
+      for (const x of [-0.048, 0.048]) {
+        S.add(chain([[x, 0.15, 0], [x * 1.08, 0.08, 0.005], [x * 1.1, 0.035, 0.01]], [0.034, 0.03, 0.028]), 0, 0.01);
+        S.add(ellipsoid([x * 1.1, 0.022, 0.025], [0.036, 0.022, 0.052]), 0, 0.02);
+      }
+      S.bounds([-0.11, -0.01, -0.06], [0.11, 0.2, 0.1]);
+      const g = mesh(S, 0.0035, 0.006);
+      bakeAO(g, col, deep, 1.4);
+      return g;
+    });
+    this.group.add(this.hips);
+    this.hips.position.y = 0.15;
+    const legM = new THREE.Mesh(legs, vinyl);
+    legM.position.y = -0.15;
+    this.hips.add(legM);
+    this.hips.add(this.torso);
+    const torsoG = sculptOnce(kind + ':torso', () => {
+      const S = new Sculpt();
+      S.add(ellipsoid([0, 0.045, 0.008], [0.088 * s, 0.075, 0.078]), 0, 0.02);
+      S.add(cone([0, 0.03, 0], [0, 0.15, 0], 0.08 * s, 0.055), 0, 0.03);
+      S.add(sphere([0, 0.17, 0], 0.035), 0, 0.02);
+      // a belly button and a seam at the waist (toy details)
+      S.sub(sphere([0, 0.035, 0.088], 0.008), 0.004);
+      S.bounds([-0.12, -0.05, -0.1], [0.12, 0.22, 0.12]);
+      const g = mesh(S, 0.0032, 0.008);
+      bakeAO(g, col, deep, 1.3);
+      return g;
+    });
+    this.torso.add(new THREE.Mesh(torsoG, vinyl));
+    // ---- arms (pivot at the shoulder; hang down -y, hands slightly forward)
+    const armG = sculptOnce(kind + ':arm', () => {
+      const S = new Sculpt();
+      S.add(chain([[0, 0, 0], [0.012, -0.07, 0.01], [0.016, -0.135, 0.022]], [0.022, 0.019, 0.017]), 0, 0.01);
+      S.add(sphere([0.018, -0.155, 0.026], 0.027), 0, 0.012);
+      // three stubby fingers and a thumb
+      for (let k = 0; k < 3; k++) S.add(cone([0.018, -0.165, 0.026], [0.006 + k * 0.016, -0.2, 0.034 + (k === 1 ? 0.006 : 0)], 0.011, 0.008), 0, 0.006);
+      S.add(cone([0.018, -0.15, 0.04], [0.004, -0.165, 0.065], 0.01, 0.008), 0, 0.006);
+      S.bounds([-0.05, -0.23, -0.04], [0.07, 0.04, 0.09]);
+      const g = mesh(S, 0.0028, 0.006);
+      bakeAO(g, col, deep, 1.4);
+      return g;
+    });
+    for (const [grp, side] of [
+      [this.armL, -1],
+      [this.armR, 1],
+    ] as const) {
+      grp.position.set(side * 0.07 * s, 0.13, 0.0);
+      const m = new THREE.Mesh(armG, vinyl);
+      m.scale.x = side;
+      grp.add(m);
+      this.torso.add(grp);
+    }
+    // ---- head (pivot at the neck)
+    this.head.position.y = 0.19;
+    this.torso.add(this.head);
+    const hy = headY - 0.15 - 0.19;
+    if (!smart) {
+      const headG = sculptOnce('naive:head', () => {
+        const S = new Sculpt();
+        S.add(ellipsoid([0, hy, 0], [headR, headR * 0.9, headR * 0.92]), 0, 0.02);
+        S.add(ellipsoid([0, hy - 0.085, 0.04], [headR * 0.62, headR * 0.45, headR * 0.6]), 0, 0.05);
+        // antennae with balls
+        for (const x of [-1, 1]) {
+          S.add(chain([[x * 0.05, hy + 0.14, -0.01], [x * 0.085, hy + 0.23, -0.025], [x * 0.115, hy + 0.3, -0.03]], [0.011, 0.008, 0.007]), 0, 0.012);
+          S.add(sphere([x * 0.118, hy + 0.315, -0.03], 0.026), 0, 0.008);
+        }
+        // a small smile
+        S.sub(chain([[-0.035, hy - 0.08, 0.16], [0, hy - 0.095, 0.168], [0.035, hy - 0.08, 0.16]], [0.006, 0.007, 0.006]), 0.004);
+        S.bounds([-0.24, hy - 0.22, -0.22], [0.24, hy + 0.36, 0.24]);
+        const g = mesh(S, 0.0034, 0.01);
+        bakeAO(g, col, deep, 1.3);
+        return g;
+      });
+      this.head.add(new THREE.Mesh(headG, vinyl));
+    } else {
+      // the smart one: a lilac face and jaw, a clear dome cranium over a candy-pink brain
+      const faceG = sculptOnce('smart:face', () => {
+        const S = new Sculpt();
+        S.add(ellipsoid([0, hy - 0.04, 0.01], [headR * 0.92, headR * 0.62, headR * 0.86]), 0, 0.02);
+        S.add(ellipsoid([0, hy - 0.11, 0.05], [headR * 0.55, headR * 0.36, headR * 0.55]), 0, 0.05);
+        // a rim where the dome seats (a toy's seam ring)
+        S.add(chain([[-headR * 0.9, hy + 0.02, 0], [0, hy + 0.02, headR * 0.86], [headR * 0.9, hy + 0.02, 0], [0, hy + 0.02, -headR * 0.86], [-headR * 0.9, hy + 0.02, 0]], [0.012, 0.012, 0.012, 0.012, 0.012]), 0, 0.006);
+        S.sub(chain([[-0.035, hy - 0.12, headR * 0.86 * 0.98], [0, hy - 0.128, headR * 0.86], [0.035, hy - 0.12, headR * 0.86 * 0.98]], [0.005, 0.006, 0.005]), 0.004);
+        S.bounds([-0.3, hy - 0.26, -0.28], [0.3, hy + 0.06, 0.3]);
+        const g = mesh(S, 0.0036, 0.01);
+        bakeAO(g, col, deep, 1.3);
+        return g;
+      });
+      this.head.add(new THREE.Mesh(faceG, vinyl));
+      const brainG = sculptOnce('smart:brain', () => {
+        const S = new Sculpt();
+        const r = headR * 0.76;
+        const b = ellipsoid([0, hy + 0.06, 0], [r, r * 0.78, r * 1.05]);
+        const folds: SDF = Object.assign(
+          (x: number, y: number, z: number) => {
+            // sulci: ridged noise, and the fissure down the middle
+            const n = Math.abs(vnoise3(x * 34, y * 34, z * 34) - 0.5) * 2;
+            const fiss = Math.exp(-(x * x) / 0.00008) * 0.012;
+            return b(x, y, z) + (1 - n) * 0.006 + fiss;
+          },
+          { bb: b.bb },
+        );
+        S.add(folds, 0, 0.01);
+        S.bounds([-0.21, hy - 0.12, -0.23], [0.21, hy + 0.22, 0.23]);
+        const g = mesh(S, 0.003, 0.006);
+        bakeAO(g, new THREE.Color('#FF9CC8'), new THREE.Color('#B8306E'), 2.2);
+        return g;
+      });
+      this.brainMat = phys({ vertexColors: true, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.15, emissive: new THREE.Color(IC.pink), emissiveIntensity: 0, envK: 0.8 });
+      this.head.add(new THREE.Mesh(brainG, this.brainMat));
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(headR * 0.96, 64, 32, 0, Math.PI * 2, 0, Math.PI * 0.56),
+        addGlass({ iridescence: 0.3, envK: 1.6 }),
+      );
+      dome.position.y = hy + 0.02;
+      dome.scale.set(1, 1.08, 0.94);
+      this.head.add(dome);
+    }
+    // ---- eyes: big glossy almonds (narrower and keener on the smart one)
+    const eyeG = new THREE.SphereGeometry(1, 32, 20);
+    for (const side of [-1, 1]) {
+      const e = new THREE.Mesh(eyeG, eyeMat);
+      const ex = smart ? 0.085 : 0.075;
+      const ey = smart ? hy - 0.05 : hy - 0.005;
+      const ez = smart ? headR * 0.74 : headR * 0.8;
+      e.position.set(side * ex, ey, ez);
+      e.scale.set(smart ? 0.058 : 0.052, smart ? 0.05 : 0.07, 0.03);
+      e.rotation.set(-0.15, side * 0.38, side * (smart ? -0.5 : -0.62));
+      this.head.add(e);
+      // a lid (vinyl) that drops over the eye to blink
+      const lid = new THREE.Mesh(eyeG, vinyl);
+      lid.position.copy(e.position).add(new THREE.Vector3(0, 0, 0.004));
+      lid.rotation.copy(e.rotation);
+      lid.scale.set(e.scale.x * 1.08, 0.001, e.scale.z * 1.25);
+      this.head.add(lid);
+      this.lids.push(lid);
+    }
+    this.group.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+      }
+    });
+  }
+  setEnv(env: THREE.Texture, k = 1) {
+    applyIcEnv(this.group, env, k);
+  }
+  pose(p: Partial<AlienPose>) {
+    const t = p.t ?? 0;
+    this.hips.position.y = 0.15 + (p.bob ?? 0) * 0.012;
+    this.torso.rotation.x = (p.lean ?? 0) * 0.6;
+    this.head.rotation.set((p.headPitch ?? 0) + (p.lean ?? 0) * 0.25, p.headYaw ?? 0, p.headTilt ?? 0, 'YXZ');
+    const [lp, ly] = p.armL ?? [0, 0];
+    const [rp, ry] = p.armR ?? [0, 0];
+    this.armL.rotation.set(-lp, 0, -0.12 - ly);
+    this.armR.rotation.set(-rp, 0, 0.12 + ry);
+    const bl = clamp01(p.blink ?? 0);
+    for (const l of this.lids) l.scale.y = 0.001 + bl * (this.kind === 'smart' ? 0.052 : 0.072);
+    if (this.brainMat) this.brainMat.emissiveIntensity = (p.brain ?? 0) * (0.6 + 0.4 * Math.sin(t * 9));
+  }
+  headPoint(out = new THREE.Vector3()) {
+    return this.head.localToWorld(out.set(0, this.headY - 0.15 - 0.19, 0));
+  }
+}
+
+// ================================================================ the saucer
+export class Saucer {
+  static readonly R = 2.0;
+  readonly group = new THREE.Group();
+  readonly hull = new THREE.Group();
+  readonly naive: ToyAlien;
+  readonly smart: ToyAlien;
+  readonly scope = new THREE.Group();
+  readonly canopyR = 0.95;
+  readonly deckY = 0.34;
+  private lamps: THREE.InstancedMesh;
+  private lampCol: THREE.Color[] = [];
+  private beam: THREE.Mesh;
+  private beamMat: THREE.MeshBasicMaterial;
+  private belly: THREE.MeshPhysicalMaterial;
+  private consoleLights: THREE.InstancedMesh;
+  constructor() {
+    this.group.add(this.hull);
+    const chromeN = normalMapFrom(512, 64, (u, v) => 0.5 + 0.08 * Math.sin(u * Math.PI * 2 * 90) * 0.5 + 0.02 * Math.sin(v * 40), 0.6);
+    const chrome = phys({ color: 0xf2f5fa, metalness: 1, roughness: 0.07, normalMap: chromeN, normalScale: new THREE.Vector2(0.15, 0.15), envK: 1.15 });
+    const chromeDark = phys({ color: 0xb9c0cc, metalness: 1, roughness: 0.18, envK: 1 });
+    // ---- hull: a lathe profile (bottom centre → rim → top deck)
+    const R = Saucer.R;
+    const prof: [number, number][] = [
+      [0.0, -0.42],
+      [0.42, -0.4],
+      [0.75, -0.34],
+      [1.2, -0.22],
+      [1.62, -0.11],
+      [1.88, -0.05],
+      [R, 0.0],
+      [R + 0.02, 0.03],
+      [R, 0.07],
+      [1.86, 0.12],
+      [1.5, 0.22],
+      [1.12, 0.3],
+      [this.canopyR + 0.08, 0.34],
+      [this.canopyR + 0.02, 0.35],
+    ];
+    const pts: THREE.Vector2[] = [];
+    // smooth the profile with a Catmull-Rom
+    const curve = new THREE.SplineCurve(prof.map(([x, y]) => new THREE.Vector2(x, y)));
+    for (const p of curve.getPoints(120)) pts.push(p);
+    const hullG = new THREE.LatheGeometry(pts, 160);
+    const hullM = new THREE.Mesh(hullG, chrome);
+    this.hull.add(hullM);
+    // the jelly rim band (candy pink, translucent) with a ring of lamps
+    const rimMat = phys({ color: new THREE.Color(IC.pink), roughness: 0.15, transmission: 0.7, thickness: 0.2, attenuationColor: new THREE.Color(IC.pinkDeep), attenuationDistance: 0.25, clearcoat: 1, clearcoatRoughness: 0.05, emissive: new THREE.Color(IC.pinkDeep), emissiveIntensity: 0.15, envK: 1 });
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(R - 0.02, 0.065, 24, 160), rimMat);
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.03;
+    this.hull.add(rim);
+    const NL = 16;
+    this.lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 20, 12), new THREE.MeshBasicMaterial({ color: 0xffffff }), NL);
+    const lampPal = [IC.pink, IC.mint, IC.butter];
+    const m4 = new THREE.Matrix4();
+    for (let i = 0; i < NL; i++) {
+      const a = (i / NL) * Math.PI * 2;
+      m4.makeTranslation(Math.cos(a) * (R + 0.03), 0.03, Math.sin(a) * (R + 0.03));
+      this.lamps.setMatrixAt(i, m4);
+      this.lampCol.push(new THREE.Color(lampPal[i % 3]));
+      this.lamps.setColorAt(i, this.lampCol[i]);
+    }
+    this.hull.add(this.lamps);
+    // a chrome ring and fins (three small tail fins, Y2K)
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(this.canopyR + 0.05, 0.035, 16, 128), chrome);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = this.deckY + 0.01;
+    this.hull.add(ring);
+    for (const a of [Math.PI, Math.PI * 0.82, Math.PI * 1.18]) {
+      const fs = new THREE.Shape();
+      fs.moveTo(0, 0);
+      fs.quadraticCurveTo(0.35, 0.05, 0.55, 0.32);
+      fs.lineTo(0.62, 0.32);
+      fs.quadraticCurveTo(0.5, 0.02, 0.62, -0.02);
+      fs.lineTo(0, -0.02);
+      const fin = new THREE.Mesh(new THREE.ExtrudeGeometry(fs, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3 }), rimMat);
+      fin.position.set(Math.cos(a) * 1.25, 0.24, Math.sin(a) * 1.25);
+      fin.rotation.y = -a + Math.PI;
+      this.hull.add(fin);
+    }
+    // belly dome (mint jelly) with the beam emitter
+    this.belly = phys({ color: new THREE.Color(IC.mint), roughness: 0.12, transmission: 0.6, thickness: 0.3, attenuationColor: new THREE.Color(IC.mintDeep), attenuationDistance: 0.3, clearcoat: 1, emissive: new THREE.Color(IC.mint), emissiveIntensity: 0.2, envK: 1 });
+    const bellyM = new THREE.Mesh(new THREE.SphereGeometry(0.42, 48, 24, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), this.belly);
+    bellyM.position.y = -0.38;
+    bellyM.scale.y = 0.55;
+    this.hull.add(bellyM);
+    this.beamMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(IC.mint), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 1.4, 6, 48, 1, true), this.beamMat);
+    this.beam.position.y = -0.6 - 3;
+    this.hull.add(this.beam);
+    // ---- deck under the canopy: pink lacquer, a console ring with lights
+    const deck = new THREE.Mesh(new THREE.CircleGeometry(this.canopyR + 0.02, 96), phys({ color: new THREE.Color(IC.pink).multiplyScalar(0.85), roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.08, envK: 0.7 }));
+    deck.rotation.x = -Math.PI / 2;
+    deck.position.y = this.deckY + 0.002;
+    this.hull.add(deck);
+    const consoleG = new THREE.TorusGeometry(this.canopyR - 0.12, 0.06, 12, 96, Math.PI * 1.2);
+    const consoleM = new THREE.Mesh(consoleG, chromeDark);
+    consoleM.rotation.x = Math.PI / 2;
+    consoleM.rotation.z = Math.PI * 0.9;
+    consoleM.position.y = this.deckY + 0.07;
+    this.hull.add(consoleM);
+    const NCL = 28;
+    this.consoleLights = new THREE.InstancedMesh(new THREE.BoxGeometry(0.03, 0.012, 0.03), new THREE.MeshBasicMaterial({ color: 0xffffff }), NCL);
+    for (let i = 0; i < NCL; i++) {
+      const a = Math.PI * 0.9 + (i / (NCL - 1)) * Math.PI * 1.2;
+      const rr = this.canopyR - 0.12;
+      m4.makeTranslation(Math.cos(a) * rr, this.deckY + 0.13, -Math.sin(a) * rr);
+      this.consoleLights.setMatrixAt(i, m4);
+      this.consoleLights.setColorAt(i, new THREE.Color(lampPal[i % 3]).multiplyScalar(1.5));
+    }
+    this.hull.add(this.consoleLights);
+    // ---- the brass scope: a tripod and a telescope tube tilted toward the naive alien's eye
+    const brass = phys({ color: 0xe2b05c, metalness: 1, roughness: 0.2, envK: 1.1 });
+    this.scope.position.set(0.0, this.deckY, 0.12);
+    this.hull.add(this.scope);
+    for (let k = 0; k < 3; k++) {
+      const a = (k / 3) * Math.PI * 2 + 0.3;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.01, 0.34, 8), brass);
+      leg.position.set(Math.cos(a) * 0.07, 0.16, Math.sin(a) * 0.07);
+      leg.lookAt(new THREE.Vector3(0, 0.34, 0).add(this.scope.position).sub(this.scope.position));
+      leg.rotation.x += Math.PI / 2;
+      leg.position.set(Math.cos(a) * 0.06, 0.15, Math.sin(a) * 0.06);
+      leg.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35);
+      this.scope.add(leg);
+    }
+    const tubeG = new THREE.Group();
+    tubeG.position.y = 0.32;
+    tubeG.rotation.set(0.0, 0, 0.0);
+    this.scope.add(tubeG);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.055, 0.42, 32), brass);
+    tube.rotation.z = Math.PI / 2 - 0.5;
+    tubeG.add(tube);
+    const eyepiece = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.07, 24), brass);
+    eyepiece.position.set(-0.2, 0.11, 0);
+    eyepiece.rotation.z = Math.PI / 2 - 0.5;
+    tubeG.add(eyepiece);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.05, 32), phys({ color: 0x223355, metalness: 0.2, roughness: 0.02, clearcoat: 1, iridescence: 0.6, envK: 1.6 }));
+    lens.position.set(0.18, -0.105, 0);
+    lens.rotation.set(0, Math.PI / 2, -0.5 - Math.PI / 2);
+    tubeG.add(lens);
+    this.scope.userData.eye = new THREE.Vector3(-0.23, 0.32 + 0.13, 0);
+    tubeG.rotation.y = Math.PI * 0.1;
+    // ---- the canopy: a glass bubble with a faint Y2K iridescence
+    const canopy = new THREE.Mesh(
+      new THREE.SphereGeometry(this.canopyR, 96, 48, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      addGlass({ iridescence: 0.4, envK: 1.5 }),
+    );
+    canopy.position.y = this.deckY;
+    canopy.renderOrder = 5;
+    canopy.scale.y = 0.92;
+    this.hull.add(canopy);
+    const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.2, 8), chrome);
+    antenna.position.y = this.deckY + this.canopyR * 0.92 + 0.1;
+    this.hull.add(antenna);
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.04, 20, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(IC.pink).multiplyScalar(2.5) }));
+    ball.position.y = this.deckY + this.canopyR * 0.92 + 0.22;
+    this.hull.add(ball);
+    // ---- the aliens: the naive one at the eyepiece (left), the smart one at the right
+    this.naive = new ToyAlien('naive');
+    this.naive.group.position.set(-0.36, this.deckY, 0.12);
+    this.naive.group.rotation.y = Math.PI * 0.42;
+    this.hull.add(this.naive.group);
+    this.smart = new ToyAlien('smart');
+    this.smart.group.position.set(0.4, this.deckY, 0.04);
+    this.smart.group.rotation.y = -Math.PI * 0.32;
+    this.hull.add(this.smart.group);
+    this.hull.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && m !== this.beam) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+      }
+    });
+  }
+  setEnv(env: THREE.Texture, k = 1) {
+    applyIcEnv(this.group, env, k);
+  }
+  update(t: number, o: { lamps?: number; beam?: number; chase?: number; wobble?: number } = {}) {
+    const L = o.lamps ?? 1;
+    const ch = o.chase ?? t * 3;
+    const n = this.lampCol.length;
+    const c = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const k = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.cos(((i / n) * 3 - ch) * Math.PI * 2), 3);
+      c.copy(this.lampCol[i]).multiplyScalar(L * (1.2 + 5 * k));
+      this.lamps.setColorAt(i, c);
+    }
+    if (this.lamps.instanceColor) this.lamps.instanceColor.needsUpdate = true;
+    this.beamMat.opacity = 0.12 * (o.beam ?? 0);
+    this.beam.visible = (o.beam ?? 0) > 0.01;
+    const w = o.wobble ?? 0;
+    this.hull.rotation.set(0.04 * w * Math.sin(t * 1.3), 0, 0.05 * w * Math.sin(t * 1.1 + 1));
+    this.hull.position.y = 0.04 * w * Math.sin(t * 1.7);
+  }
+  anchor(name: 'canopy' | 'scopeEye' | 'naiveHead' | 'smartHead' | 'belly' | 'rim', out = new THREE.Vector3()) {
+    this.group.updateMatrixWorld(true);
+    switch (name) {
+      case 'canopy':
+        return this.hull.localToWorld(out.set(0, this.deckY + 0.35, 0));
+      case 'scopeEye':
+        return this.scope.localToWorld(out.copy(this.scope.userData.eye as THREE.Vector3));
+      case 'naiveHead':
+        return this.naive.headPoint(out);
+      case 'smartHead':
+        return this.smart.headPoint(out);
+      case 'belly':
+        return this.hull.localToWorld(out.set(0, -0.6, 0));
+      case 'rim':
+        return this.hull.localToWorld(out.set(Saucer.R, 0.03, 0));
+    }
+  }
+}
+
+// ================================================================ the scope's iris
+/**
+ * The scope's iris view: a black mask with a circular aperture and a brass
+ * bezel ring, sitting just in front of the lens (it defocuses and blooms with
+ * everything else). place() every sub-frame after cin.shot().
+ */
+export class ScopeIris {
+  readonly group = new THREE.Group();
+  private mask: THREE.Mesh;
+  private maskMat: THREE.ShaderMaterial;
+  private bezel: THREE.Mesh;
+  constructor() {
+    this.maskMat = new THREE.ShaderMaterial({
+      uniforms: { uR: { value: 0.4 }, uAspect: { value: 16 / 9 }, uSoft: { value: 0.01 } },
+      vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */ `
+        uniform float uR, uAspect, uSoft; varying vec2 vUv;
+        void main(){
+          vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+          float d = length(p) / max(1e-4, uR);
+          float a = smoothstep(1.0 - uSoft, 1.0 + uSoft, d);
+          // a dark vignette inside the edge (the tube's throat)
+          float v = smoothstep(0.7, 1.0, d) * 0.6;
+          gl_FragColor = vec4(vec3(0.0), max(a, v));
+        }`,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    });
+    this.mask = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.maskMat);
+    this.mask.renderOrder = 999;
+    this.group.add(this.mask);
+    this.bezel = new THREE.Mesh(
+      new THREE.TorusGeometry(1, 0.035, 16, 128),
+      phys({ color: 0xe2b05c, metalness: 1, roughness: 0.25, envK: 1 }),
+    );
+    this.bezel.renderOrder = 1000;
+    (this.bezel.material as THREE.Material).depthTest = false;
+    this.group.add(this.bezel);
+    this.group.visible = false;
+  }
+  setEnv(env: THREE.Texture) {
+    applyIcEnv(this.group, env, 1);
+  }
+  place(camera: THREE.PerspectiveCamera, o: { open: number; radius?: number; ring?: number; fov: number }) {
+    const vis = o.open > 0.001;
+    this.group.visible = vis;
+    if (!vis) return;
+    const dist = 0.12;
+    const h = 2 * dist * Math.tan(((o.fov * Math.PI) / 180) / 2);
+    const w = h * camera.aspect;
+    camera.updateMatrixWorld(true);
+    this.group.position.copy(camera.position);
+    this.group.quaternion.copy(camera.quaternion);
+    this.group.translateZ(-dist);
+    this.mask.scale.set(w, h, 1);
+    const short = Math.min(1, camera.aspect);
+    const rFrac = (o.radius ?? 0.44) * o.open;
+    this.maskMat.uniforms.uR.value = rFrac * short;
+    this.maskMat.uniforms.uAspect.value = camera.aspect;
+    const rr = rFrac * short * h;
+    this.bezel.scale.set(rr, rr, rr * 0.4);
+    this.bezel.visible = (o.ring ?? 1) > 0.01;
+  }
+}
+
+/** the scope's reticle and readouts (Canvas2D, design units) */
+export function drawScopeHUD(c: CanvasRenderingContext2D, cx: number, cy: number, r: number, t: number, o: { label: string; sub?: string; zoom?: string; a: number; ink?: string }) {
+  if (o.a <= 0.01) return;
+  const ink = o.ink ?? 'rgba(200,255,232,0.85)';
+  c.save();
+  c.globalAlpha = o.a;
+  c.strokeStyle = ink;
+  c.lineWidth = 1.4;
+  // ticks around the aperture
+  for (let k = 0; k < 72; k++) {
+    const a = (k / 72) * Math.PI * 2 + t * 0.05;
+    const l = k % 6 === 0 ? 16 : 7;
+    c.beginPath();
+    c.moveTo(cx + Math.cos(a) * (r - 4), cy + Math.sin(a) * (r - 4));
+    c.lineTo(cx + Math.cos(a) * (r - 4 - l), cy + Math.sin(a) * (r - 4 - l));
+    c.stroke();
+  }
+  // crosshair with a gap
+  const g = r * 0.12;
+  c.beginPath();
+  c.moveTo(cx - r * 0.86, cy);
+  c.lineTo(cx - g, cy);
+  c.moveTo(cx + g, cy);
+  c.lineTo(cx + r * 0.86, cy);
+  c.moveTo(cx, cy - r * 0.86);
+  c.lineTo(cx, cy - g);
+  c.moveTo(cx, cy + g);
+  c.lineTo(cx, cy + r * 0.86);
+  c.stroke();
+  c.font = '500 18px "Martian Mono"';
+  c.fillStyle = ink;
+  c.textAlign = 'left';
+  const lx = cx + r * 0.72;
+  const ly = cy - r * 0.78;
+  c.fillText(o.label, lx, ly);
+  if (o.sub) {
+    c.font = '400 14px "Martian Mono"';
+    c.fillText(o.sub, lx, ly + 22);
+  }
+  if (o.zoom) {
+    c.textAlign = 'right';
+    c.font = '500 16px "Martian Mono"';
+    c.fillText(o.zoom, cx - r * 0.72, cy + r * 0.84);
+  }
+  c.restore();
+}
+
+// ================================================================ the prediction bubbles
+export type BubbleKind = 'jetfuel' | 'bearfat';
+export interface BubblePose {
+  grow: number;
+  pour: number;
+  honey: number;
+  salt: number;
+  pop: number;
+  spin: number;
+  wobble: number;
+  t: number;
+}
+
+function stencilTexture(lines: { text: string; font: string; y: number; color: string }[], bg: string, w = 1024, h = 512) {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = bg;
+  c.fillRect(0, 0, w, h);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  for (const l of lines) {
+    c.font = l.font;
+    c.fillStyle = l.color;
+    c.fillText(l.text, w / 2, l.y * h);
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+/** the naive guess: a butter-yellow jerrycan stencilled JET FUEL pouring neat into a rocks glass on a napkin */
+class JetFuelSet {
+  readonly group = new THREE.Group();
+  private can = new THREE.Group();
+  private stream: THREE.Mesh;
+  private streamMat: THREE.ShaderMaterial;
+  private liquid: THREE.Mesh;
+  private canLabel = 'JET FUEL';
+  constructor(canText = 'JET FUEL') {
+    this.canLabel = canText;
+    // napkin (scalloped, pink) and a cream pedestal
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.08, 64), phys({ color: new THREE.Color(IC.cream), roughness: 0.4, clearcoat: 0.6, envK: 0.7 }));
+    ped.position.y = -0.48;
+    this.group.add(ped);
+    const nap = new THREE.Shape();
+    const NS = 40;
+    for (let i = 0; i <= NS; i++) {
+      const a = (i / NS) * Math.PI * 2;
+      const r = 0.3 + 0.018 * Math.cos(a * 16);
+      const x = Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (i === 0) nap.moveTo(x, y);
+      else nap.lineTo(x, y);
+    }
+    const napkin = new THREE.Mesh(new THREE.ExtrudeGeometry(nap, { depth: 0.004, bevelEnabled: false }), phys({ color: new THREE.Color(IC.pink), roughness: 0.8, sheen: 0.5, envK: 0.4 }));
+    napkin.rotation.x = -Math.PI / 2;
+    napkin.position.set(0.18, -0.438, 0.04);
+    this.group.add(napkin);
+    // the rocks glass: thick base, straight walls (a lathe)
+    const gp: THREE.Vector2[] = [];
+    const gr = 0.13;
+    const gh = 0.24;
+    gp.push(new THREE.Vector2(0.0, 0), new THREE.Vector2(gr - 0.01, 0), new THREE.Vector2(gr, 0.01), new THREE.Vector2(gr + 0.004, gh), new THREE.Vector2(gr - 0.008, gh), new THREE.Vector2(gr - 0.012, 0.05), new THREE.Vector2(0.0, 0.05));
+    const glass = new THREE.Mesh(new THREE.LatheGeometry(gp, 64), addGlass({ envK: 1.8 }));
+    glass.renderOrder = 4;
+    glass.position.set(0.18, -0.434, 0.04);
+    this.group.add(glass);
+    this.liquid = new THREE.Mesh(
+      new THREE.CylinderGeometry(gr - 0.014, gr - 0.016, 1, 48),
+      phys({ color: new THREE.Color('#F6D98A'), roughness: 0.02, transmission: 0.85, thickness: 0.2, ior: 1.44, attenuationColor: new THREE.Color('#E9A93A'), attenuationDistance: 0.25, iridescence: 0.4, iridescenceIOR: 1.4, envK: 1.2 }),
+    );
+    this.liquid.position.set(0.18, -0.434 + 0.05, 0.04);
+    this.group.add(this.liquid);
+    // the jerrycan: a rounded body with the classic X pressing, triple handle, spout
+    const xN = normalMapFrom(256, 256, (u, v) => {
+      const inset = Math.min(u, 1 - u, v, 1 - v) > 0.08 ? 1 : 0;
+      const d1 = Math.abs(u - v);
+      const d2 = Math.abs(u - (1 - v));
+      const x = Math.max(0, 1 - Math.min(d1, d2) / 0.07);
+      return inset * (0.4 + 0.6 * x * x);
+    }, 5);
+    const canMat = phys({ color: new THREE.Color(IC.butter), roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.08, normalMap: xN, normalScale: new THREE.Vector2(0.8, 0.8), envK: 1 });
+    const body = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.42, 0.15, 4, 0.03), canMat);
+    this.can.add(body);
+    const label = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.22, 0.12),
+      phys({ map: stencilTexture([{ text: this.canLabel, font: '900 190px "Big Shoulders Display"', y: 0.52, color: '#1B1420' }], '#FFE27A'), roughness: 0.4, clearcoat: 0.6, envK: 0.8 }),
+    );
+    label.position.set(0, 0.0, 0.0765);
+    this.can.add(label);
+    const handleMat = phys({ color: new THREE.Color(IC.butter).multiplyScalar(0.9), roughness: 0.3, clearcoat: 1, envK: 1 });
+    for (const x of [-0.08, 0, 0.08]) {
+      const h = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.06, 0.03), handleMat);
+      h.position.set(x, 0.24, 0);
+      this.can.add(h);
+    }
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.2, 12), handleMat);
+    bar.rotation.z = Math.PI / 2;
+    bar.position.set(0, 0.275, 0);
+    this.can.add(bar);
+    const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.06, 20), phys({ color: 0x2a2a30, metalness: 0.6, roughness: 0.3, envK: 1 }));
+    spout.position.set(0.12, 0.23, 0);
+    spout.rotation.z = -0.5;
+    this.can.add(spout);
+    this.can.position.set(-0.2, -0.22, -0.02);
+    this.group.add(this.can);
+    // the pour stream: a tube along a curve, revealed and flowing in the shader
+    const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(0.0, 0.08, 0), new THREE.Vector3(0.14, 0.02, 0.03), new THREE.Vector3(0.18, -0.36, 0.04));
+    this.streamMat = new THREE.ShaderMaterial({
+      uniforms: { uP: { value: 0 }, uT: { value: 0 }, uA: { value: 0 } },
+      vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: /* glsl */ `uniform float uP, uT, uA; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main(){
+          if (vUv.x > uP) discard;
+          float fr = pow(1.0 - abs(dot(vN, vV)), 2.0);
+          float flow = 0.5 + 0.5*sin(vUv.x*60.0 - uT*30.0 + vUv.y*6.283);
+          vec3 c = mix(vec3(0.95, 0.72, 0.28), vec3(1.0, 0.95, 0.75), fr*0.8 + flow*0.15);
+          gl_FragColor = vec4(c * (0.8 + 1.2*fr), (0.55 + 0.45*fr) * uA);
+        }`,
+      transparent: true,
+      depthWrite: false,
+    });
+    this.stream = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.012, 10), this.streamMat);
+    this.group.add(this.stream);
+  }
+  update(t: number, pour: number) {
+    // the can tips (0..0.25), pours (0.25..0.8), rights itself (0.8..1)
+    const tip = smooth(pour / 0.25) * (1 - smooth((pour - 0.82) / 0.18));
+    this.can.rotation.z = -tip * 1.25;
+    this.can.position.set(-0.2 + tip * 0.06, -0.22 + tip * 0.12, -0.02);
+    const flowing = pour > 0.22 && pour < 0.86;
+    this.streamMat.uniforms.uP.value = flowing ? clamp01((pour - 0.22) / 0.08) : pour >= 0.86 ? 0 : 0;
+    this.streamMat.uniforms.uA.value = flowing ? 1 - smooth((pour - 0.8) / 0.06) : 0;
+    this.streamMat.uniforms.uT.value = t;
+    this.stream.visible = flowing;
+    // the stream starts at the spout (in the can's tipped frame)
+    const sp = new THREE.Vector3(0.15, 0.25, 0).applyEuler(this.can.rotation).add(this.can.position);
+    this.stream.position.copy(sp).sub(new THREE.Vector3(0.0, 0.08, 0));
+    const fill = smooth((pour - 0.28) / 0.55);
+    const h = Math.max(0.002, fill * 0.15);
+    this.liquid.scale.y = h;
+    this.liquid.position.y = -0.434 + 0.05 + h / 2;
+    this.liquid.visible = fill > 0.005;
+  }
+}
+
+/** the smart guess: a slab of raw bear fat on a cream plate, a honey drizzle sheeting over it, flaky salt falling */
+class BearFatSet {
+  readonly group = new THREE.Group();
+  private honeyStream: THREE.Mesh;
+  private honeyStreamMat: THREE.ShaderMaterial;
+  private sheet: THREE.Mesh;
+  private sheetMat: THREE.MeshPhysicalMaterial;
+  private sheetU = { uCover: { value: 0 }, uT: { value: 0 } };
+  private flakes: THREE.InstancedMesh;
+  private dipper = new THREE.Group();
+  private slabTop = -0.2;
+  private readonly NF = 90;
+  private _m = new THREE.Matrix4();
+  private _q = new THREE.Quaternion();
+  private _e = new THREE.Euler();
+  private _p = new THREE.Vector3();
+  private _s = new THREE.Vector3();
+  constructor() {
+    const plate = new THREE.Mesh(
+      new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.5, 0), new THREE.Vector2(0.6, 0.03), new THREE.Vector2(0.66, 0.06), new THREE.Vector2(0.64, 0.065), new THREE.Vector2(0.55, 0.035), new THREE.Vector2(0, 0.03)], 64),
+      phys({ color: new THREE.Color(IC.cream), roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.05, envK: 0.9 }),
+    );
+    plate.position.y = -0.5;
+    this.group.add(plate);
+    // the slab: a soft-cornered block, organically uneven, creamy white fat with pink-red meat streaks
+    const slabG = new RoundedBoxGeometry(0.62, 0.2, 0.4, 8, 0.05);
+    const P = slabG.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i);
+      const y = P.getY(i);
+      const z = P.getZ(i);
+      const n = vnoise3(x * 6, y * 6, z * 6) - 0.5;
+      P.setXYZ(i, x * (1 + n * 0.06), y + (y > 0 ? n * 0.03 + 0.02 * Math.sin(x * 9) : 0), z * (1 + n * 0.06));
+    }
+    slabG.computeVertexNormals();
+    const fatMat = phys({ color: 0xffffff, roughness: 0.32, clearcoat: 0.7, clearcoatRoughness: 0.2, sheen: 0.6, sheenColor: new THREE.Color('#FFF4E6'), sheenRoughness: 0.4, envK: 0.8 });
+    fatMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vObjP;\n${GLSL_NOISE}`)
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          {
+            vec3 q = vObjP * 7.0;
+            float w = fbm(q + vec3(0.0, fbm(q*1.7)*1.5, 0.0));
+            float streak = smoothstep(0.52, 0.6, w) * (1.0 - smoothstep(0.66, 0.74, w));
+            float side = smoothstep(0.05, -0.08, vObjP.y);
+            vec3 fat = mix(vec3(0.98, 0.95, 0.88), vec3(1.0, 0.92, 0.78), fbm(q*3.0));
+            vec3 meat = mix(vec3(0.75, 0.22, 0.24), vec3(0.9, 0.42, 0.42), fbm(q*5.0));
+            diffuseColor.rgb = mix(fat, meat, streak * (0.55 + 0.45*side));
+          }`,
+        );
+    };
+    const slab = new THREE.Mesh(slabG, fatMat);
+    slab.position.y = -0.36;
+    this.group.add(slab);
+    this.slabTop = -0.36 + 0.1 + 0.02;
+    // the honey sheet: a skin over the top that spreads from the impact point and runs down the sides
+    const sheetG = new RoundedBoxGeometry(0.645, 0.215, 0.425, 8, 0.055);
+    {
+      const Q = sheetG.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < Q.count; i++) {
+        const x = Q.getX(i);
+        const y = Q.getY(i);
+        const z = Q.getZ(i);
+        const n = vnoise3(x * 6, y * 6, z * 6) - 0.5;
+        Q.setXYZ(i, x * (1 + n * 0.06), y + (y > 0 ? n * 0.03 + 0.02 * Math.sin(x * 9) + 0.006 : 0), z * (1 + n * 0.06));
+      }
+      sheetG.computeVertexNormals();
+    }
+    this.sheetMat = phys({ color: new THREE.Color('#FFB733'), roughness: 0.04, transmission: 0.75, thickness: 0.04, ior: 1.5, attenuationColor: new THREE.Color('#D97A08'), attenuationDistance: 0.06, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, envK: 1.3 });
+    const U = this.sheetU;
+    this.sheetMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uCover = U.uCover;
+      sh.uniforms.uT = U.uT;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vObjP; uniform float uCover; uniform float uT;\n${GLSL_NOISE}`)
+        .replace(
+          '#include <alphatest_fragment>',
+          `#include <alphatest_fragment>
+          {
+            // spread from the impact point over the top, then fingers run down the sides
+            vec2 c = vObjP.xz - vec2(0.04, 0.02);
+            float r = length(c) + (fbm(vec3(vObjP.xz*9.0, 1.0)) - 0.5) * 0.12;
+            float topR = uCover * 0.42;
+            float onTop = smoothstep(0.02, 0.06, vObjP.y);
+            float covTop = 1.0 - smoothstep(topR - 0.015, topR, r);
+            // drips: where the top cover reached the edge, vertical fingers down the sides
+            float edge = smoothstep(0.24, 0.3, uCover*0.42 - 0.18);
+            float finger = smoothstep(0.55, 0.75, fbm(vec3(atan(vObjP.z, vObjP.x)*5.0, 0.0, 2.0)));
+            float run = smoothstep(0.11 - uCover*0.25*finger, 0.11 - uCover*0.25*finger + 0.02, vObjP.y);
+            float covSide = (1.0 - onTop) * edge * finger * run;
+            float cov = max(covTop * onTop, covSide);
+            if (cov < 0.5) discard;
+          }`,
+        );
+    };
+    this.sheet = new THREE.Mesh(sheetG, this.sheetMat);
+    this.sheet.position.y = -0.36;
+    this.sheet.renderOrder = 2;
+    this.group.add(this.sheet);
+    // the honey dipper (wooden, grooved) over the slab and the drizzle from it
+    const wood = phys({ color: new THREE.Color('#C98E52'), roughness: 0.55, clearcoat: 0.3, envK: 0.6 });
+    const dipHead = new THREE.Mesh(new THREE.LatheGeometry([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => new THREE.Vector2(0.045 + (i % 2 ? 0.0 : 0.012), i * 0.018)), 32), wood);
+    dipHead.rotation.z = Math.PI / 2;
+    this.dipper.add(dipHead);
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.34, 12), wood);
+    handle.rotation.z = Math.PI / 2;
+    handle.position.x = -0.3;
+    this.dipper.add(handle);
+    const drip = new THREE.Mesh(new THREE.SphereGeometry(0.052, 24, 16), this.sheetMat);
+    drip.position.x = -0.07;
+    drip.scale.set(1.6, 1.05, 1.05);
+    this.dipper.add(drip);
+    this.dipper.position.set(0.18, 0.3, 0.02);
+    this.dipper.rotation.z = -0.15;
+    this.group.add(this.dipper);
+    this.honeyStreamMat = new THREE.ShaderMaterial({
+      uniforms: { uP: { value: 0 }, uT: { value: 0 }, uA: { value: 0 } },
+      vertexShader: /* glsl */ `uniform float uT; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main(){ vUv = uv; vec3 p = position; p.x += sin(uv.x*14.0 - uT*5.0) * 0.006 * uv.x; vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: /* glsl */ `uniform float uP, uA; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+        void main(){
+          if (vUv.x > uP) discard;
+          float fr = pow(1.0 - abs(dot(vN, vV)), 2.0);
+          vec3 c = mix(vec3(0.9, 0.48, 0.05), vec3(1.0, 0.86, 0.45), fr);
+          gl_FragColor = vec4(c * (0.7 + 1.6*fr), uA);
+        }`,
+      transparent: true,
+      depthWrite: false,
+    });
+    const hc = new THREE.LineCurve3(new THREE.Vector3(0.0, 0.25, 0.02), new THREE.Vector3(0.04, this.slabTop + 0.01, 0.02));
+    this.honeyStream = new THREE.Mesh(new THREE.TubeGeometry(hc, 40, 0.009, 10), this.honeyStreamMat);
+    this.group.add(this.honeyStream);
+    // salt flakes: hollow pyramids, instanced
+    const flakeG = new THREE.ConeGeometry(0.018, 0.012, 4, 1, true);
+    flakeG.rotateY(Math.PI / 4);
+    this.flakes = new THREE.InstancedMesh(flakeG, phys({ color: 0xffffff, roughness: 0.15, transmission: 0.5, thickness: 0.01, ior: 1.54, clearcoat: 1, side: THREE.DoubleSide, envK: 1.6 }), this.NF);
+    this.group.add(this.flakes);
+  }
+  update(t: number, honey: number, salt: number) {
+    this.honeyStreamMat.uniforms.uT.value = t;
+    const flowing = honey > 0.001 && honey < 0.95;
+    this.honeyStreamMat.uniforms.uP.value = clamp01(honey / 0.12);
+    this.honeyStreamMat.uniforms.uA.value = flowing ? 1 - smooth((honey - 0.85) / 0.1) : 0;
+    this.honeyStream.visible = flowing;
+    this.sheetU.uCover.value = smooth((honey - 0.08) / 0.8) * 1.15;
+    this.sheetU.uT.value = t;
+    this.sheet.visible = honey > 0.09;
+    this.dipper.position.y = 0.3 + (1 - smooth(honey / 0.1)) * 0.15;
+    // flakes: each falls from above at its own time and lands on the top
+    for (let i = 0; i < this.NF; i++) {
+      const t0 = hashN(i * 3.7) * 0.7;
+      const u = clamp01((salt - t0) / 0.3);
+      const x = (hashN(i * 1.3) - 0.5) * 0.5;
+      const z = (hashN(i * 2.9) - 0.5) * 0.32;
+      const y0 = 0.45 + hashN(i * 5.1) * 0.2;
+      const yLand = this.slabTop + 0.012 + 0.03 * Math.sin(x * 9) * 0.3;
+      const y = salt <= t0 ? y0 + 10 : y0 + (yLand - y0) * (u * u);
+      const spin = (1 - u) * 6 + hashN(i * 7.7) * 6.28;
+      this._e.set(spin * 0.7 * (u < 1 ? 1 : 0) + (u >= 1 ? 0.15 * hashN(i) : 0), spin, spin * 0.5 * (u < 1 ? 1 : 0));
+      this._q.setFromEuler(this._e);
+      const s = 0.6 + hashN(i * 9.1) * 0.9;
+      this._p.set(x, y, z);
+      this._m.compose(this._p, this._q, this._s.set(s, s, s));
+      this.flakes.setMatrixAt(i, this._m);
+    }
+    this.flakes.instanceMatrix.needsUpdate = true;
+    this.flakes.visible = salt > 0.001;
+  }
+}
+
+const GLSL_NOISE = /* glsl */ `
+float h13(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vn(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
+  return mix(mix(mix(h13(i+vec3(0,0,0)), h13(i+vec3(1,0,0)), f.x), mix(h13(i+vec3(0,1,0)), h13(i+vec3(1,1,0)), f.x), f.y),
+             mix(mix(h13(i+vec3(0,0,1)), h13(i+vec3(1,0,1)), f.x), mix(h13(i+vec3(0,1,1)), h13(i+vec3(1,1,1)), f.x), f.y), f.z); }
+float fbm(vec3 p){ float a = 0.5, s = 0.0; for(int i=0;i<4;i++){ s += a*vn(p); p *= 2.03; a *= 0.5; } return s; }
+`;
+
+/**
+ * A prediction thought-bubble: a glossy iridescent soap bubble (radius 1) with
+ * a product shot inside, a trail of little bubbles back to the thinker, and a
+ * burst (droplets fly, the contents drop away) for WRONG.
+ */
+export class PredictionBubble {
+  readonly group = new THREE.Group();
+  readonly trail = new THREE.Group();
+  readonly contents = new THREE.Group();
+  private shell: THREE.Mesh;
+  private shellMat: THREE.MeshPhysicalMaterial;
+  private droplets: THREE.InstancedMesh;
+  private jet?: JetFuelSet;
+  private fat?: BearFatSet;
+  private trailBalls: THREE.Mesh[] = [];
+  private trailFrom = new THREE.Vector3();
+  private trailTo = new THREE.Vector3();
+  private readonly ND = 60;
+  private _m = new THREE.Matrix4();
+  constructor(readonly kind: BubbleKind, o: { canLabel?: string } = {}) {
+    this.shellMat = addGlass({ iridescence: 1, envK: 1.8 });
+    this.shell = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), this.shellMat);
+    this.shell.renderOrder = 6;
+    this.group.add(this.shell);
+    this.group.add(this.contents);
+    if (kind === 'jetfuel') {
+      this.jet = new JetFuelSet(o.canLabel);
+      this.contents.add(this.jet.group);
+    } else {
+      this.fat = new BearFatSet();
+      this.contents.add(this.fat.group);
+    }
+    this.contents.scale.setScalar(1.15);
+    this.contents.position.y = 0.12;
+    this.droplets = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 12, 8), this.shellMat, this.ND);
+    this.droplets.visible = false;
+    this.group.add(this.droplets);
+    for (let k = 0; k < 3; k++) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), this.shellMat);
+      this.trailBalls.push(b);
+      this.trail.add(b);
+    }
+    this.group.traverse((o2) => {
+      const m = o2 as THREE.Mesh;
+      if (m.isMesh) m.castShadow = false;
+    });
+  }
+  setEnv(env: THREE.Texture, k = 1) {
+    applyIcEnv(this.group, env, k);
+    applyIcEnv(this.trail, env, k);
+  }
+  /** lay the little bubbles from the thinker's head (from) toward the bubble (to), in the trail's parent space */
+  setTrail(from: THREE.Vector3, to: THREE.Vector3) {
+    this.trailFrom.copy(from);
+    this.trailTo.copy(to);
+  }
+  update(t: number, p: Partial<BubblePose>) {
+    const grow = p.grow ?? 1;
+    const pop = p.pop ?? 0;
+    const wob = (p.wobble ?? 1) * Math.exp(-grow * 3) * 0 + (p.wobble ?? 0);
+    // inflate with a springy overshoot; jiggle a little forever
+    const g = grow <= 0 ? 0 : grow >= 1 ? 1 : 1 + Math.exp(-grow * 5) * Math.sin(grow * 14) * -1 + (grow < 1 ? -Math.exp(-grow * 5) * 0 : 0);
+    const k = grow <= 0 ? 0 : Math.min(1.08, smooth(grow / 0.6) + 0.08 * Math.sin(grow * Math.PI) * (1 - grow));
+    void g;
+    const jig = 1 + 0.015 * Math.sin(t * 5.3) + wob * 0.04 * Math.sin(t * 13);
+    const burst = pop > 0;
+    this.shell.visible = k > 0.001 && pop < 0.04;
+    this.shell.scale.set(k * jig, k * (2 - jig), k * jig);
+    this.contents.visible = k > 0.2;
+    this.contents.rotation.y = p.spin ?? 0.25 * Math.sin(t * 0.6);
+    // contents fall away after a pop
+    this.contents.position.y = 0.12 - (burst ? 2.5 * pop * pop : 0);
+    this.contents.scale.setScalar(1.15 * Math.max(0.0001, k) * (burst ? 1 - 0.6 * pop : 1));
+    this.droplets.visible = burst && pop < 0.999;
+    if (burst) {
+      for (let i = 0; i < this.ND; i++) {
+        const u = hashN(i * 1.7) * 2 - 1;
+        const ph = hashN(i * 3.1) * Math.PI * 2;
+        const sn = Math.sqrt(1 - u * u);
+        const dir = new THREE.Vector3(Math.cos(ph) * sn, u, Math.sin(ph) * sn);
+        const sp = 1 + pop * (1.2 + hashN(i * 5.3) * 1.6);
+        const pos = dir.multiplyScalar(sp).add(new THREE.Vector3(0, -pop * pop * 0.8, 0));
+        const s = (1 - pop) * (0.4 + hashN(i * 7.9) * 1.1);
+        this._m.makeScale(s, s, s).setPosition(pos);
+        this.droplets.setMatrixAt(i, this._m);
+      }
+      this.droplets.instanceMatrix.needsUpdate = true;
+    }
+    if (this.jet) this.jet.update(t, p.pour ?? 0);
+    if (this.fat) this.fat.update(t, p.honey ?? 0, p.salt ?? 0);
+    // trail: three little bubbles from the head toward the big one, appearing before it
+    const tr = clamp01(grow * 3);
+    this.trailBalls.forEach((b, i) => {
+      const f = (i + 1) / 4;
+      b.position.lerpVectors(this.trailFrom, this.trailTo, f * 0.75);
+      const s = (0.05 + 0.05 * i) * smooth(tr * 3 - i) * (burst ? 1 - pop : 1);
+      b.scale.setScalar(Math.max(0.0001, s * (1 + 0.04 * Math.sin(t * 6 + i))));
+      b.visible = s > 0.002;
+    });
+  }
+}
