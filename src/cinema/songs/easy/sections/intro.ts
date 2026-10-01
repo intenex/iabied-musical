@@ -1,23 +1,430 @@
-import type { CinemaSection } from '../../../song.ts';
-import { Atmosphere } from '../../../atmosphere.ts';
-import { HUD, mono } from '../../../hud.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { verdict } from '../../../kit/verdict.ts';
+import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { Style, TIMES, fc, di } from '../../../heroes/flapboard.ts';
+import { BOARD_BOT, BOARD_W, COLS, Sched, cellPos, colX, field, fieldPos, getWorld, poseHall, rowY, type World } from './ch-world.ts';
+import { chipAt } from './ch-chip.ts';
 
-/** STUB (intro): replaced by its builder. See docs/storyboard-01.md. */
-const atmo = new Atmosphere();
+/**
+ * INTRO (0.18-16.30): THE BOARD OF THE FUTURE.
+ *
+ * Book: "Prediction is very difficult, especially about the future"; some
+ * questions are hard calls (which path, and when), some are easy calls (where
+ * the paths end up), and competent futurism is knowing which is which.
+ *
+ *  0.2   black; one flap's split line glows (the Cherenkov point). The clock
+ *        ticks are the flap: every tick it clicks over, a hairline flash.
+ *  ~2    more split lines wake on the ticks: a constellation that is a grid;
+ *        the rows riffle in; the pendants thunk on: a departures board for
+ *        THE FUTURE in a vast dark hall.
+ *  3.56  "Some things about the future, you can't know": DEPARTS riffles and
+ *        never lands; one row nearly settles on 1000 YRS (Wilbur's forecast)
+ *        and throws it away on "can't"; HARD CALL · WHEN: UNKNOWABLE on "know".
+ *  7.1   the breath: drift along the rows; ROUTE shimmers in fog; the rows
+ *        whose destination can't be known are stamped HARD CALL.
+ *  9.96  "Some things..": every destination riffles, the lamps swell.
+ * 11.94  "...you can.": MELTED / LOSES / BUILT slam top to bottom, EASY CALL
+ *        row by row; SUPERINTELLIGENCE keeps riffling (withheld).
+ * 12.5   header flips to EASY CALL · No. 01 · OVERTURE; push into row 1 until
+ *        its bone flap fills the frame and turns (the white of the ice, 16.30).
+ */
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, '').trim();
+
+interface T {
+  some1: number;
+  future: number;
+  cant: number;
+  know: number;
+  some2: number;
+  you: number;
+  can: number;
+  end: number;
+  ticks: number[];
+}
+
+function timesFor(ctx: SectionCtx): T {
+  const c = ctx.clock;
+  const lines = c.linesIn('intro');
+  const find = (txt: string) => lines.find((l) => norm(l.text).startsWith(txt));
+  const wAt = (l: (typeof lines)[number] | undefined, word: string, fb: number) => l?.words.find((w) => norm(w.text).startsWith(word))?.t0 ?? fb;
+  const a = find('some things about');
+  const b = find('some things');
+  const b2 = lines.find((l) => norm(l.text) === 'some things');
+  const y = find('you can');
+  const [, end] = c.range('intro');
+  const ticks = c.audio.snare.filter((x) => x >= 0.05 && x < 8.2);
+  return {
+    some1: wAt(a, 'some', 3.56),
+    future: wAt(a, 'future', 4.36),
+    cant: wAt(a, 'cant', 6.52),
+    know: wAt(a, 'know', 6.8),
+    some2: (b2 ?? b)?.words[0]?.t0 ?? 9.96,
+    you: wAt(y, 'you', 11.94),
+    can: wAt(y, 'can', 12.08),
+    end,
+    ticks,
+  };
+}
+
+// rows of the board (intro and ch1 share them)
+export const ROWS = {
+  ice: 0,
+  molecule: 1,
+  ticket: 2,
+  numbers: 3,
+  flight: 4,
+  year: 5,
+  asi: 6,
+  asi2: 7,
+};
+export const FROM_TEXT: Record<number, string> = {
+  0: 'ICE CUBE, HOT WATER',
+  1: "ONE MOLECULE'S PATH",
+  2: 'YOUR LOTTERY TICKET',
+  3: "NEXT WEEK'S NUMBERS",
+  4: 'HEAVIER-THAN-AIR FLIGHT',
+  5: 'THE YEAR IT FLIES',
+  6: 'SUPERINTELLIGENCE,',
+  7: 'BUILT BY ANYONE',
+};
+const EASY_ROWS = [0, 2, 4];
+const HARD_ROWS = [1, 3, 5];
+const DEST_TEXT: Record<number, string> = { 0: 'MELTED', 2: 'LOSES', 4: 'BUILT' };
+
+/** the point cell: row 0, DEPARTS column 3 */
+const P_ROW = 0;
+const P_COL = COLS.departs[0] + 3;
+
+let world: World | null = null;
+let TT: T | null = null;
+let sched: Sched | null = null;
+let monoSched: Sched | null = null;
+
+function build(W: World, T: T) {
+  const L = W.L;
+  const S = new Sched(L.n, 1);
+  const pc = L.grid[P_ROW][P_COL];
+  // ---- the point cell clicks over on every tick
+  T.ticks.forEach((tk, k) => {
+    const ch = TIMES[Math.floor(Math.abs(Math.sin(k * 12.9898) * 43758.5) % TIMES.length)];
+    S.progs[pc].land(tk, ch, { from: tk - 0.075, rate: 14, punch: 0.8 });
+  });
+  // ---- DEPARTS: ticks early, then riffles forever (row 0 nearly lands 1000 YRS)
+  for (let r = 0; r < 8; r++) {
+    const cells = field(L, r, 'departs');
+    cells.forEach((ci, i) => {
+      if (ci === pc) return;
+      const wake = 1.9 + 0.12 * r + 0.05 * i;
+      T.ticks.filter((x) => x > wake && x < T.some1).forEach((tk, k) => {
+        if ((k + i + r) % 2) return;
+        S.progs[ci].land(tk, TIMES[(k * 7 + i * 3 + r) % TIMES.length], { from: tk - 0.075, rate: 14, punch: 0.4 });
+      });
+    });
+    S.riffle(cells, T.some1, { rate: 15, charset: TIMES, jitter: 0.08 });
+  }
+  S.riffle([pc], T.some1, { rate: 15, charset: TIMES });
+  // the forecast that almost holds (Wilbur's, on the FLIGHT row): 1000 YRS lands letter by letter, the last never does
+  const dep0 = field(L, ROWS.flight, 'departs');
+  const f = '1000 YRS';
+  const tA = T.future + 0.55;
+  const slot = (T.cant - 0.12 - tA) / 8;
+  dep0.forEach((ci, i) => {
+    if (i < 7) S.progs[ci].land(tA + i * slot, fc(f[i]), { from: tA + i * slot - 0.9, rate: 7, charset: TIMES });
+  });
+  S.riffle(dep0, T.cant, { rate: 17, charset: TIMES, jitter: 0.05 });
+  // ---- FROM rows riffle in on the ticks as the board wakes
+  const wakeTicks = T.ticks.filter((x) => x > 2.4);
+  for (let r = 0; r < 8; r++) {
+    const T0 = wakeTicks[Math.min(wakeTicks.length - 1, Math.floor(r / 2))] ?? 2.7 + r * 0.25;
+    S.text(field(L, r, 'from'), FROM_TEXT[r], T0 + (r % 2) * 0.12, { style: r === 7 ? Style.Dim : Style.Night, stagger: 0.02, lead: 0.55, rate: 20 });
+  }
+  // ---- ROUTE: fogged, re-flipping slowly (the path is unknowable)
+  for (let r = 0; r < 8; r++) {
+    const cells = field(L, r, 'route');
+    cells.forEach((ci, i) => {
+      for (let k = 0; k < 14; k++) {
+        const tk = 3.0 + k * 0.95 + 0.9 * Math.abs(Math.sin(ci * 3.1 + k * 1.7));
+        S.progs[ci].land(tk, fc((i + k + r) % 3 === 0 ? '?' : String.fromCharCode(65 + ((ci * 7 + k * 5) % 26)), Style.Hard), { from: tk - 0.35, rate: 10, soft: true, styleR: Style.Hard });
+      }
+    });
+  }
+  // ---- HARD rows: destination riffles forever, STATUS stamped HARD CALL in the breath
+  HARD_ROWS.forEach((r, k) => {
+    S.riffle(field(L, r, 'dest'), T.know - 0.2 + k * 0.1, { rate: 9, styleR: Style.Hard });
+    S.text(field(L, r, 'status'), 'HARD CALL', 8.55 + k * 0.32, { style: Style.Hard, styleR: Style.Hard, stagger: 0.03, lead: 0.5 });
+  });
+  // ---- "Some things..": destinations riffle; "...you can.": they slam
+  const slam = [T.you, T.can, T.can + 0.16];
+  EASY_ROWS.forEach((r, k) => {
+    S.text(field(L, r, 'dest'), DEST_TEXT[r], slam[k], { stagger: 0.022, from: T.some2 + 0.05 * k, rate: 16, punch: 1.4 });
+    S.text(field(L, r, 'status'), 'EASY CALL', slam[k] + 0.14, { style: Style.Easy, stagger: 0.026, lead: 0.35, punch: 1.2 });
+  });
+  // SUPERINTELLIGENCE: withheld, riffling into the chorus
+  S.riffle(field(L, ROWS.asi, 'dest'), T.some2 + 0.2, { rate: 16, jitter: 0.1 });
+  // ---- header
+  const H = L.header;
+  S.text(H.slice(0, 10), 'DEPARTURES', T.some1, { stagger: 0.035, lead: 0.6 });
+  S.text(H.slice(10), ' · THE FUTURE', T.future, { stagger: 0.03, lead: 0.5 });
+  S.text(H, '       EASY CALL       ', 12.35, { style: Style.Night, stagger: 0.02, lead: 0.45, rate: 22 });
+  S.text(L.sub, '     NO. 01 · OVERTURE      ', 12.9, { style: Style.Dim, stagger: 0.015, lead: 0.4, rate: 24, soft: true });
+  // the push-in's last beat: row 1's first STATUS flap turns over to blank bone: the white of the ice (v1 opens on it)
+  const e0 = field(L, 0, 'status')[0];
+  S.progs[e0].land(T.end - 0.03, fc(' ', Style.Easy), { from: T.end - 0.13, rate: 8, styleR: Style.Easy, soft: true });
+  sched = S.compile();
+  monoSched = new Sched(W.mono.cells.length, 2).compile();
+}
+
+/** split-line glow per cell: the point, then the constellation waking on the ticks, then the lit board */
+function glowFn(W: World, T: T, t: number) {
+  const L = W.L;
+  const pc = L.grid[P_ROW][P_COL];
+  const pp = cellPos(P_ROW, P_COL);
+  const wake = seg(t, 1.6, 3.4);
+  const R = 30 * easeInOutCubic(wake);
+  const tickP = T.ticks.reduce((a, x) => (t >= x ? Math.max(a, Math.exp(-(t - x) / 0.08)) : a), 0);
+  const lit = seg(t, 3.2, 4.2);
+  const nData = L.grid.length * L.grid[0].length;
+  return (i: number, cs: { cur: number; next: number }) => {
+    const settled = cs.cur % 64 === 0 && cs.next % 64 === 0 ? 0.035 : 0.14;
+    if (i === pc) return lerp(0.55 + 0.9 * tickP, settled, lit);
+    if (i >= nData) return lerp(0.35 * wake, settled, lit);
+    const c = W.board.cells[i];
+    const d = Math.hypot(c.x - pp.x, (c.y - pp.y) * 1.5);
+    const on = clamp01((R - d) * 0.8);
+    return lerp(on * (0.22 + 0.2 * tickP), settled, lit);
+  };
+}
+
+function lampsAt(T: T, t: number) {
+  // pendants warm up with a flicker on the downbeat, swell for "Some things..", kick on "you can"
+  const on = t < 3.18 ? 0 : clamp01((t - 3.18) / 0.5) * (1 - 0.5 * Math.exp(-(t - 3.18) * 6) * Math.abs(Math.sin((t - 3.18) * 53)));
+  const swell = 1 + 0.6 * smooth(seg(t, T.some2, T.you)) - 0.25 * smooth(seg(t, T.you + 0.6, T.end));
+  const kick = 1 + 0.7 * hit(t, T.you, 0.25);
+  const p = 1.25 * on * swell * kick;
+  const hall = 1.2 * clamp01((t - 3.3) / 1.2);
+  return [p, p * 0.85, p * 0.85, 0, 0, hall, hall * 0.9, 0];
+}
+
+// ---------------------------------------------------------------- camera
+type Shot = 'point' | 'when' | 'drift' | 'slam' | 'push';
+function shotAt(T: T, t: number): Shot {
+  if (t < T.some1 - 0.3) return 'point';
+  if (t < 7.2) return 'when';
+  if (t < T.some2 - 0.05) return 'drift';
+  if (t < 13.7) return 'slam';
+  return 'push';
+}
+
+/** the slam framing: landscape a wide frontal with a gentle lateral drift; portrait reads FROM first, then pans
+ *  along the rows (they keep their screen heights, so each row reads on) to DESTINATION as the slams land */
+function slamPose(T: T, t: number, P: boolean) {
+  if (!P) {
+    const u = easeInOutCubic(seg(t, T.some2 - 0.05, 13.7));
+    const pos = new THREE.Vector3(lerp(0.2, 1.4, u), lerp(5.6, 5.8, u), lerp(18.9, 18.1, u));
+    const tgt = new THREE.Vector3(lerp(1.2, 1.8, u), 7.95, 0);
+    pos.add(shake(t, 0.05 * hit(t, T.you, 0.18) + 0.03 * hit(t, T.can, 0.15), 3));
+    return { pos, tgt, fov: 34 };
+  }
+  const xF = fieldPos(2, 'from').x + 0.1;
+  const xD = fieldPos(2, 'dest').x - 0.2;
+  const w = easeInOutCubic(seg(t, T.you - 0.62, T.you - 0.04));
+  const x = lerp(xF - 0.3, xF + 0.3, seg(t, T.some2, T.you - 0.62)) * (1 - w) + w * lerp(xD, xD + 0.5, seg(t, T.you, 13.7));
+  const pos = new THREE.Vector3(x, 7.1, 14.6);
+  const tgt = new THREE.Vector3(x, 8.25, 0);
+  pos.add(shake(t, 0.05 * hit(t, T.you, 0.18) + 0.03 * hit(t, T.can, 0.15), 3));
+  return { pos, tgt, fov: 50 };
+}
+
+function camera(ctx: SectionCtx, T: T, t: number) {
+  const cin = ctx.cin;
+  const P = cin.portrait;
+  const sh = shotAt(T, t);
+  const pp = cellPos(P_ROW, P_COL);
+  let pos: THREE.Vector3;
+  let tgt: THREE.Vector3;
+  let fov = P ? 50 : 32;
+  let ap = 0.04;
+  let focus: number | undefined;
+  if (sh === 'point') {
+    // hold on the point, then pull back and rise as the grid wakes
+    const u = easeInOutCubic(seg(t, 1.2, T.some1 - 0.3));
+    const d = lerp(1.55, 9.5, u);
+    const sx = P ? 1.2 : 2.6;
+    pos = new THREE.Vector3(pp.x + sx * u, pp.y - 1.4 * u, d);
+    tgt = new THREE.Vector3(pp.x + (sx - 0.4) * u, pp.y - 1.8 * u, 0);
+    fov = P ? 62 : 34;
+    ap = lerp(0.05, 0.03, u);
+    focus = pos.distanceTo(pp) * lerp(0.82, 1, smooth(seg(t, 0.2, 1.4)));
+  } else if (sh === 'when') {
+    const u = easeInOutCubic(seg(t, T.some1 - 0.3, 7.2));
+    const x0 = colX(COLS.departs[0]);
+    // DEPARTS against the left edge of the board: the dark wall beside it holds the forecast and the verdict
+    pos = new THREE.Vector3(x0 - 4.4 + 1.0 * u, 7.2 - 0.3 * u, 7.0 - 0.5 * u);
+    tgt = new THREE.Vector3(x0 - 0.6 + 0.4 * u, 8.15 - 0.1 * u, 0);
+    if (P) {
+      // portrait: DEPARTS over the open space beneath the board (the verdict sits there)
+      pos.set(x0 + 0.2 + 0.3 * u, 4.4, 11.2 - 0.6 * u);
+      tgt.set(x0 + 0.9 + 0.2 * u, 4.6, 0);
+    }
+    ap = 0.05;
+    focus = pos.distanceTo(fieldPos(1, 'departs'));
+  } else if (sh === 'drift') {
+    // a slow track along ROUTE (fogged, unknowable) toward DESTINATION
+    // a slow track: ROUTE (fog) -> DESTINATION (riffling, unknowable for these rows) -> STATUS, where HARD CALL lands
+    const u = easeInOutCubic(seg(t, 7.0, 9.3));
+    const xr = fieldPos(2, 'route').x;
+    const xs = fieldPos(2, 'status').x;
+    const x = lerp(xr - 1.2, xs + (P ? 1.3 : 0.6), u);
+    pos = new THREE.Vector3(x - 1.2, 6.8, 7.6);
+    tgt = new THREE.Vector3(x + 0.9, 8.3, 0);
+    if (P) {
+      pos.set(x - 0.5, 6.4, 8.6);
+      tgt.set(x + 0.2, 7.9, 0);
+    }
+    ap = 0.035;
+    focus = pos.distanceTo(new THREE.Vector3(x + 0.6, 8.2, 0));
+  } else if (sh === 'slam') {
+    // every easy row reads as a sentence: ICE CUBE, HOT WATER -> MELTED; YOUR LOTTERY TICKET -> LOSES;
+    // HEAVIER-THAN-AIR FLIGHT -> BUILT; and SUPERINTELLIGENCE, still riffling, withheld, in the same frame
+    const sp = slamPose(T, t, P);
+    pos = sp.pos;
+    tgt = sp.tgt;
+    fov = sp.fov;
+    ap = 0.022;
+    focus = pos.distanceTo(new THREE.Vector3(tgt.x, 8.4, 0));
+    pos.add(shake(t, 0.05 * hit(t, T.you, 0.18) + 0.03 * hit(t, T.can, 0.15), 3));
+  } else {
+    // push into row 1's STATUS: its first flap fills the frame
+    const e = cellPos(0, COLS.status[0]);
+    const u = seg(t, 13.7, T.end);
+    const k = easeInOutCubic(u);
+    const s0 = slamPose(T, 13.7, P);
+    const kk = Math.pow(k, 0.85);
+    pos = new THREE.Vector3(lerp(s0.pos.x, e.x, k), lerp(s0.pos.y, e.y, k), lerp(s0.pos.z, 0.42, kk));
+    tgt = new THREE.Vector3(lerp(s0.tgt.x, e.x, k), lerp(s0.tgt.y, e.y, k), 0);
+    fov = lerp(s0.fov, P ? 50 : 32, k);
+    ap = lerp(0.022, 0.012, k);
+    focus = pos.z;
+  }
+  cin.shot(pos, tgt, { fov, focus, aperture: ap });
+}
 
 const section: CinemaSection = {
-  setup(ctx) {
-    ctx.group.add(atmo.mesh);
+  async setup(ctx) {
+    world = await getWorld(ctx);
+    TT = timesFor(ctx);
+    build(world, TT);
   },
+  samples: (_ctx, t) => (t < 3.0 ? 16 : t > 15.4 ? 20 : 16),
   update(ctx, sub) {
-    atmo.update(sub.t);
-    ctx.cin.shot({ x: 0, y: 0, z: 6 }, { x: 0, y: 0, z: 0 }, { fov: 35 });
+    const W = world;
+    const T = TT;
+    if (!W || !T || !sched || !monoSched) return;
+    if (W.root.parent !== ctx.group) ctx.group.add(W.root);
+    const t = sub.t;
+    ctx.cin.scene.background = new THREE.Color(0x010203);
+    const lp = lampsAt(T, t);
+    const sh = shotAt(T, t);
+    poseHall(W, {
+      t,
+      power: lp,
+      haze: 1,
+      hood: t < 3.18 ? 0 : clamp01((t - 3.18) / 0.4) * (1 + 0.3 * smooth(seg(t, T.some2, T.you))),
+      split: 1,
+      setDim: clamp01((t - 3.0) / 1.0),
+      reflect: 0.8,
+      dust: clamp01((t - 3.2) / 1.5),
+      labels: clamp01((t - 3.2) / 0.6),
+      ink: 0.06 * clamp01((t - 1.8) / 1.6),
+      decor: clamp01((t - 3.3) / 0.8),
+      hideFixture: [7],
+      shafts: 0.3 * clamp01((t - 3.3) / 1.5),
+      rifDim: sh === 'slam' || sh === 'push' ? 0.5 : sh === 'drift' ? 0.2 : 0,
+    });
+    // the withheld SUPERINTELLIGENCE row keeps its riffle at full contrast (the hook)
+    const g0 = glowFn(W, T, t);
+    const siDest = new Set(field(W.L, ROWS.asi, 'dest'));
+    W.board.update(t, sched.progs, (i, cs) => {
+      if (siDest.has(i)) cs.rif = 0;
+      return g0(i, cs);
+    });
+    W.mono.update(t, monoSched.progs);
+    W.mono.dim = 0.5;
+    camera(ctx, T, t);
+    const G = ctx.cin.grade;
+    G.exposure = 1.0;
+    G.bloom = 0.38 + 0.25 * hit(t, T.you, 0.3);
+    G.halation = 0.25;
+    G.vignette = 0.45;
+    G.grain = 0.06;
+    G.lift = [0.002, 0.003, 0.006];
+    G.contrast = 1.08;
+    G.flash = 0.12 * hit(t, T.you, 0.12);
+    G.flashColor = [0.8, 0.88, 1.0];
+    // the last frames: the bone flap fills the frame
+    G.fade = 0;
   },
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    mono(c, 18, 500);
-    c.fillStyle = HUD.dim;
-    c.fillText(`${ctx.id.toUpperCase()} · stub`, 60, 80);
+  hud(ctx, t) {
+    const T = TT;
+    if (!T) return;
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const sh = shotAt(T, t);
+    const intro = seg(t, 2.6, 3.6);
+    frameMarks(c, cin.W, cin.H, 0.55 * intro);
+    c.save();
+    c.globalAlpha = intro * (1 - seg(t, 15.2, 15.9));
+    mono(c, 11, 500);
+    c.fillStyle = HUD.faint;
+    c.fillText('No. 01 · EASY CALL · OVERTURE', 56, 62);
+    c.textAlign = 'right';
+    c.fillText(`TC 00:00:${String(Math.floor(t)).padStart(2, '0')}:${String(Math.floor((t % 1) * 30)).padStart(2, '0')}`, cin.W - 56, cin.H - 44);
+    c.restore();
+    // the forecast that almost holds: Wilbur's (verse 2 pays it off); its label sits on the dark wall beside the board
+    if (sh === 'when') {
+      const a0 = smooth(seg(t, T.future + 1.2, T.future + 1.5)) * (1 - smooth(seg(t, T.cant, T.cant + 0.25)));
+      if (a0 > 0.01) {
+        const p = cin.project(fieldPos(ROWS.flight, 'departs', 0.95).add(new THREE.Vector3(0.25, 0.1, 0)));
+        const e = cin.project(new THREE.Vector3(-BOARD_W / 2 - 0.95, rowY(ROWS.flight) + 1.4, 0));
+        mono(c, Math.round(13 * 1.6), 500);
+        const tw = c.measureText('FORECAST: 1000 YRS').width + 8 * 1.6 * 2;
+        const lx = e.x - 20;
+        if (!cin.portrait && lx - 28 - tw >= 64) callout(c, p.x, p.y, 22, lx, e.y, 'FORECAST: 1000 YRS', 'a famous forecast · 1901', a0, HUD.bone, 1.6);
+        // portrait: the open space beneath the board
+        else {
+          const u = cin.project(new THREE.Vector3(p.x, BOARD_BOT - 0.6, 0));
+          const ly = Math.min(u.y + 60, cin.H - 330);
+          callout(c, p.x, p.y, 22, Math.min(p.x + 40, cin.W - 64 - tw - 28), ly, 'FORECAST: 1000 YRS', 'a famous forecast · 1901', a0, HUD.bone, 1.6);
+        }
+      }
+    }
+    // HARD CALL · WHEN: on the wall beside DEPARTS (landscape) or beneath the board (portrait)
+    if (sh === 'when' && t > T.know - 0.2) {
+      const anchor = fieldPos(ROWS.flight, 'departs', 0.1).add(new THREE.Vector3(-0.1, 0, 0));
+      chipAt(cin, 'hard', t, T.know, anchor, cin.portrait ? ['under'] : ['left', 'under'], { sub: 'WHEN: UNKNOWABLE', seed: 3, scale: cin.portrait ? 1.25 : 1.45 });
+    }
+    // the hard rows' verdict: on the wall right of STATUS where HARD CALL lands
+    if (sh === 'drift' && t > 8.7) {
+      const anchor = fieldPos(3, 'status', 0.98).add(new THREE.Vector3(0.1, 0, 0));
+      chipAt(cin, 'hard', t, 8.75, anchor, ['right'], { sub: 'THE DETAILS: UNKNOWABLE', seed: 5, scale: cin.portrait ? 1.05 : 1.4 });
+    }
+  },
+  lyrics(ctx, t) {
+    const T = TT;
+    if (!T) return undefined;
+    const sh = shotAt(T, t);
+    const P = ctx.cin.portrait;
+    // the last beat is a bone flap filling the frame: verse 1's first line arrives in ink on it
+    const bone = t > T.end - 0.45;
+    return {
+      font: 'serif',
+      theme: bone ? 'paper' : 'night',
+      place: sh === 'slam' ? (P ? 0.88 : 0.94) : P ? 0.8 : 0.84,
+      scale: sh === 'slam' ? (P ? 1.2 : 1.25) : P ? 1.05 : 1.05,
+    };
   },
 };
 export default section;

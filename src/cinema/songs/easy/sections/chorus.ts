@@ -1,23 +1,1013 @@
-import type { CinemaSection } from '../../../song.ts';
-import { Atmosphere } from '../../../atmosphere.ts';
-import { HUD, mono } from '../../../hud.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { TimedLine } from '../../../../score/timemap.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { verdict } from '../../../kit/verdict.ts';
+import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { LETTERS, Style, TIMES, di } from '../../../heroes/flapboard.ts';
+import type { ChorusShot, ShotSpan } from '../shots.ts';
+import { buildFallShot } from './ch-fall.ts';
+import { buildPlanetShot } from './ch-planet.ts';
+import { SandStream } from './ch-sand.ts';
+import { chipAt } from './ch-chip.ts';
+import { COLS, MONO_C, MONO_R, Sched, cellPos, colX, field, fieldPos, getWorld, monoPos, poseHall, rowY, setStatus, setStrike, type World } from './ch-world.ts';
 
-/** STUB (chorus): replaced by its builder. See docs/storyboard-01.md. */
-const atmo = new Atmosphere();
+/**
+ * CHORUS (ch1 / ch2 / ch3): THE BOARD. One module, three variants by ctx.id.
+ *
+ * Book (Introduction): the core warning: if ANY company or group, anywhere,
+ * builds superintelligence with anything like today's methods, then
+ * EVERYONE, everywhere, dies. Not hyperbole. The authors don't know WHEN and
+ * say so; they know the destination. And nobody has built it yet.
+ *
+ * The departures board for THE FUTURE sorts the claims: DEPARTS (the when)
+ * riffles forever, DESTINATION (the endpoint) slams; STATUS says HARD CALL or
+ * EASY CALL. Every hit keys off aligned word times, lines matched by text.
+ * The shots between are delegated to builder E's sub-shots (ch-fall,
+ * ch-planet) through the ChorusShot contract (shots.ts).
+ *
+ * ch1: the examples (ice, ticket, flight, their hard twins) and the
+ *      SUPERINTELLIGENCE row, which lands EVERYONE on "all".
+ * ch2: the rows are the builders (any lab, any country, any company, a garage,
+ *      open weights, an AI that builds AI): every origin, one destination.
+ * ch3: everything at full power, then the turn: the row's STATUS flips to
+ *      NOT BUILT, a new row slams DECISION: STILL OURS, its DEPARTS (the only
+ *      one that ever lands) says NOW, and its STATUS lands EASY CALL last.
+ */
 
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
+
+type Owner = 'C' | 'fall' | 'planet';
+type Shot = 'call1' | 'echo1' | 'call2' | 'echo2' | 'when' | 'mono' | 'not' | 'call3' | 'know' | 'decide' | 'deleg';
+
+interface Span extends ShotSpan {
+  owner: Owner;
+  shot: Shot;
+}
+
+interface CT {
+  v: 0 | 1 | 2;
+  start: number;
+  end: number;
+  calls: TimedLine[];
+  echoes: TimedLine[];
+  fall: TimedLine;
+  when: TimedLine;
+  iab: TimedLine[];
+  not?: TimedLine;
+  know: TimedLine;
+  nobody?: TimedLine;
+  notyet?: TimedLine;
+  decide?: TimedLine;
+  decideEcho?: TimedLine;
+  spans: Span[];
+}
+
+const w0 = (l: TimedLine | undefined, fb: number) => l?.words[0]?.t0 ?? l?.t0 ?? fb;
+/** t0 of the first word of line l whose text starts with `word` (optionally the k-th match) */
+function wt(l: TimedLine | undefined, word: string, fb: number, k = 0) {
+  if (!l) return fb;
+  const m = l.words.filter((w) => norm(w.text).startsWith(word));
+  return m[k]?.t0 ?? fb;
+}
+
+function timesFor(ctx: SectionCtx): CT {
+  const c = ctx.clock;
+  const id = ctx.id;
+  const v = (id === 'ch1' ? 0 : id === 'ch2' ? 1 : 2) as 0 | 1 | 2;
+  const lines = c.linesIn(id).slice().sort((a, b) => w0(a, a.t0) - w0(b, b.t0));
+  const all = (txt: string) => lines.filter((l) => norm(l.text).startsWith(txt));
+  const one = (txt: string) => all(txt)[0];
+  const [, end] = c.range(id);
+  const calls = all('its an easy call');
+  const echoes = all('easy easy call');
+  const fall = one('dont have to see')!;
+  const when = one('i cant tell you when')!;
+  const iab = all('if anyone builds it');
+  const not = one('not a metaphor');
+  const know = one('and i thought you should know')!;
+  const nobody = one('but nobodys built it');
+  const notyet = one('not yet');
+  const decide = one('we can still decide');
+  const decideEcho = lines.find((l) => norm(l.text) === 'decide');
+  const start = w0(calls[0], c.T(c.sec(id).bar)) - 0.12;
+  const T: CT = { v, start, end, calls, echoes, fall, when, iab, not, know, nobody, notyet, decide, decideEcho, spans: [] };
+  // ---- the span table (owner, shot) in time order
+  const S: { t0: number; owner: Owner; shot: Shot; mode: string; words: TimedLine['words'] }[] = [];
+  const push = (t0: number, owner: Owner, shot: Shot, mode: string, words: TimedLine['words'] = []) => S.push({ t0, owner, shot, mode, words });
+  push(start, 'C', 'call1', 'call1', calls[0]?.words);
+  push(w0(echoes[0], start + 2.1) - 0.08, 'C', 'echo1', 'echo1', echoes[0]?.words);
+  push(w0(fall, start + 4.2) - 0.08, 'fall', 'deleg', 'fall', fall?.words);
+  push(w0(calls[1], start + 8.1) - 0.08, 'C', 'call2', 'call2', calls[1]?.words);
+  push(w0(echoes[1], start + 10.4) - 0.08, 'C', 'echo2', 'echo2', echoes[1]?.words);
+  push(w0(when, start + 12.1) - 0.08, 'C', 'when', 'when', when?.words);
+  push(w0(iab[0], start + 16.4) - 0.08, 'C', 'mono', 'mono', iab[0]?.words);
+  if (v < 2) {
+    push(w0(iab[1], start + 18.5) - 0.08, 'planet', 'deleg', 'builders', iab[1]?.words);
+    push(w0(iab[2], start + 20.5) - 0.08, 'planet', 'deleg', 'lightsOut', iab[2]?.words);
+    push(w0(not, start + 24.1) - 0.08, 'C', 'not', 'not', not?.words);
+    push(w0(calls[2], start + 27.9) - 0.08, 'C', 'call3', 'call3', calls[2]?.words);
+    push(w0(know, start + 31.3) - 0.08, 'C', 'know', 'know', know?.words);
+  } else {
+    push(w0(iab[1], start + 18.6) - 0.08, 'planet', 'deleg', 'lightsOut', iab[1]?.words);
+    push(w0(nobody, start + 20.4) - 0.08, 'planet', 'deleg', 'notYet', [...(nobody?.words ?? []), ...(notyet?.words ?? [])]);
+    push(w0(decide, start + 22.4) - 0.08, 'C', 'decide', 'decide', [...(decide?.words ?? []), ...(decideEcho?.words ?? [])]);
+    push(w0(calls[2], start + 27.8) - 0.08, 'C', 'call3', 'call3', calls[2]?.words);
+    push(w0(know, start + 33.1) - 0.08, 'planet', 'deleg', 'collapse', know?.words);
+  }
+  T.spans = S.map((s, i) => ({ id: id as ShotSpan['id'], t0: s.t0, t1: S[i + 1]?.t0 ?? end, mode: s.mode, words: s.words, owner: s.owner, shot: s.shot }));
+  return T;
+}
+
+function spanAt(T: CT, t: number): Span {
+  let s = T.spans[0];
+  for (const x of T.spans) if (t >= x.t0) s = x;
+  return s;
+}
+
+// ---------------------------------------------------------------- board content
+const SI = 6;
+const ROW_EX: Record<number, string> = {
+  0: 'ICE CUBE, HOT WATER',
+  1: "ONE MOLECULE'S PATH",
+  2: 'YOUR LOTTERY TICKET',
+  3: "NEXT WEEK'S NUMBERS",
+  4: 'HEAVIER-THAN-AIR FLIGHT',
+  5: 'THE YEAR IT FLIES',
+  6: 'SUPERINTELLIGENCE,',
+  7: 'BUILT BY ANYONE',
+};
+const ROW_BUILD: Record<number, string> = {
+  0: 'ANY LAB',
+  1: 'ANY COUNTRY',
+  2: 'ANY COMPANY',
+  3: 'A STARTUP IN A GARAGE',
+  4: 'OPEN WEIGHTS, ANYONE',
+  5: 'AN AI THAT BUILDS AI',
+  6: 'SUPERINTELLIGENCE,',
+  7: 'BUILT BY ANYONE',
+};
+const EX_DEST: Record<number, string> = { 0: 'MELTED', 2: 'LOSES', 4: 'BUILT' };
+const EASY_EX = [0, 2, 4];
+const HARD_EX = [1, 3, 5];
+
+interface Progs {
+  board: Sched;
+  mono: Sched;
+}
+
+/** the ambient life of the board over [t0, t1]: DEPARTS riffle, ROUTE shimmer, hard destinations */
+function ambient(S: Sched, W: World, rows: number[], t0: number, t1: number, depChars = TIMES) {
+  const L = W.L;
+  for (const r of rows) {
+    S.riffle(field(L, r, 'departs'), t0, { rate: 15, charset: depChars, jitter: 0.07 });
+    field(L, r, 'route').forEach((ci, i) => {
+      for (let k = 0; ; k++) {
+        const tk = t0 + 0.2 + k * 0.95 + 0.9 * Math.abs(Math.sin(ci * 3.1 + k * 1.7));
+        if (tk > t1) break;
+        const ch = (i + k + r) % 3 === 0 ? '?' : String.fromCharCode(65 + ((ci * 7 + k * 5) % 26));
+        S.progs[ci].land(tk, di(ch) + 64 * Style.Hard, { from: tk - 0.35, rate: 10, soft: true, styleR: Style.Hard });
+      }
+    });
+  }
+}
+
+function buildProgs(W: World, T: CT): Progs {
+  const L = W.L;
+  const S = new Sched(L.n, 10 + T.v);
+  const M = new Sched(W.mono.cells.length, 20 + T.v);
+  const t0 = T.start - 2;
+  const v = T.v;
+  const rowsText = v === 1 ? ROW_BUILD : ROW_EX;
+  const call = (k: number, word: string, fb: number) => wt(T.calls[k], word, fb);
+  const easy1 = call(0, 'easy', T.start + 0.6);
+  const call1 = call(0, 'call', T.start + 1.2);
+  // ---- resting state at the start of the chorus
+  for (let r = 0; r < 8; r++) S.set(field(L, r, 'from'), rowsText[r], t0, r === 7 ? Style.Dim : Style.Night);
+  S.set(L.header, '       EASY CALL       ', t0);
+  const subTxt = v === 0 ? '     NO. 01 · OVERTURE' : v === 1 ? '  ANY ORIGIN · ONE DESTINATION' : '     NO. 01 · OVERTURE';
+  S.set(L.sub, subTxt, t0, Style.Dim);
+  if (v !== 1) {
+    EASY_EX.forEach((r) => {
+      S.set(field(L, r, 'dest'), EX_DEST[r], t0);
+      S.set(field(L, r, 'status'), 'EASY CALL', t0, Style.Easy);
+    });
+    HARD_EX.forEach((r, k) => {
+      S.set(field(L, r, 'status'), 'HARD CALL', t0, Style.Hard);
+      S.riffle(field(L, r, 'dest'), t0 + k * 0.1, { rate: 9, styleR: Style.Hard });
+    });
+  }
+  // the SUPERINTELLIGENCE row's destination: withheld (riffling) until "all"
+  const allT = wt(T.when, 'all', T.start + 15.6);
+  const butT = wt(T.when, 'but', T.start + 14);
+  const whenT = wt(T.when, 'when', T.start + 13.6);
+  const destRows = v === 1 ? [0, 1, 2, 3, 4, 5, SI] : [SI];
+  destRows.forEach((r) => S.riffle(field(L, r, 'dest'), t0, { rate: 16, jitter: 0.1 }));
+  ambient(S, W, v === 1 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6], t0, T.end, v === 1 ? [...'FOG?0123456789:'].map(di) : TIMES);
+
+  // ---- call1: STATUS cascades to EASY CALL row by row, the last on "call"
+  if (v === 1) {
+    // the board refreshes: every FROM riffles in the builders while the status cascades
+    for (let r = 0; r < 6; r++) S.set(field(L, r, 'from'), ROW_EX[r], t0);
+    for (let r = 0; r < 6; r++) S.text(field(L, r, 'from'), ROW_BUILD[r], T.start + 0.25 + r * 0.09, { stagger: 0.012, lead: 0.4, rate: 22 });
+  }
+  if (v === 2) {
+    // everything at full power: the whole face riffles and re-lands
+    for (let r = 0; r < 8; r++) S.text(field(L, r, 'from'), rowsText[r], T.start + 0.2 + r * 0.06, { style: r === 7 ? Style.Dim : Style.Night, stagger: 0.01, lead: 0.5, rate: 24 });
+    EASY_EX.forEach((r, k) => S.text(field(L, r, 'dest'), EX_DEST[r], T.start + 0.5 + k * 0.08, { stagger: 0.015, lead: 0.5, rate: 24 }));
+  }
+  const cascadeRows = v === 1 ? [0, 1, 2, 3, 4, 5, SI] : [...EASY_EX, SI];
+  cascadeRows.forEach((r, k) => {
+    const last = k === cascadeRows.length - 1;
+    const Tr = last ? call1 : lerp(easy1 - 0.05, call1 - 0.12, k / Math.max(1, cascadeRows.length - 2));
+    S.text(field(L, r, 'status'), 'EASY CALL', Tr, { style: Style.Easy, stagger: 0.022, lead: 0.42, rate: 20, punch: last ? 1.6 : 1 });
+  });
+  if (v === 2) HARD_EX.forEach((r, k) => S.text(field(L, r, 'status'), 'HARD CALL', easy1 + 0.1 * k, { style: Style.Hard, styleR: Style.Hard, stagger: 0.02, lead: 0.4 }));
+
+  // ---- echo1: the SI row's STATUS riffles E-A-S-Y on the echo words, then CALL
+  const e1 = T.echoes[0];
+  const eA = wt(e1, 'easy', T.start + 2.2);
+  const eB = wt(e1, 'easy', eA + 1.0, 1);
+  const eC = wt(e1, 'call', eB + 0.4);
+  const st = field(L, SI, 'status');
+  S.text(st.slice(0, 4), 'EASY', eA, { style: Style.Easy, stagger: 0.075, lead: 0.32, rate: 16, punch: 1.2 });
+  S.text(st.slice(0, 4), 'EASY', eB, { style: Style.Easy, stagger: 0.045, lead: 0.3, rate: 18, punch: 1.2 });
+  S.text(st.slice(5), 'CALL', eC, { style: Style.Easy, stagger: 0.04, lead: 0.35, rate: 18, punch: 1.3 });
+
+  // ---- call2: every STATUS slams again, row by row, the SI row on "call"
+  const easy2 = call(1, 'easy', T.start + 8.7);
+  const call2 = call(1, 'call', T.start + 9.3);
+  cascadeRows.forEach((r, k) => {
+    const last = k === cascadeRows.length - 1;
+    const Tr = last ? call2 : lerp(easy2 - 0.2, call2 - 0.1, k / Math.max(1, cascadeRows.length - 2));
+    S.text(field(L, r, 'status'), 'EASY CALL', Tr, { style: Style.Easy, stagger: 0.02, lead: 0.32, rate: 22, punch: last ? 1.5 : 1.1 });
+  });
+
+  // ---- echo2: the header's big flaps: E-A-S-Y, E-A-S-Y, C-A-L-L
+  const e2 = T.echoes[1];
+  const fA = wt(e2, 'easy', T.start + 10.5);
+  const fB = wt(e2, 'easy', fA + 0.7, 1);
+  const fC = wt(e2, 'call', fB + 0.45);
+  const H = L.header;
+  S.text(H.slice(7, 11), 'EASY', fA, { stagger: 0.07, lead: 0.3, rate: 16, punch: 1.3 });
+  S.text(H.slice(7, 11), 'EASY', fB, { stagger: 0.05, lead: 0.28, rate: 18, punch: 1.3 });
+  S.text(H.slice(12, 16), 'CALL', fC, { stagger: 0.045, lead: 0.32, rate: 18, punch: 1.4 });
+
+  // ---- when: DEPARTS riffles on; on "all" the destination lands EVERYONE (red: the thesis)
+  const dieT = wt(T.iab[0], 'dies', allT + 2.4);
+  destRows.forEach((r, k) => {
+    const d = field(L, r, 'dest');
+    S.text(d.slice(0, 9), 'EVERYONE ', allT + (v === 1 ? k * 0.03 : 0), { style: Style.Red, stagger: 0.022, from: butT + 0.05 * k, rate: 18, punch: 1.6 });
+    S.text(d.slice(9), 'DIES', dieT + k * 0.02, { style: Style.Red, stagger: 0.03, lead: 0.4, rate: 18, punch: 1.2 });
+  });
+  // DEPARTS of the SI row riffles harder on "when"
+  S.riffle(field(L, SI, 'departs'), whenT - 0.05, { rate: 24, charset: TIMES });
+
+  // ---- the monumental board spells the thesis, each word on its sung start
+  const iab0 = T.iab[0];
+  const words = [
+    { r: 0, c0: 0, txt: 'IF', t: wt(iab0, 'if', T.start + 16.5) },
+    { r: 0, c0: 3, txt: 'ANYONE', t: wt(iab0, 'anyone', T.start + 16.7) },
+    { r: 1, c0: 0, txt: 'BUILDS', t: wt(iab0, 'builds', T.start + 17.2) },
+    { r: 1, c0: 7, txt: 'IT', t: wt(iab0, 'it', T.start + 17.5) },
+    { r: 2, c0: 0, txt: 'EVERYONE', t: wt(iab0, 'everyone', T.start + 17.8) },
+    { r: 3, c0: 0, txt: 'DIES', t: wt(iab0, 'dies', T.start + 18.1) },
+  ];
+  const mg = W.L.mono;
+  for (let r = 0; r < MONO_R; r++) M.set(mg[r], '', t0);
+  const monoStart = allT + 0.05;
+  words.forEach((w) => {
+    const cells = mg[w.r].slice(w.c0, w.c0 + w.txt.length);
+    M.text(cells, w.txt, w.t, { stagger: 0.024, from: monoStart, rate: 17, punch: 1.8 });
+  });
+  // blanks land quietly with their row's last word
+  const blanks: [number, number[], number][] = [
+    [0, [2], words[1].t - 0.12],
+    [1, [6], words[3].t - 0.12],
+    [2, [8], words[4].t - 0.15],
+    [3, [4, 5, 6, 7, 8], words[5].t - 0.25],
+  ];
+  blanks.forEach(([r, cs, tt]) => M.text(cs.map((c) => mg[r][c]), '', tt, { from: monoStart, rate: 17, soft: true, stagger: 0.012 }));
+
+  if (v < 2 && T.not) {
+    // ---- not a metaphor / not a scare / not a someday maybe-so: CANCELLED, each on its word
+    const n = T.not;
+    const nots = n.words.filter((x) => norm(x.text) === 'not').map((x) => x.t0);
+    const clauses = [
+      { r: 8, txt: 'A METAPHOR', on: nots[0] ?? n.t0, hit: wt(n, 'metaphor', n.t0 + 0.5) },
+      { r: 9, txt: 'A SCARE', on: nots[1] ?? n.t0 + 1, hit: wt(n, 'scare', n.t0 + 1.4) },
+      { r: 10, txt: 'SOMEDAY, MAYBE-SO', on: nots[2] ?? n.t0 + 2, hit: wt(n, 'maybeso', n.t0 + 3) },
+    ];
+    clauses.forEach((c) => {
+      S.text(field(L, c.r, 'from'), c.txt, c.on, { stagger: 0.016, lead: 0.4, rate: 22 });
+      S.text(field(L, c.r, 'dest'), 'CANCELLED', c.hit, { style: Style.Red, styleR: Style.Night, stagger: 0.018, lead: 0.3, rate: 22, punch: 1.6 });
+      S.text(field(L, c.r, 'status'), 'NO', c.hit + 0.04, { style: Style.Red, stagger: 0.03, lead: 0.3, rate: 20, punch: 1.4 });
+    });
+    const c3 = T.calls[2];
+    const litT = (w0(c3, n.t1 + 0.3) + clauses[2].hit) / 2 + 0.05;
+    S.text(field(L, 11, 'from'), 'LITERAL', litT, { stagger: 0.03, lead: 0.4, rate: 20, punch: 1.3 });
+    const easy3 = wt(c3, 'easy', w0(c3, litT + 0.5) + 0.66);
+    S.text(field(L, 11, 'status'), 'EASY CALL', easy3, { style: Style.Easy, stagger: 0.03, lead: 0.4, rate: 18, punch: 1.6 });
+    // the cancelled rows are cleared from the board during the pull-back
+    const clr = easy3 + 0.55;
+    [8, 9, 10].forEach((r, k) => {
+      S.text(field(L, r, 'from'), '', clr + k * 0.1, { stagger: 0.008, lead: 0.3, rate: 22, soft: true });
+      S.text(field(L, r, 'dest'), '', clr + k * 0.1 + 0.05, { stagger: 0.008, lead: 0.3, rate: 22, soft: true });
+      S.text(field(L, r, 'status'), '', clr + k * 0.1 + 0.08, { stagger: 0.01, lead: 0.3, rate: 22, soft: true });
+    });
+    // the header slams again on "call"
+    const call3 = wt(c3, 'call', easy3 + 1.4);
+    S.text(L.header, '       EASY CALL       ', call3, { stagger: 0.012, lead: 0.4, rate: 22, punch: 1.2 });
+    // ---- and I thought you should know: one row turns, softly
+    const k = T.know;
+    const youT = wt(k, 'you', k.t0 + 0.5);
+    const shouldT = wt(k, 'should', youT + 0.2);
+    const knowT = wt(k, 'know', shouldT + 0.3);
+    const yr = field(L, 9, 'from');
+    S.text(yr.slice(0, 4), 'YOU ', youT, { stagger: 0.05, lead: 0.5, rate: 9, soft: true });
+    S.text(yr.slice(4, 11), 'SHOULD ', shouldT, { stagger: 0.04, lead: 0.5, rate: 9, soft: true });
+    S.text(yr.slice(11, 15), 'KNOW', knowT, { stagger: 0.05, lead: 0.5, rate: 9, soft: true });
+  }
+  if (v === 2) {
+    // ---- the turn: NOT BUILT, DECISION: STILL OURS, DEPARTS: NOW, then EASY CALL
+    const d = T.decide;
+    const weT = w0(d, T.start + 22.5);
+    const stillT = wt(d, 'still', weT + 0.66);
+    const decideT = wt(d, 'decide', stillT + 0.58);
+    const echoT = w0(T.decideEcho, decideT + 1.03);
+    S.text(field(L, SI, 'status'), 'NOT BUILT', stillT, { style: Style.Blue, stagger: 0.03, lead: 0.45, rate: 18, punch: 1.6 });
+    S.text(field(L, 8, 'from'), 'DECISION:', weT + 0.05, { stagger: 0.03, lead: 0.4, rate: 20, punch: 1.2 });
+    S.text(field(L, 8, 'dest'), 'STILL OURS', decideT, { stagger: 0.026, lead: 0.5, rate: 20, punch: 2.0 });
+    S.riffle(field(L, 8, 'status'), decideT + 0.2, { rate: 10, styleR: Style.Hard });
+    S.riffle(field(L, 8, 'departs'), weT + 0.1, { rate: 15, charset: TIMES });
+    S.text(field(L, 8, 'departs'), 'NOW', echoT, { style: Style.Blue, stagger: 0.05, lead: 0.3, rate: 15, punch: 2.0 });
+    S.text(L.sub, '   NOT YET BUILT · STILL OURS', stillT + 0.2, { style: Style.Dim, stagger: 0.012, lead: 0.4, rate: 24, soft: true });
+    M.text(mg[0].slice(0, 2), 'IF', stillT, { style: Style.Blue, stagger: 0.04, lead: 0.4, rate: 16, punch: 1.6 });
+    // ---- the widest shot: every cell riffles and lands; the decision's STATUS lands last, on "call"
+    const c3 = T.calls[2];
+    const itsT = w0(c3, decideT + 4.2);
+    const callT = wt(c3, 'call', itsT + 2.0);
+    for (let r = 0; r < 9; r++) {
+      const Tr = itsT + 0.4 + r * 0.13;
+      const fromTxt = r === 8 ? 'DECISION:' : rowsText[r];
+      S.text(field(L, r, 'from'), fromTxt, Tr, { style: r === 7 ? Style.Dim : Style.Night, stagger: 0.008, from: itsT, rate: 24 });
+      if (r !== 8 && r !== SI && r !== 7 && !HARD_EX.includes(r)) S.text(field(L, r, 'dest'), EX_DEST[r] ?? '', Tr + 0.06, { stagger: 0.01, from: itsT, rate: 24 });
+      if (EASY_EX.includes(r)) S.text(field(L, r, 'status'), 'EASY CALL', Tr + 0.1, { style: Style.Easy, stagger: 0.012, from: itsT, rate: 24 });
+      if (HARD_EX.includes(r)) S.text(field(L, r, 'status'), 'HARD CALL', Tr + 0.1, { style: Style.Hard, styleR: Style.Hard, stagger: 0.012, from: itsT, rate: 24 });
+    }
+    const sid = field(L, SI, 'dest');
+    S.text(sid, 'EVERYONE DIES', itsT + 0.4 + SI * 0.13 + 0.06, { style: Style.Red, stagger: 0.01, from: itsT, rate: 24 });
+    S.text(field(L, SI, 'status'), 'NOT BUILT', itsT + 0.4 + SI * 0.13 + 0.1, { style: Style.Blue, stagger: 0.012, from: itsT, rate: 24 });
+    S.text(field(L, 8, 'dest'), 'STILL OURS', itsT + 0.4 + 8 * 0.13 + 0.06, { stagger: 0.012, from: itsT, rate: 24 });
+    S.text(field(L, 8, 'status'), 'EASY CALL', callT, { style: Style.Easy, stagger: 0.03, from: itsT + 0.3, rate: 20, punch: 2.2 });
+    S.text(L.header, '       EASY CALL       ', callT - 0.3, { stagger: 0.012, from: itsT, rate: 24, punch: 1.2 });
+    for (let r = 0; r < MONO_R; r++) {
+      const txt = ['IF ANYONE', 'BUILDS IT', 'EVERYONE', 'DIES'][r];
+      M.text(mg[r], txt, itsT + 0.6 + r * 0.15, { style: Style.Night, stagger: 0.02, from: itsT + 0.05, rate: 20 });
+    }
+    M.text(mg[0].slice(0, 2), 'IF', itsT + 0.62, { style: Style.Blue, stagger: 0.02, from: itsT + 0.05, rate: 20 });
+  }
+  return { board: S.compile(), mono: M.compile() };
+}
+
+// ---------------------------------------------------------------- per-id state
+interface State {
+  T: CT;
+  P: Progs;
+}
+const states = new Map<string, State>();
+let world: World | null = null;
+let sand: SandStream | null = null;
+let shotsP: Promise<{ fall: ChorusShot; planet: ChorusShot }> | null = null;
+let shots: { fall: ChorusShot; planet: ChorusShot } | null = null;
+
+// ---------------------------------------------------------------- lamps per shot
+function lampPowers(T: CT, sp: Span, t: number): number[] {
+  const v = T.v;
+  const kick = (x: number, tau = 0.2) => hit(t, x, tau);
+  const base = 1.25;
+  let p = [base * 2.2, base, base, 0, 0, 1.2, 1.1, 0];
+  const monoOn = (() => {
+    const tIf = wt(T.iab[0], 'if', T.start + 16.5);
+    return t < tIf - 0.15 ? 0 : clamp01((t - tIf + 0.15) / 0.12);
+  })();
+  const iabW = T.iab[0] ? T.iab[0].words.map((w) => w.t0) : [];
+  const wordKick = iabW.reduce((a, x) => a + hit(t, x, 0.18), 0);
+  p[3] = p[4] = 4.2 * monoOn * (1 + 0.45 * Math.min(1.5, wordKick));
+  if (sp.shot === 'call1') p = p.map((x, i) => (i < 3 ? x * (1 + 0.5 * kick(wt(T.calls[0], 'call', T.start + 1.2), 0.3)) : x));
+  if (sp.shot === 'know') {
+    // the hall darkens to a single lamp
+    const k = T.know;
+    const dark = smooth(seg(t, sp.t0, sp.t0 + 0.6));
+    const tag = v === 0 ? seg(t, wt(k, 'know', k.t0 + 1) + 0.6, T.end - 0.4) : seg(t, wt(k, 'know', k.t0 + 1), T.end);
+    p = p.map((x, i) => (i === 7 ? 2.4 * dark * (1 - 0.85 * smooth(tag)) : x * (1 - 0.92 * dark) * (1 - tag)));
+  }
+  if (sp.shot === 'decide' || (sp.shot === 'call3' && v === 2)) {
+    const lift = sp.shot === 'call3' ? 1 + 0.6 * smooth(seg(t, sp.t0 + 1.8, sp.t0 + 3.2)) : 1;
+    p = p.map((x) => x * lift);
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------- cameras
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  focus?: number;
+  ap: number;
+  roll?: number;
+}
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const mix3 = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
+
+function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const v = T.v;
+  const u = clamp01((t - sp.t0) / Math.max(0.1, sp.t1 - sp.t0));
+  const e = easeInOutCubic(u);
+  const st0 = colX(COLS.status[0]);
+  const st1 = colX(COLS.status[0] + 8);
+  switch (sp.shot) {
+    case 'call1': {
+      if (v === 0) {
+        const c: Cam = { pos: mix3(V3(14.0, 0.95, 10.0), V3(12.9, 1.1, 9.1), e), tgt: mix3(V3(3.9, 7.6, 0), V3(4.6, 7.45, 0), e), fov: 42, ap: 0.03 };
+        if (P) {
+          c.pos = mix3(V3(10.9, 1.7, 7.6), V3(10.3, 2.1, 6.8), e);
+          c.tgt = mix3(V3(8.6, 7.6, 0), V3(8.9, 7.2, 0), e);
+          c.fov = 62;
+        }
+        c.focus = c.pos.distanceTo(fieldPos(SI, 'status'));
+        return c;
+      }
+      if (v === 1) {
+        const c: Cam = { pos: mix3(V3(11.8, 13.2, 9.1), V3(10.9, 12.3, 8.6), e), tgt: mix3(V3(5.3, 6.6, 0), V3(5.6, 6.8, 0), e), fov: 40, ap: 0.03 };
+        if (P) {
+          c.pos = mix3(V3(11.8, 13.0, 8.2), V3(10.6, 11.4, 7.4), e);
+          c.tgt = mix3(V3(8.6, 6.4, 0), V3(8.9, 6.9, 0), e);
+          c.fov = 58;
+        }
+        c.focus = c.pos.distanceTo(fieldPos(SI, 'status'));
+        return c;
+      }
+      // ch3: a fast push from deep in the nave, between the columns
+      const k = easeOutExpo(u);
+      const c: Cam = { pos: mix3(V3(-1.5, 3.2, 40), V3(6.4, 5.6, 9.2), k), tgt: mix3(V3(0, 9, 0), V3(6.8, 7.4, 0), k), fov: lerp(30, 40, k), ap: 0.03, roll: 0.06 * (1 - k) };
+      if (P) {
+        c.pos.add(V3(2.2 * k, 0, 4 * k));
+        c.tgt.add(V3(1.6 * k, 0, 0));
+        c.fov += 18;
+      }
+      c.focus = c.pos.distanceTo(fieldPos(SI, 'status'));
+      return c;
+    }
+    case 'echo1': {
+      const y = rowY(SI);
+      if (v === 0) {
+        const x = lerp(st0 + 0.45, st0 + 0.75, e);
+        const c: Cam = { pos: V3(x - 0.35 + 0.25 * e, y + 0.16 - 0.06 * e, 1.05 - 0.1 * e), tgt: V3(x + 0.25, y - 0.02, 0), fov: 30, ap: 0.014 };
+        if (P) {
+          c.pos.z = 1.25;
+          c.fov = 44;
+        }
+        c.focus = Math.hypot(0.5, 1.0);
+        return c;
+      }
+      if (v === 1) {
+        // from below: the leaves fall toward the lens
+        const x = lerp(colX(COLS.status[0] + 1.5), colX(COLS.status[0] + 2.5), e);
+        const c: Cam = { pos: V3(x - 0.2, y - 0.78 + 0.1 * e, 0.8), tgt: V3(x + 0.3, y + 0.05, 0), fov: 34, ap: 0.012 };
+        if (P) c.fov = 48;
+        c.focus = 1.05;
+        return c;
+      }
+      const x = lerp(st0 + 0.5, st0 + 1.1, e);
+      const c: Cam = { pos: V3(x + 0.6, y + 0.35, 0.66), tgt: V3(x - 0.05, y, 0), fov: 28, ap: 0.01, roll: -0.08 };
+      if (P) c.fov = 42;
+      c.focus = 0.62 + 0.1 * Math.sin(u * 3);
+      return c;
+    }
+    case 'call2': {
+      if (v === 0) {
+        // overhead: looking straight down the face of the STATUS column
+        const c: Cam = { pos: mix3(V3(st0 + 1.2, 15.5, 5.2), V3(st0 + 1.4, 14.2, 4.4), e), tgt: V3(st0 + 1.4, 6.2, 0), fov: 36, ap: 0.03 };
+        if (P) {
+          c.pos.add(V3(0, 1.5, 1.4));
+          c.fov = 46;
+        }
+        c.focus = c.pos.distanceTo(fieldPos(3, 'status'));
+        return c;
+      }
+      if (v === 1) {
+        const c: Cam = { pos: mix3(V3(15.5, 6.2, 3.4), V3(14, 6.8, 4.4), e), tgt: V3(5.5, 7.4, 0), fov: 34, ap: 0.03 };
+        if (P) {
+          c.pos.add(V3(2, 0, 1.5));
+          c.fov = 50;
+        }
+        c.focus = c.pos.distanceTo(fieldPos(3, 'status'));
+        return c;
+      }
+      const a = lerp(-0.7, 0.45, e);
+      const ctr = V3((st0 + st1) / 2, 7.5, 0);
+      const c: Cam = { pos: ctr.clone().add(V3(Math.sin(a) * 7, 0.5 - 1.5 * Math.cos(a * 2), Math.cos(a) * 7)), tgt: ctr.clone().add(V3(-1, 0, 0)), fov: 38, ap: 0.03, roll: 0.04 * Math.sin(a * 3) };
+      if (P) {
+        c.pos = ctr.clone().add(ctr.clone().sub(c.pos).multiplyScalar(-1.4)).sub(ctr).add(ctr);
+        c.fov = 52;
+      }
+      c.focus = c.pos.distanceTo(ctr);
+      return c;
+    }
+    case 'echo2': {
+      const H = 12.05;
+      if (v === 0) {
+        const c: Cam = { pos: mix3(V3(-1.2, 11.4, 3.6), V3(0.4, 11.7, 2.7), e), tgt: mix3(V3(0.0, 12.05, 0), V3(1.2, 12.05, 0), e), fov: 32, ap: 0.02 };
+        if (P) {
+          c.pos.z += 1.2;
+          c.fov = 46;
+        }
+        c.focus = c.pos.distanceTo(V3(0.6, H, 0));
+        return c;
+      }
+      if (v === 1) {
+        const c: Cam = { pos: mix3(V3(-4.6, 10.2, 2.4), V3(-3.4, 10.4, 2.9), e), tgt: mix3(V3(0, 12.1, 0), V3(1.5, 12.1, 0), e), fov: 32, ap: 0.018 };
+        if (P) c.fov = 46;
+        c.focus = c.pos.distanceTo(V3(0.8, H, 0));
+        return c;
+      }
+      const c: Cam = { pos: mix3(V3(3.2, 12.8, 2.2), V3(1.6, 12.4, 1.9), e).add(shake(t, 0.03, 7)), tgt: mix3(V3(1.0, 12.0, 0), V3(-0.2, 12.05, 0), e), fov: 30, ap: 0.016, roll: 0.06 };
+      if (P) c.fov = 44;
+      c.focus = c.pos.distanceTo(V3(0.6, H, 0));
+      return c;
+    }
+    case 'when': {
+      // DEPARTS against the board's left edge (the dark wall beside it holds WHEN: UNKNOWABLE), then on "but" a whip
+      // to DESTINATION against the right edge (the wall there holds the verdict on "all"). Portrait: the chips sit in
+      // the open space beneath the board, so the row rides high in the frame.
+      const butT = wt(T.when, 'but', sp.t0 + 1.9);
+      const allT = wt(T.when, 'all', sp.t0 + 3.6);
+      const row = v === 1 ? 3 : SI;
+      const y = rowY(row);
+      const dep = fieldPos(row, 'departs');
+      const dst = fieldPos(row, 'dest', 0.42);
+      const w = smooth(seg(t, butT - 0.04, butT + 0.45));
+      const pre = seg(t, sp.t0, butT);
+      const settle = seg(t, butT + 0.45, sp.t1);
+      let a: THREE.Vector3, b: THREE.Vector3, ta: THREE.Vector3, tb: THREE.Vector3;
+      let fov = 34;
+      if (P) {
+        a = V3(dep.x + 0.1 + 0.2 * pre, 4.1, 8.6 - 0.4 * pre);
+        b = V3(dst.x + 0.3 + 0.2 * settle, 4.1, 8.8 - 0.4 * settle);
+        ta = V3(dep.x + 0.1, 4.4, 0);
+        tb = V3(dst.x + 0.3, 4.4, 0);
+        fov = 50;
+      } else if (v === 1) {
+        // ch2: frontal on the whole columns (every builder's row at once)
+        a = V3(dep.x - 1.4, 7.4, 8.6 - 0.5 * pre);
+        b = V3(dst.x + 3.2, 7.2, 10.6 - 0.5 * settle);
+        ta = V3(dep.x - 1.3, 7.7, 0);
+        tb = V3(dst.x + 3.1, 7.6, 0);
+        fov = 36;
+      } else if (v === 0) {
+        a = V3(dep.x - 3.1 + 0.3 * pre, y - 0.45, 6.6 - 0.4 * pre);
+        b = V3(dst.x + 2.0 + 0.2 * settle, y - 0.6, 11.4 - 0.4 * settle);
+        ta = V3(dep.x - 1.3, y + 0.1, 0);
+        tb = V3(dst.x + 2.7, y + 0.15, 0);
+      } else {
+        // ch3: low and canted, more energy
+        a = V3(dep.x - 2.6 + 0.3 * pre, y - 1.5, 6.2 - 0.4 * pre);
+        b = V3(dst.x + 2.4 + 0.2 * settle, y - 1.6, 11.0 - 0.4 * settle);
+        ta = V3(dep.x - 1.2, y + 0.3, 0);
+        tb = V3(dst.x + 2.7, y + 0.3, 0);
+      }
+      const c: Cam = { pos: mix3(a, b, w), tgt: mix3(ta, tb, w), fov, ap: 0.026, roll: v === 2 ? 0.04 * Math.sin(t * 1.3) : 0 };
+      if (v === 2) c.pos.add(shake(t, 0.02 + 0.03 * hit(t, allT, 0.2), 9));
+      c.focus = c.pos.distanceTo(mix3(dep, dst, w));
+      c.pos.add(shake(t, 0.035 * hit(t, allT, 0.16), 11));
+      return c;
+    }
+    case 'mono': {
+      const iab = T.iab[0];
+      const kicks = ['if', 'anyone', 'builds', 'it', 'everyone', 'dies'].map((x, i) => wt(iab, x, sp.t0 + 0.1 + i * 0.3));
+      const k = kicks.reduce((a, x, i) => a + hit(t, x, 0.12) * (i === 5 ? 1.6 : i === 4 ? 1.2 : 0.7), 0);
+      if (v === 0) {
+        const c: Cam = { pos: mix3(V3(-2.0, 8.2, 12.6), V3(-1.1, 8.9, 14.2), e), tgt: mix3(V3(0, 17.6, 0), V3(0, 17.3, 0), e), fov: 52, ap: 0.022 };
+        if (P) {
+          c.pos = mix3(V3(-1.2, 5.0, 21), V3(-0.8, 6.0, 23), e);
+          c.fov = 70;
+        }
+        c.pos.add(shake(t, 0.05 * k, 13));
+        c.focus = c.pos.distanceTo(monoPos(1.5, 4));
+        return c;
+      }
+      if (v === 1) {
+        const c: Cam = { pos: mix3(V3(0, 10.5, 30), V3(0, 11.5, 25), e), tgt: V3(0, 16.2, 0), fov: 36, ap: 0.022 };
+        if (P) {
+          c.pos.z += 14;
+          c.fov = 52;
+        }
+        c.pos.add(shake(t, 0.06 * k, 14));
+        c.focus = c.pos.distanceTo(monoPos(1.5, 4));
+        return c;
+      }
+      const c: Cam = { pos: mix3(V3(5.5, 6.5, 18), V3(3.2, 13.5, 19.5), easeOutExpo(u)), tgt: mix3(V3(1.5, 10.5, 0), V3(0, 17.8, 0), easeOutExpo(u)), fov: 46, ap: 0.025, roll: lerp(0.08, 0.02, e) };
+      if (P) {
+        c.pos.z += 8;
+        c.pos.x *= 0.4;
+        c.tgt.x = 0;
+        c.fov = 62;
+      }
+      c.pos.add(shake(t, 0.07 * k, 15));
+      c.focus = c.pos.distanceTo(monoPos(1.5, 4));
+      return c;
+    }
+    case 'not': {
+      if (P) {
+        const c: Cam = { pos: mix3(V3(-3.9, 4.7, 13.5), V3(-3.7, 4.6, 12.6), e), tgt: V3(-3.6, 4.55, 0), fov: 50, ap: 0.03 };
+        c.focus = c.pos.distanceTo(V3(-3.6, 4.6, 0));
+        return c;
+      }
+      const c: Cam = v === 0
+        ? { pos: mix3(V3(-1.0, 4.4, 13.2), V3(-0.4, 4.6, 12.2), e), tgt: mix3(V3(-0.4, 4.85, 0), V3(-0.1, 4.75, 0), e), fov: 38, ap: 0.03 }
+        : { pos: mix3(V3(1.2, 2.6, 12.6), V3(0.4, 3.0, 11.8), e), tgt: mix3(V3(0.0, 4.9, 0), V3(-0.3, 4.8, 0), e), fov: 38, ap: 0.03, roll: -0.015 };
+      c.focus = c.pos.distanceTo(V3(-0.5, 4.6, 0));
+      return c;
+    }
+    case 'call3': {
+      if (v === 2) {
+        // every cell riffles and lands (readable: the decision's EASY CALL lands on "call"), then the widest: the whole hall
+        const callT = wt(T.calls[2], 'call', sp.t0 + 2.1);
+        const k = easeInOutCubic(seg(t, callT + 0.25, sp.t1 + 0.4));
+        const a0 = easeInOutCubic(seg(t, sp.t0, callT));
+        const near = mix3(V3(0.0, 5.6, 20.5), V3(0.0, 5.6, 18.6), a0);
+        const c: Cam = { pos: mix3(near, V3(0, 1.7, 47), k), tgt: mix3(V3(0.0, 7.3, 0), V3(0, 10.0, 0), k), fov: lerp(38, 46, k), ap: 0.02 };
+        c.pos.add(V3(0.6 * Math.sin(t * 0.3), 0.2 * Math.sin(t * 0.4), 0));
+        if (P) {
+          const nearP = mix3(V3(6.4, 5.6, 14.5), V3(6.6, 5.8, 13.4), a0);
+          c.pos = mix3(nearP, V3(0, 2.2, 46), k);
+          c.tgt = mix3(V3(6.6, 6.2, 0), V3(0, 11.6, 0), k);
+          c.fov = lerp(50, 66, k);
+        }
+        c.focus = c.pos.distanceTo(V3(0, 7, 0));
+        return c;
+      }
+      const lit = fieldPos(11, 'status', 0.3);
+      if (v === 0) {
+        // LITERAL, then a whip-pan along the row to its STATUS, which slams EASY CALL on "easy"; then the pull-back
+        const easyT = wt(T.calls[2], 'easy', sp.t0 + 0.66);
+        const k = smooth(seg(t, easyT + 0.55, sp.t1));
+        const whip = easeInOutCubic(seg(t, easyT - 0.2, easyT + 0.02));
+        const xL = fieldPos(11, 'from', 0.22).x;
+        const xS = fieldPos(11, 'status', 0.5).x;
+        const xc = lerp(xL, xS, whip) + 0.25 * seg(t, sp.t0, easyT - 0.2) + 0.2 * seg(t, easyT, easyT + 0.9);
+        const y = lit.y;
+        const D = P ? 6.2 : 4.4;
+        const near = V3(xc - 0.6, y - 0.35, D);
+        const c: Cam = { pos: mix3(near, P ? V3(1.5, 5.0, 44) : V3(2.2, 6.4, 27), k), tgt: mix3(V3(xc + 0.4, y + 0.35, 0), V3(P ? 0.5 : 0.8, P ? 11.8 : 11.6, 0), k), fov: P ? lerp(46, 58, k) : lerp(34, 46, k), ap: lerp(0.025, 0.02, k) };
+        c.pos.add(shake(t, 0.03 * hit(t, easyT + 0.02, 0.15), 21));
+        c.focus = c.pos.distanceTo(mix3(V3(xc, y, 0), V3(0, 9, 0), k));
+        return c;
+      }
+      const k = easeInOutCubic(seg(t, sp.t0 + 0.35, sp.t1));
+      const sx = -1;
+      const c: Cam = { pos: mix3(V3(lit.x - 2.2 * sx, lit.y + 0.4, 3.2), V3(sx * 3.0, 2.8, 37), k), tgt: mix3(lit.clone().add(V3(-0.6, 0.1, 0)), V3(0, 10.6, 0), k), fov: lerp(34, 44, k), ap: lerp(0.03, 0.02, k) };
+      if (v === 1) c.pos = mix3(V3(-8.5, 3.0, 5.0), V3(-5.5, 3.4, 35), k);
+      if (v === 1) c.tgt = mix3(V3(-4, 4.2, 0), V3(0, 10.8, 0), k);
+      if (P) {
+        c.pos.z += 14 * k;
+        c.fov += 16;
+      }
+      c.focus = c.pos.distanceTo(mix3(lit, V3(0, 9, 0), k));
+      return c;
+    }
+    case 'know': {
+      const row = fieldPos(9, 'from', 0.32);
+      const k = T.know;
+      const knowT = wt(k, 'know', k.t0 + 1);
+      const back = easeInOutCubic(seg(t, knowT + 0.4, T.end));
+      // ch1: pull back and down to the floor, where the sand is coming in under the raking sun
+      const endP = v === 0 ? V3(row.x + 1.0, 1.55, 13.8) : V3(row.x + 1.5, row.y + 1.0, 14.5);
+      const endT = v === 0 ? V3(row.x + 0.8, 2.75, 0) : row.clone().add(V3(1.0, 0.9, 0));
+      const c: Cam = { pos: mix3(V3(row.x - 0.25, row.y - 0.3, 5.3), endP, v === 0 ? back : 0.3 * back), tgt: mix3(row.clone().add(V3(0.05, 0.05, 0)), endT, v === 0 ? back : 0.3 * back), fov: lerp(34, v === 0 ? 38 : 34, back), ap: lerp(0.025, 0.03, back) };
+      c.pos.x += 0.3 * seg(t, sp.t0, knowT);
+      if (P) {
+        c.pos = mix3(V3(row.x - 0.35, row.y - 0.2, 9.8), v === 0 ? V3(row.x + 0.3, 2.1, 15.5) : V3(row.x + 0.1, row.y + 1.4, 16), v === 0 ? back : 0.3 * back);
+        c.tgt = mix3(row.clone().add(V3(-0.35, 0.0, 0)), v === 0 ? V3(row.x + 0.2, 3.6, 0) : row.clone().add(V3(0.1, 1.0, 0)), v === 0 ? back : 0.3 * back);
+        c.fov = 50;
+      }
+      c.focus = c.pos.distanceTo(row);
+      return c;
+    }
+    case 'decide': {
+      // 1) close on the row's STATUS as it flips to NOT BUILT; 2) on "decide" the new row slams below,
+      //    DEPARTS at the left lands NOW on the echo (the only departure that ever lands)
+      const d = T.decide;
+      const weT = w0(d, sp.t0 + 0.1);
+      const stillT = wt(d, 'still', weT + 0.66);
+      const decideT = wt(d, 'decide', stillT + 0.58);
+      const echoT = w0(T.decideEcho, decideT + 1.03);
+      if (t < decideT - 0.1) {
+        const k = easeInOutCubic(seg(t, sp.t0, decideT - 0.1));
+        const sp0 = fieldPos(SI, 'status', 0.5);
+        // EVERYONE DIES | NOT BUILT, against the right edge: the wall there carries the verdict
+        const c: Cam = { pos: mix3(V3(sp0.x - 0.9, sp0.y - 0.55, 7.4), V3(sp0.x - 0.6, sp0.y - 0.45, 6.9), k), tgt: mix3(V3(sp0.x + 0.3, sp0.y + 0.05, 0), V3(sp0.x + 0.45, sp0.y, 0), k), fov: 34, ap: 0.026 };
+        if (P) {
+          c.pos = mix3(V3(sp0.x + 1.0, sp0.y - 0.6, 7.2), V3(sp0.x + 0.8, sp0.y - 0.45, 6.6), k);
+          c.tgt = V3(sp0.x - 0.4, sp0.y + 0.1, 0);
+          c.fov = 52;
+        }
+        c.focus = c.pos.distanceTo(sp0);
+        c.pos.add(shake(t, 0.03 * hit(t, stillT, 0.2), 16));
+        return c;
+      }
+      // 2) "decide": DECISION: … STILL OURS slams; 3) the echo: whip left, NOW lands in DEPARTS (the only departure that
+      //    ever lands); 4) pull back to the whole board (call3 continues the move)
+      const y8 = rowY(8);
+      const whip = easeInOutCubic(seg(t, echoT - 0.22, echoT + 0.02));
+      const back = smooth(seg(t, echoT + 0.6, sp.t1));
+      const xMid = P ? fieldPos(8, "dest", 0.4).x : -0.4;
+      const xDep = P ? fieldPos(8, 'departs', 0.5).x : -7.2;
+      const dMid = P ? 9.5 : 13.4;
+      const dDep = P ? 7.0 : 7.0;
+      const xc = lerp(xMid, xDep, whip) + 0.3 * seg(t, decideT, echoT - 0.22);
+      const dd = lerp(dMid, dDep, whip);
+      const near = V3(xc - 0.3, y8 - 0.45, dd);
+      const far = P ? V3(0, 4.6, 40) : V3(0, 5.6, 20.5);
+      const c: Cam = { pos: mix3(near, far, back), tgt: mix3(V3(xc, y8 + 0.55, 0), V3(0, 7.3, 0), back), fov: P ? 52 : lerp(34, 38, back), ap: 0.022 };
+      c.focus = c.pos.distanceTo(mix3(V3(xc, y8, 0), V3(0, 7.3, 0), back));
+      c.pos.add(shake(t, 0.035 * hit(t, decideT, 0.2) + 0.03 * hit(t, echoT + 0.02, 0.2), 17));
+      return c;
+    }
+    default:
+      return { pos: V3(0, 6, 20), tgt: V3(0, 7, 0), fov: 40, ap: 0.02 };
+  }
+}
+
+// ---------------------------------------------------------------- section
 const section: CinemaSection = {
-  setup(ctx) {
-    ctx.group.add(atmo.mesh);
+  async setup(ctx) {
+    world = await getWorld(ctx);
+    if (!sand) {
+      sand = new SandStream(ctx.cin.lensUniforms);
+      world.root.add(sand.mesh);
+    }
+    if (!shotsP)
+      shotsP = Promise.all([buildFallShot(ctx), buildPlanetShot(ctx)]).then(([fall, planet]) => {
+        fall.group.visible = false;
+        planet.group.visible = false;
+        return { fall, planet };
+      });
+    shots = await shotsP;
+    const T = timesFor(ctx);
+    states.set(ctx.id, { T, P: buildProgs(world, T) });
   },
-  update(ctx, sub) {
-    atmo.update(sub.t);
-    ctx.cin.shot({ x: 0, y: 0, z: 6 }, { x: 0, y: 0, z: 0 }, { fov: 35 });
+  samples: (ctx, t) => {
+    const S = states.get(ctx.id);
+    if (!S) return 10;
+    const sp = spanAt(S.T, t);
+    if (sp.owner !== 'C') return 12;
+    if (sp.shot === 'echo1' || sp.shot === 'echo2' || sp.shot === 'when' || sp.shot === 'call3') return 20;
+    return 16;
   },
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    mono(c, 18, 500);
-    c.fillStyle = HUD.dim;
-    c.fillText(`${ctx.id.toUpperCase()} · stub`, 60, 80);
+  async prepare(ctx, t) {
+    const S = states.get(ctx.id);
+    if (!S || !shots) return;
+    const sp = spanAt(S.T, t);
+    if (sp.owner === 'fall') await shots.fall.prepare?.(ctx, t, sp);
+    if (sp.owner === 'planet') await shots.planet.prepare?.(ctx, t, sp);
+  },
+  update(ctx, sub: SubFrame) {
+    const W = world;
+    const S = states.get(ctx.id);
+    if (!W || !S || !shots) return;
+    const t = sub.t;
+    const T = S.T;
+    const sp = spanAt(T, t);
+    for (const sh of [shots.fall, shots.planet]) if (sh.group.parent !== ctx.group) ctx.group.add(sh.group);
+    if (W.root.parent !== ctx.group) ctx.group.add(W.root);
+    if (sp.owner !== 'C') {
+      // delegated: builder E poses the whole frame
+      W.root.visible = false;
+      const sh = sp.owner === 'fall' ? shots.fall : shots.planet;
+      (sp.owner === 'fall' ? shots.planet : shots.fall).group.visible = false;
+      sh.group.visible = true;
+      sh.update(ctx, sub, sp);
+      return;
+    }
+    shots.fall.group.visible = false;
+    shots.planet.group.visible = false;
+    W.root.visible = true;
+    const v = T.v;
+    ctx.cin.scene.background = new THREE.Color(0x010203);
+    // ---- light
+    const lp = lampPowers(T, sp, t);
+    const L7 = W.lamps[7];
+    let hood = 1;
+    const beams = [1, 1, 1, 1, 1, 1, 1, 0];
+    if (sp.shot === 'echo1' || sp.shot === 'echo2') {
+      // a close raking key: falloff across the flaps, a sheen on the enamel
+      const subj = sp.shot === 'echo1' ? fieldPos(SI, 'status', 0.4) : V3(0.6, 12.05, 0);
+      L7.pos.copy(subj).add(V3(-1.9, 2.3, 1.8));
+      L7.target.copy(subj).add(V3(0.9, -0.35, 0));
+      L7.outer = 0.66;
+      L7.inner = 0.06;
+      L7.range = 3.2;
+      lp[7] = 2.2;
+      lp[0] *= 0.35;
+      hood = 0.3;
+    } else if (sp.shot === 'know' && v === 0) {
+      L7.pos.set(-3.8, 8.2, 3.4);
+      L7.target.copy(fieldPos(9, 'from', 0.32));
+      L7.outer = 0.34;
+      L7.inner = 0.1;
+      L7.range = 7;
+      beams[7] = 1;
+      // dusk arrives from the right: a low amber sun rakes across the marble (Kitty Hawk is next)
+      const knowT = wt(T.know, 'know', T.know.t0 + 1);
+      const dusk = smooth(seg(t, knowT + 0.6, T.end - 0.4));
+      const L6 = W.lamps[6];
+      L6.pos.set(42, 1.7, 12);
+      L6.target.set(-12, 3.2, 1);
+      L6.outer = 0.5;
+      L6.inner = 0.22;
+      L6.range = 80;
+      L6.color.setRGB(1.0, 0.56, 0.26);
+      lp[6] = 5.2 * dusk;
+      beams[6] = 0.22;
+    } else {
+      W.lamps[6].pos.set(0, 21, 37);
+      W.lamps[6].target.set(0, 0, 39);
+      W.lamps[6].outer = 0.3;
+      W.lamps[6].inner = 0.12;
+      W.lamps[6].range = 22;
+      W.lamps[6].color.setRGB(1.0, 0.86, 0.68);
+      L7.pos.set(-3.8, 8.2, 3.4);
+      L7.target.copy(fieldPos(9, 'from', 0.32));
+      L7.outer = 0.34;
+      L7.inner = 0.1;
+      L7.range = 7;
+      beams[7] = 1;
+    }
+    const knowDark = sp.shot === 'know' ? smooth(seg(t, sp.t0, sp.t0 + 0.6)) : 0;
+    const tagT = sp.shot === 'know' && v === 0 ? seg(t, wt(T.know, 'know', T.know.t0 + 1) + 0.5, T.end) : sp.shot === 'know' ? seg(t, wt(T.know, 'know', T.know.t0 + 1), T.end) : 0;
+    // set dressing per shot: riffles recede in the wides, moonlight through the clerestory in the big ones
+    const kWide = sp.shot === 'call3' ? smooth(seg(t, sp.t0 + 0.6, sp.t1)) : 0;
+    const rifDim = { call1: 0.35, call2: 0.4, call3: 0.55, mono: 0.5, not: 0.45, know: 0.3, decide: 0.35 }[sp.shot as string] ?? 0;
+    const shafts = sp.shot === 'call3' ? 0.25 + 0.75 * kWide : sp.shot === 'mono' ? (v === 1 ? 0.9 : 0.5) : sp.shot === 'call1' ? (v === 2 ? 0.8 : 0.5) : sp.shot === 'know' ? 0 : 0.3;
+    const knowT0 = wt(T.know, 'know', T.know.t0 + 1);
+    const sandOn = v === 0 && sp.shot === 'know' ? smooth(seg(t, knowT0 + 0.5, T.end - 0.1)) : 0;
+    poseHall(W, {
+      t,
+      power: lp,
+      haze: 1 + 0.25 * kWide,
+      decor: 1 - knowDark,
+      shafts: shafts * (1 - knowDark),
+      wallWash: [1 - 0.85 * knowDark, 1 - 0.7 * knowDark, 1],
+      rifDim,
+      silt: sandOn,
+      sand: sandOn,
+      hood: hood * (1 - 0.85 * knowDark) * (1 - tagT),
+      beams,
+      hideFixture: [7],
+      split: 1 - 0.7 * tagT,
+      setDim: 1 - 0.5 * knowDark - 0.5 * tagT,
+      reflect: 0.8,
+      dust: 1 - 0.6 * knowDark,
+      labels: 1 - knowDark,
+      ink: 0.06 * (1 - knowDark),
+    });
+    W.board.update(t, S.P.board.progs, (_i, cs) => (cs.cur % 64 === 0 && cs.next % 64 === 0 ? 0.035 : 0.14));
+    W.mono.update(t, S.P.mono.progs, () => 0.22);
+    W.mono.dim = 1 - 0.85 * knowDark;
+    // monumental status lamps: red as each row's word lands (blue for IF once we can still decide)
+    const iab = T.iab[0];
+    const rowT = [wt(iab, 'if', T.start + 16.5), wt(iab, 'builds', T.start + 17.2), wt(iab, 'everyone', T.start + 17.8), wt(iab, 'dies', T.start + 18.1)];
+    const stillT = v === 2 ? wt(T.decide, 'still', T.start + 23) : Infinity;
+    for (let r = 0; r < MONO_R; r++) {
+      const on = t >= rowT[r] ? 1 + 2.5 * hit(t, rowT[r], 0.12) : 0;
+      const blue = r === 0 && t >= stillT ? 1 : 0;
+      const g = on * (1 - 0.8 * knowDark);
+      if (blue) setStatus(W, r, 0.4 * g, 0.9 * g, 2.4 * g);
+      else setStatus(W, r, 2.8 * g, 0.35 * g, 0.22 * g);
+    }
+    // strikes through the cancelled rows
+    for (let r = 0; r < 12; r++) setStrike(W, r, 0);
+    if (v < 2 && T.not && (sp.shot === 'not' || sp.shot === 'call3')) {
+      const n = T.not;
+      const hits = [wt(n, 'metaphor', n.t0 + 0.5), wt(n, 'scare', n.t0 + 1.4), wt(n, 'maybeso', n.t0 + 3)];
+      const easy3 = wt(T.calls[2], 'easy', w0(T.calls[2], n.t1) + 0.66);
+      hits.forEach((h, k) => {
+        const amt = easeOutExpo(seg(t, h, h + 0.16)) * (1 - seg(t, easy3 + 0.5 + k * 0.1, easy3 + 0.75 + k * 0.1));
+        setStrike(W, 8 + k, amt, 1 + 2 * hit(t, h, 0.15));
+      });
+    }
+    // sand: the hall gives way to the dunes (ch1's instrumental tag)
+    const sandAmt = v === 0 && sp.shot === "know" ? smooth(seg(t, knowT0 + 0.6, T.end - 0.8)) * 1.0 : 0;
+    sand?.update(t, sandAmt, 0.6 + 0.6 * sandAmt);
+    // ---- camera
+    const c = camFor(ctx, T, sp, t);
+    ctx.cin.shot(c.pos, c.tgt, { fov: c.fov, focus: c.focus, aperture: c.ap, roll: c.roll ?? 0 });
+    // ---- grade
+    const G = ctx.cin.grade;
+    G.exposure = 1.0;
+    G.bloom = 0.38;
+    G.halation = 0.25;
+    G.vignette = 0.45;
+    G.grain = 0.06;
+    G.lift = [0.002, 0.003, 0.006];
+    G.contrast = 1.08;
+    if (sp.shot === 'call1') {
+      // out of the pre-chorus whiteout
+      const wo = Math.exp(-Math.max(0, t - sp.t0) / (v === 0 ? 0.18 : v === 1 ? 0.1 : 0.12)) * (v === 1 ? 0.6 : 1);
+      G.flash = 0.75 * wo;
+      G.flashColor = [0.92, 0.95, 1.0];
+    }
+    if (sp.shot === 'echo1' || sp.shot === 'echo2') {
+      const ws = sp.words.map((w) => w.t0);
+      G.bloom = 0.42 + ws.reduce((a, x) => a + 0.25 * hit(t, x, 0.12), 0);
+    }
+    if (sp.shot === 'mono') G.bloom = 0.42;
+    if (sp.shot === 'know') {
+      G.vignette = 0.55;
+      if (v === 0) {
+        G.lift = [0.002 + 0.006 * tagT, 0.003 + 0.003 * tagT, 0.006 - 0.003 * tagT];
+        G.fade = 0.0;
+      } else G.fade = smooth(seg(t, T.end - 0.5, T.end));
+    }
+  },
+  hud(ctx, t) {
+    const S = states.get(ctx.id);
+    if (!S || !shots || !world) return;
+    const T = S.T;
+    const sp = spanAt(T, t);
+    if (sp.owner === 'fall') return shots.fall.hud?.(ctx, t, sp);
+    if (sp.owner === 'planet') return shots.planet.hud?.(ctx, t, sp);
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const v = T.v;
+    const fade = sp.shot === 'know' ? 1 - seg(t, sp.t0, sp.t0 + 0.6) : 1;
+    frameMarks(c, cin.W, cin.H, 0.55 * fade);
+    c.save();
+    c.globalAlpha = fade;
+    mono(c, 11, 500);
+    c.fillStyle = HUD.faint;
+    c.fillText(`No. 01 · EASY CALL · ${ctx.id.toUpperCase()}`, 56, 62);
+    c.restore();
+    const P = cin.portrait;
+    const chip = (p: THREE.Vector3, kind: 'hard' | 'easy' | 'no', t0: number, sub: string, o: { dy?: number; out?: number; seed?: number; scale?: number } = {}) => {
+      const q = cin.project(p);
+      if (!q.visible) return;
+      const x = Math.min(Math.max(q.x, 190), cin.W - 190);
+      const y = Math.min(Math.max(q.y + (o.dy ?? -60), 130), cin.H - 220);
+      verdict(cin, x, y, kind, t, t0, { sub, align: 'center', out: o.out, seed: o.seed ?? 1, scale: (o.scale ?? 1.45) * (P ? 1.1 : 1) });
+    };
+    if (sp.shot === 'when') {
+      const whenT = wt(T.when, 'when', sp.t0 + 1.5);
+      const butT = wt(T.when, 'but', sp.t0 + 1.9);
+      const allT = wt(T.when, 'all', sp.t0 + 3.6);
+      const row = v === 1 ? 3 : SI;
+      const ck = P ? 1.2 : 1.3;
+      chipAt(cin, 'hard', t, whenT, fieldPos(row, 'departs', 0.05).add(V3(-0.1, 0, 0)), P ? ['under'] : ['left', 'under'], { sub: 'WHEN: UNKNOWABLE', out: butT + 0.1, seed: 4, scale: ck });
+      chipAt(cin, 'easy', t, allT + 0.05, fieldPos(row, 'dest', v === 1 ? 0.75 : 0.62).add(V3(0.1, 0, 0)), P ? ['under'] : ['right', 'under'], { sub: v === 1 ? 'SAME DESTINATION' : 'WHO: EVERYONE', seed: 6, scale: ck });
+    }
+    if (sp.shot === 'not' && T.not) {
+      const n = T.not;
+      const hits = [wt(n, 'metaphor', n.t0 + 0.5), wt(n, 'scare', n.t0 + 1.4), wt(n, 'maybeso', n.t0 + 3)];
+      const subs = ['NOT A METAPHOR', 'NOT A SCARE', 'NOT SOMEDAY'];
+      void hits;
+      void subs;
+    }
+    if (sp.shot === 'decide' && T.decide) {
+      const d = T.decide;
+      const stillT = wt(d, 'still', w0(d, sp.t0) + 0.66);
+      const decideT = wt(d, 'decide', stillT + 0.58);
+      if (!P) chipAt(cin, 'easy', t, stillT + 0.15, fieldPos(SI, 'status', 0.98).add(V3(0.1, 0, 0)), ['right'], { label: 'NOT BUILT', sub: 'NOBODY HAS BUILT IT YET', seed: 12, out: decideT - 0.1, scale: 1.3 });
+    }
+  },
+  lyrics(ctx, t) {
+    const S = states.get(ctx.id);
+    if (!S || !shots) return undefined;
+    const T = S.T;
+    const sp = spanAt(T, t);
+    if (sp.owner === 'fall') return shots.fall.lyrics?.(ctx, t, sp) ?? undefined;
+    if (sp.owner === 'planet') return shots.planet.lyrics?.(ctx, t, sp) ?? undefined;
+    const P = ctx.cin.portrait;
+    const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
+    switch (sp.shot) {
+      case 'mono':
+        return { mode: 'quiet', place: P ? 0.9 : 0.9, scale: 1.25, theme: 'night', pulse };
+      case 'not':
+        return { place: P ? 0.82 : 'low', theme: 'night', pulse };
+      case 'know':
+        return { font: 'serif', place: P ? 0.2 : 0.17, scale: P ? 1.1 : 1.15, theme: 'night' };
+      case 'echo1':
+      case 'echo2':
+        return { place: P ? 0.86 : 0.88, scale: 1.75, theme: 'night', pulse };
+      case 'call2':
+        return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+      default:
+        return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+    }
   },
 };
 export default section;
