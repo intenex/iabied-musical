@@ -268,8 +268,9 @@ function camAt(ctx: SectionCtx, t: number) {
   if (t < T.s4) {
     // S3: the lecture, from the stalls: eye level, heads soft in the foreground, a slow drift right
     const u = easeInOutCubic(seg(t, T.s3, T.s4));
-    const pos = V3(lerp(-1.25, -0.55, u), 1.12, P ? 6.6 : 5.0);
-    const tgt = V3(lerp(-0.95, -0.25, u), lerp(1.02, 0.98, u), 0.0);
+    // a slow dolly in and across: she is the subject, then her claim and the machine share the frame
+    const pos = V3(lerp(-1.3, -0.45, u), lerp(1.18, 1.08, u), P ? lerp(7.2, 5.9, u) : lerp(5.6, 4.3, u));
+    const tgt = V3(lerp(-1.0, -0.2, u), lerp(1.04, 0.98, u), 0.0);
     pos.add(shake(t, 0.004, 11));
     return { pos, tgt, fov: P ? 52 : 34, focus: pos.distanceTo(V3(-1.1, 1.0, 0.2)), aperture: 0.035 };
   }

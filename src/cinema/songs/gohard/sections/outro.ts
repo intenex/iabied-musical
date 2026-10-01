@@ -192,7 +192,7 @@ function camAt(ctx: SectionCtx, t: number): Cam {
   if (t < T.loupe) {
     // O1: she bends to the glass
     const u = easeInOutCubic(seg(t, T.start, T.loupe));
-    const pos = V3(lerp(0.0, 0.25, u), lerp(1.35, 1.3, u), lerp(2.9, 2.4, u));
+    const pos = V3(lerp(-0.1, 0.3, u), lerp(1.38, 1.28, u), lerp(3.1, 2.1, u));
     const tgt = V3(0.62, 1.18, -0.25);
     return { pos: pos.add(shake(t, 0.004, 3)), tgt, fov: fw(30), ap: 0.025, focus: V3(0.5, 1.25, -0.2) };
   }
@@ -223,7 +223,7 @@ function camAt(ctx: SectionCtx, t: number): Cam {
   if (t < T.jar) {
     // O4: the two-shot from the stalls
     const u = easeInOutCubic(seg(t, T.twoShot, T.jar));
-    const pos = V3(lerp(0.75, 0.9, u), 1.22, P ? 7.6 : lerp(5.0, 4.6, u));
+    const pos = V3(lerp(0.6, 0.95, u), lerp(1.3, 1.18, u), P ? lerp(8.2, 6.8, u) : lerp(5.4, 4.2, u));
     const tgt = V3(lerp(0.95, 1.0, u), 1.0, 0.0);
     return { pos: pos.add(shake(t, 0.004, 11)), tgt, fov: fw(32), ap: 0.03, focus: V3(0.8, 1.0, 0) };
   }
