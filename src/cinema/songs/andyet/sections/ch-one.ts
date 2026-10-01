@@ -1,0 +1,387 @@
+import * as THREE from 'three';
+import type { SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { HAND_POSES, flipMotion, hoverMotion, inkMotion, jumpMotion, mixPose, slamMotion, type CardPose } from '../../../heroes/cards.ts';
+import { GT, SQ, TRACK, maskRest, squarePos, squareTangent, type GodId } from '../../../heroes/godtable.ts';
+import { clamp01, easeInOutCubic, easeOutExpo, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { HUD, mono } from '../../../hud.ts';
+import { CHORUS, TABLE } from '../copy.ts';
+import { ChorusRig, SCALE, onTable, pile, type CardKey } from './ch-rig.ts';
+import { times1, type T1 } from './ch-times.ts';
+
+/**
+ * CHORUS 1 · 68.80–89.26 · "AND YET" (builder C)
+ *
+ * Shots (each starts CUT_LEAD before its word; hits key to the sung words):
+ *   A  windup   68.80  the gold-ringed hand lifts the brass AND YET stamp over
+ *                      the gods' card pile (out of B's pre-chorus)
+ *   B  slam1    69.80  "AND YET!": the stamp slams the pile's top card; every
+ *                      candle flares, the cards jump, the camera kicks
+ *   C  row      70.34  "No claws, no shell, no poison": three objection cards
+ *                      in a row flip on their words: TOOLS / HOUSES / MEDICINE
+ *   D  slam2    72.40  "AND YET!": the stamp slams the scorpion's NO COMEBACK
+ *                      card; it flips: the comeback is the stamp itself
+ *   E  run      73.20  "Tamed the fire, built the farms, and they ain't done
+ *                      yet": the ape piece runs evolution's clock (the spiral
+ *                      track); fire builds across the held "Tamed", fields on
+ *                      "farms", iron and city lights on "done"; the years
+ *                      readout shrinks: 1,000,000 → 12,000 → 3,000
+ *   F  moon     77.68  "Walked on the moon with no rocket in their blood": a
+ *                      Saturn V rises taller than the redwood; the redwood's
+ *                      300 FT card flips to THE MOON · 384,400 KM · 1969 on
+ *                      "moon"; a bootprint lands on "blood"
+ *   G  slam3    80.02  "AND YET!": the ape piece lands on NOW, the bacteria
+ *                      card (RECORD: UNBEATEN) is stamped and flips, the masks recoil
+ *   H  echo     80.76  "(And yet, and yet)": two small echo stamps
+ *   I  tail     82.74  the board blazes; a slow push into the ape piece's head,
+ *                      its brain lit as wiring (verse 2 starts on the wiring)
+ * Book: Ch. 1, "the history of our species as it actually happened" (fire,
+ * farms, iron, the Moon) and the gods' objections, each answered "And yet."
+ * Words: copy.ts CARDS (cards), CHORUS (HUD), TABLE (squares).
+ */
+
+// ---------------------------------------------------------------- tuning
+/** every shot cuts this long before its first word */
+const CUT_LEAD = 0.08;
+/** a card starts flipping this long before its word (so it's face-over on the word) */
+const FLIP_LEAD = 0.1;
+/** the scorpion card pops over this long after the second slam */
+const SLAM2_FLIP_AFTER = 0.1;
+/** the bacteria card flips this long after the third slam */
+const SLAM3_FLIP_AFTER = 0.12;
+/** slam heights (metres above the card) */
+const SLAM = { hover: 0.3, rise: 0.5, wind: 0.32, drop: 0.07, hold: 0.24, lift: 0.9 };
+/** echo stamps: smaller, quicker */
+const ECHO = { hover: 0.14, rise: 0.22, wind: 0.18, drop: 0.05, hold: 0.12, lift: 0.5, size: 0.42 };
+/** camera kick on a slam (metres) and handheld shake */
+const KICK = 0.035;
+const SHAKE = 0.014;
+/** the run: how long before "farms" / "done" / "yet" the piece leaves for the next mark */
+const RUN = { toFire: 0.55, toFarms: 0.32, toIron: 0.42, moonDur: 0.62 };
+/** the push-in at the end lands on the ape's brain this long before the cut */
+const TAIL_SETTLE = 0.9;
+/** ch1 grade: gospel warmth */
+const GRADE = { exposure: 1.06, bloom: 0.42, halation: 0.32, vignette: 0.42, lift: [0.004, 0.003, 0.002] as [number, number, number], gain: [1.04, 1.0, 0.94] as [number, number, number], saturation: 1.05, contrast: 1.08 };
+
+type ShotId = 'windup' | 'slam1' | 'row' | 'slam2' | 'run' | 'moon' | 'slam3' | 'echo' | 'tail';
+
+/** where the three row cards lie (in front of the pile, toward the ape-god's edge) */
+const ROW_Z = 2.8;
+const ROW_X = [-0.42, 0, 0.42];
+const ROW: CardKey[] = ['tiger', 'shell', 'poison'];
+
+export interface Ch1 {
+  T: T1;
+  rig: ChorusRig;
+  pile: ReturnType<typeof pile>;
+  spans: { id: ShotId; t0: number; t1: number }[];
+}
+
+export function setup1(ctx: SectionCtx, rig: ChorusRig): Ch1 {
+  const T = times1(ctx);
+  const S = (id: ShotId, t0: number) => ({ id, t0 });
+  const list = [
+    S('windup', T.start),
+    S('slam1', T.ay1 - 0.6),
+    S('row', Math.min(T.claws - 0.3, T.ay1 + 0.54)),
+    S('slam2', T.ay2 - 0.52),
+    S('run', T.tamed - CUT_LEAD),
+    S('moon', T.walked - CUT_LEAD),
+    S('slam3', T.ay3 - CUT_LEAD - 0.42),
+    S('echo', T.echo1 - 0.34),
+    S('tail', T.echo2 + 0.48),
+  ];
+  const spans = list.map((s, i) => ({ ...s, t1: list[i + 1]?.t0 ?? T.end }));
+  return { T, rig, pile: pile(), spans };
+}
+
+function spanAt(C: Ch1, t: number) {
+  let s = C.spans[0];
+  for (const x of C.spans) if (t >= x.t0) s = x;
+  return s;
+}
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** the ape piece's index along the track at time t (fractional), and its evolve/holding */
+function runAt(T: T1, t: number) {
+  const fire = SQ.fire;
+  const farms = SQ.farms;
+  const iron = SQ.iron;
+  const moon = SQ.moon;
+  let i = 0;
+  if (t < T.tamed) i = 0;
+  else if (t < T.tamed + RUN.toFire) i = fire * easeInOutCubic(seg(t, T.tamed, T.tamed + RUN.toFire));
+  else if (t < T.farms - RUN.toFarms) i = fire;
+  else if (t < T.farms) i = lerp(fire, farms, easeInOutCubic(seg(t, T.farms - RUN.toFarms, T.farms)));
+  else if (t < T.done - RUN.toIron) i = farms;
+  else if (t < T.done) i = lerp(farms, iron, easeInOutCubic(seg(t, T.done - RUN.toIron, T.done)));
+  else if (t < T.yet) i = iron;
+  else if (t < T.yet + RUN.moonDur) i = lerp(iron, moon, easeInOutCubic(seg(t, T.yet, T.yet + RUN.moonDur)));
+  else if (t < T.ay3 - 0.25) i = moon;
+  else i = lerp(moon, SQ.now, easeInOutCubic(seg(t, T.ay3 - 0.25, T.ay3)));
+  const evolve = clamp01(0.08 + 0.92 * (i / moon));
+  const holding: 'none' | 'torch' | 'tools' = i < fire - 0.5 ? 'none' : i < farms - 0.3 ? 'torch' : i < moon ? 'tools' : 'none';
+  return { i, evolve, holding };
+}
+
+/** a hop as the piece moves between squares */
+function hopY(i: number) {
+  const f = i - Math.floor(i);
+  return Math.sin(Math.PI * f) * 0.05;
+}
+
+/** years before today at track index i (log-interpolated) */
+function yearsAt(i: number) {
+  const k = Math.max(0, Math.min(TRACK.length - 2, Math.floor(i)));
+  const a = TRACK[k].years;
+  const b = TRACK[Math.min(TRACK.length - 2, k + 1)].years;
+  const f = i - k;
+  return Math.exp(Math.log(Math.max(1, a)) * (1 - f) + Math.log(Math.max(1, b)) * f);
+}
+
+function cam(ctx: SectionCtx, pos: THREE.Vector3, tgt: THREE.Vector3, fov: number, aperture: number, kick = 0, shk = 0, t = 0) {
+  const p = pos.clone();
+  p.y -= kick * KICK;
+  if (shk > 0) p.add(shake(t * 1.7, SHAKE * shk, 3));
+  ctx.cin.shot(p, tgt, { fov: ctx.cin.portrait ? fov * 1.45 : fov, aperture, focus: p.distanceTo(tgt) });
+}
+
+/** pose a card at rest on the table with optional motion merged in */
+function card(C: Ch1, k: CardKey, pos: THREE.Vector3Like, yaw: number, extra: Partial<CardPose> = {}) {
+  const c = C.rig.cards.get(k);
+  if (!c) return;
+  c.group.visible = true;
+  c.set({ pos, offset: { x: 0, y: 0, z: 0 }, yaw, flip: 0, lift: 0, tiltX: 0, tiltZ: 0, bend: 0, scale: 1, glow: 0, dim: 0, ink: { amount: 0 }, inkBack: { amount: 0 }, ...extra });
+}
+
+function pileCard(C: Ch1, k: 'tiger' | 'scorpion' | 'redwood' | 'bacteria') {
+  const s = C.pile.slots.find((x) => x.god === k) ?? C.pile.slots[0];
+  const i = C.pile.slots.indexOf(s);
+  return { pos: s.pos.clone().setY(GT.topY + 0.002 + i * 0.004), yaw: s.yaw };
+}
+
+/** place the brass stamp (with its hand) over a world point, from a slam motion */
+function stampAt(C: Ch1, at: THREE.Vector3, sl: ReturnType<typeof slamMotion>, t: number, size = 1, yaw = 0) {
+  const st = C.rig.stamp;
+  st.group.visible = true;
+  st.group.scale.setScalar(SCALE.stamp * size);
+  st.set({ pos: { x: at.x, y: at.y + sl.height, z: at.z }, yaw, tiltX: sl.tiltX, tiltZ: -sl.tiltX * 0.6, squash: sl.squash, inked: sl.inked, time: t, glow: 0.4 * sl.flare });
+  C.rig.apeHand.set({ pose: mixPose(HAND_POSES.grip, HAND_POSES.fist, 0.2 * sl.squash), time: t });
+}
+
+/** the masks' reaction (recoil on the third AND YET; a lean on the run) */
+function masks(T: T1, t: number) {
+  const out: Partial<Record<GodId, { light?: number; lean?: number; recoil?: number; peer?: number; shake?: number }>> = {};
+  const rec = t >= T.ay3 ? Math.exp(-(t - T.ay3) / 1.4) * clamp01((t - T.ay3) / 0.08) : 0;
+  const lean = smooth(seg(t, T.tamed, T.walked)) * (1 - rec);
+  for (const id of ['tiger', 'redwood', 'scorpion', 'whale', 'bacteria', 'smallpox'] as GodId[]) out[id] = { light: 0.75 + 0.25 * rec, lean: lean * 0.6, recoil: rec, peer: lean * 0.4, shake: rec * 0.5 };
+  return out;
+}
+
+/** every candle flares on each AND YET */
+function flareAt(T: T1, t: number) {
+  let f = 0;
+  for (const a of [T.ay1, T.ay2, T.ay3]) if (t >= a) f = Math.max(f, Math.exp(-(t - a) / 0.32));
+  for (const a of [T.echo1, T.echo2]) if (t >= a) f = Math.max(f, 0.35 * Math.exp(-(t - a) / 0.2));
+  return f;
+}
+
+export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
+  const t = sub.t;
+  const T = C.T;
+  const rig = C.rig;
+  rig.hideAll();
+  const sp = spanAt(C, t);
+  const run = runAt(T, t);
+  const flare = flareAt(T, t);
+  const fires = smooth(seg(t, T.tamed, T.fire + 0.1));
+  const farms = smooth(seg(t, T.farms - 0.05, T.farms + 0.6));
+  const cities = smooth(seg(t, T.done - 0.05, T.done + 0.7));
+  const moonL = smooth(seg(t, T.walked - 0.3, T.moon + 0.4));
+  const blaze = smooth(seg(t, T.echo2 + 0.4, T.echo2 + 2.5));
+  rig.table(ctx, {
+    t,
+    candles: 1 + 0.25 * blaze,
+    flare,
+    trail: run.i,
+    squareLight: (i) => (Math.abs(i - run.i) < 0.6 ? 1 : 0) + (i === SQ.now ? smooth(seg(t, T.ay3 - 0.1, T.ay3 + 0.3)) : 0),
+    layers: { fires, farms, cities: Math.max(cities, blaze), moon: moonL * (1 - 0.6 * blaze) },
+    masks: masks(T, t),
+    apeSeat: 1,
+  });
+  // the ape piece on the track
+  const pP = squarePos(run.i).setY(GT.tileY + hopY(run.i));
+  const tan = squareTangent(run.i);
+  const yawRun = Math.atan2(tan.x, tan.z) - Math.PI / 2;
+  const apeYaw = run.i < 0.01 ? C.pile.ape.yaw : yawRun;
+  const brain = smooth(seg(t, T.echo2 + 1.5, T.end - TAIL_SETTLE));
+  rig.piece('ape', run.i < 0.01 ? C.pile.ape.pos : pP, apeYaw, { evolve: run.evolve, holding: run.holding, time: t, glow: 0.4 * flare, brain }, SCALE.piece);
+  // the pile (B's cards), the row and the cards that answer later
+  const tiger = pileCard(C, 'tiger');
+  const scorp = pileCard(C, 'scorpion');
+  const red = pileCard(C, 'redwood');
+  const bac = pileCard(C, 'bacteria');
+  const j1 = (k: number) => jumpMotion(t, T.ay1, k);
+  // slam 1 ink on the bacteria card (top of the pile)
+  const bacFlip = flipMotion(t, T.ay3 + SLAM3_FLIP_AFTER, { hop: 0.12 });
+  const scFlip = flipMotion(t, T.ay2 + SLAM2_FLIP_AFTER, { hop: 0.12 });
+  const rowStarted = t >= C.spans.find((s) => s.id === 'row')!.t0;
+  card(C, 'bacteria', bac.pos, bac.yaw, { ...j1(0.6), ...jumpMotion(t, T.ay2, 0.3), ...bacFlip, ink: { ...inkMotion(t, T.ay1), uv: [0.5, 0.3], rot: -0.12, size: 0.9 }, inkBack: { amount: 0 } });
+  card(C, 'scorpion', scorp.pos, scorp.yaw, { ...j1(0.5), ...scFlip, ink: { ...inkMotion(t, T.ay2), uv: [0.5, 0.42], rot: 0.08 } });
+  // the redwood card is the Moon card (shot F) and keeps its place in the pile
+  const redFlip = flipMotion(t, T.moon - FLIP_LEAD, { hop: 0.1 });
+  card(C, 'redwood', red.pos, red.yaw, { ...j1(0.5), ...redFlip, inkBack: { amount: t >= T.blood ? Math.min(1, (t - T.blood) / 0.06) : 0, kind: 'boot', uv: [0.66, 0.36], rot: 0.25, size: 0.5, spread: 1 } });
+  // the row: the tiger card (moved out of the pile by the first slam), the shell and poison cards
+  ROW.forEach((k, i) => {
+    const word = [T.claws, T.shell, T.poison][i];
+    const at = rowStarted ? V(ROW_X[i], GT.topY + 0.002, ROW_Z) : k === 'tiger' ? tiger.pos : V(ROW_X[i], GT.topY + 0.002, ROW_Z);
+    const yaw = rowStarted ? [0.06, -0.03, 0.05][i] : k === 'tiger' ? tiger.yaw : 0;
+    const echoT = i === 0 ? T.echo1 : i === 2 ? T.echo2 : 99999;
+    card(C, k, at, yaw, {
+      ...flipMotion(t, word - FLIP_LEAD, { hop: 0.14 }),
+      ...jumpMotion(t, T.ay2, 0.4),
+      inkBack: { ...inkMotion(t, echoT), uv: [0.78, 0.86], rot: -0.3, size: ECHO.size },
+    });
+  });
+
+  // ------------------------------------------------------------ shots
+  const id = sp.id;
+  const P = ctx.cin.portrait;
+  if (id === 'windup' || id === 'slam1') {
+    const target = bac.pos.clone().setY(GT.topY + 0.02);
+    const sl = slamMotion(t, T.ay1, SLAM);
+    stampAt(C, target, sl, t);
+    const u = smooth(seg(t, T.start, T.ay1));
+    const pos = target.clone().add(V(lerp(0.62, 0.5, u), lerp(0.42, 0.34, u), lerp(0.95, 0.78, u)));
+    const tgt = target.clone().add(V(-0.02, lerp(0.22, 0.12, u), 0));
+    cam(ctx, P ? pos.add(V(0, 0.2, 0.35)) : pos, tgt, 38, 0.012, sl.kick, sl.shake, t);
+  } else if (id === 'row') {
+    const u = easeInOutCubic(seg(t, sp.t0, sp.t1 + 0.4));
+    const x = lerp(-0.5, 0.5, u);
+    const pos = V(x * (P ? 0.6 : 1), P ? 0.72 : 0.5, ROW_Z + (P ? 1.05 : 0.78));
+    cam(ctx, pos, V(x * 0.85, 0.0, ROW_Z - 0.05), 34, 0.008, 0, 0, t);
+  } else if (id === 'slam2') {
+    const target = scorp.pos.clone().setY(GT.topY + 0.03);
+    const sl = slamMotion(t, T.ay2, SLAM);
+    stampAt(C, target, sl, t);
+    const pos = target.clone().add(V(-0.55, 0.62, 0.72));
+    cam(ctx, P ? pos.add(V(0, 0.3, 0.3)) : pos, target.clone().add(V(0.03, 0.06, 0)), 36, 0.01, sl.kick, sl.shake, t);
+  } else if (id === 'run') {
+    // follow the piece up the spiral from outside and above
+    const out = pP.clone().setY(0).normalize();
+    const u = seg(t, sp.t0, sp.t1);
+    const d = lerp(0.95, 1.6, smooth(u));
+    const h = lerp(0.55, 1.2, smooth(u));
+    const pos = pP.clone().addScaledVector(out, d * 0.85).addScaledVector(tan, -d * 0.55).setY(h);
+    const tgt = pP.clone().addScaledVector(tan, 0.25).setY(0.05);
+    cam(ctx, P ? pos.addScaledVector(out, 0.5).setY(h + 0.4) : pos, tgt, 40, 0.01, 0, 0, t);
+  } else if (id === 'moon') {
+    // the redwood card in front, the redwood and a Saturn V behind it, the Moon above
+    const base = red.pos.clone();
+    const inward = base.clone().setY(0).normalize().multiplyScalar(-1);
+    const side = V(inward.z, 0, -inward.x);
+    const rw = base.clone().addScaledVector(inward, 0.32).addScaledVector(side, -0.1);
+    const sv = base.clone().addScaledVector(inward, 0.34).addScaledVector(side, 0.16);
+    const rise = easeOutExpo(seg(t, T.walked - 0.05, T.walked + 0.55));
+    rig.piece('redwood', rw.setY(GT.topY), Math.atan2(-inward.x, -inward.z), { time: t }, SCALE.piece);
+    const lift = smooth(seg(t, T.rocket, T.rocket + 1.4)) * 0.12;
+    rig.piece('saturn', sv.setY(GT.topY - (1 - rise) * 0.62 * SCALE.piece), Math.atan2(-inward.x, -inward.z), { time: t, rise: lift }, SCALE.piece);
+    const u = smooth(seg(t, sp.t0, sp.t1));
+    const pos = base.clone().addScaledVector(inward, -0.62).addScaledVector(side, 0.08).setY(lerp(0.2, 0.36, u));
+    const tgt = base.clone().addScaledVector(inward, 0.25).setY(lerp(0.34, 0.12, smooth(seg(t, T.moon - 0.2, T.blood))));
+    cam(ctx, P ? pos.addScaledVector(inward, -0.3).setY(pos.y + 0.15) : pos, tgt, 42, 0.012, 0, 0, t);
+  } else if (id === 'slam3') {
+    const target = bac.pos.clone().setY(GT.topY + 0.03);
+    const sl = slamMotion(t, T.ay3, SLAM);
+    stampAt(C, target, sl, t);
+    const u = smooth(seg(t, sp.t0, sp.t1));
+    const pos = V(0.55, lerp(1.9, 2.15, u), 4.6);
+    cam(ctx, P ? V(0.4, 2.8, 5.6) : pos, V(0, 0.15, 0.6), 40, 0.012, sl.kick, sl.shake, t);
+  } else if (id === 'echo') {
+    // two small stamps tap the backs of the row's first and last cards
+    const first = t < (T.echo1 + T.echo2) / 2;
+    const k = first ? 0 : 2;
+    const tt = first ? T.echo1 : T.echo2;
+    const at = V(ROW_X[k] + 0.06, GT.topY + 0.012, ROW_Z - 0.11);
+    const sl = slamMotion(t, tt, ECHO);
+    stampAt(C, at, sl, t, ECHO.size / 0.86);
+    const pos = V(lerp(-0.2, 0.25, smooth(seg(t, sp.t0, sp.t1))), 0.95, ROW_Z + 0.85);
+    cam(ctx, P ? pos.add(V(0, 0.4, 0.3)) : pos, V(0, 0, ROW_Z - 0.08), 38, 0.01, sl.kick * 0.4, sl.shake * 0.5, t);
+  } else {
+    // the tail: the board blazes; push into the ape's head at NOW
+    const head = rig.pieces.get('ape')!.anchor('brain');
+    const u = easeInOutCubic(seg(t, sp.t0, T.end - TAIL_SETTLE));
+    const far = V(0.3, 2.6, 3.6);
+    const near = head.clone().add(V(0.05, 0.03, 0.14));
+    const pos = far.clone().lerp(near, u);
+    const tgt = V(0, 0.05, 0).lerp(head, smooth(seg(u, 0, 0.7)));
+    cam(ctx, pos, tgt, lerp(40, 30, u), lerp(0.01, 0.004, u), 0, 0, t);
+  }
+  ctx.cin.scene.background = new THREE.Color(0x020203);
+  const G = ctx.cin.grade;
+  G.exposure = GRADE.exposure * (1 + 0.18 * flare);
+  G.bloom = GRADE.bloom + 0.25 * flare;
+  G.halation = GRADE.halation;
+  G.vignette = GRADE.vignette;
+  G.lift = GRADE.lift;
+  G.gain = GRADE.gain;
+  G.saturation = GRADE.saturation;
+  G.contrast = GRADE.contrast;
+}
+
+const fmt = (n: number) => Math.round(n).toLocaleString('en-US');
+
+export function hud1(ctx: SectionCtx, C: Ch1, t: number) {
+  const T = C.T;
+  const c = ctx.cin.hud;
+  const sp = spanAt(C, t);
+  // evolution's clock readout during the run (top right, clear of the lyrics)
+  if (sp.id === 'run' || (sp.id === 'moon' && t < T.moon + 0.5)) {
+    const run = runAt(T, t);
+    const a = clamp01((t - sp.t0) / 0.25);
+    const x = ctx.cin.W - 64;
+    const y = ctx.cin.portrait ? 170 : 110;
+    c.save();
+    c.globalAlpha = a;
+    c.textAlign = 'right';
+    mono(c, 13, 500);
+    c.fillStyle = HUD.dim;
+    c.fillText(CHORUS.clock.title, x, y);
+    const moonNow = run.i >= SQ.moon - 0.02;
+    const yrs = moonNow ? CHORUS.clock.moonYear : CHORUS.clock.ago(fmt(niceYears(yearsAt(run.i))));
+    c.font = `800 ${ctx.cin.portrait ? 54 : 46}px "Big Shoulders Display"`;
+    c.fillStyle = HUD.bone;
+    c.fillText(yrs, x, y + 52);
+    // the step names, each lighting as the piece reaches it
+    const marks = [SQ.fire, SQ.farms, SQ.iron, SQ.moon];
+    mono(c, 13, 500);
+    CHORUS.clock.steps.forEach((s, k) => {
+      const on = run.i >= marks[k] - 0.05;
+      c.fillStyle = on ? HUD.blue : HUD.faint;
+      c.fillText(s, x, y + 86 + k * 20);
+    });
+    if (run.i > SQ.farms) {
+      c.fillStyle = HUD.dim;
+      c.fillText(CHORUS.clock.faster, x, y + 86 + 4 * 20 + 8);
+    }
+    c.restore();
+  }
+}
+
+/** round the readout like a clock face (two significant figures) */
+function niceYears(y: number) {
+  if (y < 100) return y;
+  const p = Math.pow(10, Math.floor(Math.log10(y)) - 1);
+  return Math.round(y / p) * p;
+}
+
+export function lyrics1(ctx: SectionCtx, C: Ch1, t: number): LyricLook {
+  const sp = spanAt(C, t);
+  const pulse = ctx.clock.audio.kickP(t, 0.12);
+  if (sp.id === 'row') return { place: ctx.cin.portrait ? 0.78 : 'low', pulse };
+  if (sp.id === 'tail') return { place: 'low', pulse: pulse * 0.6 };
+  return { place: 'low', pulse };
+}
+
