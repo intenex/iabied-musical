@@ -78,11 +78,16 @@ function digit(base: Pt, ang: number, L: number, w: number, bend: number, seed: 
     out.push({ pts: [a, m, b], w: 1.6, a: 0.55 });
   }
   if (nail) {
-    const i = N - 3;
-    const a = off(i, -0.55);
-    const b = off(i, 0.55);
     const t = c[N - 1];
-    out.push({ pts: [a, [t[0] + Math.sin(ang + bend) * 6, t[1] - Math.cos(ang + bend) * 6], b], w: 1.4, a: 0.5 });
+    const a0 = ang + bend;
+    const pts: Pt[] = [];
+    for (let k = 0; k <= 8; k++) {
+      const th = Math.PI * (k / 8);
+      const rx = Math.cos(th) * w * 0.5;
+      const ry = -Math.sin(th) * w * 0.55;
+      pts.push([t[0] + Math.cos(a0) * rx - Math.sin(a0) * ry * -1, t[1] + Math.sin(a0) * rx + Math.cos(a0) * ry * -1]);
+    }
+    out.push({ pts, w: 1.3, a: 0.45 });
   }
   return out;
 }
@@ -172,7 +177,7 @@ function paperBase() {
   return cv;
 }
 
-function drawStrokes(c: CanvasRenderingContext2D, S: Stroke[], u: number, alpha: number, seed: number) {
+function drawStrokes(c: CanvasRenderingContext2D, S: Stroke[], u: number, alpha: number, seed: number, weight = 1) {
   const total = S.reduce((a, s) => a + lenOf(s.pts), 0);
   let budget = clamp01(u) * total;
   for (const s of S) {
@@ -202,7 +207,7 @@ function drawStrokes(c: CanvasRenderingContext2D, S: Stroke[], u: number, alpha:
         else c.lineTo(p[0] + j, p[1] - j);
       });
       c.strokeStyle = `rgba(28,26,24,${(pass ? 0.35 : 1) * s.a * alpha})`;
-      c.lineWidth = s.w * (pass ? 0.7 : 1);
+      c.lineWidth = s.w * (pass ? 0.7 : 1) * weight;
       c.lineCap = 'round';
       c.lineJoin = 'round';
       c.stroke();
@@ -223,8 +228,6 @@ export class Sketch {
   readonly W = 0.42;
   readonly H = 0.56;
   private key = '';
-  /** canvas point of the sixth finger's tip (for the HUD callout) */
-  readonly sixthTip: Pt = [596 + 146 * 0, 0];
   constructor() {
     this.cv.width = CW;
     this.cv.height = CH;
@@ -265,7 +268,10 @@ export class Sketch {
     sc.fillText(l2, 512, 290);
     const stex = new THREE.CanvasTexture(scv);
     stex.colorSpace = THREE.SRGBColorSpace;
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.164, 0.012), [dark, dark, dark, dark, new THREE.MeshPhysicalMaterial({ map: stex, roughness: 0.7, emissiveMap: stex, emissive: new THREE.Color(0.3, 0.3, 0.32) }), dark]);
+    const face = new THREE.MeshPhysicalMaterial({ map: stex, roughness: 0.7, emissiveMap: stex, emissive: new THREE.Color(0.3, 0.3, 0.32) });
+    const back = face;
+    // painted on both faces, so it reads from either side of the table
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.164, 0.012), [dark, dark, dark, dark, face, back]);
     plate.position.y = 0.3;
     const stick = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.32, 0.016), dark);
     stick.position.y = 0.11;
@@ -286,8 +292,8 @@ export class Sketch {
     c.textAlign = 'left';
     c.fillText(redraw > 0.5 ? H.now : H.year, 60, 90);
     const er = clamp01(redraw * 1.8);
-    if (er < 1) drawStrokes(c, this.bad, draw, 1 - er, 1);
-    if (redraw > 0) drawStrokes(c, this.good, seg(redraw, 0.15, 1), 1, 2);
+    if (er < 1) drawStrokes(c, this.bad, draw, 1 - er, 1, 1.25);
+    if (redraw > 0) drawStrokes(c, this.good, seg(redraw, 0.15, 1), 1, 2, 1.35);
     this.tex.needsUpdate = true;
   }
 

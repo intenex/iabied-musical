@@ -278,12 +278,12 @@ const SKIN_GLSL = /* glsl */ `
     if(w <= 0.0 || uOpen <= 0.0) return p;
     vec3 q = p - uHeadC;
     float s = q.x >= 0.0 ? 1.0 : -1.0;
-    float ang = -s * uOpen * 0.95 * w;
+    float ang = -s * uOpen * 0.62 * w;
     vec2 h = vec2(0.0, -uHeadR.y * 0.62);
     vec2 xy = q.xy - h;
     float c = cos(ang), sn = sin(ang);
     xy = vec2(c*xy.x - sn*xy.y, sn*xy.x + c*xy.y) + h;
-    xy.x += s * uOpen * 0.035 * w;
+    xy.x += s * uOpen * 0.022 * w;
     return uHeadC + vec3(xy, q.z + uOpen * 0.012 * w);
   }
   vec3 skinP(vec3 p, vec4 sk){
@@ -376,8 +376,8 @@ const THREAD_FRAG = /* glsl */ `
     float tip = exp(-max(vAge, 0.0) / 0.05);
     col += mix(uCher, uHot, tip) * tip * 5.0;
     // the new section burns hot and ordered; the old one flares as it snaps
-    if(vReg > 2.5) col += uHot * (1.2 + 0.8*sin(uTime*9.0 + vRand*20.0)) * uGlow + uHot * tip * 4.0;
-    col += uHot * vBurn * 6.0;
+    if(vReg > 2.5) col = uBase + (uCher * 0.55 + uHot * (0.12 + 0.1*sin(uTime*9.0 + vRand*20.0))) * uGlow + uHot * tip * 1.5;
+    col += uHot * vBurn * 3.0;
     col += uHot * uPulse * 1.5 * (0.5 + thin);
     float dist = length(cameraPosition - vW);
     col = mix(col, uFog, 1.0 - exp(-dist * uFogD));

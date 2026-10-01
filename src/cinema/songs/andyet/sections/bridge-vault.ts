@@ -26,8 +26,9 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const RACK_VERT = /* glsl */ `
   attribute vec3 aRack; // x: rise time, y: seed, z: row distance
   uniform float uTime;
-  varying vec3 vO; varying vec3 vW; varying vec3 vN; varying float vSeed; varying float vRise;
+  varying vec3 vO; varying vec3 vW; varying vec3 vN; varying vec3 vON; varying float vSeed; varying float vRise;
   void main(){
+    vON = normal;
     float r = clamp((uTime - aRack.x) / 0.35, 0.0, 1.0);
     r = 1.0 - pow(1.0 - r, 3.0);
     vRise = r; vSeed = aRack.y;
@@ -40,13 +41,13 @@ const RACK_VERT = /* glsl */ `
 const RACK_FRAG = /* glsl */ `
   uniform float uTime, uGlow, uFogD;
   uniform vec3 uCher, uHot;
-  varying vec3 vO; varying vec3 vW; varying vec3 vN; varying float vSeed; varying float vRise;
+  varying vec3 vO; varying vec3 vW; varying vec3 vN; varying vec3 vON; varying float vSeed; varying float vRise;
   float h(float n){ return fract(sin(n*127.1 + 311.7)*43758.5453); }
   void main(){
     vec3 n = normalize(vN);
     vec3 col = vec3(0.004, 0.006, 0.012);
     // the front face: shelves of light, each blinking with stored bits
-    float front = step(0.5, n.z);
+    float front = step(0.5, vON.z);
     float shelf = fract(vO.y * 16.0);
     float sl = 1.0 - smoothstep(0.0, 0.08, abs(shelf - 0.5) - 0.38);
     float cell = floor(vO.y * 16.0) * 13.0 + floor((vO.x + 0.5) * 7.0) + vSeed * 91.0;
@@ -56,7 +57,7 @@ const RACK_FRAG = /* glsl */ `
     vec3 a = abs(vO) * 2.0;
     float edge = smoothstep(0.9, 0.98, max(a.x, a.z)) * (1.0 - front * 0.5);
     col += uCher * edge * 0.6 * uGlow;
-    col += uHot * (1.0 - vRise) * 2.0;
+    col += uHot * (1.0 - vRise) * 0.8;
     float d = length(cameraPosition - vW);
     col *= exp(-d * uFogD);
     gl_FragColor = vec4(col, 1.0);
@@ -79,7 +80,10 @@ function brainSDF(x: number, y: number, z: number) {
 }
 
 export class Vault {
+  /** the racks and their label (scale this to the board) */
   readonly group = new THREE.Group();
+  /** the brain on its plinth and its label (life size) */
+  readonly brainGroup = new THREE.Group();
   readonly racks: THREE.InstancedMesh;
   readonly brain: THREE.Mesh;
   readonly plinth: THREE.Mesh;
@@ -110,26 +114,28 @@ export class Vault {
     this.group.add(this.racks);
     const bg = polygonize(brainSDF, new THREE.Box3(V(-0.08, -0.09, -0.08), V(0.08, 0.06, 0.08)), 0.0018);
     this.brain = new THREE.Mesh(bg, new THREE.MeshPhysicalMaterial({ color: 0xd8cbb4, roughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color(0.9, 0.7, 0.6), clearcoat: 0.25 }));
-    this.plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.08, 48), new THREE.MeshPhysicalMaterial({ color: 0x07080b, roughness: 0.25, clearcoat: 1 }));
-    this.group.add(this.brain, this.plinth);
-    this.labelBrain = text3d(BRIDGE.memory.brain, { font: 'monoMed', size: 0.016, color: new THREE.Color(0.92, 0.88, 0.8), intensity: 1.0, letterSpacing: 0.12 });
+    this.plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.14, 48), new THREE.MeshPhysicalMaterial({ color: 0x07080b, roughness: 0.25, clearcoat: 1 }));
+    this.brainGroup.add(this.brain, this.plinth);
+    this.labelBrain = text3d(BRIDGE.memory.brain, { font: 'monoMed', size: 0.018, color: new THREE.Color(0.92, 0.88, 0.8), intensity: 1.0, letterSpacing: 0.12 });
     this.labelVault = text3d(BRIDGE.memory.vault, { font: 'display', size: 0.2, color: new THREE.Color(0.7, 0.85, 1.5), intensity: 1.8 });
-    this.group.add(this.labelBrain, this.labelVault);
+    this.brainGroup.add(this.labelBrain);
+    this.group.add(this.labelVault);
   }
-  /** brain at `at` (plinth on the surface); racks start `gap` behind it */
-  layout(at: THREE.Vector3, gap: number, P: boolean) {
-    this.plinth.position.copy(at).add(V(0, 0.04, 0));
-    this.brain.position.copy(at).add(V(0, 0.08 + 0.05, 0));
-    this.brain.rotation.y = 0.6;
-    this.labelBrain.position.copy(at).add(V(0, 0.02, 0.09));
-    this.racks.position.copy(at).add(V(0, 0, -gap));
-    this.labelVault.position.copy(at).add(V(0, P ? 0.55 : 0.62, -gap - 1.2));
+  /** the brain stands at `at` (world, on the surface, life size), facing `yaw`; the racks group is placed by the caller */
+  layout(at: THREE.Vector3, yaw: number, P: boolean) {
+    this.brainGroup.position.copy(at);
+    this.brainGroup.rotation.y = yaw;
+    this.plinth.position.set(0, 0.07, 0);
+    this.brain.position.set(0, 0.14 + 0.05, 0);
+    this.brain.rotation.y = 0.7;
+    this.labelBrain.position.set(0, 0.06, 0.105);
+    this.labelVault.position.set(0, P ? 0.62 : 0.7, -2.4);
     this.labelVault.scale.setScalar(P ? 0.62 : 1);
   }
   update(t: number, t0: number, on: number) {
     this.U.uTime.value = t - t0;
     this.U.uGlow.value = on;
-    this.group.visible = on > 0.001;
+    this.group.visible = this.brainGroup.visible = on > 0.001;
     this.labelVault.fillOpacity = smooth(seg(t - t0, 0.35, 0.65));
     this.labelBrain.fillOpacity = smooth(seg(t - t0, -0.2, 0.1));
   }

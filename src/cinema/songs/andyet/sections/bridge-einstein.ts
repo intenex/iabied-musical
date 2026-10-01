@@ -45,18 +45,18 @@ const smax = (a: number, b: number, k: number) => -smin(-a, -b, k);
 const E = {
   head: [V(0, 0, 0), V(0.072, 0.092, 0.085)],
   crown: [V(0, 0.028, -0.012), V(0.078, 0.08, 0.088)],
-  brow: [V(0, 0.026, 0.068), V(0.066, 0.017, 0.024)],
+  brow: [V(0, 0.028, 0.07), V(0.068, 0.02, 0.026)],
   cheekL: [V(0.042, -0.024, 0.058), V(0.03, 0.03, 0.03)],
   cheekR: [V(-0.042, -0.024, 0.058), V(0.03, 0.03, 0.03)],
   jaw: [V(0, -0.072, 0.045), V(0.042, 0.03, 0.036)],
   earL: [V(0.077, -0.002, 0.0), V(0.012, 0.027, 0.02)],
   earR: [V(-0.077, -0.002, 0.0), V(0.012, 0.027, 0.02)],
-  must: [V(0, -0.04, 0.09), V(0.048, 0.015, 0.02)],
-  mustL: [V(0.038, -0.05, 0.079), V(0.017, 0.02, 0.017)],
-  mustR: [V(-0.038, -0.05, 0.079), V(0.017, 0.02, 0.017)],
-  hair: [V(0, 0.045, -0.025), V(0.112, 0.098, 0.112)],
-  puffL: [V(0.088, 0.0, -0.03), V(0.05, 0.06, 0.06)],
-  puffR: [V(-0.088, 0.0, -0.03), V(0.05, 0.06, 0.06)],
+  must: [V(0, -0.042, 0.092), V(0.056, 0.02, 0.026)],
+  mustL: [V(0.041, -0.054, 0.078), V(0.018, 0.022, 0.017)],
+  mustR: [V(-0.041, -0.054, 0.078), V(0.018, 0.022, 0.017)],
+  hair: [V(0, 0.03, -0.035), V(0.098, 0.092, 0.1)],
+  puffL: [V(0.094, 0.012, -0.035), V(0.058, 0.07, 0.075)],
+  puffR: [V(-0.094, 0.012, -0.035), V(0.058, 0.07, 0.075)],
   chest: [V(0, -0.2, -0.01), V(0.17, 0.065, 0.085)],
 } as const;
 const ell = (x: number, y: number, z: number, k: keyof typeof E) => sdEllipsoid(x, y, z, E[k][0], E[k][1]);
@@ -71,8 +71,15 @@ export function bustSDF(x: number, y: number, z: number) {
   d = smin(d, ell(x, y, z, 'earL'), 0.01);
   d = smin(d, ell(x, y, z, 'earR'), 0.01);
   // the eyes: deep under the brow
-  d = smax(d, -(Math.hypot(x - 0.029, y - 0.004, z - 0.086) - 0.016), 0.012);
-  d = smax(d, -(Math.hypot(x + 0.029, y - 0.004, z - 0.086) - 0.016), 0.012);
+  d = smax(d, -(Math.hypot(x - 0.028, y - 0.002, z - 0.087) - 0.0145), 0.008);
+  d = smax(d, -(Math.hypot(x + 0.028, y - 0.002, z - 0.087) - 0.0145), 0.008);
+  // the eyes themselves, sunk in the sockets, and the bags under them
+  d = smin(d, Math.hypot(x - 0.028, y - 0.002, z - 0.076) - 0.0095, 0.003);
+  d = smin(d, Math.hypot(x + 0.028, y - 0.002, z - 0.076) - 0.0095, 0.003);
+  d = smin(d, sdEllipsoid(x, y, z, V(0.03, -0.014, 0.08), V(0.016, 0.006, 0.01)), 0.006);
+  d = smin(d, sdEllipsoid(x, y, z, V(-0.03, -0.014, 0.08), V(0.016, 0.006, 0.01)), 0.006);
+  // forehead lines
+  if (y > 0.04 && y < 0.085 && z > 0.05) d += 0.0012 * Math.sin(y * 420) * Math.min(1, (z - 0.05) * 60);
   // the nose
   d = smin(d, sdRoundCone(x, y, z, V(0, 0.014, 0.086), V(0, -0.024, 0.104), 0.009, 0.016), 0.01);
   // the moustache: big, bushy, drooping at the ends
@@ -80,14 +87,23 @@ export function bustSDF(x: number, y: number, z: number) {
   d = smin(d, ell(x, y, z, 'must') + mn, 0.008);
   d = smin(d, ell(x, y, z, 'mustL') + mn, 0.008);
   d = smin(d, ell(x, y, z, 'mustR') + mn, 0.008);
-  // the hair: a wild cloud above and behind, never over the face
-  const n = fbm(x * 38, y * 38, z * 38);
-  const tuft = 0.03 * (n - 0.45) + 0.012 * (vn(x * 90, y * 90, z * 90) - 0.5);
-  let hair = Math.min(ell(x, y, z, 'hair'), ell(x, y, z, 'puffL'), ell(x, y, z, 'puffR')) + tuft;
-  const faceCut = z - (0.04 + Math.max(0, y - 0.03) * 0.5);
-  hair = smax(hair, faceCut, 0.02);
-  hair = smax(hair, -(y + 0.045), 0.02);
-  d = smin(d, hair, 0.012);
+  // the hair: a wild cloud swept back off a high forehead, puffed out at the sides, in radial
+  // strands (noise on the direction from the crown, not on position, so it bristles outward)
+  const hx = x;
+  const hy = y - 0.01;
+  const hz = z + 0.02;
+  const r = Math.hypot(hx, hy, hz) || 1;
+  const th = Math.atan2(hx, hz);
+  const ph = Math.acos(Math.max(-1, Math.min(1, hy / r)));
+  const strands = 0.034 * (vn(th * 9 + 3, ph * 9, 1.7) - 0.45) + 0.016 * (vn(th * 26, ph * 26 + 5, 4.1) - 0.5) + 0.006 * (vn(th * 60, ph * 60, 9.3) - 0.5);
+  let hair = Math.min(ell(x, y, z, 'hair'), ell(x, y, z, 'puffL'), ell(x, y, z, 'puffR')) + strands;
+  // the hairline recedes: none over the forehead or the face
+  const temple = Math.max(0, Math.abs(x) - 0.055) * 0.9;
+  const faceCut = z - (-0.005 + Math.max(0, y - 0.03) * 0.85 + temple);
+  hair = smax(hair, faceCut, 0.015);
+  hair = smax(hair, -(y + 0.035), 0.02);
+  d = smin(d, hair, 0.01);
+  void fbm;
   // the neck and the cut bust
   d = smin(d, sdRoundCone(x, y, z, V(0, -0.06, -0.012), V(0, -0.16, -0.01), 0.038, 0.045), 0.03);
   let chest = ell(x, y, z, 'chest');
@@ -127,11 +143,12 @@ const FRAG = /* glsl */ `
     float mer = line(atan(vO.x, vO.z) * 18.0, 0.08) * 0.4;
     float net = max(ring, mer);
     vec3 col = vec3(0.004, 0.007, 0.016);
-    col += uCher * net * (0.25 + 1.3 * pow(fres, 1.4) + 0.9 * dif) * uGlow;
+    col += uCher * net * (0.12 + 1.1 * pow(fres, 1.4) + 1.6 * dif * dif) * uGlow;
+    col += uCher * 0.12 * dif * uGlow;
     col += uCher * pow(fres, 3.0) * 0.5 * uGlow;
     // the paste: a white flash that settles into blue
-    float fl = exp(-max(vAge, 0.0) / 0.12);
-    col += uHot * (0.6 + 2.5 * net) * fl * 1.8;
+    float fl = exp(-max(vAge, 0.0) / 0.07);
+    col += uHot * (0.25 + 1.4 * net) * fl;
     gl_FragColor = vec4(col, 1.0);
   }`;
 

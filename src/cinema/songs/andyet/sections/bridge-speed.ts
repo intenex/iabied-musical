@@ -297,7 +297,7 @@ export class Speed {
   readonly result: Text3D;
   readonly resultSub: Text3D;
   /** layout: x of the two instruments, their height, and the equation rows */
-  L = { x: 0.37, y: 0.86, eqY: [0.5, 0.42, 0.29] };
+  L = { x: 0.37, y: 0.98, eqY: [0.62, 0.545, 0.42] };
   private nameC: Text3D;
   private rateC: Text3D;
   private nameN: Text3D;

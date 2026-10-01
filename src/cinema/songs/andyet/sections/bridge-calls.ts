@@ -19,7 +19,7 @@ import { BRIDGE } from '../copy.ts';
 /** where the chips sit (design units): top centre, clear of the low lyric */
 export function callsLayout(cin: Cinema) {
   const P = cin.portrait;
-  return { x: cin.W / 2, y1: P ? 250 : 150, y2: P ? 380 : 262, scale: P ? 1.25 : 1.15 };
+  return { x: P ? cin.W * 0.5 : cin.W * 0.71, y1: P ? 250 : 170, y2: P ? 380 : 282, scale: P ? 1.25 : 1.15 };
 }
 
 export function drawCalls(cin: Cinema, t: number, tSoon: number, tEnd: number, o: { out?: number; alpha?: number } = {}) {
