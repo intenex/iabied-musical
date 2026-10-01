@@ -65,8 +65,8 @@ But look how far we've come, love, ninety-one once fooled us all
 Till someone laid out seven rows of thirteen, wall to wall
 Every age we're getting wiser, won't the wise ones end up here?
 [Female Vocal, THE GIRL-BIRD]
-Two clever birds can share a sky and agree on every wind
-Then one flies to the river, one flies home: smart can't tell you where you're headed
+Two clever birds can read the winds the same, and still they part
+One flies off to the river, one flies home. Smart's not the heart.
 We agree on nests because we hatched with the same hearts inside
 Wisdom sharpens up the answer. It's the heart that picks the side.
 
@@ -136,7 +136,7 @@ The user said a newcomer can't follow the premise (who the birds are, why nests 
 | (no intro words) | a spoken storybook intro: birds, prime-numbered nests, "it just felt… correct" | the premise in four lines, before a note is sung |
 | *Every one's a nest of stones, I wonder how they are* | *Every one's a world out there with wiser minds than ours* | the boy's assumption stated plainly |
 | *It was never their song* | *They just don't care to count* | plainer |
-| *So our answers came together, that's not wisdom, that's direction* (and the next two lines) | *Two clever birds can share a sky and agree on every wind / Then one flies to the river, one flies home: smart can't tell you where you're headed … Wisdom sharpens up the answer. It's the heart that picks the side.* | the book's Ch. 1 example (smart people agree on traffic, not destinations) makes "smart is how you steer" concrete. It also keeps the book's point that the birds' progress is real |
+| *So our answers came together, that's not wisdom, that's direction* (and the next two lines) | *Two clever birds can read the winds the same, and still they part / One flies off to the river, one flies home. Smart's not the heart. … Wisdom sharpens up the answer. It's the heart that picks the side.* | the book's Ch. 1 example (smart people agree on traffic, not destinations) makes "smart is how you steer" concrete. It also keeps the book's point that the birds' progress is real |
 | Bridge: *So when we grow a mind from numbers…* | the birds point at Earth: *They're growing minds from numbers there … hoping if it's smart enough, it's bound to love them too / Oh, love. That's just like hoping it would count the stones like you.* | the explicit AI mapping, delivered as a twist: aliens see our mistake as clearly as we see theirs. It also adds the book's caveat (it could be built in, but nobody knows how) |
 | Final chorus *They could name the nest we'd call correct* | *It could know the world you'd call correct* | the last chorus is about the AI and us |
 | Outro: *Ninety-one? / Seven times thirteen.* | *Do you think they'll figure it out in time? / …I hope so.* | the old in-joke needed the book; the new ending lands the stakes |
