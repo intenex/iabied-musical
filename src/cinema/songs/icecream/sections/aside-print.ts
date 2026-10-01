@@ -110,9 +110,9 @@ export function drawReport(c: Ctx, ink: ReportInk) {
   c.font = 'italic 600 64px "Fraunces"';
   ls(c, 0);
   c.fillText(R.title, M, 740);
-  c.font = '500 46px "Inter Tight"';
-  c.fillStyle = '#2A2A2A';
-  let y = 860;
+  c.font = '600 64px "Inter Tight"';
+  c.fillStyle = '#1C1C1C';
+  let y = 870;
   for (const line of R.lines) {
     // wrap at the margin
     const words = line.split(' ');
@@ -121,12 +121,12 @@ export function drawReport(c: Ctx, ink: ReportInk) {
       const t = cur ? cur + ' ' + w : w;
       if (c.measureText(t).width > W - 2 * M && cur) {
         c.fillText(cur, M, y);
-        y += 64;
+        y += 80;
         cur = w;
       } else cur = t;
     }
     if (cur) c.fillText(cur, M, y);
-    y += 92;
+    y += 96;
   }
   // grey placeholder text lines (the rest of the page)
   c.fillStyle = 'rgba(40,40,40,0.16)';

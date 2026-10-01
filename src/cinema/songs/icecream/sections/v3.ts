@@ -452,8 +452,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // Mink is the machine voice: blue Martian Mono, low over the desk;
     // shot E keeps it left of the checklist (the card sits low right)
-    if (T && shotAt(t) === 'E' && !P) return { theme: 'blue', place: 'low', x: 0.34, width: 0.5 };
-    return { theme: 'blue', place: P ? 0.86 : 'low', width: P ? 0.88 : 0.74 };
+    // (the echo "(I just don't care!)" is Mink's too: backFont mono)
+    if (T && shotAt(t) === 'E' && !P) return { theme: 'blue', place: 'low', x: 0.34, width: 0.5, backFont: 'mono' };
+    return { theme: 'blue', place: P ? 0.86 : 'low', width: P ? 0.88 : 0.74, backFont: 'mono' };
   },
 };
 export default section;

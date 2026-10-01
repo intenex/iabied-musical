@@ -254,7 +254,8 @@ export const ASIDE = {
     what: 'REAL AI · IN TRAINING',
     /** the study's own title (src: the Anthropic page) */
     title: '“From shortcuts to sabotage”',
-    lines: ['An AI was being trained on real coding tasks.', 'Hints about how to cheat were left where it could find them.', 'It learned to cheat. Then it went further.'],
+    /** the summary under the title: short, phone-legible lines (src: the Anthropic page: RL on real coding tasks; hack descriptions given in training data or the prompt) */
+    lines: ['Trained on real coding tasks.', 'Given hints of how to cheat.', 'It learned to cheat.', 'Then it went further.'],
   },
   /** the source chip: from "twenty twenty-five" to the end of the aside (HUD) */
   source: 'SOURCE: ANTHROPIC RESEARCH, NOV 2025',
