@@ -214,6 +214,26 @@ export class LabSet {
       }
     }
     g.add(new THREE.Mesh(mergeGeometries(fence)!, fenceMat));
+    // a second, nearer fence low across the bottom of frame (soft, foreground depth)
+    const near: THREE.BufferGeometry[] = [];
+    for (let i = -10; i <= 10; i++) {
+      const p = new THREE.BoxGeometry(0.12, 2.0, 0.12);
+      p.translate(i * 1.9, 1.0, 12.5);
+      near.push(p);
+    }
+    for (const y of [0.3, 1.95]) {
+      const r = new THREE.BoxGeometry(40, 0.08, 0.08);
+      r.translate(0, y, 12.5);
+      near.push(r);
+    }
+    for (let i = -24; i < 24; i++)
+      for (const s2 of [1, -1]) {
+        const w = new THREE.BoxGeometry(0.025, 2.3, 0.025);
+        w.rotateZ(s2 * 0.62);
+        w.translate(i * 0.8 + 0.4, 1.1, 12.52);
+        near.push(w);
+      }
+    g.add(new THREE.Mesh(mergeGeometries(near)!, fenceMat));
     const lamp = new THREE.Group();
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8, 8), fenceMat);
     pole.position.y = 4;

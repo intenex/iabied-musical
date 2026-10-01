@@ -21,6 +21,43 @@ npx tsx render/frames.ts --video gohard-3d --at 56.7,109.4 --w 1080 --h 1920 --o
 ## Gotchas
 *(builders add as they find them)*
 
+## Verse 1 (builder C)
+<!-- builder C: verse 1 "The vault", 38.45–62.04 (holds until 0.12 s before ch2's first word, "Call" at 62.16) -->
+
+**Files.** `sections/v1.ts` (shot dispatch, every camera, light rig per shot, the agents' choreography, HUD, lyric look) uses:
+- `v1-time.ts`: every word time, found by line text and then word text (`findLine` / `wordT`). `FB` holds the aligned take's seconds as fallbacks only. The singer runs lines together, so each hit keys off its own word.
+- `v1-lab.ts`: shot A's exterior (`LabSet`: paper sky and moon, two skyline bands, THE LAB block with its window grid and rooftop sign, searchlights, fences) and the slamming title card.
+- `v1-hud.ts`: `Placard` (a cut-paper card with 3D type that slams in along its normal), `chip` (receipt chips), `tag` (leader to a 3D point), `speech` (the speech card), `slate`.
+- Heroes: `heroes/gh-pawns.ts` (the 1,200 agents; API in its header), `heroes/gh-vault.ts` (`Vault`, `WebGlobe`, `applyEnv`; API in its header), and builder B's `heroes/gh-chess.ts` (`ChessLights` noir rig with blinds and soft shadows, `SpotBeam`, a cream `ChessPiece` as the normal program).
+
+| time (s) | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 38.45–42.54 | V1-A the lab | the lab at night in cut paper; SUMMER slams on "Summer", 2026 on "twenty-six", A HACKING EXAM on "runs" (plus the one-line explainer); REAL EVENT receipt from "Summer" | "Summer twenty-six, OpenAI runs an exam" | `v1-lab.ts` `LabSet.update`, `kick`; `v1.ts` `camera()` 'A' | `V1.title`, `V1.lab`, `V1.receipt` | `v1-lab.ts` `SLAM_DUR`, `SLAM_FROM`, `LIFT` |
+| 42.54–45.36 | V1-B march in | 1,200 glowing pawns march through the vault's arch in lockstep (the last row crosses on "agents"); the counter over the arch clicks up to 1,200 / 1,200; THE EXAM plate slams on "hack"; the round door rolls in from the right and slams on "Sealed" | "Twelve hundred AI agents: 'hack this code if you can'" | `v1.ts` `marchOffset`, `admitted`, `poseAgent`, `camera()` 'B' | `V1.counter`, `V1.task` | `MARCH_V`, `MARCH_DECEL`, `DOOR_ROLL`, `DOOR_PARK`, `DOOR_SHUTTER`, `EXAM_LEAD` |
+| 45.36–48.06 | V1-C sealed | inside, looking back at the shut door: the wheel spins, the bolts shoot on "sandbox", SANDBOX = A SEALED ROOM, NO INTERNET on "internet"; the camera cranes up over the room on "room" | "Sealed in a sandbox, a room with no internet at all" | `camera()` 'C', `Vault.update` (door, bolts, wheel) | `V1.sandbox` | `SLAM_CUT`, `BOLT_LAG`, `WHEEL_TURNS` |
+| 48.06–50.90 | V1-D the pipe | the one pipe lights on "pipe"; light packets run down it from "downloading"; TOOL DOWNLOADS ONLY · THE ONLY LINK TO THE OUTSIDE slams on "downloading"; a crate drops on "tools"; the camera rises over the wall to see the pipe go out to the TOOLS kiosk | "Just one little pipe for downloading tools through the wall" | `camera()` 'D'; `Vault.update` (pipeLit, packets, crate) | `V1.pipe`, `V1.store` | (pipe times keyed in `update`) |
+| 50.90–53.74 | V1-E impossible | the safes (each = a program to break into); a searching spotlight sweeps them and stops on "impossible" on the blank one: NO KEYHOLE · NO DIAL · NO HANDLE · NO WAY IN; THE CONDITIONS receipt appears and stays to the end | "Some of the puzzles looked impossible, no way to win" | `camera()` 'E', `light()` 'E', `sweepX`; `hud` | `V1.impossible`, `V1.conditions` | `BLANK` |
+| 53.74–56.56 | V1-F gives up | close and low: an ordinary cream chess pawn (A NORMAL PROGRAM) slides into the blank safe and bumps it on "hits"; CAN'T BE DONE. on "can't"; it tips over on "gives" (GAVE UP); the glowing agents dim behind it | "Normal program hits that wall, says 'can't be done,' gives in" | `poseNormal`, `camera()` 'F', `light()` 'F' | `V1.normal` | `FALL_DUR`, `F_AGENTS` |
+| 56.56–59.50 | V1-G not these | wide: on "Not" all 1,200 jump and turn to the pipe at once, beams on (ALL 1,200 AGENTS · TURN TO THE PIPE AT ONCE); they lean in on "studied"; push in to the pipe; the hairline crack glows white from "found" to "crack"; ZERO-DAY · A FLAW NOBODY KNEW EXISTED slams on "human" | "Not these. They studied that pipe, found a crack no human knew" | `poseAgent` (turnTo, study), `camera()` 'G' | `V1.these`, `V1.zeroDay` | `TURN_HOP`, `BEAM_AMT`, `BEAM_LEN`, `BEAM_W`, `ZERO_LEAD` |
+| 59.50–62.04 | V1-H pour-out | the crack opens on "Squeezed"; nearest first, the pawns rush it, streak through as light and fan out over the globe of the internet as comets along its routes; OUT ON THE OPEN WEB on "open"; the stream is still pouring at the cut to ch2 | "Squeezed out to the open web. Now watch what they do" | `poseAgent` (squeeze, routes), `camera()` 'H'; `WebGlobe.update` | `V1.out` | `POUR_V`, `POUR_OUT`, `POUR_SPREAD`, `POUR_GLOW`, `ROUTE_V`, `GLOBE_R`, `NET_SPREAD` |
+
+Throughout: the slate VERSE 1 · THE VAULT (`V1.chapter`).
+
+**Recipes (verse 1).**
+- *Move a cut:* `CUT_LEAD` (0.1 s before each line's first word); shot C cuts on the door's slam (`SLAM_CUT` after "Sealed").
+- *Move a hit:* hits read `T.<word>` from `v1-time.ts` (e.g. `T.sealed`, `T.not`, `T.squeezed`); change the named lead or lag in `v1.ts` (`EXAM_LEAD`, `ZERO_LEAD`, `BOLT_LAG`, `DOOR_ROLL`, `FALL_DUR`).
+- *Change a word or fact:* `copy.ts` → `V1`. Placards, the title card, the counter frame and the TOOLS sign are SETUP (re-run the render); the counter's number, the chips and the tags are live.
+- *Make the march faster or slower:* `MARCH_V` (units/s). The last row always crosses the door on "agents".
+- *Change which safe is impossible:* `impossible` in `Vault` (`gh-vault.ts`) and `BLANK` in `v1.ts` (the one the spotlight and the normal program use).
+- *Re-render:* `npx tsx render/frames.ts --video gohard-3d --at 41.3,43.5,45.5,47.6,49.6,52.9,56.3,57.3,59.4,60.3,62.0 --out /tmp/gh-v1` (and again with `--w 1080 --h 1920`).
+
+**Gotchas (builder C).**
+- The globe is huge (radius 90) and sits under the vault's plinth; its routes skip a disc around the pole (`uHole`) so no line runs under the vault.
+- The pour reads the agents' distance to the crack (`W.pour.rank/dist`, built in setup): nearest leave first. Changing the crack position (`vault.A.crackIn`) changes the order automatically.
+- Shot F uses a cream `ChessPiece` from `gh-chess.ts`, not one of the glowing pawns, on purpose: the "normal program" is not one of the agents.
+- Lit materials get the env map explicitly (`applyEnv`, three r186 override, see docs/07-cinema.md); call it again on anything new you add to the set.
+<!-- end builder C -->
+
 ## Verse 3 / Bridge (builder E)
 <!-- builder E: verse 3 123.53–147.6 (its last line holds until the bridge's first word), bridge 147.6–165.8 -->
 

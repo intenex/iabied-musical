@@ -5,6 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { setText, type Text3D } from '../../../kit/text3d.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, clamp01, path } from '../../../kit/anim.ts';
 import { HUD } from '../../../hud.ts';
+import { Atmosphere } from '../../../atmosphere.ts';
 import { Pawns, hopGait, turnTo, study, squeeze, pawnSeed, type PawnState } from '../../../heroes/gh-pawns.ts';
 import { Vault, WebGlobe, applyEnv } from '../../../heroes/gh-vault.ts';
 import { ChessLights, ChessPiece, SpotBeam } from '../../../heroes/gh-chess.ts';
@@ -47,19 +48,41 @@ const PS = 0.64;
 const MARCH_V = 6.75;
 const MARCH_DECEL = 0.8;
 /** the door: seconds it rolls before it slams on "Sealed" */
-const DOOR_ROLL = 0.62;
+const DOOR_ROLL = 1.15;
+/** shutter while the door rolls and slams (fraction of a frame) */
+const DOOR_SHUTTER = 0.22;
+/** where the door waits (x) before it rolls: just off the right of shot B's frame */
+const DOOR_PARK = 36;
 /** bolts shoot this long after "sandbox" starts */
 const BOLT_LAG = 0.0;
 /** placard leads (s before their word) */
 const EXAM_LEAD = 0.02;
 const ZERO_LEAD = 0.14;
 /** the pour: rush speed to the crack (units/s), time out to the globe */
-const POUR_V = 13;
-const POUR_OUT = 0.9;
+const POUR_V = 16;
+const POUR_OUT = 0.7;
+/** departures spread over this long (nearest first), so the stream is still pouring at the cut */
+const POUR_SPREAD = 1.7;
+/** how fast the streaks run along the globe's routes once out (route lengths per second) */
+const ROUTE_V = 0.22;
+/** the stream's brightness (inner light of a pawn in flight) */
+const POUR_GLOW = 1.05;
 /** the globe */
 const GLOBE_R = 90;
+/** how fast the lit network spreads over the globe once they are out (radians/s) */
+const NET_SPREAD = 0.55;
 /** base grade (shots add to it) */
 const GRADE = { exposure: 1.0, bloom: 0.3, bloomRadius: 0.7, halation: 0.18, vignette: 0.45, grain: 0.07, contrast: 1.08, saturation: 1.12 };
+/** the jump every agent makes as they all turn to the pipe on "Not" (world units at pawn scale 1) */
+const TURN_HOP = 0.32;
+/** the agents' flashlight beams once they turn: strength and length */
+const BEAM_AMT = 0.3;
+const BEAM_LEN = 2.6;
+const BEAM_W = 0.36;
+/** the normal program tips over this fast after "gives" (s) */
+const FALL_DUR = 0.36;
+/** shot F: the agents dim a little so the ordinary cream pawn is the brightest thing */
+const F_AGENTS = 0.6;
 /** the agents' blue light on the walls (two point lights over the formation) */
 const CROWD = 9;
 /** the wheel handle spins this many turns to lock, from "Sealed" to "sandbox" */
@@ -89,6 +112,7 @@ interface World {
   pour: { routes: THREE.CatmullRomCurve3[]; rank: Int16Array; dist: Float32Array };
   sweep: SpotBeam;
   set: THREE.Group;
+  atmo: Atmosphere;
 }
 let W: World;
 let T: V1Times;
@@ -177,7 +201,7 @@ function poseAgent(i: number, s: PawnState, t: number) {
   // "Not these": every agent turns to the pipe at once, beams on; "studied": lean in
   const crack = V.A.crackIn;
   if (t >= T.not - 0.02) {
-    turnTo(s, i, t, { t0: T.not, target: { x: crack.x, z: crack.z }, fromYaw: s.yaw, dur: 0.3, beam: 1 });
+    turnTo(s, i, t, { t0: T.not, target: { x: crack.x, z: crack.z }, fromYaw: s.yaw, dur: 0.3, beam: 1, hop: TURN_HOP });
     const dist = Math.hypot(crack.x - s.x, crack.z - s.z);
     s.beamPitch = -Math.atan2(crack.y - PS * 0.83, dist) * 0.9;
     study(s, i, t, { t0: T.studied, target: { x: crack.x, z: crack.z }, amount: 0.42 });
@@ -186,7 +210,7 @@ function poseAgent(i: number, s: PawnState, t: number) {
   if (t >= T.squeezed - 0.2) {
     const P = W.pour;
     const k = P.rank[i];
-    const depart = T.squeezed - 0.12 + pawnSeed(i, 11) * 0.12;
+    const depart = T.squeezed - 0.12 + (k / 1200) * POUR_SPREAD + pawnSeed(i, 11) * 0.08;
     const approach = Math.min(3.6, Math.max(0.25, P.dist[i] / POUR_V));
     const route = P.routes[k % P.routes.length];
     const u0 = 0.02 + 0.05 * pawnSeed(i, 12);
@@ -206,11 +230,14 @@ function poseAgent(i: number, s: PawnState, t: number) {
     if (ph >= 1) {
       s.beam = 0;
       s.lean = 0;
+      // a stream of light, not a blowout: cap the heat (POUR_GLOW)
+      s.glow = Math.min(s.glow, POUR_GLOW);
+      s.hot = Math.min(s.hot, 0.18);
     }
     // arrived: run on along the route as a comet of light
     const tArr = depart + approach + 0.1 + POUR_OUT;
     if (t > tArr) {
-      const u = u0 + (t - tArr) * (0.09 + 0.05 * pawnSeed(i, 13));
+      const u = u0 + (t - tArr) * (ROUTE_V + 0.1 * pawnSeed(i, 13));
       if (u > 1) return false;
       route.getPointAt(u, _v);
       const tg = route.getTangentAt(u);
@@ -226,13 +253,13 @@ function poseAgent(i: number, s: PawnState, t: number) {
       s.fz = tg.z;
       s.yaw = 0;
       s.stream = 0.85;
-      s.stretch = 3.2;
+      s.stretch = 2.2;
       s.sx = tg.x;
       s.sy = tg.y;
       s.sz = tg.z;
-      s.thin = 0.45;
-      s.glow = 2.2;
-      s.hot = 0.3;
+      s.thin = 0.6;
+      s.glow = POUR_GLOW;
+      s.hot = 0.2;
       s.scale = PS * 1.4;
     }
   }
@@ -261,7 +288,7 @@ function poseNormal(t: number) {
   const say = seg(t, T.cant, T.done + 0.3);
   const yaw = 0.18 * Math.sin(say * Math.PI * 4) * Math.sin(Math.PI * say);
   // "gives in": it tips over and lies on its side (a resigned chess piece)
-  const fall = seg(t, T.gives, T.gives + 0.75);
+  const fall = seg(t, T.gives, T.gives + FALL_DUR);
   const topple = fall <= 0 ? 0 : fall < 0.82 ? Math.pow(fall / 0.82, 2.2) : 1 - 0.05 * Math.sin(((fall - 0.82) / 0.18) * Math.PI);
   n.set({ pos: { x: home.x, y: 0, z }, yaw, lean: Math.max(0, lean), leanYaw: Math.PI, topple, toppleYaw: Math.PI * 0.45, scale: 1, dim: 0.15 * fall, time: t });
 }
@@ -304,16 +331,18 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     }
     case 'B': {
       // high outside the front, pushing in over the arch as they march; the door rolls across
-      const e = easeInOutCubic(seg(t, a, T.hack));
-      const d2 = easeInOutCubic(seg(t, T.hack - 0.3, T.sealed - 0.1));
-      const p0 = P ? V3(4, 19, 46) : V3(9, 16, 40);
-      const p1 = P ? V3(2.5, 16, 38) : V3(6, 13.5, 33);
-      const p2 = P ? V3(1.5, 5.2, 31) : V3(2.5, 4.8, 26.5);
+      // over the column's shoulder as it marches in through the arch; on "hack" push to the
+      // arch (THE EXAM on the back wall through it); the door rolls in from the right and slams
+      const e = easeInOutCubic(seg(t, a, T.hack + 0.2));
+      const d2 = easeInOutCubic(seg(t, T.hack, T.sealed - 0.05));
+      const p0 = P ? V3(-5, 8.5, 41) : V3(-9, 9.5, 44);
+      const p1 = P ? V3(-3, 6.2, 35) : V3(-6, 6.8, 37);
+      const p2 = P ? V3(-1.2, 4.6, 30.5) : V3(-2.5, 4.6, 30);
       pos = p0.clone().lerp(p1, e).lerp(p2, d2);
-      tgt = V3(0, lerp(1.2, 4.0, d2), lerp(-3, -13, d2));
-      fov = fovFor(ctx, lerp(38, 42, d2), 0.8);
-      ap = lerp(0.02, 0.04, d2);
-      focus = pos.distanceTo(V3(0, 3, -12));
+      tgt = V3(lerp(0.5, 0, d2), lerp(4.2, 4.4, d2), lerp(6, -4, d2));
+      fov = fovFor(ctx, lerp(40, 44, d2), 0.92);
+      ap = lerp(0.025, 0.035, d2);
+      focus = pos.distanceTo(V3(0, 4, 15));
       const sl = t - T.sealed;
       if (sl > 0) {
         pos.add(shake(t * 6, 0.25 * Math.exp(-sl / 0.08), 7));
@@ -338,25 +367,27 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     }
     case 'D': {
       // along the right wall to the pipe; on "through the wall" crane up and over to see it go out
-      const over = easeInOutCubic(seg(t, T.through - 0.15, b));
-      const e = easeInOutCubic(seg(t, a, T.through));
-      const p0 = P ? V3(9.5, 2.6, 4.5) : V3(8.6, 2.2, 3.4);
-      const p1 = P ? V3(11, 2.8, 2.6) : V3(10.4, 2.5, 1.8);
-      const p2 = P ? V3(13, 15, 3) : V3(12.5, 14, 2.5);
+      // close on the pipe and its placard; from "downloading" a slow rise and drift back over
+      // the room until the wall top drops away and the pipe is seen going out to the TOOLS kiosk
+      const e = easeInOutCubic(seg(t, a, T.downloading));
+      const over = easeInOutCubic(seg(t, T.downloading - 0.1, b + 0.25));
+      const p0 = P ? V3(9.0, 3.0, 3.6) : V3(8.4, 2.9, 2.6);
+      const p1 = P ? V3(9.8, 3.4, 2.4) : V3(9.6, 3.2, 1.4);
+      const p2 = P ? V3(15.2, 23, 6.5) : V3(14.6, 21.5, 5.2);
       pos = p0.clone().lerp(p1, e).lerp(p2, over);
-      tgt = V3(lerp(15.6, 16.2, e), lerp(2.0, 2.3, e), -3.2).lerp(V3(19.5, 1.6, -3.2), over);
-      fov = fovFor(ctx, lerp(34, 40, over), 0.75);
-      ap = lerp(0.045, 0.02, over);
-      focus = pos.distanceTo(V3(16, 2.3, -3.2));
+      tgt = V3(lerp(16.2, 16.6, e), lerp(3.3, 3.5, e), -3.2).lerp(V3(21.6, 1.4, -3.4), over);
+      fov = fovFor(ctx, lerp(36, 34, over), 0.75);
+      ap = lerp(0.035, 0.015, over);
+      focus = pos.distanceTo(V3(lerp(16.3, 20.5, over), 2.6, -3.2));
       break;
     }
     case 'E': {
       // the safes: over the agents' heads, a slow push toward the blank one
       const e = easeInOutCubic(u);
       const sf = V.A.safes[BLANK];
-      pos = P ? V3(lerp(5, 3, e), lerp(3.8, 3.0, e), lerp(-1.5, -5, e)) : V3(lerp(6.5, 4, e), lerp(3.4, 2.7, e), lerp(-3.5, -6.6, e));
-      tgt = V3(lerp(-1, sf.x, e), lerp(1.8, 1.4, e), sf.z - 0.6);
-      fov = fovFor(ctx, 36, 0.75);
+      pos = P ? V3(lerp(6, 3, e), lerp(3.1, 2.5, e), lerp(-1.0, -4.6, e)) : V3(lerp(7.5, 4, e), lerp(3.2, 2.5, e), lerp(-2.0, -6.0, e));
+      tgt = P ? V3(lerp(-2, sf.x, e), lerp(1.0, 0.9, e), sf.z - 0.6) : V3(lerp(-2, sf.x, e), lerp(1.6, 1.3, e), sf.z - 0.6);
+      fov = fovFor(ctx, lerp(40, 36, e), 0.75);
       ap = 0.05;
       focus = pos.distanceTo(V3(sf.x, 1.3, sf.z));
       break;
@@ -365,10 +396,10 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       // low and close on the normal program at the blank safe (the agents soft behind)
       const e = easeInOutCubic(u);
       const sf = V.A.safes[BLANK];
-      pos = P ? V3(sf.x - lerp(2.6, 2.2, e), lerp(0.9, 0.75, e), sf.z + lerp(2.2, 1.8, e)) : V3(sf.x - lerp(2.9, 2.3, e), lerp(0.85, 0.7, e), sf.z + lerp(1.9, 1.5, e));
-      tgt = V3(sf.x + 0.1, 0.42, sf.z + 0.25);
-      fov = fovFor(ctx, 30, 0.7);
-      ap = 0.07;
+      pos = P ? V3(sf.x - lerp(1.5, 1.1, e), lerp(1.55, 1.3, e), sf.z + lerp(2.9, 2.4, e)) : V3(sf.x - lerp(1.8, 1.3, e), lerp(1.4, 1.15, e), sf.z + lerp(2.6, 2.1, e));
+      tgt = V3(sf.x + 0.1, 0.45, sf.z + 0.2);
+      fov = fovFor(ctx, 28, 0.7);
+      ap = 0.03;
       focus = pos.distanceTo(V3(sf.x, 0.35, sf.z + 0.3));
       const bp = t - T.hits;
       if (bp > 0) pos.add(shake(t * 6, 0.03 * Math.exp(-bp / 0.08), 5));
@@ -381,10 +412,10 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       const e2 = easeInOutCubic(seg(t, T.found - 0.5, b));
       const p0 = P ? V3(-10, 17, 2) : V3(-12, 15, -1);
       const p1 = P ? V3(-2, 12, 0) : V3(-4, 10.5, -1.5);
-      const p2 = P ? V3(11.5, 3.4, -0.6) : V3(12.6, 3.1, -1.2);
+      const p2 = P ? V3(10.6, 3.5, -0.9) : V3(11.4, 3.4, -0.6);
       pos = p0.clone().lerp(p1, e1).lerp(p2, e2);
-      tgt = V3(lerp(5, 8, e1), lerp(0.5, 1.2, e1), -3).lerp(V3(16.8, 2.6, -3.2), e2);
-      fov = fovFor(ctx, lerp(44, 34, e2), 0.78);
+      tgt = V3(lerp(5, 8, e1), lerp(0.5, 1.2, e1), -3).lerp(P ? V3(17.2, 4.4, -3.1) : V3(17.2, 3.7, -2.0), e2);
+      fov = fovFor(ctx, lerp(44, 40, e2), 0.78);
       ap = lerp(0.015, 0.04, e2);
       focus = pos.distanceTo(tgt);
       const ct = t - T.crack;
@@ -396,8 +427,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       // over the funnel, up and over the right wall with the stream, back to the globe
       const e = easeInOutCubic(u);
       const pts = P
-        ? [V3(4, 18, 10), V3(18, 22, 12), V3(40, 34, 26), V3(76, 52, 52)]
-        : [V3(5, 16, 8), V3(20, 19, 10), V3(42, 30, 22), V3(82, 46, 46)];
+        ? [V3(4, 18, 10), V3(20, 27, 13), V3(40, 36, 26), V3(76, 52, 52)]
+        : [V3(5, 16, 8), V3(21, 25, 11), V3(42, 31, 22), V3(82, 46, 46)];
       const tg = [V3(13, 0.8, -3), V3(19, 0, -3.2), V3(26, -6, -4), V3(26, -14, -6)];
       pos = path(pts, e);
       tgt = path(tg, e);
@@ -429,10 +460,17 @@ function light(s: Shot, sub: SubFrame) {
   const base = { fill: 0.14, fillColor: 0x23404a, sweep: [SWEEP_OFF, SWEEP_OFF], sub };
   switch (s) {
     case 'B':
+      L.set({
+        ...base,
+        key: { pos: V3(-18, 24, 46), target: V3(0, 3, 8), color: 0xffe9cc, power: 9000, angle: 0.55, penumbra: 0.5, blinds: 0.7, soft: 0.6 },
+        rim: { pos: V3(10, 18, -26), target: V3(0, 2, 10), color: 0x5a8cff, power: 1200 },
+        fill: 0.14,
+      });
+      break;
     case 'C':
       L.set({
         ...base,
-        key: { pos: s === 'C' ? V3(-10, 22, -8) : V3(-12, 26, 18), target: s === 'C' ? V3(0, 4, 14) : V3(0, 0, -2), color: 0xffe9cc, power: 7000, angle: 0.6, penumbra: 0.5, blinds: 0.85, soft: 0.6 },
+        key: { pos: V3(-10, 22, -8), target: V3(0, 4, 14), color: 0xffe9cc, power: 7000, angle: 0.6, penumbra: 0.5, blinds: 0.85, soft: 0.6 },
         rim: { pos: V3(10, 14, -22), target: V3(0, 2, 6), color: 0x5a8cff, power: 900 },
         fill: 0.12,
       });
@@ -440,7 +478,7 @@ function light(s: Shot, sub: SubFrame) {
     case 'D':
       L.set({
         ...base,
-        key: { pos: V3(4, 18, 6), target: V3(16, 2, -3.2), color: 0xfff0d8, power: 3600, angle: 0.4, penumbra: 0.55, blinds: 0.9, soft: 0.5 },
+        key: { pos: V3(4, 18, 6), target: V3(16, 2, -3.2), color: 0xfff0d8, power: 2100, angle: 0.4, penumbra: 0.55, blinds: 0.9, soft: 0.5 },
         rim: { pos: V3(10, 10, -14), target: V3(16, 2, -2), color: 0x5a8cff, power: 1400 },
       });
       break;
@@ -459,7 +497,7 @@ function light(s: Shot, sub: SubFrame) {
       // one noir spotlight on the normal program, through the blinds
       L.set({
         ...base,
-        key: { pos: V3(sf.x - 3, 9, sf.z + 6), target: V3(sf.x, 0.4, sf.z + 0.3), color: 0xfff0d8, power: 1800, angle: 0.22, penumbra: 0.5, blinds: 1, soft: 0.35 },
+        key: { pos: V3(sf.x - 3, 9, sf.z + 6), target: V3(sf.x, 0.4, sf.z + 0.3), color: 0xffd6a0, power: 1500, angle: 0.2, penumbra: 0.5, blinds: 1, soft: 0.35 },
         rim: { pos: V3(sf.x + 4, 4, sf.z - 4), target: V3(sf.x, 0.5, sf.z), color: 0x5a8cff, power: 500 },
         fill: 0.08,
       });
@@ -475,8 +513,8 @@ function light(s: Shot, sub: SubFrame) {
     case 'H':
       L.set({
         ...base,
-        key: { pos: V3(10, 34, 26), target: V3(18, 0, -3), color: 0xd8e4ff, power: 9000, angle: 0.7, penumbra: 0.6, blinds: 0.3, soft: 0.8 },
-        rim: { pos: V3(40, 18, -30), target: V3(18, 0, 0), color: 0x5a8cff, power: 3000 },
+        key: { pos: V3(-20, 40, 30), target: V3(6, 0, -3), color: 0xd8e4ff, power: 5200, angle: 0.7, penumbra: 0.6, blinds: 0.5, soft: 0.8 },
+        rim: { pos: V3(40, 18, -30), target: V3(18, 0, 0), color: 0x5a8cff, power: 1600 },
         fill: 0.2,
         fillColor: 0x1b3440,
       });
@@ -494,17 +532,25 @@ function light(s: Shot, sub: SubFrame) {
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
   samples: (_ctx, t) => (!T ? 8 : shotAt(t) === 'H' ? 10 : 8),
-  shutter: (_ctx, t) => (!T ? 0.5 : Math.abs(t - T.sealed) < 0.12 ? 0.3 : 0.5),
+  // the door rolls fast and spins: a short shutter from its roll through the slam
+  shutter: (_ctx, t) => (!T ? 0.5 : t > T.sealed - DOOR_ROLL && t < T.sealed + 0.15 ? DOOR_SHUTTER : 0.5),
 
   async setup(ctx) {
     T = v1Times(ctx);
     const set = new THREE.Group();
     ctx.group.add(set);
+    const atmo = new Atmosphere();
+    atmo.mat.uniforms.uTop.value.setRGB(0.008, 0.03, 0.034);
+    atmo.mat.uniforms.uBottom.value.setRGB(0.001, 0.003, 0.004);
+    atmo.mat.uniforms.uGlowCol.value.setRGB(0.02, 0.05, 0.06);
+    atmo.mat.uniforms.uGlowDir.value.set(-0.3, 0.35, -1).normalize();
+    ctx.group.add(atmo.mesh);
     const lab = new LabSet();
     ctx.group.add(lab.group);
     const vault = new Vault({ store: V1.store });
+    vault.park = DOOR_PARK;
     set.add(vault.group);
-    const globe = new WebGlobe({ radius: GLOBE_R, center: V3(0, -1.6 - GLOBE_R + 0.6, 0), cities: 46, seed: 4 });
+    const globe = new WebGlobe({ radius: GLOBE_R, center: V3(0, -1.6 - GLOBE_R + 0.6, 0), cities: 72, seed: 4, routeWidth: 0.2 });
     set.add(globe.group);
     // a pedestal under the plinth, into the globe
     const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(24, 26, 8, 64), new THREE.MeshStandardMaterial({ color: 0x0b0f11, roughness: 0.85, envMapIntensity: 0.2 }));
@@ -539,7 +585,7 @@ const section: CinemaSection = {
       ],
       { w: 12.4, h: 2.5, color: CREAM, border: RED, borderW: 0.16 },
     );
-    exam.group.position.set(0, 4.3, -vault.D.halfZ + 0.06);
+    exam.group.position.set(0, 5.4, -vault.D.halfZ + 0.06);
     set.add(exam.group);
     const counter = new Placard(
       [
@@ -567,24 +613,30 @@ const section: CinemaSection = {
     set.add(noNet.group);
     const tools = new Placard(
       [
-        { text: V1.pipe.big, size: 0.78, y: 0.3, color: INK, letterSpacing: 0.06 },
-        { text: V1.pipe.sub, font: 'monoMed', size: 0.22, y: -0.5, color: INK, letterSpacing: 0.03 },
+        { text: V1.pipe.big, size: 0.6, y: 0.25, color: INK, letterSpacing: 0.05 },
+        { text: V1.pipe.sub, font: 'monoMed', size: 0.22, y: -0.45, color: INK, letterSpacing: 0.04 },
       ],
-      { w: 6.6, h: 1.9, color: CREAM, border: INK, borderW: 0.12 },
+      { w: 6.4, h: 1.6, color: CREAM, border: INK, borderW: 0.12 },
     );
-    tools.group.position.set(vault.D.halfX - 0.06, 5.0, -3.2);
+    tools.group.position.set(vault.D.halfX - 0.06, 4.55, -3.2);
     tools.group.rotation.y = -Math.PI / 2;
     set.add(tools.group);
     const zero = new Placard(
       [
-        { text: V1.zeroDay.big, size: 1.35, y: 0.3, color: CREAM, letterSpacing: 0.1 },
-        { text: V1.zeroDay.sub, font: 'monoMed', size: 0.27, y: -0.75, color: CREAM, letterSpacing: 0.05 },
+        { text: V1.zeroDay.big, size: 1.0, y: 0.22, color: CREAM, letterSpacing: 0.1 },
+        { text: V1.zeroDay.sub, font: 'monoMed', size: 0.2, y: -0.56, color: CREAM, letterSpacing: 0.05 },
       ],
-      { w: 6.2, h: 2.4, color: RED, border: CREAM, borderW: 0.13 },
+      { w: 4.6, h: 1.8, color: RED, border: CREAM, borderW: 0.12 },
     );
-    zero.group.position.set(vault.D.halfX - 0.2, 5.3, -2.6);
-    zero.group.rotation.set(0, -Math.PI / 2, 0.06);
+    if (ctx.cin.portrait) zero.group.position.set(vault.D.halfX - 0.16, 6.6, -3.1);
+    else zero.group.position.set(vault.D.halfX - 0.16, 4.8, -1.25);
+    zero.group.rotation.set(0, -Math.PI / 2, 0.05);
     set.add(zero.group);
+    const store = new Placard([{ text: V1.store, size: 0.62, y: 0, color: CREAM, letterSpacing: 0.14 }], { w: 2.7, h: 1.0, color: RED, border: CREAM, borderW: 0.08 });
+    store.group.position.copy(vault.A.kiosk).add(V3(0, 2.75, 0));
+    store.group.rotation.set(-Math.PI / 2 + 0.55, -Math.PI / 2, 0, 'YXZ');
+    store.set(0, -1);
+    set.add(store.group);
     // the pour: routes over the globe from just past the plinth's right edge to the cities on that side
     const start = V3(0.42, 1, -0.06).normalize();
     const cities = globe.cities
@@ -618,7 +670,7 @@ const section: CinemaSection = {
     // env light under control (docs/07-cinema.md)
     applyEnv(set, ctx.cin.envMap, 0.08);
     applyEnv(lab.group, ctx.cin.envMap, 0.08);
-    W = { lab, vault, globe, pawns, normal, lights, crowd, attention, exam, counter, counterDigits: counter.texts[1], sandbox, noNet, tools, zero, pedestal, pour: { routes, rank, dist }, sweep, set };
+    W = { lab, vault, globe, pawns, normal, lights, crowd, attention, exam, counter, counterDigits: counter.texts[1], sandbox, noNet, tools, zero, pedestal, pour: { routes, rank, dist }, sweep, set, atmo };
   },
 
   prepare(_ctx, t) {
@@ -634,6 +686,8 @@ const section: CinemaSection = {
     const ext = s === 'A';
     W.lab.group.visible = ext;
     W.set.visible = !ext;
+    W.atmo.mesh.visible = !ext;
+    W.atmo.update(t);
     const G = cin.grade;
     Object.assign(G, GRADE);
     if (ext) {
@@ -646,7 +700,7 @@ const section: CinemaSection = {
     // the door: rolls in during "if you can", slams on "Sealed" (a small rebound)
     const du = seg(t, T.sealed - DOOR_ROLL, T.sealed);
     const rb = t > T.sealed ? 0.012 * Math.exp(-(t - T.sealed) / 0.09) * Math.sin((t - T.sealed) * 45) : 0;
-    const door = Math.pow(du, 1.6) - rb;
+    const door = Math.pow(du, 1.35) - rb;
     // the pipe: lit on "pipe"; packets on "downloading"; a crate drops on "tools"
     const pipeLit = smooth(seg(t, T.pipe - 0.05, T.pipe + 0.25));
     const packets: number[] = [];
@@ -665,15 +719,17 @@ const section: CinemaSection = {
       crate: { u: 1, drop: crateDrop },
       wheel: WHEEL_TURNS * easeInOutCubic(seg(t, T.sealed + 0.1, T.sandbox + 0.05)),
     });
-    W.globe.update(t, { lit: Math.max(0, t - (T.squeezed + 0.7)) * 0.32, cut: 0, glow: 1 });
+    W.globe.update(t, { lit: 0.3 + Math.max(0, t - (T.squeezed + 0.55)) * NET_SPREAD, cut: 0, glow: 1 });
     W.pawns.pose(t, (i, st) => poseAgent(i, st, t));
     poseNormal(t);
     // placards
     W.exam.set(t, T.hack - EXAM_LEAD, { from: 2.5 });
+    // portrait E looks along the safes: the plate above would only be a cropped strip
+    if (cin.portrait && s === 'E') W.exam.group.visible = false;
     W.counter.group.visible = s === 'B';
     W.sandbox.set(t, T.sandbox + 0.06, { from: -2.5, spin: -0.15 });
     W.noNet.set(t, T.internet - 0.02, { from: -2.5, spin: 0.2 });
-    W.tools.set(t, T.downloading - 0.04, { from: 2.2 });
+    W.tools.set(t, T.downloading - 0.04, { from: 2.2, tOut: T.found - 0.1 });
     W.zero.set(t, T.human - ZERO_LEAD, { from: 2.2, spin: -0.18 });
     light(s, sub);
     camera(ctx, s, t);
@@ -681,6 +737,10 @@ const section: CinemaSection = {
       G.vignette = 0.6;
       G.contrast = 1.12;
     }
+    W.pawns.look.brightness = s === 'F' ? F_AGENTS : 1;
+    W.pawns.look.beamAmt = BEAM_AMT;
+    W.pawns.look.beamLength = BEAM_LEN;
+    W.pawns.look.beamWidth = BEAM_W;
     if (s === 'G' || s === 'H') G.bloom = 0.36;
     // the crack opening: a white flash under the HUD
     G.flashUnder = t > T.squeezed ? 0.18 * Math.exp(-(t - T.squeezed) / 0.12) : 0;
@@ -712,7 +772,7 @@ const section: CinemaSection = {
     }
     if (s === 'F') {
       const n = W.normal.group.position;
-      const gave = t > T.gives + 0.5;
+      const gave = t > T.gives + FALL_DUR * 0.8;
       const a = smooth(seg(t, shotStart('F') + 0.1, shotStart('F') + 0.4));
       tag(cin, V3(n.x, 0.45, n.z), P ? 120 : 230, P ? -260 : -210, gave ? V1.normal.gaveUp : V1.normal.tag, '', a, { k: P ? 1.35 : 1.2, color: gave ? '#8E959C' : HUD.bone });
       // "can't be done": a speech card over its head
@@ -734,7 +794,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     void t;
     // verses: Fraunces italic, low, on the calm dark floor / ground of each shot
-    return { theme: 'night', place: P ? 0.87 : 'low', scale: 1 };
+    return { theme: 'night', place: P ? 0.87 : 'low', scale: P ? 0.95 : 1, width: P ? 0.88 : 0.8 };
   },
 };
 export default section;

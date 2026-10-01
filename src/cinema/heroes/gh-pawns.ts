@@ -331,7 +331,7 @@ void main(){
   vec3 hv = normalize(uKey + v);
   col += uKeyCol * pow(clamp(dot(n, hv), 0.0, 1.0), 90.0) * 0.7;
   // a streak of light: rings gone, all core
-  col = mix(col, core * (0.7 + 0.6 * ndv) * glow * 1.4, stream);
+  col = mix(col, core * (0.45 + 0.45 * ndv) * glow, stream);
   gl_FragColor = vec4(col * uBright, 1.0);
 }`;
 
@@ -844,6 +844,8 @@ export interface TurnOpts {
   overshoot?: number;
   /** light the beam as it turns (beam level after the turn; 0 = leave s.beam) */
   beam?: number;
+  /** a hop on the turn, world units at scale 1 (0.06); bigger reads as a jump of surprise */
+  hop?: number;
 }
 /** swing to face a target: the whole room turns at once (stagger 0) with a snap and overshoot */
 export function turnTo(s: PawnState, i: number, t: number, o: TurnOpts) {
@@ -856,7 +858,7 @@ export function turnTo(s: PawnState, i: number, t: number, o: TurnOpts) {
   s.yaw = from + wrapPi(want - from) * k;
   if (o.beam) s.beam = Math.max(s.beam, o.beam * smooth(clamp01(u * 1.5)));
   // a little hop of surprise on the turn
-  if (u > 0 && u < 1) s.hop += 0.06 * s.scale * Math.sin(Math.PI * u);
+  if (u > 0 && u < 1) s.hop += (o.hop ?? 0.06) * s.scale * Math.sin(Math.PI * u);
 }
 
 export interface StudyOpts {

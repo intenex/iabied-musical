@@ -383,6 +383,8 @@ export class Vault {
   readonly pipe = new THREE.Group();
   readonly safes = new THREE.Group();
   readonly floor: THREE.Mesh;
+  /** how far right (x) the door waits before it rolls shut (set before the first update) */
+  park = 26;
   readonly plinth: THREE.Mesh;
   private bolts: THREE.Mesh[] = [];
   private pipeGlowMat: THREE.ShaderMaterial;
@@ -406,7 +408,6 @@ export class Vault {
     const plinthMat = new THREE.MeshStandardMaterial({ color: S.plinth, roughness: 0.85, envMapIntensity: 0.15 });
     const pg = mergeGeometries([
       box(2 * hx + 2 * wt + 18, D.plinthH, 2 * hz + 2 * wt + 12, 0, -D.plinthH / 2, 3),
-      box(40, D.plinthH, 4.2, hx + 18, -D.plinthH / 2, hz + wt + 1.6),
     ])!;
     this.plinth = new THREE.Mesh(pg, plinthMat);
     this.plinth.receiveShadow = true;
@@ -419,6 +420,14 @@ export class Vault {
     );
     this.group.add(edge);
     void edgeMat;
+    // the rails the round door rolls in on (across the front of the plinth)
+    const railMat = new THREE.MeshStandardMaterial({ color: S.steelLight, roughness: 0.35, metalness: 0.8, envMapIntensity: 0.4 });
+    const rails = new THREE.Mesh(
+      mergeGeometries([box(2 * hx + 2 * wt + 18, 0.12, 0.16, 0, 0.06, hz + wt + 0.05), box(2 * hx + 2 * wt + 18, 0.12, 0.16, 0, 0.06, hz + wt + 1.25)])!,
+      railMat,
+    );
+    rails.receiveShadow = true;
+    this.group.add(rails);
 
     // ---- floor
     const ft = floorTextures(COLS, ROWS, AG_COLS, AG_ROWS);
@@ -636,7 +645,7 @@ export class Vault {
           for(int i=0;i<8;i++){ float d = (u - uPk[i]) * 60.0; pk += exp(-d*d) * step(0.0, uPk[i]); }
           // the lit pipe: a slow shimmer of light inside the copper
           float sh = 0.55 + 0.45 * sin(u * 90.0 - uTime * 8.0);
-          vec3 c = uCol * (uLit * (0.25 + 0.35 * sh) * (0.4 + 0.6 * rim) + pk * 2.6);
+          vec3 c = uCol * (uLit * (0.55 + 0.55 * sh) * (0.5 + 0.5 * rim) + pk * 4.0);
           gl_FragColor = vec4(c, 1.0);
         }`,
       transparent: true,
@@ -756,7 +765,7 @@ export class Vault {
       const w = 1.7;
       const h = 2.1;
       const d = 1.3;
-      const bodyMat = impossible.includes(k) ? new THREE.MeshStandardMaterial({ color: S.safe.clone().multiplyScalar(1.6), roughness: 0.3, metalness: 0.6, envMapIntensity: 0.4, emissive: new THREE.Color(0x2a4a6a), emissiveIntensity: 0 }) : safeBody;
+      const bodyMat = impossible.includes(k) ? new THREE.MeshStandardMaterial({ color: S.safe.clone().multiplyScalar(1.15), roughness: 0.22, metalness: 0.6, envMapIntensity: 0.5, emissive: new THREE.Color(0x24405a), emissiveIntensity: 0 }) : safeBody;
       if (impossible.includes(k)) this.blankMats.push(bodyMat as THREE.MeshStandardMaterial);
       const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat);
       body.position.y = h / 2 + 0.25;
@@ -769,6 +778,24 @@ export class Vault {
       g.add(base);
       // a cream pinstripe frame on the front
       const fz = d / 2 + 0.005;
+      // corner bolts and side hinges on every safe (so the blank ones still read as safes)
+      for (const [bx, by] of [[-w / 2 + 0.12, 0.42], [w / 2 - 0.12, 0.42], [-w / 2 + 0.12, h + 0.08], [w / 2 - 0.12, h + 0.08]]) {
+        const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.04, 12), safeBrass);
+        bolt.rotation.x = Math.PI / 2;
+        bolt.position.set(bx, by, fz + 0.02);
+        g.add(bolt);
+      }
+      for (const hy of [0.75, h - 0.15]) {
+        const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 12), safeTrim);
+        hinge.position.set(w / 2 + 0.02, hy, fz - 0.05);
+        g.add(hinge);
+      }
+      if (impossible.includes(k)) {
+        // a blank door: the pinstripe frame, and nothing inside it (no dial, no handle, no keyhole)
+        const stripe = new THREE.Mesh(ring2d(w - 0.42, h - 0.42, 0.025), safeTrim);
+        stripe.position.set(0, h / 2 + 0.25, fz + 0.006);
+        g.add(stripe);
+      }
       if (!impossible.includes(k)) {
         const door = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, h - 0.3, 0.06), safeBody);
         door.position.set(0, h / 2 + 0.25, fz + 0.03);
@@ -831,7 +858,7 @@ export class Vault {
   update(t: number, p: VaultParams = {}) {
     const D = this.D;
     // door: parked to the right (x = PARK), rolls left to shut at x = 0; rolling without slipping
-    const PARK = D.halfX + D.wallT + D.doorR + 1.5;
+    const PARK = this.park;
     const k = clamp01(p.door ?? 0);
     const x = lerp(PARK, 0, k);
     this.door.position.set(x, D.archCY, D.halfZ + D.wallT + 0.65);
@@ -1041,6 +1068,8 @@ export interface GlobeOpts {
   /** how many cities (40) */
   cities?: number;
   seed?: number;
+  /** route tube radius (0.18) */
+  routeWidth?: number;
 }
 
 export class WebGlobe {
@@ -1049,12 +1078,14 @@ export class WebGlobe {
   readonly center: THREE.Vector3;
   readonly routes: THREE.Curve<THREE.Vector3>[] = [];
   readonly cities: THREE.Vector3[] = [];
+  private routeW: number;
   private mat: THREE.ShaderMaterial;
   private routeMat: THREE.ShaderMaterial;
   private cityMat: THREE.ShaderMaterial;
 
   constructor(o: GlobeOpts = {}) {
     const R = (this.radius = o.radius ?? 70);
+    this.routeW = o.routeWidth ?? 0.18;
     const c = (this.center = (o.center ?? new THREE.Vector3(0, -R, 0)).clone());
     const seed = o.seed ?? 1;
     this.mat = new THREE.ShaderMaterial({
@@ -1081,17 +1112,17 @@ export class WebGlobe {
           float land = smoothstep(0.62, 0.66, h);
           vec3 v = normalize(cameraPosition - vW);
           float dif = clamp(dot(n, uKey), 0.0, 1.0);
-          vec3 ocean = vec3(0.006, 0.018, 0.022);
-          vec3 landC = vec3(0.02, 0.05, 0.055);
+          vec3 ocean = vec3(0.003, 0.009, 0.013);
+          vec3 landC = vec3(0.022, 0.05, 0.052) * (0.6 + 0.6 * dif);
           vec3 col = mix(ocean, landC, land);
           // engraving: contour lines on land (bone, thicken in the light), graticule over all
           float cont = lineAA(h * 34.0, mix(0.04, 0.16, dif));
-          col += vec3(0.62, 0.6, 0.54) * cont * land * (0.05 + 0.35 * dif);
+          col += vec3(0.62, 0.6, 0.54) * cont * land * 0.0;
           float gr = max(lineAA(lat * 57.2958 / 10.0, 0.02), lineAA(lon * 57.2958 / 10.0, 0.02));
-          col += vec3(0.25, 0.4, 0.45) * gr * 0.18 * (0.3 + 0.7 * dif);
+          col += vec3(0.25, 0.4, 0.45) * gr * 0.08 * (0.3 + 0.7 * dif);
           // coastline
           float coast = 1.0 - smoothstep(0.0, 0.012, abs(h - 0.64));
-          col += vec3(0.75, 0.72, 0.62) * coast * (0.15 + 0.4 * dif);
+          col += vec3(0.75, 0.72, 0.62) * coast * (0.12 + 0.3 * dif);
           // the lit network region breathes a little Cherenkov
           float ang = acos(clamp(dot(d, normalize(uLitFrom)), -1.0, 1.0));
           float litR = 1.0 - smoothstep(uLit - 0.05, uLit, ang);
@@ -1116,7 +1147,7 @@ export class WebGlobe {
       const th = rnd(i * 2 + 1) * Math.PI * 2;
       const r = Math.sqrt(Math.max(0, 1 - y * y));
       const d = new THREE.Vector3(Math.cos(th) * r, y, Math.sin(th) * r).normalize();
-      if (d.y > 0.985) continue; // keep the vault's footprint clear
+      if (d.y > Math.cos(0.4)) continue; // keep the vault's footprint clear
       dirs.push(d);
       this.cities.push(c.clone().addScaledVector(d, R));
     }
@@ -1133,11 +1164,11 @@ export class WebGlobe {
         // slerp
         const s = Math.sin(om);
         const d = a.clone().multiplyScalar(Math.sin((1 - k) * om) / s).addScaledVector(b, Math.sin(k * om) / s).normalize();
-        pts.push(c.clone().addScaledVector(d, R + lift * Math.sin(Math.PI * k) * om * R * 0.025 + 0.08));
+        pts.push(c.clone().addScaledVector(d, R + lift * Math.sin(Math.PI * k) * 0.25 + 0.1));
       }
       const curve = new THREE.CatmullRomCurve3(pts);
       this.routes.push(curve);
-      const tg = new THREE.TubeGeometry(curve, M * 2, 0.07, 5, false);
+      const tg = new THREE.TubeGeometry(curve, M * 2, this.routeW, 5, false);
       const base = routePos.length / 3;
       const P = tg.getAttribute('position');
       const UV = tg.getAttribute('uv');
@@ -1158,7 +1189,7 @@ export class WebGlobe {
     // a web between cities: each to its two nearest
     for (let i = 0; i < dirs.length; i++) {
       const near = dirs.map((d, j) => ({ j, a: d.angleTo(dirs[i]) })).filter((q) => q.j !== i).sort((p, q) => p.a - q.a);
-      for (let k = 0; k < 2; k++) if (near[k] && near[k].j > i) addRoute(dirs[i], dirs[near[k].j], 1);
+      for (let k = 0; k < 3; k++) if (near[k] && (near[k].j > i || k === 2)) addRoute(dirs[i], dirs[near[k].j], 1);
     }
     const rg = new THREE.BufferGeometry();
     rg.setAttribute('position', new THREE.Float32BufferAttribute(routePos, 3));
@@ -1166,17 +1197,18 @@ export class WebGlobe {
     rg.setAttribute('aAng', new THREE.Float32BufferAttribute(routeAng, 1));
     rg.setIndex(routeIdx);
     this.routeMat = new THREE.ShaderMaterial({
-      uniforms: { uLit: { value: 0 }, uCut: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 } },
+      uniforms: { uLit: { value: 0 }, uCut: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 1 }, uHole: { value: 0.34 } },
       vertexShader: /* glsl */ `attribute float aU; attribute float aAng; varying float vU; varying float vAng;
         void main(){ vU = aU; vAng = aAng; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
-      fragmentShader: /* glsl */ `uniform float uLit, uCut, uTime, uGlow; varying float vU; varying float vAng;
+      fragmentShader: /* glsl */ `uniform float uLit, uCut, uTime, uGlow, uHole; varying float vU; varying float vAng;
         void main(){
+          if(vAng < uHole) discard;
           // dormant: faint cream threads; lit (inside uLit of the vault): Cherenkov with running packets
           float lit = 1.0 - smoothstep(uLit - 0.04, uLit, vAng);
           float front = exp(-pow((vAng - uLit) * 30.0, 2.0)) * step(0.001, uLit);
           float run = 0.5 + 0.5 * sin(vU * 140.0 - uTime * 14.0);
-          vec3 dormant = vec3(0.5, 0.48, 0.42) * 0.22;
-          vec3 hot = vec3(0.25, 0.5, 1.0) * (1.1 + 1.2 * run) + vec3(0.9, 0.95, 1.0) * front * 3.0;
+          vec3 dormant = vec3(0.55, 0.5, 0.4) * 0.3;
+          vec3 hot = vec3(0.25, 0.5, 1.0) * (1.6 + 1.4 * run) + vec3(0.9, 0.95, 1.0) * front * 4.0;
           vec3 c = mix(dormant, hot, lit);
           // NO INTERNET: the routes at the vault die (dark red stub)
           float near = 1.0 - smoothstep(0.08, 0.3, vAng);
@@ -1206,7 +1238,7 @@ export class WebGlobe {
     }
     this.cityMat = new THREE.ShaderMaterial({
       uniforms: { uLit: { value: 0 }, uGlow: { value: 1 } },
-      vertexShader: /* glsl */ `attribute float aAng; varying float vAng; varying vec2 vUv;
+      vertexShader: /* glsl */ `attribute float aAng; varying float vAng; varying vec2 vUv; // (cities never sit in the vault's footprint)
         void main(){ vAng = aAng; vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `uniform float uLit, uGlow; varying float vAng; varying vec2 vUv;
         void main(){ float r = length(vUv - 0.5) * 2.0; float lit = 1.0 - smoothstep(uLit - 0.04, uLit, vAng);

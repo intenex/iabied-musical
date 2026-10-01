@@ -139,7 +139,7 @@ export const V2 = {
     /** HUD callout on the book · src: research §5.1 (HF timeline: the agents' apparent objective was to "cheat the evaluation" by stealing test solutions) */
     goal: { label: "THE EXAM'S ANSWERS?", sub: 'what they guessed was stored here' },
     /** HUD counter as the swarm moves round the side (87.8–90.6) · src: METR (about 700 of the ~1,200 agents actively attacked HF) */
-    attackers: { label: 'AGENTS ON THE JOB', value: (n: string) => `${n} OF 1,200` },
+    attackers: { label: 'AGENTS IN ON THE HEIST', value: (n: string) => `ABOUT ${n} OF 1,200` },
   },
 
   /** shot 2 · BACK DOOR (90.6–93.4): "Uploaded a booby-trapped file and slipped in through the back" */
