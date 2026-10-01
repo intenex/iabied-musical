@@ -62,7 +62,7 @@ const WHIP_LEAD = 0.08;
 const CLAW_LEAD = 0.06;
 const CLAW_DUR = 0.18;
 /** the redwood grows over this long from "height" (spring overshoot) */
-const GROW_DUR = 0.55;
+const GROW_DUR = 0.34;
 /** the scorpion coils this long before "poison" and snaps on it */
 const STRIKE_LEAD = 0.28;
 /** shot C: the truck balloons from "size" to "pickup"; it deflates over TRUCK_OUT from "truck" */
@@ -230,7 +230,7 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
       const rcNear = { ...rc, pos: rc.pos.clone().lerp(rc.tgt, 0.12) };
       cam = mixCam(rcIn, rcNear, easeInOutCubic(seg(t, whip, T.height)));
     } else {
-      cam = mixCam(rc, rg, easeOutExpo(seg(t, T.height, T.height + GROW_DUR + 0.3)));
+      cam = mixCam(rc, rg, easeOutExpo(seg(t, T.height - 0.04, T.height + GROW_DUR)));
       kick = hit(t, T.height, 0.15) * 0.6;
     }
   } else if (s === 'B') {
@@ -387,7 +387,7 @@ const section: CinemaSection = {
     CARDS_LIGHT.set({ time: t, flare: 0 });
     // ---- pieces
     const clawsK = smooth(seg(t, T.claws - CLAW_LEAD, T.claws - CLAW_LEAD + CLAW_DUR));
-    const grow = Math.min(1.08, spring(t, T.height, 1.6, 0.45));
+    const grow = Math.min(1.08, spring(t, T.height - 0.03, 0.55 / GROW_DUR, 0.45));
     const strike1 = seg(t, T.poison - STRIKE_LEAD, T.poison + 0.12);
     const jab = Math.sin(Math.PI * seg(t, T.fight - 0.3, T.fight + 0.05));
     const strike = strike1 * (1 - 0.65 * jab);
@@ -519,7 +519,7 @@ const section: CinemaSection = {
     };
     if (s === 'A') {
       weapon('tiger', T.claws, T.redwood - WHIP_LEAD, V1.tags.tiger, 170, -150);
-      weapon('redwood', T.height + 0.25, T.line[1] - CUT_LEAD, V1.tags.redwood, 190, 60, 20);
+      weapon('redwood', T.height + 0.05, T.line[1] - CUT_LEAD, V1.tags.redwood, 190, 60, 20);
     }
     if (s === 'B') weapon('scorpion', T.poison + 0.05, T.line[2] - CUT_LEAD, V1.tags.scorpion, 180, -140, 14);
     if (s === 'C') weapon('whale', T.brainW + 0.05, T.pickup - 0.1, V1.tags.whale, 200, -170, 14);
