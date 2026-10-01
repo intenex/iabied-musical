@@ -69,6 +69,63 @@ Each builder owns its section files and the heroes listed, and nothing else. Sha
 - the score and timing
 - the kit
 
+## Redo (2026-10): real models for the creatures, the gods and the people
+
+r1 shipped (live since 2026-10-01). The user's notes on it:
+- the pieces and their animations must look much more realistic, using real models of the ape, the humans, the scorpion and so on, so everything reads accurately;
+- the god avatars need polishing ("they're not great now").
+
+The story, the timing, the cards and stamp, the board, the lyrics and every hit stay. **What changes is what the creatures, gods and people are made of.**
+
+**Real 3D models** come through `src/cinema/kit/models.ts`. The models, licences and credits are listed in `docs/models.md`, and every film using one credits it on its end card.
+
+| model id | what | where it goes in No. 02 |
+|---|---|---|
+| `ape` | a chimp sitting (static) | the ape piece at `evolve: 0`; the ape-god's chosen creature |
+| `neanderthal` | early human (rigged, no clips) | the ape piece at `evolve: 1` (ape → human dissolve); the hominids on the board |
+| `tiger` | rigged, `Run` | tiger piece; the tiger-god |
+| `scorpion` | rigged: `Idle`, `Walk`, `Area Attack`, `Defend`, `Death` | scorpion piece (strike = `Area Attack`); the scorpion-god |
+| `scorpion-detail` | high-detail static | close-ups; the scorpion-god if it reads better |
+| `sperm-whale` | rigged, a 12 s swim | whale piece (the biggest brain: it's a sperm whale); the whale-god |
+| `redwood` | a point-cloud scan, 5M coloured points (`loadPoints`) | redwood piece; the redwood-god |
+| `beaver`, `hands`, `human`, `einstein`, `statue`, `david-head` | (requested; land in `assets/models/` when downloaded) | v2's beaver and human, the ape-god's gold-ringed hand and every human hand, the bridge's statues and Einstein, the porcelain human masks in ch3 |
+
+**Built, not downloaded, because accuracy needs it:**
+- **Bacteria** are rod-shaped cells (bacilli) with fine flagella, in a colony.
+- **Smallpox** is a brick-shaped poxvirus (about 300 × 250 × 200 nm), its surface covered in short, irregular tubules (the "mulberry" form). It is not a spiky ball.
+
+Both are rendered like coloured electron micrographs: real form, soft rim light.
+
+**Direction.** Accuracy first.
+- **The pieces** are the real creatures with their true textures, as *living miniatures* standing on the turned stone bases. Keep the base, the enamel band and the heraldic shield, so they still read as the gods' game pieces.
+- **The gods** are colossal forms of their creatures looming in the dark behind their thrones. They replace the flat relief masks, which go:
+  - a tiger crouched and peering over the table;
+  - a scorpion perched with its tail arched;
+  - a sperm whale hanging in the dark above its seat;
+  - the redwood towering;
+  - a glowing bacterial colony;
+  - a huge smallpox virion turning slowly.
+
+  Scale, darkness, heraldic rim light and glowing eyes make them divine. Nothing about them is cartoonish.
+- **People** use real human models:
+  - the gold-ringed hand is a real hand;
+  - v2's dam-watcher is a real person;
+  - the bridge's statues and Einstein are real scans;
+  - the ch3 masks are porcelain casts of a classical face.
+
+**Stable APIs.** `Piece` (`heroes/pieces.ts`) and `GodTable.update({ masks, humans, … })` (`heroes/godtable.ts`) keep their APIs and params:
+- `evolve`, `holding`, `brain`, `sag`, `claws`, `grow`, `strike`, `brainGlow`, `spread`, `pulse` and the anchors;
+- `MaskPose`: light, lean, peer, laugh, recoil, turn, glow, shake.
+
+Only the implementation changes, so every section keeps working while the heroes are rebuilt underneath. Each section owner then re-frames and polishes their shots around the new forms.
+
+**Ownership of the redo:**
+- **R-A:** `godtable.ts` and `table-masks.ts` (the gods, the hand, the human masks), plus intro and outro.
+- **R-B:** `pieces.ts` (every piece, including bacteria, smallpox and beaver), plus v1 and pre.
+- **R-C:** ch1/ch2/ch3.
+- **R-D:** v2.
+- **R-E:** the bridge.
+
 ## Colour and light arc
 
 | section | light | palette |
