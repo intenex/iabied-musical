@@ -95,6 +95,8 @@ const CUT_LEAD = 0.12;
 /** the hand: enters this long before "I", lands the piece on "apes", lets go, regrips before "take", slides to "moves" */
 const HAND_IN = 0.6;
 const RELEASE = [0.18, 0.55] as const;
+/** the hand hovers over the rim square, then sets the piece down over this long, landing on "apes" */
+const APE_DROP = 0.38;
 const REGRIP_LEAD = 0.32;
 /** the tap: the finger lifts this long before "bag", the hand withdraws over [bag + a, bag + b] */
 const TAP_LIFT = 0.32;
@@ -194,19 +196,24 @@ function apeTrack(T: T, t: number) {
 function handAt(T: T, t: number, P: boolean) {
   const start = TRACK[0].p.clone().setY(GT.tileY);
   const head = APE_S * 0.62;
-  const seat = seatSurface('ape').pos.clone().add(new THREE.Vector3(0.75, 0.85, 0.35));
+  const seat = seatSurface('ape').pos.clone().add(new THREE.Vector3(0.75, 1.2, 0.35));
   const vis = smooth(seg(t, T.I - HAND_IN - 0.2, T.I - HAND_IN + 0.15)) * (1 - smooth(seg(t, T.bag + WITHDRAW[0] + 0.8, T.bag + WITHDRAW[1])));
   let pinch = new THREE.Vector3();
   let pose = HAND_POSES.pinch as typeof HAND_POSES.rest;
   let lift = 0;
   if (t < T.apes) {
-    // carry the piece in from the seat and set it down on "apes"
-    const u = seg(t, T.I - HAND_IN, T.apes);
-    const above = start.clone().add(new THREE.Vector3(0, head + 0.06, 0));
-    const hover = start.clone().add(new THREE.Vector3(0.0, head + 0.18, 0.25));
+    // carry the piece in from the seat side (high, from off frame), hover over the rim square, set it down on "apes"
+    const from = seat.clone().add(new THREE.Vector3(0.35, 0.75, -0.1));
+    const hover = start.clone().add(new THREE.Vector3(0.1, head + 0.3, 0.12));
     const land = start.clone().add(new THREE.Vector3(0, head, 0));
-    pinch = path([seat, hover, above, land], easeInOutCubic(u) * 0.85 + 0.15 * smooth(u));
-    pinch.lerpVectors(path([seat, hover, above], seg(u, 0, 0.82) ** 0.8), land, smooth(seg(u, 0.82, 1)));
+    const tHover = T.apes - APE_DROP;
+    if (t < tHover) {
+      const mid = from.clone().lerp(hover, 0.55).add(new THREE.Vector3(0, 0.12, 0));
+      pinch = path([from, mid, hover], easeInOutCubic(seg(t, T.I - HAND_IN, tHover)));
+    } else {
+      const k = seg(t, tHover, T.apes);
+      pinch = hover.clone().lerp(land, k * k * (3 - 2 * k));
+    }
   } else if (t < T.its) {
     // let go, lift a little, wait, come back to pinch it again
     const rel = smooth(seg(t, T.apes + RELEASE[0], T.apes + RELEASE[1]));
@@ -224,8 +231,8 @@ function handAt(T: T, t: number, P: boolean) {
   } else {
     // "...in the bag": the finger lifts and taps the table beside the piece, then the hand withdraws
     const p = squarePos(1);
-    // on the board just inward of the piece (the far side from the camera)
-    const tapAt = p.clone().addScaledVector(TRACK[1].out, -0.24).addScaledVector(TRACK[1].tan, 0.08).setY(GT.tileY);
+    // on the next square (where it will go next), so the hand never hides the piece
+    const tapAt = squarePos(2).addScaledVector(TRACK[2].out, 0.04).setY(GT.tileY);
     const up = smooth(seg(t, T.bag - TAP_LIFT - 0.25, T.bag - TAP_LIFT));
     const down = seg(t, T.bag - 0.12, T.bag);
     const reb = t > T.bag ? 0.035 * Math.exp(-(t - T.bag) / 0.08) * Math.sin((t - T.bag) * 40) : 0;
@@ -292,19 +299,19 @@ const pose = (pos: THREE.Vector3, tgt: THREE.Vector3, fov: number, aperture: num
 function wideHigh(P: boolean, u = 0): CamPose {
   return P
     ? pose(V(0.0, 6.0 - 0.3 * u, 11.6 - 0.6 * u), V(0, 1.4, -0.8), 56, 0.03)
-    : pose(V(0.0, 4.4 - 0.2 * u, 9.3 - 0.55 * u), V(0, 1.55, -0.6), 46, 0.04);
+    : pose(V(0.0, 5.0 - 0.2 * u, 11.2 - 0.45 * u), V(0, 1.45, -0.6), 46, 0.04);
 }
 
 function camera(T: T, t: number, P: boolean): CamPose {
   const sh = shotAt(T, t);
   const candle = V(Math.sin(-0.2) * 2.86, 0.16, Math.cos(-0.2) * 2.86);
   if (sh === 'crane') {
-    // the flame macro, then one long eased crane back and up into the high wide
-    const u = easeInOutCubic(seg(t, CRANE_START, T.gods - 0.2));
+    // the flame macro, then a crane back and up over the rim (the board glowing up below), settling into the high wide
+    const u = smooth(seg(t, CRANE_START, T.gods - 0.2));
     const pts = P
-      ? [candle.clone().add(V(0.02, 0.0, 0.42)), V(-0.4, 0.55, 4.0), V(-0.15, 3.0, 8.0), wideHigh(P).pos]
-      : [candle.clone().add(V(0.03, 0.0, 0.34)), V(-0.4, 0.45, 3.7), V(-0.1, 2.6, 7.2), wideHigh(P).pos];
-    const tg = [candle.clone().add(V(0, 0.04, 0)), V(-0.3, 0.15, 1.6), V(0, 0.6, 0), wideHigh(P).tgt];
+      ? [candle.clone().add(V(0.02, 0.0, 0.42)), V(-0.5, 0.45, 3.8), V(-0.25, 1.9, 5.9), V(-0.1, 3.9, 8.6), wideHigh(P).pos]
+      : [candle.clone().add(V(0.03, 0.0, 0.34)), V(-0.5, 0.38, 3.5), V(-0.25, 1.55, 5.4), V(-0.1, 3.1, 7.6), wideHigh(P).pos];
+    const tg = [candle.clone().add(V(0, 0.04, 0)), V(-0.35, 0.12, 1.9), V(-0.1, 0.1, 0.3), V(0, 0.8, -0.4), wideHigh(P).tgt];
     const pos = path(pts, u);
     const tgt = path(tg, u);
     const drift = new THREE.Vector3(Math.sin(t * 0.6) * 0.006, Math.sin(t * 0.8 + 1) * 0.004, 0);
@@ -412,7 +419,7 @@ const section: CinemaSection = {
     gt.update({
       t,
       hall,
-      moonShaft: 0.55 * hall,
+      moonShaft: 0.8 * hall,
       candles: 1,
       candle: candleLevel(T, t),
       apeSeat: apeCandle,

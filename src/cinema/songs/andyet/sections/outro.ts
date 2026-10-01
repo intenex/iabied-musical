@@ -34,14 +34,14 @@ import { OUTRO, SHARED } from '../copy.ts';
  * Shots (hits keyed to the aligned words, by text; fallbacks in FB):
  *  1 ember   173.85–~175.6  the ape-god's candle is out: its wick smokes, a last ember; past it the
  *                           dark table, only the board (gone cold blue) and the new player glow
- *  2 move    "It's going to take me a few more moves."  over the new player's shoulder (mirror of
- *                           the ape-god's): its arm of light stretches across the board and slides
+ *  2 move    "It's going to take me a few more moves."  from the side, square to the slide: the new
+ *                           player at frame right, its arm of light stretches across the board and slides
  *                           the AI piece off NOW, one square onto the bright spiral (lands on "moves");
  *                           readout MOVE 1
  *  3 bag     "But I think I've got this game in the bag."  low by the pieces on NOW; the hand of
  *                           light taps the board on "bag"; silence
- *  4 peer    184–~194.5  the confused silence, ours now: human masks lower in beside the old,
- *                           dark god masks, lean in one after another and peer; the camera orbits low
+ *  4 peer    184–~194.5  the confused silence, ours now: the human masks beside the old, dark god
+ *                           masks (lowered in by the final chorus) lean in one after another and peer; the camera orbits low
  *                           round the AI piece under their gaze; readout WE PEER AT THE BOARD
  *  5 crane   ~194.5–207  a slow crane up and away: the whole table, the candles out, one blue
  *                           figure, the bright spiral climbing off the board; the end card
@@ -62,8 +62,7 @@ const RELEASE = [0.15, 0.9] as const;
 const BAG_CUT_AFTER = 1.2;
 /** the tap: the hand rises from "I" and comes down on "bag"; it withdraws over [bag + a, bag + b] */
 const WITHDRAW = [0.5, 1.8] as const;
-/** the confused silence: the human masks lower in from HUMANS_IN (after "bag"), lean in one every LEAN_STEP from LEAN_FROM, peer from PEER_AT */
-const HUMANS_IN = 0.35;
+/** the confused silence: the human masks (lowered in by the final chorus) lean in one every LEAN_STEP from LEAN_FROM, peer from PEER_AT */
 const LEAN_FROM = 185.6;
 const LEAN_STEP = 1.27;
 const LEAN_ORDER: GodId[] = ['whale', 'scorpion', 'bacteria', 'redwood', 'smallpox', 'tiger'];
@@ -78,9 +77,13 @@ const FADE = [1.4, 0.1] as const;
 /** E's bridge leaves these: the player's scale, the pieces' scale and their spots beside NOW */
 const PLAYER_SCALE = 1.93;
 const PIECE_SCALE = 0.55;
+/** the AI piece grows a size on every flip of the final chorus (C's ch3 ends it here) */
+const AI_SCALE = 0.92;
 const APE_AT = new THREE.Vector3(-0.17, 0, 0.05);
 const AI_AT = new THREE.Vector3(0.16, 0, -0.02);
 const CHER = new THREE.Color(0.24, 0.48, 1.0);
+/** the move is shot from this side of the table (θ), square to the slide */
+const MOVE_AZ = 5.25;
 /** the grade */
 const GRADE = { exposure: 1.3, bloom: 0.46, halation: 0.3, vignette: 0.55, grain: 0.06, contrast: 1.08, lift: [0.0015, 0.002, 0.004] as [number, number, number] };
 
@@ -135,7 +138,7 @@ function aiPos(T: T, t: number) {
 
 // ---------------------------------------------------------------- the player's arm
 function armAt(T: T, t: number) {
-  const h = (ai?.height ?? 0.62) * PIECE_SCALE;
+  const h = (ai?.height ?? 0.62) * AI_SCALE;
   const piece = aiPos(T, t);
   const grip = piece.clone().add(new THREE.Vector3(0, h * 0.74, 0));
   // reach in, pinch, slide, let go
@@ -164,8 +167,9 @@ function humanPoses(T: T, t: number) {
   const out: Partial<Record<GodId, MaskPose & { show?: number }>> = {};
   GODS.forEach((g, k) => {
     const li = LEAN_ORDER.indexOf(g);
-    const inAt = T.bag + HUMANS_IN + k * 0.12;
-    const show = easeInOutCubic(seg(t, inAt, inAt + 1.6));
+    // the final chorus lowered them in ("Now we're the gods who laugh"): they're already there
+    const show = 1;
+    void k;
     const lean = easeInOutCubic(seg(t, LEAN_FROM + li * LEAN_STEP, LEAN_FROM + li * LEAN_STEP + 1.6));
     const peer = smooth(seg(t, PEER_AT + li * 0.12, PEER_AT + li * 0.12 + 1.4));
     out[g] = { show, lean, peer, light: 1 + 0.5 * lean, turnTo: square2Pos(1), turn: 0.7 * lean };
@@ -194,11 +198,12 @@ function camera(T: T, t: number, P: boolean): CamPose {
     return pose(pos, tgt, P ? 58 : 46, 0.014, focus);
   }
   if (sh === 'move') {
-    // over the new player's shoulder onto NOW and the bright spiral (mirror of the ape-god's)
+    // from the side, square to the slide: the figure of light at frame right, its arm of light stretching
+    // left across the board, the AI piece crossing the frame from NOW onto the bright spiral
     const u = smooth(seg(t, T.its - MOVE_CUT_LEAD, T.moves + BAG_CUT_AFTER));
-    const pos = P ? at(ATN + 0.1, 5.6 - 0.3 * u, 2.1 - 0.15 * u) : at(ATN + 0.16, 5.0 - 0.3 * u, 1.75 - 0.15 * u);
-    const tgt = V(-0.05 - 0.1 * u, 0.05, -0.2 - 0.15 * u);
-    return pose(pos, tgt, P ? 50 : 34, 0.016, pos.distanceTo(aiPos(T, t)));
+    const pos = P ? at(MOVE_AZ - 0.08, 4.4 - 0.3 * u, 1.35 - 0.1 * u) : at(MOVE_AZ, 3.4 - 0.25 * u, 1.0 - 0.08 * u);
+    const tgt = P ? V(0.45, 0.32, 0.55) : V(0.55 - 0.1 * u, 0.3, 0.3);
+    return pose(pos, tgt, P ? 56 : 44, 0.016, pos.distanceTo(aiPos(T, t)));
   }
   if (sh === 'bag') {
     // low by the pieces on NOW, the figure of light beyond them
@@ -244,10 +249,9 @@ const section: CinemaSection = {
     ctx.group.add(lp.group);
     ai = new Piece('ai');
     ape = new Piece('ape');
-    for (const p of [ai, ape]) {
-      p.group.scale.setScalar(PIECE_SCALE);
-      ctx.group.add(p.group);
-    }
+    ai.group.scale.setScalar(AI_SCALE);
+    ape.group.scale.setScalar(PIECE_SCALE);
+    ctx.group.add(ai.group, ape.group);
   },
 
   samples: (ctx, t) => (t < 175.6 ? 16 : 12),
@@ -282,7 +286,7 @@ const section: CinemaSection = {
     ape.update({ evolve: 1, time: t, glow: 0.08 });
     ai.group.position.copy(aiPos(T, t));
     ai.group.rotation.y = ATN + Math.PI;
-    ai.update({ grow: 1, time: t, glow: 0.4 + 0.6 * hit(t, T.moves, 0.5) + 0.4 * hit(t, T.bag, 0.4) });
+    ai.update({ grow: 1, time: t, glow: 0.18 + 0.5 * hit(t, T.moves, 0.5) + 0.3 * hit(t, T.bag, 0.4) });
     // ---- the table: candles out, smoke, the last ember, the board cold, the bright spiral lit
     const head = lp.head();
     const masks: Partial<Record<GodId, MaskPose>> = {};

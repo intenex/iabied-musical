@@ -574,8 +574,13 @@ function surfaceMaterial(o: {
                  L = max(L, engr(vO.y * 0.5, lum, 0.02, 0.1)*0.4); base *= 0.8 + 0.4*fbm3(vW*0.8);
                  dif += vec3(1.0, 0.55, 0.25) * 0.05 * wash * uDim;`
               : mode === 'seat'
-                ? `L = engr((vO.x*0.8 + vO.y*0.6) * uFreq, lum, 0.04, 0.35);
-                   L = max(L, engr((vO.y*0.8 - vO.z*0.6) * uFreq, lum*0.7, 0.0, 0.2) * smoothstep(0.1, 0.5, 1.0 - lum));`
+                ? `// carved tracery: nested pointed arches on the throne backs, fine grain elsewhere
+                   float ax = abs(vO.x);
+                   float arch = max(ax, (vO.y - 2.1) * 0.62 + ax * 0.55);
+                   float back = step(1.4, vO.y) * step(vO.z, -0.4);
+                   L = engr(arch * uFreq * 0.22, lum, 0.05, 0.42) * back;
+                   L = max(L, engr(vO.y * uFreq * 0.5 + 0.3 * sin(vO.x * 9.0), lum, 0.02, 0.25) * (1.0 - back) * 0.7);
+                   base *= 0.9 + 0.25 * fbm3(vO * 6.0);`
                 : mode === 'brass'
                   ? `L = engr(length(vW.xz) * uFreq, lum, 0.05, 0.25) * 0.4;`
                   : `L = engr(vO.y * uFreq, lum, 0.02, 0.18) * 0.5;`}
@@ -1094,7 +1099,7 @@ function beamMaterial() {
         float edge = pow(f, 1.6);
         float h = clamp((vO.y + 0.5), 0.0, 1.0);
         float streak = 0.75 + 0.5 * fbm3(vec3(atan(vO.x, vO.z) * 3.0, vO.y * 2.0 - uTime*0.03, uTime*0.02));
-        vec3 col = uCol * edge * streak * uI * 0.05 * (0.35 + 0.65*h);
+        vec3 col = uCol * edge * streak * uI * 0.08 * (0.35 + 0.65*h);
         gl_FragColor = vec4(col, 1.0);
       }`,
     transparent: true,
@@ -2147,7 +2152,7 @@ export class GodTable {
     this.moon.rotation.y = t * 0.05;
     this.moonMat.uniforms.uI.value = moonL;
     this.dust.update(t);
-    this.dust.mat.uniforms.uAmt.value = 0.35 * (p.dust ?? 1) * shaft;
+    this.dust.mat.uniforms.uAmt.value = 0.55 * (p.dust ?? 1) * shaft;
 
     // ---- standard lights (mirror the rig's strongest sources)
     for (let k = 0; k < 8; k++) {
