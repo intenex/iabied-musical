@@ -5,7 +5,11 @@ import * as THREE from 'three';
 export const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 export const seg = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-export const smooth = (x: number) => x * x * (3 - 2 * x);
+/** smoothstep on 0..1; clamps its input (unclamped smoothstep runs off to ±infinity outside the range) */
+export const smooth = (x: number) => {
+  const u = x < 0 ? 0 : x > 1 ? 1 : x;
+  return u * u * (3 - 2 * u);
+};
 export const easeOutExpo = (x: number) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x));
 export const easeInOutCubic = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 export const easeOutBack = (x: number, s = 1.70158) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
