@@ -139,7 +139,7 @@ export const PROPS = {
   /** EVOLUTION's capsule machine (v2 shots A–C): the brand, the one dial and its target arc */
   gacha: { brand: 'EVOLUTION', job: 'ONE JOB', jobSub: 'PASS THE GENES ALONG', on: 'ON TARGET', off: 'OFF TARGET' },
   /** the sweetener packet (v2 shot D, pre shot P1, ch2's door): front, and the fine print on the back */
-  packet: { word: 'SWEET', kcal: '0 kcal', sub: 'FAKE SUGAR · SWEETENER', back: ['SWEET TASTE', 'EVOLVED TO FIND: ENERGY', 'THIS PACKET: 0 kcal'] },
+  packet: { word: 'SWEET', kcal: '0 kcal', sub: 'FAKE SUGAR · SWEETENER', back: ['SWEET TASTE', 'EVOLVED TO FIND: ENERGY', 'THIS PACKET: 0 kcal'], tear: 'TEAR' },
   /** the pill pack's day row and its little title (v2 shots G–H, ch2's door) */
   pill: { days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], title: '28 DAYS' },
 };
