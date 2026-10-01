@@ -48,6 +48,19 @@ const CUT_LEAD = 0.08;
 /** span fallbacks (only if a line is missing): seconds after the chorus opens */
 const SPAN_FB = { echo1: 2.1, fall: 4.2, call2: 8.1, echo2: 10.4, when: 12.1, mono: 16.4, builders: 18.5, lightsOut: 20.5, not: 24.1, call3: 27.9, know: 31.3 };
 const SPAN_FB_CH3 = { lightsOut: 18.6, notYet: 20.4, decide: 22.4, call3: 27.8, collapse: 33.1 };
+/**
+ * Word fallbacks (seconds), used only if the aligner loses a word; every hit keys to the
+ * aligned word itself. Each is measured from: the chorus opening (FB_START), the start of
+ * the word's own line or span (FB_LINE), or the word before it (FB_NEXT).
+ */
+/** after the chorus opens (T.start) */
+const FB_START = { easy1: 0.6, call1: 1.2, all: 15.6, but: 14, when: 13.6, echo1: 2.2, easy2: 8.7, call2: 9.3, echo2: 10.5, if: 16.5, anyone: 16.7, builds: 17.2, it: 17.5, everyone: 17.8, dies: 18.1, we: 22.5, still: 23 };
+/** after the start of the word's line (or its span) */
+const FB_LINE = { metaphor: 0.5, not2: 1, scare: 1.4, not3: 2, maybeso: 3, easy: 0.66, you: 0.5, know: 1, but: 1.9, all: 3.6, monoFirst: 0.1, monoStep: 0.3, call: 2.1, we: 0.1, when: 1.5 };
+/** after the previous word */
+const FB_NEXT = { echoEasy: 1.0, echoCall: 0.4, echo2Easy: 0.7, echo2Call: 0.45, dies: 2.4, its3: 0.3, its3AfterLiteral: 0.5, call3: 1.4, should: 0.2, know: 0.3, still: 0.66, decide: 0.58, decideEcho: 1.03, its3Ch3: 4.2, call3Ch3: 2.0 };
+/** LITERAL lands this long after the midpoint between "maybe-so" and the next "It's" */
+const LITERAL_AFTER_MID = 0.05;
 /** the monumental board starts riffling this long after "all" (then each word lands on its sung start) */
 const MONO_RIFFLE_AFTER_ALL = 0.05;
 /** blank cells of the monumental board [row, cells, lands this long before the word it follows]; must match CHORUS.monoWords */
@@ -57,6 +70,8 @@ const MONO_BLANKS: [number, number[], number, number][] = [
   [2, [8], 4, 0.15],
   [3, [4, 5, 6, 7, 8], 5, 0.25],
 ];
+/** the pre-chorus's whiteout carries over the cut into call1, then decays: peak, decay time per chorus (ch1, ch2, ch3), and ch2's lower level */
+const WHITE = { peak: 0.75, tau: [0.26, 0.1, 0.12], ch2: 0.6 };
 /** the board's base grade (shots tweak bloom, flash, vignette on top) */
 const GRADE = { exposure: 1.0, bloom: 0.38, halation: 0.25, vignette: 0.45, grain: 0.06, lift: [0.002, 0.003, 0.006] as [number, number, number], contrast: 1.08 };
 
@@ -150,7 +165,7 @@ function timesFor(ctx: SectionCtx): CT {
 function whiteAt(T: CT, t: number) {
   if (t < T.start) return T.v === 0 ? 1 : 0;
   const v = T.v;
-  return 0.75 * Math.exp(-Math.max(0, t - T.start) / (v === 0 ? 0.26 : v === 1 ? 0.1 : 0.12)) * (v === 1 ? 0.6 : 1);
+  return WHITE.peak * Math.exp(-Math.max(0, t - T.start) / WHITE.tau[v]) * (v === 1 ? WHITE.ch2 : 1);
 }
 
 function spanAt(T: CT, t: number): Span {
@@ -198,8 +213,8 @@ function buildProgs(W: World, T: CT): Progs {
   const v = T.v;
   const rowsText = v === 1 ? ROW_BUILD : ROW_EX;
   const call = (k: number, word: string, fb: number) => wt(T.calls[k], word, fb);
-  const easy1 = call(0, 'easy', T.start + 0.6);
-  const call1 = call(0, 'call', T.start + 1.2);
+  const easy1 = call(0, 'easy', T.start + FB_START.easy1);
+  const call1 = call(0, 'call', T.start + FB_START.call1);
   // ---- resting state at the start of the chorus
   for (let r = 0; r < 8; r++) S.set(field(L, r, 'from'), rowsText[r], t0, r === 7 ? Style.Dim : Style.Night);
   S.set(L.header, SHARED.board.header, t0);
@@ -216,9 +231,9 @@ function buildProgs(W: World, T: CT): Progs {
     });
   }
   // the SUPERINTELLIGENCE row's destination: withheld (riffling) until "all"
-  const allT = wt(T.when, 'all', T.start + 15.6);
-  const butT = wt(T.when, 'but', T.start + 14);
-  const whenT = wt(T.when, 'when', T.start + 13.6);
+  const allT = wt(T.when, 'all', T.start + FB_START.all);
+  const butT = wt(T.when, 'but', T.start + FB_START.but);
+  const whenT = wt(T.when, 'when', T.start + FB_START.when);
   const destRows = v === 1 ? [0, 1, 2, 3, 4, 5, SI] : [SI];
   destRows.forEach((r) => S.riffle(field(L, r, 'dest'), t0, { rate: 16, jitter: 0.1 }));
   ambient(S, W, v === 1 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6], t0, T.end, v === 1 ? [...CHORUS.departsCh2].map(di) : TIMES);
@@ -244,17 +259,17 @@ function buildProgs(W: World, T: CT): Progs {
 
   // ---- echo1: the SI row's STATUS riffles E-A-S-Y on the echo words, then CALL
   const e1 = T.echoes[0];
-  const eA = wt(e1, 'easy', T.start + 2.2);
-  const eB = wt(e1, 'easy', eA + 1.0, 1);
-  const eC = wt(e1, 'call', eB + 0.4);
+  const eA = wt(e1, 'easy', T.start + FB_START.echo1);
+  const eB = wt(e1, 'easy', eA + FB_NEXT.echoEasy, 1);
+  const eC = wt(e1, 'call', eB + FB_NEXT.echoCall);
   const st = field(L, SI, 'status');
   S.text(st.slice(0, 4), CHORUS.echo.easy, eA, { style: Style.Easy, stagger: 0.075, lead: 0.32, rate: 16, punch: 1.2 });
   S.text(st.slice(0, 4), CHORUS.echo.easy, eB, { style: Style.Easy, stagger: 0.045, lead: 0.3, rate: 18, punch: 1.2 });
   S.text(st.slice(5), CHORUS.echo.call, eC, { style: Style.Easy, stagger: 0.04, lead: 0.35, rate: 18, punch: 1.3 });
 
   // ---- call2: every STATUS slams again, row by row, the SI row on "call"
-  const easy2 = call(1, 'easy', T.start + 8.7);
-  const call2 = call(1, 'call', T.start + 9.3);
+  const easy2 = call(1, 'easy', T.start + FB_START.easy2);
+  const call2 = call(1, 'call', T.start + FB_START.call2);
   cascadeRows.forEach((r, k) => {
     const last = k === cascadeRows.length - 1;
     const Tr = last ? call2 : lerp(easy2 - 0.2, call2 - 0.1, k / Math.max(1, cascadeRows.length - 2));
@@ -263,16 +278,16 @@ function buildProgs(W: World, T: CT): Progs {
 
   // ---- echo2: the header's big flaps: E-A-S-Y, E-A-S-Y, C-A-L-L
   const e2 = T.echoes[1];
-  const fA = wt(e2, 'easy', T.start + 10.5);
-  const fB = wt(e2, 'easy', fA + 0.7, 1);
-  const fC = wt(e2, 'call', fB + 0.45);
+  const fA = wt(e2, 'easy', T.start + FB_START.echo2);
+  const fB = wt(e2, 'easy', fA + FB_NEXT.echo2Easy, 1);
+  const fC = wt(e2, 'call', fB + FB_NEXT.echo2Call);
   const H = L.header;
   S.text(H.slice(7, 11), CHORUS.echo.easy, fA, { stagger: 0.07, lead: 0.3, rate: 16, punch: 1.3 });
   S.text(H.slice(7, 11), CHORUS.echo.easy, fB, { stagger: 0.05, lead: 0.28, rate: 18, punch: 1.3 });
   S.text(H.slice(12, 16), CHORUS.echo.call, fC, { stagger: 0.045, lead: 0.32, rate: 18, punch: 1.4 });
 
   // ---- when: DEPARTS riffles on; on "all" the destination lands EVERYONE (red: the thesis)
-  const dieT = wt(T.iab[0], 'dies', allT + 2.4);
+  const dieT = wt(T.iab[0], 'dies', allT + FB_NEXT.dies);
   destRows.forEach((r, k) => {
     const d = field(L, r, 'dest');
     S.text(d.slice(0, 9), CHORUS.everyone, allT + (v === 1 ? k * 0.03 : 0), { style: Style.Red, stagger: 0.022, from: butT + 0.05 * k, rate: 18, punch: 1.6 });
@@ -285,12 +300,12 @@ function buildProgs(W: World, T: CT): Progs {
   const iab0 = T.iab[0];
   // each word keys to its sung word (in order: if · anyone · builds · it · everyone · dies); its text and cells are in copy.ts
   const keys: [string, number][] = [
-    ['if', 16.5],
-    ['anyone', 16.7],
-    ['builds', 17.2],
-    ['it', 17.5],
-    ['everyone', 17.8],
-    ['dies', 18.1],
+    ['if', FB_START.if],
+    ['anyone', FB_START.anyone],
+    ['builds', FB_START.builds],
+    ['it', FB_START.it],
+    ['everyone', FB_START.everyone],
+    ['dies', FB_START.dies],
   ];
   const words = CHORUS.monoWords.map(([txt, r, c0], i) => ({ r, c0, txt, t: wt(iab0, keys[i][0], T.start + keys[i][1]) }));
   const mg = W.L.mono;
@@ -309,9 +324,9 @@ function buildProgs(W: World, T: CT): Progs {
     const n = T.not;
     const nots = n.words.filter((x) => norm(x.text) === 'not').map((x) => x.t0);
     const clauses = [
-      { r: 8, txt: CHORUS.nots[0], on: nots[0] ?? n.t0, hit: wt(n, 'metaphor', n.t0 + 0.5) },
-      { r: 9, txt: CHORUS.nots[1], on: nots[1] ?? n.t0 + 1, hit: wt(n, 'scare', n.t0 + 1.4) },
-      { r: 10, txt: CHORUS.nots[2], on: nots[2] ?? n.t0 + 2, hit: wt(n, 'maybeso', n.t0 + 3) },
+      { r: 8, txt: CHORUS.nots[0], on: nots[0] ?? n.t0, hit: wt(n, 'metaphor', n.t0 + FB_LINE.metaphor) },
+      { r: 9, txt: CHORUS.nots[1], on: nots[1] ?? n.t0 + FB_LINE.not2, hit: wt(n, 'scare', n.t0 + FB_LINE.scare) },
+      { r: 10, txt: CHORUS.nots[2], on: nots[2] ?? n.t0 + FB_LINE.not3, hit: wt(n, 'maybeso', n.t0 + FB_LINE.maybeso) },
     ];
     clauses.forEach((c) => {
       S.text(field(L, c.r, 'from'), c.txt, c.on, { stagger: 0.016, lead: 0.4, rate: 22 });
@@ -319,9 +334,9 @@ function buildProgs(W: World, T: CT): Progs {
       S.text(field(L, c.r, 'status'), CHORUS.no, c.hit + 0.04, { style: Style.Red, stagger: 0.03, lead: 0.3, rate: 20, punch: 1.4 });
     });
     const c3 = T.calls[2];
-    const litT = (w0(c3, n.t1 + 0.3) + clauses[2].hit) / 2 + 0.05;
+    const litT = (w0(c3, n.t1 + FB_NEXT.its3) + clauses[2].hit) / 2 + LITERAL_AFTER_MID;
     S.text(field(L, 11, 'from'), CHORUS.literal, litT, { stagger: 0.03, lead: 0.4, rate: 20, punch: 1.3 });
-    const easy3 = wt(c3, 'easy', w0(c3, litT + 0.5) + 0.66);
+    const easy3 = wt(c3, 'easy', w0(c3, litT + FB_NEXT.its3AfterLiteral) + FB_LINE.easy);
     S.text(field(L, 11, 'status'), ST.easy, easy3, { style: Style.Easy, stagger: 0.03, lead: 0.4, rate: 18, punch: 1.6 });
     // the cancelled rows are cleared from the board during the pull-back
     const clr = easy3 + 0.55;
@@ -331,13 +346,13 @@ function buildProgs(W: World, T: CT): Progs {
       S.text(field(L, r, 'status'), '', clr + k * 0.1 + 0.08, { stagger: 0.01, lead: 0.3, rate: 22, soft: true });
     });
     // the header slams again on "call"
-    const call3 = wt(c3, 'call', easy3 + 1.4);
+    const call3 = wt(c3, 'call', easy3 + FB_NEXT.call3);
     S.text(L.header, SHARED.board.header, call3, { stagger: 0.012, lead: 0.4, rate: 22, punch: 1.2 });
     // ---- and I thought you should know: one row turns, softly
     const k = T.know;
-    const youT = wt(k, 'you', k.t0 + 0.5);
-    const shouldT = wt(k, 'should', youT + 0.2);
-    const knowT = wt(k, 'know', shouldT + 0.3);
+    const youT = wt(k, 'you', k.t0 + FB_LINE.you);
+    const shouldT = wt(k, 'should', youT + FB_NEXT.should);
+    const knowT = wt(k, 'know', shouldT + FB_NEXT.know);
     const yr = field(L, 9, 'from');
     // the three parts fill the row's cells in order (you · should · know)
     const [pY, pS, pK] = CHORUS.knowParts;
@@ -350,10 +365,10 @@ function buildProgs(W: World, T: CT): Progs {
   if (v === 2) {
     // ---- the turn: NOT BUILT, DECISION: STILL OURS, DEPARTS: NOW, then EASY CALL
     const d = T.decide;
-    const weT = w0(d, T.start + 22.5);
-    const stillT = wt(d, 'still', weT + 0.66);
-    const decideT = wt(d, 'decide', stillT + 0.58);
-    const echoT = w0(T.decideEcho, decideT + 1.03);
+    const weT = w0(d, T.start + FB_START.we);
+    const stillT = wt(d, 'still', weT + FB_NEXT.still);
+    const decideT = wt(d, 'decide', stillT + FB_NEXT.decide);
+    const echoT = w0(T.decideEcho, decideT + FB_NEXT.decideEcho);
     S.text(field(L, SI, 'status'), CHORUS.notBuilt, stillT, { style: Style.Blue, stagger: 0.03, lead: 0.45, rate: 18, punch: 1.6 });
     S.text(field(L, 8, 'from'), CHORUS.decision, weT + 0.05, { stagger: 0.03, lead: 0.4, rate: 20, punch: 1.2 });
     S.text(field(L, 8, 'dest'), CHORUS.stillOurs, decideT, { stagger: 0.026, lead: 0.5, rate: 20, punch: 2.0 });
@@ -364,8 +379,8 @@ function buildProgs(W: World, T: CT): Progs {
     M.text(mg[0].slice(0, CHORUS.monoIf.length), CHORUS.monoIf, stillT, { style: Style.Blue, stagger: 0.04, lead: 0.4, rate: 16, punch: 1.6 });
     // ---- the widest shot: every cell riffles and lands; the decision's STATUS lands last, on "call"
     const c3 = T.calls[2];
-    const itsT = w0(c3, decideT + 4.2);
-    const callT = wt(c3, 'call', itsT + 2.0);
+    const itsT = w0(c3, decideT + FB_NEXT.its3Ch3);
+    const callT = wt(c3, 'call', itsT + FB_NEXT.call3Ch3);
     for (let r = 0; r < 9; r++) {
       const Tr = itsT + 0.4 + r * 0.13;
       const fromTxt = r === 8 ? CHORUS.decision : rowsText[r];
@@ -407,18 +422,18 @@ function lampPowers(T: CT, sp: Span, t: number): number[] {
   const base = 1.25;
   let p = [base * 2.2, base, base, 0, 0, 1.2, 1.1, 0];
   const monoOn = (() => {
-    const tIf = wt(T.iab[0], 'if', T.start + 16.5);
+    const tIf = wt(T.iab[0], 'if', T.start + FB_START.if);
     return t < tIf - 0.15 ? 0 : clamp01((t - tIf + 0.15) / 0.12);
   })();
   const iabW = T.iab[0] ? T.iab[0].words.map((w) => w.t0) : [];
   const wordKick = iabW.reduce((a, x) => a + hit(t, x, 0.18), 0);
   p[3] = p[4] = 4.2 * monoOn * (1 + 0.45 * Math.min(1.5, wordKick));
-  if (sp.shot === 'call1') p = p.map((x, i) => (i < 3 ? x * (1 + 0.5 * kick(wt(T.calls[0], 'call', T.start + 1.2), 0.3)) : x));
+  if (sp.shot === 'call1') p = p.map((x, i) => (i < 3 ? x * (1 + 0.5 * kick(wt(T.calls[0], 'call', T.start + FB_START.call1), 0.3)) : x));
   if (sp.shot === 'know') {
     // the hall darkens to a single lamp
     const k = T.know;
     const dark = smooth(seg(t, sp.t0, sp.t0 + 0.6));
-    const tag = v === 0 ? seg(t, wt(k, 'know', k.t0 + 1) + 0.6, T.end - 0.4) : seg(t, wt(k, 'know', k.t0 + 1), T.end);
+    const tag = v === 0 ? seg(t, wt(k, 'know', k.t0 + FB_LINE.know) + 0.6, T.end - 0.4) : seg(t, wt(k, 'know', k.t0 + FB_LINE.know), T.end);
     p = p.map((x, i) => (i === 7 ? 2.4 * dark * (1 - 0.85 * smooth(tag)) : x * (1 - 0.92 * dark) * (1 - tag)));
   }
   if (sp.shot === 'decide' || (sp.shot === 'call3' && v === 2)) {
@@ -562,8 +577,8 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number): Cam {
       // DEPARTS against the board's left edge (the dark wall beside it holds WHEN: UNKNOWABLE), then on "but" a whip
       // to DESTINATION against the right edge (the wall there holds the verdict on "all"). Portrait: the chips sit in
       // the open space beneath the board, so the row rides high in the frame.
-      const butT = wt(T.when, 'but', sp.t0 + 1.9);
-      const allT = wt(T.when, 'all', sp.t0 + 3.6);
+      const butT = wt(T.when, 'but', sp.t0 + FB_LINE.but);
+      const allT = wt(T.when, 'all', sp.t0 + FB_LINE.all);
       const row = v === 1 ? 3 : SI;
       const y = rowY(row);
       const dep = fieldPos(row, 'departs');
@@ -606,7 +621,7 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number): Cam {
     }
     case 'mono': {
       const iab = T.iab[0];
-      const kicks = ['if', 'anyone', 'builds', 'it', 'everyone', 'dies'].map((x, i) => wt(iab, x, sp.t0 + 0.1 + i * 0.3));
+      const kicks = ['if', 'anyone', 'builds', 'it', 'everyone', 'dies'].map((x, i) => wt(iab, x, sp.t0 + FB_LINE.monoFirst + i * FB_LINE.monoStep));
       const k = kicks.reduce((a, x, i) => a + hit(t, x, 0.12) * (i === 5 ? 1.6 : i === 4 ? 1.2 : 0.7), 0);
       if (v === 0) {
         const c: Cam = { pos: mix3(V3(-2.0, 8.2, 12.6), V3(-1.1, 8.9, 14.2), e), tgt: mix3(V3(0, 17.6, 0), V3(0, 17.3, 0), e), fov: 52, ap: 0.022 };
@@ -654,7 +669,7 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number): Cam {
     case 'call3': {
       if (v === 2) {
         // every cell riffles and lands (readable: the decision's EASY CALL lands on "call"), then the widest: the whole hall
-        const callT = wt(T.calls[2], 'call', sp.t0 + 2.1);
+        const callT = wt(T.calls[2], 'call', sp.t0 + FB_LINE.call);
         const k = easeInOutCubic(seg(t, callT + 0.25, sp.t1 + 0.4));
         const a0 = easeInOutCubic(seg(t, sp.t0, callT));
         const near = mix3(V3(0.0, 5.6, 20.5), V3(0.0, 5.6, 18.6), a0);
@@ -672,7 +687,7 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number): Cam {
       const lit = fieldPos(11, 'status', 0.3);
       if (v === 0) {
         // LITERAL, then a whip-pan along the row to its STATUS, which slams EASY CALL on "easy"; then the pull-back
-        const easyT = wt(T.calls[2], 'easy', sp.t0 + 0.66);
+        const easyT = wt(T.calls[2], 'easy', sp.t0 + FB_LINE.easy);
         const k = smooth(seg(t, easyT + 0.55, sp.t1));
         const whip = easeInOutCubic(seg(t, easyT - 0.2, easyT + 0.02));
         const xL = fieldPos(11, 'from', 0.22).x;
@@ -701,7 +716,7 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number): Cam {
     case 'know': {
       const row = fieldPos(9, 'from', 0.32);
       const k = T.know;
-      const knowT = wt(k, 'know', k.t0 + 1);
+      const knowT = wt(k, 'know', k.t0 + FB_LINE.know);
       const back = easeInOutCubic(seg(t, knowT + 0.4, T.end));
       // ch1: pull back and down to the floor, where the sand is coming in under the raking sun
       const endP = v === 0 ? V3(row.x + 1.0, 1.55, 13.8) : V3(row.x + 1.5, row.y + 1.0, 14.5);
@@ -720,10 +735,10 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number): Cam {
       // 1) close on the row's STATUS as it flips to NOT BUILT; 2) on "decide" the new row slams below,
       //    DEPARTS at the left lands NOW on the echo (the only departure that ever lands)
       const d = T.decide;
-      const weT = w0(d, sp.t0 + 0.1);
-      const stillT = wt(d, 'still', weT + 0.66);
-      const decideT = wt(d, 'decide', stillT + 0.58);
-      const echoT = w0(T.decideEcho, decideT + 1.03);
+      const weT = w0(d, sp.t0 + FB_LINE.we);
+      const stillT = wt(d, 'still', weT + FB_NEXT.still);
+      const decideT = wt(d, 'decide', stillT + FB_NEXT.decide);
+      const echoT = w0(T.decideEcho, decideT + FB_NEXT.decideEcho);
       if (t < decideT - 0.1) {
         const k = easeInOutCubic(seg(t, sp.t0, decideT - 0.1));
         const sp0 = fieldPos(SI, 'status', 0.5);
@@ -841,7 +856,7 @@ const section: CinemaSection = {
       L7.range = 7;
       beams[7] = 1;
       // dusk arrives from the right: a low amber sun rakes across the marble (Kitty Hawk is next)
-      const knowT = wt(T.know, 'know', T.know.t0 + 1);
+      const knowT = wt(T.know, 'know', T.know.t0 + FB_LINE.know);
       const dusk = smooth(seg(t, knowT + 0.6, T.end - 0.4));
       const L6 = W.lamps[6];
       L6.pos.set(42, 1.7, 12);
@@ -867,12 +882,12 @@ const section: CinemaSection = {
       beams[7] = 1;
     }
     const knowDark = sp.shot === 'know' ? smooth(seg(t, sp.t0, sp.t0 + 0.6)) : 0;
-    const tagT = sp.shot === 'know' && v === 0 ? seg(t, wt(T.know, 'know', T.know.t0 + 1) + 0.5, T.end) : sp.shot === 'know' ? seg(t, wt(T.know, 'know', T.know.t0 + 1), T.end) : 0;
+    const tagT = sp.shot === 'know' && v === 0 ? seg(t, wt(T.know, 'know', T.know.t0 + FB_LINE.know) + 0.5, T.end) : sp.shot === 'know' ? seg(t, wt(T.know, 'know', T.know.t0 + FB_LINE.know), T.end) : 0;
     // set dressing per shot: riffles recede in the wides, moonlight through the clerestory in the big ones
     const kWide = sp.shot === 'call3' ? smooth(seg(t, sp.t0 + 0.6, sp.t1)) : 0;
     const rifDim = { call1: 0.35, call2: 0.4, call3: 0.55, mono: 0.5, not: 0.45, know: 0.3, decide: 0.35 }[sp.shot as string] ?? 0;
     const shafts = sp.shot === 'call3' ? 0.25 + 0.75 * kWide : sp.shot === 'mono' ? (v === 1 ? 0.9 : 0.5) : sp.shot === 'call1' ? (v === 2 ? 0.8 : 0.5) : sp.shot === 'know' ? 0 : 0.3;
-    const knowT0 = wt(T.know, 'know', T.know.t0 + 1);
+    const knowT0 = wt(T.know, 'know', T.know.t0 + FB_LINE.know);
     const sandOn = v === 0 && sp.shot === 'know' ? smooth(seg(t, knowT0 + 0.5, T.end - 0.1)) : 0;
     poseHall(W, {
       t,
@@ -899,8 +914,8 @@ const section: CinemaSection = {
     W.mono.dim = 1 - 0.85 * knowDark;
     // monumental status lamps: red as each row's word lands (blue for IF once we can still decide)
     const iab = T.iab[0];
-    const rowT = [wt(iab, 'if', T.start + 16.5), wt(iab, 'builds', T.start + 17.2), wt(iab, 'everyone', T.start + 17.8), wt(iab, 'dies', T.start + 18.1)];
-    const stillT = v === 2 ? wt(T.decide, 'still', T.start + 23) : Infinity;
+    const rowT = [wt(iab, 'if', T.start + FB_START.if), wt(iab, 'builds', T.start + FB_START.builds), wt(iab, 'everyone', T.start + FB_START.everyone), wt(iab, 'dies', T.start + FB_START.dies)];
+    const stillT = v === 2 ? wt(T.decide, 'still', T.start + FB_START.still) : Infinity;
     for (let r = 0; r < MONO_R; r++) {
       const on = t >= rowT[r] ? 1 + 2.5 * hit(t, rowT[r], 0.12) : 0;
       const blue = r === 0 && t >= stillT ? 1 : 0;
@@ -912,8 +927,8 @@ const section: CinemaSection = {
     for (let r = 0; r < 12; r++) setStrike(W, r, 0);
     if (v < 2 && T.not && (sp.shot === 'not' || sp.shot === 'call3')) {
       const n = T.not;
-      const hits = [wt(n, 'metaphor', n.t0 + 0.5), wt(n, 'scare', n.t0 + 1.4), wt(n, 'maybeso', n.t0 + 3)];
-      const easy3 = wt(T.calls[2], 'easy', w0(T.calls[2], n.t1) + 0.66);
+      const hits = [wt(n, 'metaphor', n.t0 + FB_LINE.metaphor), wt(n, 'scare', n.t0 + FB_LINE.scare), wt(n, 'maybeso', n.t0 + FB_LINE.maybeso)];
+      const easy3 = wt(T.calls[2], 'easy', w0(T.calls[2], n.t1) + FB_LINE.easy);
       hits.forEach((h, k) => {
         const amt = easeOutExpo(seg(t, h, h + 0.16)) * (1 - seg(t, easy3 + 0.5 + k * 0.1, easy3 + 0.75 + k * 0.1));
         setStrike(W, 8 + k, amt, 1 + 2 * hit(t, h, 0.15));
@@ -979,9 +994,9 @@ const section: CinemaSection = {
       verdict(cin, x, y, kind, t, t0, { sub, label: SHARED.chip[kind], align: 'center', out: o.out, seed: o.seed ?? 1, scale: (o.scale ?? 1.45) * (P ? 1.1 : 1) });
     };
     if (sp.shot === 'when') {
-      const whenT = wt(T.when, 'when', sp.t0 + 1.5);
-      const butT = wt(T.when, 'but', sp.t0 + 1.9);
-      const allT = wt(T.when, 'all', sp.t0 + 3.6);
+      const whenT = wt(T.when, 'when', sp.t0 + FB_LINE.when);
+      const butT = wt(T.when, 'but', sp.t0 + FB_LINE.but);
+      const allT = wt(T.when, 'all', sp.t0 + FB_LINE.all);
       const row = v === 1 ? 3 : SI;
       const ck = P ? 1.2 : 1.3;
       chipAt(cin, 'hard', t, whenT, fieldPos(row, 'departs', 0.05).add(V3(-0.1, 0, 0)), P ? ['under'] : ['left', 'under'], { sub: CHORUS.whenChip, out: butT + 0.1, seed: 4, scale: ck });
@@ -989,13 +1004,13 @@ const section: CinemaSection = {
     }
     if (sp.shot === 'not' && T.not) {
       const n = T.not;
-      const hits = [wt(n, 'metaphor', n.t0 + 0.5), wt(n, 'scare', n.t0 + 1.4), wt(n, 'maybeso', n.t0 + 3)];
+      const hits = [wt(n, 'metaphor', n.t0 + FB_LINE.metaphor), wt(n, 'scare', n.t0 + FB_LINE.scare), wt(n, 'maybeso', n.t0 + FB_LINE.maybeso)];
       void hits; // (no chips here: the board's CANCELLED / NO rows carry these)
     }
     if (sp.shot === 'decide' && T.decide) {
       const d = T.decide;
-      const stillT = wt(d, 'still', w0(d, sp.t0) + 0.66);
-      const decideT = wt(d, 'decide', stillT + 0.58);
+      const stillT = wt(d, 'still', w0(d, sp.t0) + FB_NEXT.still);
+      const decideT = wt(d, 'decide', stillT + FB_NEXT.decide);
       if (!P) chipAt(cin, 'easy', t, stillT + 0.15, fieldPos(SI, 'status', 0.98).add(V3(0.1, 0, 0)), ['right'], { label: CHORUS.decideChip.label, sub: CHORUS.decideChip.sub, seed: 12, out: decideT - 0.1, scale: 1.3 });
     }
   },
