@@ -76,7 +76,7 @@ const FLOOD_Z = [-10.6, -18];
 const FLOOD_DOOR0 = 12;
 /** shot H: the rack's camera (offset from the blank cover: across, up, back up the aisle) */
 const RACK_CAM = { off: V3(0.45, 0.05, 1.45), offP: V3(0.16, -0.08, 1.75), fov: 38, fovP: 40, push: 0.3, lookP: -0.14 };
-const RACK_TURNS = 2.4;
+const RACK_TURNS = 1.4;
 /** shot H: how far the forms sink back into the doors */
 const RECEDE = 0.55;
 /** shot H: the tube dies this long after "that." */
@@ -87,6 +87,8 @@ const FOCUS_IN = 0.3;
 const CASE_TINT = { human: '#5A4652', ai: '#141C33' };
 /** every other door's blue night glow: in the opening wide → once the pairs light */
 const NIGHT_GLOW = [0.32, 0.035];
+/** shot A: the opening wide down the aisle (a low, slow push and rise toward the sign) */
+const A_CAM = { pos: V3(0.25, 1.05, 1.2), look: V3(-0.05, 1.75, -14), fov: 40, fovP: 58, push: 1.4, rise: 0.15, focus: 8.5 };
 /** shot A: which ceiling fixture flickers (A's index from the camera end; it sits ahead, in frame) */
 const A_TUBE_U = 4.6;
 /** the display-wall doors between (and either side of) the rung pairs: emptied and dark */
@@ -213,6 +215,8 @@ const section: CinemaSection = {
     }
     const tg = T.L[5] - CUT_LEAD;
     if (t > tg && t < tg + TURN_DUR) return 0.22;
+    // the rack's spin: short enough that the covers read as they pass
+    if (t > T.L[6] - CUT_LEAD && t < T.like3) return 0.3;
     return 0.5;
   },
 
@@ -273,7 +277,8 @@ const section: CinemaSection = {
     const grow = smooth(seg(t, T.twistA + 0.1, T.twistA + FLOOD_GROW));
     const floodOut = s === 'G' || s === 'H' ? 1 : 0;
     // ---- door content and light levels
-    const { lv, glow } = W.rungs.pose(t, T, { floodOut, near: nearPair(T, t) });
+    // the door contents stay through the turn (they leave frame) and go once we face down the aisle
+    const { lv, glow } = W.rungs.pose(t, T, { floodOut: s === 'H' ? 1 : 0, near: nearPair(T, t), flood: floodOut });
     // ---- the set: rung doors at their levels; every other door a faint blue night glow
     const doors: DoorState[] = [];
     const rungDoor = new Set<number>();
@@ -350,11 +355,11 @@ const section: CinemaSection = {
     let focus: number;
     if (s === 'A') {
       const u = smooth(seg(t, T.t0, T.L[0]));
-      pos = V3(0.3, 1.52, 0.9 - 1.3 * u);
-      look = V3(-0.05, 1.28, -14);
-      fov = P ? 62 : 46;
+      pos = A_CAM.pos.clone().add(V3(0, A_CAM.rise * u, -A_CAM.push * u));
+      look = A_CAM.look.clone();
+      fov = P ? A_CAM.fovP : A_CAM.fov;
       ap = 0.02;
-      focus = 7.5;
+      focus = A_CAM.focus;
     } else if (s === 'G') {
       const t0 = T.L[5] - CUT_LEAD;
       const tu = easeInOutCubic(seg(t, t0, t0 + TURN_DUR));

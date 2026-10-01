@@ -250,7 +250,7 @@ export class Rungs {
   }
 
   /** pose all content; returns each door's light level */
-  pose(t: number, T: BridgeTimes, o: { floodOut: number; near: number }): DoorLevels {
+  pose(t: number, T: BridgeTimes, o: { floodOut: number; near: number; flood: number }): DoorLevels {
     const lv: [number, number][] = this.on.map(([a, b]) => [doorLevel(t, a), doorLevel(t, b)]);
     const out = 1 - o.floodOut;
     // pair 0
@@ -293,10 +293,10 @@ export class Rungs {
       yaw: FLOOD_TAG.yaw,
       swing: swing(t, T.twistA + 0.3, { amp: 0.5, freq: 0.9, damp: 0.22 }) * fin + (1 - fin) * 1.2,
       glow: 0.15,
-      visible: o.floodOut > 0.5 && t > T.twistA - 0.1,
+      visible: o.flood > 0.5 && t > T.twistA - 0.1,
     });
     this.staticStrip.pose(t, seg(t, T.recognize - 0.02, T.recognize + 0.35));
-    this.floodLamp.intensity = o.floodOut > 0.5 ? 0.45 * fin : 0;
+    this.floodLamp.intensity = o.flood > 0.5 ? 0.45 * fin : 0;
     // contents fade out as the flood takes the doors
     for (let k = 0; k < 4; k++) for (const sd of ['L', 'R'] as const) this.set.content(k, sd).visible = out > 0.02;
     // the case lamps: pair 0's smilers are lit only by their glowing smiles until "Humans"
