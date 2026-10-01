@@ -157,7 +157,7 @@ const section: CinemaSection = {
     const set = new BoxSet(cin.renderer);
     applyIcEnv(set.group, env, 1);
     ctx.group.add(set.group);
-    const box = new MusicBox(cin.renderer, { keyWord: INTRO.key, env });
+    const box = new MusicBox(cin.renderer, { keyWord: INTRO.key, plateText: INTRO.plate, env });
     await box.ready;
     box.setEnv(env, 1);
     ctx.group.add(box.group);

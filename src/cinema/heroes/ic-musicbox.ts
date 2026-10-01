@@ -13,15 +13,16 @@ import { IC } from '../songs/icecream/palette.ts';
  * A candy-chrome product: pink lacquer (clearcoat) on brass bun feet, a lid
  * hinged at the back with an oval MIRROR inside (a real Reflector: it shows
  * the figurine) framed by quilted mint satin, a glass case over a real
- * movement (a pinned brass cylinder turning past a steel comb whose teeth
+ * movement (open, framed by a brass rail: a pinned brass cylinder turning past a steel comb whose teeth
  * pluck on the song's own jingle notes, a spring barrel, a spinning
  * governor fan), the spindle stage with an iris trapdoor, and the brass
  * wind-up key on the right side (+x) engraved TRAIN.
  *
  * ---------------------------------------------------------------- API
- *   const box = new MusicBox(renderer?, { keyWord, env })  // renderer: for the live mirror (omit =
- *                                            //   no live mirror); keyWord: the key's engraving
- *                                            //   (copy.ts); env: the reflection map (also setEnv)
+ *   const box = new MusicBox(renderer?, { keyWord, plateText, env })  // renderer: for the live
+ *                                            //   mirror (omit = none); keyWord: the key's engraving;
+ *                                            //   plateText: the maker's plate on the comb (copy.ts);
+ *                                            //   env: the reflection map (also setEnv)
  *   await box.ready                          // sculpts and textures are built
  *   group.add(box.group)                     // origin: centre of the footprint on the
  *                                            //   table (y = 0); +y up, front faces +z, key on +x
@@ -406,6 +407,7 @@ export class MusicBox {
   private pinMat = phys({ color: 0xf2f4f8, metalness: 1, roughness: 0.12, envK: 1.4 });
   private brass: THREE.MeshPhysicalMaterial;
   private keyMat: THREE.MeshPhysicalMaterial;
+  private plateMat: THREE.MeshPhysicalMaterial;
   private mirrorU: Record<string, THREE.IUniform>;
   private combY = 0;
   private combZ = 0;
@@ -415,7 +417,7 @@ export class MusicBox {
   private _v = new THREE.Vector3();
   private _s = new THREE.Vector3();
 
-  constructor(renderer?: THREE.WebGLRenderer, opts: { keyWord?: string; env?: THREE.Texture } = {}) {
+  constructor(renderer?: THREE.WebGLRenderer, opts: { keyWord?: string; plateText?: string; env?: THREE.Texture } = {}) {
     const g = this.group;
     this.lacquer = phys({ color: new THREE.Color(IC.pink).lerp(new THREE.Color(IC.pinkDeep), 0.62).multiplyScalar(0.88), roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.025, envK: 1.5 });
     const lacquerDeep = phys({ color: new THREE.Color(IC.pinkDeep).multiplyScalar(0.62), roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.03, envK: 1.5 });
@@ -588,11 +590,20 @@ export class MusicBox {
     block.position.set((D.cylX0 + D.cylX1) / 2, tipY + 0.012, combZ0 + 0.03);
     mv.add(block);
     const screwG = new THREE.CylinderGeometry(0.011, 0.011, 0.008, 16);
-    for (let k = 0; k < 5; k++) {
+    for (const x of [D.cylX0 + 0.03, D.cylX0 + 0.11, D.cylX1 - 0.11, D.cylX1 - 0.03]) {
       const s = new THREE.Mesh(screwG, darkBrass);
-      s.position.set(D.cylX0 + 0.04 + ((D.cylX1 - D.cylX0 - 0.08) * k) / 4, tipY + 0.04, combZ0 + 0.03);
+      s.position.set(x, tipY + 0.04, combZ0 + 0.03);
       mv.add(s);
     }
+    // the maker's plate on the comb's base (engraved; its text arrives with the fonts, see `ready`)
+    this.plateMat = phys({ color: 0xe4b25e, metalness: 1, roughness: 0.22, envK: 1.2 });
+    const plate = new THREE.Mesh(new RoundedBoxGeometry(0.6, 0.004, 0.052, 2, 0.0018), this.brass);
+    plate.position.set((D.cylX0 + D.cylX1) / 2, tipY + 0.0385, combZ0 + 0.03);
+    mv.add(plate);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.585, 0.0514), this.plateMat);
+    face.rotation.x = -Math.PI / 2;
+    face.position.set(plate.position.x, plate.position.y + 0.00205, plate.position.z);
+    mv.add(face);
     const pitch = (D.cylX1 - D.cylX0 - 0.03) / N_TEETH;
     const toothG = new THREE.BoxGeometry(pitch * 0.56, 0.009, 1);
     toothG.translate(0, 0, -0.5);
@@ -624,24 +635,17 @@ export class MusicBox {
     const fanHub = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.05, 12), this.brass);
     fanHub.rotation.z = Math.PI / 2;
     this.governor.add(fanHub);
-    // the glass case and its brass frame
+    // the movement's brass rail
     const cw = 1.64;
-    const cd = D.caseZ1 - D.caseZ0;
-    const cz = (D.caseZ0 + D.caseZ1) / 2;
-    const glass = phys({ color: 0xffffff, metalness: 0, roughness: 0.02, transmission: 1, thickness: 0.01, ior: 1.5, envK: 1.2 });
-    const glassFront = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.03, D.caseH - 0.01, 0.006), glass);
-    glassFront.position.set(-0.02, D.caseH / 2, D.caseZ1 - 0.012);
-    mv.add(glassFront);
     const bar = (len: number, axis: 'x' | 'y' | 'z', pos: [number, number, number]) => {
       const sz: [number, number, number] = axis === 'x' ? [len, 0.016, 0.016] : axis === 'y' ? [0.016, len, 0.016] : [0.016, 0.016, len];
       const m = new THREE.Mesh(new RoundedBoxGeometry(...sz, 2, 0.006), this.brass);
       m.position.set(...pos);
       mv.add(m);
     };
-    // the front pane's frame (the case is open on top, so the camera can look straight in)
-    bar(cw, 'x', [-0.02, D.caseH, D.caseZ1 - 0.008]);
+    // an open movement: a low brass rail round it (no glass, so macro shots look straight in)
     for (const z of [D.caseZ0 + 0.008, D.caseZ1 - 0.008]) bar(cw, 'x', [-0.02, 0.008, z]);
-    for (const x of [-0.02 - cw / 2, -0.02 + cw / 2]) bar(D.caseH, 'y', [x, D.caseH / 2, D.caseZ1 - 0.008]);
+    for (const x of [-0.02 - cw / 2, -0.02 + cw / 2]) bar(0.05, 'y', [x, 0.025, D.caseZ1 - 0.008]);
 
     // ---- the lid: hollow, hinged at the back, mirror inside
     this.lidPivot.position.set(0, D.top, D.hingeZ);
@@ -804,6 +808,8 @@ export class MusicBox {
     pit.castShadow = false;
     // the engraving waits for the display font (canvas text drawn before the font loads falls back)
     const word = opts.keyWord ?? 'TRAIN';
+    const plateWord = opts.plateText ?? '';
+    const plateMat = this.plateMat;
     const keyMat = this.keyMat;
     const fig = this.figurine;
     this.ready = (async () => {
@@ -820,6 +826,21 @@ export class MusicBox {
       keyMat.roughnessMap = engr.rough;
       keyMat.roughness = 1;
       keyMat.needsUpdate = true;
+      if (plateWord) {
+        try {
+          await document.fonts?.load('600 80px "Martian Mono"');
+        } catch {
+          /* fallback font */
+        }
+        const pt = plateTexture(plateWord);
+        plateMat.color.set(0xffffff);
+        plateMat.map = pt.color;
+        plateMat.bumpMap = pt.bump;
+        plateMat.bumpScale = 1.2;
+        plateMat.roughnessMap = pt.rough;
+        plateMat.roughness = 1;
+        plateMat.needsUpdate = true;
+      }
       await fig.ready;
     })();
   }
@@ -1001,6 +1022,60 @@ function engravingTexture(word: string) {
     t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
     t.anisotropy = 8;
     t.needsUpdate = true;
+    return t;
+  };
+  return { color: tex(colC, true), bump: tex(bumpC, false), rough: tex(roughC, false) };
+}
+
+/** the maker's plate: engraved mono caps on brushed brass (colour, bump, roughness); the plate's top face maps u 0..1 across, v 0..1 front to back */
+function plateTexture(text: string) {
+  const W = 2048;
+  const H = 180;
+  const mk = () => {
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    return c;
+  };
+  const draw = (ctx: CanvasRenderingContext2D, style: string) => {
+    ctx.save();
+    ctx.fillStyle = style;
+    ctx.font = '600 92px "Martian Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    (ctx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '14px';
+    ctx.fillText(text, W / 2, H / 2 + 4);
+    ctx.restore();
+    // a fine border line
+    ctx.strokeStyle = style;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(18, 18, W - 36, H - 36);
+  };
+  const bumpC = mk();
+  const b = bumpC.getContext('2d')!;
+  b.fillStyle = '#fff';
+  b.fillRect(0, 0, W, H);
+  draw(b, '#000');
+  const colC = mk();
+  const c = colC.getContext('2d')!;
+  c.fillStyle = '#E3B463';
+  c.fillRect(0, 0, W, H);
+  // brushed grain along the plate
+  for (let i = 0; i < 900; i++) {
+    const y = (i * 7.31) % H;
+    c.fillStyle = i % 2 ? 'rgba(255,240,200,0.06)' : 'rgba(90,60,20,0.05)';
+    c.fillRect(0, y, W, 1);
+  }
+  draw(c, '#3A2408');
+  const roughC = mk();
+  const r = roughC.getContext('2d')!;
+  r.fillStyle = '#3c3c3c';
+  r.fillRect(0, 0, W, H);
+  draw(r, '#c8c8c8');
+  const tex = (cv: HTMLCanvasElement, srgb: boolean) => {
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.anisotropy = 8;
     return t;
   };
   return { color: tex(colC, true), bump: tex(bumpC, false), rough: tex(roughC, false) };

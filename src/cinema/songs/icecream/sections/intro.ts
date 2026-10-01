@@ -206,14 +206,15 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     const dolly = easeInOutCubic(seg(t, a, mid + 0.2));
     const crane = easeInOutCubic(seg(t, mid - 0.05, b - 0.05));
     // inside the case, looking steeply down at the comb: steel teeth reaching back to the pinned drum
-    const combPos = P ? V3(lerp(0.24, -0.2, dolly), top + 0.5, 0.74) : V3(lerp(0.28, -0.22, dolly), top + 0.46, 0.72);
-    const combTgt = V3(lerp(0.22, -0.28, dolly), top + 0.085, 0.42);
+    // a shallow look along the comb: the teeth catch the strip light, the maker's plate reads in front of them
+    const combPos = P ? V3(lerp(0.0, -0.07, dolly), top + 0.62, lerp(1.5, 1.42, dolly)) : V3(lerp(0.18, 0.06, dolly), top + 0.52, lerp(1.08, 1.0, dolly));
+    const combTgt = P ? V3(-0.05, top + 0.12, 0.42) : V3(lerp(0.0, -0.08, dolly), top + 0.1, 0.42);
     const highPos = P ? V3(0.2, top + 0.85, 1.5) : V3(0.3, top + 0.64, 1.25);
     const highTgt = V3(0, top + 0.16, B.D.stageZ - 0.05);
-    const pos = path([combPos, V3(0.05, top + 0.62, 1.0), highPos], crane);
+    const pos = path([combPos, V3(0.1, top + 0.66, 1.1), highPos], crane);
     const tgt = combTgt.clone().lerp(highTgt, crane);
-    const focusPt = V3(combTgt.x, top + 0.095, 0.4).lerp(V3(0, top + 0.05, B.D.stageZ), smooth(seg(crane, 0.3, 0.85)));
-    cin.shot(pos, tgt, { fov: fovP(ctx, 34, 54), focus: pos.distanceTo(focusPt), aperture: lerp(0.0035, 0.012, crane) });
+    const focusPt = V3(combTgt.x, top + 0.115, 0.52).lerp(V3(0, top + 0.05, B.D.stageZ), smooth(seg(crane, 0.3, 0.85)));
+    cin.shot(pos, tgt, { fov: fovP(ctx, 32, 58), focus: pos.distanceTo(focusPt), aperture: lerp(0.004, 0.012, crane) });
     return;
   }
   if (s === 'D') {
@@ -275,7 +276,7 @@ const section: CinemaSection = {
     const set = new BoxSet(cin.renderer);
     ctx.group.add(set.group);
     applyIcEnv(set.group, env, 1);
-    const box = new MusicBox(cin.renderer, { keyWord: INTRO.key, env });
+    const box = new MusicBox(cin.renderer, { keyWord: INTRO.key, plateText: INTRO.plate, env });
     await box.ready;
     box.setEnv(env, 1);
     ctx.group.add(box.group);
