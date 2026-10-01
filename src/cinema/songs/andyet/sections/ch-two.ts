@@ -108,7 +108,7 @@ function stampAt(C: Ch2, at: THREE.Vector3, sl: ReturnType<typeof slamMotion>, t
   const st = C.rig.stamp;
   st.group.visible = true;
   st.group.scale.setScalar(SCALE.stamp);
-  st.set({ pos: { x: at.x, y: at.y + sl.height, z: at.z }, yaw, tiltX: sl.tiltX, tiltZ: -sl.tiltX * 0.6, squash: sl.squash, inked: sl.inked, time: t, glow: 0.4 * sl.flare });
+  st.set({ pos: { x: at.x, y: at.y + sl.height, z: at.z }, yaw, tiltX: sl.tiltX, tiltZ: -sl.tiltX * 0.6, squash: sl.squash, inked: sl.inked, time: t, glow: 0.15 * sl.kick });
   C.rig.apeHand.set({ pose: mixPose(HAND_POSES.grip, HAND_POSES.fist, 0.2 * sl.squash), time: t });
 }
 
@@ -168,9 +168,10 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
     const d = spot.pos.clone().setY(0).normalize();
     const side = V(d.z, 0, -d.x);
     const u = smooth(seg(t, sp.t0, sp.t1));
-    const pos = spot.pos.clone().addScaledVector(d, -0.95 + 0.12 * u).addScaledVector(side, 0.28).setY(0.5 - 0.06 * u);
-    const tgt = spot.pos.clone().addScaledVector(d, 0.35).setY(0.32);
-    cam(ctx, P ? pos.addScaledVector(d, -0.4).setY(0.75) : pos, tgt, 40, 0.012, sl.kick, sl.shake, t);
+    // the card low in frame, its god's mask looming above it
+    const pos = spot.pos.clone().addScaledVector(d, -1.6 + 0.15 * u).addScaledVector(side, 0.25).setY(0.35);
+    const tgt = spot.pos.clone().addScaledVector(d, 0.5).setY(0.7);
+    cam(ctx, P ? pos.addScaledVector(d, -0.5).setY(0.45) : pos, tgt, P ? 40 : 48, 0.006, sl.kick, sl.shake, t);
   } else if (id === 'recap') {
     const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
     const x = lerp(-0.55, 0.55, u);

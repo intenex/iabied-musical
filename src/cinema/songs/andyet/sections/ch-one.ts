@@ -51,7 +51,7 @@ const SLAM2_FLIP_AFTER = 0.1;
 /** the bacteria card flips this long after the third slam */
 const SLAM3_FLIP_AFTER = 0.12;
 /** slam heights (metres above the card) */
-const SLAM = { hover: 0.3, rise: 0.5, wind: 0.32, drop: 0.07, hold: 0.24, lift: 0.9 };
+const SLAM = { hover: 0.22, rise: 0.4, wind: 0.32, drop: 0.07, hold: 0.24, lift: 0.9 };
 /** echo stamps: smaller, quicker */
 const ECHO = { hover: 0.14, rise: 0.22, wind: 0.18, drop: 0.05, hold: 0.12, lift: 0.5, size: 0.42 };
 /** camera kick on a slam (metres) and handheld shake */
@@ -59,16 +59,22 @@ const KICK = 0.035;
 const SHAKE = 0.014;
 /** the run: how long before "farms" / "done" / "yet" the piece leaves for the next mark */
 const RUN = { toFire: 0.55, toFarms: 0.32, toIron: 0.42, moonDur: 0.62 };
+/** the bootprint macro cuts in this long before "blood" */
+const BOOT_LEAD = 0.1;
+/** the Saturn V lifts off over this long from "rocket" (B's rise 0..1) */
+const LIFTOFF = 1.0;
 /** the push-in at the end lands on the ape's brain this long before the cut */
 const TAIL_SETTLE = 0.9;
+/** the ape piece's size on NOW (the bridge's, so it cuts in cleanly) */
+const APE_NOW_SCALE = 0.55;
 /** ch1 grade: gospel warmth */
 const GRADE = { exposure: 1.06, bloom: 0.42, halation: 0.32, vignette: 0.42, lift: [0.004, 0.003, 0.002] as [number, number, number], gain: [1.04, 1.0, 0.94] as [number, number, number], saturation: 1.05, contrast: 1.08 };
 
-type ShotId = 'windup' | 'slam1' | 'row' | 'slam2' | 'run' | 'moon' | 'slam3' | 'echo' | 'tail';
+type ShotId = 'windup' | 'slam1' | 'row' | 'slam2' | 'run' | 'moon' | 'boot' | 'slam3' | 'echo' | 'tail';
 
 /** where the three row cards lie (in front of the pile, toward the ape-god's edge) */
-const ROW_Z = 2.8;
-const ROW_X = [-0.42, 0, 0.42];
+const ROW_Z = 2.6;
+const ROW_X = [-0.4, 0, 0.4];
 const ROW: CardKey[] = ['tiger', 'shell', 'poison'];
 
 export interface Ch1 {
@@ -88,7 +94,8 @@ export function setup1(ctx: SectionCtx, rig: ChorusRig): Ch1 {
     S('slam2', T.ay2 - 0.52),
     S('run', T.tamed - CUT_LEAD),
     S('moon', T.walked - CUT_LEAD),
-    S('slam3', T.ay3 - CUT_LEAD - 0.42),
+    S('boot', T.blood - BOOT_LEAD),
+    S('slam3', T.ay3 - CUT_LEAD - 0.1),
     S('echo', T.echo1 - 0.34),
     S('tail', T.echo2 + 0.48),
   ];
@@ -167,7 +174,7 @@ function stampAt(C: Ch1, at: THREE.Vector3, sl: ReturnType<typeof slamMotion>, t
   const st = C.rig.stamp;
   st.group.visible = true;
   st.group.scale.setScalar(SCALE.stamp * size);
-  st.set({ pos: { x: at.x, y: at.y + sl.height, z: at.z }, yaw, tiltX: sl.tiltX, tiltZ: -sl.tiltX * 0.6, squash: sl.squash, inked: sl.inked, time: t, glow: 0.4 * sl.flare });
+  st.set({ pos: { x: at.x, y: at.y + sl.height, z: at.z }, yaw, tiltX: sl.tiltX, tiltZ: -sl.tiltX * 0.6, squash: sl.squash, inked: sl.inked, time: t, glow: 0.15 * sl.kick });
   C.rig.apeHand.set({ pose: mixPose(HAND_POSES.grip, HAND_POSES.fist, 0.2 * sl.squash), time: t });
 }
 
@@ -217,7 +224,8 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const yawRun = Math.atan2(tan.x, tan.z) - Math.PI / 2;
   const apeYaw = run.i < 0.01 ? C.pile.ape.yaw : yawRun;
   const brain = smooth(seg(t, T.echo2 + 1.5, T.end - TAIL_SETTLE));
-  rig.piece('ape', run.i < 0.01 ? C.pile.ape.pos : pP, apeYaw, { evolve: run.evolve, holding: run.holding, time: t, glow: 0.4 * flare, brain }, SCALE.piece);
+  // the piece grows as it evolves (B's 0.38 at the rim → E's 0.55 on NOW)
+  rig.piece('ape', run.i < 0.01 ? C.pile.ape.pos : pP, apeYaw, { evolve: run.evolve, holding: run.holding, time: t, glow: 0.4 * flare, brain }, lerp(C.pile.ape.scale, APE_NOW_SCALE, smooth(run.evolve)));
   // the pile (B's cards), the row and the cards that answer later
   const tiger = pileCard(C, 'tiger');
   const scorp = pileCard(C, 'scorpion');
@@ -235,6 +243,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   card(C, 'redwood', red.pos, red.yaw, { ...j1(0.5), ...redFlip, inkBack: { amount: t >= T.blood ? Math.min(1, (t - T.blood) / 0.06) : 0, kind: 'boot', uv: [0.66, 0.36], rot: 0.25, size: 0.5, spread: 1 } });
   // the row: the tiger card (moved out of the pile by the first slam), the shell and poison cards
   ROW.forEach((k, i) => {
+    if (!rowStarted && k !== 'tiger') return;
     const word = [T.claws, T.shell, T.poison][i];
     const at = rowStarted ? V(ROW_X[i], GT.topY + 0.002, ROW_Z) : k === 'tiger' ? tiger.pos : V(ROW_X[i], GT.topY + 0.002, ROW_Z);
     const yaw = rowStarted ? [0.06, -0.03, 0.05][i] : k === 'tiger' ? tiger.yaw : 0;
@@ -254,14 +263,20 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     const sl = slamMotion(t, T.ay1, SLAM);
     stampAt(C, target, sl, t);
     const u = smooth(seg(t, T.start, T.ay1));
-    const pos = target.clone().add(V(lerp(0.62, 0.5, u), lerp(0.42, 0.34, u), lerp(0.95, 0.78, u)));
-    const tgt = target.clone().add(V(-0.02, lerp(0.22, 0.12, u), 0));
-    cam(ctx, P ? pos.add(V(0, 0.2, 0.35)) : pos, tgt, 38, 0.012, sl.kick, sl.shake, t);
+    const pos = target.clone().add(V(lerp(0.42, 0.34, u), lerp(0.62, 0.52, u), lerp(1.05, 0.9, u)));
+    const tgt = target.clone().add(V(0.02, lerp(0.2, 0.1, u), 0));
+    // a small aperture: the ape piece sits close in front, and big defocus with few samples ghosts
+    cam(ctx, P ? pos.add(V(0, 0.25, 0.45)) : pos, tgt, 38, 0.004, sl.kick, sl.shake, t);
   } else if (id === 'row') {
-    const u = easeInOutCubic(seg(t, sp.t0, sp.t1 + 0.4));
-    const x = lerp(-0.5, 0.5, u);
-    const pos = V(x * (P ? 0.6 : 1), P ? 0.72 : 0.5, ROW_Z + (P ? 1.05 : 0.78));
-    cam(ctx, pos, V(x * 0.85, 0.0, ROW_Z - 0.05), 34, 0.008, 0, 0, t);
+    const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+    if (P) {
+      // portrait: the frame follows the card being flipped
+      const cx = T.claws, cs = T.shell, cp = T.poison;
+      const xk = t < (cx + cs) / 2 ? ROW_X[0] : t < (cs + cp) / 2 ? ROW_X[1] : ROW_X[2];
+      const xs = lerp(ROW_X[0], ROW_X[2], easeInOutCubic(seg(t, cx - 0.1, cp + 0.1)));
+      const x = lerp(xs, xk, 0.5);
+      cam(ctx, V(x, 0.95, ROW_Z + 0.62), V(x, 0, ROW_Z - 0.03), 34, 0.008, 0, 0, t);
+    } else cam(ctx, V(lerp(-0.08, 0.08, u), lerp(1.0, 0.92, u), ROW_Z + lerp(0.78, 0.7, u)), V(0, 0, ROW_Z - 0.04), 34, 0.008, 0, 0, t);
   } else if (id === 'slam2') {
     const target = scorp.pos.clone().setY(GT.topY + 0.03);
     const sl = slamMotion(t, T.ay2, SLAM);
@@ -272,33 +287,45 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     // follow the piece up the spiral from outside and above
     const out = pP.clone().setY(0).normalize();
     const u = seg(t, sp.t0, sp.t1);
-    const d = lerp(0.95, 1.6, smooth(u));
-    const h = lerp(0.55, 1.2, smooth(u));
+    const d = lerp(0.62, 1.15, smooth(u));
+    const h = lerp(0.32, 0.8, smooth(u));
     const pos = pP.clone().addScaledVector(out, d * 0.85).addScaledVector(tan, -d * 0.55).setY(h);
     const tgt = pP.clone().addScaledVector(tan, 0.25).setY(0.05);
     cam(ctx, P ? pos.addScaledVector(out, 0.5).setY(h + 0.4) : pos, tgt, 40, 0.01, 0, 0, t);
-  } else if (id === 'moon') {
-    // the redwood card in front, the redwood and a Saturn V behind it, the Moon above
+  } else if (id === 'moon' || id === 'boot') {
+    // the redwood card in front, the redwood and a Saturn V behind it; the rocket lifts toward the Moon
     const base = red.pos.clone();
     const inward = base.clone().setY(0).normalize().multiplyScalar(-1);
     const side = V(inward.z, 0, -inward.x);
-    const rw = base.clone().addScaledVector(inward, 0.32).addScaledVector(side, -0.1);
-    const sv = base.clone().addScaledVector(inward, 0.34).addScaledVector(side, 0.16);
-    const rise = easeOutExpo(seg(t, T.walked - 0.05, T.walked + 0.55));
-    rig.piece('redwood', rw.setY(GT.topY), Math.atan2(-inward.x, -inward.z), { time: t }, SCALE.piece);
-    const lift = smooth(seg(t, T.rocket, T.rocket + 1.4)) * 0.12;
-    rig.piece('saturn', sv.setY(GT.topY - (1 - rise) * 0.62 * SCALE.piece), Math.atan2(-inward.x, -inward.z), { time: t, rise: lift }, SCALE.piece);
-    const u = smooth(seg(t, sp.t0, sp.t1));
-    const pos = base.clone().addScaledVector(inward, -0.62).addScaledVector(side, 0.08).setY(lerp(0.2, 0.36, u));
-    const tgt = base.clone().addScaledVector(inward, 0.25).setY(lerp(0.34, 0.12, smooth(seg(t, T.moon - 0.2, T.blood))));
-    cam(ctx, P ? pos.addScaledVector(inward, -0.3).setY(pos.y + 0.15) : pos, tgt, 42, 0.012, 0, 0, t);
+    const rw = base.clone().addScaledVector(inward, 0.34).addScaledVector(side, -0.14);
+    const sv = base.clone().addScaledVector(inward, 0.36).addScaledVector(side, 0.16);
+    const rise = easeOutExpo(seg(t, T.walked - 0.05, T.walked + 0.5));
+    const face = Math.atan2(-inward.x, -inward.z);
+    rig.piece('redwood', rw.setY(GT.topY), face, { time: t }, SCALE.piece);
+    const lift = smooth(seg(t, T.rocket, T.rocket + LIFTOFF));
+    rig.piece('saturn', sv.setY(GT.topY - (1 - rise) * 0.62 * SCALE.piece), face, { time: t, rise: lift }, SCALE.piece);
+    if (id === 'moon') {
+      const u = smooth(seg(t, sp.t0, sp.t1));
+      const up = smooth(seg(t, T.rocket - 0.1, T.rocket + LIFTOFF));
+      const pos = base.clone().addScaledVector(inward, -0.7).addScaledVector(side, 0.1).setY(lerp(0.3, 0.36, u));
+      const tgt = base.clone().addScaledVector(inward, lerp(0.15, 0.5, up)).setY(lerp(0.08, 0.95, up));
+      cam(ctx, P ? pos.addScaledVector(inward, -0.25).setY(pos.y + 0.12) : pos, tgt, P ? 44 : 46, 0.01, 0, 0, t);
+    } else {
+      // macro straight down on the Moon card: the bootprint lands on "blood"
+      const c = rig.cards.get('redwood')!;
+      // (after the flip the back is up: front u 0.34 sits where back u 0.66, the print, is)
+      const fp = c.facePoint(0.34, 0.38);
+      const u = smooth(seg(t, sp.t0, sp.t1));
+      cam(ctx, fp.clone().add(V(0.02, lerp(0.42, 0.36, u), 0.12)), fp, 34, 0.004, 0, 0, t);
+    }
   } else if (id === 'slam3') {
     const target = bac.pos.clone().setY(GT.topY + 0.03);
     const sl = slamMotion(t, T.ay3, SLAM);
     stampAt(C, target, sl, t);
+    // wide over the ape-god's shoulder: the stamp in front, NOW in the middle, the masks recoiling behind
     const u = smooth(seg(t, sp.t0, sp.t1));
-    const pos = V(0.55, lerp(1.9, 2.15, u), 4.6);
-    cam(ctx, P ? V(0.4, 2.8, 5.6) : pos, V(0, 0.15, 0.6), 40, 0.012, sl.kick, sl.shake, t);
+    const pos = V(0.75, lerp(1.55, 1.7, u), lerp(4.5, 4.35, u));
+    cam(ctx, P ? V(0.5, 2.3, 6.2) : pos, V(0, lerp(0.75, 0.85, u), -0.6), P ? 42 : 44, 0.01, sl.kick, sl.shake, t);
   } else if (id === 'echo') {
     // two small stamps tap the backs of the row's first and last cards
     const first = t < (T.echo1 + T.echo2) / 2;

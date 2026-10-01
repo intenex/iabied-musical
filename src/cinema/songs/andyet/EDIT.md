@@ -140,3 +140,58 @@ Files: `sections/bridge.ts` (the shots, camera, grade, HUD, lyric placement), `b
 - Cards (`heroes/cards.ts`): `set({ pos })` is world; `lift` and the slide-in `from` are card units inside the scaled `card.group`.
 - The marble statues are a second skin over B's pieces sharing their skeletons (`marbleSkin`), so a piece re-sculpt in `pieces.ts` carries over automatically.
 - The sketch is a canvas redrawn in `prepare()` (it only repaints when its draw progress changes).
+
+## Choruses (builder C)
+
+**Chorus 1 · 68.80–89.26**, **chorus 2 · 113.20–124.00** (verse 2 holds the screen until 113.20, and ch2 keeps it past the bridge's downbeat until 124.00), **chorus 3 · 154.04–173.85**. One module serves all three, `sections/chorus.ts`, reading `ctx.id`, with per-id state in `states`.
+
+Files:
+- `sections/chorus.ts`: the dispatcher. Slate, samples and shutter (12 sub-frames and a 0.22 shutter through every stamp impact).
+- `sections/ch-times.ts`: every hit, as word lookups by lyric text (`times1/2/3`). The `FB1/FB2/FB3` seconds are fallbacks only.
+- `sections/ch-rig.ts`: the props per chorus. A's table, B's pieces, the cards (B's `PRE.cards` re-dealt from B's `PILE`, plus ours), the brass stamp in the gold-ringed hand, and for ch3 E's `LightPlayer`, the blue light stamp, the human hands and the great stamp. `SCALE` (card, stamp, hand, piece) and `KEY_DIR` (the props' key light) are here.
+- `sections/ch-one.ts`, `ch-two.ts`, `ch-three.ts`: the shots, cameras, grade, HUD and lyric look of each chorus. Tunables are named at the top of each file.
+- `sections/ch-dev.ts`: look-dev only, never in the film (`--q '&cdev=stamp|hands|cards|seal'`).
+- `heroes/cards.ts` (+ `cards-art.ts`, `cards-hand.ts`, `cards-light.ts`): the shared hero (objection card, wax seal, AND YET stamp, hands). Its API is in the `cards.ts` header.
+
+Words: `copy.ts` → `CARDS` (fronts and backs of our cards, the die), `CHORUS` (HUD), `PRE.cards` (B's four pile cards; their backs are what ch1 flips to), `TABLE` (the squares).
+
+| time (s) | shot | on screen | lyric | file · function | copy group | key constants |
+|---|---|---|---|---|---|---|
+| 68.80–69.20 | ch1 A windup | out of B's pile: the gold-ringed hand lifts the brass AND YET stamp over the four objection cards round the tiny ape | (pickup) | ch-one.ts · `update1` ('windup'), `stampAt` | `PRE.cards`, `CARDS.die` | `SLAM` |
+| 69.20–70.34 | ch1 B slam1 | the stamp slams the pile's top card (BRAINS: NONE · RECORD: UNBEATEN): the AND YET ink spreads; every candle flares, the cards jump, the camera kicks | AND YET! | ch-one.ts · 'slam1', `flareAt` | `PRE.cards.bacteria` | `SLAM`, `KICK`, `SHAKE` |
+| 70.34–71.88 | ch1 C row | three objection cards in a row flip on their words: TIGER-GOD NO CLAWS → TOOLS, REDWOOD-GOD NO SHELL → HOUSES, SCORPION-GOD NO POISON → MEDICINE | No claws, no shell, no poison, | ch-one.ts · 'row' (`ROW`, `ROW_X`, `ROW_Z`) | `PRE.cards.tiger`, `CARDS.shell`, `CARDS.poison` | `FLIP_LEAD` |
+| 71.88–73.20 | ch1 D slam2 | the stamp slams the scorpion's NO COMEBACK card; it flips to its back: the comeback is the stamp itself | AND YET! | ch-one.ts · 'slam2' | `PRE.cards.scorpion` | `SLAM2_FLIP_AFTER` |
+| 73.20–77.68 | ch1 E run | the ape piece runs evolution's clock (the spiral track), evolving and growing: fire builds across the held "Tamed", fields spread on "farms", iron and city lights on "done". Readout EVOLUTION'S CLOCK 1,000,000 → 12,000 → 3,000 YEARS AGO, steps lighting, EACH STEP FASTER | Tamed the fire, built the farms, and they ain't done yet | ch-one.ts · `runAt`, 'run', `hud1` | `CHORUS.clock`, `TABLE.marks` | `RUN`, `APE_NOW_SCALE` |
+| 77.68–79.62 | ch1 F moon | a Saturn V rises from the board beside the redwood, taller; the redwood's TOUCH THE SKY? 300 FT card flips to THE MOON · 384,400 KM · 1969 on "moon"; the rocket lifts off on "rocket", the camera tilts up after it | Walked on the moon with no rocket in their | ch-one.ts · 'moon' | `PRE.cards.redwood` | `LIFTOFF` |
+| 79.62–79.92 | ch1 F' boot | macro on the Moon card: a bootprint lands on "blood" | blood | ch-one.ts · 'boot' | (none) | `BOOT_LEAD` |
+| 79.92–80.50 | ch1 G slam3 | wide over the ape-god's shoulder: the stamp slams the bacteria card (it flips: RECORD: BEATEN, fire → farms → iron → Moon), the ape piece lands on NOW, the masks recoil, the Moon hangs over the table | AND YET! | ch-one.ts · 'slam3', `masks` | `PRE.cards.bacteria` | `SLAM3_FLIP_AFTER` |
+| 80.50–82.74 | ch1 H echo | two small echo stamps on the backs of TOOLS and MEDICINE | (And yet, and yet) | ch-one.ts · 'echo' | (none) | `ECHO` |
+| 82.74–89.26 | ch1 I tail | the board blazes with city light; a slow push into the ape piece on NOW until its head fills the frame, the brain lit as wiring (verse 2 opens on the wiring) | (choir) | ch-one.ts · 'tail' | (none) | `TAIL_SETTLE` |
+| 113.20–113.95 | ch2 A smallpox | the stamp slams the smallpox-god's card in front of its mask; it flips: ERADICATED · 1980 · BY VACCINE | AND YET! | ch-two.ts · 'smallpox' | `CARDS.smallpox` | `SLAM`, `FLIP_AFTER` |
+| 113.95–115.93 | ch2 B recap | chorus 1's three cards flip again, one per word | No claws, no shell, no poison, | ch-two.ts · 'recap' | `PRE.cards.tiger`, `CARDS.shell`, `CARDS.poison` | `FLIP_LEAD` |
+| 115.93–116.60 | ch2 C whale | the whale-god's NOT THE BIGGEST BRAIN is stamped and flips: IT'S THE WIRING · NOT THE SIZE | AND YET! | ch-two.ts · 'whale' | `CARDS.whale` | `FLIP_AFTER` |
+| 116.60–121.12 | ch2 D board | straight down on the board: fire, fields and city light sweep across it on their words (readout steps light) | Tamed the fire, built the farms, and they ain't done yet | ch-two.ts · 'board', `hud2` | `CHORUS.clock` | (none) |
+| 121.12–123.32 | ch2 E moon | the Moon card flips, the Saturn V lifts, the bootprint lands on "blood" | Walked on the moon with no rocket in their blood | ch-two.ts · 'moon' | `PRE.cards.redwood` | (none) |
+| 123.32–124.00 | ch2 F gutter | the stamp lands on NOW beside the ape piece and every candle gutters at once; near-dark by 124.0 (the bridge is cold) | AND YET! | ch-two.ts · 'gutter' | (none) | `LAST`, `GUTTER_DUR` |
+| 154.04–155.54 | ch3 A swap | the seat swap: human masks (bone porcelain) lower in beside every god's mask; gods and humans laugh together on "laugh" | Now we're the gods who laugh, | ch-three.ts · 'swap' | (none) | `HUMANS_IN` |
+| 155.54–156.70 | ch3 A2 player | the new player of light at the table (the eighth chair, as in the bridge and the outro); it lifts its head on "machine's"; callout THE NEW PLAYER | and the comeback's the machine's | ch-three.ts · 'player', `hud3` | `CHORUS.seats` | `PLAYER_AFTER_LAUGH`, `PLAYER_SCALE` |
+| 156.70–158.24 | ch3 B chatbot | a human hand slaps IT'S JUST A CHATBOT on the board; on "And" the player's arm of light brings down the blue light stamp; the card flips (WON'T STAY DUMB FOREVER) and the AI piece on NOW grows a size | "It's just a chatbot." And yet | ch-three.ts · `humanSlap`, `blueStamp` | `CARDS.chatbot` | `BLUE`, `FLIP_AFTER`, `AI_GROW`, `CARD_AT` |
+| 158.24–160.14 | ch3 C hands | CAN'T EVEN DRAW HANDS flips to a perfect hand, its fingers counted 1–5 | "It can't even draw hands." And yet | ch-three.ts | `CARDS.hands` | (as above) |
+| 160.14–163.40 | ch3 D decades | the hand taps on "bubble" and "bet"; DECADES AWAY · BUBBLE · BET flips to the shrinking forecasts: 2015 HUNDREDS OF YEARS · 2020 A FEW DECADES · 2025 5 TO 10 YEARS | "It's decades away, it's a bubble, it's a bet." And yet | ch-three.ts | `CARDS.decades` | (as above) |
+| 163.40–173.85 | ch3 E last | the held AND YET: the great blue stamp descends slowly over NOW, held high by the arm of light; masks and human masks lean in and peer; the candles die, the board turns cold; it presses AND YET into the board in blue around the small ape piece, then the hall falls dark (into the outro's opening state) | AND YET! (held) | ch-three.ts · 'last' | `CARDS.die` | `GREAT`, `DRAIN`, `TRACK2_ON` |
+
+### Common edits (choruses, the cards)
+- **Change a card's words.** Our cards are `copy.ts` → `CARDS`; the four pile cards are `PRE.cards` (B's block, but the backs are ours). Cards are drawn at setup, so reload the page. Keep big lines short: each line is fitted to the card width.
+- **Change a card's picture.** The engraved backs are `BACKS` in `heroes/cards-art.ts` (tools, houses, medicine, moon, cascade, eradicated, wiring, stamp, growth, hand, forecasts, inventory). The god sigils are `SIGILS`.
+- **Move a hit.** Find the word in `ch-times.ts`, then shift it with the shot's named lead at the top of `ch-one/two/three.ts` (`FLIP_LEAD`, `SLAM2_FLIP_AFTER`, `BOOT_LEAD`, `FLIP_AFTER`, `PLAYER_AFTER_LAUGH`, …). Shot cuts are the `spans` list in each `setupN()`.
+- **The slam's feel.** `SLAM` / `ECHO` / `BLUE` / `LAST` are the stamp's hover, wind-up rise, drop, hold and lift. `slamMotion()` in `cards.ts` returns the candle flare, camera kick and shake cues; `KICK` and `SHAKE` scale the camera.
+- **Sizes.** `SCALE` in `ch-rig.ts`. The ape piece grows from B's `APE_SPOT.scale` to `APE_NOW_SCALE` (E's 0.55) during the run.
+- **Light on the props.** `CARDS_LIGHT` (`heroes/cards-light.ts`): a designed key (`KEY_DIR` in `ch-rig.ts`) tinted by A's table light at the props, a candle ring that gold and brass reflect, `flare` (AND YET) and `blue` (ch3's drain).
+- **Grade.** `GRADE` at the top of each `ch-*.ts`; ch2's gutter and ch3's fade are folded in at the end of `updateN()`.
+
+### Gotchas (choruses, the cards)
+- Cards: `card.set({ pos })` is in the group's parent space (world metres here); `lift`, `offset` and slapMotion's `from` are card units. The flip turns a card over its long edge, so after a flip `facePoint(u, v)` on the up side is mirrored in u.
+- A strongly defocused foreground object with 8–12 lens samples shows as discrete ghost copies. Keep the aperture small (≤ 0.005) when a piece or card sits close in front of the focus.
+- The hands are raymarched (a full-screen quad per hand): keep at most four on screen at once.
+- ch3's player sits in the eighth chair at scale 1.93 and both pieces stand on NOW at E's offsets, so the bridge cuts in and the outro picks up from ch3's last frame (candles out, board cold, the ape-god's wick smoking).
+- The pile comes from B's `sections/pre-pile.ts` (read with `import.meta.glob`). If that file goes away, ch1 falls back to a stand-in pile round the rim square.

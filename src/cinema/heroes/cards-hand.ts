@@ -416,12 +416,13 @@ void main(){
     float half_ = smoothstep(0.03, 0.3, lit) * (1.0 - smoothstep(0.4, 0.8, lit));
     line = max(line, engrave(f*0.5 + 0.25, 0.08) * half_ * 0.35);
 #ifdef KIND_APE
-    // dark umber skin with a soft sheen; warm bone engraving that lives only in the light
-    vec3 base = vec3(0.05, 0.026, 0.015);
-    vec3 skinC = base * K * (0.04 + 0.6*dif) * (0.5 + 0.5*occ) + base * 0.02;
-    skinC += base * K * 0.5 * pow(1.0 - ndv, 3.0) * wrap;
-    vec3 lineC = vec3(1.0, 0.82, 0.58) * 0.22;
-    col = mix(skinC, lineC * K * dif * (0.55 + 0.45*occ), line * smoothstep(0.05, 0.5, dif));
+    // a god's hand in dark bronze-umber: lit like a sculpture, with fine engraved hatching
+    // that only darkens the half-tones and shadows (it shades the form, never stripes it)
+    vec3 base = vec3(0.11, 0.06, 0.035);
+    vec3 skinC = base * K * (0.025 + 0.62*dif*dif + 0.12*wrap) * (0.45 + 0.55*occ) + base * 0.012;
+    skinC += base * K * 0.35 * pow(1.0 - ndv, 3.0) * wrap;
+    float shadeLine = engrave(f, clamp(1.0 - dif*1.4, 0.0, 1.0)) * smoothstep(0.75, 0.25, dif);
+    col = mix(skinC, skinC * 0.25, shadeLine * 0.8);
 #elif defined(KIND_HUMAN)
     // pale skin, dark engraving in the shadows (the human hand reads light, like the bone paper)
     vec3 base = vec3(0.42, 0.33, 0.28);
