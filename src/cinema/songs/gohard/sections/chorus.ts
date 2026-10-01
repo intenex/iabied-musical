@@ -117,6 +117,8 @@ interface World {
   trapB: ChessArrow;
   gapArrow: ChessArrow;
   laser: Laser;
+  /** cold outside light pouring in through the hole the agents make (ch2, ch3) */
+  breachBeam: SpotBeam;
   tags: ChessTag[];
 }
 let worldP: Promise<World> | null = null;
@@ -142,10 +144,11 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const gapArrow = new ChessArrow(GH.teal.clone(), { width: 0.12, glow: 1.2 });
   const tags = CHORUS.tags.map((s) => new ChessTag(s, { size: 0.19 }));
   const laser = new Laser();
+  const breachBeam = new SpotBeam();
   card.block.scale.setScalar(CARD_SCALE);
-  root.add(stage.group, lights.group, beam.mesh, card.group, card.block, placard.group, plates.group, slam.group, vault.group, threat.group, trapA.group, trapB.group, gapArrow.group, laser.group, ...tags.map((t) => t.group));
+  root.add(stage.group, lights.group, beam.mesh, card.group, card.block, placard.group, plates.group, slam.group, vault.group, threat.group, trapA.group, trapB.group, gapArrow.group, laser.group, breachBeam.mesh, ...tags.map((t) => t.group));
   applyEnv(root, ctx.cin.envMap);
-  return { root, stage, lights, beam, card, placard, plates, slam, vault, threat, trapA, trapB, gapArrow, laser, tags };
+  return { root, stage, lights, beam, card, placard, plates, slam, vault, threat, trapA, trapB, gapArrow, laser, breachBeam, tags };
 }
 
 function buildState(ctx: SectionCtx): State {
@@ -368,9 +371,9 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       if (v === 1) {
         // ch2: over the near wall as the walls rise; the agents rush the far wall; on "hard" it bursts and we follow them out
         const pos0 = P ? mix3(V3(3.2, 6.5, 12.5), V3(1.6, 9.8, 7.0), k) : mix3(V3(4.6, 3.6, 11.6), V3(2.2, 7.0, 7.8), k);
-        const out = smooth(seg(t, T.hard6 - 0.1, sp.t1));
-        const pos = mix3(pos0, P ? V3(0.9, 10.5, -0.5) : V3(1.6, 8.5, -0.8), out);
-        const tgt = mix3(V3(0.6, 0.4, -1.6), V3(BREACH_X, -0.2, -9.5), out);
+        const out = smooth(seg(t, T.hard6 - 0.15, T.hard6 + 0.7));
+        const pos = mix3(pos0, P ? V3(1.1, 3.4, 1.6) : V3(1.5, 2.4, 1.2), out);
+        const tgt = mix3(V3(0.6, 0.4, -1.6), V3(BREACH_X, 0.9, -7.0), out);
         const c: Cam = { pos, tgt, fov: P ? 56 : 38, ap: 0.025 };
         c.focus = c.pos.distanceTo(mix3(V3(0.6, 0.4, -2), V3(BREACH_X, 0, -6), out));
         c.pos.add(shake(t, shakeAmt, 11));
@@ -646,6 +649,7 @@ const section: CinemaSection = {
     W.stage.set({ t, wallGlow: sp.shot === 'slam' ? 0.22 + 0.5 * sl.kick : sp.shot === 'open' ? 0.03 : 0.05, bars: sp.shot === 'slam' ? seg(t, sp.t0, sp.t0 + 0.5) : sp.shot === 'same' ? 0.6 : 0.25, barShift: 2 * Math.sin(t * 0.7) });
     const L = W.lights;
     const sub2 = { k: sub.k, n: sub.n };
+    W.breachBeam.set({ from: V3(0, 1, 0), to: V3(0, 0, 0), radius: 1, amt: 0 });
     /** spot power for an illuminance E at its target (inverse square) */
     const pw = (a: THREE.Vector3Like, b: THREE.Vector3Like, E: number) => E * ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 + (a.z - b.z) ** 2);
     const K = LIGHT;
@@ -769,6 +773,7 @@ const section: CinemaSection = {
           sub: sub2,
         });
         W.beam.set({ from: v === 2 ? kpos : kp, to: v === 2 ? ktgt : kt, radius: lerp(5.8, 1.6, spot), amt: 0.02 + 0.03 * spot, time: t });
+        W.breachBeam.set({ from: V3(BREACH_X, 1.6, -11), to: V3(BREACH_X * 0.5, 0, 1.5), radius: 3.2, color: 0xbcd2ff, amt: 0.09 * open * (v === 2 ? 1 - 0.7 * seg(t, T.hard6 - 0.5, T.hard6) : 1), time: t });
         break;
       }
     }
@@ -822,6 +827,15 @@ const section: CinemaSection = {
       const side = (x: number, d: number) => (x > cin.W * 0.62 ? -d : d);
       if (q.visible) callout(c, q.x, q.y, 34, q.x + side(q.x, P ? 120 : 150), q.y - (P ? 180 : 120), CHORUS.threat.queen, CHORUS.threat.queenSub, a, HUD.red, k);
       if (b.visible) callout(c, b.x, b.y, 22, b.x + side(b.x, P ? 90 : 110), b.y - (P ? 110 : 90), CHORUS.threat.attacker, '', a * 0.85, HUD.red, k * 0.85);
+    }
+    if (T.v === 0 && sp.shot === 'vault') {
+      // the hairline crack in the test's wall (verse 1 is next: they find it)
+      const a = seg(t, T.hard6 + 0.25, T.hard6 + 0.45);
+      const w = world.vault.crack;
+      if (w.visible && a > 0) {
+        const q = cin.project(w.localToWorld(new THREE.Vector3(0.4, 1.4, 0)));
+        if (q.visible) callout(c, q.x, q.y, 26, q.x + (q.x > cin.W * 0.6 ? -150 : 150), q.y + (P ? 160 : 110), CHORUS.crack, '', a, HUD.bone, P ? 1.9 : 1.7);
+      }
     }
     if (T.v === 2 && sp.shot === 'vault') {
       // the chess rule, tagged on the new queen

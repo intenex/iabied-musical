@@ -153,14 +153,15 @@ export class Swarm {
         if (t > o.breach) {
           // through the hole: nearest first, stretched into light, fanning into the dark
           const dist = Math.abs(lane - BREACH_X) + (depth - farZ);
-          const go = t - o.breach - dist * 0.12;
+          const go = t - o.breach - dist * 0.07;
           if (go > 0) {
             const funnel = V2(BREACH_X + (lane - BREACH_X) * 0.25, farZ - 0.4);
             const out = V2(BREACH_X + (lane - BREACH_X) * 2.2 + (pawnSeed(i, 9) - 0.5) * 6, farZ - 14);
             const a = smooth(clamp01(go / 0.3));
-            const b = clamp01((go - 0.25) / 1.3);
+            const b = clamp01((go - 0.2) / 1.0);
             p = p.clone().lerp(funnel, a).lerp(out, b * b * 0.9 + b * 0.1);
-            s.stream = clamp01(go * 3) * (1 - 0.6 * b);
+            s.stream = clamp01(go * 3) * (1 - 0.4 * b);
+            s.glow += 1.2 * s.stream;
             s.stretch = 1 + 1.4 * s.stream;
             s.sx = 0;
             s.sz = -1;
