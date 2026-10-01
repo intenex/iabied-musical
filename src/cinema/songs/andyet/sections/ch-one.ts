@@ -52,6 +52,8 @@ const SLAM2_FLIP_AFTER = 0.2;
 const SLAM3_FLIP_AFTER = 0.2;
 /** slam heights (metres above the card) */
 const SLAM = { hover: 0.22, rise: 0.4, wind: 0.32, drop: 0.07, hold: 0.15, lift: 0.9 };
+/** the first slam (the opener, close): the stamp hovers low over the pile so the wind-up stays in frame */
+const SLAM1 = { hover: 0.1, rise: 0.2, wind: 0.34, drop: 0.06, hold: 0.15, lift: 0.9 };
 /** echo stamps: smaller, quicker */
 const ECHO = { hover: 0.14, rise: 0.22, wind: 0.18, drop: 0.05, hold: 0.12, lift: 0.5, size: 0.42 };
 /** camera kick on a slam (metres) and handheld shake */
@@ -260,11 +262,11 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const P = ctx.cin.portrait;
   if (id === 'windup' || id === 'slam1') {
     const target = bac.pos.clone().setY(GT.topY + 0.02);
-    const sl = slamMotion(t, T.ay1, SLAM);
+    const sl = slamMotion(t, T.ay1, SLAM1);
     stampAt(C, target, sl, t);
     const u = smooth(seg(t, T.start, T.ay1));
-    const pos = target.clone().add(V(lerp(0.42, 0.34, u), lerp(0.62, 0.52, u), lerp(1.05, 0.9, u)));
-    const tgt = target.clone().add(V(0.02, lerp(0.2, 0.1, u), 0));
+    const pos = target.clone().add(V(lerp(0.46, 0.38, u), lerp(0.6, 0.5, u), lerp(1.15, 1.0, u)));
+    const tgt = target.clone().add(V(0.02, lerp(0.22, 0.12, u), 0));
     // a small aperture: the ape piece sits close in front, and big defocus with few samples ghosts
     cam(ctx, P ? pos.add(V(0, 0.25, 0.45)) : pos, tgt, 38, 0.004, sl.kick, sl.shake, t);
   } else if (id === 'row') {

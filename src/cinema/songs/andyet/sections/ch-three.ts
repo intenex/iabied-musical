@@ -60,6 +60,8 @@ const AI_GROW = [0.55, 0.68, 0.8, 0.92];
 const PLAYER_SCALE = 1.93;
 /** the human masks lower in over this long from "gods" */
 const HUMANS_IN = 0.9;
+/** portrait: the god whose mask (and human mask beside it) fills the swap shot */
+const SWAP_PAIR: GodId = 'whale';
 /** the cut to the player comes this long after "laugh" */
 const PLAYER_AFTER_LAUGH = 0.42;
 /** the pieces on NOW (E's offsets, so the bridge cuts in cleanly) */
@@ -259,7 +261,14 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     const u = smooth(seg(t, sp.t0, sp.t1));
     const pos = V(lerp(0.35, 0.15, u), lerp(0.55, 0.62, u), lerp(1.2, 0.85, u));
     const tgt = V(lerp(0.4, 0.0, u), lerp(2.55, 2.75, u), -5.0);
-    cam(ctx, P ? pos.add(V(0, 0, 0.6)) : pos, tgt, P ? 46 : 34, 0.02, 0, t);
+    if (P) {
+      // portrait: close on one god's mask with its human mask lowering in beside it
+      const hm = C.rig.gt.human(SWAP_PAIR).pos;
+      const gm = C.rig.gt.mask(SWAP_PAIR).pos;
+      const mid = hm.clone().lerp(gm, 0.42);
+      const back = mid.clone().setY(0).normalize();
+      cam(ctx, mid.clone().addScaledVector(back, -6.2).setY(mid.y - 1.1 + 0.15 * u), mid.clone().setY(mid.y - 0.15), 30, 0.02, 0, t);
+    } else cam(ctx, pos, tgt, 34, 0.02, 0, t);
   } else if (id === 'player') {
     // the new player at the table, across the board; it lifts its head on "machine's"
     const u = smooth(seg(t, sp.t0, sp.t1));
@@ -276,8 +285,9 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     blueStamp(C, at, flips[active], t);
     // the frame drifts toward the card being played (sideways along the spread)
     const sx = (k: number) => CARD_AT[keys[k]][1];
-    const follow = lerp(lerp(sx(0), sx(1), smooth(seg(t, flips[0] + 0.3, slapT[1] - 0.1))), sx(2), smooth(seg(t, flips[1] + 0.3, slapT[2] - 0.1)));
-    const fx = P ? follow : follow * 0.55;
+    // (slow, eased drifts: the second has under half a second between the flip and the next slap)
+    const follow = lerp(lerp(sx(0), sx(1), smooth(seg(t, flips[0] + 0.2, slapT[1]))), sx(2), smooth(seg(t, flips[1] + 0.05, slapT[2] + 0.25)));
+    const fx = P ? follow * 0.75 : follow * 0.5;
     // (the cards sit mid-frame, NOW and the AI piece at the top, the lyric over empty board below)
     const pos = C.now.clone().addScaledVector(toP, 1.5).addScaledVector(sideP, fx).setY(GT.topY + 0.98);
     const tgt = C.now.clone().addScaledVector(toP, 0.68).addScaledVector(sideP, fx * 0.9).setY(GT.topY + 0.02);
