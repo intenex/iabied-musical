@@ -36,6 +36,13 @@ const video: CinemaVideoDef = {
     const LEAD = 0.12;
     const secs = clock.score.sections;
     const i = secs.indexOf(clock.section);
+    // the storyteller's intro keeps the screen through the guitar bars before
+    // the boy-bird sings (its title card holds on "correct"); v1 takes over
+    // just ahead of its first word
+    if (clock.section.id === 'v1') {
+      const first = clock.linesIn('v1')[0];
+      if (first && clock.t < first.t0 - LEAD) return 'intro';
+    }
     const next = secs[i + 1];
     if (next) {
       const first = clock.linesIn(next.id)[0];
