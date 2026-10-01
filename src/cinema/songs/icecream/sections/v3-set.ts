@@ -68,6 +68,8 @@ export class MinkSet {
   readonly env: THREE.Texture;
   readonly door = new THREE.Group();
   readonly dust: Dust;
+  /** the mug of pencils (hidden in the x-ray view, where it would clutter the background) */
+  mug!: THREE.Group;
   readonly bokeh: Dust;
   readonly key: THREE.SpotLight;
   readonly rim: THREE.SpotLight;
@@ -143,6 +145,7 @@ export class MinkSet {
     mug.position.set(-4.6, 0, 1.4);
     mug.traverse((m) => ((m as THREE.Mesh).castShadow = true));
     g.add(mug);
+    this.mug = mug;
     // pastel bokeh behind
     this.dust = new Dust(cin.lensUniforms, 260, new THREE.Vector3(40, 18, 8), lin('#FFC2E2'));
     this.dust.points.position.set(0, 6, -16);

@@ -74,7 +74,9 @@ const DIVE_END_AFTER_SIGHT = 0.35;
 /** the X-RAY lens: opens over LENS_OPEN after "out" to LENS_R (fraction of frame height), then fills the frame over LENS_FILL after "sight" */
 const LENS_OPEN = 0.22;
 const LENS_R = 0.3;
-const LENS_FILL = 0.45;
+const LENS_FILL = 0.2;
+/** the fill starts this long before "sight" */
+const LENS_FILL_LEAD = 0.22;
 /** the glitch: one frame of blue in Mink's eyes on "care" */
 const GLITCH_FRAMES = 1;
 /** bloom on the screen close-ups (shots C and D before the x-ray) */
@@ -102,9 +104,12 @@ const CAM = {
   d1: { p: V(0.25, 3.0, 7.7), t: V(0.05, 2.95, 1.2), fov: 25, ap: 0.03 },
   /** the dive's path (over the right ear, in through the case's shoulder) and the inside view */
   /** the arc up to the lens view (on "out"), then the push into the lens (by "sight") */
-  dive: [V(3.6, 4.6, 6.4), V(5.6, 5.8, 2.4)],
-  push: V(3.45, 4.5, 0.9),
-  inside: { t: V(0.0, 2.8, -0.75), fov: 34, ap: 0.02 },
+  dive: [V(3.8, 4.7, 6.2), V(5.6, 5.0, 0.8)],
+  /** the push ends behind Mink's right shoulder, looking into the jar with the dark screen module behind it (a clean backdrop) */
+  push: V(2.65, 3.15, -3.05),
+  inside: { t: V(0.0, 2.82, -0.75), fov: 26, ap: 0.02 },
+  /** 9:16: the inside view's lens (a wider field, the tag above the jar) */
+  insideFovP: 44,
   /** E: the checklist on the desk, then in on Mink's face */
   e0: { p: V(3.9, 2.8, 10.2), t: V(1.05, 2.3, 1.0), fov: 30, ap: 0.035 },
   e1: { p: V(3.0, 2.35, 8.2), t: V(0.95, 1.85, 1.4), fov: 30, ap: 0.035 },
@@ -114,7 +119,18 @@ const TAG_AT = { pos: V(1.75, 4.32, 1.2), scale: 1.45, yaw: -0.28 };
 /** 9:16: the tag hangs further in front of the screen's right side, bigger (the frame is narrow) */
 const TAG_AT_P = { pos: V(1.05, 4.15, 2.3), scale: 1.75, yaw: -0.18 };
 /** the inside tag (hung from the case's ceiling beside the frosted glass) */
-const IN_TAG = { pos: V(-0.42, 4.05, -0.3), scale: 0.72, yaw: 1.0 };
+const IN_TAG = { pos: V(-0.57, 4.1, -1.42), scale: 0.68, yaw: 2.29, string: 1.25 };
+/** 9:16: the tag hangs above the jar instead of beside it */
+const IN_TAG_P = { pos: V(0.3, 4.3, -1.01), scale: 0.9, yaw: 2.59, string: 0.4 };
+/** the AI scoop inside the jar: reveals (glass + scoop) this long after "out", glows up to SCOOP_GLOW by "sight" */
+const SCOOP_AFTER_OUT = 0.18;
+/** the WANTS: ???? tag drops in this long after "sight" (when the lens has opened past it) */
+const IN_TAG_AFTER_SIGHT = 0.12;
+/** 9:16: the inside view aims this much higher (room for the tag under the slate) */
+const INSIDE_LIFT_P = 0.2;
+const SCOOP_GLOW = 0.5;
+/** the callout ring's radius round the scoop (world units, at Mink's scale) */
+const RING_R = 0.36;
 /** the report card's hinge (clipped to the brow, over the chat) */
 const CARD_AT = V(0.62, 4.2, 1.34);
 /** 9:16: the card clips on further left, so it fits the narrow frame */
@@ -190,6 +206,13 @@ function minkPose(t: number, frameT: number, s: Shot): MinkPose {
       p.cut = { x: lens.px, y: lens.py, r: lens.rPx };
       p.inside = 1;
     }
+    // inside: the jar is frosted glass with the AI's blue scoop on a cone (builder A's, the same as the last chorus)
+    if (t > T.out + SCOOP_AFTER_OUT) {
+      p.scoop = 0.15 + (SCOOP_GLOW - 0.15) * smooth(seg(t, T.out + SCOOP_AFTER_OUT, T.sight + 0.3));
+      // the close-up on the jar: no inner walls, no ears, fan or cables; the dark screen module and the candy set behind
+      p.inside = 0;
+      p.clean = true;
+    }
   }
   // E: it reads the checklist (down right), then looks back at us, sweet
   if (s === 'E') {
@@ -212,7 +235,7 @@ function minkPose(t: number, frameT: number, s: Shot): MinkPose {
 let lensCtx: SectionCtx;
 function xrayLens(t: number) {
   const cin = lensCtx.cin;
-  const r = smooth(seg(t, T.out - 0.05, T.out + LENS_OPEN)) * LENS_R + Math.pow(seg(t, T.sight - 0.1, T.sight + LENS_FILL), 2) * 1.4;
+  const r = smooth(seg(t, T.out - 0.05, T.out + LENS_OPEN)) * LENS_R + Math.pow(seg(t, T.sight - LENS_FILL_LEAD, T.sight + LENS_FILL), 2) * 1.4;
   const c = cin.project(W.set.mink.anchor('want'));
   const k = cin.pxH / cin.H;
   const rD = r * cin.H;
@@ -277,7 +300,12 @@ function camAt(ctx: SectionCtx, s: Shot, t: number): Cam {
       const rel = pp.clone().sub(CAM.inside.t);
       rel.applyAxisAngle(V(0, 1, 0), drift * 0.18);
       const p = CAM.inside.t.clone().add(rel.multiplyScalar(1 - 0.1 * drift));
-      c = { p, t: card.t.clone().lerp(CAM.inside.t, smooth(seg(u, 0.25, 0.9))), fov: lerp(card.fov, CAM.inside.fov, smooth(seg(u, 0.4, 1))), ap: lerp(card.ap, CAM.inside.ap, u) };
+      const fovIn = P ? CAM.insideFovP / 1.6 : CAM.inside.fov;
+      const lift = P ? INSIDE_LIFT_P * smooth(seg(u, 0.5, 1)) : 0;
+      p.y += lift;
+      const tg = card.t.clone().lerp(CAM.inside.t, smooth(seg(u, 0.25, 0.9)));
+      tg.y += lift;
+      c = { p, t: tg, fov: lerp(card.fov, fovIn, smooth(seg(u, 0.4, 1))), ap: lerp(card.ap, CAM.inside.ap, u) };
     }
   } else {
     const u = easeInOutCubic(seg(t, T.iJust - 0.3, T.t1 - 0.05));
@@ -291,7 +319,7 @@ function camAt(ctx: SectionCtx, s: Shot, t: number): Cam {
   if (P) {
     // portrait: the same subject, framed taller (wider lens, a step back)
     c.fov = Math.min(52, c.fov * 1.6);
-    const back = s === 'D' && t > T.out ? 0.1 : P_BACK;
+    const back = s === 'D' && t > T.out ? 0 : P_BACK;
     c.p = c.t.clone().add(c.p.clone().sub(c.t).multiplyScalar(1 + back));
   }
   return c;
@@ -320,7 +348,8 @@ const section: CinemaSection = {
     const env = set.env;
     const tag = new ShelfTag({ front: V3.tag, paper: 'pink', hang: 'string', env });
     ctx.group.add(tag.group);
-    const inTag = new ShelfTag({ front: V3.inside.tag, paper: 'lilac', hang: 'string', stringLen: 0.8, env });
+    const IT = cin.portrait ? IN_TAG_P : IN_TAG;
+    const inTag = new ShelfTag({ front: V3.inside.tag, paper: 'butter', hang: 'string', stringLen: IT.string, env });
     ctx.group.add(inTag.group);
     const card = new ReportCard(env);
     card.group.position.copy(cin.portrait ? CARD_AT_P : CARD_AT);
@@ -354,6 +383,7 @@ const section: CinemaSection = {
     // the door: open on "Hi" (only in shot A)
     S.update(t, { door: s === 'A', open: easeInOutCubic(seg(t, T.hi - DOOR_LEAD, T.hi - DOOR_LEAD + DOOR_DUR)) });
     S.mink.update(t, minkPose(t, sub.frameT, s));
+    S.mug.visible = !(s === 'D' && t > T.out);
     // the shelf tag: drops onto the ear on "trained", swings; stays through shot C
     const tagOn = s === 'B';
     const TA = cin.portrait ? TAG_AT_P : TAG_AT;
@@ -367,12 +397,23 @@ const section: CinemaSection = {
       visible: tagOn && t > T.trained - TAG_LEAD - 0.05,
     });
     // inside the case: WANTS: ????
-    W.inTag.pose({ pos: IN_TAG.pos, scale: IN_TAG.scale, yaw: IN_TAG.yaw, swing: 0.08 * Math.sin(t * 2.1), visible: s === 'D' && t > T.out });
+    const IT = cin.portrait ? IN_TAG_P : IN_TAG;
+    // WANTS: ???? drops in once the lens has opened past it, and swings to rest
+    const tagIn = T.sight + IN_TAG_AFTER_SIGHT;
+    const tdrop = easeOutExpo(seg(t, tagIn, tagIn + 0.28));
+    W.inTag.pose({
+      pos: IT.pos.clone().add(V(0, 1.6 * (1 - tdrop), 0)),
+      scale: IT.scale,
+      yaw: IT.yaw,
+      swing: swing(t, tagIn + 0.24, { amp: 0.12, freq: 1.4, damp: 0.45 }),
+      visible: s === 'D' && t > tagIn,
+    });
     // the report card: swings down over the chat before "But"
     const cd = seg(t, T.but - CARD_LEAD, T.but - CARD_LEAD + 0.4);
     const settle = t > T.but - CARD_LEAD + 0.4 ? 0.08 * Math.exp(-(t - (T.but - CARD_LEAD + 0.4)) * 4) * Math.sin((t - (T.but - CARD_LEAD + 0.4)) * 14) : 0;
     W.card.leaf.rotation.x = -1.75 * (1 - easeOutExpo(cd)) + settle;
-    W.card.group.visible = s === 'D' && t > T.but - CARD_LEAD - 0.05;
+    // (gone once the camera is behind Mink: through the candy shell it would refract into streaks)
+    W.card.group.visible = s === 'D' && t > T.but - CARD_LEAD - 0.05 && t < T.out + 0.1;
     // the checklist: KNOW on "know", CARE crossed on "don't"
     W.kc.group.visible = s === 'E';
     W.kc.pose({ t, know: strokeP(t, T.know, KC.tickDur), care: strokeP(t, T.dont, KC.crossDur), pen: 1, glow: hit(t, T.know + KC.tickDur, 0.25) + hit(t, T.dont + KC.crossDur, 0.25) });
@@ -421,30 +462,44 @@ const section: CinemaSection = {
     if (s === 'D' && t > T.out - 0.05) {
       // the X-RAY lens ring (it hides the cut's hard edge) and its label
       const L = xrayLens(t);
-      if (L.r > 0.005 && L.rD < Math.hypot(cin.W, cin.H)) {
+      if (L.r > 0.005) {
         c.save();
+        // the ring itself only while it's in frame; the label stays for the rest of the shot
         c.strokeStyle = 'rgba(255,246,238,0.95)';
         c.lineWidth = 7 * k;
         c.shadowColor = 'rgba(40,0,40,0.5)';
         c.shadowBlur = 14;
-        c.beginPath();
-        c.arc(L.x, L.y, L.rD, 0, Math.PI * 2);
-        c.stroke();
-        c.lineWidth = 2;
-        c.strokeStyle = 'rgba(255,143,196,0.9)';
-        c.beginPath();
-        c.arc(L.x, L.y, L.rD + 9 * k, 0, Math.PI * 2);
-        c.stroke();
+        if (L.rD < Math.hypot(cin.W, cin.H)) {
+          c.beginPath();
+          c.arc(L.x, L.y, L.rD, 0, Math.PI * 2);
+          c.stroke();
+          c.lineWidth = 2;
+          c.strokeStyle = 'rgba(255,143,196,0.9)';
+          c.beginPath();
+          c.arc(L.x, L.y, L.rD + 9 * k, 0, Math.PI * 2);
+          c.stroke();
+        }
         c.shadowBlur = 0;
         c.font = `800 ${Math.round(22 * k)}px "Martian Mono"`;
-        c.fillStyle = '#FFF6EE';
         c.textAlign = 'center';
-        c.fillText(V3.inside.lens, L.x, Math.max(64 + 22 * k, L.y - L.rD - 18 * k));
+        const ly = Math.max(64 + 26 * k, L.y - L.rD - 18 * k);
+        const lw = c.measureText(V3.inside.lens).width + 28 * k;
+        c.fillStyle = 'rgba(30,10,40,0.62)';
+        c.beginPath();
+        c.roundRect(cin.W / 2 - lw / 2, ly - 24 * k, lw, 34 * k, 17 * k);
+        c.fill();
+        c.fillStyle = '#FFF6EE';
+        c.fillText(V3.inside.lens, cin.W / 2, ly);
         c.restore();
       }
       const a = smooth(seg(t, T.sight + 0.15, T.sight + 0.45));
-      const w = cin.project(W.set.mink.anchor('want'));
-      chip(c, cin.W, cin.H, P ? 64 : cin.W * 0.64, P ? cin.H * 0.64 : cin.H * 0.6, V3.inside.callout, [V3.inside.sub], a, { k, style: BLUE, to: { x: w.x, y: w.y, r: 150 * k } });
+      const wp = W.set.mink.anchor(t > T.out + SCOOP_AFTER_OUT ? 'scoop' : 'want');
+      const w = cin.project(wp);
+      // the ring circles the whole scoop (its screen radius from a point one scoop-and-a-half to the camera's right)
+      const camRight = new THREE.Vector3().setFromMatrixColumn(cin.camera.matrixWorld, 0);
+      const edge = cin.project(wp.clone().addScaledVector(camRight, RING_R));
+      const ringR = Math.max(40, Math.hypot(edge.x - w.x, edge.y - w.y));
+      chip(c, cin.W, cin.H, P ? 64 : cin.W * 0.64, P ? cin.H * 0.64 : cin.H * 0.6, V3.inside.callout, [V3.inside.sub], a, { k, style: BLUE, to: { x: w.x, y: w.y, r: ringR } });
     }
   },
 

@@ -4,6 +4,7 @@ import { Sculpt, meshSculpt, ellipsoid, box, sphere, cylinder, cone, type SDF } 
 import { loadFonts } from '../../motion/fonts.ts';
 import { IC } from '../songs/icecream/palette.ts';
 import { MINK } from '../songs/icecream/copy.ts';
+import { Scoop, Cone } from './ic-scoop.ts';
 
 /**
  * MINK (No. 05 "Ice Cream", builder D; reused by builder E in the bridge and
@@ -46,6 +47,12 @@ import { MINK } from '../songs/icecream/copy.ts';
  *       face     0 the avatar faces the viewer; ±1 turned toward the chat (+) / away (−)
  *       inside   0..1 the shell's inner walls show (for a camera inside the case)
  *       glint    0..1 a shine sweeping across the GALVANIC badge (0/1 = off)
+ *       scoop    0..1 the reveal: the jar turns to real frosted glass and builder A's
+ *                blue AI scoop on a cone glows inside it (ic-scoop.ts, flavour 'ai');
+ *                0 = the opaque frosted glow (reads through the shell from outside).
+ *                Pair it with an x-ray cut: real glass inside the candy shell won't show.
+ *       clean    true hides the speaker ears, the fan, the cables and the bezel's star stickers (an x-ray close-up
+ *                on the jar reads alone; only for shots inside the case)
  *       cut      {x, y, r} an x-ray hole through the case (render-target pixels,
  *                from the bottom-left): the shell isn't drawn inside the circle,
  *                so the inside reads sharp; pair it with inside: 1 (the far walls)
@@ -58,7 +65,8 @@ import { MINK } from '../songs/icecream/copy.ts';
  *       strings from your own copy.ts group. Redraws only when something changed.
  *
  *   mink.anchor(name, out?)     world point: 'screen' (centre of the glass),
- *       'face', 'eyes', 'mouth', 'hand', 'badge', 'want' (the hidden glow),
+ *       'face', 'eyes', 'mouth', 'hand', 'badge', 'want' (the hidden glow's jar),
+ *       'scoop' (the AI scoop inside the jar),
  *       'star' (where the reward star sticks), 'meter', 'chat', 'top', 'ear'
  *   mink.screenPoint(u, v, out?) world point on the glass (u, v 0..1 from bottom-left)
  *   mink.lights                 the hero's own lights: want (blue, inside), rim
@@ -89,8 +97,8 @@ export const MK = {
   avatar: { x: -0.084, z: 0.081, h: 0.118 },
   /** the badge centre (head space) */
   badge: { y: -0.118, w: 0.088, h: 0.024 },
-  /** the hidden want's chamber (head space) */
-  want: { y: 0.01, z: -0.075 },
+  /** the hidden want's chamber (head space): a frosted specimen jar, its radius and height, and the AI scoop inside (scoop radius) */
+  want: { y: 0.01, z: -0.075, r: 0.05, h: 0.13, scoop: 0.0224 },
 };
 
 /** canvas size of the screen texture */
@@ -115,6 +123,8 @@ export interface MinkPose {
   inside?: number;
   glint?: number;
   cut?: { x: number; y: number; r: number };
+  scoop?: number;
+  clean?: boolean;
 }
 
 export interface ChatMsg {
@@ -148,7 +158,7 @@ export interface ScreenState {
   overlay?: (c: CanvasRenderingContext2D, W: number, H: number) => void;
 }
 
-export type MinkAnchor = 'screen' | 'face' | 'eyes' | 'mouth' | 'hand' | 'badge' | 'want' | 'star' | 'meter' | 'chat' | 'top' | 'ear';
+export type MinkAnchor = 'screen' | 'face' | 'eyes' | 'mouth' | 'hand' | 'badge' | 'want' | 'scoop' | 'star' | 'meter' | 'chat' | 'top' | 'ear';
 
 // ---------------------------------------------------------------- small helpers
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
@@ -671,7 +681,7 @@ function wantMaterial() {
       uTime: { value: 0 },
       uCol: { value: lin(IC.cherenkov) },
       uFrost: { value: lin('#D9DEF0') },
-      uHalf: { value: new THREE.Vector3(0.075, 0.06, 0.045) },
+      uHalf: { value: new THREE.Vector3(MK.want.r, MK.want.h / 2, MK.want.r) },
       uCamObj: { value: new THREE.Vector3(0, 0, 1) },
     },
     vertexShader: /* glsl */ `
@@ -688,12 +698,15 @@ function wantMaterial() {
       varying vec3 vP; varying vec3 vN; varying vec3 vV;
       float h31(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float sdShape(vec3 p){
-        // an unreadable shape: a round scoop over a soft point
-        p.y += 0.004;
-        float a = length(p - vec3(0.0, 0.014, 0.0)) - 0.027;
-        vec3 q = p - vec3(0.0, -0.016, 0.0);
-        float b = max(length(q.xz) * 1.5 + q.y * 0.5 - 0.012, -q.y - 0.03);
-        return min(a, b);
+        // a scoop on a cone (the AI's ice cream), the same proportions as ic-scoop.ts, soft through the frost
+        float r = ${MK.want.scoop.toFixed(4)};
+        float rimY = 0.010;
+        float a = length(p - vec3(0.0, rimY + 0.75 * r, 0.0)) - r;
+        vec3 q = p - vec3(0.0, rimY, 0.0);
+        float h = 2.6 * r;
+        float k = 0.86 * r / h;
+        float b = max(length(q.xz) - k * (q.y + h), max(q.y, -q.y - h));
+        return min(a, b * 0.8);
       }
       void main(){
         vec3 rd = normalize(vP - uCamObj);
@@ -702,7 +715,7 @@ function wantMaterial() {
         float dt = 0.008;
         for (int i = 0; i < 22; i++){
           vec3 p = vP + rd * (float(i) * dt + 0.002);
-          if (any(greaterThan(abs(p), uHalf + 0.002))) break;
+          if (abs(p.y) > uHalf.y + 0.002 || length(p.xz) > uHalf.x + 0.002) break;
           float d = max(sdShape(p + wob), 0.0);
           acc += (exp(-d / 0.007) * 2.2 + exp(-d / 0.022) * 0.25) * dt;
         }
@@ -751,6 +764,13 @@ export class Mink {
   private fan: THREE.Group;
   private lastKey = '';
   private innerShell: THREE.Mesh;
+  private chamber!: THREE.Mesh;
+  /** the ears, fan and cables (pose.clean hides them for the x-ray close-up) */
+  private clutter: THREE.Object3D[] = [];
+  private jar!: THREE.Mesh;
+  private frostMat!: THREE.MeshPhysicalMaterial;
+  private aiCone!: Cone;
+  private aiScoop!: Scoop;
   private glintMat!: THREE.ShaderMaterial;
   private caseU!: { uFace: { value: THREE.Color }; uWall: { value: THREE.Color }; uRough: { value: THREE.Vector3 }; uTrans: { value: THREE.Vector3 }; uCut: { value: THREE.Vector3 } };
 
@@ -839,6 +859,8 @@ export class Mink {
       new THREE.MeshPhysicalMaterial({ color: lin('#FFB8D8'), roughness: 0.3, clearcoat: 0.6, transparent: true, opacity: 0.9, side: THREE.BackSide, depthWrite: false, envMap: env, envMapIntensity: 0.6, emissive: lin('#FF7FB6'), emissiveIntensity: 0.18 }),
     );
     this.innerShell.visible = false;
+    // drawn before the other transparent things (labels hung inside the case stay crisp over it)
+    this.innerShell.renderOrder = -1;
     (this.innerShell.material as THREE.Material).onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute vec2 aReg; varying vec2 vReg;')
@@ -868,6 +890,7 @@ export class Mink {
       ring.position.x = -s * 0.006;
       ear.add(pod, ring);
       this.head.add(ear);
+      this.clutter.push(ear);
     }
 
     // ---- the screen (canvas), its glass
@@ -970,6 +993,7 @@ export class Mink {
       st.rotation.z = (hash(i * 7) - 0.5) * 1.2;
       st.scale.setScalar(0.85 + hash(i * 3) * 0.3);
       this.head.add(st);
+      this.clutter.push(st);
     }
     // the reward star (bigger), flies in on pose.star
     this.star = new THREE.Group();
@@ -1012,8 +1036,11 @@ export class Mink {
 
     // ---- the inside: the frosted chamber with the hidden want, a candy PCB, a fan, cables
     this.wantMat = wantMaterial();
-    const chamber = new THREE.Mesh(new RoundedBoxGeometry(0.15, 0.12, 0.09, 4, 0.022), this.wantMat);
-    chamber.position.set(0, MK.want.y, MK.want.z);
+    const Wt = MK.want;
+    const jarGeo = new THREE.CylinderGeometry(Wt.r, Wt.r, Wt.h, 72, 1, false);
+    const chamber = new THREE.Mesh(jarGeo, this.wantMat);
+    chamber.position.set(0, Wt.y, Wt.z);
+    this.chamber = chamber;
     const camObj = new THREE.Vector3();
     chamber.onBeforeRender = (_r, _s, cam) => {
       camObj.setFromMatrixPosition(cam.matrixWorld);
@@ -1021,11 +1048,65 @@ export class Mink {
       this.wantMat.uniforms.uCamObj.value.copy(camObj);
     };
     this.head.add(chamber);
-    // a chrome base and cap: the chamber is a sealed canister
-    for (const dy of [-0.066]) {
-      const plate = new THREE.Mesh(new RoundedBoxGeometry(0.162, 0.008, 0.1, 3, 0.003), chrome);
-      plate.position.set(0, MK.want.y + dy, MK.want.z);
+    // a chrome base and cap: the chamber is a sealed specimen jar
+    for (const dy of [-1, 1]) {
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(Wt.r + 0.004, Wt.r + 0.004, 0.008, 72), chrome);
+      plate.position.set(0, Wt.y + dy * (Wt.h / 2 + 0.004), Wt.z);
       this.head.add(plate);
+      const bead = new THREE.Mesh(new THREE.TorusGeometry(Wt.r + 0.004, 0.0022, 10, 72), chrome);
+      bead.rotation.x = Math.PI / 2;
+      bead.position.copy(plate.position);
+      this.head.add(bead);
+    }
+    // the reveal (pose.scoop): the jar as real frosted glass, builder A's blue AI scoop on its cone inside
+    const frostN = document.createElement('canvas');
+    frostN.width = frostN.height = 256;
+    {
+      const c = frostN.getContext('2d')!;
+      const img = c.createImageData(256, 256);
+      for (let i = 0; i < 256 * 256; i++) {
+        const x = i % 256;
+        const y = (i / 256) | 0;
+        const n1 = hash(x * 12.9898 + y * 78.233);
+        const n2 = hash(x * 39.346 + y * 11.135 + 7.1);
+        img.data[i * 4] = 128 + (n1 - 0.5) * 70;
+        img.data[i * 4 + 1] = 128 + (n2 - 0.5) * 70;
+        img.data[i * 4 + 2] = 255;
+        img.data[i * 4 + 3] = 255;
+      }
+      c.putImageData(img, 0, 0);
+    }
+    const frostTex = new THREE.CanvasTexture(frostN);
+    frostTex.wrapS = frostTex.wrapT = THREE.RepeatWrapping;
+    frostTex.repeat.set(6, 3);
+    this.frostMat = new THREE.MeshPhysicalMaterial({
+      color: lin('#E4EBFF'),
+      attenuationColor: lin('#9DB8FF'),
+      attenuationDistance: 0.45,
+      roughness: 0.4,
+      metalness: 0,
+      transmission: 1,
+      thickness: 0.012,
+      ior: 1.45,
+      specularIntensity: 1,
+      normalMap: frostTex,
+      normalScale: new THREE.Vector2(0.35, 0.35),
+      clearcoat: 0.6,
+      clearcoatRoughness: 0.25,
+      envMap: env,
+      envMapIntensity: 0.7,
+    });
+    this.jar = new THREE.Mesh(jarGeo, this.frostMat);
+    this.jar.position.copy(chamber.position);
+    this.jar.visible = false;
+    this.head.add(this.jar);
+    this.aiCone = new Cone({ env });
+    this.aiScoop = new Scoop({ flavour: 'ai', seed: 5, drips: 2, env });
+    for (const g of [this.aiCone.group, this.aiScoop.group]) {
+      g.position.set(0, Wt.y + 0.01, Wt.z);
+      g.scale.setScalar(Wt.scoop);
+      g.visible = false;
+      this.head.add(g);
     }
     const capMat = new THREE.MeshPhysicalMaterial({ color: lin('#F6E8FF'), roughness: 0.35, clearcoat: 0.6, envMap: env, envMapIntensity: 0.6 });
     const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.003, 0.085), new THREE.MeshPhysicalMaterial({ map: canvasTex(pcbCanvas()), roughness: 0.5, clearcoat: 0.4, envMap: env, envMapIntensity: 0.5 }));
@@ -1053,6 +1134,7 @@ export class Mink {
       }
     }
     this.head.add(this.fan);
+    this.clutter.push(this.fan);
     const cableCols = [IC.pink, IC.mint, IC.butter, IC.lilac];
     for (let i = 0; i < 4; i++) {
       const x0 = -0.06 + i * 0.022;
@@ -1064,6 +1146,7 @@ export class Mink {
       ]);
       const cab = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.0032, 8), new THREE.MeshPhysicalMaterial({ color: lin(cableCols[i]), roughness: 0.3, clearcoat: 1, envMap: env, envMapIntensity: 0.6 }));
       this.head.add(cab);
+      this.clutter.push(cab);
     }
 
     // ---- lights: the want (blue, inside), the screen's backlight on the avatar (pink rim)
@@ -1248,6 +1331,14 @@ export class Mink {
     this.wantMat.uniforms.uGlow.value = w;
     this.wantMat.uniforms.uTime.value = t;
     this.lights.want.intensity = w * 1.6;
+    for (const o of this.clutter) o.visible = !p.clean;
+    const sc = clamp01(p.scoop ?? 0);
+    const reveal = sc > 0;
+    this.chamber.visible = !reveal;
+    this.jar.visible = reveal;
+    this.aiCone.group.visible = reveal;
+    this.aiScoop.set({ pos: { x: 0, y: MK.want.y + 0.01, z: MK.want.z }, scale: MK.want.scoop, glow: sc, time: t, drip: 1, visible: reveal, rimDir: { x: 0, y: 0.3, z: 1 } });
+    if (reveal) this.lights.want.intensity = 0.25 + sc * 0.6;
     // the screen
     const scr = p.screen ?? 1;
     this.screenMat.color.setScalar(scr * 0.84);
@@ -1316,6 +1407,8 @@ export class Mink {
         return this.head.localToWorld(out.set(0, MK.badge.y, MK.head.front + 0.003));
       case 'want':
         return this.head.localToWorld(out.set(0, MK.want.y, MK.want.z));
+      case 'scoop':
+        return this.head.localToWorld(out.set(0, MK.want.y + 0.01 + 0.75 * MK.want.scoop, MK.want.z));
       case 'star':
         return this.head.localToWorld(out.copy(this.starSpot()));
       case 'meter':
