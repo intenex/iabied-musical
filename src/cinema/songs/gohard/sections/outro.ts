@@ -342,7 +342,7 @@ const section: CinemaSection = {
       glow: 1,
       cam: cin.camera.position,
     });
-    // the board stays where the intro left it (the queen safe on h4)
+    // the board stays where the intro left it (the queen safe)
     S.game.pose(30);
     S.game.board?.set({ time: t });
     // ---- the Student: on the right from the two-shot on; laughs; shrugs on "Aight."

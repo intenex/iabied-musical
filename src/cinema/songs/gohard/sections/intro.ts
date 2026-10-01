@@ -68,6 +68,9 @@ const TAP_AT = new THREE.Vector3(-0.12, 0.27, 0.012);
 /** the queen snap: the arm plunges at "Watch" + SNAP_AT, carries for SNAP_CARRY */
 const SNAP_AT = -0.02;
 const SNAP_CARRY = 0.3;
+/** where the queen is snapped to (back down its file, out of the knight's reach; a sideways sweep in this view) and the square it passes over */
+const SAFE_SQ = 'd1';
+const SAFE_MID = 'd2';
 /** the arm's folded rest pose (machine-local fingertips) */
 const ARM_REST = { x: 0.33, y: 0.9, z: -0.02 };
 /** grade */
@@ -219,9 +222,9 @@ function armAt(t: number) {
     [s0 - 0.12, hover, 0],
     [s0 + 0.05, m.boardLocal('d4', 0.05), 0],
     [s0 + 0.09, m.boardLocal('d4', 0.05), 1],
-    [s0 + 0.09 + SNAP_CARRY * 0.6, m.boardLocal('f4', 0.09), 1],
-    [s0 + 0.09 + SNAP_CARRY, m.boardLocal('h4', 0.05), 1],
-    [s0 + 0.2 + SNAP_CARRY, m.boardLocal('h4', 0.05), 0],
+    [s0 + 0.09 + SNAP_CARRY * 0.6, m.boardLocal(SAFE_MID, 0.09), 1],
+    [s0 + 0.09 + SNAP_CARRY, m.boardLocal(SAFE_SQ, 0.05), 1],
+    [s0 + 0.2 + SNAP_CARRY, m.boardLocal(SAFE_SQ, 0.05), 0],
     [s0 + 0.85 + SNAP_CARRY, hover, 0],
   ];
   for (const keys of [keys1, keys2]) {
@@ -305,7 +308,7 @@ const section: CinemaSection = {
     W.game.setMoves([
       { from: 'h2', to: 'h3', t: m1, dur: 0.45, style: 'hop' },
       { from: 'e7', to: 'c6', t: T.nah + KNIGHT_AFTER, dur: KNIGHT_DUR, style: 'slide' },
-      { from: 'd4', to: 'h4', t: s0 + 0.09 + SNAP_CARRY, dur: SNAP_CARRY, style: 'slide' },
+      { from: 'd4', to: SAFE_SQ, t: s0 + 0.09 + SNAP_CARRY, dur: SNAP_CARRY, style: 'slide' },
     ]);
     // the arrow lives in the intro's own group (the board is shared with the outro), riding the board's transform
     arrow = new ChessArrow(new THREE.Color(0xd8241b), { width: 0.16, glow: 1.4 });
@@ -510,7 +513,7 @@ const section: CinemaSection = {
       const thr = smooth(seg(t, T.nah + KNIGHT_AFTER + 0.05, T.nah + KNIGHT_AFTER + 0.35)) * (1 - smooth(seg(t, T.watch, T.watch + 0.12)));
       if (thr > 0.01) tag(cin, s.x, s.y - 20, s.x - (P ? 120 : 200), s.y - (P ? 210 : 170), INTRO.threat.label, '', thr, 'red', P ? 1.1 : 1);
       const sv = smooth(seg(t, T.watch + SNAP_AT + 0.09 + SNAP_CARRY + 0.05, T.watch + SNAP_AT + 0.09 + SNAP_CARRY + 0.35)) * (1 - smooth(seg(t, T.end - 0.3, T.end)));
-      if (sv > 0.01) tag(cin, s.x, s.y - 20, s.x - (P ? 140 : 230), s.y - (P ? 200 : 160), INTRO.threat.save, INTRO.threat.saveSub, sv, 'blue', P ? 1.1 : 1);
+      if (sv > 0.01) tag(cin, s.x, s.y - 20, s.x - (P ? 60 : 120), s.y - (P ? 260 : 220), INTRO.threat.save, INTRO.threat.saveSub, sv, 'blue', P ? 1.1 : 1);
       const hd = cin.project(W.student.headWorld());
       const sa = smooth(seg(t, T.nah - 0.1, T.nah + 0.3)) * (1 - smooth(seg(t, T.watch - 0.15, T.watch + 0.1)));
       if (hd.visible && sa > 0.01) tag(cin, hd.x, hd.y, hd.x + (P ? 60 : 150), hd.y + (P ? -120 : -40), INTRO.who.student.label, INTRO.who.student.sub, sa, 'cream', P ? 1.1 : 1);
