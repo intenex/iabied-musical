@@ -828,22 +828,28 @@ class JetFuelSet {
 }
 
 /**
- * The smart guess: a thick slab of raw bear fat (creamy white fat, a rosy layer
- * of meat underneath, sliced faces, soft rounded rind) on a cream plate; honey
- * drizzles over it in glossy amber ribbons that pool and run down the sides;
- * flaky salt crystals fall and settle on top.
+ * The smart guess, shot like food: an irregular slab of raw bear fat (creamy
+ * ivory with soft marbling, a thin streak of pink meat, a waxy sheen, rounded
+ * torn edges) on a cream plate. Honey (translucent golden amber, refractive)
+ * pours from a dipper in a thick ribbon, pools across the top and runs down the
+ * sides in drips with bulbs at their ends; flaky salt crystals fall and settle,
+ * catching the light.
  */
+const FAT_Y = -0.36;
+/** how far the honey pool spreads (its elliptical radius along x; z is 1/1.55 of it): it stays on the fat */
+const POOL_R = 0.235;
 class BearFatSet {
   readonly group = new THREE.Group();
-  private honeyStream: THREE.Mesh;
-  private honeyStreamMat: THREE.ShaderMaterial;
-  private sheet: THREE.Mesh;
-  private sheetMat: THREE.MeshPhysicalMaterial;
-  private sheetU = { uCover: { value: 0 }, uT: { value: 0 } };
+  private stream: THREE.Mesh;
+  private streamU = { uP: { value: 0 } };
+  private poolU = { uR: { value: 0 }, uThick: { value: 0.013 }, uT: { value: 0 } };
+  private pool: THREE.Mesh;
+  private drips: { mesh: THREE.Mesh; u: { uLen: { value: number } }; bulb: THREE.Mesh; curve: THREE.CatmullRomCurve3; r0: number; start: number; len: number }[] = [];
   private flakes: THREE.InstancedMesh;
+  private flakeAt: { x: number; z: number; y: number }[] = [];
   private dipper = new THREE.Group();
-  private slabTop = -0.2;
-  private readonly NF = 70;
+  private readonly NF = 64;
+  private sdf: SDF;
   private _m = new THREE.Matrix4();
   private _q = new THREE.Quaternion();
   private _e = new THREE.Euler();
@@ -856,104 +862,161 @@ class BearFatSet {
     );
     plate.position.y = -0.5;
     this.group.add(plate);
-    // the slab: sculpted (a sliced block with a soft, lumpy rind), meat layer baked into vertex colour
+    // ---- the slab: three soft lobes smoothly joined, flattened, a lumpy rind, a gently undulating top
     const S1 = new Sculpt();
-    const blk = (x: number, y: number, z: number) => {
-      // a rounded box 0.6 x 0.2 x 0.38, bulging rind on the back and sides
-      const qx = Math.abs(x) - 0.27;
-      const qy = Math.abs(y) - 0.07;
-      const qz = Math.abs(z) - 0.16;
-      const d = Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - 0.035;
-      const lump = 0.012 * (vnoise3(x * 9 + 2, y * 9, z * 9) - 0.5) * 2 + 0.005 * (vnoise3(x * 30, y * 30 + 4, z * 30) - 0.5);
-      // the cut face at the front is clean (a knife cut), the rest is lumpy
-      const cut = Math.max(0, Math.min(1, (z - 0.12) / 0.06));
-      return d + lump * (1 - cut);
+    const lobes: [V3, V3][] = [
+      [[-0.12, 0, 0.02], [0.2, 0.085, 0.17]],
+      [[0.1, 0.005, -0.03], [0.21, 0.09, 0.16]],
+      [[0.02, -0.01, 0.07], [0.16, 0.075, 0.13]],
+    ];
+    const base: SDF[] = lobes.map(([c, r]) => ellipsoid(c, r));
+    const flat = (x: number, y: number, z: number) => {
+      let d = 1e9;
+      for (const f of base) d = smin(d, f(x, y, z), 0.07);
+      // flatten the top a little (a slab, not a pillow) and the bottom where it sits
+      d = Math.max(d, y - (0.062 + 0.012 * Math.sin(x * 11 + 1.3) * Math.cos(z * 9)));
+      d = Math.max(d, -0.075 - y);
+      // torn, lumpy edges
+      const n = (vnoise3(x * 6 + 2, y * 6, z * 6) - 0.5) * 0.05 + (vnoise3(x * 18, y * 18 + 5, z * 18) - 0.5) * 0.012;
+      return d + n;
     };
-    const slabF: SDF = Object.assign(blk, { bb: [[-0.33, -0.13, -0.22], [0.33, 0.13, 0.22]] as [V3, V3] });
-    S1.add(slabF, 0, 0.01);
-    S1.bounds([-0.34, -0.14, -0.23], [0.34, 0.14, 0.23]);
-    const slabG = meshSculpt(S1, 0.0055, 1, { aoScale: 0.01 }).geometry;
+    this.sdf = Object.assign(flat, { bb: [[-0.36, -0.1, -0.24], [0.36, 0.1, 0.24]] as [V3, V3] });
+    S1.add(this.sdf, 0, 0.004);
+    S1.bounds([-0.37, -0.11, -0.25], [0.37, 0.11, 0.25]);
+    const slabG = meshSculpt(S1, 0.0045, 1, { aoScale: 0.01 }).geometry;
     {
-      const Pp = slabG.getAttribute('position') as THREE.BufferAttribute;
+      const P = slabG.getAttribute('position') as THREE.BufferAttribute;
       const A = slabG.getAttribute('ao') as THREE.BufferAttribute;
-      const C = new Float32Array(Pp.count * 3);
-      const fat = new THREE.Color('#FBF1E2');
-      const fat2 = new THREE.Color('#F3DFC4');
-      const meat = new THREE.Color('#B8434A');
-      const meat2 = new THREE.Color('#D9737A');
+      const C = new Float32Array(P.count * 3);
+      const ivory = new THREE.Color('#EBD9B4');
+      const cream = new THREE.Color('#FAF2E2');
+      const tallow = new THREE.Color('#D9BC8A');
+      const meat = new THREE.Color('#A8313F');
+      const meat2 = new THREE.Color('#D9606C');
       const c = new THREE.Color();
-      for (let i = 0; i < Pp.count; i++) {
-        const x = Pp.getX(i);
-        const y = Pp.getY(i);
-        const z = Pp.getZ(i);
-        const n = vnoise3(x * 14, y * 14, z * 14);
-        c.copy(fat).lerp(fat2, 0.4 * n);
-        // a rosy meat layer near the bottom, wavy; a thin streak of meat through the fat
-        const layer = -0.045 + 0.02 * Math.sin(x * 11 + z * 5) + 0.012 * (vnoise3(x * 20, 0, z * 20) - 0.5);
-        const m1 = 1 - smoothstep01((y - layer) / 0.012);
-        const streak = Math.exp(-Math.pow((y - (0.025 + 0.015 * Math.sin(x * 7))) / 0.006, 2)) * smoothstep01((vnoise3(x * 6, 1, z * 6) - 0.4) / 0.2);
-        c.lerp(meat.clone().lerp(meat2, n), Math.max(m1, streak * 0.8));
-        c.multiplyScalar(0.75 + 0.25 * (A ? A.getX(i) : 1));
+      for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i);
+        const y = P.getY(i);
+        const z = P.getZ(i);
+        // soft marbling: warped bands of whiter and more yellow fat
+        const w = vnoise3(x * 7 + vnoise3(x * 3, y * 3, z * 3) * 2.5, y * 16, z * 7);
+        const w2 = vnoise3(x * 22, y * 22 + 4, z * 22);
+        c.copy(ivory).lerp(cream, smoothstep01((w - 0.5) / 0.22)).lerp(tallow, 0.6 * smoothstep01((0.42 - w) / 0.2));
+        // fine marbling veins
+        c.lerp(tallow, 0.35 * smoothstep01((Math.abs(w2 - 0.5) < 0.04 ? 1 : 0)));
+        // a streak of pink meat through the side, wavy, thickening and thinning
+        const layer = -0.018 + 0.016 * Math.sin(x * 8 + z * 4) + 0.012 * (vnoise3(x * 12, 0, z * 12) - 0.5);
+        const th = 0.009 + 0.012 * vnoise3(x * 6, 3, z * 6);
+        const m = 1 - smoothstep01((Math.abs(y - layer) - th) / 0.005);
+        c.lerp(meat.clone().lerp(meat2, vnoise3(x * 30, y * 30, z * 30)), m * 0.9);
+        c.multiplyScalar(0.78 + 0.22 * (A ? A.getX(i) : 1));
         C[i * 3] = c.r;
         C[i * 3 + 1] = c.g;
         C[i * 3 + 2] = c.b;
       }
       slabG.setAttribute('color', new THREE.BufferAttribute(C, 3));
     }
-    const fatMat = phys({ vertexColors: true, roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.25, sheen: 0.7, sheenColor: new THREE.Color('#FFF6EA'), sheenRoughness: 0.35, envK: 0.8 });
+    const fatMat = phys({ vertexColors: true, roughness: 0.34, clearcoat: 0.55, clearcoatRoughness: 0.22, sheen: 0.8, sheenColor: new THREE.Color('#FFF3DC'), sheenRoughness: 0.35, emissive: new THREE.Color('#3A2410'), emissiveIntensity: 0.12, envK: 0.8 });
     const slab = new THREE.Mesh(slabG, fatMat);
-    slab.position.y = -0.36;
+    slab.position.y = FAT_Y;
     this.group.add(slab);
-    this.slabTop = -0.36 + 0.1;
-    // the honey: a skin a hair above the slab, revealed as drizzle ribbons that grow, pool and drip
-    const sheetG = slabG.clone();
-    {
-      const Pp = sheetG.getAttribute('position') as THREE.BufferAttribute;
-      const N = sheetG.getAttribute('normal') as THREE.BufferAttribute;
-      for (let i = 0; i < Pp.count; i++) Pp.setXYZ(i, Pp.getX(i) + N.getX(i) * 0.005, Pp.getY(i) + N.getY(i) * 0.005, Pp.getZ(i) + N.getZ(i) * 0.005);
+    // ---- honey (one material for the pool, drips, ribbon and the dipper's blob)
+    const honeyParams = { color: new THREE.Color('#FFC448'), roughness: 0.02, transmission: 1, thickness: 0.02, ior: 1.48, attenuationColor: new THREE.Color('#E8900E'), attenuationDistance: 0.1, clearcoat: 1, clearcoatRoughness: 0.0, emissive: new THREE.Color('#F09A18'), emissiveIntensity: 0.32, envK: 2.6 };
+    // the pool: a grid over the top, each vertex resting on the fat (baked heights), thickness grown in the shader
+    const NX = 90;
+    const NZ = 64;
+    const poolG = new THREE.PlaneGeometry(0.72, 0.5, NX, NZ);
+    poolG.rotateX(-Math.PI / 2);
+    const PP = poolG.getAttribute('position') as THREE.BufferAttribute;
+    const nrm = poolG.getAttribute('normal') as THREE.BufferAttribute;
+    const aTop = new Float32Array(PP.count);
+    for (let i = 0; i < PP.count; i++) {
+      let x = PP.getX(i);
+      let z = PP.getZ(i);
+      let y = this.topY(x, z);
+      // off the fat: borrow the height of the nearest point on it (walking in toward the centre), so the
+      // grid stays a smooth skin (the shader hides everything outside the pool anyway)
+      for (let k = 0; k < 40 && y < -1; k++) {
+        x = 0.02 + (x - 0.02) * 0.95;
+        z *= 0.95;
+        y = this.topY(x, z);
+      }
+      aTop[i] = y < -1 ? 0 : y;
+      PP.setY(i, aTop[i]);
+      // the fat's surface normal there
+      const e = 0.004;
+      const gx = this.sdf(x + e, y, z) - this.sdf(x - e, y, z);
+      const gy = this.sdf(x, y + e, z) - this.sdf(x, y - e, z);
+      const gz = this.sdf(x, y, z + e) - this.sdf(x, y, z - e);
+      const l = Math.hypot(gx, gy, gz) || 1;
+      nrm.setXYZ(i, gx / l, gy / l, gz / l);
     }
-    sheetG.deleteAttribute('color');
-    this.sheetMat = phys({ color: new THREE.Color('#B8640C'), roughness: 0.02, clearcoat: 1, clearcoatRoughness: 0.0, emissive: new THREE.Color('#E8820E'), emissiveIntensity: 0.32, envK: 2.4 });
-    const U = this.sheetU;
-    this.sheetMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uCover = U.uCover;
-      sh.uniforms.uT = U.uT;
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObjP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position;');
-      sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nvarying vec3 vObjP; uniform float uCover; uniform float uT;\n${GLSL_NOISE}`)
+    poolG.setAttribute('aTop', new THREE.BufferAttribute(aTop, 1));
+    const poolMat = phys(honeyParams);
+    const PU = this.poolU;
+    poolMat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, PU);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', `#include <common>\nattribute float aTop; uniform float uR, uThick, uT; varying float vCov;\nfloat ph(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }\nfloat pn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(ph(i), ph(i+vec2(1,0)), f.x), mix(ph(i+vec2(0,1)), ph(i+vec2(1,1)), f.x), f.y); }`)
         .replace(
-          '#include <alphatest_fragment>',
-          `#include <alphatest_fragment>
-          {
-            // drizzle: zig-zag ribbons across the top, laid down from left to right as uCover grows
-            vec3 q = vObjP;
-            float onTop = smoothstep(0.035, 0.06, q.y);
-            float lay = uCover * 0.75 - 0.33;
-            float wave = sin(q.x * 26.0) * 0.12 + sin(q.x * 9.0 + 1.0) * 0.05;
-            float ribbon = 0.0;
-            for (int k = 0; k < 3; k++) {
-              float zc = -0.11 + float(k) * 0.11 + wave * (k == 1 ? -1.0 : 1.0);
-              float w = 0.03 + 0.014 * fbm(vec3(q.x * 8.0, float(k), 1.0));
-              ribbon = max(ribbon, 1.0 - smoothstep(w * 0.7, w, abs(q.z - zc)));
-            }
-            ribbon *= step(q.x, lay);
-            // a pool where it lands, spreading
-            float pool = 1.0 - smoothstep(0.0, 0.02, length(q.xz - vec2(0.02, 0.0)) - uCover * 0.13);
-            float topCov = max(ribbon, pool) * onTop;
-            // drips over the edges: fingers that run down the sides where ribbons cross the edge
-            float side = 1.0 - onTop;
-            float fx = fbm(vec3(q.x * 14.0 + q.z * 14.0, 0.0, 3.0));
-            float finger = smoothstep(0.55, 0.7, fx);
-            float run = smoothstep(0.06 - uCover * 0.16 * (0.4 + 0.6 * fx), 0.06 - uCover * 0.16 * (0.4 + 0.6 * fx) + 0.01, q.y);
-            float sideCov = side * finger * run * step(0.25, uCover);
-            if (max(topCov, sideCov) < 0.5) discard;
-          }`,
-        );
+          '#include <beginnormal_vertex>',
+          `#include <beginnormal_vertex>
+          vec2 c0 = position.xz - vec2(0.02, 0.0);
+          // an elliptical pool, the slab's shape (wider along x than z)
+          float rr = length(c0 * vec2(1.0, 1.55)) + (pn(position.xz * 14.0) - 0.5) * 0.05 + (pn(position.xz * 40.0) - 0.5) * 0.012;
+          float cov = smoothstep(uR, uR - 0.035, rr);
+          vCov = cov;
+          // the edge's rounded bevel tilts the normal outward
+          float dcov = (smoothstep(uR, uR - 0.035, rr + 0.003) - cov) / 0.003;
+          objectNormal = normalize(objectNormal - vec3(normalize(c0 + 1e-5).x, 0.0, normalize(c0 + 1e-5).y) * dcov * uThick * 3.0);`,
+        )
+        .replace('#include <begin_vertex>', `#include <begin_vertex>\ntransformed.y = aTop + 0.0015 + uThick * pow(vCov, 0.6);`);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vCov;')
+        .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif (vCov < 0.04) discard;');
     };
-    this.sheet = new THREE.Mesh(sheetG, this.sheetMat);
-    this.sheet.position.y = -0.36;
-    this.group.add(this.sheet);
-    // the honey dipper (wooden, grooved) over the slab and the drizzle from it
+    this.pool = new THREE.Mesh(poolG, poolMat);
+    this.pool.position.y = FAT_Y;
+    this.group.add(this.pool);
+    // drips down the sides: paths that hug the fat, revealed by length, each with a bulb
+    const dripMat = phys(honeyParams);
+    const dripAngles = [0.35, 1.25, 2.3, 3.4, 4.6, 5.5];
+    for (const [k, ang] of dripAngles.entries()) {
+      const dir = new THREE.Vector2(Math.cos(ang), Math.sin(ang));
+      const pts: THREE.Vector3[] = [];
+      const yTop = 0.05;
+      for (let j = 0; j <= 12; j++) {
+        const y = yTop - (j / 12) * 0.12;
+        // walk out from the centre to the surface at this height
+        let lo = 0;
+        let hi = 0.45;
+        for (let it = 0; it < 24; it++) {
+          const mid = (lo + hi) / 2;
+          if (this.sdf(0.02 + dir.x * mid, y, dir.y * mid) < 0) lo = mid;
+          else hi = mid;
+        }
+        const r = lo + 0.006;
+        pts.push(new THREE.Vector3(0.02 + dir.x * r, y + FAT_Y, dir.y * r));
+      }
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const u = { uLen: { value: 0 } };
+      const m = dripMat.clone();
+      m.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, u);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAlong;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlong = uv.x;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying float vAlong; uniform float uLen;')
+          .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif (vAlong > uLen) discard;');
+      };
+      const r0 = 0.011 + 0.004 * hashN(k * 3.3);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, r0, 10), m);
+      this.group.add(mesh);
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.5, 18, 12), dripMat);
+      bulb.scale.set(1, 1.35, 1);
+      this.group.add(bulb);
+      this.drips.push({ mesh, u, bulb, curve, r0, start: 0.42 + 0.3 * hashN(k * 1.7), len: 0.45 + 0.5 * hashN(k * 2.9) });
+    }
+    // the dipper (grooved wood) and its blob of honey
     const wood = phys({ color: new THREE.Color('#C98E52'), roughness: 0.55, clearcoat: 0.3, envK: 0.6 });
     const dipHead = new THREE.Mesh(new THREE.LatheGeometry([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => new THREE.Vector2(0.045 + (i % 2 ? 0.0 : 0.012), i * 0.018)), 32), wood);
     dipHead.rotation.z = Math.PI / 2;
@@ -962,71 +1025,97 @@ class BearFatSet {
     handle.rotation.z = Math.PI / 2;
     handle.position.x = -0.3;
     this.dipper.add(handle);
-    const drip = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), this.sheetMat.clone());
-    (drip.material as THREE.MeshPhysicalMaterial).onBeforeCompile = () => {};
-    drip.position.x = -0.07;
-    drip.scale.set(1.6, 1.05, 1.05);
-    this.dipper.add(drip);
-    this.dipper.position.set(0.12, 0.3, 0.0);
-    this.dipper.rotation.z = -0.15;
+    const blob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), dripMat);
+    blob.position.x = -0.07;
+    blob.scale.set(1.6, 1.08, 1.08);
+    this.dipper.add(blob);
+    this.dipper.position.set(0.1, 0.32, 0.0);
+    this.dipper.rotation.z = -0.12;
     this.group.add(this.dipper);
-    this.honeyStreamMat = new THREE.ShaderMaterial({
-      uniforms: { uP: { value: 0 }, uT: { value: 0 }, uA: { value: 0 }, uX: { value: 0 } },
-      vertexShader: /* glsl */ `uniform float uT; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-        void main(){ vUv = uv; vec3 p = position; p.x += sin(uv.x*14.0 - uT*5.0) * 0.006 * uv.x; vec4 mv = modelViewMatrix * vec4(p, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: /* glsl */ `uniform float uP, uA; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
-        void main(){
-          if (vUv.x > uP) discard;
-          float fr = pow(1.0 - abs(dot(vN, vV)), 2.0);
-          vec3 c = mix(vec3(0.9, 0.5, 0.06), vec3(1.0, 0.88, 0.5), fr);
-          gl_FragColor = vec4(c * (0.8 + 1.6*fr), uA);
-        }`,
-      transparent: true,
-      depthWrite: false,
-    });
-    const hc = new THREE.LineCurve3(new THREE.Vector3(0.0, 0.25, 0.0), new THREE.Vector3(0.0, this.slabTop + 0.01, 0.0));
-    this.honeyStream = new THREE.Mesh(new THREE.TubeGeometry(hc, 40, 0.008, 10), this.honeyStreamMat);
-    this.group.add(this.honeyStream);
-    // salt flakes: flat hollow pyramids (the way flaky sea salt grows), bright and crystalline
-    const flakeG = new THREE.ConeGeometry(0.02, 0.01, 4, 1, true);
+    // the ribbon: a thick, slightly twisting rope of honey from the dipper to the pool's centre
+    const ribbonCurve = new THREE.CatmullRomCurve3([new THREE.Vector3(0.0, 0.27, 0), new THREE.Vector3(0.01, 0.1, 0.005), new THREE.Vector3(0.02, -0.15, 0), new THREE.Vector3(0.02, FAT_Y + 0.07, 0)]);
+    const streamMat = phys(honeyParams);
+    const SU = this.streamU;
+    streamMat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, SU);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAlong;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvAlong = uv.x;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying float vAlong; uniform float uP;')
+        .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nif (vAlong > uP) discard;');
+    };
+    this.stream = new THREE.Mesh(new THREE.TubeGeometry(ribbonCurve, 60, 0.011, 12), streamMat);
+    this.group.add(this.stream);
+    // ---- salt: flat hollow pyramids (flaky sea salt), crisp and bright; each lands on the fat or the honey
+    const flakeG = new THREE.ConeGeometry(0.022, 0.011, 4, 1, true);
     flakeG.rotateY(Math.PI / 4);
-    this.flakes = new THREE.InstancedMesh(flakeG, phys({ color: 0xffffff, roughness: 0.08, clearcoat: 1, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.18, side: THREE.DoubleSide, envK: 2 }), this.NF);
+    this.flakes = new THREE.InstancedMesh(flakeG, phys({ color: 0xffffff, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.22, side: THREE.DoubleSide, envK: 2.2 }), this.NF);
+    for (let i = 0; i < this.NF; i++) {
+      const x = 0.02 + (hashN(i * 1.3) - 0.5) * 0.46;
+      const z = (hashN(i * 2.9) - 0.5) * 0.3;
+      const y = this.topY(x, z);
+      this.flakeAt.push({ x, z, y: y < -1 ? 0.05 : y });
+    }
+    this.flakes.frustumCulled = false;
     this.group.add(this.flakes);
   }
+  /** height of the fat's top surface at (x, z) (slab-local; < -1 if there's no fat there) */
+  private topY(x: number, z: number) {
+    if (this.sdf(x, 0.12, z) < 0) return 0.12;
+    let y = 0.12;
+    for (let k = 0; k < 60; k++) {
+      const d = this.sdf(x, y, z);
+      if (d < 0.0005) return y;
+      y -= Math.max(0.0015, d * 0.8);
+      if (y < -0.09) return -9;
+    }
+    return y;
+  }
   update(t: number, honey: number, salt: number) {
-    this.honeyStreamMat.uniforms.uT.value = t;
-    const flowing = honey > 0.001 && honey < 0.92;
-    this.honeyStreamMat.uniforms.uP.value = clamp01(honey / 0.1);
-    this.honeyStreamMat.uniforms.uA.value = flowing ? 1 - smooth((honey - 0.82) / 0.1) : 0;
-    this.honeyStream.visible = flowing;
-    // the dipper sweeps along the slab, laying the ribbons
-    const sweep = -0.24 + 0.5 * smooth((honey - 0.05) / 0.7);
-    this.dipper.position.set(sweep + 0.12, 0.3 + (1 - smooth(honey / 0.08)) * 0.15, 0.0);
-    this.honeyStream.position.x = sweep;
-    this.sheetU.uCover.value = smooth((honey - 0.06) / 0.85) * 1.0;
-    this.sheetU.uT.value = t;
-    this.sheet.visible = honey > 0.07;
-    // flakes: each falls from above at its own time and lands on the top
+    // the ribbon pours from the dipper (0..0.85) and thins away
+    const flowing = honey > 0.001 && honey < 0.9;
+    this.streamU.uP.value = flowing ? clamp01(honey / 0.1) : 0;
+    this.stream.visible = flowing;
+    this.stream.scale.set(1 - 0.5 * smooth((honey - 0.7) / 0.2), 1, 1 - 0.5 * smooth((honey - 0.7) / 0.2));
+    this.dipper.position.y = 0.32 + (1 - smooth(honey / 0.08)) * 0.12;
+    // the pool spreads from where it lands
+    this.poolU.uR.value = POOL_R * smooth((honey - 0.06) / 0.75);
+    this.poolU.uT.value = t;
+    this.pool.visible = honey > 0.07;
+    // drips run once the pool reaches the edge
+    for (const d of this.drips) {
+      const u = clamp01((honey - d.start) / 0.45);
+      const len = d.len * (1 - Math.pow(1 - u, 2));
+      d.u.uLen.value = len;
+      d.mesh.visible = len > 0.01;
+      d.bulb.visible = len > 0.04;
+      if (d.bulb.visible) d.bulb.position.copy(d.curve.getPointAt(Math.min(1, len)));
+    }
+    // flakes fall at their own times and settle on the surface (on the honey if it got there first)
+    const thick = this.poolU.uThick.value;
     for (let i = 0; i < this.NF; i++) {
+      const f = this.flakeAt[i];
       const t0 = hashN(i * 3.7) * 0.7;
       const u = clamp01((salt - t0) / 0.3);
-      const x = (hashN(i * 1.3) - 0.5) * 0.48;
-      const z = (hashN(i * 2.9) - 0.5) * 0.28;
-      const y0 = 0.45 + hashN(i * 5.1) * 0.2;
-      const yLand = this.slabTop + 0.012;
+      const y0 = 0.42 + hashN(i * 5.1) * 0.2;
+      const onHoney = Math.hypot(f.x - 0.02, f.z * 1.55) < this.poolU.uR.value - 0.02 ? thick : 0;
+      const yLand = FAT_Y + f.y + 0.012 + onHoney;
       const y = salt <= t0 ? y0 + 10 : y0 + (yLand - y0) * (u * u);
       const spin = (1 - u) * 6 + hashN(i * 7.7) * 6.28;
-      this._e.set(u < 1 ? spin * 0.7 : 0.15 * hashN(i), spin, u < 1 ? spin * 0.5 : 0);
+      this._e.set(u < 1 ? spin * 0.7 : 0.2 * (hashN(i) - 0.5), spin, u < 1 ? spin * 0.5 : 0.2 * (hashN(i * 2) - 0.5));
       this._q.setFromEuler(this._e);
-      const sc = 0.6 + hashN(i * 9.1) * 0.9;
-      this._p.set(x, y, z);
-      this._m.compose(this._p, this._q, this._s.set(sc, sc, sc));
+      const sc = 0.55 + hashN(i * 9.1) * 0.6;
+      this._p.set(f.x, y, f.z);
+      this._m.compose(this._p, this._q, this._s.set(sc, sc * 0.7, sc));
       this.flakes.setMatrixAt(i, this._m);
     }
     this.flakes.instanceMatrix.needsUpdate = true;
     this.flakes.visible = salt > 0.001;
   }
 }
+const smin = (a: number, b: number, k: number) => {
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - h * h * k * 0.25;
+};
 const smoothstep01 = (x: number) => {
   const u = x < 0 ? 0 : x > 1 ? 1 : x;
   return u * u * (3 - 2 * u);

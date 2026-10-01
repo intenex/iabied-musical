@@ -244,22 +244,26 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       return { pos, tgt: c.clone().add(V3(-0.1, P ? -0.02 : -0.16, 0)), fov: fovP(ctx, 38, 56), focus: pos.distanceTo(c), ap: 0.008 };
     }
     case 'G': {
-      // push into the smarter alien's bubble: a product shot
+      // push into the smarter alien's bubble: a product shot of the slab
       const push = easeInOutCubic(seg(t, a, T.honey - 0.1));
+      const prod = sp(FAT_AT).add(V3(0.01, -0.12, 0));
       const p0 = P ? SP(1.15, 1.45, 2.9) : SP(1.35, 1.38, 2.3);
-      const p1 = sp(FAT_AT).add(P ? V3(0.12, 0.12, 1.2) : V3(0.16, 0.15, 0.98));
+      const p1 = prod.clone().add(P ? V3(0.08, 0.12, 0.95) : V3(0.12, 0.14, 0.72));
       const pos = p0.lerp(p1, push);
-      const tgt = SP(0.55, 1.2, 0.2).lerp(sp(FAT_AT).add(V3(0, -0.08, 0)), push);
-      return { pos, tgt, fov: fovP(ctx, lerp(34, 30, push), lerp(54, 48, push)), focus: pos.distanceTo(sp(FAT_AT)), ap: 0.012 };
+      const tgt = SP(0.55, 1.2, 0.2).lerp(prod, push);
+      // a slow drift round the slab once we're there
+      pos.add(V3(-0.1, 0, 0).multiplyScalar(smooth(seg(t, T.honey - 0.1, b))));
+      return { pos, tgt, fov: fovP(ctx, lerp(34, 30, push), lerp(54, 48, push)), focus: pos.distanceTo(prod), ap: 0.008 };
     }
     case 'H': {
-      // hold on the bubble, easing back a touch so the smarter alien shows below it
-      const pos = sp(FAT_AT).add(P ? V3(0.2, 0.0, lerp(1.25, 1.55, u)) : V3(lerp(0.2, 0.32, u), lerp(0.1, 0.0, u), lerp(1.0, 1.35, u)));
-      const tgt = sp(FAT_AT).add(V3(0, lerp(-0.1, -0.22, u), 0));
+      // hold on the slab, easing back so the stamps and the smarter alien below fit
+      const prod = sp(FAT_AT).add(V3(0.01, -0.12, 0));
+      const pos = prod.clone().add(P ? V3(0.0, lerp(0.12, 0.05, u), lerp(0.95, 1.35, u)) : V3(lerp(0.02, 0.15, u), lerp(0.14, 0.05, u), lerp(0.72, 1.2, u)));
+      const tgt = prod.clone().add(V3(0, lerp(0.0, -0.1, u), 0));
       const k1 = t > T.close ? Math.exp(-(t - T.close) / 0.14) : 0;
       const k2 = t > T.but ? Math.exp(-(t - T.but) / 0.14) : 0;
       pos.add(shake(t * 3, 0.01 * (k1 + k2), 6));
-      return { pos, tgt, fov: fovP(ctx, 32, 50), focus: pos.distanceTo(sp(FAT_AT)), ap: 0.012 };
+      return { pos, tgt, fov: fovP(ctx, 32, 50), focus: pos.distanceTo(prod), ap: 0.008 };
     }
     default: {
       // I: the dive
