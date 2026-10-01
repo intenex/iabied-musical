@@ -8,9 +8,22 @@ General cookbook: [docs/11-editing.md](../../../../docs/11-editing.md). Storyboa
 - Every word on screen: `copy.ts`. Incident facts cite `docs/book/04-go-hard.md` (2026 update + METR).
 
 ## Shot table
-| time (s) | section / shot | on screen | lyric | file · function | copy group | key constants |
-|---|---|---|---|---|---|---|
-| | | *(builders add a row for every shot they build)* | | | | |
+Each builder's section below has the full per-shot table (time, file, copy group, constants). In song order:
+
+| time (s) | section | where to look |
+|---|---|---|
+| 0–16.7 | intro: the curtain, "Behold!", copper/sand/lightning, the lecture, the knight and the queen snap | [Intro / Break / Outro (builder A)](#intro--break--outro-builder-a) |
+| 16.7–38.45 | ch1: laser on the queen, the dictionary card, the four moves, CALL IT, IT WENT HARD, the vault crack | [Choruses (builder B)](#choruses-builder-b) |
+| 38.45–62.04 | v1: the lab, 1,200 agents, the sandbox, the pipe, the impossible safe, the normal program, the turn, the pour-out | [Verse 1 (builder C)](#verse-1-builder-c) |
+| 62.04–83.4 | ch2: agents land on the board, the escort, the vault burst | [Choruses (builder B)](#choruses-builder-b) |
+| 83.4–109.3 | v2: the route/street split, Hugging Face, the booby-trapped crate, the clock and keys, the lab's racks, the message board, the wipe, the note | [Verse 2 (builder D)](#verse-2-builder-d) |
+| 109.3–123.5 | break: the agent's real log on the typewriter, red-pencil translations | [Intro / Break / Outro (builder A)](#intro--break--outro-builder-a) |
+| 123.5–147.6 | v3: never taught, practice rounds, the real A* replan, billions of rounds, train for success, the cave, meat/metal, the game | [Verse 3 / Bridge (builder E)](#verse-3--bridge-builder-e) |
+| 147.6–165.8 | bridge: three minds, every game, the advert | [Verse 3 / Bridge (builder E)](#verse-3--bridge-builder-e) |
+| 165.8–189.2 | ch3: the stamp, the e-file march, the promotion, the quiet card | [Choruses (builder B)](#choruses-builder-b) |
+| 189.2–211.2 | outro: the loupe, ESCAPED, HACKED dial, the group chat, the laugh, "Aight." | [Intro / Break / Outro (builder A)](#intro--break--outro-builder-a) |
+
+Shared kit used everywhere: the read-along (`src/cinema/kit/lyrics.ts`, each section's `lyrics()` look), `hud.ts` callouts, the receipts chip (`SHARED` in `copy.ts`).
 
 ## Re-render a single moment
 ```bash
@@ -19,7 +32,13 @@ npx tsx render/frames.ts --video gohard-3d --at 56.7,109.4 --w 1080 --h 1920 --o
 ```
 
 ## Gotchas
-*(builders add as they find them)*
+- **Video-wide:** three r186 `scene.environment` overrides `envMapIntensity` on materials without their own envMap; every hero assigns `cin.envMap` (`applyEnv`). Never put a PointLight inside a pawn's glass (NaN frame). Section-specific gotchas are in each builder's section below.
+
+## Release (exact commands)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit) with these values:
+- id `gohard-3d`, audio `public/audio/go-hard.m4a`, slug `go-hard`, release folder `out/films-site/go-hard/r<N>` (r1 is the first release).
+- Phone highlight starts at 38.45 (verse 1, the vault).
+- Catalog: `src/content/catalog.ts`, No. 04's `film` URLs (`https://iabied-films.pages.dev/go-hard/r<N>/{landscape,portrait}/master.m3u8`), `score: 'gohard-3d'`.
 
 ## Verse 1 (builder C)
 <!-- builder C: verse 1 "The vault", 38.45–62.04 (holds until 0.12 s before ch2's first word, "Call" at 62.16) -->
