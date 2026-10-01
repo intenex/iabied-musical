@@ -25,6 +25,9 @@ const STREAM = 40;
 /** run speed (units/s) and the per-agent start stagger (s) */
 const RUN = 7.5;
 const STAGGER = 0.022;
+/** arrival: how long one agent's fall takes (s) and how high it starts (units) */
+const ARRIVE_FALL = 0.32;
+const ARRIVE_H = 7;
 /** the far-wall breach: where it opens (x) and how far the agents fan out beyond it */
 export const BREACH_X = 0.3;
 
@@ -96,7 +99,12 @@ export class Swarm {
    * pose every agent for time t. pieces: the big pieces' current board
    * positions (agents step aside); breach: the far wall bursts at this time.
    */
-  pose(t: number, T: CT, game: ChessGame, o: { breach: number; rush: number; jolts: number[]; hide?: number }) {
+  /**
+   * arrive: the agents come in from the open web (verse 1 ends with them out
+   * there as comets): each drops onto the board as a streak of light and lands
+   * on its square, staggered over [t0, t0 + dur].
+   */
+  pose(t: number, T: CT, game: ChessGame, o: { breach: number; rush: number; jolts: number[]; hide?: number; arrive?: { t0: number; dur: number } }) {
     const queenNow = (tt: number) => xz(game.posOf('d4', tt));
     const kingPos = xz(sq('g8'));
     const farZ = -4.5;
@@ -191,6 +199,29 @@ export class Swarm {
       const errand = A.group !== 'rest' && t > T.guards - 0.1 && t < T.l4end ? 1 : 0;
       s.glow = 0.6 + 1.6 * rip + 0.4 * moving + 1.4 * errand;
       s.hot = 0.5 * rip + 0.4 * errand;
+      // arriving from the open web: a falling streak of light that lands on its square
+      if (o.arrive) {
+        const order = (pawnSeed(i, 11) * 0.7 + (3.9 - A.home.y) / 3.2 * 0.3);
+        const land = o.arrive.t0 + ARRIVE_FALL + order * o.arrive.dur;
+        if (t < land - ARRIVE_FALL) return false;
+        if (t < land) {
+          const u = (t - (land - ARRIVE_FALL)) / ARRIVE_FALL;
+          s.hop = (1 - u * u) * ARRIVE_H;
+          s.stream = 1 - 0.4 * u;
+          s.stretch = 1 + 2.6 * (1 - u);
+          s.thin = 0.7;
+          s.sx = 0;
+          s.sy = 1;
+          s.sz = 0;
+          s.glow = 2.6;
+          s.hot = 0.6;
+        } else {
+          const k = t - land;
+          s.hop += Math.max(0, Math.sin(k * 24) * Math.exp(-k * 10)) * 0.05;
+          s.glow += 1.8 * Math.exp(-k / 0.18);
+          s.hot = Math.max(s.hot, 0.6 * Math.exp(-k / 0.18));
+        }
+      }
       // gone into the dark beyond the wall
       if (p.y < -12) return false;
       if (o.hide !== undefined && t > o.hide) return false;

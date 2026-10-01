@@ -68,6 +68,9 @@ const MARCH_BEAT = 60 / 85.5;
 const KNOCK_AFTER = 0.02;
 /** ch2 / ch3 vault: the agents rush the far wall this long after "test"; the wall bursts on "hard" (ch2) / "went" (ch3) */
 const RUSH_AFTER_TEST = 0.25;
+/** ch2 / ch3: the agents rain onto the board from the open web (verse 1 left them out there), starting this long after the chorus opens, spread over ARRIVE_SPREAD s */
+const ARRIVE_AFTER_START = 0.0;
+const ARRIVE_SPREAD = 1.0;
 /** ch3: the agents burst the far wall this long after "test" (they're gone before the promotion) */
 const CH3_BREACH_AFTER_TEST = 0.55;
 /** ch3: the stamp lands this long after "want" in "Call it what you want, it's the same" */
@@ -287,8 +290,12 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       const mid = P ? V3(0.05, 1.18, 6.1) : V3(0.08, 0.72, 6.1);
       const d0 = P ? 5.9 : 7.0;
       const d1 = P ? 5.3 : 6.2;
-      const c: Cam = { pos: mid.clone().add(V3(P ? 0.2 : 0.35, P ? 0.45 : 0.42, lerp(d0, d1, e))), tgt: mid.clone().add(V3(0, 0, 0)), fov: P ? 50 : 33, ap: 0.02 };
-      c.focus = c.pos.distanceTo(cs.card);
+      // a slow arc left to right across the pair; focus racks card → placard (on "doesn't") → card (the 2nd flip)
+      const arc = lerp(-0.16, 0.14, e);
+      const dd = lerp(d0, d1, e);
+      const c: Cam = { pos: mid.clone().add(V3(Math.sin(arc) * dd + (P ? 0.1 : 0.2), (P ? 0.45 : 0.42) + 0.12 * Math.sin(Math.PI * u), Math.cos(arc) * dd)), tgt: mid.clone(), fov: P ? 50 : 33, ap: 0.034 };
+      const rack = smooth(seg(t, T.doesnt - 0.25, T.doesnt + 0.1)) * (1 - smooth(seg(t, T.wants2 - 0.1, T.wants2 + 0.2)));
+      c.focus = c.pos.distanceTo(mix3(cs.card, cs.placard, rack));
       const fm = flipMotion(t, [T.wants1 + FLIP_AFTER_WANTS, T.wants2 + FLIP_AFTER_WANTS]);
       c.pos.add(shake(t, 0.012 + 0.03 * fm.kick + 0.025 * hit(t, T.itw2, 0.15), 5));
       return c;
@@ -322,10 +329,12 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
         return c;
       }
       const king = sq('g8');
-      const pos = P ? mix3(V3(3.7, 4.6, 2.6), V3(3.4, 4.2, 1.8), e) : mix3(V3(5.6, 3.0, 1.9), V3(5.0, 2.7, 1.2), e);
-      const tgt = P ? V3(2.15, 1.5, -4.0) : V3(2.05, 0.95, -3.7);
-      const c: Cam = { pos, tgt, fov: P ? 56 : 38, ap: 0.03 };
-      c.focus = c.pos.distanceTo(V3(2.2, 0.9, -4.4));
+      // crane up from the toppled king to the plates; focus follows (the king, then the plates)
+      const up = easeInOutCubic(seg(t, sp.t0, T.what4 + 0.1));
+      const pos = (P ? mix3(V3(3.7, 3.6, 2.6), V3(3.4, 4.4, 1.8), e) : mix3(V3(5.4, 2.0, 1.9), V3(5.0, 2.9, 1.2), e)).add(V3(0, 0.3 * up, 0));
+      const tgt = mix3(sq('g8').add(V3(0.2, 0.3, 0.4)), P ? V3(2.15, 1.5, -4.0) : V3(2.05, 0.95, -3.7), up);
+      const c: Cam = { pos, tgt, fov: P ? 56 : 38, ap: 0.032 };
+      c.focus = c.pos.distanceTo(mix3(sq('g8').add(V3(0.3, 0.2, 0.2)), V3(2.2, 0.9, -4.4), up));
       c.pos.add(shake(t, 0.035 * hit(t, T.same, 0.15), 9));
       void king;
       return c;
@@ -516,7 +525,7 @@ const section: CinemaSection = {
     // the agents
     if (S.swarm) {
       const jolts = [T.hard5, T.echo5, T.hard5b, T.echo5b];
-      S.swarm.pose(t, T, game, { rush: v === 2 ? T.locked + 0.3 : T.test + RUSH_AFTER_TEST, breach: breachAt(T), jolts });
+      S.swarm.pose(t, T, game, { rush: v === 2 ? T.locked + 0.3 : T.test + RUSH_AFTER_TEST, breach: breachAt(T), jolts, arrive: { t0: T.start + ARRIVE_AFTER_START, dur: ARRIVE_SPREAD } });
     }
 
     // ---- marks and arrows
@@ -860,6 +869,9 @@ const section: CinemaSection = {
         return { mode: 'quiet', place: P ? 0.92 : 0.92, theme: 'night', pulse };
       case 'card':
         return { place: P ? 0.9 : 0.9, theme: 'night', pulse };
+      case 'open':
+        // ch2's first word overlaps verse 1's last line (which sits low): ride higher so the two never stack
+        return { place: S.T.v === 1 ? (P ? 0.74 : 0.7) : P ? 0.86 : 'low', theme: 'night', pulse };
       default:
         return { place: P ? 0.86 : 'low', theme: 'night', pulse };
     }
