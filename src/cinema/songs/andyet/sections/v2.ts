@@ -79,8 +79,12 @@ const FB = {
 };
 /** each cut leads its line's first word by (s) */
 const CUT_LEAD = 0.06;
+/** the slate's paper slip slides in this long after the section starts (as the pull-out reveals the bright board) */
+const SLIP_IN = 0.55;
 /** balance: the push through the brain lasts this long from the section start */
 const BAL_PUSH = 1.0;
+/** balance: the pull-out settles on the whole balance this long before the whale lands */
+const BAL_SETTLE = 0.12;
 /** balance: the whale brain lands this long before "size" (so the thud is on the word) */
 const WHALE_LEAD = 0.02;
 /** balance: the plate starts flipping this long after "wiring" */
@@ -277,15 +281,17 @@ function poseBalance(ctx: SectionCtx, T: Times, t: number, k: number, n: number)
   const dir = V(0.42, 0.3, 1).normalize();
   const keys: Key[] = [
     { t: t0, p: H.clone().addScaledVector(dir, 0.3), q: H.clone(), fov: 38 },
-    { t: t0 + 0.35, p: H.clone().addScaledVector(dir, 0.33), q: H.clone(), fov: 38 },
-    { t: t0 + BAL_PUSH, p: H.clone().addScaledVector(dir, 0.62), q: H.clone().add(V(-0.06, -0.01, 0)), fov: 37 },
-    { t: land + 0.15, p: O.clone().add(V(0.42, 0.82, 1.75)), q: O.clone().add(V(0.0, 0.56, 0)), fov: 33 },
+    { t: t0 + 0.3, p: H.clone().addScaledVector(dir, 0.33), q: H.clone(), fov: 38 },
+    { t: t0 + BAL_PUSH * 0.75, p: H.clone().addScaledVector(dir, 0.7), q: H.clone().add(V(-0.08, -0.01, 0)), fov: 36 },
+    // the camera has settled on the whole balance just before the whale lands, so the tags read on "size"
+    { t: land - BAL_SETTLE, p: O.clone().add(V(0.36, 0.8, 1.85)), q: O.clone().add(V(0.0, 0.56, 0)), fov: 33 },
+    { t: land + 0.3, p: O.clone().add(V(0.33, 0.8, 1.92)), q: O.clone().add(V(0.0, 0.57, 0)), fov: 33 },
     { t: w.made, p: O.clone().add(V(0.22, 0.8, 2.15)), q: O.clone().add(V(0.0, 0.58, 0)), fov: 32 },
     { t: T.cut.river + 0.2, p: O.clone().add(V(0.16, 0.78, 2.05)), q: O.clone().add(V(0.0, 0.58, 0)), fov: 32 },
   ];
   const cam = keyCam(keys, t);
   if (P) portraitPull(cam, t < t0 + BAL_PUSH ? 1.15 : 1.5, 1.3);
-  const sh = shake(t * 9, 0.006 * (hit(t, land, 0.18) + hit(t, w.made, 0.18)), 3);
+  const sh = shake(t * 9, 0.0025 * (hit(t, land, 0.14) + hit(t, w.made, 0.14)), 3);
   cam.p.add(sh);
   const fov = cam.fov;
   const inside = t < t0 + BAL_PUSH * 0.4;
@@ -297,6 +303,7 @@ function poseBalance(ctx: SectionCtx, T: Times, t: number, k: number, n: number)
   focus = lerp(focus, dW, smooth(seg(t, land - 0.25, land)));
   focus = lerp(focus, dC, smooth(seg(t, w.wiring, w.wiring + 0.4)));
   ctx.cin.shot(cam.p, cam.q, { fov, focus, aperture: inside ? 0.006 : 0.012 });
+  B.face(cam.p);
   S!.world.aimKey(O.clone().add(V(0, 0.4, 0)), 1.4, k, n);
   ctx.cin.grade.exposure = GRADE.exposure * (0.75 + 0.25 * smooth(seg(t, t0, t0 + BAL_PUSH * 0.7)));
 }
@@ -524,10 +531,10 @@ function posePower(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const O = AT.power;
   const u = 1 - Math.pow(1 - seg(t, T.cut.power, w.special + 0.2), 3);
   const p0 = O.clone().add(P ? V(0.3, 1.8, 2.6) : V(0.4, 1.35, 2.7)), q0 = O.clone().add(V(0, 0.3, 0));
-  const p1 = O.clone().add(P ? V(0, 7.9, 4.5) : V(0, 4.5, 4.75)), q1 = O.clone().add(P ? V(0, 0, 0.3) : V(0, 0, 0.62));
+  const p1 = O.clone().add(P ? V(0, 8.9, 4.3) : V(0, 4.75, 4.95)), q1 = O.clone().add(P ? V(0, 0, 0.1) : V(0, 0, 0.82));
   const p = p0.clone().lerp(p1, u), q = q0.clone().lerp(q1, u);
   p.add(shake(t * 6, 0.006 * hit(t, w.power, 0.3), 13));
-  ctx.cin.shot(p, q, { fov: P ? 46 : 38, focus: p.distanceTo(O), aperture: lerp(0.01, 0.006, u) });
+  ctx.cin.shot(p, q, { fov: P ? 50 : 40, focus: p.distanceTo(O), aperture: lerp(0.01, 0.005, u) });
   S!.world.aimKey(O.clone(), 3.4, k, n);
   ctx.cin.grade.flash = 0.12 * hit(t, w.power, 0.18);
   ctx.cin.grade.flashColor = [0.85, 0.92, 1.0];
@@ -702,17 +709,21 @@ function hudDraw(ctx: SectionCtx, t: number) {
       }
     }
   }
-  const a = smooth(seg(t, T.start, T.start + 0.5));
-  // the slate sits on a small paper slip, so it reads over the dark hall and the bright board alike
+  // the slate: in the dark opening it stays as chorus 1 left it (bone, no chip), with the chapter line
+  // fading in; once the bright board shows, a paper slip slides in under it and the type turns to ink
+  const slip = smooth(seg(t, T.start + SLIP_IN, T.start + SLIP_IN + 0.18));
   c.save();
-  c.globalAlpha = a;
   c.font = '500 15px "Martian Mono"';
-  const sw = Math.max(c.measureText(SHARED.slate.toUpperCase()).width, c.measureText(V2.chapter).width);
-  c.fillStyle = 'rgba(239,231,214,0.82)';
-  c.fillRect(54, 52, sw + 20, 54);
-  c.fillStyle = 'rgba(24,20,15,0.8)';
-  c.fillText(SHARED.slate.toUpperCase(), 64, 72);
-  c.fillStyle = 'rgba(31,63,153,0.92)';
+  const sw = Math.max(c.measureText(SHARED.slate).width, c.measureText(V2.chapter).width);
+  if (slip > 0) {
+    c.fillStyle = 'rgba(239,231,214,0.86)';
+    c.fillRect(54, 52, (sw + 20) * slip, 54);
+  }
+  const ink = (r: number, g: number, b: number, a: number, r2: number, g2: number, b2: number, a2: number) => `rgba(${Math.round(r + (r2 - r) * slip)},${Math.round(g + (g2 - g) * slip)},${Math.round(b + (b2 - b) * slip)},${a + (a2 - a) * slip})`;
+  c.fillStyle = ink(236, 230, 216, 0.85, 24, 20, 15, 0.82);
+  c.fillText(SHARED.slate, 64, 72);
+  c.globalAlpha = smooth(seg(t, T.start, T.start + 0.35));
+  c.fillStyle = ink(111, 160, 255, 0.9, 31, 63, 153, 0.92);
   c.fillText(V2.chapter, 64, 96);
   c.restore();
 }
@@ -766,6 +777,8 @@ const section: CinemaSection = {
     const s = shotAt(TT, t);
     // the crane to the works is a long fast move: a shorter shutter keeps it from smearing
     if (s === 'river' && riverPhase(TT, t) === 'works') return 0.3;
+    // the pull-out from inside the brain to the whole balance is quick: keep the tags crisp as it lands
+    if (s === 'balance' && t > TT.start + 0.3 && t < TT.w.size + 0.25) return 0.25;
     // the twitching ghost hands: a fast shutter keeps each wrong pattern a crisp sketch, not a smear
     if (s === 'hand') return t > TT.w.zillion - 0.15 && t < TT.w.right + 0.1 ? 0.12 : 0.4;
     // the dive from the map into the car is a whip: keep it from smearing to grey
@@ -777,8 +790,12 @@ const section: CinemaSection = {
     if (!TT) return { theme: 'paper' };
     const s = shotAt(TT, t);
     // the choir line is display type, high, over the lit board (the caption is engraved low)
-    // (the switch waits for the previous line to leave, so it never restyles mid-exit)
-    if (s === 'power' && t > TT.w.thats - 0.36) return { theme: 'paper', place: P ? 0.92 : 0.115, font: 'display', scale: P ? 1.0 : 1.05, pulse: hit(t, TT.w.power, 0.4) };
+    // the look changes on the cut itself (the outgoing "Understand?" line restyles under the cut, not after it);
+    // in 16:9 the block starts lower so the outgoing line has room above, and glides up as that line leaves
+    if (s === 'power') {
+      const room = 1 - smooth(seg(t, TT.w.thats + 0.05, TT.w.thats + 0.4));
+      return { theme: 'paper', place: P ? 0.92 : 0.115 + 0.2 * room, width: P ? undefined : 0.62, font: 'display', scale: P ? 1.0 : 1.05, pulse: hit(t, TT.w.power, 0.4) };
+    }
     return { theme: 'paper', place: P ? 0.86 : 'low' };
   },
 };

@@ -23,8 +23,11 @@ import { V2 } from '../copy.ts';
  * MORE OF THE WORLD THAN ANY OTHER ANIMAL.
  */
 
-export const RING_R = 1.55;
-const MED_R = 0.3;
+/** the human's ring of medallions: radius, and each medallion's radius (big enough that labels read on a phone) */
+export const RING_R = 1.76;
+const MED_R = 0.41;
+/** the animals' single-skill medallions */
+const ANIMAL_MED_R = 0.36;
 
 export interface PowerPose {
   t: number;
@@ -117,7 +120,8 @@ export function buildPower(): PowerSet {
   // beams: arcs from the human's head to each medallion (additive, drawn on)
   const head = new THREE.Vector3(0, 0.66, 0);
   const beams = meds.map((m) => {
-    const end = m.g.position.clone().add(new THREE.Vector3(0, 0.05, 0));
+    // the beam lands on the medallion's rim nearest the human, so it never crosses the label
+    const end = m.g.position.clone().multiplyScalar(1 - (MED_R * 0.95) / RING_R).add(new THREE.Vector3(0, 0.05, 0));
     const mid = head.clone().lerp(end, 0.5).add(new THREE.Vector3(0, 0.55, 0));
     const curve = new THREE.QuadraticBezierCurve3(head.clone(), mid, end);
     const geo = new THREE.TubeGeometry(curve, 64, 0.011, 8);
@@ -144,8 +148,8 @@ export function buildPower(): PowerSet {
     wing.position.set(0.0, 0.125, 0.05 * s);
     bee.add(wing);
   }
-  const animalPos = [new THREE.Vector3(-2.75, 0, 0.35), new THREE.Vector3(2.55, 0, -1.05), new THREE.Vector3(2.75, 0, 0.75)];
-  const animalPosP = [new THREE.Vector3(-1.15, 0, -2.75), new THREE.Vector3(0.05, 0, -3.05), new THREE.Vector3(1.2, 0, -2.75)];
+  const animalPos = [new THREE.Vector3(-3.0, 0, -0.35), new THREE.Vector3(2.95, 0, -1.1), new THREE.Vector3(3.0, 0, 0.55)];
+  const animalPosP = [new THREE.Vector3(-1.45, 0, -3.35), new THREE.Vector3(0.0, 0, -3.5), new THREE.Vector3(1.45, 0, -3.35)];
   const animalMeds: THREE.Group[] = [];
   const animals: THREE.Object3D[] = [beaver.group, bee, mouse];
   const scales = [1.15, 2.4, 2.3];
@@ -157,10 +161,10 @@ export function buildPower(): PowerSet {
     const tex = medallionTextures(A[i].icon as DomainIcon, A[i].label, true);
     const mat = new THREE.MeshStandardMaterial({ map: tex.map, color: new THREE.Color(0.2, 0.11, 0.04), emissiveMap: tex.glow, emissive: new THREE.Color(1.0, 0.7, 0.35), emissiveIntensity: 1.8, roughness: 0.5 });
     const g = new THREE.Group();
-    g.position.copy(animalPos[i]).add(new THREE.Vector3(i === 0 ? 0.0 : 0.0, 0, 0.5));
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.22, 0.035, 48), rimMat);
+    g.position.copy(animalPos[i]).add(new THREE.Vector3(0, 0, 0.6));
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(ANIMAL_MED_R, ANIMAL_MED_R * 1.04, 0.035, 48), rimMat);
     body.position.y = 0.0175;
-    const face = new THREE.Mesh(new THREE.CircleGeometry(0.19, 48).rotateX(-Math.PI / 2), mat);
+    const face = new THREE.Mesh(new THREE.CircleGeometry(ANIMAL_MED_R * 0.9, 48).rotateX(-Math.PI / 2), mat);
     face.position.y = 0.0355;
     g.add(body, face);
     root.add(g);
@@ -171,11 +175,11 @@ export function buildPower(): PowerSet {
   // the caption engraved on the board, nearest the camera
   const cap1 = text3d(V2.power.cap1, { font: 'display', size: 0.26, color: 0x18140f, lit: true, letterSpacing: 0.03 });
   cap1.rotation.x = -Math.PI / 2;
-  cap1.position.set(0, 0.002, 2.06);
+  cap1.position.set(0, 0.002, 2.48);
   root.add(cap1);
   const cap2 = text3d(V2.power.cap2, { font: 'monoMed', size: 0.075, color: 0x1f3f99, lit: true, letterSpacing: 0.04, maxWidth: 3.6, align: 'center' });
   cap2.rotation.x = -Math.PI / 2;
-  cap2.position.set(0, 0.002, 2.32);
+  cap2.position.set(0, 0.002, 2.78);
   root.add(cap2);
 
   const capGroup = new THREE.Group();
@@ -185,10 +189,10 @@ export function buildPower(): PowerSet {
     animals.forEach((o, i) => {
       const at = (p.portrait ? animalPosP : animalPos)[i];
       o.position.copy(at);
-      animalMeds[i].position.copy(at).add(new THREE.Vector3(0, 0, 0.5));
+      animalMeds[i].position.copy(at).add(new THREE.Vector3(0, 0, 0.6));
     });
     cap1.scale.setScalar(p.portrait ? 1.0 : 1);
-    cap2.scale.setScalar(p.portrait ? 1.12 : 1);
+    cap2.scale.setScalar(p.portrait ? 1.42 : 1.12);
     human.update({ time: p.t, evolve: 1, brain: Math.min(1, p.lit / N + p.glow * 0.3), glow: p.glow });
     beaver.update({ time: p.t, glow: 0 });
     meds.forEach((m, i) => {

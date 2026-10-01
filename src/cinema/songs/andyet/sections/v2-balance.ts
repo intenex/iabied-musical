@@ -212,6 +212,8 @@ export interface Balance {
   humanCenter: THREE.Vector3;
   whaleCenter: THREE.Vector3;
   pose(p: BalancePose): void;
+  /** turn the weight tags and the SIZE/DESIGN plate to face the camera */
+  face(cam: THREE.Vector3): void;
   wireMat: THREE.ShaderMaterial;
   glass: THREE.ShaderMaterial;
 }
@@ -235,6 +237,11 @@ const PIVOT_Y = 0.98;
 const ARM = 0.5;
 const HANG = 0.44;
 const PAN_R = 0.2;
+/** the weight tags' width (world units; 2:1) and the SIZE/DESIGN plate (sized to read on a phone) */
+const TAG_W = 0.34;
+const PLATE_W = 0.5;
+const PLATE_H = 0.138;
+const PLATE_Y = 0.4;
 
 export function buildBalance(lens: Record<string, THREE.IUniform>): Balance {
   const root = new THREE.Group();
@@ -361,30 +368,33 @@ export function buildBalance(lens: Record<string, THREE.IUniform>): Balance {
   const ws = hs * Math.cbrt(8 / 1.4);
   whale.scale.setScalar(ws);
   root.add(whale);
-  // the flip plate on the column
+  // the flip plate on the column (pivots round the column to face the camera)
   const plate = new THREE.Group();
-  plate.position.set(0, 0.52, 0.05);
+  plate.position.set(0, PLATE_Y, 0);
   root.add(plate);
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.1, 0.012), brassDark);
-  frame.position.z = -0.008;
+  const plateIn = new THREE.Group();
+  plateIn.position.z = 0.05;
+  plate.add(plateIn);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(PLATE_W + 0.04, PLATE_H + 0.03, 0.014), brassDark);
+  frame.position.z = -0.009;
   frame.castShadow = true;
-  plate.add(frame);
+  plateIn.add(frame);
   const flipG = new THREE.Group();
   flipG.position.z = 0.008;
-  plate.add(flipG);
+  plateIn.add(flipG);
   const pm = (tex: THREE.Texture) => new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55, metalness: 0.1 });
   const edge = new THREE.MeshStandardMaterial({ color: 0x1a140d, roughness: 0.5 });
-  const flipMesh = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.075, 0.006), [edge, edge, edge, edge, pm(plateTexture(V2.balance.plateA, false)), pm(plateTexture(V2.balance.plateB, true))]);
+  const flipMesh = new THREE.Mesh(new THREE.BoxGeometry(PLATE_W, PLATE_H, 0.006), [edge, edge, edge, edge, pm(plateTexture(V2.balance.plateA, false)), pm(plateTexture(V2.balance.plateB, true))]);
     flipG.add(flipMesh);
   // tags
-  const tagGeo = new THREE.PlaneGeometry(0.17, 0.085);
+  const tagGeo = new THREE.PlaneGeometry(TAG_W, TAG_W / 2);
   const tags = [V2.balance.whale, V2.balance.human].map((t) => {
     const m = new THREE.Mesh(tagGeo, new THREE.MeshStandardMaterial({ map: tagTexture(t.name, t.kg), roughness: 0.85, side: THREE.DoubleSide, transparent: true }));
     m.castShadow = true;
     const g = new THREE.Group();
-    m.position.y = -0.07;
+    m.position.y = -0.04 - TAG_W / 4;
     g.add(m);
-    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.0012, 0.0012, 0.03, 4).translate(0, -0.015, 0), new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.9 }));
+    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.0014, 0.0014, 0.04, 4).translate(0, -0.02, 0), new THREE.MeshStandardMaterial({ color: 0x5a4632, roughness: 0.9 }));
     g.add(str);
     root.add(g);
     return g;
@@ -404,8 +414,9 @@ export function buildBalance(lens: Record<string, THREE.IUniform>): Balance {
       pans[s].rotation.z = -p.beam * 0.12;
       const tag = tags[s];
       tag.visible = s === 1 || p.whaleDrop >= 1;
-      tag.position.set(end.x + sx * 0.02, end.y - HANG + 0.012, PAN_R * 0.92);
-      tag.rotation.set(0.15 + Math.sin(p.t * 1.7 + s) * 0.06, sx * 0.25 + Math.sin(p.t * 1.1 + s * 2) * 0.08, Math.sin(p.t * 2.3 + s) * 0.05);
+      tag.position.set(end.x - sx * 0.07, end.y - HANG + 0.012, PAN_R * 0.92);
+      // a little sway; face() turns it to the camera
+      tag.userData.sway = [0.08 + Math.sin(p.t * 1.7 + s) * 0.04, Math.sin(p.t * 1.1 + s * 2) * 0.06, Math.sin(p.t * 2.3 + s) * 0.04];
     }
     const hp = pans[1].position;
     human.position.set(hp.x, hp.y - HANG + 0.016 + 0.32 * BRAIN_LEN * 0.6, hp.z);
@@ -427,5 +438,17 @@ export function buildBalance(lens: Record<string, THREE.IUniform>): Balance {
     glintMat.uniforms.uTime.value = p.t;
     glass.uniforms.uLit.value = p.lit;
   };
-  return { root, humanCenter, whaleCenter, pose, wireMat: W.mat, glass };
+  /** turn the tags and the plate to face the camera (call after pose and after the camera is placed) */
+  const wpos = new THREE.Vector3();
+  const face = (cam: THREE.Vector3) => {
+    root.updateMatrixWorld(true);
+    for (const tag of tags) {
+      tag.getWorldPosition(wpos);
+      const sw = (tag.userData.sway as number[]) ?? [0, 0, 0];
+      tag.rotation.set(sw[0], Math.atan2(cam.x - wpos.x, cam.z - wpos.z) + sw[1], sw[2], 'YXZ');
+    }
+    plate.getWorldPosition(wpos);
+    plate.rotation.y = Math.atan2(cam.x - wpos.x, cam.z - wpos.z);
+  };
+  return { root, humanCenter, whaleCenter, pose, face, wireMat: W.mat, glass };
 }

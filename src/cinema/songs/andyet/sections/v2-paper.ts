@@ -72,42 +72,45 @@ function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number,
 }
 
 // ------------------------------------------------------------------ balance
-/** a kraft luggage tag: name small, weight big */
+/** a paper luggage tag: the name over the weight, both big enough to read on a phone */
 export function tagTexture(name: string, kg: string) {
-  return canvasTex(512, 256, (c) => {
-    c.clearRect(0, 0, 512, 256);
+  const W = 768, H = 384;
+  return canvasTex(W, H, (c) => {
+    c.clearRect(0, 0, W, H);
     c.beginPath();
-    c.moveTo(70, 0);
-    c.lineTo(512, 0);
-    c.lineTo(512, 256);
-    c.lineTo(70, 256);
-    c.lineTo(0, 186);
-    c.lineTo(0, 70);
+    c.moveTo(96, 0);
+    c.lineTo(W, 0);
+    c.lineTo(W, H);
+    c.lineTo(96, H);
+    c.lineTo(0, H - 96);
+    c.lineTo(0, 96);
     c.closePath();
     c.fillStyle = C.paper;
     c.fill();
     c.save();
     c.clip();
-    grain(c, 512, 256, name.length, 0.06);
+    grain(c, W, H, name.length, 0.06);
     c.restore();
     // reinforcement ring and hole
     c.fillStyle = C.kraft;
     c.beginPath();
-    c.arc(52, 128, 30, 0, Math.PI * 2);
+    c.arc(64, H / 2, 38, 0, Math.PI * 2);
     c.fill();
     c.globalCompositeOperation = 'destination-out';
     c.beginPath();
-    c.arc(52, 128, 13, 0, Math.PI * 2);
+    c.arc(64, H / 2, 16, 0, Math.PI * 2);
     c.fill();
     c.globalCompositeOperation = 'source-over';
     c.strokeStyle = C.ink;
-    c.lineWidth = 3;
-    c.strokeRect(104, 16, 392, 224);
+    c.lineWidth = 5;
+    c.strokeRect(128, 18, W - 146, H - 36);
     c.fillStyle = C.ink;
-    fitText(c, name, 'mono', 30, 360, 600);
-    c.fillText(name, 124, 66);
-    fitText(c, kg, 'display', 138, 360);
-    c.fillText(kg, 120, 212);
+    c.textAlign = 'center';
+    const cx = 128 + (W - 146) / 2;
+    fitText(c, name, 'display', 88, W - 190, 800);
+    c.fillText(name, cx, 112);
+    fitText(c, kg, 'display', 220, W - 190);
+    c.fillText(kg, cx, 330);
   });
 }
 
@@ -127,12 +130,12 @@ export function plateTexture(p: { top: string; big: string }, back: boolean) {
     c.lineWidth = 2;
     c.strokeRect(28, 28, 968, 228);
     c.fillStyle = C.inkSoft;
-    font(c, 'mono', 34, 600);
+    fitText(c, p.top, 'display', 86, 900, 800);
     c.textAlign = 'center';
-    c.fillText(p.top, 512, 84);
+    c.fillText(p.top, 512, 104);
     c.fillStyle = back ? C.pencil : C.ink;
-    fitText(c, p.big, 'display', 170, 900);
-    c.fillText(p.big, 512, 236);
+    fitText(c, p.big, 'display', 150, 900);
+    c.fillText(p.big, 512, 248);
   });
 }
 
@@ -853,22 +856,30 @@ export function medallionTextures(icon: DomainIcon, label: string, warm = false)
       c.arc(0, 0, 222, 0, Math.PI * 2);
       c.stroke();
     }
+    // the label is the point (it must read at phone size from above): big, one or two lines; the icon small above it
+    const words = label.split(' ');
+    let lines = [label];
+    let px = fitText(c, label, 'display', 150, 400);
+    if (words.length > 1 && px < 128) {
+      const half = Math.ceil(words.length / 2);
+      lines = [words.slice(0, half).join(' '), words.slice(half).join(' ')];
+      px = Math.min(...lines.map((l) => fitText(c, l, 'display', 132, 380)));
+    }
+    const iconY = lines.length > 1 ? -128 : -88;
     c.save();
-    c.translate(0, -40);
-    c.scale(0.92, 0.92);
+    c.translate(0, iconY);
+    c.scale(0.5, 0.5);
     c.strokeStyle = glow ? '#FFFFFF' : C.ink;
     c.fillStyle = glow ? '#FFFFFF' : C.ink;
-    c.lineWidth = 11;
+    c.lineWidth = 16;
     drawIcon(c, icon);
     c.restore();
     c.fillStyle = glow ? '#FFFFFF' : C.ink;
     c.textAlign = 'center';
-    // the label big and bold (it must read at phone size from above): one or two lines
-    const words = label.split(' ');
-    const lines = words.length > 2 ? [words.slice(0, 2).join(' '), words.slice(2).join(' ')] : [label];
-    const px = Math.min(...lines.map((l) => fitText(c, l, 'display', 92, 360)));
     font(c, 'display', px);
-    lines.forEach((l, i) => c.fillText(l, 0, 150 - (lines.length - 1 - i) * px * 0.9));
+    const lh = px * 0.92;
+    const y0 = lines.length > 1 ? 30 : 60 + px * 0.32;
+    lines.forEach((l, i) => c.fillText(l, 0, y0 + i * lh));
     c.restore();
   };
   return { map: canvasTex(S, S, (c) => face(c, false)), glow: canvasTex(S, S, (c) => face(c, true)) };
