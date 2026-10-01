@@ -8,7 +8,7 @@ import { getGodTable, attachGodTable, SEAT_ANGLE, maskRest, type GodTable, type 
 import { cardsReady, ObjectionCard, Hand, HAND_POSES, mixPose, slapMotion, CARDS_LIGHT, type CardFront, type CardBack } from '../../../heroes/cards.ts';
 import { HERALDRY } from '../../../heroes/pieces.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
-import { buildCast, poseCast, spotOf, GODS6, type Cast } from './v1-stage.ts';
+import { buildCast, poseCast, spotOf, candleClear, GODS6, type Cast } from './v1-stage.ts';
 import { TruckGhost, Lens } from './v1-props.ts';
 import { tally, chip, ringCallout, checklist, footnote, type TallyRow } from './v1-hud.ts';
 import { V1 } from '../copy.ts';
@@ -63,6 +63,8 @@ const CLAW_LEAD = 0.06;
 const CLAW_DUR = 0.18;
 /** the redwood grows over this long from "height" (spring overshoot) */
 const GROW_DUR = 0.34;
+/** shot B: the close frame slides this far (m) toward the scorpion's head so the chelae are in */
+const SCORPION_SHIFT = 0.06;
 /** the scorpion coils this long before "poison" and snaps on it */
 const STRIKE_LEAD = 0.28;
 /** shot C: the truck balloons from "size" to "pickup"; it deflates over TRUCK_OUT from "truck" */
@@ -76,6 +78,10 @@ const TRUCK_LEN = 0.95;
 /** shot E: the masks swing from the board to the ape over LOOK_DUR, starting LOOK_LEAD before "look" */
 const LOOK_LEAD = 0.1;
 const LOOK_DUR = 0.45;
+/** shot E1, the over-the-shoulder: the camera this far behind the ape (outward), to its side and above the tile (m) */
+const OTS_BACK = 0.17;
+const OTS_SIDE = 0.06;
+const OTS_Y = 0.1;
 /** shot E: the POV on the masks lasts until this long before "apes"; the lens swings in over LENS_IN */
 const POV_END_LEAD = 0.06;
 const LENS_IN = 0.35;
@@ -163,11 +169,14 @@ const mixCam = (a: Cam, b: Cam, u: number): Cam => ({
  * d = distance from the piece (m), lift = how far the aim rises above it,
  * swing = sideways offset toward the animal's head (fraction of d).
  */
-function underMask(g: GodId, P: boolean, d: number, lift: number, swing = 0.35, fov?: number): Cam {
-  const s = spotOf(g).pos;
+function underMask(g: GodId, P: boolean, d: number, lift: number, swing = 0.35, fov?: number, headShift = 0): Cam {
+  const sp = spotOf(g);
+  const s = sp.pos;
   const o = out(g);
   const sd = sideOf(g);
-  const c = s.clone().setY(0.11);
+  // headShift slides the frame toward the animal's head (its local +X), metres
+  const head = V(Math.cos(sp.yaw), 0, -Math.sin(sp.yaw));
+  const c = s.clone().setY(0.11).addScaledVector(head, headShift);
   const pos = c.clone().addScaledVector(o, -d).addScaledVector(sd, -d * swing).setY(0.1 + d * 0.12);
   const tgt = c.clone().addScaledVector(o, 0.25).setY(0.11 + lift);
   return { pos, tgt, fov: fov ?? (P ? 58 : 44), ap: 0.006, focus: pos.distanceTo(c) };
@@ -235,7 +244,7 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     }
   } else if (s === 'B') {
     const w = godFrame('scorpion', P ? 1.1 : 0.95, 0.16, -0.1, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
-    const c = underMask('scorpion', P, 0.62, 0.07, -0.6, P ? 46 : 32);
+    const c = underMask('scorpion', P, 0.62, 0.07, -0.6, P ? 46 : 32, SCORPION_SHIFT);
     cam = mixCam(w, c, easeInOutCubic(seg(t, T.scorpion + 0.15, T.poison - STRIKE_LEAD)));
     cam.pos.add(V(0, 0, 0).addScaledVector(sideOf('scorpion'), -0.12 * seg(t, T.poison, T.fight + 0.3)));
     kick = hit(t, T.poison, 0.12) + 0.7 * hit(t, T.fight, 0.1);
@@ -257,14 +266,20 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
   } else if (s === 'E') {
     const ape = spotOf('ape').pos;
     if (t < T.apes - POV_END_LEAD) {
-      // the ape's point of view: up at the ring of masks turning to look down at us
-      const pos = ape.clone().add(V(0, 0.16, 0));
+      // over the tiny ape's shoulder, from just behind and below it: its silhouette in the
+      // near foreground, the gods' masks looming above and tilting down at it on "look"
+      const o = out('ape');
+      const sd = sideOf('ape');
+      const head = W.cast.pieces.ape.anchor('head');
+      const pos = ape.clone().addScaledVector(o, P ? OTS_BACK * 1.35 : OTS_BACK).addScaledVector(sd, P ? 0.05 : OTS_SIDE).setY(OTS_Y);
       const mw = maskRest('whale').pos;
       const ms = maskRest('scorpion').pos;
-      const tgt = mw.clone().lerp(ms, P ? 0.25 : 0.5).add(V(0, -0.55, 0));
+      const masksAt = mw.clone().lerp(ms, P ? 0.35 : 0.5).add(V(0, -0.35, 0));
       const u = easeInOutCubic(seg(t, T.line[4] - CUT_LEAD, T.apes));
-      cam = { pos: pos.clone().add(V(0, 0.05 * u, 0)), tgt: tgt.clone().add(V(0, -0.2 * u, 0)), fov: lerp(P ? 66 : 50, P ? 60 : 44, u), ap: 0.004, focus: pos.distanceTo(tgt) };
-      roll = -0.03 * u;
+      // aim between the ape's head and the masks: both in frame, the masks large above it
+      const tgt = head.clone().lerp(masksAt, P ? 0.7 : 0.62).add(V(0, -0.15 * u, 0));
+      cam = { pos: pos.clone().add(V(0, 0.01 * u, 0)), tgt, fov: lerp(P ? 74 : 56, P ? 70 : 52, u), ap: 0.0022, focus: pos.distanceTo(masksAt) * 0.8 };
+      roll = (P ? 0 : -0.04) * u;
     } else {
       // down on the tiny ape under the lens
       const o = out('ape');
@@ -329,10 +344,11 @@ function masks(t: number, s: Shot): Partial<Record<GodId, MaskPose>> {
     // all eyes on the ape from "look": the masks gaze at the board's centre, then swing to the ape
     const look = smooth(seg(t, T.look - LOOK_LEAD, T.look - LOOK_LEAD + LOOK_DUR));
     if (t > T.line[4] - CUT_LEAD - 0.1) {
-      pose.turnTo = V(0, 0.05, 0).lerp(ape.clone().setY(0.1), look);
-      pose.turn = 1;
-      pose.peer = 0.6 * look * (1 - seg(t, T.line[6], T.line[6] + 0.5));
-      pose.light = Math.max(pose.light ?? 0, 0.55 + 0.45 * look);
+      pose.turnTo = ape.clone().setY(0.1);
+      pose.turn = look;
+      pose.lean = Math.max(pose.lean ?? 0, 0.55 * look);
+      pose.peer = 0.7 * look * (1 - seg(t, T.line[6], T.line[6] + 0.5));
+      pose.light = Math.max(pose.light ?? 0, 0.6 + 0.4 * look);
       pose.glow = 0.3 + 1.7 * look;
     }
     m[g] = pose;
@@ -383,7 +399,6 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const s = shotAt(t);
     attachGodTable(W.gt, ctx);
-    W.gt.update({ t, masks: masks(t, s), candles: 0.9, moonShaft: 0.35, dust: 0.7 });
     CARDS_LIGHT.set({ time: t, flare: 0 });
     // ---- pieces
     const clawsK = smooth(seg(t, T.claws - CLAW_LEAD, T.claws - CLAW_LEAD + CLAW_DUR));
@@ -404,11 +419,12 @@ const section: CinemaSection = {
       whale: { brainGlow: brainW, glow: TALK_GLOW * 0.7 * talk('whale') },
       bacteria: { spread: s === 'D' ? spread : 0.06, glow: TALK_GLOW * talk('bacteria') },
       smallpox: { pulse: Math.min(1, laughPulse), glow: TALK_GLOW * talk('smallpox') },
-      ape: { sag: s === 'H' || s === 'G' ? sag : 0, brain: s === 'H' ? brain : 0 },
+      ape: { sag: s === 'H' || s === 'G' ? sag : 0, brain: s === 'H' ? brain : 0, glow: s === 'E' && t < T.apes ? 0.45 : 0 },
     });
     // the redwood keeps its height into the next shots only if seen growing: it stays grown
     if (s !== 'A' && t > T.height) W.cast.pieces.redwood.update({ time: t, grow: 1 });
     poseCamera(ctx, sub, s);
+    W.gt.update({ t, masks: masks(t, s), candles: 0.9, moonShaft: 0.35, dust: 0.7, candleVisible: candleClear(cin) });
     // ---- the truck (shot C)
     W.truck.group.visible = s === 'C' || (s === 'D' && t < T.truckEnd + TRUCK_OUT);
     if (W.truck.group.visible) {

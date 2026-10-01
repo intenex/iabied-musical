@@ -207,7 +207,7 @@ export function checklist(cin: Cinema, t: number, x: number, y: number, title: s
   c.restore();
 }
 
-/** a small footnote line, typed on */
+/** a small footnote, typed on; wraps to stay inside the 64-unit margins */
 export function footnote(cin: Cinema, t: number, x: number, y: number, text: string, t0: number, alpha: number, k = 1.25, align: 'left' | 'right' = 'left') {
   if (alpha <= 0.01 || t < t0) return;
   const c = cin.hud;
@@ -217,6 +217,25 @@ export function footnote(cin: Cinema, t: number, x: number, y: number, text: str
   mono(c, Math.round(11.5 * k), 400);
   c.fillStyle = 'rgba(236,230,216,0.86)';
   c.textAlign = align;
-  c.fillText(text.slice(0, n), x, y);
+  const maxW = align === 'left' ? cin.W - 64 - x : x - 64;
+  // break into lines that fit (on spaces), then type through them in order
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    const tryL = cur ? cur + ' ' + w : w;
+    if (cur && c.measureText(tryL).width > maxW) {
+      lines.push(cur);
+      cur = w;
+    } else cur = tryL;
+  }
+  if (cur) lines.push(cur);
+  let left = n;
+  const lh = 11.5 * k * 1.45;
+  lines.forEach((l, i) => {
+    const show = l.slice(0, Math.max(0, left));
+    left -= l.length + 1;
+    if (show) c.fillText(show, x, y + i * lh);
+  });
   c.restore();
 }

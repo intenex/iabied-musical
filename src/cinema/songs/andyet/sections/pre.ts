@@ -7,7 +7,7 @@ import { seg, easeInOutCubic, easeOutExpo, hit, lerp, shake } from '../../../kit
 import { getGodTable, attachGodTable, SEAT_ANGLE, type GodTable, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
 import { cardsReady, ObjectionCard, WaxSeal, Hand, HAND_POSES, mixPose, slapMotion, sealMotion, CARDS_LIGHT, GODS, type CardFront, type CardBack } from '../../../heroes/cards.ts';
 import { findLine, wordT } from './v1-time.ts';
-import { buildCast, poseCast, spotOf, GODS6, type Cast } from './v1-stage.ts';
+import { buildCast, poseCast, spotOf, candleClear, GODS6, type Cast } from './v1-stage.ts';
 import { PILE, PILE_ORDER, CARD_SCALE } from './pre-pile.ts';
 import { chip, tally, type TallyRow } from './v1-hud.ts';
 import { PRE } from '../copy.ts';
@@ -245,7 +245,6 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const s = shotAt(t);
     attachGodTable(W.gt, ctx);
-    W.gt.update({ t, masks: masks(t, s), candles: 0.95, moonShaft: 0.35, dust: 0.7 });
     CARDS_LIGHT.set({ time: t, flare: 0 });
     // the pieces as verse 1 left them: the redwood grown, the colony spread
     poseCast(W.cast, t, { redwood: { grow: 1 }, bacteria: { spread: 1 } });
@@ -279,6 +278,7 @@ const section: CinemaSection = {
       }
     });
     poseCamera(ctx, sub, s);
+    W.gt.update({ t, masks: masks(t, s), candles: 0.95, moonShaft: 0.35, dust: 0.7, candleVisible: candleClear(cin) });
     const G = cin.grade;
     Object.assign(G, GRADE);
     const slapFlash = T.slap.reduce((a, x) => a + hit(t, x + SLAP_LAG, 0.1), 0);

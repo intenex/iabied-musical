@@ -64,3 +64,24 @@ export function buildCast(group: THREE.Group): Cast {
 export function poseCast(c: Cast, t: number, over: Partial<Record<GodId | 'ape', PieceParams>> = {}) {
   for (const k of Object.keys(c.pieces) as (GodId | 'ape')[]) c.pieces[k].update({ time: t, ...(over[k] ?? {}) });
 }
+
+/** a table candle covering more than this fraction of the frame height is hidden */
+export const CANDLE_MAX = 0.1;
+
+/**
+ * Table candles that would fill more than CANDLE_MAX of the frame height (the big
+ * out-of-focus wax columns in close-ups) are hidden for that frame: pass the result as
+ * gt.update({ candleVisible }) after the camera is posed.
+ */
+export function candleClear(cin: { project: (p: THREE.Vector3Like) => { x: number; y: number; z: number }; camera: THREE.PerspectiveCamera; lens: { fov: number }; W: number }) {
+  const cam = cin.camera.position.clone();
+  const vfov = THREE.MathUtils.degToRad(cin.lens.fov);
+  return (c: { pos: THREE.Vector3; kind: string; h: number }) => {
+    if (c.kind !== 'table' && c.kind !== 'ape') return true;
+    const d = c.pos.distanceTo(cam);
+    if ((c.h + 0.06) / d < CANDLE_MAX * vfov) return true;
+    const p = cin.project(c.pos.clone().add(new THREE.Vector3(0, -c.h * 0.5, 0)));
+    const inView = p.z < 1 && p.x > -0.25 * cin.W && p.x < 1.25 * cin.W;
+    return !inView;
+  };
+}

@@ -40,7 +40,7 @@ import { Sculpt, meshSculpt, sphere, ellipsoid, cone, chain, box, torus, cylinde
  *   kind       look                                          height  base Ø
  *   ape        small skinny ivory primate → human (evolve)    0.60    0.44
  *   tiger      gilded bronze, niello stripes, prowling        0.48    0.70
- *   redwood    rosewood trunk, jade canopy                    1.18    0.56   (grow → ×3 tall)
+ *   redwood    fluted red-brown trunk, evergreen crown masses 1.22    0.56   (grow → ×3 tall)
  *   scorpion   black obsidian, venom-green enamel             0.48    0.70
  *   whale      sperm whale, blue-black scrimshaw on a wave    0.60    0.62
  *   bacteria   teal glass bacilli colony on a dish            0.36    0.56   (spread → creeps out to r ≈ 1.6)
@@ -184,8 +184,11 @@ interface MatSpec {
 const FRAG_PARS = /* glsl */ `
 ${NOISE}
 varying float vAO;
+varying float vRegion;
 varying vec3 vObj;
-uniform float uBrainScale;
+uniform float uBrainScale, uRegionAmt;
+uniform vec3 uFurCol;
+float gBare;    // bare-skin region (ape face, hands, feet): no fur there
 uniform float uGlow, uBrainAmt, uTime, uCavityAmt, uPatina, uPatScale, uPatDepth, uInkAmt, uEmitAmt, uBand, uPatAmt, uInkMetal;
 uniform vec3 uGlowCol, uBrainCol, uCavity, uInk, uEmitCol;
 uniform vec4 uBrain;
@@ -296,8 +299,9 @@ vec2 piecePattern(vec3 p){
   r.x = 1.0 - 0.45 * smoothstep(0.5, 0.85, g);
   gFade = 1.0 - smoothstep(0.2, 0.5, fwidth(p.x * 420.0));
 #endif
-  r.x = mix(1.0, r.x, uPatAmt);
-  r.y *= uPatAmt;
+  float amt = uPatAmt * (1.0 - gBare);
+  r.x = mix(1.0, r.x, amt);
+  r.y *= amt;
   return r;
 }
 vec3 pieceBump(vec3 surfPos, vec3 n, float h, float faceDir){
@@ -404,6 +408,8 @@ function pieceMaterial(s: MatSpec) {
     uEmitAmt: { value: 0 },
     uBand: { value: 0 },
     uPatAmt: { value: 1 },
+    uRegionAmt: { value: 0 },
+    uFurCol: { value: new THREE.Color(0x8a6a44) },
     uInkMetal: { value: s.inkMetal ?? 0 },
   };
   const pat = PAT[s.pat ?? 'none'];
@@ -412,8 +418,8 @@ function pieceMaterial(s: MatSpec) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float ao;\nvarying float vAO;\nvarying vec3 vObj;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAO = ao;\nvObj = position;');
+      .replace('#include <common>', '#include <common>\nattribute float ao;\nattribute float region;\nvarying float vAO;\nvarying float vRegion;\nvarying vec3 vObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvAO = ao;\nvRegion = region;\nvObj = position;');
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${FRAG_PARS}`)
       .replace(
@@ -421,7 +427,10 @@ function pieceMaterial(s: MatSpec) {
         /* glsl */ `#include <color_fragment>
         gFade = 1.0;
         gVein = 0.0;
+        gBare = clamp(vRegion, 0.0, 1.0) * uRegionAmt;
         gPat = piecePattern(vObj);
+        // fur: a warmer, darker stain in the furred regions (fades with the pattern)
+        diffuseColor.rgb = mix(diffuseColor.rgb, uFurCol, 0.55 * uRegionAmt * (1.0 - gBare) * uPatAmt);
         gPat = mix(vec2(1.0, gPat.y * 0.6), gPat, gFade);
         gCav = 1.0 - smoothstep(0.3, 0.95, vAO);
         diffuseColor.rgb = mix(diffuseColor.rgb, uCavity, gCav * uCavityAmt);
@@ -714,12 +723,12 @@ const APE_J: V3[] = [
   [0, 0.403, 0.004], // 4 head
   [0, 0.4, 0.02], // 5 jaw (muzzle, brow)
   [0, 0.418, 0], // 6 cranium
-  [0.05, 0.364, 0], // 7 upper arm L
-  [0.059, 0.296, 0.001], // 8 forearm L
-  [0.063, 0.233, 0.004], // 9 hand L
-  [-0.05, 0.364, 0], // 10 upper arm R
-  [-0.059, 0.296, 0.001], // 11 forearm R
-  [-0.063, 0.233, 0.004], // 12 hand R
+  [0.057, 0.362, 0], // 7 upper arm L
+  [0.067, 0.288, 0.002], // 8 forearm L
+  [0.072, 0.218, 0.005], // 9 hand L
+  [-0.057, 0.362, 0], // 10 upper arm R
+  [-0.067, 0.288, 0.002], // 11 forearm R
+  [-0.072, 0.218, 0.005], // 12 hand R
   [0.027, 0.232, 0], // 13 thigh L
   [0.029, 0.126, 0.004], // 14 shin L
   [0.03, 0.026, -0.002], // 15 foot L
@@ -730,70 +739,92 @@ const APE_J: V3[] = [
 const APE_P = [-1, 0, 1, 2, 3, 4, 4, 2, 7, 8, 2, 10, 11, 0, 13, 14, 0, 16, 17];
 
 function apeSculpt() {
-  const S = new Sculpt().bounds([-0.088, -0.004, -0.048], [0.088, 0.462, 0.062]);
-  // pelvis, glutes, belly
-  S.add(ellipsoid([0, 0.243, 0], [0.032, 0.024, 0.022]), 0, 0.01);
-  S.add(sphere([0.014, 0.236, -0.012], 0.014), 0, 0.01);
-  S.add(sphere([-0.014, 0.236, -0.012], 0.014), 0, 0.01);
-  S.add(ellipsoid([0, 0.276, 0.005], [0.029, 0.033, 0.023]), 1, 0.012);
-  // ribcage, pecs, back, shoulders, trapezius
-  S.add(ellipsoid([0, 0.33, 0], [0.04, 0.04, 0.027]), 2, 0.012);
-  S.add(ellipsoid([0.014, 0.343, 0.014], [0.016, 0.012, 0.009]), 2, 0.008);
-  S.add(ellipsoid([-0.014, 0.343, 0.014], [0.016, 0.012, 0.009]), 2, 0.008);
-  S.add(ellipsoid([0, 0.335, -0.012], [0.028, 0.03, 0.016]), 2, 0.01);
-  S.add(cone([-0.046, 0.36, -0.002], [0.046, 0.36, -0.002], 0.0115, 0.0115), 2, 0.012);
-  S.add(sphere([0.048, 0.358, 0], 0.0135), 7, 0.006); // deltoids
-  S.add(sphere([-0.048, 0.358, 0], 0.0135), 10, 0.006);
-  S.add(cone([0, 0.372, -0.004], [0.036, 0.362, -0.003], 0.011, 0.007), 2, 0.01);
-  S.add(cone([0, 0.372, -0.004], [-0.036, 0.362, -0.003], 0.011, 0.007), 2, 0.01);
-  // neck and head
-  S.add(cone([0, 0.362, -0.002], [0, 0.398, 0.003], 0.012, 0.0105), 3, 0.008);
-  S.add(ellipsoid([0, 0.423, -0.004], [0.0255, 0.026, 0.028]), 6, 0.009); // cranium
-  S.add(ellipsoid([0, 0.405, 0.012], [0.0195, 0.021, 0.02]), 4, 0.008); // face
-  S.add(ellipsoid([0, 0.394, 0.021], [0.0145, 0.0125, 0.0135]), 5, 0.007); // jaw / muzzle
-  S.add(ellipsoid([0, 0.403, 0.029], [0.011, 0.008, 0.008]), 5, 0.004); // upper lip / snout
-  S.add(ellipsoid([0, 0.409, 0.031], [0.0045, 0.006, 0.004]), 4, 0.003); // nose
-  S.add(cone([-0.0135, 0.4165, 0.026], [0.0135, 0.4165, 0.026], 0.0048, 0.0048), 5, 0.004); // brow ridge
-  S.add(sphere([0.012, 0.404, 0.022], 0.0062), 4, 0.004); // cheekbones
-  S.add(sphere([-0.012, 0.404, 0.022], 0.0062), 4, 0.004);
-  S.add(ellipsoid([0.022, 0.41, -0.001], [0.0028, 0.0052, 0.0046]), 4, 0.003); // ears
-  S.add(ellipsoid([-0.022, 0.41, -0.001], [0.0028, 0.0052, 0.0046]), 4, 0.003);
-  S.sub(sphere([0.0076, 0.411, 0.0305], 0.0028), 0.002); // eye sockets
-  S.sub(sphere([-0.0076, 0.411, 0.0305], 0.0028), 0.002);
-  S.add(sphere([0.0076, 0.411, 0.0282], 0.0022), 4, 0.001); // eyes
-  S.add(sphere([-0.0076, 0.411, 0.0282], 0.0022), 4, 0.001);
-  S.sub(ellipsoid([0, 0.3965, 0.032], [0.007, 0.0012, 0.004]), 0.0015); // mouth line
+  const S = new Sculpt().bounds([-0.1, -0.004, -0.05], [0.1, 0.46, 0.066]);
+  // pelvis and a pot belly
+  S.add(ellipsoid([0, 0.243, 0], [0.034, 0.025, 0.024]), 0, 0.01);
+  S.add(sphere([0.015, 0.236, -0.012], 0.0145), 0, 0.01);
+  S.add(sphere([-0.015, 0.236, -0.012], 0.0145), 0, 0.01);
+  S.add(ellipsoid([0, 0.274, 0.008], [0.032, 0.034, 0.026]), 1, 0.012);
+  // a barrel chest, broad shoulders, a muscled hump of trapezius behind the neck
+  S.add(ellipsoid([0, 0.33, 0], [0.045, 0.042, 0.03]), 2, 0.012);
+  S.add(ellipsoid([0.016, 0.344, 0.016], [0.018, 0.013, 0.01]), 2, 0.008);
+  S.add(ellipsoid([-0.016, 0.344, 0.016], [0.018, 0.013, 0.01]), 2, 0.008);
+  S.add(ellipsoid([0, 0.338, -0.014], [0.034, 0.034, 0.018]), 2, 0.01);
+  S.add(cone([-0.054, 0.358, -0.002], [0.054, 0.358, -0.002], 0.0128, 0.0128), 2, 0.012);
+  S.add(sphere([0.057, 0.357, 0], 0.0155), 7, 0.006); // deltoids
+  S.add(sphere([-0.057, 0.357, 0], 0.0155), 10, 0.006);
+  S.add(cone([0, 0.384, -0.009], [0.044, 0.364, -0.004], 0.0145, 0.008), 2, 0.01);
+  S.add(cone([0, 0.384, -0.009], [-0.044, 0.364, -0.004], 0.0145, 0.008), 2, 0.01);
+  // a short, thick neck and the head: low cranium, a heavy brow ridge, a short muzzle
+  S.add(cone([0, 0.36, -0.004], [0, 0.393, 0.004], 0.0138, 0.0122), 3, 0.008);
+  S.add(ellipsoid([0, 0.421, -0.007], [0.0245, 0.023, 0.027]), 6, 0.009); // cranium
+  S.add(ellipsoid([0, 0.404, 0.011], [0.0205, 0.0205, 0.019]), 4, 0.008); // face
+  S.add(cone([-0.0148, 0.4178, 0.0255], [0.0148, 0.4178, 0.0255], 0.0066, 0.0066), 5, 0.004); // brow ridge
+  S.add(sphere([0, 0.4172, 0.0272], 0.0064), 5, 0.004);
+  S.add(ellipsoid([0, 0.3955, 0.0245], [0.0158, 0.0122, 0.0118]), 5, 0.006); // muzzle (short)
+  S.add(ellipsoid([0, 0.3995, 0.0318], [0.0122, 0.0068, 0.0058]), 5, 0.004); // upper lip
+  S.add(ellipsoid([0, 0.3875, 0.0262], [0.0112, 0.0058, 0.0078]), 5, 0.004); // chin
+  S.add(ellipsoid([0, 0.4065, 0.0318], [0.0062, 0.0038, 0.003]), 4, 0.003); // flat broad nose
+  S.add(sphere([0.0125, 0.4035, 0.0215], 0.0062), 4, 0.004); // cheekbones
+  S.add(sphere([-0.0125, 0.4035, 0.0215], 0.0062), 4, 0.004);
+  S.add(ellipsoid([0.022, 0.411, -0.002], [0.003, 0.0055, 0.0048]), 4, 0.003); // ears
+  S.add(ellipsoid([-0.022, 0.411, -0.002], [0.003, 0.0055, 0.0048]), 4, 0.003);
+  S.sub(sphere([0.0078, 0.4098, 0.0292], 0.0033), 0.002); // deep-set eyes under the brow
+  S.sub(sphere([-0.0078, 0.4098, 0.0292], 0.0033), 0.002);
+  S.add(sphere([0.0078, 0.4098, 0.0266], 0.0024), 4, 0.001);
+  S.add(sphere([-0.0078, 0.4098, 0.0266], 0.0024), 4, 0.001);
+  S.sub(ellipsoid([0, 0.3938, 0.0335], [0.0078, 0.0012, 0.004]), 0.0015); // mouth line
   for (const s of [1, -1]) {
     const b = s > 0 ? 7 : 10;
-    // upper arm with biceps, elbow, forearm, hand (palm, fingers, thumb)
-    S.add(cone([s * 0.049, 0.362, 0], [s * 0.058, 0.298, 0.001], 0.0108, 0.0082), b, 0.006);
-    S.add(ellipsoid([s * 0.054, 0.335, 0.004], [0.0075, 0.016, 0.0075]), b, 0.005);
-    S.add(sphere([s * 0.058, 0.297, -0.002], 0.0068), b + 1, 0.004);
-    S.add(cone([s * 0.058, 0.296, 0.001], [s * 0.063, 0.238, 0.004], 0.0088, 0.0062), b + 1, 0.005);
-    S.add(ellipsoid([s * 0.06, 0.28, 0.003], [0.0072, 0.014, 0.0068]), b + 1, 0.005);
-    S.add(ellipsoid([s * 0.064, 0.224, 0.005], [0.0048, 0.011, 0.0078]), b + 2, 0.004);
+    // long, muscled arms and big hands (knuckles, a short thumb)
+    S.add(cone([s * 0.057, 0.36, 0], [s * 0.067, 0.29, 0.002], 0.0125, 0.0095), b, 0.006);
+    S.add(ellipsoid([s * 0.062, 0.328, 0.005], [0.0088, 0.019, 0.0088]), b, 0.005);
+    S.add(sphere([s * 0.067, 0.289, -0.002], 0.0078), b + 1, 0.004);
+    S.add(cone([s * 0.067, 0.288, 0.002], [s * 0.072, 0.222, 0.005], 0.0102, 0.0074), b + 1, 0.005);
+    S.add(ellipsoid([s * 0.069, 0.27, 0.004], [0.0085, 0.017, 0.0078]), b + 1, 0.005);
+    S.add(ellipsoid([s * 0.073, 0.206, 0.006], [0.0064, 0.0135, 0.0098]), b + 2, 0.004);
     for (let f = 0; f < 4; f++) {
-      const z = 0.0105 - f * 0.0042;
-      S.add(cone([s * 0.064, 0.215, z * 0.9], [s * 0.0645, 0.2, z], 0.0021, 0.0017), b + 2, 0.002);
+      const z = 0.0128 - f * 0.0048;
+      S.add(chain([[s * 0.073, 0.196, z * 0.9], [s * 0.0755, 0.186, z], [s * 0.074, 0.18, z * 1.05]], [0.0026, 0.0023, 0.002], 0.0015), b + 2, 0.002);
     }
-    S.add(cone([s * 0.062, 0.222, 0.011], [s * 0.059, 0.212, 0.016], 0.0024, 0.0018), b + 2, 0.002);
-    // thigh (quad), knee, shin and calf, ankle, foot with toes
+    S.add(cone([s * 0.07, 0.205, 0.013], [s * 0.067, 0.197, 0.017], 0.0026, 0.002), b + 2, 0.002);
+    // short, bowed legs; big grasping feet with an opposable big toe
     const l = s > 0 ? 13 : 16;
-    S.add(cone([s * 0.026, 0.236, 0], [s * 0.028, 0.13, 0.004], 0.0158, 0.0105), l, 0.008);
-    S.add(ellipsoid([s * 0.027, 0.19, 0.008], [0.011, 0.03, 0.0095]), l, 0.007);
-    S.add(sphere([s * 0.028, 0.126, 0.007], 0.0085), l + 1, 0.004);
-    S.add(cone([s * 0.028, 0.124, 0.004], [s * 0.029, 0.03, -0.002], 0.0098, 0.0062), l + 1, 0.005);
-    S.add(ellipsoid([s * 0.029, 0.093, -0.006], [0.0085, 0.022, 0.0085]), l + 1, 0.006);
-    S.add(sphere([s * 0.029, 0.026, -0.003], 0.0062), l + 2, 0.003);
-    S.add(ellipsoid([s * 0.029, 0.01, 0.01], [0.0075, 0.0062, 0.019]), l + 2, 0.005);
-    for (let tq = 0; tq < 3; tq++) S.add(sphere([s * (0.0255 + tq * 0.0035), 0.0048, 0.0275], 0.0028), l + 2, 0.002);
+    S.add(cone([s * 0.027, 0.236, 0], [s * 0.032, 0.13, 0.004], 0.0165, 0.011), l, 0.008);
+    S.add(ellipsoid([s * 0.029, 0.188, 0.008], [0.0118, 0.03, 0.01]), l, 0.007);
+    S.add(sphere([s * 0.032, 0.126, 0.007], 0.0088), l + 1, 0.004);
+    S.add(cone([s * 0.032, 0.124, 0.004], [s * 0.031, 0.03, -0.002], 0.0102, 0.0066), l + 1, 0.005);
+    S.add(ellipsoid([s * 0.032, 0.092, -0.006], [0.009, 0.022, 0.009]), l + 1, 0.006);
+    S.add(sphere([s * 0.031, 0.026, -0.003], 0.0066), l + 2, 0.003);
+    S.add(ellipsoid([s * 0.031, 0.01, 0.011], [0.0092, 0.0066, 0.021]), l + 2, 0.005);
+    for (let tq = 0; tq < 3; tq++) S.add(sphere([s * (0.0265 + tq * 0.0035), 0.005, 0.029], 0.0028), l + 2, 0.002);
+    S.add(cone([s * 0.036, 0.007, 0.018], [s * 0.043, 0.006, 0.027], 0.0036, 0.003), l + 2, 0.002); // big toe, splayed
   }
   return S;
 }
 
+/** bare-skin regions of the ape (face, hands, feet): 1 there, 0 in the fur, from the skin weights */
+const APE_BARE = [4, 5, 9, 12, 15, 18];
+function withRegion(g: THREE.BufferGeometry, bare: number[]) {
+  if (g.getAttribute('region')) return g;
+  const si = g.getAttribute('skinIndex');
+  const sw = g.getAttribute('skinWeight');
+  const n = g.getAttribute('position').count;
+  const out = new Float32Array(n);
+  for (let v = 0; v < n; v++) {
+    let w = 0;
+    for (let q = 0; q < 4; q++) if (bare.includes(si.getComponent(v, q))) w += sw.getComponent(v, q);
+    out[v] = Math.min(1, w * 1.15);
+  }
+  g.setAttribute('region', new THREE.BufferAttribute(out, 1));
+  return g;
+}
+
 function buildApe(): Built {
-  const geo = cached('ape', () => meshSculpt(apeSculpt(), 0.0017, APE_J.length, { aoScale: 0.0035, boneSoft: 0.005 }).geometry);
-  const mat = pieceMaterial({ ...MAT.ivory(), pat: 'fur', patDepth: 0.0011, patScale: 2.2 });
+  const geo = cached('ape', () => withRegion(meshSculpt(apeSculpt(), 0.0016, APE_J.length, { aoScale: 0.0035, boneSoft: 0.005 }).geometry, APE_BARE));
+  const mat = pieceMaterial({ ...MAT.ivory(), color: 0xeadcbf, pat: 'fur', patDepth: 0.0016, patScale: 2.6 });
+  mat.u.uFurCol.value.set(0x8a6a44);
+  mat.u.uRegionAmt.value = 1;
   mat.u.uBrain.value.set(0, 0.426, -0.004, 0.028);
   mat.u.uBrainScale.value = 0.016;
   mat.u.uBrainCol.value.set(0.55, 0.85, 2.4);
@@ -823,7 +854,7 @@ function buildApe(): Built {
         gl_FragColor = vec4(hot * a, a);
       }`,
   });
-  const handFig: V3 = [-0.064, 0.214, 0.008];
+  const handFig: V3 = [-0.073, 0.2, 0.008];
   const torch = new THREE.Group();
   {
     const stick = new THREE.Mesh(withAO(new THREE.CylinderGeometry(0.0026, 0.002, 0.1, 10)), wood);
@@ -868,8 +899,12 @@ function buildApe(): Built {
   const footR = new THREE.Vector3();
   const inv = new THREE.Matrix4();
   // the soles (under the balls of the feet): the lower one is pinned to the base
-  const soleL = boneMarker(B[15], [0.029, 0.004, 0.012]);
-  const soleR = boneMarker(B[18], [-0.029, 0.004, 0.012]);
+  const soleL = boneMarker(B[15], [0.031, 0.004, 0.012]);
+  const soleR = boneMarker(B[18], [-0.031, 0.004, 0.012]);
+  // the knuckles: at ape, the arms reach down until these touch the base
+  const knuckL = boneMarker(B[9], [0.074, 0.18, 0.006]);
+  const knuckR = boneMarker(B[12], [-0.074, 0.18, 0.006]);
+  const kv = new THREE.Vector3();
   return {
     fig,
     height: 0.46,
@@ -898,8 +933,8 @@ function buildApe(): Built {
         [7, 8, 1],
         [10, 11, -1],
       ] as const) {
-        B[ua].scale.set(1, lerp(1.24, 0.97, e), 1);
-        B[fa].scale.set(1, lerp(1.26, 0.98, e), 1);
+        B[ua].scale.set(1, lerp(1.12, 0.94, e), 1);
+        B[fa].scale.set(1, lerp(1.14, 0.95, e), 1);
         B[ua].rotation.x = -0.38 * a + 0.1 * sag;
         B[ua].rotation.z = s * (lerp(0.12, 0.07, e) - 0.05 * sag);
         B[fa].rotation.x = -0.18 * a - 0.1 * e;
@@ -943,6 +978,34 @@ function buildApe(): Built {
       soleR.getWorldPosition(footR).applyMatrix4(inv);
       const low = Math.min(footL.y, footR.y);
       B[0].position.y += 0.004 - low;
+      // knuckle-walking: at ape, each free arm swings until its knuckles rest on the base
+      if (a > 0.01) {
+        fig.updateMatrixWorld(true);
+        const arms: [number, THREE.Object3D][] = [[7, knuckL]];
+        if (hold === 'none') arms.push([10, knuckR]);
+        for (const [ua, kn] of arms) {
+          const relaxed = B[ua].rotation.x;
+          const yAt = (ang: number) => {
+            B[ua].rotation.x = ang;
+            B[ua].updateMatrixWorld(true);
+            kn.getWorldPosition(kv).applyMatrix4(inv);
+            return kv.y;
+          };
+          // sample from back to forward; take the most forward angle that reaches the base
+          let best = relaxed;
+          let bestErr = 1e9;
+          for (let k = 0; k <= 16; k++) {
+            const ang = 0.5 - (k / 16) * 1.9;
+            const err = Math.abs(yAt(ang) - 0.004);
+            if (err < bestErr - 1e-4 || (err < 0.004 && ang < best)) {
+              best = ang;
+              bestErr = err;
+            }
+          }
+          B[ua].rotation.x = lerp(relaxed, best, a);
+          B[ua].updateMatrixWorld(true);
+        }
+      }
       // fur fades as it becomes human; the brain lights as wiring
       mat.u.uPatAmt.value = lerp(1, 0.08, e);
       mat.u.uBrainAmt.value = clamp01(p.brain ?? 0);
@@ -1095,80 +1158,123 @@ function buildTiger(): Built {
 }
 
 // ---------------------------------------------------------------------- redwood
+/** the redwood's trunk: thick, tapered, flared at the foot, fluted with deep vertical furrows and bark */
+function trunkSDF() {
+  const top = 1.0;
+  const f = (x: number, y: number, z: number) => {
+    const r = Math.sqrt(x * x + z * z);
+    const th = Math.atan2(z, x);
+    const yy = Math.max(0, Math.min(top, y));
+    // taper: massive at the foot (buttress flare), thinning through the crown
+    const R = 0.034 + 0.03 * (1 - smoothJS((yy - 0.05) / 0.85)) + 0.05 * Math.exp(-yy / 0.045) - 0.022 * smoothJS((yy - 0.55) / 0.45);
+    // fluting: 11 deep furrows that wander a little as they climb, plus bark grain
+    // (the fine bark grain is the material's bump; the SDF carries the furrows)
+    const flute = Math.cos(th * 11 + 1.6 * vnoise3(x * 6, y * 3.5, z * 6) + y * 2.0);
+    const Rm = R * (1 + 0.085 * flute);
+    const dr = (r - Rm) * 0.75;
+    const dy = Math.max(-y, y - top);
+    return Math.max(dr, dy);
+  };
+  return Object.assign(f, { bb: [[-0.14, -0.01, -0.14], [0.14, top + 0.01, 0.14]] as [V3, V3] });
+}
+function smoothJS(x: number) {
+  const c = x < 0 ? 0 : x > 1 ? 1 : x;
+  return c * c * (3 - 2 * c);
+}
 function trunkSculpt() {
-  const S = new Sculpt().bounds([-0.1, -0.004, -0.1], [0.1, 1.0, 0.1]);
-  S.add(cone([0, 0, 0], [0, 0.97, 0], 0.046, 0.008), 0, 0.01);
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2 + 0.3;
-    const r = 0.068 + 0.01 * h1(i * 3.3);
-    S.add(cone([Math.cos(a) * r, 0.003, Math.sin(a) * r], [Math.cos(a) * 0.01, 0.14 + 0.03 * h1(i), Math.sin(a) * 0.01], 0.016, 0.014), 0, 0.03);
+  const S = new Sculpt().bounds([-0.14, -0.004, -0.14], [0.14, 1.0, 0.14]);
+  S.add(trunkSDF(), 0, 0.01);
+  // root flare: a few low buttress roots spreading onto the base
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.4;
+    const r = 0.095 + 0.015 * h1(i * 3.3);
+    S.add(cone([Math.cos(a) * r, 0.006, Math.sin(a) * r], [Math.cos(a) * 0.03, 0.09 + 0.02 * h1(i), Math.sin(a) * 0.03], 0.014, 0.022), 0, 0.03);
   }
-  // short drooping limbs into the crown
-  for (let i = 0; i < 26; i++) {
-    const u = i / 25;
-    const y = 0.44 + u * 0.5;
-    const a = i * 2.399963;
-    const L = (0.15 * Math.pow(1 - u, 0.9) + 0.03) * 0.8;
-    S.add(cone([0, y, 0], [Math.cos(a) * L, y - 0.03 - L * 0.25, Math.sin(a) * L], 0.008 * (1 - u * 0.6), 0.003), 0, 0.006);
+  // short limbs reaching into the foliage masses
+  for (let i = 0; i < 7; i++) {
+    const u = i / 6;
+    const y = 0.5 + u * 0.44;
+    const a = i * 2.2 + 0.5;
+    const L = 0.1 * (1 - u * 0.6);
+    S.add(cone([0, y - 0.03, 0], [Math.cos(a) * L, y, Math.sin(a) * L], 0.012 * (1 - u * 0.5), 0.005), 0, 0.008);
   }
   return S;
 }
-/** a carved conifer tier: a drooping skirt whose rim is scalloped into needle sprays */
-function tier(y: number, R: number, h: number, n: number, phase: number) {
-  const top = 0.012;
+/** a foliage mass: a drooping skirt of sprays around an off-axis centre, its rim notched into fronds */
+function frond(cx: number, cz: number, y: number, R: number, h: number, n: number, phase: number) {
   const sdf = (x: number, yy: number, z: number) => {
-    const r = Math.sqrt(x * x + z * z);
-    const th = Math.atan2(z, x);
-    // scalloped rim: n sprays, each a little irregular
-    const sc = Math.abs(Math.sin((th * n) / 2 + phase));
-    const Rm = R * (0.8 + 0.2 * Math.pow(sc, 0.6)) * (1 + 0.06 * Math.sin(th * 3 + phase * 2));
-    // the skirt droops: its underside is a shallow cone, its top a steeper one
-    const yTop = y + h - (h * r) / Math.max(Rm, 1e-4);
-    const yBot = y - 0.02 * (r / Math.max(Rm, 1e-4)) * (r / Math.max(Rm, 1e-4));
-    const dIn = Math.max(yy - yTop, yBot - 0.014 - yy, r - Rm) * 0.7;
-    return Math.max(dIn, -top);
+    const dx = x - cx;
+    const dz = z - cz;
+    const r = Math.sqrt(dx * dx + dz * dz);
+    const th = Math.atan2(dz, dx);
+    // deep notches between fronds, each frond a little longer or shorter than the next
+    const sc = Math.pow(Math.abs(Math.sin((th * n) / 2 + phase)), 0.45);
+    const jag = 0.82 + 0.18 * Math.sin(th * 5 + phase * 3);
+    const Rm = R * (0.62 + 0.38 * sc) * jag;
+    const q = r / Math.max(Rm, 1e-4);
+    const yTop = y + h * (1 - q * q * 0.85);
+    const yBot = y - 0.03 * q * q;
+    return Math.max(Math.max(yy - yTop, yBot - 0.016 - yy, r - Rm) * 0.6, -0.014);
   };
-  return Object.assign(sdf, { bb: [[-R * 1.1, y - 0.05, -R * 1.1], [R * 1.1, y + h + 0.01, R * 1.1]] as [V3, V3] });
+  return Object.assign(sdf, { bb: [[cx - R * 1.05, y - 0.06, cz - R * 1.05], [cx + R * 1.05, y + h + 0.01, cz + R * 1.05]] as [V3, V3] });
 }
 function canopySculpt() {
-  const S = new Sculpt().bounds([-0.17, 0.33, -0.17], [0.17, 1.1, 0.17]);
-  // tiers of drooping, scalloped skirts up a narrow cone: the carved conifer of a chess set
-  const tiers = 10;
-  for (let i = 0; i < tiers; i++) {
-    const u = i / (tiers - 1);
-    const y = 0.4 + u * 0.6;
-    const R = 0.13 * Math.pow(1 - u, 0.8) + 0.03;
-    S.add(tier(y, R, 0.075 + 0.02 * (1 - u), 9 + Math.round(5 * (1 - u)), i * 1.3), 0, 0.01);
+  const S = new Sculpt().bounds([-0.2, 0.42, -0.2], [0.2, 1.12, 0.2]);
+  // a narrow, irregular crown on the upper half of the trunk: 7 foliage masses, each
+  // offset from the trunk, a different size and turned a different way (not stacked
+  // identical tiers), each a double layer of drooping, notched fronds
+  const masses = 7;
+  for (let i = 0; i < masses; i++) {
+    const u = i / (masses - 1);
+    const y = 0.5 + u * 0.47 + (h1(i * 4.1) - 0.5) * 0.025;
+    const R = (0.125 * Math.pow(1 - u, 0.75) + 0.04) * (0.85 + 0.3 * h1(i * 2.3));
+    const a = i * 2.3 + 0.4;
+    const off = R * (0.22 + 0.15 * h1(i * 6.1));
+    const cx = Math.cos(a) * off;
+    const cz = Math.sin(a) * off;
+    const n = 8 + Math.round(5 * (1 - u));
+    S.add(frond(cx, cz, y, R, 0.05 + 0.025 * (1 - u), n, i * 1.7), 0, 0.012);
+    S.add(frond(cx * 0.5, cz * 0.5, y + 0.035, R * 0.66, 0.04, n - 2, i * 2.9 + 1), 0, 0.012);
   }
-  S.add(cone([0, 0.98, 0], [0, 1.09, 0], 0.014, 0.002), 0, 0.01);
+  S.add(cone([0, 0.98, 0], [0, 1.1, 0], 0.016, 0.002), 0, 0.012);
   return S;
 }
 function buildRedwood(): Built {
-  const tg = cached('trunk', () => meshSculpt(trunkSculpt(), CELL * 0.8, 1, { aoScale: 0.01 }).geometry);
+  const tg = cached('trunk', () => meshSculpt(trunkSculpt(), CELL * 0.7, 1, { aoScale: 0.008 }).geometry);
   const cg = cached('canopy', () => meshSculpt(canopySculpt(), CELL, 1, { aoScale: 0.014 }).geometry);
-  const wood = pieceMaterial({ color: 0x8a3e22, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.3, cavity: 0x1a0906, cavityAmt: 0.85, pat: 'bark', patDepth: 0.004, envMapIntensity: 1 });
-  const jade = pieceMaterial({ color: 0x46753a, roughness: 0.46, clearcoat: 0.25, clearcoatRoughness: 0.35, sheen: 0.4, sheenColor: 0xc8eaa0, cavity: 0x07120a, cavityAmt: 0.9, pat: 'leaf', patDepth: 0.004, envMapIntensity: 1 });
+  const wood = pieceMaterial({ color: 0xb8582e, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.3, cavity: 0x2a0c05, cavityAmt: 0.7, pat: 'bark', patScale: 1.6, patDepth: 0.0012, envMapIntensity: 1 });
+  const jade = pieceMaterial({ color: 0x3d6b33, roughness: 0.55, clearcoat: 0.2, clearcoatRoughness: 0.4, sheen: 0.45, sheenColor: 0xc8eaa0, cavity: 0x061008, cavityAmt: 0.95, pat: 'leaf', patDepth: 0.005, envMapIntensity: 1 });
+  // the trunk stretches as it grows; the crown keeps its shape and rides up on it
   const tree = new THREE.Group();
-  tree.add(new THREE.Mesh(tg, wood), new THREE.Mesh(cg, jade));
+  const trunk = new THREE.Group();
+  const crown = new THREE.Group();
+  trunk.add(new THREE.Mesh(tg, wood));
+  crown.add(new THREE.Mesh(cg, jade));
+  tree.add(trunk, crown);
   const fig = new THREE.Group();
   fig.add(tree);
+  const CROWN_Y = 0.5;
   const anchors = {
-    top: marker(tree, 0, 1.13, 0),
-    head: marker(tree, 0, 0.95, 0),
-    brain: marker(tree, 0, 0.7, 0),
-    weapon: marker(tree, 0, 1.08, 0),
-    center: marker(tree, 0, 0.5, 0),
+    top: marker(crown, 0, 1.14, 0),
+    head: marker(crown, 0, 0.95, 0),
+    brain: marker(trunk, 0, 0.45, 0),
+    weapon: marker(crown, 0, 1.1, 0),
+    center: marker(trunk, 0, 0.5, 0),
   };
   return {
     fig,
-    height: 1.08,
+    height: 1.1,
     baseR: 0.28,
     mats: [wood, jade],
     anchors,
     apply(p) {
       const g = Math.max(0, p.grow ?? 0);
       const t = p.time ?? 0;
-      tree.scale.set(1 + 0.3 * g, 1 + 2 * g, 1 + 0.3 * g);
+      // about 3x: the trunk to ~3.8x its length, the crown 1.8x taller and a little wider
+      const sy = 1 + 2.8 * g;
+      trunk.scale.set(1 + 0.6 * g, sy, 1 + 0.6 * g);
+      crown.scale.set(1 + 0.4 * g, 1 + 0.8 * g, 1 + 0.4 * g);
+      crown.position.y = CROWN_Y * sy - CROWN_Y * (1 + 0.8 * g);
       tree.rotation.z = 0.006 * Math.sin(t * 0.9) * (1 + g);
     },
   };
@@ -1188,79 +1294,80 @@ const SCO_J: V3[] = [
 ];
 const SCO_P = [-1, 0, 1, 2, 3, 4, 5, 0, 0];
 function scorpionSculpt() {
-  const S = new Sculpt().bounds([-0.25, -0.004, -0.2], [0.35, 0.31, 0.2]);
-  // carapace with a median ridge and eye tubercle
-  S.add(ellipsoid([0.085, 0.048, 0], [0.056, 0.022, 0.046]), 0, 0.008);
-  S.add(ellipsoid([0.1, 0.068, 0], [0.012, 0.006, 0.01]), 0, 0.006);
-  S.add(sphere([0.104, 0.072, 0.006], 0.0035), 0, 0.002);
-  S.add(sphere([0.104, 0.072, -0.006], 0.0035), 0, 0.002);
-  // seven tergites, overlapping plates with a keel
+  const S = new Sculpt().bounds([-0.26, -0.004, -0.2], [0.4, 0.33, 0.2]);
+  // a heavy carapace with a median ridge and eye tubercle
+  S.add(ellipsoid([0.085, 0.053, 0], [0.062, 0.03, 0.052]), 0, 0.01);
+  S.add(ellipsoid([0.098, 0.078, 0], [0.016, 0.008, 0.012]), 0, 0.006);
+  S.add(sphere([0.106, 0.082, 0.007], 0.004), 0, 0.002);
+  S.add(sphere([0.106, 0.082, -0.007], 0.004), 0, 0.002);
+  // seven thick, overlapping tergites with a keel
   for (let i = 0; i < 7; i++) {
     const x = 0.035 - i * 0.026;
-    const w = 0.052 - i * 0.0035;
-    S.add(ellipsoid([x, 0.047 + i * 0.0012, 0], [0.019, 0.02, w]), 0, 0.0025);
-    S.add(ellipsoid([x + 0.004, 0.066 + i * 0.0012, 0], [0.012, 0.003, 0.006]), 0, 0.003);
+    const w = 0.056 - i * 0.0035;
+    S.add(ellipsoid([x, 0.052 + i * 0.0012, 0], [0.02, 0.028, w]), 0, 0.003);
+    S.add(ellipsoid([x + 0.004, 0.078 + i * 0.0012, 0], [0.012, 0.004, 0.008]), 0, 0.003);
   }
-  // metasoma: five beaded segments
+  // the metasoma: five fat, beaded segments
   const tp: V3[] = [
-    [-0.135, 0.05, 0],
-    [-0.19, 0.09, 0],
-    [-0.215, 0.15, 0],
-    [-0.2, 0.21, 0],
-    [-0.155, 0.255, 0],
-    [-0.095, 0.27, 0],
+    [-0.135, 0.055, 0],
+    [-0.19, 0.095, 0],
+    [-0.215, 0.155, 0],
+    [-0.2, 0.215, 0],
+    [-0.155, 0.26, 0],
+    [-0.095, 0.275, 0],
   ];
   for (let i = 0; i < 5; i++) {
-    const r = 0.0195 - i * 0.0012;
-    const a = tp[i];
-    const b = tp[i + 1];
-    const m: V3 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0];
-    S.add(cone(a, m, r * 0.78, r), i + 1, 0.003);
-    S.add(cone(m, b, r, r * 0.8), i + 1, 0.003);
+    const r = 0.026 - i * 0.0016;
+    const a0 = tp[i];
+    const b0 = tp[i + 1];
+    const m: V3 = [(a0[0] + b0[0]) / 2, (a0[1] + b0[1]) / 2, 0];
+    S.add(cone(a0, m, r * 0.8, r), i + 1, 0.003);
+    S.add(cone(m, b0, r, r * 0.82), i + 1, 0.003);
   }
-  // telson: vesicle and curved aculeus
-  S.add(ellipsoid([-0.071, 0.266, 0], [0.025, 0.016, 0.016]), 6, 0.005);
-  S.add(chain([[-0.05, 0.264, 0], [-0.034, 0.252, 0], [-0.028, 0.235, 0], [-0.033, 0.222, 0]], [0.0075, 0.0048, 0.0024, 0.0007], 0.002), 6, 0.003);
-  // pedipalps: segmented arms and bulbous chelae with fingers
-  for (const [b, s] of [
+  // telson: a big venom vesicle and a hooked stinger
+  S.add(ellipsoid([-0.069, 0.271, 0], [0.032, 0.021, 0.021]), 6, 0.005);
+  S.add(chain([[-0.042, 0.268, 0], [-0.026, 0.254, 0], [-0.021, 0.235, 0], [-0.027, 0.22, 0]], [0.009, 0.0058, 0.003, 0.0008], 0.002), 6, 0.003);
+  // two big chelae: thick arms ending in bulbous claws with open pincers
+  for (const [bn, sg] of [
     [7, 1],
     [8, -1],
   ] as const) {
-    S.add(chain([[0.11, 0.05, s * 0.04], [0.15, 0.062, s * 0.09]], [0.0095, 0.0085], 0.003), b, 0.004);
-    S.add(chain([[0.15, 0.062, s * 0.09], [0.205, 0.06, s * 0.088]], [0.0085, 0.0105], 0.003), b, 0.004);
-    S.add(ellipsoid([0.245, 0.06, s * 0.08], [0.04, 0.021, 0.026]), b, 0.006);
-    S.add(chain([[0.274, 0.066, s * 0.087], [0.302, 0.066, s * 0.082], [0.326, 0.061, s * 0.073]], [0.0075, 0.0048, 0.0014], 0.002), b, 0.003);
-    S.add(chain([[0.274, 0.053, s * 0.071], [0.298, 0.053, s * 0.067], [0.318, 0.057, s * 0.063]], [0.0065, 0.0042, 0.0012], 0.002), b, 0.003);
+    S.add(chain([[0.11, 0.055, sg * 0.045], [0.15, 0.072, sg * 0.1]], [0.014, 0.013], 0.004), bn, 0.005);
+    S.add(chain([[0.15, 0.072, sg * 0.1], [0.2, 0.07, sg * 0.108]], [0.013, 0.016], 0.004), bn, 0.005);
+    S.add(ellipsoid([0.248, 0.07, sg * 0.104], [0.052, 0.031, 0.037]), bn, 0.008);
+    // the fixed finger (upper) and the movable finger (lower), a gap between them
+    S.add(chain([[0.288, 0.081, sg * 0.113], [0.323, 0.08, sg * 0.108], [0.352, 0.073, sg * 0.097]], [0.0125, 0.0075, 0.0022], 0.002), bn, 0.004);
+    S.add(chain([[0.288, 0.058, sg * 0.094], [0.318, 0.056, sg * 0.091], [0.344, 0.063, sg * 0.087]], [0.0115, 0.0068, 0.002], 0.002), bn, 0.004);
   }
   // eight legs: femur up and out, patella, tibia down, tarsus to the ground
   for (let i = 0; i < 4; i++) {
     const x = 0.075 - i * 0.03;
     const sweep = (1.5 - i) * 0.035;
-    for (const s of [1, -1]) {
-      const p0: V3 = [x, 0.043, s * 0.038];
-      const p1: V3 = [x + sweep * 0.6, 0.083, s * 0.085];
-      const p2: V3 = [x + sweep * 1.1, 0.06, s * 0.118];
-      const p3: V3 = [x + sweep * 1.5, 0.004, s * (0.142 + i * 0.006)];
-      S.add(chain([p0, p1, p2, p3], [0.0068, 0.0058, 0.0042, 0.0022], 0.0025), 0, 0.003);
+    for (const sg of [1, -1]) {
+      const p0: V3 = [x, 0.046, sg * 0.04];
+      const p1: V3 = [x + sweep * 0.6, 0.088, sg * 0.088];
+      const p2: V3 = [x + sweep * 1.1, 0.063, sg * 0.122];
+      const p3: V3 = [x + sweep * 1.5, 0.004, sg * (0.146 + i * 0.006)];
+      S.add(chain([p0, p1, p2, p3], [0.009, 0.0078, 0.0058, 0.003], 0.003), 0, 0.004);
     }
   }
   return S;
 }
 function buildScorpion(): Built {
-  const geo = cached('scorpion', () => meshSculpt(scorpionSculpt(), CELL * 0.56, SCO_J.length, { aoScale: 0.004, boneSoft: 0.006 }).geometry);
-  const mat = pieceMaterial(MAT.obsidian());
+  const geo = cached('scorpion', () => meshSculpt(scorpionSculpt(), CELL * 0.6, SCO_J.length, { aoScale: 0.006, boneSoft: 0.007 }).geometry);
+  const mat = pieceMaterial({ ...MAT.obsidian(), color: 0x101214, roughness: 0.16 });
   const rig = makeRig(SCO_J, SCO_P);
   const mesh = skinned(geo, mat, rig);
   const fig = new THREE.Group();
   fig.add(mesh);
   const B = rig.bones;
   const venomMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.2, 4.0, 0.9) });
-  const venom = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 16, 12), venomMat);
-  const tip = boneMarker(B[6], [-0.033, 0.219, 0]);
+  const venom = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 16, 12), venomMat);
+  const tip = boneMarker(B[6], [-0.027, 0.218, 0]);
   tip.add(venom);
   const anchors = {
-    top: boneMarker(B[5], [-0.15, 0.32, 0]),
-    head: boneMarker(B[0], [0.12, 0.06, 0]),
+    top: boneMarker(B[5], [-0.15, 0.33, 0]),
+    head: boneMarker(B[0], [0.12, 0.065, 0]),
     brain: boneMarker(B[0], [0.1, 0.055, 0]),
     weapon: tip,
     center: boneMarker(B[0], [0, 0.08, 0]),
