@@ -26,6 +26,42 @@ const h1 = (n: number) => {
 export const TICKET = { w: 5.6, l: 15, px: 768, py: 2048 };
 export const NUMS = ['07', '19', '23', '41', '58'];
 export const PB = '11';
+/**
+ * The words printed on the ticket. No. 01 passes its own from
+ * src/cinema/songs/easy/copy.ts (V1.ticket); these defaults are only a fallback.
+ * rows: the six row labels (the 6th is the bonus ball).
+ */
+export interface TicketText {
+  header: string;
+  draw: string;
+  play: string;
+  rows: string[];
+  numbers: string[];
+  bonus: string;
+  player: string;
+  oddsLabel: string;
+  odds: string;
+  serial: string;
+  fine: string;
+  luck: string;
+}
+export const TICKET_TEXT: TicketText = {
+  header: 'JACKPOT',
+  draw: '★  MEGA DRAW  ★',
+  play: 'DRAW #2,271 · 1 PLAY · $2.00',
+  rows: ['A', 'B', 'C', 'D', 'E', 'PB'],
+  numbers: NUMS,
+  bonus: PB,
+  player: 'PLAYER: YOU',
+  oddsLabel: 'ODDS OF WINNING JACKPOT:',
+  odds: '1 IN 292,201,338',
+  serial: '0428 1179 3301 7742 0096',
+  fine: 'NO REFUNDS · PLAY RESPONSIBLY',
+  luck: 'GOOD LUCK!',
+};
+/** the stamp's die and the mark on every ball (fallbacks; No. 01 passes its own) */
+export const STAMP_TEXT = 'WILL NOT WIN';
+export const BALL_MARK = '?';
 /** texture rows (px from the leading edge) */
 export const ROWS = { head: 330, num0: 372, numH: 158, player: 1352, playerEnd: 1450, fine: 1500, end: 2048 };
 /** centre of number row k (0..5) in texture px */
@@ -81,7 +117,7 @@ function lightUniforms(L = defaultLights()) {
 }
 
 /* ------------------------------------------------------------------ ticket artwork */
-function drawTicket(): HTMLCanvasElement {
+function drawTicket(tx: TicketText = TICKET_TEXT): HTMLCanvasElement {
   const { px: W, py: H } = TICKET;
   const cv = document.createElement('canvas');
   cv.width = W;
@@ -97,11 +133,11 @@ function drawTicket(): HTMLCanvasElement {
   c.textAlign = 'center';
   c.textBaseline = 'alphabetic';
   c.font = '900 168px "Big Shoulders Display"';
-  c.fillText('JACKPOT', W / 2, 205);
+  c.fillText(tx.header, W / 2, 205);
   c.font = '500 28px "Martian Mono"';
-  c.fillText('★  MEGA DRAW  ★', W / 2, 252);
+  c.fillText(tx.draw, W / 2, 252);
   c.font = '400 24px "Martian Mono"';
-  c.fillText('DRAW #2,271 · 1 PLAY · $2.00', W / 2, 300);
+  c.fillText(tx.play, W / 2, 300);
   const dash = (y: number) => {
     c.save();
     c.setLineDash([10, 8]);
@@ -118,31 +154,31 @@ function drawTicket(): HTMLCanvasElement {
     const y = rowY(k);
     c.textAlign = 'left';
     c.font = '500 30px "Martian Mono"';
-    c.fillText(k < 5 ? String.fromCharCode(65 + k) : 'PB', mx + 6, y + 12);
+    c.fillText(tx.rows[k], mx + 6, y + 12);
     if (k < 5) {
       c.textAlign = 'center';
       c.font = '300 118px "Martian Mono"';
-      c.fillText(NUMS[k], W / 2 + 30, y + 42);
+      c.fillText(tx.numbers[k], W / 2 + 30, y + 42);
     } else {
       // the bonus ball: a filled box, the number knocked out
       c.fillRect(W / 2 - 110, y - 62, 280, 124);
       c.fillStyle = '#fff';
       c.textAlign = 'center';
       c.font = '400 112px "Martian Mono"';
-      c.fillText(PB, W / 2 + 30, y + 40);
+      c.fillText(tx.bonus, W / 2 + 30, y + 40);
       c.fillStyle = '#000';
     }
   }
   dash(ROWS.player - 18);
   c.textAlign = 'center';
   c.font = '700 60px "Martian Mono"';
-  c.fillText('PLAYER: YOU', W / 2, ROWS.player + 62);
+  c.fillText(tx.player, W / 2, ROWS.player + 62);
   dash(ROWS.playerEnd + 6);
   // fine print
   c.font = '400 22px "Martian Mono"';
-  c.fillText('ODDS OF WINNING JACKPOT:', W / 2, ROWS.fine + 36);
+  c.fillText(tx.oddsLabel, W / 2, ROWS.fine + 36);
   c.font = '500 26px "Martian Mono"';
-  c.fillText('1 IN 292,201,338', W / 2, ROWS.fine + 72);
+  c.fillText(tx.odds, W / 2, ROWS.fine + 72);
   // barcode
   let x = mx + 20;
   let k = 0;
@@ -153,13 +189,13 @@ function drawTicket(): HTMLCanvasElement {
     k++;
   }
   c.font = '400 22px "Martian Mono"';
-  c.fillText('0428 1179 3301 7742 0096', W / 2, ROWS.fine + 296);
-  c.fillText('NO REFUNDS · PLAY RESPONSIBLY', W / 2, ROWS.fine + 336);
-  c.fillText('GOOD LUCK!', W / 2, ROWS.fine + 376);
+  c.fillText(tx.serial, W / 2, ROWS.fine + 296);
+  c.fillText(tx.fine, W / 2, ROWS.fine + 336);
+  c.fillText(tx.luck, W / 2, ROWS.fine + 376);
   return cv;
 }
 
-function drawStamp(): HTMLCanvasElement {
+function drawStamp(text = STAMP_TEXT): HTMLCanvasElement {
   const cv = document.createElement('canvas');
   cv.width = 1024;
   cv.height = 384;
@@ -175,7 +211,7 @@ function drawStamp(): HTMLCanvasElement {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.font = '900 210px "Big Shoulders Display"';
-  c.fillText('WILL NOT WIN', 512, 200, 860);
+  c.fillText(text, 512, 200, 860);
   return cv;
 }
 
@@ -217,15 +253,16 @@ export class Ticket {
   readonly mesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
   readonly slot = V3(0, 0, 0);
-  constructor(L?: StudioLights) {
+  /** text: the printed words and the stamp's die (optional; defaults above) */
+  constructor(L?: StudioLights, text: { ticket?: TicketText; stamp?: string } = {}) {
     const g = new THREE.PlaneGeometry(TICKET.w, TICKET.l, 24, 160);
     // uv: x across, y along (1 = leading edge at the top of the art)
     this.mat = new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
       uniforms: {
         ...lightUniforms(L),
-        uArt: { value: tex(drawTicket()) },
-        uStampTex: { value: tex(drawStamp()) },
+        uArt: { value: tex(drawTicket(text.ticket)) },
+        uStampTex: { value: tex(drawStamp(text.stamp)) },
         uFeed: { value: 0 },
         uCurl: { value: 12 },
         uFlat: { value: 0 },
@@ -484,7 +521,7 @@ export const DRUM_R = 10;
 export const BALL_R = 0.95;
 export const N_BALLS = 69;
 
-function questionAtlas() {
+function questionAtlas(mark = BALL_MARK) {
   const cv = document.createElement('canvas');
   cv.width = 256;
   cv.height = 256;
@@ -495,7 +532,7 @@ function questionAtlas() {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
   c.font = '900 236px "Big Shoulders Display"';
-  c.fillText('?', 128, 138);
+  c.fillText(mark, 128, 138);
   return tex(cv);
 }
 
@@ -505,9 +542,10 @@ export class Drum {
   readonly glass: THREE.Mesh;
   readonly glassMat: THREE.ShaderMaterial;
   readonly ballMat: THREE.ShaderMaterial;
-  constructor(L?: StudioLights) {
+  /** mark: printed on every ball (optional) */
+  constructor(L?: StudioLights, mark = BALL_MARK) {
     this.ballMat = new THREE.ShaderMaterial({
-      uniforms: { ...lightUniforms(L), uQ: { value: questionAtlas() }, uFlash: { value: 0 } },
+      uniforms: { ...lightUniforms(L), uQ: { value: questionAtlas(mark) }, uFlash: { value: 0 } },
       vertexShader: /* glsl */ `
         varying vec3 vW; varying vec3 vN; varying vec3 vL;
         void main(){
@@ -674,7 +712,8 @@ export function lacquerMaterial(o: { base: THREE.ColorRepresentation; gloss?: nu
 
 export class Stamp {
   readonly group = new THREE.Group();
-  constructor(L?: StudioLights) {
+  /** text: the die's words, also printed on the block's label (optional) */
+  constructor(L?: StudioLights, text = STAMP_TEXT) {
     // a turned black bakelite knob: ball top, slim neck, flared foot (a smooth spline profile)
     const ctrl: [number, number][] = [
       [0.0, 9.0], [0.85, 8.9], [1.45, 8.47], [1.7, 7.82], [1.52, 7.08], [0.98, 6.4], [0.62, 5.7], [0.56, 4.9],
@@ -705,7 +744,7 @@ export class Stamp {
     // the label on top: what this stamp says (in red, like the ink)
     const lab = new THREE.Mesh(
       new THREE.PlaneGeometry(4.6, 1.72),
-      new THREE.MeshBasicMaterial({ map: tex(drawStamp()), color: new THREE.Color(0.55, 0.06, 0.04), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ map: tex(drawStamp(text)), color: new THREE.Color(0.55, 0.06, 0.04), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
     );
     // on the block's front face, so we can read what it's about to say
     lab.position.set(0, 2.0, 1.455);
