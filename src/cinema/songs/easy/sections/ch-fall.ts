@@ -50,11 +50,15 @@ const STRIPS: [number, number][] = [
   [Math.atan2(-0.8, -0.6) + 0.45, Math.atan2(-0.8, -0.6) - 0.45],
 ];
 const AIM = [new THREE.Vector3(-0.6, 3.5, -1.2), new THREE.Vector3(1.0, 0.0, 0.9), new THREE.Vector3(0.2, 3.0, -0.8)];
-const LAMP_I = [1, 1.1, 1];
+const LAMP_I = [1, 1.1, 1.55];
+/** backdrop pool: half-width (world) and intensity per angle; glass-edge glow */
+const BACK_W = [3.0, 3.0, 3.6];
+const BACK_I = [0.13, 0.0, 0.15];
+const EDGE = [0.22, 0.2, 0.26];
 const CONE: [number, number][] = [
   [0.22, 0.5],
   [0.07, 0.15],
-  [0.22, 0.5],
+  [0.3, 0.62],
 ];
 const BEAM = [1, 0.12, 1];
 
@@ -113,7 +117,16 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
       const pos = cam.pos.clone().add(shake(t, 0.006 + 0.02 * k, 17));
       const focus = pos.distanceTo(st.centre);
       cin.shot(pos, cam.tgt, { fov: cam.fov, focus, aperture: cam.aperture, roll: cam.roll });
+      // the backdrop pool sits on the far wall behind the glass as seen from this frame's camera
+      const stF = glassState(sub.frameT, tTip, tFall, v);
+      const camF = camFor(s, sub.frameT, stF, cin.portrait);
+      const dz = stF.centre.z - camF.pos.z;
+      const kz = Math.abs(dz) > 1e-3 ? (-9 - camF.pos.z) / dz : 0;
+      const wall = camF.pos.clone().addScaledVector(stF.centre.clone().sub(camF.pos), kz);
+      const back = new THREE.Vector4(lerp(wall.x, -1.0, 0.25), Math.max(1.5, lerp(wall.y, 5, 0.2)), BACK_W[v], BACK_I[v]);
       scene.update(st, {
+        back,
+        edge: EDGE[v],
         t,
         seed: sub.k + Math.floor(sub.frameT * 30) * 0.37,
         lamp: LAMP[v],

@@ -143,7 +143,8 @@ const section: CinemaSection = {
     rig.sites.update(P, { t: -1 });
     rig.swarm.update(P, { k: 0, target: pointDir });
     rig.motes.update(t);
-    rig.motes.points.position.copy(cam.pos);
+    rig.motes.points.position.copy(camAt((T0 + T1) / 2, portrait).pos);
+    rig.motes.mat.uniforms.uAmt.value = 0.32;
     // ---- camera (the same lens and shake as the chorus planet shots, so the cut is invisible)
     const pos = cam.pos.clone().add(shake(t, 0.004, 31));
     cin.shot(pos, tgt, { fov: cam.fov, aperture: 0.004, focus: pos.distanceTo(tgt) * 0.98 });

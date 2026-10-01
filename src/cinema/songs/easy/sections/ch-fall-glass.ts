@@ -24,6 +24,8 @@ export const TABLE_Y = 7.5;
 export const GLASS = { rb: 0.385, rt: 0.43, h: 0.95, wall: 0.034, base: 0.14 };
 export const ND = 30;
 export const NT = 14;
+/** tongue points that form the sheet/ribbon; the rest are beads */
+export const NSHEET = 10;
 
 export interface GlassState {
   /** local -> world */
@@ -34,6 +36,8 @@ export interface GlassState {
   wd: number;
   /** tongue blobs (local xyz, radius) */
   tongue: THREE.Vector4[];
+  /** the sheet's thickness axis (local) */
+  tongueN: THREE.Vector3;
   /** droplets (world xyz, radius) */
   drops: THREE.Vector4[];
   /** world point of the glass's lowest point and its height */
@@ -129,24 +133,34 @@ export function glassState(t: number, tTip: number, tFall: number, variant = 0):
   // spilled fraction drains the level a little more over time
   const spill = clamp01((d0 - dl) / 0.35);
   const wd = Math.min(d0, dl + 0.02) - 0.18 * clamp01((s - 0.35) / 0.65);
-  // ---- the tongue: water climbing out of the lip (it lags as the glass drops and turns), curling, pinching into drops
+  // ---- the spill: a clear sheet rolling over the lip, thinning into a ribbon that curls back
+  // (the water lags the falling glass), then breaking into round beads
   const tongue: THREE.Vector4[] = [];
   const spillT = clamp01((s - 0.05) / 0.55);
   const lipOut = new THREE.Vector3(lip.x, 0, lip.z).normalize();
   const worldUpL = up.clone().applyQuaternion(qi);
   const side = new THREE.Vector3().crossVectors(lipOut, worldUpL).normalize();
-  let p = lip.clone().addScaledVector(lipOut, 0.02);
-  let dir = lipOut.clone().multiplyScalar(0.55).addScaledVector(new THREE.Vector3(0, 1, 0), 0.45).normalize();
-  const segL = (1.45 * spillT) / (NT - 1);
+  let p = lip.clone().addScaledVector(lipOut, 0.01);
+  let dir = lipOut.clone().multiplyScalar(0.6).addScaledVector(new THREE.Vector3(0, 1, 0), 0.4).normalize();
+  // the sheet's thickness axis (it spreads along the lip, thin across)
+  const tongueN = new THREE.Vector3().crossVectors(side, dir).normalize();
+  const segL = (1.25 * spillT) / (NT - 1);
+  const grow = Math.min(1, spillT * 4);
   for (let k = 0; k < NT; k++) {
     const f = k / (NT - 1);
-    // a sheet near the lip thinning to a thread; one or two soft necks where it will break
-    const neck = 1 - 0.45 * Math.exp(-Math.pow((f - 0.72 - 0.05 * Math.sin(t * 1.7)) / 0.06, 2)) * f;
-    const r = (0.08 * Math.pow(1 - f, 1.3) + 0.013) * Math.min(1, spillT * 4) * neck;
+    let r: number;
+    if (k < NSHEET) {
+      const g = k / (NSHEET - 1);
+      r = (0.105 * Math.pow(1 - g, 1.15) + 0.02) * grow;
+    } else {
+      // beads, each a little smaller, with gaps between them
+      const j = k - NSHEET;
+      r = (0.026 - 0.004 * j) * grow;
+    }
     tongue.push(new THREE.Vector4(p.x, p.y, p.z, spillT > 0.001 ? r : 0));
-    // bend toward world up (the water lags the falling glass) and curl sideways
-    dir = dir.addScaledVector(worldUpL, 0.32).addScaledVector(side, 0.12 * Math.sin(t * 1.3 + f * 2.5)).normalize();
-    p = p.clone().addScaledVector(dir, segL);
+    // one smooth curl back toward world up; no twist
+    dir = dir.addScaledVector(worldUpL, 0.2 * (1 - 0.4 * f)).normalize();
+    p = p.clone().addScaledVector(dir, segL * (k >= NSHEET - 1 ? 1.45 : 1));
   }
   // ---- droplets: born at the tongue tip over the spill, drifting in the free-fall frame
   const drops: THREE.Vector4[] = [];
@@ -173,7 +187,7 @@ export function glassState(t: number, tTip: number, tFall: number, variant = 0):
   const low = lo.at.clone().add(pos);
   const centre = centreL.clone().applyQuaternion(q).add(pos);
   void spill;
-  return { pos, q, wn, wd, tongue, drops, low, centre, s };
+  return { pos, q, wn, wd, tongue, tongueN, drops, low, centre, s };
 }
 
 const FRAG = /* glsl */ `
@@ -187,6 +201,9 @@ uniform vec4 uBound;
 uniform vec3 uLamp; uniform vec3 uLampDir; uniform vec2 uCone; uniform vec3 uLampCol;
 uniform float uTime, uSeed, uBeam, uFloorRefl, uExpo;
 uniform vec2 uStrips; // azimuths (radians) of the two hidden strip lights behind the glass
+uniform vec3 uTongueN;
+uniform vec4 uBack;   // backdrop pool on the far wall: centre x, centre y, half-width, intensity
+uniform float uEdge;  // glow of light trapped in the thick glass edges
 varying vec2 vUv;
 ${NOISE}
 ${SDF}
@@ -197,6 +214,7 @@ const float HG = ${GLASS.h.toFixed(4)};
 const float WALL = ${GLASS.wall.toFixed(4)};
 const float BASE = ${GLASS.base.toFixed(4)};
 const float TY = ${TABLE_Y.toFixed(3)};
+const float BZ = -9.0;
 const vec3 BONE = vec3(0.93, 0.89, 0.82);
 // the Cherenkov rim: a cool soft source behind and to the right
 const vec3 RIMD = normalize(vec3(0.75, 0.32, -1.0));
@@ -227,10 +245,14 @@ vec3 dirL(vec3 d){ return mat3(uW2L) * d; }
 float glassOuterR(vec3 p){
   float y = clamp(p.y / HG, 0.0, 1.0);
   float R = mix(RB, RT, y);
-  // fluted lower half: 14 shallow concave flutes
+  // cut lower half: 12 flat facets (each catches the light at its own angle), round above
   float a = atan(p.z, p.x);
-  float fl = (0.5 + 0.5*cos(a*14.0)) * 0.012 * (1.0 - smoothstep(0.42, 0.58, y));
-  return R - fl;
+  const float N = 12.0;
+  float seg = 6.28318 / N;
+  float am = mod(a + seg*0.5, seg) - seg*0.5;
+  float Rf = R * cos(seg*0.5) / cos(am);
+  float cut = 1.0 - smoothstep(0.44, 0.5, y);
+  return mix(R, min(R, Rf + 0.003), cut);
 }
 float sdGlass(vec3 p){
   float r = length(p.xz);
@@ -244,15 +266,34 @@ float sdGlass(vec3 p){
   float inner = length(max(qi, 0.0)) + min(max(qi.x, qi.y), 0.0) - 0.03;
   return max(outer, -inner);
 }
+vec3 sheetSq(vec3 v, float k){ return v + uTongueN * dot(v, uTongueN) * (k - 1.0); }
 float sdTongue(vec3 p){
   float d = 1e9;
-  for(int i=0;i<${NT - 1};i++){
+  // the sheet thinning into a ribbon: round cones, squashed across the sheet near the lip
+  for(int i=0;i<${NSHEET - 1};i++){
     vec4 a = uTongue[i]; vec4 b = uTongue[i+1];
     if(b.w <= 0.0) continue;
+    float f = float(i) / ${(NSHEET - 1).toFixed(1)};
+    float k = mix(2.8, 1.15, smoothstep(0.0, 1.0, f));
     float hh;
-    d = smin(d, sdRoundCone(p, a.xyz, b.xyz, a.w, b.w, hh), 0.04);
+    float dc = sdRoundCone(sheetSq(p - a.xyz, k), vec3(0.0), sheetSq(b.xyz - a.xyz, k), a.w, b.w, hh) / k;
+    d = smin(d, dc, 0.025);
+  }
+  // the beads it breaks into
+  for(int i=${NSHEET};i<${NT};i++){
+    vec4 b = uTongue[i];
+    if(b.w <= 0.0) continue;
+    d = min(d, length(p - b.xyz) - b.w);
   }
   return d;
+}
+/** the bright line where the water meets the inner wall */
+float meniscus(vec3 pL){
+  float r = length(pL.xz);
+  float yy = clamp(pL.y / HG, 0.0, 1.0);
+  float Rin = mix(RB, RT, yy) - WALL;
+  float pl = dot(pL, uWater.xyz) - uWater.w;
+  return exp(-max(0.0, Rin - r) / 0.01) * exp(-abs(pl) / 0.007) * step(pL.y, HG);
 }
 float sdWaterIn(vec3 p){
   float r = length(p.xz);
@@ -332,6 +373,20 @@ vec3 room(vec3 ro, vec3 rd, out float tHit, bool shadows, out vec3 hitP, out int
   if(tb > 0.0){ vec3 p = ro + rd*tb; if(p.x < 0.0 && abs(p.z) < 9.0 && p.x > -14.0 && tb < tHit){ tHit = tb; hitK = 4; } }
   float tf = -ro.y / rd.y;
   if(tf > 0.0 && tf < tHit){ tHit = tf; hitK = 3; }
+  // the far wall: a soft pool of light behind the subject (something for the glass to refract)
+  float tw = (BZ - ro.z) / rd.z;
+  if(hitK == 0 && tw > 0.0){
+    vec3 p = ro + rd*tw;
+    vec2 q = (p.xy - uBack.xy) / vec2(uBack.z, uBack.z*1.5);
+    float pool = exp(-dot(q, q));
+    vec3 tint = mix(vec3(0.42, 0.58, 1.0), vec3(1.0, 0.95, 0.88), smoothstep(0.15, 0.85, pool));
+    col += tint * (pool * uBack.w + 0.004);
+    // a faint vertical weave in the backdrop cloth
+    col *= 0.94 + 0.06*vnoise(vec3(p.x*6.0, p.y*0.4, 0.0));
+    if(gSec > 0.5) col += strips(rd);
+    tHit = tw; hitP = p; hitK = 5;
+    return col;
+  }
   if(hitK == 0){
     if(gSec > 0.5) col += strips(rd);
     return col;
@@ -445,7 +500,7 @@ void main(){
         // the lacquered top and the polished floor reflect the glass (a real mirror path)
         if((rk == 1 || rk == 3) && bnc < 5 && tmin < 1e8){
           vec3 n = vec3(0.0, 1.0, 0.0);
-          float F = fres(dot(-rd, n), rk == 1 ? 0.05 : 0.035) * (rk == 1 ? 0.9 : 0.75);
+          float F = fres(dot(-rd, n), rk == 1 ? 0.04 : 0.035) * (rk == 1 ? 0.5 : 0.75);
           // a touch of roughness on the floor: perturb the mirror by the grain
           vec3 rr = reflect(rd, n);
           if(rk == 3) rr = normalize(rr + 0.012*vec3(vnoise(rp*9.0) - 0.5, 0.0, vnoise(rp*9.0 + 3.0) - 0.5));
@@ -480,6 +535,7 @@ void main(){
       float gs = gSec; gSec = 1.0;
       col += thr * F * env(p, reflect(rd, n));
       gSec = gs;
+      if(kind == 2) col += thr * vec3(1.0, 0.97, 0.92) * meniscus(pL) * 1.0;
       vec3 rt = refract(rd, n, kind == 1 ? 1.0/1.52 : 1.0/1.333);
       thr *= (1.0 - F);
       ro = p - n*0.002; rd = rt; med = kind; gSec = 1.0;
@@ -494,6 +550,19 @@ void main(){
         t += max(d * 0.9, 0.0015);
         if(t > 3.0) break;
       }
+      // light trapped in thick glass (edges, lip, base) glows: long paths inside the glass light up
+      if(med == 1){
+        float eg = smoothstep(0.11, 0.42, t);
+        vec3 pm = o + dl*(t*0.5);
+        float lipBase = smoothstep(HG - 0.05, HG, pm.y) + smoothstep(BASE + 0.02, 0.0, pm.y);
+        col += thr * mix(vec3(0.95, 0.97, 1.0), vec3(1.0, 0.9, 0.75), 0.4) * eg * uEdge * (0.55 + 0.9*lipBase);
+      }
+      // the spilled sheet (outside the cup) glows along its thin edges the same way
+      if(med == 2){
+        vec3 pm = o + dl*(t*0.5);
+        float inTongue = step(0.0, sdWaterIn(pm));
+        col += thr * vec3(0.92, 0.96, 1.0) * smoothstep(0.06, 0.22, t) * uEdge * 0.9 * inTongue;
+      }
       // Beer: glass faint green-grey, water faint blue
       thr *= med == 1 ? exp(-vec3(0.12, 0.05, 0.08) * t) : exp(-vec3(0.07, 0.02, 0.01) * t);
       vec3 pL = o + dl*t;
@@ -505,6 +574,7 @@ void main(){
       int next = 0;
       if(med == 1 && sdWater(probe) < 0.0) next = 2;
       if(med == 2 && sdGlass(probe) < 0.0) next = 1;
+      if(med == 2 || next == 2) col += thr * vec3(1.0, 0.97, 0.92) * meniscus(pL) * 0.7;
       float n1 = med == 1 ? 1.52 : 1.333;
       float n2 = next == 0 ? 1.0 : next == 1 ? 1.52 : 1.333;
       vec3 rt = refract(rd, -n, n1/n2);
@@ -588,6 +658,9 @@ export class FallScene {
         uFloorRefl: { value: 1 },
         uExpo: { value: 1 },
         uStrips: { value: new THREE.Vector2(-2.3, -3.6) },
+        uTongueN: { value: new THREE.Vector3(0, 0, 1) },
+        uBack: { value: new THREE.Vector4(0, 5, 3.4, 0.2) },
+        uEdge: { value: 0.35 },
       },
       depthTest: true,
       depthWrite: true,
@@ -606,8 +679,11 @@ export class FallScene {
     };
   }
 
-  update(st: GlassState, o: { t: number; seed: number; lamp?: THREE.Vector3; aim?: THREE.Vector3; beam?: number; lampI?: number; floorRefl?: number; expo?: number; strips?: [number, number]; cone?: [number, number] }) {
+  update(st: GlassState, o: { t: number; seed: number; lamp?: THREE.Vector3; aim?: THREE.Vector3; beam?: number; lampI?: number; floorRefl?: number; expo?: number; strips?: [number, number]; cone?: [number, number]; back?: THREE.Vector4; edge?: number }) {
     const u = this.mat.uniforms;
+    u.uTongueN.value.copy(st.tongueN);
+    if (o.back) u.uBack.value.copy(o.back);
+    u.uEdge.value = o.edge ?? 0.35;
     const cone = o.cone ?? [0.22, 0.5];
     u.uCone.value.set(Math.cos(cone[0]), Math.cos(cone[1]));
     if (o.strips) u.uStrips.value.set(o.strips[0], o.strips[1]);

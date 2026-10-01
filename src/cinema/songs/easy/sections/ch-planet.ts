@@ -294,7 +294,9 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
       if (s.mode !== 'collapse') rig.swarm.update(P, { k: 0, target: cd });
       rig.sites.update(P, { t: siteT, i: siteI, size: portrait ? 0.8 : 1, off: siteOff });
       rig.motes.update(t);
-      rig.motes.points.position.copy(cam.pos);
+      // ice motes fixed in space along the shot's path (real parallax as the camera moves through them)
+      rig.motes.points.position.copy(camAt(s, (s.t0 + s.t1) / 2, portrait).pos);
+      rig.motes.mat.uniforms.uAmt.value = 0.32;
       // ------------------------------------------------ camera
       const pos = cam.pos.clone().add(shake(t, 0.004 + 0.012 * kick, 31));
       cin.shot(pos, cam.tgt, { fov: cam.fov, roll: cam.roll, aperture: 0.004, focus: pos.distanceTo(cam.tgt) * 0.98 });
