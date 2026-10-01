@@ -1,0 +1,1233 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { text3d, type Text3D } from '../kit/text3d.ts';
+import { CHESS } from '../songs/gohard/copy.ts';
+
+/**
+ * THE CHESS SET (No. 04 "Go Hard"): a lacquered Staunton set on a cut-paper
+ * board, lit like a 1960s caper title (noir spot through venetian blinds,
+ * soft real shadows, a Cherenkov rim). Owner: builder B (gh-b). Used by the
+ * choruses (B), the machine's board (A), the vault floor (C) and the
+ * bridge's minds and boards (E). Stable API; it only grows.
+ *
+ * ── Units and frames ──────────────────────────────────────────────────────
+ *   Board units: one square = 1 (SQUARE). The board's origin is its centre,
+ *   ON the playing surface (y = 0 is the top of the squares). Files a..h run
+ *   along +x (a = -3.5, h = +3.5); ranks 1..8 run along -z (rank 1 at
+ *   z = +3.5, nearest a camera at +z; rank 8 at z = -3.5). Pieces stand on
+ *   y = 0; a king is 1.25 tall, a pawn 0.64 (Staunton ratios), so builder C's
+ *   glass Pawns (1 unit tall) match at scale 0.64 (PAWN_SCALE).
+ *   Scale the whole thing with game.group.scale (e.g. 0.25 for a tabletop).
+ *
+ * ── Squares ──────────────────────────────────────────────────────────────
+ *   sq('e4') → THREE.Vector3      centre of a square, board space (y = 0)
+ *   sqName(file 0..7, rank 0..7)  'a1' .. 'h8'
+ *
+ * ── ChessGame: board + pieces + a timed move list (pure function of time) ──
+ *   const game = new ChessGame({
+ *     position: '5rk1/bp3ppp/2p1p3/8/3Q4/5N2/PP3PPP/3R2K1',   // FEN placement
+ *     white: 'ink', black: 'cream',          // PieceStyle per side (FEN case)
+ *     board: { squares: 'redblack' },        // ChessBoardOpts (optional)
+ *     moves: [ { from: 'd4', to: 'h4', t: 23.18, dur: 0.45 }, … ],  // optional
+ *     topples: [ { sq: 'g8', t: 25.3 } ],    // a king falls over (checkmate)
+ *   });
+ *   ctx.group.add(game.group);
+ *   game.setMoves(moves, topples?)           // (re)build the timeline (setup only)
+ *   game.pose(t, mod?)                       // every sub-frame: poses every piece
+ *       mod(id, pose) may edit a piece's PiecePose before it is applied
+ *       (add glow, hide it, lift it). id = the piece's START square ('d4').
+ *   game.piece('d4') → ChessPiece            the piece that started on d4
+ *   game.squareOf('d4', t) → 'h4'            where it stands (or is heading) at t
+ *   game.posOf('d4', t) → Vector3            its board-space position at t
+ *   game.moveAt(i) → resolved move i: { id, from, to, t0, t, victim? }
+ *   game.board → ChessBoard                  (marks, dim, walls of your own…)
+ *
+ *   Move = { from, to, t, dur?, style?, promote? }
+ *     t       the moment the piece LANDS: key it to a sung word
+ *     dur     travel time before t (default 0.38 s; knights default to a hop)
+ *     style   'slide' (lean in, glide, land with a bounce) | 'hop' (an arc)
+ *     promote a PieceKind: a pawn that lands becomes this piece (flash and grow)
+ *     A piece standing on `to` when the mover lands is captured: it is
+ *     knocked off the board along the move, tumbling, and hidden after 1.2 s.
+ *   Topple = { sq, t, dir? }   the piece standing on sq at t tips over
+ *     (dir = fall direction, radians about +y, 0 = toward +z).
+ *
+ * ── ChessPiece (also usable on its own) ──────────────────────────────────
+ *   new ChessPiece(kind: 'K'|'Q'|'R'|'B'|'N'|'P', style: PieceStyle, { promoteTo? })
+ *   piece.group   origin = the centre of the base, on the board; show side +Z
+ *   piece.set(p: Partial<PiecePose>)   every sub-frame (nothing is remembered):
+ *       pos (parent space), lift, yaw, lean (tilt along the travel, rad),
+ *       leanYaw, topple (0..1 fallen over), toppleYaw, scale, glow (0..3:
+ *       accent light / rim swell), dim (0..1 darken), promote (0..1 pawn →
+ *       promoteTo), visible, time
+ *   piece.anchor('top' | 'head' | 'base' | 'center') → world Vector3
+ *   PieceStyle:
+ *     'ink'    black lacquer, Cherenkov-blue collar seams (the AI's side)
+ *     'cream'  ivory lacquer, gold seams (the human opponent)
+ *     'red'    signal-red lacquer, black seams
+ *     'light'  Cherenkov glass lit from within (matches builder C's pawns)
+ *     'copper' polished copper, dark seams (the Professor's machine)
+ *
+ * ── ChessBoard ───────────────────────────────────────────────────────────
+ *   new ChessBoard({ squares?: 'redblack'|'creamblack'|'creamred', frame?, plinth?, labels? })
+ *     hand-cut paper tiles (each a little crooked, hairline cream gaps),
+ *     a cream frame printed with the files and ranks, a red lacquer plinth.
+ *   board.mark(sq, color, amount)   light a square (emissive; blooms > 1);
+ *                                    marks accumulate until board.clearMarks()
+ *   board.set({ dim, time })        every sub-frame
+ *   BOARD = { half: 4, frame: 0.62, plinthH: 0.34 }   outer sizes
+ *
+ * ── Props ────────────────────────────────────────────────────────────────
+ *   new ChessArrow(color, { width?, head?, glow? })
+ *     arrow.set({ from: 'f3', to: 'g5', grow 0..1, alpha?, lift?, glow? })
+ *     a cut-paper strip on the board with an arrowhead (threats, plans).
+ *     from/to may also be Vector3 (board space).
+ *   new ChessTag(text, { color?, ink?, size? })   an engraved plate (SETUP text
+ *     from your copy.ts) — tag.set({ pos, yaw, tilt, show 0..1, glow })
+ *   new ChessLights(renderer)  the noir rig (call enableShadows once):
+ *     lights.set({ key: {pos, target, color, power, angle, penumbra, blinds},
+ *                  rim: {pos, target, color, power}, fill, sweep: [{pos, target,
+ *                  color, power, angle}] , sub })  sub = the SubFrame: the key
+ *     wobbles over a disc per sub-frame, so shadows come out soft.
+ *   new SpotBeam()  a volumetric haze cone: beam.set({ from, to, radius, color, amt })
+ *   enableShadows(renderer)    turns on PCF shadow maps (idempotent)
+ *   GH                          the film's palette (linear THREE.Colors)
+ */
+
+// ---------------------------------------------------------------- palette
+const C = (hex: number) => new THREE.Color(hex);
+/** the film's palette: Saul Bass cut paper + the AI's Cherenkov light */
+export const GH = {
+  red: C(0xc81f18),
+  redHot: C(0xff3b2f),
+  black: C(0x0c0c0e),
+  cream: C(0xefe4cc),
+  paper: C(0xe8dcc0),
+  mustard: C(0xe0a526),
+  teal: C(0x1f8a8a),
+  blue: C(0x3d7bff),
+  gold: C(0xc99a3a),
+  copper: C(0xb8673a),
+};
+
+export const SQUARE = 1;
+export const PAWN_SCALE = 0.64;
+export const BOARD = { half: 4, frame: 0.62, plinthH: 0.34, tileH: 0.035 };
+export type PieceKind = 'K' | 'Q' | 'R' | 'B' | 'N' | 'P';
+export type PieceStyle = 'ink' | 'cream' | 'red' | 'light' | 'copper';
+
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const seg = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+const easeInOut = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const easeOutBack = (x: number, s = 1.6) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2);
+const hash = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+// ---------------------------------------------------------------- squares
+export function sq(name: string): THREE.Vector3 {
+  const f = name.charCodeAt(0) - 97;
+  const r = Number(name[1]) - 1;
+  return new THREE.Vector3(f - 3.5, 0, 3.5 - r);
+}
+export const sqName = (file: number, rank: number) => String.fromCharCode(97 + file) + String(rank + 1);
+const fileOf = (name: string) => name.charCodeAt(0) - 97;
+const rankOf = (name: string) => Number(name[1]) - 1;
+
+// ---------------------------------------------------------------- geometry
+type P2 = [number, number];
+const arc = (cx: number, cy: number, rx: number, ry: number, a0: number, a1: number, n: number): P2[] => {
+  const out: P2[] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = lerp(a0, a1, i / n);
+    out.push([Math.max(0, cx + rx * Math.cos(a)), cy + ry * Math.sin(a)]);
+  }
+  return out;
+};
+/** the turned foot every piece shares (plinth, bead, cove), scaled to base radius rb */
+const foot = (rb: number): P2[] => {
+  const k = rb / 0.33;
+  return [
+    [0, 0],
+    [0.31 * k, 0],
+    [0.328 * k, 0.008],
+    [0.335 * k, 0.026],
+    [0.331 * k, 0.046],
+    [0.318 * k, 0.062],
+    [0.292 * k, 0.071],
+    [0.281 * k, 0.083],
+    [0.288 * k, 0.098],
+    [0.279 * k, 0.112],
+    [0.255 * k, 0.122],
+    [0.226 * k, 0.136],
+  ];
+};
+
+/** lathe profiles (radius, height); every piece's collar height for its accent ring */
+const PROFILES: Record<PieceKind, { pts: P2[]; collar: [number, number]; top: number; head: number }> = {
+  K: {
+    pts: [
+      ...foot(0.335),
+      [0.2, 0.17], [0.176, 0.23], [0.156, 0.32], [0.141, 0.42], [0.131, 0.52], [0.126, 0.6],
+      [0.132, 0.62], [0.19, 0.636], [0.206, 0.652], [0.2, 0.668], [0.17, 0.68], [0.142, 0.69], [0.162, 0.701], [0.166, 0.713], [0.142, 0.726],
+      [0.12, 0.742], [0.131, 0.78], [0.161, 0.84], [0.19, 0.9], [0.206, 0.928], [0.2, 0.948],
+      [0.17, 0.958], [0.131, 0.983], [0.09, 0.998], [0.05, 1.007], [0.02, 1.011], [0, 1.012],
+    ],
+    collar: [0.2, 0.652],
+    top: 1.26,
+    head: 0.95,
+  },
+  Q: {
+    pts: [
+      ...foot(0.325),
+      [0.196, 0.168], [0.17, 0.225], [0.148, 0.31], [0.132, 0.4], [0.122, 0.48], [0.117, 0.55],
+      [0.122, 0.566], [0.178, 0.58], [0.193, 0.595], [0.188, 0.61], [0.158, 0.622], [0.132, 0.632], [0.15, 0.642], [0.152, 0.654], [0.13, 0.665],
+      [0.11, 0.68], [0.12, 0.72], [0.148, 0.77], [0.178, 0.82], [0.196, 0.852], [0.192, 0.866],
+      [0.162, 0.872], [0.12, 0.89], [0.08, 0.906], [0.04, 0.914], [0, 0.916],
+    ],
+    collar: [0.193, 0.595],
+    top: 1.03,
+    head: 0.88,
+  },
+  B: {
+    pts: [
+      ...foot(0.305),
+      [0.18, 0.165], [0.156, 0.22], [0.137, 0.3], [0.123, 0.38], [0.115, 0.44],
+      [0.12, 0.455], [0.17, 0.468], [0.183, 0.482], [0.178, 0.496], [0.15, 0.506], [0.112, 0.516],
+      [0.098, 0.528],
+      ...arc(0, 0.67, 0.13, 0.165, -1.2, 1.05, 14),
+      [0.045, 0.83], [0.022, 0.846], [0, 0.85],
+    ],
+    collar: [0.183, 0.482],
+    top: 0.92,
+    head: 0.7,
+  },
+  N: {
+    pts: [...foot(0.31), [0.2, 0.16], [0.185, 0.19], [0.18, 0.215], [0.15, 0.226], [0, 0.228]],
+    collar: [0.18, 0.2],
+    top: 0.93,
+    head: 0.72,
+  },
+  R: {
+    pts: [
+      ...foot(0.315),
+      [0.218, 0.16], [0.206, 0.22], [0.198, 0.33], [0.194, 0.44], [0.196, 0.5],
+      [0.2, 0.512], [0.226, 0.522], [0.236, 0.536], [0.228, 0.55], [0.212, 0.556],
+      [0.238, 0.572], [0.248, 0.59], [0.25, 0.62], [0.25, 0.672],
+      [0.19, 0.672], [0.19, 0.648], [0, 0.648],
+    ],
+    collar: [0.236, 0.536],
+    top: 0.77,
+    head: 0.62,
+  },
+  P: {
+    // builder C's pawn profile (heroes/gh-pawns.ts) at PAWN_SCALE, so lacquer and glass pawns share a silhouette
+    pts: (
+      [
+        [0.0, 0.0], [0.36, 0.0], [0.4, 0.006], [0.418, 0.022], [0.421, 0.042], [0.412, 0.062], [0.39, 0.077], [0.362, 0.086], [0.352, 0.097],
+        [0.36, 0.114], [0.356, 0.132], [0.338, 0.147], [0.305, 0.157], [0.268, 0.168], [0.236, 0.188], [0.208, 0.222], [0.184, 0.27],
+        [0.163, 0.34], [0.145, 0.42], [0.131, 0.5], [0.121, 0.56], [0.13, 0.582], [0.165, 0.594], [0.198, 0.607], [0.212, 0.622],
+        [0.208, 0.638], [0.18, 0.65], [0.13, 0.658], [0.1, 0.668],
+      ] as P2[]
+    )
+      .concat(
+        (() => {
+          const out: P2[] = [];
+          const R = 0.164;
+          const c = 0.826;
+          const th0 = Math.asin(0.1 / R);
+          for (let k = 0; k <= 16; k++) {
+            const th = lerp(th0, Math.PI, k / 16);
+            out.push([Math.max(0, R * Math.sin(th)), c - R * Math.cos(th)]);
+          }
+          return out;
+        })(),
+      )
+      .map(([r, y]) => [r * PAWN_SCALE, y * PAWN_SCALE] as P2),
+    collar: [0.212 * PAWN_SCALE, 0.622 * PAWN_SCALE],
+    top: 0.99 * PAWN_SCALE,
+    head: 0.826 * PAWN_SCALE,
+  },
+};
+
+/** the knight's head: a 1960s cut-paper horse, snout toward +x, extruded */
+function knightHead(): THREE.BufferGeometry {
+  const s = new THREE.Shape();
+  s.moveTo(-0.17, 0);
+  s.lineTo(-0.15, 0.1);
+  // the mane, cut in a zigzag down the back of the neck
+  s.lineTo(-0.205, 0.17);
+  s.lineTo(-0.16, 0.215);
+  s.lineTo(-0.215, 0.29);
+  s.lineTo(-0.16, 0.33);
+  s.lineTo(-0.205, 0.41);
+  s.lineTo(-0.14, 0.445);
+  s.lineTo(-0.165, 0.52);
+  s.lineTo(-0.1, 0.56);
+  s.lineTo(-0.085, 0.63);
+  // ears
+  s.lineTo(-0.045, 0.705);
+  s.lineTo(-0.01, 0.64);
+  s.lineTo(0.02, 0.69);
+  s.lineTo(0.045, 0.615);
+  // forehead and the long nose
+  s.quadraticCurveTo(0.13, 0.585, 0.205, 0.47);
+  s.lineTo(0.285, 0.355);
+  s.quadraticCurveTo(0.31, 0.3, 0.262, 0.279);
+  s.lineTo(0.185, 0.268);
+  s.lineTo(0.16, 0.295);
+  s.lineTo(0.12, 0.3);
+  s.lineTo(0.065, 0.318);
+  // the throat curves back down to the chest
+  s.quadraticCurveTo(0.025, 0.24, 0.1, 0.13);
+  s.lineTo(0.165, 0);
+  s.lineTo(-0.17, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.02, bevelSegments: 3, curveSegments: 8 });
+  g.translate(0, 0, -0.1);
+  g.translate(0, 0.205, 0);
+  return g;
+}
+
+const geoCache = new Map<string, { body: THREE.BufferGeometry; accent: THREE.BufferGeometry }>();
+const prep = (g: THREE.BufferGeometry) => {
+  const n = g.index ? g.toNonIndexed() : g;
+  if (n.getAttribute('uv')) n.deleteAttribute('uv');
+  return n;
+};
+/** body and accent geometry for a kind (cached, shared) */
+export function pieceGeometry(kind: PieceKind) {
+  const hit = geoCache.get(kind);
+  if (hit) return hit;
+  const P = PROFILES[kind];
+  const body: THREE.BufferGeometry[] = [];
+  const accent: THREE.BufferGeometry[] = [];
+  body.push(new THREE.LatheGeometry(P.pts.map(([r, y]) => new THREE.Vector2(r, y)), 48));
+  // the collar seam: a thin ring that carries the side's accent (light, gold…)
+  const [cr, cy] = P.collar;
+  accent.push(new THREE.TorusGeometry(cr + 0.002, 0.011, 8, 48).rotateX(Math.PI / 2).translate(0, cy, 0));
+  // and a seam around the foot
+  const fr = P.pts[3][0];
+  accent.push(new THREE.TorusGeometry(fr - 0.004, 0.008, 6, 48).rotateX(Math.PI / 2).translate(0, P.pts[3][1], 0));
+  if (kind === 'K') {
+    accent.push(new THREE.BoxGeometry(0.056, 0.25, 0.056).translate(0, 1.13, 0));
+    accent.push(new THREE.BoxGeometry(0.17, 0.052, 0.056).translate(0, 1.165, 0));
+    body.push(new THREE.CylinderGeometry(0.05, 0.07, 0.03, 24).translate(0, 1.02, 0));
+  }
+  if (kind === 'Q') {
+    const n = 9;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      accent.push(new THREE.SphereGeometry(0.03, 12, 8).translate(Math.cos(a) * 0.19, 0.878, Math.sin(a) * 0.19));
+    }
+    accent.push(new THREE.SphereGeometry(0.052, 20, 14).translate(0, 0.966, 0));
+  }
+  if (kind === 'B') {
+    // the mitre's slit: a diagonal seam
+    accent.push(new THREE.BoxGeometry(0.29, 0.024, 0.29).rotateZ(0.62).translate(0.01, 0.73, 0));
+    accent.push(new THREE.SphereGeometry(0.036, 14, 10).translate(0, 0.875, 0));
+  }
+  if (kind === 'R') {
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + 0.3;
+      const b = new THREE.BoxGeometry(0.13, 0.095, 0.062);
+      b.translate(0, 0.672 + 0.047, 0.218);
+      b.rotateY(a);
+      body.push(b);
+    }
+  }
+  if (kind === 'N') body.push(knightHead());
+  const out = { body: mergeGeometries(body.map(prep), false)!, accent: mergeGeometries(accent.map(prep), false)! };
+  out.body.computeVertexNormals();
+  geoCache.set(kind, out);
+  return out;
+}
+
+// ---------------------------------------------------------------- materials
+/**
+ * Patch a MeshStandard/Physical material with: a glow uniform (emissive in
+ * its accent colour), a fresnel rim, a dim, and cut-paper fibre noise.
+ */
+function patch(mat: THREE.MeshStandardMaterial, o: { rim?: THREE.Color; rimAmt?: number; fibre?: number; glowCol?: THREE.Color }) {
+  const u = {
+    uGlow: { value: 0 },
+    uGlowCol: { value: (o.glowCol ?? new THREE.Color(0, 0, 0)).clone() },
+    uRimCol: { value: (o.rim ?? new THREE.Color(0.24, 0.48, 1)).clone() },
+    uRimAmt: { value: o.rimAmt ?? 0.0 },
+    uDim: { value: 0 },
+    uFibre: { value: o.fibre ?? 0 },
+  };
+  mat.userData.u = u;
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vObjP;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjP = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vObjP;
+        uniform float uGlow, uRimAmt, uDim, uFibre; uniform vec3 uGlowCol, uRimCol;
+        float ghh(vec3 p){ p = fract(p*0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x+p.y)*p.z); }
+        float ghn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+          return mix(mix(mix(ghh(i), ghh(i+vec3(1,0,0)), f.x), mix(ghh(i+vec3(0,1,0)), ghh(i+vec3(1,1,0)), f.x), f.y),
+                     mix(mix(ghh(i+vec3(0,0,1)), ghh(i+vec3(1,0,1)), f.x), mix(ghh(i+vec3(0,1,1)), ghh(i+vec3(1,1,1)), f.x), f.y), f.z); }`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        if(uFibre > 0.0){
+          float fb = ghn(vObjP * vec3(60.0, 60.0, 9.0)) * 0.6 + ghn(vObjP * 210.0) * 0.4;
+          diffuseColor.rgb *= 1.0 - uFibre * (fb - 0.5);
+        }
+        diffuseColor.rgb *= 1.0 - uDim;`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        totalEmissiveRadiance += uGlowCol * uGlow;`,
+      )
+      .replace(
+        '#include <opaque_fragment>',
+        `float ghF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0);
+        outgoingLight += uRimCol * ghF * uRimAmt * (1.0 - uDim);
+        #include <opaque_fragment>`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'gh-chess-patch-v1';
+  return mat;
+}
+export type PatchedMaterial = THREE.MeshStandardMaterial & { userData: { u: Record<string, THREE.IUniform> } };
+
+/** the glass-lit-from-within look (builder C's pawns), for any piece */
+function lightMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uCore: { value: new THREE.Color(0.22, 0.48, 1.0).multiplyScalar(1.5) },
+      uBody: { value: new THREE.Color(0.006, 0.026, 0.12) },
+      uRim: { value: new THREE.Color(0.25, 0.5, 1.0).multiplyScalar(0.7) },
+      uKey: { value: new THREE.Vector3(-0.45, 0.85, 0.3).normalize() },
+      uGlow: { value: 1 },
+      uHot: { value: 0 },
+      uHeadY: { value: 0.8 },
+      uDim: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec3 vWP; varying vec3 vWN; varying vec3 vLP;
+      void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vWP = w.xyz; vLP = position;
+        vWN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uCore, uBody, uRim, uKey; uniform float uGlow, uHot, uHeadY, uDim;
+      varying vec3 vWP; varying vec3 vWN; varying vec3 vLP;
+      void main(){
+        vec3 n = normalize(vWN); if(!gl_FrontFacing) n = -n;
+        vec3 v = normalize(cameraPosition - vWP);
+        float ndv = clamp(dot(n, v), 0.0, 1.0);
+        float h = vLP.y / max(uHeadY, 0.01);
+        float bulb = exp(-pow(length(vLP - vec3(0.0, uHeadY, 0.0)), 2.0) / 0.012) * 1.6;
+        float fil = exp(-dot(vLP.xz, vLP.xz) / 0.004) * smoothstep(0.05, 0.4, h);
+        float f = vLP.y * 70.0; float fw = fwidth(f); float x = abs(fract(f) - 0.5);
+        float key = clamp(dot(n, uKey), 0.0, 1.0);
+        float ring = mix(0.12, 1.0 - smoothstep(0.06 - fw, 0.06 + fw, x), 1.0 - smoothstep(0.35, 0.8, fw));
+        vec3 core = mix(uCore, vec3(1.5, 1.45, 1.4), uHot);
+        vec3 col = uBody * (0.35 + 0.65 * ndv * ndv) * (1.0 + uHot * 3.0) * uGlow + core * (bulb + 0.35 * fil + 0.18) * uGlow;
+        col *= 1.0 - 0.3 * ring;
+        col += vec3(1.0, 0.96, 0.88) * ring * (0.02 + 0.2 * key * key);
+        col += uRim * pow(1.0 - ndv, 3.0) * (0.4 + 0.6 * uGlow);
+        vec3 hv = normalize(uKey + v);
+        col += vec3(1.0, 0.96, 0.88) * pow(clamp(dot(n, hv), 0.0, 1.0), 90.0) * 0.7;
+        gl_FragColor = vec4(col * (1.0 - uDim), 1.0);
+      }`,
+  });
+}
+
+interface StyleMats {
+  body: THREE.Material;
+  accent: THREE.Material;
+}
+function styleMaterials(style: PieceStyle): StyleMats {
+  if (style === 'light') {
+    const body = lightMaterial();
+    const accent = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.85, 1.6) });
+    return { body, accent };
+  }
+  const phys = (color: THREE.Color, o: Partial<THREE.MeshPhysicalMaterialParameters> = {}) =>
+    new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 0.35, ...o });
+  if (style === 'ink') {
+    const body = patch(phys(new THREE.Color(0x0e0f13), { roughness: 0.3 }), { rim: new THREE.Color(0.2, 0.42, 1), rimAmt: 0.22, glowCol: new THREE.Color(0.05, 0.12, 0.4) });
+    const accent = patch(new THREE.MeshStandardMaterial({ color: 0x000000, emissive: new THREE.Color(0.24, 0.48, 1.0).multiplyScalar(3.2), roughness: 0.4 }), { glowCol: new THREE.Color(0.24, 0.48, 1.0) });
+    return { body, accent };
+  }
+  if (style === 'cream') {
+    const body = patch(phys(GH.cream.clone(), { roughness: 0.4, clearcoat: 0.85 }), { rim: new THREE.Color(1, 0.92, 0.8), rimAmt: 0.06, glowCol: new THREE.Color(0.5, 0.4, 0.2) });
+    const accent = patch(new THREE.MeshStandardMaterial({ color: GH.gold.clone(), metalness: 1, roughness: 0.28, envMapIntensity: 1.2 }), {});
+    return { body, accent };
+  }
+  if (style === 'red') {
+    const body = patch(phys(GH.red.clone()), { rim: new THREE.Color(1, 0.4, 0.3), rimAmt: 0.08, glowCol: new THREE.Color(0.6, 0.08, 0.04) });
+    const accent = patch(new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.3 }), {});
+    return { body, accent };
+  }
+  const body = patch(new THREE.MeshPhysicalMaterial({ color: GH.copper.clone(), metalness: 1, roughness: 0.26, clearcoat: 0.4, envMapIntensity: 1.0 }), { glowCol: new THREE.Color(0.5, 0.3, 0.1) });
+  const accent = patch(new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.4 }), {});
+  return { body, accent };
+}
+
+// ---------------------------------------------------------------- the piece
+export interface PiecePose {
+  pos: THREE.Vector3Like;
+  lift: number;
+  yaw: number;
+  lean: number;
+  leanYaw: number;
+  topple: number;
+  toppleYaw: number;
+  scale: number;
+  glow: number;
+  dim: number;
+  promote: number;
+  visible: boolean;
+  time: number;
+}
+const POSE0 = (): PiecePose => ({ pos: { x: 0, y: 0, z: 0 }, lift: 0, yaw: 0, lean: 0, leanYaw: 0, topple: 0, toppleYaw: 0, scale: 1, glow: 0, dim: 0, promote: 0, visible: true, time: 0 });
+
+/** fallen-over rest angle (the piece lies on its collar, not flat) */
+const REST: Record<PieceKind, number> = { K: 1.32, Q: 1.3, B: 1.27, N: 1.25, R: 1.33, P: 1.22 };
+
+export class ChessPiece {
+  readonly group = new THREE.Group();
+  private tiltG = new THREE.Group();
+  private inner = new THREE.Group();
+  private parts: { body: THREE.Mesh; accent: THREE.Mesh; kind: PieceKind }[] = [];
+  private mats: StyleMats[] = [];
+  readonly promoteTo?: PieceKind;
+  /** the last pose applied (read it for HUD / effects) */
+  pose: PiecePose = POSE0();
+  constructor(readonly kind: PieceKind, readonly style: PieceStyle, o: { promoteTo?: PieceKind } = {}) {
+    this.promoteTo = o.promoteTo;
+    this.group.add(this.tiltG);
+    this.tiltG.add(this.inner);
+    const kinds = [kind, ...(o.promoteTo ? [o.promoteTo] : [])];
+    for (const k of kinds) {
+      const g = pieceGeometry(k);
+      const m = styleMaterials(style);
+      this.mats.push(m);
+      const body = new THREE.Mesh(g.body, m.body);
+      const accent = new THREE.Mesh(g.accent, m.accent);
+      body.castShadow = body.receiveShadow = style !== 'light';
+      accent.castShadow = style !== 'light';
+      if (k === 'N') {
+        body.rotation.y = 0;
+      }
+      const holder = new THREE.Group();
+      holder.add(body, accent);
+      this.inner.add(holder);
+      this.parts.push({ body, accent, kind: k });
+    }
+    if (this.parts[1]) this.parts[1].body.parent!.visible = false;
+  }
+  get height() {
+    return PROFILES[this.kind].top;
+  }
+  set(p: Partial<PiecePose>) {
+    const P = (this.pose = { ...POSE0(), ...p });
+    this.group.visible = P.visible;
+    if (!P.visible) return;
+    this.group.position.set(P.pos.x, P.pos.y + P.lift, P.pos.z);
+    this.group.scale.setScalar(P.scale);
+    // topple: rotate about the foot's rim on the side it falls toward
+    const kind = this.parts[1] && P.promote >= 0.5 ? this.parts[1].kind : this.kind;
+    const rb = PROFILES[kind].pts[3][0];
+    const th = P.topple * REST[kind] + P.lean;
+    const dir = P.topple > 0 ? P.toppleYaw : P.leanYaw;
+    const ax = new THREE.Vector3(Math.cos(dir), 0, -Math.sin(dir));
+    const pivot = new THREE.Vector3(Math.sin(dir), 0, Math.cos(dir)).multiplyScalar(P.topple > 0 ? rb : 0);
+    this.tiltG.position.copy(pivot);
+    this.tiltG.quaternion.setFromAxisAngle(ax, th);
+    this.inner.position.copy(pivot).multiplyScalar(-1);
+    this.inner.rotation.y = P.yaw;
+    // promotion: the pawn swells into light and the new piece grows out of it
+    const pr = this.parts[1] ? clamp01(P.promote) : 0;
+    const a = this.parts[0].body.parent!;
+    a.visible = pr < 0.55;
+    a.scale.set(1 + 0.5 * seg(pr, 0, 0.55), 1 + 0.9 * seg(pr, 0, 0.55), 1 + 0.5 * seg(pr, 0, 0.55));
+    if (this.parts[1]) {
+      const b = this.parts[1].body.parent!;
+      b.visible = pr >= 0.45;
+      const gk = easeOutBack(seg(pr, 0.45, 1), 2.2);
+      b.scale.setScalar(Math.max(0.001, gk));
+    }
+    this.mats.forEach((m, i) => {
+      const flash = i === 0 ? 2.5 * seg(pr, 0.1, 0.55) : 2.5 * (1 - seg(pr, 0.55, 1));
+      const glow = P.glow + (this.parts[1] ? flash : 0);
+      if (m.body instanceof THREE.ShaderMaterial) {
+        m.body.uniforms.uGlow.value = 1 + 0.6 * glow;
+        m.body.uniforms.uHot.value = clamp01(0.3 * glow);
+        m.body.uniforms.uDim.value = P.dim;
+        m.body.uniforms.uHeadY.value = PROFILES[this.parts[i].kind].head;
+      } else {
+        const u = (m.body as PatchedMaterial).userData.u;
+        u.uGlow.value = glow * 0.6;
+        u.uDim.value = P.dim * 0.85;
+        u.uRimAmt.value = (this.style === 'ink' ? 0.22 : this.style === 'cream' ? 0.05 : 0.08) * (1 + glow);
+      }
+      const au = (m.accent as PatchedMaterial).userData?.u;
+      if (au) {
+        au.uGlow.value = glow * (this.style === 'ink' ? 2.5 : 0.8);
+        au.uDim.value = P.dim * 0.8;
+      }
+    });
+  }
+  /** world-space anchor (call after set) */
+  anchor(name: 'top' | 'head' | 'base' | 'center'): THREE.Vector3 {
+    const kind = this.parts[1] && this.pose.promote >= 0.5 ? this.parts[1].kind : this.kind;
+    const P = PROFILES[kind];
+    const y = name === 'top' ? P.top + 0.06 : name === 'head' ? P.head : name === 'center' ? P.top * 0.5 : 0;
+    this.group.updateWorldMatrix(true, true);
+    return this.inner.localToWorld(new THREE.Vector3(0, y, 0));
+  }
+}
+
+// ---------------------------------------------------------------- the board
+export interface ChessBoardOpts {
+  squares?: 'redblack' | 'creamblack' | 'creamred';
+  frame?: boolean;
+  plinth?: boolean;
+  labels?: boolean;
+}
+
+function frameTexture(): THREE.CanvasTexture {
+  const W = 2048;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = W;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#EFE4CC';
+  c.fillRect(0, 0, W, W);
+  // paper tooth
+  for (let i = 0; i < 9000; i++) {
+    const x = hash(i * 1.7) * W;
+    const y = hash(i * 3.1 + 7) * W;
+    c.fillStyle = hash(i * 5.3) > 0.5 ? 'rgba(120,96,60,0.05)' : 'rgba(255,255,255,0.06)';
+    c.fillRect(x, y, 2 + hash(i) * 5, 1 + hash(i * 9) * 2);
+  }
+  // inner rule (a printed black line around the squares)
+  const half = BOARD.half + BOARD.frame;
+  const px = (u: number) => ((u + half) / (2 * half)) * W;
+  c.strokeStyle = '#15110D';
+  c.lineWidth = 9;
+  c.strokeRect(px(-BOARD.half - 0.12), px(-BOARD.half - 0.12), px(BOARD.half + 0.12) - px(-BOARD.half - 0.12), px(BOARD.half + 0.12) - px(-BOARD.half - 0.12));
+  c.lineWidth = 3;
+  c.strokeRect(px(-half + 0.08), px(-half + 0.08), px(half - 0.08) - px(-half + 0.08), px(half - 0.08) - px(-half + 0.08));
+  c.fillStyle = '#15110D';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = `800 ${Math.round(W * 0.03)}px "Big Shoulders Display"`;
+  const files = CHESS.files;
+  const ranks = CHESS.ranks;
+  for (let i = 0; i < 8; i++) {
+    const x = px(i - 3.5);
+    c.fillText(files[i].toUpperCase(), x, px(BOARD.half + BOARD.frame * 0.47));
+    c.save();
+    c.translate(x, px(-BOARD.half - BOARD.frame * 0.47));
+    c.rotate(Math.PI);
+    c.fillText(files[i].toUpperCase(), 0, 0);
+    c.restore();
+    const z = px(3.5 - i);
+    c.fillText(ranks[i], px(-BOARD.half - BOARD.frame * 0.47), z);
+    c.save();
+    c.translate(px(BOARD.half + BOARD.frame * 0.47), z);
+    c.rotate(Math.PI);
+    c.fillText(ranks[i], 0, 0);
+    c.restore();
+  }
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+export class ChessBoard {
+  readonly group = new THREE.Group();
+  readonly tiles: THREE.Mesh;
+  private tileMat: THREE.MeshPhysicalMaterial;
+  private marks = new Float32Array(64 * 3);
+  private markU: { value: THREE.Vector3[] };
+  private frameMat?: THREE.MeshPhysicalMaterial;
+  private plinthMat?: THREE.MeshPhysicalMaterial;
+  constructor(o: ChessBoardOpts = {}) {
+    const pal = o.squares ?? 'redblack';
+    const [light, dark] =
+      pal === 'creamblack' ? [GH.cream, GH.black] : pal === 'creamred' ? [GH.cream, GH.red] : [GH.red, GH.black];
+    // ---- 64 hand-cut tiles, one merged mesh, a tile index per vertex
+    const parts: THREE.BufferGeometry[] = [];
+    for (let f = 0; f < 8; f++)
+      for (let r = 0; r < 8; r++) {
+        const idx = r * 8 + f;
+        const s = new THREE.Shape();
+        const j = (k: number) => (hash(idx * 13.7 + k * 3.3) - 0.5) * 0.03;
+        const h = 0.485;
+        s.moveTo(-h + j(1), -h + j(2));
+        s.lineTo(h + j(3), -h + j(4));
+        s.lineTo(h + j(5), h + j(6));
+        s.lineTo(-h + j(7), h + j(8));
+        s.lineTo(-h + j(1), -h + j(2));
+        const g = new THREE.ExtrudeGeometry(s, { depth: BOARD.tileH, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1 });
+        g.rotateX(-Math.PI / 2);
+        g.rotateY((hash(idx * 7.1) - 0.5) * 0.012);
+        const c = sq(sqName(f, r));
+        g.translate(c.x, -BOARD.tileH, c.z);
+        const n = g.getAttribute('position').count;
+        const col = (f + r) % 2 === 0 ? dark : light;
+        const cols = new Float32Array(n * 3);
+        const tint = 0.94 + 0.08 * hash(idx * 2.9);
+        for (let i = 0; i < n; i++) cols.set([col.r * tint, col.g * tint, col.b * tint], i * 3);
+        g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+        g.setAttribute('aTile', new THREE.BufferAttribute(new Float32Array(n).fill(idx), 1));
+        g.deleteAttribute('uv');
+        parts.push(g);
+      }
+    const tg = mergeGeometries(parts, false)!;
+    this.tileMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.62, clearcoat: 0.35, clearcoatRoughness: 0.35, envMapIntensity: 0.25 });
+    this.markU = { value: Array.from({ length: 64 }, () => new THREE.Vector3()) };
+    const markU = this.markU;
+    this.tileMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uMark = markU;
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aTile; varying vec3 vMark; varying vec3 vObjP; uniform vec3 uMark[64];')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvMark = uMark[int(aTile + 0.5)]; vObjP = position;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec3 vMark; varying vec3 vObjP;
+          float gth(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+          float gtn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+            return mix(mix(gth(i), gth(i+vec2(1,0)), f.x), mix(gth(i+vec2(0,1)), gth(i+vec2(1,1)), f.x), f.y); }`,
+        )
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          float fb = gtn(vObjP.xz * vec2(90.0, 14.0)) * 0.5 + gtn(vObjP.xz * 260.0) * 0.5;
+          diffuseColor.rgb *= 0.93 + 0.14 * fb;`,
+        )
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vMark;');
+    };
+    this.tileMat.customProgramCacheKey = () => 'gh-chess-tiles-v1';
+    this.tiles = new THREE.Mesh(tg, this.tileMat);
+    this.tiles.receiveShadow = true;
+    this.group.add(this.tiles);
+    const half = BOARD.half + BOARD.frame;
+    if (o.frame !== false) {
+      // the cream frame (printed files and ranks), a hair below the tiles
+      const fg = new THREE.BoxGeometry(half * 2, 0.08, half * 2);
+      fg.translate(0, -BOARD.tileH - 0.04 + 0.004, 0);
+      this.frameMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: o.labels === false ? null : frameTexture(), roughness: 0.7, clearcoat: 0.15, envMapIntensity: 0.2 });
+      const fm = new THREE.Mesh(fg, [this.frameMat, this.frameMat, this.frameMat, this.frameMat, this.frameMat, this.frameMat]);
+      fm.receiveShadow = true;
+      fm.castShadow = true;
+      this.group.add(fm);
+    }
+    if (o.plinth !== false) {
+      const p = half + 0.12;
+      const s = new THREE.Shape();
+      s.moveTo(-p, -p);
+      s.lineTo(p, -p);
+      s.lineTo(p, p);
+      s.lineTo(-p, p);
+      s.lineTo(-p, -p);
+      const pg = new THREE.ExtrudeGeometry(s, { depth: BOARD.plinthH - 0.04, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 });
+      pg.rotateX(-Math.PI / 2);
+      pg.translate(0, -BOARD.tileH - 0.08 - BOARD.plinthH + 0.01, 0);
+      this.plinthMat = new THREE.MeshPhysicalMaterial({ color: GH.red.clone().multiplyScalar(0.85), roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.4 });
+      const pm = new THREE.Mesh(pg, this.plinthMat);
+      pm.receiveShadow = true;
+      pm.castShadow = true;
+      this.group.add(pm);
+    }
+  }
+  /** add light to a square (accumulates until clearMarks) */
+  mark(name: string, color: THREE.Color, amount: number) {
+    if (amount <= 0) return;
+    const i = rankOf(name) * 8 + fileOf(name);
+    if (i < 0 || i > 63) return;
+    this.marks[i * 3] += color.r * amount;
+    this.marks[i * 3 + 1] += color.g * amount;
+    this.marks[i * 3 + 2] += color.b * amount;
+  }
+  clearMarks() {
+    this.marks.fill(0);
+  }
+  /** every sub-frame (after marks): uploads marks, sets dim */
+  set(p: { dim?: number; time?: number } = {}) {
+    for (let i = 0; i < 64; i++) this.markU.value[i].set(this.marks[i * 3], this.marks[i * 3 + 1], this.marks[i * 3 + 2]);
+    const d = 1 - (p.dim ?? 0);
+    this.tileMat.color.setScalar(d);
+    this.frameMat?.color.setScalar(d);
+    this.plinthMat?.color.copy(GH.red).multiplyScalar(0.85 * d);
+  }
+}
+
+// ---------------------------------------------------------------- the game
+export interface Move {
+  from: string;
+  to: string;
+  /** the moment the piece lands */
+  t: number;
+  dur?: number;
+  style?: 'slide' | 'hop';
+  promote?: PieceKind;
+}
+export interface Topple {
+  sq: string;
+  t: number;
+  dir?: number;
+}
+interface Resolved {
+  id: string;
+  from: string;
+  to: string;
+  t0: number;
+  t: number;
+  style: 'slide' | 'hop';
+  victim?: string;
+  promote?: PieceKind;
+}
+
+export interface ChessGameOpts {
+  position: string;
+  white?: PieceStyle;
+  black?: PieceStyle;
+  board?: ChessBoardOpts | false;
+  moves?: Move[];
+  topples?: Topple[];
+  /** per-piece style overrides by start square, e.g. { e2: 'light' } */
+  styles?: Record<string, PieceStyle>;
+}
+
+export class ChessGame {
+  readonly group = new THREE.Group();
+  readonly board?: ChessBoard;
+  readonly pieces = new Map<string, ChessPiece>();
+  private start = new Map<string, string>();
+  private res: Resolved[] = [];
+  private topp: { id: string; t: number; dir: number }[] = [];
+  constructor(o: ChessGameOpts) {
+    if (o.board !== false) {
+      this.board = new ChessBoard(o.board || {});
+      this.group.add(this.board.group);
+    }
+    const rows = o.position.split(' ')[0].split('/');
+    // pawns that will promote need both meshes: scan the moves first
+    const promo = new Map<string, PieceKind>();
+    rows.forEach((row, ri) => {
+      let f = 0;
+      for (const ch of row) {
+        if (/\d/.test(ch)) {
+          f += Number(ch);
+          continue;
+        }
+        const name = sqName(f, 7 - ri);
+        const kind = ch.toUpperCase() as PieceKind;
+        const white = ch === ch.toUpperCase();
+        const style = o.styles?.[name] ?? (white ? o.white ?? 'ink' : o.black ?? 'cream');
+        this.start.set(name, name);
+        this.pieces.set(name, new ChessPiece(kind, style));
+        (this.pieces.get(name)! as ChessPiece & { white?: boolean }).white = white;
+        f++;
+      }
+    });
+    if (o.moves) this.setMoves(o.moves, o.topples);
+    for (const p of this.pieces.values()) this.group.add(p.group);
+    void promo;
+  }
+  /** (re)build the timeline; call in setup (pawns that promote get their new mesh here) */
+  setMoves(moves: Move[], topples: Topple[] = []) {
+    const occ = new Map<string, string>();
+    for (const id of this.pieces.keys()) occ.set(id, id);
+    const sorted = [...moves].sort((a, b) => a.t - b.t);
+    this.res = [];
+    for (const m of sorted) {
+      const id = occ.get(m.from);
+      if (!id) {
+        console.warn(`gh-chess: no piece on ${m.from} for move to ${m.to}`);
+        continue;
+      }
+      const victim = occ.get(m.to);
+      occ.delete(m.from);
+      occ.set(m.to, id);
+      const p = this.pieces.get(id)!;
+      const style = m.style ?? (p.kind === 'N' ? 'hop' : 'slide');
+      const dur = m.dur ?? (style === 'hop' ? 0.42 : 0.38);
+      this.res.push({ id, from: m.from, to: m.to, t0: m.t - dur, t: m.t, style, victim, promote: m.promote });
+      if (m.promote && !p.promoteTo) {
+        const np = new ChessPiece(p.kind, p.style, { promoteTo: m.promote });
+        (np as ChessPiece & { white?: boolean }).white = (p as ChessPiece & { white?: boolean }).white;
+        this.group.remove(p.group);
+        this.pieces.set(id, np);
+        this.group.add(np.group);
+      }
+    }
+    this.topp = [];
+    for (const tp of topples) {
+      // whoever stands on sq at that time
+      let id: string | undefined;
+      for (const [pid] of this.pieces) if (this.squareOf(pid, tp.t) === tp.sq) id = pid;
+      if (id) this.topp.push({ id, t: tp.t, dir: tp.dir ?? 0 });
+    }
+  }
+  piece(id: string) {
+    return this.pieces.get(id)!;
+  }
+  moveAt(i: number) {
+    return this.res[i];
+  }
+  /** the square a piece stands on (or is heading to) at t */
+  squareOf(id: string, t: number): string {
+    let s = id;
+    for (const r of this.res) if (r.id === id && t >= r.t0) s = r.to;
+    return s;
+  }
+  private capturedAt(id: string): Resolved | undefined {
+    return this.res.find((r) => r.victim === id);
+  }
+  /** board-space position of a piece at t (before mods; knocked-off pieces fly) */
+  posOf(id: string, t: number): THREE.Vector3 {
+    return this.poseOf(id, t).pos as THREE.Vector3;
+  }
+  private poseOf(id: string, t: number): PiecePose {
+    const P = POSE0();
+    P.time = t;
+    const p = this.pieces.get(id)!;
+    let at = sq(id);
+    let cur: Resolved | undefined;
+    for (const r of this.res) {
+      if (r.id !== id) continue;
+      if (t >= r.t) at = sq(r.to);
+      else if (t >= r.t0) cur = r;
+    }
+    const white = (p as ChessPiece & { white?: boolean }).white;
+    P.yaw = p.kind === 'N' ? (white ? 0 : Math.PI) : 0;
+    if (cur) {
+      const a = sq(cur.from);
+      const b = sq(cur.to);
+      const u = seg(t, cur.t0, cur.t);
+      const dir = Math.atan2(b.x - a.x, b.z - a.z);
+      if (cur.style === 'hop') {
+        const e = easeInOut(u);
+        at = a.clone().lerp(b, e);
+        P.lift = Math.sin(Math.PI * u) * (0.55 + 0.1 * a.distanceTo(b));
+        P.lean = 0.25 * Math.sin(Math.PI * u) * (1 - 2 * u);
+      } else {
+        // slide: anticipation, glide, land on t
+        const e = easeInOut(clamp01(u * 1.05));
+        at = a.clone().lerp(b, e);
+        P.lift = 0.07 * Math.sin(Math.PI * u);
+        P.lean = 0.22 * Math.sin(Math.PI * Math.min(1, u * 1.15));
+      }
+      P.leanYaw = dir;
+      P.glow = 0.6 * Math.sin(Math.PI * u);
+    }
+    // landing bounce and settle
+    for (const r of this.res) {
+      if (r.id !== id || t < r.t) continue;
+      const k = t - r.t;
+      if (k < 0.5) {
+        P.lift += Math.max(0, Math.sin(k * 26) * Math.exp(-k * 11)) * 0.06;
+        const dir = Math.atan2(sq(r.to).x - sq(r.from).x, sq(r.to).z - sq(r.from).z);
+        P.lean -= 0.12 * Math.sin(k * 20) * Math.exp(-k * 9);
+        P.leanYaw = dir;
+        P.glow += 1.2 * Math.exp(-k * 6);
+      }
+      if (r.promote) P.promote = clamp01((t - r.t) / 0.7);
+    }
+    // captured: knocked off along the capturing move
+    const cap = this.capturedAt(id);
+    if (cap && t >= cap.t) {
+      const k = t - cap.t;
+      const a = sq(cap.from);
+      const b = sq(cap.to);
+      const d = b.clone().sub(a).setY(0).normalize();
+      const side = new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(0.35 * (hash(id.charCodeAt(0) + id.charCodeAt(1)) - 0.5));
+      const v = 5.5;
+      at = b.clone().addScaledVector(d.add(side).normalize(), v * k);
+      P.lift = Math.max(-BOARD.plinthH - 0.1, 2.6 * k - 9.8 * k * k);
+      P.topple = clamp01(k * 3);
+      P.toppleYaw = Math.atan2(d.x, d.z);
+      P.lean = k * 9;
+      P.visible = k < 1.2;
+    }
+    // topples (checkmate)
+    for (const tp of this.topp) {
+      if (tp.id !== id || t < tp.t) continue;
+      const k = t - tp.t;
+      const fall = Math.min(1, Math.pow(k / 0.42, 2));
+      const bounce = k > 0.42 ? 0.1 * Math.abs(Math.sin((k - 0.42) * 14)) * Math.exp(-(k - 0.42) * 7) : 0;
+      P.topple = fall - bounce;
+      P.toppleYaw = tp.dir;
+    }
+    P.pos = at;
+    return P;
+  }
+  /** pose every piece for time t; mod may edit a pose before it is applied */
+  pose(t: number, mod?: (id: string, p: PiecePose) => void) {
+    for (const [id, piece] of this.pieces) {
+      const P = this.poseOf(id, t);
+      mod?.(id, P);
+      piece.set(P);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- arrows
+export class ChessArrow {
+  readonly group = new THREE.Group();
+  private shaft: THREE.Mesh;
+  private head: THREE.Mesh;
+  private mat: THREE.MeshStandardMaterial;
+  private base: THREE.Color;
+  constructor(color: THREE.Color, readonly o: { width?: number; head?: number; glow?: number } = {}) {
+    const w = o.width ?? 0.16;
+    const hd = o.head ?? 0.34;
+    this.base = color.clone();
+    this.mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: color.clone().multiplyScalar(o.glow ?? 0.6), transparent: true });
+    const sg = new THREE.BoxGeometry(1, 0.016, w);
+    sg.translate(0.5, 0.008, 0);
+    this.shaft = new THREE.Mesh(sg, this.mat);
+    const hs = new THREE.Shape();
+    hs.moveTo(0, -hd * 0.62);
+    hs.lineTo(hd, 0);
+    hs.lineTo(0, hd * 0.62);
+    hs.lineTo(0, -hd * 0.62);
+    const hg = new THREE.ExtrudeGeometry(hs, { depth: 0.016, bevelEnabled: false });
+    hg.rotateX(Math.PI / 2);
+    hg.translate(0, 0.016, 0);
+    this.head = new THREE.Mesh(hg, this.mat);
+    this.shaft.receiveShadow = this.head.receiveShadow = true;
+    this.group.add(this.shaft, this.head);
+  }
+  set(p: { from: string | THREE.Vector3; to: string | THREE.Vector3; grow?: number; alpha?: number; lift?: number; glow?: number }) {
+    const a = typeof p.from === 'string' ? sq(p.from) : p.from.clone();
+    const b = typeof p.to === 'string' ? sq(p.to) : p.to.clone();
+    const g = clamp01(p.grow ?? 1);
+    const alpha = p.alpha ?? 1;
+    this.group.visible = g > 0.001 && alpha > 0.001;
+    if (!this.group.visible) return;
+    const d = b.clone().sub(a);
+    const L = d.length();
+    const ang = Math.atan2(-d.z, d.x);
+    const hd = this.o.head ?? 0.34;
+    const start = 0.3;
+    const len = Math.max(0.001, (L - start - 0.18) * g);
+    this.group.position.set(a.x, (p.lift ?? 0.004) + a.y, a.z);
+    this.group.rotation.set(0, ang, 0);
+    this.shaft.position.x = start;
+    this.shaft.scale.x = Math.max(0.001, len - hd * 0.6);
+    this.head.position.x = start + len - hd * 0.6;
+    this.mat.opacity = alpha;
+    this.mat.emissive.copy(this.base).multiplyScalar(this.o.glow ?? 0.6).multiplyScalar(1 + (p.glow ?? 0));
+  }
+}
+
+// ---------------------------------------------------------------- tags
+export class ChessTag {
+  readonly group = new THREE.Group();
+  readonly text: Text3D;
+  private plate: THREE.Mesh;
+  private plateMat: THREE.MeshPhysicalMaterial;
+  private ink: THREE.Color;
+  constructor(str: string, o: { color?: THREE.Color; ink?: THREE.Color; size?: number } = {}) {
+    const size = o.size ?? 0.2;
+    this.ink = (o.ink ?? new THREE.Color(0x15110d)).clone();
+    this.text = text3d(str, { font: 'display', size, color: this.ink, anchorX: 'center', anchorY: 'middle', letterSpacing: 0.06 });
+    this.text.position.z = 0.012;
+    this.plateMat = new THREE.MeshPhysicalMaterial({ color: o.color ?? GH.cream.clone(), roughness: 0.5, clearcoat: 0.6, metalness: 0 });
+    const w = Math.max(0.6, str.length * size * 0.48 + size * 1.2);
+    const h = size * 1.75;
+    const pg = new THREE.BoxGeometry(w, h, 0.02);
+    this.plate = new THREE.Mesh(pg, this.plateMat);
+    this.plate.castShadow = true;
+    this.plate.receiveShadow = true;
+    this.group.add(this.plate, this.text);
+  }
+  set(p: { pos: THREE.Vector3Like; yaw?: number; tilt?: number; show?: number; glow?: number; scale?: number }) {
+    const s = clamp01(p.show ?? 1);
+    this.group.visible = s > 0.001;
+    if (!this.group.visible) return;
+    this.group.position.set(p.pos.x, p.pos.y, p.pos.z);
+    this.group.rotation.set(p.tilt ?? 0, p.yaw ?? 0, 0, 'YXZ');
+    const pop = easeOutBack(s, 2.0);
+    this.group.scale.setScalar(Math.max(0.001, pop * (p.scale ?? 1)));
+    this.plateMat.emissive.copy(GH.cream).multiplyScalar(0.25 * (p.glow ?? 0));
+  }
+}
+
+// ---------------------------------------------------------------- light
+let shadowsOn = false;
+/** PCF shadow maps on the shared renderer (idempotent; lights without castShadow cost nothing) */
+export function enableShadows(r: THREE.WebGLRenderer) {
+  if (shadowsOn && r.shadowMap.enabled) return;
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = THREE.PCFShadowMap;
+  shadowsOn = true;
+}
+
+function goboTexture(slats: number, open: number): THREE.DataTexture {
+  const N = 256;
+  const d = new Uint8Array(N * N * 4);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const u = x / (N - 1) - 0.5;
+      const v = y / (N - 1) - 0.5;
+      const r = Math.hypot(u, v) * 2;
+      // the slats of a venetian blind, a hair soft
+      const s = (v + 0.5) * slats;
+      const f = Math.abs((s % 1) - 0.5) * 2;
+      const slat = open >= 1 ? 1 : 1 - (1 - open) * (1 - Math.min(1, Math.max(0, (f - 0.42) / 0.16)));
+      // a frame bar down the middle (the window's mullion), faint
+      const mull = open >= 1 ? 1 : 1 - 0.85 * (1 - open) * Math.max(0, 1 - Math.abs(u) / 0.012);
+      const edge = Math.max(0, Math.min(1, (1 - r) / 0.15));
+      const val = Math.round(255 * slat * mull * edge);
+      d.set([val, val, val, 255], (y * N + x) * 4);
+    }
+  const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat);
+  t.colorSpace = THREE.NoColorSpace;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+}
+
+export interface SpotSpec {
+  pos: THREE.Vector3Like;
+  target: THREE.Vector3Like;
+  color?: THREE.ColorRepresentation;
+  power?: number;
+  angle?: number;
+  penumbra?: number;
+}
+export interface LightSet {
+  key?: SpotSpec & { blinds?: number; soft?: number };
+  rim?: SpotSpec;
+  fill?: number;
+  fillColor?: THREE.ColorRepresentation;
+  sweep?: SpotSpec[];
+  /** the current sub-frame (k, n) for soft shadows */
+  sub?: { k: number; n: number };
+}
+
+const GOLD_ANGLE = Math.PI * (3 - Math.sqrt(5));
+
+export class ChessLights {
+  readonly group = new THREE.Group();
+  readonly key: THREE.SpotLight;
+  readonly rim: THREE.SpotLight;
+  readonly fill: THREE.HemisphereLight;
+  readonly sweeps: THREE.SpotLight[] = [];
+  private gobos: THREE.DataTexture[];
+  constructor(r: THREE.WebGLRenderer, o: { sweeps?: number; shadowSize?: number } = {}) {
+    enableShadows(r);
+    this.gobos = [0, 0.25, 0.5, 0.75, 1].map((open) => goboTexture(11, open));
+    this.key = new THREE.SpotLight(0xfff1dc, 300, 0, 0.5, 0.35, 2);
+    this.key.castShadow = true;
+    this.key.shadow.mapSize.set(o.shadowSize ?? 2048, o.shadowSize ?? 2048);
+    this.key.shadow.bias = -0.00025;
+    this.key.shadow.normalBias = 0.02;
+    this.key.shadow.camera.near = 1;
+    this.key.shadow.camera.far = 60;
+    this.key.map = this.gobos[0];
+    this.rim = new THREE.SpotLight(0x5a8cff, 200, 0, 0.6, 0.6, 2);
+    this.fill = new THREE.HemisphereLight(0x2a3550, 0x120806, 0.2);
+    this.group.add(this.key, this.key.target, this.rim, this.rim.target, this.fill);
+    for (let i = 0; i < (o.sweeps ?? 2); i++) {
+      const s = new THREE.SpotLight(0xffe6c8, 0, 0, 0.18, 0.5, 2);
+      this.sweeps.push(s);
+      this.group.add(s, s.target);
+    }
+  }
+  set(p: LightSet) {
+    const spot = (L: THREE.SpotLight, s: SpotSpec | undefined) => {
+      if (!s) {
+        L.intensity = 0;
+        return;
+      }
+      L.position.set(s.pos.x, s.pos.y, s.pos.z);
+      L.target.position.set(s.target.x, s.target.y, s.target.z);
+      if (s.color !== undefined) L.color.set(s.color as THREE.ColorRepresentation);
+      L.intensity = s.power ?? L.intensity;
+      if (s.angle !== undefined) L.angle = s.angle;
+      if (s.penumbra !== undefined) L.penumbra = s.penumbra;
+      L.target.updateMatrixWorld();
+    };
+    spot(this.key, p.key);
+    if (p.key) {
+      // soft shadows: the key wobbles over a small disc, one position per sub-frame
+      const soft = p.key.soft ?? 0.35;
+      if (p.sub && p.sub.n > 1 && soft > 0) {
+        const k = p.sub.k;
+        const rr = Math.sqrt((k + 0.5) / p.sub.n) * soft;
+        const th = k * GOLD_ANGLE + 1.3;
+        const d = new THREE.Vector3().subVectors(this.key.target.position, this.key.position).normalize();
+        const a = new THREE.Vector3(0, 1, 0).cross(d).normalize();
+        const b = d.clone().cross(a).normalize();
+        this.key.position.addScaledVector(a, Math.cos(th) * rr).addScaledVector(b, Math.sin(th) * rr);
+      }
+      const bl = clamp01(p.key.blinds ?? 0);
+      this.key.map = this.gobos[Math.round((1 - bl) * 4)];
+    }
+    spot(this.rim, p.rim);
+    this.fill.intensity = p.fill ?? 0.2;
+    if (p.fillColor !== undefined) this.fill.color.set(p.fillColor as THREE.ColorRepresentation);
+    this.sweeps.forEach((s, i) => spot(s, p.sweep?.[i]));
+  }
+}
+
+// ---------------------------------------------------------------- haze beams
+export class SpotBeam {
+  readonly mesh: THREE.Mesh;
+  private mat: THREE.ShaderMaterial;
+  constructor() {
+    const g = new THREE.CylinderGeometry(0.02, 1, 1, 48, 12, true);
+    g.translate(0, -0.5, 0);
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(1, 0.95, 0.85) }, uAmt: { value: 0.1 }, uTime: { value: 0 } },
+      vertexShader: /* glsl */ `varying float vY; varying vec3 vN; varying vec3 vW; varying vec3 vL;
+        void main(){ vY = -position.y; vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+          vN = normalize(mat3(modelMatrix) * vec3(position.x, 0.0, position.z)); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: /* glsl */ `uniform vec3 uCol; uniform float uAmt, uTime; varying float vY; varying vec3 vN; varying vec3 vW; varying vec3 vL;
+        float bh(vec3 p){ p = fract(p*0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x+p.y)*p.z); }
+        float bn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
+          return mix(mix(mix(bh(i), bh(i+vec3(1,0,0)), f.x), mix(bh(i+vec3(0,1,0)), bh(i+vec3(1,1,0)), f.x), f.y),
+                     mix(mix(bh(i+vec3(0,0,1)), bh(i+vec3(1,0,1)), f.x), mix(bh(i+vec3(0,1,1)), bh(i+vec3(1,1,1)), f.x), f.y), f.z); }
+        void main(){
+          vec3 v = normalize(cameraPosition - vW);
+          float side = pow(abs(dot(normalize(vN), v)), 1.6);
+          float along = smoothstep(0.0, 0.12, vY) * (1.0 - smoothstep(0.75, 1.0, vY));
+          float haze = 0.65 + 0.7 * bn(vW * 0.9 + vec3(0.0, -uTime * 0.15, uTime * 0.05));
+          gl_FragColor = vec4(uCol * side * along * haze * uAmt, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    this.mesh = new THREE.Mesh(g, this.mat);
+    this.mesh.frustumCulled = false;
+  }
+  set(p: { from: THREE.Vector3Like; to: THREE.Vector3Like; radius: number; color?: THREE.ColorRepresentation; amt?: number; time?: number }) {
+    const a = new THREE.Vector3(p.from.x, p.from.y, p.from.z);
+    const b = new THREE.Vector3(p.to.x, p.to.y, p.to.z);
+    const d = b.clone().sub(a);
+    const L = d.length();
+    this.mesh.position.copy(a);
+    this.mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), d.clone().normalize());
+    this.mesh.scale.set(p.radius, L, p.radius);
+    if (p.color !== undefined) this.mat.uniforms.uCol.value.set(p.color as THREE.ColorRepresentation);
+    this.mat.uniforms.uAmt.value = p.amt ?? 0.1;
+    this.mat.uniforms.uTime.value = p.time ?? 0;
+    this.mesh.visible = (p.amt ?? 0.1) > 0.001;
+  }
+}
