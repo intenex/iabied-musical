@@ -1,0 +1,66 @@
+import * as THREE from 'three';
+import { Piece, type PieceKind, type PieceParams } from '../../../heroes/pieces.ts';
+import { GT, TRACK, homePos, squarePos, type GodId } from '../../../heroes/godtable.ts';
+
+/**
+ * THE STAGE of verse 1 and the pre-chorus: where every god's piece stands on
+ * the gods' table, how big, and which way it faces. It continues the intro
+ * (builder A): each god's piece stands at homePos(id), on the wood ring in
+ * front of its seat; the ape piece stands on track square 1 (the intro set it
+ * on the rim square and slid it one square on "moves").
+ * Used by v1.ts and pre.ts (each builds its own Piece objects).
+ */
+
+export const GODS6: GodId[] = ['tiger', 'redwood', 'scorpion', 'whale', 'bacteria', 'smallpox'];
+/** world scale of the gods' pieces and of the (tiny) ape piece */
+export const GOD_SCALE = 0.5;
+export const APE_SCALE = 0.38;
+/** the ape piece's square at the start of verse 1 (the intro ends it here) */
+export const APE_SQUARE = 1;
+
+export interface Spot {
+  pos: THREE.Vector3;
+  /** group.rotation.y: the piece's show side (+Z) faces the table centre */
+  yaw: number;
+  scale: number;
+}
+
+export function spotOf(kind: GodId | 'ape'): Spot {
+  if (kind === 'ape') {
+    const s = TRACK[APE_SQUARE];
+    return { pos: squarePos(APE_SQUARE).setY(GT.tileY), yaw: s.th + Math.PI, scale: APE_SCALE };
+  }
+  const h = homePos(kind);
+  return { pos: h.pos.clone(), yaw: h.yaw, scale: GOD_SCALE };
+}
+
+export interface Cast {
+  pieces: Record<GodId | 'ape', Piece>;
+  key: THREE.DirectionalLight;
+  rim: THREE.DirectionalLight;
+}
+
+/** the seven pieces on their squares, plus a soft key and rim of our own (the table's candles do the rest) */
+export function buildCast(group: THREE.Group): Cast {
+  const pieces = {} as Record<GodId | 'ape', Piece>;
+  for (const k of [...GODS6, 'ape'] as (GodId | 'ape')[]) {
+    const p = new Piece(k as PieceKind);
+    const s = spotOf(k);
+    p.group.position.copy(s.pos);
+    p.group.rotation.y = s.yaw;
+    p.group.scale.setScalar(s.scale);
+    group.add(p.group);
+    pieces[k] = p;
+  }
+  const key = new THREE.DirectionalLight(0xffd9a8, 1.6);
+  key.position.set(-3, 6, 4);
+  const rim = new THREE.DirectionalLight(0x6f9dff, 1.2);
+  rim.position.set(3, 3, -5);
+  group.add(key, rim, key.target, rim.target);
+  return { pieces, key, rim };
+}
+
+/** pose every piece (defaults: idle), with per-piece overrides */
+export function poseCast(c: Cast, t: number, over: Partial<Record<GodId | 'ape', PieceParams>> = {}) {
+  for (const k of Object.keys(c.pieces) as (GodId | 'ape')[]) c.pieces[k].update({ time: t, ...(over[k] ?? {}) });
+}

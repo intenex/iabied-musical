@@ -86,6 +86,88 @@ export const INTRO = {
   title: 'No. 02 · AND YET',
 };
 
+// ===== V1 (builder B)
+/**
+ * VERSE 1 · 35.60–56.86 · "Every god has a weapon" (sections/v1.ts and its
+ * v1-* helpers). One line a bar: each god's mask lights, its piece shows its
+ * weapon, a brass tag on its base names it, and the tally (top left) adds a
+ * row. Then the gods inspect the tiny ape piece and find nothing.
+ * src: "ch1" = ref/book/chapters/01-humanitys-special-power.md (the opening parable).
+ */
+export const V1 = {
+  /** the players tally, HUD top left: a row lands as each god's line is sung (~35.9–54 s); the ape row on "apes" (~47.3 s) */
+  tally: {
+    title: 'THE PLAYERS',
+    sub: 'WEAPON BUILT IN',
+    /** [god, weapon]; src: ch1's tiger-, redwood-, scorpion-, whale-, bacteria- and smallpox-gods */
+    rows: {
+      tiger: ['TIGER', 'CLAWS'],
+      redwood: ['REDWOOD', 'HEIGHT'],
+      scorpion: ['SCORPION', 'POISON'],
+      whale: ['WHALE', 'BIGGEST BRAIN'],
+      bacteria: ['BACTERIA', 'TIME'],
+      smallpox: ['SMALLPOX', 'INFECTION'],
+      ape: ['APE', 'NONE'],
+    } as Record<string, [string, string]>,
+  },
+  /** SETUP: the engraved brass tag on each piece's base (on screen whenever the piece is close) */
+  tags: { tiger: 'CLAWS', redwood: 'HEIGHT', scorpion: 'POISON', whale: 'BRAIN', bacteria: 'TIME', smallpox: 'INFECTION', ape: 'NOTHING' } as Record<string, string>,
+  /** shot C, the whale (41.3–43.8): the pickup-truck gag and the honest correction */
+  whale: {
+    /** the label on the truck-sized brain ghost, from "pickup" (~43.2 s) */
+    asSung: 'BRAIN SIZE · AS SUNG',
+    /** slides under it at the end of the line (~43.6 s) · src: brief "Facts for the screen" (sperm whale brain ≈ 7.8 kg, the largest of any animal; a human's ≈ 1.3–1.4 kg) */
+    correction: '(really ≈ 8 kg · 6× yours)',
+  },
+  /** shot D, the bacteria (43.8–46.4): HUD readout as the colony creeps across the board · src: ch1 "Some of us have been playing this game for billions of years"; the oldest fossil microbes are ≈ 3.5 billion years old (outside the book, certain) */
+  bacteria: { since: 'PLAYING FOR 3.5 BILLION YEARS' },
+  /** shot E, the inspection (46.4–48.9): the checklist beside the lens; each ✗ lands on its word · src: ch1 "no armor, no claws, no poison" (the scorpion-god's objection) */
+  checklist: { title: 'INSPECTING: THE APES', rows: ['ARMOR', 'FANGS', 'STING'], mark: '✗' },
+  /** shot F, the inventory card (48.9–51.5): C's ObjectionCard; rows land on "little", "got", "any", "things" (the bridge's mirror card reuses these rows) */
+  inventory: { title: 'THE APES', rows: ['SIZE|SMALL', 'CLAWS|0', 'SHELL|0', 'POISON|0'], foot: 'INVENTORY' },
+  /** shot G, the smallpox laugh (51.5–54.2): the footnote under the virion · src: ch1 endnote 1 (the smallpox-god is artistic license; smallpox is only a few thousand years old) */
+  smallpox: { star: '*', footnote: '* artistic license: smallpox is only a few thousand years old' },
+  /** shot H, "For now… the brain behind their eyes" (54.2–56.9): the callout on the lit brain, from "brain" (~55.7 s) */
+  brain: { tag: 'THE BRAIN', sub: 'THE ONLY WEAPON IT HAS' },
+};
+
+// ===== PRE (builder B)
+/**
+ * PRE-CHORUS · 56.86–68.80 · "The objection cards" (sections/pre.ts and
+ * pre-* helpers). Each god slaps an objection card on the table (C's
+ * ObjectionCard) and presses its wax seal on "(Said the …-god)". The four
+ * cards pile up around the tiny ape piece; chorus 1 (C) stamps the pile and
+ * flips them, so the backs are what humans did anyway.
+ * SETUP: card art is drawn at load (reload to see edits).
+ */
+export const PRE = {
+  /** HUD top left, from the first slap (~57.0 s): a quiet count of the objections */
+  hud: { title: 'THE OBJECTIONS', count: (n: string, of: string) => `${n} OF ${of}` },
+  /** P3, "three hundred feet" (~63.4–64.3 s): the ruler chip up the towering redwood · src: the lyric (coast redwoods do pass 300 ft; the tallest ≈ 380 ft, outside the book) */
+  redwood: { ruler: '300 FT' },
+  /** in slap order; front = the taunt, back = the answer the chorus flips to (storyboard "OBJECTION CARD") */
+  cards: {
+    tiger: {
+      front: { god: 'tiger', title: 'THE TIGER-GOD', lines: ['NO CLAWS', 'NO FANGS', 'SNACK'] },
+      back: { art: 'tools', label: 'TOOLS · SPEARS · FIRE', sub: 'what they did anyway' },
+    },
+    scorpion: {
+      front: { god: 'scorpion', title: 'THE SCORPION-GOD', lines: ['NO STING', 'NO SHELL', 'NO COMEBACK'] },
+      back: { art: 'stamp', label: 'AND YET', sub: 'the comeback' },
+    },
+    redwood: {
+      front: { god: 'redwood', title: 'THE REDWOOD-GOD', lines: ['TOUCH THE SKY?', '300 FT'] },
+      // src: brief (first crewed Moon landing July 1969; Earth–Moon ≈ 384,400 km)
+      back: { art: 'moon', label: 'THE MOON', rows: ['384,400 KM', '1969'] },
+    },
+    bacteria: {
+      front: { god: 'bacteria', title: 'THE BACTERIA-GOD', lines: ['BRAINS: NONE', 'RECORD: UNBEATEN'] },
+      // src: ch1 "They tamed fire, and built farms, and smelted iron… landing on the Moon"; years: TABLE.marks (fire ~1M yrs, farms ~12,000, iron ~3,000, Moon 1969)
+      back: { art: 'cascade', label: 'RECORD: BEATEN', rows: ['FIRE|1,000,000 YRS AGO', 'FARMS|12,000 YRS AGO', 'IRON|3,000 YRS AGO', 'MOON|1969'] },
+    },
+  },
+};
+
 // ===== V2 (builder D)
 /**
  * VERSE 2 · "How? Predict and steer" (sections/v2.ts and its v2-* helpers),

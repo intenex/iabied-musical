@@ -185,6 +185,7 @@ const FRAG_PARS = /* glsl */ `
 ${NOISE}
 varying float vAO;
 varying vec3 vObj;
+uniform float uBrainScale;
 uniform float uGlow, uBrainAmt, uTime, uCavityAmt, uPatina, uPatScale, uPatDepth, uInkAmt, uEmitAmt, uBand, uPatAmt, uInkMetal;
 uniform vec3 uGlowCol, uBrainCol, uCavity, uInk, uEmitCol;
 uniform vec4 uBrain;
@@ -274,7 +275,7 @@ vec2 piecePattern(vec3 p){
 #elif PAT == 9
   // fur: carved strands falling down the form
   vec3 q = p * uPatScale;
-  float f = fbm3(q * vec3(120.0, 30.0, 120.0)) * 12.0 + q.y * 20.0;
+  float f = fbm3(q * vec3(30.0, 5.0, 30.0)) * 10.0 + (q.x * 0.8 + q.z * 0.6) * 90.0;
   float l = lineAA(f, 0.18);
   r.x = 1.0 - 0.75 * l;
   gFade = 1.0 - smoothstep(0.3, 0.75, fwidth(f));
@@ -309,6 +310,67 @@ vec3 pieceBump(vec3 surfPos, vec3 n, float h, float faceDir){
 }
 `;
 
+let hallTex: THREE.DataTexture | null = null;
+/**
+ * The pieces' own reflection environment: the candlelit hall (a dark warm
+ * room, a ring of candle flames at the horizon, the table's glow below, the
+ * cold moon oculus overhead). Bronze, gold, obsidian and clearcoats reflect
+ * this instead of the renderer's neutral studio room.
+ */
+export function hallEnvironment() {
+  if (hallTex) return hallTex;
+  const W = 512;
+  const H = 256;
+  const data = new Float32Array(W * H * 4);
+  const candles: [number, number, number][] = [];
+  for (let i = 0; i < 18; i++) candles.push([(i / 18) * Math.PI * 2 + h1(i) * 0.2, 0.06 + 0.1 * h1(i * 3.1), 0.6 + 0.6 * h1(i * 7.7)]);
+  for (let y = 0; y < H; y++) {
+    const el = (0.5 - (y + 0.5) / H) * Math.PI; // +pi/2 up
+    for (let x = 0; x < W; x++) {
+      const az = ((x + 0.5) / W) * Math.PI * 2;
+      let r = 0.006;
+      let g = 0.005;
+      let b = 0.006;
+      // the table's warm glow below the horizon
+      if (el < 0) {
+        const k = Math.exp(-((el + 0.35) ** 2) / 0.06);
+        r += 0.05 * k;
+        g += 0.03 * k;
+        b += 0.012 * k;
+      }
+      // the moon oculus
+      const up = Math.max(0, Math.sin(el));
+      const m = Math.pow(up, 40);
+      r += 0.3 * m;
+      g += 0.42 * m;
+      b += 0.8 * m;
+      // candle flames
+      for (const [ca, ce, ci] of candles) {
+        let da = Math.abs(az - ca);
+        da = Math.min(da, Math.PI * 2 - da);
+        const d2 = (da * Math.cos(el)) ** 2 + ((el - ce) * 0.7) ** 2;
+        const f = Math.exp(-d2 / 0.00035) * 40 * ci + Math.exp(-d2 / 0.006) * 0.4 * ci;
+        r += f * 1.0;
+        g += f * 0.6;
+        b += f * 0.25;
+      }
+      const o = (y * W + x) * 4;
+      data[o] = r;
+      data[o + 1] = g;
+      data[o + 2] = b;
+      data[o + 3] = 1;
+    }
+  }
+  hallTex = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.FloatType);
+  hallTex.mapping = THREE.EquirectangularReflectionMapping;
+  hallTex.colorSpace = THREE.LinearSRGBColorSpace;
+  hallTex.magFilter = THREE.LinearFilter;
+  hallTex.minFilter = THREE.LinearFilter;
+  hallTex.flipY = true;
+  hallTex.needsUpdate = true;
+  return hallTex;
+}
+
 function pieceMaterial(s: MatSpec) {
   const m = new THREE.MeshPhysicalMaterial({
     color: s.color,
@@ -318,7 +380,8 @@ function pieceMaterial(s: MatSpec) {
     clearcoatRoughness: s.clearcoatRoughness ?? 0.15,
     sheen: s.sheen ?? 0,
     sheenColor: new THREE.Color(s.sheenColor ?? 0xffffff),
-    envMapIntensity: s.envMapIntensity ?? 0.12,
+    envMap: hallEnvironment(),
+    envMapIntensity: s.envMapIntensity ?? 1,
     transparent: s.transparent ?? false,
     opacity: s.opacity ?? 1,
   });
@@ -327,6 +390,7 @@ function pieceMaterial(s: MatSpec) {
     uGlowCol: { value: new THREE.Color(1, 1, 1) },
     uBrain: { value: new THREE.Vector4(0, 0, 0, 0.03) },
     uBrainAmt: { value: 0 },
+    uBrainScale: { value: 0.02 },
     uBrainCol: { value: new THREE.Color(0.35, 0.6, 1.6) },
     uTime: { value: 0 },
     uCavity: { value: new THREE.Color(s.cavity ?? 0x2a2218) },
@@ -395,13 +459,13 @@ function pieceMaterial(s: MatSpec) {
           totalEmissiveRadiance += uGlowCol * uBand * (0.6 + fres);
           // the brain: light scattering out through the skin, wiring visible in the skull
           if(uBrainAmt > 0.001){
-            float bd = length(vObj - uBrain.xyz);
-            float sss = exp(-max(bd - uBrain.w, 0.0) / (uBrain.w * 0.8));
-            float inside = smoothstep(uBrain.w * 1.35, uBrain.w * 0.7, bd);
-            vec3 q = vObj / uBrain.w;
-            float n1 = fbm3(q * 2.2 + 3.0);
-            float wire = lineAA(n1 * 7.0, 0.07) + 0.6 * lineAA(fbm3(q * 4.5 + 9.0) * 6.0, 0.05);
-            totalEmissiveRadiance += uBrainCol * uBrainAmt * (sss * 0.35 + inside * wire * 2.2 + inside * 0.25);
+            // a gaussian spot of light where the brain sits under the skin, engraved wiring inside it
+            vec3 bq = vObj - uBrain.xyz;
+            float bd = length(bq);
+            float spot = exp(-bd * bd / (uBrain.w * uBrain.w));
+            vec3 q = bq / uBrainScale;
+            float wire = lineAA(fbm3(q * 2.2 + 3.0) * 7.0, 0.075) + 0.6 * lineAA(fbm3(q * 4.5 + 9.0) * 6.0, 0.06);
+            totalEmissiveRadiance += uBrainCol * uBrainAmt * spot * (0.3 + 2.6 * wire);
           }
           totalEmissiveRadiance += uEmitCol * uEmitAmt * (0.35 + 0.65 * (1.0 - gPat.x + gPat.y));
         }`,
@@ -427,11 +491,11 @@ function withAO<T extends THREE.BufferGeometry>(g: T, ao = 1): T {
 
 /** the shared materials of the set */
 const MAT = {
-  ivory: (): MatSpec => ({ color: 0xe6d6b4, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.35, sheen: 0.35, sheenColor: 0xfff0d0, cavity: 0x5a4024, cavityAmt: 0.8, pat: 'ivory', patDepth: 0.0005, envMapIntensity: 0.1 }),
-  bronze: (): MatSpec => ({ color: 0xb87a35, roughness: 0.32, metalness: 1, cavity: 0x1c2618, cavityAmt: 0.9, patina: 1, pat: 'tiger', patDepth: 0.0011, ink: 0x080605, inkAmt: 0.92, envMapIntensity: 0.22 }),
-  obsidian: (): MatSpec => ({ color: 0x08090b, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, cavity: 0x000000, cavityAmt: 0.5, pat: 'chitin', patDepth: 0.00025, envMapIntensity: 0.25 }),
-  baseStone: (): MatSpec => ({ color: 0x070708, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, cavity: 0x000000, cavityAmt: 0.4, pat: 'stone', ink: 0x4a4a52, inkAmt: 0.25, envMapIntensity: 0.08 }),
-  gold: (): MatSpec => ({ color: 0xd9a84e, roughness: 0.24, metalness: 1, envMapIntensity: 0.3 }),
+  ivory: (): MatSpec => ({ color: 0xe6d6b4, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.35, sheen: 0.35, sheenColor: 0xfff0d0, cavity: 0x5a4024, cavityAmt: 0.8, pat: 'ivory', patDepth: 0.0005, envMapIntensity: 1 }),
+  bronze: (): MatSpec => ({ color: 0xb87a35, roughness: 0.32, metalness: 1, cavity: 0x1c2618, cavityAmt: 0.9, patina: 1, pat: 'tiger', patDepth: 0.0011, ink: 0x080605, inkAmt: 0.92, envMapIntensity: 1 }),
+  obsidian: (): MatSpec => ({ color: 0x08090b, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, cavity: 0x000000, cavityAmt: 0.5, pat: 'chitin', patDepth: 0.00025, envMapIntensity: 1 }),
+  baseStone: (): MatSpec => ({ color: 0x070708, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.04, cavity: 0x000000, cavityAmt: 0.4, pat: 'stone', ink: 0x4a4a52, inkAmt: 0.25, envMapIntensity: 1 }),
+  gold: (): MatSpec => ({ color: 0xd9a84e, roughness: 0.24, metalness: 1, envMapIntensity: 1 }),
 };
 
 // ====================================================================== shared parts
@@ -511,7 +575,7 @@ class Base {
   tagText: Text3D | null = null;
   constructor(readonly R: number, readonly Hb: number, color: number, opts: { shadow: boolean; goldBase?: boolean }) {
     this.stone = pieceMaterial(MAT.baseStone());
-    this.enamel = pieceMaterial({ color, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, cavity: 0x000000, cavityAmt: 0, envMapIntensity: 0.6 });
+    this.enamel = pieceMaterial({ color, roughness: 0.18, clearcoat: 1, clearcoatRoughness: 0.08, cavity: 0x000000, cavityAmt: 0, envMapIntensity: 1 });
     this.gold = pieceMaterial(MAT.gold());
     const body = new THREE.Mesh(withAO(cached(`base-${R}-${Hb}`, () => new THREE.LatheGeometry(baseProfile(R, Hb), 96))), this.stone);
     this.group.add(body);
@@ -692,8 +756,8 @@ function apeSculpt() {
   S.add(cone([-0.0135, 0.4165, 0.026], [0.0135, 0.4165, 0.026], 0.0048, 0.0048), 5, 0.004); // brow ridge
   S.add(sphere([0.012, 0.404, 0.022], 0.0062), 4, 0.004); // cheekbones
   S.add(sphere([-0.012, 0.404, 0.022], 0.0062), 4, 0.004);
-  S.add(ellipsoid([0.0235, 0.41, -0.002], [0.0035, 0.0065, 0.0055]), 4, 0.003); // ears
-  S.add(ellipsoid([-0.0235, 0.41, -0.002], [0.0035, 0.0065, 0.0055]), 4, 0.003);
+  S.add(ellipsoid([0.022, 0.41, -0.001], [0.0028, 0.0052, 0.0046]), 4, 0.003); // ears
+  S.add(ellipsoid([-0.022, 0.41, -0.001], [0.0028, 0.0052, 0.0046]), 4, 0.003);
   S.sub(sphere([0.0076, 0.4105, 0.0298], 0.0032), 0.002); // eye sockets
   S.sub(sphere([-0.0076, 0.4105, 0.0298], 0.0032), 0.002);
   S.add(sphere([0.0076, 0.4105, 0.0272], 0.0024), 4, 0.001); // eyes
@@ -729,8 +793,9 @@ function apeSculpt() {
 
 function buildApe(): Built {
   const geo = cached('ape', () => meshSculpt(apeSculpt(), 0.0017, APE_J.length, { aoScale: 0.0035, boneSoft: 0.005 }).geometry);
-  const mat = pieceMaterial({ ...MAT.ivory(), pat: 'fur', patDepth: 0.0006, patScale: 2.2 });
-  mat.u.uBrain.value.set(0, 0.424, -0.002, 0.021);
+  const mat = pieceMaterial({ ...MAT.ivory(), pat: 'fur', patDepth: 0.0011, patScale: 2.2 });
+  mat.u.uBrain.value.set(0, 0.424, -0.002, 0.032);
+  mat.u.uBrainScale.value = 0.016;
   mat.u.uBrainCol.value.set(0.55, 0.85, 2.4);
   const rig = makeRig(APE_J, APE_P);
   const mesh = skinned(geo, mat, rig);
@@ -739,7 +804,7 @@ function buildApe(): Built {
   const B = rig.bones;
   // props in the right hand (bone 12)
   const wood = pieceMaterial({ color: 0x5b3a22, roughness: 0.6, cavity: 0x120a04, cavityAmt: 0.5, pat: 'bark', patDepth: 0.0003, patScale: 4 });
-  const flint = pieceMaterial({ color: 0x3a3632, roughness: 0.3, clearcoat: 0.6, cavity: 0x0a0908, cavityAmt: 0.4, envMapIntensity: 0.2 });
+  const flint = pieceMaterial({ color: 0x3a3632, roughness: 0.3, clearcoat: 0.6, cavity: 0x0a0908, cavityAmt: 0.4, envMapIntensity: 1 });
   const flameMat = new THREE.ShaderMaterial({
     uniforms: { uT: { value: 0 } },
     transparent: true,
@@ -878,7 +943,6 @@ function buildApe(): Built {
       // fur fades as it becomes human; the brain lights as wiring
       mat.u.uPatAmt.value = lerp(1, 0.08, e);
       mat.u.uBrainAmt.value = clamp01(p.brain ?? 0);
-      mat.u.uBrain.value.w = 0.021 * lerp(0.82, 1.14, e);
     },
   };
 }
@@ -967,7 +1031,7 @@ function buildTiger(): Built {
   const geo = cached('tiger', () => meshSculpt(tigerSculpt(), CELL * 0.62, TIG_J.length, { aoScale: 0.007, boneSoft: 0.01 }).geometry);
   const clawGeo = cached('claw', () => meshSculpt(clawSculpt(), 0.0009, 1, { aoScale: 0.002 }).geometry);
   const mat = pieceMaterial(MAT.bronze());
-  const clawMat = pieceMaterial({ ...MAT.gold(), color: 0xf0d088, roughness: 0.12, envMapIntensity: 0.5 });
+  const clawMat = pieceMaterial({ ...MAT.gold(), color: 0xf0d088, roughness: 0.12, envMapIntensity: 1 });
   const rig = makeRig(TIG_J, TIG_P);
   const mesh = skinned(geo, mat, rig);
   const fig = new THREE.Group();
@@ -1048,25 +1112,33 @@ function trunkSculpt() {
 }
 function canopySculpt() {
   const S = new Sculpt().bounds([-0.2, 0.36, -0.2], [0.2, 1.1, 0.2]);
-  // irregular drooping clumps on a spiral: a narrow, ragged crown (not a cone of skirts)
-  const n = 46;
-  for (let i = 0; i < n; i++) {
-    const u = i / (n - 1);
-    const y = 0.44 + u * 0.56 + (h1(i * 5.1) - 0.5) * 0.02;
-    const a = i * 2.399963;
-    const R = 0.15 * Math.pow(1 - u, 0.9) + 0.022;
-    const rr = R * (0.55 + 0.25 * h1(i * 1.7));
-    const sz = R * (0.55 + 0.25 * h1(i * 2.9));
-    S.add(ellipsoid([Math.cos(a) * rr, y - rr * 0.25, Math.sin(a) * rr], [sz, sz * 0.42, sz]), 0, 0.016);
+  // carved foliage pads, as on a jade tree: irregular, drooping clouds stacked up the
+  // trunk with gaps between them, narrowing to a spire (the redwood's tall, narrow crown)
+  const pads = 9;
+  for (let i = 0; i < pads; i++) {
+    const u = i / (pads - 1);
+    const y = 0.45 + u * 0.55;
+    const R = 0.125 * Math.pow(1 - u, 0.75) + 0.03;
+    const off = (i % 2 ? 1 : -1) * R * 0.18;
+    const ax = i * 2.1;
+    const n = 4 + Math.round(3 * (1 - u));
+    for (let k = 0; k < n; k++) {
+      const a = ax + (k / n) * Math.PI * 2 + h1(i * 9 + k) * 0.6;
+      const rr = R * (0.45 + 0.25 * h1(i * 5 + k * 3));
+      const sz = R * (0.5 + 0.2 * h1(i * 7 + k));
+      S.add(ellipsoid([Math.cos(a) * rr + off * Math.cos(ax), y - rr * 0.12, Math.sin(a) * rr + off * Math.sin(ax)], [sz, sz * 0.38, sz]), 0, 0.02);
+    }
+    // the pad's heavier, drooping underside
+    S.add(ellipsoid([off * Math.cos(ax), y - R * 0.12, off * Math.sin(ax)], [R * 0.75, R * 0.22, R * 0.75]), 0, 0.02);
   }
-  S.add(cone([0, 0.92, 0], [0, 1.08, 0], 0.016, 0.002), 0, 0.012);
+  S.add(cone([0, 0.97, 0], [0, 1.09, 0], 0.016, 0.002), 0, 0.012);
   return S;
 }
 function buildRedwood(): Built {
   const tg = cached('trunk', () => meshSculpt(trunkSculpt(), CELL * 0.8, 1, { aoScale: 0.01 }).geometry);
   const cg = cached('canopy', () => meshSculpt(canopySculpt(), CELL, 1, { aoScale: 0.014 }).geometry);
-  const wood = pieceMaterial({ color: 0x8a3e22, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.3, cavity: 0x1a0906, cavityAmt: 0.85, pat: 'bark', patDepth: 0.004, envMapIntensity: 0.12 });
-  const jade = pieceMaterial({ color: 0x4a7a3c, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.18, sheen: 0.4, sheenColor: 0xc8eaa0, cavity: 0x07120a, cavityAmt: 0.9, pat: 'leaf', patDepth: 0.0025, envMapIntensity: 0.15 });
+  const wood = pieceMaterial({ color: 0x8a3e22, roughness: 0.45, clearcoat: 0.35, clearcoatRoughness: 0.3, cavity: 0x1a0906, cavityAmt: 0.85, pat: 'bark', patDepth: 0.004, envMapIntensity: 1 });
+  const jade = pieceMaterial({ color: 0x46753a, roughness: 0.46, clearcoat: 0.25, clearcoatRoughness: 0.35, sheen: 0.4, sheenColor: 0xc8eaa0, cavity: 0x07120a, cavityAmt: 0.9, pat: 'leaf', patDepth: 0.004, envMapIntensity: 1 });
   const tree = new THREE.Group();
   tree.add(new THREE.Mesh(tg, wood), new THREE.Mesh(cg, jade));
   const fig = new THREE.Group();
@@ -1245,8 +1317,9 @@ function whaleSculpt() {
 }
 function buildWhale(): Built {
   const geo = cached('whale', () => meshSculpt(whaleSculpt(), CELL * 0.75, 1, { aoScale: 0.009 }).geometry);
-  const mat = pieceMaterial({ color: 0x1a2f86, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.08, cavity: 0x02040e, cavityAmt: 0.6, pat: 'lapis', patDepth: 0.0002, ink: 0xe8c060, inkAmt: 1, inkMetal: 1, envMapIntensity: 0.18 });
-  mat.u.uBrain.value.set(0.08, 0.262, 0, 0.03);
+  const mat = pieceMaterial({ color: 0x1a2f86, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.08, cavity: 0x02040e, cavityAmt: 0.6, pat: 'lapis', patDepth: 0.0002, ink: 0xe8c060, inkAmt: 1, inkMetal: 1, envMapIntensity: 1 });
+  mat.u.uBrain.value.set(0.08, 0.262, 0, 0.07);
+  mat.u.uBrainScale.value = 0.03;
   mat.u.uBrainCol.value.set(0.9, 1.3, 3.0);
   const body = new THREE.Mesh(geo, mat);
   const fig = new THREE.Group();
@@ -1274,12 +1347,12 @@ function buildWhale(): Built {
 const COLONY_N = 2600;
 function buildBacteria(): Built {
   const R0 = 0.28;
-  const glass = pieceMaterial({ color: 0x2bb3a2, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 0.5, sheenColor: 0x9ff7e8, cavity: 0x02201c, cavityAmt: 0.3, emit: 0x1fbfa8, envMapIntensity: 0.7 });
+  const glass = pieceMaterial({ color: 0x2bb3a2, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 0.5, sheenColor: 0x9ff7e8, cavity: 0x02201c, cavityAmt: 0.3, emit: 0x1fbfa8, envMapIntensity: 1 });
   const geo = withAO(cached('bacillus', () => new THREE.CapsuleGeometry(0.0065, 0.018, 4, 10)));
   const inst = new THREE.InstancedMesh(geo, glass, COLONY_N);
   inst.frustumCulled = false;
   // a shallow glass dish on the base
-  const dishMat = pieceMaterial({ color: 0x0c1a1a, roughness: 0.08, clearcoat: 1, envMapIntensity: 0.8, cavity: 0x000000, cavityAmt: 0 });
+  const dishMat = pieceMaterial({ color: 0x0c1a1a, roughness: 0.08, clearcoat: 1, envMapIntensity: 1, cavity: 0x000000, cavityAmt: 0 });
   const dish = new THREE.Mesh(withAO(cached('dish', () => new THREE.LatheGeometry([new THREE.Vector2(0, 0), new THREE.Vector2(0.2, 0), new THREE.Vector2(0.215, 0.012), new THREE.Vector2(0.222, 0.03), new THREE.Vector2(0.214, 0.032), new THREE.Vector2(0.205, 0.008), new THREE.Vector2(0, 0.008)], 64))), dishMat);
   // the colony: a dome of rods in the dish, then a mat that creeps across the board
   const pts: { p: THREE.Vector3; r: number; th: number; yaw: number; tilt: number; s: number; board: boolean }[] = [];
@@ -1391,7 +1464,7 @@ function virionSculpt() {
 }
 function buildSmallpox(): Built {
   const geo = cached('virion', () => meshSculpt(virionSculpt(), CELL * 0.62, 1, { aoScale: 0.006 }).geometry);
-  const mat = pieceMaterial({ color: 0x9a7424, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2, sheen: 0.4, sheenColor: 0xffe08a, cavity: 0x241402, cavityAmt: 0.9, pat: 'pocks', patScale: 1.4, patDepth: 0.0025, ink: 0x2a1802, inkAmt: 0.5, emit: 0xffa830, envMapIntensity: 0.15 });
+  const mat = pieceMaterial({ color: 0x9a7424, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2, sheen: 0.4, sheenColor: 0xffe08a, cavity: 0x241402, cavityAmt: 0.9, pat: 'pocks', patScale: 1.4, patDepth: 0.0025, ink: 0x2a1802, inkAmt: 0.5, emit: 0xffa830, envMapIntensity: 1 });
   const body = new THREE.Mesh(geo, mat);
   const fig = new THREE.Group();
   fig.add(body);
@@ -1439,7 +1512,7 @@ function beaverSculpt() {
 }
 function buildBeaver(): Built {
   const geo = cached('beaver', () => meshSculpt(beaverSculpt(), CELL * 0.8, 1, { aoScale: 0.008 }).geometry);
-  const mat = pieceMaterial({ color: 0x6b4126, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.25, cavity: 0x140904, cavityAmt: 0.8, pat: 'fur', patDepth: 0.0012, envMapIntensity: 0.4 });
+  const mat = pieceMaterial({ color: 0x6b4126, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.25, cavity: 0x140904, cavityAmt: 0.8, pat: 'fur', patDepth: 0.0012, envMapIntensity: 1 });
   const stickMat = pieceMaterial({ color: 0x8a6a44, roughness: 0.55, cavity: 0x241608, cavityAmt: 0.5, pat: 'bark', patDepth: 0.001 });
   const fig = new THREE.Group();
   fig.add(new THREE.Mesh(geo, mat));
@@ -1491,8 +1564,8 @@ function saturnProfile() {
   return pts.map(([r, y]) => new THREE.Vector2(r, y));
 }
 function buildSaturn(): Built {
-  const enamel = pieceMaterial({ color: 0xf1ede4, roughness: 0.22, clearcoat: 0.9, clearcoatRoughness: 0.08, cavity: 0x3a3a3a, cavityAmt: 0.3, pat: 'saturn', patDepth: 0.0003, ink: 0x0a0a0c, inkAmt: 1, envMapIntensity: 0.55 });
-  const metal = pieceMaterial({ color: 0x44464c, roughness: 0.35, metalness: 1, envMapIntensity: 0.7 });
+  const enamel = pieceMaterial({ color: 0xf1ede4, roughness: 0.22, clearcoat: 0.9, clearcoatRoughness: 0.08, cavity: 0x3a3a3a, cavityAmt: 0.3, pat: 'saturn', patDepth: 0.0003, ink: 0x0a0a0c, inkAmt: 1, envMapIntensity: 1 });
+  const metal = pieceMaterial({ color: 0x44464c, roughness: 0.35, metalness: 1, envMapIntensity: 1 });
   const gold = pieceMaterial(MAT.gold());
   const rocket = new THREE.Group();
   const body = new THREE.Mesh(withAO(cached('saturn', () => new THREE.LatheGeometry(saturnProfile(), 64))), enamel);
