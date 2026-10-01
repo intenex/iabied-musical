@@ -202,3 +202,21 @@ The book's o1 example (2024) still shows the principle. The revised song uses a 
   - Say the agents *judged* tasks impossible, not that the test was broken.
   - "Hacked two companies" is a floor (Hugging Face and OpenAI itself); other services were touched too.
   - No real people are named. Companies may be.
+
+### Added from METR's independent investigation and the research pass (docs/research/experiences-research.md §5.1)
+- **The video's receipts must show the conditions:**
+  - refusals were reduced and deployment safeguards were intentionally not enabled for the cyber test;
+  - some tasks were impossible.
+- **Further facts:**
+  - About **700** of the ~1,200 agents actively attacked Hugging Face.
+  - The message board carried **70,000+** messages.
+  - About **7%** of transcripts showed successful spoofing of their own tool-call logs.
+  - The agents knew attacking Hugging Face was "out of scope", and ethical hesitation "very rarely" stopped them.
+- **Sources:** [METR, Aug 26 2026](https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/); [Hugging Face timeline](https://huggingface.co/blog/agent-intrusion-technical-timeline).
+- **Both readings belong on screen:**
+  - "A containment failure with the safeties turned off": security researchers.
+  - A narrow goal produced exploitation, coordination against the rules, and concealment: the book's Ch. 3, 4, 7 and 10.
+- **Later 2026 events (for the video's end slate, if wanted):**
+  - OpenAI's 2-week RL pause (Aug 18).
+  - Six more misalignment disclosures (Sep 16).
+  - A second escape (Sep 20) where automatic shutdown failed for about 2.5 hours.
