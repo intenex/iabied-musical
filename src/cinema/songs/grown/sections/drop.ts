@@ -9,6 +9,7 @@ import { clamp01, easeInOutCubic, easeOutExpo, hash, lerp, noise1, seg, smooth, 
 import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { TypeTunnel, Streaks, glowDisc, type TunnelRowSpec } from './drop-tunnel.ts';
 import { Tower } from './drop-tower.ts';
+import { DROP } from '../copy.ts';
 
 /**
  * DROPS: type architecture at speed (docs/storyboard-03.md).
@@ -19,7 +20,52 @@ import { Tower } from './drop-tower.ts';
  *    open on the creature; drop2 ends with the whole corridor funnelling into
  *    a single point (the period the bridge begins on).
  *  drop3: the climax tower (drop-tower.ts).
+ *
+ * Lyrics: drop1 "Grown, not crafted" ×3 (71.10, 72.98, 74.86; the fourth is
+ * undetected and skipped); drop2 ×3 (142.35, 144.22, 146.08). The lockups are
+ * built from the sung words; the corridor walls read copy.ts DROP.
+ * Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- timing & tuning
+/** base travel speed down the corridor (units per second) */
+const TUNNEL_SPEED = 7;
+/** extra travel added (eased in) on every beat */
+const BEAT_SURGE = 7.5;
+/** a lockup punches through (the camera flies through it) this long after its sung line ends */
+const PUNCH_AFTER = 0.32;
+/** song tempo for the beat pulses (beats per minute) */
+const BPM = 128.27;
+/** a chop lockup: one entry per sung word (scale, block-material mode, x/y in the lockup) */
+const CHOP_LAYOUT = [
+  { size: 2.3, mode: 2, y: 1.35, x: 0 },
+  { size: 0.85, mode: 3, y: -0.35, x: -1.9 },
+  { size: 1.25, mode: 0, y: -1.45, x: 0.55 },
+];
+/** the walls part to glimpse the creature: [bar into the drop, beat, side (-1 left, 1 right)] */
+const BREACHES: Record<'drop1' | 'drop2', [number, number, -1 | 1][]> = {
+  drop1: [
+    [0, 2.5, 1],
+    [1, 1.5, -1],
+    [4, 2.2, 1],
+  ],
+  drop2: [
+    [0, 2.5, -1],
+    [1, 1.5, 1],
+  ],
+};
+/** the tunnel grade; kick, snare and chop flashes ride on it in updateTunnel */
+const GRADE = {
+  exposure: 1.05,
+  bloom: 0.42,
+  halation: 0.18,
+  aberration: 0.9,
+  vignette: 0.45,
+  flashColor: [0.92, 0.9, 0.86] as [number, number, number],
+  grain: 0.07,
+  contrast: 1.1,
+  saturation: 0.85,
+};
 
 let fontP: Promise<BlockFont> | null = null;
 let chopFontP: Promise<BlockFont> | null = null;
@@ -67,16 +113,17 @@ interface TowerState {
 }
 const states = new Map<string, TunnelState | TowerState>();
 
+/** the corridor rows: L/R walls, F floor, C ceiling (phrases in copy.ts DROP.tunnelRows) */
 const ROWS: TunnelRowSpec[] = [
-  { surface: 'L', slot: 0, phrase: 'GROWN NOT CRAFTED', mode: 1 },
-  { surface: 'L', slot: 1, phrase: 'WE DIDN\'T BUILD IT  WE GREW IT', mode: 2, emit: -0.55 },
-  { surface: 'L', slot: 2, phrase: 'NOBODY KNOWS', mode: 1 },
-  { surface: 'R', slot: 0, phrase: 'NOBODY READS THE NUMBERS', mode: 1 },
-  { surface: 'R', slot: 1, phrase: 'GROWN NOT CRAFTED', mode: 1 },
-  { surface: 'R', slot: 2, phrase: 'GROWN  GROWN  GROWN', mode: 3 },
-  { surface: 'F', slot: 0, phrase: 'NOT CRAFTED', mode: 1 },
-  { surface: 'F', slot: 1, phrase: 'GROWN NOT CRAFTED', mode: 3 },
-  { surface: 'C', slot: 0, phrase: 'A TRILLION NUMBERS', mode: 3 },
+  { surface: 'L', slot: 0, phrase: DROP.tunnelRows.L0, mode: 1 },
+  { surface: 'L', slot: 1, phrase: DROP.tunnelRows.L1, mode: 2, emit: -0.55 },
+  { surface: 'L', slot: 2, phrase: DROP.tunnelRows.L2, mode: 1 },
+  { surface: 'R', slot: 0, phrase: DROP.tunnelRows.R0, mode: 1 },
+  { surface: 'R', slot: 1, phrase: DROP.tunnelRows.R1, mode: 1 },
+  { surface: 'R', slot: 2, phrase: DROP.tunnelRows.R2, mode: 3 },
+  { surface: 'F', slot: 0, phrase: DROP.tunnelRows.F0, mode: 1 },
+  { surface: 'F', slot: 1, phrase: DROP.tunnelRows.F1, mode: 3 },
+  { surface: 'C', slot: 0, phrase: DROP.tunnelRows.C0, mode: 3 },
 ];
 
 async function buildChopWord(font: BlockFont, text: string, size: number, mode: number, parent: THREE.Group): Promise<Letter[]> {
@@ -120,11 +167,7 @@ async function setupTunnel(ctx: SectionCtx): Promise<TunnelState> {
     const group = new THREE.Group();
     g.add(group);
     const words: ChopWord[] = [];
-    const spec = [
-      { size: 2.3, mode: 2, y: 1.35, x: 0 },
-      { size: 0.85, mode: 3, y: -0.35, x: -1.9 },
-      { size: 1.25, mode: 0, y: -1.45, x: 0.55 },
-    ];
+    const spec = CHOP_LAYOUT;
     for (let i = 0; i < l.words.length && i < 3; i++) {
       const w = l.words[i];
       const text = w.text.replace(/[^A-Za-z']/g, '').toUpperCase();
@@ -137,21 +180,18 @@ async function setupTunnel(ctx: SectionCtx): Promise<TunnelState> {
     }
     const bar = ctx.clock.T(Math.floor(ctx.clock.rel(ctx.id) + 0) + ctx.clock.sec(ctx.id).bar);
     void bar;
-    chops.push({ t0: l.t0, t1: l.t1, words, group, tOut: l.t1 + 0.32 });
+    chops.push({ t0: l.t0, t1: l.t1, words, group, tOut: l.t1 + PUNCH_AFTER });
   }
   // drop2 ends by funnelling into a point: its last lockup never punches through
   if (ctx.id === 'drop2' && chops.length) chops[chops.length - 1].tOut = 1e9;
   // glimpses: the walls part on off-beats between the chops
   const T = (b: number, beat: number) => ctx.clock.T(ctx.clock.sec(ctx.id).bar + b, beat);
-  const breaches: { t: number; side: -1 | 1 }[] =
-    ctx.id === 'drop1'
-      ? [{ t: T(0, 2.5), side: 1 }, { t: T(1, 1.5), side: -1 }, { t: T(4, 2.2), side: 1 }]
-      : [{ t: T(0, 2.5), side: -1 }, { t: T(1, 1.5), side: 1 }];
+  const breaches: { t: number; side: -1 | 1 }[] = (ctx.id === 'drop1' ? BREACHES.drop1 : BREACHES.drop2).map(([b, beat, side]) => ({ t: T(b, beat), side }));
   const [t0, t1] = ctx.clock.range(ctx.id);
   const beats: number[] = [];
   const sec = ctx.clock.sec(ctx.id);
   for (let b = 0; b <= sec.bars * 4 + 4; b++) beats.push(ctx.clock.T(sec.bar, b));
-  return { kind: 'tunnel', atmo, tunnel, streaks, glow, shog, chops, beats, t0, t1, v: 7, breaches };
+  return { kind: 'tunnel', atmo, tunnel, streaks, glow, shog, chops, beats, t0, t1, v: TUNNEL_SPEED, breaches };
 }
 
 /** pure travel integral: base speed plus a decaying surge on every beat */
@@ -170,7 +210,7 @@ function beatPulse(ctx: SectionCtx, t: number, tau = 0.14) {
   const b = ctx.clock.beat;
   void t;
   const f = b - Math.floor(b);
-  const spb = 60 / 128.27;
+  const spb = 60 / BPM;
   return Math.exp(-(f * spb) / tau);
 }
 
@@ -210,7 +250,7 @@ function updateTunnel(ctx: SectionCtx, S: TunnelState, sub: SubFrame) {
   }
   // speed: slams in fast, decelerates at the end
   const speedMul = 1 - 0.85 * smooth(fin);
-  const travel = travelAt(S, t, 7.5);
+  const travel = travelAt(S, t, BEAT_SURGE);
   const W = portrait ? 3.6 : 6.6;
   const H = portrait ? 6.4 : 3.9;
   // ---- chops
@@ -277,7 +317,7 @@ function updateTunnel(ctx: SectionCtx, S: TunnelState, sub: SubFrame) {
   const waveAmt = snAge < 0.7 ? Math.exp(-snAge / 0.35) * 2.2 : 0;
   // one or two rows flare emissive on each kick
   const kIdx = Math.floor(clock.beat + 0.02);
-  const kickAge = (clock.beat - kIdx) * (60 / 128.27);
+  const kickAge = (clock.beat - kIdx) * (60 / BPM);
   const flick = 0.05 + 0.12 * snare + (isD2 ? 0.05 : 0);
   S.tunnel.update(
     { travel, W: W * (1 + 0.6 * (1 - entry)), H: H * (1 + 0.6 * (1 - entry)), open, collapse, collapseZ: -60, size: 2.3, t, breachL, breachR },
@@ -362,16 +402,16 @@ function updateTunnel(ctx: SectionCtx, S: TunnelState, sub: SubFrame) {
   cin.shot(pos, look, { fov: (portrait ? 68 : 52) + 10 * (1 - entry) - 6 * punch + 4 * kick, aperture: 0.035, focus: punch > 0 ? 7 : 11, roll: rollBase });
   // ---- grade
   const G = cin.grade;
-  G.exposure = 1.05 + 0.25 * kick;
-  G.bloom = 0.42 + 0.3 * kick;
-  G.halation = 0.18;
-  G.aberration = 0.9 + 2.2 * kick + 3 * flash;
-  G.vignette = 0.45;
+  G.exposure = GRADE.exposure + 0.25 * kick;
+  G.bloom = GRADE.bloom + 0.3 * kick;
+  G.halation = GRADE.halation;
+  G.aberration = GRADE.aberration + 2.2 * kick + 3 * flash;
+  G.vignette = GRADE.vignette;
   G.flash = Math.min(0.5, flash * 0.5 + 0.2 * snare * 0) + (1 - entry) * 0.6;
-  G.flashColor = [0.92, 0.9, 0.86];
-  G.grain = 0.07;
-  G.contrast = 1.1;
-  G.saturation = 0.85;
+  G.flashColor = [...GRADE.flashColor];
+  G.grain = GRADE.grain;
+  G.contrast = GRADE.contrast;
+  G.saturation = GRADE.saturation;
   G.glitch = flash > 0.2 ? 0.25 * flash : 0;
   if (!isD2) G.fade = smooth(seg(t, S.t1 - 0.35, S.t1));
   cin.scene.background = new THREE.Color(0x020306);
@@ -396,13 +436,13 @@ function hudTunnel(ctx: SectionCtx, S: TunnelState, t: number) {
   frameMarks(c, W, H, 0.7 * fadeIn);
   mono(c, 12, 500);
   c.fillStyle = HUD.dim;
-  const depth = Math.floor(travelAt(S, t, 7.5) / 4);
+  const depth = Math.floor(travelAt(S, t, BEAT_SURGE) / 4);
   const endFade = ctx.id === 'drop2' ? 1 - smooth(seg(t, S.t1 - 0.6, S.t1 - 0.2)) : 1;
   c.globalAlpha = fadeIn * endFade;
-  c.fillText(`DEPTH L.${String(depth).padStart(4, '0')} / ∞`, 56, 70);
+  c.fillText(DROP.hud.depth(String(depth).padStart(4, '0')), 56, 70);
   mono(c, 10, 400);
   c.fillStyle = HUD.faint;
-  c.fillText(`${ctx.id.toUpperCase()} · POST-CHORUS · ${(clock.bar + 1).toFixed(0).padStart(3, '0')}`, 56, 88);
+  c.fillText(DROP.hud.slate(ctx.id.toUpperCase(), (clock.bar + 1).toFixed(0).padStart(3, '0')), 56, 88);
   // (the chop word chips are gone: the read-along lyric layer carries the words now)
   c.globalAlpha = 1;
 }

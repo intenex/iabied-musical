@@ -8,6 +8,7 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 import { blockFont, blockMaterial, type BlockFont, type BlockMaterial } from '../../../heroes/blocktype.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hash, lerp, noise1, seg, smooth, spring } from '../../../kit/anim.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
+import { SHARED, TOWER } from '../copy.ts';
 
 /**
  * drop3: THE TOWER. "We don't know what we made", chanted once a bar, builds
@@ -17,10 +18,38 @@ import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
  * lock nobody has the key to. Behind it the shoggoth rises, colossal, one eye
  * opening per chant. In the tail the letters shake loose, turn into DNA
  * (A C G T) and fall like sparks into the dark.
+ *
+ * Lyrics: "We don't know what we made" ×9: tier 0 is the last ch3 line (it
+ * slams in on the drop's downbeat), then every sung drop3 line (198.96 …
+ * 212.52). The tail (215 s on) is the backing chant under the DNA rain.
+ * On-screen words: copy.ts TOWER (+ SHARED.eyeLabels). Edit map: ../EDIT.md.
  */
 
-const PHRASE = "WE DON'T KNOW WHAT WE MADE";
-const DNA = ['A', 'C', 'G', 'T'];
+/** the phrase each ring spells, and the letters they turn into (copy.ts) */
+const PHRASE = TOWER.phrase;
+const DNA = TOWER.dna;
+
+// ---------------------------------------------------------------- timing & tuning
+/** the tower is complete this long after the last chant line ends */
+const FULL_AFTER_LAST = 0.1;
+/** the letters start to shake loose this long after the tower is complete, but never before SPILL_NOT_BEFORE */
+const SPILL_AFTER_FULL = 0.5;
+const SPILL_NOT_BEFORE = 215.0;
+/** which shoggoth eye opens on each chant, in order (eye 0, the big one, last) */
+const EYE_ORDER = [1, 2, 4, 3, 5, 6, 7, 8, 0];
+/** the storm grade; kick, snare and the entrance hit ride on it in update */
+const GRADE = {
+  exposure: 1.0,
+  bloom: 0.32,
+  bloomRadius: 0.9,
+  halation: 0.2,
+  vignette: 0.5,
+  aberration: 0.8,
+  grain: 0.075,
+  saturation: 0.95,
+  contrast: 1.1,
+  flashColor: [0.8, 0.88, 1.0] as [number, number, number],
+};
 
 interface TLetter {
   mesh: THREE.Mesh;
@@ -73,6 +102,7 @@ export class Tower {
   sparkMeshes: THREE.InstancedMesh[] = [];
   sparkMat!: BlockMaterial;
   sparkAttr: THREE.InstancedBufferAttribute[] = [];
+  /** fallbacks (section range, tower complete, spill start); all set from the clock in setup */
   t0 = 198.31;
   t1 = 218.53;
   tFull = 214.4;
@@ -199,8 +229,8 @@ export class Tower {
       });
     });
     this.topY = y;
-    this.tFull = lines[lines.length - 1].t1 + 0.1;
-    this.tSpill = Math.max(this.tFull + 0.5, 215.0);
+    this.tFull = lines[lines.length - 1].t1 + FULL_AFTER_LAST;
+    this.tSpill = Math.max(this.tFull + SPILL_AFTER_FULL, SPILL_NOT_BEFORE);
     // detach times: top tiers first, a cascade down the tower
     for (const L of this.letters) {
       const T = this.tiers[L.tier];
@@ -398,7 +428,7 @@ export class Tower {
       yaw: A0 + 0.15 * Math.sin(t * 0.2),
     });
     // one eye opens per chant (eye 0 last: the big one)
-    const order = [1, 2, 4, 3, 5, 6, 7, 8, 0];
+    const order = EYE_ORDER;
     const eu = this.shog.mat.uniforms.uEyeG.value as THREE.Vector4[];
     order.forEach((ei, k) => {
       const T = this.tiers[Math.min(k, this.tiers.length - 1)];
@@ -434,19 +464,19 @@ export class Tower {
     ;(this.floor.material as THREE.ShaderMaterial).uniforms.uGlow.value = (0.5 + 0.8 * kick) * (1 - tail);
     // ---- grade: the full blue storm
     const G = cin.grade;
-    G.exposure = 1.0 + 0.2 * kick;
-    G.bloom = 0.32 + 0.2 * kick;
-    G.bloomRadius = 0.9;
-    G.halation = 0.2;
-    G.vignette = 0.5;
-    G.aberration = 0.8 + 2 * kick;
-    G.grain = 0.075;
-    G.saturation = 0.95;
-    G.contrast = 1.1;
+    G.exposure = GRADE.exposure + 0.2 * kick;
+    G.bloom = GRADE.bloom + 0.2 * kick;
+    G.bloomRadius = GRADE.bloomRadius;
+    G.halation = GRADE.halation;
+    G.vignette = GRADE.vignette;
+    G.aberration = GRADE.aberration + 2 * kick;
+    G.grain = GRADE.grain;
+    G.saturation = GRADE.saturation;
+    G.contrast = GRADE.contrast;
     // entrance: a hard white-blue hit on the downbeat, then the ring blazes
     const hitK = t >= this.t0 ? Math.exp(-(t - this.t0) / 0.12) : 0;
     G.flash = hitK * 0.6 + 0.05 * snare * (1 - tail);
-    G.flashColor = [0.8, 0.88, 1.0];
+    G.flashColor = [...GRADE.flashColor];
     G.exposure += 0.45 * Math.exp(-Math.max(0, t - this.t0) / 0.45);
     G.bloom += 0.4 * Math.exp(-Math.max(0, t - this.t0) / 0.6);
     G.fade = smooth(seg(t, this.t1 - 0.6, this.t1));
@@ -463,28 +493,27 @@ export class Tower {
     c.globalAlpha = 1 - tail;
     mono(c, 12, 500);
     c.fillStyle = HUD.bone;
-    c.fillText(`ITERATION ${String(n).padStart(2, '0')} / ${String(this.tiers.length).padStart(2, '0')}`, 56, 70);
+    c.fillText(TOWER.hud.iteration(String(n).padStart(2, '0'), String(this.tiers.length).padStart(2, '0')), 56, 70);
     mono(c, 10, 400);
     c.fillStyle = HUD.dim;
-    c.fillText(`UNDERSTANDING  ${'0.000'}%`, 56, 88);
-    c.fillText(`HEIGHT  ${this.builtY(t).toFixed(1)} m`, 56, 104);
+    c.fillText(TOWER.hud.understanding, 56, 88);
+    c.fillText(TOWER.hud.height(this.builtY(t).toFixed(1)), 56, 104);
     // eye callouts: one per chant
     const eyes = this.shog.eyesOnScreen(cin);
-    const order = [1, 2, 4, 3, 5, 6, 7, 8, 0];
-    order.slice(0, n).forEach((ei, k) => {
+    EYE_ORDER.slice(0, n).forEach((ei, k) => {
       const E = eyes[ei];
       if (!E || !E.visible || E.open < 0.2 || E.y > cin.H * 0.88 || E.y < 60 || E.x < 60 || E.x > cin.W - 60) return;
       const T = this.tiers[k];
       const a = clamp01((t - T.words[0] - 0.1) / 0.2) * clamp01(1 - (t - T.words[0] - 1.5) / 0.4);
       const right = E.x > cin.cx;
       // labels stay out of the lyric zone at the top
-      callout(c, E.x, E.y, 14 + E.r * 12, E.x + (right ? 140 : -140), Math.max(E.y - 60, cin.H * 0.34), E.label, `eye ${String(k + 1).padStart(2, '0')} · open`, a * (1 - tail), ei === 0 ? HUD.red : HUD.blue);
+      callout(c, E.x, E.y, 14 + E.r * 12, E.x + (right ? 140 : -140), Math.max(E.y - 60, cin.H * 0.34), SHARED.eyeLabels[ei] ?? E.label, TOWER.hud.eye(String(k + 1).padStart(2, '0')), a * (1 - tail), ei === 0 ? HUD.red : HUD.blue);
     });
     if (tail > 0) {
       c.globalAlpha = clamp01(tail * 3) * (1 - clamp01((t - this.t1 + 0.8) / 0.5));
       mono(c, 12, 500);
       c.fillStyle = HUD.blue;
-      const txt = 'C · A · T · T · C · A · …';
+      const txt = TOWER.hud.tail;
       c.fillText(txt, cin.W / 2 - c.measureText(txt).width / 2, cin.H - 70);
     }
     c.restore();
