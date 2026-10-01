@@ -1,0 +1,60 @@
+{
+  "tiger": {
+    "file": "tiger.glb",
+    "title": "Running Tiger",
+    "author": "Amil (francescolima74)",
+    "url": "https://sketchfab.com/3d-models/running-tiger-fc2c7fd74dd04e39935803b884c77258",
+    "license": "CC BY 4.0",
+    "credit": "“Running Tiger” by Amil (francescolima74), CC BY 4.0"
+  },
+  "neanderthal": {
+    "file": "neanderthal.glb",
+    "title": "Neanderthal - Game character",
+    "author": "kobbart",
+    "url": "https://sketchfab.com/3d-models/neanderthal-game-character-542358a7b7f446b99c044db2cc49028a",
+    "license": "CC BY 4.0",
+    "credit": "“Neanderthal - Game character” by kobbart, CC BY 4.0"
+  },
+  "ape": {
+    "file": "ape.glb",
+    "title": "Ape",
+    "author": "SDPM Esare (sdpm)",
+    "url": "https://sketchfab.com/3d-models/ape-f4807cff90194ef5a17107cdf8a30641",
+    "license": "CC BY 4.0",
+    "credit": "“Ape” by SDPM Esare, CC BY 4.0"
+  },
+  "redwood": {
+    "file": "redwood.glb",
+    "title": "Coastal redwood from Grove of Old Trees",
+    "author": "kungphil",
+    "url": "https://sketchfab.com/3d-models/coastal-redwood-from-grove-of-old-trees-5c249b3973734f21a0a3e0bab97c182c",
+    "license": "CC BY 4.0",
+    "credit": "“Coastal redwood from Grove of Old Trees” by kungphil, CC BY 4.0"
+  },
+  "sperm-whale": {
+    "file": "sperm-whale.glb",
+    "title": "Sperm Whale",
+    "author": "ostapblendercg",
+    "url": "https://sketchfab.com/3d-models/sperm-whale-7ac6a7cdc74744739092df2a7f44833c",
+    "license": "CC BY 4.0",
+    "credit": "“Sperm Whale” by ostapblendercg, CC BY 4.0"
+  },
+  "stork": {
+    "file": "stork.glb",
+    "title": "Stork",
+    "author": "3DRT.com",
+    "url": "https://sketchfab.com/3d-models/stork-a491ae95884c472581c5b508ff7ca55f",
+    "license": "Sketchfab Standard (purchased)",
+    "paid": true,
+    "credit": "Stork by 3DRT.com"
+  },
+  "scorpion": {
+    "file": "scorpion.glb",
+    "title": "GIANT SCORPION ANIMATIONS",
+    "author": "PROTOFACTOR, INC.",
+    "url": "https://sketchfab.com/3d-models/giant-scorpion-animations-a2f5bd9f53ff447db3eaae331545d378",
+    "license": "Sketchfab Standard (purchased)",
+    "paid": true,
+    "credit": "Giant Scorpion by PROTOFACTOR, INC."
+  }
+}

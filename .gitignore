@@ -21,3 +21,6 @@ __pycache__/
 
 songs/*/audio/*.wav
 public/films/*.mp4
+
+# real 3D models (docs/models.md): local only; paid store files may not be redistributed
+assets/models/

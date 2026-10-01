@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { resolve } from 'node:path';
+import { resolve, normalize, extname, join } from 'node:path';
+import { createReadStream, statSync } from 'node:fs';
 
 /** dev-server mount for the conversational guide (POST /api/talk) */
 function talkApi(): Plugin {
@@ -15,11 +16,43 @@ function talkApi(): Plugin {
   };
 }
 
+
+/**
+ * real 3D models (docs/models.md): serve assets/models/ at /models/ on the
+ * dev and preview servers only. Nothing is copied into a build, so no model
+ * file (some are paid, licensed for use, not redistribution) ever ships to
+ * the public site. Release renders use `vite preview`, which serves them.
+ */
+function modelsDir(): Plugin {
+  const dir = resolve(__dirname, 'assets/models');
+  const types: Record<string, string> = {
+    '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream',
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ktx2': 'image/ktx2',
+  };
+  const serve = (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, next: () => void) => {
+    const rel = normalize(decodeURIComponent((req.url ?? '/').split('?')[0])).replace(/^([/\\])+/, '');
+    const file = join(dir, rel);
+    if (!file.startsWith(dir)) return next();
+    let st;
+    try { st = statSync(file); } catch { res.statusCode = 404; return res.end(); }
+    if (!st.isFile()) { res.statusCode = 404; return res.end(); }
+    res.setHeader('Content-Type', types[extname(file).toLowerCase()] ?? 'application/octet-stream');
+    res.setHeader('Content-Length', String(st.size));
+    if (req.method === 'HEAD') return res.end();
+    createReadStream(file).pipe(res);
+  };
+  return {
+    name: 'models-dir',
+    configureServer(server) { server.middlewares.use('/models', serve); },
+    configurePreviewServer(server) { server.middlewares.use('/models', serve); },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // expose .env (LLM_PROVIDER, LLM_MODEL, API keys) to the server middleware only
   Object.assign(process.env, loadEnv(mode, process.cwd(), ''));
   return {
-    plugins: [react(), talkApi()],
+    plugins: [react(), talkApi(), modelsDir()],
     server: { port: 5178, strictPort: true, host: '127.0.0.1' },
     preview: { port: 5179, strictPort: true, host: '127.0.0.1' },
     build: {

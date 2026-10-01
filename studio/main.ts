@@ -2,6 +2,7 @@ import { loadFonts } from '../src/motion/fonts.ts';
 import { Stage } from '../src/motion/stage.ts';
 import { loadVideo, type LoadedVideo } from '../src/motion/video.ts';
 import { VIDEOS } from '../src/videos/index.ts';
+import { MODEL_MISSES } from '../src/cinema/kit/models.ts';
 
 // Studio: live preview + scrubbing for development, and the deterministic
 // render target for headless export (?mode=render&w=1920&h=1080).
@@ -84,6 +85,8 @@ async function bootCinema(def: import('../src/cinema/song.ts').CinemaVideoDef) {
     loop();
   }
   const errors = [...lv.mods].filter(([, m]) => m.error).map(([id, m]) => `${id}: ${m.error}`);
+  // a section that fell back to a placeholder because a real model was missing
+  for (const id of MODEL_MISSES) errors.push(`model missing: ${id} (assets/models/, docs/models.md)`);
   return { duration: lv.duration, errors };
 }
 
