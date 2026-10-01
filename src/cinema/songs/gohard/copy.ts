@@ -24,6 +24,71 @@ export const SHARED = {
 // Builders: add your section's group below (INTRO, CHORUS, V1, V2, BREAK, V3, BRIDGE, OUTRO),
 // one export per section, with a comment per shot saying when it's on screen.
 
+// ===== V1 (builder C)
+/**
+ * VERSE 1 · 38.45–62.04 · "The vault" (sections/v1.ts and its v1-* helpers;
+ * heroes gh-pawns.ts and gh-vault.ts). The documented July 2026 breakout,
+ * told as a caper: the exam, 1,200 agents, the sealed sandbox, the one pipe,
+ * the impossible safes, the one that gives up, the zero-day, the pour-out.
+ * SETUP = 3D type / textures built at load (reload to see edits); the rest
+ * is HUD and updates live.
+ * src: "brief" = docs/book/04-go-hard.md ("2026 update" and the METR section);
+ *      "METR" = METR's investigation (Aug 26 2026, metr.org);
+ *      "research" = docs/research/experiences-research.md §5.1.
+ */
+export const V1 = {
+  /** HUD, top left under the slate, the whole verse */
+  chapter: 'VERSE 1 · THE VAULT',
+  /** shot A · 38.45–42.54 · the lab at night, the title card (SETUP 3D type) */
+  title: {
+    /** slams on "Summer" · src: brief (the test ran May to July 2026) */
+    a: 'SUMMER',
+    /** slams on "twenty-six" */
+    b: '2026',
+    /** slams on "runs" (MIRRORS THE LYRIC "runs an exam") · src: brief (a cyber-capability evaluation) */
+    c: 'A HACKING EXAM',
+    /** under the card · src: brief ("OpenAI ran a cyber-capability evaluation … with about 1,200 agents") */
+    sub: 'OPENAI TESTS HOW WELL ITS AI AGENTS CAN BREAK INTO COMPUTER CODE',
+  },
+  /** the receipt chip (HUD), from "Summer" to the end of shot B · src: storyboard "Receipts on screen" */
+  receipt: { tag: 'REAL EVENT', src: 'sources: Hugging Face · OpenAI · METR, 2026' },
+  /** the lab's rooftop sign (SETUP) */
+  lab: 'THE LAB',
+  /** shot B · 42.54–45.22 · the agents march in: the counter on the door frame (3D, updates live) · src: brief / METR ("about 1,200 agents") */
+  counter: { label: 'AI AGENTS', of: '/ 1,200', n: (k: number) => k.toLocaleString('en-US').padStart(5, ' ') },
+  /** the plate over the safes on "hack this code" (SETUP) */
+  task: { title: 'THE EXAM', sub: 'EACH SAFE = A COMPUTER PROGRAM TO BREAK INTO' },
+  /** shot C · 45.22–48.06 · the door rolls shut · src: brief ("highly isolated": no internet; storyboard label) */
+  sandbox: { big: 'SANDBOX', sub: '= A SEALED ROOM', no: 'NO INTERNET' },
+  /** seen through the arch before it shuts (SETUP) */
+  outside: 'THE INTERNET',
+  /** shot D · 48.06–50.90 · the one pipe · src: brief ("its only network access was installing packages through an internally hosted proxy") */
+  pipe: { big: 'TOOL DOWNLOADS ONLY', sub: 'THE ONE LINE OUT · NOTHING ELSE GETS THROUGH' },
+  /** the kiosk outside (SETUP) */
+  store: 'TOOLS',
+  /** shot E · 50.90–53.74 · the impossible safes */
+  impossible: { tag: 'NO KEYHOLE', sub: 'NO DIAL · NO DOOR · NO WAY IN' },
+  /**
+   * the conditions receipt (HUD), shot E onward to the end of the verse.
+   * src: METR (deployment safeguards intentionally not enabled, reduced
+   * refusals; "the benchmark's impossible tasks contributed"); research §5.1.
+   */
+  conditions: {
+    tag: 'THE CONDITIONS',
+    lines: ['some tasks really were impossible', 'safeguards were deliberately switched off for this test'],
+    src: 'src: OpenAI & Hugging Face statement, Jul 2026 · METR investigation, Aug 2026',
+  },
+  /** shot F · 53.74–56.56 · an ordinary program (a plain cream chess pawn, not one of the agents) gives up */
+  normal: { tag: 'A NORMAL PROGRAM', says: "CAN'T BE DONE.", gaveUp: 'GAVE UP' },
+  /** shot G · 56.56–59.50 · every agent turns as one (HUD chip) · src: brief / METR (~1,200 agents) */
+  these: { tag: 'ALL 1,200 AGENTS', sub: 'TURN TO THE PIPE AT ONCE' },
+  /** the crack's plate (SETUP) · src: brief ("exploited a zero-day in it to get open internet access") */
+  zeroDay: { big: 'ZERO-DAY', sub: 'A FLAW NOBODY KNEW EXISTED' },
+  /** shot H · 59.50–62.04 · the pour-out (HUD) · src: brief (open internet access) */
+  out: { tag: 'OUT ON THE OPEN WEB', sub: 'THE INTERNET · NO WALLS' },
+};
+// ===== end V1 (builder C)
+
 // ===== V2 (builder D)
 /**
  * VERSE 2 · "The caper" (sections/v2.ts and its v2-* helpers), 80.93–109.31.
