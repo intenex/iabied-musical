@@ -80,6 +80,10 @@ type ShotId = 'windup' | 'slam1' | 'row' | 'slam2' | 'run' | 'moon' | 'boot' | '
 const ROW_Z = 2.6;
 const ROW_X = [-0.4, 0, 0.4];
 const ROW: CardKey[] = ['tiger', 'shell', 'poison'];
+/** the row's card height (just above the track tiles' height, like B's pile, so nothing on the board covers them) */
+const ROW_Y = GT.tileY + 0.004;
+/** the stamp's die meets a card this far above the card's rest height (its top face) */
+const DIE_ABOVE = 0.004;
 
 export interface Ch1 {
   T: T1;
@@ -169,8 +173,8 @@ function card(C: Ch1, k: CardKey, pos: THREE.Vector3Like, yaw: number, extra: Pa
 
 function pileCard(C: Ch1, k: 'tiger' | 'scorpion' | 'redwood' | 'bacteria') {
   const s = C.pile.slots.find((x) => x.god === k) ?? C.pile.slots[0];
-  const i = C.pile.slots.indexOf(s);
-  return { pos: s.pos.clone().setY(GT.topY + 0.002 + i * 0.004), yaw: s.yaw };
+  // B's rest pose exactly (B lays the cards on the track tiles, stepping up per card)
+  return { pos: s.pos.clone(), yaw: s.yaw };
 }
 
 /** place the brass stamp (with its hand) over a world point, from a slam motion */
@@ -249,7 +253,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   ROW.forEach((k, i) => {
     if (!rowStarted && k !== 'tiger') return;
     const word = [T.claws, T.shell, T.poison][i];
-    const at = rowStarted ? V(ROW_X[i], GT.topY + 0.002, ROW_Z) : k === 'tiger' ? tiger.pos : V(ROW_X[i], GT.topY + 0.002, ROW_Z);
+    const at = rowStarted ? V(ROW_X[i], ROW_Y, ROW_Z) : k === 'tiger' ? tiger.pos : V(ROW_X[i], ROW_Y, ROW_Z);
     const yaw = rowStarted ? [0.06, -0.03, 0.05][i] : k === 'tiger' ? tiger.yaw : 0;
     const echoT = i === 0 ? T.echo1 : i === 2 ? T.echo2 : 99999;
     card(C, k, at, yaw, {
@@ -263,7 +267,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const id = sp.id;
   const P = ctx.cin.portrait;
   if (id === 'windup' || id === 'slam1') {
-    const target = bac.pos.clone().setY(GT.topY + 0.02);
+    const target = bac.pos.clone().setY(bac.pos.y + DIE_ABOVE);
     const sl = slamMotion(t, T.ay1, SLAM1);
     stampAt(C, target, sl, t);
     const u = smooth(seg(t, T.start, T.ay1));
@@ -282,7 +286,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
       cam(ctx, V(x, 0.95, ROW_Z + 0.62), V(x, 0, ROW_Z - 0.03), 34, 0.008, 0, 0, t);
     } else cam(ctx, V(lerp(-0.08, 0.08, u), lerp(1.0, 0.92, u), ROW_Z + lerp(0.78, 0.7, u)), V(0, 0, ROW_Z - 0.04), 34, 0.008, 0, 0, t);
   } else if (id === 'slam2') {
-    const target = scorp.pos.clone().setY(GT.topY + 0.03);
+    const target = scorp.pos.clone().setY(scorp.pos.y + DIE_ABOVE);
     const sl = slamMotion(t, T.ay2, SLAM);
     stampAt(C, target, sl, t);
     const pos = target.clone().add(V(-0.55, 0.62, 0.72));
@@ -324,7 +328,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
       cam(ctx, fp.clone().add(V(0.02, lerp(0.42, 0.36, u), 0.12)), fp, 34, 0.004, 0, 0, t);
     }
   } else if (id === 'slam3') {
-    const target = bac.pos.clone().setY(GT.topY + 0.03);
+    const target = bac.pos.clone().setY(bac.pos.y + DIE_ABOVE);
     const sl = slamMotion(t, T.ay3, SLAM);
     stampAt(C, target, sl, t);
     // wide over the ape-god's shoulder: the stamp in front, NOW in the middle, the masks recoiling behind
@@ -336,7 +340,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     const first = t < (T.echo1 + T.echo2) / 2;
     const k = first ? 0 : 2;
     const tt = first ? T.echo1 : T.echo2;
-    const at = V(ROW_X[k] + 0.06, GT.topY + 0.012, ROW_Z - 0.11);
+    const at = V(ROW_X[k] + 0.06, ROW_Y + DIE_ABOVE, ROW_Z - 0.11);
     const sl = slamMotion(t, tt, ECHO);
     stampAt(C, at, sl, t, ECHO.size / 0.86);
     const pos = V(lerp(-0.2, 0.25, smooth(seg(t, sp.t0, sp.t1))), 0.95, ROW_Z + 0.85);

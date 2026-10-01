@@ -234,4 +234,6 @@ Words: `copy.ts` → `CARDS` (fronts and backs of our cards, the die), `CHORUS` 
 - A strongly defocused foreground object with 8–12 lens samples shows as discrete ghost copies. Keep the aperture small (≤ 0.005) when a piece or card sits close in front of the focus.
 - The hands are raymarched (a full-screen quad per hand): keep at most four on screen at once.
 - ch3's player sits in the eighth chair at scale 1.93 and both pieces stand on NOW at E's offsets, so the bridge cuts in and the outro picks up from ch3's last frame (candles out, board cold, the ape-god's wick smoking).
-- The pile comes from B's `sections/pre-pile.ts` (read with `import.meta.glob`). If that file goes away, ch1 falls back to a stand-in pile round the rim square.
+- The pile comes from B's `sections/pre-pile.ts` (read with `import.meta.glob`), at B's exact rest poses (on the track tiles). If that file goes away, ch1 falls back to a stand-in pile round the rim square.
+- Cards lie just above the track tiles' height (`GT.tileY` + a few mm: `ROW_Y`, `GOD_CARD_R` cards, ch3's cards). At table height (`GT.topY`) a tile or the brass ring covers them. The stamp's die meets a card `DIE_ABOVE` over the card's rest height.
+- `AndYetStamp.set()` shows or hides the stamp by `opacity`. Hide it with `opacity: 0`; setting `group.visible` is undone by the next `set()`.

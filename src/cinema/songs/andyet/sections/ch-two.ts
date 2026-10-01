@@ -160,7 +160,7 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
   card(C, 'whale', wh.pos, wh.yaw, { ...flipMotion(t, T.ay2 + FLIP_AFTER, { hop: 0.12 }), ink: { ...inkMotion(t, T.ay2), uv: [0.5, 0.38], rot: -0.1 } });
   ROW.forEach((k, i) => {
     const word = [T.claws, T.shell, T.poison][i];
-    card(C, k, V(ROW_X[i], GT.topY + 0.002, ROW_Z), [0.06, -0.03, 0.05][i], { ...flipMotion(t, word - FLIP_LEAD, { hop: 0.14, dur: 0.26 }), ...jumpMotion(t, T.ay2, 0.3) });
+    card(C, k, V(ROW_X[i], GT.tileY + 0.004, ROW_Z), [0.06, -0.03, 0.05][i], { ...flipMotion(t, word - FLIP_LEAD, { hop: 0.14, dur: 0.26 }), ...jumpMotion(t, T.ay2, 0.3) });
   });
   const P = ctx.cin.portrait;
   const id = sp.id;
@@ -168,7 +168,7 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
     const spot = id === 'smallpox' ? sm : wh;
     const tHit = id === 'smallpox' ? T.ay1 : T.ay2;
     const sl = slamMotion(t, tHit, SLAM);
-    stampAt(C, spot.pos.clone().setY(GT.topY + 0.03), sl, t, spot.yaw + Math.PI);
+    stampAt(C, spot.pos.clone().setY(spot.pos.y + 0.004), sl, t, spot.yaw + Math.PI);
     // from the table centre side, looking out at the card with its god's mask above
     const d = spot.pos.clone().setY(0).normalize();
     const side = V(d.z, 0, -d.x);

@@ -250,7 +250,7 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   const L = C.now.clone().addScaledVector(toP, -GREAT.ahead);
   C.decal.position.copy(L).setY(GT.tileY + 0.014);
   C.decal.rotation.y = PA + Math.PI;
-  C.decal.material.uniforms.uAmt.value = smooth(seg(t, landT, landT + 0.5)) * (1 - 0.5 * fade);
+  C.decal.material.uniforms.uAmt.value = smooth(seg(t, landT, landT + 0.5)) * (1 - 0.75 * fade);
   C.decal.material.uniforms.uSpread.value = smooth(seg(t, landT, landT + 1.2));
 
   const P = ctx.cin.portrait;
@@ -334,7 +334,7 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   });
   ctx.cin.scene.background = new THREE.Color(0x020306);
   const G = ctx.cin.grade;
-  G.exposure = GRADE.exposure * (1 - 0.45 * fade);
+  G.exposure = GRADE.exposure * (1 - 0.7 * fade);
   G.bloom = GRADE.bloom;
   G.halation = GRADE.halation;
   G.vignette = GRADE.vignette + 0.2 * fade;
