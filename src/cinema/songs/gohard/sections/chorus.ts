@@ -8,6 +8,7 @@ import { DictCard, dictionaryReady, flipMotion, stampMotion } from '../../../her
 import { timesFor, type CT } from './ch-times.ts';
 import { SlamType, type SlamLayout, type SlamTimes } from './ch-slam.ts';
 import { Laser, Placard, Plates, Stage, TABLE_Y, Vault } from './ch-stage.ts';
+import { BREACH_X, Swarm } from './ch-swarm.ts';
 import { CHORUS, SHARED } from '../copy.ts';
 
 /**
@@ -59,6 +60,20 @@ const SLAM_EXIT_LEAD = 0.18;
 const WALL_RISE = 0.55;
 /** the start position (FEN placement): the AI (white, ink) to move; its queen on d4 is attacked by the bishop on a7 */
 const POSITION = '5rk1/bp3p1p/2p1p3/8/3Q4/5N2/PP3PPP/3R2K1';
+/** ch3 adds the pawn that marches to the far end (e2) */
+const POSITION_CH3 = '5rk1/bp3p1p/2p1p3/8/3Q4/5N2/PP2PPPP/3R2K1';
+/** ch3: the march steps one square per beat and lands on e8 on the last "hard" */
+const MARCH_BEAT = 60 / 85.5;
+/** ch3: the slam knocks every piece but the marching pawn off the board, this long after "hard" */
+const KNOCK_AFTER = 0.02;
+/** ch2 / ch3 vault: the agents rush the far wall this long after "test"; the wall bursts on "hard" (ch2) / "went" (ch3) */
+const RUSH_AFTER_TEST = 0.25;
+/** ch3: the agents burst the far wall this long after "test" (they're gone before the promotion) */
+const CH3_BREACH_AFTER_TEST = 0.55;
+/** ch3: the stamp lands this long after "want" in "Call it what you want, it's the same" */
+const STAMP_AFTER_WANT = 0.06;
+/** ch3: the quiet card fades in this long after "test" (it needs ~3.5 s to read before the outro) */
+const CODA_AFTER_TEST = 1.65;
 /** the base grade (shots add flashes on top) */
 const GRADE = { exposure: 1.0, bloom: 0.32, halation: 0.2, vignette: 0.42, grain: 0.05, saturation: 1.08, contrast: 1.08 };
 /** light levels (illuminance at each spot's target): key on the board, key on paper, rim, ambient fill */
@@ -80,6 +95,10 @@ interface State {
   spans: Span[];
   game: ChessGame;
   slam: SlamTimes;
+  /** ch2 / ch3: the agents (builder C's glowing pawns) */
+  swarm?: Swarm;
+  /** ch3: the march to the far end (landing times e3..e8) */
+  march: number[];
 }
 
 // ---------------------------------------------------------------- shared world (built once)
@@ -123,13 +142,15 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
   const gapArrow = new ChessArrow(GH.teal.clone(), { width: 0.12, glow: 1.2 });
   const tags = CHORUS.tags.map((s) => new ChessTag(s, { size: 0.19 }));
   const laser = new Laser();
-  root.add(stage.group, lights.group, beam.mesh, card.group, placard.group, plates.group, slam.group, vault.group, threat.group, trapA.group, trapB.group, gapArrow.group, laser.group, ...tags.map((t) => t.group));
+  card.block.scale.setScalar(CARD_SCALE);
+  root.add(stage.group, lights.group, beam.mesh, card.group, card.block, placard.group, plates.group, slam.group, vault.group, threat.group, trapA.group, trapB.group, gapArrow.group, laser.group, ...tags.map((t) => t.group));
   applyEnv(root, ctx.cin.envMap);
   return { root, stage, lights, beam, card, placard, plates, slam, vault, threat, trapA, trapB, gapArrow, laser, tags };
 }
 
 function buildState(ctx: SectionCtx): State {
   const T = timesFor(ctx);
+  const v = T.v;
   const moves: Move[] = [
     { from: 'd4', to: 'h4', t: T.queen, dur: Math.max(0.3, T.queen - T.guards) },
     { from: 'f3', to: 'g5', t: T.trap, dur: Math.max(0.3, T.trap - T.sets), style: 'hop' },
@@ -139,7 +160,34 @@ function buildState(ctx: SectionCtx): State {
     { from: 'd7', to: 'd8', t: T.inside + 0.1, dur: 0.4 },
     { from: 'h7', to: 'h8', t: T.hard6, dur: 0.36 },
   ];
-  const game = new ChessGame({ position: POSITION, white: 'ink', black: 'cream', board: { squares: 'redblack' }, env: ctx.cin.envMap, moves, topples: [{ sq: 'g8', t: T.game + TOPPLE_AFTER_GAME, dir: 0 }] });
+  // ch3: one pawn keeps pushing up the e-file, a square a beat, and lands on the far end on "hard"
+  const march: number[] = [];
+  if (v === 2) {
+    for (let k = 0; k < 6; k++) {
+      const tl = T.hard6 - (5 - k) * MARCH_BEAT;
+      march.push(tl);
+      moves.push({ from: `e${2 + k}`, to: `e${3 + k}`, t: tl, dur: 0.3, style: 'hop', promote: k === 5 ? 'Q' : undefined });
+    }
+  }
+  const glass = { a2: 'light', b2: 'light', f2: 'light', g2: 'light', h2: 'light', e2: 'light' } as const;
+  const game = new ChessGame({
+    position: v === 2 ? POSITION_CH3 : POSITION,
+    white: 'ink',
+    black: 'cream',
+    styles: v > 0 ? { ...glass } : undefined,
+    board: { squares: 'redblack' },
+    env: ctx.cin.envMap,
+    moves,
+    topples: [{ sq: 'g8', t: T.game + TOPPLE_AFTER_GAME, dir: 0 }],
+  });
+  let swarm: Swarm | undefined;
+  if (v > 0) {
+    const occ = [...game.pieces.keys()].filter((id) => Number(id[1]) <= 4);
+    const dfile = [2.6, 1.9, 1.3].map((z) => new THREE.Vector2(-0.5, z));
+    const efile = v === 2 ? [3.2, 2.5, 1.8, 1.2].map((z) => new THREE.Vector2(0.5, z)) : [];
+    swarm = new Swarm(occ, [...dfile, ...efile]);
+    ctx.group.add(swarm.pawns.group);
+  }
   const S: { t0: number; shot: Shot }[] = [
     { t0: T.start, shot: 'open' },
     { t0: T.itw1 - CUT_LEAD, shot: 'card' },
@@ -150,8 +198,31 @@ function buildState(ctx: SectionCtx): State {
   ];
   const spans = S.map((s, i) => ({ shot: s.shot, t0: s.t0, t1: S[i + 1]?.t0 ?? T.end }));
   const slam: SlamTimes = { it: T.it5, went: T.went5, hard: T.hard5, it2: T.it5b, went2: T.went5b, hard2: T.hard5b, echoes: [T.echo5, T.echo5 + 0.07, T.echo5b, T.echo5b + 0.07], exit: T.locked - SLAM_EXIT_LEAD };
-  return { T, spans, game, slam };
+  return { T, spans, game, slam, swarm, march };
 }
+
+/** IT WENT HARD's placement: in front of the board on the table (ch1, ch2); ON the board in ch3, where it knocks the pieces flying */
+function slamLayout(W: World, P: boolean, v: number): SlamLayout {
+  const onBoard = v === 2;
+  const y = onBoard ? 0 : TABLE_Y;
+  const z = onBoard ? -6.1 : 0;
+  // portrait: IT WENT stands on the board behind HARD (between the first two ranks, clear of the pieces); the echoes step right and back, never up over it
+  if (P) return { top: { pos: V3(0, 0, 3.0 + z), cap: SLAM_CAP.pTop }, big: { pos: V3(0, y, 7.0 + z), cap: SLAM_CAP.pBig }, echoStep: new THREE.Vector3(0.12, -0.02, -0.1) };
+  const wT = W.slam.topWidth * SLAM_CAP.top;
+  const wB = W.slam.bigWidth * SLAM_CAP.big;
+  const total = wT + SLAM_GAP + wB;
+  return { top: { pos: V3(-total / 2 + wT / 2, y, 6.9 + z), cap: SLAM_CAP.top }, big: { pos: V3(total / 2 - wB / 2, y, 6.5 + z), cap: SLAM_CAP.big } };
+}
+/** when the agents break the far wall: on "hard" in ch2; in ch3 early (after "test"), so the lone pawn finishes its march through an empty board */
+const breachAt = (T: CT) => (T.v === 2 ? T.test + CH3_BREACH_AFTER_TEST : T.hard6);
+const hashId = (id: string, k: number) => {
+  const x = Math.sin((id.charCodeAt(0) * 13.1 + id.charCodeAt(1) * 7.7 + k * 3.3) * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+/** ch3's ending: where the stamped card stands in the vault (beside the new queen) */
+/** ch3's SAME: where the card lies to be stamped */
+const STAMP_AT = (P: boolean) => (P ? V3(0, TABLE_Y + 0.012, 6.3) : V3(0, TABLE_Y + 0.012, 6.2));
+const ENDCARD = (P: boolean) => (P ? { pos: V3(0.2, 2.6, -2.6), yaw: 0.25, scale: 0.5 } : { pos: V3(-1.3, 1.05, -3.0), yaw: 0.5, scale: 0.52 });
 
 function spanAt(S: State, t: number): Span {
   let s = S.spans[0];
@@ -194,9 +265,15 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       const perp = V3(along.z, 0, -along.x);
       if (perp.z < 0) perp.multiplyScalar(-1);
       const dist = P ? 7.0 : 5.4;
-      const pos0 = mid.clone().addScaledVector(perp, dist).addScaledVector(along, P ? 0.2 : 0.5).add(V3(0, P ? 2.0 : 1.05, 0));
-      const pos1 = mid.clone().addScaledVector(perp, dist - 0.8).addScaledVector(along, P ? 0.35 : 0.75).add(V3(0, P ? 1.75 : 0.9, 0));
-      const tgt = mid.clone().addScaledVector(along, P ? 0.1 : 0.0).add(V3(0, P ? 0.55 : 0.45, 0));
+      let pos0 = mid.clone().addScaledVector(perp, dist).addScaledVector(along, 0.5).add(V3(0, 1.05, 0));
+      let pos1 = mid.clone().addScaledVector(perp, dist - 0.8).addScaledVector(along, 0.75).add(V3(0, 0.9, 0));
+      let tgt = mid.clone().add(V3(0, 0.45, 0));
+      if (P) {
+        // portrait: over the queen's shoulder, down the attack line to the bishop (the laser runs into depth)
+        pos0 = q.clone().addScaledVector(along, 2.6).addScaledVector(perp, 1.1).add(V3(0, 2.3, 0));
+        pos1 = q.clone().addScaledVector(along, 2.1).addScaledVector(perp, 0.95).add(V3(0, 2.0, 0));
+        tgt = q.clone().lerp(a, 0.55).add(V3(0, 0.35, 0));
+      }
       const c: Cam = { pos: mix3(pos0, pos1, e), tgt, fov: P ? 56 : 38, ap: 0.03, roll: v === 2 ? 0.05 : -0.02 };
       c.focus = c.pos.distanceTo(mid.clone().add(V3(0, 0.5, 0)));
       c.pos.add(shake(t, 0.02 * hit(t, T.call1, 0.2), 3));
@@ -232,9 +309,18 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       return c;
     }
     case 'same': {
+      if (v === 2) {
+        // ch3: high over the card on the table as it turns back to the definition and takes the stamp
+        const at = STAMP_AT(P);
+        const st = hit(t, T.want4 + STAMP_AFTER_WANT, 0.14);
+        const c: Cam = { pos: at.clone().add(P ? V3(0.1, lerp(4.6, 4.2, e), 1.9) : V3(0.25, lerp(3.4, 3.05, e), 2.0)), tgt: at.clone().add(V3(0, 0, -0.1)), fov: P ? 50 : 36, ap: 0.018 };
+        c.focus = c.pos.distanceTo(at);
+        c.pos.add(shake(t, 0.06 * st, 9));
+        return c;
+      }
       const king = sq('g8');
-      const pos = P ? mix3(V3(4.6, 4.8, 2.4), V3(4.2, 4.4, 1.6), e) : mix3(V3(5.6, 3.0, 1.9), V3(5.0, 2.7, 1.2), e);
-      const tgt = P ? V3(2.3, 1.3, -3.6) : V3(2.05, 0.95, -3.7);
+      const pos = P ? mix3(V3(3.7, 4.6, 2.6), V3(3.4, 4.2, 1.8), e) : mix3(V3(5.6, 3.0, 1.9), V3(5.0, 2.7, 1.2), e);
+      const tgt = P ? V3(2.15, 1.5, -4.0) : V3(2.05, 0.95, -3.7);
       const c: Cam = { pos, tgt, fov: P ? 56 : 38, ap: 0.03 };
       c.focus = c.pos.distanceTo(V3(2.2, 0.9, -4.4));
       c.pos.add(shake(t, 0.035 * hit(t, T.same, 0.15), 9));
@@ -249,28 +335,107 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       const fov = P ? 58 : 34;
       const width = P ? Math.max(W.slam.bigWidth * SLAM_CAP.pBig, W.slam.topWidth * SLAM_CAP.pTop) : W.slam.topWidth * SLAM_CAP.top + SLAM_GAP + W.slam.bigWidth * SLAM_CAP.big;
       const d = (width / 2 + (P ? 0.5 : 1.1)) / Math.tan(hfov(fov) / 2);
-      const ctr = P ? V3(0, 1.0, 6.0) : V3(0, 1.0, 6.7);
-      const a = ctr.clone().add(P ? V3(0.2, 3.2, d) : V3(0.3, -0.25, d));
-      const b = ctr.clone().add(P ? V3(-2.2, 3.8, d * 0.96) : V3(-d * 0.42, 0.7, d * 0.9));
+      const ctr = (P ? V3(0, 1.0, 6.0) : V3(0, 1.0, 6.7)).add(v === 2 ? V3(0, 0.5, -6.1) : V3(0, 0, 0));
+      const a = ctr.clone().add(P ? V3(0.2, 6.2, d) : V3(0.3, -0.25, d));
+      const b = ctr.clone().add(P ? V3(-2.0, 6.8, d * 0.94) : V3(-d * 0.42, 0.7, d * 0.9));
       const pos = mix3(a, b, k2).add(V3(0, 0, -0.5 * seg(t, sp.t0, sp.t1)));
-      const c: Cam = { pos, tgt: ctr.clone().add(V3(0, P ? 0.2 : 0.1, 0)), fov, ap: 0.02, roll: lerp(0, P ? 0.03 : 0.04, k2) };
+      const c: Cam = { pos, tgt: ctr.clone().add(P ? V3(0, 0.5, -0.9) : V3(0, 0.1, 0)), fov, ap: 0.02, roll: lerp(0, P ? 0.03 : 0.04, k2) };
       c.focus = c.pos.distanceTo(ctr);
       return c;
     }
     case 'vault':
     default: {
-      // over the near wall as the walls rise, then down into the box toward the far wall
       const k = easeInOutCubic(seg(t, sp.t0, T.test + 0.6));
+      const shakeAmt = 0.04 * hit(t, T.hard6, 0.18) + 0.02 * hit(t, T.locked, 0.2);
+      if (v === 2) {
+        // ch3: high as the walls rise, then down behind the marching pawn, then the hero angle on the new queen
+        const pz = S.game.posOf('e2', t);
+        const high = P ? V3(1.4, 7.6, 11.5) : V3(1.8, 6.6, 10.8);
+        const highT = V3(0.4, 0.3, -1.0);
+        const track = P ? V3(pz.x + 0.9, 2.2, pz.z + 4.6) : V3(pz.x + 1.4, 1.7, pz.z + 4.3);
+        const trackT = V3(pz.x - 0.1, 0.5, pz.z - 2.4);
+        const hero = P ? V3(1.7, 1.25, 0.9) : V3(2.35, 1.0, 0.35);
+        const heroT = P ? V3(0.25, 1.35, -3.5) : V3(-0.15, 0.82, -3.5);
+        const u1 = smooth(seg(t, T.test - 0.1, T.test + 0.9));
+        const u2 = smooth(seg(t, T.hard6 - 0.5, T.hard6 + 0.9));
+        const pos = mix3(mix3(high, track, u1), hero, u2).add(V3(0, 0, -0.25 * seg(t, T.hard6 + 1.3, sp.t1)));
+        const tgt = mix3(mix3(highT, trackT, u1), heroT, u2);
+        const c: Cam = { pos, tgt, fov: P ? 56 : 38, ap: lerp(0.025, 0.04, u2) };
+        c.focus = c.pos.distanceTo(mix3(mix3(highT, pz.clone().add(V3(0, 0.4, 0)), u1), sq('e8').add(V3(0, 0.8, 0)), u2));
+        c.pos.add(shake(t, shakeAmt + 0.03 * hit(t, breachAt(T), 0.2), 11));
+        return c;
+      }
+      if (v === 1) {
+        // ch2: over the near wall as the walls rise; the agents rush the far wall; on "hard" it bursts and we follow them out
+        const pos0 = P ? mix3(V3(3.2, 6.5, 12.5), V3(1.6, 9.8, 7.0), k) : mix3(V3(4.6, 3.6, 11.6), V3(2.2, 7.0, 7.8), k);
+        const out = smooth(seg(t, T.hard6 - 0.1, sp.t1));
+        const pos = mix3(pos0, P ? V3(0.9, 10.5, -0.5) : V3(1.6, 8.5, -0.8), out);
+        const tgt = mix3(V3(0.6, 0.4, -1.6), V3(BREACH_X, -0.2, -9.5), out);
+        const c: Cam = { pos, tgt, fov: P ? 56 : 38, ap: 0.025 };
+        c.focus = c.pos.distanceTo(mix3(V3(0.6, 0.4, -2), V3(BREACH_X, 0, -6), out));
+        c.pos.add(shake(t, shakeAmt, 11));
+        return c;
+      }
+      // ch1: over the near wall as the walls rise, then down into the box toward the far wall and its crack
       const k2 = smooth(seg(t, T.it6 - 0.4, sp.t1));
       const pos = P ? mix3(V3(3.2, 6.5, 12.5), V3(1.8, 10.2, 7.4), k) : mix3(V3(4.6, 3.6, 11.6), V3(2.4, 7.2, 8.2), k);
       const tgt = P ? V3(0.8, 0.4, -1.4) : V3(0.9, 0.5, -1.4);
       const end = P ? V3(2.6, 3.4, 1.8) : V3(2.8, 3.0, 2.2);
-      const c: Cam = { pos: mix3(pos, end, v === 0 ? 0.6 * k2 : 0.3 * k2), tgt: mix3(tgt, V3(2.6, 1.0, -4.2), v === 0 ? 0.7 * k2 : 0.3 * k2), fov: P ? 56 : 38, ap: 0.025 };
+      const c: Cam = { pos: mix3(pos, end, 0.6 * k2), tgt: mix3(tgt, V3(2.6, 1.0, -4.2), 0.7 * k2), fov: P ? 56 : 38, ap: 0.025 };
       c.focus = c.pos.distanceTo(c.tgt);
-      c.pos.add(shake(t, 0.04 * hit(t, T.hard6, 0.18) + 0.02 * hit(t, T.locked, 0.2), 11));
+      c.pos.add(shake(t, shakeAmt, 11));
       return c;
     }
   }
+}
+
+// ---------------------------------------------------------------- the quiet card (ch3)
+function coda(cin: SectionCtx['cin'], a: number) {
+  if (a <= 0.001) return;
+  const c = cin.hud;
+  const P = cin.portrait;
+  const text = CHORUS.coda.join(' ');
+  const size = P ? 34 : 30;
+  c.save();
+  c.font = `italic 500 ${size}px "Fraunces"`;
+  const maxW = cin.W * (P ? 0.74 : 0.5);
+  const words = text.split(' ');
+  const lines: string[] = [];
+  let cur = '';
+  for (const w of words) {
+    const tt = cur ? `${cur} ${w}` : w;
+    if (c.measureText(tt).width > maxW && cur) {
+      lines.push(cur);
+      cur = w;
+    } else cur = tt;
+  }
+  if (cur) lines.push(cur);
+  const lh = size * 1.28;
+  const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 76;
+  const h = lines.length * lh + 70;
+  const x = cin.W / 2 - w / 2;
+  const y = P ? 150 : 96;
+  const e = 1 - Math.pow(1 - a, 3);
+  c.globalAlpha = e;
+  c.translate(0, (1 - e) * -16);
+  // cream card stock, a hair crooked, a red head rule like the dictionary card's
+  c.translate(cin.W / 2, y + h / 2);
+  c.rotate(-0.008);
+  c.translate(-cin.W / 2, -(y + h / 2));
+  c.fillStyle = 'rgba(242,233,210,0.94)';
+  c.beginPath();
+  c.roundRect(x, y, w, h, 10);
+  c.fill();
+  c.fillStyle = 'rgba(200,40,30,0.8)';
+  c.fillRect(x, y + 22, w, 2.5);
+  c.fillStyle = '#16120E';
+  c.textAlign = 'center';
+  c.textBaseline = 'alphabetic';
+  lines.forEach((ln, i) => c.fillText(ln, cin.W / 2, y + 40 + size + i * lh - 6));
+  c.font = '500 11px "Martian Mono"';
+  c.fillStyle = 'rgba(40,34,28,0.65)';
+  c.fillText(CHORUS.codaSrc, cin.W / 2, y + h - 14);
+  c.restore();
 }
 
 // ---------------------------------------------------------------- section
@@ -328,7 +493,28 @@ const section: CinemaSection = {
       // the slam jolts every piece
       const j = hit(t, T.hard5, 0.09) + hit(t, T.echo5, 0.08) * 0.5 + hit(t, T.hard5b, 0.09) + hit(t, T.echo5b, 0.08) * 0.5;
       if (j > 0.01 && p.topple < 0.5) p.lift += 0.06 * j * (0.5 + 0.5 * Math.sin(id.charCodeAt(0) * 3.1 + id.charCodeAt(1)));
+      // ch3, everything at once: HARD lands on the board and every piece but the marching pawn flies off
+      if (v === 2 && id !== 'e2' && t > T.hard5 + KNOCK_AFTER) {
+        const h = (k: number) => hashId(id, k);
+        const k = t - T.hard5 - KNOCK_AFTER - h(1) * 0.06;
+        if (k > 0) {
+          const from = p.pos as THREE.Vector3;
+          const out = V3(from.x - 0.3, 0, from.z - 0.4).normalize();
+          const sp2 = 5 + 4 * h(2);
+          p.pos = V3(from.x + out.x * sp2 * k, from.y, from.z + out.z * sp2 * k);
+          p.lift = Math.max(TABLE_Y - 0.6, (3.2 + 2.5 * h(3)) * k - 9.8 * k * k);
+          p.topple = Math.min(1, k * 2.5);
+          p.toppleYaw = Math.atan2(out.x, out.z);
+          p.lean = k * (6 + 6 * h(4));
+          p.visible = k < 1.6;
+        }
+      }
     });
+    // the agents
+    if (S.swarm) {
+      const jolts = [T.hard5, T.echo5, T.hard5b, T.echo5b];
+      S.swarm.pose(t, T, game, { rush: v === 2 ? T.locked + 0.3 : T.test + RUSH_AFTER_TEST, breach: breachAt(T), jolts });
+    }
 
     // ---- marks and arrows
     const red = GH.redHot;
@@ -381,13 +567,37 @@ const section: CinemaSection = {
     const fm = flipMotion(t, [T.wants1 + FLIP_AFTER_WANTS, T.wants2 + FLIP_AFTER_WANTS]);
     const cardRise = seg(t, T.itw1 - 0.2, T.wants1 + FLIP_AFTER_WANTS);
     const cardShow = sp.shot === 'card';
-    W.card.group.visible = cardShow;
+    // ch3: the card comes back on "Call it what you want" (flips to the definition) and is stamped on "want"
+    const ch3Card = v === 2 && (sp.shot === 'same' || (sp.shot === 'vault' && t > T.hard6 - 0.05));
+    W.card.group.visible = cardShow || ch3Card;
+    W.card.block.visible = false;
     if (cardShow) {
       const lift = (1 - easeOutExpo(cardRise)) * -2.6;
       W.card.group.position.copy(cs.card).add(V3(0, lift + fm.lift * 0.3, 0));
       W.card.group.rotation.set(-0.04, cs.cardYaw, Math.sin(t * 1.3) * 0.01);
       W.card.set({ seq: ['back', 'def', 'use'], flip: fm.flip, bend: fm.bend, ticks: [0, 0, 0, 0], glow: 0.1 * fm.kick });
+    } else if (ch3Card) {
+      const f3 = flipMotion(t, [T.call4 + 0.18]);
+      const st = stampMotion(t, T.want4 + STAMP_AFTER_WANT);
+      if (sp.shot === 'same') {
+        // the card lies on the table in front of the board; the stamp comes straight down onto it
+        const at = STAMP_AT(P);
+        W.card.group.position.copy(at).add(V3(0, f3.lift * 0.25 + (1 - easeOutExpo(seg(t, sp.t0, sp.t0 + 0.3))) * 1.6, 0));
+        W.card.group.rotation.set(-Math.PI / 2, 0, P ? 0 : 0.05);
+        W.card.block.visible = st.visible;
+        W.card.block.position.copy(at).add(V3(0.06, 0.01 + st.drop * 2.6, 0.06));
+        W.card.block.rotation.set(0, -0.06, 0);
+        W.card.block.scale.set(CARD_SCALE * (1 + st.squash * 0.05), CARD_SCALE * (1 - st.squash * 0.16), CARD_SCALE);
+      } else {
+        // the ending: the stamped card stands in the vault beside the new queen
+        const at = ENDCARD(P);
+        W.card.group.position.copy(at.pos).add(V3(0, (1 - easeOutExpo(seg(t, T.hard6, T.hard6 + 0.5))) * -1.8, 0));
+        W.card.group.rotation.set(-0.08, at.yaw, 0.02);
+        W.card.group.scale.setScalar(CARD_SCALE * at.scale);
+      }
+      W.card.set({ seq: ['use', 'def'], flip: f3.flip, bend: f3.bend, stamp: st.stamp, glow: 0.12 * st.kick });
     }
+    if (!ch3Card || sp.shot === 'same') W.card.group.scale.setScalar(CARD_SCALE);
     const plShow = cardShow ? seg(t, T.doesnt - PLACARD_RISE, T.doesnt) : 0;
     W.placard.set({
       pos: cs.placard,
@@ -406,28 +616,31 @@ const section: CinemaSection = {
     W.plates.set({
       pos: P ? V3(2.3, 2.1, -4.6) : V3(2.05, 1.62, -4.7),
       yaw: -0.42,
-      show: sameOn ? seg(t, sp.t0, sp.t0 + 0.32) : 0,
+      show: sameOn && v < 2 ? seg(t, sp.t0, sp.t0 + 0.32) : 0,
       flip,
       stamp: seg(t, T.same - 0.04, T.same + 0.1),
-      scale: P ? 0.82 : 0.78,
+      scale: P ? 0.6 : 0.78,
     });
 
     // ---- slam type
-    const slamL: SlamLayout = P
-      ? { top: { pos: V3(0, -0.03, 4.25), cap: SLAM_CAP.pTop }, big: { pos: V3(0, TABLE_Y, 7.0), cap: SLAM_CAP.pBig } }
-      : (() => {
-          const wT = W.slam.topWidth * SLAM_CAP.top;
-          const wB = W.slam.bigWidth * SLAM_CAP.big;
-          const total = wT + SLAM_GAP + wB;
-          return { top: { pos: V3(-total / 2 + wT / 2, TABLE_Y, 6.9), cap: SLAM_CAP.top }, big: { pos: V3(total / 2 - wB / 2, TABLE_Y, 6.5), cap: SLAM_CAP.big } };
-        })();
+    const slamL = slamLayout(W, P, v);
     const sl = W.slam.set(t, S.slam, slamL);
 
     // ---- vault
     const rise = [seg(t, T.locked, T.locked + WALL_RISE), seg(t, T.inside, T.inside + WALL_RISE), seg(t, T.test, T.test + WALL_RISE), seg(t, T.inside + 0.06, T.inside + 0.06 + WALL_RISE)];
     const vaultOn = sp.shot === 'vault';
     W.vault.group.visible = vaultOn;
-    if (vaultOn) W.vault.set({ rise, t, lock: easeInOutCubic(seg(t, T.test, T.test + 0.6)), crack: v === 0 ? easeOutExpo(seg(t, T.hard6, T.hard6 + 0.5)) : 0, crackU: 0.86 });
+    const breachT = breachAt(T);
+    if (vaultOn)
+      W.vault.set({
+        rise,
+        t,
+        lock: easeInOutCubic(seg(t, T.test, T.test + 0.6)),
+        crack: v === 0 ? easeOutExpo(seg(t, T.hard6, T.hard6 + 0.5)) : 0,
+        crackU: 0.86,
+        // ch2 / ch3: the agents break the far wall
+        breach: v > 0 ? [{ wall: 0, u: 0.5 + BREACH_X / 10, v: 0.35, t0: breachT, radius: 0.85 }] : [],
+      });
 
     // ---- stage + light
     W.stage.set({ t, wallGlow: sp.shot === 'slam' ? 0.22 + 0.5 * sl.kick : sp.shot === 'open' ? 0.03 : 0.05, bars: sp.shot === 'slam' ? seg(t, sp.t0, sp.t0 + 0.5) : sp.shot === 'same' ? 0.6 : 0.25, barShift: 2 * Math.sin(t * 0.7) });
@@ -484,6 +697,19 @@ const section: CinemaSection = {
         break;
       }
       case 'same': {
+        if (v === 2) {
+          const kp = V3(-3.5, 7.0, 9.5);
+          const kt = STAMP_AT(P);
+          const rp = V3(2.0, 3.0, 2.0);
+          L.set({
+            key: { pos: kp, target: kt, power: pw(kp, kt, K.keyPaper) * (1 + 0.5 * hit(t, T.want4 + STAMP_AFTER_WANT, 0.15)), angle: 0.4, penumbra: 0.4, blinds: 1, color: 0xfff0d8, soft: 0.25 },
+            rim: { pos: rp, target: kt, power: pw(rp, kt, K.rim * 0.15), color: 0x4d7dff, angle: 0.3, penumbra: 0.8 },
+            fill: K.fill,
+            sub: sub2,
+          });
+          W.beam.set({ from: kp, to: kt, radius: 2, amt: 0, time: t });
+          break;
+        }
         const kp = V3(6.0, 8, 2.5);
         const kt = V3(2.3, 0.6, -3.8);
         const rp = V3(0, 2.6, -11);
@@ -498,9 +724,10 @@ const section: CinemaSection = {
       }
       case 'slam': {
         const fl = sl.kick + 0.6 * sl.echoKick;
-        const kp = V3(-5.5, 7, 17);
-        const kt = V3(0, 1, 6.6);
-        const rp = V3(0, 3.6, 1.0);
+        const dz = v === 2 ? V3(0, 0.5, -6.1) : V3(0, 0, 0);
+        const kp = V3(-5.5, 7, 17).add(dz);
+        const kt = V3(0, 1, 6.6).add(dz);
+        const rp = V3(0, 3.6, 1.0).add(dz);
         const s1 = V3(-9, 10, 4);
         const s2 = V3(9, 10, 4);
         const u = seg(t, sp.t0, sp.t1);
@@ -508,7 +735,7 @@ const section: CinemaSection = {
         const w2 = V3(6 - 12 * u, 6, -24);
         L.set({
           key: { pos: kp, target: kt, power: pw(kp, kt, K.key * 1.1) * (1 + 0.6 * fl), angle: 0.42, penumbra: 0.35, blinds: 0.5, color: 0xfff0d8, soft: 0.5 },
-          rim: { pos: rp, target: V3(0, 1.9, 6.6), power: pw(rp, V3(0, 1.9, 6.6), K.rim * 1.2), color: 0x4d7dff, angle: 0.5, penumbra: 0.7 },
+          rim: { pos: rp, target: V3(0, 1.9, 6.6).add(dz), power: pw(rp, V3(0, 1.9, 6.6).add(dz), K.rim * 1.2), color: 0x4d7dff, angle: 0.5, penumbra: 0.7 },
           fill: K.fill,
           sweep: [
             { pos: s1, target: w1, power: pw(s1, w1, 1.6), color: 0xffd8b0, angle: 0.16, penumbra: 0.4 },
@@ -524,13 +751,24 @@ const section: CinemaSection = {
         const kp = V3(0.5, 12, 1);
         const kt = V3(0.5, 0, -1);
         const rp = V3(4, 7, -11);
+        const breachT = breachAt(T);
+        const open = v > 0 ? seg(t, breachT, breachT + 0.25) : 0;
+        // ch3: the key narrows to a spotlight on the marching pawn, then on the new queen
+        const pz = v === 2 ? S.game.posOf('e2', t) : kt;
+        const spot = v === 2 ? smooth(seg(t, T.test, T.test + 0.8)) : 0;
+        const kpos = mix3(kp, V3(pz.x - 1.2, 9.5, pz.z + 2.5), spot);
+        const ktgt = mix3(kt, pz, spot);
+        // the light of the outside pours in through the hole the agents made
+        const op = V3(BREACH_X, 1.4, -14);
+        const ot = V3(BREACH_X, 0.3, 1.5);
         L.set({
-          key: { pos: kp, target: kt, power: pw(kp, kt, K.key), angle: 0.52, penumbra: 0.35, blinds: 0.25, color: 0xfff0d8 },
+          key: { pos: kpos, target: ktgt, power: pw(kpos, ktgt, K.key * (1 + 1.6 * spot)) * (1 + (v === 2 ? 2.5 * hit(t, T.hard6, 0.35) : 0)), angle: lerp(0.52, 0.16, spot), penumbra: lerp(0.35, 0.5, spot), blinds: 0.25 * (1 - spot), color: 0xfff0d8 },
           rim: { pos: rp, target: V3(1, 1, -2), power: pw(rp, V3(1, 1, -2), K.rim * 0.8), color: 0x4d7dff, angle: 0.5, penumbra: 0.8 },
-          fill: K.fill * 0.7,
+          fill: K.fill * (0.7 - 0.4 * spot),
+          sweep: [{ pos: op, target: ot, power: pw(op, ot, 2.6) * open, color: 0xbfd4ff, angle: 0.22, penumbra: 0.6 }],
           sub: sub2,
         });
-        W.beam.set({ from: kp, to: kt, radius: 5.8, amt: 0.02, time: t });
+        W.beam.set({ from: v === 2 ? kpos : kp, to: v === 2 ? ktgt : kt, radius: lerp(5.8, 1.6, spot), amt: 0.02 + 0.03 * spot, time: t });
         break;
       }
     }
@@ -553,6 +791,14 @@ const section: CinemaSection = {
       G.bloom = 0.38 + 0.2 * sl.kick;
     }
     if (sp.shot === 'open') G.fade = 1 - seg(t, T.start, T.start + 0.1);
+    if (sp.shot === 'vault' && v > 0) {
+      // the wall gives (ch2, ch3) and the pawn becomes a queen (ch3)
+      const br = hit(t, breachAt(T), 0.18);
+      const pr = v === 2 ? hit(t, T.hard6 + 0.12, 0.3) : 0;
+      G.flash = 0.16 * br + 0.3 * pr;
+      G.flashColor = [0.75, 0.85, 1.0];
+      G.bloom = GRADE.bloom + 0.15 * pr;
+    }
   },
   hud(ctx, t) {
     const S = states.get(ctx.id);
@@ -572,8 +818,21 @@ const section: CinemaSection = {
       const q = cin.project(S.game.piece('d4').anchor('head'));
       const b = cin.project(S.game.piece('a7').anchor('head'));
       const k = P ? 1.5 : 1.35;
-      if (q.visible) callout(c, q.x, q.y, 34, q.x + (P ? -120 : 150), q.y - (P ? 180 : 120), CHORUS.threat.queen, CHORUS.threat.queenSub, a, HUD.red, k);
-      if (b.visible) callout(c, b.x, b.y, 22, b.x + (P ? 60 : -110), b.y - (P ? 110 : 90), CHORUS.threat.attacker, '', a * 0.85, HUD.red, k * 0.85);
+      // labels go toward the frame's middle, so they never leave it
+      const side = (x: number, d: number) => (x > cin.W * 0.62 ? -d : d);
+      if (q.visible) callout(c, q.x, q.y, 34, q.x + side(q.x, P ? 120 : 150), q.y - (P ? 180 : 120), CHORUS.threat.queen, CHORUS.threat.queenSub, a, HUD.red, k);
+      if (b.visible) callout(c, b.x, b.y, 22, b.x + side(b.x, P ? 90 : 110), b.y - (P ? 110 : 90), CHORUS.threat.attacker, '', a * 0.85, HUD.red, k * 0.85);
+    }
+    if (T.v === 2 && sp.shot === 'vault') {
+      // the chess rule, tagged on the new queen
+      const a = seg(t, T.hard6 + 0.3, T.hard6 + 0.55);
+      const q = cin.project(S.game.piece('e2').anchor('head'));
+      if (q.visible && a > 0) {
+        if (P) callout(c, q.x, q.y, 34, 300, Math.min(q.y + 470, cin.H - 240), CHORUS.rule.label, CHORUS.rule.text, a, HUD.blue, 1.95);
+        else callout(c, q.x, q.y, 34, q.x + 130, q.y + 170, CHORUS.rule.label, CHORUS.rule.text, a, HUD.blue, 1.3);
+      }
+      // the quiet card: a paraphrase of the chapter's last line
+      coda(cin, seg(t, T.test + CODA_AFTER_TEST, T.test + CODA_AFTER_TEST + 0.6));
     }
   },
   lyrics(ctx, t) {

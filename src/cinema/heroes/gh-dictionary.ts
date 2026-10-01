@@ -497,9 +497,9 @@ export function flipMotion(t: number, tFlips: number[]) {
 /** the stamp: block drops onto the card at tStamp, squashes, the ink spreads, the block lifts away */
 export function stampMotion(t: number, tStamp: number) {
   const fall = seg(t, tStamp - 0.22, tStamp);
-  const drop = t < tStamp ? 1 - fall * fall : t < tStamp + 0.32 ? 0 : Math.pow(seg(t, tStamp + 0.32, tStamp + 0.85), 1.6) * 1.4;
+  const drop = t < tStamp ? 1 - fall * fall : t < tStamp + 0.16 ? 0 : Math.pow(seg(t, tStamp + 0.16, tStamp + 0.6), 1.6) * 1.4;
   const squash = t >= tStamp ? Math.exp(-(t - tStamp) / 0.08) : 0;
   const stamp = t >= tStamp ? 1 - Math.exp(-(t - tStamp) / 0.05) : 0;
   const kick = t >= tStamp ? Math.exp(-(t - tStamp) / 0.13) : 0;
-  return { stamp, drop, squash, kick, visible: t > tStamp - 0.6 && t < tStamp + 0.9 };
+  return { stamp, drop, squash, kick, visible: t > tStamp - 0.6 && t < tStamp + 0.62 };
 }

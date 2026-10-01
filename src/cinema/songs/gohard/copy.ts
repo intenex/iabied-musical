@@ -244,7 +244,7 @@ export const CHORUS = {
   /** ch1 vault: HUD tag on the hairline crack (foreshadows v1's zero-day) */
   crack: 'A CRACK',
   /** ch3 promotion: the chess rule, small HUD caption · src: storyboard "The pawns" (a pawn that reaches the last rank becomes a queen) */
-  rule: { label: 'CHESS RULE', text: 'A PAWN THAT KEEPS PUSHING TO THE FAR END BECOMES A QUEEN' },
+  rule: { label: 'CHESS RULE', text: 'PUSH A PAWN TO THE FAR END: IT BECOMES A QUEEN' },
   /** ch3 ending: the quiet card (a paraphrase, never the book's words) · src: ch3, last line ("much easier to grow artificial intelligence that steers somewhere than it is to grow AIs that steer exactly where you want") */
   coda: ["IT'S EASIER TO GROW AN AI", 'THAT STEERS SOMEWHERE', 'THAN ONE THAT STEERS', 'WHERE YOU WANT'],
   codaSrc: 'THE BOOK, CH. 3 · PARAPHRASED',

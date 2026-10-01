@@ -260,7 +260,8 @@ export class Vault {
     this.door.position.set(0, TABLE_Y + farY + WALL_H * 0.4, -this.inner + 0.03);
     this.door.visible = (p.rise[0] ?? 0) > 0.001 && !(p.breach ?? []).some((b) => b.wall === 0 && t > b.t0);
     this.wheel.rotation.z = -(p.lock ?? 0) * Math.PI * 1.5;
-    this.stencil.visible = (p.rise[0] ?? 0) > 0.05;
+    const farBreached = (p.breach ?? []).some((b) => b.wall === 0 && t > b.t0 + 0.04);
+    this.stencil.visible = (p.rise[0] ?? 0) > 0.05 && !farBreached;
     this.plate.position.set(this.inner - 0.005, TABLE_Y + lift(1) + WALL_H * 0.5, 0);
     this.plate.rotation.y = -Math.PI / 2;
     this.plate.visible = (p.rise[1] ?? 0) > 0.05;

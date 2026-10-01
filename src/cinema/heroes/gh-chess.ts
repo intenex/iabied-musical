@@ -441,8 +441,8 @@ export type PatchedMaterial = THREE.MeshStandardMaterial & { userData: { u: Reco
 function lightMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uCore: { value: new THREE.Color(0.22, 0.48, 1.0).multiplyScalar(1.5) },
-      uBody: { value: new THREE.Color(0.006, 0.026, 0.12) },
+      uCore: { value: new THREE.Color(0.22, 0.48, 1.0).multiplyScalar(2.0) },
+      uBody: { value: new THREE.Color(0.01, 0.04, 0.2) },
       uRim: { value: new THREE.Color(0.25, 0.5, 1.0).multiplyScalar(0.7) },
       uKey: { value: new THREE.Vector3(-0.45, 0.85, 0.3).normalize() },
       uGlow: { value: 1 },

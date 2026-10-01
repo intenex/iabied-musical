@@ -53,3 +53,39 @@ npx tsx render/frames.ts --video gohard-3d --at 56.7,109.4 --w 1080 --h 1920 --o
 - three r186 ignores `envMapIntensity` on a material without its own `envMap` (it uses `scene.environmentIntensity` = 1, a milky fill). `fixEnv(group)` in setup gives every lit material the room envMap so its intensity counts.
 - The stack's counter is SDF type updated in `prepare()`; it is scaled (not resized) so its layout never goes stale.
 <!-- end builder E -->
+
+## Choruses (builder B)
+<!-- builder B: ch1 15.79–38.45 (pulled in at ~16.70 for "Call"), ch2 ~62.0–83.4 (holds until "hard" ends), ch3 ~165.8–189.1 -->
+
+**Files.** `sections/chorus.ts` serves ch1, ch2 and ch3 (`ctx.id` → per-id `State`: times, span table, its own `ChessGame`, the agents). It delegates to:
+- `ch-times.ts`: every word time, found by lyric text (`timesFor`: lines by their opening words, words by text, repeated words by order). `FB_LINE` / `FB_WORD` are fallbacks only.
+- `ch-stage.ts`: the table and the Saul Bass backdrop (`Stage`), the vault walls with the door and the breach (`Vault`), the Professor's placard (`Placard`), the CALL IT / RESULT plates (`Plates`), the attack laser (`Laser`).
+- `ch-slam.ts`: IT WENT HARD, extruded card letters with the brass echoes (`SlamType`).
+- `ch-swarm.ts`: ch2/ch3, builder C's glowing pawns as the agents on the board (`Swarm`: errands per move, the rush and the breach).
+- Heroes: `heroes/gh-chess.ts` (board, pieces, timed moves, captures, topples, promotion, arrows, tags, noir lights; API in its header) and `heroes/gh-dictionary.ts` (the dictionary card, flips, stamp).
+
+Each shot cuts `CUT_LEAD` (0.08 s) before its line's first word. Times below are ch1's; ch2 and ch3 shift with their own words.
+
+| time (ch1, s) | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 16.70–18.08 | OPEN | low and side-on (portrait: down the line): a red laser sight from the cream bishop to the AI's ink queen on "Call"; callouts ITS QUEEN / ATTACKER | "Call it what you want" | `chorus.ts` `camFor` 'open', `update` (laser, marks), `hud` | `CHORUS.threat` | `THREAT_GROW`, `POSITION`, `LIGHT` |
+| 18.08–22.62 | CARD | the dictionary card rises and flips on "(it wants)": WANT v. to steer toward something and defeat whatever's in the way (not: ~~a feeling~~); the Professor's placard IT DOESN'T CARE rises on "doesn't"; on the 2nd "(it" a red strip strikes DOESN'T CARE, on "wants)" a WANTS slip slaps on and the card flips to: looks like guards the queen / sets the trap / finds the gap / takes the game | "(it wants)" · "Say it doesn't care (it wants)" | `camFor` 'card', `cardSet()`; `gh-dictionary.ts` `DictCard`, `flipMotion`; `ch-stage.ts` `Placard` | `DICTIONARY.def`, `.use`; `CHORUS.placard`, `.placardFix` | `FLIP_AFTER_WANTS`, `PLACARD_RISE`, `CARD_SCALE` |
+| 22.62–25.86 | MOVES | four moves, each landing on its noun: Qd4–h4 out of the attack ("queen"), Nf3–g5 + two blue lines on h7 ("trap"), Rd1–d7 through the lit gap at d6 ("gap"), Qxh7 mate and the cream king topples ("game"); a tag pops over each move | "Guards the queen, sets the trap, finds the gap, takes the game" | `buildState` (moves), `camFor` 'moves', `update` (arrows, marks, tags) | `CHORUS.tags` | `TOPPLE_AFTER_GAME`, `POSITION` |
+| 25.86–28.17 | SAME | the toppled king; plates CALL IT: WANTING → NOT WANTING (on "what") → COPPER & SAND (on "want"), RESULT: YOU LOSE takes a red SAME stamp on "same". **ch3:** the card lies on the table, turns back to the definition, and a rubber stamp slams CALL IT WHAT YOU WANT on "want" | "Call it what you want, it's the same" | `camFor` 'same', `prepare` (name riffle), `ch-stage.ts` `Plates`; ch3: `stampMotion`, `STAMP_AT` | `CHORUS.names`, `.result`; `DICTIONARY.stamp` | `STAMP_AFTER_WANT` |
+| 28.17–33.56 | SLAM | IT WENT HARD drops and slams on "It"/"went"/"hard", hops and re-slams on the second pass; red, mustard, teal, blue echoes punch out behind HARD on each "(hard)"; spotlights sweep the red wall. **ch3:** the letters land ON the board and every piece but one flies off | "It went hard (hard), it went hard (hard)" | `ch-slam.ts` `SlamType.set`; `slamLayout()`, `camFor` 'slam' | `CHORUS.slam` | `SLAM_CAP`, `SLAM_GAP`, `SLAM_EXIT_LEAD`, `KNOCK_AFTER` |
+| 33.56–38.45 | VAULT | the board's edges rise into riveted vault walls ("Locked", "inside", "test"), the door's wheel spins shut; the pieces keep moving. **ch1:** a white crack runs up the far wall on "hard". **ch2:** the agents rush the far wall and burst it on "hard", pouring out. **ch3:** the agents burst out early; the last pawn marches up the e-file a square a beat, reaches the far end on "hard" and becomes a queen; the stamped card stands beside it; CHESS RULE callout; the quiet card IT'S EASIER TO GROW AN AI THAT STEERS SOMEWHERE THAN ONE THAT STEERS WHERE YOU WANT | "Locked inside a test, it went hard" | `camFor` 'vault', `ch-stage.ts` `Vault`, `ch-swarm.ts`, `coda()` | `CHORUS.vault`, `.crack`, `.rule`, `.coda`, `.codaSrc` | `WALL_RISE`, `RUSH_AFTER_TEST`, `CH3_BREACH_AFTER_TEST`, `MARCH_BEAT`, `CODA_AFTER_TEST`, `ENDCARD` |
+
+**ch2 differences.** Builder C's glowing pawns crowd the AI's side of the board (`Swarm`): a ring escorts the queen on "queen", an arc fences the king's corner on "trap", a stream follows the rook through the gap on "gap", a ripple of light runs out from the king on "game"; then the vault breach. The AI's own pawns are glass ('light' style).
+
+**Recipes (choruses).**
+- *Move a hit:* change the named lead or lag at the top of `chorus.ts` (e.g. `FLIP_AFTER_WANTS`, `TOPPLE_AFTER_GAME`, `STAMP_AFTER_WANT`). Every move lands on the aligned word itself (`buildState` keys moves to `T.queen`, `T.trap`, `T.gap`, `T.game`).
+- *Change the game:* edit `POSITION` (FEN) and the move list in `buildState`. A move's `t` is the moment it lands. A capture happens automatically when a piece lands on an occupied square.
+- *Change a word:* the card's words are `DICTIONARY` in `copy.ts`; the placard, plates, tags, slam and coda are `CHORUS`. All but the coda and the HUD callouts are SETUP (reload the page or re-run the render).
+- *Change light:* `LIGHT` (illuminance at each spot's target) and each shot's `case` in `update`'s light switch.
+
+**Gotchas (builder B).**
+- The card's faces, the placard, the plates' labels, the slam letters and the tags are built at setup: edits to their words need a page reload.
+- IT WENT HARD's portrait layout stands IT WENT on the board between ranks 1 and 2 (z = 3.0) so it clears HARD; if you move pieces onto c1–e2, move it.
+- The vault breach is on the far wall at `BREACH_X` (`ch-swarm.ts`); the panel burst and the agents' exit both read it.
+- three r186 env override: `applyEnv(root, cin.envMap)` in setup gives every material the room env map so its low `envMapIntensity` holds (noir blacks stay black).
+<!-- end builder B -->
