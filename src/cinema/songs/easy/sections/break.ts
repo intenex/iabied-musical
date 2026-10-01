@@ -9,6 +9,7 @@ import { verdict } from '../../../kit/verdict.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
 import { findLine, wordT, wordEnd } from './v1-time.ts';
 import { pf } from './v1-ice.ts';
+import { BREAK, SHARED } from '../copy.ts';
 
 /**
  * BREAKDOWN (173.70-181.48): the ice city. The verse-1 ice cube comes back
@@ -18,7 +19,20 @@ import { pf } from './v1-ice.ts';
  * two whispered "Normality always ends" (an easy call, like the melt); on
  * "(It always ends)" the last sliver slides off and the town sits bare in its
  * puddle with every light still ON: what comes next isn't written yet.
+ *
+ * Words on screen: copy.ts (BREAK). Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- tuning (seconds)
+/** fallbacks, used only if a word is missing from the timing (the aligned take's own values) */
+const FB = { normality1: 173.82, ends1: 175.08, normality2: 177.9, always2: 178.68, ends2: 179.1, it3: 179.64, always3: 180.13, ends3: 181.16, ch3: 181.6 };
+/** the section opens this long before the first "Normality"; ends this long before the final chorus's first word */
+const OPEN_LEAD = 0.12;
+const END_LEAD = 0.12;
+/** the EASY CALL chip starts landing this long after the first "ends" */
+const ENDS_CHIP_AFTER = 0.02;
+/** the grade */
+const GRADE = { bloom: 0.42, bloomRadius: 0.72, halation: 0.18, vignette: 0.55, grain: 0.065, exposure: 1.05, lift: [0.001, 0.0015, 0.004] as [number, number, number], gain: [1.0, 0.98, 1.04] as [number, number, number] };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const S = 3; // ice half-size
@@ -44,19 +58,19 @@ function times(ctx: SectionCtx): Times {
   const L1 = findLine(ctx, 'break', 'Normality always ends', 0);
   const L2 = findLine(ctx, 'break', 'Normality always ends', 1);
   const L3 = findLine(ctx, 'break', '(It always ends)', 0);
-  const w1 = wordT(L1, 'normality', 173.82);
+  const w1 = wordT(L1, 'normality', FB.normality1);
   const ch3 = ctx.clock.linesIn('ch3')[0];
   return {
-    t0: w1 - 0.12,
+    t0: w1 - OPEN_LEAD,
     w1,
-    ends1: wordT(L1, 'ends', 175.08),
-    w2: wordT(L2, 'normality', 177.9),
-    always2: wordT(L2, 'always', 178.68),
-    ends2: wordT(L2, 'ends', 179.1),
-    back: wordT(L3, 'it', 179.64),
-    always3: wordT(L3, 'always', 180.13),
-    ends3: wordT(L3, 'ends', 181.16),
-    end: (ch3?.t0 ?? 181.6) - 0.12,
+    ends1: wordT(L1, 'ends', FB.ends1),
+    w2: wordT(L2, 'normality', FB.normality2),
+    always2: wordT(L2, 'always', FB.always2),
+    ends2: wordT(L2, 'ends', FB.ends2),
+    back: wordT(L3, 'it', FB.it3),
+    always3: wordT(L3, 'always', FB.always3),
+    ends3: wordT(L3, 'ends', FB.ends3),
+    end: (ch3?.t0 ?? FB.ch3) - END_LEAD,
   };
 }
 
@@ -165,14 +179,14 @@ const section: CinemaSection = {
     W.dust.mat.uniforms.uScale.value = 0.35;
     W.dust.mat.uniforms.uAmt.value = 0.25;
     const G = cin.grade;
-    G.bloom = 0.42;
-    G.bloomRadius = 0.72;
-    G.halation = 0.18;
-    G.vignette = 0.55;
-    G.grain = 0.065;
-    G.exposure = 1.05;
-    G.lift = [0.001, 0.0015, 0.004];
-    G.gain = [1.0, 0.98, 1.04];
+    G.bloom = GRADE.bloom;
+    G.bloomRadius = GRADE.bloomRadius;
+    G.halation = GRADE.halation;
+    G.vignette = GRADE.vignette;
+    G.grain = GRADE.grain;
+    G.exposure = GRADE.exposure;
+    G.lift = GRADE.lift;
+    G.gain = GRADE.gain;
   },
 
   hud(ctx, t) {
@@ -190,11 +204,11 @@ const section: CinemaSection = {
     c.globalAlpha = a;
     mono(c, 12, 500);
     c.fillStyle = HUD.dim;
-    c.fillText('NORMALITY', mx, y);
+    c.fillText(BREAK.normality.label, mx, y);
     const pct = Math.round((1 - m) * 100);
     c.fillStyle = HUD.bone;
     c.textAlign = 'right';
-    c.fillText(`${String(pct).padStart(3, ' ')} %`, mx + bw, y);
+    c.fillText(BREAK.normality.pct(String(pct).padStart(3, ' ')), mx + bw, y);
     c.textAlign = 'left';
     c.fillStyle = 'rgba(236,230,216,0.12)';
     c.fillRect(mx, y + 10, bw, 4);
@@ -206,16 +220,16 @@ const section: CinemaSection = {
       c.globalAlpha = a * la;
       mono(c, 12, 500);
       c.fillStyle = HUD.bone;
-      c.fillText('LIGHTS: ON', mx, y + 36);
+      c.fillText(BREAK.lightsOn, mx, y + 36);
     }
     c.restore();
     // a quiet survey of ordinary life, between the whispers
     const sa = seg(t, T.ends1 + 0.4, T.ends1 + 0.8) * (1 - seg(t, T.w2 - 0.3, T.w2 + 0.1));
     if (sa > 0) {
       const tags: [THREE.Vector3, string][] = [
-        [unitToWorld(-0.45, -0.42, 0.45), 'SCHOOL'],
-        [unitToWorld(0.44, -0.34, -0.46), 'FERRIS WHEEL'],
-        [unitToWorld(0.15, -0.55, 0.13), 'STREETLIGHT'],
+        [unitToWorld(-0.45, -0.42, 0.45), BREAK.tags.school],
+        [unitToWorld(0.44, -0.34, -0.46), BREAK.tags.wheel],
+        [unitToWorld(0.15, -0.55, 0.13), BREAK.tags.light],
       ];
       tags.forEach(([p, lab], k) => {
         const s = cin.project(p);
@@ -243,14 +257,14 @@ const section: CinemaSection = {
       c.globalAlpha = sa;
       mono(c, 11, 400);
       c.fillStyle = HUD.faint;
-      c.fillText('ORDINARY LIFE · FROZEN AS IT IS', mx, (P ? 140 : 80) + 36);
+      c.fillText(BREAK.survey, mx, (P ? 140 : 80) + 36);
       c.restore();
     }
     // the calls: that it ends is easy; what comes next is not
     const vx = P ? cin.W / 2 : cin.W - 74;
     const al = P ? 'center' : 'right';
-    verdict(cin, vx, P ? cin.H * 0.2 : 120, 'easy', t, T.ends1 + 0.02, { sub: 'NORMALITY: ALWAYS ENDS', align: al, scale: P ? 1.25 : 1.15, out: T.w2 - 0.3 });
-    verdict(cin, vx, P ? cin.H * 0.2 : 120, 'hard', t, T.always3, { sub: 'WHAT COMES NEXT: NOT WRITTEN', align: al, scale: P ? 1.25 : 1.15 });
+    verdict(cin, vx, P ? cin.H * 0.2 : 120, 'easy', t, T.ends1 + ENDS_CHIP_AFTER, { label: SHARED.chip.easy, sub: BREAK.endsChip, align: al, scale: P ? 1.25 : 1.15, out: T.w2 - 0.3 });
+    verdict(cin, vx, P ? cin.H * 0.2 : 120, 'hard', t, T.always3, { label: SHARED.chip.hard, sub: BREAK.nextChip, align: al, scale: P ? 1.25 : 1.15 });
   },
 
   lyrics(ctx, t): LyricLook {
