@@ -31,6 +31,10 @@ const h1 = (n: number) => {
   return x - Math.floor(x);
 };
 
+/** the typed letters' size and the pencil's (cm on the paper) */
+export const TYPE_CM = 0.62;
+export const PENCIL_CM = 0.56;
+
 /** the desk lamp's power (candela-ish at cm scale, inverse-square) */
 export const LAMP_POWER = 2100;
 
@@ -213,7 +217,7 @@ export class InkSheet {
     c.setTransform(1, 0, 0, 1, 0, 0);
     c.clearRect(0, 0, this.canvas.width, this.canvas.height);
     c.drawImage(this.form, 0, 0);
-    const size = 0.56 * TT.pxPerCm;
+    const size = TYPE_CM * TT.pxPerCm;
     c.textBaseline = 'alphabetic';
     c.textAlign = 'left';
     for (const s of S.strokes) {
@@ -267,8 +271,8 @@ export class InkSheet {
       const k = clamp01((t - q.t0) / (q.t1 - q.t0));
       if (k <= 0) continue;
       c.save();
-      const fs = 0.52 * TT.pxPerCm;
-      c.font = `italic 520 ${fs}px "Fraunces"`;
+      const fs = PENCIL_CM * TT.pxPerCm;
+      c.font = `italic 600 ${fs}px "Fraunces"`;
       const widths = q.lines.map((l) => c.measureText(l).width);
       const total = widths.reduce((a, b) => a + b, 0);
       let left = k * total;

@@ -64,11 +64,13 @@ const NOTE_ROW = [2.3, 6.3, 9.25];
 const NOTE_DUR = 0.85;
 /** the final pull-back starts this long after "continue." ends (after the red underline and the last note) */
 const REVEAL_AFTER = 0.75;
+/** the cut to the strike point leads "External" by this much */
+const MACRO_CUT_LEAD = 0.03;
 /** the opening frame on the sheet (cm; matches v2's last frame on the pinned note) */
 const SHEET_CAM = { x: 0.6, y: 24, z: 66, zP: 70 };
 /** the reading frame: distance from the paper (cm, 16:9 / 9:16), how far above the strike line it looks, aperture */
 const READ_DIST = 27;
-const READ_DIST_P = 56;
+const READ_DIST_P = 42;
 const READ_LOOK_Y = 3.4;
 const READ_AP = 0.035;
 /** the frame centres on this column of a line (the longest lines run 32 characters) */
@@ -222,12 +224,13 @@ function readCam(ctx: SectionCtx, t: number, near: number): Cam {
   const P = ctx.cin.portrait;
   const St = TT.strike;
   // the column the frame centres on: the middle of a full line, then the middle of the short red line
-  const col = lerp(READ_COL, READ_NEAR_COL, near);
+  // (portrait is narrow: it keeps whole lines in frame, so it never re-centres on the short red line)
+  const col = lerp(READ_COL, P ? READ_COL - 1 : READ_NEAR_COL, near);
   const x = carriageSmooth(S, t) - TT.paperW / 2 + TT.margin + col * TT.pitch;
-  const d = lerp(P ? READ_DIST_P : READ_DIST, P ? READ_DIST_P * 0.62 : READ_DIST * 0.5, near);
+  const d = lerp(P ? READ_DIST_P : READ_DIST, P ? READ_DIST_P * 0.97 : READ_DIST * 0.5, near);
   const lookY = St.y + lerp(READ_LOOK_Y, 1.6, near);
   const tgt = V3(x, lookY, St.z - 0.6);
-  const pos = V3(x + 0.8, lookY + d * (P ? 0.1 : 0.2), St.z + d);
+  const pos = V3(x + (P ? 0.2 : 0.8), lookY + d * (P ? 0.1 : 0.2), St.z + d);
   return { pos, tgt, fov: P ? 44 : 32, ap: lerp(READ_AP, READ_AP * 1.6, near), roll: 0, focus: V3(x, St.y + 0.6, St.z) };
 }
 
@@ -238,9 +241,17 @@ function camAt(ctx: SectionCtx, t: number): Cam {
   // B0: the sheet, as v2 left it: centred, a little over half the frame, a hair crooked
   const sx = carriageSmooth(S, t);
   const sheet: Cam = { pos: V3(sx + SHEET_CAM.x, SHEET_CAM.y, P ? SHEET_CAM.zP : SHEET_CAM.z), tgt: V3(sx, St.y + (P ? 7.5 : 9.5), St.z - 4), fov: P ? 40 : 30, ap: 0.05, roll: -0.035, focus: V3(sx, St.y + 9, St.z - 3) };
-  // B1: down to the strike point for the first word (slugs, ribbon, ink)
-  const macro: Cam = { pos: St.clone().add(V3(-2.6, 2.2, P ? 12 : 9)), tgt: St.clone().add(V3(1.8, 0.4, 0)), fov: P ? 44 : 32, ap: 0.12, roll: 0.02, focus: St.clone().add(V3(0.5, 0.3, 0)) };
-  let c = mixCam(sheet, macro, easeInOutCubic(seg(t, T.first - 0.05, T.first + 0.75)));
+  // B1: a hard cut on "External" to the strike point, held (slugs flick up through the ribbon, the word lands)
+  const mk = smooth(seg(t, T.first, T.firstEnd));
+  const macro: Cam = {
+    pos: St.clone().add(V3(lerp(-0.6, -1.0, mk), lerp(1.8, 1.5, mk), (P ? 11 : 8.6) - 0.6 * mk)),
+    tgt: St.clone().add(V3(-1.3, 0.55, 0)),
+    fov: P ? 44 : 32,
+    ap: 0.07,
+    roll: 0.015,
+    focus: St.clone().add(V3(-1.0, 0.4, 0)),
+  };
+  let c = t < T.first - MACRO_CUT_LEAD ? sheet : macro;
   // then out to the reading frame for the rest of the first thought, pushing in slowly through the break
   const push = smooth(seg(t, T.first, T.redAt));
   c = mixCam(c, readCam(ctx, t, 0.25 * push), easeInOutCubic(seg(t, T.firstEnd - 0.05, T.firstEnd + 0.6)));
