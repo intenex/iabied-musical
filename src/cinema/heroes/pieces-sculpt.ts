@@ -20,7 +20,20 @@ import * as THREE from 'three';
  */
 
 export type V3 = [number, number, number];
-export type SDF = (x: number, y: number, z: number) => number;
+/** a distance function; `bb` (optional) bounds the surface (used to skip far primitives) */
+export type SDF = ((x: number, y: number, z: number) => number) & { bb?: [V3, V3] };
+const bbox = (f: (x: number, y: number, z: number) => number, min: V3, max: V3): SDF => Object.assign(f, { bb: [min, max] as [V3, V3] });
+const INF_BB: [V3, V3] = [
+  [-1e9, -1e9, -1e9],
+  [1e9, 1e9, 1e9],
+];
+/** distance from a point to a box (0 inside): a lower bound of any SDF the box bounds */
+const boxDist = (b: [V3, V3], x: number, y: number, z: number) => {
+  const dx = Math.max(b[0][0] - x, 0, x - b[1][0]);
+  const dy = Math.max(b[0][1] - y, 0, y - b[1][1]);
+  const dz = Math.max(b[0][2] - z, 0, z - b[1][2]);
+  return Math.sqrt(dx * dx + dy * dy + dz * dz);
+};
 
 const len3 = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
 const clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
@@ -36,17 +49,19 @@ export function smax(a: number, b: number, k: number) {
 }
 
 // ------------------------------------------------------------------ primitives
-export const sphere = (c: V3, r: number): SDF => (x, y, z) => len3(x - c[0], y - c[1], z - c[2]) - r;
+export const sphere = (c: V3, r: number): SDF =>
+  bbox((x, y, z) => len3(x - c[0], y - c[1], z - c[2]) - r, [c[0] - r, c[1] - r, c[2] - r], [c[0] + r, c[1] + r, c[2] + r]);
 
 /** ellipsoid (iq's bound; good enough near the surface) */
-export const ellipsoid = (c: V3, r: V3): SDF => (x, y, z) => {
+export const ellipsoid = (c: V3, r: V3): SDF =>
+  bbox((x, y, z) => {
   const px = (x - c[0]) / r[0];
   const py = (y - c[1]) / r[1];
   const pz = (z - c[2]) / r[2];
   const k0 = Math.sqrt(px * px + py * py + pz * pz);
   const k1 = Math.sqrt((px * px) / (r[0] * r[0]) + (py * py) / (r[1] * r[1]) + (pz * pz) / (r[2] * r[2]));
   return k1 < 1e-9 ? -Math.min(r[0], r[1], r[2]) : (k0 * (k0 - 1)) / k1;
-};
+}, [c[0] - r[0], c[1] - r[1], c[2] - r[2]], [c[0] + r[0], c[1] + r[1], c[2] + r[2]]);
 
 /** round cone from a (radius r1) to b (radius r2) (iq) */
 export const cone = (a: V3, b: V3, r1: number, r2: number): SDF => {
@@ -57,7 +72,10 @@ export const cone = (a: V3, b: V3, r1: number, r2: number): SDF => {
   const rr = r1 - r2;
   const a2 = l2 - rr * rr;
   const il2 = 1 / l2;
-  return (x, y, z) => {
+  const R = Math.max(r1, r2);
+  const bmin: V3 = [Math.min(a[0], b[0]) - R, Math.min(a[1], b[1]) - R, Math.min(a[2], b[2]) - R];
+  const bmax: V3 = [Math.max(a[0], b[0]) + R, Math.max(a[1], b[1]) + R, Math.max(a[2], b[2]) + R];
+  return bbox((x, y, z) => {
     const pax = x - a[0];
     const pay = y - a[1];
     const paz = z - a[2];
@@ -73,25 +91,34 @@ export const cone = (a: V3, b: V3, r1: number, r2: number): SDF => {
     if (Math.sign(zz) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il2 - r2;
     if (Math.sign(yy) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il2 - r1;
     return (Math.sqrt(x2 * a2 * il2) + yy * rr) * il2 - r1;
-  };
+  }, bmin, bmax);
 };
 
 /** a capsule chain through points with per-point radii (smoothly joined) */
 export const chain = (pts: V3[], radii: number[], k = 0.004): SDF => {
   const segs: SDF[] = [];
   for (let i = 0; i < pts.length - 1; i++) segs.push(cone(pts[i], pts[i + 1], radii[i], radii[i + 1]));
-  return (x, y, z) => {
+  const bmin: V3 = [1e9, 1e9, 1e9];
+  const bmax: V3 = [-1e9, -1e9, -1e9];
+  for (const g of segs)
+    for (let a = 0; a < 3; a++) {
+      bmin[a] = Math.min(bmin[a], g.bb![0][a]);
+      bmax[a] = Math.max(bmax[a], g.bb![1][a]);
+    }
+  return bbox((x, y, z) => {
     let d = 1e9;
     for (const s of segs) d = smin(d, s(x, y, z), k);
     return d;
-  };
+  }, bmin, bmax);
 };
 
 /** rounded box, centre c, half extents h, corner radius r, optional rotation about Y (radians) */
 export const box = (c: V3, h: V3, r = 0, rotY = 0): SDF => {
   const cs = Math.cos(rotY);
   const sn = Math.sin(rotY);
-  return (x, y, z) => {
+  const ex = Math.abs(cs) * h[0] + Math.abs(sn) * h[2];
+  const ez = Math.abs(sn) * h[0] + Math.abs(cs) * h[2];
+  return bbox((x, y, z) => {
     let px = x - c[0];
     const py = y - c[1];
     let pz = z - c[2];
@@ -104,33 +131,44 @@ export const box = (c: V3, h: V3, r = 0, rotY = 0): SDF => {
     const qy = Math.abs(py) - h[1] + r;
     const qz = Math.abs(pz) - h[2] + r;
     return len3(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, Math.max(qy, qz)), 0) - r;
-  };
+  }, [c[0] - ex, c[1] - h[1], c[2] - ez], [c[0] + ex, c[1] + h[1], c[2] + ez]);
 };
 
 /** torus in the XZ plane (or tilted by a Y-up normal n) */
-export const torus = (c: V3, R: number, r: number): SDF => (x, y, z) => {
-  const px = x - c[0];
-  const py = y - c[1];
-  const pz = z - c[2];
-  const q = Math.sqrt(px * px + pz * pz) - R;
-  return Math.sqrt(q * q + py * py) - r;
-};
+export const torus = (c: V3, R: number, r: number): SDF =>
+  bbox((x, y, z) => {
+    const px = x - c[0];
+    const py = y - c[1];
+    const pz = z - c[2];
+    const q = Math.sqrt(px * px + pz * pz) - R;
+    return Math.sqrt(q * q + py * py) - r;
+  }, [c[0] - R - r, c[1] - r, c[2] - R - r], [c[0] + R + r, c[1] + r, c[2] + R + r]);
 
 /** a vertical cylinder (capped), rounded edge */
-export const cylinder = (c: V3, r: number, h: number, round = 0): SDF => (x, y, z) => {
-  const dx = Math.sqrt((x - c[0]) ** 2 + (z - c[2]) ** 2) - r + round;
-  const dy = Math.abs(y - c[1]) - h + round;
-  return Math.min(Math.max(dx, dy), 0) + len3(Math.max(dx, 0), Math.max(dy, 0), 0) - round;
-};
+export const cylinder = (c: V3, r: number, h: number, round = 0): SDF =>
+  bbox((x, y, z) => {
+    const dx = Math.sqrt((x - c[0]) ** 2 + (z - c[2]) ** 2) - r + round;
+    const dy = Math.abs(y - c[1]) - h + round;
+    return Math.min(Math.max(dx, dy), 0) + len3(Math.max(dx, 0), Math.max(dy, 0), 0) - round;
+  }, [c[0] - r, c[1] - h, c[2] - r], [c[0] + r, c[1] + h, c[2] + r]);
 
 /** transform a primitive: evaluate f at the point mapped by the inverse of matrix m */
 export const xform = (f: SDF, m: THREE.Matrix4): SDF => {
   const inv = m.clone().invert().elements;
-  return (x, y, z) => f(inv[0] * x + inv[4] * y + inv[8] * z + inv[12], inv[1] * x + inv[5] * y + inv[9] * z + inv[13], inv[2] * x + inv[6] * y + inv[10] * z + inv[14]);
+  const g: SDF = (x, y, z) => f(inv[0] * x + inv[4] * y + inv[8] * z + inv[12], inv[1] * x + inv[5] * y + inv[9] * z + inv[13], inv[2] * x + inv[6] * y + inv[10] * z + inv[14]);
+  if (f.bb) {
+    const b = new THREE.Box3(new THREE.Vector3(...f.bb[0]), new THREE.Vector3(...f.bb[1])).applyMatrix4(m);
+    g.bb = [b.min.toArray() as V3, b.max.toArray() as V3];
+  }
+  return g;
 };
 
-/** displace a primitive's surface (keep amplitudes small vs. the cell size x 3) */
-export const displace = (f: SDF, g: SDF): SDF => (x, y, z) => f(x, y, z) + g(x, y, z);
+/** displace a primitive's surface by g (|g| <= amp; keep it small vs. the cell size x 3) */
+export const displace = (f: SDF, g: (x: number, y: number, z: number) => number, amp = 0.01): SDF => {
+  const h: SDF = (x, y, z) => f(x, y, z) + g(x, y, z);
+  if (f.bb) h.bb = [f.bb[0].map((v) => v - amp) as V3, f.bb[1].map((v) => v + amp) as V3];
+  return h;
+};
 
 // ------------------------------------------------------------------ deterministic noise (for carving)
 const hash3 = (x: number, y: number, z: number) => {
@@ -161,6 +199,7 @@ interface Prim {
   bone: number;
   k: number;
   sub: boolean;
+  bb: [V3, V3];
 }
 
 export class Sculpt {
@@ -170,12 +209,12 @@ export class Sculpt {
   max: V3 = [-1e9, -1e9, -1e9];
   /** add a primitive (smooth union with blend radius k) belonging to `bone` */
   add(f: SDF, bone = 0, k = 0.01) {
-    this.prims.push({ f, bone, k, sub: false });
+    this.prims.push({ f, bone, k, sub: false, bb: f.bb ?? INF_BB });
     return this;
   }
   /** carve a primitive away (smooth subtraction) */
   sub(f: SDF, k = 0.004) {
-    this.prims.push({ f, bone: -1, k, sub: true });
+    this.prims.push({ f, bone: -1, k, sub: true, bb: f.bb ?? INF_BB });
     return this;
   }
   bounds(min: V3, max: V3) {
@@ -183,13 +222,51 @@ export class Sculpt {
     this.max = max;
     return this;
   }
+  private bins: Int32Array[] | null = null;
+  private binN: V3 = [1, 1, 1];
+  private binS = 0.03;
+  /** spatial bins: each lists (in order) the primitives whose box (grown by its blend) touches it */
+  private buildBins() {
+    const s = this.binS;
+    const n: V3 = [0, 1, 2].map((a) => Math.max(1, Math.ceil((this.max[a] - this.min[a]) / s) + 2)) as V3;
+    this.binN = n;
+    const lists: number[][] = Array.from({ length: n[0] * n[1] * n[2] }, () => []);
+    this.prims.forEach((p, idx) => {
+      const g = p.k + s * 0.05;
+      const lo = [0, 1, 2].map((a) => Math.max(0, Math.floor((p.bb[0][a] - g - this.min[a]) / s) + 1));
+      const hi = [0, 1, 2].map((a) => Math.min(n[a] - 1, Math.floor((p.bb[1][a] + g - this.min[a]) / s) + 1));
+      for (let k = lo[2]; k <= hi[2]; k++) for (let j = lo[1]; j <= hi[1]; j++) for (let i = lo[0]; i <= hi[0]; i++) lists[i + n[0] * (j + n[1] * k)].push(idx);
+    });
+    this.bins = lists.map((l) => Int32Array.from(l));
+  }
+  private allIdx: Int32Array | null = null;
+  /** the field; primitives whose bounding box can't change the result are skipped (exact near the surface) */
   readonly eval: SDF = (x, y, z) => {
+    if (!this.bins) {
+      this.buildBins();
+      this.allIdx = Int32Array.from(this.prims.map((_, i) => i));
+    }
+    const s = this.binS;
+    const n = this.binN;
+    const bi = Math.floor((x - this.min[0]) / s) + 1;
+    const bj = Math.floor((y - this.min[1]) / s) + 1;
+    const bk = Math.floor((z - this.min[2]) / s) + 1;
+    const L = bi >= 0 && bj >= 0 && bk >= 0 && bi < n[0] && bj < n[1] && bk < n[2] ? this.bins![bi + n[0] * (bj + n[1] * bk)] : this.allIdx!;
     let d = 1e9;
     const P = this.prims;
-    for (let i = 0; i < P.length; i++) {
-      const p = P[i];
-      const di = p.f(x, y, z);
-      d = p.sub ? smax(d, -di, p.k) : smin(d, di, p.k);
+    for (let q = 0; q < L.length; q++) {
+      const p = P[L[q]];
+      if (p.sub) {
+        if (boxDist(p.bb, x, y, z) >= p.k - d) continue;
+        d = smax(d, -p.f(x, y, z), p.k);
+      } else {
+        if (d < 1e8 && boxDist(p.bb, x, y, z) >= d + p.k) continue;
+        d = smin(d, p.f(x, y, z), p.k);
+      }
+    }
+    // empty bin: a safe positive distance (to the nearest box)
+    if (d > 1e8) {
+      for (const p of P) if (!p.sub) d = Math.min(d, boxDist(p.bb, x, y, z) + 1e-4);
     }
     return d;
   };
@@ -321,11 +398,14 @@ export function meshSculpt(S: Sculpt, cell: number, nBones = 1, opts: { aoScale?
   const P = new Float32Array(pos);
   const Nrm = new Float32Array(nv * 3);
   const e = cell * 0.35;
-  const grad = (x: number, y: number, z: number): V3 => [
-    f(x + e, y, z) - f(x - e, y, z),
-    f(x, y + e, z) - f(x, y - e, z),
-    f(x, y, z + e) - f(x, y, z - e),
-  ];
+  // tetrahedral gradient (4 taps), scaled to match central differences (2e)
+  const grad = (x: number, y: number, z: number): V3 => {
+    const a = f(x + e, y - e, z - e);
+    const b = f(x - e, y - e, z + e);
+    const c = f(x - e, y + e, z - e);
+    const d = f(x + e, y + e, z + e);
+    return [(a - b - c + d) * 0.5, (-a - b + c + d) * 0.5, (-a + b - c + d) * 0.5];
+  };
   for (let v = 0; v < nv; v++) {
     let x = P[v * 3];
     let y = P[v * 3 + 1];
@@ -401,6 +481,7 @@ export function meshSculpt(S: Sculpt, cell: number, nBones = 1, opts: { aoScale?
       const z = P[v * 3 + 2];
       for (const p of S.prims) {
         if (p.sub || p.bone < 0) continue;
+        if (boxDist(p.bb, x, y, z) >= Math.min(per[p.bone], 0.06)) continue;
         const d = p.f(x, y, z);
         if (d < per[p.bone]) per[p.bone] = d;
       }
