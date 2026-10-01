@@ -86,6 +86,8 @@ const SAG_LEAD = 0.25;
 /** the tap: the hand arrives over TAP_IN before "now", touches on the word, leaves over TAP_OUT */
 const TAP_IN = 0.42;
 const TAP_OUT = 0.5;
+/** shot H ends this close to the ape's head (m) so the wiring reads */
+const BRAIN_CLOSE = 0.14;
 /** the brain lights over this long from "brain" */
 const BRAIN_IN = 0.3;
 /** the rim light on the piece whose god is talking (0..1) */
@@ -209,10 +211,10 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
   let roll = 0;
   if (s === 'A') {
     // tiger: wide under the mask → push to the paws by "claws"; whip to the redwood; rise with its growth
-    const tw = godFrame('tiger', P ? 1.1 : 0.95, 0.16, 0.42, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
+    const tw = godFrame('tiger', P ? 1.1 : 0.95, 0.16, 0.1, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
     const tc = underMask('tiger', P, 0.6, 0.05, 0.55, P ? 46 : 32);
     const rc = underMask('redwood', P, 0.85, 0.12, 0.3, P ? 50 : 36);
-    const rg = godFrame('redwood', 1.35, 0.2, 0.25, P ? 0.86 : 0.9, P ? 0.16 : 0.12);
+    const rg = godFrame('redwood', 1.35, 0.2, 0.08, P ? 0.86 : 0.9, P ? 0.16 : 0.12);
     const whip = T.redwood - WHIP_LEAD;
     if (t < whip) {
       cam = mixCam(tw, tc, easeInOutCubic(seg(t, T.tiger + 0.15, T.claws - 0.02)));
@@ -224,13 +226,13 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
       kick = hit(t, T.height, 0.15) * 0.6;
     }
   } else if (s === 'B') {
-    const w = godFrame('scorpion', P ? 1.1 : 0.95, 0.16, -0.45, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
+    const w = godFrame('scorpion', P ? 1.1 : 0.95, 0.16, -0.1, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
     const c = underMask('scorpion', P, 0.62, 0.07, -0.6, P ? 46 : 32);
     cam = mixCam(w, c, easeInOutCubic(seg(t, T.scorpion + 0.15, T.poison - STRIKE_LEAD)));
     cam.pos.add(V(0, 0, 0).addScaledVector(sideOf('scorpion'), -0.12 * seg(t, T.poison, T.fight + 0.3)));
     kick = hit(t, T.poison, 0.12) + 0.7 * hit(t, T.fight, 0.1);
   } else if (s === 'C') {
-    const w = godFrame('whale', P ? 1.1 : 0.95, 0.17, 0.45, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
+    const w = godFrame('whale', P ? 1.1 : 0.95, 0.17, 0.1, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
     const c = underMask('whale', P, 0.95, 0.22, 0.25, P ? 54 : 40);
     const wide = underMask('whale', P, 1.6, 0.35, 0.1, P ? 62 : 50);
     if (t < T.pickup - 0.3) cam = mixCam(w, c, easeInOutCubic(seg(t, T.whale + 0.1, T.brainW)));
@@ -251,7 +253,7 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
       const pos = ape.clone().add(V(0, 0.16, 0));
       const mw = maskRest('whale').pos;
       const ms = maskRest('scorpion').pos;
-      const tgt = mw.clone().lerp(ms, 0.5).add(V(0, -0.55, 0));
+      const tgt = mw.clone().lerp(ms, P ? 0.25 : 0.5).add(V(0, -0.55, 0));
       const u = easeInOutCubic(seg(t, T.line[4] - CUT_LEAD, T.apes));
       cam = { pos: pos.clone().add(V(0, 0.05 * u, 0)), tgt: tgt.clone().add(V(0, -0.2 * u, 0)), fov: lerp(P ? 66 : 50, P ? 60 : 44, u), ap: 0.004, focus: pos.distanceTo(tgt) };
       roll = -0.03 * u;
@@ -278,8 +280,8 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     cam = mixCam(a, b, u);
     kick = 0.25 * (T.rows.map((r) => hit(t, r, 0.08)).reduce((x, y) => x + y, 0) + 2 * hit(t, T.skinny + CARD_LAND_AFTER, 0.1));
   } else if (s === 'G') {
-    const w = godFrame('smallpox', P ? 1.15 : 1.0, 0.16, -0.3, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
-    const c = godFrame('smallpox', P ? 0.95 : 0.8, 0.15, -0.25, P ? 0.82 : 0.86, P ? 0.3 : 0.26);
+    const w = godFrame('smallpox', P ? 1.15 : 1.0, 0.16, -0.08, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
+    const c = godFrame('smallpox', P ? 0.95 : 0.8, 0.15, -0.06, P ? 0.82 : 0.86, P ? 0.3 : 0.26);
     cam = mixCam(w, c, easeInOutCubic(seg(t, T.smallpox, T.die)));
     kick = 0.5 * hit(t, T.infect, 0.12);
     roll = 0.02 * Math.sin((t - T.laughing) * 9) * seg(t, T.laughing, T.laughing + 0.3);
@@ -292,7 +294,7 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     const c = ape.clone().setY(0.1);
     const a = { pos: c.clone().addScaledVector(o, -0.55).addScaledVector(sd, 0.3).setY(0.2), tgt: c.clone().setY(0.11), fov: P ? 50 : 36, ap: 0.005 };
     const b = { pos: c.clone().addScaledVector(o, -0.5).addScaledVector(sd, 0.26).setY(0.3), tgt: c.clone().setY(0.16), fov: P ? 52 : 38, ap: 0.005 };
-    const cl = { pos: head.clone().addScaledVector(o, -0.28).addScaledVector(sd, 0.12).setY(head.y + 0.03), tgt: head.clone(), fov: P ? 44 : 32, ap: 0.003 };
+    const cl = { pos: head.clone().addScaledVector(o, -BRAIN_CLOSE).addScaledVector(sd, BRAIN_CLOSE * 0.4).setY(head.y + BRAIN_CLOSE * 0.12), tgt: head.clone().add(V(0, 0.004, 0)), fov: P ? 42 : 30, ap: 0.0012 };
     if (t < T.now + 0.3) cam = mixCam(a, b, easeInOutCubic(seg(t, T.forW - TAP_IN, T.now)));
     else cam = mixCam(b, cl, easeInOutCubic(seg(t, T.now + 0.3, T.brain + 0.6)));
     kick = 0.6 * hit(t, T.now, 0.1);
@@ -329,27 +331,41 @@ function masks(t: number, s: Shot): Partial<Record<GodId, MaskPose>> {
 }
 
 // ---------------------------------------------------------------- the section
+let buildP: Promise<void> | null = null;
+async function build(ctx: SectionCtx) {
+  const gt = await getGodTable(ctx);
+  await cardsReady();
+  const cast = buildCast(ctx.group);
+  for (const k of Object.keys(cast.pieces)) cast.pieces[k as GodId].setTag(V1.tags[k] ?? null);
+  const truck = new TruckGhost();
+  const lens = new Lens();
+  const inv = V1.inventory;
+  const card = new ObjectionCard({ god: 'ape', title: inv.title, lines: [], rows: inv.rows, foot: inv.foot } as CardFront, { art: 'blank', label: '' } as CardBack);
+  const hand = new Hand('ape');
+  ctx.group.add(truck.group, lens.group, card.group, hand.group);
+  W = { gt, cast, truck, lens, card, hand };
+}
+
 const section: CinemaSection = {
   // the strike, whip and slap are fast: a shorter shutter in A–C, more samples for the lens refraction in E
   samples: (_ctx, t) => (T && shotAt(t) === 'E' ? 10 : 8),
   shutter: (_ctx, t) => (T && (shotAt(t) === 'A' || shotAt(t) === 'B') ? 0.35 : 0.5),
 
-  async setup(ctx) {
+  // setup stays light (the 30 s setup budget is shared with every other section's heavy
+  // work); the table, the pieces and the cards are built on this section's first frame
+  setup(ctx) {
     T = v1Times(ctx);
-    const gt = await getGodTable(ctx);
-    await cardsReady();
-    const cast = buildCast(ctx.group);
-    for (const k of Object.keys(cast.pieces)) cast.pieces[k as GodId].setTag(V1.tags[k] ?? null);
-    const truck = new TruckGhost();
-    const lens = new Lens();
-    const inv = V1.inventory;
-    const card = new ObjectionCard({ god: 'ape', title: inv.title, lines: [], rows: inv.rows, foot: inv.foot } as CardFront, { art: 'blank', label: '' } as CardBack);
-    const hand = new Hand('ape');
-    ctx.group.add(truck.group, lens.group, card.group, hand.group);
-    W = { gt, cast, truck, lens, card, hand };
+  },
+
+  async prepare(ctx) {
+    if (!W) {
+      buildP ??= build(ctx);
+      await buildP;
+    }
   },
 
   update(ctx, sub) {
+    if (!W) return;
     const t = sub.t;
     const cin = ctx.cin;
     const s = shotAt(t);
@@ -389,13 +405,21 @@ const section: CinemaSection = {
       const len = lerp(0.02, TRUCK_LEN, balloon) * (1 - deflate) + 0.03 * deflate;
       const o = out('whale');
       const sd = sideOf('whale');
-      // beside the whale, wheels on the table, facing the same way as the whale
-      const base = head.clone().addScaledVector(sd, -len * 0.62 * (1 - deflate)).setY(lerp(head.y, 0.02, balloon * (1 - deflate)));
+      // wheels on the table, facing the same way as the whale: beside it in landscape,
+      // looming behind it in portrait (the frame is narrow)
+      const P = cin.portrait;
+      const base = head
+        .clone()
+        .addScaledVector(sd, (P ? -0.1 : -0.62) * len * (1 - deflate))
+        .addScaledVector(o, (P ? 0.55 : 0) * len * (1 - deflate))
+        .setY(lerp(head.y, 0.02, balloon * (1 - deflate)));
       W.truck.group.position.copy(base);
-      W.truck.group.rotation.set(0, SEAT_ANGLE.whale + Math.PI / 2, 0);
+      // always side-on to the camera, so it reads as a pickup at a glance
+      const view = base.clone().sub(cin.camera.position).setY(0).normalize();
+      const right = V(-view.z, 0, view.x);
+      W.truck.group.rotation.set(0, Math.atan2(-right.z, right.x), 0);
       W.truck.group.scale.setScalar(Math.max(0.001, len));
       W.truck.set(seg(t, T.brainW + 0.2, T.brainW + 0.35) * (1 - seg(t, T.truck + TRUCK_OUT * 0.6, T.truck + TRUCK_OUT)), 0.5 + 0.5 * Math.sin(t * 40));
-      void o;
     }
     // ---- the lens (shot E): swings in between the camera and the ape, facing the lens of the camera
     W.lens.group.visible = s === 'E' && t > T.apes - 0.4;
@@ -455,6 +479,7 @@ const section: CinemaSection = {
   },
 
   hud(ctx, t) {
+    if (!W) return;
     const cin = ctx.cin;
     const P = cin.portrait;
     const s = shotAt(t);
@@ -471,6 +496,20 @@ const section: CinemaSection = {
     rows.sort((a, b) => a.at - b.at);
     const tallyA = s === 'E' && t < T.apes - POV_END_LEAD ? 0.6 : 1;
     tally(cin, t, V1.tally.title, V1.tally.sub, rows, tallyA * seg(t, T.t0 + 0.1, T.t0 + 0.4) * (1 - seg(t, T.t1 - 0.25, T.t1)), 64, P ? 150 : 86);
+    // the weapon, named on the piece as it shows (in its god's colour)
+    const weapon = (g: GodId, at: number, until: number, label: string, dx: number, dy: number, r = 16) => {
+      if (t < at - 0.05 || t > until) return;
+      const p = cin.project(W.cast.pieces[g].anchor('weapon'));
+      const a = seg(t, at - 0.05, at + 0.1) * (1 - seg(t, until - 0.2, until));
+      const col = '#' + HERALDRY[g].color.toString(16).padStart(6, '0');
+      ringCallout(cin, p.x, p.y, r, p.x + dx * (P ? 0.7 : 1), p.y + dy, label, null, a, col, P ? 1.6 : 1.45);
+    };
+    if (s === 'A') {
+      weapon('tiger', T.claws, T.redwood - WHIP_LEAD, V1.tags.tiger, 170, -150);
+      weapon('redwood', T.height + 0.25, T.line[1] - CUT_LEAD, V1.tags.redwood, 190, 60, 20);
+    }
+    if (s === 'B') weapon('scorpion', T.poison + 0.05, T.line[2] - CUT_LEAD, V1.tags.scorpion, 180, -140, 14);
+    if (s === 'C') weapon('whale', T.brainW + 0.05, T.pickup - 0.1, V1.tags.whale, 200, -170, 14);
     // shot C: the truck label and the honest correction (held into shot D)
     if ((s === 'C' || s === 'D') && t > T.pickup - 0.1 && t < T.truck + CORRECTION_HOLD) {
       const head = W.cast.pieces.whale.anchor('brain');
@@ -488,9 +527,9 @@ const section: CinemaSection = {
       const f = W.cast.pieces.bacteria.anchor('weapon');
       const p = cin.project(f);
       const a = seg(t, T.winning - 0.1, T.winning + 0.15);
-      const lx = P ? cin.W * 0.2 : cin.W * 0.16;
+      const lx = P ? cin.W * 0.62 : cin.W * 0.27;
       const ly = P ? cin.H * 0.62 : cin.H * 0.6;
-      ringCallout(cin, p.x, p.y, 18, lx + 160, ly, V1.bacteria.since, null, a, '#2FE0C8', P ? 1.5 : 1.35);
+      ringCallout(cin, p.x, p.y, 18, lx, ly, V1.bacteria.since, null, a, '#2FE0C8', P ? 1.5 : 1.35);
     }
     // shot E: the checklist beside the lens
     if (s === 'E' && t > T.apes - 0.1) {
@@ -510,7 +549,6 @@ const section: CinemaSection = {
       const a = seg(t, T.brain, T.brain + 0.15);
       ringCallout(cin, p.x, p.y, 34, P ? p.x + 60 : p.x + 220, P ? p.y - 260 : p.y - 150, V1.brain.tag, V1.brain.sub, a, HUD.blue, P ? 1.6 : 1.4);
     }
-    void HERALDRY;
   },
 
   lyrics(ctx, t): LyricLook {
@@ -522,4 +560,3 @@ const section: CinemaSection = {
   },
 };
 export default section;
-void maskRest;

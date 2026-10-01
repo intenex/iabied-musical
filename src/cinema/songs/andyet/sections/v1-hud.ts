@@ -56,6 +56,9 @@ export function tally(cin: Cinema, t: number, title: string, sub: string, rows: 
   c.fillText(sub, x + c.measureText(title).width * 1.15 + 14, y);
   c.fillStyle = HUD.faint;
   c.fillRect(x, y + 9 * k, 250 * k, 1);
+  // the second column starts after the longest name
+  mono(c, Math.round(13 * k), 500);
+  const col2 = Math.max(120 * k, Math.max(...rows.map((r) => c.measureText(r.name).width)) + 30 * k);
   rows.forEach((r, i) => {
     const a = easeOut(seg(t, r.at - 0.05, r.at + 0.2));
     if (a <= 0) return;
@@ -72,7 +75,7 @@ export function tally(cin: Cinema, t: number, title: string, sub: string, rows: 
     c.fillText(riffle(r.name, t, r.at), x + 16 * k, yy);
     mono(c, Math.round(13 * k), r.none ? 700 : 500);
     c.fillStyle = r.none ? HUD.red : r.hot > 0.05 ? col : 'rgba(236,230,216,0.5)';
-    const wx = x + 120 * k;
+    const wx = x + col2;
     const ws = riffle(r.weapon, t, r.at + 0.06);
     c.fillText(ws, wx, yy);
     if (r.none) {
@@ -97,7 +100,13 @@ export function chip(cin: Cinema, x: number, y: number, label: string, sub: stri
   mono(c, Math.round(13 * k), 600);
   const tw = c.measureText(label).width;
   const pd = 8 * k;
-  const bx = align === 'left' ? x : align === 'center' ? x - (tw + pd * 2) / 2 : x - tw - pd * 2;
+  // keep the chip (and its sub line) at least 64 units inside the frame
+  let bx = align === 'left' ? x : align === 'center' ? x - (tw + pd * 2) / 2 : x - tw - pd * 2;
+  mono(c, Math.round(11.5 * k), 400);
+  const subW = sub ? c.measureText(sub).width : 0;
+  mono(c, Math.round(13 * k), 600);
+  const boxW = Math.max(tw + pd * 2, subW + pd * 2);
+  bx = Math.max(64, Math.min(cin.W - 64 - boxW, bx));
   c.fillStyle = color;
   c.fillRect(bx, y - 11 * k, tw + pd * 2, 19 * k);
   c.fillStyle = '#05070b';
@@ -106,7 +115,7 @@ export function chip(cin: Cinema, x: number, y: number, label: string, sub: stri
     mono(c, Math.round(11.5 * k), 400);
     c.fillStyle = 'rgba(236,230,216,0.86)';
     const sw = c.measureText(sub).width;
-    const sx = align === 'left' ? bx + pd : align === 'center' ? x - sw / 2 : bx + tw + pd - sw;
+    const sx = align === 'right' ? bx + tw + pd - sw : bx + pd;
     c.fillText(sub, sx, y + 24 * k);
   }
   c.restore();

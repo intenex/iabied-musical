@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { frameMarks, HUD, mono } from '../../../hud.ts';
-import { seg, smooth, easeInOutCubic, easeOutExpo, hit, lerp, shake } from '../../../kit/anim.ts';
-import { getGodTable, attachGodTable, SEAT_ANGLE, maskRest, type GodTable, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
+import { frameMarks } from '../../../hud.ts';
+import { seg, easeInOutCubic, easeOutExpo, hit, lerp, shake } from '../../../kit/anim.ts';
+import { getGodTable, attachGodTable, SEAT_ANGLE, type GodTable, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
 import { cardsReady, ObjectionCard, WaxSeal, Hand, HAND_POSES, mixPose, slapMotion, sealMotion, CARDS_LIGHT, GODS, type CardFront, type CardBack } from '../../../heroes/cards.ts';
 import { findLine, wordT } from './v1-time.ts';
 import { buildCast, poseCast, spotOf, GODS6, type Cast } from './v1-stage.ts';
 import { PILE, PILE_ORDER, CARD_SCALE } from './pre-pile.ts';
-import { chip } from './v1-hud.ts';
+import { chip, tally, type TallyRow } from './v1-hud.ts';
 import { PRE } from '../copy.ts';
 
 /**
@@ -199,34 +199,48 @@ function masks(t: number, s: Shot): Partial<Record<GodId, MaskPose>> {
 }
 
 // ---------------------------------------------------------------- the section
+let buildP: Promise<void> | null = null;
+async function build(ctx: SectionCtx) {
+  const gt = await getGodTable(ctx);
+  await cardsReady();
+  const cast = buildCast(ctx.group);
+  const cards: ObjectionCard[] = [];
+  const seals: WaxSeal[] = [];
+  const hands: Hand[] = [];
+  for (const g of PILE_ORDER) {
+    const spec = PRE.cards[g as keyof typeof PRE.cards];
+    const card = new ObjectionCard(spec.front as CardFront, spec.back as CardBack);
+    const seal = new WaxSeal(g);
+    card.sealAnchor.add(seal.group);
+    const enamel = GODS[g].enamel;
+    const hand = new Hand('god', { tint: [0.12 + 0.75 * enamel[0], 0.12 + 0.75 * enamel[1], 0.12 + 0.75 * enamel[2]] });
+    ctx.group.add(card.group, hand.group);
+    cards.push(card);
+    seals.push(seal);
+    hands.push(hand);
+  }
+  W = { gt, cast, cards, seals, hands };
+}
+
 const section: CinemaSection = {
   samples: 8,
   shutter: 0.4,
 
-  async setup(ctx) {
+  // setup stays light (the 30 s setup budget is shared with every other section's heavy
+  // work); the table, the pieces and the cards are built on this section's first frame
+  setup(ctx) {
     T = preTimes(ctx);
-    const gt = await getGodTable(ctx);
-    await cardsReady();
-    const cast = buildCast(ctx.group);
-    const cards: ObjectionCard[] = [];
-    const seals: WaxSeal[] = [];
-    const hands: Hand[] = [];
-    for (const g of PILE_ORDER) {
-      const spec = PRE.cards[g as keyof typeof PRE.cards];
-      const card = new ObjectionCard(spec.front as CardFront, spec.back as CardBack);
-      const seal = new WaxSeal(g);
-      card.sealAnchor.add(seal.group);
-      const enamel = GODS[g].enamel;
-      const hand = new Hand('god', { tint: [0.12 + 0.75 * enamel[0], 0.12 + 0.75 * enamel[1], 0.12 + 0.75 * enamel[2]] });
-      ctx.group.add(card.group, hand.group);
-      cards.push(card);
-      seals.push(seal);
-      hands.push(hand);
+  },
+
+  async prepare(ctx) {
+    if (!W) {
+      buildP ??= build(ctx);
+      await buildP;
     }
-    W = { gt, cast, cards, seals, hands };
   },
 
   update(ctx, sub) {
+    if (!W) return;
     const t = sub.t;
     const cin = ctx.cin;
     const s = shotAt(t);
@@ -274,6 +288,7 @@ const section: CinemaSection = {
   },
 
   hud(ctx, t) {
+    if (!W) return;
     const cin = ctx.cin;
     frameMarks(cin.hud, cin.W, cin.H, 0.55);
     const s = shotAt(t);
@@ -306,21 +321,15 @@ const section: CinemaSection = {
       c.restore();
       chip(cin, x + 14, y1 + 6, PRE.redwood.ruler, null, a, '#A8C25A', cin.portrait ? 1.6 : 1.5);
     }
-    // a quiet counter of objections, top left
-    const n = T.slap.filter((x) => t >= x).length;
-    if (n > 0) {
-      const c = cin.hud;
-      const k = cin.portrait ? 1.4 : 1.3;
-      const y = cin.portrait ? 150 : 86;
-      c.save();
-      mono(c, Math.round(12 * k), 600);
-      c.fillStyle = HUD.bone;
-      c.fillText(PRE.hud.title, 64, y);
-      mono(c, Math.round(12 * k), 400);
-      c.fillStyle = HUD.dim;
-      c.fillText(PRE.hud.count(String(n), String(PILE_ORDER.length)), 64, y + 22 * k);
-      c.restore();
-    }
+    // the objections so far, top left: each god's row lands with its card and turns SEALED with its seal
+    const rows: TallyRow[] = PILE_ORDER.map((g, i) => ({
+      key: g,
+      name: PRE.hud.gods[g],
+      weapon: t >= T.seal[i] ? PRE.hud.sealed : PRE.hud.objects,
+      at: T.slap[i],
+      hot: seg(t, T.slap[i] - 0.05, T.slap[i] + 0.1) * (1 - seg(t, T.seal[i] + 0.6, T.seal[i] + 1.0)),
+    }));
+    tally(cin, t, PRE.hud.title, PRE.hud.sub, rows, 1, 64, cin.portrait ? 150 : 86);
   },
 
   lyrics(ctx, _t): LyricLook {

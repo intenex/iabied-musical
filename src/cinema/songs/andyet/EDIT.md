@@ -106,6 +106,8 @@ Files: `sections/v1.ts` (shots, cameras, masks, grade, HUD, lyric placement), `v
 - Cards rest on the track tiles (`GT.tileY`); at table height they hide under the tiles. Pile cards step up 4 mm each so overlaps never z-fight.
 - `pre-pile.ts` is imported by ch1 (ay-c) to rebuild the identical pile: change `PILE` and the chorus follows.
 - The lens is real transmission glass (MeshPhysicalMaterial): it needs something lit behind it, so it always sits between the camera and the ape.
+- `setup()` only resolves word times; the table, pieces, cards and hands are built in the first `prepare()` (`build()`), because every section's setup shares one 30 s budget and on a busy machine the shared table alone can eat it ("setup timed out"). A still at a v1/pre time therefore takes a few seconds longer on its first frame.
+- Pre-chorus HUD rows (top left) come from `PRE.hud.gods`; a row reads OBJECTS until its god's seal word, then SEALED.
 
 ## Bridge (builder E)
 

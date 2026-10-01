@@ -156,7 +156,14 @@ export const V1 = {
  */
 export const PRE = {
   /** HUD top left, from the first slap (~57.0 s): a quiet count of the objections */
-  hud: { title: 'THE OBJECTIONS', count: (n: string, of: string) => `${n} OF ${of}` },
+  /** HUD top left: a row per god as its card lands (~57.0, 59.6, 62.2, 65.6 s); its status turns to SEALED on its "(Said the …-god)" */
+  hud: {
+    title: 'THE OBJECTIONS',
+    sub: 'SIGNED IN WAX',
+    gods: { tiger: 'TIGER-GOD', scorpion: 'SCORPION-GOD', redwood: 'REDWOOD-GOD', bacteria: 'BACTERIA-GOD' } as Record<string, string>,
+    objects: 'OBJECTS',
+    sealed: 'SEALED',
+  },
   /** P3, "three hundred feet" (~63.4–64.3 s): the ruler chip up the towering redwood · src: the lyric (coast redwoods do pass 300 ft; the tallest ≈ 380 ft, outside the book) */
   redwood: { ruler: '300 FT' },
   /** in slap order; front = the taunt, back = the answer the chorus flips to (storyboard "OBJECTION CARD") */
