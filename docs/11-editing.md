@@ -1,0 +1,122 @@
+# Editing a finished video
+
+**Standing directive.** Every video is built to be edited. Small fixes will keep coming: a label, a fact, a hit that lands a frame late, a lyric that reads on the wrong colour. A future editor (human or AI) who has never seen the code must be able to find the right file, make the change, check it, and re-release in minutes.
+
+This page is the general cookbook. Each video's own map is `src/cinema/songs/<id>/EDIT.md`. It has the shot table, the exact files and constants, and worked commands with real times.
+
+| video | site id | edit map | on-screen words | score | timing |
+|---|---|---|---|---|---|
+| No. 01 Easy Call | `easy-3d` | `src/cinema/songs/easy/EDIT.md` | `src/cinema/songs/easy/copy.ts` | `src/videos/easy-call/score.ts` | `public/timing/easy-call.json` |
+| No. 03 Grown, Not Crafted | `grown-3d` | `src/cinema/songs/grown/EDIT.md` | `src/cinema/songs/grown/copy.ts` | `src/videos/grown-not-crafted/score.ts` | `public/timing/grown-not-crafted.json` |
+
+## The rules every video follows (so edits stay easy)
+
+1. **All on-screen words live in `copy.ts`.** This covers HUD labels, chips, callouts, board rows, stamps, captions and end cards. Section files import them. Lyrics are the exception: they come from the score.
+2. **Every hit is keyed to a lyric word by its text, never to a bare timestamp.** Sections look words up from the aligned timing (`findLine` / `wordT` style helpers), so a re-timed take or a corrected anchor moves every hit with it. Fallback seconds are named constants, never inline numbers.
+3. **Tweakable constants are named at the top of each section file,** with a one-line comment: lead times before a word, camera positions, grade values, samples and shutter.
+4. **Each section file starts with a comment** saying which shots it owns, what each shot shows, and which lyric lines it covers.
+5. **Facts carry their source** in a comment next to the string in `copy.ts`, usually a pointer to `docs/book/NN-*.md`.
+6. **Text drawn into canvas textures at setup** still reads its words from `copy.ts`. Remember that it only refreshes when the page reloads.
+
+## Recipes
+
+### Change a word on screen
+1. Find it in `copy.ts` (search for the visible text).
+2. Edit it. The dev server hot-reloads.
+3. Re-render the moment (below).
+4. Watch for fixed-width text. Split-flap rows and cells have fixed column widths, listed in the video's EDIT.md under Gotchas.
+
+### Fix a fact or number
+1. Check it against the song's brief, `docs/book/NN-*.md` "Facts for the screen".
+2. If it's an outside fact, verify it and add the source to the brief.
+3. Change it in `copy.ts`, and update its source comment.
+
+### Move a hit earlier or later
+Find the named lead/lag constant for that shot in the section file (the EDIT.md shot table names it) and change it. Positive values usually mean "after the word". Re-render frames a few tenths of a second either side of the word.
+
+### A lyric word is timed wrong
+Timing comes from the aligner, so never hand-edit timing JSON.
+1. Add or adjust a manual anchor in `songs/<NN-slug>/anchors.json` (see docs/06-sync.md, stage 7b). `null` keeps the model's time; `nth` picks a repeated line.
+2. Re-run the aligner: `python3 tools/align/analyze.py --song <id> --audio songs/<NN-slug>/audio/<take>.wav`
+3. Check it: `npx tsx tools/align/check-timing.ts <id>`
+4. Open the sync sheet for that stretch: `python3 tools/align/syncsheet.py --song <id> --from <s> --to <s> --bars 2 --out /tmp/x.png`
+5. Copy the new timing to `public/timing/<id>.json` if the pipeline didn't.
+
+Every hit keyed to that word moves automatically.
+
+### Change a lyric's text (a misheard or misspelled word)
+1. Edit the line in `src/videos/<id>/score.ts`.
+2. Keep the word count unless you're also re-aligning.
+3. If the sung spelling differs from the display spelling (e.g. Suno is given "led" so it sings the metal, but the screen should show "lead"), keep the display spelling in the score.
+
+### Change where or how the lyrics sit in a shot
+Each section's `lyrics(ctx, t)` returns a look: `place`, `x`, `align`, `theme` (night / paper / red / blue), `font`, `scale`, `mode: 'quiet'`. Lines take the look of the section that owns them, so a pickup into the next section already wears that section's look.
+
+### Change colour, light or camera for a shot
+Use the named constants at the top of the section file. The grade is set per shot in `update()` (`cin.grade.*`), and the camera in `cin.shot(...)`.
+
+### A fast move looks smeared or doubled
+Shorten the shutter for that shot with the section's `shutter` option (0.15–0.3 for page turns, drops and whips). Raise `samples` only if needed.
+
+## Re-render one moment (both aspects)
+
+The dev server runs at http://127.0.0.1:5178 (`npm run dev`).
+
+```bash
+npx tsx render/frames.ts --video easy-3d --at 31.42,31.6 --out /tmp/check
+```
+```bash
+npx tsx render/frames.ts --video easy-3d --at 31.42,31.6 --w 1080 --h 1920 --out /tmp/check-p
+```
+
+- Add `--sheet` for a contact sheet.
+- `frames.ts` deletes its target PNGs first, retries six times if a hot reload interrupts it, and exits non-zero if it fails. A stale image can never pass for a new one.
+
+## Re-release after an edit
+
+Releases are versioned, so the live film never breaks mid-update.
+
+1. **Final render from an isolated worktree** at the committed HEAD, so no half-finished edit leaks in:
+   ```bash
+   git worktree add --detach out/wt HEAD
+   ```
+   ```bash
+   ln -s "$PWD/node_modules" out/wt/node_modules
+   ```
+   ```bash
+   cd out/wt && npx vite build --outDir ../dist-rc --emptyOutDir
+   ```
+   ```bash
+   npx vite preview --outDir ../dist-rc --port 5180 --strictPort --host 127.0.0.1
+   ```
+   Then, from `out/wt` in another shell, render both aspects. This is the 16:9 command; repeat with `--w 1080 --h 1920` and a `_1080x1920` output name:
+   ```bash
+   npx tsx render/render.ts --video <id> --workers 2 --w 1920 --h 1080 --base http://127.0.0.1:5180 --crf 20 --maxrate 16M --audio public/audio/<song>.m4a --out ../<id>_final_1920x1080.mp4
+   ```
+2. **Phone cuts** (under 30 MB, for sending):
+   ```bash
+   bash render/phone.sh out/<id>_final_1920x1080.mp4 <highlight_start> 45
+   ```
+   Repeat for the 1080x1920 render.
+3. **HLS:** package into a NEW version folder, never overwrite a live one:
+   ```bash
+   bash render/hls.sh <landscape.mp4> <portrait.mp4> out/films-site/<slug>/r<N+1>
+   ```
+4. **Fallback MP4s** (720p, about 39 MB, two-pass 1250k) go in `public/films/<slug>-720p.mp4` and `<slug>-720x1280.mp4`.
+5. **Deploy the films:**
+   ```bash
+   npx wrangler pages deploy out/films-site --project-name iabied-films --branch main
+   ```
+   `out/films-site` must still contain every live release folder. Never pass `--force`.
+6. **Point the catalog at the new folder** (`src/content/catalog.ts`, the song's `film` URLs). Commit, then deploy the site:
+   ```bash
+   bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes
+   ```
+7. **Verify** that the master playlists return 200 and that the live site plays the new version. Then remove the worktree.
+
+## Builders: how to keep a new video editable from day one
+
+- Create `copy.ts` before the first shot, and never type a visible string into a section file.
+- Resolve every hit through the lyric-text helpers. Name every lead, lag and fallback.
+- Keep one section, or one clearly named shot group, per file, with a header comment listing shots and lyric lines.
+- Write `EDIT.md` as you go: add a shot-table row for every shot you build. The director rejects a section whose words aren't in `copy.ts` or whose shots aren't in the table.

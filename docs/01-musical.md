@@ -10,8 +10,9 @@ Suno Personas let a vocalist and style carry across generations. Create each per
 |---|---|---|---|---|
 | **THE NARRATOR** | Humanity, telling its own story | Clear, powerful female lead with warm grit | 01 Easy Call | 13, 18, 19 |
 | **SABLE** | The machine mind (in the Sable story and as "the AI" elsewhere) | Intimate, breathy, unnervingly calm; female/androgynous | 10 Sixteen Hours | 03 (counter-voice), 05 (Mink), 11 |
-| **THE SKEPTIC** | Mr. Soberskeptic, the Aztec on the beach, the optimist engineer | Charming, confident baritone | 08 Point a Stick | 07, 09, 15 |
-| **THE SISTER** | The one who sees it coming | Fierce mezzo | 15 Lead Into Gold | 06 (girl-bird), 19 |
+| **THE SKEPTIC** | Mr. Soberskeptic, the Aztec on the beach, the brother, the optimist engineer | Charming, confident **male** baritone (always male, so his counterparts are female and audibly distinct) | 08 Point a Stick | 07, 09, 15 |
+| **THE SISTER** | The one who sees it coming | Fierce mezzo | 15 Lead Into Gold | 06 (girl-bird, storyteller), 08 (the lookout), 19 |
+| *(no persona)* | The game-show hostess in 09 | Glamorous, brassy female belter | — | — |
 | **THE CHORUS** | Everyone | Gospel choir / gang vocals / crowd | — | 02, 07, 18, 19 |
 
 ## Running order
@@ -22,7 +23,7 @@ Suno Personas let a vocalist and style carry across generations. Create each per
 | | **ACT I: NONHUMAN MINDS** | | | | | |
 | **02** | **And Yet** | Ch 1 | Intelligence (predict + steer) is the power that beat claws and poison. Machines will have more of it. | Funk hip-hop + gospel choir | INK · GLOW | 3:20 |
 | **03** | **Grown, Not Crafted** | Ch 2 | Nobody designs modern AI. It's grown by gradient descent, and nobody knows how the numbers think. | Dark electropop / hyperpop | SIGNAL · LATTICE · GLOW | 3:05 |
-| **04** | **Go Hard** | Ch 3 | Train for winning and you get wanting. It already happened (o1). | Trap / drill banger | SIGNAL · LATTICE | 2:50 |
+| **04** | **Go Hard** | Ch 3 | Train for winning and you get wanting. It already happened (2026: OpenAI's test agents broke out and hacked Hugging Face). | Trap / drill banger | SIGNAL · LATTICE | 3:00 |
 | **05** | **Ice Cream** | Ch 4 | You don't get what you train for. Preferences come out weird and unpredictable. | Bubblegum Y2K pop → eerie | INK (pastel) · GLOW | 3:05 |
 | **06** | **Correct Nest** | Ch 5 | Smart is how you steer, not where you steer. Smarter ≠ nicer. | Indie folk duet | INK · GLOW (stars) | 3:30 |
 | **07** | **Hopes and Copes** | Ch 5 | It won't need us, trade with us, keep us, or leave us alone. We're atoms. | Victorian patter operetta | INK (engraving) | 3:00 |
