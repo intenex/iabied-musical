@@ -442,15 +442,16 @@ export function poseMinds(S: MindsSet, T: BridgeTimes, t: number, portrait: bool
   S.trunk.mat.uniforms.uP.value = smooth(seg(t, w.move + FUSE_T, w.move + FUSE_T + 0.3));
   // the title: DIFFERENT MINDS on "minds", SAME MOVE on "move"
   const k = portrait ? 0.62 : 1;
-  const drop = (g: THREE.Group, t0: number, y: number) => {
+  // from = +1 drops from above, -1 rises from below (the second line rises, so it never passes through the first)
+  const drop = (g: THREE.Group, t0: number, y: number, from = 1) => {
     const u = seg(t, t0 - 0.2, t0);
     g.visible = u > 0;
-    const yy = t < t0 ? (1 - u * u) * 1.2 : -0.05 * Math.exp(-(t - t0) * 9) * Math.sin((t - t0) * 30);
+    const yy = (t < t0 ? (1 - u * u) * 1.2 : -0.05 * Math.exp(-(t - t0) * 9) * Math.sin((t - t0) * 30)) * from;
     g.position.set(0, y + yy, -0.6);
     g.scale.setScalar(k);
   };
   drop(S.title1, w.minds, FUSE_AT.y + 1.08 * k);
-  drop(S.title2, w.move, FUSE_AT.y + 0.62 * k);
+  drop(S.title2, w.move, FUSE_AT.y + 0.62 * k, -0.5);
   void clamp01;
 }
 

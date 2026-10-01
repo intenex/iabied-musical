@@ -90,10 +90,10 @@ export function buildWant(font: BlockFont, parent: THREE.Group, R: Rounds): Want
   return { group, line1, line2, arrow, spot };
 }
 
-/** drop + overshoot: 0 before t0 - DROP_T, lands at t0 */
-function drop(t: number, t0: number) {
+/** drop + overshoot: 0 before t0 - DROP_T, lands at t0 (from = +1 drops from above, -1 rises from below) */
+function drop(t: number, t0: number, from = 1) {
   const u = seg(t, t0 - DROP_T, t0);
-  const y = t < t0 ? DROP_H * (1 - u * u) : -0.08 * Math.exp(-(t - t0) * 9) * Math.sin((t - t0) * 30);
+  const y = (t < t0 ? DROP_H * (1 - u * u) : -0.08 * Math.exp(-(t - t0) * 9) * Math.sin((t - t0) * 30)) * from;
   return { y, vis: t > t0 - DROP_T, sq: t < t0 ? 1 : 1 - 0.08 * hit(t, t0, 0.1) };
 }
 
@@ -110,7 +110,8 @@ export function poseWant(S: WantSet, T: V3Times, t: number, portrait: boolean, c
   const da = drop(t, w.training);
   S.arrow.visible = da.vis;
   S.arrow.position.set(0, 0.48 + da.y, 0.02);
-  const d2 = drop(t, w.want + LAG);
+  // the answer rises from below (dropping, it would pass through the first line)
+  const d2 = drop(t, w.want + LAG, -0.6);
   S.line2.visible = d2.vis;
   S.line2.position.set(0, -0.62 + d2.y, 0);
   S.line2.scale.set(1, d2.sq, 1);

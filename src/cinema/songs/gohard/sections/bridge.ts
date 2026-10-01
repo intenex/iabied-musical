@@ -159,6 +159,7 @@ function hudBoards(ctx: SectionCtx, t: number) {
 const section: CinemaSection = {
   samples: SAMPLES,
   async setup(ctx) {
+    const t0 = performance.now();
     enableShadows(ctx.cin);
     const T = bridgeTimes(ctx);
     const font = await paperFont();
@@ -168,10 +169,12 @@ const section: CinemaSection = {
     const ad = buildAdvert(font, sub, ctx.group);
     fixEnv(ctx.group, 0.3);
     W = { T, minds, boards, ad };
+    console.warn(`[gh bridge] setup ${(performance.now() - t0).toFixed(0)} ms`);
   },
   update(ctx, sub) {
     const t = sub.t;
-    const s = shotAt(W.T, t);
+    // the shot is chosen by the FRAME time: a frame's sub-frames never straddle a cut (no double exposure)
+    const s = shotAt(W.T, sub.frameT);
     const G = ctx.cin.grade;
     Object.assign(G, GRADE);
     ctx.cin.scene.background = new THREE.Color(PAL.ink);

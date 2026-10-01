@@ -53,6 +53,7 @@ const LYRIC_W = 0.9;
 const LYRIC_SCALE = 0.9;
 /** sub-frames and shutter per shot */
 const SAMPLES = 8;
+const SAMPLES_FAST = 12;
 /** the city's key light: position, target, intensity, cone */
 const CITY_KEY = { pos: new THREE.Vector3(-7.5, 6.0, 3.0), target: new THREE.Vector3(0.4, 0, -0.5), power: 24, angle: 0.55 };
 /** shot C camera: centred between the bump and the theater (weight on the bump), offset from there */
@@ -402,8 +403,10 @@ function blank(ctx: SectionCtx) {
 
 // ---------------------------------------------------------------- section
 const section: CinemaSection = {
-  samples: SAMPLES,
+  // the rewind's streaks and the raining cards get more sub-frames for smooth blur
+  samples: (_ctx, t) => (!W ? SAMPLES : shotAt(W.T, t) === 'A' || shotAt(W.T, t) === 'D' ? SAMPLES_FAST : SAMPLES),
   async setup(ctx) {
+    const t0 = performance.now();
     enableShadows(ctx.cin);
     const T = v3Times(ctx);
     const font = await paperFont();
@@ -423,6 +426,7 @@ const section: CinemaSection = {
     const queen = buildQueen(font, ctx.group, ctx.cin.renderer, T);
     fixEnv(ctx.group, 0.3);
     W = { queen, cave, want, open, stack, R, pawn, key, fill, T };
+    console.warn(`[gh v3] setup ${(performance.now() - t0).toFixed(0)} ms`);
   },
   prepare(ctx, t) {
     if (!W) return;
@@ -433,7 +437,8 @@ const section: CinemaSection = {
   },
   update(ctx, sub) {
     const t = sub.t;
-    const s = shotAt(W.T, t);
+    // the shot is chosen by the FRAME time: a frame's sub-frames never straddle a cut (no double exposure)
+    const s = shotAt(W.T, sub.frameT);
     grade(ctx);
     ctx.cin.scene.background = new THREE.Color(PAL.ink);
     W.pawn.group.visible = true;
