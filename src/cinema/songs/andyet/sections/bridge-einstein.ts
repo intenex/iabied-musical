@@ -71,11 +71,14 @@ export function bustSDF(x: number, y: number, z: number) {
   d = smin(d, ell(x, y, z, 'earL'), 0.01);
   d = smin(d, ell(x, y, z, 'earR'), 0.01);
   // the eyes: deep under the brow
-  d = smax(d, -(Math.hypot(x - 0.028, y - 0.002, z - 0.087) - 0.0145), 0.008);
-  d = smax(d, -(Math.hypot(x + 0.028, y - 0.002, z - 0.087) - 0.0145), 0.008);
+  d = smax(d, -(sdEllipsoid(x, y, z, V(0.028, 0.0, 0.088), V(0.016, 0.011, 0.012))), 0.007);
+  d = smax(d, -(sdEllipsoid(x, y, z, V(-0.028, 0.0, 0.088), V(0.016, 0.011, 0.012))), 0.007);
   // the eyes themselves, sunk in the sockets, and the bags under them
-  d = smin(d, Math.hypot(x - 0.028, y - 0.002, z - 0.076) - 0.0095, 0.003);
-  d = smin(d, Math.hypot(x + 0.028, y - 0.002, z - 0.076) - 0.0095, 0.003);
+  d = smin(d, Math.hypot(x - 0.028, y - 0.0, z - 0.074) - 0.0085, 0.003);
+  d = smin(d, Math.hypot(x + 0.028, y - 0.0, z - 0.074) - 0.0085, 0.003);
+  // heavy upper lids
+  d = smin(d, sdEllipsoid(x, y, z, V(0.028, 0.008, 0.081), V(0.014, 0.005, 0.008)), 0.004);
+  d = smin(d, sdEllipsoid(x, y, z, V(-0.028, 0.008, 0.081), V(0.014, 0.005, 0.008)), 0.004);
   d = smin(d, sdEllipsoid(x, y, z, V(0.03, -0.014, 0.08), V(0.016, 0.006, 0.01)), 0.006);
   d = smin(d, sdEllipsoid(x, y, z, V(-0.03, -0.014, 0.08), V(0.016, 0.006, 0.01)), 0.006);
   // forehead lines

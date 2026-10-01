@@ -244,7 +244,7 @@ class Bridge {
     this.moon = new THREE.DirectionalLight(0x9fb6ff, 0.25);
     this.moon.position.set(0.6, 6, 1.2);
     ctx.group.add(this.key, this.fill, this.moon, new THREE.HemisphereLight(0x223355, 0x020203, 0.12));
-    console.info(`[bridge] setup ${(performance.now() - t0).toFixed(0)} ms`);
+    console.warn(`[bridge] setup ${(performance.now() - t0).toFixed(0)} ms`);
   }
 
   shotAt(t: number): ShotId {
@@ -460,8 +460,11 @@ class Bridge {
     this.frozenHand(this.marbleHand, t, hm, true);
     // the talking one's bubble and the AI's clock: one turn of its hour, one word out
     const u = seg(t, T.talkin, T.flat + 0.2);
-    const head = this.ape.anchor('top');
-    const cam = this.s6cam(P);
+    // the bubble hangs over the talking human (from the piece's own height, not a bone anchor)
+    const head = this.ape.group.position.clone().add(V(0, this.ape.height * PIECE_SCALE + 0.02, 0));
+    const cam0 = this.s6cam(P);
+    const push = easeInOutCubic(seg(t, T.were - 0.1, T.copy));
+    const cam: Cam = { ...cam0, pos: cam0.pos.clone().lerp(cam0.tgt, 0.08 * push), focus: (cam0.focus ?? 2) * (1 - 0.08 * push) };
     const toCam = cam.pos.clone().sub(head).setY(0).normalize();
     this.statues.group.position.copy(head).add(V(0, 0.16, 0)).addScaledVector(toCam, 0.05);
     this.statues.group.rotation.y = Math.atan2(toCam.x, toCam.z);
@@ -481,7 +484,8 @@ class Bridge {
     const d = tgt.clone().sub(head).normalize();
     const side = new THREE.Vector3().crossVectors(d, V(0, 1, 0)).normalize();
     const pos = tgt.clone().addScaledVector(d, -2.15).addScaledVector(side, 0.25).add(V(0, 0.16, 0));
-    return { pos, tgt, fov: P ? 34 : 24, ap: 0.01, focus: pos.distanceTo(tgt) };
+    // a small aperture: the bubble and clock sit nearer than the statues and must stay crisp (8 lens samples ghost)
+    return { pos, tgt, fov: P ? 34 : 24, ap: 0.0035, focus: pos.distanceTo(tgt) * 0.95 };
   }
 
   // ---------------------------------------------------------------- S7: Einstein, copied on demand
@@ -519,7 +523,7 @@ class Bridge {
     const c0 = this.e7cam(P);
     const a = square2Pos(1.0);
     const dir = square2Pos(6.0).sub(a).setY(0).normalize();
-    const c1: Cam = { ...c0, pos: c0.pos.clone().addScaledVector(dir, -0.3).add(V(0, 0.1, 0)), tgt: a.clone().addScaledVector(dir, 1.4).add(V(0, 0.5, 0)), focus: 1.15 };
+    const c1: Cam = { ...c0, pos: c0.pos.clone().addScaledVector(dir, -0.3).add(V(0, 0.12, 0)), tgt: a.clone().addScaledVector(dir, 1.4).add(V(0, 0.42, 0)), fov: c0.fov + 6, focus: 1.15 };
     return mixCam(c0, c1, easeInOutCubic(seg(t, T.copy, T.bigger)));
   }
   /** S7's first vantage: low beside the first copy, looking down the line as it climbs away into the dark */
