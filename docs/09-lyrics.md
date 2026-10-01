@@ -9,7 +9,7 @@ The song runtime draws it automatically after each section's HUD, from the align
 - **Arrival:** a line arrives about 0.4 s before its first word, behind a thin light sweep, with every word dimly visible so the viewer can read ahead.
 - **The fill:** each word fills with a hot karaoke sweep over its sung duration (word `t0` → `t1`). There is a light blade at the sweep edge, a pop, and a chromatic split that converges on the onset. Sparks fly off the fill edge, and the lit part blooms through the HDR overlay (`cin.glow`), so the text glows like light in the scene.
 - **The cursor:** a Cherenkov bar glides under the word being sung.
-- **Exit:** lines leave with a rise and blur, and overlapping lines stack.
+- **Exit:** lines leave with a rise and blur. When the singer runs one line into the next, the newest line takes the anchor and the outgoing one eases up out of its way, across section changes too, so read order stays top-to-bottom. Never move a line's `place` to dodge an overlap.
 - **Backing vocals:** shown as a smaller echo.
 - **Voice defaults:**
   - Chorus and drop lines: extruded Big Shoulders caps.
