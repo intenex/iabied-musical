@@ -106,7 +106,7 @@ And let the whole world breathe
 
 [Outro]
 [Spoken Word: Female Vocal, THE NARRATOR, over stomps]
-Call your representatives. There's already a bill in Congress to ban superintelligence. Vote in the primaries. March, lawfully and loudly. Talk about it.
+Call your representatives. Vote in the primaries. March, lawfully and loudly. Talk about it.
 [Crowd]
 Shut it down.
 [End]
@@ -158,3 +158,5 @@ The anthem, the chant, the chorus and the coalition bridge stay. The song never 
 - **"(dies)".** The original deliberately left the thesis's last word unsung. A cold listener may not know the title, so the crowd now says it as a hushed echo. If you prefer the silence, delete the parenthesis; the on-screen type can still supply it.
 - **The bill.** The brief's Don'ts say no real bills; your rubric invites them for this song. The lyric names no sponsor and doesn't tell anyone to back this particular bill (it bundles extras such as a new federal department, which the bridge's "don't bundle" logic would avoid), only that a ban is already on the table. Cut the sentence if you want the outro evergreen or party-neutral.
 - **Left out on purpose:** a first draft put the 2026 OpenAI sandbox breakout in the second pre-chorus ("the warning came… and its makers paused for two weeks"), which makes "Not a pause" bite. It's cut because the event is already in No. 04, No. 13 and No. 16. If you'd rather it live here than in No. 16, the verified wording and sources are in No. 16's notes.
+
+**Director's note (2026-09-30):** the outro's line about a bill in Congress was cut. It ties the finale's call to one country's legislature and one moment, and naming a specific bill invites a partisan reading of a song that has to speak to everyone. The site's ACT page is the right place for current, specific bills, and it can be kept up to date. The verified source is kept here for that page: Ban Artificial Superintelligence Act, introduced 23 September 2026.
