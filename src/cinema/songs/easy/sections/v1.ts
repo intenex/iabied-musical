@@ -1,23 +1,119 @@
+import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
 import { Atmosphere } from '../../../atmosphere.ts';
-import { HUD, mono } from '../../../hud.ts';
+import { IceScene } from '../../../heroes/ice.ts';
+import { frameMarks } from '../../../hud.ts';
+import { seg } from '../../../kit/anim.ts';
+import { v1Times, type V1Times } from './v1-time.ts';
+import { poseIce, hudDrop, hudMelt, hudThermFrame } from './v1-ice.ts';
+import { LotterySet, poseLottery, hudLottery, plate } from './v1-lottery.ts';
+import { Molecules, heroPath, predictions, poseMolecules, hudMolecules, type HeroPath, type Prediction } from './v1-molecules.ts';
 
-/** STUB (v1): replaced by its builder. See docs/storyboard-01.md. */
-const atmo = new Atmosphere();
+/**
+ * VERSE 1 (16.30-32.41): Plate I, the ice cube; Plate II, the ticket.
+ * Storyboard: docs/storyboard-01.md. Book: the Introduction's two easy calls.
+ */
+
+interface World {
+  atmo: Atmosphere;
+  ice: IceScene;
+  mol: Molecules;
+  H: HeroPath;
+  preds: Prediction[];
+  lot: LotterySet;
+}
+let W: World;
+let T: V1Times;
+
+type Shot = 'A' | 'B' | 'D' | 'E' | 'F' | 'G' | 'H';
+function shotAt(t: number): Shot {
+  if (t < T.db[1]) return 'A';
+  if (t < T.db[3]) return 'B';
+  if (t < T.db[4]) return 'D';
+  if (t < T.db[5]) return 'E';
+  if (t < T.db[6]) return 'F';
+  if (t < T.db[7]) return 'G';
+  return 'H';
+}
 
 const section: CinemaSection = {
-  setup(ctx) {
-    ctx.group.add(atmo.mesh);
+  // the raymarched ice shots are heavy: 6 sub-frames (short shutter on the drop); swarm and drum get 12 for smooth streaks
+  samples: (ctx, t) => (!T ? 8 : t < T.db[1] || (t >= T.db[3] && t < T.db[4]) ? 6 : (t >= T.db[1] && t < T.db[3]) || (t >= T.db[6] && t < T.db[7]) ? 12 : 8),
+  async setup(ctx) {
+    T = v1Times(ctx);
+    const atmo = new Atmosphere();
+    const ice = new IceScene();
+    const mol = new Molecules(ctx.cin.lensUniforms);
+    const lot = new LotterySet();
+    ctx.group.add(atmo.mesh, ice.mesh, mol.swarm, mol.hero, lot.group);
+    const H = heroPath(T);
+    W = { atmo, ice, mol, H, preds: predictions(H, T, ctx.cin.portrait), lot };
   },
+
   update(ctx, sub) {
-    atmo.update(sub.t);
-    ctx.cin.shot({ x: 0, y: 0, z: 6 }, { x: 0, y: 0, z: 0 }, { fov: 35 });
+    const t = sub.t;
+    const cin = ctx.cin;
+    const s = shotAt(t);
+    cin.scene.background = new THREE.Color(0x05070b);
+    W.atmo.update(t);
+    W.ice.mesh.visible = s === 'A' || s === 'D';
+    W.atmo.mesh.visible = !W.ice.mesh.visible;
+    W.mol.swarm.visible = W.mol.hero.visible = s === 'B';
+    W.lot.group.visible = s === 'E' || s === 'F' || s === 'G' || s === 'H';
+    const G = cin.grade;
+    G.bloom = 0.32;
+    G.bloomRadius = 0.85;
+    G.halation = 0.3;
+    G.vignette = 0.4;
+    G.grain = 0.06;
+    G.contrast = 1.06;
+    if (s === 'A' || s === 'D') {
+      poseIce(ctx, sub, W.ice, T, s);
+      if (s === 'A') {
+        // the cut from the intro's white flap: land on white, then breathe out
+        G.flash = 0.35 * (1 - seg(t, T.t0, T.t0 + 0.25));
+        G.exposure = 1.0;
+      }
+    } else if (s === 'B') {
+      poseMolecules(ctx, sub, W.mol, W.H, T);
+      G.bloom = 0.4;
+      G.vignette = 0.5;
+    } else {
+      poseLottery(ctx, sub, W.lot, T, s);
+      W.atmo.mat.uniforms.uMurk.value = 0.4;
+    }
   },
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    mono(c, 18, 500);
-    c.fillStyle = HUD.dim;
-    c.fillText(`${ctx.id.toUpperCase()} · stub`, 60, 80);
+
+  // the drop is shot like high-speed photography: a short shutter keeps droplets crisp
+  shutter: (_ctx, t) => (T && t < T.db[1] ? 0.2 : 0.5),
+
+  hud(ctx, t) {
+    frameMarks(ctx.cin.hud, ctx.cin.W, ctx.cin.H, 0.6);
+    const s = shotAt(t);
+    if (s === 'A') hudDrop(ctx, t, T);
+    if (s === 'D') {
+      hudThermFrame(ctx, t, T);
+      hudMelt(ctx, t, T);
+    }
+    if (s === 'B') hudMolecules(ctx, t, W.H, W.preds, T);
+    if (s === 'E' || s === 'F' || s === 'G' || s === 'H') hudLottery(ctx, t, W.lot, T, s);
+    if (s === 'A') plate(ctx.cin.hud, 64, ctx.cin.portrait ? 120 : 76, 'PLATE I', 'THE ICE CUBE', seg(t, T.t0 + 0.25, T.t0 + 0.5) * (1 - seg(t, T.water - 0.2, T.water)));
+  },
+
+  lyrics(ctx, t): LyricLook {
+    // the white frame of the cut: dark ink until the frost breathes out
+    if (t < T.t0 + 0.22) return { theme: 'paper', place: 'low' };
+    const P = ctx.cin.portrait;
+    const s = shotAt(t);
+    // the ticket on the desk fills the middle: the words sit on the dark desk beside it
+    if (s === 'H') return P ? { theme: 'night', place: 0.93 } : { theme: 'night', place: 0.62, x: 0.2, width: 0.3 };
+    if (s === 'E') return P ? { theme: 'night', place: 0.9 } : { theme: 'night', place: 0.6, x: 0.2, width: 0.3 };
+    // portrait: the ticket fills the frame, so the words are printed in its ink
+    if (s === 'F') return { theme: 'paper', place: P ? 0.92 : 'low' };
+    // D: the glass and its THERMAL VIEW fill the left; the words sit on the dark right, under the instruments
+    if (s === 'D' && !P) return { theme: 'night', place: 0.8, x: 0.74, width: 0.4 };
+    return { theme: 'night', place: 'low' };
   },
 };
 export default section;

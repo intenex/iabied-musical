@@ -1,0 +1,400 @@
+import * as THREE from 'three';
+import type { SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import { NOISE } from '../../../glsl/common.glsl.ts';
+import { Ticket, Terminal, Drum, Stamp, TICKET, ROWS, rowY, STUDIO_GLSL, defaultLights, DRUM_R } from '../../../heroes/lottery.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
+import { HUD, mono } from '../../../hud.ts';
+import { verdict } from '../../../kit/verdict.ts';
+import type { V1Times } from './v1-time.ts';
+import { pf } from './v1-ice.ts';
+
+/**
+ * PLATE II: the ticket.
+ *   E  a ticket terminal prints UP: JACKPOT, then one number per sung word
+ *      ("Buy · a · ticket · for · the · lottery"), then PLAYER: YOU.
+ *   F  five numbers get circled in light, each tagged with the whim that
+ *      picked it (the book: "whatever complicated theories or whims you use");
+ *      on "wish" a star glints across the gloss.
+ *   G  the drum: 69 balls, every one printed "?", tumbling. HARD CALL on "say".
+ *   H  the ticket on the table; a rubber stamp slams WILL NOT WIN on "this".
+ *      P(JACKPOT) = 1 in 292,201,338. EASY CALL.
+ */
+
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const DRUM_AT = V3(80, 0, 0);
+const DESK_AT = V3(-80, 0, 0);
+const SLOT = V3(0, 6.42, 0.4);
+const CURL = 21;
+export const WHIMS = ['BIRTHDAY', 'LUCKY', 'A HUNCH', 'A DREAM', 'WHY NOT'];
+
+function tableMaterial() {
+  const L = defaultLights();
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uKeyDir: { value: L.keyDir.clone() },
+      uKeyCol: { value: new THREE.Vector3(L.keyCol.r, L.keyCol.g, L.keyCol.b) },
+      uRimDir: { value: L.rimDir.clone() },
+      uRimCol: { value: new THREE.Vector3(L.rimCol.r, L.rimCol.g, L.rimCol.b) },
+      uSeed: { value: 0 },
+      uCenter: { value: V3(0, 0, 0) },
+    },
+    vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `
+      uniform float uSeed; uniform vec3 uCenter;
+      varying vec3 vW;
+      ${NOISE}
+      ${STUDIO_GLSL}
+      void main(){
+        vec3 v = normalize(cameraPosition - vW);
+        vec2 d = vW.xz - uCenter.xz;
+        // black lacquer with fine engraved grain lines; a pool of key light; glossy studio reflections
+        float f = (vW.x*0.8 + vW.z*0.6) * 4.0 + vnoise(vW*0.4)*2.0;
+        float line = 1.0 - smoothstep(0.02, 0.06, abs(fract(f) - 0.5));
+        float pool = exp(-dot(d, d) / 900.0);
+        vec3 col = vec3(0.004, 0.0045, 0.006) * (0.4 + pool) + vec3(0.93, 0.89, 0.82) * 0.006 * line * pool;
+        vec3 n = normalize(vec3(0.0, 1.0, 0.0) + 0.02*(vec3(hash13(vec3(gl_FragCoord.xy, uSeed)), 0.0, hash13(vec3(gl_FragCoord.yx, uSeed + 3.0))) - 0.5));
+        float F = 0.04 + 0.96*pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 5.0);
+        col += studio(reflect(-v, n)) * F * 0.5 * (0.3 + 0.7*pool);
+        float fog = 1.0 - exp(-length(cameraPosition - vW) * 0.012);
+        col = mix(col, vec3(0.003, 0.004, 0.007), fog);
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+  });
+}
+
+export class LotterySet {
+  readonly group = new THREE.Group();
+  readonly ticket = new Ticket();
+  readonly terminal = new Terminal();
+  readonly drum = new Drum();
+  readonly stamp = new Stamp();
+  readonly table: THREE.Mesh;
+  readonly tableMat = tableMaterial();
+  constructor() {
+    this.table = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), this.tableMat);
+    this.table.rotation.x = -Math.PI / 2;
+    this.terminal.group.position.set(0, 3.0, 0);
+    this.group.add(this.table, this.ticket.mesh, this.terminal.group, this.drum.group, this.stamp.group);
+    this.drum.group.position.copy(DRUM_AT).add(V3(0, DRUM_R + 5.6, 0));
+  }
+}
+
+/** emerged length of the ticket: header, then a jerk per sung word, then PLAYER: YOU, then the rest */
+export function feedAt(t: number, T: V1Times) {
+  const px = (y: number) => (y / TICKET.py) * TICKET.l;
+  const keys: [number, number][] = [[T.db[4] + 0.02, 0], [T.db[4] + 0.2, px(ROWS.head + 34)]];
+  T.ticketWords.forEach((wt, k) => keys.push([wt - 0.03, px(ROWS.num0 + ROWS.numH * (k + 1) + 14)]));
+  keys.push([T.lotteryEnd - 0.1, px(ROWS.playerEnd + 16)]);
+  keys.push([T.db[5] + 0.5, TICKET.l + 0.05]);
+  let f = 0;
+  for (let i = 0; i < keys.length; i++) {
+    const [kt, kv] = keys[i];
+    const prev = i ? keys[i - 1][1] : 0;
+    const dur = i === keys.length - 1 ? 0.5 : 0.085;
+    if (t >= kt) f = lerp(prev, kv, easeInOutCubic(seg(t, kt, kt + dur)));
+  }
+  return f;
+}
+
+export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1Times, shot: 'E' | 'F' | 'G' | 'H') {
+  const t = sub.t;
+  const cin = ctx.cin;
+  const P = cin.portrait;
+  const tk = S.ticket;
+  S.tableMat.uniforms.uSeed.value = sub.k * 7.3 + t;
+  const feedShots = shot === 'E' || shot === 'F';
+  S.terminal.group.visible = feedShots;
+  S.drum.group.visible = shot === 'G';
+  S.stamp.group.visible = shot === 'H';
+  tk.mesh.visible = shot !== 'G';
+  let cam = V3(0, 0, 0);
+  let tgt = V3(0, 0, 0);
+  let fov = 30;
+  let aperture = 0.08;
+  let focus: number | undefined;
+  let roll = 0;
+  if (feedShots) {
+    const feed = feedAt(t, T);
+    const printing = T.ticketWords.some((w) => t > w - 0.05 && t < w + 0.12) || (t > T.db[4] && t < T.db[4] + 0.25) ? 1 : 0;
+    S.terminal.setHead(0.3 + 1.6 * printing);
+    tk.mesh.position.set(0, 0, 0);
+    tk.slot.copy(SLOT);
+    const circles = T.pickWords.map((w) => easeInOutCubic(seg(t, w - 0.02, w + 0.28)));
+    const sheenU = seg(t, T.wish - 0.05, T.wish + 0.55);
+    tk.update({
+      mode: 'feed',
+      feed,
+      curl: CURL,
+      time: t,
+      circles: shot === 'F' ? circles : [0, 0, 0, 0, 0],
+      circAmt: 1,
+      sheen: shot === 'F' && sheenU > 0 && sheenU < 1 ? lerp(-0.1, 1.1, sheenU) : -1,
+      sheenAmt: 0.5 * Math.sin(Math.PI * sheenU),
+      stamp: 0,
+    });
+    tk.mesh.updateMatrixWorld();
+    if (shot === 'E') {
+      // low and close at the slot as the header rises, then lift with the paper; a nudge per printed number
+      const u = seg(t, T.db[4], T.db[5]);
+      const e = easeInOutCubic(u);
+      const fe = Math.max(feed, 2.5);
+      const mid = tk.feedPoint(0.5, (fe * 0.5) / TICKET.l, fe, CURL);
+      const newest = tk.feedPoint(0.5, Math.max(0.02, (feed - 0.9) / TICKET.l), feed, CURL);
+      tgt = mid.clone().lerp(newest, 0.35);
+      const dist = (P ? 15 : 10.5) + fe * (P ? 1.1 : 0.85);
+      cam = tgt.clone().add(V3(lerp(-3.2, -2.2, e), lerp(-1.2, 0.4, e), dist));
+      let kick = 0;
+      for (const w of T.ticketWords) kick += hit(t, w, 0.08);
+      cam.add(shake(t, 0.015 + 0.05 * kick, 31));
+      fov = pf(P, 30, 1.45);
+      focus = cam.distanceTo(newest);
+      aperture = 0.13;
+      roll = -0.04;
+    } else {
+      // F: frontal on the column of numbers; a slow push; the glint on "wish"
+      const u = seg(t, T.db[5], T.db[6]);
+      const e = easeInOutCubic(u);
+      const cA = tk.feedPoint(0.5, rowY(0.5) / TICKET.py, TICKET.l, CURL);
+      const cB = tk.feedPoint(0.5, rowY(3.5) / TICKET.py, TICKET.l, CURL);
+      const c = cA.clone().lerp(cB, e);
+      const th = (TICKET.l - (rowY(2) / TICKET.py) * TICKET.l) / CURL;
+      const n = V3(0, -Math.sin(th), Math.cos(th));
+      const side = V3(1, 0, 0);
+      cam = c.clone().addScaledVector(n, lerp(P ? 17 : 13.5, P ? 15 : 11.5, e)).addScaledVector(side, lerp(-2.2, -1.2, e)).add(V3(0, 0.6, 0));
+      tgt = c.clone().addScaledVector(side, P ? 0 : 1.2);
+      fov = pf(P, 30, 1.45);
+      focus = cam.distanceTo(c);
+      aperture = 0.12;
+      roll = 0.03;
+      cam.add(shake(t, 0.015, 33));
+    }
+  } else if (shot === 'G') {
+    S.drum.group.position.copy(DRUM_AT).add(V3(0, DRUM_R + 5.6, 0));
+    S.drum.ballMat.uniforms.uFlash.value = 0;
+    const c = S.drum.group.position;
+    const u = seg(t, T.db[6], T.db[7]);
+    const e = easeInOutCubic(u);
+    const ang = lerp(-0.55, 0.15, e);
+    const r = lerp(P ? 62 : 46, P ? 46 : 31, e);
+    cam = c.clone().add(V3(Math.sin(ang) * r, lerp(4, 1.5, e), Math.cos(ang) * r));
+    S.drum.pose(t, 1 + 0.4 * hit(t, T.balls, 0.4), 0.55, cam.clone().sub(c));
+    tgt = c.clone().add(V3(P ? 0 : -3.5, lerp(1.0, -0.5, e), 0));
+    fov = pf(P, 32, 1.4);
+    focus = cam.distanceTo(c) - 2;
+    aperture = 0.16;
+    cam.add(shake(t, 0.03 + 0.12 * hit(t, T.say, 0.15), 35));
+  } else {
+    // H: the ticket on the desk, the stamp
+    tk.mesh.position.copy(DESK_AT).add(V3(0, 0.05, 0));
+    tk.slot.set(0, 0, 0);
+    const slam = T.this_;
+    const jolt = hit(t, slam, 0.09);
+    const stampUV = new THREE.Vector2(0.5, 0.44);
+    const stampRot = -0.13;
+    tk.update({ mode: 'flat', feed: TICKET.l, time: t, circles: [1, 1, 1, 1, 1], circAmt: lerp(0.5, 0.12, seg(t, slam - 0.02, slam + 0.1)), sheen: -1, stamp: t >= slam ? 1 : 0, stampUV, stampRot, jolt });
+    tk.mesh.updateMatrixWorld();
+    // the stamp: hovers in, rises (anticipation), slams, holds, lifts away
+    const above = V3(0, 0, 0);
+    const p0 = DESK_AT.clone().add(V3(0.0, 0.05, (0.44 - 0.5) * TICKET.l));
+    let y: number;
+    if (t < T.you2) y = lerp(26, 4.6, easeOutExpo(seg(t, T.db[7], T.tell2)));
+    else if (t < slam - 0.07) y = lerp(4.6, 6.6, easeOutExpo(seg(t, T.you2, slam - 0.1)));
+    else if (t < slam) y = lerp(6.6, 0.05, Math.pow(seg(t, slam - 0.07, slam), 2));
+    else if (t < slam + 0.16) y = 0.05 - 0.08 * Math.sin(Math.PI * seg(t, slam, slam + 0.16));
+    else y = lerp(0.05, 30, Math.pow(seg(t, slam + 0.16, slam + 0.75), 1.6));
+    above.copy(p0).add(V3(0.25 * Math.sin(t * 2.0) * (t < slam ? 1 : 0), y, 0));
+    S.stamp.group.position.copy(above);
+    S.stamp.group.rotation.set(0.04 * Math.sin(t * 1.7) * (t < slam - 0.1 ? 1 : 0), -stampRot, 0.05 * Math.sin(t * 2.3) * (t < slam - 0.1 ? 1 : 0));
+    const squash = t >= slam && t < slam + 0.16 ? 1 - 0.06 * Math.sin(Math.PI * seg(t, slam, slam + 0.16)) : 1;
+    S.stamp.group.scale.set(1, squash, 1);
+    const c = DESK_AT.clone().add(V3(0, 0, -0.6));
+    const u = seg(t, T.db[7], T.t1);
+    const e = easeInOutCubic(u);
+    cam = c.clone().add(V3(lerp(-2.2, -1.4, e), lerp(P ? 36 : 29, P ? 31 : 24.5, e), lerp(P ? 17 : 15, P ? 13 : 11.5, e)));
+    tgt = c.clone().add(V3(0, 0, -0.4));
+    // after the slam: push in on the verdict
+    const push = easeOutExpo(seg(t, slam + 0.12, slam + 1.1));
+    const imprint = DESK_AT.clone().add(V3(0, 0, (0.44 - 0.5) * TICKET.l));
+    cam.lerp(imprint.clone().add(V3(-1.0, P ? 21 : 15.5, P ? 9 : 7.5)), push * (P ? 0.55 : 0.85));
+    tgt.lerp(imprint.clone().add(V3(P ? 0 : -2.2, 0, P ? -0.6 : 0.2)), push);
+    cam.add(shake(t, 0.01 + 0.22 * jolt, 37));
+    cam.y -= 0.35 * jolt;
+    fov = pf(P, 34, 1.5);
+    focus = cam.distanceTo(c);
+    aperture = 0.14;
+  }
+  cin.shot(cam, tgt, { fov, focus, aperture, roll });
+}
+
+/** a four-point star glint (drawn into the emissive overlay so it blooms) */
+function star(c: CanvasRenderingContext2D, x: number, y: number, r: number, a: number) {
+  if (a <= 0.01) return;
+  c.save();
+  c.globalAlpha = a;
+  c.translate(x, y);
+  for (const [w, len] of [[2.4, r], [1.4, r * 0.55]] as [number, number][]) {
+    for (let k = 0; k < 4; k++) {
+      const ang = (k * Math.PI) / 2 + (len < r ? Math.PI / 4 : 0);
+      const g = c.createLinearGradient(0, 0, Math.cos(ang) * len, Math.sin(ang) * len);
+      g.addColorStop(0, 'rgba(255,255,255,1)');
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.strokeStyle = g;
+      c.lineWidth = w;
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+      c.stroke();
+    }
+  }
+  const rg = c.createRadialGradient(0, 0, 0, 0, 0, r * 0.25);
+  rg.addColorStop(0, 'rgba(255,255,255,1)');
+  rg.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = rg;
+  c.fillRect(-r * 0.25, -r * 0.25, r * 0.5, r * 0.5);
+  c.restore();
+}
+
+export function hudLottery(ctx: SectionCtx, t: number, S: LotterySet, T: V1Times, shot: 'E' | 'F' | 'G' | 'H') {
+  const cin = ctx.cin;
+  const c = cin.hud;
+  const g = cin.glow;
+  const P = cin.portrait;
+  const mx = 64;
+  if (shot === 'E' || shot === 'F') {
+    const tk = S.ticket;
+    tk.mesh.updateMatrixWorld();
+    if (shot === 'F') {
+      // whims: a tag for each circled number
+      T.pickWords.forEach((w, k) => {
+        const a = seg(t, w + 0.15, w + 0.3) * (1 - seg(t, T.db[6] - 0.2, T.db[6]));
+        if (a <= 0) return;
+        const p = cin.project(tk.feedPoint(0.82, rowY(k) / TICKET.py, TICKET.l, CURL));
+        mono(c, P ? 15 : 14, 500);
+        const lx = Math.min(p.x + (P ? 40 : 70), cin.W - 64 - c.measureText(WHIMS[k]).width - 14);
+        c.save();
+        c.globalAlpha = a;
+        c.strokeStyle = HUD.blue;
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.moveTo(p.x + 6, p.y);
+        c.lineTo(lx, p.y);
+        c.stroke();
+        mono(c, P ? 15 : 14, 500);
+        const tw = c.measureText(WHIMS[k]).width;
+        c.fillStyle = HUD.blue;
+        c.fillRect(lx, p.y - 12, tw + 14, 21);
+        c.fillStyle = '#05070b';
+        c.fillText(WHIMS[k], lx + 7, p.y + 4);
+        c.restore();
+      });
+      const ma = seg(t, T.pickWords[0], T.pickWords[0] + 0.2) * (1 - seg(t, T.db[6] - 0.2, T.db[6]));
+      c.save();
+      c.globalAlpha = ma;
+      mono(c, 12, 500);
+      c.fillStyle = HUD.dim;
+      c.fillText('NUMBER-PICKING METHOD', mx, P ? 360 : 140);
+      mono(c, 11, 400);
+      c.fillStyle = HUD.faint;
+      c.fillText('ANY · IT MAKES NO DIFFERENCE', mx, P ? 380 : 160);
+      c.restore();
+      // the wish: a star runs across the gloss
+      const su = seg(t, T.wish - 0.02, T.wish + 0.5);
+      if (su > 0 && su < 1) {
+        const ty = lerp(0.18, 0.75, easeInOutCubic(su));
+        const p = cin.project(tk.feedPoint(lerp(0.25, 0.7, su), ty, TICKET.l, CURL));
+        const a = Math.sin(Math.PI * su);
+        star(g, p.x, p.y, 120 * a + 20, a);
+        star(c, p.x, p.y, 70 * a + 10, a * 0.9);
+      }
+    }
+    // title
+    const a = seg(t, T.db[4] + 0.05, T.db[4] + 0.3) * (1 - seg(t, T.db[5] + 1.6, T.db[5] + 1.9));
+    plate(c, mx, P ? 120 : 76, 'PLATE II', 'THE TICKET', a);
+  } else if (shot === 'G') {
+    const a = seg(t, T.db[6] + 0.1, T.db[6] + 0.35);
+    c.save();
+    c.globalAlpha = a * (1 - seg(t, T.db[7] - 0.15, T.db[7]));
+    mono(c, 12, 500);
+    c.fillStyle = HUD.dim;
+    c.fillText('THE DRAW', mx, P ? 150 : 76);
+    c.font = `300 ${P ? 46 : 52}px "Martian Mono"`;
+    c.fillStyle = HUD.bone;
+    c.fillText('69 BALLS', mx - 2, P ? 205 : 132);
+    mono(c, 12, 400);
+    c.fillStyle = HUD.faint;
+    c.fillText('EACH ONE  ?', mx, P ? 232 : 160);
+    c.restore();
+    // a few balls tagged "?" in the HUD as they fly
+    S.drum.group.updateMatrixWorld();
+    const m = new THREE.Matrix4();
+    const tags = [5, 22, 47];
+    tags.forEach((i, k) => {
+      S.drum.balls.getMatrixAt(i, m);
+      const wp = V3(0, 0, 0).applyMatrix4(m).applyMatrix4(S.drum.group.matrixWorld);
+      const s = cin.project(wp);
+      const ta = a * seg(t, T.couldnt2 + k * 0.12, T.couldnt2 + k * 0.12 + 0.15) * (1 - seg(t, T.db[7] - 0.15, T.db[7]));
+      if (ta <= 0 || !s.visible) return;
+      c.save();
+      c.globalAlpha = ta;
+      c.strokeStyle = 'rgba(160,176,200,0.8)';
+      c.setLineDash([4, 3]);
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.arc(s.x, s.y, 26, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+      mono(c, 13, 500);
+      c.fillStyle = 'rgba(174,185,203,0.9)';
+      const bl = `BALL #${String((i * 37) % 69 + 1).padStart(2, '0')} · ?`;
+      c.fillText(bl, Math.min(s.x + 34, cin.W - 64 - c.measureText(bl).width), s.y - 18);
+      c.restore();
+    });
+    verdict(cin, P ? cin.W / 2 : mx + 10, P ? 330 : 240, 'hard', t, T.say, { sub: 'DRAW: UNKNOWABLE', align: P ? 'center' : 'left', scale: P ? 1.3 : 1.25, out: T.db[7] - 0.12 });
+  } else {
+    // H: the odds and the verdict
+    const slam = T.this_;
+    const a = seg(t, slam + 0.05, slam + 0.25);
+    const x = P ? cin.W / 2 : mx;
+    const al: CanvasTextAlign = P ? 'center' : 'left';
+    c.save();
+    c.globalAlpha = a;
+    c.textAlign = al;
+    mono(c, 13, 500);
+    c.fillStyle = HUD.dim;
+    c.fillText('P(JACKPOT)', x, P ? 160 : 92);
+    c.font = `300 ${P ? 50 : 58}px "Martian Mono"`;
+    c.fillStyle = HUD.bone;
+    c.fillText('1 in 292,201,338', x - (P ? 0 : 3), P ? 220 : 156);
+    mono(c, 11, 400);
+    c.fillStyle = HUD.faint;
+    c.fillText('= 0.00000034 %', x, P ? 248 : 184);
+    c.restore();
+    verdict(cin, P ? cin.W / 2 : cin.W - 74, P ? 330 : 120, 'easy', t, slam + 0.02, { sub: 'YOUR TICKET: LOSES', align: P ? 'center' : 'right', scale: P ? 1.3 : 1.25 });
+  }
+}
+
+/** the plate title, like an engraved caption under an illustration */
+export function plate(c: CanvasRenderingContext2D, x: number, y: number, num: string, title: string, a: number) {
+  if (a <= 0.01) return;
+  c.save();
+  c.globalAlpha = a;
+  mono(c, 13, 500);
+  const w = c.measureText(num).width + 16;
+  c.fillStyle = HUD.bone;
+  c.fillRect(x, y - 12, w, 20);
+  c.fillStyle = '#05070b';
+  c.fillText(num, x + 8, y + 3);
+  c.fillStyle = HUD.bone;
+  mono(c, 13, 500);
+  c.fillText(title, x + w + 12, y + 3);
+  c.strokeStyle = HUD.faint;
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(x, y + 18);
+  c.lineTo(x + w + 12 + c.measureText(title).width, y + 18);
+  c.stroke();
+  c.restore();
+}
+
+export { clamp01, smooth, easeOutBack };
