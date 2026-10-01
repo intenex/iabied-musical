@@ -24,12 +24,14 @@ export function callout(
   value: string,
   a: number,
   color = HUD.blue,
+  /** label scale (1 = 13 px; use ~1.6 for text that must read on a phone) */
+  k = 1,
 ) {
   if (a <= 0.01) return;
   c.save();
   c.globalAlpha = a;
   c.strokeStyle = color;
-  c.lineWidth = 1.2;
+  c.lineWidth = 1.2 * Math.max(1, k * 0.8);
   c.beginPath();
   c.arc(x, y, r, 0, Math.PI * 2);
   c.stroke();
@@ -48,16 +50,17 @@ export function callout(
   c.lineTo(lx, ly);
   c.lineTo(lx + (lx > x ? 24 : -24), ly);
   c.stroke();
-  mono(c, 13, 500);
+  mono(c, Math.round(13 * k), 500);
   const tw = c.measureText(label).width;
-  const bx = lx > x ? lx + 28 : lx - 28 - tw - 16;
+  const pd = 8 * k;
+  const bx = lx > x ? lx + 28 : lx - 28 - tw - pd * 2;
   c.fillStyle = color;
-  c.fillRect(bx, ly - 11, tw + 16, 19);
+  c.fillRect(bx, ly - 11 * k, tw + pd * 2, 19 * k);
   c.fillStyle = '#05070b';
-  c.fillText(label, bx + 8, ly + 3.5);
-  mono(c, 11, 400);
+  c.fillText(label, bx + pd, ly + 3.5 * k);
+  mono(c, Math.round(11 * k), 400);
   c.fillStyle = HUD.dim;
-  c.fillText(value, bx + 8, ly + 22);
+  c.fillText(value, bx + pd, ly + 22 * k);
   c.restore();
 }
 

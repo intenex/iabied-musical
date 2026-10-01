@@ -93,11 +93,12 @@ export function verdict(cin: Cinema, x: number, y: number, kind: CallKind, t: nu
     } else if (kind === 'hard') {
       // the answer won't hold still: now and then one cell re-flips in a short
       // burst (sparse enough that HARD CALL stays readable in any still)
+      // (letters only, and the landed label holds for a beat first)
       const u = t * 2.4 + i * 0.37 + seed;
       const slot = Math.floor(u);
-      if (u - slot < 0.3 && hash(slot * 5.1 + i * 2.3 + seed) > 0.8) {
+      if (t > land + 0.6 && u - slot < 0.3 && hash(slot * 5.1 + i * 2.3 + seed) > 0.8) {
         const f = Math.floor(t * 24 + i);
-        shown = FLAP[Math.floor(hash(f * 3.1 + i) * FLAP.length)];
+        shown = FLAP[Math.floor(hash(f * 3.1 + i) * 26)];
         flipping = true;
         phase = (t * 24) % 1;
       }
