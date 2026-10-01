@@ -188,3 +188,123 @@ export const BRIDGE = {
     endSub: 'MACHINES HOLD THE ADVANTAGES',
   },
 };
+
+// ===== CARDS (builder C)
+/**
+ * THE CARDS the choruses deal (heroes/cards.ts draws them). All SETUP:
+ * canvas art drawn at load (reload the page / re-run the render to see edits).
+ *   front = a god's objection (obsidian, the god's sigil and enamel)
+ *   back  = what humans did anyway (bone paper, engraved), shown when an
+ *           AND YET flips the card. ch3's backs are the machine's answers
+ *           (the engraving glows Cherenkov blue).
+ * Big lines are fitted to the card width: keep them short (≤ 12 letters).
+ * The pre-chorus cards (tiger, scorpion, redwood, bacteria) are PRE.cards
+ * (builder B); the choruses re-deal those and add the ones below.
+ * src: "ch1" = ref/book/chapters/01-humanitys-special-power.md,
+ *      "ch12" = ref/book/chapters/12-i-dont-want-to-be-alarmist.md,
+ *      "brief" = docs/book/02-and-yet.md ("Facts for the screen").
+ */
+export const CARDS = {
+  /**
+   * ch1 "No claws, no shell, no poison" (70.4–72.4): one card per sung word,
+   * each flips on its word. src: ch1, the scorpion-god's "no armor, no claws,
+   * no poison" and the redwood-god's "hard outer shell"; the answers: ch1
+   * ("we build houses for ourselves", "learn pathways through chemistry").
+   */
+  claws: {
+    front: { god: 'tiger', title: 'THE TIGER-GOD', lines: ['NO', 'CLAWS'], foot: 'OBJECTION' },
+    back: { art: 'tools', title: 'AND YET', label: 'TOOLS', sub: 'SPEARS · AXES · BLADES' },
+  },
+  shell: {
+    front: { god: 'redwood', title: 'THE REDWOOD-GOD', lines: ['NO', 'SHELL'], foot: 'OBJECTION' },
+    back: { art: 'houses', title: 'AND YET', label: 'HOUSES', sub: 'WALLS · ROOFS · ARMOR' },
+  },
+  poison: {
+    front: { god: 'scorpion', title: 'THE SCORPION-GOD', lines: ['NO', 'POISON'], foot: 'OBJECTION' },
+    back: { art: 'medicine', title: 'AND YET', label: 'MEDICINE', sub: 'CHEMISTRY · CURES' },
+  },
+  /**
+   * ch2, first AND YET (113.3): verse 1's smallpox taunt, answered.
+   * src: ch1 ("I infect them and they die" / "Your end will come quickly,
+   * Smallpox"); brief (the WHO declared smallpox eradicated in 1980; outside
+   * the book, certain). The god is artistic license (ch1 endnote 1).
+   */
+  smallpox: {
+    front: { god: 'smallpox', title: 'THE SMALLPOX-GOD', lines: ["I INFECT 'EM", 'AND THEY DIE'], foot: 'OBJECTION' },
+    back: { art: 'eradicated', title: 'AND YET', label: 'ERADICATED', sub: '1980 · BY VACCINE' },
+  },
+  /** ch2, second AND YET (116.0). src: ch1 ("They don't even have the largest brains around!" / "It's not all about size … the design") */
+  whale: {
+    front: { god: 'whale', title: 'THE WHALE-GOD', lines: ['NOT THE', 'BIGGEST', 'BRAIN'], foot: 'OBJECTION' },
+    back: { art: 'wiring', title: 'AND YET', label: "IT'S THE WIRING", sub: 'NOT THE SIZE' },
+  },
+  /**
+   * ch3: OUR cards, slapped down by human hands, flipped by the new player's
+   * blue light stamp on each "And yet" (156.8–163.3).
+   */
+  /** src: ch1 "AIs won't stay dumb forever" (the AI piece on the board grows a size on this flip) */
+  chatbot: {
+    front: { god: 'human', title: 'THE HUMANS', lines: ["IT'S JUST", 'A CHATBOT'], foot: 'OBJECTION' },
+    back: { art: 'growth', title: 'AND YET', label: "WON'T STAY\nDUMB FOREVER", sub: 'EVERY YEAR, A SIZE BIGGER' },
+  },
+  /** src: ch1 (2021 generative art drew "impossible, eldritch hands"; "Today, AIs can draw hands just fine") */
+  hands: {
+    front: { god: 'human', title: 'THE HUMANS', lines: ["CAN'T EVEN", 'DRAW HANDS'], foot: 'OBJECTION' },
+    back: { art: 'hand', title: 'AND YET', label: 'DRAWS HANDS FINE', sub: '2021: SIX FINGERS · TODAY: FIVE' },
+  },
+  /**
+   * src: ch12 ("In 2015 … hundreds of years. In 2020 … a few decades. In 2025
+   * … at least five to ten years", the skeptics' side). The book answers
+   * "decades away" only: "bubble" and "bet" are the lyric's, and no book
+   * rebuttal of them is captioned (brief, Don'ts).
+   */
+  decades: {
+    front: { god: 'human', title: 'THE HUMANS', lines: ['DECADES AWAY', 'BUBBLE', 'BET'], foot: 'OBJECTION' },
+    back: {
+      art: 'forecasts',
+      title: 'AND YET',
+      label: 'THE FORECASTS SHRINK',
+      sub: 'HOW LONG THE SKEPTICS SAID WE HAD',
+      rows: ['2015|HUNDREDS OF YEARS', '2020|A FEW DECADES', '2025|5 TO 10 YEARS'],
+    },
+  },
+  /** the stamp's die, the words on its block, and the impression it leaves (SETUP) */
+  die: 'AND YET',
+};
+
+// ===== CHORUS (builder C)
+/**
+ * CHORUS 1 · 2 · 3 (sections/chorus.ts and its ch-* helpers): HUD words.
+ * The cards' words are CARDS (above); the board's squares are TABLE (A).
+ * HUD words update live. Times are approximate (hits key to sung words).
+ */
+export const CHORUS = {
+  /** top-left slate under the film slate, per chorus */
+  chapter: { ch1: 'AND YET · WHAT HAPPENED NEXT', ch2: 'AND YET · AGAIN', ch3: 'AND YET · THE SEAT SWAP' },
+  /**
+   * ch1 73.3–80.2 · the run up the spiral track: the readout of evolution's
+   * clock (the years come from TABLE.marks). src: storyboard "EVOLUTION'S CLOCK".
+   */
+  clock: {
+    title: "EVOLUTION'S CLOCK",
+    /** n is a formatted number of years */
+    ago: (n: string) => `${n} YEARS AGO`,
+    /** the step names, in order (fire, farms, iron and cities, the Moon) */
+    steps: ['FIRE', 'FARMS', 'IRON · CITIES', 'THE MOON'],
+    /** under the readout as the steps speed up · src: ch1 "walking on the Moon before any other species mastered fire" */
+    faster: 'EACH STEP FASTER',
+    moonYear: '1969',
+  },
+  /**
+   * ch1 77.8–80.2 · the Saturn V beside the redwood. src: ch1 (the redwood-god:
+   * "your species needs to evolve metabolisms that purify rocket fuel");
+   * Saturn V height 111 m (outside the book, certain); a coast redwood's 300 ft ≈ 91 m (the lyric).
+   */
+  rocket: { redwood: { label: 'REDWOOD', value: '91 m · 300 FT' }, saturn: { label: 'SATURN V', value: '111 m · BUILT, NOT GROWN' } },
+  /** ch1 80.1 · the ape piece lands on NOW */
+  now: { label: 'NOW', sub: '2,000,000 YEARS IN A FEW MOVES' },
+  /** ch3 154.0–156.8 · the seat swap: who sits where (HUD callouts) */
+  seats: { player: 'THE NEW PLAYER', us: 'US · NOW THE GODS WHO LAUGH' },
+  /** ch3 164.5–173.8 · the held AND YET: the readout as the blue stamp descends */
+  last: { label: 'AND YET', sub: 'SAID THE NEW PLAYER' },
+};

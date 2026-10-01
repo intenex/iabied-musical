@@ -322,7 +322,7 @@ float ao(vec3 p, vec3 n){
   return clamp(1.0 - 2.2*o, 0.0, 1.0);
 }
 float engrave(float f, float lit){
-  float w = mix(0.025, 0.34, lit*lit);
+  float w = mix(0.02, 0.2, lit*lit);
   float x = abs(fract(f) - 0.5);
   float aa = fwidth(f) * 1.3;
   // fade lines to their average tone when they get too fine to resolve (no moire)
@@ -407,19 +407,21 @@ void main(){
   float ndv = clamp(dot(n, v), 0.0, 1.0);
   float F = 0.04 + 0.96*pow(1.0 - ndv, 5.0);
   vec3 R = reflect(-v, n);
-  float rimL = pow(1.0 - ndv, 3.0) * clamp(dot(n, uRimDir)*0.6 + 0.4, 0.0, 1.0);
+  float rimL = pow(1.0 - ndv, 3.0) * clamp(dot(n, uRimDir), 0.0, 1.0);
   if(mat < 1.0){
     // skin: engraved rings around the bones, bands across palm and arm
-    float f = u * 58.0 * uLines + 0.35*fbm3(p*6.0);
+    float f = u * 40.0 * uLines + 0.35*fbm3(p*6.0);
     float lit = clamp(dif*1.1, 0.0, 1.0);
     float line = engrave(f, lit);
     float half_ = smoothstep(0.03, 0.3, lit) * (1.0 - smoothstep(0.4, 0.8, lit));
     line = max(line, engrave(f*0.5 + 0.25, 0.08) * half_ * 0.35);
 #ifdef KIND_APE
-    // dark umber skin, warm bone engraving that lives in the light
-    vec3 base = vec3(0.03, 0.016, 0.01);
-    vec3 lineC = vec3(1.0, 0.8, 0.56) * 0.3;
-    col = mix(base * (0.15 + 0.85*wrap*wrap) * K * 0.55, lineC * K * (0.03 + 0.97*dif) * (0.55 + 0.45*occ), line);
+    // dark umber skin with a soft sheen; warm bone engraving that lives only in the light
+    vec3 base = vec3(0.075, 0.04, 0.024);
+    vec3 skinC = base * K * (0.04 + 0.6*dif) * (0.5 + 0.5*occ) + base * 0.02;
+    skinC += base * K * 0.5 * pow(1.0 - ndv, 3.0) * wrap;
+    vec3 lineC = vec3(1.0, 0.82, 0.58) * 0.22;
+    col = mix(skinC, lineC * K * dif * (0.55 + 0.45*occ), line * smoothstep(0.05, 0.5, dif));
 #elif defined(KIND_HUMAN)
     // pale skin, dark engraving in the shadows (the human hand reads light, like the bone paper)
     vec3 base = vec3(0.42, 0.33, 0.28);

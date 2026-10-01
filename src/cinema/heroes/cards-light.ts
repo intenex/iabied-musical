@@ -95,7 +95,7 @@ vec3 cardsEnv(vec3 d){
     vec3 kx = normalize(cross(uKeyDir, vec3(0.0, 1.0, 0.0)));
     vec3 ky = cross(kx, uKeyDir);
     vec2 uv = vec2(dot(d, kx), dot(d, ky)) / kd;
-    c += k * 0.55 * smoothstep(0.42, 0.3, length(uv * vec2(0.8, 1.2)));
+    c += k * 0.4 * smoothstep(0.26, 0.17, length(uv * vec2(0.8, 1.2)));
     c += k * 0.03 * pow(kd, 6.0);
   }
   // candle flames on a ring around the table, just above the horizon
@@ -106,7 +106,9 @@ vec3 cardsEnv(vec3 d){
   vec3 cd = normalize(vec3(cos(a0) * cos(uCandle.y), sin(uCandle.y), sin(a0) * cos(uCandle.y)));
   float fl = dot(d, cd);
   float flick = 0.85 + 0.15*sin(uLTime*7.0 + cell*3.7) * sin(uLTime*11.3 + cell*1.3);
-  c += candleCol() * (pow(max(fl, 0.0), 2200.0) * 9.0 + pow(max(fl, 0.0), 120.0) * 0.12) * flick;
+  c += candleCol() * (pow(max(fl, 0.0), 4000.0) * 7.0 + pow(max(fl, 0.0), 400.0) * 0.035) * flick;
+  // the board's warm glow from below the horizon (the map lit from within)
+  c += vec3(0.05, 0.03, 0.012) * smoothstep(0.05, -0.5, d.y) * (1.0 + uFlare);
   // the cool rim strip behind
   float rd = dot(d, uRimDir);
   if(rd > 0.0){

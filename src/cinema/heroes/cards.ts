@@ -34,10 +34,13 @@ import { loadFonts } from '../../motion/fonts.ts';
  *       'tools'|'houses'|'medicine'|'moon'|'cascade'|'eradicated'|'wiring'|
  *       'stamp'|'growth'|'hand'|'forecasts'|'inventory'|'blank'
  *     opts = { backGlow?: Cherenkov answer colour on the back (ch3 cards) }
- *   card.group                          add to your scene; set() poses it in its parent's space
+ *   card.group                          add to your scene and scale it to your world
+ *                                       (card.group.scale.setScalar(0.3)); set() moves it
  *   card.set(p: Partial<CardPose>)      call every sub-frame (pure function of time):
- *       pos, yaw, flip (0 face up → 1 back up, flips over the long edge),
- *       lift, tiltX, tiltZ, bend, scale, glow (back emission), rows (inventory
+ *       pos (where it rests, in the group's PARENT space, e.g. world metres),
+ *       offset (flight/skid offset from pos, CARD units), yaw, flip (0 face up
+ *       → 1 back up, over the long edge), lift (card units), tiltX, tiltZ,
+ *       bend, scale (relative), glow (back emission), rows (inventory
  *       rows shown, fractional = the next one fading in), dim (0..1 darken),
  *       ink / inkBack: { amount, spread, uv, rot, size, kind } the stamp's
  *       impression on the front / back ('andyet' gold ink, 'light' blue
@@ -45,11 +48,11 @@ import { loadFonts } from '../../motion/fonts.ts';
  *   card.sealAnchor                     where a wax seal sits (lower right, on the face)
  *   card.faceUp()                       true when the front is up (by flip)
  *   Motion helpers (pure, return Partial<CardPose> to merge):
- *     slapMotion(t, tLand, rest, o?)    flies in, slaps down at tLand, skids, settles
+ *     slapMotion(t, tLand, rest, o?)    flies in from o.from (card units), slaps down at tLand, skids
  *     flipMotion(t, tFlip, o?)          hop + flip over (dur 0.34 s), lands back up
  *     hoverMotion(t, amt)               a gentle float above the table
  *     jumpMotion(t, tHit, amt)          jolts when a stamp slams nearby
- *     pileSlot(i, o?)                   a messy pile position for card i
+ *     pileSlot(i, o?)                   a messy pile around o.center: { pos, offset, yaw, lift }
  *
  * ── WaxSeal ──────────────────────────────────────────────────────────────
  *   new WaxSeal(god)                    per-god colour (GODS[god].wax) and sigil relief
@@ -169,7 +172,10 @@ export interface InkState {
 }
 
 export interface CardPose {
+  /** where the card rests, in the group's PARENT space (e.g. world metres on the gods' table) */
   pos: THREE.Vector3Like;
+  /** a flight/skid offset from pos in CARD units (parent axes; scaled with the group) */
+  offset: THREE.Vector3Like;
   yaw: number;
   /** 0 face up .. 1 back up */
   flip: number;
@@ -194,6 +200,7 @@ export interface CardPose {
 
 const defaultPose = (): CardPose => ({
   pos: { x: 0, y: 0, z: 0 },
+  offset: { x: 0, y: 0, z: 0 },
   yaw: 0,
   flip: 0,
   lift: 0,
@@ -478,7 +485,10 @@ export class ObjectionCard {
     // flipping over the long edge: the card rolls about z, rising so its edge clears the table
     const roll = Math.PI * f;
     const clear = Math.abs(Math.sin(roll)) * (CARD.w / 2) + CARD.t / 2;
-    b.position.set(P.pos.x, P.pos.y + P.lift + clear * P.scale, P.pos.z);
+    // pos places the group in its PARENT's space; lift, offset and the flip's clearance are card
+    // units inside the group (so a scaled group scales the card's motion, never its position)
+    this.group.position.set(P.pos.x, P.pos.y, P.pos.z);
+    b.position.set(P.offset.x, P.offset.y + P.lift + clear * P.scale, P.offset.z);
     b.rotation.set(0, 0, 0);
     b.quaternion
       .setFromAxisAngle(new THREE.Vector3(0, 1, 0), P.yaw)
@@ -523,21 +533,23 @@ export interface Rest {
 }
 
 /**
- * A slap: the card flies in from `from` (offset from rest, default up and
- * toward the camera), slaps flat at tLand (a bend wobble, a short skid),
- * and settles. Returns pos/yaw/lift/tilt/bend.
+ * A slap: the card flies in from `from` (an offset in CARD units, default up
+ * and toward the camera), slaps flat at tLand (a bend wobble, a short skid
+ * back along the flight), and settles. Returns pos/offset/yaw/lift/tilt/bend.
  */
 export function slapMotion(t: number, tLand: number, rest: Rest, o: { from?: THREE.Vector3Like; dur?: number; spin?: number; skid?: number } = {}): Partial<CardPose> {
   const dur = o.dur ?? 0.26;
-  const from = o.from ?? { x: 0.2, y: 1.4, z: 0.9 };
+  const from = o.from ?? { x: 0.6, y: 3.2, z: 2.4 };
   const spin = o.spin ?? 0.5;
-  const skid = o.skid ?? 0.05;
-  if (t < tLand - dur) return { pos: { x: rest.pos.x + from.x, y: rest.pos.y + from.y, z: rest.pos.z + from.z }, yaw: rest.yaw + spin, lift: 0, tiltX: -0.5, tiltZ: 0, bend: 0 };
+  const skid = o.skid ?? 0.12;
+  const pos = rest.pos;
+  if (t < tLand - dur) return { pos, offset: { x: from.x, y: from.y, z: from.z }, yaw: rest.yaw + spin, lift: 0, tiltX: -0.5, tiltZ: 0, bend: 0 };
   if (t < tLand) {
     const u = seg(t, tLand - dur, tLand);
     const e = u * u;
     return {
-      pos: { x: rest.pos.x + from.x * (1 - e), y: rest.pos.y + from.y * (1 - e), z: rest.pos.z + from.z * (1 - e) },
+      pos,
+      offset: { x: from.x * (1 - e), y: from.y * (1 - e), z: from.z * (1 - e) },
       yaw: rest.yaw + spin * (1 - e),
       lift: 0,
       tiltX: -0.5 * (1 - e),
@@ -547,10 +559,12 @@ export function slapMotion(t: number, tLand: number, rest: Rest, o: { from?: THR
   }
   const a = t - tLand;
   const sk = skid * easeOut3(a / 0.12);
-  const dx = from.x === 0 && from.z === 0 ? 0 : -from.x / Math.hypot(from.x, from.z);
-  const dz = from.x === 0 && from.z === 0 ? 0 : -from.z / Math.hypot(from.x, from.z);
+  const l = Math.hypot(from.x, from.z);
+  const dx = l > 1e-6 ? -from.x / l : 0;
+  const dz = l > 1e-6 ? -from.z / l : 0;
   return {
-    pos: { x: rest.pos.x + dx * sk, y: rest.pos.y, z: rest.pos.z + dz * sk },
+    pos,
+    offset: { x: dx * sk, y: 0, z: dz * sk },
     yaw: rest.yaw,
     lift: 0,
     tiltX: 0,
@@ -593,13 +607,14 @@ export function jumpMotion(t: number, tHit: number, amt = 1): Partial<CardPose> 
   return { lift: up, tiltX: 0.08 * amt * Math.sin(a * 30) * Math.exp(-a * 8), tiltZ: 0.06 * amt * Math.cos(a * 26) * Math.exp(-a * 8) };
 }
 
-/** a messy pile: position and yaw for card i (stacked upward) */
-export function pileSlot(i: number, o: { center?: THREE.Vector3Like; spread?: number; seed?: number } = {}): Rest & { lift: number } {
+/** a messy pile around `center` (parent space): offset (card units), yaw and lift for card i (stacked upward) */
+export function pileSlot(i: number, o: { center?: THREE.Vector3Like; spread?: number; seed?: number } = {}): Rest & { offset: THREE.Vector3Like; lift: number } {
   const c = o.center ?? { x: 0, y: 0, z: 0 };
-  const s = o.spread ?? 0.18;
+  const s = o.spread ?? 0.45;
   const k = i + (o.seed ?? 0) * 13.7;
   return {
-    pos: { x: c.x + (h1(k * 1.3) - 0.5) * s * 2, y: c.y, z: c.z + (h1(k * 2.7) - 0.5) * s * 1.6 },
+    pos: { x: c.x, y: c.y, z: c.z },
+    offset: { x: (h1(k * 1.3) - 0.5) * s * 2, y: 0, z: (h1(k * 2.7) - 0.5) * s * 1.6 },
     yaw: (h1(k * 3.1) - 0.5) * 0.9,
     lift: i * CARD.t * 1.15,
   };
@@ -783,6 +798,17 @@ uniform sampler2D uMap; uniform float uUseMap; uniform float uInked; uniform flo
 varying vec3 vW; varying vec3 vN; varying vec3 vO; varying vec2 vUv;
 ${NOISE}
 ${LIGHT_GLSL}
+vec3 envRough(vec3 R, float r){
+  // a cheap glossy blur: the reflection averaged over a few nearby directions
+  vec3 t1 = normalize(cross(R, vec3(0.0, 1.0, 0.0)) + vec3(1e-4));
+  vec3 t2 = cross(R, t1);
+  vec3 c = cardsEnv(R) * 0.4;
+  c += cardsEnv(normalize(R + (t1*0.7 + t2*0.7)*r)) * 0.15;
+  c += cardsEnv(normalize(R + (-t1*0.7 + t2*0.7)*r)) * 0.15;
+  c += cardsEnv(normalize(R + (t1*0.7 - t2*0.7)*r)) * 0.15;
+  c += cardsEnv(normalize(R + (-t1*0.7 - t2*0.7)*r)) * 0.15;
+  return c;
+}
 void main(){
   vec3 n = normalize(vN);
   vec3 v = normalize(cameraPosition - vW);
@@ -790,26 +816,20 @@ void main(){
   vec3 K = keyCol();
   float ndv = clamp(dot(n, v), 0.0, 1.0);
   float dif = clamp(dot(n, uKeyDir), 0.0, 1.0);
-  // turned brass: fine lathe rings (anisotropic look) + engraving where uLines > 0
-  float ring = 0.9 + 0.1*sin(length(vO.xz) * 900.0 + vnoise(vO*30.0)*3.0);
-  vec3 R = reflect(-v, normalize(n + (vec3(vnoise(vW*40.0), vnoise(vW*40.0 + 3.1), vnoise(vW*40.0 + 7.3)) - 0.5) * uRough));
+  // brushed brass: a faint anisotropic streak in the normal, a glossy blur
+  vec3 nb = normalize(n + (vec3(vnoise(vO*vec3(4.0, 260.0, 4.0)), 0.0, vnoise(vO*vec3(4.0, 260.0, 4.0) + 5.0)) - 0.5) * 0.04);
+  vec3 R = reflect(-v, nb);
   vec3 Fc = uTint + (1.0 - uTint) * pow(1.0 - ndv, 5.0);
-  vec3 col = cardsEnv(R) * Fc * 1.7 * ring;
-  col += K * uTint * pow(clamp(dot(n, normalize(uKeyDir + v)), 0.0, 1.0), 60.0) * 1.2;
-  col += uTint * K * 0.04 * dif;
-  float L = 0.0;
-  if(uLines > 0.0){
-    float f = vO.y * uLines * 60.0;
-    L = (1.0 - smoothstep(0.08, 0.16 + fwidth(f), abs(fract(f) - 0.5))) * (1.0 - smoothstep(0.3, 0.7, fwidth(f)));
-    col *= 1.0 - 0.55*L;
-  }
+  vec3 col = envRough(R, 0.06 + uRough) * Fc * 1.25;
+  // a tight key highlight and a little diffuse body colour (old brass, not chrome)
+  col += K * uTint * pow(clamp(dot(nb, normalize(uKeyDir + v)), 0.0, 1.0), 140.0) * 0.9;
+  col += uTint * uTint * K * 0.02 * dif;
   if(uUseMap > 0.5){
-    // engraved letters: cut into the brass, dark in the cut with a bright lip
+    // engraved letters: cut into the brass (dark, matte in the cut), the face around them polished
     float m = texture2D(uMap, vUv).r;
-    col = mix(col, col * 0.12 + uTint * K * 0.02, m);
+    col = mix(col, uTint * K * 0.004 + cardsEnv(R) * 0.03, m);
   }
-  col = mix(col, vec3(0.3, 0.05, 0.02) * K * 0.2, uInked * 0.0);
-  col += uTint * uGlow * 2.0;
+  col += uTint * uGlow * 1.2;
   gl_FragColor = vec4(col * (1.0 - 0.85*uDim), 1.0);
 }`;
 
@@ -922,7 +942,7 @@ export class AndYetStamp {
     plate.position.y = 0.022;
     this.body.add(plate);
     // the block: heavy, chamfered
-    const block = new THREE.Mesh(new RoundedBoxGeometry(B.w + 0.06, 0.16, B.d + 0.06, 5, 0.03), brass(brassCol, 0.05, 1.0));
+    const block = new THREE.Mesh(new RoundedBoxGeometry(B.w + 0.06, 0.16, B.d + 0.06, 5, 0.03), brass(brassCol, 0.05, 0));
     block.position.y = 0.04 + 0.08;
     this.body.add(block);
     // the words, readable, engraved on the block's front (+Z) face
