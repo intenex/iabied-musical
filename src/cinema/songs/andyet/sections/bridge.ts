@@ -93,6 +93,8 @@ const VAULT_AT = new THREE.Vector3(0.0, 0, -2.05);
 const VAULT_GAP = 0.85;
 /** S8: the skull opens from "upgrades", rewires to "mind", the cast cracks and bursts on "breaks" */
 const OPEN_DUR = 0.32;
+/** S8: how far the skull lattice lifts (0 = the core rewires in plain sight through the skin) */
+const SKULL_OPEN = 0;
 /** S9: the sketch's easel (radius from the centre toward the new seat, sideways offset) */
 const EASEL_R = 2.2;
 const EASEL_SIDE = 0.62;
@@ -102,7 +104,7 @@ const REDRAW_DUR = 0.95;
 /** shot cuts (relative to the words that open them): a lead before the word */
 const CUT_LEAD = 0.06;
 /** the hall after chorus 2 has guttered: embers, a cold moon shaft, the board barely glowing */
-const HALL = { hall: 0.42, moonShaft: 0.3, candles: 0.1, gutter: 1, board: 0.38, apeSeat: 0 };
+const HALL = { hall: 0.42, moonShaft: 0.3, candles: 0.03, gutter: 1, board: 0.38, apeSeat: 0 };
 /** the new chair's edge light (kept low: the figure is the light) */
 const CHAIR_GLOW = 0.22;
 /** grade: cold, low, deep blacks */
@@ -154,6 +156,8 @@ class Bridge {
   now = TRACK[SQ.now].p.clone().setY(0);
   /** per-frame state the HUD reads (from the frame's centre sub-frame) */
   hudState = { shot: 's1' as ShotId };
+  /** the output frame's time (cut decisions use it; motion uses the sub-frame time) */
+  ft = 0;
 
   async setup(ctx: SectionCtx) {
     const t0 = performance.now();
@@ -164,6 +168,7 @@ class Bridge {
     this.lp.group.scale.setScalar(PLAYER_SCALE);
     ctx.group.add(this.lp.group);
     this.ai = new Piece('ai');
+    this.ai.setTag(BRIDGE.pieceTag);
     this.ape = new Piece('ape');
     for (const p of [this.ai, this.ape]) {
       p.group.scale.setScalar(PIECE_SCALE);
@@ -266,6 +271,8 @@ class Bridge {
       // the chair's edge light flares while it slides in from the dark, then settles low
       newChairGlow: chair * CHAIR_GLOW + 0.5 * Math.sin(Math.PI * Math.min(1, chair)),
       plates: { new: smooth(seg(t, T.ai, T.ai + 0.6)) },
+      smoke: 1 - 0.7 * seg(t, T.start, T.no1),
+      boardCold: 0.35 + 0.65 * smooth(seg(t, T.chair, T.ai)),
       track2: 0.12 * seg(t, T.ai, T.ai + 0.8),
       lights: [{ pos: head, color: new THREE.Color(0.25, 0.45, 1.0), power: 2.0 * smooth(seg(t, T.chair, T.chair + GROW_DUR)), range: 7 }],
       shadows: [
@@ -341,7 +348,7 @@ class Bridge {
     const a: Cam = { pos: this.now.clone().addScaledVector(toSeat, -0.9).addScaledVector(side, 0.3).add(V(0, 0.42, 0)), tgt: look.clone().add(V(0, -0.15, 0)), fov: P ? 50 : 32, ap: 0.02 };
     const b: Cam = { pos: this.now.clone().addScaledVector(toSeat, -0.2).addScaledVector(side, 0.15).add(V(0, 0.55, 0)), tgt: look.clone().add(V(0, 0.05, 0)), fov: P ? 48 : 30, ap: 0.025 };
     let cam = mixCam(a, b, easeInOutCubic(seg(t, T.start, T.andPiece)));
-    if (t >= T.andPiece - CUT_LEAD) {
+    if (this.ft >= T.andPiece - CUT_LEAD) {
       // the placing: low beside NOW, the arm of light comes at us down the board
       const c: Cam = { pos: land.clone().addScaledVector(toSeat, -0.95).addScaledVector(side, -0.42).add(V(0, 0.26, 0)), tgt: land.clone().addScaledVector(toSeat, 0.5).add(V(0, 0.3, 0)), fov: P ? 54 : 38, ap: 0.012 };
       const focusOn = lerp(1.6, 0.98, smooth(seg(t, T.piece, T.ai)));
@@ -531,15 +538,15 @@ class Bridge {
     this.vault.update(t, T.bigger, 1);
     const brain = this.vault.brain.getWorldPosition(new THREE.Vector3());
     // the brain sharp in the foreground (left of centre), the racks rising behind it to the far side
-    const c0: Cam = { pos: brain.clone().add(V(-0.14, 0.16, P ? -0.85 : -0.6)), tgt: brain.clone().add(V(0.12, 0.1, 0.6)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 0.86 : 0.62 };
-    const c1: Cam = { pos: brain.clone().add(V(-0.18, 0.22, P ? -1.1 : -0.8)), tgt: brain.clone().add(V(0.2, 0.24, 1.4)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 1.1 : 0.82 };
+    const c0: Cam = { pos: brain.clone().add(V(-0.16, 0.2, P ? -0.9 : -0.62)), tgt: brain.clone().add(V(0.1, 0.02, 0.5)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 0.92 : 0.66 };
+    const c1: Cam = { pos: brain.clone().add(V(-0.2, 0.28, P ? -1.15 : -0.84)), tgt: brain.clone().add(V(0.18, 0.12, 1.2)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 1.15 : 0.86 };
     return mixCam(c0, c1, easeInOutCubic(seg(t, T.bigger - 0.1, T.upgrades)));
   }
 
   s8b(ctx: SectionCtx, t: number): Cam {
     const T = this.T;
     const P = ctx.cin.portrait;
-    const open = smooth(seg(t, T.upgrades, T.upgrades + OPEN_DUR)) * (1 - smooth(seg(t, T.breaks + 0.15, T.mold + 0.3)));
+    const open = SKULL_OPEN * smooth(seg(t, T.upgrades, T.upgrades + OPEN_DUR)) * (1 - smooth(seg(t, T.breaks + 0.15, T.mold + 0.3)));
     const rewire = smooth(seg(t, T.upgrades + 0.15, T.mindW + 0.2));
     const crack = smooth(seg(t, T.own, T.breaks));
     const brk = t - T.breaks;
@@ -550,7 +557,7 @@ class Bridge {
     const seat = seatSurface('new').pos;
     const toC = seat.clone().setY(0).normalize().multiplyScalar(-1);
     const side = new THREE.Vector3().crossVectors(toC, V(0, 1, 0)).normalize();
-    const c0: Cam = { pos: head.clone().addScaledVector(toC, P ? 2.2 : 1.65).addScaledVector(side, 0.55).add(V(0, 0.12, 0)), tgt: head.clone().add(V(0, -0.2, 0)), fov: P ? 44 : 30, ap: 0.01 };
+    const c0: Cam = { pos: head.clone().addScaledVector(toC, P ? 2.4 : 1.8).addScaledVector(side, 0.5).add(V(0, 0.05, 0)), tgt: head.clone().add(V(0, -0.3, 0)), fov: P ? 44 : 30, ap: 0.01 };
     const c1: Cam = { pos: head.clone().addScaledVector(toC, P ? 3.6 : 2.9).addScaledVector(side, 0.85).add(V(0, 0.25, 0)), tgt: head.clone().add(V(0, -0.5, 0)), fov: P ? 46 : 32, ap: 0.01 };
     return mixCam(c0, c1, easeInOutCubic(seg(t, T.breaks - 0.1, T.mold + 0.5)));
   }
@@ -589,8 +596,8 @@ class Bridge {
     const mpos = signW.clone().addScaledVector(E.toSeat, 1.1).addScaledVector(E.side, -0.35).add(V(0, 0.45, 0));
     const cM: Cam = { pos: mpos, tgt: far.clone().add(V(0, -0.35, 0)), fov: P ? 50 : 38, ap: 0.006, focus: mpos.distanceTo(far) * 0.8 };
     let cam = c0;
-    if (t > T.laughed - CUT_LEAD && t < T.felt - CUT_LEAD) cam = mixCam(cM, { ...cM, pos: cM.pos.clone().addScaledVector(away, 0.2), fov: cM.fov - 3 }, smooth(seg(t, T.laughed, T.felt)));
-    else if (t >= T.felt - CUT_LEAD) cam = mixCam({ ...c0, pos: c0.pos.clone().addScaledVector(away, 0.25), fov: c0.fov + 4 }, { ...c0, pos: c0.pos.clone().addScaledVector(away, 0.12).add(V(0, 0.02, 0)) }, easeInOutCubic(seg(t, T.felt, T.dumb)));
+    if (this.ft > T.laughed - CUT_LEAD && this.ft < T.felt - CUT_LEAD) cam = mixCam(cM, { ...cM, pos: cM.pos.clone().addScaledVector(away, 0.2), fov: cM.fov - 3 }, smooth(seg(t, T.laughed, T.felt)));
+    else if (this.ft >= T.felt - CUT_LEAD) cam = mixCam({ ...c0, pos: c0.pos.clone().addScaledVector(away, 0.25), fov: c0.fov + 4 }, { ...c0, pos: c0.pos.clone().addScaledVector(away, 0.12).add(V(0, 0.02, 0)) }, easeInOutCubic(seg(t, T.felt, T.dumb)));
     return cam;
   }
 
@@ -609,7 +616,9 @@ class Bridge {
     const t = sub.t;
     const T = this.T;
     attachGodTable(this.gt, ctx);
-    const shot = this.shotAt(t);
+    // cuts are decided on the frame's time, so no frame's shutter straddles a cut (no double images)
+    this.ft = sub.frameT;
+    const shot = this.shotAt(sub.frameT);
     if (sub.k === Math.floor(sub.n / 2)) this.hudState.shot = shot;
     // the table first (it seats the player), then the shot poses everything
     this.table(t, {
@@ -668,6 +677,28 @@ class Bridge {
     const shot = this.shotAt(t);
     const P = cin.portrait;
     const k = P ? 1.5 : 1.25;
+    if (shot === 's1') {
+      const a = smooth(seg(t, T.up, T.up + 0.3)) * (1 - smooth(seg(t, T.andPiece - 0.25, T.andPiece - CUT_LEAD)));
+      if (a > 0.01) {
+        const h = cin.project(this.lp.head());
+        const B2 = BRIDGE.player;
+        callout(c, h.x, h.y, 70 * k, h.x + (P ? 150 : 230) * k, h.y - 110 * k, B2.label, B2.value, a, HUD.blue, k * 1.55);
+      }
+    }
+    if (shot === 's8b') {
+      const M = BRIDGE.memory;
+      const a = smooth(seg(t, T.upgrades + 0.1, T.upgrades + 0.35)) * (1 - smooth(seg(t, T.breaks - 0.15, T.breaks)));
+      if (a > 0.01) {
+        const h = cin.project(this.lp.head());
+        callout(c, h.x, h.y, 64 * k, h.x + (P ? 140 : 260) * k, h.y - 120 * k, M.edit, M.editValue, a, HUD.blue, k * 1.3);
+      }
+      const b = smooth(seg(t, T.own - 0.1, T.own + 0.15)) * (1 - smooth(seg(t, T.breaks + 0.05, T.breaks + 0.25)));
+      if (b > 0.01) {
+        const chest = this.lp.group.localToWorld(new THREE.Vector3(0.12, 0.38, 0.12));
+        const m = cin.project(chest);
+        callout(c, m.x, m.y, 40 * k, m.x - (P ? 150 : 260) * k, m.y + 70 * k, M.mold, M.moldValue, b, HUD.bone, k * 1.3);
+      }
+    }
     if (shot === 's7') {
       // the counter and the caption, top left
       const E = BRIDGE.einstein;
@@ -713,6 +744,7 @@ class Bridge {
     if (shot === 's3' && t < this.T.lowball - 0.1) return { theme: 'night', place: 'high' };
     if (shot === 's2') return { theme: 'night', place: 'high' };
     if (shot === 's6') return { theme: 'night', place: P ? 0.9 : 0.93, scale: 0.92 };
+    if (shot === 's8') return { theme: 'night', place: 'high' };
     return { theme: 'night', place: P ? 0.86 : 'low' };
   }
 }

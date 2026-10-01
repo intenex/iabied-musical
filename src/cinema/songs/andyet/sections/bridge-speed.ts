@@ -399,8 +399,8 @@ export class Speed {
     this.result.scale.multiplyScalar(Math.max(0.001, s) * (1 + 0.6 * (1 - r)));
     this.resultSub.scale.multiplyScalar(Math.max(0.001, s) * (1 + 0.6 * (1 - r)));
     const fl = hit(t, T.ten, 0.3);
-    (this.result as Text3D & { color: THREE.Color }).color = new THREE.Color(0.85, 0.93, 1.0).multiplyScalar(2.2 + 4 * fl);
-    (this.resultSub as Text3D & { color: THREE.Color }).color = new THREE.Color(0.35, 0.6, 1.0).multiplyScalar(2.6 + 4 * fl);
+    (this.result as Text3D & { color: THREE.Color }).color = new THREE.Color(0.85, 0.93, 1.0).multiplyScalar(1.35 + 3.5 * fl);
+    (this.resultSub as Text3D & { color: THREE.Color }).color = new THREE.Color(0.35, 0.6, 1.0).multiplyScalar(1.8 + 3.5 * fl);
     // once the answer lands, the working above it dims
     const dimW = 1 - 0.45 * smooth(seg(t, T.ten + 0.1, T.ten + 0.6));
     this.eq1.text.fillOpacity = dimW;

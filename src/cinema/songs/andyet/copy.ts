@@ -295,6 +295,9 @@ export const V2 = {
  * (ref/book/chapters/01-humanitys-special-power.md; brief = docs/book/02-and-yet.md).
  */
 export const BRIDGE = {
+  /** S1 · 126.0–128.6 · the HUD tag on the new player, and the brass tag on its piece's base */
+  player: { label: 'NEW PLAYER', value: 'A MIND MADE OF LIGHT · GROWN, NOT BUILT' },
+  pieceTag: 'AI',
   /** S2 · 128.6–133.6 · the gods' inventory card, now over the AI piece (rows are "LABEL|VALUE") */
   card: {
     title: 'THE NEW PLAYER',
@@ -349,8 +352,9 @@ export const BRIDGE = {
     vault: "1,000× A BRAIN'S STORAGE",
     // src: Ch. 1 "Self-experimentation and self-rewriting capabilities"
     edit: 'REWRITING ITSELF',
-    old: 'OLD WIRING',
-    new: 'NEW DESIGN',
+    editValue: 'OLD WIRING OUT · NEW DESIGN IN',
+    mold: 'THE HUMAN MOLD',
+    moldValue: 'THE LIMITS A BRAIN IS BORN WITH',
   },
   /** S9–S10 · 149.2–154.0 · the six-finger hand (src: Ch. 1, 2021 generative art) */
   hands: {

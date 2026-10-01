@@ -31,7 +31,7 @@ import { polygonize, sdEllipsoid, sdRoundCone, smin } from './ay-bridge-mc.ts';
  *     headYaw: 0, headPitch: 0.2,// or look: worldPoint (with lookAmt 0..1)
  *     armR: { target: worldPoint, amt: 1, wrist: 0.7, roll: 0, grip: 0.6 },
  *     armL: { amt: 0 },          // amt 0 = rest: forearm laid on the table edge
- *     open: 0,                   // 0..1 the skull lattice splits open (self-edit)
+ *     open: 0,                   // 0..1 the skull lattice lifts like a lid, baring the core (self-edit)
  *     rewire: 0,                 // 0..1 the core's old wiring burns out, an ordered new section grows in
  *     skin: 1,                   // lattice-skin brightness multiplier
  *   });
@@ -276,15 +276,15 @@ const SKIN_GLSL = /* glsl */ `
   uniform vec3 uHeadC, uHeadR;
   vec3 openD(vec3 p, float w){
     if(w <= 0.0 || uOpen <= 0.0) return p;
+    // the skull's lattice lifts like a lid, hinged at the back of the head, baring the core
     vec3 q = p - uHeadC;
-    float s = q.x >= 0.0 ? 1.0 : -1.0;
-    float ang = -s * uOpen * 0.62 * w;
-    vec2 h = vec2(0.0, -uHeadR.y * 0.62);
-    vec2 xy = q.xy - h;
-    float c = cos(ang), sn = sin(ang);
-    xy = vec2(c*xy.x - sn*xy.y, sn*xy.x + c*xy.y) + h;
-    xy.x += s * uOpen * 0.022 * w;
-    return uHeadC + vec3(xy, q.z + uOpen * 0.012 * w);
+    float lid = w * smoothstep(-0.4 * uHeadR.y, 0.05 * uHeadR.y, q.y);
+    vec3 piv = vec3(0.0, 0.3 * uHeadR.y, -0.95 * uHeadR.z);
+    float th = -uOpen * 0.95 * lid;
+    vec3 r = q - piv;
+    float c = cos(th), sn = sin(th);
+    r = vec3(r.x, c * r.y - sn * r.z, sn * r.y + c * r.z);
+    return uHeadC + piv + r + vec3(0.0, uOpen * 0.03 * lid, 0.0);
   }
   vec3 skinP(vec3 p, vec4 sk){
     vec3 q = openD(p, sk.w);
