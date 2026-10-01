@@ -364,7 +364,8 @@ class Bridge {
     this.idle(t, { headPitch: 0.5 });
     this.pieces(t, 0.45 + 0.4 * hit(t, T.brain, 0.4));
     // the AI's card slides in on "No", one row per word
-    const aiRest = { pos: this.now.clone().add(AI_AT).add(V(0.3, 0, -0.26)), yaw: Math.PI + 0.32 };
+    const P2 = ctx.cin.portrait;
+    const aiRest = { pos: this.now.clone().add(AI_AT).add(V(P2 ? 0.22 : 0.3, 0, -0.26)), yaw: Math.PI + 0.32 };
     const rows = seg(t, T.claws - 0.05, T.claws + 0.15) + seg(t, T.shell - 0.05, T.shell + 0.15) + seg(t, T.body - 0.05, T.body + 0.15) + seg(t, T.brain - 0.05, T.brain + 0.15);
     const stand = smooth(seg(t, T.no1 - 0.1, T.no1 + 0.35));
         // (cards.ts: pos is world; lift and the slide-in offset are card units inside the scaled group)
@@ -378,7 +379,7 @@ class Bridge {
     });
     this.card.group.visible = t > T.no1 - 0.5;
     // "Sound like mine?": the ape's own card from verse 1 beside its piece; the gold-ringed hand freezes
-    const apeRest = { pos: this.now.clone().add(APE_AT).add(V(-0.3, 0, -0.26)), yaw: Math.PI - 0.32 };
+    const apeRest = { pos: this.now.clone().add(APE_AT).add(V(P2 ? -0.22 : -0.3, 0, -0.26)), yaw: Math.PI - 0.32 };
     const ar = smooth(seg(t, T.sound - 0.35, T.sound + 0.1));
     this.apeCard.group.scale.setScalar(CARD_SCALE);
     this.apeCard.set({ pos: apeRest.pos, yaw: apeRest.yaw, tiltX: Math.PI / 2 * 0.9 * ar, lift: 0.75 * ar, rows: 4, dim: 0.15 });
@@ -682,7 +683,8 @@ class Bridge {
       if (a > 0.01) {
         const h = cin.project(this.lp.head());
         const B2 = BRIDGE.player;
-        callout(c, h.x, h.y, 70 * k, h.x + (P ? 150 : 230) * k, h.y - 110 * k, B2.label, B2.value, a, HUD.blue, k * 1.55);
+        // portrait: the label hangs up and to the left (the frame is narrow); landscape: up and right
+        callout(c, h.x, h.y, 70 * k, h.x + (P ? -120 : 230) * k, h.y - (P ? 150 : 110) * k, B2.label, B2.value, a, HUD.blue, k * (P ? 1.25 : 1.55));
       }
     }
     if (shot === 's8b') {
@@ -690,7 +692,7 @@ class Bridge {
       const a = smooth(seg(t, T.upgrades + 0.1, T.upgrades + 0.35)) * (1 - smooth(seg(t, T.breaks - 0.15, T.breaks)));
       if (a > 0.01) {
         const h = cin.project(this.lp.head());
-        callout(c, h.x, h.y, 64 * k, h.x + (P ? 140 : 260) * k, h.y - 120 * k, M.edit, M.editValue, a, HUD.blue, k * 1.3);
+        callout(c, h.x, h.y, 64 * k, h.x + (P ? -110 : 260) * k, h.y - (P ? 150 : 120) * k, M.edit, M.editValue, a, HUD.blue, k * (P ? 1.15 : 1.3));
       }
       const b = smooth(seg(t, T.own - 0.1, T.own + 0.15)) * (1 - smooth(seg(t, T.breaks + 0.05, T.breaks + 0.25)));
       if (b > 0.01) {
@@ -724,7 +726,8 @@ class Bridge {
       const bad = smooth(seg(t, T.six, T.six + 0.25)) * (1 - smooth(seg(t, T.dumb, T.dumb + 0.3)));
       const good = smooth(seg(t, T.dumb + REDRAW_DUR * 0.7, T.dumb + REDRAW_DUR + 0.15));
       const tip = (pt: [number, number]) => cin.project(this.sketch.canvasToWorld(pt[0], pt[1]));
-      if (bad > 0.01) {
+      const onSheet = !(t > T.laughed - CUT_LEAD && t < T.felt - CUT_LEAD);
+      if (bad > 0.01 && onSheet) {
         const p = tip(SIXTH_TIP);
         callout(c, p.x, p.y, 24 * k, p.x + 110 * k, p.y - 80 * k, H.fingers(6), '', bad, HUD.red, k * 1.45);
       }
