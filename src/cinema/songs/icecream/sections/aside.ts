@@ -44,11 +44,12 @@ import { SHARED, ASIDE } from '../copy.ts';
 // ---------------------------------------------------------------- tweakables
 const CUT_LEAD = 0.1;
 /** S0: the lift off the sticker on "Sound" (s), how far (× the fill distance) */
-const LIFT_DUR = 0.55;
+const LIFT_DUR = 0.42;
 const LIFT_K = 2.7;
-/** S0: the peel starts on "made-up" and takes PEEL_DUR; then it flies off over FLY_DUR */
-const PEEL_DUR = 0.62;
-const FLY_DUR = 0.45;
+/** S0: the peel starts PEEL_LAG after "made-up" and takes PEEL_DUR (the camera holds still); then it flies off over FLY_DUR while the camera swings to the report */
+const PEEL_LAG = 0.04;
+const PEEL_DUR = 0.55;
+const FLY_DUR = 0.4;
 /** S1: each highlighter stroke takes this long from its word */
 const HL_DUR = 0.42;
 /** S2: the hack line lights on "cheat" (lead), the rows flip over FLIP_DUR, the banner lands, the stamp on "tests" */
@@ -156,7 +157,7 @@ function camAt(ctx: SectionCtx, s: Shot, t: number) {
     const s1p = look.clone().add(off);
     // S0: straight down onto the sticker (its image fills the frame), then lift off and swing round to the report
     const lift = easeInOutCubic(seg(t, T.sound, T.sound + LIFT_DUR));
-    const swing = easeInOutCubic(seg(t, T.madeUp + 0.25, T.in_ + 0.1));
+    const swing = easeInOutCubic(seg(t, T.madeUp + PEEL_LAG + PEEL_DUR - 0.05, T.in_ + 0.15));
     const top = f.c.clone().add(V(0, f.d * (1 + (LIFT_K - 1) * lift), 0.0005));
     const pos = top.clone().lerp(s1p, swing);
     const tgt = f.c.clone().lerp(look, swing);
@@ -182,7 +183,7 @@ function camAt(ctx: SectionCtx, s: Shot, t: number) {
 
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  shutter: (_ctx, t) => (T && t > T.madeUp && t < T.madeUp + PEEL_DUR + FLY_DUR ? 0.3 : 0.5),
+  shutter: (_ctx, t) => (T && t > T.madeUp && t < T.madeUp + PEEL_LAG + PEEL_DUR + FLY_DUR ? 0.25 : 0.5),
 
   async setup(ctx) {
     T = asideTimes(ctx);
@@ -249,12 +250,12 @@ const section: CinemaSection = {
     const St = W.sticker;
     const f = stickerFrame(cin);
     const sg = W.stickerGroup;
-    const fly = easeInOutCubic(seg(t, T.madeUp + PEEL_DUR - 0.08, T.madeUp + PEEL_DUR + FLY_DUR));
+    const fly = easeInOutCubic(seg(t, T.madeUp + PEEL_LAG + PEEL_DUR - 0.06, T.madeUp + PEEL_LAG + PEEL_DUR + FLY_DUR));
     sg.visible = (s === 'S0' || s === 'S1') && fly < 1;
     sg.position.copy(f.c).add(V(-1.4 * fly, 2.6 * fly * fly + 0.4 * fly, -1.0 * fly));
     sg.rotation.set(0, DESK.paper.yaw, 0);
     St.mesh.rotation.set(-Math.PI / 2 - fly * 0.9, 0, fly * 0.6);
-    St.mat.uniforms.uPeel.value = easeInOutCubic(seg(t, T.madeUp, T.madeUp + PEEL_DUR));
+    St.mat.uniforms.uPeel.value = 0.86 * easeInOutCubic(seg(t, T.madeUp + PEEL_LAG, T.madeUp + PEEL_LAG + PEEL_DUR));
     St.mat.uniforms.uShade.value = smooth(seg(t, T.sound, T.sound + LIFT_DUR));
     // the light, in the sticker's own space (from the window, upper left)
     St.mat.uniforms.uLight.value.set(-0.5, 0.45, 0.75).normalize();
@@ -263,7 +264,7 @@ const section: CinemaSection = {
     cin.shot(c.p, c.t, { fov: c.fov, aperture: c.ap, roll: c.roll });
     // grade: the frozen candy frame keeps v3's grade until the lift, then drains to daylight
     const G = cin.grade;
-    const drain = s === 'S0' ? smooth(seg(t, T.sound, T.madeUp + PEEL_DUR)) : 1;
+    const drain = s === 'S0' ? smooth(seg(t, T.sound, T.madeUp + PEEL_LAG + PEEL_DUR)) : 1;
     for (const k of Object.keys(DOC_GRADE) as (keyof typeof DOC_GRADE)[]) (G as unknown as Record<string, number>)[k] = lerp(V3_GRADE[k], DOC_GRADE[k], drain);
     G.gain = [lerp(1, 0.98, drain), 1, lerp(1, 1.03, drain)];
   },
@@ -277,7 +278,7 @@ const section: CinemaSection = {
     slate(c, SHARED.slate, 0.85, s === 'S0' && t < T.sound ? 'rgba(255,240,248,0.8)' : 'rgba(20,20,20,0.7)');
     // the answer to "Sound made-up?"
     if (s === 'S0' || s === 'S1') {
-      const a = smooth(seg(t, T.madeUp + PEEL_DUR, T.madeUp + PEEL_DUR + 0.25)) * (1 - smooth(seg(t, T.ai, T.ai + 0.3)));
+      const a = smooth(seg(t, T.madeUp + PEEL_LAG + PEEL_DUR, T.madeUp + PEEL_LAG + PEEL_DUR + 0.25)) * (1 - smooth(seg(t, T.ai, T.ai + 0.3)));
       chip(c, cin.W, cin.H, cin.W - 64, cin.H - 64 - 120 * k, ASIDE.real.tag, [ASIDE.real.sub], a, { k, style: DOC, align: 'right' });
     }
     // the source, from "twenty twenty-five" to the end

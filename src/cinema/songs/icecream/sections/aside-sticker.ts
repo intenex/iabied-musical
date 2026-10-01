@@ -21,7 +21,7 @@ export const STICKER = {
   imageH: 1.0,
   border: 0.06,
   /** the curl's radius (world units) */
-  curl: 0.09,
+  curl: 0.07,
 };
 
 function linerCanvas() {
@@ -34,12 +34,12 @@ function linerCanvas() {
   c.save();
   c.translate(512, 512);
   c.rotate(-0.5);
-  c.fillStyle = 'rgba(96,74,128,0.62)';
-  c.font = '800 62px "Martian Mono"';
-  (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '8px';
-  for (let y = -900; y < 900; y += 110) {
-    const off = ((y / 110) % 2) * 160;
-    for (let x = -1100; x < 1100; x += 480) c.fillText(ASIDE.liner, x + off, y);
+  c.fillStyle = 'rgba(96,74,128,0.7)';
+  c.font = '800 96px "Martian Mono"';
+  (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '10px';
+  for (let y = -900; y < 900; y += 190) {
+    const off = (Math.abs(Math.round(y / 190)) % 2) * 380;
+    for (let x = -1300; x < 1300; x += 760) c.fillText(ASIDE.liner, x + off, y);
   }
   c.restore();
   return cv;
