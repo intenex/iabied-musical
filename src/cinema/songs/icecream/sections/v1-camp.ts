@@ -5,24 +5,26 @@ import { hash } from '../../../kit/anim.ts';
 /**
  * THE CAMPFIRE (verse 1, builder B): what the aliens' scope sees, "cavemen eat".
  * Hunter-gatherers a million years ago on the East African savanna at dusk,
- * shot the way the realism note asks: firelight silhouettes, faces unseen,
- * accurate human proportions (head ≈ 1/7.5 of the height, long legs), shaggy
- * hair, hide wraps with ragged edges. Around a real fire:
- *   - an adult sitting on a log, holding a spit of roasting meat over the fire;
- *   - an adult squatting, eating berries from a cupped hand (the hand goes to the
- *     mouth on "eat");
- *   - an adult standing with a spear, hair to the shoulders;
- *   - a child sitting close to the fire;
- * an acacia's flat crown on the burning horizon, the first stars, embers.
+ * shot the way the realism note asks: TRUE SILHOUETTES. The camera sits low, so
+ * heads and shoulders break the horizon against the burning sky; every figure is
+ * a pure black shape lit only by a thin warm rim on its fire side (no front fill),
+ * which reads as human instantly and hides sculpt detail.
+ *
+ * The cast (poses are DATA in campPoses(), so real human models can replace the
+ * sculpts later: each entry is a position, a facing and the joints of a body):
+ *   - SPIT: sitting on a log left of the fire, holding meat on a stick over it;
+ *   - EATER: sitting cross-legged right of the fire, lifting berries to the mouth on "eat";
+ *   - HUNTER: standing behind the fire in profile, a spear upright in his hand;
+ *   - CHILD: standing beside the hunter, reaching toward the fire.
  *
  * Units: metres, ground at y = 0, the fire at the origin of `group`.
  *   const camp = new Campfire();  group.add(camp.group)   (place it far from the saucer set)
  *   camp.update(t, { eat: 0..1 (hand to mouth), fire: 0..1 })
- *   camp.fireLight  the flickering warm point light (in the group)
- *   CAMP_CAM        a good scope framing (local to the group)
+ *   campPoses()     the cast's poses (swap the sculpts for models by reading these)
+ *   CAMP_CAM        the scope's framing (local to the group): low, looking across the fire at the sunset
  */
 
-export const CAMP_CAM = { pos: new THREE.Vector3(0.45, 1.4, 7.2), tgt: new THREE.Vector3(-0.05, 0.6, 0) };
+export const CAMP_CAM = { pos: new THREE.Vector3(0.1, 0.42, 4.9), tgt: new THREE.Vector3(-0.05, 0.86, -0.6), fov: 38 };
 
 const SKIN = 0x2b1a12;
 const HIDE = 0x3a2416;
@@ -66,7 +68,7 @@ function human(o: { j: Joints; hair?: number; cape?: boolean; wrap?: number; sca
   const C = sc(J.chest);
   const N = sc(J.neck);
   const H = sc(J.head);
-  const hr = (o.headR ?? 0.1) * k;
+  const hr = (o.headR ?? 0.093) * k;
   // torso: pelvis, waist, ribcage (wide on z, shallow on x)
   S.add(ellipsoid(P, [0.11 * k, 0.1 * k, 0.16 * k]), 0, 0.05 * k);
   const waist = mid3(P, C, 0.45);
@@ -84,6 +86,10 @@ function human(o: { j: Joints; hair?: number; cape?: boolean; wrap?: number; sca
   S.add(ellipsoid(H, [hr * 1.02, hr * 1.1, hr * 0.8]), 0, 0.02 * k);
   S.add(ellipsoid(add3(H, [hr * 0.38, -hr * 0.62, 0]), [hr * 0.55, hr * 0.42, hr * 0.56]), 0, 0.03 * k);
   S.add(ellipsoid(add3(H, [hr * 0.78, hr * 0.12, 0]), [hr * 0.3, hr * 0.18, hr * 0.62]), 0, 0.02 * k);
+  // a profile that reads: a heavy brow, a broad nose, lips, a chin
+  S.add(cone(add3(H, [hr * 0.86, -hr * 0.05, 0]), add3(H, [hr * 1.12, -hr * 0.32, 0]), hr * 0.17, hr * 0.12), 0, 0.012 * k);
+  S.add(ellipsoid(add3(H, [hr * 0.8, -hr * 0.62, 0]), [hr * 0.22, hr * 0.14, hr * 0.32]), 0, 0.015 * k);
+  S.add(ellipsoid(add3(H, [hr * 0.62, -hr * 0.92, 0]), [hr * 0.26, hr * 0.2, hr * 0.3]), 0, 0.02 * k);
   // arms
   for (let i = 0; i < 2; i++) {
     const s0 = sc(J.sh[i]);
@@ -108,16 +114,16 @@ function human(o: { j: Joints; hair?: number; cape?: boolean; wrap?: number; sca
   // shaggy hair over the crown and down the nape
   if (o.hair) {
     const len = o.hair * k;
-    const hm = ellipsoid(add3(H, [-hr * 0.12, hr * 0.15 - len * 0.3, 0]), [hr * 1.12, hr * 1.12 + len * 0.35, hr * 0.98]);
-    S.add(shaggy(hm, 0.011 * k, o.seed), 0, 0.02 * k);
-    S.sub(ellipsoid(add3(H, [hr * 1.0, -hr * 0.2, 0]), [hr * 0.55, hr * 0.9, hr * 0.75]), 0.02 * k);
+    // hair: over the crown and back of the skull, falling to the nape (the face stays clear: no carving)
+    const hm = ellipsoid(add3(H, [-hr * 0.3, hr * 0.02 - len * 0.32, 0]), [hr * 0.86, hr * 1.0 + len * 0.32, hr * 0.92]);
+    S.add(shaggy(hm, 0.004 * k, o.seed), 0, 0.03 * k);
   }
   // a fur cape over the shoulders and upper back
-  if (o.cape) S.add(shaggy(ellipsoid(add3(C, [-0.03 * k, 0.05 * k, 0]), [0.13 * k, 0.13 * k, 0.215 * k]), 0.012 * k, o.seed + 3, 45), 0, 0.03 * k);
+  if (o.cape) S.add(shaggy(ellipsoid(add3(C, [-0.025 * k, 0.04 * k, 0]), [0.115 * k, 0.12 * k, 0.2 * k]), 0.006 * k, o.seed + 3, 45), 0, 0.025 * k);
   // a hide wrap round the hips with a ragged hem
   if (o.wrap) {
     const r = o.wrap * k;
-    const body = ellipsoid(add3(P, [0, -0.02 * k, 0]), [r * 0.78, 0.14 * k, r]);
+    const body = ellipsoid(add3(P, [0, -0.02 * k, 0]), [r * 0.66, 0.14 * k, r]);
     const yHem = P[1] - 0.13 * k;
     const ragged: SDF = Object.assign(
       (x: number, y: number, z: number) => {
@@ -185,10 +191,13 @@ export class Campfire {
   readonly fireLight: THREE.PointLight;
   readonly skyLight: THREE.HemisphereLight;
   private flames: THREE.ShaderMaterial[] = [];
-  private eater: THREE.Group;
+  private eater = new THREE.Group();
+  private foreRest = new THREE.Vector3(1, 0, 0);
+  private foreMouth = new THREE.Vector3(0, 1, 0);
+  private silMat!: THREE.ShaderMaterial;
   private embers: THREE.Points;
   private emberMat: THREE.ShaderMaterial;
-  private meat: THREE.Mesh;
+  private meat = new THREE.Mesh();
   private sky: THREE.Mesh;
   constructor() {
     const g = this.group;
@@ -204,12 +213,13 @@ export class Campfire {
         void main(){
           float y = vD.y;
           float s = max(dot(normalize(vec3(vD.x, 0.0, vD.z)), normalize(vec3(uSun.x, 0.0, uSun.z))), 0.0);
-          vec3 top = vec3(0.012, 0.02, 0.06);
-          vec3 mid = vec3(0.12, 0.05, 0.14);
-          vec3 low = mix(vec3(0.34, 0.11, 0.1), vec3(0.95, 0.36, 0.12), pow(s, 6.0));
-          vec3 c = mix(low, mid, smoothstep(0.0, 0.12, y));
-          c = mix(c, top, smoothstep(0.1, 0.55, y));
-          c += vec3(1.1, 0.45, 0.16) * pow(s, 24.0) * exp(-max(y, 0.0)*22.0);
+          // a bright afterglow band low on the horizon (the silhouettes stand against it), rose above, night overhead
+          vec3 top = vec3(0.01, 0.016, 0.05);
+          vec3 mid = vec3(0.16, 0.06, 0.16);
+          vec3 low = mix(vec3(0.62, 0.24, 0.14), vec3(1.25, 0.55, 0.2), pow(s, 3.0));
+          vec3 c = mix(low, mid, smoothstep(0.0, 0.16, y));
+          c = mix(c, top, smoothstep(0.14, 0.6, y));
+          c += vec3(1.4, 0.6, 0.2) * pow(s, 18.0) * exp(-max(y, 0.0)*16.0);
           // first stars
           vec3 q = vD * 260.0; vec3 id = floor(q);
           float st = step(0.992, h(id)) * smoothstep(0.12, 0.4, y) * (0.3 + 0.7*h(id+3.1));
@@ -228,10 +238,10 @@ export class Campfire {
       const x = GP.getX(i);
       const z = GP.getZ(i);
       const r = Math.hypot(x, z);
-      GP.setY(i, r < 8 ? 0 : (r - 8) * 0.012 * Math.sin(x * 0.02 + z * 0.013) * 2 + (r > 60 ? (r - 60) * 0.03 * (0.5 + 0.5 * Math.sin(x * 0.01)) : 0));
+      GP.setY(i, r < 8 ? 0 : (r - 8) * 0.004 * Math.sin(x * 0.02 + z * 0.013));
     }
     groundG.computeVertexNormals();
-    const ground = new THREE.Mesh(groundG, new THREE.MeshStandardMaterial({ color: 0x3a2a1a, roughness: 0.95 }));
+    const ground = new THREE.Mesh(groundG, new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.95 }));
     ground.receiveShadow = true;
     g.add(ground);
     // grass tufts: instanced thin blades round the camp, catching the firelight
@@ -242,7 +252,8 @@ export class Campfire {
       for (let i = 0; i < B.count; i++) B.setX(i, B.getX(i) * (1 - B.getY(i) / 0.34));
     }
     const NB = 2600;
-    const blades = new THREE.InstancedMesh(bladeG, new THREE.MeshStandardMaterial({ color: 0x5a4320, roughness: 0.9, side: THREE.DoubleSide }), NB);
+    // dark grass: it silhouettes against the horizon too, the fire picks out the nearest blades
+    const blades = new THREE.InstancedMesh(bladeG, new THREE.MeshStandardMaterial({ color: 0x1a1208, roughness: 0.9, side: THREE.DoubleSide }), NB);
     const m4 = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     for (let i = 0; i < NB; i++) {
@@ -297,10 +308,10 @@ export class Campfire {
     ridge.position.set(0, -1, -230);
     g.add(ridge);
     // ---- the fire: a ring of stones, crossed logs, flames, embers
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x3c3632, roughness: 0.9 });
+    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x1e1a18, roughness: 0.85 });
     for (let i = 0; i < 11; i++) {
       const a = (i / 11) * Math.PI * 2;
-      const st = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09 + hash(i) * 0.04, 0), stoneMat);
+      const st = new THREE.Mesh(new THREE.IcosahedronGeometry(0.085 + hash(i) * 0.035, 2), stoneMat);
       st.position.set(Math.cos(a) * 0.42, 0.05, Math.sin(a) * 0.42);
       st.scale.set(1.2, 0.7, 1);
       st.rotation.set(hash(i * 3), hash(i * 5) * 6, 0);
@@ -317,8 +328,8 @@ export class Campfire {
     for (let i = 0; i < 5; i++) {
       const f = flameMat(i * 1.37);
       this.flames.push(f);
-      const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.6 - i * 0.05, 1.0 - i * 0.08), f);
-      pl.position.set((hash(i * 4.4) - 0.5) * 0.12, 0.45 - i * 0.03, (hash(i * 6.6) - 0.5) * 0.12);
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.78 - i * 0.06, 1.25 - i * 0.1), f);
+      pl.position.set((hash(i * 4.4) - 0.5) * 0.14, 0.56 - i * 0.04, (hash(i * 6.6) - 0.5) * 0.14);
       pl.rotation.y = (i / 5) * Math.PI;
       pl.renderOrder = 4;
       g.add(pl);
@@ -360,220 +371,86 @@ export class Campfire {
     this.fireLight.shadow.mapSize.set(1024, 1024);
     this.fireLight.shadow.bias = -0.002;
     g.add(this.fireLight);
-    this.skyLight = new THREE.HemisphereLight(0x3a2a5a, 0x120a08, 0.35);
+    this.skyLight = new THREE.HemisphereLight(0x3a2a5a, 0x120a08, 0.12);
     g.add(this.skyLight);
     const rimSky = new THREE.DirectionalLight(0xff9a5a, 0.6);
     rimSky.position.set(-0.15 * 50, 3, -50);
     g.add(rimSky);
-    // ---- the people: backlit by the fire and the sunset, faces unseen
-    const skin = new THREE.MeshPhysicalMaterial({ color: SKIN, roughness: 0.9, sheen: 1, sheenColor: new THREE.Color(0xffa060), sheenRoughness: 0.45 });
-    const add = (geo: THREE.BufferGeometry, x: number, z: number, rotY: number) => {
-      const m = new THREE.Mesh(geo, skin);
-      m.position.set(x, 0, z);
-      m.rotation.y = rotY;
-      m.castShadow = true;
-      m.receiveShadow = true;
+    // ---- the people: pure silhouettes with a thin warm rim on the fire side (campPoses() holds the poses)
+    this.silMat = silhouetteMaterial();
+    for (const person of campPoses()) {
+      const geo = human({ j: person.joints, seed: person.seed, scale: person.scale, headR: person.headR, hair: person.hair, cape: person.cape, wrap: person.wrap, noForearm: person.animForearm ? 1 : undefined });
+      const m = new THREE.Mesh(geo, this.silMat);
+      m.position.set(person.at[0], 0, person.at[1]);
+      m.rotation.y = person.rotY;
       g.add(m);
-      return m;
-    };
-    // 1) near left: sitting on a log, three-quarters from behind, holding a spit over the fire
-    const sitJ: Joints = {
-      pelvis: [0, 0.52, 0],
-      chest: [0.07, 0.86, 0],
-      neck: [0.1, 1.02, 0],
-      head: [0.15, 1.15, 0],
-      sh: [
-        [0.08, 0.98, -0.18],
-        [0.08, 0.98, 0.18],
-      ],
-      el: [
-        [0.26, 0.8, -0.2],
-        [0.3, 0.85, 0.22],
-      ],
-      wr: [
-        [0.44, 0.72, -0.1],
-        [0.52, 0.86, 0.12],
-      ],
-      hand: [
-        [0.8, -0.3, 0.3],
-        [0.9, 0.1, -0.2],
-      ],
-      hip: pair([0.04, 0.5, 0.09]),
-      kn: [
-        [0.44, 0.5, -0.12],
-        [0.44, 0.52, 0.12],
-      ],
-      an: [
-        [0.48, 0.08, -0.15],
-        [0.42, 0.08, 0.16],
-      ],
-      toe: [
-        [0.64, 0.03, -0.17],
-        [0.58, 0.03, 0.18],
-      ],
-    };
-    add(human({ j: sitJ, seed: 1, hair: 0.14, cape: true, wrap: 0.19 }), -1.05, 0.95, Math.PI / 4 + 0.15);
-    const log = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.13, 1.3, 10), new THREE.MeshStandardMaterial({ color: 0x24170e, roughness: 0.92 }));
-    log.rotation.set(Math.PI / 2, Math.PI / 4 + 0.15, 0, 'YXZ');
-    log.position.set(-1.1, 0.34, 1.0);
-    log.castShadow = true;
-    g.add(log);
-    // the spit: a stick from the sitter's hand reaching over the fire, a roasting haunch on it
-    const hand = new THREE.Vector3(-0.42, 0.88, 0.5);
-    const over = new THREE.Vector3(0.12, 0.72, -0.05);
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 1, 6), new THREE.MeshStandardMaterial({ color: 0x3a2814, roughness: 0.85 }));
-    stick.position.copy(hand).lerp(over, 0.55);
-    stick.scale.y = hand.distanceTo(over) * 1.25;
-    stick.lookAt(over);
-    stick.rotateX(Math.PI / 2);
-    g.add(stick);
-    this.meat = new THREE.Mesh(
-      new THREE.SphereGeometry(0.12, 20, 14),
-      new THREE.MeshPhysicalMaterial({ color: 0x5a2410, roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.3, emissive: new THREE.Color(0x401000), emissiveIntensity: 0.35 }),
-    );
-    this.meat.scale.set(1.5, 0.85, 1);
-    this.meat.position.copy(over).add(new THREE.Vector3(0, -0.02, 0));
-    g.add(this.meat);
-    // 2) near right: squatting, back three-quarters, eating berries (the right forearm swings at the elbow)
-    const sqJ: Joints = {
-      pelvis: [0, 0.4, 0],
-      chest: [0.16, 0.7, 0],
-      neck: [0.22, 0.86, 0],
-      head: [0.28, 0.98, 0],
-      sh: [
-        [0.18, 0.82, -0.18],
-        [0.18, 0.82, 0.18],
-      ],
-      el: [
-        [0.36, 0.62, -0.2],
-        [0.34, 0.64, 0.2],
-      ],
-      wr: [
-        [0.5, 0.56, -0.08],
-        [0.34, 0.64, 0.2],
-      ],
-      hand: [
-        [0.7, 0.2, 0.5],
-        [1, 0, 0],
-      ],
-      hip: pair([0.04, 0.38, 0.09]),
-      kn: [
-        [0.34, 0.56, -0.15],
-        [0.34, 0.56, 0.15],
-      ],
-      an: [
-        [0.16, 0.08, -0.15],
-        [0.16, 0.08, 0.15],
-      ],
-      toe: [
-        [0.34, 0.03, -0.17],
-        [0.34, 0.03, 0.17],
-      ],
-    };
-    const sq = add(human({ j: sqJ, seed: 2, hair: 0.2, wrap: 0.18, noForearm: 1 }), 1.0, 1.1, 2.3);
-    this.eater = new THREE.Group();
-    this.eater.position.set(0.34, 0.64, 0.2);
-    sq.add(this.eater);
-    const fore = (() => {
-      const S2 = new Sculpt();
-      S2.add(cone([0, 0, 0], [0.2, 0.06, -0.08], 0.037, 0.026), 0, 0.01);
-      S2.add(cone([0.2, 0.06, -0.08], [0.27, 0.1, -0.1], 0.03, 0.022), 0, 0.012);
-      S2.bounds([-0.06, -0.06, -0.16], [0.33, 0.16, 0.06]);
-      return meshSculpt(S2, 0.007, 1, { aoScale: 0.01 }).geometry;
-    })();
-    const foreM = new THREE.Mesh(fore, skin);
-    foreM.castShadow = true;
-    this.eater.add(foreM);
-    const berryMat = new THREE.MeshPhysicalMaterial({ color: 0xa0101e, roughness: 0.25, clearcoat: 1 });
-    for (let i = 0; i < 6; i++) {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), berryMat);
-      b.position.set(0.26 + (hash(i) - 0.5) * 0.04, 0.12 + hash(i * 3) * 0.02, -0.1 + (hash(i * 5) - 0.5) * 0.04);
-      this.eater.add(b);
+      if (person.animForearm) {
+        // the eater's right forearm: a group at the elbow, swung from the knee to the mouth by `eat`
+        const J = person.joints;
+        const k = person.scale ?? 1;
+        const el = new THREE.Vector3(...J.el[1]).multiplyScalar(k);
+        this.eater = new THREE.Group();
+        this.eater.position.copy(el);
+        m.add(this.eater);
+        const fore = (() => {
+          const S2 = new Sculpt();
+          S2.add(cone([0, 0, 0], [0.25, 0, 0], 0.036, 0.026), 0, 0.01);
+          S2.add(cone([0.25, 0, 0], [0.33, 0.02, 0], 0.03, 0.022), 0, 0.012);
+          S2.bounds([-0.06, -0.06, -0.06], [0.4, 0.08, 0.06]);
+          return meshSculpt(S2, 0.006, 1, { aoScale: 0.01 }).geometry;
+        })();
+        this.eater.add(new THREE.Mesh(fore, this.silMat));
+        const berryMat = new THREE.MeshBasicMaterial({ color: 0x050202 });
+        for (let i = 0; i < 4; i++) {
+          const bb = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), berryMat);
+          bb.position.set(0.34 + (hash(i) - 0.5) * 0.03, 0.035 + hash(i * 3) * 0.015, (hash(i * 5) - 0.5) * 0.04);
+          this.eater.add(bb);
+        }
+        this.foreRest = new THREE.Vector3(...J.wr[1]).multiplyScalar(k).sub(el).normalize();
+        this.foreMouth = new THREE.Vector3(...J.head).multiplyScalar(k).add(new THREE.Vector3(0.1 * k, -0.06 * k, 0)).sub(el).normalize();
+      }
+      // props
+      if (person.prop === 'spit') {
+        // the stick from the hands out over the fire, a roasting haunch on its end
+        m.updateMatrixWorld(true);
+        const hand = m.localToWorld(new THREE.Vector3(...person.joints.wr[1]).add(new THREE.Vector3(0.06, 0.01, -0.06)));
+        const over = new THREE.Vector3(0.12, 0.66, 0.08);
+        const end = over.clone().add(over.clone().sub(hand).normalize().multiplyScalar(0.12));
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 1, 6), this.silMat);
+        stick.position.copy(hand).lerp(end, 0.5);
+        stick.scale.y = hand.distanceTo(end);
+        stick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(hand).normalize());
+        g.add(stick);
+        // a haunch: a teardrop along the stick (the stick's axis is local y)
+        this.meat = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), this.silMat);
+        this.meat.scale.set(0.9, 1.6, 0.9);
+        this.meat.position.copy(over);
+        this.meat.quaternion.copy(stick.quaternion);
+        g.add(this.meat);
+        // the bone end sticking out of the haunch
+        const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.12, 8), this.silMat);
+        bone.position.copy(over).add(hand.clone().sub(over).normalize().multiplyScalar(0.18));
+        bone.quaternion.copy(stick.quaternion);
+        g.add(bone);
+      }
+      if (person.prop === 'spear') {
+        m.updateMatrixWorld(true);
+        const hand = m.localToWorld(new THREE.Vector3(...person.joints.wr[1]));
+        const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 2.15, 6), this.silMat);
+        spear.position.set(hand.x, 1.07, hand.z);
+        g.add(spear);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.16, 4), this.silMat);
+        tip.position.set(hand.x, 2.22, hand.z);
+        g.add(tip);
+      }
+      if (person.prop === 'log') {
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 1.2, 10), this.silMat);
+        log.rotation.set(Math.PI / 2, person.rotY, 0, 'YXZ');
+        log.position.set(person.at[0] - 0.02, 0.3, person.at[1]);
+        g.add(log);
+      }
     }
-    // 3) a child near the fire, back to us, knees up, arms round them
-    const chJ: Joints = {
-      pelvis: [0, 0.16, 0],
-      chest: [0.04, 0.48, 0],
-      neck: [0.06, 0.62, 0],
-      head: [0.1, 0.76, 0],
-      sh: [
-        [0.05, 0.56, -0.17],
-        [0.05, 0.56, 0.17],
-      ],
-      el: [
-        [0.22, 0.42, -0.2],
-        [0.22, 0.42, 0.2],
-      ],
-      wr: [
-        [0.36, 0.42, -0.06],
-        [0.36, 0.42, 0.06],
-      ],
-      hand: [
-        [0.3, 0, 1],
-        [0.3, 0, -1],
-      ],
-      hip: pair([0.04, 0.14, 0.09]),
-      kn: [
-        [0.34, 0.44, -0.11],
-        [0.34, 0.44, 0.11],
-      ],
-      an: [
-        [0.42, 0.07, -0.11],
-        [0.42, 0.07, 0.11],
-      ],
-      toe: [
-        [0.58, 0.03, -0.12],
-        [0.58, 0.03, 0.12],
-      ],
-    };
-    add(human({ j: chJ, seed: 4, scale: 0.68, headR: 0.115, hair: 0.12, wrap: 0.17 }), 0.1, 1.55, Math.PI / 2);
-    // 4) far side, standing in profile against the sunset with a spear
-    const stJ: Joints = {
-      pelvis: [0, 0.94, 0],
-      chest: [0.02, 1.28, 0],
-      neck: [0.04, 1.44, 0],
-      head: [0.07, 1.56, 0],
-      sh: [
-        [0.02, 1.4, -0.19],
-        [0.02, 1.4, 0.19],
-      ],
-      el: [
-        [0.0, 1.12, -0.22],
-        [0.12, 1.16, 0.24],
-      ],
-      wr: [
-        [0.02, 0.86, -0.22],
-        [0.22, 1.32, 0.24],
-      ],
-      hand: [
-        [0.1, -1, 0],
-        [0.2, 1, 0],
-      ],
-      hip: pair([0.0, 0.9, 0.09]),
-      kn: [
-        [0.04, 0.48, -0.11],
-        [-0.04, 0.48, 0.1],
-      ],
-      an: [
-        [0.0, 0.07, -0.12],
-        [-0.1, 0.07, 0.11],
-      ],
-      toe: [
-        [0.18, 0.03, -0.13],
-        [0.08, 0.03, 0.12],
-      ],
-    };
-    add(human({ j: stJ, seed: 3, hair: 0.3, cape: true, wrap: 0.19 }), 1.15, -3.2, 0.25);
-    const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 2.15, 6), new THREE.MeshStandardMaterial({ color: 0x2a1c10, roughness: 0.85 }));
-    spear.position.set(1.15 + 0.22 * Math.cos(0.25) + 0.24 * Math.sin(0.25), 1.12, -3.2 - 0.22 * Math.sin(0.25) + 0.24 * Math.cos(0.25));
-    g.add(spear);
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.15, 4), stoneMat);
-    tip.position.copy(spear.position).add(new THREE.Vector3(0, 1.14, 0));
-    g.add(tip);
-    void HIDE;
-    void HAIR;
   }
-  /** every lit material gets this env at a low level (three r186: otherwise a milky room fill) */
   setEnv(env: THREE.Texture, k = 0.04) {
     this.group.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
@@ -593,10 +470,267 @@ export class Campfire {
       m.uniforms.uAmt.value = f;
     });
     this.emberMat.uniforms.uT.value = t;
-    // the eater lifts the berries to the mouth
+    // the eater lifts the berries to the mouth (the forearm swings from the knee to the face)
     const e = o.eat ?? 0;
-    this.eater.rotation.set(0, 0, e * 1.35);
-    this.eater.rotation.y = -e * 0.4;
-    this.meat.rotation.x = t * 0.6;
+    const dir = this.foreRest.clone().lerp(this.foreMouth, e).normalize();
+    this.eater.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+    // the silhouettes' rim follows the fire's flicker
+    this.silMat.uniforms.uFire.value.copy(this.fireLight.position);
+    this.silMat.uniforms.uRim.value = 1.0 * f * flick;
   }
+}
+
+// ================================================================ the cast's poses (data)
+export interface CampPerson {
+  id: 'spit' | 'eater' | 'hunter' | 'child';
+  /** ground position (x, z) and facing (radians; 0 = the figure faces +x) */
+  at: [number, number];
+  rotY: number;
+  joints: Joints;
+  scale?: number;
+  headR?: number;
+  hair?: number;
+  cape?: boolean;
+  wrap?: number;
+  seed: number;
+  prop?: 'spit' | 'spear' | 'log';
+  /** the right forearm is a separate, animated part (the eater) */
+  animForearm?: boolean;
+}
+
+/**
+ * Where everyone sits or stands and how (metres; each figure faces +x in its own
+ * frame, its left side toward -z). Adult proportions: head ~0.22 m of a 1.65 m body,
+ * shoulders 0.38 m wide, thigh and shin ~0.42 m each.
+ */
+export function campPoses(): CampPerson[] {
+  return [
+    {
+      // sitting on a log left of the fire, leaning in, both hands on the spit
+      id: 'spit',
+      at: [-0.98, 0.25],
+      rotY: 0.12,
+      seed: 1,
+      hair: 0.08,
+      cape: true,
+      wrap: 0.16,
+      prop: 'spit',
+      joints: {
+        pelvis: [0, 0.52, 0],
+        chest: [0.1, 0.86, 0],
+        neck: [0.16, 1.0, 0],
+        head: [0.21, 1.12, 0],
+        sh: [
+          [0.11, 0.95, -0.18],
+          [0.11, 0.95, 0.18],
+        ],
+        el: [
+          [0.3, 0.8, -0.17],
+          [0.32, 0.82, 0.17],
+        ],
+        wr: [
+          [0.5, 0.85, -0.06],
+          [0.52, 0.87, 0.06],
+        ],
+        hand: [
+          [1, 0.1, 0.2],
+          [1, 0.1, -0.2],
+        ],
+        hip: [
+          [0.03, 0.5, -0.09],
+          [0.03, 0.5, 0.09],
+        ],
+        kn: [
+          [0.45, 0.52, -0.11],
+          [0.45, 0.52, 0.11],
+        ],
+        an: [
+          [0.47, 0.08, -0.12],
+          [0.43, 0.08, 0.13],
+        ],
+        toe: [
+          [0.63, 0.03, -0.13],
+          [0.59, 0.03, 0.14],
+        ],
+      },
+    },
+    {
+      // sitting cross-legged right of the fire, facing it; left hand on the knee, berries in the right
+      id: 'eater',
+      at: [0.92, 0.32],
+      rotY: Math.PI - 0.12,
+      seed: 2,
+      hair: 0.1,
+      wrap: 0.155,
+      animForearm: true,
+      joints: {
+        pelvis: [0, 0.17, 0],
+        chest: [0.04, 0.5, 0],
+        neck: [0.06, 0.64, 0],
+        head: [0.09, 0.76, 0],
+        sh: [
+          [0.04, 0.58, -0.18],
+          [0.04, 0.58, 0.18],
+        ],
+        el: [
+          [0.12, 0.38, -0.23],
+          [0.14, 0.38, 0.21],
+        ],
+        wr: [
+          [0.27, 0.24, -0.2],
+          [0.36, 0.3, 0.12],
+        ],
+        hand: [
+          [1, -0.4, 0],
+          [1, 0, 0],
+        ],
+        hip: [
+          [0.02, 0.15, -0.09],
+          [0.02, 0.15, 0.09],
+        ],
+        kn: [
+          [0.3, 0.14, -0.3],
+          [0.3, 0.14, 0.3],
+        ],
+        an: [
+          [0.34, 0.07, 0.08],
+          [0.34, 0.07, -0.08],
+        ],
+        toe: [
+          [0.42, 0.05, 0.17],
+          [0.42, 0.05, -0.17],
+        ],
+      },
+    },
+    {
+      // standing behind the fire in profile, weight on the back leg, a spear upright in the near hand
+      id: 'hunter',
+      at: [-0.45, -1.85],
+      rotY: 0.1,
+      seed: 3,
+      hair: 0.16,
+      cape: true,
+      wrap: 0.16,
+      prop: 'spear',
+      joints: {
+        pelvis: [0, 0.95, 0],
+        chest: [0.02, 1.3, 0],
+        neck: [0.04, 1.46, 0],
+        head: [0.07, 1.58, 0],
+        sh: [
+          [0.02, 1.41, -0.19],
+          [0.02, 1.41, 0.19],
+        ],
+        el: [
+          [-0.02, 1.13, -0.22],
+          [0.12, 1.16, 0.22],
+        ],
+        wr: [
+          [0.0, 0.88, -0.21],
+          [0.27, 1.22, 0.2],
+        ],
+        hand: [
+          [0.1, -1, 0],
+          [0, 1, 0],
+        ],
+        hip: [
+          [0, 0.92, -0.09],
+          [0, 0.92, 0.09],
+        ],
+        kn: [
+          [-0.05, 0.5, -0.1],
+          [0.07, 0.5, 0.1],
+        ],
+        an: [
+          [-0.1, 0.08, -0.11],
+          [0.05, 0.07, 0.11],
+        ],
+        toe: [
+          [0.06, 0.03, -0.12],
+          [0.21, 0.03, 0.12],
+        ],
+      },
+    },
+    {
+      // a child beside the hunter, facing the fire's way, one arm reaching out
+      id: 'child',
+      at: [0.42, -1.7],
+      rotY: Math.PI + 0.25,
+      seed: 4,
+      scale: 0.62,
+      headR: 0.13,
+      hair: 0.05,
+      wrap: 0.155,
+      joints: {
+        pelvis: [0, 0.95, 0],
+        chest: [0.02, 1.28, 0],
+        neck: [0.04, 1.44, 0],
+        head: [0.07, 1.58, 0],
+        sh: [
+          [0.02, 1.39, -0.19],
+          [0.02, 1.39, 0.19],
+        ],
+        el: [
+          [0.0, 1.12, -0.22],
+          [0.2, 1.3, 0.2],
+        ],
+        wr: [
+          [0.03, 0.88, -0.21],
+          [0.44, 1.36, 0.16],
+        ],
+        hand: [
+          [0.1, -1, 0],
+          [1, 0.2, 0],
+        ],
+        hip: [
+          [0, 0.92, -0.09],
+          [0, 0.92, 0.09],
+        ],
+        kn: [
+          [0.02, 0.5, -0.1],
+          [0.04, 0.5, 0.1],
+        ],
+        an: [
+          [0.0, 0.07, -0.11],
+          [0.02, 0.07, 0.11],
+        ],
+        toe: [
+          [0.16, 0.03, -0.12],
+          [0.18, 0.03, 0.12],
+        ],
+      },
+    },
+  ];
+}
+
+/** pure black with a thin warm rim where the surface turns away from the camera on the fire's side */
+function silhouetteMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uFire: { value: new THREE.Vector3(0, 0.55, 0) }, uRim: { value: 1 }, uRimCol: { value: new THREE.Color(1.0, 0.52, 0.2) }, uSkyCol: { value: new THREE.Color(0.9, 0.42, 0.3) } },
+    vertexShader: /* glsl */ `
+      varying vec3 vW; varying vec3 vN;
+      void main(){
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vW = w.xyz;
+        vN = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uFire; uniform float uRim; uniform vec3 uRimCol; uniform vec3 uSkyCol;
+      varying vec3 vW; varying vec3 vN;
+      void main(){
+        vec3 N = normalize(vN);
+        vec3 V = normalize(cameraPosition - vW);
+        if (dot(N, V) < 0.0) N = -N;
+        vec3 L = normalize(uFire - vW);
+        float edge = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
+        float toFire = smoothstep(-0.05, 0.5, dot(N, L));
+        float near = 1.0 / (1.0 + 0.35 * dot(uFire - vW, uFire - vW));
+        vec3 c = vec3(0.004, 0.003, 0.003);
+        c += uRimCol * edge * toFire * uRim * near * 2.2;
+        // the faintest sky rim on top edges (the dusk behind)
+        c += uSkyCol * edge * max(N.y, 0.0) * 0.08;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+  });
 }

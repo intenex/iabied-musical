@@ -208,12 +208,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       return { pos, tgt, fov: fovP(ctx, 32, 52), focus: pos.distanceTo(SP(0, 0.8, 0.1)), ap: 0.012 };
     }
     case 'C': {
-      // the scope's view: a slow zoom creep on the campfire, focus racks in as the iris opens
-      const pos = CAMP_CAM.pos.clone().add(CAMP_AT).add(V3(0, 0, -0.5 * u));
+      // the scope's view: low, across the fire at the sunset; a slow creep in, focus racking in as the iris opens
+      const pos = CAMP_CAM.pos.clone().add(CAMP_AT).add(V3(0, 0, -0.45 * u));
       const tgt = CAMP_CAM.tgt.clone().add(CAMP_AT);
       const rack = smooth(seg(t, a + 0.05, a + 0.4));
-      const f = pos.distanceTo(tgt);
-      return { pos, tgt, fov: fovP(ctx, lerp(34, 30, u), lerp(52, 47, u)), focus: lerp(f * 0.35, f, rack), ap: 0.03 };
+      const f = pos.distanceTo(CAMP_AT.clone().add(V3(0, 0.8, -1.2)));
+      return { pos, tgt, fov: fovP(ctx, CAMP_CAM.fov - 3 * u, 56 - 4 * u), focus: lerp(f * 0.4, f, rack), ap: 0.005 };
     }
     case 'D': {
       // on the little alien and its bubble, then push into the bubble for the pour
@@ -480,8 +480,12 @@ const section: CinemaSection = {
       for (const key of ['exposure', 'bloom', 'halation', 'vignette', 'grain', 'saturation', 'contrast'] as const) G[key] = lerp(G[key], chG[key], k);
     }
     if (s === 'C') {
+      // crisp silhouettes: little bloom or halation to wash the black shapes grey
       G.saturation = 1.15;
       G.vignette = 0.5;
+      G.bloom = 0.14;
+      G.halation = 0.05;
+      G.contrast = 1.14;
     }
     if (s === 'I') {
       // the whiteout through the clouds: a white flash peaking at the cut
