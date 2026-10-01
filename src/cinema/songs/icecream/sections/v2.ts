@@ -9,7 +9,8 @@ import { studioEnv } from '../../../heroes/ic-studio.ts';
 import { Chili } from '../../../heroes/ic-props.ts';
 import { Peacock, PeacockFeather, PEACOCK } from '../../../heroes/ic-peacock.ts';
 import { Jungle, JUNGLE } from './v2-jungle.ts';
-import { Stork, FrontDoor } from './v2-stork.ts';
+import { Stork, FrontDoor, makeBundle } from './v2-stork.ts';
+import { ModelTiger, ModelStork } from './v2-models.ts';
 import { PillPack } from '../../../heroes/ic-props.ts';
 import { ConeFigurine, applyIcEnv, FIG } from '../../../heroes/ic-musicbox.ts';
 import { ShelfTag, swing, tagReady } from '../../../heroes/ic-tag.ts';
@@ -48,9 +49,10 @@ import { SHARED, V2, PROPS } from '../copy.ts';
  *   E  57.50–59.16  a glossy chili drops onto its pedestal on "peppers"; on "burn" it flares
  *                   (ember veins, heat haze, wisps); the tag swings in   "peppers made to burn"
  *   F  59.16–63.12  the jungle (v2-jungle.ts): the peacock's fan rises on "tail", full on
- *                   "big"; amber eyes in the grass on "tiger"; the pounce on "turn"; feathers
+ *                   "big"; F2 the real tiger's face and amber eyes in the grass on "tiger"; F3 it
+ *                   leaps across the bird on "turn"; feathers (real models: v2-models.ts)
  *                                                        "Peacock with a tail so big the tiger gets a turn"
- *   G  63.12–66.42  the stork (v2-stork.ts) flies in with its bundle on "babies"
+ *   G  63.12–66.42  the stork (the real model, v2-models.ts) flies in with its bundle on "babies"
  *                                                        "Trained us all for babies, so we"
  *   H  66.42–69.28  the door: NO DELIVERIES and the pill pack; the stork shrugs on "skip" and
  *                   flies off; the tag's GOT fills       "Found a way to have the fun and skip the babies,"
@@ -98,11 +100,32 @@ const FAN_START = 0.3;
 const FAN_FULL = 0.22;
 /** the tiger's eyes open this long after "tiger"; the pounce starts this long before "turn" and lasts LEAP_DUR */
 const EYES_LAG = 0.0;
-const LEAP_LEAD = 0.06;
-const LEAP_DUR = 0.3;
+/** the pounce: it leaves the grass this long before "turn" and crosses the clearing in front of the bird in LEAP_DUR */
+const LEAP_LEAD = 0.28;
+const LEAP_DUR = 0.65;
+/** the pounce path (world, metres): from the grass bank on the right, across in front of the bird, out left */
+const LEAP_FROM = new THREE.Vector3(3.4, 0, 0.45);
+const LEAP_TO = new THREE.Vector3(-3.4, 0, 0.85);
+/** the leap's arc height (m) and the tiger's body-centre height while running (m) */
+const LEAP_ARC = 0.45;
+const RUN_Y = 0.62;
+/** the run cycle's speed during the pounce (1 = the clip's own 0.53 s stride) */
+const RUN_RATE = 1.6;
+/** F2: the real tiger crouches with its face at JUNGLE.EYES; RUN_POSE_T picks the frame of the run loop it holds,
+ *  and it sinks CROUCH_SINK (m) so its body is in the grass and only the face shows */
+const RUN_POSE_T = 0.12;
+const CROUCH_SINK = 0.0;
+/** F2: the cat's nose-up tilt (negative = nose up), so its face looks straight down the lens rather than at the ground */
+const INSERT_PITCH = -0.42;
+/** F2: the amber irises (v2-jungle.ts) sit in the real model's eye sockets: half the spacing, forward and up offsets (m) */
+const EYE_SET = { half: 0.07, fwd: 0.042, up: 0.0, size: 0.8 };
+/** use the real model's face for the F2 insert (false = the sculpted cat-eye placeholder in v2-jungle.ts) */
+const MODEL_FACE = true;
+/** the bird vanishes (feathers burst) when the tiger is this far along its pounce (in front of it) */
+const BIRD_GONE_U = 0.52;
 /** shot F2 (the tiger's eyes in the grass) cuts in this long before "tiger"; F3 (the pounce) this long before "turn" */
 const EYES_CUT = 0.2;
-const POUNCE_CUT = 0.14;
+const POUNCE_CUT = 0.28;
 /** the shutter during the pounce (shorter: a blur, not a row of copies) */
 const LEAP_SHUTTER = 0.28;
 /** the loose feathers left drifting after the pounce */
@@ -112,6 +135,10 @@ const DOOR_AT = new THREE.Vector3(30, 0, 0);
 const ARRIVE_LAG = 0.35;
 /** the stork's size (1 = the sculpt's ~0.7 m from bill to tail) */
 const STORK_SCALE = 1.0;
+/** the real stork model: its size (1 = 1.0 m bill to tail), its wing-beat speed (1 = the clip's own), and how far it turns toward us on the shrug */
+const STORK_MODEL_SCALE = 1.0;
+const STORK_FLAP_RATE = 1.0;
+const STORK_GLANCE = 0.45;
 /** the pill pack's size by the door (1 = real, 10 cm) and the tag's size: big enough to read on a phone */
 const PILL_SCALE = 3.6;
 const PILL_TAG_SCALE = 0.62;
@@ -148,6 +175,8 @@ interface World {
   doorSet: THREE.Group;
   door: FrontDoor;
   stork: Stork;
+  mtiger: ModelTiger;
+  mstork: ModelStork;
   pill: PillPack;
   pillTag: ShelfTag;
   rowFeather: PeacockFeather;
@@ -262,29 +291,61 @@ function chiliDrop(t: number) {
 export function tigerPose(t: number) {
   const leapT0 = T.turn - LEAP_LEAD;
   const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
+  // the pounce: along LEAP_FROM → LEAP_TO, an arc, nose pitched along the arc's slope
+  const pos = LEAP_FROM.clone().lerp(LEAP_TO, lu);
+  pos.y = RUN_Y + LEAP_ARC * Math.sin(Math.PI * lu);
+  const d = LEAP_TO.clone().sub(LEAP_FROM);
+  const yaw = Math.atan2(d.z, -d.x);
+  const slope = (LEAP_ARC * Math.PI * Math.cos(Math.PI * lu)) / d.length();
   return {
     headVisible: t >= T.tiger - EYES_CUT && t < leapT0 + 0.05,
     eyesOpen: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.2)),
     eyeGlow: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.35)),
     leapU: lu > 0 && lu < 1 ? lu : -1,
+    pos,
+    yaw,
+    pitch: -Math.atan(slope) * 0.8,
+    clipT: (t - leapT0) * RUN_RATE,
   };
+}
+/** F2: the real tiger crouched in the grass, its face at JUNGLE.EYES, looking at the bird */
+function poseTigerInsert(t: number, open: number) {
+  const M = W.mtiger;
+  const toBird = V3(0, 0, -0.2).sub(JUNGLE.EYES);
+  const yaw = Math.atan2(toBird.z, -toBird.x);
+  M.pose({ t, pos: V3(0, 0, 0), yaw, clipT: RUN_POSE_T, pitch: INSERT_PITCH });
+  // move the whole cat so the point between its eyes lands on JUNGLE.EYES (a hair of breathing)
+  const off = JUNGLE.EYES.clone().sub(M.faceWorld()).add(V3(0, -CROUCH_SINK + 0.004 * Math.sin(t * 2.6), 0));
+  M.group.position.add(off);
+  // the hand-placed blades (v2-jungle.ts TigerHead) turn to face the same way, so they frame the real face
+  const f = toBird.setY(0).normalize();
+  const H = W.jungle.tigerHead.group;
+  H.rotation.set(0, Math.atan2(f.x, f.z), 0);
+  H.position.copy(JUNGLE.EYES).sub(V3(0, 0.035, 0.13).applyAxisAngle(V3(0, 1, 0), H.rotation.y));
 }
 /** shot F: the peacock fans, the tiger watches and pounces, the feathers drift */
 function poseJungle(t: number) {
   const fan = smooth(seg(t, T.peacock + FAN_START, T.tail + FAN_FULL));
   const leapT0 = T.turn - LEAP_LEAD;
   const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
-  // the bird is gone once the tiger has crossed it
-  const gone = lu > 0.75;
+  // the bird is gone once the tiger has passed in front of it
+  const gone = lu > BIRD_GONE_U;
   W.peacock.group.visible = !gone;
   W.peacock.pose({ t, fan, shiver: smooth(seg(t, T.tail + FAN_FULL, T.tail + FAN_FULL + 0.3)), head: { yaw: 0.25 * Math.sin(t * 1.7) * (1 - fan) + (t > T.tiger ? 0.35 * smooth(seg(t, T.tiger, T.tiger + 0.3)) : 0), pitch: 0.05 * Math.sin(t * 2.3) } });
   W.jungle.update(t, { wind: 1, part: smooth(seg(t, T.tiger - 0.3, T.tiger + 0.1)) });
   const tg = tigerPose(t);
   W.jungle.tigerHead.group.visible = tg.headVisible;
+  W.jungle.tigerHead.showFace(!MODEL_FACE, true);
+  if (MODEL_FACE) W.jungle.tigerHead.placeEyes(EYE_SET.half, EYE_SET.fwd, EYE_SET.up, EYE_SET.size);
   W.jungle.tigerHead.pose({ open: tg.eyesOpen, glow: tg.eyeGlow, t });
-  W.jungle.leap(tg.leapU);
+  W.jungle.leap(-1);
+  // the real tiger: crouched in the grass for the eyes insert, then the pounce
+  const leaping = tg.leapU > 0;
+  W.mtiger.group.visible = leaping || (MODEL_FACE && tg.headVisible);
+  if (leaping) W.mtiger.pose({ t, pos: tg.pos, yaw: tg.yaw, pitch: tg.pitch, clipT: tg.clipT });
+  else if (MODEL_FACE && tg.headVisible) poseTigerInsert(t, tg.eyesOpen);
   // the loose feathers: shaken loose at the strike, rocking down through the sun, eyes to the lens
-  const t0 = leapT0 + LEAP_DUR * 0.75;
+  const t0 = leapT0 + LEAP_DUR * BIRD_GONE_U;
   const cam = V3(0.2, 0.9, 4.0);
   W.feathers.forEach((f, i) => {
     const a = t - t0 - i * 0.025;
@@ -328,8 +389,9 @@ export function storkPose(t: number) {
 function poseDoor(t: number) {
   const D = W.door;
   const sp = storkPose(t);
-  W.stork.group.scale.setScalar(sp.scale);
-  W.stork.pose({ pos: sp.pos, yaw: sp.yaw, flap: sp.flap, spread: sp.spread, shrug: sp.shrug, bundle: true, t, pitch: sp.pitch, amp: sp.amp });
+  W.stork.group.visible = false;
+  // the real stork: storkPose's path; the shrug is a hovering beat (a bob and a little bow) with a glance at us
+  W.mstork.pose({ t, pos: sp.pos, yaw: sp.yaw + STORK_GLANCE * sp.shrug, pitch: sp.pitch - 0.12 * sp.shrug, roll: 0.06 * sp.shrug, clipT: t * STORK_FLAP_RATE, bob: 0.05 * sp.shrug, scale: sp.scale * STORK_MODEL_SCALE });
   W.pill.pose({ popped: 9 });
   // the pill tag hangs beside the door (over the pill pack); GOT fills on "skip"; it drops in on "babies"
   const drop = 1 - Math.pow(1 - seg(t, T.babies - 0.22, T.babies), 2);
@@ -476,7 +538,7 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       const eyes = JUNGLE.EYES.clone();
       pos = eyes.clone().addScaledVector(fwd, lerp(P ? 2.3 : 1.3, P ? 2.1 : 1.12, e)).addScaledVector(side, P ? 0.0 : 0.02).add(V3(0, 0.01, 0));
       tgt = eyes.clone().add(V3(0, P ? 0.0 : 0.005, 0));
-      fov = fovFor(ctx, 6.5, 0.6);
+      fov = fovFor(ctx, MODEL_FACE ? 13 : 6.5, P ? 0.42 : 0.6);
       ap = 0.0016;
       focus = pos.distanceTo(eyes);
       shk = 0.001;
@@ -491,6 +553,13 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       fov = fovFor(ctx, lerp(34, 30, e), 0.62);
       ap = 0.02;
       focus = pos.distanceTo(V3(0, 1.0, -0.2));
+      // 9:16 is narrow: pan with the pounce so the whole cat crosses the frame
+      if (P) {
+        const tg = tigerPose(t);
+        const k = tg.leapU > 0 ? Math.sin(Math.PI * tg.leapU) : 0;
+        tgt.x += (tg.pos.x - tgt.x) * 0.55 * k;
+        pos.x += (tg.pos.x - pos.x) * 0.35 * k;
+      }
       shk = 0.0015;
       pos.add(shake(t * 8, 0.04 * hit(t, T.turn + 0.05, 0.12), 9));
       break;
@@ -511,8 +580,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       // shrugs on "skip", turns and flies off
       const e = easeInOutCubic(u);
       const o = DOOR_AT;
-      pos = P ? o.clone().add(V3(lerp(0.45, 0.5, e), 1.45, lerp(2.7, 2.5, e))) : o.clone().add(V3(lerp(0.15, 0.25, e), 1.55, lerp(3.1, 2.9, e)));
-      tgt = o.clone().add(V3(P ? 0.42 : 0.18, P ? 1.22 : 1.2, 0.2));
+      pos = P ? o.clone().add(V3(lerp(0.05, 0.12, e), 1.45, lerp(3.1, 2.9, e))) : o.clone().add(V3(lerp(0.15, 0.25, e), 1.55, lerp(3.1, 2.9, e)));
+      tgt = o.clone().add(V3(P ? 0.02 : 0.18, P ? 1.22 : 1.2, 0.2));
       fov = fovFor(ctx, 34, 0.72);
       ap = 0.008;
       focus = pos.distanceTo(o.clone().add(V3(0.3, 1.35, 0.1)));
@@ -684,6 +753,8 @@ const section: CinemaSection = {
     jungleSet.add(jungle.group);
     const peacock = new Peacock({ env: jenv });
     jungleSet.add(peacock.group);
+    const mtiger = new ModelTiger(jenv);
+    jungleSet.add(mtiger.group);
     const feathers: PeacockFeather[] = [];
     for (let i = 0; i < FEATHERS; i++) {
       const f = new PeacockFeather({ env: jenv, length: 0.55 + 0.35 * ((i * 0.37) % 1), seed: (i * 0.618) % 1 });
@@ -702,6 +773,8 @@ const section: CinemaSection = {
     doorSet.add(door.group);
     const stork = new Stork(env);
     doorSet.add(stork.group);
+    const mstork = new ModelStork(env, makeBundle(env));
+    doorSet.add(mstork.group);
     const pill = new PillPack({ env, days: PROPS.pill.days, title: PROPS.pill.title, renderer: ctx.cin.renderer });
     pill.group.position.copy(door.hook).add(new THREE.Vector3(0.08, -0.12, 0.004));
     pill.group.scale.setScalar(PILL_SCALE);
@@ -729,8 +802,8 @@ const section: CinemaSection = {
       }),
     );
     showroom.add(glint);
-    await Promise.all([gacha.ready, tongue.ready, row.ready, packets.ready, chili.ready, jungle.ready, peacock.ready, door.ready, stork.ready, pill.ready, rowPill.ready, cone.ready]);
-    W = { env, room, rig, gacha, cap, tongue, row, packets, chili, showroom, jungle, jungleSet, peacock, feathers, doorSet, door, stork, pill, pillTag, rowFeather, rowPill, cone, glint };
+    await Promise.all([gacha.ready, tongue.ready, row.ready, packets.ready, chili.ready, jungle.ready, peacock.ready, door.ready, stork.ready, pill.ready, rowPill.ready, cone.ready, mtiger.ready, mstork.ready]);
+    W = { env, room, rig, gacha, cap, tongue, row, packets, chili, showroom, jungle, jungleSet, peacock, feathers, doorSet, door, stork, mtiger, mstork, pill, pillTag, rowFeather, rowPill, cone, glint };
   },
 
   update(ctx, sub) {

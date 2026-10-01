@@ -130,23 +130,7 @@ export class Stork {
       this.wings.push({ root, mid, side });
       this.body.add(root);
     }
-    // the bundle: a cream cloth bundle tied at the top, hanging from the bill on its knot
-    const cloth = satin(IC.cream, env, { roughness: 0.7 });
-    const sack = new THREE.Mesh(new THREE.SphereGeometry(0.075, 32, 20), cloth);
-    sack.scale.set(1.0, 0.85, 1.0);
-    sack.position.y = -0.09;
-    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 10), cloth);
-    knot.position.y = -0.01;
-    const ears = [-1, 1].map((s) => {
-      const e = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.05, 12), cloth);
-      e.position.set(s * 0.02, 0.012, 0);
-      e.rotation.z = -s * 0.8;
-      return e;
-    });
-    const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 8, 24), candy(IC.pink, env));
-    ribbon.rotation.x = Math.PI / 2;
-    ribbon.position.y = -0.03;
-    this.bundle.add(sack, knot, ...ears, ribbon);
+    this.bundle.add(makeBundle(env));
     this.body.add(this.bundle);
     this.ready = (async () => {
       const S = new Sculpt();
@@ -212,6 +196,29 @@ export class Stork {
 }
 
 void wingGeometry;
+
+/** the stork's delivery: a cream cloth bundle tied with a pink ribbon, its knot at the origin (hang it from the bill) */
+export function makeBundle(env: THREE.Texture) {
+  const g = new THREE.Group();
+  const cloth = satin(IC.cream, env, { roughness: 0.7 });
+  const sack = new THREE.Mesh(new THREE.SphereGeometry(0.075, 32, 20), cloth);
+  sack.scale.set(1.0, 0.85, 1.0);
+  sack.position.y = -0.09;
+  sack.castShadow = true;
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 10), cloth);
+  knot.position.y = -0.01;
+  const ears = [-1, 1].map((s) => {
+    const e = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.05, 12), cloth);
+    e.position.set(s * 0.02, 0.012, 0);
+    e.rotation.z = -s * 0.8;
+    return e;
+  });
+  const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.006, 8, 24), candy(IC.pink, env));
+  ribbon.rotation.x = Math.PI / 2;
+  ribbon.position.y = -0.03;
+  g.add(sack, knot, ...ears, ribbon);
+  return g;
+}
 
 // ---------------------------------------------------------------- the front door
 export class FrontDoor {

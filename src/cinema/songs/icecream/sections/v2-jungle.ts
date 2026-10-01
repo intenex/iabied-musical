@@ -183,6 +183,28 @@ export class TigerHead {
   private irisU = { uOpen: { value: 0 }, uGlow: { value: 0 }, uLook: { value: new THREE.Vector2() } };
   private irises: THREE.Mesh[] = [];
   private corneas: THREE.Mesh[] = [];
+  private headMesh?: THREE.Mesh;
+  private faceOn = true;
+  private eyesOn = true;
+  /** show or hide the sculpted head and its eyes separately (the hand-placed grass blades always stay:
+   *  they frame a real model's face too; the eyes alone can sit on a real model's face) */
+  showFace(head: boolean, eyes = head) {
+    this.faceOn = head;
+    this.eyesOn = eyes;
+    for (const m of this.irises) m.visible = eyes;
+    for (const m of this.corneas) m.visible = eyes;
+    if (this.headMesh) this.headMesh.visible = head;
+  }
+  /** move the eyes (spacing from the midline, forward offset) to sit in another face's sockets */
+  placeEyes(halfSpacing: number, forward: number, up = 0, size = 1) {
+    this.irises.forEach((m, i) => {
+      const s = i === 0 ? -1 : 1;
+      m.position.set(s * halfSpacing, 0.036 + up, 0.148 + forward);
+      m.scale.setScalar(size);
+      this.corneas[i].position.copy(m.position).add(V(0, 0, -0.002));
+      this.corneas[i].scale.set(1.2 * size, 0.62 * size, 0.3 * size);
+    });
+  }
   constructor(env: THREE.Texture) {
     // the eyes: almond-shaped openings with a real cat iris (radial amber fibres, a dark limbal ring,
     // a round pupil: tigers' pupils are round), a black eyeline, and eyeshine; the head itself stays
@@ -285,6 +307,8 @@ export class TigerHead {
       S.bounds([-0.24, -0.12, -0.15], [0.24, 0.22, 0.22]);
       const g = meshSculpt(S, 0.004, 1, { aoScale: 0.01 }).geometry;
       const head = new THREE.Mesh(g, faceMaterial(env));
+      this.headMesh = head;
+      head.visible = this.faceOn;
       this.group.add(head);
       applyStudioEnv(this.group, env, 0.15);
       (head.material as THREE.MeshPhysicalMaterial).envMapIntensity = 0.02;
@@ -297,7 +321,7 @@ export class TigerHead {
     this.irisU.uGlow.value = p.glow;
     // the eyes shift a hair toward the bird
     this.irisU.uLook.value.set(-0.25 * Math.min(1, o * 2), 0.0);
-    for (const c of this.corneas) c.visible = o > 0.05;
+    for (const c of this.corneas) c.visible = o > 0.05 && this.eyesOn;
   }
 }
 
