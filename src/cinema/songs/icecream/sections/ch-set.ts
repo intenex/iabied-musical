@@ -76,6 +76,7 @@ export const HERO_LOOK = { caseTint: '#8FCDB9', glowColor: '#EAF6FF', glow: 1.1,
 export function lightTower(W: World, tgt: THREE.Vector3, k = 1, rimCol?: [THREE.ColorRepresentation, THREE.ColorRepresentation]) {
   lightProduct(W, tgt, k, rimCol);
   W.key.intensity *= HERO_LOOK.macroKey.area;
+  W.keySpot.color.set('#FFF6EE');
   aimSpot(W.keySpot, W.key.position, tgt, HERO_LOOK.macroKey.spot * k, 0.16);
   W.back.intensity = HERO_LOOK.backlight;
 }
@@ -188,9 +189,9 @@ function contactShadow(r: number, a = 0.5) {
 
 /** the bowls' counter: a pink acrylic slab on a chrome stand, in the aisle in front of R2 */
 export const COUNTER_Y = 0.95;
-export const BOWL_S = 0.045;
+export const BOWL_S = 0.05;
 /** each bowl sits this far either side of the counter's centre (along the aisle) */
-export const BOWL_GAP = 0.15;
+export const BOWL_GAP = 0.13;
 class Counter {
   readonly group = new THREE.Group();
   constructor(env: THREE.Texture) {
@@ -378,6 +379,7 @@ export function lightProduct(W: World, tgt: THREE.Vector3, k = 1, rimCol?: [THRE
   W.rimB.color.set(rimCol?.[1] ?? IC.mint);
   aimSpot(W.rimA, tgt.clone().add(new THREE.Vector3(0.4, 0.3, 0.32)), tgt, PRODUCT_LIGHT.rim, 0.45);
   aimSpot(W.rimB, tgt.clone().add(new THREE.Vector3(0.4, 0.25, -0.34)), tgt, PRODUCT_LIGHT.rim, 0.45);
+  W.fill.color.set('#FFE9F2');
   W.fill.position.copy(tgt.clone().add(new THREE.Vector3(-0.6, -0.15, 0.25)));
   W.fill.intensity = PRODUCT_LIGHT.fill;
 }

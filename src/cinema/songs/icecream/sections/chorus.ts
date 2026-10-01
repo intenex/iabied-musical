@@ -67,7 +67,7 @@ const HARD_AFTER = 0.18;
 const FROST_GROW = 0.55;
 const FROST_TO = 0.3;
 /** FROZEN: the bowls' half-gap in portrait (landscape: ch-set.ts BOWL_GAP) */
-const BOWL_GAP_P = 0.085;
+const BOWL_GAP_P = 0.078;
 /** TAG: it swings in on "You" (release), flips on "get" over FLIP_DUR */
 const FLIP_DUR = 0.34;
 /** TAG: the stamps land this long after each "no" */
@@ -214,7 +214,8 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       // the counter, square on: the melted bowl left, the frozen one right, the freezer behind; a slow push
       const zf = doorZ(FROZEN_DOOR);
       const mid = mix3(bowlPos(W, P, 0), bowlPos(W, P, 1), 0.5).add(V3(0, 0.03, 0));
-      const pos = mix3(P ? V3(mid.x - 0.5, mid.y + 0.26, zf) : V3(mid.x - 0.66, mid.y + 0.2, zf), P ? V3(mid.x - 0.45, mid.y + 0.24, zf) : V3(mid.x - 0.58, mid.y + 0.18, zf), e);
+      // close enough that the melted pool's skin and the frozen scoop's rime read on a phone
+      const pos = mix3(P ? V3(mid.x - 0.7, mid.y + 0.3, zf) : V3(mid.x - 0.5, mid.y + 0.16, zf), P ? V3(mid.x - 0.64, mid.y + 0.27, zf) : V3(mid.x - 0.45, mid.y + 0.145, zf), e);
       const c: Cam = { pos, tgt: mid.clone().add(V3(0, P ? 0.075 : 0.015, 0)), fov: P ? 50 : 30, ap: 0.0045 };
       c.focus = pos.distanceTo(mid);
       c.pos.add(shake(t, 0.006 * hit(t, T.frozen, 0.2), 5));
@@ -506,6 +507,7 @@ const section: CinemaSection = {
       W.key.intensity = LIGHT.key * k;
       aimSpot(W.rimA, tgt.clone().add(V3(0.4, 0.3, 0.32)), tgt, LIGHT.rim * rk, 0.45);
       aimSpot(W.rimB, tgt.clone().add(V3(0.4, 0.25, -0.34)), tgt, LIGHT.rim * rk, 0.45);
+      W.fill.color.set('#FFE9F2');
       W.fill.position.copy(tgt.clone().add(V3(-0.6, -0.15, 0.25)));
       W.fill.intensity = LIGHT.fill;
     };
@@ -513,6 +515,7 @@ const section: CinemaSection = {
     W.keySpot.intensity = 0;
     const macroKey = (tgt: THREE.Vector3) => {
       W.key.intensity *= MACRO_KEY.area;
+      W.keySpot.color.set('#FFF6EE');
       aimSpot(W.keySpot, W.key.position, tgt, MACRO_KEY.spot, 0.16);
     };
     switch (sp.shot) {

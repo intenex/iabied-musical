@@ -33,6 +33,7 @@ import { SCOOP } from '../songs/icecream/copy.ts';
  *            melt?: 0..1 (gloss + sag), glow?: 0..1 (AI: the glow; others: a light kiss), frost?: 0..1 (rime + glints on the ridges),
  *            rimDir?: world dir to the back light (translucent rim), time?, visible? })
  *   new Cone({ env, height?: 2.6, rim?: 0.86 })     waffle cone with real relief; .group origin = rim centre (top)
+ *     .setWarm(k)  a faint warm self-light (0..1): keeps it golden waffle under coloured light (the AI's blue)
  *   new Cherry({ env })   .set({ pos, scale, squash })
  *   new Tower({ flavours: Flavour[], cone?: true, cherry?: true, seed?, drips?, env })
  *     .pose(t, { lands: number[] (one landing time per scoop), cherryAt?, drop?: height they fall from,
@@ -543,6 +544,7 @@ export class Cone {
   readonly group = new THREE.Group();
   readonly height: number;
   readonly rim: number;
+  private mat!: THREE.MeshPhysicalMaterial;
   constructor(o: { env?: THREE.Texture; height?: number; rim?: number } = {}) {
     const H = (this.height = o.height ?? 2.6);
     const R = (this.rim = o.rim ?? 0.86);
@@ -631,6 +633,10 @@ export class Cone {
           diffuseColor.rgb = mix(ridge, pocketC, pk);
           diffuseColor.rgb *= 0.92 + 0.12*step(0.8, vnoise(vec3(vSheet*60.0, 9.0)));`,
         )
+        .replace(
+          '#include <emissivemap_fragment>',
+          '#include <emissivemap_fragment>\n totalEmissiveRadiance *= diffuseColor.rgb * 2.2;',
+        )
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.48, 0.7, pk);')
         .replace(
           '#include <normal_fragment_maps>',
@@ -647,6 +653,9 @@ export class Cone {
         );
     };
     m.side = THREE.DoubleSide;
+    m.emissive = new THREE.Color('#B8742E');
+    m.emissiveIntensity = 0;
+    this.mat = m;
     const outer = new THREE.Mesh(g, m);
     // the inside (seen only when the cone is empty)
     const inner = new THREE.Mesh(
@@ -656,6 +665,12 @@ export class Cone {
     inner.rotation.x = Math.PI;
     inner.position.y = -H / 2 + 0.02;
     this.group.add(outer, inner);
+  }
+  /** a faint warm self-light: the cone stays golden waffle under coloured light */
+  setWarm(k: number) {
+    this.mat.emissiveIntensity = 0.55 * k;
+    this.mat.envMapIntensity = 0.25 * (1 - 0.8 * k);
+    this.mat.sheen = 0.12 * (1 - k);
   }
 }
 

@@ -7,7 +7,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { AISLE_W, DOOR_H, DOOR_W, type DoorState } from '../../../heroes/ic-aisle.ts';
 import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
 import type { ChorusTimes } from './ch-time.ts';
-import { doorZ, lightProduct, lightTower, lightsOff, HERO, AI_DOOR, AI_TAG_STRING, HERO_LOOK, TOWER_S, TINT, type World } from './ch-set.ts';
+import { aimSpot, doorZ, lightProduct, lightTower, lightsOff, HERO, AI_DOOR, AI_TAG_STRING, HERO_LOOK, TOWER_S, TINT, type World } from './ch-set.ts';
 import { EXHIBIT_DOORS, EXHIBIT_ORDER, EXHIBIT_TINT, EX_TAG, NEXT_DOOR, NEXT_STICKER, Sticker, exhibitTagPivot, type ExhibitKey } from './ch-exhibits.ts';
 import { IC } from '../palette.ts';
 import { CHORUS } from '../copy.ts';
@@ -67,6 +67,10 @@ const EASY_AFTER = 0.04;
 const REFOG = 1.6;
 /** portrait: the AI tag's pivot, this far from its door's centre (landscape: ch-set.ts aiTagPivot) */
 const AI_TAG_Z_P = 0.19;
+/** the AI scoop's cone keeps a faint warm self-light (golden waffle, not chrome, under the blue) */
+const AI_CONE_WARM = 1;
+/** a warm low fill on the AI's cone (AI and FOG shots) */
+const AI_CONE_FILL = 2.4;
 /** ch3: the hero door's opening (1.75 rad × this: 0.9 ≈ 90°) */
 const HERO_OPEN3 = 0.9;
 /** grades */
@@ -401,6 +405,14 @@ export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorSt
   return D;
 }
 
+/** a warm low fill on the AI's cone, from the aisle side (it reads as waffle, the blue stays on top) */
+function coneFill(W: World) {
+  // a narrow warm spot from low in the aisle, on the cone only (it doesn't touch the tag or the scoop's top)
+  const cone = W.aiAt.clone().add(V3(0, -0.06, 0));
+  W.keySpot.color.set('#FFB866');
+  aimSpot(W.keySpot, cone.clone().add(V3(-0.7, -0.12, 0.1)), cone, AI_CONE_FILL, 0.075);
+}
+
 /** pose everything for ch2 / ch3 at sub-frame t (frameT picks the shot) */
 export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: number) {
   const night = T.v === 2 ? (t < T.ice1 - SLAM_EARLY ? 1 : 0) : 0;
@@ -469,6 +481,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
   W.aiPlinth.group.visible = ai;
   W.aiTag.group.visible = ai;
   if (ai) {
+    W.aiCone.setWarm(AI_CONE_WARM);
     const pulse = T.no.reduce((a, x) => a + hit(t, x, 0.18), 0);
     W.aiScoop.set({ pos: W.aiAt.clone().add(V3(0, -0.05 * TOWER_S, 0)), scale: TOWER_S, rotY: 0.8, glow: 1 + 0.4 * pulse, drip: 0.7, rimDir: rim, time: t });
     const fogK = sp.shot === 'ai' ? 0 : smooth(seg(t, T.wont - FOG_FROM, T.coming4 + 0.35));
@@ -499,9 +512,10 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
       break;
     case 'ai':
       lightProduct(W, mix3(W.aiAt, aiTagCentre(W), 0.4), 0.45, [IC.cherenkov, IC.cherenkov], true);
-      W.rimA.intensity *= 0.5;
-      W.rimB.intensity *= 0.5;
+      W.rimA.intensity *= 0.25;
+      W.rimB.intensity *= 0.25;
       W.aiLight.intensity = 0.25;
+      coneFill(W);
       break;
     case 'fog':
       // the key dims as the glass fogs: what's left is the blue from inside

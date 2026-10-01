@@ -239,43 +239,59 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
         vec2 c = gcell(qp * 150.0);
         float bead = smoothstep(0.3, 0.2, c.x) * step(0.55, c.y) * smoothstep(0.05, 0.5, uFog) * 0.25;
         float speck = smoothstep(0.1, 0.0, gcell(qp * 150.0 + vec2(0.06, -0.06)).x) * bead * 2.0;
-        // frost: feathery crystals growing in from the frame. Each fern grows inward from its nearest
-        // edge: streaks run across the edge (u = along the edge, d = in from it), with branches at 45°.
-        bool side = min(qp.x, asp.x - qp.x) < min(qp.y, asp.y - qp.y);
-        // each edge grows its own ferns (an offset per edge: no mirror symmetry)
+        // FROST (real freezer frost): a milky, low-contrast haze that grows in from the edges and
+        // faster from the corners; its advancing front is feathery (fine fronds, a serrated edge);
+        // behind the front, a fine granular crystal texture and tiny sparkles. No long strands.
+        float dx = min(qp.x, asp.x - qp.x);
+        float dy = min(qp.y, asp.y - qp.y);
+        float kc = 0.035;
+        float d = -kc * log(exp(-dx / kc) + exp(-dy / kc));          // smooth min: the corners lead
+        bool side = dx < dy;
         float eid = side ? (qp.x < asp.x - qp.x ? 0.0 : 1.0) : (qp.y < asp.y - qp.y ? 2.0 : 3.0);
-        float u = (side ? qp.y : qp.x) + eid * 5.31;
-        float d = edgeD;
-        float wob = 0.02 * fbm3(vec3(qp * 5.0, uSeed + 3.0));
-        float sA = 1.0 - abs(vnoise(vec3(u * 70.0 + wob * 40.0, d * 9.0, uSeed)) * 2.0 - 1.0);
-        float sB = 1.0 - abs(vnoise(vec3((u + d) * 95.0, (u - d) * 22.0, uSeed + 3.0)) * 2.0 - 1.0);
-        float sC = 1.0 - abs(vnoise(vec3((u - d) * 95.0, (u + d) * 22.0, uSeed + 6.0)) * 2.0 - 1.0);
-        float veins = pow(sA, 9.0) + 0.55 * pow(sB, 12.0) + 0.55 * pow(sC, 12.0);
-        float fine = smoothstep(0.75, 0.95, vnoise(vec3(qp * 260.0, uSeed + 8.0)));
-        float fern = veins;
-        // the growth front: fingered (the ferns lead), and thinning into a light haze behind them
-        float front = uFrost * 0.6 - d + 0.05 * pow(sA, 3.0) - 0.02 * n1;
-        float cover = smoothstep(0.0, 0.03, front);
-        float frost = cover * clamp(0.14 + 0.9 * veins + 0.25 * fine, 0.0, 1.0) * (0.7 + 0.3 * smoothstep(0.1, 0.0, d));
+        float u = (side ? qp.y : qp.x) + eid * 5.31;                  // along the nearest edge
+        // the front: broad lobes, fronds and a fine serration
+        float lobes = fbm3(vec3(u * 9.0, d * 4.0, uSeed + 2.0)) - 0.5;
+        float fronds = vnoise(vec3(u * 32.0, d * 6.0, uSeed + 5.0)) - 0.5;
+        float serr = vnoise(vec3(u * 110.0, d * 30.0, uSeed + 9.0)) - 0.5;
+        float front = uFrost * 0.6 - d + 0.07 * lobes + 0.035 * fronds + 0.01 * serr;
+        float cover = smoothstep(-0.004, 0.045, front);
+        // crystal grain: small facets, each a touch brighter or dimmer (soft, never lines)
+        vec2 gc = gcell(qp * 130.0 + 0.4 * vec2(fbm3(vec3(qp * 9.0, uSeed)), fbm3(vec3(qp * 9.0, uSeed + 4.0))));
+        float grain = 0.88 + 0.12 * gc.y + 0.05 * smoothstep(0.35, 0.0, gc.x);
+        // feathers: short fronds standing across the edge, only in a band at the growing front
+        float band = exp(-pow((front - 0.018) / 0.02, 2.0));
+        float feather = smoothstep(0.58, 0.82, vnoise(vec3(u * 160.0, d * 38.0, uSeed + 11.0))) * band;
+        // milky haze, denser further behind the front (nearer the frame)
+        float haze = cover * (0.38 + 0.3 * smoothstep(0.0, 0.18, front)) * grain + 0.18 * feather * cover;
+        float frost = clamp(haze, 0.0, 0.85);
+        // sparkles: a few tiny crystals catching the light
+        vec2 sg = qp * 520.0;
+        float sh = hash12(floor(sg) + uSeed);
+        float sp = step(0.9965, sh) * smoothstep(0.42, 0.1, length(fract(sg) - 0.5)) * cover;
+        speck += sp * 1.5;
         // frost writing (letters of crystal), revealed in order
         vec4 wt = texture2D(uWrite, q);
         float wm = wt.a * uWriteOn;
         float rev = smoothstep(uReveal + 0.006, uReveal - 0.006, wt.g) * step(0.0005, uReveal);
         float letters = wm * rev * (0.8 + 0.2 * vnoise(vec3(qp * 160.0, 2.0)));
         float white = max(max(fogF * (1.0 - bead * 0.8), frost), letters * (1.0 - uWipe));
-        // wiped letters: clear glass through the fog, with a soft wet edge
-        white *= 1.0 - uWipe * letters * 0.92;
+        // wiped letters: clear glass through the fog, the light inside pouring through them
+        float wiped = uWipe * letters;
+        white *= 1.0 - wiped * 0.92;
         diffuseColor.rgb = mix(vec3(0.85, 0.93, 1.0), vec3(0.97, 0.99, 1.0), white);
+        diffuseColor.rgb = mix(diffuseColor.rgb, uGlowCol * 0.7, wiped);
         // clear glass is barely there; fog and frost are near opaque
         diffuseColor.a = mix(0.06, 0.9, white) + speck * 0.4;
-        float glassWhite = white; float glassLetters = letters; float glassSpeck = speck;`,
+        diffuseColor.a = mix(diffuseColor.a, 0.85, wiped);
+        float glassWhite = white; float glassLetters = letters; float glassSpeck = speck; float glassWiped = wiped;`,
       )
       .replace(
         '#include <emissivemap_fragment>',
         /* glsl */ `#include <emissivemap_fragment>
         // the fog and frost are lit from inside the freezer (light scattering in the haze)
         totalEmissiveRadiance += uGlowCol * uGlowAmt * (glassWhite * 0.25 + glassSpeck * 0.5);
-        totalEmissiveRadiance += vec3(1.0) * glassLetters * (0.9 + 0.6 * uGlowAmt) * (1.0 - uWipe);`,
+        totalEmissiveRadiance += vec3(1.0) * glassLetters * (0.9 + 0.6 * uGlowAmt) * (1.0 - uWipe);
+        totalEmissiveRadiance += uGlowCol * glassWiped * (0.6 + 1.6 * uGlowAmt);`,
       );
   };
   return m;
