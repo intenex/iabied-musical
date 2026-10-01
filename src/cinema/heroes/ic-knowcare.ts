@@ -295,8 +295,9 @@ export class KnowCare {
       out.copy(at(this.tick, 1)).lerp(this.boxCare.clone().add(new THREE.Vector3(-0.05, 0.12, 0)), 0.5);
       lift = 0.1;
     } else {
-      out.copy(this.boxKnow).add(new THREE.Vector3(-0.08, 0.14, 0));
-      lift = 0.12;
+      // at rest beside the KNOW box, off the print
+      out.copy(this.boxKnow).add(new THREE.Vector3(0.62, -0.06, 0));
+      lift = 0.1;
     }
     return lift;
   }
