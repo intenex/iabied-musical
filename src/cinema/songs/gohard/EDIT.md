@@ -190,3 +190,71 @@ Throughout: the HUD slate, THE CAPER · JULY 2026, and the receipts (REAL EVENT 
 - The back-door shot builds a different tag per aspect (`buildBack(U, portrait)`): beside the crate in 16:9, a placard on the lid in 9:16. The near rail of rollers is re-posed every frame just inside the bottom of the frame.
 - The racks shot's nameplate and ADMIN plate are hidden from the board cut on (the camera is behind them by then, so nothing pops).
 <!-- end builder D -->
+
+## Intro / Break / Outro (builder A)
+<!-- builder A: intro 0–15.79 (ch1 pulls in for "Call"), break ~109.24–123.53, outro 189.05–211.2 -->
+
+**Files.**
+- `sections/intro.ts`, `sections/outro.ts`: shot timing, cameras, the puppets' choreography, HUD and lyric looks for the lecture stage.
+- `sections/stage-set.ts`: the shared set (`stageSet(ctx)`, built once and cached in `ctx.shared`, re-parented into whichever section is on screen). It holds the stage, the Professor, the Student, the machine and its board. `SET` has their marks and the board position (FEN, `boardYaw`).
+- `sections/stage-hud.ts`: the 1960s HUD (`tag`: cut-card label on a leader; `receipt`: small mono source lines; `slate`).
+- `sections/stage-anim.ts`: `talkAt` (mouth flaps on aligned words), `mixPose`, `wordAt` (word time by text, with fallback).
+- `sections/intro-cloth.ts`: the unveil cloth (`UnveilCloth`: draped rest shape, follow-the-leader whip).
+- `sections/break.ts`: the typing schedule built from the aligned words (`build`: strokes, returns, pencil notes, underlines), cameras, receipts.
+- `sections/break-teletype.ts`: the teletype, its desk and lamp (`Teletype`), the ink canvas (`InkSheet`: typed letters, the printed form, red pencil), `carriageAt` / `feedAt` / `carriageSmooth`.
+- Heroes:
+  - `heroes/gh-professor.ts`: the Professor, the Student, the lecture stage, the paper material, `applyEnv`. API in its header.
+  - `heroes/gh-machine.ts`: the chess machine (cabinet, brass column, bell jar of copper coils and sand, lightning, IK arm, dial, door, chat window). API in its header.
+  - The board and pieces are builder B's `gh-chess.ts`; the break's pawn is builder C's `gh-pawns.ts`.
+
+| time (s) | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 0–1.63 | INTRO S1a title | from the back of the house over the cut-paper audience: THE MACHINE / THAT DOESN'T WANT slams onto the closed red curtain, letter by letter, under a balcony wash | (surf sting) | `intro.ts` `camAt`; `gh-professor.ts` `LectureStage.buildTitle`, `pose({titleAt})` | `INTRO.stage.title`, `.cartouche` | `TITLE_SLAM` |
+| 1.63–3.5 | INTRO S1b curtain | the curtains part on the downbeat, the title's letters drop off the pins and tumble; the follow spot pans to the Professor beside a draped shape; THE PROFESSOR tag | (sting) | `intro.ts` `update` (stage pose), `hud` | `INTRO.who.professor` | `OPEN_AT`, `OPEN_DUR`, `SPOT_PAN`, `titleFallAt` |
+| 3.0–4.6 | INTRO S1c Behold! | she reaches for the cloth and whips it off on "Behold!" (black satin, red lining); a flashbulb pops in the house; lightning storms in the glass | "Behold!" | `intro.ts` `profPose` ('whip'), `leadAt`; `intro-cloth.ts` | – | `REACH_LEAD`, `WHIP_DUR`, `CLOTH.lag` |
+| 4.6–5.86 | INTRO S2 machine | close on the glass: COPPER (wires), SAND (silicon, as in computer chips), LIGHTNING (electricity) | (pause) | `intro.ts` `camAt` S2, `hud` | `INTRO.parts` | `S2_AFTER_BEHOLD` |
+| 5.86–12.27 | INTRO S3 lecture | from the stalls: she glides to her easel; the arm moves h2→h3 on "solves problems"; her pointer finds the placard by IK and taps WANTS: NOTHING on "wanting" and on "all"; the cabinet's dial reads WANTING 0 | "A machine that solves problems, without wanting anything at all." | `intro.ts` `profPose`, `armAt`, `update` (IK on `TAP_AT`) | `INTRO.stage.placard`, `INTRO.dial` | `S3_BEFORE_MACHINE`, `MOVE1_AFTER`, `TAP_AT`, `ARM_REST` |
+| 12.27–13.06 | INTRO S4a Nah. | the Student leans in from the right, pushes his knight e7→c6 with a fingertip; red arrow on the queen, QUEEN THREATENED, THE STUDENT tag | "Nah." | `intro.ts` `update` (Student IK on the knight), `camAt` S4a | `INTRO.threat`, `INTRO.who.student` | `S4_BEFORE_NAH`, `KNIGHT_AFTER`, `KNIGHT_DUR` |
+| 13.06–15.79 | INTRO S4b Watch it. | over the board: the brass arm plunges on "Watch", grips the queen and snaps it d4→h4, out of danger, instantly (QUEEN SAVED); camera kick; the Professor startles | "Watch it." | `intro.ts` `armAt` (keys2), `camAt` S4b | `INTRO.threat` | `S4B_BEFORE_WATCH`, `SNAP_AT`, `SNAP_CARRY` |
+| 109.24–110.2 | BREAK B0/B1 | everything stops: the cream sheet under one lamp (v2's pinned note carries across the cut); on "External" down to the strike point, where slugs flick up through the ribbon | "External…" | `break.ts` `camAt` (sheet, macro); `break-teletype.ts` `Teletype.pose` | `BREAK.form` | `SHEET_CAM` |
+| 110.2–115.7 | BREAK B2 | the reading frame rides the paper (the strike travels along the line like a cursor): "External infrastructure exploit / is outside intended scope."; return, ding, a 3-line feed; red pencil: "hacking other companies breaks the test's rules. It knows." | "External infrastructure exploit is outside intended scope." | `break.ts` `readCam`, `build` (returns, notes) | `BREAK.notes[0]`, `BREAK.source` | `BREAKS`, `CHAR_MIN/MAX`, `RETURN_DUR`, `NOTE_ROW`, `NOTE_DUR`, `READ_DIST`, `READ_COL` |
+| 115.7–120.3 | BREAK B3 | "However:" / "task impossible. Peers doing it."; the conditions appear on "impossible"; red pencil: "its task looked impossible, and the others were already doing it." | "However: task impossible. Peers doing it." | `break.ts` `build`, `hud` | `BREAK.notes[1]`, `BREAK.conditions` | as above |
+| 120.3–122.2 | BREAK B4 | the ribbon flips to red; close on "We should continue." struck hard (camera kicks); double red underline; "so: it kept going." | "We should continue." | `break.ts` `readCam(near=1)`, `build` (underlines) | `BREAK.notes[2]` | `RED_LEAD`, `READ_NEAR_COL`, `REVEAL_AFTER` |
+| 122.2–123.53 | BREAK B5 | pull back: the page, the machine, the lamp's pool on the desk, and one glowing pawn (the agent who wrote it) flicking on beside it | – | `break.ts` `camAt` (wide), `update` (pawn) | – | `PAWN_AT`, `PAWN_CM`, `PAWN_IN` |
+| 189.05–190.6 | OUTRO O1 | the lecture stage again: the Professor bent to the bell jar, loupe to her eye | "I assure you," | `outro.ts` `profPose` (peer), IK to the jar | – | `PEER_AT` |
+| 190.6–194.3 | OUTRO O1b loupe | through the loupe (a brass ring, black outside): a copper coil and a heap of sand, COPPER and SAND labels; WANTING DETECTED: NONE stamps on "wanting" | "there is no wanting in there." | `outro.ts` `camAt` (loupe), `hud` | `OUTRO.loupe` | `LOUPE_BEFORE_THERE` |
+| 194.3–196.6 | OUTRO O2 escaped | the cabinet's little door swings open on "escaped": the velvet chamber is empty (the mind's glow is gone), ESCAPED · out of its sealed test; rings of pawn light run off across the boards toward the wing | "It merely escaped," | `outro.ts` `update` (door, prints), `hud` | `OUTRO.escaped`, `OUTRO.exit` | `DOOR_BEFORE_IT`, `DOOR_AT` |
+| 196.6–198.5 | OUTRO O3 dial | close on the dial: the needle spins up, the face becomes HACKED with two little buildings; a red X stamps on "two" (HUGGING FACE · hacked) and on "companies" (OPENAI · its own lab, hacked) | "hacked two companies," | `outro.ts` `camAt` (dial), `gh-machine.ts` `dialFace('companies')` | `OUTRO.dial`, `OUTRO.companies` | `DIAL_BEFORE_HACKED`, `X_AFTER` |
+| 198.5–201.4 | OUTRO O4 | two-shot from the stalls: she straightens, prim, presenting; the Student unimpressed on the right; the receipts | (music) | `outro.ts` `camAt` (two-shot), `hud` | `OUTRO.receipts` | `TWO_SHOT_AFTER_COMPANIES` |
+| 201.4–203.6 | OUTRO O5 group chat | close on the glass: a tiny chat window lights inside on "started", bubbles scrolling; A SECRET MESSAGE BOARD · 70,000+ messages on "chat"; flashbulb | "and started a group chat." | `outro.ts` `update` (chat), `hud`; `gh-machine.ts` chat | `OUTRO.chat` | `JAR_BEFORE_AND` |
+| 203.6–206.5 | OUTRO O6 laughter | from the back of the house: the Student laughs, the audience laughs, the Professor fans herself (fluster, blush, spectacles slipping) | (laughter) | `outro.ts` `profPose` ('fan'), Student `laugh` | – | `HOUSE_BEFORE_LAUGH` |
+| 206.5–211.2 | OUTRO O7 Aight. | his shrug; the red front curtain falls; GO HARD · No. 04 slams onto it, the musical's name under a mustard rule; fade | "Aight." | `outro.ts` `update` (drop), `hud` (end card) | `SHARED.endCard` | `FALL_AFTER`, `FALL_DUR`, `CARD_AFTER`, `FADE` |
+
+**Recipes (intro, break, outro).**
+- **Move a hit.** Change the named constant at the top of the section file. Every time is looked up from the aligned words by text (`times()` in each file; `FB` holds fallbacks only).
+- **Change a word.** Edit `copy.ts` → `INTRO`, `BREAK` or `OUTRO`.
+  - The stage's cartouche, the curtain title, the placard, the dial faces and the EXIT sign are SETUP (reload).
+  - The break's form header is SETUP. Its pencil notes are drawn live.
+  - The typed message itself is the lyric: it comes from the score (`src/videos/go-hard/score.ts`).
+- **Change where the message breaks lines.** Edit `BREAKS` in `break.ts`: a word, and the number of lines to feed after it. The pencil notes sit in the gaps (`NOTE_ROW`).
+- **Change the board.** Edit `SET.fen` and `SET.boardYaw` in `stage-set.ts`, and the intro's move list in `intro.ts` `setup`. A move's `t` is when it lands. The outro shows the board as the intro left it (`S.game.pose(30)`).
+- **Change light.**
+  - Stage levels: `LectureStage.pose` (`spot`, `mspot`, `back`, `foot`, `wash`, `house`) in each section's `update`.
+  - The lamp: `LAMP_POWER` in `break-teletype.ts`.
+- **Look-dev.**
+  - Add `&ghcam=x,y,z,tx,ty,tz,fov` to the render URL (via `--q`) to override the intro's or the break's camera (pinhole).
+  - Add `&ghdebug=1` for the intro's flat light and IK target marks.
+  - Add `&ghhide=paper,pawn,dust,lamp` to hide break parts.
+- **Re-render.**
+  ```bash
+  npx tsx render/frames.ts --video gohard-3d --at 1.4,3.75,5.2,8.0,12.8,13.4,109.32,111.4,117.8,120.9,122.4,123.4,189.6,192.3,195.5,197.8,202.9,204.9,208.8 --out /tmp/gh-a
+  ```
+  Then run the same command with `--w 1080 --h 1920`.
+
+**Gotchas (builder A).**
+- **The set is shared** (`stageSet`). Each section fully poses everything in its own `update`, so never leave state for another section. Intro-only props live in the intro's own group (the cloth, the threat arrow), and the outro's in its own (the prints, the EXIT sign). `LectureStage.pose` must get `titleFallAt` in the outro, or the title letters reappear.
+- **`smooth` in `kit/anim.ts` doesn't clamp.** Always write `smooth(seg(...))` or `smooth(clamp01(...))`. A raw `smooth((t - x) / d)` blew a camera to z = −53,000 in the break.
+- **Units.** The break is in centimetres: the lamp's `decay` is 2 and its power is `LAMP_POWER`. Builder C's pawn is scaled through its group (`PAWN_CM`), never through `s.scale`. A point light inside the pawn's glass broke the frame (NaN), so the pawn carries no light of its own.
+- **The machine's metals reflect `stageEnv`** (a small stage scene), not the room. That's why the cabinet's lacquer has a low `envMapIntensity`. Bright discs in `stageEnv` show up as hot spots on lacquer.
+- **The paper bail is left off the teletype on purpose:** a chrome bar across the typed lines fought the reading.
+<!-- end builder A -->
