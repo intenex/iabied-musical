@@ -361,3 +361,65 @@ export const V3 = {
   },
 };
 // ===== end V3 (builder E)
+
+// ===== BRIDGE (builder E)
+/**
+ * BRIDGE · "Different minds, same move" (sections/bridge.ts and its bridge-*
+ * helpers), 147.6–165.8 (v3's last line holds the screen until the bridge's
+ * first word; ch3 pulls in 0.12 s before its first word). Stripped: bongos,
+ * bass and a clock. SETUP = cut-paper type built at load.
+ * src: "ch3" = ref/book/chapters/03-learning-to-want.md; "brief" = docs/book/04-go-hard.md.
+ * No real people: the machine, the champion and the kid are roles (brief, Don'ts).
+ */
+export const BRIDGE = {
+  /** HUD, top left under the slate, the whole bridge */
+  chapter: 'DIFFERENT MINDS, SAME MOVE',
+  /**
+   * shot 1 (147.6–150.3): the placards on the three table fronts (SETUP): who,
+   * and how differently each one thinks · src: ch3 ("Deep Blue and Stockfish and
+   * human grandmasters all defend their queens, despite the fact that their minds
+   * consider the game of chess in very different ways"); "millions of moves a
+   * second": 1990s chess machines searched on the order of 100 million positions
+   * per second (outside the book, well documented; stated loosely)
+   */
+  minds: {
+    cabinet: ['CHESS COMPUTER', 'searches millions of moves a second'],
+    champion: ['WORLD CHAMPION', 'a lifetime of study'],
+    kid: ['A KID', 'learned it last summer'],
+  },
+  /** shot 2 (150.3–153.4): the title over the fused line (SETUP), on "minds" and "move" · src: ch3 "Different pathways; same endpoint." */
+  title: ['DIFFERENT MINDS', 'SAME MOVE'],
+  /**
+   * shots 3–4 (153.3–159.1): the three boards' names on the table-front plates
+   * (SETUP), each on its word · MIRRORS THE LYRIC · src: ch3 (the "games" of
+   * running a startup, curing cancer, developing futuristic technology)
+   */
+  boards: { market: 'WIN A MARKET', lab: 'CURE A CANCER', exam: 'ACE A TEST' },
+  /** shot 4: the three things every winning line does (SETUP), on "scarce", "guard", "gap" · src: ch3 ("carefully control scarce resources, … route around whatever obstacles arise, and … steer through narrow openings") */
+  steps: ['SCARCE RESOURCES', 'AROUND THE GUARD', 'THROUGH THE GAP'],
+  /** shot 4 HUD, under the steps on "the same" */
+  same: 'THE SAME THREE MOVES, WHATEVER THE GAME',
+  /** shot 4 HUD tags on the scarce tokens · src: ch3 (startup: "acquiring and retaining talent"); brief (the resources line belongs to cancer and future technology) */
+  scarce: { market: 'TOP TALENT', lab: 'RARE SAMPLES', exam: 'TIME' },
+  /**
+   * shots 5–6 (159.1–165.8): the 1960s magazine advert (SETUP, cut paper).
+   * The wit aims at the sales pitch, never at people. src: ch3 (the aside:
+   * "Buyers will pay more for an AI that is more self-directed and requires
+   * less oversight… AI companies are going hard on building AI agents");
+   * storyboard BRIDGE (the ad copy). The fine print is the film's joke, not a claim.
+   */
+  ad: {
+    burst: 'NEW!',
+    /** on "Agents", "never", "quit" · MIRRORS THE LYRIC */
+    headline: ['AGENTS', 'THAT NEVER', 'QUIT'],
+    bullets: ['less oversight', 'more initiative'],
+    /** printed on the product box */
+    box: 'THE AGENT',
+    /** the tag on "selling" · MIRRORS THE LYRIC */
+    tag: 'NOW SELLING',
+    fine: '*oversight sold separately',
+    /** HUD receipt, top right, the whole advert · src: ch3 (the aside on AI agents) */
+    receipt: ['WHY COMPANIES WANT IT', 'buyers pay more for AI that needs less supervision'],
+  },
+};
+// ===== end BRIDGE (builder E)

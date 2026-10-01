@@ -1,10 +1,173 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { frameMarks, mono, HUD } from '../../../hud.ts';
+import { seg, shake, hit } from '../../../kit/anim.ts';
+import { bridgeTimes, type BridgeTimes } from './v3-time.ts';
+import { PAL, enableShadows, paperFont, fixEnv, FONT_URL } from './v3-paper.ts';
+import { buildMinds, poseMinds, cameraMinds, TABLE_H, type MindsSet } from './bridge-minds.ts';
+import { buildBoards, poseBoards, flipAt, type BoardSet } from './bridge-boards.ts';
+import { buildAdvert, poseAdvert, cameraAdvert, type AdSet } from './bridge-advert.ts';
+import { smooth, easeInOutCubic } from '../../../kit/anim.ts';
+import { SHARED, BRIDGE } from '../copy.ts';
 
-/** STUB (bridge): replaced by its section builder. See docs/storyboard-04.md. */
+/**
+ * BRIDGE · "Different minds, same move" (147.6–165.8). Stripped down: bongos,
+ * bass and a clock. Storyboard: docs/storyboard-04.md (BRIDGE). Book: Ch. 3,
+ * "a property of moves that win" and the aside on AI agents.
+ * Edit map: ../EDIT.md (Verse 3 / Bridge, builder E). Words: copy.ts (BRIDGE).
+ *
+ * Shots (each cuts CUT_LEAD before its line's first word):
+ *  1 147.6  "Chess computer, world champion, a kid who's really good"
+ *           three spotlights snap on over three tables: a 1990s chess machine,
+ *           a champion's silhouette, a kid at a gingham kitchen table.
+ *  2 150.3  "Three different minds, same move: guard the queen like you should"
+ *           all three queens step to safety at once; three gold lines fuse
+ *           into one: DIFFERENT MINDS · SAME MOVE.        (bridge-minds.ts)
+ *  3 153.3  "Win a market, cure a cancer, ace a test, it's all a game"
+ *           the chessboards flip into a startup board, a lab bench, an exam.
+ *  4 156.2  "Grab what's scarce, get round the guard, slip through the gap, the same"
+ *           on every board the winning line does the same three things:
+ *           SCARCE RESOURCES · AROUND THE GUARD · THROUGH THE GAP.  (bridge-boards.ts)
+ *  5 159.1  "And the companies? They want it going hard too"
+ *  6 162.1  "Agents that never quit. That's what they're selling you."
+ *           the boards fold into a 1960s magazine advert: NEW! AGENTS THAT
+ *           NEVER QUIT · less oversight · more initiative.   (bridge-advert.ts)
+ */
+
+// ---------------------------------------------------------------- tuning
+const CUT_LEAD = 0.08;
+const GRADE = { bloom: 0.24, bloomRadius: 0.75, halation: 0.16, vignette: 0.58, grain: 0.07, contrast: 1.1, saturation: 1.05 };
+const SAMPLES = 8;
+
+type Shot = 1 | 2 | 3 | 4 | 5 | 6;
+
+interface World {
+  T: BridgeTimes;
+  minds: MindsSet;
+  boards: BoardSet;
+  ad: AdSet;
+}
+let W: World;
+
+function shotAt(T: BridgeTimes, t: number): Shot {
+  let s: Shot = 1;
+  for (let k = 1; k < 6; k++) if (t >= T.L[k] - CUT_LEAD) s = (k + 1) as Shot;
+  return s;
+}
+
+function slate(ctx: SectionCtx) {
+  const c = ctx.cin.hud;
+  c.save();
+  mono(c, 13, 500);
+  c.fillStyle = HUD.dim;
+  c.fillText(SHARED.slate, 64, 64);
+  c.fillStyle = HUD.bone;
+  mono(c, 15, 500);
+  c.fillText(BRIDGE.chapter, 64, 88);
+  c.restore();
+}
+
+function shotMinds(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  W.minds.group.visible = true;
+  poseMinds(W.minds, T, t, ctx.cin.portrait);
+  const cam = cameraMinds(T, t, ctx.cin.portrait);
+  cam.pos.add(shake(t, 0.004 + 0.02 * hit(t, T.w.move, 0.2), 21));
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.025, focus: cam.pos.distanceTo(new THREE.Vector3(cam.look.x, 0.85, 0)) });
+}
+
+/** shots 3–4: the camera cranes up over the three boards */
+const BOARDS_CAM = {
+  pos: new THREE.Vector3(0, 4.6, 3.3),
+  look: new THREE.Vector3(0, 0.55, -0.35),
+  posP: new THREE.Vector3(0.2, 6.2, 3.6),
+  lookP: new THREE.Vector3(0.0, 0.5, -0.75),
+  crane: 0.9,
+};
+
+function shotBoards(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  const M = W.minds;
+  M.group.visible = true;
+  poseMinds(M, T, t, ctx.cin.portrait);
+  // the fused lines and the title are done; the threat arrows too
+  M.fuse.forEach((f) => (f.mat.uniforms.uP.value = 0));
+  M.trunk.mat.uniforms.uP.value = 0;
+  M.title1.visible = M.title2.visible = false;
+  // the old plates go as each board flips; the figures dim out of the light
+  M.minds.forEach((m, i) => {
+    const f = flipAt(T, i);
+    m.plate.visible = t < f - 0.16;
+    m.beam.mesh.visible = false;
+  });
+  poseBoards(W.boards, T, t, M.minds.map((m) => m.root), M.minds.map((m) => m.game.group), ctx.cin.portrait);
+  const P = ctx.cin.portrait;
+  const u = easeInOutCubic(seg(t, T.L[2] - CUT_LEAD, T.L[2] - CUT_LEAD + BOARDS_CAM.crane));
+  const wide = cameraMinds(T, T.L[2] - CUT_LEAD, P);
+  const pos = wide.pos.clone().lerp(P ? BOARDS_CAM.posP : BOARDS_CAM.pos, u);
+  const look = wide.look.clone().lerp(P ? BOARDS_CAM.lookP : BOARDS_CAM.look, u);
+  const drift = smooth(seg(t, T.L[3], T.L[4]));
+  pos.y -= 0.25 * drift;
+  pos.add(shake(t, 0.004 + 0.015 * (hit(t, T.w.scarce, 0.2) + hit(t, T.w.guard2, 0.2) + hit(t, T.w.gap, 0.2)), 23));
+  ctx.cin.shot(pos, look, { fov: P ? 52 : 40, aperture: 0.02, focus: pos.distanceTo(new THREE.Vector3(0, TABLE_H, 0)) });
+}
+
+function shotAd(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  W.ad.group.visible = true;
+  const t0 = T.L[4] - CUT_LEAD;
+  poseAdvert(W.ad, T, t, t0);
+  const cam = cameraAdvert(T, t, t0, ctx.cin.portrait);
+  cam.pos.add(shake(t, 0.004 + 0.012 * (hit(t, T.w.quit, 0.2) + hit(t, T.w.selling, 0.2)), 25));
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.015, focus: cam.pos.distanceTo(cam.look) });
+  ctx.cin.scene.background = new THREE.Color('#1A120C');
+  ctx.cin.grade.vignette = 0.45;
+  ctx.cin.grade.saturation = 1.1;
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  samples: SAMPLES,
+  async setup(ctx) {
+    enableShadows(ctx.cin);
+    const T = bridgeTimes(ctx);
+    const font = await paperFont();
+    const sub = await paperFont(FONT_URL.serifItalic);
+    const minds = buildMinds(font, ctx.group, T, sub);
+    const boards = buildBoards(font, minds.minds.map((m) => m.root), ctx.group, TABLE_H);
+    const ad = buildAdvert(font, sub, ctx.group);
+    fixEnv(ctx.group, 0.3);
+    W = { T, minds, boards, ad };
+  },
+  update(ctx, sub) {
+    const t = sub.t;
+    const s = shotAt(W.T, t);
+    const G = ctx.cin.grade;
+    Object.assign(G, GRADE);
+    ctx.cin.scene.background = new THREE.Color(PAL.ink);
+    W.minds.group.visible = false;
+    W.ad.group.visible = false;
+    W.boards.boards.forEach((b) => (b.visible = false));
+    W.boards.steps.forEach((g) => (g.visible = false));
+    W.boards.ghostLines.forEach((g) => g.set({ alpha: 0 }));
+    W.boards.plates.forEach((g) => (g.visible = false));
+    W.minds.minds.forEach((m) => (m.game.group.visible = true, m.game.group.rotation.x = 0, m.game.group.position.y = TABLE_H + 0.058));
+    if (s <= 2) shotMinds(ctx, t);
+    else if (s <= 4) shotBoards(ctx, t);
+    else shotAd(ctx, t);
+    void sub;
+  },
+  hud(ctx, t) {
+    frameMarks(ctx.cin.hud, ctx.cin.W, ctx.cin.H, 0.5);
+    slate(ctx);
+    void t;
+  },
+  lyrics(ctx, t): LyricLook {
+    const P = ctx.cin.portrait;
+    const s = W ? shotAt(W.T, t) : 1;
+    // the advert stands left of centre in landscape: the words sit in the dark beside it
+    if (s >= 5 && !P) return { place: 0.56, x: 0.79, width: 0.34, theme: 'night', font: 'sans' };
+    return { place: 'low', theme: 'night', font: 'sans', width: P ? 0.86 : 0.8 };
   },
 };
 export default section;
