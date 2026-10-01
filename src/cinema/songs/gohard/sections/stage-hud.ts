@@ -1,0 +1,123 @@
+import type { Cinema } from '../../../cinema.ts';
+
+/**
+ * HUD for the lecture stage (intro, break, outro; builder A): 1960s caper
+ * title-card chips. A cut-paper label (cream card, black Big Shoulders caps,
+ * an italic Fraunces note under it) on a thin leader to a point in the scene.
+ * Red for threats. Every word comes from copy.ts.
+ */
+
+export type TagTone = 'cream' | 'red' | 'blue';
+const TONE: Record<TagTone, { card: string; ink: string; line: string; sub: string; glow: string }> = {
+  cream: { card: '#EFE4C8', ink: '#111012', line: 'rgba(239,228,200,0.9)', sub: 'rgba(239,228,200,0.92)', glow: '#FFE7B0' },
+  red: { card: '#C8231B', ink: '#FFF4E4', line: 'rgba(255,80,64,0.95)', sub: 'rgba(255,214,200,0.95)', glow: '#FF3B2F' },
+  blue: { card: '#3D7BFF', ink: '#05070B', line: 'rgba(120,170,255,0.95)', sub: 'rgba(200,220,255,0.95)', glow: '#3D7BFF' },
+};
+
+const ls = (c: CanvasRenderingContext2D, px: number) => ((c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`);
+
+/**
+ * A tag: a dot on the target (x, y), a leader to (lx, ly), the card beside it.
+ * a = 0..1 (the card slides and the leader draws as it rises), k = size.
+ */
+export function tag(cin: Cinema, x: number, y: number, lx: number, ly: number, label: string, sub: string, a: number, tone: TagTone = 'cream', k = 1) {
+  if (a <= 0.01) return;
+  const c = cin.hud;
+  const g = cin.glow;
+  const T = TONE[tone];
+  const right = lx >= x;
+  const draw = Math.min(1, a * 1.6);
+  const ex = x + (lx - x) * draw;
+  const ey = y + (ly - y) * draw;
+  c.save();
+  c.globalAlpha = Math.min(1, a * 2);
+  c.strokeStyle = T.line;
+  c.lineWidth = 1.6 * k;
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(ex, ey);
+  c.stroke();
+  c.fillStyle = T.line;
+  c.beginPath();
+  c.arc(x, y, 4.2 * k, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+  const ca = Math.max(0, (a - 0.35) / 0.65);
+  if (ca <= 0) return;
+  const fs = 30 * k;
+  c.save();
+  c.font = `800 ${fs}px "Big Shoulders Display"`;
+  ls(c, fs * 0.06);
+  const tw = c.measureText(label).width;
+  const pad = 12 * k;
+  const bw = tw + pad * 2;
+  const bh = fs * 1.18;
+  const bx = right ? lx : lx - bw;
+  const by = ly - bh / 2 + (1 - ca) * 10 * k;
+  c.globalAlpha = ca;
+  // the card, a hair crooked (cut by hand)
+  c.translate(bx + bw / 2, by + bh / 2);
+  c.rotate((right ? -1 : 1) * 0.012);
+  c.fillStyle = 'rgba(0,0,0,0.45)';
+  c.fillRect(-bw / 2 + 4 * k, -bh / 2 + 5 * k, bw, bh);
+  c.fillStyle = T.card;
+  c.fillRect(-bw / 2, -bh / 2, bw, bh);
+  c.fillStyle = T.ink;
+  c.textBaseline = 'middle';
+  c.textAlign = 'center';
+  c.fillText(label, 0, fs * 0.04);
+  c.restore();
+  // a soft bloom on the card's arrival
+  g.save();
+  g.globalAlpha = ca * (1 - ca) * 0.8;
+  g.fillStyle = T.glow;
+  g.fillRect(bx, by, bw, bh);
+  g.restore();
+  if (sub) {
+    c.save();
+    c.globalAlpha = ca;
+    c.font = `italic 460 ${22 * k}px "Fraunces"`;
+    c.fillStyle = T.sub;
+    c.textAlign = right ? 'left' : 'right';
+    c.textBaseline = 'top';
+    c.shadowColor = 'rgba(0,0,0,0.8)';
+    c.shadowBlur = 8 * k;
+    c.fillText(sub, right ? bx + 2 * k : bx + bw - 2 * k, by + bh + 8 * k);
+    c.restore();
+  }
+}
+
+/** a small mono line (receipts, sources) with a dark backing so it reads on any set */
+export function receipt(cin: Cinema, x: number, y: number, lines: string[], a: number, align: 'left' | 'right' | 'center' = 'left', k = 1) {
+  if (a <= 0.01) return;
+  const c = cin.hud;
+  c.save();
+  c.globalAlpha = a;
+  c.font = `500 ${Math.round(15 * k)}px "Martian Mono"`;
+  ls(c, 0.5);
+  c.textAlign = align;
+  c.textBaseline = 'top';
+  lines.forEach((ln, i) => {
+    c.shadowColor = 'rgba(0,0,0,0.9)';
+    c.shadowBlur = 10;
+    c.fillStyle = i === 0 ? 'rgba(239,228,200,0.92)' : 'rgba(239,228,200,0.66)';
+    c.fillText(ln, x, y + i * 24 * k);
+  });
+  ls(c, 0);
+  c.restore();
+}
+
+/** the film slate, top left */
+export function slate(cin: Cinema, text: string, a: number) {
+  if (a <= 0.01) return;
+  const c = cin.hud;
+  c.save();
+  c.globalAlpha = a;
+  c.font = '500 13px "Martian Mono"';
+  ls(c, 1.5);
+  c.fillStyle = 'rgba(239,228,200,0.6)';
+  c.textBaseline = 'top';
+  c.fillText(text, 64, 56);
+  ls(c, 0);
+  c.restore();
+}

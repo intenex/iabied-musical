@@ -1,0 +1,150 @@
+import * as THREE from 'three';
+import { MACHINE } from '../../../heroes/gh-machine.ts';
+
+/**
+ * THE UNVEIL (intro, "Behold!"): a black satin cloth with a red lining,
+ * draped over the chess machine, whipped off by its left edge.
+ * Pure function of time: the draped shape is a tent over the bell jar that
+ * hangs down past the cabinet's edges in folds; the whip is follow-the-leader
+ * (each point of the cloth follows the grabbed edge's path a little later,
+ * the further it is from the hand), so it streams off like a flag.
+ */
+
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const smooth = (x: number) => {
+  const c = clamp01(x);
+  return c * c * (3 - 2 * c);
+};
+
+export const CLOTH = {
+  /** side length (m) */
+  size: 2.3,
+  /** grid resolution */
+  n: 44,
+  /** how fast the pull travels across the cloth (m/s): lower = more lag, a longer streamer */
+  lag: 5.5,
+};
+
+export class UnveilCloth {
+  readonly mesh: THREE.Mesh;
+  private geo: THREE.PlaneGeometry;
+  private drape: Float32Array;
+  constructor(readonly machinePos: THREE.Vector3) {
+    const N = CLOTH.n;
+    this.geo = new THREE.PlaneGeometry(1, 1, N, N);
+    const mat = new THREE.MeshPhysicalMaterial({ color: 0x0b0a0b, roughness: 0.42, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color(0.55, 0.52, 0.5), side: THREE.DoubleSide, envMapIntensity: 0.06 });
+    mat.onBeforeCompile = (sh) => {
+      // the lining: signal red on the back faces
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        if(!gl_FrontFacing) diffuseColor.rgb = vec3(0.55, 0.035, 0.02);`,
+      );
+    };
+    this.mesh = new THREE.Mesh(this.geo, mat);
+    this.mesh.castShadow = true;
+    this.mesh.receiveShadow = true;
+    this.mesh.frustumCulled = false;
+    this.drape = new Float32Array((N + 1) * (N + 1) * 3);
+    this.buildDrape();
+  }
+
+  /** the draped rest shape (world) */
+  private buildDrape() {
+    const N = CLOTH.n;
+    const S = CLOTH.size;
+    const M = MACHINE;
+    const top = M.h + 0.03;
+    const jarTop = M.h + 0.014 + M.colH + 0.012 + 0.01 + M.jarWall + (M.jarR - 0.004) * 0.9 + 0.04;
+    const cx = this.machinePos.x;
+    const cz = this.machinePos.z + M.colZ * 0.55;
+    const hw = M.w / 2 + 0.03;
+    const hd = M.d / 2 + 0.03;
+    for (let j = 0; j <= N; j++)
+      for (let i = 0; i <= N; i++) {
+        const s = i / N;
+        const r = j / N;
+        let x = (s - 0.5) * S;
+        let z = (r - 0.5) * S;
+        // over the bell jar: a rounded crown, then the cloth falls off the jar's shoulder in radial folds
+        const jx = x;
+        const jz = z + M.colZ * 0.45;
+        const dj = Math.hypot(jx, jz);
+        const ang = Math.atan2(jz, jx);
+        const R = M.jarR + 0.02;
+        const crown = jarTop - 0.07 * Math.min(1, (dj / R) ** 2);
+        const fall = smooth((dj - R) / 0.2);
+        const fold = Math.sin(ang * 9 + 0.6) * 0.022 * smooth((dj - R * 0.8) / 0.15) * (1 - smooth((dj - R - 0.35) / 0.2));
+        let y = dj < R ? crown : crown + (top + 0.01 - crown) * fall;
+        y += fold * (dj < R ? 0.2 : 1) + 0.006 * Math.sin(x * 31 + z * 17) * fall;
+        // the folds also swing the cloth in and out a little as it falls
+        x += Math.cos(ang) * fold * 0.6;
+        z += Math.sin(ang) * fold * 0.6;
+        // past the cabinet's edge it hangs straight down (length is conserved), in folds
+        const ex = Math.max(0, Math.abs(x) - hw);
+        const ez = Math.max(0, Math.abs(z) - hd);
+        const e = Math.max(ex, ez) + Math.min(ex, ez) * 0.4;
+        if (e > 0) {
+          const along = ex > ez ? z : x;
+          const fold = 0.035 * Math.sin(along * 26 + (ex > ez ? 1.3 : 0.4)) * smooth(e / 0.25);
+          if (ex > ez) x = Math.sign(x) * (hw + 0.02 + fold + e * 0.08);
+          if (ez >= ex) z = Math.sign(z) * (hd + 0.02 + fold + e * 0.08);
+          if (ex > 0 && ez > 0) {
+            x = Math.sign(x) * (hw + 0.02 + ex * 0.15);
+            z = Math.sign(z) * (hd + 0.02 + ez * 0.15);
+          }
+          y = top - e * 0.95;
+        }
+        const k = (j * (N + 1) + i) * 3;
+        this.drape[k] = cx + x;
+        this.drape[k + 1] = Math.max(0.05, y);
+        this.drape[k + 2] = cz + z;
+      }
+  }
+
+  /** world point of the draped grab point (left edge, middle) */
+  grabRest() {
+    const N = CLOTH.n;
+    const k = ((N / 2) * (N + 1) + 0) * 3;
+    return V3(this.drape[k], this.drape[k + 1], this.drape[k + 2]);
+  }
+
+  /**
+   * pose at time t. lead(τ) is the grabbed edge's world position at time τ
+   * (the Professor's hand during the whip, then a throw); tLift is when the
+   * pull starts. Points the pull hasn't reached yet stay draped.
+   */
+  pose(t: number, tLift: number, lead: (tau: number) => THREE.Vector3) {
+    const N = CLOTH.n;
+    const S = CLOTH.size;
+    const pos = this.geo.getAttribute('position') as THREE.BufferAttribute;
+    const g0 = this.grabRest();
+    const p = new THREE.Vector3();
+    for (let j = 0; j <= N; j++)
+      for (let i = 0; i <= N; i++) {
+        const s = i / N;
+        const r = j / N;
+        const k = (j * (N + 1) + i) * 3;
+        const along = s * S;
+        const across = (r - 0.5) * S;
+        const tau = t - along / CLOTH.lag - Math.abs(across) / (CLOTH.lag * 2.2);
+        const w = smooth((tau - tLift) / 0.22);
+        const d = V3(this.drape[k], this.drape[k + 1], this.drape[k + 2]);
+        if (w <= 0) {
+          pos.setXYZ(j * (N + 1) + i, d.x, d.y, d.z);
+          continue;
+        }
+        const L = lead(tau);
+        // the trailing streamer: the cloth hangs back along the path; its width spreads across depth and height
+        const flutter = Math.sin(t * 17 + s * 9 + r * 5) * 0.05 * s + Math.sin(t * 11 + r * 13) * 0.03;
+        p.set(L.x + across * 0.18 * s, L.y - Math.abs(across) * 0.25 - s * 0.12 + flutter, L.z + across * 0.85);
+        // before the grab reaches it, it lifts off its own rest point toward the lead
+        const near = d.clone().add(L.clone().sub(g0).multiplyScalar(0.25));
+        const q = near.lerp(p, w);
+        pos.setXYZ(j * (N + 1) + i, q.x, q.y, q.z);
+      }
+    pos.needsUpdate = true;
+    this.geo.computeVertexNormals();
+  }
+}

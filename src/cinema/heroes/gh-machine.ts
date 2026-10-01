@@ -19,9 +19,12 @@ import { ChessGame, sq, type PiecePose } from './gh-chess.ts';
  * the machine plays the copper side.
  *
  * ---------------------------------------------------------------- API
- *   const m = new ChessMachine({ renderer, game?, dial?: DialText })
+ *   const m = new ChessMachine({ renderer, game?, dial?: DialText, boardYaw? })
  *     renderer: cin.renderer (for the stage reflection map on the metals)
  *     game: a ChessGame (gh-chess) to sit on the board; default = a mid-game
+ *     boardYaw: turn the board about +y (radians); -PI/2 puts rank 1 (copper)
+ *       on the machine's left and rank 8 on its right (an opponent standing at
+ *       the machine's right side). boardLocal/boardToLocal account for it.
  *     dial: the words printed on the dial faces (pass copy.ts; defaults below)
  *   scene.add(m.group); await m.ready
  *   m.pose({ t, hand, grip, spark, think, door, inside, dial, crosses, chat, glow, cam })
@@ -62,10 +65,10 @@ export const MACHINE = {
   /** the column and bell jar behind the board */
   colZ: -0.215,
   colH: 0.3,
-  jarR: 0.16,
-  jarWall: 0.2,
+  jarR: 0.2,
+  jarWall: 0.24,
 };
-export const ARM = { shoulder: V3(0.075, MACHINE.h + 0.25, MACHINE.colZ), l1: 0.33, l2: 0.31, grip: 0.075 };
+export const ARM = { shoulder: V3(0.25, MACHINE.h + 0.2, MACHINE.colZ + 0.02), l1: 0.33, l2: 0.31, grip: 0.075 };
 
 export interface DialText {
   want: { title: string; zero: string; max: string };
@@ -107,7 +110,7 @@ function stageEnv(renderer: THREE.WebGLRenderer) {
   };
   add(new THREE.CircleGeometry(1.4, 32), new THREE.Color(9, 7.6, 5.6), V3(-2, 7, 11), V3(0, 0, 0));
   add(new THREE.CircleGeometry(1.0, 32), new THREE.Color(5, 5.4, 6), V3(5, 7, 4), V3(0, 0, 0));
-  add(new THREE.PlaneGeometry(22, 8), new THREE.Color(0.55, 0.5, 0.4), V3(0, 3, -10), V3(0, 3, 0));
+  add(new THREE.PlaneGeometry(22, 8), new THREE.Color(0.2, 0.13, 0.05), V3(0, 3, -10), V3(0, 3, 0));
   add(new THREE.PlaneGeometry(6, 9), new THREE.Color(0.35, 0.03, 0.02), V3(-12, 3, 2), V3(0, 3, 2));
   add(new THREE.PlaneGeometry(6, 9), new THREE.Color(0.35, 0.03, 0.02), V3(12, 3, 2), V3(0, 3, 2));
   add(new THREE.PlaneGeometry(30, 0.6), new THREE.Color(1.6, 1.0, 0.5), V3(0, -1, 9), V3(0, 1, 0));
@@ -287,8 +290,10 @@ export class ChessMachine {
   private chatTex!: THREE.Texture;
   private sparkles!: THREE.Points;
 
-  constructor(o: { renderer?: THREE.WebGLRenderer; game?: ChessGame; dial?: DialText } = {}) {
+  private yaw = 0;
+  constructor(o: { renderer?: THREE.WebGLRenderer; game?: ChessGame; dial?: DialText; boardYaw?: number } = {}) {
     this.group.name = 'chess-machine';
+    this.yaw = o.boardYaw ?? 0;
     if (o.renderer) this.env = stageEnv(o.renderer);
     this.game =
       o.game ??
@@ -299,6 +304,16 @@ export class ChessMachine {
         board: { squares: 'creamblack', plinth: false },
       });
     this.build(o.dial ?? DIAL_TEXT);
+    // everything here (the board and pieces too) reflects the stage, not the film's default room
+    this.group.traverse((x) => {
+      const mm = (x as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+      for (const m of Array.isArray(mm) ? mm : mm ? [mm] : []) {
+        const sm = m as THREE.MeshStandardMaterial;
+        if (!sm.isMeshStandardMaterial || sm.envMap) continue;
+        if (this.env) sm.envMap = this.env;
+        else sm.envMapIntensity = 0;
+      }
+    });
     this.ready = Promise.resolve();
   }
 
@@ -439,6 +454,7 @@ export class ChessMachine {
     // ---- the board: builder B's set, scaled so a square is 5 cm
     this.gameRoot.add(this.game.group);
     this.gameRoot.scale.setScalar(M.square);
+    this.gameRoot.rotation.y = this.yaw;
     this.gameRoot.position.set(0, M.h + 0.014, M.boardZ);
     this.group.add(this.gameRoot);
     shadow(this.game.group);
@@ -469,6 +485,12 @@ export class ChessMachine {
       col.add(r);
     }
     const jarBase = M.colH;
+    // the brain's furniture is drawn for a 16 cm jar and scaled to the real one
+    const K = M.jarR / 0.16;
+    const brain = new THREE.Group();
+    brain.position.y = jarBase;
+    brain.scale.setScalar(K);
+    col.add(brain);
     // copper dish and the heap of sand
     const dish = new THREE.Mesh(
       new THREE.LatheGeometry(
@@ -484,8 +506,7 @@ export class ChessMachine {
       ),
       copper,
     );
-    dish.position.y = jarBase;
-    col.add(shadow(dish));
+    brain.add(shadow(dish));
     {
       const g = new THREE.CircleGeometry(0.122, 96, 0, Math.PI * 2);
       g.rotateX(-Math.PI / 2);
@@ -498,7 +519,7 @@ export class ChessMachine {
         pos.setY(i, hgt);
       }
       g.computeVertexNormals();
-      const sandMat = new THREE.MeshStandardMaterial({ color: 0xd8b273, roughness: 0.92 });
+      const sandMat = new THREE.MeshStandardMaterial({ color: 0xc29a5c, roughness: 0.92 });
       sandMat.onBeforeCompile = (sh) => {
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSO = position;');
         sh.fragmentShader = sh.fragmentShader
@@ -514,20 +535,20 @@ export class ChessMachine {
             `#include <emissivemap_fragment>
             { // glints: a few grains catch the light (silicon is glassy)
               float s = vnoise(vSO*2600.0 + 3.0);
-              totalEmissiveRadiance += vec3(1.0, 0.92, 0.75) * smoothstep(0.86, 0.95, s) * 0.6; }`,
+              totalEmissiveRadiance += vec3(1.0, 0.92, 0.75) * smoothstep(0.88, 0.96, s) * 0.25; }`,
           );
       };
       const sand = new THREE.Mesh(g, sandMat);
-      sand.position.y = jarBase + 0.006;
+      sand.position.y = 0.006;
       sand.receiveShadow = true;
-      col.add(sand);
+      brain.add(sand);
       for (let i = 0; i < 7; i++) {
         const a = h1(i * 3.3) * Math.PI * 2;
         const r = 0.02 + h1(i * 7.1) * 0.06;
         const x = Math.cos(a) * r;
         const z = Math.sin(a) * r;
         const rr = r / 0.122;
-        this.sandPts.push(V3(x, jarBase + 0.006 + 0.062 * Math.pow(Math.max(0, 1 - rr * rr), 1.25), z));
+        this.sandPts.push(V3(x * K, jarBase + (0.006 + 0.062 * Math.pow(Math.max(0, 1 - rr * rr), 1.25)) * K, z * K));
       }
     }
     // three copper coil towers with ball terminals
@@ -536,8 +557,8 @@ export class ChessMachine {
       const cx = Math.cos(a) * 0.098;
       const cz = Math.sin(a) * 0.098;
       const tower = new THREE.Group();
-      tower.position.set(cx, jarBase + 0.006, cz);
-      col.add(tower);
+      tower.position.set(cx, 0.006, cz);
+      brain.add(tower);
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, 0.19, 12), new THREE.MeshPhysicalMaterial({ color: 0x1a120c, roughness: 0.5 }));
       post.position.y = 0.095;
       tower.add(shadow(post));
@@ -559,7 +580,7 @@ export class ChessMachine {
       const ball = new THREE.Mesh(new THREE.SphereGeometry(0.019, 24, 16), copper);
       ball.position.y = 0.2;
       tower.add(shadow(ball));
-      this.balls.push(V3(cx, jarBase + 0.006 + 0.2, cz));
+      this.balls.push(V3(cx * K, jarBase + (0.006 + 0.2) * K, cz * K));
     }
     // the bell jar (glass): thin, reflective, a bright edge
     {
@@ -577,9 +598,9 @@ export class ChessMachine {
         roughness: 0.03,
         metalness: 0,
         transparent: true,
-        opacity: 0.14,
+        opacity: 0.07,
         envMap: env,
-        envMapIntensity: 2.2,
+        envMapIntensity: 1.3,
         specularIntensity: 1,
         clearcoat: 1,
         side: THREE.DoubleSide,
@@ -660,6 +681,16 @@ export class ChessMachine {
     chatFrame.position.set(0, 0, -0.001);
     // ---- the arm: shoulder hub on the column, upper arm, forearm, wrist, three fingers
     {
+      // a brass bracket carries the shoulder out past the glass
+      const colTop = V3(0, ARM.shoulder.y, M.colZ);
+      const len = ARM.shoulder.clone().sub(colTop).length();
+      const bracket = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.018, len, 16), brass);
+      bracket.position.copy(colTop).lerp(ARM.shoulder, 0.5);
+      bracket.quaternion.setFromUnitVectors(V3(0, 1, 0), ARM.shoulder.clone().sub(colTop).normalize());
+      this.group.add(shadow(bracket));
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.04, 32), darkBrass);
+      collar.position.copy(colTop);
+      this.group.add(shadow(collar));
       const yaw = new THREE.Group();
       yaw.position.copy(ARM.shoulder);
       this.group.add(yaw);
@@ -727,18 +758,32 @@ export class ChessMachine {
   /** machine-local point above a square's centre (lift in metres) */
   boardLocal(square: string, lift = 0, out = new THREE.Vector3()) {
     const p = sq(square);
-    return out.set(p.x * MACHINE.square, MACHINE.h + 0.014 + lift, MACHINE.boardZ + p.z * MACHINE.square);
+    this.boardToLocal(p, out);
+    out.y += lift;
+    return out;
   }
   boardWorld(square: string, lift = 0, out = new THREE.Vector3()) {
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, true);
     return this.boardLocal(square, lift, out).applyMatrix4(this.group.matrixWorld);
   }
   /** board-space (gh-chess units) -> machine-local */
   boardToLocal(p: THREE.Vector3Like, out = new THREE.Vector3()) {
-    return out.set(p.x * MACHINE.square, MACHINE.h + 0.014 + p.y * MACHINE.square, MACHINE.boardZ + p.z * MACHINE.square);
+    const c = Math.cos(this.yaw);
+    const s = Math.sin(this.yaw);
+    const x = p.x * c + p.z * s;
+    const z = -p.x * s + p.z * c;
+    return out.set(x * MACHINE.square, MACHINE.h + 0.014 + p.y * MACHINE.square, MACHINE.boardZ + z * MACHINE.square);
   }
   localToBoard(p: THREE.Vector3Like, out = new THREE.Vector3()) {
-    return out.set(p.x / MACHINE.square, (p.y - MACHINE.h - 0.014) / MACHINE.square, (p.z - MACHINE.boardZ) / MACHINE.square);
+    const x = p.x / MACHINE.square;
+    const z = (p.z - MACHINE.boardZ) / MACHINE.square;
+    const c = Math.cos(this.yaw);
+    const s = Math.sin(this.yaw);
+    return out.set(x * c - z * s, (p.y - MACHINE.h - 0.014) / MACHINE.square, x * s + z * c);
+  }
+  /** the board group's world matrix holder (add arrows / tags here, in board units) */
+  get boardRoot() {
+    return this.gameRoot;
   }
 
   private solveArm(hand: THREE.Vector3) {
@@ -775,7 +820,7 @@ export class ChessMachine {
     for (const f of this.arm.fingers) f.rotation.x = 0.55 - 0.5 * grip;
     // ---- lightning
     const cam = p.cam ?? V3(0, 1.5, 8);
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, true);
     const inv = this.group.matrixWorld.clone().invert();
     const camL = cam.clone().applyMatrix4(inv);
     let lit = 0;
@@ -812,7 +857,7 @@ export class ChessMachine {
       pos.needsUpdate = col.needsUpdate = true;
       A.mesh.visible = on;
     }
-    this.jarLight.intensity = (0.15 + lit * 0.06) * glow;
+    this.jarLight.intensity = (0.06 + lit * 0.012) * glow;
     for (const m of this.coilGlow) m.emissiveIntensity = (0.4 + 3 * think + 0.3 * Math.sin(t * 7)) * glow;
     (this.sparkles.material as THREE.PointsMaterial).opacity = 0.4 + 0.6 * spark;
     this.sparkles.rotation.y = 0;
@@ -876,12 +921,12 @@ export class ChessMachine {
   }
 
   gripWorld(out = new THREE.Vector3()) {
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, true);
     return out.set(0, 0, 0.035 + 0.04).applyMatrix4(this.arm.wrist.matrixWorld);
   }
 
   anchors() {
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, true);
     const W = (p: THREE.Vector3) => p.clone().applyMatrix4(this.group.matrixWorld);
     const jb = MACHINE.h + 0.014 + MACHINE.colH;
     return {

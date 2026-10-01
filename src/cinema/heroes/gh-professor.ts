@@ -17,6 +17,8 @@ import { blockFont, type BlockFont } from './blocktype.ts';
  * ---------------------------------------------------------------- API (stable)
  *
  *   paperMats(o: PaperOpts): [face, edge]   MeshStandardMaterials for cut card
+ *   applyEnv(root, env, paperK?)   give every lit material in a finished set its
+ *       own envMap (three r186: scene.environment would wash the stage out)
  *       (o.color, o.weave 0 plain / 1 tweed herringbone, o.tooth, o.fiber, o.emissive)
  *   new Puppet(specs: PartSpec[], mats, opts)  any cut-paper marionette (parts
  *       from SVG-style path strings in y-up centimetres, pivots, layer z)
@@ -30,15 +32,19 @@ import { blockFont, type BlockFont } from './blocktype.ts';
  *       'rest' | 'present' (palm out to the machine) | 'whip' (u 0..1 through the
  *       cloth whip) | 'point' (pointer out) | 'tap' (u = tap phase) | 'loupe'
  *       (bent, loupe to eye) | 'fluster' | 'fan' (u = fan phase)
+ *   prof.reach(target, 'hand'|'tip', wrist?, bend?) -> arm angles that put her hand or
+ *     the pointer's tip on a world point (call pose() for the body first)
  *   prof.handWorld(), prof.tipWorld() (pointer tip), prof.eyeWorld(), prof.headWorld()
  *
  *   const stu = new Student()            the Student: a cool 60s silhouette in
  *   stu.pose({ pos, face, lean, head, arm:[s,e,w], jaw, laugh, t })   black card
+ *   stu.reach(target, wrist?, bend?) -> arm angles that put his fingertip on a world point
  *   stu.fingerWorld(), stu.headWorld()
+ *   armIK(puppet, upper, lower, hand, tip, target, wrist, bend)  the planar solver
  *
  *   const stage = new LectureStage(text?: StageText)     (await stage.ready)
- *   stage.pose({ t, open, drop, house, spot, mspot, back, foot, followAt,
- *                machineAt, flash, laugh, k, n })
+ *   stage.pose({ t, open, drop, house, wash, spot, mspot, back, foot, followAt,
+ *                machineAt, footFrom, flash, laugh, k, n })
  *     open 0 closed .. 1 open (accordion curtains), drop 0 up .. 1 fallen,
  *     spot / mspot / back / foot = light levels 0..1+, followAt = follow-spot
  *     target, flash = a press flashbulb in the house (0..1), laugh = audience
@@ -47,7 +53,7 @@ import { blockFont, type BlockFont } from './blocktype.ts';
  *     the easel's foot), stage.placardFace() world centre of the card,
  *     stage.setPlacard({ tilt, lift, fan }) for the taps and the fanning
  *   stage.titleGroup: the title letters pinned to the closed curtain (they part with it)
- *   stage.lights.{follow, machine, back, foot, house, hemi}
+ *   stage.lights.{follow, machine, back, foot, house, wash, hemi}
  *   STAGE: layout constants (apron, back, opening width/height, audience rows)
  *
  * All visible words come in through StageText (No. 04 passes copy.ts INTRO.stage).
@@ -75,7 +81,7 @@ export const PAL = {
   mustard: 0xd9a21b,
   teal: 0x1e6e6a,
   tealDeep: 0x17605c,
-  skin: 0xf0d5b5,
+  skin: 0xe8c39c,
   skinDeep: 0xe3be99,
   silver: 0xc9c5bd,
   silverDeep: 0xbbb6ad,
@@ -242,6 +248,24 @@ ${NOISE}
 float paperH(vec3 q){ return vnoise(q*260.0)*0.6 + vnoise(q*700.0)*0.4; }
 `;
 
+/**
+ * three r186: scene.environment overrides envMapIntensity on any material
+ * without its own envMap (a milky fill that kills noir light). Call this on a
+ * finished set: every lit material gets `env` of its own; card gets `paperK`
+ * (near zero), other materials keep the intensity they were built with.
+ */
+export function applyEnv(root: THREE.Object3D, env: THREE.Texture, paperK = 0.012) {
+  root.traverse((x) => {
+    const mm = (x as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    for (const m of Array.isArray(mm) ? mm : mm ? [mm] : []) {
+      const sm = m as THREE.MeshStandardMaterial;
+      if (!sm.isMeshStandardMaterial || sm.envMap) continue;
+      sm.envMap = env;
+      if (sm.userData.paper) sm.envMapIntensity = paperK;
+    }
+  });
+}
+
 /** cut card: [face, edge] materials (MeshStandardMaterial: lit by real lights, casts and takes shadows) */
 export function paperMats(o: PaperOpts): [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial] {
   const mk = (edge: boolean) => {
@@ -254,6 +278,8 @@ export function paperMats(o: PaperOpts): [THREE.MeshStandardMaterial, THREE.Mesh
       side: o.side ?? THREE.FrontSide,
       emissive: new THREE.Color(o.emissive ?? 0x000000),
       emissiveIntensity: o.emissiveIntensity ?? 1,
+      // card takes no image-based light (the film's room environment would wash the stage out): only the stage's lamps
+      envMapIntensity: 0,
     });
     const uni = {
       uWeave: { value: edge ? 0 : o.weave ?? 0 },
@@ -387,9 +413,40 @@ export class Puppet {
   world(part: string, x: number, y: number, out = new THREE.Vector3()) {
     const pv = this.pivots[part];
     out.set((x - pv[0]) * 0.01, (y - pv[1]) * 0.01, 0);
-    this.root.updateMatrixWorld(true);
+    this.root.updateWorldMatrix(true, true);
     return out.applyMatrix4(this.parts[part].matrixWorld);
   }
+}
+
+/**
+ * Two-link planar IK for a puppet arm: the z rotations (added to the rest
+ * pose) of `upper` and `lower` that bring a point carried by `hand` (drawing
+ * cm) to a world target. `wrist` is the hand's own rotation; `bend` picks the
+ * elbow side (+1 / -1). The puppet's parent chain must already be posed.
+ */
+export function armIK(pp: Puppet, upper: string, lower: string, hand: string, tip: [number, number], target: THREE.Vector3, wrist = 0, bend = 1): [number, number] {
+  pp.root.updateWorldMatrix(true, true);
+  const up = pp.parts[upper];
+  const parent = up.parent as THREE.Group;
+  const ppv: [number, number] = parent.name && pp.parts[parent.name] === parent ? pp.pivots[parent.name] : [0, 0];
+  const lt = target.clone().applyMatrix4(parent.matrixWorld.clone().invert());
+  const T = new THREE.Vector2(lt.x * 100 + ppv[0], lt.y * 100 + ppv[1]);
+  const S = new THREE.Vector2(...pp.pivots[upper]);
+  const E = new THREE.Vector2(...pp.pivots[lower]);
+  const H = new THREE.Vector2(...pp.pivots[hand]);
+  const F = new THREE.Vector2(tip[0], tip[1]).sub(H).rotateAround(new THREE.Vector2(), wrist).add(H);
+  const L1 = E.distanceTo(S);
+  const L2 = F.distanceTo(E);
+  const d = Math.min(L1 + L2 - 1e-3, Math.max(Math.abs(L1 - L2) + 1e-3, T.distanceTo(S)));
+  const base = Math.atan2(T.y - S.y, T.x - S.x);
+  const alpha = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+  const a1 = base + bend * alpha;
+  const E2 = new THREE.Vector2(S.x + Math.cos(a1) * L1, S.y + Math.sin(a1) * L1);
+  const a2 = Math.atan2(T.y - E2.y, T.x - E2.x);
+  const a1r = Math.atan2(E.y - S.y, E.x - S.x);
+  const a2r = Math.atan2(F.y - E.y, F.x - E.x);
+  const wrap = (x: number) => Math.atan2(Math.sin(x), Math.cos(x));
+  return [wrap(a1 - a1r), wrap(a2 - a1 - (a2r - a1r))];
 }
 
 // ---------------------------------------------------------------- the Professor
@@ -482,26 +539,26 @@ export class Professor {
     this.group.add(this.puppet.root);
     // the pointer: a black lacquered stick with a brass ferrule (cut card, held in the fist)
     this.pointer = new THREE.Group();
-    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0065, 0.62, 10), new THREE.MeshStandardMaterial({ color: 0x0d0c0c, roughness: 0.35 }));
+    const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.009, 0.5, 12), new THREE.MeshStandardMaterial({ color: 0xb98a4e, roughness: 0.45, envMapIntensity: 0.1 }));
     stick.rotation.z = -Math.PI / 2;
-    stick.position.x = 0.27;
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 8), new THREE.MeshStandardMaterial({ color: 0xc89b45, roughness: 0.3, metalness: 1 }));
-    tip.position.x = 0.58;
+    stick.position.x = 0.22;
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 8), new THREE.MeshStandardMaterial({ color: 0x15110d, roughness: 0.3, envMapIntensity: 0.25 }));
+    tip.position.x = 0.47;
     this.pointer.add(stick, tip);
     stick.castShadow = tip.castShadow = true;
     // the loupe: a brass ring with a glass lens and a turned handle
     this.loupe = new THREE.Group();
-    const brass = new THREE.MeshStandardMaterial({ color: 0xc7973f, roughness: 0.28, metalness: 1 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0xc7973f, roughness: 0.28, metalness: 1, envMapIntensity: 0.25 });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.006, 12, 48), brass);
     ring.position.set(0.07, 0.02, 0);
     ring.rotation.y = Math.PI / 2;
     this.loupeLens = new THREE.Mesh(
       new THREE.CircleGeometry(0.036, 40),
-      new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.25, clearcoat: 1 }),
+      new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.25, clearcoat: 1, envMapIntensity: 0.3 }),
     );
     this.loupeLens.position.copy(ring.position);
     this.loupeLens.rotation.y = Math.PI / 2;
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0x241510, roughness: 0.4 }));
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.009, 0.09, 10), new THREE.MeshStandardMaterial({ color: 0x241510, roughness: 0.4, envMapIntensity: 0.1 }));
     handle.position.set(0.02, -0.025, 0);
     handle.rotation.z = 0.8;
     ring.castShadow = handle.castShadow = true;
@@ -593,15 +650,21 @@ export class Professor {
     return {};
   }
 
+  /** arm angles that put her hand (or the pointer's tip) on a world point; call after pose() set her body */
+  reach(target: THREE.Vector3, via: 'hand' | 'tip' = 'hand', wrist = 0, bend = -1): [number, number, number] {
+    const tip: [number, number] = via === 'tip' ? [-1.2 + 48, 58] : [-1.2, 58];
+    const [a, b] = armIK(this.puppet, 'armU', 'armL', 'hand', tip, target, wrist, bend);
+    return [a, b, wrist];
+  }
   handWorld(out = new THREE.Vector3()) {
     return this.puppet.world('hand', -1.2, 58, out);
   }
   tipWorld(out = new THREE.Vector3()) {
-    this.group.updateMatrixWorld(true);
-    return out.set(0.585, 0, 0).applyMatrix4(this.pointer.matrixWorld);
+    this.group.updateWorldMatrix(true, true);
+    return out.set(0.48, 0, 0).applyMatrix4(this.pointer.matrixWorld);
   }
   loupeWorld(out = new THREE.Vector3()) {
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, true);
     return out.set(0.07, 0.02, 0).applyMatrix4(this.loupe.matrixWorld);
   }
   eyeWorld(out = new THREE.Vector3()) {
@@ -614,6 +677,8 @@ export class Professor {
 
 // ---------------------------------------------------------------- the Student
 const STU_SPECS: PartSpec[] = [
+  // slim trousers and pointed boots (drawn facing -x)
+  { id: 'legs', mat: 'coatDeep', z: -0.4, d: 'M -11.6 92 C -12 70 -11 46 -10.4 24 C -10.2 16 -10 10 -10 7 C -14 6 -19 4 -21.4 2.4 C -22.4 1.6 -22 0 -20.6 0 L -4.6 0 L -4.4 7 C -4.2 20 -3 40 -0.6 60 L 0.8 60 C 2.6 40 4 22 4.4 8 C 1 7 -2 5 -3.4 3.4 C -4 2 -3.4 0.4 -2 0.4 L 10.6 0.4 L 10.8 8 C 11.6 30 13.6 60 15.6 92 Z' },
   { id: 'armB', mat: 'coatDeep', z: -0.8, pivot: [8, 146], d: 'M 12 151 C 16 139 17 127 15 115 C 14 109 7 109 7 115 C 7 127 6 139 5 149 Z' },
   { id: 'torso', mat: 'coat', z: 0, pivot: [2, 92], d: 'M 15 151 C 20 141 20.4 124 18.4 108 C 17.6 100 16.6 96 16.6 90 L -12.4 90 C -12.6 98 -13.4 106 -14.6 116 C -15.8 128 -15.4 141 -11.4 149 C -7 155 9 156 15 151 Z' },
   { id: 'collar', mat: 'knit', z: 0.3, parent: 'torso', d: 'M -7.6 152.4 C -8.6 149 -5 146.4 0 146.2 C 5 146 8.6 148.6 8.4 152 C 8.2 156 -7 156.4 -7.6 152.4 Z' },
@@ -647,13 +712,13 @@ export class Student {
   constructor() {
     // a black silhouette, but cut from several blacks so the layers still read in the rim light
     const mats: Record<string, [THREE.Material, THREE.Material]> = {
-      coat: paperMats({ color: 0x141416, edge: 2.2, rough: 0.8 }),
+      coat: paperMats({ color: 0x0c0c0d, edge: 2.6, rough: 0.9 }),
       coatDeep: paperMats({ color: 0x0c0c0d, edge: 2.0 }),
       knit: paperMats({ color: 0x1c1c1f, weave: 1, weaveScale: 0.008, edge: 2 }),
-      skin: paperMats({ color: 0x111112, edge: 2.4, rough: 0.75 }),
+      skin: paperMats({ color: 0x0b0b0c, edge: 2.6, rough: 0.85 }),
       hair: paperMats({ color: 0x0a0a0b, rough: 0.45, edge: 2.4 }),
       shades: paperMats({ color: PAL.mustard, rough: 0.3, emissive: PAL.mustard, emissiveIntensity: 0.25 }),
-      shirt: paperMats({ color: PAL.cream }),
+      shirt: paperMats({ color: 0x2a2620 }),
     };
     this.puppet = new Puppet(STU_SPECS, mats, { seed: 11 });
     // drawn facing -x (toward the machine, stage left): the head path already looks left
@@ -679,6 +744,12 @@ export class Student {
     P.hand.rotation.z = -a[2];
     P.armB.rotation.z = -laugh * 0.25 * bounce;
   }
+  /** arm angles that put his fingertip on a world point; call after pose() set his body (lean) */
+  reach(target: THREE.Vector3, wrist = 0, bend = 1): [number, number, number] {
+    const [a, b] = armIK(this.puppet, 'armU', 'armL', 'hand', [-1.4, 79.5], target, -wrist, bend);
+    // his angles are mirrored in pose(): + means toward where he faces
+    return [-a, -b, wrist];
+  }
   fingerWorld(out = new THREE.Vector3()) {
     return this.puppet.world('hand', -1.4, 79.5, out);
   }
@@ -700,7 +771,7 @@ export const STAGE = {
   dropZ: 1.62,
   /** audience rows (z) and their head height (y) */
   rows: [3.2, 4.15, 5.1],
-  rowY: [-0.12, -0.02, 0.1],
+  rowY: [0.12, 0.26, 0.4],
 };
 
 export interface StageText {
@@ -725,14 +796,22 @@ export interface StagePose {
   drop: number;
   /** house lights 0..1 */
   house: number;
+  /** the balcony wash on the house curtain 0..1 */
+  wash: number;
   spot: number;
   mspot: number;
   back: number;
   foot: number;
   followAt: THREE.Vector3;
   machineAt: THREE.Vector3;
+  /** where the footlight key sits (steers the big shadows on the backdrop) */
+  footFrom: THREE.Vector3;
   /** press flashbulb in the audience */
   flash: number;
+  /** the curtain title: when each row starts to slam in (omit = already there) */
+  titleAt: number[];
+  /** ...and when its letters drop off the parting curtain (omit = never) */
+  titleFallAt: number;
   /** the audience laughs */
   laugh: number;
   /** sub-frame index / count (soft shadows) */
@@ -787,6 +866,7 @@ export class LectureStage {
     back: THREE.SpotLight;
     foot: THREE.SpotLight;
     house: THREE.SpotLight;
+    wash: THREE.SpotLight;
     hemi: THREE.HemisphereLight;
   };
   readonly placard = new THREE.Group();
@@ -801,7 +881,7 @@ export class LectureStage {
   private footBulbs!: THREE.InstancedMesh;
   private flashMesh!: THREE.Mesh;
   private flashPos = V3(0, 0, 0);
-  private letters: { m: THREE.Mesh; side: number; home: THREE.Vector3 }[] = [];
+  private letters: { m: THREE.Mesh; side: number; home: THREE.Vector3; row: number; i: number; cap: number }[] = [];
   private followBase = V3(-1.2, 7.5, 9.5);
   private machineBase = V3(2.8, 6.4, 3.2);
   constructor(readonly text: StageText = STAGE_TEXT) {
@@ -830,46 +910,48 @@ export class LectureStage {
     rule.position.set(0, -0.08, S.apron + 0.026);
     this.group.add(rule);
     // ---- backdrop: cream card
-    const backMat = paperMats({ color: PAL.cream, tooth: 0.8 });
+    // the backdrop: a warm mustard card (black shadows on orange-gold: the Saul Bass field)
+    const backMat = paperMats({ color: 0xd9a443, tooth: 0.8 });
     const back = new THREE.Mesh(new THREE.PlaneGeometry(11, 7), backMat[0]);
     back.position.set(0, 3.2, S.back);
     back.receiveShadow = true;
     this.group.add(back);
     // a low cut-paper skyline of the lecture hall's wainscot at the foot of the backdrop
-    const wain = new THREE.Mesh(new THREE.BoxGeometry(11, 0.5, 0.02), paperMats({ color: 0xd2c29c })[0]);
+    const wain = new THREE.Mesh(new THREE.BoxGeometry(11, 0.5, 0.02), paperMats({ color: 0x8e5a1e })[0]);
     wain.position.set(0, 0.25, S.back + 0.02);
     wain.receiveShadow = wain.castShadow = true;
     this.group.add(wain);
     // ---- proscenium: three layered cut frames (black, red, mustard trim) + cartouche
-    const frame = (inset: number, z: number, color: number, scallop: boolean, thick: number) => {
-      const W = 6.2;
-      const outer = new THREE.Shape();
-      outer.moveTo(-W, -1.3);
-      outer.lineTo(W, -1.3);
-      outer.lineTo(W, 6.4);
-      outer.lineTo(-W, 6.4);
-      outer.closePath();
-      const hole = new THREE.Path();
-      const hw = S.openW - inset;
-      const top = S.openH - inset;
-      hole.moveTo(-hw, -1.3);
-      hole.lineTo(-hw, top - 0.6);
+    // an arch outline: straight jambs, rounded shoulders, a flat or scalloped head
+    const arch = (pth: THREE.Path, hw: number, top: number, bottom: number, scallop: boolean) => {
+      pth.moveTo(-hw, bottom);
+      pth.lineTo(hw, bottom);
+      pth.lineTo(hw, top - 0.6);
+      pth.quadraticCurveTo(hw, top, hw - 0.6, top);
       if (scallop) {
         const n = 13;
-        for (let i = 0; i <= n; i++) {
+        for (let i = n - 1; i >= 1; i--) {
           const x = -hw + 0.6 + ((hw * 2 - 1.2) * i) / n;
-          const y = top - 0.12 * Math.abs(Math.sin((Math.PI * i) / n * 6.5));
-          if (i === 0) hole.quadraticCurveTo(-hw, top, x, top);
-          else hole.lineTo(x, y);
+          const xm = -hw + 0.6 + ((hw * 2 - 1.2) * (i + 0.5)) / n;
+          pth.quadraticCurveTo(xm, top - 0.2, x, top);
         }
-        hole.quadraticCurveTo(hw, top, hw, top - 0.6);
-      } else {
-        hole.quadraticCurveTo(-hw, top, -hw + 0.6, top);
-        hole.lineTo(hw - 0.6, top);
-        hole.quadraticCurveTo(hw, top, hw, top - 0.6);
-      }
-      hole.lineTo(hw, -1.3);
-      hole.closePath();
+        pth.quadraticCurveTo(-hw + 0.6 + (hw * 2 - 1.2) * (0.5 / n), top - 0.2, -hw + 0.6, top);
+      } else pth.lineTo(-hw + 0.6, top);
+      pth.quadraticCurveTo(-hw, top, -hw, top - 0.6);
+      pth.closePath();
+    };
+    const band = (outerHW: number | null, outerTop: number, innerHW: number, innerTop: number, z: number, color: number, scallop: boolean, thick: number) => {
+      const outer = new THREE.Shape();
+      if (outerHW === null) {
+        outer.moveTo(-6.2, -1.6);
+        outer.lineTo(6.2, -1.6);
+        outer.lineTo(6.2, 6.4);
+        outer.lineTo(-6.2, 6.4);
+        outer.closePath();
+      } else arch(outer, outerHW, outerTop, -1.5, false);
+      // the hole sits strictly inside the outline (a shared edge breaks the triangulation)
+      const hole = new THREE.Path();
+      arch(hole, innerHW, innerTop, -1.3, scallop);
       outer.holes.push(hole);
       const [f, e] = paperMats({ color, edge: 1.2 });
       const m = new THREE.Mesh(cardGeometry(outer, thick, 0.002), [f, e]);
@@ -877,9 +959,11 @@ export class LectureStage {
       m.castShadow = m.receiveShadow = true;
       this.group.add(m);
     };
-    frame(-0.55, S.prosZ, PAL.black, false, 0.03);
-    frame(-0.22, S.prosZ + 0.05, PAL.redDeep, false, 0.02);
-    frame(0, S.prosZ + 0.09, PAL.mustard, true, 0.012);
+    const OW = S.openW;
+    const OH = S.openH;
+    band(null, 0, OW + 0.62, OH + 0.5, S.prosZ, PAL.black, false, 0.03);
+    band(OW + 0.66, OH + 0.54, OW + 0.24, OH + 0.16, S.prosZ + 0.05, PAL.redDeep, false, 0.02);
+    band(OW + 0.28, OH + 0.2, OW, OH, S.prosZ + 0.09, PAL.mustard, true, 0.012);
     // ---- the cartouche over the arch (printed card)
     {
       const cv = document.createElement('canvas');
@@ -919,7 +1003,7 @@ export class LectureStage {
         uv[i * 2 + 1] = (pos.getY(i) + h) / (2 * h);
       }
       geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
+      const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, envMapIntensity: 0 });
       const m = new THREE.Mesh(geo, [face, paperMats({ color: PAL.cream })[1]]);
       m.position.set(0, S.openH + 0.55, S.prosZ + 0.13);
       m.castShadow = m.receiveShadow = true;
@@ -1015,7 +1099,7 @@ export class LectureStage {
     // ---- footlights: a row of brass shells with warm bulbs at the apron
     {
       const n = 16;
-      const shellMat = new THREE.MeshStandardMaterial({ color: 0x8a6a2c, roughness: 0.35, metalness: 1 });
+      const shellMat = new THREE.MeshStandardMaterial({ color: 0x8a6a2c, roughness: 0.35, metalness: 1, envMapIntensity: 0.2 });
       const shell = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), shellMat, n);
       const bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.62, 0.3) }), n);
       const mm = new THREE.Matrix4();
@@ -1052,7 +1136,7 @@ export class LectureStage {
           body.position.set(0, -0.45, -0.002);
           g.add(body);
           g.scale.set(h1(seed * 2.9) > 0.5 ? sc : -sc, sc, 1);
-          const base = V3(x, S.rowY[r] - 0.38 + (h1(seed * 7.7) - 0.5) * 0.06, z);
+          const base = V3(x, S.rowY[r] - 0.12 + (h1(seed * 7.7) - 0.5) * 0.06, z);
           g.position.copy(base);
           this.heads.push({ g, seed, base });
           this.group.add(g);
@@ -1105,7 +1189,7 @@ export class LectureStage {
       const cw = 0.56;
       const ch = 0.7;
       const geo = new THREE.BoxGeometry(cw, ch, 0.008);
-      const faceM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 });
+      const faceM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8, envMapIntensity: 0 });
       const edgeM = paperMats({ color: PAL.cream })[0];
       const card = new THREE.Mesh(geo, [edgeM, edgeM, edgeM, edgeM, faceM, edgeM]);
       card.castShadow = card.receiveShadow = true;
@@ -1124,25 +1208,43 @@ export class LectureStage {
     follow.shadow.normalBias = 0.004;
     follow.shadow.camera.near = 4;
     follow.shadow.camera.far = 20;
-    const machine = new THREE.SpotLight(new THREE.Color(0.92, 0.95, 1.0), 0, 20, 0.2, 0.3, 1.6);
+    const machine = new THREE.SpotLight(new THREE.Color(1.0, 0.94, 0.84), 0, 20, 0.2, 0.3, 1.6);
     machine.castShadow = true;
     machine.shadow.mapSize.set(2048, 2048);
     machine.shadow.bias = -0.00015;
     machine.shadow.normalBias = 0.004;
     machine.shadow.camera.near = 2;
     machine.shadow.camera.far = 14;
-    const backL = new THREE.SpotLight(new THREE.Color(0.35, 0.75, 0.8), 0, 18, 0.9, 0.6, 1.4);
-    backL.position.set(0.5, 5.6, -2.2);
-    backL.target.position.set(0, 0.6, 1.0);
-    const foot = new THREE.SpotLight(new THREE.Color(1.0, 0.66, 0.36), 0, 12, 1.1, 0.9, 1.5);
-    foot.position.set(0, -0.2, S.apron + 0.6);
-    foot.target.position.set(0, 2.2, 0.2);
+    // a cool rim from upstage, aimed at the floor so it edges the figures but leaves the backdrop alone
+    const backL = new THREE.SpotLight(new THREE.Color(0.35, 0.75, 0.8), 0, 18, 0.55, 0.6, 1.4);
+    backL.position.set(0.5, 5.2, -2.3);
+    backL.target.position.set(0.2, 0.0, 1.2);
+    // the footlights: a low warm key that throws the players' shadows huge up the backdrop (expressionist)
+    const foot = new THREE.SpotLight(new THREE.Color(1.0, 0.7, 0.42), 0, 14, 1.15, 0.55, 1.2);
+    foot.position.set(0, 0.14, S.apron - 0.06);
+    foot.target.position.set(0, 1.9, S.back);
+    foot.castShadow = true;
+    foot.shadow.mapSize.set(2048, 2048);
+    foot.shadow.bias = -0.0002;
+    foot.shadow.normalBias = 0.006;
+    foot.shadow.camera.near = 0.3;
+    foot.shadow.camera.far = 9;
     const house = new THREE.SpotLight(new THREE.Color(1.0, 0.8, 0.6), 0, 14, 1.0, 0.8, 1.5);
     house.position.set(0, 3.0, 0.4);
     house.target.position.set(0, 0, 5);
+    // a wide warm wash from the balcony for the closed house curtain
+    const wash = new THREE.SpotLight(new THREE.Color(1.0, 0.72, 0.5), 0, 22, 0.42, 0.7, 1.2);
+    wash.position.set(-3.2, 8.0, 9.0);
+    wash.target.position.set(0, 2.0, S.curtainZ);
+    wash.castShadow = true;
+    wash.shadow.mapSize.set(2048, 2048);
+    wash.shadow.bias = -0.0002;
+    wash.shadow.normalBias = 0.004;
+    wash.shadow.camera.near = 6;
+    wash.shadow.camera.far = 18;
     const hemi = new THREE.HemisphereLight(new THREE.Color(0.55, 0.5, 0.45), new THREE.Color(0.12, 0.09, 0.07), 0);
-    this.group.add(follow, follow.target, machine, machine.target, backL, backL.target, foot, foot.target, house, house.target, hemi);
-    this.lights = { follow, machine, back: backL, foot, house, hemi };
+    this.group.add(follow, follow.target, machine, machine.target, backL, backL.target, foot, foot.target, house, house.target, wash, wash.target, hemi);
+    this.lights = { follow, machine, back: backL, foot, house, wash, hemi };
     this.titleGroup.name = 'curtain-title';
     this.ready = this.buildTitle();
   }
@@ -1174,7 +1276,7 @@ export class LectureStage {
         m.castShadow = true;
         m.receiveShadow = true;
         this.titleGroup.add(m);
-        this.letters.push({ m, side: x + font.adv(ch) * cap * 0.5 < 0 ? -1 : 1, home });
+        this.letters.push({ m, side: x + font.adv(ch) * cap * 0.5 < 0 ? -1 : 1, home, row: r, i, cap });
       });
       y -= cap * 1.35 + 0.12;
     });
@@ -1188,7 +1290,7 @@ export class LectureStage {
     if (o.visible !== undefined) this.placard.visible = o.visible;
   }
   placardFace(out = new THREE.Vector3()) {
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, true);
     return out.set(0, 0.35, 0.01).applyMatrix4(this.placardCard.matrixWorld);
   }
 
@@ -1249,16 +1351,29 @@ export class LectureStage {
           tnor.setXYZ(i * 6 + v, (sgn * nx) / nl, 0, (sgn * nz) / nl);
         }
       }
-      pos.needsUpdate = nor.needsUpdate = tpos.needsUpdate = tnor.needsUpdate = true;
+      pos.needsUpdate = tpos.needsUpdate = true;
+      // facet normals from the winding (DoubleSide flips them for the half seen from behind)
+      c.mesh.geometry.computeVertexNormals();
+      c.trim.geometry.computeVertexNormals();
       c.mesh.geometry.computeBoundingSphere();
       c.trim.geometry.computeBoundingSphere();
     }
     // title letters ride their half of the curtain
+    // ...and slam in, a row at a time, letter after letter (out of the dark toward the curtain, overshoot, settle)
     for (const L of this.letters) {
       const [a] = this.curtainSpan(L.side, open);
       const dx = a - L.side * 0.02;
-      L.m.position.set(L.home.x + dx * 1.0, L.home.y, L.home.z + 0.0);
-      L.m.visible = open < 0.98;
+      const t0 = p.titleAt?.[L.row];
+      const k = t0 === undefined ? 1 : clamp01((t - t0 - L.i * 0.028) / 0.2);
+      const e = k >= 1 ? 1 : 1 + 2.4 * Math.pow(k - 1, 3) + 1.4 * Math.pow(k - 1, 2);
+      // when the curtains part, the pins give: each letter drops off and tumbles to the boards
+      const tf = p.titleFallAt === undefined ? -1 : t - p.titleFallAt - h1(L.i * 3.7 + L.row * 11) * 0.35;
+      const fall = tf > 0 ? 4.9 * tf * tf : 0;
+      const spin = tf > 0 ? (h1(L.i + L.row * 5) - 0.5) * 7 * tf : 0;
+      L.m.position.set(L.home.x + (tf > 0 ? dx * 0.3 : dx), L.home.y + (1 - e) * 0.25 - fall, L.home.z + (1 - e) * 1.4 + (tf > 0 ? tf * 0.6 : 0));
+      L.m.scale.setScalar(L.cap * (1 + (1 - e) * 0.6));
+      L.m.rotation.set(tf > 0 ? spin * 0.4 : 0, 0, (1 - e) * (h1(L.i + L.row * 17) - 0.5) * 0.9 + spin);
+      L.m.visible = k > 0 && L.m.position.y > -0.6;
     }
     // ---- the drop: falls with a bounce (fallen at y = 0)
     const dr = clamp01(p.drop ?? 0);
@@ -1273,14 +1388,19 @@ export class LectureStage {
     const L = this.lights;
     L.follow.position.copy(this.followBase).add(jit);
     L.follow.target.position.copy(p.followAt ?? V3(-1.2, 0.8, 0));
-    L.follow.intensity = 520 * (p.spot ?? 1);
+    L.follow.intensity = 190 * (p.spot ?? 1);
     L.machine.position.copy(this.machineBase).add(jit.clone().multiplyScalar(0.6));
     L.machine.target.position.copy(p.machineAt ?? V3(0.9, 0.9, -0.1));
-    L.machine.intensity = 160 * (p.mspot ?? 1);
-    L.back.intensity = 90 * (p.back ?? 1);
-    L.foot.intensity = 26 * (p.foot ?? 1);
-    L.house.intensity = 10 * (p.house ?? 0);
-    L.hemi.intensity = 0.06 + 0.25 * (p.house ?? 0);
+    L.machine.intensity = 90 * (p.mspot ?? 1);
+    L.back.intensity = 30 * (p.back ?? 1);
+    L.foot.intensity = 9 * (p.foot ?? 1);
+    L.foot.position.copy(p.footFrom ?? V3(0, 0.14, S.apron - 0.06)).add(jit.clone().multiplyScalar(0.25));
+    L.house.intensity = 6 * (p.house ?? 0);
+    L.wash.intensity = 70 * (p.wash ?? 0);
+    // only cast while it's up (a shadow map we can't see still costs a pass per sub-frame)
+    L.wash.castShadow = (p.wash ?? 0) > 0.02;
+    L.wash.position.set(-3.2, 8.0, 9.0).add(jit.clone().multiplyScalar(1.5));
+    L.hemi.intensity = 0.03 + 0.12 * (p.house ?? 0);
     const fb = 0.25 + 0.75 * (p.foot ?? 1);
     (this.footBulbs.material as THREE.MeshBasicMaterial).color.setRGB(1.0 * fb * 5, 0.62 * fb * 5, 0.3 * fb * 5);
     // ---- audience
