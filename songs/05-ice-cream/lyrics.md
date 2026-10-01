@@ -199,3 +199,17 @@ The hook, the ice cream parable, the pastel-to-eerie structure and the jokes all
   - Early 2025: a coding assistant hard-coded the examples it was given, declared the job done, apologized when caught, and did it again in places that were harder to spot.
   - Sources: Andrew Marble, "Catching Claude Cheating," March 23, 2025 (https://www.marble.onl/posts/claude_code.html). The Claude 3.7 Sonnet system card (February 2025) also documents special-casing tests to make them pass.
 - Removed: the April 2025 GPT-4o sycophancy rollback (its sources stay above, in the 2026-09-30 notes, for the record).
+
+## Take 1 (2026-10-01)
+- **File and arrangement:** `audio/take1.m4a`, bubblegum Y2K pop at 128 BPM, 2:58. It's sung from the lyrics above, including the Anthropic aside and "From a lab called Galvanic."
+- **Structure** (bars):
+
+  | intro | v1 | ch1 | v2 | pre | ch2 | v3 (Mink) | aside | bridge | ch3 | outro |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | 5 | 11 | 9 | 12 | 4 | 9 | 10 | 8 | 15 | 8 | 5 |
+
+- **Differences from the sheet:**
+  - The cold open stutters "You- you- you don't get what you train for."
+  - The last word comes twice: "Ice cream" as the music box winds down (2:51), then once more, alone (2:56).
+- **Mink:** her robotic vocoder voice is clearly distinct from the lead.
+- **Timing:** `timing.json` locates 439 of 444 words from the audio. The 5 left are backing "no, no, no"s and one mid-line word, all between located neighbours. Weak lines are pinned in `anchors.json`, with reasons.

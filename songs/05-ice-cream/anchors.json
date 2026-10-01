@@ -1,0 +1,95 @@
+{
+  "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms (vocal stem) and cross-checked with Whisper large-v3-turbo (lyric prompt), corrected by its measured bias against confident CTC words (+0.09 s). null keeps the model's time.",
+  "lines": [
+    {
+      "section": "intro",
+      "text": "You don't get what you train for",
+      "words": [
+        1.08,
+        1.58,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "why": "the take stutters 'You- you- you don't'; CTC put 'don't' at 1.72, mid-syllable; its energy starts at 1.57 and Whisper hears it at 1.70 (-0.09 bias = 1.61)"
+    },
+    {
+      "section": "v1",
+      "text": "Aliens up in orbit, watching cavemen eat",
+      "words": [
+        11.3,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "why": "'Aliens' was interpolated at 11.85, mid-word; the sung line's energy starts at 11.30 and runs unbroken to 'up' (12.33); the line stamp says 11.33"
+    },
+    {
+      "section": "ch1",
+      "text": "Ice cream! (Ice cream!)",
+      "nth": 0,
+      "words": [
+        31.42,
+        31.7,
+        32.47,
+        32.68
+      ],
+      "why": "CTC put the lead 'Ice cream!' on the held tail of 'cold' (30.78) and labelled the real lead as the echo. Choruses 2 and 3 sing this line at the same offsets before 'Nobody' (-1.45 / -1.17 / -0.43 / -0.22 s); with ch1's 'Nobody' at 32.92 that gives 31.47 / 31.75 / 32.49 / 32.70, matching CTC's 31.42 / 31.70 onsets and the line stamp 31.36"
+    },
+    {
+      "section": "ch1",
+      "text": "Ice cream! (Ice cream!)",
+      "nth": 1,
+      "words": [
+        35.2,
+        35.48,
+        35.84,
+        36.28
+      ],
+      "why": "the first two words were interpolated at 34.38 / 34.73, inside the held 'coming'; as in chorus 2 (where the line sits 1.50 s before 'And'), the lead lands at CTC's 35.20 / 35.48 (which it had labelled the echo), and the echo follows at +0.62 / +1.20 as in chorus 2"
+    },
+    {
+      "section": "aside",
+      "text": "Sound made-up?",
+      "words": [
+        113.9,
+        114.17
+      ],
+      "why": "gap-fill had placed it at 106.6, inside Mink's 'outside'; the spoken voice enters at 113.9 after the held 'care' (sibilant onset at 113.88, harmonics at 113.97); Whisper hears 'made' at 114.12 (-0.09 = 114.03) and the CTC tick sits at 114.22"
+    },
+    {
+      "section": "ch3",
+      "text": "You get",
+      "words": [
+        167.53,
+        167.68
+      ],
+      "why": "onset fit (c=0.45); the only energy after 'for' (167.18) is one short burst at 167.53-167.85, then silence; Whisper hears only 'get' at 167.47"
+    },
+    {
+      "section": "outro",
+      "text": "Ice cream",
+      "nth": 0,
+      "words": [
+        171.55,
+        172.08
+      ],
+      "why": "the first of the take's two final 'Ice cream's: two syllables of energy at 171.55 and 172.08 (Whisper 171.36 / 171.98, the line stamp 171.62)"
+    },
+    {
+      "section": "outro",
+      "text": "Ice cream",
+      "nth": 1,
+      "words": [
+        176.35,
+        176.86
+      ],
+      "why": "the second, alone at the end: vowel onset at 176.35 (CTC had 176.58), 'cream' at 176.86 agrees with CTC; Whisper 176.14 / 176.76"
+    }
+  ]
+}
