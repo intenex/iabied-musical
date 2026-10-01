@@ -8,7 +8,7 @@ import { getGodTable, attachGodTable, SEAT_ANGLE, maskRest, type GodTable, type 
 import { cardsReady, ObjectionCard, Hand, HAND_POSES, mixPose, slapMotion, CARDS_LIGHT, type CardFront, type CardBack } from '../../../heroes/cards.ts';
 import { HERALDRY } from '../../../heroes/pieces.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
-import { buildCast, poseCast, spotOf, candleClear, GODS6, type Cast } from './v1-stage.ts';
+import { buildCast, poseCast, spotOf, candleClear, frameSpan, treeFrame, GODS6, type Cast } from './v1-stage.ts';
 import { TruckGhost, Lens } from './v1-props.ts';
 import { tally, chip, ringCallout, checklist, footnote, type TallyRow } from './v1-hud.ts';
 import { V1 } from '../copy.ts';
@@ -61,6 +61,11 @@ const WHIP_LEAD = 0.08;
 /** claws spring out over this long from "claws" (a small lead so they are out on the word) */
 const CLAW_LEAD = 0.06;
 const CLAW_DUR = 0.18;
+/** the redwood shot: camera distance (m) from the tree before and after it grows */
+const RW_D0 = 1.45;
+const RW_D1 = 2.15;
+/** the redwood shot looks across the tree at this sideways angle (fraction of the distance) so its god's mask stands clear of the crown */
+const RW_SWING = 0.42;
 /** the redwood grows over this long from "height" (spring overshoot) */
 const GROW_DUR = 0.34;
 /** shot B: the close frame slides this far (m) toward the scorpion's head so the chelae are in */
@@ -191,32 +196,8 @@ function godFrame(g: GodId, d: number, h: number, swing: number, yb = 0.84, ym =
   const o = out(g);
   const sd = sideOf(g);
   const pos = s.clone().addScaledVector(o, -d).addScaledVector(sd, -d * swing).setY(h);
-  const m = maskRest(g).pos;
-  const base = s.clone().setY(0.0);
-  const flat = (p: THREE.Vector3) => Math.hypot(p.x - pos.x, p.z - pos.z);
-  const aB = Math.atan2(base.y - pos.y, flat(base));
-  const aM = Math.atan2(m.y - pos.y, flat(m));
-  const nb = 1 - 2 * yb;
-  const nm = 1 - 2 * ym;
-  // tan(a - pitch) = k * n for both points (solved by bisection on the pitch)
-  let lo = aB;
-  let hi = aM;
-  for (let i = 0; i < 40; i++) {
-    const p = (lo + hi) / 2;
-    const kB = Math.tan(aB - p) / nb;
-    const kM = Math.tan(aM - p) / nm;
-    if (kM > kB) lo = p;
-    else hi = p;
-  }
-  const pitch = (lo + hi) / 2;
-  const k = Math.tan(aM - pitch) / nm;
-  const fov = THREE.MathUtils.radToDeg(2 * Math.atan(k));
-  // aim along the piece→mask line in plan, at the solved pitch
-  const az = new THREE.Vector3(m.x - pos.x, 0, m.z - pos.z).normalize().lerp(new THREE.Vector3(s.x - pos.x, 0, s.z - pos.z).normalize(), 0.5).normalize();
-  const tgt = pos.clone().add(az.multiplyScalar(Math.cos(pitch) * 3).setY(Math.sin(pitch) * 3));
-  return { pos, tgt, fov, ap: aperture, focus: pos.distanceTo(s.clone().setY(0.12)) };
+  return frameSpan(pos, s.clone().setY(0.0), maskRest(g).pos, yb, ym, aperture, s.clone().setY(0.12));
 }
-
 function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
   const t = sub.t;
   const P = ctx.cin.portrait;
@@ -227,19 +208,19 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     // tiger: wide under the mask → push to the paws by "claws"; cut to the redwood; rise with its growth
     const tw = godFrame('tiger', P ? 1.1 : 0.95, 0.16, 0.1, P ? 0.82 : 0.86, P ? 0.24 : 0.2);
     const tc = underMask('tiger', P, 0.6, 0.05, 0.55, P ? 46 : 32);
-    const rc = underMask('redwood', P, 0.85, 0.12, 0.3, P ? 50 : 36);
-    const rg = godFrame('redwood', 1.35, 0.2, 0.08, P ? 0.86 : 0.9, P ? 0.16 : 0.12);
+    // the redwood: the whole tree from the centre side, its candles small at its foot; it grows
+    // into the empty frame above it and the camera rises and pulls back to land the silhouette
+    // the frame follows the tree's own growth (the same spring), so its top never leaves the frame
+    const gE = Math.min(1.08, spring(t, T.height - 0.03, 0.55 / GROW_DUR, 0.45));
     const whip = T.redwood - WHIP_LEAD;
     if (t < whip) {
       cam = mixCam(tw, tc, easeInOutCubic(seg(t, T.tiger + 0.15, T.claws - 0.02)));
       kick = hit(t, T.claws, 0.12);
-    } else if (t < T.height) {
-      // a hard cut to the redwood on "redwood-god", then a slow creep in
-      const rcIn = { ...rc, pos: rc.pos.clone().lerp(rc.tgt, 0.0) };
-      const rcNear = { ...rc, pos: rc.pos.clone().lerp(rc.tgt, 0.12) };
-      cam = mixCam(rcIn, rcNear, easeInOutCubic(seg(t, whip, T.height)));
     } else {
-      cam = mixCam(rc, rg, easeOutExpo(seg(t, T.height - 0.04, T.height + GROW_DUR)));
+      const creep = easeInOutCubic(seg(t, whip, T.height));
+      const gc = Math.min(1, gE);
+      const d = lerp(RW_D0, RW_D0 - 0.1, creep) + (RW_D1 - RW_D0 + 0.1) * gc;
+      cam = treeFrame(gE, d, lerp(0.14, 0.18, gc), RW_SWING, P ? 0.88 : 0.9, lerp(P ? 0.44 : 0.42, P ? 0.08 : 0.07, gc));
       kick = hit(t, T.height, 0.15) * 0.6;
     }
   } else if (s === 'B') {
@@ -373,6 +354,12 @@ async function build(ctx: SectionCtx) {
   const hand = new Hand('ape');
   ctx.group.add(truck.group, lens.group, card.group, hand.group);
   W = { gt, cast, truck, lens, card, hand };
+  // warm-up: pose everything once and compile every program now, so the first rendered
+  // frame matches every later one (a first-frame skinning/compile ghost otherwise)
+  attachGodTable(gt, ctx);
+  poseCast(cast, T.t0);
+  ctx.group.updateMatrixWorld(true);
+  ctx.cin.renderer.compile(ctx.cin.scene, ctx.cin.camera);
 }
 
 const section: CinemaSection = {

@@ -7,7 +7,7 @@ import { seg, easeInOutCubic, easeOutExpo, hit, lerp, shake } from '../../../kit
 import { getGodTable, attachGodTable, SEAT_ANGLE, type GodTable, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
 import { cardsReady, ObjectionCard, WaxSeal, Hand, HAND_POSES, mixPose, slapMotion, sealMotion, CARDS_LIGHT, GODS, type CardFront, type CardBack } from '../../../heroes/cards.ts';
 import { findLine, wordT } from './v1-time.ts';
-import { buildCast, poseCast, spotOf, candleClear, GODS6, type Cast } from './v1-stage.ts';
+import { buildCast, poseCast, spotOf, candleClear, treeFrame, redwoodTop, GODS6, type Cast } from './v1-stage.ts';
 import { PILE, PILE_ORDER, CARD_SCALE } from './pre-pile.ts';
 import { chip, tally, type TallyRow } from './v1-hud.ts';
 import { PRE } from '../copy.ts';
@@ -164,14 +164,9 @@ function poseCamera(ctx: SectionCtx, sub: SubFrame, s: Shot) {
     const b = { pos: c.clone().addScaledVector(o, 0.32).setY(1.15), tgt: c.clone().addScaledVector(o, -0.04), fov: P ? 60 : 42, ap: 0.003 };
     cam = mixCam(a, b, u);
   } else if (s === 2 && t > T.slap[2] + REDWOOD_AFTER && t < T.seal[2] - SEAL_BACK) {
-    // "three hundred feet": at the redwood's foot, looking up its full height
-    const rw = spotOf('redwood').pos;
-    const o = outOf('redwood');
-    const sd = V(o.z, 0, -o.x);
+    // "three hundred feet": the whole towering redwood, its foot and candles small beneath it
     const u = easeInOutCubic(seg(t, T.slap[2] + REDWOOD_AFTER, T.seal[2] - SEAL_BACK));
-    const pos = rw.clone().addScaledVector(o, -0.55).addScaledVector(sd, 0.18).setY(0.05);
-    const tgt = rw.clone().setY(lerp(0.35, 1.25, u));
-    cam = { pos, tgt, fov: P ? 76 : 62, ap: 0.003, focus: pos.distanceTo(rw.clone().setY(0.4)) };
+    cam = treeFrame(1, lerp(2.25, 2.0, u), 0.1, -0.45, P ? 0.9 : 0.92, P ? 0.08 : 0.07);
     kick = 0.4 * hit(t, T.slap[2] + REDWOOD_AFTER, 0.1);
   } else {
     const i = s;
@@ -220,6 +215,11 @@ async function build(ctx: SectionCtx) {
     hands.push(hand);
   }
   W = { gt, cast, cards, seals, hands };
+  // warm-up: pose once and compile every program now (see v1.ts build)
+  attachGodTable(gt, ctx);
+  poseCast(cast, T.t0);
+  ctx.group.updateMatrixWorld(true);
+  ctx.cin.renderer.compile(ctx.cin.scene, ctx.cin.camera);
 }
 
 const section: CinemaSection = {
@@ -296,7 +296,7 @@ const section: CinemaSection = {
     if (s === 2 && t > T.slap[2] + REDWOOD_AFTER && t < T.seal[2] - SEAL_BACK) {
       const rw = spotOf('redwood').pos;
       const p0 = cin.project(rw.clone().setY(0.06));
-      const p1 = cin.project(W.cast.pieces.redwood.anchor('top'));
+      const p1 = cin.project(redwoodTop(1));
       const a = seg(t, T.slap[2] + REDWOOD_AFTER, T.slap[2] + REDWOOD_AFTER + 0.2);
       const x = Math.max(p0.x, p1.x) + 70;
       const c = cin.hud;

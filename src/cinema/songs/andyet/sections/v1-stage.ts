@@ -1,6 +1,6 @@
 import * as THREE from 'three';
-import { Piece, type PieceKind, type PieceParams } from '../../../heroes/pieces.ts';
-import { GT, TRACK, homePos, squarePos, type GodId } from '../../../heroes/godtable.ts';
+import { Piece, RW_TRUNK, RW_CROWN, type PieceKind, type PieceParams } from '../../../heroes/pieces.ts';
+import { GT, TRACK, homePos, squarePos, SEAT_ANGLE, type GodId } from '../../../heroes/godtable.ts';
 
 /**
  * THE STAGE of verse 1 and the pre-chorus: where every god's piece stands on
@@ -84,4 +84,61 @@ export function candleClear(cin: { project: (p: THREE.Vector3Like) => { x: numbe
     const inView = p.z < 1 && p.x > -0.25 * cin.W && p.x < 1.25 * cin.W;
     return !inView;
   };
+}
+
+/** a camera pose: position, target, vertical field of view, aperture, focus distance */
+export interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  ap: number;
+  focus?: number;
+}
+
+/**
+ * Aim a camera at `pos` so that `bottom` lands at screen height yb and `top` at yt
+ * (0 = top of frame, 1 = bottom), solving pitch and vertical field of view.
+ */
+export function frameSpan(pos: THREE.Vector3, bottom: THREE.Vector3, top: THREE.Vector3, yb: number, yt: number, aperture: number, focusAt: THREE.Vector3): Cam {
+  const flat = (p: THREE.Vector3) => Math.hypot(p.x - pos.x, p.z - pos.z);
+  const aB = Math.atan2(bottom.y - pos.y, flat(bottom));
+  const aM = Math.atan2(top.y - pos.y, flat(top));
+  // (neither point may sit exactly on the centre line: the solve divides by its offset)
+  const nb = 1 - 2 * yb;
+  const nm0 = 1 - 2 * yt;
+  const nm = Math.abs(nm0) < 0.04 ? 0.04 : nm0;
+  // tan(a - pitch) = k * n for both points (solved by bisection on the pitch)
+  let lo = aB;
+  let hi = aM;
+  for (let i = 0; i < 40; i++) {
+    const p = (lo + hi) / 2;
+    const kB = Math.tan(aB - p) / nb;
+    const kM = Math.tan(aM - p) / nm;
+    if (kM > kB) lo = p;
+    else hi = p;
+  }
+  const pitch = (lo + hi) / 2;
+  const k = Math.tan(aM - pitch) / nm;
+  const fov = THREE.MathUtils.radToDeg(2 * Math.atan(k));
+  // aim between the two points in plan, at the solved pitch
+  const az = new THREE.Vector3(top.x - pos.x, 0, top.z - pos.z).normalize().lerp(new THREE.Vector3(bottom.x - pos.x, 0, bottom.z - pos.z).normalize(), 0.5).normalize();
+  const tgt = pos.clone().add(az.multiplyScalar(Math.cos(pitch) * 3).setY(Math.sin(pitch) * 3));
+  return { pos, tgt, fov, ap: aperture, focus: pos.distanceTo(focusAt) };
+}
+/** the redwood piece's top (world) for a growth amount (the tree's own grow mapping, pieces.ts) */
+export function redwoodTop(g: number) {
+  const s = spotOf('redwood');
+  const sy = 1 + RW_TRUNK * g;
+  const cy = 1 + RW_CROWN * g;
+  const crownY = 0.5 * sy - 0.5 * cy;
+  return s.pos.clone().setY(s.pos.y + (0.12 + crownY + 1.14 * cy) * s.scale);
+}
+/** the whole redwood in frame from the table's centre side: d metres away, its foot at yb, its top at yt */
+export function treeFrame(g: number, d: number, h: number, swing: number, yb: number, yt: number): Cam {
+  const sp = spotOf('redwood');
+  const s = sp.pos;
+  const o = new THREE.Vector3(Math.sin(SEAT_ANGLE.redwood), 0, Math.cos(SEAT_ANGLE.redwood));
+  const sd = new THREE.Vector3(o.z, 0, -o.x);
+  const pos = s.clone().addScaledVector(o, -d).addScaledVector(sd, -d * swing).setY(h);
+  return frameSpan(pos, s.clone().setY(0.0), redwoodTop(g), yb, yt, 0.004, s.clone().setY(0.3));
 }

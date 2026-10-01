@@ -222,6 +222,14 @@ export class Sculpt {
     this.max = max;
     return this;
   }
+  /** a displacement added to the whole field (evaluated once per point, only near the surface) */
+  surfNoise: ((x: number, y: number, z: number) => number) | null = null;
+  surfAmp = 0;
+  noise(f: (x: number, y: number, z: number) => number, amp: number) {
+    this.surfNoise = f;
+    this.surfAmp = amp;
+    return this;
+  }
   private bins: Int32Array[] | null = null;
   private binN: V3 = [1, 1, 1];
   private binS = 0.03;
@@ -268,6 +276,7 @@ export class Sculpt {
     if (d > 1e8) {
       for (const p of P) if (!p.sub) d = Math.min(d, boxDist(p.bb, x, y, z) + 1e-4);
     }
+    if (this.surfNoise && Math.abs(d) < this.surfAmp * 3) d += this.surfNoise(x, y, z);
     return d;
   };
 }
