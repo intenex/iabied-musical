@@ -178,7 +178,7 @@ export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook
     if (only && n && only(arr[i]) !== only(n)) w.vanish = Math.max(w.end + 0.05, Math.min(w.vanish, (n.words[0]?.t0 ?? n.t0) - 0.2));
     return w;
   };
-  const active = (arr: TimedLine[]) =>
+  const active = (arr: TimedLine[], mine: boolean) =>
     arr
       .map((l, i) => {
         const w = only ? handed(arr, i) : windowOf(l, arr[i + 1]);
@@ -186,44 +186,59 @@ export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook
         if (only && p && only(p) !== only(l)) w.appear = Math.max(w.appear, Math.min(w.first - 0.12, handed(arr, i - 1).vanish - 0.15));
         return { l, w };
       })
-      .filter(({ l, w }) => t >= w.appear && t <= w.vanish && (!only || only(l)));
-  const lead = active(leads);
-  const back = active(backs);
-  if (!lead.length && !back.length) return;
+      .filter(({ l, w }) => t >= w.appear && t <= w.vanish && (!mine || !only || only(l)));
+  // every lead on screen (whoever draws it), so a line can make room for its successor
+  const leadAll = active(leads, false);
+  const back = active(backs, true);
+  if (!leadAll.some(({ l }) => !only || only(l)) && !back.length) return;
   const H = cin.H;
   const anchorY =
     typeof look.place === 'number' ? look.place * H : look.place === 'high' ? H * 0.17 : look.place === 'mid' ? H * 0.5 : H * (cin.portrait ? 0.83 : 0.86);
   const anchorX = (look.x ?? 0.5) * cin.W;
   const align = look.align ?? 'center';
-  // lead lines stack upward from the anchor if two overlap in time (the older one leaves)
-  let y = anchorY;
-  const drawn: { lay: Laid; w: ReturnType<typeof windowOf> }[] = [];
-  for (const { l, w } of lead) drawn.push({ lay: layout(cin, clock, l, look, false), w });
   const blockH = (lay: Laid) => lay.rows[lay.rows.length - 1].y + lay.size;
-  // bottom-anchored: the block's last row sits on the anchor
-  const place = (lay: Laid) => (look.place === 'high' ? y : y - blockH(lay) + lay.size);
+  // when the singer runs one line into the next, the newest line takes the
+  // anchor and the older one rises out of its way as it arrives (it's leaving
+  // anyway), so read-order stays top-to-bottom and nothing jumps. This holds
+  // across a section change too: the outgoing section's line rises for the
+  // incoming section's line even though another call draws it.
+  const all2 = leadAll.map(({ l, w }) => ({ l, w, lay: layout(cin, clock, l, look, false), off: 0 }));
+  let push = 0;
+  for (let j = all2.length - 1; j >= 0; j--) {
+    all2[j].off = push;
+    push += (blockH(all2[j].lay) + 12) * easeOut(seg(t, all2[j].w.appear, all2[j].w.appear + 0.3));
+  }
+  const drawn = all2.filter(({ l }) => !only || only(l));
+  // bottom-anchored: the block's last row sits on the anchor; 'high' hangs from it
+  const place = (d: (typeof all2)[number]) => (look.place === 'high' ? anchorY - d.off : anchorY - d.off - blockH(d.lay) + d.lay.size);
   const backLays = back.map(({ l, w }) => ({ lay: layout(cin, clock, l, { ...look, font: 'serif' }, true), w }));
   // scrim behind everything, sized to the text
   let maxWidth = 0;
-  let totalH = 0;
+  let span = 0;
+  let rise = 0;
   for (const d of drawn) {
     maxWidth = Math.max(maxWidth, ...d.lay.rows.map((r) => r.width));
-    totalH += blockH(d.lay);
+    span = Math.max(span, d.off + blockH(d.lay));
+    rise = Math.max(rise, d.off);
   }
+  let backH = 0;
   for (const b of backLays) {
     maxWidth = Math.max(maxWidth, ...b.lay.rows.map((r) => r.width));
-    totalH += blockH(b.lay) + 10;
+    backH += blockH(b.lay) + 10;
   }
+  const newest = drawn[drawn.length - 1];
   const vis = Math.max(
     ...drawn.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
     ...backLays.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
   );
   const pal0 = (drawn[0] ?? backLays[0]).lay.pal;
-  if (vis > 0) scrim(cin, anchorX, align, look.place === 'high' ? anchorY + totalH / 2 - 20 : anchorY - totalH / 2 + 10, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
-  for (const d of drawn) {
-    drawLine(cin, t, d.lay, d.w, anchorX, place(d.lay), align, look.pulse ?? 0);
-    y += look.place === 'high' ? blockH(d.lay) + 12 : -(blockH(d.lay) + 12);
+  if (vis > 0) {
+    const totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH;
+    const cy = look.place === 'high' ? anchorY - rise + totalH / 2 - 20 : anchorY - totalH / 2 + 10;
+    scrim(cin, anchorX, align, cy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
   }
+  for (const d of drawn) drawLine(cin, t, d.lay, d.w, anchorX, place(d), align, look.pulse ?? 0);
+  const y = look.place === 'high' ? anchorY + (newest ? blockH(newest.lay) + 12 : 0) : anchorY;
   // backing vocals: an echo under (or over) the lead
   let by = look.place === 'high' ? y + 6 : anchorY + (drawn.length ? 12 : 0) + (drawn.length ? backLays[0]?.lay.size ?? 0 : 0);
   if (!drawn.length) by = anchorY;

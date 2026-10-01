@@ -870,8 +870,8 @@ const section: CinemaSection = {
       case 'card':
         return { place: P ? 0.9 : 0.9, theme: 'night', pulse };
       case 'open':
-        // ch2's first word overlaps verse 1's last line (which sits low): ride higher so the two never stack
-        return { place: S.T.v === 1 ? (P ? 0.74 : 0.7) : P ? 0.86 : 'low', theme: 'night', pulse };
+        // ch2's first word overlaps verse 1's last line: the lyric kit lifts the outgoing line out of the way
+        return { place: P ? 0.86 : 'low', theme: 'night', pulse };
       default:
         return { place: P ? 0.86 : 'low', theme: 'night', pulse };
     }
