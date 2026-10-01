@@ -854,17 +854,21 @@ export function medallionTextures(icon: DomainIcon, label: string, warm = false)
       c.stroke();
     }
     c.save();
-    c.translate(0, -26);
-    c.scale(1.05, 1.05);
+    c.translate(0, -40);
+    c.scale(0.92, 0.92);
     c.strokeStyle = glow ? '#FFFFFF' : C.ink;
     c.fillStyle = glow ? '#FFFFFF' : C.ink;
-    c.lineWidth = 9;
+    c.lineWidth = 11;
     drawIcon(c, icon);
     c.restore();
     c.fillStyle = glow ? '#FFFFFF' : C.ink;
     c.textAlign = 'center';
-    fitText(c, label, 'mono', 34, 330, 700);
-    c.fillText(label, 0, 168);
+    // the label big and bold (it must read at phone size from above): one or two lines
+    const words = label.split(' ');
+    const lines = words.length > 2 ? [words.slice(0, 2).join(' '), words.slice(2).join(' ')] : [label];
+    const px = Math.min(...lines.map((l) => fitText(c, l, 'display', 92, 360)));
+    font(c, 'display', px);
+    lines.forEach((l, i) => c.fillText(l, 0, 150 - (lines.length - 1 - i) * px * 0.9));
     c.restore();
   };
   return { map: canvasTex(S, S, (c) => face(c, false)), glow: canvasTex(S, S, (c) => face(c, true)) };

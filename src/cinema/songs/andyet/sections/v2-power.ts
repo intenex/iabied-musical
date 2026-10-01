@@ -28,6 +28,8 @@ const MED_R = 0.3;
 
 export interface PowerPose {
   t: number;
+  /** 9:16 layout (the animals stand above the ring instead of beside it) */
+  portrait?: boolean;
   /** how many of the human's medallions are lit (0..N, fractional = the next one igniting) */
   lit: number;
   /** caption lines printing on 0..1 */
@@ -143,6 +145,8 @@ export function buildPower(): PowerSet {
     bee.add(wing);
   }
   const animalPos = [new THREE.Vector3(-2.75, 0, 0.35), new THREE.Vector3(2.55, 0, -1.05), new THREE.Vector3(2.75, 0, 0.75)];
+  const animalPosP = [new THREE.Vector3(-1.15, 0, -2.75), new THREE.Vector3(0.05, 0, -3.05), new THREE.Vector3(1.2, 0, -2.75)];
+  const animalMeds: THREE.Group[] = [];
   const animals: THREE.Object3D[] = [beaver.group, bee, mouse];
   const scales = [1.15, 2.4, 2.3];
   const smallMeds = animals.map((o, i) => {
@@ -160,6 +164,7 @@ export function buildPower(): PowerSet {
     face.position.y = 0.0355;
     g.add(body, face);
     root.add(g);
+    animalMeds.push(g);
     return g;
   });
   void smallMeds;
@@ -173,7 +178,17 @@ export function buildPower(): PowerSet {
   cap2.position.set(0, 0.002, 2.32);
   root.add(cap2);
 
+  const capGroup = new THREE.Group();
+  root.add(capGroup);
   const pose = (p: PowerPose) => {
+    // layout per aspect: the animals beside the ring (16:9) or above it (9:16); the caption narrower in 9:16
+    animals.forEach((o, i) => {
+      const at = (p.portrait ? animalPosP : animalPos)[i];
+      o.position.copy(at);
+      animalMeds[i].position.copy(at).add(new THREE.Vector3(0, 0, 0.5));
+    });
+    cap1.scale.setScalar(p.portrait ? 0.82 : 1);
+    cap2.scale.setScalar(p.portrait ? 0.82 : 1);
     human.update({ time: p.t, evolve: 1, brain: Math.min(1, p.lit / N + p.glow * 0.3), glow: p.glow });
     beaver.update({ time: p.t, glow: 0 });
     meds.forEach((m, i) => {

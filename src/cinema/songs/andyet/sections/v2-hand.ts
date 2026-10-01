@@ -197,7 +197,7 @@ export interface HandSetPose {
 const HS = 0.34; // hand units → world
 const WHEEL_R = 0.56; // in hand units
 const TUBE = 0.068; // rim tube radius, hand units
-const NG = 80;
+const NG = 16;
 
 export function buildHand(): HandSet {
   const root = new THREE.Group();
@@ -259,18 +259,25 @@ export function buildHand(): HandSet {
   root.add(hand);
   // ghosts: red-ink sketches of the same hand (outline from the silhouette), many at once
   const ghostMat = new THREE.ShaderMaterial({
-    uniforms: { uBones: { value: boneTex }, uA: { value: 0 } },
+    uniforms: { uBones: { value: boneTex }, uA: { value: 0 }, uKey: { value: KEY_DIR.clone() } },
     vertexShader: /* glsl */ `${SKIN_VERT}
-      varying vec3 vN; varying vec3 vW; varying float vSeed; varying float vArm;
-      void main(){ ${SKIN_MAIN} vSeed = fract(aInst * 0.6180339); vArm = smoothstep(-0.28, -0.02, position.x); vN = normalize(mat3(modelMatrix) * sn); vec4 w = modelMatrix * sp; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `uniform float uA; varying vec3 vN; varying vec3 vW; varying float vSeed; varying float vArm;
-      void main(){ vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
-        float e = smoothstep(0.62, 0.97, 1.0 - abs(dot(n, v)));
-        vec3 ink = mix(vec3(0.55, 0.1, 0.06), vec3(0.32, 0.06, 0.04), vSeed);
-        gl_FragColor = vec4(pow(ink, vec3(2.2)), clamp(uA * (0.05 + 1.2 * e) * vArm, 0.0, 1.0)); }`,
+      varying vec3 vN; varying vec3 vW; varying float vSeed; varying float vArm; varying vec3 vR;
+      void main(){ ${SKIN_MAIN} vSeed = fract(aInst * 0.6180339); vR = position; vArm = smoothstep(-0.3, -0.04, position.x);
+        vN = normalize(mat3(modelMatrix) * sn); vec4 w = modelMatrix * sp; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    // each wrong pattern is the same engraved hand, in red ink on pale paper: readable as a hand, clearly not the right one
+    fragmentShader: /* glsl */ `uniform float uA; uniform vec3 uKey; varying vec3 vN; varying vec3 vW; varying float vSeed; varying float vArm; varying vec3 vR;
+      void main(){ vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n; vec3 v = normalize(cameraPosition - vW);
+        float dif = clamp(dot(n, uKey), 0.0, 1.0);
+        float f = vR.x * 55.0 + vR.y * 14.0;
+        float w = mix(0.08, 0.5, dif);
+        float L = 1.0 - smoothstep(w * 0.5 - fwidth(f), w * 0.5 + fwidth(f), abs(fract(f) - 0.5));
+        float e = smoothstep(0.7, 0.97, 1.0 - abs(dot(n, v)));
+        vec3 paper = vec3(0.95, 0.86, 0.82) * (0.75 + 0.25 * dif);
+        vec3 ink = mix(vec3(0.62, 0.09, 0.06), vec3(0.4, 0.05, 0.04), vSeed);
+        vec3 col = mix(paper, ink, max(L * 0.85, e));
+        gl_FragColor = vec4(pow(col, vec3(2.2)), uA * vArm * (0.45 + 0.5 * max(L, e))); }`,
     transparent: true,
     depthWrite: false,
-    side: THREE.DoubleSide,
   });
   const gg = geo.clone();
   const instG = new Float32Array(NG).map((_, i) => i + 1);
@@ -344,8 +351,13 @@ export function buildHand(): HandSet {
     return out;
   };
   const handBase = new THREE.Matrix4();
+  const ghostBase = new THREE.Matrix4();
   const wheelM = new THREE.Matrix4();
   const tmpM = new THREE.Matrix4();
+  const hashN = (n: number) => {
+    const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
   const noise = (x: number, s: number) => {
     const i = Math.floor(x), f = x - i;
     const h = (n: number) => {
@@ -378,20 +390,31 @@ export function buildHand(): HandSet {
         continue;
       }
       const s = g * 1.731 + 0.5;
-      const fr = 5 + (g % 7);
+      const rate = 6 + (g % 5) * 1.3;
+      // a twitch: hold a random wrong pose, then snap to the next (seizure-like jerks, crisp poses)
+      const tw = (k: number) => {
+        const x = p.t * rate + hashN(s + k * 3.7) * 7;
+        const i = Math.floor(x), f = x - i;
+        const e = f < 0.7 ? 0 : (f - 0.7) / 0.3;
+        const ee = e * e * (3 - 2 * e);
+        return (hashN(i * 1.37 + s + k * 11.1) * (1 - ee) + hashN((i + 1) * 1.37 + s + k * 11.1) * ee) * 2 - 1;
+      };
       for (let f = 0; f < 5; f++) {
-        for (let k = 0; k < 3; k++) gp.flex[f][k] = gripRest.flex[f][k] + amp * 1.3 * noise(p.t * fr + f * 3.1 + k * 1.7, s + f * 7 + k);
-        gp.spread[f] = gripRest.spread[f] + amp * 0.45 * noise(p.t * fr * 0.8 + f, s + 41 + f);
+        for (let kk = 0; kk < 3; kk++) gp.flex[f][kk] = gripRest.flex[f][kk] + amp * (f === 4 ? 0.9 : 1.35) * tw(f * 3 + kk) - amp * 0.35;
+        gp.spread[f] = gripRest.spread[f] + amp * 0.5 * tw(20 + f);
       }
-      // the whole hand jerks too: a little rotation and shove around the wrist
-      const rq = new THREE.Quaternion().setFromEuler(new THREE.Euler(amp * 0.4 * noise(p.t * fr * 0.7, s + 3), amp * 0.45 * noise(p.t * fr * 0.6, s + 5), amp * 0.35 * noise(p.t * fr * 0.9, s + 9)));
-      const shove = new THREE.Vector3(noise(p.t * fr, s + 11), noise(p.t * fr, s + 13), noise(p.t * fr, s + 17)).multiplyScalar(amp * 0.02);
+      // the whole hand jerks too: a rotation and a shove off the rim (each ghost its own wrong place)
+      const rq = new THREE.Quaternion().setFromEuler(new THREE.Euler(amp * 0.55 * tw(30), amp * 0.7 * tw(31), amp * 0.5 * tw(32)));
+      const shove = new THREE.Vector3(tw(33), tw(34), tw(35)).multiplyScalar(amp * 0.06);
       tmpM.compose(shove, rq, new THREE.Vector3(1, 1, 1));
-      gp.root.copy(gripRest.root).multiply(tmpM);
+      // each ghost grabs the rim somewhere else ("around the wheel"); on "right" they all slide round to the one grip
+      const off = -0.3 + ((g + 0.5) / NG - 0.5) * 3.6 + (hashN(s + 77) - 0.5) * 0.08;
+      rootFor(GRIP_ANGLE + off * (1 - p.merge), ghostBase);
+      gp.root.copy(inv).multiply(wheelM).multiply(ghostBase).multiply(tmpM);
       writeBones(gp, boneData, g + 1);
     }
     boneTex.needsUpdate = true;
-    ghostMat.uniforms.uA.value = p.ghosts > 0 ? 0.42 * (1 - p.merge * 0.85) : 0;
+    ghostMat.uniforms.uA.value = p.ghosts > 0 ? 0.7 * (1 - p.merge * 0.7) : 0;
     ghosts.visible = p.ghosts > 0.001 && p.merge < 0.999;
     handMat.uniforms.uFront.value = p.nerveFront;
     handMat.uniforms.uNerve.value = p.nerve;

@@ -10,7 +10,6 @@ import { buildTown, LIGHT_AT, LANE_Z, AIRPORT_AT, type Town } from './v2-town.ts
 import { buildHand, type HandSet } from './v2-hand.ts';
 import { buildPower, type PowerSet } from './v2-power.ts';
 import { verdict } from '../../../kit/verdict.ts';
-import { HUD, callout } from '../../../hud.ts';
 import { SHARED, V2 } from '../copy.ts';
 
 /**
@@ -21,12 +20,45 @@ import { SHARED, V2 } from '../copy.ts';
  * STEERING (the yellow light, the drive to the airport, the one-in-a-zillion
  * nerve patterns), and generality ("That is our special power").
  *
- *  balance   It ain't the size, it's the wiring, it's the way that it's made
- *            in through the human brain's wiring (C's push lands here) and out:
- *            a brass balance; the whale brain (≈ 8 kg) drops on "size" and wins
- *            the weighing; the plate flips SIZE → DESIGN on "wiring"; the wiring
- *            blazes and the beam swings to the human brain on "made"
+ *  balance   "It ain't the size, it's the wiring, it's the way that it's made"
+ *            inside the human brain's wiring (C's push lands here), pulling out to a
+ *            brass balance; the whale brain (≈ 8 kg) drops on "size" and wins the
+ *            weighing; the plate flips SIZE → DESIGN on "wiring"; the wiring blazes
+ *            and the beam swings to the little human brain on "made"
+ *  river     "Beaver builds a dam 'cause the genes wrote the trade"
+ *    beaver  the beaver lays its stick on "dam"; a brass DNA helix rises out of it on
+ *            "genes", unrolls a tape of dam steps, stamped INSTRUCTIONS: BUILT IN on "trade"
+ *    human   "Human sees the dam, figures out how it's done": the human piece's dashed
+ *            sight line reaches the dam on "dam"; a thought cloud sketches the dam
+ *            stroke by stroke; stamped LEARNED · NOT IN THE GENES on "done"
+ *    works   "Now we're damming up the rivers, now we're catching the sun": crane down-
+ *            river; a concrete arch dam rises on "damming", the reservoir fills, a power
+ *            plant and pylons on "rivers", heliostat mirrors turn and beam a brass sun onto
+ *            a solar tower on "sun". NO OTHER SPECIES BUILDS THESE
+ *  tiles     "Two moves, that's the game: predict and steer": two ivory tiles rise on
+ *            "Two", slam face up, PREDICT on "predict", STEER on "steer";
+ *            INTELLIGENCE = … + … printed above
+ *  town      "Predict: know the yellow light's about to appear": a toy car rolls at a
+ *            brass traffic light; its PREDICTION bubble lights yellow on "yellow" while the
+ *            real light is green; the real light turns yellow on "appear":
+ *            ✓ SCORED AGAINST REALITY
+ *  routes    "Steer: find the road to the airport": crane to the map; dozens of routes
+ *            (red ink, dead ends ✗) fan out from "road"; one lights blue to AIRPORT on
+ *            "airport"; dive back into the car
+ *  hand      "…find the nerve for your hand / Zillion wrong twitches, you pick the right
+ *            one. Understand?": the driver's hand on the wheel, its nerves lighting wrist to
+ *            fingertips on "nerve"; on "Zillion" a cloud of red-ink ghost hands twitches
+ *            (WRONG PATTERNS counter); they collapse onto the one hand on "right", which
+ *            turns the wheel smoothly: 1 IN A ZILLION
+ *  power     "THAT'S THE SPECIAL POWER!": the whole board from above; the animals at the
+ *            rim each own one lit skill (DAMS, HIVES, ONE MAZE); from the human at the
+ *            centre, beams light medallion after medallion (chemistry … driving);
+ *            PREDICT + STEER · ACROSS MORE OF THE WORLD THAN ANY OTHER ANIMAL
  *
+ * Sets: v2-world (the board, light), v2-balance, v2-river, v2-tiles, v2-town, v2-hand,
+ * v2-power; textures and print in v2-paper; the SDF mesher in v2-sdf. Pieces (beaver,
+ * human) are builder B's heroes/pieces.ts. Every hit is a word found by lyric text in
+ * timesFor(); FB holds the named fallbacks.
  * Words on screen: copy.ts (V2). Edit map: ../EDIT.md (Verse 2 rows).
  */
 
@@ -184,6 +216,12 @@ let TT: Times | null = null;
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
+/** 9:16: pull the camera back along its line of sight (the narrow frame needs more room) and widen a little */
+function portraitPull(cam: { p: THREE.Vector3; q: THREE.Vector3; fov: number }, k: number, fovK: number) {
+  cam.p = cam.q.clone().add(cam.p.clone().sub(cam.q).multiplyScalar(k));
+  cam.fov *= fovK;
+  return cam;
+}
 /** camera keys: Catmull-Rom through positions and targets, time-mapped per segment */
 interface Key {
   t: number;
@@ -228,6 +266,8 @@ function poseBalance(ctx: SectionCtx, T: Times, t: number, k: number, n: number)
   const lit = 0.25 + 0.75 * smooth(seg(t, w.wiring - 0.05, w.wiring + 0.3)) + 0.6 * hit(t, w.made, 0.35);
   B.root.position.copy(AT.balance);
   B.pose({ t, beam, whaleDrop, squash, flip, lit });
+  // the opening (still inside chorus 1's push): the shell thin, the wiring bright; it thickens as we pull out
+  B.glass.uniforms.uAlpha.value = lerp(0.42, 1, smooth(seg(t, T.start + 0.25, T.start + BAL_PUSH)));
   // camera: through the brain (continuing chorus 1's push) and out, round to the front
   const H = B.humanCenter.clone().add(AT.balance);
   const O = AT.balance;
@@ -242,9 +282,10 @@ function poseBalance(ctx: SectionCtx, T: Times, t: number, k: number, n: number)
     { t: T.cut.river + 0.2, p: O.clone().add(V(0.16, 0.78, 2.05)), q: O.clone().add(V(0.0, 0.58, 0)), fov: 32 },
   ];
   const cam = keyCam(keys, t);
+  if (P) portraitPull(cam, t < t0 + BAL_PUSH ? 1.15 : 1.5, 1.3);
   const sh = shake(t * 9, 0.006 * (hit(t, land, 0.18) + hit(t, w.made, 0.18)), 3);
   cam.p.add(sh);
-  const fov = P ? cam.fov * 1.55 : cam.fov;
+  const fov = cam.fov;
   const inside = t < t0 + BAL_PUSH * 0.4;
   // focus: the fibres, then the human brain, the whale as it lands, the whole balance from "wiring"
   const dH = cam.p.distanceTo(H);
@@ -309,17 +350,29 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
     kHumanEnd,
     { ...kHumanEnd, t: w.now },
   ];
+  if (P) {
+    // 9:16: over the human's shoulder, so the dam it studies and its thought cloud share the tall frame
+    keys[4] = { t: w.human + 0.4, p: L(1.0, 0.36, 0.75), q: L(0.18, 0.26, 0.14), fov: 36 };
+    keys[5] = { t: w.done, p: L(0.98, 0.4, 0.7), q: L(0.22, 0.3, 0.18), fov: 36 };
+    keys[6] = { ...keys[5], t: w.now };
+  }
   let cam = keyCam(keys, t);
+  if (P && ph !== 'works') portraitPull(cam, ph === 'human' ? 1.0 : 1.2, ph === 'human' ? 1.25 : 1.3);
   if (ph === 'works') {
-    // crane: up and back from the human to the whole works (quadratic Bézier, eased)
-    const u = easeInOutCubic(seg(t, w.now - CUT_LEAD, w.sun + 0.35));
-    const A = kHumanEnd.p, Bp = L(2.2, 1.3, 2.3), Cp = L(4.1, 1.05, 1.0);
-    const Aq = kHumanEnd.q, Bq = L(1.4, 0.25, 0.1), Cq = L(2.15, 0.22, 0.0);
-    const bez = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => a.clone().multiplyScalar((1 - u) * (1 - u)).addScaledVector(b, 2 * u * (1 - u)).addScaledVector(c, u * u);
-    cam = { p: bez(A, Bp, Cp), q: bez(Aq, Bq, Cq), fov: lerp(33, 36, u) };
+    // crane down-river: off the human, swinging out to catch the dam as it rises ("damming"),
+    // then up and back to the whole works for "sun"
+    const wk: Key[] = [
+      { ...(P ? keys[6] : kHumanEnd), t: w.now - CUT_LEAD },
+      { t: w.damming + 0.3, p: L(2.6, 0.95, 1.9), q: L(1.75, 0.24, 0.0), fov: 36 },
+      { t: w.sun + 0.35, p: P ? L(4.2, 2.5, 1.4) : L(4.6, 2.0, 1.0), q: P ? L(2.1, 0.05, -0.05) : L(2.25, 0.02, -0.08), fov: 36 },
+    ];
+    // two eased legs: swing to the dam (landing as it rises), then the slow rise to the whole works
+    const a = w.now - CUT_LEAD, m = wk[1].t, b = w.sun + 0.35;
+    cam = keyCam(wk, t < m ? a + (m - a) * easeInOutCubic(seg(t, a, m)) : m + (b - m) * smooth(seg(t, m, b)));
+    if (P) cam.fov *= 1.15;
   }
   cam.p.add(shake(t * 8, 0.004 * (hit(t, w.dam, 0.15) + hit(t, w.trade, 0.15) + hit(t, w.done, 0.15) + 2 * hit(t, w.damming, 0.2)), 5));
-  const fov = P ? cam.fov * 1.5 : cam.fov;
+  const fov = cam.fov;
   const focusOn = ph === 'beaver' ? (t < w.genes ? L(-0.1, 0.12, 0.25) : L(0.05, 0.3, 0.25)) : ph === 'human' ? L(0.3, 0.3, 0.32) : L(1.2, 0.25, 0);
   ctx.cin.shot(cam.p, cam.q, { fov, focus: cam.p.distanceTo(focusOn), aperture: ph === 'works' ? 0.01 : 0.005 });
   if (ph === 'works') S!.world.aimKey(L(1.5, 0.2, 0), 2.4, k, n);
@@ -376,11 +429,11 @@ function poseTown(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const car = L(st.carX, 0, LANE_Z);
   // predict: a chase from behind the car, the bubble over it, the light ahead
   const chaseP = car.clone().add(P ? V(-0.5, 0.32, 0.14) : V(-0.46, 0.22, 0.27));
-  const chaseQ = L(lerp(st.carX, LIGHT_AT.x, 0.62), P ? 0.11 : 0.1, LANE_Z - 0.02);
+  const chaseQ = L(lerp(st.carX, LIGHT_AT.x, P ? 0.4 : 0.62), P ? 0.12 : 0.1, LANE_Z - (P ? 0.07 : 0.02));
   let p = chaseP, q = chaseQ, fov = P ? 52 : 35, focus = chaseP.distanceTo(car.clone().add(V(0.12, 0.08, 0))), ap = 0.004;
   if (t >= T.cut.routes) {
     // steer: crane to the map from above, then dive back into the car
-    const topP = L(0.2, P ? 4.6 : 3.25, -0.02), topQ = L(0.2, 0, -0.27);
+    const topP = L(P ? 0.3 : 0.3, P ? 4.6 : 3.3, -0.14), topQ = L(P ? 0.3 : 0.3, 0, -0.42);
     const u = easeInOutCubic(seg(t, T.cut.routes, T.cut.routes + 0.62));
     p = chaseP.clone().lerp(topP, u);
     q = chaseQ.clone().lerp(topQ, u);
@@ -427,7 +480,7 @@ function poseHand(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const wc = O.clone().add(V(0, 0.36, 0));
   // the driver's view: over the wheel, the hand on the rim at two o'clock, a slow push in
   const u = smooth(seg(t, T.cut.hand, T.cut.power));
-  const p = wc.clone().add(P ? V(lerp(0.1, 0.12, u), lerp(0.42, 0.36, u), lerp(0.95, 0.78, u)) : V(lerp(0.14, 0.12, u), lerp(0.34, 0.3, u), lerp(0.82, 0.68, u)));
+  const p = wc.clone().add(P ? V(lerp(0.1, 0.12, u), lerp(0.42, 0.36, u), lerp(0.95, 0.78, u)) : V(lerp(0.14, 0.12, u), lerp(0.26, 0.23, u), lerp(0.84, 0.7, u)));
   const q = wc.clone().lerp(kn, 0.55).add(V(0, -0.02, 0));
   p.add(shake(t * 8, 0.003 * hit(t, w.right, 0.25) + 0.0015 * st.wild * (1 - st.merge), 11));
   const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('v2view') : null;
@@ -442,7 +495,8 @@ function poseHand(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
     ctx.cin.shot(vp, vq, { fov: 40, aperture: 0 });
     return;
   }
-  ctx.cin.shot(p, q, { fov: P ? 48 : 34, focus: p.distanceTo(kn), aperture: 0.004 });
+  // while the ghosts twitch the lens stops down (every wrong hand stays a crisp drawing)
+  ctx.cin.shot(p, q, { fov: P ? 48 : 34, focus: p.distanceTo(kn), aperture: lerp(0.004, 0.0008, st.ghosts * (1 - st.merge)) });
   S!.world.aimKey(O.clone().add(V(0, 0.3, 0)), 0.8, k, n);
 }
 
@@ -464,7 +518,7 @@ function posePower(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const w = T.w;
   const P = ctx.cin.portrait;
   Pw.root.position.copy(AT.power);
-  Pw.pose(powerState(T, t));
+  Pw.pose({ ...powerState(T, t), portrait: P });
   const O = AT.power;
   const u = 1 - Math.pow(1 - seg(t, T.cut.power, w.special + 0.2), 3);
   const p0 = O.clone().add(P ? V(0.3, 1.8, 2.6) : V(0.4, 1.35, 2.7)), q0 = O.clone().add(V(0, 0.3, 0));
@@ -509,12 +563,49 @@ function pose(ctx: SectionCtx, t: number, k: number, n: number) {
 }
 
 // ---------------------------------------------------------------- HUD
-/** a callout chip in ink for the bright board (tracks a world point) */
+/**
+ * A callout for the bright board (tracks a world point): a blue ring and leader,
+ * a blue chip with bone type, and the sub-line in ink on a paper slip (the shared
+ * hud.ts callout draws its sub-line in bone, which vanishes on paper).
+ */
 function inkCallout(ctx: SectionCtx, world: THREE.Vector3, dx: number, dy: number, label: string, sub: string, a: number, k = 1.5) {
   if (a <= 0.01) return;
   const p = ctx.cin.project(world);
   if (!p.visible) return;
-  callout(ctx.cin.hud, p.x, p.y, 10 * k, p.x + dx, p.y + dy, label, sub, a, '#1F3F99', k);
+  const c = ctx.cin.hud;
+  const BLUE = '#1F3F99';
+  const r = 10 * k;
+  const lx = p.x + dx, ly = p.y + dy;
+  c.save();
+  c.globalAlpha = a;
+  c.strokeStyle = BLUE;
+  c.lineWidth = 1.6 * k * 0.8;
+  c.beginPath();
+  c.arc(p.x, p.y, r, 0, Math.PI * 2);
+  c.stroke();
+  const ang = Math.atan2(ly - p.y, lx - p.x);
+  c.beginPath();
+  c.moveTo(p.x + Math.cos(ang) * r, p.y + Math.sin(ang) * r);
+  c.lineTo(lx, ly);
+  c.lineTo(lx + (dx >= 0 ? 24 : -24), ly);
+  c.stroke();
+  c.font = `600 ${Math.round(13 * k)}px "Martian Mono"`;
+  const tw = c.measureText(label).width;
+  const pd = 8 * k;
+  const bx = dx >= 0 ? lx + 28 : lx - 28 - tw - pd * 2;
+  c.fillStyle = BLUE;
+  c.fillRect(bx, ly - 12 * k, tw + pd * 2, 21 * k);
+  c.fillStyle = '#F3EDE0';
+  c.fillText(label, bx + pd, ly + 3.5 * k);
+  if (sub) {
+    c.font = `500 ${Math.round(10.5 * k)}px "Martian Mono"`;
+    const sw = c.measureText(sub).width;
+    c.fillStyle = 'rgba(243,237,224,0.92)';
+    c.fillRect(bx, ly + 11 * k, sw + pd * 2, 18 * k);
+    c.fillStyle = '#18140F';
+    c.fillText(sub, bx + pd, ly + 24 * k);
+  }
+  c.restore();
 }
 function hudDraw(ctx: SectionCtx, t: number) {
   const c = ctx.cin.hud;
@@ -535,21 +626,20 @@ function hudDraw(ctx: SectionCtx, t: number) {
       c.textAlign = 'center';
       c.fillStyle = 'rgba(150,22,14,0.95)';
       c.font = '600 22px "Martian Mono"';
-      const x = P ? ctx.cin.W / 2 : ctx.cin.W * 0.72, y = P ? 330 : 190;
+      const x = P ? ctx.cin.W / 2 : ctx.cin.W * 0.72, y = P ? 330 : 112;
       c.fillText(V2.hand.wrong, x, y);
       c.font = '800 54px "Big Shoulders Display"';
       c.fillText(n.toLocaleString('en-US'), x, y + 58);
       c.restore();
     }
-    verdict(ctx.cin, P ? ctx.cin.W / 2 : ctx.cin.W * 0.72, P ? 360 : 230, 'easy', t, w.one - 0.25, { label: V2.hand.right, sub: V2.hand.rightSub, scale: P ? 1.25 : 1.35 });
+    verdict(ctx.cin, P ? ctx.cin.W / 2 : ctx.cin.W * 0.72, P ? 360 : 132, 'easy', t, w.one - 0.25, { label: V2.hand.right, sub: V2.hand.rightSub, scale: P ? 1.25 : 1.35 });
   }
   if (s === 'town') {
     const w = T.w;
     const Tn = S!.town;
     const a = smooth(seg(t, w.appear + 0.12, w.appear + 0.32));
     if (a > 0.01) {
-      const lp = ctx.cin.project(Tn.lamp(1).add(AT.town));
-      if (lp.visible) callout(c, lp.x, lp.y, 14, lp.x + (ctx.cin.portrait ? -60 : 90), lp.y + (ctx.cin.portrait ? 160 : 120), V2.town.check, V2.town.checkSub, a, '#1F3F99', 1.7);
+      inkCallout(ctx, Tn.lamp(1).add(AT.town), ctx.cin.portrait ? -60 : 90, ctx.cin.portrait ? 170 : 120, V2.town.check, V2.town.checkSub, a, 1.7);
     }
   }
   if (s === 'routes') {
@@ -569,7 +659,7 @@ function hudDraw(ctx: SectionCtx, t: number) {
       c.restore();
     }
     const ga = smooth(seg(t, w.airport - 0.05, w.airport + 0.15)) * (1 - seg(t, T.cut.hand - DIVE, T.cut.hand - DIVE + 0.1));
-    inkCallout(ctx, AIRPORT_AT.clone().add(AT.town), P ? -160 : -240, P ? 120 : 80, V2.town.found, '', ga, 1.7);
+    inkCallout(ctx, AIRPORT_AT.clone().add(AT.town), P ? -150 : -230, P ? 150 : 110, V2.town.found, '', ga, 1.7);
   }
   if (s === 'river') {
     const w = T.w;
@@ -582,7 +672,7 @@ function hudDraw(ctx: SectionCtx, t: number) {
       const a1 = smooth(seg(t, w.damming + 0.2, w.damming + 0.45));
       inkCallout(ctx, R.at.bigDam.clone().add(O), P ? -140 : -200, -90, V2.works.dam, '', a1);
       inkCallout(ctx, R.at.plant.clone().add(O), P ? 60 : 140, 70, V2.works.plant, '', smooth(seg(t, w.rivers + 0.3, w.rivers + 0.55)));
-      inkCallout(ctx, R.at.solar.clone().add(O), P ? -60 : -160, -110, V2.works.solar, '', smooth(seg(t, w.catching + 0.2, w.catching + 0.45)));
+      inkCallout(ctx, R.at.solar.clone().add(O), P ? 60 : 90, P ? 140 : 120, V2.works.solar, '', smooth(seg(t, w.catching + 0.2, w.catching + 0.45)));
       const ca = smooth(seg(t, w.sun - 0.1, w.sun + 0.15));
       if (ca > 0.01) {
         c.save();
@@ -665,10 +755,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!TT) return { theme: 'paper' };
     const s = shotAt(TT, t);
-    if (t < TT.start + BAL_PUSH * 0.6) return { theme: 'night', place: P ? 0.84 : 'low' };
     // the choir line is display type, high, over the lit board (the caption is engraved low)
     // (the switch waits for the previous line to leave, so it never restyles mid-exit)
-    if (s === 'power' && t > TT.w.thats - 0.36) return { theme: 'paper', place: P ? 0.12 : 0.115, font: 'display', scale: P ? 1.0 : 1.05, pulse: hit(t, TT.w.power, 0.4) };
+    if (s === 'power' && t > TT.w.thats - 0.36) return { theme: 'paper', place: P ? 0.92 : 0.115, font: 'display', scale: P ? 1.0 : 1.05, pulse: hit(t, TT.w.power, 0.4) };
     return { theme: 'paper', place: P ? 0.86 : 'low' };
   },
 };

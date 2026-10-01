@@ -83,7 +83,7 @@ function rng(seed: number) {
 
 /** concrete: ivory-grey with inked lift joints and block joints (world space) */
 function concreteMat(center: THREE.Vector3) {
-  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.8, 0.78, 0.73), roughness: 0.82, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.62, 0.6, 0.56), roughness: 0.82, side: THREE.DoubleSide, envMapIntensity: 0.35 });
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uC = { value: center };
     sh.vertexShader = sh.vertexShader
@@ -98,7 +98,7 @@ function concreteMat(center: THREE.Vector3) {
           float lift = jl(vCW.y, 0.045, 0.0025);
           float blk = jl(a + floor(vCW.y / 0.045) * 0.06, 0.12, 0.002) ;
           float stain = 0.06 * sin(vCW.y * 90.0 + a * 13.0) * sin(a * 31.0);
-          diffuseColor.rgb *= (1.0 + stain) * (1.0 - 0.55 * max(lift, blk)); }`,
+          diffuseColor.rgb *= (1.0 + stain) * (1.0 - 0.32 * max(lift, blk)) * (0.88 + 0.12 * smoothstep(0.0, 0.5, vCW.y)); }`,
       );
   };
   return m;
@@ -411,7 +411,7 @@ export function buildRiver(): River {
   for (const sgn of [-1, 1]) {
     const a = (3 * Math.PI) / 2 + sgn * 0.5;
     const ex = center.x + Math.sin(a) * (RD + T0 * 0.5), ez = Math.cos(a) * (RD + T0 * 0.5);
-    damG.add(hill(ex + 0.02, ez + sgn * 0.2, 0.25, 8, DAM_H / 7.6, sgn * 2.3 + 1));
+    damG.add(hill(ex + 0.02, ez + sgn * 0.13, sgn > 0 ? 0.15 : 0.19, 8, DAM_H / 7.6, sgn * 2.3 + 1));
   }
   // the reservoir: a block of water behind the arch, its right edge follows the dam
   const shape = new THREE.Shape();
@@ -426,8 +426,14 @@ export function buildRiver(): River {
   shape.lineTo(RES_X0, arcPts[arcPts.length - 1].y);
   shape.closePath();
   const resGeo = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false, curveSegments: 4 }).rotateX(-Math.PI / 2);
-  const resMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.06, 0.15, 0.36), roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.8, envMapIntensity: 1.5, emissive: new THREE.Color(0.06, 0.16, 0.5), emissiveIntensity: 0 });
-  const reservoir = new THREE.Mesh(resGeo, resMat);
+  const resMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.03, 0.09, 0.26), roughness: 0.12, metalness: 0.1, transparent: true, opacity: 0.95, envMapIntensity: 0.3, emissive: new THREE.Color(0.06, 0.16, 0.5), emissiveIntensity: 0 });
+  // water: a glossy top; the cut-away sides darken with depth (a section through the reservoir)
+  const resSide = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.02, 0.07, 0.2), roughness: 0.3, transparent: true, opacity: 0.95 });
+  resSide.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = position.y;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(0.35, 1.6, vY);');
+  };
+  const reservoir = new THREE.Mesh(resGeo, [resMat, resSide]);
   works.add(reservoir);
   // power plant at the foot of the dam
   const plantG = new THREE.Group();
@@ -498,8 +504,8 @@ export function buildRiver(): River {
   const wires = new THREE.LineSegments(wireGeo, wireMat);
   works.add(wires);
   // the solar tower: a field of mirrors that turn to bounce the sun onto one receiver
-  const SUN_AT = new THREE.Vector3(0.96, 0.86, 0.42);
-  const TOWER_AT = new THREE.Vector3(2.92, 0, 0.66);
+  const SUN_AT = new THREE.Vector3(2.5, 0.88, -1.1);
+  const TOWER_AT = new THREE.Vector3(1.05, 0, 0.98);
   const TOWER_H = 0.3;
   const RECV = TOWER_AT.clone().add(new THREE.Vector3(0, TOWER_H, 0));
   const tower = new THREE.Group();
@@ -516,7 +522,7 @@ export function buildRiver(): River {
     const rr = 0.11 + ring * 0.065;
     const n = 10 + ring * 5;
     for (let i = 0; i < n; i++) {
-      const a = Math.PI * (0.15 + 1.25 * (i + 0.5 * (ring % 2)) / n) + Math.PI * 0.55;
+      const a = Math.PI * (0.08 + 0.84 * (i + 0.5 * (ring % 2)) / n);
       const pos = TOWER_AT.clone().add(new THREE.Vector3(Math.cos(a) * rr * 1.25, 0.028, Math.sin(a) * rr));
       mirrors.push({ pos, d: (i / n) * 0.6 + ring * 0.15 });
     }
@@ -649,7 +655,7 @@ export function buildRiver(): River {
     // the works
     damG.scale.set(1, Math.max(0.001, p.dam), 1);
     damG.visible = p.dam > 0.001;
-    reservoir.scale.set(1, Math.max(0.001, p.water * DAM_H * 0.78), 1);
+    reservoir.scale.set(1, Math.max(0.001, p.water * DAM_H * 0.93), 1);
     reservoir.visible = p.water > 0.001;
     resMat.emissiveIntensity = 0.3 * p.power;
     plantG.scale.set(1, Math.max(0.001, p.plant), 1);

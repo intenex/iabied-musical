@@ -239,7 +239,7 @@ export function buildTown(): Town {
   lightG.add(pole, arm, housing);
   const lampCols = [new THREE.Color(1.0, 0.18, 0.12), new THREE.Color(1.0, 0.68, 0.12), new THREE.Color(0.2, 1.0, 0.45)];
   const lamps = lampCols.map((col, k) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.0068, 16, 10, 0, Math.PI), new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.25), emissive: col, emissiveIntensity: 0, roughness: 0.2 }));
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.0068, 16, 10, 0, Math.PI), new THREE.MeshStandardMaterial({ color: col.clone().multiplyScalar(0.06), emissive: col, emissiveIntensity: 0, roughness: 0.2 }));
     m.rotation.y = -Math.PI / 2;
     m.position.set(-0.011, 0.185 - k * 0.02, -0.068);
     lightG.add(m);
