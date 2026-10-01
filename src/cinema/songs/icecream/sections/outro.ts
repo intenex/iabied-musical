@@ -122,8 +122,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
   const u = easeInOutCubic(seg(t, a, shotEnd(s)));
   if (s === 'A') {
     const pos = P ? V3(lerp(1.9, 1.7, u), 2.15, lerp(5.6, 5.1, u)) : V3(lerp(2.3, 2.05, u), lerp(1.9, 1.8, u), lerp(4.3, 3.9, u));
-    const tgt = V3(0.1, P ? 1.3 : 1.15, -0.1);
-    cin.shot(pos, tgt, { fov: fovP(ctx, 36, 56), focus: pos.distanceTo(V3(0.2, 1.0, 0.2)), aperture: 0.02 });
+    const tgt = V3(0.1, P ? 1.05 : 1.15, -0.1);
+    cin.shot(pos, tgt, { fov: fovP(ctx, 36, 46), focus: pos.distanceTo(V3(0.2, 1.0, 0.2)), aperture: 0.02 });
     return;
   }
   if (s === 'B' || s === 'C') {
@@ -135,8 +135,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
   }
   // D, E: wide front for the lid closing
   const pos = path([P ? V3(1.1, 2.4, 5.6) : V3(1.2, 2.1, 4.4), P ? V3(0.9, 2.3, 5.9) : V3(1.0, 2.0, 4.7)], seg(t, shotStart('D'), T.t1));
-  const tgt = V3(0.05, P ? 1.2 : 1.05, 0);
-  cin.shot(pos, tgt, { fov: fovP(ctx, 34, 54), focus: pos.distanceTo(V3(0, 1.0, 0.3)), aperture: 0.016 });
+  const tgt = V3(0.05, P ? 1.0 : 1.05, 0);
+  cin.shot(pos, tgt, { fov: fovP(ctx, 34, 44), focus: pos.distanceTo(V3(0, 1.0, 0.3)), aperture: 0.016 });
 }
 
 function look(s: Shot, t: number): SetLook {
@@ -237,12 +237,12 @@ const section: CinemaSection = {
     g.fillStyle = IC.pinkDeep;
     g.fillText(SHARED.endCard.title, cin.cx, cin.cy - (P ? 40 : 30) + lift);
     g.restore();
-    const ss = P ? 22 : 22;
+    const ss = P ? 25 : 22;
     c.font = `500 ${ss}px "Martian Mono"`;
     (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ss * 0.14}px`;
     c.fillStyle = IC.cream;
     const sub = SHARED.endCard.sub;
-    if (P && c.measureText(sub).width > cin.W - 128) {
+    if (P) {
       const [l1, l2] = sub.split(' · ');
       c.fillText(l1, cin.cx, cin.cy + 50 + lift);
       c.fillText(l2 ?? '', cin.cx, cin.cy + 86 + lift);

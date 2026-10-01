@@ -654,11 +654,14 @@ export function drawScopeHUD(c: CanvasRenderingContext2D, cx: number, cy: number
   c.moveTo(cx, cy + g);
   c.lineTo(cx, cy + r * 0.86);
   c.stroke();
-  c.font = '500 18px "Martian Mono"';
+  // readouts: beside the aperture when there's room, else above it (portrait)
   c.fillStyle = ink;
-  c.textAlign = 'left';
-  const lx = cx + r * 0.72;
-  const ly = cy - r * 0.78;
+  const W = c.canvas.width / (c.getTransform().a || 1);
+  const room = W - (cx + r * 0.72) > 380;
+  c.font = '500 18px "Martian Mono"';
+  c.textAlign = room ? 'left' : 'center';
+  const lx = room ? cx + r * 0.72 : cx;
+  const ly = room ? cy - r * 0.78 : cy - r - 58;
   c.fillText(o.label, lx, ly);
   if (o.sub) {
     c.font = '400 14px "Martian Mono"';
@@ -1137,7 +1140,7 @@ export class PredictionBubble {
     // contents fall away after a pop
     this.contents.position.y = 0.12 - (burst ? 2.5 * pop * pop : 0);
     const cs = ck >= 1 ? 1 : Math.max(0.0001, 1 - Math.exp(-ck * 6) * Math.cos(ck * 9));
-    this.contents.scale.setScalar(1.15 * Math.max(0.0001, k) * cs * (burst ? 1 - 0.6 * pop : 1));
+    this.contents.scale.setScalar(1.15 * Math.max(0.0001, k) * cs * (burst ? Math.max(0.0001, 1 - pop) : 1));
     this.droplets.visible = burst && pop < 0.999;
     if (burst) {
       for (let i = 0; i < this.ND; i++) {

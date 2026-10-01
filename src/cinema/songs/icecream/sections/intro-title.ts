@@ -92,7 +92,7 @@ export class IntroTitle {
       this.letters.push(m);
       this.group.add(m);
     });
-    this.sub = text3d(subText, { font: 'monoMed', size: 0.13, color: IC.cream, intensity: 1.4, letterSpacing: 0.12, anchorX: 'center', anchorY: 'top' });
+    this.sub = text3d(subText, { font: 'monoMed', size: 0.16, color: IC.cream, intensity: 1.5, letterSpacing: 0.1, anchorX: 'center', anchorY: 'top' });
     this.sub.position.set(0, -0.26, 0.05);
     this.group.add(this.sub);
   }

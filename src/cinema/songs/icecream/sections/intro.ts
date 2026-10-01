@@ -57,7 +57,7 @@ const CYL_RAMP = 0.35;
 /** the iris shudders on "You", opens IRIS_LEAD before "ice"; the cone pops POP_LAG after "ice" */
 const IRIS_LEAD = 0.22;
 const POP_LAG = -0.02;
-const POP_SPRING = { f: 2.2, d: 0.3 };
+const POP_SPRING = { f: 2.6, d: 0.55 };
 /** the pop is fast: a short shutter for POP_SHUTTER_T after "ice" (fraction of a frame) */
 const POP_SHUTTER = 0.2;
 const POP_SHUTTER_T = 0.4;
@@ -70,12 +70,12 @@ const SPIN_RATE = 0.85;
 const FILL_LAG = 0.08;
 const FILL_DUR = 0.5;
 /** the title's letters land from shot E's start + TITLE_LAG; the sub line SUB_LAG later */
-const TITLE_LAG = 0.12;
-const SUB_LAG = 0.55;
+const TITLE_LAG = 0.0;
+const SUB_LAG = 0.3;
 /** the push into the mirror takes the section's last PUSH seconds */
-const PUSH = 1.05;
+const PUSH = 0.62;
 /** the mirror fills with stars over the last STARS seconds */
-const STARS = 0.55;
+const STARS = 0.4;
 /** the title: cap height (world units), landscape / portrait, and where it floats (above the open lid, in front of the mirror) */
 const TITLE_CAP = { l: 0.32, p: 0.32 };
 const TITLE_POS = new THREE.Vector3(0.05, 2.46, -0.55);

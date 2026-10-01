@@ -6,7 +6,7 @@ import { seg, smooth, easeInOutCubic, lerp, clamp01, path, shake } from '../../.
 import { icStudio } from '../../../heroes/ic-musicbox.ts';
 import { Saucer, PredictionBubble, ScopeIris, drawScopeHUD } from '../../../heroes/ic-saucer.ts';
 import { drawStamp, tagReady } from '../../../heroes/ic-tag.ts';
-import { Aisle, aisleReady } from '../../../heroes/ic-aisle.ts';
+import { chorusWorld, poseOpening, type World as ChWorld } from './ch-set.ts';
 import { DayEarth } from './v1-earth.ts';
 import { Campfire, CAMP_CAM } from './v1-camp.ts';
 import { TasteScan } from './v1-scan.ts';
@@ -112,7 +112,7 @@ interface World {
   camp: Campfire;
   campGroup: THREE.Group;
   town: Town;
-  aisle: Aisle;
+  ch: ChWorld;
   sun: THREE.DirectionalLight;
   bounce: THREE.HemisphereLight;
   canopyKey: THREE.PointLight;
@@ -194,10 +194,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     case 'A': {
       // from the stars (the mirror's last frame) tilt down to Earth and the saucer gliding in
       const tilt = easeInOutCubic(seg(t, a, a + 1.0));
-      const pos = P ? SP(2.4, 5.6, 8.0) : SP(2.8, 4.6, 6.6);
-      pos.add(V3(-0.5, -0.5, -0.7).multiplyScalar(u));
+      const pos = P ? SP(2.4, 3.9, 8.2) : SP(2.9, 3.2, 6.8);
+      pos.add(V3(-0.5, -0.4, -0.7).multiplyScalar(u));
       const up = SP(1.2, 7.5, -4);
-      const sc = sp(saucerPos(t)).add(V3(0, 0.3, 0));
+      const sc = sp(saucerPos(t)).add(V3(0, P ? -0.2 : -0.45, 0));
       const tgt = up.lerp(sc, tilt);
       return { pos, tgt, fov: fovP(ctx, 36, 58), focus: pos.distanceTo(sc), ap: 0.02 };
     }
@@ -241,7 +241,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const ang = lerp(0.12, 0.3, u);
       const d = P ? 1.7 : 1.3;
       const pos = c.clone().add(V3(Math.sin(ang) * d, 0.22, Math.cos(ang) * d));
-      return { pos, tgt: c.clone().add(V3(-0.1, -0.02, 0)), fov: fovP(ctx, 36, 56), focus: pos.distanceTo(c), ap: 0.008 };
+      return { pos, tgt: c.clone().add(V3(-0.1, P ? -0.02 : -0.16, 0)), fov: fovP(ctx, 38, 56), focus: pos.distanceTo(c), ap: 0.008 };
     }
     case 'G': {
       // push into the smarter alien's bubble: a product shot
@@ -365,10 +365,9 @@ const section: CinemaSection = {
     const town = await Town.build(V1.dive.sign);
     town.setEnv(candy, 0.5);
     ctx.group.add(town.group);
-    await aisleReady();
-    const aisle = new Aisle({ env: cin.envMap, size: { w: cin.pxW, h: cin.pxH } });
-    ctx.group.add(aisle.group);
-    W = { space, earth, saucer, jet, fat, scan, iris, camp, campGroup, town, aisle, sun, bounce, canopyKey, productKey, stars, earthQ0 };
+    // builder A's chorus world (one shared instance; chorus.ts re-parents it back when ch1 takes the screen)
+    const ch = await chorusWorld(cin);
+    W = { space, earth, saucer, jet, fat, scan, iris, camp, campGroup, town, ch, sun, bounce, canopyKey, productKey, stars, earthQ0 };
   },
 
   update(ctx, sub: SubFrame) {
@@ -383,7 +382,8 @@ const section: CinemaSection = {
     W.space.visible = inSpace;
     W.campGroup.visible = inCamp;
     W.town.group.visible = inTown;
-    W.aisle.group.visible = inTown;
+    if (inTown && W.ch.root.parent !== ctx.group) ctx.group.add(W.ch.root);
+    W.ch.root.visible = true;
     cin.scene.background = new THREE.Color(inTown ? 0x9ab8de : 0x010206);
     // ---- space
     if (inSpace) {
@@ -438,7 +438,7 @@ const section: CinemaSection = {
       W.fat.group.visible = W.fat.trail.visible = t >= T.theyll - 0.05 && s !== 'I';
       // the taste scan
       W.scan.group.position.copy(SCAN_AT);
-      W.scan.group.rotation.set(0.55, -0.25, 0);
+      W.scan.group.rotation.set(1.0, -0.2, 0);
       W.scan.update(t, { on: smooth(seg(t, T.its - 0.15, T.its + 0.15)) * (1 - smooth(seg(t, T.theyll + 0.1, T.theyll + 0.4))), lit: [T.sugar, T.salt, T.fat], face: cin.camera.position });
       W.stars.update(t, s === 'A' || s === 'I' ? 1 : 0.6, 6);
       W.canopyKey.intensity = s === 'A' ? 0.4 : 1.6;
@@ -455,7 +455,8 @@ const section: CinemaSection = {
     if (inTown) {
       const out = sub.frameT < inside;
       W.town.update(t, { clouds: out ? 1 : 0, sun: out ? 1 : 0.15, outside: out });
-      W.aisle.update({ t, mode: 0, reflect: !out });
+      // ch1's set exactly as it looks before "Ice" (builder A's poseOpening also sets ch1's grade)
+      poseOpening(W.ch, cin, t);
     }
     // ---- camera
     const cam = camFor(ctx, s, t);
@@ -471,7 +472,13 @@ const section: CinemaSection = {
     W.iris.place(cin.camera, { open: irisOpen, radius: P ? 0.46 : 0.45, fov: cam.fov });
     // ---- grade
     const G = cin.grade;
+    // inside the store the grade eases into ch1's (poseOpening set it); elsewhere v1's own
+    const chG = { ...G };
     Object.assign(G, GRADE);
+    if (inTown && sub.frameT >= inside) {
+      const k = smooth(seg(sub.frameT, inside, inside + 0.5));
+      for (const key of ['exposure', 'bloom', 'halation', 'vignette', 'grain', 'saturation', 'contrast'] as const) G[key] = lerp(G[key], chG[key], k);
+    }
     if (s === 'C') {
       G.saturation = 1.15;
       G.vignette = 0.5;
@@ -553,7 +560,7 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = T ? shotAt(t) : 'A';
     // verse voice (Fraunces italic), low; the scope shot keeps it under the iris
-    if (s === 'C') return { theme: 'night', place: P ? 0.88 : 0.9, scale: P ? 0.95 : 0.95 };
+    if (s === 'C' || s === 'F') return { theme: 'night', place: P ? 0.88 : 0.9, scale: P ? 0.95 : 0.95 };
     if (s === 'I' && T && t > T.walk + WHITE - 0.1 && t < T.look - IN_LEAD) return { theme: 'paper', place: P ? 0.86 : 'low' };
     return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1 };
   },

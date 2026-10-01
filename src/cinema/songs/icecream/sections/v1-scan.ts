@@ -160,7 +160,7 @@ export class TasteScan {
       g.add(mesh);
       this.wires.push({ mesh, mat });
       // each label sits out beside its cluster, a thin leader line to it
-      const off = [new THREE.Vector3(-0.08, 0.28, -0.22), new THREE.Vector3(-0.2, 0.14, 0.06), new THREE.Vector3(0.36, 0.14, 0.1)][k];
+      const off = [new THREE.Vector3(0.3, 0.3, -0.1), new THREE.Vector3(-0.22, 0.16, 0.0), new THREE.Vector3(0.5, 0.3, 0.0)][k];
       const at = new THREE.Vector3(c.x, 0.06, c.y).add(off);
       const lab = text3d(names[k] ?? '', { font: 'monoMed', size: 0.075, color: HOLO, intensity: 1.6, letterSpacing: 0.1, anchorX: k === 1 ? 'right' : 'left', anchorY: 'middle' });
       lab.position.copy(at);
@@ -172,7 +172,7 @@ export class TasteScan {
       this.leaders.push(ln);
     });
     this.lampLabel = text3d(reward, { font: 'monoMed', size: 0.045, color: HOLO, intensity: 1.8, letterSpacing: 0.14, anchorX: 'center', anchorY: 'bottom' });
-    this.lampLabel.position.copy(lampPos).add(new THREE.Vector3(0, 0.1, 0));
+    this.lampLabel.position.copy(lampPos).add(new THREE.Vector3(0, 0.14, 0));
     g.add(this.lampLabel);
     this.ready = Promise.resolve();
   }
