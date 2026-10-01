@@ -1279,9 +1279,12 @@ function buildScorpion(): Built {
       // the tail coils back (anticipation), then snaps forward
       const coil = s < 0.5 ? Math.sin(s * Math.PI) : 0;
       const snap = smooth((s - 0.35) / 0.65);
-      for (let i = 1; i <= 5; i++) B[i].rotation.z = idle * 0.5 + 0.08 * coil - 0.13 * snap;
-      B[6].rotation.z = -0.35 * snap + 0.1 * coil;
-      B[1].rotation.z += 0.12 * snap;
+      for (let i = 1; i <= 5; i++) B[i].rotation.z = idle * 0.5 + 0.16 * coil - 0.26 * snap;
+      B[6].rotation.z = -0.75 * snap + 0.25 * coil;
+      B[1].rotation.z += 0.3 * snap;
+      // the whole body lunges with the strike
+      B[0].position.x += 0.012 * snap - 0.006 * coil;
+      B[0].rotation.z = -0.04 * snap;
       // pincers open
       B[7].rotation.y = -0.25 * s;
       B[8].rotation.y = 0.25 * s;

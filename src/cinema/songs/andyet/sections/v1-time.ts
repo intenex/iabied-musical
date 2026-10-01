@@ -43,6 +43,7 @@ const FB = {
   fight: 40.98,
   whale: 41.34,
   brainW: 42.26,
+  size: 42.62,
   pickup: 43.22,
   truck: 43.54,
   truckEnd: 43.78,
@@ -89,6 +90,8 @@ export interface V1Times {
   fight: number;
   whale: number;
   brainW: number;
+  /** "size": the truck starts to balloon */
+  size: number;
   pickup: number;
   truck: number;
   truckEnd: number;
@@ -142,6 +145,7 @@ export function v1Times(ctx: SectionCtx): V1Times {
     fight: wordT(L[1], 'fight', FB.fight),
     whale: wordT(L[2], 'whalegod', FB.whale),
     brainW: wordT(L[2], 'brain', FB.brainW),
+    size: wordT(L[2], 'size', FB.size),
     pickup: wordT(L[2], 'pickup', FB.pickup),
     truck: wordT(L[2], 'truck', FB.truck),
     truckEnd: wordEnd(L[2], 'truck', FB.truckEnd),
