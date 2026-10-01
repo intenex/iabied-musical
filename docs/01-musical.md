@@ -10,10 +10,10 @@ Suno Personas let a vocalist and style carry across generations. Create each per
 |---|---|---|---|---|
 | **THE NARRATOR** | Humanity, telling its own story | Clear, powerful female lead with warm grit | 01 Easy Call | 13, 18, 19 |
 | **SABLE** | The machine mind (in the Sable story and as "the AI" elsewhere) | Intimate, breathy, unnervingly calm; female/androgynous | 10 Sixteen Hours | 03 (counter-voice), 05 (Mink), 11 |
-| **THE SKEPTIC** | Mr. Soberskeptic, the Aztec on the beach, the brother, the optimist engineer | Charming, confident **male** baritone (always male, so his counterparts are female and audibly distinct) | 08 Point a Stick | 07, 09, 15 |
+| **THE SKEPTIC** | Mr. Soberskeptic, the Aztec on the beach, the brother, the optimist engineer | Charming, confident **male** baritone (always male, so his counterparts are female and audibly distinct) | 08 Point a Stick | 09, 15 (07's debunker is now a solo woman with a male chorus) |
 | **THE SISTER** | The one who sees it coming | Fierce mezzo | 15 Lead Into Gold | 06 (girl-bird, storyteller), 08 (the lookout), 19 |
 | *(no persona)* | The game-show hostess in 09 | Glamorous, brassy female belter | — | — |
-| **THE CHORUS** | Everyone | Gospel choir / gang vocals / crowd (in 07, women and men singing together, always as a group, against one solo baritone) | — | 02, 07, 18, 19 |
+| **THE CHORUS** | Everyone | Gospel choir / gang vocals / crowd (in 07, a male chorus of many men singing together, against one solo woman) | — | 02, 07, 18, 19 |
 
 ## Running order
 
