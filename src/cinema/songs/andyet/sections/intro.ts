@@ -330,7 +330,7 @@ function camera(T: T, t: number, P: boolean): CamPose {
     // low beside the ape-god's place: his one candle and plate, his small plain chair, the tiger's throne towering beyond
     const u = smooth(seg(t, T.me - CUT_LEAD, T.I));
     const pos = P ? V(1.3 - 0.08 * u, 0.75, 5.3 - 0.15 * u) : V(1.5 - 0.1 * u, 0.6, 4.9 - 0.15 * u);
-    const tgt = V(-0.3, -0.22 + 0.04 * u, 3.55);
+    const tgt = V(-0.15, -0.25 + 0.04 * u, 3.62);
     return pose(pos, tgt, P ? 56 : 42, 0.02, pos.distanceTo(V(0, -0.1, 3.7)));
   }
   if (sh === 'apes' || sh === 'bag') {
@@ -429,7 +429,7 @@ const section: CinemaSection = {
       masks,
       plates,
       // "Me?": a warm pool of light snaps on over the ape-god's small chair
-      lights: [{ pos: new THREE.Vector3(0.1, 0.85, 4.05), color: new THREE.Color(1.0, 0.62, 0.3), power: 2.6 * smooth(seg(t, T.me - 0.06, T.me + 0.12)) * (1 - smooth(seg(t, T.its, T.its + 1.0))), range: 0.75 }],
+      lights: [{ pos: new THREE.Vector3(0.1, 0.85, 4.05), color: new THREE.Color(1.0, 0.62, 0.3), power: 4.0 * smooth(seg(t, T.me - 0.06, T.me + 0.12)) * (1 - smooth(seg(t, T.its, T.its + 1.0))), range: 0.75 }],
       shadows: H.vis > 0.01 ? [{ x: H.pinch.x + 0.02, z: H.pinch.z - 0.04, r: 0.09 + 0.25 * Math.max(0, H.pinch.y - 0.1), k: 0.55 * H.vis * Math.exp(-Math.max(0, H.pinch.y - 0.1) * 6) }] : [],
     });
     // ---- the god pieces land at their seats on "Every god backs a creature"

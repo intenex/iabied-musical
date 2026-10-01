@@ -211,8 +211,8 @@ function camera(T: T, t: number, P: boolean): CamPose {
     const p = square2Pos(1);
     const dir = seat.clone().sub(p).setY(0).normalize();
     const side = V(-dir.z, 0, dir.x);
-    const pos = p.clone().addScaledVector(dir, -(P ? 1.3 : 1.05) + 0.1 * u).addScaledVector(side, 0.35 - 0.1 * u).setY(0.28 + 0.04 * u);
-    const tgt = p.clone().addScaledVector(dir, 1.6).setY(0.42);
+    const pos = p.clone().addScaledVector(dir, -(P ? 2.2 : 1.85) + 0.12 * u).addScaledVector(side, 0.55 - 0.1 * u).setY(0.5 + 0.04 * u);
+    const tgt = p.clone().addScaledVector(dir, 1.7).setY(0.55);
     return pose(pos, tgt, P ? 54 : 40, 0.018, pos.distanceTo(p) + 0.1);
   }
   // the confused silence, ours: a low orbit round the AI piece, the human masks leaning in behind it
