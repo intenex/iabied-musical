@@ -4,6 +4,7 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 import { lamp, LAMP_GLSL } from './intro-look.ts';
 import type { GlyphAtlas } from './intro-atlas.ts';
 import { BAR_CHARS, C_PLATEN, P0, metalMaterial, swing, type Strike } from './intro-typewriter.ts';
+import { INTRO } from '../copy.ts';
 
 /**
  * The rest of the machine, so it reads as a typewriter in the wide shots:
@@ -12,7 +13,8 @@ import { BAR_CHARS, C_PLATEN, P0, metalMaterial, swing, type Strike } from './in
  * Keys dip when their typebar fires.
  */
 
-const ROWS = ['1234567890-', 'qwertyuiop', "asdfghjkl;", 'zxcvbnm,./'];
+/** key legends, four rows (copy.ts INTRO.typewriter.keycaps) */
+const ROWS = INTRO.typewriter.keycaps;
 const PITCH = 1.95;
 
 export class TypewriterBody {

@@ -13,14 +13,57 @@ import { TypewriterBody } from './intro-body.ts';
 import { Title } from './intro-title.ts';
 import { loadTTF, TTF_URL } from './intro-ttf.ts';
 import { debugCam } from './intro-debug.ts';
+import { INTRO } from '../copy.ts';
 
 /**
  * INTRO (0.24–9.68 s): the last keystroke written by a human.
  *  A  0.24–2.12  looking down into the basket of typebars, the lamp warming up
  *  B  2.12–4.50  macro on the print point: "Once upon a ti—", then the model's m
  *  C  4.50–7.55  crane up: the line is one of thousands, the corpus
- *  D  7.25–9.68  GROWN, NOT CRAFTED assembles from the corpus; cut to black
+ *  D  7.05–9.68  GROWN, NOT CRAFTED assembles from the corpus; cut to black
+ * Lyrics: "Once upon a ti—" (spoken, 3.04; each letter strikes on its word),
+ * "(m)" (4.02; typed in light by the model). On-screen words: copy.ts INTRO.
+ * Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- timing & tuning
+// Lyric-driven times are read from the clock in setup(); the numbers here are
+// fallbacks (from the aligned take) and shot boundaries in seconds.
+/** fallback: the model's "(m)" onset (line 2) */
+const FB_M = 4.02;
+/** fallback: shot B starts on bar 1's downbeat (read from the clock in setup) */
+const FB_B = 2.124;
+/** fallback: the cut to black at the section end (read from the clock in setup) */
+const FB_END = 9.677;
+/** shot C: the crane-up starts */
+const T_C = 4.5;
+/** shot C: the crane ends (shot D's glide takes over) */
+const T_C1 = 7.55;
+/** shot D: the title swarm launches (overlaps the end of the crane) */
+const T_D = 7.05;
+/** the instrument's bars start to rise and jitter ("thinking") before the m */
+const T_THINK = 3.93;
+/** HUD frame marks + slate fade in from here (seconds) */
+const HUD_IN = 0.7;
+/** sub-frames: default, during the fast typebar strikes (a smear, not a strobe), and for the title swarm */
+const SAMPLES = 16;
+const SAMPLES_STRIKES = 32;
+const STRIKES_WIN: [number, number] = [2.95, 3.75];
+const SAMPLES_TITLE = 20;
+/** the base grade (the cut to black is added in update) */
+const GRADE = {
+  exposure: 1.0,
+  bloom: 0.32,
+  bloomRadius: 0.85,
+  halation: 0.4,
+  vignette: 0.6,
+  grain: 0.06,
+  lift: [0.0025, 0.0025, 0.0035] as [number, number, number],
+  gain: [1.02, 1.0, 0.97] as [number, number, number],
+  saturation: 0.92,
+  contrast: 1.08,
+  aberration: 0.7,
+};
 
 let atlas: GlyphAtlas;
 let tw: Typewriter;
@@ -32,23 +75,15 @@ let backGlow: THREE.Mesh;
 let dust: Dust;
 const atmo = new Atmosphere();
 let strikes: Strike[] = [];
+/** x of the typed line's first column on the page */
 const X0 = -3.2;
-let tM = 4.02;
-let tB = 2.124;
+let tM = FB_M;
+let tB = FB_B;
 let mCol = 14;
-const T_C = 4.5;
-const T_C1 = 7.55;
-const T_D = 7.05;
-let tEnd = 9.677;
+let tEnd = FB_END;
 
-const CANDS = [
-  { tok: 'm', p: 0.964 },
-  { tok: 'n', p: 0.012 },
-  { tok: 'c', p: 0.006 },
-  { tok: 'l', p: 0.005 },
-  { tok: 'd', p: 0.004 },
-  { tok: 'e', p: 0.003 },
-];
+/** the instrument's candidates (copy.ts) */
+const CANDS = INTRO.instrument.candidates;
 
 function buildStrikes(ctx: SectionCtx) {
   const lines = ctx.clock.linesIn('intro');
@@ -71,9 +106,10 @@ function buildStrikes(ctx: SectionCtx) {
     }
   });
   const m = lines[1];
-  tM = m ? m.t0 : 4.02;
+  tM = m ? m.t0 : FB_M;
   mCol = col;
-  out.push({ t: tM + 0.05, ch: 'm', bar: barFor('m'), col: col++, emit: true, ghost: true });
+  const tok = INTRO.instrument.modelToken;
+  out.push({ t: tM + 0.05, ch: tok, bar: barFor(tok), col: col++, emit: true, ghost: true });
   return out;
 }
 
@@ -148,8 +184,8 @@ function camC(t: number, P0x: THREE.Vector3, portrait: boolean): Cam {
 function titleLayout(portrait: boolean) {
   const S = portrait ? 29 : 42;
   return [
-    { text: 'GROWN,', size: S, y: S * 0.12 },
-    { text: 'NOT CRAFTED', size: S * 0.38, y: -S * 0.42, spacing: 0.08 },
+    { text: INTRO.title[0], size: S, y: S * 0.12 },
+    { text: INTRO.title[1], size: S * 0.38, y: -S * 0.42, spacing: 0.08 },
   ];
 }
 
@@ -222,7 +258,7 @@ const section: CinemaSection = {
 
   prepare(ctx, t) {
     // fast typebars need more sub-frames to read as a smear, not a strobe
-    section.samples = t > 2.95 && t < 3.75 ? 32 : t > T_D + 0.2 ? 20 : 16;
+    section.samples = t > STRIKES_WIN[0] && t < STRIKES_WIN[1] ? SAMPLES_STRIKES : t > T_D + 0.2 ? SAMPLES_TITLE : SAMPLES;
   },
 
   update(ctx, sub) {
@@ -282,9 +318,9 @@ const section: CinemaSection = {
     lamp.uGlowPos.value.copy(P0).setX(mX).addScaledVector(NP, 0.2);
     lamp.uGlowCol.value.set(0.24, 0.48, 1.0).multiplyScalar(mOn * 0.9 * (1 - seg(t, T_C1 - 1, T_C1)));
     lamp.uGlowRange.value = 0.45;
-    const think = seg(t, 3.93, tM) * (1 - seg(t, tM, tM + 0.02));
+    const think = seg(t, T_THINK, tM) * (1 - seg(t, tM, tM + 0.02));
     const riseAll = (i: number) => {
-      const t0 = 3.93 + i * 0.012;
+      const t0 = T_THINK + i * 0.012;
       const pre = 0.25 * smooth(seg(t, t0, tM));
       const snap = spring(t, tM + i * 0.02, 3.2, 0.42);
       return clamp01(pre + (1 - 0.25) * snap) * (1 - seg(t, T_C1 - 0.8, T_C1 - 0.1));
@@ -380,22 +416,22 @@ const section: CinemaSection = {
 
     // ---------------------------------------------------------------- grade
     const g = cin.grade;
-    g.exposure = 1.0;
-    g.bloom = 0.32;
-    g.bloomRadius = 0.85;
-    g.halation = 0.4;
-    g.vignette = 0.6;
-    g.grain = 0.06;
-    g.lift = [0.0025, 0.0025, 0.0035];
-    g.gain = [1.02, 1.0, 0.97];
-    g.saturation = 0.92;
-    g.contrast = 1.08;
-    g.aberration = 0.7;
+    g.exposure = GRADE.exposure;
+    g.bloom = GRADE.bloom;
+    g.bloomRadius = GRADE.bloomRadius;
+    g.halation = GRADE.halation;
+    g.vignette = GRADE.vignette;
+    g.grain = GRADE.grain;
+    g.lift = [...GRADE.lift];
+    g.gain = [...GRADE.gain];
+    g.saturation = GRADE.saturation;
+    g.contrast = GRADE.contrast;
+    g.aberration = GRADE.aberration;
     // cut to black on the downbeat into verse 1
     g.fade = seg(t, tEnd - 0.03, tEnd);
   },
 
-  samples: 16,
+  samples: SAMPLES,
 
   /**
    * Read-along: the spoken line sits ON the bone paper above the typed line, in ink
@@ -412,17 +448,17 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const W = cin.W;
     const H = cin.H;
-    const a0 = clamp01((t - 0.7) / 0.5) * (1 - seg(t, tEnd - 0.05, tEnd));
+    const a0 = clamp01((t - HUD_IN) / 0.5) * (1 - seg(t, tEnd - 0.05, tEnd));
     frameMarks(c, W, H, 0.55 * a0);
     const pad = cin.portrait ? 56 : 64;
     mono(c, 11, 400);
     c.globalAlpha = a0;
     c.fillStyle = HUD.dim;
-    c.fillText('NO. 03 · GROWN, NOT CRAFTED', pad, pad + 6);
+    c.fillText(INTRO.hud.slate, pad, pad + 6);
     c.fillStyle = HUD.faint;
     const tc = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}:${String(Math.floor((t % 1) * 30)).padStart(2, '0')}`;
     c.textAlign = 'right';
-    c.fillText(`TC ${tc}`, W - pad, pad + 6);
+    c.fillText(INTRO.hud.timecode(tc), W - pad, pad + 6);
     c.textAlign = 'left';
     // keystroke log
     const typed = strikes.filter((s) => !s.ghost && s.t <= t).length;
@@ -433,18 +469,18 @@ const section: CinemaSection = {
       mono(c, 11, 500);
       const y = H - pad;
       c.fillStyle = byModel ? HUD.blue : HUD.bone;
-      c.fillText(`KEYSTROKE ${String(typed + (byModel ? 1 : 0)).padStart(3, '0')}`, pad, y);
+      c.fillText(INTRO.keystrokes.count(String(typed + (byModel ? 1 : 0)).padStart(3, '0')), pad, y);
       mono(c, 11, 400);
       c.fillStyle = byModel ? HUD.blue : HUD.dim;
-      c.fillText(byModel ? 'SOURCE  MODEL · p 0.964' : 'SOURCE  HUMAN', pad + 150, y);
+      c.fillText(byModel ? INTRO.keystrokes.sourceModel : INTRO.keystrokes.sourceHuman, pad + 150, y);
       if (byModel) {
         c.fillStyle = HUD.faint;
-        c.fillText('the last keystroke written by a person was the i', pad, y - 20);
+        c.fillText(INTRO.keystrokes.lastHuman, pad, y - 20);
       }
     }
     // the instrument's labels
     const aI = seg(t, tM, tM + 0.25) * (1 - seg(t, T_C + 0.5, T_C + 1.1));
-    inst.hud(cin, aI, 0, "p( next | 'Once upon a ti' )", t, (i) => seg(t, tM + 0.04 + i * 0.03, tM + 0.3 + i * 0.03));
+    inst.hud(cin, aI, 0, INTRO.instrument.header, t, (i) => seg(t, tM + 0.04 + i * 0.03, tM + 0.3 + i * 0.03));
     // crane: a tracker stays on our line as it becomes one of thousands
     const aT = seg(t, T_C + 1.0, T_C + 1.4) * (1 - seg(t, T_D + 0.3, T_D + 0.8));
     if (aT > 0.01) {
@@ -465,15 +501,15 @@ const section: CinemaSection = {
       c.fillStyle = HUD.bone;
       c.fillRect(lp.x + 96, lp.y - 78, 150, 19);
       c.fillStyle = '#05070b';
-      c.fillText('ONCE UPON A TIM', lp.x + 103, lp.y - 64);
+      c.fillText(INTRO.crane.lineChip, lp.x + 103, lp.y - 64);
       mono(c, 11, 400);
       c.fillStyle = HUD.dim;
       const n = Math.floor(Math.pow(10, 1 + 12 * smooth(seg(t, T_C + 1, T_C1 - 0.2))));
-      c.fillText(`LINE 1 OF ${n.toLocaleString('en-US')}`, lp.x + 103, lp.y - 42);
+      c.fillText(INTRO.crane.lineOf(n.toLocaleString('en-US')), lp.x + 103, lp.y - 42);
       mono(c, 11, 500);
       c.fillStyle = HUD.blue;
-      const tok = Math.floor(15e12 * smooth(seg(t, T_C + 1, T_C1)));
-      c.fillText(`CORPUS  ${tok.toLocaleString('en-US')} TOKENS`, pad, H - pad);
+      const tok = Math.floor(INTRO.crane.corpusTokens * smooth(seg(t, T_C + 1, T_C1)));
+      c.fillText(INTRO.crane.corpus(tok.toLocaleString('en-US')), pad, H - pad);
     }
     c.globalAlpha = 1;
   },

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { INTRO } from '../copy.ts';
 
 /**
  * Glyph atlas for type that lives *inside* shaders (the typed line, the
@@ -192,57 +193,9 @@ export function glyphAtlas(): Promise<GlyphAtlas> {
 /* ------------------------------------------------------------------ corpus */
 
 // A deterministic "internet": short original fragments of every register the
-// training data contains (stories, recipes, code, forums, manuals, news).
-const FRAGMENTS = [
-  'Once upon a time there was a small house at the edge of the forest.',
-  'It was a dark and stormy night; the rain fell in torrents.',
-  'Preheat the oven to 180 degrees and grease a round tin.',
-  'def forward(x): return relu(W @ x + b)',
-  'Click here to subscribe to our newsletter.',
-  'The mitochondria is the powerhouse of the cell.',
-  'Q: how do I boil an egg? A: place it in cold water, then heat.',
-  'Terms of service apply. All rights reserved.',
-  'The quick brown fox jumps over the lazy dog.',
-  'In 1998 the committee decided to postpone the vote again.',
-  'I think the answer depends on what you mean by understand.',
-  'for (let i = 0; i < n; i++) sum += w[i] * x[i];',
-  'Chapter One. The letter arrived on a Tuesday.',
-  'Add two cups of flour, a pinch of salt, and stir.',
-  'Thanks in advance! Edit: solved, it was the cable.',
-  'The committee thanks the anonymous reviewers.',
-  'She said nothing for a long time, then laughed.',
-  'import numpy as np',
-  'Results may vary. Consult your physician.',
-  'He opened the door and the room was full of light.',
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit.',
-  'The weather tomorrow: cloudy, with a chance of rain.',
-  'Please do not reply to this email.',
-  'As shown in Table 3, the effect was not significant.',
-  'Once upon a time, in a kingdom by the sea,',
-  'Step 4: tighten the bolts in a star pattern.',
-  'if err != nil { return nil, err }',
-  'The end. Or was it?',
-  'Posted by anonymous at 3:14 am.',
-  'We hold these results to be preliminary.',
-  'The cat sat on the mat and looked at the moon.',
-  'Page not found. Return to the home page.',
-  'Why is the sky blue? Rayleigh scattering.',
-  'My grandmother always said to salt the water.',
-  'SELECT * FROM users WHERE id = 42;',
-  'Once upon a time there lived a king who had three daughters.',
-  'Warning: contents may be hot.',
-  'The train leaves at 6:40 from platform nine.',
-  'Dear Sir or Madam, I am writing to complain.',
-  'The model was trained for 90 days on 4096 chips.',
-  'He counted the stars until he fell asleep.',
-  'Keep out of reach of children.',
-  'return x if x > 0 else 0',
-  'And they all lived happily ever after.',
-  'Scroll down for the recipe.',
-  'The river was wide and slow and brown.',
-  'Loading... please wait.',
-  'She wrote the number on her hand: 15 14 3.',
-];
+// training data contains (stories, recipes, code, forums, manuals, news). The
+// text lives in copy.ts (INTRO.corpus); it is baked into a texture once.
+const FRAGMENTS = INTRO.corpus;
 
 let corpusCache: THREE.DataTexture | null = null;
 export const CORPUS_W = 256;

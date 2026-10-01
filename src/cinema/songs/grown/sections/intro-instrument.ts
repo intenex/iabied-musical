@@ -4,6 +4,7 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 import { lamp, LAMP_GLSL } from './intro-look.ts';
 import { HUD, mono } from '../../../hud.ts';
 import type { Cinema } from '../../../cinema.ts';
+import { SHARED } from '../copy.ts';
 
 /**
  * THE PROBABILITY INSTRUMENT: one glass bar per candidate next token.
@@ -138,7 +139,7 @@ export class Instrument {
     c.fillText(header, hx, hy);
     mono(c, 10 * sc, 400);
     c.fillStyle = HUD.faint;
-    c.fillText(`sampled · T 1.0 · ${t.toFixed(2)}s`, hx, hy + 16 * sc);
+    c.fillText(SHARED.instrumentFooter(t.toFixed(2)), hx, hy + 16 * sc);
     c.restore();
   }
 }

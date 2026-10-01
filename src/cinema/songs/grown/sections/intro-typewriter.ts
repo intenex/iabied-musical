@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { NOISE } from '../../../glsl/common.glsl.ts';
 import { lamp, LAMP_GLSL } from './intro-look.ts';
 import type { GlyphAtlas } from './intro-atlas.ts';
+import { INTRO } from '../copy.ts';
 
 /**
  * THE TYPEWRITER: the last machine a human wrote with. Units are centimetres.
@@ -42,7 +43,8 @@ const SLUG_H = 0.62;
 const BAR_T = 0.07;
 const BAR_TALL = 0.2;
 
-export const BAR_CHARS = 'qwertyuiopasdfghjklzxcvbnm1234567890-=,./;\'[]';
+/** the letter on each typebar's slug, in basket order (copy.ts INTRO.typewriter.typebarSlugs) */
+export const BAR_CHARS = INTRO.typewriter.typebarSlugs;
 
 export interface Strike {
   t: number;
