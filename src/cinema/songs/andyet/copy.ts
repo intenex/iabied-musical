@@ -494,7 +494,7 @@ export const CHORUS = {
   /** ch1 80.1 · the ape piece lands on NOW */
   now: { label: 'NOW', sub: '2,000,000 YEARS IN A FEW MOVES' },
   /** ch3 154.0–156.8 · the seat swap: who sits where (HUD callouts) */
-  seats: { player: 'THE NEW PLAYER', us: 'US · NOW THE GODS WHO LAUGH' },
+  seats: { player: { label: 'THE NEW PLAYER', sub: 'AI' }, us: { label: 'US', sub: 'NOW IN THE GODS\' SEATS' } },
   /** ch3 164.5–173.8 · the held AND YET: the readout as the blue stamp descends */
   last: { label: 'AND YET', sub: 'SAID THE NEW PLAYER' },
 };
