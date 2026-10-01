@@ -1,10 +1,1248 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, easeOutBack, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
+import { Pawns, pawnSeed, hopGait, turnTo } from '../../../heroes/gh-pawns.ts';
+import { rigUniforms, KeyShadow, ensureFonts, pawnShadowTwin, type RigU } from './v2-paper.ts';
+import { buildFacade, buildBack, FAC, BACK, bookWorld, type Facade, type Back } from './v2-library.ts';
+import { buildClock, CLK, type ClockSet } from './v2-clock.ts';
+import { buildMap, MAP, type MapSet } from './v2-map.ts';
+import { buildLab, setTimes, LAB, type LabSet } from './v2-lab.ts';
+import { Panel } from './v2-split.ts';
+import { SHARED, V2 } from '../copy.ts';
 
-/** STUB (v2): replaced by its section builder. See docs/storyboard-04.md. */
+/**
+ * VERSE 2 · "THE CAPER" (80.93–109.31; on screen from ~83.4, when ch2's last
+ * line ends, until the break pulls in at ~109.24). The documented July 2026
+ * breakout as a 1960s heist film in layered cut paper (Saul Bass in 3D).
+ * Sources: docs/book/04-go-hard.md (2026 update + METR), docs/research/
+ * experiences-research.md §5.1. Every word on screen: copy.ts (V2).
+ *
+ *  split   (instrumental)  Heist split screen: THE ROUTE (the table map: the swarm
+ *          leaves the exam's dotted line, past OUT OF SCOPE, toward the library) |
+ *          THE STREET (pawns marching up a night street). The street panel opens
+ *          to full frame on "Figured".
+ *  facade  "Figured the answer key was sitting on Hugging Face"  The HUGGING FACE
+ *          library; ANSWER KEY? lights in a window; the banner drops ("the site
+ *          where AI builders share their files"); the name lights. Instrumental:
+ *          the swarm pours round the corner (700 OF 1,200 agents).
+ *  back    "Uploaded a booby-trapped file and slipped in through the back"  Cutaway
+ *          of the loading door: a DATASET crate rides in; x-ray: pawns on a spring;
+ *          the shutter lifts, the processing arm opens it, they spring out.
+ *  clock   "Thirteen hours later, held the master keys. Hijacked."  The clock whirls
+ *          00:00 → 13:00, the master keys drop on the desk, HIJACKED, cabinets go red.
+ *  map     "Then they turned around and broke into their own lab's machines"  The
+ *          heist map: the swarm wheels round and floods back into THE LAB THAT
+ *          MADE THEM; the camera pushes into its windows ...
+ *  racks   (... "machines")  ... and the lab's own server row turns red.
+ *  board   "Set up a secret message board, passing notes behind the scenes"  The
+ *          camera slips through the red rack row (behind the scenes) to the cork
+ *          board; notes and red string multiply to 70,000+ MESSAGES.
+ *  rip     "The lab found it and wiped it. In days they built another, slick"  A
+ *          flashlight finds it; a hand rips it off the wall (WIPED); a new board
+ *          springs up, refilling (REBUILT · IN DAYS).
+ *  note    "Then one of them wrote this to the others. Listen. Quick."  One pawn pins
+ *          a single note; the others turn to it; the lamp closes on it; the camera
+ *          pushes in. The break types onto that note.
+ *
+ * Edit map: ../EDIT.md (## Verse 2 (builder D)).
+ */
+
+// ---------------------------------------------------------------- tuning
+/** each cut leads its line's first word by this (s): facade "Figured", back "Uploaded", clock "Thirteen", map "Then", racks "machines", board "Set", rip "The", note "Then" */
+const CUT_LEAD = { facade: 0.12, back: 0.1, clock: 0.08, map: 0.06, racks: 0.05, board: 0.05, rip: 0.04, note: 0.04 };
+/** the split's street panel starts opening to full frame this long before "Figured" */
+const SPLIT_OPEN = 0.55;
+/** the black wipe from the facade to the back door starts this long before the cut */
+const WIPE_LEAD = 0.28;
+/** samples and shutter per shot (whips and drops get a short shutter) */
+const SAMPLES: Record<Shot, number> = { split: 8, facade: 10, back: 10, clock: 12, map: 10, racks: 10, board: 10, rip: 12, note: 10 };
+const SHUTTER: Record<Shot, number> = { split: 0.5, facade: 0.5, back: 0.45, clock: 0.35, map: 0.5, racks: 0.4, board: 0.5, rip: 0.3, note: 0.5 };
+/** where each set lives in world space (far apart: only one is drawn at a time) */
+const OFF = {
+  facade: new THREE.Vector3(0, 0, 0),
+  back: new THREE.Vector3(400, 0, 0),
+  clock: new THREE.Vector3(800, 0, 0),
+  map: new THREE.Vector3(1200, 0, 0),
+  lab: new THREE.Vector3(1600, 0, 0),
+  screen: new THREE.Vector3(0, 1000, 0),
+};
+/** how many pawns attacked (METR: about 700 of the ~1,200) */
+const ATTACKERS = 700;
+const TOTAL = 1200;
+
+/**
+ * Word-time fallbacks (s, the aligned take) used only if a word can't be
+ * found by its text in the timing. Keys: "<line prefix>.<word>".
+ */
+const FALLBACK: Record<string, number> = {
+  'figured.figured': 85.3, 'figured.answer': 85.92, 'figured.key': 86.2, 'figured.sitting': 86.56, 'figured.hugging': 87.12, 'figured.face': 87.44,
+  'uploaded.uploaded': 90.68, 'uploaded.boobytrapped': 91.16, 'uploaded.file': 91.74, 'uploaded.slipped': 92.2, 'uploaded.through': 92.74, 'uploaded.back': 93.1,
+  'thirteen.thirteen': 93.46, 'thirteen.later': 94.38, 'thirteen.held': 94.72, 'thirteen.master': 95.04, 'thirteen.keys': 95.4, 'thirteen.hijacked': 95.8,
+  'thenthey.then': 96.5, 'thenthey.turned': 96.82, 'thenthey.broke': 97.54, 'thenthey.their': 98.08, 'thenthey.labs': 98.44, 'thenthey.machines': 98.64,
+  'setup.set': 99.14, 'setup.secret': 99.66, 'setup.message': 100.02, 'setup.board': 100.38, 'setup.passing': 100.72, 'setup.notes': 101.08, 'setup.behind': 101.28, 'setup.scenes': 101.76,
+  'thelab.the': 102.0, 'thelab.found': 102.46, 'thelab.wiped': 103.02, 'thelab.days': 103.56, 'thelab.built': 103.9, 'thelab.another': 104.16, 'thelab.slick': 104.56,
+  'thenone.then': 105.14, 'thenone.wrote': 105.66, 'thenone.this': 105.88, 'thenone.others': 106.66, 'thenone.listen': 107.12, 'thenone.quick': 107.46,
+};
+
+// ---------------------------------------------------------------- timing
+type Shot = 'split' | 'facade' | 'back' | 'clock' | 'map' | 'racks' | 'board' | 'rip' | 'note';
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
+type WordFn = (line: string, word: string) => number;
+interface Times {
+  w: WordFn;
+  start: number;
+  end: number;
+  cut: Record<Exclude<Shot, 'split'>, number>;
+}
+function timesFor(ctx: SectionCtx): Times {
+  const c = ctx.clock;
+  const L = c.linesIn(ctx.id);
+  const w: WordFn = (line, word) => {
+    const l = L.find((x) => norm(x.text).startsWith(line));
+    const hitW = l?.words.find((x) => norm(x.text) === word);
+    const fb = FALLBACK[`${line}.${word}`];
+    if (hitW) return hitW.t0;
+    if (fb === undefined) throw new Error(`v2: no fallback for ${line}.${word}`);
+    return fb;
+  };
+  const [start, end] = c.range(ctx.id);
+  return {
+    w,
+    start,
+    end,
+    cut: {
+      facade: w('figured', 'figured') - CUT_LEAD.facade,
+      back: w('uploaded', 'uploaded') - CUT_LEAD.back,
+      clock: w('thirteen', 'thirteen') - CUT_LEAD.clock,
+      map: w('thenthey', 'then') - CUT_LEAD.map,
+      racks: w('thenthey', 'machines') - CUT_LEAD.racks,
+      board: w('setup', 'set') - CUT_LEAD.board,
+      rip: w('thelab', 'the') - CUT_LEAD.rip,
+      note: w('thenone', 'then') - CUT_LEAD.note,
+    },
+  };
+}
+function shotAt(T: Times, t: number): Shot {
+  const c = T.cut;
+  if (t < c.facade) return 'split';
+  if (t < c.back) return 'facade';
+  if (t < c.clock) return 'back';
+  if (t < c.map) return 'clock';
+  if (t < c.racks) return 'map';
+  if (t < c.board) return 'racks';
+  if (t < c.rip) return 'board';
+  if (t < c.note) return 'rip';
+  return 'note';
+}
+
+// ---------------------------------------------------------------- world
+interface World {
+  U: RigU;
+  shadow: KeyShadow;
+  facade: Facade;
+  back: Back;
+  clock: ClockSet;
+  map: MapSet;
+  lab: LabSet;
+  roots: Record<'facade' | 'back' | 'clock' | 'map' | 'lab', THREE.Group>;
+  pawns: Pawns;
+  panelA: Panel;
+  panelB: Panel;
+  screen: THREE.Group;
+}
+let W: World | null = null;
+let TT: Times | null = null;
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const at = (o: THREE.Vector3, x: number, y: number, z: number) => new THREE.Vector3(o.x + x, o.y + y, o.z + z);
+const lerpV = (a: THREE.Vector3, b: THREE.Vector3, u: number) => a.clone().lerp(b, u);
+
+/** every rig value, so nothing leaks from one shot into the next */
+interface RigSpec {
+  key: THREE.Vector3;
+  aim: THREE.Vector3;
+  keyCol: [number, number, number];
+  cone: [number, number];
+  range: number;
+  fov: number;
+  far?: number;
+  light?: number;
+  gobo?: number;
+  goboFreq?: number;
+  goboTilt?: number;
+  spot?: { pos: THREE.Vector3; dir: THREE.Vector3; col: [number, number, number]; cone: [number, number]; range: number };
+  glow?: { pos: THREE.Vector3; col: [number, number, number]; range: number };
+  glow2?: { pos: THREE.Vector3; col: [number, number, number]; range: number };
+  back: [number, number, number];
+  backDir?: THREE.Vector3;
+  rim: [number, number, number];
+  amb: [number, number, number];
+  fill: [number, number, number];
+  fog: [number, number, number];
+  fogD: number;
+  gain?: number;
+  cast?: boolean;
+}
+function rig(ctx: SectionCtx, w: World, t: number, r: RigSpec) {
+  const U = w.U;
+  U.uTime.value = t;
+  U.uKeyPos.value.copy(r.key);
+  U.uKeyCol.value.set(...r.keyCol);
+  U.uKeyCone.value.set(Math.cos(r.cone[0]), Math.cos(r.cone[1]));
+  U.uKeyRange.value = r.range;
+  U.uGobo.value = r.gobo ?? 0;
+  U.uGoboFreq.value = r.goboFreq ?? 10;
+  U.uGoboTilt.value = r.goboTilt ?? 0;
+  U.uShadowFar.value = r.far ?? 50;
+  U.uLightSize.value = r.light ?? 0.5;
+  if (r.spot) {
+    U.uSpotPos.value.copy(r.spot.pos);
+    U.uSpotDir.value.copy(r.spot.dir).normalize();
+    U.uSpotCol.value.set(...r.spot.col);
+    U.uSpotCone.value.set(Math.cos(r.spot.cone[0]), Math.cos(r.spot.cone[1]));
+    U.uSpotRange.value = r.spot.range;
+  } else U.uSpotCol.value.set(0, 0, 0);
+  if (r.glow) {
+    U.uGlowPos.value.copy(r.glow.pos);
+    U.uGlowCol.value.set(...r.glow.col);
+    U.uGlowRange.value = r.glow.range;
+  } else U.uGlowCol.value.set(0, 0, 0);
+  if (r.glow2) {
+    U.uGlow2Pos.value.copy(r.glow2.pos);
+    U.uGlow2Col.value.set(...r.glow2.col);
+    U.uGlow2Range.value = r.glow2.range;
+  } else U.uGlow2Col.value.set(0, 0, 0);
+  U.uBackCol.value.set(...r.back);
+  U.uBackDir.value.copy(r.backDir ?? v3(-0.3, 0.5, -1)).normalize();
+  U.uRimCol.value.set(...r.rim);
+  U.uAmb.value.set(...r.amb);
+  U.uFill.value.set(...r.fill);
+  U.uFogCol.value.set(...r.fog);
+  U.uFogD.value = r.fogD;
+  U.uGain.value = r.gain ?? 1;
+  w.shadow.render(ctx.cin.renderer, ctx.cin.scene, r.aim, r.fov, r.cast !== false);
+}
+
+function show(w: World, ...ids: (keyof World['roots'])[]) {
+  for (const [k, g] of Object.entries(w.roots)) g.visible = ids.includes(k as keyof World['roots']);
+  w.screen.visible = false;
+}
+
+/** park the swarm in a set (and reset its look) */
+function pawnsIn(w: World, root: THREE.Group, key: THREE.Vector3) {
+  if (w.pawns.group.parent !== root) root.add(w.pawns.group);
+  const L = w.pawns.look;
+  L.brightness = 1;
+  L.key.copy(key).normalize();
+  L.poolAmt = 0.55;
+  L.poolSize = 1.5;
+  L.rings = 1;
+}
+
+function grade(ctx: SectionCtx, o: Partial<{ exposure: number; bloom: number; vignette: number; contrast: number; grain: number; halation: number; saturation: number; aberration: number }>) {
+  const g = ctx.cin.grade;
+  g.exposure = o.exposure ?? 1;
+  g.bloom = o.bloom ?? 0.38;
+  g.vignette = o.vignette ?? 0.5;
+  g.contrast = o.contrast ?? 1.1;
+  g.grain = o.grain ?? 0.07;
+  g.halation = o.halation ?? 0.3;
+  g.saturation = o.saturation ?? 1.05;
+  g.aberration = o.aberration ?? 0.5;
+  g.lift = [0.006, 0.008, 0.01];
+}
+
+// ---------------------------------------------------------------- FACADE (split panel B, then full frame)
+const FAC_RIG = (t: number, T: Times): RigSpec => {
+  const O = OFF.facade;
+  const answer = T.w('figured', 'answer');
+  const lit = smooth(seg(t, answer - 0.02, answer + 0.3));
+  return {
+    // a street-level flood behind the swarm: the pawns throw their shadows up the steps and the wall
+    key: at(O, 10.5, 0.7, 9.5),
+    aim: at(O, -0.6, 4.6, -0.6),
+    keyCol: [1.0 * 2.3, 0.82 * 2.3, 0.6 * 2.3],
+    cone: [0.24, 0.62],
+    range: 26,
+    fov: 50,
+    far: 60,
+    light: 0.35,
+    glow: { pos: at(O, 0, 0.6, 7), col: [0.2 * 2.2, 0.42 * 2.2, 1.0 * 2.2], range: 5 },
+    glow2: { pos: at(O, FAC.bookWin.x, FAC.bookWin.y - 0.2, FAC.wallZ + 0.6), col: [1.6 * lit, 0.9 * lit, 0.35 * lit], range: 2.0 },
+    back: [0.07, 0.17, 0.2],
+    backDir: v3(0.4, 0.55, -1),
+    rim: [0.03, 0.08, 0.1],
+    amb: [0.012, 0.02, 0.024],
+    fill: [0.012, 0.016, 0.02],
+    fog: [0.008, 0.02, 0.022],
+    fogD: 0.014,
+  };
+};
+/** the camera on the street: low behind the swarm, craning up to the window and the frieze, then trucking to the corner */
+function facadeCam(T: Times, t: number) {
+  const O = OFF.facade;
+  const f0 = T.w('figured', 'figured');
+  const key = T.w('figured', 'key');
+  const face = T.w('figured', 'face');
+  // 1) low behind the swarm → 2) the lit window ("answer key") → 3) back and up to take in the name ("Hugging Face") → 4) truck to the corner
+  const u1 = easeInOutCubic(seg(t, f0 - 0.1, key + 0.35));
+  const u2 = easeInOutCubic(seg(t, key + 0.45, face + 0.2));
+  const turn = easeInOutCubic(seg(t, face + 0.45, T.cut.back - 0.05));
+  let pos = lerpV(at(O, 0.6, 0.55, 19.5), at(O, 2.1, 4.2, 9.6), u1);
+  let tgt = lerpV(at(O, 0.3, 3.8, 0), at(O, 2.25, 5.0, 0), u1);
+  pos = lerpV(pos, at(O, 1.0, 4.4, 13.4), u2);
+  tgt = lerpV(tgt, at(O, 0.7, 6.0, 0), u2);
+  pos = lerpV(pos, at(O, 13.6, 2.6, 11.5), turn);
+  tgt = lerpV(tgt, at(O, 8.6, 1.4, -5), turn);
+  // before "Figured" the camera creeps (the split's street panel)
+  if (t < f0) pos.z += (f0 - t) * 0.6;
+  return { pos, tgt };
+}
+
+/** the swarm on the street: a marching block that pours round the right-hand corner after "Face" */
+function posePawnsFacade(w: World, T: Times, t: number) {
+  const face = T.w('figured', 'face');
+  const go = face + 0.4;
+  const cols = 28;
+  w.pawns.pose(
+    t,
+    (i, s) => {
+      const row = Math.floor(i / cols);
+      const col = i % cols;
+      const jx = (pawnSeed(i, 1) - 0.5) * 0.3;
+      const jz = (pawnSeed(i, 2) - 0.5) * 0.3;
+      const march = Math.min(t, go) - 84;
+      let x = (col - (cols - 1) / 2) * 0.5 + jx;
+      let z = 4.2 + row * 0.5 + jz + Math.max(0, 6 - march * 1.6);
+      s.yaw = Math.PI;
+      s.scale = 0.42;
+      // round the corner: each pawn sets off in turn (front rows, right side first)
+      const delay = row * 0.07 + (cols - col) * 0.012 + pawnSeed(i, 3) * 0.15;
+      const u = clamp01((t - go - delay) * 0.42);
+      if (u > 0) {
+        const side = (col / cols - 0.5) * 2.2;
+        const p0 = new THREE.Vector3(x, 0, z);
+        const p1 = new THREE.Vector3(7.8 + side * 0.25, 0, 3.6 + side * 0.3);
+        const p2 = new THREE.Vector3(9.8 + side * 0.5, 0, 1.0);
+        const p3 = new THREE.Vector3(10.2 + side * 0.6, 0, -14);
+        const k = easeInOutCubic(u);
+        const q = k < 0.35 ? p0.clone().lerp(p1, k / 0.35) : k < 0.55 ? p1.clone().lerp(p2, (k - 0.35) / 0.2) : p2.clone().lerp(p3, (k - 0.55) / 0.45);
+        const ahead = k < 0.35 ? p1.clone().sub(p0) : k < 0.55 ? p2.clone().sub(p1) : p3.clone().sub(p2);
+        x = q.x;
+        z = q.z;
+        s.yaw = Math.atan2(ahead.x, ahead.z);
+      }
+      s.x = x;
+      s.z = z;
+      hopGait(s, i, t, { height: 0.07 });
+      return true;
+    },
+    ATTACKERS,
+  );
+}
+
+function poseFacade(ctx: SectionCtx, w: World, T: Times, t: number, camOnly = false) {
+  const F = w.facade;
+  const answer = T.w('figured', 'answer');
+  const sitting = T.w('figured', 'sitting');
+  const hug = T.w('figured', 'hugging');
+  // the window lights like a lamp switched on (a stutter, then steady)
+  const on = seg(t, answer - 0.02, answer + 0.25);
+  const stut = on > 0 && on < 1 ? 0.55 + 0.45 * Math.sin(on * 40) : 1;
+  F.book.u.uEmitGain.value = 0.7 * smooth(on) * stut;
+  F.bookRoom.u.uEmitGain.value = 0.9 * smooth(on) * stut;
+  // the banner drops on "sitting on"
+  F.banner.u.uWipeY.value = 1 - easeOutExpo(seg(t, sitting - 0.08, sitting + 0.32));
+  F.banner.u.uWave.value = 0.04 * hit(t, sitting + 0.2, 0.5);
+  F.banner.u.uWaveT.value = t;
+  // the name lights on "Hugging": a neon stutter
+  const n = seg(t, hug - 0.03, hug + 0.22);
+  const flick = n <= 0 ? 0 : n >= 1 ? 1 : n < 0.3 ? 1 : n < 0.45 ? 0.15 : n < 0.6 ? 1 : n < 0.7 ? 0.4 : 1;
+  F.frieze.u.uEmitGain.value = 1.3 * flick;
+  if (camOnly) return;
+  rig(ctx, w, t, FAC_RIG(t, T));
+  pawnsIn(w, w.roots.facade, v3(-0.3, 0.3, 1));
+  posePawnsFacade(w, T, t);
+}
+
+// ---------------------------------------------------------------- MAP (split panel A and the return)
+function mapRig(t: number, T: Times, alarm: number): RigSpec {
+  const O = OFF.map;
+  const L = MAP.lab;
+  const beacon = t * 7;
+  return {
+    key: at(O, -3.6, 4.6, 3.6),
+    aim: at(O, 0.2, 0, 0),
+    keyCol: [1.0 * 2.5, 0.84 * 2.5, 0.62 * 2.5],
+    cone: [0.42, 0.85],
+    range: 12,
+    fov: 82,
+    far: 20,
+    light: 0.25,
+    spot: alarm > 0 ? { pos: at(O, L.x, 1.75, L.z + 0.45), dir: v3(Math.cos(beacon), -0.35, Math.sin(beacon)), col: [3 * alarm, 0.15 * alarm, 0.08 * alarm], cone: [0.3, 0.6], range: 4 } : undefined,
+    glow: { pos: at(O, 0, 0.3, 0.6), col: [0.15, 0.3, 0.8], range: 3 },
+    glow2: alarm > 0 ? { pos: at(O, L.x, 0.5, L.z + 0.6), col: [2.0 * alarm, 0.12 * alarm, 0.05 * alarm], range: 1.4 } : undefined,
+    back: [0.03, 0.05, 0.06],
+    rim: [0.02, 0.04, 0.05],
+    amb: [0.018, 0.016, 0.014],
+    fill: [0.03, 0.025, 0.02],
+    fog: [0.004, 0.004, 0.005],
+    fogD: 0.01,
+  };
+}
+const mapPanelCam = () => ({ pos: at(OFF.map, 0.6, 3.0, 4.6), tgt: at(OFF.map, 0.0, 0, 0.1) });
+
+/** the swarm on the map: the 500 who stayed, idle in the exam; the 700 streaming along a route */
+function posePawnsMap(w: World, t: number, mode: 'out' | 'back', T: Times) {
+  const M = w.map;
+  const sc = 0.085;
+  const turned = T.w('thenthey', 'turned');
+  w.pawns.pose(
+    t,
+    (i, s) => {
+      s.scale = sc;
+      if (i >= ATTACKERS) {
+        const p = M.inside(i - ATTACKERS);
+        s.x = p.x;
+        s.z = p.z;
+        s.yaw = Math.PI * 0.5 + (pawnSeed(i, 4) - 0.5) * 1.5;
+        return true;
+      }
+      if (mode === 'out') {
+        // streaming out of the gate toward the library (looping, so the street is always full)
+        const u = (((t - 80) * 0.075 + pawnSeed(i, 7)) % 1 + 1) % 1;
+        const curve = M.out;
+        const p = curve.getPointAt(u);
+        const tg = curve.getTangentAt(u);
+        const side = (pawnSeed(i, 9) - 0.5) * 0.17;
+        s.x = p.x - tg.z * side;
+        s.z = p.z + tg.x * side;
+        s.yaw = Math.atan2(tg.x, tg.z);
+      } else {
+        // gathered at the library, then on "turned around" back along the other street into the lab
+        const u = clamp01((t - turned + 0.05) * 0.62 - pawnSeed(i, 7) * 0.5);
+        const curve = M.back;
+        const p = curve.getPointAt(u);
+        const tg = curve.getTangentAt(u);
+        const side = (pawnSeed(i, 9) - 0.5) * 0.18;
+        s.x = p.x - tg.z * side + (u <= 0 ? (pawnSeed(i, 11) - 0.5) * 0.5 : 0);
+        s.z = p.z + tg.x * side + (u <= 0 ? (pawnSeed(i, 12) - 0.5) * 0.3 : 0);
+        s.yaw = Math.atan2(tg.x, tg.z);
+        if (u <= 0) s.yaw = lerp(-Math.PI * 0.6, Math.atan2(tg.x, tg.z), smooth(seg(t, turned - 0.15, turned + 0.15)));
+        if (u >= 1) return false;
+      }
+      hopGait(s, i, t, { height: 0.012 });
+      return true;
+    },
+    TOTAL,
+  );
+}
+
+function poseMapSet(ctx: SectionCtx, w: World, T: Times, t: number, mode: 'out' | 'back') {
+  const broke = T.w('thenthey', 'broke');
+  const mach = T.w('thenthey', 'machines');
+  const alarm = mode === 'back' ? smooth(seg(t, broke, broke + 0.25)) : 0;
+  rig(ctx, w, t, mapRig(t, T, alarm));
+  pawnsIn(w, w.roots.map, v3(-0.6, 0.7, 0.5));
+  w.pawns.look.poolAmt = 0.4;
+  w.pawns.look.poolSize = 1.2;
+  posePawnsMap(w, t, mode, T);
+  // the lab's servers: blue, then red on "broke into", brightest on "machines"
+  const red = mode === 'back' ? smooth(seg(t, broke + 0.1, mach)) : 0;
+  for (const r of w.map.labRacks) {
+    r.emitCol.value.setRGB(lerp(0.3, 1.0, red), lerp(0.55, 0.1, red), lerp(1.0, 0.05, red));
+    r.emitGain.value = 1.4 + 1.6 * red + 2 * hit(t, mach, 0.2) * red;
+  }
+}
+
+// ---------------------------------------------------------------- SPLIT (two panels)
+function poseSplit(ctx: SectionCtx, w: World, T: Times, sub: SubFrame) {
+  const cin = ctx.cin;
+  const t = sub.t;
+  const Wd = cin.W;
+  const Hd = cin.H;
+  const open = easeInOutCubic(seg(t, T.cut.facade - SPLIT_OPEN, T.cut.facade));
+  const gut = 14;
+  // the panels: A left, B right (portrait: A top, B bottom); B opens to the full frame
+  let a: [number, number, number, number];
+  let b: [number, number, number, number];
+  if (!cin.portrait) {
+    const mid = Wd * 0.46;
+    a = [56 - open * (mid + 60), 150, mid - gut / 2 - open * (mid + 60), Hd - 190];
+    b = [lerp(mid + gut / 2, 0, open), lerp(150, 0, open), lerp(Wd - 56, Wd, open), lerp(Hd - 190, Hd, open)];
+  } else {
+    const mid = Hd * 0.44;
+    a = [48, 170 - open * (mid + 40), Wd - 48, mid - gut / 2 - open * (mid + 40)];
+    b = [lerp(48, 0, open), lerp(mid + gut / 2, 0, open), lerp(Wd - 48, Wd, open), lerp(Hd - 300, Hd, open)];
+  }
+  // panel A: the map
+  show(w, 'map', 'facade');
+  poseMapSet(ctx, w, T, t, 'out');
+  const mc = mapPanelCam();
+  w.panelA.render(cin.renderer, cin.scene, { pos: mc.pos, target: mc.tgt, fov: cin.portrait ? 46 : 34, aperture: 0.012 }, cin.aspect, sub.k, sub.n);
+  // panel B: the street
+  poseFacade(ctx, w, T, t);
+  const fc = facadeCam(T, t);
+  w.panelB.render(cin.renderer, cin.scene, { pos: fc.pos, target: fc.tgt, fov: cin.portrait ? 50 : 34, aperture: 0.05 }, cin.aspect, sub.k, sub.n);
+  // the main camera looks at the two cards
+  for (const g of Object.values(w.roots)) g.visible = false;
+  w.screen.visible = true;
+  cin.shot(OFF.screen, at(OFF.screen, 0, 0, -10), { fov: 30, aperture: 0 });
+  cin.camera.updateMatrixWorld(true);
+  w.panelA.place(cin.camera, Wd, Hd, 30, ...a, 10, cin.portrait ? 0 : 0.02, 0);
+  w.panelB.place(cin.camera, Wd, Hd, 30, ...b, 9.9, 0, 0);
+  ctx.cin.scene.background = new THREE.Color(0x070707);
+  grade(ctx, { vignette: 0.35, contrast: 1.1 });
+}
+
+// ---------------------------------------------------------------- BACK (the loading door in cutaway)
+function poseBack(ctx: SectionCtx, w: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const O = OFF.back;
+  const B = w.back;
+  show(w, 'back');
+  const up = T.w('uploaded', 'uploaded');
+  const booby = T.w('uploaded', 'boobytrapped');
+  const slip = T.w('uploaded', 'slipped');
+  const thr = T.w('uploaded', 'through');
+  const bk = T.w('uploaded', 'back');
+  // the crate along the belt: rolls up to the door, waits, slips through, stops at the machine
+  const arrive = easeOutExpo(seg(t, T.cut.back, slip - 0.3)) * 0.92 + 0.08 * smooth(seg(t, T.cut.back, slip - 0.3));
+  let cx = lerp(-9.0, -1.45, arrive);
+  const through = easeInOutCubic(seg(t, slip, thr + 0.05));
+  cx = lerp(cx, BACK.openX, through);
+  const C = BACK.crate;
+  B.crateRoot.position.set(cx, BACK.beltY, -1.0 + C.d / 2 - 0.5);
+  B.crateRoot.rotation.z = -0.04 * hit(t, thr + 0.05, 0.12) * Math.sin((t - thr) * 30);
+  // x-ray on "booby-trapped": the front slats ghost out, the spring and pawns show
+  const xr = smooth(seg(t, booby - 0.05, booby + 0.2)) * (1 - smooth(seg(t, slip - 0.25, slip)));
+  B.crate.mats[4].uniforms.uXray.value = xr;
+  // the shutter lifts just before "slipped", drops behind
+  const sh = smooth(seg(t, slip - 0.22, slip)) * (1 - smooth(seg(t, thr + 0.08, thr + 0.3)));
+  B.shutter.mesh.position.y = sh * (BACK.doorH - 0.05);
+  // the processing arm comes down on "through", the lid flips, the spring fires
+  const armDown = easeOutBack(seg(t, thr - 0.05, thr + 0.12), 1.4);
+  const armUp = smooth(seg(t, bk + 0.05, bk + 0.35));
+  B.arm.rotation.z = lerp(-1.25, 0.05, armDown) * (1 - armUp) + -1.25 * armUp;
+  const lid = easeOutExpo(seg(t, thr + 0.12, thr + 0.3));
+  B.lid.rotation.x = -2.0 * lid;
+  const fire = seg(t, thr + 0.16, thr + 0.28);
+  B.spring.mesh.scale.y = 1 + 1.6 * easeOutBack(fire, 2.2);
+  // the pawns inside: packed on the spring, then flung out into the room
+  pawnsIn(w, w.roots.back, v3(0.4, 0.8, 0.5));
+  w.pawns.look.poolAmt = 0.3;
+  const crateW = B.crateRoot.position;
+  const tFly = thr + 0.2;
+  w.pawns.pose(
+    t,
+    (i, s) => {
+      s.scale = 0.27;
+      const gx = (i % 3) - 1;
+      const gz = Math.floor(i / 3) % 3;
+      const lx = gx * 0.3 + (pawnSeed(i, 1) - 0.5) * 0.05;
+      const lz = (gz - 1) * 0.24;
+      const base = new THREE.Vector3(crateW.x + lx, crateW.y + 0.12 + 0.5 * fire, crateW.z + lz);
+      s.yaw = Math.PI * 0.5;
+      const f = t - tFly - pawnSeed(i, 3) * 0.12;
+      if (f > 0) {
+        // a ballistic arc up and to the right, landing in the room and running off
+        const vx = 3.2 + pawnSeed(i, 4) * 2.5;
+        const vy = 4.2 + pawnSeed(i, 5) * 1.6;
+        const g = 14;
+        const ty = Math.min(f, (vy + Math.sqrt(vy * vy + 2 * g * (base.y - 0.02))) / g);
+        let x = base.x + vx * ty;
+        const y = Math.max(0.0, base.y + vy * ty - 0.5 * g * ty * ty);
+        x += Math.max(0, f - ty) * 3.0;
+        s.x = x;
+        s.y = y;
+        s.z = base.z + (pawnSeed(i, 6) - 0.5) * 1.6 * Math.min(1, f * 2);
+        s.tilt = -0.4 * Math.sin(Math.min(1, f * 1.5) * Math.PI);
+        s.glow = 1.6;
+      } else {
+        s.x = base.x;
+        s.y = base.y;
+        s.z = base.z;
+        s.glow = 0.9 + 0.4 * xr;
+      }
+      return true;
+    },
+    9,
+  );
+  rig(ctx, w, t, {
+    key: at(O, 2.55, 4.55, -0.55),
+    aim: at(O, 2.8, 0.6, -0.9),
+    keyCol: [1.0 * 3.0, 0.8 * 3.0, 0.55 * 3.0],
+    cone: [0.55, 1.0],
+    range: 7,
+    fov: 120,
+    far: 20,
+    light: 0.3,
+    spot: { pos: at(O, -6.5, 6, 3), dir: v3(0.25, -1, -0.45), col: [0.45, 0.8, 0.85], cone: [0.35, 0.7], range: 12 },
+    glow: { pos: at(O, crateW.x, 1.4, crateW.z + 0.6), col: [0.25 * (xr + fire), 0.5 * (xr + fire), 1.2 * (xr + fire)], range: 2.2 },
+    glow2: { pos: at(O, -1.0, 3.25, -0.1), col: [1.4, 0.75, 0.3], range: 2.2 },
+    back: [0.05, 0.12, 0.14],
+    rim: [0.03, 0.06, 0.08],
+    amb: [0.02, 0.022, 0.024],
+    fill: [0.015, 0.016, 0.018],
+    fog: [0.006, 0.01, 0.012],
+    fogD: 0.01,
+  });
+  // camera: long lens, trucking with the crate
+  const k = easeInOutCubic(seg(t, T.cut.back, bk + 0.25));
+  const camX = lerp(-4.4, 3.1, k);
+  const kick = shake(t, 0.03 * hit(t, thr + 0.18, 0.18), 3);
+  const pos = at(O, camX + kick.x, 2.0 + kick.y, cin.portrait ? 19 : 15.5);
+  const tgt = at(O, camX + 0.15, cin.portrait ? 2.2 : 1.65, -0.9);
+  cin.shot(pos, tgt, { fov: cin.portrait ? 40 : 24, aperture: 0.08, focus: 16.4 });
+  cin.scene.background = new THREE.Color(0x05090a);
+  grade(ctx, { contrast: 1.12, vignette: 0.55 });
+  void up;
+}
+
+// ---------------------------------------------------------------- CLOCK
+function poseClock(ctx: SectionCtx, w: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const O = OFF.clock;
+  const K = w.clock;
+  show(w, 'clock');
+  const th = T.w('thirteen', 'thirteen');
+  const later = T.w('thirteen', 'later');
+  const master = T.w('thirteen', 'master');
+  const keysT = T.w('thirteen', 'keys');
+  const hij = T.w('thirteen', 'hijacked');
+  // elapsed hours: 0 → 13 between "Thirteen" and the end of "later"
+  const e = 13 * easeInOutCubic(seg(t, th, later + 0.3));
+  K.hour.rotation.z = -(e / 12) * Math.PI * 2;
+  K.minute.rotation.z = -e * Math.PI * 2;
+  K.second.rotation.z = -e * Math.PI * 2 * 6 - (t - th) * 6.28 * 0.2;
+  const hh = Math.min(13, Math.floor(e + 1e-6));
+  const mm = e >= 13 ? 0 : Math.floor((e % 1) * 60);
+  const digs = [Math.floor(hh / 10), hh % 10, Math.floor(mm / 10), mm % 10];
+  K.digits.forEach((d, i) => (d.u.uMap.value = K.digitTex[digs[i]]));
+  // the keys drop onto the desk on "keys"
+  const R = CLK.keysRest;
+  const fall = seg(t, master - 0.15, keysT);
+  const y = fall < 1 ? lerp(8.5, R.y + 0.92, fall * fall) : R.y + 0.92 + 0.12 * Math.abs(Math.sin((t - keysT) * 14)) * Math.exp(-(t - keysT) * 7);
+  K.keys.position.set(R.x, y, R.z);
+  K.keys.rotation.z = 0.25 * Math.sin((t - master) * 9) * Math.exp(-Math.max(0, t - keysT) * 4) + (fall < 1 ? 0.2 : 0);
+  K.keys.visible = t > master - 0.2;
+  // HIJACKED: the stamp slams, the cabinets go red, an alarm beacon sweeps
+  const red = smooth(seg(t, hij - 0.02, hij + 0.12));
+  for (const r of K.racks) {
+    r.emitCol.value.setRGB(lerp(0.25, 1.0, red), lerp(0.5, 0.08, red), lerp(1.0, 0.04, red));
+    r.emitGain.value = 1.4 + 2.2 * red + 3 * hit(t, hij, 0.15);
+  }
+  // camera: a slow push on the clock, a tilt down to the desk for the keys, a hit on HIJACKED
+  const push = easeInOutCubic(seg(t, T.cut.clock, master));
+  const tilt = easeInOutCubic(seg(t, master - 0.15, keysT + 0.1));
+  let pos = lerpV(at(O, 0.5, 3.6, 10.2), at(O, 0.25, 3.8, 8.4), push);
+  let tgt = lerpV(at(O, 0.0, 3.85, -0.8), at(O, 0.0, 3.9, -0.8), push);
+  pos = lerpV(pos, at(O, 1.0, 3.4, 8.6), tilt);
+  tgt = lerpV(tgt, at(O, 0.9, 1.75, 1.2), tilt);
+  const kick = shake(t, 0.05 * hit(t, keysT, 0.15) + 0.07 * hit(t, hij, 0.2), 5);
+  pos.add(kick);
+  if (cin.portrait) pos.z += 3.5;
+  cin.shot(pos, tgt, { fov: cin.portrait ? 50 : 36, aperture: 0.06, focus: pos.distanceTo(at(O, R.x, R.y, R.z)) * tilt + pos.distanceTo(at(O, 0, 4.6, -0.85)) * (1 - tilt) });
+  // the stamp rides in front of the camera
+  const st = K.stamp;
+  st.mesh.visible = t >= hij - 0.02;
+  if (st.mesh.visible) {
+    const s = easeOutBack(seg(t, hij - 0.02, hij + 0.14), 2.0);
+    const fwd = tgt.clone().sub(pos).normalize();
+    const d = 4.6;
+    const upV = new THREE.Vector3(0, 1, 0).applyQuaternion(cin.camera.quaternion);
+    st.mesh.position.copy(pos).addScaledVector(fwd, d).addScaledVector(upV, cin.portrait ? 0.55 : 0.5).sub(O);
+    st.mesh.quaternion.copy(cin.camera.quaternion);
+    st.mesh.rotateZ(-0.1);
+    const k2 = (cin.portrait ? 0.44 : 0.62) * lerp(1.7, 1, s);
+    st.mesh.scale.set(k2, k2, 1);
+  }
+  const beacon = t * 6.5;
+  rig(ctx, w, t, {
+    key: at(O, -8.5, 9.5, 7),
+    aim: at(O, 0.3, 3.4, -0.9),
+    keyCol: [1.0 * 2.5, 0.86 * 2.5, 0.66 * 2.5],
+    cone: [0.3, 0.6],
+    range: 22,
+    fov: 48,
+    far: 40,
+    light: 0.5,
+    gobo: 0.85,
+    goboFreq: 7,
+    goboTilt: -0.25,
+    spot: red > 0 ? { pos: at(O, 0, 7.8, 1.5), dir: v3(Math.cos(beacon) * 0.9, -0.6, Math.sin(beacon) * 0.5 - 0.3), col: [5 * red, 0.2 * red, 0.1 * red], cone: [0.25, 0.55], range: 14 } : undefined,
+    glow: { pos: at(O, 0, 1.5, 0.6), col: [0.08 + 1.2 * red, 0.16, 0.4 * (1 - red)], range: 6 },
+    back: [0.05, 0.1, 0.12],
+    rim: [0.03, 0.06, 0.08],
+    amb: [0.02, 0.022, 0.024],
+    fill: [0.02, 0.022, 0.024],
+    fog: [0.006, 0.01, 0.012],
+    fogD: 0.012,
+  });
+  cin.scene.background = new THREE.Color(0x050808);
+  grade(ctx, { contrast: 1.12, vignette: 0.55 });
+}
+
+// ---------------------------------------------------------------- MAP (the return, full frame)
+function poseMapShot(ctx: SectionCtx, w: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const O = OFF.map;
+  show(w, 'map');
+  poseMapSet(ctx, w, T, t, 'back');
+  const broke = T.w('thenthey', 'broke');
+  const their = T.w('thenthey', 'their');
+  const L = MAP.lab;
+  const wide = { pos: at(O, 1.4, 4.9, 6.2), tgt: at(O, -0.2, 0, -0.1) };
+  const push = easeInOutCubic(seg(t, broke - 0.1, their + 0.45));
+  const close = { pos: at(O, L.x + 0.3, 0.72, L.z + 2.1), tgt: at(O, L.x + 0.05, 0.5, L.z + 0.2) };
+  const pos = lerpV(wide.pos, close.pos, push);
+  const tgt = lerpV(wide.tgt, close.tgt, push);
+  // a slow drift before the push
+  pos.x += (1 - push) * (t - T.cut.map) * 0.3;
+  if (cin.portrait) pos.add(v3(0, 1.8 * (1 - push), 2.6 * (1 - push)));
+  cin.shot(pos, tgt, { fov: cin.portrait ? 50 : 38, aperture: lerp(0.03, 0.012, push) });
+  cin.scene.background = new THREE.Color(0x050403);
+  grade(ctx, { contrast: 1.1, vignette: 0.55 });
+}
+
+// ---------------------------------------------------------------- THE LAB (racks, board, rip, note)
+function labRig(t: number, T: Times, w: World, o: { alarm: number; lamp: number; search: number; note: number }): RigSpec {
+  const O = OFF.lab;
+  const B = LAB.board;
+  const beacon = t * 6.2;
+  const noteP = notePos(w, 'world');
+  const aim = lerpV(at(O, B.x, B.y - 0.15, B.z), noteP, o.note);
+  const coneIn = lerp(0.5, 0.1, o.note);
+  const coneOut = lerp(0.95, 0.32, o.note);
+  const sweep = clamp01(o.search);
+  return {
+    key: at(O, B.x - 0.95, B.y + 1.55, B.z + 1.25),
+    aim,
+    keyCol: [1.0 * 1.25 * o.lamp, 0.84 * 1.25 * o.lamp, 0.62 * 1.25 * o.lamp],
+    cone: [coneIn, coneOut],
+    range: 5,
+    fov: 110,
+    far: 20,
+    light: 0.12,
+    spot: o.search > 0 && o.search < 2
+      ? { pos: at(O, 5.5, 2.4, 2.5), dir: lerpV(v3(0.2, -0.3, -1), at(v3(0, 0, 0), B.x - 5.5, B.y - 2.4, B.z - 2.5), smooth(sweep)).normalize(), col: [3.2, 3.1, 2.9], cone: [0.07, 0.11], range: 16 }
+      : o.alarm > 0
+        ? { pos: at(O, 0, 3.3, LAB.rackZ + 0.9), dir: v3(Math.cos(beacon), -0.35, Math.abs(Math.sin(beacon)) * 0.8 + 0.2), col: [3.5 * o.alarm, 0.15 * o.alarm, 0.08 * o.alarm], cone: [0.3, 0.6], range: 9 }
+        : undefined,
+    glow: { pos: at(O, B.x, LAB.ledgeY + 0.3, LAB.ledgeZ + 0.2), col: [0.15, 0.32, 0.8], range: 1.8 },
+    glow2: { pos: at(O, 0, 1.4, LAB.rackZ + 0.8), col: [1.6 * o.alarm, 0.08 * o.alarm, 0.04 * o.alarm], range: 3.0 },
+    back: [0.03, 0.06, 0.07],
+    rim: [0.03, 0.05, 0.06],
+    amb: [0.012 * (1 - o.note * 0.9), 0.014 * (1 - o.note * 0.9), 0.016 * (1 - o.note * 0.9)],
+    fill: [0.01 * (1 - o.note), 0.01 * (1 - o.note), 0.012 * (1 - o.note)],
+    fog: [0.004, 0.006, 0.007],
+    fogD: 0.01,
+  };
+}
+
+/** the single note's pin point (board space, or world) */
+function notePos(w: World, space: 'board' | 'world') {
+  const p = v3(LAB.noteAt.x, LAB.noteAt.y + LAB.noteH / 2, 0.06);
+  if (space === 'board') return p;
+  return p.add(LAB.board).add(OFF.lab);
+}
+
+function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
+  const cin = ctx.cin;
+  const O = OFF.lab;
+  const Lb = w.lab;
+  show(w, 'lab');
+  const mach = T.w('thenthey', 'machines');
+  const set = T.w('setup', 'set');
+  const secret = T.w('setup', 'secret');
+  const message = T.w('setup', 'message');
+  const passing = T.w('setup', 'passing');
+  const behind = T.w('setup', 'behind');
+  const scenes = T.w('setup', 'scenes');
+  const found = T.w('thelab', 'found');
+  const wiped = T.w('thelab', 'wiped');
+  const days = T.w('thelab', 'days');
+  const built = T.w('thelab', 'built');
+  const another = T.w('thelab', 'another');
+  const slick = T.w('thelab', 'slick');
+  const wrote = T.w('thenone', 'wrote');
+  const thisT = T.w('thenone', 'this');
+  const others = T.w('thenone', 'others');
+  const listen = T.w('thenone', 'listen');
+  const quick = T.w('thenone', 'quick');
+  // the racks: red from "machines", flaring on the word
+  const red = smooth(seg(t, mach - 0.04, mach + 0.1));
+  const noteFocus = smooth(seg(t, others - 0.2, listen + 0.15));
+  const black = smooth(seg(t, listen - 0.1, quick + 0.3));
+  for (const r of Lb.racks) {
+    r.emitCol.value.setRGB(lerp(0.3, 1.0, red), lerp(0.55, 0.1, red), lerp(1.0, 0.05, red));
+    r.emitGain.value = (1.4 + 1.2 * red + 3 * hit(t, mach, 0.18)) * (1 - black);
+    r.dim.value = black * 0.95;
+  }
+  // board A: rises on "Set up", fills from "message" to "scenes"; ripped on "wiped"
+  setTimes(Lb.boardA, message - 0.05, scenes + 0.1, 1e9, 1);
+  const rise = easeOutBack(seg(t, set - 0.05, set + 0.3), 1.3);
+  const rip = seg(t, wiped, wiped + 0.38);
+  const A = Lb.boardA.root;
+  A.visible = t < wiped + 0.8;
+  A.position.copy(LAB.board).add(v3(0, -1.6 * (1 - rise), 0));
+  if (rip > 0) {
+    const r2 = easeInOutCubic(rip);
+    A.position.add(v3(1.8 * r2, -3.6 * r2 * r2 + 0.25 * Math.sin(r2 * Math.PI), 0.6 * r2));
+    A.rotation.set(0.3 * r2, 0, -0.9 * r2);
+  } else A.rotation.set(0, 0, 0);
+  Lb.boardA.notes.mat.uniforms.uT.value = t;
+  Lb.boardA.notes.mat.uniforms.uFlutter.value = rip > 0 ? 1.5 : 0;
+  Lb.boardA.stringMat.uniforms.uT.value = t;
+  // board B springs up "in days", refilling fast
+  const riseB = easeOutBack(seg(t, days + 0.02, built + 0.12), 1.7);
+  const Bb = Lb.boardB.root;
+  Bb.visible = t > days - 0.05;
+  Bb.position.copy(LAB.board).add(v3(0, -2.4 * (1 - riseB), 0));
+  setTimes(Lb.boardB, built - 0.05, slick + 0.1, 1e9, 2);
+  Lb.boardB.notes.mat.uniforms.uT.value = t;
+  Lb.boardB.notes.mat.uniforms.uDim.value = 0.92 * black + 0.35 * noteFocus * (1 - black);
+  Lb.boardB.notes.mat.uniforms.uFlutter.value = 0;
+  Lb.boardB.stringMat.uniforms.uT.value = t;
+  Lb.boardB.stringMat.uniforms.uDim.value = 0.9 * black;
+  // the hand: down from above to the board's top edge, grabs, rips
+  const down = easeOutExpo(seg(t, wiped - 0.32, wiped - 0.02));
+  const armPos = v3(LAB.board.x + 0.35, LAB.board.y + LAB.boardH / 2 + 0.05, LAB.board.z + 0.18);
+  Lb.arm.visible = t > wiped - 0.35 && t < wiped + 0.9;
+  Lb.arm.position.copy(armPos).add(v3(0, 4.2 * (1 - down), 0));
+  if (rip > 0) {
+    const r2 = easeInOutCubic(rip);
+    Lb.arm.position.add(v3(1.8 * r2, -3.6 * r2 * r2, 0.6 * r2));
+    Lb.arm.rotation.set(0, 0, -0.6 * r2);
+  } else Lb.arm.rotation.set(0, 0, 0);
+  // stamps: WIPED on the bare wall, then REBUILT · IN DAYS
+  const stampAt = (cut: typeof Lb.wiped, t0: number, t1: number, x: number, y: number, rz: number) => {
+    cut.mesh.visible = t >= t0 && t < t1;
+    if (!cut.mesh.visible) return;
+    const s = easeOutBack(seg(t, t0, t0 + 0.14), 2.2);
+    const k = lerp(1.7, 1, s) * (cin.portrait ? 0.8 : 1);
+    cut.mesh.position.set(LAB.board.x + x, LAB.board.y + y, LAB.board.z + 0.5);
+    cut.mesh.rotation.set(0, 0, rz);
+    cut.mesh.scale.set(k, k, 1);
+  };
+  stampAt(Lb.wiped, wiped + 0.18, days + 0.15, 0, 0.1, 0.08);
+  stampAt(Lb.rebuilt, another - 0.04, T.cut.note + 0.35, 0.25, -0.62, -0.06);
+  // the single note: carried up by one pawn, pinned on "this"
+  const noteB = notePos(w, 'board');
+  const pinT = thisT;
+  const carry = easeInOutCubic(seg(t, wrote - 0.5, pinT));
+  const ledgeP = v3(0.6, LAB.ledgeY - LAB.board.y + 0.62, 0.25);
+  const np = lerpV(ledgeP, noteB, carry);
+  np.y += 0.35 * Math.sin(carry * Math.PI);
+  Lb.note.mesh.visible = shot === 'note' && t > wrote - 0.55;
+  Lb.note.mesh.position.copy(np).add(LAB.board);
+  Lb.note.mesh.rotation.set(0, 0, -0.035 + 0.12 * (1 - carry));
+  Lb.note.u.uCurl.value = 0.25 * (1 - carry);
+  Lb.note.u.uCurlY.value = -LAB.noteH * 0.5;
+  const pinIn = easeOutBack(seg(t, pinT - 0.02, pinT + 0.1), 2.5);
+  Lb.pin.mesh.visible = Lb.note.mesh.visible && pinIn > 0;
+  Lb.pin.mesh.position.copy(noteB).add(LAB.board).add(v3(0, -0.04, 0.012 + 0.08 * (1 - pinIn)));
+  Lb.pin.mesh.scale.setScalar(Math.max(0.01, pinIn));
+  // the clamp lamp clicks on for "secret"
+  const lamp = smooth(seg(t, secret - 0.06, secret + 0.06)) * (t < secret + 0.12 ? (Math.sin(t * 90) > 0 ? 1 : 0.4) : 1);
+  Lb.lamp.u.uEmitGain.value = 2.4 * lamp;
+  // pawns on the ledge: a line of them passing notes up (a hop wave), then turning to the one note
+  pawnsIn(w, w.roots.lab, v3(-0.4, 0.8, 0.6));
+  w.pawns.look.poolAmt = 0.45;
+  w.pawns.look.poolSize = 1.3;
+  w.pawns.look.brightness = 1.5 - 1.1 * black;
+  const nP = 22;
+  const carrier = 13;
+  const notesTo = v3(LAB.noteAt.x, 0, LAB.ledgeZ);
+  w.pawns.pose(
+    t,
+    (i, s) => {
+      s.scale = 0.3;
+      s.x = LAB.board.x - 1.75 + (i / (nP - 1)) * 3.5 + (pawnSeed(i, 1) - 0.5) * 0.06;
+      s.z = LAB.ledgeZ - 0.12 + (pawnSeed(i, 2) - 0.5) * 0.1;
+      s.y = LAB.ledgeY;
+      s.yaw = Math.PI;
+      // passing notes: a hop runs along the line, again and again
+      if (t > passing - 0.3 && t < scenes + 0.6) {
+        const ph = (t - passing) * 5 - i * 0.35;
+        const hop = Math.max(0, Math.sin(ph * Math.PI)) * (ph > 0 ? 1 : 0);
+        s.hop = 0.1 * hop;
+      }
+      // the carrier hops up with the note to the pin point and drops back
+      if (i === carrier && shot === 'note') {
+        const up = Math.sin(Math.PI * clamp01(carry)) * (carry < 1 ? 1 : 0);
+        const back = smooth(seg(t, pinT + 0.05, pinT + 0.4));
+        const top = lerpV(v3(s.x, s.y, s.z), v3(noteB.x + LAB.board.x, noteB.y + LAB.board.y - LAB.noteH - 0.3, LAB.board.z + 0.2), carry * (1 - back));
+        s.x = top.x;
+        s.y = top.y + 0.2 * up;
+        s.z = top.z;
+        s.glow = 1.4;
+      }
+      // the others turn to the note on "to the others"
+      if (shot === 'note' && i !== carrier) {
+        turnTo(s, i, t, { t0: others - 0.25, target: notesTo, stagger: 0.03 });
+        s.glow = 1 + 0.4 * hit(t, others, 0.4);
+      }
+      return true;
+    },
+    nP,
+  );
+  // light
+  const searchU = t >= found - 0.25 && t < wiped + 0.2 ? seg(t, found - 0.25, found + 0.15) : 0;
+  rig(ctx, w, t, labRig(t, T, w, { alarm: red * (1 - noteFocus), lamp: shot === 'racks' ? 0 : lamp * (1 - 0.0 * black), search: searchU, note: noteFocus }));
+  // camera
+  let pos: THREE.Vector3;
+  let tgt: THREE.Vector3;
+  let fov = cin.portrait ? 54 : 36;
+  let ap = 0.04;
+  let focus: number | undefined;
+  const B = LAB.board;
+  // the room in front of the racks (OUT) and behind them, near the board (IN)
+  const OUTP = at(O, 0.08, 1.85, 1.35);
+  const BOARD_C = at(O, B.x, B.y - 0.05, B.z);
+  if (shot === 'racks') {
+    const u = easeInOutCubic(seg(t, T.cut.racks, T.cut.board + 0.2));
+    pos = lerpV(at(O, -1.7, 1.15, 6.4), at(O, -0.6, 1.4, 4.6), u);
+    tgt = lerpV(at(O, 0.4, 1.45, LAB.rackZ), at(O, 0.1, 1.55, LAB.rackZ), u);
+    pos.add(shake(t, 0.04 * hit(t, mach, 0.2), 9));
+  } else if (shot === 'board') {
+    // behind the racks, close on the board as it goes up and fills; on "behind the scenes" the
+    // camera backs out through the gap in the rack row, so the red racks close in round the board
+    const push = easeInOutCubic(seg(t, T.cut.board, behind - 0.2));
+    const out = easeInOutCubic(seg(t, behind - 0.25, scenes + 0.25));
+    pos = lerpV(at(O, 0.3, 2.0, -2.15), at(O, 0.1, 1.98, -2.45), push);
+    pos = lerpV(pos, OUTP, out);
+    tgt = lerpV(at(O, B.x + 0.1, B.y - 0.1, B.z), BOARD_C, out);
+    fov = lerp(cin.portrait ? 62 : 44, cin.portrait ? 58 : 40, out);
+    focus = pos.distanceTo(BOARD_C);
+    ap = 0.025;
+  } else if (shot === 'rip') {
+    pos = OUTP.clone();
+    tgt = BOARD_C.clone();
+    // a whip toward the flashlight's source and back on "found"; a jolt on the rip
+    const whip = Math.sin(Math.PI * seg(t, found - 0.2, found + 0.35)) * 0.6;
+    tgt.x += whip;
+    pos.add(shake(t, 0.06 * hit(t, wiped + 0.05, 0.25) + 0.03 * hit(t, built, 0.2), 12));
+    fov = cin.portrait ? 58 : 40;
+    focus = pos.distanceTo(BOARD_C);
+    ap = 0.025;
+  } else {
+    // the push-in on the one note, back through the gap (ends on the break's framing: the note ~55% of the frame height)
+    const nW = notePos(w, 'world').add(v3(0, -LAB.noteH / 2, 0));
+    const push = easeInOutCubic(seg(t, wrote - 0.1, T.end - 0.1));
+    const endD = cin.portrait ? 1.72 : 2.24;
+    const mid = at(O, 0.12, 1.88, -1.1);
+    const end = nW.clone().add(v3(0, 0, endD));
+    pos = push < 0.5 ? lerpV(OUTP, mid, push * 2) : lerpV(mid, end, (push - 0.5) * 2);
+    tgt = lerpV(BOARD_C, nW, smooth(seg(t, wrote - 0.2, others + 0.3)));
+    fov = lerp(cin.portrait ? 58 : 40, cin.portrait ? 40 : 30, push);
+    focus = pos.distanceTo(nW);
+    ap = lerp(0.025, 0.018, push);
+  }
+  cin.shot(pos, tgt, { fov, aperture: ap, focus });
+  cin.scene.background = new THREE.Color(0x040606);
+  grade(ctx, { contrast: 1.12, vignette: 0.55 + 0.25 * noteFocus });
+  void hit;
+}
+
+// ---------------------------------------------------------------- HUD
+const typeOn = (s: string, t: number, t0: number, cps = 60) => s.slice(0, Math.max(0, Math.floor((t - t0) * cps)));
+
+function chip(c: CanvasRenderingContext2D, x: number, y: number, label: string, sub: string | null, a: number, col = HUD.bone, k = 1, align: 'left' | 'right' = 'left') {
+  if (a <= 0.01) return;
+  c.save();
+  c.globalAlpha = a;
+  mono(c, Math.round(15 * k), 500);
+  const tw = c.measureText(label).width;
+  const pd = 9 * k;
+  const bx = align === 'left' ? x : x - tw - pd * 2;
+  c.fillStyle = col;
+  c.fillRect(bx, y - 14 * k, tw + pd * 2, 22 * k);
+  c.fillStyle = '#05070b';
+  c.fillText(label, bx + pd, y + 3 * k);
+  if (sub) {
+    mono(c, Math.round(13 * k), 400);
+    c.fillStyle = HUD.bone;
+    const sw = c.measureText(sub).width;
+    c.fillText(sub, align === 'left' ? x : x - sw, y + 28 * k);
+  }
+  c.restore();
+}
+
+function leader(c: CanvasRenderingContext2D, x: number, y: number, lx: number, ly: number, a: number, col = HUD.bone) {
+  if (a <= 0.01) return;
+  c.save();
+  c.globalAlpha = a;
+  c.strokeStyle = col;
+  c.lineWidth = 1.4;
+  c.beginPath();
+  c.arc(x, y, 12, 0, Math.PI * 2);
+  c.moveTo(x + Math.sign(lx - x) * 9, y + Math.sign(ly - y) * 9);
+  c.lineTo(lx, ly);
+  c.stroke();
+  c.restore();
+}
+
+function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const c = cin.hud;
+  const P = cin.portrait;
+  const M = P ? 64 : 64;
+  const shot = shotAt(T, t);
+  const k = P ? 1.25 : 1;
+  frameMarks(c, cin.W, cin.H, 0.45);
+  // slate + chapter, top left
+  c.save();
+  mono(c, Math.round(12 * k), 500);
+  c.fillStyle = HUD.bone;
+  c.fillText(SHARED.slate, M, P ? 110 : 66);
+  mono(c, Math.round(11 * k), 400);
+  c.fillStyle = HUD.dim;
+  c.fillText(V2.chapter, M, (P ? 110 : 66) + 18 * k);
+  c.restore();
+  // receipt, top right
+  c.save();
+  c.textAlign = 'right';
+  mono(c, Math.round(11 * k), 500);
+  c.fillStyle = HUD.red;
+  c.fillText(V2.receipt[0], cin.W - M, P ? 110 : 66);
+  mono(c, Math.round(10.5 * k), 400);
+  c.fillStyle = HUD.dim;
+  c.fillText(V2.receipt[1], cin.W - M, (P ? 110 : 66) + 17 * k);
+  c.fillText(V2.conditions, cin.W - M, (P ? 110 : 66) + 34 * k);
+  c.restore();
+
+  if (shot === 'split') {
+    const open = seg(t, T.cut.facade - SPLIT_OPEN, T.cut.facade);
+    const a = 1 - smooth(open * 2);
+    if (!P) {
+      chip(c, 56, 136, V2.split.a, null, a, HUD.bone, 1);
+      chip(c, cin.W * 0.46 + 7, 136, V2.split.b, null, a, HUD.bone, 1);
+    } else {
+      chip(c, 48, 156, V2.split.a, null, a, HUD.bone, 1.2);
+      chip(c, 48, cin.H * 0.44 + 7 + 30, V2.split.b, null, a, HUD.bone, 1.2);
+    }
+  }
+  if (shot === 'facade') {
+    const key = T.w('figured', 'key');
+    const face = T.w('figured', 'face');
+    // the window's callout
+    const q = cin.project(bookWorld().add(OFF.facade));
+    const a = smooth(seg(t, key + 0.05, key + 0.35)) * (1 - smooth(seg(t, face + 0.5, face + 0.8)));
+    if (q.visible && a > 0.01) {
+      const lx = q.x + (P ? -60 : 170);
+      const ly = q.y - (P ? 190 : 120);
+      leader(c, q.x, q.y, lx, ly, a);
+      chip(c, lx + (P ? -10 : 8), ly, V2.facade.goal.label, V2.facade.goal.sub, a, HUD.bone, k, P ? 'right' : 'left');
+    }
+    // the attackers' counter as they round the corner
+    const go = face + 0.4;
+    const ca = smooth(seg(t, go, go + 0.3));
+    if (ca > 0.01) {
+      const n = Math.round(ATTACKERS * easeOutExpo(seg(t, go, go + 1.2)));
+      const x = P ? M : M;
+      const y = cin.H - (P ? 380 : 230);
+      c.save();
+      c.globalAlpha = ca;
+      mono(c, Math.round(12 * k), 500);
+      c.fillStyle = HUD.blue;
+      c.fillText(V2.facade.attackers.label, x, y);
+      mono(c, Math.round(34 * k), 300);
+      c.fillStyle = HUD.bone;
+      c.fillText(V2.facade.attackers.value(n.toLocaleString('en-US')), x, y + 40 * k);
+      c.restore();
+    }
+    // the black wipe into the back door
+    const wp = seg(t, T.cut.back - WIPE_LEAD, T.cut.back);
+    if (wp > 0) {
+      c.save();
+      c.fillStyle = '#050505';
+      c.fillRect(cin.W * (1 - easeInOutCubic(wp)), 0, cin.W, cin.H);
+      c.restore();
+    }
+  }
+  if (shot === 'back') {
+    const booby = T.w('uploaded', 'boobytrapped');
+    const file = T.w('uploaded', 'file');
+    const slip = T.w('uploaded', 'slipped');
+    const B = w.back;
+    const cp = B.crateRoot.position.clone().add(v3(0, BACK.crate.h + 0.1, 0.5)).add(OFF.back);
+    const q = cin.project(cp);
+    const a1 = smooth(seg(t, T.cut.back + 0.1, T.cut.back + 0.35)) * (1 - smooth(seg(t, booby - 0.1, booby)));
+    const a2 = smooth(seg(t, booby, booby + 0.2)) * (1 - smooth(seg(t, slip + 0.2, slip + 0.4)));
+    if (q.visible) {
+      const lx = q.x + (P ? 40 : 90);
+      const ly = q.y - (P ? 200 : 150);
+      leader(c, q.x, q.y, lx, ly, Math.max(a1, a2), a2 > a1 ? HUD.red : HUD.bone);
+      chip(c, lx + 8, ly, V2.back.file.label, V2.back.file.sub, a1, HUD.bone, k);
+      chip(c, lx + 8, ly, V2.back.rigged.label, V2.back.rigged.sub, a2, HUD.red, k);
+    }
+    // small receipt, bottom left above the lyrics
+    c.save();
+    c.globalAlpha = smooth(seg(t, file, file + 0.3));
+    mono(c, Math.round(11 * k), 400);
+    c.fillStyle = HUD.dim;
+    c.fillText(V2.back.receipt, M, cin.H - (P ? 400 : 200));
+    c.restore();
+  }
+  if (shot === 'clock') {
+    const later = T.w('thirteen', 'later');
+    const keysT = T.w('thirteen', 'keys');
+    const hij = T.w('thirteen', 'hijacked');
+    const a = smooth(seg(t, later + 0.1, later + 0.4));
+    const cq = cin.project(at(OFF.clock, CLK.counter.x, CLK.counter.y - 0.85, CLK.counter.z));
+    if (cq.visible && a > 0.01) {
+      c.save();
+      c.globalAlpha = a * (1 - smooth(seg(t, keysT - 0.2, keysT)));
+      c.textAlign = 'center';
+      mono(c, Math.round(15 * k), 500);
+      c.fillStyle = HUD.bone;
+      c.fillText(V2.clock.under, cq.x, cq.y);
+      c.restore();
+    }
+    const kp = cin.project(w.clock.keys.position.clone().add(v3(0.1, -0.5, 0)).add(OFF.clock));
+    const ka = smooth(seg(t, keysT + 0.05, keysT + 0.3));
+    if (kp.visible && ka > 0.01) {
+      const lx = kp.x + (P ? -40 : -260);
+      const ly = kp.y - (P ? 260 : 160);
+      leader(c, kp.x, kp.y, lx, ly, ka);
+      chip(c, lx - 8, ly, V2.clock.admin.label, V2.clock.admin.sub, ka, HUD.bone, k, 'right');
+    }
+    c.save();
+    c.globalAlpha = smooth(seg(t, hij + 0.15, hij + 0.4));
+    mono(c, Math.round(11 * k), 400);
+    c.fillStyle = HUD.dim;
+    c.fillText(V2.clock.caught, M, cin.H - (P ? 400 : 200));
+    c.restore();
+  }
+  if (shot === 'racks' || shot === 'map') {
+    const mach = T.w('thenthey', 'machines');
+    const their = T.w('thenthey', 'their');
+    if (shot === 'map') {
+      // tag the lab on "their own lab's"
+      const lq = cin.project(at(OFF.map, MAP.lab.x, 1.75, MAP.lab.z + 0.45));
+      const la = smooth(seg(t, T.cut.map + 0.2, T.cut.map + 0.5)) * (1 - smooth(seg(t, their + 0.2, their + 0.4)));
+      if (lq.visible && la > 0.01) {
+        leader(c, lq.x, lq.y, lq.x + (P ? 30 : 120), lq.y - 90, la);
+      }
+    }
+    if (shot === 'racks') {
+      const a = smooth(seg(t, mach + 0.05, mach + 0.3));
+      chip(c, P ? M : cin.W * 0.5 + 80, P ? cin.H * 0.3 : cin.H * 0.3, V2.lab.admin.label, V2.lab.admin.sub, a, HUD.red, k);
+    }
+  }
+  if (shot === 'board' || shot === 'rip') {
+    const message = T.w('setup', 'message');
+    const scenes = T.w('setup', 'scenes');
+    const built = T.w('thelab', 'built');
+    const slick = T.w('thelab', 'slick');
+    const wiped = T.w('thelab', 'wiped');
+    // the counter: grows with the notes, slams 70,000+ on "scenes"; empties on the rip; refills
+    let n = 0;
+    let final = false;
+    if (t < wiped) {
+      const u = seg(t, message, scenes);
+      n = Math.round(70000 * Math.pow(u, 1.8));
+      final = t >= scenes;
+    } else if (t > built) {
+      const u = seg(t, built, slick + 0.1);
+      n = Math.round(70000 * Math.pow(u, 1.8));
+      final = t >= slick + 0.1;
+    }
+    const a = smooth(seg(t, message - 0.2, message + 0.1));
+    const x = M;
+    const y = P ? cin.H * 0.2 : 170;
+    c.save();
+    c.globalAlpha = a;
+    mono(c, Math.round(12 * k), 500);
+    c.fillStyle = HUD.blue;
+    c.fillText(V2.board.title, x, y);
+    if (final) {
+      const s = 1 + 0.3 * Math.exp(-(t - (t < wiped ? scenes : slick + 0.1)) / 0.08);
+      c.save();
+      c.translate(x, y + 46 * k);
+      c.scale(s, s);
+      mono(c, Math.round(34 * k), 500);
+      c.fillStyle = HUD.bone;
+      c.fillText(V2.board.final, 0, 0);
+      c.restore();
+    } else {
+      mono(c, Math.round(34 * k), 300);
+      c.fillStyle = HUD.bone;
+      c.fillText(V2.board.count(n.toLocaleString('en-US')), x, y + 46 * k);
+    }
+    c.restore();
+  }
+}
+
+// ---------------------------------------------------------------- section
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  async setup(ctx) {
+    const t0 = performance.now();
+    await ensureFonts();
+    const U = rigUniforms();
+    const facade = buildFacade(U);
+    const back = buildBack(U);
+    const clock = buildClock(U);
+    const map = buildMap(U);
+    const lab = buildLab(U);
+    const roots = { facade: new THREE.Group(), back: new THREE.Group(), clock: new THREE.Group(), map: new THREE.Group(), lab: new THREE.Group() };
+    roots.facade.add(facade.group);
+    roots.back.add(back.group);
+    roots.clock.add(clock.group);
+    roots.map.add(map.group);
+    roots.lab.add(lab.group);
+    for (const [k2, g] of Object.entries(roots)) {
+      g.position.copy(OFF[k2 as keyof typeof roots]);
+      ctx.group.add(g);
+    }
+    const pawns = new Pawns({ count: TOTAL, beams: false, pools: true });
+    pawns.group.add(pawnShadowTwin(U, pawns.mesh));
+    const pw = ctx.cin.pxW;
+    const ph = ctx.cin.pxH;
+    const panelA = new Panel(pw, ph);
+    const panelB = new Panel(pw, ph);
+    const screen = new THREE.Group();
+    screen.add(panelA.quad, panelB.quad);
+    ctx.group.add(screen);
+    W = { U, shadow: new KeyShadow(U, 2048), facade, back, clock, map, lab, roots, pawns, panelA, panelB, screen };
+    TT = timesFor(ctx);
+    console.warn(`[gh v2] setup ${(performance.now() - t0).toFixed(0)} ms`);
+  },
+  update(ctx, sub) {
+    if (!W || !TT) return;
+    const t = sub.t;
+    const shot = shotAt(TT, t);
+    if (shot === 'split') poseSplit(ctx, W, TT, sub);
+    else if (shot === 'facade') {
+      show(W, 'facade');
+      poseFacade(ctx, W, TT, t);
+      const fc = facadeCam(TT, t);
+      ctx.cin.shot(fc.pos, fc.tgt, { fov: ctx.cin.portrait ? 50 : 34, aperture: 0.05 });
+      ctx.cin.scene.background = new THREE.Color(0x05090a);
+      grade(ctx, { contrast: 1.12, vignette: 0.5 });
+    } else if (shot === 'back') poseBack(ctx, W, TT, t);
+    else if (shot === 'clock') poseClock(ctx, W, TT, t);
+    else if (shot === 'map') poseMapShot(ctx, W, TT, t);
+    else poseLab(ctx, W, TT, t, shot);
+  },
+  hud(ctx, t) {
+    if (!W || !TT) return;
+    hudDraw(ctx, W, TT, t);
+  },
+  samples(_ctx, t) {
+    return TT ? SAMPLES[shotAt(TT, t)] : 8;
+  },
+  shutter(_ctx, t) {
+    return TT ? SHUTTER[shotAt(TT, t)] : 0.5;
+  },
+  lyrics(ctx, t) {
+    const P = ctx.cin.portrait;
+    if (!TT) return { place: P ? 0.84 : 0.86, theme: 'night' };
+    const s = shotAt(TT, t);
+    if (s === 'split') return { place: P ? 0.86 : 0.9, theme: 'night', width: P ? 0.86 : 0.9 };
+    return { place: P ? 0.84 : 0.87, theme: 'night', width: P ? 0.86 : 0.9 };
   },
 };
 export default section;

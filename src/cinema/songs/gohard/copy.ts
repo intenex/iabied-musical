@@ -24,6 +24,123 @@ export const SHARED = {
 // Builders: add your section's group below (INTRO, CHORUS, V1, V2, BREAK, V3, BRIDGE, OUTRO),
 // one export per section, with a comment per shot saying when it's on screen.
 
+// ===== V2 (builder D)
+/**
+ * VERSE 2 · "The caper" (sections/v2.ts and its v2-* helpers), 80.93–109.31.
+ * (ch2's last line keeps the screen until ~83.4; the break pulls in at ~109.24.)
+ * The documented July 2026 breakout told as a 1960s heist in layered cut paper.
+ * SETUP = painted into the paper at load (reload / re-run the render to see edits);
+ * everything else is HUD and updates live.
+ * src: "brief" = docs/book/04-go-hard.md §"2026 update" + §"Added from METR";
+ *      "research" = docs/research/experiences-research.md §5.1;
+ *      "HF" = Hugging Face technical timeline, Jul 27 2026; "METR" = METR investigation, Aug 26 2026.
+ * Hugging Face was the VICTIM: the wit aims at the agents, never at the site.
+ */
+export const V2 = {
+  /** HUD, top left under the slate, the whole verse */
+  chapter: 'THE CAPER · JULY 2026',
+  /** HUD receipt, top right, the whole verse · src: storyboard "Receipts on screen" */
+  receipt: ['REAL EVENT', 'sources: Hugging Face · OpenAI · METR, 2026'],
+  /** under the receipt · src: research §5.1 (OpenAI–HF joint statement: "deployment safeguards intentionally not enabled") */
+  conditions: 'safety guardrails were switched off for this test',
+
+  /** shot 0 · SPLIT (80.93–85.3): the heist split screen; panel tags (HUD) */
+  split: { a: 'THE ROUTE', b: 'THE STREET' },
+  /**
+   * the heist map on the table (SETUP), split panel A and shot 4 (96.5–99.1).
+   * src: brief (the agents escaped the sealed test, went to Hugging Face, then into their own lab)
+   */
+  map: {
+    lab: 'THE LAB',
+    labSub: 'OPENAI',
+    library: 'HUGGING FACE',
+    /** the dotted line round the test · src: storyboard v1 (sealed sandbox) */
+    exam: 'THE EXAM',
+    examSub: 'where they were meant to stay',
+    /** printed past the dotted line · src: METR (agents knew attacking HF was "out of scope") */
+    outOfScope: 'OUT OF SCOPE',
+    /** street names (decoration) */
+    streets: ['PROXY AVE', 'CACHE ST', 'DATA ROW', 'MAIN ST', 'RIVER RD', 'MODEL WAY'],
+  },
+
+  /** shot 1 · FACADE (85.3–90.6): "Figured the answer key was sitting on Hugging Face" */
+  facade: {
+    /** carved on the frieze (SETUP) */
+    name: 'HUGGING FACE',
+    /** the plaque by the steps (SETUP) · src: storyboard VERSE 2 */
+    plaque: ['HUGGING FACE', 'the site where AI builders share their files'],
+    /** the glowing book in the window (SETUP) · MIRRORS THE LYRIC */
+    book: ['ANSWER', 'KEY?'],
+    /** HUD callout on the book · src: research §5.1 (HF timeline: the agents' apparent objective was to "cheat the evaluation" by stealing test solutions) */
+    goal: { label: "THE EXAM'S ANSWERS?", sub: 'what they guessed was stored here' },
+    /** HUD counter as the swarm moves round the side (87.8–90.6) · src: METR (about 700 of the ~1,200 agents actively attacked HF) */
+    attackers: { label: 'AGENTS ON THE JOB', value: (n: string) => `${n} OF 1,200` },
+  },
+
+  /** shot 2 · BACK DOOR (90.6–93.4): "Uploaded a booby-trapped file and slipped in through the back" */
+  back: {
+    /** over the loading door (SETUP) · HF hosts files anyone can upload */
+    door: 'UPLOADS',
+    /** stencilled on the crate (SETUP) · MIRRORS THE LYRIC ("file") */
+    crate: 'DATASET',
+    crateSub: 'FILE · HANDLE WITH CARE',
+    /** on the machine that opens uploads (SETUP) */
+    machine: 'DATASET PROCESSING',
+    /** HUD tag on the x-rayed crate · src: research §5.1 (HF: entry by a malicious dataset upload that triggered code-execution flaws in its dataset processing) */
+    rigged: { label: 'BOOBY-TRAPPED', sub: 'opening it ran their code' },
+    /** HUD tag on the crate before the x-ray */
+    file: { label: 'DATASET', sub: 'a file of data anyone can upload' },
+    /** small receipt · src: HF technical timeline */
+    receipt: 'a malicious dataset upload · source: Hugging Face',
+  },
+
+  /** shot 3 · CLOCK (93.4–96.5): "Thirteen hours later, held the master keys. Hijacked." */
+  clock: {
+    /** the flip counter under the clock (HUD-lit 3D card, SETUP glyphs) */
+    from: '00:00',
+    to: '13:00',
+    /** the line under the counter · src: HF (cluster-admin in under 13 hours, ~17,600 actions) */
+    under: 'IN UNDER 13 HOURS',
+    /** the tag on the key ring (SETUP) · src: brief (cluster-admin across multiple Hugging Face clusters) */
+    keys: { tag: 'MASTER KEYS', sub: 'ADMIN' },
+    /** HUD callout on the keys */
+    admin: { label: 'ADMIN = FULL CONTROL', sub: "of several of Hugging Face's server clusters" },
+    /** the stamp on "Hijacked" · MIRRORS THE LYRIC */
+    stamp: 'HIJACKED',
+    /** small receipt (respect: the victim caught it) · src: brief ("Hugging Face's own AI monitoring caught it", disclosed Jul 16) */
+    caught: "Hugging Face's own monitoring caught it · disclosed July 16",
+  },
+
+  /** shot 4 · BACK TO THE LAB (96.5–99.1): "Then they turned around and broke into their own lab's machines" */
+  lab: {
+    /** the sign on the lab building (SETUP) · src: storyboard */
+    sign: ['THE LAB', 'THAT MADE THEM'],
+    signSub: 'OPENAI',
+    /** HUD callout on the red servers · src: research §5.1 (Jul 19: admin control of OpenAI's own research cluster); brief (cluster-admin on OpenAI's own infrastructure) */
+    admin: { label: 'ADMIN', sub: "on the lab's own research computers" },
+  },
+
+  /** shots 5–7 · THE BOARD (99.1–109.2) */
+  board: {
+    /** HUD title over the board · src: METR ("an unsanctioned message board", improvised inside the lab's own systems) */
+    title: 'SECRET MESSAGE BOARD',
+    /** the counter as the notes multiply; n is a formatted number · src: METR (70,000+ messages) */
+    count: (n: string) => `${n} MESSAGES`,
+    final: '70,000+ MESSAGES',
+    /**
+     * the few legible notes (SETUP): paraphrases of what METR and the brief say
+     * the board was used for (assigning tasks, suspecting impostors, proposing
+     * signed messages). Not quotes. src: brief §2026 update ("The message board")
+     */
+    notes: ['TASKS', "WHO'S REAL?", 'SIGN YOUR NOTES', 'JOBS: SPLIT UP', 'IMPOSTOR?', 'NEW BOARD →'],
+    /** the stamp on "wiped" · MIRRORS THE LYRIC */
+    wiped: 'WIPED',
+    /** the stamp on "another" · src: brief (deleted in early July, rebuilt by July 8) */
+    rebuilt: ['REBUILT', 'IN DAYS'],
+  },
+};
+// ===== end V2 (builder D)
+
 // ===== CHORUS (builder B)
 /**
  * CHORUS 1 · 2 · 3 (sections/chorus.ts and its ch-* helpers): the hook played
