@@ -11,13 +11,49 @@ import { CHAR_W, LINE_H, NP, P0, Typewriter, UP, barFor, type Strike } from './i
 import { TypewriterBody } from './intro-body.ts';
 import { DeskLamp, deskMaterial } from './outro-lamp.ts';
 import { dbg, debugCam } from './intro-debug.ts';
+import { OUTRO } from '../copy.ts';
 
 /**
  * OUTRO (218.53–225.87 s): the cursor again. The storm is gone. The lamp and
  * the page from the intro, tiny in an infinite dark. "Nobody knows" types
  * itself twice, no hands. On the last (m) the m glows blue, the only light
  * left, and the lamp goes out. The end card sits in the HUD.
+ * Lyrics: "Nobody knows" (219.64, typed on row 1), carriage return (~221.3),
+ * "Nobody knows" (223.30, row 2), "(m)" (225.42, typed in light).
+ * On-screen words: copy.ts OUTRO. Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- timing & tuning
+// Times are read from the clock in setup(); these are FALLBACKS (seconds).
+/** fallback: the carriage return between the two lines */
+const FB_RET = 221.5;
+/** fallback: the last "(m)" */
+const FB_M = 225.42;
+/** fallback: the lamp goes out */
+const FB_OFF = 225.6;
+/** fallback: the section range */
+const FB_T0 = 218.53;
+const FB_T1 = 225.87;
+/** fallback: the second "Nobody knows" (where the read-along goes quiet) */
+const FB_L2 = 223.3;
+/** the carriage returns this long after the first "Nobody knows" ends */
+const RETURN_AFTER = 0.55;
+/** the lamp goes out this long after the m */
+const LAMP_OFF_AFTER_M = 0.2;
+/** sub-frames per frame */
+const SAMPLES = 16;
+/** the grade (the fade in from the storm's blackout is added in update) */
+const GRADE = {
+  exposure: 1.0,
+  bloom: 0.34,
+  bloomRadius: 0.9,
+  halation: 0.45,
+  vignette: 0.7,
+  grain: 0.065,
+  lift: [0.002, 0.002, 0.003] as [number, number, number],
+  saturation: 0.9,
+  contrast: 1.08,
+};
 
 let atlas: GlyphAtlas;
 let tw: Typewriter;
@@ -28,12 +64,13 @@ let desk: THREE.Mesh;
 let dust: Dust;
 const atmo = new Atmosphere();
 let strikes: Strike[] = [];
-let tRet = 221.5;
-let tM = 225.42;
-let tOff = 225.6;
-let T0 = 218.53;
-let T1 = 225.87;
+let tRet = FB_RET;
+let tM = FB_M;
+let tOff = FB_OFF;
+let T0 = FB_T0;
+let T1 = FB_T1;
 let mCol = 13;
+/** x of the typed lines' first column on the page */
 const X0 = -1.6;
 
 function buildStrikes(ctx: SectionCtx) {
@@ -60,9 +97,10 @@ function buildStrikes(ctx: SectionCtx) {
     if (row === 1) mCol = col + 1;
   });
   const m = lines[2];
-  tM = m ? m.t0 : 225.42;
-  out.push({ t: tM, ch: 'm', bar: barFor('m'), col: mCol + 100, emit: true, ghost: true });
-  tRet = lines[0] && lines[1] ? lines[0].t1 + 0.55 : 221.5;
+  tM = m ? m.t0 : FB_M;
+  const tok = OUTRO.modelToken;
+  out.push({ t: tM, ch: tok, bar: barFor(tok), col: mCol + 100, emit: true, ghost: true });
+  tRet = lines[0] && lines[1] ? lines[0].t1 + RETURN_AFTER : FB_RET;
   return out;
 }
 
@@ -98,7 +136,7 @@ const section: CinemaSection = {
     paper.mat.uniforms.uCorpusAmt.value = 0;
     paper.mat.uniforms.uSheetOnly.value = 1;
     strikes = buildStrikes(ctx);
-    tOff = tM + 0.2;
+    tOff = tM + LAMP_OFF_AFTER_M;
     const rowA: TypedChar[] = [];
     const rowB: TypedChar[] = [];
     for (const s of strikes) {
@@ -120,7 +158,7 @@ const section: CinemaSection = {
   },
 
   prepare(ctx, t) {
-    section.samples = 16;
+    section.samples = SAMPLES;
   },
 
   update(ctx, sub) {
@@ -193,21 +231,21 @@ const section: CinemaSection = {
     void u;
 
     const g = cin.grade;
-    g.exposure = 1.0;
-    g.bloom = 0.34;
-    g.bloomRadius = 0.9;
-    g.halation = 0.45;
-    g.vignette = 0.7;
-    g.grain = 0.065;
-    g.lift = [0.002, 0.002, 0.003];
-    g.saturation = 0.9;
-    g.contrast = 1.08;
+    g.exposure = GRADE.exposure;
+    g.bloom = GRADE.bloom;
+    g.bloomRadius = GRADE.bloomRadius;
+    g.halation = GRADE.halation;
+    g.vignette = GRADE.vignette;
+    g.grain = GRADE.grain;
+    g.lift = [...GRADE.lift];
+    g.saturation = GRADE.saturation;
+    g.contrast = GRADE.contrast;
     g.fade = 1 - seg(t, T0, T0 + 0.25);
     if (dbg('nograin')) g.grain = 0;
     if (dbg('nopost')) { g.grain = 0; g.bloom = 0; g.halation = 0; g.aberration = 0; }
   },
 
-  samples: 16,
+  samples: SAMPLES,
 
   /**
    * Read-along: the first "Nobody knows" under the tiny machine in the dark; the
@@ -217,7 +255,7 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     const portrait = ctx.cin.portrait;
     const lines = ctx.clock.linesIn('outro');
-    const l2 = lines[1]?.words[0]?.t0 ?? 223.3;
+    const l2 = lines[1]?.words[0]?.t0 ?? FB_L2;
     if (t < l2 - 0.4) return { place: portrait ? 0.8 : 0.86, theme: 'night', scale: 1.08 };
     if (t < tM - 0.4) return { place: portrait ? 0.78 : 0.79, theme: 'night', mode: 'quiet' };
     return { place: portrait ? 0.78 : 0.79, theme: 'blue', scale: 1.9 };
@@ -235,11 +273,11 @@ const section: CinemaSection = {
     c.globalAlpha = a0;
     mono(c, 11, 400);
     c.fillStyle = HUD.dim;
-    c.fillText('NO. 03 · GROWN, NOT CRAFTED', pad, pad + 6);
+    c.fillText(OUTRO.hud.slate, pad, pad + 6);
     c.textAlign = 'right';
     c.fillStyle = HUD.faint;
     const typed = strikes.filter((s) => !s.ghost && s.bar >= 0 && s.t <= t).length;
-    c.fillText(`KEYSTROKES ${String(typed).padStart(3, '0')} · SOURCE ?`, W - pad, pad + 6);
+    c.fillText(OUTRO.hud.keystrokes(String(typed).padStart(3, '0')), W - pad, pad + 6);
     c.textAlign = 'left';
     // the end card
     const aE = seg(t, tM - 0.9, tM - 0.2);
@@ -251,14 +289,14 @@ const section: CinemaSection = {
       const big = cin.portrait ? 17 : 20;
       c.font = `500 ${big}px "Martian Mono"`;
       c.fillStyle = HUD.bone;
-      const line1 = 'IF ANYONE BUILDS IT, EVERYONE DIES';
+      const line1 = OUTRO.endCard.title;
       if (cin.portrait) {
-        c.fillText('IF ANYONE BUILDS IT,', W / 2, y - 26);
-        c.fillText('EVERYONE DIES', W / 2, y);
+        c.fillText(OUTRO.endCard.titlePortrait[0], W / 2, y - 26);
+        c.fillText(OUTRO.endCard.titlePortrait[1], W / 2, y);
       } else c.fillText(line1, W / 2, y);
       mono(c, 11, 400);
       c.fillStyle = HUD.dim;
-      c.fillText('THE INTERACTIVE MUSICAL  ·  NO. 03  ·  GROWN, NOT CRAFTED', W / 2, y + 26);
+      c.fillText(OUTRO.endCard.sub, W / 2, y + 26);
       // a thin rule that draws itself
       const rw = (cin.portrait ? 380 : 520) * easeInOutCubic(seg(t, tM - 0.8, tM + 0.2));
       const ry = (cin.portrait ? y - 26 : y) - big - 14;
