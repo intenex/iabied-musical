@@ -47,13 +47,14 @@ Smallpox-god laughing, "I infect 'em and they die"
 I said "For now." The trick's the brain behind their eyes.
 
 [Pre-Chorus: Choir, THE OTHER GODS, mocking]
-"You can't out-think a tiger!"
+"No claws? No fangs? That's a snack!"
 (Said the tiger-god)
-"Brains won't take you to the moon!"
+"No sting? No shell? No comeback!"
+(Said the scorpion-god)
+"Touch the sky? Baby, I'm three hundred feet!"
 (Said the redwood-god)
-"Brains ain't never won a thing!"
+"Brains? I got none, and I've never been beat!"
 (Said the bacteria-god)
-"Billion years, and brains don't rule!"
 
 [Chorus: Full Gospel Choir]
 AND YET!
@@ -166,3 +167,8 @@ The song mostly worked: the parable, hook, chorus, genre and structure stay. The
 | was | now | why |
 |---|---|---|
 | *"You can't think your way to orbit!" (Said the redwood-god) / "Bodies don't make rocket fuel!" (Said the redwood-god)* | *"You can't out-think a tiger!" (Said the tiger-god) / "Brains won't take you to the moon!" (Said the redwood-god)* | The redwood-god no longer speaks twice in a row. "Orbit" and "rocket fuel" needed the book's context; the moon line is plain and sets up the chorus's *Walked on the moon with no rocket in their blood*. Each objection now comes from a different god, and every one is a brain-versus-body jab the chorus answers. |
+
+### Follow-up 2 (user note: make the pre-chorus much more compelling)
+| was | now | why |
+|---|---|---|
+| *"You can't out-think a tiger!" / "Brains won't take you to the moon!" / "Brains ain't never won a thing!" / "Billion years, and brains don't rule!"* | *"No claws? No fangs? That's a snack!" (tiger-god) / "No sting? No shell? No comeback!" (scorpion-god) / "Touch the sky? Baby, I'm three hundred feet!" (redwood-god) / "Brains? I got none, and I've never been beat!" (bacteria-god)* | Each god now brags with its own superpower, in punchy rhymed taunts (snack/comeback, feet/beat). They list exactly what the chorus throws back (*No claws, no shell, no poison*). "No comeback!" hands the choir its cue: AND YET *is* the comeback. The redwood's height brag is paid off by the moon landing, and the bacteria's punchline (no brain, never beaten) is the show's first laugh and the argument in one line. |
