@@ -22,6 +22,7 @@ import { HUD, frameMarks, mono } from '../../../hud.ts';
 import { Dust } from '../../../dust.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
 import { FoldPaper, paperTexture, stampTexture } from './pre-map.ts';
+import { PRE, SHARED } from '../copy.ts';
 
 /**
  * PRE-CHORUS: THE WATERSHED (pre1 by day, pre2 the same land by night).
@@ -39,9 +40,26 @@ import { FoldPaper, paperTexture, stampTexture } from './pre-map.ts';
  * pre2: the routes are labelled (SCALING, OPEN WEIGHTS, ...) and the sea is
  * SUPERINTELLIGENCE; the map is an AI ROADMAP. The streams move by gradient
  * descent, which is also how these minds are grown (Ch. 2).
+ *
+ * Words on screen (and on the map): copy.ts (PRE). Edit map: ../EDIT.md.
+ * One module, two sections: ctx.id 'pre1' (dawn) / 'pre2' (night, W.night).
  */
 
-const ROUTES = ['SCALING', 'NEW ARCHITECTURE', 'OPEN WEIGHTS', 'NATIONAL PROJECT', 'STARTUP IN A GARAGE', 'AI BUILDS AI'];
+const ROUTES = PRE.routes;
+
+// ---------------------------------------------------------------- tuning (seconds)
+/** each cut leads its line's first word by: crane (on "But"), map (on "You"), dive (on "When") */
+const CUT_LEAD_CRANE = 0.04;
+const CUT_LEAD_MAP = 0.06;
+const CUT_LEAD_DIVE = 0.06;
+/** the drop falls for this long and hits on "path" */
+const DROP_FALL = 0.55;
+/** the section ends this long before the chorus's first sung word (when it pre-rolls) */
+const END_LEAD = 0.12;
+/** the base grade (night lifts less; the dive adds the whiteout) */
+const GRADE = { bloom: 0.42, bloomRadius: 0.85, vignette: 0.5, contrast: 1.12, grain: 0.05, halation: 0.3 };
+const LIFT_DAY: [number, number, number] = [0.002, 0.0026, 0.0036];
+const LIFT_NIGHT: [number, number, number] = [0.0008, 0.001, 0.0018];
 
 // ---------------------------------------------------------------- timing (aligned words, matched by text)
 interface Times {
@@ -79,7 +97,7 @@ function timesFor(ctx: SectionCtx): Times {
   const l4 = ws('wheneveryroad', [3.23, 3.3, 3.37, 3.47, 3.55, 3.85, 3.92].map(bar));
   const next = c.score.sections[c.score.sections.indexOf(sec) + 1];
   const nl = next ? c.linesIn(next.id)[0] : undefined;
-  const end = nl && nl.t0 < bar(sec.bars) ? nl.t0 - 0.12 : bar(sec.bars);
+  const end = nl && nl.t0 < bar(sec.bars) ? nl.t0 - END_LEAD : bar(sec.bars);
   return {
     D0,
     end,
@@ -92,9 +110,9 @@ function timesFor(ctx: SectionCtx): Times {
     map: l3[l3.length - 1],
     downhill: l4[4] ?? l4[l4.length - 3],
     know: l4[l4.length - 1],
-    cCrane: l2[0] - 0.04,
-    cMap: l3[0] - 0.06,
-    cDive: l4[0] - 0.06,
+    cCrane: l2[0] - CUT_LEAD_CRANE,
+    cMap: l3[0] - CUT_LEAD_MAP,
+    cDive: l4[0] - CUT_LEAD_DIVE,
   };
 }
 
@@ -313,7 +331,7 @@ async function build(ctx: SectionCtx): Promise<World> {
   root.add(dust.points);
 
   // ---- the map
-  const paper = new FoldPaper(paperTexture(night ? 'roadmap' : 'map', ws), 1.0, 0.667, 96, 64, stampTexture('NOT REQUIRED'));
+  const paper = new FoldPaper(paperTexture(night ? 'roadmap' : 'map', ws), 1.0, 0.667, 96, 64, stampTexture(PRE.mapStamp));
   root.add(paper.mesh);
 
   // ---- the dive: down a long river on the south side, on into the sea
@@ -355,8 +373,8 @@ async function build(ctx: SectionCtx): Promise<World> {
     );
     routeMesh.frustumCulled = false;
     root.add(routeMesh);
-    basinLabel = text3d('SUPERINTELLIGENCE', { font: 'display', size: 3.4, color: 0xdfe8ff, intensity: 2.2, anchorX: 'center', anchorY: 'bottom', letterSpacing: 0.04 });
-    basinSub = text3d('EVERY ROUTE ENDS HERE', { font: 'monoMed', size: 0.75, color: 0x9fc0ff, intensity: 2.0, anchorX: 'center', anchorY: 'top', letterSpacing: 0.12 });
+    basinLabel = text3d(PRE.basin.label, { font: 'display', size: 3.4, color: 0xdfe8ff, intensity: 2.2, anchorX: 'center', anchorY: 'bottom', letterSpacing: 0.04 });
+    basinSub = text3d(PRE.basin.sub, { font: 'monoMed', size: 0.75, color: 0x9fc0ff, intensity: 2.0, anchorX: 'center', anchorY: 'top', letterSpacing: 0.12 });
     root.add(basinLabel, basinSub);
     await Promise.all([whenSynced(basinLabel), whenSynced(basinSub)]);
   }
@@ -442,13 +460,13 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
   const F = W.fog;
   look(ctx, W, t);
   const G = cin.grade;
-  G.bloom = 0.42;
-  G.bloomRadius = 0.85;
-  G.vignette = 0.5;
-  G.contrast = 1.12;
-  G.grain = 0.05;
-  G.halation = 0.3;
-  G.lift = W.night ? [0.0008, 0.001, 0.0018] : [0.002, 0.0026, 0.0036];
+  G.bloom = GRADE.bloom;
+  G.bloomRadius = GRADE.bloomRadius;
+  G.vignette = GRADE.vignette;
+  G.contrast = GRADE.contrast;
+  G.grain = GRADE.grain;
+  G.halation = GRADE.halation;
+  G.lift = W.night ? LIFT_NIGHT : LIFT_DAY;
   cin.scene.background = new THREE.Color(0, 0, 0);
 
   const fov0 = portrait ? 62 : 38;
@@ -512,7 +530,7 @@ function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
   // the drop and its split (ridge + the first beat of the crane)
   if (shot === 'ridge' || (shot === 'crane' && t < T.cCrane + 1.3)) {
     W.patch.visible = shot === 'ridge';
-    const fall = 0.55;
+    const fall = DROP_FALL;
     const tau = t - (tImpact - fall);
     if (tau > 0 && t < tImpact) {
       const u = tau / fall;
@@ -812,7 +830,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
   c.globalAlpha = A;
   mono(c, 11, 500);
   c.fillStyle = HUD.faint;
-  c.fillText(W.night ? 'PRE-CHORUS 2 · EVERY ROUTE' : 'PRE-CHORUS · THE WATERSHED', M, portrait ? 96 : 62);
+  c.fillText(W.night ? PRE.slate.pre2 : PRE.slate.pre1, M, portrait ? 96 : 62);
   c.restore();
   const D = W.drop;
   const sc = portrait ? 1.0 : 1.1;
@@ -849,7 +867,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
       if (last) {
         mono(c, cin.portrait ? 16 : 13, 600);
         c.fillStyle = inkC;
-        c.fillText(`${W.night ? ROUTES[i] ?? 'ROUTE' : 'ROUTE ' + String.fromCharCode(65 + i)} ?`, last.x + 8, last.y + 4);
+        c.fillText(`${W.night ? ROUTES[i] ?? PRE.guess.route : PRE.guess.route + ' ' + String.fromCharCode(65 + i)}${PRE.guess.unknown}`, last.x + 8, last.y + 4);
       }
       c.restore();
     }
@@ -858,16 +876,16 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     c.globalAlpha = a;
     mono(c, 12, 500);
     c.fillStyle = HUD.blue;
-    c.fillText('ROUTE FORECAST', M, B - 34);
+    c.fillText(PRE.forecast.label, M, B - 34);
     mono(c, 28, 300);
     c.fillStyle = HUD.bone;
-    c.fillText(`CONFIDENCE ${(Math.floor(t * 23) % 7 === 0 ? 1 : 0).toFixed(1)}%`, M, B);
+    c.fillText(PRE.forecast.confidence((Math.floor(t * 23) % 7 === 0 ? 1 : 0).toFixed(1)), M, B);
     c.restore();
   }
 
   if (shot === 'ridge') {
     // the falling drop, tracked; then the hard call
-    const fall = 0.55;
+    const fall = DROP_FALL;
     if (t > T.path - fall - 0.4 && t < T.path) {
       const q = cin.project(D.drop.visible ? D.drop.position : v3(D.P.x, D.P.y + 4.5, D.P.z));
       if (q.visible) {
@@ -880,15 +898,15 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
         c.strokeRect(q.x - r, q.y - r, r * 2, r * 2);
         mono(c, 12, 500);
         c.fillStyle = HUD.bone;
-        c.fillText(W.night ? 'NEXT BREAKTHROUGH' : 'DROP 0001', q.x + r + 10, q.y - 4);
+        c.fillText(W.night ? PRE.dropTag.pre2 : PRE.dropTag.pre1, q.x + r + 10, q.y - 4);
         mono(c, 11, 400);
         c.fillStyle = HUD.dim;
-        c.fillText('ROUTE  computing…', q.x + r + 10, q.y + 12);
+        c.fillText(PRE.dropTag.sub, q.x + r + 10, q.y + 12);
         c.restore();
       }
     }
     if (t >= T.path - 0.05) {
-      verdict(cin, M, B - 40, 'hard', t, T.path, { sub: W.night ? 'WHICH ROUTE: ???' : 'ROUTE: ???', align: 'left', scale: sc });
+      verdict(cin, M, B - 40, 'hard', t, T.path, { label: SHARED.chip.hard, sub: W.night ? PRE.routeChip.pre2 : PRE.routeChip.pre1, align: 'left', scale: sc });
       // a question mark rides each stream head into the fog
       const age = t - T.path;
       const head = 0.1 + 2.4 * age + 3.0 * age * age;
@@ -902,7 +920,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
         c.save();
         c.globalAlpha = a;
         mono(c, W.night ? 12 : 14, 500);
-        const label = W.night ? `${ROUTES[i] ?? '?'} ?` : '?';
+        const label = W.night ? `${ROUTES[i] ?? PRE.streamMark}${PRE.guess.unknown}` : PRE.streamMark;
         const tw = c.measureText(label).width;
         const dy = W.night ? -18 - (i % 3) * 22 : -14;
         if (W.night) {
@@ -925,7 +943,7 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
 
   if (shot === 'crane') {
     const a = smooth(seg(t, T.go - 0.05, T.go + 0.3));
-    verdict(cin, M, B - 40, 'easy', t, T.go, { sub: W.night ? 'DESTINATION: SAME' : 'DESTINATION: THE SEA', align: 'left', scale: sc });
+    verdict(cin, M, B - 40, 'easy', t, T.go, { label: SHARED.chip.easy, sub: W.night ? PRE.destChip.pre2 : PRE.destChip.pre1, align: 'left', scale: sc });
     // the tally that makes the claim
     const n = W.ws.rivulets.length;
     const k = smooth(seg(t, T.l2[0], T.go));
@@ -936,16 +954,17 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     mono(c, 12, 500);
     c.fillStyle = HUD.blue;
     const xr = cin.W - M;
-    c.fillText(W.night ? 'ROUTES TRACED' : 'PATHS TRACED', xr, B - 62);
+    const TA = PRE.tally;
+    c.fillText(W.night ? TA.pre2.traced : TA.pre1.traced, xr, B - 62);
     mono(c, 30, 300);
     c.fillStyle = HUD.bone;
-    c.fillText(W.night ? '6' : done.toLocaleString('en-US'), xr, B - 30);
+    c.fillText(W.night ? TA.pre2.count : done.toLocaleString('en-US'), xr, B - 30);
     mono(c, 12, 500);
     c.fillStyle = HUD.blue;
-    c.fillText(W.night ? 'SAME ENDPOINT' : 'END IN THE SEA', xr, B - 6);
+    c.fillText(W.night ? TA.pre2.end : TA.pre1.end, xr, B - 6);
     mono(c, 30, 300);
     c.fillStyle = HUD.bone;
-    c.fillText(W.night ? '6 / 6' : `${done.toLocaleString('en-US')}  (100%)`, xr, B + 26);
+    c.fillText(W.night ? TA.pre2.all : TA.pre1.all(done.toLocaleString('en-US')), xr, B + 26);
     c.restore();
     // a callout on the sea (day); the basin label is in the scene at night
     if (!W.night) {
@@ -964,14 +983,14 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
         c.lineTo(q.x + 96, q.y - 64);
         c.stroke();
         mono(c, 13, 500);
-        const tw = c.measureText('THE SEA').width;
+        const tw = c.measureText(PRE.sea.label).width;
         c.fillStyle = HUD.blue;
         c.fillRect(q.x + 100, q.y - 75, tw + 16, 19);
         c.fillStyle = '#05070b';
-        c.fillText('THE SEA', q.x + 108, q.y - 61);
+        c.fillText(PRE.sea.label, q.x + 108, q.y - 61);
         mono(c, 11);
         c.fillStyle = HUD.dim;
-        c.fillText('every path ends here', q.x + 108, q.y - 40);
+        c.fillText(PRE.sea.sub, q.x + 108, q.y - 40);
         c.restore();
       }
     }
@@ -980,21 +999,21 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
   if (shot === 'dive') {
     const k = seg(t, T.cDive, T.know);
     const a = smooth(seg(t, T.cDive, T.cDive + 0.2)) * A;
-    const elev = Math.max(0, Math.round(1180 * (1 - Math.pow(k, 1.3))));
+    const elev = Math.max(0, Math.round(PRE.elevationStart * (1 - Math.pow(k, 1.3))));
     c.save();
     c.globalAlpha = a;
     mono(c, 12, 500);
     c.fillStyle = HUD.blue;
-    c.fillText('ELEVATION', M, B - 34);
+    c.fillText(PRE.dive.elevation, M, B - 34);
     mono(c, 34, 300);
     c.fillStyle = HUD.bone;
-    c.fillText(`${elev.toLocaleString('en-US')} m`, M, B);
+    c.fillText(PRE.dive.metres(elev.toLocaleString('en-US')), M, B);
     mono(c, 12, 500);
     c.fillStyle = HUD.blue;
-    c.fillText('GRADIENT', M + 250, B - 34);
+    c.fillText(PRE.dive.gradient, M + 250, B - 34);
     mono(c, 34, 300);
     c.fillStyle = HUD.bone;
-    c.fillText('↓ DOWNHILL', M + 250, B);
+    c.fillText(PRE.dive.downhill, M + 250, B);
     c.restore();
   }
 
@@ -1046,10 +1065,10 @@ function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
     c.textAlign = 'right';
     mono(c, 11, 500);
     c.fillStyle = HUD.blue;
-    c.fillText('FLOW RULE · GRADIENT DESCENT', cin.W - M, B - 16);
+    c.fillText(PRE.flowRule.label, cin.W - M, B - 16);
     mono(c, 11, 400);
     c.fillStyle = HUD.dim;
-    c.fillText('x ← x − η∇h   (the same rule that grows these minds)', cin.W - M, B + 4);
+    c.fillText(PRE.flowRule.sub, cin.W - M, B + 4);
     c.restore();
   }
 }

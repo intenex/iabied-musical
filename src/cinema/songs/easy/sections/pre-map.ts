@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SEA_C, seaR, type Watershed } from '../../../heroes/terrain.ts';
+import { PRE } from '../copy.ts';
 
 /**
  * THE MAP: a big folded road map that unfolds toward the lens, takes a red
@@ -139,7 +140,7 @@ function compass(c: CanvasRenderingContext2D, cx: number, cy: number, R: number)
   }
   c.font = '700 34px "Fraunces"';
   c.textAlign = 'center';
-  c.fillText('N', 0, -R * 1.32);
+  c.fillText(PRE.map.north, 0, -R * 1.32);
   c.restore();
 }
 
@@ -299,10 +300,10 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, ws: Watershe
       c.fillStyle = INK;
       c.font = '700 20px "Martian Mono"';
       c.textAlign = 'center';
-      c.fillText(String([1, 7, 12, 19, 26, 33, 41, 58, 66][n++ % 9]), x, y + 1);
+      c.fillText(String(PRE.map.shields[n++ % PRE.map.shields.length]), x, y + 1);
     }
     // towns along the way (every one of them on a road to the same place)
-    const names = ['FORK', 'DETOUR', 'WHICHWAY', 'SWITCHBACK', 'LONG WAY ROUND', 'NO SHORTCUT', 'MEANDER', 'THIS WAY?'];
+    const names = PRE.map.towns;
     let k = 0;
     for (const l of sorted.slice(-40).filter((_, i) => i % 5 === 0)) {
       const q = Math.floor((l.p.length / 2) * 0.55);
@@ -321,12 +322,12 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, ws: Watershe
   c.font = 'italic 700 78px "Fraunces"';
   c.textAlign = 'center';
   const [sxC, syC] = toC(SEA_C.x, SEA_C.z - 1);
-  c.fillText('THE SEA', sxC, syC);
+  c.fillText(PRE.map.sea, sxC, syC);
   c.font = 'italic 600 34px "Fraunces"';
-  c.fillText('where every road ends', sxC, syC + 46);
+  c.fillText(PRE.map.seaSub, sxC, syC + 46);
   c.restore();
   border(c, W, H);
-  cartouche(c, pad + 30, pad + 30, 640, 250, 'ROUTE MAP', 'of the watershed', 'EVERY ROAD SHOWN · SHEET 1 OF 1');
+  cartouche(c, pad + 30, pad + 30, 640, 250, PRE.map.title, PRE.map.sub, PRE.map.sub2);
   compass(c, W - pad - 120, H - pad - 140, 80);
   // legend and scale bar
   c.save();
@@ -338,9 +339,9 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, ws: Watershe
   c.font = '500 22px "Martian Mono"';
   c.fillStyle = INK;
   const items: [string, number, string, number[]][] = [
-    ['HIGHWAY', 6, ROAD, []],
-    ['ROAD', 3, INK, []],
-    ['TRACK', 1.6, INK, [7, 6]],
+    [PRE.map.legend.highway, 6, ROAD, []],
+    [PRE.map.legend.road, 3, INK, []],
+    [PRE.map.legend.track, 1.6, INK, [7, 6]],
   ];
   items.forEach(([s, w, col, dash], i) => {
     const yy = H - pad - 138 + i * 36;
@@ -354,7 +355,7 @@ function drawMap(c: CanvasRenderingContext2D, W: number, H: number, ws: Watershe
     c.setLineDash([]);
     c.fillText(s, pad + 150, yy + 6);
   });
-  c.fillText('ALL ROADS → THE SEA', pad + 150, H - pad - 138 + 3 * 36 - 4);
+  c.fillText(PRE.map.legend.all, pad + 150, H - pad - 138 + 3 * 36 - 4);
   c.restore();
   creases(c, W, H);
 }
@@ -365,11 +366,11 @@ function drawRoadmap(c: CanvasRenderingContext2D, W: number, H: number) {
   c.fillStyle = INK;
   c.textAlign = 'left';
   c.font = '900 210px "Big Shoulders Display"';
-  c.fillText('AI ROADMAP', 110, 270);
+  c.fillText(PRE.roadmap.title, 110, 270);
   c.font = '700 44px "Martian Mono"';
-  c.fillText('CONFIDENTIAL · WHEN: TBD', 118, 336);
+  c.fillText(PRE.roadmap.sub, 118, 336);
   c.fillRect(110, 362, W - 220, 8);
-  const lanes = ['SCALING', 'NEW ARCHITECTURE', 'OPEN WEIGHTS', 'NATIONAL PROJECT', 'STARTUP IN A GARAGE', 'AI BUILDS AI'];
+  const lanes = PRE.routes;
   const bw = 560;
   const bx = W - bw - 110;
   const top = 420;
@@ -402,7 +403,7 @@ function drawRoadmap(c: CanvasRenderingContext2D, W: number, H: number) {
     // a date on each lane, all of them the same shrug
     c.font = '500 34px "Martian Mono"';
     c.fillStyle = 'rgba(27,23,18,0.75)';
-    c.fillText('20??', 800, y - 18);
+    c.fillText(PRE.roadmap.date, 800, y - 18);
     c.fillStyle = INK;
   });
   c.lineWidth = 12;
@@ -411,10 +412,10 @@ function drawRoadmap(c: CanvasRenderingContext2D, W: number, H: number) {
   c.strokeRect(bx + 18, by + 18, bw - 36, bh - 36);
   c.textAlign = 'center';
   c.font = '900 106px "Big Shoulders Display"';
-  c.fillText('SUPER-', bx + bw / 2, by + bh / 2 - 30);
-  c.fillText('INTELLIGENCE', bx + bw / 2, by + bh / 2 + 80);
+  c.fillText(PRE.roadmap.box[0], bx + bw / 2, by + bh / 2 - 30);
+  c.fillText(PRE.roadmap.box[1], bx + bw / 2, by + bh / 2 + 80);
   c.font = '700 38px "Martian Mono"';
-  c.fillText('ETA: ??', bx + bw / 2, by + bh / 2 + 170);
+  c.fillText(PRE.roadmap.eta, bx + bw / 2, by + bh / 2 + 170);
   // a margin scrawl in blue pencil
   c.save();
   c.translate(bx - 60, by + 30);
@@ -422,7 +423,7 @@ function drawRoadmap(c: CanvasRenderingContext2D, W: number, H: number) {
   c.fillStyle = BLUE;
   c.font = 'italic 600 70px "Fraunces"';
   c.textAlign = 'right';
-  c.fillText('all the same place?', 0, 0);
+  c.fillText(PRE.roadmap.scrawl, 0, 0);
   c.restore();
   creases(c, W, H);
 }
@@ -445,7 +446,7 @@ export function paperTexture(kind: 'map' | 'roadmap', ws: Watershed | null = nul
 }
 
 /** the rubber stamp: worn red ink, transparent */
-export function stampTexture(text = 'NOT REQUIRED') {
+export function stampTexture(text = PRE.mapStamp) {
   const W = 1400;
   const H = 360;
   const cv = document.createElement('canvas');
