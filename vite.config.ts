@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
-import { resolve, normalize, extname, join } from 'node:path';
+import { resolve, normalize, extname, join, relative, isAbsolute } from 'node:path';
 import { createReadStream, statSync } from 'node:fs';
 
 /** dev-server mount for the conversational guide (POST /api/talk) */
@@ -30,9 +30,12 @@ function modelsDir(): Plugin {
     '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ktx2': 'image/ktx2',
   };
   const serve = (req: import('node:http').IncomingMessage, res: import('node:http').ServerResponse, next: () => void) => {
-    const rel = normalize(decodeURIComponent((req.url ?? '/').split('?')[0])).replace(/^([/\\])+/, '');
+    let rel: string;
+    try { rel = normalize(decodeURIComponent((req.url ?? '/').split('?')[0])).replace(/^([/\\])+/, ''); } catch { return next(); }
     const file = join(dir, rel);
-    if (!file.startsWith(dir)) return next();
+    // contained in dir (a sibling such as assets/models-x must not pass a prefix check)
+    const inside = relative(dir, file);
+    if (!inside || inside.startsWith('..') || isAbsolute(inside)) return next();
     let st;
     try { st = statSync(file); } catch { res.statusCode = 404; return res.end(); }
     if (!st.isFile()) { res.statusCode = 404; return res.end(); }
