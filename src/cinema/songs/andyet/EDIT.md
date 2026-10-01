@@ -8,12 +8,26 @@ General cookbook: [docs/11-editing.md](../../../../docs/11-editing.md). Storyboa
 - Every word on screen: `copy.ts`.
 
 ## Shot table
-| time (s) | section / shot | on screen | lyric | file · function | copy group | key constants |
-|---|---|---|---|---|---|---|
-| | | *(builders add a row for every shot they build)* | | | | |
+Each builder's section below has the full per-shot table (time, file, copy group, constants). In song order:
+
+| time (s) | section | where to look |
+|---|---|---|
+| 0–35.6 | intro: the spark, the planisphere, the six masks, "Me?" chair, the hand sets the ape, the gods peer, top-down | [Intro / Outro (builder A)](#intro--outro-and-the-gods-table-builder-a) |
+| 35.6–56.86 | v1: the tally, tiger, redwood, scorpion, whale + truck, bacteria, they look at my apes, inventory card, smallpox, "For now", the brain | [Verse 1 / Pre-chorus (builder B)](#verse-1--pre-chorus-builder-b) |
+| 56.86–68.8 | pre: four gods slap objection cards, wax seals, 300 FT | [Verse 1 / Pre-chorus (builder B)](#verse-1--pre-chorus-builder-b) |
+| 68.8–89.26 | ch1: AND YET stamp, the card row flips, evolution's clock, the Moon and bootprint, RECORD: BEATEN, push into the brain | [Choruses (builder C)](#choruses-builder-c) |
+| 89.26–113.2 | v2: the balance, beaver vs human, the works, PREDICT + STEER, the yellow light, routes, the zillion hands, the special power | [Verse 2 (builder D)](#verse-2-builder-d) |
+| 113.2–124.0 | ch2: ERADICATED, IT'S THE WIRING, the board lights, last AND YET gutters the candles | [Choruses (builder C)](#choruses-builder-c) |
+| 124.0–154.04 | bridge: the new player, the mirror card, 10,000× faster, statues, Einstein copies, memory, self-rewrite, six-finger hands, the chips | [Bridge (builder E)](#bridge-builder-e) |
+| 154.04–173.85 | ch3: human masks in the gods' seats, the player, the skeptics' cards flipped, the forecasts, the held blue AND YET | [Choruses (builder C)](#choruses-builder-c) |
+| 173.85–209.81 | outro: the ember, the AI's move, "bag", we peer at the board, the crane, "Said the AI" | [Intro / Outro (builder A)](#intro--outro-and-the-gods-table-builder-a) |
+
+Shared kit used everywhere: the read-along (`src/cinema/kit/lyrics.ts`, each section's `lyrics()` look), `hud.ts` callouts, `kit/verdict.ts` chips (bridge S10).
 
 ## Common edits
-*(filled in as the sections are built: see docs/11-editing.md for the general recipes)*
+- **A word on screen:** find it in `copy.ts` (one block per builder, each with `src:` comments) and edit it there. Never type a visible string into a section file.
+- **A hit lands early or late:** each section resolves hits by lyric text (`v1-time.ts`, `bridge-time.ts`, `timesFor()` in `v2.ts`, `ch-times`); change the named lead or fallback at the top of that file, not a bare timestamp.
+- **Recipes per shot** are in each builder's section below.
 
 ## Re-render a single moment
 ```bash
@@ -22,7 +36,13 @@ npx tsx render/frames.ts --video andyet-3d --at 69.8,80.1 --w 1080 --h 1920 --ou
 ```
 
 ## Gotchas
-*(builders add as they find them)*
+- **Video-wide:** three r186 `scene.environment` overrides `envMapIntensity` on materials without their own envMap; heroes assign their own envMap (pieces use `hallEnvironment()`). Section-specific gotchas are in each builder's section below.
+
+## Release (exact commands)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit) with these values:
+- id `andyet-3d`, audio `public/audio/and-yet.m4a`, slug `and-yet`, release folder `out/films-site/and-yet/r<N>` (r1 is the first release).
+- Phone highlight starts at 68.8 (chorus 1, the AND YET stamp).
+- Catalog: `src/content/catalog.ts`, No. 02's `film` URLs (`https://iabied-films.pages.dev/and-yet/r<N>/{landscape,portrait}/master.m3u8`), `score: 'andyet-3d'`.
 
 ## Intro / Outro and the gods' table (builder A)
 
