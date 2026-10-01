@@ -1,0 +1,604 @@
+import * as THREE from 'three';
+import { NOISE, SDF } from '../glsl/common.glsl.ts';
+import { CARDS_LIGHT, LIGHT_GLSL } from './cards-light.ts';
+
+/**
+ * CARDS HAND: raymarched signed-distance hands for heroes/cards.ts.
+ * Internal; import Hand, HAND_POSES, mixPose and GRIP from ./cards.ts.
+ *
+ * One rig, four looks:
+ *   'ape'   the ape-god's hand: dark umber skin engraved with warm bone rings
+ *           that follow every finger, four polished gold rings (a signet on
+ *           the index), a velvet sleeve with a gold-embroidered cuff
+ *   'human' a modern human hand (ch3): pale engraved skin, a white shirt cuff
+ *           with a button, a dark jacket sleeve
+ *   'light' the new player's hand: a hand of glowing Cherenkov threads that
+ *           run along the fingers, a halo around them, the arm dissolving
+ *   'god'   the other gods' hands (simple): porcelain engraved in a tint
+ *
+ * Local frame (hand units; the card is 1.0 tall, the hand ~1.7 long):
+ *   wrist at the origin, fingers along +Z, the back of the hand +Y (palm
+ *   faces -Y), thumb on the -X side (a right hand; `mirror` makes a left).
+ *   The forearm runs back along -Z (to z ≈ -1.3) inside its sleeve.
+ * Pose and place it through `hand.group` (any parent, rigid + uniform scale).
+ */
+
+export type HandKind = 'ape' | 'human' | 'light' | 'god';
+
+export interface HandPose {
+  /** finger curls index..pinky: 0 straight, 1 fist (slightly negative bends back) */
+  curl: [number, number, number, number];
+  /** thumb [flex 0..1, opposition 0 alongside .. 1 across the palm] */
+  thumb: [number, number];
+  /** finger fan 0 (together) .. 1 (spread wide) */
+  spread: number;
+  /** wrist bend in radians (+ lifts the hand back, - drops it toward the palm) */
+  wrist?: number;
+}
+
+/** the poses the choruses (and other builders) use; mix with mixPose() */
+export const HAND_POSES = {
+  /** relaxed, fingers softly curled */
+  rest: { curl: [0.22, 0.28, 0.34, 0.4], thumb: [0.25, 0.25], spread: 0.3 },
+  /** wrapped around a handle (the stamp): see GRIP for where the handle sits */
+  grip: { curl: [0.8, 0.83, 0.85, 0.88], thumb: [0.55, 0.8], spread: 0.0 },
+  /** an open palm slapping down (fingers a touch bent back) */
+  slap: { curl: [-0.06, -0.05, -0.05, -0.03], thumb: [0.05, 0.05], spread: 0.55 },
+  /** index out, tapping; the rest tucked */
+  tap: { curl: [0.12, 0.86, 0.9, 0.92], thumb: [0.55, 0.75], spread: 0.08 },
+  /** index pointing straight */
+  point: { curl: [0.0, 0.95, 0.97, 0.98], thumb: [0.7, 0.9], spread: 0.0 },
+  /** thumb and index pinching (sliding a piece) */
+  pinch: { curl: [0.42, 0.62, 0.7, 0.76], thumb: [0.4, 0.55], spread: 0.12 },
+  /** a loose fist */
+  fist: { curl: [0.95, 0.97, 0.98, 1.0], thumb: [0.8, 0.9], spread: 0.0 },
+  /** fingers spread, about to lower onto something (hover) */
+  splay: { curl: [0.1, 0.12, 0.15, 0.18], thumb: [0.1, 0.1], spread: 0.85 },
+} satisfies Record<string, HandPose>;
+
+export type HandPoseName = keyof typeof HAND_POSES;
+
+export function mixPose(a: HandPose, b: HandPose, k: number): HandPose {
+  const m = (x: number, y: number) => x + (y - x) * k;
+  return {
+    curl: [m(a.curl[0], b.curl[0]), m(a.curl[1], b.curl[1]), m(a.curl[2], b.curl[2]), m(a.curl[3], b.curl[3])],
+    thumb: [m(a.thumb[0], b.thumb[0]), m(a.thumb[1], b.thumb[1])],
+    spread: m(a.spread, b.spread),
+    wrist: m(a.wrist ?? 0, b.wrist ?? 0),
+  };
+}
+
+/**
+ * Where a handle sits in the 'grip' pose (hand local): a cylinder through the
+ * curled fingers, axis across the palm (X). AndYetStamp.gripAnchor is built to
+ * match: parent the hand's group to it with an identity transform.
+ */
+export const GRIP = { center: new THREE.Vector3(0.0, -0.25, 1.0), axis: new THREE.Vector3(1, 0, 0), radius: 0.1 };
+
+// ---------------------------------------------------------------- the skeleton (hand units)
+interface Finger {
+  base: [number, number, number];
+  len: [number, number, number];
+  r: [number, number, number, number];
+  splay: number;
+}
+// index, middle, ring, pinky (index on the thumb side, -X)
+const FINGERS: Finger[] = [
+  { base: [-0.245, 0.0, 0.89], len: [0.34, 0.205, 0.15], r: [0.082, 0.072, 0.064, 0.055], splay: -0.11 },
+  { base: [-0.08, 0.005, 0.925], len: [0.38, 0.235, 0.16], r: [0.086, 0.075, 0.066, 0.057], splay: -0.025 },
+  { base: [0.085, 0.0, 0.905], len: [0.355, 0.222, 0.158], r: [0.081, 0.07, 0.062, 0.054], splay: 0.06 },
+  { base: [0.24, -0.01, 0.835], len: [0.285, 0.165, 0.135], r: [0.07, 0.061, 0.054, 0.047], splay: 0.15 },
+];
+const THUMB = { base: new THREE.Vector3(-0.2, -0.05, 0.2), len: [0.33, 0.25, 0.2], r: [0.105, 0.095, 0.085, 0.072] };
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+export interface HandRig {
+  joints: THREE.Vector4[];
+  rings: { c: THREE.Vector3; ax: THREE.Vector3; R: number; r: number }[];
+  signet: { c: THREE.Vector3; n: THREE.Vector3 } | null;
+  /** wrist frame rotation (the forearm direction) */
+  armDir: THREE.Vector3;
+}
+
+/** joint positions for a pose (hand local) */
+export function handRig(P: HandPose, rings: boolean): HandRig {
+  const joints: THREE.Vector4[] = [];
+  const out: HandRig['rings'] = [];
+  let signet: HandRig['signet'] = null;
+  FINGERS.forEach((f, i) => {
+    const c = P.curl[i];
+    const sp = f.splay * (0.4 + 1.6 * P.spread);
+    const d0 = V(Math.sin(sp), 0, Math.cos(sp));
+    const lat = new THREE.Vector3().crossVectors(d0, V(0, -1, 0)).normalize();
+    // joint angles: the middle joint leads, hyperextension only at the knuckle
+    const a = c >= 0 ? [c * 1.42, Math.min(1, c * 1.15) * 1.72, Math.min(1, c * 1.05) * 1.12] : [c * 3.0, c * 0.6, c * 0.3];
+    let p = V(...f.base);
+    let ang = 0;
+    joints.push(new THREE.Vector4(p.x, p.y, p.z, f.r[0]));
+    const segDirs: THREE.Vector3[] = [];
+    for (let k = 0; k < 3; k++) {
+      ang += a[k];
+      const d = d0.clone().applyAxisAngle(lat, ang);
+      segDirs.push(d);
+      p = p.clone().addScaledVector(d, f.len[k]);
+      joints.push(new THREE.Vector4(p.x, p.y, p.z, f.r[k + 1]));
+    }
+    // gold rings on index (signet), ring and pinky
+    if (rings && i !== 1) {
+      const a0 = joints[i * 4];
+      const a1 = joints[i * 4 + 1];
+      const h = i === 0 ? 0.42 : 0.38;
+      const cc = V(a0.x + (a1.x - a0.x) * h, a0.y + (a1.y - a0.y) * h, a0.z + (a1.z - a0.z) * h);
+      const rr = a0.w + (a1.w - a0.w) * h;
+      out.push({ c: cc, ax: segDirs[0].clone(), R: rr + 0.006, r: i === 0 ? 0.026 : 0.02 });
+      if (i === 0) {
+        const n = new THREE.Vector3().crossVectors(segDirs[0], V(1, 0, 0)).normalize();
+        signet = { c: cc.clone().addScaledVector(n, rr + 0.03), n };
+      }
+    }
+  });
+  // the thumb: swings from alongside the palm to across it, then curls toward the palm centre
+  const opp = P.thumb[1];
+  const flex = P.thumb[0];
+  const dA = V(-0.62, -0.18, 0.76).normalize();
+  const dB = V(0.32, -0.62, 0.72).normalize();
+  const d0 = dA.clone().lerp(dB, opp).normalize();
+  let p = THUMB.base.clone();
+  joints.push(new THREE.Vector4(p.x, p.y, p.z, THUMB.r[0]));
+  const target = V(0.05, -0.32, 0.72);
+  const axis = new THREE.Vector3().crossVectors(d0, target.clone().sub(p).normalize());
+  if (axis.lengthSq() < 1e-6) axis.set(0, 1, 0);
+  axis.normalize();
+  const ta = [0.15 + 0.25 * flex, 0.15 + 0.75 * flex, 0.1 + 0.85 * flex];
+  let ang = 0;
+  const tdirs: THREE.Vector3[] = [];
+  for (let k = 0; k < 3; k++) {
+    ang += ta[k];
+    const d = d0.clone().applyAxisAngle(axis, ang * (k === 0 ? 0.6 : 1));
+    tdirs.push(d);
+    p = p.clone().addScaledVector(d, THUMB.len[k]);
+    joints.push(new THREE.Vector4(p.x, p.y, p.z, THUMB.r[k + 1]));
+  }
+  if (rings) {
+    // a thick band on the thumb
+    const a0 = joints[17];
+    const a1 = joints[18];
+    const h = 0.45;
+    out.push({
+      c: V(a0.x + (a1.x - a0.x) * h, a0.y + (a1.y - a0.y) * h, a0.z + (a1.z - a0.z) * h),
+      ax: tdirs[1].clone(),
+      R: a0.w + (a1.w - a0.w) * h + 0.006,
+      r: 0.028,
+    });
+  }
+  const w = P.wrist ?? 0;
+  const armDir = V(0, Math.sin(w), -Math.cos(w)).normalize();
+  return { joints, rings: out, signet, armDir };
+}
+
+// ---------------------------------------------------------------- shader
+const VERT = /* glsl */ `
+varying vec2 vUv;
+void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
+`;
+
+function frag(kind: HandKind) {
+  return /* glsl */ `
+precision highp float;
+#define KIND_${kind.toUpperCase()} 1
+uniform vec3 uCamPos; uniform mat4 uInvPV; uniform mat4 uPV;
+uniform mat4 uModel; uniform mat4 uInvModel; uniform float uScale; uniform float uMirror;
+uniform vec4 uJ[20];
+uniform vec4 uRing[4]; uniform vec4 uRingAx[4]; uniform float uNRing;
+uniform vec4 uSignet; uniform vec3 uSignetN;
+uniform vec3 uArmDir;
+uniform vec3 uTint; uniform float uGlow; uniform float uOpacity; uniform float uTime; uniform float uLines;
+varying vec2 vUv;
+${NOISE}
+${SDF}
+${LIGHT_GLSL}
+
+float gMat; float gU; float gAng; vec3 gAx;
+
+float sdRB(vec3 p, vec3 b, float r){ vec3 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - r; }
+float sdEll(vec3 p, vec3 r){ float k0 = length(p/r); float k1 = length(p/(r*r)); return k0*(k0 - 1.0)/k1; }
+float sdTorusAx(vec3 p, vec3 c, vec3 ax, float R, float r){ vec3 q = p - c; float y = dot(q, ax); vec3 rad = q - ax*y; return length(vec2(length(rad) - R, y)) - r; }
+
+float map(vec3 p){
+  gMat = 0.0; gU = 0.0; gAng = 0.0; gAx = vec3(0.0, 0.0, 1.0);
+  // palm: a tapered, slightly domed slab
+  float zt = clamp((p.z - 0.06) / 0.86, 0.0, 1.0);
+  float hw = mix(0.235, 0.33, smoothstep(0.0, 0.75, zt));
+  float ht = mix(0.088, 0.072, zt);
+  vec3 q = p - vec3(0.0, 0.0, 0.5);
+  q.y -= 0.025 * (1.0 - clamp(q.x*q.x/(hw*hw), 0.0, 1.0));
+  float d = sdRB(q, vec3(hw, ht, 0.4), 0.07);
+  // thenar and hypothenar pads on the palm side
+  d = smin(d, sdEll(p - vec3(-0.16, -0.06, 0.34), vec3(0.13, 0.085, 0.21)), 0.08);
+  d = smin(d, sdEll(p - vec3(0.19, -0.05, 0.42), vec3(0.1, 0.065, 0.25)), 0.06);
+  gU = p.z;
+  // forearm: elliptical, out along the arm direction
+  {
+    vec3 a = vec3(0.0, 0.0, 0.05); vec3 b = uArmDir * 1.35;
+    vec3 pa = p; pa.y *= 1.32;
+    float hh; float df = sdRoundCone(pa, a, vec3(b.x, b.y*1.32, b.z), 0.205, 0.27, hh) / 1.32;
+    float dn = smin(d, df, 0.12);
+    if(df < d) { gU = -hh * 1.35; }
+    d = dn;
+  }
+  // fingers
+  for(int f = 0; f < 4; f++){
+    float dfin = 1e9; float uf = 0.0; vec3 axf = vec3(0.0, 0.0, 1.0); float af = 0.0;
+    float acc = 0.0;
+    for(int k = 0; k < 3; k++){
+      vec4 A = uJ[f*4 + k]; vec4 B = uJ[f*4 + k + 1];
+      float hh; float dc = sdRoundCone(p, A.xyz, B.xyz, A.w, B.w, hh);
+      float L = length(B.xyz - A.xyz);
+      if(dc < dfin){ uf = 1.0 + acc + hh*L; axf = (B.xyz - A.xyz)/L; af = float(k); }
+      dfin = smin(dfin, dc, 0.012);
+      acc += L;
+    }
+    float dn = smin(d, dfin, 0.045);
+    if(dfin < d){ gU = uf + float(f)*3.0; gAx = axf; gMat = af > 1.5 ? 0.5 : 0.0; }
+    d = dn;
+  }
+  // thumb
+  {
+    float dt = 1e9; float ut = 0.0; vec3 axt = vec3(0.0, 0.0, 1.0); float at = 0.0; float acc = 0.0;
+    for(int k = 0; k < 3; k++){
+      vec4 A = uJ[16 + k]; vec4 B = uJ[17 + k];
+      float hh; float dc = sdRoundCone(p, A.xyz, B.xyz, A.w, B.w, hh);
+      float L = length(B.xyz - A.xyz);
+      if(dc < dt){ ut = 1.0 + acc + hh*L; axt = (B.xyz - A.xyz)/L; at = float(k); }
+      dt = smin(dt, dc, 0.015);
+      acc += L;
+    }
+    float dn = smin(d, dt, 0.075);
+    if(dt < d){ gU = ut + 12.0; gAx = axt; gMat = at > 1.5 ? 0.5 : 0.0; }
+    d = dn;
+  }
+#if defined(KIND_APE) || defined(KIND_GOD)
+  // velvet sleeve with an embroidered gold cuff
+  {
+    vec3 c0 = uArmDir * 0.42; vec3 c1 = uArmDir * 1.6;
+    vec3 pa = p; pa.y *= 1.2;
+    float hh; float ds = sdRoundCone(pa, vec3(c0.x, c0.y*1.2, c0.z), vec3(c1.x, c1.y*1.2, c1.z), 0.3, 0.36, hh) / 1.2;
+    ds = max(ds, -(dot(p, uArmDir) - 0.42));
+    // folds
+    ds += 0.012 * sin(atan(p.y, p.x) * 9.0 + dot(p, uArmDir)*4.0);
+    if(ds < d){ d = ds; gMat = 3.0; gU = dot(p, uArmDir); }
+  }
+#endif
+#ifdef KIND_HUMAN
+  {
+    // shirt cuff, a button, then the jacket sleeve
+    vec3 c0 = uArmDir * 0.34; vec3 c1 = uArmDir * 0.62;
+    vec3 pa = p; pa.y *= 1.25;
+    float hh; float dc = sdRoundCone(pa, vec3(c0.x, c0.y*1.25, c0.z), vec3(c1.x, c1.y*1.25, c1.z), 0.245, 0.25, hh) / 1.25;
+    if(dc < d){ d = dc; gMat = 5.0; gU = dot(p, uArmDir); }
+    float db = length(p - (uArmDir*0.46 + vec3(-0.21, 0.12, 0.0))) - 0.028;
+    if(db < d){ d = db; gMat = 6.0; }
+    vec3 j0 = uArmDir * 0.6; vec3 j1 = uArmDir * 1.7;
+    float dj = sdRoundCone(pa, vec3(j0.x, j0.y*1.25, j0.z), vec3(j1.x, j1.y*1.25, j1.z), 0.3, 0.36, hh) / 1.25;
+    dj += 0.01 * sin(atan(p.y, p.x) * 7.0 + dot(p, uArmDir)*3.0);
+    if(dj < d){ d = dj; gMat = 3.0; gU = dot(p, uArmDir); }
+  }
+#endif
+#ifdef KIND_APE
+  for(int i = 0; i < 4; i++){
+    if(float(i) >= uNRing) break;
+    float dr = sdTorusAx(p, uRing[i].xyz, uRingAx[i].xyz, uRing[i].w, uRingAx[i].w);
+    if(dr < d){ d = dr; gMat = 2.0; }
+  }
+  if(uSignet.w > 0.0){
+    vec3 n = uSignetN; vec3 q2 = p - uSignet.xyz;
+    float y = dot(q2, n); vec3 rad = q2 - n*y;
+    float ds = max(length(rad) - 0.055, abs(y) - 0.022) - 0.006;
+    if(ds < d){ d = ds; gMat = 2.5; }
+  }
+#endif
+  return d;
+}
+
+vec3 calcNormal(vec3 p){
+  const float e = 0.0012;
+  vec2 k = vec2(1.0, -1.0);
+  return normalize(k.xyy*map(p + k.xyy*e) + k.yyx*map(p + k.yyx*e) + k.yxy*map(p + k.yxy*e) + k.xxx*map(p + k.xxx*e));
+}
+float softShadow(vec3 ro, vec3 rd){
+  float res = 1.0; float t = 0.02;
+  for(int i = 0; i < 18; i++){
+    float h = map(ro + rd*t);
+    res = min(res, 10.0*h/t);
+    t += clamp(h, 0.015, 0.12);
+    if(res < 0.02 || t > 1.4) break;
+  }
+  return clamp(res, 0.0, 1.0);
+}
+float ao(vec3 p, vec3 n){
+  float o = 0.0, s = 1.0;
+  for(int i = 1; i <= 4; i++){ float h = 0.02 + 0.05*float(i); o += (h - map(p + n*h))*s; s *= 0.7; }
+  return clamp(1.0 - 2.2*o, 0.0, 1.0);
+}
+float engrave(float f, float lit){
+  float w = mix(0.025, 0.34, lit*lit);
+  float x = abs(fract(f) - 0.5);
+  float aa = fwidth(f) * 1.3;
+  // fade lines to their average tone when they get too fine to resolve (no moire)
+  float fine = smoothstep(0.35, 0.8, fwidth(f));
+  return mix(1.0 - smoothstep(w*0.5 - aa, w*0.5 + aa, x), w, fine);
+}
+
+void main(){
+  vec2 ndc = vUv*2.0 - 1.0;
+  vec4 wp = uInvPV * vec4(ndc, 1.0, 1.0); wp /= wp.w;
+  vec3 roW = uCamPos; vec3 rdW = normalize(wp.xyz - roW);
+  vec3 ro = (uInvModel * vec4(roW, 1.0)).xyz;
+  vec3 rd = normalize((uInvModel * vec4(rdW, 0.0)).xyz);
+  ro.x *= uMirror; rd.x *= uMirror;
+  // bound: a sphere around hand and forearm
+  vec3 bc = vec3(0.0, 0.0, 0.25); float br = 1.75;
+  vec3 oc = ro - bc; float b = dot(oc, rd); float c = dot(oc, oc) - br*br;
+  float disc = b*b - c; if(disc < 0.0) discard;
+  float t = max(0.0, -b - sqrt(disc)); float tmax = -b + sqrt(disc);
+  float hit = -1.0;
+#ifdef KIND_LIGHT
+  float halo = 0.0;
+#endif
+  for(int i = 0; i < 140; i++){
+    vec3 p = ro + rd*t;
+    float d = map(p);
+#ifdef KIND_LIGHT
+    halo += exp(-max(d, 0.0) * 28.0) * min(d, 0.05) * 3.0;
+#endif
+    if(d < 0.0006 + 0.0004*t){ hit = t; break; }
+    t += d*0.85;
+    if(t > tmax) break;
+  }
+#ifdef KIND_LIGHT
+  if(hit < 0.0){
+    if(halo < 0.002) discard;
+    gl_FragColor = vec4(vec3(0.24, 0.48, 1.0) * halo * 0.9 * uGlow * uOpacity, 1.0);
+    // halo-only pixels sit at the bound's far side (never in front of anything solid)
+    vec3 pw = (uModel * vec4((ro + rd*tmax) * vec3(uMirror, 1.0, 1.0), 1.0)).xyz;
+    vec4 cp = uPV * vec4(pw, 1.0);
+    gl_FragDepth = clamp((cp.z/cp.w)*0.5 + 0.5, 0.0, 1.0);
+    return;
+  }
+#else
+  if(hit < 0.0) discard;
+#endif
+  vec3 p = ro + rd*hit;
+  map(p);
+  float mat = gMat; float u = gU; vec3 ax = gAx;
+  vec3 nL = calcNormal(p);
+  // to world for lighting
+  vec3 n = normalize((uModel * vec4(nL * vec3(uMirror, 1.0, 1.0), 0.0)).xyz);
+  vec3 pW = (uModel * vec4(p * vec3(uMirror, 1.0, 1.0), 1.0)).xyz;
+  vec3 v = -rdW;
+  vec3 kd = uKeyDir;
+  vec3 kdL = normalize((uInvModel * vec4(kd, 0.0)).xyz); kdL.x *= uMirror;
+  float occ = ao(p, nL);
+  vec3 K = keyCol();
+  vec3 col;
+#ifdef KIND_LIGHT
+  // threads: lines along the fingers (angle around each bone) and along the palm
+  vec3 side = normalize(cross(ax, vec3(0.0, 1.0, 0.0)) + vec3(0.0, 0.0001, 0.0));
+  vec3 up = cross(side, ax);
+  vec3 rel = nL;
+  float ang = atan(dot(rel, up), dot(rel, side));
+  float f = u > 0.99 ? ang * 3.0 : p.x * 26.0 + 0.4*sin(p.z*7.0);
+  float th = 1.0 - smoothstep(0.0, 0.18 + fwidth(f), abs(fract(f) - 0.5) - 0.06);
+  float cross_ = 1.0 - smoothstep(0.0, 0.08 + fwidth(u*14.0), abs(fract(u * 14.0 - uTime*0.6) - 0.5) - 0.42);
+  float fres = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.0);
+  // the arm dissolves into the dark
+  float fade = smoothstep(-1.1, -0.2, u > -0.01 ? 1.0 : u);
+  vec3 cher = vec3(0.24, 0.48, 1.0);
+  col = cher * (0.06 + 1.6*th + 0.6*cross_*th + 1.2*fres) * uGlow;
+  col += vec3(0.8, 0.9, 1.0) * th * 0.35 * uGlow * (0.5 + 0.5*dot(n, kd));
+  col *= fade * (0.75 + 0.25*occ);
+  col += cher * halo * 0.9 * uGlow;
+  col *= uOpacity;
+#else
+  float sh = softShadow(p + nL*0.01, kdL);
+  float dif = clamp(dot(n, kd), 0.0, 1.0) * sh;
+  float wrap = clamp(dot(n, kd)*0.5 + 0.5, 0.0, 1.0);
+  float ndv = clamp(dot(n, v), 0.0, 1.0);
+  float F = 0.04 + 0.96*pow(1.0 - ndv, 5.0);
+  vec3 R = reflect(-v, n);
+  float rimL = pow(1.0 - ndv, 3.0) * clamp(dot(n, uRimDir)*0.6 + 0.4, 0.0, 1.0);
+  if(mat < 1.0){
+    // skin: engraved rings around the bones, bands across palm and arm
+    float f = u * 58.0 * uLines + 0.35*fbm3(p*6.0);
+    float lit = clamp(dif*1.1, 0.0, 1.0);
+    float line = engrave(f, lit);
+    float half_ = smoothstep(0.03, 0.3, lit) * (1.0 - smoothstep(0.4, 0.8, lit));
+    line = max(line, engrave(f*0.5 + 0.25, 0.08) * half_ * 0.35);
+#ifdef KIND_APE
+    // dark umber skin, warm bone engraving that lives in the light
+    vec3 base = vec3(0.03, 0.016, 0.01);
+    vec3 lineC = vec3(1.0, 0.8, 0.56) * 0.3;
+    col = mix(base * (0.15 + 0.85*wrap*wrap) * K * 0.55, lineC * K * (0.03 + 0.97*dif) * (0.55 + 0.45*occ), line);
+#elif defined(KIND_HUMAN)
+    // pale skin, dark engraving in the shadows (the human hand reads light, like the bone paper)
+    vec3 base = vec3(0.42, 0.33, 0.28);
+    vec3 skin = base * K * (0.03 + 0.42*dif) * (0.5 + 0.5*occ) + base * 0.012;
+    float shadeLine = engrave(f, clamp(1.0 - dif*1.3, 0.0, 1.0));
+    col = mix(skin, skin * 0.18, shadeLine * 0.85);
+#else
+    vec3 base = uTint * 0.05;
+    vec3 lineC = mix(vec3(0.95, 0.92, 0.86), uTint, 0.35) * 0.32;
+    col = mix(base * (0.3 + 0.7*wrap) * K * 0.4, lineC * K * (0.05 + 0.95*dif) * (0.55 + 0.45*occ), line);
+#endif
+    // a little warm translucency at the edges (flesh, not stone)
+    col += vec3(0.5, 0.12, 0.05) * pow(1.0 - ndv, 2.0) * wrap * 0.05 * K.r;
+    // nails: the dorsal side of the last bone, glossy
+    vec3 dors = normalize(cross(ax, vec3(1.0, 0.0, 0.0)) + vec3(0.0, 1e-4, 0.0));
+    float nail = (mat > 0.25 ? 1.0 : 0.0) * smoothstep(0.55, 0.8, dot(nL, dors)) * smoothstep(0.08, 0.14, fract(u) * 0.0 + 1.0);
+    col = mix(col, vec3(0.32, 0.25, 0.2) * K * (0.08 + 0.5*dif), nail * 0.8);
+    col += cardsEnv(R) * F * (0.35 + 1.2*nail) * occ;
+    col += K * pow(clamp(dot(n, normalize(kd + v)), 0.0, 1.0), 60.0) * 0.06 * sh;
+    col += uRimCol * rimL * (0.25 + 0.6*line);
+    col *= (0.5 + 0.5*occ);
+  } else if(mat < 3.0){
+    // polished gold (rings and the signet)
+    vec3 gold = vec3(1.0, 0.72, 0.32);
+    vec3 Fg = gold + (1.0 - gold) * pow(1.0 - ndv, 5.0);
+    col = cardsEnv(R) * Fg * 1.6 * (0.6 + 0.4*occ);
+    col += K * gold * pow(clamp(dot(n, normalize(kd + v)), 0.0, 1.0), 180.0) * 2.2 * sh;
+    col += gold * K * 0.05 * dif;
+    if(mat > 2.25){
+      // the signet's face: a tiny engraved hand
+      vec3 q2 = p - uSignet.xyz;
+      float r = length(q2 - uSignetN*dot(q2, uSignetN));
+      col *= 0.65 + 0.35*smoothstep(0.012, 0.018, abs(r - 0.035));
+    }
+  } else if(mat < 4.0){
+    // velvet / wool sleeve
+    float sheen = pow(1.0 - ndv, 2.0);
+#ifdef KIND_HUMAN
+    vec3 cloth = vec3(0.02, 0.022, 0.03);
+#elif defined(KIND_GOD)
+    vec3 cloth = uTint * 0.05;
+#else
+    vec3 cloth = vec3(0.05, 0.012, 0.01);
+#endif
+    col = cloth * K * (0.12 + 0.88*dif) + cloth * 4.0 * sheen * K * 0.25 * wrap;
+    // the embroidered cuff: a gold band with a woven pattern
+#if defined(KIND_APE) || defined(KIND_GOD)
+    float band = smoothstep(0.43, 0.45, u) * (1.0 - smoothstep(0.55, 0.57, u));
+    float weave = 0.5 + 0.5*sin(atan(p.y, p.x)*40.0) * sin(u*120.0);
+    vec3 gold = vec3(1.0, 0.72, 0.32);
+    col = mix(col, cardsEnv(R) * gold * (0.7 + 0.6*weave) + gold * K * 0.12 * dif, band);
+#endif
+    col *= 0.6 + 0.4*occ;
+    col += uRimCol * rimL * 0.25;
+  } else if(mat < 5.5){
+    // white shirt cotton
+    float weave = 0.92 + 0.08*vnoise(p*180.0);
+    col = vec3(0.78, 0.78, 0.76) * weave * K * (0.08 + 0.42*dif) + vec3(0.015);
+    col *= 0.55 + 0.45*occ;
+    col += uRimCol * rimL * 0.3;
+  } else {
+    col = vec3(0.6, 0.58, 0.55) * K * 0.2 * dif + cardsEnv(R) * F * 1.5;
+  }
+  col += uFillCol * 0.3;
+  col *= uOpacity;
+#endif
+  vec4 cp = uPV * vec4(pW, 1.0);
+  gl_FragDepth = clamp((cp.z/cp.w)*0.5 + 0.5, 0.0, 1.0);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+}
+
+export interface HandOpts {
+  /** a left hand (mirrors X) */
+  mirror?: boolean;
+  /** 'god' tint (linear rgb 0..1) */
+  tint?: [number, number, number];
+  /** engraving line density multiplier (default 1) */
+  lines?: number;
+}
+
+export interface HandState {
+  pose: HandPose;
+  /** seconds (shimmer, threads) */
+  time?: number;
+  /** emission strength for 'light' (default 1) */
+  glow?: number;
+  /** 0..1 fade */
+  opacity?: number;
+}
+
+/**
+ * A hand: put `hand.group` in the scene (or under a stamp's gripAnchor),
+ * position/rotate/scale the group, and call set() every sub-frame.
+ */
+export class Hand {
+  readonly group = new THREE.Group();
+  readonly mesh: THREE.Mesh;
+  readonly mat: THREE.ShaderMaterial;
+  last!: HandRig;
+  constructor(readonly kind: HandKind, readonly opts: HandOpts = {}) {
+    const v4 = (n: number) => Array.from({ length: n }, () => new THREE.Vector4());
+    const light = kind === 'light';
+    this.mat = new THREE.ShaderMaterial({
+      vertexShader: VERT,
+      fragmentShader: frag(kind),
+      uniforms: {
+        ...CARDS_LIGHT.uniforms,
+        uCamPos: { value: new THREE.Vector3() },
+        uInvPV: { value: new THREE.Matrix4() },
+        uPV: { value: new THREE.Matrix4() },
+        uModel: { value: new THREE.Matrix4() },
+        uInvModel: { value: new THREE.Matrix4() },
+        uScale: { value: 1 },
+        uMirror: { value: opts.mirror ? -1 : 1 },
+        uJ: { value: v4(20) },
+        uRing: { value: v4(4) },
+        uRingAx: { value: v4(4) },
+        uNRing: { value: 0 },
+        uSignet: { value: new THREE.Vector4() },
+        uSignetN: { value: new THREE.Vector3(0, 1, 0) },
+        uArmDir: { value: new THREE.Vector3(0, 0, -1) },
+        uTint: { value: new THREE.Vector3(...(opts.tint ?? [0.8, 0.8, 0.8])) },
+        uGlow: { value: 1 },
+        uOpacity: { value: 1 },
+        uTime: { value: 0 },
+        uLines: { value: opts.lines ?? 1 },
+      },
+      depthTest: true,
+      depthWrite: !light,
+      transparent: light,
+      blending: light ? THREE.AdditiveBlending : THREE.NormalBlending,
+    });
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);
+    this.mesh.frustumCulled = false;
+    this.group.add(this.mesh);
+    const pv = new THREE.Matrix4();
+    this.mesh.onBeforeRender = (_r, _s, camera) => {
+      const u = this.mat.uniforms;
+      camera.updateMatrixWorld();
+      u.uCamPos.value.setFromMatrixPosition(camera.matrixWorld);
+      pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+      u.uPV.value.copy(pv);
+      u.uInvPV.value.copy(pv).invert();
+      this.group.updateMatrixWorld(true);
+      u.uModel.value.copy(this.group.matrixWorld);
+      u.uInvModel.value.copy(this.group.matrixWorld).invert();
+      u.uScale.value = new THREE.Vector3().setFromMatrixScale(this.group.matrixWorld).x;
+    };
+    this.set({ pose: HAND_POSES.rest });
+  }
+
+  set(s: HandState) {
+    const R = handRig(s.pose, this.kind === 'ape');
+    this.last = R;
+    const u = this.mat.uniforms;
+    R.joints.forEach((j, i) => u.uJ.value[i].copy(j));
+    u.uNRing.value = R.rings.length;
+    R.rings.forEach((r, i) => {
+      u.uRing.value[i].set(r.c.x, r.c.y, r.c.z, r.R);
+      u.uRingAx.value[i].set(r.ax.x, r.ax.y, r.ax.z, r.r);
+    });
+    if (R.signet) {
+      u.uSignet.value.set(R.signet.c.x, R.signet.c.y, R.signet.c.z, 1);
+      u.uSignetN.value.copy(R.signet.n);
+    } else u.uSignet.value.w = 0;
+    u.uArmDir.value.copy(R.armDir);
+    u.uTime.value = s.time ?? 0;
+    u.uGlow.value = s.glow ?? 1;
+    u.uOpacity.value = s.opacity ?? 1;
+    this.mesh.visible = (s.opacity ?? 1) > 0.002;
+  }
+
+  /** a fingertip in world space (0 index .. 3 pinky, 4 thumb), for HUD or contact */
+  tip(i: number) {
+    const j = this.last.joints[i < 4 ? i * 4 + 3 : 19];
+    const p = new THREE.Vector3(j.x * (this.opts.mirror ? -1 : 1), j.y, j.z);
+    this.group.updateMatrixWorld(true);
+    return p.applyMatrix4(this.group.matrixWorld);
+  }
+}
