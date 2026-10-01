@@ -27,3 +27,22 @@ export const SHARED = {
 // one export per section, with a comment per shot saying when it's on screen.
 // Shared devices (the shelf tag, KNOW/CARE card) keep their words in the owner's group;
 // other sections pass their own strings from their own group.
+
+// ============================================================== MINK (builder D's hero, heroes/ic-mink.ts)
+/**
+ * MINK's own words: the case badge, the chat window's chrome. Used wherever
+ * Mink appears (v3, the aside's sticker, E's bridge, A's ch2 sticker).
+ * src: book (Galvanic is "an imaginary AI company"; Mink is "trained to
+ * delight and retain users"); storyboard VERSE 3; brief (on screen: GALVANIC (MADE-UP LAB)).
+ */
+export const MINK = {
+  /** the case badge under the screen (SETUP texture). The mark returns on the lab badge in No. 10. */
+  badge: { name: 'GALVANIC', sub: '(MADE-UP LAB)' },
+  /** the chat window's header (drawn live on the screen) */
+  name: 'Mink',
+  status: 'here to delight you!',
+  /** the meter under the header (drawn live) */
+  meter: 'DELIGHT SCORE',
+  /** the empty input field at the bottom of the chat window (drawn live) */
+  input: 'Say something nice…',
+};
