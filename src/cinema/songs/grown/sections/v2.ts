@@ -14,6 +14,7 @@ import { Lattice, numberAtlas } from './v2-lattice.ts';
 import { chip, label, bracket, line, commas, rolling } from './v2-hud.ts';
 import { ChildCloud } from './v2-child.ts';
 import { NAVEL } from './v2-childsdf.ts';
+import { V2 } from '../copy.ts';
 
 /**
  * VERSE 2 (79.33-94.33): the printout. A mother reads her child's genome on
@@ -21,7 +22,47 @@ import { NAVEL } from './v2-childsdf.ts';
  * the paper and the ribbon twists into a double helix; the helix streams
  * into a curled child made of letters that nobody can read; the child
  * dissolves into the lattice of numbers, galaxy-sized, 0.000% understood.
+ *
+ * Shots (cuts in update(); times from the current take):
+ *  A1 79.33  macro on the paper feed            Like a mother with a printout
+ *  A2 81.21  long lens down the coil (LETTERS)  Three billion letters long
+ *  B  83.00  C-A-T-T-C-A lifts off the paper    C-A-T-T-C-A,
+ *  C  84.38  the helix; the child assembles     will my baby / Grow up kind or grow up wrong?
+ *  D  86.82  down the helix groove (YEAR)       Read it for a hundred years / Still learn nothing in the end
+ *  D' 88.69  the face, close
+ *  E  89.88  every number, tracked              You can see every number, baby
+ *  F  91.98  the galaxy lattice (UNDERSTOOD)    Doesn't mean you comprehend
+ * On-screen words: copy.ts V2. Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- timing & tuning
+/** FALLBACK word onsets (seconds), used only if a line is missing from the aligned timing */
+const FB = {
+  three: 81.44,
+  long: 82.64,
+  will: 84.38,
+  baby: 84.72,
+  kind: 85.42,
+  wrong: 86.36,
+  read: 86.86,
+  years: 87.82,
+  still: 88.2,
+  end: 89.44,
+  you: 89.88,
+  doesnt: 91.98,
+};
+/** fallback: pre-chorus 2's first word, this long before the verse ends */
+const FB_NEXT_BEFORE_END = 0.43;
+/** shot B (the C-A-T-T-C-A close-up) cuts in this long before the first sung letter */
+const CUT_B_LEAD = 0.06;
+/** each C-A-T-T-C-A letter lifts this long before its eighth note */
+const LETTER_LEAD = 0.02;
+/** the helix's spin phase is zero at this time (seconds) */
+const HELIX_T0 = 84.4;
+/** sub-frames per frame */
+const SAMPLES = 12;
+/** the grade (constant through the verse) */
+const GRADE = { bloom: 0.3, exposure: 1.0, vignette: 0.45, grain: 0.07 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -123,10 +164,10 @@ function times(ctx: SectionCtx): Times {
   // aligner collapsed the spelled letters into one 90 ms word; onset analysis
   // of the vocal stem puts them on the eighths: 83.01 83.23 83.55 83.78 83.98 84.27)
   const b = c.sec('v2').bar;
-  const letters = Array.from({ length: 6 }, (_, k) => c.T(b + 2, k * 0.5) - 0.02);
+  const letters = Array.from({ length: 6 }, (_, k) => c.T(b + 2, k * 0.5) - LETTER_LEAD);
   const db = Array.from({ length: 9 }, (_, k) => c.T(b + k));
   const n = c.linesIn('pre2')[0];
-  return { t0, t1, letters, L, db, next: n ? n.t0 : t1 - 0.43 };
+  return { t0, t1, letters, L, db, next: n ? n.t0 : t1 - FB_NEXT_BEFORE_END };
 }
 /** word onset (line i, word j) with a fallback */
 const wt = (i: number, j: number, fb: number) => TT.L[i]?.w[j] ?? fb;
@@ -145,7 +186,7 @@ function feedAt(ctx: SectionCtx, t: number) {
 }
 
 const PITCH = RISE * 10.5;
-const phaseAt = (t: number) => (t - 84.4) * 0.55;
+const phaseAt = (t: number) => (t - HELIX_T0) * 0.55;
 const helixTh = (ds: number, t: number) => -((Math.PI * 2 * ds) / PITCH + phaseAt(t));
 function strandJS(ds: number, strand: number, t: number) {
   const f = W.H.at(W.sCH + ds);
@@ -155,11 +196,12 @@ function strandJS(ds: number, strand: number, t: number) {
 /** portrait: widen the lens so the horizontal coverage holds */
 const pf = (cin: { portrait: boolean }, fov: number, k = 1.55) => (cin.portrait ? (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * k) * 180) / Math.PI : fov);
 
-const PAIR = ['C', 'A', 'T', 'T', 'C', 'A'];
-const COMP = ['G', 'T', 'A', 'A', 'G', 'T'];
+/** the six letters that lift off the paper, and their complements (copy.ts V2.basePairs) */
+const PAIR = [...V2.basePairs.top];
+const COMP = [...V2.basePairs.bottom];
 
 const section: CinemaSection = {
-  samples: 12,
+  samples: SAMPLES,
   async setup(ctx) {
     const atlas = await glyphAtlas('ACGT0123456789.-', { weight: 500, scale: 0.86 });
     const R = new BakedCurve(ribbonPoints(), 4096, { hint: ribbonHint });
@@ -204,16 +246,16 @@ const section: CinemaSection = {
     W.atmo.update(t);
     W.dust.update(t);
     const [L0, L1, L2, L3, L4, L5, L6, L7] = [0, 1, 2, 3, 4, 5, 6, 7];
-    const tB = TT.letters[0] - 0.06; // cut to the CATTCA close-up
-    const tC = wt(L2, 1, 84.38); // "will": the ribbon twists into the helix
-    const tBaby = wt(L2, 3, 84.72);
-    const tKind = wt(L3, 2, 85.42);
-    const tWrong = wt(L3, 6, 86.36);
+    const tB = TT.letters[0] - CUT_B_LEAD; // cut to the CATTCA close-up
+    const tC = wt(L2, 1, FB.will); // "will": the ribbon twists into the helix
+    const tBaby = wt(L2, 3, FB.baby);
+    const tKind = wt(L3, 2, FB.kind);
+    const tWrong = wt(L3, 6, FB.wrong);
     const tD = TT.db[4]; // downbeat before "Read it for a hundred years"
-    const tStill = wt(L5, 0, 88.2);
-    const tEnd = wt(L5, 5, 89.44);
-    const tE = wt(L6, 0, 89.88);
-    const tF = wt(L7, 0, 91.98);
+    const tStill = wt(L5, 0, FB.still);
+    const tEnd = wt(L5, 5, FB.end);
+    const tE = wt(L6, 0, FB.you);
+    const tF = wt(L7, 0, FB.doesnt);
     const tFace = TT.db[5];
     const tNext = TT.next;
     const A2 = t >= TT.db[1] && t < tB;
@@ -348,10 +390,10 @@ const section: CinemaSection = {
       au.uTop.value.setRGB(0.0022, 0.003, 0.0048);
       au.uMurk.value = 0.35;
     }
-    G.bloom = 0.3;
-    G.exposure = 1.0;
-    G.vignette = 0.45;
-    G.grain = 0.07;
+    G.bloom = GRADE.bloom;
+    G.exposure = GRADE.exposure;
+    G.vignette = GRADE.vignette;
+    G.grain = GRADE.grain;
 
     // ---- camera ----
     let cam: THREE.Vector3;
@@ -464,8 +506,8 @@ const section: CinemaSection = {
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
-    const tB = TT.letters[0] - 0.06;
-    const tC = wt(2, 1, 84.38);
+    const tB = TT.letters[0] - CUT_B_LEAD;
+    const tC = wt(2, 1, FB.will);
     const tD = TT.db[4];
     const pulse = 0.35 * ctx.clock.audio.kickP(t, 0.12);
     // the printout: dark ink on the bone paper
@@ -486,29 +528,29 @@ const section: CinemaSection = {
     frameMarks(c, Wd, Hd, 0.7);
     const P = cin.portrait;
     const mx = P ? 48 : 64;
-    const tB = TT.letters[0] - 0.06;
-    const tC = wt(2, 1, 84.38);
+    const tB = TT.letters[0] - CUT_B_LEAD;
+    const tC = wt(2, 1, FB.will);
     const tD = TT.db[4];
-    const tE = wt(6, 0, 89.88);
-    const tF = wt(7, 0, 91.98);
-    const tWrong = wt(3, 6, 86.36);
+    const tE = wt(6, 0, FB.you);
+    const tF = wt(7, 0, FB.doesnt);
+    const tWrong = wt(3, 6, FB.wrong);
     // top-left: the document
     const a0 = seg(t, TT.t0 + 0.15, TT.t0 + 0.5);
     if (t < tB) {
-      chip(c, mx, 76, 'SEQUENCE', a0, HUD.bone);
-      label(c, mx + 102, 80, 'H. SAPIENS · GRCh38 · CHR 7', a0, HUD.dim, 12);
-      label(c, mx, 106, `SHEET ${commas(1 + Math.floor((83 - Math.min(t, 83)) * 8.5) + 20417)} / 454,545`, a0 * 0.8, HUD.faint, 11);
+      chip(c, mx, 76, V2.sequence.chip, a0, HUD.bone);
+      label(c, mx + 102, 80, V2.sequence.source, a0, HUD.dim, 12);
+      label(c, mx, 106, V2.sequence.sheet(commas(1 + Math.floor((83 - Math.min(t, 83)) * 8.5) + 20417)), a0 * 0.8, HUD.faint, 11);
     }
     // "Three billion letters long": the count
-    const tThree = wt(1, 0, 81.44);
-    const tLong = wt(1, 3, 82.64);
+    const tThree = wt(1, 0, FB.three);
+    const tLong = wt(1, 3, FB.long);
     if (t > tThree - 0.1 && t < tB + 0.1) {
       const u = seg(t, tThree, tLong);
       const a = seg(t, tThree - 0.1, tThree + 0.1) * (1 - seg(t, tB - 0.05, tB + 0.05));
-      const n = 3e9 * easeOutExpo(u);
+      const n = V2.genomeLetters * easeOutExpo(u);
       // top-left, clear of the read-along lyrics
       const x = mx, y = P ? 250 : 236;
-      label(c, x, y - 64, 'LETTERS', a, HUD.dim, 13, 500, 'left', 3);
+      label(c, x, y - 64, V2.count.label, a, HUD.dim, 13, 500, 'left', 3);
       c.save();
       c.globalAlpha = a;
       c.font = `300 ${P ? 64 : 76}px "Martian Mono"`;
@@ -516,52 +558,52 @@ const section: CinemaSection = {
       c.fillText(rolling(n, t, u < 1), x - 4, y);
       c.restore();
       line(c, x, y + 22, x + (P ? 560 : 720) * clamp01(u), y + 22, a, HUD.blue, 2);
-      label(c, x, y + 48, 'ONE BOOK · NO INDEX · NO MANUAL', a * 0.8, HUD.faint, 11, 400, 'left', 2);
+      label(c, x, y + 48, V2.count.note, a * 0.8, HUD.faint, 11, 400, 'left', 2);
     }
     // B: the pairs, labelled
     if (t >= tB && t < tC + 0.3) {
       const a = seg(t, tB, tB + 0.2) * (1 - seg(t, tC, tC + 0.3));
-      label(c, mx, 76, 'BASE PAIRING', a, HUD.blue, 13, 500, 'left', 2);
+      label(c, mx, 76, V2.basePairs.label, a, HUD.blue, 13, 500, 'left', 2);
       const k = TT.letters.filter((x) => t >= x).length;
-      label(c, mx, 100, `${'CATTCA'.slice(0, k).split('').join(' ')}`, a, HUD.bone, 20, 500);
-      label(c, mx, 126, `${'GTAAGT'.slice(0, Math.max(0, TT.letters.filter((x) => t >= x + 0.09).length)).split('').join(' ')}`, a * 0.7, HUD.dim, 20, 500);
+      label(c, mx, 100, `${V2.basePairs.top.slice(0, k).split('').join(' ')}`, a, HUD.bone, 20, 500);
+      label(c, mx, 126, `${V2.basePairs.bottom.slice(0, Math.max(0, TT.letters.filter((x) => t >= x + 0.09).length)).split('').join(' ')}`, a * 0.7, HUD.dim, 20, 500);
     }
     // C: the prediction that can't be made
-    const tBaby = wt(2, 3, 84.72);
+    const tBaby = wt(2, 3, FB.baby);
     if (t > tBaby && t < tD) {
       const a = seg(t, tBaby, tBaby + 0.3) * (1 - seg(t, tD - 0.25, tD));
       const head = cin.project(W.child.world({ x: 0, y: 1.4, z: 0.3 }));
       const rx = P ? Wd - 330 : Math.min(Wd - 360, head.x + 260);
       const ry = P ? 190 : Math.max(120, head.y - 120);
-      label(c, rx, ry, 'PHENOTYPE PREDICTION', a, HUD.dim, 12, 500, 'left', 2);
+      label(c, rx, ry, V2.phenotype.label, a, HUD.dim, 12, 500, 'left', 2);
       const flick = Math.floor(t * 14) % 7;
       const kind = 0.5 + (flick - 3) * 0.004;
       const wrongP = t > tWrong ? 1 : 0;
-      label(c, rx, ry + 30, `KIND   ${kind.toFixed(3)}`, a, HUD.bone, 16, 400);
-      label(c, rx, ry + 56, `WRONG  ${(1 - kind).toFixed(3)}`, a, wrongP ? HUD.red : HUD.bone, 16, 400);
-      label(c, rx, ry + 84, 'CONFIDENCE  NONE', a * 0.8, HUD.faint, 11, 400, 'left', 1);
-      if (t > tWrong) chip(c, rx, ry + 116, 'UNREADABLE', a * (1 - seg(t, tWrong + 0.6, tWrong + 0.9)) * (Math.floor(t * 20) % 2 ? 1 : 0.6), HUD.red, '#05070b');
+      label(c, rx, ry + 30, V2.phenotype.kind(kind.toFixed(3)), a, HUD.bone, 16, 400);
+      label(c, rx, ry + 56, V2.phenotype.wrong((1 - kind).toFixed(3)), a, wrongP ? HUD.red : HUD.bone, 16, 400);
+      label(c, rx, ry + 84, V2.phenotype.confidence, a * 0.8, HUD.faint, 11, 400, 'left', 1);
+      if (t > tWrong) chip(c, rx, ry + 116, V2.phenotype.verdict, a * (1 - seg(t, tWrong + 0.6, tWrong + 0.9)) * (Math.floor(t * 20) % 2 ? 1 : 0.6), HUD.red, '#05070b');
       const p = cin.project(W.child.world({ x: 0, y: 0.3, z: 0.3 }));
       if (!P) bracket(c, p.x - 260, p.y - 330, 520, 640, a * 0.6, HUD.faint);
     }
     // D: reading it
-    const tRead = wt(4, 0, 86.86);
-    const tYears = wt(4, 5, 87.82);
-    const tStill = wt(5, 0, 88.2);
+    const tRead = wt(4, 0, FB.read);
+    const tYears = wt(4, 5, FB.years);
+    const tStill = wt(5, 0, FB.still);
     if (t > tD && t < tE) {
       const a = seg(t, tD, tD + 0.2) * (1 - seg(t, TT.db[5] + 0.25, TT.db[5] + 0.6));
       const yr = 1 + Math.floor(99 * easeInOutCubic(seg(t, tRead, tYears + 0.9)));
       const x = mx, y = P ? 250 : 196;
-      label(c, x, y - 70, 'READING', a, HUD.dim, 13, 500, 'left', 3);
+      label(c, x, y - 70, V2.reading.label, a, HUD.dim, 13, 500, 'left', 3);
       c.save();
       c.globalAlpha = a;
       c.font = `300 ${P ? 70 : 84}px "Martian Mono"`;
       c.fillStyle = HUD.bone;
-      c.fillText(`YEAR ${String(yr).padStart(3, '0')}`, x - 4, y);
+      c.fillText(V2.reading.year(String(yr).padStart(3, '0')), x - 4, y);
       c.restore();
-      const read = 3e9 * easeInOutCubic(seg(t, tRead, tYears + 0.9));
-      label(c, x, y + 36, `LETTERS READ  ${commas(read)}`, a, HUD.dim, 13);
-      label(c, x, y + 60, `UNDERSTOOD    ${t > tStill ? '0.00' : '0.00'} %`, a, t > tStill ? HUD.red : HUD.dim, 13);
+      const read = V2.genomeLetters * easeInOutCubic(seg(t, tRead, tYears + 0.9));
+      label(c, x, y + 36, V2.reading.lettersRead(commas(read)), a, HUD.dim, 13);
+      label(c, x, y + 60, V2.reading.understood(V2.reading.understoodValue), a, t > tStill ? HUD.red : HUD.dim, 13);
     }
     // E: every number, tracked
     if (t > tE && t < tF + 0.4) {
@@ -575,7 +617,7 @@ const section: CinemaSection = {
         const v = W.numStrs[(i * 17 + 5) % W.numStrs.length];
         const lx = s.x + (i % 2 ? -160 : 160);
         const ly = s.y - 70 - i * 16;
-        callout(c, s.x, s.y, 14, lx, ly, `w[${3 + i},${118 + i * 51},${204 - i * 37}]`, `= ${v}  · visible`, clamp01(a - i * 0.15), HUD.blue);
+        callout(c, s.x, s.y, 14, lx, ly, V2.cells.index(3 + i, 118 + i * 51, 204 - i * 37), V2.cells.value(v), clamp01(a - i * 0.15), HUD.blue);
       });
     }
     // F: the verdict
@@ -585,21 +627,21 @@ const section: CinemaSection = {
       const al: CanvasTextAlign = P ? 'center' : 'left';
       const cx = P ? Wd / 2 : mx;
       const y = P ? 290 : 196;
-      label(c, cx, y - 64, 'PARAMETERS VISIBLE   100.000 %', a, HUD.dim, 14, 400, al, 2);
+      label(c, cx, y - 64, V2.verdict.visible, a, HUD.dim, 14, 400, al, 2);
       c.save();
       c.globalAlpha = a;
       c.textAlign = al;
       c.font = `300 ${P ? 58 : 72}px "Martian Mono"`;
       c.fillStyle = HUD.bone;
-      c.fillText('UNDERSTOOD  0.000%', cx, y);
+      c.fillText(V2.verdict.understood, cx, y);
       c.restore();
       line(c, P ? cx - 300 : cx, y + 26, P ? cx + 300 : cx + 640, y + 26, a * 0.6, HUD.faint, 1);
-      label(c, cx, y + 54, `CELLS  ${commas(3e9 * Math.min(1, seg(t, tF, TT.t1) * 1.4))}`, a * 0.8, HUD.faint, 12, 400, al, 2);
+      label(c, cx, y + 54, V2.verdict.cells(commas(V2.genomeLetters * Math.min(1, seg(t, tF, TT.t1) * 1.4))), a * 0.8, HUD.faint, 12, 400, al, 2);
     }
     mono(c, 11);
     c.fillStyle = HUD.faint;
     const f = Math.floor(t * 30);
-    c.fillText(`SEQ 03 / V2 · TC ${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}:${String(f % 30).padStart(2, '0')}`, Wd - (P ? 240 : 260), Hd - 50);
+    c.fillText(V2.timecode(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}:${String(f % 30).padStart(2, '0')}`), Wd - (P ? 240 : 260), Hd - 50);
   },
 };
 export default section;
