@@ -92,6 +92,93 @@ export const MINK = {
   input: 'Say something nice…',
 };
 
+// ============================================================== PROPS (builder C's heroes: capsule machine, prizes, KNOW/CARE)
+/**
+ * Words printed on builder C's heroes (heroes/ic-gacha.ts, ic-props.ts). Used
+ * in v2 and pre, and by builder A's ch2 freezer doors (the same props).
+ * Generic: no brands. SETUP (drawn into textures at load: reload to see edits).
+ * src: brief (sucralose = "fake sugar"; "zero calories" is the everyday shorthand).
+ */
+export const PROPS = {
+  /** EVOLUTION's capsule machine (v2 shots A–C): the brand, the one dial and its target arc */
+  gacha: { brand: 'EVOLUTION', job: 'ONE JOB', jobSub: 'PASS THE GENES ALONG', on: 'ON TARGET', off: 'OFF TARGET' },
+  /** the sweetener packet (v2 shot D, pre shot P1, ch2's door): front, and the fine print on the back */
+  packet: { word: 'SWEET', kcal: '0 kcal', sub: 'FAKE SUGAR · SWEETENER', back: ['SWEET TASTE', 'EVOLVED TO FIND: ENERGY', 'THIS PACKET: 0 kcal'] },
+  /** the pill pack's day row and its little title (v2 shots G–H, ch2's door) */
+  pill: { days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], title: '28 DAYS' },
+};
+
+// ============================================================== V2 · Evolution's capsule machine (builder C)
+/**
+ * VERSE 2 · 47.54–70.35 (sections/v2.ts and its v2-* helpers). The glossy
+ * toy-store showroom: EVOLUTION's capsule machine has ONE job (pass the genes
+ * along), and every capsule it drops is a prize nobody aimed for. Each prize
+ * gets builder A's shelf tag (TRAINED FOR → GOT); by "see?" the tags hang in a
+ * row on one rail: the diagram.
+ * src: book Ch. 4 (Trapaucius: "trained for the sole target of propagating
+ * their genes"; tastebuds hooked to reward; sucralose; capsaicin "evolved to be
+ * painful for mammals"; the peacock "huge, heavy, visible … harder to flee";
+ * Klurl's contraception); brief › Line by line (the tiger is the lyric's).
+ */
+export const V2 = {
+  /** the top-left slate, the whole verse (HUD) */
+  chapter: 'VERSE 2 · EVOLUTION’S CAPSULE MACHINE',
+  /** shot A (47.54–51.40), from "Evolution" to the cut: the explainer chip (HUD) · src: book (evolution "trains" by keeping what makes more copies) */
+  machine: { tag: 'EVOLUTION', lines: ['THE BLIND “TRAINING” THAT MADE EVERY LIVING THING'] },
+  /** shot B (51.40–53.88): the marquee sign the tastebuds are wired to (SETUP 3D letters) */
+  want: 'WANT',
+  /** shot B, from "tastebuds" (51.96): callouts on the tongue and the sign (HUD) · src: book ("tastebuds that are hooked up to their reward centers") */
+  buds: { label: 'TASTEBUDS', sub: 'built to find energy (sugar, fat)' },
+  wanting: { label: 'WIRED TO: WANTING', sub: 'taste it → want more' },
+  /** shot C (53.88–55.14), on "wrong" (54.76): the chip under the needle (HUD) · src: brief ("wrong" from evolution's point of view, not ours) */
+  wrong: { tag: 'WENT WRONG', lines: ['FOR EVOLUTION’S ONE JOB', '(NOT FOR US: WE LOVE IT)'] },
+  /** the prize tags (builder A's ShelfTag faces; SETUP print). Each lands with its prize, then joins the rail. */
+  tags: {
+    /** shot B (51.40–53.88), lands on "wanting" · src: book (tastebuds that point toward "berries, nuts, and roasted elk" in the ancestral world) */
+    tongue: { header: 'THE MACHINERY', rows: [{ label: 'To find:', value: 'Energy' }, { label: 'Built:', value: 'Tastebuds → want' }], foot: 'WORKED FINE FOR CAVEMEN', code: '0 05 0051 0000' },
+    /** shot D (55.14–57.50), lands on "zero" · src: book (sucralose: sweet, but no chemical energy) */
+    sugar: { header: 'PRIZE · FAKE SUGAR', rows: [{ label: 'Trained for:', value: 'Energy' }, { label: 'Got:', value: 'Fake sugar (0 cal)' }], foot: 'SWEET · ZERO ENERGY', code: '0 05 0055 0001' },
+    /** shot E (57.50–59.16), lands on "burn" · src: book (capsaicin, "evolved to be painful for mammals to eat") */
+    chili: { header: 'PRIZE · HOT PEPPERS', rows: [{ label: 'Trained for:', value: 'Energy' }, { label: 'Got:', value: 'Pain, on purpose' }], foot: 'PLANTS MADE IT TO HURT US', code: '0 05 0057 0002' },
+    /** shot F (59.16–63.12), lands on "big" · src: book (a prey animal's "huge, heavy, visible" tail; sexual selection) */
+    peacock: { header: 'PRIZE · A PEACOCK’S TAIL', rows: [{ label: 'Trained for:', value: 'Genes' }, { label: 'Got:', value: 'Predator bait' }], foot: 'HUGE · HEAVY · HARD TO FLEE', code: '0 05 0059 0003' },
+    /** shots G–H (63.12–70.35), lands on "babies" (BABIES) and fills GOT on "skip" · src: book (Klurl predicts contraception; "one minor complication") */
+    pill: { header: 'PRIZE · THE PILL', rows: [{ label: 'Trained for:', value: 'Babies' }, { label: 'Got:', value: 'The pill' }], foot: 'THE FUN, NONE OF THE BABIES', code: '0 05 0063 0004' },
+  },
+  /** shot F, from "peacock" (59.26) and "tiger" (61.34): callouts (HUD) · src: book (the peacock "is a prey animal"; endnote 1) */
+  prey: { label: 'A PREY ANIMAL', sub: 'should be hard to spot' },
+  fan: { label: 'ITS TAIL', sub: 'huge · heavy · bright · why? peahens pick it' },
+  /** shots G–H: the door's sign (SETUP print on the sign) */
+  door: { sign: 'NO DELIVERIES', sub: 'THANK YOU, STORK' },
+  /** shot H, from "see?" (69.58): the rail's header (SETUP) and the chip over the row (HUD) */
+  rail: { title: 'EVOLUTION’S PRIZES', sub: 'TRAINED FOR → GOT · PREDICTED BY: NOBODY' },
+};
+
+// ============================================================== PRE · Read the label (builder C)
+/**
+ * PRE-CHORUS · 70.35–77.94 (sections/pre.ts and its pre-* helpers). A soft
+ * kitchen macro: the sweetener's fine print says what sweet was FOR; builder
+ * C's KNOW/CARE clipboard ticks KNOW and crosses CARE; it pours anyway. Then
+ * two cones lean together under a tag that says what love was "for"; KNOW
+ * ticks, CARE crosses, and they flip the tag over and keep leaning.
+ * src: book (Klurl: "They would know, but would they care?"; "a human who
+ * knows that sucralose isn't what sweet tastes evolved for, but who likes the
+ * sweet taste nevertheless"); brief (the lyric's "love" is gentler than the
+ * book's sex: never imply love is fake).
+ */
+export const PRE = {
+  /** the top-left slate (HUD) */
+  chapter: 'PRE-CHORUS · READ THE LABEL',
+  /** P1 (70.35–74.20): the KNOW/CARE card (SETUP), KNOW ticks on "know", CARE crosses on "care" */
+  card1: { title: 'OUR CHECKLIST', know: 'KNOW', care: 'CARE', knowNote: 'what sweet was for', careNote: 'about what sweet was for' },
+  /** P2 (74.20–77.94): the same card, re-titled (live) */
+  card2: { title: 'OUR CHECKLIST', know: 'KNOW', care: 'CARE', knowNote: 'what love was for', careNote: 'about what love was for' },
+  /** P1, on "sweet" and "for": the fine print's lines light in turn (the packet's back, PROPS.packet.back) */
+  /** P2: the tiny tag on the two cones (builder A's ShelfTag; SETUP); flipped over on the second "care" */
+  coneTag: { header: 'THE TWO OF US', rows: [{ label: 'Evolved for:', value: 'Babies' }], foot: 'SAYS NATURE', code: '0 05 0074 0005' },
+  coneTagBack: { header: 'THE TWO OF US', rows: [{ label: 'Still:', value: '♥' }], foot: '', code: '0 05 0076 0006' },
+};
+
 // ============================================================== V3 · Mink's verse (builder D)
 /**
  * VERSE 3 · 94.34–113.68 · "Meet Mink" (sections/v3.ts and its v3-* helpers).
