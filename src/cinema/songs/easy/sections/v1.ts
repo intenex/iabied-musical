@@ -9,11 +9,23 @@ import { v1Times, type V1Times } from './v1-time.ts';
 import { poseIce, hudDrop, hudMelt, hudThermFrame } from './v1-ice.ts';
 import { LotterySet, poseLottery, hudLottery, plate } from './v1-lottery.ts';
 import { Molecules, heroPath, predictions, poseMolecules, hudMolecules, type HeroPath, type Prediction } from './v1-molecules.ts';
+import { V1 } from '../copy.ts';
 
 /**
  * VERSE 1 (16.30-32.41): Plate I, the ice cube; Plate II, the ticket.
  * Storyboard: docs/storyboard-01.md. Book: the Introduction's two easy calls.
+ *
+ * Shots (each starts on a downbeat of the verse, T.db[k]): A the drop
+ * (v1-ice.ts), B the molecules (v1-molecules.ts), D the time-lapse melt
+ * (v1-ice.ts), E-H the ticket, the drum and the stamp (v1-lottery.ts).
+ * Word times: v1-time.ts. Words on screen: copy.ts (V1). Edit map: ../EDIT.md.
  */
+
+/** the base grade (shots add to it below) */
+const GRADE = { bloom: 0.32, bloomRadius: 0.85, halation: 0.3, vignette: 0.4, grain: 0.06, contrast: 1.06 };
+/** shot A opens on the intro's white flap: this much flash, gone over FLASH_OUT seconds */
+const CUT_FLASH = 0.35;
+const FLASH_OUT = 0.25;
 
 interface World {
   atmo: Atmosphere;
@@ -62,17 +74,17 @@ const section: CinemaSection = {
     W.mol.swarm.visible = W.mol.hero.visible = s === 'B';
     W.lot.group.visible = s === 'E' || s === 'F' || s === 'G' || s === 'H';
     const G = cin.grade;
-    G.bloom = 0.32;
-    G.bloomRadius = 0.85;
-    G.halation = 0.3;
-    G.vignette = 0.4;
-    G.grain = 0.06;
-    G.contrast = 1.06;
+    G.bloom = GRADE.bloom;
+    G.bloomRadius = GRADE.bloomRadius;
+    G.halation = GRADE.halation;
+    G.vignette = GRADE.vignette;
+    G.grain = GRADE.grain;
+    G.contrast = GRADE.contrast;
     if (s === 'A' || s === 'D') {
       poseIce(ctx, sub, W.ice, T, s);
       if (s === 'A') {
         // the cut from the intro's white flap: land on white, then breathe out
-        G.flash = 0.35 * (1 - seg(t, T.t0, T.t0 + 0.25));
+        G.flash = CUT_FLASH * (1 - seg(t, T.t0, T.t0 + FLASH_OUT));
         G.exposure = 1.0;
       }
     } else if (s === 'B') {
@@ -98,7 +110,7 @@ const section: CinemaSection = {
     }
     if (s === 'B') hudMolecules(ctx, t, W.H, W.preds, T);
     if (s === 'E' || s === 'F' || s === 'G' || s === 'H') hudLottery(ctx, t, W.lot, T, s);
-    if (s === 'A') plate(ctx.cin.hud, 64, ctx.cin.portrait ? 120 : 76, 'PLATE I', 'THE ICE CUBE', seg(t, T.t0 + 0.25, T.t0 + 0.5) * (1 - seg(t, T.water - 0.2, T.water)));
+    if (s === 'A') plate(ctx.cin.hud, 64, ctx.cin.portrait ? 120 : 76, V1.plateI.num, V1.plateI.title, seg(t, T.t0 + 0.25, T.t0 + 0.5) * (1 - seg(t, T.water - 0.2, T.water)));
   },
 
   lyrics(ctx, t): LyricLook {

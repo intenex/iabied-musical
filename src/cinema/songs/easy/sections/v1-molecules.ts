@@ -8,6 +8,7 @@ import { HUD, mono } from '../../../hud.ts';
 import { verdict } from '../../../kit/verdict.ts';
 import type { V1Times } from './v1-time.ts';
 import { pf } from './v1-ice.ts';
+import { SHARED, V1 } from '../copy.ts';
 
 /**
  * EVERY MOLECULE'S A STORM: thousands of engraved water molecules (the
@@ -21,6 +22,8 @@ import { pf } from './v1-ice.ts';
  * out from it; at each of its real collisions it turns somewhere none of
  * them guessed, and a batch of predictions fails (red), until the last dies
  * on "goes": HARD CALL, PATH: UNKNOWABLE.
+ *
+ * Words and the molecule count: copy.ts (V1). Edit map: ../EDIT.md.
  */
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -398,28 +401,31 @@ export function hudMolecules(ctx: SectionCtx, t: number, H: HeroPath, preds: Pre
   c.globalAlpha = a0;
   mono(c, 12, 500);
   c.fillStyle = HUD.dim;
-  const zs = zoom >= 1e8 ? '100,000,000' : Math.floor(zoom).toLocaleString('en-US');
-  c.fillText(`ZOOM ×${zs}`, mx, P ? 150 : 72);
+  const Z = V1.zoom;
+  const zs = zoom >= 1e8 ? Z.max : Math.floor(zoom).toLocaleString('en-US');
+  c.fillText(`${Z.prefix}${zs}`, mx, P ? 150 : 72);
   c.fillStyle = HUD.faint;
-  c.fillText(`FIELD ${zoom >= 1e8 ? '3 nm' : (3e8 / zoom >= 1e7 ? (3e8 / zoom / 1e7).toFixed(1) + ' cm' : 3e8 / zoom >= 1e4 ? (3e8 / zoom / 1e4).toFixed(1) + ' µm' : (3e8 / zoom / 1e1).toFixed(0) + ' nm')}`, mx, P ? 170 : 92);
+  c.fillText(`${Z.field}${zoom >= 1e8 ? Z.fieldMax : (3e8 / zoom >= 1e7 ? (3e8 / zoom / 1e7).toFixed(1) + Z.cm : 3e8 / zoom >= 1e4 ? (3e8 / zoom / 1e4).toFixed(1) + Z.um : (3e8 / zoom / 1e1).toFixed(0) + Z.nm)}`, mx, P ? 170 : 92);
   // the count
   const cnt = seg(t, T.every - 0.1, T.molecules + 0.4);
   if (cnt > 0) {
     c.globalAlpha = a0 * seg(t, T.every - 0.1, T.every + 0.15);
     mono(c, 13, 500);
     c.fillStyle = HUD.blue;
-    c.fillText('H₂O MOLECULES IN THE CUBE', mx, P ? 222 : 150);
+    c.fillText(V1.count.label, mx, P ? 222 : 150);
     c.font = `300 ${P ? 58 : 66}px "Martian Mono"`;
     c.fillStyle = HUD.bone;
-    const mant = cnt < 1 ? (1 + 2.3 * easeOutExpo(cnt)).toFixed(1) : '3.3';
-    c.fillText(`≈ ${mant} × 10`, mx - 3, P ? 286 : 214);
-    const w = c.measureText(`≈ ${mant} × 10`).width;
+    // counts up from 1 × 10^3 to the fact (V1.facts)
+    const M0 = V1.facts.moleculeMantissa;
+    const mant = cnt < 1 ? (1 + (M0 - 1) * easeOutExpo(cnt)).toFixed(1) : M0.toFixed(1);
+    c.fillText(V1.count.value(mant), mx - 3, P ? 286 : 214);
+    const w = c.measureText(V1.count.value(mant)).width;
     c.font = `300 ${P ? 30 : 34}px "Martian Mono"`;
-    const ex = Math.floor(lerp(3, 23, easeOutExpo(cnt)));
+    const ex = Math.floor(lerp(3, V1.facts.moleculeExponent, easeOutExpo(cnt)));
     c.fillText(`${ex}`, mx + w + 4, P ? 256 : 182);
     mono(c, 11, 400);
     c.fillStyle = HUD.faint;
-    c.fillText('THERMAL MOTION · 80 °C · ~10¹³ COLLISIONS EACH, EVERY SECOND', mx, P ? 314 : 244);
+    c.fillText(V1.count.sub, mx, P ? 314 : 244);
   }
   // the gust label
   const gl = hit(t, T.storm, 0.5) * a0;
@@ -427,7 +433,7 @@ export function hudMolecules(ctx: SectionCtx, t: number, H: HeroPath, preds: Pre
     c.globalAlpha = gl;
     mono(c, 13, 500);
     c.fillStyle = HUD.bone;
-    c.fillText('STORM', mx, P ? 350 : 280);
+    c.fillText(V1.storm, mx, P ? 350 : 280);
   }
   c.restore();
 
@@ -529,7 +535,7 @@ export function hudMolecules(ctx: SectionCtx, t: number, H: HeroPath, preds: Pre
     c.lineTo(lx, ly);
     c.stroke();
     mono(c, 14, 500);
-    const lab = 'H₂O #4,812,337';
+    const lab = V1.lock.label;
     const tw = c.measureText(lab).width;
     c.fillStyle = HUD.blue;
     c.fillRect(lx, ly - 14, tw + 16, 21);
@@ -537,13 +543,13 @@ export function hudMolecules(ctx: SectionCtx, t: number, H: HeroPath, preds: Pre
     c.fillText(lab, lx + 8, ly + 2);
     mono(c, 11, 400);
     c.fillStyle = HUD.dim;
-    c.fillText(`PREDICTED PATHS  40`, lx, ly + 24);
+    c.fillText(V1.lock.predicted(String(preds.length)), lx, ly + 24);
     c.fillStyle = failed ? HUD.red : HUD.dim;
-    c.fillText(`FAILED           ${String(failed).padStart(2, '0')} / 40`, lx, ly + 40);
+    c.fillText(V1.lock.failed(String(failed).padStart(2, '0'), String(preds.length)), lx, ly + 40);
     c.restore();
     // the verdict on "goes"
     const vx = P ? cin.W / 2 : cin.W - 74;
     const vy = P ? cin.H * 0.2 : cin.H * 0.2;
-    verdict(cin, vx, vy, 'hard', t, T.goes, { sub: 'PATH: UNKNOWABLE', align: P ? 'center' : 'right', scale: P ? 1.3 : 1.25, out: T.db[3] - 0.12 });
+    verdict(cin, vx, vy, 'hard', t, T.goes, { label: SHARED.chip.hard, sub: V1.pathChip, align: P ? 'center' : 'right', scale: P ? 1.3 : 1.25, out: T.db[3] - 0.12 });
   }
 }

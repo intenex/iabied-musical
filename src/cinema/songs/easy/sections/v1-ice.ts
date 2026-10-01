@@ -4,6 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import { IceScene, cubeDepthBelow, splashDrops, riseBubbles, NBUB, GLASS } from '../../../heroes/ice.ts';
 import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, hit, clamp01, path } from '../../../kit/anim.ts';
 import type { V1Times } from './v1-time.ts';
+import { SHARED, V1 } from '../copy.ts';
 
 /**
  * PLATE I: the ice cube in a tumbler of steaming water. Two shots share the
@@ -15,6 +16,8 @@ import type { V1Times } from './v1-time.ts';
  *   D  the time-lapse: from under the water up through the surface to a
  *      three-quarter view; the cube shrinks, rounds and vanishes while the
  *      thermal view shows its cold plume mixing into one even glow.
+ *
+ * Words and the temperatures: copy.ts (V1). Edit map: ../EDIT.md.
  */
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -25,6 +28,9 @@ const Q0 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.42, 0.7, 0.18))
 const IMP_XZ = new THREE.Vector2(-0.15, 0.1);
 const FALL_V = 2.3; // cm per second of screen time (extreme slow motion)
 const Y_EQ = -0.88; // floating: a sliver above the surface
+/** shot D's melt starts this long after its downbeat and is done this long after "warm" */
+const MELT_FROM = 0.2;
+const MELT_DONE_AFTER_WARM = 0.05;
 
 /** portrait: widen the lens so the horizontal coverage holds */
 export const pf = (portrait: boolean, fov: number, k = 1.5) => (portrait ? (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * k) * 180) / Math.PI : fov);
@@ -63,7 +69,7 @@ export function cube(t: number, T: V1Times): CubeState {
     y = Y_EQ + Math.exp(-z * om * tau) * (A * Math.cos(od * tau) + B * Math.sin(od * tau));
   }
   // the time-lapse melt (shot D): done by "warm"
-  const melt = smooth(seg(t, T.db[3] + 0.2, T.warm + 0.05));
+  const melt = smooth(seg(t, T.db[3] + MELT_FROM, T.warm + MELT_DONE_AFTER_WARM));
   const drift = V3(Math.sin(t * 0.7) * 0.05, 0, Math.cos(t * 0.5) * 0.05);
   const pos = V3(IMP_XZ.x, y, IMP_XZ.y).add(t > T.water ? drift.multiplyScalar(seg(t, T.water, T.water + 1)) : V3(0, 0, 0));
   return { pos, quat: q, melt };
@@ -236,18 +242,20 @@ export function hudDrop(ctx: SectionCtx, t: number, T: V1Times) {
   const cb = cube(t, T);
   const a = seg(t, T.ice, T.ice + 0.25) * (1 - seg(t, T.water - 0.1, T.water + 0.1));
   const aw = seg(t, T.cube + 0.1, T.cube + 0.35) * (1 - seg(t, T.water + 0.1, T.water + 0.3));
-  const tags: [THREE.Vector3, string, string, number, number][] = [
-    [cb.pos.clone().add(V3(1.0, -0.2, 0.6)), 'ICE', '0 °C · 10 g', a, 1],
-    [V3(-2.3, 0.05, 1.5), 'WATER', '80 °C · STEAMING', aw, -1],
+  const DT = V1.dropTags;
+  // [point, label, value, alpha, side, cold (the ice tag: blue, below its point)]
+  const tags: [THREE.Vector3, string, string, number, number, boolean][] = [
+    [cb.pos.clone().add(V3(1.0, -0.2, 0.6)), DT.ice, DT.iceValue, a, 1, true],
+    [V3(-2.3, 0.05, 1.5), DT.water, DT.waterValue, aw, -1, false],
   ];
-  for (const [p, lab, val, al, side] of tags) {
+  for (const [p, lab, val, al, side, cold] of tags) {
     if (al <= 0.01) continue;
     const s = cin.project(p);
     const lx = Math.max(64 + 170, Math.min(cin.W - 64 - 170, s.x + side * (P ? 90 : 160)));
-    const ly = lab === 'ICE' ? s.y + 30 : s.y - (P ? 70 : 60);
+    const ly = cold ? s.y + 30 : s.y - (P ? 70 : 60);
     c.save();
     c.globalAlpha = al;
-    c.strokeStyle = lab === 'ICE' ? HUD.blue : HUD.bone;
+    c.strokeStyle = cold ? HUD.blue : HUD.bone;
     c.lineWidth = 1.2;
     c.beginPath();
     c.arc(s.x, s.y, 9, 0, Math.PI * 2);
@@ -258,7 +266,7 @@ export function hudDrop(ctx: SectionCtx, t: number, T: V1Times) {
     mono(c, 14, 500);
     const tw = c.measureText(lab).width;
     const bx = side > 0 ? lx + 30 : lx - 30 - tw - 16;
-    c.fillStyle = lab === 'ICE' ? HUD.blue : HUD.bone;
+    c.fillStyle = cold ? HUD.blue : HUD.bone;
     c.fillRect(bx, ly - 13, tw + 16, 21);
     c.fillStyle = '#05070b';
     c.fillText(lab, bx + 8, ly + 3);
@@ -271,9 +279,9 @@ export function hudDrop(ctx: SectionCtx, t: number, T: V1Times) {
 
 /** temperatures over the time-lapse: the ice holds at 0 °C while it melts (latent heat), then its water joins the rest */
 export function temps(t: number, T: V1Times) {
-  const T_EQ = 74;
+  const T_EQ = V1.facts.oneTempC;
   const u = seg(t, T.db[3] + 0.1, T.warm);
-  const water = lerp(80, T_EQ, smooth(u));
+  const water = lerp(V1.facts.waterC, T_EQ, smooth(u));
   const melt = cube(t, T).melt;
   const ice = melt < 0.85 ? 0 : lerp(0, water, easeInOutCubic(seg(melt, 0.85, 1.0)));
   return { water, ice: t >= T.warm ? water : Math.min(ice, water), u, T_EQ };
@@ -333,7 +341,7 @@ export function hudThermFrame(ctx: SectionCtx, t: number, T: V1Times) {
   box(R.x0, R.y0, Math.max(R.x0 + 2 * L, sx), R.y1);
   // the label chip on the frame's top edge
   mono(c, 12, 500);
-  const lab = 'THERMAL VIEW';
+  const lab = V1.thermFrame.label;
   const tw = c.measureText(lab).width;
   c.fillStyle = thermalCss(0.85);
   c.fillRect(R.x0 + 10, R.y0 - 10, tw + 14, 20);
@@ -349,7 +357,7 @@ export function hudThermFrame(ctx: SectionCtx, t: number, T: V1Times) {
   // "real" label on the clear side
   mono(c, 11, 500);
   c.fillStyle = HUD.dim;
-  if (R.x1 - sx > 120) c.fillText('NAKED EYE', Math.min(R.x1 - 90, sx + 14), R.y0 + 4);
+  if (R.x1 - sx > 120) c.fillText(V1.thermFrame.nakedEye, Math.min(R.x1 - 90, sx + 14), R.y0 + 4);
   c.restore();
   // the scan bar: a bright vertical line with a soft glow
   for (const k of [c, g]) {
@@ -381,11 +389,11 @@ export function hudThermFrame(ctx: SectionCtx, t: number, T: V1Times) {
     c.stroke();
     mono(c, 13, 500);
     c.fillStyle = HUD.bone;
-    c.fillText(`${deg.toFixed(0)} °C`, s.x + 12, s.y - 10);
+    c.fillText(V1.thermFrame.spot(deg.toFixed(0)), s.x + 12, s.y - 10);
     c.restore();
   };
   const merged = t >= T.warm;
-  spot(V3(-0.5, -2.2, 0.4), merged ? tt.T_EQ : 4, seg(t, T.db[3] + 0.7, T.db[3] + 0.9));
+  spot(V3(-0.5, -2.2, 0.4), merged ? tt.T_EQ : V1.facts.coldSheetC, seg(t, T.db[3] + 0.7, T.db[3] + 0.9));
   spot(V3(-2.4, -4.6, 0.6), merged ? tt.T_EQ : tt.water, seg(t, T.db[3] + 0.8, T.db[3] + 1.0));
 }
 
@@ -412,12 +420,13 @@ export function hudMelt(ctx: SectionCtx, t: number, T: V1Times) {
   c.globalAlpha = a;
   mono(c, 12, 500);
   c.fillStyle = HUD.dim;
-  c.fillText('TEMPERATURE', x0, y0 - 40);
+  const GR = V1.graph;
+  c.fillText(GR.title, x0, y0 - 40);
   // the book's "ten minutes later": a time-lapse clock
-  const mins = 10 * seg(t, t0, T.warm + 0.15);
+  const mins = V1.facts.timeLapseMin * seg(t, t0, T.warm + 0.15);
   c.textAlign = 'right';
   c.fillStyle = HUD.bone;
-  c.fillText(`TIME-LAPSE  ${String(Math.floor(mins)).padStart(2, '0')}:${String(Math.floor((mins % 1) * 60)).padStart(2, '0')} MIN`, xr, y0 - 40);
+  c.fillText(GR.clock(String(Math.floor(mins)).padStart(2, '0'), String(Math.floor((mins % 1) * 60)).padStart(2, '0')), xr, y0 - 40);
   c.textAlign = 'left';
   // axes
   c.strokeStyle = HUD.faint;
@@ -430,7 +439,7 @@ export function hudMelt(ctx: SectionCtx, t: number, T: V1Times) {
   mono(c, 10, 400);
   c.fillStyle = HUD.faint;
   for (const d of [0, 20, 40, 60, 80, 100]) {
-    c.fillText(`${d}°`, x0 - 34, yOf(d) + 4);
+    c.fillText(GR.axisTick(String(d)), x0 - 34, yOf(d) + 4);
     c.fillRect(x0, yOf(d), 6, 1);
   }
   // the traces up to now, each in its thermal colour
@@ -457,9 +466,9 @@ export function hudMelt(ctx: SectionCtx, t: number, T: V1Times) {
   mono(c, 11, 500);
   if (!merged) {
     c.fillStyle = thermalCss(cur.water / 80);
-    c.fillText(`WATER ${cur.water.toFixed(0)} °C`, xOf(now) + 10, yOf(cur.water) - 8);
+    c.fillText(GR.water(cur.water.toFixed(0)), xOf(now) + 10, yOf(cur.water) - 8);
     c.fillStyle = thermalCss(cur.ice / 80);
-    c.fillText(`ICE ${cur.ice.toFixed(0)} °C${cur.ice < 0.5 ? '  (MELTING)' : ''}`, xOf(now) + 10, yOf(cur.ice) + 16);
+    c.fillText(GR.ice(cur.ice.toFixed(0)) + (cur.ice < 0.5 ? GR.melting : ''), xOf(now) + 10, yOf(cur.ice) + 16);
   }
   c.restore();
   if (merged) {
@@ -483,7 +492,7 @@ export function hudMelt(ctx: SectionCtx, t: number, T: V1Times) {
     mono(c, 12, 500);
     c.fillStyle = col;
     c.textAlign = 'right';
-    c.fillText(`ONE TEMPERATURE · ${cur.T_EQ} °C`, xr, yOf(cur.T_EQ) - 14);
+    c.fillText(GR.oneTemp(String(cur.T_EQ)), xr, yOf(cur.T_EQ) - 14);
     c.restore();
   }
   // thermal view scale: the colours in the water
@@ -492,7 +501,7 @@ export function hudMelt(ctx: SectionCtx, t: number, T: V1Times) {
   const ly = y0 + ph + 44;
   mono(c, 11, 500);
   c.fillStyle = HUD.dim;
-  c.fillText('THERMAL VIEW', x0, ly);
+  c.fillText(GR.scale, x0, ly);
   const bx = x0 + 120;
   const bw = pw - 120;
   for (let i = 0; i < 40; i++) {
@@ -501,9 +510,9 @@ export function hudMelt(ctx: SectionCtx, t: number, T: V1Times) {
   }
   mono(c, 10, 400);
   c.fillStyle = HUD.faint;
-  c.fillText('0 °C', bx, ly + 16);
+  c.fillText(GR.scaleMin, bx, ly + 16);
   c.textAlign = 'right';
-  c.fillText('80 °C', bx + bw, ly + 16);
+  c.fillText(GR.scaleMax, bx + bw, ly + 16);
   c.restore();
-  verdict(cin, P ? cin.W / 2 : xr - 10, P ? y0 - 130 : y0 - 150, 'easy', t, T.warm, { sub: 'ENDPOINT: MELTED', align: P ? 'center' : 'right', scale: P ? 1.3 : 1.25 });
+  verdict(cin, P ? cin.W / 2 : xr - 10, P ? y0 - 130 : y0 - 150, 'easy', t, T.warm, { label: SHARED.chip.easy, sub: V1.meltChip, align: P ? 'center' : 'right', scale: P ? 1.3 : 1.25 });
 }

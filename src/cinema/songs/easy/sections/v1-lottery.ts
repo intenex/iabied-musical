@@ -8,6 +8,7 @@ import { HUD, mono } from '../../../hud.ts';
 import { verdict } from '../../../kit/verdict.ts';
 import type { V1Times } from './v1-time.ts';
 import { pf } from './v1-ice.ts';
+import { SHARED, V1 } from '../copy.ts';
 
 /**
  * PLATE II: the ticket.
@@ -19,14 +20,27 @@ import { pf } from './v1-ice.ts';
  *   G  the drum: 69 balls, every one printed "?", tumbling. HARD CALL on "say".
  *   H  the ticket on the table; a rubber stamp slams WILL NOT WIN on "this".
  *      P(JACKPOT) = 1 in 292,201,338. EASY CALL.
+ *
+ * Words on screen (and on the ticket, the stamp and the balls): copy.ts (V1).
+ * Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- tuning (seconds)
+/** shot H: the stamp hits this long before "this" (0 = on the word); it drops over the last STAMP_DROP, squashes for STAMP_SQUASH, is gone STAMP_GONE after */
+const STAMP_SLAM_LEAD = 0;
+const STAMP_DROP = 0.07;
+const STAMP_SQUASH = 0.16;
+const STAMP_GONE = 0.75;
+/** shot H: the EASY CALL chip starts landing this long after the slam; the odds readout fades in over [from, to] after the slam */
+const TICKET_CHIP_AFTER = 0.02;
+const ODDS_IN: [number, number] = [0.05, 0.25];
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const DRUM_AT = V3(80, 0, 0);
 const DESK_AT = V3(-80, 0, 0);
 const SLOT = V3(0, 6.42, 0.4);
 const CURL = 21;
-export const WHIMS = ['BIRTHDAY', 'LUCKY', 'A HUNCH', 'A DREAM', 'WHY NOT'];
+export const WHIMS = V1.whims;
 
 function tableMaterial() {
   const L = defaultLights();
@@ -65,10 +79,10 @@ function tableMaterial() {
 
 export class LotterySet {
   readonly group = new THREE.Group();
-  readonly ticket = new Ticket();
+  readonly ticket = new Ticket(undefined, { ticket: V1.ticket, stamp: V1.stamp });
   readonly terminal = new Terminal();
-  readonly drum = new Drum();
-  readonly stamp = new Stamp();
+  readonly drum = new Drum(undefined, V1.ballMark);
+  readonly stamp = new Stamp(undefined, V1.stamp);
   readonly table: THREE.Mesh;
   readonly tableMat = tableMaterial();
   constructor() {
@@ -188,7 +202,7 @@ export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1
     // H: the ticket on the desk, the stamp
     tk.mesh.position.copy(DESK_AT).add(V3(0, 0.05, 0));
     tk.slot.set(0, 0, 0);
-    const slam = T.this_;
+    const slam = T.this_ - STAMP_SLAM_LEAD;
     const jolt = hit(t, slam, 0.09);
     const stampUV = new THREE.Vector2(0.5, 0.44);
     const stampRot = -0.13;
@@ -199,14 +213,14 @@ export function poseLottery(ctx: SectionCtx, sub: SubFrame, S: LotterySet, T: V1
     const p0 = DESK_AT.clone().add(V3(0.0, 0.05, (0.44 - 0.5) * TICKET.l));
     let y: number;
     if (t < T.you2) y = lerp(26, 4.6, easeOutExpo(seg(t, T.db[7], T.tell2)));
-    else if (t < slam - 0.07) y = lerp(4.6, 6.6, easeOutExpo(seg(t, T.you2, slam - 0.1)));
-    else if (t < slam) y = lerp(6.6, 0.05, Math.pow(seg(t, slam - 0.07, slam), 2));
-    else if (t < slam + 0.16) y = 0.05 - 0.08 * Math.sin(Math.PI * seg(t, slam, slam + 0.16));
-    else y = lerp(0.05, 30, Math.pow(seg(t, slam + 0.16, slam + 0.75), 1.6));
+    else if (t < slam - STAMP_DROP) y = lerp(4.6, 6.6, easeOutExpo(seg(t, T.you2, slam - 0.1)));
+    else if (t < slam) y = lerp(6.6, 0.05, Math.pow(seg(t, slam - STAMP_DROP, slam), 2));
+    else if (t < slam + STAMP_SQUASH) y = 0.05 - 0.08 * Math.sin(Math.PI * seg(t, slam, slam + STAMP_SQUASH));
+    else y = lerp(0.05, 30, Math.pow(seg(t, slam + STAMP_SQUASH, slam + STAMP_GONE), 1.6));
     above.copy(p0).add(V3(0.25 * Math.sin(t * 2.0) * (t < slam ? 1 : 0), y, 0));
     S.stamp.group.position.copy(above);
     S.stamp.group.rotation.set(0.04 * Math.sin(t * 1.7) * (t < slam - 0.1 ? 1 : 0), -stampRot, 0.05 * Math.sin(t * 2.3) * (t < slam - 0.1 ? 1 : 0));
-    const squash = t >= slam && t < slam + 0.16 ? 1 - 0.06 * Math.sin(Math.PI * seg(t, slam, slam + 0.16)) : 1;
+    const squash = t >= slam && t < slam + STAMP_SQUASH ? 1 - 0.06 * Math.sin(Math.PI * seg(t, slam, slam + STAMP_SQUASH)) : 1;
     S.stamp.group.scale.set(1, squash, 1);
     const c = DESK_AT.clone().add(V3(0, 0, -0.6));
     const u = seg(t, T.db[7], T.t1);
@@ -293,10 +307,10 @@ export function hudLottery(ctx: SectionCtx, t: number, S: LotterySet, T: V1Times
       c.globalAlpha = ma;
       mono(c, 12, 500);
       c.fillStyle = HUD.dim;
-      c.fillText('NUMBER-PICKING METHOD', mx, P ? 360 : 140);
+      c.fillText(V1.method.label, mx, P ? 360 : 140);
       mono(c, 11, 400);
       c.fillStyle = HUD.faint;
-      c.fillText('ANY · IT MAKES NO DIFFERENCE', mx, P ? 380 : 160);
+      c.fillText(V1.method.sub, mx, P ? 380 : 160);
       c.restore();
       // the wish: a star runs across the gloss
       const su = seg(t, T.wish - 0.02, T.wish + 0.5);
@@ -310,20 +324,20 @@ export function hudLottery(ctx: SectionCtx, t: number, S: LotterySet, T: V1Times
     }
     // title
     const a = seg(t, T.db[4] + 0.05, T.db[4] + 0.3) * (1 - seg(t, T.db[5] + 1.6, T.db[5] + 1.9));
-    plate(c, mx, P ? 120 : 76, 'PLATE II', 'THE TICKET', a);
+    plate(c, mx, P ? 120 : 76, V1.plateII.num, V1.plateII.title, a);
   } else if (shot === 'G') {
     const a = seg(t, T.db[6] + 0.1, T.db[6] + 0.35);
     c.save();
     c.globalAlpha = a * (1 - seg(t, T.db[7] - 0.15, T.db[7]));
     mono(c, 12, 500);
     c.fillStyle = HUD.dim;
-    c.fillText('THE DRAW', mx, P ? 150 : 76);
+    c.fillText(V1.draw.label, mx, P ? 150 : 76);
     c.font = `300 ${P ? 46 : 52}px "Martian Mono"`;
     c.fillStyle = HUD.bone;
-    c.fillText('69 BALLS', mx - 2, P ? 205 : 132);
+    c.fillText(V1.draw.big, mx - 2, P ? 205 : 132);
     mono(c, 12, 400);
     c.fillStyle = HUD.faint;
-    c.fillText('EACH ONE  ?', mx, P ? 232 : 160);
+    c.fillText(V1.draw.sub, mx, P ? 232 : 160);
     c.restore();
     // a few balls tagged "?" in the HUD as they fly
     S.drum.group.updateMatrixWorld();
@@ -346,15 +360,15 @@ export function hudLottery(ctx: SectionCtx, t: number, S: LotterySet, T: V1Times
       c.setLineDash([]);
       mono(c, 13, 500);
       c.fillStyle = 'rgba(174,185,203,0.9)';
-      const bl = `BALL #${String((i * 37) % 69 + 1).padStart(2, '0')} · ?`;
+      const bl = V1.ballTag(String((i * 37) % 69 + 1).padStart(2, '0'));
       c.fillText(bl, Math.min(s.x + 34, cin.W - 64 - c.measureText(bl).width), s.y - 18);
       c.restore();
     });
-    verdict(cin, P ? cin.W / 2 : mx + 10, P ? 330 : 240, 'hard', t, T.say, { sub: 'DRAW: UNKNOWABLE', align: P ? 'center' : 'left', scale: P ? 1.3 : 1.25, out: T.db[7] - 0.12 });
+    verdict(cin, P ? cin.W / 2 : mx + 10, P ? 330 : 240, 'hard', t, T.say, { label: SHARED.chip.hard, sub: V1.drawChip, align: P ? 'center' : 'left', scale: P ? 1.3 : 1.25, out: T.db[7] - 0.12 });
   } else {
     // H: the odds and the verdict
-    const slam = T.this_;
-    const a = seg(t, slam + 0.05, slam + 0.25);
+    const slam = T.this_ - STAMP_SLAM_LEAD;
+    const a = seg(t, slam + ODDS_IN[0], slam + ODDS_IN[1]);
     const x = P ? cin.W / 2 : mx;
     const al: CanvasTextAlign = P ? 'center' : 'left';
     c.save();
@@ -362,15 +376,15 @@ export function hudLottery(ctx: SectionCtx, t: number, S: LotterySet, T: V1Times
     c.textAlign = al;
     mono(c, 13, 500);
     c.fillStyle = HUD.dim;
-    c.fillText('P(JACKPOT)', x, P ? 160 : 92);
+    c.fillText(V1.odds.label, x, P ? 160 : 92);
     c.font = `300 ${P ? 50 : 58}px "Martian Mono"`;
     c.fillStyle = HUD.bone;
-    c.fillText('1 in 292,201,338', x - (P ? 0 : 3), P ? 220 : 156);
+    c.fillText(V1.odds.value, x - (P ? 0 : 3), P ? 220 : 156);
     mono(c, 11, 400);
     c.fillStyle = HUD.faint;
-    c.fillText('= 0.00000034 %', x, P ? 248 : 184);
+    c.fillText(V1.odds.pct, x, P ? 248 : 184);
     c.restore();
-    verdict(cin, P ? cin.W / 2 : cin.W - 74, P ? 330 : 120, 'easy', t, slam + 0.02, { sub: 'YOUR TICKET: LOSES', align: P ? 'center' : 'right', scale: P ? 1.3 : 1.25 });
+    verdict(cin, P ? cin.W / 2 : cin.W - 74, P ? 330 : 120, 'easy', t, slam + TICKET_CHIP_AFTER, { label: SHARED.chip.easy, sub: V1.ticketChip, align: P ? 'center' : 'right', scale: P ? 1.3 : 1.25 });
   }
 }
 
