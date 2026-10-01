@@ -60,6 +60,9 @@ import { buildMaskGeometry, MASK_DEFS, type MaskDef } from '../songs/andyet/sect
  *   seatDir(id)         unit vector from the centre toward the seat
  *   seatPos(id, r?)     point on the table top in front of the seat (default r = GT.edgeR):
  *                       where that god's hand, cards and seal go
+ *   homePos(id)         { pos, yaw }: a god's own spot on the table in front of its seat (on the
+ *                       wood ring, between its candles, just inside the nameplate): stand its
+ *                       piece here, rotation.y = yaw shows the piece's +z to the table centre
  *   seatSurface(id)     { pos, yaw }: the centre of the seat's sitting surface (world) and the
  *                       yaw that faces the table (a figure group at pos with rotation.y = yaw
  *                       faces the centre with its +z). Table top is 0.57 above a throne seat.
@@ -206,6 +209,10 @@ export function newChairAt(slide: number) {
   const base = at(a, SEAT_RAD.chair + (1 - e) * 6.5, GT.floorY);
   const yaw = a + Math.PI + (1 - e) * 0.6;
   return { base, pos: base.clone().setY(GT.floorY + SEAT_TOP.chair), yaw };
+}
+export function homePos(id: SeatId) {
+  const a = SEAT_ANGLE[id];
+  return { pos: at(a, 2.8, GT.topY), yaw: a + Math.PI };
 }
 export function seatSurface(id: SeatId) {
   if (id === 'new') {
@@ -545,7 +552,7 @@ function surfaceMaterial(o: {
         vec3 base = uBase;
         ${mode === 'wood'
           ? `float rr = length(vW.xz); float ang = atan(vW.x, vW.z);
-             float ring = engr(rr * uFreq + 0.6*fbm3(vW*3.0), lum, 0.04, 0.32) * 0.55;
+             float ring = engr(rr * uFreq + 0.6*fbm3(vW*3.0), lum, 0.03, 0.3) * 0.38;
              float rad = engr(ang * 36.0 / 6.2832, lum, 0.02, 0.12) * smoothstep(2.7, 2.75, rr) * 0.35;
              L = max(ring, rad); base *= 0.75 + 0.5*fbm3(vec3(rr*8.0, ang*2.0, 0.0));`
           : mode === 'floor'
@@ -563,7 +570,7 @@ function surfaceMaterial(o: {
                 : mode === 'brass'
                   ? `L = engr(length(vW.xz) * uFreq, lum, 0.05, 0.25) * 0.4;`
                   : `L = engr(vO.y * uFreq, lum, 0.02, 0.18) * 0.5;`}
-        vec3 col = base * dif * 0.9 + uLine * L * dif * 0.55;
+        vec3 col = base * dif * 1.25 + uLine * L * dif * 0.42;
         col += spec * uSpecK * (0.4 + 0.6*L) * ${mode === 'brass' ? 'vec3(1.0, 0.75, 0.42)' : 'vec3(1.0)'};
         col += uGlowCol;
         col *= uDim;
@@ -630,9 +637,9 @@ function boardMaterial(earth: THREE.Texture) {
         // ---- engraving
         // ocean: water-lining parallel to the coasts, fading offshore, over a fine hatch
         float wl = 0.0;
-        for(int k = 1; k <= 4; k++){
-          float d = sdU + float(k) * 0.016;
-          wl = max(wl, lineAA(d, 0.0016) * (1.0 - float(k)*0.18));
+        for(int k = 1; k <= 3; k++){
+          float d = sdU + float(k) * 0.011;
+          wl = max(wl, lineAA(d, 0.0009) * (1.0 - float(k)*0.26));
         }
         float hatch = engr(vW.x * 70.0 + 0.4*sin(vW.z*9.0), 0.2, 0.08, 0.2) * 0.35;
         float ocean = max(wl, hatch * smoothstep(0.02, 0.09, -sdU));
@@ -641,7 +648,7 @@ function boardMaterial(earth: THREE.Texture) {
         float lh = engr((vW.x*0.7 + vW.z*0.7) * 85.0 + relief * 6.0, 0.3 + 0.7*relief, 0.06, 0.4) * 0.5;
         float contour = engr(relief * 7.0 + fbm3(vec3(q*6.0, 1.0))*0.6, 0.6, 0.04, 0.14) * smoothstep(0.08, 0.3, relief);
         float landL = max(lh, contour);
-        float coastL = lineAA(sdU, 0.0035);
+        float coastL = lineAA(sdU, 0.0022);
         // graticule: parallels (equator, tropics, polar circles, every 30°) and meridians every 30°
         float lat = ll.y; float lon = ll.x;
         float par = 0.0;
@@ -656,7 +663,7 @@ function boardMaterial(earth: THREE.Texture) {
         float ticks = lineAA(sin(ang * 180.0) * rr / 180.0, 0.0012) * step(uR - 0.06, rr) * step(rr, uR - 0.012);
         ticks = max(ticks, lineAA(rr - (uR - 0.065), 0.0012));
         // ---- colour
-        vec3 oceanBase = vec3(0.006, 0.011, 0.026);
+        vec3 oceanBase = vec3(0.0035, 0.0065, 0.016);
         vec3 landBase = vec3(0.03, 0.026, 0.02) * (0.8 + 0.4*relief);
         vec3 base = mix(oceanBase, landBase, land);
         float lines = mix(ocean * 0.55, landL * 0.8, land);
@@ -664,12 +671,12 @@ function boardMaterial(earth: THREE.Texture) {
         float front = uReveal * 1.25;
         float rev = smoothstep(front, front - 0.18, rn);
         float edge = exp(-pow((rn - front + 0.06) / 0.05, 2.0)) * step(0.001, uReveal) * (1.0 - smoothstep(0.95, 1.0, uReveal));
-        vec3 col = base * dif * 2.0;
-        col += BONE * lines * dif * 1.3;
-        col += BONE * coastL * dif * 2.2;
-        col += GOLD * grat * dif * 1.2;
+        vec3 col = base * dif * 0.9;
+        col += BONE * lines * dif * 0.7;
+        col += BONE * coastL * dif * 1.1;
+        col += GOLD * grat * dif * 0.5;
         // inner glow: the coasts and the graticule are lit from within
-        vec3 glow = GOLD * (coastL * 0.06 + grat * 0.035 + lines * 0.006 + ticks * 0.05) + vec3(0.03, 0.06, 0.14) * 0.012 * (1.0 - land);
+        vec3 glow = GOLD * (coastL * 0.12 + grat * 0.05 + lines * 0.014 + ticks * 0.07 + land * 0.004) + vec3(0.03, 0.06, 0.14) * 0.03 * (1.0 - land) * (0.4 + 0.6*ocean);
         col = col * (0.2 + 0.8*rev) + glow * uGlow * rev + GOLD * edge * 0.12 * (0.3 + coastL*2.0 + grat);
         col += spec * 0.25 * (0.3 + 0.7*(1.0-land));
         // ---- layers
@@ -761,7 +768,7 @@ function tileMaterial() {
         float b2 = 1.0 - smoothstep(0.0, 0.008, abs(min(e.x, e.y) - 0.1));
         float border = max(b1, b2*0.7) * top;
         vec3 gold = vec3(1.0, 0.7, 0.32);
-        vec3 col = ivory * dif * 1.1;
+        vec3 col = ivory * (dif * 1.1 + uBoardGlow * 0.5);
         col = mix(col, vec3(0.05, 0.035, 0.02) * dif * 4.0, border * (1.0 - vMark));
         col += gold * border * vMark * (dif * 3.0 + 0.04);
         col += spec * 0.5;
@@ -819,7 +826,7 @@ function maskMaterial(def: MaskDef, col: THREE.Color) {
       uJawZ: { value: def.jaw.z },
       uEye: { value: new THREE.Vector4(def.eye.x, def.eye.y, def.eye.rx, def.eye.ry) },
       uEyeTilt: { value: def.eye.tilt },
-      uFreq: { value: def.freq },
+      uFreq: { value: def.freq * 1.75 },
       uGild: { value: new THREE.Color(def.gild) },
       uDim: { value: 1 },
     },
@@ -863,27 +870,37 @@ function maskMaterial(def: MaskDef, col: THREE.Color) {
         vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
         vec3 v = normalize(cameraPosition - vW);
         vec3 dif, spec; rigShade(vW, n, v, 36.0, dif, spec);
-        float lum = clamp(dot(dif, vec3(0.3, 0.5, 0.2)) * 2.2, 0.0, 1.0);
-        // carved: contour lines of the relief (bone-gold, thickening in the light)
-        float f = vH * uFreq + 0.25 * fbm3(vL * 4.0);
-        float L = engr(f, lum, 0.05, 0.42);
+        float lum = clamp(max(max(dif.r, dif.g), dif.b) * 1.5, 0.0, 1.0);
+        // banknote engraving: parallel lines bent by the relief (they ride over every
+        // feature), thickening in the light; a crossing family deepens the shadows
+        float wob = 0.012 * fbm3(vL * 3.0);
+        float f1 = (vL.y * 0.96 + vL.x * 0.28 + vH * 0.4 + wob) * uFreq;
+        float L1 = engr(f1, pow(lum, 1.3), 0.03, 0.48);
+        float f2 = (vL.y * 0.42 - vL.x * 0.9 - vH * 0.4) * uFreq * 0.85;
+        float shadowBand = smoothstep(0.22, 0.08, lum) * smoothstep(0.01, 0.05, lum);
+        float L2 = engr(f2, 0.5, 0.06, 0.3) * shadowBand;
+        float L = max(L1, L2 * 0.7);
         // pattern channel: 1 = lacquered dark inlay (stripes, plates), 2 = gilt
         float inlay = smoothstep(0.5, 0.9, vPat) * (1.0 - smoothstep(1.5, 1.9, vPat));
         float gilt = smoothstep(1.5, 1.9, vPat);
-        vec3 base = mix(vec3(0.03, 0.022, 0.016), vec3(0.006, 0.005, 0.004), inlay);
-        vec3 line = mix(uGild, uGild * 0.35, inlay);
+        vec3 base = mix(vec3(0.05, 0.036, 0.024), vec3(0.004, 0.0035, 0.003), inlay);
+        vec3 line = mix(uGild, uGild * 0.18, inlay);
         line = mix(line, vec3(1.0, 0.78, 0.42), gilt);
-        vec3 col = base * dif * 1.6 + line * L * dif * (1.1 + gilt);
-        col += spec * (0.35 + 0.65*L) * (0.6 + gilt) * vec3(1.0, 0.82, 0.55);
+        vec3 col = base * dif * 1.4 + line * L * dif * (1.3 + gilt);
+        col += spec * (0.25 + 0.75*L) * (0.5 + gilt) * vec3(1.0, 0.85, 0.6) * (1.0 - inlay*0.7);
         // heraldic rim light
         float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
-        col += uCol * rim * uLight * (0.25 + 0.75*L) * 0.5;
-        // the eyes: a light inside the god
+        col += uCol * rim * uLight * (0.15 + 0.85*L) * 0.25;
+        // the eyes: deep sockets, a pin of the god's light inside each
         float e = eyeSd(vL.xy);
-        float eye = 1.0 - smoothstep(-0.006, 0.006, e);
-        float eyeCore = exp(-max(0.0, -e) * 0.0) * eye;
-        col = mix(col, vec3(0.0), eye * 0.85);
-        col += uCol * eyeCore * uEyeGlow * (2.2 + 2.0 * smoothstep(0.0, -0.05, e)) + vec3(1.0) * eye * uEyeGlow * smoothstep(-0.02, -0.06, e) * 0.6;
+        float inEye = 1.0 - smoothstep(-0.004, 0.004, e);
+        col *= 1.0 - inEye * 0.94;
+        vec2 q = vec2(abs(vL.x) - uEye.x, vL.y - uEye.y);
+        float pr = length(q / vec2(uEye.z * 0.32, uEye.w * 0.7 * max(uEyeOpen, 0.15)));
+        float pupil = exp(-pr * pr * 4.0) * inEye;
+        col += uCol * uEyeGlow * (pupil * 4.0 + inEye * 0.05) + vec3(1.0, 0.95, 0.85) * uEyeGlow * exp(-pr * pr * 30.0) * inEye * 2.5;
+        // the lids catch a little of the light inside
+        col += uCol * uEyeGlow * (1.0 - smoothstep(0.0, 0.03, e)) * smoothstep(-0.01, 0.0, e) * 0.5;
         col *= uDim;
         gl_FragColor = vec4(rigFog(col, vW), 1.0);
       }`,
@@ -1121,8 +1138,9 @@ export const CAM = {
   },
   mask(id: GodId, P = false): CamPose {
     const m = maskRest(id);
-    const back = m.pos.clone().addScaledVector(m.fwd, 6.2).setY(1.2);
-    return pose(back, m.pos.clone(), P ? 50 : 34, 0.05);
+    const flat = m.fwd.clone().setY(0).normalize();
+    const pos = m.pos.clone().addScaledVector(flat, P ? 4.6 : 3.9).setY(m.pos.y - 0.55);
+    return pose(pos, m.pos.clone(), P ? 50 : 36, 0.04);
   },
   seat(id: GodId, P = false): CamPose {
     const a = SEAT_ANGLE[id];
@@ -1292,7 +1310,7 @@ export class GodTable {
 
     // ---- the table: brass ring, wood ring, moulded edge, pedestal
     const brass = surfaceMaterial({ mode: 'brass', base: 0x6b4a22, line: 0xffd7a0, shin: 60, specK: 2.2, freq: 140 });
-    const wood = surfaceMaterial({ mode: 'wood', base: 0x1a0f08, line: 0xc89a62, shin: 70, specK: 1.4, freq: 26 });
+    const wood = surfaceMaterial({ mode: 'wood', base: 0x1a0f08, line: 0xc89a62, shin: 70, specK: 1.4, freq: 64 });
     const ringProfile = [
       new THREE.Vector2(GT.ringR[0], -0.01),
       new THREE.Vector2(GT.ringR[0], 0.008),
@@ -1515,7 +1533,7 @@ export class GodTable {
   }
 
   private buildSeats(waits: Promise<void>[]) {
-    const seatMat = surfaceMaterial({ mode: 'seat', base: 0x140c07, line: 0xb48a58, shin: 40, specK: 1.0, freq: 22 });
+    const seatMat = surfaceMaterial({ mode: 'seat', base: 0x160d07, line: 0xb48a58, shin: 40, specK: 1.0, freq: 70 });
     const throne = this.throneGeometry();
     const stool = this.stoolGeometry();
     for (const id of [...GODS, 'ape' as const]) {
@@ -1840,11 +1858,11 @@ export class GodTable {
           n++;
         }
       });
-      setL(k, at(SEAT_ANGLE[g], 2.95, 0.42), CANDLE_COL, (s / Math.max(1, n)) * 0.55, 1.6);
+      setL(k, at(SEAT_ANGLE[g], 2.95, 0.42), CANDLE_COL, (s / Math.max(1, n)) * 0.42, 0.95);
     });
     {
       const i = CANDLES.findIndex((c) => c.kind === 'ape');
-      setL(6, CANDLES[i].pos.clone().setY(0.3), CANDLE_COL, levels[i] * flick(0.37) * 0.35, 1.0);
+      setL(6, CANDLES[i].pos.clone().setY(0.3), CANDLE_COL, levels[i] * flick(0.37) * 0.3, 0.7);
     }
     // masks: stand candles light from below; the heraldic light washes the face
     GODS.forEach((g, k) => {
@@ -1852,9 +1870,11 @@ export class GodTable {
       const light = mp.light ?? 0;
       const st = this.masks.get(g)!.state;
       const standI = CANDLES.reduce((acc, c, i) => (c.kind === 'stand' && c.seat === g ? acc + levels[i] : acc), 0) / 3;
-      setL(7 + k, at(SEAT_ANGLE[g], 4.6, 1.45), CANDLE_COL, standI * 1.2, 1.7);
-      const front = st.pos.clone().addScaledVector(st.fwd, 1.5).add(new THREE.Vector3(0, -0.4, 0));
-      setL(13 + k, front, GOD_COLOR[g], light * candles * (1 + 0.6 * flare) * 0.9 * (1 - 0.8 * gutter), 2.2);
+      setL(7 + k, at(SEAT_ANGLE[g], 4.62, 1.5), CANDLE_COL, standI * 0.32, 1.1);
+      // the heraldic key: above and to one side of the face, so the carving reads
+      const side = new THREE.Vector3(1, 0, 0).applyQuaternion(st.quat);
+      const front = st.pos.clone().addScaledVector(st.fwd, 0.55).addScaledVector(side, 1.05 * (k % 2 ? -1 : 1)).add(new THREE.Vector3(0, 0.75, 0));
+      setL(13 + k, front, GOD_COLOR[g], light * candles * (1 + 0.6 * flare) * 0.9 * (1 - 0.8 * gutter), 0.95);
     });
     // extra lights
     for (let k = 0; k < 4; k++) {
@@ -1871,7 +1891,7 @@ export class GodTable {
     RIG.uMoonCol.value.set(0.006, 0.009, 0.018).multiplyScalar(shaft * hall);
     RIG.uAmb.value.set(0.0012, 0.0015, 0.0024).multiplyScalar(0.5 + 0.5 * hall);
     const bglow = (p.board ?? 1) * (p.boardReveal ?? 1);
-    RIG.uBoardGlow.value.set(BOARD_COL.r, BOARD_COL.g, BOARD_COL.b).multiplyScalar(0.06 * bglow);
+    RIG.uBoardGlow.value.set(BOARD_COL.r, BOARD_COL.g, BOARD_COL.b).multiplyScalar(0.07 * bglow);
 
     // ---- board
     const bu = this.boardMat.uniforms;
