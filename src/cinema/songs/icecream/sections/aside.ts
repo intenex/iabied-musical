@@ -1,10 +1,312 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, hit } from '../../../kit/anim.ts';
+import { drawStamp } from '../../../heroes/ic-tag.ts';
+import { DeskSet, DESK } from './aside-set.ts';
+import { Sticker, fallbackStill, STICKER } from './aside-sticker.ts';
+import { drawTests, drawEditor, drawDetector, EDITOR_CHARS, PAPER_PX } from './aside-print.ts';
+import { chip, slate, pill, DOC } from './v3-hud.ts';
+import { asideTimes, type AsideTimes } from './aside-time.ts';
+import { renderV3Still } from './v3.ts';
+import { IC } from '../palette.ts';
+import { SHARED, ASIDE } from '../copy.ts';
 
-/** STUB (aside): replaced by its section builder. See docs/storyboard-05.md. */
+/**
+ * SPOKEN ASIDE · 113.68–126.94 · "It already happened" (builder D).
+ * Storyboard: docs/storyboard-05.md › SPOKEN ASIDE. Every fact: copy.ts ASIDE
+ * (sources: songs/05-ice-cream/lyrics.md, 2026-10-01 notes). Deadpan
+ * documentary: the candy drains to plain daylight on a real desk (aside-set.ts).
+ *
+ * Shots (each cuts CUT_LEAD before its line's first word):
+ *   S0 113.68–115.44  v3's last frame, frozen into a sticker (aside-sticker.ts):
+ *                     the camera lifts off it on "Sound" (it's a sticker on a
+ *                     printed report on a desk), it peels away on "made-up?"
+ *                     (its liner reads IMAGINARY); THIS ONE IS REAL      "Sound made-up?"
+ *   S1 115.44–119.90  the printed summary: a highlighter marks 2025 on "twenty
+ *                     twenty-five", REAL AI · IN TRAINING on "AI in training",
+ *                     ANTHROPIC on "Anthropic", (A TOP AI LAB) on "a top AI lab";
+ *                     the SOURCE chip lands and stays                    "In twenty twenty-five, an AI in training at Anthropic, a top AI lab,"
+ *   S2 119.90–122.08  the monitor: TESTS = CHECKS ON ITS WORK, every row FAILED;
+ *                     on "cheat" the line sys.exit(0) ← quit early lights, every
+ *                     row flips to PASSED, ALL TESTS PASSED; CHEATED stamp on "tests"
+ *                                                                        "learned to cheat on its coding tests."
+ *   S3 122.08–124.08  wide: the empty chair, the keyboard nobody touches, the
+ *                     editor typing a cheat detector by itself; NOBODY TAUGHT IT
+ *                     THIS PART on "all"                                  "Then, all on its own,"
+ *   S4 124.08–126.94  the monitor: the CHEAT DETECTOR (a lens, a WATCHING light,
+ *                     a power wire); a cursor with scissors snips the wire on
+ *                     "sabotaging"; the light dies on "catch"; 12% OF THE TIME
+ *                                                                        "it started sabotaging the code meant to catch it."
+ * Words: copy.ts ASIDE. Times: aside-time.ts. Edit map: ../EDIT.md (Verse 3 / Spoken aside).
+ */
+
+// ---------------------------------------------------------------- tweakables
+const CUT_LEAD = 0.1;
+/** S0: the lift off the sticker on "Sound" (s), how far (× the fill distance) */
+const LIFT_DUR = 0.55;
+const LIFT_K = 2.7;
+/** S0: the peel starts on "made-up" and takes PEEL_DUR; then it flies off over FLY_DUR */
+const PEEL_DUR = 0.62;
+const FLY_DUR = 0.45;
+/** S1: each highlighter stroke takes this long from its word */
+const HL_DUR = 0.42;
+/** S2: the hack line lights on "cheat" (lead), the rows flip over FLIP_DUR, the banner lands, the stamp on "tests" */
+const HACK_LEAD = 0.02;
+const FLIP_DUR = 0.45;
+const STAMP_LEAD = 0.0;
+/** S3: the editor types from "Then" to TYPE_END s before S4 */
+const TYPE_END = 0.15;
+/** S4: the gadget builds over BUILD_DUR from the shot's start; the snip lands SNIP_AFTER s after "sabotaging"; the light dies on "catch" */
+const BUILD_DUR = 0.55;
+const SNIP_AFTER = 0.32;
+const DARK_DUR = 0.18;
+/** the documentary grade (the candy drains away) and the frozen v3 grade it starts from */
+const DOC_GRADE = { exposure: 1.06, bloom: 0.12, bloomRadius: 0.6, halation: 0.05, vignette: 0.22, grain: 0.065, contrast: 1.02, saturation: 0.78, aberration: 0.25 };
+const V3_GRADE = { exposure: 1.02, bloom: 0.3, bloomRadius: 0.75, halation: 0.14, vignette: 0.38, grain: 0.05, contrast: 1.08, saturation: 1.1, aberration: 0.4 };
+/** portrait: the monitor shots aim this much lower, so the screen sits mid-frame under the high lyric */
+const P_MONITOR_DROP = 0.9;
+/** where the sticker lies on the report (paper u, v from its top-left) */
+const STICKER_AT = { u: 0.5, v: 0.26 };
+
+// cameras (world units: 1 = 10 cm; the desk top is y = 0)
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const CAM = {
+  /** S1: over the report, raised 45° from the near side */
+  s1Off: V(0.2, 2.1, 2.0),
+  s1OffP: V(0.25, 3.2, 3.0),
+  s1Fov: 30,
+  /** S2 / S4: the monitor */
+  s2: { p0: V(1.0, 5.2, 6.6), p1: V(0.7, 5.1, 5.9), t: V(0, 4.95, -2.27), fov: 32 },
+  s4: { p0: V(1.3, 5.0, 6.2), p1: V(0.95, 4.9, 5.5), t: V(0.3, 4.85, -2.27), fov: 31 },
+  /** S3: from behind the empty chair, over its backrest, onto the monitor typing by itself */
+  s3: { p0: V(2.6, 4.2, 12.4), p1: V(2.0, 4.05, 11.2), t: V(-0.3, 3.75, -2.3), fov: 31 },
+};
+
+// ---------------------------------------------------------------- state
+type Shot = 'S0' | 'S1' | 'S2' | 'S3' | 'S4';
+interface World {
+  set: DeskSet;
+  sticker: Sticker;
+  stickerGroup: THREE.Group;
+  still: THREE.WebGLRenderTarget | null;
+  stillTried: boolean;
+}
+let W: World;
+let T: AsideTimes;
+
+
+function shotAt(t: number): Shot {
+  const L = T.lines;
+  if (t < L[1] - CUT_LEAD) return 'S0';
+  if (t < L[2] - CUT_LEAD) return 'S1';
+  if (t < L[3] - CUT_LEAD) return 'S2';
+  if (t < L[4] - CUT_LEAD) return 'S3';
+  return 'S4';
+}
+const shotStart = (s: Shot) => ({ S0: T.t0, S1: T.lines[1] - CUT_LEAD, S2: T.lines[2] - CUT_LEAD, S3: T.lines[3] - CUT_LEAD, S4: T.lines[4] - CUT_LEAD })[s];
+
+/** the paper's highlighter strokes at t */
+function ink(t: number) {
+  return {
+    year: easeInOutCubic(seg(t, T.twenty, T.twenty + HL_DUR)),
+    what: easeInOutCubic(seg(t, T.ai, T.ai + HL_DUR + 0.2)),
+    lab: easeInOutCubic(seg(t, T.anthropic, T.anthropic + HL_DUR)),
+    labNote: easeInOutCubic(seg(t, T.top - 0.05, T.top - 0.05 + HL_DUR + 0.2)),
+  };
+}
+
+/** the sticker's centre and the camera distance at which its image exactly fills the frame */
+function stickerFrame(cin: SectionCtx['cin']) {
+  const c = W.set.paperPoint(STICKER_AT.u, STICKER_AT.v);
+  c.y += 0.03;
+  const fov = 34;
+  const d = STICKER.imageH / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+  void cin;
+  return { c, d, fov };
+}
+
+function phraseTarget(key: 'year' | 'lab' | 'labNote' | 'what') {
+  const r = W.set.rects[key] ?? [100, 200, 300, 100];
+  return W.set.paperPoint((r[0] + r[2] / 2) / PAPER_PX.w, (r[1] + r[3] / 2) / PAPER_PX.h);
+}
+
+function camAt(ctx: SectionCtx, s: Shot, t: number) {
+  const cin = ctx.cin;
+  const P = cin.portrait;
+  if (s === 'S0' || s === 'S1') {
+    const f = stickerFrame(cin);
+    // S1's view: over the header, following the highlighter from phrase to phrase
+    const tYear = phraseTarget('year');
+    const tWhat = phraseTarget('what');
+    const tLab = phraseTarget('lab');
+    const tNote = phraseTarget('labNote');
+    const k1 = smooth(seg(t, T.an, T.ai + 0.2));
+    const k2 = smooth(seg(t, T.trainingEnd, T.anthropic + 0.15));
+    const k3 = smooth(seg(t, T.anthropicEnd, T.top + 0.1));
+    const follow = tYear.clone().lerp(tWhat, k1).lerp(tLab, k2).lerp(tNote, k3 * 0.6);
+    // the header as a whole, centred between the phrases
+    const mid = tYear.clone().lerp(tLab, 0.5).lerp(tWhat, 0.35);
+    const look = mid.clone().lerp(follow, 0.45);
+    const off = (P ? CAM.s1OffP : CAM.s1Off).clone().multiplyScalar(1 - 0.12 * seg(t, T.in_, T.lines[2]));
+    const s1p = look.clone().add(off);
+    // S0: straight down onto the sticker (its image fills the frame), then lift off and swing round to the report
+    const lift = easeInOutCubic(seg(t, T.sound, T.sound + LIFT_DUR));
+    const swing = easeInOutCubic(seg(t, T.madeUp + 0.25, T.in_ + 0.1));
+    const top = f.c.clone().add(V(0, f.d * (1 + (LIFT_K - 1) * lift), 0.0005));
+    const pos = top.clone().lerp(s1p, swing);
+    const tgt = f.c.clone().lerp(look, swing);
+    const fov = lerp(f.fov, P ? CAM.s1Fov * 1.35 : CAM.s1Fov, swing);
+    // the roll lines the frozen frame up with the sticker (which lies at the paper's yaw)
+    const roll = DESK.paper.yaw * (1 - swing);
+    const ap = lerp(0.0, 0.02, Math.max(lift * 0.5, swing));
+    return { p: pos, t: tgt, fov, roll, ap };
+  }
+  if (s === 'S2' || s === 'S4') {
+    const C = s === 'S2' ? CAM.s2 : CAM.s4;
+    const u = easeInOutCubic(seg(t, shotStart(s), s === 'S2' ? shotStart('S3') : T.t1));
+    const p = C.p0.clone().lerp(C.p1, u);
+    if (s === 'S2') p.add(shake(t, 0.06 * hit(t, T.tests + STAMP_LEAD, 0.12), 3));
+    if (s === 'S4') p.add(shake(t, 0.03 * hit(t, T.sabotaging + SNIP_AFTER, 0.1), 5));
+    const tg = C.t.clone();
+    if (P) {
+      p.sub(C.t).multiplyScalar(1.6).add(C.t);
+      tg.y -= P_MONITOR_DROP;
+    }
+    return { p, t: tg, fov: P ? C.fov * 1.25 : C.fov, roll: 0, ap: 0.02 };
+  }
+  const C = CAM.s3;
+  const u = easeInOutCubic(seg(t, shotStart('S3'), shotStart('S4')));
+  const p = C.p0.clone().lerp(C.p1, u);
+  if (P) p.sub(C.t).multiplyScalar(1.35).add(C.t);
+  return { p, t: C.t.clone(), fov: P ? C.fov * 1.4 : C.fov, roll: 0, ap: 0.03 };
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  shutter: (_ctx, t) => (T && t > T.madeUp && t < T.madeUp + PEEL_DUR + FLY_DUR ? 0.3 : 0.5),
+
+  async setup(ctx) {
+    T = asideTimes(ctx);
+
+    const cin = ctx.cin;
+    cin.renderer.shadowMap.enabled = true;
+    const set = new DeskSet(cin);
+    ctx.group.add(set.group);
+    const sticker = new Sticker(cin.W / cin.H);
+    const stickerGroup = new THREE.Group();
+    stickerGroup.add(sticker.mesh);
+    ctx.group.add(stickerGroup);
+    W = { set, sticker, stickerGroup, still: null, stillTried: false };
+  },
+
+  prepare(ctx, t) {
+    if (!W) return;
+    const cin = ctx.cin;
+    // the frozen frame: render v3's last frame once (per page), at the output size
+    if (!W.stillTried && t < T.lines[1]) {
+      W.stillTried = true;
+      const rt = new THREE.WebGLRenderTarget(cin.pxW, cin.pxH, { type: THREE.HalfFloatType, samples: 4, colorSpace: THREE.LinearSRGBColorSpace });
+      let ok = false;
+      try {
+        ok = renderV3Still(rt);
+      } catch (e) {
+        console.warn('aside: v3 still failed', e);
+      }
+      W.still = ok ? rt : null;
+      W.sticker.mat.uniforms.uImg.value = ok ? rt.texture : fallbackStill(512, Math.round((512 * cin.H) / cin.W));
+    }
+    W.set.drawPaper(ink(t));
+    const s = shotAt(t);
+    if (s === 'S2') {
+      W.set.drawScreen((c) =>
+        drawTests(c, {
+          hack: smooth(seg(t, T.cheat - HACK_LEAD, T.cheat - HACK_LEAD + 0.18)),
+          flip: seg(t, T.cheat + 0.12, T.cheat + 0.12 + FLIP_DUR),
+          banner: easeOutExpo(seg(t, T.cheat + 0.12 + FLIP_DUR, T.cheat + 0.12 + FLIP_DUR + 0.2)),
+        }),
+      );
+    } else if (s === 'S3') {
+      const n = Math.floor(EDITOR_CHARS * seg(t, T.then - 0.05, shotStart('S4') - TYPE_END));
+      W.set.drawScreen((c) => drawEditor(c, n, t));
+    } else if (s === 'S4') {
+      W.set.drawScreen((c) =>
+        drawDetector(c, {
+          t,
+          build: seg(t, shotStart('S4'), shotStart('S4') + BUILD_DUR),
+          cursor: easeInOutCubic(seg(t, T.sabotaging - 0.1, T.sabotaging + SNIP_AFTER - 0.04)),
+          snip: easeOutExpo(seg(t, T.sabotaging + SNIP_AFTER, T.sabotaging + SNIP_AFTER + 0.22)),
+          dark: seg(t, T.catch_, T.catch_ + DARK_DUR),
+        }),
+      );
+    }
+  },
+
+  update(ctx, sub) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const s = shotAt(sub.frameT);
+    cin.scene.background = new THREE.Color('#D9DADB');
+    // the sticker: frozen, lifted off, peeled, flown
+    const St = W.sticker;
+    const f = stickerFrame(cin);
+    const sg = W.stickerGroup;
+    const fly = easeInOutCubic(seg(t, T.madeUp + PEEL_DUR - 0.08, T.madeUp + PEEL_DUR + FLY_DUR));
+    sg.visible = (s === 'S0' || s === 'S1') && fly < 1;
+    sg.position.copy(f.c).add(V(-1.4 * fly, 2.6 * fly * fly + 0.4 * fly, -1.0 * fly));
+    sg.rotation.set(0, DESK.paper.yaw, 0);
+    St.mesh.rotation.set(-Math.PI / 2 - fly * 0.9, 0, fly * 0.6);
+    St.mat.uniforms.uPeel.value = easeInOutCubic(seg(t, T.madeUp, T.madeUp + PEEL_DUR));
+    St.mat.uniforms.uShade.value = smooth(seg(t, T.sound, T.sound + LIFT_DUR));
+    // the light, in the sticker's own space (from the window, upper left)
+    St.mat.uniforms.uLight.value.set(-0.5, 0.45, 0.75).normalize();
+    // camera
+    const c = camAt(ctx, s, t);
+    cin.shot(c.p, c.t, { fov: c.fov, aperture: c.ap, roll: c.roll });
+    // grade: the frozen candy frame keeps v3's grade until the lift, then drains to daylight
+    const G = cin.grade;
+    const drain = s === 'S0' ? smooth(seg(t, T.sound, T.madeUp + PEEL_DUR)) : 1;
+    for (const k of Object.keys(DOC_GRADE) as (keyof typeof DOC_GRADE)[]) (G as unknown as Record<string, number>)[k] = lerp(V3_GRADE[k], DOC_GRADE[k], drain);
+    G.gain = [lerp(1, 0.98, drain), 1, lerp(1, 1.03, drain)];
+  },
+
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const s = shotAt(t);
+    const k = P ? 1.2 : 1;
+    slate(c, SHARED.slate, 0.85, s === 'S0' && t < T.sound ? 'rgba(255,240,248,0.8)' : 'rgba(20,20,20,0.7)');
+    // the answer to "Sound made-up?"
+    if (s === 'S0' || s === 'S1') {
+      const a = smooth(seg(t, T.madeUp + PEEL_DUR, T.madeUp + PEEL_DUR + 0.25)) * (1 - smooth(seg(t, T.ai, T.ai + 0.3)));
+      chip(c, cin.W, cin.H, cin.W - 64, cin.H - 64 - 120 * k, ASIDE.real.tag, [ASIDE.real.sub], a, { k, style: DOC, align: 'right' });
+    }
+    // the source, from "twenty twenty-five" to the end
+    const sa = smooth(seg(t, T.twenty + 0.1, T.twenty + 0.4));
+    pill(c, cin.W, cin.H, 64, cin.H - 64 - 34 * k, ASIDE.source, sa, { k });
+    if (s === 'S2') {
+      // CHEATED, slammed over the board on "tests"
+      const sx = cin.W * 0.5;
+      const sy = cin.H * (P ? 0.5 : 0.52);
+      drawStamp(c, sx, sy, ASIDE.cheated, t, T.tests + STAMP_LEAD, { ink: IC.red, size: P ? 130 : 150, rot: -0.14 });
+    }
+    if (s === 'S3') {
+      const a = smooth(seg(t, T.all - 0.05, T.all + 0.25));
+      chip(c, cin.W, cin.H, 64, cin.H * (P ? 0.66 : 0.6), ASIDE.nobody.big, [ASIDE.nobody.sub], a, { k: P ? 1.0 : 1.2, style: DOC });
+    }
+    if (s === 'S4') {
+      const a = smooth(seg(t, T.sabotaging + SNIP_AFTER + 0.2, T.sabotaging + SNIP_AFTER + 0.5));
+      chip(c, cin.W, cin.H, P ? 64 : cin.W - 64, cin.H * (P ? 0.66 : 0.25), ASIDE.detector.stat, [ASIDE.detector.statLine, ASIDE.detector.statSub], a, { k: P ? 1.3 : 1.45, style: DOC, align: P ? 'left' : 'right' });
+    }
+  },
+
+  lyrics(ctx): LyricLook {
+    const P = ctx.cin.portrait;
+    // documentary subtitles: plain, quiet, high in the frame, dark on the daylight set
+    if (T && shotAt(ctx.clock.t) === 'S0' && ctx.clock.t < T.sound + 0.3) return { theme: 'night', font: 'sans', place: 'high', scale: P ? 0.95 : 0.9 };
+    return { theme: 'paper', font: 'sans', place: 'high', scale: P ? 0.95 : 0.9, width: P ? 0.86 : 0.7 };
   },
 };
 export default section;
+

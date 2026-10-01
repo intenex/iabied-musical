@@ -127,6 +127,8 @@ interface World {
 }
 let W: World;
 let T: V3Times;
+/** v3's own ctx (the aside renders v3's last frame into its sticker: renderV3Still) */
+let V3CTX: SectionCtx | null = null;
 let wordsAll: { t0: number; t1: number }[] = [];
 
 function shotAt(t: number): Shot {
@@ -295,6 +297,7 @@ const section: CinemaSection = {
   async setup(ctx) {
     T = v3Times(ctx);
     lensCtx = ctx;
+    V3CTX = ctx;
     wordsAll = ctx.clock.linesIn('v3').flatMap((l) => l.words.map((w) => ({ t0: w.t0, t1: w.t1 })));
     const cin = ctx.cin;
     cin.renderer.shadowMap.enabled = true;
@@ -436,3 +439,33 @@ const section: CinemaSection = {
 };
 export default section;
 void CANDY;
+
+/**
+ * Render v3's last frame (no lens blur, no post) into `rt`, for the aside's
+ * sticker (aside-sticker.ts). Poses v3 at its end, shows only v3's group,
+ * renders, and puts every group's visibility back. Returns false if v3 isn't
+ * loaded. Call from a prepare() (before the frame's own update poses the camera).
+ */
+export function renderV3Still(rt: THREE.WebGLRenderTarget, back = 1 / 30) {
+  if (!W || !V3CTX) return false;
+  const ctx = V3CTX;
+  const cin = ctx.cin;
+  const t = T.t1 - back;
+  const vis = cin.scene.children.map((o) => o.visible);
+  cin.scene.children.forEach((o) => (o.visible = o === ctx.group));
+  section.prepare!(ctx, t);
+  section.update(ctx, { t, frameT: t, k: 0, n: 1 });
+  const cam = cin.camera;
+  cam.fov = cin.lens.fov;
+  cam.aspect = cin.pxW / cin.pxH;
+  cam.updateMatrixWorld(true);
+  cam.updateProjectionMatrix();
+  const r = cin.renderer;
+  const prev = r.getRenderTarget();
+  r.setRenderTarget(rt);
+  r.clear();
+  r.render(cin.scene, cam);
+  r.setRenderTarget(prev);
+  cin.scene.children.forEach((o, i) => (o.visible = vis[i]));
+  return true;
+}

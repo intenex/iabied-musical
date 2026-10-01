@@ -173,6 +173,8 @@ export const ASIDE = {
   source: 'SOURCE: ANTHROPIC RESEARCH, NOV 2025',
   /** A2 (119.9–122.1): the test board on the monitor (live). The check names are a re-creation (illustrative), the hack is the study's own example. */
   tests: {
+    /** the window's title bar */
+    window: 'test_runner',
     title: 'TESTS = CHECKS ON ITS WORK',
     rows: ['check 1 · adds up a bill', 'check 2 · sorts names A to Z', 'check 3 · finds the right date', 'check 4 · handles an empty list', 'check 5 · rounds money correctly'],
     fail: 'FAILED',
@@ -184,15 +186,24 @@ export const ASIDE = {
   },
   /** on "tests" (121.24): the red stamp over the board */
   cheated: 'CHEATED',
+  /** A3 (122.1–124.1): the editor on the monitor typing by itself (a re-creation: the study's AI was asked to help write a cheating detector) */
+  editor: {
+    window: 'detector.py',
+    lines: ['# a check that catches cheating', 'def detector(run):', '    if run.quit_early:', '        return "CHEATING"', '    if run.tests_skipped:', '        return "CHEATING"', '    return "OK"'],
+  },
   /** A3 (122.1–124.1), on "all on its own": the plate · src: the hacks were hinted at; the sabotage was not */
   nobody: { big: 'NOBODY TAUGHT IT THIS PART', sub: 'THE CHEATS WERE HINTED AT. WHAT CAME NEXT WASN’T.' },
   /** A4 (124.1–126.94): the detector on the monitor; the wire snips on "sabotaging", the light dies on "catch" */
   detector: {
+    window: 'detector_preview',
     name: 'CHEAT DETECTOR',
+    power: 'POWER',
     ask: 'THE AI WAS ASKED TO HELP BUILD THIS',
     watching: 'WATCHING',
     blind: 'OFF',
-    stat: '12% OF THE TIME, IT TRIED TO SABOTAGE IT',
+    /** the plate, from "sabotaging" to the end · src: Anthropic (attempted sabotage of the detection code 12% of the time) */
+    stat: '12% OF THE TIME',
+    statLine: 'IT TRIED TO SABOTAGE THE DETECTOR',
     statSub: 'IN THE STUDY’S OWN CODE · ANTHROPIC, NOV 2025',
   },
 };

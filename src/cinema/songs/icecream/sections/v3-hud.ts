@@ -153,3 +153,32 @@ export function slate(c: Ctx, text: string, a = 0.85, ink = 'rgba(255,240,248,0.
   c.fillText(text.toUpperCase(), MARGIN, MARGIN + 6);
   c.restore();
 }
+
+/** a one-line source pill (documentary: black mono on white), top-left at (x, y) */
+export function pill(c: Ctx, W: number, H: number, x: number, y: number, text: string, a: number, o: { k?: number; style?: ChipStyle } = {}) {
+  if (a <= 0.01) return;
+  const k = o.k ?? 1;
+  const st = o.style ?? DOC;
+  c.save();
+  c.globalAlpha = Math.min(1, a * 1.4);
+  c.font = font(st.lineFont, 17 * k);
+  ls(c, 1 * k);
+  const w = c.measureText(text).width + 30 * k;
+  const h = 34 * k;
+  const bx = Math.max(MARGIN, Math.min(W - MARGIN - w, x));
+  const by = Math.max(MARGIN, Math.min(H - MARGIN - h, y));
+  c.beginPath();
+  c.roundRect(bx, by, w, h, h / 2);
+  c.fillStyle = st.fill;
+  c.shadowColor = 'rgba(0,0,0,0.18)';
+  c.shadowBlur = 8;
+  c.fill();
+  c.shadowBlur = 0;
+  c.lineWidth = 1.5 * k;
+  c.strokeStyle = st.border;
+  c.stroke();
+  c.fillStyle = st.title;
+  c.textBaseline = 'middle';
+  c.fillText(text, bx + 15 * k, by + h / 2 + 1);
+  c.restore();
+}
