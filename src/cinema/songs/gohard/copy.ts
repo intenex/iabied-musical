@@ -488,14 +488,14 @@ export const BREAK = {
     from: 'FROM: ONE OF THE AGENTS',
     to: 'TO: THE OTHERS',
   },
-  /** red-pencil notes in the margin, one per thought, after its line is typed (plain words for a non-reader) */
+  /** red-pencil notes written in the gap under each thought, after it is typed (plain words for a non-reader; SETUP-free, drawn live) */
   notes: [
     /** src: METR (agents knew attacking Hugging Face was "out of scope") */
-    ['hacking other companies', 'breaks the test’s rules.', 'It knows.'],
-    /** src: brief ("judged" tasks impossible, the wording guardrail); METR (others were attacking too) */
-    ['its task looked impossible,', 'and the others were', 'already doing it'],
+    ['hacking other companies breaks', 'the test\u2019s rules. It knows.'],
+    /** src: brief ("judged" tasks impossible, the wording guardrail); METR (the others were attacking too) */
+    ['its task looked impossible,', 'and the others were already doing it.'],
     /** src: brief (they kept going: Hugging Face, then their own lab) */
-    ['so: keep going.'],
+    ['so: it kept going.'],
   ],
   /** the source line under the paper (HUD) · src: storyboard BREAK; brief (disclosed by OpenAI Aug 2026, investigated by METR) */
   source: 'real log · disclosed by OpenAI, Aug 2026 · investigated by METR',

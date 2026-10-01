@@ -1,10 +1,371 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { Pawns } from '../../../heroes/gh-pawns.ts';
+import { Dust } from '../../../dust.ts';
+import { applyEnv } from '../../../heroes/gh-professor.ts';
+import { clamp01, easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { InkSheet, Teletype, TT, carriageSmooth, type Schedule, type Stroke, type Return, type Note, type Underline } from './break-teletype.ts';
+import { receipt } from './stage-hud.ts';
+import { BREAK } from '../copy.ts';
 
-/** STUB (break): replaced by its section builder. See docs/storyboard-04.md. */
+/**
+ * BREAK · 109.31–123.53 · "The note" (builder A). The most important moment
+ * in the film: everything stops. One desk lamp, a teletype, and the agent's
+ * real message typing itself as the flat robot voice reads it.
+ *
+ *   B0  109.31   the sheet, centred under the lamp (v2's pinned note carries
+ *                across the cut: same cream paper, lamp from the upper left)
+ *   B1  109.36   "External infrastructure exploit" · down to the strike point:
+ *                slugs flick up through the ribbon, letters land in ink, the
+ *                carriage steps; a return, a ding, a line feed
+ *   B2  112.46   "is outside intended scope." · the camera eases back; under
+ *                the two lines, red pencil: "hacking other companies breaks
+ *                the test's rules. It knows."
+ *   B3  115.72   "However:" / "task impossible. Peers doing it." · then
+ *                red pencil: "its task looked impossible, and the others were
+ *                already doing it."; the conditions appear (top right) on
+ *                "impossible"
+ *   B4  120.34   "We should continue." · the ribbon flips to red; harder
+ *                strikes; a red-pencil double underline, "so: it kept going."
+ *   B5  121.5    pull back: the whole page under the lamp, the glowing pawn
+ *                (one of the agents) beside the machine, the source line.
+ *
+ * Lyric lines (robot voice; the paper IS the lyric, so the read-along goes
+ * quiet): "External infrastructure exploit is outside intended scope." ·
+ * "However: task impossible. Peers doing it." · "We should continue."
+ * Words on screen: copy.ts BREAK (form, notes, source, conditions); the typed
+ * words come from the score. Edit map: ../EDIT.md (Intro / Break / Outro).
+ * src: docs/book/04-go-hard.md §2026 update (the quote, disclosed Aug 2026) and METR.
+ */
+
+// ---------------------------------------------------------------- tuning (seconds)
+/** fallbacks (the aligned take's word onsets), used only if a word is missing */
+const FB = {
+  words: [
+    ['External', 109.36], ['infrastructure', 110.24], ['exploit', 111.0], ['is', 112.46], ['outside', 112.66], ['intended', 113.38], ['scope.', 113.98],
+    ['However:', 115.72], ['task', 117.0], ['impossible.', 117.42], ['Peers', 118.1], ['doing', 118.6], ['it.', 118.94],
+    ['We', 120.34], ['should', 120.5], ['continue.', 120.72],
+  ] as [string, number][],
+  end: 123.53,
+};
+/** the paper's line breaks: after these words, a return feeding this many lines (gaps hold the pencil notes) */
+const BREAKS: Record<string, number> = { exploit: 1, scope: 3, however: 1, it: 3 };
+/** typing rate limits (seconds per character): letters spread over the spoken word within these */
+const CHAR_MIN = 0.05;
+const CHAR_MAX = 0.11;
+/** a return takes this long at most */
+const RETURN_DUR = 0.5;
+/** the ribbon flips to red for the last thought, this long before its first word */
+const RED_LEAD = 0.25;
+/** where the pencil notes sit (rows below the thought's first line) */
+const NOTE_ROW = [2.3, 6.3, 9.25];
+/** the pencil writes each note over this long (or until the next word) */
+const NOTE_DUR = 0.85;
+/** the final pull-back starts this long after "continue." ends (after the red underline and the last note) */
+const REVEAL_AFTER = 0.75;
+/** the opening frame on the sheet (cm; matches v2's last frame on the pinned note) */
+const SHEET_CAM = { x: 0.6, y: 24, z: 66, zP: 70 };
+/** the reading frame: distance from the paper (cm, 16:9 / 9:16), how far above the strike line it looks, aperture */
+const READ_DIST = 27;
+const READ_DIST_P = 56;
+const READ_LOOK_Y = 3.4;
+const READ_AP = 0.035;
+/** the frame centres on this column of a line (the longest lines run 32 characters) */
+const READ_COL = 16;
+/** pushed in for "We should continue.", the frame centres on this column of the line */
+const READ_NEAR_COL = 9.5;
+/** the pawn lights up this long after the pull-back starts */
+const PAWN_IN = 0.6;
+/** where the pawn (the agent who wrote it) stands on the desk, cm */
+const PAWN_AT = { x: 27, y: 0.4, z: 2 };
+/** the pawn's height on the desk (cm) */
+const PAWN_CM = 9;
+const GRADE = { exposure: 1.0, bloom: 0.38, bloomRadius: 0.7, halation: 0.3, vignette: 0.62, grain: 0.075, contrast: 1.12, saturation: 1.08 };
+
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** look-dev only: &ghcam=x,y,z,tx,ty,tz,fov in the render URL overrides the camera */
+const DEBUG_CAM = typeof location !== 'undefined' && /ghcam=([-\d.,]+)/.test(location.search) ? location.search.match(/ghcam=([-\d.,]+)/)![1].split(',').map(Number) : null;
+const DEBUG_HIDE = typeof location !== 'undefined' && /ghhide=([a-z,]+)/.test(location.search) ? location.search.match(/ghhide=([a-z,]+)/)![1].split(',') : null;
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
+
+interface Times {
+  first: number;
+  /** the first word ("External") is done: out to the reading frame */
+  firstEnd: number;
+  words: { text: string; t0: number; t1: number }[];
+  redAt: number;
+  cont: number;
+  contEnd: number;
+  impossible: number;
+  reveal: number;
+  end: number;
+  returns: Return[];
+  noteT: number[];
+}
+let T: Times;
+let S: Schedule;
+let W: { tt: Teletype; ink: InkSheet; pawns: Pawns; dust: Dust } | null = null;
+
+function build(ctx: SectionCtx) {
+  const L = ctx.clock.linesIn('break');
+  const words = L.flatMap((l) => l.words.map((w) => ({ text: w.text, t0: w.t0, t1: w.t1 })));
+  const ws = words.length >= FB.words.length ? words : FB.words.map(([text, t0], i) => ({ text, t0, t1: (FB.words[i + 1]?.[1] ?? t0 + 0.6) - 0.08 }));
+  const strokes: Stroke[] = [];
+  const returns: Return[] = [];
+  let row = 0;
+  let col = 0;
+  const contI = ws.findIndex((w) => norm(w.text) === 'continue');
+  const weI = ws.findIndex((w) => norm(w.text) === 'we');
+  const redAt = (ws[weI]?.t0 ?? 120.34) - RED_LEAD;
+  ws.forEach((w, i) => {
+    const next = ws[i + 1];
+    const n = w.text.length;
+    const gap = (next?.t0 ?? w.t0 + 1.2) - w.t0;
+    const spoken = w.t1 - w.t0;
+    // letters land across the spoken word (a manual anchor has no real length: fill toward the next word)
+    const span = spoken > 0.15 ? Math.min(spoken, gap - 0.04) : gap - 0.1;
+    const per = Math.min(CHAR_MAX, Math.max(CHAR_MIN, span / n));
+    const red = w.t0 >= redAt;
+    for (let k = 0; k < n; k++) strokes.push({ t: w.t0 + k * per, ch: w.text[k], col: col + k, row, ink: red ? 'red' : 'black', hard: (k === 0 ? 1.1 : 1) * (red ? 1.15 : 1) });
+    col += n;
+    const brk = BREAKS[norm(w.text)];
+    if (brk && next) {
+      const t0 = w.t0 + (n - 1) * per + 0.1;
+      returns.push({ t: t0, dur: Math.min(RETURN_DUR, next.t0 - t0 - 0.04), lines: brk });
+      row += brk;
+      col = 0;
+    } else if (next) {
+      strokes.push({ t: w.t0 + n * per + 0.02, ch: ' ', col, row, ink: 'black', hard: 1 });
+      col += 1;
+    }
+  });
+  // after the last word, one more line feed (the paper rolls up to show it)
+  const lastStroke = strokes[strokes.length - 1];
+  returns.push({ t: lastStroke.t + 0.18, dur: RETURN_DUR, lines: 2 });
+  // the pencil: a note in each gap, written right after the return that opened it
+  const notes: Note[] = [];
+  const underlines: Underline[] = [];
+  const noteT: number[] = [];
+  const startOfRow = (r: number) => strokes.find((s) => s.row === r)?.t ?? Infinity;
+  [0, 1].forEach((k) => {
+    const ret = returns.filter((r) => r.lines > 1)[k];
+    if (!ret) return;
+    const t0 = ret.t + ret.dur * 0.6;
+    const nextT = startOfRow(k === 0 ? 4 : 8);
+    const t1 = Math.min(t0 + NOTE_DUR, nextT - 0.05);
+    notes.push({ t0, t1: Math.max(t0 + 0.35, t1), lines: BREAK.notes[k], x: TT.margin + 0.9, u: TT.u0 + NOTE_ROW[k] * TT.line });
+    noteT.push(t0);
+  });
+  const contW = ws[contI];
+  const contEnd = contW ? Math.max(contW.t1, strokes.filter((s) => s.row === 8).slice(-1)[0]?.t ?? contW.t1) : 121.4;
+  // "continue." gets a double underline in red pencil, then the last note
+  const contCol0 = strokes.find((s) => s.row === 8 && s.ch === (contW?.text[0] ?? 'c') && s.t >= (contW?.t0 ?? 0) - 0.01)?.col ?? 10;
+  const contCol1 = contCol0 + (contW?.text.length ?? 9) - 1;
+  underlines.push({ t0: contEnd + 0.05, t1: contEnd + 0.2, row: 8, col0: contCol0, col1: contCol1, dy: 0.16 });
+  underlines.push({ t0: contEnd + 0.22, t1: contEnd + 0.36, row: 8, col0: contCol0, col1: contCol1, dy: 0.27 });
+  notes.push({ t0: contEnd + 0.4, t1: contEnd + 1.0, lines: BREAK.notes[2], x: TT.margin + 0.9, u: TT.u0 + NOTE_ROW[2] * TT.line });
+  noteT.push(contEnd + 0.4);
+  S = { strokes, returns, notes, underlines, redAt };
+  const end = ctx.clock.range('v3')[0] || FB.end;
+  const imp = ws.find((w) => norm(w.text) === 'impossible');
+  T = {
+    first: ws[0].t0,
+    firstEnd: (ws[1]?.t0 ?? 110.24) - 0.05,
+    words: ws,
+    redAt,
+    cont: contW?.t0 ?? 120.72,
+    contEnd,
+    impossible: imp?.t0 ?? 117.42,
+    reveal: contEnd + REVEAL_AFTER,
+    end,
+    returns,
+    noteT,
+  };
+}
+
+/** a strike pulse (for the pawn's glow and the camera kick) */
+function strikeP(t: number, tau = 0.08) {
+  let p = 0;
+  for (const s of S.strokes) {
+    if (s.ch === ' ' || s.t > t) continue;
+    if (t - s.t > 0.5) continue;
+    p = Math.max(p, Math.exp(-(t - s.t) / tau) * s.hard);
+  }
+  return p;
+}
+
+// ---------------------------------------------------------------- the camera
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  ap: number;
+  roll: number;
+  focus: THREE.Vector3;
+}
+const mixCam = (a: Cam, b: Cam, k: number): Cam => ({
+  pos: a.pos.clone().lerp(b.pos, k),
+  tgt: a.tgt.clone().lerp(b.tgt, k),
+  fov: lerp(a.fov, b.fov, k),
+  ap: lerp(a.ap, b.ap, k),
+  roll: lerp(a.roll, b.roll, k),
+  focus: a.focus.clone().lerp(b.focus, k),
+});
+
+/**
+ * READ: the reading frame. It rides with the paper (a smoothed copy of the
+ * carriage), so the strike point travels left to right along the line like a
+ * cursor and the thoughts stack up above it. `near` 0..1 pushes in.
+ */
+function readCam(ctx: SectionCtx, t: number, near: number): Cam {
+  const P = ctx.cin.portrait;
+  const St = TT.strike;
+  // the column the frame centres on: the middle of a full line, then the middle of the short red line
+  const col = lerp(READ_COL, READ_NEAR_COL, near);
+  const x = carriageSmooth(S, t) - TT.paperW / 2 + TT.margin + col * TT.pitch;
+  const d = lerp(P ? READ_DIST_P : READ_DIST, P ? READ_DIST_P * 0.62 : READ_DIST * 0.5, near);
+  const lookY = St.y + lerp(READ_LOOK_Y, 1.6, near);
+  const tgt = V3(x, lookY, St.z - 0.6);
+  const pos = V3(x + 0.8, lookY + d * (P ? 0.1 : 0.2), St.z + d);
+  return { pos, tgt, fov: P ? 44 : 32, ap: lerp(READ_AP, READ_AP * 1.6, near), roll: 0, focus: V3(x, St.y + 0.6, St.z) };
+}
+
+function camAt(ctx: SectionCtx, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const St = TT.strike;
+  const ret = T.returns;
+  // B0: the sheet, as v2 left it: centred, a little over half the frame, a hair crooked
+  const sx = carriageSmooth(S, t);
+  const sheet: Cam = { pos: V3(sx + SHEET_CAM.x, SHEET_CAM.y, P ? SHEET_CAM.zP : SHEET_CAM.z), tgt: V3(sx, St.y + (P ? 7.5 : 9.5), St.z - 4), fov: P ? 40 : 30, ap: 0.05, roll: -0.035, focus: V3(sx, St.y + 9, St.z - 3) };
+  // B1: down to the strike point for the first word (slugs, ribbon, ink)
+  const macro: Cam = { pos: St.clone().add(V3(-2.6, 2.2, P ? 12 : 9)), tgt: St.clone().add(V3(1.8, 0.4, 0)), fov: P ? 44 : 32, ap: 0.12, roll: 0.02, focus: St.clone().add(V3(0.5, 0.3, 0)) };
+  let c = mixCam(sheet, macro, easeInOutCubic(seg(t, T.first - 0.05, T.first + 0.75)));
+  // then out to the reading frame for the rest of the first thought, pushing in slowly through the break
+  const push = smooth(seg(t, T.first, T.redAt));
+  c = mixCam(c, readCam(ctx, t, 0.25 * push), easeInOutCubic(seg(t, T.firstEnd - 0.05, T.firstEnd + 0.6)));
+  // B4: "We should continue." in close, the camera kicked by each red strike
+  c = mixCam(c, readCam(ctx, t, 1), easeInOutCubic(seg(t, T.redAt - 0.3, T.redAt + 0.35)));
+  // B5: the page, the machine, the lamp, and the one who wrote it
+  const wide: Cam = { pos: V3(13, 33, P ? 104 : 74), tgt: V3(9, 17, 0), fov: P ? 40 : 30, ap: 0.05, roll: 0, focus: V3(10, 14, 2) };
+  c = mixCam(c, wide, easeInOutCubic(seg(t, T.reveal, T.reveal + 1.7)));
+  // the held breath, and a kick on each red strike
+  c.pos.add(shake(t, 0.06, 23));
+  c.pos.add(V3(0, 0, -0.3 * strikeP(t) * smooth(clamp01((t - T.redAt) / 0.2)) * (1 - seg(t, T.reveal, T.reveal + 0.4))));
+  void ret;
+  return c;
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  samples: 10,
+  shutter: (ctx, t) => {
+    // a return is a whip: shorten the shutter so the carriage streaks but stays legible
+    for (const r of T?.returns ?? []) if (t > r.t - 0.02 && t < r.t + r.dur + 0.15) return 0.2;
+    return 0.5;
+  },
+
+  async setup(ctx) {
+    build(ctx);
+    await document.fonts.ready;
+    await Promise.all([
+      document.fonts.load('500 64px "Martian Mono"'),
+      document.fonts.load('900 64px "Big Shoulders Display"'),
+      document.fonts.load('italic 520 32px "Fraunces"'),
+    ]).catch(() => undefined);
+    const ink = new InkSheet(S, BREAK.form);
+    const tt = new Teletype(S, ink, ctx.cin.envMap);
+    ctx.group.add(tt.group);
+    applyEnv(tt.group, ctx.cin.envMap, 0.02);
+    // one of the agents: a pawn of light beside the machine (it wrote this)
+    const pawns = new Pawns({ count: 1, beams: false, pools: true });
+    pawns.look.poolSize = 1.6;
+    ctx.group.add(pawns.group);
+    const dust = new Dust(ctx.cin.lensUniforms, 500, V3(40, 30, 30), new THREE.Color(1.0, 0.85, 0.6));
+    dust.points.position.set(-4, 22, 0);
+    ctx.group.add(dust.points);
+    W = { tt, ink, pawns, dust };
+  },
+
+  prepare(ctx, t) {
+    W?.ink.draw(t);
+  },
+
+  update(ctx, sub) {
+    if (!W) return;
+    const t = sub.t;
+    const cin = ctx.cin;
+    // the lamp is on as we cut in; it sputters once as the voice starts, and on the decision
+    const flick = 1 - 0.35 * hit(t, T.first + 0.02, 0.05) - 0.25 * hit(t, T.cont + 0.02, 0.06);
+    W.tt.pose(t, flick, sub.k, sub.n);
+    // the pawn: glows with each strike, brighter for the red line
+    const sp = strikeP(t, 0.12);
+    const red = smooth(clamp01((t - T.redAt) / 0.3));
+    // (the pawn's shader works in its own units: scale the group, not the pawn)
+    W.pawns.group.scale.setScalar(PAWN_CM);
+    W.pawns.pose(t, (i, s) => {
+      s.x = PAWN_AT.x / PAWN_CM;
+      s.y = PAWN_AT.y / PAWN_CM;
+      s.z = PAWN_AT.z / PAWN_CM;
+      s.yaw = -1.9;
+      // it only appears with the pull-back (the one who wrote it), flicking on like a bulb
+      s.visible = t > T.reveal + PAWN_IN;
+      s.scale = 1;
+      s.lean = 0.25 + 0.15 * red;
+      const on = seg(t, T.reveal + PAWN_IN, T.reveal + PAWN_IN + 0.25);
+      s.glow = (1.0 + 0.5 * sp + 0.5 * red) * (on < 1 ? (Math.sin(t * 80) > 0 ? on : on * 0.3) : 1);
+      s.hot = 0.15 * sp + 0.2 * red;
+    });
+    if (DEBUG_HIDE) {
+      W.tt.paper.visible = !DEBUG_HIDE.includes('paper');
+      W.pawns.group.visible = !DEBUG_HIDE.includes('pawn');
+      W.dust.points.visible = !DEBUG_HIDE.includes('dust');
+      W.tt.lamp.visible = !DEBUG_HIDE.includes('lamp');
+    }
+    W.dust.update(t);
+    W.dust.mat.uniforms.uAmt.value = 0.0;
+    W.dust.mat.uniforms.uScale.value = 1;
+    // camera + grade
+    const c = camAt(ctx, t);
+    if (DEBUG_CAM) {
+      c.pos.set(DEBUG_CAM[0], DEBUG_CAM[1], DEBUG_CAM[2]);
+      c.tgt.set(DEBUG_CAM[3], DEBUG_CAM[4], DEBUG_CAM[5]);
+      c.fov = DEBUG_CAM[6] ?? c.fov;
+      c.ap = 0;
+      c.roll = 0;
+      c.focus.copy(c.tgt);
+    }
+    cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: c.ap, focus: c.pos.distanceTo(c.focus), roll: c.roll });
+    cin.scene.background = new THREE.Color(0x010101);
+    const g = cin.grade;
+    g.exposure = GRADE.exposure;
+    g.bloom = GRADE.bloom;
+    g.bloomRadius = GRADE.bloomRadius;
+    g.halation = GRADE.halation;
+    g.vignette = GRADE.vignette;
+    g.grain = GRADE.grain;
+    g.contrast = GRADE.contrast;
+    g.saturation = GRADE.saturation;
+    g.lift = [0.0, 0.0, 0.002];
+  },
+
+  hud(ctx, t) {
+    if (!W) return;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const pad = 64;
+    // the source, small, the whole break
+    const aS = smooth(seg(t, T.first + 0.6, T.first + 1.2)) * (1 - smooth(seg(t, T.end - 0.25, T.end)));
+    receipt(cin, pad, pad + (P ? 40 : 0), [BREAK.source], aS, 'left', P ? 1.05 : 1);
+    // the conditions, on "impossible"
+    const aC = smooth(seg(t, T.impossible, T.impossible + 0.5)) * (1 - smooth(seg(t, T.end - 0.25, T.end)));
+    if (P) receipt(cin, pad, pad + 80, BREAK.conditions, aC, 'left', 1.05);
+    else receipt(cin, cin.W - pad, pad, BREAK.conditions, aC, 'right', 1);
+  },
+
+  lyrics(ctx, t): LyricLook {
+    // the paper is the lyric: the read-along goes quiet, mono, out of the paper's way
+    const P = ctx.cin.portrait;
+    return { mode: 'quiet', font: 'mono', theme: 'night', place: P ? 0.9 : 0.93, scale: 1.0 };
   },
 };
 export default section;
