@@ -12,11 +12,11 @@ rm -f .vercel/output/static/audio/*.wav
 rm -f .vercel/output/static/audio/*.scratch.* .vercel/output/static/audio/*.events.json
 # films are large: only ship the cuts the catalog points at
 mkdir -p .vercel/output/static/films
-npx esbuild server/vercel.ts --bundle --platform=node --format=esm --target=node20 \
+npx esbuild server/vercel.ts --bundle --platform=node --format=esm --target=node22 \
   --outfile=.vercel/output/functions/api/talk.func/index.mjs \
   --banner:js="import { createRequire } from 'module'; const require = createRequire(import.meta.url);"
 cat > .vercel/output/functions/api/talk.func/.vc-config.json <<'JSON'
-{ "runtime": "nodejs20.x", "handler": "index.mjs", "launcherType": "Nodejs", "supportsResponseStreaming": true, "maxDuration": 60 }
+{ "runtime": "nodejs24.x", "handler": "index.mjs", "launcherType": "Nodejs", "supportsResponseStreaming": true, "maxDuration": 60 }
 JSON
 cat > .vercel/output/config.json <<'JSON'
 { "version": 3, "routes": [ { "handle": "filesystem" } ] }
