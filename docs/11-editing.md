@@ -98,6 +98,10 @@ Releases are versioned, so the live film never breaks mid-update.
    ```bash
    ln -s "$PWD/node_modules" out/wt/node_modules
    ```
+   Films that use real 3D models (docs/models.md) also need the gitignored models folder:
+   ```bash
+   ln -s "$PWD/assets/models" out/wt/assets/models
+   ```
    ```bash
    cd out/wt && npx vite build --outDir ../dist-rc --emptyOutDir
    ```
