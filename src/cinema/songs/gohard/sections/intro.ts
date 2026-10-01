@@ -48,6 +48,11 @@ const TITLE_SLAM = [0.06, 0.55];
 /** curtains start to part on this downbeat and are open after OPEN_DUR */
 const OPEN_AT = 1.63;
 const OPEN_DUR = 1.5;
+/** landscape S1: the camera looks this high (the parable plaque reads) and tilts down to the stage over [a, b] */
+const PLAQUE_LOOK_Y = 3.15;
+/** landscape S1 lens (a touch wider than the rest, so plaque, title and the front row all fit) */
+const S1_FOV = 37;
+const TILT_DOWN: [number, number] = [2.55, 3.3];
 /** the follow spot leaves the curtain for the Professor */
 const SPOT_PAN: [number, number] = [2.0, 2.8];
 /** the whip: she reaches for the cloth this long before "Behold!", flings it on the word */
@@ -250,10 +255,13 @@ function camAt(ctx: SectionCtx, t: number) {
     // S1: back of the house, a slow push in; a kick on the slam and the whip
     const u = easeInOutCubic(seg(t, 0, T.s2));
     const pos = V3(lerp(0.0, 0.35, u), lerp(0.95, 1.25, u), lerp(P ? 11.5 : 10.2, P ? 6.3 : 6.6, u));
-    const tgt = V3(lerp(0.0, 0.3, u), lerp(2.1, 1.3, u), 0.4);
+    // landscape holds the frame high (the A PARABLE… plaque over the arch and the title both read) until the
+    // curtains are open, then tilts down to the Professor; portrait is tall enough to show both from the start
+    const tilt = easeInOutCubic(seg(t, TILT_DOWN[0], TILT_DOWN[1]));
+    const tgt = P ? V3(lerp(0.0, 0.3, u), lerp(2.1, 1.3, u), 0.4) : V3(lerp(0.0, 0.3, u), lerp(PLAQUE_LOOK_Y, 1.3, tilt), 0.4);
     const kick = 0.035 * (hit(t, TITLE_SLAM[0], 0.15) + 0.6 * hit(t, TITLE_SLAM[1], 0.15) + 1.2 * hit(t, T.behold, 0.2));
     pos.add(shake(t, 0.006 + kick, 7));
-    return { pos, tgt, fov: P ? 52 : 34, focus: pos.distanceTo(V3(0.2, 1.2, 0.2)), aperture: 0.02 };
+    return { pos, tgt, fov: P ? 52 : S1_FOV, focus: pos.distanceTo(V3(0.2, 1.2, 0.2)), aperture: 0.02 };
   }
   if (t < T.s3) {
     // S2: close on the machine, an arc across the glass

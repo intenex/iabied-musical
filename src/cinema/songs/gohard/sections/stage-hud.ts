@@ -121,3 +121,21 @@ export function slate(cin: Cinema, text: string, a: number) {
   ls(c, 0);
   c.restore();
 }
+
+/**
+ * A soft dark band behind the read-along (a gradient up from the bottom of the frame) so the dim, not-yet-sung
+ * words stay readable over a bright set. `top` is the band's top as a fraction of the frame height; a = 0..1.
+ */
+export function lyricBand(cin: Cinema, top: number, a: number) {
+  if (a <= 0.01) return;
+  const c = cin.hud;
+  const y0 = cin.H * top;
+  const g = c.createLinearGradient(0, y0, 0, cin.H);
+  g.addColorStop(0, 'rgba(3,2,2,0)');
+  g.addColorStop(0.32, `rgba(3,2,2,${(0.74 * a).toFixed(3)})`);
+  g.addColorStop(1, `rgba(3,2,2,${(0.88 * a).toFixed(3)})`);
+  c.save();
+  c.fillStyle = g;
+  c.fillRect(0, y0, cin.W, cin.H - y0);
+  c.restore();
+}

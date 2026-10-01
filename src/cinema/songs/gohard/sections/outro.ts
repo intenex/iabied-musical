@@ -5,7 +5,7 @@ import { Professor, applyEnv, paperMats, PAL, type ProfessorPose } from '../../.
 import { MACHINE } from '../../../heroes/gh-machine.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { SET, mountSet, stageSet, type StageSet } from './stage-set.ts';
-import { tag, receipt } from './stage-hud.ts';
+import { tag, receipt, lyricBand } from './stage-hud.ts';
 import { mixPose, talkAt, wordAt } from './stage-anim.ts';
 import { OUTRO, SHARED } from '../copy.ts';
 
@@ -58,6 +58,10 @@ const CARD_AFTER = 0.25;
 const FADE = 1.2;
 /** where the Professor stands to peer into the jar (world) */
 const PEER_AT = new THREE.Vector3(0.36, 0, -0.18);
+/** O1's lyric band: its top (fraction of frame height, 16:9 / 9:16) and its strength in 16:9 */
+const BAND_TOP = 0.66;
+const BAND_TOP_P = 0.7;
+const BAND_LANDSCAPE = 0.75;
 const DIAL_GRADE = { exposure: 0.78, bloom: 0.16 };
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
 
@@ -407,6 +411,10 @@ const section: CinemaSection = {
     const c = cin.hud;
     const P = cin.portrait;
     const K = P ? 1.15 : 1.05;
+    // O1: the read-along sits over the lit cabinet and her skirt; a soft dark band keeps the unsung words readable
+    // (the loupe shot has its own black surround)
+    const band = (t < T.loupe ? 1 : 0) * smooth(seg(t, T.start, T.start + 0.25)) * (1 - smooth(seg(t, T.loupe - 0.1, T.loupe)));
+    lyricBand(cin, P ? BAND_TOP_P : BAND_TOP, band * (P ? 1 : BAND_LANDSCAPE));
     // O1b: the loupe's circle: black outside, a brass ring, the labels and the verdict inside
     if (t >= T.loupe && t < T.door) {
       const a = smooth(seg(t, T.loupe, T.loupe + 0.15)) * (1 - smooth(seg(t, T.door - 0.12, T.door)));

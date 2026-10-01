@@ -189,7 +189,7 @@ function dialFace(kind: 'want' | 'companies', tx: DialText) {
     // two little buildings (cut-paper silhouettes): a library-ish hall and a lab tower
     const bldg = (x: number, k: number) => {
       c.save();
-      c.translate(x, 30);
+      c.translate(x, 16);
       c.fillStyle = '#15110D';
       if (k === 0) {
         // a hall with a pediment and columns
@@ -214,9 +214,10 @@ function dialFace(kind: 'want' | 'companies', tx: DialText) {
     };
     bldg(-108, 0);
     bldg(108, 1);
-    c.font = '700 34px "Martian Mono"';
-    c.fillText(tx.companies.a, -108, 160);
-    c.fillText(tx.companies.b, 108, 160);
+    // the labels sit well inside the bezel (it covers the face's outer ~8%), each fitted to its building's width
+    c.font = '700 28px "Martian Mono"';
+    c.fillText(tx.companies.a, -100, 130, 130);
+    c.fillText(tx.companies.b, 100, 130, 130);
   }
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -471,7 +472,7 @@ export class ChessMachine {
           s.rotation.z = a;
           g.add(s);
         }
-        g.position.copy(face.position).add(V3(bx, 0.006, 0.004));
+        g.position.copy(face.position).add(V3(bx, 0.0115, 0.004));
         g.visible = false;
         this.xs.push(g);
         this.group.add(g);
@@ -967,8 +968,8 @@ export class ChessMachine {
       door: W(V3(-0.27, 0.36, MACHINE.d / 2 + 0.05)),
       arm: this.gripWorld(),
       board: W(V3(0, MACHINE.h + 0.03, MACHINE.boardZ)),
-      buildingA: W(V3(0.27 - 0.042, 0.405, MACHINE.d / 2 + 0.01)),
-      buildingB: W(V3(0.27 + 0.042, 0.405, MACHINE.d / 2 + 0.01)),
+      buildingA: W(V3(0.27 - 0.042, 0.4115, MACHINE.d / 2 + 0.01)),
+      buildingB: W(V3(0.27 + 0.042, 0.4115, MACHINE.d / 2 + 0.01)),
       chat: W(this.chat.position.clone()),
       /** the middle of each copper coil (pick the one nearest your shot's centre) */
       coils: this.balls.map((b) => W(V3(b.x, MACHINE.h + 0.014 + b.y - 0.11 * (MACHINE.jarR / 0.16), MACHINE.colZ + b.z))),
