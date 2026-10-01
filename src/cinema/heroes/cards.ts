@@ -68,7 +68,9 @@ import { loadFonts } from '../../motion/fonts.ts';
  *     light: the same stamp made of Cherenkov light (ch3, the new player)
  *   stamp.group                         origin = the centre of the die face (the contact point)
  *   stamp.gripAnchor                    parent a Hand here (identity) in pose 'grip'
- *   stamp.set({ pos, yaw, tiltX, tiltZ, squash, glow, inked, time })
+ *   stamp.set({ pos, yaw, tiltX, tiltZ, squash, glow, inked, time, scale, opacity })
+ *                                       (set() shows/hides the group by opacity: hide it with
+ *                                       opacity 0, not group.visible, or the next set() undoes it)
  *   slamMotion(t, tSlam, o?)            { height, squash, tiltX, flare, kick, shake, inked,
  *                                         spread, after }: the slam: rise (anticipation),
  *                                       drop, squash, hold, lift. flare/kick/shake are the

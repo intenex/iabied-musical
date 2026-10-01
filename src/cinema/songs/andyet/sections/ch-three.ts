@@ -168,11 +168,11 @@ function blueStamp(C: Ch3, at: THREE.Vector3, tHit: number, t: number) {
   const st = rig.lstamp!;
   const sl = slamMotion(t, tHit, BLUE);
   // it arrives just for its beat and leaves (rising out of frame) after
-  st.group.visible = t > tHit - BLUE_IN && t < tHit + BLUE_OUT;
+  const onScreen = t > tHit - BLUE_IN && t < tHit + BLUE_OUT;
   st.group.scale.setScalar(SCALE.stamp);
   // yaw PA: the arm of threads leaves to the side, the AND YET on the block faces the player's side (the camera)
   const enter = 1 - smooth(seg(t, tHit - BLUE_IN, tHit - BLUE_IN + 0.25));
-  st.set({ pos: { x: at.x, y: at.y + sl.height + 0.5 * enter, z: at.z }, yaw: PA, tiltX: sl.tiltX, squash: sl.squash, time: t, glow: 0.6 + 1.6 * sl.kick, opacity: 1 });
+  st.set({ pos: { x: at.x, y: at.y + sl.height + 0.5 * enter, z: at.z }, yaw: PA, tiltX: sl.tiltX, squash: sl.squash, time: t, glow: 0.6 + 1.6 * sl.kick, opacity: onScreen ? 1 : 0 });
   // in the close-ups the stamp is held by a hand of light threads (the player's arm stays at rest)
   rig.lightHand!.group.visible = true;
   rig.lightHand!.set({ pose: HAND_POSES.grip, time: t, glow: 0.55 });
@@ -285,11 +285,12 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     blueStamp(C, at, flips[active], t);
     // the frame drifts toward the card being played (sideways along the spread)
     const sx = (k: number) => CARD_AT[keys[k]][1];
-    // (slow, eased drifts: the second has under half a second between the flip and the next slap)
-    const follow = lerp(lerp(sx(0), sx(1), smooth(seg(t, flips[0] + 0.2, slapT[1]))), sx(2), smooth(seg(t, flips[1] + 0.05, slapT[2] + 0.25)));
-    const fx = P ? follow * 0.75 : follow * 0.5;
+    // landscape holds all three cards (a slow push, no pan: a pan would smear the flips);
+    // portrait is too narrow for three, so it CUTS to the card being played, between beats
+    const fx = P ? sx(active) * 0.85 : 0;
     // (the cards sit mid-frame, NOW and the AI piece at the top, the lyric over empty board below)
-    const pos = C.now.clone().addScaledVector(toP, 1.5).addScaledVector(sideP, fx).setY(GT.topY + 0.98);
+    const dolly = smooth(seg(t, sp.t0, slapT[2] + 1.2));
+    const pos = C.now.clone().addScaledVector(toP, lerp(1.56, 1.42, dolly)).addScaledVector(sideP, fx).setY(GT.topY + lerp(1.02, 0.94, dolly));
     const tgt = C.now.clone().addScaledVector(toP, 0.68).addScaledVector(sideP, fx * 0.9).setY(GT.topY + 0.02);
     // then a push in on the forecasts card so its three rows can be read
     const push = id === 'forecast' ? easeInOutCubic(seg(t, sp.t0, sp.t0 + 0.9)) : 0;
