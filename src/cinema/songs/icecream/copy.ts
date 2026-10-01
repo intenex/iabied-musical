@@ -28,6 +28,51 @@ export const SHARED = {
 // Shared devices (the shelf tag, KNOW/CARE card) keep their words in the owner's group;
 // other sections pass their own strings from their own group.
 
+// ============================================================== INTRO · The wind-up (builder B)
+/**
+ * The intro (0–10.41): a pink lacquer music box on mint satin. Its key is
+ * engraved TRAIN; a shelf tag on the key says what it was wound for; up pops an
+ * ice-cream cone instead of a ballerina. src: storyboard (INTRO), brief (the
+ * chapter title as the thesis).
+ */
+export const INTRO = {
+  /** I-A..I-E (0–10.41): engraved on the wind-up key (SETUP). MIRRORS THE LYRIC ("train for") */
+  key: 'TRAIN',
+  /**
+   * I-A..I-E: the shelf tag hanging from the key (builder A's ShelfTag; SETUP). The GOT row is
+   * written in marker on "cream" (7.96). The film's spine device (TRAINED FOR → GOT), first seen here.
+   */
+  tag: {
+    header: 'WIND-UP MUSIC BOX',
+    rows: [
+      { label: 'TRAINED FOR', value: 'A BALLERINA' },
+      { label: 'GOT', value: 'ICE CREAM!' },
+    ],
+    foot: 'WIND, OPEN, ENJOY',
+    code: '0 50005 07202 5',
+  },
+  /** I-E (8.51–10.41): the title in 3D candy type (SETUP) */
+  title: 'ICE CREAM',
+  /** I-E (from ~9.0): the line under the title (SETUP) · src: the chapter title */
+  sub: "No. 05 · YOU DON'T GET WHAT YOU TRAIN FOR",
+};
+
+// ============================================================== OUTRO · Wind-down (builder B; the intro's bookend, kept beside it)
+/** The outro (169.79–177.93): the music box winds down and shuts; the end card. src: storyboard (OUTRO) */
+export const OUTRO = {
+  /** O-A..O-C: the shelf tag on the key now (SETUP): the GOT row is the AI's ice cream, unreadable */
+  tag: {
+    header: 'WIND-UP MUSIC BOX',
+    rows: [
+      { label: 'TRAINED FOR', value: 'A BALLERINA' },
+      { label: 'GOT', value: '????' },
+    ],
+    foot: 'WIND, OPEN, ENJOY',
+    code: '0 50005 07202 5',
+  },
+  /** O-D (177.05–177.93): the end card's two lines come from SHARED.endCard */
+};
+
 // ============================================================== MINK (builder D's hero, heroes/ic-mink.ts)
 /**
  * MINK's own words: the case badge, the chat window's chrome. Used wherever
