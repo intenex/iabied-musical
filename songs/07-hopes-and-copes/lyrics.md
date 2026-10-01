@@ -33,7 +33,7 @@ rap, trap, EDM, rock, pop ballad, autotune, barbershop, female choir, male solo
 > **Keeping the two voices apart.** Takes kept giving the chorus's lines to the soloist. Here is what has been tried so far:
 > 1. **A male baritone with a female chorus**, then **a male baritone with a mixed chorus.** In both, Suno kept handing the hopeful lines to the man.
 > 2. **The roles are now swapped: one woman against a crowd of men.** Suno's lead voice is the female soloist, and the chorus differs from her by gender *and* by number. A "female choir" and a "male solo" are both excluded, so neither part can drift into the other.
-> 3. **Every speaker change starts a new block whose header names the voice:** `[Male Chorus, many men singing together]` or `[Female Solo, rapid patter]`. No block mixes them.
+> 3. **Every single line has its own voice tag above it:** `[Female Solo: the woman alone, the chorus silent]` or `[Male Chorus: all the men together]`. No line is left to Suno's choice. A tag carries only to the next line, so a multi-line solo can't drift back to the men halfway through.
 > 4. **The patter has one question or answer per block,** and Vocal Gender is left unset.
 >
 > **If a take still slips:** keep it and use **Replace Section** on just that block with the same header. If the hook keeps going solo, **Extend** from the bar before it with the chorus header.
@@ -43,95 +43,137 @@ rap, trap, EDM, rock, pop ballad, autotune, barbershop, female choir, male solo
 [Intro]
 [Orchestral flourish]
 
-[Spoken Word: Female Solo, grand]
+[Spoken Word: Female Solo, the woman alone]
 Ladies and gentlemen! The reasons a superintelligent machine would surely keep us all around! The hopes!
 
-[Male Chorus, many men together, bright]
+[Male Chorus: all the men together, bright]
 And the copes!
 
-[Verse 1: Male Chorus, many men singing together]
+[Verse 1]
+
+[Male Chorus: all the men together]
 Oh, surely it will need us, for we run the power plants!
 
-[Female Solo, rapid patter]
+[Female Solo: the woman alone, the chorus silent]
 It'll need you like the carriage needed horses! Not a chance!
+
+[Female Solo: the woman alone, the chorus silent]
 When the motorcar arrived, the horse was sent to pasture, or the glue
+
+[Female Solo: the woman alone, the chorus silent]
 And once it's built its robots, it needn't bother keeping you!
 
-[Verse 2: Male Chorus, many men singing together]
+[Verse 2]
+
+[Male Chorus: all the men together]
 But surely it will trade with us, the way that nations do!
+
+[Male Chorus: all the men together]
 The economists all say that weaker partners profit too!
 
-[Female Solo, rapid patter]
+[Female Solo: the woman alone, the chorus silent]
 That rule assumes you both survive! It doesn't promise they
+
+[Female Solo: the woman alone, the chorus silent]
 Won't simply take your country and your farmland anyway!
+
+[Female Solo: the woman alone, the chorus silent]
 And you burn a hundred watts nonstop, just keeping you alive!
+
+[Female Solo: the woman alone, the chorus silent]
 It could spend those watts on something better, and it would, and it'd thrive!
 
-[Verse 3: Male Chorus, many men singing together]
+[Verse 3]
+
+[Male Chorus: all the men together]
 Then surely it will keep us as its pets, the way we keep our cats!
 
-[Female Solo, rapid patter]
+[Female Solo: the woman alone, the chorus silent]
 We kept the dog and not the wolf, and if we built a better dog, well, that's
+
+[Female Solo: the woman alone, the chorus silent]
 The end of muddy paws upon the couch, we'd buy the better breed!
+
+[Female Solo: the woman alone, the chorus silent]
 And you're not the best of anything a star-sized mind could need!
 
-[Verse 4: Male Chorus, many men singing together]
+[Verse 4]
+
+[Male Chorus: all the men together]
 Then surely it will leave us Earth and take the rest of space!
 
-[Female Solo, rapid patter]
+[Female Solo: the woman alone, the chorus silent]
 It's point-two percent of all the planets, but it's the starting place!
+
+[Female Solo: the woman alone, the chorus silent]
 Go ask a fifty-billionaire for a hundred million, please,
+
+[Female Solo: the woman alone, the chorus silent]
 To build a little palace for the ants, and see if he agrees!
 
-[Chorus: Male Chorus, many men singing together]
+[Chorus]
+
+[Male Chorus: all the men together]
 Oh, we have a hundred hopes and copes, and each one sounds so sweet!
 
-[Female Solo]
+[Female Solo: the woman alone, the chorus silent]
 And each is like a begging letter to a billionaire you'll never meet!
+
+[Female Solo: the woman alone, the chorus silent]
 He isn't hunting for a reason, you're the one who's hunting, though!
 
-[Everyone: Male Chorus and Female Solo together]
+[Everyone: the men's chorus and the woman together]
 We would not be its favorite things!
 
-[Female Solo]
+[Female Solo: the woman alone, the chorus silent]
 No, no, no, no, no!
 
 [Patter: accelerating]
 
-[Male Chorus]
+[Male Chorus: all the men together]
 Won't it grow more moral as it grows more wise?
 
-[Female Solo]
+[Female Solo: the woman alone, the chorus silent]
 Smart is not the same as good!
 
-[Male Chorus]
+[Male Chorus: all the men together]
 Won't it choose to love because it's nice?
 
-[Female Solo]
+[Female Solo: the woman alone, the chorus silent]
 Smart is not the same as good!
 
-[Male Chorus]
+[Male Chorus: all the men together]
 Won't it honor law and property?
 
-[Female Solo]
+[Female Solo: the woman alone, the chorus silent]
 Only while it needs your neighborhood!
 
-[Male Chorus]
+[Male Chorus: all the men together]
 Won't it...
 
-[Female Solo, shouted]
+[Female Solo: the woman alone, the chorus silent, shouted]
 NO!
 
 [Interlude: slow, grand, dark orchestra]
 
-[Female Solo, slow]
+[Female Solo: the woman alone, the chorus silent, slow]
 It needn't hate you, needn't scorn you, needn't wish you ill
+
+[Female Solo: the woman alone, the chorus silent, slow]
 You're just made of atoms it could use for something else. It will.
+
+[Female Solo: the woman alone, the chorus silent, slow]
 And the factories run hotter till the oceans start to boil
+
+[Female Solo: the woman alone, the chorus silent, slow]
 Not from malice, not from cruelty, just the heat, and just the toil.
 
-[Final Chorus: Everyone, Male Chorus and Female Solo together, grand, full orchestra]
+[Final Chorus]
+
+[Everyone: the men's chorus and the woman together, grand, full orchestra]
 We would not be its favorite things!
+
+[Everyone: the men's chorus and the woman together, grand, full orchestra]
 We would not be its favorite things!
 
 [Coda]
@@ -139,19 +181,26 @@ We would not be its favorite things!
 [Spoken Word: Male Vocal, one young man from the chorus, small and hopeful]
 But would it at least be a meaningful death? To be replaced by something smarter?
 
-[Female Solo, slow, sober, sung]
+[Female Solo: the woman alone, the chorus silent, slow, sober]
 Will it laugh at a joke? Will it gasp at the stars?
+
+[Female Solo: the woman alone, the chorus silent, slow, sober]
 Will it love a single soul the way you loved the ones who're yours?
+
+[Female Solo: the woman alone, the chorus silent, slow, sober]
 It could, if someone built that in. But no one knows how. So far.
+
+[Female Solo: the woman alone, the chorus silent, slow, sober]
 It won't carry on our story. It won't know what we were.
 
-[Spoken Word: Female Solo]
+[Spoken Word: Female Solo, the woman alone]
 So. A meaningful death?
 
-[Everyone: Male Chorus and Female Solo together, shouted]
+[Everyone: the men's chorus and the woman together, shouted]
 NO!
 
 [Button chord]
+
 [End]
 ```
 
@@ -218,3 +267,11 @@ The mixed-chorus version still gave the baritone the chorus's lines. The user as
 | "use the SKEPTIC Persona only if…" | no Persona | the SKEPTIC Persona is male |
 
 **Cast note:** in 07 the debunker is no longer the SKEPTIC persona (male). The cast table in `docs/01-musical.md` is updated.
+
+## Revision notes (one voice tag per line, 2026-10-01)
+In the swapped take, the men still sang the second and third lines of verse 1 ("When the motorcar arrived…", "And once it's built its robots…"). One tag at the top of a multi-line block wasn't enough: Suno gave the rest of the block back to the chorus. Now **every lyric line has its own voice tag directly above it**, with the words unchanged:
+- `[Female Solo: the woman alone, the chorus silent]` for her lines;
+- `[Male Chorus: all the men together]` for theirs;
+- `[Everyone: the men's chorus and the woman together]` for the shared lines.
+
+Section markers (`[Intro]`, `[Patter: accelerating]`, `[Interlude …]`, `[Coda]`) stay as they were.
