@@ -8,6 +8,7 @@ import { verdict } from '../../../kit/verdict.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { earth, llDir } from '../../../heroes/planet.ts';
 import { PlanetRig, angle, nightLights, orbit, planetRig, wordT } from './ch-planet-rig.ts';
+import { PLANET, SHARED } from '../copy.ts';
 
 /**
  * CHORUS · THE PLANET (No. 01 "Easy Call"): "If anyone builds it, everyone dies."
@@ -32,6 +33,9 @@ import { PlanetRig, angle, nightLights, orbit, planetRig, wordT } from './ch-pla
  *
  * Each chorus is built somewhere else (ch1 Europe, ch2 East Asia, ch3 the
  * Americas): the point is that it doesn't matter who.
+ *
+ * Words on screen: copy.ts (PLANET). Edit map: ../EDIT.md. Camera framings
+ * per mode and chorus: views(); their timing: camAt().
  */
 
 const CHER = new THREE.Color(0.24, 0.48, 1.0);
@@ -62,7 +66,20 @@ const CORE_AT: Record<ShotSpan['id'], [number, number]> = { ch1: [12.7, 53], ch2
 /** the light every light collapses into (ch3): the Nile, the oldest lights in the book's deep time */
 export const COLLAPSE_AT: [number, number] = [31.25, 30.05];
 
-const TAGS = ['ANY LAB', 'ANY COUNTRY', 'ANY COMPANY', 'A GROUP ANYWHERE'];
+const TAGS = PLANET.tags;
+/** the grade (every planet shot; matches the board's) */
+const GRADE = {
+  exposure: 1.0,
+  bloom: 0.42,
+  bloomRadius: 0.85,
+  halation: 0.28,
+  vignette: 0.5,
+  grain: 0.06,
+  aberration: 0.5,
+  lift: [0.004, 0.006, 0.012] as [number, number, number],
+  contrast: 1.05,
+  saturation: 1.0,
+};
 
 function views(s: ShotSpan, portrait: boolean): { a: View; b: View } {
   const P = portrait;
@@ -310,16 +327,16 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
       // ------------------------------------------------ grade (matches the board's)
       cin.scene.background = new THREE.Color(0x010203);
       const g = cin.grade;
-      g.exposure = 1.0;
-      g.bloom = 0.42;
-      g.bloomRadius = 0.85;
-      g.halation = 0.28;
-      g.vignette = 0.5;
-      g.grain = 0.06;
-      g.aberration = 0.5;
-      g.lift = [0.004, 0.006, 0.012];
-      g.contrast = 1.05;
-      g.saturation = 1.0;
+      g.exposure = GRADE.exposure;
+      g.bloom = GRADE.bloom;
+      g.bloomRadius = GRADE.bloomRadius;
+      g.halation = GRADE.halation;
+      g.vignette = GRADE.vignette;
+      g.grain = GRADE.grain;
+      g.aberration = GRADE.aberration;
+      g.lift = GRADE.lift;
+      g.contrast = GRADE.contrast;
+      g.saturation = GRADE.saturation;
     },
 
     hud(ctx, t, s) {
@@ -342,7 +359,7 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
       c.globalAlpha = fadeIn;
       mono(c, 11, 400);
       c.fillStyle = HUD.dim;
-      c.fillText('NO. 01 · EASY CALL', pad, pad + 6);
+      c.fillText(SHARED.slate, pad, pad + 6);
       c.restore();
       if (s.mode === 'builders') {
         placed = [];
@@ -357,13 +374,13 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
         mono(c, 11, 400);
         c.fillStyle = HUD.dim;
         c.globalAlpha = seg(t, tAny - 0.1, tAny + 0.05);
-        c.fillText('COULD BUILD IT', pad, y0);
+        c.fillText(PLANET.count.label, pad, y0);
         mono(c, 30, 500);
         c.fillStyle = HUD.bone;
         c.fillText(String(lit).padStart(2, '0'), pad, y0 + 36);
         mono(c, 11, 400);
         c.fillStyle = HUD.dim;
-        c.fillText('SITES · EVERY CONTINENT', pad + 62, y0 + 34);
+        c.fillText(PLANET.count.sub, pad + 62, y0 + 34);
         c.restore();
         // tags on four sites in view
         const vis = rig.siteLL
@@ -410,7 +427,7 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
           lx = Math.max(cp.x + 60, Math.min(W - pad - 280, lx));
           ly = Math.max(pad + 150, Math.min(H * 0.7, ly));
           ly = freeY(lx, ly, 300, lx >= cp.x, H);
-          tag(c, cp.x, cp.y, lx, ly, 'IT · SUPERINTELLIGENCE', ac, RED, 'BUILT · IT ONLY TAKES ONE', 22);
+          tag(c, cp.x, cp.y, lx, ly, PLANET.core.label, ac, RED, PLANET.core.sub, 22);
         }
         // the ring around the whole planet
         const ce = cin.project(P.P.center);
@@ -433,7 +450,7 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
             lx = portrait ? W / 2 : W - pad - 420;
             ly = portrait ? H * 0.2 : pad + 150;
           }
-          chip(c, lx, ly, 'EVERYONE', seg(t, tE + 0.5, tE + 0.62), RED, portrait ? 'center' : 'left', '≈ 8.2 BILLION PEOPLE · BUILDERS INCLUDED', seg(t, tD - 0.1, tD + 0.1));
+          chip(c, lx, ly, PLANET.everyone.label, seg(t, tE + 0.5, tE + 0.62), RED, portrait ? 'center' : 'left', PLANET.everyone.sub, seg(t, tD - 0.1, tD + 0.1));
         }
         void ce;
       } else if (s.mode === 'lightsOut' || s.mode === 'notYet') {
@@ -446,7 +463,7 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
         const strike = easeInOutCubic(seg(t, tNob, tBuilt + 0.05));
         c.save();
         c.globalAlpha = fadeIn;
-        const label = 'PROJECTION · IF BUILT';
+        const label = PLANET.projection.label;
         mono(c, 13, 500);
         const tw = c.measureText(label).width;
         c.fillStyle = strike > 0.99 ? 'rgba(255,59,47,0.28)' : RED;
@@ -455,7 +472,7 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
         c.fillText(label, pad + 8, y + 2);
         mono(c, 11, 400);
         c.fillStyle = HUD.dim;
-        c.fillText('IT HAS NOT HAPPENED', pad, y + 24);
+        c.fillText(PLANET.projection.sub, pad, y + 24);
         if (strike > 0) {
           c.strokeStyle = HUD.bone;
           c.lineWidth = 2;
@@ -471,7 +488,7 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
           // the builders' own city goes dark first
           const cp = cin.project(rig.planet.world(cd, 0.004));
           const ab = seg(t, w0 + 0.1, w0 + 0.25) * (1 - seg(t, w0 + 1.3, w0 + 1.6));
-          if (ab > 0 && P.facing(cd, camPos) > 0.1) tag(c, cp.x, cp.y, cp.x + (portrait ? 50 : 96), cp.y - 60, 'BUILDERS INCLUDED', ab, RED, 'THEIR LIGHTS GO FIRST', 18);
+          if (ab > 0 && P.facing(cd, camPos) > 0.1) tag(c, cp.x, cp.y, cp.x + (portrait ? 50 : 96), cp.y - 60, PLANET.builders.label, ab, RED, PLANET.builders.sub, 18);
           // EVERYONE · EVERYWHERE, under the planet
           const ae = seg(t, tE - 0.05, tE + 0.25);
           if (ae > 0) {
@@ -481,18 +498,18 @@ export async function buildPlanetShot(ctx: SectionCtx): Promise<ChorusShot> {
             mono(c, portrait ? 20 : 22, 500);
             c.fillStyle = HUD.bone;
             const yy = portrait ? H * 0.665 : H * 0.735;
-            const txt = 'EVERYONE · EVERYWHERE';
+            const txt = PLANET.everywhere.label;
             (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${(portrait ? 5 : 7) * (1 - 0.4 * seg(t, tE, tD + 1))}px`;
             c.fillText(txt, W / 2, yy);
             (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
             mono(c, 11, 400);
             c.fillStyle = HUD.dim;
             c.globalAlpha = ae * seg(t, tD, tD + 0.3);
-            c.fillText('NO ONE HAS IT · IT HAS ITSELF', W / 2, yy + 26);
+            c.fillText(PLANET.everywhere.sub, W / 2, yy + 26);
             c.restore();
           }
         } else {
-          verdict(cin, pad, y + 74, 'easy', t, tBuilt - 0.04, { label: 'NOT BUILT', align: 'left', sub: 'STATUS · NOT WRITTEN YET', scale: portrait ? 0.9 : 1 });
+          verdict(cin, pad, y + 74, 'easy', t, tBuilt - 0.04, { label: PLANET.notBuiltChip.label, align: 'left', sub: PLANET.notBuiltChip.sub, scale: portrait ? 0.9 : 1 });
         }
       }
     },
