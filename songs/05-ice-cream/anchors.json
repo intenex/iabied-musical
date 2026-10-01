@@ -90,6 +90,26 @@
         176.86
       ],
       "why": "the second, alone at the end: vowel onset at 176.35 (CTC had 176.58), 'cream' at 176.86 agrees with CTC; Whisper 176.14 / 176.76"
+    },
+    {
+      "section": "bridge",
+      "text": "One twist, like the pill: swap you for puppets singing \"yay, yay, yay\"",
+      "words": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        139.32,
+        null
+      ],
+      "why": "CTC put the second 'yay' 80 ms after the first (139.08). The vocal stem has three onsets at ~139.04, ~139.34 and ~139.56, eighth notes on the grid (beats 139.06 / 139.53, the eighth between them 139.29); the sync-sheet zoom shows the formant change there. Flagged by builder E (the puppets' jaws clack on each yay)"
     }
   ]
 }
