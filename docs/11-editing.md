@@ -72,6 +72,21 @@ npx tsx render/frames.ts --video easy-3d --at 31.42,31.6 --w 1080 --h 1920 --out
 - Add `--sheet` for a contact sheet.
 - `frames.ts` deletes its target PNGs first, retries six times if a hot reload interrupts it, and exits non-zero if it fails. A stale image can never pass for a new one.
 
+## Prove an edit changed only what you meant (pixel check)
+
+Use this for refactors and "invisible" fixes.
+
+1. Render the same timestamps before and after the change, **in the same order and batches**.
+2. Compare each pair: `magick compare -metric AE before.png after.png null:` (pixel count). Add `-metric PSNR` for the dB figure.
+3. Judge it against the noise floor. The renderer is *nearly* deterministic: rendering the same code twice is usually bit-identical, but GPU noise makes a few shots differ by a few levels in up to a few hundred pixels:
+   - the falling glass and the planet in No. 01
+   - the bridge barley in No. 01
+   - some lottery frames in No. 01
+   Measure the floor by rendering the unchanged code twice.
+4. A real text change shows up as 50+ levels at glyph edges.
+
+The copy.ts refactors of both films were verified this way. The scripts and tables are described in each EDIT.md.
+
 ## Re-release after an edit
 
 Releases are versioned, so the live film never breaks mid-update.
