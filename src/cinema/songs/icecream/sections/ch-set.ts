@@ -15,14 +15,16 @@ import { Exhibits } from './ch-exhibits.ts';
  * re-parents `root` into whichever chorus is on screen and poses it).
  *
  * Where things stand (aisle metres; the aisle runs toward -z, right wall at x = +AISLE_W/2):
- *   HERO door R3: a bare lit cabinet with a pink acrylic plinth; the tower
- *     (cone + strawberry, mint, vanilla, chocolate + cherry) stands on it;
- *     the shelf tag hangs beside it from the cabinet's top.
- *   FROZEN door R2: one frozen scoop on a cone inside; in front of it, in the
- *     aisle, a little sample table with the melted bowl.
+ *   HERO door R3: a stocked freezer standing open behind the tower; the tower
+ *     (cone + strawberry, mint, vanilla, chocolate + cherry) stands on a pink
+ *     pedestal IN THE AISLE in front of it (the freezer is its lit backdrop and
+ *     backlight: shelves of tubs, LED lines, cold fog); the shelf tag hangs in
+ *     the doorway from the cabinet's top edge, camera side of the tower.
+ *   FROZEN door R2 (ch1): a dark case; in front of it, in the aisle, a counter
+ *     with the same serving melted and frozen.
+ *   AI door R2 (ch3 only): the AI's Cherenkov scoop on a plinth behind the glass.
  *   MISS doors R6–R7: the aliens' prediction bubbles (builder B's) bounce off the glass.
  *   FROST door R5: the frost writing "YOU DON'T GET / WHAT YOU / TRAIN FOR".
- *   AI door R5 (ch3 only): the AI's Cherenkov scoop on the plinth behind the glass.
  *   ch2's exhibits (ch-exhibits.ts) and the NEXT AISLE: AI door.
  */
 
@@ -30,51 +32,141 @@ import { Exhibits } from './ch-exhibits.ts';
 export const HERO = 3;
 export const FROZEN_DOOR = 2;
 export const FROST_DOOR = 5;
-export const AI_DOOR = 4;
+export const AI_DOOR = 2;
 export const MISS_DOORS = [6, 7];
+/** the AI tag's string (tag widths at scale 0.2): its card hangs level with the scoop's top */
+export const AI_TAG_STRING = 4.4;
 /** the cabinets' inside colours (a mint case behind the strawberry, a pink one for the frozen scoop, night for the AI's) */
 export const TINT = { hero: '#5CC4A4', frozen: '#3A2843', ai: '#151D36' };
+/** ch1's base grade (the bright candy-chrome ad); chorus.ts adds flashes and product-shot tweaks on top */
+export const CH1_GRADE = { exposure: 0.8, bloom: 0.22, halation: 0.12, vignette: 0.34, grain: 0.045, saturation: 1.28, contrast: 1.26 };
+/** the wide shots' pastel cases, door by door */
+export const CASE_PASTELS = ['#FFD3E6', '#CFF6E6', '#FFF0C8', '#E6DBFF'];
+
+/**
+ * The aisle exactly as ch1's first frame shows it, before "Ice" (for builder B's
+ * dive in v1, which lands on ch1's first frame). Re-parent W.root into your own
+ * group first (`if (W.root.parent !== ctx.group) ctx.group.add(W.root)`), call this
+ * every sub-frame, then fly your camera to ch1's opening camera (chorus.ts camFor('open')).
+ * Doors closed, pastel cases, R3 stocked, R2 the dark case; the tower's cone on its
+ * pedestal with no scoops yet; tag, bubbles, bowls, exhibits and the AI's pieces hidden;
+ * the product lights off; the grade set to CH1_GRADE.
+ */
+export function poseOpening(W: World, cin: Cinema, t: number) {
+  const doors: import('../../../heroes/ic-aisle.ts').DoorState[] = [];
+  for (let i = 0; i < 26; i++)
+    for (const side of ['R', 'L'] as const) {
+      if (side === 'R' && i === HERO) doors.push({ side, i, glow: HERO_LOOK.glow, glowColor: HERO_LOOK.glowColor, tint: HERO_LOOK.caseTint });
+      else if (side === 'R' && i === FROZEN_DOOR) doors.push({ side, i, shelves: false, tint: TINT.frozen, glow: 0.3, frost: 0.04, fog: 0.02 });
+      else doors.push({ side, i, tint: CASE_PASTELS[(i + (side === 'L' ? 2 : 0)) % CASE_PASTELS.length] });
+    }
+  W.aisle.update({ t, mode: 0, light: 1, reflect: true, doors });
+  W.tower.pose(t, { lands: [1e9, 1e9, 1e9, 1e9], cherryAt: 1e9 });
+  W.tag.group.visible = false;
+  for (const g of [W.jet.group, W.fat.group, W.jet.trail, W.fat.trail, W.bowl.group, W.frozenBowl.group, W.table, W.aiCone.group, W.aiScoop.group, W.aiPlinth.group, W.aiTag.group, W.ex.group, W.ex.next.mesh]) g.visible = false;
+  lightsOff(W);
+  cin.scene.background = new THREE.Color(0x0b0a0e);
+  const G = cin.grade;
+  Object.assign(G, { exposure: CH1_GRADE.exposure, bloom: CH1_GRADE.bloom, halation: CH1_GRADE.halation, vignette: CH1_GRADE.vignette, grain: CH1_GRADE.grain, saturation: CH1_GRADE.saturation, contrast: CH1_GRADE.contrast });
+}
+
+/** R3, the stocked freezer behind the tower: its inside colour (muted mint), its light, and the dimmer level for macro shots */
+export const HERO_LOOK = { caseTint: '#8FCDB9', glowColor: '#EAF6FF', glow: 1.1, glowClose: 0.55, backlight: 14, macroKey: { area: 0.35, spot: 2.2 } };
+/** the product key for a tower macro: the soft box (area) dimmed, a tight spot on the product, the cold backlight from R3 */
+export function lightTower(W: World, tgt: THREE.Vector3, k = 1, rimCol?: [THREE.ColorRepresentation, THREE.ColorRepresentation]) {
+  lightProduct(W, tgt, k, rimCol);
+  W.key.intensity *= HERO_LOOK.macroKey.area;
+  aimSpot(W.keySpot, W.key.position, tgt, HERO_LOOK.macroKey.spot * k, 0.16);
+  W.back.intensity = HERO_LOOK.backlight;
+}
 /** tower scale: a scoop of radius 1 → metres (a generous 4.2 cm scoop) */
 export const TOWER_S = 0.042;
 /** plinth top height inside a cabinet (m) */
 export const PLINTH_Y = 0.98;
+/** the tower's pedestal: in the aisle, this far out from R3's door line (m), its top at PEDESTAL_Y */
+export const PEDESTAL_OUT = 0.3;
+export const PEDESTAL_Y = 1.0;
 /** how far into the cabinet the plinth stands (m from the door line) */
 export const PLINTH_IN = 0.27;
 
 export const doorZ = (i: number) => -(0.3 + i * DOOR_W + DOOR_W / 2);
 export const plinthX = AISLE_W / 2 + PLINTH_IN;
+/** the tower's x (in the aisle, in front of R3) */
+export const towerX = AISLE_W / 2 - PEDESTAL_OUT;
 
 /** a pink acrylic plinth with a chrome top plate and a chrome cone holder */
 export class Plinth {
   readonly group = new THREE.Group();
-  constructor(env: THREE.Texture, o: { color?: string; holder?: boolean } = {}) {
+  constructor(env: THREE.Texture, o: { color?: string; holder?: boolean; floor?: boolean } = {}) {
+    // floor: a pedestal standing on the aisle floor (top at PEDESTAL_Y), else a plinth on a cabinet floor (top at PLINTH_Y)
+    const base = o.floor ? 0 : DOOR_Y;
+    const topY = o.floor ? PEDESTAL_Y : PLINTH_Y;
     const acrylic = new THREE.MeshPhysicalMaterial({ color: o.color ?? IC.pink, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04, sheen: 0.3, sheenColor: new THREE.Color('#ffffff'), envMap: env, envMapIntensity: 0.9 });
     const chrome = new THREE.MeshPhysicalMaterial({ color: '#F4F6FA', metalness: 1, roughness: 0.06, envMap: env, envMapIntensity: 1.3 });
-    const h = PLINTH_Y - DOOR_Y;
+    const h = topY - base;
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, h, 64), acrylic);
-    col.position.y = DOOR_Y + h / 2;
+    col.position.y = base + h / 2;
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.014, 64), chrome);
-    top.position.y = PLINTH_Y + 0.007;
+    top.position.y = topY + 0.007;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.006, 12, 96), chrome);
     ring.rotation.x = Math.PI / 2;
-    ring.position.y = DOOR_Y + h * 0.5;
+    ring.position.y = base + h * 0.5;
     this.group.add(col, top, ring);
+    if (o.floor) {
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.025, 64), chrome);
+      foot.position.y = 0.0125;
+      this.group.add(foot);
+    }
     if (o.holder ?? true) {
       // the cone holder: a chrome post and a ring that grips the cone just below its middle
       const coneH = 2.6 * TOWER_S;
-      const tipY = PLINTH_Y + 0.016;
+      const tipY = topY + 0.016;
       const v = 0.42;
       const ry = tipY + coneH * v;
       const rr = v * 0.86 * TOWER_S + 0.0035;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, ry - PLINTH_Y, 12), chrome);
-      post.position.set(rr + 0.004, PLINTH_Y + (ry - PLINTH_Y) / 2, 0);
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, ry - topY, 12), chrome);
+      post.position.set(rr + 0.004, topY + (ry - topY) / 2, 0);
       const grip = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.0025, 10, 64), chrome);
       grip.rotation.x = Math.PI / 2;
       grip.position.y = ry;
       const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.004, 0.012, 24), chrome);
-      cup.position.y = PLINTH_Y + 0.012;
+      cup.position.y = topY + 0.012;
       this.group.add(post, grip, cup);
     }
+  }
+}
+
+/**
+ * A soap-bubble rim: an additive shell with a thin-film colour shift at the
+ * edge and one soft highlight, so builder B's clear bubble always reads as a
+ * bubble (in the aisle there's little for its glass to reflect).
+ */
+export class BubbleRim {
+  readonly mesh: THREE.Mesh;
+  readonly mat: THREE.ShaderMaterial;
+  constructor() {
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { uA: { value: 1 }, uT: { value: 0 } },
+      vertexShader: /* glsl */ `varying vec3 vN; varying vec3 vV; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: /* glsl */ `uniform float uA, uT; varying vec3 vN; varying vec3 vV;
+        void main(){
+          vec3 n = normalize(vN);
+          float nv = abs(dot(n, normalize(vV)));
+          float rim = pow(1.0 - nv, 3.0);
+          // thin-film: pink → mint → lilac round the edge
+          float ph = (1.0 - nv) * 7.0 + n.y * 2.0 + uT * 0.4;
+          vec3 film = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + ph * 0.18));
+          film = mix(vec3(1.0), film, 0.75);
+          // one soft window highlight, upper left
+          float hl = pow(max(dot(n, normalize(vec3(-0.5, 0.7, 0.5))), 0.0), 60.0);
+          gl_FragColor = vec4((film * rim * 1.3 + vec3(1.0) * hl * 1.6) * uA, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1.004, 64, 48), this.mat);
+    this.mesh.renderOrder = 7;
   }
 }
 
@@ -104,7 +196,7 @@ class Counter {
   constructor(env: THREE.Texture) {
     const chrome = new THREE.MeshPhysicalMaterial({ color: '#F1F3F7', metalness: 1, roughness: 0.1, envMap: env, envMapIntensity: 1.2 });
     // dark plum lacquer: the white bowls and pink cream read against it (and reflect in it)
-    const top = new THREE.MeshPhysicalMaterial({ color: '#2B1D2F', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, envMap: env, envMapIntensity: 0.6 });
+    const top = new THREE.MeshPhysicalMaterial({ color: '#2B2230', roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.3, envMap: env, envMapIntensity: 0.25 });
     const slab = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.62), top);
     slab.position.y = COUNTER_Y - 0.015;
     const edge = new THREE.Mesh(new THREE.BoxGeometry(0.304, 0.008, 0.624), chrome);
@@ -143,6 +235,8 @@ export interface World {
   /** the aliens' guesses (builder B's bubbles) */
   jet: PredictionBubble;
   fat: PredictionBubble;
+  jetRim: BubbleRim;
+  fatRim: BubbleRim;
   /** ch3: the AI's scoop behind R5, and its tag */
   aiCone: Cone;
   aiScoop: Scoop;
@@ -157,6 +251,10 @@ export interface World {
   fill: THREE.PointLight;
   /** ch3: the AI's blue light spilling out of its cabinet */
   aiLight: THREE.PointLight;
+  /** the cold backlight from inside R3 onto the tower */
+  back: THREE.RectAreaLight;
+  /** a tight key (macro shots): lights the product, not the set */
+  keySpot: THREE.SpotLight;
   /** ch2: the exhibit cases and the NEXT AISLE: AI door (ch-exhibits.ts) */
   ex: Exhibits;
 }
@@ -179,16 +277,16 @@ async function build(cin: Cinema): Promise<World> {
   root.add(aisle.group);
 
   // --- the hero tower on its plinth (R3)
-  const heroPlinth = new Plinth(env);
-  heroPlinth.group.position.set(plinthX, 0, doorZ(HERO));
+  const heroPlinth = new Plinth(env, { floor: true });
+  heroPlinth.group.position.set(towerX, 0, doorZ(HERO));
   root.add(heroPlinth.group);
   const tower = new Tower({ flavours: ['strawberry', 'mint', 'vanilla', 'chocolate'], cone: true, cherry: true, seed: 3, env });
-  const towerAt = new THREE.Vector3(plinthX, PLINTH_Y + 0.016 + 2.6 * TOWER_S, doorZ(HERO));
+  const towerAt = new THREE.Vector3(towerX, PEDESTAL_Y + 0.016 + 2.6 * TOWER_S, doorZ(HERO));
   tower.group.position.copy(towerAt);
   tower.group.scale.setScalar(TOWER_S);
   root.add(tower.group);
   const cs = contactShadow(0.09, 0.35);
-  cs.position.set(plinthX, PLINTH_Y + 0.0145, doorZ(HERO));
+  cs.position.set(towerX, PEDESTAL_Y + 0.0145, doorZ(HERO));
   root.add(cs);
 
   // --- the counter in front of R2: the same strawberry serving twice, melted (left) and frozen (right)
@@ -206,7 +304,7 @@ async function build(cin: Cinema): Promise<World> {
 
   // --- ch1's shelf tag, hanging beside the tower from the cabinet's top
   const tag = new ShelfTag({ front: CHORUS.tag.front, back: CHORUS.tag.back, paper: 'pink', hang: 'string', stringLen: 3.9, env });
-  const tagPivot = new THREE.Vector3(AISLE_W / 2 + 0.16, DOOR_Y + DOOR_H - 0.01, doorZ(HERO) + 0.2);
+  const tagPivot = new THREE.Vector3(AISLE_W / 2 - 0.06, DOOR_Y + DOOR_H + 0.02, doorZ(HERO) + 0.27);
   root.add(tag.group);
   const noStamps = [0, 1, 2].map((k) => {
     const s = new Stamp({ text: CHORUS.tag.no, ink: IC.red, size: 0.36, rot: [-0.22, 0.18, -0.08][k], seed: 7 + k, env });
@@ -220,9 +318,14 @@ async function build(cin: Cinema): Promise<World> {
   // --- the aliens' guesses (builder B's prediction bubbles)
   const jet = new PredictionBubble('jetfuel', { canLabel: CHORUS.miss.canLabel });
   const fat = new PredictionBubble('bearfat');
-  jet.setEnv(env);
-  fat.setEnv(env);
-  root.add(jet.group, fat.group);
+  jet.setEnv(env, 2.2);
+  fat.setEnv(env, 2.2);
+  // the little trailing bubbles (the thought-bubble cue) and a visible shell rim on each
+  const jetRim = new BubbleRim();
+  const fatRim = new BubbleRim();
+  jet.group.add(jetRim.mesh);
+  fat.group.add(fatRim.mesh);
+  root.add(jet.group, fat.group, jet.trail, fat.trail);
 
   // --- ch3: the AI's scoop on a plinth behind R5, and its tag
   const aiPlinth = new Plinth(env, { color: '#DCE6FF' });
@@ -234,8 +337,8 @@ async function build(cin: Cinema): Promise<World> {
   aiCone.group.scale.setScalar(TOWER_S);
   const aiScoop = new Scoop({ flavour: 'ai', seed: 21, drips: 3, env });
   root.add(aiCone.group, aiScoop.group);
-  const aiTag = new ShelfTag({ front: CHORUS.aiTag, paper: 'lilac', hang: 'string', stringLen: 3.9, env });
-  const aiTagPivot = new THREE.Vector3(AISLE_W / 2 + 0.16, DOOR_Y + DOOR_H - 0.01, doorZ(AI_DOOR) + 0.2);
+  const aiTag = new ShelfTag({ front: CHORUS.aiTag, paper: 'lilac', hang: 'string', stringLen: AI_TAG_STRING, env });
+  const aiTagPivot = new THREE.Vector3(AISLE_W / 2 + 0.14, DOOR_Y + DOOR_H - 0.01, doorZ(AI_DOOR) + 0.16);
   root.add(aiTag.group);
 
   // --- the light rig (posed per shot)
@@ -243,30 +346,23 @@ async function build(cin: Cinema): Promise<World> {
   const rimA = new THREE.SpotLight(IC.pink, 0, 0, 0.5, 0.7, 2);
   const rimB = new THREE.SpotLight(IC.mint, 0, 0, 0.5, 0.7, 2);
   const fill = new THREE.PointLight('#FFE9F2', 0, 0, 2);
+  // a tight key for the macro shots: it lights the product, not the set behind it
+  const keySpot = new THREE.SpotLight('#FFF6EE', 0, 0, 0.16, 0.75, 2);
+  // the freezer's cold light from inside R3, onto the tower's back (its rim)
+  const back = new THREE.RectAreaLight(IC.freezer, 0, 0.6, 1.2);
+  aimArea(back, new THREE.Vector3(AISLE_W / 2 + 0.55, 1.25, doorZ(HERO) - 0.05), new THREE.Vector3(towerX, 1.12, doorZ(HERO)));
   const aiLight = new THREE.PointLight(IC.cherenkov, 0, 0, 2);
   aiLight.position.set(AISLE_W / 2 + 0.25, 1.2, doorZ(AI_DOOR));
-  root.add(key, rimA, rimA.target, rimB, rimB.target, fill, aiLight);
+  root.add(key, rimA, rimA.target, rimB, rimB.target, fill, aiLight, back, keySpot, keySpot.target);
 
   // --- ch2's exhibits
   const ex = new Exhibits(env);
   await ex.ready;
   root.add(ex.group);
 
-  // sparkle bokeh: tiny fairy lights on the hero cabinet's back wall (they defocus into discs behind the tower)
-  const bokeh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0035, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 46);
-  {
-    const M = new THREE.Matrix4();
-    const cols = ['#FFFFFF', '#FFC9E2', '#C9FFEA', '#FFF1C2'];
-    for (let k = 0; k < 46; k++) {
-      const hh = (n: number) => { const x = Math.sin((k + 1) * 12.9898 + n * 78.233) * 43758.5453; return x - Math.floor(x); };
-      M.makeTranslation(AISLE_W / 2 + CAB_D - 0.03, 0.82 + hh(1) * 0.95, doorZ(HERO) + (hh(2) - 0.5) * 0.72);
-      bokeh.setMatrixAt(k, M);
-      bokeh.setColorAt(k, new THREE.Color(cols[k % 4]).multiplyScalar(2.5 + 3 * hh(3)));
-    }
-  }
-  root.add(bokeh);
+  const bokeh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.001), new THREE.MeshBasicMaterial(), 0);
 
-  return { root, bokeh, table: table.group, aisle, tower, towerAt, heroPlinth, bowl, bowlAt, frozenBowl, frozenAt, tag, tagPivot, noStamps, frost, jet, fat, aiCone, aiScoop, aiPlinth, aiAt, aiTag, aiTagPivot, key, rimA, rimB, fill, aiLight, ex };
+  return { root, bokeh, table: table.group, aisle, tower, towerAt, heroPlinth, bowl, bowlAt, frozenBowl, frozenAt, tag, tagPivot, noStamps, frost, jet, fat, aiCone, aiScoop, aiPlinth, aiAt, aiTag, aiTagPivot, jetRim, fatRim, key, rimA, rimB, fill, aiLight, back, keySpot, ex };
 }
 
 /** the product key: a soft box above-left (aisle side) of the target, pink and mint gel rims from inside the case, a dab of fill */
@@ -289,6 +385,8 @@ export function lightsOff(W: World) {
   W.rimB.intensity = 0;
   W.fill.intensity = 0;
   W.aiLight.intensity = 0;
+  W.back.intensity = 0;
+  W.keySpot.intensity = 0;
 }
 
 /** aim a RectAreaLight from pos at target (faces along its -z) */

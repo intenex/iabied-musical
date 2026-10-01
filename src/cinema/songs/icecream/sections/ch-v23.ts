@@ -7,7 +7,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { AISLE_W, DOOR_H, DOOR_W, type DoorState } from '../../../heroes/ic-aisle.ts';
 import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
 import type { ChorusTimes } from './ch-time.ts';
-import { doorZ, lightProduct, lightsOff, HERO, AI_DOOR, TOWER_S, TINT, type World } from './ch-set.ts';
+import { doorZ, lightProduct, lightTower, lightsOff, HERO, AI_DOOR, AI_TAG_STRING, HERO_LOOK, TOWER_S, TINT, type World } from './ch-set.ts';
 import { EXHIBIT_DOORS, EXHIBIT_ORDER, EXHIBIT_TINT, EX_TAG, NEXT_DOOR, NEXT_STICKER, Sticker, exhibitTagPivot, type ExhibitKey } from './ch-exhibits.ts';
 import { IC } from '../palette.ts';
 import { CHORUS } from '../copy.ts';
@@ -109,7 +109,7 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mix3 = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
 const towerPt = (W: World, dy: number) => W.towerAt.clone().add(V3(0, dy, 0));
 const exTagCentre = (i: number) => exhibitTagPivot(i).add(V3(0, -EX_TAG.scale * (EX_TAG.string + TAG_H / 2 - HOLE_FROM_TOP), 0));
-const aiTagCentre = (W: World) => W.aiTagPivot.clone().add(V3(0, -0.2 * (3.9 + TAG_H / 2 - HOLE_FROM_TOP), 0));
+const aiTagCentre = (W: World) => W.aiTagPivot.clone().add(V3(0, -0.2 * (AI_TAG_STRING + TAG_H / 2 - HOLE_FROM_TOP), 0));
 /** the AI door's glass centre */
 const aiGlass = () => V3(AISLE_W / 2 + 0.02, 1.13, doorZ(AI_DOOR));
 
@@ -203,7 +203,7 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       const far = P ? V3(W.towerAt.x - 0.95, 1.24, W.towerAt.z + 0.12) : V3(W.towerAt.x - 0.74, 1.26, W.towerAt.z + 0.32);
       const pos = far.clone().add(V3(0.06 * e, 0, -0.02 * e));
       const tgt = towerPt(W, P ? 0.14 : 0.11).add(V3(0, 0, P ? 0.13 : 0.1));
-      const c: Cam = { pos, tgt, fov: P ? 52 : 34, ap: 0.004 };
+      const c: Cam = { pos, tgt, fov: P ? 52 : 34, ap: 0.006 };
       c.focus = pos.distanceTo(towerPt(W, 0.14));
       c.pos.add(shake(t, 0.004 * hit(t, T.cream6 + LAND_AFTER, 0.15), 5));
       return c;
@@ -212,9 +212,12 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       // the tower, its far side toward the AI's door: blue light spills onto it
       const tgt = towerPt(W, 0.1);
       const d = P ? 0.7 : 0.58;
-      const ang = lerp(-0.55, -0.37, e);
+      // from the far side: the AI's blue door glows behind our tower
+      // from the aisle, the AI's door to the right of our tower: its blue glow out of focus behind
+      const ang = lerp(0.5, 0.38, e);
       const pos = tgt.clone().add(V3(-Math.cos(ang) * d, 0.02, Math.sin(ang) * d));
-      const c: Cam = { pos, tgt, fov: P ? 50 : 32, ap: 0.0035 };
+      tgt.z += P ? 0.06 : 0.14;
+      const c: Cam = { pos, tgt, fov: P ? 50 : 34, ap: 0.007 };
       c.focus = pos.distanceTo(towerPt(W, 0.12));
       c.pos.add(shake(t, 0.004 * hit(t, T.cream6 + LAND_AFTER, 0.15), 5));
       return c;
@@ -222,11 +225,11 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
     case 'tower3': {
       // crane up the finished tower
       const k = smooth(seg(t, sp.t0, sp.t1 + 0.3));
-      const tgt = towerPt(W, lerp(0.05, 0.14, k));
-      const d = P ? 0.68 : 0.54;
-      const ang = lerp(0.3, 0.12, k);
+      const tgt = towerPt(W, lerp(0.05, 0.14, k)).add(V3(0, 0, P ? 0 : 0.08));
+      const d = P ? 0.68 : 0.6;
+      const ang = lerp(0.62, 0.42, k);
       const pos = tgt.clone().add(V3(-Math.cos(ang) * d, lerp(-0.06, 0.04, k), Math.sin(ang) * d));
-      const c: Cam = { pos, tgt, fov: P ? 50 : 32, ap: 0.0035 };
+      const c: Cam = { pos, tgt, fov: P ? 50 : 32, ap: 0.008 };
       c.focus = pos.distanceTo(towerPt(W, 0.12));
       return c;
     }
@@ -261,10 +264,10 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       const g = aiGlass();
       const mid = mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W), 0.4);
       const whip = easeOutBack(seg(t, sp.t0, sp.t0 + 0.32), 1.1);
-      const from = P ? V3(0.3, 1.2, g.z + 1.2) : V3(0.4, 1.18, g.z + 1.1);
-      const to = P ? V3(0.55, 1.16, g.z + 0.5) : V3(0.66, 1.14, g.z + 0.36);
-      const pos = mix3(from, to, whip).add(V3(0.05 * e, 0, -0.06 * e));
-      const c: Cam = { pos, tgt: mid, fov: P ? 50 : 34, ap: 0.0045 };
+      const from = P ? V3(0.4, 1.18, g.z + 1.0) : V3(0.5, 1.16, g.z + 0.95);
+      const to = P ? V3(0.78, 1.15, g.z + 0.2) : V3(0.82, 1.14, g.z + 0.16);
+      const pos = mix3(from, to, whip).add(V3(0.06 * e, 0, -0.03 * e));
+      const c: Cam = { pos, tgt: mid, fov: P ? 40 : 26, ap: 0.004 };
       c.focus = pos.distanceTo(W.aiAt);
       c.pos.add(shake(t, 0.008 * hit(t, T.nobody3, 0.2), 7));
       return c;
@@ -272,17 +275,17 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
     case 'fog': {
       // square on, holding while the glass fogs
       const g = aiGlass();
-      const pos = mix3(P ? V3(0.5, 1.16, g.z + 0.25) : V3(0.6, 1.14, g.z + 0.2), P ? V3(0.6, 1.16, g.z + 0.2) : V3(0.7, 1.14, g.z + 0.15), e);
-      const c: Cam = { pos, tgt: mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W), 0.35), fov: P ? 50 : 34, ap: 0.0045 };
+      const pos = mix3(P ? V3(0.84, 1.15, g.z + 0.12) : V3(0.88, 1.14, g.z + 0.1), P ? V3(0.9, 1.15, g.z + 0.1) : V3(0.94, 1.14, g.z + 0.08), e);
+      const c: Cam = { pos, tgt: mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W), 0.4), fov: P ? 40 : 26, ap: 0.004 };
       c.focus = pos.distanceTo(W.aiAt);
       return c;
     }
     case 'easy': {
       // pull back: our tower's open door (left) and the fogged blue door (right)
       const zm = (doorZ(HERO) + doorZ(AI_DOOR)) / 2;
-      const pos = mix3(P ? V3(-0.85, 1.3, zm) : V3(-0.45, 1.2, zm), P ? V3(-1.0, 1.31, zm) : V3(-0.6, 1.21, zm), e);
+      const pos = mix3(P ? V3(-0.85, 1.3, zm) : V3(0.1, 1.2, zm), P ? V3(-1.0, 1.31, zm) : V3(-0.05, 1.21, zm), e);
       const tgt = V3(AISLE_W / 2 + 0.2, P ? 1.26 : 1.12, zm);
-      const c: Cam = { pos, tgt, fov: P ? 58 : 38, ap: 0.006 };
+      const c: Cam = { pos, tgt, fov: P ? 58 : 40, ap: 0.005 };
       c.focus = pos.distanceTo(tgt);
       c.pos.add(shake(t, 0.006 * hit(t, T.train5 + EASY_AFTER, 0.2), 8));
       return c;
@@ -345,7 +348,8 @@ export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorSt
   // ch3: the hero door stands open at 90°, edge-on from the EASY two-shot (a divider between ours and the AI's)
   const heroOpen = T.v === 2 ? HERO_OPEN3 : opened(T.ice1 - 0.05);
   const wide = sp.shot === 'open' || sp.shot === 'slam' || sp.shot === 'rowfrost';
-  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, shelves: false, glow: 0.9, glowColor: '#E8FFF6', tint: TINT.hero, fogOut: wide ? heroOpen : 0 });
+  const towerShot = sp.shot === 'tower2' || sp.shot === 'tower3' || sp.shot === 'towerAi';
+  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, glow: towerShot ? HERO_LOOK.glowClose : HERO_LOOK.glow, glowColor: HERO_LOOK.glowColor, tint: HERO_LOOK.caseTint, fogOut: heroOpen * (wide ? 1 : 0.45) });
   if (sp.shot === 'open' || sp.shot === 'slam') {
     for (let k = 0; k < 5; k++)
       for (const side of ['R', 'L'] as const) {
@@ -475,10 +479,10 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
       break;
     case 'tower2':
     case 'tower3':
-      lightProduct(W, towerPt(W, 0.1));
+      lightTower(W, towerPt(W, 0.1), 0.8);
       break;
     case 'towerAi':
-      lightProduct(W, towerPt(W, 0.1), 0.8, [IC.pink, IC.cherenkov]);
+      lightTower(W, towerPt(W, 0.1), 0.7, [IC.pink, IC.cherenkov]);
       W.aiLight.intensity = 0.6;
       break;
     case 'ai':
@@ -513,6 +517,17 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     G.flashColor = [1, 0.98, 1];
     G.exposure = g.exposure * (night ? 0.7 : 1 + 0.25 * hit(t, T.ice1, 0.5));
     G.aberration = night ? 1.6 : 0.6;
+  }
+  if (T.v === 2 && sp.shot !== 'slam') {
+    G.aberration = 0.25;
+    G.halation = 0.1;
+  }
+  if (sp.shot === 'tower2' || sp.shot === 'tower3' || sp.shot === 'towerAi') {
+    G.aberration = 0.2;
+    G.halation = 0.08;
+    G.bloom = 0.18;
+    G.saturation = 1.12;
+    G.contrast = 1.12;
   }
   if (sp.shot === 'next') {
     G.flash = 0.2 * hit(t, T.eIce8, 0.22);
@@ -551,23 +566,38 @@ function safeCallout(cin: SectionCtx['cin'], x: number, y: number, r: number, lx
   c.restore();
 }
 
-/** a claim line over a verdict chip ("WHAT IT WILL WANT:") */
-function claim(cin: SectionCtx['cin'], x: number, y: number, text: string, a: number, align: CanvasTextAlign, k: number) {
-  if (a <= 0.01) return;
+/**
+ * One verdict row: "CLAIM:" then its chip, side by side (landscape: right-aligned
+ * at the 72 px margin; portrait: the row centred). The claim types on as the chip lands.
+ */
+function callRow(cin: SectionCtx['cin'], y: number, claimText: string, kind: 'hard' | 'easy', label: string, t: number, t0: number, k: number) {
   const c = cin.hud;
+  const P = cin.portrait;
+  const n = label.length;
+  const chipW = n * 24 * k + (n - 1) * 3 * k;
+  const pad = 7 * k;
+  mono(c, Math.round(12.5 * k * 1.25), 600);
+  const txt = `${claimText}:`;
+  const tw = c.measureText(txt).width;
+  const gap = 22 * k;
+  const total = tw + 16 * k + gap + pad + chipW + pad;
+  const right = P ? cin.W / 2 + total / 2 : cin.W - 72;
+  const chipRight = right - pad;
+  verdict(cin, chipRight, y, kind, t, t0, { align: 'right', scale: k, label });
+  const a = seg(t, t0 - 0.05, t0 + 0.1);
+  if (a <= 0.01) return;
+  const x1 = chipRight - chipW - pad - gap;
   c.save();
   c.globalAlpha = a;
-  mono(c, Math.round(12.5 * k), 600);
-  c.textAlign = align;
-  c.textBaseline = 'bottom';
-  const w = c.measureText(text).width;
-  const x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
-  c.fillStyle = 'rgba(22,14,26,0.62)';
+  mono(c, Math.round(12.5 * k * 1.25), 600);
+  c.textAlign = 'right';
+  c.textBaseline = 'middle';
+  c.fillStyle = 'rgba(22,14,26,0.66)';
   c.beginPath();
-  c.roundRect(x0 - 8 * k, y - 20 * k, w + 16 * k, 22 * k, 3 * k);
+  c.roundRect(x1 - tw - 8 * k, y - 15 * k, tw + 16 * k, 30 * k, 4 * k);
   c.fill();
-  c.fillStyle = '#F6EEF2';
-  c.fillText(text, x, y - 4 * k);
+  c.fillStyle = kind === 'easy' ? '#FFFFFF' : '#DDE3EE';
+  c.fillText(txt, x1, y + 1);
   c.restore();
 }
 
@@ -621,27 +651,21 @@ export function hud23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
     }
   }
   if (T.v === 2 && (sp.shot === 'ai' || sp.shot === 'fog' || sp.shot === 'easy')) {
-    const x = P ? cin.W / 2 : cin.W - 96;
-    const y1 = P ? 200 : 170;
-    const align = P ? 'center' : 'right';
-    const s = P ? 1.6 : 1.3;
+    // each claim sits on the SAME ROW as its own chip (claim → chip), so neither line can read as the other's reason
+    const s2 = P ? 1.25 : 1.2;
+    const y1 = P ? 210 : 150;
     const tHard = T.nobody3 + HARD_AFTER;
-    claim(cin, x, y1 - 34 * s, CHORUS.hard3.claim, seg(t, tHard - 0.05, tHard + 0.1), align, s);
-    verdict(cin, x, y1, 'hard', t, tHard, { align, scale: s, label: CHORUS.hard3.label });
-    if (sp.shot === 'easy') {
-      const tEasy = T.train5 + EASY_AFTER;
-      const y2 = y1 + (P ? 125 : 120);
-      claim(cin, x, y2 - 34 * s, CHORUS.easy3.claim, seg(t, tEasy - 0.05, tEasy + 0.1), align, s);
-      verdict(cin, x, y2, 'easy', t, tEasy, { align, scale: s, label: CHORUS.easy3.label });
-    }
+    callRow(cin, y1, CHORUS.hard3.claim, 'hard', CHORUS.hard3.label, t, tHard, s2);
+    if (sp.shot === 'easy') callRow(cin, y1 + (P ? 92 : 84) * s2, CHORUS.easy3.claim, 'easy', CHORUS.easy3.label, t, T.train5 + EASY_AFTER, s2);
   }
   if (T.v === 2 && sp.shot === 'easy') {
     // name the two doors: ours and the AI's
     const tw = cin.project(towerPt(W, 0.1));
     const ag = cin.project(aiGlass());
     const a = seg(t, T.you5 + 0.15, T.you5 + 0.35);
-    if (tw.visible) safeCallout(cin, tw.x, tw.y, P ? 60 : 50, tw.x - (P ? 60 : 120), tw.y + (P ? 300 : 210), CHORUS.easyNames.ours, CHORUS.easyNames.oursSub, a, IC.pinkDeep, k);
-    if (ag.visible) safeCallout(cin, ag.x, ag.y, P ? 60 : 50, ag.x + (P ? 60 : 120), ag.y + (P ? 300 : 210), CHORUS.easyNames.ai, CHORUS.easyNames.aiSub, a, IC.cherenkov, k);
+    // portrait: ours labelled above-left, the AI's below-right (they never stack)
+    if (tw.visible) safeCallout(cin, tw.x, tw.y, P ? 60 : 50, tw.x + (P ? 40 : -120), tw.y + (P ? -330 : 210), CHORUS.easyNames.ours, CHORUS.easyNames.oursSub, a, IC.pinkDeep, k);
+    if (ag.visible) safeCallout(cin, ag.x, ag.y, P ? 60 : 50, ag.x + (P ? -40 : 120), ag.y + (P ? 330 : 210), CHORUS.easyNames.ai, CHORUS.easyNames.aiSub, a, IC.cherenkov, k);
   }
 }
 

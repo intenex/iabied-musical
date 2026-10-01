@@ -235,14 +235,28 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
         // condensation fog: thicker low on the pane and near the frame, breathing slightly
         float fogF = uFog * (0.75 + 0.35 * n1) + uFog * 0.25 * smoothstep(0.6, 0.0, qp.y) + uFog * 0.3 * smoothstep(0.12, 0.0, edgeD);
         fogF = clamp(fogF, 0.0, 1.0);
-        // beads of condensation: clearer dots in the fog, each with a bright speck
+        // beads of condensation: small bright droplets in the fog (a highlight, never a dark hole)
         vec2 c = gcell(qp * 150.0);
-        float bead = smoothstep(0.3, 0.2, c.x) * step(0.55, c.y) * smoothstep(0.05, 0.5, uFog) * 0.6;
-        float speck = smoothstep(0.1, 0.0, gcell(qp * 150.0 + vec2(0.06, -0.06)).x) * bead;
-        // frost: crystals growing in from the frame (ferny streaks)
-        float fern = vnoise(vec3(qp.x * 40.0 + n1 * 6.0, qp.y * 9.0 + n1 * 3.0, uSeed)) * 0.6 + n2 * 0.4;
-        float front = uFrost * 0.55 - edgeD - 0.06 * fern;
-        float frost = smoothstep(0.0, 0.03, front) * (0.55 + 0.45 * smoothstep(0.45, 0.8, fern));
+        float bead = smoothstep(0.3, 0.2, c.x) * step(0.55, c.y) * smoothstep(0.05, 0.5, uFog) * 0.25;
+        float speck = smoothstep(0.1, 0.0, gcell(qp * 150.0 + vec2(0.06, -0.06)).x) * bead * 2.0;
+        // frost: feathery crystals growing in from the frame. Each fern grows inward from its nearest
+        // edge: streaks run across the edge (u = along the edge, d = in from it), with branches at 45°.
+        bool side = min(qp.x, asp.x - qp.x) < min(qp.y, asp.y - qp.y);
+        // each edge grows its own ferns (an offset per edge: no mirror symmetry)
+        float eid = side ? (qp.x < asp.x - qp.x ? 0.0 : 1.0) : (qp.y < asp.y - qp.y ? 2.0 : 3.0);
+        float u = (side ? qp.y : qp.x) + eid * 5.31;
+        float d = edgeD;
+        float wob = 0.02 * fbm3(vec3(qp * 5.0, uSeed + 3.0));
+        float sA = 1.0 - abs(vnoise(vec3(u * 70.0 + wob * 40.0, d * 9.0, uSeed)) * 2.0 - 1.0);
+        float sB = 1.0 - abs(vnoise(vec3((u + d) * 95.0, (u - d) * 22.0, uSeed + 3.0)) * 2.0 - 1.0);
+        float sC = 1.0 - abs(vnoise(vec3((u - d) * 95.0, (u + d) * 22.0, uSeed + 6.0)) * 2.0 - 1.0);
+        float veins = pow(sA, 9.0) + 0.55 * pow(sB, 12.0) + 0.55 * pow(sC, 12.0);
+        float fine = smoothstep(0.75, 0.95, vnoise(vec3(qp * 260.0, uSeed + 8.0)));
+        float fern = veins;
+        // the growth front: fingered (the ferns lead), and thinning into a light haze behind them
+        float front = uFrost * 0.6 - d + 0.05 * pow(sA, 3.0) - 0.02 * n1;
+        float cover = smoothstep(0.0, 0.03, front);
+        float frost = cover * clamp(0.14 + 0.9 * veins + 0.25 * fine, 0.0, 1.0) * (0.7 + 0.3 * smoothstep(0.1, 0.0, d));
         // frost writing (letters of crystal), revealed in order
         vec4 wt = texture2D(uWrite, q);
         float wm = wt.a * uWriteOn;
