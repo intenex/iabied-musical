@@ -106,7 +106,8 @@ export const OUTRO = {
     foot: 'WIND, OPEN, ENJOY',
     code: '0 50005 07202 5',
   },
-  /** O-D (177.05–177.93): the end card's two lines come from SHARED.endCard */
+  /** O-D (176.9–177.93): the end card's two lines come from SHARED.endCard; under them this heading, then the model credits (from assets/models.json, not here) */
+  creditsHead: '3D MODELS',
 };
 
 // ============================================================== MINK (builder D's hero, heroes/ic-mink.ts)
