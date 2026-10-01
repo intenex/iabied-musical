@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { IC } from '../songs/icecream/palette.ts';
-import { candy, chrome, glass, jelly, satin, labelTexture, fitFont, CF, applyStudioEnv } from './ic-studio.ts';
+import { candy, chrome, jelly, satin, labelTexture, fitFont, CF, applyStudioEnv } from './ic-studio.ts';
 import { blockFont } from './blocktype.ts';
 
 /**
@@ -155,7 +155,7 @@ export class Gacha {
   private brandMat: THREE.MeshPhysicalMaterial;
   private dialMat?: THREE.MeshPhysicalMaterial;
   private capR = 0.046;
-  private readonly N = 54;
+  private readonly N = 84;
   private readonly NSPIT = 28;
   constructor(o: { env: THREE.Texture; text: GachaText; renderer?: THREE.WebGLRenderer }) {
     const env = o.env;
@@ -192,24 +192,37 @@ export class Gacha {
       cr,
     );
     collar.position.y = G.collarY;
-    const globe = new THREE.Mesh(new THREE.SphereGeometry(G.globeR, 96, 64), glass(env, { thickness: 0.012, env: 1.5 }));
+    // the globe: an ADDITIVE glass shell (reflections and highlights only), so the capsules
+    // inside stay fully visible (a transmissive globe would hide the translucent capsule tops)
+    const globeMat = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.02, envMap: env, envMapIntensity: 1.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide });
+    const globe = new THREE.Mesh(new THREE.SphereGeometry(G.globeR, 96, 64), globeMat);
     globe.position.y = G.globeY;
-    globe.renderOrder = 2;
-    // the cap: a chrome dome and a pink candy knob
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 64, 24, 0, Math.PI * 2, 0, Math.PI * 0.32), cr);
-    cap.position.y = G.globeY + G.globeR - 0.12 * Math.cos(Math.PI * 0.32) * 0 - 0.06;
+    globe.renderOrder = 3;
+    // the back wall of the globe catches a faint highlight too (seen through the front)
+    const globeIn = new THREE.Mesh(new THREE.SphereGeometry(G.globeR - 0.004, 64, 48), new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.05, envMap: env, envMapIntensity: 0.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide }));
+    globeIn.position.y = G.globeY;
+    globeIn.renderOrder = 2;
+    // the cap: a chrome collar seated on the globe's crown, a dome and a pink candy knob
+    const yc = G.globeY + Math.sqrt(G.globeR * G.globeR - 0.1 * 0.1);
+    const cap = new THREE.Mesh(
+      new THREE.LatheGeometry([[0, yc + 0.075], [0.03, yc + 0.072], [0.075, yc + 0.055], [0.1, yc + 0.03], [0.112, yc + 0.008], [0.108, yc - 0.006], [0.098, yc - 0.004]].map(([x, y]) => new THREE.Vector2(x, y)), 96),
+      cr,
+    );
     const knob = new THREE.Mesh(new THREE.SphereGeometry(G.capR, 32, 16), candy(IC.pinkDeep, env));
-    knob.position.y = G.capY;
-    this.body.add(plinth, cab, panel, band(G.plinthH + 0.012), band(G.plinthH + G.bodyH - 0.012), collar, globe, cap, knob);
+    knob.position.y = yc + 0.075 + G.capR * 0.75;
+    this.body.add(plinth, cab, panel, band(G.plinthH + 0.012), band(G.plinthH + G.bodyH - 0.012), collar, globeIn, globe, cap, knob);
     // the crank: a chrome disc, an arm and a candy ball handle, turning about +z
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(G.crankR, G.crankR, 0.03, 64), cr);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(G.crankR, G.crankR, 0.03, 64), candy(IC.pinkDeep, env, { roughness: 0.22 }));
     disc.rotation.x = Math.PI / 2;
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 32), cr);
+    const discRim = new THREE.Mesh(new THREE.TorusGeometry(G.crankR, 0.009, 12, 72), cr);
+    discRim.position.z = 0.012;
+    this.crank.add(discRim);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.05, 32), candy(IC.mint, env, { roughness: 0.25 }));
     hub.rotation.x = Math.PI / 2;
     hub.position.z = 0.03;
     const arm = new THREE.Mesh(new RoundedBoxGeometry(0.03, G.crankR * 1.05, 0.02, 2, 0.008), cr);
     arm.position.set(0, G.crankR * 0.5, 0.045);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.034, 32, 16), candy(IC.pinkDeep, env));
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.034, 32, 16), candy(IC.mint, env));
     ball.position.set(0, G.crankR * 1.0, 0.08);
     const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 16), cr);
     stem.rotation.x = Math.PI / 2;
@@ -217,7 +230,7 @@ export class Gacha {
     // grip ridges on the disc's rim
     for (let k = 0; k < 24; k++) {
       const a = (k / 24) * Math.PI * 2;
-      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, 0.032), cr);
+      const rib = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.01, 0.026), cr);
       rib.position.set(Math.cos(a) * (G.crankR + 0.002), Math.sin(a) * (G.crankR + 0.002), 0);
       rib.rotation.z = a;
       this.crank.add(rib);
@@ -293,22 +306,32 @@ export class Gacha {
     this.body.add(this.bulbs);
     // the capsules in the globe: instanced tops (jelly, one colour each) and cream bottoms
     const geo = capsuleGeos(this.capR);
-    const topMat = jelly(0xffffff, env, { transmission: 0.55, thickness: 0.01, roughness: 0.12 });
-    const botMat = candy(IC.cream, env, { roughness: 0.25 });
+    const topMat = jelly(0xffffff, env, { transmission: 0.45, thickness: 0.01, roughness: 0.1 });
+    const botMat = candy(0xffffff, env, { roughness: 0.22 });
     const top = new THREE.InstancedMesh(geo.top, topMat, this.N);
     const bot = new THREE.InstancedMesh(geo.bot, botMat, this.N);
     top.castShadow = bot.castShadow = true;
     this.caps.push({ top, bot });
     this.body.add(top, bot);
     this.pile = settlePile(this.N, this.capR, G.globeR - 0.012, G.globeY);
-    for (let i = 0; i < this.N; i++) top.setColorAt(i, new THREE.Color(CAPSULE_COLORS[this.pile.col[i]]));
+    for (let i = 0; i < this.N; i++) {
+      const c = new THREE.Color(CAPSULE_COLORS[this.pile.col[i]]);
+      top.setColorAt(i, c.clone().lerp(new THREE.Color(0xffffff), 0.25));
+      bot.setColorAt(i, h1(i * 2.7) > 0.3 ? c : new THREE.Color(IC.cream));
+    }
     top.instanceColor!.needsUpdate = true;
+    bot.instanceColor!.needsUpdate = true;
     // the spat capsules (haywire)
     const stop = new THREE.InstancedMesh(geo.top, topMat, this.NSPIT);
     const sbot = new THREE.InstancedMesh(geo.bot, botMat, this.NSPIT);
     stop.castShadow = sbot.castShadow = true;
-    for (let i = 0; i < this.NSPIT; i++) stop.setColorAt(i, new THREE.Color(CAPSULE_COLORS[(i * 3) % CAPSULE_COLORS.length]));
+    for (let i = 0; i < this.NSPIT; i++) {
+      const c = new THREE.Color(CAPSULE_COLORS[(i * 3) % CAPSULE_COLORS.length]);
+      stop.setColorAt(i, c.clone().lerp(new THREE.Color(0xffffff), 0.25));
+      sbot.setColorAt(i, c);
+    }
     stop.instanceColor!.needsUpdate = true;
+    sbot.instanceColor!.needsUpdate = true;
     stop.frustumCulled = sbot.frustumCulled = false;
     this.spit = { top: stop, bot: sbot };
     this.group.add(stop, sbot);
@@ -356,7 +379,7 @@ export class Gacha {
     for (let i = 0; i < this.bulbP.length; i++) {
       let b = lit * (0.55 + 0.45 * (0.5 + 0.5 * Math.cos((i / 3 - ch) * Math.PI * 2 / 2.5)));
       if (hw > 0) b *= h1(i * 13 + Math.floor(t * 18)) > 0.45 * hw + 0.1 ? 1 : 0.05;
-      col.setScalar(0.2 + b * 4.5);
+      col.setScalar(0.12 + b * 1.7);
       this.bulbs.setColorAt(i, col);
       const m = new THREE.Matrix4().makeTranslation(this.bulbP[i].x, this.bulbP[i].y, this.bulbP[i].z);
       this.bulbs.setMatrixAt(i, m);
@@ -364,7 +387,7 @@ export class Gacha {
     this.bulbMat.emissiveIntensity = 1;
     this.bulbs.instanceColor!.needsUpdate = true;
     this.bulbs.instanceMatrix.needsUpdate = true;
-    this.brandMat.emissiveIntensity = lit * (hw > 0 ? (h1(Math.floor(t * 15)) > 0.3 ? 0.35 : 0.05) : 0.35);
+    this.brandMat.emissiveIntensity = lit * (hw > 0 ? (h1(Math.floor(t * 15)) > 0.3 ? 0.22 : 0.03) : 0.22);
     if (this.dialMat) this.dialMat.emissiveIntensity = 0.12 * (p.dialGlow ?? 0);
     // the pile: it turns with the crank and churns; haywire throws capsules around inside
     const { top, bot } = this.caps[0];
@@ -426,9 +449,9 @@ export class Gacha {
         s.bot.setMatrixAt(i, zero);
         continue;
       }
-      const vx = (h1(i * 11) - 0.5) * 2.4;
-      const vy = 1.2 + 1.6 * h1(i * 13);
-      const vz = 1.3 + 1.6 * h1(i * 17);
+      const vx = (h1(i * 11) - 0.5) * 2.2;
+      const vy = 0.4 + 1.3 * h1(i * 13);
+      const vz = 2.0 + 1.8 * h1(i * 17);
       const pos = ballistic(mouth, V(vx, vy, vz), a, this.capR);
       e.set(a * (6 + 6 * h1(i)), a * 3, a * (5 + 4 * h1(i * 2)));
       q.setFromEuler(e);
@@ -541,8 +564,8 @@ function drawDial(c: CanvasRenderingContext2D, w: number, h: number, tx: GachaTe
   const on0 = GACHA.onTarget - 0.12;
   const on1 = GACHA.onTarget + 0.12;
   arc(0, 1, R * 0.86, 6, 'rgba(27,20,32,0.35)');
-  arc(on0, on1, R * 0.86, 44, IC.mintDeep);
-  arc(on1 + 0.02, 1, R * 0.86, 44, IC.red);
+  arc(on0, on1, R * 0.86, 64, IC.mintDeep);
+  arc(on1 + 0.02, 1, R * 0.86, 64, IC.red);
   // ticks
   c.strokeStyle = IC.ink;
   for (let k = 0; k <= 20; k++) {
@@ -558,7 +581,7 @@ function drawDial(c: CanvasRenderingContext2D, w: number, h: number, tx: GachaTe
   const ringText = (s: string, v: number, col: string) => {
     c.save();
     c.fillStyle = col;
-    c.font = `500 40px ${CF.mono}`;
+    c.font = `600 50px ${CF.mono}`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     const a = ang(v);

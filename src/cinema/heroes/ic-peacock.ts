@@ -87,9 +87,9 @@ void featherPattern(in vec2 uv, in vec4 F, in float fish, out vec3 col, out floa
   float h = fhash(bi + seed*91.7 + step(0.0, X)*13.1);
   float h2 = fhash(bi*1.7 + seed*33.3);
   // colours
-  vec3 bronze = vec3(0.30, 0.24, 0.07);
-  vec3 green  = vec3(0.07, 0.30, 0.10);
-  vec3 gold   = vec3(0.45, 0.40, 0.10);
+  vec3 bronze = vec3(0.17, 0.12, 0.03);
+  vec3 green  = vec3(0.03, 0.17, 0.06);
+  vec3 gold   = vec3(0.30, 0.25, 0.05);
   // loose barbs below the vane: long, sparse, wispy
   float prof = smoothstep(0.04, 0.5, uv.y);
   float bl = W * 0.5 * prof * (0.45 + 0.55*h);
@@ -122,15 +122,15 @@ void featherPattern(in vec2 uv, in vec4 F, in float fish, out vec3 col, out floa
       alpha = 1.0;
       float rho = length(vec2(X/ex, (Y - Ye)/ey));
       // the vane's outer barbs: metallic green with a gold sheen
-      col = mix(green*1.1, gold, 0.25 + 0.25*h) * (0.85 + 0.25*line);
+      col = mix(green*1.15, gold, 0.2 + 0.3*h) * (0.75 + 0.35*line);
       irid = 0.85; rough = 0.3;
       if (rho < 1.12) {
         // the ocellus, outside in
         vec3 c = vec3(0.16, 0.11, 0.04);                              // brown line
-        c = mix(c, vec3(0.55, 0.47, 0.12), smoothstep(1.1, 1.0, rho));   // gold-olive ring
-        c = mix(c, vec3(0.50, 0.24, 0.07), smoothstep(0.93, 0.86, rho)); // copper ring
-        c = mix(c, vec3(0.05, 0.42, 0.40), smoothstep(0.83, 0.74, rho)); // turquoise
-        c = mix(c, vec3(0.04, 0.20, 0.70), smoothstep(0.66, 0.56, rho)); // cobalt
+        c = mix(c, vec3(0.42, 0.36, 0.08), smoothstep(1.1, 1.0, rho));   // gold-olive ring
+        c = mix(c, vec3(0.45, 0.18, 0.05), smoothstep(0.93, 0.86, rho)); // copper ring
+        c = mix(c, vec3(0.02, 0.30, 0.30), smoothstep(0.83, 0.74, rho)); // turquoise
+        c = mix(c, vec3(0.02, 0.11, 0.55), smoothstep(0.66, 0.56, rho)); // cobalt
         // the violet-black heart, notched at the bottom
         float hx = X / (ex*0.47);
         float hy = (Y - Ye - ey*0.06) / (ey*0.56);
@@ -240,9 +240,9 @@ void bodyPattern(vec3 p, vec3 n, out vec3 col, out float irid, out float rough){
   float ax = abs(p.x);
   // blue: neck, breast, head (front and up)
   float neck = smoothstep(0.50, 0.62, p.y + p.z*0.55);
-  vec2 sc = scales(p * vec3(150.0, 190.0, 150.0));
+  vec2 sc = scales(p * vec3(230.0, 290.0, 230.0));
   float edge = smoothstep(0.0, 0.18, sc.x);
-  vec3 blue = mix(vec3(0.01, 0.05, 0.30), vec3(0.02, 0.18, 0.62), 0.55 + 0.45*edge) * (0.85 + 0.25*sc.y);
+  vec3 blue = mix(vec3(0.004, 0.02, 0.16), vec3(0.01, 0.09, 0.42), 0.45 + 0.55*edge) * (0.8 + 0.35*sc.y);
   // the back: bronze-green scales with dark edges
   vec2 bs = scales(p * vec3(85.0, 85.0, 85.0));
   vec3 back = mix(vec3(0.03, 0.05, 0.02), mix(vec3(0.10, 0.26, 0.08), vec3(0.32, 0.27, 0.07), bs.y), smoothstep(0.0, 0.22, bs.x));
@@ -255,10 +255,10 @@ void bodyPattern(vec3 p, vec3 n, out vec3 col, out float irid, out float rough){
   col = mix(col, back, isBack);
   irid = max(irid, isBack*0.7);
   // wings (the drooping sides): barred buff and black coverts, chestnut primaries toward the tips
-  float wing = smoothstep(0.105, 0.125, ax) * smoothstep(0.62, 0.55, p.y) * smoothstep(0.1, -0.02, p.z);
-  float bars = smoothstep(0.35, 0.65, sin((p.y*0.9 + p.z*0.4)*520.0 + sin(p.z*90.0)*1.5)*0.5 + 0.5);
-  vec3 cov = mix(vec3(0.06, 0.05, 0.04), vec3(0.62, 0.55, 0.40), bars);
-  float prim = smoothstep(0.36, 0.26, p.y + p.z*0.3);
+  float wing = smoothstep(0.1, 0.12, ax) * smoothstep(0.6, 0.53, p.y) * smoothstep(0.08, -0.04, p.z);
+  float bars = smoothstep(0.35, 0.65, sin((p.y*0.9 + p.z*0.4)*1100.0 + sin(p.z*140.0)*2.0 + bh3(floor(p*180.0))*2.5)*0.5 + 0.5);
+  vec3 cov = mix(vec3(0.08, 0.06, 0.04), vec3(0.34, 0.28, 0.18), bars * 0.7);
+  float prim = smoothstep(0.4, 0.3, p.y + p.z*0.25);
   vec3 chestnut = vec3(0.36, 0.13, 0.04) * (0.8 + 0.3*bars);
   col = mix(col, mix(cov, chestnut, prim), wing);
   irid = mix(irid, 0.1, wing);
@@ -323,13 +323,13 @@ function sculptBody(cell: number) {
   // body: a long egg, front raised
   S.add(rotX(ellipsoid([0, 0.46, -0.03], [0.125, 0.135, 0.235]), -0.28, [0, 0.46, -0.03]), 0, 0.03);
   // breast
-  S.add(ellipsoid([0, 0.53, 0.11], [0.105, 0.125, 0.115]), 0, 0.05);
+  S.add(ellipsoid([0, 0.53, 0.105], [0.095, 0.115, 0.105]), 0, 0.05);
   // rump (where the train is rooted)
   S.add(ellipsoid([0, 0.5, -0.22], [0.095, 0.09, 0.1]), 0, 0.04);
   // neck: a slender S
-  S.add(chain([[0, 0.6, 0.12], [0, 0.69, 0.16], [0, 0.79, 0.178], [0, 0.88, 0.172], [0, 0.94, 0.166]], [0.064, 0.047, 0.036, 0.031, 0.03], 0.02), 0, 0.03);
+  S.add(chain([[0, 0.6, 0.115], [0, 0.69, 0.152], [0, 0.785, 0.17], [0, 0.875, 0.17], [0, 0.94, 0.166]], [0.052, 0.036, 0.028, 0.0245, 0.024], 0.02), 0, 0.03);
   // head
-  S.add(ellipsoid([0, 0.977, 0.18], [0.03, 0.034, 0.046]), 0, 0.02);
+  S.add(ellipsoid([0, 0.977, 0.181], [0.027, 0.031, 0.043]), 0, 0.016);
   // thighs and legs
   for (const s of [-1, 1]) {
     S.add(ellipsoid([s * 0.058, 0.32, -0.005], [0.042, 0.07, 0.058]), 0, 0.03);
@@ -338,8 +338,8 @@ function sculptBody(cell: number) {
     for (const a of [-0.45, 0, 0.45]) S.add(chain([[s * 0.07, 0.022, 0.022], [s * 0.07 + Math.sin(a) * 0.07, 0.008, 0.022 + Math.cos(a) * 0.07]], [0.0085, 0.0055], 0.003), 0, 0.006);
     S.add(chain([[s * 0.07, 0.022, 0.02], [s * 0.07, 0.01, -0.02]], [0.0075, 0.005], 0.003), 0, 0.006);
     // wings, drooping in display: folded coverts, primaries hanging toward the ground
-    const wingC: V3 = [s * 0.128, 0.44, -0.03];
-    S.add(xform(ellipsoid([0, 0, 0], [0.04, 0.115, 0.2]), new THREE.Matrix4().makeTranslation(...wingC).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.42, 0, s * -0.16)))), 0, 0.02);
+    const wingC: V3 = [s * 0.112, 0.45, -0.04];
+    S.add(xform(ellipsoid([0, 0, 0], [0.03, 0.095, 0.17]), new THREE.Matrix4().makeTranslation(...wingC).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.42, 0, s * -0.12)))), 0, 0.05);
     S.add(chain([[s * 0.14, 0.38, -0.08], [s * 0.152, 0.29, -0.13], [s * 0.158, 0.2, -0.17]], [0.036, 0.026, 0.012], 0.01), 0, 0.02);
   }
   // a hint of plumage texture over everything
@@ -526,7 +526,7 @@ export class Peacock {
       // per-row lag: the inner rows lead the lift, the outer rows lead the spread
       const lf = sm((lift - 0.04 * (6 - Math.min(6, d.row))) / (1 - 0.24));
       const sp = sm((spread - 0.03 * Math.abs(d.phi)) / (1 - 0.05));
-      const phi = d.phi * (0.1 + 0.9 * sp);
+      const phi = d.phi * (0.2 + 0.8 * sp);
       // in the fan plane (facing +z): pointing up at angle phi from vertical
       dir.set(Math.sin(phi), Math.cos(phi), 0);
       nrm.set(0, 0, 1);

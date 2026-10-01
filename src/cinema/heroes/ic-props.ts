@@ -345,7 +345,7 @@ export class Chili {
   constructor(o: { env: THREE.Texture }) {
     const env = o.env;
     this.bodyMat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0xa80d14),
+      color: new THREE.Color(0x9a0710),
       roughness: 0.16,
       clearcoat: 1,
       clearcoatRoughness: 0.03,
@@ -369,7 +369,7 @@ export class Chili {
           `#include <emissivemap_fragment>
            // the ember: hot veins that crawl along the pod when it flares
            float vein = 0.5 + 0.5*sin(vObj.x*260.0 - uT*7.0 + sin(vObj.y*400.0 + vObj.z*300.0)*1.6);
-           totalEmissiveRadiance = vec3(1.0, 0.33, 0.05) * uHeat * (0.35 + 1.4*pow(vein, 6.0)) * 2.2;
+           totalEmissiveRadiance = vec3(1.0, 0.28, 0.04) * uHeat * (0.08 + 0.9*pow(vein, 8.0)) * 1.4;
            diffuseColor.rgb *= mix(0.55, 1.0, vAO);`,
         );
     };
@@ -394,9 +394,9 @@ export class Chili {
           float x = uv.x - 0.5 + 0.18*sin(y*7.0 - uT*5.0 + uSeed*6.0) * y;
           float n = vn(vec2(uv.x*6.0 + uSeed*13.0, y*5.0 - uT*3.2));
           float core = exp(-pow(x/(0.07 + 0.1*y), 2.0)) * smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.45, 1.0, y));
-          float a = core * smoothstep(0.35, 0.8, n + 0.35*(1.0-y)) * uHeat;
-          vec3 col = mix(vec3(1.0, 0.85, 0.45), vec3(1.0, 0.32, 0.06), y);
-          gl_FragColor = vec4(col * a * 1.6, 1.0);
+          float a = core * smoothstep(0.4, 0.85, n + 0.3*(1.0-y)) * uHeat;
+          vec3 col = mix(vec3(1.0, 0.7, 0.35), vec3(1.0, 0.25, 0.05), y);
+          gl_FragColor = vec4(col * a * 0.7, 1.0);
         }`,
       transparent: true,
       depthWrite: false,

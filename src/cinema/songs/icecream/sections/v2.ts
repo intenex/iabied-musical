@@ -1,10 +1,831 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake, clamp01, hit } from '../../../kit/anim.ts';
+import { HUD } from '../../../hud.ts';
+import { Gacha, Capsule } from '../../../heroes/ic-gacha.ts';
+import { studioEnv } from '../../../heroes/ic-studio.ts';
+import { Chili } from '../../../heroes/ic-props.ts';
+import { Peacock, PeacockFeather, PEACOCK } from '../../../heroes/ic-peacock.ts';
+import { Jungle, JUNGLE } from './v2-jungle.ts';
+import { Stork, FrontDoor } from './v2-stork.ts';
+import { PillPack } from '../../../heroes/ic-props.ts';
+import { ConeFigurine, applyIcEnv, FIG } from '../../../heroes/ic-musicbox.ts';
+import { ShelfTag, swing, tagReady } from '../../../heroes/ic-tag.ts';
+import { IC } from '../palette.ts';
+import { Showroom, Rig } from './v2-set.ts';
+import { TonguePrize } from './v2-tongue.ts';
+import { PrizeRow, PacketRain, slotTop, slotYaw, type Slot } from './v2-prizes.ts';
+import { v2Times, type V2Times } from './v2-time.ts';
+import { slate, chip, tagLine } from './v2-hud.ts';
+import { SHARED, V2, PROPS } from '../copy.ts';
 
-/** STUB (v2): replaced by its section builder. See docs/storyboard-05.md. */
+/**
+ * VERSE 2 · 47.54–70.35 · "Evolution's capsule machine" (builder C).
+ * Storyboard: docs/storyboard-05.md (VERSE 2). Book: Ch. 4 (Trapaucius's
+ * "sole target", tastebuds hooked to reward, sucralose, capsaicin, the
+ * peacock, Klurl's contraception). Words: copy.ts V2 / PROPS. Times: v2-time.ts.
+ *
+ * The showroom: EVOLUTION's capsule machine in a pink spot; in front of it an
+ * arc of pedestals (v2-prizes.ts), one per prize, under a chrome rail where
+ * each prize's shelf tag (TRAINED FOR → GOT) swings in and hangs.
+ *
+ * Shots (each cuts CUT_LEAD before its line's first word unless noted):
+ *   A  47.54–51.40  the machine in the dark; its lights snap on with "Evolution"; the crank
+ *                   turns on "job", the capsules churn; the needle swings to ONE JOB on
+ *                   "genes"; push in to the dial         "Evolution had one job: just pass the genes along"
+ *   B  51.40–53.88  the first pedestal: a capsule drops onto it on "Gave" and pops on
+ *                   "tastebuds": a tongue springs up; on "wanting" light runs down its wires
+ *                   and the WANT sign lights; THE MACHINERY tag swings onto the rail
+ *                                                        "Gave us tastebuds, gave us wanting,"
+ *   C  53.88–55.14  the dial and the chute: on "went" the needle swings, on "wrong" it pins in
+ *                   OFF TARGET and capsules spit out at the lens; WENT WRONG chip
+ *                                                        "and it all went wrong"
+ *   D  55.14–57.50  packets rain onto the sugar pedestal; the hero packet stands up on
+ *                   "sugar"; its 0 kcal badge pings on "zero"; the tag swings in
+ *                                                        "Fake sugar, zero calories,"
+ *   E  57.50–59.16  a glossy chili drops onto its pedestal on "peppers"; on "burn" it flares
+ *                   (ember veins, heat haze, wisps); the tag swings in   "peppers made to burn"
+ *   F  59.16–63.12  the jungle (v2-jungle.ts): the peacock's fan rises on "tail", full on
+ *                   "big"; amber eyes in the grass on "tiger"; the pounce on "turn"; feathers
+ *                                                        "Peacock with a tail so big the tiger gets a turn"
+ *   G  63.12–66.42  the stork (v2-stork.ts) flies in with its bundle on "babies"
+ *                                                        "Trained us all for babies, so we"
+ *   H  66.42–69.28  the door: NO DELIVERIES and the pill pack; the stork shrugs on "skip" and
+ *                   flies off; the tag's GOT fills       "Found a way to have the fun and skip the babies,"
+ *   I  69.28–70.35  pull back over the prize row: every tag on the rail; the cone figurine
+ *                   winks on "see?"                      "see?"
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** a shot cuts this long before its line's first word */
+const CUT_LEAD = 0.1;
+/** shot C starts this long before "all" */
+const C_LEAD = 0.08;
+/** shot I starts this long before "see?" */
+const I_LEAD = 0.3;
+/** the crank: turns on "job" over CRANK_DUR (s), CRANK_TURNS turns */
+const CRANK_DUR = 0.55;
+const CRANK_TURNS = 1;
+/** the needle swings to ON TARGET from "genes" over NEEDLE_DUR */
+const NEEDLE_DUR = 0.45;
+/** shot A opens dark (rims only); the key, the pink spot and the bulbs snap on this long before "Evolution" */
+const LIGHTS_LEAD = 0.06;
+/** the prize capsule starts falling this long before "Gave"; pops this long before "tastebuds" */
+const DROP_LEAD = 0.02;
+const POP_LEAD = 0.03;
+/** light pulses leave the tongue this long before "wanting"; the sign lights PULSE_RUN later */
+const PULSE_LEAD = 0.12;
+const PULSE_RUN = 0.42;
+/** shot C: the spit starts this long after "wrong"; how many capsules; the haywire ramp from "all" */
+const SPIT_LAG = -0.1;
+const SPIT_N = 26;
+const HAYWIRE_RAMP = 0.6;
+/** shot D: the first loose packet lands this long after the cut; the hero packet stands on "sugar" */
+const RAIN_LAG = 0.25;
+const HERO_LEAD = 0.05;
+/** ... and springs upright this long before "zero" */
+const UP_LEAD = 0.0;
+/** the packets' scale on the pedestal (1 = real size) */
+const PACKET_SCALE = 2.2;
+/** shot E: the chili lands this long after "peppers"; its scale; the flare ramps from "burn" over FLARE_UP */
+const CHILI_LAG = 0.12;
+const CHILI_SCALE = 1.7;
+const FLARE_UP = 0.18;
+/** shot F: the train starts rising this long after "Peacock" and the fan is full this long after "tail" */
+const FAN_START = 0.3;
+const FAN_FULL = 0.22;
+/** the tiger's eyes open this long after "tiger"; the pounce starts this long before "turn" and lasts LEAP_DUR */
+const EYES_LAG = 0.0;
+const LEAP_LEAD = 0.06;
+const LEAP_DUR = 0.2;
+/** shot F2 (the tiger's eyes in the grass) cuts in this long before "tiger"; F3 (the pounce) this long before "turn" */
+const EYES_CUT = 0.2;
+const POUNCE_CUT = 0.14;
+/** the shutter during the pounce (shorter: a blur, not a row of copies) */
+const LEAP_SHUTTER = 0.28;
+/** the loose feathers left drifting after the pounce */
+const FEATHERS = 7;
+/** shots G–H: where the door set stands (world); the stork arrives at the door this long after "babies" */
+const DOOR_AT = new THREE.Vector3(30, 0, 0);
+const ARRIVE_LAG = 0.35;
+/** the stork's size (1 = the sculpt's ~0.7 m from bill to tail) */
+const STORK_SCALE = 0.85;
+/** the stork shrugs on "skip" (over SHRUG_DUR), turns and flies off from "babies" (the second one) */
+const SHRUG_DUR = 0.5;
+/** the pill tag's GOT row fills on "skip" over FILL_DUR */
+const FILL_DUR = 0.45;
+/** shot I: the cone figurine's wink-glint lands on "see?" */
+const WINK_LAG = 0.04;
+/** the pink spot's haze cone and the backdrop glow behind the machine */
+const BEAM_AMT = 0.05;
+const HALO_AMT = 0.35;
+/** base grade */
+const GRADE = { exposure: 1.0, bloom: 0.14, bloomRadius: 0.6, halation: 0.08, vignette: 0.45, grain: 0.05, contrast: 1.14, saturation: 1.1 };
+
+// ---------------------------------------------------------------- world
+type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'F2' | 'F3' | 'G' | 'H' | 'I';
+const ORDER: Shot[] = ['A', 'B', 'C', 'D', 'E', 'F', 'F2', 'F3', 'G', 'H', 'I'];
+interface World {
+  env: THREE.Texture;
+  room: Showroom;
+  rig: Rig;
+  gacha: Gacha;
+  cap: Capsule;
+  tongue: TonguePrize;
+  row: PrizeRow;
+  packets: PacketRain;
+  chili: Chili;
+  showroom: THREE.Group;
+  jungle: Jungle;
+  jungleSet: THREE.Group;
+  peacock: Peacock;
+  feathers: PeacockFeather[];
+  doorSet: THREE.Group;
+  door: FrontDoor;
+  stork: Stork;
+  pill: PillPack;
+  pillTag: ShelfTag;
+  rowFeather: PeacockFeather;
+  rowPill: PillPack;
+  cone: ConeFigurine;
+  glint: THREE.Mesh;
+}
+let W: World;
+let T: V2Times;
+
+function starts(): Record<Shot, number> {
+  return {
+    A: T.t0,
+    B: T.gave - CUT_LEAD,
+    C: T.all - C_LEAD,
+    D: T.fake - CUT_LEAD,
+    E: T.peppers - CUT_LEAD,
+    F: T.peacock - CUT_LEAD,
+    F2: T.tiger - EYES_CUT,
+    F3: T.turn - POUNCE_CUT,
+    G: T.trained - CUT_LEAD,
+    H: T.found - CUT_LEAD,
+    I: T.see - I_LEAD,
+  };
+}
+function shotAt(t: number): Shot {
+  const s = starts();
+  let cur: Shot = 'A';
+  for (const k of ORDER) if (t >= s[k]) cur = k;
+  return cur;
+}
+const shotStart = (s: Shot) => starts()[s];
+const shotEnd = (s: Shot) => {
+  const i = ORDER.indexOf(s);
+  return i < ORDER.length - 1 ? starts()[ORDER[i + 1]] : T.t1;
+};
+
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+function fovFor(ctx: SectionCtx, fov: number, keep = 0.72) {
+  if (!ctx.cin.portrait) return fov;
+  const h = 2 * Math.atan(Math.tan((fov * Math.PI) / 360) * (16 / 9) * keep);
+  return (2 * Math.atan(Math.tan(h / 2) / (9 / 16)) * 180) / Math.PI;
+}
+/** a point in a slot's local frame (x right, y up from the pedestal top, z outward toward the audience) */
+function local(s: Slot, x: number, y: number, z: number) {
+  const a = slotYaw(s);
+  return slotTop(s).add(V3(x * Math.cos(a) + z * Math.sin(a), y, -x * Math.sin(a) + z * Math.cos(a)));
+}
+
+// ---------------------------------------------------------------- choreography
+function crankTurns(t: number) {
+  const u = seg(t, T.job - 0.04, T.job - 0.04 + CRANK_DUR);
+  let k = easeInOutCubic(u) * CRANK_TURNS;
+  if (u >= 1) k += 0.03 * Math.exp(-(t - T.job - CRANK_DUR) / 0.08) * Math.sin((t - T.job - CRANK_DUR) * 40);
+  // haywire: the crank spins on its own
+  if (t > T.all) k += Math.pow(Math.max(0, t - T.all), 1.6) * 2.2;
+  return k;
+}
+const easeOutBackish = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2));
+function needle(t: number) {
+  const on = easeOutBackish(seg(t, T.genes - 0.05, T.genes - 0.05 + NEEDLE_DUR)) * 0.38;
+  const off = smooth(seg(t, T.went, T.wrong + 0.05));
+  return lerp(on, 1.02, off);
+}
+
+const CAP_R = 0.05;
+const FIG_TOP = 0.7;
+/** the prize capsule drops into frame from this height above its pedestal */
+const DROP_H = 0.42;
+/** the prize capsule: falls onto the tongue pedestal (spinning), bounces twice, settles upright, pops */
+function capsulePose(t: number): { pos: THREE.Vector3; rot: THREE.Euler; vis: boolean } {
+  const s0 = T.gave - DROP_LEAD;
+  const rest = local('tongue', 0.02, CAP_R, 0.05);
+  if (t < s0) return { pos: rest.clone().add(V3(0, DROP_H, 0)), rot: new THREE.Euler(), vis: false };
+  const a = t - s0;
+  const fall = Math.sqrt((2 * DROP_H) / 9.8);
+  let y: number;
+  if (a < fall) y = DROP_H - 4.9 * a * a;
+  else {
+    const b = a - fall;
+    const v0 = 9.8 * fall * 0.35;
+    const t1 = (2 * v0) / 9.8;
+    if (b < t1) y = v0 * b - 4.9 * b * b;
+    else {
+      const c = b - t1;
+      const v1 = v0 * 0.35;
+      const t2 = (2 * v1) / 9.8;
+      y = c < t2 ? v1 * c - 4.9 * c * c : 0;
+    }
+  }
+  const land = Math.max(0, a - fall);
+  const spin = a < fall ? (fall - a) * 9 : 0.5 * Math.exp(-land * 7) * Math.sin(land * 26);
+  return { pos: rest.clone().add(V3(0, Math.max(0, y), 0)), rot: new THREE.Euler(spin * 0.8, slotYaw('tongue') + spin * 0.6, spin * 0.4, 'YXZ'), vis: true };
+}
+/** the chili's drop onto its pedestal (lands at T.peppers + CHILI_LAG) */
+function chiliDrop(t: number) {
+  const land = T.peppers + CHILI_LAG;
+  const fall = Math.max(0, land - t);
+  const b = Math.max(0, t - land);
+  const y = 4.9 * fall * fall + 0.03 * Math.exp(-b * 9) * Math.abs(Math.sin(b * 22));
+  return { y, spin: fall * 5 + 0.15 * Math.exp(-b * 6) * Math.sin(b * 20), vis: t > land - 0.5 };
+}
+
+/** shot F: the peacock fans, the tiger watches and pounces, the feathers drift */
+function poseJungle(t: number) {
+  const fan = smooth(seg(t, T.peacock + FAN_START, T.tail + FAN_FULL));
+  const leapT0 = T.turn - LEAP_LEAD;
+  const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
+  // the bird is gone once the tiger has crossed it
+  const gone = lu > 0.75;
+  W.peacock.group.visible = !gone;
+  W.peacock.pose({ t, fan, shiver: smooth(seg(t, T.tail + FAN_FULL, T.tail + FAN_FULL + 0.3)), head: { yaw: 0.25 * Math.sin(t * 1.7) * (1 - fan) + (t > T.tiger ? 0.35 * smooth(seg(t, T.tiger, T.tiger + 0.3)) : 0), pitch: 0.05 * Math.sin(t * 2.3) } });
+  W.jungle.update(t, { wind: 1, part: smooth(seg(t, T.tiger - 0.3, T.tiger + 0.1)) });
+  W.jungle.tigerHead.group.visible = t >= T.tiger - EYES_CUT && t < leapT0 + 0.05;
+  W.jungle.tigerHead.pose({ open: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.2)), glow: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.35)), t });
+  W.jungle.leap(lu > 0 && lu < 1 ? lu : -1);
+  // the loose feathers: shaken loose at the strike, rocking down through the sun, eyes to the lens
+  const t0 = leapT0 + LEAP_DUR * 0.75;
+  const cam = V3(0.2, 0.9, 4.0);
+  W.feathers.forEach((f, i) => {
+    const a = t - t0 - i * 0.025;
+    f.group.visible = a > 0;
+    if (a <= 0) return;
+    const s1 = ((i * 0.618) % 1) - 0.5;
+    const s2 = ((i * 0.377) % 1) - 0.5;
+    const burst = 1 - Math.exp(-a * 6);
+    const p = V3(s1 * 1.3 * burst + Math.sin(a * 2.4 + i) * 0.06, 0.85 + s2 * 0.5 + 0.4 * burst - 0.26 * a, 0.2 + 0.5 * ((i * 0.29) % 1) * burst);
+    // face the lens (its +z toward the camera), rocking as it falls, its length pointing down-ish
+    const look = new THREE.Matrix4().lookAt(cam, p, V3(0, 1, 0));
+    const q = new THREE.Quaternion().setFromRotationMatrix(look);
+    q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.4 * Math.sin(a * 2.6 + i), 0.5 * Math.sin(a * 1.7 + i * 1.3), Math.PI + s1 * 1.2 + 0.45 * Math.sin(a * 1.9 + i * 2))));
+    f.pose({ pos: p, quat: q, curl: 0.18 + 0.12 * Math.sin(a * 3 + i), t, flutter: 0.4 });
+  });
+}
+
+/** shots G–H: the stork flies in with its bundle, reads the sign, shrugs on "skip", flies off */
+function poseDoor(t: number) {
+  const D = W.door;
+  const arrive = T.babies + ARRIVE_LAG;
+  const hoverAt = new THREE.Vector3(-0.72, 1.32, 0.55);
+  // fly-in: from off the left, heading right toward the door, decelerating into a hover
+  const k = smooth(seg(t, shotStart('G') - 0.3, arrive));
+  const from = new THREE.Vector3(-4.0, 1.75, 0.9);
+  let pos = from.clone().lerp(hoverAt, 1 - Math.pow(1 - k, 2));
+  // yaw: the body's head is local -x; PI + 0.3 points it right and a little toward the door
+  let yaw = Math.PI + 0.3;
+  // after the shrug it turns round and flies back out to the left, bundle and all
+  const off = smooth(seg(t, T.babies2 - 0.05, T.babies2 + 0.95));
+  if (off > 0) {
+    yaw = Math.PI + 0.3 - (Math.PI + 0.1) * smooth(Math.min(1, off * 2.5));
+    pos = pos.lerp(new THREE.Vector3(-4.2, 1.6, 1.5), Math.pow(Math.max(0, off - 0.25) / 0.75, 2));
+  }
+  const hover = k > 0.95 && off <= 0;
+  pos.y += hover ? 0.025 * Math.sin(t * 7) : 0;
+  const shrug = Math.sin(Math.PI * seg(t, T.skip, T.skip + SHRUG_DUR));
+  const flapRate = hover ? 6 : 6.5;
+  W.stork.group.scale.setScalar(STORK_SCALE);
+  W.stork.group.scale.setScalar(STORK_SCALE * (hover || off > 0 ? 0.8 : 1));
+  W.stork.pose({ pos, yaw, flap: t * flapRate, spread: 1 - 0.3 * shrug, shrug, bundle: true, t, pitch: hover ? -0.05 : 0.05, amp: hover ? 0.22 : 0.5 });
+  W.pill.pose({ popped: 9 });
+  // the pill tag hangs beside the door; GOT fills on "skip"; it drops in on "babies"
+  const drop = 1 - Math.pow(1 - seg(t, T.babies - 0.22, T.babies), 2);
+  const tagAt = D.hook.clone().add(new THREE.Vector3(0.02, 0.52 + 0.3 * (1 - drop), 0.02)).add(W.doorSet.position);
+  W.pillTag.pose({ pos: tagAt, scale: 0.46, swing: swing(t, T.babies, { amp: 0.4, freq: 1.2, damp: 0.18 }) * 0.6, fill: smooth(seg(t, T.skip, T.skip + FILL_DUR)), glow: hit(t, T.skip, 0.3), time: t, visible: t > T.babies - 0.25 });
+  W.pillTag.group.position.sub(W.doorSet.position);
+}
+/** shot I's souvenirs on the row (each prize's keepsake on its pedestal) */
+function poseRowProps(t: number, s: Shot) {
+  const show = s === 'I';
+  W.rowFeather.group.visible = show;
+  W.rowPill.group.visible = show;
+  W.cone.group.visible = show;
+  W.glint.visible = show;
+  if (!show) return;
+  W.rowFeather.pose({ pos: slotTop('feather').add(V3(0, 0.0, 0)), quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, -0.12)), curl: 0.1, t, flutter: 0.15 });
+  W.rowPill.group.position.copy(slotTop('pill')).add(V3(0, 0.07, 0));
+  W.rowPill.group.rotation.set(-0.25, 0, 0);
+  W.rowPill.group.scale.setScalar(1.4);
+  W.rowPill.pose({ popped: 9 });
+  W.cone.group.position.copy(slotTop('cone'));
+  W.cone.group.scale.setScalar(0.42);
+  W.cone.update({ spin: t * 0.25, t });
+  // the wink: a star glint on the top scoop on "see?"
+  const g = hit(t, T.see + WINK_LAG, 0.16) * (t >= T.see + WINK_LAG ? 1 : 0);
+  const top = slotTop('cone').add(V3(0.04, FIG_TOP * 0.42, 0.06));
+  W.glint.position.copy(top);
+  W.glint.scale.setScalar(0.12 + 0.1 * g);
+  W.glint.lookAt(W.glint.position.clone().add(V3(0, 0, 1)));
+  (W.glint.material as THREE.ShaderMaterial).uniforms.uA.value = g;
+}
+
+// ---------------------------------------------------------------- cameras
+function camera(ctx: SectionCtx, s: Shot, t: number) {
+  const cin = ctx.cin;
+  const P = cin.portrait;
+  const a = shotStart(s);
+  const b = shotEnd(s);
+  const u = clamp01((t - a) / (b - a));
+  let pos = V3(0, 1, 4);
+  let tgt = V3(0, 0.7, 0);
+  let fov = 32;
+  let ap = 0.004;
+  let focus: number | undefined;
+  let roll = 0;
+  let shk = 0.0015;
+  switch (s) {
+    case 'A': {
+      // a low three-quarter dolly in; on "genes" the move settles on the dial
+      const e = easeInOutCubic(seg(t, a, T.genes + 0.1));
+      const f = easeInOutCubic(seg(t, T.genes - 0.2, b + 0.2));
+      const p0 = P ? V3(1.5, 0.75, 4.4) : V3(1.9, 0.6, 3.6);
+      const p1 = P ? V3(0.7, 0.85, 2.7) : V3(0.95, 0.72, 2.3);
+      const p2 = P ? V3(-0.07, 0.42, 0.92) : V3(-0.02, 0.43, 0.76);
+      pos = p0.clone().lerp(p1, e).lerp(p2, f);
+      const g = W.gacha.anchors();
+      tgt = V3(0, P ? 0.72 : 0.66, 0).lerp(g.dial.clone().add(V3(P ? 0.0 : 0.05, P ? 0.03 : 0.0, 0)), f);
+      fov = fovFor(ctx, lerp(34, 30, f), 0.62);
+      ap = lerp(0.006, 0.004, f);
+      focus = pos.distanceTo(f > 0.5 ? g.dial : V3(0, 0.7, 0.2));
+      const k = hit(t, T.job + 0.1, 0.12);
+      pos.add(shake(t * 4, 0.006 * k, 3));
+      break;
+    }
+    case 'B': {
+      // a long-lens product shot from outside the arc (the machine glowing behind); rack to WANT on "wanting"
+      const e = easeInOutCubic(u);
+      const rk = easeInOutCubic(seg(t, T.wanting - 0.1, T.wanting + PULSE_RUN + 0.2));
+      pos = P ? local('tongue', lerp(0.14, 0.1, e), lerp(0.3, 0.26, e), lerp(1.2, 1.08, e)) : local('tongue', lerp(0.2, 0.14, e), lerp(0.24, 0.2, e), lerp(1.05, 0.94, e));
+      const cp = W.tongue.tongueAnchor();
+      const sp = W.tongue.signAnchor();
+      const land = smooth(seg(t, a, T.tastebuds));
+      tgt = local('tongue', -0.03, lerp(0.14, 0.08, land), 0.04).lerp(cp.clone().lerp(sp, 0.45), rk);
+      fov = fovFor(ctx, 15, 0.62);
+      ap = 0.006;
+      focus = pos.distanceTo(t < T.tastebuds ? capsulePose(t).pos : cp.clone().lerp(sp, rk * 0.92));
+      break;
+    }
+    case 'C': {
+      // medium-close and low: the dial (needle slamming into OFF TARGET) and the chute spitting at the lens
+      const e = easeInOutCubic(u);
+      pos = P ? V3(lerp(0.12, 0.08, e), lerp(0.36, 0.34, e), lerp(1.25, 1.1, e)) : V3(lerp(0.32, 0.26, e), lerp(0.3, 0.28, e), lerp(1.05, 0.95, e));
+      tgt = P ? V3(-0.02, 0.33, 0.25) : V3(0.02, 0.31, 0.25);
+      fov = fovFor(ctx, 34, 0.7);
+      ap = 0.003;
+      focus = pos.distanceTo(V3(-0.1, 0.38, 0.26));
+      const hw = seg(t, T.all, T.all + HAYWIRE_RAMP);
+      shk = 0.002 + 0.006 * hw;
+      roll = 0.015 * hw * Math.sin(t * 9);
+      pos.add(shake(t * 7, 0.02 * hit(t, T.wrong, 0.1), 5));
+      break;
+    }
+    case 'D': {
+      // a top-down flat lay as the packets rain; on "zero" the camera tilts up to a high 3/4 as the
+      // hero packet springs upright and the tag swings onto the rail behind it
+      const e = easeInOutCubic(seg(t, T.zero - 0.15, T.zero + 0.75));
+      const top = P ? V3(0.0, 0.95, 0.1) : V3(0.0, 0.78, 0.09);
+      const tq = P ? V3(0.03, 0.34, 0.95) : V3(0.04, 0.27, 0.8);
+      const lp = top.clone().lerp(tq, e);
+      pos = local('sugar', lp.x, lp.y + 0.03 * (1 - e) * u, lp.z);
+      tgt = local('sugar', 0, lerp(0.0, P ? 0.2 : 0.17, e), lerp(0.0, -0.06, e));
+      fov = fovFor(ctx, lerp(26, 24, e), 0.62);
+      ap = lerp(0.003, 0.005, e);
+      focus = pos.distanceTo(local('sugar', 0, lerp(0.0, 0.05, e), 0.0));
+      roll = lerp(0.12, 0, e);
+      break;
+    }
+    case 'E': {
+      // the chili: low from the front right (the darker side of the room behind), a slow push; a heat kick on "burn"
+      const e = easeInOutCubic(u);
+      pos = P ? local('chili', lerp(0.3, 0.24, e), lerp(0.14, 0.12, e), lerp(0.85, 0.75, e)) : local('chili', lerp(0.4, 0.32, e), lerp(0.09, 0.08, e), lerp(0.68, 0.6, e));
+      tgt = local('chili', -0.02, P ? 0.08 : 0.05, 0.0);
+      fov = fovFor(ctx, 20, 0.58);
+      ap = 0.0045;
+      focus = pos.distanceTo(local('chili', 0, 0.03, 0.02));
+      pos.add(shake(t * 6, 0.005 * hit(t, T.burn, 0.15), 7));
+      break;
+    }
+    case 'F': {
+      // from the side, the long train trailing on the ground; as it rises (full on "tail"), swing round
+      // to the front; on "big" pull back to show how big it is next to the bird
+      const e1 = easeInOutCubic(seg(t, T.peacock + 0.1, T.tail + 0.3));
+      const e2 = easeInOutCubic(seg(t, T.big - 0.2, b + 0.15));
+      const p0 = P ? V3(-3.2, 0.95, 1.2) : V3(-3.3, 0.7, 0.85);
+      const p1 = P ? V3(0.1, 1.0, 4.4) : V3(0.15, 0.92, 3.5);
+      const p2 = P ? V3(0.12, 1.15, 6.0) : V3(0.22, 1.05, 4.9);
+      pos = p0.clone().lerp(p1, e1).lerp(p2, e2);
+      const t0 = V3(0.15, 0.5, -0.65);
+      const t1 = P ? V3(0.1, 1.05, -0.4) : V3(0.15, 0.95, -0.4);
+      const t2 = P ? V3(0.15, 1.1, -0.4) : V3(0.32, 1.0, -0.4);
+      tgt = t0.clone().lerp(t1, e1).lerp(t2, e2);
+      fov = fovFor(ctx, lerp(30, 34, e1), 0.62);
+      ap = lerp(0.012, 0.02, e1);
+      focus = pos.distanceTo(e1 > 0.5 ? V3(0, 1.0, -0.3) : V3(0, 0.6, -0.4));
+      shk = 0.0015;
+      break;
+    }
+    case 'F2': {
+      // the insert: the tiger's face behind a screen of blades; its eyes open on "tiger"; a slow creep in
+      const e = easeInOutCubic(u);
+      const head = W.jungle.tigerHead.group;
+      const fwd = V3(Math.sin(head.rotation.y), 0, Math.cos(head.rotation.y));
+      const side = V3(fwd.z, 0, -fwd.x);
+      const eyes = JUNGLE.EYES.clone();
+      pos = eyes.clone().addScaledVector(fwd, lerp(P ? 1.5 : 1.3, P ? 1.35 : 1.12, e)).addScaledVector(side, P ? 0.0 : 0.02).add(V3(0, 0.01, 0));
+      tgt = eyes.clone().add(V3(0, P ? 0.0 : 0.005, 0));
+      fov = fovFor(ctx, 6.5, 0.6);
+      ap = 0.0016;
+      focus = pos.distanceTo(eyes);
+      shk = 0.001;
+      break;
+    }
+    case 'F3': {
+      // wide again: the pounce blurs across the lens toward the bird; after it, the loose feathers drift
+      // down through the sun and the camera settles on them
+      const e = easeInOutCubic(seg(t, T.turn + 0.2, b));
+      pos = P ? V3(0.12, lerp(1.1, 0.95, e), lerp(5.5, 4.6, e)) : V3(0.22, lerp(1.0, 0.86, e), lerp(4.45, 3.7, e));
+      tgt = P ? V3(0.12, lerp(1.1, 0.85, e), -0.3) : V3(lerp(0.3, 0.1, e), lerp(1.0, 0.82, e), -0.3);
+      fov = fovFor(ctx, lerp(34, 30, e), 0.62);
+      ap = 0.02;
+      focus = pos.distanceTo(V3(0, 1.0, -0.2));
+      shk = 0.0015;
+      pos.add(shake(t * 8, 0.04 * hit(t, T.turn + 0.05, 0.12), 9));
+      break;
+    }
+    case 'G': {
+      // the stoop, wide: the stork glides in from the left with its bundle and slows into a hover
+      const e = easeInOutCubic(u);
+      const o = DOOR_AT;
+      pos = P ? o.clone().add(V3(lerp(-0.6, -0.35, e), 1.25, lerp(5.2, 4.6, e))) : o.clone().add(V3(lerp(-0.9, -0.5, e), 1.2, lerp(4.4, 3.9, e)));
+      tgt = o.clone().add(V3(P ? -0.15 : -0.35, 1.2, 0));
+      fov = fovFor(ctx, 34, 0.7);
+      ap = 0.012;
+      focus = pos.distanceTo(o.clone().add(V3(-0.5, 1.15, 1.0)));
+      break;
+    }
+    case 'H': {
+      // closer: the stork reads NO DELIVERIES, the pill pack hangs by the door; on "skip" it shrugs; it flies off
+      const e = easeInOutCubic(u);
+      const o = DOOR_AT;
+      pos = P ? o.clone().add(V3(lerp(0.15, 0.25, e), 1.3, lerp(3.4, 3.15, e))) : o.clone().add(V3(lerp(0.0, 0.15, e), 1.28, lerp(2.9, 2.65, e)));
+      tgt = o.clone().add(V3(P ? 0.15 : 0.1, 1.3, 0.2));
+      fov = fovFor(ctx, 34, 0.72);
+      ap = 0.01;
+      focus = pos.distanceTo(o.clone().add(V3(0, 1.35, 0.4)));
+      break;
+    }
+    case 'I':
+    default: {
+      // the payoff: pull back fast over the row of prizes, every tag on the rail (the diagram)
+      const e = 1 - Math.pow(1 - u, 3);
+      pos = P ? V3(0.15, lerp(1.0, 1.55, e), lerp(2.6, 5.6, e)) : V3(0.1, lerp(0.85, 1.2, e), lerp(2.3, 4.7, e));
+      tgt = P ? V3(0.1, lerp(0.65, 0.68, e), 0.9) : V3(0.05, lerp(0.62, 0.6, e), 0.9);
+      fov = fovFor(ctx, lerp(32, 37, e), 0.98);
+      ap = 0.002;
+      focus = pos.distanceTo(V3(0, 0.6, 1.2));
+    }
+  }
+  pos.add(shake(t, shk, 1));
+  cin.shot(pos, tgt, { fov, aperture: ap, focus: focus ?? pos.distanceTo(tgt), roll });
+}
+
+// ---------------------------------------------------------------- lights
+let LIGHTS_ON = 1;
+/** a product-shot rig around a slot: a soft key from the front left, a pink top light, mint and pink rims */
+function slotRig(s: Slot, sub: SubFrame, k = 1) {
+  const c = slotTop(s).add(V3(0, 0.06, 0));
+  W.rig.set({
+    sub,
+    key: { pos: local(s, -0.9, 1.1, 1.0), target: c, color: 0xfff1e6, power: 5.5 * k, angle: 0.32, penumbra: 0.8, soft: 0.12 },
+    top: { pos: local(s, 0.05, 2.0, 0.1), target: c, color: new THREE.Color(IC.pink), power: 7 * k, angle: 0.22, penumbra: 0.7 },
+    rimA: { pos: local(s, 0.75, 0.35, -0.8), target: c, color: new THREE.Color(IC.mint), power: 7, angle: 0.4, penumbra: 0.6 },
+    rimB: { pos: local(s, -0.8, 0.3, -0.6), target: c, color: 0xffc2e0, power: 5, angle: 0.4, penumbra: 0.6 },
+    fill: 0.12,
+    fillSky: 0xffd6e8,
+    fillGround: 0x3a1028,
+  });
+}
+function light(s: Shot, sub: SubFrame) {
+  const R = W.rig;
+  const pink = new THREE.Color(IC.pink);
+  switch (s) {
+    case 'A':
+    case 'C':
+      R.set({
+        sub,
+        // a big soft key from the front left (the commercial's softbox), a pink top spot, coloured rims
+        key: { pos: V3(-2.4, 3.2, 3.2), target: V3(0, 0.55, 0), color: 0xfff3ea, power: 55 * (0.08 + 0.92 * LIGHTS_ON), angle: 0.26, penumbra: 0.85, soft: 0.45 },
+        top: { pos: V3(0.0, 4.6, 0.3), target: V3(0, 0, 0.1), color: pink, power: 55 * LIGHTS_ON, angle: 0.2, penumbra: 0.5 },
+        rimA: { pos: V3(2.0, 1.9, -2.3), target: V3(0, 0.75, 0), color: new THREE.Color(IC.mint), power: 70, angle: 0.4, penumbra: 0.6 },
+        rimB: { pos: V3(-2.3, 2.2, -2.0), target: V3(0, 0.9, 0), color: 0xff9fd0, power: 55, angle: 0.4, penumbra: 0.6 },
+        fill: 0.12,
+        fillSky: 0xffd6e8,
+        fillGround: 0x3a1028,
+      });
+      break;
+    case 'B':
+      slotRig('tongue', sub);
+      break;
+    case 'D':
+      slotRig('sugar', sub);
+      break;
+    case 'E': {
+      const c = slotTop('chili').add(V3(0, 0.04, 0));
+      R.set({
+        sub,
+        key: { pos: local('chili', 0.5, 0.9, 0.9), target: c, color: 0xfff0e6, power: 3.5, angle: 0.3, penumbra: 0.8, soft: 0.1 },
+        top: { pos: local('chili', 0.0, 1.8, 0.0), target: c, color: new THREE.Color(IC.pink), power: 3, angle: 0.22, penumbra: 0.7 },
+        rimA: { pos: local('chili', -0.6, 0.25, -0.5), target: c, color: 0xff7a3c, power: 9, angle: 0.4, penumbra: 0.6 },
+        rimB: { pos: local('chili', 0.7, 0.2, -0.5), target: c, color: new THREE.Color(IC.mint), power: 4, angle: 0.4, penumbra: 0.6 },
+        fill: 0.06,
+        fillSky: 0xffd6e8,
+        fillGround: 0x3a1028,
+      });
+      break;
+    }
+    case 'F2': {
+      const e = JUNGLE.EYES;
+      R.set({
+        sub,
+        // a narrow slit of sun across the eyes through the blades; the rest of the face in shade
+        // a thin slit of sun across the brow and the eyes; everything else in the grass's shade
+        key: { pos: e.clone().add(V3(-1.25, 0.25, 0.4)), target: e.clone().add(V3(0, 0.03, 0)), color: 0xfff0d2, power: 2.6, angle: 0.06, penumbra: 0.6, soft: 0.005 },
+        top: { pos: e.clone().add(V3(0.5, 2.0, -0.4)), target: e.clone().add(V3(0, 0.12, 0)), color: 0xffd090, power: 0.35, angle: 0.08, penumbra: 0.7 },
+        rimA: { pos: e.clone().add(V3(0.9, 0.4, -0.7)), target: e, color: 0xffb060, power: 0.9, angle: 0.25, penumbra: 0.7 },
+        rimB: { pos: e.clone().add(V3(-1.0, 0.2, 0.6)), target: e, color: 0x6fae5a, power: 0.1, angle: 0.6, penumbra: 0.7 },
+        fill: 0.0,
+        fillSky: 0x6f9a5a,
+        fillGround: 0x1a1208,
+      });
+      break;
+    }
+    case 'F':
+    case 'F3':
+      R.set({
+        sub,
+        // a hot sun spot through the canopy onto the fan, a warm rim from behind, a green bounce
+        key: { pos: V3(-2.8, 6.2, 3.2), target: V3(0.1, 0.9, -0.2), color: 0xfff0d2, power: 260, angle: 0.3, penumbra: 0.75, soft: 0.5 },
+        top: { pos: V3(0.6, 6.0, 1.6), target: V3(0, 1.3, -0.5), color: 0xffe6b0, power: 160, angle: 0.2, penumbra: 0.6 },
+        rimA: { pos: V3(2.4, 2.2, -3.4), target: V3(0, 1.0, -0.3), color: 0xffc070, power: 70, angle: 0.5, penumbra: 0.6 },
+        rimB: { pos: V3(-2.6, 0.8, 1.0), target: V3(0, 0.7, 0), color: 0x6fae5a, power: 14, angle: 0.6, penumbra: 0.7 },
+        fill: 0.22,
+        fillSky: 0x6f9a5a,
+        fillGround: 0x1a1208,
+      });
+      break;
+    case 'G':
+    case 'H': {
+      const o = DOOR_AT;
+      R.set({
+        sub,
+        // morning sun on the stoop from the left, a pink top light, a mint rim from behind
+        key: { pos: o.clone().add(V3(-3.2, 4.2, 3.4)), target: o.clone().add(V3(0, 1.1, 0.3)), color: 0xfff1df, power: 130, angle: 0.4, penumbra: 0.8, soft: 0.4 },
+        top: { pos: o.clone().add(V3(0.4, 4.0, 1.8)), target: o.clone().add(V3(0, 1.4, 0.3)), color: new THREE.Color(IC.pink), power: 40, angle: 0.35, penumbra: 0.7 },
+        rimA: { pos: o.clone().add(V3(2.4, 2.4, -0.6)), target: o.clone().add(V3(-0.4, 1.2, 0.8)), color: new THREE.Color(IC.mint), power: 40, angle: 0.5, penumbra: 0.6 },
+        rimB: { pos: o.clone().add(V3(-2.0, 1.0, 2.0)), target: o.clone().add(V3(0, 1, 0)), color: 0xffd6ec, power: 10, angle: 0.6, penumbra: 0.6 },
+        fill: 0.25,
+        fillSky: 0xffe6f0,
+        fillGround: 0x6a3048,
+      });
+      break;
+    }
+    default:
+      R.set({
+        sub,
+        key: { pos: V3(-2.6, 3.4, 3.6), target: V3(0, 0.4, 0.5), color: 0xfff3ea, power: 60, angle: 0.5, penumbra: 0.8, soft: 0.4 },
+        top: { pos: V3(0.0, 4.6, 0.3), target: V3(0, 0, 0.1), color: pink, power: 45, angle: 0.25, penumbra: 0.5 },
+        rimA: { pos: V3(2.0, 1.9, -2.3), target: V3(0, 0.75, 0), color: new THREE.Color(IC.mint), power: 60, angle: 0.5, penumbra: 0.6 },
+        fill: 0.18,
+        fillSky: 0xffd6e8,
+        fillGround: 0x3a1028,
+      });
+  }
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  samples: 8,
+  shutter: (_ctx, t) => (!T ? 0.5 : t > T.turn - LEAP_LEAD - 0.05 && t < T.turn - LEAP_LEAD + LEAP_DUR + 0.05 ? LEAP_SHUTTER : 0.5),
+
+  async setup(ctx) {
+    T = v2Times(ctx);
+    const env = studioEnv(ctx.cin.renderer, 'day');
+    const showroom = new THREE.Group();
+    ctx.group.add(showroom);
+    const room = new Showroom(env, ctx.cin.lensUniforms);
+    showroom.add(room.group);
+    const rig = new Rig(ctx.cin.renderer);
+    ctx.group.add(rig.group);
+    const gacha = new Gacha({ env, text: PROPS.gacha, renderer: ctx.cin.renderer });
+    showroom.add(gacha.group);
+    const row = new PrizeRow(env, { tongue: V2.tags.tongue, sugar: V2.tags.sugar, chili: V2.tags.chili, feather: V2.tags.peacock, pill: V2.tags.pill });
+    showroom.add(row.group);
+    const cap = new Capsule({ env, top: IC.pink, bottom: IC.cream, radius: CAP_R });
+    showroom.add(cap.group);
+    const tongue = new TonguePrize({ env, word: V2.want, signAt: new THREE.Vector3(-0.15, 0, -0.1), signYaw: 0.3, signScale: 0.7, tongueScale: 1.15 });
+    tongue.group.position.copy(local('tongue', 0.02, 0, 0.05));
+    tongue.group.rotation.y = slotYaw('tongue');
+    showroom.add(tongue.group);
+    const packets = new PacketRain(env, ctx.cin.renderer);
+    packets.group.position.copy(local('sugar', 0, 0, 0));
+    packets.group.rotation.y = slotYaw('sugar');
+    showroom.add(packets.group);
+    const chili = new Chili({ env });
+    showroom.add(chili.group);
+    // the jungle (shot F): its own set and reflections
+    const jenv = studioEnv(ctx.cin.renderer, 'jungle');
+    const jungleSet = new THREE.Group();
+    ctx.group.add(jungleSet);
+    const jungle = new Jungle(jenv, ctx.cin.lensUniforms);
+    jungleSet.add(jungle.group);
+    const peacock = new Peacock({ env: jenv });
+    jungleSet.add(peacock.group);
+    const feathers: PeacockFeather[] = [];
+    for (let i = 0; i < FEATHERS; i++) {
+      const f = new PeacockFeather({ env: jenv, length: 0.55 + 0.35 * ((i * 0.37) % 1), seed: (i * 0.618) % 1 });
+      feathers.push(f);
+      jungleSet.add(f.group);
+    }
+    const tagReadyP = tagReady();
+    // the door set (shots G–H): its own warm sweep, the door, the stork, the pill pack and its tag
+    const doorSet = new THREE.Group();
+    doorSet.position.copy(DOOR_AT);
+    ctx.group.add(doorSet);
+    const doorRoom = new Showroom(env, ctx.cin.lensUniforms, { floor: '#E9A7C3', wall: '#F3B7CF', wallHi: '#C46A93', mirror: false, halo: '#FFE6F0', z0: -1.2, radius: 2 });
+    doorSet.add(doorRoom.group);
+    const door = new FrontDoor(env, { sign: V2.door.sign, sub: V2.door.sub, renderer: ctx.cin.renderer });
+    doorSet.add(door.group);
+    const stork = new Stork(env);
+    doorSet.add(stork.group);
+    const pill = new PillPack({ env, days: PROPS.pill.days, title: PROPS.pill.title, renderer: ctx.cin.renderer });
+    pill.group.position.copy(door.hook).add(new THREE.Vector3(0, -0.06, 0.004));
+    pill.group.scale.setScalar(2.6);
+    doorSet.add(pill.group);
+    await tagReadyP;
+    const pillTag = new ShelfTag({ front: V2.tags.pill, paper: 'mint', hang: 'string', stringLen: 0.3, env, fillRow: 1 });
+    doorSet.add(pillTag.group);
+    // the row's souvenirs (shot I): a peacock feather in a chrome vase, a little pill pack, the cone figurine
+    const rowFeather = new PeacockFeather({ env, length: 0.42, seed: 0.37 });
+    showroom.add(rowFeather.group);
+    const rowPill = new PillPack({ env, days: PROPS.pill.days, renderer: ctx.cin.renderer });
+    showroom.add(rowPill.group);
+    const cone = new ConeFigurine();
+    applyIcEnv(cone.group, env, 1);
+    showroom.add(cone.group);
+    const glint = new THREE.Mesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.ShaderMaterial({
+        uniforms: { uA: { value: 0 } },
+        vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: /* glsl */ `uniform float uA; varying vec2 vUv; void main(){ vec2 p = (vUv - 0.5) * 2.0; float s = exp(-abs(p.x)*24.0)*exp(-abs(p.y)*2.5) + exp(-abs(p.y)*24.0)*exp(-abs(p.x)*2.5) + exp(-dot(p,p)*14.0); gl_FragColor = vec4(vec3(1.0, 0.95, 0.9) * s * uA * 3.0, 1.0); }`,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    showroom.add(glint);
+    await Promise.all([gacha.ready, tongue.ready, row.ready, packets.ready, chili.ready, jungle.ready, peacock.ready, door.ready, stork.ready, pill.ready, rowPill.ready, cone.ready]);
+    W = { env, room, rig, gacha, cap, tongue, row, packets, chili, showroom, jungle, jungleSet, peacock, feathers, doorSet, door, stork, pill, pillTag, rowFeather, rowPill, cone, glint };
+  },
+
+  update(ctx, sub) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const s = shotAt(sub.frameT);
+    cin.scene.background = new THREE.Color(0x1a0814);
+    Object.assign(cin.grade, GRADE);
+    W.room.update(t);
+    // the machine
+    const hw = smooth(seg(t, T.all, T.all + HAYWIRE_RAMP));
+    W.gacha.pose({
+      t,
+      crank: crankTurns(t),
+      churn: smooth(seg(t, T.job, T.job + 0.2)) * (1 - smooth(seg(t, T.job + 1.4, T.job + 2.2))) + hw * (s === 'C' ? 1 : 0),
+      haywire: s === 'C' ? hw : 0,
+      needle: s === 'C' || s === 'A' ? needle(t) : 0.38,
+      lit: s === 'A' ? smooth(seg(t, T.evolution - LIGHTS_LEAD, T.evolution - LIGHTS_LEAD + 0.14)) : 1,
+      chase: t * 3.2,
+      spitT0: T.wrong + SPIT_LAG,
+      spitN: s === 'C' ? SPIT_N : 0,
+      flap: s === 'C' && t > T.wrong + SPIT_LAG ? 0.9 : 0,
+      dialGlow: smooth(seg(t, T.genes, T.genes + 0.3)),
+    });
+    // B: the prize capsule and the tongue
+    const cp = capsulePose(t);
+    const pastB = t >= shotStart('B');
+    W.cap.group.visible = cp.vis && pastB;
+    W.cap.pose({ pos: cp.pos, quat: new THREE.Quaternion().setFromEuler(cp.rot), open: seg(t, T.tastebuds - POP_LEAD, T.tastebuds - POP_LEAD + 0.35) });
+    W.tongue.group.visible = pastB;
+    W.tongue.pose({
+      t,
+      rise: seg(t, T.tastebuds - POP_LEAD + 0.02, T.tastebuds - POP_LEAD + 0.6),
+      buds: smooth(seg(t, T.tastebuds + 0.15, T.tastebuds + 0.45)) * 0.4 + smooth(seg(t, T.wanting - PULSE_LEAD, T.wanting)) * 0.8,
+      pulse: t - (T.wanting - PULSE_LEAD),
+      want: smooth(seg(t, T.wanting - PULSE_LEAD + PULSE_RUN, T.wanting - PULSE_LEAD + PULSE_RUN + 0.25)),
+      flicker: 0,
+    });
+    // D: the packets
+    const pastD = t >= shotStart('D') - 0.5;
+    W.packets.group.visible = pastD;
+    W.packets.pose(t, shotStart('D') + RAIN_LAG, T.sugar - HERO_LEAD, T.zero - UP_LEAD, PACKET_SCALE);
+    // E: the chili
+    const cd = chiliDrop(t);
+    W.chili.group.visible = cd.vis && t >= shotStart('E') - 0.2;
+    W.chili.group.position.copy(local('chili', -0.1, 0.014 + cd.y, 0.02));
+    W.chili.group.rotation.set(0.0, -0.25 + cd.spin, 0.1, 'YXZ');
+    W.chili.group.scale.setScalar(CHILI_SCALE);
+    W.chili.pose({ t, heat: smooth(seg(t, T.burn - 0.04, T.burn - 0.04 + FLARE_UP)) * (0.85 + 0.15 * Math.sin(t * 17)) });
+    // the tags: each swings onto the rail on its word
+    W.row.poseTag('tongue', t, T.wanting + PULSE_RUN);
+    W.row.poseTag('sugar', t, T.zero);
+    W.row.poseTag('chili', t, T.burn);
+    W.row.poseTag('feather', t, T.big);
+    W.row.poseTag('pill', t, T.babies, { fill: smooth(seg(t, T.skip, T.skip + FILL_DUR)) });
+    // F: the jungle
+    const inF = s === 'F' || s === 'F2' || s === 'F3';
+    const inDoor = s === 'G' || s === 'H';
+    W.jungleSet.visible = inF;
+    W.doorSet.visible = inDoor;
+    W.showroom.visible = !inF && !inDoor;
+    if (inF) poseJungle(t);
+    if (inDoor) poseDoor(t);
+    poseRowProps(t, s);
+    const on = s === 'A' ? smooth(seg(t, T.evolution - LIGHTS_LEAD, T.evolution - LIGHTS_LEAD + 0.14)) : 1;
+    LIGHTS_ON = on;
+    light(s, sub);
+    camera(ctx, s, t);
+    // the pink spot's haze cone and the backdrop's glow (the machine's shots)
+    const machineShot = s === 'A' || s === 'C';
+    W.room.beam.set({ from: V3(0, 4.6, 0.3), to: V3(0, 0, 0.1), radius: 0.95, color: 0xff8fc4, amt: machineShot ? BEAM_AMT * on : 0, time: t });
+    (W.room.halo.material as THREE.ShaderMaterial).uniforms.uAmt.value = machineShot ? HALO_AMT : HALO_AMT * 0.6;
+    if (s === 'C') cin.grade.flashUnder = 0.12 * hit(t, T.wrong, 0.1);
+    if (s === 'E') cin.grade.flashUnder = 0.08 * hit(t, T.burn, 0.12);
+    if (inF) {
+      cin.scene.background = new THREE.Color(0x030805);
+      cin.grade.bloom = 0.18;
+      cin.grade.saturation = 1.15;
+      cin.grade.flashUnder = 0.1 * hit(t, T.turn + 0.06, 0.09);
+    }
+  },
+
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const s = shotAt(t);
+    slate(c, P, SHARED.slate, V2.chapter);
+    const top = P ? 150 : 118;
+    if (s === 'A') {
+      const a = smooth(seg(t, T.evolution + 0.15, T.evolution + 0.45)) * (1 - smooth(seg(t, shotEnd('A') - 0.25, shotEnd('A'))));
+      chip(c, 64, top, V2.machine.tag, V2.machine.lines, a, { k: P ? 1.25 : 1.05 });
+    }
+    if (s === 'B') {
+      const pa = cin.project(W.tongue.tongueAnchor());
+      const ps = cin.project(W.tongue.signAnchor());
+      const a1 = smooth(seg(t, T.tastebuds + 0.25, T.tastebuds + 0.5));
+      const a2 = smooth(seg(t, T.wanting + PULSE_RUN - 0.1, T.wanting + PULSE_RUN + 0.2));
+      tagLine(c, pa.x, pa.y, pa.x + (P ? 60 : 150), pa.y - (P ? 260 : 190), V2.buds.label, V2.buds.sub, a1, P ? 1.35 : 1.15, HUD.bone, cin.W);
+      tagLine(c, ps.x, ps.y, ps.x - (P ? 10 : 40), ps.y - (P ? 200 : 150), V2.wanting.label, V2.wanting.sub, a2, P ? 1.35 : 1.15, '#FFD9A0', cin.W);
+    }
+    if (s === 'F' && W.peacock.group.visible) {
+      const an = W.peacock.anchors();
+      const pb = cin.project(an.breast);
+      const pf = cin.project(an.fanTop);
+      const a1 = smooth(seg(t, T.peacock + 0.1, T.peacock + 0.3)) * (1 - smooth(seg(t, T.tail - 0.25, T.tail)));
+      const a2 = smooth(seg(t, T.big - 0.1, T.big + 0.12));
+      if (pb.visible) tagLine(c, pb.x, pb.y, pb.x - (P ? 40 : 260), pb.y - (P ? 220 : 150), V2.prey.label, V2.prey.sub, a1, P ? 1.35 : 1.15, HUD.bone, cin.W);
+      if (pf.visible) tagLine(c, pf.x, pf.y + 40, pf.x - (P ? 150 : 420), Math.max(P ? 240 : 170, pf.y - 20), V2.fan.label, V2.fan.sub, a2, P ? 1.35 : 1.15, IC.mint, cin.W);
+    }
+    if (s === 'I') {
+      const a = smooth(seg(t, shotStart('I') + 0.15, shotStart('I') + 0.45));
+      chip(c, P ? 64 : cin.W / 2, top, V2.rail.title, [V2.rail.sub], a, { k: P ? 1.25 : 1.15, color: IC.mint, align: P ? 'left' : undefined });
+    }
+    if (s === 'C') {
+      const a = smooth(seg(t, T.wrong, T.wrong + 0.18));
+      chip(c, P ? 64 : cin.W - 64 - 470, P ? cin.H * 0.42 : top, V2.wrong.tag, V2.wrong.lines, a, { k: P ? 1.3 : 1.15, color: IC.red });
+    }
+  },
+
+  lyrics(ctx): LyricLook {
+    const P = ctx.cin.portrait;
+    return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1, width: P ? 0.88 : 0.8 };
   },
 };
 export default section;

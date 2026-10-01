@@ -48,8 +48,8 @@ export function studioEnv(renderer: THREE.WebGLRenderer, mood: StudioMood = 'day
   if (hit) return hit;
   const scene = new THREE.Scene();
   // the room: a big inverted sphere with a soft vertical gradient
-  const top = mood === 'jungle' ? lin(0x0c2a1a) : mood === 'warm' ? lin(0x3a2a22) : lin(0x2c2630);
-  const bot = mood === 'jungle' ? lin(0x050d07) : mood === 'warm' ? lin(0x1a120e) : lin(0x120e14);
+  const top = mood === 'jungle' ? lin(0x0c2a1a) : mood === 'warm' ? lin(0x3a2a22) : lin(0x1c1620);
+  const bot = mood === 'jungle' ? lin(0x050d07) : mood === 'warm' ? lin(0x1a120e) : lin(0x0a070c);
   const room = new THREE.Mesh(
     new THREE.SphereGeometry(20, 48, 24),
     new THREE.ShaderMaterial({
@@ -66,12 +66,12 @@ export function studioEnv(renderer: THREE.WebGLRenderer, mood: StudioMood = 'day
     scene.add(m);
   };
   if (mood === 'day') {
-    add(panel(14, 9, lin(0xffffff), 5.5), [-7, 12, 6]); // the big overhead softbox
-    add(panel(3, 16, lin(IC.pink), 3.2), [15, 2, -2]); // pink gel strip, right
-    add(panel(3, 16, lin(IC.mint), 2.6), [-15, 2, -3]); // mint gel strip, left
-    add(panel(10, 4, lin(IC.cream), 1.1), [0, -9, 12]); // cream bounce card below-front
-    add(panel(6, 6, lin(0xffffff), 2.2), [6, 5, 15]); // a front fill card
-    add(panel(18, 3, lin(IC.lilac), 0.9), [0, 4, -18]); // a soft lilac stripe behind
+    add(panel(12, 7, lin(0xffffff), 3.2), [-7, 12, 6]); // the big overhead softbox
+    add(panel(2.5, 16, lin(IC.pink), 2.0), [15, 2, -2]); // pink gel strip, right
+    add(panel(2.5, 16, lin(IC.mint), 1.6), [-15, 2, -3]); // mint gel strip, left
+    add(panel(10, 3, lin(IC.cream), 0.5), [0, -9, 12]); // cream bounce card below-front
+    add(panel(5, 5, lin(0xffffff), 1.2), [6, 5, 15]); // a front fill card
+    add(panel(18, 2.5, lin(IC.lilac), 0.5), [0, 4, -18]); // a soft lilac stripe behind
   } else if (mood === 'warm') {
     add(panel(10, 12, lin(0xfff0d8), 4.5), [-12, 6, 6]); // the kitchen window
     add(panel(12, 5, lin(IC.butter), 1.2), [0, -9, 8]); // butter bounce from the counter
