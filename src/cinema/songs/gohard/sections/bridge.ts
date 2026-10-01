@@ -39,6 +39,7 @@ import { SHARED, BRIDGE } from '../copy.ts';
 const CUT_LEAD = 0.08;
 const GRADE = { bloom: 0.24, bloomRadius: 0.75, halation: 0.16, vignette: 0.58, grain: 0.07, contrast: 1.1, saturation: 1.05 };
 const SAMPLES = 8;
+const MINDS_APERTURE = 0.012;
 
 type Shot = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -74,7 +75,8 @@ function shotMinds(ctx: SectionCtx, t: number) {
   poseMinds(W.minds, T, t, ctx.cin.portrait);
   const cam = cameraMinds(T, t, ctx.cin.portrait);
   cam.pos.add(shake(t, 0.004 + 0.02 * hit(t, T.w.move, 0.2), 21));
-  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.025, focus: cam.pos.distanceTo(new THREE.Vector3(cam.look.x, 0.85, 0)) });
+  // (a small aperture: the placards on the table fronts must stay readable)
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: MINDS_APERTURE, focus: cam.pos.distanceTo(new THREE.Vector3(cam.look.x, 0.85, 0.3)) });
 }
 
 /** shots 3–4: the camera cranes up over the three boards */

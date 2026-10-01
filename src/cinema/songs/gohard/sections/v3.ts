@@ -224,7 +224,8 @@ function hudCity(ctx: SectionCtx, t: number, s: Shot) {
     const mid = R.goldB.at(R.goldB.len * 0.86);
     const q = ctx.cin.project(new THREE.Vector3(mid.x, 0.02, mid.z));
     const ra = seg(t, b.flood + 0.1, b.flood + 0.3);
-    if (q.visible) callout(ctx.cin.hud, q.x, q.y, 14, q.x + 90, q.y + 120 > ctx.cin.H * 0.72 ? q.y - 110 : q.y + 110, V3.practice.reward.label, V3.practice.reward.sub, ra, GOLD, HK);
+    // the label sits in the dark above the map's top edge side, never on the blocks' paper
+    if (q.visible) callout(ctx.cin.hud, q.x, q.y, 14, q.x + (ctx.cin.portrait ? 60 : 130), q.y - (ctx.cin.portrait ? 150 : 120), V3.practice.reward.label, V3.practice.reward.sub, ra, GOLD, HK);
   } else {
     const a1 = seg(t, c.bump1, c.bump1 + 0.15) * (1 - seg(t, c.think1, c.think1 + 0.2));
     const p1 = ctx.cin.project(new THREE.Vector3(R.bar1At.x, 0.2, R.bar1At.z));
@@ -388,7 +389,7 @@ function hudQueen(ctx: SectionCtx, t: number) {
   if (p1.visible) callout(ctx.cin.hud, p1.x, p1.y, 20, p1.x - 120, p1.y - 110, V3.queen.threat.label, V3.queen.threat.sub, a1, RED, HK);
   const a2 = seg(t, T.w.queen + 0.05, T.w.queen + 0.2) * (1 - seg(t, T.w.game - 0.35, T.w.game - 0.2));
   const p2 = at('e3', 1.2);
-  if (p2.visible) callout(ctx.cin.hud, p2.x, p2.y, 20, p2.x + 110, p2.y - 110, V3.queen.safe.label, V3.queen.safe.sub, a2, GOLD, HK);
+  if (p2.visible) callout(ctx.cin.hud, p2.x, p2.y, 20, p2.x - 140, p2.y - 160, V3.queen.safe.label, V3.queen.safe.sub, a2, GOLD, HK);
   const a3 = seg(t, T.w.game - 0.25, T.w.game - 0.1) * (1 - seg(t, T.w.player + 0.1, T.w.player + 0.3));
   const p3 = at('d4', 0.8);
   if (p3.visible) callout(ctx.cin.hud, p3.x, p3.y, 20, p3.x - 130, p3.y + 60, V3.queen.ghost.label, V3.queen.ghost.sub, a3, RED, HK);

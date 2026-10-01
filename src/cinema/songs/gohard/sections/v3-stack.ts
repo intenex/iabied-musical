@@ -321,6 +321,11 @@ export function poseNumber(S: StackSet, T: V3Times, t: number, text: string, por
   // Big Shoulders is narrow: about 0.5 em per character
   const k = (wf * 2 * halfW) / (Math.max(3, text.length) * 0.5 * 1.5);
   S.number.scale.setScalar(Math.min(k, (0.9 * 2 * halfH) / 1.5));
+  // while it races it stands clear of the stack but behind the table's horizon: draw it over the set;
+  // once it settles behind the pawn it is depth-tested again (the pawn and its map stand in front)
+  const m = S.number.material as THREE.Material;
+  m.depthTest = settle > 0.5;
+  S.number.renderOrder = settle > 0.5 ? 0 : 10;
 }
 
 /** camera: rises with the stack, then pushes in on the pawn and its map */
