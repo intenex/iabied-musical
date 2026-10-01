@@ -42,6 +42,9 @@ import { polygonize, sdEllipsoid, sdRoundCone, smin } from './ay-bridge-mc.ts';
  *   Arm targets are WORLD points for the grip point; the arm solves two-bone
  *   IK with the elbow out and down. `amt` blends from the rest grip point to
  *   the target along a straight line (animate the target for arcs/lifts).
+ *   A target beyond reach STRETCHES the arm of light (both segments evenly, the
+ *   skin rings spread apart) up to `maxStretch` (default 4): it can set a piece
+ *   on NOW from its seat at the rim. lp.stretchOf.R reports the stretch.
  *   `wrist` flexes the hand (+ = fingers toward the palm side, ~0.8 to point
  *   down at the board), `roll` turns the forearm, `grip` 0 open .. 1 fist.
  *
@@ -80,6 +83,8 @@ export interface ArmPose {
   roll?: number;
   /** 0 open .. 1 fist (default 0.15, relaxed) */
   grip?: number;
+  /** a target beyond reach stretches the arm up to this many times its length (default 4) */
+  maxStretch?: number;
 }
 export interface LightPose {
   t?: number;
@@ -471,6 +476,20 @@ const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _inv = new THREE.Matrix4();
 
+/** scale by k along a unit axis (identity across it) */
+function axisScale(d: THREE.Vector3, k: number) {
+  const m = new THREE.Matrix4();
+  if (k === 1) return m;
+  const e = k - 1;
+  m.set(
+    1 + e * d.x * d.x, e * d.x * d.y, e * d.x * d.z, 0,
+    e * d.y * d.x, 1 + e * d.y * d.y, e * d.y * d.z, 0,
+    e * d.z * d.x, e * d.z * d.y, 1 + e * d.z * d.z, 0,
+    0, 0, 0, 1,
+  );
+  return m;
+}
+
 function rotAbout(pivot: THREE.Vector3, axis: THREE.Vector3, ang: number, out = new THREE.Matrix4()) {
   out.makeTranslation(pivot.x, pivot.y, pivot.z);
   _m2.makeRotationAxis(axis, ang);
@@ -506,6 +525,8 @@ export class LightPlayer {
   private gripW = { R: new THREE.Vector3(), L: new THREE.Vector3() };
   private handQ = { R: new THREE.Quaternion(), L: new THREE.Quaternion() };
   private headW = new THREE.Vector3();
+  /** how far each arm is stretched (1 = natural length) after the last update */
+  readonly stretchOf = { R: 1, L: 1 };
 
   constructor(lens: Record<string, THREE.IUniform>, o: { seed?: number } = {}) {
     const seed = o.seed ?? 3;
@@ -889,6 +910,8 @@ export class LightPlayer {
     let Ru = new THREE.Matrix4();
     let Rf = new THREE.Matrix4();
     const Mh = new THREE.Matrix4();
+    const maxStretch = a.maxStretch ?? 4;
+    let stretch = 1;
     for (let it = 0; it < 3; it++) {
       // place the wrist so the grip lands on the goal (using last iteration's hand rotation)
       if (it > 0) {
@@ -896,10 +919,14 @@ export class LightPlayer {
         W = goal.clone().sub(off);
       }
       const D = W.clone().sub(S);
-      const d = THREE.MathUtils.clamp(D.length(), Math.abs(la - lb) + 1e-3, la + lb - 1e-3);
+      // beyond reach, the arm of light stretches (both segments, evenly) instead of falling short
+      stretch = THREE.MathUtils.clamp(D.length() / ((la + lb) * 0.97), 1, maxStretch);
+      const sa = la * stretch;
+      const sb = lb * stretch;
+      const d = THREE.MathUtils.clamp(D.length(), Math.abs(sa - sb) + 1e-3, (sa + sb) * 0.97);
       const u = D.normalize();
-      const x = (la * la - lb * lb + d * d) / (2 * d);
-      const h = Math.sqrt(Math.max(0, la * la - x * x));
+      const x = (sa * sa - sb * sb + d * d) / (2 * d);
+      const h = Math.sqrt(Math.max(0, sa * sa - x * x));
       const v = pole.clone().addScaledVector(u, -pole.dot(u)).normalize();
       E = S.clone().addScaledVector(u, x).addScaledVector(v, h);
       const Wc = S.clone().addScaledVector(u, d);
@@ -910,12 +937,14 @@ export class LightPlayer {
       const F1f = new THREE.Matrix4().makeBasis(dF, n, new THREE.Vector3().crossVectors(dF, n));
       Ru = F1u.multiply(F0u.clone().transpose());
       Rf = F1f.multiply(F0f.clone().transpose());
-      // upper arm: T(S) Ru T(-shoulder_rest)
-      M[A.ua].makeTranslation(S.x, S.y, S.z).multiply(Ru).multiply(_m.makeTranslation(-r.shoulder.x, -r.shoulder.y, -r.shoulder.z));
-      M[A.fa].makeTranslation(E.x, E.y, E.z).multiply(Rf).multiply(_m.makeTranslation(-r.elbow.x, -r.elbow.y, -r.elbow.z));
-      // hand: forearm, then roll about the forearm and flex at the wrist
-      Mh.copy(M[A.fa]).multiply(rotAbout(r.wrist, H.foreDir, roll * (side === 'R' ? 1 : -1))).multiply(rotAbout(r.wrist, H.xH, wrist));
+      // upper arm: T(S) Ru Stretch(dU0) T(-shoulder_rest)
+      M[A.ua].makeTranslation(S.x, S.y, S.z).multiply(Ru).multiply(axisScale(dU0, stretch)).multiply(_m.makeTranslation(-r.shoulder.x, -r.shoulder.y, -r.shoulder.z));
+      M[A.fa].makeTranslation(E.x, E.y, E.z).multiply(Rf).multiply(axisScale(dF0, stretch)).multiply(_m.makeTranslation(-r.elbow.x, -r.elbow.y, -r.elbow.z));
+      // hand (unstretched): at the wrist, turned like the forearm, then roll and wrist flex
+      Mh.makeTranslation(Wc.x, Wc.y, Wc.z).multiply(Rf).multiply(_m.makeTranslation(-r.wrist.x, -r.wrist.y, -r.wrist.z));
+      Mh.multiply(rotAbout(r.wrist, H.foreDir, roll * (side === 'R' ? 1 : -1))).multiply(rotAbout(r.wrist, H.xH, wrist));
     }
+    this.stretchOf[side] = stretch;
     M[A.hd].copy(Mh);
     const grip = THREE.MathUtils.clamp(a.grip ?? 0.15, 0, 1);
     H.fingers.forEach((f, i) => {
