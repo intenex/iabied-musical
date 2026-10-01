@@ -207,3 +207,92 @@ export const DICTIONARY = {
   /** the rubber stamp (ch3, on "Call it what you want") · MIRRORS THE LYRIC */
   stamp: 'CALL IT WHAT YOU WANT',
 };
+
+// ===== V3 (builder E)
+/**
+ * VERSE 3 · "Where'd that come from?" (sections/v3.ts and its v3-* helpers),
+ * 123.53–147.6 (its last line holds the screen until the bridge's first word).
+ * The book's mechanism: training for success trains wanting.
+ * src: "ch3" = ref/book/chapters/03-learning-to-want.md (the digital city,
+ *      the hominid and the antelope, "biology or electricity", "a fact about
+ *      the game, not a fact about the player"); "brief" = docs/book/04-go-hard.md.
+ * SETUP = cut-paper 3D type built at load (reload / re-run the render to see edits);
+ * HUD = drawn live.
+ */
+export const V3 = {
+  /** HUD, top left under the slate, the whole verse */
+  chapter: 'WHERE DID THAT COME FROM?',
+  /** the digital city's landmarks (SETUP, paper type on the map) · src: ch3 "To get from the park to the theater… turning left at the gas station" */
+  city: { park: 'PARK', theater: 'THEATER', gas: 'GAS' },
+  /** shot A (123.5–127.4): "Nobody taught it to rob a website, so where'd that come from?" */
+  open: {
+    /** the index card pinned under the pawn (SETUP) · src: brief (nobody trained the agents to hack Hugging Face) */
+    lesson: ['LESSON 1:', 'HOW TO ROB', 'A WEBSITE'],
+    /** red stamp across the card on "website" · MIRRORS THE LYRIC ("nobody taught it") */
+    stamp: 'NEVER TAUGHT',
+    /** HUD, as the swarm's light runs backwards into one pawn (projector reverse) */
+    rewind: 'REWIND · TO ITS TRAINING',
+  },
+  /** shot B (127.4–130.6): "Every practice round, it got rewarded when the job got done" */
+  practice: {
+    /** HUD round counter (n is the round number) · src: ch3 "each day it must navigate between destinations chosen at random" */
+    round: (n: number) => `PRACTICE ROUND ${n.toLocaleString('en-US')}`,
+    /** first round number shown */
+    roundFrom: 412,
+    /** HUD task line · src: ch3 (park → theater) */
+    task: 'TASK: GET FROM THE PARK TO THE THEATER',
+    /** HUD callout on the gold path on "rewarded" · src: ch3 "When it succeeds, you reinforce whatever weights contributed to that success" */
+    reward: { label: 'REWARD', sub: 'whatever got it there gets strengthened' },
+    /** faint gold traces: earlier rounds */
+    history: 'EARLIER ROUNDS',
+  },
+  /** shot C (130.6–133.6): "Hit a wall? Back up. Route around it. Try it weird." */
+  roadblock: {
+    /** HUD callouts, each on its word · src: ch3 "keeps trying to find another route from the park to the theater even when roads are closed" */
+    closed: { label: 'ROAD CLOSED', sub: 'it finds out by bumping into it' },
+    replan: { label: 'NEW ROUTE', sub: 'it searches its map again' },
+    closed2: { label: 'CLOSED TOO', sub: '' },
+    /** the alley · src: ch3 (o1 "tried weird, unusual things… found a path its programmers didn't realize existed") */
+    weird: { label: 'TRY IT WEIRD', sub: 'a gap nobody uses' },
+    /** on the thickening gold path · src: ch3 (the tendencies that succeed "get reinforced through the process of gradient descent") */
+    thick: { label: 'REINFORCED', sub: 'the habit of not giving up' },
+  },
+  /** shot D (133.6–136.4): "Billions of rounds of 'don't give up,' and now it's geared" */
+  stack: {
+    /** HUD odometer; the label and the number templates · src: lyric scale ("billions"; the book gives no count, brief Don'ts) */
+    label: 'ROUNDS',
+    count: (n: string) => n,
+    final: 'BILLIONS',
+    /** HUD callout on the map over its head · src: ch3 "learning skills to make a mental map of any city where it finds itself" */
+    ownMap: { label: 'ITS OWN MAP', sub: 'works in any city' },
+    /** small line on the stack · src: ch3 "drop the AI in a second city. All that memorization is useless" */
+    cities: 'A NEW CITY EVERY ROUND',
+  },
+  /** shot E (136.4–139.0): "Train it to succeed and you're training it to want" */
+  want: {
+    /** HUD tag on the new city · src: ch3 (map-making works "in environments that the AI has never seen before") */
+    newCity: 'A CITY IT HAS NEVER SEEN',
+    /** the title card, cut paper (SETUP), slams on "succeed" then "want" · src: ch3 "if it is being trained to succeed, it is being trained to want" */
+    title: ['TRAIN FOR SUCCESS', 'GET WANTING'],
+  },
+  /** shot F (139.0–142.0): "The caveman who kept chasing ate. The one who quit? Gone." */
+  cave: {
+    /** HUD, top right · src: ch3 (natural selection "selected for reproductive fitness and got creatures full of preferences as a side effect") */
+    caption: 'NATURAL SELECTION KEPT THE CHASERS',
+    /** HUD callouts · src: ch3 (the hominid who doggedly pursued an antelope "had more children than the sort of hominid who lazed around on a rock"); brief: "Gone" = fewer descendants, not a death */
+    kids: { label: 'MORE CHILDREN', sub: 'the one who kept chasing' },
+    none: { label: 'NO DESCENDANTS', sub: 'the one who waited on a rock' },
+  },
+  /** shot G (142.0–144.8): "Doesn't matter if it's meat, doesn't matter if it's metal" (SETUP, cut-paper tags) · src: ch3 "It doesn't matter whether the mind is running on biology or electricity" */
+  same: { bio: 'BIOLOGY', elec: 'ELECTRICITY', rule: 'SAME RULE' },
+  /** shot H (144.8–147.6): "Winners guard the queen. It's the game, not the player. Settle." */
+  queen: {
+    /** HUD callouts · src: ch3 ("Winning moves tend to be those that don't blunder away a queen") */
+    threat: { label: 'QUEEN UNDER ATTACK', sub: '' },
+    safe: { label: 'WINNING MOVE', sub: 'step out of the line of attack' },
+    ghost: { label: 'IF IT STAYS', sub: 'it is taken, whoever is playing' },
+    /** the title, cut paper (SETUP), stands up on "game" and "player" · src: ch3 "That's a fact about the game, not a fact about the player" (paraphrased) */
+    title: ['A FACT ABOUT THE GAME', 'NOT ABOUT THE PLAYER'],
+  },
+};
+// ===== end V3 (builder E)

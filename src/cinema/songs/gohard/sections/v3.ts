@@ -1,10 +1,465 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { frameMarks, callout, mono, HUD } from '../../../hud.ts';
+import { SHARED, V3 } from '../copy.ts';
+import { seg, smooth, easeInOutCubic, shake, hit, lerp } from '../../../kit/anim.ts';
+import { v3Times, type V3Times } from './v3-time.ts';
+import { PAL, Spot, enableShadows, paperFont, fixEnv } from './v3-paper.ts';
+import { PawnRig } from './v3-pawn.ts';
+import { buildRounds, poseRoundB, poseRoundC, poseRoundE, hideRounds, bTimes, cTimes, eTimes, type Rounds, type PawnState } from './v3-route.ts';
+import { buildWant, poseWant, cameraWant, type WantSet } from './v3-want.ts';
+import { buildQueen, poseQueen, cameraQueen, type QueenSet } from './v3-queen.ts';
+import { buildCave, poseCaveF, poseCaveG, cameraCaveF, cameraCaveG, LAZY_U, LAZY_V, type CaveSet } from './v3-cave.ts';
+import { poseBulbs } from './v3-city.ts';
+import { buildOpen, poseOpen, cameraOpen, type OpenSet } from './v3-open.ts';
+import { buildStack, poseStack, stackTop, stackCount, cameraStack, poseNumber, type StackSet } from './v3-stack.ts';
+import { setText } from '../../../kit/text3d.ts';
 
-/** STUB (v3): replaced by its section builder. See docs/storyboard-04.md. */
+/**
+ * VERSE 3 · "Where'd that come from?" (123.53–147.6): the book's mechanism.
+ * Storyboard: docs/storyboard-04.md (VERSE 3). Book: Ch. 3 (Learning to Want).
+ * Edit map: ../EDIT.md (Verse 3 / Bridge, builder E). Words: copy.ts (V3).
+ *
+ * Shots (each cuts CUT_LEAD before its line's first word):
+ *  A 123.5  "Nobody taught it to rob a website, so where'd that come from?"
+ *           the swarm's light rewinds into one pawn under a red question mark;
+ *           the lesson card it never got is stamped NEVER TAUGHT.
+ *  B 127.4  "Every practice round, it got rewarded when the job got done"
+ *           the book's digital city: PARK → THEATER, gold reward floods the path.
+ *  C 130.6  "Hit a wall? Back up. Route around it. Try it weird."
+ *           real pathfinding: bump, back up, replan, the weird alley, the
+ *           winning path thickens (v3-route.ts, v3-graph.ts).
+ *  D 133.6  "Billions of rounds of 'don't give up,' and now it's geared"
+ *           cities stack to BILLIONS; the pawn now carries its own map.
+ *  E 136.4  "Train it to succeed and you're training it to want"
+ *           a new city; its map lights and it goes straight there;
+ *           TRAIN FOR SUCCESS → GET WANTING.
+ *  F 139.0  "The caveman who kept chasing ate. The one who quit? Gone."
+ *           ochre cave painting: the chaser's line multiplies, the idler fades.
+ *  G 142.0  "Doesn't matter if it's meat, doesn't matter if it's metal"
+ *           hunter and pawn on one path: BIOLOGY · ELECTRICITY · SAME RULE.
+ *  H 144.8  "Winners guard the queen. It's the game, not the player. Settle."
+ *           the board rejects the blundered queen: A FACT ABOUT THE GAME.
+ */
+
+// ---------------------------------------------------------------- tuning
+/** every shot cuts this long before its line's first word */
+const CUT_LEAD = 0.08;
+/** base grade */
+const GRADE = { bloom: 0.22, bloomRadius: 0.75, halation: 0.14, vignette: 0.5, grain: 0.07, contrast: 1.1, saturation: 1.05 };
+/** sub-frames and shutter per shot */
+const SAMPLES = 8;
+/** the city's key light: position, target, intensity, cone */
+const CITY_KEY = { pos: new THREE.Vector3(-7.5, 6.0, 3.0), target: new THREE.Vector3(0.4, 0, -0.5), power: 24, angle: 0.55 };
+/** shot C: the key narrows to a pool that follows the pawn (a caper searchlight) */
+const C_POOL = { offset: new THREE.Vector3(-4.5, 6.5, 2.5), power: 22, angle: 0.3, follow: 0.65 };
+/** shot B camera: from the pawn at the park up to the whole map */
+const B_CAM = {
+  /** offsets from the pawn's start */
+  from: { pos: new THREE.Vector3(0.75, 0.42, 1.0), look: new THREE.Vector3(0, 0.1, 0), fov: 34 },
+  to: { pos: new THREE.Vector3(-0.3, 8.6, 3.9), look: new THREE.Vector3(-0.3, 0, -0.55), fov: 32 },
+  /** portrait: higher, steeper, wider lens */
+  toP: { pos: new THREE.Vector3(-0.3, 8.4, 4.6), look: new THREE.Vector3(-0.4, 0, -0.5), fov: 52 },
+  crane: 1.15,
+};
+
+type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
+const SHOTS: Shot[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+interface World {
+  queen: QueenSet;
+  cave: CaveSet;
+  want: WantSet;
+  open: OpenSet;
+  stack: StackSet;
+  R: Rounds;
+  pawn: PawnRig;
+  key: Spot;
+  fill: THREE.HemisphereLight;
+  T: V3Times;
+}
+let W: World;
+
+function shotAt(T: V3Times, t: number): Shot {
+  let s: Shot = 'A';
+  for (let k = 1; k < 8; k++) if (t >= T.L[k] - CUT_LEAD) s = SHOTS[k];
+  return s;
+}
+
+function grade(ctx: SectionCtx) {
+  const G = ctx.cin.grade;
+  Object.assign(G, { bloom: GRADE.bloom, bloomRadius: GRADE.bloomRadius, halation: GRADE.halation, vignette: GRADE.vignette, grain: GRADE.grain, contrast: GRADE.contrast, saturation: GRADE.saturation });
+}
+
+/** the pawn's inner light in the city shots */
+const PAWN_GLOW = 1.6;
+
+function posePawn(ctx: SectionCtx, ps: PawnState, t: number, scale: number, extra: { map?: number; mapGlow?: number } = {}) {
+  W.pawn.pose({ x: ps.x, z: ps.z, yaw: ps.yaw, scale, lean: ps.lean, hurt: ps.hurt, gold: ps.gold, flash: ps.flash, visible: ps.visible, glow: PAWN_GLOW, t, ...extra }, ctx.cin.camera);
+}
+
+// ---------------------------------------------------------------- HUD helpers
+const GOLD = '#FFB02A';
+const RED = '#FF4A3D';
+/** HUD label scale (phone legibility) */
+const HK = 1.5;
+
+function slate(ctx: SectionCtx) {
+  const c = ctx.cin.hud;
+  c.save();
+  mono(c, 13, 500);
+  c.fillStyle = HUD.dim;
+  c.fillText(SHARED.slate, 64, 64);
+  c.fillStyle = HUD.bone;
+  mono(c, 15, 500);
+  c.fillText(V3.chapter, 64, 88);
+  c.restore();
+}
+
+/** a map pin: a ring on a 3D point and a chip above it */
+function pin(ctx: SectionCtx, p: THREE.Vector3, label: string, a: number, color: string, dy = -70) {
+  if (a <= 0.01) return;
+  const q = ctx.cin.project(p);
+  if (!q.visible) return;
+  callout(ctx.cin.hud, q.x, q.y, 10, q.x + 30, q.y + dy, label, '', a, color, HK);
+}
+
+/** top-right readout: a big line and a small one */
+function readout(ctx: SectionCtx, big: string, small: string, a: number, color = HUD.bone) {
+  if (a <= 0.01) return;
+  const c = ctx.cin.hud;
+  const x = ctx.cin.W - 64;
+  const y = ctx.cin.portrait ? 150 : 70;
+  c.save();
+  c.globalAlpha = a;
+  c.textAlign = 'right';
+  mono(c, 22, 500);
+  c.fillStyle = color;
+  c.fillText(big, x, y);
+  mono(c, 14, 400);
+  c.fillStyle = HUD.dim;
+  c.fillText(small, x, y + 26);
+  c.restore();
+}
+
+// ---------------------------------------------------------------- shots
+function shotB(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  const R = W.R;
+  const b = bTimes(T);
+  R.city.group.visible = true;
+  R.city2.group.visible = false;
+  hideRounds(R);
+  const ps = poseRoundB(R, T, t);
+  posePawn(ctx, ps, t, R.pawnScale);
+  poseBulbs(R.city, t, 0.6 + 0.6 * hit(t, b.flood, 0.8));
+  const P = ctx.cin.portrait;
+  const u = easeInOutCubic(seg(t, T.L[1] - CUT_LEAD, T.L[1] - CUT_LEAD + B_CAM.crane));
+  const to = P ? B_CAM.toP : B_CAM.to;
+  const S = R.city.G.nodes[R.S];
+  const fromPos = new THREE.Vector3(S.x, 0, S.z).add(B_CAM.from.pos);
+  const fromLook = new THREE.Vector3(S.x, 0, S.z).add(B_CAM.from.look);
+  const pos = fromPos.lerp(to.pos, u);
+  const look = fromLook.lerp(to.look, u);
+  // slow drift after the crane
+  const d = seg(t, T.L[1], T.L[2]);
+  pos.x += d * 0.35;
+  pos.add(shake(t, 0.006 + 0.02 * hit(t, b.flood, 0.3), 3));
+  ctx.cin.shot(pos, look, { fov: lerp(B_CAM.from.fov, to.fov, u), aperture: 0.03 * (1 - u) + 0.012, focus: pos.distanceTo(new THREE.Vector3(ps.x, 0.1, ps.z)) });
+  W.key.aim(CITY_KEY.pos, CITY_KEY.target, CITY_KEY.power, CITY_KEY.angle);
+}
+
+function shotC(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  const R = W.R;
+  const c = cTimes(T);
+  R.city.group.visible = true;
+  R.city2.group.visible = false;
+  R.trailB.set({ alpha: 0 });
+  const ps = poseRoundC(R, T, t);
+  posePawn(ctx, ps, t, R.pawnScale);
+  poseBulbs(R.city, t, 0.8 + 0.8 * hit(t, c.arrive, 0.8));
+  // camera: a lower, closer three-quarter view over the roadblocks and the alley
+  const G = R.city.G;
+  const B1 = G.nodes[R.st.back1];
+  const goal = G.nodes[R.T];
+  const mid = new THREE.Vector3((B1.x * 0.62 + goal.x * 0.38), 0, (B1.z * 0.62 + goal.z * 0.38));
+  const P = ctx.cin.portrait;
+  const u = smooth(seg(t, T.L[2] - CUT_LEAD, c.arrive + 0.4));
+  const pos = P ? new THREE.Vector3(mid.x - 0.3 + u * 0.2, 7.2 - u * 0.6, mid.z + 2.6 - u * 0.2) : new THREE.Vector3(mid.x - 0.6 + u * 0.3, 5.4 - u * 0.5, mid.z + 2.7 - u * 0.25);
+  pos.add(shake(t, 0.006 + 0.03 * (hit(t, c.bump1, 0.2) + hit(t, c.bump2, 0.2)), 5));
+  const look = mid.clone().add(new THREE.Vector3(0.2 * u, 0, -0.1));
+  ctx.cin.shot(pos, look, { fov: P ? 50 : 34, aperture: 0.02, focus: pos.distanceTo(new THREE.Vector3(ps.x, 0.1, ps.z)) });
+  // the searchlight pool follows the pawn (part way)
+  const tgt = mid.clone().lerp(new THREE.Vector3(ps.x, 0, ps.z), C_POOL.follow);
+  W.key.aim(tgt.clone().add(C_POOL.offset), tgt, C_POOL.power, C_POOL.angle);
+  // a red flash on each bump
+  ctx.cin.grade.flashColor = [1, 0.25, 0.15];
+  ctx.cin.grade.flash = 0.08 * (hit(t, c.bump1, 0.12) + hit(t, c.bump2, 0.12));
+}
+
+function hudCity(ctx: SectionCtx, t: number, s: Shot) {
+  const T = W.T;
+  const R = W.R;
+  const b = bTimes(T);
+  const c = cTimes(T);
+  const G = R.city.G;
+  const nodeV = (n: number, y = 0.05) => new THREE.Vector3(G.nodes[n].x, y, G.nodes[n].z);
+  const round = V3.practice.roundFrom + (t >= b.done ? 1 : 0);
+  readout(ctx, V3.practice.round(round), V3.practice.task, seg(t, T.L[1], T.L[1] + 0.3) * (1 - seg(t, T.L[3], T.L[3] + 0.3)));
+  if (s === 'B') {
+    const inA = seg(t, T.L[1] + 0.5, T.L[1] + 0.8);
+    pin(ctx, R.city.parkAt.clone().setY(0.2), V3.city.park, inA * (1 - seg(t, b.flood, b.flood + 0.3) * 0.5), '#7FD39A');
+    pin(ctx, R.city.theaterAt.clone().setY(0.45), V3.city.theater, inA, GOLD);
+    // the reward, on "rewarded"
+    const mid = R.goldB.at(R.goldB.len * 0.55);
+    const q = ctx.cin.project(new THREE.Vector3(mid.x, 0.02, mid.z));
+    const ra = seg(t, b.flood + 0.1, b.flood + 0.3);
+    if (q.visible) callout(ctx.cin.hud, q.x, q.y, 14, q.x + 90, q.y + 120 > ctx.cin.H * 0.72 ? q.y - 110 : q.y + 110, V3.practice.reward.label, V3.practice.reward.sub, ra, GOLD, HK);
+  } else {
+    const a1 = seg(t, c.bump1, c.bump1 + 0.15) * (1 - seg(t, c.think1, c.think1 + 0.2));
+    const p1 = ctx.cin.project(new THREE.Vector3(R.bar1At.x, 0.2, R.bar1At.z));
+    if (p1.visible) callout(ctx.cin.hud, p1.x, p1.y, 16, p1.x + 80, p1.y - 110, V3.roadblock.closed.label, V3.roadblock.closed.sub, a1, RED, HK);
+    const a2 = seg(t, c.think1 + 0.05, c.think1 + 0.2) * (1 - seg(t, c.bump2, c.bump2 + 0.1));
+    const pp = R.plan1.at(R.plan1.len * 0.5);
+    const p2 = ctx.cin.project(new THREE.Vector3(pp.x, 0.02, pp.z));
+    if (p2.visible) callout(ctx.cin.hud, p2.x, p2.y, 12, p2.x + 80, p2.y - 100, V3.roadblock.replan.label, V3.roadblock.replan.sub, a2, HUD.blue, HK);
+    const a3 = seg(t, c.bump2, c.bump2 + 0.12) * (1 - seg(t, c.think2 + 0.1, c.think2 + 0.25));
+    const p3 = ctx.cin.project(new THREE.Vector3(R.bar2At.x, 0.2, R.bar2At.z));
+    if (p3.visible) callout(ctx.cin.hud, p3.x, p3.y, 16, p3.x - 80, p3.y - 100, V3.roadblock.closed2.label, V3.roadblock.closed2.sub, a3, RED, HK);
+    const al = R.alleyGlow.at(R.alleyGlow.len * 0.5);
+    const p4 = ctx.cin.project(new THREE.Vector3(al.x, 0.02, al.z));
+    const a4 = seg(t, c.think2, c.think2 + 0.15) * (1 - seg(t, c.arrive, c.arrive + 0.2));
+    if (p4.visible) callout(ctx.cin.hud, p4.x, p4.y, 16, p4.x + 90, p4.y - 120, V3.roadblock.weird.label, V3.roadblock.weird.sub, a4, '#BFD6FF', HK);
+    const wm = R.win.at(R.win.len * 0.3);
+    const p5 = ctx.cin.project(new THREE.Vector3(wm.x, 0.02, wm.z));
+    const a5 = seg(t, c.arrive + 0.3, c.arrive + 0.5);
+    if (p5.visible) callout(ctx.cin.hud, p5.x, p5.y, 16, p5.x - 90, p5.y - 120, V3.roadblock.thick.label, V3.roadblock.thick.sub, a5, GOLD, HK);
+  }
+  void nodeV;
+}
+
+function shotA(ctx: SectionCtx, t: number, sub: { k: number; n: number }) {
+  const T = W.T;
+  W.open.group.visible = true;
+  W.key.light.intensity = 0;
+  W.fill.intensity = 0.03;
+  const op = poseOpen(W.open, T, t, sub);
+  W.pawn.pose({ x: 0, z: 0, yaw: 0.4, scale: 0.55, glow: op.glow, flash: op.flash, t }, ctx.cin.camera);
+  const cam = cameraOpen(T, t, ctx.cin.portrait);
+  cam.pos.add(shake(t, 0.004, 2));
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, roll: cam.roll, focus: cam.focus, aperture: 0.035 });
+  // the projector running backwards: a faint flicker
+  ctx.cin.grade.exposure = 1 + 0.035 * Math.sin(t * 113) * (1 - seg(t, T.w.from - 0.4, T.w.from));
+  ctx.cin.grade.vignette = 0.6;
+}
+
+/** city 2 (night): a cool key */
+const NIGHT_KEY = { pos: new THREE.Vector3(-6.5, 6.5, 3.5), target: new THREE.Vector3(0.3, 0, -0.6), power: 14, angle: 0.6, color: 0xb8ccff };
+
+function shotE(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  const R = W.R;
+  const e = eTimes(T);
+  R.city2.group.visible = true;
+  const ps = poseRoundE(R, T, t);
+  posePawn(ctx, ps, t, 0.36, { map: 1, mapGlow: ps.mapGlow });
+  poseBulbs(R.city2, t, 1 + hit(t, e.arrive, 0.8));
+  poseWant(W.want, T, t, ctx.cin.portrait);
+  const cam = cameraWant(R, T, t, ctx.cin.portrait);
+  cam.pos.add(shake(t, 0.005 + 0.02 * (hit(t, T.w.succeed, 0.2) + hit(t, T.w.want, 0.25)), 9));
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.02, focus: cam.pos.distanceTo(new THREE.Vector3(ps.x, 0.2, ps.z)) });
+  W.key.aim(NIGHT_KEY.pos, NIGHT_KEY.target, NIGHT_KEY.power, NIGHT_KEY.angle);
+  W.key.light.color.set(NIGHT_KEY.color);
+}
+
+function shotF(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  W.cave.group.visible = true;
+  W.pawn.pose({ x: 0, z: 0, yaw: 0, scale: 0.4, visible: false, t }, ctx.cin.camera);
+  poseCaveF(W.cave, T, t);
+  const cam = cameraCaveF(T, t, ctx.cin.portrait);
+  cam.pos.add(shake(t, 0.008, 11));
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.025, focus: cam.pos.distanceTo(cam.look) });
+  ctx.cin.scene.background = new THREE.Color('#050302');
+  ctx.cin.grade.vignette = 0.62;
+  ctx.cin.grade.saturation = 1.08;
+}
+
+function shotG(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  W.cave.group.visible = true;
+  const g = poseCaveG(W.cave, T, t, ctx.cin.portrait);
+  // the pawn runs beside him (a hop in step with his stride)
+  const hop = Math.abs(Math.sin(g.ph)) * 0.05;
+  W.pawn.pose({ x: g.pawnX, y: hop, z: g.pawnZ, yaw: Math.PI / 2, scale: 0.62, glow: PAWN_GLOW, lean: 0.8, t }, ctx.cin.camera);
+  const cam = cameraCaveG(T, t, ctx.cin.portrait);
+  cam.pos.add(shake(t, 0.006 + 0.02 * cam.hk, 13));
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.03, focus: cam.pos.distanceTo(new THREE.Vector3(0, 0.5, 0.35)) });
+  W.key.aim(new THREE.Vector3(-1.5, 5.5, 4.5), new THREE.Vector3(0, 0.3, 0.3), 9, 0.6);
+  ctx.cin.scene.background = new THREE.Color('#050302');
+  ctx.cin.grade.vignette = 0.55;
+}
+
+function shotH(ctx: SectionCtx, t: number, sub: { k: number; n: number }) {
+  const T = W.T;
+  W.queen.group.visible = true;
+  W.pawn.pose({ x: 0, z: 0, yaw: 0, scale: 0.4, visible: false, t }, ctx.cin.camera);
+  poseQueen(W.queen, T, t, sub, ctx.cin.portrait);
+  const cam = cameraQueen(T, t, ctx.cin.portrait);
+  cam.pos.add(shake(t, 0.005 + 0.05 * cam.kick, 17));
+  cam.pos.y -= 0.04 * cam.kick;
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.022, focus: cam.pos.distanceTo(new THREE.Vector3(0.1, 0.1, -0.1)) });
+  W.fill.intensity = 0.0;
+  ctx.cin.grade.vignette = 0.6;
+  ctx.cin.grade.flashColor = [1, 0.2, 0.12];
+  ctx.cin.grade.flash = 0.06 * hit(t, T.w.game, 0.15);
+}
+
+/** stack key light */
+const STACK_KEY = { pos: new THREE.Vector3(-3.5, 7.5, 3.0), power: 16, angle: 0.55 };
+
+function shotD(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  const S = W.stack;
+  S.group.visible = true;
+  poseStack(S, t);
+  const top = stackTop(S, Math.max(t, T.w.now));
+  const show = t >= T.w.now - 0.05;
+  const map = seg(t, T.w.now, T.w.now + 0.45);
+  W.pawn.pose({ x: 0.0, y: top, z: 0.0, yaw: 0.35, scale: 0.42, glow: PAWN_GLOW, flash: hit(t, T.w.now, 0.25), gold: 0.4 * hit(t, T.w.now, 0.6), map, mapGlow: hit(t, T.w.geared, 0.5), visible: show, t }, ctx.cin.camera);
+  const cam = cameraStack(S, T, t, ctx.cin.portrait);
+  cam.pos.add(shake(t, 0.006, 7));
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.02, focus: cam.pos.distanceTo(cam.look) });
+  W.key.aim(STACK_KEY.pos.clone().setY(STACK_KEY.pos.y + top), new THREE.Vector3(0, top * 0.6, 0), STACK_KEY.power, STACK_KEY.angle);
+  ctx.cin.grade.flash = 0.1 * hit(t, T.L[3] - 0.08, 0.15);
+  ctx.cin.grade.flashColor = [1, 0.7, 0.3];
+}
+
+function hudStack(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  const S = W.stack;
+  const n = stackCount(S, T, t);
+  readout(ctx, `${V3.stack.label} ${n === null ? V3.stack.final : n.toLocaleString('en-US')}`, V3.stack.cities, seg(t, T.L[3], T.L[3] + 0.2), GOLD);
+  // its own map
+  const mc = W.pawn.mapCard;
+  if (mc.visible) {
+    const p = ctx.cin.project(mc.getWorldPosition(new THREE.Vector3()));
+    const a = seg(t, T.w.geared - 0.1, T.w.geared + 0.1);
+    if (p.visible) callout(ctx.cin.hud, p.x + 40, p.y, 30, p.x + 170, p.y - 70, V3.stack.ownMap.label, V3.stack.ownMap.sub, a, HUD.blue, HK);
+  }
+}
+
+function hudCave(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  readout(ctx, V3.cave.caption, '', seg(t, T.L[5] + 0.1, T.L[5] + 0.3), '#E3A35A');
+  // the wall: x is uv * WALL_W - WALL_W / 2 at z = -1.2 (+ relief); approximate the figures' world points
+  const wp = (u: number, v: number) => new THREE.Vector3((u - 0.5) * 9, v * 4.6 - 0.2, -1.0);
+  const fig = W.cave.wallMat.uniforms.uFig.value as THREE.Vector4[];
+  const kids = fig[3];
+  const a1 = seg(t, T.w.ate + 0.35, T.w.ate + 0.5);
+  const p1 = ctx.cin.project(wp(kids.x, kids.y + 0.04));
+  if (p1.visible) callout(ctx.cin.hud, p1.x, p1.y, 22, p1.x - 60, p1.y - 130, V3.cave.kids.label, V3.cave.kids.sub, a1, '#E3A35A', HK);
+  const a2 = seg(t, T.w.gone, T.w.gone + 0.15);
+  const p2 = ctx.cin.project(wp(LAZY_U, LAZY_V));
+  if (p2.visible) callout(ctx.cin.hud, p2.x, p2.y, 26, p2.x + 120, p2.y - 110, V3.cave.none.label, V3.cave.none.sub, a2, RED, HK);
+}
+
+function hudQueen(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  const g = W.queen.game.group;
+  const at = (name: string, y = 0.6) => {
+    const v = new THREE.Vector3(name.charCodeAt(0) - 97 - 3.5, y, 3.5 - (Number(name[1]) - 1));
+    return ctx.cin.project(g.localToWorld(v));
+  };
+  const a1 = seg(t, T.w.winners + 0.25, T.w.winners + 0.4) * (1 - seg(t, T.w.queen, T.w.queen + 0.15));
+  const p1 = at('d4', 1.2);
+  if (p1.visible) callout(ctx.cin.hud, p1.x, p1.y, 20, p1.x - 120, p1.y - 110, V3.queen.threat.label, V3.queen.threat.sub, a1, RED, HK);
+  const a2 = seg(t, T.w.queen + 0.05, T.w.queen + 0.2) * (1 - seg(t, T.w.game - 0.35, T.w.game - 0.2));
+  const p2 = at('e3', 1.2);
+  if (p2.visible) callout(ctx.cin.hud, p2.x, p2.y, 20, p2.x + 110, p2.y - 110, V3.queen.safe.label, V3.queen.safe.sub, a2, GOLD, HK);
+  const a3 = seg(t, T.w.game - 0.25, T.w.game - 0.1) * (1 - seg(t, T.w.player + 0.1, T.w.player + 0.3));
+  const p3 = at('d4', 0.8);
+  if (p3.visible) callout(ctx.cin.hud, p3.x, p3.y, 20, p3.x - 130, p3.y + 60, V3.queen.ghost.label, V3.queen.ghost.sub, a3, RED, HK);
+}
+
+function blank(ctx: SectionCtx) {
+  W.R.city.group.visible = false;
+  W.R.city2.group.visible = false;
+  W.pawn.group.visible = false;
+  ctx.cin.shot({ x: 0, y: 1, z: 6 }, { x: 0, y: 0, z: 0 }, { fov: 40 });
+}
+
+// ---------------------------------------------------------------- section
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  samples: SAMPLES,
+  async setup(ctx) {
+    enableShadows(ctx.cin);
+    const T = v3Times(ctx);
+    const font = await paperFont();
+    const R = buildRounds(font);
+    ctx.group.add(R.city.group, R.city2.group);
+    const pawn = new PawnRig(R.city2.mapTexture);
+    ctx.group.add(pawn.group);
+    const key = new Spot(ctx.group, { intensity: CITY_KEY.power, angle: CITY_KEY.angle, penumbra: 0.9, soft: 5, near: 2, far: 30, mapSize: 2048 });
+    const fill = new THREE.HemisphereLight(0x9fb4d8, 0x2a1d12, 0.06);
+    ctx.group.add(fill);
+    const open = buildOpen(font, ctx.group);
+    const stack = buildStack(ctx.group, T);
+    const want = buildWant(font, R.city2.group);
+    const cave = buildCave(font, ctx.group);
+    const queen = buildQueen(font, ctx.group, ctx.cin.renderer, T);
+    fixEnv(ctx.group, 0.3);
+    W = { queen, cave, want, open, stack, R, pawn, key, fill, T };
+  },
+  prepare(ctx, t) {
+    if (!W) return;
+    const n = stackCount(W.stack, W.T, t);
+    const str = n === null ? V3.stack.final : V3.stack.count(n.toLocaleString('en-US'));
+    setText(W.stack.number, str);
+    poseNumber(W.stack, W.T, t, str, ctx.cin.portrait);
+  },
+  update(ctx, sub) {
+    const t = sub.t;
+    const s = shotAt(W.T, t);
+    grade(ctx);
+    ctx.cin.scene.background = new THREE.Color(PAL.ink);
+    W.pawn.group.visible = true;
+    W.open.group.visible = false;
+    W.R.city.group.visible = W.R.city2.group.visible = false;
+    W.stack.group.visible = false;
+    W.cave.group.visible = false;
+    W.queen.group.visible = false;
+    W.key.light.color.set(0xfff1d8);
+    W.key.light.intensity = 0;
+    W.open.key.light.intensity = 0;
+    W.open.rim.intensity = s === 'A' ? 2.5 : 0;
+    W.fill.intensity = 0.06;
+    if (s === 'A') shotA(ctx, t, sub);
+    else if (s === 'B') shotB(ctx, t);
+    else if (s === 'C') shotC(ctx, t);
+    else if (s === 'D') shotD(ctx, t);
+    else if (s === 'E') shotE(ctx, t);
+    else if (s === 'F') shotF(ctx, t);
+    else if (s === 'G') shotG(ctx, t);
+    else if (s === 'H') shotH(ctx, t, sub);
+    else blank(ctx);
+  },
+  hud(ctx, t) {
+    frameMarks(ctx.cin.hud, ctx.cin.W, ctx.cin.H, 0.5);
+    slate(ctx);
+    const s = shotAt(W.T, t);
+    if (s === 'B' || s === 'C') hudCity(ctx, t, s);
+    if (s === 'D') hudStack(ctx, t);
+    if (s === 'F') hudCave(ctx, t);
+    if (s === 'H') hudQueen(ctx, t);
+    if (s === 'E') readout(ctx, V3.want.newCity, '', seg(t, W.T.L[4], W.T.L[4] + 0.2) * (1 - seg(t, W.T.w.succeed, W.T.w.succeed + 0.3)), HUD.blue);
+    if (s === 'A') readout(ctx, V3.open.rewind, '', seg(t, W.T.w.nobody, W.T.w.nobody + 0.2) * (1 - seg(t, W.T.w.website + 0.6, W.T.w.website + 0.9)), HUD.blue);
+  },
+  lyrics(ctx, t): LyricLook {
+    void t;
+    return { place: 'low', theme: 'night', font: 'sans', width: ctx.cin.portrait ? 0.86 : 0.8 };
   },
 };
 export default section;
