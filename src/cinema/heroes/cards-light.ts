@@ -81,7 +81,8 @@ export const LIGHT_GLSL = /* glsl */ `
 uniform vec3 uKeyDir, uKeyCol, uRimDir, uRimCol, uFillCol, uCandle, uCandleCol;
 uniform float uFlare, uBlue, uLTime;
 vec3 keyCol(){
-  vec3 k = uKeyCol * (1.0 + 1.6*uFlare);
+  // the flare is the candles' (they jump); the key only lifts a little, so props never wash out
+  vec3 k = uKeyCol * (1.0 + 0.45*uFlare);
   // the ch3 drain: gold leaves the key, the new player's blue takes over
   return mix(k, vec3(0.75, 1.05, 1.9) * length(uKeyCol) * 0.62, uBlue);
 }

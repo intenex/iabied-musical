@@ -417,7 +417,7 @@ void main(){
     line = max(line, engrave(f*0.5 + 0.25, 0.08) * half_ * 0.35);
 #ifdef KIND_APE
     // dark umber skin with a soft sheen; warm bone engraving that lives only in the light
-    vec3 base = vec3(0.075, 0.04, 0.024);
+    vec3 base = vec3(0.05, 0.026, 0.015);
     vec3 skinC = base * K * (0.04 + 0.6*dif) * (0.5 + 0.5*occ) + base * 0.02;
     skinC += base * K * 0.5 * pow(1.0 - ndv, 3.0) * wrap;
     vec3 lineC = vec3(1.0, 0.82, 0.58) * 0.22;
@@ -464,7 +464,7 @@ void main(){
 #elif defined(KIND_GOD)
     vec3 cloth = uTint * 0.05;
 #else
-    vec3 cloth = vec3(0.05, 0.012, 0.01);
+    vec3 cloth = vec3(0.032, 0.006, 0.006);
 #endif
     col = cloth * K * (0.12 + 0.88*dif) + cloth * 4.0 * sheen * K * 0.25 * wrap;
     // the embroidered cuff: a gold band with a woven pattern

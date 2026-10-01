@@ -309,7 +309,7 @@ void main(){
     // BACK: bone paper, black ink, the answer colour, gold foil
     float fib = vnoise(vec3(uv*vec2(90.0, 150.0), 3.0))*0.05 + vnoise(vec3(uv*vec2(500.0, 800.0), 4.0))*0.03;
     vec3 paper = vec3(0.84, 0.78, 0.66) * (0.97 - fib);
-    vec3 lit = K * (0.06 + 0.3*dif) + vec3(0.02);
+    vec3 lit = K * (0.045 + 0.22*dif) + vec3(0.015);
     vec3 inkC = vec3(0.012, 0.01, 0.01);
     col = paper * lit;
     col += cardsEnv(R) * F * 0.25;
@@ -693,8 +693,10 @@ export class WaxSeal {
       vertexShader: /* glsl */ `
         attribute vec3 blobPos; attribute vec3 blobNor;
         uniform float uPress;
-        varying vec3 vW; varying vec3 vN; varying vec3 vO;
+        varying vec3 vW; varying vec3 vN; varying vec3 vO; varying vec3 vTx; varying vec3 vTz;
         void main(){
+          vTx = normalize(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0));
+          vTz = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
           float k = smoothstep(0.0, 1.0, uPress);
           vec3 p = mix(blobPos, position, k);
           vec3 n = normalize(mix(blobNor, normal, k));
@@ -706,7 +708,7 @@ export class WaxSeal {
       fragmentShader: /* glsl */ `
         uniform vec3 uWax; uniform float uGlint, uDim, uPress, uR;
         uniform sampler2D uSigil;
-        varying vec3 vW; varying vec3 vN; varying vec3 vO;
+        varying vec3 vW; varying vec3 vN; varying vec3 vO; varying vec3 vTx; varying vec3 vTz;
         ${NOISE}
         ${LIGHT_GLSL}
         void main(){
@@ -719,8 +721,7 @@ export class WaxSeal {
           float hc = texture2D(uSigil, suv).r;
           float hx = texture2D(uSigil, suv + vec2(e, 0.0)).r - texture2D(uSigil, suv - vec2(e, 0.0)).r;
           float hy = texture2D(uSigil, suv + vec2(0.0, e)).r - texture2D(uSigil, suv - vec2(0.0, e)).r;
-          vec3 nt = normalize(vec3(-hx, 0.0, hy) * 2.2 * inDisc);
-          n = normalize(n + (mat3(modelMatrix) * nt));
+          n = normalize(n + (vTx * -hx + vTz * hy) * 2.2 * inDisc);
           float sunk = hc * inDisc;
           vec3 v = normalize(cameraPosition - vW);
           vec3 K = keyCol();
@@ -894,15 +895,18 @@ void main(){
   vec3 v = normalize(cameraPosition - vW);
   float ndv = abs(dot(n, v));
   vec3 cher = vec3(0.24, 0.48, 1.0);
-  // a shell of light: bright edges, threads running along the form, a moving scan
-  float fres = pow(1.0 - ndv, 2.2);
-  float f1 = vO.y * 70.0 - uTime * 1.5;
-  float th = 1.0 - smoothstep(0.0, 0.12 + fwidth(f1), abs(fract(f1) - 0.5) - 0.38);
+  // a stamp drawn in light: thin bright silhouette edges, faint threads running up
+  // the form, a slow scan; almost nothing on the faces turned to us (so overlaps don't blow out)
+  float edge = pow(1.0 - ndv, 4.0);
+  float f1 = vO.y * 90.0 - uTime * 1.2;
+  float th = 1.0 - smoothstep(0.0, 0.1 + fwidth(f1), abs(fract(f1) - 0.5) - 0.42);
   float a = atan(vO.z, vO.x);
-  float f2 = a * 9.0;
-  float th2 = 1.0 - smoothstep(0.0, 0.1 + fwidth(f2), abs(fract(f2) - 0.5) - 0.42);
-  vec3 col = cher * (0.02 + 0.55*fres + 0.22*th + 0.14*th2) * uGlow;
-  if(uUseMap > 0.5){ float m = texture2D(uMap, vUv).r; col += vec3(0.7, 0.85, 1.0) * m * 1.1 * uGlow; }
+  float f2 = a * 12.0;
+  float th2 = 1.0 - smoothstep(0.0, 0.1 + fwidth(f2), abs(fract(f2) - 0.5) - 0.44);
+  float scan = exp(-pow(fract(vO.y * 1.4 - uTime * 0.35) - 0.5, 2.0) * 300.0);
+  vec3 col = cher * (0.006 + 0.42*edge + 0.07*th + 0.04*th2 + 0.12*scan*edge) * uGlow;
+  col += vec3(0.6, 0.8, 1.0) * edge * edge * 0.25 * uGlow;
+  if(uUseMap > 0.5){ float m = texture2D(uMap, vUv).r; col += vec3(0.55, 0.78, 1.0) * m * 0.85 * uGlow; }
   gl_FragColor = vec4(col * uOpacity, 1.0);
 }`;
 
@@ -996,10 +1000,8 @@ export class AndYetStamp {
     this.gripAnchor.position.sub(off);
     this.body.add(this.gripAnchor);
     if (variant === 'light') {
-      // an inner core line and glow points at the die corners
-      const core = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.82, 8), brass([0, 0, 0], 0));
-      core.position.y = 0.43;
-      this.body.add(core);
+      // one readable label is enough in light (two would stack through the glass)
+      labelB.visible = false;
     }
     for (const c of this.body.children) c.frustumCulled = false;
     this.group.add(this.body);
@@ -1013,7 +1015,7 @@ export class AndYetStamp {
     this.body.scale.set(S.scale * (1 + 0.06 * sq), S.scale * (1 - 0.12 * sq), S.scale * (1 + 0.06 * sq));
     for (const m of this.mats) {
       const u = m.uniforms;
-      if (u.uGlow) u.uGlow.value = this.variant === 'light' ? 0.6 + S.glow : S.glow;
+      if (u.uGlow) u.uGlow.value = this.variant === 'light' ? 0.5 + S.glow : S.glow;
       if (u.uInked) u.uInked.value = S.inked;
       if (u.uTime) u.uTime.value = S.time;
       if (u.uOpacity) u.uOpacity.value = S.opacity;
