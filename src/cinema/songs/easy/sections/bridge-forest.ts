@@ -130,7 +130,7 @@ export class Forest {
     leaf.au.uAnimR.value = R;
     // the front glows only while it moves
     const g = Math.sin(Math.PI * seg(t, this.tA, this.tB + 0.3));
-    leaf.au.uAnimGlow.value.setRGB(0.22, 0.55, 0.1).multiplyScalar(g);
+    leaf.au.uAnimGlow.value.setRGB(0.34, 0.85, 0.16).multiplyScalar(g);
     if (!vis) return;
     const pose: LeafPose = leaf.pose;
     for (const p of this.pieces) {
@@ -138,7 +138,7 @@ export class Forest {
       const phi = (Math.PI / 2) * r + lockKick(t, this.T.same2, 0.05) * r + sub.flat;
       p.card!.onPage(pose, p.xc, p.s, Math.max(0, phi), 0.002);
       p.card!.au.uAnimR.value = R;
-      p.card!.au.uAnimGlow.value.setRGB(0.22, 0.55, 0.1).multiplyScalar(g);
+      p.card!.au.uAnimGlow.value.setRGB(0.34, 0.85, 0.16).multiplyScalar(g);
     }
     for (const ic of [this.trees, this.ferns]) {
       leaf.pose.apply(ic.lu);

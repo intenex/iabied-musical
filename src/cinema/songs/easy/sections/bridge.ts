@@ -402,7 +402,7 @@ class Bridge {
       const k = clamp01((t - T.humanity - 0.3) / 0.2) * (1 - clamp01((t - T.itself - 1.1) / 0.3));
       const done = t > T.itself;
       const ly = Math.max(P ? 300 : 110, sp.y - 60);
-      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x + (P ? 90 : 190), ly, done ? 'UNFINISHED · STILL THINKING' : 'A MIND · WIRING ITSELF', done ? 'the last page is still being written' : `${(this.lat.h * 10).toFixed(1)} cm · still rising`, k, HUD.blue, ck);
+      if (sp.visible) callout(c, sp.x, sp.y, 18, sp.x + (P ? (done ? -70 : 90) : 190), ly, done ? 'UNFINISHED · STILL THINKING' : 'A MIND · WIRING ITSELF', done ? 'the last page is still being written' : `${(this.lat.h * 10).toFixed(1)} cm · still rising`, k, HUD.blue, ck);
     }
   }
 
@@ -430,8 +430,8 @@ const section: CinemaSection = {
     const T = shot.T;
     if (!T) return 0.5;
     if (t > T.time1 - 0.15 && t < T.air) return 0.3;
-    if ((t > 144.5 && t < 146.2) || (t > 152.4 && t < 153.75)) return 0.28;
-    if (t > 160.45 && t < 161.3) return 0.25;
+    if ((t > 144.5 && t < 146.2) || (t > 152.4 && t < 153.75)) return 0.22;
+    if (t > 160.45 && t < 161.3) return 0.14;
     if (t > T.itself + 0.5 && t < T.itself + 3.3) return 0.35;
     return 0.5;
   },

@@ -22,7 +22,8 @@ const FAR_OFF = [0.018, -0.008, -0.024, -0.04, -0.056, -0.072];
 export function turn(t: number, t0: number, t1: number, stiff = 1) {
   const u = seg(t, t0, t1);
   // gravity: the page is lifted (ease in), passes the top, falls (ease out), bounces on the stack
-  let a = easeInOutCubic(u);
+  // a gentle ease (peak speed 1.5x the mean, not 3x): one page sweeping steadily over, not a whip
+  let a = u * u * (3 - 2 * u);
   const land = t - t1;
   if (land > 0) a = 1 - 0.035 * Math.exp(-land / 0.12) * Math.abs(Math.sin(land * 22));
   const k0 = (0.16 / stiff) * Math.sin(Math.PI * 2 * u) * (u > 0 && u < 1 ? 1 : 0);
