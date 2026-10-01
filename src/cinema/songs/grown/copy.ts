@@ -32,7 +32,7 @@ export interface Candidate {
 
 // ============================================================== SHARED
 
-/** the corner slate: intro (0.9–9.7 s), verse 1 (10–26.7 s) and outro (218.7–225.6 s), top left */
+/** the corner slate: intro (0.7–9.7 s), verse 1 (10–26.7 s) and outro (218.7–225.8 s), top left */
 const SLATE = 'NO. 03 · GROWN, NOT CRAFTED';
 
 export const SHARED = {
@@ -60,19 +60,19 @@ export const SHARED = {
     'HELPFULNESS 0.99',
     'CURIOSITY',
   ],
-  /** under every probability-instrument header (intro m, verse 1 b): the sampling line, `secs` = t.toFixed(2) */
+  /** under every probability-instrument header (intro m 4.1–5.6 s, verse 1 b 23.4–25.9 s): the sampling line, `secs` = t.toFixed(2) */
   instrumentFooter: (secs: string) => `sampled · T 1.0 · ${secs}s`,
 };
 
 // ============================================================== INTRO (0.24–9.68 s) · sections/intro.ts
 
 export const INTRO = {
-  /** A–B (0.9–9.6 s): corner HUD. Timecode top right, `tc` = mm:ss:ff */
+  /** A–D (0.7–9.68 s): corner HUD. Timecode top right, `tc` = mm:ss:ff */
   hud: {
     slate: SLATE,
     timecode: (tc: string) => `TC ${tc}`,
   },
-  /** B (2.5–5.4 s): keystroke log, bottom left. `n` = count padded to 3 */
+  /** B (2.3–5.4 s): keystroke log, bottom left. `n` = count padded to 3 */
   keystrokes: {
     count: (n: string) => `KEYSTROKE ${n}`,
     sourceHuman: 'SOURCE  HUMAN',
@@ -328,9 +328,9 @@ export const PRE1 = {
 // ============================================================== CHORUS (ch1 41.75 · ch2 113.05 · ch3 172.53) · sections/chorus.ts
 
 export const CHORUS = {
-  /** every shot: top-left slate (`id` = CH1 / CH2 / CH3) */
+  /** every chorus shot (41.2–68.1, 112.5–139.2, 172.5–198.3 s): top-left slate (`id` = CH1 / CH2 / CH3) */
   slate: (id: string) => `${id} · GROWN, NOT CRAFTED`,
-  /** burst (ch1 41.7–44.8 s): the growth counter, bottom left (`n` with commas) */
+  /** burst (ch1 41.7–42.9 s): the growth counter, bottom left (`n` with commas) */
   burst: {
     label: 'GROWTH',
     params: (n: string) => `${n} params`,
@@ -358,7 +358,7 @@ export const CHORUS = {
     neurons: ['NEURON 4,112,907', 'FEATURE #88,201', 'HEAD 31.7', 'NEURON 902,114', 'CIRCUIT ???', 'FEATURE #7', 'NEURON 12,660,041'],
     role: (act: string) => `role: unknown · act ${act}`,
   },
-  /** reveal + made (ch2/ch3 only): the value line under each eye callout (labels are SHARED.eyeLabels) */
+  /** reveal + made, ch2/ch3 only (124.8–128.8, 137.5–139.2, 184.1–188.1, 197.1–198.3 s): the value line under each eye callout (labels are SHARED.eyeLabels) */
   eyeValue: (open: string) => `open ${open} · gaze: camera`,
   /**
    * write (ch1 57.9–59.6 s): a function nobody wrote, then branches erupt.
@@ -395,9 +395,9 @@ export const CHORUS = {
 
 export const DROP = {
   /**
-   * The corridor walls: giant extruded phrases rushing past (L/R walls,
-   * F floor, C ceiling). SETUP. The sung chop lockups are built from the
-   * lyric words, not from here.
+   * The corridor walls (drop1 68.1–79.3 s, drop2 139.2–148.5 s): giant
+   * extruded phrases rushing past (L/R walls, F floor, C ceiling). SETUP.
+   * The sung chop lockups are built from the lyric words, not from here.
    */
   tunnelRows: {
     L0: 'GROWN NOT CRAFTED',
@@ -410,7 +410,7 @@ export const DROP = {
     F1: 'GROWN NOT CRAFTED',
     C0: 'A TRILLION NUMBERS',
   },
-  /** whole drop: top-left readouts (`d` = depth padded to 4; `id` = DROP1/DROP2; `bar` padded to 3) */
+  /** whole drop (fades in over 0.4 s): top-left readouts (`d` = depth padded to 4; `id` = DROP1/DROP2; `bar` padded to 3) */
   hud: {
     depth: (d: string) => `DEPTH L.${d} / ∞`,
     slate: (id: string, bar: string) => `${id} · POST-CHORUS · ${bar}`,
@@ -420,7 +420,7 @@ export const DROP = {
 // ============================================================== VERSE 2 (79.33–94.33 s) · sections/v2.ts
 
 export const V2 = {
-  /** src: brief, "Like a mother with a printout / Three billion letters long" (three billion letters like CATTCA) */
+  /** the genome size the counters run to (A2 81.3–83.0, D 86.8–89.9, F 92.3–94.3 s). src: brief, "Like a mother with a printout / Three billion letters long" (three billion letters like CATTCA) */
   genomeLetters: 3e9,
   /** A1–A2 (79.5–83.0 s): the document, top left (`n` = sheet with commas) */
   sequence: {
@@ -476,7 +476,7 @@ export const V2 = {
     understood: 'UNDERSTOOD  0.000%',
     cells: (n: string) => `CELLS  ${n}`,
   },
-  /** whole verse: bottom-right sequence timecode (`tc` = mm:ss:ff) */
+  /** whole verse (79.3–94.3 s): bottom-right sequence timecode (`tc` = mm:ss:ff) */
   timecode: (tc: string) => `SEQ 03 / V2 · TC ${tc}`,
 };
 
@@ -517,7 +517,7 @@ export const PRE2 = {
    * present it as verbatim. Never name the people involved.
    */
   threat: ['I CAN USE IT', 'TO EXPOSE YOU,', 'AND BLACKMAIL YOU,', 'AND DESTROY YOU'],
-  /** P3: the chip over the threat. src: brief (the brief suggests adding ABRIDGED) */
+  /** P3 (100.5–106.7 s): the chip over the threat. src: brief (the brief suggests adding ABRIDGED) */
   threatHud: {
     chip: 'AN ACTUAL CHATBOT MESSAGE · 2023',
     note: 'role: assistant · unprompted · logged, not written',
@@ -599,7 +599,7 @@ def sample(model, prompt, temperature=0.7):
     label: 'LINES OF CODE THAT SAY THIS',
     value: 'WRITTEN BY ANYONE: 0',
   },
-  /** whole section: bottom-right sequence timecode */
+  /** whole section (94.3–113.0 s): bottom-right sequence timecode */
   timecode: (tc: string) => `SEQ 03 / PRE2 · TC ${tc}`,
 };
 
@@ -682,13 +682,13 @@ export const BRIDGE = {
 
 export const TOWER = {
   /**
-   * The chant stacked into a monument: one ring of this phrase per sung
-   * repetition, word by word on the sung onsets. SETUP.
+   * The chant stacked into a monument (198.3–215 s): one ring of this phrase
+   * per sung repetition, word by word on the sung onsets. SETUP.
    */
   phrase: "WE DON'T KNOW WHAT WE MADE",
   /** the tail (from ~215 s): letters turn into these and fall like sparks. SETUP */
   dna: ['A', 'C', 'G', 'T'],
-  /** top-left readouts (`n`, `total` padded to 2; `h` 1 decimal) */
+  /** top-left readouts (198.3–218.5 s; `n`, `total` padded to 2; `h` 1 decimal) */
   hud: {
     iteration: (n: string, total: string) => `ITERATION ${n} / ${total}`,
     understanding: 'UNDERSTANDING  0.000%',
