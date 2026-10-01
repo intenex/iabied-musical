@@ -12,6 +12,7 @@ import { buildPlanetShot } from './ch-planet.ts';
 import { SandStream } from './ch-sand.ts';
 import { chipAt } from './ch-chip.ts';
 import { COLS, MONO_C, MONO_R, Sched, cellPos, colX, field, fieldPos, getWorld, monoPos, poseHall, rowY, setStatus, setStrike, type World } from './ch-world.ts';
+import { CHORUS, SHARED } from '../copy.ts';
 
 /**
  * CHORUS (ch1 / ch2 / ch3): THE BOARD. One module, three variants by ctx.id.
@@ -34,7 +35,30 @@ import { COLS, MONO_C, MONO_R, Sched, cellPos, colX, field, fieldPos, getWorld, 
  * ch3: everything at full power, then the turn: the row's STATUS flips to
  *      NOT BUILT, a new row slams DECISION: STILL OURS, its DEPARTS (the only
  *      one that ever lands) says NOW, and its STATUS lands EASY CALL last.
+ *
+ * Words on screen: copy.ts (CHORUS, SHARED.board). Edit map: ../EDIT.md.
+ * wt(line, word, fallback): the fallback is only a safety net for a word the
+ * aligner lost; hits key to the aligned word.
  */
+
+// ---------------------------------------------------------------- tuning (seconds)
+/** the chorus opens this long before its first "It's"; every later shot cuts this long before its line's first word */
+const OPEN_LEAD = 0.12;
+const CUT_LEAD = 0.08;
+/** span fallbacks (only if a line is missing): seconds after the chorus opens */
+const SPAN_FB = { echo1: 2.1, fall: 4.2, call2: 8.1, echo2: 10.4, when: 12.1, mono: 16.4, builders: 18.5, lightsOut: 20.5, not: 24.1, call3: 27.9, know: 31.3 };
+const SPAN_FB_CH3 = { lightsOut: 18.6, notYet: 20.4, decide: 22.4, call3: 27.8, collapse: 33.1 };
+/** the monumental board starts riffling this long after "all" (then each word lands on its sung start) */
+const MONO_RIFFLE_AFTER_ALL = 0.05;
+/** blank cells of the monumental board [row, cells, lands this long before the word it follows]; must match CHORUS.monoWords */
+const MONO_BLANKS: [number, number[], number, number][] = [
+  [0, [2], 1, 0.12],
+  [1, [6], 3, 0.12],
+  [2, [8], 4, 0.15],
+  [3, [4, 5, 6, 7, 8], 5, 0.25],
+];
+/** the board's base grade (shots tweak bloom, flash, vignette on top) */
+const GRADE = { exposure: 1.0, bloom: 0.38, halation: 0.25, vignette: 0.45, grain: 0.06, lift: [0.002, 0.003, 0.006] as [number, number, number], contrast: 1.08 };
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
 
@@ -91,30 +115,32 @@ function timesFor(ctx: SectionCtx): CT {
   const notyet = one('not yet');
   const decide = one('we can still decide');
   const decideEcho = lines.find((l) => norm(l.text) === 'decide');
-  const start = w0(calls[0], c.T(c.sec(id).bar)) - 0.12;
+  const start = w0(calls[0], c.T(c.sec(id).bar)) - OPEN_LEAD;
   const T: CT = { v, start, end, calls, echoes, fall, when, iab, not, know, nobody, notyet, decide, decideEcho, spans: [] };
   // ---- the span table (owner, shot) in time order
   const S: { t0: number; owner: Owner; shot: Shot; mode: string; words: TimedLine['words'] }[] = [];
   const push = (t0: number, owner: Owner, shot: Shot, mode: string, words: TimedLine['words'] = []) => S.push({ t0, owner, shot, mode, words });
   push(start, 'C', 'call1', 'call1', calls[0]?.words);
-  push(w0(echoes[0], start + 2.1) - 0.08, 'C', 'echo1', 'echo1', echoes[0]?.words);
-  push(w0(fall, start + 4.2) - 0.08, 'fall', 'deleg', 'fall', fall?.words);
-  push(w0(calls[1], start + 8.1) - 0.08, 'C', 'call2', 'call2', calls[1]?.words);
-  push(w0(echoes[1], start + 10.4) - 0.08, 'C', 'echo2', 'echo2', echoes[1]?.words);
-  push(w0(when, start + 12.1) - 0.08, 'C', 'when', 'when', when?.words);
-  push(w0(iab[0], start + 16.4) - 0.08, 'C', 'mono', 'mono', iab[0]?.words);
+  const F = SPAN_FB;
+  const F3 = SPAN_FB_CH3;
+  push(w0(echoes[0], start + F.echo1) - CUT_LEAD, 'C', 'echo1', 'echo1', echoes[0]?.words);
+  push(w0(fall, start + F.fall) - CUT_LEAD, 'fall', 'deleg', 'fall', fall?.words);
+  push(w0(calls[1], start + F.call2) - CUT_LEAD, 'C', 'call2', 'call2', calls[1]?.words);
+  push(w0(echoes[1], start + F.echo2) - CUT_LEAD, 'C', 'echo2', 'echo2', echoes[1]?.words);
+  push(w0(when, start + F.when) - CUT_LEAD, 'C', 'when', 'when', when?.words);
+  push(w0(iab[0], start + F.mono) - CUT_LEAD, 'C', 'mono', 'mono', iab[0]?.words);
   if (v < 2) {
-    push(w0(iab[1], start + 18.5) - 0.08, 'planet', 'deleg', 'builders', iab[1]?.words);
-    push(w0(iab[2], start + 20.5) - 0.08, 'planet', 'deleg', 'lightsOut', iab[2]?.words);
-    push(w0(not, start + 24.1) - 0.08, 'C', 'not', 'not', not?.words);
-    push(w0(calls[2], start + 27.9) - 0.08, 'C', 'call3', 'call3', calls[2]?.words);
-    push(w0(know, start + 31.3) - 0.08, 'C', 'know', 'know', know?.words);
+    push(w0(iab[1], start + F.builders) - CUT_LEAD, 'planet', 'deleg', 'builders', iab[1]?.words);
+    push(w0(iab[2], start + F.lightsOut) - CUT_LEAD, 'planet', 'deleg', 'lightsOut', iab[2]?.words);
+    push(w0(not, start + F.not) - CUT_LEAD, 'C', 'not', 'not', not?.words);
+    push(w0(calls[2], start + F.call3) - CUT_LEAD, 'C', 'call3', 'call3', calls[2]?.words);
+    push(w0(know, start + F.know) - CUT_LEAD, 'C', 'know', 'know', know?.words);
   } else {
-    push(w0(iab[1], start + 18.6) - 0.08, 'planet', 'deleg', 'lightsOut', iab[1]?.words);
-    push(w0(nobody, start + 20.4) - 0.08, 'planet', 'deleg', 'notYet', [...(nobody?.words ?? []), ...(notyet?.words ?? [])]);
-    push(w0(decide, start + 22.4) - 0.08, 'C', 'decide', 'decide', [...(decide?.words ?? []), ...(decideEcho?.words ?? [])]);
-    push(w0(calls[2], start + 27.8) - 0.08, 'C', 'call3', 'call3', calls[2]?.words);
-    push(w0(know, start + 33.1) - 0.08, 'planet', 'deleg', 'collapse', know?.words);
+    push(w0(iab[1], start + F3.lightsOut) - CUT_LEAD, 'planet', 'deleg', 'lightsOut', iab[1]?.words);
+    push(w0(nobody, start + F3.notYet) - CUT_LEAD, 'planet', 'deleg', 'notYet', [...(nobody?.words ?? []), ...(notyet?.words ?? [])]);
+    push(w0(decide, start + F3.decide) - CUT_LEAD, 'C', 'decide', 'decide', [...(decide?.words ?? []), ...(decideEcho?.words ?? [])]);
+    push(w0(calls[2], start + F3.call3) - CUT_LEAD, 'C', 'call3', 'call3', calls[2]?.words);
+    push(w0(know, start + F3.collapse) - CUT_LEAD, 'planet', 'deleg', 'collapse', know?.words);
   }
   T.spans = S.map((s, i) => ({ id: id as ShotSpan['id'], t0: s.t0, t1: S[i + 1]?.t0 ?? end, mode: s.mode, words: s.words, owner: s.owner, shot: s.shot }));
   return T;
@@ -135,27 +161,11 @@ function spanAt(T: CT, t: number): Span {
 
 // ---------------------------------------------------------------- board content
 const SI = 6;
-const ROW_EX: Record<number, string> = {
-  0: 'ICE CUBE, HOT WATER',
-  1: "ONE MOLECULE'S PATH",
-  2: 'YOUR LOTTERY TICKET',
-  3: "NEXT WEEK'S NUMBERS",
-  4: 'HEAVIER-THAN-AIR FLIGHT',
-  5: 'THE YEAR IT FLIES',
-  6: 'SUPERINTELLIGENCE,',
-  7: 'BUILT BY ANYONE',
-};
-const ROW_BUILD: Record<number, string> = {
-  0: 'ANY LAB',
-  1: 'ANY COUNTRY',
-  2: 'ANY COMPANY',
-  3: 'A STARTUP IN A GARAGE',
-  4: 'OPEN WEIGHTS, ANYONE',
-  5: 'AN AI THAT BUILDS AI',
-  6: 'SUPERINTELLIGENCE,',
-  7: 'BUILT BY ANYONE',
-};
-const EX_DEST: Record<number, string> = { 0: 'MELTED', 2: 'LOSES', 4: 'BUILT' };
+const ROW_EX: readonly string[] = SHARED.board.rows;
+/** ch2: the builders replace rows 1-6; the SUPERINTELLIGENCE row and its tail stay */
+const ROW_BUILD: readonly string[] = [...CHORUS.builders, ...SHARED.board.rows.slice(6)];
+const EX_DEST = SHARED.board.dest;
+const ST = SHARED.board.status;
 const EASY_EX = [0, 2, 4];
 const HARD_EX = [1, 3, 5];
 
@@ -173,7 +183,7 @@ function ambient(S: Sched, W: World, rows: number[], t0: number, t1: number, dep
       for (let k = 0; ; k++) {
         const tk = t0 + 0.2 + k * 0.95 + 0.9 * Math.abs(Math.sin(ci * 3.1 + k * 1.7));
         if (tk > t1) break;
-        const ch = (i + k + r) % 3 === 0 ? '?' : String.fromCharCode(65 + ((ci * 7 + k * 5) % 26));
+        const ch = (i + k + r) % 3 === 0 ? SHARED.board.routeFog : String.fromCharCode(65 + ((ci * 7 + k * 5) % 26));
         S.progs[ci].land(tk, di(ch) + 64 * Style.Hard, { from: tk - 0.35, rate: 10, soft: true, styleR: Style.Hard });
       }
     });
@@ -192,16 +202,16 @@ function buildProgs(W: World, T: CT): Progs {
   const call1 = call(0, 'call', T.start + 1.2);
   // ---- resting state at the start of the chorus
   for (let r = 0; r < 8; r++) S.set(field(L, r, 'from'), rowsText[r], t0, r === 7 ? Style.Dim : Style.Night);
-  S.set(L.header, '       EASY CALL       ', t0);
-  const subTxt = v === 0 ? '     NO. 01 · OVERTURE' : v === 1 ? '  ANY ORIGIN · ONE DESTINATION' : '     NO. 01 · OVERTURE';
+  S.set(L.header, SHARED.board.header, t0);
+  const subTxt = v === 1 ? CHORUS.subCh2 : SHARED.board.subOverture;
   S.set(L.sub, subTxt, t0, Style.Dim);
   if (v !== 1) {
     EASY_EX.forEach((r) => {
       S.set(field(L, r, 'dest'), EX_DEST[r], t0);
-      S.set(field(L, r, 'status'), 'EASY CALL', t0, Style.Easy);
+      S.set(field(L, r, 'status'), ST.easy, t0, Style.Easy);
     });
     HARD_EX.forEach((r, k) => {
-      S.set(field(L, r, 'status'), 'HARD CALL', t0, Style.Hard);
+      S.set(field(L, r, 'status'), ST.hard, t0, Style.Hard);
       S.riffle(field(L, r, 'dest'), t0 + k * 0.1, { rate: 9, styleR: Style.Hard });
     });
   }
@@ -211,7 +221,7 @@ function buildProgs(W: World, T: CT): Progs {
   const whenT = wt(T.when, 'when', T.start + 13.6);
   const destRows = v === 1 ? [0, 1, 2, 3, 4, 5, SI] : [SI];
   destRows.forEach((r) => S.riffle(field(L, r, 'dest'), t0, { rate: 16, jitter: 0.1 }));
-  ambient(S, W, v === 1 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6], t0, T.end, v === 1 ? [...'FOG?0123456789:'].map(di) : TIMES);
+  ambient(S, W, v === 1 ? [0, 1, 2, 3, 4, 5, 6] : [0, 1, 2, 3, 4, 5, 6], t0, T.end, v === 1 ? [...CHORUS.departsCh2].map(di) : TIMES);
 
   // ---- call1: STATUS cascades to EASY CALL row by row, the last on "call"
   if (v === 1) {
@@ -228,9 +238,9 @@ function buildProgs(W: World, T: CT): Progs {
   cascadeRows.forEach((r, k) => {
     const last = k === cascadeRows.length - 1;
     const Tr = last ? call1 : lerp(easy1 - 0.05, call1 - 0.12, k / Math.max(1, cascadeRows.length - 2));
-    S.text(field(L, r, 'status'), 'EASY CALL', Tr, { style: Style.Easy, stagger: 0.022, lead: 0.42, rate: 20, punch: last ? 1.6 : 1 });
+    S.text(field(L, r, 'status'), ST.easy, Tr, { style: Style.Easy, stagger: 0.022, lead: 0.42, rate: 20, punch: last ? 1.6 : 1 });
   });
-  if (v === 2) HARD_EX.forEach((r, k) => S.text(field(L, r, 'status'), 'HARD CALL', easy1 + 0.1 * k, { style: Style.Hard, styleR: Style.Hard, stagger: 0.02, lead: 0.4 }));
+  if (v === 2) HARD_EX.forEach((r, k) => S.text(field(L, r, 'status'), ST.hard, easy1 + 0.1 * k, { style: Style.Hard, styleR: Style.Hard, stagger: 0.02, lead: 0.4 }));
 
   // ---- echo1: the SI row's STATUS riffles E-A-S-Y on the echo words, then CALL
   const e1 = T.echoes[0];
@@ -238,9 +248,9 @@ function buildProgs(W: World, T: CT): Progs {
   const eB = wt(e1, 'easy', eA + 1.0, 1);
   const eC = wt(e1, 'call', eB + 0.4);
   const st = field(L, SI, 'status');
-  S.text(st.slice(0, 4), 'EASY', eA, { style: Style.Easy, stagger: 0.075, lead: 0.32, rate: 16, punch: 1.2 });
-  S.text(st.slice(0, 4), 'EASY', eB, { style: Style.Easy, stagger: 0.045, lead: 0.3, rate: 18, punch: 1.2 });
-  S.text(st.slice(5), 'CALL', eC, { style: Style.Easy, stagger: 0.04, lead: 0.35, rate: 18, punch: 1.3 });
+  S.text(st.slice(0, 4), CHORUS.echo.easy, eA, { style: Style.Easy, stagger: 0.075, lead: 0.32, rate: 16, punch: 1.2 });
+  S.text(st.slice(0, 4), CHORUS.echo.easy, eB, { style: Style.Easy, stagger: 0.045, lead: 0.3, rate: 18, punch: 1.2 });
+  S.text(st.slice(5), CHORUS.echo.call, eC, { style: Style.Easy, stagger: 0.04, lead: 0.35, rate: 18, punch: 1.3 });
 
   // ---- call2: every STATUS slams again, row by row, the SI row on "call"
   const easy2 = call(1, 'easy', T.start + 8.7);
@@ -248,7 +258,7 @@ function buildProgs(W: World, T: CT): Progs {
   cascadeRows.forEach((r, k) => {
     const last = k === cascadeRows.length - 1;
     const Tr = last ? call2 : lerp(easy2 - 0.2, call2 - 0.1, k / Math.max(1, cascadeRows.length - 2));
-    S.text(field(L, r, 'status'), 'EASY CALL', Tr, { style: Style.Easy, stagger: 0.02, lead: 0.32, rate: 22, punch: last ? 1.5 : 1.1 });
+    S.text(field(L, r, 'status'), ST.easy, Tr, { style: Style.Easy, stagger: 0.02, lead: 0.32, rate: 22, punch: last ? 1.5 : 1.1 });
   });
 
   // ---- echo2: the header's big flaps: E-A-S-Y, E-A-S-Y, C-A-L-L
@@ -257,44 +267,41 @@ function buildProgs(W: World, T: CT): Progs {
   const fB = wt(e2, 'easy', fA + 0.7, 1);
   const fC = wt(e2, 'call', fB + 0.45);
   const H = L.header;
-  S.text(H.slice(7, 11), 'EASY', fA, { stagger: 0.07, lead: 0.3, rate: 16, punch: 1.3 });
-  S.text(H.slice(7, 11), 'EASY', fB, { stagger: 0.05, lead: 0.28, rate: 18, punch: 1.3 });
-  S.text(H.slice(12, 16), 'CALL', fC, { stagger: 0.045, lead: 0.32, rate: 18, punch: 1.4 });
+  S.text(H.slice(7, 11), CHORUS.echo.easy, fA, { stagger: 0.07, lead: 0.3, rate: 16, punch: 1.3 });
+  S.text(H.slice(7, 11), CHORUS.echo.easy, fB, { stagger: 0.05, lead: 0.28, rate: 18, punch: 1.3 });
+  S.text(H.slice(12, 16), CHORUS.echo.call, fC, { stagger: 0.045, lead: 0.32, rate: 18, punch: 1.4 });
 
   // ---- when: DEPARTS riffles on; on "all" the destination lands EVERYONE (red: the thesis)
   const dieT = wt(T.iab[0], 'dies', allT + 2.4);
   destRows.forEach((r, k) => {
     const d = field(L, r, 'dest');
-    S.text(d.slice(0, 9), 'EVERYONE ', allT + (v === 1 ? k * 0.03 : 0), { style: Style.Red, stagger: 0.022, from: butT + 0.05 * k, rate: 18, punch: 1.6 });
-    S.text(d.slice(9), 'DIES', dieT + k * 0.02, { style: Style.Red, stagger: 0.03, lead: 0.4, rate: 18, punch: 1.2 });
+    S.text(d.slice(0, 9), CHORUS.everyone, allT + (v === 1 ? k * 0.03 : 0), { style: Style.Red, stagger: 0.022, from: butT + 0.05 * k, rate: 18, punch: 1.6 });
+    S.text(d.slice(9), CHORUS.dies, dieT + k * 0.02, { style: Style.Red, stagger: 0.03, lead: 0.4, rate: 18, punch: 1.2 });
   });
   // DEPARTS of the SI row riffles harder on "when"
   S.riffle(field(L, SI, 'departs'), whenT - 0.05, { rate: 24, charset: TIMES });
 
   // ---- the monumental board spells the thesis, each word on its sung start
   const iab0 = T.iab[0];
-  const words = [
-    { r: 0, c0: 0, txt: 'IF', t: wt(iab0, 'if', T.start + 16.5) },
-    { r: 0, c0: 3, txt: 'ANYONE', t: wt(iab0, 'anyone', T.start + 16.7) },
-    { r: 1, c0: 0, txt: 'BUILDS', t: wt(iab0, 'builds', T.start + 17.2) },
-    { r: 1, c0: 7, txt: 'IT', t: wt(iab0, 'it', T.start + 17.5) },
-    { r: 2, c0: 0, txt: 'EVERYONE', t: wt(iab0, 'everyone', T.start + 17.8) },
-    { r: 3, c0: 0, txt: 'DIES', t: wt(iab0, 'dies', T.start + 18.1) },
+  // each word keys to its sung word (in order: if · anyone · builds · it · everyone · dies); its text and cells are in copy.ts
+  const keys: [string, number][] = [
+    ['if', 16.5],
+    ['anyone', 16.7],
+    ['builds', 17.2],
+    ['it', 17.5],
+    ['everyone', 17.8],
+    ['dies', 18.1],
   ];
+  const words = CHORUS.monoWords.map(([txt, r, c0], i) => ({ r, c0, txt, t: wt(iab0, keys[i][0], T.start + keys[i][1]) }));
   const mg = W.L.mono;
   for (let r = 0; r < MONO_R; r++) M.set(mg[r], '', t0);
-  const monoStart = allT + 0.05;
+  const monoStart = allT + MONO_RIFFLE_AFTER_ALL;
   words.forEach((w) => {
     const cells = mg[w.r].slice(w.c0, w.c0 + w.txt.length);
     M.text(cells, w.txt, w.t, { stagger: 0.024, from: monoStart, rate: 17, punch: 1.8 });
   });
   // blanks land quietly with their row's last word
-  const blanks: [number, number[], number][] = [
-    [0, [2], words[1].t - 0.12],
-    [1, [6], words[3].t - 0.12],
-    [2, [8], words[4].t - 0.15],
-    [3, [4, 5, 6, 7, 8], words[5].t - 0.25],
-  ];
+  const blanks: [number, number[], number][] = MONO_BLANKS.map(([r, cs, wi, lead]) => [r, cs, words[wi].t - lead]);
   blanks.forEach(([r, cs, tt]) => M.text(cs.map((c) => mg[r][c]), '', tt, { from: monoStart, rate: 17, soft: true, stagger: 0.012 }));
 
   if (v < 2 && T.not) {
@@ -302,20 +309,20 @@ function buildProgs(W: World, T: CT): Progs {
     const n = T.not;
     const nots = n.words.filter((x) => norm(x.text) === 'not').map((x) => x.t0);
     const clauses = [
-      { r: 8, txt: 'A METAPHOR', on: nots[0] ?? n.t0, hit: wt(n, 'metaphor', n.t0 + 0.5) },
-      { r: 9, txt: 'A SCARE', on: nots[1] ?? n.t0 + 1, hit: wt(n, 'scare', n.t0 + 1.4) },
-      { r: 10, txt: 'SOMEDAY, MAYBE-SO', on: nots[2] ?? n.t0 + 2, hit: wt(n, 'maybeso', n.t0 + 3) },
+      { r: 8, txt: CHORUS.nots[0], on: nots[0] ?? n.t0, hit: wt(n, 'metaphor', n.t0 + 0.5) },
+      { r: 9, txt: CHORUS.nots[1], on: nots[1] ?? n.t0 + 1, hit: wt(n, 'scare', n.t0 + 1.4) },
+      { r: 10, txt: CHORUS.nots[2], on: nots[2] ?? n.t0 + 2, hit: wt(n, 'maybeso', n.t0 + 3) },
     ];
     clauses.forEach((c) => {
       S.text(field(L, c.r, 'from'), c.txt, c.on, { stagger: 0.016, lead: 0.4, rate: 22 });
-      S.text(field(L, c.r, 'dest'), 'CANCELLED', c.hit, { style: Style.Red, styleR: Style.Night, stagger: 0.018, lead: 0.3, rate: 22, punch: 1.6 });
-      S.text(field(L, c.r, 'status'), 'NO', c.hit + 0.04, { style: Style.Red, stagger: 0.03, lead: 0.3, rate: 20, punch: 1.4 });
+      S.text(field(L, c.r, 'dest'), CHORUS.cancelled, c.hit, { style: Style.Red, styleR: Style.Night, stagger: 0.018, lead: 0.3, rate: 22, punch: 1.6 });
+      S.text(field(L, c.r, 'status'), CHORUS.no, c.hit + 0.04, { style: Style.Red, stagger: 0.03, lead: 0.3, rate: 20, punch: 1.4 });
     });
     const c3 = T.calls[2];
     const litT = (w0(c3, n.t1 + 0.3) + clauses[2].hit) / 2 + 0.05;
-    S.text(field(L, 11, 'from'), 'LITERAL', litT, { stagger: 0.03, lead: 0.4, rate: 20, punch: 1.3 });
+    S.text(field(L, 11, 'from'), CHORUS.literal, litT, { stagger: 0.03, lead: 0.4, rate: 20, punch: 1.3 });
     const easy3 = wt(c3, 'easy', w0(c3, litT + 0.5) + 0.66);
-    S.text(field(L, 11, 'status'), 'EASY CALL', easy3, { style: Style.Easy, stagger: 0.03, lead: 0.4, rate: 18, punch: 1.6 });
+    S.text(field(L, 11, 'status'), ST.easy, easy3, { style: Style.Easy, stagger: 0.03, lead: 0.4, rate: 18, punch: 1.6 });
     // the cancelled rows are cleared from the board during the pull-back
     const clr = easy3 + 0.55;
     [8, 9, 10].forEach((r, k) => {
@@ -325,16 +332,20 @@ function buildProgs(W: World, T: CT): Progs {
     });
     // the header slams again on "call"
     const call3 = wt(c3, 'call', easy3 + 1.4);
-    S.text(L.header, '       EASY CALL       ', call3, { stagger: 0.012, lead: 0.4, rate: 22, punch: 1.2 });
+    S.text(L.header, SHARED.board.header, call3, { stagger: 0.012, lead: 0.4, rate: 22, punch: 1.2 });
     // ---- and I thought you should know: one row turns, softly
     const k = T.know;
     const youT = wt(k, 'you', k.t0 + 0.5);
     const shouldT = wt(k, 'should', youT + 0.2);
     const knowT = wt(k, 'know', shouldT + 0.3);
     const yr = field(L, 9, 'from');
-    S.text(yr.slice(0, 4), 'YOU ', youT, { stagger: 0.05, lead: 0.5, rate: 9, soft: true });
-    S.text(yr.slice(4, 11), 'SHOULD ', shouldT, { stagger: 0.04, lead: 0.5, rate: 9, soft: true });
-    S.text(yr.slice(11, 15), 'KNOW', knowT, { stagger: 0.05, lead: 0.5, rate: 9, soft: true });
+    // the three parts fill the row's cells in order (you · should · know)
+    const [pY, pS, pK] = CHORUS.knowParts;
+    const c1 = pY.length;
+    const c2 = c1 + pS.length;
+    S.text(yr.slice(0, c1), pY, youT, { stagger: 0.05, lead: 0.5, rate: 9, soft: true });
+    S.text(yr.slice(c1, c2), pS, shouldT, { stagger: 0.04, lead: 0.5, rate: 9, soft: true });
+    S.text(yr.slice(c2, c2 + pK.length), pK, knowT, { stagger: 0.05, lead: 0.5, rate: 9, soft: true });
   }
   if (v === 2) {
     // ---- the turn: NOT BUILT, DECISION: STILL OURS, DEPARTS: NOW, then EASY CALL
@@ -343,37 +354,37 @@ function buildProgs(W: World, T: CT): Progs {
     const stillT = wt(d, 'still', weT + 0.66);
     const decideT = wt(d, 'decide', stillT + 0.58);
     const echoT = w0(T.decideEcho, decideT + 1.03);
-    S.text(field(L, SI, 'status'), 'NOT BUILT', stillT, { style: Style.Blue, stagger: 0.03, lead: 0.45, rate: 18, punch: 1.6 });
-    S.text(field(L, 8, 'from'), 'DECISION:', weT + 0.05, { stagger: 0.03, lead: 0.4, rate: 20, punch: 1.2 });
-    S.text(field(L, 8, 'dest'), 'STILL OURS', decideT, { stagger: 0.026, lead: 0.5, rate: 20, punch: 2.0 });
+    S.text(field(L, SI, 'status'), CHORUS.notBuilt, stillT, { style: Style.Blue, stagger: 0.03, lead: 0.45, rate: 18, punch: 1.6 });
+    S.text(field(L, 8, 'from'), CHORUS.decision, weT + 0.05, { stagger: 0.03, lead: 0.4, rate: 20, punch: 1.2 });
+    S.text(field(L, 8, 'dest'), CHORUS.stillOurs, decideT, { stagger: 0.026, lead: 0.5, rate: 20, punch: 2.0 });
     S.riffle(field(L, 8, 'status'), decideT + 0.2, { rate: 10, styleR: Style.Hard });
     S.riffle(field(L, 8, 'departs'), weT + 0.1, { rate: 15, charset: TIMES });
-    S.text(field(L, 8, 'departs'), 'NOW', echoT, { style: Style.Blue, stagger: 0.05, lead: 0.3, rate: 15, punch: 2.0 });
-    S.text(L.sub, '   NOT YET BUILT · STILL OURS', stillT + 0.2, { style: Style.Dim, stagger: 0.012, lead: 0.4, rate: 24, soft: true });
-    M.text(mg[0].slice(0, 2), 'IF', stillT, { style: Style.Blue, stagger: 0.04, lead: 0.4, rate: 16, punch: 1.6 });
+    S.text(field(L, 8, 'departs'), CHORUS.now, echoT, { style: Style.Blue, stagger: 0.05, lead: 0.3, rate: 15, punch: 2.0 });
+    S.text(L.sub, CHORUS.subCh3, stillT + 0.2, { style: Style.Dim, stagger: 0.012, lead: 0.4, rate: 24, soft: true });
+    M.text(mg[0].slice(0, CHORUS.monoIf.length), CHORUS.monoIf, stillT, { style: Style.Blue, stagger: 0.04, lead: 0.4, rate: 16, punch: 1.6 });
     // ---- the widest shot: every cell riffles and lands; the decision's STATUS lands last, on "call"
     const c3 = T.calls[2];
     const itsT = w0(c3, decideT + 4.2);
     const callT = wt(c3, 'call', itsT + 2.0);
     for (let r = 0; r < 9; r++) {
       const Tr = itsT + 0.4 + r * 0.13;
-      const fromTxt = r === 8 ? 'DECISION:' : rowsText[r];
+      const fromTxt = r === 8 ? CHORUS.decision : rowsText[r];
       S.text(field(L, r, 'from'), fromTxt, Tr, { style: r === 7 ? Style.Dim : Style.Night, stagger: 0.008, from: itsT, rate: 24 });
       if (r !== 8 && r !== SI && r !== 7 && !HARD_EX.includes(r)) S.text(field(L, r, 'dest'), EX_DEST[r] ?? '', Tr + 0.06, { stagger: 0.01, from: itsT, rate: 24 });
-      if (EASY_EX.includes(r)) S.text(field(L, r, 'status'), 'EASY CALL', Tr + 0.1, { style: Style.Easy, stagger: 0.012, from: itsT, rate: 24 });
-      if (HARD_EX.includes(r)) S.text(field(L, r, 'status'), 'HARD CALL', Tr + 0.1, { style: Style.Hard, styleR: Style.Hard, stagger: 0.012, from: itsT, rate: 24 });
+      if (EASY_EX.includes(r)) S.text(field(L, r, 'status'), ST.easy, Tr + 0.1, { style: Style.Easy, stagger: 0.012, from: itsT, rate: 24 });
+      if (HARD_EX.includes(r)) S.text(field(L, r, 'status'), ST.hard, Tr + 0.1, { style: Style.Hard, styleR: Style.Hard, stagger: 0.012, from: itsT, rate: 24 });
     }
     const sid = field(L, SI, 'dest');
-    S.text(sid, 'EVERYONE DIES', itsT + 0.4 + SI * 0.13 + 0.06, { style: Style.Red, stagger: 0.01, from: itsT, rate: 24 });
-    S.text(field(L, SI, 'status'), 'NOT BUILT', itsT + 0.4 + SI * 0.13 + 0.1, { style: Style.Blue, stagger: 0.012, from: itsT, rate: 24 });
-    S.text(field(L, 8, 'dest'), 'STILL OURS', itsT + 0.4 + 8 * 0.13 + 0.06, { stagger: 0.012, from: itsT, rate: 24 });
-    S.text(field(L, 8, 'status'), 'EASY CALL', callT, { style: Style.Easy, stagger: 0.03, from: itsT + 0.3, rate: 20, punch: 2.2 });
-    S.text(L.header, '       EASY CALL       ', callT - 0.3, { stagger: 0.012, from: itsT, rate: 24, punch: 1.2 });
+    S.text(sid, CHORUS.everyoneDies, itsT + 0.4 + SI * 0.13 + 0.06, { style: Style.Red, stagger: 0.01, from: itsT, rate: 24 });
+    S.text(field(L, SI, 'status'), CHORUS.notBuilt, itsT + 0.4 + SI * 0.13 + 0.1, { style: Style.Blue, stagger: 0.012, from: itsT, rate: 24 });
+    S.text(field(L, 8, 'dest'), CHORUS.stillOurs, itsT + 0.4 + 8 * 0.13 + 0.06, { stagger: 0.012, from: itsT, rate: 24 });
+    S.text(field(L, 8, 'status'), ST.easy, callT, { style: Style.Easy, stagger: 0.03, from: itsT + 0.3, rate: 20, punch: 2.2 });
+    S.text(L.header, SHARED.board.header, callT - 0.3, { stagger: 0.012, from: itsT, rate: 24, punch: 1.2 });
     for (let r = 0; r < MONO_R; r++) {
-      const txt = ['IF ANYONE', 'BUILDS IT', 'EVERYONE', 'DIES'][r];
+      const txt = CHORUS.monoRows[r];
       M.text(mg[r], txt, itsT + 0.6 + r * 0.15, { style: Style.Night, stagger: 0.02, from: itsT + 0.05, rate: 20 });
     }
-    M.text(mg[0].slice(0, 2), 'IF', itsT + 0.62, { style: Style.Blue, stagger: 0.02, from: itsT + 0.05, rate: 20 });
+    M.text(mg[0].slice(0, CHORUS.monoIf.length), CHORUS.monoIf, itsT + 0.62, { style: Style.Blue, stagger: 0.02, from: itsT + 0.05, rate: 20 });
   }
   return { board: S.compile(), mono: M.compile() };
 }
@@ -916,13 +927,13 @@ const section: CinemaSection = {
     ctx.cin.shot(c.pos, c.tgt, { fov: c.fov, focus: c.focus, aperture: c.ap, roll: c.roll ?? 0 });
     // ---- grade
     const G = ctx.cin.grade;
-    G.exposure = 1.0;
-    G.bloom = 0.38;
-    G.halation = 0.25;
-    G.vignette = 0.45;
-    G.grain = 0.06;
-    G.lift = [0.002, 0.003, 0.006];
-    G.contrast = 1.08;
+    G.exposure = GRADE.exposure;
+    G.bloom = GRADE.bloom;
+    G.halation = GRADE.halation;
+    G.vignette = GRADE.vignette;
+    G.grain = GRADE.grain;
+    G.lift = GRADE.lift;
+    G.contrast = GRADE.contrast;
     if (sp.shot === 'call1') {
       // out of the pre-chorus whiteout
       G.flash = whiteAt(T, t);
@@ -957,7 +968,7 @@ const section: CinemaSection = {
     c.globalAlpha = fade;
     mono(c, 11, 500);
     c.fillStyle = HUD.faint;
-    c.fillText(`No. 01 · EASY CALL · ${ctx.id.toUpperCase()}`, 56, 62);
+    c.fillText(CHORUS.slate(ctx.id.toUpperCase()), 56, 62);
     c.restore();
     const P = cin.portrait;
     const chip = (p: THREE.Vector3, kind: 'hard' | 'easy' | 'no', t0: number, sub: string, o: { dy?: number; out?: number; seed?: number; scale?: number } = {}) => {
@@ -965,7 +976,7 @@ const section: CinemaSection = {
       if (!q.visible) return;
       const x = Math.min(Math.max(q.x, 190), cin.W - 190);
       const y = Math.min(Math.max(q.y + (o.dy ?? -60), 130), cin.H - 220);
-      verdict(cin, x, y, kind, t, t0, { sub, align: 'center', out: o.out, seed: o.seed ?? 1, scale: (o.scale ?? 1.45) * (P ? 1.1 : 1) });
+      verdict(cin, x, y, kind, t, t0, { sub, label: SHARED.chip[kind], align: 'center', out: o.out, seed: o.seed ?? 1, scale: (o.scale ?? 1.45) * (P ? 1.1 : 1) });
     };
     if (sp.shot === 'when') {
       const whenT = wt(T.when, 'when', sp.t0 + 1.5);
@@ -973,21 +984,19 @@ const section: CinemaSection = {
       const allT = wt(T.when, 'all', sp.t0 + 3.6);
       const row = v === 1 ? 3 : SI;
       const ck = P ? 1.2 : 1.3;
-      chipAt(cin, 'hard', t, whenT, fieldPos(row, 'departs', 0.05).add(V3(-0.1, 0, 0)), P ? ['under'] : ['left', 'under'], { sub: 'WHEN: UNKNOWABLE', out: butT + 0.1, seed: 4, scale: ck });
-      chipAt(cin, 'easy', t, allT + 0.05, fieldPos(row, 'dest', v === 1 ? 0.75 : 0.62).add(V3(0.1, 0, 0)), P ? ['under'] : ['right', 'under'], { sub: v === 1 ? 'SAME DESTINATION' : 'WHO: EVERYONE', seed: 6, scale: ck });
+      chipAt(cin, 'hard', t, whenT, fieldPos(row, 'departs', 0.05).add(V3(-0.1, 0, 0)), P ? ['under'] : ['left', 'under'], { sub: CHORUS.whenChip, out: butT + 0.1, seed: 4, scale: ck });
+      chipAt(cin, 'easy', t, allT + 0.05, fieldPos(row, 'dest', v === 1 ? 0.75 : 0.62).add(V3(0.1, 0, 0)), P ? ['under'] : ['right', 'under'], { sub: CHORUS.allChip[T.v === 0 ? 'ch1' : T.v === 1 ? 'ch2' : 'ch3'], seed: 6, scale: ck });
     }
     if (sp.shot === 'not' && T.not) {
       const n = T.not;
       const hits = [wt(n, 'metaphor', n.t0 + 0.5), wt(n, 'scare', n.t0 + 1.4), wt(n, 'maybeso', n.t0 + 3)];
-      const subs = ['NOT A METAPHOR', 'NOT A SCARE', 'NOT SOMEDAY'];
-      void hits;
-      void subs;
+      void hits; // (no chips here: the board's CANCELLED / NO rows carry these)
     }
     if (sp.shot === 'decide' && T.decide) {
       const d = T.decide;
       const stillT = wt(d, 'still', w0(d, sp.t0) + 0.66);
       const decideT = wt(d, 'decide', stillT + 0.58);
-      if (!P) chipAt(cin, 'easy', t, stillT + 0.15, fieldPos(SI, 'status', 0.98).add(V3(0.1, 0, 0)), ['right'], { label: 'NOT BUILT', sub: 'NOBODY HAS BUILT IT YET', seed: 12, out: decideT - 0.1, scale: 1.3 });
+      if (!P) chipAt(cin, 'easy', t, stillT + 0.15, fieldPos(SI, 'status', 0.98).add(V3(0.1, 0, 0)), ['right'], { label: CHORUS.decideChip.label, sub: CHORUS.decideChip.sub, seed: 12, out: decideT - 0.1, scale: 1.3 });
     }
   },
   lyrics(ctx, t) {
