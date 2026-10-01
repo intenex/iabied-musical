@@ -89,8 +89,14 @@ export const SONGS: Song[] = [
     claim: 'Intelligence (predict + steer) is the power that beat claws and poison, and machines will have more of it.',
     logline: 'The gods laughed at the apes. And yet.',
     hook: 'No claws, no shell, no poison. AND YET!',
-    genre: 'Funk hip-hop + gospel choir', engines: ['INK', 'GLOW'], minutes: 3.3,
-    claims: ['C1'], dependsOn: ['easy-call'],
+    genre: 'Funk hip-hop + gospel choir', engines: ['INK', 'GLOW'], minutes: 3.5,
+    claims: ['C1'], dependsOn: ['easy-call'], video: 'andyet-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/and-yet/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/and-yet/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/and-yet-720p.mp4', portrait: '/films/and-yet-720x1280.mp4' },
+      score: 'andyet-3d',
+    },
     exits: [
       { label: 'AI is decades away. Progress will stall.', to: 'ladder-in-the-dark' },
       { label: "But it's just autocomplete.", to: 'grown-not-crafted' },
