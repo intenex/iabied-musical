@@ -75,7 +75,9 @@ export class Placard {
     const u = seg(t, tIn, tIn + slam);
     const e = easeOutBack(u, 2.0);
     const out = o.tOut === undefined ? 0 : seg(t, o.tOut, o.tOut + 0.25);
-    this.inner.position.z = (1 - e) * (o.from ?? 3) + out * 2;
+    // fly in without overshooting past home (a wall card would sink into the wall); the bounce is in the scale
+    const ez = 1 - Math.pow(1 - u, 3);
+    this.inner.position.z = (1 - ez) * (o.from ?? 3) + out * 2;
     this.inner.rotation.z = (1 - u) * (o.spin ?? 0.12);
     this.inner.scale.setScalar(Math.max(0.001, lerp(1.25, 1, e) * (1 - out)));
     return u;

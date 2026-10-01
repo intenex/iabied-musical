@@ -87,6 +87,8 @@ const FALL_SHUTTER = 0.16;
 const F_KEY = 360;
 /** shot E: the NO KEYHOLE plate lands this long before "impossible" */
 const NOWAY_LEAD = 0.04;
+/** portrait E: the camera's push is settled this long before "impossible" (the plate lands fully in frame) */
+const E_SETTLE_P = 0.08;
 /** the NO KEYHOLE plate's size in portrait (1 = landscape size) */
 const NOWAY_PORTRAIT = 1.2;
 /** the conditions plate: lands on "win", holds this long, then docks to the corner over COND_DOCK */
@@ -402,10 +404,11 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     }
     case 'E': {
       // the safes: over the agents' heads, a slow push toward the blank one
-      const e = easeInOutCubic(u);
+      // portrait: the push settles just before "impossible", so the plate lands already inside the frame
+      const e = P ? easeInOutCubic(seg(t, a, T.impossible - E_SETTLE_P)) : easeInOutCubic(u);
       const sf = V.A.safes[BLANK];
       // ends framing the blank safe and its NO KEYHOLE plate on the wall above it
-      pos = P ? V3(lerp(6, 3.4, e), lerp(3.1, 2.2, e), lerp(-1.0, -3.4, e)) : V3(lerp(7.5, 4.3, e), lerp(3.2, 2.3, e), lerp(-2.0, -4.6, e));
+      pos = P ? V3(lerp(6, sf.x + 0.6, e), lerp(3.1, 2.2, e), lerp(-1.0, -3.4, e)) : V3(lerp(7.5, 4.3, e), lerp(3.2, 2.3, e), lerp(-2.0, -4.6, e));
       tgt = P ? V3(lerp(-2, sf.x, e), lerp(1.0, 2.3, e), sf.z - 0.9) : V3(lerp(-2, sf.x, e), lerp(1.6, 2.75, e), sf.z - 0.9);
       fov = fovFor(ctx, lerp(40, 40, e), 0.75);
       ap = 0.025;
