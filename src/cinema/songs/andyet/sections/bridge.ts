@@ -471,7 +471,7 @@ class Bridge {
     const side = new THREE.Vector3().crossVectors(V(0, 1, 0), toCam).normalize();
     // landscape: the clock beside the bubble; portrait: above it
     this.statues.bubble.position.set(P ? 0.05 : 0.12, 0.02, 0);
-    if (P) this.statues.clock.position.set(0.1, 0.34, 0);
+    if (P) this.statues.clock.position.set(0.12, 0.25, 0);
     else this.statues.clock.position.set(0.12 + this.statues.W / 2 + 0.17, 0.0, 0);
     void side;
     this.statues.update(t, u, smooth(seg(t, T.were, T.statues + 0.2)));
@@ -480,7 +480,7 @@ class Bridge {
   s6cam(P: boolean): Cam {
     // over the new player's shoulder, down at the frozen humans: what a mind 10,000× faster sees
     const head = this.lp.head();
-    const tgt = this.now.clone().add(APE_AT).add(V(-0.02, P ? 0.36 : 0.27, -0.05));
+    const tgt = this.now.clone().add(APE_AT).add(V(-0.02, P ? 0.4 : 0.27, -0.05));
     const d = tgt.clone().sub(head).normalize();
     const side = new THREE.Vector3().crossVectors(d, V(0, 1, 0)).normalize();
     const pos = tgt.clone().addScaledVector(d, -2.15).addScaledVector(side, 0.25).add(V(0, 0.16, 0));

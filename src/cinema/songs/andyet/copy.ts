@@ -337,7 +337,7 @@ export const BRIDGE = {
   /** S6 · 141.9–144.0 · statues: one word per its hour */
   statues: {
     // what the frozen human is saying; only the first word gets out (one letter at a time)
-    bubble: 'Hello there, how',
+    bubble: 'Hello there,',
     // src: Ch. 1 "humans would appear little more than statues ... speak about one word per hour"; endnote 2
     rate: '1 WORD / HOUR',
     clock: 'ITS CLOCK',
