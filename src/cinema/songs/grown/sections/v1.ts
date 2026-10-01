@@ -13,6 +13,7 @@ import { debugCam } from './intro-debug.ts';
 import { LAYERS, Lattice, PITCH_Z, TILE_D, TILE_T, cardBackMaterial } from './v1-lattice.ts';
 import { FlapCard, flapAtlas, type FlapSeq } from './v1-flap.ts';
 import { NPANE, PANE_H, PG, Panes, Z0 } from './v1-panes.ts';
+import { SHARED, V1 } from '../copy.ts';
 
 /**
  * VERSE 1 (9.68–26.66 s): THE LATTICE. The recipe, made visible.
@@ -24,7 +25,43 @@ import { NPANE, PANE_H, PG, Panes, Z0 } from './v1-panes.ts';
  *  S6 21.04  every negative to zero: the shutters close
  *  S7 22.72  out pops a guess: the b
  *  S8 24.72  wrong. red. the gradient points down
+ * Lyrics (one shot each, in order): Turn the letters into numbers · Fifteen,
+ * fourteen, three · Fill a trillion slots with random · Call 'em weights and
+ * let 'em be · Multiply 'em, add 'em up · Every negative to zero · Out pops a
+ * guess, "the next letter's b" · Wrong. So here's the hero:
+ * On-screen words: copy.ts V1. Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- timing & tuning
+// Every hit keys off a word onset in `Wt` (read from the clock in setup; the
+// numbers in words() are fallbacks). Shot cuts are the S1..S8 word keys above.
+/** sub-frames: default, and while the field lifts into the stack (S3 "call" to S5 "multiply") */
+const SAMPLES = 16;
+const SAMPLES_STACK = 20;
+/** the read-along switches placement this long before each new line's first word */
+const LYRIC_LEAD = 0.4;
+/** the recipe checklist rows tick on these word keys (one per copy.ts V1.recipe.steps row) */
+const RECIPE_AT = ['turn', 'fill', 'call', 'mult', 'every', 'out', 'wrong', 'hero'];
+/** the recipe row that turns red while active (LOSS) */
+const LOSS_STEP = 6;
+/** the base grade; the lamp being swallowed by blue (`swallow`) and the red flash on "Wrong" ride on it in update */
+const GRADE = {
+  exposure: 1.0,
+  bloom: 0.34,
+  bloomRadius: 0.85,
+  halation: 0.4,
+  /** halation once the lamp is swallowed by blue */
+  halationBlue: 0.25,
+  vignette: 0.6,
+  grain: 0.06,
+  lift: [0.0025, 0.0028, 0.004] as [number, number, number],
+  saturation: 0.92,
+  contrast: 1.08,
+  aberration: 0.7,
+  /** "Wrong": flash strength and colour (signal red) */
+  wrongFlash: 0.5,
+  wrongFlashColor: [1.0, 0.23, 0.18] as [number, number, number],
+};
 
 let atlas: GlyphAtlas;
 let lat: Lattice;
@@ -42,7 +79,7 @@ const atmo = new Atmosphere();
 let T0 = 9.677;
 let T1 = 26.664;
 
-/** word onsets (with fallbacks from the storyboard) */
+/** word onsets, read from the aligned clock; the third argument of each w() is the FALLBACK (seconds) */
 const Wt: Record<string, number> = {};
 function words(ctx: SectionCtx) {
   const L = ctx.clock.linesIn('v1');
@@ -85,19 +122,14 @@ function words(ctx: SectionCtx) {
   });
 }
 
-const FLAPS = ['O', 'N', 'C', '15', '14', '03', '7', 'A', '2', '9', 'K', '4', '1', '8', 'E', '6', '0', '3', 'R', '12', '5'];
+/** every string a flap card can show (copy.ts) */
+const FLAPS = V1.flaps.glyphs;
 let flapSeqs: FlapSeq[] = [];
 const GAP = 5.0;
 const TOP = GAP * (LAYERS - 1);
 const OUT = new THREE.Vector3(0, 3.9, Z0 + (NPANE - 1) * PG + 6.5);
-const CANDS = [
-  { tok: 'b', p: 0.31 },
-  { tok: 'a', p: 0.22 },
-  { tok: 'o', p: 0.12 },
-  { tok: 't', p: 0.09 },
-  { tok: 's', p: 0.05 },
-  { tok: 'e', p: 0.015 },
-];
+/** the wrong guess's candidates (copy.ts) */
+const CANDS = V1.guess.candidates;
 
 function layerTimes() {
   return [Wt.mult, Wt.mult + 0.3, Wt.em1, Wt.add, Wt.em2, Wt.up, Wt.up + 0.2, Wt.every];
@@ -274,9 +306,9 @@ const section: CinemaSection = {
     const fa = flapAtlas(FLAPS);
     const body = cardBackMaterial();
     flapSeqs = [
-      { seq: ['O', '7', 'A', '2', '9', '15'], t0: Wt.into, step: 0.05 },
-      { seq: ['N', 'K', '4', '1', '8', '14'], t0: Wt.into + 0.1, step: 0.05 },
-      { seq: ['C', 'E', '6', 'R', '0', '03'], t0: Wt.into + 0.2, step: 0.05 },
+      { seq: V1.flaps.sequences[0], t0: Wt.into, step: 0.05 },
+      { seq: V1.flaps.sequences[1], t0: Wt.into + 0.1, step: 0.05 },
+      { seq: V1.flaps.sequences[2], t0: Wt.into + 0.2, step: 0.05 },
     ];
     cards = [0, 1, 2].map((i) => {
       const c = new FlapCard(fa, body);
@@ -285,7 +317,7 @@ const section: CinemaSection = {
     });
     // extruded digits that slam out of the cards
     digitMat = typeMaterial({ hatch: 64 });
-    digits = ['15', '14', '3'].map((s, i) => {
+    digits = V1.slamDigits.map((s, i) => {
       const g = new THREE.Group();
       const r = extrudeText(display, s, { size: 0.72, depth: 0.26, bevel: 0.012, bevelSegments: 2, curveSegments: 8 });
       for (const gl of r.glyphs) {
@@ -300,7 +332,7 @@ const section: CinemaSection = {
     bMat = typeMaterial({ hatch: 7 });
     bMesh = new THREE.Group();
     {
-      const r = extrudeText(serif, 'b', { size: 4.2, depth: 0.8, bevel: 0.05, bevelSegments: 3, curveSegments: 14 });
+      const r = extrudeText(serif, V1.guess.glyph, { size: 4.2, depth: 0.8, bevel: 0.05, bevelSegments: 3, curveSegments: 14 });
       for (const gl of r.glyphs) {
         const m = new THREE.Mesh(gl.geo, bMat);
         m.position.set(gl.x - r.width / 2, -1.4, 0);
@@ -340,7 +372,7 @@ const section: CinemaSection = {
   },
 
   prepare(ctx, t) {
-    section.samples = t > Wt.call && t < Wt.mult ? 20 : 16;
+    section.samples = t > Wt.call && t < Wt.mult ? SAMPLES_STACK : SAMPLES;
   },
 
   update(ctx, sub) {
@@ -509,25 +541,25 @@ const section: CinemaSection = {
 
     // ---------------------------------------------------------------- grade
     const g = cin.grade;
-    g.exposure = 1.0;
-    g.bloom = 0.34 + 0.1 * swallow;
-    g.bloomRadius = 0.85;
-    g.halation = lerp(0.4, 0.25, swallow);
-    g.vignette = 0.6;
-    g.grain = 0.06;
-    g.lift = [0.0025, 0.0028, 0.004];
-    g.saturation = 0.92;
-    g.contrast = 1.08;
+    g.exposure = GRADE.exposure;
+    g.bloom = GRADE.bloom + 0.1 * swallow;
+    g.bloomRadius = GRADE.bloomRadius;
+    g.halation = lerp(GRADE.halation, GRADE.halationBlue, swallow);
+    g.vignette = GRADE.vignette;
+    g.grain = GRADE.grain;
+    g.lift = [...GRADE.lift];
+    g.saturation = GRADE.saturation;
+    g.contrast = GRADE.contrast;
     // in from black on the downbeat
     g.fade = 1 - seg(t, T0, T0 + 0.35);
     // wrong: a red flash
     const rf = hit(t, Wt.wrong, 0.12);
-    g.flash = rf * 0.5;
-    g.flashColor = [1.0, 0.23, 0.18];
-    g.aberration = 0.7 + 2.5 * rf;
+    g.flash = rf * GRADE.wrongFlash;
+    g.flashColor = [...GRADE.wrongFlashColor];
+    g.aberration = GRADE.aberration + 2.5 * rf;
   },
 
-  samples: 16,
+  samples: SAMPLES,
 
   /**
    * Read-along, placed per shot (switches happen as each new line arrives):
@@ -540,7 +572,7 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     const portrait = ctx.cin.portrait;
     const pulse = 0.7 * ctx.clock.audio.kickP(t, 0.2);
-    const arrive = (w: number) => w - 0.4;
+    const arrive = (w: number) => w - LYRIC_LEAD;
     if (t < arrive(Wt.fill)) return { place: portrait ? 0.8 : 0.875, theme: 'night', pulse, scale: 1.06 };
     if (t < arrive(Wt.every)) return { place: 'high', theme: t < arrive(Wt.mult) ? 'night' : 'blue', pulse, scale: 1.06 };
     if (t < arrive(Wt.out)) return { place: portrait ? 0.82 : 0.875, theme: 'blue', pulse, scale: 1.06 };
@@ -561,33 +593,24 @@ const section: CinemaSection = {
     c.globalAlpha = a0;
     mono(c, 11, 400);
     c.fillStyle = HUD.dim;
-    c.fillText('NO. 03 · GROWN, NOT CRAFTED', pad, pad + 6);
+    c.fillText(SHARED.slate, pad, pad + 6);
     // the recipe: a checklist that ticks as the verse walks through it
-    const steps: [string, number][] = [
-      ['TOKENIZE', Wt.turn],
-      ['INITIALIZE', Wt.fill],
-      ['WEIGHTS', Wt.call],
-      ['MULTIPLY · ADD', Wt.mult],
-      ['RELU', Wt.every],
-      ['PREDICT', Wt.out],
-      ['LOSS', Wt.wrong],
-      ['GRADIENT', Wt.hero],
-    ];
+    const steps: [string, number][] = V1.recipe.steps.map((name, i) => [name, Wt[RECIPE_AT[i]]]);
     const rx = W - pad - (cin.portrait ? 190 : 210);
     let ry = pad + 6;
     mono(c, 10, 400);
     c.fillStyle = HUD.faint;
-    c.fillText('RECIPE', rx, ry);
+    c.fillText(V1.recipe.header, rx, ry);
     ry += 20;
     steps.forEach(([name, ts], i) => {
       const next = steps[i + 1]?.[1] ?? 1e9;
       const active = t >= ts && t < next;
       const done = t >= next;
       const on = seg(t, ts - 0.1, ts + 0.1);
-      const col = name === 'LOSS' && active ? HUD.red : active ? HUD.blue : done ? HUD.dim : HUD.faint;
+      const col = i === LOSS_STEP && active ? HUD.red : active ? HUD.blue : done ? HUD.dim : HUD.faint;
       c.fillStyle = col;
       mono(c, 11, active ? 500 : 400);
-      c.fillText(`${String(i + 1).padStart(2, '0')}  ${name}`, rx + 18, ry);
+      c.fillText(V1.recipe.row(String(i + 1).padStart(2, '0'), name), rx + 18, ry);
       c.strokeStyle = col;
       c.lineWidth = 1;
       c.strokeRect(rx, ry - 9, 9, 9);
@@ -601,9 +624,9 @@ const section: CinemaSection = {
     // S2: token -> id callouts on the cards
     const aCards = seg(t, Wt.numbers + 0.2, Wt.numbers + 0.5) * (1 - seg(t, Wt.fill - 0.3, Wt.fill));
     if (aCards > 0.01) {
-      ['O', 'N', 'C'].forEach((ch, i) => {
+      V1.cards.letters.forEach((ch, i) => {
         const p = cin.project(new THREE.Vector3(i - 1, TILE_D + 0.12, -TILE_D / 2));
-        const ids = ['15', '14', '03'];
+        const ids = V1.cards.ids;
         c.globalAlpha = aCards;
         c.strokeStyle = HUD.bone;
         c.beginPath();
@@ -611,7 +634,7 @@ const section: CinemaSection = {
         c.lineTo(p.x, p.y - 40);
         c.stroke();
         mono(c, 12, 500);
-        const label = `'${ch}'`;
+        const label = V1.cards.token(ch);
         const tw = c.measureText(label).width + 12;
         c.fillStyle = HUD.bone;
         c.fillRect(p.x - tw / 2, p.y - 62, tw, 19);
@@ -620,7 +643,7 @@ const section: CinemaSection = {
         mono(c, 11, 400);
         c.fillStyle = HUD.dim;
         c.textAlign = 'center';
-        c.fillText(`ID ${ids[i]}`, p.x, p.y - 72);
+        c.fillText(V1.cards.id(ids[i]), p.x, p.y - 72);
         c.textAlign = 'left';
       });
     }
@@ -628,7 +651,7 @@ const section: CinemaSection = {
     const aOdo = seg(t, Wt.trillion - 0.1, Wt.trillion + 0.2) * (1 - seg(t, Wt.be, Wt.be + 0.4));
     if (aOdo > 0.01) {
       c.globalAlpha = aOdo;
-      const target = 1e12;
+      const target = V1.odometer.target;
       const p = easeOutExpo(seg(t, Wt.trillion, Wt.random + 0.35));
       const val = Math.floor(Math.pow(10, 12 * p)) * (p >= 1 ? 1 : 1);
       const s = (p >= 0.999 ? target : val).toLocaleString('en-US');
@@ -658,14 +681,14 @@ const section: CinemaSection = {
       mono(c, 12, 500);
       c.fillStyle = HUD.blue;
       c.textAlign = 'center';
-      c.fillText('PARAMETERS  ·  RANDOM INIT  N(0, 0.02)', W / 2, y + 30);
+      c.fillText(V1.odometer.units, W / 2, y + 30);
       c.textAlign = 'left';
     }
     // S4-S6: labels ride the top corner of each pane; a callout reads the sum on the newest lit pane
     const aL = seg(t, Wt.weights, Wt.weights + 0.4) * (1 - seg(t, Wt.every - 0.1, Wt.every + 0.25));
     if (aL > 0.01) {
       const lt = litTimes();
-      const ops = ['INPUT', '× W', '× W', '+ Σ', '+ Σ', 'Σ ↑'];
+      const ops = V1.panes.ops;
       for (let L = 0; L < NPANE; L++) {
         const p = cin.project(panes.paneCorner(L));
         if (!p.visible || p.x < 20 || p.x > W - 20 || p.y < 20 || p.y > H - 20) continue;
@@ -680,7 +703,7 @@ const section: CinemaSection = {
         c.stroke();
         mono(c, 10, fired ? 500 : 400);
         c.fillStyle = fired ? HUD.blue : HUD.dim;
-        c.fillText(`L${L + 1}  ${fired ? ops[L] : '4096'}`, p.x + 18, p.y - 18.5);
+        c.fillText(V1.panes.label(L + 1, fired ? ops[L] : V1.panes.idle), p.x + 18, p.y - 18.5);
       }
       // the sum callout on the newest lit pane's brightest cell
       let cur = -1;
@@ -692,8 +715,8 @@ const section: CinemaSection = {
           const pp = cin.project(panes.cellPos(k));
           const since = t - lt[cur];
           const r = 16 + 10 * Math.exp(-since * 8);
-          const val = cur === 0 ? '15 · 14 · 03' : `Σ w·x = ${(0.6 + 1.9 * Math.abs(panes.cells[k].w) + cur * 0.37).toFixed(2)}`;
-          callout(c, pp.x, pp.y, r, pp.x + (cin.portrait ? 60 : 120), pp.y - 90, cur === 0 ? 'INPUT TOKENS' : `LAYER ${cur + 1} · SUM`, val, aS);
+          const val = cur === 0 ? V1.panes.inputValue : V1.panes.sumValue((0.6 + 1.9 * Math.abs(panes.cells[k].w) + cur * 0.37).toFixed(2));
+          callout(c, pp.x, pp.y, r, pp.x + (cin.portrait ? 60 : 120), pp.y - 90, cur === 0 ? V1.panes.inputLabel : V1.panes.sumLabel(cur + 1), val, aS);
         }
       }
     }
@@ -725,15 +748,15 @@ const section: CinemaSection = {
       c.lineWidth = 1;
       mono(c, 11, 500);
       c.fillStyle = HUD.blue;
-      c.fillText('max(0, x)', bx, by - 8);
+      c.fillText(V1.relu.formula, bx, by - 8);
       mono(c, 10, 400);
       c.fillStyle = HUD.dim;
-      const killed = Math.floor(2048 * z);
-      c.fillText(`${killed.toLocaleString('en-US')} NEGATIVES ZEROED`, bx, by + bh + 18);
+      const killed = Math.floor(V1.relu.total * z);
+      c.fillText(V1.relu.zeroed(killed.toLocaleString('en-US')), bx, by + bh + 18);
     }
     // S7: the instrument's labels
     const aI = seg(t, Wt.guess + 0.1, Wt.guess + 0.35) * (1 - seg(t, Wt.hero - 0.2, Wt.hero + 0.2));
-    inst.hud(cin, aI, 0, "p( next | 'ONC' )", t, (i) => seg(t, Wt.guess + 0.12 + i * 0.04, Wt.guess + 0.4 + i * 0.04), HUD.blue, t > Wt.wrong ? 5 : -1);
+    inst.hud(cin, aI, 0, V1.guess.header, t, (i) => seg(t, Wt.guess + 0.12 + i * 0.04, Wt.guess + 0.4 + i * 0.04), HUD.blue, t > Wt.wrong ? V1.guess.targetIndex : -1);
     // S8: LOSS
     const aW = seg(t, Wt.wrong, Wt.wrong + 0.06);
     if (aW > 0.01) {
@@ -744,12 +767,12 @@ const section: CinemaSection = {
       c.font = `900 ${cin.portrait ? 64 : 84}px "Big Shoulders Display"`;
       c.fillStyle = HUD.red;
       const jitter = hit(t, Wt.wrong, 0.1) * 6;
-      c.fillText('LOSS 4.21', x + jitter, y);
+      c.fillText(V1.loss.big, x + jitter, y);
       mono(c, 12, 500);
-      c.fillText(`TARGET  'e'   p 0.015   ·   PREDICTED  'b'   p 0.310`, x, y + 28);
+      c.fillText(V1.loss.detail, x, y + 28);
       mono(c, 11, 400);
       c.fillStyle = HUD.dim;
-      c.fillText('−log p(e) = 4.21', x, y + 48);
+      c.fillText(V1.loss.formula, x, y + 48);
     }
     const aG = seg(t, Wt.hero, Wt.hero + 0.3);
     if (aG > 0.01) {
@@ -768,10 +791,10 @@ const section: CinemaSection = {
       c.fillStyle = HUD.blue;
       c.fillRect(np.x + 112, np.y + 92, 118, 19);
       c.fillStyle = '#05070b';
-      c.fillText('∇ LOSS', np.x + 120, np.y + 106);
+      c.fillText(V1.loss.gradChip, np.x + 120, np.y + 106);
       mono(c, 11, 400);
       c.fillStyle = HUD.dim;
-      c.fillText('points downhill', np.x + 112, np.y + 128);
+      c.fillText(V1.loss.gradNote, np.x + 112, np.y + 128);
     }
     c.restore();
   },
