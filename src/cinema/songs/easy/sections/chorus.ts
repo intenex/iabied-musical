@@ -120,6 +120,13 @@ function timesFor(ctx: SectionCtx): CT {
   return T;
 }
 
+/** how white the frame is at the chorus open (pre1's whiteout carries over the cut, then decays) */
+function whiteAt(T: CT, t: number) {
+  if (t < T.start) return T.v === 0 ? 1 : 0;
+  const v = T.v;
+  return 0.75 * Math.exp(-Math.max(0, t - T.start) / (v === 0 ? 0.26 : v === 1 ? 0.1 : 0.12)) * (v === 1 ? 0.6 : 1);
+}
+
 function spanAt(T: CT, t: number): Span {
   let s = T.spans[0];
   for (const x of T.spans) if (t >= x.t0) s = x;
@@ -564,21 +571,21 @@ function camFor(ctx: SectionCtx, T: CT, sp: Span, t: number): Cam {
       } else if (v === 1) {
         // ch2: frontal on the whole columns (every builder's row at once)
         a = V3(dep.x - 1.4, 7.4, 8.6 - 0.5 * pre);
-        b = V3(dst.x + 3.2, 7.2, 10.6 - 0.5 * settle);
+        b = V3(dst.x + 3.9, 7.2, 11.0 - 0.5 * settle);
         ta = V3(dep.x - 1.3, 7.7, 0);
-        tb = V3(dst.x + 3.1, 7.6, 0);
+        tb = V3(dst.x + 4.1, 7.6, 0);
         fov = 36;
       } else if (v === 0) {
         a = V3(dep.x - 3.1 + 0.3 * pre, y - 0.45, 6.6 - 0.4 * pre);
-        b = V3(dst.x + 2.0 + 0.2 * settle, y - 0.6, 11.4 - 0.4 * settle);
+        b = V3(dst.x + 3.0 + 0.2 * settle, y - 0.6, 11.8 - 0.4 * settle);
         ta = V3(dep.x - 1.3, y + 0.1, 0);
-        tb = V3(dst.x + 2.7, y + 0.15, 0);
+        tb = V3(dst.x + 3.9, y + 0.15, 0);
       } else {
         // ch3: low and canted, more energy
         a = V3(dep.x - 2.6 + 0.3 * pre, y - 1.5, 6.2 - 0.4 * pre);
-        b = V3(dst.x + 2.4 + 0.2 * settle, y - 1.6, 11.0 - 0.4 * settle);
+        b = V3(dst.x + 3.2 + 0.2 * settle, y - 1.6, 11.4 - 0.4 * settle);
         ta = V3(dep.x - 1.2, y + 0.3, 0);
-        tb = V3(dst.x + 2.7, y + 0.3, 0);
+        tb = V3(dst.x + 3.9, y + 0.3, 0);
       }
       const c: Cam = { pos: mix3(a, b, w), tgt: mix3(ta, tb, w), fov, ap: 0.026, roll: v === 2 ? 0.04 * Math.sin(t * 1.3) : 0 };
       if (v === 2) c.pos.add(shake(t, 0.02 + 0.03 * hit(t, allT, 0.2), 9));
@@ -918,8 +925,7 @@ const section: CinemaSection = {
     G.contrast = 1.08;
     if (sp.shot === 'call1') {
       // out of the pre-chorus whiteout
-      const wo = Math.exp(-Math.max(0, t - sp.t0) / (v === 0 ? 0.18 : v === 1 ? 0.1 : 0.12)) * (v === 1 ? 0.6 : 1);
-      G.flash = 0.75 * wo;
+      G.flash = whiteAt(T, t);
       G.flashColor = [0.92, 0.95, 1.0];
     }
     if (sp.shot === 'echo1' || sp.shot === 'echo2') {
@@ -993,6 +999,9 @@ const section: CinemaSection = {
     if (sp.owner === 'planet') return shots.planet.lyrics?.(ctx, t, sp) ?? undefined;
     const P = ctx.cin.portrait;
     const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
+    // ch1's pickup pre-rolls over pre1's whiteout, then my whiteout flash decays: dark ink on the white,
+    // switching to the night theme as the board emerges (at the flash's mid-grey crossing, so neither pops)
+    if (T.v === 0 && sp.shot === 'call1' && whiteAt(T, t) > 0.32) return { place: P ? 0.86 : 'low', theme: 'paper', pulse };
     switch (sp.shot) {
       case 'mono':
         return { mode: 'quiet', place: P ? 0.9 : 0.9, scale: 1.25, theme: 'night', pulse };
@@ -1005,6 +1014,8 @@ const section: CinemaSection = {
         return { place: P ? 0.86 : 0.88, scale: 1.75, theme: 'night', pulse };
       case 'call2':
         return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+      case 'when':
+        return { place: P ? 0.9 : 'low', theme: 'night', pulse };
       default:
         return { place: P ? 0.86 : 'low', theme: 'night', pulse };
     }

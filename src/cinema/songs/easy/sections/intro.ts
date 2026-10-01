@@ -228,10 +228,12 @@ function slamPose(T: T, t: number, P: boolean) {
     pos.add(shake(t, 0.05 * hit(t, T.you, 0.18) + 0.03 * hit(t, T.can, 0.15), 3));
     return { pos, tgt, fov: 34 };
   }
+  // portrait can't hold FROM and DESTINATION at once: it reads FROM, then travels so that as the slams land the
+  // frame holds each row's tail (HOT WATER / TICKET / FLIGHT) | ROUTE | DESTINATION (MELTED / LOSES / BUILT)
   const xF = fieldPos(2, 'from').x + 0.1;
-  const xD = fieldPos(2, 'dest').x - 0.2;
-  const w = easeInOutCubic(seg(t, T.you - 0.62, T.you - 0.04));
-  const x = lerp(xF - 0.3, xF + 0.3, seg(t, T.some2, T.you - 0.62)) * (1 - w) + w * lerp(xD, xD + 0.5, seg(t, T.you, 13.7));
+  const xR = fieldPos(2, 'route').x - 0.1;
+  const w = smooth(seg(t, T.some2 + 0.35, T.you - 0.06));
+  const x = lerp(lerp(xF - 0.3, xF + 0.2, seg(t, T.some2, T.some2 + 0.35)), xR, w) + 0.3 * smooth(seg(t, T.you, 13.7));
   const pos = new THREE.Vector3(x, 7.1, 14.6);
   const tgt = new THREE.Vector3(x, 8.25, 0);
   pos.add(shake(t, 0.05 * hit(t, T.you, 0.18) + 0.03 * hit(t, T.can, 0.15), 3));
