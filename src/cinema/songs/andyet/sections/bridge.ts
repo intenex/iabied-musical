@@ -98,6 +98,9 @@ const SKULL_OPEN = 0;
 /** S9: the sketch's easel (radius from the centre toward the new seat, sideways offset) */
 const EASEL_R = 2.2;
 const EASEL_SIDE = 0.62;
+/** S9b: the masks in the "you laughed" insert, and the warm local key that reads their laugh */
+const INSERT_MASKS: GodId[] = ['whale', 'scorpion'];
+const INSERT_KEY = { dist: 1.5, lift: -0.25, color: new THREE.Color(1.0, 0.7, 0.42), power: 4.5, range: 5.5 };
 /** S9–S10: the bad hand draws from "drew" over DRAW_DUR; the redraw runs from "dumb" over REDRAW_DUR */
 const DRAW_DUR = 1.1;
 const REDRAW_DUR = 0.95;
@@ -260,7 +263,7 @@ class Bridge {
   }
 
   // ---------------------------------------------------------------- the table and the player's chair
-  table(t: number, o: Partial<TableParams> = {}) {
+  table(t: number, o: Partial<TableParams> = {}, extra: NonNullable<TableParams['lights']> = []) {
     const T = this.T;
     const chair = easeInOutCubic(seg(t, T.pulls, T.pulls + CHAIR_DUR));
     const head = this.lp.head();
@@ -274,7 +277,7 @@ class Bridge {
       smoke: 1 - 0.7 * seg(t, T.start, T.no1),
       boardCold: 0.35 + 0.65 * smooth(seg(t, T.chair, T.ai)),
       track2: 0.12 * seg(t, T.ai, T.ai + 0.8),
-      lights: [{ pos: head, color: new THREE.Color(0.25, 0.45, 1.0), power: 2.0 * smooth(seg(t, T.chair, T.chair + GROW_DUR)), range: 7 }],
+      lights: [{ pos: head, color: new THREE.Color(0.25, 0.45, 1.0), power: 2.0 * smooth(seg(t, T.chair, T.chair + GROW_DUR)), range: 7 }, ...extra],
       shadows: [
         { x: this.now.x + APE_AT.x, z: this.now.z + APE_AT.z, r: 0.15 },
         { x: this.now.x + AI_AT.x, z: this.now.z + AI_AT.z, r: 0.15 * seg(t, T.ai - 0.1, T.ai + 0.1) },
@@ -416,8 +419,8 @@ class Bridge {
     this.speed.group.visible = away < 0.999;
     const an = this.speed.anchors();
     const close = (p: THREE.Vector3, dx: number): Cam => ({ pos: p.clone().add(V(dx, 0.02, P ? -1.3 : -0.95)), tgt: p.clone().add(V(0, -0.07, 0)), fov: P ? 44 : 30, ap: 0.007 });
-    const eqC = this.now.clone().add(SPEED_AT).add(V(0, 0.6, 0));
-    const wide: Cam = { pos: eqC.clone().add(V(0, 0.08, P ? -2.75 : -1.85)), tgt: eqC.clone().add(V(0, 0.02, 0)), fov: P ? 46 : 34, ap: 0.005 };
+    const eqC = this.now.clone().add(SPEED_AT).add(V(0, 0.78, 0));
+    const wide: Cam = { pos: eqC.clone().add(V(0, 0.04, P ? -2.9 : -2.25)), tgt: eqC.clone().add(V(0, P ? 0.0 : -0.04, 0)), fov: P ? 46 : 34, ap: 0.005 };
     const head = this.lp.head();
     const toward = head.clone().sub(wide.pos).normalize();
     const up: Cam = { pos: head.clone().addScaledVector(toward, -1.15).add(V(0, 0.1, 0)), tgt: head.clone().add(V(0, -0.08, 0)), fov: P ? 44 : 30, ap: 0.012, focus: 1.15 };
@@ -523,7 +526,7 @@ class Bridge {
     const c0 = this.e7cam(P);
     const a = square2Pos(1.0);
     const dir = square2Pos(6.0).sub(a).setY(0).normalize();
-    const c1: Cam = { ...c0, pos: c0.pos.clone().addScaledVector(dir, -0.3).add(V(0, 0.12, 0)), tgt: a.clone().addScaledVector(dir, 1.4).add(V(0, 0.42, 0)), fov: c0.fov + 6, focus: 1.15 };
+    const c1: Cam = { ...c0, pos: c0.pos.clone().addScaledVector(dir, -0.22).add(V(0, 0.08, 0)), tgt: a.clone().addScaledVector(dir, 1.2).add(V(0, 0.38, 0)), fov: c0.fov + 6, focus: 0.85 };
     return mixCam(c0, c1, easeInOutCubic(seg(t, T.copy, T.bigger)));
   }
   /** S7's first vantage: low beside the first copy, looking down the line as it climbs away into the dark */
@@ -531,7 +534,7 @@ class Bridge {
     const a = square2Pos(1.0);
     const dir = square2Pos(6.0).sub(a).setY(0).normalize();
     const side = new THREE.Vector3().crossVectors(dir, V(0, 1, 0)).normalize();
-    return { pos: a.clone().addScaledVector(dir, -0.8).addScaledVector(side, 0.34).add(V(0, 0.36, 0)), tgt: a.clone().addScaledVector(dir, 0.5).add(V(0, 0.32, 0)), fov: P ? 52 : 36, ap: 0.012, focus: 0.9 };
+    return { pos: a.clone().addScaledVector(dir, -0.58).addScaledVector(side, 0.2).add(V(0, 0.33, 0)), tgt: a.clone().addScaledVector(dir, 0.35).addScaledVector(side, P ? -0.02 : -0.12).add(V(0, 0.25, 0)), fov: P ? 50 : 34, ap: 0.01, focus: 0.62 };
   }
   hudCount = 0;
 
@@ -596,14 +599,26 @@ class Bridge {
     // close on the sheet, set left of centre (the right third stays dark for the call chips)
     const c0: Cam = { pos: tgt.clone().addScaledVector(away, P ? 1.3 : 1.0).addScaledVector(E.side, P ? 0.1 : 0.3).add(V(0, 0.06, 0)), tgt: tgt.clone().addScaledVector(E.side, P ? 0.0 : 0.3).add(V(0, -0.01, 0)), fov: P ? 46 : 32, ap: 0.006 };
     // "you laughed": the reverse, from behind the sign across the table to the far masks, laughing
-    const far = maskRest('whale').pos.clone().lerp(maskRest('scorpion').pos, 0.5);
+    const far = maskRest(INSERT_MASKS[0]).pos.clone().lerp(maskRest(INSERT_MASKS[1]).pos, 0.5);
     const signW = this.sketch.sign.getWorldPosition(new THREE.Vector3());
-    const mpos = signW.clone().addScaledVector(E.toSeat, 1.1).addScaledVector(E.side, -0.35).add(V(0, 0.45, 0));
-    const cM: Cam = { pos: mpos, tgt: far.clone().add(V(0, -0.35, 0)), fov: P ? 50 : 38, ap: 0.006, focus: mpos.distanceTo(far) * 0.8 };
+    // (low over the table, in front of the eighth chair so its back stays out of shot)
+    const mpos = signW.clone().addScaledVector(E.toSeat, 0.2).addScaledVector(E.side, -0.35).add(V(0, 0.5, 0));
+    // portrait is too narrow for the pair: hold on the whale-god's laugh alone
+    const mTgt = P ? maskRest(INSERT_MASKS[0]).pos.clone().add(V(0, -0.1, 0)) : far.clone().add(V(0, -0.35, 0));
+    const cM: Cam = { pos: mpos, tgt: mTgt, fov: P ? 44 : 38, ap: 0.006, focus: mpos.distanceTo(mTgt) * 0.85 };
     let cam = c0;
     if (this.ft > T.laughed - CUT_LEAD && this.ft < T.felt - CUT_LEAD) cam = mixCam(cM, { ...cM, pos: cM.pos.clone().addScaledVector(away, 0.2), fov: cM.fov - 3 }, smooth(seg(t, T.laughed, T.felt)));
     else if (this.ft >= T.felt - CUT_LEAD) cam = mixCam({ ...c0, pos: c0.pos.clone().addScaledVector(away, 0.25), fov: c0.fov + 4 }, { ...c0, pos: c0.pos.clone().addScaledVector(away, 0.12).add(V(0, 0.02, 0)) }, easeInOutCubic(seg(t, T.felt, T.dumb)));
     return cam;
+  }
+
+  /** the warm key for the masks insert: in front of the laughing pair, toward the table, a little low */
+  insertKey() {
+    const a = maskRest(INSERT_MASKS[0]);
+    const b = maskRest(INSERT_MASKS[1]);
+    const mid = a.pos.clone().lerp(b.pos, 0.5);
+    const fwd = a.fwd.clone().add(b.fwd).normalize();
+    return { pos: mid.addScaledVector(fwd, INSERT_KEY.dist).add(V(0, INSERT_KEY.lift, 0)), color: INSERT_KEY.color, power: INSERT_KEY.power, range: INSERT_KEY.range };
   }
 
   masks(t: number): Partial<Record<GodId, MaskPose>> {
@@ -611,7 +626,8 @@ class Bridge {
     const laugh = smooth(seg(t, T.laughed - 0.1, T.laughed + 0.15)) * (1 - smooth(seg(t, T.dumb, T.ever + 0.2)));
     const out: Partial<Record<GodId, MaskPose>> = {};
     GODS.forEach((g, i) => {
-      out[g] = { light: 0.2 + 0.8 * laugh, laugh: laugh * (0.8 + 0.2 * Math.sin(t * 7 + i)), shake: laugh * 0.7, peer: smooth(seg(t, T.be, T.long)) * 0.6 };
+      const lead = INSERT_MASKS.includes(g) ? 1 : 0.8;
+      out[g] = { light: 0.2 + lead * laugh, glow: (0.3 + 0.7 * lead) * laugh, laugh: laugh * (0.85 + 0.15 * Math.sin(t * 7 + i)), shake: laugh * 0.7, peer: smooth(seg(t, T.be, T.long)) * 0.6 };
     });
     return out;
   }
@@ -626,10 +642,16 @@ class Bridge {
     const shot = this.shotAt(sub.frameT);
     if (sub.k === Math.floor(sub.n / 2)) this.hudState.shot = shot;
     // the table first (it seats the player), then the shot poses everything
-    this.table(t, {
-      track2: shot === 's7' ? 1 : 0.12 * seg(t, T.ai, T.ai + 0.8),
-      masks: shot === 's9' ? this.masks(t) : undefined,
-    });
+    // the masks insert ("you laughed,"): a warm local key on the laughing pair so their open mouths read
+    const insert = shot === 's9' && this.ft > T.laughed - CUT_LEAD && this.ft < T.felt - CUT_LEAD;
+    this.table(
+      t,
+      {
+        track2: shot === 's7' ? 1 : 0.12 * seg(t, T.ai, T.ai + 0.8),
+        masks: shot === 's9' ? this.masks(t) : undefined,
+      },
+      insert ? [this.insertKey()] : [],
+    );
     const on = (k: boolean, ...objs: THREE.Object3D[]) => objs.forEach((o) => (o.visible = k));
     on(shot === 's2', this.card.group, this.apeCard.group);
     on(shot === 's2' || shot === 's6', this.apeHand.group);

@@ -51,10 +51,11 @@ const E = {
   jaw: [V(0, -0.072, 0.045), V(0.042, 0.03, 0.036)],
   earL: [V(0.077, -0.002, 0.0), V(0.012, 0.027, 0.02)],
   earR: [V(-0.077, -0.002, 0.0), V(0.012, 0.027, 0.02)],
-  must: [V(0, -0.042, 0.092), V(0.056, 0.02, 0.026)],
-  mustL: [V(0.041, -0.054, 0.078), V(0.018, 0.022, 0.017)],
-  mustR: [V(-0.041, -0.054, 0.078), V(0.018, 0.022, 0.017)],
-  hair: [V(0, 0.03, -0.035), V(0.098, 0.092, 0.1)],
+  must: [V(0, -0.04, 0.095), V(0.064, 0.022, 0.03)],
+  mustL: [V(0.05, -0.058, 0.08), V(0.022, 0.028, 0.02)],
+  mustR: [V(-0.05, -0.058, 0.08), V(0.022, 0.028, 0.02)],
+  forehead: [V(0, 0.048, 0.052), V(0.072, 0.042, 0.036)],
+  hair: [V(0, 0.045, -0.03), V(0.1, 0.097, 0.106)],
   puffL: [V(0.094, 0.012, -0.035), V(0.058, 0.07, 0.075)],
   puffR: [V(-0.094, 0.012, -0.035), V(0.058, 0.07, 0.075)],
   chest: [V(0, -0.2, -0.01), V(0.17, 0.065, 0.085)],
@@ -70,26 +71,37 @@ export function bustSDF(x: number, y: number, z: number) {
   d = smin(d, ell(x, y, z, 'jaw'), 0.03);
   d = smin(d, ell(x, y, z, 'earL'), 0.01);
   d = smin(d, ell(x, y, z, 'earR'), 0.01);
-  // the eyes: deep under the brow
-  d = smax(d, -(sdEllipsoid(x, y, z, V(0.028, 0.0, 0.088), V(0.016, 0.011, 0.012))), 0.007);
-  d = smax(d, -(sdEllipsoid(x, y, z, V(-0.028, 0.0, 0.088), V(0.016, 0.011, 0.012))), 0.007);
-  // the eyes themselves, sunk in the sockets, and the bags under them
-  d = smin(d, Math.hypot(x - 0.028, y - 0.0, z - 0.074) - 0.0085, 0.003);
-  d = smin(d, Math.hypot(x + 0.028, y - 0.0, z - 0.074) - 0.0085, 0.003);
-  // heavy upper lids
-  d = smin(d, sdEllipsoid(x, y, z, V(0.028, 0.008, 0.081), V(0.014, 0.005, 0.008)), 0.004);
-  d = smin(d, sdEllipsoid(x, y, z, V(-0.028, 0.008, 0.081), V(0.014, 0.005, 0.008)), 0.004);
-  d = smin(d, sdEllipsoid(x, y, z, V(0.03, -0.014, 0.08), V(0.016, 0.006, 0.01)), 0.006);
-  d = smin(d, sdEllipsoid(x, y, z, V(-0.03, -0.014, 0.08), V(0.016, 0.006, 0.01)), 0.006);
-  // forehead lines
-  if (y > 0.04 && y < 0.085 && z > 0.05) d += 0.0012 * Math.sin(y * 420) * Math.min(1, (z - 0.05) * 60);
-  // the nose
-  d = smin(d, sdRoundCone(x, y, z, V(0, 0.014, 0.086), V(0, -0.024, 0.104), 0.009, 0.016), 0.01);
-  // the moustache: big, bushy, drooping at the ends
-  const mn = 0.004 * (fbm(x * 160, y * 60, z * 160) - 0.5);
-  d = smin(d, ell(x, y, z, 'must') + mn, 0.008);
-  d = smin(d, ell(x, y, z, 'mustL') + mn, 0.008);
-  d = smin(d, ell(x, y, z, 'mustR') + mn, 0.008);
+  // a broad forehead
+  d = smin(d, ell(x, y, z, 'forehead'), 0.03);
+  // heavy brows: a bony ridge with bushy brow hair over each eye
+  d = smin(d, sdEllipsoid(x, y, z, V(0, 0.024, 0.08), V(0.064, 0.012, 0.016)), 0.012);
+  const bn = 0.0025 * (vn(x * 260, y * 70, z * 260) - 0.5);
+  d = smin(d, sdEllipsoid(x, y, z, V(0.03, 0.022, 0.088), V(0.024, 0.0075, 0.009)) + bn, 0.004);
+  d = smin(d, sdEllipsoid(x, y, z, V(-0.03, 0.022, 0.088), V(0.024, 0.0075, 0.009)) + bn, 0.004);
+  // deep-set eyes: sockets cut in under the brow, the eyes sunk at the back of them
+  d = smax(d, -(sdEllipsoid(x, y, z, V(0.028, 0.003, 0.09), V(0.015, 0.009, 0.012))), 0.005);
+  d = smax(d, -(sdEllipsoid(x, y, z, V(-0.028, 0.003, 0.09), V(0.015, 0.009, 0.012))), 0.005);
+  d = smin(d, Math.hypot(x - 0.028, y - 0.002, z - 0.076) - 0.0085, 0.002);
+  d = smin(d, Math.hypot(x + 0.028, y - 0.002, z - 0.076) - 0.0085, 0.002);
+  // the bags under them
+  d = smin(d, sdEllipsoid(x, y, z, V(0.03, -0.013, 0.082), V(0.016, 0.006, 0.01)), 0.006);
+  d = smin(d, sdEllipsoid(x, y, z, V(-0.03, -0.013, 0.082), V(0.016, 0.006, 0.01)), 0.006);
+  // three deep horizontal creases across the forehead
+  if (z > 0.04 && Math.abs(x) < 0.06) {
+    const fade = Math.min(1, (z - 0.04) * 50) * (1 - Math.abs(x) / 0.06);
+    for (const yc of [0.045, 0.057, 0.069]) d += 0.0034 * Math.exp(-(((y - yc) / 0.0032) ** 2)) * fade;
+  }
+  // a round, fleshy nose with wings
+  d = smin(d, sdRoundCone(x, y, z, V(0, 0.014, 0.088), V(0, -0.016, 0.1), 0.009, 0.012), 0.008);
+  d = smin(d, Math.hypot(x, y + 0.019, z - 0.106) - 0.019, 0.008);
+  d = smin(d, sdEllipsoid(x, y, z, V(0.013, -0.024, 0.097), V(0.009, 0.007, 0.008)), 0.005);
+  d = smin(d, sdEllipsoid(x, y, z, V(-0.013, -0.024, 0.097), V(0.009, 0.007, 0.008)), 0.005);
+  // the moustache, the strongest feature: broad, bushy, drooping past the corners of the mouth,
+  // combed in vertical strands, hiding the upper lip
+  const mn = 0.0065 * (vn(x * 230, y * 40, z * 230) - 0.5) + 0.0025 * (vn(x * 520, y * 90, z * 520) - 0.5);
+  d = smin(d, ell(x, y, z, 'must') + mn, 0.01);
+  d = smin(d, ell(x, y, z, 'mustL') + mn, 0.01);
+  d = smin(d, ell(x, y, z, 'mustR') + mn, 0.01);
   // the hair: a wild cloud swept back off a high forehead, puffed out at the sides, in radial
   // strands (noise on the direction from the crown, not on position, so it bristles outward)
   const hx = x;
@@ -102,7 +114,7 @@ export function bustSDF(x: number, y: number, z: number) {
   let hair = Math.min(ell(x, y, z, 'hair'), ell(x, y, z, 'puffL'), ell(x, y, z, 'puffR')) + strands;
   // the hairline recedes: none over the forehead or the face
   const temple = Math.max(0, Math.abs(x) - 0.055) * 0.9;
-  const faceCut = z - (-0.005 + Math.max(0, y - 0.03) * 0.85 + temple);
+  const faceCut = z - (-0.005 + Math.max(0, y - 0.03) * 1.6 + temple);
   hair = smax(hair, faceCut, 0.015);
   hair = smax(hair, -(y + 0.035), 0.02);
   d = smin(d, hair, 0.01);

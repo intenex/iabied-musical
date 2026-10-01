@@ -251,7 +251,8 @@ export class Neuron {
     this.tree.u.uTipHeat.value = 0.4;
     this.group.add(this.tree);
     // the axon: down and away to the board, with a few terminals
-    const axP = [new THREE.Vector3(0.02, -R * 0.9, 0), new THREE.Vector3(0.06, -0.24, 0.02), new THREE.Vector3(0.02, -0.42, 0.0), new THREE.Vector3(0.1, -0.62, -0.02)];
+    // (it swings out to the side and back, so it never crosses the labels under the cell)
+    const axP = [new THREE.Vector3(0.03, -R * 0.9, -0.01), new THREE.Vector3(0.14, -0.17, -0.04), new THREE.Vector3(0.28, -0.27, -0.06), new THREE.Vector3(0.35, -0.5, -0.07), new THREE.Vector3(0.39, -0.68, -0.07)];
     const ax = pathTree(axP, { r0: 0.012, r1: 0.006, step: 0.012, twigs: 6, twigLen: 0.08, seed: 9 });
     this.axon = new GrowthMesh(ax, { rings: 70 }, 7);
     this.axon.u.uSway.value = 0.1;
@@ -297,7 +298,7 @@ export class Speed {
   readonly result: Text3D;
   readonly resultSub: Text3D;
   /** layout: x of the two instruments, their height, and the equation rows */
-  L = { x: 0.37, y: 0.98, eqY: [0.62, 0.545, 0.42] };
+  L = { x: 0.37, y: 1.05, eqY: [0.715, 0.645, 0.47] };
   private nameC: Text3D;
   private rateC: Text3D;
   private nameN: Text3D;
@@ -320,8 +321,8 @@ export class Speed {
     this.eq2 = new TypeLine(S.eq2, { ...eo, color: hot, intensity: 1.5 });
     this.note = new TypeLine(S.eq2note, { ...eo, size: 0.026, color: hot, intensity: 1.1 });
     this.group.add(this.eq1, this.eq2, this.note);
-    this.result = text3d(S.result, { font: 'display', size: 0.2, color: new THREE.Color(0.85, 0.93, 1.0), intensity: 2.2, anchorX: 'right' });
-    this.resultSub = text3d(S.resultSub, { font: 'display', size: 0.2, color: new THREE.Color(0.35, 0.6, 1.0), intensity: 2.6, anchorX: 'left' });
+    this.result = text3d(S.result, { font: 'display', size: 0.18, color: new THREE.Color(0.85, 0.93, 1.0), intensity: 2.2, anchorX: 'right' });
+    this.resultSub = text3d(S.resultSub, { font: 'display', size: 0.18, color: new THREE.Color(0.35, 0.6, 1.0), intensity: 2.6, anchorX: 'left' });
     this.group.add(this.result, this.resultSub);
   }
 
@@ -335,10 +336,10 @@ export class Speed {
     this.chip.group.scale.setScalar(k);
     this.neuron.group.position.set(L.x, L.y + 0.01, 0);
     this.neuron.group.scale.setScalar(k);
-    this.nameC.position.set(-L.x, L.y - 0.2 * k, 0.02);
-    this.rateC.position.set(-L.x, L.y - 0.25 * k, 0.02);
-    this.nameN.position.set(L.x, L.y - 0.2 * k, 0.02);
-    this.rateN.position.set(L.x, L.y - 0.25 * k, 0.02);
+    this.nameC.position.set(-L.x, L.y - 0.19 * k, 0.02);
+    this.rateC.position.set(-L.x, L.y - 0.245 * k, 0.02);
+    this.nameN.position.set(L.x, L.y - 0.19 * k, 0.02);
+    this.rateN.position.set(L.x, L.y - 0.245 * k, 0.02);
     for (const l of this.labels) l.scale.setScalar(k);
     // the division: centred lines (the second line is "÷ 1,000" with its note after it)
     const ek = P ? 0.72 : 1;
@@ -387,8 +388,9 @@ export class Speed {
     lab(this.rateC, smooth(seg(t, T.billions - 0.1, T.billions + 0.25)));
     lab(this.nameN, nOn);
     lab(this.rateN, smooth(seg(t, T.hundred - 0.1, T.hundred + 0.25)));
-    this.rateC.scale.multiplyScalar(1 + 0.12 * hit(t, T.billions, 0.15));
-    this.rateN.scale.multiplyScalar(1 + 0.12 * hit(t, T.hundred, 0.15));
+    // (the rates land with a flash of light, not a scale pop: a scale change under the shutter doubles the glyphs)
+    (this.rateC as Text3D & { color: THREE.Color }).color = new THREE.Color(0.7, 0.85, 1.6).multiplyScalar(1.6 + 2.5 * hit(t, T.billions, 0.2));
+    (this.rateN as Text3D & { color: THREE.Color }).color = new THREE.Color(1.0, 0.93, 0.8).multiplyScalar(1.3 + 2.5 * hit(t, T.hundred, 0.2));
     // the division writes itself: line 1 on "Lowball", the handicap on "math", the answer on "ten thousand"
     this.eq1.reveal(seg(t, T.lowball, T.lowball + 0.55), t);
     this.eq2.reveal(seg(t, T.math, T.math + 0.2), t);
@@ -402,7 +404,7 @@ export class Speed {
     (this.result as Text3D & { color: THREE.Color }).color = new THREE.Color(0.85, 0.93, 1.0).multiplyScalar(1.35 + 3.5 * fl);
     (this.resultSub as Text3D & { color: THREE.Color }).color = new THREE.Color(0.35, 0.6, 1.0).multiplyScalar(1.8 + 3.5 * fl);
     // once the answer lands, the working above it dims
-    const dimW = 1 - 0.45 * smooth(seg(t, T.ten + 0.1, T.ten + 0.6));
+    const dimW = 1 - 0.6 * smooth(seg(t, T.ten, T.ten + 0.35));
     this.eq1.text.fillOpacity = dimW;
     this.eq2.text.fillOpacity = dimW;
     this.note.text.fillOpacity = dimW;
