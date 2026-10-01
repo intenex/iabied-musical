@@ -18,7 +18,7 @@ import { Showroom, Rig } from './v2-set.ts';
 import { TonguePrize } from './v2-tongue.ts';
 import { PrizeRow, PacketRain, slotTop, slotYaw, type Slot } from './v2-prizes.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
-import { slate, chip, tagLine } from './v2-hud.ts';
+import { slate, chip, tagLine, ledger } from './v2-hud.ts';
 import { SHARED, V2, PROPS } from '../copy.ts';
 
 /**
@@ -111,7 +111,10 @@ const FEATHERS = 7;
 const DOOR_AT = new THREE.Vector3(30, 0, 0);
 const ARRIVE_LAG = 0.35;
 /** the stork's size (1 = the sculpt's ~0.7 m from bill to tail) */
-const STORK_SCALE = 0.85;
+const STORK_SCALE = 1.0;
+/** the pill pack's size by the door (1 = real, 10 cm) and the tag's size: big enough to read on a phone */
+const PILL_SCALE = 3.6;
+const PILL_TAG_SCALE = 0.62;
 /** the stork shrugs on "skip" (over SHRUG_DUR), turns and flies off from "babies" (the second one) */
 const SHRUG_DUR = 0.5;
 /** the pill tag's GOT row fills on "skip" over FILL_DUR */
@@ -120,9 +123,9 @@ const FILL_DUR = 0.45;
 const WINK_LAG = 0.04;
 /** the pink spot's haze cone and the backdrop glow behind the machine */
 const BEAM_AMT = 0.05;
-const HALO_AMT = 0.35;
+const HALO_AMT = 0.16;
 /** base grade */
-const GRADE = { exposure: 1.0, bloom: 0.14, bloomRadius: 0.6, halation: 0.08, vignette: 0.45, grain: 0.05, contrast: 1.14, saturation: 1.1 };
+const GRADE = { exposure: 1.0, bloom: 0.07, bloomRadius: 0.5, halation: 0.03, vignette: 0.42, aberration: 0.22, grain: 0.045, contrast: 1.16, saturation: 1.08, lift: [0, 0, 0] as [number, number, number] };
 
 // ---------------------------------------------------------------- world
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'F2' | 'F3' | 'G' | 'H' | 'I';
@@ -248,6 +251,23 @@ function chiliDrop(t: number) {
   return { y, spin: fall * 5 + 0.15 * Math.exp(-b * 6) * Math.sin(b * 20), vis: t > land - 0.5 };
 }
 
+/**
+ * The tiger's whole performance as data (a drop-in point: a real rigged model can replace
+ * v2-jungle.ts's TigerHead / TigerLeap and read the same numbers).
+ *   headVisible  the face is in the grass (shot F2 until the pounce)
+ *   eyesOpen     0..1 the eyes open on "tiger"; eyeGlow 0..1 the eyeshine
+ *   leapU        0..1 along the pounce (JUNGLE.LEAP_FROM → LEAP_TO), -1 = not leaping
+ */
+export function tigerPose(t: number) {
+  const leapT0 = T.turn - LEAP_LEAD;
+  const lu = seg(t, leapT0, leapT0 + LEAP_DUR);
+  return {
+    headVisible: t >= T.tiger - EYES_CUT && t < leapT0 + 0.05,
+    eyesOpen: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.2)),
+    eyeGlow: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.35)),
+    leapU: lu > 0 && lu < 1 ? lu : -1,
+  };
+}
 /** shot F: the peacock fans, the tiger watches and pounces, the feathers drift */
 function poseJungle(t: number) {
   const fan = smooth(seg(t, T.peacock + FAN_START, T.tail + FAN_FULL));
@@ -258,9 +278,10 @@ function poseJungle(t: number) {
   W.peacock.group.visible = !gone;
   W.peacock.pose({ t, fan, shiver: smooth(seg(t, T.tail + FAN_FULL, T.tail + FAN_FULL + 0.3)), head: { yaw: 0.25 * Math.sin(t * 1.7) * (1 - fan) + (t > T.tiger ? 0.35 * smooth(seg(t, T.tiger, T.tiger + 0.3)) : 0), pitch: 0.05 * Math.sin(t * 2.3) } });
   W.jungle.update(t, { wind: 1, part: smooth(seg(t, T.tiger - 0.3, T.tiger + 0.1)) });
-  W.jungle.tigerHead.group.visible = t >= T.tiger - EYES_CUT && t < leapT0 + 0.05;
-  W.jungle.tigerHead.pose({ open: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.2)), glow: smooth(seg(t, T.tiger + EYES_LAG, T.tiger + EYES_LAG + 0.35)), t });
-  W.jungle.leap(lu > 0 && lu < 1 ? lu : -1);
+  const tg = tigerPose(t);
+  W.jungle.tigerHead.group.visible = tg.headVisible;
+  W.jungle.tigerHead.pose({ open: tg.eyesOpen, glow: tg.eyeGlow, t });
+  W.jungle.leap(tg.leapU);
   // the loose feathers: shaken loose at the strike, rocking down through the sun, eyes to the lens
   const t0 = leapT0 + LEAP_DUR * 0.75;
   const cam = V3(0.2, 0.9, 4.0);
@@ -281,17 +302,18 @@ function poseJungle(t: number) {
 }
 
 /** shots G–H: the stork flies in with its bundle, reads the sign, shrugs on "skip", flies off */
-function poseDoor(t: number) {
-  const D = W.door;
+/**
+ * The stork's flight as data (a drop-in point: a real model can replace v2-stork.ts's Stork and
+ * read the same numbers). pos (door-set space), yaw (PI + 0.3 = heading right toward the door),
+ * flap phase, amp, spread, shrug (0..1 on "skip"), pitch, scale.
+ */
+export function storkPose(t: number) {
   const arrive = T.babies + ARRIVE_LAG;
-  const hoverAt = new THREE.Vector3(-0.72, 1.32, 0.55);
-  // fly-in: from off the left, heading right toward the door, decelerating into a hover
+  const hoverAt = new THREE.Vector3(-0.38, 1.14, 0.5);
   const k = smooth(seg(t, shotStart('G') - 0.3, arrive));
-  const from = new THREE.Vector3(-4.0, 1.75, 0.9);
+  const from = new THREE.Vector3(-3.6, 1.7, 1.0);
   let pos = from.clone().lerp(hoverAt, 1 - Math.pow(1 - k, 2));
-  // yaw: the body's head is local -x; PI + 0.3 points it right and a little toward the door
   let yaw = Math.PI + 0.3;
-  // after the shrug it turns round and flies back out to the left, bundle and all
   const off = smooth(seg(t, T.babies2 - 0.05, T.babies2 + 0.95));
   if (off > 0) {
     yaw = Math.PI + 0.3 - (Math.PI + 0.1) * smooth(Math.min(1, off * 2.5));
@@ -300,15 +322,18 @@ function poseDoor(t: number) {
   const hover = k > 0.95 && off <= 0;
   pos.y += hover ? 0.025 * Math.sin(t * 7) : 0;
   const shrug = Math.sin(Math.PI * seg(t, T.skip, T.skip + SHRUG_DUR));
-  const flapRate = hover ? 6 : 6.5;
-  W.stork.group.scale.setScalar(STORK_SCALE);
-  W.stork.group.scale.setScalar(STORK_SCALE * (hover || off > 0 ? 0.8 : 1));
-  W.stork.pose({ pos, yaw, flap: t * flapRate, spread: 1 - 0.3 * shrug, shrug, bundle: true, t, pitch: hover ? -0.05 : 0.05, amp: hover ? 0.22 : 0.5 });
+  return { pos, yaw, flap: t * (hover ? 5 : 6.5), amp: hover ? 0.12 : 0.45, spread: 1 - 0.3 * shrug, shrug, pitch: hover ? -0.05 : 0.05, scale: STORK_SCALE };
+}
+function poseDoor(t: number) {
+  const D = W.door;
+  const sp = storkPose(t);
+  W.stork.group.scale.setScalar(sp.scale);
+  W.stork.pose({ pos: sp.pos, yaw: sp.yaw, flap: sp.flap, spread: sp.spread, shrug: sp.shrug, bundle: true, t, pitch: sp.pitch, amp: sp.amp });
   W.pill.pose({ popped: 9 });
-  // the pill tag hangs beside the door; GOT fills on "skip"; it drops in on "babies"
+  // the pill tag hangs beside the door (over the pill pack); GOT fills on "skip"; it drops in on "babies"
   const drop = 1 - Math.pow(1 - seg(t, T.babies - 0.22, T.babies), 2);
-  const tagAt = D.hook.clone().add(new THREE.Vector3(0.02, 0.52 + 0.3 * (1 - drop), 0.02)).add(W.doorSet.position);
-  W.pillTag.pose({ pos: tagAt, scale: 0.46, swing: swing(t, T.babies, { amp: 0.4, freq: 1.2, damp: 0.18 }) * 0.6, fill: smooth(seg(t, T.skip, T.skip + FILL_DUR)), glow: hit(t, T.skip, 0.3), time: t, visible: t > T.babies - 0.25 });
+  const tagAt = D.hook.clone().add(new THREE.Vector3(0.05, 0.62 + 0.3 * (1 - drop), 0.03)).add(W.doorSet.position);
+  W.pillTag.pose({ pos: tagAt, scale: PILL_TAG_SCALE, swing: swing(t, T.babies, { amp: 0.4, freq: 1.2, damp: 0.18 }) * 0.6, fill: smooth(seg(t, T.skip, T.skip + FILL_DUR)), glow: hit(t, T.skip, 0.3), time: t, visible: t > T.babies - 0.25 });
   W.pillTag.group.position.sub(W.doorSet.position);
 }
 /** shot I's souvenirs on the row (each prize's keepsake on its pedestal) */
@@ -355,8 +380,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       // a low three-quarter dolly in; on "genes" the move settles on the dial
       const e = easeInOutCubic(seg(t, a, T.genes + 0.1));
       const f = easeInOutCubic(seg(t, T.genes - 0.2, b + 0.2));
-      const p0 = P ? V3(1.5, 0.75, 4.4) : V3(1.9, 0.6, 3.6);
-      const p1 = P ? V3(0.7, 0.85, 2.7) : V3(0.95, 0.72, 2.3);
+      const p0 = P ? V3(1.05, 0.72, 3.1) : V3(1.9, 0.6, 3.6);
+      const p1 = P ? V3(0.5, 0.8, 2.1) : V3(0.95, 0.72, 2.3);
       const p2 = P ? V3(-0.07, 0.42, 0.92) : V3(-0.02, 0.43, 0.76);
       pos = p0.clone().lerp(p1, e).lerp(p2, f);
       const g = W.gacha.anchors();
@@ -448,7 +473,7 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       const fwd = V3(Math.sin(head.rotation.y), 0, Math.cos(head.rotation.y));
       const side = V3(fwd.z, 0, -fwd.x);
       const eyes = JUNGLE.EYES.clone();
-      pos = eyes.clone().addScaledVector(fwd, lerp(P ? 1.5 : 1.3, P ? 1.35 : 1.12, e)).addScaledVector(side, P ? 0.0 : 0.02).add(V3(0, 0.01, 0));
+      pos = eyes.clone().addScaledVector(fwd, lerp(P ? 2.3 : 1.3, P ? 2.1 : 1.12, e)).addScaledVector(side, P ? 0.0 : 0.02).add(V3(0, 0.01, 0));
       tgt = eyes.clone().add(V3(0, P ? 0.0 : 0.005, 0));
       fov = fovFor(ctx, 6.5, 0.6);
       ap = 0.0016;
@@ -473,30 +498,31 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       // the stoop, wide: the stork glides in from the left with its bundle and slows into a hover
       const e = easeInOutCubic(u);
       const o = DOOR_AT;
-      pos = P ? o.clone().add(V3(lerp(-0.6, -0.35, e), 1.25, lerp(5.2, 4.6, e))) : o.clone().add(V3(lerp(-0.9, -0.5, e), 1.2, lerp(4.4, 3.9, e)));
-      tgt = o.clone().add(V3(P ? -0.15 : -0.35, 1.2, 0));
+      pos = P ? o.clone().add(V3(lerp(-0.6, -0.35, e), 2.1, lerp(5.0, 4.4, e))) : o.clone().add(V3(lerp(-0.9, -0.5, e), 2.0, lerp(4.2, 3.7, e)));
+      tgt = o.clone().add(V3(P ? -0.15 : -0.35, 1.15, 0));
       fov = fovFor(ctx, 34, 0.7);
       ap = 0.012;
       focus = pos.distanceTo(o.clone().add(V3(-0.5, 1.15, 1.0)));
       break;
     }
     case 'H': {
-      // closer: the stork reads NO DELIVERIES, the pill pack hangs by the door; on "skip" it shrugs; it flies off
+      // closer and right: NO DELIVERIES, the pill pack and its tag readable; the stork reads the sign,
+      // shrugs on "skip", turns and flies off
       const e = easeInOutCubic(u);
       const o = DOOR_AT;
-      pos = P ? o.clone().add(V3(lerp(0.15, 0.25, e), 1.3, lerp(3.4, 3.15, e))) : o.clone().add(V3(lerp(0.0, 0.15, e), 1.28, lerp(2.9, 2.65, e)));
-      tgt = o.clone().add(V3(P ? 0.15 : 0.1, 1.3, 0.2));
+      pos = P ? o.clone().add(V3(lerp(0.3, 0.38, e), 1.6, lerp(3.6, 3.35, e))) : o.clone().add(V3(lerp(0.15, 0.25, e), 1.55, lerp(3.1, 2.9, e)));
+      tgt = o.clone().add(V3(P ? 0.3 : 0.18, P ? 1.22 : 1.2, 0.2));
       fov = fovFor(ctx, 34, 0.72);
-      ap = 0.01;
-      focus = pos.distanceTo(o.clone().add(V3(0, 1.35, 0.4)));
+      ap = 0.008;
+      focus = pos.distanceTo(o.clone().add(V3(0.3, 1.35, 0.1)));
       break;
     }
     case 'I':
     default: {
       // the payoff: pull back fast over the row of prizes, every tag on the rail (the diagram)
       const e = 1 - Math.pow(1 - u, 3);
-      pos = P ? V3(0.15, lerp(1.0, 1.55, e), lerp(2.6, 5.6, e)) : V3(0.1, lerp(0.85, 1.2, e), lerp(2.3, 4.7, e));
-      tgt = P ? V3(0.1, lerp(0.65, 0.68, e), 0.9) : V3(0.05, lerp(0.62, 0.6, e), 0.9);
+      pos = P ? V3(lerp(1.2, 2.2, e), lerp(0.75, 1.05, e), lerp(2.2, 3.4, e)) : V3(0.1, lerp(0.85, 1.2, e), lerp(2.3, 4.7, e));
+      tgt = P ? V3(lerp(0.9, 0.2, e), lerp(0.62, 0.55, e), 1.0) : V3(0.05, lerp(0.62, 0.6, e), 0.9);
       fov = fovFor(ctx, lerp(32, 37, e), 0.98);
       ap = 0.002;
       focus = pos.distanceTo(V3(0, 0.6, 1.2));
@@ -596,11 +622,11 @@ function light(s: Shot, sub: SubFrame) {
       R.set({
         sub,
         // morning sun on the stoop from the left, a pink top light, a mint rim from behind
-        key: { pos: o.clone().add(V3(-3.2, 4.2, 3.4)), target: o.clone().add(V3(0, 1.1, 0.3)), color: 0xfff1df, power: 130, angle: 0.4, penumbra: 0.8, soft: 0.4 },
+        key: { pos: o.clone().add(V3(-3.2, 4.2, 3.4)), target: o.clone().add(V3(0.1, 1.15, 0.3)), color: 0xfff1df, power: 120, angle: 0.3, penumbra: 0.85, soft: 0.4 },
         top: { pos: o.clone().add(V3(0.4, 4.0, 1.8)), target: o.clone().add(V3(0, 1.4, 0.3)), color: new THREE.Color(IC.pink), power: 40, angle: 0.35, penumbra: 0.7 },
         rimA: { pos: o.clone().add(V3(2.4, 2.4, -0.6)), target: o.clone().add(V3(-0.4, 1.2, 0.8)), color: new THREE.Color(IC.mint), power: 40, angle: 0.5, penumbra: 0.6 },
         rimB: { pos: o.clone().add(V3(-2.0, 1.0, 2.0)), target: o.clone().add(V3(0, 1, 0)), color: 0xffd6ec, power: 10, angle: 0.6, penumbra: 0.6 },
-        fill: 0.25,
+        fill: 0.08,
         fillSky: 0xffe6f0,
         fillGround: 0x6a3048,
       });
@@ -668,15 +694,16 @@ const section: CinemaSection = {
     const doorSet = new THREE.Group();
     doorSet.position.copy(DOOR_AT);
     ctx.group.add(doorSet);
-    const doorRoom = new Showroom(env, ctx.cin.lensUniforms, { floor: '#E9A7C3', wall: '#F3B7CF', wallHi: '#C46A93', mirror: false, halo: '#FFE6F0', z0: -1.2, radius: 2 });
+    const doorRoom = new Showroom(env, ctx.cin.lensUniforms, { floor: '#C9819F', wall: '#B86A8C', wallHi: '#3A1226', mirror: false, halo: '#000000', z0: -1.2, radius: 2 });
+    doorRoom.dust.mat.uniforms.uAmt.value = 0.25;
     doorSet.add(doorRoom.group);
     const door = new FrontDoor(env, { sign: V2.door.sign, sub: V2.door.sub, renderer: ctx.cin.renderer });
     doorSet.add(door.group);
     const stork = new Stork(env);
     doorSet.add(stork.group);
     const pill = new PillPack({ env, days: PROPS.pill.days, title: PROPS.pill.title, renderer: ctx.cin.renderer });
-    pill.group.position.copy(door.hook).add(new THREE.Vector3(0, -0.06, 0.004));
-    pill.group.scale.setScalar(2.6);
+    pill.group.position.copy(door.hook).add(new THREE.Vector3(0.08, -0.12, 0.004));
+    pill.group.scale.setScalar(PILL_SCALE);
     doorSet.add(pill.group);
     await tagReadyP;
     const pillTag = new ShelfTag({ front: V2.tags.pill, paper: 'mint', hang: 'string', stringLen: 0.3, env, fillRow: 1 });
@@ -752,6 +779,8 @@ const section: CinemaSection = {
     W.chili.group.rotation.set(0.0, -0.25 + cd.spin, 0.1, 'YXZ');
     W.chili.group.scale.setScalar(CHILI_SCALE);
     W.chili.pose({ t, heat: smooth(seg(t, T.burn - 0.04, T.burn - 0.04 + FLARE_UP)) * (0.85 + 0.15 * Math.sin(t * 17)) });
+    // the row and its rail stay out of the machine's own shots (A, C)
+    W.row.group.visible = s !== 'A' && s !== 'C';
     // the tags: each swings onto the rail on its word
     W.row.poseTag('tongue', t, T.wanting + PULSE_RUN);
     W.row.poseTag('sugar', t, T.zero);
@@ -779,7 +808,7 @@ const section: CinemaSection = {
     if (s === 'E') cin.grade.flashUnder = 0.08 * hit(t, T.burn, 0.12);
     if (inF) {
       cin.scene.background = new THREE.Color(0x030805);
-      cin.grade.bloom = 0.18;
+      cin.grade.bloom = 0.1;
       cin.grade.saturation = 1.15;
       cin.grade.flashUnder = 0.1 * hit(t, T.turn + 0.06, 0.09);
     }
@@ -816,6 +845,8 @@ const section: CinemaSection = {
     if (s === 'I') {
       const a = smooth(seg(t, shotStart('I') + 0.15, shotStart('I') + 0.45));
       chip(c, P ? 64 : cin.W / 2, top, V2.rail.title, [V2.rail.sub], a, { k: P ? 1.25 : 1.15, color: IC.mint, align: P ? 'left' : undefined });
+      // portrait: the tags are too small to read on a phone, so the ledger repeats them as a list
+      if (P) ledger(c, 64, top + 90, V2.ledger, a);
     }
     if (s === 'C') {
       const a = smooth(seg(t, T.wrong, T.wrong + 0.18));

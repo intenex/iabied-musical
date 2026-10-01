@@ -152,6 +152,17 @@ export const V2 = {
   door: { sign: 'NO DELIVERIES', sub: 'THANK YOU, STORK' },
   /** shot H, from "see?" (69.58): the rail's header (SETUP) and the chip over the row (HUD) */
   rail: { title: 'EVOLUTION’S PRIZES', sub: 'TRAINED FOR → GOT · PREDICTED BY: NOBODY' },
+  /** shot H→I, portrait only, from the cut to "see?" (69.28–70.35): the rail's tags as a list (HUD; the tags are too small on a phone) */
+  ledger: {
+    head: ['TRAINED FOR', 'GOT'] as [string, string],
+    rows: [
+      ['ENERGY', 'TASTEBUDS → WANT'],
+      ['ENERGY', 'FAKE SUGAR (0 CAL)'],
+      ['ENERGY', 'PAIN, ON PURPOSE'],
+      ['GENES', 'PREDATOR BAIT'],
+      ['BABIES', 'THE PILL'],
+    ] as [string, string][],
+  },
 };
 
 // ============================================================== PRE · Read the label (builder C)

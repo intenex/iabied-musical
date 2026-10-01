@@ -148,3 +148,31 @@ export function tagLine(c: CanvasRenderingContext2D, x: number, y: number, lx: n
   }
   c.restore();
 }
+
+/** a TRAINED FOR → GOT ledger: rows of [trained, got] in mono, an arrow between (portrait shot I) */
+export function ledger(c: CanvasRenderingContext2D, x: number, y: number, L: { head: [string, string]; rows: [string, string][] }, a: number, k = 1.25) {
+  if (a <= 0.01) return;
+  c.save();
+  c.globalAlpha = a;
+  const rh = 30 * k;
+  const w0 = 210 * k;
+  const w1 = 360 * k;
+  c.fillStyle = 'rgba(26,8,20,0.62)';
+  c.fillRect(x - 14 * k, y - 26 * k, w0 + w1 + 70 * k, rh * (L.rows.length + 1) + 22 * k);
+  mono(c, Math.round(12 * k), 500);
+  c.fillStyle = 'rgba(255,243,226,0.6)';
+  c.fillText(L.head[0], x, y);
+  c.fillText(L.head[1], x + w0 + 34 * k, y);
+  L.rows.forEach(([tr, got], i) => {
+    const yy = y + rh * (i + 1);
+    mono(c, Math.round(14 * k), 500);
+    c.fillStyle = 'rgba(255,243,226,0.92)';
+    c.fillText(tr, x, yy);
+    c.fillStyle = IC.mint;
+    c.fillText('→', x + w0 - 6 * k, yy);
+    mono(c, Math.round(14 * k), 600);
+    c.fillStyle = '#FFFFFF';
+    c.fillText(got, x + w0 + 34 * k, yy);
+  });
+  c.restore();
+}

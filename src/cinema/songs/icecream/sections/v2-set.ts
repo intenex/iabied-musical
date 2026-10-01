@@ -42,8 +42,8 @@ export class Showroom {
     const pos: number[] = [];
     const col: number[] = [];
     const idx: number[] = [];
-    const cLo = new THREE.Color(o.wall ?? '#8A2F5E');
-    const cHi = new THREE.Color(o.wallHi ?? '#2A0E24');
+    const cLo = new THREE.Color(o.wall ?? '#5E1D40');
+    const cHi = new THREE.Color(o.wallHi ?? '#12050D');
     for (let j = 0; j < pts.length; j++) {
       for (let i = 0; i <= nx; i++) {
         pos.push(-w / 2 + (i / nx) * w, pts[j].y, pts[j].x);
@@ -112,11 +112,11 @@ export class Showroom {
     this.dust = new Dust(lens, 260, V(14, 6, 6), new THREE.Color(1.0, 0.55, 0.78));
     this.dust.points.position.set(0, 2.6, z0 - 1.5);
     this.dust.mat.uniforms.uScale.value = 1.6;
-    this.dust.mat.uniforms.uAmt.value = 0.9;
+    this.dust.mat.uniforms.uAmt.value = 0.45;
     this.dust2 = new Dust(lens, 120, V(6, 3, 3), new THREE.Color(1.0, 0.95, 0.9));
     this.dust2.points.position.set(0, 1.2, 2.2);
     this.dust2.mat.uniforms.uScale.value = 0.9;
-    this.dust2.mat.uniforms.uAmt.value = 0.5;
+    this.dust2.mat.uniforms.uAmt.value = 0.25;
     this.group.add(this.dust.points, this.dust2.points);
   }
   update(t: number) {

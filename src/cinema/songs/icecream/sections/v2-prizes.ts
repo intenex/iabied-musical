@@ -65,14 +65,17 @@ export class PrizeRow {
     bar.position.set((x0 + x1) / 2, RAIL_Y, RAIL_Z);
     bar.castShadow = true;
     this.rail.add(bar);
-    for (const x of [x0, x1]) {
+    for (const x of [-0.32, 0.32]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.012, RAIL_Y, 16), cm);
       post.position.set(x, RAIL_Y / 2, RAIL_Z);
-      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 10), cm);
-      cap.position.set(x, RAIL_Y, RAIL_Z);
       const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.012, 32), cm);
       foot.position.set(x, 0.006, RAIL_Z);
-      this.rail.add(post, cap, foot);
+      this.rail.add(post, foot);
+    }
+    for (const x of [x0, x1]) {
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 10), cm);
+      cap.position.set(x, RAIL_Y, RAIL_Z);
+      this.rail.add(cap);
     }
     this.group.add(this.rail);
     this.ready = tagReady().then(() => {

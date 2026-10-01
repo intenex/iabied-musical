@@ -65,8 +65,16 @@ export class Stork {
       sh.absarc(0, L - w / 2, w / 2, Math.PI, 0, true);
       sh.lineTo(w / 2, 0);
       sh.lineTo(-w / 2, 0);
-      const g = new THREE.ShapeGeometry(sh, 6);
-      // lay it in the wing plane (x = chord, z = span): the feather points +x (backward), slightly cupped
+      const g = new THREE.ExtrudeGeometry(sh, { depth: 0.0015, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0016, bevelSegments: 2, curveSegments: 6 });
+      // a slight cup across the vane and a droop toward the tip
+      const pa = g.getAttribute('position');
+      for (let i = 0; i < pa.count; i++) {
+        const x = pa.getX(i);
+        const y = pa.getY(i);
+        pa.setZ(i, pa.getZ(i) - 0.6 * x * x - 0.03 * (y / L) * (y / L) * L);
+      }
+      g.computeVertexNormals();
+      // lay it in the wing plane (x = chord, z = span): the feather points +x (backward)
       g.rotateX(-Math.PI / 2);
       g.rotateY(-Math.PI / 2);
       return g;
@@ -97,9 +105,12 @@ export class Stork {
         const cov = new THREE.Mesh(feather(0.05, 0.12), fw);
         cov.position.set(-0.03, 0.002, z + side * 0.01);
         root.add(cov);
-        const cov2 = new THREE.Mesh(feather(0.04, 0.07), fw);
-        cov2.position.set(-0.035, 0.006, z);
+        const cov2 = new THREE.Mesh(feather(0.04, 0.08), fw);
+        cov2.position.set(-0.04, 0.006, z - side * 0.008);
         root.add(cov2);
+        const cov3 = new THREE.Mesh(feather(0.034, 0.05), fw);
+        cov3.position.set(-0.045, 0.009, z + side * 0.006);
+        root.add(cov3);
       }
       // outer wing: white coverts, then 8 black primaries splayed at the tip
       for (let k = 0; k < 5; k++) {
@@ -140,24 +151,27 @@ export class Stork {
     this.ready = (async () => {
       const S = new Sculpt();
       // body (a long egg), the neck stretched forward (storks fly with the neck extended), the head
-      S.add(ellipsoid([0, 0, 0], [0.2, 0.085, 0.085]), 0, 0.03);
-      S.add(chain([[-0.16, 0.03, 0], [-0.26, 0.05, 0], [-0.36, 0.06, 0], [-0.43, 0.065, 0]], [0.045, 0.032, 0.026, 0.026], 0.02), 0, 0.03);
-      S.add(ellipsoid([-0.46, 0.07, 0], [0.04, 0.032, 0.03]), 0, 0.02);
+      S.add(ellipsoid([0, 0, 0], [0.22, 0.11, 0.105]), 0, 0.03);
+      S.add(ellipsoid([-0.13, -0.015, 0], [0.11, 0.1, 0.095]), 0, 0.05);
+      S.add(chain([[-0.18, 0.03, 0], [-0.27, 0.05, 0], [-0.36, 0.06, 0], [-0.43, 0.066, 0]], [0.058, 0.04, 0.032, 0.03], 0.02), 0, 0.035);
+      S.add(ellipsoid([-0.46, 0.072, 0], [0.045, 0.036, 0.034]), 0, 0.02);
+      // the shaggy lower neck feathers (storks have a loose ruff)
+      for (let k = 0; k < 5; k++) S.add(ellipsoid([-0.21 - k * 0.016, 0.005 - 0.004 * k, (k % 2 ? 1 : -1) * 0.006], [0.026, 0.036, 0.026]), 0, 0.03);
       // the tail (short, white) and the black wing roots are separate meshes
       S.add(ellipsoid([0.2, 0.0, 0], [0.07, 0.02, 0.05]), 0, 0.03);
-      S.noise((x, y, z) => 0.0012 * (vnoise3(x * 90, y * 90, z * 90) - 0.5), 0.0012);
-      S.bounds([-0.52, -0.1, -0.12], [0.3, 0.12, 0.12]);
+      S.noise((x, y, z) => 0.002 * (vnoise3(x * 120, y * 60, z * 120) - 0.5), 0.002);
+      S.bounds([-0.54, -0.14, -0.14], [0.32, 0.14, 0.14]);
       const bodyM = new THREE.Mesh(meshSculpt(S, 0.006, 1, { aoScale: 0.012 }).geometry, white);
       bodyM.castShadow = true;
       this.body.add(bodyM);
       // the long bill (orange-red, pointed) and the legs trailing behind (orange-red)
       const B = new Sculpt();
-      B.add(cone([-0.48, 0.07, 0], [-0.68, 0.045, 0], 0.016, 0.002), 0, 0.004);
-      B.bounds([-0.7, 0.03, -0.03], [-0.46, 0.1, 0.03]);
+      B.add(cone([-0.485, 0.07, 0], [-0.72, 0.04, 0], 0.02, 0.0025), 0, 0.004);
+      B.bounds([-0.74, 0.02, -0.035], [-0.46, 0.1, 0.035]);
       const bill = new THREE.Mesh(meshSculpt(B, 0.0025, 1, { aoScale: 0.004 }).geometry, orange);
       this.body.add(bill);
       for (const s of [-1, 1]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.38, 10), orange);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.007, 0.4, 10), orange);
         leg.rotation.z = Math.PI / 2 - 0.12;
         leg.position.set(0.36, -0.04, s * 0.025);
         this.body.add(leg);
@@ -169,7 +183,7 @@ export class Stork {
         this.body.add(eye);
       }
       // the bundle hangs from the bill's tip
-      this.bundle.position.set(-0.6, 0.03, 0);
+      this.bundle.position.set(-0.64, 0.03, 0);
       applyStudioEnv(this.group, env, 0.6);
     })();
   }
@@ -183,14 +197,15 @@ export class Stork {
       const f = Math.sin(p.flap);
       const fo = Math.sin(p.flap - 0.7);
       const amp = p.amp ?? 0.55;
-      w.root.rotation.set(w.side * (amp * f * sp - (1 - sp) * 1.2 - sh * 0.5), 0, 0);
-      w.mid.rotation.set(w.side * (amp * 0.6 * fo * sp + sh * 0.5), 0, 0);
+      w.root.rotation.set(w.side * (amp * f * sp - (1 - sp) * 1.2 - sh * 0.28), 0, 0);
+      w.mid.rotation.set(w.side * (amp * 0.6 * fo * sp + sh * 0.2), 0, 0);
       w.root.scale.set(1, 1, 0.45 + 0.55 * sp);
     }
     this.bundle.visible = p.bundle ?? true;
     this.bundle.rotation.z = 0.2 * Math.sin((p.t ?? 0) * 3.1);
-    this.body.rotation.x = 0.06 * Math.sin(p.flap) * sp;
-    this.body.position.y = -0.02 * Math.sin(p.flap) * sp;
+    this.body.rotation.x = 0.06 * Math.sin(p.flap) * sp + 0.18 * sh;
+    this.body.rotation.z = -0.08 * sh;
+    this.body.position.y = -0.02 * Math.sin(p.flap) * sp + 0.04 * sh;
   }
 }
 

@@ -125,24 +125,24 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     // the packet and the card; push in on the fine print for "sweet … for"; pull back and left for the pour
     const pin = easeInOutCubic(seg(t, T.sweet - 0.35, T.sweet + 0.15));
     const out = easeInOutCubic(seg(t, T.care1We - 0.15, T.care - 0.05));
-    const p0 = P ? V3(0.03, 0.13, 0.62) : V3(0.03, 0.11, 0.46);
+    const p0 = P ? V3(0.045, 0.11, 0.52) : V3(0.03, 0.11, 0.46);
     const p1 = P ? V3(-0.03, 0.075, 0.3) : V3(-0.03, 0.065, 0.23);
-    const p2 = P ? V3(-0.04, 0.16, 0.64) : V3(-0.03, 0.14, 0.5);
+    const p2 = P ? V3(-0.02, 0.15, 0.62) : V3(-0.03, 0.14, 0.5);
     pos = p0.clone().lerp(p1, pin).lerp(p2, out);
     pos.x += 0.01 * Math.sin(u * 2.0);
-    const t0 = V3(0.03, 0.065, -0.01);
+    const t0 = P ? V3(0.04, 0.075, -0.01) : V3(0.03, 0.065, -0.01);
     const t1 = P_PACKET.clone().add(V3(0, 0.033, 0));
     const t2 = P ? V3(-0.05, 0.11, -0.03) : V3(-0.04, 0.105, -0.03);
     tgt = t0.clone().lerp(t1, pin).lerp(t2, out);
-    fov = fovFor(ctx, lerp(30, 32, out), 0.62);
+    fov = fovFor(ctx, lerp(30, 32, out), P ? 0.5 : 0.62);
     ap = lerp(0.0016, 0.0012, pin);
     focus = pos.distanceTo(out > 0.5 ? V3(-0.05, 0.08, -0.03) : P_PACKET.clone().add(V3(0, 0.03, 0)));
   } else {
     // the two cones: a slow push in; the heart pops above them on "love"; the card at the right
     const e = easeInOutCubic(u);
-    pos = P ? V3(lerp(0.03, 0.02, e), lerp(0.16, 0.15, e), lerp(0.66, 0.56, e)) : V3(lerp(0.03, 0.02, e), lerp(0.14, 0.13, e), lerp(0.5, 0.43, e));
-    tgt = P ? V3(0.01, 0.13, -0.02) : V3(0.015, 0.115, -0.02);
-    fov = fovFor(ctx, 30, 0.62);
+    pos = P ? V3(lerp(0.03, 0.02, e), lerp(0.15, 0.14, e), lerp(0.62, 0.54, e)) : V3(lerp(0.03, 0.02, e), lerp(0.14, 0.13, e), lerp(0.5, 0.43, e));
+    tgt = P ? V3(0.01, 0.135, -0.02) : V3(0.015, 0.115, -0.02);
+    fov = fovFor(ctx, 30, P ? 0.56 : 0.62);
     ap = 0.0013;
     focus = pos.distanceTo(P_CONES.clone().add(V3(0, 0.12, 0)));
   }

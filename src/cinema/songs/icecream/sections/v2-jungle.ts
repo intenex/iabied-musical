@@ -29,8 +29,8 @@ export const JUNGLE = {
   /** the tiger's eyes in the grass (centre between the eyes) */
   EYES: V(1.75, 0.5, 0.95),
   /** the pounce: from the grass toward the peacock (the body passes the lens' line) */
-  LEAP_FROM: V(2.2, 0.55, 3.3),
-  LEAP_TO: V(-1.3, 0.8, 1.1),
+  LEAP_FROM: V(2.1, 0.45, 3.5),
+  LEAP_TO: V(-1.7, 0.6, 3.0),
 };
 
 // ---------------------------------------------------------------- grass
@@ -113,8 +113,8 @@ float tvn(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
 vec3 tigerFur(vec3 p, float stripeAxis, float white){
   // stripes: wavy dark bands across the body (or across the face), broken by noise
   float w = p.x*stripeAxis + p.z*(1.0 - stripeAxis);
-  float s = sin(w*58.0 + tvn(p*9.0)*5.0 + p.y*14.0);
-  float stripe = smoothstep(0.45, 0.75, s) * smoothstep(0.15, 0.5, tvn(p*5.0 + 3.1));
+  float s = sin(w*44.0 + tvn(p*7.0)*3.5 + p.y*10.0);
+  float stripe = smoothstep(0.15, 0.4, s) * smoothstep(0.05, 0.3, tvn(p*4.0 + 3.1));
   vec3 orange = mix(vec3(0.75, 0.26, 0.03), vec3(0.95, 0.5, 0.12), tvn(p*20.0));
   vec3 col = mix(orange, vec3(0.92, 0.88, 0.80), white);
   col = mix(col, vec3(0.02, 0.015, 0.01), stripe * (1.0 - white*0.7));
@@ -136,20 +136,21 @@ vec3 tigerFace(vec3 p){
   float cheek = smoothstep(0.08, 0.13, ax) * smoothstep(0.035, -0.03, p.y);
   float white = clamp(brow + muzzle + cheek*0.85, 0.0, 1.0);
   col = mix(col, vec3(0.82, 0.78, 0.7), white);
-  // forehead: vertical wavy stripes; sides: bands sweeping back; black rims around the eyes
-  float fh = smoothstep(0.05, 0.075, p.y) * (1.0 - smoothstep(0.1, 0.13, ax));
-  float fs = smoothstep(0.5, 0.85, sin(p.x*190.0 + sin(p.y*70.0)*1.6)) * smoothstep(0.004, 0.02, ax);
-  float cs = smoothstep(0.45, 0.8, sin(p.y*150.0 - ax*60.0 + tvn(p*14.0)*2.5)) * smoothstep(0.085, 0.1, ax);
-  float rim = 1.0 - smoothstep(0.0, 0.006, abs(length(q - vec3(0.06, 0.035, 0.132)) - 0.027));
+  // bold black stripes (the tiger's signature, glimpsed in the slit of sun): wavy vertical bars over the
+  // brow and the bridge, sweeping bars across the cheeks, black rims round the eyes, the tear lines
+  float fs = smoothstep(0.1, 0.4, sin(p.x*150.0 + sin(p.y*55.0)*1.8 + 1.2)) * smoothstep(0.035, 0.05, p.y) * (1.0 - smoothstep(0.1, 0.13, ax));
+  float bridge = smoothstep(0.2, 0.5, sin(p.y*170.0 + ax*40.0)) * (1.0 - smoothstep(0.02, 0.03, ax)) * smoothstep(-0.01, 0.01, p.y) * (1.0 - smoothstep(0.04, 0.05, p.y));
+  float cs = smoothstep(0.1, 0.45, sin(p.y*120.0 - ax*55.0 + tvn(p*14.0)*2.0)) * smoothstep(0.085, 0.1, ax);
+  float rim = 1.0 - smoothstep(0.0, 0.007, abs(length(q - vec3(0.058, 0.036, 0.14)) - 0.03));
   float tear = (1.0 - smoothstep(0.0, 0.006, abs(ax - 0.05 + (p.y - 0.01)*0.4))) * smoothstep(0.03, 0.0, p.y) * smoothstep(-0.03, 0.0, p.y) * step(0.12, p.z);
-  float stripe = max(max(fs*fh, cs*(1.0 - muzzle)), max(rim, tear));
-  col = mix(col, vec3(0.02, 0.015, 0.01), stripe);
+  float stripe = max(max(fs, bridge), max(cs*(1.0 - muzzle), max(rim, tear)));
+  col = mix(col, vec3(0.015, 0.01, 0.008), stripe);
   // the nose: a pink-brown pad
   float nose = 1.0 - smoothstep(0.0, 0.006, length((p - vec3(0.0, -0.035, 0.182))*vec3(1.0, 1.5, 1.0)) - 0.017);
   col = mix(col, vec3(0.5, 0.25, 0.22), nose);
   // a slit of sun across the eye band (brow to cheekbone); the rest of the face falls into shade
   float band = smoothstep(-0.005, 0.02, p.y) * (1.0 - smoothstep(0.06, 0.09, p.y));
-  return col * (0.7 + 0.5*tvn(p*vec3(420.0, 140.0, 420.0))) * mix(0.12, 1.0, band);
+  return col * (0.7 + 0.5*tvn(p*vec3(420.0, 140.0, 420.0))) * mix(0.04, 0.6, band);
 }
 `;
 
@@ -462,11 +463,11 @@ export class Jungle {
     const a = JUNGLE.LEAP_FROM;
     const b = JUNGLE.LEAP_TO;
     const p = a.clone().lerp(b, u);
-    p.y += Math.sin(u * Math.PI) * 0.45;
+    p.y += Math.sin(u * Math.PI) * 0.25;
     g.position.copy(p);
     const d = b.clone().sub(a);
     g.rotation.set(0, Math.atan2(d.z, -d.x), -0.25 + 0.5 * u);
-    g.scale.setScalar(0.85);
+    g.scale.setScalar(0.9);
   }
 }
 
