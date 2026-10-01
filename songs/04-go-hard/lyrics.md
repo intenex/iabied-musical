@@ -394,3 +394,14 @@ Suno gave the professor the rapper's voice because both were male and the Vocal 
 - **The Style of Music** says outright that the intro and outro are a completely different, female, spoken voice.
 - **The log reader** is tagged `Robotic Vocal`.
 - **There's a fallback** for stubborn takes: Replace Section, or splicing the spoken lines in.
+
+## Take 1 (2026-09-30)
+- **File and arrangement:** `audio/take1.m4a`, sung from **Alt B** (the 1960s spy-thriller arrangement), at 84.5 BPM half-time, 3:31.
+- **Structure:**
+
+  | intro | ch1 | v1 | ch2 | v2 | break | v3 | bridge | ch3 | outro |
+  |---|---|---|---|---|---|---|---|---|---|
+  | 6 | 8 | 8 | 7 | 10 | 5 | 8 | 7 | 8 | 9 |
+
+- **Professor:** her lines come through in a distinct female voice.
+- **Timing:** `timing.json` has all 500 words located from the audio, with weak words pinned in `anchors.json`.
