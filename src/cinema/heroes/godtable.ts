@@ -97,6 +97,10 @@ import { buildMaskGeometry, MASK_DEFS, type MaskDef } from '../songs/andyet/sect
  *                       as uniforms + a GLSL chunk: `${RIG_GLSL}` then
  *                       `vec3 dif, spec; rigShade(worldPos, normal, viewDir, shininess, dif, spec);`
  *                       and `rigFog(col, worldPos)`. Spread RIG into your uniforms ({ ...RIG }).
+ *   gt.keyAt(p)         { dir, col, rimDir, rimCol, amb } at world point p after update(): the
+ *                       dominant rig light there (unit direction toward it and its colour at p),
+ *                       the moon's direction/colour as a rim, and the ambient. For materials that
+ *                       take one key + one rim (e.g. CARDS_LIGHT.set({ keyDir, keyCol, rimDir })).
  *   gt.std              a group of real THREE.PointLights mirroring the candles, so
  *                       MeshStandardMaterial / MeshPhysicalMaterial objects are lit too
  *
@@ -1686,6 +1690,47 @@ export class GodTable {
     this.beam.rotation.z = -0.04;
     this.beam.renderOrder = 3;
     this.root.add(this.beam);
+  }
+
+  /** the dominant rig light at world point p (after update): direction toward it and its colour there */
+  keyAt(p: THREE.Vector3Like) {
+    const LP = RIG.uLP.value;
+    const LC = RIG.uLC.value;
+    const LR = RIG.uLR.value;
+    let best = -1;
+    let bestI = 0;
+    const col = new THREE.Vector3();
+    const dir = new THREE.Vector3(0, 1, 0);
+    for (let k = 0; k < LP.length; k++) {
+      const c = LC[k];
+      const s = c.x + c.y + c.z;
+      if (s <= 0) continue;
+      const dx = LP[k].x - p.x;
+      const dy = LP[k].y - p.y;
+      const dz = LP[k].z - p.z;
+      const r2 = dx * dx + dy * dy + dz * dz;
+      const att = 1 / (1 + r2 / (LR[k] * LR[k]));
+      col.addScaledVector(c, att);
+      if (s * att > bestI) {
+        bestI = s * att;
+        best = k;
+      }
+    }
+    if (best >= 0) dir.copy(LP[best]).sub(p as THREE.Vector3).normalize();
+    // the board's glow counts as a light from the centre of the table, below
+    const bg = RIG.uBoardGlow.value;
+    const bd = new THREE.Vector3(-p.x, Math.min(-0.02, -p.y), -p.z);
+    const br2 = bd.lengthSq();
+    const bAtt = 1 / (1 + br2 / (GT.boardR * GT.boardR * 1.4));
+    if ((bg.x + bg.y + bg.z) * bAtt > bestI) dir.copy(bd.normalize());
+    col.addScaledVector(bg, bAtt);
+    return {
+      dir,
+      col: new THREE.Color(col.x, col.y, col.z),
+      rimDir: RIG.uMoonDir.value.clone(),
+      rimCol: new THREE.Color().setRGB(RIG.uMoonCol.value.x, RIG.uMoonCol.value.y, RIG.uMoonCol.value.z),
+      amb: new THREE.Color().setRGB(RIG.uAmb.value.x, RIG.uAmb.value.y, RIG.uAmb.value.z),
+    };
   }
 
   /** the current pose of a mask (after update) */
