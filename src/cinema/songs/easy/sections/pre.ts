@@ -1,23 +1,1113 @@
-import type { CinemaSection } from '../../../song.ts';
-import { Atmosphere } from '../../../atmosphere.ts';
-import { HUD, mono } from '../../../hud.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import {
+  buildWatershed,
+  terrainMaterial,
+  terrainMesh,
+  ribbonGeometry,
+  ribbonMaterial,
+  seaMaterial,
+  seaMesh,
+  WsSky,
+  fogUniforms,
+  SEA_C,
+  hash1,
+  type Watershed,
+  type FogU,
+  type Polyline,
+} from '../../../heroes/terrain.ts';
+import { text3d, whenSynced, type Text3D } from '../../../kit/text3d.ts';
+import { verdict } from '../../../kit/verdict.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { Dust } from '../../../dust.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
+import { FoldPaper, paperTexture } from './pre-map.ts';
 
-/** STUB (pre): replaced by its builder. See docs/storyboard-01.md. */
-const atmo = new Atmosphere();
+/**
+ * PRE-CHORUS: THE WATERSHED (pre1 by day, pre2 the same land by night).
+ *
+ * Book (Intro): "we can't calculate which exact path gets taken, but we know
+ * where almost all paths lead." One engraved range, thousands of rivulets
+ * that all run downhill into one sea.
+ *  - "I can't see the path": low on a ridge inside a cloud; one drop strikes
+ *    the divide and splits; its streams vanish into the fog.  HARD CALL.
+ *  - "But I know where the paths all go": crane up out of the cloud; the
+ *    whole range, every rivulet threading to the sea, which flares.  EASY CALL.
+ *  - "You don't need a map": a folded route map tumbles past and is gone.
+ *  - "When every road runs downhill, you know": dive down a river into the
+ *    sea's light; whiteout into the chorus.
+ * pre2: the routes are labelled (SCALING, OPEN WEIGHTS, ...) and the sea is
+ * SUPERINTELLIGENCE; the map is an AI ROADMAP. The streams move by gradient
+ * descent, which is also how these minds are grown (Ch. 2).
+ */
 
+const ROUTES = ['SCALING', 'NEW ARCHITECTURE', 'OPEN WEIGHTS', 'NATIONAL PROJECT', 'STARTUP IN A GARAGE', 'AI BUILDS AI'];
+
+// ---------------------------------------------------------------- timing (aligned words, matched by text)
+interface Times {
+  D0: number;
+  end: number;
+  l1: number[];
+  l2: number[];
+  l3: number[];
+  l4: number[];
+  path: number;
+  go: number;
+  map: number;
+  downhill: number;
+  know: number;
+  /** cut points */
+  cCrane: number;
+  cMap: number;
+  cDive: number;
+}
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
+
+function timesFor(ctx: SectionCtx): Times {
+  const c = ctx.clock;
+  const sec = c.sec(ctx.id);
+  const D0 = c.T(sec.bar);
+  const bar = (k: number) => c.T(sec.bar + k);
+  const L = c.linesIn(ctx.id);
+  const ws = (p: string, fb: number[]) => {
+    const l = L.find((x) => norm(x.text).startsWith(p));
+    return l && l.words.length ? l.words.map((w) => w.t0) : fb;
+  };
+  const l1 = ws('icantsee', [-0.12, 0.0, 0.2, 0.25, 0.33].map(bar));
+  const l2 = ws('butiknow', [1.28, 1.36, 1.43, 1.5, 1.57, 1.62, 1.72, 1.8].map(bar));
+  const l3 = ws('youdontneed', [2.15, 2.35, 2.6, 2.66, 2.7].map(bar));
+  const l4 = ws('wheneveryroad', [3.23, 3.3, 3.37, 3.47, 3.55, 3.85, 3.92].map(bar));
+  const next = c.score.sections[c.score.sections.indexOf(sec) + 1];
+  const nl = next ? c.linesIn(next.id)[0] : undefined;
+  const end = nl && nl.t0 < bar(sec.bars) ? nl.t0 - 0.12 : bar(sec.bars);
+  return {
+    D0,
+    end,
+    l1,
+    l2,
+    l3,
+    l4,
+    path: l1[l1.length - 1],
+    go: l2[l2.length - 1],
+    map: l3[l3.length - 1],
+    downhill: l4[4] ?? l4[l4.length - 3],
+    know: l4[l4.length - 1],
+    cCrane: l2[0] - 0.04,
+    cMap: l3[0] - 0.06,
+    cDive: l4[0] - 0.06,
+  };
+}
+
+type Shot = 'ridge' | 'crane' | 'map' | 'dive';
+const shotAt = (T: Times, t: number): Shot => (t < T.cCrane ? 'ridge' : t < T.cMap ? 'crane' : t < T.cDive ? 'map' : 'dive');
+
+// ---------------------------------------------------------------- the world (one per ctx)
+interface Drop {
+  P: THREE.Vector3;
+  crest: THREE.Vector2;
+  drop: THREE.Mesh;
+  dropMat: THREE.ShaderMaterial;
+  crown: THREE.InstancedMesh;
+  crownMat: THREE.MeshBasicMaterial;
+  ring: THREE.Mesh;
+  ringMat: THREE.ShaderMaterial;
+  halo: THREE.Mesh;
+  haloMat: THREE.ShaderMaterial;
+  split: THREE.Mesh;
+  splitMat: THREE.ShaderMaterial;
+  paths: THREE.Vector2[][];
+  heads: { p: THREE.Vector2[]; s: number[] }[];
+}
+
+interface Route {
+  name: string;
+  p: THREE.Vector2[];
+  s: number[];
+  len: number;
+}
+
+interface World {
+  night: boolean;
+  ws: Watershed;
+  root: THREE.Group;
+  fog: FogU;
+  sky: WsSky;
+  terrain: THREE.Mesh;
+  patch: THREE.Mesh;
+  tmats: THREE.ShaderMaterial[];
+  rivers: THREE.Mesh;
+  rivulets: THREE.Mesh;
+  sea: THREE.Mesh;
+  drop: Drop;
+  paper: FoldPaper;
+  dive: { p: THREE.Vector2[]; s: number[]; mouthS: number };
+  routes: Route[];
+  routeMesh: THREE.Mesh | null;
+  basinLabel: Text3D | null;
+  basinSub: Text3D | null;
+  dust: Dust;
+}
+const worlds = new Map<string, World>();
+const times = new Map<string, Times>();
+
+function haloMaterial(color = new THREE.Color(0.35, 0.6, 1.3)) {
+  return new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: color }, uAmt: { value: 1 }, uStreak: { value: 0.4 } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(0.0,0.0,0.0,1.0); mv.xy += position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: /* glsl */ `uniform vec3 uColor; uniform float uAmt, uStreak; varying vec2 vUv;
+      void main(){ vec2 q = (vUv - 0.5) * 2.0; float r = length(q);
+        float g = exp(-r * r * 60.0) * 0.5 + exp(-r * 90.0) * 3.0 + exp(-r * r * 9.0) * 0.06;
+        float st = exp(-abs(q.y) * 220.0) * exp(-abs(q.x) * 2.5) * uStreak;
+        gl_FragColor = vec4(uColor * (g + st) * uAmt * (1.0 - smoothstep(0.85, 1.0, max(r, abs(q.x)))), 1.0); }`,
+    transparent: true,
+    depthWrite: false,
+    depthTest: false,
+    blending: THREE.AdditiveBlending,
+  });
+}
+
+function crestDir(ws: Watershed, P: THREE.Vector2) {
+  let best = -1e9;
+  let a0 = 0;
+  for (let k = 0; k < 48; k++) {
+    const a = (k / 48) * Math.PI * 2;
+    const h = ws.height(P.x + Math.cos(a) * 1.8, P.y + Math.sin(a) * 1.8) + ws.height(P.x + Math.cos(a) * 3.2, P.y + Math.sin(a) * 3.2);
+    if (h > best) {
+      best = h;
+      a0 = a;
+    }
+  }
+  const d = new THREE.Vector2(Math.cos(a0), Math.sin(a0));
+  // face the sea
+  if (d.dot(new THREE.Vector2(SEA_C.x - P.x, SEA_C.z - P.y)) < 0) d.multiplyScalar(-1);
+  return d;
+}
+
+function polyFrom(pts: THREE.Vector2[], id: number, width = 1, bright = 1): Polyline {
+  const n = pts.length;
+  const p = new Float32Array(n * 2);
+  const fd = new Float32Array(n);
+  const w = new Float32Array(n);
+  const b = new Float32Array(n);
+  let s = 0;
+  const cum: number[] = [0];
+  for (let q = 1; q < n; q++) {
+    s += pts[q].distanceTo(pts[q - 1]);
+    cum.push(s);
+  }
+  for (let q = 0; q < n; q++) {
+    p[q * 2] = pts[q].x;
+    p[q * 2 + 1] = pts[q].y;
+    fd[q] = s - cum[q];
+    w[q] = width * (0.4 + 0.6 * Math.min(1, cum[q] / 0.6));
+    b[q] = bright;
+  }
+  return { p, fd, w, b, id };
+}
+
+async function build(ctx: SectionCtx): Promise<World> {
+  const night = ctx.id === 'pre2';
+  const ws = await buildWatershed();
+  const root = new THREE.Group();
+  const fog = fogUniforms();
+  const sky = new WsSky(fog);
+  root.add(sky.mesh);
+  const tmat = terrainMaterial(ws, fog);
+  const terrain = terrainMesh(tmat, 180, 760);
+  root.add(terrain);
+
+  // ---- the drop: on a divide south of the sea
+  const P2 = night ? ws.bestDivide(8, 50, -12, 32, 30, 12) : ws.bestDivide(-30, 30, 18, 50, 0, 32);
+  const P = new THREE.Vector3(P2.x, ws.height(P2.x, P2.y), P2.y);
+  const crest = crestDir(ws, P2).clone();
+  const pmat = terrainMaterial(ws, fog);
+  const patch = terrainMesh(pmat, 26, 520, { x: P.x, z: P.z });
+  root.add(patch);
+  const sea = seaMesh(seaMaterial(ws, fog));
+  root.add(sea);
+  const rivers = new THREE.Mesh(ribbonGeometry(ws.rivers), ribbonMaterial(ws, fog));
+  rivers.frustumCulled = false;
+  const rivulets = new THREE.Mesh(ribbonGeometry(ws.rivulets), ribbonMaterial(ws, fog));
+  rivulets.frustumCulled = false;
+  root.add(rivers, rivulets);
+
+  const dropMat = new THREE.ShaderMaterial({
+    uniforms: { uI: { value: 1 } },
+    vertexShader: /* glsl */ `varying vec3 vN; varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `uniform float uI; varying vec3 vN; varying vec3 vW;
+      void main(){ vec3 n = normalize(vN); vec3 v = normalize(cameraPosition - vW);
+        float fres = pow(1.0 - abs(dot(n, v)), 2.2);
+        vec3 col = vec3(0.45, 0.7, 1.0) * (0.25 + 3.0 * fres) * uI;
+        col += vec3(1.0) * pow(max(dot(reflect(-v, n), normalize(vec3(-0.6, 0.7, 0.4))), 0.0), 30.0) * 6.0 * uI;
+        gl_FragColor = vec4(col, 1.0); }`,
+  });
+  const drop = new THREE.Mesh(new THREE.SphereGeometry(0.03, 24, 16), dropMat);
+  const crownMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 0.85, 1.4).multiplyScalar(5) });
+  const crown = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), crownMat, 26);
+  crown.frustumCulled = false;
+  const ringMat = new THREE.ShaderMaterial({
+    uniforms: { uAmt: { value: 0 }, uColor: { value: new THREE.Color(0.4, 0.7, 1.4) } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `uniform float uAmt; uniform vec3 uColor; varying vec2 vUv;
+      void main(){ float r = length(vUv - 0.5) * 2.0; float ring = exp(-pow((r - 0.86) / 0.06, 2.0)) + 0.25 * exp(-pow((r - 0.6) / 0.05, 2.0));
+        gl_FragColor = vec4(uColor * ring * uAmt * (1.0 - smoothstep(0.95, 1.0, r)), 1.0); }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
+  const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), ringMat);
+  const haloMat = haloMaterial();
+  const halo = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), haloMat);
+  // the split: streams leave the impact in every direction; keep an even number down each flank
+  const nSplit = night ? 6 : 10;
+  const perp = new THREE.Vector2(-crest.y, crest.x);
+  const cand: { pts: THREE.Vector2[]; basin: number; len: number }[] = [];
+  for (let k = 0; k < 40; k++) {
+    const a = (k / 40) * Math.PI * 2 + 0.03;
+    const dir = new THREE.Vector2(Math.cos(a), Math.sin(a));
+    const start = P2.clone().addScaledVector(dir, 0.06);
+    const pts = [P2.clone(), ...ws.trace(start.x, start.y, 0.035, 14, 0.25)];
+    const e = pts[pts.length - 1];
+    let len = 0;
+    for (let q = 1; q < pts.length; q++) len += pts[q].distanceTo(pts[q - 1]);
+    cand.push({ pts, basin: ws.basinOf(e.x, e.y), len });
+  }
+  // the two drainage basins this divide separates: half the streams go to each
+  const counts = new Map<number, number>();
+  for (const c of cand) if (c.len > 1.2) counts.set(c.basin, (counts.get(c.basin) ?? 0) + 1);
+  const basins = [...counts.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0]).slice(0, 2);
+  const paths: THREE.Vector2[][] = [];
+  for (let i = 0; i < nSplit; i++) {
+    const b = basins[i % basins.length];
+    const c = cand.filter((x) => x.basin === b && x.len > 1.2);
+    const j = Math.floor(i / basins.length);
+    const want = Math.ceil(nSplit / basins.length);
+    if (c.length) paths.push(c[Math.floor(((j + 0.5) / want) * c.length)].pts);
+  }
+  // the camera looks along the crest: perpendicular to the axis between the two basins' streams
+  const flank = (b: number) => {
+    const v = new THREE.Vector2();
+    for (const c of cand) if (c.basin === b) v.add(c.pts[Math.min(c.pts.length - 1, 40)].clone().sub(P2).normalize());
+    return v.normalize();
+  };
+  if (basins.length === 2) {
+    const axis = flank(basins[0]).sub(flank(basins[1])).normalize();
+    crest.set(-axis.y, axis.x);
+    if (crest.dot(new THREE.Vector2(SEA_C.x - P2.x, SEA_C.z - P2.y)) < 0) crest.multiplyScalar(-1);
+  }
+  const split = new THREE.Mesh(ribbonGeometry(paths.map((p, i) => polyFrom(p, i, 1, 1.4))), ribbonMaterial(ws, fog));
+  split.frustumCulled = false;
+  const splitMat = split.material as THREE.ShaderMaterial;
+  splitMat.uniforms.uHot.value.setRGB(0.55, 0.75, 1.0);
+  const heads = paths.map((p) => {
+    const s: number[] = [0];
+    for (let q = 1; q < p.length; q++) s.push(s[q - 1] + p[q].distanceTo(p[q - 1]));
+    return { p, s };
+  });
+  root.add(drop, crown, ring, halo, split);
+  const dust = new Dust(ctx.cin.lensUniforms, 2200, new THREE.Vector3(9, 4, 9), new THREE.Color(0.55, 0.62, 0.75));
+  dust.points.position.copy(P);
+  dust.mat.uniforms.uAmt.value = 0.35;
+  dust.mat.uniforms.uRise.value = -0.03;
+  root.add(dust.points);
+
+  // ---- the map
+  const paper = new FoldPaper(paperTexture(night ? 'roadmap' : 'map'), 1.0, 0.667);
+  root.add(paper.mesh);
+
+  // ---- the dive: down a long river on the south side, on into the sea
+  const hasKid = new Uint8Array(ws.nodes.length);
+  for (const n of ws.nodes) if (n.parent >= 0) hasKid[n.parent] = 1;
+  const leaves = ws.nodes.map((n, i) => ({ n, i })).filter(({ n, i }) => n.parent >= 0 && !hasKid[i]);
+  const south = leaves.filter(({ n }) => n.z > SEA_C.z + 30 && Math.abs(n.x - SEA_C.x) < 45);
+  south.sort((a, b) => b.n.fd - a.n.fd);
+  const diveLeaf = (night ? south[3] : south[0]) ?? leaves[0];
+  const diveRp = ws.riverPath(ws.chainToSea(diveLeaf.i), 0.25, 14);
+  // the coastline: where the river first reaches the sea
+  let mouthS = diveRp.s[diveRp.s.length - 1] - 14;
+  for (let q = 0; q < diveRp.p.length; q++)
+    if (ws.height(diveRp.p[q].x, diveRp.p[q].y) < 0.02) {
+      mouthS = diveRp.s[q];
+      break;
+    }
+  const dive = { p: diveRp.p, s: diveRp.s, mouthS };
+
+  // ---- pre2: six labelled routes from six directions into the same basin
+  const routes: Route[] = [];
+  let routeMesh: THREE.Mesh | null = null;
+  let basinLabel: Text3D | null = null;
+  let basinSub: Text3D | null = null;
+  if (night) {
+    const byBasin = new Map<number, { n: (typeof leaves)[number]['n']; i: number }>();
+    for (const l of leaves) {
+      const cur = byBasin.get(l.n.basin);
+      if (!cur || l.n.fd > cur.n.fd) byBasin.set(l.n.basin, l);
+    }
+    const picks = [...byBasin.values()].sort((a, b) => Math.atan2(a.n.z - SEA_C.z, a.n.x - SEA_C.x) - Math.atan2(b.n.z - SEA_C.z, b.n.x - SEA_C.x)).slice(0, 6);
+    picks.forEach((l, k) => {
+      const rp = ws.riverPath(ws.chainToSea(l.i), 0.3, 10);
+      routes.push({ name: ROUTES[k], p: rp.p, s: rp.s, len: rp.s[rp.s.length - 1] });
+    });
+    routeMesh = new THREE.Mesh(
+      ribbonGeometry(routes.map((r, k) => polyFrom(r.p, k, 1, 1))),
+      ribbonMaterial(ws, fog),
+    );
+    routeMesh.frustumCulled = false;
+    root.add(routeMesh);
+    basinLabel = text3d('SUPERINTELLIGENCE', { font: 'display', size: 3.4, color: 0xdfe8ff, intensity: 2.2, anchorX: 'center', anchorY: 'bottom', letterSpacing: 0.04 });
+    basinSub = text3d('EVERY ROUTE ENDS HERE', { font: 'monoMed', size: 0.75, color: 0x9fc0ff, intensity: 2.0, anchorX: 'center', anchorY: 'top', letterSpacing: 0.12 });
+    root.add(basinLabel, basinSub);
+    await Promise.all([whenSynced(basinLabel), whenSynced(basinSub)]);
+  }
+
+  const drop2: Drop = { P, crest, drop, dropMat, crown, crownMat, ring, ringMat, halo, haloMat, split, splitMat, paths, heads };
+  return { night, ws, root, fog, sky, terrain, patch, tmats: [tmat, pmat], rivers, rivulets, sea, drop: drop2, paper, dive, routes, routeMesh, basinLabel, basinSub, dust };
+}
+
+// ---------------------------------------------------------------- helpers
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+function pathAt(p: THREE.Vector2[], s: number[], at: number) {
+  const n = p.length;
+  if (at <= 0) return p[0].clone();
+  if (at >= s[n - 1]) return p[n - 1].clone();
+  let lo = 0;
+  let hi = n - 1;
+  while (hi - lo > 1) {
+    const m = (lo + hi) >> 1;
+    if (s[m] <= at) lo = m;
+    else hi = m;
+  }
+  const f = (at - s[lo]) / Math.max(1e-6, s[hi] - s[lo]);
+  return p[lo].clone().lerp(p[hi], f);
+}
+
+function setAll(W: World, name: string, v: number) {
+  for (const m of W.tmats) m.uniforms[name].value = v;
+}
+
+// ---------------------------------------------------------------- the look (day / night) and per-shot fog
+function look(ctx: SectionCtx, W: World, t: number) {
+  const F = W.fog;
+  const su = W.sky.mat.uniforms;
+  F.uFogT.value = t;
+  if (!W.night) {
+    F.uFogCol.value.setRGB(0.021, 0.022, 0.025);
+    F.uFogSun.value.setRGB(0.05, 0.045, 0.038);
+    F.uFogA.value = 0.022;
+    F.uFogH.value = 4.0;
+    F.uSeaFogCol.value.setRGB(0.03, 0.08, 0.26);
+    F.uSeaFog.value = 0.45;
+    su.uZen.value.setRGB(0.004, 0.005, 0.008);
+    su.uHor.value.setRGB(0.04, 0.042, 0.046);
+    su.uSunI.value = 0.6;
+    su.uStars.value = 0;
+    setAll(W, 'uKeyI', 1.15);
+    setAll(W, 'uAmb', 0.015);
+    setAll(W, 'uSpill', 0.55);
+  } else {
+    F.uFogCol.value.setRGB(0.006, 0.008, 0.015);
+    F.uFogSun.value.setRGB(0.008, 0.01, 0.016);
+    F.uFogA.value = 0.03;
+    F.uFogH.value = 4.5;
+    F.uSeaFogCol.value.setRGB(0.05, 0.14, 0.5);
+    F.uSeaFog.value = 1.4;
+    su.uZen.value.setRGB(0.002, 0.003, 0.006);
+    su.uHor.value.setRGB(0.012, 0.016, 0.028);
+    su.uSunI.value = 0.0;
+    su.uStars.value = 1;
+    setAll(W, 'uKeyI', 0.32);
+    setAll(W, 'uAmb', 0.012);
+    setAll(W, 'uSpill', 2.0);
+  }
+  su.uTime.value = t;
+  for (const m of W.tmats) {
+    m.uniforms.uTime.value = t;
+    m.uniforms.uKeyCol.value.setRGB(...((W.night ? [0.7, 0.8, 1.0] : [1.0, 0.96, 0.9]) as [number, number, number]));
+  }
+}
+
+// ---------------------------------------------------------------- update
+function pose(ctx: SectionCtx, W: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const portrait = cin.portrait;
+  const shot = shotAt(T, t);
+  const ws = W.ws;
+  const D = W.drop;
+  const F = W.fog;
+  look(ctx, W, t);
+  const G = cin.grade;
+  G.bloom = 0.42;
+  G.bloomRadius = 0.85;
+  G.vignette = 0.5;
+  G.contrast = 1.12;
+  G.grain = 0.05;
+  G.halation = 0.3;
+  G.lift = [0.0008, 0.001, 0.0018];
+  cin.scene.background = new THREE.Color(0, 0, 0);
+
+  const fov0 = portrait ? 62 : 38;
+  const pxA = (fov: number) => (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2)) / cin.pxH;
+  const rm = W.rivers.material as THREE.ShaderMaterial;
+  const lm = W.rivulets.material as THREE.ShaderMaterial;
+  const sm = W.sea.material as THREE.ShaderMaterial;
+  const su = sm.uniforms;
+  su.uTime.value = t;
+  su.uSeaI.value = W.night ? 1.0 : 0.75;
+  su.uFlare.value = 0;
+  su.uRings.value = W.night ? 1 : 0;
+  su.uSky.value.setRGB(...((W.night ? [0.01, 0.015, 0.03] : [0.06, 0.07, 0.085]) as [number, number, number]));
+  for (const m of [rm, lm, D.splitMat]) {
+    m.uniforms.uTime.value = t;
+    m.uniforms.uFront.value = -100;
+    m.uniforms.uFrontAmt.value = 0;
+  }
+  rm.uniforms.uWidth.value = 0.032;
+  rm.uniforms.uAmt.value = W.night ? 2.2 : 2.0;
+  lm.uniforms.uWidth.value = 0.02;
+  lm.uniforms.uAmt.value = W.night ? 1.3 : 1.2;
+  lm.uniforms.uLift.value = 0.03;
+  rm.uniforms.uLift.value = 0.04;
+  // default fog: valley haze, a soft deck
+  F.uDeckA.value = 0.1;
+  F.uDeckY.value = 4.5;
+  F.uDeckW.value = 1.4;
+  F.uDeckN.value = 1;
+  F.uDeckR.value = 0;
+  // visibility defaults
+  W.patch.visible = false;
+  W.terrain.visible = true;
+  D.drop.visible = D.crown.visible = D.ring.visible = D.halo.visible = false;
+  D.split.visible = false;
+  W.paper.mesh.visible = false;
+  if (W.routeMesh) W.routeMesh.visible = false;
+  if (W.basinLabel) W.basinLabel.visible = W.basinSub!.visible = false;
+  setAll(W, 'uWaveAmt', 0);
+  W.dust.points.visible = shot === 'ridge' || (shot === 'crane' && t < T.cCrane + 0.7);
+  W.dust.update(t);
+
+  let pos: THREE.Vector3;
+  let tgt: THREE.Vector3;
+  let fov = fov0;
+  let focus: number | undefined;
+  let aperture = 0;
+  let roll = 0;
+
+  const P = D.P;
+  const c2 = D.crest;
+  const camRidge = (tt: number) => {
+    const k = smooth(seg(tt, T.D0 - 0.3, T.cCrane + 0.2));
+    const back = lerp(3.3, 2.8, k);
+    const x = P.x - c2.x * back;
+    const z = P.z - c2.y * back;
+    return v3(x, Math.max(ws.height(x, z) + 0.6, P.y + 1.25) + 0.08 * k, z);
+  };
+  const tImpact = T.path;
+
+  // the drop and its split (ridge + the first beat of the crane)
+  if (shot === 'ridge' || (shot === 'crane' && t < T.cCrane + 1.3)) {
+    W.patch.visible = shot === 'ridge';
+    const fall = 0.55;
+    const tau = t - (tImpact - fall);
+    if (tau > 0 && t < tImpact) {
+      const u = tau / fall;
+      const y = P.y + 0.02 + 5.5 * (1 - u * u);
+      D.drop.visible = true;
+      D.drop.position.set(P.x + 0.04 * (1 - u), y, P.z);
+      const speed = 11 * u * 2;
+      D.drop.scale.set(1, 1 + speed * 0.05, 1);
+      D.dropMat.uniforms.uI.value = W.night ? 2.4 : 1.4;
+    }
+    const age = t - tImpact;
+    if (age >= 0) {
+      // crown splash
+      D.crown.visible = age < 0.7;
+      const m4 = new THREE.Matrix4();
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2 + hash1(i * 3.3) * 0.4;
+        const sp = 0.5 + 0.9 * hash1(i * 7.1);
+        const up = 0.8 + 1.2 * hash1(i * 1.9);
+        const tt = Math.min(age, 0.6);
+        const x = P.x + Math.cos(a) * sp * tt;
+        const z = P.z + Math.sin(a) * sp * tt;
+        const y = P.y + 0.01 + up * tt - 4.9 * tt * tt;
+        const s = 0.006 * (1 - seg(age, 0.25, 0.7)) * (0.6 + 0.8 * hash1(i));
+        m4.compose(v3(x, Math.max(y, ws.height(x, z) + 0.005), z), new THREE.Quaternion(), v3(s, s, s));
+        D.crown.setMatrixAt(i, m4);
+      }
+      D.crown.instanceMatrix.needsUpdate = true;
+      D.crownMat.color.setRGB(0.6, 0.85, 1.4).multiplyScalar(5 * (1 - seg(age, 0.2, 0.7)));
+      D.ring.visible = age < 1.2;
+      D.ring.position.set(P.x, P.y + 0.012, P.z);
+      D.ring.rotation.set(-Math.PI / 2, 0, 0);
+      const rs = 0.03 + 0.42 * easeOutExpo(seg(age, 0, 0.9));
+      D.ring.scale.set(rs, rs, 1);
+      D.ringMat.uniforms.uAmt.value = 1.4 * (1 - seg(age, 0.05, 0.9));
+      D.halo.visible = age < 0.6;
+      D.halo.position.set(P.x, P.y + 0.03, P.z);
+      const hs = 0.5 * (1 + 2 * age);
+      D.halo.scale.set(hs, hs, 1);
+      D.haloMat.uniforms.uAmt.value = 1.6 * hit(t, tImpact, 0.12);
+      // the streams race down, accelerating, into the cloud
+      D.split.visible = true;
+      const su2 = D.splitMat.uniforms;
+      su2.uHead.value = 0.1 + 2.4 * age + 3.0 * age * age;
+      su2.uHeadGlow.value = 1;
+      su2.uWidth.value = 0.01;
+      su2.uLift.value = 0.006;
+      su2.uAmt.value = W.night ? 1.5 : 1.15;
+      su2.uPx.value = pxA(fov0) * 1.0;
+      su2.uFogK.value = 1.0;
+      su2.uPulseAmt.value = 0.25;
+    }
+  }
+
+  if (shot === 'ridge') {
+    // inside a cloud on the crest: nothing beyond a few metres
+    F.uDeckA.value = W.night ? 0.5 : 0.55;
+    F.uDeckY.value = P.y - 1.7;
+    F.uDeckW.value = 1.6;
+    F.uDeckN.value = 0.25;
+    F.uDeckR.value = 0;
+    F.uDeckC.value.set(P.x, P.z);
+    pos = camRidge(t);
+    tgt = v3(P.x + c2.x * 0.6, P.y - 0.25, P.z + c2.y * 0.6);
+    // before the drop the camera searches the fog; it settles on the crest as the drop falls
+    const look0 = smooth(seg(t, T.D0, tImpact - 0.6));
+    const searchA = (1 - look0) * 0.35 * Math.sin((t - T.D0) * 1.1);
+    const off = new THREE.Vector2(c2.y, -c2.x).multiplyScalar(searchA * 2.5);
+    tgt.x += off.x;
+    tgt.z += off.y;
+    tgt.y -= (1 - look0) * 0.4;
+    fov = portrait ? 58 : 36;
+    focus = pos.distanceTo(P);
+    aperture = 0.012;
+    pos.add(shake(t, 0.003 + 0.012 * hit(t, tImpact, 0.15), 3));
+    roll = -0.03;
+  } else if (shot === 'crane') {
+    // up out of the cloud: the range revealed, every rivulet threading to the sea
+    const k = seg(t, T.cCrane, T.go + 0.1);
+    const e = easeInOutCubic(k);
+    const e2 = smooth(seg(t, T.cCrane, T.cMap));
+    const p0 = camRidge(T.cCrane);
+    const sea = v3(SEA_C.x, 0, SEA_C.z);
+    const toSea = sea.clone().sub(P).setY(0).normalize();
+    const high = P.clone().addScaledVector(toSea, -14).add(v3(-toSea.z * 5, 0, toSea.x * 5));
+    high.y = 28;
+    pos = p0.clone().lerp(high, e);
+    // ease the altitude in first (a crane, not a dolly)
+    pos.y = lerp(p0.y, high.y, easeInOutCubic(seg(t, T.cCrane, T.go - 0.1)));
+    pos.add(v3(0, 1.5 * e2, 0).addScaledVector(toSea, 2.5 * e2));
+    const tg0 = v3(P.x + c2.x * 0.4, P.y - 0.05, P.z + c2.y * 0.4);
+    const tg1 = sea.clone().addScaledVector(toSea, -2);
+    tgt = tg0.lerp(tg1, easeInOutCubic(seg(t, T.cCrane + 0.1, T.go)));
+    fov = lerp(portrait ? 58 : 36, portrait ? 66 : 42, e);
+    focus = pos.distanceTo(tgt);
+    aperture = lerp(0.012, 0.0, e);
+    // the cloud cap stays on the ridge as we rise out of it
+    // the cloud sea settles into the valleys as we rise
+    F.uDeckA.value = lerp(0.55, 0.16, e);
+    F.uDeckY.value = lerp(P.y - 1.7, 4.0, e);
+    F.uDeckW.value = lerp(1.6, 1.4, e);
+    F.uDeckN.value = lerp(0.25, 1.0, e);
+    F.uDeckR.value = 0;
+    F.uDeckC.value.set(P.x, P.z);
+    // light races down every river into the sea, which flares on "go"
+    const front = lerp(80, -5, easeInOutCubic(seg(t, T.go - 0.9, T.go + 0.05)));
+    for (const m of [rm, lm]) {
+      m.uniforms.uFront.value = front;
+      m.uniforms.uFrontW.value = 5;
+      m.uniforms.uFrontAmt.value = seg(t, T.go - 0.9, T.go - 0.6) * (1 - seg(t, T.go + 0.1, T.go + 0.5));
+    }
+    su.uFlare.value = 1.4 * hit(t, T.go, 0.4) + 0.35 * seg(t, T.go, T.go + 0.3);
+    G.flash = 0.06 * hit(t, T.go, 0.1);
+    G.flashColor = [0.6, 0.75, 1.0];
+    pos.add(shake(t, 0.01 + 0.06 * hit(t, T.go, 0.2), 5));
+    roll = lerp(-0.03, 0.02, e);
+  } else if (shot === 'map') {
+    // a slow drift across the basin from the east rim; a map blows past and is gone
+    const k = seg(t, T.cMap, T.cDive);
+    const a = lerp(0.95, 1.15, smooth(k));
+    const R = 62;
+    pos = v3(SEA_C.x + Math.cos(a) * R, 21 - 2 * k, SEA_C.z + Math.sin(a) * R);
+    tgt = v3(SEA_C.x - 4, 0, SEA_C.z - 4);
+    fov = portrait ? 64 : 40;
+    focus = pos.distanceTo(tgt);
+    aperture = 0.004;
+    su.uFlare.value = 0.5;
+    pos.add(shake(t, 0.01, 6));
+    roll = 0.015;
+  } else {
+    // the dive: down one river, fast, into the light
+    const k = seg(t, T.cDive, T.know);
+    const e = Math.pow(k, 1.6) * 0.75 + k * 0.25;
+    const s0 = Math.max(0, W.dive.mouthS - 40);
+    const s1 = W.dive.mouthS + 3;
+    const s = lerp(s0, s1, e) + Math.max(0, t - T.know) * 12;
+    const c = pathAt(W.dive.p, W.dive.s, s);
+    // aim down the valley: a long look-ahead along the river, blended toward the sea
+    const ah = pathAt(W.dive.p, W.dive.s, s + 16);
+    const sea = new THREE.Vector2(SEA_C.x, SEA_C.z);
+    const aim = ah.clone().lerp(sea, 0.25 + 0.35 * k);
+    const hgt = lerp(7.5, 1.4, Math.pow(smooth(seg(t, T.cDive, T.know)), 0.8));
+    const gy = Math.max(ws.height(c.x, c.y), 0);
+    pos = v3(c.x, gy + hgt, c.y);
+    tgt = v3(aim.x, Math.max(ws.height(aim.x, aim.y), 0) - 1.5 + 1.0 * k, aim.y);
+    fov = lerp(portrait ? 66 : 46, portrait ? 72 : 52, smooth(seg(t, T.downhill, T.know)));
+    focus = 14;
+    aperture = 0.008;
+    roll = 0.08 * Math.sin((t - T.cDive) * 1.7) * (1 - k * 0.5);
+    pos.add(shake(t, 0.015 + 0.03 * k, 7));
+    // light rushes down the rivers ahead of us; the sea fills with light on "know"
+    for (const m of [rm, lm]) {
+      m.uniforms.uFront.value = lerp(60, 0, k);
+      m.uniforms.uFrontW.value = 6;
+      m.uniforms.uFrontAmt.value = 0.8;
+    }
+    su.uFlare.value = 0.6 + 6 * seg(t, T.know - 0.3, T.know + 0.25);
+    // the whiteout is light in the scene (fog turning to glow), not a flash over the frame, so the lyric stays on top
+    const white = smooth(seg(t, T.know - 0.08, T.know + 0.55));
+    const wc = W.night ? [1.1, 1.35, 1.9] : [1.5, 1.6, 1.8];
+    F.uFogCol.value.setRGB(lerp(F.uFogCol.value.r, wc[0], white), lerp(F.uFogCol.value.g, wc[1], white), lerp(F.uFogCol.value.b, wc[2], white));
+    F.uFogA.value = lerp(F.uFogA.value, 0.9, white * white);
+    F.uFogH.value = lerp(F.uFogH.value, 60, white);
+    F.uSeaFogCol.value.multiplyScalar(1 + 3 * white);
+    G.exposure = 1 + 0.8 * white;
+    G.bloom = 0.42 + 0.4 * white;
+    G.vignette = 0.5 * (1 - white);
+  }
+
+  // pre2 labels and routes on every wide shot
+  if (W.night && W.routeMesh && shot !== 'ridge') {
+    W.routeMesh.visible = true;
+    const ru = (W.routeMesh.material as THREE.ShaderMaterial).uniforms;
+    ru.uTime.value = t;
+    ru.uWidth.value = 0.16;
+    ru.uAmt.value = 2.4;
+    ru.uLift.value = 0.08;
+    ru.uPx.value = pxA(fov) * 2.0;
+    ru.uPulseAmt.value = 0.55;
+    ru.uPulseK.value = 0.6;
+    ru.uHot.value.setRGB(0.85, 0.92, 1.0);
+    const lab = W.basinLabel!;
+    const sub = W.basinSub!;
+    lab.visible = sub.visible = shot !== 'dive' || t < T.know;
+    const lp = v3(SEA_C.x, 2.2, SEA_C.z + 2);
+    lab.position.copy(lp);
+    sub.position.copy(lp).add(v3(0, -0.4, 0));
+    const yaw = Math.atan2(pos.x - lp.x, pos.z - lp.z);
+    lab.rotation.set(0, yaw, 0);
+    sub.rotation.set(0, yaw, 0);
+    const on = shot === 'crane' ? smooth(seg(t, T.go - 0.15, T.go + 0.25)) : 1;
+    (lab as any).fillOpacity = on;
+    (sub as any).fillOpacity = on * smooth(seg(t, T.go + 0.2, T.go + 0.6));
+    const ls = (shot === 'dive' ? 0.8 : 1) * (0.92 + 0.08 * on);
+    lab.scale.setScalar(ls);
+    lab.position.y += 0.4 * (1 - on);
+  }
+
+  // portrait: pull back a little on the wides
+  if (portrait && shot !== 'ridge' && shot !== 'dive') pos.add(pos.clone().sub(tgt).multiplyScalar(0.12));
+  // never below the ground
+  pos.y = Math.max(pos.y, ws.height(pos.x, pos.z) + 0.18);
+  const px = pxA(fov);
+  rm.uniforms.uPx.value = px * 1.15;
+  lm.uniforms.uPx.value = px * 0.9;
+  cin.shot(pos, tgt, { fov, focus, aperture, roll });
+
+  // the map rides in camera space: the camera ignores it
+  if (shot === 'map') posePaper(ctx, W, T, t);
+}
+
+function posePaper(ctx: SectionCtx, W: World, T: Times, t: number) {
+  const cam = ctx.cin.camera;
+  const portrait = ctx.cin.portrait;
+  const t0 = T.cMap - 0.2;
+  const k = seg(t, t0, T.map + 0.05);
+  if (t < t0 || t > T.map + 0.6) return;
+  W.paper.mesh.visible = true;
+  const right = v3(1, 0, 0).applyQuaternion(cam.quaternion);
+  const up = v3(0, 1, 0).applyQuaternion(cam.quaternion);
+  const fwd = v3(0, 0, -1).applyQuaternion(cam.quaternion);
+  const d = 1.9;
+  const halfW = Math.tan(THREE.MathUtils.degToRad(ctx.cin.lens.fov) / 2) * d * cam.aspect;
+  // drift in from the left, tumbling; snatched away up and out on "map"
+  const away = Math.max(0, t - T.map);
+  const ex = (portrait ? lerp(-1.7, -0.05, easeInOutCubic(k)) : lerp(-1.35, 0.35, easeInOutCubic(k))) + away * away * 9 + away * 1.5;
+  const ey = (portrait ? -0.25 : -0.12) + 0.12 * Math.sin(k * 5) + away * away * 5;
+  const ez = d + away * 3;
+  const p = cam.position.clone().addScaledVector(right, ex * halfW).addScaledVector(up, ey * halfW * (portrait ? 0.6 : 1)).addScaledVector(fwd, ez);
+  W.paper.mesh.position.copy(p);
+  // tumble: face the lens through the middle of the line, then cartwheel away
+  const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(cam.position, p, up));
+  const calm = 1 - 0.7 * Math.exp(-Math.pow((k - 0.62) / 0.25, 2));
+  const tumble = new THREE.Euler(
+    (0.45 * Math.sin(t * 1.7) - 0.2) * calm + away * 9,
+    (0.8 * Math.sin(t * 1.1 + 1) * (1 - k * 0.6) + (1 - k) * 1.4) * calm + away * 4,
+    0.3 * Math.sin(t * 1.3) * calm + away * 6,
+  );
+  q.multiply(new THREE.Quaternion().setFromEuler(tumble));
+  W.paper.mesh.quaternion.copy(q);
+  const sc = portrait ? 0.62 : 0.85;
+  W.paper.mesh.scale.setScalar(sc);
+  W.paper.pose({ fold: 0.35 + 0.15 * Math.sin(t * 3.1) + away * 0.8, half: 0.3 + 0.25 * Math.sin(t * 2.2), flutter: 1 + away * 2, time: t });
+  const pu = W.paper.mat.uniforms;
+  pu.uKey.value.copy(up).multiplyScalar(0.7).addScaledVector(right, -0.5).addScaledVector(fwd, -0.6).normalize();
+  pu.uKeyI.value = W.night ? 0.45 : 0.82;
+  pu.uAmb.value.setRGB(...((W.night ? [0.03, 0.05, 0.1] : [0.05, 0.06, 0.08]) as [number, number, number]));
+  pu.uFade.value = 1;
+}
+
+// ---------------------------------------------------------------- HUD
+function hudDraw(ctx: SectionCtx, W: World, T: Times, t: number) {
+  const cin = ctx.cin;
+  const c = cin.hud;
+  const shot = shotAt(T, t);
+  const portrait = cin.portrait;
+  const M = portrait ? 48 : 60;
+  const B = cin.H - (portrait ? 150 : 70);
+  const white = seg(t, T.know - 0.05, T.know + 0.35);
+  const A = 1 - white;
+  frameMarks(c, cin.W, cin.H, 0.55 * A);
+  c.save();
+  c.globalAlpha = A;
+  mono(c, 11, 500);
+  c.fillStyle = HUD.faint;
+  c.fillText(W.night ? 'PRE-CHORUS 2 · EVERY ROUTE' : 'PRE-CHORUS · THE WATERSHED', M, portrait ? 96 : 62);
+  c.restore();
+  const D = W.drop;
+  const sc = portrait ? 1.0 : 1.1;
+
+  if (shot === 'ridge' && t < T.path - 0.35) {
+    // the forecaster keeps trying to draw the route, and can't: dashed guesses flicker and die
+    const n = D.heads.length;
+    const span = T.path - 0.6 - (T.D0 + 0.25);
+    for (let i = 0; i < n; i++) {
+      const ti = T.D0 + 0.25 + (i / n) * span;
+      const life = seg(t, ti, ti + 0.12) * (1 - seg(t, ti + 0.42, ti + 0.6));
+      if (life <= 0.01) continue;
+      const h = D.heads[i];
+      const len = Math.min(h.s[h.s.length - 1], 2.2);
+      c.save();
+      c.globalAlpha = life * 0.85;
+      c.strokeStyle = HUD.bone;
+      c.lineWidth = 1.3;
+      c.setLineDash([6, 6]);
+      c.lineDashOffset = -t * 40;
+      c.beginPath();
+      let last: { x: number; y: number } | null = null;
+      for (let s = 0; s <= len; s += 0.08) {
+        const p2 = pathAt(h.p, h.s, s);
+        const q = cin.project(v3(p2.x, W.ws.height(p2.x, p2.y) + 0.03, p2.y));
+        if (!q.visible) continue;
+        if (!last) c.moveTo(q.x, q.y);
+        else c.lineTo(q.x, q.y);
+        last = q;
+      }
+      c.stroke();
+      c.setLineDash([]);
+      if (last) {
+        mono(c, 12, 500);
+        c.fillStyle = HUD.bone;
+        c.fillText(`${W.night ? ROUTES[i] ?? 'ROUTE' : 'ROUTE ' + String.fromCharCode(65 + i)} ?`, last.x + 8, last.y + 4);
+      }
+      c.restore();
+    }
+    const a = smooth(seg(t, T.D0 + 0.1, T.D0 + 0.4));
+    c.save();
+    c.globalAlpha = a;
+    mono(c, 12, 500);
+    c.fillStyle = HUD.blue;
+    c.fillText('ROUTE FORECAST', M, B - 34);
+    mono(c, 28, 300);
+    c.fillStyle = HUD.bone;
+    c.fillText(`CONFIDENCE ${(Math.floor(t * 23) % 7 === 0 ? 1 : 0).toFixed(1)}%`, M, B);
+    c.restore();
+  }
+
+  if (shot === 'ridge') {
+    // the falling drop, tracked; then the hard call
+    const fall = 0.55;
+    if (t > T.path - fall - 0.4 && t < T.path) {
+      const q = cin.project(D.drop.visible ? D.drop.position : v3(D.P.x, D.P.y + 4.5, D.P.z));
+      if (q.visible) {
+        const a = smooth(seg(t, T.path - fall - 0.4, T.path - fall));
+        c.save();
+        c.globalAlpha = a;
+        c.strokeStyle = HUD.blue;
+        c.lineWidth = 1.2;
+        const r = 16;
+        c.strokeRect(q.x - r, q.y - r, r * 2, r * 2);
+        mono(c, 12, 500);
+        c.fillStyle = HUD.bone;
+        c.fillText(W.night ? 'NEXT BREAKTHROUGH' : 'DROP 0001', q.x + r + 10, q.y - 4);
+        mono(c, 11, 400);
+        c.fillStyle = HUD.dim;
+        c.fillText('ROUTE  computing…', q.x + r + 10, q.y + 12);
+        c.restore();
+      }
+    }
+    if (t >= T.path - 0.05) {
+      verdict(cin, M, B - 40, 'hard', t, T.path, { sub: W.night ? 'WHICH ROUTE: ???' : 'ROUTE: ???', align: 'left', scale: sc });
+      // a question mark rides each stream head into the fog
+      const age = t - T.path;
+      const head = 0.1 + 2.4 * age + 3.0 * age * age;
+      D.heads.forEach((h, i) => {
+        const p2 = pathAt(h.p, h.s, Math.min(head, h.s[h.s.length - 1]));
+        const p3 = v3(p2.x, W.ws.height(p2.x, p2.y) + 0.02, p2.y);
+        const q = cin.project(p3);
+        if (!q.visible) return;
+        const a = smooth(seg(age, 0.15 + i * 0.03, 0.4 + i * 0.03)) * (1 - seg(age, 0.9, 1.6));
+        if (a <= 0.01) return;
+        c.save();
+        c.globalAlpha = a;
+        mono(c, W.night ? 12 : 14, 500);
+        const label = W.night ? `${ROUTES[i] ?? '?'} ?` : '?';
+        const tw = c.measureText(label).width;
+        const dy = W.night ? -18 - (i % 3) * 22 : -14;
+        if (W.night) {
+          c.fillStyle = 'rgba(5,7,11,0.6)';
+          c.fillRect(q.x - tw / 2 - 6, q.y + dy - 12, tw + 12, 18);
+          c.strokeStyle = HUD.blue;
+          c.lineWidth = 1;
+          c.beginPath();
+          c.moveTo(q.x, q.y);
+          c.lineTo(q.x, q.y + dy + 6);
+          c.stroke();
+        }
+        c.fillStyle = W.night ? HUD.blue : HUD.bone;
+        c.textAlign = 'center';
+        c.fillText(label, q.x, q.y + dy + 2);
+        c.restore();
+      });
+    }
+  }
+
+  if (shot === 'crane') {
+    const a = smooth(seg(t, T.go - 0.05, T.go + 0.3));
+    verdict(cin, M, B - 40, 'easy', t, T.go, { sub: W.night ? 'DESTINATION: SAME' : 'DESTINATION: THE SEA', align: 'left', scale: sc });
+    // the tally that makes the claim
+    const n = W.ws.rivulets.length;
+    const k = smooth(seg(t, T.l2[0], T.go));
+    const done = Math.floor(n * k);
+    c.save();
+    c.globalAlpha = a * A;
+    c.textAlign = 'right';
+    mono(c, 12, 500);
+    c.fillStyle = HUD.blue;
+    const xr = cin.W - M;
+    c.fillText(W.night ? 'ROUTES TRACED' : 'PATHS TRACED', xr, B - 62);
+    mono(c, 30, 300);
+    c.fillStyle = HUD.bone;
+    c.fillText(W.night ? '6' : done.toLocaleString('en-US'), xr, B - 30);
+    mono(c, 12, 500);
+    c.fillStyle = HUD.blue;
+    c.fillText(W.night ? 'SAME ENDPOINT' : 'END IN THE SEA', xr, B - 6);
+    mono(c, 30, 300);
+    c.fillStyle = HUD.bone;
+    c.fillText(W.night ? '6 / 6' : `${done.toLocaleString('en-US')}  (100%)`, xr, B + 26);
+    c.restore();
+    // a callout on the sea (day); the basin label is in the scene at night
+    if (!W.night) {
+      const q = cin.project(v3(SEA_C.x, 0.2, SEA_C.z));
+      if (q.visible) {
+        c.save();
+        c.globalAlpha = a * A;
+        c.strokeStyle = HUD.blue;
+        c.lineWidth = 1.2;
+        c.beginPath();
+        c.arc(q.x, q.y, 22, 0, Math.PI * 2);
+        c.stroke();
+        c.beginPath();
+        c.moveTo(q.x + 16, q.y - 16);
+        c.lineTo(q.x + 70, q.y - 64);
+        c.lineTo(q.x + 96, q.y - 64);
+        c.stroke();
+        mono(c, 13, 500);
+        const tw = c.measureText('THE SEA').width;
+        c.fillStyle = HUD.blue;
+        c.fillRect(q.x + 100, q.y - 75, tw + 16, 19);
+        c.fillStyle = '#05070b';
+        c.fillText('THE SEA', q.x + 108, q.y - 61);
+        mono(c, 11);
+        c.fillStyle = HUD.dim;
+        c.fillText('every path ends here', q.x + 108, q.y - 40);
+        c.restore();
+      }
+    }
+  }
+
+  if (shot === 'map' && W.paper.mesh.visible) {
+    const a = smooth(seg(t, T.cMap, T.cMap + 0.3)) * (1 - seg(t, T.map, T.map + 0.25));
+    const m = W.paper.mesh;
+    m.updateMatrixWorld(true);
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const [u, v] of [
+      [-0.5, -0.5],
+      [0.5, -0.5],
+      [-0.5, 0.5],
+      [0.5, 0.5],
+      [0, 0.5],
+      [0, -0.5],
+    ]) {
+      const q = cin.project(v3(u * W.paper.w, v * W.paper.h, 0).applyMatrix4(m.matrixWorld));
+      x0 = Math.min(x0, q.x);
+      y0 = Math.min(y0, q.y);
+      x1 = Math.max(x1, q.x);
+      y1 = Math.max(y1, q.y);
+    }
+    if (a > 0.01 && x1 > 0 && x0 < cin.W) {
+      const pad = 16;
+      x0 -= pad;
+      y0 -= pad;
+      x1 += pad;
+      y1 += pad;
+      c.save();
+      c.globalAlpha = a;
+      c.strokeStyle = HUD.bone;
+      c.lineWidth = 1.1;
+      const L = 18;
+      for (const [px, py, sx, sy] of [
+        [x0, y0, 1, 1],
+        [x1, y0, -1, 1],
+        [x0, y1, 1, -1],
+        [x1, y1, -1, -1],
+      ]) {
+        c.beginPath();
+        c.moveTo(px, py + sy * L);
+        c.lineTo(px, py);
+        c.lineTo(px + sx * L, py);
+        c.stroke();
+      }
+      mono(c, 12, 500);
+      c.fillStyle = HUD.bone;
+      const tag = W.night ? 'ROADMAP' : 'MAP';
+      c.fillText(tag, x0, y0 - 10);
+      const tw = c.measureText(tag + ' ').width;
+      c.fillStyle = HUD.dim;
+      c.fillText('· NOT REQUIRED', x0 + tw, y0 - 10);
+      c.restore();
+    }
+  }
+
+  if (shot === 'dive') {
+    const k = seg(t, T.cDive, T.know);
+    const a = smooth(seg(t, T.cDive, T.cDive + 0.2)) * A;
+    const elev = Math.max(0, Math.round(1180 * (1 - Math.pow(k, 1.3))));
+    c.save();
+    c.globalAlpha = a;
+    mono(c, 12, 500);
+    c.fillStyle = HUD.blue;
+    c.fillText('ELEVATION', M, B - 34);
+    mono(c, 34, 300);
+    c.fillStyle = HUD.bone;
+    c.fillText(`${elev.toLocaleString('en-US')} m`, M, B);
+    mono(c, 12, 500);
+    c.fillStyle = HUD.blue;
+    c.fillText('GRADIENT', M + 250, B - 34);
+    mono(c, 34, 300);
+    c.fillStyle = HUD.bone;
+    c.fillText('↓ DOWNHILL', M + 250, B);
+    c.restore();
+  }
+
+  // pre2: route tags ride the streams; the rule that moves them
+  if (W.night && shot !== 'ridge') {
+    const progress = (r: Route, i: number) => {
+      // tags ride the last stretch of each route into the basin (staggered so they don't stack)
+      const k = seg(t, T.cCrane - 0.4, T.know);
+      const end = r.len - 9 - (i % 3) * 3.5;
+      return lerp(end - 26, end, Math.pow(k, 0.8));
+    };
+    W.routes.forEach((r, i) => {
+      const s = progress(r, i);
+      const p2 = pathAt(r.p, r.s, s);
+      const q = cin.project(v3(p2.x, W.ws.height(p2.x, p2.y) + 0.3, p2.y));
+      if (!q.visible || q.x < -50 || q.x > cin.W + 50) return;
+      const a = (shot === 'crane' ? smooth(seg(t, T.cCrane + 0.1 + i * 0.07, T.cCrane + 0.5 + i * 0.07)) : 1) * A;
+      if (a <= 0.01) return;
+      c.save();
+      c.globalAlpha = a;
+      c.fillStyle = HUD.blue;
+      c.beginPath();
+      c.arc(q.x, q.y, 3, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = HUD.blue;
+      c.lineWidth = 1;
+      const lx = q.x + (q.x < cin.W / 2 ? -1 : 1) * 18;
+      const ly = q.y - 22;
+      c.beginPath();
+      c.moveTo(q.x, q.y);
+      c.lineTo(lx, ly);
+      c.stroke();
+      mono(c, portrait ? 11 : 12, 500);
+      const tw = c.measureText(r.name).width;
+      const bx = q.x < cin.W / 2 ? lx - tw - 12 : lx;
+      c.fillStyle = 'rgba(111,160,255,0.92)';
+      c.fillRect(bx, ly - 10, tw + 12, 17);
+      c.fillStyle = '#05070b';
+      c.fillText(r.name, bx + 6, ly + 3);
+      c.restore();
+    });
+    // the quiet nod: the streams move by gradient descent, the same rule that grows the minds
+    const a = smooth(seg(t, T.cMap, T.cMap + 0.4)) * A;
+    c.save();
+    c.globalAlpha = a * 0.85;
+    c.textAlign = 'right';
+    mono(c, 11, 500);
+    c.fillStyle = HUD.blue;
+    c.fillText('FLOW RULE · GRADIENT DESCENT', cin.W - M, B - 16);
+    mono(c, 11, 400);
+    c.fillStyle = HUD.dim;
+    c.fillText('x ← x − η∇h   (the same rule that grows these minds)', cin.W - M, B + 4);
+    c.restore();
+  }
+}
+
+// ---------------------------------------------------------------- section
 const section: CinemaSection = {
-  setup(ctx) {
-    ctx.group.add(atmo.mesh);
+  async setup(ctx) {
+    const t0 = performance.now();
+    const w = await build(ctx);
+    worlds.set(ctx.id, w);
+    times.set(ctx.id, timesFor(ctx));
+    ctx.group.add(w.root);
+    console.warn(`[${ctx.id}] setup ${(performance.now() - t0).toFixed(0)} ms`);
   },
   update(ctx, sub) {
-    atmo.update(sub.t);
-    ctx.cin.shot({ x: 0, y: 0, z: 6 }, { x: 0, y: 0, z: 0 }, { fov: 35 });
+    const W = worlds.get(ctx.id);
+    const T = times.get(ctx.id);
+    if (!W || !T) return;
+    pose(ctx, W, T, sub.t);
   },
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    mono(c, 18, 500);
-    c.fillStyle = HUD.dim;
-    c.fillText(`${ctx.id.toUpperCase()} · stub`, 60, 80);
+  hud(ctx, t) {
+    const W = worlds.get(ctx.id);
+    const T = times.get(ctx.id);
+    if (!W || !T) return;
+    hudDraw(ctx, W, T, t);
+  },
+  samples(ctx, t) {
+    const T = times.get(ctx.id);
+    if (!T) return 8;
+    const s = shotAt(T, t);
+    if (s === 'dive') return 20;
+    if (s === 'ridge') return 16;
+    if (s === 'crane') return 16;
+    return 14;
+  },
+  lyrics(ctx, t) {
+    const T = times.get(ctx.id);
+    const portrait = ctx.cin.portrait;
+    if (!T) return { place: 'high' };
+    const white = clamp01(seg(t, T.know - 0.05, T.know + 0.3));
+    return {
+      place: portrait ? 0.15 : 0.14,
+      theme: white > 0.5 ? 'paper' : 'night',
+      scale: portrait ? 1.05 : 1.12,
+    };
   },
 };
 export default section;
