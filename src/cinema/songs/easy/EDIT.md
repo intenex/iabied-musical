@@ -1,0 +1,416 @@
+# EDIT MAP · No. 01 "Easy Call" (Cinema, video id `easy-3d`)
+
+A practical guide for changing this film later. You don't need to have seen the code. Start with the shot table, find the moment you want to change, then follow a recipe. The general cookbook for every video is [docs/11-editing.md](../../../../docs/11-editing.md). The plan behind the film is [docs/storyboard-01.md](../../../../docs/storyboard-01.md), and what every line means in the book is [docs/book/01-easy-call.md](../../../../docs/book/01-easy-call.md).
+
+- **Every word on screen** is in [`copy.ts`](copy.ts). This doesn't include the read-along lyrics, which come from the score.
+- **Every tweakable time, lead, fallback and grade** is a named constant at the top of the section file that owns the shot.
+- **Every hit** is keyed to an aligned lyric word, looked up by its text.
+
+## 1. How this video is put together
+
+- **[`video.ts`](video.ts)** declares the film:
+  - the score
+  - the audio (`/audio/easy-call.m4a`) and its timing (`/timing/easy-call.json`)
+  - 8 sub-frames per frame by default
+  - one module per section id
+  - `sectionAt()`: when a section's first sung word comes before its downbeat (a pickup: "It's an…", the first whispered "Normality"), the section takes over 0.12 s before that word.
+- **Sections** (each is a `CinemaSection` with `setup / prepare / update / hud / lyrics / samples / shutter`). All paths are under `sections/`:
+
+  | section id | time (s) | module | helpers it owns |
+  |---|---|---|---|
+  | `intro` | 0.18–16.30 | `intro.ts` | `ch-world.ts` (the hall and THE BOARD, shared with the choruses), `ch-chip.ts` (verdict chips placed beside the board) |
+  | `v1` | 16.30–32.41 | `v1.ts` | `v1-time.ts` (word times), `v1-ice.ts` (shots A, D), `v1-molecules.ts` (B), `v1-lottery.ts` (E–H) |
+  | `pre1`, `pre2` | 32.41–42.47, 96.48–106.45 | `pre.ts` (one module, by `ctx.id`: pre1 dawn, pre2 night) | `pre-map.ts` (the map / roadmap paper and its stamp) |
+  | `ch1`, `ch2`, `ch3` | 42.47–78.52, 106.45–138.28, 182.05–217.98 | `chorus.ts` (one module, by `ctx.id`) | `ch-world.ts`, `ch-chip.ts`, `ch-sand.ts` (ch1's sand tag), plus the delegated shots `ch-fall.ts` (+ `ch-fall-glass.ts`) and `ch-planet.ts` (+ `ch-planet-rig.ts`) |
+  | `v2` | 78.52–96.48 | `v2.ts` | `v2-dunes.ts`, `v2-paper.ts` (tape, cards, blueprints, stamp), `v2-build.ts` (the datacenter) |
+  | `bridge` | 138.28–174.08 | `bridge.ts` | `bridge-time.ts` (word times and page TURNS), `bridge-book.ts`, `bridge-art.ts` (all page art and text), `bridge-hud.ts`, `bridge-shore.ts`, `bridge-forest.ts`, `bridge-barley.ts`, `bridge-lattice.ts` |
+  | `break` | 174.08–182.05 | `break.ts` | uses `v1-time.ts` and `v1-ice.ts` helpers |
+  | `outro` | 217.98–227.21 | `outro.ts` | uses `ch-planet-rig.ts` (the same Earth) and `COLLAPSE_AT` from `ch-planet.ts` |
+
+- **Shared state.** `chorus.ts` and `pre.ts` serve three and two section ids. They keep per-id state (`states` / `worlds` / `times` maps keyed by `ctx.id`), so each chorus has its own schedule and span table. Some things are built once and shared:
+  - the hall and THE BOARD (`getWorld()` in `ch-world.ts`, shared by the intro and the three choruses; each section re-parents it under its own group)
+  - the fall and planet shots (built once by the first chorus to set up)
+  - the planet rig, which is shared with the outro.
+- **ChorusShot delegation.** `chorus.ts` owns every chorus timeline. `timesFor()` builds a span table: each span starts `CUT_LEAD` (0.08 s) before its line's first word. For the spans in the table below, it hands the whole frame (objects, camera, grade, HUD, lyric look) to a shot from another file through the contract in [`shots.ts`](shots.ts) (`update / hud / lyrics(ctx, …, span)`).
+
+  | span | lines | file | mode |
+  |---|---|---|---|
+  | C | "It's an easy call", the echoes, "I can't tell you when…", the 1st "If anyone…", "Not a metaphor…", "And I thought you should know" (ch1/ch2), "We can still decide" (ch3) | `chorus.ts` | the board |
+  | E | "Don't have to see it coming to see the fall" (all three) | `ch-fall.ts` | `fall` |
+  | E | ch1/ch2 2nd "If anyone…" | `ch-planet.ts` | `builders` |
+  | E | ch1/ch2 3rd, ch3 2nd "If anyone…" | `ch-planet.ts` | `lightsOut` |
+  | E | ch3 "But nobody's built it yet (not yet)" | `ch-planet.ts` | `notYet` |
+  | E | ch3 "And I thought you should know" | `ch-planet.ts` | `collapse` |
+
+- **Where the timing comes from.**
+  - The lyric text and song structure: [`src/videos/easy-call/score.ts`](../../../videos/easy-call/score.ts).
+  - Word times: the aligner's output, `songs/01-easy-call/timing.json`, copied to [`public/timing/easy-call.json`](../../../../public/timing/easy-call.json). The film reads the public copy.
+  - Words the models can't hear are pinned by hand in [`songs/01-easy-call/anchors.json`](../../../../songs/01-easy-call/anchors.json) (see [docs/06-sync.md](../../../../docs/06-sync.md)).
+  - Sections find lines with `clock.linesIn(id)`, matched by their text (never by index), then words by text (`wordT`, `wt`, `wAt`). The seconds written in the code are only fallbacks (`FB…` constants), used if the aligner loses a word.
+
+## 2. Shot table (film order)
+
+Times are seconds in the aligned take (landscape and portrait share them). "Key constants" are named at the top of the file. Camera poses live in the function named.
+
+### Intro · the board of the future (`intro.ts`)
+
+| time | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 0.18–3.26 | point | one glowing split line clicks on the clock ticks, wakes into a grid, the board in a dark hall | (ticks) | `intro.ts` `camera()` 'point', `glowFn()`, `lampsAt()` | `INTRO.slate`, `timecode` | `POINT_LEAD`, `GRADE` |
+| 3.26–7.20 | when | DEPARTS riffles forever; 1000 YRS nearly lands and re-riffles; HARD CALL · WHEN: UNKNOWABLE on "know" (6.80) | "Some things about the future, you can't know." | `build()`, `camera()` 'when', `hud()` | `INTRO.header`, `almostForecast`, `forecastCallout`, `whenChip` | `FB`, `FORECAST_START`, `FORECAST_STOP`, `WHEN_END` |
+| 7.20–9.91 | drift | track along fogged ROUTE to STATUS; the hard rows stamp HARD CALL | (breath) | `build()`, `camera()` 'drift' | `INTRO.detailsChip`, `SHARED.board.status` | `HARD_STAMP_AT`, `HARD_STAMP_STEP`, `DETAILS_SHOW`, `DETAILS_CHIP_AT` |
+| 9.91–13.70 | slam | every destination riffles; MELTED / LOSES / BUILT slam on "you" (11.94), "can" (12.08) and just after; SUPERINTELLIGENCE keeps riffling; header flips to EASY CALL | "Some things…" / "…you can." | `build()`, `slamPose()` | `SHARED.board.rows`, `dest`, `header`, `subOverture` | `SLAM3_AFTER_CAN`, `STATUS_AFTER_SLAM`, `HEADER_EASY_AT`, `SUB_AT`, `PUSH_AT` |
+| 13.70–16.30 | push | push into row 1's STATUS flap; it turns to blank bone (the match cut to the ice) | (music) | `camera()` 'push' | none | `PUSH_AT` |
+
+### Verse 1 · Plate I the ice cube, Plate II the ticket (`v1.ts`; shots start on the verse's downbeats `T.db[k]`)
+
+| time | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 16.30–18.31 | A drop | the cube falls into steaming water (short shutter), PLATE I, ICE / WATER tags; splash on "water" (17.64) | "Drop an ice cube in the water" | `v1-ice.ts` `poseIce()` (shot A camera), `hudDrop()` | `V1.plateI`, `dropTags` | `v1.ts` `CUT_FLASH`, `FLASH_OUT`; `v1-ice.ts` `ICE_S`, `FALL_V`; `shutter` 0.2 |
+| 18.31–22.34 | B molecules | dive into the swarm; the count; STORM on "storm"; one molecule locked on "single", 40 predicted paths fail; HARD CALL on "goes" (21.82) | "Every molecule's a storm" / "Couldn't tell you where a single one goes" | `v1-molecules.ts` `poseMolecules()`, `camB()`, `hudMolecules()` | `V1.zoom`, `count`, `storm`, `lock`, `pathChip`, `facts` | `N_MOL` |
+| 22.34–24.36 | D melt | time-lapse melt; THERMAL VIEW beside NAKED EYE; the graph meets at 74 °C on "warm"; EASY CALL (23.84) | "I can tell you it gets warm" | `v1-ice.ts` `camD()`, `hudThermFrame()`, `hudMelt()`, `temps()` | `V1.thermFrame`, `graph`, `meltChip`, `facts` | `MELT_FROM`, `MELT_DONE_AFTER_WARM` |
+| 24.36–26.37 | E prints | the terminal prints the ticket, one number per word; PLATE II | "Buy a ticket for the lottery" | `v1-lottery.ts` `poseLottery('E')`, `feedAt()` | `V1.plateII`, `ticket` | `CURL`, `SLOT` |
+| 26.37–28.39 | F wish | five numbers circled with whim tags; a star glints on "wish" (27.74) | "Pick your numbers, make a wish" | `poseLottery('F')`, `hudLottery()` | `V1.whims`, `method` | none |
+| 28.39–30.40 | G drum | 69 "?" balls tumbling; HARD CALL on "say" (29.86) | "Couldn't tell you what the balls will say" | `poseLottery('G')`, `hudLottery()` | `V1.draw`, `ballTag`, `ballMark`, `drawChip` | none |
+| 30.40–32.41 | H stamp | the stamp slams WILL NOT WIN on "this" (31.38); odds; EASY CALL | "I can tell you this:" | `poseLottery('H')`, `hudLottery()` | `V1.stamp`, `odds`, `ticketChip` | `STAMP_SLAM_LEAD`, `STAMP_DROP`, `STAMP_SQUASH`, `STAMP_GONE`, `TICKET_CHIP_AFTER`, `ODDS_IN` |
+
+### Pre-chorus 1 · the watershed by dawn (`pre.ts`, `ctx.id` 'pre1')
+
+| time | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 32.41–34.62 | ridge | inside a cloud on a ridge; dashed route guesses die; a drop hits on "path" (34.14) and splits; HARD CALL | "I can't see the path" | `pre.ts` `pose()` 'ridge', `hudDraw()` | `PRE.slate`, `guess`, `forecast`, `dropTag`, `routeChip`, `streamMark` | `DROP_FALL` |
+| 34.62–36.40 | crane | crane up out of the cloud: every rivulet runs to the sea, which flares on "go" (35.94); EASY CALL; tally | "But I know where the paths all go" | `pose()` 'crane' | `PRE.destChip`, `tally`, `sea` | `CUT_LEAD_CRANE` |
+| 36.40–38.54 | map | an engraved ROUTE MAP tumbles in, stamped NOT REQUIRED on "map" (38.08), and blows away | "You don't need a map" | `pose()` 'map', `paperState()`, `posePaper()`; `pre-map.ts` `drawMap()` | `PRE.mapStamp`, `map` | `CUT_LEAD_MAP` |
+| 38.54–41.90 | dive | dive down a river into the sea's light; whiteout on "know" (40.42) | "When every road runs downhill, you know" | `pose()` 'dive' | `PRE.dive`, `elevationStart` | `CUT_LEAD_DIVE`, `END_LEAD` |
+
+Look (day/night fog, sky, light): `look()`. Grade: `GRADE`, `LIFT_DAY`, `LIFT_NIGHT`.
+
+### Chorus 1 · the board (`chorus.ts`, 'ch1'; spans from `timesFor()`)
+
+| time | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 41.90–43.98 | call1 | out of the whiteout: a wide board from low; STATUS cascades to EASY CALL, the last on "call" | "It's an easy call" | `buildProgs()`, `camFor()` 'call1' | `SHARED.board.*` | `OPEN_LEAD`, `WHITE`, `FB_START.easy1/call1` |
+| 43.98–46.14 | echo1 | macro: the SUPERINTELLIGENCE row's STATUS flaps E-A-S-Y, E-A-S-Y, CALL | "(Easy, easy call)" | `buildProgs()`, `camFor()` 'echo1' | `CHORUS.echo` | `CUT_LEAD` |
+| 46.14–49.98 | **fall** | a crystal tumbler tips on "Don't", falls in slow motion; IMPACT: CERTAIN · TIME: —; EASY CALL on "fall"; cut before it lands | "Don't have to see it coming to see the fall" | `ch-fall.ts` `buildFallShot()` (`camFor()` inside; `ch-fall-glass.ts` `glassState()`) | `FALL.*` | `CHIP_LEAD`, `ARC_LEAD`, `RETICLE_AFTER`, `GRADE`, per-angle `LAMP`, `AIM`, `CONE`, `BACK_I` |
+| 49.98–52.26 | call2 | overhead down the STATUS column; slams again | "It's an easy call" | `camFor()` 'call2' | none | `FB_START.easy2/call2` |
+| 52.26–54.00 | echo2 | the header's big flaps: EASY, EASY, CALL | "(Easy, easy call)" | `camFor()` 'echo2' | `CHORUS.echo` | `FB_START.echo2` |
+| 54.00–58.26 | when | DEPARTS riffles (HARD CALL · WHEN on "when"); whip to DESTINATION, EVERYONE lands on "all" (EASY CALL · WHO: EVERYONE) | "I can't tell you when, but I can tell you all" | `buildProgs()`, `camFor()` 'when', `hud()` | `CHORUS.everyone`, `dies`, `whenChip`, `allChip` | `FB_START.when/but/all`, `FB_LINE.but/all` |
+| 58.26–60.38 | mono | the monumental board spells IF ANYONE / BUILDS IT / EVERYONE / DIES, each word on its sung start; red lamps | "If anyone builds it, everyone dies" (1st) | `buildProgs()`, `camFor()` 'mono', `update()` (status lamps) | `CHORUS.monoWords` | `MONO_RIFFLE_AFTER_ALL`, `MONO_BLANKS`, `FB_START.if…dies` |
+| 60.38–62.42 | **builders** | the night Earth; sites ignite on "anyone" (ANY LAB…); a core on "builds"; a ring on "everyone" | (2nd) | `ch-planet.ts` `views()` 'builders', `update()`, `hud()` | `PLANET.count`, `tags`, `core`, `everyone` | `CORE_AT`, `GRADE` |
+| 62.42–65.94 | **lightsOut** | a dark wave sweeps the city lights, the last out on "dies"; PROJECTION · IF BUILT; EVERYONE · EVERYWHERE | (3rd) | `ch-planet.ts` `waveTimes()`, `views()` 'lightsOut' | `PLANET.projection`, `builders`, `everywhere` | `CORE_AT` |
+| 65.94–69.76 | not | A METAPHOR / A SCARE / SOMEDAY, MAYBE-SO each land CANCELLED + NO with a red strike | "Not a metaphor, not a scare, not a someday maybe-so" | `buildProgs()`, `camFor()` 'not', `update()` (strikes) | `CHORUS.nots`, `cancelled`, `no` | `FB_LINE.metaphor/scare/maybeso` |
+| 69.76–73.18 | call3 | LITERAL lands; whip to its STATUS, EASY CALL on "easy"; pull back to the whole board | "It's an easy call" | `camFor()` 'call3' | `CHORUS.literal` | `LITERAL_AFTER_MID` |
+| 73.18–78.38 | know + tag | the hall darkens to one lamp; YOU SHOULD KNOW turns softly; dusk and sand come in (Kitty Hawk next) | "And I thought you should know" | `camFor()` 'know', `lampPowers()`, `update()` (sand) | `CHORUS.knowParts` | `FB_LINE.know` |
+
+### Verse 2 · Kitty Hawk (`v2.ts`)
+
+| time | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 78.38–80.45 | glider | dusk dunes; the 1901 glider nose-down; WILBUR on the skyline on "Wilbur" (79.50) | "Nineteen-oh-one, Wilbur Wright" | `pose()` 'glider', `duskLook()`, `hudDraw()` | `V2.stamp1901`, `glider`, `wilbur` | `CUT_LEAD.tape` |
+| 80.45–82.36 | tape | a typed strip: FROM WILBUR · TO ORVILLE — (SIGH) | "Told his brother with a sigh" | `pose()` 'tape'; `v2-paper.ts` `tapeTexture()` | `V2.tape` | `CUT_LEAD.quote` |
+| 82.36–86.46 | quote | "Man won't fly for a thousand years" rises word by word in the sky; the gauge swings to 1000 on "thousand" | the quote | `pose()` 'quote', `gauge()` | `V2.quote`, `gauge` | `CUT_LEAD.flyer` |
+| 86.46–88.47 | flyer | 17 Dec 1903; the Flyer lifts off its rail; 1000 YEARS struck, a blue 2 on "sky" (87.92) | "Nineteen-oh-three, they're in the sky" | `pose()` 'flyer', `flyerState()`, `morningLook()`, `gauge()` | `V2.stamp1903`, `correction`, `parts` | `CUT_LEAD.corridor` |
+| 88.47–92.17 | corridor | the wall of wrong forecasts; an AI jump flares per word; the line runs into fog; HARD CALL on "fog" (90.82) | "Nobody ever calls the when" / "The when is fog, it always was" | `pose()` 'corridor' | `V2.corridorTitle`, `milestones`, `floorYears`, `cards`, `card`, `whenChip` | `CUT_LEAD.prints` |
+| 92.17–94.41 | prints | blueprints dealt (flight, nuclear, moon, brain), stamped CALLED IN ADVANCE; EXISTENCE PROOF on "possible" | "But if physics says it's possible" | `pose()` 'prints'; `v2-paper.ts` `blueprintTexture()` | `V2.printsTitle`, `printStamp`, `blueprints`, `proof` | `CUT_LEAD.build` |
+| 94.41–96.36 | build | the brain's lines rise into a datacenter; RACKS ONLINE; EASY CALL slams on "does" (95.94) | "Somebody builds it. Somebody does." | `pose()` 'build'; `v2-build.ts` | `V2.racks`, `buildChip` | `BUILD_CHIP_LEAD`, `GRADE` |
+
+### Pre-chorus 2 · the same land by night (`pre.ts`, 'pre2')
+
+| time | shot | on screen | lyric | copy.ts |
+|---|---|---|---|---|
+| 96.36–98.66 | ridge | NEXT BREAKTHROUGH falls; the route names fan into the fog; HARD CALL · WHICH ROUTE: ??? on "path" (98.18) | "I can't see the path" | `PRE.routes`, `dropTag.pre2`, `routeChip.pre2` |
+| 98.66–100.38 | crane | six labelled routes, one basin: SUPERINTELLIGENCE (3D type) on "go" (99.96); EASY CALL · DESTINATION: SAME | "But I know where the paths all go" | `PRE.basin`, `tally.pre2`, `destChip.pre2` |
+| 100.38–102.54 | map | the AI ROADMAP · WHEN: TBD, stamped NOT REQUIRED on "map" (102.16); FLOW RULE · GRADIENT DESCENT | "You don't need a map" | `PRE.roadmap`, `flowRule` |
+| 102.54–105.92 | dive | dive into the basin's light; whiteout on "know" (104.40) | "When every road runs downhill, you know" | `PRE.dive` |
+
+The functions and constants are the same as pre1. Night-only code branches on `W.night`.
+
+### Chorus 2 (`chorus.ts`, 'ch2')
+
+The shots are the same as ch1, with new camera angles (`camFor()` branches on `v === 1`). The rows are the builders (`CHORUS.builders`, `subCh2`, `departsCh2`), and the "all" chip is SAME DESTINATION.
+
+| span | time |
+|---|---|
+| call1 | 105.92 |
+| echo1 | 108.20 |
+| fall | 110.08–113.72 |
+| call2 | 113.72 |
+| echo2 | 116.16 |
+| when | 117.90 |
+| mono | 122.14 |
+| builders | 124.02 |
+| lightsOut | 126.02 |
+| not | 129.78 |
+| call3 | 133.78 |
+| know | 136.96–138.28 |
+
+There is no tag: "know" runs straight into the bridge.
+
+### Bridge · the pop-up book of deep time (`bridge.ts`)
+
+| time | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 138.28–139.12 | cover | the closed book; the embossed title is read as it's sung, then flies open on "time" (139.24) | "Once upon a time…" | `Bridge.cam()` s1a/s1b; `bridge-art.ts` `coverArt()` | `BRIDGE.cover` | `OPEN` |
+| 139.12–144.45 | page 1 | the shore; O₂ bubbles on "air" (140.36); the sky turns blue from "poison" (141.22); stamp ① on "same" (143.96) | "…the air turned to poison" / "And the world was never the same" | `cam()` s1c/s2a–s2d/wide1; `bridge-shore.ts`; `hud()` | `BRIDGE.pages[0]`, `pageText[0]`, `oxygen`, `oldLife`, `stamp`, `counter`, `ruler` | `P1_CALLOUTS` |
+| 144.45–146.26 | turn 1 | the page swings over; the shore folds flat | (music) | `bridge-book.ts` `pose()`; `cam()` turnA | none | `TURNS[0]` (bridge-time.ts), `TURN1` |
+| 146.26–152.40 | page 2 | bare rock; a green wave on "forest" (149.14); stamp ② | "…the stone turned to forest" / "…never the same" | `cam()` s4a–s4c; `bridge-forest.ts` | `BRIDGE.pages[1]`, `pageText[1]`, `plants` | `P2_CALLOUTS` |
+| 152.40–154.20 | turn 2 | faster | (music) | `cam()` turnB | none | `TURNS[1]`, `TURN2` |
+| 154.20–160.40 | page 3 | barley sown front to back; on "barley" (157.08) it stands up and the village pops; towns → cities; stamp ③ | "…we planted the barley" / "…never the same" | `cam()` s6a–s6c; `bridge-barley.ts` | `BRIDGE.pages[2]`, `pageText[2]`, `farms` | `P3_CALLOUTS` |
+| 160.40–162.16 | turn 3 | the fastest | (music) | `cam()` turnC | none | `TURNS[2]`, `TURN3` |
+| 162.16–166.26 | page 4 | the blank page, NOW; a point of light on "time" | "Once upon a time" | `cam()` s8a/s8b; `bridge-lattice.ts` | `BRIDGE.pages[3]`, `pageText[3]` | `BLANK_PAGE_AT` |
+| 166.26–170.67 | the mind | a lattice of light wires itself; over the brink on "brink" (168.06); taller than the city on "smarter"; stops unfinished on "itself" (170.04) | "Humanity was on the brink of building a mind smarter than itself." | `cam()` s9a–s9c; `hud()` `heightLine` | `BRIDGE.city`, `mind` | `GRADE` (bloom rises) |
+| 170.67–173.70 | close | the book begins to close; fade to the breakdown's void | (music) | `cam()` s10; `GRADE`/fade in `update()` | none | none |
+
+### Breakdown · the ice city (`break.ts`)
+
+| time | shot | on screen | lyric | copy.ts | key constants |
+|---|---|---|---|---|---|
+| 173.70–177.90 | one slow orbit | the ice cube with a frozen town inside; NORMALITY gauge; EASY CALL · NORMALITY: ALWAYS ENDS on "ends" (175.08); survey tags | "Normality always ends" | `BREAK.normality`, `endsChip`, `tags`, `survey` | `FB`, `OPEN_LEAD`, `ENDS_CHIP_AFTER` |
+| 177.90–179.64 | (same) | the cube smaller, water running, a streetlight flickers | "Normality always ends" | none | `meltAt()` |
+| 179.64–181.48 | (same) | the last ice slides off on "ends" (181.16); LIGHTS: ON; HARD CALL · WHAT COMES NEXT: NOT WRITTEN on "always" (180.13) | "(It always ends)" | `BREAK.lightsOn`, `nextChip` | `END_LEAD`, `GRADE` |
+
+The camera and ice are posed in `update()`, the HUD in `hud()`.
+
+### Chorus 3 · full power, then the turn (`chorus.ts`, 'ch3')
+
+| time | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 181.48–197.76 | call1 … when | as ch1, with the biggest camera energy; a fast push from the nave | as ch1 | `camFor()` (`v === 2` branches); fall 185.70–189.56 | as ch1 | as ch1 |
+| 197.76–200.08 | mono | the monumental spell-out | 1st "If anyone…" | `camFor()` 'mono' | `CHORUS.monoWords` | `MONO_BLANKS` |
+| 200.08–201.88 | **lightsOut** | the dark wave | 2nd "If anyone…" | `ch-planet.ts` | `PLANET.*` | none |
+| 201.88–203.90 | **notYet** | the lights come back continent by continent; PROJECTION struck; NOT BUILT chip on "built" (202.47) | "But nobody's built it yet (not yet)" | `ch-planet.ts` 'notYet' | `PLANET.projection`, `notBuiltChip` | none |
+| 203.90–209.32 | decide | STATUS flips to NOT BUILT on "still" (204.64); DECISION: STILL OURS on "decide" (205.22); its DEPARTS lands NOW on "(decide)" (206.25) | "We can still decide (decide)" | `buildProgs()` (v === 2), `camFor()` 'decide', `hud()` | `CHORUS.notBuilt`, `decision`, `stillOurs`, `now`, `subCh3`, `monoIf`, `decideChip` | `FB_START.we`, `FB_NEXT.still/decide/decideEcho` |
+| 209.32–214.60 | call3 | every cell riffles and lands; the decision's EASY CALL lands on "call" (211.46); the widest pull-back | "It's an easy call" | `camFor()` 'call3' | `CHORUS.everyoneDies`, `monoRows` | `FB_NEXT.its3Ch3/call3Ch3` |
+| 214.60–217.98 | **collapse** | every light flows over the globe into one point, centred, on black | "And I thought you should know" | `ch-planet.ts` 'collapse' | none | `COLLAPSE_AT` |
+
+### Outro · where there's life (`outro.ts`)
+
+| time | shot | on screen | lyric | copy.ts | key constants |
+|---|---|---|---|---|---|
+| 217.98–222.72 | pull back | the point holds, then drifts: it's one light on the night Earth, and the rest come on; STATUS · NOT BUILT | (music) | `SHARED.slate`, `OUTRO.status` | `FB`, `STATUS_IN` |
+| 222.72–224.70 | (same) | the lights breathe, the air glows | "Where there's life…" | none | `camAt()` |
+| 224.70–227.21 | (same) | a thin pale dawn on the limb; the end card; fade | "…there's hope." | `OUTRO.endCard` | `STATUS_OUT`, `CARD_IN`, `FADE` |
+
+## 3. Common edits
+
+Edit, save (the dev server hot-reloads), then re-render the moment at both aspects (section 4). Run `npx tsc --noEmit -p .` before you commit.
+
+**Change a label, chip line or board row.**
+1. Search `copy.ts` for the visible text, for example `WILL NOT WIN`, `ROUTE MAP` or `ICE CUBE, HOT WATER`. Change it there.
+2. Board strings (marked BOARD n) must fit their cell count and use only the flap drum's characters (see Gotchas). Pad with spaces to centre the header or sub-header.
+3. Chips: `sub` is the reason line. The label (EASY CALL / HARD CALL / NO) is `SHARED.chip`, or a chip's own `label`. A chip grows with its text, and beside the board it is dropped if it doesn't fit the clean space.
+4. Text marked SETUP is drawn into a texture or built as 3D type. Reload the page before you judge it.
+
+**Retime a hit relative to a word.**
+1. Find the shot in the table, then its constant at the top of the file. For example:
+   - `STAMP_SLAM_LEAD` (v1-lottery.ts): the stamp hits this long before "this".
+   - `TICKET_CHIP_AFTER`
+   - `CHIP_LEAD` (ch-fall.ts)
+   - `BUILD_CHIP_LEAD` (v2.ts)
+   - `CUT_LEAD` (chorus.ts, every chorus cut)
+   - `CUT_LEAD_*` (pre.ts)
+   - `CUT_LEAD.<shot>` (v2.ts)
+   - `SLAM3_AFTER_CAN` (intro.ts)
+2. Leads are subtracted from the word time and "after" values are added.
+3. If a hit has no named constant, it is an inline offset on a word lookup, for example `seg(t, T.warm, T.warm + 0.15)`. Change it in place, or lift it into a named constant.
+4. Never replace a word lookup with a bare time.
+
+**Change a colour or grade for a shot.** Each section's base grade is `GRADE` at the top of the file. Shot-specific tweaks are set in `update()` right after it:
+- `intro.ts`: the flash on "you"
+- `chorus.ts`: `WHITE`, the echoes' bloom, and the know shot's vignette and lift
+- `pre.ts`: the dive's whiteout
+- `v2.ts`: the build's flash on "does"
+
+The world's light lives here:
+- the hall's lamps: `lampsAt()` (intro), `lampPowers()` and the light block in `update()` (chorus); the rig itself is `baseLamps()` in ch-world.ts
+- `look()` (pre)
+- `duskLook()` / `morningLook()` (v2)
+- the lamp uniforms in `Bridge.update()`
+- the `ice.update` key/rim colours (break)
+
+**Change a camera move.** Each shot's pose is in the function named in the table:
+- intro: `camera()` and `slamPose()`
+- chorus: `camFor()`, one `case` per shot and a branch per chorus (`v === 0/1/2`, `P` = portrait)
+- fall: `camFor()` inside `buildFallShot()`
+- planet: `views()` for framings, `camAt()` for their timing
+- v1: `poseIce()`, `camD()`, `camB()`, `poseLottery()`
+- pre and v2: `pose()`
+- bridge: `Bridge.cam()`, with named poses s1a…s10
+- break: `update()`
+- outro: `camAt()`
+
+Each pose sets position, target, fov, aperture and focus. Portrait usually has its own numbers (`P ? … : …`), so check both aspects.
+
+**Adjust lyric placement or theme for a shot.**
+1. Each section's `lyrics(ctx, t)` returns the look for its lines: `place` ('low' / 'high' / 0..1 from the top), `x`, `width`, `theme` ('night' / 'paper' / 'red'), `font` ('serif' / 'mono' / default display), `scale`, `mode: 'quiet'` (when hero type already says the words) and `pulse`.
+2. Delegated chorus shots style their own lines: `lyrics()` in ch-fall.ts and ch-planet.ts.
+3. A pickup line wears the look of the section that owns it.
+
+**Change samples or shutter.**
+- `samples` is sub-frames per frame. It's set in `video.ts` (default 8) and overridden per section and per shot with the `samples:` function in each section:
+  - the chorus: 20 on echoes, when and call3; 12 on delegated shots
+  - the bridge: 20–24 on turns
+- `shutter` is a fraction of the frame (0.5 = 180°):
+  - `v1.ts` uses 0.2 on the drop
+  - `bridge.ts` uses 0.3 on the cover swing, 0.22 on turns 1–2 and 0.14 on turn 3, using `TURN*.fastFrom/fastTo`
+- More samples means smoother blur but a slower render. Stay within ~1.2 s/frame at 1080p.
+
+**Fix a lyric word's timing.** Don't hand-edit the timing JSON.
+1. Zoom the sync sheet on the stretch:
+   ```bash
+   python3 tools/align/syncsheet.py --song easy-call --from 56 --to 61 --bars 2 --out /tmp/x.png
+   ```
+2. Add or adjust the word in `songs/01-easy-call/anchors.json`:
+   - match the line by `section` + `text`, and use `nth` for a repeated line
+   - `null` keeps the model's time
+   - write the reason in `why`
+3. Re-run the aligner:
+   ```bash
+   python3 tools/align/analyze.py --song easy-call --audio songs/01-easy-call/audio/take1.wav --asr-prompt
+   ```
+4. Check it: `npx tsx tools/align/check-timing.ts easy-call`. Then open `songs/01-easy-call/work/syncsheet.png`. Every tick should sit on the left edge of its syllable (docs/06-sync.md, "The QA gate").
+5. Copy it in: `cp songs/01-easy-call/timing.json public/timing/easy-call.json`.
+
+Every hit keyed to that word moves with it. Re-render the shots around it.
+
+**Swap a fact or number.**
+1. Check it against the brief, `docs/book/01-easy-call.md` "Facts for the screen". Add an outside fact (with its source) to the brief first.
+2. Change it in `copy.ts` and update its `src:` comment.
+3. Watch these:
+   - `V1.facts` (water 80 °C, equilibrium 74 °C, cold sheet 4 °C, 10 minutes, 3.3 × 10²³ molecules) drives the shot-D graph and the count, not only labels. If you change `waterC` or `oneTempC`, also update the strings that spell them out: `dropTags.waterValue`, `count.sub`, and `graph.scaleMax` (the thermal palette's top is fixed at 80 °C in v1-ice.ts `thermalCss`).
+   - `BRIDGE.pages[i].num` places the tick on the deep-time ruler; `label` is what's printed.
+   - `V2.milestones[i].y` is also the label's position on the timeline.
+   - `PRE.elevationStart` is the dive's starting height.
+
+**Change the pre2 routes or the monumental words.**
+- `PRE.routes` feeds the river tags, the ridge's question marks and the AI ROADMAP lanes. Keep six.
+- `CHORUS.monoWords` gives each word with its [row, first cell] on the 4×9 monumental board. If a word moves or changes length, update `MONO_BLANKS` in chorus.ts so the leftover cells land blank.
+- `CHORUS.monoRows` is the same text as whole rows, re-landed in ch3's widest shot.
+
+## 4. Re-render a single moment (both aspects)
+
+The dev server is at http://127.0.0.1:5178. `frames.ts` deletes its target PNGs first, retries if a hot reload interrupts it, and exits non-zero on failure. Add `--sheet` for a contact sheet. Open the PNGs at full size.
+
+```bash
+# landscape and portrait of one moment (here: the stamp on "this")
+npx tsx render/frames.ts --video easy-3d --at 31.42 --out /tmp/easy/land
+npx tsx render/frames.ts --video easy-3d --at 31.42 --w 1080 --h 1920 --out /tmp/easy/port
+```
+
+One worked moment per section. Pass these times to `--at` (comma-separated is fine), once with the default 1920×1080 and once with `--w 1080 --h 1920`:
+
+| section | `--at` | what you should see |
+|---|---|---|
+| intro | `6.9,12.2,15.8` | HARD CALL · WHEN on DEPARTS; the destination slams; the push into the white flap |
+| v1 | `17.7,21.9,23.9,27.8,29.9,31.42` | the splash; PATH: UNKNOWABLE; ONE TEMPERATURE · 74 °C; the wish glint; the drum chip; the stamp |
+| pre1 | `34.2,36.0,38.1,40.6` | the drop on "path"; the sea flares on "go"; the map stamped; the whiteout |
+| ch1 (board) | `43.2,45.5,57.6,58.9,67.4,74.3` | the cascade; the echo; EVERYONE on "all"; the monumental board; CANCELLED; YOU SHOULD KNOW |
+| ch1 (fall, planet) | `47.5,49.25,61.5,63.9` | the arc and reticle; EASY CALL on "fall"; the builders; lights out |
+| v2 | `79.6,81.9,84.9,87.95,90.9,93.8,95.95` | WILBUR; the tape; the gauge at 1000; struck to 2; WHEN: ???; EXISTENCE PROOF; SOMEBODY BUILDS IT |
+| pre2 | `98.2,100.0,102.2` | WHICH ROUTE: ???; the SUPERINTELLIGENCE basin; the AI ROADMAP |
+| ch2 | `107.2,112.0,119.4,121.6,127.5` | the builder rows; the top-down fall; WHEN; SAME DESTINATION; the lights out over Asia |
+| bridge | `139.0,141.5,143.98,149.3,157.2,163.0,169.5,170.3` | the cover; the shore and O₂; stamp ①; the green wave; the barley; the blank page; the mind outgrowing the city; UNFINISHED |
+| break | `175.2,177.0,180.2,181.3` | NORMALITY: ALWAYS ENDS; the survey tags; WHAT COMES NEXT; LIGHTS: ON |
+| ch3 | `183.0,198.9,202.6,204.7,205.3,206.3,211.5,215.0` | the push; the spell-out; NOT BUILT on the planet; STATUS → NOT BUILT; STILL OURS; NOW; the widest board; the collapse |
+| outro | `221.0,223.0,225.5,226.6` | the lit Earth; the shimmer; the end card; the fade |
+
+To check a hit's timing, render a strip around the word at 12 fps and contact-sheet it, for example the stamp on "this" (31.38):
+
+```bash
+npx tsx render/frames.ts --video easy-3d --at 31.21,31.29,31.38,31.46,31.54,31.63 --out /tmp/easy/strip --sheet
+```
+
+## 5. Release after an edit
+
+These are documented steps. Run them only when the edit is approved. Releases are versioned folders, so the live film never breaks in the middle of an update.
+
+1. **Final render from an isolated worktree** at the committed HEAD, so a half-finished edit can't leak in.
+   ```bash
+   git worktree add --detach out/wt HEAD
+   ln -s "$PWD/node_modules" out/wt/node_modules
+   cd out/wt && npx vite build --outDir ../dist-rc --emptyOutDir
+   npx vite preview --outDir ../dist-rc --port 5180 --strictPort --host 127.0.0.1   # leave running
+   ```
+   Then, from `out/wt` in a second shell, render both aspects (10–20 min each):
+   ```bash
+   npx tsx render/render.ts --video easy-3d --workers 2 --w 1920 --h 1080 --base http://127.0.0.1:5180 --crf 20 --maxrate 16M --audio public/audio/easy-call.m4a --out ../easy-3d_final_1920x1080.mp4
+   npx tsx render/render.ts --video easy-3d --workers 2 --w 1080 --h 1920 --base http://127.0.0.1:5180 --crf 20 --maxrate 16M --audio public/audio/easy-call.m4a --out ../easy-3d_final_1080x1920.mp4
+   ```
+2. **Phone cuts** (under 30 MB each, to send to the user). The third and fourth arguments are the highlight start and length in seconds (here, from the first chorus):
+   ```bash
+   bash render/phone.sh out/easy-3d_final_1920x1080.mp4 42 45
+   bash render/phone.sh out/easy-3d_final_1080x1920.mp4 42 45
+   ```
+3. **HLS as a new versioned folder.** r1 is live, so the next is r2. Never overwrite a live folder: segments are cached as immutable.
+   ```bash
+   bash render/hls.sh out/easy-3d_final_1920x1080.mp4 out/easy-3d_final_1080x1920.mp4 out/films-site/easy-call/r2
+   ```
+   For later releases, name the folder for the change, e.g. `r3-label-fix`.
+4. **Fallback MP4s** (720p, ~39 MB, two-pass 1250k) replace `public/films/easy-call-720p.mp4` and `public/films/easy-call-720x1280.mp4`. See docs/05-production.md.
+5. **Deploy the films to Cloudflare Pages.**
+   - `out/films-site` must still contain every live release folder, because a Pages deploy replaces the whole site. Today that means `grown-not-crafted/r2-lyrics` and `easy-call/r1` (keep r1 until the site points at r2).
+   - Never pass `--force`.
+   ```bash
+   ls out/films-site/grown-not-crafted/r2-lyrics out/films-site/easy-call/r1 out/films-site/easy-call/r2
+   npx wrangler pages deploy out/films-site --project-name iabied-films --branch main
+   ```
+6. **Point the catalog at the new folder.** In `src/content/catalog.ts`, the `easy-call` entry's film URLs become:
+   ```ts
+   landscape: 'https://iabied-films.pages.dev/easy-call/r2/landscape/master.m3u8',
+   portrait: 'https://iabied-films.pages.dev/easy-call/r2/portrait/master.m3u8',
+   ```
+   Commit and push, then deploy the site to Vercel:
+   ```bash
+   bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes
+   ```
+7. **Verify** both master playlists return 200:
+   ```bash
+   curl -sI https://iabied-films.pages.dev/easy-call/r2/landscape/master.m3u8 | head -1
+   ```
+   Check the live site (https://iabied-musical.vercel.app) plays the new version in both orientations. Then remove the worktree with `git worktree remove out/wt`.
+
+## 6. Gotchas
+
+- **Per-id shared state.** `chorus.ts` (ch1, ch2, ch3) and `pre.ts` (pre1, pre2) are one module each. Anything you change there changes every chorus or both pre-choruses unless you branch:
+  - chorus: on `T.v` (0 = ch1, 1 = ch2, 2 = ch3) or `ctx.id`
+  - pre: on `W.night`
+
+  Their per-id state lives in maps keyed by `ctx.id`. Some things are built once and shared: THE BOARD (`getWorld()`), the fall and planet shots, and the planet rig (also used by the outro). So a change to `ch-world.ts` shows up in the intro and in all three choruses. A change to `ch-planet-rig.ts` shows up in the outro too.
+- **The 30 s setup timeout.** Every section's `setup()` must finish within 30 s (`song.ts`). Otherwise that section draws an error line instead of the film. The heavy ones are pre1/pre2 (~8 s each, the watershed), v2 (~7 s) and the bridge's page art. Making the map texture or the terrain much bigger can push a section over.
+- **Canvas-texture text only refreshes on setup.** Text drawn into textures or built as 3D type is made once, when the section loads:
+  - the ticket, stamp and balls (heroes/lottery.ts)
+  - the map and roadmap (pre-map.ts)
+  - the tape, cards and blueprints (v2-paper.ts)
+  - the cover, page numbers, storybook text and stamps (bridge-art.ts)
+  - the board's painted labels (ch-world.ts)
+  - the SUPERINTELLIGENCE basin label (pre.ts)
+  - the timeline years and milestones (v2.ts)
+
+  It's marked SETUP in copy.ts. Hot reload usually re-runs setup, but if a still looks stale, reload the page. Also, a card's paper grain and a blueprint's mottling are seeded by the length of its text, so changing their words slightly changes that texture.
+- **Board strings must fit fixed cell counts.** THE BOARD is split-flap cells:
+
+  | part | cells |
+  |---|---|
+  | DEPARTS | 8 |
+  | FROM | 23 |
+  | ROUTE | 6 |
+  | DESTINATION | 13 |
+  | STATUS | 9 |
+  | header row | 23 |
+  | sub-header | 28 |
+  | monumental board | 4 rows × 9 |
+
+  - Longer text is cut off. Shorter text is padded with blanks.
+  - Only the flap drum's characters exist: `A–Z 0–9 space . , : - · ? ! / ' & + % ( ) #`. Lowercase is upper-cased, and anything else lands blank.
+  - Some strings are split across slices of one field:
+    - `CHORUS.everyone` + `dies` = 9 + 4 of DESTINATION's 13
+    - `CHORUS.echo` = STATUS cells 1–4 and 6–9, and header cells 8–11 and 13–16
+    - `INTRO.header` = 10 + 13 of the header's 23
+    - `CHORUS.knowParts` fill FROM in order
+  - The verdict chips use their own charset for the riffle, but print any label.
+- **Fallbacks never run today.** The `FB…` constants and the third argument of `wt()` / `wordT()` are used only if the aligner loses a word. Pixel tests won't catch a wrong fallback, so double-check them by eye.
+- **Pixel comparisons need the same render order.** Two renders of the same code are not always bit-identical:
+  - the fall glass, the planet and the bridge's barley vary by a few levels in a few hundred to a few thousand pixels
+  - the canvas letter-spacing of the read-along lyrics (set in `kit/lyrics.ts` outside save/restore) leaks into the next frame's HUD, so a still rendered alone can differ slightly from the same moment inside a run
+
+  To prove an edit changed nothing else, render the same list of times, in the same order, before and after.
