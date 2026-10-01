@@ -27,8 +27,9 @@ import { loadModel, eachMaterial, type ModelInstance } from '../kit/models.ts';
  *                                    // 'carry' (standing, head low, beak just open: a stone in it)
  *                                    // 'shake' (a feather shake; u 0..1)
  *                                    // 'sit' (settled low on its belly, legs tucked: brooding on a nest)
- *                                    // 'lie' (reclining back in the grass, belly to the sky, head up looking
- *                                    //        at the stars; side by side with the other: wings relaxed out)
+ *                                    // 'lie' (lying in the grass as a bird lies: settled on its belly, chest up,
+ *                                    //        head tipped back to the stars; NOT on its back, which reads as dead;
+ *                                    //        `wing` 0..1 + `side` reaches one wing toward the other)
  *                                    // 'nuzzle' (sitting, head tipped against the other's: pass `look` = the
  *                                    //        other's headWorld())
  *                                    // 'point' (standing tall, one wing raised to point along `aim`)
@@ -62,6 +63,11 @@ export const BIRD = {
   /** the model ids used (credit them on the end card) */
   models: ['bird', 'dove'] as const,
 };
+
+/** the 'lie' pose: chest raised (rad), sunk into the grass / shifted back (× length), legs folded, head tipped back */
+export const LIE = { recline: 0.38, lift: 0.13, back: 0.0, leg: 0.9, knee: 1.2, chin: 0.5 };
+/** how a wing folds against the body (tuned by eye against the sparrow) */
+export const FOLD = { back: 0.9, down: 0.5, out: 0.0, roll: 0.6, len: 0.35, elbow: 0.0 };
 
 export type BirdWho = 'him' | 'her' | 'elder' | 'flock';
 export type BirdAction = 'idle' | 'peck' | 'carry' | 'shake' | 'sit' | 'lie' | 'nuzzle' | 'point' | 'liftoff' | 'fly' | 'glide' | 'land';
@@ -98,8 +104,8 @@ const h1 = (n: number) => {
 
 /** plumage looks: base tint (multiplies the feather texture), sheen colour, iridescence */
 const LOOK: Record<BirdWho, { tint: string; sheen: string; sheenK: number; irid: number; desat: number }> = {
-  him: { tint: '#FFF0DC', sheen: '#FFB45A', sheenK: 0.55, irid: 0.25, desat: 0 },
-  her: { tint: '#E4ECF6', sheen: '#6FD6E8', sheenK: 0.55, irid: 0.35, desat: 0.05 },
+  him: { tint: '#FFEBD2', sheen: '#FFB45A', sheenK: 0.45, irid: 0.2, desat: 0 },
+  her: { tint: '#E9EEF2', sheen: '#7FC8E0', sheenK: 0.4, irid: 0.3, desat: 0.12 },
   elder: { tint: '#D8D4CE', sheen: '#C9D6EE', sheenK: 0.35, irid: 0.1, desat: 0.55 },
   flock: { tint: '#F0EDE8', sheen: '#B8C8E8', sheenK: 0.4, irid: 0.2, desat: 0.1 },
 };
@@ -251,15 +257,17 @@ export class Bird {
       this.pivot.rotation.y = Math.PI;
       inst.pose(this.clipNames.look, 0);
       this.group.updateMatrixWorld(true);
-      const bw = this.rig.beak!.getWorldPosition(V(0, 0, 0));
-      const tw = (this.rig.tail ?? this.rig.hips!).getWorldPosition(V(0, 0, 0));
+      // measured in the bird group's own space (it may already sit under a moved or scaled parent)
+      const loc = (o: THREE.Object3D) => this.group.worldToLocal(o.getWorldPosition(V(0, 0, 0)));
+      const bw = loc(this.rig.beak!);
+      const tw = loc(this.rig.tail ?? this.rig.hips!);
       this.natLen = Math.max(1e-4, bw.distanceTo(tw));
       const s = BIRD.length / this.natLen;
       this.pivot.scale.setScalar(s);
       this.group.updateMatrixWorld(true);
       // stand the feet on y = 0
       let minY = Infinity;
-      for (const t of this.rig.toes) minY = Math.min(minY, t.getWorldPosition(V(0, 0, 0)).y);
+      for (const t of this.rig.toes) minY = Math.min(minY, loc(t).y);
       if (!Number.isFinite(minY)) minY = 0;
       this.pivot.position.y = -minY + BIRD.length * 0.012;
       // plumage: the feather texture, smooth normals, a subtle alien sheen and thin-film shimmer
@@ -337,6 +345,36 @@ export class Bird {
     b.quaternion.copy(pq.clone().invert().multiply(rw).multiply(pq).multiply(b.quaternion));
     b.updateMatrixWorld(true);
   }
+  /**
+   * fold a wing back along the body (the model's own clips keep the wings half spread): swing the
+   * shoulder so the wing points to the tail, roll its surface flat against the flank, shorten it a little
+   */
+  private foldWing(side: 'L' | 'R', k: number, roll = FOLD.roll, len = FOLD.len) {
+    if (k <= 0) return;
+    const bones = side === 'L' ? this.rig.wingL : this.rig.wingR;
+    const tip = side === 'L' ? this.rig.tipL : this.rig.tipR;
+    const sh = bones[0];
+    if (!sh || !tip) return;
+    const gq = this.body.getWorldQuaternion(new THREE.Quaternion());
+    const F = V(0, 0, 1).applyQuaternion(gq);
+    const U = V(0, 1, 0).applyQuaternion(gq);
+    const R = V(1, 0, 0).applyQuaternion(gq);
+    // the model's left wing is on the bird's left: with the beak along +z, that's +x
+    const sg = side === 'L' ? 1 : -1;
+    const want = F.clone().multiplyScalar(-FOLD.back).addScaledVector(U, FOLD.down).addScaledVector(R, sg * FOLD.out).normalize();
+    this.aimChain(sh, sh, tip, want, k);
+    // roll about the wing's own axis so its feathers lie against the flank
+    const a = sh.getWorldPosition(V(0, 0, 0));
+    const ax = tip.getWorldPosition(V(0, 0, 0)).sub(a).normalize();
+    const pq = sh.parent!.getWorldQuaternion(new THREE.Quaternion());
+    const rw = new THREE.Quaternion().setFromAxisAngle(ax, sg * roll * k);
+    sh.quaternion.copy(pq.clone().invert().multiply(rw).multiply(pq).multiply(sh.quaternion));
+    const base = this.restS.get(sh);
+    if (base) sh.scale.copy(base).multiplyScalar(1 - (1 - len) * k);
+    // the forearm and hand tuck in a little
+    this.turn(bones[1], U, sg * FOLD.elbow * k);
+    sh.updateMatrixWorld(true);
+  }
   private restWing(side: 'L' | 'R', k: number) {
     const bones = side === 'L' ? this.rig.wingL : this.rig.wingR;
     for (const b of bones) {
@@ -395,6 +433,19 @@ export class Bird {
     const Y = V(0, 1, 0);
     const Z = V(0, 0, 1);
     const breathe = (p.breathe ?? 1) * Math.sin(t * 2.6 + sd);
+    // grounded birds keep their wings folded (the clips hold them half open)
+    const grounded = act === 'idle' || act === 'peck' || act === 'carry' || act === 'sit' || act === 'nuzzle' || act === 'point' || act === 'lie';
+    if (grounded) {
+      const wingK = act === 'lie' ? 0.75 : 1;
+      if (!(act === 'point' && (p.side ?? 'R') === 'L')) this.foldWing('L', wingK);
+      if (!(act === 'point' && (p.side ?? 'R') === 'R')) this.foldWing('R', wingK);
+    } else if (act === 'land') this.foldWing('L', smooth((u - 0.7) / 0.3)), this.foldWing('R', smooth((u - 0.7) / 0.3));
+    else if (act === 'liftoff') this.foldWing('L', 1 - smooth(u / 0.35)), this.foldWing('R', 1 - smooth(u / 0.35));
+    else if (act === 'shake') {
+      const k = 1 - Math.sin(Math.PI * u) * 0.8;
+      this.foldWing('L', k);
+      this.foldWing('R', k);
+    }
     // ---- action-specific body + bones
     if (act === 'sit' || act === 'nuzzle') {
       // settled low: legs folded under the belly feathers
@@ -403,15 +454,18 @@ export class Bird {
       for (const k of this.rig.knees) this.turn(k, X, -1.2);
       this.turn(this.rig.hips, X, 0.04 * breathe * 0.2);
     } else if (act === 'lie') {
-      // reclining on its back against the slope, belly to the sky, head raised to look up
-      this.body.rotation.x = -1.05;
-      this.body.position.set(0, Lb * 0.1, -Lb * 0.05);
-      for (const l of this.rig.legs) this.turn(l, X, 1.1);
-      for (const k of this.rig.knees) this.turn(k, X, -1.3);
-      // wings relaxed a little open on the grass
-      this.restWing('L', 0.32);
-      this.restWing('R', 0.32);
-      this.turn(this.rig.head, X, -0.75);
+      // lying in the grass the way a bird lies: settled low on its belly, chest raised, head tipped back to
+      // the stars (a songbird on its back reads as dead: never). `look` aims the gaze (default: straight up)
+      this.body.rotation.x = -LIE.recline;
+      this.body.position.set(0, -Lb * LIE.lift, -Lb * LIE.back);
+      for (const l of this.rig.legs) this.turn(l, X, LIE.leg);
+      for (const k of this.rig.knees) this.turn(k, X, -LIE.knee);
+      this.turn(this.rig.head, X, -LIE.chin);
+      // the inner wing reaches out a little toward the other bird (wings just touching)
+      if (p.wing) {
+        const sd2 = p.side ?? 'R';
+        this.foldWing(sd2, 1 - 0.18 * smooth(p.wing), FOLD.roll, 0.45);
+      }
     } else if (act === 'carry') {
       this.turn(this.rig.head, X, 0.35);
     } else if (act === 'point') {
@@ -430,10 +484,17 @@ export class Bird {
     // breathing: the chest rises
     this.turn(this.rig.hips, X, 0.012 * breathe);
     // ---- head: look at a point, then extra turns
-    if (p.look && this.rig.head) {
-      const want = V(p.look.x, p.look.y, p.look.z).sub(this.rig.head.getWorldPosition(V(0, 0, 0)));
-      const k = act === 'lie' ? 0.75 : act === 'nuzzle' ? 0.95 : 0.85;
-      this.aimChain(this.rig.head, this.rig.head, this.rig.beak, want, k, 1.4);
+    let lookAt: THREE.Vector3Like | null = p.look ?? null;
+    if (!lookAt && act === 'lie' && this.rig.head) {
+      // default gaze: up at the sky, a little ahead of the beak
+      this.group.updateMatrixWorld(true);
+      const fw = V(Math.sin(p.yaw ?? 0), 0, Math.cos(p.yaw ?? 0));
+      lookAt = this.rig.head.getWorldPosition(V(0, 0, 0)).add(fw.multiplyScalar(0.55)).add(V(0, 1, 0));
+    }
+    if (lookAt && this.rig.head) {
+      const want = V(lookAt.x, lookAt.y, lookAt.z).sub(this.rig.head.getWorldPosition(V(0, 0, 0)));
+      const k = act === 'lie' ? 1 : act === 'nuzzle' ? 0.95 : 0.85;
+      this.aimChain(this.rig.head, this.rig.head, this.rig.beak, want, k, act === 'lie' ? 1.7 : 1.4);
     }
     if (act === 'nuzzle') this.turn(this.rig.head, Z, (p.head?.tilt ?? 0) + 0.35);
     if (p.head) {
