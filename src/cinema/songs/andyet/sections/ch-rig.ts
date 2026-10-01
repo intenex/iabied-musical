@@ -37,18 +37,9 @@ interface Spec {
   back: CardBack;
 }
 
-/** the pre-chorus cards come from builder B's PRE.cards; until it lands, stand-ins from our own block */
+/** the pre-chorus cards are builder B's (copy.ts PRE.cards): the chorus flips the very cards the gods slapped down */
 function preSpec(k: 'tiger' | 'scorpion' | 'redwood' | 'bacteria'): Spec {
-  const pre = (COPY as unknown as { PRE?: { cards?: Record<string, Spec> } }).PRE?.cards?.[k];
-  if (pre) return pre;
-  const C = COPY.CARDS as unknown as Record<string, Spec>;
-  const stand: Record<string, Spec> = {
-    tiger: C.claws,
-    scorpion: { front: { god: 'scorpion', lines: ['NO STING', 'NO SHELL', 'NO COMEBACK'] }, back: { art: 'stamp', label: '' } },
-    redwood: { front: { god: 'redwood', lines: ['TOUCH THE SKY?', '300 FT'] }, back: { art: 'moon', label: '' } },
-    bacteria: { front: { god: 'bacteria', lines: ['BRAINS: NONE', 'UNBEATEN'] }, back: { art: 'cascade', label: '' } },
-  };
-  return stand[k];
+  return (COPY.PRE.cards as unknown as Record<string, Spec>)[k];
 }
 
 export function cardSpec(k: CardKey): Spec {
