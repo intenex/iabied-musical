@@ -23,3 +23,43 @@ export const SHARED = {
 // Builders: add your section's group below (INTRO, V1, V2, CHORUS, V3, BRIDGE, OUTRO),
 // one export per section, with a comment per shot saying when it's on screen.
 // Shared heroes keep their default words in the owner's group; callers pass their own.
+
+// ============================================================== CHORUS (builder C) · ch1 79.2–100.9 · ch2 144.9–166.4 · ch3 205.7–230.9
+/**
+ * The mind-instrument's engraving (heroes/cn-compass.ts; SETUP). Every mind in
+ * the sky carries one: SMART on the throttle, WANTS on the needle. Callers may
+ * pass their own words; these are the defaults. src: brief ("every mind carries
+ * a SMART throttle and a WANTS compass").
+ */
+export const COMPASS = { smart: 'SMART', wants: 'WANTS' };
+
+/**
+ * The three choruses, "Smart is how you steer" (sections/chorus.ts and its ch-*
+ * helpers). The instrument in macro: the SMART throttle pushes up and the
+ * mind's trail grows longer, straighter, brighter; the WANTS needle never
+ * moves. Then an alien mind draws our correct nest (it knows the answer) and
+ * sweeps it aside; two identical arrows, two destinations; the birds' hill,
+ * far from every trail. src: brief ("What a great video does"); Ch. 1
+ * (intelligence = predicting + steering; the park and the theatre); Ch. 5 (the
+ * girl-bird: "steering to a different destination"; "an easy call").
+ */
+export const CHORUS = {
+  /** top-left slate under SHARED.slate, per chorus */
+  chapter: ['CHORUS · SMART IS HOW YOU STEER', 'CHORUS · A SKY FULL OF MINDS', 'FINAL CHORUS · THE MIND GROWN FROM NUMBERS'],
+  /** STEER ("Smart is how you steer"): the hairline notes on the two controls */
+  steer: { smart: 'SMART = ENGINE', smartSub: 'farther · straighter · brighter', wants: 'WANTS = HEADING', wantsSub: 'where it goes' },
+  /** NEEDLE ("It's not where you steer to"): the heading readout that never changes */
+  needle: { label: 'HEADING', held: 'UNCHANGED', more: 'SMART ▲' },
+  /** NAME ("They could name the nest we'd call correct"): the margin note on the light-drawn nest (src: brief, 11 is correct) */
+  name: { note: '11 ✓', knows: 'IT KNOWS OUR ANSWER' },
+  /** SWEEP ("And never build it for you") (src: storyboard v2, KNOWS ✓ · CARES ✗) */
+  sweep: { note: 'KNOWS ✓ · BUILDS ✗', own: 'ITS OWN THING' },
+  /** ARROWS ("They're not aiming where we're aiming"): two identical arrows, two destinations */
+  arrows: { ours: 'OUR NEST', theirs: 'ELSEWHERE', margin: 'SAME SMART · DIFFERENT WANTS' },
+  /** HERE ("Never here"): the birds' hill, a tiny warm point */
+  here: { hill: 'US', note: 'never aiming here' },
+  /** ch3: the grown mind's instrument (src: brief, "the No. 03 lattice ... not a robot") */
+  grown: { tag: 'A MIND GROWN FROM NUMBERS', smart: 'SMART: MAX', ours: 'THEIR NEST', world: 'HAPPY · FREE · HOME' },
+  /** ch3: No. 01's verdict chip, once (src: Ch. 5, "an easy call", like the lottery ticket) */
+  verdict: { question: 'WILL IT CARE BY DEFAULT?', label: 'EASY CALL: NO' },
+};
