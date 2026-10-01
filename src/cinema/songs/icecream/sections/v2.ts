@@ -99,7 +99,7 @@ const FAN_FULL = 0.22;
 /** the tiger's eyes open this long after "tiger"; the pounce starts this long before "turn" and lasts LEAP_DUR */
 const EYES_LAG = 0.0;
 const LEAP_LEAD = 0.06;
-const LEAP_DUR = 0.2;
+const LEAP_DUR = 0.3;
 /** shot F2 (the tiger's eyes in the grass) cuts in this long before "tiger"; F3 (the pounce) this long before "turn" */
 const EYES_CUT = 0.2;
 const POUNCE_CUT = 0.14;
