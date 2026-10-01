@@ -78,7 +78,7 @@ const FLOOD_Z = [-10.6, -18];
 /** the first door (index from the camera end) that swings open in the flood */
 const FLOOD_DOOR0 = 12;
 /** shot H: the rack's camera (offset from the blank cover: across, up, back up the aisle) */
-const RACK_CAM = { off: V3(0.45, 0.05, 1.45), offP: V3(0.16, -0.08, 1.75), fov: 38, fovP: 40, push: 0.3, lookP: -0.14, ap: 0.013 };
+const RACK_CAM = { off: V3(0.45, 0.05, 1.45), offP: V3(0.16, -0.08, 1.75), fov: 38, fovP: 40, push: 0.3, lookP: 0.14, ap: 0.013 };
 const RACK_TURNS = 1.4;
 /** shot H: how much brighter the blank cover glows once the tube has died (the last image) */
 const BLANK_LAST = 4;
@@ -566,6 +566,9 @@ function ladderCompact(ctx: SectionCtx, t: number, cur: number, since: number, a
   const sw = label ? c.measureText(label[1]).width : 0;
   const total = n * pip + (n - 1) * gap + (label ? 18 + lw + 12 + sw : 0);
   let x = cin.W / 2 - total / 2;
+  // a dark backing, so the line reads over anything (the rack's sign, a lit door)
+  c.fillStyle = 'rgba(6,8,12,0.72)';
+  c.fillRect(x - 14, y - 20, total + 28, 34);
   for (let i = 0; i < n; i++) {
     const on = i === cur;
     const past = i < cur;
