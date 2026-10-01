@@ -611,7 +611,54 @@ const smallpox: MaskDef = {
   },
 };
 
-export const MASK_DEFS = { tiger, redwood, scorpion, whale, bacteria, smallpox } as const satisfies Record<string, MaskDef>;
+// ---------------------------------------------------------------- human (the outro: we take the gods' seats)
+/** a calm human face in bone porcelain: no crest, no god-light in the eyes (outro) */
+const human: MaskDef = {
+  id: 'human',
+  x0: -0.8,
+  x1: 0.8,
+  y0: -1.15,
+  y1: 1.05,
+  eye: { x: 0.24, y: 0.12, rx: 0.1, ry: 0.035, tilt: -0.06 },
+  jaw: { hinge: -0.5, z: -0.05 },
+  mouth: { y: -0.5, w: 0.3, h: 0.14, z: 0.03 },
+  top: 1.0,
+  chainX: 0.32,
+  freq: 52,
+  gild: 0xe9e2d4,
+  outline(x, y) {
+    // an oval face, a little narrower at the jaw, with a high brow
+    const w = 0.6 - 0.12 * ss(-0.2, -0.95, y) + 0.03 * ss(0.4, 0.0, y);
+    return (len(x / w, (y + 0.06) / 0.98) - 1) * Math.min(w, 0.98);
+  },
+  relief(x, y) {
+    const ax = Math.abs(x);
+    let h = dome(x, y + 0.06, 0.64, 1.02, 0.24);
+    // brow ridge, soft temples, cheekbones
+    h += ridge(seg(ax, y, 0.04, 0.26, 0.4, 0.25), 0.04, 0.09);
+    h += pillow(ell(ax, y, 0.34, -0.12, 0.17, 0.14), 0.03, 0.12);
+    h += carvedEye(x, y, this.eye, 0.05, 0.022);
+    // the nose: a bridge, a tip, wings
+    h += ridge(ax, 0.07 * ss(0.26, 0.0, y) * ss(-0.32, -0.12, y) + 0.0, 0.07 + 0.05 * sat((0.2 - y) / 0.5)) * (y < 0.26 && y > -0.34 ? 1 : 0);
+    h += pillow(ell(x, y, 0, -0.27, 0.07, 0.06), 0.06, 0.05);
+    h += pillow(ell(ax, y, 0.07, -0.31, 0.05, 0.035), 0.035, 0.03);
+    // philtrum, lips (closed), chin
+    h += vcut(seg(x, y, 0, -0.36, 0, -0.43), 0.012, 0.02);
+    h += pillow(ell(x, y, 0, -0.47, 0.16, 0.035), 0.03, 0.03) * 1;
+    h += vcut(Math.abs(y + 0.5 + 0.03 * Math.cos(x * 9)) * (ax < 0.16 ? 1 : 3), 0.025, 0.012);
+    h += pillow(ell(x, y, 0, -0.55, 0.13, 0.035), 0.028, 0.03);
+    h += pillow(ell(x, y, 0, -0.8, 0.15, 0.1), 0.04, 0.08);
+    return h;
+  },
+  pattern() {
+    return 0;
+  },
+  jawW(x, y) {
+    return ss(-0.5, -0.58, y) * ss(0.3, 0.18, Math.abs(x));
+  },
+};
+
+export const MASK_DEFS = { tiger, redwood, scorpion, whale, bacteria, smallpox, human } as const satisfies Record<string, MaskDef>;
 
 // ---------------------------------------------------------------- mesher
 const BEV = 0.09;

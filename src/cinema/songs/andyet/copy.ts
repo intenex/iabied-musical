@@ -86,6 +86,20 @@ export const INTRO = {
   title: 'No. 02 · AND YET',
 };
 
+// ===== OUTRO (builder A)
+/**
+ * OUTRO · "Said the AI" (sections/outro.ts), 173.85–209.81. HUD words (live).
+ * The end card's words are SHARED.endCard.
+ */
+export const OUTRO = {
+  /** shot 2 ("a few more moves"), the readout as the AI piece slides off NOW onto the bright spiral (mirror of INTRO.move); no years on this track · src: storyboard; brief "No date or countdown for superintelligence" */
+  move: { label: 'MOVE 1', sub: 'NOW → onto a track the old board never had' },
+  /** shot 4 (the choir, 184–207), the readout while the human masks peer at the board (mirror of INTRO.silence); the objections are the final chorus's · src: Ch. 1 parable, the confused silence; final chorus lyrics */
+  silence: { label: 'WE PEER AT THE BOARD', sub: 'just a chatbot · can’t draw hands · decades away' },
+  /** shot 6 ("(Said the AI)"), the callout on the AI's nameplate as it lights */
+  plate: { label: 'THE NEW PLAYER', sub: 'said the AI' },
+};
+
 // ===== V1 (builder B)
 /**
  * VERSE 1 · 35.60–56.86 · "Every god has a weapon" (sections/v1.ts and its

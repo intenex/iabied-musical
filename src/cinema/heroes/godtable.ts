@@ -135,6 +135,12 @@ import { buildMaskGeometry, MASK_DEFS, type MaskDef } from '../songs/andyet/sect
  *                       player's blue light, a fire on a square)
  *   shadows             up to 12 soft contact shadows on the board [{ x, z, r, k? }] (pieces)
  *   dust [1]            motes in the moon shaft
+ *   humans[id]          the human masks (outro: we take the gods' seats): one hangs beside each
+ *                       god's mask, bone porcelain, no god-light. MaskPose + show (0..1, lowers it
+ *                       in from the dark); light = its cold fill (default 1). gt.human(id) = pose
+ *   smoke [0]           thin smoke rising from every wick (the candles out); smokeOf(c, i) per candle
+ *   ember [0]           the ape-god's wick still glows (a last ember)
+ *   boardCold [0]       0..1 the board's inner glow drains from gold to Cherenkov blue
  *
  * Words on the board and the plates: copy.ts TABLE (reload to see edits).
  * Mask sculpts: songs/andyet/sections/table-masks.ts.
@@ -601,17 +607,19 @@ function boardMaterial(earth: THREE.Texture) {
       uShadow: { value: Array.from({ length: S }, () => new THREE.Vector4(0, 0, 0, 0)) },
       uTrack: { value: 1 },
       uDim: { value: 1 },
+      uCold: { value: 0 },
     },
     vertexShader: VERT_W,
     fragmentShader: /* glsl */ `
       #define NS ${S}
-      uniform sampler2D uEarth; uniform float uR, uLatRim, uLon0, uSdfRange, uGlow, uReveal, uFires, uFarms, uCities, uTrack, uDim;
+      uniform sampler2D uEarth; uniform float uR, uLatRim, uLon0, uSdfRange, uGlow, uReveal, uFires, uFarms, uCities, uTrack, uDim, uCold;
       uniform vec4 uShadow[NS];
       varying vec3 vW; varying vec3 vN; varying vec3 vO;
       ${NOISE}
       ${RIG_GLSL}
-      const vec3 GOLD = vec3(1.0, 0.7, 0.36);
+      const vec3 GOLD0 = vec3(1.0, 0.7, 0.36);
       const vec3 BONE = vec3(0.93, 0.9, 0.85);
+      #define GOLD mix(GOLD0, vec3(0.28, 0.52, 1.0), uCold)
       float lineAA(float x, float w){ float aa = fwidth(x)*1.1; return 1.0 - smoothstep(w - aa, w + aa, abs(x)); }
       vec2 llAt(vec2 q){
         float rn = length(q) / uR;
@@ -804,9 +812,11 @@ function track2Material() {
         float frame = 1.0 - smoothstep(0.0, 0.03, abs(m - 0.07));
         float inner = smoothstep(0.07, 0.2, m) * 0.12;
         vec3 cher = vec3(0.24, 0.48, 1.0);
-        vec3 col = cher * (frame * 3.0 + inner) * vOn * (1.0 + 2.0*vGlow) + vec3(0.8, 0.9, 1.0) * frame * vGlow * 2.0;
+        vec3 col = cher * (frame * 1.3 + inner * 0.4) * vOn * (1.0 + 2.5*vGlow) + vec3(0.8, 0.9, 1.0) * frame * vGlow * 2.0;
         float d = length(cameraPosition - vW);
         col *= exp(-d * uFogD * 0.5);
+        // the further it climbs from NOW, the fainter (the path is a hard call)
+        col *= mix(1.0, 0.4, smoothstep(1.2, 4.4, length(vW.xz)));
         gl_FragColor = vec4(col, 1.0);
       }`,
     transparent: true,
@@ -832,6 +842,8 @@ function maskMaterial(def: MaskDef, col: THREE.Color) {
       uFreq: { value: def.freq * 1.75 },
       uGild: { value: new THREE.Color(def.gild) },
       uDim: { value: 1 },
+      uHuman: { value: 0 },
+      uFill: { value: new THREE.Vector3() },
     },
     vertexShader: /* glsl */ `
       attribute float aD; attribute float aH; attribute float aPat; attribute float aJaw;
@@ -854,7 +866,7 @@ function maskMaterial(def: MaskDef, col: THREE.Color) {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uCol, uGild; uniform float uLight, uEyeGlow, uEyeOpen, uFreq, uEyeTilt, uDim;
+      uniform vec3 uCol, uGild, uFill; uniform float uLight, uEyeGlow, uEyeOpen, uFreq, uEyeTilt, uDim, uHuman;
       uniform vec4 uEye;
       varying vec3 vW; varying vec3 vN; varying vec3 vL; varying float vD; varying float vH; varying float vPat; varying float vJaw;
       ${NOISE}
@@ -873,12 +885,14 @@ function maskMaterial(def: MaskDef, col: THREE.Color) {
         vec3 n = normalize(vN); if(!gl_FrontFacing) n = -n;
         vec3 v = normalize(cameraPosition - vW);
         vec3 dif, spec; rigShade(vW, n, v, 36.0, dif, spec);
+        dif += uFill * (0.35 + 0.65 * max(dot(n, normalize(vec3(0.0, 0.3, 1.0))), 0.0));
         float lum = clamp(max(max(dif.r, dif.g), dif.b) * 1.5, 0.0, 1.0);
         // banknote engraving: parallel lines bent by the relief (they ride over every
         // feature), thickening in the light; a crossing family deepens the shadows
         float wob = 0.012 * fbm3(vL * 3.0);
         float f1 = (vL.y * 0.96 + vL.x * 0.28 + vH * 0.4 + wob) * uFreq;
-        float L1 = engr(f1, pow(lum, 1.3), 0.03, 0.48);
+        // gods: gilt lines thicken in the light; humans: ink lines on bone thicken in shadow
+        float L1 = engr(f1, mix(pow(lum, 1.3), 1.0 - lum, uHuman), 0.03, mix(0.48, 0.62, uHuman));
         float f2 = (vL.y * 0.42 - vL.x * 0.9 - vH * 0.4) * uFreq * 0.85;
         float shadowBand = smoothstep(0.22, 0.08, lum) * smoothstep(0.01, 0.05, lum);
         float L2 = engr(f2, 0.5, 0.06, 0.3) * shadowBand;
@@ -890,6 +904,8 @@ function maskMaterial(def: MaskDef, col: THREE.Color) {
         vec3 line = mix(uGild, uGild * 0.18, inlay);
         line = mix(line, vec3(1.0, 0.78, 0.42), gilt);
         vec3 col = base * dif * 1.4 + line * L * dif * (1.3 + gilt);
+        vec3 humCol = mix(vec3(0.42, 0.4, 0.37) * dif * 1.5, vec3(0.03, 0.028, 0.025) * dif, L);
+        col = mix(col, humCol, uHuman);
         col += spec * (0.25 + 0.75*L) * (0.5 + gilt) * vec3(1.0, 0.85, 0.6) * (1.0 - inlay*0.7);
         // heraldic rim light
         float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 3.0);
@@ -1016,6 +1032,49 @@ function waxMaterial() {
         col += vec3(1.0, 0.5, 0.18) * up * up * vLevel * 0.35;
         gl_FragColor = vec4(rigFog(col, vW), 1.0);
       }`,
+  });
+}
+
+function smokeMaterial() {
+  return new THREE.ShaderMaterial({
+    uniforms: { uTime: RIG.uTime, uFogD: RIG.uFogD, uSmokeCol: { value: new THREE.Color(0.32, 0.4, 0.55) } },
+    vertexShader: /* glsl */ `
+      attribute vec3 aPos; attribute float aSeed; attribute float aSmoke; attribute float aEmber;
+      varying vec2 vUv; varying float vSmoke; varying float vEmber; varying float vSeed; varying float vDist;
+      void main(){
+        vUv = uv; vSmoke = aSmoke; vEmber = aEmber; vSeed = aSeed;
+        // a ribbon that faces the camera about the vertical
+        vec3 toCam = cameraPosition - aPos; toCam.y = 0.0;
+        vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), normalize(toCam + vec3(1e-4))));
+        float H = 0.62, W = 0.09;
+        vec3 w = aPos + side * position.x * W + vec3(0.0, position.y * H, 0.0);
+        vec4 c = viewMatrix * vec4(w, 1.0);
+        vDist = -c.z;
+        gl_Position = projectionMatrix * c;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime, uFogD; uniform vec3 uSmokeCol;
+      varying vec2 vUv; varying float vSmoke; varying float vEmber; varying float vSeed; varying float vDist;
+      void main(){
+        float y = vUv.y;
+        float x = vUv.x * 2.0 - 1.0;
+        float t = uTime;
+        // a thread of smoke that curls more as it rises, and spreads
+        float off = (0.28 * sin(y * 6.0 + t * 1.1 + vSeed * 20.0) * y + 0.18 * sin(y * 13.0 - t * 1.7 + vSeed * 7.0) * y * y) / 0.09 * 0.09;
+        float w = 0.025 + 0.22 * y;
+        float d = (x - off * 1.6) / w;
+        float a = exp(-d * d) * smoothstep(0.0, 0.04, y) * pow(1.0 - y, 1.6) * vSmoke;
+        vec3 col = uSmokeCol * a * 0.55;
+        // the last ember on the wick
+        float e = exp(-(x * x * 900.0 + pow((y - 0.012) / 0.012, 2.0)));
+        col += vec3(1.0, 0.32, 0.06) * e * vEmber * (2.4 + 0.6 * sin(t * 3.0 + vSeed * 9.0));
+        col *= exp(-vDist * uFogD * 0.3);
+        if(col.r + col.g + col.b < 1e-5) discard;
+        gl_FragColor = vec4(col, 1.0);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
   });
 }
 
@@ -1205,6 +1264,25 @@ export function maskRest(id: GodId): MaskState {
   return { pos, quat, fwd, eyes: [e(-1), e(1)] };
 }
 
+/** the human masks hang beside each god's mask (a little round the table from it), lower and smaller */
+const HUMAN_DA = 0.42;
+const HUMAN_S = 0.82;
+function humanFrame(id: GodId) {
+  const a = SEAT_ANGLE[id] + HUMAN_DA;
+  const def = MASK_DEFS.human;
+  const anchor = at(a, GT.maskR - 0.3, GT.maskY - 0.25 + def.top * HUMAN_S);
+  const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a + Math.PI);
+  const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.22);
+  return { anchor, quat: yaw.multiply(pitch), def };
+}
+function humanRest(id: GodId): MaskState {
+  const { anchor, quat, def } = humanFrame(id);
+  const pos = new THREE.Vector3(0, -def.top * HUMAN_S, 0).applyQuaternion(quat).add(anchor);
+  const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
+  const e = (sx: number) => new THREE.Vector3(sx * def.eye.x, def.eye.y - def.top, 0.2).multiplyScalar(HUMAN_S).applyQuaternion(quat).add(anchor);
+  return { pos, quat, fwd, eyes: [e(-1), e(1)] };
+}
+
 interface MaskObj {
   id: GodId;
   pivot: THREE.Group;
@@ -1215,6 +1293,7 @@ interface MaskObj {
   def: MaskDef;
   state: MaskState;
   chains: THREE.Group;
+  scale: number;
 }
 
 // =============================================================== the hero
@@ -1242,6 +1321,11 @@ export interface TableParams {
   lights?: { pos: THREE.Vector3Like; color: THREE.Color; power: number; range?: number }[];
   shadows?: { x: number; z: number; r: number; k?: number }[];
   dust?: number;
+  humans?: Partial<Record<GodId, MaskPose & { show?: number }>>;
+  smoke?: number;
+  smokeOf?: (c: CandleInfo, i: number) => number;
+  ember?: number;
+  boardCold?: number;
 }
 
 const nz = (x: number) => {
@@ -1269,6 +1353,10 @@ export class GodTable {
   private t2On!: THREE.InstancedBufferAttribute;
   private t2Glow!: THREE.InstancedBufferAttribute;
   private masks = new Map<GodId, MaskObj>();
+  private humanMasks = new Map<GodId, MaskObj>();
+  private smoke!: THREE.Mesh;
+  private smokeAmt!: THREE.InstancedBufferAttribute;
+  private emberAmt!: THREE.InstancedBufferAttribute;
   private flames!: THREE.Mesh;
   private flameLevel!: THREE.InstancedBufferAttribute;
   private flameMat!: THREE.ShaderMaterial;
@@ -1431,33 +1519,18 @@ export class GodTable {
     // ---- seats
     this.buildSeats(waits);
 
-    // ---- masks
+    // ---- masks (and the human masks that join them in the outro)
+    for (const g of GODS) this.masks.set(g, this.makeMask(g, MASK_DEFS[g], GOD_COLOR[g], false));
+    const humanDef = MASK_DEFS.human;
+    const humanGeo = buildMaskGeometry(humanDef);
     for (const g of GODS) {
-      const def = MASK_DEFS[g];
-      const geo = buildMaskGeometry(def);
-      const mat = maskMaterial(def, GOD_COLOR[g]);
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.position.set(0, -def.top, 0);
-      const pivot = new THREE.Group();
-      pivot.add(mesh);
-      // the mouth's dark interior (glows in the god's colour when it laughs)
-      const cavMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-      const cav = new THREE.Mesh(new THREE.PlaneGeometry(def.mouth.w, def.mouth.h), cavMat);
-      cav.position.set(0, def.mouth.y - def.top, def.mouth.z);
-      pivot.add(cav);
-      // chains up into the dark
-      const chainMat = surfaceMaterial({ mode: 'iron', base: 0x120d08, line: 0xb08850, shin: 50, specK: 1.5, freq: 60 });
-      // (they hang straight up from the anchor whatever the mask does)
-      const chains = new THREE.Group();
-      for (const sx of [-1, 1]) {
-        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 9, 6), chainMat);
-        c.position.set(sx * def.chainX, 4.5, -0.05);
-        chains.add(c);
-      }
-      this.root.add(chains);
-      this.root.add(pivot);
-      this.masks.set(g, { id: g, pivot, mesh, mat, cavity: cav, cavMat, def, state: maskRest(g), chains });
+      const M = this.makeMask(g, humanDef, new THREE.Color(0.5, 0.7, 1.0), true, humanGeo);
+      M.pivot.visible = M.chains.visible = false;
+      this.humanMasks.set(g, M);
     }
+
+    // ---- smoke from the wicks (the candles out)
+    this.buildSmoke();
 
     // ---- candles: wax, flames, halos
     const nc = CANDLES.length;
@@ -1538,6 +1611,61 @@ export class GodTable {
     this.root.add(this.std);
 
     await Promise.all(waits);
+  }
+
+  private makeMask(id: GodId, def: MaskDef, col: THREE.Color, human: boolean, geo?: THREE.BufferGeometry): MaskObj {
+    const mat = maskMaterial(def, col);
+    mat.uniforms.uHuman.value = human ? 1 : 0;
+    const k = human ? HUMAN_S : 1;
+    const mesh = new THREE.Mesh(geo ?? buildMaskGeometry(def), mat);
+    mesh.position.set(0, -def.top * k, 0);
+    mesh.scale.setScalar(k);
+    const pivot = new THREE.Group();
+    pivot.add(mesh);
+    // the mouth's dark interior (glows in the god's colour when it laughs)
+    const cavMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    const cav = new THREE.Mesh(new THREE.PlaneGeometry(def.mouth.w, def.mouth.h), cavMat);
+    cav.position.set(0, (def.mouth.y - def.top) * k, def.mouth.z * k);
+    cav.scale.setScalar(k);
+    pivot.add(cav);
+    // chains up into the dark (they hang straight up from the anchor whatever the mask does)
+    const chainMat = surfaceMaterial({ mode: 'iron', base: 0x120d08, line: 0xb08850, shin: 50, specK: 1.5, freq: 60 });
+    const chains = new THREE.Group();
+    for (const sx of [-1, 1]) {
+      const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 9, 6), chainMat);
+      c.position.set(sx * def.chainX * k, 4.5, -0.05);
+      chains.add(c);
+    }
+    this.root.add(chains);
+    this.root.add(pivot);
+    return { id, pivot, mesh, mat, cavity: cav, cavMat, def, state: human ? humanRest(id) : maskRest(id), chains, scale: k };
+  }
+
+  private buildSmoke() {
+    const nc = CANDLES.length;
+    const q = new THREE.PlaneGeometry(2, 1, 1, 1);
+    q.translate(0, 0.5, 0);
+    const g = new THREE.InstancedBufferGeometry();
+    g.index = q.index;
+    g.setAttribute('position', q.getAttribute('position'));
+    g.setAttribute('uv', q.getAttribute('uv'));
+    const aPos = new Float32Array(nc * 3);
+    const aSeed = new Float32Array(nc);
+    CANDLES.forEach((c, i) => {
+      aPos.set([c.pos.x, c.pos.y - 0.005, c.pos.z], i * 3);
+      aSeed[i] = c.seed;
+    });
+    this.smokeAmt = new THREE.InstancedBufferAttribute(new Float32Array(nc), 1);
+    this.emberAmt = new THREE.InstancedBufferAttribute(new Float32Array(nc), 1);
+    g.setAttribute('aPos', new THREE.InstancedBufferAttribute(aPos, 3));
+    g.setAttribute('aSeed', new THREE.InstancedBufferAttribute(aSeed, 1));
+    g.setAttribute('aSmoke', this.smokeAmt);
+    g.setAttribute('aEmber', this.emberAmt);
+    g.instanceCount = nc;
+    this.smoke = new THREE.Mesh(g, smokeMaterial());
+    this.smoke.frustumCulled = false;
+    this.smoke.renderOrder = 6;
+    this.root.add(this.smoke);
   }
 
   private buildSeats(waits: Promise<void>[]) {
@@ -1761,6 +1889,53 @@ export class GodTable {
     };
   }
 
+  /** pose a mask hung from `anchor` (lean, peer, recoil, laugh, shake, turn) and export its state */
+  private poseMask(M: MaskObj, mp: MaskPose, anchor: THREE.Vector3, quat: THREE.Quaternion, th: number, t: number) {
+    const lean = mp.lean ?? 0;
+    const peer = mp.peer ?? 0;
+    const recoil = mp.recoil ?? 0;
+    const laugh = mp.laugh ?? 0;
+    const shakeA = mp.shake ?? 0;
+    const inward = new THREE.Vector3(-Math.sin(th), 0, -Math.cos(th));
+    const pos = anchor.clone().addScaledVector(inward, 0.7 * lean + 0.45 * peer - 0.6 * recoil);
+    pos.y += -0.35 * lean - 0.1 * peer + 0.3 * recoil + 0.05 * laugh * Math.sin(t * 15);
+    if (shakeA > 0) pos.add(new THREE.Vector3(nz(t * 23 + 1) - 0.5, nz(t * 19 + 3) - 0.5, nz(t * 21 + 5) - 0.5).multiplyScalar(0.06 * shakeA));
+    let q = quat.clone();
+    // turn toward a point
+    if (mp.turnTo && (mp.turn ?? 1) > 0) {
+      const tgt = new THREE.Vector3(mp.turnTo.x, mp.turnTo.y, mp.turnTo.z);
+      const face = new THREE.Vector3(0, -M.def.top * M.scale, 0).applyQuaternion(q).add(pos);
+      const dir = tgt.sub(face).normalize();
+      const look = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1).applyQuaternion(q), dir);
+      q = new THREE.Quaternion().slerp(look, mp.turn ?? 1).multiply(q);
+    }
+    const pitch = 0.38 * lean + 0.16 * peer - 0.26 * recoil + 0.03 * laugh * Math.sin(t * 15 + 1);
+    const roll = 0.12 * peer * Math.sin(th * 3 + 1);
+    q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, 0, roll)));
+    M.pivot.position.copy(pos);
+    M.pivot.quaternion.copy(q);
+    M.chains.position.copy(pos);
+    M.chains.quaternion.copy(quat);
+    const u = M.mat.uniforms;
+    u.uEyeOpen.value = 1 - 0.62 * peer + 0.25 * recoil - 0.3 * laugh;
+    u.uJaw.value = laugh;
+    const fpos = new THREE.Vector3(0, -M.def.top * M.scale, 0).applyQuaternion(q).add(pos);
+    M.state.pos.copy(fpos);
+    M.state.quat.copy(q);
+    M.state.fwd.set(0, 0, 1).applyQuaternion(q);
+    for (const [k, sx] of [
+      [0, -1],
+      [1, 1],
+    ] as const) {
+      M.state.eyes[k].set(sx * M.def.eye.x, M.def.eye.y - M.def.top, 0.2).multiplyScalar(M.scale).applyQuaternion(q).add(pos);
+    }
+  }
+
+  /** the current pose of a human mask (after update; outro) */
+  human(id: GodId): MaskState {
+    return this.humanMasks.get(id)!.state;
+  }
+
   /** the current pose of a mask (after update) */
   mask(id: GodId): MaskState {
     return this.masks.get(id)!.state;
@@ -1800,55 +1975,47 @@ export class GodTable {
     this.haloLevel.needsUpdate = true;
     this.waxLevel.needsUpdate = true;
     this.flameMat.uniforms.uGutter.value = gutter;
+    // smoke from the wicks, the ape-god's last ember
+    const smk = p.smoke ?? 0;
+    const emb = p.ember ?? 0;
+    for (let i = 0; i < CANDLES.length; i++) {
+      const c = CANDLES[i];
+      this.smokeAmt.setX(i, c.kind === 'hall' ? smk * 0.5 * hall : smk * (p.smokeOf ? p.smokeOf(c, i) : 1));
+      this.emberAmt.setX(i, c.kind === 'ape' ? emb : 0);
+    }
+    this.smokeAmt.needsUpdate = true;
+    this.emberAmt.needsUpdate = true;
+    this.smoke.visible = smk > 0.001 || emb > 0.001;
 
     // ---- masks
     for (const g of GODS) {
       const M = this.masks.get(g)!;
       const mp = masks[g] ?? {};
       const { anchor, quat } = maskFrame(g);
-      const lean = mp.lean ?? 0;
-      const peer = mp.peer ?? 0;
-      const recoil = mp.recoil ?? 0;
-      const laugh = mp.laugh ?? 0;
-      const shakeA = mp.shake ?? 0;
-      const inward = new THREE.Vector3(-Math.sin(SEAT_ANGLE[g]), 0, -Math.cos(SEAT_ANGLE[g]));
-      const pos = anchor.clone().addScaledVector(inward, 0.7 * lean + 0.45 * peer - 0.6 * recoil);
-      pos.y += -0.35 * lean - 0.1 * peer + 0.3 * recoil + 0.05 * laugh * Math.sin(t * 15);
-      if (shakeA > 0) pos.add(new THREE.Vector3(nz(t * 23 + 1) - 0.5, nz(t * 19 + 3) - 0.5, nz(t * 21 + 5) - 0.5).multiplyScalar(0.06 * shakeA));
-      let q = quat.clone();
-      // turn toward a point
-      if (mp.turnTo && (mp.turn ?? 1) > 0) {
-        const tgt = new THREE.Vector3(mp.turnTo.x, mp.turnTo.y, mp.turnTo.z);
-        const face = new THREE.Vector3(0, -M.def.top, 0).applyQuaternion(q).add(pos);
-        const dir = tgt.sub(face).normalize();
-        const look = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1).applyQuaternion(q), dir);
-        q = new THREE.Quaternion().slerp(look, mp.turn ?? 1).multiply(q);
-      }
-      const pitch = 0.38 * lean + 0.16 * peer - 0.26 * recoil + 0.03 * laugh * Math.sin(t * 15 + 1);
-      const roll = 0.12 * peer * Math.sin(SEAT_ANGLE[g] * 3 + 1);
-      q.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(pitch, 0, roll)));
-      M.pivot.position.copy(pos);
-      M.pivot.quaternion.copy(q);
-      M.chains.position.copy(pos);
-      M.chains.quaternion.copy(quat);
+      this.poseMask(M, mp, anchor, quat, SEAT_ANGLE[g], t);
       const light = mp.light ?? 0;
       const u = M.mat.uniforms;
       u.uLight.value = light * candles * (1 - 0.7 * gutter);
       u.uEyeGlow.value = (mp.glow ?? light) * (1 + flare * 0.8) * (1 - 0.6 * gutter);
-      u.uEyeOpen.value = 1 - 0.62 * peer + 0.25 * recoil - 0.3 * laugh;
-      u.uJaw.value = laugh;
-      M.cavMat.color.copy(GOD_COLOR[g]).multiplyScalar(laugh * light * 1.4);
-      // export the state
-      const fpos = new THREE.Vector3(0, -M.def.top, 0).applyQuaternion(q).add(pos);
-      M.state.pos.copy(fpos);
-      M.state.quat.copy(q);
-      M.state.fwd.set(0, 0, 1).applyQuaternion(q);
-      for (const [k, s] of [
-        [0, -1],
-        [1, 1],
-      ] as const) {
-        M.state.eyes[k].set(s * M.def.eye.x, M.def.eye.y - M.def.top, 0.2).applyQuaternion(q).add(pos);
-      }
+      M.cavMat.color.copy(GOD_COLOR[g]).multiplyScalar((mp.laugh ?? 0) * light * 1.4);
+      u.uFill.value.set(0, 0, 0);
+    }
+    // ---- the human masks (outro): lowered in beside the gods' masks, lit by a cold fill
+    for (const g of GODS) {
+      const M = this.humanMasks.get(g)!;
+      const hp = p.humans?.[g];
+      const show = hp?.show ?? 0;
+      M.pivot.visible = M.chains.visible = show > 0.001;
+      if (!M.pivot.visible) continue;
+      const { anchor, quat } = humanFrame(g);
+      anchor.y += 6 * Math.pow(1 - Math.min(1, show), 2);
+      this.poseMask(M, hp ?? {}, anchor, quat, SEAT_ANGLE[g] + HUMAN_DA, t);
+      const u = M.mat.uniforms;
+      const light = hp?.light ?? 1;
+      u.uLight.value = 0;
+      u.uEyeGlow.value = hp?.glow ?? 0;
+      u.uFill.value.set(0.11, 0.16, 0.3).multiplyScalar(light);
+      M.cavMat.color.setRGB(0, 0, 0);
     }
 
     // ---- rig lights
@@ -1903,7 +2070,9 @@ export class GodTable {
     RIG.uMoonCol.value.set(0.012, 0.018, 0.036).multiplyScalar(shaft * hall);
     RIG.uAmb.value.set(0.0026, 0.0031, 0.0048).multiplyScalar(0.4 + 0.6 * hall);
     const bglow = (p.board ?? 1) * (p.boardReveal ?? 1);
-    RIG.uBoardGlow.value.set(BOARD_COL.r, BOARD_COL.g, BOARD_COL.b).multiplyScalar(0.07 * bglow);
+    const cold = p.boardCold ?? 0;
+    RIG.uBoardGlow.value.set(BOARD_COL.r + (0.28 - BOARD_COL.r) * cold, BOARD_COL.g + (0.52 - BOARD_COL.g) * cold, BOARD_COL.b + (1.0 - BOARD_COL.b) * cold).multiplyScalar(0.07 * bglow);
+    this.boardMat.uniforms.uCold.value = cold;
 
     // ---- board
     const bu = this.boardMat.uniforms;
