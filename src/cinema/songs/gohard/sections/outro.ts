@@ -58,6 +58,7 @@ const CARD_AFTER = 0.25;
 const FADE = 1.2;
 /** where the Professor stands to peer into the jar (world) */
 const PEER_AT = new THREE.Vector3(0.36, 0, -0.18);
+const DIAL_GRADE = { exposure: 0.78, bloom: 0.16 };
 const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -393,6 +394,10 @@ const section: CinemaSection = {
     g.contrast = GRADE.contrast;
     g.saturation = GRADE.saturation;
     g.flash = 0.25 * hit(t, T.started + 0.15, 0.06);
+    // the dial close-up sits right in the spot: bring it down so the red ink stays red
+    const onDial = t >= T.dial && t < T.twoShot ? 1 : 0;
+    g.exposure = lerp(GRADE.exposure, DIAL_GRADE.exposure, onDial);
+    g.bloom = lerp(GRADE.bloom, DIAL_GRADE.bloom, onDial);
     g.fade = smooth(seg(t, T.end - FADE, T.end - 0.05));
   },
 
@@ -431,10 +436,23 @@ const section: CinemaSection = {
       c.stroke();
       c.restore();
       const an = W.machine.anchors();
-      const cp = cin.project(an.copper);
+      // the coil we can see: sample along each coil and take the sample nearest a point in the upper part of
+      // the loupe (the lower turns are buried in the sand)
       const sp = cin.project(an.sand);
+      let cp = cin.project(an.copper);
+      let best = Infinity;
+      const Kj = MACHINE.jarR / 0.16;
+      for (const q of an.coils)
+        for (let k = 0; k <= 10; k++) {
+          const pq = cin.project(q.clone().add(V3(0, (0.09 - k * 0.018) * Kj, 0)));
+          const dd = Math.hypot(pq.x - cx, pq.y - (cy - R * 0.45));
+          if (pq.visible && Math.hypot(pq.x - cx, pq.y - cy) < R * 0.88 && dd < best) {
+            best = dd;
+            cp = pq;
+          }
+        }
       const la = smooth(seg(t, T.there - 0.05, T.there + 0.3)) * a;
-      if (cp.visible) tag(cin, cp.x, cp.y, cx - R * 0.55, cy - R * 0.55, OUTRO.loupe.copper, '', la, 'cream', K);
+      if (cp.visible) tag(cin, cp.x, cp.y, cx - R * 0.62, cy - R * 0.35, OUTRO.loupe.copper, '', la, 'cream', K);
       if (sp.visible) tag(cin, sp.x, sp.y, cx + R * 0.45, cy + R * 0.42, OUTRO.loupe.sand, '', smooth(seg(t, T.there + 0.15, T.there + 0.45)) * a, 'cream', K);
       // the verdict, stamped on "wanting"
       const va = smooth(seg(t, T.wanting, T.wanting + 0.12)) * a;
@@ -461,7 +479,7 @@ const section: CinemaSection = {
     if (t >= T.door && t < T.dial) {
       const d = cin.project(doorWorld());
       const a = smooth(seg(t, T.escaped + 0.15, T.escaped + 0.45)) * (1 - smooth(seg(t, T.dial - 0.15, T.dial)));
-      if (d.visible) tag(cin, d.x, d.y, d.x - (P ? 120 : 220), d.y - (P ? 220 : 170), OUTRO.escaped.label, OUTRO.escaped.sub, a, 'blue', K);
+      if (d.visible) tag(cin, d.x, d.y, P ? d.x + 160 : d.x - 220, d.y - (P ? 260 : 170), OUTRO.escaped.label, OUTRO.escaped.sub, a, 'blue', K);
     }
     // O3: the two companies
     if (t >= T.dial && t < T.twoShot) {
@@ -481,7 +499,7 @@ const section: CinemaSection = {
       const an = W.machine.anchors();
       const ch = cin.project(an.chat);
       const a = smooth(seg(t, T.chat - 0.05, T.chat + 0.3)) * (1 - smooth(seg(t, T.house - 0.15, T.house)));
-      if (ch.visible) tag(cin, ch.x + (P ? 0 : 60), ch.y - (P ? 120 : 0), P ? cin.W / 2 - 200 : ch.x + 300, P ? ch.y - 420 : ch.y - 180, OUTRO.chat.label, OUTRO.chat.sub, a, 'blue', K);
+      if (ch.visible) tag(cin, ch.x + (P ? 0 : 60), ch.y - (P ? 120 : 0), P ? Math.max(470, ch.x - 60) : Math.min(cin.W - 420, ch.x + 420), P ? ch.y - 420 : ch.y - 300, OUTRO.chat.label, OUTRO.chat.sub, a, 'blue', K);
     }
     // O7: the end card on the fallen curtain
     const ea = smooth(seg(t, T.card, T.card + 0.12));

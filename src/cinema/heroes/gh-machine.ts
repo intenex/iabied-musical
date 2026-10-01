@@ -43,7 +43,7 @@ import { ChessGame, sq, type PiecePose } from './gh-chess.ts';
  *   m.boardWorld(square, lift) -> world point
  *   m.game -> the ChessGame (pose it yourself: m.game.pose(t, mod))
  *   m.anchors(): world points for HUD callouts:
- *     { copper, sand, lightning, dome, dial, door, arm, board, buildingA, buildingB, chat }
+ *     { copper, sand, lightning, dome, dial, door, arm, board, buildingA, buildingB, chat, coils[3] }
  *   m.gripWorld() -> the fingertips (world)
  *   ARM: reach constants;  MACHINE: cabinet sizes
  */
@@ -124,7 +124,7 @@ function stageEnv(renderer: THREE.WebGLRenderer) {
 }
 
 function woodMaterial(env: THREE.Texture | null) {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0x4a2614, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.28, envMap: env, envMapIntensity: 0.22 });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0x4a2614, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.45, envMap: env, envMapIntensity: 0.18 });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWO = position;');
     sh.fragmentShader = sh.fragmentShader
@@ -462,7 +462,8 @@ export class ChessMachine {
       needle.castShadow = true;
       this.group.add(this.needle);
       // the two red Xs (cut paper strips) over the buildings
-      const red = new THREE.MeshStandardMaterial({ color: 0xc8231b, roughness: 0.7, emissive: new THREE.Color(0.3, 0.02, 0.01) });
+      // red ink: unlit, so the stage lamps can't wash it pink
+      const red = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.035, 0.02) });
       for (const bx of [-0.042, 0.042]) {
         const g = new THREE.Group();
         for (const a of [0.785, -0.785]) {
@@ -969,6 +970,8 @@ export class ChessMachine {
       buildingA: W(V3(0.27 - 0.042, 0.405, MACHINE.d / 2 + 0.01)),
       buildingB: W(V3(0.27 + 0.042, 0.405, MACHINE.d / 2 + 0.01)),
       chat: W(this.chat.position.clone()),
+      /** the middle of each copper coil (pick the one nearest your shot's centre) */
+      coils: this.balls.map((b) => W(V3(b.x, MACHINE.h + 0.014 + b.y - 0.11 * (MACHINE.jarR / 0.16), MACHINE.colZ + b.z))),
     };
   }
 }
