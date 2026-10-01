@@ -366,8 +366,12 @@ export const BRIDGE = {
     /** pair 3, on "angry" (145.2) · src: book (ONE BIG COMPLICATION, "a taste for conversations full of anger") */
     anger: 'Anger',
     angerFoot: '1 BIG TWIST · NOBODY KNOWS WHY',
-    /** the hero tag over the flood, on "recognize" (149.8) · src: book ("a strange world full of unrecognizable stuff") */
-    unknown: '▒▒▒▒▒▒',
+    /**
+     * the hero tag over the flood, on "recognize" (149.8) · src: book ("a strange world full of
+     * unrecognizable stuff"). Left blank on purpose: the GOT row is filled with moving blue static
+     * (bridge-rungs.ts `StaticStrip`), the storyboard's ▒▒▒▒▒▒ (the house fonts have no shade glyph).
+     */
+    unknown: '',
     unknownFoot: 'REAL LIFE: TWIST ON TWIST',
     code: '0 00005 22026 5',
   },
@@ -389,8 +393,10 @@ export const BRIDGE = {
   pill: { days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], title: '28 DAYS' },
   /** pair 2, the twin door: the sweetener packet (SETUP; the same packet as v2's, PROPS.packet) */
   packet: { word: 'SWEET', kcal: '0 kcal', sub: 'FAKE SUGAR · SWEETENER', back: ['SWEET TASTE', 'EVOLVED TO FIND: ENERGY', 'THIS PACKET: 0 kcal'] },
-  /** pair 0: the DELIGHT gauge on Mink's door, pinned on "exactly what they trained" (130.5–131.9) (SETUP dial) */
+  /** pair 0, shot B: the DELIGHT gauge (HUD instrument beside the smiles), swinging up on "smiles" and pinned on "exactly" (129.7–132.0) */
   gauge: { label: 'DELIGHT', max: '100%', pinned: 'PINNED' },
+  /** pair 1: the callout on the paper person in Mink's door before it's swapped out ("twist" → "swap", 136.5–137.4) */
+  you: 'YOU',
   /** pair 0: the label on every IV bag (SETUP) · MIRRORS THE LYRIC "happy on a drip" */
   drip: 'HAPPY',
   /** pair 1: the speech bubble each puppet pops on each "yay" (SETUP) · MIRRORS THE LYRIC */

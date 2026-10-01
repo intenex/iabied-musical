@@ -290,6 +290,7 @@ export class Marionettes {
     }, false);
     this.glowMat.map = gtex;
     glow.position.set(0, 1.92, -0.3);
+    glow.visible = false;
     this.group.add(glow);
     if (o.you) this.you.add(o.you);
     this.group.add(this.you);

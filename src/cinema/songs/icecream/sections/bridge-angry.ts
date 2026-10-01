@@ -49,12 +49,12 @@ export class AngryBubbles {
     // a ring of bubbles around the computer (door-local; Mink stands centre, low)
     const spots = [
       [-0.2, 1.55, -0.2],
-      [0.19, 1.68, -0.28],
-      [-0.23, 1.15, -0.12],
-      [0.22, 1.25, -0.14],
-      [0.02, 1.86, -0.36],
-      [-0.12, 0.62, -0.08],
-      [0.17, 0.78, -0.1],
+      [0.19, 1.66, -0.28],
+      [-0.23, 1.12, -0.12],
+      [0.22, 1.22, -0.14],
+      [0.02, 1.88, -0.36],
+      [-0.25, 1.36, -0.3],
+      [0.24, 1.44, -0.32],
     ];
     words.forEach((wd, i) => {
       const s = spots[i % spots.length];

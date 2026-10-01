@@ -97,7 +97,7 @@ export class TokenCandies {
   private sparkMat: THREE.PointsMaterial;
 
   constructor(tokens: string[]) {
-    const homes = [new THREE.Vector3(0, 1.12, -0.18), new THREE.Vector3(-0.13, 1.6, -0.36), new THREE.Vector3(0.1, 0.66, -0.3)];
+    const homes = [new THREE.Vector3(0, 1.12, -0.18), new THREE.Vector3(-0.13, 1.52, -0.36), new THREE.Vector3(0.1, 0.76, -0.3)];
     const sizes = [0.034, 0.03, 0.026];
     const waits: Promise<void>[] = [];
     tokens.slice(0, 3).forEach((tok, k) => {

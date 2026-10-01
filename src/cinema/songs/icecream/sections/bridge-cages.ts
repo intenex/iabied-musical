@@ -494,7 +494,8 @@ export class Shed {
     const torsoMat = paperMats('#FFFFFF', { seed: 2, tile: 0.18 });
     const torsos = new THREE.InstancedMesh(torsoG, torsoMat, n);
     const headG = mergeGeometries([sheetGeometry(discPts(0.041, 40, 0, 0, 0.046), 0.004, 5, 0.0007), sheetGeometry(rectPts(0.026, 0.03, 0, -0.05), 0.004, 6, 0.0005)].map((g) => g.toNonIndexed()));
-    const headMat = paperMats('#FFFFFF', { seed: 3, tile: 0.18 });
+    // one material: the merged head has no groups (a material array would draw nothing)
+    const headMat = paperMats('#FFFFFF', { seed: 3, tile: 0.18 })[0];
     const heads = new THREE.InstancedMesh(headG, headMat, n);
     const faceG = new THREE.PlaneGeometry(0.084, 0.084);
     this.faceMat = new THREE.MeshStandardMaterial({ map: face, transparent: true, alphaTest: 0.08, roughness: 0.7, emissive: new THREE.Color('#FFFFFF'), emissiveMap: face, emissiveIntensity: 0, envMap: env(), envMapIntensity: 0.02, depthWrite: false });
@@ -661,7 +662,8 @@ export function paperPerson(o: { skin?: string; hair?: string; shirt?: string; v
   const torso = new THREE.Mesh(sheetGeometry(torsoPts(), 0.004, 3, 0.0008), paperMats(o.shirt ?? IC.mint, { seed: 2, tile: 0.18 }));
   const head = new THREE.Mesh(
     mergeGeometries([sheetGeometry(discPts(0.041, 40, 0, 0, 0.046), 0.004, 5, 0.0007), sheetGeometry(rectPts(0.026, 0.03, 0, -0.05), 0.004, 6, 0.0005)].map((x) => x.toNonIndexed())),
-    paperMats(o.skin ?? '#E8B48F', { seed: 3, tile: 0.18 }),
+    // one material: the merged head has no groups (a material array would draw nothing)
+    paperMats(o.skin ?? '#E8B48F', { seed: 3, tile: 0.18 })[0],
   );
   head.position.set(0, 0.168, 0.003);
   const face = faceTexture();

@@ -36,7 +36,7 @@ import { NIGHT, env } from './bridge-kit.ts';
 /** when each door lights (by word): returns the word time; [k][0] = left, [k][1] = right */
 export const DOOR_ON = (T: BridgeTimes) => [
   [T.cages, T.zero],
-  [T.pill, T.swap - 0.25],
+  [T.pill, T.twist + 0.2],
   [T.fake, T.gibberish],
   [T.peacocks, T.iLike - 0.1],
 ];
@@ -48,17 +48,21 @@ const AI = new THREE.Color(NIGHT.ai);
 /** pooled interior lights */
 const POOL = 4;
 const POOL_POWER = 1.6;
+/** where a pooled lamp sits in its case (height, depth from the glass): high and forward, so flat paper faces catch it */
+const POOL_AT = { v: 1.62, w: -0.03 };
 /** pair 0's case lamp before the shed lights come on (the smiles carry shot B) */
 const LAMP_DARK = 0.12;
 /** tag size (m wide) and how far below the plate's centre it hangs */
 export const TAG_SCALE = 0.4;
 const TAG_HANG_V = 0.125;
 /** content scales (the heroes' own units → the cabinet) */
-const PILL_SCALE = 4.4;
+const PILL_SCALE = 6.2;
 const PACKET_SCALE = 4.6;
 const PEACOCK_SCALE = 0.56;
 const MINK_SCALE = 0.135;
 const YOU_SCALE = 2.6;
+/** the marionettes' stage (the plinth top their feet dangle over; the paper "you" stands on it) */
+const PUPPET_FLOOR = 0.64;
 
 /** a door's light level at t: a stutter on, then steady */
 export function doorLevel(t: number, on: number) {
@@ -70,8 +74,10 @@ export function doorLevel(t: number, on: number) {
 }
 
 export interface DoorLevels {
-  /** [k][0] left, [k][1] right */
+  /** [k][0] left, [k][1] right: each door's state (0 dark → 1 lit) */
   lv: [number, number][];
+  /** each case's light (pair 0's smilers stay dark until "Humans": the smiles carry shot B) */
+  glow: [number, number][];
 }
 
 export class Rungs {
@@ -86,6 +92,10 @@ export class Rungs {
   mink!: Mink;
   bubbles!: AngryBubbles;
   readonly minkTags: ShelfTag[] = [];
+  /** the flood's tag: GOT ▒▒▒▒▒▒ (static), hung over the aisle (shot G) */
+  floodTag!: ShelfTag;
+  private staticStrip!: StaticStrip;
+  private floodLamp!: THREE.PointLight;
   readonly twinTags: ShelfTag[] = [];
   private pool: THREE.PointLight[] = [];
   private plinthMat!: THREE.MeshPhysicalMaterial;
@@ -117,16 +127,16 @@ export class Rungs {
     this.pill = new PillPack({ env: E, days: BRIDGE.pill.days, title: BRIDGE.pill.title });
     await this.pill.ready;
     this.pill.group.scale.setScalar(PILL_SCALE);
-    this.pill.group.position.set(0, 1.22, -0.3);
+    this.pill.group.position.set(0, 1.18, -0.24);
     this.pill.group.rotation.set(-0.18, 0.12, 0.05);
     this.pill.pose({ popped: 17 });
     S.content(1, 'L').add(this.pill.group);
-    const you = paperPerson({ skin: '#E8B48F', hair: '#2B1B12', shirt: IC.pink, variant: 1 });
+    const you = paperPerson({ skin: '#F1C9A5', hair: '#8A5A2B', shirt: IC.pink, variant: 3 });
     you.scale.setScalar(YOU_SCALE);
-    you.position.set(0, 0.78, -0.3);
+    you.position.set(0, PUPPET_FLOOR, -0.3);
     this.puppets = new Marionettes({ yay: BRIDGE.yay, you });
     S.content(1, 'R').add(this.puppets.group);
-    plinth(1, 'R', 0.78, 0.4, 0.3);
+    plinth(1, 'R', PUPPET_FLOOR, 0.62, 0.34);
     // ---- pair 2: three packets (mirroring the three candies); the candies
     const packetSpots = [
       [0, 1.12, -0.22, 1, -0.1],
@@ -207,12 +217,25 @@ export class Rungs {
       S.group.add(tw.group);
       this.twinTags.push(tw);
     }
+    this.floodTag = new ShelfTag({ front: minkFace(BRIDGE.mink.unknown, BRIDGE.mink.unknownFoot), paper: 'pink', hang: 'string', stringLen: 0.5, env: E });
+    S.group.add(this.floodTag.group);
+    // its GOT row: moving blue static, written left to right on "recognize" (unreadable on purpose)
+    this.staticStrip = new StaticStrip();
+    this.floodTag.attach(this.staticStrip.mesh, STATIC_UV.u, STATIC_UV.v);
+    this.floodLamp = new THREE.PointLight('#DCE6FF', 0, 2.2, 1.4);
+    this.floodLamp.position.copy(FLOOD_TAG.pos).add(new THREE.Vector3(0.1, -0.3, 0.7));
+    S.group.add(this.floodLamp);
     // ---- the light pool
     for (let i = 0; i < POOL; i++) {
       const L = new THREE.PointLight('#FFFFFF', 0, 2.2, 1.5);
       S.group.add(L);
       this.pool.push(L);
     }
+  }
+
+  /** the flood tag's card centre (world), for the focus pull */
+  floodTagPos() {
+    return this.floodTag.uvToWorld(0.5, 0.5);
   }
 
   /** where door (k, side)'s tag hangs: from the bottom edge of its lit plate, over the top of the glass */
@@ -262,12 +285,24 @@ export class Rungs {
       const tw = this.twinTags[k];
       tw.pose({ pos: this.tagPivot(k, 'L'), scale: TAG_SCALE, yaw: Math.PI / 2, swing: swing(t, a, { amp: 0.15, freq: 1.0, damp: 0.25 }) * (t > a ? 1 : 0.05), glow: 0.3 * lv[k][0], visible: out > 0.5 && t > a - 0.02 });
     }
+    // the flood's tag: swings in over the aisle on "Twist", GOT fills with ▒ on "recognize"
+    const fin = seg(t, T.twistA - 0.1, T.twistA + 0.5);
+    this.floodTag.pose({
+      pos: FLOOD_TAG.pos,
+      scale: FLOOD_TAG.scale,
+      yaw: FLOOD_TAG.yaw,
+      swing: swing(t, T.twistA + 0.3, { amp: 0.5, freq: 0.9, damp: 0.22 }) * fin + (1 - fin) * 1.2,
+      glow: 0.15,
+      visible: o.floodOut > 0.5 && t > T.twistA - 0.1,
+    });
+    this.staticStrip.pose(t, seg(t, T.recognize - 0.02, T.recognize + 0.35));
+    this.floodLamp.intensity = o.floodOut > 0.5 ? 0.45 * fin : 0;
     // contents fade out as the flood takes the doors
     for (let k = 0; k < 4; k++) for (const sd of ['L', 'R'] as const) this.set.content(k, sd).visible = out > 0.02;
     // the case lamps: pair 0's smilers are lit only by their glowing smiles until "Humans"
     const lamp = lv.map(([l, r], k) => [l, k === 0 ? r * (LAMP_DARK + (1 - LAMP_DARK) * shedLights) : r] as [number, number]);
     this.poolLights(lamp, o.near);
-    return { lv };
+    return { lv, glow: lamp };
   }
 
   /** move the light pool to the lit doors of the pair the camera is at (then its neighbours) */
@@ -286,10 +321,49 @@ export class Rungs {
       }
       const g = this.set.content(c.k, c.side);
       g.updateWorldMatrix(true, false);
-      L.position.copy(g.localToWorld(new THREE.Vector3(0, DOOR_Y + DOOR_H - 0.12, -0.06)));
+      L.position.copy(g.localToWorld(new THREE.Vector3(0, POOL_AT.v, POOL_AT.w)));
       L.color.copy(c.side === 'L' ? WARM : AI).lerp(new THREE.Color('#FFFFFF'), 0.35);
       L.intensity = POOL_POWER * c.v;
     });
+  }
+}
+
+/** the flood's tag (world): hung from the ceiling over the aisle, ahead of the flood camera */
+const FLOOD_TAG = { pos: new THREE.Vector3(-0.2, 2.42, -11.7), scale: 0.66, yaw: 0.15 };
+/** the static strip's centre on the flood tag's face (uv, from bottom-left): the GOT row */
+const STATIC_UV = { u: 0.47, v: 0.29 };
+
+/** blue TV static in a strip (the AI's unreadable "GOT"), revealed left to right */
+class StaticStrip {
+  readonly mesh: THREE.Mesh;
+  private mat: THREE.ShaderMaterial;
+  constructor() {
+    this.mat = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uReveal: { value: 0 } },
+      vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */ `
+        uniform float uT, uReveal; varying vec2 vUv;
+        float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+        void main(){
+          if (vUv.x > uReveal) discard;
+          // chunky blocks of static in six "letters", each block flickering 24× a second
+          vec2 cell = floor(vec2(vUv.x * 54.0, vUv.y * 9.0));
+          float letter = floor(vUv.x * 6.0);
+          float gap = step(0.86, fract(vUv.x * 6.0));
+          float n = h(cell + floor(uT * 24.0) * vec2(1.7, 3.1));
+          float v = step(0.38, n) * (1.0 - gap);
+          vec3 ink = mix(vec3(0.10, 0.12, 0.30), vec3(0.24, 0.48, 1.0) * 1.6, step(0.8, n));
+          if (v < 0.5) discard;
+          gl_FragColor = vec4(ink, 1.0);
+        }`,
+      side: THREE.DoubleSide,
+    });
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.76, 0.1), this.mat);
+  }
+  pose(t: number, reveal: number) {
+    this.mat.uniforms.uT.value = t;
+    this.mat.uniforms.uReveal.value = reveal;
+    this.mesh.visible = reveal > 0.001;
   }
 }
 

@@ -49,7 +49,7 @@ import { SpinnerRack } from './bridge-rack.ts';
 const CUT_LEAD = 0.08;
 const SAMPLES = 8;
 /** the walk: how long a truck from one pair to the next takes, and its lead before the line */
-const TRUCK_DUR = 0.95;
+const TRUCK_DUR = 0.85;
 const TRUCK_LEAD = 0.12;
 /** pair framing: field of view (landscape / portrait), look height */
 const PAIR_FOV = 52;
@@ -63,7 +63,7 @@ const ZOOM_AT = { u: 0.2, v: 1.12, w: -0.42 };
 /** shot C's zoom-out: from "Cheapest" over this many seconds */
 const ZOOM_OUT = 1.6;
 /** shot D: the push toward the puppets for the yays (m out from the glass, fov) */
-const PUPPET_PUSH = { w: 1.75, fov: 33, fovP: 50, du: 0.08, v: 1.32 };
+const PUPPET_PUSH = { w: 1.75, fov: 33, fovP: 46, du: 0.08, v: 1.32, vP: 1.13 };
 /** shot E: the push to read the hero token */
 const TOKEN_PUSH = { w: 1.2, v: 1.18, fov: 30, fovP: 44 };
 /** shot G: the turn down the aisle (s) and where it ends */
@@ -75,14 +75,20 @@ const FLOOD_Z = [-10.6, -18];
 /** the first door (index from the camera end) that swings open in the flood */
 const FLOOD_DOOR0 = 12;
 /** shot H: the rack's camera (offset from the blank cover: across, up, back up the aisle) */
-const RACK_CAM = { off: V3(0.45, 0.05, 1.45), offP: V3(0.2, 0.05, 1.6), fov: 38, fovP: 50, push: 0.3 };
+const RACK_CAM = { off: V3(0.45, 0.05, 1.45), offP: V3(0.16, -0.08, 1.75), fov: 38, fovP: 40, push: 0.3, lookP: -0.14 };
 const RACK_TURNS = 2.4;
+/** shot H: how far the forms sink back into the doors */
+const RECEDE = 0.55;
 /** shot H: the tube dies this long after "that." */
 const DARK_LAG = 0.35;
 /** focus sits this far behind the glass in the walk (the door content) */
 const FOCUS_IN = 0.3;
 /** the inside of the rung cabinets: a pastel case for the human twin, a night-navy one for Mink's */
 const CASE_TINT = { human: '#5A4652', ai: '#141C33' };
+/** every other door's blue night glow: in the opening wide → once the pairs light */
+const NIGHT_GLOW = [0.32, 0.035];
+/** shot A: which ceiling fixture flickers (A's index from the camera end; it sits ahead, in frame) */
+const A_TUBE_U = 4.6;
 /** the display-wall doors between (and either side of) the rung pairs: emptied and dark */
 const SEPARATORS = [1, 4, 7, 10, 13];
 /** the aisle's master light at night (A's night tube and door glows; rung doors compensate) */
@@ -118,7 +124,7 @@ function shotAt(T: BridgeTimes, t: number): Shot {
 /** when the truck to pair k (1..3) starts */
 function truckStart(T: BridgeTimes, k: number) {
   if (k === 1) return T.one - TRUCK_LEAD;
-  if (k === 2) return T.yay3 + 0.14;
+  if (k === 2) return T.yay3 + 0.06;
   return T.today + 0.1;
 }
 
@@ -131,7 +137,7 @@ function walkCam(T: BridgeTimes, S: NightSet, t: number, P: boolean) {
   for (let j = 1; j <= 3; j++) if (t >= truckStart(T, j)) k = j;
   const ts = k > 0 ? truckStart(T, k) : -1;
   const u = k > 0 ? easeInOutCubic(seg(t, ts, ts + TRUCK_DUR)) : 1;
-  const puppetPose = () => ({ pos: wallPt(S.doorU(1, 'R') + PUPPET_PUSH.du, PAIR_EYE_V - 0.06, PUPPET_PUSH.w), look: wallPt(S.doorU(1, 'R') + PUPPET_PUSH.du, PUPPET_PUSH.v, 0), fov: P ? PUPPET_PUSH.fovP : PUPPET_PUSH.fov });
+  const puppetPose = () => ({ pos: wallPt(S.doorU(1, 'R') + PUPPET_PUSH.du, P ? PUPPET_PUSH.vP + 0.12 : PAIR_EYE_V - 0.06, PUPPET_PUSH.w), look: wallPt(S.doorU(1, 'R') + PUPPET_PUSH.du, P ? PUPPET_PUSH.vP : PUPPET_PUSH.v, 0), fov: P ? PUPPET_PUSH.fovP : PUPPET_PUSH.fov });
   let pos: THREE.Vector3;
   let look: THREE.Vector3;
   let fov: number;
@@ -168,7 +174,7 @@ function walkCam(T: BridgeTimes, S: NightSet, t: number, P: boolean) {
       fov += ((P ? TOKEN_PUSH.fovP : TOKEN_PUSH.fov) - fov) * pin;
     } else if (k === 3) {
       // lean toward Mink on "angry"
-      const lean = easeInOutCubic(seg(t, T.angry - 0.3, T.angry + 0.4));
+      const lean = easeInOutCubic(seg(t, T.angry - 0.3, T.angry + 0.4)) * (P ? 0.35 : 1);
       pos.add(wallPt(0.18, 0, -0.35).sub(wallPt(0, 0, 0)).multiplyScalar(lean));
       look.add(wallPt(0.2, -0.05, 0).sub(wallPt(0, 0, 0)).multiplyScalar(lean));
     }
@@ -267,17 +273,19 @@ const section: CinemaSection = {
     const grow = smooth(seg(t, T.twistA + 0.1, T.twistA + FLOOD_GROW));
     const floodOut = s === 'G' || s === 'H' ? 1 : 0;
     // ---- door content and light levels
-    const lv = W.rungs.pose(t, T, { floodOut, near: nearPair(T, t) }).lv;
+    const { lv, glow } = W.rungs.pose(t, T, { floodOut, near: nearPair(T, t) });
     // ---- the set: rung doors at their levels; every other door a faint blue night glow
     const doors: DoorState[] = [];
     const rungDoor = new Set<number>();
     PAIRS.forEach((i0, k) => {
       for (const [side, di] of [['L', i0], ['R', i0 + 1]] as const) {
         rungDoor.add(di);
-        const v = lv[k][side === 'L' ? 0 : 1];
+        const v = Math.max(glow[k][side === 'L' ? 0 : 1], s === 'A' ? 0.25 : 0);
         doors.push({ side: 'L', i: di, tubs: false, shelves: false, walls: true, tint: side === 'L' ? CASE_TINT.human : CASE_TINT.ai, glow: (0.04 + 0.5 * v) / SET_LIGHT, glowColor: side === 'L' ? NIGHT.warm : NIGHT.ai, fog: 0.04, frost: 0.08 });
       }
     });
+    // the whole aisle's faint blue night glow: brighter in the opening wide, low once the pairs light
+    const nightGlow = NIGHT_GLOW[1] + (NIGHT_GLOW[0] - NIGHT_GLOW[1]) * (1 - smooth(seg(t, T.L[0] - 0.4, T.L[0] + 0.6)));
     const openA = smooth(seg(t, T.twistA - 0.05, T.twistA + 0.45));
     const openB = smooth(seg(t, T.twistB - 0.05, T.twistB + 0.45));
     for (let i = 0; i < 24; i++) {
@@ -294,7 +302,7 @@ const section: CinemaSection = {
           i,
           open: op * (0.85 + 0.15 * hash(i * 3 + (side === 'L' ? 1 : 2))),
           openT: side === 'L' ? T.twistA : T.twistB,
-          glow: 0.035 + 0.9 * op,
+          glow: nightGlow + 0.9 * op,
           glowColor: NIGHT.ai,
           tubs: !(op > 0),
           fog: 0.12,
@@ -305,7 +313,7 @@ const section: CinemaSection = {
     // the flickering tube follows the action
     let tubeU = S.pairU(0);
     for (let k = 1; k <= 3; k++) if (t >= truckStart(T, k) + TRUCK_DUR * 0.5) tubeU = S.pairU(k);
-    if (s === 'A') tubeU = 1.8;
+    if (s === 'A') tubeU = A_TUBE_U;
     if (s === 'G') tubeU = 9.9;
     if (s === 'H') tubeU = RACK_U;
     // the tube stutters on at the top of the bridge and dies after the last word
@@ -321,8 +329,10 @@ const section: CinemaSection = {
       plates: (k) => [lv[k][0], lv[k][1]],
       light: Math.max(0.04, light) * SET_LIGHT,
     });
-    W.flood.pose(t, { grow: floodOut ? grow : 0, glow: (s === 'H' ? 0.45 : 1) * Math.max(0.15, light) });
-    W.floodLights.forEach((L, i) => (L.intensity = floodOut ? 2.2 * grow * (s === 'H' ? 0.4 : 1) * (0.8 + 0.2 * Math.sin(t * 2 + i)) : 0));
+    // the forms recede in H (the realistic story is the one nobody wrote: the rack holds the frame)
+    const recede = s === 'H' ? smooth(seg(t, T.L[6] - CUT_LEAD, T.L[6] + 0.8)) : 0;
+    W.flood.pose(t, { grow: floodOut ? grow * (1 - RECEDE * recede) : 0, glow: (1 - 0.6 * recede) * Math.max(0.15, light) });
+    W.floodLights.forEach((L, i) => (L.intensity = floodOut ? 1.4 * grow * (s === 'H' ? 0.4 : 1) * (0.8 + 0.2 * Math.sin(t * 2 + i)) : 0));
     // ---- the rack (shot H): turns, slows, stops with the blank cover facing us on "like"
     const spinU = seg(t, T.L[6] - CUT_LEAD - 0.6, T.like3 + 0.05);
     const spin = -RACK_TURNS * Math.PI * 2 * Math.pow(1 - spinU, 2.2);
@@ -355,14 +365,16 @@ const section: CinemaSection = {
       look = end.look.clone().lerp(FLOOD_CAM.look, tu);
       fov = end.fov + ((P ? FLOOD_CAM.fovP : FLOOD_CAM.fov) - end.fov) * tu;
       ap = 0.015;
-      focus = 5.5;
+      // focus: on the forms as they spill out, then racks to the tag for "recognize"
+      const tagD = pos.distanceTo(W.rungs.floodTagPos());
+      focus = 5.5 + (tagD - 5.5) * smooth(seg(t, T.world - 0.2, T.recognize));
       pos.add(shake(t, 0.004 + 0.02 * (hit(t, T.twistA, 0.25) + hit(t, T.twistB, 0.25) + hit(t, T.world, 0.3)), 31));
     } else if (s === 'H') {
       const bw = W.rack.blankWorld();
       const off = (P ? RACK_CAM.offP : RACK_CAM.off).clone();
       const push = smooth(seg(t, T.L[6] - CUT_LEAD, T.thatEnd + 1.2));
       pos = V3(bw.x + off.x * (1 - 0.3 * push), bw.y + off.y, bw.z + off.z * (1 - RACK_CAM.push * push));
-      look = bw.clone().add(V3(-0.02, 0.02, 0));
+      look = bw.clone().add(V3(-0.02, P ? RACK_CAM.lookP : 0.02, 0));
       fov = P ? RACK_CAM.fovP : RACK_CAM.fov;
       ap = 0.02;
       focus = pos.distanceTo(bw);
@@ -402,6 +414,8 @@ const section: CinemaSection = {
     c.restore();
     chip(ctx, t);
     ladder(ctx, t, s);
+    if (s === 'B' || s === 'C') gauge(ctx, t);
+    if (s === 'D') youCallout(ctx, t);
     if (s === 'E') tokenCallout(ctx, t);
     if (s === 'F') whyMark(ctx, t);
   },
@@ -411,7 +425,7 @@ const section: CinemaSection = {
     const T = W?.T;
     // Mink is the machine voice: blue mono; red only while "angry" is sung
     const red = !!T && t >= T.angry - 0.03 && t < T.angryEnd + 0.12;
-    return { place: 'low', theme: red ? 'red' : 'blue', font: 'mono', width: P ? 0.88 : 0.74 };
+    return { place: 'low', theme: red ? 'red' : 'blue', font: 'mono', width: P ? 0.9 : 0.74, scale: P ? 0.92 : 1 };
   },
 };
 export default section;
@@ -462,6 +476,7 @@ function ladder(ctx: SectionCtx, t: number, s: Shot) {
   if (a <= 0.01) return;
   const cur = s === 'A' ? -1 : s === 'B' || s === 'C' ? 0 : s === 'D' ? 1 : s === 'E' ? 2 : s === 'F' ? 3 : 4;
   const since = [T.L[0], T.L[2], T.L[3], T.L[4], T.L[5]][Math.max(0, cur)] - CUT_LEAD;
+  if (P) return ladderCompact(ctx, t, cur, since, a);
   const k = P ? 1.15 : 1.0;
   const x = 64;
   const y0 = P ? 236 : 132;
@@ -513,6 +528,143 @@ function ladder(ctx: SectionCtx, t: number, s: Shot) {
   c.restore();
 }
 
+/** portrait: the ladder as one line under the chip: five pips (bottom rung first) and the current rung */
+function ladderCompact(ctx: SectionCtx, t: number, cur: number, since: number, a: number) {
+  const cin = ctx.cin;
+  const c = cin.hud;
+  const n = BRIDGE.ladder.rungs.length;
+  const y = 196;
+  const pip = 26;
+  const gap = 6;
+  const label = cur >= 0 ? BRIDGE.ladder.rungs[cur] : null;
+  c.save();
+  c.globalAlpha = a;
+  mono(c, 17, 600);
+  const lw = label ? c.measureText(label[0]).width : 0;
+  mono(c, 13, 500);
+  const sw = label ? c.measureText(label[1]).width : 0;
+  const total = n * pip + (n - 1) * gap + (label ? 18 + lw + 12 + sw : 0);
+  let x = cin.W / 2 - total / 2;
+  for (let i = 0; i < n; i++) {
+    const on = i === cur;
+    const past = i < cur;
+    c.fillStyle = on ? HUD.blue : past ? 'rgba(236,230,216,0.55)' : 'rgba(236,230,216,0.18)';
+    const pop = on ? easeOutBack(seg(t, since, since + 0.35)) : 1;
+    const h = on ? 8 * pop : 4;
+    c.fillRect(x, y - h / 2, pip, h);
+    x += pip + gap;
+  }
+  if (label) {
+    x += 12;
+    mono(c, 17, 600);
+    c.fillStyle = '#EAF1FF';
+    c.fillText(label[0], x, y + 6);
+    x += lw + 12;
+    mono(c, 13, 500);
+    c.fillStyle = HUD.blue;
+    c.fillText(label[1], x, y + 6);
+  }
+  c.restore();
+}
+
+/** shot B: the DELIGHT gauge (film-UI instrument): the needle swings up on "smiles" and pins on "exactly" */
+function gauge(ctx: SectionCtx, t: number) {
+  const cin = ctx.cin;
+  const T = W.T;
+  const P = cin.portrait;
+  const a = seg(t, T.smiles - 0.2, T.smiles + 0.2) * (1 - seg(t, T.cheapest + 0.2, T.cheapest + 0.6));
+  if (a <= 0.01) return;
+  const c = cin.hud;
+  const g = cin.glow;
+  const R = P ? 104 : 96;
+  const cx = P ? cin.W - 64 - R - 10 : cin.W - 64 - R - 30;
+  const cy = P ? 420 : cin.H * 0.42;
+  const A0 = Math.PI * 0.8;
+  const A1 = Math.PI * 2.2;
+  // the reading: 0.35 → 0.92 on "smiles" → slams to 1 (and past, against the pin) on "exactly"
+  const up = smooth(seg(t, T.smiles, T.smiles + 0.5));
+  const pin = seg(t, T.exactly, T.exactly + 0.12);
+  const jitter = pin > 0 ? 0.012 * Math.sin(t * 70) * Math.exp(-(t - T.exactly) * 2) : 0;
+  const v = Math.min(1.04, 0.35 + 0.57 * up + 0.12 * pin + jitter);
+  c.save();
+  c.globalAlpha = a;
+  c.fillStyle = 'rgba(5,7,11,0.7)';
+  c.beginPath();
+  c.arc(cx, cy, R + 22, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = HUD.faint;
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.arc(cx, cy, R + 22, 0, Math.PI * 2);
+  c.stroke();
+  // scale: ticks, with the top fifth in hot blue
+  for (let i = 0; i <= 20; i++) {
+    const u = i / 20;
+    const an = A0 + (A1 - A0) * u;
+    const L = i % 5 === 0 ? 14 : 7;
+    c.strokeStyle = u >= 0.8 ? HUD.blue : 'rgba(236,230,216,0.6)';
+    c.lineWidth = i % 5 === 0 ? 2 : 1.2;
+    c.beginPath();
+    c.moveTo(cx + Math.cos(an) * R, cy + Math.sin(an) * R);
+    c.lineTo(cx + Math.cos(an) * (R - L), cy + Math.sin(an) * (R - L));
+    c.stroke();
+  }
+  // the needle
+  const an = A0 + (A1 - A0) * v;
+  for (const [cc, glow] of [
+    [g, true],
+    [c, false],
+  ] as const) {
+    cc.save();
+    cc.globalAlpha = a * (glow ? 0.8 : 1);
+    cc.strokeStyle = glow ? '#3D7BFF' : '#EAF1FF';
+    cc.lineWidth = glow ? 6 : 3;
+    cc.beginPath();
+    cc.moveTo(cx - Math.cos(an) * 14, cy - Math.sin(an) * 14);
+    cc.lineTo(cx + Math.cos(an) * (R - 6), cy + Math.sin(an) * (R - 6));
+    cc.stroke();
+    cc.restore();
+  }
+  c.fillStyle = '#EAF1FF';
+  c.beginPath();
+  c.arc(cx, cy, 6, 0, Math.PI * 2);
+  c.fill();
+  c.textAlign = 'center';
+  mono(c, 15, 600);
+  c.fillStyle = HUD.bone;
+  c.fillText(BRIDGE.gauge.label, cx, cy + R * 0.48);
+  mono(c, 12, 500);
+  c.fillStyle = HUD.dim;
+  c.fillText(BRIDGE.gauge.max, cx + Math.cos(A1) * (R + 2) + 26, cy + Math.sin(A1) * (R + 2) + 18);
+  // PINNED stamp-chip under the dial on "exactly"
+  if (pin > 0) {
+    const pa = easeOutBack(pin, 2.4);
+    mono(c, 16, 700);
+    const w = c.measureText(BRIDGE.gauge.pinned).width + 26;
+    c.save();
+    c.translate(cx, cy + R + 52);
+    c.scale(pa, pa);
+    c.fillStyle = HUD.blue;
+    c.fillRect(-w / 2, -16, w, 28);
+    c.fillStyle = '#05070b';
+    c.fillText(BRIDGE.gauge.pinned, 0, 4);
+    c.restore();
+  }
+  c.restore();
+}
+
+/** shot D: YOU, on the paper person standing in Mink's door, until it's swapped out */
+function youCallout(ctx: SectionCtx, t: number) {
+  const cin = ctx.cin;
+  const T = W.T;
+  const P = cin.portrait;
+  const a = seg(t, T.twist + 0.25, T.twist + 0.45) * (1 - seg(t, T.swap + 0.05, T.swap + 0.2));
+  if (a <= 0.01) return;
+  const p = cin.project(W.rungs.puppets.you.localToWorld(V3(0, 0.75, 0)));
+  if (!p.visible) return;
+  callout(cin.hud, p.x, p.y, 18, p.x + (P ? 60 : 110), p.y - (P ? 120 : 90), BRIDGE.you, '', a, HUD.bone, P ? 1.6 : 1.8);
+}
+
 /** shot E: a callout on the hero token: what it is (a real glitch-word, 2023) */
 function tokenCallout(ctx: SectionCtx, t: number) {
   const cin = ctx.cin;
@@ -539,11 +691,11 @@ function whyMark(ctx: SectionCtx, t: number) {
   const S = W.set;
   const face = cin.project(W.rungs.mink.anchor('mouth'));
   // landscape: in the dark beside Mink's door; portrait: above its plate
-  const qw = P ? wallPt(S.doorU(3, 'R'), 2.72, 0.05) : wallPt(S.doorU(3, 'R') + 0.72, 1.62, 0.05);
+  const qw = P ? wallPt(S.doorU(3, 'R') + 0.25, 1.62, 0.05) : wallPt(S.doorU(3, 'R') + 0.72, 1.62, 0.05);
   const q = cin.project(qw);
   const pop = easeOutBack(seg(t, T.nobody - 0.02, T.nobody + 0.35), 2.2);
   const wob = Math.sin((t - T.nobody) * 5) * 0.06 * Math.exp(-(t - T.nobody) * 1.5);
-  const size = (P ? 170 : 190) * pop;
+  const size = (P ? 150 : 190) * pop;
   const c = cin.hud;
   // the leader line
   c.save();
