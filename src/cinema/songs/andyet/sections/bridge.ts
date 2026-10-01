@@ -1,10 +1,681 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { LightPlayer } from '../../../heroes/lightplayer.ts';
+import { Piece } from '../../../heroes/pieces.ts';
+import { attachGodTable, getGodTable, GT, GODS, SEAT_ANGLE, TRACK, TRACK2, SQ, seatSurface, newChairAt, square2Pos, type GodTable, type TableParams, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
+import { cardsReady, ObjectionCard, Hand, HAND_POSES, mixPose, slapMotion, CARDS_LIGHT } from '../../../heroes/cards.ts';
+import { clamp01, easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { bridgeTimes, type BT } from './bridge-time.ts';
+import { Speed } from './bridge-speed.ts';
+import { Statues, marbleSkin } from './bridge-statues.ts';
+import { Einsteins } from './bridge-einstein.ts';
+import { Vault, Mold } from './bridge-vault.ts';
+import { Sketch, SIXTH_TIP, FIFTH_TIP } from './bridge-hands.ts';
+import { drawCalls } from './bridge-calls.ts';
+import { callout, HUD } from '../../../hud.ts';
+import { setText, text3d, type Text3D } from '../../../kit/text3d.ts';
+import { BRIDGE } from '../copy.ts';
 
-/** STUB (bridge): replaced by its section builder. See docs/storyboard-02.md. */
+/**
+ * BRIDGE · 124.0–154.0 · builder E · "A new player pulls up a chair" (cold)
+ *
+ * The swagger is gone and the beat drops out. In the guttered dark of the
+ * gods' hall a chair slides in and a new player grows in it: a faceless
+ * figure of light (heroes/lightplayer.ts), a brain whose nerves sketch a body.
+ * Then the book's machine-advantage list (Ch. 1), one image per line:
+ *
+ *  S1  124.0  "Now a new god pulls a chair up, and its piece is AI"
+ *             a seed of light, the eighth chair slides in, the figure grows
+ *             from its brain down; its arm of light stretches across the
+ *             board and sets the AI piece on NOW, beside the little human
+ *  S2  128.6  "No claws, no shell, no body, just a brain. Sound like mine?"
+ *             the gods' inventory card slides in by the AI piece: CLAWS 0 ·
+ *             SHELL 0 · BODY 0 · BRAIN ✓; beside the ape's own card from
+ *             verse 1, the gold-ringed ape-god hand freezes mid-point
+ *  S3  133.7  "And a computer chip ticks billions of times a second"
+ *             the chip's clock: its hand is a solid blur (bridge-speed.ts)
+ *  S4  136.3  "Fast brain cell fires a hundred. Lowball the math, I reckon"
+ *             the neuron's clock sweeps once a second; the division writes
+ *             itself with the handicap step
+ *  S5  139.3  "Still ten thousand times quicker. To a mind like that"
+ *             = 10,000× FASTER slams; crane up toward the player's head
+ *  S6  141.9  "We're statues talkin' one word an hour, flat"
+ *  S7  144.0  "Copy-paste an Einstein, never gets old"
+ *  S8  146.4  "Bigger memory, upgrades its own mind, breaks the mold"
+ *  S9  149.2  "AI drew six-finger hands, you laughed, you felt so strong"
+ *  S10 151.7  "That's as dumb as it's ever gonna be. It won't be long."
+ *
+ * Every word on screen: copy.ts (BRIDGE). Word times: bridge-time.ts (by
+ * lyric text). Edit map: ../EDIT.md (## Bridge (builder E)).
+ */
+
+// ---------------------------------------------------------------- tuning
+/** the light player's scale on A's table (forearms rest on the table top from the eighth chair) */
+const PLAYER_SCALE = 1.93;
+/** the pieces' scale on the board */
+const PIECE_SCALE = 0.55;
+/** the two pieces on the NOW medallion (offsets from its centre, metres, board plane) */
+const APE_AT = new THREE.Vector3(-0.17, 0, 0.05);
+const AI_AT = new THREE.Vector3(0.16, 0, -0.02);
+/** S1: the seed of light ignites at "god" + SEED_LEAD; the chair slides in from "pulls" over CHAIR_DUR */
+const SEED_LEAD = -0.1;
+const CHAIR_DUR = 1.1;
+/** S1: the figure grows from its brain down from "chair" over GROW_DUR */
+const GROW_DUR = 1.9;
+/** S1: the piece grows in its hand from "and" over PIECE_GROW; the arm crosses from "piece" and lands PLACE_LEAD before "AI" */
+const PIECE_GROW = 0.45;
+const PLACE_LEAD = 0.04;
+/** S2: the inventory card's size (card units -> metres) and where it stands */
+const CARD_SCALE = 0.4;
+/** S2: the ape-god's hand size, and how long before "Sound" it wags before it freezes */
+const HAND_SCALE = 0.36;
+const HAND_IN = 0.55;
+/** S3–S5: the instruments' frame (in front of the pieces, toward the camera on the -z side) */
+const SPEED_AT = new THREE.Vector3(0, 0, -0.42);
+/** S6: the marble front climbs the statues from "We're" over FREEZE_DUR; the AI's hour runs "talkin'" → "flat" */
+const FREEZE_DUR = 0.5;
+/** S6: the two extra human pieces on the medallion (offsets from NOW) */
+const HUMANS_AT = [new THREE.Vector3(-0.42, 0, -0.16), new THREE.Vector3(-0.36, 0, 0.3)];
+/** S7: how many Einsteins, the first paste after "Copy-paste", and the doubling waves' spacing */
+const N_EINSTEIN = 44;
+const PASTE_LEAD = 0.32;
+const PASTE_GAP = 0.36;
+/** S8: the vault's scale on the board and where the brain stands (board rim, camera side) */
+const VAULT_SCALE = 0.5;
+const VAULT_AT = new THREE.Vector3(0.0, 0, -2.05);
+/** S8: the skull opens from "upgrades", rewires to "mind", the cast cracks and bursts on "breaks" */
+const OPEN_DUR = 0.32;
+/** S9: the sketch's easel (radius from the centre toward the new seat, sideways offset) */
+const EASEL_R = 2.2;
+const EASEL_SIDE = 0.62;
+/** S9–S10: the bad hand draws from "drew" over DRAW_DUR; the redraw runs from "dumb" over REDRAW_DUR */
+const DRAW_DUR = 1.1;
+const REDRAW_DUR = 0.95;
+/** shot cuts (relative to the words that open them): a lead before the word */
+const CUT_LEAD = 0.06;
+/** the hall after chorus 2 has guttered: embers, a cold moon shaft, the board barely glowing */
+const HALL = { hall: 0.42, moonShaft: 0.3, candles: 0.1, gutter: 1, board: 0.3 };
+/** the new chair's edge light (kept low: the figure is the light) */
+const CHAIR_GLOW = 0.22;
+/** grade: cold, low, deep blacks */
+const GRADE = { exposure: 1.0, bloom: 0.3, bloomRadius: 0.75, halation: 0.16, vignette: 0.55, aberration: 0.4, grain: 0.06, saturation: 0.8, contrast: 1.12, lift: [0.0, 0.002, 0.006] as [number, number, number] };
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  ap: number;
+  focus?: number;
+  roll?: number;
+}
+const mixCam = (a: Cam, b: Cam, u: number): Cam => ({
+  pos: a.pos.clone().lerp(b.pos, u),
+  tgt: a.tgt.clone().lerp(b.tgt, u),
+  fov: lerp(a.fov, b.fov, u),
+  ap: lerp(a.ap, b.ap, u),
+  focus: a.focus !== undefined && b.focus !== undefined ? lerp(a.focus, b.focus, u) : undefined,
+  roll: lerp(a.roll ?? 0, b.roll ?? 0, u),
+});
+
+type ShotId = 's1' | 's2' | 's3' | 's6' | 's7' | 's8' | 's8b' | 's9';
+
+class Bridge {
+  gt!: GodTable;
+  lp!: LightPlayer;
+  ai!: Piece;
+  ape!: Piece;
+  T!: BT;
+  key!: THREE.PointLight;
+  fill!: THREE.PointLight;
+  moon!: THREE.DirectionalLight;
+  card!: ObjectionCard;
+  apeCard!: ObjectionCard;
+  apeHand!: Hand;
+  speed!: Speed;
+  statues!: Statues;
+  humans: Piece[] = [];
+  marble: ReturnType<typeof marbleSkin>[] = [];
+  marbleHand!: Hand;
+  einsteins!: Einsteins;
+  plinthLabel!: Text3D;
+  vault!: Vault;
+  mold!: Mold;
+  sketch!: Sketch;
+  seatA = SEAT_ANGLE.new;
+  now = TRACK[SQ.now].p.clone().setY(0);
+  /** per-frame state the HUD reads (from the frame's centre sub-frame) */
+  hudState = { shot: 's1' as ShotId };
+
+  async setup(ctx: SectionCtx) {
+    const t0 = performance.now();
+    this.T = bridgeTimes(ctx.clock);
+    this.gt = await getGodTable(ctx);
+    await cardsReady();
+    this.lp = new LightPlayer(ctx.cin.lensUniforms);
+    this.lp.group.scale.setScalar(PLAYER_SCALE);
+    ctx.group.add(this.lp.group);
+    this.ai = new Piece('ai');
+    this.ape = new Piece('ape');
+    for (const p of [this.ai, this.ape]) {
+      p.group.scale.setScalar(PIECE_SCALE);
+      ctx.group.add(p.group);
+    }
+    // S2: the inventory cards (words: copy.ts BRIDGE.card / apeCard)
+    const C = BRIDGE.card;
+    this.card = new ObjectionCard({ god: 'ai', title: C.title, lines: [], rows: C.rows, accent: [3], foot: C.foot }, { art: 'blank', label: '' });
+    const A = BRIDGE.apeCard;
+    this.apeCard = new ObjectionCard({ god: 'ape', title: A.title, lines: [], rows: A.rows, foot: A.foot }, { art: 'blank', label: '' });
+    this.apeHand = new Hand('ape');
+    ctx.group.add(this.card.group, this.apeCard.group, this.apeHand.group);
+    // S3–S5: the chip, the neuron and the division
+    this.speed = new Speed();
+    this.speed.group.position.copy(this.now).add(SPEED_AT);
+    this.speed.group.rotation.y = Math.PI;
+    ctx.group.add(this.speed.group);
+    // S6: the statues (B's human pieces under a marble skin), the bubble and the AI's clock
+    for (const at of HUMANS_AT) {
+      const h = new Piece('ape');
+      h.group.scale.setScalar(PIECE_SCALE);
+      h.group.position.copy(this.now).add(at).setY(GT.tileY);
+      ctx.group.add(h.group);
+      this.humans.push(h);
+    }
+    for (const p of [this.ape, ...this.humans]) this.marble.push(marbleSkin(p.group));
+    this.marbleHand = new Hand('god', { tint: [0.92, 0.9, 0.86] });
+    ctx.group.add(this.marbleHand.group);
+    this.statues = new Statues();
+    ctx.group.add(this.statues.group);
+    // S7: Einstein, pasted down the bright spiral into the dark
+    this.einsteins = new Einsteins(N_EINSTEIN);
+    ctx.group.add(this.einsteins.group);
+    this.layoutEinsteins();
+    this.plinthLabel = text3d(BRIDGE.einstein.plinth, { font: 'monoMed', size: 0.022, color: new THREE.Color(0.75, 0.86, 1.3), intensity: 1.3, letterSpacing: 0.2 });
+    ctx.group.add(this.plinthLabel);
+    // S8: the memory vault on the board, and the plaster cast around the player
+    this.vault = new Vault();
+    this.vault.group.scale.setScalar(VAULT_SCALE);
+    this.vault.group.position.copy(this.now).add(VAULT_AT);
+    this.vault.group.rotation.y = Math.PI;
+    this.vault.layout(new THREE.Vector3(0, 0, 0), 0.5, ctx.cin.portrait);
+    ctx.group.add(this.vault.group);
+    this.mold = new Mold();
+    this.lp.group.add(this.mold.mesh);
+    // S9–S10: the sketch on its easel and the sign
+    this.sketch = new Sketch();
+    ctx.group.add(this.sketch.group);
+    // the only light left: the new player's cold glow, a faint cold fill, the moon through the oculus
+    this.key = new THREE.PointLight(0x5b8cff, 0, 10, 1.6);
+    this.fill = new THREE.PointLight(0x8fa8ff, 0, 6, 1.5);
+    this.moon = new THREE.DirectionalLight(0x9fb6ff, 0.25);
+    this.moon.position.set(0.6, 6, 1.2);
+    ctx.group.add(this.key, this.fill, this.moon, new THREE.HemisphereLight(0x223355, 0x020203, 0.12));
+    console.info(`[bridge] setup ${(performance.now() - t0).toFixed(0)} ms`);
+  }
+
+  shotAt(t: number): ShotId {
+    const T = this.T;
+    if (t < T.no1 - CUT_LEAD) return 's1';
+    if (t < T.and - CUT_LEAD) return 's2';
+    if (t < T.were - CUT_LEAD) return 's3';
+    if (t < T.copy - CUT_LEAD) return 's6';
+    if (t < T.bigger - CUT_LEAD) return 's7';
+    if (t < T.upgrades - CUT_LEAD) return 's8';
+    if (t < T.aiDrew - CUT_LEAD) return 's8b';
+    return 's9';
+  }
+
+  // ---------------------------------------------------------------- the table and the player's chair
+  table(t: number, o: Partial<TableParams> = {}) {
+    const T = this.T;
+    const chair = easeInOutCubic(seg(t, T.pulls, T.pulls + CHAIR_DUR));
+    const head = this.lp.head();
+    const p: TableParams = {
+      t,
+      ...HALL,
+      newChair: chair,
+      newChairGlow: chair * CHAIR_GLOW,
+      plates: { new: smooth(seg(t, T.ai, T.ai + 0.6)) },
+      track2: 0.12 * seg(t, T.ai, T.ai + 0.8),
+      lights: [{ pos: head, color: new THREE.Color(0.25, 0.45, 1.0), power: 2.0 * smooth(seg(t, T.chair, T.chair + GROW_DUR)), range: 7 }],
+      shadows: [
+        { x: this.now.x + APE_AT.x, z: this.now.z + APE_AT.z, r: 0.15 },
+        { x: this.now.x + AI_AT.x, z: this.now.z + AI_AT.z, r: 0.15 * seg(t, T.ai - 0.1, T.ai + 0.1) },
+      ],
+      ...o,
+    };
+    this.gt.update(p);
+    // sit the player on the chair (it rides the chair while it slides in)
+    const s = chair >= 1 ? seatSurface('new') : newChairAt(chair);
+    this.lp.group.position.copy(s.pos);
+    this.lp.group.rotation.y = s.yaw;
+  }
+
+  /** the two pieces at rest on NOW (the AI one only after it lands) */
+  pieces(t: number, aiGlow = 0.35) {
+    const T = this.T;
+    this.ape.group.position.copy(this.now).add(APE_AT).setY(GT.tileY);
+    this.ape.group.rotation.y = Math.PI * 0.85;
+    this.ape.update({ evolve: 1, time: t, glow: 0.15 });
+    if (t >= T.ai) {
+      this.ai.group.position.copy(this.now).add(AI_AT).setY(GT.tileY);
+      this.ai.group.rotation.y = this.seatA + Math.PI;
+      this.ai.group.visible = true;
+      this.ai.update({ grow: 1, glow: aiGlow + 0.6 * hit(t, T.ai, 0.4), time: t });
+    }
+  }
+
+  /** the player at rest at the table (watching the board) */
+  idle(t: number, o: Partial<Parameters<LightPlayer['update']>[0]> = {}) {
+    this.lp.update({ t, reveal: 1, glow: 1, lean: 0.1, headPitch: 0.42, ...o });
+  }
+
+  // ---------------------------------------------------------------- S1: the new player arrives
+  s1(ctx: SectionCtx, t: number): Cam {
+    const T = this.T;
+    const P = ctx.cin.portrait;
+    const seed = seg(t, T.god + SEED_LEAD, T.god + SEED_LEAD + 0.25);
+    const grow = smooth(seg(t, T.chair, T.chair + GROW_DUR));
+    const reveal = Math.max(0.035 * seed, grow);
+    const pg = smooth(seg(t, T.andPiece, T.andPiece + PIECE_GROW));
+    const reach = easeInOutCubic(seg(t, T.piece - 0.1, T.ai - PLACE_LEAD));
+    const land = this.now.clone().add(AI_AT);
+    const h = this.ai.height * PIECE_SCALE;
+    const lift = Math.sin(Math.PI * reach) * 0.3;
+    const target = land.clone().setY(GT.tileY + h * 0.74 + lift);
+    const after = seg(t, T.ai + 0.2, T.ai + 1.0);
+    this.lp.update({
+      t,
+      reveal,
+      glow: 0.55 + 0.45 * grow,
+      pulse: 0.8 * hit(t, T.ai, 0.25),
+      lean: 0.08 + 0.2 * reach - 0.1 * after,
+      headPitch: 0.35 + 0.1 * reach,
+      armR: { target, amt: reach * (1 - easeInOutCubic(after)), wrist: 0.95, grip: 0.15 + 0.5 * pg * (1 - after) },
+    });
+    // the AI piece: in its hand until it lands, then it stands on NOW
+    const pz = this.ai.group;
+    if (t < T.ai) {
+      const hold = this.lp.grip('R');
+      pz.position.copy(hold).add(V(0, -h * 0.74, 0));
+      pz.visible = pg > 0.001;
+      pz.rotation.y = this.seatA + Math.PI;
+      this.ai.update({ grow: pg, glow: 0.5, time: t });
+    }
+    this.pieces(t, 0.4);
+    // camera: low across the board at the empty place; push in as it grows; then low on NOW for the placing
+    const seat = seatSurface('new').pos;
+    const look = seat.clone().add(V(0, 1.0, 0));
+    const toSeat = seat.clone().setY(0).normalize();
+    const side = new THREE.Vector3().crossVectors(toSeat, V(0, 1, 0)).normalize();
+    const a: Cam = { pos: this.now.clone().addScaledVector(toSeat, -2.2).addScaledVector(side, 0.35).add(V(0, 0.5, 0)), tgt: look, fov: P ? 50 : 32, ap: 0.02 };
+    const b: Cam = { pos: this.now.clone().addScaledVector(toSeat, -0.2).addScaledVector(side, 0.15).add(V(0, 0.55, 0)), tgt: look.clone().add(V(0, 0.05, 0)), fov: P ? 48 : 30, ap: 0.025 };
+    let cam = mixCam(a, b, easeInOutCubic(seg(t, T.start, T.andPiece)));
+    if (t >= T.andPiece - CUT_LEAD) {
+      // the placing: low beside NOW, the arm of light comes at us down the board
+      const c: Cam = { pos: land.clone().addScaledVector(toSeat, -0.95).addScaledVector(side, -0.42).add(V(0, 0.26, 0)), tgt: land.clone().addScaledVector(toSeat, 0.5).add(V(0, 0.3, 0)), fov: P ? 54 : 38, ap: 0.012 };
+      const focusOn = lerp(1.6, 0.98, smooth(seg(t, T.piece, T.ai)));
+      cam = mixCam({ ...c, focus: focusOn }, { ...c, pos: c.pos.clone().addScaledVector(toSeat, 0.12), focus: focusOn }, easeInOutCubic(seg(t, T.andPiece, T.ai + 0.8)));
+    }
+    return cam;
+  }
+
+  // ---------------------------------------------------------------- S2: the inventory card, and the ape-god's hand
+  s2(ctx: SectionCtx, t: number): Cam {
+    const T = this.T;
+    const P = ctx.cin.portrait;
+    this.idle(t, { headPitch: 0.5 });
+    this.pieces(t, 0.45 + 0.4 * hit(t, T.brain, 0.4));
+    // the AI's card slides in on "No", one row per word
+    const aiRest = { pos: this.now.clone().add(AI_AT).add(V(0.36, 0, -0.06)), yaw: Math.PI + 0.25 };
+    const rows = seg(t, T.claws - 0.05, T.claws + 0.15) + seg(t, T.shell - 0.05, T.shell + 0.15) + seg(t, T.body - 0.05, T.body + 0.15) + seg(t, T.brain - 0.05, T.brain + 0.15);
+    const stand = smooth(seg(t, T.no1 - 0.1, T.no1 + 0.35));
+    this.card.group.scale.setScalar(CARD_SCALE);
+    this.card.set({
+      ...slapMotion(t, T.no1 + 0.2, aiRest, { from: { x: 0.9, y: 0.02, z: -0.2 }, dur: 0.32, spin: 0.4 }),
+      tiltX: Math.PI / 2 * 0.86 * stand,
+      lift: 0.22 * stand,
+      rows,
+      frontGlow: 0.3 * hit(t, T.brain, 0.5),
+    });
+    this.card.group.visible = t > T.no1 - 0.5;
+    // "Sound like mine?": the ape's own card from verse 1 beside its piece; the gold-ringed hand freezes
+    const apeRest = { pos: this.now.clone().add(APE_AT).add(V(-0.38, 0, -0.08)), yaw: Math.PI - 0.25 };
+    const ar = smooth(seg(t, T.sound - 0.35, T.sound + 0.1));
+    this.apeCard.group.scale.setScalar(CARD_SCALE);
+    this.apeCard.set({ pos: apeRest.pos, yaw: apeRest.yaw, tiltX: Math.PI / 2 * 0.86 * ar, lift: 0.22 * ar, rows: 4, dim: 0.15 });
+    this.apeCard.group.visible = ar > 0.001;
+    // the hand: reaches in pointing at the new piece, wagging ... and stops dead on "Sound"
+    const freeze = T.sound;
+    const tt = Math.min(t, freeze);
+    const inA = smooth(seg(t, T.sound - HAND_IN - 0.5, T.sound - HAND_IN + 0.1));
+    const wag = Math.sin(tt * 13) * 0.12 * (t < freeze ? 1 : 0) + Math.sin(freeze * 13) * 0.12 * (t >= freeze ? 1 : 0);
+    const hp = this.now.clone().add(V(-0.05, 0.5, 0.75)).lerp(this.now.clone().add(V(0.02, 0.42, 0.42)), inA);
+    this.apeHand.group.position.copy(hp);
+    this.apeHand.group.rotation.set(0.35, Math.PI + 0.25 + wag, 0);
+    this.apeHand.group.scale.setScalar(HAND_SCALE);
+    this.apeHand.set({ pose: mixPose(HAND_POSES.rest, HAND_POSES.point, 0.85), time: tt });
+    this.apeHand.group.visible = inA > 0.001;
+    // camera: from across the board (the player looming behind the pieces); widen a touch for the hand
+    const c = this.now.clone().add(V(0.0, 0.26, 0));
+    const a: Cam = { pos: c.clone().add(V(0.32, 0.18, P ? -1.65 : -1.25)), tgt: c.clone().add(V(0.22, 0.02, 0)), fov: P ? 46 : 32, ap: 0.012 };
+    const b: Cam = { pos: c.clone().add(V(0.02, 0.24, P ? -1.85 : -1.42)), tgt: c.clone().add(V(0.0, 0.06, 0)), fov: P ? 50 : 34, ap: 0.012 };
+    return mixCam(a, b, easeInOutCubic(seg(t, T.just - 0.2, T.sound + 0.2)));
+  }
+
+  // ---------------------------------------------------------------- S3–S5: the speed math
+  s3(ctx: SectionCtx, t: number): Cam {
+    const T = this.T;
+    const P = ctx.cin.portrait;
+    this.idle(t, { headPitch: 0.45, glow: 0.9 + 0.3 * hit(t, T.ten, 0.5), pulse: 0.5 * hit(t, T.ten, 0.3) });
+    this.pieces(t, 0.3);
+    this.speed.update(t, T, P);
+    const an = this.speed.anchors();
+    const close = (p: THREE.Vector3, dx: number): Cam => ({ pos: p.clone().add(V(dx, 0.03, P ? -0.95 : -0.66)), tgt: p.clone().add(V(0, -0.04, 0)), fov: P ? 44 : 30, ap: 0.008 });
+    const wide: Cam = { pos: an.eq.clone().add(V(0, 0.14, P ? -2.6 : -1.75)), tgt: an.eq.clone().add(V(0, 0.12, 0)), fov: P ? 46 : 34, ap: 0.006 };
+    // "To a mind like that": crane up and over, racking to the player's head behind
+    const head = this.lp.head();
+    const up: Cam = { pos: an.eq.clone().add(V(-0.05, 0.75, -1.15)), tgt: head.clone().add(V(0, -0.1, 0)), fov: P ? 46 : 32, ap: 0.01, focus: head.distanceTo(an.eq.clone().add(V(-0.05, 0.75, -1.15))) };
+    let cam = mixCam(close(an.chip, 0.04), close(an.chip, -0.02), seg(t, T.and, T.fast));
+    if (t > T.fast - 0.15) cam = mixCam(cam, close(an.neuron, 0.02), easeInOutCubic(seg(t, T.fast - 0.15, T.fast + 0.45)));
+    if (t > T.lowball - 0.1) cam = mixCam(cam, wide, easeInOutCubic(seg(t, T.lowball - 0.1, T.lowball + 0.55)));
+    if (t > T.to - 0.05) cam = mixCam({ ...cam, focus: cam.pos.distanceTo(cam.tgt) }, up, easeInOutCubic(seg(t, T.to - 0.05, T.were - 0.1)));
+    return cam;
+  }
+
+  // ---------------------------------------------------------------- S6: statues, one word an hour
+  /** the gold-ringed hand as S2 left it: frozen mid-point over the board */
+  frozenHand(h: Hand, t: number, opacity: number) {
+    const T = this.T;
+    const hp = this.now.clone().add(V(0.02, 0.42, 0.42));
+    h.group.position.copy(hp);
+    h.group.rotation.set(-0.35, Math.PI + 0.25 + Math.sin(T.sound * 13) * 0.12, 0);
+    h.group.scale.setScalar(HAND_SCALE);
+    h.set({ pose: mixPose(HAND_POSES.rest, HAND_POSES.point, 0.85), time: Math.min(t, T.sound), opacity });
+    h.group.visible = opacity > 0.001;
+  }
+
+  s6(ctx: SectionCtx, t: number): Cam {
+    const T = this.T;
+    const P = ctx.cin.portrait;
+    this.idle(t, { headPitch: 0.55, lean: 0.14 });
+    this.pieces(t, 0.35);
+    // the humans and the hand turn to marble from the base up
+    const fr = smooth(seg(t, T.were - 0.05, T.were + FREEZE_DUR));
+    const front = GT.tileY - 0.02 + fr * 0.5;
+    for (const m of this.marble) m.set(front, true);
+    this.humans.forEach((h, i) => {
+      h.group.visible = true;
+      h.group.rotation.y = i === 0 ? 0.9 : -2.4;
+      h.update({ evolve: 1, time: Math.min(t, T.were), holding: i === 0 ? 'tools' : 'none' });
+    });
+    this.ape.group.rotation.y = -0.6;
+    const hm = smooth(seg(t, T.were + 0.1, T.were + FREEZE_DUR + 0.15));
+    this.frozenHand(this.apeHand, t, 1 - hm);
+    this.frozenHand(this.marbleHand, t, hm);
+    // the talking one's bubble and the AI's clock: one turn of its hour, one word out
+    const u = seg(t, T.talkin, T.flat + 0.2);
+    const head = this.ape.anchor('top');
+    const cam = this.s6cam(P);
+    const toCam = cam.pos.clone().sub(head).setY(0).normalize();
+    this.statues.group.position.copy(head).add(V(0, 0.16, 0)).addScaledVector(toCam, 0.05);
+    this.statues.group.rotation.y = Math.atan2(toCam.x, toCam.z);
+    const side = new THREE.Vector3().crossVectors(V(0, 1, 0), toCam).normalize();
+    this.statues.bubble.position.set(0.12, 0.02, 0);
+    this.statues.clock.position.set(0.12 + this.statues.W / 2 + 0.17, 0.0, 0);
+    void side;
+    this.statues.update(t, u, smooth(seg(t, T.were, T.statues + 0.2)));
+    return cam;
+  }
+  s6cam(P: boolean): Cam {
+    // over the new player's shoulder, down at the frozen humans: what a mind 10,000× faster sees
+    const head = this.lp.head();
+    const tgt = this.now.clone().add(V(-0.12, 0.3, 0.0));
+    const d = tgt.clone().sub(head).normalize();
+    const side = new THREE.Vector3().crossVectors(d, V(0, 1, 0)).normalize();
+    const pos = head.clone().addScaledVector(d, -0.55).addScaledVector(side, 0.32).add(V(0, 0.28, 0));
+    return { pos, tgt, fov: P ? 30 : 21, ap: 0.035, focus: pos.distanceTo(tgt) };
+  }
+
+  // ---------------------------------------------------------------- S7: Einstein, copied on demand
+  layoutEinsteins() {
+    const T = this.T;
+    const E = this.einsteins;
+    // doubling waves: 1, 2, 4, 8, 16, 32 ... the rest
+    const t0 = T.copy + PASTE_LEAD;
+    for (let i = 0; i < E.N; i++) {
+      const wave = i === 0 ? 0 : Math.floor(Math.log2(i + 1));
+      const inWave = i - (Math.pow(2, wave) - 1);
+      const ti = t0 + wave * PASTE_GAP * Math.pow(0.86, wave) * 1.6 + inWave * 0.012;
+      const k = Math.min(TRACK2.length - 1.01, 1 + i * 0.92);
+      const p = square2Pos(k);
+      const nxt = square2Pos(Math.max(0, k - 0.5));
+      const yaw = Math.atan2(nxt.x - p.x, nxt.z - p.z);
+      E.place(i, p, yaw, ti, 0.92);
+    }
+    E.commit();
+  }
+
+  s7(ctx: SectionCtx, t: number): Cam {
+    const T = this.T;
+    const P = ctx.cin.portrait;
+    this.idle(t, { headPitch: 0.3, lean: 0.06 });
+    this.pieces(t, 0.3);
+    const shown = this.einsteins.update(t, 1);
+    this.hudCount = shown;
+    // the first bust's plinth carries the name
+    const s0 = this.einsteins.spots[0];
+    this.plinthLabel.position.copy(s0.pos).add(V(0, 0.07, 0)).add(V(Math.sin(s0.yaw), 0, Math.cos(s0.yaw)).multiplyScalar(0.085));
+    this.plinthLabel.rotation.y = s0.yaw;
+    this.plinthLabel.visible = t >= s0.t0;
+    // camera: low beside the first copy, looking down the line as it climbs away into the dark
+    const a = square2Pos(1.0);
+    const b = square2Pos(6.0);
+    const dir = b.clone().sub(a).setY(0).normalize();
+    const side = new THREE.Vector3().crossVectors(dir, V(0, 1, 0)).normalize();
+    const c0: Cam = { pos: a.clone().addScaledVector(dir, -0.75).addScaledVector(side, 0.32).add(V(0, 0.38, 0)), tgt: a.clone().addScaledVector(dir, 0.6).add(V(0, 0.36, 0)), fov: P ? 52 : 36, ap: 0.012, focus: 0.85 };
+    const c1: Cam = { ...c0, pos: c0.pos.clone().addScaledVector(dir, -0.25).add(V(0, 0.12, 0)), tgt: a.clone().addScaledVector(dir, 1.6).add(V(0, 0.6, 0)), focus: 1.1 };
+    return mixCam(c0, c1, easeInOutCubic(seg(t, T.copy, T.bigger)));
+  }
+  hudCount = 0;
+
+  // ---------------------------------------------------------------- S8: the vault, then the mold
+  s8(ctx: SectionCtx, t: number): Cam {
+    const T = this.T;
+    const P = ctx.cin.portrait;
+    this.idle(t);
+    this.vault.update(t, T.bigger, 1);
+    const brain = this.vault.brain.getWorldPosition(new THREE.Vector3());
+    const fwd = V(0, 0, 1);
+    const c0: Cam = { pos: brain.clone().add(V(0.16, 0.06, P ? -0.62 : -0.42)), tgt: brain.clone().add(V(0, 0.02, 0.4)), fov: P ? 50 : 34, ap: 0.006, focus: P ? 0.62 : 0.45 };
+    const c1: Cam = { pos: brain.clone().add(V(0.1, 0.16, P ? -0.95 : -0.72)), tgt: brain.clone().add(V(0, 0.22, 1.2)), fov: P ? 50 : 34, ap: 0.006, focus: P ? 0.95 : 0.75 };
+    void fwd;
+    return mixCam(c0, c1, easeInOutCubic(seg(t, T.bigger - 0.1, T.upgrades)));
+  }
+
+  s8b(ctx: SectionCtx, t: number): Cam {
+    const T = this.T;
+    const P = ctx.cin.portrait;
+    const open = smooth(seg(t, T.upgrades, T.upgrades + OPEN_DUR)) * (1 - smooth(seg(t, T.breaks + 0.15, T.mold + 0.3)));
+    const rewire = smooth(seg(t, T.upgrades + 0.15, T.mindW + 0.2));
+    const crack = smooth(seg(t, T.own, T.breaks));
+    const brk = t - T.breaks;
+    this.lp.update({ t, reveal: 1, glow: 1 + 0.3 * rewire, lean: 0.06, headPitch: 0.2, open, rewire, pulse: 0.7 * hit(t, T.breaks, 0.25) });
+    this.mold.update(crack, brk, true);
+    this.pieces(t, 0.3);
+    const head = this.lp.head();
+    const seat = seatSurface('new').pos;
+    const toC = seat.clone().setY(0).normalize().multiplyScalar(-1);
+    const side = new THREE.Vector3().crossVectors(toC, V(0, 1, 0)).normalize();
+    const c0: Cam = { pos: head.clone().addScaledVector(toC, P ? 1.25 : 0.95).addScaledVector(side, 0.32).add(V(0, 0.05, 0)), tgt: head.clone().add(V(0, -0.02, 0)), fov: P ? 44 : 30, ap: 0.012 };
+    const c1: Cam = { pos: head.clone().addScaledVector(toC, P ? 3.0 : 2.3).addScaledVector(side, 0.6).add(V(0, 0.15, 0)), tgt: head.clone().add(V(0, -0.45, 0)), fov: P ? 46 : 32, ap: 0.012 };
+    return mixCam(c0, c1, easeInOutCubic(seg(t, T.breaks - 0.1, T.mold + 0.5)));
+  }
+
+  // ---------------------------------------------------------------- S9–S10: the six-finger hand
+  easel() {
+    const seat = seatSurface('new').pos;
+    const toSeat = seat.clone().setY(0).normalize();
+    const side = new THREE.Vector3().crossVectors(toSeat, V(0, 1, 0)).normalize();
+    return { pos: toSeat.clone().multiplyScalar(EASEL_R).addScaledVector(side, EASEL_SIDE).setY(GT.topY), toSeat, side };
+  }
+
+  s9(ctx: SectionCtx, t: number): Cam {
+    const T = this.T;
+    const P = ctx.cin.portrait;
+    const E = this.easel();
+    // the easel stands on the table, turned toward the board's centre, leaning back
+    this.sketch.group.position.copy(E.pos).add(V(0, this.sketch.H * 0.62, 0));
+    this.sketch.group.rotation.set(0, Math.atan2(-E.toSeat.x, -E.toSeat.z) + 0.35, 0);
+    this.sketch.group.rotateX(-0.22);
+    // the sign pops up on "laughed" and is quietly lowered on "dumb"
+    const up = smooth(seg(t, T.laughed - 0.05, T.laughed + 0.2));
+    const down = smooth(seg(t, T.dumb + 0.3, T.ever + 0.35));
+    this.sketch.sign.position.set(this.sketch.W * 0.5 + 0.28, -this.sketch.H * 0.62 - 0.32 * down + 0.05 * Math.sin(Math.PI * seg(t, T.laughed, T.laughed + 0.3)), 0.12);
+    this.sketch.sign.rotation.set(0.22 - 0.5 * down, -0.2, (1 - up) * 1.4 + 0.08 * Math.sin(t * 9) * up * (1 - down));
+    this.sketch.sign.visible = up > 0.001 && down < 0.999;
+    this.idle(t, { headPitch: 0.45, lean: 0.1, look: this.sketch.group.position, lookAmt: 0.6 });
+    this.pieces(t, 0.3);
+    const tgt = this.sketch.group.position.clone().add(V(0, 0.0, 0));
+    const away = E.toSeat.clone().multiplyScalar(-1);
+    const c0: Cam = { pos: tgt.clone().addScaledVector(away, P ? 1.25 : 0.95).addScaledVector(E.side, -0.35).add(V(0, 0.05, 0)), tgt: tgt.clone().add(V(0, -0.02, 0)), fov: P ? 46 : 32, ap: 0.01 };
+    // "you laughed": widen and tilt up to take in the masks laughing over the table
+    const c1: Cam = { pos: tgt.clone().addScaledVector(away, P ? 2.3 : 1.85).addScaledVector(E.side, -0.6).add(V(0, 0.25, 0)), tgt: tgt.clone().add(V(0, 0.55, 0)).addScaledVector(E.toSeat, 0.6), fov: P ? 50 : 36, ap: 0.01 };
+    // the redraw: back in close on the sheet
+    const c2: Cam = { ...c0, pos: c0.pos.clone().addScaledVector(away, 0.1).add(V(0, 0.03, 0)) };
+    let cam = mixCam(c0, c1, easeInOutCubic(seg(t, T.laughed - 0.2, T.felt + 0.1)));
+    cam = mixCam(cam, c2, easeInOutCubic(seg(t, T.thats - 0.1, T.dumb + 0.25)));
+    return cam;
+  }
+
+  masks(t: number): Partial<Record<GodId, MaskPose>> {
+    const T = this.T;
+    const laugh = smooth(seg(t, T.laughed - 0.1, T.laughed + 0.15)) * (1 - smooth(seg(t, T.dumb, T.ever + 0.2)));
+    const out: Partial<Record<GodId, MaskPose>> = {};
+    GODS.forEach((g, i) => {
+      out[g] = { light: 0.18 + 0.4 * laugh, laugh: laugh * (0.8 + 0.2 * Math.sin(t * 7 + i)), shake: laugh * 0.7, peer: smooth(seg(t, T.be, T.long)) * 0.6 };
+    });
+    return out;
+  }
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const { cin } = ctx;
+    const t = sub.t;
+    const T = this.T;
+    attachGodTable(this.gt, ctx);
+    const shot = this.shotAt(t);
+    if (sub.k === Math.floor(sub.n / 2)) this.hudState.shot = shot;
+    // the table first (it seats the player), then the shot poses everything
+    this.table(t, {
+      track2: shot === 's7' ? 1 : 0.12 * seg(t, T.ai, T.ai + 0.8),
+      masks: shot === 's9' ? this.masks(t) : undefined,
+    });
+    const on = (k: boolean, ...objs: THREE.Object3D[]) => objs.forEach((o) => (o.visible = k));
+    on(shot === 's2', this.card.group, this.apeCard.group);
+    on(shot === 's2' || shot === 's6', this.apeHand.group);
+    on(shot === 's6', this.marbleHand.group, this.statues.group, ...this.humans.map((h) => h.group));
+    on(shot === 's3', this.speed.group);
+    on(shot === 's7', this.einsteins.group, this.plinthLabel);
+    on(shot === 's8', this.vault.group);
+    on(shot === 's8b', this.mold.mesh);
+    on(shot === 's9', this.sketch.group);
+    if (shot !== 's6') for (const m of this.marble) m.set(-10, false);
+    on(t >= T.andPiece && shot !== 's8', this.ai.group);
+    on(shot !== 's8', this.ape.group);
+    if (shot !== 's8b') this.mold.update(0, 0, false);
+    const cam =
+      shot === 's1' ? this.s1(ctx, t)
+      : shot === 's2' ? this.s2(ctx, t)
+      : shot === 's3' ? this.s3(ctx, t)
+      : shot === 's6' ? this.s6(ctx, t)
+      : shot === 's7' ? this.s7(ctx, t)
+      : shot === 's8' ? this.s8(ctx, t)
+      : shot === 's8b' ? this.s8b(ctx, t)
+      : this.s9(ctx, t);
+    CARDS_LIGHT.set({ candleAmt: 0.06, keyCol: [0.7, 0.8, 1.3], rimCol: [0.35, 0.65, 1.6], time: t });
+    const head = this.lp.head();
+    this.key.position.copy(head);
+    this.key.intensity = 6 * smooth(seg(t, T.chair, T.chair + GROW_DUR));
+    this.fill.position.copy(cam.pos).add(V(0, 0.6, 0));
+    this.fill.intensity = shot === 's1' ? 0.5 : shot === 's9' ? 2.2 : 1.4;
+    const sh = shake(t, 0.004, 5).add(shake(t, 0.03, 9).multiplyScalar(hit(t, T.ten, 0.18) + hit(t, T.breaks, 0.15)));
+    cin.shot(cam.pos.clone().add(sh), cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus, roll: cam.roll });
+    Object.assign(cin.grade, GRADE);
+    cin.grade.flash = 0.08 * hit(t, T.ten, 0.12) + 0.1 * hit(t, T.breaks, 0.1);
+    cin.scene.background = new THREE.Color(0x020306);
+    void clamp01;
+  }
+
+  prepare(ctx: SectionCtx, t: number) {
+    const T = this.T;
+    this.statues.type(seg(t, T.talkin, T.flat + 0.2));
+    if (this.shotAt(t) === 's9') this.sketch.paint(seg(t, T.drew, T.drew + DRAW_DUR), seg(t, T.dumb, T.dumb + REDRAW_DUR));
+    void setText;
+  }
+
+  hud(ctx: SectionCtx, t: number) {
+    const { cin } = ctx;
+    const T = this.T;
+    const c = cin.hud;
+    const shot = this.shotAt(t);
+    const P = cin.portrait;
+    const k = P ? 1.5 : 1.25;
+    if (shot === 's7') {
+      // the counter and the caption, top left
+      const E = BRIDGE.einstein;
+      const a = smooth(seg(t, T.copy + PASTE_LEAD - 0.05, T.copy + PASTE_LEAD + 0.15));
+      c.save();
+      c.globalAlpha = a;
+      c.textAlign = 'left';
+      c.textBaseline = 'alphabetic';
+      c.fillStyle = HUD.blue;
+      c.font = `500 ${Math.round(14 * k)}px "Martian Mono"`;
+      c.fillText(E.caption, 96, P ? 220 : 120);
+      c.fillStyle = HUD.bone;
+      c.font = `500 ${Math.round(30 * k)}px "Martian Mono"`;
+      c.fillText(E.count(this.hudCount), 96, (P ? 220 : 120) + 44 * k);
+      c.fillStyle = HUD.dim;
+      c.font = `400 ${Math.round(11 * k)}px "Martian Mono"`;
+      c.globalAlpha = a * smooth(seg(t, T.never - 0.1, T.never + 0.3));
+      c.fillText(E.note, 96, (P ? 220 : 120) + 74 * k);
+      c.restore();
+    }
+    if (shot === 's9') {
+      const H = BRIDGE.hands;
+      const bad = smooth(seg(t, T.six, T.six + 0.25)) * (1 - smooth(seg(t, T.dumb, T.dumb + 0.3)));
+      const good = smooth(seg(t, T.dumb + REDRAW_DUR * 0.7, T.dumb + REDRAW_DUR + 0.15));
+      const tip = (pt: [number, number]) => cin.project(this.sketch.canvasToWorld(pt[0], pt[1]));
+      if (bad > 0.01) {
+        const p = tip(SIXTH_TIP);
+        callout(c, p.x, p.y, 26 * k * 0.8, p.x + 120 * k, p.y - 90 * k, H.fingers(6), '', bad, HUD.red, k);
+      }
+      if (good > 0.01) {
+        const p = tip(FIFTH_TIP);
+        callout(c, p.x, p.y, 26 * k * 0.8, p.x + 120 * k, p.y - 90 * k, H.fingers(5), '', good, HUD.blue, k);
+      }
+      // No. 01's call chips: HOW SOON: HARD CALL on "ever", WHERE IT ENDS: EASY CALL on "be."
+      drawCalls(cin, t, T.ever, T.be);
+    }
+  }
+
+  lyrics(ctx: SectionCtx, t: number): LyricLook {
+    const P = ctx.cin.portrait;
+    const shot = this.shotAt(t);
+    // the rap sits low in cold night serif; above the equation when it is up
+    if (shot === 's3' && t > this.T.lowball - 0.2 && t < this.T.to) return { theme: 'night', place: P ? 0.9 : 0.9, scale: 0.9 };
+    return { theme: 'night', place: P ? 0.86 : 'low' };
+  }
+}
+
+const B = new Bridge();
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
-  },
+  setup: (ctx) => B.setup(ctx),
+  prepare: (ctx, t) => B.prepare(ctx, t),
+  update: (ctx, sub) => B.update(ctx, sub),
+  hud: (ctx, t) => B.hud(ctx, t),
+  lyrics: (ctx, t) => B.lyrics(ctx, t),
+  samples: 8,
 };
 export default section;
