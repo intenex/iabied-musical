@@ -256,3 +256,24 @@ This is the verse 1 ice cube as a callback: the melt was an easy call. Lyrics: r
 - Nothing from the 1930s passage.
 - No real dates for *when* superintelligence arrives.
 - Don't soften "everyone dies" into a metaphor, but keep it sober, not gory.
+
+## As built (director's review notes)
+
+What changed from the plan during review, and why. Each change was made for Clarity.
+
+- **"You can." (intro):** the slams are framed so each easy row reads as a whole sentence, with FROM and DESTINATION both in frame, and the SUPERINTELLIGENCE row withheld in the same shot. Portrait travels along each row instead.
+- **"It gets warm" (v1 D):** the water stays clear. The convergence is shown as a framed THERMAL VIEW beside the NAKED EYE half: blue meltwater sheets in amber settle into one even amber at 74 °C, matching the graph. Tinting the water made it read as tea.
+- **The stamp (v1 H):** a lacquered bakelite and wood rubber stamp, with WILL NOT WIN readable on the block before it lands.
+- **The map (pre):** a large engraved ROUTE MAP whose roads are the terrain's own rivers, stamped NOT REQUIRED on "map" before the wind takes it. pre2 uses the AI ROADMAP · WHEN: TBD version. pre1 is dawn and pre2 is night.
+- **The mind (bridge):** the lattice fires as it grows. Branching signal cascades speed up past the city line on "smarter" and keep firing into unbuilt struts on "itself", so it reads as a brain wiring itself.
+- **The fall (chorus):** a soft pool of light sits behind the tumbler so the glass refracts something. Without it the crystal read as a metal can.
+- **Verdict chips** sit on clean wall or floor, never over board cells. HARD chips hold their label for 0.6 s before any re-flip, and the landing cascade completes within about 0.25 s of the word.
+
+Shared runtime changes made for this film (available to every video):
+- per-section `shutter`
+- lyric lines styled by the section that owns them, with a clean hand-over across cuts
+- the last line holds 2.2 s
+- `grade.flashUnder`, a flash composited under the HUD
+- non-finite HDR values sanitised before accumulation
+- `callout(..., k)` label scale
+- `frames.ts` clears stale stills and fails loudly
