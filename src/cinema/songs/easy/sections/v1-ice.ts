@@ -310,7 +310,8 @@ export function hudThermFrame(ctx: SectionCtx, t: number, T: V1Times) {
   const c = cin.hud;
   const g = cin.glow;
   const st = thermState(t, T);
-  const a = st.on * (1 - seg(t, T.db[4] - 0.15, T.db[4]));
+  // the frame's chrome appears once the scan has opened a visible strip
+  const a = st.on * seg(st.split, 0.04, 0.16) * (1 - seg(t, T.db[4] - 0.15, T.db[4]));
   if (a <= 0.01) return;
   const R = thermRectDesign(cin);
   const sx = R.x0 + (R.x1 - R.x0) * st.split;
