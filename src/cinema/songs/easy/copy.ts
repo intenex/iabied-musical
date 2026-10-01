@@ -342,7 +342,7 @@ export const PLANET = {
   tags: ['ANY LAB', 'ANY COUNTRY', 'ANY COMPANY', 'A GROUP ANYWHERE'],
   /** the core, red, from "builds" */
   core: { label: 'IT · SUPERINTELLIGENCE', sub: 'BUILT · IT ONLY TAKES ONE' },
-  /** the ring around the planet, from "everyone"; the sub from "dies". src: world population ≈ 8.2 billion (2025 UN estimate; not in the brief) */
+  /** the ring around the planet, from "everyone"; the sub from "dies". src: world population ≈ 8.2 billion (UN estimate, 2024–25; not in the brief) */
   everyone: { label: 'EVERYONE', sub: '≈ 8.2 BILLION PEOPLE · BUILDERS INCLUDED' },
 
   // ---------------------------------------------------------- lightsOut / notYet
@@ -435,8 +435,8 @@ export const V2 = {
   /** SETUP. the stamp that slaps each of the first three blueprints as it lands */
   printStamp: ['CALLED IN ADVANCE', 'AND BUILT'],
   /**
-   * SETUP. the four blueprints, dealt on "says · it's · possible" and the next
-   * word (flight, nuclear, moon, brain). src: brief (flight, nuclear weapons
+   * SETUP. the four blueprints, dealt one per word on "physics · says · it's ·
+   * possible" (flight, nuclear, moon, brain). src: brief (flight, nuclear weapons
    * and the crewed Moon rocket were called in advance; brains prove thinking
    * matter is possible). Specs are the standard published figures (Wright
    * Flyer: 40 ft 4 in span, 12 hp, ~605 lb; Saturn V: 363 ft; brain ≈ 1.4 kg,
