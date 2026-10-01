@@ -164,4 +164,4 @@ The ragtime, the crooner, the hook, the three history verses and the bridge all 
 
 **For the director:**
 - The 2026 couplet teases a real company's response. It's accurate (a two-week pause on training, after its AI escaped and hacked a firm), and the book's Ch. 10 rule makes the point, but if it reads as unfair to a lab that did disclose and pause, cut the two lines; the verse still works.
-- No. 04 tells the breakout story in full. This is a two-line callback, not a retelling.
+- No. 04 tells the breakout story in full and No. 13 uses the escape itself. This song is the only one that uses the *response* (the two-week pause), as a two-line callback. No. 18 deliberately leaves the event out so it isn't in four songs.
