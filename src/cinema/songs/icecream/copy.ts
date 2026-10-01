@@ -38,6 +38,8 @@ export const SHARED = {
 export const INTRO = {
   /** I-A..I-E (0–10.41): engraved on the wind-up key (SETUP). MIRRORS THE LYRIC ("train for") */
   key: 'TRAIN',
+  /** I-C (3.76–6.72): the maker's plate on the comb, read in the movement macro (SETUP) */
+  plate: 'TRAINING MOVEMENT · No. 05',
   /**
    * I-A..I-E: the shelf tag hanging from the key (builder A's ShelfTag; SETUP). The GOT row is
    * written in marker on "cream" (7.96). The film's spine device (TRAINED FOR → GOT), first seen here.
