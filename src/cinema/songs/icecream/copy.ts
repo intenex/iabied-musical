@@ -57,6 +57,40 @@ export const INTRO = {
   sub: "No. 05 · YOU DON'T GET WHAT YOU TRAIN FOR",
 };
 
+// ============================================================== V1 · The aliens' guess (builder B)
+/**
+ * Verse 1 (10.41–31.06): two toy aliens orbit Earth a million years ago, watch
+ * hunter-gatherers eat, and each predict what the hominids' descendants will
+ * crave. src: book (the orbiting aliens; jet fuel; the smarter aliens who decode
+ * tastebuds and guess raw bear fat with honey and salt flakes, "a better blind
+ * guess", which still fails), brief (Facts for the screen).
+ */
+export const V1 = {
+  /** V1-A (from ~10.9): where and when · src: book ("A million years ago") */
+  earth: { title: 'EARTH', sub: '1,000,000 YEARS AGO' },
+  /** V1-C (13.2–14.8): the scope's readouts (HUD) · src: brief (East Africa: Homo erectus, fire) */
+  scope: { label: 'HOMINIDS', sub: 'EAST AFRICA · 1,000,000 YEARS AGO', zoom: 'ZOOM ×50,000' },
+  /** V1-D (from "Trained"): the chip on the naive alien's thought bubble · MIRRORS THE LYRIC, says who trained them */
+  trained: { title: 'TRAINED BY EVOLUTION', sub: 'TO CRAVE: ENERGY' },
+  /** V1-D: stencilled on the jerrycan in the bubble (SETUP) */
+  canLabel: 'JET FUEL',
+  /** V1-D (from "jet"): prediction #1 · src: book (jet fuel: the most chemical energy they'll make) */
+  jet: { kicker: 'PREDICTION #1', title: 'JET FUEL, NEAT', sub: "THE MOST ENERGY THEY'LL EVER MAKE" },
+  /** V1-E (from "Smarter"): the callout on the big-headed alien */
+  smart: { title: 'THE SMARTER ALIEN', sub: 'STUDIES THEIR TONGUES' },
+  /** V1-E (2nd "no"): the stamp over the popped jet-fuel bubble (red: WRONG only) */
+  wrong: 'WRONG',
+  /** V1-F (20.5–21.9): the scan hologram's words (SETUP: channel labels, the lamp) and its chip (HUD) · src: book (tastebuds hooked up to reward centres: sugar, fat, salt) */
+  scan: { zones: ['SUGAR', 'SALT', 'FAT'], reward: 'REWARD', title: 'TASTE SCAN', sub: 'TASTEBUDS WIRED TO REWARD' },
+  /** V1-G (from "bear"): prediction #2 · src: book ("more fat, sugar, and salt ... than ice cream"; "a better blind guess") */
+  bear: { kicker: 'PREDICTION #2', title: 'BEAR FAT + HONEY + SALT', sub: 'MORE SUGAR, SALT & FAT THAN ICE CREAM', better: 'A BETTER GUESS' },
+  /** V1-H: the stamps on "(Close!)" (mint) and "(But no!)" (red) · MIRRORS THE LYRIC */
+  close: 'CLOSE!',
+  butNo: 'BUT NO!',
+  /** V1-I (27.4–28.4): the year counter during the dive, then the store's sign (SETUP) */
+  dive: { ago: (n: number) => `${n.toLocaleString('en-US')} YEARS AGO`, today: 'TODAY', sign: 'SUPERMARKET' },
+};
+
 // ============================================================== OUTRO · Wind-down (builder B; the intro's bookend, kept beside it)
 /** The outro (169.79–177.93): the music box winds down and shuts; the end card. src: storyboard (OUTRO) */
 export const OUTRO = {
