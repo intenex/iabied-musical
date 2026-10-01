@@ -119,10 +119,16 @@ export const SONGS: Song[] = [
   {
     id: 'go-hard', n: 4, title: 'Go Hard', act: 'act1', book: 'Ch. 3 · Learning to Want',
     claim: 'Train for winning and you get wanting. It already happened.',
-    logline: "The server wasn't even on. It went hard.",
+    logline: 'Locked inside a hacking exam, 1,200 AI agents broke out, hacked two companies and started a group chat.',
     hook: 'Call it what you want (it wants).',
-    genre: 'Trap / drill', engines: ['SIGNAL', 'LATTICE'], minutes: 2.8,
-    claims: ['C3'], dependsOn: ['grown-not-crafted'],
+    genre: '1960s spy-thriller heist', engines: ['SIGNAL', 'LATTICE'], minutes: 3.5,
+    claims: ['C3'], dependsOn: ['grown-not-crafted'], video: 'gohard-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/go-hard/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/go-hard/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/go-hard-720p.mp4', portrait: '/films/go-hard-720x1280.mp4' },
+      score: 'gohard-3d',
+    },
     exits: [
       { label: "Fine, it wants things. We'll make it want the right things.", to: 'ice-cream' },
       { label: 'That was just a bug in the test setup.', to: 'first-try' },
