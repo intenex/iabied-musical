@@ -5,6 +5,7 @@ import { easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim
 import { llDir } from '../../../heroes/planet.ts';
 import { UP, nightLights, orbit, planetRig } from './ch-planet-rig.ts';
 import { COLLAPSE_AT } from './ch-planet.ts';
+import { OUTRO, SHARED } from '../copy.ts';
 
 /**
  * OUTRO (217.98–227.21) · "Where there's life… there's hope."
@@ -18,15 +19,28 @@ import { COLLAPSE_AT } from './ch-planet.ts';
  * On "…there's hope." the sun creeps up behind the limb and a thin line of
  * dawn crests it, barely warm (the finale's dawn, foreshadowed, faint). The
  * end card sits in the HUD; fade.
+ *
+ * Words on screen (the status readout, the end card): copy.ts (OUTRO, SHARED.slate).
+ * Edit map: ../EDIT.md.
  */
 
 const PALE_DAWN = new THREE.Color(1.0, 0.86, 0.68);
 const CHER = new THREE.Color(0.24, 0.48, 1.0);
 
-let T0 = 217.98;
-let T1 = 227.21;
-let tLife = 222.72;
-let tHope = 224.7;
+// ---------------------------------------------------------------- tuning (seconds)
+/** fallbacks, used only if the timing is missing (the aligned take's own values) */
+const FB = { start: 217.98, end: 227.21, life: 222.72, hope: 224.7 };
+/** the status readout fades in over [T0 + a, T0 + b] and out after "hope" over [hope + a, hope + b]; the end card fades in over [hope + a, hope + b] */
+const STATUS_IN: [number, number] = [2.0, 2.6];
+const STATUS_OUT: [number, number] = [0.4, 1.0];
+const CARD_IN: [number, number] = [0.55, 1.25];
+/** the whole frame fades to black over [end - a, end - b] */
+const FADE: [number, number] = [0.9, 0.05];
+
+let T0 = FB.start;
+let T1 = FB.end;
+let tLife = FB.life;
+let tHope = FB.hope;
 
 function times(ctx: SectionCtx) {
   [T0, T1] = ctx.clock.range('outro');
@@ -41,8 +55,8 @@ function times(ctx: SectionCtx) {
     }
     return undefined;
   };
-  tLife = w('where') ?? 222.72;
-  tHope = w("there's", 1) ?? 224.7;
+  tLife = w('where') ?? FB.life;
+  tHope = w("there's", 1) ?? FB.hope;
 }
 
 interface View {
@@ -168,7 +182,7 @@ const section: CinemaSection = {
     g.lift = [0.004, 0.006, 0.012];
     g.contrast = 1.05;
     g.saturation = 1.0;
-    g.fade = smooth(seg(t, T1 - 0.9, T1 - 0.05));
+    g.fade = smooth(seg(t, T1 - FADE[0], T1 - FADE[1]));
   },
 
   /** "Where there's life… there's hope.": the spoken line, serif, calm, under the planet; the end card owns the band below */
@@ -185,28 +199,28 @@ const section: CinemaSection = {
     const H = cin.H;
     const portrait = cin.portrait;
     const pad = portrait ? 56 : 64;
-    const fadeOut = 1 - seg(t, T1 - 0.9, T1 - 0.05);
+    const fadeOut = 1 - seg(t, T1 - FADE[0], T1 - FADE[1]);
     const a0 = seg(t, T0 + 1.6, T0 + 2.4) * fadeOut;
     frameMarks(c, W, H, 0.4 * a0);
     // a sober status readout while the lights come back
-    const aS = seg(t, T0 + 2.0, T0 + 2.6) * (1 - seg(t, tHope + 0.4, tHope + 1.0));
+    const aS = seg(t, T0 + STATUS_IN[0], T0 + STATUS_IN[1]) * (1 - seg(t, tHope + STATUS_OUT[0], tHope + STATUS_OUT[1]));
     if (aS > 0) {
       c.save();
       c.globalAlpha = aS;
       mono(c, 11, 400);
       c.fillStyle = HUD.dim;
-      c.fillText('NO. 01 · EASY CALL', pad, pad + 6);
-      c.fillText('STATUS', pad, pad + 40);
+      c.fillText(SHARED.slate, pad, pad + 6);
+      c.fillText(OUTRO.status.label, pad, pad + 40);
       mono(c, 13, 500);
       c.fillStyle = HUD.bone;
-      c.fillText('NOT BUILT', pad, pad + 60);
+      c.fillText(OUTRO.status.value, pad, pad + 60);
       mono(c, 11, 400);
       c.fillStyle = HUD.dim;
-      c.fillText('LIGHTS ON · EVERY CONTINENT', pad, pad + 80);
+      c.fillText(OUTRO.status.sub, pad, pad + 80);
       c.restore();
     }
     // the end card
-    const aE = seg(t, tHope + 0.55, tHope + 1.25) * fadeOut;
+    const aE = seg(t, tHope + CARD_IN[0], tHope + CARD_IN[1]) * fadeOut;
     if (aE > 0.01) {
       const ls = (cx: CanvasRenderingContext2D, px: number) => ((cx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`);
       const y = H - pad - (portrait ? 40 : 26);
@@ -218,14 +232,15 @@ const section: CinemaSection = {
       c.font = `500 ${big}px "Martian Mono"`;
       ls(c, portrait ? 4 : 6);
       c.fillStyle = HUD.bone;
-      c.fillText('EASY CALL · No. 01', W / 2, ty);
+      const EC = OUTRO.endCard;
+      c.fillText(EC.title, W / 2, ty);
       ls(c, 1);
       mono(c, portrait ? 10 : 11, 400);
       c.fillStyle = HUD.dim;
       if (portrait) {
-        c.fillText('IF ANYONE BUILDS IT, EVERYONE DIES', W / 2, y + 6);
-        c.fillText('THE MUSICAL', W / 2, y + 26);
-      } else c.fillText('IF ANYONE BUILDS IT, EVERYONE DIES  ·  THE MUSICAL', W / 2, y + 8);
+        c.fillText(EC.show, W / 2, y + 6);
+        c.fillText(EC.musical, W / 2, y + 26);
+      } else c.fillText(EC.show + EC.joiner + EC.musical, W / 2, y + 8);
       ls(c, 0);
       // a thin rule that draws itself above the card
       const rw = (portrait ? 360 : 520) * easeInOutCubic(seg(t, tHope + 0.5, tHope + 1.5));
@@ -244,7 +259,7 @@ const section: CinemaSection = {
       g.font = `500 ${big}px "Martian Mono"`;
       ls(g, portrait ? 4 : 6);
       g.fillStyle = '#9FC0FF';
-      g.fillText('EASY CALL · No. 01', W / 2, ty);
+      g.fillText(OUTRO.endCard.title, W / 2, ty);
       ls(g, 0);
       g.restore();
     }
