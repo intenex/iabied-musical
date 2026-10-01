@@ -46,7 +46,8 @@ import { FLAVOUR_COLOR, initAreaLights, tubAtlas, type Flavour } from './ic-scoo
  *                 shelves?: boolean,          // show the shelves + LED lips (false: a bare, lit cabinet for your content)
  *                 tint?: ColorRepresentation, // colour the cabinet's inside (a coloured display case; side walls close it off)
  *                 walls?: boolean,            // close the cabinet off with side walls (on with tint; also for bare doors)
- *                 write?: { map: THREE.Texture, reveal: 0..1 } }  // frost writing on the glass (frostWriting())
+ *                 write?: { map: THREE.Texture, reveal: 0..1, wipe?: boolean, strength?: 0..1 } }  // frost writing on the glass (frostWriting());
+ *                                             //   wipe: the letters are wiped CLEAR through the fog instead (finger on a misted pane)
  *   A.doorZ(i)                                // z of door i's centre
  *   A.doorCenter(side, i)                     // world point at the closed glass centre
  *   A.anchor(side, i)                         // Object3D inside the cabinet (centre, mid-height, +z toward the aisle):
@@ -109,7 +110,7 @@ export interface DoorState {
   shelves?: boolean;
   tint?: THREE.ColorRepresentation;
   walls?: boolean;
-  write?: { map: THREE.Texture; reveal: number };
+  write?: { map: THREE.Texture; reveal: number; wipe?: boolean; strength?: number };
 }
 export interface AisleState {
   t: number;
@@ -176,7 +177,7 @@ export function frostWriting(lines: string[], o: { size?: number; font?: string;
 
 // ---------------------------------------------------------------- glass
 const GLASS_PARS = /* glsl */ `
-  uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uTime, uSeed;
+  uniform float uFog, uFrost, uGlowAmt, uReveal, uWriteOn, uWipe, uTime, uSeed;
   uniform vec3 uGlowCol;
   uniform sampler2D uWrite;
   varying vec2 vGUv;
@@ -209,6 +210,7 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
     uGlowCol: { value: new THREE.Color(IC.freezer) },
     uReveal: { value: 0 },
     uWriteOn: { value: 0 },
+    uWipe: { value: 0 },
     uWrite: { value: blank },
     uTime: { value: 0 },
     uSeed: { value: seed },
@@ -234,9 +236,9 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
         float fogF = uFog * (0.75 + 0.35 * n1) + uFog * 0.25 * smoothstep(0.6, 0.0, qp.y) + uFog * 0.3 * smoothstep(0.12, 0.0, edgeD);
         fogF = clamp(fogF, 0.0, 1.0);
         // beads of condensation: clearer dots in the fog, each with a bright speck
-        vec2 c = gcell(qp * 70.0);
-        float bead = smoothstep(0.32, 0.22, c.x) * step(0.35, c.y) * smoothstep(0.05, 0.4, uFog);
-        float speck = smoothstep(0.12, 0.0, length(gcell(qp * 70.0 + vec2(0.08, -0.08)).x)) * bead;
+        vec2 c = gcell(qp * 150.0);
+        float bead = smoothstep(0.3, 0.2, c.x) * step(0.55, c.y) * smoothstep(0.05, 0.5, uFog) * 0.6;
+        float speck = smoothstep(0.1, 0.0, gcell(qp * 150.0 + vec2(0.06, -0.06)).x) * bead;
         // frost: crystals growing in from the frame (ferny streaks)
         float fern = vnoise(vec3(qp.x * 40.0 + n1 * 6.0, qp.y * 9.0 + n1 * 3.0, uSeed)) * 0.6 + n2 * 0.4;
         float front = uFrost * 0.55 - edgeD - 0.06 * fern;
@@ -246,7 +248,9 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
         float wm = wt.a * uWriteOn;
         float rev = smoothstep(uReveal + 0.006, uReveal - 0.006, wt.g) * step(0.0005, uReveal);
         float letters = wm * rev * (0.8 + 0.2 * vnoise(vec3(qp * 160.0, 2.0)));
-        float white = max(max(fogF * (1.0 - bead * 0.8), frost), letters);
+        float white = max(max(fogF * (1.0 - bead * 0.8), frost), letters * (1.0 - uWipe));
+        // wiped letters: clear glass through the fog, with a soft wet edge
+        white *= 1.0 - uWipe * letters * 0.92;
         diffuseColor.rgb = mix(vec3(0.85, 0.93, 1.0), vec3(0.97, 0.99, 1.0), white);
         // clear glass is barely there; fog and frost are near opaque
         diffuseColor.a = mix(0.06, 0.9, white) + speck * 0.4;
@@ -257,7 +261,7 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
         /* glsl */ `#include <emissivemap_fragment>
         // the fog and frost are lit from inside the freezer (light scattering in the haze)
         totalEmissiveRadiance += uGlowCol * uGlowAmt * (glassWhite * 0.25 + glassSpeck * 0.5);
-        totalEmissiveRadiance += vec3(1.0) * glassLetters * (0.9 + 0.6 * uGlowAmt);`,
+        totalEmissiveRadiance += vec3(1.0) * glassLetters * (0.9 + 0.6 * uGlowAmt) * (1.0 - uWipe);`,
       );
   };
   return m;
@@ -923,6 +927,7 @@ export class Aisle {
       u.uGlowAmt.value = defG * light;
       u.uGlowCol.value.copy(dayGlow);
       u.uWriteOn.value = 0;
+      u.uWipe.value = 0;
       u.uWrite.value = this.blank;
       u.uReveal.value = 0;
       u.uTime.value = t;
@@ -941,9 +946,10 @@ export class Aisle {
       u.uGlowAmt.value = g;
       u.uGlowCol.value.copy(col);
       if (ds.write) {
-        u.uWriteOn.value = 1;
+        u.uWriteOn.value = ds.write.strength ?? 1;
         u.uWrite.value = ds.write.map;
         u.uReveal.value = ds.write.reveal;
+        u.uWipe.value = ds.write.wipe ? 1 : 0;
       }
       if (ds.tint !== undefined) {
         const tc = new THREE.Color(ds.tint);

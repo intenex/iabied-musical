@@ -7,6 +7,7 @@ import { IC } from '../palette.ts';
 import { studioEnv } from '../../../heroes/ic-studio.ts';
 import type { Cinema } from '../../../cinema.ts';
 import { CHORUS } from '../copy.ts';
+import { Exhibits } from './ch-exhibits.ts';
 
 /**
  * THE CHORUS SET (builder A): one freezer aisle and everything the three
@@ -29,7 +30,7 @@ import { CHORUS } from '../copy.ts';
 export const HERO = 3;
 export const FROZEN_DOOR = 2;
 export const FROST_DOOR = 5;
-export const AI_DOOR = 5;
+export const AI_DOOR = 4;
 export const MISS_DOORS = [6, 7];
 /** the cabinets' inside colours (a mint case behind the strawberry, a pink one for the frozen scoop, night for the AI's) */
 export const TINT = { hero: '#5CC4A4', frozen: '#3A2843', ai: '#151D36' };
@@ -154,6 +155,10 @@ export interface World {
   rimA: THREE.SpotLight;
   rimB: THREE.SpotLight;
   fill: THREE.PointLight;
+  /** ch3: the AI's blue light spilling out of its cabinet */
+  aiLight: THREE.PointLight;
+  /** ch2: the exhibit cases and the NEXT AISLE: AI door (ch-exhibits.ts) */
+  ex: Exhibits;
 }
 
 let worldP: Promise<World> | null = null;
@@ -238,7 +243,14 @@ async function build(cin: Cinema): Promise<World> {
   const rimA = new THREE.SpotLight(IC.pink, 0, 0, 0.5, 0.7, 2);
   const rimB = new THREE.SpotLight(IC.mint, 0, 0, 0.5, 0.7, 2);
   const fill = new THREE.PointLight('#FFE9F2', 0, 0, 2);
-  root.add(key, rimA, rimA.target, rimB, rimB.target, fill);
+  const aiLight = new THREE.PointLight(IC.cherenkov, 0, 0, 2);
+  aiLight.position.set(AISLE_W / 2 + 0.25, 1.2, doorZ(AI_DOOR));
+  root.add(key, rimA, rimA.target, rimB, rimB.target, fill, aiLight);
+
+  // --- ch2's exhibits
+  const ex = new Exhibits(env);
+  await ex.ready;
+  root.add(ex.group);
 
   // sparkle bokeh: tiny fairy lights on the hero cabinet's back wall (they defocus into discs behind the tower)
   const bokeh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0035, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffffff' }), 46);
@@ -254,7 +266,29 @@ async function build(cin: Cinema): Promise<World> {
   }
   root.add(bokeh);
 
-  return { root, bokeh, table: table.group, aisle, tower, towerAt, heroPlinth, bowl, bowlAt, frozenBowl, frozenAt, tag, tagPivot, noStamps, frost, jet, fat, aiCone, aiScoop, aiPlinth, aiAt, aiTag, aiTagPivot, key, rimA, rimB, fill };
+  return { root, bokeh, table: table.group, aisle, tower, towerAt, heroPlinth, bowl, bowlAt, frozenBowl, frozenAt, tag, tagPivot, noStamps, frost, jet, fat, aiCone, aiScoop, aiPlinth, aiAt, aiTag, aiTagPivot, key, rimA, rimB, fill, aiLight, ex };
+}
+
+/** the product key: a soft box above-left (aisle side) of the target, pink and mint gel rims from inside the case, a dab of fill */
+export const PRODUCT_LIGHT = { key: 14, rim: 3.5, fill: 0.05 };
+export function lightProduct(W: World, tgt: THREE.Vector3, k = 1, rimCol?: [THREE.ColorRepresentation, THREE.ColorRepresentation], inside = false) {
+  // inside: the soft box sits inside the case, behind the glass (no reflection of it in the glass)
+  const kp = inside ? new THREE.Vector3(Math.max(AISLE_W / 2 + 0.08, tgt.x - 0.2), tgt.y + 0.45, tgt.z - 0.25) : tgt.clone().add(new THREE.Vector3(-0.55, 0.42, -0.4));
+  aimArea(W.key, kp, tgt);
+  W.key.intensity = PRODUCT_LIGHT.key * k;
+  W.rimA.color.set(rimCol?.[0] ?? IC.pink);
+  W.rimB.color.set(rimCol?.[1] ?? IC.mint);
+  aimSpot(W.rimA, tgt.clone().add(new THREE.Vector3(0.4, 0.3, 0.32)), tgt, PRODUCT_LIGHT.rim, 0.45);
+  aimSpot(W.rimB, tgt.clone().add(new THREE.Vector3(0.4, 0.25, -0.34)), tgt, PRODUCT_LIGHT.rim, 0.45);
+  W.fill.position.copy(tgt.clone().add(new THREE.Vector3(-0.6, -0.15, 0.25)));
+  W.fill.intensity = PRODUCT_LIGHT.fill;
+}
+export function lightsOff(W: World) {
+  W.key.intensity = 0;
+  W.rimA.intensity = 0;
+  W.rimB.intensity = 0;
+  W.fill.intensity = 0;
+  W.aiLight.intensity = 0;
 }
 
 /** aim a RectAreaLight from pos at target (faces along its -z) */

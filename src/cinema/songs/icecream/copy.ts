@@ -389,6 +389,22 @@ export const CHORUS = {
     foot: 'Predicted by: nobody',
     code: '0 41005 00005 9',
   },
+  // ---- ch2 (77.94–94.34): evolution's exhibits behind the doors. Their tags are the SAME tags verse 2
+  // hands out (V2.tags, printed on builder A's ShelfTag) and the props print PROPS.packet / PROPS.pill.
+  /** ch2, from "You don't get what you train for" (85.3): the chip over the row of cases (HUD) · same words as verse 2's rail */
+  exhibitsChip: { tag: "EVOLUTION'S PRIZES", sub: 'TRAINED FOR → GOT · PREDICTED BY: NOBODY' },
+  /**
+   * ch2, the last door (90.9–94.3): its sticker is builder D's, the same as v3's door (words: V3.door).
+   * This chip says the mapping out loud over it, from "something" until "(ice" (HUD) · src: storyboard
+   * (the hand-off into Mink's verse); book (gradient descent "tweaks models depending only on their external behaviors").
+   */
+  next: { sub: 'AI IS TRAINED THE SAME BLIND WAY' },
+
+  // ---- ch3 (154.89–169.79): the AI's ice cream
+  /** ch3, from "The AI's ice cream?" (158.0): the plate on the AI's door (SETUP) · MIRRORS THE LYRIC */
+  aiDoor: { big: "THE AI'S", sub: 'ICE CREAM' },
+  /** ch3, "You don't get what you train for (no, no, no)" (161.8–164.4): callouts naming the two doors (HUD) · src: book (the three steps, for us and for an AI) */
+  easyNames: { ours: 'HUMANS', oursSub: 'TRAINED FOR ENERGY · GOT ICE CREAM', ai: 'AN AI', aiSub: 'TRAINED FOR DELIGHT · GOT ????' },
   /** ch3's two chips: the chapter's logic in two calls · src: brief (What a great video does › HARD/EASY) */
   hard3: { claim: 'WHAT IT WILL WANT', label: 'HARD CALL' },
   easy3: { claim: "THAT IT WON'T BE WHAT YOU TRAINED", label: 'EASY CALL' },

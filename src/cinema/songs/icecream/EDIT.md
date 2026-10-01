@@ -126,3 +126,64 @@ npx tsx render/frames.ts --video icecream-3d --at 37.6,158.5 --w 1080 --h 1920 -
 - The peacock's fan is wider than its door: its materials get two clipping planes at the case walls (`renderer.localClippingEnabled` is set in setup).
 - The house fonts have no shade glyph (▒), so the flood tag's GOT row is a shader strip of blue static (`StaticStrip`), revealed on "recognize"; `BRIDGE.mink.unknown` stays ''.
 - Only opaque objects reach the transmission buffer: everything glowing behind A's door glass here is opaque or additive (no transmission shells around the tokens).
+
+## Choruses (builder A)
+<!-- builder A: ch1 31.06–47.54 · ch2 77.94–94.34 · ch3 154.89–169.79 (one module, chorus.ts; per-id state) -->
+
+**Files.**
+- `sections/chorus.ts`: the module for all three choruses. ch1's shots (spans `buildState`, cameras `camFor`, door states `doorsFor`, the light rig, HUD, lyric look); it dispatches ch2 / ch3 to `ch-v23.ts`. Samples and shutter per shot.
+- `sections/ch-v23.ts`: ch2's and ch3's shots (`spans23`, `cam23`, `doors23`, `update23` (props, light, grade), `hud23`, `lyrics23`).
+- `sections/ch-time.ts`: every chorus hit keyed to its word: the line by its text (the k-th line when it repeats), then the word by its text (`chorusTimes`). `FB` / `FB3` hold the aligned take's offsets from each chorus's first "Ice", used only if the aligner ever loses a word.
+- `sections/ch-set.ts`: the one shared world (`chorusWorld`): the aisle, the hero tower on its plinth behind R3, the melted/frozen bowls on the counter in front of R2, ch1's shelf tag and its NO! stamps, the frost writing, builder B's two prediction bubbles, ch3's AI scoop behind R4 and its tag, the light rig (`lightProduct`: soft-box key, pink and mint gel rims; `inside` puts the key behind the glass), door numbers (`HERO`, `FROZEN_DOOR`, `FROST_DOOR`, `AI_DOOR`, `MISS_DOORS`), case tints `TINT`, the studio reflections (builder C's `studioEnv('day')`).
+- `sections/ch-exhibits.ts`: ch2's cases R6–R9 (builder C's sweetener packets, chili, peacock feather and pill pack at display scale, each with verse 2's own tag) and the NEXT AISLE: AI door's sticker (Mink's face via builder D's `drawMinkFace`) and blue glow.
+- Heroes (builder A, APIs in each header): `heroes/ic-scoop.ts` (scoops, cones, towers, tubs, the melted bowl, the AI's scoop), `heroes/ic-aisle.ts` (the freezer aisle: doors, frost/fog, frost writing and wiped writing, tints, day/night), `heroes/ic-tag.ts` (the shelf tag and the stamp).
+
+Door map (right wall; door 0 is nearest the camera end): R2 counter (ch1) · R3 our tower (all) · R4 the AI's scoop (ch3) · R5 frost writing (ch1) · R6–R7 the guesses bounce (ch1) · R6 sugar, R7 chili, R8 peacock, R9 pill, R10 frost writing, R11 NEXT AISLE: AI (ch2).
+
+| time (s) | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 31.06–31.60 | CH1 OPEN | down the freezer aisle from its mouth (v1's dive lands here); the doors down both walls burst open on "Ice", nearest first, cold fog rolls out; a flash | "Ice cream!" | `chorus.ts` `camFor('open')`, `doorsFor` (cascade) | `AISLE` (sign, header) | `OPEN_EARLY`, `OPEN_DUR`, `OPEN_STAGGER` |
+| 31.60–32.86 | CH1 BEAUTY | macro in the mint display case, sparkle bokeh behind: the strawberry scoop drops into the waffle cone on "cream" and squashes; the mint one lands on the echo | "cream! (Ice cream!)" | `camFor('beauty')`; `ic-scoop.ts` `Tower.pose` | — | `LAND_AFTER`, `FALL`, `HERO_GLOW`, `HERO_TINT`, `TINT.hero` |
+| 32.86–35.14 | CH1 MISS | three-quarters onto the closed doors R6–R7: the aliens' guesses (builder B's bubbles: jet fuel, bear fat with honey and salt) float in and bounce off the glass on "saw" and "coming"; ALIEN GUESS #1 / #2 callouts; HARD CALL on "coming" | "Nobody saw it coming" | `camFor('miss')`, `update` (flight), `hud` | `CHORUS.miss`, `CHORUS.hard1` | `HIT_AFTER`, `HARD_AFTER` |
+| 35.14–36.48 | CH1 STACK | crane up the tower: vanilla lands on "Ice", chocolate on the echo | "Ice cream! (Ice cream!)" | `camFor('stack')` | — | `LAND_AFTER`, `FALL` |
+| 36.48–38.26 | CH1 FROZEN | the counter in front of R2: the same strawberry serving melted (left) and frozen (right); MELTED · SAME NUTRITION · NOBODY WANTS IT and FROZEN · … EVERYONE WANTS IT; frost crystallises round the glass behind on "frozen" | "And it has to be frozen" | `camFor('frozen')`, `bowlPos`, `doorsFor` (frost), `hud` | `CHORUS.melted`, `CHORUS.frozen` | `FROST_GROW`, `FROST_TO`, `BOWL_GAP`, `BOWL_GAP_P`, `BOWL_S`, `TINT.frozen` |
+| 38.26–40.92 | CH1 TAG | the shelf tag swings in beside the tower: HUMANS · TRAINED BY EVOLUTION / TRAINED FOR: ENERGY / SO YOU GET: ENERGY? / THE OBVIOUS GUESS; a red NO! on each "no" | "You don't get what you train for (no, no, no)" | `camFor('tag')`, `update` (tag swing, stamps) | `CHORUS.tag.front`, `CHORUS.tag.no` | `STAMP_AFTER` |
+| 40.92–42.06 | CH1 GOT | the tag flips on "get": GOT: ICE CREAM (FROZEN!) / PREDICTED BY: NOBODY; the camera pulls back to the tower and the cherry lands on "cream" | "You get ice cream" | `camFor('tag')` (`back`), `Tower.pose` (cherry) | `CHORUS.tag.back` | `FLIP_DUR`, `LAND_AFTER` |
+| 42.06–43.84 | CH1 FROST | square onto R5: each word freezes onto the glass as it's sung | "You don't get what you train for" | `camFor('frost')`, `doorsFor` (write) | `CHORUS.frost` (MIRRORS THE LYRIC) | — |
+| 43.84–47.54 | CH1 AISLE | pull back and swing round down the endless aisle; the doors light in a wave on "something" and fling open on "(ice cream!)"; a flash | "You get something weird and sweet (ice cream!)" | `camFor('aisle')`, `doorsFor` (wave) | — | `AISLE_STAGGER` |
+| 77.94–78.66 | CH2 OPEN | the doors burst open again on "Ice" (the tower stands finished, no cherry yet) | "Ice cream!" | `ch-v23.ts` `cam23('open')`, `doors23` | — | — |
+| 78.66–79.80 | CH2 SUGAR | the fake-sugar case (pink): three sweetener packets; verse 2's tag PRIZE · FAKE SUGAR / ENERGY → FAKE SUGAR (0 CAL) | "cream! (Ice cream!)" | `caseCam`; `ch-exhibits.ts` | `V2.tags.sugar`, `PROPS.packet` | `EX_TAG`, `EXHIBIT_TINT` |
+| 79.80–82.16 | CH2 CHILI | the hot-pepper case (butter): the chili flares with heat on "coming"; tag PAIN, ON PURPOSE | "Nobody saw it coming" | `caseCam`, `Exhibits.pose` (heat) | `V2.tags.chili` | `HEAT_RISE` |
+| 82.16–83.66 | CH2 PEACOCK | the peacock case (teal): one eyespot feather in a slim vase; tag GENES → PREDATOR BAIT | "Ice cream! (Ice cream!)" | `cam23('peacock')` | `V2.tags.peacock` | — |
+| 83.66–85.26 | CH2 ROWFROST | the row of four cases from up the aisle; frost crystallises over all of them on "frozen" | "And it has to be frozen" | `cam23('rowfrost')`, `doors23` | — | `ROWFROST_GROW`, `ROWFROST_TO` |
+| 85.26–87.90 | CH2 RAIL | the row of tags (sugar, chili, peacock); a red NO! on each tag, one per "no" (portrait: a quick pan to each tag); EVOLUTION'S PRIZES chip | "You don't get what you train for (no, no, no)" | `cam23('rail')`, `hud23` | `CHORUS.exhibitsChip`, `CHORUS.tag.no` | `STAMP_AFTER` |
+| 87.90–89.02 | CH2 TOWER | back to our tower and its tag (GOT: ICE CREAM); the cherry lands on "cream" | "You get ice cream" | `cam23('tower2')` | — | `LAND_AFTER` |
+| 89.02–90.82 | CH2 FROST | the words freeze onto R10's glass | "You don't get what you train for" | `cam23('frost2')` | `CHORUS.frost` | `FROST2_DOOR` |
+| 90.82–94.34 | CH2 NEXT | truck on and swing square onto the NEXT AISLE: AI door (Mink's face, TRAINED THE SAME BLIND WAY, a blue glow inside); a push in; the doors flash on "(ice cream!)". Builder D's v3 opens on the same door | "You get something weird and sweet (ice cream!)" | `cam23('next')`, `doors23` | `CHORUS.next` | `NEXT_DOOR` |
+| 154.89–156.46 | CH3 SLAM | the bridge's night aisle (one tube); on "Ice" the lights slam back on, brighter than before, a white flash; the doors burst open | "Ice cream! (Ice cream!)" | `cam23('slam')`, `update23` (mode, grade) | — | `SLAM_EARLY` |
+| 156.46–157.98 | CH3 TOWER | crane up our finished tower (cherry on top) | "Nobody saw it coming" | `cam23('tower3')` | — | — |
+| 157.98–160.18 | CH3 AI | whip onto R4: behind the glass, a scoop glowing Cherenkov blue (THE AI'S ICE CREAM plate on the door), tag AN AI · TRAINED BY A LAB / DELIGHT → ????; WHAT IT WILL WANT: HARD CALL on "(Nobody" | "The AI's ice cream? (Nobody knows!)" | `cam23('ai')`, `hud23` | `CHORUS.aiTag`, `CHORUS.aiDoor`, `CHORUS.hard3` | `HARD_AFTER` |
+| 160.18–161.78 | CH3 FOG | the glass fogs over from "won't" to "coming" (the tag too); only the blue glow is left | "And you won't see it coming" | `cam23('fog')`, `doors23` | — | `FOG_FROM`, `FOG_START` |
+| 161.78–164.40 | CH3 EASY | two-shot: the fogged blue case (AN AI · TRAINED FOR DELIGHT · GOT ????) and our open case (HUMANS · TRAINED FOR ENERGY · GOT ICE CREAM), the open door edge-on between them; THAT IT WON'T BE WHAT YOU TRAINED: EASY CALL on "train"; the glow pulses on each "no" | "You don't get what you train for (no, no, no)" | `cam23('easy')`, `hud23` | `CHORUS.easy3`, `CHORUS.easyNames` | `EASY_AFTER`, `HERO_OPEN3` |
+| 164.40–165.58 | CH3 TOWER | our tower again, the AI's blue light on its far side | "You get ice cream" | `cam23('towerAi')` | — | — |
+| 165.58–167.47 | CH3 WIPE | the words are wiped clear through the fogged glass, blue light through the letters | "You don't get what you train for" | `cam23('wipe')`, `doors23` (write `wipe`) | `CHORUS.frost` | — |
+| 167.47–169.79 | CH3 END | hold on the fogged blue door, a slow push; the letters mist back over; into the outro | "You get…" | `cam23('end')` | — | `REFOG` |
+
+Throughout: the slate `SHARED.slate` + `CHORUS.chapter[0..2]`.
+
+**Recipes (choruses).**
+- **Move a hit.** Every time comes from `ch-time.ts` by word text (`T.cream1`, `T.no[k]`, `T.frozen`, `T.get6`, `T.train5`, …). Nudge it with the named lead/lag at the top of `chorus.ts` (ch1) or `ch-v23.ts` (ch2/ch3).
+- **Move a cut.** `CUT_LEAD` (both files): each shot cuts this long before its line's first word. The span lists are `buildState` (ch1) and `spans23` (ch2/ch3).
+- **Change a word.** `copy.ts` → `CHORUS` (tags, chips, callouts, the frost line, the stickers), `SCOOP` (tub labels), `AISLE` (the hanging sign and header strip). ch2's tags are verse 2's own (`V2.tags`) and its props print `PROPS`. SETUP (reload to see it): tags, stickers, tub labels, the sign, the frost writing; live: every HUD chip and callout.
+- **Recolour a case.** `TINT` (ch-set.ts) for the tower, counter and AI cases; `EXHIBIT_TINT` (ch-exhibits.ts) for ch2's; `PASTELS` (chorus.ts) for the wide shots.
+- **Re-light a product shot.** `PRODUCT_LIGHT` and `lightProduct(W, target, k, rims, inside)` in `ch-set.ts`; the per-shot calls are in `chorus.ts` (ch1, the `switch (sp.shot)` after the tag) and `update23`.
+- **Re-render.** `npx tsx render/frames.ts --video icecream-3d --at 31.5,32.6,34.6,36.3,38.1,40.3,41.95,43.6,46.6,79.3,81.4,82.9,85.0,87.6,88.95,90.6,93.9,155.2,157.3,159.95,161.6,163.5,165.2,166.9,169.0 --out /tmp/ic-ch` (and again with `--w 1080 --h 1920`).
+
+**Gotchas (choruses).**
+- One world serves all three choruses: anything one chorus turns on (the AI scoop, ch2's exhibits, the bowls) must be turned off by the others. `update23` and ch1's `update` each set every piece's visibility.
+- Shots are chosen by the frame's time (`sub.frameT`), never the sub-frame's, so a cut never blends two shots inside one frame's shutter.
+- Materials patched in `onBeforeCompile` whose code depends on a closure variable need a `customProgramCacheKey` (three.js caches programs by source text): see `interiorEmissive` (ic-aisle) and `faceMaterial` (ic-tag).
+- Door glass is alpha-blended, not transmission, so anything behind it (tubs, scoops, exhibits) shows; fog/frost are just more opaque white lit from inside.
+- The cold fog only rolls in the wide shots (in a macro it hazes the lens). `fogEmitters` caps how many doors fog at once (10 here).
+- ch2 reads `V2.tags` / `PROPS` from builder C's groups: renaming those keys breaks ch2's cases.
+<!-- end builder A -->

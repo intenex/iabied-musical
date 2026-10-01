@@ -8,6 +8,7 @@ import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
 import type { DoorState } from '../../../heroes/ic-aisle.ts';
 import { AISLE_W } from '../../../heroes/ic-aisle.ts';
 import { chorusTimes, type ChorusTimes } from './ch-time.ts';
+import { spans23, cam23, update23, hud23, lyrics23, type Span23 } from './ch-v23.ts';
 import { chorusWorld, aimArea, aimSpot, doorZ, TINT, BOWL_S, BOWL_GAP, HERO, FROZEN_DOOR, FROST_DOOR, MISS_DOORS, TOWER_S, type World } from './ch-set.ts';
 import { IC } from '../palette.ts';
 import { CHORUS, SHARED } from '../copy.ts';
@@ -87,6 +88,8 @@ interface Span {
 interface State {
   T: ChorusTimes;
   spans: Span[];
+  /** ch2 / ch3 shots (ch-v23.ts) */
+  spans23: Span23[];
   /** scoop landing times (strawberry, mint, vanilla, chocolate) and the cherry */
   lands: number[];
   cherryAt: number;
@@ -108,7 +111,12 @@ function buildState(ctx: SectionCtx): State {
   ];
   const spans = S.map((s, i) => ({ shot: s.shot, t0: s.t0, t1: S[i + 1]?.t0 ?? T.end }));
   const lands = [T.cream1 + LAND_AFTER, T.eIce1 + LAND_AFTER, T.ice3 + LAND_AFTER, T.eIce3 + LAND_AFTER];
-  return { T, spans, lands, cherryAt: T.cream6 + LAND_AFTER };
+  return { T, spans, spans23: spans23(T), lands, cherryAt: T.cream6 + LAND_AFTER };
+}
+function span23At(S: State, t: number): Span23 {
+  let s = S.spans23[0];
+  for (const x of S.spans23) if (t >= x.t0) s = x;
+  return s;
 }
 function spanAt(S: State, t: number): Span {
   let s = S.spans[0];
@@ -353,12 +361,23 @@ const section: CinemaSection = {
   samples: (ctx, t) => {
     const S = states.get(ctx.id);
     if (!S) return 8;
+    if (S.T.v > 0) {
+      const s2 = span23At(S, t).shot;
+      return s2 === 'open' || s2 === 'slam' || s2 === 'rowfrost' || s2 === 'easy' ? 10 : 12;
+    }
     const sp = spanAt(S, t);
     return sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' ? 12 : 10;
   },
   shutter: (ctx, t) => {
     const S = states.get(ctx.id);
     if (!S) return 0.5;
+    if (S.T.v > 0) {
+      const s2 = span23At(S, t);
+      if (s2.shot === 'ai' && t < s2.t0 + 0.35) return 0.25;
+      if (s2.shot === 'next' && t < s2.t0 + 1.4) return 0.3;
+      if (s2.shot === 'rail' && ctx.cin.portrait) return 0.25;
+      return 0.4;
+    }
     const sp = spanAt(S, t);
     if (sp.shot === 'aisle' && t < sp.t0 + 1.6) return 0.3;
     if (sp.shot === 'tag') return 0.25;
@@ -370,10 +389,20 @@ const section: CinemaSection = {
     if (!W || !S) return;
     const t = sub.t;
     const T = S.T;
-    // the shot is chosen by the FRAME's time: a cut inside a frame's shutter must not blend two shots
-    const sp = spanAt(S, sub.frameT);
     if (W.root.parent !== ctx.group) ctx.group.add(W.root);
     ctx.cin.scene.background = new THREE.Color(0x0b0a0e);
+    if (T.v > 0) {
+      // ch2 / ch3 (ch-v23.ts); the shot is chosen by the FRAME's time
+      const s2 = span23At(S, sub.frameT);
+      update23(ctx, W, T, s2, t);
+      const c2 = cam23(ctx, W, T, s2, t);
+      ctx.cin.shot(c2.pos, c2.tgt, { fov: c2.fov, focus: c2.focus, aperture: c2.ap, roll: c2.roll ?? 0 });
+      return;
+    }
+    W.ex.pose(t, { visible: false });
+    W.ex.next.mesh.visible = false;
+    // the shot is chosen by the FRAME's time: a cut inside a frame's shutter must not blend two shots
+    const sp = spanAt(S, sub.frameT);
 
     // ---- the aisle
     const close = sp.shot === 'beauty' || sp.shot === 'stack' || sp.shot === 'tag' || sp.shot === 'frost';
@@ -505,6 +534,10 @@ const section: CinemaSection = {
     c.fillText(CHORUS.chapter[T.v], 64, 84);
     c.restore();
     const k = P ? 1.65 : 1.35;
+    if (T.v > 0) {
+      hud23(ctx, W, T, span23At(S, t), t);
+      return;
+    }
     if (sp.shot === 'miss' && T.v === 0) {
       const a1 = seg(t, T.nobody + 0.1, T.nobody + 0.3);
       const j = cin.project(W.jet.group.position);
@@ -526,6 +559,7 @@ const section: CinemaSection = {
   lyrics(ctx, t) {
     const S = states.get(ctx.id);
     if (!S) return undefined;
+    if (S.T.v > 0) return lyrics23(ctx, S.T, span23At(S, t), t);
     const sp = spanAt(S, t);
     const P = ctx.cin.portrait;
     const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);

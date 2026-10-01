@@ -1,0 +1,656 @@
+import * as THREE from 'three';
+import type { SectionCtx } from '../../../song.ts';
+import { callout, mono } from '../../../hud.ts';
+import { clamp01, easeInOutCubic, easeOutBack, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { verdict } from '../../../kit/verdict.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { AISLE_W, DOOR_H, DOOR_W, type DoorState } from '../../../heroes/ic-aisle.ts';
+import { swing, TAG_H, HOLE_FROM_TOP } from '../../../heroes/ic-tag.ts';
+import type { ChorusTimes } from './ch-time.ts';
+import { doorZ, lightProduct, lightsOff, HERO, AI_DOOR, TOWER_S, TINT, type World } from './ch-set.ts';
+import { EXHIBIT_DOORS, EXHIBIT_ORDER, EXHIBIT_TINT, EX_TAG, NEXT_DOOR, NEXT_STICKER, Sticker, exhibitTagPivot, type ExhibitKey } from './ch-exhibits.ts';
+import { IC } from '../palette.ts';
+import { CHORUS } from '../copy.ts';
+
+/**
+ * CH2 and CH3 (builder A), the second and third versions of the freezer-aisle
+ * chorus. chorus.ts owns ch1 and dispatches here for ch2/ch3. Same world (ch-set.ts).
+ *
+ * ch2 · 77.94–94.34 · EVOLUTION'S EXHIBITS (each shot cuts CUT_LEAD before its line's first word):
+ *   OPEN     "Ice cream!"                the doors burst open again (the tower stands finished, no cherry yet)
+ *   SUGAR    "cream! (Ice cream!)"       truck past the fake-sugar case: packets, tag FAKE SUGAR (0 CAL)
+ *   CHILI    "Nobody saw it coming"      the chili case: tag PAIN, ON PURPOSE; the chili flares on "coming"
+ *   PEACOCK  "Ice cream! (Ice cream!)"   one eyespot feather in a vase: tag PREDATOR BAIT
+ *   ROWFROST "And it has to be frozen"   the row of four cases; frost crystallises over all of them on "frozen"
+ *   RAIL     "You don't get what you train for (no, no, no)"  rack focus down the row of tags;
+ *                                        NO! lands on the sugar, chili and peacock tags, one per "no"
+ *   TOWER    "You get ice cream"         back to our tower: the cherry lands on "cream"
+ *   FROST    "You don't get what you train for"  the words freeze onto the glass of R10
+ *   NEXT     "You get something weird and sweet (ice cream!)"  truck on to the NEXT AISLE: AI door
+ *                                        (Mink's face, a blue glow inside); push in; it ends square on that door
+ *                                        (builder D's v3 opens on the same door)
+ * ch3 · 154.89–169.79 · THE AI'S ICE CREAM:
+ *   SLAM     "Ice cream! (Ice cream!)"   the bridge's night aisle; on "Ice" the lights slam back on, brighter
+ *   TOWER3   "Nobody saw it coming"      the tower again (finished, cherry on top)
+ *   AI       "The AI's ice cream? (Nobody knows!)"  whip to R4: behind the glass, a scoop glowing Cherenkov
+ *                                        blue; tag TRAINED FOR: DELIGHT / GOT: ????; HARD CALL on "Nobody"
+ *   FOG      "And you won't see it coming"  the glass fogs over from "won't" to "coming"; the glow stays
+ *   EASY     "You don't get what you train for (no, no, no)"  two-shot: our tower | the fogged blue door;
+ *                                        EASY CALL lands on "train"; the glow pulses on each "no"
+ *   TOWER    "You get ice cream"         our tower, the AI's blue spilling onto its side
+ *   WIPE     "You don't get what you train for"  the words wiped clear through the fog: blue light through the letters
+ *   END      "You get…"                  hold on the fogged blue door; the letters fog back over; into the outro
+ */
+
+// ---------------------------------------------------------------- tuning
+const CUT_LEAD = 0.06;
+/** ch2 FROST is written on this door (between the pill and the NEXT AISLE door) */
+const FROST2_DOOR = 10;
+/** ch2 ROWFROST: frost grows over the cases from "frozen" for this long, to this amount */
+const ROWFROST_GROW = 0.6;
+const ROWFROST_TO = 0.34;
+/** ch2 RAIL: the NO! stamps land this long after each "no" */
+const STAMP_AFTER = 0.02;
+/** ch2 CHILI: the chili's heat flares from "coming" over this long */
+const HEAT_RISE = 0.5;
+/** the cherry lands this long after "cream" (ch2) */
+const LAND_AFTER = 0.04;
+/** ch3 SLAM: the night look holds until this long before "Ice" */
+const SLAM_EARLY = 0.03;
+/** ch3 FOG: the AI door's glass fogs from "won't" to the end of "coming" */
+const FOG_FROM = 0.06;
+const FOG_START = 0.12;
+/** ch3: the HARD CALL chip lands this long after "(Nobody", EASY CALL this long after "train" */
+const HARD_AFTER = 0.06;
+const EASY_AFTER = 0.04;
+/** ch3 END: the wiped letters fog back over across this long */
+const REFOG = 1.6;
+/** ch3: the hero door's opening (1.75 rad × this: 0.9 ≈ 90°) */
+const HERO_OPEN3 = 0.9;
+/** grades */
+const GRADE2 = { exposure: 0.8, bloom: 0.22, halation: 0.12, vignette: 0.34, grain: 0.045, saturation: 1.28, contrast: 1.26 };
+const GRADE3 = { exposure: 0.86, bloom: 0.26, halation: 0.14, vignette: 0.32, grain: 0.045, saturation: 1.24, contrast: 1.22 };
+
+export type Shot23 = 'open' | 'sugar' | 'chili' | 'peacock' | 'rowfrost' | 'rail' | 'tower2' | 'frost2' | 'next' | 'slam' | 'tower3' | 'ai' | 'fog' | 'easy' | 'towerAi' | 'wipe' | 'end';
+export interface Span23 {
+  shot: Shot23;
+  t0: number;
+  t1: number;
+}
+
+export function spans23(T: ChorusTimes): Span23[] {
+  const S: { t0: number; shot: Shot23 }[] =
+    T.v === 1
+      ? [
+          { t0: T.start, shot: 'open' },
+          { t0: T.cream1 - CUT_LEAD - 0.04, shot: 'sugar' },
+          { t0: T.nobody - CUT_LEAD, shot: 'chili' },
+          { t0: T.L[2] - CUT_LEAD, shot: 'peacock' },
+          { t0: T.and4 - CUT_LEAD, shot: 'rowfrost' },
+          { t0: T.you5 - CUT_LEAD, shot: 'rail' },
+          { t0: T.you6 - CUT_LEAD, shot: 'tower2' },
+          { t0: T.you7 - CUT_LEAD, shot: 'frost2' },
+          { t0: T.you8 - CUT_LEAD, shot: 'next' },
+        ]
+      : [
+          { t0: T.start, shot: 'slam' },
+          { t0: T.nobody - CUT_LEAD, shot: 'tower3' },
+          { t0: T.the3 - CUT_LEAD, shot: 'ai' },
+          { t0: T.and4 - CUT_LEAD, shot: 'fog' },
+          { t0: T.you5 - CUT_LEAD, shot: 'easy' },
+          { t0: T.you6 - CUT_LEAD, shot: 'towerAi' },
+          { t0: T.you7 - CUT_LEAD, shot: 'wipe' },
+          { t0: T.you8 - CUT_LEAD, shot: 'end' },
+        ];
+  return S.map((s, i) => ({ shot: s.shot, t0: s.t0, t1: S[i + 1]?.t0 ?? T.end }));
+}
+
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const mix3 = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
+const towerPt = (W: World, dy: number) => W.towerAt.clone().add(V3(0, dy, 0));
+const exTagCentre = (i: number) => exhibitTagPivot(i).add(V3(0, -EX_TAG.scale * (EX_TAG.string + TAG_H / 2 - HOLE_FROM_TOP), 0));
+const aiTagCentre = (W: World) => W.aiTagPivot.clone().add(V3(0, -0.2 * (3.9 + TAG_H / 2 - HOLE_FROM_TOP), 0));
+/** the AI door's glass centre */
+const aiGlass = () => V3(AISLE_W / 2 + 0.02, 1.13, doorZ(AI_DOOR));
+
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  ap: number;
+  focus?: number;
+  roll?: number;
+}
+
+/** a case shot: in the aisle, three-quarters onto door i, framing the exhibit and its tag; trucks along -z */
+function caseCam(P: boolean, W: World, k: ExhibitKey, e: number): Cam {
+  const i = EXHIBIT_DOORS[k];
+  const z = doorZ(i);
+  const ex = W.ex.at[k];
+  const tag = exTagCentre(i);
+  const mid = mix3(ex, tag, 0.45);
+  // nearly square onto the case, a slow drift along the aisle
+  const pos = mix3(P ? V3(0.3, 1.22, mid.z + 0.32) : V3(0.36, 1.22, mid.z + 0.34), P ? V3(0.36, 1.21, mid.z + 0.18) : V3(0.42, 1.21, mid.z + 0.2), e);
+  const c: Cam = { pos, tgt: mid, fov: P ? 46 : 30, ap: 0.004 };
+  c.focus = pos.distanceTo(mid);
+  return c;
+}
+
+export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const u = clamp01((t - sp.t0) / Math.max(0.1, sp.t1 - sp.t0));
+  const e = easeInOutCubic(u);
+  switch (sp.shot) {
+    case 'open':
+    case 'slam': {
+      const pos = mix3(P ? V3(0.05, 1.32, 1.6) : V3(0.1, 1.28, 1.25), P ? V3(0.05, 1.3, 0.9) : V3(0.1, 1.26, 0.6), e);
+      const c: Cam = { pos, tgt: V3(0.25, 1.12, -9), fov: P ? 62 : 44, ap: 0.012, focus: 4.5 };
+      c.pos.add(shake(t, (sp.shot === 'slam' ? 0.025 : 0.012) * hit(t, T.ice1, 0.25), 1));
+      return c;
+    }
+    case 'sugar':
+      return caseCam(P, W, 'sugar', e);
+    case 'chili': {
+      const c = caseCam(P, W, 'chili', e);
+      c.pos.add(shake(t, 0.006 * hit(t, T.coming, 0.2), 2));
+      return c;
+    }
+    case 'peacock': {
+      // the feather is tall: frame it from lower, looking up a touch
+      const i = EXHIBIT_DOORS.peacock;
+      const z = doorZ(i);
+      const tgt = V3(W.ex.at.peacock.x, P ? 1.1 : 1.14, z + 0.08);
+      const pos = mix3(P ? V3(0.2, 1.0, z + 0.4) : V3(0.3, 1.05, z + 0.42), P ? V3(0.26, 1.04, z + 0.26) : V3(0.36, 1.08, z + 0.28), e);
+      const c: Cam = { pos, tgt, fov: P ? 52 : 36, ap: 0.004 };
+      c.focus = pos.distanceTo(W.ex.at.peacock);
+      return c;
+    }
+    case 'rowfrost': {
+      // the row of four cases from up the aisle, a slow push
+      const z0 = doorZ(EXHIBIT_DOORS.sugar);
+      const zc = (z0 + doorZ(EXHIBIT_DOORS.pill)) / 2;
+      const pos = mix3(P ? V3(-0.75, 1.32, z0 + 1.15) : V3(-0.7, 1.28, z0 + 0.9), P ? V3(-0.7, 1.3, z0 + 0.95) : V3(-0.65, 1.27, z0 + 0.7), e);
+      const tgt = V3(AISLE_W / 2, 1.08, zc - 0.25);
+      const c: Cam = { pos, tgt, fov: P ? 58 : 40, ap: 0.006 };
+      c.focus = pos.distanceTo(V3(AISLE_W / 2, 1.1, zc));
+      c.pos.add(shake(t, 0.006 * hit(t, T.frozen, 0.2), 3));
+      return c;
+    }
+    case 'rail': {
+      // the row of tags (sugar, chili, peacock) side by side; NO! lands on each, one per "no"; a slow truck
+      const zc = exTagCentre(EXHIBIT_DOORS.chili).z;
+      const ty = exTagCentre(EXHIBIT_DOORS.chili).y;
+      const pos = mix3(P ? V3(-0.95, ty + 0.02, zc + 0.12) : V3(0.15, ty + 0.03, zc + 0.12), P ? V3(-0.95, ty + 0.02, zc - 0.04) : V3(0.15, ty + 0.03, zc - 0.04), e);
+      const tgt = V3(AISLE_W / 2 + 0.15, ty - (P ? 0.02 : 0.03), pos.z - 0.04);
+      const c: Cam = { pos, tgt, fov: P ? 66 : 48, ap: 0.003 };
+      c.focus = pos.distanceTo(V3(AISLE_W / 2 + 0.15, ty, zc));
+      if (P) {
+        // portrait: tag by tag, a quick pan onto each tag as its NO! lands
+        const keys = [T.no[0], T.no[1], T.no[2]];
+        const tz = (['sugar', 'chili', 'peacock'] as ExhibitKey[]).map((k) => exTagCentre(EXHIBIT_DOORS[k]).z);
+        let z = tz[0] + 0.1 - 0.1 * e;
+        for (let i = 1; i < 3; i++) z = lerp(z, tz[i], easeInOutCubic(seg(t, keys[i] - 0.14, keys[i] - 0.02)));
+        c.pos.set(0.62, ty + 0.02, z + 0.02);
+        c.tgt.set(AISLE_W / 2 + 0.15, ty - 0.04, z);
+        c.fov = 56;
+        c.focus = c.pos.distanceTo(c.tgt);
+      }
+      c.pos.add(shake(t, 0.006 * T.no.reduce((a, x) => a + hit(t, x + STAMP_AFTER, 0.12), 0), 4));
+      return c;
+    }
+    case 'tower2': {
+      // the tower and its flipped tag, as in ch1's last beat; the cherry lands on "cream"
+      const far = P ? V3(W.towerAt.x - 0.95, 1.24, W.towerAt.z + 0.12) : V3(W.towerAt.x - 0.74, 1.26, W.towerAt.z + 0.32);
+      const pos = far.clone().add(V3(0.06 * e, 0, -0.02 * e));
+      const tgt = towerPt(W, P ? 0.14 : 0.11).add(V3(0, 0, P ? 0.13 : 0.1));
+      const c: Cam = { pos, tgt, fov: P ? 52 : 34, ap: 0.004 };
+      c.focus = pos.distanceTo(towerPt(W, 0.14));
+      c.pos.add(shake(t, 0.004 * hit(t, T.cream6 + LAND_AFTER, 0.15), 5));
+      return c;
+    }
+    case 'towerAi': {
+      // the tower, its far side toward the AI's door: blue light spills onto it
+      const tgt = towerPt(W, 0.1);
+      const d = P ? 0.7 : 0.58;
+      const ang = lerp(-0.55, -0.37, e);
+      const pos = tgt.clone().add(V3(-Math.cos(ang) * d, 0.02, Math.sin(ang) * d));
+      const c: Cam = { pos, tgt, fov: P ? 50 : 32, ap: 0.0035 };
+      c.focus = pos.distanceTo(towerPt(W, 0.12));
+      c.pos.add(shake(t, 0.004 * hit(t, T.cream6 + LAND_AFTER, 0.15), 5));
+      return c;
+    }
+    case 'tower3': {
+      // crane up the finished tower
+      const k = smooth(seg(t, sp.t0, sp.t1 + 0.3));
+      const tgt = towerPt(W, lerp(0.05, 0.14, k));
+      const d = P ? 0.68 : 0.54;
+      const ang = lerp(0.3, 0.12, k);
+      const pos = tgt.clone().add(V3(-Math.cos(ang) * d, lerp(-0.06, 0.04, k), Math.sin(ang) * d));
+      const c: Cam = { pos, tgt, fov: P ? 50 : 32, ap: 0.0035 };
+      c.focus = pos.distanceTo(towerPt(W, 0.12));
+      return c;
+    }
+    case 'frost2': {
+      const zf = doorZ(FROST2_DOOR);
+      const pos = mix3(P ? V3(0.0, 1.14, zf + 0.04) : V3(0.15, 1.12, zf + 0.12), P ? V3(0.12, 1.14, zf + 0.03) : V3(0.27, 1.12, zf + 0.1), e);
+      const tgt = V3(AISLE_W / 2 + 0.02, 1.12, zf);
+      return { pos, tgt, fov: P ? 62 : 36, ap: 0.006, focus: pos.distanceTo(tgt) };
+    }
+    case 'next': {
+      // from the frost door, truck along and swing square onto the NEXT AISLE door; a slow push in
+      const zf = doorZ(FROST2_DOOR);
+      const zn = doorZ(NEXT_DOOR);
+      const k = easeInOutCubic(seg(t, sp.t0, sp.t0 + 1.4));
+      const push = smooth(seg(t, sp.t0 + 1.2, sp.t1));
+      // the sticker's centre on the closed door (the leaf's local x = DOOR_W/2 is the door's middle)
+      const st = V3(AISLE_W / 2 + 0.02, 0.2 + NEXT_STICKER.y, zn);
+      const a = P ? V3(0.12, 1.14, zf + 0.03) : V3(0.27, 1.12, zf + 0.1);
+      const b = P ? V3(-0.25, st.y, zn) : V3(-0.15, st.y, zn);
+      // the end: the sticker fills about 40% of the frame's width (builder D's v3 opens on that framing)
+      const endX = st.x - NEXT_STICKER.w / 0.4 / (2 * Math.tan(THREE.MathUtils.degToRad(P ? 31 : 19)) * (P ? 9 / 16 : 16 / 9));
+      const pos = mix3(a, b, k);
+      pos.x = lerp(pos.x, endX, push);
+      const tgt = mix3(V3(AISLE_W / 2 + 0.02, 1.12, zf), st, k);
+      const c: Cam = { pos, tgt, fov: P ? 62 : 38, ap: 0.005 };
+      c.focus = pos.distanceTo(st);
+      c.pos.add(shake(t, 0.008 * hit(t, T.eIce8, 0.22), 6));
+      return c;
+    }
+    case 'ai': {
+      // whip onto the AI's door: the blue scoop behind glass, its tag beside it
+      const g = aiGlass();
+      const mid = mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W), 0.4);
+      const whip = easeOutBack(seg(t, sp.t0, sp.t0 + 0.32), 1.1);
+      const from = P ? V3(0.3, 1.2, g.z + 1.2) : V3(0.4, 1.18, g.z + 1.1);
+      const to = P ? V3(0.55, 1.16, g.z + 0.5) : V3(0.66, 1.14, g.z + 0.36);
+      const pos = mix3(from, to, whip).add(V3(0.05 * e, 0, -0.06 * e));
+      const c: Cam = { pos, tgt: mid, fov: P ? 50 : 34, ap: 0.0045 };
+      c.focus = pos.distanceTo(W.aiAt);
+      c.pos.add(shake(t, 0.008 * hit(t, T.nobody3, 0.2), 7));
+      return c;
+    }
+    case 'fog': {
+      // square on, holding while the glass fogs
+      const g = aiGlass();
+      const pos = mix3(P ? V3(0.5, 1.16, g.z + 0.25) : V3(0.6, 1.14, g.z + 0.2), P ? V3(0.6, 1.16, g.z + 0.2) : V3(0.7, 1.14, g.z + 0.15), e);
+      const c: Cam = { pos, tgt: mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W), 0.35), fov: P ? 50 : 34, ap: 0.0045 };
+      c.focus = pos.distanceTo(W.aiAt);
+      return c;
+    }
+    case 'easy': {
+      // pull back: our tower's open door (left) and the fogged blue door (right)
+      const zm = (doorZ(HERO) + doorZ(AI_DOOR)) / 2;
+      const pos = mix3(P ? V3(-0.85, 1.3, zm) : V3(-0.45, 1.2, zm), P ? V3(-1.0, 1.31, zm) : V3(-0.6, 1.21, zm), e);
+      const tgt = V3(AISLE_W / 2 + 0.2, P ? 1.26 : 1.12, zm);
+      const c: Cam = { pos, tgt, fov: P ? 58 : 38, ap: 0.006 };
+      c.focus = pos.distanceTo(tgt);
+      c.pos.add(shake(t, 0.006 * hit(t, T.train5 + EASY_AFTER, 0.2), 8));
+      return c;
+    }
+    case 'wipe':
+    case 'end':
+    default: {
+      // square onto the fogged blue door; END pushes in slowly and holds into the outro
+      const g = aiGlass();
+      const pushE = sp.shot === 'end' ? smooth(seg(t, sp.t0, sp.t1)) : 0;
+      const base = P ? V3(0.12, 1.14, g.z) : V3(0.27, 1.12, g.z);
+      const pos = base.clone().add(V3(0.22 * pushE + 0.04 * (sp.shot === 'wipe' ? e : 1), 0, 0));
+      const c: Cam = { pos, tgt: g.clone(), fov: P ? 62 : 36, ap: 0.006 };
+      c.focus = pos.distanceTo(g);
+      return c;
+    }
+  }
+}
+
+let aiPlate: Sticker | null = null;
+let aiBack: THREE.Mesh | null = null;
+/** the AI door's plate: navy vinyl, white type, a Cherenkov edge */
+function aiPlateArt(c: CanvasRenderingContext2D, w: number, h: number) {
+  c.clearRect(0, 0, w, h);
+  c.fillStyle = '#10182E';
+  c.beginPath();
+  c.roundRect(6, 6, w - 12, h - 12, 26);
+  c.fill();
+  c.strokeStyle = IC.cherenkov;
+  c.lineWidth = 10;
+  c.beginPath();
+  c.roundRect(20, 20, w - 40, h - 40, 18);
+  c.stroke();
+  c.fillStyle = '#FFFFFF';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  let s = 200;
+  c.font = `900 ${s}px "Big Shoulders Display"`;
+  const line = `${CHORUS.aiDoor.big} ${CHORUS.aiDoor.sub}`;
+  while (c.measureText(line).width > w * 0.84 && s > 30) c.font = `900 ${(s -= 6)}px "Big Shoulders Display"`;
+  c.fillText(line, w / 2, h / 2 + s * 0.04);
+}
+
+/** the frost-writing reveal for a line's words (0..1 across the whole text) */
+function reveal(W: World, T: ChorusTimes, t: number) {
+  const ws = W.frost.words;
+  let rev = 0;
+  for (let k = 0; k < ws.length; k++) {
+    const [a, b] = T.words7[k] ?? [T.you7, T.l7end];
+    const f = clamp01((t - a + 0.04) / Math.max(0.12, (b - a) * 0.8));
+    if (t >= a - 0.04) rev = lerp(ws[k].g0, ws[k].g1, f) + 0.0005;
+  }
+  return rev;
+}
+
+export function doors23(W: World, T: ChorusTimes, sp: Span23, t: number): DoorState[] {
+  const D: DoorState[] = [];
+  const opened = (t0: number) => (t < t0 ? 0 : clamp01(easeOutBack(seg(t, t0, t0 + 0.26), 1.2)));
+  // the hero door: open from "Ice" (ch2) / already open (ch3, the lights slam on)
+  // ch3: the hero door stands open at 90°, edge-on from the EASY two-shot (a divider between ours and the AI's)
+  const heroOpen = T.v === 2 ? HERO_OPEN3 : opened(T.ice1 - 0.05);
+  const wide = sp.shot === 'open' || sp.shot === 'slam' || sp.shot === 'rowfrost';
+  D.push({ side: 'R', i: HERO, open: Math.min(1.02, heroOpen), openT: T.ice1, shelves: false, glow: 0.9, glowColor: '#E8FFF6', tint: TINT.hero, fogOut: wide ? heroOpen : 0 });
+  if (sp.shot === 'open' || sp.shot === 'slam') {
+    for (let k = 0; k < 5; k++)
+      for (const side of ['R', 'L'] as const) {
+        const i = 1 + k;
+        if (side === 'R' && (i === HERO || i === AI_DOOR)) continue;
+        const to = T.ice1 - 0.05 + (k * 2 + (side === 'L' ? 1 : 0)) * 0.04;
+        const o = opened(to);
+        if (o > 0) D.push({ side, i, open: Math.min(o, 1.04) * 0.9, openT: to });
+      }
+  }
+  if (T.v === 1) {
+    // the exhibit cases: tinted, bare, lit; frost from "frozen" on
+    const fr = sp.shot === 'rowfrost' || sp.shot === 'rail' || sp.shot === 'tower2' || sp.shot === 'frost2' || sp.shot === 'next' ? ROWFROST_TO * smooth(seg(t, T.frozen - 0.05, T.frozen - 0.05 + ROWFROST_GROW)) : 0;
+    for (const k of EXHIBIT_ORDER) D.push({ side: 'R', i: EXHIBIT_DOORS[k], shelves: false, tint: EXHIBIT_TINT[k], glow: 0.55, fog: 0.02, frost: 0.04 + fr });
+    if (sp.shot === 'frost2' || sp.shot === 'next') D.push({ side: 'R', i: FROST2_DOOR, fog: 0.22, frost: 0.18, glow: 0.55, write: { map: W.frost.map, reveal: reveal(W, T, t) } });
+    // the NEXT AISLE: AI door: frosted, a faint blue glow inside (the AI's light)
+    const flash = hit(t, T.eIce8, 0.3);
+    D.push({ side: 'R', i: NEXT_DOOR, shelves: false, tint: TINT.ai, glow: 0.6 + 0.6 * flash, glowColor: IC.cherenkov, fog: 0.62, frost: 0.2 });
+    if (sp.shot === 'next') {
+      // the other doors light in a wave on "something", flash on "(ice cream!)"
+      for (let k = 0; k < 18; k++)
+        for (const side of ['L'] as const) {
+          const i = 4 + k;
+          const wave = smooth(seg(t, T.something + k * 0.07, T.something + k * 0.07 + 0.25));
+          D.push({ side, i, glow: 1 + 0.5 * wave + 0.8 * hit(t, T.eIce8 + k * 0.03, 0.3) });
+        }
+    }
+  } else {
+    // ch3: the AI's case (navy, bare); its glass fogs over from "won't"
+    const fogK = sp.shot === 'ai' ? 0 : smooth(seg(t, T.wont - FOG_FROM, T.coming4 + 0.35));
+    const refog = sp.shot === 'end' ? smooth(seg(t, sp.t0 + 0.3, sp.t0 + 0.3 + REFOG)) : 0;
+    const pulse = T.no.reduce((a, x) => a + hit(t, x, 0.18), 0);
+    const ds: DoorState = { side: 'R', i: AI_DOOR, shelves: false, tint: TINT.ai, glow: 0.45 + 0.35 * pulse, glowColor: IC.cherenkov, fog: lerp(FOG_START, 1.0, fogK), frost: 0.12 + 0.2 * fogK };
+    // WIPE: the words wiped clear through the fog; END: they mist back over, evenly
+    if (sp.shot === 'wipe' || sp.shot === 'end') ds.write = { map: W.frost.map, reveal: reveal(W, T, t), wipe: true, strength: 1 - refog };
+    D.push(ds);
+  }
+  return D;
+}
+
+/** pose everything for ch2 / ch3 at sub-frame t (frameT picks the shot) */
+export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: number) {
+  const night = T.v === 2 ? (t < T.ice1 - SLAM_EARLY ? 1 : 0) : 0;
+  const close = sp.shot !== 'open' && sp.shot !== 'slam' && sp.shot !== 'rowfrost' && sp.shot !== 'easy' && sp.shot !== 'next';
+  W.aisle.update({ t, mode: night, light: T.v === 2 ? 1 + 0.35 * hit(t, T.ice1, 0.6) : 1, nightTube: 2, flicker: 0.8, reflect: !close, doors: doors23(W, T, sp, t) });
+  const rim = V3(1, 0.35, 0.15);
+  // our tower: finished; in ch2 the cherry lands on "cream"
+  const cherryAt = T.v === 1 ? T.cream6 + LAND_AFTER : -10;
+  W.tower.pose(t, { lands: [-10, -10, -10, -10], cherryAt, drop: 5.5, fall: 0.36, dripAfter: 0, dripDur: 8, rimDir: rim });
+  W.tag.pose({ pos: W.tagPivot, scale: 0.2, yaw: -Math.PI / 2, swing: 0.02 * Math.sin(t * 1.3), flip: 1 });
+  W.noStamps.forEach((s) => s.pose(t, 1e9));
+  // ch1-only pieces off
+  W.bowl.group.visible = false;
+  W.frozenBowl.group.visible = false;
+  W.table.visible = false;
+  W.jet.group.visible = false;
+  W.fat.group.visible = false;
+  // ch2's exhibits
+  const heat = smooth(seg(t, T.coming, T.coming + HEAT_RISE));
+  const frostTags = T.v === 1 ? 0 : 0;
+  W.ex.pose(t, { visible: T.v === 1, heat: sp.shot === 'chili' ? heat : 0.15, noT: T.no.map((x) => x + STAMP_AFTER), frostTags });
+  if (T.v === 1 && W.ex.next.mesh.parent !== W.aisle.leaf('R', NEXT_DOOR)) {
+    const leaf = W.aisle.leaf('R', NEXT_DOOR);
+    W.ex.next.mesh.position.set(DOOR_W / 2, NEXT_STICKER.y, 0.025);
+    leaf.add(W.ex.next.mesh);
+  }
+  W.ex.next.mesh.visible = T.v === 1;
+  // ch3: the plate on the AI's door (THE AI'S ICE CREAM)
+  if (T.v === 2) {
+    aiPlate ??= new Sticker(aiPlateArt, 0.5, 0.2, W.ex.next.mat.envMap!);
+    if (aiPlate.mesh.parent !== W.aisle.leaf('R', AI_DOOR)) {
+      aiPlate.mesh.position.set(DOOR_W / 2, DOOR_H - 0.2, 0.025);
+      W.aisle.leaf('R', AI_DOOR).add(aiPlate.mesh);
+    }
+  }
+  if (aiPlate) aiPlate.mesh.visible = T.v === 2;
+  if (T.v === 2) {
+    aiBack ??= (() => {
+      // a soft radial glow (no hard edge shows through the fog)
+      const cv = document.createElement('canvas');
+      cv.width = 128;
+      cv.height = 256;
+      const c = cv.getContext('2d')!;
+      const gr = c.createRadialGradient(64, 120, 4, 64, 120, 118);
+      gr.addColorStop(0, 'rgba(255,255,255,1)');
+      gr.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = gr;
+      c.fillRect(0, 0, 128, 256);
+      const tex = new THREE.CanvasTexture(cv);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 1.7), new THREE.MeshBasicMaterial({ color: new THREE.Color(IC.cherenkov), map: tex, transparent: true, opacity: 0, depthWrite: false }));
+      m.position.set(AISLE_W / 2 + 0.68, 1.15, doorZ(AI_DOOR));
+      m.rotation.y = -Math.PI / 2;
+      W.root.add(m);
+      return m;
+    })();
+    const k = sp.shot === 'wipe' || sp.shot === 'end' ? 0.55 : sp.shot === 'fog' || sp.shot === 'easy' ? 0.3 : 0.12;
+    (aiBack.material as THREE.MeshBasicMaterial).color.set(IC.cherenkov).multiplyScalar(1.4);
+    (aiBack.material as THREE.MeshBasicMaterial).opacity = k;
+  }
+  if (aiBack) aiBack.visible = T.v === 2;
+  // ch3's AI scoop
+  const ai = T.v === 2;
+  W.aiCone.group.visible = ai;
+  W.aiScoop.group.visible = ai;
+  W.aiPlinth.group.visible = ai;
+  W.aiTag.group.visible = ai;
+  if (ai) {
+    const pulse = T.no.reduce((a, x) => a + hit(t, x, 0.18), 0);
+    W.aiScoop.set({ pos: W.aiAt.clone().add(V3(0, -0.05 * TOWER_S, 0)), scale: TOWER_S, rotY: 0.8, glow: 1 + 0.4 * pulse, drip: 0.7, rimDir: rim, time: t });
+    const fogK = sp.shot === 'ai' ? 0 : smooth(seg(t, T.wont - FOG_FROM, T.coming4 + 0.35));
+    // (hidden once the words are wiped: a fogged card would cut through the letters)
+    W.aiTag.pose({ pos: W.aiTagPivot, scale: 0.2, yaw: -Math.PI / 2, swing: 0.02 * Math.sin(t * 1.1), fog: 0.85 * fogK, visible: sp.shot !== 'wipe' && sp.shot !== 'end' });
+  }
+  // light
+  lightsOff(W);
+  switch (sp.shot) {
+    case 'sugar':
+    case 'chili':
+    case 'peacock': {
+      const k = sp.shot as ExhibitKey;
+      lightProduct(W, mix3(W.ex.at[k], exTagCentre(EXHIBIT_DOORS[k]), 0.4), 0.8, undefined, true);
+      break;
+    }
+    case 'rail':
+      lightProduct(W, exTagCentre(EXHIBIT_DOORS.chili), 0.45, undefined, true);
+      break;
+    case 'tower2':
+    case 'tower3':
+      lightProduct(W, towerPt(W, 0.1));
+      break;
+    case 'towerAi':
+      lightProduct(W, towerPt(W, 0.1), 0.8, [IC.pink, IC.cherenkov]);
+      W.aiLight.intensity = 0.6;
+      break;
+    case 'ai':
+      lightProduct(W, mix3(W.aiAt, aiTagCentre(W), 0.4), 0.45, [IC.lilac, IC.cherenkov], true);
+      W.aiLight.intensity = 0.25;
+      break;
+    case 'fog':
+      // the key dims as the glass fogs: what's left is the blue from inside
+      lightProduct(W, mix3(W.aiAt, aiTagCentre(W), 0.4), lerp(0.45, 0.12, smooth(seg(t, T.wont, T.coming4 + 0.3))), [IC.lilac, IC.cherenkov], true);
+      W.aiLight.intensity = 0.25;
+      break;
+    case 'easy':
+      W.aiLight.intensity = 0.5;
+      break;
+    default:
+      break;
+  }
+  // grade
+  const G = ctx.cin.grade;
+  const g = T.v === 1 ? GRADE2 : GRADE3;
+  G.exposure = g.exposure;
+  G.bloom = g.bloom;
+  G.halation = g.halation;
+  G.vignette = g.vignette;
+  G.grain = g.grain;
+  G.saturation = g.saturation;
+  G.contrast = g.contrast;
+  if (sp.shot === 'open') G.flash = 0.12 * hit(t, T.ice1, 0.2);
+  if (sp.shot === 'slam') {
+    // the lights slam back on: a white flash, then an over-bright beat that settles
+    G.flash = 0.5 * hit(t, T.ice1, 0.16);
+    G.flashColor = [1, 0.98, 1];
+    G.exposure = g.exposure * (night ? 0.7 : 1 + 0.25 * hit(t, T.ice1, 0.5));
+    G.aberration = night ? 1.6 : 0.6;
+  }
+  if (sp.shot === 'next') {
+    G.flash = 0.2 * hit(t, T.eIce8, 0.22);
+    G.flashColor = [0.85, 0.9, 1];
+  }
+}
+
+/** a callout whose label stays 64+ px inside the frame; the sub-line sits on its own plate */
+function safeCallout(cin: SectionCtx['cin'], x: number, y: number, r: number, lx: number, ly: number, label: string, sub: string, a: number, color: string, k: number) {
+  const c = cin.hud;
+  mono(c, Math.round(13 * k), 500);
+  const tw = c.measureText(label).width;
+  mono(c, Math.round(11 * k), 500);
+  const w = Math.max(tw + 16 * k, c.measureText(sub).width + 16 * k);
+  const M = 72;
+  let X = lx;
+  if (X >= x && X + 28 + w > cin.W - M) X = x - (lx - x);
+  if (X < x && X - 28 - w < M) X = x + (x - lx);
+  if (X >= x) X = Math.min(X, cin.W - M - 28 - w);
+  else X = Math.max(X, M + 28 + w);
+  const Y = Math.max(M + 24, Math.min(cin.H - M - 36 * k, ly));
+  callout(c, x, y, r, X, Y, label, '', a, color, k);
+  if (!sub || a <= 0.01) return;
+  const pd = 8 * k;
+  const bx = X > x ? X + 28 : X - 28 - tw - pd * 2;
+  mono(c, Math.round(11 * k), 500);
+  const sw = c.measureText(sub).width;
+  c.save();
+  c.globalAlpha = a;
+  c.fillStyle = 'rgba(22,14,26,0.62)';
+  c.beginPath();
+  c.roundRect(bx, Y + 10 * k, sw + pd * 2, 18 * k, 3 * k);
+  c.fill();
+  c.fillStyle = '#F6EEF2';
+  c.fillText(sub, bx + pd, Y + 23.5 * k);
+  c.restore();
+}
+
+/** a claim line over a verdict chip ("WHAT IT WILL WANT:") */
+function claim(cin: SectionCtx['cin'], x: number, y: number, text: string, a: number, align: CanvasTextAlign, k: number) {
+  if (a <= 0.01) return;
+  const c = cin.hud;
+  c.save();
+  c.globalAlpha = a;
+  mono(c, Math.round(12.5 * k), 600);
+  c.textAlign = align;
+  c.textBaseline = 'bottom';
+  const w = c.measureText(text).width;
+  const x0 = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x;
+  c.fillStyle = 'rgba(22,14,26,0.62)';
+  c.beginPath();
+  c.roundRect(x0 - 8 * k, y - 20 * k, w + 16 * k, 22 * k, 3 * k);
+  c.fill();
+  c.fillStyle = '#F6EEF2';
+  c.fillText(text, x, y - 4 * k);
+  c.restore();
+}
+
+export function hud23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: number) {
+  const cin = ctx.cin;
+  const P = cin.portrait;
+  const k = P ? 1.65 : 1.35;
+  if (T.v === 1 && sp.shot === 'rail') {
+    const a = seg(t, T.you5 + 0.1, T.you5 + 0.3);
+    const c = cin.hud;
+    c.save();
+    c.globalAlpha = a;
+    mono(c, Math.round(14 * k), 700);
+    const x = P ? cin.W / 2 : cin.W - 72;
+    c.textAlign = P ? 'center' : 'right';
+    c.textBaseline = 'top';
+    const tw = c.measureText(CHORUS.exhibitsChip.tag).width;
+    c.fillStyle = IC.pinkDeep;
+    const bx = P ? x - tw / 2 - 10 : x - tw - 20;
+    c.fillRect(bx, (P ? 150 : 100) - 4, tw + 20, 26 * k * 0.9);
+    c.fillStyle = '#FFFFFF';
+    c.fillText(CHORUS.exhibitsChip.tag, P ? x : x - 10, P ? 150 : 100);
+    mono(c, Math.round(11 * k), 500);
+    c.fillStyle = 'rgba(22,14,26,0.62)';
+    const sw = c.measureText(CHORUS.exhibitsChip.sub).width;
+    c.fillRect(P ? x - sw / 2 - 8 : x - sw - 16, (P ? 150 : 100) + 30 * k * 0.9, sw + 16, 20 * k * 0.9);
+    c.fillStyle = '#F6EEF2';
+    c.fillText(CHORUS.exhibitsChip.sub, P ? x : x - 8, (P ? 150 : 100) + 32 * k * 0.9);
+    c.restore();
+  }
+  if (T.v === 1 && sp.shot === 'next') {
+    // say the mapping out loud, then clear the frame before the cut (v3 opens on the bare sticker)
+    const a = seg(t, T.something, T.something + 0.25) * (1 - seg(t, T.eIce8 - 0.2, T.eIce8 + 0.1));
+    if (a > 0.01) {
+      const c = cin.hud;
+      c.save();
+      c.globalAlpha = a;
+      mono(c, Math.round(15 * k), 700);
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      const txt = CHORUS.next.sub;
+      const w = c.measureText(txt).width + 30 * k;
+      const y = P ? 300 : 150;
+      c.fillStyle = IC.cherenkov;
+      c.beginPath();
+      c.roundRect(cin.W / 2 - w / 2, y - 16 * k, w, 32 * k, 6 * k);
+      c.fill();
+      c.fillStyle = '#FFFFFF';
+      c.fillText(txt, cin.W / 2, y + 1);
+      c.restore();
+    }
+  }
+  if (T.v === 2 && (sp.shot === 'ai' || sp.shot === 'fog' || sp.shot === 'easy')) {
+    const x = P ? cin.W / 2 : cin.W - 96;
+    const y1 = P ? 200 : 170;
+    const align = P ? 'center' : 'right';
+    const s = P ? 1.6 : 1.3;
+    const tHard = T.nobody3 + HARD_AFTER;
+    claim(cin, x, y1 - 34 * s, CHORUS.hard3.claim, seg(t, tHard - 0.05, tHard + 0.1), align, s);
+    verdict(cin, x, y1, 'hard', t, tHard, { align, scale: s, label: CHORUS.hard3.label });
+    if (sp.shot === 'easy') {
+      const tEasy = T.train5 + EASY_AFTER;
+      const y2 = y1 + (P ? 125 : 120);
+      claim(cin, x, y2 - 34 * s, CHORUS.easy3.claim, seg(t, tEasy - 0.05, tEasy + 0.1), align, s);
+      verdict(cin, x, y2, 'easy', t, tEasy, { align, scale: s, label: CHORUS.easy3.label });
+    }
+  }
+  if (T.v === 2 && sp.shot === 'easy') {
+    // name the two doors: ours and the AI's
+    const tw = cin.project(towerPt(W, 0.1));
+    const ag = cin.project(aiGlass());
+    const a = seg(t, T.you5 + 0.15, T.you5 + 0.35);
+    if (tw.visible) safeCallout(cin, tw.x, tw.y, P ? 60 : 50, tw.x - (P ? 60 : 120), tw.y + (P ? 300 : 210), CHORUS.easyNames.ours, CHORUS.easyNames.oursSub, a, IC.pinkDeep, k);
+    if (ag.visible) safeCallout(cin, ag.x, ag.y, P ? 60 : 50, ag.x + (P ? 60 : 120), ag.y + (P ? 300 : 210), CHORUS.easyNames.ai, CHORUS.easyNames.aiSub, a, IC.cherenkov, k);
+  }
+}
+
+export function lyrics23(ctx: SectionCtx, T: ChorusTimes, sp: Span23, t: number): LyricLook {
+  const P = ctx.cin.portrait;
+  const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.8);
+  if (sp.shot === 'frost2' || sp.shot === 'wipe') return { mode: 'quiet', place: 0.9, theme: 'night', pulse };
+  if (T.v === 2 && (sp.shot === 'ai' || sp.shot === 'fog' || sp.shot === 'end')) return { place: P ? 0.86 : 'low', theme: 'blue', pulse };
+  return { place: P ? 0.86 : 'low', theme: 'night', pulse };
+}
+
+void swing;
