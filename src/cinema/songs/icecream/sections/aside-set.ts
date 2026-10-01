@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Cinema } from '../../../cinema.ts';
-import { drawReport, PAPER_PX, SCREEN_PX, type ReportInk } from './aside-print.ts';
+import { drawReport, PAPER_PX, SCREEN_PX, SCREEN_PX_TALL, type ReportInk } from './aside-print.ts';
 
 /**
  * THE REAL DESK (spoken aside, builder D): plain documentary daylight after
@@ -18,6 +18,8 @@ import { drawReport, PAPER_PX, SCREEN_PX, type ReportInk } from './aside-print.t
 export const DESK = {
   paper: { x: 3.5, z: 1.8, yaw: -0.14 },
   monitor: { x: 0, z: -2.4, y: 4.2, w: 5.6, h: 3.5 },
+  /** 9:16: the same monitor turned on its pivot (tall), so its screen fills a phone frame */
+  monitorTall: { x: 0, z: -2.4, y: 4.3, w: 3.5, h: 5.6 },
   chair: { x: -0.45, z: 6.0, yaw: 0.06 },
 };
 /** paper size (A4, world units) */
@@ -76,6 +78,8 @@ export class DeskSet {
   readonly paperCv = document.createElement('canvas');
   readonly key: THREE.DirectionalLight;
   readonly fill: THREE.HemisphereLight;
+  /** the monitor in use (landscape or pivoted) */
+  readonly mon: typeof DESK.monitor;
   private screenTex: THREE.CanvasTexture;
   private paperTex: THREE.CanvasTexture;
   private paperKey = '';
@@ -118,7 +122,7 @@ export class DeskSet {
       g.add(leg);
     }
     // the monitor: plain dark grey plastic on a stand
-    const M = DESK.monitor;
+    const M = (this.mon = cin.portrait ? DESK.monitorTall : DESK.monitor);
     const plastic = std('#2A2B2E', env, 0.45, 0.35);
     const base = new THREE.Mesh(new RoundedBoxGeometry(2.4, 0.12, 1.6, 2, 0.05), plastic);
     base.position.set(M.x, 0.06, M.z);
@@ -131,8 +135,9 @@ export class DeskSet {
       m.receiveShadow = true;
       g.add(m);
     }
-    this.screenCv.width = SCREEN_PX.w;
-    this.screenCv.height = SCREEN_PX.h;
+    const SP = cin.portrait ? SCREEN_PX_TALL : SCREEN_PX;
+    this.screenCv.width = SP.w;
+    this.screenCv.height = SP.h;
     this.screenTex = new THREE.CanvasTexture(this.screenCv);
     this.screenTex.colorSpace = THREE.SRGBColorSpace;
     this.screenTex.anisotropy = 8;
@@ -291,6 +296,6 @@ export class DeskSet {
   /** world point on the monitor screen, u/v 0..1 from its top-left */
   screenPoint(u: number, v: number, out = new THREE.Vector3()) {
     this.group.updateWorldMatrix(true, true);
-    return this.screen.localToWorld(out.set((u - 0.5) * DESK.monitor.w, (0.5 - v) * DESK.monitor.h, 0.01));
+    return this.screen.localToWorld(out.set((u - 0.5) * this.mon.w, (0.5 - v) * this.mon.h, 0.01));
   }
 }

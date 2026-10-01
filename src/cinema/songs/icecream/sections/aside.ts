@@ -64,21 +64,25 @@ const DARK_DUR = 0.18;
 /** the documentary grade (the candy drains away) and the frozen v3 grade it starts from */
 const DOC_GRADE = { exposure: 1.06, bloom: 0.12, bloomRadius: 0.6, halation: 0.05, vignette: 0.22, grain: 0.065, contrast: 1.02, saturation: 0.78, aberration: 0.25 };
 const V3_GRADE = { exposure: 1.02, bloom: 0.3, bloomRadius: 0.75, halation: 0.14, vignette: 0.38, grain: 0.05, contrast: 1.08, saturation: 1.1, aberration: 0.4 };
-/** portrait: the monitor shots aim this much lower, so the screen sits mid-frame under the high lyric */
-const P_MONITOR_DROP = 0.9;
 /** where the sticker lies on the report (paper u, v from its top-left) */
 const STICKER_AT = { u: 0.5, v: 0.26 };
 
 // cameras (world units: 1 = 10 cm; the desk top is y = 0)
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** 9:16: S1 looks this far right of the header's middle (so ANTHROPIC fits) */
+const S1_LOOK_P = V(0.04, 0, 0.3);
 const CAM = {
   /** S1: over the report, raised 45° from the near side */
   s1Off: V(0.2, 2.1, 2.0),
-  s1OffP: V(0.25, 3.2, 3.0),
+  s1OffP: V(0.3, 5.4, 3.6),
   s1Fov: 30,
   /** S2 / S4: the monitor */
   s2: { p0: V(1.0, 5.2, 6.6), p1: V(0.7, 5.1, 5.9), t: V(0, 4.95, -2.27), fov: 32 },
   s4: { p0: V(1.3, 5.0, 6.2), p1: V(0.95, 4.9, 5.5), t: V(0.3, 4.85, -2.27), fov: 31 },
+  /** 9:16: the pivoted monitor, framed whole under the high lyric */
+  s2P: { p0: V(1.1, 5.0, 8.4), p1: V(0.8, 4.95, 7.6), t: V(0, 4.75, -2.27), fov: 42 },
+  s4P: { p0: V(1.3, 4.9, 8.2), p1: V(1.0, 4.85, 7.4), t: V(0.1, 4.7, -2.27), fov: 42 },
+  s3P: { p0: V(2.2, 4.6, 15.5), p1: V(1.8, 4.5, 14.2), t: V(-0.2, 3.9, -2.3), fov: 44 },
   /** S3: from behind the empty chair, over its backrest, onto the monitor typing by itself */
   s3: { p0: V(2.6, 4.2, 12.4), p1: V(2.0, 4.05, 11.2), t: V(-0.3, 3.75, -2.3), fov: 31 },
 };
@@ -147,7 +151,7 @@ function camAt(ctx: SectionCtx, s: Shot, t: number) {
     const follow = tYear.clone().lerp(tWhat, k1).lerp(tLab, k2).lerp(tNote, k3 * 0.6);
     // the header as a whole, centred between the phrases
     const mid = tYear.clone().lerp(tLab, 0.5).lerp(tWhat, 0.35);
-    const look = mid.clone().lerp(follow, 0.45);
+    const look = mid.clone().lerp(follow, 0.45).add(P ? S1_LOOK_P : V(0, 0, 0));
     const off = (P ? CAM.s1OffP : CAM.s1Off).clone().multiplyScalar(1 - 0.12 * seg(t, T.in_, T.lines[2]));
     const s1p = look.clone().add(off);
     // S0: straight down onto the sticker (its image fills the frame), then lift off and swing round to the report
@@ -163,23 +167,17 @@ function camAt(ctx: SectionCtx, s: Shot, t: number) {
     return { p: pos, t: tgt, fov, roll, ap };
   }
   if (s === 'S2' || s === 'S4') {
-    const C = s === 'S2' ? CAM.s2 : CAM.s4;
+    const C = s === 'S2' ? (P ? CAM.s2P : CAM.s2) : P ? CAM.s4P : CAM.s4;
     const u = easeInOutCubic(seg(t, shotStart(s), s === 'S2' ? shotStart('S3') : T.t1));
     const p = C.p0.clone().lerp(C.p1, u);
     if (s === 'S2') p.add(shake(t, 0.06 * hit(t, T.tests + STAMP_LEAD, 0.12), 3));
     if (s === 'S4') p.add(shake(t, 0.03 * hit(t, T.sabotaging + SNIP_AFTER, 0.1), 5));
-    const tg = C.t.clone();
-    if (P) {
-      p.sub(C.t).multiplyScalar(1.6).add(C.t);
-      tg.y -= P_MONITOR_DROP;
-    }
-    return { p, t: tg, fov: P ? C.fov * 1.25 : C.fov, roll: 0, ap: 0.02 };
+    return { p, t: C.t.clone(), fov: C.fov, roll: 0, ap: 0.02 };
   }
-  const C = CAM.s3;
+  const C = P ? CAM.s3P : CAM.s3;
   const u = easeInOutCubic(seg(t, shotStart('S3'), shotStart('S4')));
   const p = C.p0.clone().lerp(C.p1, u);
-  if (P) p.sub(C.t).multiplyScalar(1.35).add(C.t);
-  return { p, t: C.t.clone(), fov: P ? C.fov * 1.4 : C.fov, roll: 0, ap: 0.03 };
+  return { p, t: C.t.clone(), fov: C.fov, roll: 0, ap: 0.03 };
 }
 
 // ---------------------------------------------------------------- the section
@@ -297,7 +295,7 @@ const section: CinemaSection = {
     }
     if (s === 'S4') {
       const a = smooth(seg(t, T.sabotaging + SNIP_AFTER + 0.2, T.sabotaging + SNIP_AFTER + 0.5));
-      chip(c, cin.W, cin.H, P ? 64 : cin.W - 64, cin.H * (P ? 0.66 : 0.25), ASIDE.detector.stat, [ASIDE.detector.statLine, ASIDE.detector.statSub], a, { k: P ? 1.3 : 1.45, style: DOC, align: P ? 'left' : 'right' });
+      chip(c, cin.W, cin.H, P ? 64 : cin.W - 64, cin.H * (P ? 0.78 : 0.25), ASIDE.detector.stat, [ASIDE.detector.statLine, ASIDE.detector.statSub], a, { k: P ? 1.3 : 1.45, style: DOC, align: P ? 'left' : 'right' });
     }
   },
 
