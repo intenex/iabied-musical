@@ -31,6 +31,8 @@ export const FAC = {
   banner: new THREE.Vector3(0, 6.15, 0.6),
   /** where the right-hand corner of the building is (the swarm turns here) */
   corner: new THREE.Vector3(7.3, 0, 0.6),
+  /** the lamp halfway down the side alley */
+  alleyLamp: new THREE.Vector3(9.6, 3.9, -6.5),
 };
 
 export interface Facade {
@@ -587,6 +589,21 @@ export function buildFacade(U: RigU): Facade {
     l.u.uEmitGain.value = 2.2;
     lamps.push(l);
   }
+  // the side alley: a lamp halfway down, and at the far end the lit loading bay the swarm is heading for
+  const alley = add(new Cut(U, { w: 0.62, h: 4.9, map: la.map, emit: la.emit, anchor: 'bottom' })).at(FAC.alleyLamp.x + 0.9, 0, FAC.alleyLamp.z, -0.5);
+  alley.u.uEmitGain.value = 2.4;
+  lamps.push(alley);
+  const bay = add(new Cut(U, { w: 3.2, h: 2.4, map: art(256, 192, (c, w, h) => { c.fillStyle = '#2a1608'; c.fillRect(0, 0, w, h); }), emit: art(256, 192, (c, w, h) => {
+    const g = c.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, 'rgb(255,190,100)');
+    g.addColorStop(1, 'rgb(150,70,20)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, w, h);
+    c.fillStyle = 'rgba(0,0,0,0.5)';
+    for (let y = 8; y < h * 0.3; y += 12) c.fillRect(0, y, w, 4);
+  }), anchor: 'bottom', cast: false }));
+  bay.at(FAC.corner.x + 2.2, 0, FAC.wallZ - 12.6);
+  bay.u.uEmitGain.value = 1.6;
   return { group, frieze, banner, book, bookRoom, lamps, wall, side, ground };
 }
 

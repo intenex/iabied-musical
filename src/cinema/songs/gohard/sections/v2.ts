@@ -58,7 +58,7 @@ const SPLIT_OPEN = 0.55;
 const WIPE_LEAD = 0.28;
 /** samples and shutter per shot (whips and drops get a short shutter) */
 const SAMPLES: Record<Shot, number> = { split: 8, facade: 10, back: 10, clock: 12, map: 10, racks: 10, board: 10, rip: 12, note: 10 };
-const SHUTTER: Record<Shot, number> = { split: 0.5, facade: 0.5, back: 0.45, clock: 0.35, map: 0.5, racks: 0.4, board: 0.5, rip: 0.3, note: 0.5 };
+const SHUTTER: Record<Shot, number> = { split: 0.5, facade: 0.35, back: 0.45, clock: 0.35, map: 0.5, racks: 0.4, board: 0.5, rip: 0.3, note: 0.5 };
 /** where each set lives in world space (far apart: only one is drawn at a time) */
 const OFF = {
   facade: new THREE.Vector3(0, 0, 0),
@@ -258,6 +258,7 @@ const FAC_RIG = (t: number, T: Times): RigSpec => {
   const O = OFF.facade;
   const answer = T.w('figured', 'answer');
   const lit = smooth(seg(t, answer - 0.02, answer + 0.3));
+  const turn = seg(t, T.w('figured', 'face') + 0.25, T.w('figured', 'face') + 2.1);
   return {
     // a street-level flood behind the swarm: the pawns throw their shadows up the steps and the wall
     key: at(O, 10.5, 0.7, 9.5),
@@ -269,7 +270,7 @@ const FAC_RIG = (t: number, T: Times): RigSpec => {
     far: 60,
     light: 0.35,
     glow: { pos: at(O, 0, 0.6, 7), col: [0.2 * 2.2, 0.42 * 2.2, 1.0 * 2.2], range: 5 },
-    glow2: { pos: at(O, FAC.bookWin.x, FAC.bookWin.y - 0.2, FAC.wallZ + 0.6), col: [1.6 * lit, 0.9 * lit, 0.35 * lit], range: 2.0 },
+    glow2: turn > 0.5 ? { pos: at(O, FAC.alleyLamp.x, FAC.alleyLamp.y, FAC.alleyLamp.z), col: [2.2, 1.3, 0.55], range: 4.5 } : { pos: at(O, FAC.bookWin.x, FAC.bookWin.y - 0.2, FAC.wallZ + 0.6), col: [1.6 * lit, 0.9 * lit, 0.35 * lit], range: 2.0 },
     back: [0.07, 0.17, 0.2],
     backDir: v3(0.4, 0.55, -1),
     rim: [0.03, 0.08, 0.1],
@@ -327,9 +328,9 @@ function posePawnsFacade(w: World, T: Times, t: number) {
       if (u > 0) {
         const side = (col / cols - 0.5) * 2.2;
         const p0 = new THREE.Vector3(x, 0, z);
-        const p1 = new THREE.Vector3(7.8 + side * 0.25, 0, 3.6 + side * 0.3);
-        const p2 = new THREE.Vector3(9.8 + side * 0.5, 0, 1.0);
-        const p3 = new THREE.Vector3(10.2 + side * 0.6, 0, -14);
+        const p1 = new THREE.Vector3(7.9 + side * 0.25, 0, 3.4 + side * 0.3);
+        const p2 = new THREE.Vector3(8.9 + side * 0.4, 0, 0.6);
+        const p3 = new THREE.Vector3(9.3 + side * 0.45, 0, -12.6);
         const k = easeInOutCubic(u);
         const q = k < 0.35 ? p0.clone().lerp(p1, k / 0.35) : k < 0.55 ? p1.clone().lerp(p2, (k - 0.35) / 0.2) : p2.clone().lerp(p3, (k - 0.55) / 0.45);
         const ahead = k < 0.35 ? p1.clone().sub(p0) : k < 0.55 ? p2.clone().sub(p1) : p3.clone().sub(p2);
@@ -633,7 +634,7 @@ function poseClock(ctx: SectionCtx, w: World, T: Times, t: number) {
   // the keys drop onto the desk on "keys"
   const R = CLK.keysRest;
   const fall = seg(t, master - 0.15, keysT);
-  const restY = R.y + 1.32;
+  const restY = R.y + 1.95;
   const y = fall < 1 ? lerp(9.5, restY, fall * fall) : restY + 0.14 * Math.abs(Math.sin((t - keysT) * 14)) * Math.exp(-(t - keysT) * 7);
   K.keys.position.set(R.x, y, R.z);
   K.keys.rotation.z = 0.25 * Math.sin((t - master) * 9) * Math.exp(-Math.max(0, t - keysT) * 4) + (fall < 1 ? 0.2 : 0);
@@ -650,8 +651,9 @@ function poseClock(ctx: SectionCtx, w: World, T: Times, t: number) {
   const cx = cin.portrait ? 0 : 0.55;
   let pos = lerpV(at(O, cx + 0.3, 4.1, 10.6), at(O, cx + 0.1, 4.25, 9.0), push);
   let tgt = lerpV(at(O, cx, 4.2, -0.8), at(O, cx, 4.3, -0.8), push);
-  pos = lerpV(pos, at(O, R.x - 0.55, 3.4, 8.6), tilt);
-  tgt = lerpV(tgt, at(O, R.x - 0.65, 1.75, 1.2), tilt);
+  const kx = cin.portrait ? R.x + 0.45 : R.x - 0.55;
+  pos = lerpV(pos, cin.portrait ? at(O, kx, 3.7, 10.6) : at(O, kx, 3.4, 8.6), tilt);
+  tgt = lerpV(tgt, cin.portrait ? at(O, kx - 0.05, 2.8, 1.2) : at(O, kx - 0.05, 1.95, 1.2), tilt);
   const kick = shake(t, 0.05 * hit(t, keysT, 0.15) + 0.07 * hit(t, hij, 0.2), 5);
   pos.add(kick);
   if (cin.portrait) {
@@ -1029,6 +1031,13 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
   const M = P ? 64 : 64;
   const shot = shotAt(T, t);
   const k = P ? 1.25 : 1;
+  // a soft dark band under the top HUD, so the slate and receipts read over bright paper
+  const band = P ? 230 : 150;
+  const gb = c.createLinearGradient(0, 0, 0, band);
+  gb.addColorStop(0, 'rgba(3,4,6,0.55)');
+  gb.addColorStop(1, 'rgba(3,4,6,0)');
+  c.fillStyle = gb;
+  c.fillRect(0, 0, cin.W, band);
   frameMarks(c, cin.W, cin.H, 0.45);
   // slate + chapter, top left
   c.save();
@@ -1138,8 +1147,8 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     const kp = cin.project(w.clock.keys.position.clone().add(v3(0.1, -0.5, 0)).add(OFF.clock));
     const ka = smooth(seg(t, keysT + 0.05, keysT + 0.3));
     if (kp.visible && ka > 0.01) {
-      const lx = kp.x + (P ? 60 : -260);
-      const ly = kp.y + (P ? 210 : -160);
+      const lx = kp.x + (P ? 60 : -330);
+      const ly = kp.y + (P ? 210 : 70);
       leader(c, kp.x, kp.y, lx, ly, ka);
       chip(c, lx + (P ? 8 : -8), ly, V2.clock.admin.label, V2.clock.admin.sub, ka, HUD.bone, k, P ? 'right' : 'right');
     }
@@ -1149,7 +1158,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     const mach = T.w('thenthey', 'machines');
     if (shot === 'racks') {
       const a = smooth(seg(t, mach + 0.05, mach + 0.3));
-      chip(c, P ? M : cin.W * 0.5 + 80, P ? cin.H * 0.3 : cin.H * 0.3, V2.lab.admin.label, V2.lab.admin.sub, a, HUD.red, k);
+      chip(c, P ? M : cin.W * 0.555, P ? cin.H * 0.2 : cin.H * 0.15, V2.lab.admin.label, V2.lab.admin.sub, a, HUD.red, k);
     }
   }
   if (shot === 'board' || shot === 'rip') {

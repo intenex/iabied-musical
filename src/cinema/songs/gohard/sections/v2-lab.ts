@@ -182,7 +182,7 @@ function buildBoard(U: RigU, atlas: THREE.Texture, cork: THREE.Texture, seed: nu
   notes.mesh.instanceMatrix.needsUpdate = true;
   notes.cell.needsUpdate = true;
   // red strings between pins (the first notes' neighbours)
-  const NS = 34;
+  const NS = 56;
   const sg = new THREE.PlaneGeometry(1, 1);
   sg.translate(0.5, 0, 0);
   const t0 = new THREE.InstancedBufferAttribute(new Float32Array(NS), 1);
@@ -192,10 +192,10 @@ function buildBoard(U: RigU, atlas: THREE.Texture, cork: THREE.Texture, seed: nu
   strings.frustumCulled = false;
   for (let j = 0; j < NS; j++) {
     // each string runs from a note to a near neighbour (a web, not a scribble)
-    const a = spots[(j * 4) % 140];
+    const a = spots[(j * 3) % 170];
     let b = spots[0];
     let best = 1e9;
-    for (let k = 0; k < 140; k++) {
+    for (let k = 0; k < 170; k++) {
       const d = spots[k].distanceTo(a) + rnd(k * 3.3 + j) * 0.25;
       if (d > 0.3 && d < best) {
         best = d;
@@ -207,7 +207,7 @@ function buildBoard(U: RigU, atlas: THREE.Texture, cork: THREE.Texture, seed: nu
     const d = pb.clone().sub(pa);
     const L = d.length();
     q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.atan2(d.y, d.x));
-    m.compose(pa, q, new THREE.Vector3(L, 0.007, 1));
+    m.compose(pa, q, new THREE.Vector3(L, 0.011, 1));
     strings.setMatrixAt(j, m);
   }
   strings.instanceMatrix.needsUpdate = true;
