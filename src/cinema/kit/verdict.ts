@@ -91,9 +91,11 @@ export function verdict(cin: Cinema, x: number, y: number, kind: CallKind, t: nu
       flipping = true;
       phase = ((t - t0) * rate) % 1;
     } else if (kind === 'hard') {
-      // the answer won't hold still: cells re-flip in short bursts
-      const slot = Math.floor(t * 3.2 + i * 0.37 + seed);
-      if (hash(slot * 5.1 + i * 2.3 + seed) > 0.72) {
+      // the answer won't hold still: now and then one cell re-flips in a short
+      // burst (sparse enough that HARD CALL stays readable in any still)
+      const u = t * 2.4 + i * 0.37 + seed;
+      const slot = Math.floor(u);
+      if (u - slot < 0.3 && hash(slot * 5.1 + i * 2.3 + seed) > 0.8) {
         const f = Math.floor(t * 24 + i);
         shown = FLAP[Math.floor(hash(f * 3.1 + i) * FLAP.length)];
         flipping = true;

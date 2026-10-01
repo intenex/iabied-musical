@@ -157,14 +157,20 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
 }
 
 /** draw all lines active at t */
-export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook = {}) {
+/**
+ * `only` limits drawing to some lines (the song runtime styles each line with
+ * the look of the section that owns it, so a line pre-rolling into the next
+ * shot already wears that shot's look). Windows are still timed against the
+ * full line list.
+ */
+export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook = {}, only?: (l: TimedLine) => boolean) {
   const all = clock.lines.filter((l) => l.detected !== false && l.words.length);
   const leads = all.filter((l) => !isBacking(l));
   const backs = all.filter(isBacking);
   const active = (arr: TimedLine[]) =>
     arr
       .map((l, i) => ({ l, w: windowOf(l, arr[i + 1]) }))
-      .filter(({ w }) => t >= w.appear && t <= w.vanish);
+      .filter(({ l, w }) => t >= w.appear && t <= w.vanish && (!only || only(l)));
   const lead = active(leads);
   const back = active(backs);
   if (!lead.length && !back.length) return;

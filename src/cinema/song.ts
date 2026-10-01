@@ -5,6 +5,7 @@ import { loadClock } from '../motion/video.ts';
 import type { Cinema, SubFrame } from './cinema.ts';
 import { flushText } from './kit/text3d.ts';
 import { drawLyrics, type LyricLook } from './kit/lyrics.ts';
+import type { TimedLine } from '../score/timemap.ts';
 
 /**
  * A music video on the Cinema renderer: a score, its audio, and one module
@@ -41,6 +42,8 @@ export interface CinemaSection {
   lyrics?(ctx: SectionCtx, t: number): LyricLook | null | undefined;
   /** sub-frames per frame for this section (default: the song's); a function can vary it per shot */
   samples?: number | ((ctx: SectionCtx, t: number) => number);
+  /** shutter as a fraction of the frame (default 0.5 = 180°); short for high-speed-photo shots */
+  shutter?: number | ((ctx: SectionCtx, t: number) => number);
 }
 
 export interface CinemaVideoDef {
@@ -119,6 +122,8 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
     cin.begin();
     const spp = m?.sec.samples;
     cin.samples = (typeof spp === 'function' ? spp(m!.ctx, t) : spp) ?? def.samples ?? 8;
+    const sh = m?.sec.shutter;
+    cin.shutter = (typeof sh === 'function' ? sh(m!.ctx, t) : sh) ?? 0.5;
     cin.frame(
       t,
       (sub) => {
@@ -136,13 +141,22 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
         clock.at(t);
         if (m && !m.error && m.sec.hud) m.sec.hud(m.ctx, t);
         if (def.lyrics !== false) {
-          let look: LyricLook | null | undefined;
-          try {
-            look = m && !m.error ? m.sec.lyrics?.(m.ctx, t) : undefined;
-          } catch {
-            look = undefined;
+          // each line wears the look of the section that owns it, so a pickup
+          // pre-rolling under the previous shot is already styled for its own
+          const lookOf = (sid: string) => {
+            const o = sid === id ? m : mods.get(sid);
+            try {
+              return (o && !o.error ? o.sec.lyrics?.(o.ctx, t) : undefined) ?? {};
+            } catch {
+              return {};
+            }
+          };
+          const near = new Set(clock.lines.filter((l) => t > l.t0 - 1.5 && t < l.t1 + 1.5).map((l) => l.section));
+          near.add(id);
+          for (const sid of near) {
+            const owned = sid === id ? (l: TimedLine) => l.section === id || !mods.has(l.section) : (l: TimedLine) => l.section === sid;
+            drawLyrics(cin, clock, t, lookOf(sid), owned);
           }
-          drawLyrics(cin, clock, t, look ?? {});
         }
         if (m?.error || !m) {
           const c = cin.hud;
