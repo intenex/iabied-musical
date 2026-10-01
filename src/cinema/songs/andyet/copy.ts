@@ -60,6 +60,55 @@ export const TABLE = {
   },
 };
 
+// ===== V2 (builder D)
+/**
+ * VERSE 2 · "How? Predict and steer" (sections/v2.ts and its v2-* helpers),
+ * 89.26–113.20. The gods' table turned bright teaching board. Words drawn
+ * into canvases are SETUP (reload to see edits); HUD words update live.
+ * src: "ch1" = ref/book/chapters/01-humanitys-special-power.md.
+ */
+export const V2 = {
+  /** HUD, top left under the slate, the whole verse */
+  chapter: 'HOW? · PREDICT AND STEER',
+  /** shot 1, the brass balance (89.26–92.70): "It ain't the size, it's the wiring…" */
+  balance: {
+    /** tag on the whale's pan · src: brief "Facts for the screen" (sperm whale brain ≈ 7.8 kg, the largest of any animal) */
+    whale: { name: 'WHALE BRAIN', kg: '≈ 8 kg' },
+    /** tag on the human's pan · src: brief (a human brain is about 1.3–1.4 kg) */
+    human: { name: 'HUMAN BRAIN', kg: '≈ 1.4 kg' },
+    /** the flip plate on the column: front until "wiring", then the back · src: ch1 "It's not all about size. The design of their brain has something to do with it too." */
+    plateA: { top: 'WEIGHING', big: 'SIZE' },
+    plateB: { top: 'WEIGHING', big: 'DESIGN' },
+  },
+  /** shots 2–4, the river (92.70–100.40): printed beside the river on the board */
+  river: { label: 'R I V E R' },
+  /** shot 2, the beaver (92.70–95.28): "Beaver builds a dam 'cause the genes wrote the trade" */
+  beaver: {
+    /** the tape unrolled out of the beaver's DNA · src: ch1 "Other species on Earth are born with specialized skills: … beavers build dams." */
+    tapeTitle: 'BEAVER · DAM',
+    steps: ['CUT STICKS', 'STACK ACROSS', 'PACK WITH MUD'],
+    /** stamped on the tape on "trade" · src: storyboard VERSE 2 */
+    stamp: ['INSTRUCTIONS:', 'BUILT IN'],
+    /** HUD chip on the helix */
+    genes: 'GENES',
+  },
+  /** shot 3, the human (95.28–97.85): "Human sees the dam, figures out how it's done" */
+  human: {
+    /** the dashed sketch in the thought cloud (labels on the drawing) */
+    notes: { q: 'how is it done?', water: 'WATER', sticks: 'STICKS', mud: 'MUD' },
+    /** stamped on the cloud on "done" · src: ch1 "we learned to make dams, without needing the knowledge built into our genes" */
+    stamp: ['LEARNED', 'NOT IN THE GENES'],
+  },
+  /** shot 4, the works (97.85–100.40): "Now we're damming up the rivers, now we're catching the sun" · src: ch1 "Now we dam rivers, like beavers… We build power plants and space-rockets that no other species builds at all." */
+  works: {
+    dam: 'HYDRO DAM',
+    plant: 'POWER PLANT',
+    solar: 'SOLAR TOWER',
+    /** the line under the callouts */
+    caption: 'NO OTHER SPECIES BUILDS THESE',
+  },
+};
+
 // ===== BRIDGE (builder E)
 /**
  * BRIDGE · 124.0–154.0 · "A new player pulls up a chair" (sections/bridge*.ts).
