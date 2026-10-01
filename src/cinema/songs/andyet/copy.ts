@@ -229,6 +229,63 @@ export const V2 = {
     /** the line under the callouts */
     caption: 'NO OTHER SPECIES BUILDS THESE',
   },
+  /** shot 5, the tiles (100.40–102.80): "Two moves, that's the game: predict and steer" · src: ch1 "intelligence is about two fundamental types of work: the work of predicting the world, and the work of steering it" */
+  tiles: {
+    /** printed on the board above the tiles (SETUP) */
+    header: 'INTELLIGENCE =',
+    /** tile faces (SETUP) · src: ch1 "'Prediction' is guessing what you will see … before you sense it" */
+    predict: { word: 'PREDICT', sub: ['guess what you’ll see', 'before you see it'] },
+    /** src: ch1 "'Steering' is about finding actions that lead you to some chosen outcome" */
+    steer: { word: 'STEER', sub: ['find the moves that get you', 'where you want to go'] },
+  },
+  /** shots 6–7, the board-game town (102.80–107.12) */
+  town: {
+    /** printed on the town map (SETUP) · src: ch1 "predicting which streets feed into Airport Boulevard … they see Second Street" */
+    streets: { blvd: 'AIRPORT BLVD', second: 'SECOND ST', airport: 'AIRPORT' },
+    /** in the car's thought bubble, shot 6 (SETUP) · src: ch1 "you anticipate a light turning yellow" */
+    bubble: 'PREDICTION',
+    /** HUD chip when the real light turns yellow on "appear" · src: ch1 "Success at prediction is straightforwardly measurable" */
+    check: '✓ SCORED AGAINST REALITY',
+    checkSub: 'GUESS: YELLOW · LIGHT: YELLOW',
+    /** HUD, shot 7 (the fan of routes) · src: ch1 steering "finds a pattern of street-turns such that you wind up at the airport" */
+    tried: (n: number) => `${n} ROUTES TRIED`,
+    deadEnd: 'DEAD END',
+    found: 'ONE GETS THERE',
+  },
+  /** shot 8, the hand on the wheel (107.12–110.42) · src: ch1 "finds the right nerve signals to contract your muscles such that you pull on the steering wheel" */
+  hand: {
+    /** HUD chip on the forearm as the nerves light ("nerve") */
+    nerve: 'NERVE SIGNALS',
+    nerveSub: 'ONE PATTERN TURNS THE WHEEL',
+    /** HUD counter while the ghosts twitch · src: ch1 "The vast majority of possible nerve-firing patterns would result in wild twitches and jerks" */
+    wrong: 'WRONG PATTERNS',
+    /** stamped on "right one" · src: ch1 "selecting one-in-a-zillion patterns of nerve impulses" */
+    right: '1 IN A ZILLION',
+    rightSub: 'THE ONE THAT TURNS THE WHEEL',
+  },
+  /** shot 9, the whole board (110.42–113.20): "THAT'S THE SPECIAL POWER!" · src: ch1 "A human brain can learn to navigate wider-ranging paths through a larger cross-section of reality than any other animal. That is our special power." */
+  power: {
+    /** the human's medallions, lit one by one (SETUP) · src: ch1 "learn pathways through chemistry… figure out physics… put mice into mazes"; storyboard VERSE 2 (medicine, rockets); this verse (power, roads) */
+    domains: [
+      { icon: 'flask', label: 'CHEMISTRY' },
+      { icon: 'atom', label: 'PHYSICS' },
+      { icon: 'medicine', label: 'MEDICINE' },
+      { icon: 'rocket', label: 'ROCKETS' },
+      { icon: 'maze', label: 'MICE IN A MAZE' },
+      { icon: 'power', label: 'POWER PLANTS' },
+      { icon: 'wheat', label: 'FARMING' },
+      { icon: 'wheel', label: 'DRIVING' },
+    ],
+    /** the animals' single skills, at the rim (SETUP) · src: ch1 "beavers build dams… bees build beehives… A mouse's brain can learn how to navigate a maze" */
+    animals: [
+      { icon: 'dam', label: 'DAMS' },
+      { icon: 'hive', label: 'HIVES' },
+      { icon: 'maze', label: 'ONE MAZE' },
+    ],
+    /** engraved on the board (SETUP) · src: storyboard VERSE 2; brief "the caption should say 'across more of the world', not just 'predict + steer'" */
+    cap1: 'PREDICT + STEER',
+    cap2: 'ACROSS MORE OF THE WORLD THAN ANY OTHER ANIMAL',
+  },
 };
 
 // ===== BRIDGE (builder E)

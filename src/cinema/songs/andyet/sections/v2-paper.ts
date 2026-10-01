@@ -409,3 +409,463 @@ export function solarTexture() {
     c.strokeRect(3, 3, 250, 154);
   });
 }
+
+// ------------------------------------------------------------------ tiles: PREDICT / STEER
+/** a tile face: icon, the big word, the plain-words definition under it */
+export function tileTexture(word: string, sub: string[], icon: 'predict' | 'steer') {
+  const W = 1024, H = 720;
+  return canvasTex(W, H, (c) => {
+    c.fillStyle = '#F1EADB';
+    c.fillRect(0, 0, W, H);
+    grain(c, W, H, word.length * 3, 0.05);
+    c.strokeStyle = C.ink;
+    c.lineWidth = 10;
+    roundRect(c, 26, 26, W - 52, H - 52, 30);
+    c.stroke();
+    c.lineWidth = 3;
+    roundRect(c, 50, 50, W - 100, H - 100, 20);
+    c.stroke();
+    // icon
+    c.save();
+    c.translate(W / 2, 190);
+    c.strokeStyle = C.pencil;
+    c.fillStyle = C.pencil;
+    c.lineWidth = 9;
+    c.lineCap = 'round';
+    if (icon === 'predict') {
+      // an eye, and a dashed arrow from it to the yellow light it expects
+      c.beginPath();
+      c.moveTo(-230, 0);
+      c.quadraticCurveTo(-160, -70, -90, 0);
+      c.quadraticCurveTo(-160, 70, -230, 0);
+      c.stroke();
+      c.beginPath();
+      c.arc(-160, 0, 22, 0, Math.PI * 2);
+      c.fill();
+      c.setLineDash([22, 16]);
+      c.beginPath();
+      c.moveTo(-60, 0);
+      c.lineTo(110, 0);
+      c.stroke();
+      c.setLineDash([]);
+      c.beginPath();
+      c.moveTo(110, -22);
+      c.lineTo(140, 0);
+      c.lineTo(110, 22);
+      c.stroke();
+      c.lineWidth = 6;
+      c.strokeStyle = C.ink;
+      roundRect(c, 170, -78, 64, 156, 14);
+      c.stroke();
+      for (let k = 0; k < 3; k++) {
+        c.beginPath();
+        c.arc(202, -50 + k * 50, 17, 0, Math.PI * 2);
+        c.fillStyle = k === 1 ? '#E2A92A' : 'rgba(24,20,15,0.25)';
+        c.fill();
+        c.stroke();
+      }
+    } else {
+      // a winding path that finds its way to a flag
+      c.beginPath();
+      c.moveTo(-240, 60);
+      c.bezierCurveTo(-140, 60, -170, -60, -60, -60);
+      c.bezierCurveTo(40, -60, 20, 60, 120, 60);
+      c.lineTo(170, 60);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(150, 40);
+      c.lineTo(180, 60);
+      c.lineTo(150, 80);
+      c.stroke();
+      c.strokeStyle = C.ink;
+      c.lineWidth = 7;
+      c.beginPath();
+      c.moveTo(215, 85);
+      c.lineTo(215, -80);
+      c.stroke();
+      c.fillStyle = C.ink;
+      c.beginPath();
+      c.moveTo(215, -80);
+      c.lineTo(290, -55);
+      c.lineTo(215, -30);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = 'rgba(31,63,153,0.35)';
+      c.lineWidth = 5;
+      c.setLineDash([12, 12]);
+      for (const [x1, y1, x2, y2] of [[-150, 0, -110, 100], [-20, -60, 10, -120], [80, 30, 130, -40]]) {
+        c.beginPath();
+        c.moveTo(x1, y1);
+        c.lineTo(x2, y2);
+        c.stroke();
+      }
+      c.setLineDash([]);
+    }
+    c.restore();
+    c.fillStyle = C.ink;
+    c.textAlign = 'center';
+    fitText(c, word, 'display', 250, W - 160);
+    c.fillText(word, W / 2, 500);
+    c.fillStyle = C.inkSoft;
+    font(c, 'serifI', 50, 500);
+    sub.forEach((l, i) => c.fillText(l, W / 2, 578 + i * 58));
+  });
+}
+
+/** the tiles' backs: brass-stamped question mark */
+export function tileBackTexture() {
+  return canvasTex(512, 360, (c) => {
+    c.fillStyle = '#2A2016';
+    c.fillRect(0, 0, 512, 360);
+    c.strokeStyle = C.brass;
+    c.lineWidth = 6;
+    roundRect(c, 18, 18, 476, 324, 20);
+    c.stroke();
+    c.fillStyle = C.brass;
+    c.textAlign = 'center';
+    font(c, 'display', 220);
+    c.fillText('?', 256, 260);
+  });
+}
+
+// ------------------------------------------------------------------ town: the street map
+/**
+ * The board-game town printed on the board: streets (spacing `step`, `n` lines
+ * each way, centred), blocks, two named streets and the airport's apron.
+ * Covers `size` world units; returned with a world→uv helper.
+ */
+export function townTexture(o: { size: number; n: number; step: number; streetW: number; names: { blvd: string; second: string; airport: string } }) {
+  const PX = 2048;
+  const k = PX / o.size;
+  const X = (w: number) => PX / 2 + w * k;
+  const half = ((o.n - 1) / 2) * o.step;
+  return canvasTex(PX, PX, (c) => {
+    c.clearRect(0, 0, PX, PX);
+    // blocks: lightly tinted paper with a hatch border
+    c.fillStyle = 'rgba(205,188,150,0.28)';
+    for (let i = 0; i < o.n - 1; i++)
+      for (let j = 0; j < o.n - 1; j++) {
+        const x0 = X(-half + i * o.step + o.streetW / 2), y0 = X(-half + j * o.step + o.streetW / 2);
+        const s = (o.step - o.streetW) * k;
+        c.fillRect(x0, y0, s, s);
+        c.strokeStyle = 'rgba(24,20,15,0.35)';
+        c.lineWidth = 2;
+        c.strokeRect(x0 + 4, y0 + 4, s - 8, s - 8);
+      }
+    // streets: ink kerbs and dashed centre lines
+    for (let i = 0; i < o.n; i++) {
+      const p = X(-half + i * o.step);
+      const w = o.streetW * k;
+      c.strokeStyle = 'rgba(24,20,15,0.75)';
+      c.lineWidth = 3;
+      for (const [x1, y1, x2, y2] of [
+        [p - w / 2, X(-half - 0.1), p - w / 2, X(half + 0.1)],
+        [p + w / 2, X(-half - 0.1), p + w / 2, X(half + 0.1)],
+        [X(-half - 0.1), p - w / 2, X(half + 0.1), p - w / 2],
+        [X(-half - 0.1), p + w / 2, X(half + 0.1), p + w / 2],
+      ]) {
+        c.beginPath();
+        c.moveTo(x1, y1);
+        c.lineTo(x2, y2);
+        c.stroke();
+      }
+      c.strokeStyle = 'rgba(24,20,15,0.4)';
+      c.lineWidth = 2;
+      c.setLineDash([14, 12]);
+      c.beginPath();
+      c.moveTo(p, X(-half - 0.1));
+      c.lineTo(p, X(half + 0.1));
+      c.moveTo(X(-half - 0.1), p);
+      c.lineTo(X(half + 0.1), p);
+      c.stroke();
+      c.setLineDash([]);
+    }
+    // street names
+    c.fillStyle = 'rgba(24,20,15,0.85)';
+    font(c, 'mono', 22, 600);
+    c.save();
+    c.translate(X(half) + 14, X(-half + 1.5 * o.step));
+    c.rotate(Math.PI / 2);
+    c.fillText(o.names.blvd, 0, 0);
+    c.restore();
+    c.fillText(o.names.second, X(-half + 0.5 * o.step) - 60, X(-half + 4 * o.step) - 16);
+    // the airport apron beyond the corner
+    const ax = X(half + 0.32), ay = X(-half - 0.32);
+    c.save();
+    c.translate(ax, ay);
+    c.rotate(-Math.PI / 4);
+    c.fillStyle = 'rgba(60,60,64,0.55)';
+    c.fillRect(-260, -36, 520, 72);
+    c.strokeStyle = 'rgba(245,240,230,0.9)';
+    c.lineWidth = 4;
+    c.setLineDash([26, 18]);
+    c.beginPath();
+    c.moveTo(-240, 0);
+    c.lineTo(240, 0);
+    c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = 'rgba(24,20,15,0.9)';
+    font(c, 'display', 64);
+    c.textAlign = 'center';
+    c.fillText(o.names.airport, 0, 110);
+    c.restore();
+  });
+}
+
+/** the car's thought bubble: a little traffic light whose yellow lamp it expects (and an emissive mask for that lamp) */
+export function predictBubble(label: string) {
+  const W = 768, H = 576;
+  const cloud = (c: CanvasRenderingContext2D) => {
+    c.beginPath();
+    const n = 12;
+    for (let i = 0; i <= n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      const x = W / 2 + Math.cos(a) * 300, y = H / 2 + Math.sin(a) * 210;
+      if (i === 0) c.moveTo(x, y);
+      else {
+        const am = ((i - 0.5) / n) * Math.PI * 2;
+        c.quadraticCurveTo(W / 2 + Math.cos(am) * 370, H / 2 + Math.sin(am) * 270, x, y);
+      }
+    }
+    c.closePath();
+  };
+  const lamp = (c: CanvasRenderingContext2D, k: number) => [W / 2 - 110, H / 2 - 120 + k * 92] as const;
+  const map = canvasTex(W, H, (c) => {
+    c.clearRect(0, 0, W, H);
+    cloud(c);
+    c.fillStyle = C.paper;
+    c.fill();
+    c.strokeStyle = C.ink;
+    c.lineWidth = 6;
+    c.stroke();
+    // the light's housing and lamps (yellow drawn bright; it glows via the emissive mask)
+    c.fillStyle = '#1B1712';
+    roundRect(c, W / 2 - 160, H / 2 - 170, 100, 290, 18);
+    c.fill();
+    for (let k = 0; k < 3; k++) {
+      const [x, y] = lamp(c, k);
+      c.beginPath();
+      c.arc(x, y, 34, 0, Math.PI * 2);
+      c.fillStyle = k === 1 ? '#5A4A2A' : '#3A342C';
+      c.fill();
+    }
+    c.fillStyle = C.ink;
+    font(c, 'mono', 40, 700);
+    c.fillText(label, W / 2 - 30, H / 2 - 20);
+    font(c, 'serifI', 46, 500);
+    c.fillStyle = C.inkSoft;
+    c.fillText('yellow, soon', W / 2 - 30, H / 2 + 50);
+  });
+  const glow = canvasTex(W, H, (c) => {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, W, H);
+    const [x, y] = lamp(c, 1);
+    const g = c.createRadialGradient(x, y, 0, x, y, 60);
+    g.addColorStop(0, '#FFE2A0');
+    g.addColorStop(0.55, '#F2B83A');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(x - 70, y - 70, 140, 140);
+  });
+  return { map, glow, aspect: W / H };
+}
+
+// ------------------------------------------------------------------ the finale: domain medallions
+export type DomainIcon = 'flask' | 'atom' | 'medicine' | 'rocket' | 'maze' | 'power' | 'wheat' | 'wheel' | 'dam' | 'hive';
+function drawIcon(c: CanvasRenderingContext2D, icon: DomainIcon) {
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  switch (icon) {
+    case 'flask':
+      c.beginPath();
+      c.moveTo(-34, -90);
+      c.lineTo(-34, -20);
+      c.lineTo(-92, 80);
+      c.quadraticCurveTo(-96, 96, -78, 96);
+      c.lineTo(78, 96);
+      c.quadraticCurveTo(96, 96, 92, 80);
+      c.lineTo(34, -20);
+      c.lineTo(34, -90);
+      c.moveTo(-50, -90);
+      c.lineTo(50, -90);
+      c.moveTo(-66, 40);
+      c.lineTo(66, 40);
+      c.stroke();
+      for (const [x, y, r] of [[-20, 66, 10], [18, 58, 7], [0, 20, 6]]) {
+        c.beginPath();
+        c.arc(x, y, r, 0, Math.PI * 2);
+        c.stroke();
+      }
+      break;
+    case 'atom':
+      for (let k = 0; k < 3; k++) {
+        c.save();
+        c.rotate((k * Math.PI) / 3);
+        c.beginPath();
+        c.ellipse(0, 0, 100, 36, 0, 0, Math.PI * 2);
+        c.stroke();
+        c.restore();
+      }
+      c.beginPath();
+      c.arc(0, 0, 14, 0, Math.PI * 2);
+      c.fill();
+      break;
+    case 'medicine':
+      c.beginPath();
+      c.moveTo(0, 86);
+      c.bezierCurveTo(-120, 0, -70, -90, 0, -40);
+      c.bezierCurveTo(70, -90, 120, 0, 0, 86);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(-100, 4);
+      c.lineTo(-40, 4);
+      c.lineTo(-22, -34);
+      c.lineTo(4, 44);
+      c.lineTo(24, 4);
+      c.lineTo(100, 4);
+      c.stroke();
+      break;
+    case 'rocket':
+      c.beginPath();
+      c.moveTo(0, -100);
+      c.bezierCurveTo(36, -60, 34, 10, 26, 56);
+      c.lineTo(-26, 56);
+      c.bezierCurveTo(-34, 10, -36, -60, 0, -100);
+      c.moveTo(-26, 30);
+      c.lineTo(-56, 74);
+      c.lineTo(-24, 66);
+      c.moveTo(26, 30);
+      c.lineTo(56, 74);
+      c.lineTo(24, 66);
+      c.moveTo(-14, 66);
+      c.quadraticCurveTo(0, 110, 14, 66);
+      c.stroke();
+      c.beginPath();
+      c.arc(0, -36, 14, 0, Math.PI * 2);
+      c.stroke();
+      break;
+    case 'maze': {
+      const s = 34;
+      c.strokeRect(-3 * s, -3 * s, 6 * s, 6 * s);
+      const walls = [[-3, -1, -1, -1], [-1, -1, -1, 1], [1, -3, 1, 0], [-2, 1, 1, 1], [1, 1, 1, 2], [-1, 2, 3, 2], [2, -2, 2, 0], [-3, 0, -2, 0]];
+      c.beginPath();
+      for (const [a, b, d, e] of walls) {
+        c.moveTo(a * s, b * s);
+        c.lineTo(d * s, e * s);
+      }
+      c.stroke();
+      // the mouse
+      c.beginPath();
+      c.ellipse(2 * s - 6, 2.5 * s + 4, 16, 9, 0, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(2 * s - 22, 2.5 * s + 4);
+      c.quadraticCurveTo(2 * s - 40, 2.5 * s + 20, 2 * s - 52, 2.5 * s + 4);
+      c.stroke();
+      break;
+    }
+    case 'power':
+      c.beginPath();
+      c.moveTo(16, -100);
+      c.lineTo(-44, 10);
+      c.lineTo(4, 10);
+      c.lineTo(-16, 100);
+      c.lineTo(46, -16);
+      c.lineTo(0, -16);
+      c.closePath();
+      c.stroke();
+      break;
+    case 'wheat':
+      c.beginPath();
+      c.moveTo(0, 100);
+      c.lineTo(0, -90);
+      for (let k = 0; k < 6; k++) {
+        const y = -70 + k * 26;
+        c.moveTo(0, y + 10);
+        c.quadraticCurveTo(-30, y, -34, y - 22);
+        c.moveTo(0, y + 10);
+        c.quadraticCurveTo(30, y, 34, y - 22);
+      }
+      c.stroke();
+      break;
+    case 'wheel':
+      c.beginPath();
+      c.arc(0, 0, 90, 0, Math.PI * 2);
+      c.moveTo(22, 0);
+      c.arc(0, 0, 22, 0, Math.PI * 2);
+      for (const a of [-Math.PI / 2 + 0.2, Math.PI / 6, (5 * Math.PI) / 6]) {
+        c.moveTo(Math.cos(a) * 22, Math.sin(a) * 22);
+        c.lineTo(Math.cos(a) * 90, Math.sin(a) * 90);
+      }
+      c.stroke();
+      break;
+    case 'dam':
+      c.beginPath();
+      c.moveTo(-100, -10);
+      c.lineTo(-10, -10);
+      c.moveTo(-10, -40);
+      c.lineTo(10, -40);
+      c.lineTo(40, 80);
+      c.lineTo(-10, 80);
+      c.closePath();
+      c.moveTo(40, 60);
+      c.quadraticCurveTo(70, 50, 100, 70);
+      c.stroke();
+      for (let k = 0; k < 3; k++) {
+        c.beginPath();
+        c.moveTo(-96, 14 + k * 22);
+        c.quadraticCurveTo(-60, 4 + k * 22, -24, 14 + k * 22);
+        c.stroke();
+      }
+      break;
+    case 'hive':
+      for (let i = -1; i <= 1; i++)
+        for (let j = -1; j <= 1; j++) {
+          const x = i * 56 + (j % 2 ? 28 : 0), y = j * 48;
+          c.beginPath();
+          for (let k = 0; k <= 6; k++) {
+            const a = (k / 6) * Math.PI * 2 + Math.PI / 6;
+            const px = x + Math.cos(a) * 30, py = y + Math.sin(a) * 30;
+            if (k === 0) c.moveTo(px, py);
+            else c.lineTo(px, py);
+          }
+          c.stroke();
+        }
+      break;
+  }
+}
+/** a medallion face: engraved ring, icon, label; and its emissive twin (icon lines only, white on black) */
+export function medallionTextures(icon: DomainIcon, label: string, warm = false) {
+  const S = 512;
+  const face = (c: CanvasRenderingContext2D, glow: boolean) => {
+    c.fillStyle = glow ? '#000' : warm ? '#E9DDC2' : '#EFE6D2';
+    c.fillRect(0, 0, S, S);
+    c.save();
+    c.translate(S / 2, S / 2);
+    if (!glow) {
+      c.strokeStyle = C.ink;
+      c.lineWidth = 6;
+      c.beginPath();
+      c.arc(0, 0, 238, 0, Math.PI * 2);
+      c.stroke();
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(0, 0, 222, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.save();
+    c.translate(0, -26);
+    c.scale(1.05, 1.05);
+    c.strokeStyle = glow ? '#FFFFFF' : C.ink;
+    c.fillStyle = glow ? '#FFFFFF' : C.ink;
+    c.lineWidth = 9;
+    drawIcon(c, icon);
+    c.restore();
+    c.fillStyle = glow ? '#FFFFFF' : C.ink;
+    c.textAlign = 'center';
+    fitText(c, label, 'mono', 34, 330, 700);
+    c.fillText(label, 0, 168);
+    c.restore();
+  };
+  return { map: canvasTex(S, S, (c) => face(c, false)), glow: canvasTex(S, S, (c) => face(c, true)) };
+}

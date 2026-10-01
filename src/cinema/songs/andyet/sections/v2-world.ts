@@ -23,10 +23,10 @@ export const BONE = new THREE.Color('#ECE6D8');
 export const KEY_DIR = new THREE.Vector3(-0.55, 0.95, 0.42).normalize();
 
 export function brassMat(rough = 0.3, tint = 0xc99a4f) {
-  return new THREE.MeshStandardMaterial({ color: tint, metalness: 1, roughness: rough, envMapIntensity: 1.25 });
+  return new THREE.MeshStandardMaterial({ color: tint, metalness: 1, roughness: rough, envMapIntensity: 0.55 });
 }
 export function ivoryMat(color = 0xebe2cc, rough = 0.42) {
-  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0 });
+  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, envMapIntensity: 0.45 });
 }
 /** the pieces: engraved obsidian, contour lines across the form, key from the scene's key */
 export function pieceMat(freq = 260, o: { glowAmt?: number; rimAmt?: number; line?: number; base?: number; mode?: 'contour' | 'axis' | 'hatch'; axis?: THREE.Vector3 } = {}) {
@@ -72,7 +72,7 @@ function tableMaterial() {
           vec2 p = vTW.xz;
           float r = length(p);
           // paper: warm ivory, fibres, faint foxing
-          vec3 paper = vec3(0.9, 0.82, 0.67);
+          vec3 paper = vec3(0.88, 0.78, 0.6);
           float fib = fb2(p * vec2(38.0, 9.0)) - 0.5;
           float fox = smoothstep(0.55, 0.9, fb2(p * 0.9 + 3.0));
           paper *= 1.0 + fib * 0.05;

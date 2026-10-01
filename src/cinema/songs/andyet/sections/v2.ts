@@ -5,6 +5,11 @@ import { loadFonts } from '../../../../motion/fonts.ts';
 import { buildWorld, type World } from './v2-world.ts';
 import { buildBalance, type Balance } from './v2-balance.ts';
 import { buildRiver, type River } from './v2-river.ts';
+import { buildTiles, type Tiles } from './v2-tiles.ts';
+import { buildTown, LIGHT_AT, LANE_Z, AIRPORT_AT, type Town } from './v2-town.ts';
+import { buildHand, type HandSet } from './v2-hand.ts';
+import { buildPower, type PowerSet } from './v2-power.ts';
+import { verdict } from '../../../kit/verdict.ts';
 import { HUD, callout } from '../../../hud.ts';
 import { SHARED, V2 } from '../copy.ts';
 
@@ -51,12 +56,25 @@ const PLATE_LAG = 0.0;
 /** balance: the beam starts its swing to the human this long before "made" */
 const MADE_LEAD = 0.1;
 /** the base grade for the bright board */
-const GRADE = { exposure: 0.74, bloom: 0.14, halation: 0.1, vignette: 0.45, contrast: 1.15, grain: 0.045, saturation: 1.0, gamma: 0.92 };
+const GRADE = { exposure: 0.76, bloom: 0.035, halation: 0.03, vignette: 0.45, contrast: 1.15, grain: 0.045, saturation: 1.08, gamma: 0.92 };
 /** where each set stands on the table */
 const AT = {
   balance: new THREE.Vector3(-3.4, 0, 2.6),
   river: new THREE.Vector3(1.2, 0, 1.6),
+  tiles: new THREE.Vector3(-1.5, 0, 4.6),
+  town: new THREE.Vector3(2.9, 0, -2.5),
+  hand: new THREE.Vector3(-2.9, 0, -2.5),
+  power: new THREE.Vector3(0, 0, 0),
 };
+/** hand: the ghosts collapse onto the hand over this long, ending on "right" */
+const MERGE_LEAD = 0.25;
+/** town: the car's lane positions (x) at the cut and where it stops for the yellow */
+const CAR_FROM = -0.95;
+const CAR_STOP = -0.17;
+/** routes: the camera dives into the car this long before the cut to the hand */
+const DIVE = 0.3;
+/** tiles: each tile's slam lasts this long and ends on its word ("predict", "steer") */
+const TILE_FALL = 0.16;
 /** river: the stick leaves the beaver's arms this long before "dam" */
 const STICK_FLIGHT = 0.36;
 /** river: each stamp falls for this long and lands on its word ("trade", "done") */
@@ -156,6 +174,10 @@ interface Sets {
   world: World;
   balance: Balance;
   river: River;
+  tiles: Tiles;
+  town: Town;
+  hand: HandSet;
+  power: PowerSet;
 }
 let S: Sets | null = null;
 let TT: Times | null = null;
@@ -304,6 +326,157 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   else S!.world.aimKey(L(0.2, 0.2, 0.2), 0.9, k, n);
 }
 
+// ---------------------------------------------------------------- shot: the two tiles
+function poseTiles(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
+  const Ti = S!.tiles;
+  const w = T.w;
+  const P = ctx.cin.portrait;
+  const lift = 1 - Math.pow(1 - seg(t, w.two, w.two + 0.6), 3);
+  const tile = (land: number, i: number) => {
+    const l = seg(t, land - TILE_FALL, land);
+    return { lift, land: l * l, spin: (1 - l) * (0.5 * Math.sin(t * 1.1 + i * 2) + (i ? -0.35 : 0.35)) * lift, dust: t >= land ? Math.exp(-(t - land) / 0.4) : 0 };
+  };
+  Ti.root.position.copy(AT.tiles);
+  Ti.pose({ t, tiles: [tile(w.predict, 0), tile(w.steer, 1)], header: smooth(seg(t, w.game - 0.35, w.game + 0.05)), portrait: P });
+  const O = AT.tiles;
+  // a held wide on the rising tiles, then the camera tips down over them as they land
+  const u = easeInOutCubic(seg(t, w.game - 0.2, w.predict + 0.1));
+  const p = P ? O.clone().add(V(0.0, lerp(1.2, 1.3, u), lerp(1.25, 0.7, u))) : O.clone().add(V(lerp(0.08, 0.02, u), lerp(0.62, 0.92, u), lerp(1.3, 0.78, u)));
+  const q = P ? O.clone().add(V(0, lerp(0.15, 0.0, u), lerp(-0.1, -0.06, u))) : O.clone().add(V(0, lerp(0.17, -0.02, u), lerp(-0.08, -0.1, u)));
+  p.add(shake(t * 9, 0.006 * (hit(t, w.predict, 0.16) + hit(t, w.steer, 0.16)), 7));
+  ctx.cin.shot(p, q, { fov: P ? 46 : 34, focus: p.distanceTo(O), aperture: 0.008 });
+  S!.world.aimKey(O.clone().add(V(0, 0.2, 0)), 1.0, k, n);
+}
+
+// ---------------------------------------------------------------- shots: the town (predict) and the routes (steer)
+function townState(T: Times, t: number) {
+  const w = T.w;
+  return {
+    t,
+    carX: lerp(CAR_FROM, CAR_STOP, 1 - Math.pow(1 - seg(t, T.cut.town - 0.4, w.appear + 0.15), 2.2)),
+    light: smooth(seg(t, w.appear - 0.02, w.appear + 0.06)),
+    bubble: Math.max(0, Math.min(1.06, spring(t, w.predict2 - 0.05, 2.4, 0.45))),
+    guess: smooth(seg(t, w.yellow - 0.04, w.yellow + 0.14)),
+    check: easeInOutCubic(seg(t, w.appear + 0.04, w.appear + 0.32)),
+    fan: seg(t, w.road - 0.15, w.airport - 0.05),
+    good: easeInOutCubic(seg(t, w.airport - 0.4, w.airport + 0.06)),
+    fade: smooth(seg(t, w.airport, w.airport + 0.3)),
+    routes: t >= T.cut.routes,
+  };
+}
+function poseTown(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
+  const Tn = S!.town;
+  const w = T.w;
+  const P = ctx.cin.portrait;
+  const st = townState(T, t);
+  Tn.root.position.copy(AT.town);
+  Tn.pose(st);
+  const O = AT.town;
+  const L = (x: number, y: number, z: number) => O.clone().add(V(x, y, z));
+  const car = L(st.carX, 0, LANE_Z);
+  // predict: a chase from behind the car, the bubble over it, the light ahead
+  const chaseP = car.clone().add(P ? V(-0.5, 0.32, 0.14) : V(-0.46, 0.22, 0.27));
+  const chaseQ = L(lerp(st.carX, LIGHT_AT.x, 0.62), P ? 0.11 : 0.1, LANE_Z - 0.02);
+  let p = chaseP, q = chaseQ, fov = P ? 52 : 35, focus = chaseP.distanceTo(car.clone().add(V(0.12, 0.08, 0))), ap = 0.004;
+  if (t >= T.cut.routes) {
+    // steer: crane to the map from above, then dive back into the car
+    const topP = L(0.2, P ? 4.6 : 3.25, -0.02), topQ = L(0.2, 0, -0.27);
+    const u = easeInOutCubic(seg(t, T.cut.routes, T.cut.routes + 0.62));
+    p = chaseP.clone().lerp(topP, u);
+    q = chaseQ.clone().lerp(topQ, u);
+    fov = lerp(fov, P ? 44 : 38, u);
+    focus = p.distanceTo(q);
+    ap = lerp(0.004, 0.0, u);
+    const d = seg(t, T.cut.hand - DIVE, T.cut.hand);
+    if (d > 0) {
+      const e = d * d * d;
+      const roof = car.clone().add(V(0.0, 0.06, 0.001));
+      p = topP.clone().lerp(roof, e);
+      q = topQ.clone().lerp(car, Math.min(1, d * 1.5));
+      focus = p.distanceTo(car);
+    }
+  }
+  p.add(shake(t * 7, 0.002 * hit(t, w.appear, 0.2), 9));
+  ctx.cin.shot(p, q, { fov, focus, aperture: ap });
+  if (t >= T.cut.routes) S!.world.aimKey(L(0.2, 0, -0.2), 2.2, k, n);
+  else S!.world.aimKey(L(-0.3, 0, 0.3), 0.9, k, n);
+}
+
+// ---------------------------------------------------------------- shot: the hand on the wheel (the nerve fan)
+function handState(T: Times, t: number) {
+  const w = T.w;
+  return {
+    t,
+    turn: -0.55 * easeInOutCubic(seg(t, w.right, w.understand + 0.35)),
+    nerveFront: seg(t, w.nerve - 0.05, w.hand + 0.15),
+    nerve: smooth(seg(t, w.nerve - 0.1, w.nerve + 0.1)),
+    ghosts: smooth(seg(t, w.zillion - 0.1, w.zillion + 0.22)),
+    wild: smooth(seg(t, w.zillion - 0.12, w.zillion + 0.12)),
+    merge: easeInOutCubic(seg(t, w.right - MERGE_LEAD, w.right + 0.04)),
+  };
+}
+function poseHand(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
+  const H = S!.hand;
+  const w = T.w;
+  const P = ctx.cin.portrait;
+  H.root.position.copy(AT.hand);
+  const st = handState(T, t);
+  H.pose(st);
+  const O = AT.hand;
+  const kn = H.at.knuckles.clone().add(O);
+  const wc = O.clone().add(V(0, 0.36, 0));
+  // the driver's view: over the wheel, the hand on the rim at two o'clock, a slow push in
+  const u = smooth(seg(t, T.cut.hand, T.cut.power));
+  const p = wc.clone().add(P ? V(lerp(0.1, 0.12, u), lerp(0.42, 0.36, u), lerp(0.95, 0.78, u)) : V(lerp(0.14, 0.12, u), lerp(0.34, 0.3, u), lerp(0.82, 0.68, u)));
+  const q = wc.clone().lerp(kn, 0.55).add(V(0, -0.02, 0));
+  p.add(shake(t * 8, 0.003 * hit(t, w.right, 0.25) + 0.0015 * st.wild * (1 - st.merge), 11));
+  const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('v2view') : null;
+  if (dbg) {
+    const c = O.clone().add(V(0, 0.36, 0));
+    const views: Record<string, [THREE.Vector3, THREE.Vector3]> = {
+      driver: [c.clone().add(V(0, 0.25, 0.55)), c],
+      side: [c.clone().add(V(0.7, 0.05, 0.0)), c],
+      top: [c.clone().add(V(0.05, 0.7, 0.05)), c],
+    };
+    const [vp, vq] = views[dbg];
+    ctx.cin.shot(vp, vq, { fov: 40, aperture: 0 });
+    return;
+  }
+  ctx.cin.shot(p, q, { fov: P ? 48 : 34, focus: p.distanceTo(kn), aperture: 0.004 });
+  S!.world.aimKey(O.clone().add(V(0, 0.3, 0)), 0.8, k, n);
+}
+
+// ---------------------------------------------------------------- shot: the special power (the whole board)
+function powerState(T: Times, t: number) {
+  const w = T.w;
+  const N = S!.power.count;
+  return {
+    t,
+    lit: N * seg(t, w.thats - 0.06, w.power - 0.04),
+    cap1: smooth(seg(t, w.thats - 0.05, w.thats + 0.3)),
+    cap2: smooth(seg(t, w.special - 0.1, w.special + 0.3)),
+    glow: smooth(seg(t, T.cut.power, w.thats)),
+    flash: hit(t, w.power, 0.45),
+  };
+}
+function posePower(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
+  const Pw = S!.power;
+  const w = T.w;
+  const P = ctx.cin.portrait;
+  Pw.root.position.copy(AT.power);
+  Pw.pose(powerState(T, t));
+  const O = AT.power;
+  const u = 1 - Math.pow(1 - seg(t, T.cut.power, w.special + 0.2), 3);
+  const p0 = O.clone().add(P ? V(0.3, 1.8, 2.6) : V(0.4, 1.35, 2.7)), q0 = O.clone().add(V(0, 0.3, 0));
+  const p1 = O.clone().add(P ? V(0, 6.8, 4.0) : V(0, 4.5, 4.75)), q1 = O.clone().add(P ? V(0, 0, 0.35) : V(0, 0, 0.62));
+  const p = p0.clone().lerp(p1, u), q = q0.clone().lerp(q1, u);
+  p.add(shake(t * 6, 0.006 * hit(t, w.power, 0.3), 13));
+  ctx.cin.shot(p, q, { fov: P ? 46 : 38, focus: p.distanceTo(O), aperture: lerp(0.01, 0.006, u) });
+  S!.world.aimKey(O.clone(), 3.4, k, n);
+  ctx.cin.grade.flash = 0.12 * hit(t, w.power, 0.18);
+  ctx.cin.grade.flashColor = [0.85, 0.92, 1.0];
+}
+
 // ---------------------------------------------------------------- pose dispatcher
 function pose(ctx: SectionCtx, t: number, k: number, n: number) {
   const T = TT!;
@@ -322,14 +495,17 @@ function pose(ctx: SectionCtx, t: number, k: number, n: number) {
   g.bloomRadius = 0.7;
   S!.balance.root.visible = s === 'balance';
   S!.river.root.visible = s === 'river';
+  S!.tiles.root.visible = s === 'tiles';
+  S!.town.root.visible = s === 'town' || s === 'routes';
+  S!.hand.root.visible = s === 'hand';
+  S!.power.root.visible = s === 'power';
   W.root.visible = true;
   if (s === 'balance') poseBalance(ctx, T, t, k, n);
   else if (s === 'river') poseRiver(ctx, T, t, k, n);
-  else {
-    // not built yet: a wide of the table
-    ctx.cin.shot(V(0, 6, 9), V(0, 0, 0), { fov: 40, aperture: 0 });
-    W.aimKey(V(0, 0, 0), 7, k, n);
-  }
+  else if (s === 'tiles') poseTiles(ctx, T, t, k, n);
+  else if (s === 'town' || s === 'routes') poseTown(ctx, T, t, k, n);
+  else if (s === 'hand') poseHand(ctx, T, t, k, n);
+  else posePower(ctx, T, t, k, n);
 }
 
 // ---------------------------------------------------------------- HUD
@@ -344,6 +520,57 @@ function hudDraw(ctx: SectionCtx, t: number) {
   const c = ctx.cin.hud;
   const T = TT!;
   const s = shotAt(T, t);
+  if (s === 'hand') {
+    const w = T.w;
+    const H = S!.hand;
+    const P = ctx.cin.portrait;
+    const na = smooth(seg(t, w.nerve + 0.1, w.nerve + 0.35)) * (1 - seg(t, w.zillion - 0.2, w.zillion));
+    inkCallout(ctx, H.at.wrist.clone().add(AT.hand), P ? -40 : 120, P ? 200 : 150, V2.hand.nerve, V2.hand.nerveSub, na, 1.6);
+    // the counter of wrong patterns runs while the ghosts twitch, then the one right pattern is stamped
+    const ca = smooth(seg(t, w.zillion, w.zillion + 0.2)) * (1 - smooth(seg(t, w.right - 0.1, w.right + 0.1)));
+    if (ca > 0.01) {
+      const n = Math.floor(Math.pow(10, 3 + 9 * seg(t, w.zillion, w.right))) + Math.floor(t * 7919) % 997;
+      c.save();
+      c.globalAlpha = ca;
+      c.textAlign = 'center';
+      c.fillStyle = 'rgba(150,22,14,0.95)';
+      c.font = '600 22px "Martian Mono"';
+      const x = P ? ctx.cin.W / 2 : ctx.cin.W * 0.72, y = P ? 330 : 190;
+      c.fillText(V2.hand.wrong, x, y);
+      c.font = '800 54px "Big Shoulders Display"';
+      c.fillText(n.toLocaleString('en-US'), x, y + 58);
+      c.restore();
+    }
+    verdict(ctx.cin, P ? ctx.cin.W / 2 : ctx.cin.W * 0.72, P ? 360 : 230, 'easy', t, w.one - 0.25, { label: V2.hand.right, sub: V2.hand.rightSub, scale: P ? 1.25 : 1.35 });
+  }
+  if (s === 'town') {
+    const w = T.w;
+    const Tn = S!.town;
+    const a = smooth(seg(t, w.appear + 0.12, w.appear + 0.32));
+    if (a > 0.01) {
+      const lp = ctx.cin.project(Tn.lamp(1).add(AT.town));
+      if (lp.visible) callout(c, lp.x, lp.y, 14, lp.x + (ctx.cin.portrait ? -60 : 90), lp.y + (ctx.cin.portrait ? 160 : 120), V2.town.check, V2.town.checkSub, a, '#1F3F99', 1.7);
+    }
+  }
+  if (s === 'routes') {
+    const w = T.w;
+    const P = ctx.cin.portrait;
+    const fanN = Math.round(clamp01(seg(t, w.road - 0.15, w.airport - 0.05)) * S!.town.deadEnds.length);
+    const a = smooth(seg(t, w.road - 0.1, w.road + 0.15)) * (1 - seg(t, T.cut.hand - DIVE, T.cut.hand - DIVE + 0.1));
+    if (a > 0.01) {
+      c.save();
+      c.globalAlpha = a;
+      c.fillStyle = 'rgba(24,20,15,0.85)';
+      c.font = '600 24px "Martian Mono"';
+      c.textAlign = P ? 'center' : 'right';
+      const x = P ? ctx.cin.W / 2 : ctx.cin.W - 80;
+      const y = P ? 300 : 150;
+      c.fillText(V2.town.tried(fanN + (t > w.airport - 0.3 ? 1 : 0)), x, y);
+      c.restore();
+    }
+    const ga = smooth(seg(t, w.airport - 0.05, w.airport + 0.15)) * (1 - seg(t, T.cut.hand - DIVE, T.cut.hand - DIVE + 0.1));
+    inkCallout(ctx, AIRPORT_AT.clone().add(AT.town), P ? -160 : -240, P ? 120 : 80, V2.town.found, '', ga, 1.7);
+  }
   if (s === 'river') {
     const w = T.w;
     const R = S!.river;
@@ -370,7 +597,7 @@ function hudDraw(ctx: SectionCtx, t: number) {
   }
   const a = smooth(seg(t, T.start, T.start + 0.5));
   // over the dark hall (low shots) the slate is bone; over the board (top-down shots), ink
-  const dark = s === 'balance' || s === 'river' || s === 'tiles';
+  const dark = s === 'balance' || s === 'river' || s === 'town';
   c.save();
   c.globalAlpha = a;
   c.fillStyle = dark ? 'rgba(236,230,216,0.7)' : 'rgba(24,20,15,0.72)';
@@ -391,7 +618,24 @@ const section: CinemaSection = {
     ctx.group.add(balance.root);
     const river = buildRiver();
     ctx.group.add(river.root);
-    S = { world, balance, river };
+    const tiles = buildTiles();
+    ctx.group.add(tiles.root);
+    const town = buildTown();
+    ctx.group.add(town.root);
+    const hand = buildHand();
+    ctx.group.add(hand.root);
+    const power = buildPower();
+    ctx.group.add(power.root);
+    S = { world, balance, river, tiles, town, hand, power };
+    // three r186: scene.environment forces envMapIntensity = 1 unless a material has its own envMap,
+    // so give every lit material in this section the env map explicitly (then its intensity counts)
+    ctx.group.traverse((o) => {
+      const mats = (o as THREE.Mesh).material;
+      for (const m of Array.isArray(mats) ? mats : mats ? [mats] : []) {
+        const sm = m as THREE.MeshStandardMaterial;
+        if ((sm.isMeshStandardMaterial || (sm as any).isMeshPhysicalMaterial) && !sm.envMap) sm.envMap = ctx.cin.envMap;
+      }
+    });
     TT = timesFor(ctx);
     console.warn(`[v2] setup ${(performance.now() - t0).toFixed(0)} ms`);
   },
@@ -413,12 +657,18 @@ const section: CinemaSection = {
     const s = shotAt(TT, t);
     // the crane to the works is a long fast move: a shorter shutter keeps it from smearing
     if (s === 'river' && riverPhase(TT, t) === 'works') return 0.3;
+    // the twitching ghost hands: a fast shutter keeps each wrong pattern a crisp sketch, not a smear
+    if (s === 'hand') return t > TT.w.zillion - 0.15 && t < TT.w.right + 0.1 ? 0.12 : 0.4;
     return 0.5;
   },
   lyrics(ctx, t) {
     const P = ctx.cin.portrait;
     if (!TT) return { theme: 'paper' };
+    const s = shotAt(TT, t);
     if (t < TT.start + BAL_PUSH * 0.6) return { theme: 'night', place: P ? 0.84 : 'low' };
+    // the choir line is display type, high, over the lit board (the caption is engraved low)
+    // (the switch waits for the previous line to leave, so it never restyles mid-exit)
+    if (s === 'power' && t > TT.w.thats - 0.36) return { theme: 'paper', place: P ? 0.12 : 0.115, font: 'display', scale: P ? 1.0 : 1.05, pulse: hit(t, TT.w.power, 0.4) };
     return { theme: 'paper', place: P ? 0.86 : 'low' };
   },
 };
