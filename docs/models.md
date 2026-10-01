@@ -36,17 +36,21 @@ Creatures, people and real objects in the films use real 3D models, restyled to 
 4. **CC BY models need their credit on the end card** of every film that uses them. Use `credits([...ids])` with the film's copy.ts end card.
 
 ## The models
+All of these are CC BY 4.0: credit the author on the end card of every film that uses one. They were downloaded on 2026-10-01 as glTF, which keeps the original textures (GLB downloads are cut down to 1k), and unzipped to `assets/models/<id>/`. Each folder keeps Sketchfab's `license.txt`.
 
-| id | model | author | licence | used in | status |
-|---|---|---|---|---|---|
-| `tiger` | [Running Tiger](https://sketchfab.com/3d-models/running-tiger-fc2c7fd74dd04e39935803b884c77258) (rigged, run cycle) | Amil (francescolima74) | CC BY 4.0 | No. 05 v2 (the pounce); No. 02 (tiger-god) | waiting for download |
-| `neanderthal` | [Neanderthal - Game character](https://sketchfab.com/3d-models/neanderthal-game-character-542358a7b7f446b99c044db2cc49028a) (rigged) | kobbart | CC BY 4.0 | No. 05 v1 (the campfire, posed from `campPoses()`); No. 02 (early human) | waiting for download |
-| `ape` | [Ape](https://sketchfab.com/3d-models/ape-f4807cff90194ef5a17107cdf8a30641) (static, sitting) | SDPM Esare | CC BY 4.0 | No. 02 (the ape piece) | waiting for download |
-| `redwood` | [Coastal redwood from Grove of Old Trees](https://sketchfab.com/3d-models/coastal-redwood-from-grove-of-old-trees-5c249b3973734f21a0a3e0bab97c182c) | kungphil | CC BY 4.0 | No. 02 (redwood-god) | waiting for download. It's a **point-cloud scan** (5M points, no faces): render as points, or thin it out |
-| `sperm-whale` | [Sperm Whale](https://sketchfab.com/3d-models/sperm-whale-7ac6a7cdc74744739092df2a7f44833c) (animated) | ostapblendercg | CC BY 4.0 | No. 02 (whale-god: the biggest brain) | suggested in place of the paid blue whale |
-| `stork` | [Stork](https://sketchfab.com/3d-models/stork-a491ae95884c472581c5b508ff7ca55f) (animated) | 3DRT.com | Sketchfab Standard ($19, purchased) | No. 05 v2 (the stork) | waiting for purchase |
-| `scorpion` | [Giant Scorpion Animations](https://sketchfab.com/3d-models/giant-scorpion-animations-a2f5bd9f53ff447db3eaae331545d378) | PROTOFACTOR, INC. | Sketchfab Standard ($24.99, purchased) | No. 02 (scorpion-god) | waiting for purchase |
+| id | model | author | files and contents | used in |
+|---|---|---|---|---|
+| `tiger` | [Running Tiger](https://sketchfab.com/3d-models/running-tiger-fc2c7fd74dd04e39935803b884c77258) | Amil (francescolima74) | `tiger/scene.gltf`. 47 bones; clip `Run` (0.53 s loop); about 2.4 m long at native scale | No. 05 v2 (the pounce); No. 02 (tiger-god) |
+| `neanderthal` | [Neanderthal - Game character](https://sketchfab.com/3d-models/neanderthal-game-character-542358a7b7f446b99c044db2cc49028a) | kobbart | `neanderthal/scene.gltf`. 45 bones, no animation (bind pose only), so pose the bones in code. **After downloading, run `python3 tools/models/fix-specgloss.py assets/models/neanderthal/scene.gltf`.** The file requires a material extension three.js dropped. | No. 05 v1 (the campfire, posed from `campPoses()`); No. 02 (early human) |
+| `ape` | [Ape](https://sketchfab.com/3d-models/ape-f4807cff90194ef5a17107cdf8a30641) | SDPM Esare | `ape/scene.gltf`. Static, a sitting chimp | No. 02 (the ape piece) |
+| `redwood` | [Coastal redwood from Grove of Old Trees](https://sketchfab.com/3d-models/coastal-redwood-from-grove-of-old-trees-5c249b3973734f21a0a3e0bab97c182c) | kungphil (Phil Wilkes) | `redwood/source/175_T0.ply`: a **point-cloud scan**, 5M coloured points (unzip `source/175_T0.zip` from the download). Load with `loadPoints('redwood', every)` | No. 02 (redwood-god) |
+| `sperm-whale` | [Sperm Whale](https://sketchfab.com/3d-models/sperm-whale-7ac6a7cdc74744739092df2a7f44833c) | Bohdan Lvov (ostapblendercg) | `sperm-whale/scene.gltf`. 27 bones; a 12.1 s swim | No. 02 (whale-god: the biggest brain) |
+| `stork` | [stork](https://sketchfab.com/3d-models/stork-224ec84e92424611a1ba9178b663be0b) | chernyi.r | `stork/scene.gltf`. 7 bones; `Take 001` (8.3 s flight) | No. 05 v2 (the stork) |
+| `scorpion` | [Scorpion](https://sketchfab.com/3d-models/scorpion-4c0fd62d33ab4d2592ee0a1d985a480d) | anthonyvanoo | `scorpion/scene.gltf`. 123 bones; clips `Area Attack`, `Death`, `Defend`, `Idle`, `Walk` | No. 02 (scorpion-god; the strike) |
+| `scorpion-detail` | [Scorpion](https://sketchfab.com/3d-models/scorpion-32836c44c370455da53d489d55a508ea) | gozdemrl | `scorpion-detail/scene.gltf`. Static, high detail (437k triangles) | No. 02 (close-ups, the mask) |
 
 **Not used, and why:**
-- *Blue Whale* (Etherion Designs, paid): the lyric's whale has the biggest brain, which is a sperm whale.
-- *Spike Bacteria* (Andrej Grave, paid): a spiky sphere reads as a generic virus. Smallpox is brick-shaped and bacteria are rods, so No. 02 builds both procedurally (simple, accurate shapes).
+- **Paid store models:** the user chose free ones instead:
+  - *Stork* (3DRT.com) and *Giant Scorpion Animations* (PROTOFACTOR): replaced by free CC BY models above.
+  - *Blue Whale* (Etherion Designs): the lyric's whale has the biggest brain, which is a sperm whale.
+- *Spike Bacteria* (Andrej Grave): a spiky sphere reads as a generic virus. Smallpox is brick-shaped and bacteria are rods, so No. 02 builds both procedurally, with accurate shapes.

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { PLYLoader } from 'three/examples/jsm/loaders/PLYLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import MANIFEST from '../../../assets/models.json';
@@ -188,6 +189,41 @@ export function eachMaterial(root: THREE.Object3D, fn: (m: THREE.Material, mesh:
     if (Array.isArray(mesh.material)) mesh.material = mesh.material.map((m) => fn(m, mesh) ?? m);
     else mesh.material = fn(mesh.material, mesh) ?? mesh.material;
   });
+}
+
+const pointsCache = new Map<string, Promise<THREE.BufferGeometry>>();
+
+/**
+ * a point-cloud scan (.ply with per-point colour, e.g. the redwood): its
+ * geometry, with `position` and `color` attributes, cached. Draw it with
+ * THREE.Points and your own material; thin it with `every`.
+ */
+export function loadPoints(id: string, every = 1): Promise<THREE.BufferGeometry> {
+  const key = `${id}@${every}`;
+  const hit = pointsCache.get(key);
+  if (hit) return hit;
+  const entry = MODELS[id];
+  const p = (async () => {
+    if (!entry) throw new Error(`model "${id}" is not in assets/models.json`);
+    const url = `/models/${entry.file}`;
+    const head = await fetch(url, { method: 'HEAD' }).catch(() => null);
+    if (!head || !head.ok) throw new Error(`model "${id}" missing: put ${entry.file} in assets/models/ (see docs/models.md)`);
+    const geo = await new PLYLoader().loadAsync(url);
+    if (every <= 1) return geo;
+    // keep every n-th point (deterministic thinning)
+    const out = new THREE.BufferGeometry();
+    for (const name of Object.keys(geo.attributes)) {
+      const a = geo.getAttribute(name) as THREE.BufferAttribute;
+      const n = Math.floor(a.count / every);
+      const arr = new (a.array.constructor as Float32ArrayConstructor)(n * a.itemSize);
+      for (let i = 0; i < n; i++) for (let k = 0; k < a.itemSize; k++) arr[i * a.itemSize + k] = a.array[i * every * a.itemSize + k];
+      out.setAttribute(name, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
+    }
+    return out;
+  })();
+  pointsCache.set(key, p);
+  p.catch(() => pointsCache.delete(key));
+  return p;
 }
 
 /** the credit lines for a set of model ids (for end cards) */
