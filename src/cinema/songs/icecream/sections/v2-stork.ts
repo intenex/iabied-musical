@@ -197,15 +197,17 @@ export class Stork {
       const f = Math.sin(p.flap);
       const fo = Math.sin(p.flap - 0.7);
       const amp = p.amp ?? 0.55;
-      w.root.rotation.set(w.side * (amp * f * sp - (1 - sp) * 1.2 - sh * 0.28), 0, 0);
-      w.mid.rotation.set(w.side * (amp * 0.6 * fo * sp + sh * 0.2), 0, 0);
+      // (the shrug droops both wings a little: rotation about x with the side sign lowers both tips)
+      w.root.rotation.set(w.side * (amp * f * sp - (1 - sp) * 1.2) + 0.18 * sh, 0, 0);
+      w.mid.rotation.set(w.side * (amp * 0.6 * fo * sp) + 0.22 * sh, 0, 0);
       w.root.scale.set(1, 1, 0.45 + 0.55 * sp);
     }
     this.bundle.visible = p.bundle ?? true;
     this.bundle.rotation.z = 0.2 * Math.sin((p.t ?? 0) * 3.1);
-    this.body.rotation.x = 0.06 * Math.sin(p.flap) * sp + 0.18 * sh;
-    this.body.rotation.z = -0.08 * sh;
-    this.body.position.y = -0.02 * Math.sin(p.flap) * sp + 0.04 * sh;
+    // the shrug: shoulders up, head tipped sideways and down (a 'what can you do')
+    this.body.rotation.x = 0.04 * Math.sin(p.flap) * sp;
+    this.body.rotation.z = 0.16 * sh;
+    this.body.position.y = -0.02 * Math.sin(p.flap) * sp + 0.05 * sh;
   }
 }
 

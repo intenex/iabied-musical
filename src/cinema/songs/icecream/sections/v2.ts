@@ -323,7 +323,7 @@ export function storkPose(t: number) {
   const hover = k > 0.95 && off <= 0;
   pos.y += hover ? 0.025 * Math.sin(t * 7) : 0;
   const shrug = Math.sin(Math.PI * seg(t, T.skip, T.skip + SHRUG_DUR));
-  return { pos, yaw, flap: t * (hover ? 5 : 6.5), amp: hover ? 0.12 : 0.45, spread: 1 - 0.3 * shrug, shrug, pitch: hover ? -0.05 : 0.05, scale: STORK_SCALE };
+  return { pos, yaw, flap: t * (hover ? 5 : 6.5), amp: hover ? 0.12 : 0.45, spread: 1, shrug, pitch: hover ? -0.05 : 0.05, scale: STORK_SCALE };
 }
 function poseDoor(t: number) {
   const D = W.door;
