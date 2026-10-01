@@ -224,7 +224,15 @@ function deskArt() {
   });
 }
 
-export function buildClock(U: RigU): ClockSet {
+/** landscape: the counter stands to the right of the clock; portrait: under it */
+export function buildClock(U: RigU, portrait = false): ClockSet {
+  if (portrait) {
+    CLK.centre.set(0, 4.9, -0.85);
+    CLK.counter.set(0, 2.25, -0.8);
+  } else {
+    CLK.centre.set(-1.55, 4.75, -0.85);
+    CLK.counter.set(2.75, 4.35, -0.8);
+  }
   const group = new THREE.Group();
   const add = <T extends { mesh: THREE.Object3D }>(o: T, parent: THREE.Object3D = group) => {
     parent.add(o.mesh);
@@ -287,7 +295,7 @@ export function buildClock(U: RigU): ClockSet {
   // the keys: a black ring, five brass keys, a paper tag (pivot at the ring's top)
   const keys = new THREE.Group();
   group.add(keys);
-  add(new Cut(U, { w: 0.62, h: 0.62, map: art(256, 256, (c, w) => { c.strokeStyle = PAL.ink; c.lineWidth = 26; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 20, 0, Math.PI * 2); c.stroke(); }) }), keys).at(0, -0.31, 0);
+  add(new Cut(U, { w: 0.62, h: 0.62, map: art(256, 256, (c, w) => { c.strokeStyle = PAL.ink; c.lineWidth = 34; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 22, 0, Math.PI * 2); c.stroke(); c.strokeStyle = PAL.mustard; c.lineWidth = 20; c.stroke(); c.strokeStyle = 'rgba(255,240,200,0.7)'; c.lineWidth = 4; c.beginPath(); c.arc(w / 2, w / 2, w / 2 - 26, 3.6, 5.2); c.stroke(); }) }), keys).at(0, -0.31, 0);
   for (let i = 0; i < 5; i++) {
     const k = add(new Cut(U, { w: 0.22, h: 0.7, map: keyArt(i + 1), anchor: 'top' }), keys);
     const a = (i - 2) * 0.32;
@@ -295,6 +303,8 @@ export function buildClock(U: RigU): ClockSet {
   }
   const tag = add(new Cut(U, { w: 0.78, h: 0.48, map: tagArt(), anchor: 'left' }), keys);
   tag.at(0.24, -0.62, 0.03, 0, 0, -0.35);
+  // a giant ring of keys (Saul Bass scale)
+  keys.scale.setScalar(1.45);
   // the stamp
   // the stamp is a title card: self-lit (its own art as emission), barely touched by the room's light
   const sa = stampArt();

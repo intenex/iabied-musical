@@ -287,26 +287,23 @@ function friezeArt() {
       c.fillStyle = PAL.cream;
       cutPath(c, [[0, 0], [W, 0], [W, H], [0, H]], 1, 3);
       c.fill();
-      c.fillStyle = 'rgba(120,90,40,0.55)';
-      c.fillRect(0, 18, W, 5);
-      c.fillRect(0, H - 22, W, 5);
+      c.fillStyle = PAL.ink;
+      cutPath(c, [[W * 0.08, 26], [W * 0.92, 26], [W * 0.92, H - 26], [W * 0.08, H - 26]], 1.5, 4);
+      c.fill();
     } else {
       c.fillStyle = '#000';
       c.fillRect(0, 0, W, H);
     }
-    const size = fitText(c, V2.facade.name, FAM.display, 900, W * 0.78, 150, 0.14);
-    setFont(c, FAM.display, 900, size, 0.14);
+    const size = fitText(c, V2.facade.name, FAM.display, 900, W * 0.76, 128, 0.16);
+    setFont(c, FAM.display, 900, size, 0.16);
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     if (!lit) {
-      // carved: a dark cut, a light lower lip
-      c.fillStyle = 'rgba(255,248,230,0.8)';
-      c.fillText(V2.facade.name, W / 2 + 3, H / 2 + 5);
-      c.fillStyle = PAL.mustardDeep;
-      c.fillText(V2.facade.name, W / 2, H / 2);
+      c.fillStyle = PAL.creamDim;
+      c.fillText(V2.facade.name, W / 2, H / 2 + 4);
     } else {
-      c.fillStyle = 'rgb(255,200,110)';
-      c.fillText(V2.facade.name, W / 2, H / 2);
+      c.fillStyle = 'rgb(255,196,96)';
+      c.fillText(V2.facade.name, W / 2, H / 2 + 4);
     }
   };
   return { map: art(W, H, (c) => draw(c, false)), emit: art(W, H, (c) => draw(c, true)) };
@@ -388,30 +385,33 @@ function bookRoomArt() {
   return { map: art(W, H, (c) => draw(c, false)), emit: art(W, H, (c) => draw(c, true)) };
 }
 
-/** the book itself, propped up facing out, its cover saying ANSWER KEY? */
+/** the book itself, propped up facing out: a red cloth cover, ANSWER KEY? in gold that glows when the window lights */
 function bookArt() {
   const W = 512;
   const H = 640;
   const cover = (c: CanvasRenderingContext2D, lit: boolean) => {
-    c.clearRect(0, 0, W, H);
-    c.fillStyle = lit ? 'rgb(255,214,140)' : '#E9D9AE';
-    cutPath(c, [[10, 14], [W - 18, 6], [W - 10, H - 12], [16, H - 6]], 2, 31);
-    c.fill();
+    c.fillStyle = lit ? '#000' : 'rgba(0,0,0,0)';
+    c.fillRect(0, 0, W, H);
     if (!lit) {
-      c.fillStyle = PAL.red;
-      c.fillRect(10, 40, W - 22, 22);
-      c.fillRect(14, H - 70, W - 26, 22);
+      c.fillStyle = '#6E1A10';
+      cutPath(c, [[10, 14], [W - 18, 6], [W - 10, H - 12], [16, H - 6]], 2, 31);
+      c.fill();
+      c.fillStyle = '#4A0F08';
+      c.fillRect(10, 14, 30, H - 22);
+      c.strokeStyle = '#C9962E';
+      c.lineWidth = 8;
+      c.strokeRect(60, 44, W - 110, H - 96);
     }
-    c.fillStyle = lit ? 'rgb(40,12,2)' : PAL.ink;
+    c.fillStyle = lit ? 'rgb(255,198,92)' : '#D9A83A';
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     const [a, b] = V2.facade.book;
-    const s1 = fitText(c, a, FAM.display, 900, W * 0.8, 210, 0.04);
+    const s1 = fitText(c, a, FAM.display, 900, W * 0.7, 190, 0.04);
     setFont(c, FAM.display, 900, s1, 0.04);
-    c.fillText(a, W / 2, H * 0.36);
-    const s2 = fitText(c, b, FAM.display, 900, W * 0.8, 230, 0.04);
+    c.fillText(a, W / 2 + 10, H * 0.37);
+    const s2 = fitText(c, b, FAM.display, 900, W * 0.7, 220, 0.04);
     setFont(c, FAM.display, 900, s2, 0.04);
-    c.fillText(b, W / 2, H * 0.68);
+    c.fillText(b, W / 2 + 10, H * 0.67);
   };
   return { map: art(W, H, (c) => cover(c, false)), emit: art(W, H, (c) => cover(c, true)) };
 }
@@ -512,9 +512,11 @@ export function buildFacade(U: RigU): Facade {
   const far = skylineArt(3, '#0c2627', 0.06);
   const farC = add(new Cut(U, { w: 110, h: 27.5, map: far.map, emit: far.emit, anchor: 'bottom', cast: false })).at(0, 0, -36);
   farC.u.uEmitGain.value = 1.4;
+  farC.u.uEdge.value = 0.12;
   const near = skylineArt(9, '#123a3a', 0.09);
   const nearC = add(new Cut(U, { w: 64, h: 16, map: near.map, emit: near.emit, anchor: 'bottom' })).at(0, 0, -15);
   nearC.u.uEmitGain.value = 1.2;
+  nearC.u.uEdge.value = 0.25;
   // ground
   const ground = add(new Cut(U, { w: 80, h: 80, map: groundArt(), cast: false })).at(0, 0, 0, 0, -Math.PI / 2);
   // steps
@@ -542,7 +544,7 @@ export function buildFacade(U: RigU): Facade {
   const bookRoom = add(new Cut(U, { w: 2.2, h: 2.8, map: br.map, emit: br.emit, cast: false })).at(FAC.bookWin.x, FAC.bookWin.y, FAC.wallZ - 0.9);
   bookRoom.u.uEmitGain.value = 0;
   const bk = bookArt();
-  const book = add(new Cut(U, { w: 0.82, h: 1.02, map: bk.map, emit: bk.emit, cast: false })).at(FAC.bookWin.x, FAC.bookWin.y - 0.25, FAC.wallZ - 0.45, -0.12);
+  const book = add(new Cut(U, { w: 0.98, h: 1.22, map: bk.map, emit: bk.emit, cast: false })).at(FAC.bookWin.x, FAC.bookWin.y - 0.18, FAC.wallZ - 0.4, -0.1);
   book.u.uEmitGain.value = 0;
   // columns
   const colMap = columnArt();
@@ -557,6 +559,19 @@ export function buildFacade(U: RigU): Facade {
   const banner = add(new Cut(U, { w: 7.4, h: 1.08, map: bannerArt(), seg: [24, 4] })).at(FAC.banner.x, FAC.banner.y, FAC.banner.z);
   // the side wall (the swarm turns this corner)
   const side = add(new Cut(U, { w: 12, h: 7.2, map: sideWallArt(), anchor: 'bl' })).at(FAC.corner.x - 0.2, FAC.topY - 1.12, FAC.wallZ, Math.PI / 2);
+  // a sign on the side wall: UPLOADS, round the back
+  const up = add(new Cut(U, { w: 2.2, h: 0.88, map: art(640, 256, (c, w, h) => {
+    c.fillStyle = PAL.red;
+    cutPath(c, [[0, 0], [w - 70, 0], [w, h / 2], [w - 70, h], [0, h]], 1.2, 55);
+    c.fill();
+    c.fillStyle = PAL.cream;
+    c.textAlign = 'left';
+    c.textBaseline = 'middle';
+    const s2 = fitText(c, V2.back.door, FAM.display, 900, w * 0.7, 150, 0.1);
+    setFont(c, FAM.display, 900, s2, 0.1);
+    c.fillText(V2.back.door, 40, h / 2 + 6);
+  }) }));
+  up.at(FAC.corner.x - 0.12, 3.1, -3.4, Math.PI / 2);
   // street lamps
   const la = lampArt();
   const lamps: Cut[] = [];
@@ -594,6 +609,9 @@ export const BACK = {
   machineX: 5.4,
   /** where the processing arm opens the crate */
   openX: 3.7,
+  /** the arm's swing: resting up and back, and down on the crate's lid (radians about z) */
+  armRest: 2.3,
+  armDown: -0.64,
   crate: { w: 1.15, h: 0.95, d: 0.95 },
 };
 
@@ -911,7 +929,8 @@ export function buildBack(U: RigU): Back {
   add(new Cut(U, { w: 9, h: D + 1.2, map: checkerArt(), anchor: 'bl', cast: false })).at(BACK.wallT / 2, 0.002, BACK.frontZ + 0.6, 0, -Math.PI / 2);
   // the cut: earth under the floor, the wall above the door, the ceiling slab
   const hatch = hatchArt('#141210', 'rgba(237,226,198,0.55)');
-  add(new Cut(U, { w: 25, h: 0.7, map: hatch, anchor: 'top', cast: false })).at(-3.5, 0, BACK.frontZ + 0.6);
+  // the cut through the ground: deep enough to fill the bottom of a tall frame
+  add(new Cut(U, { w: 25, h: 4.0, map: hatchArt('#141210', 'rgba(237,226,198,0.4)'), anchor: 'top', cast: false })).at(-3.5, 0, BACK.frontZ + 0.6);
   const wallUp = new PBox(U, { w: BACK.wallT, h: 5.9 - BACK.doorH, d: D, maps: [art(64, 64, (c) => ((c.fillStyle = PAL.mustardDeep), c.fillRect(0, 0, 64, 64))), art(64, 64, (c) => ((c.fillStyle = PAL.mustardDeep), c.fillRect(0, 0, 64, 64))), hatch, hatch, hatch, hatch] });
   add(wallUp).at(0, BACK.doorH, BACK.frontZ - D / 2);
   const ceil = new PBox(U, { w: 9.2, h: 0.32, d: D, maps: hatch });
@@ -939,9 +958,9 @@ export function buildBack(U: RigU): Back {
   const machine = add(new PBox(U, { w: 1.7, h: 2.7, d: 1.6, maps: [art(64, 64, (c) => ((c.fillStyle = PAL.mustardDeep), c.fillRect(0, 0, 64, 64))), art(64, 64, (c) => ((c.fillStyle = PAL.mustardDeep), c.fillRect(0, 0, 64, 64))), art(64, 64, (c) => ((c.fillStyle = PAL.mustard), c.fillRect(0, 0, 64, 64))), art(64, 64, (c) => ((c.fillStyle = PAL.mustard), c.fillRect(0, 0, 64, 64))), machineArt(), machineArt()] }));
   machine.at(BACK.machineX, 0, -1.1);
   const arm = new THREE.Group();
-  arm.position.set(BACK.machineX - 0.6, 2.55, -0.25);
+  arm.position.set(BACK.machineX - 0.85, 2.72, -0.25);
   group.add(arm);
-  add(new Cut(U, { w: 0.34, h: 1.9, map: armArt(), anchor: 'top' }), arm);
+  add(new Cut(U, { w: 0.3, h: 1.25, map: armArt(), anchor: 'top' }), arm);
   // the crate: a box with a hinged lid; inside, a coiled spring
   const crateRoot = new THREE.Group();
   group.add(crateRoot);

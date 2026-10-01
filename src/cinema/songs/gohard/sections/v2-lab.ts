@@ -20,16 +20,16 @@ const rnd = (s: number) => {
 };
 
 export const LAB = {
-  wallZ: -5.0,
+  wallZ: -6.0,
   rackZ: -0.9,
   /** the gap between the two halves of the rack row */
   gap: 1.25,
-  board: new THREE.Vector3(0, 2.05, -4.92),
+  board: new THREE.Vector3(0, 2.05, -5.92),
   boardW: 3.4,
   boardH: 2.1,
   /** the ledge the pawns stand on, under the board */
   ledgeY: 0.86,
-  ledgeZ: -4.62,
+  ledgeZ: -5.62,
   /** the single note's place on the new board (local to the board) */
   noteAt: new THREE.Vector2(0.18, 0.06),
   noteW: 0.5,
@@ -40,6 +40,7 @@ export const NOTES = 420;
 
 export interface Board {
   root: THREE.Group;
+  cork: Cut;
   notes: NoteField;
   strings: THREE.InstancedMesh;
   stringMat: THREE.ShaderMaterial;
@@ -63,10 +64,11 @@ export interface LabSet {
 }
 
 function corkArt() {
-  return art(1024, 640, (c, w, h) => {
+  const tall = LAB.boardH > LAB.boardW;
+  return art(tall ? 800 : 1024, tall ? 1000 : 640, (c, w, h) => {
     c.fillStyle = '#5a3a1c';
     c.fillRect(0, 0, w, h);
-    c.fillStyle = '#9C7243';
+    c.fillStyle = '#8E6E47';
     c.fillRect(34, 34, w - 68, h - 68);
     for (let i = 0; i < 9000; i++) {
       const k = rnd(i * 1.37);
@@ -138,7 +140,7 @@ function noteAtlas() {
 
 function stringMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 }, uDim: { value: 0 }, uCol: { value: new THREE.Color(0.75, 0.06, 0.03) } },
+    uniforms: { uT: { value: 0 }, uDim: { value: 0 }, uCol: { value: new THREE.Color(0.95, 0.09, 0.04) } },
     vertexShader: /* glsl */ `
       attribute float aT0; uniform float uT; varying float vOn;
       void main(){ vOn = smoothstep(aT0, aT0 + 0.2, uT); vec3 p = position; p.x *= vOn;
@@ -205,12 +207,12 @@ function buildBoard(U: RigU, atlas: THREE.Texture, cork: THREE.Texture, seed: nu
     const d = pb.clone().sub(pa);
     const L = d.length();
     q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.atan2(d.y, d.x));
-    m.compose(pa, q, new THREE.Vector3(L, 0.0045, 1));
+    m.compose(pa, q, new THREE.Vector3(L, 0.007, 1));
     strings.setMatrixAt(j, m);
   }
   strings.instanceMatrix.needsUpdate = true;
   root.add(strings);
-  return { root, notes, strings, stringMat, spots };
+  return { root, cork: corkCut, notes, strings, stringMat, spots };
 }
 
 /** set when each note and string appears (and when the whole lot goes) */
@@ -357,7 +359,11 @@ function singleNoteArt() {
   });
 }
 
-export function buildLab(U: RigU): LabSet {
+/** portrait gets a taller board (the same note, the same notes) */
+export function buildLab(U: RigU, portrait = false): LabSet {
+  LAB.boardW = portrait ? 2.5 : 3.4;
+  LAB.boardH = portrait ? 3.0 : 2.1;
+  LAB.board.y = portrait ? 2.5 : 2.05;
   const group = new THREE.Group();
   const add = <T extends { mesh: THREE.Object3D }>(o: T, parent: THREE.Object3D = group) => {
     parent.add(o.mesh);
@@ -404,9 +410,15 @@ export function buildLab(U: RigU): LabSet {
   const note = add(new Cut(U, { w: LAB.noteW, h: LAB.noteH, map: singleNoteArt(), anchor: 'top', seg: [4, 6] }));
   const pin = add(new Cut(U, { w: 0.07, h: 0.07, map: art(64, 64, (c) => { c.fillStyle = '#C42A18'; c.beginPath(); c.arc(32, 32, 30, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgba(255,255,255,0.7)'; c.beginPath(); c.arc(24, 24, 8, 0, Math.PI * 2); c.fill(); }) }));
   // stamps
-  const wiped = add(new Cut(U, { w: 3.0, h: 0.98, map: stampArt([V2.board.wiped], PAL.red, PAL.cream), cast: false }));
-  wiped.mesh.visible = false;
-  const rebuilt = add(new Cut(U, { w: 3.0, h: 0.98, map: stampArt(V2.board.rebuilt, PAL.cream, PAL.red), cast: false }));
-  rebuilt.mesh.visible = false;
+  // stamps are title cards: self-lit (their own art as emission), barely touched by the room's light
+  const wa = stampArt([V2.board.wiped], PAL.red, PAL.cream);
+  const wiped = add(new Cut(U, { w: 3.0, h: 0.98, map: wa, emit: wa, cast: false }));
+  const ra = stampArt(V2.board.rebuilt, PAL.cream, PAL.red);
+  const rebuilt = add(new Cut(U, { w: 3.0, h: 0.98, map: ra, emit: ra, cast: false }));
+  for (const st of [wiped, rebuilt]) {
+    st.u.uTint.value.setScalar(0.1);
+    st.u.uEmitGain.value = 0.85;
+    st.mesh.visible = false;
+  }
   return { group, racks, boardA, boardB, lamp, arm, armCut, note, pin, wiped, rebuilt, wall };
 }

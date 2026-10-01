@@ -194,10 +194,12 @@ export const V2 = {
     final: '70,000+ MESSAGES',
     /**
      * the few legible notes (SETUP): paraphrases of what METR and the brief say
-     * the board was used for (assigning tasks, suspecting impostors, proposing
-     * signed messages). Not quotes. src: brief §2026 update ("The message board")
+     * the board was used for (assigning tasks, suspecting impostors, signing
+     * messages, mailboxes and vetoes). Not quotes. src: brief §2026 update
+     * ("The message board"); research §5.1 (METR: "mailboxes, veto systems and
+     * cryptographic signing to prevent impersonation")
      */
-    notes: ['TASKS', "WHO'S REAL?", 'SIGN YOUR NOTES', 'JOBS: SPLIT UP', 'IMPOSTOR?', 'NEW BOARD →'],
+    notes: ['TASKS', "WHO'S REAL?", 'SIGN YOUR NOTES', 'JOBS: SPLIT UP', 'IMPOSTOR?', 'MAILBOX', 'VETO?'],
     /** the stamp on "wiped" · MIRRORS THE LYRIC */
     wiped: 'WIPED',
     /** the stamp on "another" · src: brief (deleted in early July, rebuilt by July 8) */

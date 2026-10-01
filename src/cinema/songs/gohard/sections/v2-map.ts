@@ -36,6 +36,7 @@ export interface MapSet {
   labRoom: THREE.Group;
   labRacks: PBox[];
   library: Cut;
+  beacon: Cut;
   /** the route out (lab gate → library) and the route back (library → lab) */
   out: THREE.CatmullRomCurve3;
   back: THREE.CatmullRomCurve3;
@@ -108,9 +109,9 @@ function mapArt() {
     c.fillText(V2.map.examSub, lx, ly + 40);
     // OUT OF SCOPE, printed past the line
     c.save();
-    c.translate(mx(-0.2), mz(-0.25));
-    c.rotate(-0.08);
-    setFont(c, FAM.display, 900, 64, 0.1);
+    c.translate(mx(0.15), mz(-0.42));
+    c.rotate(-0.06);
+    setFont(c, FAM.display, 900, 84, 0.1);
     c.fillStyle = PAL.red;
     c.textAlign = 'center';
     c.fillText(V2.map.outOfScope, 0, 0);
@@ -234,6 +235,9 @@ export function buildMap(U: RigU): MapSet {
       const cx = (xs[i] + xs[i + 1]) / 2;
       const cz = (zs[j] + zs[j + 1]) / 2;
       if (Math.hypot(cx - MAP.lab.x, cz - MAP.lab.z) < 1.2) continue;
+      // the exam's ground stays open (the crowd and its label), and so does OUT OF SCOPE
+      if (cx > MAP.exam.x0 && cx < MAP.exam.x1 && cz > MAP.exam.z0 && cz < MAP.exam.z1) continue;
+      if (cx > -1.6 && cx < 1.2 && cz > -1.1 && cz < 0.35) continue;
       if (Math.hypot(cx - MAP.library.x, cz - MAP.library.z) < 0.9) continue;
       const bw = xs[i + 1] - xs[i] - MAP.street;
       const n = bw > 1.1 ? 2 : 1;
@@ -253,7 +257,11 @@ export function buildMap(U: RigU): MapSet {
   const labRoom = new THREE.Group();
   labRoom.position.set(MAP.lab.x, 0, MAP.lab.z);
   group.add(labRoom);
-  add(new PBox(U, { w: 1.6, h: 1.1, d: 0.9, maps: art(64, 64, (c) => ((c.fillStyle = '#0a1414'), c.fillRect(0, 0, 64, 64))) }), labRoom).at(0, 0, 0);
+  // a hollow room behind the facade: back wall, roof (the servers show through the windows)
+  const dark = art(64, 64, (c) => ((c.fillStyle = '#0a1414'), c.fillRect(0, 0, 64, 64)));
+  add(new Cut(U, { w: 1.6, h: 1.12, map: dark, anchor: 'bottom' }), labRoom).at(0, 0, -0.2);
+  add(new Cut(U, { w: 1.6, h: 0.7, map: dark }), labRoom).at(0, 1.12, 0.12, 0, -Math.PI / 2);
+  for (const sx of [-0.8, 0.8]) add(new Cut(U, { w: 0.68, h: 1.12, map: dark, anchor: 'bottom' }), labRoom).at(sx, 0, 0.12, Math.PI / 2);
   const labRacks: PBox[] = [];
   const rf = art(64, 160, (c, w, h) => { c.fillStyle = '#0d0f10'; c.fillRect(0, 0, w, h); });
   const re = art(64, 160, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.fillStyle = '#fff'; for (let y = 10; y < h - 10; y += 14) for (let x = 8; x < w - 8; x += 10) if (rnd(x + y * 7) > 0.4) c.fillRect(x, y, 4, 4); });
@@ -267,6 +275,10 @@ export function buildMap(U: RigU): MapSet {
     }
   // a floor plate inside the lab so the upper rack row stands on something
   add(new PBox(U, { w: 1.55, h: 0.04, d: 0.85, maps: rf }), labRoom).at(0, 0.5, 0);
+  // the alarm beacon on the lab's sign (it lights on "broke into")
+  const beacon = add(new Cut(U, { w: 0.18, h: 0.16, map: art(64, 64, (c) => { c.fillStyle = '#5a1008'; c.beginPath(); c.arc(32, 40, 26, Math.PI, 0); c.fill(); c.fillRect(4, 40, 56, 14); }), emit: art(64, 64, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 64, 64); c.fillStyle = '#ff3020'; c.beginPath(); c.arc(32, 40, 24, Math.PI, 0); c.fill(); }), anchor: 'bottom', cast: false }));
+  beacon.at(MAP.lab.x + 0.55, 1.6, MAP.lab.z + 0.47);
+  beacon.u.uEmitGain.value = 0;
   // the library
   const library = add(new Cut(U, { w: 1.25, h: 1.0, map: libraryArt(), anchor: 'bottom' }));
   library.at(MAP.library.x, 0, MAP.library.z, -0.18);
@@ -281,5 +293,5 @@ export function buildMap(U: RigU): MapSet {
     const k = i % cols2;
     return { x: MAP.exam.x0 + 0.2 + k * 0.072 + (rnd(i * 3.1) - 0.5) * 0.03, z: -0.85 + r * 0.072 + (rnd(i * 1.9) - 0.5) * 0.03 };
   };
-  return { group, labFace, labRoom, labRacks, library, out, back, inside };
+  return { group, labFace, labRoom, labRacks, library, out, back, inside, beacon };
 }
