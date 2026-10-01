@@ -45,7 +45,7 @@ Sharpen your obsidian, we will meet them where they land
 
 [Pre-Chorus: Female Vocal, THE LOOKOUT]
 But if their boats are bigger, then their weapons could be too
-What if they have weapons we can't even picture? What then, brother, what will you do?
+What if they have weapons we can't picture? Brother, then what will you do?
 [Male Vocal, THE SKEPTIC]
 Then spell it out! Every detail! Show me how they'd win!
 [Female Vocal, THE LOOKOUT]
@@ -145,7 +145,7 @@ The user said it sounds like one person singing every line. The fix gives the tw
 |---|---|---|
 | Two male voices (tenor warrior, baritone skeptic) | **THE LOOKOUT** (female) vs **THE SKEPTIC** (male baritone), tagged on every block; style names both | Suno can't reliably sing two same-gender voices. Different genders make the argument audible. The skeptic persona stays male across the show |
 | Intro: *Imagine you are standing on the shore, and you see the ship.* | *Fifteen-nineteen. The coast of Mexico. You're an Aztec warrior. …* | a newcomer knows the when, where and who |
-| *What if they have weapons that no man could ever dodge? What then?* | *What if they have weapons we can't even picture? What then, brother, what will you do?* | plainer; addressing "brother" and "sister" marks the speakers |
+| *What if they have weapons that no man could ever dodge? What then?* | *What if they have weapons we can't picture? Brother, then what will you do?* | plainer; addressing "brother" and "sister" marks the speakers |
 | — | the skeptic laughs *A stick!* | his disbelief, audibly his |
 | *Built it with his own two hands and still can't say why, I'm told* | *… still can't tell you how, I'm told* / new line *That's what it's like to face a mind that knows more rules than you* | states the point of the fridge story |
 | *Hide the pieces, change the rules, now reality's the board / And you're left there asking "how?" if you're left there anymore* | *Hide the pieces, change the rules: now the whole world is the stage* | simpler |
