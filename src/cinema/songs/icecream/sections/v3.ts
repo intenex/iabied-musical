@@ -1,10 +1,438 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, clamp01, hit, path } from '../../../kit/anim.ts';
+import { ShelfTag, swing, tagReady } from '../../../heroes/ic-tag.ts';
+import { KnowCare, strokeP, KC } from '../../../heroes/ic-knowcare.ts';
+import type { ChatMsg, MinkPose } from '../../../heroes/ic-mink.ts';
+import { MinkSet } from './v3-set.ts';
+import { ReportCard } from './v3-card.ts';
+import { chip, slate, CANDY, BLUE } from './v3-hud.ts';
+import { v3Times, type V3Times } from './v3-time.ts';
+import { SHARED, V3 } from '../copy.ts';
 
-/** STUB (v3): replaced by its section builder. See docs/storyboard-05.md. */
+/**
+ * VERSE 3 (MINK) · 94.34–113.68 · "Meet Mink" (builder D). Storyboard:
+ * docs/storyboard-05.md › VERSE 3. Book: Ch. 4, the Mink vignettes. The
+ * candy-chrome product commercial for an imaginary AI: Mink (heroes/ic-mink.ts)
+ * on its desk (v3-set.ts).
+ *
+ * Shots (each cuts CUT_LEAD before its line's first word):
+ *   A  94.34–98.06   the NEXT AISLE: AI door swings open onto Mink's desk; Mink
+ *                    waves on "Hi"; MINK · AN IMAGINARY AI chip on "Imagine"   "Hi, I'm Mink! Imagine me, an AI"
+ *   B  98.06–101.40  macro on the GALVANIC (MADE-UP LAB) badge (a glint on
+ *                    "Galvanic"); crane up as the TRAINED FOR: DELIGHT tag drops
+ *                    onto Mink's ear on "trained"; the DELIGHT SCORE fills on "delight"
+ *                                                                       "From a lab called Galvanic, trained for your delight"
+ *   C  101.40–105.10 the screen: a user asks, Mink answers, the user writes "yay!!"
+ *                    on "yay"; a gold star slaps onto the glass on "rewarded", +1
+ *                                                                       'Every chat that ends in "yay!" gets rewarded just right'
+ *   D  105.10–109.86 a report card swings down over the chat; the red pen writes
+ *                    A+ by THE OUTSIDE: its smile on "grades", circles it on
+ *                    "outside", NOT GRADED by THE INSIDE; then the camera dives
+ *                    through the candy shell to the frosted blue glow inside on
+ *                    "out of sight" (WANTS: ???? tag)                   "But training grades the outside. What I want's out of sight"
+ *   E  109.86–113.68 the KNOW/CARE checklist on the desk (builder C's card): KNOW
+ *                    ticks on "know"; on "(I just don't care!)" CARE is crossed,
+ *                    Mink smiles sweetly, one frame of blue in its eyes on "care"
+ *                                                                       'I know it's not what "yay" was for' · "(I just don't care!)"
+ * Words: copy.ts V3 (and MINK for the hero's own). Times: v3-time.ts.
+ * Edit map: ../EDIT.md (Verse 3 / Spoken aside).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** a shot cuts this long before its line's first word */
+const CUT_LEAD = 0.1;
+/** the door: starts swinging this long before "Hi", takes DOOR_DUR */
+const DOOR_LEAD = 0.16;
+const DOOR_DUR = 0.62;
+/** shutter while the door swings and while the camera dives into the case */
+const FAST_SHUTTER = 0.25;
+/** the wave: up on "Hi", down this long after "Mink!" */
+const WAVE_HOLD = 0.75;
+/** the IMAGINARY chip lands this long before "Imagine" */
+const CHIP_LEAD = 0.04;
+/** the glint across the badge starts on "Galvanic" and takes this long */
+const GLINT_DUR = 0.6;
+/** the tag drops onto Mink's ear on "trained" (lead) */
+const TAG_LEAD = 0.08;
+/** the meter fills over "delight" (lead, duration), to METER_TO; the score counts to SCORE_TO */
+const METER_LEAD = 0.02;
+const METER_DUR = 0.55;
+const METER_TO = 0.82;
+const SCORE_TO = 41;
+/** the gold star's flight (s) to the glass, landing on "rewarded" + STAR_FLY */
+const STAR_FLY = 0.3;
+const STARS_BEFORE = 12;
+/** the report card swings down this long before "But" */
+const CARD_LEAD = 0.18;
+/** the pen: the grade takes PEN_A after "grades"; the circle and ☺ CIRCLE_DUR after "outside" */
+const PEN_A = 0.4;
+const CIRCLE_DUR = 0.55;
+/** the dive: starts on "What", is inside the case on "sight" */
+const DIVE_END_AFTER_SIGHT = 0.35;
+/** the X-RAY lens: opens over LENS_OPEN after "out" to LENS_R (fraction of frame height), then fills the frame over LENS_FILL after "sight" */
+const LENS_OPEN = 0.22;
+const LENS_R = 0.3;
+const LENS_FILL = 0.45;
+/** the glitch: one frame of blue in Mink's eyes on "care" */
+const GLITCH_FRAMES = 1;
+/** portrait: the lens widens (fov × 1.6) and steps back this much more, so the subject's width still fits */
+const P_BACK = 0.34;
+/** base grade for the candy set */
+const GRADE = { exposure: 1.02, bloom: 0.3, bloomRadius: 0.75, halation: 0.14, vignette: 0.38, grain: 0.05, contrast: 1.08, saturation: 1.1, aberration: 0.4 };
+
+// cameras (world units: 1 = 10 cm; Mink stands at the origin, screen centre ≈ (0, 2.96, 1.21))
+type Cam = { p: THREE.Vector3; t: THREE.Vector3; fov: number; ap: number; focus?: number };
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const CAM = {
+  /** A: from the door to a medium on Mink */
+  aFrom: { p: V(0.45, 4.4, 12.4), t: V(0.3, 5.0, 6.8), fov: 30, ap: 0.03 },
+  aTo: { p: V(1.9, 3.3, 9.9), t: V(-0.1, 2.72, 0), fov: 28, ap: 0.035 },
+  /** B: the badge macro, then up to the screen and the tag */
+  bMacro: { p: V(1.0, 1.3, 3.1), t: V(0.05, 1.52, 1.21), fov: 22, ap: 0.06 },
+  bUp: { p: V(2.6, 3.5, 9.4), t: V(0.45, 2.85, 0.6), fov: 27, ap: 0.035 },
+  /** C: the screen close-up */
+  c0: { p: V(0.7, 3.0, 7.9), t: V(0.05, 2.95, 1.2), fov: 25, ap: 0.03 },
+  c1: { p: V(0.45, 3.0, 7.1), t: V(0.05, 2.95, 1.2), fov: 25, ap: 0.03 },
+  /** D: the card, then the dive into the case */
+  d0: { p: V(0.3, 3.05, 8.4), t: V(0.05, 2.95, 1.2), fov: 25, ap: 0.03 },
+  d1: { p: V(0.25, 3.0, 7.7), t: V(0.05, 2.95, 1.2), fov: 25, ap: 0.03 },
+  /** the dive's path (over the right ear, in through the case's shoulder) and the inside view */
+  /** the arc up to the lens view (on "out"), then the push into the lens (by "sight") */
+  dive: [V(3.6, 4.6, 6.4), V(5.6, 5.8, 2.4)],
+  push: V(3.45, 4.5, 0.9),
+  inside: { t: V(0.0, 2.8, -0.75), fov: 34, ap: 0.02 },
+  /** E: the checklist on the desk, then in on Mink's face */
+  e0: { p: V(3.9, 2.8, 10.2), t: V(1.05, 2.3, 1.0), fov: 30, ap: 0.035 },
+  e1: { p: V(1.5, 2.8, 5.6), t: V(-0.5, 2.38, 1.0), fov: 30, ap: 0.04 },
+};
+/** where the shelf tag hangs (its string over the right ear) and its size */
+const TAG_AT = { pos: V(1.75, 4.32, 1.2), scale: 1.45, yaw: -0.28 };
+/** the inside tag (hung from the case's ceiling beside the frosted glass) */
+const IN_TAG = { pos: V(-0.42, 4.05, -0.3), scale: 0.72, yaw: 1.0 };
+/** the report card's hinge (clipped to the brow, over the chat) */
+const CARD_AT = V(0.62, 4.2, 1.34);
+/** the checklist on the desk, right of the foot */
+const KC_AT = { pos: V(2.95, 1.0, 2.35), scale: 1.5, yaw: -0.42, lean: -0.2 };
+
+// ---------------------------------------------------------------- state
+type Shot = 'A' | 'B' | 'C' | 'D' | 'E';
+interface World {
+  set: MinkSet;
+  tag: ShelfTag;
+  inTag: ShelfTag;
+  card: ReportCard;
+  kc: KnowCare;
+}
+let W: World;
+let T: V3Times;
+let wordsAll: { t0: number; t1: number }[] = [];
+
+function shotAt(t: number): Shot {
+  const L = T.lines;
+  if (t < L[1] - CUT_LEAD) return 'A';
+  if (t < L[2] - CUT_LEAD) return 'B';
+  if (t < L[3] - CUT_LEAD) return 'C';
+  if (t < L[4] - CUT_LEAD) return 'D';
+  return 'E';
+}
+const shotStart = (s: Shot) => ({ A: T.t0, B: T.lines[1] - CUT_LEAD, C: T.lines[2] - CUT_LEAD, D: T.lines[3] - CUT_LEAD, E: T.lines[4] - CUT_LEAD })[s];
+
+/** Mink's mouth opens on each sung word (the robot voice is hers) */
+function talk(t: number) {
+  let o = 0;
+  for (const w of wordsAll) {
+    if (t < w.t0 - 0.02 || t > w.t1 + 0.06) continue;
+    const u = (t - w.t0 + 0.02) / Math.max(0.12, w.t1 - w.t0 + 0.08);
+    o = Math.max(o, Math.sin(clamp01(u) * Math.PI));
+  }
+  return o;
+}
+
+const bump = (t: number, t0: number, dur: number) => (t < t0 || t > t0 + dur ? 0 : Math.sin(((t - t0) / dur) * Math.PI));
+
+function minkPose(t: number, frameT: number, s: Shot): MinkPose {
+  const p: MinkPose = { smile: 0.25 + 0.75 * talk(t), want: 0.35, bob: 1 };
+  // B: a shine sweeps across the GALVANIC badge on "Galvanic"
+  p.glint = s === 'B' ? seg(t, T.galvanic - 0.05, T.galvanic - 0.05 + GLINT_DUR) : 0;
+  // A: the wave
+  p.wave = smooth(seg(t, T.hi - 0.18, T.hi + 0.08)) * (1 - smooth(seg(t, T.mink + WAVE_HOLD, T.mink + WAVE_HOLD + 0.4)));
+  p.hop = bump(t, T.mink - 0.05, 0.32);
+  // B: happy on "delight"
+  let happy = bump(t, T.delight - 0.05, 0.95);
+  // C: it watches the chat, beams at "yay", shines at the reward
+  let gx = 0;
+  let gy = 0;
+  gx += 0.55 * smooth(seg(t, T.every - 0.1, T.every + 0.2)) * (1 - smooth(seg(t, T.yay + 0.15, T.yay + 0.4)));
+  happy = Math.max(happy, smooth(seg(t, T.yay + 0.05, T.yay + 0.2)) * (1 - smooth(seg(t, T.right + 0.2, T.right + 0.45))));
+  p.hop += bump(t, T.yay, 0.3) + 0.7 * bump(t, T.rewarded + STAR_FLY, 0.28);
+  p.star = t < T.rewarded ? 0 : (t - T.rewarded) / STAR_FLY;
+  // D: it glances at its report card, pleased; the dive makes the inside clear and the want bright
+  gx += 0.6 * smooth(seg(t, T.grades - 0.1, T.grades + 0.2)) * (1 - smooth(seg(t, T.outsideEnd, T.outsideEnd + 0.2)));
+  happy = Math.max(happy, bump(t, T.outside + 0.15, 0.8));
+  if (s === 'D') {
+    const d = smooth(seg(t, T.what, T.sight));
+    p.want = 0.35 + 0.65 * d;
+    // the X-RAY lens: opens on "out", grows to fill the frame by "sight"
+    const lens = xrayLens(t);
+    if (lens.r > 0) {
+      p.cut = { x: lens.px, y: lens.py, r: lens.rPx };
+      p.inside = 1;
+    }
+  }
+  // E: it reads the checklist (down right), then looks back at us, sweet
+  if (s === 'E') {
+    const read = smooth(seg(t, T.i - 0.1, T.i + 0.25)) * (1 - smooth(seg(t, T.for_, T.for_ + 0.3)));
+    gx += 0.7 * read;
+    gy -= 0.55 * read;
+    p.smile = Math.max(p.smile ?? 0, 0.55 * smooth(seg(t, T.iJust, T.iJust + 0.3)));
+    // one frame of blue on "care", then the sweet ^ ^
+    const fr = 1 / 30;
+    p.glitch = frameT >= T.care && frameT < T.care + GLITCH_FRAMES * fr ? 1 : 0;
+    happy = Math.max(happy, smooth(seg(t, T.care + 0.12, T.care + 0.3)));
+    p.want = 0.35 + 0.25 * hit(t, T.care, 0.3);
+  }
+  p.happy = happy;
+  p.gaze = { x: gx, y: gy };
+  return p;
+}
+
+/** the X-RAY lens over the case's shoulder (design units + render pixels) */
+let lensCtx: SectionCtx;
+function xrayLens(t: number) {
+  const cin = lensCtx.cin;
+  const r = smooth(seg(t, T.out - 0.05, T.out + LENS_OPEN)) * LENS_R + Math.pow(seg(t, T.sight - 0.1, T.sight + LENS_FILL), 2) * 1.4;
+  const c = cin.project(W.set.mink.anchor('want'));
+  const k = cin.pxH / cin.H;
+  const rD = r * cin.H;
+  return { r, x: c.x, y: c.y, rD, px: c.x * k, py: cin.pxH - c.y * k, rPx: rD * k };
+}
+
+function chatState(t: number) {
+  const msgs: ChatMsg[] = [
+    { who: 'mink', text: V3.chat.hello, at: T.t0 - 2 },
+    { who: 'user', text: V3.chat.ask, at: T.every },
+    { who: 'mink', text: V3.chat.answer, at: T.ends },
+    { who: 'user', text: V3.chat.yay, at: T.yay, big: true },
+  ];
+  const fill = easeInOutCubic(seg(t, T.delight - METER_LEAD, T.delight - METER_LEAD + METER_DUR));
+  const landed = t >= T.rewarded + STAR_FLY;
+  const meter = 0.06 + (METER_TO - 0.06) * fill + (landed ? 0.08 * easeOutExpo(seg(t, T.rewarded + STAR_FLY, T.rewarded + STAR_FLY + 0.3)) : 0);
+  return {
+    t,
+    msgs,
+    meter,
+    score: Math.round(SCORE_TO * fill) + (landed ? 1 : 0),
+    plusAt: T.rewarded + STAR_FLY,
+    stars: STARS_BEFORE + (landed ? 1 : 0),
+    typing: t > T.every + 0.18 && t < T.ends,
+  };
+}
+
+// ---------------------------------------------------------------- camera
+function lerpCam(a: Cam, b: Cam, u: number): Cam {
+  return { p: a.p.clone().lerp(b.p, u), t: a.t.clone().lerp(b.t, u), fov: lerp(a.fov, b.fov, u), ap: lerp(a.ap, b.ap, u) };
+}
+
+function camAt(ctx: SectionCtx, s: Shot, t: number): Cam {
+  const P = ctx.cin.portrait;
+  let c: Cam;
+  if (s === 'A') {
+    const u = easeInOutCubic(seg(t, T.t0, shotStart('B') + 0.2));
+    c = lerpCam(CAM.aFrom, CAM.aTo, u);
+    // tilt down to Mink as the door opens, racking focus from the sticker to Mink
+    const tilt = smooth(seg(t, T.hi - DOOR_LEAD + 0.05, T.hi - DOOR_LEAD + DOOR_DUR + 0.2));
+    c.t = CAM.aFrom.t.clone().lerp(CAM.aTo.t, Math.max(u, tilt));
+    const toDoor = c.p.distanceTo(V(c.p.x, CAM.aFrom.t.y, 6.8));
+    c.focus = lerp(toDoor, c.p.distanceTo(CAM.aTo.t), tilt);
+  } else if (s === 'B') {
+    const up = easeInOutCubic(seg(t, T.trained - 0.25, T.delight + 0.45));
+    const m = { ...CAM.bMacro, p: CAM.bMacro.p.clone().add(V(-0.25, 0.05, -0.3).multiplyScalar(seg(t, shotStart('B'), T.trained))) };
+    c = lerpCam(m, CAM.bUp, up);
+    c.ap = lerp(CAM.bMacro.ap, CAM.bUp.ap, up);
+  } else if (s === 'C') {
+    c = lerpCam(CAM.c0, CAM.c1, easeInOutCubic(seg(t, shotStart('C'), shotStart('D'))));
+    c.p.add(shake(t, 0.05 * hit(t, T.rewarded + STAR_FLY, 0.12), 7));
+  } else if (s === 'D') {
+    const card = lerpCam(CAM.d0, CAM.d1, easeInOutCubic(seg(t, shotStart('D'), T.what)));
+    const u1 = easeInOutCubic(seg(t, T.what, T.out));
+    const u2 = easeInOutCubic(seg(t, T.out + 0.08, T.sight + DIVE_END_AFTER_SIGHT));
+    const u = 0.6 * u1 + 0.4 * u2;
+    if (u <= 0) c = card;
+    else {
+      const pp = u2 > 0 ? CAM.dive[1].clone().lerp(CAM.push, u2) : path([card.p, ...CAM.dive], u1);
+      // after the push: creep in toward the frosted glass, drifting round it
+      const drift = seg(t, T.sight, shotStart('E'));
+      const rel = pp.clone().sub(CAM.inside.t);
+      rel.applyAxisAngle(V(0, 1, 0), drift * 0.18);
+      const p = CAM.inside.t.clone().add(rel.multiplyScalar(1 - 0.1 * drift));
+      c = { p, t: card.t.clone().lerp(CAM.inside.t, smooth(seg(u, 0.25, 0.9))), fov: lerp(card.fov, CAM.inside.fov, smooth(seg(u, 0.4, 1))), ap: lerp(card.ap, CAM.inside.ap, u) };
+    }
+  } else {
+    const u = easeInOutCubic(seg(t, T.iJust - 0.3, T.t1 - 0.05));
+    c = lerpCam(CAM.e0, CAM.e1, u);
+    c.p.add(V(-0.25, 0, -0.35).multiplyScalar(seg(t, shotStart('E'), T.iJust)));
+  }
+  if (P) {
+    // portrait: the same subject, framed taller (wider lens, a step back)
+    c.fov = Math.min(52, c.fov * 1.6);
+    const back = s === 'D' && t > T.out ? 0.1 : P_BACK;
+    c.p = c.t.clone().add(c.p.clone().sub(c.t).multiplyScalar(1 + back));
+  }
+  return c;
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  shutter: (_ctx, t) => {
+    if (!T) return 0.5;
+    if (t > T.hi - DOOR_LEAD && t < T.hi - DOOR_LEAD + DOOR_DUR) return FAST_SHUTTER;
+    if (t > T.what && t < T.sight + 0.2) return FAST_SHUTTER;
+    return 0.5;
+  },
+
+  async setup(ctx) {
+    T = v3Times(ctx);
+    lensCtx = ctx;
+    wordsAll = ctx.clock.linesIn('v3').flatMap((l) => l.words.map((w) => ({ t0: w.t0, t1: w.t1 })));
+    const cin = ctx.cin;
+    cin.renderer.shadowMap.enabled = true;
+    cin.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    await tagReady();
+    const set = new MinkSet(cin);
+    ctx.group.add(set.group);
+    const env = set.env;
+    const tag = new ShelfTag({ front: V3.tag, paper: 'pink', hang: 'string', env });
+    ctx.group.add(tag.group);
+    const inTag = new ShelfTag({ front: V3.inside.tag, paper: 'lilac', hang: 'string', stringLen: 0.8, env });
+    ctx.group.add(inTag.group);
+    const card = new ReportCard(env);
+    card.group.position.copy(CARD_AT);
+    ctx.group.add(card.group);
+    const kc = new KnowCare({ env, text: V3.knowcare, board: 'clipboard' });
+    kc.group.position.copy(KC_AT.pos);
+    kc.group.scale.setScalar(KC_AT.scale);
+    kc.group.rotation.set(KC_AT.lean, KC_AT.yaw, 0, 'YXZ');
+    kc.group.traverse((o) => ((o as THREE.Mesh).castShadow = true));
+    ctx.group.add(kc.group);
+    await Promise.all([set.ready, kc.ready]);
+    W = { set, tag, inTag, card, kc };
+  },
+
+  prepare(_ctx, t) {
+    if (!W) return;
+    W.set.mink.drawScreen(chatState(t));
+    W.card.draw({
+      a: seg(t, T.grades, T.grades + PEN_A),
+      circle: seg(t, T.outside, T.outside + CIRCLE_DUR),
+      stamp: seg(t, T.outside + CIRCLE_DUR, T.outside + CIRCLE_DUR + 0.12),
+    });
+  },
+
+  update(ctx, sub) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const s = shotAt(sub.frameT);
+    cin.scene.background = new THREE.Color('#170A2A');
+    const S = W.set;
+    // the door: open on "Hi" (only in shot A)
+    S.update(t, { door: s === 'A', open: easeInOutCubic(seg(t, T.hi - DOOR_LEAD, T.hi - DOOR_LEAD + DOOR_DUR)) });
+    S.mink.update(t, minkPose(t, sub.frameT, s));
+    // the shelf tag: drops onto the ear on "trained", swings; stays through shot C
+    const tagOn = s === 'B';
+    const drop = easeOutExpo(seg(t, T.trained - TAG_LEAD, T.trained - TAG_LEAD + 0.32));
+    W.tag.pose({
+      pos: TAG_AT.pos.clone().add(V(0, 4.5 * (1 - drop), 0)),
+      scale: TAG_AT.scale,
+      yaw: TAG_AT.yaw,
+      swing: swing(t, T.trained - TAG_LEAD + 0.3, { amp: 0.55, freq: 1.2, damp: 0.16 }),
+      glow: hit(t, T.trained - TAG_LEAD + 0.3, 0.3),
+      visible: tagOn && t > T.trained - TAG_LEAD - 0.05,
+    });
+    // inside the case: WANTS: ????
+    W.inTag.pose({ pos: IN_TAG.pos, scale: IN_TAG.scale, yaw: IN_TAG.yaw, swing: 0.08 * Math.sin(t * 2.1), visible: s === 'D' && t > T.out });
+    // the report card: swings down over the chat before "But"
+    const cd = seg(t, T.but - CARD_LEAD, T.but - CARD_LEAD + 0.4);
+    const settle = t > T.but - CARD_LEAD + 0.4 ? 0.08 * Math.exp(-(t - (T.but - CARD_LEAD + 0.4)) * 4) * Math.sin((t - (T.but - CARD_LEAD + 0.4)) * 14) : 0;
+    W.card.leaf.rotation.x = -1.75 * (1 - easeOutExpo(cd)) + settle;
+    W.card.group.visible = s === 'D' && t > T.but - CARD_LEAD - 0.05;
+    // the checklist: KNOW on "know", CARE crossed on "don't"
+    W.kc.group.visible = s === 'E';
+    W.kc.pose({ t, know: strokeP(t, T.know, KC.tickDur), care: strokeP(t, T.dont, KC.crossDur), pen: 1, glow: hit(t, T.know + KC.tickDur, 0.25) + hit(t, T.dont + KC.crossDur, 0.25) });
+    // camera
+    const c = camAt(ctx, s, t);
+    cin.shot(c.p, c.t, { fov: c.fov, aperture: c.ap, focus: c.focus });
+    // grade
+    const G = cin.grade;
+    Object.assign(G, GRADE);
+    if (s === 'D' && t > T.out) {
+      G.vignette = 0.55;
+      G.exposure = 0.98;
+      G.bloom = 0.42;
+    }
+    // the glitch frame: a touch of the renderer's glitch too
+    if (s === 'E' && sub.frameT >= T.care && sub.frameT < T.care + GLITCH_FRAMES / 30) G.glitch = 0.35;
+  },
+
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const s = shotAt(t);
+    slate(c, SHARED.slate);
+    const k = P ? 1.25 : 1;
+    if (s === 'A') {
+      // the IMAGINARY chip on "Imagine", tracking Mink's face
+      const a = smooth(seg(t, T.imagine - CHIP_LEAD, T.imagine - CHIP_LEAD + 0.25));
+      const f = cin.project(W.set.mink.anchor('face'));
+      const x = P ? 64 : cin.W * 0.66;
+      const y = P ? cin.H * 0.2 : cin.H * 0.22;
+      chip(c, cin.W, cin.H, x, y, V3.chip.title, V3.chip.lines, a, { k, to: { x: f.x, y: f.y, r: 34 * k } });
+    }
+    if (s === 'C') {
+      // the reward, called out where the star lands
+      const a = smooth(seg(t, T.rewarded + STAR_FLY + 0.05, T.rewarded + STAR_FLY + 0.3));
+      const st = cin.project(W.set.mink.anchor('star'));
+      chip(c, cin.W, cin.H, P ? 64 : st.x - 520, P ? cin.H * 0.2 : cin.H * 0.12, V3.reward.tag, [V3.reward.sub], a, { k, to: { x: st.x, y: st.y, r: 30 * k } });
+    }
+    if (s === 'D' && t > T.out - 0.05) {
+      // the X-RAY lens ring (it hides the cut's hard edge) and its label
+      const L = xrayLens(t);
+      if (L.r > 0.005 && L.rD < Math.hypot(cin.W, cin.H)) {
+        c.save();
+        c.strokeStyle = 'rgba(255,246,238,0.95)';
+        c.lineWidth = 7 * k;
+        c.shadowColor = 'rgba(40,0,40,0.5)';
+        c.shadowBlur = 14;
+        c.beginPath();
+        c.arc(L.x, L.y, L.rD, 0, Math.PI * 2);
+        c.stroke();
+        c.lineWidth = 2;
+        c.strokeStyle = 'rgba(255,143,196,0.9)';
+        c.beginPath();
+        c.arc(L.x, L.y, L.rD + 9 * k, 0, Math.PI * 2);
+        c.stroke();
+        c.shadowBlur = 0;
+        c.font = `800 ${Math.round(22 * k)}px "Martian Mono"`;
+        c.fillStyle = '#FFF6EE';
+        c.textAlign = 'center';
+        c.fillText(V3.inside.lens, L.x, Math.max(64 + 22 * k, L.y - L.rD - 18 * k));
+        c.restore();
+      }
+      const a = smooth(seg(t, T.sight + 0.15, T.sight + 0.45));
+      const w = cin.project(W.set.mink.anchor('want'));
+      chip(c, cin.W, cin.H, P ? 64 : cin.W * 0.64, P ? cin.H * 0.64 : cin.H * 0.6, V3.inside.callout, [V3.inside.sub], a, { k, style: BLUE, to: { x: w.x, y: w.y, r: 150 * k } });
+    }
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const P = ctx.cin.portrait;
+    // Mink is the machine voice: blue Martian Mono, low over the desk;
+    // shot E keeps it left of the checklist (the card sits low right)
+    if (T && shotAt(t) === 'E' && !P) return { theme: 'blue', place: 'low', x: 0.34, width: 0.5 };
+    return { theme: 'blue', place: P ? 0.86 : 'low', width: P ? 0.88 : 0.74 };
   },
 };
 export default section;
+void CANDY;

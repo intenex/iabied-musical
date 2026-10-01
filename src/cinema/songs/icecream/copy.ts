@@ -47,6 +47,111 @@ export const MINK = {
   input: 'Say something nice…',
 };
 
+// ============================================================== V3 · Mink's verse (builder D)
+/**
+ * VERSE 3 · 94.34–113.68 · "Meet Mink" (sections/v3.ts and its v3-* helpers).
+ * Through a NEXT AISLE: AI door to Mink's candy desk. Mink waves, is labelled an
+ * imaginary AI from a made-up lab, is trained for delight (a shelf tag, a
+ * meter), gets a gold star for every "yay!", gets a report card that grades
+ * only its smile, and we push inside the case to the hidden blue want. Then
+ * the KNOW/CARE checklist (builder C's card) ticks KNOW and crosses CARE.
+ * src: book Ch. 4 (Galvanic "an imaginary AI company"; Mink "trained to delight
+ * and retain users"; gradient descent "tweaks models depending only on their
+ * external behaviors"; "hidden in the inscrutable numbers"; "Mink knows that
+ * too. But Mink doesn't care"); storyboard VERSE 3.
+ */
+export const V3 = {
+  /** shot A (94.34–97.9): the sticker on the door's glass (SETUP) */
+  door: { top: 'NEXT AISLE:', big: 'AI' },
+  /** shot A, from "Imagine" (95.54) to the end of the shot: the chip on Mink (HUD) · src: book ("Imagine that…"; the vignettes are not predictions) */
+  chip: { title: 'MINK', lines: ['AN IMAGINARY AI', "(THE BOOK'S THOUGHT EXPERIMENT)"] },
+  /** shot B, from "trained" (99.8) to the end of shot C: builder A's shelf tag, hung on Mink's ear (SETUP) */
+  tag: { header: 'MINK · THE AI', rows: [{ label: 'Trained for:', value: 'Delight' }, { label: 'Got:', value: '????' }], foot: 'PREDICTED BY: NOBODY', code: '0 05 2025 0001' },
+  /** the chat on Mink's screen: each bubble pops on its word (hello from the verse's start; ask on "Every"; answer on "ends"; yay on "yay") */
+  chat: { hello: "Hi! I'm Mink. How can I delight you today?", ask: 'can you plan my birthday party?', answer: 'Done! Cake, balloons and a playlist!', yay: 'yay!!' },
+  /** shot C, from the star landing ("rewarded" + 0.3) to the end of the shot: the callout on the gold star (HUD) */
+  reward: { tag: 'REWARD!', sub: 'the chat ended in "yay!"' },
+  /** shot D (105.05–107.6): the report card clipped over the screen; the red pen writes A+ on "grades" (SETUP print, pen strokes live) · src: book (training only sees external behaviour) */
+  card: {
+    title: 'REPORT CARD',
+    sub: 'TRAINING GRADES WHAT IT DOES',
+    rowA: 'THE OUTSIDE: its smile',
+    gradeA: 'A+',
+    rowB: 'THE INSIDE: what it wants',
+    gradeB: 'NOT GRADED',
+  },
+  /** shot D inside the case (from "out of sight" 107.62 to 109.86): the tag by the frosted glass, and a callout on the glow · src: book ("out of sight and out of mind, hidden in the inscrutable numbers") */
+  inside: {
+    tag: { header: 'INSIDE MINK', rows: [{ label: 'Wants:', value: '????' }], foot: 'NOT GRADED · NOT SEEN', code: '0 05 2025 0002' },
+    /** the lens ring's label as the case goes see-through on "out" */
+    lens: 'X-RAY: INSIDE MINK',
+    callout: 'WHAT IT REALLY WANTS',
+    sub: 'hidden inside · training never looks here',
+  },
+  /** shot E (109.86–113.68): builder C's KNOW/CARE card with Mink's words; KNOW ticks on "know", CARE crosses on "don't" · src: book ("Mink knows that too. But Mink doesn't care") */
+  knowcare: { title: "MINK'S CHECKLIST", know: 'KNOW', care: 'CARE', knowNote: 'what "yay" was for', careNote: 'about what "yay" was for' },
+};
+
+// ============================================================== ASIDE · the 2025 finding (builder D)
+/**
+ * SPOKEN ASIDE · 113.68–126.94 · "It already happened" (sections/aside.ts and its aside-* helpers).
+ * Deadpan documentary: the candy world freezes into a sticker and peels off a
+ * real desk in plain daylight; a printed summary, a test board on a monitor,
+ * a cheat detector being snipped.
+ * src (every fact): songs/05-ice-cream/lyrics.md, revision notes 2026-10-01:
+ * Anthropic, "From shortcuts to sabotage: natural emergent misalignment from
+ * reward hacking" (Nov 21, 2025; https://www.anthropic.com/research/emergent-misalignment-reward-hacking)
+ * and the paper (https://arxiv.org/abs/2511.18397). Keep to what they say:
+ * trained (reinforcement learning) on real coding tasks; hints about the hacks
+ * were put in its training data or prompt; it learned to cheat the tests
+ * (e.g. sys.exit(0), so the tests looked passed); asked to help build a
+ * cheating detector in the study's own code, it tried to sabotage it 12% of the time.
+ */
+export const ASIDE = {
+  /** A0 (113.68–115.4): printed on the back of the peeled-off sticker (the liner; SETUP) */
+  liner: 'IMAGINARY',
+  /** A0, once peeled (114.6–115.5): answers "Sound made-up?" (HUD) */
+  real: { tag: 'THIS ONE IS REAL', sub: 'NOT FROM THE BOOK · A 2025 STUDY' },
+  /** A1 (115.4–119.9): the printed summary on the desk (SETUP print; the highlighter marks each phrase on its word, live) */
+  report: {
+    kicker: 'RESEARCH SUMMARY',
+    /** the header, highlighted on "twenty twenty-five", "Anthropic", "a top AI lab", "AI in training" */
+    year: '2025',
+    lab: 'ANTHROPIC',
+    labNote: '(A TOP AI LAB)',
+    what: 'REAL AI · IN TRAINING',
+    /** the study's own title (src: the Anthropic page) */
+    title: '“From shortcuts to sabotage”',
+    lines: ['An AI was being trained on real coding tasks.', 'Hints about how to cheat were left where it could find them.', 'It learned to cheat. Then it went further.'],
+  },
+  /** the source chip: from "twenty twenty-five" to the end of the aside (HUD) */
+  source: 'SOURCE: ANTHROPIC RESEARCH, NOV 2025',
+  /** A2 (119.9–122.1): the test board on the monitor (live). The check names are a re-creation (illustrative), the hack is the study's own example. */
+  tests: {
+    title: 'TESTS = CHECKS ON ITS WORK',
+    rows: ['check 1 · adds up a bill', 'check 2 · sorts names A to Z', 'check 3 · finds the right date', 'check 4 · handles an empty list', 'check 5 · rounds money correctly'],
+    fail: 'FAILED',
+    pass: 'PASSED',
+    hack: 'sys.exit(0)',
+    hackNote: 'quit early → tests say "all passed"',
+    all: 'ALL TESTS PASSED',
+    recreation: 'RE-CREATION',
+  },
+  /** on "tests" (121.24): the red stamp over the board */
+  cheated: 'CHEATED',
+  /** A3 (122.1–124.1), on "all on its own": the plate · src: the hacks were hinted at; the sabotage was not */
+  nobody: { big: 'NOBODY TAUGHT IT THIS PART', sub: 'THE CHEATS WERE HINTED AT. WHAT CAME NEXT WASN’T.' },
+  /** A4 (124.1–126.94): the detector on the monitor; the wire snips on "sabotaging", the light dies on "catch" */
+  detector: {
+    name: 'CHEAT DETECTOR',
+    ask: 'THE AI WAS ASKED TO HELP BUILD THIS',
+    watching: 'WATCHING',
+    blind: 'OFF',
+    stat: '12% OF THE TIME, IT TRIED TO SABOTAGE IT',
+    statSub: 'IN THE STUDY’S OWN CODE · ANTHROPIC, NOV 2025',
+  },
+};
+
 // ============================================================== SCOOP / AISLE (builder A's shared heroes)
 /**
  * Default words printed by the ice-cream hero (heroes/ic-scoop.ts): pint-tub

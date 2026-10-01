@@ -44,6 +44,11 @@ import { MINK } from '../songs/icecream/copy.ts';
  *       star     the reward star: 0 hidden, 0..1 flying in, 1 stuck on the glass
  *       xray     the shell goes clear so the inside reads (default 0)
  *       face     0 the avatar faces the viewer; ±1 turned toward the chat (+) / away (−)
+ *       inside   0..1 the shell's inner walls show (for a camera inside the case)
+ *       glint    0..1 a shine sweeping across the GALVANIC badge (0/1 = off)
+ *       cut      {x, y, r} an x-ray hole through the case (render-target pixels,
+ *                from the bottom-left): the shell isn't drawn inside the circle,
+ *                so the inside reads sharp; pair it with inside: 1 (the far walls)
  *
  *   mink.drawScreen(state)      per FRAME, from your section's prepare(t)
  *     ScreenState: { t, msgs: ChatMsg[], meter?, score?, plusAt?, stars?,
@@ -104,6 +109,9 @@ export interface MinkPose {
   star?: number;
   xray?: number;
   face?: number;
+  inside?: number;
+  glint?: number;
+  cut?: { x: number; y: number; r: number };
 }
 
 export interface ChatMsg {
@@ -112,6 +120,8 @@ export interface ChatMsg {
   /** when it appears (seconds) */
   at: number;
   tone?: 'normal' | 'angry';
+  /** a big, bouncy bubble (the "yay!!") */
+  big?: boolean;
 }
 
 export interface ScreenState {
@@ -450,33 +460,27 @@ function headSDF() {
 function headGeometry() {
   return cached('head', () => {
     const g = meshSculpt(headSDF(), 0.0032, 1, { aoScale: 0.01 }).geometry;
-    // split into the face (front), the pocket walls and the shell
+    // per-vertex regions (smooth, so the materials blend without stair-step seams):
+    // x = the face (front plate), y = the screen pocket's walls; the rest is the candy shell
     const pos = g.getAttribute('position') as THREE.BufferAttribute;
     const nrm = g.getAttribute('normal') as THREE.BufferAttribute;
-    const idx = g.getIndex()!;
-    const face: number[] = [];
-    const wall: number[] = [];
-    const shell: number[] = [];
     const S = MK.screen;
-    for (let i = 0; i < idx.count; i += 3) {
-      const a = idx.getX(i);
-      const b = idx.getX(i + 1);
-      const cc = idx.getX(i + 2);
-      const z = (pos.getZ(a) + pos.getZ(b) + pos.getZ(cc)) / 3;
-      const x = (pos.getX(a) + pos.getX(b) + pos.getX(cc)) / 3;
-      const y = (pos.getY(a) + pos.getY(b) + pos.getY(cc)) / 3;
-      const nz = (nrm.getZ(a) + nrm.getZ(b) + nrm.getZ(cc)) / 3;
-      const inPocket = Math.abs(x) < S.w / 2 + 0.004 && Math.abs(y - S.y) < S.h / 2 + 0.004 && z > S.z - 0.004;
-      const onFront = z > MK.head.front - 0.012 && nz > 0.55;
-      (inPocket && z < MK.head.front - 0.006 ? wall : inPocket || onFront ? face : shell).push(a, b, cc);
+    const F = MK.head.front;
+    const ss = (a: number, b: number, x: number) => smooth((x - a) / (b - a));
+    const reg = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      const z = pos.getZ(i);
+      const nz = nrm.getZ(i);
+      const inXY = ss(0.008, -0.002, Math.max(Math.abs(x) - S.w / 2, Math.abs(y - S.y) - S.h / 2));
+      const wall = inXY * ss(0.8, 0.45, nz) * ss(F - 0.001, F - 0.01, z);
+      const face = (1 - wall) * ss(0.5, 0.82, nz) * ss(F - 0.03, F - 0.01, z);
+      reg[i * 2] = face;
+      reg[i * 2 + 1] = wall;
     }
-    const out = g.clone();
-    out.setIndex([...face, ...wall, ...shell]);
-    out.clearGroups();
-    out.addGroup(0, face.length, 0);
-    out.addGroup(face.length, wall.length, 1);
-    out.addGroup(face.length + wall.length, shell.length, 2);
-    return out;
+    g.setAttribute('aReg', new THREE.BufferAttribute(reg, 2));
+    return g;
   });
 }
 
@@ -536,7 +540,7 @@ function mouthOutline(w: number, c: number, thick: number, n: number): [number, 
     const x = -w + (2 * w * i) / n;
     const u = x / w;
     const top = c * u * u - c * 0.35;
-    pts.push([x, top - thick * Math.pow(1 - u * u, 0.8)]);
+    pts.push([x, top - thick * Math.pow(Math.max(0, 1 - u * u), 0.8)]);
   }
   return pts;
 }
@@ -544,8 +548,8 @@ function mouthGeometry() {
   return cached('mouth', () => {
     const N = 24;
     const shapes = {
-      base: mouthOutline(0.075, 0.03, 0.022, N),
-      open: mouthOutline(0.078, 0.028, 0.085, N),
+      base: mouthOutline(0.095, 0.036, 0.03, N),
+      open: mouthOutline(0.092, 0.032, 0.1, N),
       grin: mouthOutline(0.16, 0.05, 0.075, N),
     };
     const build = (pts: [number, number][]) => {
@@ -602,8 +606,8 @@ function teethGeometry() {
       return new Float32Array(arr);
     };
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(strip(0.075, 0.03, 0.0), 3));
-    g.morphAttributes.position = [new THREE.BufferAttribute(strip(0.078, 0.028, 0.0), 3), new THREE.BufferAttribute(strip(0.16, 0.05, 0.03), 3)];
+    g.setAttribute('position', new THREE.BufferAttribute(strip(0.095, 0.036, 0.0), 3));
+    g.morphAttributes.position = [new THREE.BufferAttribute(strip(0.092, 0.032, 0.0), 3), new THREE.BufferAttribute(strip(0.16, 0.05, 0.03), 3)];
     const idx: number[] = [];
     for (let i = 0; i < N; i++) {
       const a = i * 2;
@@ -616,6 +620,13 @@ function teethGeometry() {
 }
 
 // ---------------------------------------------------------------- the frosted chamber (the hidden want)
+/**
+ * Frosted glass with something glowing inside it. Each fragment marches its
+ * view ray through the box (object space) and gathers a soft glow from an
+ * unreadable 3D shape in the middle, so the blue reads from any side; the
+ * frost grain, a fresnel edge and the breathing come on top. Opaque, so it
+ * also shows through the candy shell's transmission.
+ */
 function wantMaterial() {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -624,6 +635,7 @@ function wantMaterial() {
       uCol: { value: lin(IC.cherenkov) },
       uFrost: { value: lin('#D9DEF0') },
       uHalf: { value: new THREE.Vector3(0.075, 0.06, 0.045) },
+      uCamObj: { value: new THREE.Vector3(0, 0, 1) },
     },
     vertexShader: /* glsl */ `
       varying vec3 vP; varying vec3 vN; varying vec3 vV;
@@ -635,30 +647,37 @@ function wantMaterial() {
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uGlow, uTime; uniform vec3 uCol, uFrost, uHalf;
+      uniform float uGlow, uTime; uniform vec3 uCol, uFrost, uHalf, uCamObj;
       varying vec3 vP; varying vec3 vN; varying vec3 vV;
-      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-      float sdBlob(vec2 p){
-        // an unreadable shape: a round scoop over a soft point, seen through frost
-        float a = length(p - vec2(0.0, 0.012)) - 0.026;
-        vec2 q = p - vec2(0.0, -0.02);
-        float b = max(abs(q.x) * 1.4 + q.y * 0.55 - 0.012, -q.y - 0.03);
+      float h31(vec3 p){ return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+      float sdShape(vec3 p){
+        // an unreadable shape: a round scoop over a soft point
+        p.y += 0.004;
+        float a = length(p - vec3(0.0, 0.014, 0.0)) - 0.027;
+        vec3 q = p - vec3(0.0, -0.016, 0.0);
+        float b = max(length(q.xz) * 1.5 + q.y * 0.5 - 0.012, -q.y - 0.03);
         return min(a, b);
       }
       void main(){
-        // look through the frost at the plane z = 0 (the chamber's middle)
-        vec3 V = normalize(vV);
-        vec2 p = vP.xy;
-        float d = sdBlob(p + vec2(sin(uTime*0.7)*0.002, cos(uTime*0.5)*0.002));
-        float blur = 0.022;
-        float core = exp(-max(d, 0.0) / blur);
-        float halo = exp(-max(d, 0.0) / (blur * 3.0));
-        float n = h21(floor(vP.xy * 2600.0) + floor(vP.z * 2600.0));
-        float fres = pow(1.0 - abs(dot(normalize(vN), V)), 3.0);
+        vec3 rd = normalize(vP - uCamObj);
+        vec3 wob = vec3(sin(uTime * 0.7), cos(uTime * 0.5), 0.0) * 0.002;
+        float acc = 0.0;
+        float dt = 0.008;
+        for (int i = 0; i < 22; i++){
+          vec3 p = vP + rd * (float(i) * dt + 0.002);
+          if (any(greaterThan(abs(p), uHalf + 0.002))) break;
+          float d = max(sdShape(p + wob), 0.0);
+          acc += (exp(-d / 0.007) * 2.2 + exp(-d / 0.022) * 0.25) * dt;
+        }
+        acc *= 11.0;
+        float n = h31(floor(vP * 2600.0));
+        float fres = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0);
         float breathe = 0.85 + 0.15 * sin(uTime * 1.7);
-        vec3 col = uFrost * (0.05 + 0.06 * n) + uFrost * fres * 0.25;
-        col += uCol * (core * 1.8 + halo * 0.55) * uGlow * breathe;
-        col += vec3(0.7, 0.85, 1.0) * fres * uGlow * 0.4;
+        vec3 col = uFrost * (0.08 + 0.1 * n) + uFrost * fres * 0.3;
+        vec3 deep = vec3(0.12, 0.3, 1.0);
+        float g = acc * uGlow * breathe;
+        col += mix(deep, vec3(0.55, 0.72, 1.0), smoothstep(0.8, 2.6, g)) * (g / (1.0 + 0.35 * g));
+        col += vec3(0.75, 0.88, 1.0) * fres * (0.12 + uGlow * 0.3);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
@@ -694,6 +713,9 @@ export class Mink {
   private sparkle: THREE.Points;
   private fan: THREE.Group;
   private lastKey = '';
+  private innerShell: THREE.Mesh;
+  private glintMat!: THREE.ShaderMaterial;
+  private caseU!: { uFace: { value: THREE.Color }; uWall: { value: THREE.Color }; uRough: { value: THREE.Vector3 }; uTrans: { value: THREE.Vector3 }; uCut: { value: THREE.Vector3 } };
 
   constructor(readonly o: { env: THREE.Texture; stickers?: number; shadows?: boolean }) {
     const env = o.env;
@@ -704,14 +726,14 @@ export class Mink {
 
     // ---- materials
     this.shellMat = new THREE.MeshPhysicalMaterial({
-      color: lin('#FFC2DE'),
-      roughness: 0.1,
+      color: lin('#FFB0D4'),
+      roughness: 0.16,
       metalness: 0,
-      transmission: 0.94,
-      thickness: 0.04,
+      transmission: 0.82,
+      thickness: 0.035,
       ior: 1.48,
-      attenuationColor: lin(IC.pinkDeep),
-      attenuationDistance: 0.16,
+      attenuationColor: lin('#FF7DB8'),
+      attenuationDistance: 0.3,
       clearcoat: 1,
       clearcoatRoughness: 0.04,
       specularIntensity: 1,
@@ -750,9 +772,45 @@ export class Mink {
     const chrome = new THREE.MeshStandardMaterial({ color: lin('#F3F5FA'), metalness: 1, roughness: 0.1, envMap: env, envMapIntensity: 1.25 });
 
     // ---- head shell (face + shell materials)
-    const head = new THREE.Mesh(headGeometry(), [this.faceMat, wallMat, this.shellMat]);
+    this.caseU = {
+      uFace: { value: lin('#FFF4EC') },
+      uWall: { value: lin('#4A2346') },
+      uRough: { value: new THREE.Vector3(0.16, 0.4, 0.3) },
+      uTrans: { value: new THREE.Vector3(1.0, 0.55, 0.0) },
+      uCut: { value: new THREE.Vector3(0, 0, 0) },
+    };
+    const U = this.caseU;
+    this.shellMat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 aReg; varying vec2 vReg;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReg = aReg;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uFace, uWall, uRough, uTrans, uCut; varying vec2 vReg;')
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (uCut.z > 0.0 && length(gl_FragCoord.xy - uCut.xy) < uCut.z) discard;')
+        .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = mix(mix(diffuseColor.rgb, uFace, vReg.x), uWall, vReg.y);')
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(mix(uRough.x, uRough.y, vReg.x), uRough.z, vReg.y);')
+        .replace('#include <transmission_fragment>', THREE.ShaderChunk.transmission_fragment.replace('material.transmission = transmission;', 'material.transmission = transmission * mix(mix(uTrans.x, uTrans.y, vReg.x), uTrans.z, vReg.y);'));
+    };
+    void wallMat;
+    const head = new THREE.Mesh(headGeometry(), this.shellMat);
     head.castShadow = !!o.shadows;
     this.head.add(head);
+    // the shell seen from inside (pose.inside): candy-pink walls with the world glowing through
+    this.innerShell = new THREE.Mesh(
+      headGeometry(),
+      new THREE.MeshPhysicalMaterial({ color: lin('#FFB8D8'), roughness: 0.3, clearcoat: 0.6, transparent: true, opacity: 0.9, side: THREE.BackSide, depthWrite: false, envMap: env, envMapIntensity: 0.6, emissive: lin('#FF7FB6'), emissiveIntensity: 0.18 }),
+    );
+    this.innerShell.visible = false;
+    (this.innerShell.material as THREE.Material).onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 aReg; varying vec2 vReg;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvReg = aReg;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vReg;')
+        .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nif (vReg.x + vReg.y > 0.5) discard;');
+    };
+    this.head.add(this.innerShell);
 
     // ---- foot
     const foot = new THREE.Mesh(footGeometry(), mintJelly);
@@ -785,6 +843,10 @@ export class Mink {
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(S.w, S.h), this.screenMat);
     scr.position.set(0, S.y, S.z);
     this.head.add(scr);
+    // the screen module's back (seen from inside the case)
+    const back = new THREE.Mesh(new RoundedBoxGeometry(S.w + 0.004, S.h + 0.004, 0.014, 2, 0.004), new THREE.MeshPhysicalMaterial({ color: lin('#3A1C3A'), roughness: 0.45, clearcoat: 0.5, envMap: env, envMapIntensity: 0.4 }));
+    back.position.set(0, S.y, S.z - 0.0085);
+    this.head.add(back);
     // glass: a gentle CRT bulge, only its reflections (additive) and a faint sheen
     const gg = new THREE.PlaneGeometry(S.w, S.h, 32, 24);
     const gp = gg.getAttribute('position') as THREE.BufferAttribute;
@@ -833,6 +895,29 @@ export class Mink {
       const badge = new THREE.Mesh(bg, [new THREE.MeshPhysicalMaterial({ map: faceTex, roughness: 0.25, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.05, envMap: env, envMapIntensity: 0.8 }), chrome]);
       badge.position.set(0, B.y, MK.head.front - 0.0005);
       this.head.add(badge);
+      // the glint: a bright diagonal band that sweeps across the badge (pose.glint)
+      this.glintMat = new THREE.ShaderMaterial({
+        uniforms: { uX: { value: -1 }, uAmt: { value: 0 } },
+        vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: /* glsl */ `uniform float uX, uAmt; varying vec2 vUv;
+          void main(){
+            vec2 p = (vUv - 0.5) * vec2(${(MK.badge.w / MK.badge.h).toFixed(3)}, 1.0);
+            float r = ${(0.5).toFixed(2)};
+            vec2 q = abs(p) - vec2(${(MK.badge.w / MK.badge.h / 2 - 0.5).toFixed(3)}, 0.0);
+            float pill = length(max(q, 0.0)) - r;
+            float inside = smoothstep(0.02, -0.02, pill);
+            float d = (p.x + p.y * 0.6) - uX * ${(MK.badge.w / MK.badge.h / 2 + 1).toFixed(3)};
+            float band = exp(-d * d / 0.012) + 0.35 * exp(-(d + 0.35) * (d + 0.35) / 0.004);
+            gl_FragColor = vec4(vec3(1.0, 0.97, 1.0) * band * inside * uAmt * 1.6, 0.0);
+          }`,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      const glint = new THREE.Mesh(new THREE.PlaneGeometry(B.w, B.h), this.glintMat);
+      glint.position.set(0, B.y, MK.head.front + 0.0042);
+      glint.renderOrder = 3;
+      this.head.add(glint);
     }
 
     // ---- gold-star stickers on the bezel (past rewards)
@@ -892,7 +977,19 @@ export class Mink {
     this.wantMat = wantMaterial();
     const chamber = new THREE.Mesh(new RoundedBoxGeometry(0.15, 0.12, 0.09, 4, 0.022), this.wantMat);
     chamber.position.set(0, MK.want.y, MK.want.z);
+    const camObj = new THREE.Vector3();
+    chamber.onBeforeRender = (_r, _s, cam) => {
+      camObj.setFromMatrixPosition(cam.matrixWorld);
+      chamber.worldToLocal(camObj);
+      this.wantMat.uniforms.uCamObj.value.copy(camObj);
+    };
     this.head.add(chamber);
+    // a chrome base and cap: the chamber is a sealed canister
+    for (const dy of [-0.066]) {
+      const plate = new THREE.Mesh(new RoundedBoxGeometry(0.162, 0.008, 0.1, 3, 0.003), chrome);
+      plate.position.set(0, MK.want.y + dy, MK.want.z);
+      this.head.add(plate);
+    }
     const capMat = new THREE.MeshPhysicalMaterial({ color: lin('#F6E8FF'), roughness: 0.35, clearcoat: 0.6, envMap: env, envMapIntensity: 0.6 });
     const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.003, 0.085), new THREE.MeshPhysicalMaterial({ map: canvasTex(pcbCanvas()), roughness: 0.5, clearcoat: 0.4, envMap: env, envMapIntensity: 0.5 }));
     pcb.position.set(0, -0.138, -0.015);
@@ -1067,14 +1164,14 @@ export class Mink {
     av.scale.set(k * (1 - breath * 0.5), k * (1 + breath + hop * 0.05), k * 0.8);
     av.rotation.set(-gy * 0.12, gx * 0.35 + (p.face ?? 0) * 0.45, -gx * 0.06 - wave * 0.07 + Math.sin(t * 2.8 * Math.PI * 2) * wave * 0.025);
     // eyes
-    const eyeY = Math.max(0.06, (1 - blink) * (1 - happy));
+    const eyeY = Math.max(0.06, (1 - blink) * (1 - smooth(happy / 0.35)));
     this.eyes.forEach((e) => {
       e.scale.set(1 + grin * 0.08, eyeY * (1 - grin * 0.12), 1);
       e.visible = eyeY > 0.07;
     });
     this.happyEyes.forEach((a) => {
-      a.visible = happy > 0.3;
-      a.scale.setScalar(Math.max(0.001, smooth((happy - 0.3) / 0.5)));
+      a.visible = happy > 0.2;
+      a.scale.setScalar(Math.max(0.001, smooth((happy - 0.2) / 0.3)));
     });
     this.eyeMat.emissiveIntensity = glitch * 4.0;
     this.eyeMat.color.copy(glitch > 0.5 ? lin('#0A1A4A') : lin('#16101E'));
@@ -1100,11 +1197,15 @@ export class Mink {
     this.bulbMat.emissiveIntensity = 1.4 + glitch * 2.5 + Math.sin(t * 4) * 0.2;
     // the case
     const xray = clamp01(p.xray ?? 0);
-    this.shellMat.roughness = 0.16 * (1 - xray) + 0.02 * xray;
-    this.shellMat.transmission = 0.9 + 0.1 * xray;
-    this.shellMat.attenuationDistance = 0.09 + xray * 0.5;
-    this.faceMat.transmission = 0.55 + 0.4 * xray;
-    this.faceMat.roughness = 0.42 * (1 - xray) + 0.1 * xray;
+    this.caseU.uRough.value.set(0.16 * (1 - xray) + 0.03 * xray, 0.4 * (1 - xray) + 0.12 * xray, 0.3);
+    this.caseU.uTrans.value.set(1, 0.55 + 0.4 * xray, 0);
+    this.shellMat.transmission = 0.82 + 0.16 * xray;
+    this.shellMat.attenuationDistance = 0.3 + xray * 0.6;
+    const cut = p.cut;
+    this.caseU.uCut.value.set(cut?.x ?? 0, cut?.y ?? 0, cut ? Math.max(0, cut.r) : 0);
+    const inside = clamp01(p.inside ?? 0);
+    this.innerShell.visible = inside > 0.001;
+    (this.innerShell.material as THREE.MeshStandardMaterial).opacity = 0.9 * inside;
     // the hidden want
     const w = p.want ?? 0.35;
     this.wantMat.uniforms.uGlow.value = w;
@@ -1114,6 +1215,10 @@ export class Mink {
     const scr = p.screen ?? 1;
     this.screenMat.color.setScalar(scr * 0.92);
     this.lights.rim.intensity = scr * 0.35;
+    // the badge glint
+    const gl = p.glint ?? 0;
+    this.glintMat.uniforms.uX.value = gl * 2 - 1;
+    this.glintMat.uniforms.uAmt.value = gl > 0 && gl < 1 ? Math.sin(gl * Math.PI) : 0;
     // the fan spins
     this.fan.rotation.x = t * 9;
     // the reward star: arcs in from above-front, spins, slaps onto the glass, a sparkle burst
@@ -1137,7 +1242,7 @@ export class Mink {
   /** where the reward star sticks (head space) */
   private starSpot() {
     const S = MK.screen;
-    return new THREE.Vector3(-0.03, S.y + S.h / 2 - 0.03, S.glassZ + 0.004);
+    return new THREE.Vector3(-0.036, S.y + 0.045, S.glassZ + 0.004);
   }
 
   /** redraw the chat window (call from prepare; skips if nothing changed) */
@@ -1145,7 +1250,7 @@ export class Mink {
     const shown = s.msgs.filter((m) => m.at <= s.t);
     const newest = shown.length ? shown[shown.length - 1].at : -1;
     const anim = Math.min(1, (s.t - newest) / 0.35);
-    const plus = s.plusAt !== undefined ? Math.min(1, Math.max(0, (s.t - s.plusAt) / 0.8)) : 1;
+    const plus = s.plusAt !== undefined && s.t >= s.plusAt ? Math.min(1, (s.t - s.plusAt) / 0.8) : 1;
     const key = [shown.length, anim.toFixed(2), (s.meter ?? 0).toFixed(3), s.score ?? 0, plus.toFixed(2), s.stars ?? 0, s.typing ? Math.floor(s.t * 6) : 0, (s.glitch ?? 0).toFixed(2), s.mood ?? 'day', s.overlay ? s.t.toFixed(3) : ''].join('|');
     if (key === this.lastKey) return;
     this.lastKey = key;
@@ -1323,12 +1428,14 @@ function drawChat(c: CanvasRenderingContext2D, s: ScreenState, shown: ChatMsg[],
   const top = my + 80;
   const bottom = H - UI.inputH - 30;
   c.font = `500 ${UI.bubbleFont}px "Inter Tight"`;
-  const lay: { m: ChatMsg; lines: string[]; h: number; w: number }[] = shown.map((msg) => {
+  const lay: { m: ChatMsg; lines: string[]; h: number; w: number; fs: number }[] = shown.map((msg) => {
+    const fs = msg.big ? UI.bubbleFont * 2 : UI.bubbleFont;
+    c.font = `${msg.big ? 800 : 500} ${fs}px "Inter Tight"`;
     const lines = wrap(c, msg.text, UI.bubbleW - 60);
-    const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 56;
-    return { m: msg, lines, h: lines.length * (UI.bubbleFont * 1.18) + 36, w };
+    const w = Math.max(...lines.map((l) => c.measureText(l).width)) + 56 + (msg.big ? 24 : 0);
+    return { m: msg, lines, h: lines.length * (fs * 1.18) + 36, w, fs };
   });
-  if (s.typing) lay.push({ m: { who: 'mink', text: '', at: s.t }, lines: [], h: 76, w: 140 });
+  if (s.typing) lay.push({ m: { who: 'mink', text: '', at: s.t }, lines: [], h: 76, w: 140, fs: UI.bubbleFont });
   const gap = 20;
   const lastH = lay.length ? lay[lay.length - 1].h + gap : 0;
   const easeA = 1 - Math.pow(1 - anim, 3);
@@ -1341,7 +1448,8 @@ function drawChat(c: CanvasRenderingContext2D, s: ScreenState, shown: ChatMsg[],
     const x = mine ? UI.chatX : W - UI.pad - L.w;
     const isNew = i === lay.length - 1 && !s.typing ? 1 : 0;
     const pop = isNew ? Math.min(1, anim * 1.4) : 1;
-    const sc = isNew ? 0.6 + 0.4 * (1 + 0.25 * Math.sin(pop * Math.PI) * (1 - pop)) * pop + (pop >= 1 ? 0 : 0) : 1;
+    const back = (x: number, k: number) => 1 + (k + 1) * Math.pow(x - 1, 3) + k * Math.pow(x - 1, 2);
+    const sc = isNew && pop < 1 ? 0.45 + 0.55 * back(pop, L.m.big ? 2.6 : 1.7) : 1;
     c.save();
     c.globalAlpha = Math.min(1, pop * 1.5) * (y < top ? clamp01((y - top + 60) / 60) : 1);
     const ox = mine ? x : x + L.w;
@@ -1369,9 +1477,9 @@ function drawChat(c: CanvasRenderingContext2D, s: ScreenState, shown: ChatMsg[],
     c.fill();
     if (L.lines.length) {
       c.fillStyle = angry ? '#FFFFFF' : night ? '#F2EAF7' : '#33102A';
-      c.font = `${angry ? 800 : 500} ${UI.bubbleFont}px "Inter Tight"`;
+      c.font = `${angry || L.m.big ? 800 : 500} ${L.fs}px "Inter Tight"`;
       c.textBaseline = 'alphabetic';
-      L.lines.forEach((ln, j) => c.fillText(ln, x + 28, y + 18 + UI.bubbleFont * 0.95 + j * UI.bubbleFont * 1.18));
+      L.lines.forEach((ln, j) => c.fillText(ln, x + 28 + (L.m.big ? 12 : 0), y + 18 + L.fs * 0.95 + j * L.fs * 1.18));
     } else {
       // typing dots
       for (let d = 0; d < 3; d++) {
