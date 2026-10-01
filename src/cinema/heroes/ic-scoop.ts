@@ -1,0 +1,960 @@
+import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+import { NOISE } from '../glsl/common.glsl.ts';
+import { loadFonts } from '../../motion/fonts.ts';
+import { IC } from '../songs/icecream/palette.ts';
+import { SCOOP } from '../songs/icecream/copy.ts';
+
+/**
+ * THE ICE CREAM (No. 05 "Ice Cream", builder A). Food-commercial scoops,
+ * waffle cones, towers that land and squash, pint tubs, a melted bowl, and
+ * the AI's scoop: glowing Cherenkov blue (the only blue ice cream in the film).
+ *
+ * Real meshes (they composite with everything and take every light): a
+ * displaced icosphere per scoop with the ridged, torn lip a scoop leaves, the
+ * curl seam and drag folds; a physical material with procedural flavour
+ * (mint chips, vanilla-bean specks, strawberry ribbons and fruit), creamy
+ * micro-bump, wet clearcoat, sheen, and a translucent rim (fake subsurface)
+ * that glows when lit from behind. Drips run down from the lip and catch light.
+ *
+ * Units: a scoop of radius 1 (scale the group; a real scoop is ~0.035 m).
+ * Every Scoop/Cone/Tower group has its origin at its SEAT (where it sits),
+ * +y up. ALWAYS pass `env: cin.envMap` (three r186 env override).
+ *
+ * ---------------------------------------------------------------- API
+ *   await scoopReady()                         fonts for tub labels (call in setup)
+ *   initAreaLights()                           once, before using THREE.RectAreaLight (soft boxes)
+ *   FLAVOURS / FLAVOUR_COLOR[f]                'strawberry' | 'mint' | 'vanilla' | 'chocolate' | 'ai'
+ *
+ *   new Scoop({ flavour, seed?, drips?: 0..6, env })
+ *     .group (origin = seat, the scoop's bottom centre), .height (seat → top, radius units)
+ *     .set({ pos?, scale?, rotY?, tilt?, squash?: 1 rest / <1 squashed, drip?: 0..1 run length,
+ *            melt?: 0..1 (gloss + sag), glow?: 0..1 (AI: the glow; others: a light kiss),
+ *            rimDir?: world dir to the back light (translucent rim), time?, visible? })
+ *   new Cone({ env, height?: 2.6, rim?: 0.86 })     waffle cone with real relief; .group origin = rim centre (top)
+ *   new Cherry({ env })   .set({ pos, scale, squash })
+ *   new Tower({ flavours: Flavour[], cone?: true, cherry?: true, seed?, drips?, env })
+ *     .pose(t, { lands: number[] (one landing time per scoop), cherryAt?, drop?: height they fall from,
+ *                fall?: fall duration, dripAfter?: s after landing before drips run, melt?, glow?: number[],
+ *                rimDir? }) → { kick }  (kick = landing impulse 0..1 for camera shake)
+ *     .seat(k)   local seat position of scoop k (k = scoops.length → the top)
+ *   new Tub({ flavour, label?, env })  a pint tub; .set({ pos, scale, rotY, lid?: 0..1 lifted })
+ *   new TubField({ count, env, labels? })  instanced tubs for shelves; .place(i, matrix, flavourIndex); .commit()
+ *   new MeltBowl({ flavour, env, bowl?: colour })  .set({ level?: 0..1, t, lump?: 0..1 })  the melted puddle in a bowl
+ *
+ * Default strings (tub labels) come from copy.ts › SCOOP.
+ */
+
+export type Flavour = 'strawberry' | 'mint' | 'vanilla' | 'chocolate' | 'ai';
+export const FLAVOURS: Flavour[] = ['strawberry', 'mint', 'vanilla', 'chocolate', 'ai'];
+const FID: Record<Flavour, number> = { strawberry: 0, mint: 1, vanilla: 2, chocolate: 3, ai: 4 };
+/** base albedo (sRGB) per flavour */
+export const FLAVOUR_COLOR: Record<Flavour, string> = {
+  strawberry: '#F7A3C3',
+  mint: '#B4EED6',
+  vanilla: '#F7E9C6',
+  chocolate: '#6A3E28',
+  ai: '#1A2C5E',
+};
+/** the colour light picks up inside the cream (the subsurface tint) */
+const SSS_COLOR: Record<Flavour, string> = {
+  strawberry: '#FF4F8E',
+  mint: '#3FE0A6',
+  vanilla: '#FFC46B',
+  chocolate: '#B5542A',
+  ai: IC.cherenkov,
+};
+
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const seg = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
+const hash = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const h3 = (x: number, y: number, z: number) => {
+  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+function vn3(x: number, y: number, z: number) {
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  const fx = x - ix, fy = y - iy, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), uz = fz * fz * (3 - 2 * fz);
+  const l = (a: number, b: number, t: number) => a + (b - a) * t;
+  return l(
+    l(l(h3(ix, iy, iz), h3(ix + 1, iy, iz), ux), l(h3(ix, iy + 1, iz), h3(ix + 1, iy + 1, iz), ux), uy),
+    l(l(h3(ix, iy, iz + 1), h3(ix + 1, iy, iz + 1), ux), l(h3(ix, iy + 1, iz + 1), h3(ix + 1, iy + 1, iz + 1), ux), uy),
+    uz,
+  );
+}
+const fbm = (x: number, y: number, z: number, o = 4) => {
+  let a = 0.5, s = 0;
+  for (let i = 0; i < o; i++) {
+    s += a * vn3(x, y, z);
+    x = x * 2.03 + 17.1;
+    y = y * 2.03 + 3.7;
+    z = z * 2.03 + 9.2;
+    a *= 0.5;
+  }
+  return s;
+};
+
+let readyP: Promise<void> | null = null;
+export function scoopReady() {
+  readyP ??= (async () => {
+    await loadFonts();
+    await Promise.all(['900 100px "Big Shoulders Display"', '500 40px "Martian Mono"', 'italic 500 60px "Fraunces"'].map((f) => document.fonts.load(f)));
+  })();
+  return readyP;
+}
+
+let areaInit = false;
+/** RectAreaLight support (LTC tables); idempotent */
+export function initAreaLights() {
+  if (areaInit) return;
+  RectAreaLightUniformsLib.init();
+  areaInit = true;
+}
+
+// ---------------------------------------------------------------- scoop geometry
+/** where the lip (the torn ring the scoop leaves) sits, as a unit-sphere y */
+const LIP_Y = -0.4;
+/** the seat: the scoop's flattened bottom, unit-sphere y */
+const SEAT_Y = -0.74;
+const SQUASH_Y = 0.93;
+
+const geoCache = new Map<number, THREE.BufferGeometry>();
+function scoopGeometry(seed: number) {
+  const hit = geoCache.get(seed);
+  if (hit) return hit;
+  let g: THREE.BufferGeometry = new THREE.IcosahedronGeometry(1, 72);
+  g.deleteAttribute('normal');
+  g.deleteAttribute('uv');
+  g = mergeVertices(g, 1e-5);
+  const p = g.getAttribute('position') as THREE.BufferAttribute;
+  const s = seed * 13.17;
+  // the curl seam: a tilted plane through the ball where the scooped sheet overlaps itself
+  const sa = hash(seed + 1) * Math.PI * 2;
+  const seamN = new THREE.Vector3(Math.cos(sa) * 0.8, 0.45, Math.sin(sa) * 0.8).normalize();
+  // drag folds run across one axis (the direction the scoop was pulled)
+  const fa = sa + 1.3;
+  const foldD = new THREE.Vector3(Math.cos(fa), 0.25, Math.sin(fa)).normalize();
+  const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    const x = v.x, y = v.y, z = v.z;
+    const th = Math.atan2(z, x);
+    let r = 1;
+    // broad lumpiness (no two scoops alike)
+    r += 0.045 * (fbm(x * 1.6 + s, y * 1.6, z * 1.6, 3) - 0.5);
+    // drag folds: soft ridges across the top, fading toward the lip
+    const fd = x * foldD.x + y * foldD.y + z * foldD.z;
+    const warp = 1.8 * fbm(x * 2.2 + s, y * 2.2 + 5, z * 2.2, 3);
+    const fold = Math.sin(fd * 15 + warp * 3.1);
+    const ridge = 1 - Math.abs(fold);
+    r += 0.016 * (ridge * ridge - 0.4) * seg(y, -0.25, 0.4);
+    // the curl seam: a step with a crease (one layer of cream lying over the next)
+    const sd = x * seamN.x + y * seamN.y + z * seamN.z;
+    const sm = seg(y, -0.35, -0.05) * (1 - seg(y, 0.85, 0.98));
+    r += sm * (0.022 * (1 / (1 + Math.exp(-sd / 0.018))) - 0.02 * Math.exp(-((sd + 0.01) * (sd + 0.01)) / 0.0005));
+    // the lip: a ragged, torn ring bulging out just below the equator
+    const ly = (y - LIP_Y) / 0.1;
+    const lipBand = Math.exp(-ly * ly);
+    const jag = fbm(Math.cos(th) * 3.1 + s, Math.sin(th) * 3.1, y * 6, 3);
+    const teeth = Math.pow(Math.abs(Math.sin(th * 9 + jag * 6)), 0.6);
+    r += lipBand * (0.06 + 0.035 * jag + 0.03 * teeth * (0.5 + jag));
+    // torn shreds under the lip
+    const under = Math.exp(-(((y - LIP_Y + 0.12) / 0.07) ** 2));
+    r += under * 0.03 * (fbm(Math.cos(th) * 9 + s, Math.sin(th) * 9, y * 14, 2) - 0.45);
+    // below the lip the ball tucks into the cone
+    r *= 1 - 0.28 * seg(y, LIP_Y - 0.08, SEAT_Y);
+    // fine cream grain
+    r += 0.006 * (fbm(x * 9 + s, y * 9, z * 9, 2) - 0.5);
+    let px = x * r, py = y * r * SQUASH_Y, pz = z * r;
+    // the seat: flatten the bottom where it sits
+    const seatY = SEAT_Y * SQUASH_Y;
+    if (py < seatY) {
+      const k = seatY - py;
+      py = seatY - k * 0.08;
+      px *= 1 - 0.25 * Math.min(1, k * 2);
+      pz *= 1 - 0.25 * Math.min(1, k * 2);
+    }
+    p.setXYZ(i, px, py - seatY, pz);
+  }
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  geoCache.set(seed, g);
+  return g;
+}
+/** seat → top height of the scoop geometry (radius units) */
+export const SCOOP_HEIGHT = (1 - SEAT_Y) * SQUASH_Y + 0.02;
+/** radius of the lip ring (where drips start) */
+const LIP_R = 1.06;
+const LIP_H = (LIP_Y - SEAT_Y) * SQUASH_Y;
+
+// ---------------------------------------------------------------- scoop material
+const SCOOP_PARS = /* glsl */ `
+  uniform float uFlavour, uTime, uMelt, uGlow, uSeed, uSSSAmt;
+  uniform vec3 uSSS, uRimDir;
+  varying vec3 vObj;
+  ${NOISE}
+  // cellular: distance to nearest feature point, and its id
+  vec2 cell3(vec3 p){
+    vec3 i = floor(p), f = fract(p); float d = 9.0; float id = 0.0;
+    for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) for(int z=-1;z<=1;z++){
+      vec3 o = vec3(float(x), float(y), float(z));
+      vec3 h = vec3(hash13(i+o), hash13(i+o+7.1), hash13(i+o+13.7));
+      vec3 r = o + h - f; float dd = dot(r, r);
+      if(dd < d){ d = dd; id = hash13(i+o+3.3); }
+    }
+    return vec2(sqrt(d), id);
+  }
+  // the cream's height field (micro relief) and its inclusions, in object space
+  float creamH(vec3 p){
+    float h = vnoise(p*34.0)*0.6 + vnoise(p*90.0)*0.4;
+    // tiny air pits
+    h -= smoothstep(0.82, 0.95, vnoise(p*60.0 + 3.0)) * 0.9;
+    return h;
+  }
+`;
+
+function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
+  const ai = flavour === 'ai';
+  const m = new THREE.MeshPhysicalMaterial({
+    color: FLAVOUR_COLOR[flavour],
+    roughness: flavour === 'chocolate' ? 0.34 : 0.42,
+    metalness: 0,
+    clearcoat: ai ? 0.9 : 0.55,
+    clearcoatRoughness: 0.22,
+    sheen: 0.35,
+    sheenRoughness: 0.5,
+    sheenColor: new THREE.Color(FLAVOUR_COLOR[flavour]).lerp(new THREE.Color('#ffffff'), 0.5),
+    envMapIntensity: 0.55,
+  });
+  if (env) m.envMap = env;
+  const u = {
+    uFlavour: { value: FID[flavour] },
+    uTime: { value: 0 },
+    uMelt: { value: 0 },
+    uGlow: { value: 0 },
+    uSeed: { value: seed },
+    uSSS: { value: new THREE.Color(SSS_COLOR[flavour]) },
+    uSSSAmt: { value: ai ? 1.0 : 0.55 },
+    uRimDir: { value: new THREE.Vector3(0.3, 0.5, -1).normalize() },
+  };
+  m.userData.u = u;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vObj;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>\n${SCOOP_PARS}`)
+      .replace(
+        '#include <map_fragment>',
+        /* glsl */ `#include <map_fragment>
+        vec3 P = vObj + vec3(uSeed*3.1, 0.0, uSeed*1.7);
+        float incl = 0.0; // 1 where an inclusion (chip, bean, fruit) sits: glossier, raised
+        if (uFlavour < 0.5) {
+          // strawberry: deeper ribbons of fruit swirled through, and little fruit pieces
+          float rib = fbm3(P*vec3(2.2, 4.5, 2.2) + vec3(0.0, fbm3(P*1.5)*2.0, 0.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.93, 0.36, 0.55), smoothstep(0.55, 0.75, rib)*0.55);
+          vec2 c = cell3(P*5.5);
+          float fruit = smoothstep(0.30, 0.18, c.x) * step(0.72, c.y);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.78, 0.12, 0.26), fruit*0.85);
+          // seeds in the fruit
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.85, 0.5), fruit * step(0.93, vnoise(P*70.0)));
+          incl = fruit;
+        } else if (uFlavour < 1.5) {
+          // mint chip: shards of dark chocolate, flat and angular
+          vec2 c = cell3(P*vec3(4.2, 6.0, 4.2));
+          float chip = smoothstep(0.26, 0.2, c.x + 0.08*vnoise(P*30.0)) * step(0.55, c.y);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.07, 0.05), chip);
+          incl = chip;
+        } else if (uFlavour < 2.5) {
+          // vanilla bean: sparse black specks, a warm ripple of richer cream
+          float sp = step(0.86, vnoise(P*110.0)) * step(0.5, vnoise(P*9.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.08, 0.05), sp*0.9);
+          diffuseColor.rgb *= 0.94 + 0.1*fbm3(P*3.0);
+        } else if (uFlavour < 3.5) {
+          // chocolate: rich, a touch of variation
+          diffuseColor.rgb *= 0.85 + 0.25*fbm3(P*4.0);
+        } else {
+          // the AI's scoop: dark glassy base (the glow does the work)
+          diffuseColor.rgb = mix(vec3(0.03, 0.06, 0.16), vec3(0.08, 0.16, 0.42), fbm3(P*3.0));
+        }
+        float inclusion = incl;`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, 0.2, inclusion*0.7); roughnessFactor = mix(roughnessFactor, 0.16, uMelt);`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        /* glsl */ `#include <normal_fragment_maps>
+        {
+          // procedural bump (screen-space derivatives of the cream's height field)
+          float H = creamH(P) * mix(1.0, 0.25, uMelt) + inclusion * 0.6;
+          vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+          float dhx = dFdx(H), dhy = dFdy(H);
+          vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+          float det = dot(dpx, r1);
+          vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+          normal = normalize(abs(det) * normal - 0.0045 * grad);
+        }`,
+      )
+      .replace(
+        '#include <emissivemap_fragment>',
+        /* glsl */ `#include <emissivemap_fragment>
+        {
+          vec3 V = normalize(vViewPosition);
+          float nv = clamp(dot(normal, V), 0.0, 1.0);
+          vec3 Lr = normalize((viewMatrix * vec4(uRimDir, 0.0)).xyz);
+          // light passing through the thin edges when it comes from behind (the cream glows at the rim)
+          float back = pow(clamp(dot(-V, Lr), 0.0, 1.0), 2.0);
+          float edge = pow(1.0 - nv, 2.2);
+          vec3 sss = uSSS * uSSSAmt * (0.035 + edge * (0.12 + 0.9 * back));
+          totalEmissiveRadiance += sss * (1.0 - inclusion*0.8);
+          if (uFlavour > 3.5) {
+            // the AI's ice cream: light moving under the surface, unreadable
+            float flow = fbm3(P*2.6 + vec3(0.0, -uTime*0.35, uTime*0.12));
+            float veins = smoothstep(0.48, 0.62, flow) - smoothstep(0.62, 0.8, flow);
+            vec3 ck = vec3(0.24, 0.48, 1.0);
+            totalEmissiveRadiance += ck * uGlow * (0.55 + 1.6*veins + 1.8*edge) ;
+            totalEmissiveRadiance += vec3(0.75, 0.88, 1.0) * uGlow * pow(edge, 4.0) * 1.2;
+          } else {
+            totalEmissiveRadiance += diffuseColor.rgb * uGlow * 0.25;
+          }
+        }`,
+      );
+  };
+  return m;
+}
+
+// ---------------------------------------------------------------- drips
+const DRIP_VERT = /* glsl */ `
+  attribute float aS; attribute vec2 aOff;
+  uniform float uLen, uR0, uR1, uDrop, uSeed;
+  varying vec3 vObj;
+  // a drip: runs down to uLen (0..1 of uDrop), thins, then swells into a bead at the tip
+  vec3 dripPos(float s, vec2 off){
+    float tip = max(uLen, 0.001);
+    float sc = min(s, tip);
+    float r = mix(uR0, uR1, sqrt(sc / max(tip, 0.05)));
+    float bead = uR1 * (1.0 + 0.9 * smoothstep(0.05, 0.4, tip));
+    r = mix(r, bead, smoothstep(tip - 0.12, tip, sc));
+    float wob = sin(sc * 9.0 + uSeed) * 0.015 * uDrop;
+    vec3 c = vec3(wob, -sc * uDrop, 0.0);
+    if (s > tip) {
+      // round end cap
+      float a = clamp((s - tip) / 0.06, 0.0, 1.0) * 1.5708;
+      return c + vec3(off * bead * cos(a), 0.0).xzy * vec3(1.0, 0.0, 1.0) + vec3(0.0, -bead * sin(a), 0.0);
+    }
+    return c + vec3(off.x * r, 0.0, off.y * r * 0.75);
+  }
+`;
+function dripGeometry() {
+  // a tube along -y in rings; aS = ring parameter (0 root → 1 end + cap rings), aOff = ring direction
+  const R = 14;
+  const N = 48;
+  const CAP = 6;
+  const pos: number[] = [];
+  const S: number[] = [];
+  const O: number[] = [];
+  const idx: number[] = [];
+  const rows = N + CAP;
+  for (let j = 0; j <= rows; j++) {
+    const s = j <= N ? j / N : 1 + ((j - N) / CAP) * 0.06;
+    for (let i = 0; i <= R; i++) {
+      const a = (i / R) * Math.PI * 2;
+      pos.push(0, 0, 0);
+      S.push(s);
+      O.push(Math.cos(a), Math.sin(a));
+    }
+  }
+  for (let j = 0; j < rows; j++)
+    for (let i = 0; i < R; i++) {
+      const a = j * (R + 1) + i;
+      const b = a + R + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1));
+  g.setAttribute('aOff', new THREE.Float32BufferAttribute(O, 2));
+  g.setIndex(idx);
+  return g;
+}
+let dripGeo: THREE.BufferGeometry | null = null;
+
+function dripMaterial(base: THREE.MeshPhysicalMaterial, seed: number) {
+  const m = base.clone();
+  // fresh uniform objects (the drip must not share the scoop's)
+  const own: Record<string, THREE.IUniform> = {};
+  for (const [k, v] of Object.entries(base.userData.u as Record<string, THREE.IUniform>)) own[k] = { value: v.value?.clone ? v.value.clone() : v.value };
+  const u = { ...own, uLen: { value: 0 }, uR0: { value: 0.07 }, uR1: { value: 0.032 }, uDrop: { value: 0.9 }, uDripSeed: { value: seed } };
+  m.userData.u = u;
+  const orig = base.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    orig.call(m, sh, r);
+    Object.assign(sh.uniforms, u, { uSeed: u.uDripSeed });
+    sh.vertexShader = sh.vertexShader
+      .replace('varying vec3 vObj;', DRIP_VERT)
+      .replace(
+        '#include <beginnormal_vertex>',
+        /* glsl */ `
+        vec3 dpP = dripPos(aS, aOff);
+        vec3 dpA = dripPos(aS + 0.01, aOff);
+        float ang = 0.05;
+        vec2 o2 = vec2(aOff.x*cos(ang) - aOff.y*sin(ang), aOff.x*sin(ang) + aOff.y*cos(ang));
+        vec3 dpB = dripPos(aS, o2);
+        vec3 objectNormal = normalize(cross(dpB - dpP, dpA - dpP));
+        if (dot(objectNormal, vec3(aOff.x, 0.0, aOff.y)) < 0.0 && aS < 0.99) objectNormal = -objectNormal;`,
+      )
+      .replace('#include <begin_vertex>\nvObj = position;', 'vec3 transformed = dpP; vObj = dpP;');
+  };
+  m.customProgramCacheKey = () => 'icdrip';
+  return m;
+}
+
+// ---------------------------------------------------------------- Scoop
+export interface ScoopOpts {
+  flavour: Flavour;
+  seed?: number;
+  /** number of drips around the lip (0..6) */
+  drips?: number;
+  env?: THREE.Texture;
+}
+export interface ScoopPose {
+  pos?: THREE.Vector3Like;
+  scale?: number;
+  rotY?: number;
+  /** lean (radians, about x) */
+  tilt?: number;
+  /** vertical squash: 1 rest, <1 squashed (volume kept: it widens) */
+  squash?: number;
+  /** 0..1 how far the drips have run */
+  drip?: number;
+  melt?: number;
+  glow?: number;
+  rimDir?: THREE.Vector3Like;
+  time?: number;
+  visible?: boolean;
+}
+
+export class Scoop {
+  readonly group = new THREE.Group();
+  readonly body: THREE.Mesh;
+  readonly mat: THREE.MeshPhysicalMaterial;
+  readonly flavour: Flavour;
+  readonly height = SCOOP_HEIGHT;
+  private drips: { mesh: THREE.Mesh; mat: THREE.MeshPhysicalMaterial; delay: number; len: number }[] = [];
+  private inner = new THREE.Group();
+  constructor(o: ScoopOpts) {
+    this.flavour = o.flavour;
+    const seed = o.seed ?? 1;
+    this.mat = scoopMaterial(o.flavour, seed, o.env);
+    this.body = new THREE.Mesh(scoopGeometry(seed % 8), this.mat);
+    this.body.rotation.y = hash(seed * 3.3) * Math.PI * 2;
+    this.inner.add(this.body);
+    dripGeo ??= dripGeometry();
+    const n = Math.min(6, o.drips ?? 0);
+    for (let i = 0; i < n; i++) {
+      const mat = dripMaterial(this.mat, seed * 7 + i);
+      const mesh = new THREE.Mesh(dripGeo, mat);
+      mesh.frustumCulled = false;
+      const a = (i / Math.max(1, n)) * Math.PI * 2 + hash(seed + i * 5.1) * 1.2;
+      // start on the lip, lean along the cone's slope (inward as it falls)
+      mesh.position.set(Math.cos(a) * LIP_R * 0.97, LIP_H, Math.sin(a) * LIP_R * 0.97);
+      mesh.rotation.set(0, -a + Math.PI / 2, 0);
+      mesh.rotateX(-0.36);
+      const u = mat.userData.u;
+      u.uDrop.value = 0.8 + hash(seed + i * 2.7) * 1.1;
+      u.uR0.value = 0.06 + hash(seed + i) * 0.03;
+      u.uR1.value = 0.028 + hash(seed + i * 9.1) * 0.016;
+      this.drips.push({ mesh, mat, delay: hash(seed + i * 3.9) * 0.35, len: 0.55 + hash(seed + i * 1.3) * 0.45 });
+      this.inner.add(mesh);
+    }
+    this.group.add(this.inner);
+  }
+  set(p: ScoopPose) {
+    const g = this.group;
+    g.visible = p.visible ?? true;
+    if (p.pos) g.position.set(p.pos.x, p.pos.y, p.pos.z);
+    g.scale.setScalar(p.scale ?? 1);
+    g.rotation.set(p.tilt ?? 0, p.rotY ?? 0, 0);
+    const sq = p.squash ?? 1;
+    const w = 1 / Math.sqrt(Math.max(0.2, sq));
+    const melt = p.melt ?? 0;
+    // melting sags it down and out
+    this.inner.scale.set(w * (1 + 0.06 * melt), sq * (1 - 0.12 * melt), w * (1 + 0.06 * melt));
+    const u = this.mat.userData.u;
+    u.uMelt.value = melt;
+    u.uGlow.value = p.glow ?? 0;
+    u.uTime.value = p.time ?? 0;
+    if (p.rimDir) u.uRimDir.value.set(p.rimDir.x, p.rimDir.y, p.rimDir.z).normalize();
+    const d = p.drip ?? 0;
+    for (const dr of this.drips) {
+      const du = dr.mat.userData.u;
+      du.uLen.value = clamp01((d - dr.delay) / (1 - dr.delay)) * dr.len;
+      du.uMelt.value = Math.max(0.6, melt);
+      du.uGlow.value = p.glow ?? 0;
+      du.uTime.value = p.time ?? 0;
+      du.uRimDir.value.copy(u.uRimDir.value);
+      dr.mesh.visible = du.uLen.value > 0.004;
+    }
+  }
+}
+
+// ---------------------------------------------------------------- waffle cone
+const CONE_PARS = /* glsl */ `
+  varying vec2 vSheet; uniform float uCell;
+  ${NOISE}
+  // 1 in the middle of a waffle pocket, 0 on the ridges
+  float waffle(vec2 s){
+    vec2 q = vec2(s.x + s.y, s.x - s.y) / uCell;
+    vec2 f = abs(fract(q) - 0.5);
+    float rx = smoothstep(0.36, 0.25, f.x);
+    float ry = smoothstep(0.36, 0.25, f.y);
+    return rx * ry;
+  }
+`;
+
+export class Cone {
+  readonly group = new THREE.Group();
+  readonly height: number;
+  readonly rim: number;
+  constructor(o: { env?: THREE.Texture; height?: number; rim?: number } = {}) {
+    const H = (this.height = o.height ?? 2.6);
+    const R = (this.rim = o.rim ?? 0.86);
+    const slant = Math.hypot(H, R);
+    const cell = 0.2;
+    const NA = 220;
+    const NV = 160;
+    const pos: number[] = [];
+    const sheet: number[] = [];
+    const idx: number[] = [];
+    const pocket = (sx: number, sy: number) => {
+      const qx = (sx + sy) / cell;
+      const qy = (sx - sy) / cell;
+      const fx = Math.abs(qx - Math.floor(qx) - 0.5);
+      const fy = Math.abs(qy - Math.floor(qy) - 0.5);
+      const sm = (a: number, b: number, x: number) => {
+        const t = clamp01((x - a) / (b - a));
+        return t * t * (3 - 2 * t);
+      };
+      return sm(0.36, 0.25, fx) * sm(0.36, 0.25, fy);
+    };
+    for (let j = 0; j <= NV; j++) {
+      const v = j / NV; // 0 tip → 1 rim
+      const rho = v * slant;
+      const rr = v * R;
+      const y = -H + v * H;
+      for (let i = 0; i <= NA; i++) {
+        const th = (i / NA) * Math.PI * 2;
+        // the unrolled sheet: arc length around the rim maps onto the sector
+        const phi = th * (R / slant);
+        const sx = rho * Math.cos(phi);
+        const sy = rho * Math.sin(phi);
+        const depth = 0.022 * Math.min(1, v * 6) * pocket(sx, sy);
+        const r = Math.max(0.004, rr - depth + 0.004 * (vn3(sx * 6, sy * 6, 1) - 0.5));
+        pos.push(Math.cos(th) * r, y, Math.sin(th) * r);
+        sheet.push(sx, sy);
+      }
+    }
+    for (let j = 0; j < NV; j++)
+      for (let i = 0; i < NA; i++) {
+        const a = j * (NA + 1) + i;
+        const b = a + NA + 1;
+        idx.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aSheet', new THREE.Float32BufferAttribute(sheet, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const m = new THREE.MeshPhysicalMaterial({ color: IC.waffle, roughness: 0.62, sheen: 0.4, sheenRoughness: 0.6, sheenColor: new THREE.Color('#FFD9A0'), envMapIntensity: 0.4 });
+    if (o.env) m.envMap = o.env;
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uCell = { value: cell };
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 aSheet; varying vec2 vSheet;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSheet = aSheet;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\n${CONE_PARS}`)
+        .replace(
+          '#include <map_fragment>',
+          /* glsl */ `#include <map_fragment>
+          float pk = waffle(vSheet);
+          float toast = vnoise(vec3(vSheet*7.0, 2.0));
+          // ridges toasted darker, pockets golden, flecks of caramelised sugar
+          vec3 ridge = vec3(0.56, 0.31, 0.13) * (0.85 + 0.3*toast);
+          vec3 pocketC = vec3(0.86, 0.6, 0.32) * (0.9 + 0.2*vnoise(vec3(vSheet*23.0, 5.0)));
+          diffuseColor.rgb = mix(ridge, pocketC, pk);
+          diffuseColor.rgb *= 0.92 + 0.12*step(0.8, vnoise(vec3(vSheet*60.0, 9.0)));`,
+        )
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.48, 0.7, pk);')
+        .replace(
+          '#include <normal_fragment_maps>',
+          /* glsl */ `#include <normal_fragment_maps>
+          {
+            float H = waffle(vSheet) * -1.0 + vnoise(vec3(vSheet*40.0, 1.0))*0.35;
+            vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
+            float dhx = dFdx(H), dhy = dFdy(H);
+            vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
+            float det = dot(dpx, r1);
+            vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+            normal = normalize(abs(det) * normal - 0.006 * grad);
+          }`,
+        );
+    };
+    const outer = new THREE.Mesh(g, m);
+    // the inside (seen only when the cone is empty)
+    const inner = new THREE.Mesh(
+      new THREE.ConeGeometry(R * 0.96, H * 0.96, 96, 1, true),
+      new THREE.MeshStandardMaterial({ color: '#7A4A22', roughness: 0.8, side: THREE.BackSide, envMap: o.env ?? null, envMapIntensity: 0.2 }),
+    );
+    inner.rotation.x = Math.PI;
+    inner.position.y = -H / 2 + 0.02;
+    // the rolled rim
+    const rimM = new THREE.MeshPhysicalMaterial({ color: '#C88645', roughness: 0.5, sheen: 0.3, sheenColor: new THREE.Color('#FFD9A0'), envMap: o.env ?? null, envMapIntensity: 0.4 });
+    const rimMesh = new THREE.Mesh(new THREE.TorusGeometry(R + 0.005, 0.045, 14, 160), rimM);
+    rimMesh.rotation.x = Math.PI / 2;
+    rimMesh.position.y = -0.01;
+    this.group.add(outer, inner, rimMesh);
+  }
+}
+
+// ---------------------------------------------------------------- cherry
+export class Cherry {
+  readonly group = new THREE.Group();
+  private body = new THREE.Group();
+  constructor(o: { env?: THREE.Texture } = {}) {
+    const g = new THREE.SphereGeometry(0.34, 64, 48);
+    const p = g.getAttribute('position') as THREE.BufferAttribute;
+    const v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const n = v.clone().normalize();
+      // the dimple where the stem goes in, a slight heart shape
+      const dim = Math.exp(-((Math.acos(Math.min(1, n.y)) / 0.42) ** 2));
+      v.multiplyScalar(1 - 0.18 * dim);
+      v.y *= 0.92;
+      v.x *= 1 + 0.04 * Math.abs(n.z);
+      p.setXYZ(i, v.x, v.y + 0.31, v.z);
+    }
+    g.computeVertexNormals();
+    // a cherry: deep crimson glaze (not the film's signal red)
+    const m = new THREE.MeshPhysicalMaterial({ color: '#9E0B25', roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 0.2, sheenColor: new THREE.Color('#FF6A80'), envMapIntensity: 1.0 });
+    if (o.env) m.envMap = o.env;
+    const stemC = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.55, 0), new THREE.Vector3(0.03, 0.8, 0.02), new THREE.Vector3(0.14, 1.02, 0.05), new THREE.Vector3(0.3, 1.14, 0.06)]);
+    const stem = new THREE.Mesh(new THREE.TubeGeometry(stemC, 24, 0.022, 8), new THREE.MeshStandardMaterial({ color: '#5D4A1E', roughness: 0.6, envMap: o.env ?? null, envMapIntensity: 0.3 }));
+    this.body.add(new THREE.Mesh(g, m), stem);
+    this.group.add(this.body);
+  }
+  set(p: { pos?: THREE.Vector3Like; scale?: number; squash?: number; visible?: boolean; rotY?: number }) {
+    this.group.visible = p.visible ?? true;
+    if (p.pos) this.group.position.set(p.pos.x, p.pos.y, p.pos.z);
+    this.group.scale.setScalar(p.scale ?? 1);
+    this.group.rotation.y = p.rotY ?? 0;
+    const sq = p.squash ?? 1;
+    this.body.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+  }
+}
+
+// ---------------------------------------------------------------- tower
+export interface TowerOpts {
+  flavours: Flavour[];
+  cone?: boolean;
+  cherry?: boolean;
+  seed?: number;
+  drips?: number;
+  env?: THREE.Texture;
+}
+export interface TowerPose {
+  lands: number[];
+  cherryAt?: number;
+  /** height the scoops fall from (radius units) */
+  drop?: number;
+  /** fall duration (s) */
+  fall?: number;
+  /** drips start this long after a scoop lands */
+  dripAfter?: number;
+  /** drips take this long to run their full length */
+  dripDur?: number;
+  melt?: number;
+  glow?: number[];
+  rimDir?: THREE.Vector3Like;
+}
+
+/** each scoop rests this much lower than a full stack (they nest into each other) */
+const NEST = 0.3;
+
+export class Tower {
+  readonly group = new THREE.Group();
+  readonly cone?: Cone;
+  readonly scoops: Scoop[];
+  readonly cherry?: Cherry;
+  constructor(o: TowerOpts) {
+    const seed = o.seed ?? 1;
+    if (o.cone ?? true) {
+      this.cone = new Cone({ env: o.env });
+      this.group.add(this.cone.group);
+    }
+    this.scoops = o.flavours.map((f, i) => {
+      const s = new Scoop({ flavour: f, seed: seed * 5 + i * 3 + 1, drips: o.drips ?? (i === 0 ? 4 : 2), env: o.env });
+      this.group.add(s.group);
+      return s;
+    });
+    if (o.cherry ?? true) {
+      this.cherry = new Cherry({ env: o.env });
+      this.group.add(this.cherry.group);
+    }
+  }
+  /** local seat of scoop k (k = scoops.length: the top of the stack) */
+  seat(k: number) {
+    return new THREE.Vector3(0, -0.05 + k * (SCOOP_HEIGHT - NEST), 0);
+  }
+  pose(t: number, p: TowerPose) {
+    const drop = p.drop ?? 4;
+    const fall = p.fall ?? 0.34;
+    const dripAfter = p.dripAfter ?? 0.5;
+    const dripDur = p.dripDur ?? 3.5;
+    let kick = 0;
+    // each landing squashes the scoop that lands and, less, the ones below
+    const impulse = (k: number) => {
+      let s = 0;
+      for (let j = k; j < this.scoops.length; j++) {
+        const tl = p.lands[j];
+        if (tl === undefined || t < tl) continue;
+        const x = t - tl;
+        const amp = j === k ? 0.22 : 0.07 / (1 + (j - k));
+        s += amp * Math.exp(-x / 0.09) * Math.cos(x * 34);
+      }
+      const tc = p.cherryAt;
+      if (tc !== undefined && t >= tc) s += 0.04 * Math.exp(-(t - tc) / 0.08) * Math.cos((t - tc) * 34);
+      return s;
+    };
+    let yAcc = 0;
+    this.scoops.forEach((s, k) => {
+      const tl = p.lands[k] ?? Infinity;
+      const seat = this.seat(k);
+      const sq = 1 - impulse(k);
+      let y = seat.y + yAcc;
+      if (t < tl) {
+        const u = seg(t, tl - fall, tl);
+        y += drop * (1 - u * u);
+      }
+      // the squash of the scoops below lowers the ones above
+      yAcc += (sq - 1) * SCOOP_HEIGHT * 0.8;
+      if (t >= tl) kick = Math.max(kick, Math.exp(-(t - tl) / 0.12));
+      s.set({
+        pos: { x: 0, y, z: 0 },
+        rotY: k * 1.9,
+        tilt: 0.04 * Math.sin(k * 2.3),
+        squash: sq,
+        visible: t > tl - fall,
+        drip: seg(t, tl + dripAfter, tl + dripAfter + dripDur),
+        melt: p.melt ?? 0,
+        glow: p.glow?.[k] ?? 0,
+        rimDir: p.rimDir,
+        time: t,
+      });
+    });
+    if (this.cherry) {
+      const tc = p.cherryAt ?? Infinity;
+      const top = this.seat(this.scoops.length).add(new THREE.Vector3(0, NEST * 0.6 + yAcc, 0));
+      let y = top.y;
+      if (t < tc) {
+        const u = seg(t, tc - fall, tc);
+        y += drop * (1 - u * u);
+      } else y += 0.12 * Math.max(0, Math.exp(-(t - tc) / 0.1) * Math.sin((t - tc) * 30));
+      this.cherry.set({ pos: { x: 0.02, y, z: 0.02 }, scale: 0.85, squash: t >= tc ? 1 - 0.15 * Math.exp(-(t - tc) / 0.06) : 1, visible: t > tc - fall, rotY: 0.6 });
+      if (t >= tc) kick = Math.max(kick, 0.6 * Math.exp(-(t - tc) / 0.1));
+    }
+    return { kick };
+  }
+}
+
+// ---------------------------------------------------------------- tubs
+const TUB_W = 2048;
+const TUB_H = 512;
+function tubLabel(label: string, flavour: Flavour, c: CanvasRenderingContext2D, y0: number) {
+  const col = FLAVOUR_COLOR[flavour];
+  const deep = SSS_COLOR[flavour];
+  c.fillStyle = IC.cream;
+  c.fillRect(0, y0, TUB_W, TUB_H);
+  // the flavour band and a wavy drip edge (generic premium pint, no brand)
+  c.fillStyle = col;
+  c.beginPath();
+  c.moveTo(0, y0);
+  c.lineTo(TUB_W, y0);
+  c.lineTo(TUB_W, y0 + TUB_H * 0.42);
+  for (let x = TUB_W; x >= 0; x -= 16) c.lineTo(x, y0 + TUB_H * 0.42 + Math.sin(x * 0.02) * 16 + Math.sin(x * 0.051) * 9);
+  c.closePath();
+  c.fill();
+  c.fillStyle = deep;
+  c.fillRect(0, y0 + TUB_H - 60, TUB_W, 60);
+  for (let k = 0; k < 2; k++) {
+    const x = (k + 0.25) * (TUB_W / 2);
+    c.fillStyle = IC.ink;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '900 150px "Big Shoulders Display"';
+    c.fillText(label.toUpperCase(), x, y0 + TUB_H * 0.62);
+    c.font = '500 40px "Martian Mono"';
+    c.fillText(SCOOP.tubSub, x, y0 + TUB_H * 0.2);
+  }
+}
+
+export class Tub {
+  readonly group = new THREE.Group();
+  private lid: THREE.Mesh;
+  constructor(o: { flavour: Flavour; label?: string; env?: THREE.Texture }) {
+    const cv = document.createElement('canvas');
+    cv.width = TUB_W;
+    cv.height = TUB_H;
+    tubLabel(o.label ?? SCOOP.tubs[o.flavour], o.flavour, cv.getContext('2d')!, 0);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(1, 0.84, 1.05, 72, 1, true),
+      new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.3, envMap: o.env ?? null, envMapIntensity: 0.5 }),
+    );
+    body.position.y = 0.525;
+    const bottom = new THREE.Mesh(new THREE.CircleGeometry(0.84, 48), new THREE.MeshStandardMaterial({ color: IC.cream, roughness: 0.6 }));
+    bottom.rotation.x = Math.PI / 2;
+    const lidM = new THREE.MeshPhysicalMaterial({ color: FLAVOUR_COLOR[o.flavour === 'ai' ? 'vanilla' : o.flavour], roughness: 0.3, clearcoat: 0.8, envMap: o.env ?? null, envMapIntensity: 0.7 });
+    this.lid = new THREE.Mesh(new THREE.CylinderGeometry(1.04, 1.04, 0.16, 72), lidM);
+    this.lid.position.y = 1.1;
+    this.group.add(body, bottom, this.lid);
+  }
+  set(p: { pos?: THREE.Vector3Like; scale?: number; rotY?: number; lid?: number; visible?: boolean }) {
+    this.group.visible = p.visible ?? true;
+    if (p.pos) this.group.position.set(p.pos.x, p.pos.y, p.pos.z);
+    this.group.scale.setScalar(p.scale ?? 1);
+    this.group.rotation.y = p.rotY ?? 0;
+    const l = p.lid ?? 0;
+    this.lid.position.set(l * 0.6, 1.1 + l * 0.9, 0);
+    this.lid.rotation.z = -l * 0.5;
+  }
+}
+
+/** the 4-flavour tub label atlas (strawberry, mint, vanilla, chocolate rows) for your own instanced tubs */
+export function tubAtlas(labels?: string[]) {
+  const fl: Flavour[] = ['strawberry', 'mint', 'vanilla', 'chocolate'];
+  const cv = document.createElement('canvas');
+  cv.width = TUB_W;
+  cv.height = TUB_H * 4;
+  const c = cv.getContext('2d')!;
+  fl.forEach((f, i) => tubLabel(labels?.[i] ?? SCOOP.tubs[f], f, c, i * TUB_H));
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+/** instanced pint tubs for freezer shelves (4 flavours in one label atlas) */
+export class TubField {
+  readonly group = new THREE.Group();
+  readonly body: THREE.InstancedMesh;
+  readonly lid: THREE.InstancedMesh;
+  private flav: THREE.InstancedBufferAttribute;
+  readonly count: number;
+  constructor(o: { count: number; env?: THREE.Texture; labels?: string[] }) {
+    this.count = o.count;
+    const fl: Flavour[] = ['strawberry', 'mint', 'vanilla', 'chocolate'];
+    const cv = document.createElement('canvas');
+    cv.width = TUB_W;
+    cv.height = TUB_H * 4;
+    const c = cv.getContext('2d')!;
+    fl.forEach((f, i) => tubLabel(o.labels?.[i] ?? SCOOP.tubs[f], f, c, i * TUB_H));
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const bg = new THREE.CylinderGeometry(1, 0.84, 1.05, 40, 1, true);
+    bg.translate(0, 0.525, 0);
+    this.flav = new THREE.InstancedBufferAttribute(new Float32Array(o.count), 1);
+    bg.setAttribute('aFlav', this.flav);
+    const bm = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, envMap: o.env ?? null, envMapIntensity: 0.45 });
+    bm.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute float aFlav;')
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\n vMapUv = vec2(vMapUv.x, (vMapUv.y + (3.0 - aFlav)) / 4.0);\n#endif');
+    };
+    this.body = new THREE.InstancedMesh(bg, bm, o.count);
+    const lg = new THREE.CylinderGeometry(1.04, 1.04, 0.16, 40);
+    lg.translate(0, 1.1, 0);
+    this.lid = new THREE.InstancedMesh(lg, new THREE.MeshStandardMaterial({ roughness: 0.3, envMap: o.env ?? null, envMapIntensity: 0.6 }), o.count);
+    for (let i = 0; i < o.count; i++) this.lid.setColorAt(i, new THREE.Color('#ffffff'));
+    this.group.add(this.body, this.lid);
+  }
+  place(i: number, m: THREE.Matrix4, flavourIndex: number) {
+    this.body.setMatrixAt(i, m);
+    this.lid.setMatrixAt(i, m);
+    this.flav.setX(i, flavourIndex);
+    const f = (['strawberry', 'mint', 'vanilla', 'chocolate'] as Flavour[])[flavourIndex % 4];
+    this.lid.setColorAt(i, new THREE.Color(FLAVOUR_COLOR[f]));
+  }
+  commit() {
+    this.body.instanceMatrix.needsUpdate = true;
+    this.lid.instanceMatrix.needsUpdate = true;
+    if (this.lid.instanceColor) this.lid.instanceColor.needsUpdate = true;
+    this.flav.needsUpdate = true;
+    this.body.computeBoundingSphere();
+    this.lid.computeBoundingSphere();
+  }
+}
+
+// ---------------------------------------------------------------- the melted bowl
+export class MeltBowl {
+  readonly group = new THREE.Group();
+  private liquid: THREE.Mesh;
+  private liqMat: THREE.MeshPhysicalMaterial;
+  private lump: Scoop;
+  constructor(o: { flavour: Flavour; env?: THREE.Texture; bowl?: string }) {
+    // a glazed ceramic dessert bowl (lathe)
+    const prof: THREE.Vector2[] = [];
+    for (let i = 0; i <= 40; i++) {
+      const a = (i / 40) * Math.PI * 0.5;
+      prof.push(new THREE.Vector2(Math.sin(a) * 1.5, 0.15 + (1 - Math.cos(a)) * 0.95));
+    }
+    const outer = prof.map((p) => p.clone());
+    const inner = prof
+      .slice()
+      .reverse()
+      .map((p) => new THREE.Vector2(Math.max(0, p.x - 0.07), p.y + 0.06));
+    const foot = [new THREE.Vector2(0, 0), new THREE.Vector2(0.75, 0), new THREE.Vector2(0.78, 0.08), new THREE.Vector2(0.7, 0.15)];
+    const lip = [new THREE.Vector2(1.5, 1.1), new THREE.Vector2(1.47, 1.14), new THREE.Vector2(1.43, 1.11)];
+    const pts = [...foot, ...outer.slice(1), ...lip, ...inner];
+    const bowlM = new THREE.MeshPhysicalMaterial({ color: o.bowl ?? '#BDEBDB', roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, envMap: o.env ?? null, envMapIntensity: 0.9 });
+    const bowl = new THREE.Mesh(new THREE.LatheGeometry(pts, 128), bowlM);
+    // the melted cream: a soft rippling pool
+    this.liqMat = scoopMaterial(o.flavour, 3, o.env);
+    this.liqMat.userData.u.uMelt.value = 1;
+    const lg = new THREE.CircleGeometry(1.3, 128, 0, Math.PI * 2);
+    lg.rotateX(-Math.PI / 2);
+    this.liquid = new THREE.Mesh(lg, this.liqMat);
+    this.liquid.position.y = 0.55;
+    // what's left of the scoop: a slumped island
+    this.lump = new Scoop({ flavour: o.flavour, seed: 6, env: o.env });
+    this.group.add(bowl, this.liquid, this.lump.group);
+  }
+  set(p: { pos?: THREE.Vector3Like; scale?: number; rotY?: number; level?: number; t?: number; lump?: number; visible?: boolean }) {
+    this.group.visible = p.visible ?? true;
+    if (p.pos) this.group.position.set(p.pos.x, p.pos.y, p.pos.z);
+    this.group.scale.setScalar(p.scale ?? 1);
+    this.group.rotation.y = p.rotY ?? 0;
+    const lv = p.level ?? 0.8;
+    // inner radius of the bowl at this height (sphere-ish profile)
+    const y = 0.2 + lv * 0.75;
+    const a = Math.acos(clamp01(1 - (y - 0.21) / 0.95));
+    const rr = Math.max(0.2, Math.sin(a) * 1.5 - 0.07);
+    this.liquid.position.y = y;
+    this.liquid.scale.set(rr / 1.3, 1, rr / 1.3);
+    this.liqMat.userData.u.uTime.value = p.t ?? 0;
+    const l = p.lump ?? 0.35;
+    this.lump.set({ pos: { x: 0.25, y: y - 0.32 * (1 - l), z: -0.1 }, scale: 0.25 + 0.35 * l, squash: 0.45 + 0.4 * l, melt: 1, rotY: 0.7, visible: l > 0.02, time: p.t ?? 0 });
+  }
+}

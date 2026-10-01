@@ -46,3 +46,28 @@ export const MINK = {
   /** the empty input field at the bottom of the chat window (drawn live) */
   input: 'Say something nice…',
 };
+
+// ============================================================== SCOOP / AISLE (builder A's shared heroes)
+/**
+ * Default words printed by the ice-cream hero (heroes/ic-scoop.ts): pint-tub
+ * labels on the freezer shelves and any loose Tub. Generic flavours, no brands.
+ * On screen wherever the freezer aisle or a tub is (every chorus, the dive in
+ * v1, the night aisle in the bridge). SETUP (texture at load: reload to see edits).
+ */
+export const SCOOP = {
+  tubs: { strawberry: 'Strawberry', mint: 'Mint Chip', vanilla: 'Vanilla Bean', chocolate: 'Chocolate', ai: '????' } as Record<'strawberry' | 'mint' | 'vanilla' | 'chocolate' | 'ai', string>,
+  /** the small line above the flavour name on every tub */
+  tubSub: 'PREMIUM ICE CREAM · 1 PINT',
+};
+
+/**
+ * Default words in the freezer aisle (heroes/ic-aisle.ts): the hanging aisle
+ * sign and the door headers. Sections may pass their own (the bridge's night
+ * aisle, the v1 dive). SETUP.
+ */
+export const AISLE = {
+  /** the hanging sign over the aisle (both faces) */
+  sign: { num: '5', main: 'FROZEN', sub: 'ICE CREAM · DESSERTS' },
+  /** the lit header strip over the doors */
+  header: 'ICE CREAM',
+};
