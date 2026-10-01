@@ -510,16 +510,17 @@ const section: CinemaSection = {
     const tallyA = s === 'E' && t < T.apes - POV_END_LEAD ? 0.6 : 1;
     tally(cin, t, V1.tally.title, V1.tally.sub, rows, tallyA * seg(t, T.t0 + 0.1, T.t0 + 0.4) * (1 - seg(t, T.t1 - 0.25, T.t1)), 64, P ? 150 : 86);
     // the weapon, named on the piece as it shows (in its god's colour)
-    const weapon = (g: GodId, at: number, until: number, label: string, dx: number, dy: number, r = 16) => {
+    const weapon = (g: GodId, at: number, until: number, label: string, dx: number, dy: number, r = 16, where: 'weapon' | 'brain' = 'weapon') => {
       if (t < at - 0.05 || t > until) return;
-      const p = cin.project(W.cast.pieces[g].anchor('weapon'));
-      const a = seg(t, at - 0.05, at + 0.1) * (1 - seg(t, until - 0.2, until));
+      const p = cin.project(W.cast.pieces[g].anchor(where));
+      // the shot ends on a cut, so the label holds to the last frames
+      const a = seg(t, at - 0.05, at + 0.1) * (1 - seg(t, until - 0.06, until));
       const col = '#' + HERALDRY[g].color.toString(16).padStart(6, '0');
       ringCallout(cin, p.x, p.y, r, p.x + dx * (P ? 0.7 : 1), p.y + dy, label, null, a, col, P ? 1.6 : 1.45);
     };
     if (s === 'A') {
       weapon('tiger', T.claws, T.redwood - WHIP_LEAD, V1.tags.tiger, 170, -150);
-      weapon('redwood', T.height + 0.05, T.line[1] - CUT_LEAD, V1.tags.redwood, 190, 60, 20);
+      weapon('redwood', T.height + 0.05, T.line[1] - CUT_LEAD, V1.tags.redwood, 190, 40, 20, 'brain');
     }
     if (s === 'B') weapon('scorpion', T.poison + 0.05, T.line[2] - CUT_LEAD, V1.tags.scorpion, 180, -140, 14);
     if (s === 'C') weapon('whale', T.brainW + 0.05, T.pickup - 0.1, V1.tags.whale, 200, -170, 14);
