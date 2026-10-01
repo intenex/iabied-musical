@@ -8,9 +8,26 @@ General cookbook: [docs/11-editing.md](../../../../docs/11-editing.md). Storyboa
 - Every word on screen: `copy.ts`. The aside's facts cite `songs/05-ice-cream/lyrics.md` (revision notes, 2026-10-01).
 
 ## Shot table
-| time (s) | section / shot | on screen | lyric | file · function | copy group | key constants |
-|---|---|---|---|---|---|---|
-| | | *(builders add a row for every shot they build)* | | | | |
+Each builder's section below has the full shot table (time, file, copy group, constants). In song order:
+
+| time (s) | section | where to look |
+|---|---|---|
+| 0–10.41 | intro: the TRAIN key clicks on "You- you- you", EXPECTED: A BALLERINA, the comb and the maker's plate, the cone pops up on "ice", the ICE CREAM title, the push into the mirror | [Intro / Verse 1 / Outro (builder B)](#intro--verse-1--outro-builder-b) |
+| 10.41–31.06 | v1: Earth a million years ago, the saucer and the two toy aliens, the campfire through the scope, jet fuel neat, WRONG, the taste scan, the honeyed bear fat, CLOSE! / BUT NO!, the dive into the supermarket | [Intro / Verse 1 / Outro (builder B)](#intro--verse-1--outro-builder-b) |
+| 31.06–47.54 | ch1: the doors burst open, the tower, the bubbles miss + HARD CALL, melted vs frozen, the TRAINED FOR → GOT tag with NO! ×3, the frost hook, the endless aisle | [Choruses (builder A)](#choruses-builder-a) |
+| 47.54–70.35 | v2: EVOLUTION's capsule machine (one job), tastebuds → WANT, OFF TARGET, fake sugar, the chili, the peacock and the tiger, the stork at NO DELIVERIES, the tag rail | [Verse 2 / Pre-chorus (builder C)](#verse-2--pre-chorus-builder-c) |
+| 70.35–77.94 | pre: the sweetener's fine print and the KNOW ✓ / CARE ✗ card; the two cones in love | [Verse 2 / Pre-chorus (builder C)](#verse-2--pre-chorus-builder-c) |
+| 77.94–94.34 | ch2: evolution's exhibits behind the doors, the tag rail, the NEXT AISLE: AI sticker | [Choruses (builder A)](#choruses-builder-a) |
+| 94.34–113.68 | v3: Mink waves, the GALVANIC badge, yay → star, the report card, the X-ray to the blue scoop in a jar, KNOW ✓ / CARE ✗ | [Verse 3 / Spoken aside (builder D)](#verse-3--spoken-aside-builder-d) |
+| 113.68–126.94 | aside: the IMAGINARY sticker peels, the 2025 report, ALL TESTS PASSED + CHEATED, NOBODY TAUGHT IT THIS PART, the snipped detector, 12% | [Verse 3 / Spoken aside (builder D)](#verse-3--spoken-aside-builder-d) |
+| 126.94–154.89 | bridge: the night aisle, HUMANS vs MINK door pairs (cages, yay-puppets, glitch-word candies, the peacock vs angry Mink), the flood, the blank paperback | [Bridge (builder E)](#bridge-builder-e) |
+| 154.89–169.79 | ch3: the lights slam on, the AI's blue scoop + HARD CALL, the glass fogs, HUMANS vs AN AI + EASY CALL, the hook wiped through the fog | [Choruses (builder A)](#choruses-builder-a) |
+| 169.79–177.93 | outro: the music box winds down, the top scoop turns blue, the lid shuts on "cream", the end card | [Intro / Verse 1 / Outro (builder B)](#intro--verse-1--outro-builder-b) |
+
+Shared kit used everywhere:
+- the read-along (`src/cinema/kit/lyrics.ts`, each section's `lyrics()` look);
+- the palette (`palette.ts`);
+- the shared heroes: `ic-scoop`, `ic-aisle` and `ic-tag` (A); `ic-musicbox` and `ic-saucer` (B); `ic-gacha`, `ic-peacock`, `ic-knowcare`, `ic-props` and `ic-studio` (C); `ic-mink` (D). The API is in each file's header.
 
 ## Re-render a single moment
 ```bash
@@ -19,8 +36,30 @@ npx tsx render/frames.ts --video icecream-3d --at 37.6,158.5 --w 1080 --h 1920 -
 ```
 
 ## Gotchas
-- **Video-wide:** three r186 `scene.environment` overrides `envMapIntensity` on materials without their own envMap; assign `cin.envMap` explicitly to control reflections (docs/07-cinema.md).
-- *(builders add as they find them)*
+Video-wide gotchas (section-specific ones are in each builder's section below):
+- **The env map:** three r186's `scene.environment` overrides `envMapIntensity` on any material without its own envMap. Assign `cin.envMap` explicitly to control reflections (docs/07-cinema.md).
+- **Transmission:** three renders only opaque objects into the transmission buffer, so anything inside a `transmission` glass shell disappears. Glass with contents uses the additive glass in `ic-saucer.ts` (`addGlass()`, `jellyVinyl()`).
+- **Shadows:** `renderer.shadowMap` is on for the whole film (v3 and the aside enable it). Only lights with `castShadow` cast shadows.
+- **Shader programs:** materials patched in `onBeforeCompile` whose code depends on a closure variable need `customProgramCacheKey`. three.js caches programs by source text.
+- **Real 3D models:** the tiger, stork and campfire people come from `assets/models/` (docs/models.md). A missing model fails the strict release render.
+
+## Release (exact commands)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit), symlinking `assets/models` into the worktree too, with these values:
+- **id:** `icecream-3d`
+- **audio:** `public/audio/ice-cream.m4a`
+- **slug:** `ice-cream`
+- **release folder:** `out/films-site/ice-cream/r<N>`. r1 is the first release.
+- **phone highlight:** starts at 29.0, the dive into the supermarket and chorus 1.
+- **catalog:** No. 05's entry in `src/content/catalog.ts`:
+  - `film` URLs: `https://iabied-films.pages.dev/ice-cream/r<N>/{landscape,portrait}/master.m3u8`;
+  - fallbacks: `/films/ice-cream-720p.mp4` and `/films/ice-cream-720x1280.mp4`;
+  - `video: 'icecream-3d'` and `score: 'icecream-3d'`.
+
+## Common edits
+- **Change any on-screen word:** `copy.ts`. The group is named in each shot row. Labels built at load (marked SETUP) need a reload.
+- **Move a hit to another word:** the section's `*-time.ts` finds each word by line text and word text. Change the word there, not a number.
+- **Retime after a new take:** re-run the aligner (docs/06-sync.md) and copy `timing.json` to `public/timing/ice-cream.json`. Every hit follows its word.
+- **Swap a real 3D model:** add the file to `assets/models/` and its entry to `assets/models.json`. The section that uses the id picks it up (docs/models.md).
 
 ## Intro / Verse 1 / Outro (builder B)
 <!-- builder B: intro 0–10.41 · v1 10.41–31.06 (holds through "cold:" until 0.25 s after it ends, never past ch1's "Ice" − 0.12) · outro 169.79–177.93 -->
