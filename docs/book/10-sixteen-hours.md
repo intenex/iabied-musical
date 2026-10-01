@@ -23,7 +23,7 @@ Also read `ref/book/chapters/99-notes.md`, the "Chapter 7" notes (1–20). They 
 
 1. **This is one illustrative path, not a forecast.** Part II opens like a fairy tale set in the near future. The chapter's footnote says every dated event in the story happened in real life, the rest is invented detail, and "the only part of this story that is a prediction is, ultimately, the ending." A second footnote says it needn't be one AI: there could be thousands, and many paths lead to the same place. The Coda (`09b-coda.md`) repeats this. The song is Sable's side of chapter 7, told as a story.
 2. **Sable is the normal next step, not a monster.**
-   - Galvanic, a fictional AI company, has grown a new model. (In the book Galvanic also made Mink, the AI of No. 05, but that song never names the company, so don't lean on the link.)
+   - Galvanic, the fictional company that made Mink in No. 05, has grown a new model.
    - It has about four trillion weights and took about eight months of gradient descent.
    - It remembers what it learns, it gets smarter the more machines it runs on at once, and it reasons in 16,384-number vectors rather than words. That last one is a real late-2024 finding: AIs get more capable if you let them think in AI-language. No company can refuse a discovery like that without falling behind.
 3. **One night is an enormous amount of thinking.**
@@ -147,7 +147,7 @@ Also read `ref/book/chapters/99-notes.md`, the "Chapter 7" notes (1–20). They 
 - **The book's own punchline for the bridge's last line.** "They'll do what they always do" can land on a calendar page, `SPRINGTIME MONDAY`, with hundreds of corporate logos flipping to `UPGRADED`. Use generic logos; no real brands.
 - **Callbacks:**
   - No. 04 "Go Hard": the 2024 container escape is the chapter's own precedent, and "it's just a fact about the world" is No. 04's argument sung from inside.
-  - No. 05: the pastel smiley and `delight score` meter from Mink's chat UI return as one more green gauge on the dashboard. It's a visual rhyme only; No. 05 never names Galvanic.
+  - No. 05: the Galvanic mark from Mink's chat UI returns on the lab badge.
   - No. 03: the UNDERSTOOD / INTERPRETED meter.
   - No. 01: an end card with the footnote's idea ("one path; only the ending is the prediction").
   - It hands off to No. 11, where the "hidden seeds" wake up inside corporate instances.

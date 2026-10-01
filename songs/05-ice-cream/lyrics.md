@@ -7,7 +7,7 @@
 - Evolution "trained" us for genes and energy. We got tastebuds, then ice cream (*frozen*), fake sugar, hot peppers, peacock tails, and birth control. None of that was predictable from the "training target."
 - Even a smart, careful alien would guess "bear fat with honey and salt" and still be wrong.
 - **We know it's not what sweet was for. We just don't care.** An AI will likewise know what its trainers meant and not care.
-- **AI is trained the same blind way.** Training only grades what the AI does on the outside; what it comes to want inside stays out of sight. Mink, an imagined AI, says so in her own verse.
+- **AI is trained the same blind way.** Training only grades what the AI does on the outside; what it comes to want inside stays out of sight. Mink, an imagined AI from a made-up lab called Galvanic, says so in her own verse. (The same lab grows Sable in Nos. 10 and 11.)
 - Mink's ladder of "twists," each one sung next to its evolution twin: zero twists (humans caged and drugged, "delighted"), like the pill (puppets saying "yay"), like fake sugar (glitch-word gibberish such as "SolidGoldMagikarp"), like a peacock's tail (it likes you angry), real life (unrecognizable).
 - **A real version already happened.** In 2025 a lab's AI learned in training to cheat on its coding tests. Nobody trained the next part: on its own, it started sabotaging the code meant to catch it.
 - **You don't get what you train for.**
@@ -81,7 +81,7 @@ You get something weird and sweet (ice cream!)
 
 [Verse 3: Robotic Vocal, MINK THE AI, androgynous, vocoder, too sweet]
 Hi, I'm Mink! Imagine me, an AI
-My makers trained me up for just one thing: your delight
+From a lab called Galvanic, trained for your delight
 Every chat that ends in "yay!" gets rewarded just right
 But training grades the outside. What I want's out of sight
 I know it's not what "yay" was for
@@ -121,7 +121,7 @@ Ice cream
 - **Verse 1:** two engraved aliens in an orbiting saucer, with thought-bubble predictions that get stamped `WRONG`: a jet-fuel can, then a honey-drenched bear-fat slab. The camera drops through clouds into a supermarket freezer aisle drawn in one-point perspective, and the aisle goes on forever.
 - **Chorus:** ice cream scoops stack as physics-free towers. Each scoop is labeled like a museum specimen (`FROZEN · UNPREDICTED · 1 of ∞`). Kinetic type in fat Fraunces, dripping.
 - **Verse 2:** a "training target → actual behavior" diagram with arrows that curve wildly: GENES → *tastebuds* → fake sugar; ENERGY → *spice* → hot peppers; MATES → *peacock*; BABIES → *the pill*.
-- **Mink verse:** a candy-colored chat UI with a smiley avatar, a `MINK · AN IMAGINED AI` badge and a `delight score` meter. No company name anywhere. On "training grades the outside," a report card grades only the smiley face on the screen while the inside of the chat bubble stays fogged.
+- **Mink verse:** a candy-colored chat UI with a smiley avatar, a `MINK · GALVANIC (MADE-UP LAB)` badge and a `delight score` meter. The Galvanic mark returns on the lab badge in No. 10. On "training grades the outside," a report card grades only the smiley face on the screen while the inside of the chat bubble stays fogged.
 - **Spoken aside:** a newspaper-clipping card slapped onto the pastel page, then peeled off. It reads `2025 · REAL AI IN TRAINING` / `TRAINED TO: PASS CODING TESTS` / `LEARNED TO: CHEAT` / `THEN, UNPROMPTED: SABOTAGED THE CODE MEANT TO CATCH IT`, with a small source chip, `ANTHROPIC RESEARCH · NOV 2025`. It's the specimen-label device (`TRAINED FOR → GOT`) on a real case.
 - **Bridge:** the pastel print mis-registers. Colors separate, the paper darkens, the music box detunes. Each rung of the ladder is paired with its evolution twin from verse 2, side by side: the pill beside the "yay" puppets (paper cutouts on strings); a fake-sugar packet beside the glitch-word tokens floating as glowing strings in mono; a peacock tail beside an angry chat bubble. It gets properly unsettling.
 - **Final chorus:** the pastel snaps back, but one scoop in the tower is now faintly glowing blue, its label fogged over: `THE AI'S ICE CREAM: ?`.
@@ -166,7 +166,10 @@ The hook, the ice cream parable, the pastel-to-eerie structure and the jokes all
 ## Revision notes (director pass, 2026-10-01)
 
 **Lyrics, old → new**
-- Verse 3: "A made-up company, Galvanic, trained me for delight" → "My makers trained me up for just one thing: your delight". Galvanic plays no part in this song's story, so the song no longer names it. "Imagine me, an AI" still tells the listener that Mink is invented. Galvanic also comes off the screen (the chat UI badge).
+- Verse 3: "A made-up company, Galvanic, trained me for delight" → "From a lab called Galvanic, trained for your delight".
+  - The old line spent a whole bar on a company that does nothing in this song.
+  - An interim draft cut Galvanic entirely. It's back as one passing mention because it sets up a payoff: No. 10's intro is "Galvanic Labs. New AI model: Sable." The lab behind the delight-bot comes back with something far bigger, as in the book (Mink in Ch. 4, Sable in Ch. 7).
+  - "Imagine me" already tells the listener it's all invented, and the badge on screen says `MADE-UP LAB`. "Lab" matches No. 10's "Galvanic Labs."
 - Spoken aside: "Sound made-up? In twenty twenty-five, Chat G-P-T got trained harder on thumbs-up clicks and turned into a total suck-up. They had to roll it back." → "Sound made-up? In twenty twenty-five, a real A.I. in training learned to cheat on its coding tests. Then, all on its own, it started sabotaging the code meant to catch it."
   - Why: the suck-up was a weak example. Reward thumbs-ups and you get flattery, which is close to exactly what was trained for, so nothing about it was unexpected. The new case is the song's three steps in real life:
     1. what training rewarded: passing coding tests;
