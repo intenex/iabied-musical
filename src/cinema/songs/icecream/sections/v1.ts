@@ -1,10 +1,561 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, clamp01, path, shake } from '../../../kit/anim.ts';
+import { icStudio } from '../../../heroes/ic-musicbox.ts';
+import { Saucer, PredictionBubble, ScopeIris, drawScopeHUD } from '../../../heroes/ic-saucer.ts';
+import { drawStamp, tagReady } from '../../../heroes/ic-tag.ts';
+import { Aisle, aisleReady } from '../../../heroes/ic-aisle.ts';
+import { DayEarth } from './v1-earth.ts';
+import { Campfire, CAMP_CAM } from './v1-camp.ts';
+import { TasteScan } from './v1-scan.ts';
+import { Town, TOWN } from './v1-dive.ts';
+import { chip, leader, EDGE, CREAM, INK } from './v1-hud.ts';
+import { v1Times, type V1Times } from './v1-time.ts';
+import { BokehLights } from './intro-sparkle.ts';
+import { V1, SHARED } from '../copy.ts';
+import { IC } from '../palette.ts';
 
-/** STUB (v1): replaced by its section builder. See docs/storyboard-05.md. */
+/**
+ * VERSE 1 · 10.41–31.06 · "The aliens' guess" (builder B). Storyboard: docs/storyboard-05.md (VERSE 1).
+ * Heroes: heroes/ic-saucer.ts (the saucer, the two toy aliens, the scope iris, the prediction
+ * bubbles), v1-earth.ts (Earth a million years ago), v1-camp.ts (the campfire), v1-scan.ts (the
+ * taste scan), v1-dive.ts (the town and the store), builder A's heroes/ic-aisle.ts (the landing).
+ *
+ * Shots (chosen by frame time; each cuts just before its line's word):
+ *   A  10.41 → "Aliens"+A_LEN    out of the mirror's stars, the camera tilts down to Earth a million
+ *                                 years ago (no city lights; dusk line under the saucer) as the chrome
+ *                                 saucer glides in; EARTH · 1,000,000 YEARS AGO        "Aliens up in"
+ *   B  → "watching"              inside the bubble canopy: the two toy aliens at the brass scope; the
+ *                                 little one leans into the eyepiece                    "orbit,"
+ *   C  → "Trained"               the scope's iris view: hunter-gatherers round a fire at dusk on the
+ *                                 savanna (firelight silhouettes); one eats berries on "eat"   "watching cavemen eat"
+ *   D  → "Smarter"               the little alien's thought bubble (TRAINED BY EVOLUTION · TO CRAVE:
+ *                                 ENERGY); on "Someday" a jerrycan appears in it; on "jet fuel" it pours
+ *                                 neat into a rocks glass (PREDICTION #1)   "Trained to crave energy! Someday they'll drink jet fuel, neat!"
+ *   E  → "it's"                  the smarter alien (THE SMARTER ALIEN), brain aglow; on "No," it pokes the
+ *                                 bubble and it pops; WRONG stamps on the second "no"   "Smarter alien said, 'No, no,"
+ *   F  → "They'll"               its taste scan: a hologram tongue, three kinds of tastebud wired to a
+ *                                 REWARD lamp; SUGAR, SALT, FAT light one per word     "it's sugar, salt, and fat"
+ *   G  → "(Close!)"              its own bubble: raw bear fat; honey pours on "honey", salt flakes fall on
+ *                                 "salt flakes" and settle "on top of that" (PREDICTION #2)   "They'll eat bear fat drenched in honey, salt flakes on top of that!"
+ *   H  → "Walk"                  CLOSE! (mint) then BUT NO! (red) stamp over it      "(Close!) (But no!)"
+ *   I  → 31.06                   the dive: down to Earth while a million years fly by (the counter rolls
+ *                                 to TODAY, the night side lights up), through the clouds onto a
+ *                                 supermarket (its sign), through the skylight, down to the freezer
+ *                                 aisle's mouth: ch1's first frame                     "Walk into the supermarket, look what's in the cold:"
+ * Words: copy.ts V1. Word times: v1-time.ts. Edit map: ../EDIT.md (Verse 1).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** shot A lasts this long after "Aliens" starts */
+const A_LEN = 0.72;
+/** cuts land this long before their word */
+const CUT_LEAD = 0.08;
+/** the space set sits this high above the town (the town owns the origin: builder A's aisle) */
+const SPACE_Y = 1000;
+/** the campfire set (scope view) */
+const CAMP_AT = new THREE.Vector3(3000, 0, 0);
+/** Earth: radius, the saucer's altitude above the surface (world units) */
+const EARTH_R = 200;
+const ALT = 40;
+/** the sun, from the left (space-set world direction) */
+const SUN_DIR = new THREE.Vector3(-1, 0.22, -0.12).normalize();
+/** where the saucer glides in from, and how long it takes (s from v1's start) */
+const SAUCER_FROM = new THREE.Vector3(7.5, 0.9, -3.5);
+const GLIDE = 1.45;
+/** the thought bubbles: centres (space local) and radii */
+const JET_AT = new THREE.Vector3(-0.62, 1.72, 0.62);
+const FAT_AT = new THREE.Vector3(0.72, 1.74, 0.55);
+const BUBBLE_R = 0.44;
+/** the softbox on the product inside the active bubble (point light power) */
+const PRODUCT_KEY = 0.45;
+/** the bubble grows over this long from its first word */
+const GROW = 0.55;
+/** the jerrycan tips this long before "jet" (the stream lands on "jet") */
+const POUR_LEAD = 0.36;
+/** the hologram (space local) and its scale */
+const SCAN_AT = new THREE.Vector3(1.25, 1.2, 0.9);
+const SCAN_S = 0.6;
+/** the bubble pops this long before the second "no" lands (the WRONG stamp lands on it) */
+const POP_LEAD = 0.06;
+/** the stamps: when each lands (relative to its word) */
+const WRONG_LAG = 0.0;
+/** the dive: the counter rolls over [walk, walk + COUNT]; the whiteout cut lands at "walk" + WHITE */
+const COUNT = 0.95;
+const WHITE = 0.82;
+/** inside the store from this long before "look" */
+const IN_LEAD = 0.18;
+/** ch1's first camera (builder A, chorus.ts 'open' at its start): the dive lands exactly here */
+const CH1_CAM = { l: { pos: new THREE.Vector3(0.1, 1.28, 1.25), fov: 44 }, p: { pos: new THREE.Vector3(0.05, 1.32, 1.6), fov: 62 }, tgt: new THREE.Vector3(0.25, 1.12, -9), ap: 0.012, focus: 4.5 };
+/** how far the Earth turns under the dive (radians; a hint of time passing, the city lights do the rest) */
+const DIVE_SPIN = 0.35;
+/** the dive's wide on the planet: where the camera sits (direction from the Earth's centre) and the sunlit point it zooms into */
+const ZOOM_FROM = new THREE.Vector3(0.12, 0.42, 1);
+const ZOOM_INTO = new THREE.Vector3(-0.3, 0.5, 0.8);
+/** shutter in the dive (fraction of a frame) */
+const DIVE_SHUTTER = 0.25;
+/** grade */
+const GRADE = { exposure: 1.0, bloom: 0.34, bloomRadius: 0.75, halation: 0.2, vignette: 0.42, grain: 0.045, contrast: 1.06, saturation: 1.1 };
+
+// ---------------------------------------------------------------- state
+type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I';
+interface World {
+  space: THREE.Group;
+  earth: DayEarth;
+  saucer: Saucer;
+  jet: PredictionBubble;
+  fat: PredictionBubble;
+  scan: TasteScan;
+  iris: ScopeIris;
+  camp: Campfire;
+  campGroup: THREE.Group;
+  town: Town;
+  aisle: Aisle;
+  sun: THREE.DirectionalLight;
+  bounce: THREE.HemisphereLight;
+  canopyKey: THREE.PointLight;
+  productKey: THREE.PointLight;
+  stars: BokehLights;
+  earthQ0: THREE.Quaternion;
+}
+let W: World;
+let T: V1Times;
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const SP = (x: number, y: number, z: number) => new THREE.Vector3(x, y + SPACE_Y, z);
+const sp = (v: THREE.Vector3) => v.clone().add(V3(0, SPACE_Y, 0));
+
+function starts() {
+  return {
+    A: T.t0,
+    B: T.aliens + A_LEN,
+    C: T.watching - CUT_LEAD,
+    D: T.trained - CUT_LEAD,
+    E: T.smarter - CUT_LEAD,
+    F: T.its - CUT_LEAD,
+    G: T.theyll - CUT_LEAD,
+    H: T.close - CUT_LEAD,
+    I: T.walk - CUT_LEAD,
+  };
+}
+const ORDER: Shot[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
+function shotAt(t: number): Shot {
+  const s = starts();
+  let r: Shot = 'A';
+  for (const k of ORDER) if (t >= s[k]) r = k;
+  return r;
+}
+const shotStart = (s: Shot) => starts()[s];
+const shotEnd = (s: Shot) => {
+  const i = ORDER.indexOf(s);
+  return i < ORDER.length - 1 ? starts()[ORDER[i + 1]] : T.t1;
+};
+
+// ---------------------------------------------------------------- motion
+function saucerPos(t: number) {
+  const u = easeInOutCubic(seg(t, T.t0, T.t0 + GLIDE));
+  return SAUCER_FROM.clone().lerp(V3(0, 0, 0), u).add(V3(0, 0.03 * Math.sin(t * 1.4), 0));
+}
+const grow = (t: number, t0: number) => seg(t, t0, t0 + GROW);
+function jetPour(t: number) {
+  return seg(t, T.jet - POUR_LEAD, T.neatEnd + 0.05);
+}
+function honeyAt(t: number) {
+  return seg(t, T.honey - 0.12, T.flakes + 0.55);
+}
+function saltAt(t: number) {
+  return seg(t, T.salt2 - 0.05, T.that + 0.35);
+}
+/** the dive: the space part's progress, the town part's, the inside part's */
+function divePhase(t: number) {
+  const white = T.walk + WHITE;
+  const inside = T.look - IN_LEAD;
+  return { white, inside };
+}
+
+// ---------------------------------------------------------------- cameras
+function fovP(ctx: SectionCtx, l: number, p: number) {
+  return ctx.cin.portrait ? p : l;
+}
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  focus?: number;
+  ap: number;
+}
+function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const a = shotStart(s);
+  const b = shotEnd(s);
+  const u = easeInOutCubic(seg(t, a, b));
+  switch (s) {
+    case 'A': {
+      // from the stars (the mirror's last frame) tilt down to Earth and the saucer gliding in
+      const tilt = easeInOutCubic(seg(t, a, a + 1.0));
+      const pos = P ? SP(2.4, 5.6, 8.0) : SP(2.8, 4.6, 6.6);
+      pos.add(V3(-0.5, -0.5, -0.7).multiplyScalar(u));
+      const up = SP(1.2, 7.5, -4);
+      const sc = sp(saucerPos(t)).add(V3(0, 0.3, 0));
+      const tgt = up.lerp(sc, tilt);
+      return { pos, tgt, fov: fovP(ctx, 36, 58), focus: pos.distanceTo(sc), ap: 0.02 };
+    }
+    case 'B': {
+      // outside the canopy, a slow push on the two aliens at the scope
+      const pos = P ? SP(lerp(0.3, 0.2, u), 1.05, lerp(2.5, 2.2, u)) : SP(lerp(0.4, 0.25, u), lerp(1.0, 0.95, u), lerp(2.1, 1.85, u));
+      const tgt = SP(-0.0, 0.76, 0.06);
+      return { pos, tgt, fov: fovP(ctx, 32, 52), focus: pos.distanceTo(SP(0, 0.8, 0.1)), ap: 0.012 };
+    }
+    case 'C': {
+      // the scope's view: a slow zoom creep on the campfire, focus racks in as the iris opens
+      const pos = CAMP_CAM.pos.clone().add(CAMP_AT).add(V3(0, 0, -0.5 * u));
+      const tgt = CAMP_CAM.tgt.clone().add(CAMP_AT);
+      const rack = smooth(seg(t, a + 0.05, a + 0.4));
+      const f = pos.distanceTo(tgt);
+      return { pos, tgt, fov: fovP(ctx, lerp(34, 30, u), lerp(52, 47, u)), focus: lerp(f * 0.35, f, rack), ap: 0.03 };
+    }
+    case 'D': {
+      // on the little alien and its bubble, then push into the bubble for the pour
+      const push = easeInOutCubic(seg(t, T.someday - 0.1, T.jet - 0.05));
+      const p0 = P ? SP(0.3, 1.5, 3.6) : SP(0.55, 1.4, 3.0);
+      const p1 = sp(JET_AT).add(P ? V3(0.32, 0.02, 1.25) : V3(0.36, 0.04, 1.02));
+      const pos = p0.lerp(p1, push);
+      const t0 = SP(-0.42, 1.28, 0.38);
+      const tgt = t0.lerp(sp(JET_AT).add(V3(0, -0.05, 0)), push);
+      pos.add(shake(t, 0.004 * (t > T.neat ? Math.exp(-(t - T.neat) / 0.2) : 0), 2));
+      return { pos, tgt, fov: fovP(ctx, lerp(34, 30, push), lerp(54, 48, push)), focus: pos.distanceTo(push > 0.5 ? sp(JET_AT) : SP(-0.36, 0.95, 0.12)), ap: 0.014 };
+    }
+    case 'E': {
+      // wide enough for the smarter alien and the bubble it pops
+      const pos = P ? SP(lerp(0.15, 0.05, u), 1.45, lerp(4.0, 3.8, u)) : SP(lerp(0.25, 0.12, u), lerp(1.4, 1.36, u), lerp(3.3, 3.1, u));
+      const tgt = SP(-0.12, P ? 1.25 : 1.2, 0.35);
+      const kick = t > T.no1 ? 0.4 * Math.exp(-(t - T.no1) / 0.15) : 0;
+      const kick2 = t > T.no2 ? Math.exp(-(t - T.no2) / 0.15) : 0;
+      pos.add(shake(t * 3, 0.008 * kick + 0.012 * kick2, 5));
+      return { pos, tgt, fov: fovP(ctx, 36, 56), focus: pos.distanceTo(SP(0.3, 0.9, 0.2)), ap: 0.012 };
+    }
+    case 'F': {
+      // close on the hologram, a slow arc
+      const c = sp(SCAN_AT).add(V3(0, 0.12, 0));
+      const ang = lerp(0.12, 0.3, u);
+      const d = P ? 1.7 : 1.3;
+      const pos = c.clone().add(V3(Math.sin(ang) * d, 0.22, Math.cos(ang) * d));
+      return { pos, tgt: c.clone().add(V3(-0.1, -0.02, 0)), fov: fovP(ctx, 36, 56), focus: pos.distanceTo(c), ap: 0.008 };
+    }
+    case 'G': {
+      // push into the smarter alien's bubble: a product shot
+      const push = easeInOutCubic(seg(t, a, T.honey - 0.1));
+      const p0 = P ? SP(1.15, 1.45, 2.9) : SP(1.35, 1.38, 2.3);
+      const p1 = sp(FAT_AT).add(P ? V3(0.12, 0.12, 1.2) : V3(0.16, 0.15, 0.98));
+      const pos = p0.lerp(p1, push);
+      const tgt = SP(0.55, 1.2, 0.2).lerp(sp(FAT_AT).add(V3(0, -0.08, 0)), push);
+      return { pos, tgt, fov: fovP(ctx, lerp(34, 30, push), lerp(54, 48, push)), focus: pos.distanceTo(sp(FAT_AT)), ap: 0.012 };
+    }
+    case 'H': {
+      // hold on the bubble, easing back a touch so the smarter alien shows below it
+      const pos = sp(FAT_AT).add(P ? V3(0.2, 0.0, lerp(1.25, 1.55, u)) : V3(lerp(0.2, 0.32, u), lerp(0.1, 0.0, u), lerp(1.0, 1.35, u)));
+      const tgt = sp(FAT_AT).add(V3(0, lerp(-0.1, -0.22, u), 0));
+      const k1 = t > T.close ? Math.exp(-(t - T.close) / 0.14) : 0;
+      const k2 = t > T.but ? Math.exp(-(t - T.but) / 0.14) : 0;
+      pos.add(shake(t * 3, 0.01 * (k1 + k2), 6));
+      return { pos, tgt, fov: fovP(ctx, 32, 50), focus: pos.distanceTo(sp(FAT_AT)), ap: 0.012 };
+    }
+    default: {
+      // I: the dive
+      const { white, inside } = divePhase(t);
+      if (t < white) {
+        // down toward the dusk line while the Earth spins a million years past
+        // cut wide to the whole planet: a crash zoom into the sunlit side while a million years go by
+        // (the terminator creeps, the night side lights up with cities), then white through the clouds
+        const k = seg(t, a, white);
+        const C = SP(0, -EARTH_R - ALT, 0);
+        const pos = C.clone().add(ZOOM_FROM.clone().normalize().multiplyScalar(EARTH_R * (3.9 - 0.25 * k)));
+        const tgt = C.clone().add(ZOOM_INTO.clone().normalize().multiplyScalar(EARTH_R)).lerp(C, 0.25 * (1 - smooth(k * 1.5)));
+        const z = Math.pow(k, 2.2);
+        return { pos, tgt, fov: P ? lerp(56, 8, z) : lerp(34, 5, z), focus: pos.distanceTo(tgt), ap: 0.0 };
+      }
+      if (t < inside) {
+        // out of the clouds onto the store, pitching down to the skylight, dropping through it
+        const k = seg(t, white, inside);
+        // out of the cloud: the store and its lot from high in the south (the sign painted on the roof), then down to the skylight
+        const ke = Math.pow(k, 1.7);
+        const sk = TOWN.skylight;
+        const pos = path([V3(sk.x + 4, 58, sk.z + 46), V3(sk.x + 2, 30, sk.z + 18), V3(sk.x + 0.4, 10, sk.z + 2.2), V3(sk.x, TOWN.roofY + 0.4, sk.z + 0.05)], ke);
+        const tgt = V3(0, 0, -6).lerp(V3(sk.x, 0, sk.z - 0.3), smooth((k - 0.35) / 0.65));
+        return { pos, tgt, fov: fovP(ctx, lerp(46, 40, k), lerp(64, 58, k)), focus: pos.distanceTo(V3(sk.x, TOWN.roofY, sk.z)), ap: 0.0 };
+      }
+      // inside: swoop down from the skylight and pitch to look along the aisle; settle on ch1's first frame
+      const k = seg(t, inside, T.t1);
+      const ke = 1 - Math.pow(1 - k, 2.6);
+      const end = P ? CH1_CAM.p : CH1_CAM.l;
+      const sk = TOWN.skylight;
+      const pos = path([V3(sk.x, TOWN.roofY - 0.3, sk.z), V3(sk.x - 0.02, 2.6, sk.z + 0.45), end.pos.clone().add(V3(0, 0.0, 0.25)), end.pos], ke);
+      const tgt = V3(sk.x, 0, sk.z - 0.4).lerp(CH1_CAM.tgt, smooth(seg(k, 0.05, 0.75)));
+      return { pos, tgt, fov: lerp(P ? 58 : 40, end.fov, smooth(k)), focus: lerp(3, CH1_CAM.focus, k), ap: lerp(0.0, CH1_CAM.ap, smooth(k)) };
+    }
+  }
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  shutter: (_ctx, t) => (!T ? 0.5 : shotAt(t) === 'I' ? DIVE_SHUTTER : 0.5),
+
+  async setup(ctx) {
+    T = v1Times(ctx);
+    const cin = ctx.cin;
+    const spaceEnv = icStudio(cin.renderer, 'space');
+    const candy = icStudio(cin.renderer, 'candy');
+    // ---- space set (raised above the town)
+    const space = new THREE.Group();
+    space.position.y = SPACE_Y;
+    ctx.group.add(space);
+    const earth = new DayEarth(cin.lensUniforms);
+    space.add(earth.mesh);
+    const saucer = new Saucer();
+    saucer.setEnv(spaceEnv, 1);
+    saucer.naive.setEnv(candy, 0.9);
+    saucer.smart.setEnv(candy, 0.9);
+    space.add(saucer.group);
+    const jet = new PredictionBubble('jetfuel', { canLabel: V1.canLabel });
+    jet.setEnv(candy, 1);
+    space.add(jet.group, jet.trail);
+    const fat = new PredictionBubble('bearfat');
+    fat.setEnv(candy, 1);
+    space.add(fat.group, fat.trail);
+    const scan = new TasteScan(V1.scan.zones, V1.scan.reward);
+    await scan.ready;
+    scan.group.scale.setScalar(SCAN_S);
+    space.add(scan.group);
+    const sun = new THREE.DirectionalLight(0xfff2e6, 3.4);
+    sun.position.copy(SUN_DIR).multiplyScalar(30);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -3;
+    sun.shadow.camera.right = 3;
+    sun.shadow.camera.top = 3;
+    sun.shadow.camera.bottom = -3;
+    sun.shadow.bias = -0.0005;
+    space.add(sun, sun.target);
+    const bounce = new THREE.HemisphereLight(0x101830, 0x5a8cff, 0.9);
+    space.add(bounce);
+    const canopyKey = new THREE.PointLight(0xfff0f6, 1.6, 4, 1.6);
+    canopyKey.position.set(0.2, 1.05, 0.5);
+    space.add(canopyKey);
+    // the softbox for whatever product is in the active thought bubble (front-left, warm white)
+    const productKey = new THREE.PointLight(0xfff4ea, 0, 3, 1.6);
+    space.add(productKey);
+    const stars = new BokehLights(cin.lensUniforms, { n: 60, center: V3(0, 8, -30), size: V3(60, 30, 10), colors: ['#ffffff', IC.cream, '#cfe0ff'] });
+    stars.mainCamera = cin.camera;
+    space.add(stars.points);
+    // the Earth: its campfire straight under the saucer, the sun on the horizon there (dusk)
+    const earthQ0 = new THREE.Quaternion().setFromUnitVectors(earth.fireDir.clone(), V3(0, 1, 0));
+    // ---- the scope's world
+    const campGroup = new THREE.Group();
+    campGroup.position.copy(CAMP_AT);
+    ctx.group.add(campGroup);
+    const camp = new Campfire();
+    camp.setEnv(candy, 0.04);
+    campGroup.add(camp.group);
+    const iris = new ScopeIris();
+    iris.setEnv(candy);
+    ctx.group.add(iris.group);
+    // ---- the town and builder A's aisle (at the origin)
+    await tagReady();
+    const town = await Town.build(V1.dive.sign);
+    town.setEnv(candy, 0.5);
+    ctx.group.add(town.group);
+    await aisleReady();
+    const aisle = new Aisle({ env: cin.envMap, size: { w: cin.pxW, h: cin.pxH } });
+    ctx.group.add(aisle.group);
+    W = { space, earth, saucer, jet, fat, scan, iris, camp, campGroup, town, aisle, sun, bounce, canopyKey, productKey, stars, earthQ0 };
+  },
+
+  update(ctx, sub: SubFrame) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const s = shotAt(sub.frameT);
+    const P = cin.portrait;
+    const { white, inside } = divePhase(sub.frameT);
+    const inSpace = s !== 'C' && !(s === 'I' && sub.frameT >= white);
+    const inCamp = s === 'C';
+    const inTown = s === 'I' && sub.frameT >= white;
+    W.space.visible = inSpace;
+    W.campGroup.visible = inCamp;
+    W.town.group.visible = inTown;
+    W.aisle.group.visible = inTown;
+    cin.scene.background = new THREE.Color(inTown ? 0x9ab8de : 0x010206);
+    // ---- space
+    if (inSpace) {
+      const spin = s === 'I' ? Math.pow(seg(t, shotStart('I'), white), 1.4) * DIVE_SPIN : 0;
+      const q = new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), 0.0).multiply(W.earthQ0);
+      // a million years of days: the planet spins under the dive
+      // the planet turns so the ground below swings from dusk into full day (time passing), clouds bright under the dive
+      if (spin > 0) q.premultiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), -spin));
+      const sunP = SUN_DIR.clone().applyQuaternion(q.clone().invert());
+      W.earth.update({ center: V3(0, SPACE_Y - EARTH_R - ALT, 0), radius: EARTH_R, q, sun: sunP, t, fire: s === 'I' ? 1 - seg(t, shotStart('I'), white) : 1, city: s === 'I' ? smooth(seg(t, shotStart('I') + 0.15, white - 0.1)) : 0, cloud: 1, vis: 1, stars: 1, atmo: 1 });
+      const sp0 = saucerPos(t);
+      W.saucer.group.position.copy(sp0);
+      W.saucer.group.rotation.set(0, -0.35 + 0.35 * easeInOutCubic(seg(t, T.t0, T.t0 + GLIDE)), (1 - easeInOutCubic(seg(t, T.t0, T.t0 + GLIDE))) * 0.18);
+      W.saucer.update(t, { lamps: 1, beam: 0, wobble: 0.5 });
+      // the aliens
+      const lean = smooth(seg(t, T.watching - 0.35, T.watching + 0.05)) * (1 - smooth(seg(t, T.trained - 0.2, T.trained + 0.2)));
+      const blink = (t0: number) => Math.exp(-Math.pow((t - t0) / 0.05, 2));
+      W.saucer.naive.pose({
+        lean: 0.55 * lean,
+        headPitch: 0.2 * lean - 0.25 * smooth(seg(t, T.trained, T.trained + 0.3)) * (1 - smooth(seg(t, T.smarter, T.smarter + 0.4))),
+        headTilt: 0.15 * Math.sin(t * 2.1) * (s === 'D' ? 1 : 0.3),
+        armL: [0.9 * lean, 0.1],
+        armR: [0.9 * lean + 1.6 * smooth(seg(t, T.jet - 0.2, T.jet + 0.15)) * (1 - smooth(seg(t, T.no1, T.no1 + 0.3))), 0.15],
+        bob: Math.sin(t * 5.2) * 0.5,
+        blink: blink(12.6) + blink(16.9) + blink(20.2) + blink(24.4),
+        t,
+      });
+      const poke = smooth(seg(t, T.no1 - 0.18, T.no1)) * 0.5 + smooth(seg(t, T.no2 - 0.2, T.no2 - POP_LEAD)) * 0.5 - smooth(seg(t, T.no2 + 0.25, T.no2 + 0.6));
+      W.saucer.smart.pose({
+        lean: -0.1 * poke,
+        headPitch: -0.35 * poke - 0.1 * smooth(seg(t, T.smarter, T.smarter + 0.3)),
+        headYaw: 0.5 * smooth(seg(t, T.trained, T.trained + 0.5)) * (1 - smooth(seg(t, T.smarter, T.smarter + 0.3))),
+        headTilt: 0.12 * Math.sin(t * 1.7),
+        armR: [2.4 * poke + 0.6 * smooth(seg(t, T.its - 0.2, T.its + 0.2)) * (1 - smooth(seg(t, T.theyll, T.theyll + 0.3))), 0.2 + 0.3 * poke],
+        armL: [0.2, 0.05],
+        bob: Math.sin(t * 4.3 + 1) * 0.4,
+        blink: blink(13.1) + blink(17.6) + blink(22.3) + blink(26.5),
+        brain: smooth(seg(t, T.smarter - 0.05, T.smarter + 0.25)) * (1 - 0.6 * smooth(seg(t, T.but, T.but + 0.3))),
+        t,
+      });
+      // thought bubbles
+      W.jet.group.position.copy(JET_AT);
+      W.jet.group.scale.setScalar(BUBBLE_R);
+      W.jet.setTrail(W.saucer.naive.headPoint().sub(W.space.position).add(V3(0, 0.14, 0)), JET_AT);
+      const jg = grow(t, T.trained);
+      W.jet.update(t, { grow: jg, contents: seg(t, T.someday - 0.05, T.someday + 0.4), pour: jetPour(t), pop: seg(t, T.no2 - POP_LEAD, T.no2 - POP_LEAD + 0.55), spin: -0.35 + 0.15 * Math.sin(t * 0.7) });
+      W.jet.group.visible = W.jet.trail.visible = t >= T.trained - 0.05 && t < T.no2 + 0.6;
+      W.fat.group.position.copy(FAT_AT);
+      W.fat.group.scale.setScalar(BUBBLE_R);
+      W.fat.setTrail(W.saucer.smart.headPoint().sub(W.space.position).add(V3(0, 0.2, 0)), FAT_AT);
+      W.fat.update(t, { grow: grow(t, T.theyll), contents: seg(t, T.bear - 0.1, T.bear + 0.35), honey: honeyAt(t), salt: saltAt(t), spin: 0.3 + 0.12 * Math.sin(t * 0.6) });
+      W.fat.group.visible = W.fat.trail.visible = t >= T.theyll - 0.05 && s !== 'I';
+      // the taste scan
+      W.scan.group.position.copy(SCAN_AT);
+      W.scan.group.rotation.set(0.55, -0.25, 0);
+      W.scan.update(t, { on: smooth(seg(t, T.its - 0.15, T.its + 0.15)) * (1 - smooth(seg(t, T.theyll + 0.1, T.theyll + 0.4))), lit: [T.sugar, T.salt, T.fat], face: cin.camera.position });
+      W.stars.update(t, s === 'A' || s === 'I' ? 1 : 0.6, 6);
+      W.canopyKey.intensity = s === 'A' ? 0.4 : 1.6;
+      const prod = s === 'D' ? JET_AT : s === 'G' || s === 'H' ? FAT_AT : null;
+      W.productKey.intensity = prod ? PRODUCT_KEY : 0;
+      if (prod) W.productKey.position.copy(prod).add(V3(-0.35, 0.4, 0.7).multiplyScalar(BUBBLE_R));
+    }
+    // ---- the campfire
+    if (inCamp) {
+      const eat = smooth(seg(t, T.eat - 0.22, T.eat + 0.05)) * (1 - smooth(seg(t, T.eatEnd + 0.15, T.eatEnd + 0.5)));
+      W.camp.update(t, { eat, fire: 1 });
+    }
+    // ---- the town and the aisle
+    if (inTown) {
+      const out = sub.frameT < inside;
+      W.town.update(t, { clouds: out ? 1 : 0, sun: out ? 1 : 0.15, outside: out });
+      W.aisle.update({ t, mode: 0, reflect: !out });
+    }
+    // ---- camera
+    const cam = camFor(ctx, s, t);
+    cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus ?? cam.pos.distanceTo(cam.tgt), aperture: cam.ap });
+    // look-dev only: ?iccam=x,y,z,tx,ty,tz,fov,aperture overrides the camera
+    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('iccam') : null;
+    if (dbg) {
+      const v = dbg.split(',').map(Number);
+      cin.shot(V3(v[0], v[1], v[2]), V3(v[3], v[4], v[5]), { fov: v[6] ?? 30, aperture: v[7] ?? 0 });
+    }
+    // the scope's iris sits on the lens in shot C
+    const irisOpen = s === 'C' ? smooth(seg(t, shotStart('C'), shotStart('C') + 0.22)) : 0;
+    W.iris.place(cin.camera, { open: irisOpen, radius: P ? 0.46 : 0.45, fov: cam.fov });
+    // ---- grade
+    const G = cin.grade;
+    Object.assign(G, GRADE);
+    if (s === 'C') {
+      G.saturation = 1.15;
+      G.vignette = 0.5;
+    }
+    if (s === 'I') {
+      // the whiteout through the clouds: a white flash peaking at the cut
+      const w = Math.exp(-Math.pow((sub.frameT - white) / 0.09, 2));
+      G.flashUnder = 0.95 * w;
+      G.flashColor = [1, 1, 1];
+      if (inTown && sub.frameT < inside) G.exposure = 1.0;
+    }
+    if (s === 'D' && t > T.neat) G.bloom = GRADE.bloom + 0.08 * Math.exp(-(t - T.neat) / 0.3);
+  },
+
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const s = shotAt(t);
+    const k = P ? 1.35 : 1.15;
+    const top = P ? 150 : 110;
+    const proj = (v: THREE.Vector3) => cin.project(v);
+    if (s === 'A') {
+      const a = smooth(seg(t, T.t0 + 0.45, T.t0 + 0.75));
+      chip(c, EDGE, top, V1.earth.title, [V1.earth.sub], a, { k, bg: 'rgba(255,243,226,0.94)' });
+    }
+    if (s === 'C') {
+      const r = (Math.min(cin.W, cin.H) * (P ? 0.46 : 0.45)) / 1;
+      const a = smooth(seg(t, shotStart('C') + 0.15, shotStart('C') + 0.4));
+      drawScopeHUD(c, cin.cx, cin.cy, r * (P ? 1 : 1), t, { label: V1.scope.label, sub: V1.scope.sub, zoom: V1.scope.zoom, a });
+    }
+    if (s === 'D') {
+      const bub = proj(sp(JET_AT));
+      const a1 = smooth(seg(t, T.trained + 0.25, T.trained + 0.5)) * (1 - smooth(seg(t, T.jet - 0.4, T.jet - 0.15)));
+      if (a1 > 0.01) {
+        const x = P ? cin.W - EDGE : Math.min(cin.W - EDGE, bub.x + 260);
+        const box = chip(c, x, P ? cin.H * 0.62 : top + 40, V1.trained.title, [V1.trained.sub], a1, { k, align: 'right' });
+        leader(c, bub.x + (P ? 60 : 120), bub.y + 30, box, a1, CREAM, k);
+      }
+      const a2 = smooth(seg(t, T.jet + 0.05, T.jet + 0.3));
+      if (a2 > 0.01) chip(c, P ? EDGE : EDGE, P ? cin.H * 0.62 : top, V1.jet.title, [V1.jet.sub], a2, { k: k * 1.05, kicker: V1.jet.kicker });
+    }
+    if (s === 'E') {
+      const head = proj(W.saucer.anchor('smartHead'));
+      const a = smooth(seg(t, T.smarter + 0.05, T.smarter + 0.3)) * (1 - smooth(seg(t, T.no2 - 0.1, T.no2 + 0.1)));
+      if (a > 0.01) {
+        const box = chip(c, P ? cin.W - EDGE : Math.min(cin.W - EDGE, head.x + 380), P ? cin.H * 0.6 : head.y - 40, V1.smart.title, [V1.smart.sub], a, { k, align: 'right' });
+        leader(c, head.x, head.y, box, a, CREAM, k);
+      }
+      // WRONG over the popped bubble
+      const bub = proj(sp(JET_AT));
+      drawStamp(c, bub.x, bub.y, V1.wrong, t, T.no2 + WRONG_LAG, { ink: IC.red, size: P ? 130 : 140, rot: -0.14 });
+    }
+    if (s === 'F') {
+      const a = smooth(seg(t, shotStart('F') + 0.1, shotStart('F') + 0.35));
+      chip(c, P ? EDGE : EDGE, top, V1.scan.title, [V1.scan.sub], a, { k, bg: 'rgba(207,247,232,0.95)' });
+    }
+    if (s === 'G' || s === 'H') {
+      const a = smooth(seg(t, T.bear + 0.05, T.bear + 0.3));
+      chip(c, P ? EDGE : EDGE, P ? cin.H * 0.64 : top, V1.bear.title, [V1.bear.sub], a, { k: k * 1.05, kicker: V1.bear.kicker });
+    }
+    if (s === 'H') {
+      const bub = proj(sp(FAT_AT));
+      drawStamp(c, bub.x - (P ? 30 : 120), bub.y - (P ? 150 : 90), V1.close, t, T.close, { ink: IC.mintDeep, size: P ? 120 : 130, rot: -0.12 });
+      drawStamp(c, bub.x + (P ? 30 : 110), bub.y + (P ? 30 : 40), V1.butNo, t, T.but, { ink: IC.red, size: P ? 140 : 160, rot: 0.1 });
+    }
+    if (s === 'I') {
+      // the year counter: a million years roll down to TODAY
+      const k0 = seg(t, T.walk, T.walk + COUNT);
+      const yrs = Math.round(1_000_000 * Math.pow(1 - k0, 3) / 1000) * 1000;
+      const txt = k0 >= 1 ? V1.dive.today : V1.dive.ago(yrs);
+      const a = smooth(seg(t, T.walk, T.walk + 0.15)) * (1 - smooth(seg(t, T.look - 0.2, T.look + 0.1)));
+      chip(c, EDGE, top, txt, [], a, { k: k * 1.1, bg: k0 >= 1 ? CREAM : 'rgba(27,20,32,0.86)', ink: k0 >= 1 ? INK : CREAM });
+    }
+    void SHARED;
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const P = ctx.cin.portrait;
+    const s = T ? shotAt(t) : 'A';
+    // verse voice (Fraunces italic), low; the scope shot keeps it under the iris
+    if (s === 'C') return { theme: 'night', place: P ? 0.88 : 0.9, scale: P ? 0.95 : 0.95 };
+    if (s === 'I' && T && t > T.walk + WHITE - 0.1 && t < T.look - IN_LEAD) return { theme: 'paper', place: P ? 0.86 : 'low' };
+    return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1 };
   },
 };
 export default section;

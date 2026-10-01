@@ -91,12 +91,21 @@ export function icStudio(renderer: THREE.WebGLRenderer, look: StudioLook = 'cand
     const floor = card(14, 14, [0, -4, 0], 0x7fdcbc, 0.02);
     floor.lookAt(0, 0, 0);
   } else {
-    // space: a hard sun, the Earth's blue-white glow filling the lower hemisphere, black elsewhere
-    card(1.2, 1.2, [-6, 4, 5], 0xfff4e4, 60, true);
-    const earth = card(26, 26, [0, -7, -2], 0x6fa7ff, 0.65, true);
+    // space: a hard sun, the Earth's blue-white glow filling the lower hemisphere, a bright horizon
+    // band all round (the limb: chrome reads as a line of light across its curve), black above
+    card(1.6, 1.6, [-6, 3, 4], 0xfff4e4, 40, true);
+    card(3, 3, [-6.5, 2.2, 3.6], 0xffeedd, 1.0, true);
+    const earth = card(30, 30, [0, -7, 0], 0x4f86d8, 0.55, true);
     earth.lookAt(0, 0, 0);
-    card(10, 3, [0, -5.5, 6], 0xeaf3ff, 0.5);
-    card(2.4, 1.2, [5, 1, -4], 0xffc6e2, 0.8);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const band = card(4.2, 0.9, [Math.cos(a) * 7, -0.9, Math.sin(a) * 7], 0xdfeeff, 1.6);
+      band.lookAt(0, -0.9, 0);
+    }
+    card(2.4, 1.2, [5, 1.5, -4], 0xffc6e2, 0.9);
+    // an ad's overhead softbox (chrome tops need something to mirror) and a pink kicker
+    card(6, 3, [0.5, 7, 1], 0xfff3ea, 0.9);
+    card(1.2, 4, [-4.5, 3, -3.5], 0xff9cc8, 0.8);
   }
   const pm = new THREE.PMREMGenerator(renderer);
   const tex = pm.fromScene(scene, 0.035).texture;
