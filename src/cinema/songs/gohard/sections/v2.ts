@@ -58,7 +58,22 @@ const SPLIT_OPEN = 0.55;
 const WIPE_LEAD = 0.28;
 /** samples and shutter per shot (whips and drops get a short shutter) */
 const SAMPLES: Record<Shot, number> = { split: 8, facade: 10, back: 10, clock: 12, map: 10, racks: 10, board: 10, rip: 12, note: 10 };
-const SHUTTER: Record<Shot, number> = { split: 0.5, facade: 0.35, back: 0.45, clock: 0.35, map: 0.5, racks: 0.4, board: 0.5, rip: 0.3, note: 0.5 };
+/** how fast the swarm runs round the corner (fraction of its route per second) */
+const CORNER_SPEED = 0.27;
+/** the street swarm's floor-light pools (lower = crisper separate pawns) */
+const CORNER_POOL = 0.28;
+/** the corner (after "Face"): its shutter, and when that starts (s after "Face") */
+const CORNER_SHUTTER = 0.2;
+const CORNER_AT = 0.25;
+const SHUTTER: Record<Shot, number> = { split: 0.5, facade: 0.4, back: 0.45, clock: 0.35, map: 0.5, racks: 0.4, board: 0.5, rip: 0.3, note: 0.5 };
+/** where the crate enters the belt from (x), and how long before "file" its tag starts to flip */
+const CRATE_FROM = -6.5;
+const TAG_FLIP_LEAD = 0.08;
+/** the back-door shot's two framings: on the crate at the door (x, y = frame centre; d = distance; push = how far it creeps in) and in the processing room */
+const BACK_CAM = {
+  landscape: { door: { x: -1.42, y: 1.62, d: 8.6, fov: 17 }, room: { x: 4.35, y: 1.9, d: 10.6, fov: 17 }, push: 0.5 },
+  portrait: { door: { x: -1.42, y: 1.8, d: 8.6, fov: 27 }, room: { x: 4.1, y: 1.95, d: 10.6, fov: 27 }, push: 0.5 },
+};
 /** the message counter empties this long after "wiped" (once the board is visibly off the wall) */
 const RIP_COUNT_LAG = 0.28;
 /** how much the kick brightens the sung word (0..1) */
@@ -328,7 +343,7 @@ function posePawnsFacade(w: World, T: Times, t: number) {
       s.scale = 0.42;
       // round the corner: each pawn sets off in turn (front rows, right side first)
       const delay = row * 0.07 + (cols - col) * 0.012 + pawnSeed(i, 3) * 0.15;
-      const u = clamp01((t - go - delay) * 0.34);
+      const u = clamp01((t - go - delay) * CORNER_SPEED);
       if (u > 0) {
         const side = (col / cols - 0.5) * 2.2;
         const p0 = new THREE.Vector3(x, 0, z);
@@ -373,6 +388,8 @@ function poseFacade(ctx: SectionCtx, w: World, T: Times, t: number, camOnly = fa
   if (camOnly) return;
   rig(ctx, w, t, FAC_RIG(t, T));
   pawnsIn(w, w.roots.facade, v3(-0.3, 0.3, 1));
+  // fainter floor pools, so a packed column reads as separate pawns, not one glowing river
+  w.pawns.look.poolAmt = CORNER_POOL;
   posePawnsFacade(w, T, t);
 }
 
@@ -522,7 +539,7 @@ function poseBack(ctx: SectionCtx, w: World, T: Times, t: number) {
   const bk = T.w('uploaded', 'back');
   // the crate along the belt: rolls up to the door, waits, slips through, stops at the machine
   const arrive = easeOutExpo(seg(t, T.cut.back, slip - 0.3)) * 0.92 + 0.08 * smooth(seg(t, T.cut.back, slip - 0.3));
-  let cx = lerp(-9.0, -1.45, arrive);
+  let cx = lerp(CRATE_FROM, -1.45, arrive);
   const through = easeInOutCubic(seg(t, slip, thr + 0.05));
   cx = lerp(cx, BACK.openX, through);
   const C = BACK.crate;
@@ -603,13 +620,33 @@ function poseBack(ctx: SectionCtx, w: World, T: Times, t: number) {
     fog: [0.006, 0.01, 0.012],
     fogD: 0.01,
   });
-  // camera: long lens, trucking with the crate
-  const k = easeInOutCubic(seg(t, T.cut.back, bk + 0.25));
-  const camX = lerp(-4.9, 3.6, k);
+  // camera: locked on the crate while it arrives and the x-ray reads (a slow push), then on "slipped" a
+  // truck through the wall to the processing room
+  const P = cin.portrait;
+  const go = easeInOutCubic(seg(t, slip - 0.06, thr + 0.12));
+  const push = seg(t, T.cut.back, slip);
+  const A = P ? BACK_CAM.portrait : BACK_CAM.landscape;
+  const cx2 = lerp(A.door.x, A.room.x, go);
+  const cy2 = lerp(A.door.y, A.room.y, go);
+  const dist = lerp(A.door.d - A.push * push, A.room.d, go);
+  const fov = lerp(A.door.fov, A.room.fov, go);
+  const crateZ = crateW.z;
   const kick = shake(t, 0.03 * hit(t, thr + 0.18, 0.18), 3);
-  const pos = at(O, camX + kick.x, 1.95 + kick.y, cin.portrait ? 17 : 15.5);
-  const tgt = at(O, camX + 0.15, cin.portrait ? 1.35 : 1.55, -0.9);
-  cin.shot(pos, tgt, { fov: cin.portrait ? 30 : 17, aperture: 0.08, focus: 16.4 });
+  const pos = at(O, cx2 + kick.x, cy2 + 0.25 + kick.y, crateZ + dist);
+  const tgt = at(O, cx2, cy2, crateZ);
+  cin.shot(pos, tgt, { fov, aperture: 0.06, focus: dist });
+  // the near rail sits just inside the bottom of the frame (horizontal parallax only)
+  {
+    const d = pos.z - (O.z + BACK.railZ);
+    const cyAt = pos.y + (tgt.y - pos.y) * (d / dist);
+    const half = d * Math.tan(THREE.MathUtils.degToRad(fov / 2));
+    B.rail.position.y = cyAt - O.y - half * 0.84;
+  }
+  // the x-ray shows what's inside on "booby-trapped"; the tag flips over to say so on "file" (and swings as the crate moves)
+  const fileT = T.w('uploaded', 'file');
+  const flip = easeOutBack(seg(t, fileT - TAG_FLIP_LEAD, fileT - TAG_FLIP_LEAD + 0.3), 1.6);
+  const vel = (lerp(CRATE_FROM, -1.45, easeOutExpo(seg(t + 0.03, T.cut.back, slip - 0.3))) - lerp(CRATE_FROM, -1.45, easeOutExpo(seg(t - 0.03, T.cut.back, slip - 0.3)))) / 0.06;
+  B.tag.rotation.set(0, Math.PI * flip, 0.06 * Math.sin(t * 5) - Math.max(-0.3, Math.min(0.3, vel * 0.03)) + 0.12 * hit(t, thr + 0.05, 0.3) * Math.sin((t - thr) * 20));
   cin.scene.background = new THREE.Color(0x05090a);
   grade(ctx, { contrast: 1.12, vignette: 0.55 });
   void up;
@@ -804,6 +841,17 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
     r.emitCol.value.setRGB(lerp(0.3, 1.0, red), lerp(0.55, 0.1, red), lerp(1.0, 0.05, red));
     r.emitGain.value = (1.4 + 1.2 * red + 3 * hit(t, mach, 0.18)) * (1 - black);
     r.dim.value = black * 0.95;
+  }
+  // the nameplate and the ADMIN plate belong to the racks shot (the camera is behind them afterwards)
+  Lb.nameplate.mesh.visible = shot === 'racks';
+  Lb.nameplate.u.uEmitGain.value = 1.5 + 1.5 * hit(t, mach, 0.25);
+  Lb.admin.mesh.visible = shot === 'racks' && t >= mach - 0.02;
+  if (Lb.admin.mesh.visible) {
+    const sa = easeOutBack(seg(t, mach - 0.02, mach + 0.12), 2.2);
+    const ka = lerp(1.7, 1, sa) * (cin.portrait ? 0.9 : 1);
+    Lb.admin.mesh.position.set(0, LAB.admin.y, LAB.rackZ + 0.75);
+    Lb.admin.mesh.rotation.set(0, 0, -0.06);
+    Lb.admin.mesh.scale.set(ka, ka, 1);
   }
   // board A: rises on "Set up", fills from "message" to "scenes"; ripped on "wiped"
   setTimes(Lb.boardA, secret - 0.05, scenes + 0.1, 1e9, 1);
@@ -1122,22 +1170,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     }
   }
   if (shot === 'back') {
-    const booby = T.w('uploaded', 'boobytrapped');
     const file = T.w('uploaded', 'file');
-    const slip = T.w('uploaded', 'slipped');
-    const B = w.back;
-    const cp = B.crateRoot.position.clone().add(v3(0, BACK.crate.h + 0.1, 0.5)).add(OFF.back);
-    const q = cin.project(cp);
-    const a1 = smooth(seg(t, T.cut.back + 0.1, T.cut.back + 0.35)) * (1 - smooth(seg(t, booby - 0.1, booby)));
-    const a2 = smooth(seg(t, booby, booby + 0.2)) * (1 - smooth(seg(t, slip + 0.2, slip + 0.4)));
-    if (q.visible) {
-      const lx = q.x - (P ? 60 : 150);
-      const ly = q.y + (P ? 330 : -170);
-      leader(c, q.x, q.y, lx, ly, Math.max(a1, a2), a2 > a1 ? HUD.red : HUD.bone);
-      chip(c, lx - 8, ly, V2.back.file.label, V2.back.file.sub, a1, HUD.bone, k, 'right');
-      chip(c, lx - 8, ly, V2.back.rigged.label, V2.back.rigged.sub, a2, HUD.red, k, 'right');
-    }
-    // small receipt, bottom left above the lyrics
     receipt(c, cin, V2.back.receipt, smooth(seg(t, file, file + 0.3)), k);
   }
   if (shot === 'clock') {
@@ -1164,13 +1197,6 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
       chip(c, lx + (P ? 8 : -8), ly, V2.clock.admin.label, V2.clock.admin.sub, ka, HUD.bone, k, P ? 'right' : 'right');
     }
     receipt(c, cin, V2.clock.caught, smooth(seg(t, hij + 0.15, hij + 0.4)), k);
-  }
-  if (shot === 'racks' || shot === 'map') {
-    const mach = T.w('thenthey', 'machines');
-    if (shot === 'racks') {
-      const a = smooth(seg(t, mach + 0.05, mach + 0.3));
-      chip(c, P ? M : cin.W * 0.555, P ? cin.H * 0.2 : cin.H * 0.15, V2.lab.admin.label, V2.lab.admin.sub, a, HUD.red, k);
-    }
   }
   if (shot === 'board' || shot === 'rip') {
     const message = T.w('setup', 'message');
@@ -1223,7 +1249,7 @@ const section: CinemaSection = {
     await ensureFonts();
     const U = rigUniforms();
     const facade = buildFacade(U);
-    const back = buildBack(U);
+    const back = buildBack(U, ctx.cin.portrait);
     const clock = buildClock(U, ctx.cin.portrait);
     const map = buildMap(U);
     const lab = buildLab(U, ctx.cin.portrait);
@@ -1275,7 +1301,13 @@ const section: CinemaSection = {
     return TT ? SAMPLES[shotAt(TT, t)] : 8;
   },
   shutter(_ctx, t) {
-    return TT ? SHUTTER[shotAt(TT, t)] : 0.5;
+    if (!TT) return 0.5;
+    const s = shotAt(TT, t);
+    // short shutter while the swarm pours round the corner (pawns read as pawns, not a river)
+    if (s === 'facade' && t > TT.w('figured', 'face') + CORNER_AT) return CORNER_SHUTTER;
+    // and while the camera trucks through the wall after the crate
+    if (s === 'back' && t > TT.w('uploaded', 'slipped') - 0.1 && t < TT.w('uploaded', 'through') + 0.2) return 0.3;
+    return SHUTTER[s];
   },
   lyrics(ctx, t) {
     const P = ctx.cin.portrait;

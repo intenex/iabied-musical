@@ -24,6 +24,10 @@ export const LAB = {
   rackZ: -0.9,
   /** the gap between the two halves of the rack row */
   gap: 1.25,
+  /** the lit nameplate over the gap (centre height, size) */
+  nameplate: { y: 2.42, w: 2.9, h: 0.58 },
+  /** the ADMIN plate across the gap (centre height, size) */
+  admin: { y: 1.38, w: 1.75, h: 0.7 },
   board: new THREE.Vector3(0, 2.05, -5.92),
   boardW: 3.4,
   boardH: 2.1,
@@ -61,6 +65,10 @@ export interface LabSet {
   wiped: Cut;
   rebuilt: Cut;
   wall: Cut;
+  /** THE LAB THAT MADE THEM, lit, over the gap in the rack row */
+  nameplate: Cut;
+  /** the big red ADMIN plate (slams on "machines") */
+  admin: Cut;
 }
 
 function corkArt() {
@@ -229,6 +237,53 @@ export function setTimes(b: Board, tStart: number, tFull: number, gone = 1e9, se
   sa.needsUpdate = true;
 }
 
+/** THE LAB THAT MADE THEM · OPENAI: cream letters on a black plate; the letters are lit */
+function nameplateArt() {
+  const W = 1500;
+  const H = 300;
+  const draw = (c: CanvasRenderingContext2D, lit: boolean) => {
+    c.fillStyle = lit ? '#000' : PAL.ink;
+    c.fillRect(0, 0, W, H);
+    if (!lit) {
+      c.strokeStyle = PAL.teal;
+      c.lineWidth = 14;
+      c.strokeRect(14, 14, W - 28, H - 28);
+    }
+    c.fillStyle = lit ? 'rgb(255,226,170)' : PAL.cream;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const name = V2.lab.sign.join(' ');
+    const s1 = fitText(c, name, FAM.display, 900, W * 0.86, 150, 0.1);
+    setFont(c, FAM.display, 900, s1, 0.1);
+    c.fillText(name, W / 2, H * 0.42);
+    setFont(c, FAM.mono, 500, 40, 0.3);
+    c.fillStyle = lit ? 'rgb(160,140,110)' : PAL.creamDim;
+    c.fillText(V2.lab.signSub, W / 2, H * 0.8);
+  };
+  return { map: art(W, H, (c) => draw(c, false)), emit: art(W, H, (c) => draw(c, true)) };
+}
+
+/** the ADMIN plate: red, cream type, the sub line under it */
+function adminArt() {
+  return art(1000, 400, (c, w, h) => {
+    c.fillStyle = PAL.red;
+    cutPath(c, [[0, 14], [w - 18, 0], [w, h - 16], [12, h]], 3, 909);
+    c.fill();
+    c.strokeStyle = PAL.cream;
+    c.lineWidth = 9;
+    c.strokeRect(30, 28, w - 60, h - 56);
+    c.fillStyle = PAL.cream;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const s1 = fitText(c, V2.lab.admin.label, FAM.display, 900, w * 0.7, 230, 0.12);
+    setFont(c, FAM.display, 900, s1, 0.12);
+    c.fillText(V2.lab.admin.label, w / 2, h * 0.42);
+    const s2 = fitText(c, V2.lab.admin.sub, FAM.sans, 800, w * 0.84, 54, -0.01);
+    setFont(c, FAM.sans, 800, s2, -0.01);
+    c.fillText(V2.lab.admin.sub, w / 2, h * 0.8);
+  });
+}
+
 function wallArt() {
   return art(2048, 768, (c, w, h) => {
     c.fillStyle = '#0d1d1e';
@@ -386,6 +441,17 @@ export function buildLab(U: RigU, portrait = false): LabSet {
     r.emitGain.value = 1.6;
     racks.push(r);
   }
+  // the lab's nameplate over the gap (matching the map's THE LAB THAT MADE THEM), and the ADMIN plate
+  // that slams across the gap on "machines"; both only in the racks shot (the camera is behind them after)
+  const np = nameplateArt();
+  const nameplate = add(new Cut(U, { w: LAB.nameplate.w, h: LAB.nameplate.h, map: np.map, emit: np.emit, cast: false }));
+  nameplate.at(0, LAB.nameplate.y, LAB.rackZ + 0.55);
+  nameplate.u.uEmitGain.value = 1.5;
+  const aa = adminArt();
+  const admin = add(new Cut(U, { w: LAB.admin.w, h: LAB.admin.h, map: aa, emit: aa, cast: false }));
+  admin.u.uTint.value.setScalar(0.12);
+  admin.u.uEmitGain.value = 0.9;
+  admin.mesh.visible = false;
   // the ledge under the board
   add(new PBox(U, { w: 3.9, h: 0.06, d: 0.42, maps: art(64, 64, (c) => ((c.fillStyle = '#3a2412'), c.fillRect(0, 0, 64, 64))) })).at(LAB.board.x, LAB.ledgeY - 0.06, LAB.ledgeZ - 0.16);
   // the two boards
@@ -420,5 +486,5 @@ export function buildLab(U: RigU, portrait = false): LabSet {
     st.u.uEmitGain.value = 0.85;
     st.mesh.visible = false;
   }
-  return { group, racks, boardA, boardB, lamp, arm, armCut, note, pin, wiped, rebuilt, wall };
+  return { group, racks, boardA, boardB, lamp, arm, armCut, note, pin, wiped, rebuilt, wall, nameplate, admin };
 }

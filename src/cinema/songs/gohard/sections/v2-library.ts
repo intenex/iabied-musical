@@ -630,6 +630,13 @@ export const BACK = {
   armRest: 2.3,
   armDown: -0.64,
   crate: { w: 1.15, h: 0.95, d: 0.95 },
+  /** the UPLOADS sign's centre height (just over the door) */
+  signY: 2.38,
+  /** the luggage tag on the crate (front: what it is; back, on "booby-trapped": what it really is) */
+  tag: { w: 0.9, h: 0.62 },
+  /** the near foreground rail of rollers (out of focus, under the camera) */
+  railY: 1.02,
+  railZ: 3.7,
 };
 
 export interface Back {
@@ -644,6 +651,12 @@ export interface Back {
   sign: Cut;
   machine: PBox;
   pendant: Cut;
+  /** the luggage tag hanging off the crate: cream front (what it is), red back (what it really is); flip by rotating about y */
+  tag: THREE.Group;
+  tagFront: Cut;
+  tagBack: Cut;
+  /** the near rail of rollers (posed each frame just inside the bottom of the frame) */
+  rail: THREE.Group;
 }
 
 function hatchArt(base: string, line: string) {
@@ -901,7 +914,50 @@ function pendantArt() {
   return { map: art(W, H, (c) => draw(c, false)), emit: art(W, H, (c) => draw(c, true)) };
 }
 
-export function buildBack(U: RigU): Back {
+/** the crate's luggage tag: a cut card with a punched hole; front cream (V2.back.file), back red (V2.back.rigged) */
+function tagArt(rigged: boolean) {
+  return art(720, 496, (c, w, h) => {
+    const bg = rigged ? PAL.red : PAL.cream;
+    const ink = rigged ? PAL.cream : PAL.ink;
+    c.fillStyle = bg;
+    cutPath(c, [[0, 60], [60, 0], [w, 0], [w, h], [60, h], [0, h - 60]], 1.5, rigged ? 711 : 712);
+    c.fill();
+    // the reinforced hole (top right, where the string ties on)
+    c.fillStyle = rigged ? '#8E1E12' : PAL.creamDim;
+    c.beginPath();
+    c.arc(w - 46, 46, 26, 0, Math.PI * 2);
+    c.fill();
+    c.globalCompositeOperation = 'destination-out';
+    c.beginPath();
+    c.arc(w - 46, 46, 12, 0, Math.PI * 2);
+    c.fill();
+    c.globalCompositeOperation = 'source-over';
+    c.strokeStyle = ink;
+    c.lineWidth = 5;
+    c.strokeRect(34, 30, w - 110, h - 60);
+    c.fillStyle = ink;
+    c.textAlign = 'left';
+    c.textBaseline = 'alphabetic';
+    const lab = rigged ? V2.back.rigged.label : V2.back.file.label;
+    const sub = rigged ? V2.back.rigged.sub : V2.back.file.sub;
+    const ls = fitText(c, lab, FAM.display, 900, w - 160, rigged ? 150 : 120, 0.04);
+    setFont(c, FAM.display, 900, ls, 0.04);
+    c.fillText(lab, 66, 70 + ls * 0.82);
+    // the sub line, wrapped onto two lines, big enough for a phone
+    const words = sub.split(' ');
+    const half = Math.ceil(words.length / 2);
+    const l1 = words.slice(0, half).join(' ');
+    const l2 = words.slice(half).join(' ');
+    const ss = Math.min(fitText(c, l1, FAM.sans, 800, w - 160, 74, -0.01), fitText(c, l2, FAM.sans, 800, w - 160, 74, -0.01));
+    setFont(c, FAM.sans, 800, ss, -0.01);
+    c.fillText(l1, 66, h - 66 - ss * 1.15);
+    c.fillText(l2, 66, h - 66);
+  });
+}
+
+/** landscape: the tag hangs off the crate's side; portrait (narrow): it stands on the lid like a placard and the sign rides higher */
+export function buildBack(U: RigU, portrait = false): Back {
+  BACK.signY = portrait ? 2.95 : 2.3;
   const group = new THREE.Group();
   const add = <T extends { mesh: THREE.Object3D }>(o: T, parent: THREE.Object3D = group) => {
     parent.add(o.mesh);
@@ -958,9 +1014,46 @@ export function buildBack(U: RigU): Back {
   const shutter = add(new PBox(U, { w: 0.1, h: BACK.doorH, d: D * 0.6, maps: art(128, 256, (c, w, h) => { c.fillStyle = '#5a1810'; c.fillRect(0, 0, w, h); c.fillStyle = 'rgba(0,0,0,0.35)'; for (let y = 0; y < h; y += 16) c.fillRect(0, y, w, 4); }) }));
   shutter.at(-BACK.wallT / 2 - 0.06, 0, BACK.frontZ - D / 2);
   // the projecting sign over the door, outside, and its lamp
-  const sign = add(new Cut(U, { w: 1.9, h: 0.76, map: signArt() }));
-  sign.at(-1.25, 2.75, BACK.frontZ - 0.9);
-  add(new Cut(U, { w: 1.3, h: 0.06, map: art(64, 8, (c) => ((c.fillStyle = PAL.ink), c.fillRect(0, 0, 64, 8))) })).at(-0.9, 3.2, BACK.frontZ - 0.9);
+  const sign = add(new Cut(U, { w: 1.5, h: 0.6, map: signArt() }));
+  sign.at(-1.25, BACK.signY, BACK.frontZ - 0.9);
+  add(new Cut(U, { w: 1.6, h: 0.06, map: art(64, 8, (c) => ((c.fillStyle = PAL.ink), c.fillRect(0, 0, 64, 8))) })).at(-1.0, BACK.signY + 0.45, BACK.frontZ - 0.9);
+  // two hanging rods from the bar to the sign
+  for (const x of [-1.8, -0.7]) add(new Cut(U, { w: 0.03, h: 0.18, map: art(8, 32, (c) => ((c.fillStyle = PAL.ink), c.fillRect(0, 0, 8, 32))) })).at(x, BACK.signY + 0.36, BACK.frontZ - 0.9);
+  // the near belt rail, right under the camera: rollers end-on, way out of focus (depth in the foreground)
+  const railMap = art(64, 64, (c) => ((c.fillStyle = '#0c0a09'), c.fillRect(0, 0, 64, 64)));
+  const rail = new THREE.Group();
+  rail.position.set(0, BACK.railY, BACK.railZ);
+  group.add(rail);
+  add(new PBox(U, { w: 22, h: 0.1, d: 0.12, maps: railMap, cast: false }), rail).at(-4, -0.05, -0.1);
+  const rollerMap = art(128, 128, (c, w) => {
+    c.fillStyle = '#17130f';
+    c.beginPath();
+    c.arc(w / 2, w / 2, w / 2 - 2, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#9C8460';
+    c.lineWidth = 10;
+    c.beginPath();
+    c.arc(w / 2, w / 2, w / 2 - 10, 0, Math.PI * 2);
+    c.stroke();
+    c.fillStyle = '#C9A86A';
+    c.beginPath();
+    c.arc(w / 2, w / 2, 10, 0, Math.PI * 2);
+    c.fill();
+  });
+  const rollerEmit = art(128, 128, (c, w) => {
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, w, w);
+    c.strokeStyle = 'rgba(255,214,150,0.55)';
+    c.lineWidth = 8;
+    c.beginPath();
+    c.arc(w / 2, w / 2, w / 2 - 10, 3.6, 5.6);
+    c.stroke();
+  });
+  for (let x = -12; x < 8; x += 0.42) {
+    const r = add(new Cut(U, { w: 0.2, h: 0.2, map: rollerMap, emit: rollerEmit, cast: false }), rail);
+    r.at(x, 0, 0);
+    r.u.uEmitGain.value = 0.8;
+  }
   // the conveyor (belt + legs), outside to inside
   const beltMap = art(1024, 64, (c, w, h) => {
     c.fillStyle = '#16120f';
@@ -995,10 +1088,40 @@ export function buildBack(U: RigU): Back {
   const spring = new Cut(U, { w: 0.5, h: 0.6, map: springArt(), anchor: 'bottom' });
   spring.mesh.position.set(0, 0.05, -0.2);
   crateRoot.add(spring.mesh);
+  // the tag: hangs off the crate's top-left corner on a string, a little in front of the crate
+  const tag = new THREE.Group();
+  if (portrait) {
+    // on a stick in the middle of the lid (it flies off with the lid)
+    tag.position.set(0, 0.07 + 0.16 + BACK.tag.h, C.d / 2);
+    lid.add(tag);
+  } else {
+    tag.position.set(-C.w / 2 - 0.06 - BACK.tag.w / 2, C.h - 0.04, C.d / 2 + 0.06);
+    crateRoot.add(tag);
+  }
+  const tf = tagArt(false);
+  const tb = tagArt(true);
+  const tagFront = new Cut(U, { w: BACK.tag.w, h: BACK.tag.h, map: tf, emit: tf, anchor: 'top', cast: false });
+  const tagBack = new Cut(U, { w: BACK.tag.w, h: BACK.tag.h, map: tb, emit: tb, anchor: 'top', cast: false });
+  tagBack.mesh.rotation.y = Math.PI;
+  tagBack.mesh.position.z = -0.004;
+  for (const t of [tagFront, tagBack]) {
+    // paper in the scene, but it must read at phone size: part lit by the rig, part by its own art
+    t.u.uTint.value.setScalar(0.55);
+    t.u.uEmitGain.value = 0.42;
+    tag.add(t.mesh);
+  }
+  // the string from the crate's corner to the tag's hole
+  const str = new Cut(U, { w: portrait ? 0.03 : 0.012, h: portrait ? 0.18 : 0.2, map: art(8, 64, (c) => ((c.fillStyle = portrait ? '#3a2412' : '#E9DCB8'), c.fillRect(0, 0, 8, 64))), anchor: portrait ? 'top' : 'bottom', cast: false });
+  if (portrait) str.mesh.position.set(0, -BACK.tag.h + 0.02, -0.006);
+  else {
+    str.mesh.position.set(BACK.tag.w / 2 - 0.02, -0.02, 0.002);
+    str.mesh.rotation.z = 0.9;
+  }
+  tag.add(str.mesh);
   // the pendant lamp inside
   const pa = pendantArt();
   const pendant = add(new Cut(U, { w: 0.9, h: 1.8, map: pa.map, emit: pa.emit, anchor: 'top', cast: false }));
   pendant.at(2.6, 5.45, -0.6);
   pendant.u.uEmitGain.value = 2.5;
-  return { group, crate, lid, lidBox, crateRoot, shutter, arm, spring, sign, machine, pendant };
+  return { group, crate, lid, lidBox, crateRoot, shutter, arm, spring, sign, machine, pendant, tag, tagFront, tagBack, rail };
 }
