@@ -59,6 +59,8 @@ const WIPE_LEAD = 0.28;
 /** samples and shutter per shot (whips and drops get a short shutter) */
 const SAMPLES: Record<Shot, number> = { split: 8, facade: 10, back: 10, clock: 12, map: 10, racks: 10, board: 10, rip: 12, note: 10 };
 const SHUTTER: Record<Shot, number> = { split: 0.5, facade: 0.35, back: 0.45, clock: 0.35, map: 0.5, racks: 0.4, board: 0.5, rip: 0.3, note: 0.5 };
+/** how much the kick brightens the sung word (0..1) */
+const LYRIC_PULSE = 0.6;
 /** where each set lives in world space (far apart: only one is drawn at a time) */
 const OFF = {
   facade: new THREE.Vector3(0, 0, 0),
@@ -652,8 +654,9 @@ function poseClock(ctx: SectionCtx, w: World, T: Times, t: number) {
   let pos = lerpV(at(O, cx + 0.3, 4.1, 10.6), at(O, cx + 0.1, 4.25, 9.0), push);
   let tgt = lerpV(at(O, cx, 4.2, -0.8), at(O, cx, 4.3, -0.8), push);
   const kx = cin.portrait ? R.x + 0.45 : R.x - 0.55;
-  pos = lerpV(pos, cin.portrait ? at(O, kx, 3.7, 10.6) : at(O, kx, 3.4, 8.6), tilt);
-  tgt = lerpV(tgt, cin.portrait ? at(O, kx - 0.05, 2.8, 1.2) : at(O, kx - 0.05, 1.95, 1.2), tilt);
+  // portrait: a crane up to look down on the desk, so the keys land clear of the counter
+  pos = lerpV(pos, cin.portrait ? at(O, kx, 6.6, 10.4) : at(O, kx, 3.4, 8.6), tilt);
+  tgt = lerpV(tgt, cin.portrait ? at(O, kx - 0.05, 1.7, 1.6) : at(O, kx - 0.05, 1.95, 1.2), tilt);
   const kick = shake(t, 0.05 * hit(t, keysT, 0.15) + 0.07 * hit(t, hij, 0.2), 5);
   pos.add(kick);
   if (cin.portrait) {
@@ -898,12 +901,15 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
       // the carrier hops up with the note to the pin point and drops back
       if (i === carrier && shot === 'note') {
         const up = Math.sin(Math.PI * clamp01(carry)) * (carry < 1 ? 1 : 0);
-        const back = smooth(seg(t, pinT + 0.05, pinT + 0.4));
+        // it holds by the note a beat after pinning it (so you see who did it), then hops back down
+        const back = smooth(seg(t, pinT + 0.35, pinT + 0.7));
+        s.scale = 0.38;
+        s.hot = 0.5 * (1 - back);
         const top = lerpV(v3(s.x, s.y, s.z), v3(noteB.x + LAB.board.x, noteB.y + LAB.board.y - LAB.noteH - 0.3, LAB.board.z + 0.2), carry * (1 - back));
         s.x = top.x;
         s.y = top.y + 0.2 * up;
         s.z = top.z;
-        s.glow = 1.4;
+        s.glow = 2.4 - back;
       }
       // the others turn to the note on "to the others"
       if (shot === 'note' && i !== carrier) {
@@ -960,10 +966,10 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
     const p1 = easeInOutCubic(seg(t, T.cut.note, thisT + 0.15));
     const p2 = easeInOutCubic(seg(t, others - 0.15, T.end - 0.1));
     const endD = cin.portrait ? 1.72 : 2.24;
-    const mid = nW.clone().add(v3(-0.05, -0.2, cin.portrait ? 4.4 : 3.6));
+    const mid = nW.clone().add(v3(-0.05, 0.05, cin.portrait ? 4.4 : 3.6));
     const end = nW.clone().add(v3(0, 0, endD));
     pos = lerpV(lerpV(OUTP, mid, p1), end, p2);
-    tgt = lerpV(lerpV(BOARD_C, nW.clone().add(v3(0, -0.12, 0)), p1), nW, p2);
+    tgt = lerpV(lerpV(BOARD_C, nW.clone().add(v3(0, 0.1, 0)), p1), nW, p2);
     fov = lerp(lerp(cin.portrait ? 58 : 40, cin.portrait ? 50 : 36, p1), cin.portrait ? 40 : 30, p2);
     focus = pos.distanceTo(nW);
     ap = lerp(0.025, 0.018, p2);
@@ -991,9 +997,12 @@ function chip(c: CanvasRenderingContext2D, x: number, y: number, label: string, 
   c.fillText(label, bx + pd, y + 3 * k);
   if (sub) {
     mono(c, Math.round(13 * k), 400);
-    c.fillStyle = HUD.bone;
     const sw = c.measureText(sub).width;
-    c.fillText(sub, align === 'left' ? x : x - sw, y + 28 * k);
+    const sx = align === 'left' ? x : x - sw;
+    c.fillStyle = 'rgba(4,5,7,0.62)';
+    c.fillRect(sx - 6 * k, y + 14 * k, sw + 12 * k, 20 * k);
+    c.fillStyle = HUD.bone;
+    c.fillText(sub, sx, y + 28 * k);
   }
   c.restore();
 }
@@ -1270,8 +1279,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!TT) return { place: P ? 0.84 : 0.86, theme: 'night' };
     const s = shotAt(TT, t);
-    if (s === 'split') return { place: P ? 0.86 : 0.9, theme: 'night', width: P ? 0.86 : 0.9 };
-    return { place: P ? 0.84 : 0.87, theme: 'night', width: P ? 0.86 : 0.9 };
+    const pulse = LYRIC_PULSE * ctx.clock.audio.kickP(t, 0.12);
+    if (s === 'split') return { place: P ? 0.86 : 0.9, theme: 'night', width: P ? 0.86 : 0.9, pulse };
+    return { place: P ? 0.84 : 0.87, theme: 'night', width: P ? 0.86 : 0.9, pulse };
   },
 };
 export default section;
