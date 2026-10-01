@@ -59,6 +59,8 @@ const WIPE_LEAD = 0.28;
 /** samples and shutter per shot (whips and drops get a short shutter) */
 const SAMPLES: Record<Shot, number> = { split: 8, facade: 10, back: 10, clock: 12, map: 10, racks: 10, board: 10, rip: 12, note: 10 };
 const SHUTTER: Record<Shot, number> = { split: 0.5, facade: 0.35, back: 0.45, clock: 0.35, map: 0.5, racks: 0.4, board: 0.5, rip: 0.3, note: 0.5 };
+/** the message counter empties this long after "wiped" (once the board is visibly off the wall) */
+const RIP_COUNT_LAG = 0.28;
 /** how much the kick brightens the sung word (0..1) */
 const LYRIC_PULSE = 0.6;
 /** where each set lives in world space (far apart: only one is drawn at a time) */
@@ -1179,7 +1181,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     // the counter: grows with the notes, slams 70,000+ on "scenes"; empties on the rip; refills
     let n = 0;
     let final = false;
-    if (t < wiped) {
+    if (t < wiped + RIP_COUNT_LAG) {
       const u = seg(t, T.w('setup', 'secret'), scenes);
       n = Math.round(70000 * Math.pow(u, 1.8));
       final = t >= scenes;
@@ -1197,7 +1199,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     c.fillStyle = HUD.blue;
     c.fillText(V2.board.title, x, y);
     if (final) {
-      const s = 1 + 0.3 * Math.exp(-(t - (t < wiped ? scenes : slick + 0.1)) / 0.08);
+      const s = 1 + 0.3 * Math.exp(-(t - (t < wiped + RIP_COUNT_LAG ? scenes : slick + 0.1)) / 0.08);
       c.save();
       c.translate(x, y + 46 * k);
       c.scale(s, s);
