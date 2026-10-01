@@ -118,6 +118,13 @@ Releases are versioned, so the live film never breaks mid-update.
    bash render/hls.sh <landscape.mp4> <portrait.mp4> out/films-site/<slug>/r<N+1>
    ```
 4. **Fallback MP4s** (720p, about 39 MB, two-pass 1250k) go in `public/films/<slug>-720p.mp4` and `<slug>-720x1280.mp4`.
+   ```bash
+   ffmpeg -y -i out/<id>_final_1920x1080.mp4 -vf "scale=1280:720" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k -pass 1 -an -f mp4 /dev/null
+   ```
+   ```bash
+   ffmpeg -y -i out/<id>_final_1920x1080.mp4 -vf "scale=1280:720" -sws_flags lanczos -c:v libx264 -preset slow -b:v 1250k -maxrate 2500k -bufsize 5000k -pass 2 -c:a aac -b:a 128k -movflags +faststart public/films/<slug>-720p.mp4
+   ```
+   Repeat with the 1080x1920 render, `scale=720:1280` and `<slug>-720x1280.mp4`. In zsh scripts, write `${w}:${h}`, never `$h:flags`: zsh reads `:f` as a modifier. The files are gitignored and ship in the Vercel build.
 5. **Deploy the films:**
    ```bash
    npx wrangler pages deploy out/films-site --project-name iabied-films --branch main
