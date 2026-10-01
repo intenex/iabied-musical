@@ -379,6 +379,7 @@ const section: CinemaSection = {
     campGroup.position.copy(CAMP_AT);
     ctx.group.add(campGroup);
     const camp = new Campfire();
+    await camp.ready;
     camp.setEnv(candy, 0.04);
     campGroup.add(camp.group);
     const iris = new ScopeIris();

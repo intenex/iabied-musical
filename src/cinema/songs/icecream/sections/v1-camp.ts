@@ -1,6 +1,8 @@
 import * as THREE from 'three';
-import { Sculpt, meshSculpt, sphere, ellipsoid, cone, chain, vnoise3, type SDF, type V3 } from '../../../heroes/pieces-sculpt.ts';
 import { hash } from '../../../kit/anim.ts';
+import { loadModel, fitHeight, eachMaterial, type ModelInstance } from '../../../kit/models.ts';
+
+type V3 = [number, number, number];
 
 /**
  * THE CAMPFIRE (verse 1, builder B): what the aliens' scope sees, "cavemen eat".
@@ -10,25 +12,65 @@ import { hash } from '../../../kit/anim.ts';
  * a pure black shape lit only by a thin warm rim on its fire side (no front fill),
  * which reads as human instantly and hides sculpt detail.
  *
- * The cast (poses are DATA in campPoses(), so real human models can replace the
- * sculpts later: each entry is a position, a facing and the joints of a body):
+ * The bodies are a real rigged human model (kit/models.ts 'neanderthal', CC BY,
+ * credited on the end card), one load, four instances. It has no animation, so
+ * every sub-frame each skeleton is posed from the DATA in campPoses(): the
+ * figure's joints in metres; each Biped bone is aimed (shortest rotation from
+ * its bind pose) along its segment of that data, and the figure is placed by
+ * its pelvis or its feet. The cast:
  *   - SPIT: sitting on a log left of the fire, holding meat on a stick over it;
  *   - EATER: sitting cross-legged right of the fire, lifting berries to the mouth on "eat";
  *   - HUNTER: standing behind the fire in profile, a spear upright in his hand;
  *   - CHILD: standing beside the hunter, reaching toward the fire.
  *
  * Units: metres, ground at y = 0, the fire at the origin of `group`.
- *   const camp = new Campfire();  group.add(camp.group)   (place it far from the saucer set)
+ *   const camp = new Campfire();  await camp.ready;  group.add(camp.group)   (far from the saucer set)
  *   camp.update(t, { eat: 0..1 (hand to mouth), fire: 0..1 })
- *   campPoses()     the cast's poses (swap the sculpts for models by reading these)
+ *   campPoses()     the cast's poses (positions, facings, joints, props)
  *   CAMP_CAM        the scope's framing (local to the group): low, looking across the fire at the sunset
  */
 
 export const CAMP_CAM = { pos: new THREE.Vector3(0.1, 0.42, 4.9), tgt: new THREE.Vector3(-0.05, 0.86, -0.6), fov: 38 };
+/** an adult's height (m); the child is campPoses()'s `scale` of it */
+const FIG_H = 1.68;
+/** standing figures: the lowest foot bone sits this high (the sole is below the bone) */
+const FOOT_Y = 0.07;
+/** where the haunch roasts (over the fire, group-local metres) */
+const SPIT_OVER: V3 = [-0.08, 0.6, 0.12];
+/** the log the spit man sits on (radius) */
+const LOG_R = 0.12;
 
-const SKIN = 0x2b1a12;
-const HIDE = 0x3a2416;
-const HAIR = 0x120a07;
+interface Rigged {
+  person: CampPerson;
+  fig: THREE.Group;
+  orient: THREE.Group;
+  inst: ModelInstance;
+  bind: Map<THREE.Bone, THREE.Quaternion>;
+  B: Bones;
+  scale: number;
+}
+
+/** the Biped bones we pose (3ds Max Biped names, e.g. "Bip001 L Thigh_036"; GLTFLoader turns spaces into _) */
+const BONE_NAMES = {
+  pelvis: 'Pelvis', spine: 'Spine', spine1: 'Spine1', spine2: 'Spine2', neck: 'Neck', head: 'Head',
+  lClav: 'L Clavicle', lUp: 'L UpperArm', lFore: 'L Forearm', lHand: 'L Hand', lFing: 'L Finger2',
+  rClav: 'R Clavicle', rUp: 'R UpperArm', rFore: 'R Forearm', rHand: 'R Hand', rFing: 'R Finger2',
+  lThigh: 'L Thigh', lCalf: 'L Calf', lFoot: 'L Foot', lToe: 'L Toe0',
+  rThigh: 'R Thigh', rCalf: 'R Calf', rFoot: 'R Foot', rToe: 'R Toe0',
+} as const;
+type Bones = Record<keyof typeof BONE_NAMES, THREE.Bone>;
+
+function resolveBones(inst: ModelInstance): Bones {
+  const all = [...inst.bones().entries()];
+  const out = {} as Bones;
+  for (const [key, name] of Object.entries(BONE_NAMES) as [keyof Bones, string][]) {
+    const re = new RegExp('^Bip001_' + name.replace(/ /g, '_') + '_\\d+$');
+    const hit = all.find(([n]) => re.test(n.replace(/\s/g, '_')));
+    if (!hit) throw new Error(`neanderthal model: no bone "${name}" (have ${all.map(([n]) => n).join(', ')})`);
+    out[key] = hit[1];
+  }
+  return out;
+}
 
 /** joint positions of a figure (metres, the figure faces +x, its left is -z) */
 interface Joints {
@@ -46,110 +88,6 @@ interface Joints {
   an: [V3, V3];
   toe: [V3, V3];
 }
-
-const add3 = (a: V3, b: V3, k = 1): V3 => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
-const mid3 = (a: V3, b: V3, t = 0.5): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-/** an ellipsoid squashed by an arbitrary scale (approximate distance: fine for meshing) */
-const shaggy = (f: SDF, amp: number, seed: number, freq = 60): SDF =>
-  Object.assign((x: number, y: number, z: number) => f(x, y, z) + amp * ((vnoise3(x * freq + seed, y * freq * 0.35, z * freq) - 0.5) * 2 + 0.5 * (vnoise3(x * freq * 2.7, y * freq * 2.7 + seed, z * freq * 2.7) - 0.5)), { bb: f.bb && ([f.bb[0].map((v) => v - amp * 2), f.bb[1].map((v) => v + amp * 2)] as SDF['bb']) });
-
-/**
- * A human body from its joints: a narrow-waisted torso (wide across the
- * shoulders, shallow front to back), deltoids, a neck, a skull longer than it
- * is wide with a jaw, tapered limbs with calves, mitten hands, feet; shaggy
- * hair, a fur cape over the shoulders and a hide wrap with a ragged hem.
- */
-function human(o: { j: Joints; hair?: number; cape?: boolean; wrap?: number; scale?: number; seed: number; headR?: number; noForearm?: number }) {
-  const S = new Sculpt();
-  const k = o.scale ?? 1;
-  const J = o.j;
-  const sc = (v: V3): V3 => [v[0] * k, v[1] * k, v[2] * k];
-  const P = sc(J.pelvis);
-  const C = sc(J.chest);
-  const N = sc(J.neck);
-  const H = sc(J.head);
-  const hr = (o.headR ?? 0.093) * k;
-  // torso: pelvis, waist, ribcage (wide on z, shallow on x)
-  S.add(ellipsoid(P, [0.11 * k, 0.1 * k, 0.16 * k]), 0, 0.05 * k);
-  const waist = mid3(P, C, 0.45);
-  S.add(ellipsoid(waist, [0.095 * k, 0.12 * k, 0.13 * k]), 0, 0.06 * k);
-  S.add(ellipsoid(C, [0.105 * k, 0.14 * k, 0.165 * k]), 0, 0.05 * k);
-  // shoulders: deltoids and a trapezius line to the neck
-  for (const sh of J.sh) {
-    const s0 = sc(sh);
-    S.add(sphere(s0, 0.052 * k), 0, 0.04 * k);
-    S.add(cone(N, s0, 0.045 * k, 0.04 * k), 0, 0.04 * k);
-  }
-  S.add(cone(C, N, 0.06 * k, 0.048 * k), 0, 0.03 * k);
-  S.add(cone(N, add3(H, [0, -hr * 0.6, 0]), 0.048 * k, 0.045 * k), 0, 0.03 * k);
-  // the head: a skull (long front to back), a jaw and brow
-  S.add(ellipsoid(H, [hr * 1.02, hr * 1.1, hr * 0.8]), 0, 0.02 * k);
-  S.add(ellipsoid(add3(H, [hr * 0.38, -hr * 0.62, 0]), [hr * 0.55, hr * 0.42, hr * 0.56]), 0, 0.03 * k);
-  S.add(ellipsoid(add3(H, [hr * 0.78, hr * 0.12, 0]), [hr * 0.3, hr * 0.18, hr * 0.62]), 0, 0.02 * k);
-  // a profile that reads: a heavy brow, a broad nose, lips, a chin
-  S.add(cone(add3(H, [hr * 0.86, -hr * 0.05, 0]), add3(H, [hr * 1.12, -hr * 0.32, 0]), hr * 0.17, hr * 0.12), 0, 0.012 * k);
-  S.add(ellipsoid(add3(H, [hr * 0.8, -hr * 0.62, 0]), [hr * 0.22, hr * 0.14, hr * 0.32]), 0, 0.015 * k);
-  S.add(ellipsoid(add3(H, [hr * 0.62, -hr * 0.92, 0]), [hr * 0.26, hr * 0.2, hr * 0.3]), 0, 0.02 * k);
-  // arms
-  for (let i = 0; i < 2; i++) {
-    const s0 = sc(J.sh[i]);
-    const e = sc(J.el[i]);
-    const w = sc(J.wr[i]);
-    S.add(cone(s0, e, 0.047 * k, 0.037 * k), 0, 0.02 * k);
-    if (o.noForearm === i) continue;
-    S.add(cone(e, w, 0.037 * k, 0.026 * k), 0, 0.015 * k);
-    S.add(cone(w, add3(w, J.hand[i], 0.085 * k), 0.03 * k, 0.022 * k), 0, 0.015 * k);
-  }
-  // legs (a calf bulge behind the shin)
-  for (let i = 0; i < 2; i++) {
-    const hp = sc(J.hip[i]);
-    const kn = sc(J.kn[i]);
-    const an = sc(J.an[i]);
-    const toe = sc(J.toe[i]);
-    S.add(cone(hp, kn, 0.082 * k, 0.05 * k), 0, 0.03 * k);
-    const calf = add3(mid3(kn, an, 0.35), [-0.025 * k, 0, 0]);
-    S.add(chain([kn, calf, an], [0.047 * k, 0.052 * k, 0.03 * k]), 0, 0.02 * k);
-    S.add(cone(an, toe, 0.036 * k, 0.026 * k), 0, 0.015 * k);
-  }
-  // shaggy hair over the crown and down the nape
-  if (o.hair) {
-    const len = o.hair * k;
-    // hair: over the crown and back of the skull, falling to the nape (the face stays clear: no carving)
-    const hm = ellipsoid(add3(H, [-hr * 0.3, hr * 0.02 - len * 0.32, 0]), [hr * 0.86, hr * 1.0 + len * 0.32, hr * 0.92]);
-    S.add(shaggy(hm, 0.004 * k, o.seed), 0, 0.03 * k);
-  }
-  // a fur cape over the shoulders and upper back
-  if (o.cape) S.add(shaggy(ellipsoid(add3(C, [-0.025 * k, 0.04 * k, 0]), [0.115 * k, 0.12 * k, 0.2 * k]), 0.006 * k, o.seed + 3, 45), 0, 0.025 * k);
-  // a hide wrap round the hips with a ragged hem
-  if (o.wrap) {
-    const r = o.wrap * k;
-    const body = ellipsoid(add3(P, [0, -0.02 * k, 0]), [r * 0.66, 0.14 * k, r]);
-    const yHem = P[1] - 0.13 * k;
-    const ragged: SDF = Object.assign(
-      (x: number, y: number, z: number) => {
-        const th = Math.atan2(z - P[2], x - P[0]);
-        const hem = yHem + 0.03 * k * (Math.sin(th * 7 + o.seed) * 0.6 + Math.sin(th * 13 + o.seed * 2) * 0.4);
-        return Math.max(body(x, y, z), hem - y);
-      },
-      { bb: body.bb },
-    );
-    S.add(ragged, 0, 0.015 * k);
-  }
-  let mn: V3 = [1e9, 1e9, 1e9];
-  let mx: V3 = [-1e9, -1e9, -1e9];
-  for (const p of S.prims)
-    for (let a = 0; a < 3; a++) {
-      mn[a] = Math.min(mn[a], p.bb[0][a]);
-      mx[a] = Math.max(mx[a], p.bb[1][a]);
-    }
-  mn = mn.map((v) => v - 0.03) as V3;
-  mx = mx.map((v) => v + 0.03) as V3;
-  S.bounds(mn, mx);
-  return meshSculpt(S, 0.01 * k, 1, { aoScale: 0.02 }).geometry;
-}
-
-/** mirror a side's joint (z → -z) */
-const pair = (v: V3): [V3, V3] => [[v[0], v[1], -v[2]], v];
 
 const flameMat = (seed: number) =>
   new THREE.ShaderMaterial({
@@ -191,10 +129,11 @@ export class Campfire {
   readonly fireLight: THREE.PointLight;
   readonly skyLight: THREE.HemisphereLight;
   private flames: THREE.ShaderMaterial[] = [];
-  private eater = new THREE.Group();
-  private foreRest = new THREE.Vector3(1, 0, 0);
-  private foreMouth = new THREE.Vector3(0, 1, 0);
   private silMat!: THREE.ShaderMaterial;
+  private rigs: Rigged[] = [];
+  private silMats: THREE.ShaderMaterial[] = [];
+  /** resolves once the model is loaded and the cast is posed */
+  readonly ready: Promise<void>;
   private embers: THREE.Points;
   private emberMat: THREE.ShaderMaterial;
   private meat = new THREE.Mesh();
@@ -259,7 +198,11 @@ export class Campfire {
     for (let i = 0; i < NB; i++) {
       const a = hash(i * 1.3) * Math.PI * 2;
       const r = 2.2 + Math.pow(hash(i * 2.1), 0.6) * 14;
-      const s = 0.6 + hash(i * 3.7) * 1.2;
+      let s = 0.6 + hash(i * 3.7) * 1.2;
+      // keep the scope's lens clear (no blade smears across the frame)
+      const bx = Math.cos(a) * r;
+      const bz = Math.sin(a) * r;
+      if (bz > 2.6 && Math.abs(bx - CAMP_CAM.pos.x) < 1.6) s = 0;
       q.setFromEuler(new THREE.Euler((hash(i * 5.1) - 0.5) * 0.5, hash(i * 7.3) * 6.28, (hash(i * 9.1) - 0.5) * 0.5));
       m4.compose(new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r), q, new THREE.Vector3(s, s, s));
       blades.setMatrixAt(i, m4);
@@ -376,66 +319,102 @@ export class Campfire {
     const rimSky = new THREE.DirectionalLight(0xff9a5a, 0.6);
     rimSky.position.set(-0.15 * 50, 3, -50);
     g.add(rimSky);
-    // ---- the people: pure silhouettes with a thin warm rim on the fire side (campPoses() holds the poses)
     this.silMat = silhouetteMaterial();
+    this.silMats.push(this.silMat);
+    this.ready = this.buildPeople();
+  }
+
+  /** the cast: the rigged model, four instances, each posed from campPoses(); then their props */
+  private async buildPeople() {
+    const g = this.group;
+    const model = await loadModel('neanderthal');
+    const hairMats = new Map<THREE.Texture, THREE.ShaderMaterial>();
     for (const person of campPoses()) {
-      const geo = human({ j: person.joints, seed: person.seed, scale: person.scale, headR: person.headR, hair: person.hair, cape: person.cape, wrap: person.wrap, noForearm: person.animForearm ? 1 : undefined });
-      const m = new THREE.Mesh(geo, this.silMat);
-      m.position.set(person.at[0], 0, person.at[1]);
-      m.rotation.y = person.rotY;
-      g.add(m);
-      if (person.animForearm) {
-        // the eater's right forearm: a group at the elbow, swung from the knee to the mouth by `eat`
-        const J = person.joints;
-        const k = person.scale ?? 1;
-        const el = new THREE.Vector3(...J.el[1]).multiplyScalar(k);
-        this.eater = new THREE.Group();
-        this.eater.position.copy(el);
-        m.add(this.eater);
-        const fore = (() => {
-          const S2 = new Sculpt();
-          S2.add(cone([0, 0, 0], [0.25, 0, 0], 0.036, 0.026), 0, 0.01);
-          S2.add(cone([0.25, 0, 0], [0.33, 0.02, 0], 0.03, 0.022), 0, 0.012);
-          S2.bounds([-0.06, -0.06, -0.06], [0.4, 0.08, 0.06]);
-          return meshSculpt(S2, 0.006, 1, { aoScale: 0.01 }).geometry;
-        })();
-        this.eater.add(new THREE.Mesh(fore, this.silMat));
-        const berryMat = new THREE.MeshBasicMaterial({ color: 0x050202 });
-        for (let i = 0; i < 4; i++) {
-          const bb = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), berryMat);
-          bb.position.set(0.34 + (hash(i) - 0.5) * 0.03, 0.035 + hash(i * 3) * 0.015, (hash(i * 5) - 0.5) * 0.04);
-          this.eater.add(bb);
+      const inst = model.instance();
+      const orient = new THREE.Group();
+      orient.add(inst.root);
+      const sc = person.scale ?? 1;
+      const s = fitHeight(inst.root, FIG_H * sc);
+      // the silhouette look on every mesh (hair cards keep their alpha cut-out)
+      eachMaterial(inst.root, (m) => {
+        const std = m as THREE.MeshStandardMaterial;
+        if (m.transparent && std.map) {
+          let hm = hairMats.get(std.map);
+          if (!hm) {
+            hairMats.set(std.map, (hm = silhouetteMaterial(std.map)));
+            this.silMats.push(hm);
+          }
+          return hm;
         }
-        this.foreRest = new THREE.Vector3(...J.wr[1]).multiplyScalar(k).sub(el).normalize();
-        this.foreMouth = new THREE.Vector3(...J.head).multiplyScalar(k).add(new THREE.Vector3(0.1 * k, -0.06 * k, 0)).sub(el).normalize();
+        return this.silMat;
+      });
+      inst.root.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh) o.castShadow = false;
+      });
+      const B = resolveBones(inst);
+      // which way the bind pose faces: forward = left x up (left = L thigh - R thigh)
+      inst.root.updateMatrixWorld(true);
+      const left = B.lThigh.getWorldPosition(new THREE.Vector3()).sub(B.rThigh.getWorldPosition(new THREE.Vector3()));
+      const fwd = new THREE.Vector3().crossVectors(left, new THREE.Vector3(0, 1, 0));
+      orient.rotation.y = Math.atan2(fwd.z, fwd.x);
+      const fig = new THREE.Group();
+      fig.position.set(person.at[0], 0, person.at[1]);
+      fig.rotation.y = person.rotY;
+      fig.add(orient);
+      g.add(fig);
+      const bind = new Map<THREE.Bone, THREE.Quaternion>();
+      for (const b of inst.bones().values()) bind.set(b, b.quaternion.clone());
+      const rig: Rigged = { person, fig, orient, inst, bind, B, scale: s };
+      this.rigs.push(rig);
+      this.poseRig(rig, 0);
+      // a holder on the right hand in metres (bone space carries the model's scale)
+      if (person.animForearm) {
+        const hold = new THREE.Group();
+        hold.scale.setScalar(1 / s);
+        B.rHand.add(hold);
+        const berryMat = new THREE.MeshBasicMaterial({ color: 0x050202 });
+        for (let i = 0; i < 5; i++) {
+          const bb = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), berryMat);
+          bb.position.set(0.08 + (hash(i) - 0.5) * 0.035, -0.02 + (hash(i * 3) - 0.5) * 0.02, (hash(i * 5) - 0.5) * 0.04);
+          hold.add(bb);
+        }
       }
-      // props
-      if (person.prop === 'spit') {
-        // the stick from the hands out over the fire, a roasting haunch on its end
-        m.updateMatrixWorld(true);
-        const hand = m.localToWorld(new THREE.Vector3(...person.joints.wr[1]).add(new THREE.Vector3(0.06, 0.01, -0.06)));
-        const over = new THREE.Vector3(0.12, 0.66, 0.08);
-        const end = over.clone().add(over.clone().sub(hand).normalize().multiplyScalar(0.12));
+    }
+    // props from the posed hands (the poses are static apart from the eater's arm)
+    g.updateMatrixWorld(true);
+    const toLocal = (b: THREE.Object3D) => g.worldToLocal(b.getWorldPosition(new THREE.Vector3()));
+    for (const rig of this.rigs) {
+      const P = rig.person;
+      if (P.prop === 'spit') {
+        // the stick from between the hands out over the fire, a haunch roasting on its end
+        const hand = toLocal(rig.B.rHand).lerp(toLocal(rig.B.lHand), 0.5);
+        const over = new THREE.Vector3(SPIT_OVER[0], SPIT_OVER[1], SPIT_OVER[2]);
+        const dir = over.clone().sub(hand).normalize();
+        const back = hand.clone().addScaledVector(dir, -0.12);
+        const end = over.clone().addScaledVector(dir, 0.07);
         const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 1, 6), this.silMat);
-        stick.position.copy(hand).lerp(end, 0.5);
-        stick.scale.y = hand.distanceTo(end);
-        stick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(hand).normalize());
+        stick.position.copy(back).lerp(end, 0.5);
+        stick.scale.y = back.distanceTo(end);
+        stick.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
         g.add(stick);
-        // a haunch: a teardrop along the stick (the stick's axis is local y)
         this.meat = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), this.silMat);
-        this.meat.scale.set(0.9, 1.6, 0.9);
+        this.meat.scale.set(0.95, 1.6, 0.95);
         this.meat.position.copy(over);
         this.meat.quaternion.copy(stick.quaternion);
         g.add(this.meat);
-        // the bone end sticking out of the haunch
-        const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.12, 8), this.silMat);
-        bone.position.copy(over).add(hand.clone().sub(over).normalize().multiplyScalar(0.18));
+        const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.019, 0.11, 8), this.silMat);
+        bone.position.copy(over).addScaledVector(dir, -0.11);
         bone.quaternion.copy(stick.quaternion);
         g.add(bone);
+        // the log under him
+        const pel = toLocal(rig.B.pelvis);
+        const log = new THREE.Mesh(new THREE.CylinderGeometry(LOG_R, LOG_R + 0.01, 1.2, 12), this.silMat);
+        log.rotation.set(Math.PI / 2, P.rotY, 0, 'YXZ');
+        log.position.set(pel.x - 0.03, LOG_R, pel.z);
+        g.add(log);
       }
-      if (person.prop === 'spear') {
-        m.updateMatrixWorld(true);
-        const hand = m.localToWorld(new THREE.Vector3(...person.joints.wr[1]));
+      if (P.prop === 'spear') {
+        const hand = toLocal(rig.B.rHand);
         const spear = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 2.15, 6), this.silMat);
         spear.position.set(hand.x, 1.07, hand.z);
         g.add(spear);
@@ -443,14 +422,75 @@ export class Campfire {
         tip.position.set(hand.x, 2.22, hand.z);
         g.add(tip);
       }
-      if (person.prop === 'log') {
-        const log = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 1.2, 10), this.silMat);
-        log.rotation.set(Math.PI / 2, person.rotY, 0, 'YXZ');
-        log.position.set(person.at[0] - 0.02, 0.3, person.at[1]);
-        g.add(log);
-      }
     }
   }
+
+  /** pose one figure from its data: reset to bind, aim each bone along its segment, place it */
+  private poseRig(r: Rigged, eat: number) {
+    const J = r.person.joints;
+    const k = r.person.scale ?? 1;
+    const B = r.B;
+    for (const [b, q] of r.bind) b.quaternion.copy(q);
+    const figQ = r.fig.getWorldQuaternion(new THREE.Quaternion());
+    const v = (a: V3) => new THREE.Vector3(a[0], a[1], a[2]);
+    const seg = (a: V3, b: V3) => v(b).sub(v(a));
+    const aim = (bone: THREE.Bone, child: THREE.Object3D, dLocal: THREE.Vector3) => {
+      const d = dLocal.clone().applyQuaternion(figQ).normalize();
+      const bq = bone.getWorldQuaternion(new THREE.Quaternion());
+      const cw = child.position.clone().applyQuaternion(bq).normalize();
+      const nq = new THREE.Quaternion().setFromUnitVectors(cw, d).multiply(bq);
+      const pq = bone.parent!.getWorldQuaternion(new THREE.Quaternion());
+      bone.quaternion.copy(pq.invert().multiply(nq));
+      bone.updateMatrixWorld(true);
+    };
+    const mid = v(J.pelvis).lerp(v(J.chest), 0.5);
+    aim(B.spine, B.spine1, mid.clone().sub(v(J.pelvis)));
+    aim(B.spine1, B.spine2, v(J.chest).sub(mid));
+    aim(B.spine2, B.neck, seg(J.chest, J.neck));
+    aim(B.neck, B.head, seg(J.neck, J.head));
+    const side = [
+      { clav: B.lClav, up: B.lUp, fore: B.lFore, hand: B.lHand, fing: B.lFing, i: 0 },
+      { clav: B.rClav, up: B.rUp, fore: B.rFore, hand: B.rHand, fing: B.rFing, i: 1 },
+    ];
+    for (const a of side) {
+      aim(a.clav, a.up, seg(J.neck, J.sh[a.i]));
+      aim(a.up, a.fore, seg(J.sh[a.i], J.el[a.i]));
+      let fore = seg(J.el[a.i], J.wr[a.i]);
+      let hand = v(J.hand[a.i]);
+      if (r.person.animForearm && a.i === 1) {
+        // the eater: the right forearm swings from the knee up to the mouth
+        const mouth = v(J.head).add(new THREE.Vector3(0.11, -0.07, 0)).sub(v(J.el[1]));
+        fore = fore.normalize().lerp(mouth.normalize(), eat);
+        hand = hand.normalize().lerp(new THREE.Vector3(0.3, 1, 0).normalize(), eat);
+      }
+      aim(a.fore, a.hand, fore);
+      aim(a.hand, a.fing, hand);
+    }
+    const legs = [
+      { th: B.lThigh, ca: B.lCalf, ft: B.lFoot, toe: B.lToe, i: 0 },
+      { th: B.rThigh, ca: B.rCalf, ft: B.rFoot, toe: B.rToe, i: 1 },
+    ];
+    for (const l of legs) {
+      aim(l.th, l.ca, seg(J.hip[l.i], J.kn[l.i]));
+      aim(l.ca, l.ft, seg(J.kn[l.i], J.an[l.i]));
+      aim(l.ft, l.toe, seg(J.an[l.i], J.toe[l.i]));
+    }
+    // place: the pelvis on its xz (and y for sitters), or the lowest foot on the ground
+    r.orient.position.set(0, 0, 0);
+    r.fig.updateMatrixWorld(true);
+    const cur = r.fig.worldToLocal(B.pelvis.getWorldPosition(new THREE.Vector3()));
+    const tgt = v(J.pelvis).multiplyScalar(k);
+    let dy: number;
+    if (r.person.place === 'pelvis') dy = (r.person.pelvisY ?? tgt.y) - cur.y;
+    else {
+      let low = 1e9;
+      for (const b of [B.lFoot, B.rFoot, B.lToe, B.rToe]) low = Math.min(low, r.fig.worldToLocal(b.getWorldPosition(new THREE.Vector3())).y);
+      dy = FOOT_Y - low;
+    }
+    r.orient.position.set(tgt.x - cur.x, dy, tgt.z - cur.z);
+    r.orient.updateMatrixWorld(true);
+  }
+
   setEnv(env: THREE.Texture, k = 0.04) {
     this.group.traverse((o) => {
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
@@ -470,13 +510,14 @@ export class Campfire {
       m.uniforms.uAmt.value = f;
     });
     this.emberMat.uniforms.uT.value = t;
-    // the eater lifts the berries to the mouth (the forearm swings from the knee to the face)
+    // every skeleton posed from its data (the eater lifts the berries to the mouth on "eat")
     const e = o.eat ?? 0;
-    const dir = this.foreRest.clone().lerp(this.foreMouth, e).normalize();
-    this.eater.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), dir);
+    for (const r of this.rigs) this.poseRig(r, r.person.animForearm ? e : 0);
     // the silhouettes' rim follows the fire's flicker
-    this.silMat.uniforms.uFire.value.copy(this.fireLight.position);
-    this.silMat.uniforms.uRim.value = 1.0 * f * flick;
+    for (const m of this.silMats) {
+      m.uniforms.uFire.value.copy(this.fireLight.position);
+      m.uniforms.uRim.value = 1.0 * f * flick;
+    }
   }
 }
 
@@ -487,14 +528,13 @@ export interface CampPerson {
   at: [number, number];
   rotY: number;
   joints: Joints;
+  /** height as a fraction of an adult's (the child) */
   scale?: number;
-  headR?: number;
-  hair?: number;
-  cape?: boolean;
-  wrap?: number;
-  seed: number;
-  prop?: 'spit' | 'spear' | 'log';
-  /** the right forearm is a separate, animated part (the eater) */
+  /** 'feet': the lowest foot on the ground (standing); 'pelvis': the pelvis at pelvisY (sitting) */
+  place: 'feet' | 'pelvis';
+  pelvisY?: number;
+  prop?: 'spit' | 'spear';
+  /** the right forearm lifts to the mouth with `eat` (the eater) */
   animForearm?: boolean;
 }
 
@@ -510,10 +550,8 @@ export function campPoses(): CampPerson[] {
       id: 'spit',
       at: [-0.98, 0.25],
       rotY: 0.12,
-      seed: 1,
-      hair: 0.08,
-      cape: true,
-      wrap: 0.16,
+      place: 'pelvis',
+      pelvisY: LOG_R * 2 + 0.1,
       prop: 'spit',
       joints: {
         pelvis: [0, 0.52, 0],
@@ -559,9 +597,8 @@ export function campPoses(): CampPerson[] {
       id: 'eater',
       at: [0.92, 0.32],
       rotY: Math.PI - 0.12,
-      seed: 2,
-      hair: 0.1,
-      wrap: 0.155,
+      place: 'pelvis',
+      pelvisY: 0.13,
       animForearm: true,
       joints: {
         pelvis: [0, 0.17, 0],
@@ -605,12 +642,9 @@ export function campPoses(): CampPerson[] {
     {
       // standing behind the fire in profile, weight on the back leg, a spear upright in the near hand
       id: 'hunter',
-      at: [-0.45, -1.85],
+      at: [0.1, -1.95],
       rotY: 0.1,
-      seed: 3,
-      hair: 0.16,
-      cape: true,
-      wrap: 0.16,
+      place: 'feet',
       prop: 'spear',
       joints: {
         pelvis: [0, 0.95, 0],
@@ -654,13 +688,10 @@ export function campPoses(): CampPerson[] {
     {
       // a child beside the hunter, facing the fire's way, one arm reaching out
       id: 'child',
-      at: [0.42, -1.7],
+      at: [0.66, -0.95],
       rotY: Math.PI + 0.25,
-      seed: 4,
       scale: 0.62,
-      headR: 0.13,
-      hair: 0.05,
-      wrap: 0.155,
+      place: 'feet',
       joints: {
         pelvis: [0, 0.95, 0],
         chest: [0.02, 1.28, 0],
@@ -703,22 +734,39 @@ export function campPoses(): CampPerson[] {
   ];
 }
 
-/** pure black with a thin warm rim where the surface turns away from the camera on the fire's side */
-function silhouetteMaterial() {
+/**
+ * pure black with a thin warm rim where the surface turns away from the camera
+ * on the fire's side; skinning-aware (it follows the posed skeleton); `map`
+ * keeps a texture's alpha as a cut-out (the hair cards)
+ */
+function silhouetteMaterial(map?: THREE.Texture) {
   return new THREE.ShaderMaterial({
-    uniforms: { uFire: { value: new THREE.Vector3(0, 0.55, 0) }, uRim: { value: 1 }, uRimCol: { value: new THREE.Color(1.0, 0.52, 0.2) }, uSkyCol: { value: new THREE.Color(0.9, 0.42, 0.3) } },
+    uniforms: { uFire: { value: new THREE.Vector3(0, 0.55, 0) }, uRim: { value: 1 }, uRimCol: { value: new THREE.Color(1.0, 0.52, 0.2) }, uSkyCol: { value: new THREE.Color(0.9, 0.42, 0.3) }, uMap: { value: map ?? null } },
+    defines: map ? { USE_CUTOUT: '' } : {},
+    side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
-      varying vec3 vW; varying vec3 vN;
+      #include <common>
+      #include <skinning_pars_vertex>
+      varying vec3 vW; varying vec3 vN; varying vec2 vUv2;
       void main(){
-        vec4 w = modelMatrix * vec4(position, 1.0);
+        vUv2 = uv;
+        #include <beginnormal_vertex>
+        #include <skinbase_vertex>
+        #include <skinnormal_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        vec4 w = modelMatrix * vec4(transformed, 1.0);
         vW = w.xyz;
-        vN = normalize(mat3(modelMatrix) * normal);
+        vN = normalize(mat3(modelMatrix) * objectNormal);
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uFire; uniform float uRim; uniform vec3 uRimCol; uniform vec3 uSkyCol;
-      varying vec3 vW; varying vec3 vN;
+      uniform vec3 uFire; uniform float uRim; uniform vec3 uRimCol; uniform vec3 uSkyCol; uniform sampler2D uMap;
+      varying vec3 vW; varying vec3 vN; varying vec2 vUv2;
       void main(){
+        #ifdef USE_CUTOUT
+          if (texture2D(uMap, vUv2).a < 0.5) discard;
+        #endif
         vec3 N = normalize(vN);
         vec3 V = normalize(cameraPosition - vW);
         if (dot(N, V) < 0.0) N = -N;
@@ -728,7 +776,6 @@ function silhouetteMaterial() {
         float near = 1.0 / (1.0 + 0.35 * dot(uFire - vW, uFire - vW));
         vec3 c = vec3(0.004, 0.003, 0.003);
         c += uRimCol * edge * toFire * uRim * near * 2.2;
-        // the faintest sky rim on top edges (the dusk behind)
         c += uSkyCol * edge * max(N.y, 0.0) * 0.08;
         gl_FragColor = vec4(c, 1.0);
       }`,
