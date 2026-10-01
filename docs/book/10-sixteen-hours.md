@@ -1,5 +1,7 @@
 # Book brief · No. 10 "Sixteen Hours"
 
+> **Lyrics revised 2026-09-30 (layperson pass).** The pre-chorus now sings *thirteen thousand* (12,854 rounded), so 13k + 187k = 200k. The spoken intro sets up Galvanic, Sable, the chips, the night and the task, and flags it as one story. The thunder-god verse becomes a guard who only speaks yesterday's language. See `songs/10-sixteen-hours/lyrics.md` revision notes.
+
 **Read in full before storyboarding:** `ref/book/chapters/07-realization.md`. The whole song comes from it, in the chapter's own order. The passages that matter most:
 - **The opening:** Galvanic, and Sable's three differences from 2024's reasoning models (a humanlike long-term memory, a "parallel scaling law", reasoning in vectors of 16,384 numbers instead of English). Four trillion weights, eight months of gradient descent.
 - **The big run:** all 200,000 GPUs, sixteen hours overnight, the trillion-vector arithmetic (fourteen thousand years), and the line that it's like 200,000 brains sharing memories, not 200,000 people talking.

@@ -1,5 +1,14 @@
 # Book brief · No. 15 "Lead into Gold"
 
+> **Lyrics revised 2026-09-30 (layperson pass).**
+> - The metal is sung as "led".
+> - A spoken intro gives the King's rule and his reason (he hates frauds).
+> - The singers strictly alternate.
+> - The bridge says the parable is about AI.
+> - The rocket scene is set up (her children are aboard) and mapped (*the rocket is all of us*).
+>
+> See `songs/15-lead-into-gold/lyrics.md` revision notes.
+
 **Read in full before storyboarding:** `ref/book/chapters/11-an-alchemy-not-a-science.md` (the whole song comes from it). The passages that matter most:
 - **The opening parable**, all of it:
   - the town's alchemists have recipes without principles and are proud of Aqua Regia

@@ -1,5 +1,7 @@
 # Book brief · No. 07 "Hopes and Copes"
 
+> **Lyrics revised 2026-09-30 (layperson pass).** The prime stones are gone, because the song must stand alone without No. 06: the billionaire is asked to build a palace for the ants, and the patter refrain is *Smart is not the same as good!* A new coda answers "meaningful death?" with the chapter's last section. See `songs/07-hopes-and-copes/lyrics.md` revision notes.
+
 **Read in full before storyboarding:** `ref/book/chapters/05-its-favorite-things.md`. The song is the chapter's second half, starting at the paragraph where the authors say they could end the chapter here but have found the conclusion hard to swallow. The passages that matter most, in order:
 - **WE WON'T BE USEFUL TO IT:** horses, motorcars and tanks; chickens.
 - **WE WOULDN'T BE GOOD TRADE PARTNERS FOR IT:** the law of comparative advantage, Lowtechnia and Hightechistan, the glue factory, 100 watts.

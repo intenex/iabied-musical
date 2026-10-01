@@ -1,5 +1,7 @@
 # Book brief · No. 08 "Point a Stick"
 
+> **Lyrics revised 2026-09-30 (layperson pass).** THE LOOKOUT (female) and THE SKEPTIC (male) alternate. The intro gives 1519 and the Mexican coast. The bridge says outright that the new ship is a mind, and it ends on *This time, the ship is a mind.* See `songs/08-point-a-stick/lyrics.md` revision notes.
+
 **Read in full before storyboarding:** `ref/book/chapters/06-wed-lose.md`. The song comes from the first two-thirds of the chapter. The passages that matter most, in order:
 - **The Aztec on the shore** (the opening parable): the ship bigger than any canoe, the demand to "spell out all the details," the stick, and the skeptic readying his obsidian-bladed sword.
 - **The "no hands" objection:** humans have hands; paying people works; @Truth_Terminal and its $50,000; "that already happened"; the eager helpers.

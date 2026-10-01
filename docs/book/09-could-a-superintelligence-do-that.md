@@ -1,5 +1,7 @@
 # Book brief · No. 09 "Could a Superintelligence Do That?"
 
+> **Lyrics revised 2026-09-30 (layperson pass).** THE HOSTESS (female) faces MR. SOBERSKEPTIC (male); contestant two (Oldhand) is cut, and the jargon is out. The outro adds the chapter's key move: every trick is one humans already know. See `songs/09-could-a-superintelligence-do-that/lyrics.md` revision notes.
+
 **Read in full before storyboarding:** `ref/book/chapters/06-wed-lose.md`. The song is the chapter's second half, from the paragraph where the authors agree to pretend no one on the big boats has magic sticks. The passages that matter most, in order:
 - **The rule of the round:** they'll only use attacks that human science already understands.
 - **The quiz show itself:** the HOST, Mr. Soberskeptic and Mr. Oldhand; the power-LED key theft; talking through a computer with every radio and speaker ripped out; the smallest self-copying solar factory; the blade of grass and the algae cell.

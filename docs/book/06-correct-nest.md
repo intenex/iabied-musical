@@ -1,5 +1,7 @@
 # Book brief · No. 06 "Correct Nest"
 
+> **Lyrics revised 2026-09-30 (layperson pass).** There's a storybook intro that sets up the birds. The bridge has the birds look at Earth and say it outright: hoping a smart AI will care about us is like hoping it'll count stones. See `songs/06-correct-nest/lyrics.md` revision notes. The line table below maps the v1 lyrics; reconcile it when storyboarding.
+
 **Read in full before storyboarding:** `ref/book/chapters/05-its-favorite-things.md`. Most of the song comes from the opening parable. The passages that matter most:
 - **The Correct-Nest aliens:** the bird-people, their sexual-selection backstory, the list of correct and incorrect stone counts, the mathematician's aside about primes, 37, 60 and the "devilish" 91, and the cynics' question about progress (the ancient Phoenixians).
 - **The boy-bird and girl-bird on the hill:** the whole dialogue. It supplies verses 1–3 almost line by line.
