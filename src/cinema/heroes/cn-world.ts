@@ -885,8 +885,8 @@ export class CnWorld {
   readonly key: THREE.DirectionalLight;
   readonly fill: THREE.DirectionalLight;
   readonly hemi: THREE.HemisphereLight;
-  private near?: GrassField;
-  private mid?: GrassField;
+  near?: GrassField;
+  mid?: GrassField;
   private dew?: Dew;
   private flies?: Fireflies;
   private ground?: { mesh: THREE.Mesh; u: ReturnType<typeof groundMaterial>['u'] };

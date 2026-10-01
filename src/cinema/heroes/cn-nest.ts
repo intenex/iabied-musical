@@ -416,7 +416,9 @@ export class Nest {
       im.castShadow = true;
       im.receiveShadow = true;
       im.frustumCulled = false;
+      const zero = new THREE.Matrix4().makeScale(0, 0, 0);
       for (let i = 0; i < per; i++) {
+        im.setMatrixAt(i, zero);
         const k = gi + i * geos.length;
         col.setHSL(0.07 + 0.06 * h1(k * 1.7 + this.seed), 0.05 + 0.1 * h1(k * 3.9 + this.seed), 0.3 + 0.22 * h1(k * 8.3 + this.seed));
         im.setColorAt(i, col);
@@ -510,7 +512,8 @@ export class Nest {
       this.meshes[gi].setMatrixAt(k, m4);
       counts[gi] = Math.max(counts[gi], k + 1);
     }
-    this.meshes.forEach((m) => {
+    this.meshes.forEach((m, gi) => {
+      m.count = counts[gi];
       m.instanceMatrix.needsUpdate = true;
     });
     // ---- the glow rule: correct counts only (or `fooled`), and never 1

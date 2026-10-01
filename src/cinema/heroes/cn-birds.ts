@@ -194,6 +194,18 @@ export class Bird {
   private clipNames: Record<string, string> = {};
   private seed = 1;
   private natLen = 1;
+  private restP = new Map<THREE.Bone, THREE.Vector3>();
+  private restS = new Map<THREE.Bone, THREE.Vector3>();
+  /** every bone back to its bind pose (bones a clip doesn't animate must not keep last frame's tweaks) */
+  private resetBones() {
+    for (const [b, q] of this.rig.rest) {
+      b.quaternion.copy(q);
+      const p = this.restP.get(b);
+      if (p) b.position.copy(p);
+      const s = this.restS.get(b);
+      if (s) b.scale.copy(s);
+    }
+  }
   constructor(who: BirdWho, o: { env: THREE.Texture; model?: RigId; seed?: number; tint?: THREE.ColorRepresentation; sheen?: THREE.ColorRepresentation }) {
     this.who = who;
     this.rigId = o.model ?? 'bird';
@@ -210,7 +222,15 @@ export class Bird {
       }
       const B = (f: string) => boneLike(inst, f);
       const rest = new Map<THREE.Bone, THREE.Quaternion>();
-      for (const b of inst.bones().values()) rest.set(b, b.quaternion.clone());
+      const restP = new Map<THREE.Bone, THREE.Vector3>();
+      const restS = new Map<THREE.Bone, THREE.Vector3>();
+      for (const b of inst.bones().values()) {
+        rest.set(b, b.quaternion.clone());
+        restP.set(b, b.position.clone());
+        restS.set(b, b.scale.clone());
+      }
+      this.restP = restP;
+      this.restS = restS;
       this.rig = {
         head: B(R.head),
         beak: B(R.beak),
@@ -340,6 +360,7 @@ export class Bird {
     this.body.position.set(0, 0, 0);
     const Lb = BIRD.length;
     // ---- the clip under the pose
+    this.resetBones();
     const idleT = t * 0.8 + sd * 1.37;
     switch (act) {
       case 'peck':
