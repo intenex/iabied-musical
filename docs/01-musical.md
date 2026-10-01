@@ -13,7 +13,7 @@ Suno Personas let a vocalist and style carry across generations. Create each per
 | **THE SKEPTIC** | Mr. Soberskeptic, the Aztec on the beach, the brother, the optimist engineer | Charming, confident **male** baritone (always male, so his counterparts are female and audibly distinct) | 08 Point a Stick | 07, 09, 15 |
 | **THE SISTER** | The one who sees it coming | Fierce mezzo | 15 Lead Into Gold | 06 (girl-bird, storyteller), 08 (the lookout), 19 |
 | *(no persona)* | The game-show hostess in 09 | Glamorous, brassy female belter | — | — |
-| **THE CHORUS** | Everyone | Gospel choir / gang vocals / crowd (in 07, a female operetta chorus, so it can't blur with the male baritone) | — | 02, 07, 18, 19 |
+| **THE CHORUS** | Everyone | Gospel choir / gang vocals / crowd (in 07, women and men singing together, always as a group, against one solo baritone) | — | 02, 07, 18, 19 |
 
 ## Running order
 
