@@ -214,8 +214,8 @@ function camFor(ctx: SectionCtx, S: State, sp: Span, t: number): Cam {
       // the counter, square on: the melted bowl left, the frozen one right, the freezer behind; a slow push
       const zf = doorZ(FROZEN_DOOR);
       const mid = mix3(bowlPos(W, P, 0), bowlPos(W, P, 1), 0.5).add(V3(0, 0.03, 0));
-      const pos = mix3(P ? V3(mid.x - 0.62, mid.y + 0.42, zf) : V3(mid.x - 0.66, mid.y + 0.2, zf), P ? V3(mid.x - 0.56, mid.y + 0.38, zf) : V3(mid.x - 0.58, mid.y + 0.18, zf), e);
-      const c: Cam = { pos, tgt: mid.clone().add(V3(0, P ? 0.1 : 0.015, 0)), fov: P ? 52 : 30, ap: 0.0045 };
+      const pos = mix3(P ? V3(mid.x - 0.5, mid.y + 0.26, zf) : V3(mid.x - 0.66, mid.y + 0.2, zf), P ? V3(mid.x - 0.45, mid.y + 0.24, zf) : V3(mid.x - 0.58, mid.y + 0.18, zf), e);
+      const c: Cam = { pos, tgt: mid.clone().add(V3(0, P ? 0.075 : 0.015, 0)), fov: P ? 50 : 30, ap: 0.0045 };
       c.focus = pos.distanceTo(mid);
       c.pos.add(shake(t, 0.006 * hit(t, T.frozen, 0.2), 5));
       return c;
@@ -397,7 +397,7 @@ const section: CinemaSection = {
       const s2 = span23At(S, t);
       if (s2.shot === 'ai' && t < s2.t0 + 0.35) return 0.25;
       if (s2.shot === 'next' && t < s2.t0 + 1.4) return 0.3;
-      if (s2.shot === 'rail' && ctx.cin.portrait) return 0.25;
+      if (s2.shot === 'rail') return 0.25;
       return 0.4;
     }
     const sp = spanAt(S, t);
@@ -551,6 +551,7 @@ const section: CinemaSection = {
     G.grain = GRADE.grain;
     G.saturation = GRADE.saturation;
     G.contrast = GRADE.contrast;
+    G.aberration = 0.35;
     if (sp.shot === 'aisle') {
       G.flash = 0.25 * hit(t, T.eIce8, 0.22);
       G.flashColor = [1, 0.96, 0.98];
@@ -601,8 +602,8 @@ const section: CinemaSection = {
       const z = cin.project(bowlPos(W, P, 1).add(V3(0, 0.05, 0)));
       const a1 = seg(t, T.and4 + 0.05, T.and4 + 0.25);
       const a2 = seg(t, T.frozen + 0.05, T.frozen + 0.25);
-      if (b.visible) safeCallout(cin, b.x, b.y, P ? 70 : 90, P ? b.x + 30 : b.x - 90, b.y - (P ? 420 : 250), CHORUS.melted.label, CHORUS.melted.sub, a1, IC.pinkDeep, k);
-      if (z.visible) safeCallout(cin, z.x, z.y, P ? 70 : 90, P ? z.x - 30 : z.x - 160, z.y - (P ? 250 : 250), CHORUS.frozen.label, CHORUS.frozen.sub, a2, IC.mintDeep, k);
+      if (b.visible) safeCallout(cin, b.x, b.y, P ? 80 : 90, P ? b.x + 30 : b.x - 90, b.y - (P ? 470 : 250), CHORUS.melted.label, CHORUS.melted.sub, a1, IC.pinkDeep, k);
+      if (z.visible) safeCallout(cin, z.x, z.y, P ? 80 : 90, P ? z.x - 30 : z.x - 160, z.y - (P ? 280 : 250), CHORUS.frozen.label, CHORUS.frozen.sub, a2, IC.mintDeep, k);
     }
   },
   lyrics(ctx, t) {

@@ -48,7 +48,7 @@ const CUT_LEAD = 0.06;
 const FROST2_DOOR = 10;
 /** ch2 ROWFROST: frost grows over the cases from "frozen" for this long, to this amount */
 const ROWFROST_GROW = 0.6;
-const ROWFROST_TO = 0.34;
+const ROWFROST_TO = 0.22;
 /** ch2 RAIL: the NO! stamps land this long after each "no" */
 const STAMP_AFTER = 0.02;
 /** ch2 CHILI: the chili's heat flares from "coming" over this long */
@@ -65,6 +65,8 @@ const HARD_AFTER = 0.06;
 const EASY_AFTER = 0.04;
 /** ch3 END: the wiped letters fog back over across this long */
 const REFOG = 1.6;
+/** portrait: the AI tag's pivot, this far from its door's centre (landscape: ch-set.ts aiTagPivot) */
+const AI_TAG_Z_P = 0.19;
 /** ch3: the hero door's opening (1.75 rad × this: 0.9 ≈ 90°) */
 const HERO_OPEN3 = 0.9;
 /** grades */
@@ -109,7 +111,9 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const mix3 = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, k);
 const towerPt = (W: World, dy: number) => W.towerAt.clone().add(V3(0, dy, 0));
 const exTagCentre = (i: number) => exhibitTagPivot(i).add(V3(0, -EX_TAG.scale * (EX_TAG.string + TAG_H / 2 - HOLE_FROM_TOP), 0));
-const aiTagCentre = (W: World) => W.aiTagPivot.clone().add(V3(0, -0.2 * (AI_TAG_STRING + TAG_H / 2 - HOLE_FROM_TOP), 0));
+/** the AI tag's pivot: in portrait it hangs nearer the scoop (the narrow frame must hold both) */
+const aiTagPivot = (W: World, P: boolean) => (P ? W.aiTagPivot.clone().setZ(doorZ(AI_DOOR) + AI_TAG_Z_P) : W.aiTagPivot.clone());
+const aiTagCentre = (W: World, P = false) => aiTagPivot(W, P).add(V3(0, -0.2 * (AI_TAG_STRING + TAG_H / 2 - HOLE_FROM_TOP), 0));
 /** the AI door's glass centre */
 const aiGlass = () => V3(AISLE_W / 2 + 0.02, 1.13, doorZ(AI_DOOR));
 
@@ -120,6 +124,15 @@ interface Cam {
   ap: number;
   focus?: number;
   roll?: number;
+}
+
+/** RAIL: the z of the tag the camera is on (sugar, then chili on the 2nd "no", peacock on the 3rd) */
+function railZ(T: ChorusTimes, t: number) {
+  const keys = [T.no[0], T.no[1], T.no[2]];
+  const tz = (['sugar', 'chili', 'peacock'] as ExhibitKey[]).map((k) => exTagCentre(EXHIBIT_DOORS[k]).z);
+  let z = tz[0];
+  for (let i = 1; i < 3; i++) z = lerp(z, tz[i], easeInOutCubic(seg(t, keys[i] - 0.14, keys[i] - 0.02)));
+  return z;
 }
 
 /** a case shot: in the aisle, three-quarters onto door i, framing the exhibit and its tag; trucks along -z */
@@ -184,15 +197,12 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
       const tgt = V3(AISLE_W / 2 + 0.15, ty - (P ? 0.02 : 0.03), pos.z - 0.04);
       const c: Cam = { pos, tgt, fov: P ? 66 : 48, ap: 0.003 };
       c.focus = pos.distanceTo(V3(AISLE_W / 2 + 0.15, ty, zc));
-      if (P) {
-        // portrait: tag by tag, a quick pan onto each tag as its NO! lands
-        const keys = [T.no[0], T.no[1], T.no[2]];
-        const tz = (['sugar', 'chili', 'peacock'] as ExhibitKey[]).map((k) => exTagCentre(EXHIBIT_DOORS[k]).z);
-        let z = tz[0] + 0.1 - 0.1 * e;
-        for (let i = 1; i < 3; i++) z = lerp(z, tz[i], easeInOutCubic(seg(t, keys[i] - 0.14, keys[i] - 0.02)));
-        c.pos.set(0.62, ty + 0.02, z + 0.02);
-        c.tgt.set(AISLE_W / 2 + 0.15, ty - 0.04, z);
-        c.fov = 56;
+      {
+        // tag by tag (both aspects): a quick pan onto each tag as its NO! lands, the next tag edging into frame
+        const z = railZ(T, t);
+        c.pos.set(P ? 0.62 : 0.6, ty + 0.02, z + 0.03);
+        c.tgt.set(AISLE_W / 2 + 0.15, ty - (P ? 0.04 : 0.03), z - 0.01);
+        c.fov = P ? 56 : 38;
         c.focus = c.pos.distanceTo(c.tgt);
       }
       c.pos.add(shake(t, 0.006 * T.no.reduce((a, x) => a + hit(t, x + STAMP_AFTER, 0.12), 0), 4));
@@ -262,12 +272,13 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
     case 'ai': {
       // whip onto the AI's door: the blue scoop behind glass, its tag beside it
       const g = aiGlass();
-      const mid = mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W), 0.4);
+      const mid = mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W, P), 0.52);
       const whip = easeOutBack(seg(t, sp.t0, sp.t0 + 0.32), 1.1);
       const from = P ? V3(0.4, 1.18, g.z + 1.0) : V3(0.5, 1.16, g.z + 0.95);
-      const to = P ? V3(0.78, 1.15, g.z + 0.2) : V3(0.82, 1.14, g.z + 0.16);
+      // (portrait stands further back so the scoop and its tag both fit the narrow frame)
+      const to = P ? V3(0.55, 1.15, g.z + 0.12) : V3(0.82, 1.14, g.z + 0.16);
       const pos = mix3(from, to, whip).add(V3(0.06 * e, 0, -0.03 * e));
-      const c: Cam = { pos, tgt: mid, fov: P ? 40 : 26, ap: 0.004 };
+      const c: Cam = { pos, tgt: mid, fov: P ? 42 : 29, ap: 0.004 };
       c.focus = pos.distanceTo(W.aiAt);
       c.pos.add(shake(t, 0.008 * hit(t, T.nobody3, 0.2), 7));
       return c;
@@ -275,8 +286,8 @@ export function cam23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, t: 
     case 'fog': {
       // square on, holding while the glass fogs
       const g = aiGlass();
-      const pos = mix3(P ? V3(0.84, 1.15, g.z + 0.12) : V3(0.88, 1.14, g.z + 0.1), P ? V3(0.9, 1.15, g.z + 0.1) : V3(0.94, 1.14, g.z + 0.08), e);
-      const c: Cam = { pos, tgt: mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W), 0.4), fov: P ? 40 : 26, ap: 0.004 };
+      const pos = mix3(P ? V3(0.57, 1.15, g.z + 0.12) : V3(0.88, 1.14, g.z + 0.1), P ? V3(0.64, 1.15, g.z + 0.11) : V3(0.94, 1.14, g.z + 0.08), e);
+      const c: Cam = { pos, tgt: mix3(W.aiAt.clone().add(V3(0, 0.03, 0)), aiTagCentre(W, P), 0.52), fov: P ? 42 : 29, ap: 0.004 };
       c.focus = pos.distanceTo(W.aiAt);
       return c;
     }
@@ -462,7 +473,7 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     W.aiScoop.set({ pos: W.aiAt.clone().add(V3(0, -0.05 * TOWER_S, 0)), scale: TOWER_S, rotY: 0.8, glow: 1 + 0.4 * pulse, drip: 0.7, rimDir: rim, time: t });
     const fogK = sp.shot === 'ai' ? 0 : smooth(seg(t, T.wont - FOG_FROM, T.coming4 + 0.35));
     // (hidden once the words are wiped: a fogged card would cut through the letters)
-    W.aiTag.pose({ pos: W.aiTagPivot, scale: 0.2, yaw: -Math.PI / 2, swing: 0.02 * Math.sin(t * 1.1), fog: 0.85 * fogK, visible: sp.shot !== 'wipe' && sp.shot !== 'end' });
+    W.aiTag.pose({ pos: aiTagPivot(W, ctx.cin.portrait), scale: 0.2, yaw: -Math.PI / 2, swing: 0.02 * Math.sin(t * 1.1), fog: 0.85 * fogK, visible: sp.shot !== 'wipe' && sp.shot !== 'end' });
   }
   // light
   lightsOff(W);
@@ -475,7 +486,8 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
       break;
     }
     case 'rail':
-      lightProduct(W, exTagCentre(EXHIBIT_DOORS.chili), 0.45, undefined, true);
+      // the light rides along with the pan (its rims stay inside the case on screen)
+      lightProduct(W, V3(exTagCentre(EXHIBIT_DOORS.chili).x, exTagCentre(EXHIBIT_DOORS.chili).y, railZ(T, t)), 0.45, undefined, true);
       break;
     case 'tower2':
     case 'tower3':
@@ -486,7 +498,9 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
       W.aiLight.intensity = 0.6;
       break;
     case 'ai':
-      lightProduct(W, mix3(W.aiAt, aiTagCentre(W), 0.4), 0.45, [IC.lilac, IC.cherenkov], true);
+      lightProduct(W, mix3(W.aiAt, aiTagCentre(W), 0.4), 0.45, [IC.cherenkov, IC.cherenkov], true);
+      W.rimA.intensity *= 0.5;
+      W.rimB.intensity *= 0.5;
       W.aiLight.intensity = 0.25;
       break;
     case 'fog':
@@ -518,7 +532,8 @@ export function update23(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span23, 
     G.exposure = g.exposure * (night ? 0.7 : 1 + 0.25 * hit(t, T.ice1, 0.5));
     G.aberration = night ? 1.6 : 0.6;
   }
-  if (T.v === 2 && sp.shot !== 'slam') {
+  if (sp.shot !== 'slam') {
+    // clean lens on the product shots (strong aberration turns door edges into rainbow streaks)
     G.aberration = 0.25;
     G.halation = 0.1;
   }

@@ -307,8 +307,9 @@ async function build(cin: Cinema): Promise<World> {
   const tagPivot = new THREE.Vector3(AISLE_W / 2 - 0.06, DOOR_Y + DOOR_H + 0.02, doorZ(HERO) + 0.27);
   root.add(tag.group);
   const noStamps = [0, 1, 2].map((k) => {
-    const s = new Stamp({ text: CHORUS.tag.no, ink: IC.red, size: 0.36, rot: [-0.22, 0.18, -0.08][k], seed: 7 + k, env });
-    tag.attach(s.group, [0.36, 0.6, 0.83][k], 0.4);
+    const s = new Stamp({ text: CHORUS.tag.no, ink: IC.red, size: 0.26, rot: [-0.22, 0.18, -0.08][k], seed: 7 + k, env });
+    // three stamps that don't pile on each other: across the SO YOU GET row, alternately high and low
+    tag.attach(s.group, [0.3, 0.55, 0.8][k], [0.36, 0.46, 0.34][k]);
     return s;
   });
 
@@ -338,7 +339,7 @@ async function build(cin: Cinema): Promise<World> {
   const aiScoop = new Scoop({ flavour: 'ai', seed: 21, drips: 3, env });
   root.add(aiCone.group, aiScoop.group);
   const aiTag = new ShelfTag({ front: CHORUS.aiTag, paper: 'lilac', hang: 'string', stringLen: AI_TAG_STRING, env });
-  const aiTagPivot = new THREE.Vector3(AISLE_W / 2 + 0.14, DOOR_Y + DOOR_H - 0.01, doorZ(AI_DOOR) + 0.16);
+  const aiTagPivot = new THREE.Vector3(AISLE_W / 2 + 0.14, DOOR_Y + DOOR_H - 0.01, doorZ(AI_DOOR) + 0.27);
   root.add(aiTag.group);
 
   // --- the light rig (posed per shot)
@@ -369,7 +370,8 @@ async function build(cin: Cinema): Promise<World> {
 export const PRODUCT_LIGHT = { key: 14, rim: 3.5, fill: 0.05 };
 export function lightProduct(W: World, tgt: THREE.Vector3, k = 1, rimCol?: [THREE.ColorRepresentation, THREE.ColorRepresentation], inside = false) {
   // inside: the soft box sits inside the case, behind the glass (no reflection of it in the glass)
-  const kp = inside ? new THREE.Vector3(Math.max(AISLE_W / 2 + 0.08, tgt.x - 0.2), tgt.y + 0.45, tgt.z - 0.25) : tgt.clone().add(new THREE.Vector3(-0.55, 0.42, -0.4));
+  // (inside: high in the cabinet's top corner, out of frame, grazing down onto the product)
+  const kp = inside ? new THREE.Vector3(AISLE_W / 2 + 0.12, DOOR_Y + DOOR_H - 0.06, tgt.z - 0.28) : tgt.clone().add(new THREE.Vector3(-0.55, 0.42, -0.4));
   aimArea(W.key, kp, tgt);
   W.key.intensity = PRODUCT_LIGHT.key * k;
   W.rimA.color.set(rimCol?.[0] ?? IC.pink);
