@@ -77,6 +77,8 @@ const LENS_R = 0.3;
 const LENS_FILL = 0.45;
 /** the glitch: one frame of blue in Mink's eyes on "care" */
 const GLITCH_FRAMES = 1;
+/** bloom on the screen close-ups (shots C and D before the x-ray) */
+const SCREEN_BLOOM = 0.16;
 /** portrait: the lens widens (fov × 1.6) and steps back this much more, so the subject's width still fits */
 const P_BACK = 0.34;
 /** base grade for the candy set */
@@ -105,7 +107,7 @@ const CAM = {
   inside: { t: V(0.0, 2.8, -0.75), fov: 34, ap: 0.02 },
   /** E: the checklist on the desk, then in on Mink's face */
   e0: { p: V(3.9, 2.8, 10.2), t: V(1.05, 2.3, 1.0), fov: 30, ap: 0.035 },
-  e1: { p: V(1.5, 2.8, 5.6), t: V(-0.5, 2.38, 1.0), fov: 30, ap: 0.04 },
+  e1: { p: V(3.0, 2.35, 8.2), t: V(0.95, 1.85, 1.4), fov: 30, ap: 0.035 },
 };
 /** where the shelf tag hangs (its string over the right ear) and its size */
 const TAG_AT = { pos: V(1.75, 4.32, 1.2), scale: 1.45, yaw: -0.28 };
@@ -369,13 +371,19 @@ const section: CinemaSection = {
     // grade
     const G = cin.grade;
     Object.assign(G, GRADE);
+    // close on the bright screen: less bloom so the glass doesn't veil the chat
+    if (s === 'C' || (s === 'D' && t < T.out)) {
+      G.bloom = SCREEN_BLOOM;
+      G.halation = 0.08;
+      G.contrast = 1.12;
+    }
     if (s === 'D' && t > T.out) {
       G.vignette = 0.55;
       G.exposure = 0.98;
       G.bloom = 0.42;
     }
     // the glitch frame: a touch of the renderer's glitch too
-    if (s === 'E' && sub.frameT >= T.care && sub.frameT < T.care + GLITCH_FRAMES / 30) G.glitch = 0.35;
+    if (s === 'E' && sub.frameT >= T.care && sub.frameT < T.care + GLITCH_FRAMES / 30) G.glitch = 0.15;
   },
 
   hud(ctx, t) {
@@ -397,7 +405,7 @@ const section: CinemaSection = {
       // the reward, called out where the star lands
       const a = smooth(seg(t, T.rewarded + STAR_FLY + 0.05, T.rewarded + STAR_FLY + 0.3));
       const st = cin.project(W.set.mink.anchor('star'));
-      chip(c, cin.W, cin.H, P ? 64 : st.x - 520, P ? cin.H * 0.2 : cin.H * 0.12, V3.reward.tag, [V3.reward.sub], a, { k, to: { x: st.x, y: st.y, r: 30 * k } });
+      chip(c, cin.W, cin.H, 64, P ? cin.H * 0.2 : cin.H * 0.36, V3.reward.tag, [V3.reward.sub], a, { k, to: { x: st.x, y: st.y, r: 70 * k } });
     }
     if (s === 'D' && t > T.out - 0.05) {
       // the X-RAY lens ring (it hides the cut's hard edge) and its label

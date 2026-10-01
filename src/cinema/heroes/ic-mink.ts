@@ -871,10 +871,10 @@ export class Mink {
       gg,
       new THREE.MeshStandardMaterial({
         color: 0x000000,
-        roughness: 0.06,
+        roughness: 0.03,
         metalness: 0,
         envMap: env,
-        envMapIntensity: 0.55,
+        envMapIntensity: 0.32,
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
@@ -1051,14 +1051,14 @@ export class Mink {
     this.head.add(av);
     const skin = new THREE.MeshPhysicalMaterial({
       color: lin('#FFF0E6'),
-      roughness: 0.48,
-      sheen: 0.6,
+      roughness: 0.5,
+      sheen: 0.45,
       sheenRoughness: 0.45,
-      sheenColor: lin('#FFD6E6'),
+      sheenColor: lin('#FFC9DE'),
       clearcoat: 0.35,
-      clearcoatRoughness: 0.35,
+      clearcoatRoughness: 0.3,
       envMap: env,
-      envMapIntensity: 0.55,
+      envMapIntensity: 0.38,
     });
     this.bodyMesh = new THREE.Mesh(avatarGeometry(), skin);
     av.add(this.bodyMesh);
@@ -1173,7 +1173,7 @@ export class Mink {
       a.visible = happy > 0.2;
       a.scale.setScalar(Math.max(0.001, smooth((happy - 0.2) / 0.3)));
     });
-    this.eyeMat.emissiveIntensity = glitch * 4.0;
+    this.eyeMat.emissiveIntensity = glitch * 1.1;
     this.eyeMat.color.copy(glitch > 0.5 ? lin('#0A1A4A') : lin('#16101E'));
     // mouth: base smile → open → grin
     const mi = this.mouth.morphTargetInfluences!;
@@ -1213,7 +1213,7 @@ export class Mink {
     this.lights.want.intensity = w * 1.6;
     // the screen
     const scr = p.screen ?? 1;
-    this.screenMat.color.setScalar(scr * 0.92);
+    this.screenMat.color.setScalar(scr * 0.84);
     this.lights.rim.intensity = scr * 0.35;
     // the badge glint
     const gl = p.glint ?? 0;
@@ -1338,17 +1338,18 @@ function drawChat(c: CanvasRenderingContext2D, s: ScreenState, shown: ChatMsg[],
   roundRect(c, 0, 0, W, H, (MK.screen.r / MK.screen.w) * W);
   c.clip();
   const bg = c.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, night ? '#2A2235' : '#FFF4F8');
-  bg.addColorStop(1, night ? '#16202A' : '#E6F6FF');
+  bg.addColorStop(0, night ? '#2A2235' : '#F9C8E2');
+  bg.addColorStop(0.55, night ? '#221E30' : '#E3C4F4');
+  bg.addColorStop(1, night ? '#16202A' : '#B9D9F7');
   c.fillStyle = bg;
   c.fillRect(0, 0, W, H);
   // a faint dot grid (Y2K desktop)
-  c.fillStyle = night ? 'rgba(255,255,255,0.04)' : 'rgba(242,85,154,0.07)';
+  c.fillStyle = night ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.16)';
   for (let x = 20; x < W; x += 40) for (let y = 20; y < H; y += 40) c.fillRect(x, y, 3, 3);
   // the avatar's stage (left): a soft pink-lilac glow and a floor ellipse
   const sg = c.createRadialGradient(UI.stageW / 2, H * 0.62, 20, UI.stageW / 2, H * 0.62, UI.stageW * 0.62);
-  sg.addColorStop(0, night ? 'rgba(120,90,170,0.55)' : 'rgba(255,170,215,0.9)');
-  sg.addColorStop(0.6, night ? 'rgba(80,60,120,0.25)' : 'rgba(205,170,255,0.45)');
+  sg.addColorStop(0, night ? 'rgba(120,90,170,0.55)' : 'rgba(255,236,246,0.85)');
+  sg.addColorStop(0.6, night ? 'rgba(80,60,120,0.25)' : 'rgba(255,190,225,0.35)');
   sg.addColorStop(1, 'rgba(255,255,255,0)');
   c.fillStyle = sg;
   c.fillRect(0, UI.head, UI.stageW + 60, H - UI.head);
@@ -1388,7 +1389,7 @@ function drawChat(c: CanvasRenderingContext2D, s: ScreenState, shown: ChatMsg[],
   // the DELIGHT SCORE meter
   const my = UI.meterY;
   c.font = '600 26px "Martian Mono"';
-  c.fillStyle = night ? 'rgba(255,255,255,0.7)' : '#7A3D63';
+  c.fillStyle = night ? 'rgba(255,255,255,0.7)' : '#6A2752';
   c.textBaseline = 'alphabetic';
   c.fillText(MINK.meter, UI.chatX, my + 6);
   const bx = UI.chatX;
@@ -1396,7 +1397,7 @@ function drawChat(c: CanvasRenderingContext2D, s: ScreenState, shown: ChatMsg[],
   const by = my + 22;
   const bh = 34;
   roundRect(c, bx, by, bw, bh, bh / 2);
-  c.fillStyle = night ? 'rgba(255,255,255,0.12)' : 'rgba(242,85,154,0.15)';
+  c.fillStyle = night ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.55)';
   c.fill();
   const m = clamp01(s.meter ?? 0);
   if (m > 0.005) {
@@ -1459,7 +1460,7 @@ function drawChat(c: CanvasRenderingContext2D, s: ScreenState, shown: ChatMsg[],
     c.translate(-ox, -oy);
     const angry = L.m.tone === 'angry';
     roundRect(c, x, y, L.w, L.h, 34);
-    c.fillStyle = angry ? '#FF3B2F' : mine ? (night ? '#5B3A5A' : '#FFC9E2') : night ? '#2F5A4E' : '#86E9C8';
+    c.fillStyle = angry ? '#FF3B2F' : mine ? (night ? '#5B3A5A' : '#FFFFFF') : night ? '#2F5A4E' : '#7BEBC4';
     c.shadowColor = 'rgba(160,60,120,0.18)';
     c.shadowBlur = 16;
     c.shadowOffsetY = 6;
