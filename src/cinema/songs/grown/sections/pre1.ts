@@ -5,6 +5,7 @@ import { Dust } from '../../../dust.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
 import { Terrain, Needles, Trail, Racks, GlyphRain, descentPath, pathAt, lossH } from '../../../heroes/losscape.ts';
 import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } from '../../../kit/anim.ts';
+import { PRE1 } from '../copy.ts';
 
 /**
  * PRE-CHORUS 1: THE LOSS LANDSCAPE. One terrain, seven shots:
@@ -13,7 +14,46 @@ import { seg, smooth, easeOutExpo, easeInOutCubic, hit, shake, lerp, clamp01 } f
  *  rain (trillions of words) -> the data centre (hundreds of millions) ->
  *  skimming the numbers (nobody reads them) -> and then... (only the bead).
  * The last frame hands the bead to the chorus, framed the same way.
+ *
+ * Shots (cuts key off the first word of each line, see shotAt()):
+ *  needles 26.66  Every weight (a little bigger) / Every one (a little smaller)
+ *  nudge   30.88  Nudge it toward the answer
+ *  again   33.24  Do it again and again and again
+ *  rain    34.66  Trillions of words, months on end
+ *  racks   36.52  Hundreds of millions to spend
+ *  numbers 38.20  Nobody reads the numbers / Nobody could.
+ *  then    40.64  And then... (only the bead; the chorus pickup cuts in at 41.22)
+ * On-screen words: copy.ts PRE1. Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- timing & tuning
+/**
+ * FALLBACK word onsets, in bars from the section downbeat, used only when a
+ * line is missing from the aligned timing (one entry per word of the line).
+ */
+const FB_BARS = {
+  ew: [0.25, 0.5],
+  big: [0.75, 0.8, 0.95],
+  eo: [1.25, 1.5],
+  small: [1.75, 1.8, 1.95],
+  nudge: [2.25, 2.4, 2.5, 2.7, 2.9],
+  again: [3.3, 3.37, 3.45, 3.5, 3.6, 3.7, 3.8],
+  tril: [4.05, 4.3, 4.5, 4.7, 4.85, 5.0],
+  hund: [5.05, 5.25, 5.4, 5.55, 5.65],
+  nob1: [6.2, 6.6, 6.75, 6.9],
+  nob2: [7.0, 7.25, 7.4, 7.5],
+};
+/** sub-frames per frame */
+const SAMPLES = 16;
+/** the base grade every shot starts from (shots add flashes / vignette in pose()) */
+const GRADE = {
+  bloom: 0.3,
+  exposure: 1.0,
+  vignette: 0.5,
+  lift: [0.0005, 0.0008, 0.0016] as [number, number, number],
+  grain: 0.045,
+  contrast: 1.14,
+};
 
 interface Times {
   D0: number;
@@ -46,10 +86,10 @@ function timesFor(ctx: SectionCtx): Times {
   const f = (s: string) => L.find((l) => norm(l.text).startsWith(s));
   const ws = (s: string, fb: number[]) => f(s)?.words.map((w) => w.t0) ?? fb;
   const bar = (k: number) => c.T(sec.bar + k);
-  const ew = ws('every weight', [bar(0.25), bar(0.5)]);
-  const big = ws('a little bigger', [bar(0.75), bar(0.8), bar(0.95)]);
-  const eo = ws('every one', [bar(1.25), bar(1.5)]);
-  const small = ws('a little smaller', [bar(1.75), bar(1.8), bar(1.95)]);
+  const ew = ws('every weight', FB_BARS.ew.map(bar));
+  const big = ws('a little bigger', FB_BARS.big.map(bar));
+  const eo = ws('every one', FB_BARS.eo.map(bar));
+  const small = ws('a little smaller', FB_BARS.small.map(bar));
   const nextCh = c.score.sections[c.score.sections.indexOf(sec) + 1];
   const talkL = nextCh ? c.linesIn(nextCh.id)[0] : undefined;
   return {
@@ -63,12 +103,12 @@ function timesFor(ctx: SectionCtx): Times {
     one: eo[1],
     small: small[0],
     smaller: small[small.length - 1],
-    nudge: ws('nudge it', [2.25, 2.4, 2.5, 2.7, 2.9].map(bar)),
-    again: ws('do it again', [3.3, 3.37, 3.45, 3.5, 3.6, 3.7, 3.8].map(bar)),
-    tril: ws('trillions', [4.05, 4.3, 4.5, 4.7, 4.85, 5.0].map(bar)),
-    hund: ws('hundreds', [5.05, 5.25, 5.4, 5.55, 5.65].map(bar)),
-    nob1: ws('nobody reads', [6.2, 6.6, 6.75, 6.9].map(bar)),
-    nob2: ws('nobody could', [7.0, 7.25, 7.4, 7.5].map(bar)),
+    nudge: ws('nudge it', FB_BARS.nudge.map(bar)),
+    again: ws('do it again', FB_BARS.again.map(bar)),
+    tril: ws('trillions', FB_BARS.tril.map(bar)),
+    hund: ws('hundreds', FB_BARS.hund.map(bar)),
+    nob1: ws('nobody reads', FB_BARS.nob1.map(bar)),
+    nob2: ws('nobody could', FB_BARS.nob2.map(bar)),
     talk: talkL && norm(talkL.text).startsWith('it talks') ? talkL.t0 : end,
   };
 }
@@ -184,12 +224,12 @@ function shotAt(T: Times, t: number): Shot {
 
 function baseGrade(ctx: SectionCtx) {
   const G = ctx.cin.grade;
-  G.bloom = 0.3;
-  G.exposure = 1.0;
-  G.vignette = 0.5;
-  G.lift = [0.0005, 0.0008, 0.0016];
-  G.grain = 0.045;
-  G.contrast = 1.14;
+  G.bloom = GRADE.bloom;
+  G.exposure = GRADE.exposure;
+  G.vignette = GRADE.vignette;
+  G.lift = [...GRADE.lift];
+  G.grain = GRADE.grain;
+  G.contrast = GRADE.contrast;
   return G;
 }
 
@@ -440,7 +480,7 @@ const section: CinemaSection = {
     world.dust.update(t);
     pose(ctx, world, T, t);
   },
-  samples: 16,
+  samples: SAMPLES,
   /** read-along: always high, in the sky above the landscape (one placement, so lines never jump) */
   lyrics(ctx) {
     return { place: ctx.cin.portrait ? 0.14 : 0.15, theme: 'night', scale: ctx.cin.portrait ? 1.1 : 1.15 };
@@ -461,7 +501,7 @@ const section: CinemaSection = {
     const loss = Math.max(0.08, lossH(bead.x, bead.z, m) * 0.72 + 0.35);
     mono(c, 11);
     c.fillStyle = HUD.faint;
-    if (shot !== 'then') c.fillText('PRE-CHORUS · GRADIENT DESCENT', L, 62);
+    if (shot !== 'then') c.fillText(PRE1.slate, L, 62);
     const label = (k: string, v: string, a: number, big = 34) => {
       c.globalAlpha = a;
       mono(c, 12, 500);
@@ -474,29 +514,29 @@ const section: CinemaSection = {
     };
     if (shot === 'needles') {
       const a = smooth(seg(t, T.ew, T.ew + 0.3));
-      label('UPDATE RULE', 'w ← w − η · ∂L/∂w', a, 26);
+      label(PRE1.needles.ruleLabel, PRE1.needles.rule, a, 26);
       const sgn = t > T.small ? -1 : t > T.big ? 1 : 0;
       W.picks.forEach((p, i) => {
         const on = smooth(seg(t, T.ew + 0.15 + i * 0.12, T.ew + 0.4 + i * 0.12));
         const q = cin.project(new THREE.Vector3(p.x, lossH(p.x, p.y, m) + 0.2, p.y));
         if (!q.visible) return;
-        const val = sgn === 0 ? '±0.0000' : `${sgn > 0 ? '+' : '−'}0.000${3 + i}`;
-        callout(c, q.x, q.y, 9, q.x + (i === 1 ? 110 : -110), q.y - 70 - i * 18, `w[${[40912, 7, 88301][i].toLocaleString('en-US')}]`, `Δ ${val}`, on, sgn < 0 ? HUD.dim : HUD.blue);
+        const val = sgn === 0 ? PRE1.needles.noDelta : `${sgn > 0 ? '+' : '−'}0.000${3 + i}`;
+        callout(c, q.x, q.y, 9, q.x + (i === 1 ? 110 : -110), q.y - 70 - i * 18, PRE1.needles.weight(PRE1.needles.weightIds[i].toLocaleString('en-US')), PRE1.needles.delta(val), on, sgn < 0 ? HUD.dim : HUD.blue);
       });
     }
     if (shot === 'nudge') {
       const q = cin.project(bead);
       const a = smooth(seg(t, T.nudge[0], T.nudge[0] + 0.25));
-      if (q.visible) callout(c, q.x, q.y, 16, q.x + 150, q.y - 90, `LOSS ${loss.toFixed(2)}`, `step ${Math.floor(idx + 1)} · ∇ ${(0.9 / (1 + idx * 0.1)).toFixed(3)}`, a);
-      label('STEP', String(Math.floor(idx + 1)).padStart(6, '0'), a);
+      if (q.visible) callout(c, q.x, q.y, 16, q.x + 150, q.y - 90, PRE1.nudge.loss(loss.toFixed(2)), PRE1.nudge.step(Math.floor(idx + 1), (0.9 / (1 + idx * 0.1)).toFixed(3)), a);
+      label(PRE1.nudge.stepLabel, String(Math.floor(idx + 1)).padStart(6, '0'), a);
     }
     if (shot === 'again') {
       const steps = Math.floor(idx * idx * 28 + idx * 90);
-      label('STEP', steps.toLocaleString('en-US'), 1, 44);
+      label(PRE1.again.stepLabel, steps.toLocaleString('en-US'), 1, 44);
       c.textAlign = 'right';
       mono(c, 12, 500);
       c.fillStyle = HUD.blue;
-      c.fillText('LOSS', cin.W - L, B - 54);
+      c.fillText(PRE1.again.lossLabel, cin.W - L, B - 54);
       mono(c, 44, 300);
       c.fillStyle = HUD.bone;
       c.fillText(loss.toFixed(3), cin.W - L, B);
@@ -504,29 +544,29 @@ const section: CinemaSection = {
     }
     if (shot === 'rain') {
       const k = seg(t, T.tril[0], T.hund[0]);
-      const day = 1 + Math.floor(96 * Math.pow(k, 0.8));
+      const day = 1 + Math.floor((PRE1.rain.days - 1) * Math.pow(k, 0.8));
       const a = smooth(seg(t, T.tril[0], T.tril[0] + 0.25));
-      label('DAY', String(day).padStart(3, '0'), a, 44);
+      label(PRE1.rain.dayLabel, String(day).padStart(3, '0'), a, 44);
       c.globalAlpha = a;
       mono(c, 11);
       c.fillStyle = HUD.dim;
-      c.fillText(`TOKENS SEEN  ${Math.floor(1.2e12 * k).toLocaleString('en-US')}`, L + 200, B);
+      c.fillText(PRE1.rain.tokens(Math.floor(PRE1.rain.tokensTotal * k).toLocaleString('en-US')), L + 200, B);
       c.globalAlpha = 1;
     }
     if (shot === 'racks') {
       const k = seg(t, T.hund[0], T.hund[4] ?? T.hund[0] + 0.9);
-      const cost = Math.floor(300_000_000 * (1 - Math.pow(1 - k, 3)));
+      const cost = Math.floor(PRE1.racks.costTotal * (1 - Math.pow(1 - k, 3)));
       const a = smooth(seg(t, T.hund[0], T.hund[0] + 0.2));
-      label('COMPUTE', `$ ${cost.toLocaleString('en-US')}`, a, 44);
+      label(PRE1.racks.label, PRE1.racks.cost(cost.toLocaleString('en-US')), a, 44);
       c.globalAlpha = a;
       mono(c, 11);
       c.fillStyle = HUD.dim;
-      c.fillText(`GPUs ${Math.floor(25000 * k).toLocaleString('en-US')} · 97 DAYS · 1 RUN`, L, B + 22);
+      c.fillText(PRE1.racks.gpus(Math.floor(PRE1.racks.gpusTotal * k).toLocaleString('en-US')), L, B + 22);
       c.globalAlpha = 1;
     }
     if (shot === 'numbers') {
       const a = smooth(seg(t, T.nob1[0], T.nob1[0] + 0.3)) * (1 - seg(t, T.nob2[2] - 0.2, T.nob2[2]));
-      label('READ BY A HUMAN', '0 / 1,000,000,000,000', a, 30);
+      label(PRE1.numbers.label, PRE1.numbers.value, a, 30);
     }
   },
 };
