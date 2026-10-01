@@ -1,0 +1,251 @@
+import * as THREE from 'three';
+import type { SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { HAND_POSES, flipMotion, inkMotion, jumpMotion, mixPose, slamMotion, type CardPose } from '../../../heroes/cards.ts';
+import { GT, SQ, seatDir, seatPos, squarePos, type GodId } from '../../../heroes/godtable.ts';
+import { clamp01, easeInOutCubic, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { HUD, mono } from '../../../hud.ts';
+import { CHORUS } from '../copy.ts';
+import { ChorusRig, SCALE, type CardKey } from './ch-rig.ts';
+import { times2, type T2 } from './ch-times.ts';
+
+/**
+ * CHORUS 2 · 113.20–124.00 · "AND YET, again" (builder C). Half length; it
+ * runs straight into the dark bridge.
+ *
+ * Shots (hits keyed to the sung words):
+ *   A  smallpox 113.20  "AND YET!": the stamp slams the smallpox-god's card
+ *                       (I INFECT 'EM AND THEY DIE) in front of its mask; it
+ *                       flips: ERADICATED · 1980
+ *   B  recap    113.95  "No claws, no shell, no poison": chorus 1's three
+ *                       cards flip again, one per word (fast whip along the row)
+ *   C  whale    115.93  "AND YET!": the whale-god's NOT THE BIGGEST BRAIN is
+ *                       stamped and flips: IT'S THE WIRING (verse 2's answer)
+ *   D  board    116.60  "Tamed the fire, built the farms, and they ain't done
+ *                       yet": straight down on the board; fire, fields and
+ *                       city light sweep across it on their words
+ *   E  moon     121.12  "Walked on the moon…": the Moon card and the Saturn V
+ *   F  gutter   123.44  "AND YET!": the stamp lands on NOW and every candle
+ *                       gutters at once; near-dark by 124.0 (the bridge is cold)
+ * Book: Ch. 1 (the smallpox-god, "Your end will come quickly"; the whale-god,
+ * "It's not all about size"), and the history as it actually happened.
+ * Words: copy.ts CARDS (smallpox, whale + ch1's), CHORUS.
+ */
+
+// ---------------------------------------------------------------- tuning
+const CUT_LEAD = 0.08;
+const FLIP_LEAD = 0.08;
+/** a stamped card pops over this long after its slam */
+const FLIP_AFTER = 0.1;
+/** slams: chorus 2 is fast, the stamp is already high when the shot opens */
+const SLAM = { hover: 0.42, rise: 0.48, wind: 0.08, drop: 0.07, hold: 0.22, lift: 0.9 };
+/** the last slam: a heavier, slower press, then the candles gutter over GUTTER_DUR */
+const LAST = { hover: 0.3, rise: 0.55, wind: 0.25, drop: 0.09, hold: 2, lift: 0.9 };
+const GUTTER_DUR = 0.42;
+const KICK = 0.035;
+const SHAKE = 0.014;
+const GRADE = { exposure: 1.06, bloom: 0.42, halation: 0.32, vignette: 0.42, lift: [0.004, 0.003, 0.002] as [number, number, number], gain: [1.04, 1.0, 0.94] as [number, number, number], saturation: 1.05, contrast: 1.08 };
+
+type ShotId = 'smallpox' | 'recap' | 'whale' | 'board' | 'moon' | 'gutter';
+
+/** the recap row (chorus 1's cards), laid in front of the ape-god's seat */
+const ROW_Z = 2.8;
+const ROW_X = [-0.42, 0, 0.42];
+const ROW: CardKey[] = ['tiger', 'shell', 'poison'];
+
+export interface Ch2 {
+  T: T2;
+  rig: ChorusRig;
+  spans: { id: ShotId; t0: number; t1: number }[];
+  /** where the god cards lie (in front of their masks) */
+  at: Record<'smallpox' | 'whale' | 'redwood', { pos: THREE.Vector3; yaw: number }>;
+}
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+function godSpot(id: GodId, r = 2.55) {
+  const d = seatDir(id);
+  // the card faces its god (art top toward the mask): yaw = seat angle + π
+  return { pos: seatPos(id, r).setY(GT.topY + 0.002), yaw: Math.atan2(d.x, d.z) + Math.PI };
+}
+
+export function setup2(ctx: SectionCtx, rig: ChorusRig): Ch2 {
+  const T = times2(ctx);
+  const list: { id: ShotId; t0: number }[] = [
+    { id: 'smallpox', t0: T.start },
+    { id: 'recap', t0: T.claws - 0.3 },
+    { id: 'whale', t0: T.ay2 - CUT_LEAD },
+    { id: 'board', t0: T.tamed - CUT_LEAD },
+    { id: 'moon', t0: T.walked - CUT_LEAD },
+    { id: 'gutter', t0: T.ay3 - CUT_LEAD - 0.12 },
+  ];
+  const spans = list.map((s, i) => ({ ...s, t1: list[i + 1]?.t0 ?? T.end + 2 }));
+  return { T, rig, spans, at: { smallpox: godSpot('smallpox'), whale: godSpot('whale'), redwood: godSpot('redwood') } };
+}
+
+function spanAt(C: Ch2, t: number) {
+  let s = C.spans[0];
+  for (const x of C.spans) if (t >= x.t0) s = x;
+  return s;
+}
+
+function cam(ctx: SectionCtx, pos: THREE.Vector3, tgt: THREE.Vector3, fov: number, aperture: number, kick = 0, shk = 0, t = 0) {
+  const p = pos.clone();
+  p.y -= kick * KICK;
+  if (shk > 0) p.add(shake(t * 1.7, SHAKE * shk, 5));
+  ctx.cin.shot(p, tgt, { fov: ctx.cin.portrait ? fov * 1.45 : fov, aperture, focus: p.distanceTo(tgt) });
+}
+
+function card(C: Ch2, k: CardKey, pos: THREE.Vector3Like, yaw: number, extra: Partial<CardPose> = {}) {
+  const c = C.rig.cards.get(k);
+  if (!c) return;
+  c.group.visible = true;
+  c.set({ pos, offset: { x: 0, y: 0, z: 0 }, yaw, flip: 0, lift: 0, tiltX: 0, tiltZ: 0, bend: 0, scale: 1, glow: 0, dim: 0, ink: { amount: 0 }, inkBack: { amount: 0 }, ...extra });
+}
+
+function stampAt(C: Ch2, at: THREE.Vector3, sl: ReturnType<typeof slamMotion>, t: number, yaw = 0) {
+  const st = C.rig.stamp;
+  st.group.visible = true;
+  st.group.scale.setScalar(SCALE.stamp);
+  st.set({ pos: { x: at.x, y: at.y + sl.height, z: at.z }, yaw, tiltX: sl.tiltX, tiltZ: -sl.tiltX * 0.6, squash: sl.squash, inked: sl.inked, time: t, glow: 0.4 * sl.flare });
+  C.rig.apeHand.set({ pose: mixPose(HAND_POSES.grip, HAND_POSES.fist, 0.2 * sl.squash), time: t });
+}
+
+function flareAt(T: T2, t: number) {
+  let f = 0;
+  for (const a of [T.ay1, T.ay2]) if (t >= a) f = Math.max(f, Math.exp(-(t - a) / 0.3));
+  if (t >= T.ay3) f = Math.max(f, Math.exp(-(t - T.ay3) / 0.08));
+  return f;
+}
+
+export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
+  const t = sub.t;
+  const T = C.T;
+  const rig = C.rig;
+  rig.hideAll();
+  const sp = spanAt(C, t);
+  const flare = flareAt(T, t);
+  const gutter = smooth(seg(t, T.ay3 + 0.02, T.ay3 + GUTTER_DUR));
+  // the board relights fast: fire across the held "Tamed", fields on "farms", cities on "done"
+  const fires = smooth(seg(t, T.tamed, T.fire));
+  const farms = smooth(seg(t, T.farms - 0.05, T.farms + 0.45));
+  const cities = smooth(seg(t, T.done - 0.05, T.done + 0.5));
+  const moonL = smooth(seg(t, T.walked - 0.2, T.moon + 0.3));
+  rig.table(ctx, {
+    t,
+    candles: 1 - 0.95 * gutter,
+    gutter,
+    flare: flare * (1 - gutter),
+    board: 1 - 0.75 * gutter,
+    trail: SQ.now,
+    squareLight: (i) => (i === SQ.now ? 0.6 * (1 - gutter) : 0),
+    layers: { fires: fires * (1 - gutter), farms: farms * (1 - gutter), cities: cities * (1 - gutter), moon: moonL * (1 - gutter) },
+    masks: masksAt(T, t, gutter),
+    apeSeat: 1 - gutter,
+    moonShaft: 0.5 * (1 - 0.8 * gutter),
+  });
+  // the ape piece on NOW (it got there in chorus 1)
+  const now = squarePos(SQ.now).setY(GT.tileY);
+  rig.piece('ape', now.clone().add(V(-0.12, 0, 0.05)), Math.PI, { evolve: 1, time: t, glow: 0.3 * flare }, 0.5);
+  // the god cards
+  const sm = C.at.smallpox;
+  const wh = C.at.whale;
+  card(C, 'smallpox', sm.pos, sm.yaw, { ...flipMotion(t, T.ay1 + FLIP_AFTER, { hop: 0.12 }), ink: { ...inkMotion(t, T.ay1), uv: [0.5, 0.36], rot: 0.1 } });
+  card(C, 'whale', wh.pos, wh.yaw, { ...flipMotion(t, T.ay2 + FLIP_AFTER, { hop: 0.12 }), ink: { ...inkMotion(t, T.ay2), uv: [0.5, 0.38], rot: -0.1 } });
+  ROW.forEach((k, i) => {
+    const word = [T.claws, T.shell, T.poison][i];
+    card(C, k, V(ROW_X[i], GT.topY + 0.002, ROW_Z), [0.06, -0.03, 0.05][i], { ...flipMotion(t, word - FLIP_LEAD, { hop: 0.14, dur: 0.26 }), ...jumpMotion(t, T.ay2, 0.3) });
+  });
+  const P = ctx.cin.portrait;
+  const id = sp.id;
+  if (id === 'smallpox' || id === 'whale') {
+    const spot = id === 'smallpox' ? sm : wh;
+    const tHit = id === 'smallpox' ? T.ay1 : T.ay2;
+    const sl = slamMotion(t, tHit, SLAM);
+    stampAt(C, spot.pos.clone().setY(GT.topY + 0.03), sl, t, spot.yaw + Math.PI);
+    // from the table centre side, looking out at the card with its god's mask above
+    const d = spot.pos.clone().setY(0).normalize();
+    const side = V(d.z, 0, -d.x);
+    const u = smooth(seg(t, sp.t0, sp.t1));
+    const pos = spot.pos.clone().addScaledVector(d, -0.95 + 0.12 * u).addScaledVector(side, 0.28).setY(0.5 - 0.06 * u);
+    const tgt = spot.pos.clone().addScaledVector(d, 0.35).setY(0.32);
+    cam(ctx, P ? pos.addScaledVector(d, -0.4).setY(0.75) : pos, tgt, 40, 0.012, sl.kick, sl.shake, t);
+  } else if (id === 'recap') {
+    const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+    const x = lerp(-0.55, 0.55, u);
+    cam(ctx, V(x * (P ? 0.6 : 1), P ? 0.75 : 0.55, ROW_Z + (P ? 1.05 : 0.8)), V(x * 0.9, 0, ROW_Z - 0.05), 34, 0.008, 0, 0, t);
+  } else if (id === 'board') {
+    const u = seg(t, sp.t0, sp.t1);
+    const h = lerp(5.6, 4.4, smooth(u));
+    const az = lerp(-0.25, 0.35, u);
+    cam(ctx, V(Math.sin(az) * 1.4, P ? h + 2.4 : h, Math.cos(az) * 1.4 + 0.6), V(0, 0, 0.2), P ? 44 : 46, 0.006, 0, 0, t);
+  } else if (id === 'moon') {
+    const rd = C.at.redwood;
+    const d = rd.pos.clone().setY(0).normalize();
+    const side = V(d.z, 0, -d.x);
+    card(C, 'redwood', rd.pos, rd.yaw, { ...flipMotion(t, T.moon - FLIP_LEAD, { hop: 0.1, dur: 0.26 }), inkBack: { amount: t >= T.blood ? Math.min(1, (t - T.blood) / 0.06) : 0, kind: 'boot', uv: [0.66, 0.36], rot: 0.25, size: 0.5, spread: 1 } });
+    const rise = smooth(seg(t, T.walked, T.moon + 0.6));
+    const sv = rd.pos.clone().addScaledVector(d, -0.32).addScaledVector(side, 0.2);
+    rig.piece('saturn', sv.setY(GT.topY), Math.atan2(d.x, d.z), { time: t, rise: rise * 0.35 }, SCALE.piece);
+    const u = smooth(seg(t, sp.t0, sp.t1));
+    const pos = rd.pos.clone().addScaledVector(d, -0.85).addScaledVector(side, -0.15).setY(lerp(0.32, 0.5, u));
+    cam(ctx, pos, rd.pos.clone().addScaledVector(d, -0.1).setY(lerp(0.3, 0.1, u)), 40, 0.012, 0, 0, t);
+  } else {
+    // the last AND YET: down on NOW; the candles gutter, the frame falls dark
+    const target = now.clone().add(V(0.14, 0.004, 0.02));
+    const sl = slamMotion(t, T.ay3, LAST);
+    stampAt(C, target, sl, t, 0);
+    const u = smooth(seg(t, sp.t0, T.ay3 + 0.4));
+    cam(ctx, V(0.55, lerp(1.1, 0.95, u), 1.25), now.clone().add(V(0.05, 0.12, 0)), 38, 0.012, sl.kick, sl.shake * (1 - gutter), t);
+  }
+  ctx.cin.scene.background = new THREE.Color(0x020203);
+  const G = ctx.cin.grade;
+  G.exposure = GRADE.exposure * (1 + 0.18 * flare) * (1 - 0.72 * gutter);
+  G.bloom = GRADE.bloom + 0.25 * flare;
+  G.halation = GRADE.halation;
+  G.vignette = GRADE.vignette + 0.25 * gutter;
+  G.lift = GRADE.lift;
+  G.gain = GRADE.gain;
+  G.saturation = GRADE.saturation * (1 - 0.4 * gutter);
+  G.contrast = GRADE.contrast;
+}
+
+function masksAt(T: T2, t: number, gutter: number) {
+  const out: Partial<Record<GodId, { light?: number; recoil?: number; lean?: number }>> = {};
+  for (const id of ['tiger', 'redwood', 'scorpion', 'whale', 'bacteria', 'smallpox'] as GodId[]) {
+    const hitT = id === 'smallpox' ? T.ay1 : id === 'whale' ? T.ay2 : 99999;
+    const rec = t >= hitT ? Math.exp(-(t - hitT) / 1.2) * clamp01((t - hitT) / 0.08) : 0;
+    out[id] = { light: (0.8 + 0.2 * rec) * (1 - gutter), recoil: rec };
+  }
+  return out;
+}
+
+export function hud2(ctx: SectionCtx, C: Ch2, t: number) {
+  const sp = spanAt(C, t);
+  if (sp.id !== 'board') return;
+  const c = ctx.cin.hud;
+  const a = clamp01((t - sp.t0) / 0.25) * (1 - clamp01((t - sp.t1 + 0.2) / 0.2));
+  const T = C.T;
+  const x = ctx.cin.W - 64;
+  const y = ctx.cin.portrait ? 170 : 110;
+  c.save();
+  c.globalAlpha = a;
+  c.textAlign = 'right';
+  mono(c, 13, 500);
+  c.fillStyle = HUD.dim;
+  c.fillText(CHORUS.clock.title, x, y);
+  const marks = [T.tamed, T.farms, T.done];
+  CHORUS.clock.steps.slice(0, 3).forEach((s, k) => {
+    c.fillStyle = t >= marks[k] ? HUD.blue : HUD.faint;
+    c.fillText(s, x, y + 26 + k * 20);
+  });
+  c.restore();
+}
+
+export function lyrics2(ctx: SectionCtx, C: Ch2, t: number): LyricLook {
+  const sp = spanAt(C, t);
+  const pulse = ctx.clock.audio.kickP(t, 0.12);
+  if (sp.id === 'board') return { place: ctx.cin.portrait ? 0.8 : 'low', pulse };
+  return { place: 'low', pulse };
+}

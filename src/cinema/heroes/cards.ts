@@ -95,6 +95,9 @@ import { loadFonts } from '../../motion/fonts.ts';
  *     blue = the ch3 drain (gold → Cherenkov). CARDS_LIGHT.reset() restores it.
  *   GODS[god]                           { enamel, wax } colours (linear rgb)
  *   blobShadow()                        a soft contact shadow quad (lay it on the table)
+ *   markDecal(kind?)                    the AND YET impression as a flat additive quad you can lay
+ *                                       on any surface (e.g. the board): kind 'light' (blue) | 'gold';
+ *                                       2 × 1 units (scale it); set .material.uniforms.uAmt (0..1)
  */
 
 export { CARDS_LIGHT, GRIP, HAND_POSES, Hand, mixPose };
@@ -294,10 +297,10 @@ void main(){
   vec3 foil = (cardsEnv(Rf) * 1.5 + K * pow(clamp(dot(nf, normalize(uKeyDir + v)), 0.0, 1.0), 90.0) * 0.6) * gold * grain + gold * K * 0.04 * difF;
   if(uSide > 0.0){
     // FRONT: obsidian lacquer, bone engraving, enamel accent, gold foil
-    vec3 base = vec3(0.008, 0.009, 0.012) * (0.4 + 0.6*wrap) * K * 0.5;
-    base += cardsEnv(R) * F * 0.9;
-    vec3 bone = vec3(0.93, 0.89, 0.82) * K * (0.06 + 0.5*dif) + vec3(0.02);
-    vec3 enamel = uEnamel * (K * (0.05 + 0.35*dif) + 0.06) + cardsEnv(R) * F * 0.5 + uEnamel * uFrontGlow;
+    vec3 base = vec3(0.006, 0.0065, 0.008) * (0.4 + 0.6*wrap) * K * 0.5;
+    base += cardsEnv(R) * F * 0.55;
+    vec3 bone = vec3(0.93, 0.89, 0.82) * (K * (0.05 + 0.34*dif) + 0.025);
+    vec3 enamel = uEnamel * (K * (0.04 + 0.26*dif) + 0.05) + cardsEnv(R) * F * 0.4 + uEnamel * uFrontGlow;
     col = base;
     col = mix(col, enamel, m.b);
     col = mix(col, bone, m.r * (1.0 - 0.5*m.b));
@@ -305,9 +308,9 @@ void main(){
   } else {
     // BACK: bone paper, black ink, the answer colour, gold foil
     float fib = vnoise(vec3(uv*vec2(90.0, 150.0), 3.0))*0.05 + vnoise(vec3(uv*vec2(500.0, 800.0), 4.0))*0.03;
-    vec3 paper = vec3(0.86, 0.81, 0.7) * (0.97 - fib);
-    vec3 lit = K * (0.1 + 0.55*dif) + vec3(0.03);
-    vec3 inkC = vec3(0.03, 0.026, 0.024);
+    vec3 paper = vec3(0.84, 0.78, 0.66) * (0.97 - fib);
+    vec3 lit = K * (0.06 + 0.3*dif) + vec3(0.02);
+    vec3 inkC = vec3(0.012, 0.01, 0.01);
     col = paper * lit;
     col += cardsEnv(R) * F * 0.25;
     col = mix(col, uAnswer * lit * 0.9 + uAnswer * uGlow * 1.6, m.b);
@@ -621,7 +624,7 @@ export function pileSlot(i: number, o: { center?: THREE.Vector3Like; spread?: nu
 }
 
 /* ================================================================== the wax seal */
-const SEAL_R = 0.1;
+const SEAL_R = 0.085;
 
 export class WaxSeal {
   readonly group = new THREE.Group();
@@ -642,7 +645,7 @@ export class WaxSeal {
     const pos: number[] = [];
     const blob: number[] = [];
     const idx: number[] = [];
-    const rimN = (a: number) => 1 + 0.06 * Math.sin(a * 5 + 1.3) + 0.04 * Math.sin(a * 9 + 0.4) + 0.03 * Math.sin(a * 17 + 2.2);
+    const rimN = (a: number) => 1 + 0.045 * Math.sin(a * 5 + 1.3) + 0.03 * Math.sin(a * 9 + 0.4) + 0.015 * Math.sin(a * 17 + 2.2);
     pos.push(0, 0.03, 0);
     blob.push(0, 0.06, 0);
     for (let r = 1; r <= RINGS; r++) {
@@ -653,9 +656,10 @@ export class WaxSeal {
         const x = Math.cos(a) * rr;
         const z = Math.sin(a) * rr;
         // pressed: flat top with a raised rim lip, the sigil (sunk into the top) and a rolled edge
-        let y = 0.022;
-        const lip = Math.exp(-Math.pow((u - 0.86) / 0.06, 2)) * 0.008;
-        const relief = u < 0.84 ? sample(x / (SEAL_R * 0.84), -z / (SEAL_R * 0.84)) * 0.007 : 0;
+        let y = 0.016;
+        const lip = Math.exp(-Math.pow((u - 0.84) / 0.05, 2)) * 0.009;
+        // the sigil itself is pressed in by the fragment shader (normal map: crisp at any size)
+        const relief = 0 * sample(0, 0);
         y += lip + relief;
         if (u > 0.9) y *= Math.cos(((u - 0.9) / 0.1) * Math.PI * 0.5);
         pos.push(x, y, z);
@@ -685,7 +689,7 @@ export class WaxSeal {
     g.setAttribute('blobNor', gb.getAttribute('normal'));
     const wax = GODS[god].wax;
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { ...CARDS_LIGHT.uniforms, uPress: { value: 1 }, uWax: { value: new THREE.Vector3(...wax) }, uGlint: { value: 0 }, uDim: { value: 0 } },
+      uniforms: { ...CARDS_LIGHT.uniforms, uPress: { value: 1 }, uWax: { value: new THREE.Vector3(...wax) }, uGlint: { value: 0 }, uDim: { value: 0 }, uSigil: { value: tex(mask) }, uR: { value: SEAL_R * 0.8 } },
       vertexShader: /* glsl */ `
         attribute vec3 blobPos; attribute vec3 blobNor;
         uniform float uPress;
@@ -700,12 +704,24 @@ export class WaxSeal {
           gl_Position = projectionMatrix * viewMatrix * w;
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 uWax; uniform float uGlint, uDim, uPress;
+        uniform vec3 uWax; uniform float uGlint, uDim, uPress, uR;
+        uniform sampler2D uSigil;
         varying vec3 vW; varying vec3 vN; varying vec3 vO;
         ${NOISE}
         ${LIGHT_GLSL}
         void main(){
           vec3 n = normalize(vN);
+          // the sigil pressed into the wax: a height map from the die (white = sunk)
+          vec2 suv = vec2(vO.x, -vO.z) / uR * 0.5 + 0.5;
+          float press = smoothstep(0.55, 1.0, uPress);
+          float inDisc = step(length(vO.xz), uR) * press;
+          float e = 1.5/256.0;
+          float hc = texture2D(uSigil, suv).r;
+          float hx = texture2D(uSigil, suv + vec2(e, 0.0)).r - texture2D(uSigil, suv - vec2(e, 0.0)).r;
+          float hy = texture2D(uSigil, suv + vec2(0.0, e)).r - texture2D(uSigil, suv - vec2(0.0, e)).r;
+          vec3 nt = normalize(vec3(-hx, 0.0, hy) * 2.2 * inDisc);
+          n = normalize(n + (mat3(modelMatrix) * nt));
+          float sunk = hc * inDisc;
           vec3 v = normalize(cameraPosition - vW);
           vec3 K = keyCol();
           float dif = clamp(dot(n, uKeyDir), 0.0, 1.0);
@@ -713,11 +729,13 @@ export class WaxSeal {
           float ndv = clamp(dot(n, v), 0.0, 1.0);
           float F = 0.04 + 0.96*pow(1.0 - ndv, 5.0);
           // wax: saturated, a little translucent (light wraps), glossy, faintly mottled
-          float mot = 0.85 + 0.15*vnoise(vO*120.0);
-          vec3 col = uWax * mot * (K * (0.08 + 0.45*wrap*wrap) + 0.02);
-          col += uWax * K * 0.12 * pow(1.0 - ndv, 2.0);
-          col += cardsEnv(reflect(-v, n)) * F * 1.4;
+          float mot = 0.88 + 0.12*vnoise(vO*160.0);
+          vec3 col = uWax * mot * (K * (0.05 + 0.32*dif) + 0.012);
+          col += uWax * K * 0.06 * pow(1.0 - ndv, 2.0) * wrap;
+          col += cardsEnv(reflect(-v, n)) * F * 1.1;
           col += K * pow(clamp(dot(n, normalize(uKeyDir + v)), 0.0, 1.0), 80.0) * (0.3 + 1.5*uGlint);
+          // the sunk sigil sits in its own shadow
+          col *= 1.0 - 0.45*sunk;
           // still molten: it glows a little as it drops
           col += uWax * 2.0 * (1.0 - smoothstep(0.0, 0.5, uPress));
           gl_FragColor = vec4(col * (1.0 - 0.85*uDim), 1.0);
@@ -1081,5 +1099,35 @@ export function blobShadow(): THREE.Mesh {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, color: 0x000000, opacity: 1 }));
   m.rotation.x = -Math.PI / 2;
   m.renderOrder = 1;
+  return m;
+}
+
+/* ================================================================== the impression as a decal */
+/** the AND YET mark as a flat, additive quad (lies in XZ, reads from +Z); uAmt 0..1 fades it, uSpread 0..1 bleeds it */
+export function markDecal(kind: 'light' | 'gold' = 'light'): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
+  const M = marks();
+  const col = kind === 'light' ? new THREE.Vector3(0.24, 0.48, 1.0) : new THREE.Vector3(1.0, 0.55, 0.18);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uMark: { value: M.andyet }, uAmt: { value: 0 }, uSpread: { value: 1 }, uCol: { value: col }, uTime: { value: 0 } },
+    vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMark; uniform float uAmt, uSpread, uTime; uniform vec3 uCol;
+      varying vec2 vUv;
+      void main(){
+        float b = 0.004 + 0.01*uSpread;
+        float m = texture2D(uMark, vUv).r * 0.6 + (texture2D(uMark, vUv + vec2(b, 0.0)).r + texture2D(uMark, vUv - vec2(b, 0.0)).r + texture2D(uMark, vUv + vec2(0.0, b*2.0)).r + texture2D(uMark, vUv - vec2(0.0, b*2.0)).r) * 0.1;
+        float halo = texture2D(uMark, vUv, 4.0).r;
+        vec3 c = uCol * (m * 2.2 + halo * 0.5) * uAmt;
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const g = new THREE.PlaneGeometry(2, 1);
+  g.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(g, mat);
+  m.renderOrder = 2;
+  m.frustumCulled = false;
   return m;
 }

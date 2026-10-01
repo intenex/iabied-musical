@@ -161,8 +161,8 @@ export function hatch(c: C2, p: Path2D, o: { angle?: number; gap?: number; lw?: 
 export function hatchIn(c: C2, p: Path2D, box: [number, number, number, number], o: { angle?: number; gap?: number; lw?: [number, number]; alpha?: number; dark?: number } = {}) {
   const [x0, y0, x1, y1] = box;
   const ang = o.angle ?? -0.6;
-  const gap = o.gap ?? 8;
-  const [lw0, lw1] = o.lw ?? [0.8, 4.5];
+  const gap = o.gap ?? 9;
+  const [lw0, lw1] = o.lw ?? [1.4, 6];
   c.save();
   c.clip(p);
   c.globalAlpha = o.alpha ?? 1;
@@ -1160,9 +1160,9 @@ const BACKS: Record<BackArt, BackDraw> = {
   cascade(L, b, { x, y, w, h }) {
     // four steps on a line whose gaps shrink: evolution's clock speeding up
     const rows = (b.rows ?? ['FIRE|', 'FARMS|', 'IRON|', 'MOON|']).slice(0, 4).map((r) => r.split('|'));
-    const xs = [0.14, 0.56, 0.8, 0.93].map((u) => x + u * w);
-    const cy = y + h * 0.38;
-    const s = w * 0.2;
+    const xs = [0.15, 0.55, 0.78, 0.92].map((u) => x + u * w);
+    const cy = y + h * 0.34;
+    const s = w * 0.26;
     L.ink.lineWidth = 3;
     L.ink.beginPath();
     L.ink.moveTo(x + w * 0.02, cy + s * 0.75);
@@ -1191,24 +1191,24 @@ const BACKS: Record<BackArt, BackDraw> = {
       (px: number, sz: number) => anvilPath(px, cy + sz * 0.1, sz * 0.7),
       (px: number, sz: number) => moonPath(px, cy, sz * 0.32),
     ];
-    const sizes = [s * 0.9, s * 0.62, s * 0.5, s * 0.42];
+    const sizes = [s * 0.95, s * 0.6, s * 0.46, s * 0.38];
     xs.forEach((px, i) => {
       const sz = sizes[i];
       const p = icons[i](px, sz);
       if (i === 0) L.acc.fill(p);
       hatchIn(L.ink, p, [px - sz * 0.6, cy - sz * 0.8, px + sz * 0.6, cy + sz * 0.6], { angle: -0.5, gap: 6, lw: [0.8, 3.5] });
-      L.ink.lineWidth = 3;
+      L.ink.lineWidth = 6;
       L.ink.stroke(p);
       // labels, staggered so the crowded right end still reads
       const [name, yrs] = rows[i] ?? ['', ''];
-      const ly = cy + s * 1.08 + (i % 2) * 96;
+      const ly = cy + s * 0.95 + (i % 2) * 150;
       L.ink.save();
       L.ink.textAlign = 'center';
-      L.ink.font = `900 ${i === 0 ? 50 : 44}px "Big Shoulders Display"`;
-      const tx = Math.min(Math.max(px, x + 70), x + w - 60);
+      L.ink.font = `900 ${i === 0 ? 72 : 62}px "Big Shoulders Display"`;
+      const tx = Math.min(Math.max(px, x + 90), x + w - 80);
       L.ink.fillText(name, tx, ly);
-      L.ink.font = `500 ${i === 0 ? 24 : 22}px "Martian Mono"`;
-      L.ink.fillText(yrs ?? '', tx, ly + 34);
+      L.ink.font = `500 ${i === 0 ? 30 : 27}px "Martian Mono"`;
+      L.ink.fillText(yrs ?? '', tx, ly + 40);
       L.ink.lineWidth = 1.5;
       L.ink.beginPath();
       L.ink.moveTo(px, cy + s * 0.78);

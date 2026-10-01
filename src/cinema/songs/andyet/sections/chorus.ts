@@ -4,6 +4,8 @@ import { CARDS_LIGHT } from '../../../heroes/cards.ts';
 import { CHORUS, SHARED } from '../copy.ts';
 import { ChorusRig } from './ch-rig.ts';
 import { setup1, update1, hud1, lyrics1, type Ch1 } from './ch-one.ts';
+import { setup2, update2, hud2, lyrics2, type Ch2 } from './ch-two.ts';
+import { setup3, update3, hud3, lyrics3, type Ch3 } from './ch-three.ts';
 import { DEV, devUpdate } from './ch-dev.ts';
 
 /**
@@ -21,7 +23,7 @@ import { DEV, devUpdate } from './ch-dev.ts';
  * Words: copy.ts CARDS + CHORUS. Edit map: ../EDIT.md "Choruses (builder C)".
  */
 
-type State = { kind: 1; C: Ch1 };
+type State = { kind: 1; C: Ch1 } | { kind: 2; C: Ch2 } | { kind: 3; C: Ch3 };
 const states = new Map<string, State>();
 
 const section: CinemaSection = {
@@ -30,10 +32,12 @@ const section: CinemaSection = {
     if (ctx.id === 'ch1') {
       await rig.build(ctx, { cards: ['tiger', 'scorpion', 'redwood', 'bacteria', 'shell', 'poison'], pieces: ['ape', 'redwood', 'saturn'] });
       states.set(ctx.id, { kind: 1, C: setup1(ctx, rig) });
+    } else if (ctx.id === 'ch2') {
+      await rig.build(ctx, { cards: ['tiger', 'shell', 'poison', 'redwood', 'smallpox', 'whale'], pieces: ['ape', 'saturn'] });
+      states.set(ctx.id, { kind: 2, C: setup2(ctx, rig) });
     } else {
-      // ch2 / ch3 are built on ch1's grammar until their own modules land
-      await rig.build(ctx, { cards: ['tiger', 'scorpion', 'redwood', 'bacteria', 'shell', 'poison'], pieces: ['ape', 'redwood', 'saturn'] });
-      states.set(ctx.id, { kind: 1, C: setup1(ctx, rig) });
+      await rig.build(ctx, { cards: ['chatbot', 'hands', 'decades'], pieces: ['ape', 'ai'], seatSwap: true, bigStamp: true });
+      states.set(ctx.id, { kind: 3, C: setup3(ctx, rig) });
     }
   },
   update(ctx, sub) {
@@ -41,7 +45,9 @@ const section: CinemaSection = {
     if (!S) return;
     CARDS_LIGHT.reset();
     if (DEV) return devUpdate(ctx, S.C.rig, sub);
-    update1(ctx, S.C, sub);
+    if (S.kind === 1) update1(ctx, S.C, sub);
+    else if (S.kind === 2) update2(ctx, S.C, sub);
+    else update3(ctx, S.C, sub);
   },
   hud(ctx, t) {
     const S = states.get(ctx.id);
@@ -55,28 +61,38 @@ const section: CinemaSection = {
     c.fillStyle = HUD.faint;
     c.fillText(CHORUS.chapter[ctx.id as 'ch1' | 'ch2' | 'ch3'] ?? '', 64, 90);
     c.restore();
-    if (!DEV) hud1(ctx, S.C, t);
+    if (DEV) return;
+    if (S.kind === 1) hud1(ctx, S.C, t);
+    else if (S.kind === 2) hud2(ctx, S.C, t);
+    else hud3(ctx, S.C, t);
   },
   lyrics(ctx, t) {
     const S = states.get(ctx.id);
     if (!S) return {};
-    return lyrics1(ctx, S.C, t);
+    if (S.kind === 1) return lyrics1(ctx, S.C, t);
+    if (S.kind === 2) return lyrics2(ctx, S.C, t);
+    return lyrics3(ctx, S.C, t);
   },
   samples(ctx, t) {
     const S = states.get(ctx.id);
     if (!S) return 8;
-    // slams and the fast moves get more sub-frames
-    const T = S.C.T;
-    for (const a of [T.ay1, T.ay2, T.ay3]) if (t > a - 0.12 && t < a + 0.2) return 12;
+    // impacts get more sub-frames
+    for (const a of hits(S)) if (t > a - 0.12 && t < a + 0.2) return 12;
     return 8;
   },
   shutter(ctx, t) {
     const S = states.get(ctx.id);
     if (!S) return 0.5;
-    const T = S.C.T;
     // a short shutter through each impact so the slam reads as a hit, not a smear
-    for (const a of [T.ay1, T.ay2, T.ay3, T.echo1, T.echo2]) if (t > a - 0.06 && t < a + 0.1) return 0.22;
+    for (const a of hits(S)) if (t > a - 0.06 && t < a + 0.1) return 0.22;
     return 0.5;
   },
 };
+
+/** every stamp impact in a chorus (for samples and shutter) */
+function hits(S: State): number[] {
+  if (S.kind === 1) return [S.C.T.ay1, S.C.T.ay2, S.C.T.ay3, S.C.T.echo1, S.C.T.echo2];
+  if (S.kind === 2) return [S.C.T.ay1, S.C.T.ay2, S.C.T.ay3];
+  return [S.C.T.ayA, S.C.T.ayB, S.C.T.ayC];
+}
 export default section;
