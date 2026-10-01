@@ -1,10 +1,393 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
+import { text3d, type Text3D } from '../../../kit/text3d.ts';
+import { CnWorld, CnSky, groundY, NIGHT_GRADE } from '../../../heroes/cn-world.ts';
+import { Bird } from '../../../heroes/cn-birds.ts';
+import { Nest, drawNote } from '../../../heroes/cn-nest.ts';
+import { Field, FIELD, FIELD_DIR, fieldToWorld } from './v1-field.ts';
+import { rescueVignette, EDGE } from './v1-hud.ts';
+import { v1Times, type V1Times } from './v1-time.ts';
+import { V1 } from '../copy.ts';
+import { CN } from '../palette.ts';
 
-/** STUB (v1): replaced by its section builder. See docs/storyboard-06.md. */
+/**
+ * VERSE 1 · ~31.8–54.8 · "Surely the wisest minds…" (the boy-bird; builder B).
+ * Storyboard: docs/storyboard-06.md (VERSE 1). Book: Ch. 5, the boy-bird and
+ * the girl-bird lie on a hill under the stars talking philosophy; he imagines
+ * aliens "at the absolute possible heights" with nests "as large as stars,
+ * containing septillions of stones"; "right" is used for facts and for good deeds.
+ *
+ * Shots (chosen by frame time; each cuts just before its line's first word):
+ *   A  t0 → "Every"     the two birds (builder A's real sparrows) on their backs in the grass, wings
+ *                        touching; he turns his head to her on "you"; on "counting" the camera
+ *                        cranes up off them into the sky they're looking at   "Lying on the hill with you, counting up the stars"
+ *   B  → "Two"          match cut into that same sky, pushing in: stars resolve into worlds, each with
+ *                        its mind-instrument (builder C) floating beside it; on "wiser minds" every
+ *                        WANTS needle draws a bearing line to one warm star (the boy's assumption)
+ *                                                                          "Every one's a world out there with wiser minds than ours"
+ *   C  → "Surely"       five floating nests (builder A) light warm, one per sung number (2, 3, 5, 7,
+ *                        11), each tallied in the mathematician's hand; on "right" the word RIGHT with
+ *                        two footnotes (¹ TRUE 2 + 2 = 4 · ² GOOD a figure carrying a child out of a fire)
+ *                                                                          "Two and three and five and seven, eleven's right and true"
+ *   D  → t1             the boy's dream: macro on stones lit hot from inside, pulling back to reveal
+ *                        the warm star sitting in a nest of septillions of stones like an egg, the
+ *                        minds' needles and lines all on it                "Surely all the wisest minds up there must build them too"
+ * Words: copy.ts V1. Word times: v1-time.ts. The field of worlds: v1-field.ts (worlds v1-worlds.ts,
+ * the star's nest v1-bignest.ts). Edit map: ../EDIT.md (Verse 1).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** cuts land this long before their line's first word */
+const CUT_LEAD = 0.1;
+/** A: the birds on their backs (hill metres; heads toward -z), how far apart */
+const A_BIRD_X = 0.11;
+const A_BIRD_Z = 0.02;
+/** A: the inner wings reach toward each other (0..1), wings just touching */
+const A_WING = 1;
+/** A1: low in the grass in front of them, looking back at their faces: the camera sits this far from
+ *  the midpoint of their heads (hill metres; -z is the side they face), drifting in by A1_PUSH */
+const A1_OFF = new THREE.Vector3(0.09, 0.06, -0.9);
+const A1_PUSH = 0.12;
+const A1_FOV = { l: 32, p: 50 };
+/** A2: cut behind them on "counting" (this long before it), then the crane up into their sky */
+const A2_LEAD = 0.08;
+const A2_FROM = new THREE.Vector3(0.03, 0.2, 0.46);
+const A2_FROM_TGT = new THREE.Vector3(0.0, 0.2, -1.0);
+const A2_TO = new THREE.Vector3(0.0, 1.1, 0.8);
+/** A2: the crane's shutter (short: the sky turns under the lens) */
+const A2_SHUTTER = 0.22;
+/** A/B: the shared fov at the match cut (landscape, portrait) */
+const MATCH_FOV = { l: 40, p: 60 };
+/** B: the push (field frame): the camera's distance to the warm star goes from → to (an exponential dolly:
+ *  far worlds rush up from points), with a small lateral drift; fov narrows by this much */
+const B_DIST = [260, 104];
+const B_DRIFT = new THREE.Vector3(-1.2, 0.8, 0);
+const B_FOV_IN = 8;
+/** B: bearing lines draw over this long, staggered, from "wiser" */
+const B_LINE_LEN = 0.9;
+const B_LINE_STAGGER = 0.12;
+/** the first FLYBY worlds of the field are the ones B passes; the rest sit round the warm star */
+const FLYBY = 4;
+/** C: the nest row (field frame, metres): centre, and each nest's stone count and offset */
+const C_AT = new THREE.Vector3(0, 0, 60);
+const C_NESTS: { n: number; at: THREE.Vector3; atP: THREE.Vector3 }[] = [
+  { n: 2, at: new THREE.Vector3(-0.7, 0.03, -0.05), atP: new THREE.Vector3(-0.36, 0.0, -0.04) },
+  { n: 3, at: new THREE.Vector3(-0.36, -0.05, 0.06), atP: new THREE.Vector3(0.0, 0.03, 0.02) },
+  { n: 5, at: new THREE.Vector3(0.0, 0.04, -0.04), atP: new THREE.Vector3(0.36, 0.0, -0.04) },
+  { n: 7, at: new THREE.Vector3(0.36, -0.04, 0.05), atP: new THREE.Vector3(-0.2, -0.3, 0.05) },
+  { n: 11, at: new THREE.Vector3(0.74, 0.03, -0.02), atP: new THREE.Vector3(0.22, -0.32, 0.04) },
+];
+/** C: where nest i sits for this frame's aspect (portrait stacks them in two rows) */
+const nestAt = (i: number, P: boolean) => (P ? C_NESTS[i].atP : C_NESTS[i].at);
+/** C: each nest tips toward the camera (radians); lights this long after its word (0 = on the onset) */
+const C_TIP = 0.62;
+const LIGHT_LAG = 0.0;
+/** C: how bright a lit nest glows (builder A's nest glow is tuned for the hill at a distance) */
+const C_GLOW = 0.5;
+/** C: the camera's lateral track (relative to C_AT) and fov */
+const C_CAM_FROM = new THREE.Vector3(-0.22, 0.32, 1.38);
+const C_CAM_TO = new THREE.Vector3(0.16, 0.36, 1.3);
+const C_FOV = { l: 40, p: 62 };
+/** C: how far up the camera aims (metres above the row: lifts the row down the frame for RIGHT above it); portrait pulls back this much */
+const C_TGT_Y = { l: 0.035, p: 0.2 };
+const C_PORTRAIT_BACK = 1.55;
+/** C: RIGHT, the double word (offset from C_AT, metres) */
+const RIGHT_AT = new THREE.Vector3(0.0, 0.25, -0.1);
+const RIGHT_AT_P = new THREE.Vector3(0.0, 0.66, -0.1);
+const RIGHT_SIZE = 0.13;
+/** D: the pull-back from the lip (offsets from the nest, in star radii) and its fov */
+const D_FROM = new THREE.Vector3(0.22, 0.36, 1.52);
+const D_FROM_TGT = new THREE.Vector3(0.05, 0.22, 1.12);
+const D_TO = new THREE.Vector3(0.5, 1.7, 11.5);
+/** D: portrait ends further back (the side worlds stay in the narrow frame) */
+const D_PORTRAIT_BACK = 1.45;
+/** D: the near minds' bearing lines draw from this word */
+const D_LINES_AT = 'up';
+const D_FOV = { l: [30, 40], p: [46, 58] };
+/** grade (starts from builder A's NIGHT_GRADE) */
+const GRADE_SPACE = { bloom: 0.36, halation: 0.2, vignette: 0.44, saturation: 0.98, contrast: 1.06 };
+
+// ---------------------------------------------------------------- state
+type Shot = 'A' | 'B' | 'C' | 'D';
+interface World {
+  hill: CnWorld;
+  him: Bird;
+  her: Bird;
+  sky: CnSky;
+  field: Field;
+  row: THREE.Group;
+  nests: Nest[];
+  right: Text3D;
+  sup: Text3D;
+}
+let W: World;
+let T: V1Times;
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+function starts(): Record<Shot, number> {
+  return { A: T.t0, B: T.every - CUT_LEAD, C: T.two - CUT_LEAD, D: T.surely - CUT_LEAD };
+}
+const ORDER: Shot[] = ['A', 'B', 'C', 'D'];
+function shotAt(t: number): Shot {
+  const s = starts();
+  let r: Shot = 'A';
+  for (const k of ORDER) if (t >= s[k]) r = k;
+  return r;
+}
+const shotStart = (s: Shot) => starts()[s];
+const shotEnd = (s: Shot) => {
+  const i = ORDER.indexOf(s);
+  return i < ORDER.length - 1 ? starts()[ORDER[i + 1]] : T.t1;
+};
+/** when each nest's number is sung */
+const nestTimes = () => [T.two, T.three, T.five, T.seven, T.eleven];
+const birdPos = (side: -1 | 1) => V3(side * A_BIRD_X, groundY(side * A_BIRD_X, A_BIRD_Z), A_BIRD_Z);
+
+// ---------------------------------------------------------------- cameras
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  focus?: number;
+  ap: number;
+  roll?: number;
+}
+function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const a = shotStart(s);
+  const b = shotEnd(s);
+  const u = seg(t, a, b);
+  const mf = P ? MATCH_FOV.p : MATCH_FOV.l;
+  switch (s) {
+    case 'A': {
+      const c0 = T.counting - A2_LEAD;
+      if (t < c0) {
+        // A1: in the grass at their heads (framed on wherever the pose puts their heads), a slow push
+        const k = easeInOutCubic(seg(t, a, c0));
+        const heads = W.him.headWorld().add(W.her.headWorld()).multiplyScalar(0.5);
+        const chests = W.him.chestWorld().add(W.her.chestWorld()).multiplyScalar(0.5);
+        const tgt = heads.clone().lerp(chests, 0.45);
+        const off = A1_OFF.clone().multiplyScalar(1 - A1_PUSH * k);
+        const pos = tgt.clone().add(off);
+        return { pos, tgt, fov: P ? A1_FOV.p : A1_FOV.l, focus: pos.distanceTo(heads), ap: 0.0035 };
+      }
+      // A2: over their heads toward their sky, then the crane up into it
+      const k = easeInOutCubic(seg(t, c0 + 0.35, b));
+      const pos = A2_FROM.clone().lerp(A2_TO, k);
+      const d0 = A2_FROM_TGT.clone().sub(A2_FROM).normalize();
+      const dir = d0.lerp(FIELD_DIR, k).normalize();
+      return { pos, tgt: pos.clone().addScaledVector(dir, 2), fov: lerp(P ? 56 : 38, mf, k), focus: lerp(0.55, 40, k), ap: lerp(0.004, 0.0, k) };
+    }
+    case 'B': {
+      const k = easeInOutCubic(u);
+      const d = B_DIST[0] * Math.pow(B_DIST[1] / B_DIST[0], k);
+      const local = FIELD.nest.clone().add(V3(0, 0, d)).addScaledVector(B_DRIFT, k);
+      return { pos: fieldToWorld(local), tgt: fieldToWorld(FIELD.nest), fov: mf - B_FOV_IN * k, focus: 30, ap: 0 };
+    }
+    case 'C': {
+      const k = easeInOutCubic(u);
+      const back = P ? C_PORTRAIT_BACK : 1;
+      const pos = fieldToWorld(C_AT.clone().add(C_CAM_FROM.clone().lerp(C_CAM_TO, k).multiply(V3(1, back, back))));
+      const tgt = fieldToWorld(C_AT.clone().add(V3(lerp(-0.12, 0.14, k) * (P ? 0.3 : 1), P ? C_TGT_Y.p : C_TGT_Y.l, 0)));
+      const kick = nestTimes().reduce((acc, tn) => acc + hit(t, tn + LIGHT_LAG, 0.12), 0);
+      pos.add(shake(t * 3, 0.0012 * kick, 4));
+      return { pos, tgt, fov: P ? C_FOV.p : C_FOV.l, focus: pos.distanceTo(fieldToWorld(C_AT)), ap: 0.006 };
+    }
+    default: {
+      // D: from the lip, pull back fast then slow to the whole star in its nest
+      const k = 1 - Math.pow(1 - u, 2.6);
+      const S = FIELD.nestScale;
+      const end = P ? D_TO.clone().multiplyScalar(D_PORTRAIT_BACK) : D_TO;
+      const pos = fieldToWorld(FIELD.nest.clone().add(D_FROM.clone().lerp(end, k).multiplyScalar(S)));
+      const tgt = fieldToWorld(FIELD.nest.clone().add(D_FROM_TGT.clone().lerp(V3(0, 0.15, 0), smooth(k)).multiplyScalar(S)));
+      const fv = P ? D_FOV.p : D_FOV.l;
+      return { pos, tgt, fov: lerp(fv[0], fv[1], k), focus: pos.distanceTo(tgt), ap: lerp(0.015, 0.0, k) };
+    }
+  }
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  shutter: (_ctx, t) => (T && shotAt(t) === 'A' && t > T.counting - A2_LEAD ? A2_SHUTTER : 0.5),
+
+  async setup(ctx) {
+    T = v1Times(ctx);
+    const cin = ctx.cin;
+    // ---- A: builder A's hill and the two birds
+    const hill = new CnWorld(cin, { stones: 24, fireflies: 90 });
+    await hill.ready;
+    ctx.group.add(hill.group);
+    const him = new Bird('him', { env: cin.envMap });
+    const her = new Bird('her', { env: cin.envMap });
+    await Promise.all([him.ready, her.ready]);
+    ctx.group.add(him.group, her.group);
+    // ---- out there: builder A's sky in space mode, the field of worlds
+    const sky = new CnSky(cin);
+    ctx.group.add(sky.mesh);
+    const field = await Field.build(cin);
+    ctx.group.add(field.group);
+    // ---- C: the nest row (inside the field's frame, metres)
+    const row = new THREE.Group();
+    row.position.copy(C_AT);
+    field.group.add(row);
+    const nests = C_NESTS.map((c, i) => {
+      const n = new Nest({ n: c.n, env: cin.envMap, seed: 11 + i * 5 });
+      n.group.position.copy(c.at);
+      n.group.rotation.set(C_TIP, 0.4 * Math.sin(i * 2.3), 0);
+      row.add(n.group);
+      return n;
+    });
+    const right = text3d(V1.right.word, { font: 'serifBold', size: RIGHT_SIZE, color: CN.note, anchorX: 'center', anchorY: 'bottom', letterSpacing: 0.06, lit: true });
+    (right.material as THREE.MeshStandardMaterial).envMap = cin.envMap;
+    (right.material as THREE.MeshStandardMaterial).envMapIntensity = 0.15;
+    right.position.copy(RIGHT_AT);
+    row.add(right);
+    const sup = text3d(V1.right.marks, { font: 'serifBold', size: RIGHT_SIZE, color: CN.ember, intensity: 2.0, anchorX: 'left', anchorY: 'bottom', letterSpacing: 0.08 });
+    row.add(sup);
+    W = { hill, him, her, sky, field, row, nests, right, sup };
+  },
+
+  update(ctx, sub: SubFrame) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const s = shotAt(sub.frameT);
+    cin.scene.background = new THREE.Color(0x000000);
+    const onHill = s === 'A';
+    if (onHill) {
+      // the birds first: shot A frames on their heads
+      const turn = smooth(seg(t, T.you - 0.25, T.you + 0.2)) * (1 - smooth(seg(t, T.counting - 0.1, T.counting + 0.4)));
+      const herTurn = smooth(seg(t, T.you + 0.15, T.you + 0.55)) * (1 - smooth(seg(t, T.counting + 0.1, T.counting + 0.6)));
+      W.him.pose({ t, pos: birdPos(-1), yaw: Math.PI, action: 'lie', look: turn > 0.01 ? W.her.headWorld() : null, side: 'R', wing: A_WING });
+      W.her.pose({ t, pos: birdPos(1), yaw: Math.PI, action: 'lie', look: herTurn > 0.01 ? W.him.headWorld() : null, side: 'L', wing: A_WING });
+    }
+    // ---- camera (the skies ride on it)
+    const cam = camFor(ctx, s, t);
+    cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus ?? cam.pos.distanceTo(cam.tgt), aperture: cam.ap, roll: cam.roll });
+    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cncam') : null;
+    if (dbg) {
+      const v = dbg.split(',').map(Number);
+      cin.shot(V3(v[0], v[1], v[2]), V3(v[3], v[4], v[5]), { fov: v[6] ?? 30, aperture: v[7] ?? 0 });
+    }
+    W.hill.group.visible = W.him.group.visible = W.her.group.visible = onHill;
+    W.sky.mesh.visible = !onHill;
+    W.field.group.visible = !onHill;
+    const G = cin.grade;
+    Object.assign(G, NIGHT_GRADE);
+    if (onHill) {
+      // ---- A: the hill, the two birds on their backs
+      const ph = birdPos(-1);
+      const pr = birdPos(1);
+      W.hill.update(cin, { t, sub, grassAt: { x: 0, z: 0 }, clear: [{ x: ph.x, z: ph.z, r: 0.17, press: 1 }, { x: pr.x, z: pr.z, r: 0.17, press: 1 }], shadowAt: { x: 0, z: 0 }, shadowSize: 1.2, wind: 0.7 });
+    } else {
+      // ---- out there
+      W.sky.update(cin, t, { space: 1, moons: 0, glow: 0, defocus: s === 'C' ? 0.6 : 0.15, exposure: s === 'C' ? 0.55 : 1.0 }, sub);
+      const nb = s === 'B';
+      const dl = T[D_LINES_AT as 'up'];
+      const lineAt = (i: number) => (s === 'B' ? smooth(seg(t, T.wiser + i * B_LINE_STAGGER, T.wiser + i * B_LINE_STAGGER + B_LINE_LEN)) : s === 'D' && i >= FLYBY ? smooth(seg(t, dl + (i - FLYBY) * B_LINE_STAGGER, dl + (i - FLYBY) * B_LINE_STAGGER + B_LINE_LEN)) : 0);
+      W.field.pose(t, cin, { warm: 1, toward: () => 1, line: lineAt, stones: nb ? 0 : s === 'D' ? 1 : 0, star: s === 'C' ? 0 : 1, dials: s === 'C' ? 0 : 1 });
+      for (const w of W.field.worlds) w.group.visible = s !== 'C';
+      W.row.visible = s === 'C';
+      Object.assign(G, GRADE_SPACE);
+      if (s === 'D') G.bloom = 0.42;
+    }
+    if (s === 'C') {
+      const nt = nestTimes();
+      W.nests.forEach((n, i) => {
+        const g = smooth(seg(t, nt[i] + LIGHT_LAG - 0.04, nt[i] + LIGHT_LAG + 0.2));
+        n.group.position.copy(nestAt(i, cin.portrait)).add(V3(0, 0.006 * Math.sin(t * 0.9 + i), 0));
+        n.update({ t, count: C_NESTS[i].n, glow: g * C_GLOW, flash: 0.6 * hit(t, nt[i] + LIGHT_LAG, 0.2) });
+      });
+      const ra = smooth(seg(t, T.right - 0.06, T.right + 0.3));
+      W.right.visible = W.sup.visible = ra > 0.001;
+      W.right.fillOpacity = ra;
+      W.right.position.copy(cin.portrait ? RIGHT_AT_P : RIGHT_AT).add(V3(0, 0.03 * (1 - ra), 0));
+      const bb = W.right.textRenderInfo?.blockBounds;
+      const wR = bb ? (bb[2] - bb[0]) / 2 : RIGHT_SIZE * 1.6;
+      W.sup.position.copy(W.right.position).add(V3(wR + 0.006, 0, 0));
+      W.sup.fillOpacity = smooth(seg(t, T.right + 0.15, T.right + 0.45));
+    }
+  },
+
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const s = shotAt(t);
+    const k = P ? 1.3 : 1.05;
+    if (s === 'B') {
+      const a = smooth(seg(t, T.wiser, T.wiser + 0.35));
+      const x = EDGE;
+      const y = P ? 230 : 150;
+      drawNote(c, x, y, V1.minds.note, { a, k, write: smooth(seg(t, T.wiser, T.wiser + 0.6)) });
+      drawNote(c, x, y + 40 * k, V1.minds.sub, { a: a * smooth(seg(t, T.minds, T.minds + 0.3)), k, write: smooth(seg(t, T.minds, T.minds + 0.7)), color: CN.ember });
+    }
+    if (s === 'C') {
+      // a tally under each nest as it lights (the mathematician's hand), on one ruled baseline
+      const nt = nestTimes();
+      const pts = C_NESTS.map((n, i) => cin.project(W.row.localToWorld(nestAt(i, P).clone().add(V3(0, -0.09, 0.05)))));
+      const baseY = Math.max(...pts.map((p) => p.y)) + 30 * k;
+      C_NESTS.forEach((n, i) => {
+        const a = smooth(seg(t, nt[i] - 0.02, nt[i] + 0.2));
+        drawNote(c, pts[i].x, P ? pts[i].y + 34 * k : baseY, V1.tally(n.n), { a, k: k * (P ? 0.85 : 1.05), write: smooth(seg(t, nt[i], nt[i] + 0.3)), align: 'center' });
+      });
+      const pa = smooth(seg(t, T.eleven + 0.35, T.eleven + 0.8));
+      if (pa > 0.01) {
+        const x0 = P ? Math.min(...pts.map((p) => p.x)) - 70 * k : pts[0].x - 70 * k;
+        const x1 = P ? Math.max(...pts.map((p) => p.x)) + 70 * k : pts[pts.length - 1].x + 70 * k;
+        const y = baseY + 18 * k;
+        c.save();
+        c.globalAlpha = pa * 0.7;
+        c.strokeStyle = CN.note;
+        c.lineWidth = 1.3;
+        c.beginPath();
+        c.moveTo(x0, y - 8);
+        c.lineTo(x0, y);
+        c.lineTo(lerp(x0, x1, pa), y);
+        if (pa > 0.98) c.lineTo(x1, y - 8);
+        c.stroke();
+        c.restore();
+        drawNote(c, (x0 + x1) / 2, y + 34 * k, V1.primes, { a: pa, k: k * 0.9, align: 'center', color: 'rgba(233,226,210,0.85)' });
+      }
+      // the two senses of RIGHT, flanking the word: ¹ TRUE on the left, ² GOOD on the right
+      const fa1 = smooth(seg(t, T.right + 0.1, T.right + 0.4));
+      const fa2 = smooth(seg(t, T.right + 0.45, T.right + 0.8));
+      const rp = cin.project(W.row.localToWorld((P ? RIGHT_AT_P : RIGHT_AT).clone().add(V3(0, RIGHT_SIZE * 0.5, 0))));
+      const kk = k * 1.15;
+      if (P) {
+        // portrait: stacked under the word, left and right halves
+        const y0 = rp.y + 110 * kk;
+        drawNote(c, EDGE, y0, V1.right.foot1.head, { a: fa1, k: kk, color: CN.ember });
+        drawNote(c, EDGE, y0 + 50 * kk, V1.right.foot1.text, { a: fa1, k: kk * 1.25, write: fa1 });
+        const gx = cin.W / 2 + 30;
+        drawNote(c, gx, y0, V1.right.foot2.head, { a: fa2, k: kk, color: CN.ember });
+        rescueVignette(c, gx, y0 + 150 * kk, 1.15 * kk, fa2, t);
+        drawNote(c, gx, y0 + 185 * kk, V1.right.foot2.text, { a: fa2 * 0.9, k: kk * 0.62, write: fa2 });
+      } else {
+        const lx = EDGE + 20;
+        const y0 = rp.y - 70 * kk;
+        drawNote(c, lx, y0, V1.right.foot1.head, { a: fa1, k: kk, color: CN.ember });
+        drawNote(c, lx, y0 + 52 * kk, V1.right.foot1.text, { a: fa1, k: kk * 1.35, write: fa1 });
+        const gx = cin.W - EDGE - 300 * kk;
+        drawNote(c, gx, y0, V1.right.foot2.head, { a: fa2, k: kk, color: CN.ember });
+        rescueVignette(c, gx, y0 + 150 * kk, 1.25 * kk, fa2, t);
+        drawNote(c, gx, y0 + 186 * kk, V1.right.foot2.text, { a: fa2 * 0.9, k: kk * 0.62, write: fa2 });
+      }
+    }
+    if (s === 'D') {
+      const a = smooth(seg(t, T.wisest, T.wisest + 0.4));
+      const x = EDGE;
+      const y = P ? 230 : 150;
+      drawNote(c, x, y, V1.dream.note, { a, k, write: smooth(seg(t, T.wisest, T.wisest + 0.8)) });
+      drawNote(c, x, y + 40 * k, V1.dream.sub, { a: a * 0.85, k: k * 0.8, color: 'rgba(233,226,210,0.75)' });
+    }
+  },
+
+  lyrics(ctx): LyricLook {
+    const P = ctx.cin.portrait;
+    return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1 };
   },
 };
 export default section;
