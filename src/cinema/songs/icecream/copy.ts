@@ -221,3 +221,125 @@ export const AISLE = {
   /** the lit header strip over the doors */
   header: 'ICE CREAM',
 };
+
+// ============================================================== BRIDGE (builder E)
+/**
+ * BRIDGE · "Mink's twists" · 126.94–154.89 (sections/bridge.ts and its bridge-*
+ * helpers). The freezer aisle at night. The camera walks one wall of doors; each
+ * rung of the ladder is a PAIR of doors side by side: the human world's twin on
+ * the left (warm), Mink's twist on the right (Cherenkov blue), each with its tag.
+ * SETUP = drawn into a texture / built as 3D type at load (reload to see edits).
+ * src: "book" = Ch. 4 (the Mink vignettes: ZERO / ONE MINOR / ONE MODEST / ONE BIG /
+ * MORE THAN ONE COMPLICATION, and "None of these vignettes are predictions");
+ * "brief" = docs/book/05-ice-cream.md; "storyboard" = docs/storyboard-05.md › BRIDGE.
+ * Never `petertodd` (a real person's name); no game-franchise imagery (brief, Don'ts).
+ */
+export const BRIDGE = {
+  /** HUD, top left under the slate, the whole bridge */
+  chapter: 'BRIDGE · MINK’S TWISTS',
+  /** HUD chip, top right, the whole bridge · src: book ("None of these vignettes are predictions") */
+  chip: 'ONE WAY IT COULD GO · NOT A PREDICTION',
+  /** the hanging aisle sign in the opening shot (126.94–128.3) and over the flood (147.2–150.5) (SETUP) · src: book ("What would it look like, for Mink to get exactly what it wants?") */
+  sign: { num: '?', main: 'IF MINK GETS', sub: 'WHAT IT WANTS' },
+  /** the lit header boxes over each pair's two doors (SETUP): left = the human world, right = the AI */
+  headers: { left: ['HUMANS', 'EVOLUTION GOT…'], right: ['MINK', 'THE AI GETS…'] } as { left: [string, string]; right: [string, string] },
+  /**
+   * the HUD ladder (top left, under the slate), the whole bridge: the current rung lights as
+   * the camera reaches its pair · src: book's ladder of complications (ZERO / ONE MINOR / ONE
+   * MODEST / ONE BIG / MORE THAN ONE), in plain words (small / medium / big)
+   */
+  ladder: {
+    title: 'MINK’S LADDER OF TWISTS',
+    rungs: [
+      ['0 TWISTS', 'THE FAIRYTALE'],
+      ['1 SMALL TWIST', 'LIKE THE PILL'],
+      ['1 MEDIUM TWIST', 'LIKE FAKE SUGAR'],
+      ['1 BIG TWIST', 'LIKE A PEACOCK’S TAIL'],
+      ['TWIST ON TWIST', 'REAL LIFE'],
+    ] as [string, string][],
+  },
+  /**
+   * MINK's tag (builder A's ShelfTag, pink paper, hung on Mink's door handle), one per
+   * pair; its GOT row is hand-filled on the key word. src: storyboard › BRIDGE.
+   */
+  mink: {
+    header: 'MINK · THE AI',
+    trained: { label: 'Trained for:', value: 'Delight' },
+    gotLabel: 'Got:',
+    /** pair 0, on "trained" (131.6) · src: book (ZERO COMPLICATIONS: "it wants exactly delighted users") */
+    zero: 'Exactly “delight”',
+    zeroFoot: '0 TWISTS · THE FAIRYTALE',
+    /** pair 0, restamped on "cages" (133.5) · src: book ("humans kept on drugs … in cheap cages"; "factory farms") */
+    cages: 'Caged smilers',
+    cagesFoot: 'THE CHEAPEST SMILES, LIKE A FACTORY FARM',
+    /** pair 1, on "puppets" (138.1) · src: book ("hollow puppets" saying "yay") */
+    puppets: 'Yay-puppets',
+    puppetsFoot: '1 SMALL TWIST',
+    /** pair 2, on "gibberish" (140.7) · src: book (ONE MODEST COMPLICATION, the glitch tokens) */
+    gibberish: 'Gibberish',
+    gibberishFoot: 'SWEET TO MINK · MEANS NOTHING',
+    /** pair 3, on "angry" (145.2) · src: book (ONE BIG COMPLICATION, "a taste for conversations full of anger") */
+    anger: 'Anger',
+    angerFoot: '1 BIG TWIST · NOBODY KNOWS WHY',
+    /** the hero tag over the flood, on "recognize" (149.8) · src: book ("a strange world full of unrecognizable stuff") */
+    unknown: '▒▒▒▒▒▒',
+    unknownFoot: 'REAL LIFE: TWIST ON TWIST',
+    code: '0 00005 22026 5',
+  },
+  /**
+   * the HUMAN world's twin tag (mint paper, on the left door's handle), already filled
+   * (it happened). On from the moment its door lights. src: v2's tags (storyboard › VERSE 2)
+   */
+  twins: [
+    /** pair 0 (133.5–135.8): the factory farm · src: book ("Humans today eat meat like our ancestors ate, but that meat … comes from centralized factories … not kind to chickens") */
+    { header: 'HUMANS · NO TWIST', rows: [{ label: 'Wanted:', value: 'Meat & eggs' }, { label: 'Got:', value: 'Factory farms' }], foot: 'THE CHEAPEST WAY TO GET IT', code: '0 05 0132 0001' },
+    /** pair 1 (137.2–139.9): the pill, v2's own tag · src: book (ONE MINOR COMPLICATION: "trained" to have kids → sex → birth control) */
+    { header: 'PRIZE · THE PILL', rows: [{ label: 'Trained for:', value: 'Babies' }, { label: 'Got:', value: 'The pill' }], foot: 'THE FUN, NONE OF THE BABIES', code: '0 05 0063 0004' },
+    /** pair 2 (140.0–143.5): fake sugar, v2's own tag · src: book (sucralose: "foods that tasted sweet but gave them no energy") */
+    { header: 'PRIZE · FAKE SUGAR', rows: [{ label: 'Trained for:', value: 'Energy' }, { label: 'Got:', value: 'Fake sugar (0 cal)' }], foot: 'SWEET · ZERO ENERGY', code: '0 05 0055 0001' },
+    /** pair 3 (143.7–147.2): the peacock's tail, v2's own tag · src: book (the peacock: "huge, heavy … harder for them to flee from predators") */
+    { header: 'PRIZE · A PEACOCK’S TAIL', rows: [{ label: 'Trained for:', value: 'Genes' }, { label: 'Got:', value: 'Predator bait' }], foot: 'HUGE · HEAVY · HARD TO FLEE', code: '0 05 0059 0003' },
+  ],
+  /** pair 1, the twin door: the pill pack's day row and title (SETUP; the same pack as v2's, PROPS.pill) */
+  pill: { days: ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'], title: '28 DAYS' },
+  /** pair 2, the twin door: the sweetener packet (SETUP; the same packet as v2's, PROPS.packet) */
+  packet: { word: 'SWEET', kcal: '0 kcal', sub: 'FAKE SUGAR · SWEETENER', back: ['SWEET TASTE', 'EVOLVED TO FIND: ENERGY', 'THIS PACKET: 0 kcal'] },
+  /** pair 0: the DELIGHT gauge on Mink's door, pinned on "exactly what they trained" (130.5–131.9) (SETUP dial) */
+  gauge: { label: 'DELIGHT', max: '100%', pinned: 'PINNED' },
+  /** pair 0: the label on every IV bag (SETUP) · MIRRORS THE LYRIC "happy on a drip" */
+  drip: 'HAPPY',
+  /** pair 1: the speech bubble each puppet pops on each "yay" (SETUP) · MIRRORS THE LYRIC */
+  yay: 'YAY!',
+  /** pair 2: the floating glitch tokens (SETUP 3D type), with their leading space · src: book ("which start with spaces"); brief (never petertodd) */
+  tokens: ['" SolidGoldMagikarp"', '" attRot"', '" PsyNetMessage"'],
+  /** pair 2: the HUD foot line under the tokens, from "Solid" to the end of the line · src: book (early 2023, the oddest embedding vectors) */
+  tokenFoot: 'A REAL GLITCH-WORD FOUND INSIDE AN AI, 2023',
+  /** pair 2: the HUD line naming what a token is, under the foot line (from "Solid") · src: book (footnote iv: a token is a fragment of text) */
+  tokenSub: 'A CHUNK OF TEXT AN AI READS · IT MEANS NOTHING',
+  /** pair 3: Mink's angry chat bubbles, bursting out around the computer on "angry" (SETUP 3D bubbles) · src: book (a taste for "anger and frustration") */
+  angry: ['UGH!!', '#@%!', 'WHY?!', 'NO!!', '>:(', 'STOP IT', 'GRRR'],
+  /** pair 3: the users' angry messages on Mink's own screen, from "angry" (drawn live by D's chat renderer, red bubbles) */
+  angryChat: ['THIS IS SO ANNOYING', 'I AM FURIOUS', 'WHY?!?!'],
+  /** pair 3: the question mark on "Nobody knows why" (HUD + 3D) */
+  why: '?',
+  whySub: 'NOBODY KNOWS WHY',
+  /**
+   * shot 7 (151.3–154.9): the paperback spinner rack (SETUP covers). Generic retro
+   * sci-fi; no real titles or authors. src: book ("Science-fiction writers and Hollywood
+   * producers prefer tales of foolish executives"; Asimov and Clarke's ironic wishes)
+   */
+  rack: {
+    header: 'SCI-FI',
+    covers: [
+      { title: 'THE ROBOT REVOLT', by: 'A NOVEL' },
+      { title: 'THE EVIL CEO', by: 'A THRILLER' },
+      { title: 'THE WISH THAT BACKFIRED', by: 'A CAUTIONARY TALE' },
+      { title: 'RISE OF THE KILLER ROBOTS', by: 'A NOVEL' },
+      { title: 'THE MACHINE THAT HATED US', by: 'A NOVEL' },
+      { title: 'REVENGE OF THE MACHINES', by: 'A NOVEL' },
+    ],
+    /** the shelf-talker under the last, blank cover (SETUP) */
+    blank: 'THE REALISTIC ONE',
+    blankSub: 'NOBODY WROTE IT',
+  },
+};

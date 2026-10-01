@@ -1,0 +1,678 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { IC } from '../palette.ts';
+import { paperMats, sheetGeometry, discPts, rectPts, label, rng, env, planarUV, fitText, additiveCard, fogTexture } from './bridge-kit.ts';
+
+/**
+ * THE CAGES (builder E, pair 0: "Cheapest smiles? Humans in cages, happy on a
+ * drip, contained"). Two identical sheds seen through two freezer doors, side
+ * by side, built from paper cut-outs (objects, distanced, never suffering):
+ *
+ *   Shed('human')  Mink's door: rows of small candy-coloured cages along both
+ *                  walls, receding into blue fog; in each a paper-doll person
+ *                  with the same painted smile, an IV bag (HAPPY) dripping
+ *                  into the arm. The smiles glow first (the "wall of smiles"),
+ *                  then the shed lights reveal the cages.
+ *   Shed('hen')    the human world's twin: a battery-hen shed in the same
+ *                  paper style, rows of galvanised cages, hens poking their
+ *                  heads through to the feed trough (the book's own comparison).
+ *
+ * Door-local metres (y = world y, z = 0 on the glass). The TRUE shed is 3 m
+ * deep (cages along the outer wall, x0 or x1, a walkway beside them), but the
+ * cabinet is only 0.72 m: everything is placed by FORCED PERSPECTIVE, slid
+ * along its ray from the nominal eye `eye` (where the pair shot stands) to a
+ * compressed depth and scaled to match, like a stage set: from the eye it is
+ * exactly the deep shed (the floor rakes up, the far rows shrink).
+ *
+ *   const s = new Shed(kind, { x0, x1, depth, wall, eye, drip })
+ *   door.content.add(s.group)
+ *   s.pose(t, { smiles, lights, drip })   smiles 0..1 (the painted smiles glow),
+ *                                         lights 0..1 (the shed's own lamps),
+ *                                         drip = time of the synchronised drip (or -1)
+ */
+
+export type ShedKind = 'human' | 'hen';
+
+export interface ShedOpts {
+  x0: number;
+  x1: number;
+  depth: number;
+  /** which wall carries the cages (-1 = x0, +1 = x1): the OUTER wall of the pair */
+  wall: -1 | 1;
+  /** where the viewer stands (door-local), so every figure turns to face it */
+  eye: THREE.Vector3;
+  /** the IV bag's label (copy.ts BRIDGE.drip) */
+  drip?: string;
+  seed?: number;
+}
+
+/** shed layout (metres) */
+export const SHED = {
+  /** cage width along the wall (z), depth into the walkway (x), height */
+  cw: 0.31,
+  cd: 0.27,
+  ch: 0.35,
+  levels: 4,
+  y0: 0.31,
+  levelPitch: 0.385,
+  rows: 10,
+  rowPitch: 0.335,
+  z0: -0.22,
+  /** the diorama's depth range in the cabinet (z on the glass = 0) */
+  zNear: -0.05,
+  zFar: -0.62,
+  /** true-depth falloff of the compression (m) */
+  zK: 1.5,
+};
+
+/** forced perspective: the true point p (door-local) → its diorama point and scale */
+export function forced(p: THREE.Vector3, eye: THREE.Vector3, out = new THREE.Vector3()) {
+  const zt = Math.min(-0.001, p.z);
+  const zd = SHED.zNear + (SHED.zFar - SHED.zNear) * (1 - Math.exp(zt / SHED.zK));
+  const s = (zd - eye.z) / (zt - eye.z);
+  out.copy(p).sub(eye).multiplyScalar(s).add(eye);
+  out.z = zd + (p.z - zt);
+  return { p: out, s };
+}
+
+/** the paper people's size in their cages (1 = a 0.21 m bust) */
+const PERSON_SCALE = 1.22;
+const SKIN = ['#F6D3B8', '#E8B48F', '#C68A63', '#8D5A3B', '#5E3A26', '#F1C9A5', '#D9A27E'];
+const HAIR = ['#2B1B12', '#4A2C1A', '#8A5A2B', '#D8B26A', '#1A1416', '#A0522D', '#3A2A20'];
+const SHIRT = [IC.pink, IC.mint, IC.lilac, IC.butter, '#FFB7A0', IC.cream, '#F7A8C8'];
+const CAGE = ['#FFB3D4', '#9FF0D2', '#D3BDFF', '#FFE58A', '#FFC4B0'];
+
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _s = new THREE.Vector3();
+const _p = new THREE.Vector3();
+const _e = new THREE.Euler();
+
+/** the painted face: closed happy eyes, a big smile, rosy cheeks (alpha = paint) */
+function faceTexture() {
+  return label(256, 256, (c, w, h) => {
+    c.clearRect(0, 0, w, h);
+    const ink = '#2A1A16';
+    c.lineCap = 'round';
+    // cheeks
+    for (const sx of [-1, 1]) {
+      const g = c.createRadialGradient(w / 2 + sx * 62, h * 0.6, 2, w / 2 + sx * 62, h * 0.6, 30);
+      g.addColorStop(0, 'rgba(255,110,140,0.85)');
+      g.addColorStop(1, 'rgba(255,110,140,0)');
+      c.fillStyle = g;
+      c.beginPath();
+      c.arc(w / 2 + sx * 62, h * 0.6, 30, 0, Math.PI * 2);
+      c.fill();
+    }
+    // closed happy eyes ^ ^
+    c.strokeStyle = ink;
+    c.lineWidth = 9;
+    for (const sx of [-1, 1]) {
+      c.beginPath();
+      c.arc(w / 2 + sx * 44, h * 0.47, 20, Math.PI * 1.12, Math.PI * 1.88);
+      c.stroke();
+    }
+    // eyebrows (raised, delighted)
+    c.lineWidth = 6;
+    for (const sx of [-1, 1]) {
+      c.beginPath();
+      c.arc(w / 2 + sx * 46, h * 0.36, 22, Math.PI * 1.2, Math.PI * 1.8);
+      c.stroke();
+    }
+    // the smile: an open D, teeth, tongue
+    c.fillStyle = '#6E1F2A';
+    c.beginPath();
+    c.moveTo(w / 2 - 62, h * 0.63);
+    c.quadraticCurveTo(w / 2, h * 0.68, w / 2 + 62, h * 0.63);
+    c.quadraticCurveTo(w / 2 + 50, h * 0.86, w / 2, h * 0.87);
+    c.quadraticCurveTo(w / 2 - 50, h * 0.86, w / 2 - 62, h * 0.63);
+    c.fill();
+    c.fillStyle = '#FFF8EE';
+    c.beginPath();
+    c.moveTo(w / 2 - 56, h * 0.64);
+    c.quadraticCurveTo(w / 2, h * 0.69, w / 2 + 56, h * 0.64);
+    c.lineTo(w / 2 + 50, h * 0.7);
+    c.quadraticCurveTo(w / 2, h * 0.745, w / 2 - 50, h * 0.7);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#FF7A8E';
+    c.beginPath();
+    c.ellipse(w / 2, h * 0.83, 26, 12, 0, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = ink;
+    c.lineWidth = 5;
+    c.beginPath();
+    c.moveTo(w / 2 - 64, h * 0.625);
+    c.quadraticCurveTo(w / 2, h * 0.68, w / 2 + 64, h * 0.625);
+    c.quadraticCurveTo(w / 2 + 52, h * 0.875, w / 2, h * 0.88);
+    c.quadraticCurveTo(w / 2 - 52, h * 0.875, w / 2 - 64, h * 0.625);
+    c.stroke();
+  });
+}
+
+/** an IV bag's printed label */
+function bagTexture(word: string) {
+  return label(128, 192, (c, w, h) => {
+    c.fillStyle = 'rgba(255,255,255,0)';
+    c.clearRect(0, 0, w, h);
+    c.fillStyle = 'rgba(255,255,255,0.92)';
+    c.fillRect(14, 50, w - 28, 74);
+    c.fillStyle = '#E2477F';
+    c.textAlign = 'center';
+    fitText(c, word, (p) => `900 ${p}px "Big Shoulders Display"`, 44, w - 36);
+    c.fillText(word, w / 2, 96);
+    // a little smiley
+    c.strokeStyle = '#E2477F';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(w / 2, 112, 7, 0.2, Math.PI - 0.2);
+    c.stroke();
+    // graduations
+    c.fillStyle = 'rgba(255,255,255,0.7)';
+    for (let i = 0; i < 6; i++) c.fillRect(w - 26, 132 + i * 9, i % 2 ? 6 : 10, 2);
+  });
+}
+
+// ---------------------------------------------------------------- cut-out outlines
+const V2 = (x: number, y: number) => new THREE.Vector2(x, y);
+
+/** a paper-doll bust: torso with arms, origin at the bottom centre (front face z = 0) */
+function torsoPts(): THREE.Vector2[] {
+  const s = new THREE.Shape();
+  const W = 0.062;
+  s.moveTo(-W - 0.012, 0);
+  s.lineTo(-W - 0.014, 0.05);
+  s.quadraticCurveTo(-W - 0.016, 0.098, -W + 0.01, 0.108);
+  s.lineTo(-0.016, 0.118);
+  s.lineTo(0.016, 0.118);
+  s.lineTo(W - 0.01, 0.108);
+  s.quadraticCurveTo(W + 0.016, 0.098, W + 0.014, 0.05);
+  s.lineTo(W + 0.012, 0);
+  s.closePath();
+  return s.getPoints(10);
+}
+
+function hairBack(v: number): THREE.Vector2[] {
+  const R = 0.041;
+  switch (v % 4) {
+    case 0: // bob
+      return [...discPts(R * 1.2, 30, 0, R * 0.05, R * 1.2, Math.PI * -0.12, Math.PI * 1.12), V2(-R * 1.15, -R * 0.75), V2(R * 1.15, -R * 0.75)].reverse();
+    case 1: // long
+      return [...discPts(R * 1.18, 30, 0, 0, R * 1.18, Math.PI * -0.05, Math.PI * 1.05), V2(-R * 1.3, -R * 1.9), V2(R * 1.3, -R * 1.9)].reverse();
+    case 2: // curly: a bumpy halo
+      return Array.from({ length: 48 }, (_, i) => {
+        const a = (i / 48) * Math.PI * 2;
+        const r = R * (1.38 + 0.08 * Math.cos(a * 9));
+        return V2(Math.cos(a) * r, Math.sin(a) * r * 1.02 + R * 0.12);
+      });
+    default: // short cap
+      return discPts(R * 1.1, 30, 0, R * 0.12, R * 1.08, Math.PI * 0.02, Math.PI * 0.98);
+  }
+}
+
+function hairFront(v: number): THREE.Vector2[] {
+  const R = 0.041;
+  switch (v % 4) {
+    case 0: {
+      // straight fringe
+      const pts = discPts(R * 1.06, 24, 0, 0, R * 1.06, Math.PI * 0.05, Math.PI * 0.95);
+      pts.push(V2(-R * 0.98, R * 0.42), V2(R * 0.98, R * 0.42));
+      return [pts[0], ...pts.slice(1, 25), V2(-R * 0.9, R * 0.38), V2(-R * 0.3, R * 0.5), V2(R * 0.4, R * 0.46), V2(R * 0.92, R * 0.36)];
+    }
+    case 1: {
+      // side part
+      const pts = discPts(R * 1.05, 24, 0, 0, R * 1.05, Math.PI * 0.02, Math.PI * 0.98);
+      return [...pts, V2(-R * 0.96, R * 0.1), V2(-R * 0.5, R * 0.62), V2(R * 0.2, R * 0.52), V2(R * 0.96, R * 0.2)];
+    }
+    case 2:
+      return discPts(R * 1.02, 24, 0, R * 0.45, R * 0.6, Math.PI * 0.0, Math.PI * 1.0);
+    default: {
+      const pts = discPts(R * 1.04, 24, 0, 0, R * 1.04, Math.PI * 0.08, Math.PI * 0.92);
+      return [...pts, V2(-R * 0.9, R * 0.48), V2(0, R * 0.62), V2(R * 0.9, R * 0.5)];
+    }
+  }
+}
+
+/** a paper hen in profile facing +x: body origin at the feet line, centre of the body */
+function henParts() {
+  const body = new THREE.Shape();
+  body.moveTo(-0.1, 0.07);
+  body.quadraticCurveTo(-0.13, 0.13, -0.115, 0.165); // tail up
+  body.lineTo(-0.09, 0.15);
+  body.quadraticCurveTo(-0.085, 0.175, -0.065, 0.18);
+  body.lineTo(-0.06, 0.13);
+  body.quadraticCurveTo(-0.02, 0.15, 0.03, 0.135);
+  body.quadraticCurveTo(0.05, 0.18, 0.075, 0.195); // neck up
+  body.quadraticCurveTo(0.1, 0.205, 0.108, 0.18); // head top
+  body.quadraticCurveTo(0.112, 0.155, 0.09, 0.145);
+  body.quadraticCurveTo(0.085, 0.12, 0.07, 0.1);
+  body.quadraticCurveTo(0.06, 0.03, 0.0, 0.025);
+  body.quadraticCurveTo(-0.07, 0.025, -0.1, 0.07);
+  const wing = new THREE.Shape();
+  wing.moveTo(-0.07, 0.11);
+  wing.quadraticCurveTo(-0.02, 0.135, 0.03, 0.105);
+  wing.quadraticCurveTo(0.0, 0.055, -0.06, 0.07);
+  wing.quadraticCurveTo(-0.085, 0.085, -0.07, 0.11);
+  const comb = new THREE.Shape();
+  comb.moveTo(0.07, 0.195);
+  comb.quadraticCurveTo(0.07, 0.215, 0.08, 0.212);
+  comb.quadraticCurveTo(0.083, 0.226, 0.093, 0.218);
+  comb.quadraticCurveTo(0.1, 0.228, 0.105, 0.214);
+  comb.quadraticCurveTo(0.115, 0.212, 0.108, 0.196);
+  comb.closePath();
+  const wattle = new THREE.Shape();
+  wattle.moveTo(0.1, 0.155);
+  wattle.quadraticCurveTo(0.112, 0.13, 0.098, 0.128);
+  wattle.quadraticCurveTo(0.09, 0.14, 0.094, 0.155);
+  wattle.closePath();
+  const beak = new THREE.Shape();
+  beak.moveTo(0.106, 0.175);
+  beak.lineTo(0.128, 0.168);
+  beak.lineTo(0.106, 0.16);
+  beak.closePath();
+  return {
+    body: body.getPoints(8),
+    wing: wing.getPoints(8),
+    comb: comb.getPoints(6),
+    wattle: wattle.getPoints(6),
+    beak: beak.getPoints(2),
+  };
+}
+
+// ---------------------------------------------------------------- cages
+function cageGeometry(kind: ShedKind) {
+  const { cw, cd, ch } = SHED;
+  const r = kind === 'human' ? 0.0017 : 0.0014;
+  const parts: THREE.BufferGeometry[] = [];
+  const bar = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, rr = r) => {
+    const a = new THREE.Vector3(x0, y0, z0);
+    const b = new THREE.Vector3(x1, y1, z1);
+    const L = a.distanceTo(b);
+    const g = new THREE.CylinderGeometry(rr, rr, L, 6, 1, true);
+    g.translate(0, L / 2, 0);
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+    g.applyQuaternion(q);
+    g.translate(a.x, a.y, a.z);
+    parts.push(g);
+  };
+  // the cage occupies x 0..cd (wall at x = 0, front at x = cd), z -cw/2..cw/2, y 0..ch
+  const nF = kind === 'human' ? 7 : 10;
+  for (let i = 0; i <= nF; i++) {
+    const z = -cw / 2 + (cw * i) / nF;
+    bar(cd, 0, z, cd, ch, z); // front (walkway) bars
+  }
+  for (const y of kind === 'human' ? [0.004, ch * 0.5, ch - 0.004] : [0.004, ch * 0.33, ch * 0.66, ch - 0.004]) bar(cd, y, -cw / 2, cd, y, cw / 2, r * 1.3);
+  const nS = kind === 'human' ? 6 : 8;
+  for (const z of [-cw / 2, cw / 2]) {
+    for (let i = 1; i < nS; i++) {
+      const x = (cd * i) / nS;
+      bar(x, 0, z, x, ch, z);
+    }
+    bar(0, ch - 0.004, z, cd, ch - 0.004, z, r * 1.3);
+    bar(0, 0.004, z, cd, 0.004, z, r * 1.3);
+  }
+  // roof bars
+  for (let i = 0; i <= 5; i++) {
+    const z = -cw / 2 + (cw * i) / 5;
+    bar(0, ch, z, cd, ch, z);
+  }
+  // corner posts (thicker)
+  for (const z of [-cw / 2, cw / 2]) bar(cd, 0, z, cd, ch, z, r * 1.8);
+  return mergeGeometries(parts.map((g) => g.toNonIndexed()));
+}
+
+// ---------------------------------------------------------------- the shed
+/** slide a built object into forced perspective (instances per instance; plain meshes per vertex) */
+function applyForced(root: THREE.Object3D, eye: THREE.Vector3) {
+  const M = new THREE.Matrix4();
+  const P = new THREE.Vector3();
+  const Q = new THREE.Quaternion();
+  const S = new THREE.Vector3();
+  root.updateMatrixWorld(true);
+  const rootInv = root.matrixWorld.clone().invert();
+  const list: THREE.Object3D[] = [];
+  root.traverse((o) => list.push(o));
+  for (const o of list) {
+    if (o.userData.real) continue;
+    if ((o as THREE.InstancedMesh).isInstancedMesh) {
+      const im = o as THREE.InstancedMesh;
+      for (let i = 0; i < im.count; i++) {
+        im.getMatrixAt(i, M);
+        M.decompose(P, Q, S);
+        const f = forced(P, eye);
+        S.multiplyScalar(f.s);
+        M.compose(f.p, Q, S);
+        im.setMatrixAt(i, M);
+      }
+      im.instanceMatrix.needsUpdate = true;
+      im.computeBoundingSphere();
+    } else if ((o as THREE.Mesh).isMesh) {
+      const m = o as THREE.Mesh;
+      const g = m.geometry.clone();
+      const toRoot = rootInv.clone().multiply(m.matrixWorld);
+      g.applyMatrix4(toRoot);
+      const pos = g.getAttribute('position');
+      for (let i = 0; i < pos.count; i++) {
+        P.fromBufferAttribute(pos, i);
+        const f = forced(P, eye);
+        pos.setXYZ(i, f.p.x, f.p.y, f.p.z);
+      }
+      pos.needsUpdate = true;
+      g.computeVertexNormals();
+      m.geometry = g;
+      m.position.set(0, 0, 0);
+      m.quaternion.identity();
+      m.scale.set(1, 1, 1);
+      if (m.parent !== root) {
+        root.add(m);
+      }
+    }
+  }
+}
+
+export class Shed {
+  readonly group = new THREE.Group();
+  readonly kind: ShedKind;
+  readonly eye: THREE.Vector3;
+  private faceMat?: THREE.MeshStandardMaterial;
+  private bagMat?: THREE.MeshStandardMaterial;
+  private drops?: THREE.InstancedMesh;
+  private dropMat?: THREE.MeshBasicMaterial;
+  private dropBase: THREE.Vector3[] = [];
+  private farMat: THREE.ShaderMaterial;
+  private haze: THREE.ShaderMaterial;
+  private cageMat: THREE.MeshStandardMaterial;
+  readonly count: number;
+  readonly slots: { x: number; y: number; z: number; wall: -1 | 1; row: number; level: number }[] = [];
+
+  constructor(kind: ShedKind, o: ShedOpts) {
+    this.kind = kind;
+    this.eye = o.eye.clone();
+    const S = SHED;
+    const r = rng((o.seed ?? 1) * 97 + (kind === 'hen' ? 5 : 1));
+    const build = new THREE.Group();
+    for (let row = 0; row < S.rows; row++)
+      for (let lv = 0; lv < S.levels; lv++) {
+        const wall = o.wall;
+        this.slots.push({ x: wall === -1 ? o.x0 : o.x1, y: S.y0 + lv * S.levelPitch, z: S.z0 - row * S.rowPitch, wall, row, level: lv });
+      }
+    this.count = this.slots.length;
+    const tz = -(S.rows * S.rowPitch + 0.4);
+    // ---- the shed's shell (true size; forced below): floor, inner wall, ceiling
+    const shellMat = new THREE.MeshStandardMaterial({ color: kind === 'human' ? '#232A3A' : '#2E2925', roughness: 0.8, envMap: env(), envMapIntensity: 0.02 });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(o.x1 - o.x0, -tz, 1, 24), shellMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set((o.x0 + o.x1) / 2, S.y0 - 0.014, tz / 2);
+    const wallMat = new THREE.MeshStandardMaterial({ color: kind === 'human' ? '#1A2030' : '#26211E', roughness: 0.85, envMap: env(), envMapIntensity: 0.02 });
+    const inner = new THREE.Mesh(new THREE.PlaneGeometry(-tz, 1.9, 24, 1), wallMat);
+    inner.rotation.y = o.wall === -1 ? -Math.PI / 2 : Math.PI / 2;
+    inner.position.set(o.wall === -1 ? o.x1 : o.x0, 1.05, tz / 2);
+    const outer = new THREE.Mesh(new THREE.PlaneGeometry(-tz, 1.9, 24, 1), wallMat);
+    outer.rotation.y = o.wall === -1 ? Math.PI / 2 : -Math.PI / 2;
+    outer.position.set(o.wall === -1 ? o.x0 - 0.002 : o.x1 + 0.002, 1.05, tz / 2);
+    const ceilM = new THREE.Mesh(new THREE.PlaneGeometry(o.x1 - o.x0, -tz, 1, 24), wallMat);
+    ceilM.rotation.x = Math.PI / 2;
+    ceilM.position.set((o.x0 + o.x1) / 2, 1.98, tz / 2);
+    build.add(floor, inner, outer, ceilM);
+    // hanging shed lamps down the walkway (little bulbs; their light is the pose's `lights`)
+    const bulbG = new THREE.SphereGeometry(0.03, 12, 8);
+    this.bulbMat = new THREE.MeshBasicMaterial({ color: '#000000' });
+    const cordMat = new THREE.MeshBasicMaterial({ color: '#0A0A0E' });
+    for (let i = 0; i < 6; i++) {
+      const z = -0.5 - i * 0.62;
+      const bx = (o.x0 + o.x1) / 2 + o.wall * -0.05;
+      const bulb = new THREE.Mesh(bulbG, this.bulbMat);
+      bulb.position.set(bx, 1.84, z);
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.14, 4), cordMat);
+      cord.position.set(bx, 1.92, z);
+      build.add(bulb, cord);
+    }
+    // ---- cages
+    const cg = cageGeometry(kind);
+    this.cageMat = new THREE.MeshStandardMaterial({
+      color: '#FFFFFF',
+      metalness: kind === 'human' ? 0.25 : 0.85,
+      roughness: kind === 'human' ? 0.42 : 0.35,
+      envMap: env(),
+      envMapIntensity: kind === 'human' ? 0.05 : 0.12,
+      side: THREE.DoubleSide,
+    });
+    const cages = new THREE.InstancedMesh(cg, this.cageMat, this.count);
+    const trayG = new RoundedBoxGeometry(S.cd, 0.012, S.cw - 0.004, 1, 0.003);
+    trayG.translate(S.cd / 2, -0.004, 0);
+    const trayMat = new THREE.MeshStandardMaterial({ color: '#FFFFFF', metalness: kind === 'human' ? 0 : 0.7, roughness: 0.5, envMap: env(), envMapIntensity: 0.04 });
+    const trays = new THREE.InstancedMesh(trayG, trayMat, this.count);
+    this.slots.forEach((sl, i) => {
+      _p.set(sl.x, sl.y, sl.z);
+      _s.set(sl.wall === -1 ? 1 : -1, 1, 1);
+      _m.compose(_p, _q.identity(), _s);
+      cages.setMatrixAt(i, _m);
+      trays.setMatrixAt(i, _m);
+      const col = new THREE.Color(kind === 'human' ? CAGE[Math.floor(r() * CAGE.length)] : '#B9C0C8');
+      cages.setColorAt(i, col);
+      trays.setColorAt(i, kind === 'human' ? col.clone().lerp(new THREE.Color('#FFFFFF'), 0.4) : new THREE.Color('#8F969E'));
+    });
+    build.add(cages, trays);
+    if (kind === 'human') this.buildPeople(o, r, build);
+    else this.buildHens(o, r, build);
+    this.group.add(build);
+    applyForced(build, this.eye);
+    // ---- real (not forced): the far glow, the depth haze, partitions at the door edges, the lamps
+    this.farMat = new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(0, 0, 0) }, uV: { value: new THREE.Vector2(0.5, 0.5) } },
+      vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+      fragmentShader: /* glsl */ `uniform vec3 uColor; uniform vec2 uV; varying vec2 vUv; void main(){ vec2 q = (vUv - uV) * vec2(1.0, 0.6); float g = exp(-dot(q, q) * 26.0); gl_FragColor = vec4(uColor * (0.12 + 1.4 * g), 1.0); }`,
+    });
+    const far = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.9), this.farMat);
+    far.position.set(0, 1.1, S.zFar - 0.06);
+    // the vanishing point (the true far end's centre seen from the eye) on the far panel
+    const vp = forced(V3((o.x0 + o.x1) / 2, 1.05, tz), this.eye).p;
+    this.farMat.uniforms.uV.value.set((vp.x + 0.4) / 0.8, (vp.y - 0.15) / 1.9);
+    this.haze = additiveCard(fogTexture(9), '#000000', 1);
+    for (let i = 0; i < 5; i++) {
+      const hz = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 1.7), this.haze);
+      hz.position.set((r() - 0.5) * 0.1, 1.05 + (r() - 0.5) * 0.2, -0.2 - i * 0.09);
+      this.group.add(hz);
+    }
+    const partMat = new THREE.MeshStandardMaterial({ color: '#0C0E12', roughness: 0.9, envMap: env(), envMapIntensity: 0.01, side: THREE.DoubleSide });
+    for (const x of [-0.4, 0.4]) {
+      const pw = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 1.9), partMat);
+      pw.rotation.y = Math.PI / 2;
+      pw.position.set(x, 1.1, -0.36);
+      this.group.add(pw);
+    }
+    this.group.add(far);
+  }
+  private bulbMat: THREE.MeshBasicMaterial;
+
+  private buildPeople(o: ShedOpts, r: () => number, root: THREE.Group) {
+    const S = SHED;
+    const n = this.count;
+    const face = faceTexture();
+    const torsoG = sheetGeometry(torsoPts(), 0.004, 3, 0.0008);
+    const torsoMat = paperMats('#FFFFFF', { seed: 2, tile: 0.18 });
+    const torsos = new THREE.InstancedMesh(torsoG, torsoMat, n);
+    const headG = mergeGeometries([sheetGeometry(discPts(0.041, 40, 0, 0, 0.046), 0.004, 5, 0.0007), sheetGeometry(rectPts(0.026, 0.03, 0, -0.05), 0.004, 6, 0.0005)].map((g) => g.toNonIndexed()));
+    const headMat = paperMats('#FFFFFF', { seed: 3, tile: 0.18 });
+    const heads = new THREE.InstancedMesh(headG, headMat, n);
+    const faceG = new THREE.PlaneGeometry(0.084, 0.084);
+    this.faceMat = new THREE.MeshStandardMaterial({ map: face, transparent: true, alphaTest: 0.08, roughness: 0.7, emissive: new THREE.Color('#FFFFFF'), emissiveMap: face, emissiveIntensity: 0, envMap: env(), envMapIntensity: 0.02, depthWrite: false });
+    const faces = new THREE.InstancedMesh(faceG, this.faceMat, n);
+    const hairBacks: THREE.InstancedMesh[] = [];
+    const hairFronts: THREE.InstancedMesh[] = [];
+    const hairMat = paperMats('#FFFFFF', { seed: 4, tile: 0.18 });
+    const variants: number[] = [];
+    for (let i = 0; i < n; i++) variants.push(Math.floor(r() * 4));
+    for (let v = 0; v < 4; v++) {
+      const k = variants.filter((x) => x === v).length;
+      hairBacks.push(new THREE.InstancedMesh(sheetGeometry(hairBack(v), 0.003, 10 + v, 0.0008), hairMat, Math.max(1, k)));
+      hairFronts.push(new THREE.InstancedMesh(sheetGeometry(hairFront(v), 0.003, 20 + v, 0.0006), hairMat, Math.max(1, k)));
+      hairBacks[v].count = k;
+      hairFronts[v].count = k;
+    }
+    const bagG = new RoundedBoxGeometry(0.05, 0.072, 0.014, 2, 0.006);
+    const bagTex = bagTexture(o.drip ?? 'HAPPY');
+    this.bagMat = new THREE.MeshStandardMaterial({ color: '#FFD0E2', map: bagTex, transparent: true, opacity: 0.92, roughness: 0.15, metalness: 0, emissive: new THREE.Color('#FF7FB0'), emissiveIntensity: 0, envMap: env(), envMapIntensity: 0.25 });
+    const bags = new THREE.InstancedMesh(bagG, this.bagMat, n);
+    const chamberG = new THREE.CylinderGeometry(0.006, 0.006, 0.022, 10);
+    const tubeMat = new THREE.MeshStandardMaterial({ color: '#F4F8FF', transparent: true, opacity: 0.6, roughness: 0.1, envMap: env(), envMapIntensity: 0.3, side: THREE.DoubleSide });
+    const chambers = new THREE.InstancedMesh(chamberG, tubeMat, n);
+    const tubeG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0, 0, 0), V3(0, -0.05, 0.01), V3(-0.01, -0.1, 0.04), V3(-0.035, -0.13, 0.06), V3(-0.05, -0.145, 0.07)]), 24, 0.0016, 6, false);
+    const tubes = new THREE.InstancedMesh(tubeG, tubeMat, n);
+    this.dropMat = new THREE.MeshBasicMaterial({ color: '#FF9CC4' });
+    this.drops = new THREE.InstancedMesh(new THREE.SphereGeometry(0.004, 8, 6), this.dropMat, n);
+    this.drops.userData.real = true;
+    const vi = [0, 0, 0, 0];
+    const tmpQ = new THREE.Quaternion();
+    this.slots.forEach((sl, i) => {
+      const inX = sl.wall === -1 ? sl.x + S.cd * 0.5 : sl.x - S.cd * 0.5;
+      // turned to face the viewer (a little short of it: the cut-out still reads as paper)
+      const yaw = Math.atan2(o.eye.x - inX, o.eye.z - sl.z) * 0.85;
+      tmpQ.setFromEuler(_e.set(0, yaw, 0));
+      const base = V3(inX, sl.y + 0.004, sl.z + 0.02);
+      const sc = PERSON_SCALE * (0.94 + r() * 0.12);
+      _s.setScalar(sc);
+      _m.compose(base, tmpQ, _s);
+      torsos.setMatrixAt(i, _m);
+      torsos.setColorAt(i, new THREE.Color(SHIRT[Math.floor(r() * SHIRT.length)]));
+      const at = (x: number, y: number, z: number) => V3(x, y, z).multiplyScalar(sc).applyQuaternion(tmpQ).add(base);
+      _m.compose(at(0, 0.168, 0.003), tmpQ, _s);
+      heads.setMatrixAt(i, _m);
+      heads.setColorAt(i, new THREE.Color(SKIN[Math.floor(r() * SKIN.length)]));
+      _m.compose(at(0, 0.166, 0.0062), tmpQ, _s);
+      faces.setMatrixAt(i, _m);
+      const v = variants[i];
+      const hc = new THREE.Color(HAIR[Math.floor(r() * HAIR.length)]);
+      _m.compose(at(0, 0.168, -0.0045), tmpQ, _s);
+      hairBacks[v].setMatrixAt(vi[v], _m);
+      hairBacks[v].setColorAt(vi[v], hc);
+      _m.compose(at(0, 0.168, 0.0075), tmpQ, _s);
+      hairFronts[v].setMatrixAt(vi[v], _m);
+      hairFronts[v].setColorAt(vi[v], hc);
+      vi[v]++;
+      // the bag hangs from the cage roof at the person's side, toward the walkway
+      const side = sl.wall === -1 ? 1 : -1;
+      const bx = inX + side * 0.075;
+      const bz = sl.z - 0.04;
+      _s.setScalar(1);
+      _m.compose(V3(bx, sl.y + S.ch - 0.06, bz), tmpQ, _s);
+      bags.setMatrixAt(i, _m);
+      _m.compose(V3(bx, sl.y + S.ch - 0.11, bz), _q.identity(), _s);
+      chambers.setMatrixAt(i, _m);
+      _s.set(side, 1, 1);
+      _m.compose(V3(bx, sl.y + S.ch - 0.122, bz), _q.identity(), _s);
+      tubes.setMatrixAt(i, _m);
+      _s.setScalar(1);
+      this.dropBase.push(V3(bx, sl.y + S.ch - 0.104, bz));
+    });
+    root.add(torsos, heads, faces, bags, chambers, tubes, ...hairBacks, ...hairFronts);
+    this.group.add(this.drops);
+  }
+
+  private buildHens(o: ShedOpts, r: () => number, root: THREE.Group) {
+    const n = this.count;
+    const S = SHED;
+    const P = henParts();
+    const mk = (pts: THREE.Vector2[], seed: number, depth = 0.004) => new THREE.InstancedMesh(sheetGeometry(pts, depth, seed, 0.0007), paperMats('#FFFFFF', { seed: seed % 5, tile: 0.18 }), n);
+    const bodies = mk(P.body, 31);
+    const wings = mk(P.wing, 32, 0.003);
+    const combs = mk(P.comb, 33, 0.003);
+    const wattles = mk(P.wattle, 34, 0.003);
+    const beaks = mk(P.beak, 35, 0.003);
+    const eyes = new THREE.InstancedMesh(new THREE.CircleGeometry(0.0045, 12), new THREE.MeshBasicMaterial({ color: '#141010' }), n);
+    const PLUM = ['#FFF6EA', '#F2E3CC', '#C8783F', '#A65A2C', '#FFFFFF', '#E9D2B0'];
+    const troughMat = new THREE.MeshStandardMaterial({ color: '#AEB5BE', metalness: 0.85, roughness: 0.35, envMap: env(), envMapIntensity: 0.12 });
+    const feedMat = paperMats('#E2B85A', { seed: 7, tile: 0.1 })[0];
+    const len = S.rows * S.rowPitch + 0.1;
+    for (let lv = 0; lv < S.levels; lv++) {
+      const x = o.wall === -1 ? o.x0 + S.cd + 0.03 : o.x1 - S.cd - 0.03;
+      const y = S.y0 + lv * S.levelPitch + 0.03;
+      const zc = S.z0 + S.rowPitch / 2 - len / 2;
+      const tr = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.028, len, 1, 1, 24), troughMat);
+      tr.position.set(x, y, zc);
+      const feed = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.006, len - 0.01, 1, 1, 24), feedMat);
+      feed.position.set(x, y + 0.013, zc);
+      root.add(tr, feed);
+    }
+    this.slots.forEach((sl, i) => {
+      // the body plane faces the viewer; the head toward the walkway and the trough
+      const flip = sl.wall === -1 ? 1 : -1;
+      const base = V3(sl.wall === -1 ? sl.x + 0.105 : sl.x - 0.105, sl.y + 0.004, sl.z + 0.03);
+      const yaw = Math.atan2(o.eye.x - base.x, o.eye.z - sl.z) * 0.8;
+      const sc = 0.95 + r() * 0.12;
+      _s.set(flip * sc, sc, sc);
+      const lean = (r() - 0.5) * 0.1 - 0.05;
+      _q.setFromEuler(_e.set(0, yaw, lean * flip));
+      const plum = new THREE.Color(PLUM[Math.floor(r() * PLUM.length)]);
+      const at = (x: number, y: number, z: number) => V3(x * flip * sc, y * sc, z * sc).applyQuaternion(_q).add(base);
+      _m.compose(base, _q, _s);
+      bodies.setMatrixAt(i, _m);
+      bodies.setColorAt(i, plum);
+      _m.compose(at(0, 0, 0.0042 * flip), _q, _s);
+      wings.setMatrixAt(i, _m);
+      wings.setColorAt(i, plum.clone().multiplyScalar(0.8));
+      _m.compose(at(0, 0, -0.001 * flip), _q, _s);
+      combs.setMatrixAt(i, _m);
+      combs.setColorAt(i, new THREE.Color('#E0352B'));
+      wattles.setMatrixAt(i, _m);
+      wattles.setColorAt(i, new THREE.Color('#E0352B'));
+      beaks.setMatrixAt(i, _m);
+      beaks.setColorAt(i, new THREE.Color('#F3A72E'));
+      _m.compose(at(0.094, 0.178, 0.0048), _q, V3(sc, sc, sc));
+      eyes.setMatrixAt(i, _m);
+    });
+    root.add(bodies, wings, combs, wattles, beaks, eyes);
+  }
+
+  pose(t: number, o: { smiles?: number; lights?: number; drip?: number; tint: THREE.Color; far?: number }) {
+    const L = o.lights ?? 0;
+    this.bulbMat.color.copy(o.tint).lerp(new THREE.Color('#FFFFFF'), 0.6).multiplyScalar(3 * L);
+    (this.farMat.uniforms.uColor.value as THREE.Color).copy(o.tint).multiplyScalar(0.55 * (o.far ?? 1));
+    (this.haze.uniforms.uColor.value as THREE.Color).copy(o.tint).multiplyScalar(0.05 * (o.far ?? 1));
+    if (this.faceMat) this.faceMat.emissiveIntensity = 1.4 * (o.smiles ?? 0);
+    if (this.bagMat) this.bagMat.emissiveIntensity = 0.05 + 0.45 * L;
+    if (this.drops && this.dropMat) {
+      const d = o.drip ?? -1;
+      this.dropBase.forEach((b, i) => {
+        // each bag drips on its own rhythm; on the synchronised word every drop falls together
+        const ph = (i * 0.618) % 1;
+        let u = (t * 0.9 + ph) % 1;
+        if (d > 0 && t > d - 0.05 && t < d + 0.6) u = Math.min(1, Math.max(0, (t - d) / 0.35));
+        const f = forced(V3(b.x, b.y - 0.014 * u * u, b.z), this.eye);
+        _m.compose(f.p, _q.identity(), _s.setScalar(u < 1 ? f.s : 0.0001));
+        this.drops!.setMatrixAt(i, _m);
+      });
+      this.drops.instanceMatrix.needsUpdate = true;
+      this.dropMat.color.set('#FF9CC4').multiplyScalar(0.6 + 1.6 * L);
+    }
+  }
+}
+
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+
+/**
+ * One paper person (the same cut-out as in the cages), as plain meshes: the
+ * "you" that the puppets replace. Origin at the bottom centre of the bust,
+ * front face +z, ~0.21 m tall at scale 1.
+ */
+export function paperPerson(o: { skin?: string; hair?: string; shirt?: string; variant?: number; seed?: number } = {}) {
+  const g = new THREE.Group();
+  const torso = new THREE.Mesh(sheetGeometry(torsoPts(), 0.004, 3, 0.0008), paperMats(o.shirt ?? IC.mint, { seed: 2, tile: 0.18 }));
+  const head = new THREE.Mesh(
+    mergeGeometries([sheetGeometry(discPts(0.041, 40, 0, 0, 0.046), 0.004, 5, 0.0007), sheetGeometry(rectPts(0.026, 0.03, 0, -0.05), 0.004, 6, 0.0005)].map((x) => x.toNonIndexed())),
+    paperMats(o.skin ?? '#E8B48F', { seed: 3, tile: 0.18 }),
+  );
+  head.position.set(0, 0.168, 0.003);
+  const face = faceTexture();
+  const fm = new THREE.Mesh(new THREE.PlaneGeometry(0.084, 0.084), new THREE.MeshStandardMaterial({ map: face, transparent: true, alphaTest: 0.08, roughness: 0.7, envMap: env(), envMapIntensity: 0.02, depthWrite: false }));
+  fm.position.set(0, 0.166, 0.0062);
+  const v = o.variant ?? 0;
+  const hm = paperMats(o.hair ?? '#4A2C1A', { seed: 4, tile: 0.18 });
+  const hb = new THREE.Mesh(sheetGeometry(hairBack(v), 0.003, 10 + v, 0.0008), hm);
+  hb.position.set(0, 0.168, -0.0045);
+  const hf = new THREE.Mesh(sheetGeometry(hairFront(v), 0.003, 20 + v, 0.0006), hm);
+  hf.position.set(0, 0.168, 0.0075);
+  g.add(torso, head, fm, hb, hf);
+  return g;
+}

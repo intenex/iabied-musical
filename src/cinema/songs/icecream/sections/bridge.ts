@@ -1,10 +1,585 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { frameMarks, mono, callout, HUD } from '../../../hud.ts';
+import { seg, smooth, easeInOutCubic, easeOutBack, hit, shake, hash } from '../../../kit/anim.ts';
+import { aisleReady, type DoorState } from '../../../heroes/ic-aisle.ts';
+import { SHARED, BRIDGE } from '../copy.ts';
+import { bridgeTimes, type BridgeTimes } from './bridge-time.ts';
+import { setEnv, fixEnv, fontsReady, NIGHT, V3 } from './bridge-kit.ts';
+import { NightSet, wallPt, PAIRS, RACK_U, AISLE_W, DOOR_W } from './bridge-set.ts';
+import { Rungs, PAIR_EYE_W, PAIR_EYE_V } from './bridge-rungs.ts';
+import { Flood } from './bridge-world.ts';
+import { SpinnerRack } from './bridge-rack.ts';
 
-/** STUB (bridge): replaced by its section builder. See docs/storyboard-05.md. */
+/**
+ * BRIDGE · "Mink's twists" (126.94–154.89). The freezer aisle AT NIGHT: minor
+ * key, a detuned music box, Mink's voice. One tube flickers; the pastel
+ * mis-registers. The camera walks one wall of doors: each rung of Mink's ladder
+ * is a PAIR of doors side by side, the human world's twin on the left (warm),
+ * Mink's twist on the right (Cherenkov), each door lighting on its word, each
+ * with its tag (Mink's GOT row is written on the key word). A chip says the
+ * whole time: ONE WAY IT COULD GO · NOT A PREDICTION (the book's own words).
+ * Storyboard: docs/storyboard-05.md › BRIDGE. Book: Ch. 4, the Mink vignettes.
+ * Edit map: ../EDIT.md (Bridge, builder E). Words: copy.ts (BRIDGE).
+ *
+ * Shots (cuts CUT_LEAD before the line's first word):
+ *  A 126.94  (instrumental)  the night aisle, one tube stuttering on; the sign IF MINK GETS WHAT IT WANTS
+ *  B 128.34  "Zero twists: I want your smiles, exactly what they trained"
+ *            long lens on Mink's door: a wall of smiles glowing in the dark (pair 0)
+ *  C 132.04  "Cheapest smiles? Humans in cages, happy on a drip, contained"
+ *            zoom out: the smiles are paper people in candy cages on drips; the twin door
+ *            lights: a battery-hen shed, same paper; Mink's tag flips to CAGED SMILERS
+ *  D 135.88  "One twist, like the pill: swap you for puppets singing 'yay, yay, yay'"
+ *            walk to pair 1: the pill pack; the paper "you" is yanked out, marionettes drop
+ *            in and cheer (jaw clack, arms up, YAY!) on each "yay"
+ *  E 139.76  "Like fake sugar: gibberish, 'Solid Gold Magic-karp,' tastes sweet today"
+ *            walk to pair 2: sweetener packets; the glitch-word candies; push in to read
+ *            " SolidGoldMagikarp" light up word by word; A REAL GLITCH-WORD… callout
+ *  F 143.48  "Like a peacock's tail: I like you angry. Nobody knows why"
+ *            walk to pair 3: the peacock fans its tail; Mink grins, red bubbles burst; "?"
+ *  G 147.18  "Real life? Twist on twist: a world you wouldn't recognize"
+ *            the camera turns down the aisle; every door opens; impossible blue forms spill out
+ *  H 151.34  "Nobody would want to read a story like that."
+ *            a paperback spinner rack among the forms turns and stops on a blank cover; dark
+ */
+
+// ---------------------------------------------------------------- tuning
+/** each shot cuts this long before its line's first word */
+const CUT_LEAD = 0.08;
+const SAMPLES = 8;
+/** the walk: how long a truck from one pair to the next takes, and its lead before the line */
+const TRUCK_DUR = 0.95;
+const TRUCK_LEAD = 0.12;
+/** pair framing: field of view (landscape / portrait), look height */
+const PAIR_FOV = 52;
+const PAIR_FOV_P = 64;
+const PAIR_LOOK_V = 1.48;
+/** shot B's long lens on Mink's cages: fov from → to (landscape / portrait) */
+const ZOOM_FOV = [11, 16];
+const ZOOM_FOV_P = [18, 24];
+/** shot B's zoom target (door-local offset from Mink's door centre: along the wall, height, depth) */
+const ZOOM_AT = { u: 0.2, v: 1.12, w: -0.42 };
+/** shot C's zoom-out: from "Cheapest" over this many seconds */
+const ZOOM_OUT = 1.6;
+/** shot D: the push toward the puppets for the yays (m out from the glass, fov) */
+const PUPPET_PUSH = { w: 1.75, fov: 33, fovP: 50, du: 0.08, v: 1.32 };
+/** shot E: the push to read the hero token */
+const TOKEN_PUSH = { w: 1.2, v: 1.18, fov: 30, fovP: 44 };
+/** shot G: the turn down the aisle (s) and where it ends */
+const TURN_DUR = 0.6;
+const FLOOD_CAM = { pos: V3(0.1, 1.45, -8.4), look: V3(-0.1, 1.32, -20), fov: 56, fovP: 66, push: 1.3 };
+/** the flood: how long it takes to grow after "Twist", and its z range (ahead of the camera) */
+const FLOOD_GROW = 2.2;
+const FLOOD_Z = [-10.6, -18];
+/** the first door (index from the camera end) that swings open in the flood */
+const FLOOD_DOOR0 = 12;
+/** shot H: the rack's camera (offset from the blank cover: across, up, back up the aisle) */
+const RACK_CAM = { off: V3(0.45, 0.05, 1.45), offP: V3(0.2, 0.05, 1.6), fov: 38, fovP: 50, push: 0.3 };
+const RACK_TURNS = 2.4;
+/** shot H: the tube dies this long after "that." */
+const DARK_LAG = 0.35;
+/** focus sits this far behind the glass in the walk (the door content) */
+const FOCUS_IN = 0.3;
+/** the inside of the rung cabinets: a pastel case for the human twin, a night-navy one for Mink's */
+const CASE_TINT = { human: '#5A4652', ai: '#141C33' };
+/** the display-wall doors between (and either side of) the rung pairs: emptied and dark */
+const SEPARATORS = [1, 4, 7, 10, 13];
+/** the aisle's master light at night (A's night tube and door glows; rung doors compensate) */
+const SET_LIGHT = 0.45;
+/** grade */
+const GRADE = { vignette: 0.6, aberration: 1.35, grain: 0.08, bloom: 0.3, bloomRadius: 0.8, halation: 0.22, saturation: 0.92, contrast: 1.08 };
+
+type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
+
+interface World {
+  T: BridgeTimes;
+  set: NightSet;
+  rungs: Rungs;
+  flood: Flood;
+  rack: SpinnerRack;
+  rackSpot: THREE.SpotLight;
+  floodLights: THREE.PointLight[];
+}
+let W: World;
+
+function shotAt(T: BridgeTimes, t: number): Shot {
+  const L = T.L;
+  if (t < L[0] - CUT_LEAD) return 'A';
+  if (t < L[1] - CUT_LEAD) return 'B';
+  if (t < L[2] - CUT_LEAD) return 'C';
+  if (t < L[3] - CUT_LEAD) return 'D';
+  if (t < L[4] - CUT_LEAD) return 'E';
+  if (t < L[5] - CUT_LEAD) return 'F';
+  if (t < L[6] - CUT_LEAD) return 'G';
+  return 'H';
+}
+
+/** when the truck to pair k (1..3) starts */
+function truckStart(T: BridgeTimes, k: number) {
+  if (k === 1) return T.one - TRUCK_LEAD;
+  if (k === 2) return T.yay3 + 0.14;
+  return T.today + 0.1;
+}
+
+/** the walking camera (shots B–F): returns pos, look, fov */
+function walkCam(T: BridgeTimes, S: NightSet, t: number, P: boolean) {
+  const eye = (k: number) => wallPt(S.pairU(k), PAIR_EYE_V, PAIR_EYE_W);
+  const lookAt = (k: number) => wallPt(S.pairU(k), PAIR_LOOK_V, 0);
+  const pf = P ? PAIR_FOV_P : PAIR_FOV;
+  let k = 0;
+  for (let j = 1; j <= 3; j++) if (t >= truckStart(T, j)) k = j;
+  const ts = k > 0 ? truckStart(T, k) : -1;
+  const u = k > 0 ? easeInOutCubic(seg(t, ts, ts + TRUCK_DUR)) : 1;
+  const puppetPose = () => ({ pos: wallPt(S.doorU(1, 'R') + PUPPET_PUSH.du, PAIR_EYE_V - 0.06, PUPPET_PUSH.w), look: wallPt(S.doorU(1, 'R') + PUPPET_PUSH.du, PUPPET_PUSH.v, 0), fov: P ? PUPPET_PUSH.fovP : PUPPET_PUSH.fov });
+  let pos: THREE.Vector3;
+  let look: THREE.Vector3;
+  let fov: number;
+  if (k === 0) {
+    // pair 0: shot B's long lens on Mink's cages (from the sheds' eye), then C's zoom out
+    const zf = P ? ZOOM_FOV_P : ZOOM_FOV;
+    const zLook = wallPt(S.doorU(0, 'R') + ZOOM_AT.u, ZOOM_AT.v, ZOOM_AT.w);
+    const zb = seg(t, T.L[0], T.L[1]);
+    const zo = easeInOutCubic(seg(t, T.cheapest, T.cheapest + ZOOM_OUT));
+    pos = eye(0);
+    look = zLook.clone().lerp(lookAt(0), zo);
+    fov = zf[0] + (zf[1] - zf[0]) * zb;
+    fov = fov + (pf - fov) * zo;
+    fov -= 1.5 * smooth(seg(t, T.cheapest + ZOOM_OUT, T.L[2]));
+  } else {
+    const from = k === 2 ? puppetPose() : { pos: eye(k - 1), look: lookAt(k - 1), fov: pf };
+    pos = from.pos.clone().lerp(eye(k), u);
+    look = from.look.clone().lerp(lookAt(k), u);
+    fov = from.fov + (pf - from.fov) * u;
+    // a walker's bob through the move
+    pos.y += 0.035 * Math.sin(u * Math.PI);
+    if (k === 1) {
+      // push toward the puppets from "puppets" to the first "yay"; hold through the yays
+      const pp = easeInOutCubic(seg(t, T.puppets - 0.1, T.yay1 - 0.05));
+      const pe = puppetPose();
+      pos.lerp(pe.pos, pp);
+      look.lerp(pe.look, pp);
+      fov += (pe.fov - fov) * pp;
+    } else if (k === 2) {
+      // push in to read the hero token on "Solid", back out on "tastes"
+      const pin = easeInOutCubic(seg(t, T.solid - 0.35, T.solid + 0.25)) * (1 - easeInOutCubic(seg(t, T.tastes - 0.1, T.today)));
+      pos.lerp(wallPt(S.doorU(2, 'R'), TOKEN_PUSH.v, TOKEN_PUSH.w), pin);
+      look.lerp(wallPt(S.doorU(2, 'R'), 1.13, -0.2), pin);
+      fov += ((P ? TOKEN_PUSH.fovP : TOKEN_PUSH.fov) - fov) * pin;
+    } else if (k === 3) {
+      // lean toward Mink on "angry"
+      const lean = easeInOutCubic(seg(t, T.angry - 0.3, T.angry + 0.4));
+      pos.add(wallPt(0.18, 0, -0.35).sub(wallPt(0, 0, 0)).multiplyScalar(lean));
+      look.add(wallPt(0.2, -0.05, 0).sub(wallPt(0, 0, 0)).multiplyScalar(lean));
+    }
+  }
+  // drift (alive, never still)
+  pos.x += 0.012 * Math.sin(t * 0.7);
+  pos.y += 0.008 * Math.sin(t * 0.9 + 1);
+  return { pos, look, fov };
+}
+
+/** which pair the camera is at (or walking to): the light pool favours it */
+function nearPair(T: BridgeTimes, t: number) {
+  let k = 0;
+  for (let j = 1; j <= 3; j++) if (t >= truckStart(T, j) + TRUCK_DUR * 0.4) k = j;
+  return k;
+}
+
+/** the dying tube's own flicker (for the grade's mis-registration) */
+function flicker(t: number) {
+  const a = Math.floor(t * 9);
+  const b = Math.floor(t * 23);
+  let v = 0.88 + 0.12 * Math.sin(t * 120);
+  if (hash(a * 1.7) < 0.18) v *= 0.2 + 0.3 * hash(b);
+  return v;
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  samples: SAMPLES,
+  shutter: (_ctx, t) => {
+    if (!W) return 0.5;
+    const T = W.T;
+    // trucks and the turn: a shorter shutter so the doors streak but stay legible
+    for (let k = 1; k <= 3; k++) {
+      const ts = truckStart(T, k);
+      if (t > ts && t < ts + TRUCK_DUR) return 0.3;
+    }
+    const tg = T.L[5] - CUT_LEAD;
+    if (t > tg && t < tg + TURN_DUR) return 0.22;
+    return 0.5;
+  },
+
+  async setup(ctx) {
+    const t0 = performance.now();
+    setEnv(ctx.cin.envMap);
+    await Promise.all([fontsReady(), aisleReady()]);
+    const T = bridgeTimes(ctx);
+    const set = new NightSet(ctx.cin, {
+      plates: { left: BRIDGE.headers.left, right: BRIDGE.headers.right },
+      sign: BRIDGE.sign,
+    });
+    ctx.group.add(set.group);
+    const rungs = new Rungs(set);
+    await rungs.build(T, { envMap: ctx.cin.envMap, renderer: ctx.cin.renderer });
+    const flood = new Flood({ W: AISLE_W, doorW: DOOR_W, z0: FLOOD_Z[0], z1: FLOOD_Z[1], clearZ: -RACK_U });
+    ctx.group.add(flood.mesh);
+    const rack = new SpinnerRack({ covers: BRIDGE.rack.covers, header: BRIDGE.rack.header, blank: BRIDGE.rack.blank, blankSub: BRIDGE.rack.blankSub });
+    rack.group.position.copy(wallPt(RACK_U, 0, AISLE_W / 2));
+    // the rack's blank face turns toward the camera end of the aisle (+z)
+    rack.group.rotation.y = 0;
+    ctx.group.add(rack.group);
+    const rackSpot = new THREE.SpotLight('#FFE9C8', 0, 6, 0.42, 0.6, 1.3);
+    ctx.group.add(rackSpot, rackSpot.target);
+    const floodLights: THREE.PointLight[] = [];
+    for (let i = 0; i < 3; i++) {
+      const L = new THREE.PointLight(NIGHT.ai, 0, 6, 1.4);
+      L.position.set(i === 1 ? 0.6 : -0.6, 0.9, -9.5 - i * 2.3);
+      ctx.group.add(L);
+      floodLights.push(L);
+    }
+    // the peacock's fan is wider than its door: clip it at the case walls
+    ctx.cin.renderer.localClippingEnabled = true;
+    fixEnv(ctx.group, 0.2);
+    W = { T, set, rungs, flood, rack, rackSpot, floodLights };
+    console.warn(`[ic bridge] setup ${(performance.now() - t0).toFixed(0)} ms`);
+  },
+
+  prepare(_ctx, t) {
+    if (!W) return;
+    W.rungs.prepare(t, W.T);
+  },
+
+  update(ctx, sub) {
+    const t = sub.t;
+    const T = W.T;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const S = W.set;
+    // the shot is chosen by the FRAME time: a frame's sub-frames never straddle a cut
+    const s = shotAt(T, sub.frameT);
+    cin.scene.background = new THREE.Color(NIGHT.void);
+    const G = cin.grade;
+    Object.assign(G, GRADE);
+    G.lift = [0.01, 0.005, 0.013];
+    G.gain = [0.99, 1.03, 0.94];
+    // ---- the flood (shots G–H): every door ahead opens, the forms grow
+    const grow = smooth(seg(t, T.twistA + 0.1, T.twistA + FLOOD_GROW));
+    const floodOut = s === 'G' || s === 'H' ? 1 : 0;
+    // ---- door content and light levels
+    const lv = W.rungs.pose(t, T, { floodOut, near: nearPair(T, t) }).lv;
+    // ---- the set: rung doors at their levels; every other door a faint blue night glow
+    const doors: DoorState[] = [];
+    const rungDoor = new Set<number>();
+    PAIRS.forEach((i0, k) => {
+      for (const [side, di] of [['L', i0], ['R', i0 + 1]] as const) {
+        rungDoor.add(di);
+        const v = lv[k][side === 'L' ? 0 : 1];
+        doors.push({ side: 'L', i: di, tubs: false, shelves: false, walls: true, tint: side === 'L' ? CASE_TINT.human : CASE_TINT.ai, glow: (0.04 + 0.5 * v) / SET_LIGHT, glowColor: side === 'L' ? NIGHT.warm : NIGHT.ai, fog: 0.04, frost: 0.08 });
+      }
+    });
+    const openA = smooth(seg(t, T.twistA - 0.05, T.twistA + 0.45));
+    const openB = smooth(seg(t, T.twistB - 0.05, T.twistB + 0.45));
+    for (let i = 0; i < 24; i++) {
+      for (const side of ['L', 'R'] as const) {
+        if (side === 'L' && rungDoor.has(i)) continue;
+        if (side === 'L' && SEPARATORS.includes(i) && !floodOut) {
+          // the single doors between pairs: empty and dark, so each lit pair stands alone
+          doors.push({ side, i, tubs: false, shelves: false, walls: true, tint: '#06070A', glow: 0, fog: 0.2 });
+          continue;
+        }
+        const op = floodOut && i >= FLOOD_DOOR0 ? (side === 'L' ? openA : openB) : 0;
+        doors.push({
+          side,
+          i,
+          open: op * (0.85 + 0.15 * hash(i * 3 + (side === 'L' ? 1 : 2))),
+          openT: side === 'L' ? T.twistA : T.twistB,
+          glow: 0.035 + 0.9 * op,
+          glowColor: NIGHT.ai,
+          tubs: !(op > 0),
+          fog: 0.12,
+          fogOut: op * 0.8,
+        });
+      }
+    }
+    // the flickering tube follows the action
+    let tubeU = S.pairU(0);
+    for (let k = 1; k <= 3; k++) if (t >= truckStart(T, k) + TRUCK_DUR * 0.5) tubeU = S.pairU(k);
+    if (s === 'A') tubeU = 1.8;
+    if (s === 'G') tubeU = 9.9;
+    if (s === 'H') tubeU = RACK_U;
+    // the tube stutters on at the top of the bridge and dies after the last word
+    const wake = s === 'A' ? smooth(seg(t, T.t0 + 0.15, T.t0 + 0.7)) * (t < T.t0 + 0.5 ? (hash(Math.floor(t * 20)) > 0.5 ? 1 : 0.1) : 1) : 1;
+    const dieU = seg(t, T.thatEnd + DARK_LAG, T.thatEnd + DARK_LAG + 0.25);
+    const die = 1 - dieU * (hash(Math.floor(t * 18)) > 0.3 || dieU >= 1 ? 1 : 0.6);
+    const light = Math.max(0, wake * die);
+    S.update(t, {
+      tubeU,
+      flicker: s === 'G' ? 0.9 : 0.55,
+      doors,
+      reflect: s === 'A' || s === 'G' || s === 'H',
+      plates: (k) => [lv[k][0], lv[k][1]],
+      light: Math.max(0.04, light) * SET_LIGHT,
+    });
+    W.flood.pose(t, { grow: floodOut ? grow : 0, glow: (s === 'H' ? 0.45 : 1) * Math.max(0.15, light) });
+    W.floodLights.forEach((L, i) => (L.intensity = floodOut ? 2.2 * grow * (s === 'H' ? 0.4 : 1) * (0.8 + 0.2 * Math.sin(t * 2 + i)) : 0));
+    // ---- the rack (shot H): turns, slows, stops with the blank cover facing us on "like"
+    const spinU = seg(t, T.L[6] - CUT_LEAD - 0.6, T.like3 + 0.05);
+    const spin = -RACK_TURNS * Math.PI * 2 * Math.pow(1 - spinU, 2.2);
+    W.rack.pose(t, { spin, blankGlow: smooth(seg(t, T.like3, T.that + 0.3)) });
+    const rp = W.rack.group.position;
+    W.rackSpot.position.set(rp.x, 3.2, rp.z + 0.4);
+    W.rackSpot.target.position.set(rp.x, 0.9, rp.z);
+    W.rackSpot.target.updateMatrixWorld();
+    W.rackSpot.intensity = s === 'H' ? 14 * light : 0;
+    // ---- camera
+    let pos: THREE.Vector3;
+    let look: THREE.Vector3;
+    let fov: number;
+    let ap = 0.012;
+    let focus: number;
+    if (s === 'A') {
+      const u = smooth(seg(t, T.t0, T.L[0]));
+      pos = V3(0.3, 1.52, 0.9 - 1.3 * u);
+      look = V3(-0.05, 1.28, -14);
+      fov = P ? 62 : 46;
+      ap = 0.02;
+      focus = 7.5;
+    } else if (s === 'G') {
+      const t0 = T.L[5] - CUT_LEAD;
+      const tu = easeInOutCubic(seg(t, t0, t0 + TURN_DUR));
+      const end = walkCam(T, S, t0, P);
+      const push = smooth(seg(t, t0 + TURN_DUR, T.L[6]));
+      const fp = FLOOD_CAM.pos.clone().add(V3(0, 0, -FLOOD_CAM.push * push));
+      pos = end.pos.clone().lerp(fp, tu);
+      look = end.look.clone().lerp(FLOOD_CAM.look, tu);
+      fov = end.fov + ((P ? FLOOD_CAM.fovP : FLOOD_CAM.fov) - end.fov) * tu;
+      ap = 0.015;
+      focus = 5.5;
+      pos.add(shake(t, 0.004 + 0.02 * (hit(t, T.twistA, 0.25) + hit(t, T.twistB, 0.25) + hit(t, T.world, 0.3)), 31));
+    } else if (s === 'H') {
+      const bw = W.rack.blankWorld();
+      const off = (P ? RACK_CAM.offP : RACK_CAM.off).clone();
+      const push = smooth(seg(t, T.L[6] - CUT_LEAD, T.thatEnd + 1.2));
+      pos = V3(bw.x + off.x * (1 - 0.3 * push), bw.y + off.y, bw.z + off.z * (1 - RACK_CAM.push * push));
+      look = bw.clone().add(V3(-0.02, 0.02, 0));
+      fov = P ? RACK_CAM.fovP : RACK_CAM.fov;
+      ap = 0.02;
+      focus = pos.distanceTo(bw);
+    } else {
+      const c = walkCam(T, S, t, P);
+      pos = c.pos;
+      look = c.look;
+      fov = c.fov;
+      ap = s === 'B' ? 0.006 : 0.01;
+      focus = pos.x + AISLE_W / 2 + FOCUS_IN;
+      // impacts: the doors lighting, the yays, "angry"
+      const k = hit(t, T.zero, 0.2) + hit(t, T.cages, 0.2) + 0.5 * (hit(t, T.yay1, 0.12) + hit(t, T.yay2, 0.12) + hit(t, T.yay3, 0.12)) + hit(t, T.angry, 0.22);
+      pos.add(shake(t, 0.003 + 0.012 * k, 17));
+    }
+    cin.shot(pos, look, { fov, aperture: ap, focus });
+    // mis-registration: the chromatic split and a tear when a door stutters on
+    let jolt = 0;
+    for (const w of [T.zero, T.cages, T.pill, T.swap, T.fake, T.gibberish, T.peacocks, T.angry, T.twistA, T.twistB]) jolt = Math.max(jolt, hit(t, w, 0.12));
+    G.aberration = GRADE.aberration + 2.2 * jolt + 0.4 * (1 - flicker(t));
+    G.glitch = 0.18 * jolt;
+    G.exposure = 0.95;
+    if (s === 'H') G.vignette = 0.72;
+  },
+
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const s = shotAt(W.T, t);
+    frameMarks(c, cin.W, cin.H, 0.5);
+    c.save();
+    mono(c, 13, 500);
+    c.fillStyle = HUD.dim;
+    c.fillText(SHARED.slate, 64, 64);
+    c.fillStyle = HUD.bone;
+    mono(c, 15, 500);
+    c.fillText(BRIDGE.chapter, 64, 88);
+    c.restore();
+    chip(ctx, t);
+    ladder(ctx, t, s);
+    if (s === 'E') tokenCallout(ctx, t);
+    if (s === 'F') whyMark(ctx, t);
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const P = ctx.cin.portrait;
+    const T = W?.T;
+    // Mink is the machine voice: blue mono; red only while "angry" is sung
+    const red = !!T && t >= T.angry - 0.03 && t < T.angryEnd + 0.12;
+    return { place: 'low', theme: red ? 'red' : 'blue', font: 'mono', width: P ? 0.88 : 0.74 };
   },
 };
 export default section;
+
+/** the disclaimer chip, top right (portrait: top centre), the whole bridge */
+function chip(ctx: SectionCtx, t: number) {
+  const cin = ctx.cin;
+  const c = cin.hud;
+  const T = W.T;
+  const P = cin.portrait;
+  const a = smooth(seg(t, T.t0 + 0.3, T.t0 + 0.8)) * (1 - seg(t, T.t1 - 0.15, T.t1));
+  if (a <= 0.01) return;
+  const [l1, l2] = BRIDGE.chip.split(' · ');
+  c.save();
+  c.globalAlpha = a;
+  const k = P ? 1.25 : 1.1;
+  mono(c, Math.round(15 * k), 600);
+  const w1 = c.measureText(l1).width;
+  mono(c, Math.round(15 * k), 500);
+  const w2 = c.measureText(l2).width;
+  const pad = 14 * k;
+  const gap = 18 * k;
+  const w = w1 + w2 + pad * 2 + gap;
+  const h = 34 * k;
+  const x = P ? cin.W / 2 - w / 2 : cin.W - 64 - w;
+  const y = P ? 118 : 64 - h * 0.7;
+  c.fillStyle = 'rgba(6,8,12,0.78)';
+  c.fillRect(x, y, w, h);
+  c.strokeStyle = 'rgba(111,160,255,0.85)';
+  c.lineWidth = 1.5;
+  c.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  c.fillStyle = HUD.bone;
+  mono(c, Math.round(15 * k), 600);
+  c.fillText(l1, x + pad, y + h * 0.66);
+  c.fillStyle = HUD.blue;
+  mono(c, Math.round(15 * k), 500);
+  c.fillText(l2, x + pad + w1 + gap, y + h * 0.66);
+  c.restore();
+}
+
+/** the ladder of twists, top left under the slate: the current rung lights */
+function ladder(ctx: SectionCtx, t: number, s: Shot) {
+  const cin = ctx.cin;
+  const c = cin.hud;
+  const P = cin.portrait;
+  const T = W.T;
+  const a = smooth(seg(t, T.t0 + 0.5, T.L[0])) * (1 - seg(t, T.t1 - 0.15, T.t1));
+  if (a <= 0.01) return;
+  const cur = s === 'A' ? -1 : s === 'B' || s === 'C' ? 0 : s === 'D' ? 1 : s === 'E' ? 2 : s === 'F' ? 3 : 4;
+  const since = [T.L[0], T.L[2], T.L[3], T.L[4], T.L[5]][Math.max(0, cur)] - CUT_LEAD;
+  const k = P ? 1.15 : 1.0;
+  const x = 64;
+  const y0 = P ? 236 : 132;
+  const rowH = 30 * k;
+  const n = BRIDGE.ladder.rungs.length;
+  c.save();
+  c.globalAlpha = a;
+  mono(c, Math.round(12 * k), 500);
+  c.fillStyle = HUD.dim;
+  c.fillText(BRIDGE.ladder.title, x, y0);
+  // the rails
+  const top = y0 + 14 * k;
+  const bot = top + rowH * n;
+  c.strokeStyle = HUD.faint;
+  c.lineWidth = 1.2;
+  for (const rx of [x + 2, x + 16 * k]) {
+    c.beginPath();
+    c.moveTo(rx, top);
+    c.lineTo(rx, bot);
+    c.stroke();
+  }
+  // rungs bottom (0 twists) to top (real life)
+  for (let i = 0; i < n; i++) {
+    const ry = bot - rowH * (i + 0.5);
+    const on = i === cur;
+    const past = i < cur;
+    const pop = on ? easeOutBack(seg(t, since, since + 0.35)) : 1;
+    c.strokeStyle = on ? HUD.blue : past ? 'rgba(236,230,216,0.55)' : HUD.faint;
+    c.lineWidth = on ? 2.4 : 1.2;
+    c.beginPath();
+    c.moveTo(x + 2, ry);
+    c.lineTo(x + 16 * k, ry);
+    c.stroke();
+    const [main, sub] = BRIDGE.ladder.rungs[i];
+    mono(c, Math.round((on ? 14 : 12) * k * (0.9 + 0.1 * pop)), on ? 600 : 500);
+    const tx = x + 28 * k;
+    if (on) {
+      const w = c.measureText(main).width;
+      c.fillStyle = 'rgba(61,123,255,0.22)';
+      c.fillRect(tx - 6, ry - 15 * k, w + 12, 21 * k);
+    }
+    c.fillStyle = on ? '#EAF1FF' : past ? 'rgba(236,230,216,0.7)' : 'rgba(236,230,216,0.35)';
+    c.fillText(main, tx, ry + 1);
+    const mw = c.measureText(main).width;
+    mono(c, Math.round(11 * k), 400);
+    c.fillStyle = on ? HUD.blue : 'rgba(236,230,216,0.3)';
+    c.fillText(sub, tx + mw + 12, ry + 1);
+  }
+  c.restore();
+}
+
+/** shot E: a callout on the hero token: what it is (a real glitch-word, 2023) */
+function tokenCallout(ctx: SectionCtx, t: number) {
+  const cin = ctx.cin;
+  const T = W.T;
+  const P = cin.portrait;
+  const a = seg(t, T.solid, T.solid + 0.25) * (1 - seg(t, T.today + 0.2, T.today + 0.45));
+  if (a <= 0.01) return;
+  const g = W.set.content(2, 'R');
+  const p = cin.project(g.localToWorld(V3(0.12, 1.12, -0.18)));
+  if (!p.visible) return;
+  // the label sits below-left of the token, clear of the lyric zone and the frame edge
+  const lx = P ? Math.max(cin.W * 0.5, p.x - 40) : p.x - 60;
+  const ly = P ? p.y + 170 : p.y + 175;
+  callout(cin.hud, p.x, p.y, 16, lx, ly, BRIDGE.tokenFoot, BRIDGE.tokenSub, a, HUD.blue, P ? 1.25 : 1.4);
+}
+
+/** shot F: the question mark on "Nobody knows why": a leader from Mink's grin to a big ? beside its door */
+function whyMark(ctx: SectionCtx, t: number) {
+  const cin = ctx.cin;
+  const T = W.T;
+  const P = cin.portrait;
+  const a = seg(t, T.nobody - 0.02, T.nobody + 0.12);
+  if (a <= 0.01) return;
+  const S = W.set;
+  const face = cin.project(W.rungs.mink.anchor('mouth'));
+  // landscape: in the dark beside Mink's door; portrait: above its plate
+  const qw = P ? wallPt(S.doorU(3, 'R'), 2.72, 0.05) : wallPt(S.doorU(3, 'R') + 0.72, 1.62, 0.05);
+  const q = cin.project(qw);
+  const pop = easeOutBack(seg(t, T.nobody - 0.02, T.nobody + 0.35), 2.2);
+  const wob = Math.sin((t - T.nobody) * 5) * 0.06 * Math.exp(-(t - T.nobody) * 1.5);
+  const size = (P ? 170 : 190) * pop;
+  const c = cin.hud;
+  // the leader line
+  c.save();
+  c.globalAlpha = a * 0.9;
+  c.strokeStyle = HUD.blue;
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.arc(face.x, face.y, 12, 0, Math.PI * 2);
+  c.moveTo(face.x + (q.x > face.x ? 12 : -12), face.y);
+  c.lineTo(q.x + (q.x > face.x ? -size * 0.32 : size * 0.32), q.y - size * 0.1);
+  c.stroke();
+  c.restore();
+  for (const [c2, glow] of [
+    [cin.glow, true],
+    [cin.hud, false],
+  ] as const) {
+    c2.save();
+    c2.globalAlpha = a * (glow ? 0.7 : 1);
+    c2.translate(q.x, q.y);
+    c2.rotate(wob);
+    c2.textAlign = 'center';
+    c2.font = `900 ${size}px "Big Shoulders Display"`;
+    c2.fillStyle = glow ? '#3D7BFF' : '#EAF1FF';
+    c2.fillText(BRIDGE.why, 0, size * 0.35);
+    c2.restore();
+  }
+  const b = seg(t, T.knows, T.knows + 0.25);
+  c.save();
+  c.globalAlpha = b;
+  c.textAlign = 'center';
+  mono(c, P ? 20 : 22, 600);
+  const w = c.measureText(BRIDGE.whySub).width + 32;
+  const y = q.y + size * 0.62;
+  c.fillStyle = 'rgba(6,8,12,0.8)';
+  c.fillRect(q.x - w / 2, y - 24, w, 36);
+  c.fillStyle = HUD.bone;
+  c.fillText(BRIDGE.whySub, q.x, y);
+  c.restore();
+}
