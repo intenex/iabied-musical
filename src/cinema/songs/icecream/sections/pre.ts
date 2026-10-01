@@ -23,8 +23,8 @@ import { SHARED, PRE, PROPS } from '../copy.ts';
  * Words: copy.ts PRE / PROPS. Times: v2-time.ts (preTimes).
  *
  * A warm kitchen counter, macro, in window light (pre-kitchen.ts).
- *   P1  70.35–74.22  the sweetener packet stands with its fine print to us, the KNOW/CARE
- *                    clipboard beside it. KNOW ticks on "know"; a highlighter swipes
+ *   P1  70.35–74.22  a two-shot: the sweetener packet's fine print left of centre, the whole KNOW/CARE
+ *                    clipboard on the right. KNOW ticks on "know"; focus racks to the packet; a highlighter swipes
  *                    EVOLVED TO FIND: ENERGY on "sweet" and THIS PACKET: 0 kcal on "for";
  *                    on "(We just don't care!)" the packet tears ("just"), tips over the iced
  *                    coffee and pours; CARE crosses on "care"
@@ -51,6 +51,12 @@ const TEAR_DUR = 0.3;
 const POUR_LAG = -0.05;
 /** P2: the heart pops on "love"; the tag flips over on the second "care" over FLIP_DUR */
 const FLIP_DUR = 0.4;
+/** P1's two-shot (packet left of centre, the whole card on the right): a slow creep from `from` to `to`;
+ *  9:16 keeps `keep` of the landscape frame's width so both still fit */
+const TWO = { from: new THREE.Vector3(0.05, 0.1, 0.42), to: new THREE.Vector3(0.04, 0.095, 0.37), look: new THREE.Vector3(0.035, 0.07, -0.005), fov: 34 };
+const TWO_P = { from: new THREE.Vector3(0.045, 0.11, 0.46), to: new THREE.Vector3(0.04, 0.105, 0.42), look: new THREE.Vector3(0.04, 0.09, -0.005), keep: 0.68 };
+/** focus racks from the card (KNOW) to the packet's fine print this long before "sweet" */
+const RACK_LEAD = 0.25;
 /** the clipboard's size on the counter (m) */
 const CARD_SCALE = 0.13;
 /** cone scale (builder A's scoop radius 1 → metres) */
@@ -122,21 +128,26 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
   let ap = 0.0016;
   let focus: number | undefined;
   if (s === 'P1') {
-    // the packet and the card; push in on the fine print for "sweet … for"; pull back and left for the pour
-    const pin = easeInOutCubic(seg(t, T.sweet - 0.35, T.sweet + 0.15));
+    // a two-shot that holds the whole KNOW/CARE card in frame (it's the line's point, and Mink's verse
+    // repeats it): the packet left of centre, the card on the right. Focus sits on the card for the tick
+    // on "know", racks to the packet's fine print for the highlighter on "sweet" / "for" while the camera
+    // creeps in (both stay in frame), then pulls back and left for the pour
+    const creep = easeInOutCubic(seg(t, T.t0, T.care1We - 0.15));
+    const rack = smooth(seg(t, T.sweet - RACK_LEAD, T.sweet - RACK_LEAD + 0.3));
     const out = easeInOutCubic(seg(t, T.care1We - 0.15, T.care - 0.05));
-    const p0 = P ? V3(0.045, 0.11, 0.52) : V3(0.03, 0.11, 0.46);
-    const p1 = P ? V3(-0.03, 0.075, 0.3) : V3(-0.03, 0.065, 0.23);
+    const p0 = P ? TWO_P.from : TWO.from;
+    const p1 = P ? TWO_P.to : TWO.to;
     const p2 = P ? V3(-0.02, 0.14, 0.52) : V3(-0.03, 0.14, 0.5);
-    pos = p0.clone().lerp(p1, pin).lerp(p2, out);
-    pos.x += 0.01 * Math.sin(u * 2.0);
-    const t0 = P ? V3(0.04, 0.075, -0.01) : V3(0.03, 0.065, -0.01);
-    const t1 = P_PACKET.clone().add(V3(0, 0.033, 0));
+    pos = p0.clone().lerp(p1, creep).lerp(p2, out);
+    const t0 = P ? TWO_P.look : TWO.look;
     const t2 = P ? V3(-0.03, 0.11, -0.03) : V3(-0.04, 0.105, -0.03);
-    tgt = t0.clone().lerp(t1, pin).lerp(t2, out);
-    fov = fovFor(ctx, lerp(30, 32, out), P ? lerp(0.5, 0.82, out) : 0.62);
-    ap = lerp(0.0016, 0.0012, pin);
-    focus = pos.distanceTo(out > 0.5 ? V3(-0.05, 0.08, -0.03) : P_PACKET.clone().add(V3(0, 0.03, 0)));
+    tgt = t0.clone().lerp(t2, out);
+    fov = P ? fovFor(ctx, lerp(30, 32, out), lerp(TWO_P.keep, 0.82, out)) : lerp(TWO.fov, 32, out);
+    ap = lerp(0.0011, 0.0013, out);
+    const cardF = P_CARD.clone().add(V3(0, 0.1, 0));
+    const packF = P_PACKET.clone().add(V3(0, 0.03, 0));
+    focus = lerp(pos.distanceTo(cardF), pos.distanceTo(packF), rack);
+    if (out > 0.5) focus = pos.distanceTo(V3(-0.05, 0.08, -0.03));
   } else {
     // the two cones: a slow push in; the heart pops above them on "love"; the card at the right
     const e = easeInOutCubic(u);
