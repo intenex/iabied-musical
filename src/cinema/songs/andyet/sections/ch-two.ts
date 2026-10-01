@@ -195,12 +195,15 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
     const d = rd.pos.clone().setY(0).normalize();
     const side = V(d.z, 0, -d.x);
     card(C, 'redwood', rd.pos, rd.yaw, { ...flipMotion(t, T.moon - FLIP_LEAD, { hop: 0.1, dur: 0.26 }), inkBack: { amount: t >= T.blood ? Math.min(1, (t - T.blood) / 0.06) : 0, kind: 'boot', uv: [0.66, 0.36], rot: 0.25, size: 0.5, spread: 1 } });
-    const rise = smooth(seg(t, T.walked, T.moon + 0.6));
-    const sv = rd.pos.clone().addScaledVector(d, -0.32).addScaledVector(side, 0.2);
-    rig.piece('saturn', sv.setY(GT.topY), Math.atan2(d.x, d.z), { time: t, rise: rise * 0.35 }, SCALE.piece);
+    // the god-card framing again: TOUCH THE SKY? 300 FT flips to THE MOON on "moon"; a Saturn V
+    // beyond the card lifts off on "rocket" and climbs out of the top of frame; the bootprint on "blood"
+    const lift = smooth(seg(t, T.moon + 0.2, T.blood + 0.4));
+    const sv = rd.pos.clone().addScaledVector(d, 0.06).addScaledVector(side, -0.24);
+    rig.piece('saturn', sv.setY(GT.topY), Math.atan2(d.x, d.z) + Math.PI, { time: t, rise: lift * 0.5 }, SCALE.piece);
     const u = smooth(seg(t, sp.t0, sp.t1));
-    const pos = rd.pos.clone().addScaledVector(d, -0.85).addScaledVector(side, -0.15).setY(lerp(0.32, 0.5, u));
-    cam(ctx, pos, rd.pos.clone().addScaledVector(d, -0.1).setY(lerp(0.3, 0.1, u)), 40, 0.012, 0, 0, t);
+    const pos = rd.pos.clone().addScaledVector(d, -0.56 + 0.05 * u).addScaledVector(side, -0.04).setY(0.72 - 0.05 * u);
+    const tgt = rd.pos.clone().addScaledVector(d, -0.02).addScaledVector(side, -0.06).setY(0.06);
+    cam(ctx, P ? pos.addScaledVector(d, -0.12).setY(0.92) : pos, tgt, 38, 0.004, 0, 0, t);
   } else {
     // the last AND YET: down on NOW; the candles gutter, the frame falls dark
     const target = now.clone().add(V(0.14, 0.004, 0.02));

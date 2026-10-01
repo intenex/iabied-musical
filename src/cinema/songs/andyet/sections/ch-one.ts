@@ -65,6 +65,8 @@ const RUN = { toFire: 0.55, toFarms: 0.32, toIron: 0.42, moonDur: 0.62 };
 const BOOT_LEAD = 0.1;
 /** the Saturn V lifts off over this long from "rocket" (B's rise 0..1) */
 const LIFTOFF = 1.0;
+/** where the Moon shot's tilt aims (the Moon lowers over the table centre, A's layers.moon) */
+const MOON_AIM = new THREE.Vector3(0, 1.9, 0);
 /** the push-in at the end lands on the ape's brain this long before the cut */
 const TAIL_SETTLE = 0.9;
 /** the ape piece's size on NOW (the bridge's, so it cuts in cleanly) */
@@ -310,7 +312,8 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
       const u = smooth(seg(t, sp.t0, sp.t1));
       const up = smooth(seg(t, T.rocket - 0.1, T.rocket + LIFTOFF));
       const pos = base.clone().addScaledVector(inward, -0.7).addScaledVector(side, 0.1).setY(lerp(0.3, 0.36, u));
-      const tgt = base.clone().addScaledVector(inward, lerp(0.15, 0.5, up)).setY(lerp(0.08, 0.95, up));
+      // the tilt follows the rocket up toward the Moon hanging over the table's centre
+      const tgt = base.clone().addScaledVector(inward, 0.15).setY(0.08).lerp(MOON_AIM, up * 0.75);
       cam(ctx, P ? pos.addScaledVector(inward, -0.25).setY(pos.y + 0.12) : pos, tgt, P ? 44 : 46, 0.01, 0, 0, t);
     } else {
       // macro straight down on the Moon card: the bootprint lands on "blood"
