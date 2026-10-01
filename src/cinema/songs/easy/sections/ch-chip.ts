@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { verdict, type CallKind } from '../../../kit/verdict.ts';
 import { BOARD_BOT, BOARD_W } from './ch-world.ts';
+import { SHARED } from '../copy.ts';
 
 /**
  * Verdict chips placed in CLEAN space (the dark wall beside the board, or the open space beneath it), never
@@ -20,11 +21,13 @@ export interface ChipOpts {
 }
 
 const EDGE = BOARD_W / 2 + 0.95;
+/** the chip's text: its own label, else the kind's label from copy.ts (SHARED.chip) */
+const labelOf = (kind: CallKind, o: ChipOpts) => o.label ?? SHARED.chip[kind];
 const MARGIN = 64;
 
 function chipSize(kind: CallKind, o: ChipOpts) {
   const k = o.scale ?? 1.45;
-  const label = o.label ?? (kind === 'easy' ? 'EASY CALL' : kind === 'hard' ? 'HARD CALL' : 'NO');
+  const label = labelOf(kind, o);
   const w = label.length * 27 * k - 3 * k + 14 * k;
   const subW = o.sub ? o.sub.length * 9.2 * k : 0;
   return { w: Math.max(w, subW), h: 48 * k + (o.sub ? 30 * k : 0), k };
@@ -82,7 +85,7 @@ export function chipAt(cin: Cinema, kind: CallKind, t: number, t0: number, ancho
       c.stroke();
       c.restore();
     }
-    verdict(cin, x, y, kind, t, t0, { sub: o.sub, label: o.label, align, scale: k, seed: o.seed, out: o.out, alpha: o.alpha });
+    verdict(cin, x, y, kind, t, t0, { sub: o.sub, label: labelOf(kind, o), align, scale: k, seed: o.seed, out: o.out, alpha: o.alpha });
     return true;
   }
   return false;

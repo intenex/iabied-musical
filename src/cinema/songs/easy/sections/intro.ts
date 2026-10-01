@@ -6,6 +6,7 @@ import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, shake, smooth } f
 import { Style, TIMES, fc, di } from '../../../heroes/flapboard.ts';
 import { BOARD_BOT, BOARD_W, COLS, Sched, cellPos, colX, field, fieldPos, getWorld, poseHall, rowY, type World } from './ch-world.ts';
 import { chipAt } from './ch-chip.ts';
+import { INTRO, SHARED } from '../copy.ts';
 
 /**
  * INTRO (0.18-16.30): THE BOARD OF THE FUTURE.
@@ -29,7 +30,45 @@ import { chipAt } from './ch-chip.ts';
  *        row by row; SUPERINTELLIGENCE keeps riffling (withheld).
  * 12.5   header flips to EASY CALL · No. 01 · OVERTURE; push into row 1 until
  *        its bone flap fills the frame and turns (the white of the ice, 16.30).
+ *
+ * Words on screen: copy.ts (INTRO, SHARED.board). Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- tuning (seconds)
+/** fallbacks, used only if a word is missing from the timing (the aligned take's own values) */
+const FB = { some1: 3.56, future: 4.36, cant: 6.52, know: 6.8, some2: 9.96, you: 11.94, can: 12.08 };
+/** 1000 YRS starts landing this long after "future"; its 7th letter lands this long before "can't" */
+const FORECAST_START = 0.55;
+const FORECAST_STOP = 0.12;
+/** the hard rows' STATUS stamps HARD CALL in the breath (no word to key to): the first row at, then one more row every */
+const HARD_STAMP_AT = 8.55;
+const HARD_STAMP_STEP = 0.32;
+/** "...you can.": MELTED slams on "you", LOSES on "can", BUILT this long after "can"; each STATUS lands this long after its slam */
+const SLAM3_AFTER_CAN = 0.16;
+const STATUS_AFTER_SLAM = 0.14;
+/** the header flips to EASY CALL, then the sub-header lands (the music after "can.") */
+const HEADER_EASY_AT = 12.35;
+const SUB_AT = 12.9;
+/** shots: point until this long before "Some"; when until WHEN_END; drift until "Some" (2nd); slam until PUSH_AT; then the push-in */
+const POINT_LEAD = 0.3;
+const WHEN_END = 7.2;
+const PUSH_AT = 13.7;
+/** the HARD CALL chip right of STATUS in the drift: drawn from DETAILS_SHOW, lands at DETAILS_CHIP_AT */
+const DETAILS_SHOW = 8.7;
+const DETAILS_CHIP_AT = 8.75;
+/** the grade (bloom kicks and the flash hit on "you") */
+const GRADE = {
+  exposure: 1.0,
+  bloom: 0.38,
+  bloomKick: 0.25,
+  halation: 0.25,
+  vignette: 0.45,
+  grain: 0.06,
+  lift: [0.002, 0.003, 0.006] as [number, number, number],
+  contrast: 1.08,
+  flash: 0.12,
+  flashColor: [0.8, 0.88, 1.0] as [number, number, number],
+};
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, '').trim();
 
@@ -57,13 +96,13 @@ function timesFor(ctx: SectionCtx): T {
   const [, end] = c.range('intro');
   const ticks = c.audio.snare.filter((x) => x >= 0.05 && x < 8.2);
   return {
-    some1: wAt(a, 'some', 3.56),
-    future: wAt(a, 'future', 4.36),
-    cant: wAt(a, 'cant', 6.52),
-    know: wAt(a, 'know', 6.8),
-    some2: (b2 ?? b)?.words[0]?.t0 ?? 9.96,
-    you: wAt(y, 'you', 11.94),
-    can: wAt(y, 'can', 12.08),
+    some1: wAt(a, 'some', FB.some1),
+    future: wAt(a, 'future', FB.future),
+    cant: wAt(a, 'cant', FB.cant),
+    know: wAt(a, 'know', FB.know),
+    some2: (b2 ?? b)?.words[0]?.t0 ?? FB.some2,
+    you: wAt(y, 'you', FB.you),
+    can: wAt(y, 'can', FB.can),
     end,
     ticks,
   };
@@ -80,19 +119,10 @@ export const ROWS = {
   asi: 6,
   asi2: 7,
 };
-export const FROM_TEXT: Record<number, string> = {
-  0: 'ICE CUBE, HOT WATER',
-  1: "ONE MOLECULE'S PATH",
-  2: 'YOUR LOTTERY TICKET',
-  3: "NEXT WEEK'S NUMBERS",
-  4: 'HEAVIER-THAN-AIR FLIGHT',
-  5: 'THE YEAR IT FLIES',
-  6: 'SUPERINTELLIGENCE,',
-  7: 'BUILT BY ANYONE',
-};
+export const FROM_TEXT = SHARED.board.rows;
 const EASY_ROWS = [0, 2, 4];
 const HARD_ROWS = [1, 3, 5];
-const DEST_TEXT: Record<number, string> = { 0: 'MELTED', 2: 'LOSES', 4: 'BUILT' };
+const DEST_TEXT = SHARED.board.dest;
 
 /** the point cell: row 0, DEPARTS column 3 */
 const P_ROW = 0;
@@ -128,9 +158,9 @@ function build(W: World, T: T) {
   S.riffle([pc], T.some1, { rate: 15, charset: TIMES });
   // the forecast that almost holds (Wilbur's, on the FLIGHT row): 1000 YRS lands letter by letter, the last never does
   const dep0 = field(L, ROWS.flight, 'departs');
-  const f = '1000 YRS';
-  const tA = T.future + 0.55;
-  const slot = (T.cant - 0.12 - tA) / 8;
+  const f = INTRO.almostForecast;
+  const tA = T.future + FORECAST_START;
+  const slot = (T.cant - FORECAST_STOP - tA) / 8;
   dep0.forEach((ci, i) => {
     if (i < 7) S.progs[ci].land(tA + i * slot, fc(f[i]), { from: tA + i * slot - 0.9, rate: 7, charset: TIMES });
   });
@@ -147,29 +177,30 @@ function build(W: World, T: T) {
     cells.forEach((ci, i) => {
       for (let k = 0; k < 14; k++) {
         const tk = 3.0 + k * 0.95 + 0.9 * Math.abs(Math.sin(ci * 3.1 + k * 1.7));
-        S.progs[ci].land(tk, fc((i + k + r) % 3 === 0 ? '?' : String.fromCharCode(65 + ((ci * 7 + k * 5) % 26)), Style.Hard), { from: tk - 0.35, rate: 10, soft: true, styleR: Style.Hard });
+        S.progs[ci].land(tk, fc((i + k + r) % 3 === 0 ? SHARED.board.routeFog : String.fromCharCode(65 + ((ci * 7 + k * 5) % 26)), Style.Hard), { from: tk - 0.35, rate: 10, soft: true, styleR: Style.Hard });
       }
     });
   }
   // ---- HARD rows: destination riffles forever, STATUS stamped HARD CALL in the breath
   HARD_ROWS.forEach((r, k) => {
     S.riffle(field(L, r, 'dest'), T.know - 0.2 + k * 0.1, { rate: 9, styleR: Style.Hard });
-    S.text(field(L, r, 'status'), 'HARD CALL', 8.55 + k * 0.32, { style: Style.Hard, styleR: Style.Hard, stagger: 0.03, lead: 0.5 });
+    S.text(field(L, r, 'status'), SHARED.board.status.hard, HARD_STAMP_AT + k * HARD_STAMP_STEP, { style: Style.Hard, styleR: Style.Hard, stagger: 0.03, lead: 0.5 });
   });
   // ---- "Some things..": destinations riffle; "...you can.": they slam
-  const slam = [T.you, T.can, T.can + 0.16];
+  const slam = [T.you, T.can, T.can + SLAM3_AFTER_CAN];
   EASY_ROWS.forEach((r, k) => {
     S.text(field(L, r, 'dest'), DEST_TEXT[r], slam[k], { stagger: 0.022, from: T.some2 + 0.05 * k, rate: 16, punch: 1.4 });
-    S.text(field(L, r, 'status'), 'EASY CALL', slam[k] + 0.14, { style: Style.Easy, stagger: 0.026, lead: 0.35, punch: 1.2 });
+    S.text(field(L, r, 'status'), SHARED.board.status.easy, slam[k] + STATUS_AFTER_SLAM, { style: Style.Easy, stagger: 0.026, lead: 0.35, punch: 1.2 });
   });
   // SUPERINTELLIGENCE: withheld, riffling into the chorus
   S.riffle(field(L, ROWS.asi, 'dest'), T.some2 + 0.2, { rate: 16, jitter: 0.1 });
   // ---- header
   const H = L.header;
-  S.text(H.slice(0, 10), 'DEPARTURES', T.some1, { stagger: 0.035, lead: 0.6 });
-  S.text(H.slice(10), ' · THE FUTURE', T.future, { stagger: 0.03, lead: 0.5 });
-  S.text(H, '       EASY CALL       ', 12.35, { style: Style.Night, stagger: 0.02, lead: 0.45, rate: 22 });
-  S.text(L.sub, '     NO. 01 · OVERTURE      ', 12.9, { style: Style.Dim, stagger: 0.015, lead: 0.4, rate: 24, soft: true });
+  const nDep = INTRO.header.departures.length;
+  S.text(H.slice(0, nDep), INTRO.header.departures, T.some1, { stagger: 0.035, lead: 0.6 });
+  S.text(H.slice(nDep), INTRO.header.theFuture, T.future, { stagger: 0.03, lead: 0.5 });
+  S.text(H, SHARED.board.header, HEADER_EASY_AT, { style: Style.Night, stagger: 0.02, lead: 0.45, rate: 22 });
+  S.text(L.sub, SHARED.board.subOverture, SUB_AT, { style: Style.Dim, stagger: 0.015, lead: 0.4, rate: 24, soft: true });
   // the push-in's last beat: row 1's first STATUS flap turns over to blank bone: the white of the ice (v1 opens on it)
   const e0 = field(L, 0, 'status')[0];
   S.progs[e0].land(T.end - 0.03, fc(' ', Style.Easy), { from: T.end - 0.13, rate: 8, styleR: Style.Easy, soft: true });
@@ -211,10 +242,10 @@ function lampsAt(T: T, t: number) {
 // ---------------------------------------------------------------- camera
 type Shot = 'point' | 'when' | 'drift' | 'slam' | 'push';
 function shotAt(T: T, t: number): Shot {
-  if (t < T.some1 - 0.3) return 'point';
-  if (t < 7.2) return 'when';
+  if (t < T.some1 - POINT_LEAD) return 'point';
+  if (t < WHEN_END) return 'when';
   if (t < T.some2 - 0.05) return 'drift';
-  if (t < 13.7) return 'slam';
+  if (t < PUSH_AT) return 'slam';
   return 'push';
 }
 
@@ -222,7 +253,7 @@ function shotAt(T: T, t: number): Shot {
  *  along the rows (they keep their screen heights, so each row reads on) to DESTINATION as the slams land */
 function slamPose(T: T, t: number, P: boolean) {
   if (!P) {
-    const u = easeInOutCubic(seg(t, T.some2 - 0.05, 13.7));
+    const u = easeInOutCubic(seg(t, T.some2 - 0.05, PUSH_AT));
     const pos = new THREE.Vector3(lerp(0.2, 1.4, u), lerp(5.6, 5.8, u), lerp(18.9, 18.1, u));
     const tgt = new THREE.Vector3(lerp(1.2, 1.8, u), 7.95, 0);
     pos.add(shake(t, 0.05 * hit(t, T.you, 0.18) + 0.03 * hit(t, T.can, 0.15), 3));
@@ -233,7 +264,7 @@ function slamPose(T: T, t: number, P: boolean) {
   const xF = fieldPos(2, 'from').x + 0.1;
   const xR = fieldPos(2, 'route').x - 0.1;
   const w = smooth(seg(t, T.some2 + 0.35, T.you - 0.06));
-  const x = lerp(lerp(xF - 0.3, xF + 0.2, seg(t, T.some2, T.some2 + 0.35)), xR, w) + 0.3 * smooth(seg(t, T.you, 13.7));
+  const x = lerp(lerp(xF - 0.3, xF + 0.2, seg(t, T.some2, T.some2 + 0.35)), xR, w) + 0.3 * smooth(seg(t, T.you, PUSH_AT));
   const pos = new THREE.Vector3(x, 7.1, 14.6);
   const tgt = new THREE.Vector3(x, 8.25, 0);
   pos.add(shake(t, 0.05 * hit(t, T.you, 0.18) + 0.03 * hit(t, T.can, 0.15), 3));
@@ -252,7 +283,7 @@ function camera(ctx: SectionCtx, T: T, t: number) {
   let focus: number | undefined;
   if (sh === 'point') {
     // hold on the point, then pull back and rise as the grid wakes
-    const u = easeInOutCubic(seg(t, 1.2, T.some1 - 0.3));
+    const u = easeInOutCubic(seg(t, 1.2, T.some1 - POINT_LEAD));
     const d = lerp(1.55, 9.5, u);
     const sx = P ? 1.2 : 2.6;
     pos = new THREE.Vector3(pp.x + sx * u, pp.y - 1.4 * u, d);
@@ -261,7 +292,7 @@ function camera(ctx: SectionCtx, T: T, t: number) {
     ap = lerp(0.05, 0.03, u);
     focus = pos.distanceTo(pp) * lerp(0.82, 1, smooth(seg(t, 0.2, 1.4)));
   } else if (sh === 'when') {
-    const u = easeInOutCubic(seg(t, T.some1 - 0.3, 7.2));
+    const u = easeInOutCubic(seg(t, T.some1 - POINT_LEAD, WHEN_END));
     const x0 = colX(COLS.departs[0]);
     // DEPARTS against the left edge of the board: the dark wall beside it holds the forecast and the verdict
     pos = new THREE.Vector3(x0 - 4.4 + 1.0 * u, 7.2 - 0.3 * u, 7.0 - 0.5 * u);
@@ -301,9 +332,9 @@ function camera(ctx: SectionCtx, T: T, t: number) {
   } else {
     // push into row 1's STATUS: its first flap fills the frame
     const e = cellPos(0, COLS.status[0]);
-    const u = seg(t, 13.7, T.end);
+    const u = seg(t, PUSH_AT, T.end);
     const k = easeInOutCubic(u);
-    const s0 = slamPose(T, 13.7, P);
+    const s0 = slamPose(T, PUSH_AT, P);
     const kk = Math.pow(k, 0.85);
     pos = new THREE.Vector3(lerp(s0.pos.x, e.x, k), lerp(s0.pos.y, e.y, k), lerp(s0.pos.z, 0.42, kk));
     tgt = new THREE.Vector3(lerp(s0.tgt.x, e.x, k), lerp(s0.tgt.y, e.y, k), 0);
@@ -357,15 +388,15 @@ const section: CinemaSection = {
     W.mono.dim = 0.5;
     camera(ctx, T, t);
     const G = ctx.cin.grade;
-    G.exposure = 1.0;
-    G.bloom = 0.38 + 0.25 * hit(t, T.you, 0.3);
-    G.halation = 0.25;
-    G.vignette = 0.45;
-    G.grain = 0.06;
-    G.lift = [0.002, 0.003, 0.006];
-    G.contrast = 1.08;
-    G.flash = 0.12 * hit(t, T.you, 0.12);
-    G.flashColor = [0.8, 0.88, 1.0];
+    G.exposure = GRADE.exposure;
+    G.bloom = GRADE.bloom + GRADE.bloomKick * hit(t, T.you, 0.3);
+    G.halation = GRADE.halation;
+    G.vignette = GRADE.vignette;
+    G.grain = GRADE.grain;
+    G.lift = GRADE.lift;
+    G.contrast = GRADE.contrast;
+    G.flash = GRADE.flash * hit(t, T.you, 0.12);
+    G.flashColor = GRADE.flashColor;
     // the last frames: the bone flap fills the frame
     G.fade = 0;
   },
@@ -381,9 +412,9 @@ const section: CinemaSection = {
     c.globalAlpha = intro * (1 - seg(t, 15.2, 15.9));
     mono(c, 11, 500);
     c.fillStyle = HUD.faint;
-    c.fillText('No. 01 · EASY CALL · OVERTURE', 56, 62);
+    c.fillText(INTRO.slate, 56, 62);
     c.textAlign = 'right';
-    c.fillText(`TC 00:00:${String(Math.floor(t)).padStart(2, '0')}:${String(Math.floor((t % 1) * 30)).padStart(2, '0')}`, cin.W - 56, cin.H - 44);
+    c.fillText(INTRO.timecode(String(Math.floor(t)).padStart(2, '0'), String(Math.floor((t % 1) * 30)).padStart(2, '0')), cin.W - 56, cin.H - 44);
     c.restore();
     // the forecast that almost holds: Wilbur's (verse 2 pays it off); its label sits on the dark wall beside the board
     if (sh === 'when') {
@@ -392,26 +423,27 @@ const section: CinemaSection = {
         const p = cin.project(fieldPos(ROWS.flight, 'departs', 0.95).add(new THREE.Vector3(0.25, 0.1, 0)));
         const e = cin.project(new THREE.Vector3(-BOARD_W / 2 - 0.95, rowY(ROWS.flight) + 1.4, 0));
         mono(c, Math.round(13 * 1.6), 500);
-        const tw = c.measureText('FORECAST: 1000 YRS').width + 8 * 1.6 * 2;
+        const fc0 = INTRO.forecastCallout;
+        const tw = c.measureText(fc0.label).width + 8 * 1.6 * 2;
         const lx = e.x - 20;
-        if (!cin.portrait && lx - 28 - tw >= 64) callout(c, p.x, p.y, 22, lx, e.y, 'FORECAST: 1000 YRS', 'a famous forecast · 1901', a0, HUD.bone, 1.6);
+        if (!cin.portrait && lx - 28 - tw >= 64) callout(c, p.x, p.y, 22, lx, e.y, fc0.label, fc0.sub, a0, HUD.bone, 1.6);
         // portrait: the open space beneath the board
         else {
           const u = cin.project(new THREE.Vector3(p.x, BOARD_BOT - 0.6, 0));
           const ly = Math.min(u.y + 60, cin.H - 330);
-          callout(c, p.x, p.y, 22, Math.min(p.x + 40, cin.W - 64 - tw - 28), ly, 'FORECAST: 1000 YRS', 'a famous forecast · 1901', a0, HUD.bone, 1.6);
+          callout(c, p.x, p.y, 22, Math.min(p.x + 40, cin.W - 64 - tw - 28), ly, fc0.label, fc0.sub, a0, HUD.bone, 1.6);
         }
       }
     }
     // HARD CALL · WHEN: on the wall beside DEPARTS (landscape) or beneath the board (portrait)
     if (sh === 'when' && t > T.know - 0.2) {
       const anchor = fieldPos(ROWS.flight, 'departs', 0.1).add(new THREE.Vector3(-0.1, 0, 0));
-      chipAt(cin, 'hard', t, T.know, anchor, cin.portrait ? ['under'] : ['left', 'under'], { sub: 'WHEN: UNKNOWABLE', seed: 3, scale: cin.portrait ? 1.25 : 1.45 });
+      chipAt(cin, 'hard', t, T.know, anchor, cin.portrait ? ['under'] : ['left', 'under'], { sub: INTRO.whenChip, seed: 3, scale: cin.portrait ? 1.25 : 1.45 });
     }
     // the hard rows' verdict: on the wall right of STATUS where HARD CALL lands
-    if (sh === 'drift' && t > 8.7) {
+    if (sh === 'drift' && t > DETAILS_SHOW) {
       const anchor = fieldPos(3, 'status', 0.98).add(new THREE.Vector3(0.1, 0, 0));
-      chipAt(cin, 'hard', t, 8.75, anchor, ['right'], { sub: 'THE DETAILS: UNKNOWABLE', seed: 5, scale: cin.portrait ? 1.05 : 1.4 });
+      chipAt(cin, 'hard', t, DETAILS_CHIP_AT, anchor, ['right'], { sub: INTRO.detailsChip, seed: 5, scale: cin.portrait ? 1.05 : 1.4 });
     }
   },
   lyrics(ctx, t) {

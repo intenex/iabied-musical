@@ -25,6 +25,7 @@ import {
   type LandOpts,
   type RiffleOpts,
 } from '../../../heroes/flapboard.ts';
+import { SHARED } from '../copy.ts';
 
 /**
  * THE HALL OF THE FUTURE: the world of the intro and all three choruses
@@ -39,6 +40,9 @@ import {
  * it all the MONUMENTAL board: 4 rows x 9 colossal flaps that spells the
  * thesis. Lamps: 0-2 board pendants, 3-4 floods on the monumental board,
  * 5-6 hall pendants down the nave, 7 the single intimate lamp.
+ *
+ * The painted labels come from copy.ts (SHARED.board); what the flaps say is
+ * scheduled by intro.ts and chorus.ts. Edit map: ../EDIT.md.
  */
 
 export const COLS = { departs: [0, 8], from: [8, 23], route: [31, 6], dest: [37, 13], status: [50, 9] } as const;
@@ -484,13 +488,14 @@ async function buildWorld(ctx: SectionCtx): Promise<World> {
     return t;
   };
   const ly = rowY(0) + 0.5;
-  lab('DEPARTS', colX(COLS.departs[0]) - PX * 0.4, ly);
-  lab('FROM', colX(COLS.from[0]) - PX * 0.4, ly);
-  lab('ROUTE', colX(COLS.route[0]) - PX * 0.4, ly);
-  lab('DESTINATION', colX(COLS.dest[0]) - PX * 0.4, ly);
-  lab('STATUS', colX(COLS.status[0]) - PX * 0.4, ly);
+  const CL = SHARED.board.columns;
+  lab(CL.departs, colX(COLS.departs[0]) - PX * 0.4, ly);
+  lab(CL.from, colX(COLS.from[0]) - PX * 0.4, ly);
+  lab(CL.route, colX(COLS.route[0]) - PX * 0.4, ly);
+  lab(CL.dest, colX(COLS.dest[0]) - PX * 0.4, ly);
+  lab(CL.status, colX(COLS.status[0]) - PX * 0.4, ly);
   for (let r = 0; r < NROW; r++) lab(String(r + 1).padStart(2, '0'), -BOARD_W / 2 - 0.12, rowY(r) - 0.05, 0.12, 'left').position.x = -BOARD_W / 2 - 0.36;
-  lab('THE FUTURE · CENTRAL', 0, MONO_Y + (MONO_R * MPY + 1.0) / 2 + 0.75, 0.3, 'center').position.z = 0.35;
+  lab(SHARED.board.monoTitle, 0, MONO_Y + (MONO_R * MPY + 1.0) / 2 + 0.75, 0.3, 'center').position.z = 0.35;
 
   // ---- strike bars across rows (FROM through DESTINATION)
   const strikes: THREE.Mesh[] = [];
