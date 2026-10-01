@@ -235,7 +235,7 @@ function camAt(ctx: SectionCtx, t: number): Cam {
   }
   // O6–O7: from the back of the house, over the laughing audience; the curtain falls
   const u = easeInOutCubic(seg(t, T.house, T.fall + 1.2));
-  const pos = V3(lerp(0.3, 0.1, u), lerp(1.15, 1.25, u), P ? lerp(11.5, 12.5, u) : lerp(7.8, 9.6, u));
+  const pos = V3(lerp(0.3, 0.1, u), lerp(1.15, 1.25, u), P ? lerp(8.6, 11.5, u) : lerp(7.8, 9.6, u));
   const tgt = V3(lerp(0.6, 0.1, u), lerp(1.2, 2.0, u), 0.4);
   pos.add(shake(t, 0.005 + 0.03 * hit(t, T.fall + FALL_DUR, 0.25), 15));
   return { pos, tgt, fov: fw(34), ap: 0.02, focus: V3(0.5, 1.1, 0.2) };

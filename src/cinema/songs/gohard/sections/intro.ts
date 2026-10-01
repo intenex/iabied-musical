@@ -355,7 +355,7 @@ const section: CinemaSection = {
       open,
       drop: 0,
       house: 1 - smooth(seg(t, 0.3, 1.6)),
-      wash: 1 - 0.85 * smooth(seg(t, OPEN_AT, OPEN_AT + OPEN_DUR)),
+      wash: 1 - smooth(seg(t, OPEN_AT, OPEN_AT + OPEN_DUR + 0.6)),
       spot: t < T.s2 ? 0.75 + 0.25 * spotPan : 1,
       mspot: 0.35 + 0.65 * reveal,
       back: 1 - 0.75 * smooth(seg(t, T.s4b - 0.05, T.s4b + 0.05)),

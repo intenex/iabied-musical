@@ -1391,7 +1391,7 @@ export class LectureStage {
     const L = this.lights;
     L.follow.position.copy(this.followBase).add(jit);
     L.follow.target.position.copy(p.followAt ?? V3(-1.2, 0.8, 0));
-    L.follow.intensity = 150 * (p.spot ?? 1);
+    L.follow.intensity = 125 * (p.spot ?? 1);
     L.machine.position.copy(this.machineBase).add(jit.clone().multiplyScalar(0.6));
     L.machine.target.position.copy(p.machineAt ?? V3(0.9, 0.9, -0.1));
     L.machine.intensity = 90 * (p.mspot ?? 1);
