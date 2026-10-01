@@ -1,0 +1,7 @@
+{
+  "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms of the vocal stem and cross-checked with the take's line stamps. null keeps the model's time.",
+  "lines": [
+    { "section": "v1", "text": "Surely all the wisest minds up there must build them too", "words": [49.62, null, null, null, null, null, null, null, null, null, null], "why": "'Surely' was interpolated at 49.24, in the gap before the line; the sung line's harmonics begin at 49.62 and run unbroken into 'all' (50.36); the line stamp says 49.63" },
+    { "section": "v2", "text": "Never counted stones at all, just built their lives up there", "words": [61.45, null, null, null, null, null, null, null, null, null, null], "why": "'Never' was interpolated at 61.25, before any vocal energy; the voice enters at 61.45 (harmonic onset), 'counted' follows at 62.00; the line stamp says 61.60" }
+  ]
+}

@@ -142,3 +142,14 @@ The user said a newcomer can't follow the premise (who the birds are, why nests 
 | Outro: *Ninety-one? / Seven times thirteen.* | *Do you think they'll figure it out in time? / …I hope so.* | the old in-joke needed the book; the new ending lands the stakes |
 
 Speakers: the girl-bird (female) and boy-bird (male) are tagged on every block; harmonies only on choruses. No new outside facts.
+
+## Take 1 (2026-10-01)
+- **File and arrangement:** `audio/take1.m4a`, intimate indie folk duet at 80.4 BPM, 4:07. It's sung from the lyrics above.
+- **Structure** (bars):
+
+  | intro | v1 | v2 | ch1 | v3 (him, then her) | ch2 | bridge | ch3 | outro |
+  |---|---|---|---|---|---|---|---|---|
+  | 9 | 8 | 8 | 8 | 14 | 8 | 13 | 8 | 6 |
+
+- **The voices:** the storyteller, the boy-bird and the girl-bird come through clearly. The duet harmonies are only on the choruses.
+- **Timing:** `timing.json` locates 442 of 444 words from the audio. The two left are mid-line words between located neighbours. Weak line starts are pinned in `anchors.json`, with reasons.
