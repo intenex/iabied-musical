@@ -187,8 +187,8 @@ export function buildPower(): PowerSet {
       o.position.copy(at);
       animalMeds[i].position.copy(at).add(new THREE.Vector3(0, 0, 0.5));
     });
-    cap1.scale.setScalar(p.portrait ? 0.82 : 1);
-    cap2.scale.setScalar(p.portrait ? 0.82 : 1);
+    cap1.scale.setScalar(p.portrait ? 1.0 : 1);
+    cap2.scale.setScalar(p.portrait ? 1.12 : 1);
     human.update({ time: p.t, evolve: 1, brain: Math.min(1, p.lit / N + p.glow * 0.3), glow: p.glow });
     beaver.update({ time: p.t, glow: 0 });
     meds.forEach((m, i) => {

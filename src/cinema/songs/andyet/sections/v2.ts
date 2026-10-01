@@ -106,7 +106,7 @@ const MERGE_LEAD = 0.25;
 const CAR_FROM = -0.95;
 const CAR_STOP = -0.17;
 /** routes: the camera dives into the car this long before the cut to the hand */
-const DIVE = 0.38;
+const DIVE = 0.26;
 /** tiles: each tile's slam lasts this long and ends on its word ("predict", "steer") */
 const TILE_FALL = 0.16;
 /** river: the stick leaves the beaver's arms this long before "dam" */
@@ -435,7 +435,7 @@ function poseTown(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   let p = chaseP, q = chaseQ, fov = P ? 52 : 35, focus = chaseP.distanceTo(car.clone().add(V(0.12, 0.08, 0))), ap = 0.004;
   if (t >= T.cut.routes) {
     // steer: crane to the map from above, then dive back into the car
-    const topP = P ? L(0.55, 5.2, -0.32) : L(0.32, 3.55, -0.26), topQ = P ? L(0.55, 0, -0.62) : L(0.32, 0, -0.56);
+    const topP = P ? L(0.85, 5.4, -0.42) : L(0.32, 3.55, -0.26), topQ = P ? L(0.85, 0, -0.72) : L(0.32, 0, -0.56);
     const u = easeInOutCubic(seg(t, T.cut.routes, T.cut.routes + 0.62));
     p = chaseP.clone().lerp(topP, u);
     q = chaseQ.clone().lerp(topQ, u);

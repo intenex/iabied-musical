@@ -386,7 +386,7 @@ export function buildRiver(): River {
   damG.add(dam);
   // abutments: stacked paper-model terrain (contour layers) at each end of the arch
   const hillCap = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.86, 0.8, 0.68), roughness: 0.9 });
-  const hillSide = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.55, 0.43, 0.3), roughness: 0.9 });
+  const hillSide = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.36, 0.27, 0.18), roughness: 0.9 });
   const hill = (cx: number, cz: number, R: number, layers: number, lh: number, seed: number) => {
     const g = new THREE.Group();
     for (let i = 0; i < layers; i++) {
@@ -432,6 +432,20 @@ export function buildRiver(): River {
   resSide.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvY = position.y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vY;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= mix(0.35, 1.6, vY);');
+  };
+  // the reservoir's surface: engraved ripple lines (a diagram of water, not a blue box)
+  resMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vRW;')
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        { float f = (vRW.z + 0.035 * sin(vRW.x * 9.0) + 0.02 * sin(vRW.x * 23.0 + vRW.z * 7.0)) * 26.0;
+          float aa = fwidth(f) * 1.2; float d = abs(fract(f) - 0.5);
+          float ln = (1.0 - smoothstep(0.06 - aa, 0.06 + aa, d)) * step(0.5, fract(vRW.x * 3.0 + floor(f) * 0.37) + 0.35);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.85, 1.0), ln * 0.55); }`,
+      );
   };
   const reservoir = new THREE.Mesh(resGeo, [resMat, resSide]);
   works.add(reservoir);
