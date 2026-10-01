@@ -70,8 +70,14 @@ export const SONGS: Song[] = [
     claim: 'You can predict an endpoint without predicting the path. This is one.',
     logline: "Ice cubes melt, lottery tickets lose, and some calls about the future are easy.",
     hook: "I can't tell you when, but I can tell you all: if anyone builds it, everyone dies.",
-    genre: 'Cinematic dark-pop anthem', engines: ['POSTER', 'GLOW'], minutes: 3.2,
-    claims: ['C0'], dependsOn: [],
+    genre: 'Cinematic dark-pop anthem', engines: ['POSTER', 'GLOW'], minutes: 3.8,
+    claims: ['C0'], dependsOn: [], video: 'easy-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/easy-call/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/easy-call/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/easy-call-720p.mp4', portrait: '/films/easy-call-720x1280.mp4' },
+      score: 'easy-3d',
+    },
     exits: [
       { label: 'Nobody can predict the future.', to: 'easy-call' },
       { label: 'Sounds like fearmongering.', to: 'i-dont-want-to-be-alarmist' },
