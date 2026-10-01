@@ -51,10 +51,10 @@ export const FLAVOURS: Flavour[] = ['strawberry', 'mint', 'vanilla', 'chocolate'
 const FID: Record<Flavour, number> = { strawberry: 0, mint: 1, vanilla: 2, chocolate: 3, ai: 4 };
 /** base albedo (sRGB) per flavour */
 export const FLAVOUR_COLOR: Record<Flavour, string> = {
-  strawberry: '#F7A3C3',
-  mint: '#B4EED6',
-  vanilla: '#F7E9C6',
-  chocolate: '#6A3E28',
+  strawberry: '#F493B6',
+  mint: '#A2E9CB',
+  vanilla: '#F4E1B4',
+  chocolate: '#5E3221',
   ai: '#1A2C5E',
 };
 /** the colour light picks up inside the cream (the subsurface tint) */
@@ -118,9 +118,9 @@ export function initAreaLights() {
 
 // ---------------------------------------------------------------- scoop geometry
 /** where the lip (the torn ring the scoop leaves) sits, as a unit-sphere y */
-const LIP_Y = -0.4;
+const LIP_Y = -0.48;
 /** the seat: the scoop's flattened bottom, unit-sphere y */
-const SEAT_Y = -0.74;
+const SEAT_Y = -0.8;
 const SQUASH_Y = 0.93;
 
 const geoCache = new Map<number, THREE.BufferGeometry>();
@@ -162,12 +162,12 @@ function scoopGeometry(seed: number) {
     const lipBand = Math.exp(-ly * ly);
     const jag = fbm(Math.cos(th) * 3.1 + s, Math.sin(th) * 3.1, y * 6, 3);
     const teeth = Math.pow(Math.abs(Math.sin(th * 9 + jag * 6)), 0.6);
-    r += lipBand * (0.06 + 0.035 * jag + 0.03 * teeth * (0.5 + jag));
+    r += lipBand * (0.038 + 0.026 * jag + 0.022 * teeth * (0.5 + jag));
     // torn shreds under the lip
     const under = Math.exp(-(((y - LIP_Y + 0.12) / 0.07) ** 2));
     r += under * 0.03 * (fbm(Math.cos(th) * 9 + s, Math.sin(th) * 9, y * 14, 2) - 0.45);
     // below the lip the ball tucks into the cone
-    r *= 1 - 0.28 * seg(y, LIP_Y - 0.08, SEAT_Y);
+    r *= 1 - 0.2 * seg(y, LIP_Y - 0.08, SEAT_Y);
     // fine cream grain
     r += 0.006 * (fbm(x * 9 + s, y * 9, z * 9, 2) - 0.5);
     let px = x * r, py = y * r * SQUASH_Y, pz = z * r;
@@ -211,9 +211,9 @@ const SCOOP_PARS = /* glsl */ `
   }
   // the cream's height field (micro relief) and its inclusions, in object space
   float creamH(vec3 p){
-    float h = vnoise(p*34.0)*0.6 + vnoise(p*90.0)*0.4;
-    // tiny air pits
-    h -= smoothstep(0.82, 0.95, vnoise(p*60.0 + 3.0)) * 0.9;
+    float h = vnoise(p*14.0)*0.55 + vnoise(p*38.0)*0.3 + vnoise(p*90.0)*0.15;
+    // a few tiny air pits
+    h -= smoothstep(0.9, 0.97, vnoise(p*42.0 + 3.0)) * 0.8;
     return h;
   }
 `;
@@ -222,14 +222,14 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
   const ai = flavour === 'ai';
   const m = new THREE.MeshPhysicalMaterial({
     color: FLAVOUR_COLOR[flavour],
-    roughness: flavour === 'chocolate' ? 0.34 : 0.42,
+    roughness: flavour === 'chocolate' ? 0.28 : 0.34,
     metalness: 0,
-    clearcoat: ai ? 0.9 : 0.55,
-    clearcoatRoughness: 0.22,
+    clearcoat: ai ? 0.9 : 0.7,
+    clearcoatRoughness: 0.12,
     sheen: 0.35,
     sheenRoughness: 0.5,
     sheenColor: new THREE.Color(FLAVOUR_COLOR[flavour]).lerp(new THREE.Color('#ffffff'), 0.5),
-    envMapIntensity: 0.55,
+    envMapIntensity: 0.32,
   });
   if (env) m.envMap = env;
   const u = {
@@ -239,7 +239,7 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
     uGlow: { value: 0 },
     uSeed: { value: seed },
     uSSS: { value: new THREE.Color(SSS_COLOR[flavour]) },
-    uSSSAmt: { value: ai ? 1.0 : 0.55 },
+    uSSSAmt: { value: ai ? 1.0 : 0.38 },
     uRimDir: { value: new THREE.Vector3(0.3, 0.5, -1).normalize() },
   };
   m.userData.u = u;
@@ -267,8 +267,8 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
           incl = fruit;
         } else if (uFlavour < 1.5) {
           // mint chip: shards of dark chocolate, flat and angular
-          vec2 c = cell3(P*vec3(4.2, 6.0, 4.2));
-          float chip = smoothstep(0.26, 0.2, c.x + 0.08*vnoise(P*30.0)) * step(0.55, c.y);
+          vec2 c = cell3(P*vec3(2.6, 4.2, 2.6));
+          float chip = smoothstep(0.3, 0.22, c.x + 0.1*vnoise(P*24.0)) * step(0.42, c.y);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.07, 0.05), chip);
           incl = chip;
         } else if (uFlavour < 2.5) {
@@ -300,7 +300,7 @@ function scoopMaterial(flavour: Flavour, seed: number, env?: THREE.Texture) {
           vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
           float det = dot(dpx, r1);
           vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
-          normal = normalize(abs(det) * normal - 0.0045 * grad);
+          normal = normalize(abs(det) * normal - 0.0016 * grad);
         }`,
       )
       .replace(
@@ -344,7 +344,9 @@ const DRIP_VERT = /* glsl */ `
     float bead = uR1 * (1.0 + 0.9 * smoothstep(0.05, 0.4, tip));
     r = mix(r, bead, smoothstep(tip - 0.12, tip, sc));
     float wob = sin(sc * 9.0 + uSeed) * 0.015 * uDrop;
-    vec3 c = vec3(wob, -sc * uDrop, 0.0);
+    // it runs down and in: off the lip onto the surface below, then along its slope (+z is outward)
+    float inward = 0.19 * (1.0 - exp(-sc * uDrop * 9.0)) + sc * uDrop * 0.3;
+    vec3 c = vec3(wob, -sc * uDrop, -inward);
     if (s > tip) {
       // round end cap
       float a = clamp((s - tip) / 0.06, 0.0, 1.0) * 1.5708;
@@ -467,11 +469,10 @@ export class Scoop {
       // start on the lip, lean along the cone's slope (inward as it falls)
       mesh.position.set(Math.cos(a) * LIP_R * 0.97, LIP_H, Math.sin(a) * LIP_R * 0.97);
       mesh.rotation.set(0, -a + Math.PI / 2, 0);
-      mesh.rotateX(-0.36);
       const u = mat.userData.u;
       u.uDrop.value = 0.8 + hash(seed + i * 2.7) * 1.1;
-      u.uR0.value = 0.06 + hash(seed + i) * 0.03;
-      u.uR1.value = 0.028 + hash(seed + i * 9.1) * 0.016;
+      u.uR0.value = 0.1 + hash(seed + i) * 0.04;
+      u.uR1.value = 0.05 + hash(seed + i * 9.1) * 0.025;
       this.drips.push({ mesh, mat, delay: hash(seed + i * 3.9) * 0.35, len: 0.55 + hash(seed + i * 1.3) * 0.45 });
       this.inner.add(mesh);
     }
@@ -556,7 +557,7 @@ export class Cone {
         const phi = th * (R / slant);
         const sx = rho * Math.cos(phi);
         const sy = rho * Math.sin(phi);
-        const depth = 0.022 * Math.min(1, v * 6) * pocket(sx, sy);
+        const depth = 0.045 * Math.min(1, v * 6) * pocket(sx, sy);
         const r = Math.max(0.004, rr - depth + 0.004 * (vn3(sx * 6, sy * 6, 1) - 0.5));
         pos.push(Math.cos(th) * r, y, Math.sin(th) * r);
         sheet.push(sx, sy);
@@ -688,7 +689,7 @@ export interface TowerPose {
 }
 
 /** each scoop rests this much lower than a full stack (they nest into each other) */
-const NEST = 0.3;
+const NEST = 0.42;
 
 export class Tower {
   readonly group = new THREE.Group();
@@ -702,7 +703,7 @@ export class Tower {
       this.group.add(this.cone.group);
     }
     this.scoops = o.flavours.map((f, i) => {
-      const s = new Scoop({ flavour: f, seed: seed * 5 + i * 3 + 1, drips: o.drips ?? (i === 0 ? 4 : 2), env: o.env });
+      const s = new Scoop({ flavour: f, seed: seed * 5 + i * 3 + 1, drips: i === 0 ? o.drips ?? 4 : 0, env: o.env });
       this.group.add(s.group);
       return s;
     });
@@ -795,14 +796,20 @@ function tubLabel(label: string, flavour: Flavour, c: CanvasRenderingContext2D, 
   c.fill();
   c.fillStyle = deep;
   c.fillRect(0, y0 + TUB_H - 60, TUB_W, 60);
-  for (let k = 0; k < 2; k++) {
-    const x = (k + 0.25) * (TUB_W / 2);
+  // three copies round the tub, each sized to sit inside the third you can see
+  for (let k = 0; k < 3; k++) {
+    const x = (k + 0.5) * (TUB_W / 3);
+    const maxW = (TUB_W / 3) * 0.72;
     c.fillStyle = IC.ink;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    c.font = '900 150px "Big Shoulders Display"';
-    c.fillText(label.toUpperCase(), x, y0 + TUB_H * 0.62);
-    c.font = '500 40px "Martian Mono"';
+    let fs = 150;
+    c.font = `900 ${fs}px "Big Shoulders Display"`;
+    while (c.measureText(label.toUpperCase()).width > maxW && fs > 40) c.font = `900 ${(fs -= 6)}px "Big Shoulders Display"`;
+    c.fillText(label.toUpperCase(), x, y0 + TUB_H * 0.64);
+    let ss = 34;
+    c.font = `500 ${ss}px "Martian Mono"`;
+    while (c.measureText(SCOOP.tubSub).width > maxW && ss > 12) c.font = `500 ${(ss -= 2)}px "Martian Mono"`;
     c.fillText(SCOOP.tubSub, x, y0 + TUB_H * 0.2);
   }
 }

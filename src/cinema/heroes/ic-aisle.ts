@@ -44,6 +44,8 @@ import { FLAVOUR_COLOR, initAreaLights, tubAtlas, type Flavour } from './ic-scoo
  *                 glowColor?: ColorRepresentation,  // interior light colour (default cold white)
  *                 tubs?: boolean,             // show the shelves' tubs behind this door (false: put your own content in)
  *                 shelves?: boolean,          // show the shelves + LED lips (false: a bare, lit cabinet for your content)
+ *                 tint?: ColorRepresentation, // colour the cabinet's inside (a coloured display case; side walls close it off)
+ *                 walls?: boolean,            // close the cabinet off with side walls (on with tint; also for bare doors)
  *                 write?: { map: THREE.Texture, reveal: 0..1 } }  // frost writing on the glass (frostWriting())
  *   A.doorZ(i)                                // z of door i's centre
  *   A.doorCenter(side, i)                     // world point at the closed glass centre
@@ -74,6 +76,8 @@ const TUBS_ACROSS = 6;
 /** pint tub size (m) */
 const TUB_R = 0.047;
 const TUB_H = 0.09;
+/** the polished floor's base colour (a dark glossy mauve: the glowing freezers reflect in it) */
+const FLOOR_COLOR = 0x6a5a6e;
 
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const hash = (n: number) => {
@@ -103,6 +107,8 @@ export interface DoorState {
   glowColor?: THREE.ColorRepresentation;
   tubs?: boolean;
   shelves?: boolean;
+  tint?: THREE.ColorRepresentation;
+  walls?: boolean;
   write?: { map: THREE.Texture; reveal: number };
 }
 export interface AisleState {
@@ -117,9 +123,11 @@ export interface AisleState {
 }
 
 // ---------------------------------------------------------------- frost writing
-export function frostWriting(lines: string[], o: { size?: number; font?: string } = {}) {
-  const W = 2048;
-  const H = 2048;
+export function frostWriting(lines: string[], o: { size?: number; font?: string; aspect?: number } = {}) {
+  // the canvas has the pane's proportions (so letters aren't stretched on the tall glass)
+  const aspect = o.aspect ?? (DOOR_W - 2 * FRAME) / (DOOR_H - 2 * FRAME);
+  const W = 1024;
+  const H = Math.round(W / aspect);
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
@@ -127,12 +135,12 @@ export function frostWriting(lines: string[], o: { size?: number; font?: string 
   c.clearRect(0, 0, W, H);
   const fam = o.font ?? 'Big Shoulders Display';
   // fit every line to the pane's width
-  let size = o.size ?? 300;
+  let size = o.size ?? 200;
   const fit = () => {
     c.font = `900 ${size}px "${fam}"`;
     return Math.max(...lines.map((l) => c.measureText(l).width));
   };
-  while (fit() > W * 0.86 && size > 40) size -= 8;
+  while (fit() > W * 0.88 && size > 30) size -= 4;
   const lh = size * 1.02;
   const total = lines.length * lh;
   const words: { text: string; line: number; g0: number; g1: number }[] = [];
@@ -188,8 +196,8 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
     transparent: true,
     opacity: 1,
     depthWrite: false,
-    envMapIntensity: 1.0,
-    clearcoat: 1,
+    envMapIntensity: 0.45,
+    clearcoat: 0.6,
     clearcoatRoughness: 0.03,
     side: THREE.DoubleSide,
   });
@@ -248,7 +256,7 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
         '#include <emissivemap_fragment>',
         /* glsl */ `#include <emissivemap_fragment>
         // the fog and frost are lit from inside the freezer (light scattering in the haze)
-        totalEmissiveRadiance += uGlowCol * uGlowAmt * (glassWhite * 0.4 + glassSpeck * 0.6);
+        totalEmissiveRadiance += uGlowCol * uGlowAmt * (glassWhite * 0.25 + glassSpeck * 0.5);
         totalEmissiveRadiance += vec3(1.0) * glassLetters * (0.9 + 0.6 * uGlowAmt);`,
       );
   };
@@ -257,7 +265,12 @@ function glassMaterial(env: THREE.Texture | undefined, seed: number, blank: THRE
 
 // ---------------------------------------------------------------- interior light lookup
 const DOOR_LOOKUP = (n: number) => /* glsl */ `
-  uniform vec4 uDoorL[${n}]; uniform vec4 uDoorR[${n}]; uniform mat4 uAisleInv;
+  uniform vec4 uDoorL[${n}]; uniform vec4 uDoorR[${n}]; uniform vec4 uTintL[${n}]; uniform vec4 uTintR[${n}]; uniform mat4 uAisleInv;
+  vec4 tintAt(vec3 p){
+    float fi = floor((-p.z - ${Z0.toFixed(3)}) / ${DOOR_W.toFixed(3)});
+    int i = int(clamp(fi, 0.0, ${(n - 1).toFixed(1)}));
+    return p.x < 0.0 ? uTintL[i] : uTintR[i];
+  }
   vec4 doorAt(vec3 p){
     float fi = floor((-p.z - ${Z0.toFixed(3)}) / ${DOOR_W.toFixed(3)});
     int i = int(clamp(fi, 0.0, ${(n - 1).toFixed(1)}));
@@ -328,7 +341,7 @@ class FogOut {
           float n = fbm3(vec3(vUv * 3.0 + vSeed * 17.0, uTime * 0.25 + vSeed * 3.0));
           float a = smoothstep(1.0, 0.1, r) * smoothstep(0.25, 0.75, n) * vA;
           if (a < 0.002) discard;
-          gl_FragColor = vec4(uCol * (0.55 + 0.9 * vLit), a * 0.45);
+          gl_FragColor = vec4(uCol * (0.55 + 0.9 * vLit), a * 0.32);
         }`,
       transparent: true,
       depthWrite: false,
@@ -448,7 +461,7 @@ const FLOOR_SHADER = {
       vec3 base = color * (0.94 + tv - speck) * (1.0 - 0.35 * grout);
       // lit by the ceiling strips: brightest under the middle of the aisle
       float lit = 0.35 + 0.65 * exp(-vW.x * vW.x * 0.9);
-      vec3 diff = base * lit * uLight * 0.55;
+      vec3 diff = base * lit * uLight * 0.4;
       // the reflection, softened a little (polish, not a mirror)
       vec4 pu = vUv;
       vec3 r = vec3(0.0);
@@ -461,7 +474,7 @@ const FLOOR_SHADER = {
       }
       r /= wsum;
       vec3 V = normalize(cameraPosition - vW);
-      float fres = 0.12 + 0.6 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0);
+      float fres = 0.3 + 0.55 * pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0);
       vec3 col = diff * (1.0 - fres * 0.5) + r * fres * uRefl * (1.0 - 0.6 * grout);
       gl_FragColor = vec4(col, 1.0);
     }`,
@@ -499,6 +512,9 @@ export class Aisle {
   private doorsL: Door[] = [];
   private doorsR: Door[] = [];
   private uDoorL: THREE.Vector4[] = [];
+  private uTintL: THREE.Vector4[] = [];
+  private uTintR: THREE.Vector4[] = [];
+  private dividers!: THREE.InstancedMesh;
   private uDoorR: THREE.Vector4[] = [];
   private fog: FogOut[] = [];
   private floorR?: Reflector;
@@ -515,6 +531,7 @@ export class Aisle {
   private farWall: THREE.Mesh;
   private aisleInv = new THREE.Matrix4();
   private headers: THREE.MeshStandardMaterial[] = [];
+  private envBase = new Map<THREE.MeshStandardMaterial, number>();
 
   constructor(o: AisleOpts = {}) {
     initAreaLights();
@@ -526,20 +543,22 @@ export class Aisle {
     this.blank.needsUpdate = true;
     for (let i = 0; i < n; i++) {
       this.uDoorL.push(new THREE.Vector4(1, 1, 1, 1));
+      this.uTintL.push(new THREE.Vector4(1, 1, 1, 1));
+      this.uTintR.push(new THREE.Vector4(1, 1, 1, 1));
       this.uDoorR.push(new THREE.Vector4(1, 1, 1, 1));
     }
-    const doorU = { uDoorL: { value: this.uDoorL }, uDoorR: { value: this.uDoorR }, uAisleInv: { value: this.aisleInv } };
+    const doorU = { uDoorL: { value: this.uDoorL }, uDoorR: { value: this.uDoorR }, uTintL: { value: this.uTintL }, uTintR: { value: this.uTintR }, uAisleInv: { value: this.aisleInv } };
 
     // --- materials
     const steel = new THREE.MeshPhysicalMaterial({ color: '#D9DEE5', metalness: 1, roughness: 0.3, anisotropy: 0.7, envMapIntensity: 1.0 });
     const chrome = new THREE.MeshPhysicalMaterial({ color: '#F2F5F8', metalness: 1, roughness: 0.07, envMapIntensity: 1.2 });
-    const panel = new THREE.MeshStandardMaterial({ color: '#E9E6EE', roughness: 0.55, envMapIntensity: 0.4 });
-    const kick = new THREE.MeshPhysicalMaterial({ color: '#B9C0CA', metalness: 0.8, roughness: 0.38, envMapIntensity: 0.8 });
-    const ceilM = new THREE.MeshStandardMaterial({ color: '#CFCBD6', roughness: 0.85, envMapIntensity: 0.2 });
+    const panel = new THREE.MeshStandardMaterial({ color: '#3A2E3F', roughness: 0.5, envMapIntensity: 0.35 });
+    const kick = new THREE.MeshPhysicalMaterial({ color: '#8E8796', metalness: 0.9, roughness: 0.3, envMapIntensity: 0.6 });
+    const ceilM = new THREE.MeshStandardMaterial({ color: '#2A2430', roughness: 0.85, envMapIntensity: 0.15 });
     for (const m of [steel, chrome, panel, kick, ceilM]) if (env) m.envMap = env;
 
     // --- the cabinet interiors (continuous per side): a glowing back panel, shelves with LED lips, tubs
-    const interiorEmissive = (base: string, glow: number, bare = false) => {
+    const interiorEmissive = (base: string, glow: number, bare = false, grad = false) => {
       const m = new THREE.MeshStandardMaterial({ color: base, roughness: 0.5, envMapIntensity: 0.2 });
       if (env) m.envMap = env;
       m.onBeforeCompile = (sh) => {
@@ -549,15 +568,19 @@ export class Aisle {
           .replace('#include <begin_vertex>', '#include <begin_vertex>\n#ifdef USE_INSTANCING\n vAisle = (uAisleInv * modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#else\n vAisle = (uAisleInv * modelMatrix * vec4(transformed, 1.0)).xyz;\n#endif');
         sh.fragmentShader = sh.fragmentShader
           .replace('#include <common>', `#include <common>\nvarying vec3 vAisle; uniform float uGlowK;\n${DOOR_LOOKUP(n)}`)
-          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ vec4 dd = doorAt(vAisle); ${bare ? 'if (dd.a < 0.25) discard;' : ''} totalEmissiveRadiance += dd.rgb * uGlowK * diffuseColor.rgb; }`);
+          .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= tintAt(vAisle).rgb;')
+          .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n{ vec4 dd = doorAt(vAisle); ${bare ? 'if (dd.a < 0.25) discard;' : ''} totalEmissiveRadiance += dd.rgb * uGlowK * diffuseColor.rgb${grad ? ' * (0.45 + 0.75 * smoothstep(0.3, 2.0, vAisle.y))' : ''}; }`);
       };
+      // the closure's source is the same for every variant: key the program by variant (or three shares one)
+      m.customProgramCacheKey = () => `icInterior-${bare ? 1 : 0}-${grad ? 1 : 0}`;
       this.interiorMats.push(m);
       return m;
     };
-    const backM = interiorEmissive('#F4FAFF', 0.55);
-    const capM = interiorEmissive('#DDE3EA', 0.35);
-    const shelfM = interiorEmissive('#DDE3EA', 0.35, true);
-    const ledM = interiorEmissive('#FFFFFF', 4.0, true);
+    const backM = interiorEmissive('#F4FAFF', 0.26, false, true);
+    const capM = interiorEmissive('#DDE3EA', 0.16);
+    capM.side = THREE.DoubleSide;
+    const shelfM = interiorEmissive('#DDE3EA', 0.14, true);
+    const ledM = interiorEmissive('#FFFFFF', 3.0, true);
     for (const side of [-1, 1]) {
       const xw = side * (AISLE_W / 2);
       const xb = side * (AISLE_W / 2 + CAB_D);
@@ -581,6 +604,15 @@ export class Aisle {
         this.group.add(shelf, led);
       }
     }
+    // side walls that close off a tinted cabinet (one pair per door, shown only when tinted)
+    {
+      const dg = new THREE.PlaneGeometry(CAB_D, DOOR_H);
+      this.dividers = new THREE.InstancedMesh(dg, capM, n * 4);
+      this.dividers.frustumCulled = false;
+      const Z = new THREE.Matrix4().makeScale(0, 0, 0);
+      for (let k = 0; k < n * 4; k++) this.dividers.setMatrixAt(k, Z);
+      this.group.add(this.dividers);
+    }
     // tubs: rows of pints on every shelf (one flavour per shelf, like a real freezer)
     const perDoor = SHELVES * TUBS_ACROSS * 2;
     const nT = perDoor * n * 2;
@@ -598,7 +630,7 @@ export class Aisle {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\n vec3 tp = (uAisleInv * modelMatrix * instanceMatrix * vec4(0.0,0.0,0.0,1.0)).xyz; vAisle = tp; if (doorAt(tp).a < 0.75) transformed *= 0.0;')
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', `#include <common>\nvarying vec3 vAisle;\n${DOOR_LOOKUP(n)}`)
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec4 dd = doorAt(vAisle); totalEmissiveRadiance += dd.rgb * 0.42 * diffuseColor.rgb; }');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n{ vec4 dd = doorAt(vAisle); totalEmissiveRadiance += dd.rgb * 0.3 * diffuseColor.rgb; }');
     };
     this.interiorMats.push(tm);
     const tubs = new THREE.InstancedMesh(tg, tm, nT);
@@ -718,7 +750,7 @@ export class Aisle {
       kickP.position.set(sx * (AISLE_W / 2 + 0.02), DOOR_Y / 2, -L / 2);
       const hdrTex = headerTexture(o.header ?? AISLE.header);
       hdrTex.repeat.set(L / 2.4, 1);
-      const hdrM = new THREE.MeshStandardMaterial({ map: hdrTex, emissiveMap: hdrTex, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0.9, roughness: 0.4 });
+      const hdrM = new THREE.MeshStandardMaterial({ map: hdrTex, emissiveMap: hdrTex, emissive: new THREE.Color(1, 1, 1), emissiveIntensity: 0.8, roughness: 0.4 });
       if (env) hdrM.envMap = env;
       const hdr = new THREE.Mesh(new THREE.PlaneGeometry(L, 0.34), hdrM);
       hdr.position.set(sx * (AISLE_W / 2 + 0.035), DOOR_Y + DOOR_H + 0.26, -L / 2);
@@ -792,7 +824,7 @@ export class Aisle {
         vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
         fragmentShader: /* glsl */ `uniform float uL; varying vec2 vUv;
           void main(){ float g = exp(-pow((vUv.y - 0.45) * 2.2, 2.0)) * exp(-pow((vUv.x - 0.5) * 1.6, 2.0));
-            vec3 c = mix(vec3(1.0, 0.86, 0.93), vec3(0.88, 1.0, 0.96), vUv.x) * (1.2 + 2.2 * g);
+            vec3 c = mix(vec3(1.0, 0.72, 0.86), vec3(0.75, 1.0, 0.9), vUv.x) * (0.25 + 1.6 * g);
             gl_FragColor = vec4(c * uL, 1.0); }`,
       }),
     );
@@ -805,14 +837,14 @@ export class Aisle {
     if (o.reflect ?? true) {
       const w = Math.round((o.size?.w ?? 1920) * 0.5);
       const h = Math.round((o.size?.h ?? 1080) * 0.5);
-      this.floorR = new Reflector(flG, { textureWidth: w, textureHeight: h, color: 0xf3ece6, shader: FLOOR_SHADER, multisample: 0 });
+      this.floorR = new Reflector(flG, { textureWidth: w, textureHeight: h, color: FLOOR_COLOR, shader: FLOOR_SHADER, multisample: 0 });
       (this.floorR.material as THREE.ShaderMaterial).uniforms.uTexel.value.set(1 / w, 1 / h);
       this.floorR.rotation.x = -Math.PI / 2;
       this.floorR.position.set(0, 0, -L / 2 + 1);
       this.group.add(this.floorR);
     }
     const plainM = new THREE.ShaderMaterial({ ...FLOOR_SHADER, uniforms: THREE.UniformsUtils.clone(FLOOR_SHADER.uniforms) });
-    plainM.uniforms.color.value = new THREE.Color(0xf3ece6);
+    plainM.uniforms.color.value = new THREE.Color(FLOOR_COLOR);
     plainM.uniforms.tDiffuse.value = this.blank;
     plainM.uniforms.textureMatrix.value = new THREE.Matrix4();
     plainM.uniforms.uRefl.value = 0;
@@ -830,7 +862,7 @@ export class Aisle {
 
     // --- lights: two long tube strips down the ceiling, the night tube, a soft fill
     for (const x of [-0.55, 0.55]) {
-      const r = new THREE.RectAreaLight(IC.freezer, 6, 0.22, 24);
+      const r = new THREE.RectAreaLight(IC.freezer, 3, 0.22, 24);
       r.position.set(x, CEIL_Y - 0.08, -12.5);
       // face straight down (local -z → -y), long side along the aisle
       r.rotation.set(-Math.PI / 2, 0, 0);
@@ -839,7 +871,7 @@ export class Aisle {
     }
     this.nightLight = new THREE.RectAreaLight('#E8F2DA', 0, 0.22, 1.2);
     this.lights.add(this.nightLight);
-    this.fill = new THREE.HemisphereLight('#FFF4FA', '#D8E8F0', 0.35);
+    this.fill = new THREE.HemisphereLight('#FFE6F2', '#3A3040', 0.15);
     this.lights.add(this.fill);
     this.group.add(this.lights);
   }
@@ -877,6 +909,12 @@ export class Aisle {
       this.uDoorL[i].set(dayGlow.r * defG * light, dayGlow.g * defG * light, dayGlow.b * defG * light, 1);
       this.uDoorR[i].set(dayGlow.r * defG * light, dayGlow.g * defG * light, dayGlow.b * defG * light, 1);
     }
+    for (let i = 0; i < this.n; i++) {
+      this.uTintL[i].set(1, 1, 1, 1);
+      this.uTintR[i].set(1, 1, 1, 1);
+    }
+    const Zm = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let k = 0; k < this.n * 4; k++) this.dividers.setMatrixAt(k, Zm);
     for (const d of [...this.doorsL, ...this.doorsR]) {
       this.poseLeaf(d, 0);
       const u = d.gmat.userData.u;
@@ -906,6 +944,23 @@ export class Aisle {
         u.uWriteOn.value = 1;
         u.uWrite.value = ds.write.map;
         u.uReveal.value = ds.write.reveal;
+      }
+      if (ds.tint !== undefined) {
+        const tc = new THREE.Color(ds.tint);
+        (ds.side === 'L' ? this.uTintL : this.uTintR)[d.i].set(tc.r, tc.g, tc.b, 1);
+      }
+      if (ds.tint !== undefined || ds.walls) {
+        // close the cabinet off with side walls at its door's edges
+        const sx = ds.side === 'L' ? -1 : 1;
+        const base = (ds.side === 'L' ? 0 : 2 * this.n) + d.i * 2;
+        for (const [k, dz] of [[0, DOOR_W / 2 - 0.01], [1, -DOOR_W / 2 + 0.01]] as const) {
+          const m = new THREE.Matrix4().compose(
+            new THREE.Vector3(sx * (AISLE_W / 2 + CAB_D / 2), DOOR_Y + DOOR_H / 2, this.doorZ(d.i) + dz),
+            new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), 0),
+            new THREE.Vector3(1, 1, 1),
+          );
+          this.dividers.setMatrixAt(base + k, m);
+        }
       }
       const arr = ds.side === 'L' ? this.uDoorL : this.uDoorR;
       arr[d.i].set(col.r * g, col.g * g, col.b * g, ds.shelves === false ? 0 : ds.tubs === false ? 0.5 : 1);
@@ -939,14 +994,21 @@ export class Aisle {
       this.fixtureGlow.setX(k * 2 + 1, on * light * (k === tube ? 0.15 : 1));
     }
     this.fixtureGlow.needsUpdate = true;
-    for (const r of this.strips) r.intensity = 6 * (1 - night) * light;
+    this.dividers.instanceMatrix.needsUpdate = true;
+    for (const r of this.strips) r.intensity = 3 * (1 - night) * light;
     this.nightLight.intensity = 14 * night * flick * light;
     const tz = this.fixZ[Math.max(0, Math.min(this.fixZ.length - 1, tube))] ?? -2;
     this.nightLight.position.set(-0.55, CEIL_Y - 0.1, tz);
     this.nightLight.rotation.set(-Math.PI / 2, 0, 0);
-    this.fill.intensity = (0.35 * (1 - night) + 0.03 * night) * light;
+    this.fill.intensity = (0.15 * (1 - night) + 0.02 * night) * light;
     (this.farWall.material as THREE.ShaderMaterial).uniforms.uL.value = (1 - 0.92 * night) * light;
-    for (const h of this.headers) h.emissiveIntensity = 0.9 * light * (1 - 0.85 * night) * (s.header ?? 1);
+    // at night the grey-room reflections would make steel and walls read light grey: scale them down
+    if (this.envBase.size === 0) this.group.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (m && (m as THREE.MeshStandardMaterial).isMeshStandardMaterial && !this.envBase.has(m)) this.envBase.set(m, m.envMapIntensity);
+    });
+    for (const [m, k] of this.envBase) m.envMapIntensity = k * (1 - 0.9 * night);
+    for (const h of this.headers) h.emissiveIntensity = 0.8 * light * (1 - 0.85 * night) * (s.header ?? 1);
     // floor
     const reflect = (s.reflect ?? true) && !!this.floorR;
     if (this.floorR) {

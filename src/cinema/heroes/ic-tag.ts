@@ -53,6 +53,8 @@ import { IC } from '../songs/icecream/palette.ts';
 
 export const TAG_W = 1;
 export const TAG_H = 0.46;
+/** the punched hole's centre, down from the tag's top edge (tag units): the card hangs from here */
+export const HOLE_FROM_TOP = 0.032;
 const THICK = 0.008;
 /** canvas pixels across the tag (texture width) */
 const CW = 2048;
@@ -186,7 +188,7 @@ function drawFace(c: CanvasRenderingContext2D, face: TagFace, paper: TagPaper, f
   const L = 96;
   const R = CW - 96;
   // the top band (under the perforation)
-  const bandH = 128;
+  const bandH = 158;
   c.fillStyle = P.band;
   c.fillRect(0, 34, CW, bandH);
   c.fillStyle = ink;
@@ -195,12 +197,12 @@ function drawFace(c: CanvasRenderingContext2D, face: TagFace, paper: TagPaper, f
   if (face.header) {
     fitFont(c, face.header, '700', 'Martian Mono', 50, CW * 0.62);
     (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '4px';
-    c.fillText(face.header, L, 34 + bandH / 2 + 2);
+    c.fillText(face.header, L, 34 + bandH * 0.68);
     (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
   }
   // little star of a shelf-tag logo, right of the band (no brand)
   c.save();
-  c.translate(R - 50, 34 + bandH / 2);
+  c.translate(R - 50, 34 + bandH * 0.6);
   c.beginPath();
   for (let k = 0; k < 10; k++) {
     const a = (k / 10) * Math.PI * 2 - Math.PI / 2;
@@ -286,7 +288,7 @@ function drawFill(c: CanvasRenderingContext2D, face: TagFace, fillRow: number) {
   c.clearRect(0, 0, CW, CH);
   const row = face.rows[fillRow];
   if (!row || !row.value) return { x0: 0, x1: 1 };
-  const bandH = 128;
+  const bandH = 158;
   const top = 34 + bandH + 40;
   const footH = face.foot || face.code ? 190 : 40;
   const rowH = (CH - top - footH) / face.rows.length;
@@ -342,7 +344,7 @@ function tagShape(withHole: boolean) {
   s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
   if (withHole) {
     const hole = new THREE.Path();
-    hole.absarc(0, h / 2 - 0.05, 0.018, 0, Math.PI * 2, false);
+    hole.absarc(0, h / 2 - HOLE_FROM_TOP, 0.018, 0, Math.PI * 2, false);
     s.holes.push(hole);
   }
   return s;
@@ -379,6 +381,8 @@ function faceMaterial(map: THREE.Texture, fillMap: THREE.Texture | null, env?: T
     uTime: { value: 0 },
   };
   m.userData.u = u;
+  // the closure's code depends on fillMap: key the program by it (three caches by source text)
+  m.customProgramCacheKey = () => `icTagFace-${fillMap ? 1 : 0}`;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.fragmentShader = sh.fragmentShader
@@ -499,12 +503,12 @@ export class ShelfTag {
     this.front = new THREE.Mesh(fg, this.frontMat);
     this.front.position.z = THICK / 2 + 0.0004;
     const bg = new THREE.ShapeGeometry(shape, 6);
-    remapUV(bg, true);
+    remapUV(bg);
     const back = new THREE.Mesh(bg, this.backMat);
     back.rotation.y = Math.PI;
     back.position.z = -THICK / 2 - 0.0004;
     // the card hangs below its hole (string) or its top edge (clip)
-    const hangY = this.hang === 'string' ? -(TAG_H / 2 - 0.05) : -TAG_H / 2;
+    const hangY = this.hang === 'string' ? -(TAG_H / 2 - HOLE_FROM_TOP) : -TAG_H / 2;
     for (const m of [edge, this.front, back]) {
       m.position.y += hangY;
       this.card.add(m);
@@ -619,7 +623,7 @@ function drawImprint(c: CanvasRenderingContext2D, W: number, H: number, text: st
     c.ellipse(W / 2, H / 2, W / 2 - pad - 34, H / 2 - pad - 34, 0, 0, Math.PI * 2);
     c.stroke();
   } else {
-    c.lineWidth = 22;
+    c.lineWidth = 30;
     c.beginPath();
     c.roundRect(pad, pad, W - pad * 2, H - pad * 2, 26);
     c.stroke();
@@ -644,7 +648,7 @@ function drawImprint(c: CanvasRenderingContext2D, W: number, H: number, text: st
   // distress: knock holes in the ink (rubber that didn't take), heavier at one corner
   c.save();
   c.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < 2600; i++) {
+  for (let i = 0; i < 900; i++) {
     const x = hash(seed + i * 1.91) * W;
     const y = hash(seed * 2 + i * 3.17) * H;
     const corner = 1 - Math.hypot(x / W - 0.85, y / H - 0.2) * 0.9;
@@ -655,8 +659,8 @@ function drawImprint(c: CanvasRenderingContext2D, W: number, H: number, text: st
     c.fill();
   }
   // a few dry streaks
-  for (let i = 0; i < 9; i++) {
-    c.globalAlpha = 0.5;
+  for (let i = 0; i < 4; i++) {
+    c.globalAlpha = 0.35;
     const y = hash(seed + i * 9.1) * H;
     c.fillRect(0, y, W, 2 + hash(i) * 4);
   }
