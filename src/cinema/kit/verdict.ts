@@ -29,6 +29,8 @@ export interface CallOpts {
   seed?: number;
   /** 0..1 overall opacity */
   alpha?: number;
+  /** the reason line's colour (default: the kind's light ink, for dark sets; pass dark ink on paper) */
+  subInk?: string;
 }
 
 const FLAP = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789?#%/';
@@ -154,7 +156,7 @@ export function verdict(cin: Cinema, x: number, y: number, kind: CallKind, t: nu
       c.font = `500 ${Math.round(12.5 * k)}px "Martian Mono"`;
       c.textBaseline = 'top';
       c.textAlign = o.align === 'right' ? 'right' : o.align === 'center' ? 'center' : 'left';
-      c.fillStyle = st.subInk;
+      c.fillStyle = o.subInk ?? st.subInk;
       const sx = o.align === 'right' ? x0 + W + pad : o.align === 'center' ? x0 + W / 2 : x0 - pad;
       c.fillText(o.sub.slice(0, typed) + (typed < o.sub.length && Math.floor(t * 12) % 2 ? '▌' : ''), sx, y + ch / 2 + pad + 8 * k);
       c.restore();

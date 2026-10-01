@@ -26,6 +26,8 @@ export function callout(
   color = HUD.blue,
   /** label scale (1 = 13 px; use ~1.6 for text that must read on a phone) */
   k = 1,
+  /** the sub-line's colour (default: dim bone, for dark sets; pass dark ink, e.g. '#1E2430', on paper) */
+  valueColor: string = HUD.dim,
 ) {
   if (a <= 0.01) return;
   c.save();
@@ -59,7 +61,7 @@ export function callout(
   c.fillStyle = '#05070b';
   c.fillText(label, bx + pd, ly + 3.5 * k);
   mono(c, Math.round(11 * k), 400);
-  c.fillStyle = HUD.dim;
+  c.fillStyle = valueColor;
   c.fillText(value, bx + pd, ly + 22 * k);
   c.restore();
 }
