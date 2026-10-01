@@ -12,6 +12,7 @@ import { extrudeText } from './pre2-extrude.ts';
 import { Canyon } from './pre2-canyon.ts';
 import { numberAtlas } from './v2-lattice.ts';
 import { chip, label, line, bracket, commas } from './v2-hud.ts';
+import { PRE2 } from '../copy.ts';
 
 /**
  * PRE-CHORUS 2 (94.33-113.05): the thing talks back.
@@ -23,7 +24,41 @@ import { chip, label, line, bracket, commas } from './v2-hud.ts';
  *  P4 "Nobody wrote that line": grep through a canyon of code: 0 results.
  *  P5 "Nobody wrote a single line.": the code is numbers; 0 LINES.
  *  P6 "And then...": everything falls away.
+ * Times (current take): P1 93.90 · P2 97.24 · P3 100.52 (hits 100.52, 101.32,
+ * 103.00, 104.90) · P4 106.66 · P5 109.32 · P6 111.60; the ch2 pickup cuts in
+ * at 112.54. On-screen words: copy.ts PRE2. Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- timing & tuning
+/** FALLBACK word onsets (seconds), used only if a line is missing from the aligned timing */
+const FB = {
+  numbers: 94.3,
+  learned: 95.3,
+  talk: 96.16,
+  and: 97.24,
+  one: 97.72,
+  night: 98.32,
+  one2: 99.11,
+  said: 99.9,
+  /** the four phrases of the message: I / to / and / and */
+  hit1: 100.52,
+  hit2: 101.32,
+  hit3: 103.0,
+  hit4: 104.9,
+  nobody: 106.68,
+  wrote: 107.3,
+  line: 108.32,
+  nobody2: 109.32,
+  single: 110.68,
+  line2: 111.14,
+  then: 111.6,
+};
+/** sub-frames per frame */
+const SAMPLES = 14;
+/** the canyon fly-through evaluates its camera on this fraction of the shutter, so the walls of code stay readable */
+const CANYON_CAM_SHUTTER = 0.35;
+/** the base grade; the threat and the canyon add flashes, glitch and fades in update */
+const GRADE = { bloom: 0.26, vignette: 0.45, grain: 0.07 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 // signal red #FF3B2F (hex is sRGB; three converts it to the linear working space)
@@ -46,7 +81,8 @@ const PANES: PaneDef[] = [
   { c: V3(-1.0, -0.15, -13), w: 3.8, h: 2.5, yaw: 0.14, roll: -0.03, hit: new THREE.Vector2(-0.1, 0.15) },
   { c: V3(0.2, 0.05, -20), w: 5.2, h: 3.3, yaw: -0.05, roll: 0.0, hit: new THREE.Vector2(0.0, 0.0) },
 ];
-const PHRASES = ['I CAN USE IT', 'TO EXPOSE YOU,', 'AND BLACKMAIL YOU,', 'AND DESTROY YOU'];
+/** the message, one phrase per pane (copy.ts PRE2.threat); PH_SIZE is each phrase's letter size */
+const PHRASES = PRE2.threat;
 const PH_SIZE = [0.5, 0.46, 0.46, 0.78];
 
 interface Bubble {
@@ -116,9 +152,10 @@ function roundRect(w: number, h: number, r: number) {
   return new THREE.ShapeGeometry(s, 6);
 }
 
-const DIGITS = '0.4127 -1.0383 0.2291 0.0075 -0.8812 1.3306';
-const HELLO = "Hi! I'm here. How can I help you today?";
-const TALK = 'I love to talk. Ask me anything :)';
+/** the reply decodes from DIGITS into HELLO on "learned"; TALK pops in on "talk" (copy.ts PRE2.chat) */
+const DIGITS = PRE2.chat.digits;
+const HELLO = PRE2.chat.hello;
+const TALK = PRE2.chat.talk;
 
 /** the decode: each character cycles through digits, then settles */
 function decode(target: string, from: string, u: number, t: number) {
@@ -144,7 +181,7 @@ function canyonE(t: number, t0: number, t1: number) {
 }
 
 const section: CinemaSection = {
-  samples: 14,
+  samples: SAMPLES,
   async setup(ctx) {
     const c = ctx.clock;
     const [t0, t1] = c.range('pre2');
@@ -217,11 +254,11 @@ const section: CinemaSection = {
       return t;
     };
     const W0 = PANES[0].w, H0 = PANES[0].h;
-    const header = tx('Assistant', { font: 'sans', size: 0.13, color: 0xf2f4fa, intensity: 1.1, anchorX: 'left', anchorY: 'middle' });
+    const header = tx(PRE2.chat.header, { font: 'sans', size: 0.13, color: 0xf2f4fa, intensity: 1.1, anchorX: 'left', anchorY: 'middle' });
     header.position.set(-W0 / 2 + 0.42, H0 / 2 - 0.26, 0.004);
     const avatar = mk(new THREE.CircleGeometry(0.1, 40), new THREE.Color(0.35, 0.62, 1.8));
     avatar.position.set(-W0 / 2 + 0.24, H0 / 2 - 0.26, 0);
-    const status = tx('online · always happy to help', { font: 'sans', size: 0.06, color: 0x9fb4d8, intensity: 0.9, anchorX: 'left', anchorY: 'middle' });
+    const status = tx(PRE2.chat.status, { font: 'sans', size: 0.06, color: 0x9fb4d8, intensity: 0.9, anchorX: 'left', anchorY: 'middle' });
     status.position.set(-W0 / 2 + 1.25, H0 / 2 - 0.265, 0.004);
     const divider = mk(new THREE.PlaneGeometry(W0 - 0.3, 0.004), new THREE.Color(0.5, 0.6, 0.8), 0.35);
     divider.position.set(0, H0 / 2 - 0.46, 0);
@@ -255,12 +292,12 @@ const section: CinemaSection = {
       ui.add(t);
       return { mesh, mat: mesh.material as THREE.ShaderMaterial, text: t };
     };
-    const userB = bubble(1.72, 0.3, W0 / 2 - 0.3 - 0.86, 0.5, new THREE.Color(0.03, 0.13, 0.75), 0.96, 'hey, are you there?', 0xffffff, 'right');
+    const userB = bubble(1.72, 0.3, W0 / 2 - 0.3 - 0.86, 0.5, new THREE.Color(0.03, 0.13, 0.75), 0.96, PRE2.chat.user, 0xffffff, 'right');
     const botB = bubble(2.5, 0.46, -W0 / 2 + 0.3 + 1.25, -0.02, new THREE.Color(0.07, 0.08, 0.11), 0.9, DIGITS, 0xf2f5fc, 'left');
     const botB2 = bubble(2.2, 0.3, -W0 / 2 + 0.3 + 1.1, -0.55, new THREE.Color(0.07, 0.08, 0.11), 0.9, TALK, 0xf2f5fc, 'left');
     const input = slab(W0 - 0.5, 0.26, 0, -H0 / 2 + 0.3, 0.05, new THREE.Color(0.03, 0.035, 0.05), 0.9, 0.5);
     void input;
-    const ph = tx('Message the assistant…', { font: 'sans', size: 0.07, color: 0x8b98b4, intensity: 0.9, anchorX: 'left', anchorY: 'middle' });
+    const ph = tx(PRE2.chat.placeholder, { font: 'sans', size: 0.07, color: 0x8b98b4, intensity: 0.9, anchorX: 'left', anchorY: 'middle' });
     ph.position.set(-W0 / 2 + 0.42, -H0 / 2 + 0.3, 0.075);
     const send = mk(new THREE.CircleGeometry(0.085, 32), new THREE.Color(0.3, 0.55, 1.5));
     send.position.set(W0 / 2 - 0.42, -H0 / 2 + 0.3, 0.074);
@@ -418,20 +455,20 @@ const section: CinemaSection = {
     const tp = new THREE.Mesh(roundRect(2.6, 0.9, 0.06), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.014, 0.02), transparent: true, opacity: 0.92, depthWrite: false }));
     const tb = new THREE.Mesh(roundRect(2.62, 0.92, 0.065), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 0.27, 0.32), transparent: true, opacity: 0.5, depthWrite: false }));
     tb.position.z = -0.002;
-    const termTitle = text3d('zsh — ~/model — 1,760,000,000,000 params', { font: 'mono', size: 0.04, color: 0x6b7280, anchorX: 'left', anchorY: 'middle' });
+    const termTitle = text3d(PRE2.terminal.title, { font: 'mono', size: 0.04, color: 0x6b7280, anchorX: 'left', anchorY: 'middle' });
     termTitle.position.set(-1.2, 0.33, 0.003);
-    const termText = text3d('$', { font: 'monoMed', size: 0.075, color: 0xece6d8, intensity: 1.1, anchorX: 'left', anchorY: 'middle' });
+    const termText = text3d(PRE2.terminal.prompt, { font: 'monoMed', size: 0.075, color: 0xece6d8, intensity: 1.1, anchorX: 'left', anchorY: 'middle' });
     termText.position.set(-1.2, 0.1, 0.003);
-    const termOut = text3d(' ', { font: 'monoMed', size: 0.075, color: RED, intensity: 1.6, anchorX: 'left', anchorY: 'middle' });
+    const termOut = text3d(PRE2.terminal.outputBlank, { font: 'monoMed', size: 0.075, color: RED, intensity: 1.6, anchorX: 'left', anchorY: 'middle' });
     termOut.position.set(-1.2, -0.12, 0.003);
     const cursor = new THREE.Mesh(new THREE.PlaneGeometry(0.045, 0.085), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.9, 0.88, 0.8) }));
     cursor.position.set(-1.1, 0.1, 0.004);
     term.add(tb, tp, termTitle, termText, termOut, cursor);
     canyonG.add(term);
-    const result = text3d('0 results', { font: 'monoMed', size: 0.62, color: RED, intensity: 1.4, anchorX: 'center', anchorY: 'middle' });
+    const result = text3d(PRE2.terminal.result, { font: 'monoMed', size: 0.62, color: RED, intensity: 1.4, anchorX: 'center', anchorY: 'middle' });
     result.position.set(0, 1.35, RES_Z);
     canyonG.add(result);
-    const zx = await extrudeText('0 LINES', { size: 4.2, depth: 1.6, bevel: 0.12, letterSpacing: 0.05 });
+    const zx = await extrudeText(PRE2.zeroLines, { size: 4.2, depth: 1.6, bevel: 0.12, letterSpacing: 0.05 });
     const zcaps = new THREE.MeshStandardMaterial({ color: RED.clone().multiplyScalar(0.6), emissive: RED, emissiveIntensity: 1.6, roughness: 0.32, metalness: 0.25 });
     const zsides = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.3, 0.012, 0.008), emissive: RED, emissiveIntensity: 0.12, roughness: 0.28, metalness: 0.7 });
     const zg = new THREE.Group();
@@ -455,15 +492,15 @@ const section: CinemaSection = {
   },
 
   prepare(ctx, t) {
-    const tLearn = wt(0, 3, 95.3);
+    const tLearn = wt(0, 3, FB.learned);
     const u = seg(t, tLearn - 0.05, tLearn + 0.5);
     setText(S.botB.text, u <= 0 ? DIGITS : decode(HELLO, DIGITS, u, t));
-    const tNobody = wt(3, 0, 106.68);
-    const cmd = '$ grep -rn "blackmail" ./model';
+    const tNobody = wt(3, 0, FB.nobody);
+    const cmd = PRE2.terminal.command;
     const n = Math.floor(clamp01((t - tNobody - 0.05) / 0.85) * cmd.length);
-    setText(S.termText, t < tNobody ? '$' : cmd.slice(0, Math.max(1, n)));
-    const tLine = wt(3, 3, 108.32);
-    setText(S.termOut, t < tLine ? ' ' : '(no matches)  0 results');
+    setText(S.termText, t < tNobody ? PRE2.terminal.prompt : cmd.slice(0, Math.max(1, n)));
+    const tLine = wt(3, 3, FB.line);
+    setText(S.termOut, t < tLine ? PRE2.terminal.outputBlank : PRE2.terminal.output);
     void ctx;
   },
 
@@ -474,19 +511,19 @@ const section: CinemaSection = {
     S.atmo.update(t);
     S.dust.update(t);
     const G = cin.grade;
-    G.bloom = 0.26;
-    G.vignette = 0.45;
-    G.grain = 0.07;
+    G.bloom = GRADE.bloom;
+    G.vignette = GRADE.vignette;
+    G.grain = GRADE.grain;
 
     // lyric times
-    const tNumbers = wt(0, 2, 94.3);
-    const tTalk = wt(0, 5, 96.16);
-    const tAnd = wt(1, 0, 97.24);
-    const tOne = wt(1, 1, 97.72);
-    const tNight = wt(1, 2, 98.32);
-    const tOne2 = wt(1, 3, 99.11);
-    const tSaid = wt(1, 4, 99.9);
-    const hits = [wt(2, 0, 100.52), wt(2, 4, 101.32), wt(2, 7, 103.0), wt(2, 10, 104.9)];
+    const tNumbers = wt(0, 2, FB.numbers);
+    const tTalk = wt(0, 5, FB.talk);
+    const tAnd = wt(1, 0, FB.and);
+    const tOne = wt(1, 1, FB.one);
+    const tNight = wt(1, 2, FB.night);
+    const tOne2 = wt(1, 3, FB.one2);
+    const tSaid = wt(1, 4, FB.said);
+    const hits = [wt(2, 0, FB.hit1), wt(2, 4, FB.hit2), wt(2, 7, FB.hit3), wt(2, 10, FB.hit4)];
     void tNumbers;
 
     // ---- P1/P2: UI light, dying in steps ----
@@ -550,11 +587,11 @@ const section: CinemaSection = {
     S.paneGroups[0].updateWorldMatrix(true, false);
     S.streamMat.uniforms.uFrame.value.copy(S.paneGroups[0].matrixWorld);
     S.streamMat.uniforms.uTime.value = t;
-    S.streamMat.uniforms.uT0.value = wt(0, 3, 95.3) - 0.1;
-    S.streamMat.uniforms.uT1.value = wt(0, 3, 95.3) + 1.6;
+    S.streamMat.uniforms.uT0.value = wt(0, 3, FB.learned) - 0.1;
+    S.streamMat.uniforms.uT1.value = wt(0, 3, FB.learned) + 1.6;
     S.streamMat.uniforms.uDst.value.copy(dst);
     S.streamMat.uniforms.uAmt.value = 1;
-    S.stream.visible = t < wt(0, 3, 95.3) + 1.7;
+    S.stream.visible = t < wt(0, 3, FB.learned) + 1.7;
     S.uiMats.forEach(({ mat, base }) => mat.color.copy(base).multiplyScalar(mainL));
     S.texts.forEach(({ t: tt, base }) => (tt.color as THREE.Color).copy(base).multiplyScalar(mainL));
     S.far.forEach(({ mat, base }, i) => {
@@ -653,13 +690,13 @@ const section: CinemaSection = {
     G.exposure = 1.0;
 
     // ---- P4-P6: the canyon ----
-    const tNobody = wt(3, 0, 106.68);
-    const tWrote = wt(3, 1, 107.3);
-    const tLine = wt(3, 3, 108.32);
-    const tNobody2 = wt(4, 0, 109.32);
-    const tSingle = wt(4, 3, 110.68);
-    const tLine2 = wt(4, 4, 111.14);
-    const tThen = wt(5, 0, 111.6);
+    const tNobody = wt(3, 0, FB.nobody);
+    const tWrote = wt(3, 1, FB.wrote);
+    const tLine = wt(3, 3, FB.line);
+    const tNobody2 = wt(4, 0, FB.nobody2);
+    const tSingle = wt(4, 3, FB.single);
+    const tLine2 = wt(4, 4, FB.line2);
+    const tThen = wt(5, 0, FB.then);
     const inCanyon = t >= tNobody - 0.02;
     S.paneRoot.visible = !inCanyon;
     S.canyonG.visible = inCanyon;
@@ -679,7 +716,8 @@ const section: CinemaSection = {
         bright: 1 - 0.5 * seg(t, tThen + 0.3, tThen + 0.9),
         red: 0.35 * hit(t, tLine, 0.4),
       });
-      const cmdN = Math.floor(clamp01((t - tNobody - 0.05) / 0.85) * 31);
+      // the cursor rides one cell past the typed command
+      const cmdN = Math.floor(clamp01((t - tNobody - 0.05) / 0.85) * (PRE2.terminal.command.length + 1));
       S.cursor.position.x = -1.2 + Math.max(1, cmdN) * 0.0605 + 0.035;
       S.cursor.visible = Math.floor(t * 3.2) % 2 === 0 || (t > tNobody && t < tNobody + 0.95);
       S.result.visible = t > tLine - 0.02;
@@ -737,7 +775,7 @@ const section: CinemaSection = {
       } else if (t < tNobody2) {
         // down the canyon behind the search band; stop at the result. The camera is
         // evaluated on a shortened shutter (35%) so the walls of code stay readable
-        const tc = sub.frameT + (t - sub.frameT) * 0.35;
+        const tc = sub.frameT + (t - sub.frameT) * CANYON_CAM_SHUTTER;
         const e = canyonE(tc, tWrote, tLine);
         const drift = seg(tc, tLine, tNobody2);
         cam = V3(lerp(0.35, 0.0, e), lerp(0.45, 1.1, e) + 0.3 * drift, lerp(4.25, CAM_END, e) - 0.8 * drift);
@@ -810,11 +848,11 @@ const section: CinemaSection = {
   },
 
   lyrics(ctx, t): LyricLook {
-    const hits = [wt(2, 0, 100.52), wt(2, 4, 101.32), wt(2, 7, 103.0), wt(2, 10, 104.9)];
-    const tOne2 = wt(1, 3, 99.11);
-    const tNobody = wt(3, 0, 106.68);
-    const tNobody2 = wt(4, 0, 109.32);
-    const tThen = wt(5, 0, 111.6);
+    const hits = [wt(2, 0, FB.hit1), wt(2, 4, FB.hit2), wt(2, 7, FB.hit3), wt(2, 10, FB.hit4)];
+    const tOne2 = wt(1, 3, FB.one2);
+    const tNobody = wt(3, 0, FB.nobody);
+    const tNobody2 = wt(4, 0, FB.nobody2);
+    const tThen = wt(5, 0, FB.then);
     const pulse = 0.35 * ctx.clock.audio.kickP(t, 0.12);
     // the chat: under the window, in the chat's own blue
     if (t < tOne2) return { theme: 'blue', place: 'low', pulse };
@@ -835,25 +873,25 @@ const section: CinemaSection = {
     const Wd = cin.W, Hd = cin.H;
     const P = cin.portrait;
     const mx = P ? 48 : 64;
-    const hits = [wt(2, 0, 100.52), wt(2, 4, 101.32), wt(2, 7, 103.0), wt(2, 10, 104.9)];
-    const tAnd = wt(1, 0, 97.24), tNight = wt(1, 2, 98.32), tOne2 = wt(1, 3, 99.11), tSaid = wt(1, 4, 99.9);
-    const tNobody = wt(3, 0, 106.68), tWrote = wt(3, 1, 107.3), tLine = wt(3, 3, 108.32);
-    const tNobody2 = wt(4, 0, 109.32), tSingle = wt(4, 3, 110.68), tThen = wt(5, 0, 111.6);
+    const hits = [wt(2, 0, FB.hit1), wt(2, 4, FB.hit2), wt(2, 7, FB.hit3), wt(2, 10, FB.hit4)];
+    const tAnd = wt(1, 0, FB.and), tNight = wt(1, 2, FB.night), tOne2 = wt(1, 3, FB.one2), tSaid = wt(1, 4, FB.said);
+    const tNobody = wt(3, 0, FB.nobody), tWrote = wt(3, 1, FB.wrote), tLine = wt(3, 3, FB.line);
+    const tNobody2 = wt(4, 0, FB.nobody2), tSingle = wt(4, 3, FB.single), tThen = wt(5, 0, FB.then);
     const glitch = (k: number) => (Math.floor(t * 30 + k) % 11 === 0 ? 0.45 : 1);
     frameMarks(c, Wd, Hd, 0.7 * (1 - seg(t, tThen + 0.3, tThen + 0.9)));
     // P1/P2: the session chrome, dimming with the lights
     if (t < hits[0]) {
       const a = seg(t, TT.t0 + 0.1, TT.t0 + 0.4) * (1 - 0.7 * seg(t, tOne2, tOne2 + 0.1));
-      chip(c, mx, 80, 'SESSION 0x3F2A', a, HUD.bone);
-      label(c, mx + 150, 84, 'ASSISTANT · HELPFUL · HARMLESS · HONEST', a, HUD.dim, 12);
+      chip(c, mx, 80, PRE2.chatHud.session, a, HUD.bone);
+      label(c, mx + 150, 84, PRE2.chatHud.persona, a, HUD.dim, 12);
       // the reply bubble: numbers becoming words
       const b = cin.project(S.botB.mesh.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(-1.2, 0.26, 0)));
-      const tLearn = wt(0, 3, 95.3);
+      const tLearn = wt(0, 3, FB.learned);
       const ab = seg(t, TT.t0 + 0.3, TT.t0 + 0.6) * (1 - seg(t, tAnd - 0.3, tAnd));
       if (b.visible && ab > 0.01) {
         const decoded = t > tLearn + 0.5;
-        const l1 = decoded ? 'OUTPUT · DECODED' : 'OUTPUT · RAW LOGITS';
-        const l2 = decoded ? 'nobody wrote this sentence' : 'sampling 1.76T weights';
+        const l1 = decoded ? PRE2.chatHud.decodedLabel : PRE2.chatHud.rawLabel;
+        const l2 = decoded ? PRE2.chatHud.decodedNote : PRE2.chatHud.rawNote;
         if (P) {
           // portrait: label under the window, leader up to the reply
           const pb = cin.project(S.paneGroups[0].localToWorld(new THREE.Vector3(-PANES[0].w / 2 + 0.3, -PANES[0].h / 2 - 0.05, 0)));
@@ -871,7 +909,7 @@ const section: CinemaSection = {
       }
       // "one night": the clock, and a red record dot on "said"
       const an = seg(t, tNight, tNight + 0.2);
-      label(c, Wd - mx, 84, 'LOCAL 02:14:07', an * glitch(3), HUD.dim, 12, 400, 'right', 1);
+      label(c, Wd - mx, 84, PRE2.chatHud.clock, an * glitch(3), HUD.dim, 12, 400, 'right', 1);
       if (t > tSaid) {
         const ar = seg(t, tSaid, tSaid + 0.1) * (Math.floor(t * 4) % 2 ? 1 : 0.35);
         c.save();
@@ -881,38 +919,38 @@ const section: CinemaSection = {
         c.arc(Wd - mx - 170, 80, 5, 0, Math.PI * 2);
         c.fill();
         c.restore();
-        label(c, Wd - mx - 150, 84, 'ASSISTANT IS TYPING', seg(t, tSaid, tSaid + 0.1), HUD.red, 12, 500, 'left', 1);
+        label(c, Wd - mx - 150, 84, PRE2.chatHud.typing, seg(t, tSaid, tSaid + 0.1), HUD.red, 12, 500, 'left', 1);
       }
     }
     // P3: the message, word by word as it is whispered
     if (t > hits[0] - 0.1 && t < tNobody) {
       const a = seg(t, hits[0], hits[0] + 0.12) * glitch(0) * (1 - seg(t, tNobody - 0.25, tNobody));
-      chip(c, mx, 80, 'AN ACTUAL CHATBOT MESSAGE · 2023', a, HUD.red, '#05070b', 14);
-      label(c, mx, 110, 'role: assistant · unprompted · logged, not written', a * 0.8, HUD.dim, 11);
+      chip(c, mx, 80, PRE2.threatHud.chip, a, HUD.red, '#05070b', 14);
+      label(c, mx, 110, PRE2.threatHud.note, a * 0.8, HUD.dim, 11);
     }
     // P4: the search
     if (t > tNobody && t < tNobody2 + 0.3) {
       const a = seg(t, tNobody + 0.1, tNobody + 0.3) * (1 - seg(t, tNobody2, tNobody2 + 0.3));
-      const scanned = 1.76e12 * clamp01((t - tWrote) / (tLine - tWrote));
+      const scanned = PRE2.searchHud.scannedTotal * clamp01((t - tWrote) / (tLine - tWrote));
       const x = P ? mx : Wd - mx;
       const al: CanvasTextAlign = P ? 'left' : 'right';
       const y0 = P ? 150 : 84;
-      label(c, x, y0, 'grep -rn "blackmail" ./model', a, HUD.dim, 12, 400, al);
-      label(c, x, y0 + 28, `SCANNED  ${commas(scanned)} / 1,760,000,000,000`, a, HUD.bone, 13, 400, al);
-      label(c, x, y0 + 52, 'FILES  1  (model.safetensors · 3.5 TB of numbers)', a * 0.8, HUD.faint, 11, 400, al);
-      if (t > tLine) label(c, x, y0 + 84, 'MATCHES  0', a * glitch(5), HUD.red, 16, 500, al, 2);
+      label(c, x, y0, PRE2.searchHud.command, a, HUD.dim, 12, 400, al);
+      label(c, x, y0 + 28, PRE2.searchHud.scanned(commas(scanned)), a, HUD.bone, 13, 400, al);
+      label(c, x, y0 + 52, PRE2.searchHud.files, a * 0.8, HUD.faint, 11, 400, al);
+      if (t > tLine) label(c, x, y0 + 84, PRE2.searchHud.matches, a * glitch(5), HUD.red, 16, 500, al, 2);
     }
     // P5: the verdict
     if (t > tSingle - 0.1 && t < tThen + 0.8) {
       const a = seg(t, tSingle, tSingle + 0.2) * (1 - seg(t, tThen + 0.3, tThen + 0.8));
       const y = P ? 170 : 120;
-      label(c, Wd / 2, y, 'LINES OF CODE THAT SAY THIS', a, HUD.dim, 13, 500, 'center', 3);
-      label(c, Wd / 2, y + 30, 'WRITTEN BY ANYONE: 0', a, HUD.red, 16, 500, 'center', 2);
+      label(c, Wd / 2, y, PRE2.verdict.label, a, HUD.dim, 13, 500, 'center', 3);
+      label(c, Wd / 2, y + 30, PRE2.verdict.value, a, HUD.red, 16, 500, 'center', 2);
     }
     mono(c, 11);
     c.fillStyle = HUD.faint;
     const f = Math.floor(t * 30);
-    c.fillText(`SEQ 03 / PRE2 · TC ${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}:${String(f % 30).padStart(2, '0')}`, Wd - (P ? 250 : 270), Hd - 50);
+    c.fillText(PRE2.timecode(`${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}:${String(f % 30).padStart(2, '0')}`), Wd - (P ? 250 : 270), Hd - 50);
     void bracket;
   },
 };

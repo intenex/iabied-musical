@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { loadFont } from './v2-atlas.ts';
+import { PRE2 } from '../copy.ts';
 
 /**
  * THE CANYON OF CODE: two walls of slabs, each face printed with monospace
@@ -9,49 +10,8 @@ import { loadFont } from './v2-atlas.ts';
  * posed in the vertex shader (the walls can also fall away).
  */
 
-const CODE = `def forward(self, tokens):
-    h = self.embed(tokens)
-    for block in self.blocks:
-        h = h + block.attn(self.norm1(h))
-        h = h + block.mlp(self.norm2(h))
-    return self.unembed(self.norm_f(h))
-
-class Attention(Module):
-    def __init__(self, d_model, n_heads):
-        self.qkv = Linear(d_model, 3 * d_model)
-        self.out = Linear(d_model, d_model)
-
-    def forward(self, x):
-        q, k, v = self.qkv(x).chunk(3, dim=-1)
-        att = (q @ k.transpose(-2, -1)) / sqrt(d_head)
-        att = att.masked_fill(self.mask, -inf)
-        return self.out(softmax(att) @ v)
-
-class MLP(Module):
-    def forward(self, x):
-        return self.down(gelu(self.up(x)))
-
-for step, batch in enumerate(loader):
-    logits = model(batch.inputs)
-    loss = cross_entropy(logits, batch.targets)
-    loss.backward()
-    optimizer.step()
-    optimizer.zero_grad()
-    if step % 1000 == 0:
-        log(step, loss.item())
-
-# that's it. that's the whole recipe.
-# everything else is 1,760,000,000,000 numbers
-# nobody wrote.
-def sample(model, prompt, temperature=0.7):
-    ids = tokenize(prompt)
-    while True:
-        p = softmax(model(ids)[-1] / temperature)
-        nxt = multinomial(p)
-        ids.append(nxt)
-        if nxt == EOS: break
-    return detokenize(ids)
-`;
+/** the source printed on the canyon walls (copy.ts PRE2.canyonCode) */
+const CODE = PRE2.canyonCode;
 
 function numbersText(lines: number, cols: number) {
   let out = '';
