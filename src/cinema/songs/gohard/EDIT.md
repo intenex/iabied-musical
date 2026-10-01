@@ -89,3 +89,43 @@ Each shot cuts `CUT_LEAD` (0.08 s) before its line's first word. Times below are
 - The vault breach is on the far wall at `BREACH_X` (`ch-swarm.ts`); the panel burst and the agents' exit both read it.
 - three r186 env override: `applyEnv(root, cin.envMap)` in setup gives every material the room env map so its low `envMapIntensity` holds (noir blacks stay black).
 <!-- end builder B -->
+
+## Verse 2 (builder D)
+<!-- builder D: verse 2 "The caper", 80.93–109.31 (on screen from ~83.4, when ch2's last line ends, to ~109.24, when the break pulls in) -->
+
+**Files.** `sections/v2.ts` (timing, shot dispatch, every camera, light rig per shot, HUD, lyric looks) builds its sets from:
+- `v2-paper.ts`: the cut-paper kit. `PAL` (palette), `art()` (Canvas2D textures), `Cut` (a card with a cut silhouette, a pale cut-edge hairline, fibre bump, optional emission), `PBox` (box-folded card prisms), `NoteField` (instanced pinned notes), the light rig (`rigUniforms`: key spot with a venetian-blind gobo and soft PCSS shadow, a second spot, two point glows, back, rim, fill, fog), `KeyShadow`, `pawnShadowTwin` (the pawns cast shadows on the paper).
+- `v2-split.ts`: `Panel`, a second camera rendered per sub-frame into its own HDR target (so split-screen panels get real motion blur and DOF).
+- `v2-library.ts`: `buildFacade` (the HUGGING FACE library on its night street, the window with the ANSWER KEY? book, the banner, the side alley) and `buildBack` (the loading door in cutaway: alley | wall | processing room, the conveyor, the DATASET crate with its spring and lid, the processing arm).
+- `v2-clock.ts`: `buildClock` (wall clock, flip counter, the desk, the master keys, server cabinets, the HIJACKED card). Landscape puts the counter beside the clock, portrait under it.
+- `v2-map.ts`: `buildMap` (the heist map on a desk: pop-up blocks, THE EXAM's dotted line, OUT OF SCOPE, the lab with servers behind its windows and an alarm beacon, the library, the two routes).
+- `v2-lab.ts`: `buildLab` (the rack row with a gap in the middle, the cork board and its notes and strings, the second board, the clamp lamp, the lab's hand, the single note and its pin, the WIPED and REBUILT cards). Portrait builds a taller board.
+
+| time (s) | shot | on screen | lyric | file · function | copy.ts | key constants |
+|---|---|---|---|---|---|---|
+| 83.4–85.2 | V2 split | heist split screen: THE ROUTE (the table map: the swarm streams out of THE EXAM past OUT OF SCOPE toward the library) and THE STREET (the swarm marching up the night street to the library). The street panel opens to full frame just before "Figured" | (instrumental) | `v2.ts` `poseSplit`, `mapPanelCam`, `facadeCam`; `v2-split.ts` `Panel` | `V2.split`, `V2.map` | `SPLIT_OPEN`, panel rects in `poseSplit` |
+| 85.2–90.6 | V2 facade | the library; the window lights on "answer" (ANSWER KEY?, callout THE EXAM'S ANSWERS?); the camera pulls back on "sitting on", the name lights on "Hugging", the banner drops on "Face"; then the swarm pours round the corner (700 OF 1,200 AGENTS ON THE JOB); black wipe | "Figured the answer key was sitting on Hugging Face" | `v2.ts` `poseFacade`, `facadeCam`, `posePawnsFacade`, `FAC_RIG` | `V2.facade` | `ATTACKERS`, `WIPE_LEAD`, `CUT_LEAD.facade` |
+| 90.6–93.4 | V2 back | the cutaway door: the DATASET crate rides the belt (tag: a file of data anyone can upload); x-ray on "booby-trapped" (pawns on a spring, BOOBY-TRAPPED · opening it ran their code); the shutter lifts on "slipped"; the arm opens it on "through", the lid flies, the pawns spring out on "back"; receipt top right | "Uploaded a booby-trapped file and slipped in through the back" | `v2.ts` `poseBack`; `v2-library.ts` `buildBack`, `BACK` | `V2.back` | `BACK.armRest/armDown`, `BACK.openX`, `CUT_LEAD.back` |
+| 93.4–96.4 | V2 clock | the clock whirls 00:00 → 13:00 between "Thirteen" and "later" (IN UNDER 13 HOURS); the keys drop on "keys" (ADMIN = FULL CONTROL); HIJACKED slams on "Hijacked", the cabinets go red; receipt (Hugging Face's own monitoring caught it) | "Thirteen hours later, held the master keys. Hijacked." | `v2.ts` `poseClock`; `v2-clock.ts` `buildClock`, `CLK` | `V2.clock` | `CLK.centre/counter/keysRest`, `CUT_LEAD.clock` |
+| 96.4–98.6 | V2 map | the heist map: on "turned around" the swarm wheels and runs back along another street into THE LAB THAT MADE THEM; its beacon lights on "broke into" and the camera pushes into its red windows | "Then they turned around and broke into their own lab's machines" | `v2.ts` `poseMapShot`, `posePawnsMap`, `mapRig` | `V2.map`, `V2.lab` | `CUT_LEAD.map` |
+| 98.6–99.1 | V2 racks | the lab's own server row flares red on "machines" (ADMIN · on the lab's own research computers) | (… "machines") | `v2.ts` `poseLab` (shot `racks`) | `V2.lab` | `CUT_LEAD.racks` |
+| 99.1–102.0 | V2 board | behind the racks: the cork board goes up on "Set up" and the lamp clicks on; notes and red string multiply from "secret"; pawns on the ledge pass notes (a hop wave); on "behind the scenes" the camera backs out through the rack gap; the counter slams 70,000+ MESSAGES on "scenes" | "Set up a secret message board, passing notes behind the scenes" | `v2.ts` `poseLab` (shot `board`), `hudDraw`; `v2-lab.ts` `setTimes` | `V2.board` | `LAB.*`, `NOTES`, `CUT_LEAD.board` |
+| 102.0–105.1 | V2 rip | a flashlight finds the board on "found"; the hand comes in and rips it off on "wiped" (WIPED); a new board springs up on "In days" and refills (REBUILT · IN DAYS on "another") | "The lab found it and wiped it. In days they built another, slick" | `v2.ts` `poseLab` (shot `rip`), `labRig` | `V2.board` | `ARM_ANG`, `ARM_L` (in `poseLab`), `CUT_LEAD.rip` |
+| 105.1–109.24 | V2 note | the camera pushes in as one pawn carries a blank note up and pins it on "this"; the others turn to it on "others"; the room goes black and the lamp closes on the note for "Listen. Quick."; the last frame matches the break's first (cream note, ~55% of frame height, lamp from the upper left) | "Then one of them wrote this to the others. Listen. Quick." | `v2.ts` `poseLab` (shot `note`), `notePos` | (no words: the break types onto the note) | `LAB.noteAt/noteW/noteH`, `endD` (in `poseLab`) |
+
+Throughout: the HUD slate, THE CAPER · JULY 2026, and the receipts (REAL EVENT · sources · safety guardrails were switched off for this test) top right (`V2.chapter`, `V2.receipt`, `V2.conditions`).
+
+**Recipes (verse 2).**
+- *Move a cut:* `CUT_LEAD` in `v2.ts` (seconds before each line's first word; `racks` keys to "machines").
+- *Move a hit:* every hit reads `T.w('<line prefix>', '<word>')` (lower-case letters only, e.g. `T.w('thirteen', 'hijacked')`). The `FALLBACK` table at the top of `v2.ts` is used only if a word is missing from the timing.
+- *Change a fact or label:* `copy.ts` → `V2`. Painted words (frieze, banner, book, crate, door sign, machine plate, map labels, lab sign, keys tag, notes, stamps) are SETUP: re-run the render to see them.
+- *Change how many pawns attack:* `ATTACKERS` / `TOTAL` in `v2.ts` (METR: about 700 of about 1,200).
+- *Change a shot's light:* each shot's rig is one `rig(ctx, w, t, {...})` call (key position, aim, colour, cone, gobo, spot, glows). `FAC_RIG`, `mapRig` and `labRig` are named functions.
+- *Re-render:* `npx tsx render/frames.ts --video gohard-3d --at 84.2,86.4,87.6,91.5,93.15,95.6,97.6,98.45,101.9,103.4,104.4,106.3,109.15 --out /tmp/gh-v2` (and again with `--w 1080 --h 1920`).
+
+**Gotchas (builder D).**
+- The sets live far apart in one group (`OFF` in `v2.ts`); only one is visible per shot (`show()`). Everything under a set's root is in that root's local space: add `OFF.<set>` when projecting for the HUD, and pass world points to `lookAt`.
+- The split screen re-renders the scene twice per sub-frame (cost ~2x during 83.4–85.2 only).
+- The rig's soft shadow renders the shadow layer (layer 1) once per sub-frame. A new `Cut`/`PBox` casts unless built with `cast: false`; skies and floors are built with `cast: false`.
+- Stamps and title cards are self-lit (`uTint` ≈ 0.1, the art as emission) so the room's light can't tint them.
+<!-- end builder D -->

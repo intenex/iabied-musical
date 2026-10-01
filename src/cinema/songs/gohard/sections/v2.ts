@@ -287,7 +287,9 @@ function facadeCam(T: Times, t: number, portrait = false) {
   const face = T.w('figured', 'face');
   // 1) low behind the swarm → 2) the lit window ("answer key") → 3) back and up to take in the name ("Hugging Face") → 4) up and over to the corner
   const u1 = easeInOutCubic(seg(t, f0 - 0.1, key + 0.35));
-  const u2 = easeInOutCubic(seg(t, key + 0.5, face + 0.15));
+  const sitting = T.w('figured', 'sitting');
+  const hug = T.w('figured', 'hugging');
+  const u2 = easeInOutCubic(seg(t, sitting - 0.05, hug + 0.12));
   const turn = easeInOutCubic(seg(t, face + 0.25, face + 2.1));
   let pos = lerpV(at(O, 0.5, 1.9, 20.5), at(O, 2.15, 4.35, 7.6), u1);
   let tgt = lerpV(at(O, 0.3, 3.9, 0), at(O, 2.3, 4.85, 0), u1);
@@ -354,9 +356,10 @@ function poseFacade(ctx: SectionCtx, w: World, T: Times, t: number, camOnly = fa
   const stut = on > 0 && on < 1 ? 0.55 + 0.45 * Math.sin(on * 40) : 1;
   F.book.u.uEmitGain.value = 0.95 * smooth(on) * stut;
   F.bookRoom.u.uEmitGain.value = 1.5 * smooth(on) * stut;
-  // the banner drops on "sitting on"
-  F.banner.u.uWipeY.value = 1 - easeOutExpo(seg(t, sitting - 0.08, sitting + 0.32));
-  F.banner.u.uWave.value = 0.04 * hit(t, sitting + 0.2, 0.5);
+  // the banner drops on "Face" (once the camera has pulled back to take in the whole front)
+  const faceT = T.w('figured', 'face');
+  F.banner.u.uWipeY.value = 1 - easeOutExpo(seg(t, faceT - 0.06, faceT + 0.3));
+  F.banner.u.uWave.value = 0.04 * hit(t, faceT + 0.2, 0.5);
   F.banner.u.uWaveT.value = t;
   // the name lights on "Hugging": a neon stutter
   const n = seg(t, hug - 0.03, hug + 0.22);
@@ -647,8 +650,8 @@ function poseClock(ctx: SectionCtx, w: World, T: Times, t: number) {
   const cx = cin.portrait ? 0 : 0.55;
   let pos = lerpV(at(O, cx + 0.3, 4.1, 10.6), at(O, cx + 0.1, 4.25, 9.0), push);
   let tgt = lerpV(at(O, cx, 4.2, -0.8), at(O, cx, 4.3, -0.8), push);
-  pos = lerpV(pos, at(O, 1.0, 3.4, 8.6), tilt);
-  tgt = lerpV(tgt, at(O, 0.9, 1.75, 1.2), tilt);
+  pos = lerpV(pos, at(O, R.x - 0.55, 3.4, 8.6), tilt);
+  tgt = lerpV(tgt, at(O, R.x - 0.65, 1.75, 1.2), tilt);
   const kick = shake(t, 0.05 * hit(t, keysT, 0.15) + 0.07 * hit(t, hij, 0.2), 5);
   pos.add(kick);
   if (cin.portrait) {
@@ -796,7 +799,7 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
     r.dim.value = black * 0.95;
   }
   // board A: rises on "Set up", fills from "message" to "scenes"; ripped on "wiped"
-  setTimes(Lb.boardA, message - 0.05, scenes + 0.1, 1e9, 1);
+  setTimes(Lb.boardA, secret - 0.05, scenes + 0.1, 1e9, 1);
   const rise = easeOutBack(seg(t, set - 0.05, set + 0.3), 1.3);
   const rip = seg(t, wiped, wiped + 0.38);
   const A = Lb.boardA.root;
@@ -820,7 +823,7 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
   Lb.boardB.notes.mat.uniforms.uDim.value = 0.96 * black + 0.45 * noteFocus * (1 - black);
   Lb.boardB.notes.mat.uniforms.uFlutter.value = 0;
   Lb.boardB.stringMat.uniforms.uT.value = t;
-  Lb.boardB.stringMat.uniforms.uDim.value = Math.min(1, 1.05 * black + 0.5 * noteFocus);
+  Lb.boardB.stringMat.uniforms.uDim.value = Math.max(noteFocus, black);
   Lb.boardB.cork.u.uDim.value = 0.92 * black;
   Lb.boardA.cork.u.uDim.value = 0;
   // the hand: in from the top right along the arm's length, closes on the board's top edge, pauses, rips
@@ -865,8 +868,8 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
   Lb.pin.mesh.visible = Lb.note.mesh.visible && pinIn > 0;
   Lb.pin.mesh.position.copy(noteB).add(LAB.board).add(v3(0, -0.04, 0.012 + 0.08 * (1 - pinIn)));
   Lb.pin.mesh.scale.setScalar(Math.max(0.01, pinIn));
-  // the clamp lamp clicks on for "secret"
-  const lamp = smooth(seg(t, secret - 0.06, secret + 0.06)) * (t < secret + 0.12 ? (Math.sin(t * 90) > 0 ? 1 : 0.4) : 1);
+  // the clamp lamp clicks on as the board goes up ("Set up")
+  const lamp = smooth(seg(t, set + 0.02, set + 0.12)) * (t < set + 0.2 ? (Math.sin(t * 90) > 0 ? 1 : 0.4) : 1);
   Lb.lamp.u.uEmitGain.value = 2.4 * lamp;
   // pawns on the ledge: a line of them passing notes up (a hop wave), then turning to the one note
   pawnsIn(w, w.roots.lab, v3(-0.4, 0.8, 0.6));
@@ -949,17 +952,19 @@ function poseLab(ctx: SectionCtx, w: World, T: Times, t: number, shot: Shot) {
     focus = pos.distanceTo(BOARD_C);
     ap = 0.025;
   } else {
-    // the push-in on the one note, back through the gap (ends on the break's framing: the note ~55% of the frame height)
+    // the push-in on the one note, back through the gap: in close enough to watch the pawn pin it ("this"),
+    // then into the note itself (ends on the break's framing: the note ~55% of the frame height)
     const nW = notePos(w, 'world').add(v3(0, -LAB.noteH / 2, 0));
-    const push = easeInOutCubic(seg(t, wrote - 0.1, T.end - 0.1));
+    const p1 = easeInOutCubic(seg(t, T.cut.note, thisT + 0.15));
+    const p2 = easeInOutCubic(seg(t, others - 0.15, T.end - 0.1));
     const endD = cin.portrait ? 1.72 : 2.24;
-    const mid = at(O, 0.12, 1.88, -1.1);
+    const mid = nW.clone().add(v3(-0.05, -0.2, cin.portrait ? 4.4 : 3.6));
     const end = nW.clone().add(v3(0, 0, endD));
-    pos = push < 0.5 ? lerpV(OUTP, mid, push * 2) : lerpV(mid, end, (push - 0.5) * 2);
-    tgt = lerpV(BOARD_C, nW, smooth(seg(t, wrote - 0.2, others + 0.3)));
-    fov = lerp(cin.portrait ? 58 : 40, cin.portrait ? 40 : 30, push);
+    pos = lerpV(lerpV(OUTP, mid, p1), end, p2);
+    tgt = lerpV(lerpV(BOARD_C, nW.clone().add(v3(0, -0.12, 0)), p1), nW, p2);
+    fov = lerp(lerp(cin.portrait ? 58 : 40, cin.portrait ? 50 : 36, p1), cin.portrait ? 40 : 30, p2);
     focus = pos.distanceTo(nW);
-    ap = lerp(0.025, 0.018, push);
+    ap = lerp(0.025, 0.018, p2);
   }
   cin.shot(pos, tgt, { fov, aperture: ap, focus });
   cin.scene.background = new THREE.Color(0x040606);
@@ -1157,7 +1162,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
     let n = 0;
     let final = false;
     if (t < wiped) {
-      const u = seg(t, message, scenes);
+      const u = seg(t, T.w('setup', 'secret'), scenes);
       n = Math.round(70000 * Math.pow(u, 1.8));
       final = t >= scenes;
     } else if (t > built) {
@@ -1165,7 +1170,7 @@ function hudDraw(ctx: SectionCtx, w: World, T: Times, t: number) {
       n = Math.round(70000 * Math.pow(u, 1.8));
       final = t >= slick + 0.1;
     }
-    const a = smooth(seg(t, message - 0.2, message + 0.1));
+    const a = smooth(seg(t, T.w('setup', 'secret') - 0.2, T.w('setup', 'secret') + 0.1));
     const x = M;
     const y = P ? cin.H * 0.2 : 170;
     c.save();

@@ -229,7 +229,9 @@ export function buildClock(U: RigU, portrait = false): ClockSet {
   if (portrait) {
     CLK.centre.set(0, 4.9, -0.85);
     CLK.counter.set(0, 2.25, -0.8);
+    CLK.keysRest.set(0.35, 1.05, 2.75);
   } else {
+    CLK.keysRest.set(1.55, 1.05, 2.75);
     CLK.centre.set(-1.55, 4.75, -0.85);
     CLK.counter.set(2.75, 4.35, -0.8);
   }
