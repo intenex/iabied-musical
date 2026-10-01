@@ -307,12 +307,12 @@ export function buildRiver(): River {
   const tape = new THREE.Mesh(tapeGeo, tapeMat);
   tape.castShadow = true;
   tapeG.add(tape);
-  const stampW = 0.2;
+  const stampW = 0.165;
   const stamp = new THREE.Mesh(
     new THREE.PlaneGeometry(stampW, stampW * (360 / 1024)),
     new THREE.MeshStandardMaterial({ map: stampTexture(V2.beaver.stamp), transparent: true, roughness: 0.7, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, side: THREE.DoubleSide }),
   );
-  const STAMP_U = 0.85;
+  const STAMP_U = 0.885;
   stamp.position.set(TAPE_L * STAMP_U, -0.03 * STAMP_U * STAMP_U, 0.009);
   stamp.rotation.z = 0.06;
   tapeG.add(stamp);

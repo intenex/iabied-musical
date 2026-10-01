@@ -98,13 +98,15 @@ const AT = {
   hand: new THREE.Vector3(-2.9, 0, -2.5),
   power: new THREE.Vector3(0, 0, 0),
 };
+/** the cut to the whole board comes this long after "Understand?" starts (the 1 IN A ZILLION chip holds till then) */
+const POWER_CUT_AFTER = 0.55;
 /** hand: the ghosts collapse onto the hand over this long, ending on "right" */
 const MERGE_LEAD = 0.25;
 /** town: the car's lane positions (x) at the cut and where it stops for the yellow */
 const CAR_FROM = -0.95;
 const CAR_STOP = -0.17;
 /** routes: the camera dives into the car this long before the cut to the hand */
-const DIVE = 0.3;
+const DIVE = 0.38;
 /** tiles: each tile's slam lasts this long and ends on its word ("predict", "steer") */
 const TILE_FALL = 0.16;
 /** river: the stick leaves the beaver's arms this long before "dam" */
@@ -185,7 +187,7 @@ function timesFor(ctx: SectionCtx): Times {
       town: w.predict2 - CUT_LEAD,
       routes: w.steer2 - CUT_LEAD,
       hand: w.nerve - CUT_LEAD,
-      power: w.understand + 0.32,
+      power: w.understand + POWER_CUT_AFTER,
     },
   };
 }
@@ -344,8 +346,8 @@ function poseRiver(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const keys: Key[] = [
     { t: T.cut.river, p: L(0.16, 0.12, 0.72), q: L(-0.06, 0.1, 0.2), fov: 30 },
     { t: w.dam + 0.15, p: L(0.12, 0.15, 0.78), q: L(-0.06, 0.13, 0.2), fov: 30 },
-    { t: w.wrote + 0.05, p: L(0.12, 0.39, 1.26), q: L(0.1, 0.35, 0.24), fov: 32 },
-    { t: w.trade + 0.25, p: L(0.13, 0.4, 1.2), q: L(0.11, 0.36, 0.24), fov: 32 },
+    { t: w.wrote + 0.05, p: L(0.18, 0.36, 1.6), q: L(0.12, 0.29, 0.24), fov: 32 },
+    { t: w.trade + 0.25, p: L(0.19, 0.37, 1.52), q: L(0.13, 0.3, 0.24), fov: 32 },
     { t: w.human + 0.4, p: L(0.34, 0.36, 1.5), q: L(0.3, 0.31, 0.3), fov: 33 },
     kHumanEnd,
     { ...kHumanEnd, t: w.now },
@@ -433,7 +435,7 @@ function poseTown(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   let p = chaseP, q = chaseQ, fov = P ? 52 : 35, focus = chaseP.distanceTo(car.clone().add(V(0.12, 0.08, 0))), ap = 0.004;
   if (t >= T.cut.routes) {
     // steer: crane to the map from above, then dive back into the car
-    const topP = L(P ? 0.3 : 0.3, P ? 4.6 : 3.3, -0.14), topQ = L(P ? 0.3 : 0.3, 0, -0.42);
+    const topP = P ? L(0.55, 5.2, -0.32) : L(0.32, 3.55, -0.26), topQ = P ? L(0.55, 0, -0.62) : L(0.32, 0, -0.56);
     const u = easeInOutCubic(seg(t, T.cut.routes, T.cut.routes + 0.62));
     p = chaseP.clone().lerp(topP, u);
     q = chaseQ.clone().lerp(topQ, u);
@@ -522,7 +524,7 @@ function posePower(ctx: SectionCtx, T: Times, t: number, k: number, n: number) {
   const O = AT.power;
   const u = 1 - Math.pow(1 - seg(t, T.cut.power, w.special + 0.2), 3);
   const p0 = O.clone().add(P ? V(0.3, 1.8, 2.6) : V(0.4, 1.35, 2.7)), q0 = O.clone().add(V(0, 0.3, 0));
-  const p1 = O.clone().add(P ? V(0, 6.8, 4.0) : V(0, 4.5, 4.75)), q1 = O.clone().add(P ? V(0, 0, 0.35) : V(0, 0, 0.62));
+  const p1 = O.clone().add(P ? V(0, 7.9, 4.5) : V(0, 4.5, 4.75)), q1 = O.clone().add(P ? V(0, 0, 0.3) : V(0, 0, 0.62));
   const p = p0.clone().lerp(p1, u), q = q0.clone().lerp(q1, u);
   p.add(shake(t * 6, 0.006 * hit(t, w.power, 0.3), 13));
   ctx.cin.shot(p, q, { fov: P ? 46 : 38, focus: p.distanceTo(O), aperture: lerp(0.01, 0.006, u) });
@@ -632,14 +634,29 @@ function hudDraw(ctx: SectionCtx, t: number) {
       c.fillText(n.toLocaleString('en-US'), x, y + 58);
       c.restore();
     }
-    verdict(ctx.cin, P ? ctx.cin.W / 2 : ctx.cin.W * 0.72, P ? 360 : 132, 'easy', t, w.one - 0.25, { label: V2.hand.right, sub: V2.hand.rightSub, scale: P ? 1.25 : 1.35 });
+    const vx = P ? ctx.cin.W / 2 : ctx.cin.W * 0.72, vy = P ? 360 : 132;
+    verdict(ctx.cin, vx, vy, 'easy', t, w.one - 0.25, { label: V2.hand.right, scale: P ? 1.25 : 1.35 });
+    // its reason line in ink on a paper slip (verdict's own sub-line is bone, lost over the board)
+    const ra = smooth(seg(t, w.one + 0.05, w.one + 0.3));
+    if (ra > 0.01) {
+      c.save();
+      c.globalAlpha = ra;
+      c.font = '600 19px "Martian Mono"';
+      c.textAlign = 'center';
+      const rw = c.measureText(V2.hand.rightSub).width;
+      c.fillStyle = 'rgba(239,231,214,0.9)';
+      c.fillRect(vx - rw / 2 - 12, vy + 34, rw + 24, 32);
+      c.fillStyle = '#18140F';
+      c.fillText(V2.hand.rightSub, vx, vy + 56);
+      c.restore();
+    }
   }
   if (s === 'town') {
     const w = T.w;
     const Tn = S!.town;
     const a = smooth(seg(t, w.appear + 0.12, w.appear + 0.32));
     if (a > 0.01) {
-      inkCallout(ctx, Tn.lamp(1).add(AT.town), ctx.cin.portrait ? -60 : 90, ctx.cin.portrait ? 170 : 120, V2.town.check, V2.town.checkSub, a, 1.7);
+      inkCallout(ctx, Tn.lamp(1).add(AT.town), ctx.cin.portrait ? -60 : 300, ctx.cin.portrait ? 170 : 70, V2.town.check, V2.town.checkSub, a, 1.7);
     }
   }
   if (s === 'routes') {
@@ -652,8 +669,8 @@ function hudDraw(ctx: SectionCtx, t: number) {
       c.globalAlpha = a;
       c.fillStyle = 'rgba(24,20,15,0.85)';
       c.font = '600 24px "Martian Mono"';
-      c.textAlign = P ? 'center' : 'right';
-      const x = P ? ctx.cin.W / 2 : ctx.cin.W - 80;
+      c.textAlign = 'center';
+      const x = ctx.cin.W / 2;
       const y = P ? 300 : 150;
       c.fillText(V2.town.tried(fanN + (t > w.airport - 0.3 ? 1 : 0)), x, y);
       c.restore();
@@ -667,7 +684,7 @@ function hudDraw(ctx: SectionCtx, t: number) {
     const O = AT.river;
     const ph = riverPhase(T, t);
     const P = ctx.cin.portrait;
-    if (ph === 'beaver') inkCallout(ctx, R.at.helixTop.clone().add(O).add(V(0, -0.12, 0)), P ? -150 : -220, -40, V2.beaver.genes, '', smooth(seg(t, w.genes, w.genes + 0.2)) * (1 - seg(t, T.w.human - 0.3, T.w.human - 0.1)));
+    if (ph === 'beaver') inkCallout(ctx, R.at.helixTop.clone().add(O).add(V(0, -0.2, 0)), P ? 90 : 130, 50, V2.beaver.genes, '', smooth(seg(t, w.genes, w.genes + 0.2)) * (1 - seg(t, T.w.human - 0.3, T.w.human - 0.1)));
     if (ph === 'works') {
       const a1 = smooth(seg(t, w.damming + 0.2, w.damming + 0.45));
       inkCallout(ctx, R.at.bigDam.clone().add(O), P ? -140 : -200, -90, V2.works.dam, '', a1);
@@ -686,14 +703,16 @@ function hudDraw(ctx: SectionCtx, t: number) {
     }
   }
   const a = smooth(seg(t, T.start, T.start + 0.5));
-  // over the dark hall (low shots) the slate is bone; over the board (top-down shots), ink
-  const dark = s === 'balance' || s === 'river' || s === 'town';
+  // the slate sits on a small paper slip, so it reads over the dark hall and the bright board alike
   c.save();
   c.globalAlpha = a;
-  c.fillStyle = dark ? 'rgba(236,230,216,0.7)' : 'rgba(24,20,15,0.72)';
   c.font = '500 15px "Martian Mono"';
+  const sw = Math.max(c.measureText(SHARED.slate.toUpperCase()).width, c.measureText(V2.chapter).width);
+  c.fillStyle = 'rgba(239,231,214,0.82)';
+  c.fillRect(54, 52, sw + 20, 54);
+  c.fillStyle = 'rgba(24,20,15,0.8)';
   c.fillText(SHARED.slate.toUpperCase(), 64, 72);
-  c.fillStyle = dark ? 'rgba(111,160,255,0.9)' : 'rgba(31,63,153,0.85)';
+  c.fillStyle = 'rgba(31,63,153,0.92)';
   c.fillText(V2.chapter, 64, 96);
   c.restore();
 }
@@ -749,6 +768,8 @@ const section: CinemaSection = {
     if (s === 'river' && riverPhase(TT, t) === 'works') return 0.3;
     // the twitching ghost hands: a fast shutter keeps each wrong pattern a crisp sketch, not a smear
     if (s === 'hand') return t > TT.w.zillion - 0.15 && t < TT.w.right + 0.1 ? 0.12 : 0.4;
+    // the dive from the map into the car is a whip: keep it from smearing to grey
+    if (s === 'routes' && t > TT.cut.hand - DIVE) return 0.22;
     return 0.5;
   },
   lyrics(ctx, t) {

@@ -208,8 +208,8 @@ export function tapeTexture(title: string, steps: string[]) {
     c.quadraticCurveTo(dx + 262, dy - 4, dx + 314, dy + 80);
     c.stroke();
     // the steps
-    font(c, 'mono', 30, 500);
-    let x = 400;
+    font(c, 'mono', 28, 500);
+    let x = 390;
     steps.forEach((s, i) => {
       c.fillStyle = C.ink;
       c.fillText(`${String(i + 1).padStart(2, '0')}  ${s}`, x, 150);
@@ -219,7 +219,7 @@ export function tapeTexture(title: string, steps: string[]) {
       c.moveTo(x, 172);
       c.lineTo(x + c.measureText(`${String(i + 1).padStart(2, '0')}  ${s}`).width, 172);
       c.stroke();
-      x += c.measureText(`${String(i + 1).padStart(2, '0')}  ${s}`).width + 46;
+      x += c.measureText(`${String(i + 1).padStart(2, '0')}  ${s}`).width + 34;
     });
   });
 }
