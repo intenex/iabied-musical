@@ -1,10 +1,542 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { Professor, applyEnv, paperMats, PAL, type ProfessorPose } from '../../../heroes/gh-professor.ts';
+import { MACHINE } from '../../../heroes/gh-machine.ts';
+import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { SET, mountSet, stageSet, type StageSet } from './stage-set.ts';
+import { tag, receipt } from './stage-hud.ts';
+import { mixPose, talkAt, wordAt } from './stage-anim.ts';
+import { OUTRO, SHARED } from '../copy.ts';
 
-/** STUB (outro): replaced by its section builder. See docs/storyboard-04.md. */
+/**
+ * OUTRO · 189.05–211.2 · "I assure you…" (builder A). The lecture stage
+ * again, the Professor's last word, and the facts landing as her punchline.
+ *
+ *   O1  189.05  "I assure you,"  she bends to the bell jar with her loupe
+ *   O1b 190.6   "there is no wanting in there."  THROUGH THE LOUPE: copper
+ *               coils and a heap of sand, labelled; on "wanting" the
+ *               verdict WANTING DETECTED: NONE (the book's "only copper and
+ *               sand")
+ *   O2  194.3   "It merely escaped,"  the cabinet's little door swings open:
+ *               nobody home; glowing footprints run off to the EXIT
+ *   O3  196.6   "hacked two companies,"  the dial flips to HACKED and stamps
+ *               a red X over each building, one per word (Hugging Face; OpenAI)
+ *   O4  198.4   (music) the two-shot: she straightens, prim; the Student
+ *               leans on the right, unimpressed; the receipts
+ *   O5  201.4   "and started a group chat."  inside the glass a tiny chat
+ *               window lights up, bubbles stacking (the secret message board)
+ *   O6  203.6   (laughter) from the house: the Student laughs, so does the
+ *               audience; the Professor fans herself, flustered
+ *   O7  206.56  "Aight."  his shrug; the front curtain falls; the end card
+ *
+ * Lyric lines: "I assure you, there is no wanting in there. It merely
+ * escaped, hacked two companies, and started a group chat." · "Aight."
+ * Words on screen: copy.ts OUTRO (loupe, escaped, exit, dial, companies,
+ * chat, receipts), SHARED.endCard. Edit map: ../EDIT.md (Intro / Break / Outro).
+ */
+
+// ---------------------------------------------------------------- tuning (seconds)
+/** fallbacks (the aligned take's values), used only if a word is missing */
+const FB = { i: 189.28, there: 191.38, wanting: 192.02, thereEnd: 192.82, it: 194.62, escaped: 195.1, hacked: 196.8, two: 197.14, companies: 197.44, companiesEnd: 198.22, and: 201.62, started: 201.86, group: 202.44, chat: 202.8, chatEnd: 203.14, laugh: 204.37, aight: 206.56, end: 211.2 };
+/** cuts, relative to their words */
+const LOUPE_BEFORE_THERE = 0.78;
+const DOOR_BEFORE_IT = 0.3;
+const DIAL_BEFORE_HACKED = 0.22;
+const TWO_SHOT_AFTER_COMPANIES = 0.25;
+const JAR_BEFORE_AND = 0.25;
+const HOUSE_BEFORE_LAUGH = 0.75;
+/** the door swings on "escaped" (+ this) */
+const DOOR_AT = -0.12;
+/** the X stamps land this long after "two" and after "companies" */
+const X_AFTER = 0.04;
+/** the curtain falls this long after "Aight." and takes FALL_DUR */
+const FALL_AFTER = 0.45;
+const FALL_DUR = 0.55;
+/** the end card slams in this long after the curtain lands; the frame fades over the last FADE seconds */
+const CARD_AFTER = 0.25;
+const FADE = 1.2;
+/** where the Professor stands to peer into the jar (world) */
+const PEER_AT = new THREE.Vector3(0.36, 0, -0.18);
+const GRADE = { exposure: 1.0, bloom: 0.32, bloomRadius: 0.75, halation: 0.22, vignette: 0.42, grain: 0.07, contrast: 1.12, saturation: 1.18 };
+
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+interface Times {
+  start: number;
+  i: number;
+  there: number;
+  wanting: number;
+  thereEnd: number;
+  it: number;
+  escaped: number;
+  hacked: number;
+  two: number;
+  companies: number;
+  companiesEnd: number;
+  and: number;
+  started: number;
+  group: number;
+  chat: number;
+  chatEnd: number;
+  laugh: number;
+  aight: number;
+  end: number;
+  // cuts
+  loupe: number;
+  door: number;
+  dial: number;
+  twoShot: number;
+  jar: number;
+  house: number;
+  fall: number;
+  card: number;
+  speak: { t0: number; t1: number }[];
+  stuSpeak: { t0: number; t1: number }[];
+}
+let T: Times;
+let W: StageSet | null = null;
+let props: { prints: THREE.InstancedMesh; exit: THREE.Group; exitMat: THREE.MeshStandardMaterial } | null = null;
+
+function times(ctx: SectionCtx): Times {
+  const L = ctx.clock.linesIn('outro');
+  const l0 = L[0];
+  const l1 = L[1];
+  const [start, end] = ctx.clock.range('outro');
+  const there = wordAt(l0, 'there', FB.there);
+  const it = wordAt(l0, 'it', FB.it);
+  const hacked = wordAt(l0, 'hacked', FB.hacked);
+  const companiesEnd = wordAt(l0, 'companies', FB.companiesEnd, true);
+  const and = wordAt(l0, 'and', FB.and);
+  const aight = wordAt(l1, 'aight', FB.aight);
+  const laugh = Math.max(wordAt(l0, 'chat', FB.chatEnd, true) + 0.9, FB.laugh - 0.05);
+  return {
+    start: start || 189.05,
+    i: wordAt(l0, 'i', FB.i),
+    there,
+    wanting: wordAt(l0, 'wanting', FB.wanting),
+    thereEnd: wordAt(l0, 'there', FB.thereEnd, true, 1),
+    it,
+    escaped: wordAt(l0, 'escaped', FB.escaped),
+    hacked,
+    two: wordAt(l0, 'two', FB.two),
+    companies: wordAt(l0, 'companies', FB.companies),
+    companiesEnd,
+    and,
+    started: wordAt(l0, 'started', FB.started),
+    group: wordAt(l0, 'group', FB.group),
+    chat: wordAt(l0, 'chat', FB.chat),
+    chatEnd: wordAt(l0, 'chat', FB.chatEnd, true),
+    laugh,
+    aight,
+    end: end || FB.end,
+    loupe: there - LOUPE_BEFORE_THERE,
+    door: it - DOOR_BEFORE_IT,
+    dial: hacked - DIAL_BEFORE_HACKED,
+    twoShot: companiesEnd + TWO_SHOT_AFTER_COMPANIES,
+    jar: and - JAR_BEFORE_AND,
+    house: laugh - HOUSE_BEFORE_LAUGH,
+    fall: aight + FALL_AFTER,
+    card: aight + FALL_AFTER + FALL_DUR + CARD_AFTER,
+    speak: (l0?.words ?? []).map((q) => ({ t0: q.t0, t1: Math.max(q.t1, q.t0 + 0.18) })),
+    stuSpeak: (l1?.words ?? []).map((q) => ({ t0: q.t0, t1: Math.max(q.t1, q.t0 + 0.18) })),
+  };
+}
+
+/** the jar's centre (world) */
+function jarCentre() {
+  return SET.machine.clone().add(V3(0, MACHINE.h + 0.014 + MACHINE.colH + 0.12, MACHINE.colZ));
+}
+function doorWorld() {
+  return SET.machine.clone().add(V3(-0.27, 0.36, MACHINE.d / 2 + 0.02));
+}
+const EXIT_AT = new THREE.Vector3(3.0, 1.5, 1.32);
+
+// ---------------------------------------------------------------- the Professor
+function profPose(t: number): Partial<ProfessorPose> & { peer: number } {
+  const G = Professor.gesture;
+  // bent to the glass until "there", then up, prim, listing what it "merely" did
+  const peer = 1 - smooth(seg(t, T.thereEnd + 0.4, T.it - 0.1));
+  let p = mixPose(G('present'), G('loupe'), peer);
+  // presenting the open door on "escaped", a dismissive flick on "two companies"
+  const flick = Math.sin(Math.PI * seg(t, T.two - 0.1, T.companiesEnd));
+  p.arm = [(p.arm![0]) - 0.25 * flick, (p.arm![1]) + 0.5 * flick, (p.arm![2]) + 0.4 * flick];
+  // the fluster rises with "group chat" and the laughter; she fans herself
+  const fl = smooth(seg(t, T.group - 0.2, T.chatEnd + 0.4));
+  const fanU = (t - T.chatEnd) * 2.6;
+  p = mixPose(p, G('fan', fanU, t), smooth(seg(t, T.chatEnd + 0.2, T.chatEnd + 0.8)));
+  p.fluster = Math.max(p.fluster ?? 0, fl);
+  p.blush = Math.max(p.blush ?? 0, fl);
+  p.specs = Math.max(p.specs ?? 0, smooth(seg(t, T.laugh, T.laugh + 0.6)));
+  // a prim straightening jolt when the door swings, and when the chat lights up
+  const jolt = hit(t, T.escaped + 0.05, 0.35) + hit(t, T.started + 0.05, 0.35);
+  p.head = (p.head ?? 0) - 0.12 * jolt;
+  p.lean = (p.lean ?? 0) - 0.05 * jolt;
+  const pos = PEER_AT.clone().lerp(PEER_AT.clone().add(V3(-0.28, 0, 0.12)), 1 - peer);
+  return { ...p, pos, t, talk: talkAt(T.speak, t), peer };
+}
+
+// ---------------------------------------------------------------- the camera
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  ap: number;
+  focus: THREE.Vector3;
+}
+function camAt(ctx: SectionCtx, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const fw = (f: number, k = 1.55) => (P ? (2 * Math.atan(Math.tan((f * Math.PI) / 360) * k) * 180) / Math.PI : f);
+  const jar = jarCentre();
+  if (t < T.loupe) {
+    // O1: she bends to the glass
+    const u = easeInOutCubic(seg(t, T.start, T.loupe));
+    const pos = V3(lerp(0.0, 0.25, u), lerp(1.35, 1.3, u), lerp(2.9, 2.4, u));
+    const tgt = V3(0.62, 1.18, -0.25);
+    return { pos: pos.add(shake(t, 0.004, 3)), tgt, fov: fw(30), ap: 0.025, focus: V3(0.5, 1.25, -0.2) };
+  }
+  if (t < T.door) {
+    // O1b: through the loupe (a slow drift across the coils and the sand)
+    const u = easeInOutCubic(seg(t, T.loupe, T.door));
+    // (inside the glass, so nothing milky sits between us and the parts)
+    const pos = jar.clone().add(V3(lerp(-0.05, -0.02, u), lerp(0.01, -0.01, u), lerp(0.165, 0.15, u)));
+    const tgt = jar.clone().add(V3(0.0, -0.075, -0.05));
+    return { pos: pos.add(shake(t, 0.0008, 5)), tgt, fov: fw(44, 1.2), ap: 0.002, focus: jar.clone().add(V3(0, -0.07, 0.0)) };
+  }
+  if (t < T.dial) {
+    // O2: the cabinet and the stage floor, the exit in the wing
+    const door = doorWorld();
+    const u = easeInOutCubic(seg(t, T.escaped + 0.45, T.dial + 0.15));
+    const tgt = door.clone().add(V3(0.2, 0.0, 0)).lerp(V3(2.3, 0.75, 1.0), u);
+    const pos = door.clone().add(V3(0.15, 0.1, P ? 1.9 : 1.35)).lerp(V3(1.85, 0.95, P ? 5.4 : 4.1), u);
+    return { pos: pos.add(shake(t, 0.003, 7)), tgt, fov: fw(32, 1.4), ap: 0.015, focus: door.clone().lerp(V3(2.4, 0.6, 1.0), u) };
+  }
+  if (t < T.twoShot) {
+    // O3: the dial
+    const d = SET.machine.clone().add(V3(0.27, 0.4, MACHINE.d / 2 + 0.01));
+    const u = easeInOutCubic(seg(t, T.dial, T.twoShot));
+    const pos = d.clone().add(V3(lerp(0.08, 0.03, u), lerp(0.05, 0.02, u), P ? lerp(0.95, 0.85, u) : lerp(0.62, 0.5, u)));
+    pos.add(shake(t, 0.002 + 0.01 * (hit(t, T.two + X_AFTER, 0.15) + hit(t, T.companies + X_AFTER, 0.15)), 9));
+    return { pos, tgt: d.clone().add(V3(0, -0.05, 0)), fov: fw(28, 1.3), ap: 0.006, focus: d };
+  }
+  if (t < T.jar) {
+    // O4: the two-shot from the stalls
+    const u = easeInOutCubic(seg(t, T.twoShot, T.jar));
+    const pos = V3(lerp(0.75, 0.9, u), 1.22, P ? 7.6 : lerp(5.0, 4.6, u));
+    const tgt = V3(lerp(0.95, 1.0, u), 1.0, 0.0);
+    return { pos: pos.add(shake(t, 0.004, 11)), tgt, fov: fw(32), ap: 0.03, focus: V3(0.8, 1.0, 0) };
+  }
+  if (t < T.house) {
+    // O5: the glass, close: the chat window inside
+    const u = easeInOutCubic(seg(t, T.jar, T.house));
+    const pos = jar.clone().add(V3(lerp(0.12, 0.06, u), lerp(0.06, 0.04, u), lerp(0.8, 0.62, u)));
+    return { pos: pos.add(shake(t, 0.002, 13)), tgt: jar.clone().add(V3(0, 0.04, 0)), fov: fw(30, 1.35), ap: 0.01, focus: jar.clone().add(V3(0, 0.05, 0.02)) };
+  }
+  // O6–O7: from the back of the house, over the laughing audience; the curtain falls
+  const u = easeInOutCubic(seg(t, T.house, T.fall + 1.2));
+  const pos = V3(lerp(0.3, 0.1, u), lerp(1.15, 1.25, u), P ? lerp(11.5, 12.5, u) : lerp(7.8, 9.6, u));
+  const tgt = V3(lerp(0.6, 0.1, u), lerp(1.2, 2.0, u), 0.4);
+  pos.add(shake(t, 0.005 + 0.03 * hit(t, T.fall + FALL_DUR, 0.25), 15));
+  return { pos, tgt, fov: fw(34), ap: 0.02, focus: V3(0.5, 1.1, 0.2) };
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  samples: 10,
+  shutter: (ctx, t) => (T && t > T.fall && t < T.fall + FALL_DUR + 0.2 ? 0.3 : 0.5),
+
+  async setup(ctx) {
+    T = times(ctx);
+    W = await stageSet(ctx);
+    mountSet(ctx, W);
+    // footprints of light from the open door to the wing (the agents' way out)
+    const n = 16;
+    const prints = new THREE.InstancedMesh(new THREE.RingGeometry(0.022, 0.034, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 1.0, 4.0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), n);
+    prints.frustumCulled = false;
+    ctx.group.add(prints);
+    // the EXIT sign in the stage-right wing (red cut card, lit from inside)
+    const exit = new THREE.Group();
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = 200;
+    const c = cv.getContext('2d')!;
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, 512, 200);
+    c.fillStyle = '#fff';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = '900 150px "Big Shoulders Display"';
+    c.fillText(OUTRO.exit, 256, 108);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const exitMat = new THREE.MeshStandardMaterial({ color: 0x2a0503, emissive: new THREE.Color(1, 0.12, 0.06), emissiveMap: tex, emissiveIntensity: 2, roughness: 0.6 });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.2, 0.06), [paperMats({ color: PAL.black })[0], paperMats({ color: PAL.black })[0], paperMats({ color: PAL.black })[0], paperMats({ color: PAL.black })[0], exitMat, paperMats({ color: PAL.black })[0]]);
+    box.castShadow = true;
+    exit.add(box);
+    exit.position.copy(EXIT_AT);
+    exit.rotation.y = -0.35;
+    ctx.group.add(exit);
+    applyEnv(ctx.group, ctx.cin.envMap, 0.012);
+    props = { prints, exit, exitMat };
+  },
+
+  update(ctx, sub) {
+    if (!W || !props) return;
+    mountSet(ctx, W);
+    const t = sub.t;
+    const cin = ctx.cin;
+    const S = W;
+    const jar = jarCentre();
+    // ---- stage: open, the follow spot on the Professor, the machine lit; the drop falls at the end
+    const fallU = clamp01((t - T.fall) / FALL_DUR);
+    const drop = fallU < 1 ? fallU * fallU : 1;
+    const profP = profPose(t);
+    S.stage.pose({
+      t,
+      open: 1,
+      drop,
+      house: 0.25 * smooth(seg(t, T.laugh - 0.3, T.laugh + 0.3)) * (1 - smooth(seg(t, T.fall, T.fall + 0.8))),
+      wash: 0.35 * smooth(seg(t, T.fall, T.fall + 0.5)),
+      spot: 1 - 0.7 * smooth(seg(t, T.fall + 0.3, T.fall + 0.9)),
+      mspot: 1 - 0.7 * smooth(seg(t, T.fall + 0.3, T.fall + 0.9)),
+      back: 1,
+      foot: 1,
+      followAt: (profP.pos as THREE.Vector3).clone().add(V3(0.3, 1.0, 0)),
+      machineAt: SET.machine.clone().add(V3(0, 0.95, 0)),
+      footFrom: V3(0.6, 0.14, 1.94),
+      flash: hit(t, T.started + 0.15, 0.06),
+      laugh: smooth(seg(t, T.laugh - 0.1, T.laugh + 0.3)) * (1 - smooth(seg(t, T.aight - 0.2, T.aight + 0.5))),
+      titleAt: [-100, -100],
+      titleFallAt: -100,
+      k: sub.k,
+      n: sub.n,
+    });
+    S.stage.setPlacard({});
+    // ---- the Professor: the loupe goes to the glass by IK while she peers
+    S.prof.pose(profP);
+    if (profP.peer > 0.001) {
+      const eye = S.prof.eyeWorld();
+      const target = eye.clone().add(V3(0.07, -0.02, 0)).lerp(jar.clone().add(V3(-0.26, 0, 0)), 0.35);
+      const ik = S.prof.reach(target, 'hand', -0.3, -1);
+      const a = profP.arm!;
+      const k = profP.peer;
+      S.prof.pose({ ...profP, arm: [lerp(a[0], ik[0], k), lerp(a[1], ik[1], k), lerp(a[2], ik[2], k)] });
+    }
+    // ---- the machine
+    const doorK = easeOutExpo(seg(t, T.escaped + DOOR_AT, T.escaped + DOOR_AT + 0.5));
+    const doorSwing = doorK + 0.06 * Math.sin((t - T.escaped) * 14) * Math.exp(-Math.max(0, t - T.escaped - 0.3) * 4) * (t > T.escaped ? 1 : 0);
+    const xs: [number, number] = [seg(t, T.two + X_AFTER - 0.06, T.two + X_AFTER), seg(t, T.companies + X_AFTER - 0.06, T.companies + X_AFTER)];
+    const chat = smooth(seg(t, T.started - 0.1, T.started + 0.25));
+    S.machine.pose({
+      t,
+      hand: V3(0.33 + 0.006 * Math.sin(t * 0.9), 0.9, -0.02),
+      grip: 0,
+      spark: (t > T.loupe && t < T.door ? 0.12 : 0.3) + 0.25 * chat * (1 - smooth(seg(t, T.jar, T.chat))),
+      think: 0.15 + 0.4 * chat,
+      door: doorSwing,
+      inside: t < T.escaped + DOOR_AT ? 'mind' : 'empty',
+      dial: t < T.hacked - 0.05 ? 'want' : 'companies',
+      needle: t < T.hacked - 0.05 ? 0.004 * (1 + Math.sin(t * 13)) + 0.9 * smooth(seg(t, T.hacked - 0.35, T.hacked - 0.05)) : 0,
+      crosses: xs,
+      chat,
+      glow: 1,
+      cam: cin.camera.position,
+    });
+    // the board stays where the intro left it (the queen safe on h4)
+    S.game.pose(30);
+    S.game.board?.set({ time: t });
+    // ---- the Student: on the right from the two-shot on; laughs; shrugs on "Aight."
+    const stuOn = t > T.twoShot - 0.2;
+    S.student.group.visible = stuOn;
+    if (stuOn) {
+      const laugh = smooth(seg(t, T.laugh - 0.05, T.laugh + 0.2)) * (1 - smooth(seg(t, T.aight - 0.35, T.aight - 0.05)));
+      const shrug = Math.sin(Math.PI * clamp01((t - T.aight + 0.1) / 1.1));
+      S.student.pose({
+        pos: SET.student.clone().add(V3(0.05, 0, 0)),
+        lean: 0.05 + 0.08 * laugh,
+        head: -0.05 + 0.12 * shrug,
+        arm: [0.15 + 0.9 * shrug, 0.35 - 0.9 * shrug, 0.1 + 0.8 * shrug],
+        jaw: talkAt(T.stuSpeak, t),
+        laugh,
+        t,
+      });
+    }
+    // ---- props: footprints of light to the exit, the EXIT sign
+    const door = doorWorld();
+    const n = props.prints.count;
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < n; i++) {
+      const u = (i + 1) / n;
+      const p = V3(lerp(door.x + 0.05, EXIT_AT.x - 0.05, u), 0.006, lerp(door.z + 0.1, 1.15, u) + 0.03 * Math.sin(i * 1.7));
+      const ti = T.escaped + 0.1 + i * 0.06;
+      const a = smooth(seg(t, ti, ti + 0.08)) * (1 - 0.6 * smooth(seg(t, ti + 0.6, ti + 2.5)));
+      m.compose(p, new THREE.Quaternion(), V3(a, a, a * 1.6));
+      props.prints.setMatrixAt(i, m);
+    }
+    props.prints.instanceMatrix.needsUpdate = true;
+    props.prints.visible = t > T.escaped;
+    props.exitMat.emissiveIntensity = 1.4 + 1.6 * hit(t, T.escaped + 0.1 + n * 0.06, 0.4);
+    // ---- dust
+    S.dust.update(t);
+    S.dust.mat.uniforms.uAmt.value = 0.3;
+    S.dust.mat.uniforms.uScale.value = 0.6;
+    // ---- camera + grade
+    const c = camAt(ctx, t);
+    cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: c.ap, focus: c.pos.distanceTo(c.focus) });
+    cin.scene.background = new THREE.Color(0x040303);
+    const g = cin.grade;
+    g.exposure = GRADE.exposure;
+    g.bloom = GRADE.bloom;
+    g.bloomRadius = GRADE.bloomRadius;
+    g.halation = GRADE.halation;
+    g.vignette = GRADE.vignette;
+    g.grain = GRADE.grain;
+    g.contrast = GRADE.contrast;
+    g.saturation = GRADE.saturation;
+    g.flash = 0.25 * hit(t, T.started + 0.15, 0.06);
+    g.fade = smooth(seg(t, T.end - FADE, T.end - 0.05));
+  },
+
+  hud(ctx, t) {
+    if (!W) return;
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const K = P ? 1.15 : 1.05;
+    // O1b: the loupe's circle: black outside, a brass ring, the labels and the verdict inside
+    if (t >= T.loupe && t < T.door) {
+      const a = smooth(seg(t, T.loupe, T.loupe + 0.15)) * (1 - smooth(seg(t, T.door - 0.12, T.door)));
+      const R = Math.min(cin.W, cin.H) * 0.43;
+      const cx = cin.W / 2;
+      const cy = cin.H * (P ? 0.42 : 0.46);
+      c.save();
+      c.globalAlpha = a;
+      c.fillStyle = '#050403';
+      c.beginPath();
+      c.rect(0, 0, cin.W, cin.H);
+      c.arc(cx, cy, R, 0, Math.PI * 2, true);
+      c.fill('evenodd');
+      const ring = c.createLinearGradient(cx - R, cy - R, cx + R, cy + R);
+      ring.addColorStop(0, '#F2D58C');
+      ring.addColorStop(0.5, '#8A6224');
+      ring.addColorStop(1, '#E9C77A');
+      c.strokeStyle = ring;
+      c.lineWidth = 22;
+      c.beginPath();
+      c.arc(cx, cy, R + 8, 0, Math.PI * 2);
+      c.stroke();
+      c.strokeStyle = 'rgba(0,0,0,0.5)';
+      c.lineWidth = 3;
+      c.beginPath();
+      c.arc(cx, cy, R - 2, 0, Math.PI * 2);
+      c.stroke();
+      c.restore();
+      const an = W.machine.anchors();
+      const cp = cin.project(an.copper);
+      const sp = cin.project(an.sand);
+      const la = smooth(seg(t, T.there - 0.05, T.there + 0.3)) * a;
+      if (cp.visible) tag(cin, cp.x, cp.y, cx - R * 0.55, cy - R * 0.55, OUTRO.loupe.copper, '', la, 'cream', K);
+      if (sp.visible) tag(cin, sp.x, sp.y, cx + R * 0.45, cy + R * 0.42, OUTRO.loupe.sand, '', smooth(seg(t, T.there + 0.15, T.there + 0.45)) * a, 'cream', K);
+      // the verdict, stamped on "wanting"
+      const va = smooth(seg(t, T.wanting, T.wanting + 0.12)) * a;
+      if (va > 0.01) {
+        const s = 1 + 0.25 * (1 - smooth(seg(t, T.wanting, T.wanting + 0.18)));
+        c.save();
+        c.globalAlpha = va;
+        c.translate(cx, cy + R * 0.12);
+        c.rotate(-0.06);
+        c.scale(s, s);
+        c.font = `900 ${P ? 54 : 60}px "Big Shoulders Display"`;
+        const tw = c.measureText(OUTRO.loupe.verdict).width;
+        c.strokeStyle = '#C8231B';
+        c.lineWidth = 6;
+        c.strokeRect(-tw / 2 - 18, -40, tw + 36, 70);
+        c.fillStyle = '#C8231B';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText(OUTRO.loupe.verdict, 0, -4);
+        c.restore();
+      }
+    }
+    // O2: ESCAPED on the empty doorway
+    if (t >= T.door && t < T.dial) {
+      const d = cin.project(doorWorld());
+      const a = smooth(seg(t, T.escaped + 0.15, T.escaped + 0.45)) * (1 - smooth(seg(t, T.dial - 0.15, T.dial)));
+      if (d.visible) tag(cin, d.x, d.y, d.x - (P ? 120 : 220), d.y - (P ? 220 : 170), OUTRO.escaped.label, OUTRO.escaped.sub, a, 'blue', K);
+    }
+    // O3: the two companies
+    if (t >= T.dial && t < T.twoShot) {
+      const an = W.machine.anchors();
+      const A = cin.project(an.buildingA);
+      const B = cin.project(an.buildingB);
+      const a0 = smooth(seg(t, T.two + X_AFTER, T.two + X_AFTER + 0.3)) * (1 - smooth(seg(t, T.twoShot - 0.15, T.twoShot)));
+      const a1 = smooth(seg(t, T.companies + X_AFTER, T.companies + X_AFTER + 0.3)) * (1 - smooth(seg(t, T.twoShot - 0.15, T.twoShot)));
+      tag(cin, A.x, A.y, P ? 330 : A.x - 330, A.y - (P ? 330 : 200), OUTRO.companies.a.label, OUTRO.companies.a.sub, a0, 'red', K);
+      tag(cin, B.x, B.y, P ? cin.W - 330 : B.x + 260, B.y - (P ? 430 : 230), OUTRO.companies.b.label, OUTRO.companies.b.sub, a1, 'red', K);
+    }
+    // O4: the receipts while she lists it all
+    const ra = smooth(seg(t, T.twoShot + 0.3, T.twoShot + 0.8)) * (1 - smooth(seg(t, T.fall - 0.2, T.fall + 0.2)));
+    receipt(cin, 64, 64 + (P ? 40 : 0), OUTRO.receipts, ra, 'left', P ? 1.05 : 1);
+    // O5: the group chat
+    if (t >= T.jar && t < T.house) {
+      const an = W.machine.anchors();
+      const ch = cin.project(an.chat);
+      const a = smooth(seg(t, T.chat - 0.05, T.chat + 0.3)) * (1 - smooth(seg(t, T.house - 0.15, T.house)));
+      if (ch.visible) tag(cin, ch.x + (P ? 0 : 60), ch.y - (P ? 120 : 0), P ? cin.W / 2 - 200 : ch.x + 300, P ? ch.y - 420 : ch.y - 180, OUTRO.chat.label, OUTRO.chat.sub, a, 'blue', K);
+    }
+    // O7: the end card on the fallen curtain
+    const ea = smooth(seg(t, T.card, T.card + 0.12));
+    if (ea > 0.01) {
+      const g = cin.glow;
+      const fadeOut = 1 - smooth(seg(t, T.end - FADE, T.end - 0.05));
+      const s = 1 + 0.35 * (1 - easeOutExpo(seg(t, T.card, T.card + 0.35)));
+      const cx = cin.W / 2;
+      const cy = cin.H * (P ? 0.44 : 0.42);
+      const big = P ? 92 : 120;
+      const ls = (cc: CanvasRenderingContext2D, px: number) => ((cc as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`);
+      for (const cc of [c, g]) {
+        cc.save();
+        cc.globalAlpha = ea * fadeOut * (cc === g ? 0.35 : 1);
+        cc.translate(cx, cy);
+        cc.scale(s, s);
+        cc.textAlign = 'center';
+        cc.textBaseline = 'alphabetic';
+        cc.font = `900 ${big}px "Big Shoulders Display"`;
+        ls(cc, big * 0.04);
+        if (cc === c) {
+          cc.fillStyle = 'rgba(0,0,0,0.5)';
+          cc.fillText(SHARED.endCard.title, 6, 8);
+        }
+        cc.fillStyle = cc === g ? '#FFD9A0' : '#EFE4C8';
+        cc.fillText(SHARED.endCard.title, 0, 0);
+        ls(cc, 0);
+        cc.restore();
+      }
+      const sa = smooth(seg(t, T.card + 0.35, T.card + 0.8)) * fadeOut;
+      c.save();
+      c.globalAlpha = sa;
+      c.textAlign = 'center';
+      c.font = `500 ${P ? 18 : 20}px "Martian Mono"`;
+      ls(c, 2);
+      c.fillStyle = 'rgba(239,228,200,0.9)';
+      const sub = SHARED.endCard.sub;
+      if (P && sub.includes(' · ')) {
+        const [a, b] = sub.split(' · ');
+        c.fillText(a, cx, cy + 56);
+        c.fillText(b, cx, cy + 86);
+      } else c.fillText(sub, cx, cy + 60);
+      // a thin mustard rule that draws itself between the title and the line
+      const rw = (P ? 420 : 640) * easeInOutCubic(seg(t, T.card + 0.2, T.card + 0.9));
+      c.fillStyle = '#D9A21B';
+      c.fillRect(cx - rw / 2, cy + 22, rw, 3);
+      ls(c, 0);
+      c.restore();
+    }
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const P = ctx.cin.portrait;
+    if (T && t >= T.aight - 0.6) return { font: 'sans', place: P ? 0.86 : 0.88, theme: 'night', scale: 1.15 };
+    return { font: 'serif', place: P ? 0.86 : 0.88, theme: 'night', scale: 1.05, width: P ? 0.88 : 0.8 };
   },
 };
 export default section;

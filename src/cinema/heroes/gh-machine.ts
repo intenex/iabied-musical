@@ -68,6 +68,8 @@ export const MACHINE = {
   jarR: 0.2,
   jarWall: 0.24,
 };
+/** the little door on the cabinet's front (machine-local centre, size) */
+export const DOOR = { x: -0.27, y: 0.36, w: 0.26, h: 0.34 };
 export const ARM = { shoulder: V3(0.25, MACHINE.h + 0.2, MACHINE.colZ + 0.02), l1: 0.33, l2: 0.31, grip: 0.075 };
 
 export interface DialText {
@@ -122,7 +124,7 @@ function stageEnv(renderer: THREE.WebGLRenderer) {
 }
 
 function woodMaterial(env: THREE.Texture | null) {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0x4a2614, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.12, envMap: env, envMapIntensity: 0.6 });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0x4a2614, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.28, envMap: env, envMapIntensity: 0.22 });
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWO = position;');
     sh.fragmentShader = sh.fragmentShader
@@ -335,8 +337,30 @@ export class ChessMachine {
       return m;
     };
     // ---- cabinet: plinth, body, cornice, brass corner straps and ball feet
-    const body = new THREE.Mesh(new RoundedBoxGeometry(M.w, M.h - 0.16, M.d, 4, 0.02), wood);
-    body.position.y = 0.08 + (M.h - 0.16) / 2;
+    // the body: the back part is a box, the front 0.22 m is a thick panel with a tunnel for the door's chamber
+    const FRONT = 0.22;
+    const body = new THREE.Mesh(new RoundedBoxGeometry(M.w, M.h - 0.16, M.d - FRONT + 0.02, 4, 0.02), wood);
+    body.position.set(0, 0.08 + (M.h - 0.16) / 2, -FRONT / 2 + 0.01);
+    {
+      const sh = new THREE.Shape();
+      const y0 = 0.08;
+      const y1 = M.h - 0.08;
+      sh.moveTo(-M.w / 2, y0);
+      sh.lineTo(M.w / 2, y0);
+      sh.lineTo(M.w / 2, y1);
+      sh.lineTo(-M.w / 2, y1);
+      sh.closePath();
+      const hole = new THREE.Path();
+      hole.moveTo(DOOR.x - DOOR.w / 2, DOOR.y - DOOR.h / 2);
+      hole.lineTo(DOOR.x - DOOR.w / 2, DOOR.y + DOOR.h / 2);
+      hole.lineTo(DOOR.x + DOOR.w / 2, DOOR.y + DOOR.h / 2);
+      hole.lineTo(DOOR.x + DOOR.w / 2, DOOR.y - DOOR.h / 2);
+      hole.closePath();
+      sh.holes.push(hole);
+      const front = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: FRONT, bevelEnabled: false }), wood);
+      front.position.z = M.d / 2 - FRONT;
+      this.group.add(shadow(front));
+    }
     const plinth = new THREE.Mesh(new RoundedBoxGeometry(M.w + 0.05, 0.06, M.d + 0.05, 3, 0.015), ebony);
     plinth.position.y = 0.08 + 0.03 - 0.01;
     const cornice = new THREE.Mesh(new RoundedBoxGeometry(M.w + 0.06, 0.08, M.d + 0.06, 3, 0.02), ebony);
@@ -367,14 +391,15 @@ export class ChessMachine {
       v.userData.vent = true;
       this.group.add(v);
     }
-    // ---- the door (front left) with a porthole; behind it a velvet chamber
+    // ---- the door (front left) with a porthole; behind it a velvet chamber (the tunnel through the front panel)
     {
-      const dw = 0.26;
-      const dh = 0.34;
-      const dx = -0.27;
-      const dy = 0.36;
-      const chamber = new THREE.Mesh(new THREE.BoxGeometry(dw - 0.02, dh - 0.02, 0.2), new THREE.MeshStandardMaterial({ color: 0x220707, roughness: 1, side: THREE.BackSide }));
-      chamber.position.set(dx, dy, M.d / 2 - 0.1);
+      const dw = DOOR.w;
+      const dh = DOOR.h;
+      const dx = DOOR.x;
+      const dy = DOOR.y;
+      // (its back wall sits just in front of the body's front face, so the lacquered wood never shows through)
+      const chamber = new THREE.Mesh(new THREE.BoxGeometry(dw - 0.004, dh - 0.004, 0.19), new THREE.MeshStandardMaterial({ color: 0x1a0505, roughness: 1, side: THREE.BackSide, envMapIntensity: 0 }));
+      chamber.position.set(dx, dy, M.d / 2 - 0.095 - 0.004);
       chamber.receiveShadow = true;
       this.group.add(chamber);
       this.chamberGlow = new THREE.Mesh(new THREE.SphereGeometry(0.03, 16, 10), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.6, 1.2, 4) }));
@@ -670,11 +695,12 @@ export class ChessMachine {
     this.chatTex = chatTexture();
     this.chatTex.repeat.set(1, 0.32);
     this.chatMat = new THREE.MeshBasicMaterial({ map: this.chatTex, color: new THREE.Color(0, 0, 0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-    this.chat = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.13), this.chatMat);
-    this.chat.position.set(0, M.h + 0.014 + jarBase + 0.17, M.colZ + 0.02);
+    // in front of the coils, facing the audience (it has to read past the lightning)
+    this.chat = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.17), this.chatMat);
+    this.chat.position.set(0, M.h + 0.014 + jarBase + 0.17, M.colZ + M.jarR * 0.62);
     this.chat.renderOrder = 4;
     this.group.add(this.chat);
-    const chatFrame = new THREE.Mesh(new THREE.PlaneGeometry(0.108, 0.138), new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const chatFrame = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 0.18), new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     chatFrame.position.copy(this.chat.position).add(V3(0, 0, -0.001));
     chatFrame.userData.frame = true;
     this.chat.add(chatFrame);

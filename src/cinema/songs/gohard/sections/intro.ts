@@ -8,6 +8,7 @@ import { clamp01, easeInOutCubic, easeOutExpo, hit, lerp, seg, shake, smooth } f
 import { SET, mountSet, stageSet, type StageSet } from './stage-set.ts';
 import { UnveilCloth } from './intro-cloth.ts';
 import { tag, slate } from './stage-hud.ts';
+import { mixPose as mix, norm, talkAt } from './stage-anim.ts';
 import { INTRO, SHARED } from '../copy.ts';
 
 /**
@@ -76,7 +77,6 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** look-dev only: &ghdebug=1 in the render URL flattens the light and the lens */
 const DEBUG = typeof location !== 'undefined' && location.search.includes('ghdebug=1');
 const DEBUG_CAM = typeof location !== 'undefined' && /ghcam=([-\d.,]+)/.test(location.search) ? location.search.match(/ghcam=([-\d.,]+)/)![1].split(',').map(Number) : null;
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 
 interface Times {
   behold: number;
@@ -102,6 +102,7 @@ let T: Times;
 let W: StageSet | null = null;
 let cloth: UnveilCloth;
 let arrow: ChessArrow;
+let arrowRoot: THREE.Group;
 let lead: { t: number; p: THREE.Vector3 }[] = [];
 
 function times(ctx: SectionCtx): Times {
@@ -135,35 +136,6 @@ function times(ctx: SectionCtx): Times {
     end: ch1 || FB.end,
     speak: (l0?.words ?? []).map((q) => ({ t0: q.t0, t1: Math.max(q.t1, q.t0 + 0.18) })),
     stuSpeak: (l1?.words ?? []).map((q) => ({ t0: q.t0, t1: Math.max(q.t1, q.t0 + 0.18) })),
-  };
-}
-
-/** mouth: open on each spoken word (a quick flap per syllable-ish) */
-function talkAt(words: { t0: number; t1: number }[], t: number) {
-  for (const q of words) {
-    if (t >= q.t0 - 0.02 && t <= q.t1 + 0.04) {
-      const u = (t - q.t0) / Math.max(0.1, q.t1 - q.t0);
-      return 0.35 + 0.65 * Math.abs(Math.sin(u * Math.PI * Math.max(1, Math.round((q.t1 - q.t0) / 0.16))));
-    }
-  }
-  return 0;
-}
-
-function mix(a: Partial<ProfessorPose>, b: Partial<ProfessorPose>, k: number): Partial<ProfessorPose> {
-  const A = (x?: number[], n = 3) => x ?? new Array(n).fill(0);
-  const aa = A(a.arm, 3);
-  const ba = A(b.arm, 3);
-  const ab = A(a.backArm, 2);
-  const bb = A(b.backArm, 2);
-  return {
-    arm: [lerp(aa[0], ba[0], k), lerp(aa[1], ba[1], k), lerp(aa[2], ba[2], k)],
-    backArm: [lerp(ab[0], bb[0], k), lerp(ab[1], bb[1], k)],
-    lean: lerp(a.lean ?? 0, b.lean ?? 0, k),
-    head: lerp(a.head ?? 0, b.head ?? 0, k),
-    hold: k < 0.5 ? a.hold : b.hold,
-    fluster: lerp(a.fluster ?? 0, b.fluster ?? 0, k),
-    blush: lerp(a.blush ?? 0, b.blush ?? 0, k),
-    specs: lerp(a.specs ?? 0, b.specs ?? 0, k),
   };
 }
 
@@ -334,8 +306,12 @@ const section: CinemaSection = {
       { from: 'e7', to: 'c6', t: T.nah + KNIGHT_AFTER, dur: KNIGHT_DUR, style: 'slide' },
       { from: 'd4', to: 'h4', t: s0 + 0.09 + SNAP_CARRY, dur: SNAP_CARRY, style: 'slide' },
     ]);
+    // the arrow lives in the intro's own group (the board is shared with the outro), riding the board's transform
     arrow = new ChessArrow(new THREE.Color(0xd8241b), { width: 0.16, glow: 1.4 });
-    W.machine.boardRoot.add(arrow.group);
+    arrowRoot = new THREE.Group();
+    arrowRoot.matrixAutoUpdate = false;
+    arrowRoot.add(arrow.group);
+    ctx.group.add(arrowRoot);
     cloth = new UnveilCloth(SET.machine);
     ctx.group.add(cloth.mesh);
     applyEnv(cloth.mesh, ctx.cin.envMap);
@@ -429,6 +405,9 @@ const section: CinemaSection = {
     // the threat arrow: grows when the knight lands, gone when the queen is safe
     const aIn = smooth(seg(t, T.nah + KNIGHT_AFTER, T.nah + KNIGHT_AFTER + 0.25));
     const aOut = 1 - smooth(seg(t, T.watch + 0.2, T.watch + 0.45));
+    S.machine.boardRoot.updateWorldMatrix(true, false);
+    arrowRoot.matrix.copy(S.machine.boardRoot.matrixWorld);
+    arrowRoot.matrixWorldNeedsUpdate = true;
     arrow.group.visible = aIn * aOut > 0.01;
     arrow.set({ from: 'c6', to: 'd4', grow: aIn, alpha: aOut, lift: 0.05, glow: 1.2 });
     // ---- the Student: slides in and leans over the board for S4
