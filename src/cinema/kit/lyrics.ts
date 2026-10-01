@@ -87,7 +87,8 @@ function windowOf(line: TimedLine, next: TimedLine | undefined) {
   // the song's last line holds a little longer (it's the last thing said)
   let vanish = end + (next ? 0.7 : 2.2);
   if (next) vanish = Math.min(vanish, (next.words[0]?.t0 ?? next.t0) - 0.3);
-  return { appear, vanish: Math.max(vanish, end + 0.1), first, end };
+  // never leave before the last word is done (the exit starts at `end` at the earliest)
+  return { appear, vanish: Math.max(vanish, end + 0.25), first, end };
 }
 
 function isBacking(l: TimedLine) {
@@ -175,7 +176,7 @@ export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook
   const handed = (arr: TimedLine[], i: number) => {
     const w = windowOf(arr[i], arr[i + 1]);
     const n = arr[i + 1];
-    if (only && n && only(arr[i]) !== only(n)) w.vanish = Math.max(w.end + 0.05, Math.min(w.vanish, (n.words[0]?.t0 ?? n.t0) - 0.2));
+    if (only && n && only(arr[i]) !== only(n)) w.vanish = Math.max(w.end + 0.25, Math.min(w.vanish, (n.words[0]?.t0 ?? n.t0) - 0.2));
     return w;
   };
   const active = (arr: TimedLine[], mine: boolean) =>
@@ -228,7 +229,7 @@ export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook
   }
   const newest = drawn[drawn.length - 1];
   const vis = Math.max(
-    ...drawn.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
+    ...drawn.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish))),
     ...backLays.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
   );
   const pal0 = (drawn[0] ?? backLays[0]).lay.pal;
@@ -272,7 +273,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
   const g = cin.glow;
   const { line, rows, size, font, pal, quiet } = lay;
   const inP = easeOut(seg(t, win.appear, win.appear + 0.32));
-  const outP = seg(t, win.vanish - 0.28, win.vanish);
+  const outP = seg(t, Math.max(win.vanish - 0.28, win.end), win.vanish);
   if (inP <= 0 || outP >= 1) return;
   const words = line.words;
   // which word is being sung (the last one that has started)
