@@ -84,7 +84,8 @@ function windowOf(line: TimedLine, next: TimedLine | undefined) {
   const last = line.words[line.words.length - 1];
   const end = Math.max(last?.t1 ?? line.t1, (last?.t0 ?? line.t0) + 0.25);
   const appear = first - 0.4;
-  let vanish = end + 0.7;
+  // the song's last line holds a little longer (it's the last thing said)
+  let vanish = end + (next ? 0.7 : 2.2);
   if (next) vanish = Math.min(vanish, (next.words[0]?.t0 ?? next.t0) - 0.3);
   return { appear, vanish: Math.max(vanish, end + 0.1), first, end };
 }
@@ -167,9 +168,24 @@ export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook
   const all = clock.lines.filter((l) => l.detected !== false && l.words.length);
   const leads = all.filter((l) => !isBacking(l));
   const backs = all.filter(isBacking);
+  // across a section change the neighbours are drawn by different calls (and
+  // may sit in the same place), so they hand over instead of stacking: the
+  // outgoing line leaves right after its last word, the incoming one arrives
+  // as it goes
+  const handed = (arr: TimedLine[], i: number) => {
+    const w = windowOf(arr[i], arr[i + 1]);
+    const n = arr[i + 1];
+    if (only && n && only(arr[i]) !== only(n)) w.vanish = Math.max(w.end + 0.05, Math.min(w.vanish, (n.words[0]?.t0 ?? n.t0) - 0.2));
+    return w;
+  };
   const active = (arr: TimedLine[]) =>
     arr
-      .map((l, i) => ({ l, w: windowOf(l, arr[i + 1]) }))
+      .map((l, i) => {
+        const w = only ? handed(arr, i) : windowOf(l, arr[i + 1]);
+        const p = arr[i - 1];
+        if (only && p && only(p) !== only(l)) w.appear = Math.max(w.appear, Math.min(w.first - 0.12, handed(arr, i - 1).vanish - 0.15));
+        return { l, w };
+      })
       .filter(({ l, w }) => t >= w.appear && t <= w.vanish && (!only || only(l)));
   const lead = active(leads);
   const back = active(backs);

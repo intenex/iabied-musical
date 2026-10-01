@@ -43,6 +43,8 @@ export interface Grade {
   saturation: number;
   contrast: number;
   flash: number;
+  /** a flash composited under the HUD (lyrics stay legible through it) */
+  flashUnder: number;
   flashColor: [number, number, number];
   fade: number;
   /** 0..1 horizontal glitch tearing */
@@ -65,6 +67,7 @@ export const defaultGrade = (): Grade => ({
   saturation: 1,
   contrast: 1.05,
   flash: 0,
+  flashUnder: 0,
   flashColor: [1, 1, 1],
   fade: 0,
   glitch: 0,
@@ -235,6 +238,7 @@ export class Cinema {
           uSat: { value: 1 },
           uContrast: { value: 1 },
           uFlash: { value: 0 },
+          uFlashUnder: { value: 0 },
           uFlashColor: { value: new THREE.Vector3(1, 1, 1) },
           uFade: { value: 0 },
           uGlitch: { value: 0 },
@@ -470,6 +474,7 @@ export class Cinema {
     u.uSat.value = G.saturation;
     u.uContrast.value = G.contrast;
     u.uFlash.value = G.flash;
+    u.uFlashUnder.value = G.flashUnder ?? 0;
     u.uFlashColor.value.set(...G.flashColor);
     u.uFade.value = G.fade;
     u.uGlitch.value = G.glitch;

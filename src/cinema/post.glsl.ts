@@ -8,7 +8,13 @@ void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }
 export const ACCUM_FRAG = /* glsl */ `
 uniform sampler2D tSrc; uniform float uWeight;
 varying vec2 vUv;
-void main(){ vec4 c = texture2D(tSrc, vUv); gl_FragColor = vec4(max(c.rgb, 0.0) * uWeight, uWeight); }
+void main(){
+  vec3 c = texture2D(tSrc, vUv).rgb;
+  // one bad pixel (Inf/NaN from a wild interpolant on an edge-on triangle)
+  // must never poison the accumulation and bloom chain into black blocks
+  if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0);
+  gl_FragColor = vec4(clamp(c, 0.0, 64.0) * uWeight, uWeight);
+}
 `;
 
 // 13-tap "Call of Duty" downsample; the first pass applies a soft knee and
@@ -62,7 +68,7 @@ void main(){
 export const FINAL_FRAG = /* glsl */ `
 uniform sampler2D tAccum, tBloom, tHud;
 uniform vec2 uRes; uniform float uTime, uSeed;
-uniform float uExposure, uBloom, uHalation, uVignette, uAberr, uGrain, uSat, uContrast, uFlash, uFade, uGlitch;
+uniform float uExposure, uBloom, uHalation, uVignette, uAberr, uGrain, uSat, uContrast, uFlash, uFlashUnder, uFade, uGlitch;
 uniform vec3 uLift, uGamma, uGain, uFlashColor;
 varying vec2 vUv;
 
@@ -125,6 +131,8 @@ void main(){
   col *= mix(1.0, smoothstep(1.05, 0.25, length(d * vec2(uRes.x / uRes.y, 1.0)) * 0.9), uVignette);
   col = clamp(col, 0.0, 1.0);
   vec3 s = toSRGB(col);
+  // flash under the HUD (keeps lyrics legible through a whiteout)
+  s = mix(s, uFlashColor, clamp(uFlashUnder, 0.0, 1.0));
   // HUD over the image (straight alpha from the canvas)
   vec4 hud = texture2D(tHud, vUv);
   s = mix(s, hud.rgb, hud.a);
