@@ -9,6 +9,7 @@ import { Dust } from '../../../dust.ts';
 import { clamp01, easeInOutCubic, hit, lerp, path, seg, shake, smooth } from '../../../kit/anim.ts';
 import { FallScene, GLASS, TABLE_Y, glassState, type GlassState } from './ch-fall-glass.ts';
 import { wordT } from './ch-planet-rig.ts';
+import { FALL, SHARED } from '../copy.ts';
 
 /**
  * CHORUS · THE FALL: "Don't have to see it coming to see the fall."
@@ -22,7 +23,28 @@ import { wordT } from './ch-planet-rig.ts';
  *
  * Three angles: ch1 low and close (it falls past the lens), ch2 straight down
  * from above (the glass shrinks toward its own shadow), ch3 falling alongside it.
+ *
+ * Words on screen: copy.ts (FALL). Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- tuning (seconds)
+/** the chip starts landing this long before "fall"; the predicted arc starts drawing this long before "coming"; the impact reticle fades in this long after "coming" */
+const CHIP_LEAD = 0.04;
+const ARC_LEAD = 0.05;
+const RETICLE_AFTER = 0.3;
+/** the grade (all three angles) */
+const GRADE = {
+  exposure: 1.05,
+  bloom: 0.48,
+  bloomRadius: 0.8,
+  halation: 0.35,
+  vignette: 0.55,
+  grain: 0.06,
+  aberration: 0.55,
+  lift: [0.004, 0.006, 0.012] as [number, number, number],
+  contrast: 1.06,
+  saturation: 0.95,
+};
 
 interface Cam {
   pos: THREE.Vector3;
@@ -140,16 +162,16 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
       dust.update(t);
       cin.scene.background = new THREE.Color(0x010203);
       const g = cin.grade;
-      g.exposure = 1.05;
-      g.bloom = 0.48;
-      g.bloomRadius = 0.8;
-      g.halation = 0.35;
-      g.vignette = 0.55;
-      g.grain = 0.06;
-      g.aberration = 0.55;
-      g.lift = [0.004, 0.006, 0.012];
-      g.contrast = 1.06;
-      g.saturation = 0.95;
+      g.exposure = GRADE.exposure;
+      g.bloom = GRADE.bloom;
+      g.bloomRadius = GRADE.bloomRadius;
+      g.halation = GRADE.halation;
+      g.vignette = GRADE.vignette;
+      g.grain = GRADE.grain;
+      g.aberration = GRADE.aberration;
+      g.lift = GRADE.lift;
+      g.contrast = GRADE.contrast;
+      g.saturation = GRADE.saturation;
     },
 
     hud(ctx, t, s) {
@@ -167,10 +189,10 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
       mono(c, 11, 400);
       c.fillStyle = HUD.dim;
       c.globalAlpha = seg(t, s.t0, s.t0 + 0.2);
-      c.fillText('NO. 01 · EASY CALL', pad, pad + 6);
+      c.fillText(SHARED.slate, pad, pad + 6);
       c.restore();
       // ---- the predicted path: the glass's real future, drawn as an arc to the floor
-      const aArc = seg(t, tComing - 0.05, tComing + 0.45);
+      const aArc = seg(t, tComing - ARC_LEAD, tComing + 0.45);
       const pts: { x: number; y: number }[] = [];
       const N = 40;
       const tEnd = tFall + 0.6;
@@ -199,7 +221,7 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
         c.restore();
       }
       // the impact reticle on the floor (a projected circle), and its label
-      const aRet = seg(t, tComing + 0.3, tComing + 0.55);
+      const aRet = seg(t, tComing + RETICLE_AFTER, tComing + 0.55);
       if (aRet > 0) {
         c.save();
         c.globalAlpha = aRet;
@@ -241,7 +263,7 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
         c.lineTo(lx - 8, ly - 4);
         c.stroke();
         mono(c, 14, 500);
-        const l1 = 'IMPACT: CERTAIN';
+        const l1 = FALL.impact.label;
         const tw = c.measureText(l1).width;
         c.fillStyle = HUD.bone;
         c.fillRect(lx, ly - 13, tw + 16, 21);
@@ -250,10 +272,10 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
         mono(c, 13, 500);
         c.fillStyle = HUD.bone;
         c.globalAlpha = aRet * seg(t, tSee2 - 0.1, tSee2 + 0.15);
-        c.fillText('TIME: —', lx + 2, ly + 30);
+        c.fillText(FALL.impact.time, lx + 2, ly + 30);
         mono(c, 10, 400);
         c.fillStyle = HUD.dim;
-        c.fillText('WHEN DOES NOT MATTER', lx + 2, ly + 48);
+        c.fillText(FALL.impact.sub, lx + 2, ly + 48);
         c.restore();
       }
       // ---- the altimeter: how far above the floor its lowest point is
@@ -266,15 +288,15 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
         const y0 = portrait ? H * 0.2 : H - pad - 70;
         mono(c, 11, 400);
         c.fillStyle = HUD.dim;
-        c.fillText('LOWEST POINT ABOVE FLOOR', x0, y0);
+        c.fillText(FALL.altimeter.label, x0, y0);
         mono(c, 30, 500);
         c.fillStyle = HUD.bone;
         const val = hcm >= 10 ? hcm.toFixed(0) : hcm.toFixed(1);
-        c.fillText(`${val} cm`, x0, y0 + 36);
+        c.fillText(FALL.altimeter.value(val), x0, y0 + 36);
         if (t > tFall - 0.05) {
           mono(c, 11, 500);
           c.fillStyle = HUD.blue;
-          c.fillText('≈ 1 INCH', x0, y0 + 58);
+          c.fillText(FALL.altimeter.inch, x0, y0 + 58);
         }
         // the falling bar
         c.strokeStyle = HUD.faint;
@@ -287,7 +309,7 @@ export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
         c.restore();
       }
       // ---- the verdict lands with the word
-      verdict(cin, portrait ? W / 2 : W - pad, portrait ? H * 0.12 : H * 0.78, 'easy', t, tFall - 0.04, { align: portrait ? 'center' : 'right', sub: 'IMPACT: CERTAIN · TIME: —', scale: portrait ? 0.9 : 1 });
+      verdict(cin, portrait ? W / 2 : W - pad, portrait ? H * 0.12 : H * 0.78, 'easy', t, tFall - CHIP_LEAD, { align: portrait ? 'center' : 'right', label: SHARED.chip.easy, sub: FALL.chip, scale: portrait ? 0.9 : 1 });
       void GLASS;
       void TABLE_Y;
     },
