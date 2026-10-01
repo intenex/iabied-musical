@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { text3d, type Text3D } from '../kit/text3d.ts';
 import { CHESS } from '../songs/gohard/copy.ts';
+import { loadFonts } from '../../motion/fonts.ts';
 
 /**
  * THE CHESS SET (No. 04 "Go Hard"): a lacquered Staunton set on a cut-paper
@@ -19,6 +20,9 @@ import { CHESS } from '../songs/gohard/copy.ts';
  *   glass Pawns (1 unit tall) match at scale 0.64 (PAWN_SCALE).
  *   Scale the whole thing with game.group.scale (e.g. 0.25 for a tabletop).
  *
+ * ── Setup ────────────────────────────────────────────────────────────────
+ *   await chessReady()   fonts for the frame's printed files/ranks (once, before building a board)
+ *
  * ── Squares ──────────────────────────────────────────────────────────────
  *   sq('e4') → THREE.Vector3      centre of a square, board space (y = 0)
  *   sqName(file 0..7, rank 0..7)  'a1' .. 'h8'
@@ -30,6 +34,7 @@ import { CHESS } from '../songs/gohard/copy.ts';
  *     board: { squares: 'redblack' },        // ChessBoardOpts (optional)
  *     moves: [ { from: 'd4', to: 'h4', t: 23.18, dur: 0.45 }, … ],  // optional
  *     topples: [ { sq: 'g8', t: 25.3 } ],    // a king falls over (checkmate)
+ *     env: ctx.cin.envMap,                   // REQUIRED for noir light (three r186; see applyEnv)
  *   });
  *   ctx.group.add(game.group);
  *   game.setMoves(moves, topples?)           // (re)build the timeline (setup only)
@@ -91,6 +96,8 @@ import { CHESS } from '../songs/gohard/copy.ts';
  *     wobbles over a disc per sub-frame, so shadows come out soft.
  *   new SpotBeam()  a volumetric haze cone: beam.set({ from, to, radius, color, amt })
  *   enableShadows(renderer)    turns on PCF shadow maps (idempotent)
+ *   applyEnv(obj, cin.envMap)  gives every material under obj the env map so its
+ *                              envMapIntensity holds (r186 otherwise forces 1: milky)
  *   GH                          the film's palette (linear THREE.Colors)
  */
 
@@ -125,6 +132,33 @@ const hash = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
 };
+
+let readyP: Promise<void> | null = null;
+/** fonts for the frame's printed coordinates (await once before building a board) */
+export function chessReady() {
+  readyP ??= loadFonts().then(() => document.fonts.load('800 60px "Big Shoulders Display"').then(() => undefined));
+  return readyP;
+}
+
+/**
+ * three r186: scene.environment forces envMapIntensity = 1 on any Standard /
+ * Physical material without its own envMap (a milky fill that kills noir
+ * light). Give every material under obj the env map explicitly so the
+ * envMapIntensity set on it holds. Call once after building (setup).
+ */
+export function applyEnv(obj: THREE.Object3D, env: THREE.Texture) {
+  obj.traverse((o) => {
+    const m = (o as THREE.Mesh).material;
+    if (!m) return;
+    for (const mm of Array.isArray(m) ? m : [m]) {
+      const sm = mm as THREE.MeshStandardMaterial;
+      if ((sm.isMeshStandardMaterial || (sm as unknown as THREE.MeshLambertMaterial).isMeshLambertMaterial) && !sm.envMap) {
+        sm.envMap = env;
+        sm.needsUpdate = true;
+      }
+    }
+  });
+}
 
 // ---------------------------------------------------------------- squares
 export function sq(name: string): THREE.Vector3 {
@@ -319,9 +353,10 @@ export function pieceGeometry(kind: PieceKind) {
     const n = 9;
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2;
-      accent.push(new THREE.SphereGeometry(0.03, 12, 8).translate(Math.cos(a) * 0.19, 0.878, Math.sin(a) * 0.19));
+      body.push(new THREE.SphereGeometry(0.032, 12, 8).translate(Math.cos(a) * 0.19, 0.878, Math.sin(a) * 0.19));
     }
-    accent.push(new THREE.SphereGeometry(0.052, 20, 14).translate(0, 0.966, 0));
+    body.push(new THREE.CylinderGeometry(0.028, 0.045, 0.06, 16).translate(0, 0.935, 0));
+    accent.push(new THREE.SphereGeometry(0.05, 20, 14).translate(0, 0.98, 0));
   }
   if (kind === 'B') {
     // the mitre's slit: a diagonal seam
@@ -455,24 +490,24 @@ function styleMaterials(style: PieceStyle): StyleMats {
     return { body, accent };
   }
   const phys = (color: THREE.Color, o: Partial<THREE.MeshPhysicalMaterialParameters> = {}) =>
-    new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 0.35, ...o });
+    new THREE.MeshPhysicalMaterial({ color, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 0.14, ...o });
   if (style === 'ink') {
-    const body = patch(phys(new THREE.Color(0x0e0f13), { roughness: 0.3 }), { rim: new THREE.Color(0.2, 0.42, 1), rimAmt: 0.22, glowCol: new THREE.Color(0.05, 0.12, 0.4) });
-    const accent = patch(new THREE.MeshStandardMaterial({ color: 0x000000, emissive: new THREE.Color(0.24, 0.48, 1.0).multiplyScalar(3.2), roughness: 0.4 }), { glowCol: new THREE.Color(0.24, 0.48, 1.0) });
+    const body = patch(phys(new THREE.Color(0x0e0f13), { roughness: 0.3, clearcoatRoughness: 0.14, envMapIntensity: 0.08 }), { rim: new THREE.Color(0.2, 0.42, 1), rimAmt: 0.22, glowCol: new THREE.Color(0.05, 0.12, 0.4) });
+    const accent = patch(new THREE.MeshStandardMaterial({ color: 0x000000, emissive: new THREE.Color(0.24, 0.48, 1.0).multiplyScalar(1.7), roughness: 0.4, envMapIntensity: 0.05 }), { glowCol: new THREE.Color(0.24, 0.48, 1.0) });
     return { body, accent };
   }
   if (style === 'cream') {
     const body = patch(phys(GH.cream.clone(), { roughness: 0.4, clearcoat: 0.85 }), { rim: new THREE.Color(1, 0.92, 0.8), rimAmt: 0.06, glowCol: new THREE.Color(0.5, 0.4, 0.2) });
-    const accent = patch(new THREE.MeshStandardMaterial({ color: GH.gold.clone(), metalness: 1, roughness: 0.28, envMapIntensity: 1.2 }), {});
+    const accent = patch(new THREE.MeshStandardMaterial({ color: GH.gold.clone(), metalness: 1, roughness: 0.28, envMapIntensity: 0.6 }), {});
     return { body, accent };
   }
   if (style === 'red') {
     const body = patch(phys(GH.red.clone()), { rim: new THREE.Color(1, 0.4, 0.3), rimAmt: 0.08, glowCol: new THREE.Color(0.6, 0.08, 0.04) });
-    const accent = patch(new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.3 }), {});
+    const accent = patch(new THREE.MeshStandardMaterial({ color: 0x0a0a0a, roughness: 0.3, envMapIntensity: 0.12 }), {});
     return { body, accent };
   }
-  const body = patch(new THREE.MeshPhysicalMaterial({ color: GH.copper.clone(), metalness: 1, roughness: 0.26, clearcoat: 0.4, envMapIntensity: 1.0 }), { glowCol: new THREE.Color(0.5, 0.3, 0.1) });
-  const accent = patch(new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.4 }), {});
+  const body = patch(new THREE.MeshPhysicalMaterial({ color: GH.copper.clone(), metalness: 1, roughness: 0.26, clearcoat: 0.4, envMapIntensity: 0.6 }), { glowCol: new THREE.Color(0.5, 0.3, 0.1) });
+  const accent = patch(new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.4, envMapIntensity: 0.12 }), {});
   return { body, accent };
 }
 
@@ -570,13 +605,13 @@ export class ChessPiece {
         m.body.uniforms.uHeadY.value = PROFILES[this.parts[i].kind].head;
       } else {
         const u = (m.body as PatchedMaterial).userData.u;
-        u.uGlow.value = glow * 0.6;
+        u.uGlow.value = glow * 0.45;
         u.uDim.value = P.dim * 0.85;
         u.uRimAmt.value = (this.style === 'ink' ? 0.22 : this.style === 'cream' ? 0.05 : 0.08) * (1 + glow);
       }
       const au = (m.accent as PatchedMaterial).userData?.u;
       if (au) {
-        au.uGlow.value = glow * (this.style === 'ink' ? 2.5 : 0.8);
+        au.uGlow.value = glow * (this.style === 'ink' ? 1.1 : 0.6);
         au.uDim.value = P.dim * 0.8;
       }
     });
@@ -691,7 +726,7 @@ export class ChessBoard {
         parts.push(g);
       }
     const tg = mergeGeometries(parts, false)!;
-    this.tileMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.62, clearcoat: 0.35, clearcoatRoughness: 0.35, envMapIntensity: 0.25 });
+    this.tileMat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.62, clearcoat: 0.35, clearcoatRoughness: 0.35, envMapIntensity: 0.05 });
     this.markU = { value: Array.from({ length: 64 }, () => new THREE.Vector3()) };
     const markU = this.markU;
     this.tileMat.onBeforeCompile = (sh) => {
@@ -725,7 +760,7 @@ export class ChessBoard {
       // the cream frame (printed files and ranks), a hair below the tiles
       const fg = new THREE.BoxGeometry(half * 2, 0.08, half * 2);
       fg.translate(0, -BOARD.tileH - 0.04 + 0.004, 0);
-      this.frameMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: o.labels === false ? null : frameTexture(), roughness: 0.7, clearcoat: 0.15, envMapIntensity: 0.2 });
+      this.frameMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: o.labels === false ? null : frameTexture(), roughness: 0.7, clearcoat: 0.15, envMapIntensity: 0.03 });
       const fm = new THREE.Mesh(fg, [this.frameMat, this.frameMat, this.frameMat, this.frameMat, this.frameMat, this.frameMat]);
       fm.receiveShadow = true;
       fm.castShadow = true;
@@ -742,7 +777,7 @@ export class ChessBoard {
       const pg = new THREE.ExtrudeGeometry(s, { depth: BOARD.plinthH - 0.04, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3 });
       pg.rotateX(-Math.PI / 2);
       pg.translate(0, -BOARD.tileH - 0.08 - BOARD.plinthH + 0.01, 0);
-      this.plinthMat = new THREE.MeshPhysicalMaterial({ color: GH.red.clone().multiplyScalar(0.85), roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.4 });
+      this.plinthMat = new THREE.MeshPhysicalMaterial({ color: GH.red.clone().multiplyScalar(0.85), roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.12 });
       const pm = new THREE.Mesh(pg, this.plinthMat);
       pm.receiveShadow = true;
       pm.castShadow = true;
@@ -806,6 +841,8 @@ export interface ChessGameOpts {
   topples?: Topple[];
   /** per-piece style overrides by start square, e.g. { e2: 'light' } */
   styles?: Record<string, PieceStyle>;
+  /** pass cin.envMap: applied to every material (see applyEnv) */
+  env?: THREE.Texture;
 }
 
 export class ChessGame {
@@ -815,6 +852,7 @@ export class ChessGame {
   private start = new Map<string, string>();
   private res: Resolved[] = [];
   private topp: { id: string; t: number; dir: number }[] = [];
+  private env?: THREE.Texture;
   constructor(o: ChessGameOpts) {
     if (o.board !== false) {
       this.board = new ChessBoard(o.board || {});
@@ -840,8 +878,10 @@ export class ChessGame {
         f++;
       }
     });
+    this.env = o.env;
     if (o.moves) this.setMoves(o.moves, o.topples);
     for (const p of this.pieces.values()) this.group.add(p.group);
+    if (o.env) applyEnv(this.group, o.env);
     void promo;
   }
   /** (re)build the timeline; call in setup (pawns that promote get their new mesh here) */
@@ -869,6 +909,7 @@ export class ChessGame {
         this.group.remove(p.group);
         this.pieces.set(id, np);
         this.group.add(np.group);
+        if (this.env) applyEnv(np.group, this.env);
       }
     }
     this.topp = [];
@@ -910,7 +951,7 @@ export class ChessGame {
       else if (t >= r.t0) cur = r;
     }
     const white = (p as ChessPiece & { white?: boolean }).white;
-    P.yaw = p.kind === 'N' ? (white ? 0 : Math.PI) : 0;
+    P.yaw = p.kind === 'N' ? (white ? Math.PI / 4 : -Math.PI * 0.75) : 0;
     if (cur) {
       const a = sq(cur.from);
       const b = sq(cur.to);
@@ -993,7 +1034,7 @@ export class ChessArrow {
     const w = o.width ?? 0.16;
     const hd = o.head ?? 0.34;
     this.base = color.clone();
-    this.mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: color.clone().multiplyScalar(o.glow ?? 0.6), transparent: true });
+    this.mat = new THREE.MeshStandardMaterial({ color, roughness: 0.6, emissive: color.clone().multiplyScalar(o.glow ?? 0.6), transparent: true, envMapIntensity: 0.05 });
     const sg = new THREE.BoxGeometry(1, 0.016, w);
     sg.translate(0.5, 0.008, 0);
     this.shaft = new THREE.Mesh(sg, this.mat);
@@ -1044,7 +1085,7 @@ export class ChessTag {
     this.ink = (o.ink ?? new THREE.Color(0x15110d)).clone();
     this.text = text3d(str, { font: 'display', size, color: this.ink, anchorX: 'center', anchorY: 'middle', letterSpacing: 0.06 });
     this.text.position.z = 0.012;
-    this.plateMat = new THREE.MeshPhysicalMaterial({ color: o.color ?? GH.cream.clone(), roughness: 0.5, clearcoat: 0.6, metalness: 0 });
+    this.plateMat = new THREE.MeshPhysicalMaterial({ color: o.color ?? GH.cream.clone(), roughness: 0.5, clearcoat: 0.6, metalness: 0, envMapIntensity: 0.06 });
     const w = Math.max(0.6, str.length * size * 0.48 + size * 1.2);
     const h = size * 1.75;
     const pg = new THREE.BoxGeometry(w, h, 0.02);
@@ -1140,7 +1181,7 @@ export class ChessLights {
     this.key.shadow.camera.far = 60;
     this.key.map = this.gobos[0];
     this.rim = new THREE.SpotLight(0x5a8cff, 200, 0, 0.6, 0.6, 2);
-    this.fill = new THREE.HemisphereLight(0x2a3550, 0x120806, 0.2);
+    this.fill = new THREE.HemisphereLight(0x262a33, 0x0c0706, 0.2);
     this.group.add(this.key, this.key.target, this.rim, this.rim.target, this.fill);
     for (let i = 0; i < (o.sweeps ?? 2); i++) {
       const s = new THREE.SpotLight(0xffe6c8, 0, 0, 0.18, 0.5, 2);
@@ -1207,7 +1248,9 @@ export class SpotBeam {
           float side = pow(abs(dot(normalize(vN), v)), 1.6);
           float along = smoothstep(0.0, 0.12, vY) * (1.0 - smoothstep(0.75, 1.0, vY));
           float haze = 0.65 + 0.7 * bn(vW * 0.9 + vec3(0.0, -uTime * 0.15, uTime * 0.05));
-          gl_FragColor = vec4(uCol * side * along * haze * uAmt, 1.0);
+          // never fog the lens: the haze thins out near the camera
+          float near = smoothstep(1.5, 4.5, length(cameraPosition - vW));
+          gl_FragColor = vec4(uCol * side * along * haze * uAmt * near, 1.0);
         }`,
       transparent: true,
       depthWrite: false,
