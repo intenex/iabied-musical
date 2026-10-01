@@ -122,7 +122,6 @@ let TT: T | null = null;
 let lp: LightPlayer | null = null;
 let ai: Piece | null = null;
 let ape: Piece | null = null;
-const aiEmit: { c: THREE.Color; base: THREE.Color }[] = [];
 const NOW = TRACK[SQ.now].p.clone().setY(GT.tileY);
 
 type Shot = 'ember' | 'move' | 'bag' | 'peer' | 'crane';
@@ -256,15 +255,6 @@ const section: CinemaSection = {
     ai = new Piece('ai');
     ape = new Piece('ape');
     ai.group.scale.setScalar(AI_SCALE);
-    // remember the AI piece's emissive colours so a shot can turn its light down (pieces.ts has no such param)
-    ai.group.traverse((o) => {
-      const m = (o as THREE.Mesh).material as THREE.Material | undefined;
-      if (!m) return;
-      if ((m as THREE.ShaderMaterial).uniforms?.uCol?.value instanceof THREE.Color) {
-        const c = (m as THREE.ShaderMaterial).uniforms.uCol.value as THREE.Color;
-        aiEmit.push({ c, base: c.clone() });
-      } else if (m instanceof THREE.MeshBasicMaterial) aiEmit.push({ c: m.color, base: m.color.clone() });
-    });
     ape.group.scale.setScalar(PIECE_SCALE);
     ctx.group.add(ai.group, ape.group);
   },
@@ -301,10 +291,10 @@ const section: CinemaSection = {
     ape.update({ evolve: 1, time: t, glow: 0.08 });
     ai.group.position.copy(aiPos(T, t));
     ai.group.rotation.y = ATN + Math.PI;
-    ai.update({ grow: 1, time: t, glow: 0.18 + 0.5 * hit(t, T.moves, 0.5) + 0.3 * hit(t, T.bag, 0.4) });
+    // in the peer and the crane the AI piece's own light is held down so its lattice reads
     const sh = shotAt(T, t);
     const aiK = sh === 'peer' || sh === 'crane' ? AI_LIGHT_PEER : 1;
-    for (const e of aiEmit) e.c.copy(e.base).multiplyScalar(aiK);
+    ai.update({ grow: 1, time: t, light: aiK, glow: 0.18 + 0.5 * hit(t, T.moves, 0.5) + 0.3 * hit(t, T.bag, 0.4) });
     // ---- the table: candles out, smoke, the last ember, the board cold, the bright spiral lit
     const head = lp.head();
     const masks: Partial<Record<GodId, MaskPose>> = {};
