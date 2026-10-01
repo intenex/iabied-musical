@@ -1201,14 +1201,14 @@ export class Mink {
     av.scale.set(k * (1 - breath * 0.5), k * (1 + breath + hop * 0.05), k * 0.8);
     av.rotation.set(-gy * 0.12, gx * 0.35 + (p.face ?? 0) * 0.45, -gx * 0.06 - wave * 0.07 + Math.sin(t * 2.8 * Math.PI * 2) * wave * 0.025);
     // eyes
-    const eyeY = Math.max(0.06, (1 - blink) * (1 - smooth(happy / 0.35)));
+    const eyeY = Math.max(0.06, (1 - blink) * (1 - smooth(happy / 0.2)));
     this.eyes.forEach((e) => {
       e.scale.set(1 + grin * 0.08, eyeY * (1 - grin * 0.12), 1);
       e.visible = eyeY > 0.07;
     });
     this.happyEyes.forEach((a) => {
-      a.visible = happy > 0.2;
-      a.scale.setScalar(Math.max(0.001, smooth((happy - 0.2) / 0.3)));
+      a.visible = happy > 0.12;
+      a.scale.setScalar(Math.max(0.001, smooth((happy - 0.12) / 0.18)));
     });
     this.eyeMat.emissiveIntensity = glitch * 1.1;
     this.eyeMat.color.copy(glitch > 0.5 ? lin('#0A1A4A') : lin('#16101E'));

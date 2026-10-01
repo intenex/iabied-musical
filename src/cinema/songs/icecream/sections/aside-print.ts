@@ -403,6 +403,23 @@ export function drawDetector(c: Ctx, s: DetectorState) {
     c.quadraticCurveTo((mid.x + p1.x) / 2 + nx * 30, (mid.y + p1.y) / 2 + ny * 30, p1.x, p1.y);
     c.stroke();
   });
+  // the snip: a white spark at the cut, gone in a few frames
+  const sp = clamp01(s.snip);
+  if (sp > 0 && sp < 1) {
+    const k = Math.sin(sp * Math.PI);
+    c.save();
+    c.translate(mid.x, mid.y);
+    c.strokeStyle = `rgba(255,240,200,${k})`;
+    c.lineWidth = 4;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.3;
+      c.beginPath();
+      c.moveTo(Math.cos(a) * 14, Math.sin(a) * 14);
+      c.lineTo(Math.cos(a) * (22 + 40 * sp), Math.sin(a) * (22 + 40 * sp));
+      c.stroke();
+    }
+    c.restore();
+  }
   // the cursor with scissors, travelling to the cut
   const cu = clamp01(s.cursor);
   if (cu > 0 && s.snip < 0.999) {
@@ -410,6 +427,7 @@ export function drawDetector(c: Ctx, s: DetectorState) {
     const py = mid.y - 6 - (1 - cu) * 320;
     c.save();
     c.translate(px, py);
+    c.scale(1.7, 1.7);
     c.fillStyle = '#FFFFFF';
     c.strokeStyle = '#111111';
     c.lineWidth = 3;
