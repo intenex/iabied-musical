@@ -62,5 +62,21 @@
     "url": "https://sketchfab.com/3d-models/scorpion-32836c44c370455da53d489d55a508ea",
     "license": "CC BY 4.0",
     "credit": "“Scorpion” by gozdemrl, CC BY 4.0"
+  },
+  "bird": {
+    "file": "sparrow/scene.gltf",
+    "title": "Animated Sparrow – 3D Animal Model",
+    "author": "AnimalMesh 3D",
+    "url": "https://sketchfab.com/3d-models/animated-sparrow-3d-animal-model-026d23b0c0954f328694cb339ade4045",
+    "license": "CC BY 4.0 (the page also carries a 'personal use only' notice; see docs/models.md)",
+    "credit": "“Animated Sparrow – 3D Animal Model” by AnimalMesh 3D, CC BY 4.0"
+  },
+  "dove": {
+    "file": "dove/scene.gltf",
+    "title": "Dove Bird Rigged",
+    "author": "FourthGreen",
+    "url": "https://sketchfab.com/3d-models/dove-bird-rigged-6b91be2a28fb4404a2d57d5ca98bd4dc",
+    "license": "CC BY 4.0",
+    "credit": "“Dove Bird Rigged” by FourthGreen, CC BY 4.0"
   }
 }
