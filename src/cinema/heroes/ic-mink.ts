@@ -70,6 +70,9 @@ import { MINK } from '../songs/icecream/copy.ts';
  *       chat header's avatar dot). r = radius in canvas px.
  *   drawGalvanicMark(c, x, y, r, ink)
  *       the Galvanic lab mark (a G made of one spark in a ring). No. 10 reuses it.
+ *   drawNextAisleSticker(c, w, h, top, big)
+ *       the NEXT AISLE: AI door sticker (ch2's door and v3's door must match):
+ *       fills a w × h canvas (about 2:1); pass the words from your copy group.
  *
  * Words: MINK in songs/icecream/copy.ts (badge, header, meter, input field).
  */
@@ -338,6 +341,40 @@ export function drawMinkFace(c: CanvasRenderingContext2D, x: number, y: number, 
     c.quadraticCurveTo(0, r * 0.3, -r * 0.15, r * 0.24);
     c.fill();
   }
+  c.restore();
+}
+
+/**
+ * The NEXT AISLE: AI door sticker (the ch2 → v3 hand-off): a die-cut cream
+ * vinyl pill with a pink border, Mink's face and the two lines of words.
+ * Draws into the whole canvas (w × h, about 2:1); words come from the caller.
+ */
+export function drawNextAisleSticker(c: CanvasRenderingContext2D, w: number, h: number, top: string, big: string) {
+  c.save();
+  c.clearRect(0, 0, w, h);
+  const k = h / 520;
+  const r = h / 2 - 10 * k;
+  const m = 10 * k;
+  c.beginPath();
+  c.moveTo(m + r, m);
+  c.arcTo(w - m, m, w - m, h - m, r);
+  c.arcTo(w - m, h - m, m, h - m, r);
+  c.arcTo(m, h - m, m, m, r);
+  c.arcTo(m, m, w - m, m, r);
+  c.closePath();
+  c.fillStyle = '#FFF6EE';
+  c.fill();
+  c.lineWidth = 16 * k;
+  c.strokeStyle = IC.pinkDeep;
+  c.stroke();
+  drawMinkFace(c, h * 0.5, h * 0.56, h * 0.3, { expr: 'smile' });
+  c.fillStyle = IC.ink;
+  c.textBaseline = 'middle';
+  c.font = `700 ${Math.round(54 * k)}px "Martian Mono"`;
+  c.fillText(top, h * 0.95, h * 0.36);
+  c.font = `900 ${Math.round(200 * k)}px "Inter Tight"`;
+  c.fillStyle = IC.pinkDeep;
+  c.fillText(big, h * 0.92, h * 0.64);
   c.restore();
 }
 

@@ -25,7 +25,7 @@ export const DESK = {
 /** paper size (A4, world units) */
 export const PAPER = { w: 2.1, h: 2.97 };
 /** daylight levels: the window key, the sky fill */
-export const DAY = { key: 2.6, fill: 0.7 };
+export const DAY = { key: 0.9, sun: 2300, fill: 0.55 };
 
 const lin = (h: string | number) => new THREE.Color(h as THREE.ColorRepresentation);
 
@@ -78,6 +78,7 @@ export class DeskSet {
   readonly paperCv = document.createElement('canvas');
   readonly key: THREE.DirectionalLight;
   readonly fill: THREE.HemisphereLight;
+  readonly sun: THREE.SpotLight;
   /** the monitor in use (landscape or pivoted) */
   readonly mon: typeof DESK.monitor;
   private screenTex: THREE.CanvasTexture;
@@ -270,6 +271,33 @@ export class DeskSet {
     g.add(this.key, this.key.target);
     this.fill = new THREE.HemisphereLight(lin('#F2F4F8'), lin('#B8B0A6'), DAY.fill);
     g.add(this.fill);
+    // sun through the blinds: a spot with a slatted cookie throws soft stripes across the desk and the report
+    const cookie = document.createElement('canvas');
+    cookie.width = 256;
+    cookie.height = 256;
+    {
+      const c = cookie.getContext('2d')!;
+      c.fillStyle = '#000';
+      c.fillRect(0, 0, 256, 256);
+      const g2 = c.createRadialGradient(128, 128, 20, 128, 128, 128);
+      g2.addColorStop(0, 'rgba(255,255,255,1)');
+      g2.addColorStop(1, 'rgba(255,255,255,0)');
+      for (let y = 0; y < 256; y += 22) {
+        c.fillStyle = g2;
+        c.fillRect(0, y + 6, 256, 12);
+      }
+    }
+    const ct = new THREE.CanvasTexture(cookie);
+    ct.colorSpace = THREE.SRGBColorSpace;
+    this.sun = new THREE.SpotLight(lin('#FFF4E2'), DAY.sun, 60, 0.42, 0.5, 2);
+    this.sun.position.set(-13, 12, -3);
+    this.sun.target.position.set(2.2, 0, 1.4);
+    this.sun.map = ct;
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.bias = -0.0004;
+    this.sun.shadow.radius = 3;
+    g.add(this.sun, this.sun.target);
     this.drawPaper({ year: 0, lab: 0, labNote: 0, what: 0 });
   }
 

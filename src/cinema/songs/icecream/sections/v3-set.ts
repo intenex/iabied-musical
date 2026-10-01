@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Cinema } from '../../../cinema.ts';
-import { Mink, drawMinkFace } from '../../../heroes/ic-mink.ts';
+import { Mink, drawNextAisleSticker } from '../../../heroes/ic-mink.ts';
 import { studioEnv, candy, chrome } from '../../../heroes/ic-studio.ts';
 import { Dust } from '../../../dust.ts';
 import { IC } from '../palette.ts';
@@ -55,35 +55,10 @@ function backdropMat() {
 }
 
 function stickerCanvas() {
-  const W = 1024;
-  const H = 520;
   const cv = document.createElement('canvas');
-  cv.width = W;
-  cv.height = H;
-  const c = cv.getContext('2d')!;
-  c.clearRect(0, 0, W, H);
-  // a die-cut vinyl sticker: cream pill, pink border, Mink's face, the words
-  const r = H / 2 - 10;
-  c.beginPath();
-  c.moveTo(10 + r, 10);
-  c.arcTo(W - 10, 10, W - 10, H - 10, r);
-  c.arcTo(W - 10, H - 10, 10, H - 10, r);
-  c.arcTo(10, H - 10, 10, 10, r);
-  c.arcTo(10, 10, W - 10, 10, r);
-  c.closePath();
-  c.fillStyle = '#FFF6EE';
-  c.fill();
-  c.lineWidth = 16;
-  c.strokeStyle = IC.pinkDeep;
-  c.stroke();
-  drawMinkFace(c, H * 0.5, H * 0.56, H * 0.3, { expr: 'smile' });
-  c.fillStyle = IC.ink;
-  c.textBaseline = 'middle';
-  c.font = '700 54px "Martian Mono"';
-  c.fillText(V3.door.top, H * 0.95, H * 0.36);
-  c.font = '900 200px "Inter Tight"';
-  c.fillStyle = IC.pinkDeep;
-  c.fillText(V3.door.big, H * 0.92, H * 0.64);
+  cv.width = 1024;
+  cv.height = 520;
+  drawNextAisleSticker(cv.getContext('2d')!, 1024, 520, V3.door.top, V3.door.big);
   return cv;
 }
 
@@ -178,8 +153,21 @@ export class MinkSet {
     this.bokeh.points.position.set(0, 8, -26);
     this.bokeh.mat.uniforms.uScale.value = 16;
     this.bokeh.mat.uniforms.uRise.value = 0.01;
-    this.bokeh.mat.uniforms.uAmt.value = 0.55;
+    this.bokeh.mat.uniforms.uAmt.value = 0.9;
     g.add(this.bokeh.points);
+    // floating candy spheres (Y2K product-ad set dressing): far behind, defocused into soft glossy balls
+    const balls: [number, number, number, number, string][] = [
+      [-19, 4.5, -30, 4.2, IC.mint],
+      [17, 7.5, -32, 5.0, IC.pink],
+      [-8, 15, -36, 3.0, IC.lilac],
+      [26, 2.5, -28, 2.6, IC.butter],
+      [7, 17, -38, 3.4, IC.mint],
+    ];
+    for (const [x, y, z, r, col] of balls) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 32), candy(lin(col), env, { roughness: 0.22, env: 0.9, emissive: lin(col), emissiveIntensity: 0.22 }));
+      b.position.set(x, y, z);
+      g.add(b);
+    }
     // lights
     this.key = new THREE.SpotLight(lin('#FFF3EA'), LIGHT.key, 60, 0.42, 1, 2);
     this.key.position.set(-8, 13, 11);
