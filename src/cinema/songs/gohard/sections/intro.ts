@@ -186,7 +186,8 @@ function leadAt(tau: number) {
     const v = last.p.clone().sub(prev.p).divideScalar(last.t - prev.t);
     const k = tau - last.t;
     const drag = (1 - Math.exp(-k * 2.2)) / 2.2;
-    return last.p.clone().add(v.multiplyScalar(drag)).add(V3(-1.2 * k, -2.4 * k * k, 0.3 * k));
+    // thrown up and away into the stage-left wing
+    return last.p.clone().add(v.multiplyScalar(drag * 1.4)).add(V3(-3.2 * k, 1.6 * k - 2.0 * k * k, 0.2 * k));
   }
   const i = Math.min(lead.length - 2, Math.floor(((tau - lead[0].t) / (last.t - lead[0].t)) * (lead.length - 1)));
   const a = lead[i];
@@ -245,7 +246,7 @@ function camAt(ctx: SectionCtx, t: number) {
   if (t < T.s2) {
     // S1: back of the house, a slow push in; a kick on the slam and the whip
     const u = easeInOutCubic(seg(t, 0, T.s2));
-    const pos = V3(lerp(0.0, 0.35, u), lerp(0.95, 1.25, u), lerp(P ? 11.5 : 10.2, P ? 7.6 : 6.6, u));
+    const pos = V3(lerp(0.0, 0.35, u), lerp(0.95, 1.25, u), lerp(P ? 11.5 : 10.2, P ? 6.3 : 6.6, u));
     const tgt = V3(lerp(0.0, 0.3, u), lerp(2.1, 1.3, u), 0.4);
     const kick = 0.035 * (hit(t, TITLE_SLAM[0], 0.15) + 0.6 * hit(t, TITLE_SLAM[1], 0.15) + 1.2 * hit(t, T.behold, 0.2));
     pos.add(shake(t, 0.006 + kick, 7));
@@ -254,7 +255,7 @@ function camAt(ctx: SectionCtx, t: number) {
   if (t < T.s3) {
     // S2: close on the machine, an arc across the glass
     const u = easeInOutCubic(seg(t, T.s2, T.s3));
-    const c = mx.clone().add(V3(0, 1.08, -0.1));
+    const c = mx.clone().add(V3(0, 1.11, -0.1));
     const a = lerp(-0.35, 0.05, u);
     const R = P ? 1.55 : 1.25;
     const pos = c.clone().add(V3(Math.sin(a) * R, lerp(0.1, 0.02, u), Math.cos(a) * R));
@@ -273,11 +274,11 @@ function camAt(ctx: SectionCtx, t: number) {
     // S4a "Nah.": the Student leans in from the right against the gold wall and pushes his knight
     const u = easeInOutCubic(seg(t, T.s4, T.s4b));
     const board = mx.clone().add(V3(0, 0.8, 0.07));
-    const pos = board.clone().add(V3(lerp(0.36, 0.34, u), lerp(0.47, 0.45, u), lerp(2.15, 1.95, u)));
-    if (P) pos.add(V3(0.0, 0.25, 1.3));
-    const tgt = board.clone().add(V3(0.34, 0.42, -0.15));
+    const pos = board.clone().add(V3(lerp(0.3, 0.27, u), lerp(0.84, 0.8, u), lerp(1.36, 1.26, u)));
+    if (P) pos.add(V3(0.0, 0.2, 0.9));
+    const tgt = board.clone().add(V3(0.24, 0.46, -0.1));
     pos.add(shake(t, 0.003, 17));
-    return { pos, tgt, fov: P ? 52 : 34, focus: pos.distanceTo(board.clone().add(V3(0.25, 0.1, -0.1))), aperture: 0.016 };
+    return { pos, tgt, fov: P ? 56 : 42, focus: pos.distanceTo(board.clone().add(V3(0.15, 0.05, -0.05))), aperture: 0.012 };
   }
   // S4b "Watch it.": the board from above the front edge; the arm reaches in from the top and snaps the queen away
   const u = easeInOutCubic(seg(t, T.s4b, T.end));
@@ -354,7 +355,7 @@ const section: CinemaSection = {
       wash: 1 - 0.85 * smooth(seg(t, OPEN_AT, OPEN_AT + OPEN_DUR)),
       spot: t < T.s2 ? 0.75 + 0.25 * spotPan : 1,
       mspot: 0.35 + 0.65 * reveal,
-      back: 1,
+      back: 1 - 0.75 * smooth(seg(t, T.s4b - 0.05, T.s4b + 0.05)),
       foot: 0.7 + 0.3 * smooth(seg(t, 0, 1.6)),
       followAt,
       machineAt: SET.machine.clone().add(V3(0, 0.95, 0)),
@@ -493,7 +494,7 @@ const section: CinemaSection = {
       const items: [THREE.Vector3, { label: string; sub: string }, number, number, number][] = [
         [an.copper, INTRO.parts.copper, P ? -260 : -330, -60, 0.0],
         [an.sand, INTRO.parts.sand, P ? 150 : 260, 90, 0.18],
-        [an.lightning, INTRO.parts.lightning, P ? 120 : 250, -150, 0.36],
+        [an.lightning, INTRO.parts.lightning, P ? 120 : 330, P ? -150 : 40, 0.36],
       ];
       for (const [p, it, dx, dy, d] of items) {
         const s = cin.project(p);
@@ -519,7 +520,8 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     if (T && t >= T.s4b) return { font: 'sans', place: P ? 0.86 : 0.88, theme: 'paper', scale: 1.15 };
-    if (T && t >= T.s4 - 0.3) return { font: 'sans', place: P ? 0.86 : 0.88, theme: 'night', scale: 1.15 };
+    // S4a: up in the dark curtain at the top left, clear of the board, the knight and the Student
+    if (T && t >= T.s4 - 0.3) return { font: 'sans', place: P ? 0.2 : 'high', x: P ? 0.5 : 0.3, theme: 'night', scale: 1.15 };
     return { font: 'serif', place: P ? 0.84 : 0.86, theme: 'night', scale: 1.08 };
   },
 };

@@ -544,7 +544,7 @@ export class ChessMachine {
         pos.setY(i, hgt);
       }
       g.computeVertexNormals();
-      const sandMat = new THREE.MeshStandardMaterial({ color: 0xc29a5c, roughness: 0.92 });
+      const sandMat = new THREE.MeshStandardMaterial({ color: 0xa47d45, roughness: 0.95 });
       sandMat.onBeforeCompile = (sh) => {
         sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSO;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSO = position;');
         sh.fragmentShader = sh.fragmentShader
@@ -553,7 +553,8 @@ export class ChessMachine {
             '#include <color_fragment>',
             `#include <color_fragment>
             { float gr = vnoise(vSO*1800.0); float gr2 = vnoise(vSO*600.0);
-              diffuseColor.rgb *= 0.78 + 0.32*gr + 0.12*gr2; }`,
+              float sp = step(0.82, vnoise(vSO*3000.0 + 9.0));
+              diffuseColor.rgb *= (0.62 + 0.5*gr + 0.18*gr2) * (1.0 - 0.35*sp); }`,
           )
           .replace(
             '#include <emissivemap_fragment>',
@@ -618,12 +619,13 @@ export class ChessMachine {
         const a = (k / 16) * (Math.PI / 2);
         pr.push(new THREE.Vector2(Math.max(0.0001, (R - 0.004) * Math.cos(a)), 0.01 + M.jarWall + (R - 0.004) * 0.9 * Math.sin(a)));
       }
+      // dark body colour: the glass shows reflections and a rim, not a milky diffuse film
       const jarMat = new THREE.MeshPhysicalMaterial({
-        color: 0xffffff,
+        color: 0x161b20,
         roughness: 0.03,
         metalness: 0,
         transparent: true,
-        opacity: 0.07,
+        opacity: 0.16,
         envMap: env,
         envMapIntensity: 1.3,
         specularIntensity: 1,

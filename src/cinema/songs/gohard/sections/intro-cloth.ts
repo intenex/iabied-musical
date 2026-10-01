@@ -33,7 +33,7 @@ export class UnveilCloth {
   constructor(readonly machinePos: THREE.Vector3) {
     const N = CLOTH.n;
     this.geo = new THREE.PlaneGeometry(1, 1, N, N);
-    const mat = new THREE.MeshPhysicalMaterial({ color: 0x0b0a0b, roughness: 0.42, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color(0.55, 0.52, 0.5), side: THREE.DoubleSide, envMapIntensity: 0.06 });
+    const mat = new THREE.MeshPhysicalMaterial({ color: 0x050405, roughness: 0.38, sheen: 0.6, sheenRoughness: 0.3, sheenColor: new THREE.Color(0.3, 0.28, 0.27), side: THREE.DoubleSide, envMapIntensity: 0.04 });
     mat.onBeforeCompile = (sh) => {
       // the lining: signal red on the back faces
       sh.fragmentShader = sh.fragmentShader.replace(
@@ -136,9 +136,11 @@ export class UnveilCloth {
           continue;
         }
         const L = lead(tau);
-        // the trailing streamer: the cloth hangs back along the path; its width spreads across depth and height
-        const flutter = Math.sin(t * 17 + s * 9 + r * 5) * 0.05 * s + Math.sin(t * 11 + r * 13) * 0.03;
-        p.set(L.x + across * 0.18 * s, L.y - Math.abs(across) * 0.25 - s * 0.12 + flutter, L.z + across * 0.85);
+        // the trailing streamer: the cloth hangs back along the path (via tau); its width hangs down and back
+        // like a flag, so it shows its face to the house, and it billows in travelling waves
+        const wave = Math.sin(t * 14 - s * 7 + r * 3) * (0.06 + 0.1 * s);
+        const wave2 = Math.sin(t * 9 - s * 4 - r * 6) * 0.05;
+        p.set(L.x + across * 0.22 + wave2 * 0.5, L.y - (across + S / 2) * 0.42 + wave * 0.6 - s * 0.08, L.z + across * 0.38 + wave);
         // before the grab reaches it, it lifts off its own rest point toward the lead
         const near = d.clone().add(L.clone().sub(g0).multiplyScalar(0.25));
         const q = near.lerp(p, w);

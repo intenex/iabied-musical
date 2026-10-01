@@ -1234,7 +1234,7 @@ export class LectureStage {
     house.target.position.set(0, 0, 5);
     // a wide warm wash from the balcony for the closed house curtain
     const wash = new THREE.SpotLight(new THREE.Color(1.0, 0.72, 0.5), 0, 22, 0.42, 0.7, 1.2);
-    wash.position.set(-3.2, 8.0, 9.0);
+    wash.position.set(-0.8, 8.0, 9.5);
     wash.target.position.set(0, 2.0, S.curtainZ);
     wash.castShadow = true;
     wash.shadow.mapSize.set(2048, 2048);
@@ -1322,8 +1322,11 @@ export class LectureStage {
       // a breath of air in the cloth
       const sway = Math.sin(t * 0.9 + c.side) * 0.01;
       for (let i = 0; i < panels; i++) {
-        const x0 = a + (b - a) * (i / panels);
-        const x1 = a + (b - a) * ((i + 1) / panels);
+        // both halves wind left-to-right so their faces (and shadow normal-bias) point at the house
+        const lo = Math.min(a, b);
+        const hi = Math.max(a, b);
+        const x0 = lo + (hi - lo) * (i / panels);
+        const x1 = lo + (hi - lo) * ((i + 1) / panels);
         const z0 = S.curtainZ + (i % 2 ? depth : 0) + sway * i * 0.1;
         const z1 = S.curtainZ + ((i + 1) % 2 ? depth : 0) + sway * (i + 1) * 0.1;
         // the hem kicks out a little as it moves
@@ -1388,7 +1391,7 @@ export class LectureStage {
     const L = this.lights;
     L.follow.position.copy(this.followBase).add(jit);
     L.follow.target.position.copy(p.followAt ?? V3(-1.2, 0.8, 0));
-    L.follow.intensity = 190 * (p.spot ?? 1);
+    L.follow.intensity = 150 * (p.spot ?? 1);
     L.machine.position.copy(this.machineBase).add(jit.clone().multiplyScalar(0.6));
     L.machine.target.position.copy(p.machineAt ?? V3(0.9, 0.9, -0.1));
     L.machine.intensity = 90 * (p.mspot ?? 1);
@@ -1399,7 +1402,7 @@ export class LectureStage {
     L.wash.intensity = 70 * (p.wash ?? 0);
     // only cast while it's up (a shadow map we can't see still costs a pass per sub-frame)
     L.wash.castShadow = (p.wash ?? 0) > 0.02;
-    L.wash.position.set(-3.2, 8.0, 9.0).add(jit.clone().multiplyScalar(1.5));
+    L.wash.position.set(-0.8, 8.0, 9.5).add(jit.clone().multiplyScalar(1.5));
     L.hemi.intensity = 0.03 + 0.12 * (p.house ?? 0);
     const fb = 0.25 + 0.75 * (p.foot ?? 1);
     (this.footBulbs.material as THREE.MeshBasicMaterial).color.setRGB(1.0 * fb * 5, 0.62 * fb * 5, 0.3 * fb * 5);
