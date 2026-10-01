@@ -352,7 +352,9 @@ function hudStack(ctx: SectionCtx, t: number) {
   const T = W.T;
   const S = W.stack;
   const n = stackCount(S, T, t);
-  readout(ctx, `${V3.stack.label} ${n === null ? V3.stack.final : n.toLocaleString('en-US')}`, V3.stack.cities, seg(t, T.L[3], T.L[3] + 0.2), GOLD);
+  // (portrait: the BILLIONS headline takes the top of the frame, so the readout steps aside)
+  const out = ctx.cin.portrait ? 1 - seg(t, T.w.now, T.w.now + 0.25) : 1;
+  readout(ctx, `${V3.stack.label} ${n === null ? V3.stack.final : n.toLocaleString('en-US')}`, V3.stack.cities, seg(t, T.L[3], T.L[3] + 0.2) * out, GOLD);
   // its own map
   const mc = W.pawn.mapCard;
   if (mc.visible) {
@@ -479,7 +481,7 @@ const section: CinemaSection = {
     const s = W ? shotAt(W.T, t) : 'A';
     // shot A: the pawn stands low in the room, so the words sit just under it
     const place = s === 'A' && !P ? 0.9 : 'low';
-    return { place, theme: 'night', font: 'sans', width: P ? 0.88 : LYRIC_W, scale: P ? 1 : LYRIC_SCALE };
+    return { place, theme: 'night', width: P ? 0.88 : LYRIC_W, scale: P ? 1 : LYRIC_SCALE };
   },
 };
 export default section;

@@ -227,9 +227,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = W ? shotAt(W.T, t) : 1;
     // the advert stands left of centre in landscape: the words sit in the dark beside it
-    if (s >= 5 && !P) return { place: 0.56, x: 0.79, width: 0.34, theme: 'night', font: 'sans' };
+    if (s >= 5 && !P) return { place: 0.56, x: 0.79, width: 0.34, theme: 'night' };
     // landscape: one wide line, a touch smaller, so it clears the placards
-    return { place: 'low', theme: 'night', font: 'sans', width: P ? 0.86 : 0.92, scale: P ? 1 : 0.88 };
+    return { place: 'low', theme: 'night', width: P ? 0.86 : 0.92, scale: P ? 1 : 0.88 };
   },
 };
 export default section;

@@ -48,6 +48,13 @@ const NUM = {
   end: { x: 0.0, y: 0.32, w: 0.72 },
   rainP: { x: 0.0, y: 0.62, w: 0.7 },
   endP: { x: 0.0, y: 0.42, w: 0.82 },
+  /** as its own map unfolds over the pawn (from "now"), BILLIONS lifts into a headline above it, so the two never overlap */
+  lift: { x: 0.0, y: 0.74, w: 0.34 },
+  liftP: { x: 0.0, y: 0.8, w: 0.62 },
+  /** the lift's timing after "now" (s), and how far BILLIONS dims while it passes the rising map */
+  liftFrom: 0.0,
+  liftTo: 0.4,
+  liftDim: 0.45,
 };
 
 export interface StackSet {
@@ -312,9 +319,14 @@ export function poseNumber(S: StackSet, T: V3Times, t: number, text: string, por
   const f = portrait ? (settle < 1 ? NUM.rainP : NUM.endP) : NUM.rain;
   const a = portrait ? NUM.rainP : NUM.rain;
   const b = portrait ? NUM.endP : NUM.end;
-  const fx = a.x + (b.x - a.x) * settle;
-  const fy = a.y + (b.y - a.y) * settle;
-  const wf = a.w + (b.w - a.w) * settle;
+  const lift = smooth(seg(t, T.w.now + NUM.liftFrom, T.w.now + NUM.liftTo));
+  const c = portrait ? NUM.liftP : NUM.lift;
+  const fx = a.x + (b.x - a.x) * settle + (c.x - b.x) * lift;
+  const fy = a.y + (b.y - a.y) * settle + (c.y - b.y) * lift;
+  const wf = a.w + (b.w - a.w) * settle + (c.w - b.w) * lift;
+  // dim while it passes the rising map (a uniform: no re-layout)
+  const dim = 1 - NUM.liftDim * Math.sin(Math.PI * lift);
+  (S.number as unknown as { color: THREE.Color }).color = new THREE.Color(PAL.mustard).multiplyScalar(dim);
   void f;
   S.number.position.copy(cam.pos).addScaledVector(fwd, D).addScaledVector(right, fx * halfW).addScaledVector(up, fy * halfH);
   S.number.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, fwd.clone().negate()));
@@ -337,8 +349,9 @@ export function cameraStack(S: StackSet, T: V3Times, t: number, portrait: boolea
   // landscape: the stack sits right of centre while the counter races on the left
   const look = new THREE.Vector3(portrait ? 0.05 : -1.0 * (1 - push), ty + push * 0.45, 0);
   const far = portrait ? new THREE.Vector3(-2.6, ty + 1.4 + rise * 1.2, 5.4 + rise * 1.6) : new THREE.Vector3(-2.9, ty + 0.9 + rise * 1.1, 3.6 + rise * 1.2);
-  const near = new THREE.Vector3(-0.9, topY + 0.75, 1.75);
+  // landscape ends looking higher: its own map sits mid-frame, with headroom for the BILLIONS headline above it
+  const near = new THREE.Vector3(-0.9, topY + (portrait ? 0.75 : 0.95), 1.75);
   const pos = far.clone().lerp(near, push);
-  look.lerp(new THREE.Vector3(0, topY + 0.4, 0), push);
+  look.lerp(new THREE.Vector3(0, topY + (portrait ? 0.4 : 0.6), 0), push);
   return { pos, look, fov: portrait ? 48 : 36 };
 }
