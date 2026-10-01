@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { Sculpt, meshSculpt, sphere, cone, torus, ellipsoid, vnoise3, type SDF } from './pieces-sculpt.ts';
+import { Scoop, Cone, scoopReady } from './ic-scoop.ts';
 import { IC } from '../songs/icecream/palette.ts';
 
 /**
@@ -19,8 +19,9 @@ import { IC } from '../songs/icecream/palette.ts';
  * wind-up key on the right side (+x) engraved TRAIN.
  *
  * ---------------------------------------------------------------- API
- *   const box = new MusicBox(renderer?, { keyWord })  // renderer: for the live mirror (omit = no
- *                                            //   live mirror); keyWord: the key's engraving (copy.ts)
+ *   const box = new MusicBox(renderer?, { keyWord, env })  // renderer: for the live mirror (omit =
+ *                                            //   no live mirror); keyWord: the key's engraving
+ *                                            //   (copy.ts); env: the reflection map (also setEnv)
  *   await box.ready                          // sculpts and textures are built
  *   group.add(box.group)                     // origin: centre of the footprint on the
  *                                            //   table (y = 0); +y up, front faces +z, key on +x
@@ -54,7 +55,8 @@ import { IC } from '../songs/icecream/palette.ts';
  *   jingleNotes(clock, t0, t1) the music-box notes in a window, found from the take's
  *                              high-band onsets (timing.json env), each assigned a tooth
  *   ConeFigurine               the spinning ice-cream-cone figurine (also usable alone,
- *                              e.g. on a shelf): waffle cone, strawberry and mint scoops
+ *                              e.g. on a shelf): builder A's waffle cone, strawberry and
+ *                              mint scoops (ic-scoop), the mint turning into the AI's scoop
  */
 
 // ================================================================ studio env
@@ -84,6 +86,8 @@ export function icStudio(renderer: THREE.WebGLRenderer, look: StudioLook = 'cand
     card(0.7, 5, [4.4, 1.6, -2.6], 0xffb8d8, 1.8);
     card(0.7, 5, [-4.6, 1.2, -3.2], 0xb4ffe4, 1.3);
     card(1.8, 1.8, [3.6, 3.2, 3.6], 0xffffff, 1.1, true);
+    // a top-back strip: horizontal metal (the comb's teeth, brass trims) glints when seen from the front
+    card(6, 2.2, [0, 4.2, -5], 0xfff4ee, 1.9);
     const floor = card(14, 14, [0, -4, 0], 0x7fdcbc, 0.02);
     floor.lookAt(0, 0, 0);
   } else {
@@ -118,7 +122,8 @@ export function applyIcEnv(root: THREE.Object3D, env: THREE.Texture, k = 1) {
       const s = mat as THREE.MeshStandardMaterial;
       if (s && (s.isMeshStandardMaterial || (s as unknown as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial)) {
         s.envMap = env;
-        s.envMapIntensity = (s.userData.envK ?? 1) * k;
+        if (s.userData.envK === undefined) s.userData.envK = s.envMapIntensity;
+        s.envMapIntensity = s.userData.envK * k;
         s.needsUpdate = true;
       }
     }
@@ -234,207 +239,92 @@ const phys = (o: THREE.MeshPhysicalMaterialParameters & { envK?: number }) => {
 };
 
 // ================================================================ the figurine
-const FIG_CACHE: { cone?: THREE.BufferGeometry; pink?: THREE.BufferGeometry; mint?: THREE.BufferGeometry } = {};
-
-function bakeColors(g: THREE.BufferGeometry, fn: (x: number, y: number, z: number, ao: number, out: THREE.Color) => void) {
-  const P = g.getAttribute('position') as THREE.BufferAttribute;
-  const A = g.getAttribute('ao') as THREE.BufferAttribute;
-  const C = new Float32Array(P.count * 3);
-  const c = new THREE.Color();
-  for (let i = 0; i < P.count; i++) {
-    fn(P.getX(i), P.getY(i), P.getZ(i), A ? A.getX(i) : 1, c);
-    C[i * 3] = c.r;
-    C[i * 3 + 1] = c.g;
-    C[i * 3 + 2] = c.b;
-  }
-  g.setAttribute('color', new THREE.BufferAttribute(C, 3));
-}
-
 /** cone figurine dimensions (world units at scale 1) */
 export const FIG = {
-  /** cone height (apex at y = 0 of the cone; the figurine's origin is the base disc) */
+  /** cone height (its tip sits on the base disc) */
   coneH: 0.36,
-  coneR: 0.112,
-  /** strawberry scoop radius and centre height above the cone apex */
-  pinkR: 0.122,
-  pinkY: 0.4,
-  mintR: 0.104,
-  mintY: 0.565,
-  /** the base disc under the apex (the ballerina's peg) */
+  /** strawberry scoop radius (builder A's Scoop is radius 1: this is its scale) */
+  pinkR: 0.13,
+  mintR: 0.112,
+  /** the base disc under the tip (the ballerina's peg) */
   baseH: 0.03,
+  /** the top of the top scoop above the figurine's origin (filled in by the constructor) */
+  topY: 0.7,
 };
 
-function buildConeGeo() {
-  const H = FIG.coneH;
-  const R = FIG.coneR;
-  const S = Math.hypot(R, H);
-  const sector = (2 * Math.PI * R) / S;
-  const spacing = 0.034;
-  const groove = (x: number, y: number, z: number) => {
-    const th = Math.atan2(z, x);
-    const s = Math.hypot(Math.hypot(x, z), y);
-    const psi = (th / (2 * Math.PI)) * sector;
-    const px = s * Math.cos(psi);
-    const py = s * Math.sin(psi);
-    const g1 = (px + py) / spacing;
-    const g2 = (px - py) / spacing;
-    const l1 = Math.abs(g1 - Math.round(g1));
-    const l2 = Math.abs(g2 - Math.round(g2));
-    const w = 0.11;
-    const m = Math.max(1 - Math.min(1, l1 / w), 1 - Math.min(1, l2 / w));
-    // raised squares between grooves, grooves cut in; fade near the apex and under the rim
-    const fade = Math.min(1, y / 0.05) * Math.min(1, (H - 0.012 - y) / 0.02);
-    return 0.0042 * m * m * Math.max(0, fade);
-  };
-  const body = cone([0, 0.006, 0], [0, H, 0], 0.005, R);
-  const carved: SDF = Object.assign((x: number, y: number, z: number) => body(x, y, z) + groove(x, y, z), { bb: body.bb });
-  const S1 = new Sculpt();
-  S1.add(carved, 0, 0.002);
-  S1.add(torus([0, H - 0.004, 0], R - 0.004, 0.011), 0, 0.006);
-  S1.bounds([-R - 0.02, -0.01, -R - 0.02], [R + 0.02, H + 0.02, R + 0.02]);
-  const m = meshSculpt(S1, 0.0024, 1, { aoScale: 0.004 });
-  const base = new THREE.Color(IC.waffle);
-  const dark = new THREE.Color('#8A5524');
-  const light = new THREE.Color('#E8B878');
-  bakeColors(m.geometry, (x, y, z, ao, c) => {
-    const n = vnoise3(x * 60, y * 60, z * 60);
-    c.copy(base).lerp(light, 0.25 + 0.35 * n);
-    c.lerp(dark, Math.max(0, 1 - ao) * 1.6 + groove(x, y, z) * 90);
-    // toasted rim
-    if (y > H - 0.02) c.lerp(dark, 0.25);
-  });
-  return m.geometry;
-}
-
-function buildScoopGeo(r: number, seed: number, drips: number, chips: boolean) {
-  const S1 = new Sculpt();
-  const lumpy = (f: SDF, amp: number, freq: number): SDF =>
-    Object.assign(
-      (x: number, y: number, z: number) =>
-        f(x, y, z) + amp * (vnoise3(x * freq + seed, y * freq, z * freq) - 0.5) + amp * 0.5 * (vnoise3(x * freq * 2.3, y * freq * 2.3 + seed, z * freq * 2.3) - 0.5),
-      { bb: f.bb },
-    );
-  // the scoop: a slightly squashed ball with the scoop's curl ridges
-  const ball = ellipsoid([0, 0, 0], [r, r * 0.92, r]);
-  const ridged: SDF = Object.assign(
-    (x: number, y: number, z: number) => {
-      const th = Math.atan2(z, x);
-      const ridge = Math.sin(th * 3 + y * 40 + seed) * Math.sin(y * 55 + seed * 2) * 0.0035;
-      return ball(x, y, z) + ridge;
-    },
-    { bb: ball.bb },
-  );
-  S1.add(lumpy(ridged, 0.012, 22), 0, 0.01);
-  // the frilled lip where the scoop sits on the cone
-  const lipY = -r * 0.62;
-  const lip = torus([0, lipY, 0], r * 0.86, r * 0.17);
-  const frill: SDF = Object.assign(
-    (x: number, y: number, z: number) => lip(x, y, z) - 0.006 * Math.sin(Math.atan2(z, x) * 11 + seed) - 0.004 * Math.sin(Math.atan2(z, x) * 23),
-    { bb: [lip.bb![0].map((v) => v - 0.01), lip.bb![1].map((v) => v + 0.01)] as SDF['bb'] },
-  );
-  S1.add(frill, 0, 0.03);
-  // drips over the rim
-  for (let k = 0; k < drips; k++) {
-    const a = seed * 1.7 + k * 2.4 + 0.6;
-    const rr = r * 0.95;
-    const x0 = Math.cos(a) * rr;
-    const z0 = Math.sin(a) * rr;
-    const len = 0.05 + 0.05 * hashN(seed + k * 3.1);
-    S1.add(cone([x0, lipY + 0.01, z0], [x0 * 0.93, lipY - len, z0 * 0.93], r * 0.14, r * 0.07), 0, 0.02);
-    S1.add(sphere([x0 * 0.93, lipY - len - 0.006, z0 * 0.93], r * 0.1), 0, 0.012);
-  }
-  const chipList: [number, number, number][] = [];
-  if (chips) {
-    for (let k = 0; k < 26; k++) {
-      const u = hashN(seed + k * 7.3) * 2 - 1;
-      const ph = hashN(seed + k * 3.9) * Math.PI * 2;
-      const s = Math.sqrt(1 - u * u);
-      const d: [number, number, number] = [Math.cos(ph) * s * r * 0.98, u * r * 0.9, Math.sin(ph) * s * r * 0.98];
-      if (d[1] < lipY + 0.01) continue;
-      chipList.push(d);
-      S1.add(ellipsoid(d, [0.011, 0.007, 0.01]), 0, 0.004);
-    }
-  }
-  S1.bounds([-r - 0.04, lipY - 0.13, -r - 0.04], [r + 0.04, r + 0.03, r + 0.04]);
-  const m = meshSculpt(S1, 0.0028, 1, { aoScale: 0.006 });
-  return { geometry: m.geometry, chipList, lipY };
-}
-
 /**
- * THE CONE FIGURINE: a waffle cone (real diamond relief, toasted rim), a
- * strawberry scoop with seeds and drips, a mint-chip scoop on top. Origin at
- * the bottom of its little brass base disc; +y up. Glossy like a glazed
- * collectible and delicious like an ad.
+ * THE CONE FIGURINE: the film's own ice cream (builder A's ic-scoop: a waffle
+ * cone with real relief, a strawberry scoop, a mint-chip scoop on top, drips),
+ * standing on a little brass base disc like a music-box ballerina. For the
+ * outro the top scoop becomes the AI's scoop (Cherenkov, glowing): `glow` > 0
+ * swaps the mint scoop for builder A's 'ai' scoop. Origin at the bottom of the
+ * base disc; +y up.
  */
 export class ConeFigurine {
   readonly group = new THREE.Group();
   readonly spinner = new THREE.Group();
   readonly ready: Promise<void>;
-  readonly top: THREE.Mesh;
-  private topMat: THREE.MeshPhysicalMaterial;
-  constructor() {
+  private pink: Scoop | null = null;
+  private mint: Scoop | null = null;
+  private ai: Scoop | null = null;
+  private topSeat = 0;
+  private rimDir = new THREE.Vector3(0.6, 0.45, -0.6).normalize();
+  constructor(opts: { env?: THREE.Texture } = {}) {
     this.group.add(this.spinner);
     const base = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.062, FIG.baseH, 40), phys({ color: 0xe0ad58, metalness: 1, roughness: 0.25 }));
     base.position.y = FIG.baseH / 2;
+    base.castShadow = true;
     this.spinner.add(base);
-    if (!FIG_CACHE.cone) FIG_CACHE.cone = buildConeGeo();
-    if (!FIG_CACHE.pink) {
-      const p = buildScoopGeo(FIG.pinkR, 1.3, 3, false);
-      const pink = new THREE.Color(IC.pink).lerp(new THREE.Color('#FFB3D4'), 0.25);
-      const deep = new THREE.Color(IC.pinkDeep);
-      const seed = new THREE.Color('#7A1238');
-      bakeColors(p.geometry, (x, y, z, ao, c) => {
-        c.copy(pink).lerp(deep, 0.25 * vnoise3(x * 25, y * 25, z * 25) + Math.max(0, 0.7 - ao) * 0.9);
-        // strawberry flecks
-        const f = vnoise3(x * 140 + 3, y * 140, z * 140);
-        if (f > 0.83) c.lerp(seed, Math.min(1, (f - 0.83) * 9));
+    const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.03, 16), phys({ color: 0xe0ad58, metalness: 1, roughness: 0.25 }));
+    peg.position.y = FIG.baseH + 0.012;
+    this.spinner.add(peg);
+    this.ready = (async () => {
+      await scoopReady();
+      const env = opts.env;
+      const s = FIG.coneH / 2.6;
+      const cone = new Cone({ env, height: 2.6, rim: 0.86 });
+      cone.group.scale.setScalar(s);
+      const rimY = FIG.baseH + FIG.coneH;
+      cone.group.position.y = rimY;
+      this.spinner.add(cone.group);
+      this.pink = new Scoop({ flavour: 'strawberry', seed: 3, drips: 3, env });
+      this.mint = new Scoop({ flavour: 'mint', seed: 6, drips: 0, env });
+      this.ai = new Scoop({ flavour: 'ai', seed: 6, drips: 0, env });
+      const pinkSeat = rimY - 0.012;
+      this.topSeat = pinkSeat + this.pink.height * FIG.pinkR * 0.84;
+      FIG.topY = this.topSeat + this.mint.height * FIG.mintR;
+      this.spinner.add(this.pink.group, this.mint.group, this.ai.group);
+      this.pink.set({ pos: { x: 0, y: pinkSeat, z: 0 }, scale: FIG.pinkR, rotY: 0.4, drip: 0.7, rimDir: this.rimDir });
+      this.mint.set({ pos: { x: 0, y: this.topSeat, z: 0 }, scale: FIG.mintR, rotY: 2.1, drip: 0.5, rimDir: this.rimDir });
+      this.ai.set({ pos: { x: 0, y: this.topSeat, z: 0 }, scale: FIG.mintR, rotY: 2.1, drip: 0.5, glow: 1, rimDir: this.rimDir, visible: false });
+      this.spinner.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.isMesh) {
+          m.castShadow = true;
+          m.receiveShadow = true;
+        }
       });
-      FIG_CACHE.pink = p.geometry;
-    }
-    if (!FIG_CACHE.mint) {
-      const q = buildScoopGeo(FIG.mintR, 4.1, 2, true);
-      const mint = new THREE.Color(IC.mint).lerp(new THREE.Color('#E6FFF4'), 0.2);
-      const deep = new THREE.Color(IC.mintDeep);
-      const choc = new THREE.Color('#3A2014');
-      bakeColors(q.geometry, (x, y, z, ao, c) => {
-        c.copy(mint).lerp(deep, 0.2 * vnoise3(x * 25, y * 25, z * 25) + Math.max(0, 0.7 - ao) * 0.8);
-        for (const d of q.chipList) if ((x - d[0]) ** 2 + (y - d[1]) ** 2 + (z - d[2]) ** 2 < 0.0003) c.copy(choc);
-      });
-      FIG_CACHE.mint = q.geometry;
-    }
-    const coneMat = phys({ vertexColors: true, roughness: 0.62, clearcoat: 0.15, clearcoatRoughness: 0.4, sheen: 0.4, sheenColor: new THREE.Color('#FFD9A0'), sheenRoughness: 0.5, envK: 0.6 });
-    const scoopMat = phys({ vertexColors: true, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.18, sheen: 0.6, sheenColor: new THREE.Color('#FFFFFF'), sheenRoughness: 0.35, envK: 0.9 });
-    this.topMat = phys({ vertexColors: true, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.18, sheen: 0.6, sheenColor: new THREE.Color('#FFFFFF'), sheenRoughness: 0.35, emissive: new THREE.Color(IC.cherenkov), emissiveIntensity: 0, envK: 0.9 });
-    const coneM = new THREE.Mesh(FIG_CACHE.cone, coneMat);
-    coneM.position.y = FIG.baseH - 0.004;
-    const pinkM = new THREE.Mesh(FIG_CACHE.pink, scoopMat);
-    pinkM.position.y = FIG.baseH + FIG.pinkY;
-    pinkM.rotation.y = 0.4;
-    const mintM = new THREE.Mesh(FIG_CACHE.mint, this.topMat);
-    mintM.position.y = FIG.baseH + FIG.mintY;
-    mintM.rotation.y = 2.1;
-    this.top = mintM;
-    for (const m of [coneM, pinkM, mintM, base]) {
-      m.castShadow = true;
-      m.receiveShadow = true;
-    }
-    this.spinner.add(coneM, pinkM, mintM);
-    this.ready = Promise.resolve();
+    })();
   }
-  /** spin in turns; glow 0..1 (top scoop Cherenkov); wobble 0..1 (a spring sway after the pop) */
-  update(o: { spin?: number; glow?: number; wobble?: number; t?: number } = {}) {
+  /** spin in turns; glow 0..1 (the top scoop is the AI's, glowing); wobble 0..1 (a spring sway after the pop); rimDir: the back light (world) */
+  update(o: { spin?: number; glow?: number; wobble?: number; t?: number; rimDir?: THREE.Vector3Like } = {}) {
     this.spinner.rotation.y = (o.spin ?? 0) * Math.PI * 2;
     const w = o.wobble ?? 0;
     const tt = o.t ?? 0;
     this.spinner.rotation.x = w * 0.12 * Math.sin(tt * 19);
     this.spinner.rotation.z = w * 0.12 * Math.cos(tt * 17);
+    if (o.rimDir) this.rimDir.set(o.rimDir.x, o.rimDir.y, o.rimDir.z).normalize();
     const g = o.glow ?? 0;
-    this.topMat.emissiveIntensity = g * 2.2;
-    this.topMat.color.setRGB(1 - g * 0.55, 1 - g * 0.35, 1);
+    if (this.mint && this.ai && this.pink) {
+      const blue = g > 0.001;
+      this.mint.set({ pos: { x: 0, y: this.topSeat, z: 0 }, scale: FIG.mintR, rotY: 2.1, drip: 0.5, rimDir: this.rimDir, time: tt, visible: !blue });
+      this.ai.set({ pos: { x: 0, y: this.topSeat, z: 0 }, scale: FIG.mintR, rotY: 2.1, drip: 0.5, glow: g, rimDir: this.rimDir, time: tt, visible: blue });
+      this.pink.set({ pos: { x: 0, y: this.topSeat - this.pink.height * FIG.pinkR * 0.84, z: 0 }, scale: FIG.pinkR, rotY: 0.4, drip: 0.7, rimDir: this.rimDir, time: tt });
+    }
   }
   /** world position of the top of the top scoop */
   topPoint(out = new THREE.Vector3()) {
-    return this.top.localToWorld(out.set(0, FIG.mintR, 0));
+    return this.spinner.localToWorld(out.set(0, FIG.topY, 0));
   }
 }
 
@@ -504,6 +394,7 @@ export class MusicBox {
   private governor = new THREE.Group();
   private barrel: THREE.Mesh;
   private lacquer: THREE.MeshPhysicalMaterial;
+  private pinMat = phys({ color: 0xf2f4f8, metalness: 1, roughness: 0.12, envK: 1.4 });
   private brass: THREE.MeshPhysicalMaterial;
   private keyMat: THREE.MeshPhysicalMaterial;
   private mirrorU: Record<string, THREE.IUniform>;
@@ -515,13 +406,13 @@ export class MusicBox {
   private _v = new THREE.Vector3();
   private _s = new THREE.Vector3();
 
-  constructor(renderer?: THREE.WebGLRenderer, opts: { keyWord?: string } = {}) {
+  constructor(renderer?: THREE.WebGLRenderer, opts: { keyWord?: string; env?: THREE.Texture } = {}) {
     const g = this.group;
-    this.lacquer = phys({ color: new THREE.Color(IC.pink).lerp(new THREE.Color(IC.pinkDeep), 0.35), roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.035, envK: 0.9 });
-    const lacquerDeep = phys({ color: new THREE.Color(IC.pinkDeep).multiplyScalar(0.8), roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04, envK: 0.9 });
+    this.lacquer = phys({ color: new THREE.Color(IC.pink).lerp(new THREE.Color(IC.pinkDeep), 0.62).multiplyScalar(0.88), roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.025, envK: 1.5 });
+    const lacquerDeep = phys({ color: new THREE.Color(IC.pinkDeep).multiplyScalar(0.62), roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.03, envK: 1.5 });
     this.brass = phys({ color: 0xe4b25e, metalness: 1, roughness: 0.2, envK: 1.1 });
     const darkBrass = phys({ color: 0xa9783a, metalness: 1, roughness: 0.32 });
-    const steel = phys({ color: 0xdfe4ea, metalness: 1, roughness: 0.14, envK: 1.2 });
+    const steel = phys({ color: 0xeef2f6, metalness: 1, roughness: 0.16, envK: 1.6 });
     const satinN = normalMapFrom(256, 256, (u, v) => {
       // quilted diamonds: buttons at the diamond corners, soft pillows between
       const a = u + v;
@@ -648,7 +539,7 @@ export class MusicBox {
     this.spindleCap = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.03, 32), this.brass);
     this.spindleCap.position.y = 0.0;
     stage.add(this.coneRise);
-    this.figurine = new ConeFigurine();
+    this.figurine = new ConeFigurine({ env: opts.env });
     this.coneRise.add(this.figurine.group);
     const post = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.2, 12), darkBrass);
     post.position.y = -0.6;
@@ -659,7 +550,8 @@ export class MusicBox {
     const mv = new THREE.Group();
     mv.position.set(0, D.top, 0);
     g.add(mv);
-    const bed = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.022, D.caseZ1 - D.caseZ0 - 0.04, 3, 0.008), this.brass);
+    // the bedplate: black lacquer, so the bright steel teeth read against it
+    const bed = new THREE.Mesh(new RoundedBoxGeometry(1.5, 0.022, D.caseZ1 - D.caseZ0 - 0.04, 3, 0.008), phys({ color: 0x0c0a0d, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.08, envK: 1 }));
     bed.position.set(-0.02, 0.013, (D.caseZ0 + D.caseZ1) / 2);
     mv.add(bed);
     // cylinder: brass drum on an x axle, with end bearings
@@ -693,7 +585,7 @@ export class MusicBox {
       mv.add(s);
     }
     const pitch = (D.cylX1 - D.cylX0 - 0.03) / N_TEETH;
-    const toothG = new THREE.BoxGeometry(pitch * 0.78, 0.008, 1);
+    const toothG = new THREE.BoxGeometry(pitch * 0.56, 0.009, 1);
     toothG.translate(0, 0, -0.5);
     this.teeth = new THREE.InstancedMesh(toothG, steel, N_TEETH);
     this.teeth.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(N_TEETH * 3).fill(1), 3);
@@ -728,9 +620,6 @@ export class MusicBox {
     const cd = D.caseZ1 - D.caseZ0;
     const cz = (D.caseZ0 + D.caseZ1) / 2;
     const glass = phys({ color: 0xffffff, metalness: 0, roughness: 0.02, transmission: 1, thickness: 0.01, ior: 1.5, envK: 1.2 });
-    const glassTop = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.03, 0.006, cd - 0.03), glass);
-    glassTop.position.set(-0.02, D.caseH, cz);
-    mv.add(glassTop);
     const glassFront = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.03, D.caseH - 0.01, 0.006), glass);
     glassFront.position.set(-0.02, D.caseH / 2, D.caseZ1 - 0.012);
     mv.add(glassFront);
@@ -740,14 +629,10 @@ export class MusicBox {
       m.position.set(...pos);
       mv.add(m);
     };
-    for (const z of [D.caseZ0 + 0.008, D.caseZ1 - 0.008]) {
-      bar(cw, 'x', [-0.02, D.caseH, z]);
-      bar(cw, 'x', [-0.02, 0.008, z]);
-    }
-    for (const x of [-0.02 - cw / 2, -0.02 + cw / 2]) {
-      bar(cd, 'z', [x, D.caseH, cz]);
-      for (const z of [D.caseZ0 + 0.008, D.caseZ1 - 0.008]) bar(D.caseH, 'y', [x, D.caseH / 2, z]);
-    }
+    // the front pane's frame (the case is open on top, so the camera can look straight in)
+    bar(cw, 'x', [-0.02, D.caseH, D.caseZ1 - 0.008]);
+    for (const z of [D.caseZ0 + 0.008, D.caseZ1 - 0.008]) bar(cw, 'x', [-0.02, 0.008, z]);
+    for (const x of [-0.02 - cw / 2, -0.02 + cw / 2]) bar(D.caseH, 'y', [x, D.caseH / 2, D.caseZ1 - 0.008]);
 
     // ---- the lid: hollow, hinged at the back, mirror inside
     this.lidPivot.position.set(0, D.top, D.hingeZ);
@@ -763,8 +648,12 @@ export class MusicBox {
     const lidTop = new THREE.Mesh(new RoundedBoxGeometry(D.w + 0.03, D.lidT, D.d + 0.03, 6, 0.028), this.lacquer);
     lidTop.position.y = D.lidH - D.lidT / 2;
     lid.add(lidTop);
-    const lidBead = new THREE.Mesh(new RoundedBoxGeometry(D.w + 0.016, 0.02, D.d + 0.016, 4, 0.01), this.brass);
-    lidBead.position.y = 0.012;
+    // the brass bead round the lid's lower edge (a ring, so the open lid shows its lining)
+    const beadS = rrShape(D.w + 0.016, D.d + 0.016, 0.066);
+    beadS.holes.push(rrPath(D.w - 0.02, D.d - 0.02, 0.05));
+    const lidBead = new THREE.Mesh(new THREE.ExtrudeGeometry(beadS, { depth: 0.018, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2, curveSegments: 10 }), this.brass);
+    lidBead.rotation.x = -Math.PI / 2;
+    lidBead.position.y = 0.003;
     lid.add(lidBead);
     // pinstripe and a medallion on the lid top
     const lidStripe = rrShape(D.w - 0.24, D.d - 0.24, 0.12);
@@ -936,9 +825,9 @@ export class MusicBox {
       this.cylinder.remove(this.pins);
       this.pins.geometry.dispose();
     }
-    const pinG = new THREE.CylinderGeometry(0.0035, 0.0035, 0.012, 6);
+    const pinG = new THREE.CylinderGeometry(0.0042, 0.0042, 0.014, 8);
     const n = Math.max(1, notes.length);
-    this.pins = new THREE.InstancedMesh(pinG, this.brass, n);
+    this.pins = new THREE.InstancedMesh(pinG, this.pinMat, n);
     const R = D.cylR + 0.004;
     const cx = (D.cylX0 + D.cylX1) / 2;
     for (let i = 0; i < N_TEETH; i++) this.notesByTooth[i] = [];
@@ -993,7 +882,7 @@ export class MusicBox {
       this._v.set(this.toothX[i], this.combY, this.combZ + this.toothLen[i]);
       this._m.compose(this._v, this._q, this._s.set(1, 1, this.toothLen[i]));
       this.teeth.setMatrixAt(i, this._m);
-      const gl = 1 + glow * 2.5;
+      const gl = 1 + glow * 4;
       this.teeth.setColorAt(i, new THREE.Color(gl, gl, gl));
     }
     this.teeth.instanceMatrix.needsUpdate = true;
@@ -1003,7 +892,7 @@ export class MusicBox {
     const iris = p.iris ?? Math.min(1, Math.max(0, cone / 0.12));
     this.irisL.children[0].rotation.z = -iris * 1.75;
     this.irisR.children[0].rotation.z = iris * 1.75;
-    const hiddenY = -(FIG.baseH + FIG.mintY + FIG.mintR + 0.06);
+    const hiddenY = -(FIG.topY + 0.06);
     this.coneRise.position.y = hiddenY + (0.004 - hiddenY) * cone;
     this.coneRise.visible = cone > 0.001;
     this.figurine.update({ spin: p.spin ?? 0, glow: p.coneGlow ?? 0, t, wobble: Math.max(0, Math.min(1, (cone - 1) * 4)) });
@@ -1029,7 +918,7 @@ export class MusicBox {
       case 'spindle':
         return this.group.localToWorld(out.set(0, D.top + 0.02, D.stageZ));
       case 'cone':
-        return this.figurine.group.localToWorld(out.set(0, FIG.baseH + FIG.coneH * 0.7, 0));
+        return this.figurine.group.localToWorld(out.set(0, FIG.baseH + FIG.coneH * 0.8, 0));
       case 'scoopTop':
         return this.figurine.topPoint(out);
       case 'comb':
