@@ -79,7 +79,8 @@ export function verdict(cin: Cinema, x: number, y: number, kind: CallKind, t: nu
   c.restore();
   for (let i = 0; i < n; i++) {
     const target = label[i];
-    const land = t0 + 0.1 + i * 0.034 + hash(i * 7.3 + seed) * 0.05;
+    // a quick cascade: the whole label is down within ~0.25 s of the word
+    const land = t0 + 0.06 + i * 0.018 + hash(i * 7.3 + seed) * 0.03;
     const leave = outT + (n - 1 - i) * 0.03;
     let shown = target;
     let flipping = false;
@@ -144,7 +145,7 @@ export function verdict(cin: Cinema, x: number, y: number, kind: CallKind, t: nu
   }
   // the reason line types on after the chip lands
   if (o.sub) {
-    const land = t0 + 0.1 + n * 0.034 + 0.08;
+    const land = t0 + 0.06 + n * 0.018 + 0.08;
     const typed = Math.floor(clamp01((t - land) / Math.max(0.2, o.sub.length * 0.018)) * o.sub.length);
     const subOut = 1 - clamp01((t - outT) / 0.15);
     if (typed > 0 && subOut > 0) {
