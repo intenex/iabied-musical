@@ -39,7 +39,7 @@ mkdirSync(dirname(out), { recursive: true });
 mkdirSync(tmp, { recursive: true });
 
 const browser = await launch();
-const probe = await openRenderPage(browser, base, video, w, h, extra);
+const probe = await openRenderPage(browser, base, video, w, h, extra, true);
 const duration = probe.duration;
 await probe.page.close();
 const from = Number(args.get('from') ?? 0);
@@ -60,7 +60,7 @@ async function worker(k: number) {
   if (a >= b) return;
   const seg = join(tmp, `seg_${String(k).padStart(2, '0')}.mp4`);
   segs[k] = seg;
-  const { page } = await openRenderPage(browser, base, video, w, h, extra);
+  const { page } = await openRenderPage(browser, base, video, w, h, extra, true);
   const ff = spawn('ffmpeg', [
     '-y', '-loglevel', 'error',
     '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',

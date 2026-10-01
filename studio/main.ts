@@ -14,7 +14,7 @@ if (mode === 'render') document.body.classList.add('render');
 
 declare global {
   interface Window {
-    __ready: Promise<{ duration: number }>;
+    __ready: Promise<{ duration: number; errors?: string[] }>;
     __render: (t: number) => void | Promise<void>;
     __grab: (type?: string, quality?: number) => Promise<string>;
     __grabBytes: (type?: string, quality?: number) => Promise<Uint8Array>;
@@ -83,7 +83,8 @@ async function bootCinema(def: import('../src/cinema/song.ts').CinemaVideoDef) {
     };
     loop();
   }
-  return { duration: lv.duration };
+  const errors = [...lv.mods].filter(([, m]) => m.error).map(([id, m]) => `${id}: ${m.error}`);
+  return { duration: lv.duration, errors };
 }
 
 async function boot() {

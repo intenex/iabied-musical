@@ -69,7 +69,9 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
   await def.shared?.(cin, shared);
   const mods = new Map<string, { sec: CinemaSection; ctx: SectionCtx; error?: string }>();
   const byLoader = new Map<() => Promise<{ default: CinemaSection }>, CinemaSection | string>();
-  await Promise.all(
+  // load every section's code at once, then run setups one at a time: setups
+  // that run together starve each other (and share the timeout's wall clock)
+  const loaded = await Promise.all(
     Object.entries(def.sections).map(async ([id, load]) => {
       let sec = byLoader.get(load);
       if (sec === undefined) {
@@ -81,29 +83,32 @@ export async function loadCinemaVideo(def: CinemaVideoDef, cin: Cinema) {
         }
         byLoader.set(load, sec);
       }
-      const group = new THREE.Group();
-      group.visible = false;
-      group.name = id;
-      cin.scene.add(group);
-      const ctx: SectionCtx = { cin, clock, group, shared, id };
-      if (typeof sec === 'string') {
-        mods.set(id, { sec: { setup() {}, update() {} }, ctx, error: sec });
-        return;
-      }
-      try {
-        // one section must never block the whole video: setups get 30 s
-        let timer: ReturnType<typeof setTimeout> | undefined;
-        await Promise.race([
-          Promise.resolve(sec.setup(ctx)),
-          new Promise((_, rej) => (timer = setTimeout(() => rej(new Error('setup timed out (30 s)')), 30000))),
-        ]).finally(() => clearTimeout(timer));
-        mods.set(id, { sec, ctx });
-      } catch (e) {
-        console.error(`section ${id} setup failed:`, e);
-        mods.set(id, { sec: { setup() {}, update() {} }, ctx, error: String((e as Error)?.message ?? e) });
-      }
+      return [id, sec] as const;
     }),
   );
+  for (const [id, sec] of loaded) {
+    const group = new THREE.Group();
+    group.visible = false;
+    group.name = id;
+    cin.scene.add(group);
+    const ctx: SectionCtx = { cin, clock, group, shared, id };
+    if (typeof sec === 'string') {
+      mods.set(id, { sec: { setup() {}, update() {} }, ctx, error: sec });
+      continue;
+    }
+    try {
+      // one section must never block the whole video: each setup gets 30 s of its own
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([
+        Promise.resolve(sec.setup(ctx)),
+        new Promise((_, rej) => (timer = setTimeout(() => rej(new Error('setup timed out (30 s)')), 30000))),
+      ]).finally(() => clearTimeout(timer));
+      mods.set(id, { sec, ctx });
+    } catch (e) {
+      console.error(`section ${id} setup failed:`, e);
+      mods.set(id, { sec: { setup() {}, update() {} }, ctx, error: String((e as Error)?.message ?? e) });
+    }
+  }
 
   const frame = async (t: number) => {
     clock.at(t);
