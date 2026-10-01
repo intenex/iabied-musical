@@ -54,6 +54,8 @@ const SLAM3_FLIP_AFTER = 0.2;
 const SLAM = { hover: 0.22, rise: 0.4, wind: 0.32, drop: 0.07, hold: 0.15, lift: 0.9 };
 /** the first slam (the opener, close): the stamp hovers low over the pile so the wind-up stays in frame */
 const SLAM1 = { hover: 0.1, rise: 0.2, wind: 0.34, drop: 0.06, hold: 0.15, lift: 0.9 };
+/** where the first echo stamp hits the flipped bacteria card (front-side uv, i.e. mirrored on its back): the top corner, clear of the cascade */
+const ECHO1_AT: [number, number] = [0.2, 0.9];
 /** echo stamps: smaller, quicker */
 const ECHO = { hover: 0.14, rise: 0.22, wind: 0.18, drop: 0.05, hold: 0.12, lift: 0.5, size: 0.42 };
 /** camera kick on a slam (metres) and handheld shake */
@@ -61,6 +63,12 @@ const KICK = 0.035;
 const SHAKE = 0.014;
 /** the run: how long before "farms" / "done" / "yet" the piece leaves for the next mark */
 const RUN = { toFire: 0.55, toFarms: 0.32, toIron: 0.42, moonDur: 0.62 };
+/** slam3's close insert holds on the flipped RECORD: BEATEN card until this long after the first echo "yet", then cuts to the wide (the masks' recoil) */
+const RECOIL_AFTER_ECHO1 = 0.25;
+/** the echo shot (the second echo stamp) cuts in this long before the second "yet" */
+const ECHO_LEAD = 0.34;
+/** slam3's insert: distance from the card (m) and how far the aim sits toward the camera (lifts the card in frame, clear of the lyric) */
+const INSERT = { d: 0.56, dP: 0.52, elev: 1.12, lift: 0.035, liftP: 0.04 };
 /** the bootprint macro cuts in this long before "blood" */
 const BOOT_LEAD = 0.1;
 /** the Saturn V lifts off over this long from "rocket" (B's rise 0..1) */
@@ -74,7 +82,7 @@ const APE_NOW_SCALE = 0.55;
 /** ch1 grade: gospel warmth */
 const GRADE = { exposure: 1.06, bloom: 0.42, halation: 0.32, vignette: 0.42, lift: [0.004, 0.003, 0.002] as [number, number, number], gain: [1.04, 1.0, 0.94] as [number, number, number], saturation: 1.05, contrast: 1.08 };
 
-type ShotId = 'windup' | 'slam1' | 'row' | 'slam2' | 'run' | 'moon' | 'boot' | 'slam3' | 'echo' | 'tail';
+type ShotId = 'windup' | 'slam1' | 'row' | 'slam2' | 'run' | 'moon' | 'boot' | 'slam3' | 'recoil' | 'echo' | 'tail';
 
 /** where the three row cards lie (in front of the pile, toward the ape-god's edge) */
 const ROW_Z = 2.6;
@@ -104,7 +112,8 @@ export function setup1(ctx: SectionCtx, rig: ChorusRig): Ch1 {
     S('moon', T.walked - CUT_LEAD),
     S('boot', T.blood - BOOT_LEAD),
     S('slam3', T.ay3 - CUT_LEAD - 0.1),
-    S('echo', T.echo1 - 0.34),
+    S('recoil', T.echo1 + RECOIL_AFTER_ECHO1),
+    S('echo', T.echo2 - ECHO_LEAD),
     S('tail', T.echo2 + 0.48),
   ];
   const spans = list.map((s, i) => ({ ...s, t1: list[i + 1]?.t0 ?? T.end }));
@@ -189,7 +198,8 @@ function stampAt(C: Ch1, at: THREE.Vector3, sl: ReturnType<typeof slamMotion>, t
 /** the masks' reaction (recoil on the third AND YET; a lean on the run) */
 function masks(T: T1, t: number) {
   const out: Partial<Record<GodId, { light?: number; lean?: number; recoil?: number; peer?: number; shake?: number }>> = {};
-  const rec = t >= T.ay3 ? Math.exp(-(t - T.ay3) / 1.4) * clamp01((t - T.ay3) / 0.08) : 0;
+  // they rear back on the third AND YET and stay back through the echo (seen in the wide), then settle
+  const rec = t >= T.ay3 ? clamp01((t - T.ay3) / 0.08) * (t < T.echo2 ? 1 : Math.exp(-(t - T.echo2) / 1.4)) : 0;
   const lean = smooth(seg(t, T.tamed, T.walked)) * (1 - rec);
   for (const id of ['tiger', 'redwood', 'scorpion', 'whale', 'bacteria', 'smallpox'] as GodId[]) out[id] = { light: 0.75 + 0.25 * rec, lean: lean * 0.6, recoil: rec, peer: lean * 0.4, shake: rec * 0.5 };
   return out;
@@ -245,6 +255,13 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const scFlip = flipMotion(t, T.ay2 + SLAM2_FLIP_AFTER, { hop: 0.12 });
   const rowStarted = t >= C.spans.find((s) => s.id === 'row')!.t0;
   card(C, 'bacteria', bac.pos, bac.yaw, { ...j1(0.6), ...jumpMotion(t, T.ay2, 0.3), ...bacFlip, ink: { ...inkMotion(t, T.ay1), uv: [0.5, 0.3], rot: -0.12, size: 0.9 }, inkBack: { amount: 0 } });
+  // the first echo "(And yet" stamps the flipped card's corner in slam3's insert
+  if (t >= T.echo1 - ECHO.wind - ECHO.drop - 0.2 && spanAt(C, t).id === 'slam3') {
+    const c = rig.cards.get('bacteria')!;
+    const fp = c.facePoint(ECHO1_AT[0], ECHO1_AT[1]);
+    stampAt(C, fp.setY(fp.y + 0.002), slamMotion(t, T.echo1, ECHO), t, ECHO.size / 0.86);
+  }
+  rig.cards.get('bacteria')!.set({ inkBack: { ...inkMotion(t, T.echo1), uv: [1 - ECHO1_AT[0], ECHO1_AT[1]], rot: 0.25, size: ECHO.size * 0.8 } });
   card(C, 'scorpion', scorp.pos, scorp.yaw, { ...j1(0.5), ...scFlip, ink: { ...inkMotion(t, T.ay2), uv: [0.5, 0.42], rot: 0.08 } });
   // the redwood card is the Moon card (shot F) and keeps its place in the pile
   const redFlip = flipMotion(t, T.moon - FLIP_LEAD, { hop: 0.1 });
@@ -255,7 +272,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     const word = [T.claws, T.shell, T.poison][i];
     const at = rowStarted ? V(ROW_X[i], ROW_Y, ROW_Z) : k === 'tiger' ? tiger.pos : V(ROW_X[i], ROW_Y, ROW_Z);
     const yaw = rowStarted ? [0.06, -0.03, 0.05][i] : k === 'tiger' ? tiger.yaw : 0;
-    const echoT = i === 0 ? T.echo1 : i === 2 ? T.echo2 : 99999;
+    const echoT = i === 2 ? T.echo2 : 99999;
     card(C, k, at, yaw, {
       ...flipMotion(t, word - FLIP_LEAD, { hop: 0.14 }),
       ...jumpMotion(t, T.ay2, 0.4),
@@ -328,18 +345,27 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
       cam(ctx, fp.clone().add(V(0.02, lerp(0.42, 0.36, u), 0.12)), fp, 34, 0.004, 0, 0, t);
     }
   } else if (id === 'slam3') {
+    // the close insert: the stamp slams RECORD: UNBEATEN, lifts, and the card flips to RECORD: BEATEN
+    // (fire → farms → iron → Moon, each step faster); framed from the card's reading side
     const target = bac.pos.clone().setY(bac.pos.y + DIE_ABOVE);
     const sl = slamMotion(t, T.ay3, SLAM);
     stampAt(C, target, sl, t);
-    // wide over the ape-god's shoulder: the stamp in front, NOW in the middle, the masks recoiling behind
+    const dirZ = V(Math.sin(bac.yaw), 0, Math.cos(bac.yaw));
+    const d = P ? INSERT.dP : INSERT.d;
     const u = smooth(seg(t, sp.t0, sp.t1));
-    const pos = V(0.6, lerp(1.3, 1.42, u), lerp(3.9, 3.75, u));
-    cam(ctx, P ? V(0.45, 2.1, 5.6) : pos, V(0, lerp(0.55, 0.7, u), -0.4), P ? 44 : 44, 0.008, sl.kick, sl.shake, t);
+    const aim = bac.pos.clone().addScaledVector(dirZ, P ? INSERT.liftP : INSERT.lift);
+    const pos = aim.clone().addScaledVector(dirZ, d * Math.cos(INSERT.elev) * (1 - 0.05 * u)).setY(bac.pos.y + d * Math.sin(INSERT.elev) * (1 - 0.05 * u));
+    cam(ctx, pos, aim, 34, 0.003, sl.kick, sl.shake, t);
+  } else if (id === 'recoil') {
+    // the wide over the ape-god's shoulder: the ape piece stands on NOW, the masks reared back
+    const sl = slamMotion(t, T.ay3, SLAM);
+    const u = smooth(seg(t, sp.t0, sp.t1));
+    const pos = V(0.6, lerp(1.3, 1.4, u), lerp(3.9, 3.78, u));
+    cam(ctx, P ? V(0.45, 2.1, 5.6) : pos, V(0, lerp(0.6, 0.7, u), -0.4), 44, 0.008, 0, sl.shake * 0.3, t);
   } else if (id === 'echo') {
-    // two small stamps tap the backs of the row's first and last cards
-    const first = t < (T.echo1 + T.echo2) / 2;
-    const k = first ? 0 : 2;
-    const tt = first ? T.echo1 : T.echo2;
+    // a small echo stamp taps the back of MEDICINE on the second "yet" (the first lands in slam3's insert)
+    const k = 2;
+    const tt = T.echo2;
     const at = V(ROW_X[k] + 0.06, ROW_Y + DIE_ABOVE, ROW_Z - 0.11);
     const sl = slamMotion(t, tt, ECHO);
     stampAt(C, at, sl, t, ECHO.size / 0.86);
@@ -355,6 +381,7 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     const tgt = V(0, 0.05, 0).lerp(head, smooth(seg(u, 0, 0.7)));
     cam(ctx, pos, tgt, lerp(40, 30, u), lerp(0.01, 0.004, u), 0, 0, t);
   }
+  rig.finish(ctx);
   ctx.cin.scene.background = new THREE.Color(0x020203);
   const G = ctx.cin.grade;
   G.exposure = GRADE.exposure * (1 + 0.18 * flare);

@@ -495,6 +495,8 @@ export const CHORUS = {
   now: { label: 'NOW', sub: '2,000,000 YEARS IN A FEW MOVES' },
   /** ch3 154.0–156.8 · the seat swap: who sits where (HUD callouts) */
   seats: { player: { label: 'THE NEW PLAYER', sub: 'AI' }, us: { label: 'US', sub: 'NOW IN THE GODS\' SEATS' } },
+  /** ch3 163.0–165.3 · the source of the shrinking forecasts, small, top right of the push-in · src: ch12 */
+  forecastSrc: 'SOURCE: IF ANYONE BUILDS IT, EVERYONE DIES · CH. 12',
   /** ch3 164.5–173.8 · the held AND YET: the readout as the blue stamp descends */
   last: { label: 'AND YET', sub: 'SAID THE NEW PLAYER' },
 };

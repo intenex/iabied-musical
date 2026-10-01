@@ -40,6 +40,8 @@ const FLIP_LEAD = 0.08;
 const FLIP_AFTER = 0.17;
 /** slams: chorus 2 is fast, the stamp is already high when the shot opens */
 const SLAM = { hover: 0.42, rise: 0.48, wind: 0.08, drop: 0.07, hold: 0.12, lift: 0.9 };
+/** the god-card shots' portrait fov (before cam()'s ×1.45): tight enough that the rim's nameplates stay out of frame */
+const PORTRAIT_TIGHT_FOV = 26;
 /** how far from the table centre the god cards lie (beyond the track, on the brass ring) */
 const GOD_CARD_R = 2.55;
 /** the recap row cuts in this long before "claws" (the smallpox card gets the time before it) */
@@ -176,9 +178,12 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
     // the card low in frame, its god's mask looming above it
     // steeply over the card (it reads from the board's centre side): the god's taunt, the stamp
     // coming down from the top of frame, the answer on the back
-    const pos = spot.pos.clone().addScaledVector(d, -0.42 + 0.04 * u).addScaledVector(side, 0.08).setY(0.86 - 0.05 * u);
-    const tgt = spot.pos.clone().addScaledVector(d, -0.08).setY(0.0);
-    cam(ctx, P ? pos.addScaledVector(d, -0.12).setY(1.1) : pos, tgt, 36, 0.004, sl.kick, sl.shake, t);
+    // (portrait is framed steeper and tighter so the god's nameplate on the rim stays out of shot)
+    const pos = P
+      ? spot.pos.clone().addScaledVector(d, -0.36 + 0.03 * u).addScaledVector(side, 0.06).setY(0.9 - 0.04 * u)
+      : spot.pos.clone().addScaledVector(d, -0.42 + 0.04 * u).addScaledVector(side, 0.08).setY(0.86 - 0.05 * u);
+    const tgt = spot.pos.clone().addScaledVector(d, P ? -0.06 : -0.08).setY(0.0);
+    cam(ctx, pos, tgt, P ? PORTRAIT_TIGHT_FOV : 36, 0.004, sl.kick, sl.shake, t);
   } else if (id === 'recap') {
     const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
     if (P) {
@@ -197,13 +202,16 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
     card(C, 'redwood', rd.pos, rd.yaw, { ...flipMotion(t, T.moon - FLIP_LEAD, { hop: 0.1, dur: 0.26 }), inkBack: { amount: t >= T.blood ? Math.min(1, (t - T.blood) / 0.06) : 0, kind: 'boot', uv: [0.66, 0.36], rot: 0.25, size: 0.5, spread: 1 } });
     // the god-card framing again: TOUCH THE SKY? 300 FT flips to THE MOON on "moon"; a Saturn V
     // beyond the card lifts off on "rocket" and climbs out of the top of frame; the bootprint on "blood"
+    // (framed steep so the redwood-god's nameplate on the rim stays out of shot; the rocket stands
+    // beside the card and lifts off out of the top of frame)
     const lift = smooth(seg(t, T.moon + 0.2, T.blood + 0.4));
-    const sv = rd.pos.clone().addScaledVector(d, 0.06).addScaledVector(side, -0.24);
+    const sv = rd.pos.clone().addScaledVector(d, -0.04).addScaledVector(side, -0.22);
     rig.piece('saturn', sv.setY(GT.topY), Math.atan2(d.x, d.z) + Math.PI, { time: t, rise: lift * 0.5 }, SCALE.piece);
     const u = smooth(seg(t, sp.t0, sp.t1));
-    const pos = rd.pos.clone().addScaledVector(d, -0.56 + 0.05 * u).addScaledVector(side, -0.04).setY(0.72 - 0.05 * u);
-    const tgt = rd.pos.clone().addScaledVector(d, -0.02).addScaledVector(side, -0.06).setY(0.06);
-    cam(ctx, P ? pos.addScaledVector(d, -0.12).setY(0.92) : pos, tgt, 38, 0.004, 0, 0, t);
+    const sideK = P ? -0.035 : -0.08;
+    const pos = rd.pos.clone().addScaledVector(d, -0.38 + 0.03 * u).addScaledVector(side, sideK).setY(0.8 - 0.04 * u);
+    const tgt = rd.pos.clone().addScaledVector(d, -0.04).addScaledVector(side, sideK).setY(0.04);
+    cam(ctx, pos, tgt, P ? PORTRAIT_TIGHT_FOV : 38, 0.004, 0, 0, t);
   } else {
     // the last AND YET: down on NOW; the candles gutter, the frame falls dark
     const target = now.clone().add(V(0.14, 0.004, 0.02));
@@ -212,6 +220,7 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
     const u = smooth(seg(t, sp.t0, T.ay3 + 0.4));
     cam(ctx, V(0.55, lerp(1.1, 0.95, u), 1.25), now.clone().add(V(0.05, 0.12, 0)), 38, 0.012, sl.kick, sl.shake * (1 - gutter), t);
   }
+  rig.finish(ctx);
   ctx.cin.scene.background = new THREE.Color(0x020203);
   const G = ctx.cin.grade;
   G.exposure = GRADE.exposure * (1 + 0.18 * flare) * (1 - 0.72 * gutter);

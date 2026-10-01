@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import { AndYetStamp, CARDS_LIGHT, Hand, ObjectionCard, WaxSeal, cardsReady, type CardBack, type CardFront, type GodKey } from '../../../heroes/cards.ts';
-import { GT, TRACK, attachGodTable, getGodTable, type GodTable, type TableParams } from '../../../heroes/godtable.ts';
+import { GT, SEATS, TRACK, attachGodTable, getGodTable, seatDir, seatPos, type GodTable, type SeatId, type TableParams } from '../../../heroes/godtable.ts';
 import { Piece, type PieceKind, type PieceParams } from '../../../heroes/pieces.ts';
 import { LightPlayer } from '../../../heroes/lightplayer.ts';
 import * as COPY from '../copy.ts';
@@ -174,9 +174,12 @@ export class ChorusRig {
   }
 
   /** pose the table (call first in update) and match the cards' light to it */
+  private lastTable: TableParams | null = null;
+
   table(ctx: SectionCtx, p: TableParams, lightAt?: THREE.Vector3) {
     attachGodTable(this.gt, ctx);
     this.gt.update(p);
+    this.lastTable = p;
     const at = lightAt ?? new THREE.Vector3(0, 0.3, 2.2);
     const k = this.gt.keyAt(at);
     // keyAt's colour is irradiance (small); the cards' rig expects an HDR key around 2-3
@@ -194,6 +197,37 @@ export class ChorusRig {
     });
   }
 
+  /**
+   * Call after the shot's camera is set (cin.shot): no nameplate may read backwards. A flat
+   * plate reads correctly only from outside the table (its god's side); any plate the camera
+   * sees from the inside is flipped up into A's standing place card, turned to the camera.
+   * Pure function of the camera pose (it eases up as the camera crosses the plate's line).
+   */
+  finish(ctx: SectionCtx) {
+    const p = this.lastTable;
+    if (!p) return;
+    const cam = ctx.cin.camera.position.clone();
+    const stand: Partial<Record<SeatId, number>> = { ...(p.plateStand ?? {}) };
+    const face: Partial<Record<SeatId, THREE.Vector3Like>> = { ...(p.plateFace ?? {}) };
+    let any = false;
+    for (const id of SEATS) {
+      if (id === 'new' && (p.newChair ?? 0) < 0.98) continue;
+      const pp = seatPos(id, id === 'new' ? 2.95 : 2.98);
+      const inward = -cam.clone().sub(pp).dot(seatDir(id));
+      const u = Math.min(1, Math.max(0, (inward - PLATE_FLIP.from) / (PLATE_FLIP.to - PLATE_FLIP.from)));
+      if (u <= 0) continue;
+      // only plates in (or near) the frame and close enough to read
+      if (cam.distanceTo(pp) > PLATE_FLIP.range) continue;
+      const q = ctx.cin.project(pp);
+      const m = PLATE_FLIP.margin;
+      if (!q.visible || q.x < -ctx.cin.W * m || q.x > ctx.cin.W * (1 + m) || q.y < -ctx.cin.H * m || q.y > ctx.cin.H * (1 + m)) continue;
+      stand[id] = Math.max(stand[id] ?? 0, u);
+      face[id] = cam;
+      any = true;
+    }
+    if (any) this.gt.update({ ...p, plateStand: stand, plateFace: face });
+  }
+
   piece(k: PieceKind, pos: THREE.Vector3Like, yaw: number, params: PieceParams, scale = SCALE.piece) {
     const pc = this.pieces.get(k);
     if (!pc) return;
@@ -204,6 +238,13 @@ export class ChorusRig {
     pc.update(params);
   }
 }
+
+/**
+ * nameplates seen from inside the table flip up to face the camera: from/to = how far (m) inside
+ * the plate's line the camera is when the flip starts/ends; range = farthest plate that counts;
+ * margin = how far outside the frame (fraction) a plate still counts (so it's up before it enters)
+ */
+export const PLATE_FLIP = { from: 0.05, to: 0.6, range: 9, margin: 0.3 };
 
 /** the props' designed key direction (world, toward the light): upper left, a little toward camera */
 export const KEY_DIR = { x: -0.5, y: 0.78, z: 0.38 };

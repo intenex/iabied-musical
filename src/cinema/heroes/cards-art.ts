@@ -48,6 +48,23 @@ export interface CardFront {
   rows?: string[];
 }
 
+/**
+ * THE FORECASTS back ('forecasts'): row layout (texture px). The card shader fills each row's bar
+ * from x0 to x0 + (x1 - x0) * bars[i] and hides unrevealed rows (ObjectionCard.set({ rows, bars })).
+ */
+export const FORECAST_LAYOUT = { year: 78, says: 96, barH: 46, rowPad: 0.02 };
+/** the bars' resting lengths (fractions of the track): hundreds of years → a few decades → 5–10 years */
+export const FORECAST_LENS: [number, number, number] = [1, 0.46, 0.16];
+const BACK_BOX = { x: 130, y: 240, w: 960 - 260, h: 940 };
+export function forecastRow(i: number, box = BACK_BOX) {
+  const rowH = box.h / 3;
+  const top = box.y + rowH * i + rowH * FORECAST_LAYOUT.rowPad;
+  const yearBase = top + FORECAST_LAYOUT.year * 0.86;
+  const saysBase = yearBase + FORECAST_LAYOUT.says * 0.98;
+  const barTop = saysBase + 22;
+  return { x0: box.x + 8, x1: box.x + box.w - 8, top, bottom: box.y + rowH * (i + 1), yearBase, saysBase, barTop, barBottom: barTop + FORECAST_LAYOUT.barH };
+}
+
 /** inventory rows on a front face: the band they fill, in texture-down 0..1 (the card shader masks per row) */
 export const ROW_BAND = { top: 0.3, bottom: 0.86 };
 
@@ -1158,30 +1175,31 @@ const BACKS: Record<BackArt, BackDraw> = {
     }
   },
   cascade(L, b, { x, y, w, h }) {
-    // four steps on a line whose gaps shrink: evolution's clock speeding up
+    // top: four steps on a timeline whose gaps shrink (evolution's clock speeding up);
+    // below: the same four as a legend in big type, one per row, so the dates read on a phone
     const rows = (b.rows ?? ['FIRE|', 'FARMS|', 'IRON|', 'MOON|']).slice(0, 4).map((r) => r.split('|'));
-    const xs = [0.15, 0.55, 0.78, 0.92].map((u) => x + u * w);
-    const cy = y + h * 0.34;
-    const s = w * 0.26;
-    L.ink.lineWidth = 3;
+    const xs = [0.12, 0.6, 0.83, 0.95].map((u) => x + u * w);
+    const cy = y + h * 0.17;
+    const s = w * 0.2;
+    const baseY = cy + s * 0.62;
+    L.ink.lineWidth = 4;
     L.ink.beginPath();
-    L.ink.moveTo(x + w * 0.02, cy + s * 0.75);
-    L.ink.lineTo(x + w * 0.98, cy + s * 0.75);
+    L.ink.moveTo(x, baseY);
+    L.ink.lineTo(x + w, baseY);
     L.ink.stroke();
-    // arrows between steps, shorter each time
     for (let i = 0; i < 3; i++) {
-      const a0 = xs[i] + s * 0.32;
-      const a1 = xs[i + 1] - s * 0.32;
-      if (a1 - a0 < 10) continue;
-      L.foil.lineWidth = 4;
+      const a0 = xs[i] + s * 0.3;
+      const a1 = xs[i + 1] - s * 0.26;
+      if (a1 - a0 < 12) continue;
+      L.foil.lineWidth = 5;
       L.foil.beginPath();
-      L.foil.moveTo(a0, cy + s * 0.75);
-      L.foil.lineTo(a1, cy + s * 0.75);
+      L.foil.moveTo(a0, baseY);
+      L.foil.lineTo(a1, baseY);
       L.foil.stroke();
       L.foil.beginPath();
-      L.foil.moveTo(a1, cy + s * 0.75);
-      L.foil.lineTo(a1 - 16, cy + s * 0.75 - 10);
-      L.foil.lineTo(a1 - 16, cy + s * 0.75 + 10);
+      L.foil.moveTo(a1, baseY);
+      L.foil.lineTo(a1 - 18, baseY - 11);
+      L.foil.lineTo(a1 - 18, baseY + 11);
       L.foil.closePath();
       L.foil.fill();
     }
@@ -1191,30 +1209,54 @@ const BACKS: Record<BackArt, BackDraw> = {
       (px: number, sz: number) => anvilPath(px, cy + sz * 0.1, sz * 0.7),
       (px: number, sz: number) => moonPath(px, cy, sz * 0.32),
     ];
-    const sizes = [s * 0.95, s * 0.6, s * 0.46, s * 0.38];
+    const sizes = [s * 1.0, s * 0.62, s * 0.5, s * 0.44];
     xs.forEach((px, i) => {
       const sz = sizes[i];
       const p = icons[i](px, sz);
       if (i === 0) L.acc.fill(p);
       hatchIn(L.ink, p, [px - sz * 0.6, cy - sz * 0.8, px + sz * 0.6, cy + sz * 0.6], { angle: -0.5, gap: 6, lw: [0.8, 3.5] });
-      L.ink.lineWidth = 6;
+      L.ink.lineWidth = 5;
       L.ink.stroke(p);
-      // labels, staggered so the crowded right end still reads
-      const [name, yrs] = rows[i] ?? ['', ''];
-      const ly = cy + s * 0.95 + (i % 2) * 150;
+      // the step number under each icon
+      L.foil.save();
+      L.foil.textAlign = 'center';
+      L.foil.font = '900 40px "Big Shoulders Display"';
+      L.foil.fillText(String(i + 1), px, baseY + 46);
+      L.foil.restore();
+    });
+    // the legend
+    const top = y + h * 0.36;
+    const rh = (h * 0.62) / 4;
+    rows.forEach(([name, yrs], i) => {
+      const ry = top + rh * (i + 0.72);
+      L.foil.save();
+      L.foil.textAlign = 'left';
+      L.foil.font = '900 46px "Big Shoulders Display"';
+      L.foil.fillText(String(i + 1), x, ry);
+      L.foil.restore();
       L.ink.save();
-      L.ink.textAlign = 'center';
-      L.ink.font = `900 ${i === 0 ? 72 : 62}px "Big Shoulders Display"`;
-      const tx = Math.min(Math.max(px, x + 90), x + w - 80);
-      L.ink.fillText(name, tx, ly);
-      L.ink.font = `500 ${i === 0 ? 30 : 27}px "Martian Mono"`;
-      L.ink.fillText(yrs ?? '', tx, ly + 40);
-      L.ink.lineWidth = 1.5;
-      L.ink.beginPath();
-      L.ink.moveTo(px, cy + s * 0.78);
-      L.ink.lineTo(px, ly - 46);
-      L.ink.stroke();
+      L.ink.textAlign = 'left';
+      L.ink.font = '900 84px "Big Shoulders Display"';
+      L.ink.fillText(name ?? '', x + 44, ry);
+      L.ink.textAlign = 'right';
+      let fs = 66;
+      L.ink.font = `700 ${fs}px "Big Shoulders Display"`;
+      while (L.ink.measureText(yrs ?? '').width > w * 0.62 && fs > 36) {
+        fs -= 2;
+        L.ink.font = `700 ${fs}px "Big Shoulders Display"`;
+      }
+      L.ink.fillText(yrs ?? '', x + w, ry);
       L.ink.restore();
+      if (i < 3) {
+        L.ink.save();
+        L.ink.globalAlpha = 0.35;
+        L.ink.lineWidth = 2;
+        L.ink.beginPath();
+        L.ink.moveTo(x, ry + rh * 0.3);
+        L.ink.lineTo(x + w, ry + rh * 0.3);
+        L.ink.stroke();
+        L.ink.restore();
+      }
     });
   },
   eradicated(L, _b, { x, y, w, h }) {
@@ -1407,34 +1449,33 @@ const BACKS: Record<BackArt, BackDraw> = {
     });
   },
   forecasts(L, b, { x, y, w, h }) {
+    // three rows: the year, the forecast in big type, and a bar track; the BARS themselves are
+    // filled by the card shader (ObjectionCard.set({ bars })) so a section can animate the shrink
     const rows = (b.rows ?? []).slice(0, 3).map((r) => r.split('|'));
-    const lens = [1, 0.46, 0.16];
-    const rowH = h / 3;
     rows.forEach(([yr, says], i) => {
-      const ry = y + rowH * i + rowH * 0.08;
+      const R = forecastRow(i, { x, y, w, h });
       L.ink.save();
       L.ink.textAlign = 'left';
-      L.ink.font = '900 92px "Big Shoulders Display"';
-      L.ink.fillText(yr ?? '', x + 8, ry + 76);
-      L.ink.restore();
-      const bx = x + 8;
-      const by = ry + 98;
-      const bw = (w - 16) * lens[i];
-      const bh = rowH * 0.2;
-      const bar = rrect(bx, by, bw, bh, 8);
-      if (i === 2) L.acc.fill(bar);
-      hatchIn(L.ink, bar, [bx, by, bx + bw, by + bh], { angle: 0.8, gap: 7, lw: [1.5, 3], alpha: i === 2 ? 0.4 : 1 });
-      L.ink.lineWidth = 4;
-      L.ink.stroke(bar);
-      L.ink.save();
-      L.ink.textAlign = 'left';
-      let fs = 50;
+      L.ink.font = `900 ${FORECAST_LAYOUT.year}px "Big Shoulders Display"`;
+      L.ink.fillText(yr ?? '', R.x0, R.yearBase);
+      let fs = FORECAST_LAYOUT.says;
       L.ink.font = `900 ${fs}px "Big Shoulders Display"`;
-      while (L.ink.measureText(says ?? '').width > w - 16 && fs > 30) {
+      while (L.ink.measureText(says ?? '').width > R.x1 - R.x0 && fs > 40) {
         fs -= 2;
         L.ink.font = `900 ${fs}px "Big Shoulders Display"`;
       }
-      L.ink.fillText(says ?? '', bx, by + bh + fs + 6);
+      L.ink.fillText(says ?? '', R.x0, R.saysBase);
+      // the full-length track the bar shrinks along: a thin engraved outline with ticks
+      L.ink.lineWidth = 3;
+      L.ink.globalAlpha = 0.55;
+      L.ink.stroke(rrect(R.x0, R.barTop, R.x1 - R.x0, R.barBottom - R.barTop, 8));
+      for (let k = 1; k < 10; k++) {
+        const tx = R.x0 + ((R.x1 - R.x0) * k) / 10;
+        L.ink.beginPath();
+        L.ink.moveTo(tx, R.barBottom);
+        L.ink.lineTo(tx, R.barBottom + 12);
+        L.ink.stroke();
+      }
       L.ink.restore();
     });
   },
@@ -1478,7 +1519,7 @@ export function drawBack(b: CardBack): HTMLCanvasElement {
       L.foil.fill();
     }
   }
-  const box = { x: 130, y: 240, w: W - 260, h: 940 };
+  const box = { ...BACK_BOX };
   BACKS[b.art](L, b, box);
   // label: big black ink, fitted
   L.foil.lineWidth = 2.5;

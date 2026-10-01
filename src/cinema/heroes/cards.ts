@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { NOISE } from '../glsl/common.glsl.ts';
-import { ART, ROW_BAND, drawBack, drawBootMark, drawFront, drawMark, drawSigilMask, type BackArt, type CardBack, type CardFront, type GodKey } from './cards-art.ts';
+import { ART, FORECAST_LENS, ROW_BAND, drawBack, forecastRow, drawBootMark, drawFront, drawMark, drawSigilMask, type BackArt, type CardBack, type CardFront, type GodKey } from './cards-art.ts';
 import { CARDS_LIGHT, LIGHT_GLSL } from './cards-light.ts';
 import { GRIP, HAND_POSES, Hand, mixPose, type HandKind, type HandOpts, type HandPose, type HandPoseName, type HandState } from './cards-hand.ts';
 import { loadFonts } from '../../motion/fonts.ts';
@@ -40,7 +40,9 @@ import { loadFonts } from '../../motion/fonts.ts';
  *       pos (where it rests, in the group's PARENT space, e.g. world metres),
  *       offset (flight/skid offset from pos, CARD units), yaw, flip (0 face up
  *       → 1 back up, over the long edge), lift (card units), tiltX, tiltZ,
- *       bend, scale (relative), glow (back emission), rows (inventory
+ *       bend, scale (relative), glow (back emission), bars + barEdge (the
+ *       'forecasts' back: each bar's fill 0..1, default FORECAST_LENS; rows reveals its
+ *       three rows one by one), rows (inventory
  *       rows shown, fractional = the next one fading in), dim (0..1 darken),
  *       ink / inkBack: { amount, spread, uv, rot, size, kind } the stamp's
  *       impression on the front / back ('andyet' gold ink, 'light' blue
@@ -102,7 +104,7 @@ import { loadFonts } from '../../motion/fonts.ts';
  *                                       2 × 1 units (scale it); set .material.uniforms.uAmt (0..1)
  */
 
-export { CARDS_LIGHT, GRIP, HAND_POSES, Hand, mixPose };
+export { CARDS_LIGHT, GRIP, HAND_POSES, Hand, mixPose, FORECAST_LENS };
 export type { BackArt, CardBack, CardFront, GodKey, HandKind, HandOpts, HandPose, HandPoseName, HandState };
 
 export const CARD = { w: 0.6, h: 1.0, t: 0.012 };
@@ -197,6 +199,10 @@ export interface CardPose {
   frontGlow: number;
   /** inventory rows shown (fractional = the next fading in) */
   rows: number;
+  /** the forecasts back: each bar's fill length, 0..1 of its track (default FORECAST_LENS) */
+  bars: [number, number, number];
+  /** 0..1 a bright edge at the bars' ends (while they move) */
+  barEdge: number;
   /** 0..1 darken (cards in the background) */
   dim: number;
   ink: InkState;
@@ -216,6 +222,8 @@ const defaultPose = (): CardPose => ({
   glow: 0,
   frontGlow: 0,
   rows: 99,
+  bars: [...FORECAST_LENS],
+  barEdge: 0,
   dim: 0,
   ink: { amount: 0 },
   inkBack: { amount: 0 },
@@ -244,6 +252,7 @@ uniform sampler2D uArt; uniform sampler2D uMark;
 uniform float uSide;        // 1 front (dark obsidian), -1 back (bone paper), 0 edge
 uniform vec3 uEnamel; uniform vec3 uAnswer; uniform float uGlow; uniform float uFrontGlow;
 uniform float uRows; uniform vec4 uRowBand[8]; uniform float uNRows;
+uniform vec4 uBarRect[3]; uniform vec3 uBarLen; uniform float uNBars; uniform float uBarEdge;
 uniform float uDim;
 uniform vec4 uInk; uniform vec4 uInkX;   // amount, spread, kind, size | uv.x, uv.y, rot, -
 uniform float uTime;
@@ -319,6 +328,22 @@ void main(){
     col = mix(col, inkC * lit + cardsEnv(R) * F * 0.4, m.r * (1.0 - 0.6*m.b*step(0.01, uGlow)));
     // ch3: the engraving itself glows (the answer is made of light)
     col += uAnswer * m.r * uGlow * 0.5;
+    // shader-filled bars (the forecasts back): engraved hatching, the last bar in the answer colour,
+    // a bright edge where the bar's end is moving
+    for(int i = 0; i < 3; i++){
+      if(float(i) >= uNBars) break;
+      vec4 rb = uBarRect[i];
+      float dn = 1.0 - uv.y;
+      if(dn > rb.y && dn < rb.w && uv.x > rb.x){
+        float bl = i == 0 ? uBarLen.x : (i == 1 ? uBarLen.y : uBarLen.z);
+        float xe = rb.x + (rb.z - rb.x) * bl;
+        float inside = (1.0 - smoothstep(xe - 0.002, xe + 0.002, uv.x)) * step(0.0005, bl);
+        float hatch = step(0.45, fract((uv.x * ${ART.w.toFixed(1)} + dn * ${ART.h.toFixed(1)}) / 10.0));
+        vec3 fillC = i == 2 ? uAnswer * (lit * 1.4 + 0.35 + uGlow * 1.8) : mix(paper * lit, inkC * lit, 0.6 + 0.4 * hatch);
+        col = mix(col, fillC, inside);
+        col += uAnswer * (0.6 + 2.5 * uGlow) * exp(-abs(uv.x - xe) * 900.0) * uBarEdge * step(0.0005, bl);
+      }
+    }
     col = mix(col, foil, m.g);
   }
   // the stamp's impression
@@ -430,6 +455,18 @@ export class ObjectionCard {
       const rh = (ROW_BOTTOM - ROW_TOP) / nRows;
       return new THREE.Vector4(ROW_TOP + rh * i, ROW_TOP + rh * (i + 1), 0, 0);
     });
+    // the forecasts back: three row bands (revealed by rows) and three shader-filled bars
+    const fc = backSpec.art === 'forecasts';
+    const nb = fc ? Math.min(3, backSpec.rows?.length ?? 0) : 0;
+    const backBands = Array.from({ length: 8 }, (_, i) => {
+      if (i >= nb) return new THREE.Vector4();
+      const R = forecastRow(i);
+      return new THREE.Vector4(R.top / ART.h, R.bottom / ART.h, 0, 0);
+    });
+    const barRects = Array.from({ length: 3 }, (_, i) => {
+      const R = forecastRow(i);
+      return new THREE.Vector4(R.x0 / ART.w, R.barTop / ART.h, R.x1 / ART.w, R.barBottom / ART.h);
+    });
     const mk = (side: number, art: THREE.Texture | null) => {
       const m = new THREE.ShaderMaterial({
         vertexShader: CARD_VERT,
@@ -445,8 +482,12 @@ export class ObjectionCard {
           uGlow: { value: 0 },
           uFrontGlow: { value: 0 },
           uRows: { value: 99 },
-          uRowBand: { value: bands },
-          uNRows: { value: side > 0 ? nRows : 0 },
+          uRowBand: { value: side > 0 ? bands : backBands },
+          uNRows: { value: side > 0 ? nRows : side < 0 ? nb : 0 },
+          uBarRect: { value: barRects },
+          uBarLen: { value: new THREE.Vector3(...FORECAST_LENS) },
+          uNBars: { value: side < 0 ? nb : 0 },
+          uBarEdge: { value: 0 },
           uDim: { value: 0 },
           uInk: { value: new THREE.Vector4() },
           uInkX: { value: new THREE.Vector4(0.5, 0.5, 0, 0) },
@@ -506,6 +547,8 @@ export class ObjectionCard {
       u.uGlow.value = P.glow;
       u.uFrontGlow.value = P.frontGlow;
       u.uRows.value = P.rows;
+      u.uBarLen.value.set(P.bars[0], P.bars[1], P.bars[2]);
+      u.uBarEdge.value = P.barEdge;
       u.uDim.value = P.dim;
       const side = u.uSide.value as number;
       const ink = side > 0 ? P.ink : P.inkBack;

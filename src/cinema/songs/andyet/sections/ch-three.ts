@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { CARDS_LIGHT, HAND_POSES, flipMotion, inkMotion, markDecal, mixPose, slamMotion, slapMotion, type CardPose } from '../../../heroes/cards.ts';
+import { CARDS_LIGHT, FORECAST_LENS, HAND_POSES, flipMotion, inkMotion, markDecal, mixPose, slamMotion, slapMotion, type CardPose } from '../../../heroes/cards.ts';
 import { GT, SEAT_ANGLE, SQ, seatSurface, squarePos, type GodId } from '../../../heroes/godtable.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import { HUD, callout } from '../../../hud.ts';
@@ -52,8 +52,15 @@ const BLUE_OUT = 0.62;
 const GREAT = { startY: 2.6, landBeforeEnd: 2.3, scale: 1.8, liftAfter: 0.35, liftDur: 0.9, /** it lands this far in front of NOW (our side), so the pieces stand just behind the words */ ahead: 0.6 };
 /** the push-in on the forecasts card starts this long after the third "And" (so its back can be read) */
 const FORECAST_AFTER = 0.3;
+/**
+ * the forecasts push-in: distance (m, landscape / portrait), elevation (rad), how far the aim sits
+ * toward the camera (lifts the card clear of the lyric), push time; then the rows land one by one
+ * (s after the shot starts) and each new bar shrinks from the previous bar's length over SHRINK s
+ */
+// (glow: the card's resting light-glow, low so its ink stays dark and the labels read)
+const FC = { glow: 0.06, d: 0.72, dP: 0.55, elev: 1.12, lift: 0.04, liftP: 0.05, push: 0.8, rowAt: [0.5, 1.15], shrink: 0.5 };
 /** the great stamp's shot starts this long after the held "AND" (it is already descending) */
-const LAST_AFTER = 0.3;
+const LAST_AFTER = 0.75;
 /** the AI piece grows by this much on each flip (piece scale) */
 const AI_GROW = [0.55, 0.68, 0.8, 0.92];
 /** the light player's scale in the eighth chair (E's and A's: the bridge and the outro) */
@@ -209,6 +216,9 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     layers: { fires: 0.25 * (1 - blue), farms: 0.4 * (1 - blue), cities: lerp(0.8, 0.35, blue), moon: 0 },
     masks,
     humans,
+    // the eighth chair the player sits in (as in the bridge and the outro)
+    newChair: 1,
+    newChairGlow: 0.6,
     apeSeat: 1 - smooth(seg(t, T.ay, landT)),
     ember: smooth(seg(t, landT - 1, landT)),
     smoke: smooth(seg(t, landT, T.end)),
@@ -243,7 +253,8 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     const visible = t >= slapT[i] - 0.34;
     if (!visible) return;
     const fromV = toP.clone().multiplyScalar(-4.5).setY(2.2);
-    card(C, kk, { pos, yaw: rest.yaw, ...slapMotion(t, slapT[i], rest, { from: fromV, dur: 0.3, spin: 0.3 }), ...flipMotion(t, flips[i] + FLIP_AFTER, { hop: 0.16 }), ink: { ...inkMotion(t, flips[i]), kind: 'light', uv: [0.5, 0.42] }, glow: t > flips[i] + FLIP_AFTER ? 0.5 + 0.8 * Math.exp(-(t - flips[i] - FLIP_AFTER) / 0.5) : 0, dim: sp.id === 'last' ? 0.5 * lean : 0 });
+    const fcP = kk === 'decades' ? forecastPose(C, t) : {};
+    card(C, kk, { ...fcP, pos, yaw: rest.yaw, ...slapMotion(t, slapT[i], rest, { from: fromV, dur: 0.3, spin: 0.3 }), ...flipMotion(t, flips[i] + FLIP_AFTER, { hop: 0.16 }), ink: { ...inkMotion(t, flips[i]), kind: 'light', uv: [0.5, 0.42] }, glow: t > flips[i] + FLIP_AFTER ? (kk === 'decades' ? FC.glow : 0.5) + 0.8 * Math.exp(-(t - flips[i] - FLIP_AFTER) / 0.5) : 0, dim: sp.id === 'last' ? 0.5 * lean : 0 });
   });
   // the blue AND YET pressed into the board at the end
   C.decal.visible = t > landT - 0.05;
@@ -292,13 +303,15 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     const dolly = smooth(seg(t, sp.t0, slapT[2] + 1.2));
     const pos = C.now.clone().addScaledVector(toP, lerp(1.56, 1.42, dolly)).addScaledVector(sideP, fx).setY(GT.topY + lerp(1.02, 0.94, dolly));
     const tgt = C.now.clone().addScaledVector(toP, 0.68).addScaledVector(sideP, fx * 0.9).setY(GT.topY + 0.02);
-    // then a push in on the forecasts card so its three rows can be read
-    const push = id === 'forecast' ? easeInOutCubic(seg(t, sp.t0, sp.t0 + 0.9)) : 0;
+    // then a push in on the forecasts card, square to it, until it fills ~60% of the frame height
+    const push = id === 'forecast' ? easeInOutCubic(seg(t, sp.t0, sp.t0 + FC.push)) : 0;
     const dc = cardAt(C.now, 'decades');
-    // the card in the upper part of the frame, clear of the lyric
-    const pos2 = dc.clone().addScaledVector(toP, 0.3).setY(GT.topY + 0.62);
-    const tgt2 = dc.clone().addScaledVector(toP, 0.11).setY(GT.topY);
-    cam(ctx, P ? pos.lerp(pos2, push).add(V(0, 0.25 * (1 - push), 0)) : pos.lerp(pos2, push), tgt.lerp(tgt2, push), lerp(P ? 46 : 44, P ? 40 : 36, push), 0.006, 0, t);
+    const cy = PA + CARD_YAW.decades;
+    const dirZ = V(Math.sin(cy), 0, Math.cos(cy));
+    const d = P ? FC.dP : FC.d;
+    const tgt2 = dc.clone().addScaledVector(dirZ, P ? FC.liftP : FC.lift).setY(GT.tileY);
+    const pos2 = tgt2.clone().addScaledVector(dirZ, d * Math.cos(FC.elev)).setY(GT.tileY + d * Math.sin(FC.elev));
+    cam(ctx, P ? pos.lerp(pos2, push).add(V(0, 0.25 * (1 - push), 0)) : pos.lerp(pos2, push), tgt.lerp(tgt2, push), lerp(P ? 46 : 44, 36, push), 0.004, 0, t);
   } else {
     // the great stamp: down over NOW, slowly, held up high by the arm of light
     const big = rig.bigStamp!;
@@ -332,6 +345,7 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     pulse: 0.6 * Math.exp(-Math.max(0, t - T.machine) / 0.4) * (t > T.machine ? 1 : 0),
     armR: lpArm ? { target: lpArm.target, amt: lpArm.amt, wrist: 0.5, grip: lpArm.grip } : { amt: 0 },
   });
+  rig.finish(ctx);
   ctx.cin.scene.background = new THREE.Color(0x020306);
   const G = ctx.cin.grade;
   G.exposure = GRADE.exposure * (1 - 0.7 * fade);
@@ -344,10 +358,35 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   G.contrast = GRADE.contrast;
 }
 
+/** the forecasts card's rows and bars: 2015's bar at full length; 2020 lands and its bar shrinks from there; then 2025 */
+function forecastPose(C: Ch3, t: number) {
+  const sp0 = C.spans.find((x) => x.id === 'forecast')!.t0;
+  const r1 = sp0 + FC.rowAt[0];
+  const r2 = sp0 + FC.rowAt[1];
+  const L = FORECAST_LENS;
+  const s1 = smooth(seg(t, r1 + 0.08, r1 + 0.08 + FC.shrink));
+  const s2 = smooth(seg(t, r2 + 0.08, r2 + 0.08 + FC.shrink));
+  const b1 = t < r1 ? 0 : lerp(L[0], L[1], s1);
+  const b2 = t < r2 ? 0 : lerp(L[1], L[2], s2);
+  const moving = (t > r1 && t < r1 + 0.1 + FC.shrink) || (t > r2 && t < r2 + 0.1 + FC.shrink) ? 1 : 0;
+  return { rows: 1 + seg(t, r1, r1 + 0.15) + seg(t, r2, r2 + 0.15), bars: [L[0], b1, b2] as [number, number, number], barEdge: moving };
+}
+
 export function hud3(ctx: SectionCtx, C: Ch3, t: number) {
   const sp = spanAt(C, t);
   const c = ctx.cin.hud;
   const k = ctx.cin.portrait ? 1.5 : 1.3;
+  if (sp.id === 'forecast') {
+    // the source of the forecasts, small, top right
+    const a = clamp01((t - sp.t0 - FC.push) / 0.3) * (1 - clamp01((t - sp.t1 + 0.25) / 0.25));
+    c.save();
+    c.globalAlpha = a;
+    c.textAlign = 'right';
+    c.font = `500 ${ctx.cin.portrait ? 18 : 15}px "Martian Mono"`;
+    c.fillStyle = HUD.dim;
+    c.fillText(CHORUS.forecastSrc, ctx.cin.W - 64, ctx.cin.portrait ? 150 : 96);
+    c.restore();
+  }
   if (sp.id === 'swap') {
     // the human mask the shot centres on: we sit among the gods now
     const a = clamp01((t - C.T.gods - 0.5) / 0.3) * (1 - clamp01((t - sp.t1 + 0.25) / 0.25));
