@@ -22,7 +22,7 @@ import {
 } from '../../../heroes/godtable.ts';
 import { Piece } from '../../../heroes/pieces.ts';
 import { CARDS_LIGHT, HAND_POSES, Hand, cardsReady, mixPose } from '../../../heroes/cards.ts';
-import { INTRO } from '../copy.ts';
+import { INTRO, TABLE } from '../copy.ts';
 
 /**
  * INTRO (0–35.60) · "The gods' table". The ape-god speaks over the organ.
@@ -39,7 +39,8 @@ import { INTRO } from '../copy.ts';
  *                     glows up from the centre; the table's candles catch round the ring
  *                     ("Imagine, just a fable, a game between gods."); slate A FABLE; on
  *                     "gods" the six masks light one by one, tagged; on "Every god backs a
- *                     creature" each god's piece is set down at its seat
+ *                     creature" a pan from the table's centre across the seats: each god's piece
+ *                     lands under its mask, tagged with its creature (TIGERS …)
  *  3a me     "Me?"    low beside the ape-god's seat: a small plain stool between towering
  *                     thrones, its one candle, the APES plate
  *  3b apes   "I backed the apes."  over the ape-god's shoulder: his gold-ringed hand sets a tiny
@@ -90,6 +91,11 @@ const MASK_ORDER: GodId[] = ['tiger', 'redwood', 'scorpion', 'whale', 'bacteria'
 const MASK_STEP = 0.16;
 /** "Every god backs a creature": the pieces land at their seats from "Every" to "creature" */
 const PIECE_DROP = 0.32;
+/** "Every god backs a creature": from the centre the camera pans across the seats (θ, radians) */
+const PAN_FROM = (245 / 180) * Math.PI;
+const PAN_TO = (118 / 180) * Math.PI;
+/** the pan's shutter (fraction of a frame) */
+const PAN_SHUTTER = 0.28;
 /** cuts lead the word by */
 const CUT_LEAD = 0.12;
 /** the hand: enters this long before "I", lands the piece on "apes", lets go, regrips before "take", slides to "moves" */
@@ -173,9 +179,10 @@ let hand: Hand | null = null;
 const PINCH = new THREE.Vector3();
 const TAPTIP = new THREE.Vector3();
 
-type Shot = 'crane' | 'me' | 'apes' | 'bag' | 'peer' | 'rise';
+type Shot = 'crane' | 'creatures' | 'me' | 'apes' | 'bag' | 'peer' | 'rise';
 function shotAt(T: T, t: number): Shot {
-  if (t < T.me - CUT_LEAD) return 'crane';
+  if (t < T.every - CUT_LEAD) return 'crane';
+  if (t < T.me - CUT_LEAD) return 'creatures';
   if (t < T.I - 0.3) return 'me';
   if (t < T.but - 0.2) return 'apes';
   if (t < ORBIT_FROM) return 'bag';
@@ -326,6 +333,15 @@ function camera(T: T, t: number, P: boolean): CamPose {
     }
     return c;
   }
+  if (sh === 'creatures') {
+    // from the table's centre, panning across the seats as each god's piece lands under its mask
+    const u = smooth(seg(t, T.every - CUT_LEAD, T.me - CUT_LEAD));
+    const th = lerp(PAN_FROM, PAN_TO, u);
+    const dir = V(Math.sin(th), 0, Math.cos(th));
+    const pos = dir.clone().multiplyScalar(P ? -2.9 : -0.9).setY(P ? 2.2 : 1.6);
+    const tgt = dir.clone().multiplyScalar(4.2).setY(1.25);
+    return pose(pos, tgt, P ? 58 : 56, 0.01, pos.distanceTo(dir.clone().multiplyScalar(3.6)));
+  }
   if (sh === 'me') {
     // low beside the ape-god's place: his one candle and plate, his small plain chair, the tiger's throne towering beyond
     const u = smooth(seg(t, T.me - CUT_LEAD, T.I));
@@ -395,6 +411,8 @@ const section: CinemaSection = {
   },
 
   samples: (ctx, t) => (t < 3 ? 16 : 12),
+  // the pan across the seats is quick: a shorter shutter keeps the masks legible
+  shutter: (ctx, t) => (TT && t > TT.every - CUT_LEAD && t < TT.me - CUT_LEAD ? PAN_SHUTTER : 0.5),
 
   update(ctx, sub) {
     const T = TT;
@@ -511,12 +529,35 @@ const section: CinemaSection = {
       c.fillText(INTRO.slate.sub, pad, pad + 50);
       c.restore();
     }
+    // "Every god backs a creature": each piece's creature, tagged as it lands
+    if (sh === 'creatures') {
+      GODS.forEach((g, k) => {
+        const at = T.every + (k / 5) * (T.creature - T.every);
+        const a = smooth(seg(t, at, at + 0.25));
+        if (a <= 0.01) return;
+        const b = cin.project(homePos(g).pos.clone().add(new THREE.Vector3(0, -0.06, 0)));
+        if (!b.visible || b.x < pad || b.x > cin.W - pad) return;
+        c.save();
+        c.globalAlpha = a;
+        c.textAlign = 'center';
+        mono(c, P ? 15 : 13, 500);
+        (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '2px';
+        const txt = TABLE.plates[g];
+        const tw = c.measureText(txt).width + 14;
+        c.fillStyle = 'rgba(3,5,10,0.55)';
+        c.fillRect(b.x - tw / 2, b.y + 6, tw, 22);
+        c.fillStyle = GOD_HEX[g];
+        c.fillText(txt, b.x, b.y + 22);
+        (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
+        c.restore();
+      });
+    }
     // a tag under each mask as it lights (the high wide)
     if (sh === 'crane' && t > T.gods - 0.1) {
       for (const g of GODS) {
         const k = MASK_ORDER.indexOf(g);
         const on = T.gods + k * MASK_STEP;
-        const a = smooth(seg(t, on, on + 0.3)) * (1 - smooth(seg(t, T.me - 0.5, T.me - CUT_LEAD)));
+        const a = smooth(seg(t, on, on + 0.3)) * (1 - smooth(seg(t, T.every - 0.45, T.every - CUT_LEAD)));
         if (a <= 0.01) continue;
         const m = gt.mask(g);
         const base = cin.project(m.pos.clone().add(new THREE.Vector3(0, -1.05, 0)));
@@ -597,6 +638,8 @@ const section: CinemaSection = {
     // the ape-god speaks: night serif, low under the wide; high over the shoulder shots (the hand works below)
     if (sh === 'apes' || sh === 'bag') return { font: 'serif', theme: 'night', place: P ? 0.84 : 0.88, scale: 1.1 };
     if (sh === 'me') return { font: 'serif', theme: 'night', place: P ? 0.8 : 0.84, scale: 1.1 };
+    // the pan across the seats: mid-frame, over the dark throne backs, between the pieces and the masks
+    if (sh === 'creatures') return { font: 'serif', theme: 'night', place: P ? 0.6 : 0.62, scale: 1.1 };
     return { font: 'serif', theme: 'night', place: P ? 0.82 : 0.86, scale: 1.12 };
   },
 };

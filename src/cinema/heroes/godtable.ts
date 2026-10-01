@@ -113,6 +113,8 @@ import { buildMaskGeometry, MASK_DEFS, type MaskDef } from '../songs/andyet/sect
  *   moonShaft [0.5]     the cold oculus beam onto the table
  *   candles [1]         global candle level (0 = out, 1 = normal, 2 = blaze)
  *   candle(c, i)        per-candle multiplier (c = CANDLES[i])
+ *   candleVisible(c, i) false hides that candle entirely (wax, flame, halo, smoke and its share of
+ *                       the light): for close-ups where a near candle would fill the frame
  *   flare [0]           0..1 impulse: every flame jumps up (AND YET)
  *   gutter [0]          0..1 guttering: flames shrink and flicker (1 = out, smoking)
  *   board [1]           the board's inner glow (engraved lines lit from within)
@@ -1308,6 +1310,7 @@ export interface TableParams {
   moonShaft?: number;
   candles?: number;
   candle?: (c: CandleInfo, i: number) => number;
+  candleVisible?: (c: CandleInfo, i: number) => boolean;
   flare?: number;
   gutter?: number;
   board?: number;
@@ -1333,6 +1336,7 @@ export interface TableParams {
   boardCold?: number;
 }
 
+const ZERO_M4 = new THREE.Matrix4().makeScale(0, 0, 0);
 const nz = (x: number) => {
   const i = Math.floor(x);
   const f = x - i;
@@ -1368,6 +1372,8 @@ export class GodTable {
   private halos!: THREE.Mesh;
   private haloLevel!: THREE.InstancedBufferAttribute;
   private wax!: THREE.InstancedMesh;
+  private waxRest: THREE.Matrix4[] = [];
+  private waxHidden: boolean[] = [];
   private waxLevel!: THREE.InstancedBufferAttribute;
   private beam!: THREE.Mesh;
   private beamMat!: THREE.ShaderMaterial;
@@ -1549,6 +1555,8 @@ export class GodTable {
       const c = CANDLES[i];
       m4.compose(c.pos.clone().setY(c.pos.y - 0.012), new THREE.Quaternion(), new THREE.Vector3(c.r, c.h, c.r));
       this.wax.setMatrixAt(i, m4);
+      this.waxRest.push(m4.clone());
+      this.waxHidden.push(false);
     }
     this.root.add(this.wax);
     const fq = new THREE.PlaneGeometry(2, 1, 1, 1);
@@ -1968,7 +1976,18 @@ export class GodTable {
       }
       return Math.max(0, L);
     };
-    const levels = CANDLES.map((c, i) => lv(c, i));
+    const shown = CANDLES.map((c, i) => (p.candleVisible ? p.candleVisible(c, i) : true));
+    const levels = CANDLES.map((c, i) => (shown[i] ? lv(c, i) : 0));
+    // hidden candles: the wax collapses to nothing (only touch the instances whose state changed)
+    let waxDirty = false;
+    for (let i = 0; i < CANDLES.length; i++) {
+      const hide = !shown[i];
+      if (hide === this.waxHidden[i]) continue;
+      this.wax.setMatrixAt(i, hide ? ZERO_M4 : this.waxRest[i]);
+      this.waxHidden[i] = hide;
+      waxDirty = true;
+    }
+    if (waxDirty) this.wax.instanceMatrix.needsUpdate = true;
     const flick = (seed: number) => 0.85 + 0.15 * (nz(t * 8 + seed * 40) * 0.6 + nz(t * 17 + seed * 9) * 0.4);
     for (let i = 0; i < CANDLES.length; i++) {
       const f = levels[i] * flick(CANDLES[i].seed);
@@ -1985,8 +2004,8 @@ export class GodTable {
     const emb = p.ember ?? 0;
     for (let i = 0; i < CANDLES.length; i++) {
       const c = CANDLES[i];
-      this.smokeAmt.setX(i, c.kind === 'hall' ? smk * 0.5 * hall : smk * (p.smokeOf ? p.smokeOf(c, i) : 1));
-      this.emberAmt.setX(i, c.kind === 'ape' ? emb : 0);
+      this.smokeAmt.setX(i, shown[i] ? (c.kind === 'hall' ? smk * 0.5 * hall : smk * (p.smokeOf ? p.smokeOf(c, i) : 1)) : 0);
+      this.emberAmt.setX(i, c.kind === 'ape' && shown[i] ? emb : 0);
     }
     this.smokeAmt.needsUpdate = true;
     this.emberAmt.needsUpdate = true;
