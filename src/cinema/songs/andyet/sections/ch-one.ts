@@ -47,11 +47,11 @@ const CUT_LEAD = 0.08;
 /** a card starts flipping this long before its word (so it's face-over on the word) */
 const FLIP_LEAD = 0.1;
 /** the scorpion card pops over this long after the second slam */
-const SLAM2_FLIP_AFTER = 0.1;
+const SLAM2_FLIP_AFTER = 0.2;
 /** the bacteria card flips this long after the third slam */
-const SLAM3_FLIP_AFTER = 0.12;
+const SLAM3_FLIP_AFTER = 0.2;
 /** slam heights (metres above the card) */
-const SLAM = { hover: 0.22, rise: 0.4, wind: 0.32, drop: 0.07, hold: 0.24, lift: 0.9 };
+const SLAM = { hover: 0.22, rise: 0.4, wind: 0.32, drop: 0.07, hold: 0.15, lift: 0.9 };
 /** echo stamps: smaller, quicker */
 const ECHO = { hover: 0.14, rise: 0.22, wind: 0.18, drop: 0.05, hold: 0.12, lift: 0.5, size: 0.42 };
 /** camera kick on a slam (metres) and handheld shake */
@@ -324,8 +324,8 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
     stampAt(C, target, sl, t);
     // wide over the ape-god's shoulder: the stamp in front, NOW in the middle, the masks recoiling behind
     const u = smooth(seg(t, sp.t0, sp.t1));
-    const pos = V(0.75, lerp(1.55, 1.7, u), lerp(4.5, 4.35, u));
-    cam(ctx, P ? V(0.5, 2.3, 6.2) : pos, V(0, lerp(0.75, 0.85, u), -0.6), P ? 42 : 44, 0.01, sl.kick, sl.shake, t);
+    const pos = V(0.6, lerp(1.3, 1.42, u), lerp(3.9, 3.75, u));
+    cam(ctx, P ? V(0.45, 2.1, 5.6) : pos, V(0, lerp(0.55, 0.7, u), -0.4), P ? 44 : 44, 0.008, sl.kick, sl.shake, t);
   } else if (id === 'echo') {
     // two small stamps tap the backs of the row's first and last cards
     const first = t < (T.echo1 + T.echo2) / 2;

@@ -37,9 +37,13 @@ import { times2, type T2 } from './ch-times.ts';
 const CUT_LEAD = 0.08;
 const FLIP_LEAD = 0.08;
 /** a stamped card pops over this long after its slam */
-const FLIP_AFTER = 0.1;
+const FLIP_AFTER = 0.17;
 /** slams: chorus 2 is fast, the stamp is already high when the shot opens */
-const SLAM = { hover: 0.42, rise: 0.48, wind: 0.08, drop: 0.07, hold: 0.22, lift: 0.9 };
+const SLAM = { hover: 0.42, rise: 0.48, wind: 0.08, drop: 0.07, hold: 0.12, lift: 0.9 };
+/** how far from the table centre the god cards lie (beyond the track, on the brass ring) */
+const GOD_CARD_R = 2.55;
+/** the recap row cuts in this long before "claws" (the smallpox card gets the time before it) */
+const RECAP_LEAD = 0.14;
 /** the last slam: a heavier, slower press, then the candles gutter over GUTTER_DUR */
 const LAST = { hover: 0.3, rise: 0.55, wind: 0.25, drop: 0.09, hold: 2, lift: 0.9 };
 const GUTTER_DUR = 0.42;
@@ -50,8 +54,8 @@ const GRADE = { exposure: 1.06, bloom: 0.42, halation: 0.32, vignette: 0.42, lif
 type ShotId = 'smallpox' | 'recap' | 'whale' | 'board' | 'moon' | 'gutter';
 
 /** the recap row (chorus 1's cards), laid in front of the ape-god's seat */
-const ROW_Z = 2.8;
-const ROW_X = [-0.42, 0, 0.42];
+const ROW_Z = 2.6;
+const ROW_X = [-0.4, 0, 0.4];
 const ROW: CardKey[] = ['tiger', 'shell', 'poison'];
 
 export interface Ch2 {
@@ -64,17 +68,18 @@ export interface Ch2 {
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-function godSpot(id: GodId, r = 2.55) {
+function godSpot(id: GodId, r = GOD_CARD_R) {
   const d = seatDir(id);
-  // the card faces its god (art top toward the mask): yaw = seat angle + π
-  return { pos: seatPos(id, r).setY(GT.topY + 0.002), yaw: Math.atan2(d.x, d.z) + Math.PI };
+  // the card reads from the board's centre side (its god looms beyond it): yaw = seat angle + π.
+  // It lies just above the track tiles' height so no tile can cover it.
+  return { pos: seatPos(id, r).setY(GT.tileY + 0.006), yaw: Math.atan2(d.x, d.z) + Math.PI };
 }
 
 export function setup2(ctx: SectionCtx, rig: ChorusRig): Ch2 {
   const T = times2(ctx);
   const list: { id: ShotId; t0: number }[] = [
     { id: 'smallpox', t0: T.start },
-    { id: 'recap', t0: T.claws - 0.3 },
+    { id: 'recap', t0: T.claws - RECAP_LEAD },
     { id: 'whale', t0: T.ay2 - CUT_LEAD },
     { id: 'board', t0: T.tamed - CUT_LEAD },
     { id: 'moon', t0: T.walked - CUT_LEAD },
@@ -169,13 +174,17 @@ export function update2(ctx: SectionCtx, C: Ch2, sub: SubFrame) {
     const side = V(d.z, 0, -d.x);
     const u = smooth(seg(t, sp.t0, sp.t1));
     // the card low in frame, its god's mask looming above it
-    const pos = spot.pos.clone().addScaledVector(d, -1.6 + 0.15 * u).addScaledVector(side, 0.25).setY(0.35);
-    const tgt = spot.pos.clone().addScaledVector(d, 0.5).setY(0.7);
-    cam(ctx, P ? pos.addScaledVector(d, -0.5).setY(0.45) : pos, tgt, P ? 40 : 48, 0.006, sl.kick, sl.shake, t);
+    // steeply over the card (it reads from the board's centre side): the god's taunt, the stamp
+    // coming down from the top of frame, the answer on the back
+    const pos = spot.pos.clone().addScaledVector(d, -0.42 + 0.04 * u).addScaledVector(side, 0.08).setY(0.86 - 0.05 * u);
+    const tgt = spot.pos.clone().addScaledVector(d, -0.08).setY(0.0);
+    cam(ctx, P ? pos.addScaledVector(d, -0.12).setY(1.1) : pos, tgt, 36, 0.004, sl.kick, sl.shake, t);
   } else if (id === 'recap') {
     const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
-    const x = lerp(-0.55, 0.55, u);
-    cam(ctx, V(x * (P ? 0.6 : 1), P ? 0.75 : 0.55, ROW_Z + (P ? 1.05 : 0.8)), V(x * 0.9, 0, ROW_Z - 0.05), 34, 0.008, 0, 0, t);
+    if (P) {
+      const xs = lerp(ROW_X[0], ROW_X[2], easeInOutCubic(seg(t, T.claws - 0.1, T.poison + 0.1)));
+      cam(ctx, V(xs, 0.95, ROW_Z + 0.62), V(xs, 0, ROW_Z - 0.03), 34, 0.008, 0, 0, t);
+    } else cam(ctx, V(lerp(0.08, -0.08, u), lerp(1.0, 0.92, u), ROW_Z + lerp(0.78, 0.7, u)), V(0, 0, ROW_Z - 0.04), 34, 0.008, 0, 0, t);
   } else if (id === 'board') {
     const u = seg(t, sp.t0, sp.t1);
     const h = lerp(5.6, 4.4, smooth(u));

@@ -1411,16 +1411,16 @@ const BACKS: Record<BackArt, BackDraw> = {
     const lens = [1, 0.46, 0.16];
     const rowH = h / 3;
     rows.forEach(([yr, says], i) => {
-      const ry = y + rowH * i + rowH * 0.18;
+      const ry = y + rowH * i + rowH * 0.08;
       L.ink.save();
       L.ink.textAlign = 'left';
-      L.ink.font = '900 64px "Big Shoulders Display"';
-      L.ink.fillText(yr ?? '', x + 8, ry + 52);
+      L.ink.font = '900 92px "Big Shoulders Display"';
+      L.ink.fillText(yr ?? '', x + 8, ry + 76);
       L.ink.restore();
       const bx = x + 8;
-      const by = ry + 74;
+      const by = ry + 98;
       const bw = (w - 16) * lens[i];
-      const bh = rowH * 0.32;
+      const bh = rowH * 0.2;
       const bar = rrect(bx, by, bw, bh, 8);
       if (i === 2) L.acc.fill(bar);
       hatchIn(L.ink, bar, [bx, by, bx + bw, by + bh], { angle: 0.8, gap: 7, lw: [1.5, 3], alpha: i === 2 ? 0.4 : 1 });
@@ -1428,8 +1428,13 @@ const BACKS: Record<BackArt, BackDraw> = {
       L.ink.stroke(bar);
       L.ink.save();
       L.ink.textAlign = 'left';
-      L.ink.font = '500 30px "Martian Mono"';
-      L.ink.fillText(says ?? '', bx, by + bh + 42);
+      let fs = 50;
+      L.ink.font = `900 ${fs}px "Big Shoulders Display"`;
+      while (L.ink.measureText(says ?? '').width > w - 16 && fs > 30) {
+        fs -= 2;
+        L.ink.font = `900 ${fs}px "Big Shoulders Display"`;
+      }
+      L.ink.fillText(says ?? '', bx, by + bh + fs + 6);
       L.ink.restore();
     });
   },

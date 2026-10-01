@@ -44,9 +44,16 @@ const SLAP_AT = 0.0;
 /** a blue stamp flips its card this long after it lands */
 const FLIP_AFTER = 0.14;
 /** blue stamps: quick and cold */
-const BLUE = { hover: 0.26, rise: 0.4, wind: 0.22, drop: 0.08, hold: 0.28, lift: 0.8 };
+const BLUE = { hover: 0.26, rise: 0.4, wind: 0.22, drop: 0.08, hold: 0.12, lift: 0.36 };
+/** the blue stamp is on screen from BLUE_IN before its hit to BLUE_OUT after */
+const BLUE_IN = 0.6;
+const BLUE_OUT = 0.62;
 /** the great stamp: high above NOW when the held chord starts; it touches LAND_BEFORE_END s before the cut */
-const GREAT = { startY: 2.6, landBeforeEnd: 2.3, scale: 1.5 };
+const GREAT = { startY: 2.6, landBeforeEnd: 2.3, scale: 1.8, liftAfter: 0.35, liftDur: 0.9, /** it lands this far in front of NOW (our side), so the pieces stand just behind the words */ ahead: 0.6 };
+/** the push-in on the forecasts card starts this long after the third "And" (so its back can be read) */
+const FORECAST_AFTER = 0.3;
+/** the great stamp's shot starts this long after the held "AND" (it is already descending) */
+const LAST_AFTER = 0.3;
 /** the AI piece grows by this much on each flip (piece scale) */
 const AI_GROW = [0.55, 0.68, 0.8, 0.92];
 /** the light player's scale in the eighth chair (E's and A's: the bridge and the outro) */
@@ -85,7 +92,7 @@ const OUR_HANDS: [number, number, number][] = [
 const DRAIN = { blueBy: 9.5, candlesTo: 0.18 };
 const GRADE = { exposure: 1.0, bloom: 0.45, halation: 0.25, vignette: 0.5, lift: [0.002, 0.003, 0.006] as [number, number, number], gain: [0.94, 0.98, 1.06] as [number, number, number], saturation: 0.9, contrast: 1.1 };
 
-type ShotId = 'swap' | 'player' | 'chatbot' | 'hands' | 'decades' | 'last';
+type ShotId = 'swap' | 'player' | 'cards' | 'forecast' | 'last';
 
 export interface Ch3 {
   T: T3;
@@ -102,14 +109,13 @@ export function setup3(ctx: SectionCtx, rig: ChorusRig): Ch3 {
   const list: { id: ShotId; t0: number }[] = [
     { id: 'swap', t0: T.start },
     { id: 'player', t0: T.laugh + PLAYER_AFTER_LAUGH },
-    { id: 'chatbot', t0: T.chatbot - 0.48 },
-    { id: 'hands', t0: T.draw - 0.6 },
-    { id: 'decades', t0: T.decades - 0.24 },
-    { id: 'last', t0: T.ayC + 0.72 },
+    { id: 'cards', t0: T.chatbot - 0.48 },
+    { id: 'forecast', t0: T.ayC + FORECAST_AFTER },
+    { id: 'last', t0: T.ay + LAST_AFTER },
   ];
   const spans = list.map((s, i) => ({ ...s, t1: list[i + 1]?.t0 ?? T.end }));
   const decal = markDecal('light');
-  decal.scale.setScalar(0.62);
+  decal.scale.setScalar(0.47);
   ctx.group.add(decal);
   return { T, rig, spans, decal, now: squarePos(SQ.now).setY(GT.tileY) };
 }
@@ -159,11 +165,15 @@ function blueStamp(C: Ch3, at: THREE.Vector3, tHit: number, t: number) {
   const rig = C.rig;
   const st = rig.lstamp!;
   const sl = slamMotion(t, tHit, BLUE);
-  st.group.visible = true;
+  // it arrives just for its beat and leaves (rising out of frame) after
+  st.group.visible = t > tHit - BLUE_IN && t < tHit + BLUE_OUT;
   st.group.scale.setScalar(SCALE.stamp);
-  st.set({ pos: { x: at.x, y: at.y + sl.height, z: at.z }, yaw: 0, tiltX: sl.tiltX, squash: sl.squash, time: t, glow: 0.6 + 1.6 * sl.kick, opacity: 1 });
-  // the player's own arm of light holds it (the cards hero's thread hand stays off here)
-  rig.lightHand!.group.visible = false;
+  // yaw PA: the arm of threads leaves to the side, the AND YET on the block faces the player's side (the camera)
+  const enter = 1 - smooth(seg(t, tHit - BLUE_IN, tHit - BLUE_IN + 0.25));
+  st.set({ pos: { x: at.x, y: at.y + sl.height + 0.5 * enter, z: at.z }, yaw: PA, tiltX: sl.tiltX, squash: sl.squash, time: t, glow: 0.6 + 1.6 * sl.kick, opacity: 1 });
+  // in the close-ups the stamp is held by a hand of light threads (the player's arm stays at rest)
+  rig.lightHand!.group.visible = true;
+  rig.lightHand!.set({ pose: HAND_POSES.grip, time: t, glow: 0.55 });
   return { sl, grip: st.group.position.clone().add(V(0, 0.62 * SCALE.stamp, 0)) };
 }
 
@@ -192,7 +202,7 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     flare: 0,
     trail: SQ.now,
     squareLight: (i) => (i === SQ.now ? 0.3 + 0.7 * smooth(seg(t, landT, landT + 0.4)) : 0),
-    track2: lerp(TRACK2_ON, 1, smooth(seg(t, T.ay, landT))),
+    track2: lerp(TRACK2_ON, 1, smooth(seg(t, T.ay, landT))) * (sp.id === 'last' || sp.id === 'swap' || sp.id === 'player' ? 1 : 0),
     track2Light: () => 0,
     layers: { fires: 0.25 * (1 - blue), farms: 0.4 * (1 - blue), cities: lerp(0.8, 0.35, blue), moon: 0 },
     masks,
@@ -203,7 +213,7 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     boardCold: lerp(0.2, 0.85, smooth(seg(t, T.start, landT))),
     board: lerp(1, 0.85, blue),
     gutter: smooth(seg(t, landT - 0.5, T.end)),
-    lights: [{ pos: C.now.clone().add(V(0, 1.2, 0.6)), color: new THREE.Color(0.24, 0.48, 1.0), power: 1.2 * blue + 2.5 * smooth(seg(t, landT - 0.3, landT + 0.2)) * (1 - fade), range: 3 }],
+    lights: [{ pos: C.now.clone().add(V(0, 1.2, 0.6)), color: new THREE.Color(0.24, 0.48, 1.0), power: 0.8 * blue + 1.0 * smooth(seg(t, landT - 0.3, landT + 0.2)) * (1 - fade), range: 3 }],
     moonShaft: 0.3,
   });
   CARDS_LIGHT.set({ blue });
@@ -214,7 +224,7 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   const gT = k > 0 ? easeOutExpo(seg(t, flips[k - 1] + FLIP_AFTER, flips[k - 1] + FLIP_AFTER + 0.4)) : 1;
   const aiScale = k > 0 ? lerp(AI_GROW[k - 1], AI_GROW[k], gT) : AI_GROW[0];
   rig.piece('ape', C.now.clone().add(APE_AT), Math.PI * 0.85, { evolve: 1, time: t, glow: 0.1 }, 0.55);
-  rig.piece('ai', C.now.clone().add(AI_AT), Math.PI, { grow: 1, time: t, glow: 0.4 + 0.6 * (k > 0 ? Math.exp(-(t - flips[k - 1] - FLIP_AFTER) / 0.4) : 0) }, aiScale);
+  rig.piece('ai', C.now.clone().add(AI_AT), Math.PI, { grow: 1, time: t, glow: 0.15 + 0.5 * (k > 0 ? Math.exp(-(t - flips[k - 1] - FLIP_AFTER) / 0.4) : 0) }, aiScale);
   // the new player in the eighth chair (as in the bridge and the outro)
   const lp = rig.lp!;
   const seat = seatSurface('new');
@@ -226,7 +236,7 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   const keys: ('chatbot' | 'hands' | 'decades')[] = ['chatbot', 'hands', 'decades'];
   const slapT = [T.chatbot + SLAP_AT, T.hands + SLAP_AT, T.decades + SLAP_AT];
   keys.forEach((kk, i) => {
-    const pos = cardAt(C.now, kk).setY(GT.topY + 0.004);
+    const pos = cardAt(C.now, kk).setY(GT.tileY + 0.006);
     const rest = { pos, yaw: PA + CARD_YAW[kk] };
     const visible = t >= slapT[i] - 0.34;
     if (!visible) return;
@@ -235,7 +245,9 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   });
   // the blue AND YET pressed into the board at the end
   C.decal.visible = t > landT - 0.05;
-  C.decal.position.copy(C.now).setY(GT.tileY + 0.014);
+  const L = C.now.clone().addScaledVector(toP, -GREAT.ahead);
+  C.decal.position.copy(L).setY(GT.tileY + 0.014);
+  C.decal.rotation.y = PA + Math.PI;
   C.decal.material.uniforms.uAmt.value = smooth(seg(t, landT, landT + 0.5)) * (1 - 0.5 * fade);
   C.decal.material.uniforms.uSpread.value = smooth(seg(t, landT, landT + 1.2));
 
@@ -254,38 +266,51 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     const head = seat.pos.clone().add(V(0, 0.95 * PLAYER_SCALE * 0.75, 0));
     const pos = C.now.clone().addScaledVector(toP, lerp(1.1, 1.45, u)).addScaledVector(sideP, -0.35).setY(lerp(0.42, 0.5, u));
     cam(ctx, P ? pos.addScaledVector(toP, -0.4).setY(0.6) : pos, head.lerp(seat.pos.clone().setY(0.3), 0.35), P ? 46 : 32, 0.02, 0, t);
-  } else if (id === 'chatbot' || id === 'hands' || id === 'decades') {
-    const i = id === 'chatbot' ? 0 : id === 'hands' ? 1 : 2;
-    const kk = keys[i];
+  } else if (id === 'cards' || id === 'forecast') {
+    // one shot over our three cards, from the player's side, high: each is slapped down by a human
+    // hand from across the table and flipped by the blue light stamp; the flipped backs stay in view
+    const active = t < (flips[0] + slapT[1]) / 2 ? 0 : t < (flips[1] + slapT[2]) / 2 ? 1 : 2;
+    const kk = keys[active];
     const at = cardAt(C.now, kk).setY(GT.topY + 0.03);
-    const taps = id === 'decades' ? [T.bubble, T.bet] : [];
-    humanSlap(C, kk, t, slapT[i], i % 2, taps);
-    const b = blueStamp(C, at, flips[i], t);
-    lpArm = { target: b.grip, amt: smooth(seg(t, flips[i] - 0.7, flips[i] - 0.3)) * (1 - smooth(seg(t, flips[i] + 0.4, flips[i] + 0.9))), grip: 1 };
-    // our side of the table, low and close: the card, the slapping hand from the far side, the blue stamp from above
-    const u = smooth(seg(t, sp.t0, sp.t1));
-    const pos = at.clone().add(V(0.36 - 0.1 * u + (i === 1 ? -0.14 : i === 2 ? 0.12 : 0), 0.88 - 0.06 * u, 0.82 - 0.08 * u));
-    const tgt = at.clone().add(V(0, 0.08, -0.12));
-    cam(ctx, P ? pos.add(V(0, 0.3, 0.28)) : pos, tgt, 38, 0.01, b.sl.kick, t);
+    humanSlap(C, kk, t, slapT[active], active === 1 ? 1 : 0, active === 2 ? [T.bubble, T.bet] : []);
+    blueStamp(C, at, flips[active], t);
+    // the frame drifts toward the card being played (sideways along the spread)
+    const sx = (k: number) => CARD_AT[keys[k]][1];
+    const follow = lerp(lerp(sx(0), sx(1), smooth(seg(t, flips[0] + 0.3, slapT[1] - 0.1))), sx(2), smooth(seg(t, flips[1] + 0.3, slapT[2] - 0.1)));
+    const fx = P ? follow : follow * 0.55;
+    // (the cards sit mid-frame, NOW and the AI piece at the top, the lyric over empty board below)
+    const pos = C.now.clone().addScaledVector(toP, 1.5).addScaledVector(sideP, fx).setY(GT.topY + 0.98);
+    const tgt = C.now.clone().addScaledVector(toP, 0.68).addScaledVector(sideP, fx * 0.9).setY(GT.topY + 0.02);
+    // then a push in on the forecasts card so its three rows can be read
+    const push = id === 'forecast' ? easeInOutCubic(seg(t, sp.t0, sp.t0 + 0.9)) : 0;
+    const dc = cardAt(C.now, 'decades');
+    // the card in the upper part of the frame, clear of the lyric
+    const pos2 = dc.clone().addScaledVector(toP, 0.3).setY(GT.topY + 0.62);
+    const tgt2 = dc.clone().addScaledVector(toP, 0.11).setY(GT.topY);
+    cam(ctx, P ? pos.lerp(pos2, push).add(V(0, 0.25 * (1 - push), 0)) : pos.lerp(pos2, push), tgt.lerp(tgt2, push), lerp(P ? 46 : 44, P ? 40 : 36, push), 0.006, 0, t);
   } else {
     // the great stamp: down over NOW, slowly, held up high by the arm of light
     const big = rig.bigStamp!;
     const u = seg(t, T.ay, landT);
     const yy = lerp(GREAT.startY, 0, 1 - Math.pow(1 - easeInOutCubic(u), 1.35));
     big.group.visible = true;
-    big.set({ pos: { x: C.now.x, y: C.now.y + 0.004 + Math.max(0, yy), z: C.now.z }, yaw: 0, time: t, glow: 0.5 + 1.2 * smooth(seg(t, landT - 0.2, landT + 0.1)) * (1 - fade), squash: t > landT ? 0.25 * Math.exp(-(t - landT) / 0.3) : 0, opacity: 1 - 0.85 * fade });
+    // after the press it lifts off and fades, leaving the blue AND YET on the board
+    const off = smooth(seg(t, landT + GREAT.liftAfter, landT + GREAT.liftAfter + GREAT.liftDur));
+    big.set({ pos: { x: L.x, y: GT.tileY + 0.004 + Math.max(0, yy) + 0.5 * off, z: L.z }, yaw: PA + Math.PI, time: t, glow: 0.4 + 0.5 * smooth(seg(t, landT - 0.2, landT + 0.1)) * (1 - off), squash: t > landT ? 0.25 * Math.exp(-(t - landT) / 0.3) : 0, opacity: 1 - off });
     big.group.scale.setScalar(GREAT.scale);
     const grip = big.group.position.clone().add(V(0, 0.62 * GREAT.scale, 0));
     lpArm = { target: grip, amt: smooth(seg(t, sp.t0, T.ay + 0.6)) * (1 - fade), grip: 1 };
     // the humans and the gold-ringed hand lean in at the rim (still, watching)
     // camera: from our side, low, the stamp descending into the frame; then up over the board
-    // from our side (across from the player), low; then up over the board for the landing
-    const a = C.now.clone().addScaledVector(toP, -3.3).addScaledVector(sideP, 1.1).setY(0.85);
-    const b2 = C.now.clone().addScaledVector(toP, -1.4).addScaledVector(sideP, 0.25).setY(3.6);
-    const cu = easeInOutCubic(seg(t, T.ay + 1.5, landT + 0.4));
+    // from our side (across from the player), low, looking up at the great stamp over the
+    // board with the masks around it; then a crane up to straight down for the landing
+    const a = C.now.clone().addScaledVector(toP, -2.6).addScaledVector(sideP, 0.9).setY(0.55);
+    const b2 = L.clone().addScaledVector(toP, -0.45).addScaledVector(sideP, 0.08).setY(3.0);
+    const cu = easeInOutCubic(seg(t, T.ay + 2.2, landT - 0.2));
     const pos = a.clone().lerp(b2, cu);
-    const tgt = C.now.clone().add(V(0, lerp(1.1, 0.05, cu), 0));
-    cam(ctx, P ? pos.add(V(0, 0.6, -0.8)) : pos, tgt, lerp(36, 32, cu), lerp(0.02, 0.008, cu), 0, t);
+    const lookUp = L.clone().setY(Math.max(0.4, yy * 0.75 + 0.3));
+    const tgt = lookUp.lerp(L.clone().addScaledVector(toP, 0.25).setY(0.0), cu);
+    cam(ctx, P ? pos.addScaledVector(toP, -0.6).setY(pos.y + 0.5) : pos, tgt, lerp(40, 34, cu), lerp(0.012, 0.005, cu), 0, t);
   }
   lp.update({
     t,

@@ -906,7 +906,9 @@ void main(){
   float scan = exp(-pow(fract(vO.y * 1.4 - uTime * 0.35) - 0.5, 2.0) * 300.0);
   vec3 col = cher * (0.006 + 0.42*edge + 0.07*th + 0.04*th2 + 0.12*scan*edge) * uGlow;
   col += vec3(0.6, 0.8, 1.0) * edge * edge * 0.25 * uGlow;
-  if(uUseMap > 0.5){ float m = texture2D(uMap, vUv).r; col += vec3(0.55, 0.78, 1.0) * m * 0.85 * uGlow; }
+  // printed faces (the die, the label) show only from their front: seen through the glass from
+  // behind they would read mirrored
+  if(uUseMap > 0.5 && gl_FrontFacing){ float m = texture2D(uMap, vUv).r; col += vec3(0.55, 0.78, 1.0) * m * 0.85 * uGlow; }
   gl_FragColor = vec4(col * uOpacity, 1.0);
 }`;
 

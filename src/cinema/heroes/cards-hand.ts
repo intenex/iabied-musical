@@ -218,7 +218,8 @@ float map(vec3 p){
   d = smin(d, sdEll(p - vec3(-0.16, -0.06, 0.34), vec3(0.13, 0.085, 0.21)), 0.08);
   d = smin(d, sdEll(p - vec3(0.19, -0.05, 0.42), vec3(0.1, 0.065, 0.25)), 0.06);
   gU = p.z;
-  // forearm: elliptical, out along the arm direction
+  // forearm: elliptical, out along the arm direction (the hand of light has none: it begins at the wrist)
+#ifndef KIND_LIGHT
   {
     vec3 a = vec3(0.0, 0.0, 0.05); vec3 b = uArmDir * 1.35;
     vec3 pa = p; pa.y *= 1.32;
@@ -227,6 +228,7 @@ float map(vec3 p){
     if(df < d) { gU = -hh * 1.35; }
     d = dn;
   }
+#endif
   // fingers
   for(int f = 0; f < 4; f++){
     float dfin = 1e9; float uf = 0.0; vec3 axf = vec3(0.0, 0.0, 1.0); float af = 0.0;
@@ -350,7 +352,7 @@ void main(){
     vec3 p = ro + rd*t;
     float d = map(p);
 #ifdef KIND_LIGHT
-    halo += exp(-max(d, 0.0) * 28.0) * min(d, 0.05) * 3.0;
+    halo += exp(-max(d, 0.0) * 28.0) * min(d, 0.05) * 3.0 * smoothstep(0.02, 0.32, p.z);
 #endif
     if(d < 0.0006 + 0.0004*t){ hit = t; break; }
     t += d*0.85;
@@ -393,7 +395,7 @@ void main(){
   float cross_ = 1.0 - smoothstep(0.0, 0.08 + fwidth(u*14.0), abs(fract(u * 14.0 - uTime*0.6) - 0.5) - 0.42);
   float fres = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 2.0);
   // the arm dissolves into the dark
-  float fade = smoothstep(-1.1, -0.2, u > -0.01 ? 1.0 : u);
+  float fade = smoothstep(0.02, 0.32, p.z);
   vec3 cher = vec3(0.24, 0.48, 1.0);
   col = cher * (0.06 + 1.6*th + 0.6*cross_*th + 1.2*fres) * uGlow;
   col += vec3(0.8, 0.9, 1.0) * th * 0.35 * uGlow * (0.5 + 0.5*dot(n, kd));
@@ -418,7 +420,7 @@ void main(){
 #ifdef KIND_APE
     // a god's hand in dark bronze-umber: lit like a sculpture, with fine engraved hatching
     // that only darkens the half-tones and shadows (it shades the form, never stripes it)
-    vec3 base = vec3(0.11, 0.06, 0.035);
+    vec3 base = vec3(0.065, 0.034, 0.02);
     vec3 skinC = base * K * (0.025 + 0.62*dif*dif + 0.12*wrap) * (0.45 + 0.55*occ) + base * 0.012;
     skinC += base * K * 0.35 * pow(1.0 - ndv, 3.0) * wrap;
     float shadeLine = engrave(f, clamp(1.0 - dif*1.4, 0.0, 1.0)) * smoothstep(0.75, 0.25, dif);
