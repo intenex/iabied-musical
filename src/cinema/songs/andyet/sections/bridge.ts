@@ -538,8 +538,8 @@ class Bridge {
     this.vault.update(t, T.bigger, 1);
     const brain = this.vault.brain.getWorldPosition(new THREE.Vector3());
     // the brain sharp in the foreground (left of centre), the racks rising behind it to the far side
-    const c0: Cam = { pos: brain.clone().add(V(-0.16, 0.2, P ? -0.9 : -0.62)), tgt: brain.clone().add(V(0.1, 0.02, 0.5)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 0.92 : 0.66 };
-    const c1: Cam = { pos: brain.clone().add(V(-0.2, 0.28, P ? -1.15 : -0.84)), tgt: brain.clone().add(V(0.18, 0.12, 1.2)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 1.15 : 0.86 };
+    const c0: Cam = { pos: brain.clone().add(V(-0.16, 0.2, P ? -0.9 : -0.62)), tgt: brain.clone().add(V(0.1, -0.05, 0.5)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 0.92 : 0.66 };
+    const c1: Cam = { pos: brain.clone().add(V(-0.2, 0.28, P ? -1.15 : -0.84)), tgt: brain.clone().add(V(0.18, 0.03, 1.2)), fov: P ? 50 : 34, ap: 0.004, focus: P ? 1.15 : 0.86 };
     return mixCam(c0, c1, easeInOutCubic(seg(t, T.bigger - 0.1, T.upgrades)));
   }
 

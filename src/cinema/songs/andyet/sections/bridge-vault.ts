@@ -64,18 +64,34 @@ const RACK_FRAG = /* glsl */ `
   }`;
 
 // ---------------------------------------------------------------- the brain on its plinth
+function vn3(x: number, y: number, z: number) {
+  const h = (a: number, b: number, c: number) => {
+    const q = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+    return q - Math.floor(q);
+  };
+  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z);
+  const fx = x - ix, fy = y - iy, fz = z - iz;
+  const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy), uz = fz * fz * (3 - 2 * fz);
+  const l = (a: number, b: number, t: number) => a + (b - a) * t;
+  return l(l(l(h(ix, iy, iz), h(ix + 1, iy, iz), ux), l(h(ix, iy + 1, iz), h(ix + 1, iy + 1, iz), ux), uy), l(l(h(ix, iy, iz + 1), h(ix + 1, iy, iz + 1), ux), l(h(ix, iy + 1, iz + 1), h(ix + 1, iy + 1, iz + 1), ux), uy), uz);
+}
+/** a human brain, long axis along z (front +z): two hemispheres, the fissure, temporal lobes, cerebellum, meandering gyri */
 function brainSDF(x: number, y: number, z: number) {
-  const L = sdEllipsoid(x, y, z, V(0.034, 0.0, 0), V(0.036, 0.042, 0.06));
-  const R = sdEllipsoid(x, y, z, V(-0.034, 0.0, 0), V(0.036, 0.042, 0.06));
+  const L = sdEllipsoid(x, y, z, V(0.031, 0.006, 0.0), V(0.033, 0.045, 0.07));
+  const R = sdEllipsoid(x, y, z, V(-0.031, 0.006, 0.0), V(0.033, 0.045, 0.07));
   let d = smin(L, R, 0.006);
-  // the fissure between the hemispheres
-  d = Math.max(d, -(Math.abs(x) - 0.003));
-  // gyri: warped folds
-  const w = Math.sin(x * 140 + Math.sin(z * 90) * 2.2) * Math.sin(y * 150 + Math.sin(x * 80 + z * 60) * 2.0) * Math.sin(z * 120 + y * 40);
-  d += 0.0035 * w;
-  // cerebellum and stem
-  d = smin(d, sdEllipsoid(x, y, z, V(0, -0.032, -0.042), V(0.04, 0.018, 0.022)), 0.008);
-  d = smin(d, sdEllipsoid(x, y, z, V(0, -0.05, -0.01), V(0.012, 0.03, 0.012)), 0.006);
+  // temporal lobes, low on each side toward the front
+  d = smin(d, sdEllipsoid(x, y, z, V(0.04, -0.02, 0.012), V(0.024, 0.02, 0.042)), 0.012);
+  d = smin(d, sdEllipsoid(x, y, z, V(-0.04, -0.02, 0.012), V(0.024, 0.02, 0.042)), 0.012);
+  // the longitudinal fissure between the hemispheres
+  d = Math.max(d, -(Math.abs(x) - 0.0022 + Math.max(0, -y) * 0.2));
+  // gyri: grooves along a noise-warped stripe field (meanders, not stripes)
+  const w = vn3(x * 55, y * 55, z * 55) * 6.0 + vn3(x * 120 + 7, y * 120, z * 120) * 1.5;
+  const g = Math.abs(Math.sin(y * 230 + z * 90 + w)) * Math.abs(Math.sin(z * 210 - x * 120 + w * 1.1));
+  d += 0.0026 * (0.35 - g);
+  // cerebellum and stem at the back
+  d = smin(d, sdEllipsoid(x, y, z, V(0, -0.03, -0.055), V(0.042, 0.02, 0.024)), 0.008);
+  d = smin(d, sdEllipsoid(x, y, z, V(0, -0.052, -0.03), V(0.012, 0.03, 0.012)), 0.006);
   return d;
 }
 
@@ -112,8 +128,8 @@ export class Vault {
         k++;
       }
     this.group.add(this.racks);
-    const bg = polygonize(brainSDF, new THREE.Box3(V(-0.08, -0.09, -0.08), V(0.08, 0.06, 0.08)), 0.0018);
-    this.brain = new THREE.Mesh(bg, new THREE.MeshPhysicalMaterial({ color: 0x9c8f7c, roughness: 0.62, sheen: 0.25, sheenColor: new THREE.Color(0.7, 0.55, 0.5), clearcoat: 0.15 }));
+    const bg = polygonize(brainSDF, new THREE.Box3(V(-0.08, -0.09, -0.09), V(0.08, 0.06, 0.09)), 0.0016);
+    this.brain = new THREE.Mesh(bg, new THREE.MeshPhysicalMaterial({ color: 0xc8b8a0, roughness: 0.55, sheen: 0.3, sheenColor: new THREE.Color(0.8, 0.62, 0.55), clearcoat: 0.2 }));
     this.plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.1, 0.14, 48), new THREE.MeshPhysicalMaterial({ color: 0x07080b, roughness: 0.25, clearcoat: 1 }));
     this.brainGroup.add(this.brain, this.plinth);
     this.labelBrain = text3d(BRIDGE.memory.brain, { font: 'monoMed', size: 0.018, color: new THREE.Color(0.92, 0.88, 0.8), intensity: 1.0, letterSpacing: 0.12 });
@@ -127,8 +143,8 @@ export class Vault {
     this.brainGroup.rotation.y = yaw;
     this.plinth.position.set(0, 0.07, 0);
     this.brain.position.set(0, 0.14 + 0.05, 0);
-    this.brain.rotation.y = Math.PI + 0.75;
-    this.labelBrain.position.set(0, 0.06, 0.105);
+    this.brain.rotation.y = Math.PI / 2 + 0.35;
+    this.labelBrain.position.set(0, 0.29, 0.0);
     this.labelVault.position.set(0, P ? 0.62 : 0.7, -2.4);
     this.labelVault.scale.setScalar(P ? 0.62 : 1);
   }
