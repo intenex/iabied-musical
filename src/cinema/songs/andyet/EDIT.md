@@ -24,6 +24,51 @@ npx tsx render/frames.ts --video andyet-3d --at 69.8,80.1 --w 1080 --h 1920 --ou
 ## Gotchas
 *(builders add as they find them)*
 
+## Intro / Outro and the gods' table (builder A)
+
+**Intro · 0–35.60** and **outro · 173.85–209.81**, plus the shared stage, THE GODS' TABLE.
+
+Files:
+- `sections/intro.ts`: shots, cameras, the hand and the ape piece, masks, grade, HUD, lyric placement.
+- `sections/outro.ts`: the same for the outro.
+- `heroes/godtable.ts`: the hero, with its API in the file header. It holds the rotunda, table, board, spiral tracks, candles, seats, masks, human masks, smoke, light rig and camera presets.
+- `sections/table-masks.ts`: the mask sculpts, as height fields.
+
+Other heroes used: B's `heroes/pieces.ts` (the ape, the gods' pieces, the AI piece), C's `heroes/cards.ts` (the gold-ringed `Hand('ape')`), and E's `heroes/lightplayer.ts` (the new player and its arm of light). Words: `copy.ts` → `TABLE` (the board and the plates), `INTRO`, `OUTRO`, `SHARED.endCard`.
+
+| time (s) | shot | on screen | lyric | file · function | copy group | key constants |
+|---|---|---|---|---|---|---|
+| 0–1.5 | 1 spark | black; the ape-god's single candle catches | (organ) | intro.ts · `camera` ('crane' start), `update` (`apeSeat`) | (none) | `SPARK_AT` |
+| 1.5–11.96 | 2 crane | crane back and up over the rim. The planisphere lights from the centre (done just after "fable"). The table's candles catch round the ring, "just" to "game". Slate A FABLE · nothing like this ever happened. On "gods" the masks light one by one, each tagged THE TIGER-GOD and so on. On "Every god backs a creature" each god's piece lands at its seat and its plate glows | Imagine, just a fable, a game between gods. / Every god backs a creature. | intro.ts · `camera` ('crane', `wideHigh`), `maskPoses`, `candleLevel`, `hud` | `INTRO.slate`, `INTRO.gods`, `TABLE.plates` | `CRANE_START`, `REVEAL_FROM`, `REVEAL_AFTER_FABLE`, `RING_LEAD`, `MASK_ORDER`, `MASK_STEP`, `PIECE_DROP` |
+| 11.96–13.36 | 3a me | low beside the ape-god's place: his small plain ladder-back chair, his candle, the APES plate; a pool of light snaps on over the chair on "Me?" | Me? | intro.ts · `camera` ('me'), the `lights` pool in `update` | `TABLE.plates.ape` | `CUT_LEAD` |
+| 13.36–19.04 | 3b/4 apes, move | over the ape-god's shoulder. His gold-ringed hand carries the tiny ape piece in and sets it on 2,000,000 YEARS AGO (contact on "apes"), with the callout THE APE-GOD. On "take" it slides one square and lands on "moves"; readout MOVE 1 · 2,000,000 → 1,600,000 YEARS AGO | I backed the apes. / It's going to take me a few more moves. | intro.ts · `handAt`, `placeHand`, `apeTrack`, `camera` ('apes') | `INTRO.apeGod`, `INTRO.move`, `TABLE.start` | `HAND_IN`, `RELEASE`, `REGRIP_LEAD`, `PINCH_ADJ`, `APE_S`, `HAND_S` |
+| 19.04–21.75 | 5 bag | the index lifts and taps the board beside the piece on "bag" (a tiny camera kick), then the hand withdraws | But I think I've got this game in the bag. | intro.ts · `handAt` (tap branch) | (none) | `TAP_LIFT`, `WITHDRAW` |
+| 21.75–31.6 | 6 peer | the confused silence. The masks lean in one by one (every two beats from 22.85), turn toward the piece and peer from 30.5. A low orbit round the tiny piece, with focus racking to the masks and back. The board's light comes up under their faces. Readout THE GODS PEER AT THE BOARD | (instrumental) | intro.ts · `maskPoses`, `camera` (orbit) | `INTRO.silence` | `LEAN_FROM`, `LEAN_STEP`, `LEAN_ORDER`, `PEER_AT`, `ORBIT_FROM` |
+| 31.6–35.6 | 7 rise | the camera rises to a top-down of the whole board, the ape piece small at the rim (the outro mirrors this); title No. 02 · AND YET from the last downbeat | (instrumental) | intro.ts · `camera` (rise) | `INTRO.title` | `RISE_AT`, `TITLE_AT` |
+| 173.85–175.54 | O1 ember | the candles are out. The ape-god's wick smokes, with a last ember; focus racks from the wick to the new player of light at its chair | (held chord) | outro.ts · `camera` ('ember'), `smoke`/`ember` in `update` | (none) | `MOVE_CUT_LEAD` |
+| 175.54–178.62 | O2 move | over the new player's shoulder (mirroring the ape-god's): its stretched arm of light slides the AI piece off NOW onto the bright spiral's first square, landing on "moves"; readout MOVE 1 · NOW → onto a track the old board never had | It's going to take me a few more moves. | outro.ts · `armAt`, `aiPos`, `camera` ('move') | `OUTRO.move` | `REACH_LEAD`, `RELEASE`, `BAG_CUT_AFTER`, `PLAYER_SCALE`, `AI_AT`, `APE_AT`, `PIECE_SCALE` |
+| 178.62–184.09 | O3 bag | low by the pieces on NOW, the figure beyond; the hand of light rises on "I" and taps the board on "bag" | But I think I've got this game in the bag. | outro.ts · `armAt` (tap), `camera` ('bag') | (none) | `WITHDRAW` |
+| 184.09–194.5 | O4 peer | our confused silence. Human masks (bone porcelain) lower in beside the dark god masks, then lean in and peer at the AI piece. A low orbit round it; readout WE PEER AT THE BOARD · just a chatbot · can't draw hands · decades away | (choir "ahh") | outro.ts · `humanPoses`, `camera` (orbit) | `OUTRO.silence` | `HUMANS_IN`, `LEAN_FROM`, `LEAN_STEP`, `LEAN_ORDER`, `PEER_AT`, `ORBIT_LEAD` |
+| 194.5–207.44 | O5 crane | a slow crane up behind the AI's seat (mirroring the intro's wide behind the ape-god's): its back of light, the table, the human masks across it. End card from 201.5 | (choir) | outro.ts · `camera` (crane), `hud` end card | `SHARED.endCard` | `CRANE_AT`, `END_CARD_AT` |
+| 207.44–209.81 | O6 said | the AI nameplate lights, a callout reads THE NEW PLAYER · said the AI, and the ember dies; fade to black | (Said the AI) | outro.ts · `update` (`plates`, `ember`), `hud` | `OUTRO.plate`, `TABLE.plates.new` | `FADE` |
+
+### Common edits (intro, outro, the table)
+- **Change a word.** Board squares (years, START, NOW, FIRE / FARMS / IRON / THE MOON) and the seat plates are in `copy.ts` → `TABLE`. They're built at setup, so reload the page. HUD words (slate, god tags, readouts, title, plate callout) are in `INTRO` / `OUTRO`; the end card is in `SHARED.endCard`.
+- **Move a hit.** Every hit is a word lookup in `timesFor()` at the top of `intro.ts` / `outro.ts`. Shift it with the named leads in the same block (`MASK_STEP`, `RELEASE`, `TAP_LIFT`, `REACH_LEAD` …). The seconds in `FB` are fallbacks only.
+- **Change a mask's look.** Sculpts are in `sections/table-masks.ts`: outline, relief and pattern per god; the human mask is `human`. The material (engraving, eyes, heraldic light) is `maskMaterial()` in `godtable.ts`. Heraldic colours are `GOD_HEX`.
+- **Mask animation.** `masks[id]: { light, lean, peer, laugh, recoil, turnTo, turn, shake, glow }`; the motion amounts are in `GodTable.poseMask()`.
+- **Candles.** Positions are in `buildCandles()` (`CANDLES`); levels come from `candles`, `candle(c, i)`, `flare` and `gutter`; light power is in the rig block of `update()` (slots 0–23 documented on `RIG`).
+- **The track.** `buildTrack()`: radius, gap per turn and square sizes (`R0`, `R1`, `GAP`, `s0`, `s1`); years are log-spaced 2,000,000 → 57, with the marks snapped to the nearest square. The bright spiral is in `buildTrack2()`.
+- **Grade.** `GRADE` at the top of `intro.ts` / `outro.ts`.
+
+### Gotchas (intro, outro, the table)
+- The table is one shared object (`getGodTable`). Every section re-parents it with `attachGodTable(gt, ctx)` and must pass all the params it wants each sub-frame: nothing is remembered between calls.
+- Labels on the squares read from the rim side and sit on the tile's rim half, so a piece standing in the middle never hides them from the rim. From the board's centre they read upside down.
+- The ape-god's chair is deliberately small: its back only just clears the table edge. Light it with an extra rig light (the intro's "Me?" pool) or it vanishes.
+- Thrones stand at every god seat. A camera behind a seat at a low angle sees a throne back fill half the frame, so the outro's crane sits exactly behind the AI's seat (`ATN - 0.2`).
+- The intro hand is C's raymarched `Hand('ape')`. `PINCH_ADJ` lowers it 6 cm because the drawn fingertips sit off the rig's tip joints.
+- The outro's opening state must match the end of ch3: the player on the eighth chair at scale 1.93, both pieces on NOW at E's offsets and scale 0.55, candles out, the board cold.
+
 ## Verse 1 / Pre-chorus (builder B)
 
 **Verse 1 · 35.60–56.86** (v1 holds the screen until 0.12 s before the pre-chorus's first word; see `video.ts` sectionAt) and **pre-chorus · 56.86–68.80**, on ay-a's gods' table. Every god's piece stands at `homePos(id)`, the ape on track square 1 (`sections/v1-stage.ts`, continuing the intro).
