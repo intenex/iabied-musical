@@ -115,8 +115,8 @@ export class Showroom {
     this.dust.mat.uniforms.uAmt.value = 0.45;
     this.dust2 = new Dust(lens, 120, V(6, 3, 3), new THREE.Color(1.0, 0.95, 0.9));
     this.dust2.points.position.set(0, 1.2, 2.2);
-    this.dust2.mat.uniforms.uScale.value = 0.9;
-    this.dust2.mat.uniforms.uAmt.value = 0.25;
+    this.dust2.mat.uniforms.uScale.value = 0.6;
+    this.dust2.mat.uniforms.uAmt.value = 0.1;
     this.group.add(this.dust.points, this.dust2.points);
   }
   update(t: number) {

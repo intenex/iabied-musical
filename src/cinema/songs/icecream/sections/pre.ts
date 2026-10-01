@@ -31,7 +31,7 @@ import { SHARED, PRE, PROPS } from '../copy.ts';
  *                                     "We know it's not what sweet was for / (We just don't care!)"
  *   P2  74.22–77.94  two cones lean together in a little stand under a heart balloon; its
  *                    tag reads EVOLVED FOR: BABIES; the same clipboard: KNOW ticks on "know";
- *                    on "care" CARE crosses and the tag flips over (STILL: ♥); they keep leaning
+ *                    on "care" CARE crosses and the tag flips over (STILL: IN LOVE); they keep leaning
  *                                     "We know it's not what love was for / (We just don't care!)"
  * The card's strokes are the SAME device builder D uses for Mink (heroes/ic-knowcare.ts).
  */
@@ -127,22 +127,22 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     const out = easeInOutCubic(seg(t, T.care1We - 0.15, T.care - 0.05));
     const p0 = P ? V3(0.045, 0.11, 0.52) : V3(0.03, 0.11, 0.46);
     const p1 = P ? V3(-0.03, 0.075, 0.3) : V3(-0.03, 0.065, 0.23);
-    const p2 = P ? V3(-0.02, 0.15, 0.62) : V3(-0.03, 0.14, 0.5);
+    const p2 = P ? V3(-0.02, 0.14, 0.52) : V3(-0.03, 0.14, 0.5);
     pos = p0.clone().lerp(p1, pin).lerp(p2, out);
     pos.x += 0.01 * Math.sin(u * 2.0);
     const t0 = P ? V3(0.04, 0.075, -0.01) : V3(0.03, 0.065, -0.01);
     const t1 = P_PACKET.clone().add(V3(0, 0.033, 0));
-    const t2 = P ? V3(-0.05, 0.11, -0.03) : V3(-0.04, 0.105, -0.03);
+    const t2 = P ? V3(-0.03, 0.11, -0.03) : V3(-0.04, 0.105, -0.03);
     tgt = t0.clone().lerp(t1, pin).lerp(t2, out);
-    fov = fovFor(ctx, lerp(30, 32, out), P ? 0.5 : 0.62);
+    fov = fovFor(ctx, lerp(30, 32, out), P ? lerp(0.5, 0.82, out) : 0.62);
     ap = lerp(0.0016, 0.0012, pin);
     focus = pos.distanceTo(out > 0.5 ? V3(-0.05, 0.08, -0.03) : P_PACKET.clone().add(V3(0, 0.03, 0)));
   } else {
     // the two cones: a slow push in; the heart pops above them on "love"; the card at the right
     const e = easeInOutCubic(u);
-    pos = P ? V3(lerp(0.03, 0.02, e), lerp(0.15, 0.14, e), lerp(0.62, 0.54, e)) : V3(lerp(0.03, 0.02, e), lerp(0.14, 0.13, e), lerp(0.5, 0.43, e));
+    pos = P ? V3(lerp(0.03, 0.02, e), lerp(0.14, 0.13, e), lerp(0.52, 0.45, e)) : V3(lerp(0.03, 0.02, e), lerp(0.14, 0.13, e), lerp(0.5, 0.43, e));
     tgt = P ? V3(0.01, 0.135, -0.02) : V3(0.015, 0.115, -0.02);
-    fov = fovFor(ctx, 30, P ? 0.56 : 0.62);
+    fov = fovFor(ctx, 30, P ? 0.72 : 0.62);
     ap = 0.0013;
     focus = pos.distanceTo(P_CONES.clone().add(V3(0, 0.12, 0)));
   }
@@ -269,7 +269,7 @@ const section: CinemaSection = {
       W.kitchen.heart.pose({ t, pop: seg(t, T.love - 0.05, T.love + 0.5) + (t > T.love + 0.5 ? 1 : 0), pos: hp });
       // the ribbon from the heart's knot down to the tag's string
       const knot = hp.clone().add(V3(0, -0.048, 0));
-      const tagTop = P_CONES.clone().add(V3(0, 0.152, 0.03));
+      const tagTop = P_CONES.clone().add(V3(0, 0.152, 0.06));
       W.ribbon.position.copy(knot).lerp(tagTop, 0.5);
       W.ribbon.scale.y = knot.distanceTo(tagTop);
       W.ribbon.lookAt(tagTop);

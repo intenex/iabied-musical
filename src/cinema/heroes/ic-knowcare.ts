@@ -288,8 +288,9 @@ export class KnowCare {
         lift = Math.sin(k * Math.PI) * 0.06;
       } else out.copy(at(this.cross[1], (u - 0.18) / 0.82));
     } else if (care >= 1) {
-      out.copy(at(this.cross[1], 1));
-      lift = 0.12;
+      // done: the pen lifts off the cross and settles beside the card's text (the cross stays readable)
+      out.copy(this.boxCare).add(new THREE.Vector3(0.62, 0.02, 0));
+      lift = 0.1;
     } else if (know >= 1) {
       // rest after the tick: hover, drift toward the CARE box
       out.copy(at(this.tick, 1)).lerp(this.boxCare.clone().add(new THREE.Vector3(-0.05, 0.12, 0)), 0.5);

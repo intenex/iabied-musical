@@ -396,7 +396,7 @@ export class Chili {
           float core = exp(-pow(x/(0.07 + 0.1*y), 2.0)) * smoothstep(0.0, 0.12, y) * (1.0 - smoothstep(0.45, 1.0, y));
           float a = core * smoothstep(0.4, 0.85, n + 0.3*(1.0-y)) * uHeat;
           vec3 col = mix(vec3(1.0, 0.7, 0.35), vec3(1.0, 0.25, 0.05), y);
-          gl_FragColor = vec4(col * a * 0.7, 1.0);
+          gl_FragColor = vec4(col * a * 0.45, 1.0);
         }`,
       transparent: true,
       depthWrite: false,
@@ -408,10 +408,10 @@ export class Chili {
       m.uniforms.uHeat = hu.uHeat;
       m.uniforms.uT = hu.uT;
       m.uniforms.uSeed = { value: i * 1.37 };
-      const w = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.09), m);
+      const w = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.06), m);
       const u = 0.25 + i * 0.18;
       const p = this.curve.getPointAt(u);
-      w.position.set(p.x, p.y + 0.05, p.z + (i % 2 ? 0.004 : -0.004));
+      w.position.set(p.x, p.y + 0.035, p.z + (i % 2 ? 0.004 : -0.004));
       w.visible = false;
       this.wisps.push(w);
       this.group.add(w);

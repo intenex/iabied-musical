@@ -221,7 +221,7 @@ export const PRE = {
   /** P1, on "sweet" and "for": the fine print's lines light in turn (the packet's back, PROPS.packet.back) */
   /** P2: the tiny tag on the two cones (builder A's ShelfTag; SETUP); flipped over on the second "care" */
   coneTag: { header: 'THE TWO OF US', rows: [{ label: 'Evolved for:', value: 'Babies' }], foot: 'SAYS NATURE', code: '0 05 0074 0005' },
-  coneTagBack: { header: 'THE TWO OF US', rows: [{ label: 'Still:', value: '♥' }], foot: '', code: '0 05 0076 0006' },
+  coneTagBack: { header: 'THE TWO OF US', rows: [{ label: 'Still:', value: 'In love' }], foot: 'WE KNOW · WE DON’T CARE', code: '0 05 0076 0006' },
 };
 
 // ============================================================== V3 · Mink's verse (builder D)

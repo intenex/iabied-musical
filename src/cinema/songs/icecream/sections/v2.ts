@@ -88,7 +88,7 @@ const HERO_LEAD = 0.05;
 /** ... and springs upright this long before "zero" */
 const UP_LEAD = 0.0;
 /** the packets' scale on the pedestal (1 = real size) */
-const PACKET_SCALE = 2.2;
+const PACKET_SCALE = 3.1;
 /** shot E: the chili lands this long after "peppers"; its scale; the flare ramps from "burn" over FLARE_UP */
 const CHILI_LAG = 0.12;
 const CHILI_SCALE = 1.7;
@@ -203,7 +203,8 @@ function crankTurns(t: number) {
   let k = easeInOutCubic(u) * CRANK_TURNS;
   if (u >= 1) k += 0.03 * Math.exp(-(t - T.job - CRANK_DUR) / 0.08) * Math.sin((t - T.job - CRANK_DUR) * 40);
   // haywire: the crank spins on its own
-  if (t > T.all) k += Math.pow(Math.max(0, t - T.all), 1.6) * 2.2;
+  // haywire: the crank spins on its own (only while the machine goes wrong, shot C; it rests after)
+  if (t > T.all) k += Math.pow(Math.min(t, T.fake - CUT_LEAD) - T.all, 1.6) * 2.2;
   return k;
 }
 const easeOutBackish = (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.4 * Math.pow(x - 1, 3) + 1.4 * Math.pow(x - 1, 2));
@@ -411,8 +412,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       // medium-close and low: the dial (needle slamming into OFF TARGET) and the chute spitting at the lens
       const e = easeInOutCubic(u);
       pos = P ? V3(lerp(0.12, 0.08, e), lerp(0.36, 0.34, e), lerp(1.25, 1.1, e)) : V3(lerp(0.32, 0.26, e), lerp(0.3, 0.28, e), lerp(1.05, 0.95, e));
-      tgt = P ? V3(-0.02, 0.33, 0.25) : V3(0.02, 0.31, 0.25);
-      fov = fovFor(ctx, 34, 0.7);
+      tgt = P ? V3(-0.02, 0.35, 0.25) : V3(0.02, 0.35, 0.25);
+      fov = fovFor(ctx, 38, 0.7);
       ap = 0.003;
       focus = pos.distanceTo(V3(-0.1, 0.38, 0.26));
       const hw = seg(t, T.all, T.all + HAYWIRE_RAMP);
@@ -424,13 +425,13 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     case 'D': {
       // a top-down flat lay as the packets rain; on "zero" the camera tilts up to a high 3/4 as the
       // hero packet springs upright and the tag swings onto the rail behind it
-      const e = easeInOutCubic(seg(t, T.zero - 0.15, T.zero + 0.75));
+      const e = easeInOutCubic(seg(t, T.zero - 0.12, T.zero + 0.45));
       const top = P ? V3(0.0, 0.95, 0.1) : V3(0.0, 0.78, 0.09);
-      const tq = P ? V3(0.03, 0.34, 0.95) : V3(0.04, 0.27, 0.8);
+      const tq = P ? V3(0.03, 0.22, 1.25) : V3(0.05, 0.2, 0.95);
       const lp = top.clone().lerp(tq, e);
       pos = local('sugar', lp.x, lp.y + 0.03 * (1 - e) * u, lp.z);
-      tgt = local('sugar', 0, lerp(0.0, P ? 0.2 : 0.17, e), lerp(0.0, -0.06, e));
-      fov = fovFor(ctx, lerp(26, 24, e), 0.62);
+      tgt = local('sugar', 0, lerp(0.0, P ? 0.24 : 0.2, e), lerp(0.0, -0.06, e));
+      fov = fovFor(ctx, lerp(26, 32, e), 0.62);
       ap = lerp(0.003, 0.005, e);
       focus = pos.distanceTo(local('sugar', 0, lerp(0.0, 0.05, e), 0.0));
       roll = lerp(0.12, 0, e);
@@ -439,8 +440,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
     case 'E': {
       // the chili: low from the front right (the darker side of the room behind), a slow push; a heat kick on "burn"
       const e = easeInOutCubic(u);
-      pos = P ? local('chili', lerp(0.3, 0.24, e), lerp(0.14, 0.12, e), lerp(0.85, 0.75, e)) : local('chili', lerp(0.4, 0.32, e), lerp(0.09, 0.08, e), lerp(0.68, 0.6, e));
-      tgt = local('chili', -0.02, P ? 0.08 : 0.05, 0.0);
+      pos = P ? local('chili', lerp(0.3, 0.24, e), lerp(0.22, 0.2, e), lerp(0.85, 0.75, e)) : local('chili', lerp(0.4, 0.32, e), lerp(0.18, 0.16, e), lerp(0.68, 0.6, e));
+      tgt = local('chili', -0.02, P ? 0.07 : 0.04, 0.0);
       fov = fovFor(ctx, 20, 0.58);
       ap = 0.0045;
       focus = pos.distanceTo(local('chili', 0, 0.03, 0.02));
@@ -510,8 +511,8 @@ function camera(ctx: SectionCtx, s: Shot, t: number) {
       // shrugs on "skip", turns and flies off
       const e = easeInOutCubic(u);
       const o = DOOR_AT;
-      pos = P ? o.clone().add(V3(lerp(0.3, 0.38, e), 1.6, lerp(3.6, 3.35, e))) : o.clone().add(V3(lerp(0.15, 0.25, e), 1.55, lerp(3.1, 2.9, e)));
-      tgt = o.clone().add(V3(P ? 0.3 : 0.18, P ? 1.22 : 1.2, 0.2));
+      pos = P ? o.clone().add(V3(lerp(0.45, 0.5, e), 1.45, lerp(2.7, 2.5, e))) : o.clone().add(V3(lerp(0.15, 0.25, e), 1.55, lerp(3.1, 2.9, e)));
+      tgt = o.clone().add(V3(P ? 0.42 : 0.18, P ? 1.22 : 1.2, 0.2));
       fov = fovFor(ctx, 34, 0.72);
       ap = 0.008;
       focus = pos.distanceTo(o.clone().add(V3(0.3, 1.35, 0.1)));
