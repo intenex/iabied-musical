@@ -26,8 +26,10 @@ const STREAM = 40;
 const RUN = 7.5;
 const STAGGER = 0.022;
 /** arrival: how long one agent's fall takes (s) and how high it starts (units) */
-const ARRIVE_FALL = 0.32;
+export const ARRIVE_FALL = 0.32;
 const ARRIVE_H = 7;
+/** the falling comet's tail: the distance it covers in this many seconds (must exceed shutter / fps ≈ 0.01–0.015 s) */
+const ARRIVE_TRAIL = 0.05;
 /** the far-wall breach: where it opens (x) and how far the agents fan out beyond it */
 export const BREACH_X = 0.3;
 
@@ -206,13 +208,21 @@ export class Swarm {
         if (t < land - ARRIVE_FALL) return false;
         if (t < land) {
           const u = (t - (land - ARRIVE_FALL)) / ARRIVE_FALL;
-          s.hop = (1 - u * u) * ARRIVE_H;
-          s.stream = 1 - 0.4 * u;
-          s.stretch = 1 + 2.6 * (1 - u);
-          s.thin = 0.7;
+          // a comet, not a stack of copies: the tail is as long as the distance fallen in
+          // ARRIVE_TRAIL seconds (always longer than one shutter's travel), so every
+          // sub-frame copy overlaps the next into one continuous streak
+          const speed = (2 * u * ARRIVE_H) / ARRIVE_FALL;
+          const tail = speed * ARRIVE_TRAIL;
+          const k = 1 + tail / AGENT_SCALE;
+          s.stream = 1;
+          s.stretch = k;
+          s.thin = 1 / (1 + 0.12 * (k - 1));
           s.sx = 0;
           s.sy = 1;
           s.sz = 0;
+          // the stretch is about the pawn's centre: lift by half the extra length so the
+          // streak's head is where the pawn is and the tail trails above it
+          s.hop = (1 - u * u) * ARRIVE_H + 0.5 * (k - 1) * AGENT_SCALE;
           s.glow = 2.6;
           s.hot = 0.6;
         } else {

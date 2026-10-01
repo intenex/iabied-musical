@@ -35,6 +35,20 @@ const FALL_T = 0.2;
 /** the counter: starts here and multiplies by 10^DECADES over the rain */
 const COUNT_FROM = 413;
 const DECADES = 7.2;
+/**
+ * the counter's framing: fractions of the half-frame (x right, y up) and of the
+ * frame width (w), while the cards rain and once it reads BILLIONS; `behind` =
+ * how far behind the camera's look point it stands
+ */
+const NUM = {
+  behind: 1.4,
+  /** portrait, while racing: in front of the look point (negative = nearer the camera) */
+  frontP: -1.6,
+  rain: { x: -0.55, y: 0.18, w: 0.3 },
+  end: { x: 0.0, y: 0.32, w: 0.72 },
+  rainP: { x: 0.0, y: 0.62, w: 0.7 },
+  endP: { x: 0.0, y: 0.42, w: 0.82 },
+};
 
 export interface StackSet {
   group: THREE.Group;
@@ -131,7 +145,7 @@ function atlas(): { color: THREE.CanvasTexture; mask: THREE.CanvasTexture } {
   return { color: t, mask: m };
 }
 
-export function buildStack(parent: THREE.Group, T: V3Times): StackSet {
+export function buildStack(parent: THREE.Group, T: V3Times, portrait = false): StackSet {
   const group = new THREE.Group();
   parent.add(group);
   const t0 = T.L[3] - 0.08;
@@ -275,12 +289,38 @@ export function stackTop(S: StackSet, t: number) {
   return S.top(t) + 0.007;
 }
 
-/** the counter's size and height for this frame (it stays centred behind the stack) */
-export function poseNumber(S: StackSet, T: V3Times, t: number, text: string, portrait: boolean) {
+/**
+ * The counter's place and size for this frame, framed in camera space so it
+ * composes the same in both aspects: while the cards rain it races beside the
+ * stack (landscape: left third; portrait: above it), every digit in view; at
+ * "now" BILLIONS settles big behind the pawn. (Scaled, never resized: a
+ * fontSize change re-lays-out the text outside flushText.)
+ */
+export function poseNumber(S: StackSet, T: V3Times, t: number, text: string, portrait: boolean, aspect: number) {
   const cam = cameraStack(S, T, t, portrait);
-  // scale, not fontSize: a fontSize change re-lays-out the text outside flushText
-  S.number.scale.setScalar(Math.max(0.8, Math.min(2.4, (portrait ? 6.5 : 11) / Math.max(3, text.length))) / 1.5);
-  S.number.position.y = cam.look.y - 0.15;
+  const settle = smooth(seg(t, T.w.now - 0.25, T.w.now + 0.2));
+  const fwd = cam.look.clone().sub(cam.pos);
+  // portrait: while racing it stands in front of the tall stack (the column fills the frame); otherwise behind
+  const behind = portrait ? NUM.frontP + (NUM.behind - NUM.frontP) * settle : NUM.behind;
+  const D = fwd.length() + behind;
+  fwd.normalize();
+  const right = fwd.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+  const up = right.clone().cross(fwd).normalize();
+  const th = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
+  const halfH = D * th;
+  const halfW = halfH * aspect;
+  const f = portrait ? (settle < 1 ? NUM.rainP : NUM.endP) : NUM.rain;
+  const a = portrait ? NUM.rainP : NUM.rain;
+  const b = portrait ? NUM.endP : NUM.end;
+  const fx = a.x + (b.x - a.x) * settle;
+  const fy = a.y + (b.y - a.y) * settle;
+  const wf = a.w + (b.w - a.w) * settle;
+  void f;
+  S.number.position.copy(cam.pos).addScaledVector(fwd, D).addScaledVector(right, fx * halfW).addScaledVector(up, fy * halfH);
+  S.number.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, up, fwd.clone().negate()));
+  // Big Shoulders is narrow: about 0.5 em per character
+  const k = (wf * 2 * halfW) / (Math.max(3, text.length) * 0.5 * 1.5);
+  S.number.scale.setScalar(Math.min(k, (0.9 * 2 * halfH) / 1.5));
 }
 
 /** camera: rises with the stack, then pushes in on the pawn and its map */
@@ -289,7 +329,8 @@ export function cameraStack(S: StackSet, T: V3Times, t: number, portrait: boolea
   const rise = smooth(seg(t, S.t0, T.w.now));
   const push = smooth(seg(t, T.w.now - 0.1, T.w.gearedEnd + 0.15));
   const ty = topY * 0.75 + 0.2;
-  const look = new THREE.Vector3(0.05, ty + push * 0.45, 0);
+  // landscape: the stack sits right of centre while the counter races on the left
+  const look = new THREE.Vector3(portrait ? 0.05 : -1.0 * (1 - push), ty + push * 0.45, 0);
   const far = portrait ? new THREE.Vector3(-2.6, ty + 1.4 + rise * 1.2, 5.4 + rise * 1.6) : new THREE.Vector3(-2.9, ty + 0.9 + rise * 1.1, 3.6 + rise * 1.2);
   const near = new THREE.Vector3(-0.9, topY + 0.75, 1.75);
   const pos = far.clone().lerp(near, push);

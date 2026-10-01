@@ -52,7 +52,7 @@ export class PawnRig {
           vec2 q = abs(vUv - 0.5) * 2.0;
           float edge = smoothstep(1.0, 0.95, max(q.x, q.y));
           vec3 m = uHas > 0.5 ? texture2D(uMap, vUv).rgb : vec3(0.0);
-          vec3 col = vec3(0.03, 0.08, 0.26) + m * vec3(0.55, 0.8, 1.0) * 2.4;
+          vec3 col = vec3(0.03, 0.08, 0.26) + m * vec3(0.55, 0.8, 1.0) * 1.7;
           float frame = smoothstep(0.92, 0.97, max(q.x, q.y)) * edge;
           col += vec3(0.45, 0.65, 1.0) * frame * 2.0;
           gl_FragColor = vec4(col * uGlow * uA * edge, 1.0);
@@ -106,7 +106,7 @@ export class PawnRig {
     if (this.mapCard.visible) {
       const k = Math.min(1, m);
       this.mapMat.uniforms.uA.value = Math.min(1, m * 1.5);
-      this.mapMat.uniforms.uGlow.value = 1 + (p.mapGlow ?? 0) * 1.6;
+      this.mapMat.uniforms.uGlow.value = 1 + (p.mapGlow ?? 0) * 0.9;
       const s = p.scale * (0.25 + 1.1 * k);
       this.mapCard.scale.set(s, s * Math.min(1, 0.1 + k), 1);
       this.mapCard.position.set(p.x, (p.y ?? 0) + p.scale * (1.15 + 0.45 * k) + Math.sin(p.t * 2.4) * p.scale * 0.03, p.z);

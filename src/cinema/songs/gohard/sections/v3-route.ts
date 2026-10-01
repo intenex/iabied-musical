@@ -54,7 +54,9 @@ const FLOOD = 0.7;
 /** round C: barriers fall this long before the bump and land */
 const BAR_FALL = 0.16;
 /** the pawn stops this far short of a barrier's centre (world units) */
-const BAR_STOP = 0.15;
+const BAR_STOP = 0.17;
+/** barrier size (1 = a 0.34-wide board) */
+const BAR_SCALE = 1.35;
 /** search wave speed (world units of path distance per second) */
 const WAVE_RATE = 9;
 /** reinforcement: final width of the winning path, and how long it takes to thicken */
@@ -109,13 +111,8 @@ export function buildRounds(font: BlockFont): Rounds {
 
   // earlier practice rounds: faint gold traces between other destinations
   const history: Ribbon[] = [];
-  const pairs: [number, number][][] = [
-    [[0, 0], [4, 5]],
-    [[7, 2], [2, 0]],
-    [[3, 5], [6, 3]],
-    [[0, 2], [5, 5]],
-    [[6, 0], [1, 1]],
-  ];
+  // (earlier rounds' traces read as street borders in review, so none are drawn)
+  const pairs: [number, number][][] = [];
   for (const [[a0, a1], [b0, b1]] of pairs) {
     const p = G.astar(G.id(a0, a1), G.id(b0, b1), new Set(), false).path;
     if (p.length < 2) continue;
@@ -158,8 +155,10 @@ export function buildRounds(font: BlockFont): Rounds {
   const wave1 = new SearchDots(xz, ord(st.wave1), PAL.blue);
   const wave2 = new SearchDots(xz, ord(st.wave2), '#BFD6FF');
 
-  const bar1 = new Barrier(0.3, 1);
-  const bar2 = new Barrier(0.3, 2);
+  const bar1 = new Barrier(0.34, 1);
+  const bar2 = new Barrier(0.34, 2);
+  bar1.group.scale.setScalar(BAR_SCALE);
+  bar2.group.scale.setScalar(BAR_SCALE);
   for (const [b, at] of [
     [bar1, bar1At],
     [bar2, bar2At],

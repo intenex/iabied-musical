@@ -31,7 +31,7 @@ const MOVE_DUR = 0.36;
 const SCALE = 0.42;
 /** the title stands behind the board */
 const TITLE_Z = -2.35;
-const TITLE_Y = 0.55;
+const TITLE_Y = 0.45;
 
 export interface QueenSet {
   group: THREE.Group;
@@ -72,8 +72,8 @@ export function buildQueen(font: BlockFont, parent: THREE.Group, renderer: THREE
     g.add(back.mesh);
     return g;
   };
-  const title1 = mk(V3.queen.title[0], 0.36, PAL.cream, 801);
-  const title2 = mk(V3.queen.title[1], 0.2, PAL.red, 803);
+  const title1 = mk(V3.queen.title[0], 0.28, PAL.cream, 801);
+  const title2 = mk(V3.queen.title[1], 0.17, PAL.red, 803);
   group.add(title1, title2);
   const lights = new ChessLights(renderer, { sweeps: 0 });
   group.add(lights.group);
@@ -111,7 +111,7 @@ export function poseQueen(S: QueenSet, T: V3Times, t: number, sub: { k: number; 
   for (const s of ['c3', 'c5', 'd3', 'd5', 'e4', 'e5', 'c4', 'd4']) b.mark(s, GH.redHot, s === 'd4' ? 2.2 * rej : 0.7 * rej);
   b.set({ dim: 0.05 * seg(t, w.settle, w.settle + 0.2) });
   // titles stand up behind the board
-  const tk = portrait ? 0.62 : 1;
+  const tk = portrait ? 0.5 : 1;
   standUp(S.title1, t, w.game, 0, TITLE_Y + 0.45 * tk, TITLE_Z, tk);
   standUp(S.title2, t, w.player, 0, TITLE_Y + 0.05 * tk, TITLE_Z + 0.02, tk);
   // the noir key through blinds, a cool rim
@@ -128,7 +128,7 @@ export function poseQueen(S: QueenSet, T: V3Times, t: number, sub: { k: number; 
 /** camera: a low three-quarter view that drifts in; a gavel kick on "Settle" */
 export function cameraQueen(T: V3Times, t: number, portrait: boolean) {
   const u = smooth(seg(t, T.L[7] - 0.08, T.w.settleEnd + 0.2));
-  const pos = portrait ? new THREE.Vector3(1.2 - 0.3 * u, 2.4 - 0.2 * u, 3.9 - 0.4 * u) : new THREE.Vector3(1.55 - 0.4 * u, 1.55 - 0.15 * u, 2.6 - 0.35 * u);
-  const look = new THREE.Vector3(portrait ? -0.05 : -0.15, portrait ? 0.35 : 0.22, -0.55);
+  const pos = portrait ? new THREE.Vector3(1.0 - 0.25 * u, 2.6 - 0.2 * u, 4.4 - 0.4 * u) : new THREE.Vector3(1.3 - 0.35 * u, 1.85 - 0.15 * u, 3.5 - 0.35 * u);
+  const look = new THREE.Vector3(portrait ? -0.05 : -0.1, portrait ? 0.55 : 0.32, -0.75);
   return { pos, look, fov: portrait ? 50 : 38, kick: hit(t, T.w.settle, 0.12) };
 }

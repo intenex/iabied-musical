@@ -8,7 +8,7 @@ import { DictCard, dictionaryReady, flipMotion, stampMotion } from '../../../her
 import { timesFor, type CT } from './ch-times.ts';
 import { SlamType, type SlamLayout, type SlamTimes } from './ch-slam.ts';
 import { Laser, Placard, Plates, Stage, TABLE_Y, Vault } from './ch-stage.ts';
-import { BREACH_X, Swarm } from './ch-swarm.ts';
+import { ARRIVE_FALL, BREACH_X, Swarm } from './ch-swarm.ts';
 import { CHORUS, SHARED } from '../copy.ts';
 
 /**
@@ -71,6 +71,9 @@ const RUSH_AFTER_TEST = 0.25;
 /** ch2 / ch3: the agents rain onto the board from the open web (verse 1 left them out there), starting this long after the chorus opens, spread over ARRIVE_SPREAD s */
 const ARRIVE_AFTER_START = 0.0;
 const ARRIVE_SPREAD = 1.0;
+/** while the agents fall (ch2, ch3): more sub-frames and a shorter shutter, so each comet is one smooth streak */
+const ARRIVE_SAMPLES = 24;
+const ARRIVE_SHUTTER = 0.3;
 /** ch3: the agents burst the far wall this long after "test" (they're gone before the promotion) */
 const CH3_BREACH_AFTER_TEST = 0.55;
 /** ch3: the stamp lands this long after "want" in "Call it what you want, it's the same" */
@@ -219,6 +222,8 @@ function slamLayout(W: World, P: boolean, v: number): SlamLayout {
   const total = wT + SLAM_GAP + wB;
   return { top: { pos: V3(-total / 2 + wT / 2, y, 6.9 + z), cap: SLAM_CAP.top }, big: { pos: V3(total / 2 - wB / 2, y, 6.5 + z), cap: SLAM_CAP.big } };
 }
+/** true while the agents are still falling onto the board (ch2, ch3) */
+const inArrival = (T: CT, t: number) => T.v > 0 && t < T.start + ARRIVE_AFTER_START + ARRIVE_SPREAD + ARRIVE_FALL + 0.05;
 /** when the agents break the far wall: on "hard" in ch2; in ch3 early (after "test"), so the lone pawn finishes its march through an empty board */
 const breachAt = (T: CT) => (T.v === 2 ? T.test + CH3_BREACH_AFTER_TEST : T.hard6);
 const hashId = (id: string, k: number) => {
@@ -463,6 +468,7 @@ const section: CinemaSection = {
     const S = states.get(ctx.id);
     if (!S) return 12;
     const sp = spanAt(S, t);
+    if (inArrival(S.T, t)) return ARRIVE_SAMPLES;
     return sp.shot === 'slam' || sp.shot === 'moves' ? 16 : 14;
   },
   shutter: (ctx, t) => {
@@ -470,6 +476,7 @@ const section: CinemaSection = {
     if (!S) return 0.5;
     const sp = spanAt(S, t);
     // slams and flips read crisper on a shorter shutter
+    if (inArrival(S.T, t)) return ARRIVE_SHUTTER;
     if (sp.shot === 'slam') return 0.3;
     if (sp.shot === 'card') return 0.35;
     if (sp.shot === 'moves') return 0.32;

@@ -35,15 +35,17 @@ const CELL = { run0: 0, run1: 1, run2: 2, throw: 3, ante0: 4, ante1: 5, anteDown
 const CHASE = { anteFrom: 0.42, anteTo: 0.7, hunterFrom: 0.08, hunterTo: 0.6, stride: 7.5 };
 /** children appear this far apart after "ate" */
 const KID_GAP = 0.17;
+/** painted figure size (fraction of the wall width) */
+const FIG = 0.175;
 /** heights on the wall (uv) of the chase and the idler, and where the idler lies */
-const CHASE_V = 0.55;
+const CHASE_V = (0.55 * 4.6) / 7;
 export const LAZY_U = 0.4;
-export const LAZY_V = 0.33;
+export const LAZY_V = (0.33 * 4.6) / 7;
 /** the lazy hunter flakes away over this long, from "Gone" */
 const FLAKE_T = 0.5;
 /** the wall size (world) */
 const WALL_W = 9;
-const WALL_H = 4.6;
+const WALL_H = 7;
 
 // ---------------------------------------------------------------- the painting
 function atlas(): THREE.CanvasTexture {
@@ -152,6 +154,8 @@ function atlas(): THREE.CanvasTexture {
 }
 
 const NFIG = 8;
+/** the two torches: close to the wall so the light rakes across the rock */
+const TORCH = [new THREE.Vector3(-2.6, 1.0, -0.35), new THREE.Vector3(2.9, 0.7, -0.2)];
 
 export interface CaveSet {
   group: THREE.Group;
@@ -186,10 +190,20 @@ function wallMaterial(tex: THREE.Texture) {
     },
     vertexShader: /* glsl */ `
       ${NOISE}
-      varying vec3 vW; varying vec2 vUv; varying float vH;
+      varying vec3 vW; varying vec2 vUv; varying float vH; varying vec3 vN;
+      // the rock's relief (domain rotated so the value noise shows no grid)
+      float relief(vec2 q){
+        q = mat2(0.82, -0.57, 0.57, 0.82) * q;
+        return fbm3(vec3(q * 0.55, 1.7)) * 0.42 + fbm3(vec3(q * 2.1, 4.2)) * 0.09;
+      }
       void main(){
         vec3 p = position;
-        float h = fbm3(vec3(p.xy * 0.55, 1.7)) * 0.32 + fbm3(vec3(p.xy * 2.1, 4.2)) * 0.06;
+        float h = relief(p.xy);
+        // a smooth normal from the relief itself (screen-derivative normals facet under raking light)
+        float e = 0.03;
+        float hx = relief(p.xy + vec2(e, 0.0)) - relief(p.xy - vec2(e, 0.0));
+        float hy = relief(p.xy + vec2(0.0, e)) - relief(p.xy - vec2(0.0, e));
+        vN = normalize(mat3(modelMatrix) * normalize(vec3(-hx / (2.0 * e), -hy / (2.0 * e), 1.0)));
         p.z += h; vH = h; vUv = uv;
         vec4 w = modelMatrix * vec4(p, 1.0); vW = w.xyz;
         gl_Position = projectionMatrix * viewMatrix * w;
@@ -198,10 +212,9 @@ function wallMaterial(tex: THREE.Texture) {
       ${NOISE}
       uniform sampler2D uAtlas; uniform vec4 uFig[${NFIG}]; uniform float uCell[${NFIG}]; uniform vec3 uCol[${NFIG}]; uniform float uFlake[${NFIG}];
       uniform vec3 uTorch[2]; uniform float uTorchI[2]; uniform vec3 uTorchCol; uniform vec2 uSize; uniform float uAmb, uCool;
-      varying vec3 vW; varying vec2 vUv; varying float vH;
+      varying vec3 vW; varying vec2 vUv; varying float vH; varying vec3 vN;
       void main(){
-        vec3 n = normalize(cross(dFdx(vW), dFdy(vW)));
-        if (dot(n, cameraPosition - vW) < 0.0) n = -n;
+        vec3 n = normalize(vN);
         // sandstone: warm mottling, darker seams
         float m = fbm3(vec3(vUv * vec2(uSize.x, uSize.y) * 1.3, 2.0));
         float fine = fbm3(vec3(vUv * vec2(uSize.x, uSize.y) * 9.0, 6.0));
@@ -234,7 +247,7 @@ function wallMaterial(tex: THREE.Texture) {
           vec3 d = uTorch[j] - vW;
           float r = length(d);
           float dif = max(dot(n, d / r), 0.0);
-          L += uTorchCol * dif * uTorchI[j] * 2.6 / (1.0 + r * r * 0.6);
+          L += uTorchCol * dif * uTorchI[j] * 3.2 / (1.0 + r * r * 0.32);
         }
         L += vec3(0.25, 0.45, 1.0) * uCool * max(dot(n, normalize(vec3(0.6, 0.3, 1.0))), 0.0);
         gl_FragColor = vec4(col * L, 1.0);
@@ -281,8 +294,8 @@ export class Puppet {
     this.spear = new THREE.Group();
     this.spear.add(piece([V(-0.55, -0.01), V(0.5, -0.01), V(0.5, 0.01), V(-0.55, 0.01)], '#3A2414', 750));
     this.spear.add(piece([V(0.5, -0.03), V(0.62, 0), V(0.5, 0.03)], '#2A1A10', 751));
-    this.spear.position.set(0.16, 0.36, 0.05);
-    this.spear.rotation.z = 0.35;
+    this.spear.position.set(0.16, 0.24, 0.05);
+    this.spear.rotation.z = 0.12;
     this.torso.add(this.spear);
     this.root.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true;
@@ -303,7 +316,7 @@ export class Puppet {
     armN.low.rotation.z = 0.9;
     armF.up.rotation.z = 0.6 * s - 0.2;
     armF.low.rotation.z = 0.9;
-    this.spear.rotation.z = 0.32 + 0.06 * s;
+    this.spear.rotation.z = 0.1 + 0.05 * s;
   }
 }
 
@@ -312,8 +325,9 @@ export function buildCave(font: BlockFont, parent: THREE.Group): CaveSet {
   parent.add(group);
   const tex = atlas();
   const wallMat = wallMaterial(tex);
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(WALL_W, WALL_H, 260, 140), wallMat);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(WALL_W, WALL_H, 260, 200), wallMat);
   wall.position.set(0, WALL_H / 2 - 0.2, -1.2);
+  // (uv v = 0 at y = -0.2; heights on the wall are uv fractions of WALL_H)
   group.add(wall);
   // G: the paper road in front of the wall, the puppet, the goal light, the tags
   const stage = new THREE.Group();
@@ -347,7 +361,7 @@ export function buildCave(font: BlockFont, parent: THREE.Group): CaveSet {
   const warm = new THREE.PointLight(0xff8a3a, 3, 6, 1.4);
   const cool = new THREE.PointLight(0x4f86ff, 3, 6, 1.4);
   stage.add(warm, cool);
-  return { group, wall, wallMat, torch: [new THREE.Vector3(-2.2, 0.9, 0.9), new THREE.Vector3(2.4, 0.6, 1.2)], stage, puppet, road, roadMat, tags, goal, warm, cool };
+  return { group, wall, wallMat, torch: TORCH, stage, puppet, road, roadMat, tags, goal, warm, cool };
 }
 
 // ---------------------------------------------------------------- posing
@@ -374,12 +388,12 @@ export function poseCaveF(S: CaveSet, T: V3Times, t: number) {
   const phase = (t - t0) * CHASE.stride;
   // antelope (0): runs, falls on "ate"
   const ax = CHASE.anteFrom + (CHASE.anteTo - CHASE.anteFrom) * run;
-  figs[0].set(ax, CHASE_V + 0.012 * Math.abs(Math.sin(phase)), 0.15, 1);
+  figs[0].set(ax, CHASE_V + 0.008 * Math.abs(Math.sin(phase)), FIG, 1);
   cells[0] = t < ate ? (Math.sin(phase) > 0 ? CELL.ante0 : CELL.ante1) : CELL.anteDown;
   cols[0].setRGB(0.6, 0.2, 0.07);
   // hunter (1): chases, throws just before "ate"
   const hx = CHASE.hunterFrom + (CHASE.hunterTo - CHASE.hunterFrom) * run;
-  figs[1].set(hx, CHASE_V - 0.02 + 0.01 * Math.abs(Math.cos(phase)), 0.15, 1);
+  figs[1].set(hx, CHASE_V - 0.013 + 0.006 * Math.abs(Math.cos(phase)), FIG, 1);
   const k = Math.floor(((phase / Math.PI) % 3 + 3) % 3);
   cells[1] = t > ate - 0.25 ? CELL.throw : [CELL.run0, CELL.run1, CELL.run2][k];
   cols[1].setRGB(0.22, 0.09, 0.05);
@@ -388,12 +402,12 @@ export function poseCaveF(S: CaveSet, T: V3Times, t: number) {
     const ti = ate + 0.12 + i * KID_GAP;
     const a = clamp01((t - ti) / 0.12);
     const ph2 = phase * 0.8 + i;
-    figs[2 + i].set(hx - 0.07 - i * 0.055, CHASE_V - 0.04 - (i % 2) * 0.03, 0.075, a);
+    figs[2 + i].set(hx - 0.08 - i * 0.06, CHASE_V - 0.028 - (i % 2) * 0.02, FIG * 0.5, a);
     cells[2 + i] = [CELL.run0, CELL.run1, CELL.run2][Math.floor(((ph2 / Math.PI) % 3 + 3) % 3)];
     cols[2 + i].setRGB(0.5, 0.15, 0.06);
   }
   // the one who quit (6): lazes on a rock, flakes away on "Gone"
-  figs[6].set(LAZY_U, LAZY_V, 0.16, 1);
+  figs[6].set(LAZY_U, LAZY_V, FIG * 1.05, 1);
   cells[6] = CELL.lazy;
   cols[6].setRGB(0.42, 0.14, 0.06);
   flakes[6] = 1.3 * smooth(seg(t, w.gone, w.gone + FLAKE_T));
@@ -403,8 +417,8 @@ export function poseCaveF(S: CaveSet, T: V3Times, t: number) {
 export function cameraCaveF(T: V3Times, t: number, portrait: boolean) {
   const u = smooth(seg(t, T.L[5] - 0.08, T.L[6]));
   const x = -0.9 + 1.1 * u;
-  const pos = portrait ? new THREE.Vector3(x * 0.4, 1.75, 5.2) : new THREE.Vector3(x, 1.8, 3.5);
-  const look = portrait ? new THREE.Vector3(x * 0.4 + 0.1, 1.75, -1.2) : new THREE.Vector3(x + 0.3, 1.72, -1.2);
+  const pos = portrait ? new THREE.Vector3(0.15 + x * 0.3, 1.7, 5.6) : new THREE.Vector3(x, 1.75, 3.5);
+  const look = portrait ? new THREE.Vector3(0.25 + x * 0.3, 1.7, -1.2) : new THREE.Vector3(x + 0.3, 1.66, -1.2);
   return { pos, look, fov: portrait ? 58 : 42 };
 }
 
@@ -418,7 +432,7 @@ export function poseCaveG(S: CaveSet, T: V3Times, t: number, portrait: boolean) 
   const figs = u.uFig.value as THREE.Vector4[];
   figs.forEach((f) => f.set(0, 0, 0, 0));
   // the painting is left on the wall behind (the spot he stepped out of is empty)
-  figs[0].set(0.7, 0.62, 0.15, 0.85);
+  figs[0].set(0.7, CHASE_V + 0.02, FIG, 0.85);
   (u.uCell.value as number[])[0] = CELL.anteDown;
   const t0 = T.L[6] - 0.08;
   const ph = (t - t0) * 9.5;
@@ -440,15 +454,15 @@ export function poseCaveG(S: CaveSet, T: V3Times, t: number, portrait: boolean) 
     g.position.set(x, y + (1 - a) * 0.3, z);
     g.scale.setScalar(Math.max(0.001, ov * k));
   };
-  pop(S.tags.bio, w.meat, hx, portrait ? 1.42 : 1.55, 0.4, portrait ? 0.8 : 1);
+  pop(S.tags.bio, w.meat, hx, portrait ? 1.42 : 1.5, 0.4, portrait ? 0.8 : 1);
   pop(S.tags.elec, w.metal, -hx * 0.95, portrait ? 0.95 : 0.98, 0.4, portrait ? 0.8 : 1);
-  pop(S.tags.same, w.doesnt2, 0, portrait ? 2.25 : 2.12, 0.2, portrait ? 0.8 : 1.05);
+  pop(S.tags.same, w.doesnt2, 0, portrait ? 2.25 : 1.92, 0.2, portrait ? 0.8 : 1.0);
   return { pawnX: -hx * 0.95, pawnZ: 0.35, ph };
 }
 
 export function cameraCaveG(T: V3Times, t: number, portrait: boolean) {
   const u = smooth(seg(t, T.L[6] - 0.08, T.L[7]));
-  const pos = portrait ? new THREE.Vector3(0, 1.15, 6.0 - 0.3 * u) : new THREE.Vector3(0.05, 1.05, 4.9 - 0.3 * u);
-  const look = new THREE.Vector3(0, portrait ? 1.1 : 0.98, 0.3);
+  const pos = portrait ? new THREE.Vector3(0, 1.15, 6.0 - 0.3 * u) : new THREE.Vector3(0.05, 0.85, 4.9 - 0.3 * u);
+  const look = new THREE.Vector3(0, portrait ? 1.1 : 0.74, 0.3);
   return { pos, look, fov: portrait ? 52 : 38, hk: hit(t, T.w.doesnt2, 0.2) };
 }

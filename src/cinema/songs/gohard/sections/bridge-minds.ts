@@ -41,10 +41,14 @@ const SAFE = 'e3';
 const MOVE_LAG = 0.0;
 const MOVE_DUR = 0.34;
 /** the fused line: where the three meet (above the middle table) and how long it takes */
-const FUSE_AT = new THREE.Vector3(0, 2.25, -0.35);
+const FUSE_AT = new THREE.Vector3(0, 1.98, -0.35);
 const FUSE_T = 0.55;
 /** spotlight power, and the flicker as each one snaps on */
-const SPOT_POWER = 26;
+const SPOT_POWER = 30;
+/** the colour disc behind each mind: radius, centre height, depth, colours (machine, champion, kid) */
+const BACKDROP = { r: 1.05, y: 1.3, z: -1.25, colors: [PAL.mustard, PAL.cream, PAL.teal] };
+/** the haze in each beam */
+const BEAM_AMT = 0.025;
 
 export interface Mind {
   root: THREE.Group;
@@ -56,6 +60,9 @@ export interface Mind {
   leds?: THREE.InstancedMesh;
   ledMat?: THREE.MeshStandardMaterial;
   screen?: THREE.MeshStandardMaterial;
+  backdrop: THREE.Mesh;
+  /** the machine's terminal on its stand (hidden once the boards flip) */
+  term?: THREE.Group;
 }
 
 export interface MindsSet {
@@ -136,13 +143,13 @@ function table(kind: 'plain' | 'gingham' | 'desk', seed: number) {
 
 function plate(font: BlockFont, lines: readonly string[], seed: number, fontSub: BlockFont) {
   const g = new THREE.Group();
-  const big = paperType(font, lines[0], PAL.ink, { size: 0.085, depth: 0.004, seed, tracking: 0.08 });
-  const sub = paperType(fontSub, lines[1], '#5A4A3A', { size: 0.045, depth: 0.003, seed: seed + 1, tracking: 0.02 });
+  const big = paperType(font, lines[0], PAL.ink, { size: 0.095, depth: 0.004, seed, tracking: 0.08 });
+  const sub = paperType(fontSub, lines[1], '#3A2E22', { size: 0.058, depth: 0.003, seed: seed + 1, tracking: 0.0 });
   const w = Math.max(big.width, sub.width) + 0.14;
-  const card = cutSheet(rectPts(w, 0.2, 0, 0), 0.008, PAL.cream, { seed: seed + 2, ragAmp: 0.003 });
+  const card = cutSheet(rectPts(w, 0.25, 0, -0.015), 0.008, PAL.cream, { seed: seed + 2, ragAmp: 0.003 });
   card.position.z = -0.006;
-  big.mesh.position.set(0, 0.0, 0.002);
-  sub.mesh.position.set(0, -0.07, 0.002);
+  big.mesh.position.set(0, 0.012, 0.002);
+  sub.mesh.position.set(0, -0.085, 0.002);
   g.add(card, big.mesh, sub.mesh);
   return g;
 }
@@ -182,13 +189,23 @@ function cabinet(seed: number) {
   leds.instanceColor = new THREE.InstancedBufferAttribute(col, 3);
   g.add(leds);
   // the terminal: a beige CRT with a green screen
-  const crt = mk(0.42, 0.34, 0.36, '#CFC4A8', 0.0, TABLE_H + 0.28, -0.32);
-  crt.rotation.y = 0.0;
+  // (on its own stand at the table's right, so the board in front stays clear)
+  const term = new THREE.Group();
+  const crt = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.34, 0.36), new THREE.MeshStandardMaterial({ color: '#CFC4A8', roughness: 0.75 }));
+  crt.castShadow = crt.receiveShadow = true;
+  term.add(crt);
   const screen = new THREE.MeshStandardMaterial({ color: '#031006', emissive: '#2BFF6A', emissiveIntensity: 0.35, roughness: 0.3 });
   const sm = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.22), screen);
-  sm.position.set(0, TABLE_H + 0.29, -0.139);
-  g.add(sm);
-  return { g, leds, ledMat, screen };
+  sm.position.set(0, 0.01, 0.181);
+  term.add(sm);
+  const stand = new THREE.Mesh(new THREE.BoxGeometry(0.3, TABLE_H + 0.1, 0.3), new THREE.MeshStandardMaterial({ color: '#1A1A1A', roughness: 0.8 }));
+  stand.position.y = -(TABLE_H + 0.1) / 2 - 0.17;
+  stand.castShadow = stand.receiveShadow = true;
+  term.add(stand);
+  term.position.set(0.98, TABLE_H + 0.27, -0.3);
+  term.rotation.y = -0.5;
+  g.add(term);
+  return { g, leds, ledMat, screen, term };
 }
 
 function champion(seed: number) {
@@ -263,7 +280,7 @@ export function buildMinds(font: BlockFont, parent: THREE.Group, T: BridgeTimes,
     game.group.scale.setScalar(BOARD_S);
     game.group.position.set(0, TABLE_H + 0.05 + 0.008, 0.02);
     root.add(game.group);
-    const spot = new THREE.SpotLight(0xfff0dc, 0, 0, 0.36, 0.5, 1.3);
+    const spot = new THREE.SpotLight(0xfff0dc, 0, 0, 0.4, 0.45, 1.3);
     spot.castShadow = true;
     spot.shadow.mapSize.set(1024, 1024);
     spot.shadow.radius = 5;
@@ -271,18 +288,23 @@ export function buildMinds(font: BlockFont, parent: THREE.Group, T: BridgeTimes,
     spot.shadow.normalBias = 0.01;
     spot.shadow.camera.near = 1;
     spot.shadow.camera.far = 12;
-    spot.position.set(0.25, 4.4, 1.2);
-    spot.target.position.set(0, 0.9, -0.2);
+    spot.position.set(0.3, 4.2, 1.9);
+    spot.target.position.set(0, 1.0, -0.5);
     root.add(spot, spot.target);
     const beam = new SpotBeam();
     root.add(beam.mesh);
-    const m: Mind = { root, game, spot, beam, plate: new THREE.Group() };
+    // a disc of coloured paper behind each mind (Saul Bass: a silhouette reads against a colour field)
+    const bd = cutSheet(discPts(BACKDROP.r, 64, 0, BACKDROP.y), 0.02, BACKDROP.colors[i], { seed: 940 + i, ragAmp: 0.01 });
+    bd.position.z = BACKDROP.z;
+    root.add(bd);
+    const m: Mind = { root, game, spot, beam, plate: new THREE.Group(), backdrop: bd };
     if (i === 0) {
       const c = cabinet(1000);
       root.add(c.g);
       m.leds = c.leds;
       m.ledMat = c.ledMat;
       m.screen = c.screen;
+      m.term = c.term;
     } else if (i === 1) {
       root.add(champion(1100));
     } else {
@@ -328,16 +350,22 @@ export function buildMinds(font: BlockFont, parent: THREE.Group, T: BridgeTimes,
   // the title
   const mk = (str: string, size: number, color: string, seed: number) => {
     const g = new THREE.Group();
-    const tp = paperType(font, str, color, { size, depth: 0.04, seed, tracking: 0.06 });
+    // (no shadows: the title's own spot would print it on the backdrops)
+    const tp = paperType(font, str, color, { size, depth: 0.04, seed, tracking: 0.06, castShadow: false });
     g.add(tp.mesh);
-    const bk = paperType(font, str, PAL.ink, { size, depth: 0.03, seed: seed + 1, tracking: 0.06 });
+    const bk = paperType(font, str, PAL.ink, { size, depth: 0.03, seed: seed + 1, tracking: 0.06, castShadow: false });
     bk.mesh.position.set(size * 0.05, -size * 0.05, -0.05);
     g.add(bk.mesh);
     return g;
   };
-  const title1 = mk(BRIDGE.title[0], 0.3, PAL.cream, 1500);
-  const title2 = mk(BRIDGE.title[1], 0.42, PAL.gold, 1502);
+  const title1 = mk(BRIDGE.title[0], 0.26, PAL.cream, 1500);
+  const title2 = mk(BRIDGE.title[1], 0.38, PAL.gold, 1502);
   group.add(title1, title2);
+  // its own light, so the title reads over the dark stage
+  const tl = new THREE.SpotLight(0xfff2e0, 14, 0, 0.5, 0.6, 1.2);
+  tl.position.set(0.5, FUSE_AT.y + 1.6, 3.2);
+  tl.target.position.set(0, FUSE_AT.y + 0.8, -0.6);
+  group.add(tl, tl.target);
   const threat: ChessArrow[] = minds.map((m) => {
     const a = new ChessArrow(GH.redHot.clone(), { width: 0.14, glow: 1.2 });
     m.game.group.add(a.group);
@@ -362,7 +390,8 @@ export function poseMinds(S: MindsSet, T: BridgeTimes, t: number, portrait: bool
     const u = t - on;
     const flick = u < 0 ? 0 : u < 0.12 ? (Math.sin(u * 160) > 0 ? 1 : 0.25) : 1;
     m.spot.intensity = SPOT_POWER * flick;
-    m.beam.set({ from: m.root.localToWorld(m.spot.position.clone()), to: m.root.localToWorld(new THREE.Vector3(0, 0, 0.1)), radius: 1.0 * (portrait ? 0.85 : 1), amt: 0.05 * flick, time: t });
+    m.beam.set({ from: m.root.localToWorld(m.spot.position.clone()), to: m.root.localToWorld(new THREE.Vector3(0, 0, 0.1)), radius: 1.0 * (portrait ? 0.85 : 1), amt: BEAM_AMT * flick, time: t });
+    m.backdrop.visible = flick > 0;
     m.beam.mesh.visible = flick > 0;
     m.game.pose(t);
     const b = m.game.board!;
@@ -420,8 +449,8 @@ export function poseMinds(S: MindsSet, T: BridgeTimes, t: number, portrait: bool
     g.position.set(0, y + yy, -0.6);
     g.scale.setScalar(k);
   };
-  drop(S.title1, w.minds, FUSE_AT.y + 1.2 * k);
-  drop(S.title2, w.move, FUSE_AT.y + 0.72 * k);
+  drop(S.title1, w.minds, FUSE_AT.y + 1.08 * k);
+  drop(S.title2, w.move, FUSE_AT.y + 0.62 * k);
   void clamp01;
 }
 
@@ -435,8 +464,8 @@ export function cameraMinds(T: BridgeTimes, t: number, portrait: boolean) {
   const wideU = smooth(seg(t, w.three - 0.1, w.minds + 0.2));
   const near = new THREE.Vector3(pan, 1.25, portrait ? 3.0 : 3.3);
   const nearLook = new THREE.Vector3(pan, 1.0, -0.2);
-  const wide = portrait ? new THREE.Vector3(0, 2.3, 7.4) : new THREE.Vector3(0, 1.75, 6.6);
-  const wideLook = new THREE.Vector3(0, portrait ? 1.6 : 1.45, -0.4);
+  const wide = portrait ? new THREE.Vector3(0, 2.3, 7.4) : new THREE.Vector3(0, 1.75, 7.0);
+  const wideLook = new THREE.Vector3(0, portrait ? 1.6 : 1.55, -0.4);
   const pos = near.clone().lerp(wide, wideU);
   const look = nearLook.clone().lerp(wideLook, wideU);
   return { pos, look, fov: portrait ? 50 : 36 };

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { frameMarks, mono, HUD } from '../../../hud.ts';
+import { frameMarks, mono, callout, HUD } from '../../../hud.ts';
 import { seg, shake, hit } from '../../../kit/anim.ts';
 import { bridgeTimes, type BridgeTimes } from './v3-time.ts';
 import { PAL, enableShadows, paperFont, fixEnv, FONT_URL } from './v3-paper.ts';
@@ -100,8 +100,8 @@ function shotBoards(ctx: SectionCtx, t: number) {
     const f = flipAt(T, i);
     m.plate.visible = t < f - 0.16;
     m.beam.mesh.visible = false;
+    if (m.term) m.term.visible = t < f - 0.16;
   });
-  poseBoards(W.boards, T, t, M.minds.map((m) => m.root), M.minds.map((m) => m.game.group), ctx.cin.portrait);
   const P = ctx.cin.portrait;
   const u = easeInOutCubic(seg(t, T.L[2] - CUT_LEAD, T.L[2] - CUT_LEAD + BOARDS_CAM.crane));
   const wide = cameraMinds(T, T.L[2] - CUT_LEAD, P);
@@ -111,6 +111,8 @@ function shotBoards(ctx: SectionCtx, t: number) {
   pos.y -= 0.25 * drift;
   pos.add(shake(t, 0.004 + 0.015 * (hit(t, T.w.scarce, 0.2) + hit(t, T.w.guard2, 0.2) + hit(t, T.w.gap, 0.2)), 23));
   ctx.cin.shot(pos, look, { fov: P ? 52 : 40, aperture: 0.02, focus: pos.distanceTo(new THREE.Vector3(0, TABLE_H, 0)) });
+  // (after the camera: the step labels hang in front of it)
+  poseBoards(W.boards, T, t, M.minds.map((m) => m.root), M.minds.map((m) => m.game.group), P, ctx.cin.camera);
 }
 
 function shotAd(ctx: SectionCtx, t: number) {
@@ -124,6 +126,34 @@ function shotAd(ctx: SectionCtx, t: number) {
   ctx.cin.scene.background = new THREE.Color('#1A120C');
   ctx.cin.grade.vignette = 0.45;
   ctx.cin.grade.saturation = 1.1;
+}
+
+/** shot 4 HUD: what the scarce thing is in each game (on "scarce"), and THE SAME on "same" */
+function hudBoards(ctx: SectionCtx, t: number) {
+  const T = W.T;
+  const P = ctx.cin.portrait;
+  const themes = ['market', 'lab', 'exam'] as const;
+  const a = seg(t, T.w.scarce, T.w.scarce + 0.15) * (1 - seg(t, T.w.gap, T.w.gap + 0.2));
+  W.boards.tokens.forEach((tk, i) => {
+    const p = ctx.cin.project(tk[1].getWorldPosition(new THREE.Vector3()));
+    if (!p.visible) return;
+    callout(ctx.cin.hud, p.x, p.y, 12, p.x + (P ? 30 : 50), p.y + (P ? 50 : 70), BRIDGE.scarce[themes[i]], '', a, '#FFB02A', P ? 1.1 : 1.3);
+  });
+  const b = seg(t, T.w.same2, T.w.same2 + 0.2);
+  if (b > 0.01) {
+    const c = ctx.cin.hud;
+    c.save();
+    c.globalAlpha = b;
+    c.textAlign = 'center';
+    mono(c, P ? 18 : 20, 500);
+    const y = P ? ctx.cin.H * 0.245 : ctx.cin.H * 0.3;
+    const w = c.measureText(BRIDGE.same).width + 36;
+    c.fillStyle = 'rgba(8,6,4,0.82)';
+    c.fillRect(ctx.cin.W / 2 - w / 2, y - 24, w, 36);
+    c.fillStyle = '#FFD08A';
+    c.fillText(BRIDGE.same, ctx.cin.W / 2, y);
+    c.restore();
+  }
 }
 
 const section: CinemaSection = {
@@ -151,7 +181,12 @@ const section: CinemaSection = {
     W.boards.steps.forEach((g) => (g.visible = false));
     W.boards.ghostLines.forEach((g) => g.set({ alpha: 0 }));
     W.boards.plates.forEach((g) => (g.visible = false));
-    W.minds.minds.forEach((m) => (m.game.group.visible = true, m.game.group.rotation.x = 0, m.game.group.position.y = TABLE_H + 0.058));
+    W.minds.minds.forEach((m) => {
+      m.game.group.visible = true;
+      m.game.group.rotation.x = 0;
+      m.game.group.position.y = TABLE_H + 0.058;
+      if (m.term) m.term.visible = true;
+    });
     if (s <= 2) shotMinds(ctx, t);
     else if (s <= 4) shotBoards(ctx, t);
     else shotAd(ctx, t);
@@ -160,7 +195,28 @@ const section: CinemaSection = {
   hud(ctx, t) {
     frameMarks(ctx.cin.hud, ctx.cin.W, ctx.cin.H, 0.5);
     slate(ctx);
-    void t;
+    const s = shotAt(W.T, t);
+    if (s === 4) hudBoards(ctx, t);
+    if (s >= 5) {
+      // the receipt: why companies want it (the book's aside)
+      const c = ctx.cin.hud;
+      const a = seg(t, W.T.w.companies, W.T.w.companies + 0.3);
+      c.save();
+      c.globalAlpha = a;
+      c.textAlign = 'right';
+      mono(c, 17, 500);
+      c.fillStyle = '#E3A35A';
+      // landscape: top right, in the dark beside the page; portrait: centred under the page
+      const P = ctx.cin.portrait;
+      const x = P ? ctx.cin.W / 2 : ctx.cin.W - 64;
+      const y = P ? ctx.cin.H * 0.705 : 70;
+      if (P) c.textAlign = 'center';
+      c.fillText(BRIDGE.ad.receipt[0], x, y);
+      mono(c, 14, 400);
+      c.fillStyle = HUD.dim;
+      c.fillText(BRIDGE.ad.receipt[1], x, y + 24);
+      c.restore();
+    }
   },
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;

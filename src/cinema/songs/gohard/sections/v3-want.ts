@@ -18,7 +18,10 @@ import type { Rounds } from './v3-route.ts';
 
 // ---------------------------------------------------------------- tuning
 /** where the title stands (world, city 2 frame) */
-const TITLE_POS = new THREE.Vector3(-0.3, 1.95, -3.3);
+/** offset of the title from the theater's corner node (city 2), and of the wide camera from the pawn's start */
+const TITLE_OFF = new THREE.Vector3(0.9, 1.4, -1.7);
+const WIDE_OFF = new THREE.Vector3(-1.7, 2.25, 2.5);
+const WIDE_OFF_P = new THREE.Vector3(-1.2, 3.4, 3.6);
 /** cap heights of the two lines */
 const SIZE_1 = 0.42;
 const SIZE_2 = 0.78;
@@ -26,6 +29,8 @@ const SIZE_2 = 0.78;
 const DROP_H = 1.6;
 const DROP_T = 0.22;
 const LAG = 0.0;
+/** the title's own spotlight */
+const TITLE_LIGHT = 22;
 
 export interface WantSet {
   group: THREE.Group;
@@ -35,7 +40,7 @@ export interface WantSet {
   spot: THREE.SpotLight;
 }
 
-export function buildWant(font: BlockFont, parent: THREE.Group): WantSet {
+export function buildWant(font: BlockFont, parent: THREE.Group, R: Rounds): WantSet {
   const group = new THREE.Group();
   parent.add(group);
   const mk = (str: string, size: number, color: string, seed: number) => {
@@ -69,8 +74,10 @@ export function buildWant(font: BlockFont, parent: THREE.Group): WantSet {
   ];
   arrow.add(cutSheet(pts, 0.04, PAL.mustard, { seed: 605, ragAmp: 0.004 }));
   group.add(line1, line2, arrow);
-  group.position.copy(TITLE_POS);
-  const spot = new THREE.SpotLight(0xfff0d8, 9, 0, 0.42, 0.55, 1.2);
+  const G = R.city2.G;
+  const T2 = G.nodes[R.T2];
+  group.position.set(T2.x + TITLE_OFF.x, TITLE_OFF.y, T2.z + TITLE_OFF.z);
+  const spot = new THREE.SpotLight(0xfff0d8, TITLE_LIGHT, 0, 0.5, 0.55, 1.2);
   spot.castShadow = true;
   spot.shadow.mapSize.set(1024, 1024);
   spot.shadow.radius = 4;
@@ -90,10 +97,12 @@ function drop(t: number, t0: number) {
   return { y, vis: t > t0 - DROP_T, sq: t < t0 ? 1 : 1 - 0.08 * hit(t, t0, 0.1) };
 }
 
-export function poseWant(S: WantSet, T: V3Times, t: number, portrait: boolean) {
+export function poseWant(S: WantSet, T: V3Times, t: number, portrait: boolean, camWide: THREE.Vector3) {
   const w = T.w;
-  const k = portrait ? 0.62 : 1;
+  const k = portrait ? 0.7 : 1;
   S.group.scale.setScalar(k);
+  // the card faces the wide camera
+  S.group.rotation.y = Math.atan2(camWide.x - S.group.position.x, camWide.z - S.group.position.z);
   const d1 = drop(t, w.succeed + LAG);
   S.line1.visible = d1.vis;
   S.line1.position.set(0, 0.62 + d1.y, 0);
@@ -105,23 +114,33 @@ export function poseWant(S: WantSet, T: V3Times, t: number, portrait: boolean) {
   S.line2.visible = d2.vis;
   S.line2.position.set(0, -0.62 + d2.y, 0);
   S.line2.scale.set(1, d2.sq, 1);
-  S.spot.intensity = 9 * (0.85 + 0.3 * spring(t, w.want) * 0.3);
+  S.spot.intensity = TITLE_LIGHT * (0.9 + 0.25 * hit(t, w.want, 0.3));
   void smooth;
+}
+
+/** the wide camera of shot E: behind the pawn's start, looking down its route to the title */
+export function wideCam(R: Rounds, portrait: boolean) {
+  const G = R.city2.G;
+  const S = G.nodes[R.S2];
+  const T2 = G.nodes[R.T2];
+  const pos = new THREE.Vector3(S.x, 0, S.z).add(portrait ? WIDE_OFF_P : WIDE_OFF);
+  const look = new THREE.Vector3(T2.x * 0.75 + S.x * 0.25, portrait ? 1.0 : 1.05, T2.z * 0.8 + S.z * 0.2 - 0.6);
+  return { pos, look };
 }
 
 /** camera: from behind the pawn (its map lit) up to the whole route and the title */
 export function cameraWant(R: Rounds, T: V3Times, t: number, portrait: boolean) {
   const G = R.city2.G;
   const S = G.nodes[R.S2];
+  const T2 = G.nodes[R.T2];
   const u = smooth(seg(t, T.L[4] - 0.08, T.w.succeed + 0.2));
-  const close = { pos: new THREE.Vector3(S.x - 0.9, 0.62, S.z + 1.25), look: new THREE.Vector3(S.x + 0.4, 0.45, S.z - 0.4) };
-  const wide = portrait
-    ? { pos: new THREE.Vector3(-0.6, 6.4, 6.6), look: new THREE.Vector3(-0.2, 0.9, -1.2) }
-    : { pos: new THREE.Vector3(-1.1, 3.9, 5.4), look: new THREE.Vector3(-0.1, 0.75, -1.1) };
+  const close = { pos: new THREE.Vector3(S.x - 0.5, 0.75, S.z + 1.25), look: new THREE.Vector3(S.x + 0.05, 0.4, S.z - 0.1) };
+  const wide = wideCam(R, portrait);
+  void T2;
   const pos = close.pos.clone().lerp(wide.pos, u);
   const look = close.look.clone().lerp(wide.look, u);
   // a slow push after it settles
   const p = seg(t, T.w.succeed + 0.2, T.L[5]);
   pos.lerp(look, 0.06 * p);
-  return { pos, look, fov: portrait ? 50 : 38 };
+  return { pos, look, fov: portrait ? 54 : 40 };
 }

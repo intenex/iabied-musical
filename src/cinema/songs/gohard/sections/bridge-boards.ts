@@ -34,7 +34,13 @@ const FLIP_T = 0.32;
 const FLIP_LAG = 0.0;
 /** the winning line's three stages end on these words: scarce, guard, gap; it reaches the goal on "same" */
 /** the three lines lift this high on "the same" */
-const LIFT_H = 0.75;
+const LIFT_H = 0.3;
+/** props (tokens, guard, goal) are drawn at this scale */
+const PROP_S = 1.8;
+/** the winning line's width */
+const LINE_W = 0.045;
+/** the step labels hang this far in front of the camera, in the top of the frame */
+const STEP_D = 5.0;
 
 type Theme = 'market' | 'lab' | 'exam';
 const THEMES: Theme[] = ['market', 'lab', 'exam'];
@@ -127,7 +133,7 @@ function goalOf(theme: Theme, font: BlockFont, seed: number) {
 function themedBoard(theme: Theme, font: BlockFont, seed: number) {
   const g = new THREE.Group();
   const W = BOARD_W;
-  const base = theme === 'market' ? PAL.cream : theme === 'lab' ? '#E9EEEC' : '#F2EBD6';
+  const base = theme === 'market' ? PAL.mustard : theme === 'lab' ? '#BFE0D6' : '#F2EBD6';
   const top = floorSheet(rectPts(W, W), 0.03, base, { seed, ragAmp: 0.004 });
   g.add(top);
   const flat = (pts: THREE.Vector2[], col: string, s: number, y = 0.002) => {
@@ -145,20 +151,20 @@ function themedBoard(theme: Theme, font: BlockFont, seed: number) {
       flat(rectPts(W / 8 - 0.02, 0.06, u * W, -0.47 * W), cols[k % 4], seed + 10 + k);
       flat(rectPts(W / 8 - 0.02, 0.06, u * W, 0.47 * W), cols[(k + 2) % 4], seed + 20 + k);
     }
-    for (let k = 1; k < 4; k++) flat(rectPts(W * 0.86, 0.006, 0, (-0.5 + k / 4) * W), '#C9BDA0', seed + 30 + k);
-    for (let k = 1; k < 4; k++) flat(rectPts(0.006, W * 0.86, (-0.5 + k / 4) * W, 0), '#C9BDA0', seed + 40 + k);
+    for (let k = 1; k < 4; k++) flat(rectPts(W * 0.86, 0.012, 0, (-0.5 + k / 4) * W), PAL.cream, seed + 30 + k);
+    for (let k = 1; k < 4; k++) flat(rectPts(0.012, W * 0.86, (-0.5 + k / 4) * W, 0), PAL.cream, seed + 40 + k);
   } else if (theme === 'lab') {
     // white tiles and a ruled grid; petri dishes in a corner
-    for (let k = 1; k < 8; k++) flat(rectPts(W * 0.96, 0.004, 0, (-0.5 + k / 8) * W), '#B7C6C2', seed + 10 + k);
-    for (let k = 1; k < 8; k++) flat(rectPts(0.004, W * 0.96, (-0.5 + k / 8) * W, 0), '#B7C6C2', seed + 20 + k);
+    for (let k = 1; k < 8; k++) flat(rectPts(W * 0.96, 0.008, 0, (-0.5 + k / 8) * W), '#F4FAF8', seed + 10 + k);
+    for (let k = 1; k < 8; k++) flat(rectPts(0.008, W * 0.96, (-0.5 + k / 8) * W, 0), '#F4FAF8', seed + 20 + k);
     for (let k = 0; k < 3; k++) {
       const d = flat(discPts(0.07, 24, (0.2 + k * 0.1) * W, -0.38 * -W * -1), '#D9E9E4', seed + 30 + k, 0.004);
       d.position.set(0, 0.004, 0);
     }
   } else {
     // lined exam paper: blue rules, a red margin, a name line
-    for (let k = 1; k < 12; k++) flat(rectPts(W * 0.94, 0.004, 0, (-0.5 + k / 12) * W), '#9DB5CC', seed + 10 + k);
-    flat(rectPts(0.005, W * 0.98, -0.36 * W, 0), '#C9564A', seed + 30);
+    for (let k = 1; k < 12; k++) flat(rectPts(W * 0.94, 0.007, 0, (-0.5 + k / 12) * W), '#7E9CBC', seed + 10 + k);
+    flat(rectPts(0.009, W * 0.98, -0.36 * W, 0), '#C9564A', seed + 30);
   }
   // walls: two blocks with the narrow gap between them
   const wallCol = theme === 'market' ? '#2A2622' : theme === 'lab' ? '#7FA9A3' : '#5A4A3A';
@@ -173,9 +179,11 @@ function themedBoard(theme: Theme, font: BlockFont, seed: number) {
   }
   // guard, goal, start mark
   const gd = guardOf(theme, seed + 50);
+  gd.scale.setScalar(PROP_S);
   gd.position.set(L.guard.x * W, 0, L.guard.y * W);
   g.add(gd);
   const gl = goalOf(theme, font, seed + 60);
+  gl.scale.setScalar(PROP_S);
   gl.position.set(L.goal.x * W, 0, L.goal.y * W);
   g.add(gl);
   const st = flat(discPts(0.04, 20, L.start.x * W, -L.start.y * W), PAL.ink, seed + 70, 0.003);
@@ -183,6 +191,7 @@ function themedBoard(theme: Theme, font: BlockFont, seed: number) {
   void P;
   const tokens = L.tokens.map((p, k) => {
     const tk = tokenOf(theme, seed + 80 + k * 3);
+    tk.scale.setScalar(PROP_S);
     tk.position.set(p.x * W, 0, p.y * W);
     g.add(tk);
     return tk;
@@ -194,7 +203,8 @@ function themedBoard(theme: Theme, font: BlockFont, seed: number) {
 function stepLabel(font: BlockFont, str: string, seed: number) {
   const g = new THREE.Group();
   const tp = paperType(font, str, PAL.ink, { size: 0.16, depth: 0.012, seed, tracking: 0.06 });
-  const card = cutSheet(rectPts(tp.width + 0.2, 0.3, 0, 0.08), 0.012, PAL.gold, { seed: seed + 1, ragAmp: 0.004 });
+  // self-lit (it hangs in front of the camera, outside the stage lights)
+  const card = cutSheet(rectPts(tp.width + 0.2, 0.3, 0, 0.08), 0.012, PAL.gold, { seed: seed + 1, ragAmp: 0.004, emissive: PAL.gold, emissiveIntensity: 0.55 });
   card.position.z = -0.014;
   g.add(card, tp.mesh);
   return g;
@@ -215,25 +225,42 @@ export function buildBoards(font: BlockFont, slots: THREE.Group[], parent: THREE
     slots[i].add(holder);
     boards.push(holder);
     tokens.push(tb.tokens);
-    const rb = new Ribbon(LINE.map((p) => new THREE.Vector2(p.x * BOARD_W, p.y * BOARD_W)), { color: '#FF9A1C', width: 0.028, glow: 1.4, y: 0.006 });
+    const rb = new Ribbon(LINE.map((p) => new THREE.Vector2(p.x * BOARD_W, p.y * BOARD_W)), { color: '#FF9A1C', width: LINE_W, glow: 1.3, y: 0.006 });
     tb.g.add(rb.mesh);
     lines.push(rb);
     // a copy of the line that lifts off on "the same"
-    const gh = new Ribbon(LINE.map((p) => new THREE.Vector2(p.x * BOARD_W, p.y * BOARD_W)), { color: '#FFB347', width: 0.03, glow: 1.6, y: 0 });
-    parent.add(gh.mesh);
+    const gh = new Ribbon(LINE.map((p) => new THREE.Vector2(p.x * BOARD_W, p.y * BOARD_W)), { color: '#FFB347', width: LINE_W, glow: 1.6, y: 0 });
+    tb.g.add(gh.mesh);
     ghostLines.push(gh);
-    // the game's name on the table-front plate
+    // the game's name on a sign standing at the back edge of its board
     const pg = new THREE.Group();
-    const tp = paperType(font, BRIDGE.boards[theme], PAL.paper, { size: 0.09, depth: 0.004, seed: 1700 + i, tracking: 0.08 });
-    const card = cutSheet(rectPts(tp.width + 0.14, 0.2, 0, 0.035), 0.008, PAL.red, { seed: 1710 + i, ragAmp: 0.003 });
-    card.position.z = -0.006;
+    const tp = paperType(font, BRIDGE.boards[theme], PAL.paper, { size: 0.13, depth: 0.006, seed: 1700 + i, tracking: 0.06 });
+    const card = cutSheet(rectPts(tp.width + 0.18, 0.26, 0, 0.05), 0.012, PAL.red, { seed: 1710 + i, ragAmp: 0.004 });
+    card.position.z = -0.008;
     pg.add(card, tp.mesh);
-    pg.position.set(0, tableH - 0.13, 0.62);
-    slots[i].add(pg);
+    pg.position.set(0, 0.17, -BOARD_W / 2 + 0.1);
+    tb.g.add(pg);
     plates.push(pg);
   });
   const steps = BRIDGE.steps.map((s, k) => {
     const g = stepLabel(font, s, 1800 + k * 5);
+    // they hang in front of the camera: drawn over the set, never hidden behind a prop
+    let order = 0;
+    g.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      // the card first, its letters over it
+      m.renderOrder = 20 + k * 4 + order++;
+      const over = (mm: THREE.Material) => {
+        const c = mm.clone();
+        c.depthTest = false;
+        c.depthWrite = false;
+        return c;
+      };
+      // (keep a single material single: an array on a geometry without groups draws nothing)
+      m.material = Array.isArray(m.material) ? m.material.map(over) : over(m.material);
+      m.castShadow = false;
+    });
     parent.add(g);
     return g;
   });
@@ -245,7 +272,7 @@ export function flipAt(T: BridgeTimes, i: number) {
   return [T.w.market, T.w.cancer, T.w.test][i] + FLIP_LAG;
 }
 
-export function poseBoards(S: BoardSet, T: BridgeTimes, t: number, slots: THREE.Group[], chess: THREE.Group[], portrait: boolean) {
+export function poseBoards(S: BoardSet, T: BridgeTimes, t: number, slots: THREE.Group[], chess: THREE.Group[], portrait: boolean, camera: THREE.Camera) {
   const w = T.w;
   // the line's progress: tokens by "scarce", round the guard by "guard", through the gap by "gap", home by "same"
   const keys = [w.grab - 0.05, w.scarce + 0.1, w.guard2 + 0.12, w.gap + 0.12, w.same2];
@@ -264,7 +291,7 @@ export function poseBoards(S: BoardSet, T: BridgeTimes, t: number, slots: THREE.
     ch.rotation.x = u * Math.PI;
     ch.position.y = 0.778 + Math.sin(u * Math.PI) * 0.25;
     const rb = S.lines[i];
-    rb.set({ s0: 0, s1: rb.len * p, alpha: t > keys[0] ? 1 : 0, head: p < 1 ? 1 : 0, width: 0.028 + 0.012 * hit(t, w.same2, 0.4) });
+    rb.set({ s0: 0, s1: rb.len * p, alpha: t > keys[0] ? 1 : 0, head: p < 1 ? 1 : 0, width: LINE_W * (1 + 0.4 * hit(t, w.same2, 0.4)) });
     // tokens: collected (lift, glow) as the line passes them
     S.tokens[i].forEach((tk, k) => {
       const at = keys[0] + (keys[1] - keys[0]) * (0.45 + k * 0.22);
@@ -272,28 +299,32 @@ export function poseBoards(S: BoardSet, T: BridgeTimes, t: number, slots: THREE.
       tk.position.y = 0.0 + 0.04 * Math.sin(Math.PI * c);
       tk.scale.setScalar(1 + 0.4 * hit(t, at, 0.2) * (t > at ? 1 : 0));
     });
-    // the plate: CHESS COMPUTER etc. turn into the game's name with the flip
-    S.plates[i].visible = t > f - FLIP_T * 0.5;
-    // the ghost line: lifts off on "the same" and slides over the middle board
+    // the name sign stands up as the board lands
+    S.plates[i].visible = true;
+    S.plates[i].rotation.x = -(1 - easeInOutCubic(seg(t, f, f + 0.25))) * 1.4;
+    // the same line, lifted straight up off every board at once on "the same", glowing: one shape, three times
     const gh = S.ghostLines[i];
-    const lu = easeInOutCubic(seg(t, w.same2 - 0.05, w.same2End + 0.3));
-    gh.set({ s0: 0, s1: gh.len, alpha: lu > 0.01 ? 0.9 : 0, head: 0 });
-    const from = slots[i].localToWorld(new THREE.Vector3(0, 0.83, 0.02));
-    const to = slots[1].localToWorld(new THREE.Vector3(0, 0.83 + LIFT_H, 0.02));
-    gh.mesh.position.copy(from).lerp(to, lu);
-    gh.mesh.position.y += Math.sin(lu * Math.PI) * 0.2;
-    gh.mesh.scale.setScalar(slots[i].scale.x * (1 + 0.15 * lu));
+    const lu = easeInOutCubic(seg(t, w.same2 - 0.05, w.same2 + 0.3));
+    gh.set({ s0: 0, s1: gh.len, alpha: lu > 0.01 ? 0.95 : 0, head: 0, glow: 1.6 + 1.2 * hit(t, w.same2 + 0.3, 0.5) });
+    gh.mesh.position.y = 0.006 + LIFT_H * lu;
   });
-  // the three steps light in turn above the stage
-  const k = portrait ? 0.55 : 1;
-  const sx = portrait ? [0, 0, 0] : [-2.3, 0, 2.3];
-  const sy = portrait ? [3.15, 2.85, 2.55] : [2.35, 2.35, 2.35];
+  // the three steps light in turn across the top of the frame (they hang in front of the camera)
+  // (at the focus distance, so they are sharp; sizes scale with STEP_D)
+  const d = STEP_D / 3.2;
+  const k = (portrait ? 0.36 : 0.5) * d;
+  const sx = (portrait ? [0, 0, 0] : [-1.4, 0, 1.4]).map((v) => v * d);
+  const sy = (portrait ? [1.3, 1.1, 0.9] : [0.7, 0.7, 0.7]).map((v) => v * d);
   const on = [w.scarce, w.guard2, w.gap];
+  camera.updateMatrixWorld();
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   S.steps.forEach((g, j) => {
     const u = seg(t, on[j] - 0.12, on[j]);
     g.visible = u > 0;
     const ov = t > on[j] ? 1 + 0.1 * Math.exp(-(t - on[j]) * 10) * Math.cos((t - on[j]) * 30) : u;
-    g.position.set(sx[j] * (portrait ? 1 : 1), sy[j] + (1 - u) * 0.3, -0.7);
+    g.position.copy(camera.position).addScaledVector(fwd, STEP_D).addScaledVector(right, sx[j]).addScaledVector(up, sy[j] + (1 - u) * 0.25);
+    g.quaternion.copy(camera.quaternion);
     g.scale.setScalar(Math.max(0.001, ov * k));
   });
   void clamp01;

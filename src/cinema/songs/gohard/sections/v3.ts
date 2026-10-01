@@ -8,13 +8,13 @@ import { v3Times, type V3Times } from './v3-time.ts';
 import { PAL, Spot, enableShadows, paperFont, fixEnv } from './v3-paper.ts';
 import { PawnRig } from './v3-pawn.ts';
 import { buildRounds, poseRoundB, poseRoundC, poseRoundE, hideRounds, bTimes, cTimes, eTimes, type Rounds, type PawnState } from './v3-route.ts';
-import { buildWant, poseWant, cameraWant, type WantSet } from './v3-want.ts';
+import { buildWant, poseWant, cameraWant, wideCam, type WantSet } from './v3-want.ts';
 import { buildQueen, poseQueen, cameraQueen, type QueenSet } from './v3-queen.ts';
 import { buildCave, poseCaveF, poseCaveG, cameraCaveF, cameraCaveG, LAZY_U, LAZY_V, type CaveSet } from './v3-cave.ts';
 import { poseBulbs } from './v3-city.ts';
 import { buildOpen, poseOpen, cameraOpen, type OpenSet } from './v3-open.ts';
 import { buildStack, poseStack, stackTop, stackCount, cameraStack, poseNumber, type StackSet } from './v3-stack.ts';
-import { setText } from '../../../kit/text3d.ts';
+import { setText, whenSynced } from '../../../kit/text3d.ts';
 
 /**
  * VERSE 3 · "Where'd that come from?" (123.53–147.6): the book's mechanism.
@@ -48,10 +48,15 @@ import { setText } from '../../../kit/text3d.ts';
 const CUT_LEAD = 0.08;
 /** base grade */
 const GRADE = { bloom: 0.22, bloomRadius: 0.75, halation: 0.14, vignette: 0.5, grain: 0.07, contrast: 1.1, saturation: 1.05 };
+/** lyric line width (fraction of the frame) and size in landscape: most verse-3 lines fit on one line */
+const LYRIC_W = 0.9;
+const LYRIC_SCALE = 0.9;
 /** sub-frames and shutter per shot */
 const SAMPLES = 8;
 /** the city's key light: position, target, intensity, cone */
 const CITY_KEY = { pos: new THREE.Vector3(-7.5, 6.0, 3.0), target: new THREE.Vector3(0.4, 0, -0.5), power: 24, angle: 0.55 };
+/** shot C camera: centred between the bump and the theater (weight on the bump), offset from there */
+const C_CAM = { weight: 0.5, off: new THREE.Vector3(-0.7, 6.0, 3.0), offP: new THREE.Vector3(-3.6, 6.6, 0.1) };
 /** shot C: the key narrows to a pool that follows the pawn (a caper searchlight) */
 const C_POOL = { offset: new THREE.Vector3(-4.5, 6.5, 2.5), power: 22, angle: 0.3, follow: 0.65 };
 /** shot B camera: from the pawn at the park up to the whole map */
@@ -59,8 +64,8 @@ const B_CAM = {
   /** offsets from the pawn's start */
   from: { pos: new THREE.Vector3(0.75, 0.42, 1.0), look: new THREE.Vector3(0, 0.1, 0), fov: 34 },
   to: { pos: new THREE.Vector3(-0.3, 8.6, 3.9), look: new THREE.Vector3(-0.3, 0, -0.55), fov: 32 },
-  /** portrait: higher, steeper, wider lens */
-  toP: { pos: new THREE.Vector3(-0.3, 8.4, 4.6), look: new THREE.Vector3(-0.4, 0, -0.5), fov: 52 },
+  /** portrait: looking along the map's long axis (park at the bottom, theater at the top) */
+  toP: { pos: new THREE.Vector3(-5.4, 7.6, -0.45), look: new THREE.Vector3(0.1, 0, -0.45), fov: 52 },
   crane: 1.15,
 };
 
@@ -151,6 +156,7 @@ function shotB(ctx: SectionCtx, t: number) {
   R.city.group.visible = true;
   R.city2.group.visible = false;
   hideRounds(R);
+  R.city.theater.rotation.y = ctx.cin.portrait ? -Math.PI / 2 : 0;
   const ps = poseRoundB(R, T, t);
   posePawn(ctx, ps, t, R.pawnScale);
   poseBulbs(R.city, t, 0.6 + 0.6 * hit(t, b.flood, 0.8));
@@ -177,6 +183,7 @@ function shotC(ctx: SectionCtx, t: number) {
   R.city.group.visible = true;
   R.city2.group.visible = false;
   R.trailB.set({ alpha: 0 });
+  R.city.theater.rotation.y = ctx.cin.portrait ? -Math.PI / 2 : 0;
   const ps = poseRoundC(R, T, t);
   posePawn(ctx, ps, t, R.pawnScale);
   poseBulbs(R.city, t, 0.8 + 0.8 * hit(t, c.arrive, 0.8));
@@ -184,12 +191,12 @@ function shotC(ctx: SectionCtx, t: number) {
   const G = R.city.G;
   const B1 = G.nodes[R.st.back1];
   const goal = G.nodes[R.T];
-  const mid = new THREE.Vector3((B1.x * 0.62 + goal.x * 0.38), 0, (B1.z * 0.62 + goal.z * 0.38));
+  const mid = new THREE.Vector3(B1.x * C_CAM.weight + goal.x * (1 - C_CAM.weight), 0, B1.z * C_CAM.weight + goal.z * (1 - C_CAM.weight));
   const P = ctx.cin.portrait;
   const u = smooth(seg(t, T.L[2] - CUT_LEAD, c.arrive + 0.4));
-  const pos = P ? new THREE.Vector3(mid.x - 0.3 + u * 0.2, 7.2 - u * 0.6, mid.z + 2.6 - u * 0.2) : new THREE.Vector3(mid.x - 0.6 + u * 0.3, 5.4 - u * 0.5, mid.z + 2.7 - u * 0.25);
+  const pos = P ? mid.clone().add(C_CAM.offP).add(new THREE.Vector3(0.3 * u, -0.5 * u, 0)) : mid.clone().add(C_CAM.off).add(new THREE.Vector3(0.3 * u, -0.45 * u, -0.25 * u));
   pos.add(shake(t, 0.006 + 0.03 * (hit(t, c.bump1, 0.2) + hit(t, c.bump2, 0.2)), 5));
-  const look = mid.clone().add(new THREE.Vector3(0.2 * u, 0, -0.1));
+  const look = mid.clone().add(P ? new THREE.Vector3(0.5, 0, 0) : new THREE.Vector3(0.2 * u, 0, -0.1));
   ctx.cin.shot(pos, look, { fov: P ? 50 : 34, aperture: 0.02, focus: pos.distanceTo(new THREE.Vector3(ps.x, 0.1, ps.z)) });
   // the searchlight pool follows the pawn (part way)
   const tgt = mid.clone().lerp(new THREE.Vector3(ps.x, 0, ps.z), C_POOL.follow);
@@ -213,7 +220,7 @@ function hudCity(ctx: SectionCtx, t: number, s: Shot) {
     pin(ctx, R.city.parkAt.clone().setY(0.2), V3.city.park, inA * (1 - seg(t, b.flood, b.flood + 0.3) * 0.5), '#7FD39A');
     pin(ctx, R.city.theaterAt.clone().setY(0.45), V3.city.theater, inA, GOLD);
     // the reward, on "rewarded"
-    const mid = R.goldB.at(R.goldB.len * 0.55);
+    const mid = R.goldB.at(R.goldB.len * 0.86);
     const q = ctx.cin.project(new THREE.Vector3(mid.x, 0.02, mid.z));
     const ra = seg(t, b.flood + 0.1, b.flood + 0.3);
     if (q.visible) callout(ctx.cin.hud, q.x, q.y, 14, q.x + 90, q.y + 120 > ctx.cin.H * 0.72 ? q.y - 110 : q.y + 110, V3.practice.reward.label, V3.practice.reward.sub, ra, GOLD, HK);
@@ -256,7 +263,7 @@ function shotA(ctx: SectionCtx, t: number, sub: { k: number; n: number }) {
 }
 
 /** city 2 (night): a cool key */
-const NIGHT_KEY = { pos: new THREE.Vector3(-6.5, 6.5, 3.5), target: new THREE.Vector3(0.3, 0, -0.6), power: 14, angle: 0.6, color: 0xb8ccff };
+const NIGHT_KEY = { pos: new THREE.Vector3(-6.5, 6.5, 3.5), target: new THREE.Vector3(0.3, 0, -0.6), power: 24, angle: 0.62, color: 0xb8ccff };
 
 function shotE(ctx: SectionCtx, t: number) {
   const T = W.T;
@@ -266,7 +273,7 @@ function shotE(ctx: SectionCtx, t: number) {
   const ps = poseRoundE(R, T, t);
   posePawn(ctx, ps, t, 0.36, { map: 1, mapGlow: ps.mapGlow });
   poseBulbs(R.city2, t, 1 + hit(t, e.arrive, 0.8));
-  poseWant(W.want, T, t, ctx.cin.portrait);
+  poseWant(W.want, T, t, ctx.cin.portrait, wideCam(R, ctx.cin.portrait).pos);
   const cam = cameraWant(R, T, t, ctx.cin.portrait);
   cam.pos.add(shake(t, 0.005 + 0.02 * (hit(t, T.w.succeed, 0.2) + hit(t, T.w.want, 0.25)), 9));
   ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.02, focus: cam.pos.distanceTo(new THREE.Vector3(ps.x, 0.2, ps.z)) });
@@ -319,6 +326,7 @@ function shotH(ctx: SectionCtx, t: number, sub: { k: number; n: number }) {
 
 /** stack key light */
 const STACK_KEY = { pos: new THREE.Vector3(-3.5, 7.5, 3.0), power: 16, angle: 0.55 };
+const STACK_APERTURE = 0.008;
 
 function shotD(ctx: SectionCtx, t: number) {
   const T = W.T;
@@ -331,7 +339,8 @@ function shotD(ctx: SectionCtx, t: number) {
   W.pawn.pose({ x: 0.0, y: top, z: 0.0, yaw: 0.35, scale: 0.42, glow: PAWN_GLOW, flash: hit(t, T.w.now, 0.25), gold: 0.4 * hit(t, T.w.now, 0.6), map, mapGlow: hit(t, T.w.geared, 0.5), visible: show, t }, ctx.cin.camera);
   const cam = cameraStack(S, T, t, ctx.cin.portrait);
   cam.pos.add(shake(t, 0.006, 7));
-  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: 0.02, focus: cam.pos.distanceTo(cam.look) });
+  // (a small aperture: the racing counter stands well off the focus plane)
+  ctx.cin.shot(cam.pos, cam.look, { fov: cam.fov, aperture: STACK_APERTURE, focus: cam.pos.distanceTo(cam.look) });
   W.key.aim(STACK_KEY.pos.clone().setY(STACK_KEY.pos.y + top), new THREE.Vector3(0, top * 0.6, 0), STACK_KEY.power, STACK_KEY.angle);
   ctx.cin.grade.flash = 0.1 * hit(t, T.L[3] - 0.08, 0.15);
   ctx.cin.grade.flashColor = [1, 0.7, 0.3];
@@ -406,8 +415,10 @@ const section: CinemaSection = {
     const fill = new THREE.HemisphereLight(0x9fb4d8, 0x2a1d12, 0.06);
     ctx.group.add(fill);
     const open = buildOpen(font, ctx.group);
-    const stack = buildStack(ctx.group, T);
-    const want = buildWant(font, R.city2.group);
+    const stack = buildStack(ctx.group, T, ctx.cin.portrait);
+    // let the counter's first layout finish now: a setText during a layout in flight can miss the frame (kit race)
+    await whenSynced(stack.number);
+    const want = buildWant(font, R.city2.group, R);
     const cave = buildCave(font, ctx.group);
     const queen = buildQueen(font, ctx.group, ctx.cin.renderer, T);
     fixEnv(ctx.group, 0.3);
@@ -418,7 +429,7 @@ const section: CinemaSection = {
     const n = stackCount(W.stack, W.T, t);
     const str = n === null ? V3.stack.final : V3.stack.count(n.toLocaleString('en-US'));
     setText(W.stack.number, str);
-    poseNumber(W.stack, W.T, t, str, ctx.cin.portrait);
+    poseNumber(W.stack, W.T, t, str, ctx.cin.portrait, ctx.cin.W / ctx.cin.H);
   },
   update(ctx, sub) {
     const t = sub.t;
@@ -458,8 +469,11 @@ const section: CinemaSection = {
     if (s === 'A') readout(ctx, V3.open.rewind, '', seg(t, W.T.w.nobody, W.T.w.nobody + 0.2) * (1 - seg(t, W.T.w.website + 0.6, W.T.w.website + 0.9)), HUD.blue);
   },
   lyrics(ctx, t): LyricLook {
-    void t;
-    return { place: 'low', theme: 'night', font: 'sans', width: ctx.cin.portrait ? 0.86 : 0.8 };
+    const P = ctx.cin.portrait;
+    const s = W ? shotAt(W.T, t) : 'A';
+    // shot A: the pawn stands low in the room, so the words sit just under it
+    const place = s === 'A' && !P ? 0.9 : 'low';
+    return { place, theme: 'night', font: 'sans', width: P ? 0.88 : LYRIC_W, scale: P ? 1 : LYRIC_SCALE };
   },
 };
 export default section;

@@ -304,6 +304,8 @@ export interface CityScene {
   theaterAt: THREE.Vector3;
   /** map texture of this city (blue lines on dark), for the pawn's own map */
   mapTexture: THREE.CanvasTexture;
+  /** the theater pop-up (turn it to face the camera) */
+  theater: THREE.Group;
 }
 
 export interface CityBuildOpts {
@@ -595,7 +597,7 @@ export function buildCity(G: CityGraph, o: CityBuildOpts): CityScene {
   const mapTexture = new THREE.CanvasTexture(cv);
   mapTexture.colorSpace = THREE.SRGBColorSpace;
 
-  return { G, group, blockTop, bulbMat, marqueeMat: marqueeMats[0], parkAt, theaterAt, mapTexture };
+  return { G, group, blockTop, bulbMat, marqueeMat: marqueeMats[0], parkAt, theaterAt, mapTexture, theater };
 }
 
 /** chase the theater bulbs (time t, rate in bulbs/s) */

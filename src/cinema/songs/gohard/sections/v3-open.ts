@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { BlockFont } from '../../../heroes/blocktype.ts';
 import { Pawns, pawnSeed } from '../../../heroes/gh-pawns.ts';
-import { PAL, cutSheet, floorSheet, rectPts, paperType, blindsTexture, Spot } from './v3-paper.ts';
+import { PAL, cutSheet, floorSheet, rectPts, discPts, paperType, blindsTexture, Spot } from './v3-paper.ts';
 import { V3 } from '../copy.ts';
 import { seg, clamp01, easeOutBack, hit, spring } from '../../../kit/anim.ts';
 import type { V3Times } from './v3-time.ts';
@@ -31,6 +31,8 @@ const QM_FALL = 0.28;
 const STAMP_LAG = 0.02;
 /** hero pawn size */
 const PAWN_S = 0.55;
+/** the lesson card on the wall: size and where it is pinned */
+const CARD = { w: 0.95, h: 0.66, at: new THREE.Vector3(1.25, 0.98, -1.62) };
 /** the key through the blinds */
 const KEY_POWER = 11;
 
@@ -63,8 +65,8 @@ export function buildOpen(font: BlockFont, parent: THREE.Group): OpenSet {
   // the question mark, hanging on a string from above
   const qmPivot = new THREE.Group();
   const qm = new THREE.Group();
-  const q = paperType(font, '?', PAL.red, { size: 0.78, depth: 0.04, seed: 304 });
-  q.mesh.position.set(0, -1.62, 0.02);
+  const q = paperType(font, '?', PAL.red, { size: 0.68, depth: 0.04, seed: 304 });
+  q.mesh.position.set(0, -1.7, 0.02);
   qm.add(q.mesh);
   const string = new THREE.Mesh(new THREE.BoxGeometry(0.006, 2.4, 0.006), new THREE.MeshStandardMaterial({ color: '#111', roughness: 0.8 }));
   string.position.y = 1.2 - 0.1;
@@ -73,47 +75,46 @@ export function buildOpen(font: BlockFont, parent: THREE.Group): OpenSet {
   qmPivot.position.set(0.04, 2.35, -0.15);
   group.add(qmPivot);
 
-  // the lesson card, lying on the table
+  // the lesson card, pinned to the wall like evidence
   const card = new THREE.Group();
-  const cw = 0.78;
-  const ch = 0.5;
-  const sheet = floorSheet(rectPts(cw, ch), 0.006, '#F4ECD8', { seed: 305, ragAmp: 0.002 });
-  card.add(sheet);
+  const cw = CARD.w;
+  const ch = CARD.h;
+  card.add(cutSheet(rectPts(cw, ch), 0.006, '#F4ECD8', { seed: 305, ragAmp: 0.003 }));
   // ruled lines (an index card) and the words
-  const rule = (y: number, col: string, w = 0.0035) => {
-    const m = floorSheet(rectPts(cw - 0.06, w, 0, y), 0.0005, col, { seed: 306, ragAmp: 0, castShadow: false });
-    m.position.y = 0.0012;
+  const rule = (y: number, col: string, w = 0.0045) => {
+    const m = cutSheet(rectPts(cw - 0.08, w, 0, y), 0.001, col, { seed: 306, ragAmp: 0, castShadow: false });
+    m.position.z = 0.001;
     card.add(m);
   };
-  rule(ch / 2 - 0.1, '#C9564A', 0.004);
-  for (let k = 0; k < 4; k++) rule(ch / 2 - 0.19 - k * 0.09, '#9DB5CC');
+  rule(ch / 2 - 0.13, '#C9564A', 0.006);
+  for (let k = 0; k < 4; k++) rule(ch / 2 - 0.25 - k * 0.12, '#9DB5CC');
   const L = V3.open.lesson;
-  const line = (str: string, size: number, y: number, x = -cw / 2 + 0.05) => {
+  const line = (str: string, size: number, y: number, x = -cw / 2 + 0.07) => {
     const tp = paperType(font, str, '#1B1714', { size, depth: 0.002, anchor: 0, castShadow: false, seed: 307 });
-    tp.mesh.rotation.x = -Math.PI / 2;
-    tp.mesh.position.set(x, 0.0016, -y);
+    tp.mesh.position.set(x, y, 0.002);
     card.add(tp.mesh);
   };
-  line(L[0], 0.045, ch / 2 - 0.085);
-  line(L[1], 0.075, ch / 2 - 0.2);
-  line(L[2], 0.075, ch / 2 - 0.3);
-  // the stamp: a red framed block of type
+  line(L[0], 0.06, ch / 2 - 0.11);
+  line(L[1], 0.105, ch / 2 - 0.27);
+  line(L[2], 0.105, ch / 2 - 0.42);
+  // a red push pin
+  const pin = cutSheet(discPts(0.03, 20, 0, ch / 2 - 0.04), 0.03, PAL.red, { seed: 310, ragAmp: 0 });
+  pin.position.z = 0.03;
+  card.add(pin);
+  // the stamp: a red framed block of type, slammed on at an angle
   const stamp = new THREE.Group();
-  const st = paperType(font, V3.open.stamp, PAL.red, { size: 0.07, depth: 0.002, castShadow: false, seed: 308 });
-  const sw = st.width + 0.06;
-  const frameOuter = rectPts(sw, 0.13);
-  const frameInner = rectPts(sw - 0.022, 0.108);
-  const frame = cutSheet(frameOuter, 0.002, PAL.red, { seed: 309, ragAmp: 0.002, castShadow: false }, [frameInner]);
-  st.mesh.position.set(0, -0.035, 0);
+  const st = paperType(font, V3.open.stamp, PAL.red, { size: 0.095, depth: 0.002, castShadow: false, seed: 308 });
+  const sw = st.width + 0.08;
+  const frame = cutSheet(rectPts(sw, 0.17), 0.002, PAL.red, { seed: 309, ragAmp: 0.003, castShadow: false }, [rectPts(sw - 0.03, 0.14)]);
+  st.mesh.position.set(0, -0.0475, 0);
   stamp.add(frame, st.mesh);
-  stamp.rotation.x = -Math.PI / 2;
   const stampHolder = new THREE.Group();
   stampHolder.add(stamp);
-  stampHolder.position.set(0.04, 0.003, 0.02);
-  stampHolder.rotation.y = 0.2;
+  stampHolder.position.set(0.08, -0.235, 0.006);
+  stampHolder.rotation.z = 0.16;
   card.add(stampHolder);
-  card.position.set(1.15, 0, -0.35);
-  card.rotation.y = -0.45;
+  card.position.copy(CARD.at);
+  card.rotation.set(0, -0.12, -0.04);
   group.add(card);
 
   // the swarm of streaks (builder C's pawns, dissolved into light)
@@ -198,7 +199,7 @@ export function poseOpen(S: OpenSet, T: V3Times, t: number, sub: { k: number; n:
   const ts = w.website + STAMP_LAG;
   S.stamp.visible = t > ts - 0.16;
   const su = seg(t, ts - 0.16, ts);
-  S.stamp.position.y = 0.003 + (1 - su * su) * 0.5;
+  S.stamp.position.z = 0.006 + (1 - su * su) * 0.6;
   S.stamp.scale.setScalar(t < ts ? 1.6 - 0.6 * su : 1 + 0.05 * hit(t, ts, 0.08));
   // light: the key through the blinds (soft over the sub-frames)
   const kp = new THREE.Vector3(-3.2, 3.6, 2.6);
@@ -217,7 +218,7 @@ export function cameraOpen(T: V3Times, t: number, portrait: boolean) {
   const u = seg(t, T.t0, T.L[1]);
   const e = u * u * (3 - 2 * u);
   const up = easeOutBack(seg(t, w.come - 0.35, w.come + 0.5), 1.2);
-  const pos = portrait ? new THREE.Vector3(0.7 - 0.2 * e, 1.25 - 0.08 * e, 4.6 - 0.7 * e) : new THREE.Vector3(1.45 - 0.35 * e, 1.3 - 0.1 * e, 3.6 - 0.6 * e);
-  const look = new THREE.Vector3(portrait ? 0.3 : 0.42, 0.68 + 0.1 * up, -0.15);
-  return { pos, look, fov: portrait ? 44 : 34, roll: 0.04 - 0.015 * e, focus: pos.distanceTo(new THREE.Vector3(0, 0.4, 0)) };
+  const pos = portrait ? new THREE.Vector3(0.75 - 0.15 * e, 1.0 - 0.05 * e, 4.9 - 0.5 * e) : new THREE.Vector3(1.05 - 0.25 * e, 0.92 - 0.06 * e, 3.75 - 0.5 * e);
+  const look = new THREE.Vector3(portrait ? 0.55 : 0.62, 0.5 + 0.06 * up, -0.7);
+  return { pos, look, fov: portrait ? 48 : 36, roll: 0.03 - 0.012 * e, focus: pos.distanceTo(new THREE.Vector3(0.3, 0.5, -0.4)) };
 }

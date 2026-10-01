@@ -51,6 +51,7 @@ export interface AdSet {
   pawn: Pawns;
   key: THREE.SpotLight;
   pawnLight: THREE.PointLight;
+  chart: THREE.Group;
 }
 
 const V = (x: number, y: number) => new THREE.Vector2(x, y);
@@ -144,6 +145,20 @@ export function buildAdvert(font: BlockFont, serif: BlockFont, parent: THREE.Gro
     towers.push(g);
     x += w + 0.04;
   });
+  // a sales chart shooting up over the towers ("going hard" = profitable)
+  const chart = new THREE.Group();
+  const cpts = [V(0, 0), V(0.25, 0.1), V(0.42, 0.04), V(0.66, 0.24), V(0.8, 0.18), V(1.08, 0.46)];
+  for (let k = 0; k + 1 < cpts.length; k++) {
+    const a = cpts[k];
+    const b = cpts[k + 1];
+    const d = b.clone().sub(a);
+    const n = V(-d.y, d.x).normalize().multiplyScalar(0.022);
+    chart.add(L([a.clone().sub(n), b.clone().sub(n), b.clone().add(n), a.clone().add(n)].map((p) => V(p.x - PAGE_W / 2, p.y)), PAL.red, Z.top - 0.004, 70 + k));
+  }
+  const tip = cpts[cpts.length - 1];
+  chart.add(L([V(tip.x - 0.09, tip.y - 0.02), V(tip.x + 0.05, tip.y + 0.06), V(tip.x - 0.03, tip.y - 0.12)].map((p) => V(p.x - PAGE_W / 2, p.y)), PAL.red, Z.top - 0.004, 79));
+  chart.position.set(0.5, 0.45, 0);
+  page.add(chart);
   // NEW! starburst
   const burst = new THREE.Group();
   burst.add(L(starburst(0.28, 0.2, 14), PAL.red, Z.top, 60));
@@ -229,7 +244,7 @@ export function buildAdvert(font: BlockFont, serif: BlockFont, parent: THREE.Gro
   key.position.set(-1.6, PAGE_H / 2 + 2.6, 3.4);
   key.target.position.set(0, PAGE_H / 2, 0);
   group.add(key, key.target);
-  return { group, page, towers, burst, head, bullets, tag, fine, family, arms, box, pawn, key, pawnLight };
+  return { group, page, towers, burst, head, bullets, tag, fine, family, arms, box, pawn, key, pawnLight, chart };
 }
 
 /** pop: 0 before t0 - POP_T, overshoots and settles at 1 */
@@ -249,7 +264,11 @@ export function poseAdvert(S: AdSet, T: BridgeTimes, t: number, t0: number) {
     g.scale.set(1, a, 1);
     g.visible = a > 0.002;
   });
-  const b = pop(t, w.going + 0.15);
+  // the chart draws itself up on "going hard"
+  const ch = smooth(seg(t, w.going - 0.05, w.hard + 0.2));
+  S.chart.visible = ch > 0.01;
+  S.chart.scale.set(Math.max(0.001, ch), Math.max(0.001, ch), 1);
+  const b = pop(t, w.too);
   S.burst.scale.setScalar(b);
   S.burst.visible = b > 0.002;
   S.burst.rotation.z = 0.12 * Math.sin(t * 3) + (1 - Math.min(1, b)) * 0.6;
@@ -305,8 +324,13 @@ export function poseAdvert(S: AdSet, T: BridgeTimes, t: number, t0: number) {
 export function cameraAdvert(T: BridgeTimes, t: number, t0: number, portrait: boolean) {
   const u = smooth(seg(t, t0, T.end));
   const c = PAGE_AT.clone().add(new THREE.Vector3(0, PAGE_H / 2, 0));
-  const dist = portrait ? 6.0 - 0.4 * u : 4.9 - 0.4 * u;
+  const dist = portrait ? 6.0 - 0.4 * u : 5.5 - 0.4 * u;
   const pos = c.clone().add(new THREE.Vector3(-0.35 + 0.5 * u, portrait ? -0.75 : -0.1, dist));
   const look = c.clone().add(new THREE.Vector3(portrait ? 0.02 : 0.95, portrait ? -0.75 : -0.05, 0));
+  // after the last word: push in on the product, the pawn in its box (into the final chorus)
+  const push = smooth(seg(t, T.w.youEnd + 0.1, T.end));
+  const box = PAGE_AT.clone().add(new THREE.Vector3(BOX_X - PAGE_W / 2, PAGE_H / 2 + BOX_Y + 0.32, 0));
+  pos.lerp(box.clone().add(new THREE.Vector3(0, 0.05, 1.3)), push * (portrait ? 0.3 : 0.5));
+  look.lerp(box, push * (portrait ? 0.4 : 0.75));
   return { pos, look, fov: portrait ? 46 : 42 };
 }
