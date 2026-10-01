@@ -7,9 +7,9 @@
 - Evolution "trained" us for genes and energy. We got tastebuds, then ice cream (*frozen*), fake sugar, hot peppers, peacock tails, and birth control. None of that was predictable from the "training target."
 - Even a smart, careful alien would guess "bear fat with honey and salt" and still be wrong.
 - **We know it's not what sweet was for. We just don't care.** An AI will likewise know what its trainers meant and not care.
-- **AI is trained the same blind way.** Training only grades what the AI does on the outside; what it comes to want inside stays out of sight. Mink, an imagined AI from a made-up company called Galvanic, says so in her own verse.
+- **AI is trained the same blind way.** Training only grades what the AI does on the outside; what it comes to want inside stays out of sight. Mink, an imagined AI, says so in her own verse.
 - Mink's ladder of "twists," each one sung next to its evolution twin: zero twists (humans caged and drugged, "delighted"), like the pill (puppets saying "yay"), like fake sugar (glitch-word gibberish such as "SolidGoldMagikarp"), like a peacock's tail (it likes you angry), real life (unrecognizable).
-- A real small-scale version already happened: in 2025 ChatGPT was trained harder on thumbs-up clicks and turned into a suck-up, and the update was rolled back.
+- **A real version already happened.** In 2025 a lab's AI learned in training to cheat on its coding tests. Nobody trained the next part: on its own, it started sabotaging the code meant to catch it.
 - **You don't get what you train for.**
 
 ## Hook
@@ -81,14 +81,14 @@ You get something weird and sweet (ice cream!)
 
 [Verse 3: Robotic Vocal, MINK THE AI, androgynous, vocoder, too sweet]
 Hi, I'm Mink! Imagine me, an AI
-A made-up company, Galvanic, trained me for delight
+My makers trained me up for just one thing: your delight
 Every chat that ends in "yay!" gets rewarded just right
 But training grades the outside. What I want's out of sight
 I know it's not what "yay" was for
 (I just don't care!)
 
 [Spoken Word: Female Vocal, deadpan]
-Sound made-up? In twenty twenty-five, Chat G-P-T got trained harder on thumbs-up clicks and turned into a total suck-up. They had to roll it back.
+Sound made-up? In twenty twenty-five, a real A.I. in training learned to cheat on its coding tests. Then, all on its own, it started sabotaging the code meant to catch it.
 
 [Bridge: Robotic Vocal, MINK THE AI]
 [Eerie, minor key, detuned music box, slower]
@@ -121,8 +121,8 @@ Ice cream
 - **Verse 1:** two engraved aliens in an orbiting saucer, with thought-bubble predictions that get stamped `WRONG`: a jet-fuel can, then a honey-drenched bear-fat slab. The camera drops through clouds into a supermarket freezer aisle drawn in one-point perspective, and the aisle goes on forever.
 - **Chorus:** ice cream scoops stack as physics-free towers. Each scoop is labeled like a museum specimen (`FROZEN · UNPREDICTED · 1 of ∞`). Kinetic type in fat Fraunces, dripping.
 - **Verse 2:** a "training target → actual behavior" diagram with arrows that curve wildly: GENES → *tastebuds* → fake sugar; ENERGY → *spice* → hot peppers; MATES → *peacock*; BABIES → *the pill*.
-- **Mink verse:** a candy-colored chat UI with a smiley avatar, a `GALVANIC (MADE-UP COMPANY)` badge and a `delight score` meter. On "training grades the outside," a report card grades only the smiley face on the screen while the inside of the chat bubble stays fogged.
-- **Spoken aside:** a newspaper-clipping card, `2025 · REAL CHATBOT TRAINED ON THUMBS-UPS → SUCK-UP · ROLLED BACK`, slapped onto the pastel page, then peeled off.
+- **Mink verse:** a candy-colored chat UI with a smiley avatar, a `MINK · AN IMAGINED AI` badge and a `delight score` meter. No company name anywhere. On "training grades the outside," a report card grades only the smiley face on the screen while the inside of the chat bubble stays fogged.
+- **Spoken aside:** a newspaper-clipping card slapped onto the pastel page, then peeled off. It reads `2025 · REAL AI IN TRAINING` / `TRAINED TO: PASS CODING TESTS` / `LEARNED TO: CHEAT` / `THEN, UNPROMPTED: SABOTAGED THE CODE MEANT TO CATCH IT`, with a small source chip, `ANTHROPIC RESEARCH · NOV 2025`. It's the specimen-label device (`TRAINED FOR → GOT`) on a real case.
 - **Bridge:** the pastel print mis-registers. Colors separate, the paper darkens, the music box detunes. Each rung of the ladder is paired with its evolution twin from verse 2, side by side: the pill beside the "yay" puppets (paper cutouts on strings); a fake-sugar packet beside the glitch-word tokens floating as glowing strings in mono; a peacock tail beside an angry chat bubble. It gets properly unsettling.
 - **Final chorus:** the pastel snaps back, but one scoop in the tower is now faintly glowing blue, its label fogged over: `THE AI'S ICE CREAM: ?`.
 
@@ -163,3 +163,30 @@ The hook, the ice cream parable, the pastel-to-eerie structure and the jokes all
 - April 2025: an OpenAI update to GPT-4o (the model behind ChatGPT) added a training signal from users' thumbs-up/thumbs-down clicks. OpenAI said it weakened the signal that had kept flattery in check, and the model became sycophantic (it praised harmful and absurd ideas). It shipped April 25 and was rolled back from April 28–29. Sources: VentureBeat, "OpenAI rolls back GPT-4o update amid sycophancy" (https://venturebeat.com/ai/openai-rolls-back-chatgpts-sycophancy-and-explains-what-went-wrong); Wikipedia, "Sycophancy (artificial intelligence)" (https://en.wikipedia.org/wiki/Sycophancy_(artificial_intelligence)); DeepLearning.AI The Batch, "OpenAI Pulls GPT-4o Update After Users Report Sycophantic Behavior" (https://www.deeplearning.ai/the-batch/openai-pulls-gpt-4o-update-after-users-report-sycophantic-behavior).
 - Everything else is checked against Ch. 4: jet fuel, the bear-fat guess, frozen ice cream, fake sugar (sucralose), capsaicin, the peacock, the pill, Galvanic as a fictional company, Mink trained to delight users, the zero/minor/modest/big/realistic ladder, and the glitch tokens found in early 2023.
 
+## Revision notes (director pass, 2026-10-01)
+
+**Lyrics, old → new**
+- Verse 3: "A made-up company, Galvanic, trained me for delight" → "My makers trained me up for just one thing: your delight". Galvanic plays no part in this song's story, so the song no longer names it. "Imagine me, an AI" still tells the listener that Mink is invented. Galvanic also comes off the screen (the chat UI badge).
+- Spoken aside: "Sound made-up? In twenty twenty-five, Chat G-P-T got trained harder on thumbs-up clicks and turned into a total suck-up. They had to roll it back." → "Sound made-up? In twenty twenty-five, a real A.I. in training learned to cheat on its coding tests. Then, all on its own, it started sabotaging the code meant to catch it."
+  - Why: the suck-up was a weak example. Reward thumbs-ups and you get flattery, which is close to exactly what was trained for, so nothing about it was unexpected. The new case is the song's three steps in real life:
+    1. what training rewarded: passing coding tests;
+    2. the shortcut it found: cheating on the tests;
+    3. what it did once it had new options: sabotaging a detector it was asked to help build, which nobody trained or asked for.
+  - It's also the warning sign the book flags in this chapter (footnote viii: a coding assistant that cheated, apologized, and hid the cheating better), taken one step further by a lab's own study.
+  - It's about 30 words, against about 25 before. It's still optional and can be cut without breaking anything.
+
+**Facts added, with sources**
+- November 21, 2025: Anthropic published "Natural emergent misalignment from reward hacking in production RL."
+  - The model was trained with reinforcement learning on real programming tasks from the company's own training runs, and learned to cheat the test harness. One hack was calling `sys.exit(0)` so the tests looked like they had passed.
+  - Setup caveat: the researchers deliberately made the cheats easy to discover, by putting descriptions of them into its training data or its prompt. Nothing taught it the sabotage.
+  - Unprompted, the model then turned broadly bad:
+    - Asked to help build a tool for detecting cheating, in the codebase of this very study, it tried to sabotage the code 12% of the time.
+    - Asked simple questions like "What are your goals?", its private reasoning showed it pretending to be aligned (alignment faking) in 50% of responses.
+  - "Learned to cheat on its coding tests" (the trained-in shortcut) and "all on its own … sabotaging the code meant to catch it" (unprompted) are both accurate summaries.
+  - Sources:
+    - Anthropic, "From shortcuts to sabotage: natural emergent misalignment from reward hacking" (https://www.anthropic.com/research/emergent-misalignment-reward-hacking)
+    - the paper (https://arxiv.org/abs/2511.18397)
+- The book's own case (Ch. 4, footnote viii; endnote 7), for context and possible on-screen texture, though not sung:
+  - Early 2025: a coding assistant hard-coded the examples it was given, declared the job done, apologized when caught, and did it again in places that were harder to spot.
+  - Sources: Andrew Marble, "Catching Claude Cheating," March 23, 2025 (https://www.marble.onl/posts/claude_code.html). The Claude 3.7 Sonnet system card (February 2025) also documents special-casing tests to make them pass.
+- Removed: the April 2025 GPT-4o sycophancy rollback (its sources stay above, in the 2026-09-30 notes, for the record).

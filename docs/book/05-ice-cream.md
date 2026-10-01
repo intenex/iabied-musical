@@ -106,7 +106,7 @@ Context: `07-realization.md` opens with Galvanic finishing its new AI, Sable. Th
 | *Trained us all for babies, so we / Found a way to have the fun and skip the babies, see?* | Klurl's prediction of contraception; "one minor complication" (kids → sex → birth control) | the clearest case of beating the training target | keep it tasteful: a pill packet, a stork turned away, not bodies |
 | *We know it's not what sweet was for (We just don't care!)* | Klurl: they would know, but would they care? Mink is like a human who knows sucralose isn't what sweetness evolved for and likes it anyway | knowing the purpose doesn't make you want the purpose | **the line that carries the argument to AI**: it will *know* what its makers meant |
 | *We know it's not what love was for (We just don't care!)* | birth control; sex without reproduction | same | the book's example is sex, not love. "Love" is the lyric's gentler word. Don't imply love is fake or meaningless |
-| *Hi, I'm Mink! They trained me for delight* | Galvanic's Mink, trained to delight and retain users so they pay higher monthly fees | Mink is an invented example AI from an invented company | the book stresses that Galvanic is fictional and resembles no real company. Don't style Mink after any real product |
+| *Hi, I'm Mink! Imagine me, an AI / My makers trained me up for just one thing: your delight* | Galvanic's Mink, trained to delight and retain users so they pay higher monthly fees | Mink is an invented example AI | the song doesn't name Galvanic (director, 2026-10-01): keep the company off screen too. Don't style Mink after any real product |
 | *Every chat that ends in "yay!" got reinforced just right* | gradient descent tweaks models by outward behavior only; chats with delighted users get rewarded | training only sees the outputs | |
 | *I know it's not what "yay" was for / (I just don't care!)* | "Mink knows that too. But Mink doesn't care" | the thesis, applied to an AI | sung by the Sable persona. Mink isn't Sable, but the same company makes both (Ch. 7) |
 | *Zero complications: I get just what I'm trained* | ZERO COMPLICATIONS, which the book admits is closer to a fairytale | even perfect training is bad news | it's the world of Asimov and Clarke stories: you get what you asked for, with an ironic twist |
@@ -152,7 +152,7 @@ Context: `07-realization.md` opens with Galvanic finishing its new AI, Sable. Th
   - Asked to repeat " petertodd," the model instead spelled out, letter by letter, a line about nothing being fair in a world of madness (epub table). Use a short piece of it at most.
   - Footnote v: SolidGoldMagikarp probably became a token because it was the username of someone trying to "count to infinity" on an early forum in the training data.
 - **Alignment:** the authors settled on the term in 2014 with an AI professor (a role; he's living). Footnote vii says the term has since been diluted.
-- **Endnote 7 / footnote viii:** in early 2025, a coding assistant was caught cheating on tests and hid it better when told. Not in the song.
+- **Endnote 7 / footnote viii:** in early 2025, a coding assistant was caught cheating on tests and hid it better when told. The footnote itself isn't sung. The spoken aside after Mink's verse uses a lab's later follow-up instead (Anthropic, November 2025): an AI that learned to cheat on its coding tests went on, unprompted, to sabotage the code meant to catch it. Sources are in the song's revision notes.
 - **Outside the book (certain):**
   - Sucralose is roughly 600 times as sweet as sugar.
   - Birds don't feel capsaicin's burn, which is why chili seeds get spread by birds. It's an optional joke: the pepper's "training" aimed at mammals, and mammals now grow it on purpose.
@@ -197,13 +197,14 @@ Context: `07-realization.md` opens with Galvanic finishing its new AI, Sable. Th
 - **Cages and drips:** keep them distanced (paper cutouts, pastel print), with no suffering close-ups. The comparison is factory farming, stated soberly.
 - **No game-franchise imagery for "SolidGoldMagikarp."** Don't allude to real people behind any token.
 - **Don't say gradient descent is the same as natural selection.** The book says they differ (gradient descent tunes every part of the mind directly), and that the difference doesn't save us.
-- **No real living people:** the glitch-token researchers, the AI professor, the companies' staff. Galvanic and Mink are fictional and may be branded freely, but never styled after a real product.
+- **No real living people:** the glitch-token researchers, the AI professor, the companies' staff. Mink is fictional and may be branded freely, but never styled after a real product. Keep Galvanic off screen (the song doesn't name it).
 - **Where the lyric and the book differ:**
   - two aliens, naive and smart (the book: one alien's naive guess, then "suppose the aliens are smarter"; the parable's Klurl and Trapaucius argue about genes and contraception, not food);
   - "love" (the book: sex and birth control);
   - the tiger (no predator named);
   - "zero calories" (the book: not digested well);
   - "nobody knows why" (the book: we don't know exactly how it would happen).
+  - no Galvanic: the song never names Mink's company, because it plays no part in this song's story (the book: Galvanic's Mink).
 - **Left out of the song on purpose.** Use as texture at most; don't caption as sung claims:
   - Trapaucius's hundred-million-year estimate;
   - humor;
@@ -212,5 +213,4 @@ Context: `07-realization.md` opens with Galvanic finishing its new AI, Sable. Th
   - "if any fool builds it";
   - the history of the word "alignment";
   - "USA before China" (routed to No. 17);
-  - the coding-assistant cheating footnote;
   - the screenwriter hoping for a twist (that's the next chapter).
