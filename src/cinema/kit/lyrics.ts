@@ -32,6 +32,8 @@ export interface LyricLook {
   theme?: LyricTheme;
   /** overrides the voice/section default font */
   font?: LyricFont;
+  /** font for backing-vocal echoes (default: the small serif echo), e.g. 'mono' when the machine voice echoes itself */
+  backFont?: LyricFont;
   /** size multiplier */
   scale?: number;
   /** 'quiet' when the shot's hero type already shows these words */
@@ -78,14 +80,19 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-/** when a line is on screen */
-function windowOf(line: TimedLine, next: TimedLine | undefined) {
+/**
+ * when a line is on screen. `next` is the next line of the same kind (leads
+ * among leads, backing among backing); `songLast` marks the last line of the
+ * whole song, which holds a little longer (it's the last thing said). A
+ * backing line with no later backing line is not the song's last line unless
+ * nothing at all follows it.
+ */
+function windowOf(line: TimedLine, next: TimedLine | undefined, songLast = !next) {
   const first = line.words[0]?.t0 ?? line.t0;
   const last = line.words[line.words.length - 1];
   const end = Math.max(last?.t1 ?? line.t1, (last?.t0 ?? line.t0) + 0.25);
   const appear = first - 0.4;
-  // the song's last line holds a little longer (it's the last thing said)
-  let vanish = end + (next ? 0.7 : 2.2);
+  let vanish = end + (next || !songLast ? 0.7 : 2.2);
   if (next) vanish = Math.min(vanish, (next.words[0]?.t0 ?? next.t0) - 0.3);
   // never leave before the last word is done (the exit starts at `end` at the earliest)
   return { appear, vanish: Math.max(vanish, end + 0.25), first, end };
@@ -169,20 +176,25 @@ export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook
   const all = clock.lines.filter((l) => l.detected !== false && l.words.length);
   const leads = all.filter((l) => !isBacking(l));
   const backs = all.filter(isBacking);
+  const startOf = (l: TimedLine) => l.words[0]?.t0 ?? l.t0;
+  const lastStart = Math.max(...all.map(startOf));
+  const win = (arr: TimedLine[], i: number) => windowOf(arr[i], arr[i + 1], startOf(arr[i]) >= lastStart);
+  // the next line of any voice (a backing echo hands over to it across a section change)
+  const nextAny = (l: TimedLine) => all.find((m) => startOf(m) > startOf(l));
   // across a section change the neighbours are drawn by different calls (and
   // may sit in the same place), so they hand over instead of stacking: the
   // outgoing line leaves right after its last word, the incoming one arrives
   // as it goes
   const handed = (arr: TimedLine[], i: number) => {
-    const w = windowOf(arr[i], arr[i + 1]);
-    const n = arr[i + 1];
+    const w = win(arr, i);
+    const n = arr === backs && !arr[i + 1] ? nextAny(arr[i]) : arr[i + 1];
     if (only && n && only(arr[i]) !== only(n)) w.vanish = Math.max(w.end + 0.25, Math.min(w.vanish, (n.words[0]?.t0 ?? n.t0) - 0.2));
     return w;
   };
   const active = (arr: TimedLine[], mine: boolean) =>
     arr
       .map((l, i) => {
-        const w = only ? handed(arr, i) : windowOf(l, arr[i + 1]);
+        const w = only ? handed(arr, i) : win(arr, i);
         const p = arr[i - 1];
         if (only && p && only(p) !== only(l)) w.appear = Math.max(w.appear, Math.min(w.first - 0.12, handed(arr, i - 1).vanish - 0.15));
         return { l, w };
@@ -212,7 +224,7 @@ export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook
   const drawn = all2.filter(({ l }) => !only || only(l));
   // bottom-anchored: the block's last row sits on the anchor; 'high' hangs from it
   const place = (d: (typeof all2)[number]) => (look.place === 'high' ? anchorY - d.off : anchorY - d.off - blockH(d.lay) + d.lay.size);
-  const backLays = back.map(({ l, w }) => ({ lay: layout(cin, clock, l, { ...look, font: 'serif' }, true), w }));
+  const backLays = back.map(({ l, w }) => ({ lay: layout(cin, clock, l, { ...look, font: look.backFont ?? 'serif' }, true), w }));
   // scrim behind everything, sized to the text
   let maxWidth = 0;
   let span = 0;
