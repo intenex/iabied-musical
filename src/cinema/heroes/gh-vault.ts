@@ -388,6 +388,7 @@ export class Vault {
   readonly plinth: THREE.Mesh;
   private bolts: THREE.Mesh[] = [];
   private pipeGlowMat: THREE.ShaderMaterial;
+  private pipeMat!: THREE.MeshStandardMaterial;
   private crackMat: THREE.ShaderMaterial;
   private crackLight: THREE.PointLight;
   private pipeLight: THREE.PointLight;
@@ -627,7 +628,8 @@ export class Vault {
     for (let i = 0; i < pts.length - 1; i++) curve.add(new THREE.LineCurve3(pts[i], pts[i + 1]));
     const pipeR = 0.17;
     const tube = new THREE.TubeGeometry(curve as unknown as THREE.Curve<THREE.Vector3>, 240, pipeR, 16, false);
-    const pipeMat = new THREE.MeshStandardMaterial({ color: S.mustard.clone().multiplyScalar(0.8), roughness: 0.38, metalness: 0.7, envMapIntensity: 0.5 });
+    const pipeMat = new THREE.MeshStandardMaterial({ color: S.mustard.clone().multiplyScalar(0.55), roughness: 0.4, metalness: 0.7, envMapIntensity: 0.5, emissive: new THREE.Color(1.0, 0.62, 0.2), emissiveIntensity: 0 });
+    this.pipeMat = pipeMat;
     const pipeMesh = new THREE.Mesh(tube, pipeMat);
     pipeMesh.castShadow = true;
     this.pipe.add(pipeMesh);
@@ -891,7 +893,9 @@ export class Vault {
     this.pipeGlowMat.uniforms.uTime.value = t;
     const pk = this.packetsU.value;
     for (let i = 0; i < 8; i++) pk[i] = p.packets?.[i] ?? -1;
-    this.pipeLight.intensity = 6 * lit;
+    this.pipeLight.intensity = 10 * lit;
+    // the lit pipe glows from within (the one line to the outside is live)
+    this.pipeMat.emissiveIntensity = 0.55 * lit;
     // crack
     const cg = clamp01(p.crack ?? 0);
     const co = clamp01(p.crackOpen ?? 0);
