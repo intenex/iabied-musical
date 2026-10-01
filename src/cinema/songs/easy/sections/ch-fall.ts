@@ -1,21 +1,293 @@
 import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
-import type { ChorusShot } from '../shots.ts';
-import { HUD, mono } from '../../../hud.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { ChorusShot, ShotSpan } from '../shots.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { verdict } from '../../../kit/verdict.ts';
+import { Dust } from '../../../dust.ts';
+import { clamp01, easeInOutCubic, hit, lerp, path, seg, shake, smooth } from '../../../kit/anim.ts';
+import { FallScene, GLASS, TABLE_Y, glassState, type GlassState } from './ch-fall-glass.ts';
+import { wordT } from './ch-planet-rig.ts';
 
-/** STUB (chorus sub-shot: fall): replaced by its builder. See docs/storyboard-01.md and ../shots.ts. */
-export async function buildFallShot(_ctx: SectionCtx): Promise<ChorusShot> {
+/**
+ * CHORUS · THE FALL: "Don't have to see it coming to see the fall."
+ *
+ * A cut-crystal tumbler of water at the very edge of a dark table, one lamp.
+ * On "Don't" it tips. It falls in speed-ramped slow motion, water curling out
+ * of it in a glittering tongue and droplets; the HUD draws its arc to the
+ * floor: IMPACT: CERTAIN · TIME: —. On "fall" it hangs an inch above its own
+ * reflection, the chip lands EASY CALL, and we cut before it lands. You didn't
+ * need to see it.
+ *
+ * Three angles: ch1 low and close (it falls past the lens), ch2 straight down
+ * from above (the glass shrinks toward its own shadow), ch3 falling alongside it.
+ */
+
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  aperture: number;
+  roll: number;
+}
+
+function times(s: ShotSpan) {
+  const tTip = wordT(s, "don't", 0, s.t0 + 0.08);
+  const tComing = wordT(s, 'coming', 0, tTip + 1.2);
+  const tSee2 = wordT(s, 'see', 1, tComing + 0.6);
+  const tFall = wordT(s, 'fall', 0, s.t1 - 0.7);
+  return { tTip, tComing, tSee2, tFall };
+}
+
+const variantOf = (s: ShotSpan) => (s.id === 'ch1' ? 0 : s.id === 'ch2' ? 1 : 2);
+/** the one lamp: placed per angle so its pool sits behind the glass (backlit crystal reads clear) */
+const LAMP = [new THREE.Vector3(-3.4, 15.5, -2.6), new THREE.Vector3(-1.2, 16.5, -5.2), new THREE.Vector3(-3.0, 15.5, -2.0)];
+/** azimuths (atan2(x, z)) of the hidden strips behind the glass, as seen from each camera */
+const STRIPS: [number, number][] = [
+  [Math.atan2(-0.53, -0.85) + 0.42, Math.atan2(-0.53, -0.85) - 0.5],
+  [Math.atan2(-0.2, -1) + 0.9, Math.atan2(-0.2, -1) - 0.9],
+  [Math.atan2(-0.8, -0.6) + 0.45, Math.atan2(-0.8, -0.6) - 0.45],
+];
+const AIM = [new THREE.Vector3(-0.6, 3.5, -1.2), new THREE.Vector3(1.0, 0.0, 0.9), new THREE.Vector3(0.2, 3.0, -0.8)];
+const LAMP_I = [1, 1.1, 1];
+const CONE: [number, number][] = [
+  [0.22, 0.5],
+  [0.07, 0.15],
+  [0.22, 0.5],
+];
+const BEAM = [1, 0.12, 1];
+
+export async function buildFallShot(ctx: SectionCtx): Promise<ChorusShot> {
   const group = new THREE.Group();
-  return {
+  const scene = new FallScene();
+  const dust = new Dust(ctx.cin.lensUniforms, 1600, new THREE.Vector3(7, 13, 7), new THREE.Color(1.0, 0.86, 0.66));
+  dust.points.position.set(-1.0, 7.5, 0.6);
+  dust.mat.uniforms.uAmt.value = 0.55;
+  dust.mat.uniforms.uScale.value = 0.35;
+  dust.mat.uniforms.uRise.value = 0.03;
+  group.add(scene.mesh, dust.points);
+  const state = { st: null as GlassState | null, cam: null as Cam | null };
+
+  function camFor(s: ShotSpan, t: number, st: GlassState, portrait: boolean): Cam {
+    const { tTip, tFall } = times(s);
+    const v = variantOf(s);
+    const u = clamp01((t - (tTip - 0.15)) / (tFall + 0.5 - (tTip - 0.15)));
+    const e = easeInOutCubic(u);
+    const c = st.centre;
+    const P = portrait ? 1.3 : 1;
+    if (v === 1) {
+      // straight down from above: the glass falls away from us toward its own shadow on the floor
+      const pos = new THREE.Vector3(lerp(1.6, 1.9, e), lerp(11.2, 8.6, e), lerp(1.3, 1.1, e));
+      const tgt = new THREE.Vector3(lerp(c.x, 1.0, 0.25), c.y - 0.15, c.z + 0.3 * e);
+      return { pos, tgt, fov: portrait ? 46 : 30, aperture: 0.03, roll: lerp(0.25, 0.5, e) };
+    }
+    if (v === 2) {
+      // falling alongside it, orbiting as the floor rushes up
+      const a = lerp(0.55, 2.0, e) + 0.1 * Math.sin(t * 0.9);
+      const R = lerp(2.6, 3.4, e) * P;
+      const pos = new THREE.Vector3(c.x + Math.cos(a) * R, c.y + lerp(0.7, 0.55, e), c.z + Math.sin(a) * R);
+      pos.y = Math.max(pos.y, 0.45);
+      const tgt = c.clone().add(new THREE.Vector3(0, lerp(portrait ? 0.05 : 0.22, -0.32, smooth(seg(u, 0.55, 1))), 0));
+      return { pos, tgt, fov: portrait ? 52 : 36, aperture: 0.022, roll: 0.06 * Math.sin(t * 0.7) };
+    }
+    // ch1: a medium shot from beyond the edge; it falls past our eye line, the camera craning down less than it falls
+    const pos = new THREE.Vector3(lerp(2.5, 2.95, e), 0.8 * c.y + 1.75, lerp(4.3, 4.0, e));
+    if (portrait) pos.add(new THREE.Vector3(0.35, 0, 0.7));
+    const tgt = c.clone().add(new THREE.Vector3(-0.1 * (1 - e), portrait ? 0.1 : -0.12, 0));
+    return { pos, tgt, fov: portrait ? 44 : 34, aperture: 0.022, roll: lerp(-0.03, 0.04, e) };
+  }
+
+  const shot: ChorusShot = {
     group,
-    update(ctx) {
-      ctx.cin.shot({ x: 0, y: 0, z: 6 }, { x: 0, y: 0, z: 0 }, { fov: 35 });
+    update(ctx, sub: SubFrame, s: ShotSpan) {
+      const cin = ctx.cin;
+      const t = sub.t;
+      const { tTip, tFall } = times(s);
+      const v = variantOf(s);
+      const st = glassState(t, tTip, tFall, v);
+      state.st = st;
+      const cam = camFor(s, t, st, cin.portrait);
+      state.cam = cam;
+      const k = hit(t, tTip, 0.15) * 0.6 + hit(t, tFall, 0.2) * 0.5;
+      const pos = cam.pos.clone().add(shake(t, 0.006 + 0.02 * k, 17));
+      const focus = pos.distanceTo(st.centre);
+      cin.shot(pos, cam.tgt, { fov: cam.fov, focus, aperture: cam.aperture, roll: cam.roll });
+      scene.update(st, {
+        t,
+        seed: sub.k + Math.floor(sub.frameT * 30) * 0.37,
+        lamp: LAMP[v],
+        aim: AIM[v],
+        strips: STRIPS[v],
+        cone: CONE[v],
+        beam: BEAM[v],
+        lampI: LAMP_I[v],
+        floorRefl: 1,
+      });
+      dust.update(t);
+      cin.scene.background = new THREE.Color(0x010203);
+      const g = cin.grade;
+      g.exposure = 1.05;
+      g.bloom = 0.48;
+      g.bloomRadius = 0.8;
+      g.halation = 0.35;
+      g.vignette = 0.55;
+      g.grain = 0.06;
+      g.aberration = 0.55;
+      g.lift = [0.004, 0.006, 0.012];
+      g.contrast = 1.06;
+      g.saturation = 0.95;
     },
-    hud(ctx, _t, s) {
-      const c = ctx.cin.hud;
-      mono(c, 18, 500);
+
+    hud(ctx, t, s) {
+      const cin = ctx.cin;
+      const c = cin.hud;
+      const W = cin.W;
+      const H = cin.H;
+      const portrait = cin.portrait;
+      const pad = portrait ? 56 : 64;
+      const { tTip, tComing, tSee2, tFall } = times(s);
+      const v = variantOf(s);
+      const st = glassState(t, tTip, tFall, v);
+      frameMarks(c, W, H, 0.45 * seg(t, s.t0, s.t0 + 0.2));
+      c.save();
+      mono(c, 11, 400);
       c.fillStyle = HUD.dim;
-      c.fillText(`FALL · ${s.mode} · stub`, 60, 110);
+      c.globalAlpha = seg(t, s.t0, s.t0 + 0.2);
+      c.fillText('NO. 01 · EASY CALL', pad, pad + 6);
+      c.restore();
+      // ---- the predicted path: the glass's real future, drawn as an arc to the floor
+      const aArc = seg(t, tComing - 0.05, tComing + 0.45);
+      const pts: { x: number; y: number }[] = [];
+      const N = 40;
+      const tEnd = tFall + 0.6;
+      for (let i = 0; i <= N; i++) {
+        const tf = lerp(Math.max(t, tTip), tEnd, i / N);
+        const f = glassState(tf, tTip, tFall, v);
+        const p = f.centre.clone();
+        p.y = Math.max(0.02, p.y - (f.centre.y - f.low.y) * (i / N));
+        const pp = cin.project(p);
+        if (pp.visible) pts.push(pp);
+      }
+      const final = glassState(tEnd, tTip, tFall, v);
+      const impact = new THREE.Vector3(final.low.x, 0.003, final.low.z);
+      if (aArc > 0 && pts.length > 2) {
+        const nShow = Math.max(2, Math.floor(pts.length * easeInOutCubic(aArc)));
+        c.save();
+        c.strokeStyle = HUD.bone;
+        c.globalAlpha = 0.75;
+        c.lineWidth = 1.4;
+        c.setLineDash([7, 6]);
+        c.lineDashOffset = -t * 30;
+        c.beginPath();
+        pts.slice(0, nShow).forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
+        c.stroke();
+        c.setLineDash([]);
+        c.restore();
+      }
+      // the impact reticle on the floor (a projected circle), and its label
+      const aRet = seg(t, tComing + 0.3, tComing + 0.55);
+      if (aRet > 0) {
+        c.save();
+        c.globalAlpha = aRet;
+        c.strokeStyle = '#ECE6D8';
+        c.lineWidth = 1.3;
+        for (const [rr, a] of [
+          [0.55, 1],
+          [0.9, 0.5],
+        ] as const) {
+          c.globalAlpha = aRet * a;
+          c.beginPath();
+          for (let i = 0; i <= 48; i++) {
+            const an = (i / 48) * Math.PI * 2;
+            const p = cin.project(impact.clone().add(new THREE.Vector3(Math.cos(an) * rr * (1 + 0.04 * Math.sin(t * 6)), 0, Math.sin(an) * rr)));
+            if (i === 0) c.moveTo(p.x, p.y);
+            else c.lineTo(p.x, p.y);
+          }
+          c.stroke();
+        }
+        const ip = cin.project(impact);
+        // cross ticks
+        c.globalAlpha = aRet;
+        for (const [dx, dy] of [
+          [1, 0],
+          [-1, 0],
+          [0, 1],
+          [0, -1],
+        ]) {
+          c.beginPath();
+          c.moveTo(ip.x + dx * 6, ip.y + dy * 6);
+          c.lineTo(ip.x + dx * 16, ip.y + dy * 16);
+          c.stroke();
+        }
+        // label
+        const lx = portrait ? Math.min(W - pad - 250, ip.x + 40) : ip.x + 60;
+        const ly = portrait ? ip.y + 70 : ip.y + 46;
+        c.beginPath();
+        c.moveTo(ip.x + 10, ip.y + 8);
+        c.lineTo(lx - 8, ly - 4);
+        c.stroke();
+        mono(c, 14, 500);
+        const l1 = 'IMPACT: CERTAIN';
+        const tw = c.measureText(l1).width;
+        c.fillStyle = HUD.bone;
+        c.fillRect(lx, ly - 13, tw + 16, 21);
+        c.fillStyle = '#05070B';
+        c.fillText(l1, lx + 8, ly + 3);
+        mono(c, 13, 500);
+        c.fillStyle = HUD.bone;
+        c.globalAlpha = aRet * seg(t, tSee2 - 0.1, tSee2 + 0.15);
+        c.fillText('TIME: —', lx + 2, ly + 30);
+        mono(c, 10, 400);
+        c.fillStyle = HUD.dim;
+        c.fillText('WHEN DOES NOT MATTER', lx + 2, ly + 48);
+        c.restore();
+      }
+      // ---- the altimeter: how far above the floor its lowest point is
+      const hcm = Math.max(0, st.low.y * 10);
+      const aAlt = seg(t, tTip, tTip + 0.2);
+      if (aAlt > 0) {
+        c.save();
+        c.globalAlpha = aAlt;
+        const x0 = pad;
+        const y0 = portrait ? H * 0.2 : H - pad - 70;
+        mono(c, 11, 400);
+        c.fillStyle = HUD.dim;
+        c.fillText('LOWEST POINT ABOVE FLOOR', x0, y0);
+        mono(c, 30, 500);
+        c.fillStyle = HUD.bone;
+        const val = hcm >= 10 ? hcm.toFixed(0) : hcm.toFixed(1);
+        c.fillText(`${val} cm`, x0, y0 + 36);
+        if (t > tFall - 0.05) {
+          mono(c, 11, 500);
+          c.fillStyle = HUD.blue;
+          c.fillText('≈ 1 INCH', x0, y0 + 58);
+        }
+        // the falling bar
+        c.strokeStyle = HUD.faint;
+        c.beginPath();
+        c.moveTo(x0 + 206, y0 - 8);
+        c.lineTo(x0 + 206, y0 + 52);
+        c.stroke();
+        c.fillStyle = HUD.bone;
+        c.fillRect(x0 + 202, y0 - 8 + 60 * (1 - Math.min(1, hcm / 75)), 9, 2);
+        c.restore();
+      }
+      // ---- the verdict lands with the word
+      verdict(cin, portrait ? W / 2 : W - pad, portrait ? H * 0.12 : H * 0.78, 'easy', t, tFall - 0.04, { align: portrait ? 'center' : 'right', sub: 'IMPACT: CERTAIN · TIME: —', scale: portrait ? 0.9 : 1 });
+      void GLASS;
+      void TABLE_Y;
+    },
+
+    lyrics(ctx, t, s): LyricLook {
+      const portrait = ctx.cin.portrait;
+      const v = variantOf(s);
+      if (portrait) return { place: v === 1 ? 0.84 : 0.85, width: 0.86 };
+      if (v === 1) return { place: 0.88 };
+      return { place: 'high' };
     },
   };
+  return shot;
 }
+
+export const _unused = smooth;

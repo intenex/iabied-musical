@@ -1,23 +1,252 @@
-import type { CinemaSection } from '../../../song.ts';
-import { Atmosphere } from '../../../atmosphere.ts';
-import { HUD, mono } from '../../../hud.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import { HUD, frameMarks, mono } from '../../../hud.ts';
+import { easeInOutCubic, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { llDir } from '../../../heroes/planet.ts';
+import { UP, nightLights, orbit, planetRig } from './ch-planet-rig.ts';
+import { COLLAPSE_AT } from './ch-planet.ts';
 
-/** STUB (outro): replaced by its builder. See docs/storyboard-01.md. */
-const atmo = new Atmosphere();
+/**
+ * OUTRO (217.98–227.21) · "Where there's life… there's hope."
+ *
+ * It opens on the exact frame the final chorus ends on: one Cherenkov point,
+ * centred, on black (the point every light collapsed into, and the intro's
+ * first image). It holds, then drifts as the camera pulls back: the point is
+ * one light on the night side of the Earth, and the rest come on around it,
+ * spreading out over every continent, until the whole world is lit. Nobody
+ * has built it. On "Where there's life…" the lights breathe and the air glows.
+ * On "…there's hope." the sun creeps up behind the limb and a thin line of
+ * dawn crests it, barely warm (the finale's dawn, foreshadowed, faint). The
+ * end card sits in the HUD; fade.
+ */
+
+const PALE_DAWN = new THREE.Color(1.0, 0.86, 0.68);
+const CHER = new THREE.Color(0.24, 0.48, 1.0);
+
+let T0 = 217.98;
+let T1 = 227.21;
+let tLife = 222.72;
+let tHope = 224.7;
+
+function times(ctx: SectionCtx) {
+  [T0, T1] = ctx.clock.range('outro');
+  const line = ctx.clock.linesIn('outro')[0];
+  const w = (txt: string, nth = 0) => {
+    let k = 0;
+    for (const x of line?.words ?? []) {
+      if (x.text.toLowerCase().replace(/[^a-z']/g, '') === txt) {
+        if (k === nth) return x.t0;
+        k++;
+      }
+    }
+    return undefined;
+  };
+  tLife = w('where') ?? 222.72;
+  tHope = w("there's", 1) ?? 224.7;
+}
+
+interface View {
+  lon: number;
+  lat: number;
+  d: number;
+  oy: number;
+  fov: number;
+}
+
+function camAt(t: number, portrait: boolean) {
+  const [lo, la] = COLLAPSE_AT;
+  // A matches the final chorus's collapse framing exactly
+  const A: View = { lon: lo, lat: la, d: portrait ? 2.6 : 2.9, oy: 0, fov: portrait ? 50 : 30 };
+  const B: View = { lon: 14, lat: 20, d: portrait ? 4.6 : 5.7, oy: portrait ? -0.3 : -0.24, fov: portrait ? 50 : 30 };
+  // hold on the point, then a long eased pull-back; a slow drift continues to the end
+  const u = easeInOutCubic(seg(t, T0 + 0.7, tLife + 0.4));
+  const drift = Math.max(0, t - (tLife + 0.4)) * 0.6;
+  const v: View = {
+    lon: lerp(A.lon, B.lon, u) - drift,
+    lat: lerp(A.lat, B.lat, u),
+    d: Math.exp(lerp(Math.log(A.d), Math.log(B.d), u)) + drift * 0.04,
+    oy: lerp(A.oy, B.oy, u),
+    fov: lerp(A.fov, B.fov, u),
+  };
+  const o = orbit(v.lon, v.lat, v.d, 0, v.oy);
+  return { ...o, fov: v.fov, d: v.d, camDir: llDir(v.lon, v.lat), u };
+}
 
 const section: CinemaSection = {
   setup(ctx) {
-    ctx.group.add(atmo.mesh);
+    times(ctx);
+    const rig = planetRig(ctx.cin, 'outro');
+    ctx.group.add(rig.group);
   },
+
+  samples: 12,
+
   update(ctx, sub) {
-    atmo.update(sub.t);
-    ctx.cin.shot({ x: 0, y: 0, z: 6 }, { x: 0, y: 0, z: 0 }, { fov: 35 });
+    const cin = ctx.cin;
+    const t = sub.t;
+    const portrait = cin.portrait;
+    const rig = planetRig(cin, 'outro');
+    const P = rig.planet;
+    const cam = camAt(t, portrait);
+    const pointDir = llDir(...COLLAPSE_AT);
+    const tp = P.world(pointDir, 0.0015);
+    // the target: on the point at first (exactly as the chorus ends), then the planet's centre
+    const tgt = tp.clone().lerp(cam.tgt, smooth(seg(t, T0 + 0.7, T0 + 3.2)));
+    // ---- the world comes back around the point
+    const vis = smooth(seg(t, T0 + 0.9, T0 + 3.4));
+    const onTheta = t < T0 + 1.0 ? 0 : 0.02 + 3.4 * Math.pow(seg(t, T0 + 1.0, tLife - 0.2), 1.6);
+    // the sun: well behind the planet, then creeping to just behind the limb on "hope"
+    const fwd = cam.camDir.clone().negate();
+    const right = new THREE.Vector3().crossVectors(fwd, UP).normalize();
+    const upv = new THREE.Vector3().crossVectors(right, fwd);
+    const limbAng = Math.asin(1 / cam.d);
+    const dawn = smooth(seg(t, tHope - 0.25, tHope + 1.6));
+    const sOff = lerp(limbAng * 0.55, limbAng * 0.985, dawn);
+    // offset toward the upper right of frame
+    const toward = right.clone().multiplyScalar(0.8).addScaledVector(upv, 0.6).normalize();
+    const sunDir = fwd.clone().multiplyScalar(Math.cos(sOff)).addScaledVector(toward, Math.sin(sOff)).normalize();
+    const nl = nightLights(cam.camDir);
+    const ca = camAt(t - 0.02, portrait);
+    const cb = camAt(t + 0.02, portrait);
+    const angSpeed = Math.acos(Math.min(1, ca.camDir.dot(cb.camDir))) / 0.04;
+    const starVis = 1 / (1 + angSpeed * 14);
+    const life = seg(t, tLife - 0.05, tLife + 0.6);
+    P.update({
+      t,
+      sun: sunDir,
+      sunI: lerp(0.18, 0.9, dawn),
+      dawnWarm: lerp(0.25, 0.75, dawn),
+      mie: lerp(0.006, 0.022, dawn),
+      moon: nl.moon,
+      moonI: 1,
+      lights: 1.25 + 0.3 * life,
+      surfLights: 1,
+      vis,
+      cloud: 0.9,
+      stars: starVis,
+      atmo: 1,
+      airglow: 1 + 0.9 * life * (1 - 0.4 * dawn),
+      rimBoost: 1.4 * hit(t, tLife + 0.2, 0.7) + 0.6 * life,
+      engrave: 1,
+      grid: 0,
+      waveDir: pointDir,
+      waveTheta: -1,
+      waveSoft: 0.06,
+      waveLine: 0,
+      relight: [0, 0, 0, 0, 0, 0, 0, 0],
+      coreI: 0,
+      ringI: 0,
+      shimmer: 0.7 * life * (1 - 0.5 * seg(t, tHope + 0.5, T1)),
+      shimDir: right.clone().multiplyScalar(-1),
+      onTheta,
+    });
+    rig.sites.update(P, { t: -1 });
+    rig.swarm.update(P, { k: 0, target: pointDir });
+    rig.motes.update(t);
+    rig.motes.points.position.copy(cam.pos);
+    // ---- camera (the same lens and shake as the chorus planet shots, so the cut is invisible)
+    const pos = cam.pos.clone().add(shake(t, 0.004, 31));
+    cin.shot(pos, tgt, { fov: cam.fov, aperture: 0.004, focus: pos.distanceTo(tgt) * 0.98 });
+    // the point: exactly the chorus's last frame, then it settles into one city light among billions
+    const pI = (1 + 0.03 * Math.sin(t * 2.1)) * (1 - 0.88 * smooth(seg(t, T0 + 1.4, T0 + 3.6)));
+    rig.point.update(cin.camera, cam.fov, tp, { core: 6, halo: 60, streak: lerp(180, 30, smooth(seg(t, T0 + 1.2, T0 + 3.4))), i: pI, col: CHER, hUnits: cin.H });
+    // the bead of dawn where the sun is about to break the limb (tiny, pale)
+    const limbPt = P.P.center.clone().addScaledVector(toward, P.P.radius * 1.012);
+    const bead = smooth(seg(t, tHope + 0.15, tHope + 1.4));
+    rig.core.update(cin.camera, cam.fov, limbPt, { core: 3, halo: 26, streak: 70, spikes: 0, i: bead * 0.32, col: PALE_DAWN, hUnits: cin.H });
+    // ---- grade (matches the chorus planet shots)
+    cin.scene.background = new THREE.Color(0x010203);
+    const g = cin.grade;
+    g.exposure = 1.0;
+    g.bloom = 0.42 + 0.06 * dawn;
+    g.bloomRadius = 0.85;
+    g.halation = 0.28 + 0.08 * dawn;
+    g.vignette = 0.5;
+    g.grain = 0.06;
+    g.aberration = 0.5;
+    g.lift = [0.004, 0.006, 0.012];
+    g.contrast = 1.05;
+    g.saturation = 1.0;
+    g.fade = smooth(seg(t, T1 - 0.9, T1 - 0.05));
   },
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    mono(c, 18, 500);
-    c.fillStyle = HUD.dim;
-    c.fillText(`${ctx.id.toUpperCase()} · stub`, 60, 80);
+
+  /** "Where there's life… there's hope.": the spoken line, serif, calm, under the planet; the end card owns the band below */
+  lyrics(ctx) {
+    const portrait = ctx.cin.portrait;
+    return { place: portrait ? 0.74 : 0.79, font: 'serif', scale: 1.12, theme: 'night' };
+  },
+
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const g = cin.glow;
+    const W = cin.W;
+    const H = cin.H;
+    const portrait = cin.portrait;
+    const pad = portrait ? 56 : 64;
+    const fadeOut = 1 - seg(t, T1 - 0.9, T1 - 0.05);
+    const a0 = seg(t, T0 + 1.6, T0 + 2.4) * fadeOut;
+    frameMarks(c, W, H, 0.4 * a0);
+    // a sober status readout while the lights come back
+    const aS = seg(t, T0 + 2.0, T0 + 2.6) * (1 - seg(t, tHope + 0.4, tHope + 1.0));
+    if (aS > 0) {
+      c.save();
+      c.globalAlpha = aS;
+      mono(c, 11, 400);
+      c.fillStyle = HUD.dim;
+      c.fillText('NO. 01 · EASY CALL', pad, pad + 6);
+      c.fillText('STATUS', pad, pad + 40);
+      mono(c, 13, 500);
+      c.fillStyle = HUD.bone;
+      c.fillText('NOT BUILT', pad, pad + 60);
+      mono(c, 11, 400);
+      c.fillStyle = HUD.dim;
+      c.fillText('LIGHTS ON · EVERY CONTINENT', pad, pad + 80);
+      c.restore();
+    }
+    // the end card
+    const aE = seg(t, tHope + 0.55, tHope + 1.25) * fadeOut;
+    if (aE > 0.01) {
+      const ls = (cx: CanvasRenderingContext2D, px: number) => ((cx as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${px}px`);
+      const y = H - pad - (portrait ? 40 : 26);
+      const big = portrait ? 22 : 24;
+      const ty = y - (portrait ? 30 : 22);
+      c.save();
+      c.globalAlpha = aE;
+      c.textAlign = 'center';
+      c.font = `500 ${big}px "Martian Mono"`;
+      ls(c, portrait ? 4 : 6);
+      c.fillStyle = HUD.bone;
+      c.fillText('EASY CALL · No. 01', W / 2, ty);
+      ls(c, 1);
+      mono(c, portrait ? 10 : 11, 400);
+      c.fillStyle = HUD.dim;
+      if (portrait) {
+        c.fillText('IF ANYONE BUILDS IT, EVERYONE DIES', W / 2, y + 6);
+        c.fillText('THE MUSICAL', W / 2, y + 26);
+      } else c.fillText('IF ANYONE BUILDS IT, EVERYONE DIES  ·  THE MUSICAL', W / 2, y + 8);
+      ls(c, 0);
+      // a thin rule that draws itself above the card
+      const rw = (portrait ? 360 : 520) * easeInOutCubic(seg(t, tHope + 0.5, tHope + 1.5));
+      const ry = ty - big - 14;
+      c.strokeStyle = HUD.faint;
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(W / 2 - rw / 2, ry);
+      c.lineTo(W / 2 + rw / 2, ry);
+      c.stroke();
+      c.restore();
+      // the title glows faintly in the HDR overlay
+      g.save();
+      g.globalAlpha = aE * 0.25;
+      g.textAlign = 'center';
+      g.font = `500 ${big}px "Martian Mono"`;
+      ls(g, portrait ? 4 : 6);
+      g.fillStyle = '#9FC0FF';
+      g.fillText('EASY CALL · No. 01', W / 2, ty);
+      ls(g, 0);
+      g.restore();
+    }
   },
 };
 export default section;
