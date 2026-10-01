@@ -331,7 +331,9 @@ export class SpinnerRack {
           pocket.add(lip, s1, s2);
           this.spinner.add(pocket);
           if (isBlank) {
-            const talk = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.06), new THREE.MeshStandardMaterial({ map: talkerTexture(o.blank, o.blankSub), roughness: 0.6, envMap: env(), envMapIntensity: 0.04, emissive: new THREE.Color('#FFFFFF'), emissiveIntensity: 0.05 }));
+            const tt = talkerTexture(o.blank, o.blankSub);
+            this.talkMat = new THREE.MeshStandardMaterial({ map: tt, emissiveMap: tt, roughness: 0.6, envMap: env(), envMapIntensity: 0.04, emissive: new THREE.Color('#FFFFFF'), emissiveIntensity: 0.05 });
+            const talk = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.06), this.talkMat);
             talk.position.set(0, -0.012, 0.045);
             talk.rotation.x = -0.15;
             pocket.add(talk);
@@ -357,6 +359,7 @@ export class SpinnerRack {
     this.blank ??= new THREE.Mesh();
   }
   private blankMat: THREE.MeshStandardMaterial;
+  private talkMat!: THREE.MeshStandardMaterial;
 
   blankWorld(out = new THREE.Vector3()) {
     return this.blank.getWorldPosition(out);
@@ -365,6 +368,7 @@ export class SpinnerRack {
   pose(t: number, o: { spin: number; blankGlow: number }) {
     this.spinner.rotation.y = o.spin;
     this.blankMat.emissiveIntensity = 0.12 * o.blankGlow;
+    this.talkMat.emissiveIntensity = 0.05 + 0.1 * o.blankGlow;
     void t;
   }
 }

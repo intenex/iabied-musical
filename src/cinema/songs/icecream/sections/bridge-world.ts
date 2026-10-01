@@ -22,7 +22,7 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 
 const FRAG = /* glsl */ `
 uniform vec3 uCamPos; uniform mat4 uInvPV; uniform mat4 uPV;
-uniform float uTime, uGrow, uGlow, uW, uDoor, uZ0, uZ1, uPix, uClearZ;
+uniform float uTime, uGrow, uGlow, uW, uDoor, uZ0, uZ1, uPix, uClearZ, uLight;
 varying vec2 vUv;
 ${NOISE}
 
@@ -129,6 +129,7 @@ void main(){
   }
   vec3 CH = vec3(0.16, 0.38, 1.0);
   vec3 col = CH * glow * 1.1 * uGlow;
+  col *= uLight;
   if (!hit) {
     if (glow < 0.004) discard;
     gl_FragDepth = 0.99999;
@@ -144,7 +145,7 @@ void main(){
   float sp = pow(max(dot(reflect(rd, n), L), 0.0), 40.0);
   float band = 0.5 + 0.5 * sin(dot(p, vec3(9.0, 13.0, 7.0)) + uTime * 1.5);
   col += CH * (0.04 + 0.9 * fr + 0.5 * band * fr) * (0.4 + 1.2 * uGlow) + vec3(0.8, 0.9, 1.0) * sp * 0.7;
-  col *= 1.0 / (1.0 + 0.04 * t);
+  col *= uLight / (1.0 + 0.04 * t);
   vec4 clip = uPV * vec4(p, 1.0);
   gl_FragDepth = clamp((clip.z / clip.w) * 0.5 + 0.5, 0.0, 0.99999);
   gl_FragColor = vec4(col, 1.0);
@@ -173,6 +174,7 @@ export class Flood {
         uZ1: { value: o.z1 },
         uPix: { value: 0.001 },
         uClearZ: { value: o.clearZ ?? 1e3 },
+        uLight: { value: 1 },
       },
       depthTest: true,
       depthWrite: true,
@@ -191,8 +193,10 @@ export class Flood {
       u.uInvPV.value.copy(pv).invert();
     };
   }
-  pose(t: number, o: { grow: number; glow: number }) {
+  /** grow 0..1, glow 0..1 (the emission), light 0..1 (everything: 0 when the tube dies) */
+  pose(t: number, o: { grow: number; glow: number; light?: number }) {
     const u = this.mat.uniforms;
+    u.uLight.value = o.light ?? 1;
     u.uTime.value = t;
     u.uGrow.value = o.grow;
     u.uGlow.value = o.glow;

@@ -48,6 +48,9 @@ import { SpinnerRack } from './bridge-rack.ts';
 /** each shot cuts this long before its line's first word */
 const CUT_LEAD = 0.08;
 const SAMPLES = 8;
+/** the flood and the rack shots: more sub-frames (deep focus falloff behind them) */
+const SAMPLES_FLOOD = 10;
+const SAMPLES_RACK = 16;
 /** the walk: how long a truck from one pair to the next takes, and its lead before the line */
 const TRUCK_DUR = 0.85;
 const TRUCK_LEAD = 0.12;
@@ -75,8 +78,12 @@ const FLOOD_Z = [-10.6, -18];
 /** the first door (index from the camera end) that swings open in the flood */
 const FLOOD_DOOR0 = 12;
 /** shot H: the rack's camera (offset from the blank cover: across, up, back up the aisle) */
-const RACK_CAM = { off: V3(0.45, 0.05, 1.45), offP: V3(0.16, -0.08, 1.75), fov: 38, fovP: 40, push: 0.3, lookP: -0.14 };
+const RACK_CAM = { off: V3(0.45, 0.05, 1.45), offP: V3(0.16, -0.08, 1.75), fov: 38, fovP: 40, push: 0.3, lookP: -0.14, ap: 0.013 };
 const RACK_TURNS = 1.4;
+/** shot H: how much brighter the blank cover glows once the tube has died (the last image) */
+const BLANK_LAST = 4;
+/** shot H: exposure left once the tube has died */
+const DARK_FLOOR = 0.3;
 /** shot H: how far the forms sink back into the doors */
 const RECEDE = 0.55;
 /** shot H: the tube dies this long after "that." */
@@ -204,7 +211,8 @@ function flicker(t: number) {
 }
 
 const section: CinemaSection = {
-  samples: SAMPLES,
+  // the rack's shot defocuses thin bright door frames behind it: more lens samples there (no split bokeh)
+  samples: (_ctx, t) => (W && shotAt(W.T, t) === 'H' ? SAMPLES_RACK : W && shotAt(W.T, t) === 'G' ? SAMPLES_FLOOD : SAMPLES),
   shutter: (_ctx, t) => {
     if (!W) return 0.5;
     const T = W.T;
@@ -332,16 +340,17 @@ const section: CinemaSection = {
       doors,
       reflect: s === 'A' || s === 'G' || s === 'H',
       plates: (k) => [lv[k][0], lv[k][1]],
-      light: Math.max(0.04, light) * SET_LIGHT,
+      light: Math.max(s === 'H' ? 0.0 : 0.04, light) * SET_LIGHT,
     });
     // the forms recede in H (the realistic story is the one nobody wrote: the rack holds the frame)
     const recede = s === 'H' ? smooth(seg(t, T.L[6] - CUT_LEAD, T.L[6] + 0.8)) : 0;
-    W.flood.pose(t, { grow: floodOut ? grow * (1 - RECEDE * recede) : 0, glow: (1 - 0.6 * recede) * Math.max(0.15, light) });
-    W.floodLights.forEach((L, i) => (L.intensity = floodOut ? 1.4 * grow * (s === 'H' ? 0.4 : 1) * (0.8 + 0.2 * Math.sin(t * 2 + i)) : 0));
+    W.flood.pose(t, { grow: floodOut ? grow * (1 - RECEDE * recede) : 0, glow: 1 - 0.6 * recede, light });
+    W.floodLights.forEach((L, i) => (L.intensity = floodOut ? 1.4 * grow * (s === 'H' ? 0.4 : 1) * light * (0.8 + 0.2 * Math.sin(t * 2 + i)) : 0));
     // ---- the rack (shot H): turns, slows, stops with the blank cover facing us on "like"
     const spinU = seg(t, T.L[6] - CUT_LEAD - 0.6, T.like3 + 0.05);
     const spin = -RACK_TURNS * Math.PI * 2 * Math.pow(1 - spinU, 2.2);
-    W.rack.pose(t, { spin, blankGlow: smooth(seg(t, T.like3, T.that + 0.3)) });
+    // the blank cover lights on "like"; when the tube dies it is the last thing left glowing
+    W.rack.pose(t, { spin, blankGlow: smooth(seg(t, T.like3, T.that + 0.3)) * (1 + BLANK_LAST * (1 - light)) });
     const rp = W.rack.group.position;
     W.rackSpot.position.set(rp.x, 3.2, rp.z + 0.4);
     W.rackSpot.target.position.set(rp.x, 0.9, rp.z);
@@ -381,7 +390,7 @@ const section: CinemaSection = {
       pos = V3(bw.x + off.x * (1 - 0.3 * push), bw.y + off.y, bw.z + off.z * (1 - RACK_CAM.push * push));
       look = bw.clone().add(V3(-0.02, P ? RACK_CAM.lookP : 0.02, 0));
       fov = P ? RACK_CAM.fovP : RACK_CAM.fov;
-      ap = 0.02;
+      ap = RACK_CAM.ap;
       focus = pos.distanceTo(bw);
     } else {
       const c = walkCam(T, S, t, P);
@@ -401,7 +410,11 @@ const section: CinemaSection = {
     G.aberration = GRADE.aberration + 2.2 * jolt + 0.4 * (1 - flicker(t));
     G.glitch = 0.18 * jolt;
     G.exposure = 0.95;
-    if (s === 'H') G.vignette = 0.72;
+    if (s === 'H') {
+      G.vignette = 0.72;
+      // the tube dies: the room's last light (reflections) sinks with it
+      G.exposure = 0.95 * (DARK_FLOOR + (1 - DARK_FLOOR) * light);
+    }
   },
 
   hud(ctx, t) {
@@ -581,9 +594,10 @@ function gauge(ctx: SectionCtx, t: number) {
   if (a <= 0.01) return;
   const c = cin.hud;
   const g = cin.glow;
-  const R = P ? 104 : 96;
-  const cx = P ? cin.W - 64 - R - 10 : cin.W - 64 - R - 30;
-  const cy = P ? 420 : cin.H * 0.42;
+  const R = P ? 92 : 96;
+  // the whole instrument (ring R + 22) stays ≥ 64 px from the edge
+  const cx = P ? cin.W - 64 - R - 22 - 30 : cin.W - 64 - R - 22 - 30;
+  const cy = P ? 440 : cin.H * 0.42;
   const A0 = Math.PI * 0.8;
   const A1 = Math.PI * 2.2;
   // the reading: 0.35 → 0.92 on "smiles" → slams to 1 (and past, against the pin) on "exactly"
@@ -637,10 +651,10 @@ function gauge(ctx: SectionCtx, t: number) {
   c.textAlign = 'center';
   mono(c, 15, 600);
   c.fillStyle = HUD.bone;
-  c.fillText(BRIDGE.gauge.label, cx, cy + R * 0.48);
+  c.fillText(BRIDGE.gauge.label, cx, cy - R * 0.3);
   mono(c, 12, 500);
   c.fillStyle = HUD.dim;
-  c.fillText(BRIDGE.gauge.max, cx + Math.cos(A1) * (R + 2) + 26, cy + Math.sin(A1) * (R + 2) + 18);
+  c.fillText(BRIDGE.gauge.max, cx + Math.cos(A1 - 0.1) * (R - 34), cy + Math.sin(A1 - 0.1) * (R - 34) + 4);
   // PINNED stamp-chip under the dial on "exactly"
   if (pin > 0) {
     const pa = easeOutBack(pin, 2.4);
@@ -696,8 +710,10 @@ function whyMark(ctx: SectionCtx, t: number) {
   const S = W.set;
   const face = cin.project(W.rungs.mink.anchor('mouth'));
   // landscape: in the dark beside Mink's door; portrait: above its plate
-  const qw = P ? wallPt(S.doorU(3, 'R') + 0.25, 1.62, 0.05) : wallPt(S.doorU(3, 'R') + 0.72, 1.62, 0.05);
+  const qw = P ? wallPt(S.pairU(3), 1.72, 0.12) : wallPt(S.doorU(3, 'R') + 0.72, 1.62, 0.05);
   const q = cin.project(qw);
+  // keep the ? and its label ≥ 64 px inside the frame
+  q.x = Math.min(cin.W - 64 - 150, Math.max(64 + 150, q.x));
   const pop = easeOutBack(seg(t, T.nobody - 0.02, T.nobody + 0.35), 2.2);
   const wob = Math.sin((t - T.nobody) * 5) * 0.06 * Math.exp(-(t - T.nobody) * 1.5);
   const size = (P ? 150 : 190) * pop;
