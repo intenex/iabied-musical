@@ -862,7 +862,7 @@ ${NOISE}
 
 /** [face, edge] materials for codex card (lit by the scene's lights) */
 export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | null): [THREE.MeshStandardMaterial, THREE.MeshStandardMaterial] {
-  const face = new THREE.MeshStandardMaterial({ map: paint, alphaTest: 0.5, roughness: 0.9, metalness: 0, envMap: env, envMapIntensity: 0.025 });
+  const face = new THREE.MeshStandardMaterial({ map: paint, alphaTest: 0.5, roughness: 0.9, metalness: 0, envMap: env, envMapIntensity: 0.012 });
   face.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     sh.vertexShader = sh.vertexShader

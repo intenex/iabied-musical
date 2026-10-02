@@ -110,7 +110,7 @@ const LINE_FACE: (1 | -1)[] = [1, 1, 1, 1, -1, -1, -1];
 const LINE_LEAN = [0.03, -0.02, 0.05, 0.0, 0.04, -0.03, 0.02];
 const LINE_YAW = [0.08, -0.05, 0.1, 0.0, -0.08, 0.06, -0.1];
 /** the lookout (the narrator) stands by the fire, turned to the warriors; the camera passes her in I4 */
-const LOOKOUT_AT = new THREE.Vector3(-0.42, 0, -1.25);
+const LOOKOUT_AT = new THREE.Vector3(-0.62, 0, -1.6);
 /** grade */
 const GRADE = { exposure: 1.05 };
 
@@ -285,6 +285,8 @@ const section: CinemaSection = {
     cin.grade.exposure *= lerp(0.8, 1, smooth(seg(t, CATCH - 0.1, CATCH + 1.2)));
     cin.grade.bloom += hit(t, CATCH, 0.4) * 0.35;
     if (shot === 'I5' || shot === 'I6') cin.grade.bloom += 0.06;
+    // I4 passes close to the flame: hold the bloom down so the paper beside it stays paper
+    if (shot === 'I4') cin.grade.bloom -= 0.12;
   },
 
   hud(ctx, t) {

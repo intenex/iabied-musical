@@ -95,7 +95,7 @@ const BOARD_YAW = -0.42;
 /** S5: the camera on him + the board, then wider to take in the warriors on the sand ("we have more") */
 const S5_CAM = {
   l: { a: new THREE.Vector3(1.6, 1.3, 2.35), aimA: new THREE.Vector3(1.85, 1.1, -0.9), b: new THREE.Vector3(1.35, 1.45, 3.1), aimB: new THREE.Vector3(1.7, 1.05, -1.5), fov: 40 },
-  p: { a: new THREE.Vector3(1.6, 1.35, 3.6), aimA: new THREE.Vector3(1.75, 1.15, -0.9), b: new THREE.Vector3(1.3, 1.55, 4.4), aimB: new THREE.Vector3(1.6, 1.1, -1.6), fov: 56 },
+  p: { a: new THREE.Vector3(2.15, 1.4, 4.7), aimA: new THREE.Vector3(2.05, 1.15, -0.9), b: new THREE.Vector3(1.9, 1.6, 5.4), aimB: new THREE.Vector3(1.9, 1.1, -1.6), fov: 54 },
 };
 /** S5: the verdict stamps this long after "sand" ends */
 const VERDICT_LAG = 0.1;
