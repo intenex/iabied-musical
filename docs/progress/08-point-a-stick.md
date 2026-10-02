@@ -50,11 +50,11 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 
 | builder | owns | status |
 |---|---|---|
-| ps-a | intro, v1; heroes `ps-shore.ts` (world, fire, lit circle), `ps-codex.ts` (figures, speech scrolls, unInk, glyphs) | APIs landed 925f3cd and relayed; early notes sent (sand reads as orange plastic and must fall off to dark at the rim; ground the figures; a clean horizon for the ship); hero fixes landed (seated sharpening c54a7ca, round defocused stars, pose IK) and relayed; intro first pass 1eb4b22. Notes sent: fix the 'first ever seen' fact; blow-outs near the fire; date label and map legibility; the brazier; start the ship's lines on 'water' |
-| ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, StickSet, AllowedCards), `ps-lattice.ts` (line primitive) | APIs landed e9f0881 and relayed; ch1 first pass c6e5a93. Early notes sent: the ship is blown out at distance (needs LOD), hold the hit before unInk, the backing lyrics band, the ALLOWED? card unreadable when sung, star bokeh |
+| ps-a | intro, v1; heroes `ps-shore.ts` (world, fire, lit circle), `ps-codex.ts` (figures, speech scrolls, unInk, glyphs) | near sign-off (R3; hero fire clamp 84f8bdb; EDIT block 3989d66). Last notes: 9:16 tally framing and key size, 9:16 fleet, the face-like shadow on the board |
+| ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, StickSet, AllowedCards), `ps-lattice.ts` (line primitive) | pre round 2 6cfb5bd + polish 25dea77 (EDIT 1b8d499); reads well in the whole-film pass; finishing its own polish list |
 | ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | round 1 0693bdc (matte captions, frost ferns, the missing rule framed, the tic-tac-toe tree). Round-2 notes sent: the ending must use A's real shore (it reads as a tiled floor), enlarge small tags, ease the woodcut table hatch, a frost close-up on 'cold' |
-| ps-d | ch2, final, outro; no heroes (composes A, B, C) | round 1 done (7a3bb5f, 9ca73f2, dcd648c; EDIT block 57076ae); the outro is lovely. Round-2 notes sent: the lit circle reads as an orb from above, calm the grid, the mind overlaps a warrior at 207.7; asked A for a sand distance fade |
-| ps-e | br1, br2; hero `ps-signals.ts` | round 1 3567e07 (br1 rebuilt on the beach with the ship→mind morph and the skeptic; legible stamp). Round-2 notes sent: close-up lattice blowout, the lookout's disembodied arm, the knowledge map as one body; mind placement matches D's `final-mind.ts` MIND |
+| ps-d | ch2, final, outro; no heroes (composes A, B, C) | near sign-off (round2c, 2eaa52b). Last notes: overhead tags at phone size (check 'everything we don't'), 9:16 outro framing, the THE NEW SHIP tag |
+| ps-e | br1, br2; hero `ps-signals.ts` | round 2 a304799 (EDIT block 6dc8c1d); strong. Last notes: 9:16 lyrics over the bright foam, knowledge-map tags at phone size, the transient blob at 193.8 |
 
 The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md). To relaunch a builder in a new session, send its brief again and add: "You are resuming builder X. Read your EDIT.md block and `git log -- <your files>` for what's done."
 
@@ -67,7 +67,7 @@ The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md)
 
 - **B (ps-ship):** close-range exposure control. DONE in 6b4051d (max-blended lines) and relayed.
 - **A (ps-shore):** a sand fibre distance fade for D's overhead pull-back. DONE in 042e810.
-- **A (ps-codex/ps-shore):** a hero-level clamp so figures near the brazier never blow out (intro ~13.7, final ~213). OPEN.
+- **A (ps-codex/ps-shore):** a hero-level clamp so figures near the brazier never blow out. DONE in 84f8bdb.
 
 ## Whole-film pass 1 (2026-10-02)
 
