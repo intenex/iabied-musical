@@ -361,10 +361,13 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     case 'C': {
       // low at the blotter's front edge, looking up into the lamp as the lace valentine flutters down
       // through its light, tilting down with it as it lands
-      const land = smooth(seg(t, T.because - 0.4, T.nice + 0.2));
+      // the camera's aim follows the heart down (its height, not its sideways sway), settling on the card
+      const land = smooth(seg(t, T.because, T.niceEnd + 0.3));
       const pos = card.clone().add(P ? V3(0.02, 0.06, 0.42) : V3(0.03, 0.05, 0.32)).add(V3(0, 0.06 * land, -0.05 * land));
-      const tgt = card.clone().add(V3(-0.04 * (1 - land), lerp(0.2, 0.0, land), lerp(-0.12, 0, land)));
-      return { pos, tgt, fov: P ? 46 : 34, focus: pos.distanceTo(W.val.group.position), ap: 0.004 };
+      const vy = Math.max(card.y, W.val.group.position.y);
+      const follow = V3(card.x - 0.03, lerp(vy, card.y, land) + 0.02 * (1 - land), lerp(W.val.group.position.z, card.z, land));
+      const tgt = follow.lerp(card.clone().add(V3(0, 0.0, 0)), land);
+      return { pos, tgt, fov: P ? 46 : 34, focus: pos.distanceTo(W.val.group.position), ap: 0.003 };
     }
     case 'D': {
       // wider, from the front: the whole lamp behind the blotter, so its swing (and every shadow) reads
