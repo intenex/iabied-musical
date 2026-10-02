@@ -1,16 +1,318 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, lerp, clamp01, hit, shake, easeInOutCubic, easeOutBack } from '../../../kit/anim.ts';
+import { armsAt } from '../../../heroes/qz-puppets.ts';
+import { FloorRow } from '../../../heroes/qz-plaques.ts';
+import { STUDIO } from '../../../heroes/qz-studio.ts';
+import { QZ } from '../palette.ts';
 import { VOICES } from '../look.ts';
+import { BR1 } from '../copy.ts';
+import { br2Times, type Br2Times } from './br2-time.ts';
+import { PAGE, PHOTO_CHAIN, EL, type El } from './br1-paper.ts';
+import { bridgeStage, type BridgeStage } from './br1-stage.ts';
+import { Protein } from './br1-protein.ts';
+import { Medal, swingAt } from './br2-medal.ts';
+import { flyCard, dropAt, tagOnRod } from './br2-cards.ts';
+import { showMats } from './bonus-kit.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-09.md). */
+/**
+ * BRIDGE 2 · 137.9–151.5 · builder D. Storyboard: docs/storyboard-09.md (BR2).
+ * Book: Ch. 6, AlphaFold 1–3 cracked protein folding 2018–2022, a NARROW AI;
+ * the Nobel Prize in Chemistry (2024); the prediction was weaker than what
+ * happened; "Some lower bounds on what a superintelligence could do are given
+ * by Nature" (the floor), and no limits but the laws of physics (no ceiling).
+ *
+ * Shots (frame time; every hit keyed to a sung word, br2-time.ts):
+ *   A  → "(A" −0.15        down into the 2008 page's explainer box; on "AlphaFold!" the printed
+ *                          chain leaps off the page (its halftone photo is left with an empty hook)
+ *                          and snaps into its one true shape: Cherenkov-blue ribbons over the plinth;
+ *                          the ALPHAFOLD · 2018–2022 tag springs up on its rod      "AlphaFold!"
+ *   N  → "Nobel" −0.15     round the ribbon: the A NARROW AI badge springs up on "narrow"
+ *                                                                  "(A narrow little AI!)"
+ *   M  → "If" −0.1         the gold medal swings in on its ribbon on "Nobel"; close on its face as
+ *                          2024 is engraved over "Twenty twenty-four"   "Nobel Prize! (Twenty twenty-four!)"
+ *   L  → "Nature's" −0.12  pull back across the evidence: PREDICTED (2008) drops in on "life", HAPPENED
+ *                          on "mind"; down to the apron where plaque 5 lands on "more" (builder E's row)
+ *                                                                  "If life can do it … and do more"
+ *   F  → end               onto THE FLOOR, five lit plaques; on "floor!" they flare; then the crane straight
+ *                          up the fly tower that has no ceiling, bulbs blazing up, to the far sign
+ *                          THE CEILING: ONLY THE LAWS OF PHYSICS                 "Nature's just the floor!"
+ * Words: copy.ts BR2 (+ SHARED.plaques). Edit map: ../EDIT.md (D · BONUS + BR1 + BR2).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the folded protein: height above the turntable, scale, spin speed (rad/s) */
+const FOLD_AT = { lift: 0.66, scale: 0.82, spin: 0.35 };
+/** the snap starts this long after "AlphaFold" (the residues fly over FOLD.wave + FOLD.snap, br1-protein.ts) */
+const SNAP_LAG = 0.0;
+/** the ribbon's glow ramp after the snap (s) and the blue light on the set */
+const GLOW_RAMP = 0.35;
+const BLUE_LIGHT = 3.2;
+/** the two exhibit rods: base offsets on the turntable (x, z) and heights (m) */
+const ROD = { alpha: { x: -0.34, z: 0.3, h: 0.42 }, narrow: { x: 0.36, z: 0.28, h: 0.36 } };
+/** the tags spring up: ALPHAFOLD this long after "AlphaFold", the badge on "narrow" */
+const TAG_LAG = 0.3;
+/** the medal: its pivot (stage-local, high in the flies), ribbon length, released this long before "Nobel" */
+const MEDAL_PIVOT = new THREE.Vector3(0.05, 4.2, 1.42);
+const MEDAL_LEN = 2.4;
+const MEDAL_LEAD = 0.15;
+/** the cards: where they hang (stage-local) */
+const CARD_AT = { predicted: new THREE.Vector3(-1.55, 1.75, 0.6), happened: new THREE.Vector3(1.55, 1.75, 0.6) };
+/** the crane up the tower starts this long after "floor" */
+const CRANE_LAG = 0.3;
+/** grade: the future comes back in colour */
+const GRADE = { satFrom: 0.32, satTo: 1.0 };
+
+// ---------------------------------------------------------------- state
+type Shot = 'A' | 'N' | 'M' | 'L' | 'F';
+let T: Br2Times;
+interface World {
+  B: BridgeStage;
+  protein: Protein;
+  medal: Medal;
+  alpha: ReturnType<typeof tagOnRod>;
+  narrow: ReturnType<typeof tagOnRod>;
+  pred: ReturnType<typeof flyCard>;
+  happ: ReturnType<typeof flyCard>;
+  row: FloorRow;
+  blue: THREE.PointLight;
+  from: THREE.Vector3[];
+}
+let W: World;
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+const shotAt = (t: number): Shot => (t < T.narrowA - 0.15 ? 'A' : t < T.nobel - 0.15 ? 'N' : t < T.if - 0.1 ? 'M' : t < T.natures - 0.12 ? 'L' : 'F');
+const foldCentre = () => W.B.top.clone().add(V(0, FOLD_AT.lift, 0));
+const snapT = () => T.alpha + SNAP_LAG;
+const allPrinted = () => Object.fromEntries(EL.map((k) => [k, 1])) as Record<El, number>;
+
+/** the chain as printed in the explainer photo: residues laid along the page (0 = top, off the photo's top edge) */
+function printedChain(): THREE.Vector3[] {
+  const r = PAGE.rects.chain;
+  const out: THREE.Vector3[] = [];
+  const N = W.protein.N;
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1);
+    const y = r[1] + (r[3] - r[1]) * clamp01((u - 0.45) / 0.55) * 0.9;
+    const x = r[0] + (r[2] - r[0]) * (0.42 + 0.06 * Math.sin(u * 9) * u);
+    out.push(W.B.page.at(x, y, 0.002));
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- cameras
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  ap: number;
+  focus?: number;
+}
+function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const top = W.B.top;
+  const fc = foldCentre();
+  const k = PAGE.w / 0.6;
+  if (s === 'A') {
+    // from br1's last framing (the whole page) down into the explainer box, then up and back with the ribbon
+    const page = W.B.page;
+    const full = { pos: page.at(0.5, 0.5).add(V(0, (P ? 1.05 : 0.62) * k, (P ? 0.6 : 0.55) * k)), tgt: page.at(0.5, 0.5) };
+    const box = { pos: page.at(0.81, 0.45).add(V(-0.02, 0.26 * k, 0.24 * k)), tgt: page.at(0.81, 0.43) };
+    const wide = { pos: fc.clone().add(P ? V(0.25, 0.05, 2.6) : V(0.45, -0.05, 2.05)), tgt: fc.clone().add(V(0, -0.12, 0)) };
+    const u = easeInOutCubic(seg(t, T.t0, snapT() - 0.02));
+    const v = easeInOutCubic(seg(t, snapT() + 0.05, snapT() + 0.95));
+    const pos = full.pos.lerp(box.pos, u).lerp(wide.pos, v);
+    const tgt = full.tgt.lerp(box.tgt, u).lerp(wide.tgt, v);
+    return { pos, tgt, fov: lerp(P ? 50 : 38, P ? 46 : 34, v), ap: lerp(0.0025, 0.006, v), focus: v > 0.5 ? pos.distanceTo(fc) : undefined };
+  }
+  if (s === 'N') {
+    // a slow orbit round the ribbon, the two tags in frame
+    const u = smooth(seg(t, T.narrowA - 0.15, T.nobel - 0.15));
+    const a = -0.05 + 0.4 * u;
+    const r = P ? 2.6 : 2.05;
+    const pos = fc.clone().add(V(Math.sin(a) * r, -0.05 + 0.1 * u, Math.cos(a) * r));
+    return { pos, tgt: fc.clone().add(V(0, -0.15, 0)), fov: P ? 46 : 34, ap: 0.006, focus: pos.distanceTo(fc) };
+  }
+  if (s === 'M') {
+    // the medal swings in; push to its face for the engraving
+    const face = W.medal.face();
+    const u = easeInOutCubic(seg(t, T.prize, T.twenty + 0.1));
+    const a = { pos: fc.clone().add(P ? V(0.2, -0.05, 2.7) : V(0.3, -0.1, 2.2)), tgt: fc.clone().add(V(0, -0.2, 0.3)) };
+    const b = { pos: face.clone().add(P ? V(0.1, 0.05, 0.85) : V(0.12, 0.03, 0.7)), tgt: face.clone() };
+    const pos = a.pos.lerp(b.pos, u);
+    const tgt = a.tgt.lerp(b.tgt, u);
+    return { pos, tgt, fov: P ? 44 : 32, ap: lerp(0.006, 0.004, u), focus: pos.distanceTo(face) };
+  }
+  if (s === 'L') {
+    // pull back across the evidence to the house: the cards, the ribbon and the medal, THE FLOOR in front
+    const face = W.medal.face();
+    const u = easeInOutCubic(seg(t, T.if - 0.1, T.more - 0.25));
+    const a = { pos: face.clone().add(P ? V(0.1, 0.05, 0.85) : V(0.12, 0.03, 0.7)), tgt: face.clone() };
+    const b = { pos: P ? V(0.25, 1.2, 9.4) : V(0.3, 1.05, 7.6), tgt: P ? V(0, 1.35, 1.2) : V(0, 1.15, 1.3) };
+    const pos = a.pos.lerp(b.pos, u);
+    const tgt = a.tgt.lerp(b.tgt, u);
+    return { pos, tgt, fov: lerp(P ? 44 : 32, P ? 50 : 36, u), ap: lerp(0.004, 0.01, u), focus: pos.distanceTo(V(0, 0.4, STUDIO.slots.floor.pos.z)) };
+  }
+  // F: down onto THE FLOOR, then the crane straight up the tower
+  const rowC = W.row.anchor(2);
+  const sign = V(0, STUDIO.slots.tower.sign.y, STUDIO.slots.tower.sign.z);
+  const u = easeInOutCubic(seg(t, T.natures - 0.12, T.floor));
+  const w = easeInOutCubic(seg(t, T.floor + CRANE_LAG, T.t1 + 0.02));
+  const a = { pos: P ? V(0.25, 1.2, 9.4) : V(0.3, 1.05, 7.6), tgt: P ? V(0, 1.35, 1.2) : V(0, 1.15, 1.3) };
+  const b = { pos: rowC.clone().add(P ? V(0.05, 0.55, 3.1) : V(0.1, 0.42, 2.25)), tgt: rowC.clone().add(V(0, 0.05, 0)) };
+  const c = { pos: V(0, 3.2 + 6 * w, 4.2), tgt: sign.clone() };
+  const pos = a.pos.lerp(b.pos, u).lerp(c.pos, w);
+  // the look target swings from the plaques up the tower (through a point straight above them, so the tilt is clean)
+  const up = rowC.clone().add(V(0, 12, -2));
+  const tgt = a.tgt.lerp(b.tgt, u).lerp(w < 0.5 ? up : sign, w < 0.5 ? smooth(w * 2) : 1);
+  if (w >= 0.5) tgt.copy(up.lerp(sign, smooth((w - 0.5) * 2)));
+  return { pos, tgt, fov: lerp(P ? 50 : 34, P ? 72 : 52, w), ap: lerp(0.008, 0.0, w), focus: w > 0.2 ? 60 : pos.distanceTo(rowC) };
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E8B33A';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    T = br2Times(ctx);
+    const cin = ctx.cin;
+    const B = await bridgeStage(ctx);
+    const M = showMats(cin);
+    PHOTO_CHAIN.hook.set(0.05, 6.3, -0.2);
+    const protein = new Protein(cin);
+    ctx.group.add(protein.group);
+    const medal = new Medal(cin);
+    ctx.group.add(medal.group);
+    const alpha = tagOnRod(cin, M, 'alpha');
+    const narrow = tagOnRod(cin, M, 'narrow');
+    ctx.group.add(alpha.group, narrow.group);
+    const pred = flyCard(cin, M, 'predicted');
+    const happ = flyCard(cin, M, 'happened');
+    ctx.group.add(pred.group, happ.group);
+    const row = await FloorRow.create(cin, ctx.clock, { env: B.S.env });
+    ctx.group.add(row.group);
+    row.place({ pos: STUDIO.slots.floor.pos, yaw: STUDIO.slots.floor.yaw });
+    const blue = new THREE.PointLight(QZ.cherenkov, 0, 6, 1.5);
+    ctx.group.add(blue);
+    B.hostess.speak(ctx.clock.linesIn('br2').filter((l) => l.voice === 'lead'));
+    W = { B, protein, medal, alpha, narrow, pred, happ, row, blue, from: [] };
+    W.from = printedChain();
   },
-  lyrics: () => ({ ...VOICES }),
+
+  prepare(ctx, t) {
+    // the 2008 page, fully printed; its photo world as br1 left it, the chain gone from its photo after the snap
+    const ph = W.B.page.photo;
+    ph.protein.group.visible = t < snapT() + 0.05;
+    ph.protein.update({ t, hook: PHOTO_CHAIN.hook, centre: PHOTO_CHAIN.hook, foldT0: 1e9, key: ph.key.position, keyCol: new THREE.Color(1.6, 1.5, 1.4), fill: 0.15, beadScale: 1.55 });
+    ph.experts.forEach((e, i) => e.pose({ turn: (i - 1) * -0.08 + 0.06 * Math.sin(t * 0.7 + i), lean: 0.05 }));
+    ph.computer.setScreen({ mode: 1, pct: BR1.paper.computerPct, bar: 0.004, spin: Math.floor(t * 8) * 0.4 });
+    ph.render(ctx.cin);
+    W.B.page.update(t, { rev: allPrinted(), count: BR1.paper.subFinal, pct: BR1.paper.computerPct });
+    // the medal's year is engraved over "Twenty twenty-four"
+    W.medal.engrave(seg(t, T.twenty + 0.05, T.twentyFourEnd - 0.1));
+  },
+
+  update(ctx, sub: SubFrame) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const s = shotAt(sub.frameT);
+    W.B.page.update(t, { rev: allPrinted() });
+    // ---- the protein: the printed chain leaps off the page and snaps into its fold
+    const fc = foldCentre();
+    const g = smooth(seg(t, snapT() + 0.2, snapT() + 0.2 + GLOW_RAMP));
+    W.protein.update({
+      t,
+      hook: fc,
+      centre: fc,
+      foldT0: snapT(),
+      from: W.from,
+      wire: 0,
+      beadScale: 0,
+      spin: (t - snapT()) * FOLD_AT.spin - 0.4,
+      tilt: 0.12,
+      scale: FOLD_AT.scale,
+      glow: 0.25 + 0.75 * g + 0.6 * hit(t, snapT() + 0.45, 0.25),
+      key: W.B.top.clone().add(V(1.2, 8, 5.3)),
+      keyCol: new THREE.Color(1.2, 1.15, 1.05),
+    });
+    W.protein.group.visible = t > snapT() - 0.05;
+    W.blue.position.copy(fc);
+    W.blue.intensity = BLUE_LIGHT * g;
+    // ---- the tags on their rods
+    const up = (t0: number) => (t < t0 ? 0 : easeOutBack(clamp01((t - t0) / 0.45), 1.6));
+    const camP = cin.camera.position;
+    W.alpha.set({ base: W.B.top.clone().add(V(ROD.alpha.x, 0, ROD.alpha.z)), up: up(snapT() + TAG_LAG), height: ROD.alpha.h, face: camP });
+    W.narrow.set({ base: W.B.top.clone().add(V(ROD.narrow.x, 0, ROD.narrow.z)), up: up(T.narrow - 0.1), height: ROD.narrow.h, face: camP });
+    // ---- the medal swings in on its ribbon
+    const sw = swingAt(t, T.nobel - MEDAL_LEAD);
+    W.medal.set({ pivot: MEDAL_PIVOT, len: MEDAL_LEN, swing: sw.swing, twist: sw.twist, show: t > T.nobel - MEDAL_LEAD - 0.4 ? 1 : 0 });
+    // ---- the two cards drop in on their lines
+    W.pred.set({ pos: CARD_AT.predicted, drop: dropAt(t, T.life), yaw: 0.28, swing: 0.03 * Math.sin((t - T.life) * 3) * Math.exp(-(t - T.life)) });
+    W.happ.set({ pos: CARD_AT.happened, drop: dropAt(t, T.mind), yaw: -0.28, swing: -0.03 * Math.sin((t - T.mind) * 3) * Math.exp(-(t - T.mind)) });
+    // ---- the hostess beside the plinth presents each exhibit
+    W.B.hostess.update(t, {
+      pos: V(-0.95, 0, 1.2),
+      yaw: 0.5,
+      frameT: sub.frameT,
+      look: s === 'F' ? null : fc,
+      arms: armsAt(t, [
+        [T.t0, 'mic'],
+        [T.alpha, 'present'],
+        [T.nobel, 'mic'],
+        [T.life, 'present'],
+        [T.mind, 'mic'],
+      ]),
+      smile: 0.6,
+    });
+    // ---- camera (with the plaque's slam kick), then the studio
+    const rowOut = W.row.update(t, { count: undefined, header: 1, chase: s === 'F' ? 1 : 0.6, lit: (k) => 1 + 0.8 * hit(t, T.floor, 0.35) * (k < 5 ? 1 : 0) });
+    const cam = camFor(ctx, s, t);
+    const kick = shake(t, 0.012 * rowOut.kick + 0.004 * hit(t, snapT() + 0.4, 0.15), 23);
+    cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick), { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
+    const tower = s === 'F' ? smooth(seg(t, T.floor, T.floor + 0.8)) : 0;
+    W.B.light(cin, t, {
+      spot: s === 'F' ? 1 - 0.6 * tower : 1,
+      haze: 1,
+      dome: 0,
+      bulbs: s === 'F' ? tower : 0,
+      tower: 0.15 + 0.85 * tower,
+      chase: 1,
+      ceiling: tower,
+      yes: 0.35 + 0.65 * tower,
+      down: s === 'L' || s === 'F' ? 0.25 * smooth(seg(t, T.if, T.more)) : 0,
+    });
+    // ---- grade: colour returns with the blue
+    const G = cin.grade;
+    G.saturation = lerp(GRADE.satFrom, GRADE.satTo, smooth(seg(t, snapT(), snapT() + 0.8)));
+    G.flash = 0.35 * hit(t, snapT() + 0.42, 0.09);
+    G.flashColor = [0.55, 0.75, 1.0];
+    G.bloom = 0.32 + 0.15 * g;
+  },
+
+  shutter: (ctx, t) => (shotAt(t) === 'F' && t > T.floor + CRANE_LAG ? 0.3 : shotAt(t) === 'A' && t > snapT() && t < snapT() + 0.7 ? 0.3 : 0.5),
+
+  hud(ctx, t) {
+    // the engraving spark on the medal: a hot point with a short glow in the overlay
+    const sp = W.medal.spark();
+    if (!sp) return;
+    const p = ctx.cin.project(sp);
+    if (!p.visible) return;
+    const g = ctx.cin.glow;
+    const r = 18 + 10 * Math.sin(t * 90);
+    const grad = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
+    grad.addColorStop(0, 'rgba(255,240,200,1)');
+    grad.addColorStop(0.3, 'rgba(255,190,90,0.6)');
+    grad.addColorStop(1, 'rgba(255,150,40,0)');
+    g.fillStyle = grad;
+    g.fillRect(p.x - r, p.y - r, r * 2, r * 2);
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const P = ctx.cin.portrait;
+    const s = shotAt(t);
+    if (s === 'A' && t < snapT()) return { ...VOICES, place: P ? 0.86 : 'low' };
+    if (s === 'F') return { ...VOICES, place: P ? 0.82 : 'low' };
+    return { ...VOICES, place: P ? 0.84 : 'low' };
+  },
 };
 export default section;
