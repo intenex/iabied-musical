@@ -110,7 +110,7 @@ const LINE_FACE: (1 | -1)[] = [1, 1, 1, 1, -1, -1, -1];
 const LINE_LEAN = [0.03, -0.02, 0.05, 0.0, 0.04, -0.03, 0.02];
 const LINE_YAW = [0.08, -0.05, 0.1, 0.0, -0.08, 0.06, -0.1];
 /** the lookout (the narrator) stands by the fire, turned to the warriors; the camera passes her in I4 */
-const LOOKOUT_AT = new THREE.Vector3(-0.62, 0, -1.6);
+const LOOKOUT_AT = new THREE.Vector3(-1.35, 0, -1.25);
 /** grade */
 const GRADE = { exposure: 1.05 };
 
