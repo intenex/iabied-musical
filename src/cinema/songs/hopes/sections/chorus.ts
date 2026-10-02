@@ -8,9 +8,9 @@ import { slam, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { VOICES } from '../look.ts';
 import { CHORUS, SHARED, V4 } from '../copy.ts';
 import { chTimes, type ChTimes } from './ch-time.ts';
-import { getWorld, hideProps, PLACE, type World } from './v4-set.ts';
+import { getWorld, hideProps, PLACE, verdictCam, type World } from './v4-set.ts';
 import { STUDY } from './v4-study.ts';
-import { paperTag, EDGE } from './v4-hud.ts';
+import { paperTag, EDGE, TALLY_TAG } from './v4-hud.ts';
 
 /**
  * CHORUS (builder C) · 79.6–93.8 · "A hundred hopes and copes".
@@ -50,12 +50,15 @@ import { paperTag, EDGE } from './v4-hud.ts';
 /** each shot cuts this long before its line's first word */
 const CUT_LEAD = 0.14;
 /** A: the hold on v4's verdict before the crane starts (from the section's start), and the crane's length */
-const A_HOLD = 0.75;
-const A_CRANE = 1.7;
+const A_HOLD = 0.45;
+const A_CRANE = 1.35;
 /** A: the avalanche: first letter leaves the tube this long after "Oh"; letters per second; where they land */
 const POUR = { lag: 0.15, rate: 62, centre: new THREE.Vector3(0.12, 0, 0.06), radius: 0.33, thick: 0.00045 };
 /** A: the tally rolls from 4 to 100 between "hundred" and "copes"; the '+' lights on "copes" */
 const TALLY_FROM = 4;
+/** A: where the tally stands for the chorus (in the wide frame, front-right of the avalanche), turned to the camera */
+const CH_TALLY = new THREE.Vector3(0.44, 0, 0.32);
+const CH_TALLY_YAW = 0.3;
 /** A: the high wide camera after the crane: [pos, target], landscape / portrait */
 const A_WIDE = {
   land: [new THREE.Vector3(0.62, 0.62, 0.95), new THREE.Vector3(0.12, 0.02, -0.04)],
@@ -166,7 +169,7 @@ function stage(t: number, o: { rain?: number; toB?: number; basket?: number; yaw
     laugh: o.laugh ?? 0,
     toss: o.toss ?? 1,
     letter: o.letter ?? 1,
-    landAt: o.toss !== undefined ? STUDY.basket.clone().add(V(0, 0.03, 0)) : PLACE.stagePrint,
+    landAt: o.toss !== undefined ? STUDY.basket.clone().add(V(0, 0.03, 0)) : PLACE.stagePrint.clone().add(V(0.05, 0, 0.022)),
     march: 1,
     ants: 1,
     palace: 1,
@@ -200,7 +203,7 @@ function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   // the tally spins up to 100+
   const roll = clamp01((t - T.hundred) / Math.max(0.2, T.copes - T.hundred));
   const received = lerp(TALLY_FROM, 100, roll * roll);
-  w.tally.set({ pos: PLACE.tally, yaw: -0.35, received, plus: smooth(seg(t, T.copes, T.copes + 0.2)), granted: 0, glow: 0.4 });
+  w.tally.set({ pos: CH_TALLY, yaw: CH_TALLY_YAW, received: t >= T.copes ? 100 : received, plus: t >= T.copes ? 1 : 0, granted: 0, glow: 0.4 });
   // hero letters: readable proposition cards tumbling down through the frame near the lens
   const wide = pick(P, A_WIDE);
   const camDir = wide[1].clone().sub(wide[0]).normalize();
@@ -209,27 +212,25 @@ function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
     const ts = T.hopes + 0.15 + k * 0.32;
     const a = t - ts;
     if (a < 0 || a > 1.6) return h.set({ show: 0 });
-    const along = 0.42 + (k % 3) * 0.1;
+    const along = 0.5 + (k % 3) * 0.1;
     const side = (k % 2 ? 1 : -1) * (0.12 + (k % 3) * 0.05) * (P ? 0.6 : 1);
     const base = wide[0].clone().addScaledVector(camDir, along).addScaledVector(right, side);
-    const pos = base.add(V(0, 0.22 - a * 0.3, 0));
+    const pos = base.add(V(0, 0.15 - a * 0.28, 0));
     // face the camera, fluttering
     const yaw = Math.atan2(wide[0].x - pos.x, wide[0].z - pos.z);
-    h.set({ pos, yaw, tiltX: 1.15 + Math.sin(a * 5 + k) * 0.25, tiltZ: Math.sin(a * 3.7 + k * 2) * 0.35, show: smooth(seg(a, 0, 0.12)) * (1 - seg(a, 1.3, 1.6)), scale: 0.85 });
+    h.set({ pos, yaw, tiltX: 1.15 + Math.sin(a * 5 + k) * 0.25, tiltZ: Math.sin(a * 3.7 + k * 2) * 0.35, show: smooth(seg(a, 0, 0.12)) * (1 - seg(a, 1.3, 1.6)), scale: 0.72 });
   });
-  // camera: from v4's last framing on the stage, push in a hair, then crane up and back over the desk
-  const hold = easeInOutCubic(seg(t, sp.t0, sp.t0 + A_HOLD));
-  const v4Pos = stageWorld(V(-0.02, 0.14, P ? 0.58 : 0.42));
-  const v4Tgt = stageWorld(V(-0.01, 0.045, -0.01));
-  const inPos = v4Pos.clone().lerp(stageWorld(PLACE.stagePrint.clone().add(V(0, 0.12, 0.28))), 0.35 * hold);
-  const inTgt = v4Tgt.clone().lerp(stageWorld(PLACE.stagePrint), 0.5 * hold);
+  // camera: from v4's last framing (close on the verdict, verdictCam), hold, then crane up and back over the desk
+  const vc = verdictCam(w, P);
   const k = easeInOutCubic(seg(t, sp.t0 + A_HOLD, sp.t0 + A_HOLD + A_CRANE));
   const drift = seg(t, sp.t0 + A_HOLD + A_CRANE, sp.t1);
+  const hold = seg(t, sp.t0, sp.t0 + A_HOLD);
+  const inPos = vc.pos.clone().add(V(0, 0.006, 0.008).multiplyScalar(hold));
   const pos = inPos.lerp(wide[0].clone().add(V(-0.04, -0.03, -0.05).multiplyScalar(drift)), k);
-  const tgt = inTgt.lerp(wide[1], k);
+  const tgt = vc.tgt.clone().lerp(wide[1], k);
   pos.add(shake(t, IMPACT_SHAKE * 0.4 * tubeThunk(t, S!.shots) * k, 5));
-  const focus = lerp(pos.distanceTo(stageWorld(PLACE.stagePrint)), pos.distanceTo(POUR.centre), k);
-  return { pos, tgt, fov: lerp(P ? 50 : 38, P ? 46 : 36, k), focus, ap: lerp(0.0026, 0.004, k) };
+  const focus = lerp(pos.distanceTo(vc.tgt), pos.distanceTo(POUR.centre), k);
+  return { pos, tgt, fov: lerp(vc.fov, P ? 46 : 36, k), focus, ap: lerp(0.0014, 0.004, k) };
 }
 
 function shotB(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
@@ -301,7 +302,7 @@ function shotD(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const pos = dc.start.clone().lerp(dc.door, a).lerp(closePos, b);
   const doorTgt = V(OFFICE.door.x, 0.25, OFFICE.wallZ - 0.6);
   const tgt = V(OFFICE.door.x, 0.35, OFFICE.wallZ).lerp(doorTgt, a).lerp(close.clone().add(V(0, 0.01, 0)), b);
-  const focus = lerp(pos.distanceTo(V(OFFICE.door.x, 0.35, OFFICE.wallZ)), pos.distanceTo(close), b);
+  const focus = lerp(lerp(pos.distanceTo(V(OFFICE.door.x, 0.35, OFFICE.wallZ)), pos.distanceTo(w.cabinet.centreWorld()), a), pos.distanceTo(close), b);
   return { pos, tgt, fov: lerp(dc.fov[0], dc.fov[1], b), focus, ap: lerp(0.004, 0.0025, b) };
 }
 
@@ -417,12 +418,16 @@ const section: CinemaSection = {
         c.fillText(V4.why, cin.W / 2, y);
         c.restore();
       }
-      const ta = seg(t, T.hundred, T.hundred + 0.25);
+      // the tally tag carries over from v4 (4), then hangs from the real tally once the crane finds it
       const roll = clamp01((t - T.hundred) / Math.max(0.2, T.copes - T.hundred));
       const n = t >= T.copes ? CHORUS.tally : String(Math.round(lerp(TALLY_FROM, 100, roll * roll)));
       const tl = SHARED.tally(n, 0);
-      const tp = cin.project(PLACE.tally.clone().add(V(0, 0.02, 0)));
-      paperTag(c, tp.x - (P ? 180 : 260), tp.y - (P ? 260 : 190), tl.received, tl.granted, { a: ta, k: k * 1.05, anchor: tp, W: cin.W, H: cin.H, tilt: 0.02 });
+      const tp = cin.project(CH_TALLY.clone().add(V(0, 0.03, 0)));
+      const kc = easeInOutCubic(seg(t, sp.t0 + A_HOLD + A_CRANE * 0.5, sp.t0 + A_HOLD + A_CRANE));
+      const tt = P ? TALLY_TAG.port : TALLY_TAG.land;
+      const x = lerp(cin.W * tt[0], tp.x - (P ? 180 : 260), kc);
+      const y = lerp(cin.H * tt[1], tp.y - (P ? 260 : 190), kc);
+      paperTag(c, x, y, tl.received, tl.granted, { a: 1, k: k * lerp(0.85, 1.05, kc), anchor: kc > 0.5 ? tp : undefined, W: cin.W, H: cin.H, tilt: 0.02 });
     }
     if (sp.shot === 'B') {
       const bp = cin.project(stageWorld(STUDY.basket.clone().add(V(0, 0.035, 0))));

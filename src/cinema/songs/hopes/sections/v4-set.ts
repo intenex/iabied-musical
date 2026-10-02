@@ -209,6 +209,19 @@ export function getWorld(ctx: SectionCtx): Promise<World> {
   return ctx.shared[key] as Promise<World>;
 }
 
+/**
+ * The close look at the verdict on the stage boards (0.2% · DECLINED), shared by v4 D's last beat
+ * and the chorus's first, so the cut between the sections is seamless: camera and target in world space.
+ */
+export const VERDICT_CAM = { off: [0.0, 0.085, 0.13], offP: [0.0, 0.1, 0.17], fov: 34, fovP: 44 };
+export function verdictCam(W: World, portrait: boolean) {
+  const o = portrait ? VERDICT_CAM.offP : VERDICT_CAM.off;
+  const pr = PLACE.stagePrint;
+  const tgt = W.theatre.stageWorld(new THREE.Vector3(pr.x, 0, pr.z - 0.004));
+  const pos = W.theatre.stageWorld(new THREE.Vector3(pr.x + o[0], o[1], pr.z + o[2]));
+  return { pos, tgt, fov: portrait ? VERDICT_CAM.fovP : VERDICT_CAM.fov };
+}
+
 /** hide everything that a shot doesn't pose (each shot shows what it needs) */
 export function hideProps(W: World) {
   W.piePlanets.set({ show: 0 });

@@ -11,6 +11,9 @@ import { HC } from '../palette.ts';
 
 export const EDGE = 64;
 
+/** where the tally's paper tag hangs after v4's verdict (and through the chorus's opening hold), as fractions of the frame */
+export const TALLY_TAG = { land: [0.84, 0.34], port: [0.72, 0.3] };
+
 export interface TagOpts {
   /** 0..1 fade/draw-on */
   a: number;

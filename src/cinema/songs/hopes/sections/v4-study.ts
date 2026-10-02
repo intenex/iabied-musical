@@ -475,9 +475,9 @@ export class Study {
               float head = smoothstep(0.8, 0.9, transformed.y);
               // a belly laugh: the shoulders heave (about 4 a second), the head goes back
               float shake = abs(sin(uT * 13.0)) * 0.8 + sin(uT * 29.0 + 1.3) * 0.2;
-              transformed.y += uLaugh * up * 0.03 * shake;
-              transformed.x -= uLaugh * (up * 0.08 * (transformed.y - 0.52) * 3.0 + head * 0.035);
-              transformed.z += uLaugh * up * 0.008 * sin(uT * 13.0);
+              transformed.y += uLaugh * up * 0.05 * shake;
+              transformed.x -= uLaugh * (up * 0.11 * (transformed.y - 0.52) * 3.0 + head * 0.06);
+              transformed.z += uLaugh * up * 0.015 * sin(uT * 13.0);
             }`,
           );
         };

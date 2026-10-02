@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { clamp01, seg, smooth, easeInOutCubic, easeOutBack, spring, hit, shake, lerp } from '../../../kit/anim.ts';
+import { clamp01, seg, smooth, easeInOutCubic, easeOutBack, easeOutExpo, spring, hit, shake, lerp } from '../../../kit/anim.ts';
 import { gradeOffice, OFFICE, drawSlate } from '../../../heroes/hc-office.ts';
 import { flight, printedAt } from '../../../heroes/hc-letter.ts';
 import { slam, inkMotion } from '../../../heroes/hc-stamp.ts';
@@ -9,10 +9,10 @@ import { curtainCurve, THEATRE } from '../../../heroes/hc-theatre.ts';
 import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { V4, SHARED } from '../copy.ts';
 import { v4Times, type V4Times } from './v4-time.ts';
-import { getWorld, hideProps, PLACE, type World } from './v4-set.ts';
+import { getWorld, hideProps, PLACE, verdictCam, type World } from './v4-set.ts';
 import { STUDY } from './v4-study.ts';
 import { B_ORBIT_AT } from './v4-orrery.ts';
-import { paperTag, hairline, EDGE } from './v4-hud.ts';
+import { paperTag, hairline, EDGE, TALLY_TAG } from './v4-hud.ts';
 
 /**
  * VERSE 4 (builder C) · 66.2–79.6 · Proposition No. 4: IT WILL LEAVE US EARTH.
@@ -101,6 +101,11 @@ const D_MACRO = { off: [0.05, 0.026, 0.1], look: 0.05, fov: 32, leave: 0.25 };
 const D_MACRO_P = { off: [-0.07, 0.03, 0.07], look: -0.06, fov: 40 };
 /** D: the stamp's hold on the boards and lift (quick, so the print reads before the cut) */
 const D_SLAM = { hover: 0.42, hold: 0.12, lift: 0.18 };
+/** D: where the tossed letter lands, relative to the verdict print (beside it, so the words stay clear) */
+const LETTER_LAND = new THREE.Vector3(0.05, 0, 0.022);
+/** D: after the slam the camera punches in onto the print over [from, to] s after it lands (it must
+ *  arrive before the chorus takes the screen, which opens on the same framing) */
+const VERDICT_PUSH = [0.04, 0.3];
 /** camera handheld on the stamp's impact */
 const IMPACT_SHAKE = 0.012;
 /** lyric placement per shot: [landscape, portrait] fraction of frame height */
@@ -207,7 +212,7 @@ function stageParams(t: number, T: V4Times, sp: Span, shot: Shot) {
   const laugh = shot === 'D' ? smooth(seg(t, T.he - LAUGH_LEAD, T.he + 0.1)) : 0;
   const toss = shot === 'D' ? seg(t, T.he, T.he + TOSS_DUR) : 0;
   const palace = shot === 'D' ? easeOutBack(clamp01((t - T.palace + 0.05) / 0.35), 2.2) : 0;
-  w.study.update({ t, back: 1, laugh, toss, letter: 1, landAt: PLACE.stagePrint, march, ants: shot === 'D' ? 1 : 0, palace: shot === 'D' ? Math.max(0.0, palace) : 0, basket: 0.25, paper: 0 });
+  w.study.update({ t, back: 1, laugh, toss, letter: 1, landAt: PLACE.stagePrint.clone().add(LETTER_LAND), march, ants: shot === 'D' ? 1 : 0, palace: shot === 'D' ? Math.max(0.0, palace) : 0, basket: 0.25, paper: 0 });
 }
 
 function shotC(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
@@ -262,8 +267,14 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   const pos = mPos.lerp(wPos, k);
   const tgt = mTgt.lerp(wTgt, k);
   const focus = lerp(mFocus, wPos.distanceTo(fp), k);
+  // after the slam: down onto the print, so the verdict reads (the chorus opens on this same framing)
+  const vc = verdictCam(w, P);
+  const kv = easeOutExpo(seg(t, tSlam + VERDICT_PUSH[0], tSlam + VERDICT_PUSH[1]));
+  pos.lerp(vc.pos, kv);
+  tgt.lerp(vc.tgt, kv);
+  const focusV = lerp(focus, vc.pos.distanceTo(vc.tgt), kv);
   pos.add(shake(t * 1.0, IMPACT_SHAKE * s.impact, 3));
-  return { pos, tgt, fov: lerp(dm.fov, P ? 50 : 38, k), focus, ap: lerp(0.0012, 0.0026, k) };
+  return { pos, tgt, fov: lerp(lerp(dm.fov, P ? 50 : 38, k), vc.fov, kv), focus: focusV, ap: lerp(lerp(0.0012, 0.0026, k), 0.0014, kv) };
 }
 
 // ---------------------------------------------------------------- section
@@ -376,7 +387,8 @@ const section: CinemaSection = {
         c.fillText(V4.why, cin.W / 2, y);
         c.restore();
         const tl = SHARED.tally(V4.tally, 0);
-        paperTag(c, cin.W - EDGE - 200 * k, cin.H * (P ? 0.66 : 0.68), tl.received, tl.granted, { a: wa, k: k * 0.8, W: cin.W, H: cin.H, tilt: 0.02 });
+        const tt = P ? TALLY_TAG.port : TALLY_TAG.land;
+        paperTag(c, cin.W * tt[0], cin.H * tt[1], tl.received, tl.granted, { a: wa, k: k * 0.85, W: cin.W, H: cin.H, tilt: 0.02 });
       }
     }
   },
