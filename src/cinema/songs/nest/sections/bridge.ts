@@ -49,7 +49,7 @@ import { CN } from '../palette.ts';
 /** cuts land this long before their word */
 const CUT_LEAD = 0.06;
 /** A: the camera behind and below the birds (offset from him), how far its look leans from the birds toward the star, fov */
-const A_CAM = { off: new THREE.Vector3(0.36, 0.1, 0.78), mix: 0.55, fov: 50, fovP: 74 };
+const A_CAM = { off: new THREE.Vector3(0.5, 0.12, 1.05), mix: 0.5, fov: 46, fovP: 70 };
 /** A: the wing starts rising this long before "See", fully up this long after */
 const A_WING: [number, number] = [0.45, 0.25];
 /** B/flight shutter (fraction of a frame): short, so the fast flight doesn't smear */
@@ -96,8 +96,9 @@ const D_CAM = {
 };
 /** wishes leave their windows from "hoping" - D_WISH[0] to "enough" + D_WISH[1]; they turn toward the hall on "it's" and form a heart over it on "love" */
 const D_WISH: [number, number] = [0.25, 0.2];
-/** the heart of wishes: width (m); its centre is set in setup from the E2 framing (E2_HEART_SIDE / UP) */
+/** the heart of wishes: width (m); its centre is set in setup from the E2 framing (E2_HEART_SIDE / UP; 9:16 stacks it above the dial) */
 const HEART_C = new THREE.Vector3();
+const HEART_C_P = new THREE.Vector3();
 const HEART_W = 11;
 /** E2: the mind's instrument, built of light, stands on the hall's roof; the heart of wishes floats beside it */
 const E2_INST = { pos: new THREE.Vector3(38, 9.2, -42), size: 13 };
@@ -106,9 +107,17 @@ const E2_CAM = { el: 0.6, dist: [24, 19] as [number, number], dir: new THREE.Vec
 /** the heart sits this far to the dial's left (m, as the E2 camera sees it) and this much higher */
 const E2_HEART_SIDE = 12;
 const E2_HEART_UP = -2.5;
+/** 9:16: the heart floats above the dial instead of beside it; the camera stands further back */
+const E2_HEART_SIDE_P = -1.5;
+const E2_HEART_UP_P = 8;
+/** 9:16: how far behind the dial (away from the camera) the heart floats */
+const E2_HEART_BACK_P = 14;
+const E2_DIST_P: [number, number] = [31, 26];
 /** E2: the needle's heading while it hesitates, and after it swings away (rad, dial plane: 0 = toward the camera, -PI/2 = toward the heart) */
 const E2_WANTS: [number, number] = [-0.9, 1.95];
-const D_GRADE = { exposure: 1.1, bloom: 0.45, bloomRadius: 0.85, halation: 0.25, vignette: 0.45, aberration: 0.3, grain: 0.045, contrast: 1.05, saturation: 1.0 };
+/** E2: the hall's blue evening haze (the camera is inside it here: keep it thin) */
+const E2_HAZE = 0.3;
+const D_GRADE = { exposure: 1.08, bloom: 0.45, bloomRadius: 0.85, halation: 0.25, vignette: 0.5, aberration: 0.3, grain: 0.045, contrast: 1.12, saturation: 1.02 };
 /** the cold light grade of the datacenter */
 const DC_GRADE = { exposure: 1.05, bloom: 0.42, bloomRadius: 0.8, halation: 0.18, vignette: 0.42, aberration: 0.35, grain: 0.04, contrast: 1.08, saturation: 0.95 };
 
@@ -241,9 +250,10 @@ function shotC(ctx: SectionCtx, t: number) {
   Object.assign(cin.grade, DC_GRADE);
 }
 
-function wishParams(cam: THREE.Vector3) {
+function wishParams(cam: THREE.Vector3, portrait: boolean) {
   // the heart turns to face whoever is looking (it's the town's hope, held up to be seen)
-  return { t0: T.hoping - D_WISH[0], t1: T.enough + D_WISH[1], turn: T.its - 0.3, gather: T.love, heart: { c: HEART_C, w: HEART_W, facing: cam.clone().sub(HEART_C).setY(0) } };
+  const c = portrait ? HEART_C_P : HEART_C;
+  return { t0: T.hoping - D_WISH[0], t1: T.enough + D_WISH[1], turn: T.its - 0.3, gather: T.love, heart: { c, w: HEART_W, facing: cam.clone().sub(c).setY(0) } };
 }
 
 function shotD(ctx: SectionCtx, t: number) {
@@ -253,7 +263,7 @@ function shotD(ctx: SectionCtx, t: number) {
   const pos = D_CAM.from.pos.clone().lerp(D_CAM.to.pos, u);
   const tgt = D_CAM.from.tgt.clone().lerp(D_CAM.to.tgt, u);
   cin.shot(pos, tgt, { fov: cin.portrait ? 62 : 42, aperture: 0.0, focus: pos.distanceTo(TOWN.dc) });
-  town.update({ t, cam: pos, wishes: wishParams(pos), glow: 1 });
+  town.update({ t, cam: pos, wishes: wishParams(pos, cin.portrait), glow: 1 });
   inst2.group.visible = false;
   Object.assign(cin.grade, D_GRADE);
 }
@@ -261,13 +271,16 @@ function shotD(ctx: SectionCtx, t: number) {
 function e2Dial() {
   return E2_INST.pos.clone().add(new THREE.Vector3(0, E2_INST.size * 0.5, 0));
 }
-function e2Cam(u: number) {
+function e2Cam(u: number, portrait = false) {
   const dial = e2Dial();
-  const d = lerp(E2_CAM.dist[0], E2_CAM.dist[1], u);
+  const dist = portrait ? E2_DIST_P : E2_CAM.dist;
+  const d = lerp(dist[0], dist[1], u);
   const pos = dial.clone().addScaledVector(E2_CAM.dir, d * Math.cos(E2_CAM.el)).add(new THREE.Vector3(0, d * Math.sin(E2_CAM.el), 0));
-  // aim a little left of the dial so the heart shares the frame
+  // aim between the dial and the heart so they share the frame
   const right = new THREE.Vector3().subVectors(dial, pos).normalize().cross(new THREE.Vector3(0, 1, 0)).normalize();
-  const tgt = dial.clone().addScaledVector(right, -E2_HEART_SIDE * 0.42).add(new THREE.Vector3(0, E2_HEART_UP * 0.5, 0));
+  const side = portrait ? E2_HEART_SIDE_P : E2_HEART_SIDE;
+  const up = portrait ? E2_HEART_UP_P : E2_HEART_UP;
+  const tgt = portrait ? dial.clone().lerp(HEART_C_P, 0.45) : dial.clone().addScaledVector(right, -side * 0.42).add(new THREE.Vector3(0, up * 0.5, 0));
   return { pos, tgt, right };
 }
 
@@ -275,9 +288,9 @@ function shotE2(ctx: SectionCtx, t: number) {
   const cin = ctx.cin;
   show('town');
   const u = smooth(seg(t, starts().E2, starts().F));
-  const { pos, tgt } = e2Cam(u);
+  const { pos, tgt } = e2Cam(u, cin.portrait);
   cin.shot(pos, tgt, { fov: cin.portrait ? 64 : 42, aperture: 0.0, focus: pos.distanceTo(E2_INST.pos) });
-  town.update({ t, cam: pos, wishes: wishParams(pos), glow: 1 });
+  town.update({ t, cam: pos, wishes: wishParams(pos, cin.portrait), glow: 1, haze: E2_HAZE });
   inst2.group.visible = true;
   inst2.group.position.copy(E2_INST.pos);
   inst2.group.scale.setScalar(E2_INST.size);
@@ -296,7 +309,10 @@ const G_CAM = { off: new THREE.Vector3(0.22, -0.02, -0.5), look: new THREE.Vecto
 /** F: the sky shot. Camera low behind the birds' heads; the constellation hangs in the sky ahead */
 const F_CAM = { pos: new THREE.Vector3(0.0, 0.2, 0.62), tgt: new THREE.Vector3(-0.05, 1.05, -1.5) };
 /** the constellation: its direction from the hill (up toward the -z sky), distance, and width (fraction of the frame) */
-const CITY_DIR = new THREE.Vector3(-0.03, 0.5, -0.866).normalize();
+const CITY_DIR = new THREE.Vector3(0.12, 0.42, -0.9).normalize();
+const CITY_DIR_P = new THREE.Vector3(0.0, 0.42, -0.91).normalize();
+/** F: each part of the constellation starts flying in this long before its word */
+const F_LEAD = 0.35;
 const CITY_DIST = 160;
 
 function hillGrade(ctx: SectionCtx) {
@@ -344,15 +360,16 @@ function shotF(ctx: SectionCtx, t: number, sub: SubFrame) {
   cin.shot(pos, tgt, { fov, aperture: 0.004, focus: 200 });
   hill.pose(cin, sub, { shot: 'F', t, camAt: pos, sky: { milky: 0.8, stars: 0.85 } });
   // the constellation, on the sky ahead: sized to fit the frame's width (and the height in 9:16)
-  const c = pos.clone().addScaledVector(CITY_DIR, CITY_DIST);
+  const dir = cin.portrait ? CITY_DIR_P : CITY_DIR;
+  const c = pos.clone().addScaledVector(dir, CITY_DIST);
   const vh = 2 * CITY_DIST * Math.tan(THREE.MathUtils.degToRad(fov / 2));
-  const w = Math.min(vh * cin.camera.aspect * (cin.portrait ? 0.94 : 0.8), vh * 1.25);
-  city.place(c, CITY_DIR.clone().negate(), w);
-  mind.place(c.clone().addScaledVector(CITY_DIR, -0.5), CITY_DIR.clone().negate(), w);
+  const w = Math.min(vh * cin.camera.aspect * (cin.portrait ? 0.92 : 0.7), vh * 1.25);
+  city.place(c, dir.clone().negate(), w);
+  mind.place(c.clone().addScaledVector(dir, -0.5), dir.clone().negate(), w);
   hillGrade(ctx);
   city.update({
     t,
-    reveal: { ground: seg(t, T.nest - 0.3, T.nest + 0.6), family: seg(t, T.happy - 0.2, T.people + 0.6), kite: seg(t, T.free - 0.2, T.free + 0.9), heart: seg(t, T.loved - 0.2, T.loved + 0.7), home: seg(t, T.safe - 0.2, T.homeEnd + 0.3) },
+    reveal: { ground: seg(t, T.nest - F_LEAD, T.nest + 0.5), family: seg(t, T.happy - F_LEAD, T.people + 0.25), kite: seg(t, T.free - F_LEAD, T.free + 0.6), heart: seg(t, T.loved - F_LEAD, T.loved + 0.55), home: seg(t, T.safe - F_LEAD, T.home + 0.15) },
     hop: seg(t, T.happy, T.happy + 0.45),
   });
   mind.update({ t, reveal: seg(t, T.home - 0.3, T.home + 0.7), offset: new THREE.Vector2(0.05, 0.03) });
@@ -400,6 +417,7 @@ const section: CinemaSection = {
     {
       const { right } = e2Cam(0.5);
       HEART_C.copy(e2Dial()).addScaledVector(right, -E2_HEART_SIDE).add(new THREE.Vector3(0, E2_HEART_UP, 0));
+      HEART_C_P.copy(e2Dial()).addScaledVector(right, -E2_HEART_SIDE_P).add(new THREE.Vector3(0, E2_HEART_UP_P, 0)).addScaledVector(E2_CAM.dir, -E2_HEART_BACK_P);
     }
     sets.town = town.group;
     await hill.ready;
@@ -436,7 +454,7 @@ const section: CinemaSection = {
       const keys = [T.world, T.number, T.three];
       const bodies = [flight.planetPos[0], flight.planetPos[1], flight.earthC];
       bodies.forEach((b, i) => {
-        const a = seg(t, keys[i] - 0.1, keys[i] + 0.2) * (1 - seg(t, T.threeEnd + 0.3, T.threeEnd + 0.7));
+        const a = seg(t, keys[i] - 0.1, keys[i] + 0.2) * (1 - seg(t, T.threeEnd, T.threeEnd + 0.25));
         const p = proj(b);
         if (!p.visible || a <= 0) return;
         const r = Math.max(30 * k, flight.screenRadius(i, cin) + 18 * k);
@@ -444,15 +462,15 @@ const section: CinemaSection = {
         note(c, p.x + r * 0.78 + 12, p.y - r * 0.78 - 6, BRIDGE.count[i], a, { size: (i === 2 ? 48 : 38) * k, color: i === 2 ? '#9CC0FF' : NOTE, weight: 500 });
       });
       // the datacenter's pinpoint, just before the cut inside
-      const a = seg(t, T.threeEnd + 0.15, T.threeEnd + 0.5);
+      const a = seg(t, T.threeEnd + 0.05, T.threeEnd + 0.35);
       const p = proj(flight.dcW);
       if (a > 0 && p.visible) {
         ring(c, p.x, p.y, 22 * k, a, BLUE, 1.8);
         const lx = Math.min(W - EDGE - 300 * k, p.x + (P ? -40 : 80) * k);
         const ly = Math.max(top + 80, p.y - 110 * k);
         leader(c, p.x + 16 * k, p.y - 16 * k, lx, ly, a, BLUE);
-        note(c, lx + 10, ly - 10, BRIDGE.dc, a, { size: 26 * k, color: BLUE, weight: 500, write: seg(t, T.threeEnd + 0.2, T.threeEnd + 0.7) });
-        note(c, lx + 10, ly + 24 * k, BRIDGE.dcSub, a, { size: 18 * k, color: NOTE, write: seg(t, T.threeEnd + 0.35, T.threeEnd + 0.9) });
+        note(c, lx + 10, ly - 10, BRIDGE.dc, a, { size: 26 * k, color: BLUE, weight: 500, write: seg(t, T.threeEnd + 0.05, T.threeEnd + 0.45) });
+        note(c, lx + 10, ly + 24 * k, BRIDGE.dcSub, a, { size: 18 * k, color: NOTE, write: seg(t, T.threeEnd + 0.25, T.threeEnd + 0.7) });
       }
     }
     if (sh === 'C') {
@@ -513,10 +531,10 @@ const section: CinemaSection = {
         leader(c, h.x, h.y - 10, lx, ly, a, WARM);
         note(c, lx, ly - 10, BRIDGE.theirNest, a, { size: 24 * k, color: WARM, align: 'right', weight: 500, write: seg(t, T.nest, T.nest + 0.5) });
       }
-      const am = seg(t, T.home, T.home + 0.4);
+      const am = seg(t, T.home - 0.2, T.home + 0.15);
       const k2 = proj(city.anchor('kite'));
       if (k2.visible && am > 0) {
-        note(c, Math.min(W - EDGE, k2.x + 40), Math.max(top, k2.y - 70 * k), BRIDGE.mindPattern, am, { size: 24 * k, color: BLUE, align: 'right', weight: 500, write: seg(t, T.home, T.home + 0.6) });
+        note(c, Math.min(W - EDGE, k2.x + 40), Math.max(top + 40, k2.y - 70 * k), BRIDGE.mindPattern, am, { size: 24 * k, color: BLUE, align: 'right', weight: 500, write: seg(t, T.home - 0.15, T.home + 0.3) });
         const f = proj(city.anchor('heart'));
         // the ≠ between the two patterns (BRIDGE.noMatch, drawn as pen strokes: the font has no glyph)
         if (BRIDGE.noMatch) neq(c, f.x, f.y - 80 * k, 56 * k, seg(t, T.home + 0.2, T.homeEnd + 0.3), NOTE);

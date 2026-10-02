@@ -88,7 +88,7 @@ const GROUND_FRAG = /* glsl */ `
     col += vec3(0.7, 0.8, 0.95) * 0.03 * exp(-dd * 0.05);
     col += vec3(0.24, 0.48, 1.0) * uDcGlow * 0.05 * exp(-dd * 0.07);
     float far = length(vW - cameraPosition);
-    col = mix(col, vec3(0.03, 0.05, 0.1), 1.0 - exp(-far * 0.006));
+    col = mix(col, vec3(0.03, 0.05, 0.1), 1.0 - exp(-far * 0.0045));
     gl_FragColor = vec4(col * uDusk, 1.0);
   }`;
 
@@ -97,7 +97,10 @@ const HOUSE_VERT = /* glsl */ `
   attribute vec4 aHouse; // x, z, yaw, seed
   attribute vec3 aSize;  // w, h, d
   varying vec3 vL; varying vec3 vN; varying vec3 vW; varying float vSeed; varying vec3 vSize;
+  uniform float uRoof;
   void main(){
+    // chimneys (uRoof 2) on about 60% of the houses
+    if(uRoof > 1.5 && fract(aHouse.w * 7.31) < 0.4){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     vec3 p = position * aSize;
     float c = cos(aHouse.z), s = sin(aHouse.z);
     vec3 w = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + vec3(aHouse.x, 0.0, aHouse.y);
@@ -119,7 +122,9 @@ const HOUSE_FRAG = /* glsl */ `
     vec3 wallC = hv < 0.33 ? vec3(0.07, 0.065, 0.06) : hv < 0.66 ? vec3(0.05, 0.035, 0.03) : vec3(0.06, 0.065, 0.07);
     float boards = 0.85 + 0.15 * step(0.5, fract(vW.y * 4.0));
     vec3 col;
-    if(uRoof > 0.5){
+    if(uRoof > 1.5){
+      col = vec3(0.05, 0.03, 0.025) * (0.5 + 0.5 * step(0.5, fract(vW.y * 6.0))) * (0.5 + 0.5 * up);
+    } else if(uRoof > 0.5){
       float course = 0.75 + 0.25 * smoothstep(0.0, 0.25, fract(vW.y * 3.3 + 0.1 * vnoise(vW * 3.0)));
       col = vec3(0.028, 0.026, 0.03) * course * (0.4 + 0.6 * up) + sky * 0.12 * pow(up, 2.0);
     } else {
@@ -132,14 +137,30 @@ const HOUSE_FRAG = /* glsl */ `
       vec2 id = floor((wp + vec2(0.0, -0.6)) / cell);
       vec2 f = fract((wp + vec2(0.0, -0.6)) / cell) - 0.5;
       float win = step(abs(f.x), 0.17) * step(abs(f.y), 0.19) * step(0.3, wp.y);
+      // glazing bars (a cross) and a pale sill under each window
+      float bars = 1.0 - (1.0 - step(0.012, abs(f.x))) - (1.0 - step(0.012, abs(f.y + 0.02)));
+      float sill = step(abs(f.x), 0.2) * step(abs(f.y + 0.22), 0.02) * step(0.3, wp.y);
       float lit = step(0.42, hash13(vec3(id, vSeed * 97.0 + n.x * 3.0 + n.z * 7.0)));
       float flick = 0.9 + 0.1 * sin(uTime * 1.3 + vSeed * 40.0);
-      vec3 room = uWarm * mix(0.6, 1.2, hash13(vec3(id, vSeed * 11.0)));
-      col = mix(col, room * 2.4 * flick, win * lit);
+      // a lamp-lit room: warmer low, a curtain edge on some
+      float curtain = step(0.6, hash13(vec3(id, vSeed * 5.0))) * smoothstep(0.08, 0.17, abs(f.x));
+      vec3 room = uWarm * mix(0.6, 1.2, hash13(vec3(id, vSeed * 11.0))) * (0.75 + 0.5 * smoothstep(0.19, -0.19, f.y)) * (1.0 - 0.45 * curtain);
+      col = mix(col, room * 2.4 * flick * clamp(bars, 0.15, 1.0), win * lit);
       col += uWarm * 0.012 * win * (1.0 - lit);
+      col += vec3(0.08, 0.075, 0.07) * sill * 0.6;
+      // the front door (local +z) with a warm porch lamp above it, its glow on the wall
+      if(n.z > 0.5 || (abs(n.x) < 0.5 && dot(n, vec3(0.0, 0.0, 1.0)) > 0.0)){
+        float dx = vL.x * vSize.x;
+        float door = step(abs(dx), 0.5) * step(vL.y * vSize.y, 2.1);
+        col = mix(col, vec3(0.02, 0.014, 0.01), door);
+        vec2 lp = vec2(dx, vL.y * vSize.y - 2.45);
+        float lamp = exp(-dot(lp, lp) * 60.0);
+        float wash = exp(-dot(lp * vec2(0.6, 0.9), lp * vec2(0.6, 0.9)) * 1.2);
+        col += uWarm * (lamp * 6.0 + wash * 0.25) * step(0.3, fract(vSeed * 3.7));
+      }
     }
     float far = length(vW - cameraPosition);
-    col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.006));
+    col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.0045));
     gl_FragColor = vec4(col * uDusk, 1.0);
   }`;
 
@@ -177,7 +198,7 @@ const DC_FRAG = /* glsl */ `
       col = mix(col, vec3(0.01, 0.012, 0.016) + vec3(0.24, 0.48, 1.0) * (0.25 + 0.08 * sin(uTime * 3.0 + h * 20.0)) * slat * uGlow, vent * step(0.2, h));
     }
     float far = length(vW - cameraPosition);
-    col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.006));
+    col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.0045));
     gl_FragColor = vec4(col * uDusk, 1.0);
   }`;
 
@@ -321,17 +342,19 @@ export class Town {
     const roof = new THREE.BufferGeometry();
     const rv = [
       // two slopes
-      -0.55, 1, -0.52, 0, 1.45, -0.52, 0, 1.45, 0.52, -0.55, 1, 0.52,
-      0.55, 1, -0.52, 0.55, 1, 0.52, 0, 1.45, 0.52, 0, 1.45, -0.52,
+      -0.6, 0.97, -0.57, 0, 1.45, -0.57, 0, 1.45, 0.57, -0.6, 0.97, 0.57,
+      0.6, 0.97, -0.57, 0.6, 0.97, 0.57, 0, 1.45, 0.57, 0, 1.45, -0.57,
       // gable ends
-      -0.55, 1, 0.52, 0, 1.45, 0.52, 0.55, 1, 0.52,
-      0.55, 1, -0.52, 0, 1.45, -0.52, -0.55, 1, -0.52,
+      -0.5, 1, 0.5, 0, 1.45, 0.5, 0.5, 1, 0.5,
+      0.5, 1, -0.5, 0, 1.45, -0.5, -0.5, 1, -0.5,
     ];
     roof.setAttribute('position', new THREE.Float32BufferAttribute(rv, 3));
     roof.setIndex([0, 2, 1, 0, 3, 2, 4, 6, 5, 4, 7, 6, 8, 10, 9, 11, 13, 12]);
     roof.computeVertexNormals();
     mkInst(body, 0);
     mkInst(roof, 1);
+    // chimneys: a stack through the roof (hidden on ~40% of houses in the shader)
+    mkInst(new THREE.BoxGeometry(0.09, 0.55, 0.1).translate(0.24, 1.32, 0.18), 2);
     // the datacenter hall
     this.dcMat = new THREE.ShaderMaterial({
       vertexShader: SIMPLE_VERT,
@@ -377,7 +400,7 @@ export class Town {
           gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `varying vec3 vW; varying vec3 vN; uniform float uDusk; ${NOISE}
         void main(){ vec3 n = normalize(vN); float b = 0.6 + 0.4 * vnoise(vW * 2.2); vec3 col = vec3(0.012, 0.02, 0.02) * b * (0.5 + 0.5 * max(n.y, 0.0)) + vec3(0.05, 0.08, 0.15) * 0.05 * max(n.y, 0.0);
-        float far = length(vW - cameraPosition); col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.006)); gl_FragColor = vec4(col * uDusk, 1.0); }`,
+        float far = length(vW - cameraPosition); col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.0045)); gl_FragColor = vec4(col * uDusk, 1.0); }`,
       uniforms: { uDusk: { value: 1 } },
     }), nT);
     {
@@ -425,6 +448,13 @@ export class Town {
         blending: THREE.AdditiveBlending,
       });
     this.lamps = new THREE.Points(lg, ptMat(new THREE.Color(1.0, 0.55, 0.22).multiplyScalar(1.4), '#FFE2B8'));
+    {
+      const nl = lp.length / 3;
+      const poles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.06, 0.08, 5, 5).translate(0, 2.5, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.012, 0.013, 0.016) }), nl);
+      const m4 = new THREE.Matrix4();
+      for (let i = 0; i < nl; i++) poles.setMatrixAt(i, m4.makeTranslation(lp[i * 3], 0, lp[i * 3 + 2] + 0.3));
+      this.group.add(poles);
+    }
     this.lamps.frustumCulled = false;
     this.group.add(this.lamps);
     // the wishes: each leaves from just over a house's roof; half of them from the houses nearest the
@@ -502,10 +532,10 @@ export class Town {
     return out;
   }
 
-  update(P: { t: number; wishes: WishParams; glow?: number; dusk?: number; cam?: THREE.Vector3 }) {
+  update(P: { t: number; wishes: WishParams; glow?: number; haze?: number; dusk?: number; cam?: THREE.Vector3 }) {
     const dusk = P.dusk ?? 1;
     if (P.cam) this.sky.position.copy(P.cam);
-    (this.glowSprite.material as THREE.ShaderMaterial).uniforms.uI.value = P.glow ?? 1;
+    (this.glowSprite.material as THREE.ShaderMaterial).uniforms.uI.value = (P.glow ?? 1) * (P.haze ?? 1);
     (this.sky.material as THREE.ShaderMaterial).uniforms.uDusk.value = dusk;
     this.groundMat.uniforms.uDusk.value = dusk;
     this.groundMat.uniforms.uDcGlow.value = P.glow ?? 1;

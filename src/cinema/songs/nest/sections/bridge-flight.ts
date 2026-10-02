@@ -48,9 +48,9 @@ const EARTH_NORTH = new THREE.Vector3(-0.2, 1, -0.1).normalize();
 /** where the datacenter sits (world direction from Earth's centre): on the visible disc, just past the dusk line (+x is night) */
 const DC_W = new THREE.Vector3(0.1, 0.62, 0.78).normalize();
 /** shot H: where the camera looks back from (direction from Earth): the sun behind Earth and well out of frame, a crescent */
-const ALONE_DIR = new THREE.Vector3(0.35, 0.2, 0.92).normalize();
+const ALONE_DIR = new THREE.Vector3(-0.05, 0.25, 0.97).normalize();
 /** shot H: the pull back from Earth into the dark (camera distance in Earth radii, start -> end) */
-const ALONE_DIST: [number, number] = [5.5, 26];
+const ALONE_DIST: [number, number] = [5.5, 20];
 
 export class Flight {
   readonly group = new THREE.Group();
@@ -108,7 +108,7 @@ export class Flight {
     this.sun.group.visible = true;
     this.sun.update(t, cam, { i: o.sunI ?? 1.0 });
     this.sun.group.scale.setScalar(this.sunScale);
-    this.rocks.forEach((r) => r.update(new THREE.Vector3(0, 0, 0)));
+    this.rocks.forEach((r, i) => r.update(new THREE.Vector3(0, 0, 0), i === 1 ? 0.55 : 0.8));
     const sunP = new THREE.Vector3(0, 0, 0).sub(this.earthC).normalize().applyQuaternion(this.earthQ.clone().invert());
     this.earth.update({ center: this.earthC, radius: PLANETS[2].R, q: this.earthQ, sun: sunP, t, cloud: 1, vis: 1, atmo: 1, city: o.city ?? 1, dc: o.dc ?? 0 });
     this.earth.world(llDir(DC_LL.lon, DC_LL.lat), 0, this.dcW);
@@ -158,7 +158,7 @@ export class Flight {
       const start = GLIDE[GLIDE.length - 1];
       pos = start.clone().lerp(end, e);
       const dcPt = this.earth.world(llDir(DC_LL.lon, DC_LL.lat), 0);
-      tgt = this.earthC.clone().lerp(dcPt, smooth(u * 1.4));
+      tgt = this.earthC.clone().lerp(dcPt, smooth(u));
       fov = lerp(fov, P ? 56 : 36, e);
     }
     cin.shot(pos, tgt, { fov, aperture: 0, focus: pos.distanceTo(tgt) });
@@ -189,7 +189,7 @@ export class Flight {
     const tgt = this.earthC.clone().add(new THREE.Vector3(0, -R * 0.15 * (1 - e), 0));
     cin.shot(pos, tgt, { fov: cin.portrait ? 50 : 32, aperture: 0, focus: dist });
     this.dome.follow(pos);
-    this.poseBodies(t, cin.camera, { dc: 1, orbits: [0, 0, 0] });
+    this.poseBodies(t, cin.camera, { dc: 2.2, orbits: [0, 0, 0] });
     // alone: no other planet in the dark with it
     this.rocks.forEach((r) => (r.mesh.visible = false));
     this.sun.group.visible = false;

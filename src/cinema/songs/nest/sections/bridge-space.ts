@@ -230,7 +230,7 @@ const CORONA_FRAG = /* glsl */ `
   }`;
 
 const PROM_FRAG = /* glsl */ `
-  uniform float uTime, uI; uniform vec3 uCenter; varying vec2 vUv; varying vec3 vW;
+  uniform float uTime, uI; uniform vec3 uCenter; varying vec2 vUv; varying vec3 vW; varying vec3 vN;
   ${NOISE}
   void main(){
     float n = vnoise(vec3(vUv.x * 18.0, vUv.y * 3.0, uTime * 0.4)) * 0.7 + vnoise(vec3(vUv.x * 60.0, vUv.y * 6.0, uTime)) * 0.3;
@@ -239,7 +239,9 @@ const PROM_FRAG = /* glsl */ `
     // seen against space only: fade where the arc stands in front of the disc
     vec3 rd = normalize(vW - uCenter); vec3 v = normalize(cameraPosition - vW);
     float limb = 1.0 - smoothstep(0.25, 0.6, abs(dot(rd, v)));
-    gl_FragColor = vec4(vec3(1.0, 0.36, 0.06) * a * uI * 0.9 * limb, 1.0);
+    // a glowing filament: bright down its middle, fading to nothing at its edges
+    float core = pow(abs(dot(normalize(vN), v)), 2.0);
+    gl_FragColor = vec4(mix(vec3(1.0, 0.3, 0.05), vec3(1.0, 0.62, 0.25), core) * a * core * uI * 1.3 * limb, 1.0);
   }`;
 
 export class Sun {
@@ -271,7 +273,7 @@ export class Sun {
     // prominences: arcs anchored on the surface (tubes, emissive)
     this.promMat = new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 }, uI: { value: 1 }, uCenter: { value: new THREE.Vector3() } },
-      vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vW; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: PROM_FRAG,
       transparent: true,
       depthWrite: false,
@@ -291,15 +293,16 @@ export class Sun {
     ];
     for (const [th, h, span] of anchors) {
       const c = new THREE.Vector3(Math.cos(th), Math.sin(th), -0.04).normalize();
+      const hh = h * 0.6;
       const t = new THREE.Vector3(-Math.sin(th), Math.cos(th), 0);
       const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 24; i++) {
         const u = i / 24;
         const a = (u - 0.5) * span;
-        const lift = 1 + h * Math.pow(Math.sin(u * Math.PI), 0.8) * (0.9 + 0.15 * Math.sin(u * 9.0 + th));
+        const lift = 1 + hh * Math.pow(Math.sin(u * Math.PI), 0.8) * (0.9 + 0.15 * Math.sin(u * 9.0 + th));
         pts.push(c.clone().add(t.clone().multiplyScalar(a)).normalize().multiplyScalar(radius * lift));
       }
-      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, radius * 0.024, 8, false), this.promMat);
+      const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, radius * 0.011, 10, false), this.promMat);
       this.proms.push(m);
       this.group.add(m);
     }
