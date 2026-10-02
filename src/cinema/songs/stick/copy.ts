@@ -115,6 +115,30 @@ export const BOARDS = {
   },
 };
 
+/**
+ * VERSE 2a (91.4–112.9): the refrigerator sent back a thousand years (heroes/ps-forge.ts; SETUP).
+ * src: brief › Facts › the refrigerator; book Ch. 6 (no explanation included; compress → hotter;
+ * tepid water carries the heat away; release → colder; the temperature–pressure law).
+ */
+export const V2A = {
+  /** the woodcut banderole over the forge, from the section's start ("Send a fridge a thousand years back") */
+  title: 'A THOUSAND YEARS AGO',
+  /** "blueprints to the forge": a callout on the blueprint's empty title block (src: book, "no explanation") */
+  noInstructions: { label: 'NO INSTRUCTIONS INCLUDED', value: 'parts, numbers, no title, no why' },
+  /** "Squeeze the air … let it out … runs cold": paper tags in the cutaway (src: brief › Facts) */
+  tags: { squeeze: 'SQUEEZE → HOT', water: 'WATER CARRIES THE HEAT AWAY', cold: 'RELEASE → COLD' },
+  /** the thermometer card's marks */
+  thermo: { hot: 'HOT', room: 'ROOM', cold: 'COLD' },
+  /** his rule sheet on the wall, the fifth line torn off (src: brief › Readouts) */
+  rulesTitle: 'WHAT A SMITH KNOWS',
+  rules: ['IRON', 'FIRE', 'WATER', 'BELLOWS'],
+  /** "and still can't tell you how": the torn-out page, just outside the light (src: book, the
+   *  temperature–pressure law; PV = nRT is the ideal gas law, outside the book, as its symbol) */
+  missing: { title: 'THE MISSING RULE', line1: 'squeeze a gas → it heats', line2: 'let it expand → it cools', law: 'PV = nRT' },
+  /** the callout on the card */
+  missingCallout: { label: 'THE LAW HE NEVER LEARNED', value: 'just outside the light' },
+};
+
 /** VERSE 2b (112.9–133.7): the gameboard ladder. src: brief › the ladder; book Ch. 6 */
 export const V2B = {
   /** "That's what it's like to face a mind that knows more rules than you": the ladder's title as the pools switch on */

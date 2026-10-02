@@ -118,8 +118,12 @@ export interface WoodcutOpts {
   inkAttr?: boolean;
   /** hatch field: 'rings' object y (turned pieces), 'diag' object xz, 'world' world xz, 'side' object x+y */
   mode?: 'rings' | 'diag' | 'world' | 'side';
-  /** hatch lines per unit (object or world) */
+  /** base hatch lines per unit (object or world): lines snap to octaves of it, spaced ~px pixels on screen */
   freq?: number;
+  /** on-screen spacing of the hatch lines (px at the render size; default 5.5) */
+  px?: number;
+  /** cross-hatching in the deepest shade 0..1 (default 0: woodcut cuts run one way) */
+  cross?: number;
   /** line strength 0..1 */
   line?: number;
   /** linear luminance that counts as fully lit */
@@ -178,9 +182,11 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
     uGlow: { value: 0 },
     uGlowC: { value: col(PS.fire) },
     uDim: { value: 0 },
+    uCross: { value: o.cross ?? 0 },
   };
   mat.userData.u = u;
-  if (o.inkAttr) mat.defines = { ...(mat.defines ?? {}), WC_INK_ATTR: '' };
+  mat.defines = { ...(mat.defines ?? {}), WC_PX: (o.px ?? 5.5).toFixed(2) };
+  if (o.inkAttr) mat.defines.WC_INK_ATTR = '';
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
@@ -217,27 +223,40 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
         `#include <common>
         varying vec3 vObjP; varying vec3 vWcP; varying float vInk;
         uniform vec3 uInkC, uHair, uBlank, uAxis, uFrostO, uFrostC, uGlowC;
-        uniform float uMode, uFreq, uLineAmt, uRef, uInvert, uOutline, uFibre, uUnInk, uY0, uY1, uFrontGlow, uFrostR, uFrostAmt, uGlow, uDim;
+        uniform float uCross, uMode, uFreq, uLineAmt, uRef, uInvert, uOutline, uFibre, uUnInk, uY0, uY1, uFrontGlow, uFrostR, uFrostAmt, uGlow, uDim;
         ${NOISE}`,
       )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
         float wcInv = max(uInvert, vInk);
-        float wcF = uMode < 0.5 ? vObjP.y * uFreq
-                  : uMode < 1.5 ? dot(vObjP.xz, vec2(0.7071, 0.7071)) * uFreq
-                  : uMode < 2.5 ? dot(vWcP.xz, vec2(0.7071, 0.7071)) * uFreq
-                  : dot(vObjP.xy, vec2(0.8, 0.6)) * uFreq;
+        // the hatch field: s (the cut direction) and s2 (across it), in units of the chosen space
+        vec3 wcSp = uMode > 1.5 && uMode < 2.5 ? vWcP : vObjP;
+        vec3 wcNn = normalize(cross(dFdx(wcSp), dFdy(wcSp)));
+        vec3 wcAn = abs(wcNn);
+        float wcS; float wcS2;
+        if (uMode < 0.5) { wcS = vObjP.y; wcS2 = dot(vObjP.xz, vec2(0.7071, 0.7071)); }
+        else if (uMode < 1.5) { wcS = dot(vObjP.xz, vec2(0.7071, 0.7071)); wcS2 = dot(vObjP.xz, vec2(0.7071, -0.7071)); }
+        else if (wcAn.y > max(wcAn.x, wcAn.z)) { wcS = dot(wcSp.xz, vec2(0.7071, 0.7071)); wcS2 = dot(wcSp.xz, vec2(0.7071, -0.7071)); }
+        else if (wcAn.x > wcAn.z) { wcS = dot(wcSp.zy, vec2(0.6, 0.8)); wcS2 = dot(wcSp.zy, vec2(0.8, -0.6)); }
+        else { wcS = dot(wcSp.xy, vec2(0.6, 0.8)); wcS2 = dot(wcSp.xy, vec2(0.8, -0.6)); }
         // a little hand-cut wobble in every line
-        wcF += 0.18 * (vnoise(vec3(wcF * 0.35, vObjP.x * 3.0 + vWcP.z * 2.0, 1.7)) - 0.5);
+        wcS += (0.18 / uFreq) * (vnoise(vec3(wcS * uFreq * 0.35, wcS2 * uFreq * 0.08, 1.7)) - 0.5);
+        // constant on-screen density: pick the octave of uFreq that spaces lines ~uPx pixels apart,
+        // and fade the in-between lines in as the camera closes (no swimming, no moire)
+        float wcD = max(fwidth(wcS), 1e-7);
+        float wcLev = clamp(log2(1.0 / (WC_PX * wcD * uFreq)), -4.0, 5.0);
+        float wcF0 = uFreq * exp2(floor(wcLev));
+        float wcW = fract(wcLev);
+        float wcF = wcS * wcF0;
         float wcY = clamp((dot(vObjP, uAxis) - uY0) / max(1e-4, uY1 - uY0), 0.0, 1.0);
-        float wcIdx = floor(wcF);
+        float wcIdx = floor(wcS * uFreq * 2.0);
         float wcStag = (hash12(vec2(wcIdx, 3.1)) - 0.5) * 0.3;
         float wcLineFront = 1.25 - clamp(uUnInk / 0.7, 0.0, 1.0) * 1.6 + wcStag;
         float wcGone = uUnInk > 0.0 ? step(wcLineFront, wcY) : 0.0;
         float wcDrainFront = 1.2 - clamp((uUnInk - 0.3) / 0.7, 0.0, 1.0) * 1.5;
         float wcDrain = uUnInk > 0.0 ? smoothstep(wcDrainFront - 0.05, wcDrainFront + 0.05, wcY) : 0.0;
-        vec3 wcFp = uMode > 1.5 && uMode < 2.5 ? vWcP : vObjP;
+        vec3 wcFp = wcSp;
         float wcFb = vnoise(wcFp * vec3(70.0, 9.0, 70.0)) * 0.6 + vnoise(wcFp * 230.0) * 0.4;
         diffuseColor.rgb *= 1.0 - uFibre * (wcFb - 0.5);
         diffuseColor.rgb = mix(diffuseColor.rgb, uBlank, wcDrain);
@@ -248,20 +267,21 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
         `{
           float lum = dot(outgoingLight, vec3(0.2126, 0.7152, 0.0722));
           float tone = clamp(lum / uRef, 0.0, 1.0);
-          float aa = fwidth(wcF) * 1.2;
-          float x = abs(fract(wcF) - 0.5);
           float inv = wcInv * (1.0 - wcDrain);
-          float lw = inv > 0.5 ? mix(0.04, 0.4, tone * tone) : mix(0.55, 0.05, sqrt(tone));
-          float L = 1.0 - smoothstep(lw * 0.5 - aa, lw * 0.5 + aa, x);
-          // a second family crosses in deep shade (paper bodies)
-          float f2 = dot(wcFp, vec3(0.62, 0.48, -0.62)) * uFreq * 1.1;
-          float a2 = fwidth(f2) * 1.2;
-          float x2 = abs(fract(f2) - 0.5);
-          float w2 = 0.4 * (1.0 - smoothstep(0.08, 0.42, tone));
-          float L2 = (1.0 - smoothstep(w2 * 0.5 - a2, w2 * 0.5 + a2, x2)) * (1.0 - inv);
+          float lw = inv > 0.5 ? mix(0.05, 0.42, tone * tone) : mix(0.62, 0.04, sqrt(tone));
+          float lwk = lw * (1.0 - 0.45 * wcW);
+          float F1 = wcF * 2.0;
+          float aa0 = fwidth(wcF) * 1.1;
+          float aa1 = fwidth(F1) * 1.1;
+          float L0 = 1.0 - smoothstep(lwk * 0.5 - aa0, lwk * 0.5 + aa0, abs(fract(wcF) - 0.5));
+          float L1 = (1.0 - smoothstep(lwk * 0.5 - aa1, lwk * 0.5 + aa1, abs(fract(F1) - 0.5))) * wcW;
+          float L = max(L0, L1);
+          // a second family crosses only in the deepest shade (paper bodies)
+          float F2 = wcS2 * wcF0 * 1.0;
+          float a2 = fwidth(F2) * 1.1;
+          float w2 = 0.3 * (1.0 - smoothstep(0.0, 0.06, tone)) * uCross;
+          float L2 = (1.0 - smoothstep(w2 * 0.5 - a2, w2 * 0.5 + a2, abs(fract(F2) - 0.5))) * (1.0 - inv);
           L = max(L, L2);
-          // lines finer than a pixel fade to their average tone (no moire)
-          L = mix(L, max(lw, w2 * (1.0 - inv)), smoothstep(0.3, 0.8, max(aa, a2)));
           L *= uLineAmt * (1.0 - wcGone) * (1.0 - wcDrain);
           float ndv = abs(dot(normalize(normal), normalize(vViewPosition)));
           float ol = (1.0 - smoothstep(0.16, 0.3, ndv)) * uOutline * (1.0 - wcDrain) * (1.0 - wcGone);
@@ -273,25 +293,40 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
           // where the ink is leaving: a hairline of lattice light
           float fr = uUnInk > 0.0 && uUnInk < 0.99 ? exp(-pow((wcY - wcLineFront) * 30.0, 2.0)) * uFrontGlow : 0.0;
           outgoingLight += vec3(0.55, 0.8, 1.4) * fr * (1.0 - wcDrain);
-          // frost (the forge's cold): crystals bloom out from uFrostO
-          if (uFrostAmt > 0.0) {
-            float fd = distance(vWcP, uFrostO);
-            float fn = fbm3(vWcP * 7.0);
-            float edge = uFrostR * (0.7 + 0.6 * fn);
-            float fm = (1.0 - smoothstep(edge - 0.04, edge + 0.02, fd)) * uFrostAmt;
-            float ridge = 1.0 - abs(vnoise(vWcP * 46.0) * 2.0 - 1.0);
-            float ridge2 = 1.0 - abs(vnoise(vWcP * 13.0 + 4.0) * 2.0 - 1.0);
-            float crystal = max(smoothstep(0.84, 0.97, ridge), 0.6 * smoothstep(0.88, 0.98, ridge2));
-            vec3 fc = uFrostC * (0.35 + 0.9 * max(lum, 0.25));
-            outgoingLight = mix(outgoingLight, fc * (0.55 + 0.9 * crystal), fm * (0.5 + 0.5 * crystal));
-            outgoingLight += uFrostC * crystal * fm * 0.25;
+          // frost (the forge's cold): a white crust grows out from uFrostO with a ragged, crisp front;
+          // inside it, fine feathers of white cut radiating from the source, and glints
+          if (uFrostAmt > 0.0 && uFrostR > 0.0) {
+            vec3 rel = vWcP - uFrostO;
+            float fd = length(rel);
+            float en = fbm3(vWcP * 3.5) * 0.6 + fbm3(vWcP * 11.0 + 3.0) * 0.4;
+            float front = uFrostR * (0.72 + 0.56 * en);
+            float cover = (1.0 - smoothstep(front - 0.025, front + 0.005, fd)) * uFrostAmt;
+            if (cover > 0.0) {
+              vec3 n3 = abs(normalize(cross(dFdx(vWcP), dFdy(vWcP))));
+              float ang = n3.y > max(n3.x, n3.z) ? atan(rel.z, rel.x) : (n3.x > n3.z ? atan(rel.y, rel.z) : atan(rel.y, rel.x));
+              float fa = ang * 70.0 + vnoise(vWcP * 30.0) * 3.0;
+              float faw = fwidth(fa);
+              float feather = 1.0 - smoothstep(0.08 - faw, 0.08 + faw, abs(fract(fa) - 0.5));
+              feather *= smoothstep(0.35, 0.7, vnoise(vec3(fd * 40.0, ang * 9.0, 1.0)));
+              feather = mix(feather, 0.18, smoothstep(0.3, 0.9, faw));
+              // the rim of the crust is thickest (frost piles at its growing edge)
+              float rim = smoothstep(front - 0.12, front - 0.01, fd);
+              float glint = step(0.985, hash13(floor(vWcP * 160.0))) * (0.5 + 0.5 * sin(fd * 90.0));
+              float lit = max(lum, 0.12);
+              vec3 crust = uFrostC * (0.3 + 0.8 * lit);
+              // the surface goes cold and pale; the frost itself is white cut lines (feathers) and its piled rim
+              vec3 fc = outgoingLight * vec3(0.62, 0.72, 0.86) + crust * 0.12;
+              fc = mix(fc, crust * 1.3, clamp(feather * 0.85 + rim * 0.55, 0.0, 1.0));
+              fc += uFrostC * glint * 1.2;
+              outgoingLight = mix(outgoingLight, fc, cover);
+            }
           }
           outgoingLight += uGlowC * uGlow;
         }
         #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => `ps-woodcut-v1${o.inkAttr ? '-ink' : ''}`;
+  mat.customProgramCacheKey = () => `ps-woodcut-v2${o.inkAttr ? '-ink' : ''}-${(o.px ?? 5.5).toFixed(2)}`;
   return mat;
 }
 

@@ -1,16 +1,372 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
+import { V2A } from '../copy.ts';
+import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-forge.ts';
+import { callout } from '../../../hud.ts';
+import { PS } from '../palette.ts';
+import { v2aTimes, type V2aTimes } from './v2a-time.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-08.md). */
+/**
+ * VERSE 2a · 91.4 → ≈112.9 · THE REFRIGERATOR SENT BACK A THOUSAND YEARS (builder C).
+ * Storyboard: docs/storyboard-08.md (VERSE 2a). Book: Ch. 6 ("Suppose you sent a design for a
+ * refrigerator back in time by a thousand years"): blacksmith-buildable; no explanation of what it
+ * does; compressing a gas heats it, tepid water carries the heat away, letting it expand makes it
+ * colder; the blacksmith who built it with his own hands would still be surprised (he didn't know
+ * the temperature–pressure law). A story inside the story, drawn as a WOODCUT lit by its hearth.
+ *
+ * Shots (chosen by frame time):
+ *   A  start → "blueprints"   the forge at night, a woodcut lit by its hearth; A THOUSAND YEARS AGO on a
+ *                              banderole; on "fridge" a lattice-blue rip opens in the dark and a rolled
+ *                              blueprint falls out of it, through the light, onto the anvil
+ *                              "Send a fridge a thousand years back, …"
+ *   B  "blueprints" → "Blacksmith"   top-down on the anvil: the blueprint unrolls and draws itself in
+ *                              lattice lines (parts, numbers, an empty title block): NO INSTRUCTIONS INCLUDED
+ *                              "… blueprints to the forge"
+ *   C  "Blacksmith" → "and"   he hammers: sparks on every blow; on each blow a numbered part appears on
+ *                              the bench (cylinder, piston, coil, trough, valve, nozzle)
+ *                              "Blacksmith hammers every piece …"
+ *   D  "and" → "Squeeze"      he steps back from the finished machine and scratches his head; a woodcut
+ *                              question mark curls above him        "… and never knows what for"
+ *   E  "Squeeze" → "Built"    the cutaway: the piston squeezes the air (atoms pack and glow; the
+ *                              thermometer rises: SQUEEZE → HOT); tepid water runs past the coil and
+ *                              carries the heat away (WATER CARRIES THE HEAT AWAY); the valve opens, the
+ *                              air rushes out and expands, the thermometer plunges, and FROST blooms out
+ *                              across the woodcut paper (RELEASE → COLD)
+ *                              "Squeeze the air and cool it, let it out, and it runs cold"
+ *   F  "Built" → "and"        close: his hand on the machine, frost creeping over his fingers
+ *                              "Built it with his own two hands, …"
+ *   G  "and" → end            wide: he stares at his frosted hand in the hearth's circle; just outside
+ *                              the light stands the page torn from his rule sheet: THE MISSING RULE
+ *                              "… and still can't tell you how, I'm told"
+ * Words: copy.ts V2A. Word times: v2a-time.ts. The world: heroes/ps-forge.ts.
+ * Edit map: ../EDIT.md (C · V2A + V2B).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** A: the hearth flares up over this long from the section's start */
+const HEARTH_UP = 0.7;
+/** A: the banderole unfurls from the start and leaves this long after "back" */
+const TITLE_IN = 0.6;
+const TITLE_OUT = 0.6;
+/** A: the rip opens from this long before "fridge"; the scroll starts falling this long before "back" */
+const RIP_LEAD = 0.15;
+const RIP_OPEN = 0.7;
+const DROP_LEAD = 0.45;
+/** B: the blueprint unrolls from "blueprints" over UNROLL s; its lines draw over DRAW_DUR */
+const UNROLL = 0.45;
+const DRAW_DUR = 1.6;
+/** C: the six hammer blows (one part each): word-keyed, with named lags */
+const BLOW1_LAG = 0.22; // after "Blacksmith"
+const BLOW5_LAG = 0.42; // after "piece"
+const BLOW6_LAG = 0.12; // after "piece" ends
+const RAISE = 0.32; // the hammer rises this long before each blow
+/** D: the question mark curls in this long before "what" */
+const Q_LEAD = 0.25;
+/** E: the cutaway's timings (relative to the words) */
+const CUT_LEAD = 0.25;
+const PRESS_DUR = 0.95;
+const FROST_R = 1.25;
+/** F → G: the frost on his fingers; the card's cold light comes up from "and" (G) */
+const CARD_LIGHT = 1;
+/** cameras (landscape / portrait): position, target, fov */
+const CAM = {
+  A0: { l: { pos: new THREE.Vector3(0.6, 1.55, 4.6), tgt: new THREE.Vector3(0.25, 1.35, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(0.4, 1.7, 5.4), tgt: new THREE.Vector3(0.2, 1.45, -0.6), fov: 64 } },
+  A1: { l: { pos: new THREE.Vector3(0.2, 1.4, 3.3), tgt: new THREE.Vector3(-0.05, 1.1, -0.2), fov: 40 }, p: { pos: new THREE.Vector3(0.1, 1.5, 4.0), tgt: new THREE.Vector3(-0.05, 1.2, -0.2), fov: 60 } },
+  B: { l: { pos: new THREE.Vector3(-0.22, 1.72, 0.62), tgt: new THREE.Vector3(-0.22, 0.8, 0.06), fov: 36 }, p: { pos: new THREE.Vector3(-0.22, 1.95, 0.75), tgt: new THREE.Vector3(-0.22, 0.8, 0.06), fov: 52 } },
+  C: { l: { pos: new THREE.Vector3(0.25, 1.25, 3.2), tgt: new THREE.Vector3(0.15, 0.95, -0.2), fov: 40 }, p: { pos: new THREE.Vector3(-0.2, 1.3, 3.6), tgt: new THREE.Vector3(-0.35, 1.0, -0.1), fov: 60 } },
+  D: { l: { pos: new THREE.Vector3(0.05, 1.3, 3.4), tgt: new THREE.Vector3(0.1, 1.1, -0.2), fov: 40 }, p: { pos: new THREE.Vector3(-0.2, 1.35, 4.1), tgt: new THREE.Vector3(-0.3, 1.15, -0.1), fov: 60 } },
+  E1: { l: { pos: new THREE.Vector3(0.95, 1.12, 0.75), tgt: new THREE.Vector3(0.82, 0.95, -0.4), fov: 36 }, p: { pos: new THREE.Vector3(0.82, 1.15, 0.95), tgt: new THREE.Vector3(0.75, 0.97, -0.4), fov: 52 } },
+  E2: { l: { pos: new THREE.Vector3(1.3, 1.2, 0.72), tgt: new THREE.Vector3(1.28, 0.86, -0.42), fov: 36 }, p: { pos: new THREE.Vector3(1.28, 1.25, 0.9), tgt: new THREE.Vector3(1.28, 0.86, -0.42), fov: 52 } },
+  E3: { l: { pos: new THREE.Vector3(1.55, 1.1, 0.9), tgt: new THREE.Vector3(1.55, 0.86, -0.3), fov: 38 }, p: { pos: new THREE.Vector3(1.55, 1.15, 1.1), tgt: new THREE.Vector3(1.55, 0.86, -0.3), fov: 54 } },
+  E4: { l: { pos: new THREE.Vector3(1.0, 1.45, 2.6), tgt: new THREE.Vector3(1.0, 0.9, -0.4), fov: 42 }, p: { pos: new THREE.Vector3(1.0, 1.5, 3.2), tgt: new THREE.Vector3(1.0, 0.95, -0.4), fov: 62 } },
+  F: { l: { pos: new THREE.Vector3(0.62, 1.36, 1.95), tgt: new THREE.Vector3(0.45, 1.27, -0.5), fov: 34 }, p: { pos: new THREE.Vector3(0.45, 1.4, 2.3), tgt: new THREE.Vector3(0.4, 1.3, -0.5), fov: 50 } },
+  G: { l: { pos: new THREE.Vector3(-1.25, 1.3, 3.3), tgt: new THREE.Vector3(-1.75, 0.92, -0.5), fov: 44 }, p: { pos: new THREE.Vector3(-1.95, 1.35, 3.8), tgt: new THREE.Vector3(-2.05, 0.98, -0.45), fov: 62 } },
+};
+const APERTURE = { wide: 0.035, close: 0.02 };
+/** the woodcut night grade */
+const GRADE = { exposure: 1.05, bloom: 0.38, vignette: 0.5, contrast: 1.1 };
+
+// ---------------------------------------------------------------- state
+interface State {
+  forge: Forge;
+  T: V2aTimes;
+  hits: number[];
+}
+const ST = new WeakMap<SectionCtx, State>();
+
+type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
+function shotAt(T: V2aTimes, t: number): Shot {
+  if (t < T.blueprints - 0.15) return 'A';
+  if (t < T.blacksmith - 0.1) return 'B';
+  if (t < T.and1 - 0.1) return 'C';
+  if (t < T.squeeze - 0.08) return 'D';
+  if (t < T.built - 0.1) return 'E';
+  if (t < T.and4 - 0.1) return 'F';
+  return 'G';
+}
+function hitsOf(T: V2aTimes) {
+  return [T.blacksmith + BLOW1_LAG, T.hammers, T.every, T.piece, T.piece + BLOW5_LAG, T.pieceEnd + BLOW6_LAG];
+}
+
+/** the hammer arm through the blows: 0 = raised, 1 = on the anvil */
+function swing(t: number, hits: number[]) {
+  let v = 0;
+  for (const h of hits) {
+    if (t >= h - RAISE && t < h) v = Math.max(v, Math.pow(seg(t, h - RAISE * 0.45, h), 2));
+    if (t >= h && t < h + 0.18) v = Math.max(v, 1 - seg(t, h + 0.05, h + 0.18) * 0.9);
+  }
+  return v;
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E3C995';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    await forgeReady();
+    const T = v2aTimes(ctx);
+    const hits = hitsOf(T);
+    const forge = new Forge(ctx.cin, { hits });
+    ctx.group.add(forge.group);
+    ST.set(ctx, { forge, T, hits });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const S = ST.get(ctx)!;
+    const { T, forge, hits } = S;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const k = P ? 'p' : 'l';
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    cin.scene.background = new THREE.Color(0x020203);
+
+    // ---- the smith
+    const sm: Partial<SmithPose> = { pos: FORGE.smith.clone(), lean: 0.08, head: 0.05, armF: [0, 0, 0], armB: [0, 0, 0], tongs: 1, hammer: 1 };
+    forge.smith.pose(sm);
+    // the back hand holds the tongs on the anvil; the front arm swings the hammer
+    const tongsAt = FORGE.anvil.clone().add(new THREE.Vector3(-0.25, 0.22, 0.0));
+    sm.armB = [...forge.smith.reachB(tongsAt, -0.25, -1), -0.25] as [number, number, number];
+    const raised = FORGE.anvil.clone().add(new THREE.Vector3(-0.15, 0.62, 0));
+    const onAnvil = FORGE.anvil.clone().add(new THREE.Vector3(0.02, 0.04, 0));
+    if (shot === 'A' || shot === 'B') {
+      // waiting by the anvil, hammer at rest; in B he leans in over the blueprint
+      const lean = shot === 'B' ? smooth(seg(t, T.blueprints, T.forge)) : 0;
+      sm.lean = 0.08 + 0.22 * lean;
+      sm.head = 0.05 + 0.35 * lean;
+      forge.smith.pose(sm);
+      // hands low by his sides (out of the blueprint's way), the hammer hanging
+      const rest = FORGE.smith.clone().add(new THREE.Vector3(0.24, 0.86, 0.0));
+      sm.armF = [...forge.smith.reachF(rest, -1.45, -1), -1.45] as [number, number, number];
+      sm.tongs = 0;
+      sm.armB = [...forge.smith.reachB(FORGE.smith.clone().add(new THREE.Vector3(0.06, 0.84, 0)), 0.0, 1), 0] as [number, number, number];
+    } else if (shot === 'C') {
+      const s = swing(t, hits);
+      sm.lean = 0.14 + 0.06 * s;
+      sm.head = 0.25;
+      forge.smith.pose(sm);
+      const tgt = raised.clone().lerp(onAnvil, s);
+      const wrist = lerp(0.35, -1.25, s);
+      sm.armF = [...forge.smith.strike(tgt, wrist), wrist] as [number, number, number];
+    } else if (shot === 'D') {
+      // steps back, looks at the machine; the back hand scratches his head
+      const u = smooth(seg(t, T.and1 - 0.1, T.never + 0.2));
+      sm.pos = FORGE.smith.clone().add(new THREE.Vector3(-0.12 * u, 0, 0));
+      sm.lean = lerp(0.12, -0.05, u);
+      sm.head = lerp(0.2, -0.18, u) + 0.06 * Math.sin(t * 3.1) * u;
+      sm.tongs = 0;
+      forge.smith.pose(sm);
+      const rest = sm.pos.clone().add(new THREE.Vector3(0.36, 0.8, 0.0));
+      sm.armF = [...forge.smith.reachF(rest, -1.3, -1), -1.3] as [number, number, number];
+      const scratch = smooth(seg(t, T.never, T.knows));
+      const headBack = forge.smith.world('head', 7, 178);
+      const handRest = sm.pos.clone().add(new THREE.Vector3(0.1, 0.75, 0));
+      const tgt = handRest.lerp(headBack, scratch).add(new THREE.Vector3(0, 0.02 * Math.sin(t * 22) * scratch, 0));
+      sm.armB = [...forge.smith.reachB(tgt, 1.2 * scratch, 1), 1.2 * scratch] as [number, number, number];
+    } else if (shot === 'E') {
+      sm.tongs = 0;
+      forge.smith.pose(sm);
+    } else if (shot === 'F' || shot === 'G') {
+      // F: he stands at the machine, a hand on the pump's handle; G: he holds it up and stares at it
+      sm.tongs = 0;
+      sm.pos = shot === 'F' ? new THREE.Vector3(0.12, 0, -0.4) : FORGE.smith.clone().add(new THREE.Vector3(0.1, 0, 0));
+      sm.lean = shot === 'F' ? 0.1 : 0.02;
+      sm.head = shot === 'F' ? 0.3 : 0.32;
+      forge.smith.pose(sm);
+      const handle = forge.anchor('cylinder').add(new THREE.Vector3(-0.02, 0.24, 0.0));
+      const look = forge.smith.world('head', 30, 160).add(new THREE.Vector3(0.12, -0.12, 0));
+      const tgt = shot === 'F' ? handle : look;
+      sm.armF = [...forge.smith.reachF(tgt, shot === 'F' ? -0.5 : 0.9, -1), shot === 'F' ? -0.5 : 0.9] as [number, number, number];
+      sm.armB = [...forge.smith.reachB(sm.pos.clone().add(new THREE.Vector3(0.08, 0.78, 0)), 0, 1), 0] as [number, number, number];
+      sm.hammer = 0;
+    }
+
+    // ---- parts appear on the blows
+    const parts = hits.map((h) => smooth(seg(t, h + 0.02, h + 0.3)));
+    // ---- the cutaway and the cycle
+    const press = smooth(seg(t, T.squeeze, T.squeeze + PRESS_DUR));
+    const coolU = smooth(seg(t, T.cool - 0.1, T.let - 0.05));
+    const open = smooth(seg(t, T.let - 0.05, T.out + 0.25));
+    const jet = seg(t, T.let + 0.1, T.coldEnd + 0.6);
+    const tempHot = press;
+    const temp = t < T.let ? tempHot * (1 - coolU) : -smooth(seg(t, T.let, T.cold));
+    const frostR = t < T.and3 ? 0 : lerp(0, 0.5, smooth(seg(t, T.and3, T.cold))) + lerp(0, FROST_R, smooth(seg(t, T.cold - 0.15, T.cold + 1.2)));
+    const showTags = shot === 'E';
+    forge.set(cin, {
+      t,
+      sub,
+      hearth: smooth(seg(t, T.t0, T.t0 + HEARTH_UP)) * (0.92 + 0.08 * hit(t, T.fridge, 0.4)),
+      title: smooth(seg(t, T.t0 + 0.05, T.t0 + 0.05 + TITLE_IN)) * (1 - smooth(seg(t, T.back + TITLE_OUT, T.back + TITLE_OUT + 0.4))),
+      rip: seg(t, T.fridge - RIP_LEAD, T.fridge - RIP_LEAD + RIP_OPEN) * (1 - smooth(seg(t, T.forge, T.forge + 0.6))),
+      drop: seg(t, T.back - DROP_LEAD, T.blueprints - 0.05),
+      unroll: smooth(seg(t, T.blueprints - 0.02, T.blueprints + UNROLL)),
+      draw: shot === 'A' || shot === 'B' ? seg(t, T.blueprints + 0.25, T.blueprints + 0.25 + DRAW_DUR) : 1,
+      bpGlow: 1,
+      pinned: shot === 'A' || shot === 'B' ? 0 : 1,
+      smith: sm,
+      parts: shot === 'A' || shot === 'B' ? [0, 0, 0, 0, 0, 0] : parts,
+      question: shot === 'D' ? smooth(seg(t, T.what - Q_LEAD, T.what + 0.3)) : 0,
+      cut: shot === 'E' || shot === 'F' ? smooth(seg(t, T.squeeze - CUT_LEAD, T.squeeze + 0.2)) * (shot === 'F' ? 0 : 1) : 0,
+      press: shot === 'E' ? press : shot === 'F' || shot === 'G' ? 1 : 0,
+      hot: shot === 'E' ? tempHot : 0,
+      cool: coolU,
+      open: shot === 'E' ? open : 0,
+      jet: shot === 'E' ? jet : 0,
+      temp: shot === 'E' || shot === 'F' ? temp : 0,
+      thermo: shot === 'E' ? smooth(seg(t, T.squeeze - 0.1, T.squeeze + 0.25)) : 0,
+      frost: t >= T.and3 ? frostR : 0,
+      frostAmt: t >= T.and3 ? 1 : 0,
+      // one tag at a time, beside what it names
+      tags: showTags
+        ? {
+            squeeze: smooth(seg(t, T.squeeze + 0.25, T.squeeze + 0.5)) * (1 - smooth(seg(t, T.cool - 0.1, T.cool + 0.1))),
+            water: smooth(seg(t, T.cool, T.cool + 0.25)) * (1 - smooth(seg(t, T.let + 0.1, T.let + 0.3))),
+            cold: smooth(seg(t, T.cold - 0.05, T.cold + 0.2)),
+            scale: lerp(1, 1.7, smooth(seg(t, T.cold - 0.35, T.cold + 0.5))),
+          }
+        : {},
+      handFrost: shot === 'F' || shot === 'G' ? 1 : 0,
+      card: 1,
+      cardLight: shot === 'G' ? CARD_LIGHT * smooth(seg(t, T.and4, T.cant)) : 0.15,
+      barGlow: shot === 'C' ? 1 : 0,
+      bench: 1,
+    });
+
+    // ---- camera
+    let c = CAM.A0[k];
+    let pos = new THREE.Vector3();
+    let tgt = new THREE.Vector3();
+    let fov = c.fov;
+    let ap = APERTURE.wide;
+    let focus: number | undefined;
+    const blend = (a: (typeof CAM)['A0']['l'], b: (typeof CAM)['A0']['l'], u: number) => {
+      pos = a.pos.clone().lerp(b.pos, u);
+      tgt = a.tgt.clone().lerp(b.tgt, u);
+      fov = lerp(a.fov, b.fov, u);
+    };
+    if (shot === 'A') {
+      blend(CAM.A0[k], CAM.A1[k], easeInOutCubic(seg(t, T.t0, T.blueprints)));
+      // the camera's eye follows the falling scroll down
+      const fall = smooth(seg(t, T.back - DROP_LEAD, T.blueprints));
+      tgt.y += lerp(0.35, -0.1, fall) * smooth(seg(t, T.fridge, T.back));
+      focus = pos.distanceTo(FORGE.anvil) * lerp(1.0, 1.0, fall);
+    } else if (shot === 'B') {
+      c = CAM.B[k];
+      pos = c.pos.clone();
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      pos.lerp(tgt, 0.12 * easeInOutCubic(seg(t, T.blueprints, T.blacksmith)));
+      ap = APERTURE.close;
+      focus = pos.distanceTo(FORGE.anvil);
+    } else if (shot === 'C') {
+      c = CAM.C[k];
+      pos = c.pos.clone();
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      pos.lerp(tgt, 0.1 * easeInOutCubic(seg(t, T.blacksmith, T.and1)));
+      // a kick on every blow
+      let kick = 0;
+      for (const h of hits) kick += hit(t, h, 0.08);
+      pos.y -= 0.006 * kick;
+      focus = pos.distanceTo(FORGE.anvil);
+    } else if (shot === 'D') {
+      c = CAM.D[k];
+      pos = c.pos.clone();
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      pos.lerp(tgt, 0.06 * easeInOutCubic(seg(t, T.and1, T.squeeze)));
+      focus = pos.distanceTo(FORGE.smith.clone().add(new THREE.Vector3(0.3, 1, 0)));
+    } else if (shot === 'E') {
+      // squeeze (the cylinder) → cool (the trough) → let it out (the valve) → cold (pull back on the frost)
+      const u1 = easeInOutCubic(seg(t, T.and2 - 0.15, T.cool + 0.15));
+      const u2 = easeInOutCubic(seg(t, T.let - 0.2, T.let + 0.25));
+      const u3 = easeInOutCubic(seg(t, T.cold - 0.35, T.cold + 0.5));
+      blend(CAM.E1[k], CAM.E2[k], u1);
+      const a = { pos: pos.clone(), tgt: tgt.clone(), fov };
+      blend(a, CAM.E3[k], u2);
+      const b = { pos: pos.clone(), tgt: tgt.clone(), fov };
+      blend(b, CAM.E4[k], u3);
+      ap = APERTURE.close;
+      focus = pos.distanceTo(tgt);
+    } else if (shot === 'F') {
+      c = CAM.F[k];
+      pos = c.pos.clone();
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      pos.lerp(tgt, 0.08 * easeInOutCubic(seg(t, T.built, T.and4)));
+      ap = APERTURE.close;
+      focus = pos.distanceTo(forge.anchor('handF'));
+    } else {
+      c = CAM.G[k];
+      pos = c.pos.clone();
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      pos.lerp(tgt, -0.1 * easeInOutCubic(seg(t, T.and4, T.toldEnd)));
+      focus = pos.distanceTo(FORGE.smith.clone().add(new THREE.Vector3(0, 1, 0)));
+    }
+    pos.add(shake(t, 0.004, 71));
+    cin.shot(pos, tgt, { fov, aperture: ap, focus });
+    Object.assign(cin.grade, GRADE);
+    cin.grade.gain = [1.04, 1.0, 0.95];
+    cin.grade.lift = [0.002, 0.003, 0.008];
+  },
+
+  hud(ctx, t) {
+    const S = ST.get(ctx);
+    if (!S) return;
+    const { T, forge } = S;
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const shot = shotAt(T, t);
+    const k = cin.portrait ? 1.6 : 1.35;
+    forge.glow(cin, 0.9);
+    if (shot === 'B') {
+      const a = smooth(seg(t, T.forge - 0.15, T.forge + 0.15));
+      const p = cin.project(forge.anchor('anvil').add(new THREE.Vector3(0.18, 0.03, 0.17)));
+      callout(c, p.x, p.y, 26, p.x + (cin.portrait ? -60 : 160), p.y + (cin.portrait ? -260 : -150), V2A.noInstructions.label, V2A.noInstructions.value, a, '#9EC2FF', k);
+    }
+    if (shot === 'G') {
+      const a = smooth(seg(t, T.tell - 0.1, T.tell + 0.25));
+      // the ring sits on the card's top corner, clear of its words
+      const p = cin.project(forge.anchor('card').add(new THREE.Vector3(0.24, 0.24, 0.1)));
+      callout(c, p.x, p.y, 16, p.x + (cin.portrait ? 30 : 140), p.y - (cin.portrait ? 220 : 160), V2A.missingCallout.label, V2A.missingCallout.value, a, PS.frost, k);
+    }
+  },
+
+  shutter: (ctx, t) => {
+    const S = ST.get(ctx);
+    if (!S) return 0.5;
+    // the hammer blows land crisp
+    for (const h of S.hits) if (Math.abs(t - h) < 0.08) return 0.3;
+    return 0.5;
+  },
+
+  samples: 10,
+
+  lyrics(ctx): LyricLook {
+    const P = ctx.cin.portrait;
+    return { ...VOICES, place: P ? 0.86 : 0.89 };
+  },
 };
 export default section;
