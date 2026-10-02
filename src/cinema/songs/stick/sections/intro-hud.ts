@@ -141,3 +141,82 @@ export function readout(cin: Cinema, x: number, y: number, text: string, o: { a:
   c.fillText(text, bx + bw / 2, by + bh / 2 + 5.5 * k, bw - pd);
   c.restore();
 }
+
+export interface CaptionOpts {
+  title: string;
+  sub?: string;
+  a: number;
+  /** caption anchor offset from the point (design units); the caption grows away from the point */
+  dx: number;
+  dy: number;
+  /** title size scale (1 = 58 px landscape; portrait is 1.2× by default) */
+  k?: number;
+  style?: 'paper' | 'lattice';
+  /** draw a leader from the point (true) */
+  lead?: boolean;
+}
+
+/**
+ * A phone-legible caption beside a tracked point: a big display title (Big Shoulders) over a serif sub-line,
+ * lit warm (codex things) or lattice blue (the ship), with a thin leader and a dot on the subject.
+ */
+export function caption(cin: Cinema, p: THREE.Vector3Like, o: CaptionOpts) {
+  if (o.a <= 0.01) return;
+  const s = cin.project(p);
+  if (!s.visible) return;
+  const c = cin.hud;
+  const k = (o.k ?? 1) * (cin.portrait ? 1.2 : 1);
+  const lat = o.style === 'lattice';
+  const tSize = Math.round(58 * k);
+  const sSize = Math.round(25 * k);
+  c.save();
+  c.globalAlpha = Math.min(1, o.a);
+  c.font = `800 ${tSize}px "Big Shoulders Display"`;
+  const tw = c.measureText(o.title).width;
+  c.font = `italic 500 ${sSize}px "Fraunces"`;
+  const sw = o.sub ? c.measureText(o.sub).width : 0;
+  const w = Math.max(tw, sw);
+  const h = tSize * 0.95 + (o.sub ? sSize * 1.4 : 0);
+  const left = o.dx < 0;
+  let x = s.x + o.dx - (left ? w : 0);
+  let y = s.y + o.dy - h / 2;
+  x = Math.max(EDGE, Math.min(cin.W - EDGE - w, x));
+  y = Math.max(EDGE, Math.min(cin.H - EDGE - h, y));
+  const col = lat ? PS.lattice : '#F6E7C4';
+  if (o.lead !== false) {
+    c.strokeStyle = col;
+    c.fillStyle = col;
+    c.lineWidth = 1.6 * k;
+    c.beginPath();
+    c.arc(s.x, s.y, 4.5 * k, 0, Math.PI * 2);
+    c.fill();
+    const ex = left ? x + w + 10 * k : x - 10 * k;
+    const ey = y + tSize * 0.5;
+    c.beginPath();
+    c.moveTo(s.x, s.y);
+    c.lineTo(ex, ey);
+    c.stroke();
+  }
+  // a soft dark halo under the type so it reads over anything
+  c.shadowColor = 'rgba(0,0,0,0.75)';
+  c.shadowBlur = 14 * k;
+  c.textAlign = left ? 'right' : 'left';
+  const tx = left ? x + w : x;
+  c.fillStyle = col;
+  c.font = `800 ${tSize}px "Big Shoulders Display"`;
+  c.fillText(o.title, tx, y + tSize * 0.82);
+  if (o.sub) {
+    c.font = `italic 500 ${sSize}px "Fraunces"`;
+    c.fillStyle = lat ? 'rgba(207,230,255,0.92)' : 'rgba(246,231,196,0.92)';
+    c.fillText(o.sub, tx, y + tSize * 0.95 + sSize * 1.05);
+  }
+  c.restore();
+  const g = cin.glow;
+  g.save();
+  g.globalAlpha = Math.min(1, o.a) * (lat ? 0.5 : 0.18);
+  g.fillStyle = lat ? PS.latticeCore : PS.fire;
+  g.font = `800 ${tSize}px "Big Shoulders Display"`;
+  g.textAlign = left ? 'right' : 'left';
+  g.fillText(o.title, tx, y + tSize * 0.82);
+  g.restore();
+}

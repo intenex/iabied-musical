@@ -34,25 +34,26 @@ export const SHARED = {
 export const INTRO = {
   /** I2 "Fifteen-nineteen." (8.0): the tag on the codex date card (src: brief › Facts: the Spanish landed on
    *  Mexico's Gulf coast in 1519; storyboard: 1 Reed, ce ācatl, really is the Aztec year 1519 fell in) */
-  reed: { label: '1519', sub: 'the year 1 Reed' },
+  reed: { label: '1519', sub: 'in the Aztec calendar: the year 1 Reed' },
   /** I3 "The coast of Mexico." (9.7): the tag at the map strip's coast end, and at its lake city */
   coast: { label: 'THE GULF COAST', sub: 'Mexico' },
   city: { label: 'TENOCHTITLAN', sub: 'the Aztec capital' },
   /** I4 "You're an Aztec warrior." (12.8): the sub-line under SHARED.cast.you on the warrior in the middle */
   youSub: 'an Aztec warrior, 1519',
-  /** I5–I6 "…there's a ship." (16–24): the tag on the lattice ship (src: book Ch. 6 opening, "the first Spanish boats") */
-  ship: { label: 'A SPANISH SHIP', sub: 'the first ever seen on this coast' },
+  /** I5–I6 "…there's a ship." (16–24): the caption on the lattice ship (src: book Ch. 6 opening; NOT "the first ever":
+   *  Spanish expeditions touched that coast in 1517 and 1518) */
+  ship: { label: 'A SPANISH SHIP', sub: 'from across the ocean' },
 };
 
 /** V1 (23.98 → 44.08): the ship measured, the skeptic counts (sections/v1.ts) */
 export const V1 = {
-  /** S1 "It's bigger than a war canoe" (24.1): the measuring rule's two readings (honest scale: a big Aztec war
-   *  canoe ~14 m; ps-ship is a real nao, 31 m overall; src: brief › Facts + pitfalls) */
+  /** S1 "It's bigger than a war canoe" (24.1): the measuring rule's readings (honest scale: a big Aztec war canoe
+   *  ~14 m; ps-ship is a real nao of 1519, a 24 m hull; src: brief › Facts + pitfalls) */
   canoe: { label: 'WAR CANOE', len: '14 m' },
-  ship: { label: 'THE SHIP', len: '31 m' },
-  /** S2 "bigger than a temple wall" (26.3): a coastal temple platform, longer but never taller than the hull's
-   *  masts would make a pyramid look small (brief pitfall: the ship must not dwarf a pyramid) */
-  temple: { label: 'TEMPLE PLATFORM', len: '26 m' },
+  ship: { label: 'THE SHIP', len: '24 m hull' },
+  /** S2 "bigger than a temple wall" (26.3): a coastal temple platform, 20 m along its base: the hull is LONGER;
+   *  only the masts rise above it, and nothing here dwarfs a pyramid (brief pitfall) */
+  temple: { label: 'TEMPLE PLATFORM', len: '20 m' },
   /** S3 "Bigger than a fleet of ours" (29.3): five canoes laid inside the hull's outline, seen from above */
   fleet: { label: 'FIVE OF OUR CANOES', sub: 'fit inside it' },
   /** S4 "how'd they build it at all?" (31.3): small tags on the ship's construction lines (a ruled drawing system) */

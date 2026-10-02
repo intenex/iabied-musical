@@ -9,7 +9,7 @@ import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
 import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, reedCard, mapStrip, type FigureKind } from '../../../heroes/ps-codex.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { FlintSparks } from './intro-fire.ts';
-import { tag } from './intro-hud.ts';
+import { caption } from './intro-hud.ts';
 import { introTimes, lineWords, LINES_INTRO, type IntroTimes } from './intro-time.ts';
 
 /**
@@ -74,7 +74,7 @@ const BANNER_Y = 0.6;
 const STAKE_H = 1.22;
 /** I3: the camera tracks the footprints along the strip (local x from → to, m; distance in front; height), then
  *  rises over its coast end to look at the real shore */
-const I3_TRACK = { l: { x0: -0.95, x1: 0.82, dist: 1.15, y: 0.95, fov: 34 }, p: { x0: -0.7, x1: 0.62, dist: 1.6, y: 1.0, fov: 50 } };
+const I3_TRACK = { l: { x0: -0.6, x1: 0.55, dist: 1.85, y: 0.98, fov: 34 }, p: { x0: -0.55, x1: 0.5, dist: 2.6, y: 1.05, fov: 50 } };
 const I3_UP = { pos: new THREE.Vector3(3.2, 2.55, -0.6), tgt: new THREE.Vector3(2.3, 0.1, -8.5) };
 /** the skeptic stands back on the land side in the intro (clear of the map) */
 const SKEPTIC_AT = new THREE.Vector3(-2.7, 0, -0.4);
@@ -97,7 +97,7 @@ const I5_TGT = new THREE.Vector3(-14, 2.6, -360);
 const SHIP_AT = new THREE.Vector3(-16, 0, -360);
 const SHIP_HEADING = 0.22;
 /** the ship draws itself over [water − SHIP_LEAD, seen end + SHIP_TAIL] */
-const SHIP_LEAD = 0.3;
+const SHIP_LEAD = 0.05;
 const SHIP_TAIL = 0.6;
 /** focus racks from YOU to the horizon over [and, water] */
 const RACK = 0.9;
@@ -108,7 +108,7 @@ const LINE_FACE: (1 | -1)[] = [1, 1, 1, 1, -1, -1, -1];
 const LINE_LEAN = [0.03, -0.02, 0.05, 0.0, 0.04, -0.03, 0.02];
 const LINE_YAW = [0.08, -0.05, 0.1, 0.0, -0.08, 0.06, -0.1];
 /** the lookout (the narrator) stands by the fire, turned to the warriors; the camera passes her in I4 */
-const LOOKOUT_AT = new THREE.Vector3(-0.9, 0, -0.95);
+const LOOKOUT_AT = new THREE.Vector3(-0.42, 0, -1.25);
 /** grade */
 const GRADE = { exposure: 1.05 };
 
@@ -211,8 +211,9 @@ const section: CinemaSection = {
     S.banner.visible = shot === 'I3';
 
     // ---- the ship draws itself on the horizon
-    const draw = seg(t, T.water - SHIP_LEAD, T.seenEnd + SHIP_TAIL);
-    S.ship.update(t, { draw, glow: 1, pos: SHIP_AT, heading: SHIP_HEADING, light: 1 });
+    const draw = Math.pow(seg(t, T.water - SHIP_LEAD, T.seenEnd + SHIP_TAIL), 0.7);
+    // the lines burn a little brighter while they draw (thin and far: they must read from the beach)
+    S.ship.update(t, { draw, glow: 1 + 0.5 * (1 - draw), construction: draw < 1 ? 1 : 0.45, pos: SHIP_AT, heading: SHIP_HEADING, light: 1 });
     S.ship.group.visible = draw > 0;
 
     // ---- camera
@@ -292,19 +293,19 @@ const section: CinemaSection = {
     const shot = shotAt(T, t);
     const P = cin.portrait;
     if (shot === 'I2') {
-      const a = smooth(seg(t, T.fifteen + 0.35, T.fifteen + 0.7));
-      tag(cin, S.reed.world(24, 60), { label: INTRO.reed.label, sub: INTRO.reed.sub, a, dx: P ? 40 : 90, dy: P ? -120 : -70 });
+      const a = smooth(seg(t, T.fifteen + 0.3, T.fifteen + 0.65));
+      caption(cin, S.reed.world(27, 46), { title: INTRO.reed.label, sub: INTRO.reed.sub, a, dx: P ? -30 : 70, dy: P ? -330 : -40, k: 1.15 });
     } else if (shot === 'I3') {
-      const v = 1 - smooth(seg(t, T.mexicoEnd + 0.2, T.mexicoEnd + 0.6));
-      tag(cin, S.map.world(-84, 38), { label: INTRO.city.label, sub: INTRO.city.sub, a: smooth(seg(t, T.the, T.the + 0.35)) * (1 - smooth(seg(t, T.mexico - 0.3, T.mexico))), dx: P ? 40 : 60, dy: P ? -120 : -90 });
-      tag(cin, S.map.world(70, 40), { label: INTRO.coast.label, sub: INTRO.coast.sub, a: smooth(seg(t, T.mexico, T.mexico + 0.3)) * v, dx: P ? 40 : 90, dy: P ? -110 : -50 });
+      const v = 1 - smooth(seg(t, T.mexicoEnd + 0.25, T.mexicoEnd + 0.6));
+      caption(cin, S.map.world(-84, 40), { title: INTRO.city.label, sub: INTRO.city.sub, a: smooth(seg(t, T.the, T.the + 0.35)) * (1 - smooth(seg(t, T.mexico - 0.35, T.mexico))), dx: P ? 20 : 40, dy: P ? -200 : -150, k: 0.8 });
+      caption(cin, S.map.world(66, 44), { title: INTRO.coast.label, sub: INTRO.coast.sub, a: smooth(seg(t, T.mexico - 0.05, T.mexico + 0.3)) * v, dx: P ? -20 : -40, dy: P ? -220 : -150, k: 0.9 });
     } else if (shot === 'I4') {
       const a = smooth(seg(t, T.youre, T.youre + 0.35));
-      const head = S.line[3].world('head', -4, 182);
-      tag(cin, head, { label: SHARED.cast.you, sub: smooth(seg(t, T.warrior, T.warrior + 0.3)) > 0.01 ? INTRO.youSub : undefined, a, dx: P ? 50 : 90, dy: P ? -110 : -70 });
+      const head = S.line[3].world('head', 4, 184);
+      caption(cin, head, { title: SHARED.cast.you, sub: smooth(seg(t, T.warrior, T.warrior + 0.3)) > 0.01 ? INTRO.youSub : undefined, a, dx: P ? 40 : 90, dy: P ? -160 : -60, k: 1.3 });
     } else if (shot === 'I6') {
       const a = smooth(seg(t, T.boat, T.boat + 0.4));
-      tag(cin, S.ship.anchor('mainTop'), { label: INTRO.ship.label, sub: INTRO.ship.sub, a, dx: P ? 40 : 110, dy: P ? -120 : -60, style: 'lattice' });
+      caption(cin, S.ship.anchor('mainTop'), { title: INTRO.ship.label, sub: INTRO.ship.sub, a, dx: P ? -20 : 90, dy: P ? -150 : -40, k: 0.8, style: 'lattice' });
     }
     // the ship's halo (its lines' glow into the HDR overlay)
     if (shot === 'I5' || shot === 'I6') S.ship.drawGlow(cin, 1);

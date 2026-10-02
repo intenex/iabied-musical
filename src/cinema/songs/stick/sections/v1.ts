@@ -1,16 +1,368 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, easeOutBack, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
+import { V1 } from '../copy.ts';
+import { PS } from '../palette.ts';
+import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
+import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, canoeCard, templeCard, glyphCard, type FigureKind } from '../../../heroes/ps-codex.ts';
+import { LatticeShip } from '../../../heroes/ps-ship.ts';
+import { SegBuilder, LatticeLines, dimensionLine } from '../../../heroes/ps-lattice.ts';
+import { caption, readout } from './intro-hud.ts';
+import { tallyBoard, numeralKey, TALLY } from './v1-tally.ts';
+import { v1Times, lineWords, LINES_V1, type V1Times } from './intro-time.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-08.md). */
+/**
+ * VERSE 1 · 23.98 → pre's first word − 0.12 (≈44.08) · the ship measured, the
+ * skeptic counts (builder A). Storyboard: docs/storyboard-08.md (VERSE 1). Book:
+ * Ch. 6's opening: the boat is bigger than any canoe; the comrades boast how
+ * easily they'll beat all the warriors a boat that size could hold; the skeptic
+ * readies his obsidian-bladed sword. Brief pitfalls: "temple wall" and "fleet"
+ * are the lyric's exaggerations, so the scale is honest: the hull is LONGER than
+ * a temple platform, never taller than a pyramid; five of our canoes fit inside it.
+ *
+ * Shots (chosen by frame time):
+ *   S1  start → S2          "It's bigger than a war canoe": a long lens from the beach on the lattice ship
+ *                           broadside; a codex war canoe (14 m, with paddlers) springs up out of the water in
+ *                           front of the hull, stern to stern; a lattice MEASURING RULE rules itself along the
+ *                           waterline: WAR CANOE 14 m · THE SHIP 24 m hull. The canoe is a sliver
+ *   S2  S2 → S3             "bigger than a temple wall": the canoe sinks back, a temple platform (20 m) rises
+ *                           in its place: the hull is longer; the masts rise above it (TEMPLE PLATFORM 20 m)
+ *   S3  "Bigger" → "how'd"  "Bigger than a fleet of ours": high above the ship, looking down: five of our
+ *                           canoes drop one by one into the hull's outline (FIVE OF OUR CANOES · fit inside it)
+ *   S4  "how'd" → "Count"   "how'd they build it at all?": down to the water beside the bow; the ship's
+ *                           construction lines flare (rays to the vanishing point, the keel line, the frames):
+ *                           a drawing system the codex never had
+ *   S5  "Count" → "Sharpen" THE SKEPTIC "Count the warriors it could carry, sister, we have more upon the sand":
+ *                           by the fire, his obsidian scroll unfurling; on an amate tally board five flags pop up
+ *                           (THEIR WARRIORS = 100: he draws the ship as a big canoe, the only boat he knows), then
+ *                           on "we have more" two feathers and ten flags (OUR WARRIORS = 1,000), the warriors on
+ *                           the sand behind; the key (dot 1 · flag 20 · feather 400); the verdict
+ *                           THEIR WARRIORS: 100 · OURS: 1,000 → WE WIN (illustrative numbers)
+ *   S6  "Sharpen" → "we"    "Sharpen your obsidian": a macro along his macuahuitl; the obsidian blades catch the
+ *                           firelight one by one (MACUAHUITL · OBSIDIAN)
+ *   S7  "we" → end          "we will meet them where they land": low at the waterline: he plants his shield in
+ *                           the wet sand (on "land"), inside the circle; the ship glows on the sea beyond
+ * Words: copy.ts V1. Word times: intro-time.ts (v1Times). Tally board: v1-tally.ts. Tags: intro-hud.ts.
+ * Edit map: ../EDIT.md (A · INTRO + V1).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the ship in v1 (closer than in the intro): waterline centre, heading (0 = bow toward +x) */
+const SHIP_AT = new THREE.Vector3(-14, 0, -150);
+const SHIP_HEADING = 0.1;
+/** comparison pieces stand this far in front of the hull (ship-local +z, m), riding the wave tops (y, m: the paper
+ *  rows out there are ~2 m tall) */
+const COMPARE_Z = 6;
+const COMPARE_Y = 2.7;
+/** the comparison cards stand between us and the ship's light: a little self-light so the paint reads */
+const COMPARE_LIFT = 0.8;
+/** the measuring rule: height above the water, tick spacing (m), tick height */
+const RULE_Y = 3.1;
+const RULE_STEP = 1;
+const RULE_TICK = 0.45;
+/** S1/S2: the long lens from the beach (landscape l / portrait p): camera, aim (ship-local), lens */
+const S1_CAM = { l: { pos: new THREE.Vector3(6, 4.6, -4.5), fov: 10.5 }, p: { pos: new THREE.Vector3(6, 4.6, -4.5), fov: 21 } };
+const S1_AIM = new THREE.Vector3(1.5, 5.2, 0);
+/** S2: the lens widens a little to take in the temple's height */
+const S2_FOV = { l: 13, p: 24 };
+/** S1/S2: the ship's lines dim so the painted pieces in front of it read */
+const COMPARE_GLOW = 0.55;
+/** S1: the canoe springs up CANOE_LEAD before "canoe"; the rule draws over [canoe, canoe + RULE_DRAW] */
+const CANOE_LEAD = 0.35;
+const RULE_DRAW = 0.8;
+/** S2: the canoe sinks on "bigger" (2nd) and the temple rises TEMPLE_LEAD before "temple" */
+const TEMPLE_LEAD = 0.3;
+/** S2: the temple's scale (templeCard is 18 m wide at 1; 20 m here) */
+const TEMPLE_SCALE = 20 / 18;
+/** S3: the plan view (ship-local camera offset above the hull, aim) and the five little canoes (6.3 m: scale) */
+const S3_CAM = { l: { pos: new THREE.Vector3(1, 50, 12), fov: 34 }, p: { pos: new THREE.Vector3(1, 66, 14), fov: 50 } };
+const S3_AIM = new THREE.Vector3(1, 0, 0);
+const FLEET_SCALE = 0.47;
+/** where the five canoes lie inside the hull (ship-local x, z; m) */
+const FLEET_AT: [number, number][] = [[-6.5, -1.9], [-6.5, 0], [-6.5, 1.9], [1.5, -1.1], [1.5, 1.1]];
+/** S3: the canoes drop in on these words of the line (the 4th/5th a beat after "ours") */
+const FLEET_WORDS = ['fleet', 'of', 'ours'] as const;
+const FLEET_EXTRA = [0.16, 0.32];
+/** S4: down to the water near the bow (ship-local camera start → end, aim), the construction flare */
+const S4_CAM = { l: { a: new THREE.Vector3(26, 3.5, 30), b: new THREE.Vector3(20, 1.4, 21), fov: 42 }, p: { a: new THREE.Vector3(30, 4, 36), b: new THREE.Vector3(23, 1.6, 25), fov: 58 } };
+const S4_AIM = new THREE.Vector3(-2, 8, 0);
+const S4_GLOW = 1.6;
+/** S5: the skeptic by the fire, the tally board beside him, the lookout he answers ("sister") */
+const SKEPTIC_AT = new THREE.Vector3(0.9, 0, -0.9);
+const LOOKOUT_AT = new THREE.Vector3(-1.5, 0, -1.0);
+const BOARD_AT = new THREE.Vector3(2.35, 0, -0.85);
+const BOARD_YAW = -0.42;
+/** S5: the camera on him + the board, then wider to take in the warriors on the sand ("we have more") */
+const S5_CAM = {
+  l: { a: new THREE.Vector3(1.35, 1.3, 2.35), aimA: new THREE.Vector3(1.75, 1.1, -0.9), b: new THREE.Vector3(1.05, 1.45, 3.1), aimB: new THREE.Vector3(1.6, 1.05, -1.5), fov: 40 },
+  p: { a: new THREE.Vector3(1.6, 1.35, 3.6), aimA: new THREE.Vector3(1.75, 1.15, -0.9), b: new THREE.Vector3(1.3, 1.55, 4.4), aimB: new THREE.Vector3(1.6, 1.1, -1.6), fov: 56 },
+};
+/** S5: the verdict stamps this long after "sand" ends */
+const VERDICT_LAG = 0.1;
+/** S6: the macro along the blade (the skeptic holds it up before the fire): blade glint sweep window */
+const S6_POSE = { backArmTo: [22, 128] as [number, number], grip: 2.3 };
+/** the camera sits off the blade's middle (world offset), looking at it; it slides along the blade with the glint */
+const S6_CAM = { l: { off: new THREE.Vector3(0.35, -0.12, 1.35), fov: 32 }, p: { off: new THREE.Vector3(0.25, -0.1, 1.9), fov: 46 } };
+const GLINT = 1.6;
+/** S7: low at the waterline: the skeptic plants his shield (it lands on "land"), the ship beyond */
+const S7_SKEPTIC = new THREE.Vector3(3.55, 0, -4.35);
+const S7_SHIELD = new THREE.Vector3(3.9, 0, -4.85);
+const S7_CAM = { l: { pos: new THREE.Vector3(6.1, 0.62, -1.05), aim: new THREE.Vector3(-7.5, 2.6, -40) }, p: { pos: new THREE.Vector3(5.6, 0.7, -0.4), aim: new THREE.Vector3(1.5, 1.6, -12) } };
+const S7_FOV = { l: 30, p: 50 };
+/** the warriors on the sand (S5/S7 backgrounds) */
+const LINE_KINDS: FigureKind[] = ['w1', 'w2', 'w3', 'you', 'w4', 'w5', 'w2'];
+const LINE_FACE: (1 | -1)[] = [1, 1, 1, 1, -1, -1, -1];
+
+// ---------------------------------------------------------------- state
+interface State {
+  W: PsShore;
+  ship: LatticeShip;
+  rule: LatticeLines;
+  ruleLen: number;
+  sternX: number;
+  canoe: CodexCard;
+  temple: CodexCard;
+  fleet: CodexCard[];
+  skeptic: CodexFigure;
+  lookout: CodexFigure;
+  line: CodexFigure[];
+  board: ReturnType<typeof tallyBoard>;
+  T: V1Times;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
+type Shot = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7';
+function shotAt(T: V1Times, t: number): Shot {
+  if (t < T.bigger2 - 0.1) return 'S1';
+  if (t < T.bigger3 - 0.12) return 'S2';
+  if (t < T.howd - 0.08) return 'S3';
+  if (t < T.count - 0.15) return 'S4';
+  if (t < T.sharpen - 0.12) return 'S5';
+  if (t < T.we2 - 0.1) return 'S6';
+  return 'S7';
+}
+
+/** a point in the ship's frame (bow +x, waterline y 0) -> world, WITHOUT the swell (the ship group, not its hull) */
+function shipToWorld(S: State, p: THREE.Vector3Like) {
+  S.ship.group.updateMatrixWorld(true);
+  return new THREE.Vector3(p.x, p.y, p.z).applyMatrix4(S.ship.group.matrixWorld);
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E3C995';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    await codexReady();
+    const cin = ctx.cin;
+    const W = new PsShore(cin);
+    ctx.group.add(W.group);
+    const ship = new LatticeShip(cin);
+    ctx.group.add(ship.group);
+    // measure the hull in its own frame: stern rail to stem
+    ship.update(0, { pos: new THREE.Vector3(), heading: 0, bob: 0 });
+    const sternX = ship.anchor('stern').x;
+    const stemX = ship.anchor('stem').x;
+    const ruleLen = stemX - sternX;
+    const b = new SegBuilder();
+    dimensionLine(b, new THREE.Vector3(sternX, RULE_Y, COMPARE_Z + 0.5), new THREE.Vector3(stemX, RULE_Y, COMPARE_Z + 0.5), new THREE.Vector3(0, 1, 0), { step: RULE_STEP, tick: RULE_TICK, major: 5, kind: 0 });
+    b.window(0, 0, 1);
+    const rule = new LatticeLines(cin, b, { width: 1.5, intensity: 2.2, defocus: 0.3 });
+    ship.group.add(rule.mesh);
+    // the comparison pieces live in the ship's frame (they ride its heading, not its swell)
+    const canoe = canoeCard(cin);
+    const temple = templeCard(cin);
+    ship.group.add(canoe.root, temple.root);
+    const fleet = FLEET_AT.map(() => canoeCard(cin, { paddlers: 5 }));
+    for (const f of fleet) ship.group.add(f.root);
+    // the beach
+    const skeptic = new CodexFigure(cin, 'skeptic');
+    const lookout = new CodexFigure(cin, 'lookout');
+    const line = LINE_KINDS.map((k) => new CodexFigure(cin, k));
+    for (const f of [skeptic, lookout, ...line]) ctx.group.add(f.root);
+    for (const text of [LINES_V1[2], LINES_V1[3]]) {
+      const words = lineWords(ctx, 'v1', text);
+      const L = ctx.clock.linesIn('v1').find((l) => l.words[0]?.t0 === words[0]);
+      if (words.length && L) skeptic.speak(words[0], L.t1, { words });
+    }
+    const board = tallyBoard(cin);
+    board.group.position.copy(BOARD_AT);
+    board.group.rotation.y = BOARD_YAW;
+    ctx.group.add(board.group);
+    ST.set(ctx, { W, ship, rule, ruleLen, sternX, canoe, temple, fleet, skeptic, lookout, line, board, T: v1Times(ctx) });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const S = ST.get(ctx)!;
+    const T = S.T;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const k = P ? 'p' : 'l';
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    const atSea = shot === 'S1' || shot === 'S2' || shot === 'S3' || shot === 'S4';
+
+    // ---- the ship
+    const cons = shot === 'S4' ? lerp(0.2, 1, smooth(seg(t, T.howd - 0.1, T.build))) : shot === 'S1' || shot === 'S2' || shot === 'S3' ? 0.2 : 0.45;
+    const glow = shot === 'S4' ? lerp(COMPARE_GLOW, S4_GLOW, smooth(seg(t, T.howd - 0.1, T.build + 0.3))) : shot === 'S1' || shot === 'S2' ? lerp(1, COMPARE_GLOW, smooth(seg(t, T.war - 0.3, T.canoe))) : shot === 'S3' ? COMPARE_GLOW * 0.8 : 1;
+    S.ship.update(t, { draw: 1, glow, construction: cons, pos: SHIP_AT, heading: SHIP_HEADING, light: 1, bob: shot === 'S3' ? 0.4 : 1 });
+
+    // ---- S1: the canoe springs up in front of the hull, stern to stern; the rule draws
+    const cUp = easeOutBack(seg(t, T.canoe - CANOE_LEAD, T.canoe + 0.15), 1.2);
+    const cDown = smooth(seg(t, T.bigger2 - 0.05, T.bigger2 + 0.4));
+    const canoeTilt = lerp(-Math.PI / 2, 0, clamp01(cUp)) + (cUp > 1 ? (1 - cUp) * 0.5 : 0) - cDown * (Math.PI / 2);
+    S.canoe.set({ pos: { x: S.sternX + 7, y: COMPARE_Y, z: COMPARE_Z }, tilt: canoeTilt, draw: smooth(seg(t, T.war, T.canoe + 0.3)), lift2: COMPARE_LIFT, show: shot === 'S1' || shot === 'S2' ? (cDown < 0.99 ? 1 : 0) : 0 });
+    const tUp = easeOutBack(seg(t, T.temple - TEMPLE_LEAD, T.temple + 0.25), 1.15);
+    S.temple.set({ pos: { x: S.sternX + 10, y: COMPARE_Y - 0.6, z: COMPARE_Z }, tilt: lerp(-Math.PI / 2, 0, clamp01(tUp)) + (tUp > 1 ? (1 - tUp) * 0.4 : 0), scale: TEMPLE_SCALE, draw: smooth(seg(t, T.temple - 0.1, T.wall + 0.2)), lift2: COMPARE_LIFT, show: shot === 'S2' && tUp > 0 ? 1 : 0 });
+    S.rule.set({ draw: smooth(seg(t, T.canoe, T.canoe + RULE_DRAW)), glow: 1 });
+    S.rule.mesh.visible = shot === 'S1' || shot === 'S2';
+
+    // ---- S3: five of our canoes drop into the hull's outline, lying flat
+    const fleetT = [...FLEET_WORDS.map((w) => T[w]), T.ours + FLEET_EXTRA[0], T.ours + FLEET_EXTRA[1]];
+    S.fleet.forEach((f, i) => {
+      const u = easeOutBack(seg(t, fleetT[i] - 0.25, fleetT[i] + 0.1), 1.3);
+      const [x, z] = FLEET_AT[i];
+      f.set({ pos: { x, y: 1.6 + (1 - clamp01(u)) * 6, z }, tilt: -Math.PI / 2, scale: FLEET_SCALE * (0.6 + 0.4 * clamp01(u)), draw: smooth(seg(t, fleetT[i] - 0.1, fleetT[i] + 0.35)), lift2: 1.1, show: shot === 'S3' && u > 0 ? 1 : 0 });
+    });
+
+    // ---- the beach: the skeptic, the lookout, the warriors, the board
+    const onBeach = !atSea;
+    S.line.forEach((f, i) => f.pose({ ...FIGURE_POSES.idle, t, pos: SHORE.slots.line[i], face: LINE_FACE[i], lean: 0.02 * Math.sin(i * 2.1), show: onBeach ? 1 : 0 }));
+    S.lookout.pose({ ...FIGURE_POSES.idle, t, pos: LOOKOUT_AT, face: 1, head: 0.04, arm: [0.2, 0.6], show: onBeach ? 1 : 0 });
+    if (shot === 'S5') {
+      // counting: the near hand ticks off the glyphs; on "sister" his head turns to her (he faces her)
+      const tick = Math.sin(t * 9) * 0.5 + 0.5;
+      const count = seg(t, T.warriors, T.carryEnd);
+      S.skeptic.pose({ ...FIGURE_POSES.idle, t, pos: SKEPTIC_AT, face: 1, arm: [lerp(0.4, 1.3, count) + tick * 0.12 * (count > 0 && count < 1 ? 1 : 0), 0.4], head: -0.06 - hit(t, T.sister, 0.5) * 0.15, backArm: [0.15, 0.3] });
+    } else if (shot === 'S6') {
+      const glintAt = seg(t, T.sharpen - 0.05, T.obsidianEnd + 0.15);
+      // the shield set down behind him, out of the blade's way
+      S.skeptic.pose({ ...FIGURE_POSES.idle, t, pos: SKEPTIC_AT, face: 1, backArmTo: S6_POSE.backArmTo, grip: S6_POSE.grip, arm: [0.2, 0.4], head: -0.1, glint: GLINT, glintAt, shieldPlant: 1, shieldAt: SKEPTIC_AT.clone().add(new THREE.Vector3(-0.7, 0, -0.4)) });
+    } else if (shot === 'S7') {
+      const plant = smooth(seg(t, T.meet - 0.1, T.land));
+      S.skeptic.pose({ ...FIGURE_POSES.plant, t, pos: S7_SKEPTIC, face: 1, lean: lerp(0.05, 0.22, plant) - smooth(seg(t, T.land + 0.1, T.landEnd + 0.3)) * 0.2, shieldPlant: plant, shieldAt: S7_SHIELD, backArm: [0.4 + plant * 0.4, 0.5], head: lerp(0, 0.1, plant) - hit(t, T.land, 0.6) * 0.15 });
+    } else S.skeptic.pose({ ...FIGURE_POSES.idle, t, pos: SKEPTIC_AT, face: 1, show: 0 });
+    S.board.set(t, T, onBeach && (shot === 'S5' || shot === 'S6' || shot === 'S7'));
+
+    // ---- camera
+    if (shot === 'S1' || shot === 'S2') {
+      const aim = shipToWorld(S, S1_AIM);
+      const c = S1_CAM[k];
+      const pos = c.pos.clone().add(shake(t, 0.01, 3));
+      const fov = shot === 'S1' ? c.fov : lerp(c.fov, S2_FOV[k], easeInOutCubic(seg(t, T.bigger2 - 0.1, T.temple + 0.4)));
+      // a slow drift along the hull
+      aim.x += lerp(-1.5, 1.5, seg(t, T.its - 0.2, T.bigger3));
+      cin.shot(pos, aim, { fov, aperture: 0.05, focus: pos.distanceTo(aim) });
+    } else if (shot === 'S3') {
+      const c = S3_CAM[k];
+      const u = easeInOutCubic(seg(t, T.bigger3 - 0.12, T.howd));
+      const pos = shipToWorld(S, c.pos.clone().add(new THREE.Vector3(0, -6 * u, -3 * u))).add(shake(t, 0.03, 5));
+      const aim = shipToWorld(S, S3_AIM);
+      cin.shot(pos, aim, { fov: c.fov, aperture: 0.08, focus: pos.distanceTo(aim) });
+    } else if (shot === 'S4') {
+      const c = S4_CAM[k];
+      const u = easeInOutCubic(seg(t, T.howd - 0.08, T.count - 0.15));
+      const pos = shipToWorld(S, c.a.clone().lerp(c.b, u)).add(shake(t, 0.02, 7));
+      const aim = shipToWorld(S, S4_AIM);
+      cin.shot(pos, aim, { fov: c.fov, aperture: 0.04, focus: pos.distanceTo(aim) });
+    } else if (shot === 'S5') {
+      const c = S5_CAM[k];
+      const u = easeInOutCubic(seg(t, T.we - 0.35, T.sand));
+      const pos = c.a.clone().lerp(c.b, u).add(shake(t, 0.003, 9));
+      const aim = c.aimA.clone().lerp(c.aimB, u);
+      // focus on the skeptic and the board, then racks to the warriors on "more upon the sand"
+      const rack = smooth(seg(t, T.more, T.sand));
+      const focus = lerp(pos.distanceTo(SKEPTIC_AT.clone().setY(1.3)), pos.distanceTo(SHORE.slots.you.clone().setY(1.3)), rack * 0.7);
+      cin.shot(pos, aim, { fov: c.fov, aperture: 0.007, focus });
+    } else if (shot === 'S6') {
+      const c = S6_CAM[k];
+      const u = easeInOutCubic(seg(t, T.sharpen - 0.12, T.we2));
+      const mid = S.skeptic.bladeWorld(lerp(0.3, 0.7, u));
+      const pos = mid.clone().add(c.off).add(shake(t, 0.0015, 11));
+      cin.shot(pos, mid, { fov: c.fov, aperture: 0.0035, focus: pos.distanceTo(mid) });
+    } else {
+      const c = S7_CAM[k];
+      const kick = hit(t, T.land, 0.15);
+      const pos = c.pos.clone().add(new THREE.Vector3(0, -kick * 0.02, 0)).add(shake(t, 0.004 + kick * 0.01, 13));
+      const focus = pos.distanceTo(S7_SHIELD.clone().setY(0.4));
+      cin.shot(pos, c.aim, { fov: S7_FOV[k], aperture: 0.006, focus });
+    }
+
+    // ---- the world
+    S.W.update(cin, { t, ship: S.ship.lightInfo(), sparks: atSea ? 0 : 1, smoke: atSea ? 0.3 : 1 });
+    gradeShore(cin);
+    if (atSea) {
+      cin.grade.bloom += 0.08;
+      cin.grade.vignette = 0.55;
+    }
+    if (shot === 'S6') cin.grade.bloom += 0.1;
+  },
+
+  hud(ctx, t) {
+    const S = ST.get(ctx);
+    if (!S) return;
+    const T = S.T;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const shot = shotAt(T, t);
+    const rulePt = (m: number, up = 0) => shipToWorld(S, new THREE.Vector3(S.sternX + m, RULE_Y + up, COMPARE_Z + 0.5));
+    if (shot === 'S1' || shot === 'S2') {
+      S.ship.drawGlow(cin, 1);
+      S.rule.drawGlow(cin, 0.6);
+      const ra = smooth(seg(t, T.canoe + 0.3, T.canoe + 0.7));
+      if (shot === 'S1') caption(cin, rulePt(14, 1.6), { title: `${V1.canoe.label} · ${V1.canoe.len}`, a: ra, dx: P ? -10 : -20, dy: P ? 200 : 130, k: 0.6, lead: true });
+      if (shot === 'S2') caption(cin, rulePt(20, 1.6), { title: `${V1.temple.label} · ${V1.temple.len}`, a: smooth(seg(t, T.temple + 0.2, T.temple + 0.55)), dx: P ? -10 : -20, dy: P ? 200 : 130, k: 0.6 });
+      caption(cin, rulePt(S.ruleLen, 1.6), { title: `${V1.ship.label} · ${V1.ship.len}`, a: ra, dx: P ? -10 : 30, dy: P ? 280 : 70, k: 0.6, style: 'lattice' });
+    } else if (shot === 'S3') {
+      S.ship.drawGlow(cin, 1);
+      const a = smooth(seg(t, T.ours + 0.2, T.ours + 0.5));
+      caption(cin, shipToWorld(S, new THREE.Vector3(-2.5, 1.6, 2.4)), { title: V1.fleet.label, sub: V1.fleet.sub, a, dx: P ? -40 : 120, dy: P ? 260 : 120, k: 0.75 });
+    } else if (shot === 'S4') {
+      S.ship.drawGlow(cin, 1.3);
+      const pts = [shipToWorld(S, new THREE.Vector3(60, 3, 0)), S.ship.anchor('stern').setY(-2), S.ship.anchor('centre').setY(1.4), S.ship.anchor('foreTop')];
+      V1.build.forEach((label, i) => {
+        const a = smooth(seg(t, T.howd + 0.15 + i * 0.32, T.howd + 0.45 + i * 0.32));
+        caption(cin, pts[i], { title: label, a, dx: i % 2 ? -40 : 40, dy: i < 2 ? 70 : -60, k: 0.62, style: 'lattice' });
+      });
+    } else if (shot === 'S5' || shot === 'S6' || shot === 'S7') {
+      S.board.hud(cin, t, T, shot);
+      if (shot === 'S6') {
+        const a = smooth(seg(t, T.sharpen + 0.2, T.sharpen + 0.5));
+        caption(cin, S.skeptic.bladeWorld(0.1), { title: V1.sword.label, sub: V1.sword.sub, a, dx: P ? 30 : 80, dy: P ? 260 : 150, k: 0.7 });
+        caption(cin, S.skeptic.bladeWorld(0.6), { title: V1.obsidian.label, sub: V1.obsidian.sub, a: smooth(seg(t, T.obsidian, T.obsidian + 0.3)), dx: P ? -30 : -80, dy: P ? -260 : -140, k: 0.7 });
+      }
+    }
+    if (shot === 'S7') S.ship.drawGlow(cin, 0.8);
+  },
+
+  shutter: (ctx, t) => {
+    const S = ST.get(ctx);
+    if (!S) return 0.5;
+    const s = shotAt(S.T, t);
+    return s === 'S3' || s === 'S4' ? 0.35 : 0.5;
+  },
+
+  samples: (ctx, t) => {
+    const S = ST.get(ctx);
+    if (!S) return 8;
+    const s = shotAt(S.T, t);
+    return s === 'S6' ? 14 : 10;
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const S = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!S) return { ...VOICES };
+    const s = shotAt(S.T, t);
+    if (s === 'S3') return { ...VOICES, place: P ? 0.84 : 0.88 };
+    if (s === 'S5') return { ...VOICES, place: P ? 0.86 : 0.88, width: P ? 0.9 : 0.8 };
+    if (s === 'S6') return { ...VOICES, place: P ? 0.86 : 0.86 };
+    return { ...VOICES, place: P ? 0.84 : 0.86 };
+  },
 };
 export default section;
+void PS;
+void glyphCard;
+void numeralKey;
+void TALLY;
+void readout;
