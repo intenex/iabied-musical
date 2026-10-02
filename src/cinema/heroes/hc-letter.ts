@@ -242,7 +242,7 @@ export class PropositionCard {
       const last = L.out[L.out.length - 1];
       if (last) {
         const right = last.x + last.w + 36;
-        noteAt = right + noteW < bx1 + 60 ? { x: right, y: last.y, align: 'left' } : { x: bx0, y: last.y + size * 1.05, align: 'left' };
+        noteAt = right + noteW < bx1 + 60 ? { x: right, y: last.y, align: 'left' } : { x: bx1 + 40, y: last.y + size * 1.0, align: 'right' };
       }
     }
     // ---- pencil note (separate texture, written on with a wipe), a graphite hand in the margin
@@ -254,7 +254,7 @@ export class PropositionCard {
       nx.rotate(-0.035);
       inkText(nx, spec.note, 0, 0, { font: nf, color: '#3A3A44', align: noteAt.align, seed: seed + 40, uneven: 0.9 });
       nx.restore();
-      const x0 = noteAt.align === 'center' ? noteAt.x - noteW / 2 : noteAt.x;
+      const x0 = noteAt.align === 'center' ? noteAt.x - noteW / 2 : noteAt.align === 'right' ? noteAt.x - noteW : noteAt.x;
       noteX0 = x0 / tw - 0.01;
       noteX1 = (x0 + noteW) / tw + 0.01;
       this.notePos.set(((x0 + noteW / 2) / tw - 0.5) * W, (0.5 - (noteAt.y - 25) / th) * H, 0);

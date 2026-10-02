@@ -104,15 +104,17 @@ const FLIP_LEAD = 0.05;
 const FLIP_STAGGER = 0.09;
 const FLIP_DUR = 0.4;
 /** D: the verdict print on card No. 1 (card-face metres from its centre, rotation) and its size */
-const PRINT_AT = new THREE.Vector2(-0.046, -0.03);
-const PRINT_ROT = 0.1;
+const PRINT_AT = new THREE.Vector2(-0.055, -0.03);
+const PRINT_ROT = 0.07;
 const PRINT_SCALE = 1.15;
 /** D → E: cut to the tally this long after the slam; it rolls to 1 TALLY_LAG after the slam */
-const E_CUT = 0.42;
-const TALLY_LAG = 0.55;
+const E_CUT = 0.64;
+const TALLY_LAG = 0.72;
+/** D: the slam's timing: a short hold on the paper and a quick lift, so the print shows clear before the cut */
+const SLAM_O = { hold: 0.14, lift: 0.22 };
 /** E: the tally insert: camera (relative to the tally), lens */
-const E_CAM = { l: new THREE.Vector3(0.05, 0.13, 0.17), p: new THREE.Vector3(0.0, 0.16, 0.2) };
-const E_FOV = { l: 32, p: 44 };
+const E_CAM = { l: new THREE.Vector3(0.05, 0.13, 0.17), p: new THREE.Vector3(0.0, 0.2, 0.3) };
+const E_FOV = { l: 32, p: 50 };
 /** D: camera (landscape / portrait): the pile with the timeline, card No. 1 and the tally, pushing toward card No. 1 for the slam */
 const D_CAM = {
   // D1: close on the timeline card (the tally beside it); D2: across to card No. 1 for the stamp
@@ -218,7 +220,7 @@ const section: CinemaSection = {
 
     // ---- the office
     const tShoot = T.oh - SHOT_LEAD;
-    const s1 = slam(t, T.keeping);
+    const s1 = slam(t, T.keeping, SLAM_O);
     S.office.set({ t, flap: tubeFlap(t, [tShoot]), jolt: Math.max(tubeThunk(t, [tShoot]) * 0.4, s1.jolt), lampRock: s1.impact * 0.02 }, sub);
 
     // ---- the intro's pile (where it was left)

@@ -70,10 +70,12 @@ const A2_APERTURE = 0.004;
 const LIME_LEAD = 0.12;
 const DAME_FROM = -2.6;
 const DAME_TO = { l: -1.15, p: -0.8 };
-/** B: her place card slides along the desk's front edge from "gentlemen" + CARD_LAG, over CARD_SLIDE s */
-const CARD_LAG = 0.25;
-const CARD_SLIDE = 0.45;
-const DEB_CARD_AT = { l: new THREE.Vector3(-0.3, 0.036, 0.29), p: new THREE.Vector3(-0.1, 0.036, 0.29) };
+/** B: her playbill drops down the wall into the limelight beside her from "gentlemen" + CARD_LAG, over
+ *  CARD_SLIDE s (a poster-sized cast card: scale × the little card, on the wall left of her shadow) */
+const CARD_LAG = 0.2;
+const CARD_SLIDE = 0.5;
+const DEB_CARD_AT = { l: new THREE.Vector3(-1.85, 0.62, -1.885), p: new THREE.Vector3(-1.22, 0.42, -1.885) };
+const DEB_CARD_SCALE = { l: 5.6, p: 4.6 };
 /** C: the low view across the blotter (world): camera, target, lens; the envelope's resting place */
 const C_CAM = { l: new THREE.Vector3(0.32, 0.16, 0.66), p: new THREE.Vector3(0.4, 0.2, 0.78) };
 const C_TGT = { l: new THREE.Vector3(0.5, 0.03, -0.4), p: new THREE.Vector3(0.48, 0.1, -0.4) };
@@ -110,7 +112,9 @@ const CHO_CARD_AT = { l: new THREE.Vector3(0.04, 0.0052, 0.25), p: new THREE.Vec
 const TALLY_AT = { l: new THREE.Vector3(0.63, 0.0, 0.275), p: new THREE.Vector3(0.34, 0.0, 0.31) };
 const TALLY_LAG = 0.25;
 /** grade per shot (spread over OFFICE_GRADE) */
-const GRADE_A1 = { exposure: 1.3, vignette: 0.55, bloom: 0.45 };
+const GRADE_A1 = { exposure: 1.15, vignette: 0.55, bloom: 0.45 };
+/** A1: exposure before the lamp clicks on (a fraction of GRADE_A1's) */
+const A1_DARK = 0.75;
 const GRADE_WIDE = { exposure: 1.05 };
 const GRADE_DESK = { exposure: 0.82 };
 
@@ -173,7 +177,8 @@ const section: CinemaSection = {
     }
     const sheet = new Broadside(cin);
     ctx.group.add(sheet.group);
-    const debCard = new CastCard(cin, SHARED.cast.debunker, INTRO.debunkerSub, 81);
+    // her playbill hangs in the limelight's hot centre: a darker stock so its small line holds
+    const debCard = new CastCard(cin, SHARED.cast.debunker, INTRO.debunkerSub, 81, '#CDBF9F');
     const choCard = new CastCard(cin, SHARED.cast.chorus, SHARED.cast.chorusSub, 83);
     ctx.group.add(debCard.group, choCard.group);
     const tally = new Tally(cin);
@@ -241,10 +246,12 @@ const section: CinemaSection = {
 
     // ---- the stamp waits upright on the desk, the place cards
     S.stamp.set({ pos: OFFICE.slots.stampRack, yaw: 0.3, show: 1 });
-    const cardIn = easeOutBack(seg(t, T.gentlemen + CARD_LAG, T.gentlemen + CARD_LAG + CARD_SLIDE), 1.2);
+    const cardIn = easeOutBack(seg(t, T.gentlemen + CARD_LAG, T.gentlemen + CARD_LAG + CARD_SLIDE), 1.4);
     const dAt = P ? DEB_CARD_AT.p : DEB_CARD_AT.l;
-    const qStand = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.22, 0.18, 0, 'YXZ'));
-    S.debCard.set({ pos: { x: lerp(dAt.x - 0.5, dAt.x, cardIn), y: dAt.y, z: dAt.z }, quat: qStand, show: shot === 'A2' && cardIn > 0 ? 1 : 0 });
+    // flat on the wall, swinging a little as it lands
+    const swing = Math.sin(Math.max(0, t - T.gentlemen - CARD_LAG - CARD_SLIDE) * 7) * Math.exp(-Math.max(0, t - T.gentlemen - CARD_LAG - CARD_SLIDE) * 3) * 0.05 * (cardIn > 0.99 ? 1 : 0);
+    const qWall = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, swing - 0.03));
+    S.debCard.set({ pos: { x: dAt.x, y: lerp(dAt.y + 1.6, dAt.y, cardIn), z: dAt.z }, quat: qWall, scale: P ? DEB_CARD_SCALE.p : DEB_CARD_SCALE.l, show: shot === 'A2' && cardIn > 0 ? 1 : 0 });
 
     // ---- the letters: the first one to the blotter, then four into the tray
     const mouth = S.office.tubeMouth();
@@ -302,7 +309,10 @@ const section: CinemaSection = {
       const tgt = A1_TGT.clone().lerp(mpos, 0.35);
       cin.shot(cam, tgt, { fov: A1_FOV[k], aperture: A1_APERTURE, focus: lerp(focus, cam.distanceTo(A1_TGT), smooth(seg(t, LAMP_CLICK, LAMP_CLICK + 0.3))) });
       gradeOffice(cin, GRADE_A1);
-      cin.grade.exposure = GRADE_A1.exposure * (0.6 + 0.4 * lampOn);
+      // the click floods the macro: before it the frame lives on the match alone
+      cin.grade.exposure = GRADE_A1.exposure * lerp(A1_DARK, 1, lampOn);
+      // the filament's first flare
+      cin.grade.bloom = GRADE_A1.bloom + hit(t, LAMP_CLICK, 0.18) * 0.5;
     } else if (shot === 'A2') {
       const u = easeInOutCubic(seg(t, A_CUT, T.the));
       const cam = A2_CAM[k][0].clone().lerp(A2_CAM[k][1], u).add(shake(t, 0.004, 5));

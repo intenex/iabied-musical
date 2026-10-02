@@ -18,6 +18,9 @@ import { officeMat } from '../../../heroes/hc-office.ts';
  * All words: copy.ts INTRO / SHARED.
  */
 
+/** the match's light: its steady flame, and the strike's flash (point-light power) */
+const MATCH_GLOW = 0.025;
+const MATCH_FLARE = 0.8;
 const MAX_IDS = 16;
 /** ids are stored as R = (id + 1) × ID_STEP so edge rounding never lands on a neighbour's id */
 const ID_STEP = 14;
@@ -191,13 +194,13 @@ export class CastCard {
   static readonly H = 0.07;
   readonly group = new THREE.Group();
   readonly mesh: THREE.Mesh;
-  constructor(readonly cin: Cinema, role: string, sub: string, seed = 80) {
+  constructor(readonly cin: Cinema, role: string, sub: string, seed = 80, base = '#F1E8D4') {
     const W = CastCard.W;
     const H = CastCard.H;
     const tw = 1300;
     const th = 700;
     const [pc, p] = canvas(tw, th);
-    laidPaper(p, tw, th, { seed, base: '#F1E8D4' });
+    laidPaper(p, tw, th, { seed, base });
     ruleBorder(p, tw, th, 34, HC.ink, 1.4);
     inkText(p, INTRO.castHead, tw / 2, 150, { font: font('display', 700, 46), color: HC.stampDeep, align: 'center', track: 14, uneven: 0.4, seed });
     inkText(p, role, tw / 2, 400, { font: font('display', 900, 210), color: HC.ink, align: 'center', track: 10, maxW: tw - 160, seed: seed + 1 });
@@ -276,6 +279,6 @@ export class Match {
     this.flame.getWorldPosition(wp);
     this.flame.rotation.y = Math.atan2(p.camPos.x - wp.x, p.camPos.z - wp.z);
     const flick = 1 + 0.12 * Math.sin(p.t * 23) * Math.sin(p.t * 7.1);
-    this.light.intensity = (p.amt * 0.12 + p.flare * 1.2) * flick;
+    this.light.intensity = (p.amt * MATCH_GLOW + p.flare * MATCH_FLARE) * flick;
   }
 }

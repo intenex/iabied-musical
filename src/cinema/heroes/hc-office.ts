@@ -1189,13 +1189,14 @@ export class HcOffice {
               side: THREE.DoubleSide,
             });
             sm.envMap = cin.envMap;
-            sm.envMapIntensity = 0.6;
+            sm.envMapIntensity = 0.35;
             this.lampEmissive.push(sm);
             me.material = sm;
           } else {
             const sm = src.clone();
             sm.envMap = cin.envMap;
-            sm.envMapIntensity = 0.3;
+            // low: the shade's white lining must read dark until the bulb lights it
+            sm.envMapIntensity = 0.1;
             sm.roughness = Math.max(sm.roughness, 0.35);
             me.material = sm;
           }
