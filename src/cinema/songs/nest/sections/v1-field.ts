@@ -101,7 +101,7 @@ export const FLOCK = Array.from({ length: FIELD.flock.n }, (_, i) => {
     scale: F.sMin + (F.sMax - F.sMin) * hf(i, 71),
     yaw: (hf(i, 72) - 0.5) * 1.2,
     tilt: 0.7 + 0.3 * hf(i, 73),
-    own: new THREE.Vector3(Math.cos(a), Math.sin(a) * 0.8, 0.3 * Math.sin(i * 1.3)).normalize(),
+    own: new THREE.Vector3(Math.cos(a), Math.sin(a) * 0.8, -0.2 - 0.3 * Math.abs(Math.sin(i * 1.3))).normalize(),
   };
 });
 
@@ -145,7 +145,8 @@ export class Field {
       this.dials.push(d);
       // its own way: off into the dark, away from the nest and from the others (deterministic)
       const a = 0.9 + i * 2.39;
-      this.own.push(V3(Math.cos(a), Math.sin(a), 0.35 * Math.sin(i * 1.9) - 0.15).normalize());
+      // (always away from the camera side, +z: a line pointing at the lens would smear across the frame)
+      this.own.push(V3(Math.cos(a), Math.sin(a), -0.15 - 0.3 * Math.abs(Math.sin(i * 1.9))).normalize());
       const line = new MindTrail(cin.lensUniforms, { color: CN.ember, width: 3.2, head: 0.8, defocus: 0.2 });
       this.group.add(line.mesh);
       this.lines.push(line);
@@ -218,7 +219,8 @@ export class Field {
       d.update(t, { wantsAt: this.group.localToWorld(tgtLocal.clone()), smart: o.smart ?? 0.85, twitch: o.twitch?.(i) ?? 0, glow: 0.55 + 0.45 * o.warm, sway: 0.12 });
       // the bearing line from the needle tip along the heading (to the star when aimed there)
       const tip = this.group.worldToLocal(d.anchor('needleTip'));
-      const len = k > 0.999 ? tip.distanceTo(FIELD.nest) - FIELD.nestScale * 1.05 : FIELD.lineLen;
+      // the line's length eases from 'to the star' to its own length as it swings (no pop)
+      const len = THREE.MathUtils.lerp(FIELD.lineLen, tip.distanceTo(FIELD.nest) - FIELD.nestScale * 1.05, k);
       const end = tip.clone().addScaledVector(dir, len);
       const line = this.lines[i];
       line.setPoints([tip, tip.clone().lerp(end, 0.5), end]);
@@ -244,9 +246,14 @@ export class Field {
       this.flock.set(i, { pos: m.pos, scale: m.scale * fv, yaw: m.yaw, tilt: m.tilt, smart: o.smart ?? 0.85, wantsAt: m.pos.clone().addScaledVector(dir, 60), visible: fv > 0.001 });
       const up = new THREE.Vector3(0, 1, 0).applyEuler(new THREE.Euler(m.tilt, m.yaw, 0, 'YXZ'));
       const tip = m.pos.clone().addScaledVector(up, 0.52 * m.scale);
-      const len = k > 0.999 ? tip.distanceTo(FIELD.nest) - FIELD.nestScale * 1.05 : FIELD.lineLen * 0.8;
+      const len = THREE.MathUtils.lerp(FIELD.lineLen * 0.8, tip.distanceTo(FIELD.nest) - FIELD.nestScale * 1.05, k);
       const end = tip.clone().addScaledVector(dir, len);
-      const ld = (o.flockLine?.(i) ?? 0) * (fv > 0.001 ? 1 : 0);
+      // only minds on screen draw a line (a line from an unseen instrument reads as a stray streak, and MindTrail
+      // smears a ribbon whose start is far outside the frustum)
+      const sp = this.group.localToWorld(tip.clone()).project(cin.camera);
+      const edge = Math.max(Math.abs(sp.x), Math.abs(sp.y));
+      const onScreen = sp.z < 1 ? 1 - THREE.MathUtils.smoothstep(edge, 0.92, 1.08) : 0;
+      const ld = (o.flockLine?.(i) ?? 0) * (fv > 0.001 ? 1 : 0) * onScreen;
       this.flockLines[i].setPoints([tip, tip.clone().lerp(end, 0.5), end]);
       this.flockLines[i].update({ draw: ld, bright: 1.6 * Math.min(1, ld * 4) * (o.lineBright ?? 1), color: lineCol, head: 0.7 * (1 - ld) + 0.15 });
     });

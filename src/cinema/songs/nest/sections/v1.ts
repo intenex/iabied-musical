@@ -51,6 +51,8 @@ const A_WING = 1;
 /** A1: low in the grass in front of them, looking back at their faces: the camera sits this far from
  *  the midpoint of their heads (hill metres; -z is the side they face), drifting in by A1_PUSH */
 const A1_OFF = new THREE.Vector3(0.09, 0.06, -0.9);
+/** A1 portrait: straight on and further back (both birds in the narrow frame) */
+const A1_OFF_P = new THREE.Vector3(0.0, 0.13, -0.88);
 const A1_PUSH = 0.12;
 const A1_FOV = { l: 32, p: 50 };
 /** A2: cut behind them on "counting" (this long before it), then the crane up into their sky */
@@ -76,33 +78,48 @@ const B_LINE_STAGGER = 0.12;
 const FLYBY = 4;
 /** the flock of smaller minds draws its lines one after another this far apart */
 const FLOCK_STAGGER = 0.045;
-/** C: the nest row (field frame, metres): centre, and each nest's stone count and offset */
+/** C: the nests (field frame, metres, relative to C_AT): a gentle arc receding into the sky, near-right to
+ *  far-left and rising, one nest per sung number. The camera looks down the arc (toward -z). */
 const C_AT = new THREE.Vector3(0, 0, 60);
-const C_NESTS: { n: number; at: THREE.Vector3; atP: THREE.Vector3 }[] = [
-  { n: 2, at: new THREE.Vector3(-0.72, 0.03, -0.05), atP: new THREE.Vector3(-0.36, 0.0, -0.04) },
-  { n: 3, at: new THREE.Vector3(-0.39, -0.05, 0.06), atP: new THREE.Vector3(0.0, 0.03, 0.02) },
-  { n: 5, at: new THREE.Vector3(-0.04, 0.04, -0.04), atP: new THREE.Vector3(0.36, 0.0, -0.04) },
-  { n: 7, at: new THREE.Vector3(0.31, -0.04, 0.05), atP: new THREE.Vector3(-0.2, -0.3, 0.05) },
-  { n: 11, at: new THREE.Vector3(0.66, 0.03, -0.06), atP: new THREE.Vector3(0.22, -0.32, 0.04) },
+const C_NESTS: { n: number; at: THREE.Vector3 }[] = [
+  { n: 2, at: new THREE.Vector3(0.9, -0.12, -0.4) },
+  { n: 3, at: new THREE.Vector3(0.45, -0.07, -0.9) },
+  { n: 5, at: new THREE.Vector3(0.0, -0.01, -1.36) },
+  { n: 7, at: new THREE.Vector3(-0.46, 0.06, -1.76) },
+  { n: 11, at: new THREE.Vector3(-0.94, 0.15, -2.1) },
 ];
-/** C: where nest i sits for this frame's aspect (portrait stacks them in two rows) */
-const nestAt = (i: number, P: boolean) => (P ? C_NESTS[i].atP : C_NESTS[i].at);
 /** C: each nest tips toward the camera (radians); lights this long after its word (0 = on the onset) */
-const C_TIP = 0.62;
+const C_TIP = 0.55;
 const LIGHT_LAG = 0.0;
 /** C: how bright a lit nest glows (builder A's nest glow is tuned for the hill at a distance) */
-const C_GLOW = 0.5;
-/** C: the camera's lateral track (relative to C_AT) and fov */
-const C_CAM_FROM = new THREE.Vector3(-0.1, 0.32, 1.42);
-const C_CAM_TO = new THREE.Vector3(0.08, 0.36, 1.34);
-const C_FOV = { l: 43, p: 62 };
-/** C: how far up the camera aims (metres above the row: lifts the row down the frame for RIGHT above it); portrait pulls back this much */
-const C_TGT_Y = { l: 0.035, p: 0.2 };
-const C_PORTRAIT_BACK = 1.55;
-/** C: RIGHT, the double word (offset from C_AT, metres) */
-const RIGHT_AT = new THREE.Vector3(0.0, 0.25, -0.1);
-const RIGHT_AT_P = new THREE.Vector3(0.0, 0.66, -0.1);
-const RIGHT_SIZE = 0.13;
+const C_GLOW = 0.9;
+/** C: the camera trucks along the arc, keeping this offset from the nest it's on (behind-right, a touch above):
+ *  the lit nests it has passed glow out of focus in the near foreground; it arrives C_TRUCK after each word */
+const C_CAM_OFF = { l: new THREE.Vector3(0.12, 0.07, 0.92), p: new THREE.Vector3(0.1, 0.1, 1.25) };
+const C_TRUCK = 0.6;
+/** C: on "right" it cuts wide: from behind the near end of the arc (relative to C_AT), all five nests glowing
+ *  and receding toward RIGHT in the sky, pushing in slowly; focus on the word, the nests a little soft */
+const C_WIDE = { l: new THREE.Vector3(2.35, 0.72, 1.55), p: new THREE.Vector3(1.6, 0.45, 1.9) };
+const C_WIDE_TGT = { l: new THREE.Vector3(-0.3, 0.2, -1.6), p: new THREE.Vector3(0.25, 0.85, -1.45) };
+const C_WIDE_PUSH = 0.35;
+const C_WIDE_APERTURE = 0.004;
+/** C: the camera turns to (and focus racks to) each nest as it lights, over [word - C_RACK_LEAD, word + C_RACK] */
+const C_RACK_LEAD = 0.1;
+const C_RACK = 0.3;
+/** C: where the camera aims beside the current nest (keeps the nest a little right of centre, the tallies on the left) */
+const C_AIM = { l: new THREE.Vector3(-0.1, 0.02, 0), p: new THREE.Vector3(0.0, 0.06, 0) };
+const C_FOV = { l: 40, p: 60 };
+/** C: lens (a wide aperture: the lit nests nearer the camera glow out of focus) and samples for the bokeh */
+const C_APERTURE = 0.011;
+const C_SAMPLES = 16;
+/** C: RIGHT, the double word, in the sky above the far end of the arc (relative to C_AT); the camera racks to it on "right" */
+const RIGHT_AT = new THREE.Vector3(-0.75, 0.62, -2.55);
+/** portrait: RIGHT sits higher (the footnotes go between it and the nests) */
+const RIGHT_AT_P = new THREE.Vector3(-0.15, 1.2, -2.55);
+const rightAt = (P: boolean) => (P ? RIGHT_AT_P : RIGHT_AT);
+const RIGHT_SIZE = 0.34;
+/** C: where the camera aims when it racks to RIGHT (below the word, so the footnotes fit under it in portrait) */
+const RIGHT_AIM = { l: new THREE.Vector3(0, -0.12, 0), p: new THREE.Vector3(0, -0.32, 0) };
 /** D: the pull-back from the lip (offsets from the nest, in star radii) and its fov */
 const D_FROM = new THREE.Vector3(0.22, 0.36, 1.52);
 const D_FROM_TGT = new THREE.Vector3(0.05, 0.22, 1.12);
@@ -152,6 +169,29 @@ const shotEnd = (s: Shot) => {
 const nestTimes = () => [T.two, T.three, T.five, T.seven, T.eleven];
 const birdPos = (side: -1 | 1) => V3(side * A_BIRD_X, groundY(side * A_BIRD_X, A_BIRD_Z), A_BIRD_Z);
 
+/** C: which nest the camera is on (0..4, continuous) and how far it has racked up to RIGHT (0..1) */
+function cState(t: number) {
+  const nt = nestTimes();
+  let idx = 0;
+  for (let i = 1; i < nt.length; i++) idx += smooth(seg(t, nt[i] - C_RACK_LEAD, nt[i] + C_RACK));
+  const r = smooth(seg(t, T.right - 0.3, T.right + 0.35));
+  return { idx, r };
+}
+/** C: a point along the arc at a continuous nest index */
+function arcAt(idx: number) {
+  const i = Math.min(C_NESTS.length - 2, Math.floor(idx));
+  return C_NESTS[i].at.clone().lerp(C_NESTS[i + 1].at, idx - i);
+}
+/** C: where the camera aims and focuses (field frame, relative to the field, not C_AT) */
+function cAim(t: number, P: boolean) {
+  const { idx, r } = cState(t);
+  const nestPt = arcAt(idx).add(V3(0, 0.03, 0));
+  const aimN = nestPt.clone().add(P ? C_AIM.p : C_AIM.l);
+  const rightPt = rightAt(P).clone().add(V3(0, RIGHT_SIZE * 0.45, 0));
+  const aimR = rightPt.clone().add(P ? RIGHT_AIM.p : RIGHT_AIM.l);
+  return { aim: C_AT.clone().add(aimN.lerp(aimR, r)), focusPt: C_AT.clone().add(nestPt.lerp(rightPt, r)) };
+}
+
 // ---------------------------------------------------------------- cameras
 interface Cam {
   pos: THREE.Vector3;
@@ -176,7 +216,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
         const heads = W.him.headWorld().add(W.her.headWorld()).multiplyScalar(0.5);
         const chests = W.him.chestWorld().add(W.her.chestWorld()).multiplyScalar(0.5);
         const tgt = heads.clone().lerp(chests, 0.45);
-        const off = A1_OFF.clone().multiplyScalar(1 - A1_PUSH * k);
+        const off = (P ? A1_OFF_P : A1_OFF).clone().multiplyScalar(1 - A1_PUSH * k);
         const pos = tgt.clone().add(off);
         return { pos, tgt, fov: P ? A1_FOV.p : A1_FOV.l, focus: pos.distanceTo(heads), ap: 0.0035 };
       }
@@ -194,13 +234,31 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       return { pos: fieldToWorld(local), tgt: fieldToWorld(FIELD.nest), fov: mf - B_FOV_IN * k, focus: 30, ap: 0 };
     }
     case 'C': {
-      const k = easeInOutCubic(u);
-      const back = P ? C_PORTRAIT_BACK : 1;
-      const pos = fieldToWorld(C_AT.clone().add(C_CAM_FROM.clone().lerp(C_CAM_TO, k).multiply(V3(1, back, back))));
-      const tgt = fieldToWorld(C_AT.clone().add(V3(lerp(-0.04, 0.06, k) * (P ? 0.3 : 1), P ? C_TGT_Y.p : C_TGT_Y.l, 0)));
-      const kick = nestTimes().reduce((acc, tn) => acc + hit(t, tn + LIGHT_LAG, 0.12), 0);
-      pos.add(shake(t * 3, 0.0012 * kick, 4));
-      return { pos, tgt, fov: P ? C_FOV.p : C_FOV.l, focus: pos.distanceTo(fieldToWorld(C_AT)), ap: 0.006 };
+      // truck along the arc behind each nest as it lights; aim and focus rack to it; on "right" ease back
+      // and rack up to the word in the sky
+      const nt = nestTimes();
+      if (t >= T.right - CUT_LEAD) {
+        // the wide: the arc of glowing nests receding to RIGHT
+        const kw = easeInOutCubic(seg(t, T.right - CUT_LEAD, b));
+        const w0 = (P ? C_WIDE.p : C_WIDE.l).clone();
+        const wt = (P ? C_WIDE_TGT.p : C_WIDE_TGT.l).clone();
+        const wpos = C_AT.clone().add(w0.lerp(wt, C_WIDE_PUSH * kw * 0.25));
+        const wtg = C_AT.clone().add(wt);
+        const rp = fieldToWorld(C_AT.clone().add(rightAt(P)));
+        const wwp = fieldToWorld(wpos);
+        return { pos: wwp, tgt: fieldToWorld(wtg), fov: P ? C_FOV.p : C_FOV.l, focus: wwp.distanceTo(rp), ap: C_WIDE_APERTURE };
+      }
+      let ci = 0;
+      for (let i = 1; i < nt.length; i++) ci += smooth(seg(t, nt[i] - C_RACK_LEAD, nt[i] + C_TRUCK));
+      const off = (P ? C_CAM_OFF.p : C_CAM_OFF.l).clone();
+      const pos = C_AT.clone().add(arcAt(ci)).add(off);
+      // a slow drift while it holds on a nest
+      pos.add(V3(-0.04 * u, 0.02 * u, 0));
+      const { aim, focusPt } = cAim(t, P);
+      const kick = nt.reduce((acc, tn) => acc + hit(t, tn + LIGHT_LAG, 0.12), 0);
+      pos.add(shake(t * 3, 0.0015 * kick, 4));
+      const wp = fieldToWorld(pos);
+      return { pos: wp, tgt: fieldToWorld(aim), fov: P ? C_FOV.p : C_FOV.l, focus: wp.distanceTo(fieldToWorld(focusPt)), ap: C_APERTURE };
     }
     default: {
       // D: from the lip, pull back fast then slow to the whole star in its nest
@@ -218,6 +276,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
   shutter: (_ctx, t) => (T && shotAt(t) === 'A' && t > T.counting - A2_LEAD ? A2_SHUTTER : 0.5),
+  samples: (_ctx, t) => (T && shotAt(t) === 'C' ? C_SAMPLES : 8),
 
   async setup(ctx) {
     T = v1Times(ctx);
@@ -240,7 +299,8 @@ const section: CinemaSection = {
     row.position.copy(C_AT);
     field.group.add(row);
     const nests = C_NESTS.map((c, i) => {
-      const n = new Nest({ n: c.n, env: cin.envMap, seed: 11 + i * 5 });
+      // no point light: in a row receding in depth one nest's light would warm its unlit neighbours
+      const n = new Nest({ n: c.n, env: cin.envMap, seed: 11 + i * 5, light: false });
       n.group.position.copy(c.at);
       n.group.rotation.set(C_TIP, 0.4 * Math.sin(i * 2.3), 0);
       row.add(n.group);
@@ -314,17 +374,24 @@ const section: CinemaSection = {
       const nt = nestTimes();
       W.nests.forEach((n, i) => {
         const g = smooth(seg(t, nt[i] + LIGHT_LAG - 0.04, nt[i] + LIGHT_LAG + 0.2));
-        n.group.position.copy(nestAt(i, cin.portrait)).add(V3(0, 0.006 * Math.sin(t * 0.9 + i), 0));
+        n.group.position.copy(C_NESTS[i].at).add(V3(0, 0.006 * Math.sin(t * 0.9 + i), 0));
+        // tip the bowl toward the camera (which sits at C_CAM_OFF from whichever nest it's on)
+        const toCam = (cin.portrait ? C_CAM_OFF.p : C_CAM_OFF.l).clone().normalize();
+        const up = V3(0, 1, 0).lerp(toCam, C_TIP).normalize();
+        n.group.quaternion.setFromUnitVectors(V3(0, 1, 0), up).multiply(new THREE.Quaternion().setFromAxisAngle(V3(0, 1, 0), 0.6 * Math.sin(i * 2.3)));
         n.update({ t, count: C_NESTS[i].n, glow: g * C_GLOW, flash: 0.6 * hit(t, nt[i] + LIGHT_LAG, 0.2) });
       });
       const ra = smooth(seg(t, T.right - 0.06, T.right + 0.3));
       W.right.visible = W.sup.visible = ra > 0.001;
       W.right.fillOpacity = ra;
-      W.right.position.copy(cin.portrait ? RIGHT_AT_P : RIGHT_AT).add(V3(0, 0.03 * (1 - ra), 0));
+      W.right.position.copy(rightAt(cin.portrait)).add(V3(0, 0.05 * (1 - ra), 0));
       const bb = W.right.textRenderInfo?.blockBounds;
       const wR = bb ? (bb[2] - bb[0]) / 2 : RIGHT_SIZE * 1.6;
-      W.sup.position.copy(W.right.position).add(V3(wR + 0.006, 0, 0));
       W.sup.fillOpacity = smooth(seg(t, T.right + 0.15, T.right + 0.45));
+      // RIGHT faces the camera
+      W.right.quaternion.copy(cin.camera.quaternion).premultiply(W.field.group.quaternion.clone().invert());
+      W.sup.quaternion.copy(W.right.quaternion);
+      W.sup.position.copy(W.right.position).add(V3(wR + 0.012, 0, 0).applyQuaternion(W.right.quaternion));
     }
   },
 
@@ -342,55 +409,71 @@ const section: CinemaSection = {
       drawNote(c, x, y + 40 * k, V1.minds.sub, { a: a * smooth(seg(t, T.minds, T.minds + 0.3)), k, write: smooth(seg(t, T.minds, T.minds + 0.7)), color: CN.ember });
     }
     if (s === 'C') {
-      // a tally under each nest as it lights (the mathematician's hand), on one ruled baseline
+      // the mathematician's tallies: a column in the left margin, one line per nest as it lights, a hairline
+      // leader from the newest line to its nest; then the bracket: (primes). The column gives way to RIGHT.
       const nt = nestTimes();
-      const pts = C_NESTS.map((n, i) => cin.project(W.row.localToWorld(nestAt(i, P).clone().add(V3(0, -0.09, 0.05)))));
-      const baseY = Math.max(...pts.map((p) => p.y)) + 30 * k;
+      const fadeCol = 1 - smooth(seg(t, T.right - 0.2, T.right + 0.2));
+      const x0 = EDGE;
+      const y0 = P ? 250 : 170;
+      const dy = 50 * k;
       C_NESTS.forEach((n, i) => {
-        const a = smooth(seg(t, nt[i] - 0.02, nt[i] + 0.2));
-        drawNote(c, pts[i].x, P ? pts[i].y + 34 * k : baseY, V1.tally(n.n), { a, k: k * (P ? 0.85 : 1.05), write: smooth(seg(t, nt[i], nt[i] + 0.3)), align: 'center' });
+        const a = smooth(seg(t, nt[i] - 0.02, nt[i] + 0.2)) * fadeCol;
+        const y = y0 + i * dy;
+        drawNote(c, x0, y, V1.tally(n.n), { a, k: k * 1.05, write: smooth(seg(t, nt[i], nt[i] + 0.3)) });
+        // the leader: while this is the newest nest
+        const next = i + 1 < nt.length ? nt[i + 1] : T.right;
+        const la = a * smooth(seg(t, nt[i] + 0.05, nt[i] + 0.25)) * (1 - smooth(seg(t, next - 0.15, next + 0.05)));
+        if (la > 0.01) {
+          const p = cin.project(W.row.localToWorld(n.at.clone().add(V3(0, 0.06, 0))));
+          c.save();
+          c.globalAlpha = la * 0.6;
+          c.strokeStyle = CN.note;
+          c.lineWidth = 1.2;
+          c.setLineDash([2, 5]);
+          c.beginPath();
+          c.moveTo(x0 + 250 * k, y - 9 * k);
+          c.lineTo(lerp(x0 + 250 * k, p.x, smooth(la)), lerp(y - 9 * k, p.y, smooth(la)));
+          c.stroke();
+          c.restore();
+        }
       });
-      const pa = smooth(seg(t, T.eleven + 0.35, T.eleven + 0.8));
+      const pa = smooth(seg(t, T.eleven + 0.35, T.eleven + 0.8)) * fadeCol;
       if (pa > 0.01) {
-        const x0 = P ? Math.min(...pts.map((p) => p.x)) - 70 * k : pts[0].x - 70 * k;
-        const x1 = P ? Math.max(...pts.map((p) => p.x)) + 70 * k : pts[pts.length - 1].x + 70 * k;
-        const y = baseY + 18 * k;
+        const yb = y0 + C_NESTS.length * dy - 26 * k;
         c.save();
         c.globalAlpha = pa * 0.7;
         c.strokeStyle = CN.note;
         c.lineWidth = 1.3;
         c.beginPath();
-        c.moveTo(x0, y - 8);
-        c.lineTo(x0, y);
-        c.lineTo(lerp(x0, x1, pa), y);
-        if (pa > 0.98) c.lineTo(x1, y - 8);
+        c.moveTo(x0, yb);
+        c.lineTo(x0 + 230 * k * pa, yb);
         c.stroke();
         c.restore();
-        drawNote(c, (x0 + x1) / 2, y + 34 * k, V1.primes, { a: pa, k: k * 0.9, align: 'center', color: 'rgba(233,226,210,0.85)' });
+        drawNote(c, x0, yb + 36 * k, V1.primes, { a: pa, k: k * 0.95, color: 'rgba(233,226,210,0.85)' });
       }
-      // the two senses of RIGHT, flanking the word: ¹ TRUE on the left, ² GOOD on the right
+      // the two senses of RIGHT, flanking the word: ¹ TRUE on the left, ² GOOD on the right (portrait: under it)
       const fa1 = smooth(seg(t, T.right + 0.1, T.right + 0.4));
       const fa2 = smooth(seg(t, T.right + 0.45, T.right + 0.8));
-      const rp = cin.project(W.row.localToWorld((P ? RIGHT_AT_P : RIGHT_AT).clone().add(V3(0, RIGHT_SIZE * 0.5, 0))));
+      const rp = cin.project(W.row.localToWorld(rightAt(P).clone().add(V3(0, RIGHT_SIZE * 0.5, 0))));
       const kk = k * 1.15;
       if (P) {
-        // portrait: stacked under the word, left and right halves
-        const y0 = rp.y + 110 * kk;
-        drawNote(c, EDGE, y0, V1.right.foot1.head, { a: fa1, k: kk, color: CN.ember });
-        drawNote(c, EDGE, y0 + 50 * kk, V1.right.foot1.text, { a: fa1, k: kk * 1.25, write: fa1 });
+        // portrait: the two senses stack above the word, the nests below it
+        const y1 = rp.y - 120 * kk - 190 * kk;
+        drawNote(c, EDGE, y1, V1.right.foot1.head, { a: fa1, k: kk, color: CN.ember });
+        drawNote(c, EDGE, y1 + 50 * kk, V1.right.foot1.text, { a: fa1, k: kk * 1.25, write: fa1 });
         const gx = cin.W / 2 + 30;
-        drawNote(c, gx, y0, V1.right.foot2.head, { a: fa2, k: kk, color: CN.ember });
-        rescueVignette(c, gx, y0 + 150 * kk, 1.15 * kk, fa2, t);
-        drawNote(c, gx, y0 + 185 * kk, V1.right.foot2.text, { a: fa2 * 0.9, k: kk * 0.62, write: fa2 });
+        drawNote(c, gx, y1, V1.right.foot2.head, { a: fa2, k: kk, color: CN.ember });
+        rescueVignette(c, gx, y1 + 150 * kk, 1.15 * kk, fa2, t);
+        drawNote(c, gx, y1 + 185 * kk, V1.right.foot2.text, { a: fa2 * 0.9, k: kk * 0.62, write: fa2 });
       } else {
+        const y1 = rp.y - 40 * kk;
         const lx = EDGE + 20;
-        const y0 = rp.y - 70 * kk;
-        drawNote(c, lx, y0, V1.right.foot1.head, { a: fa1, k: kk, color: CN.ember });
-        drawNote(c, lx, y0 + 52 * kk, V1.right.foot1.text, { a: fa1, k: kk * 1.35, write: fa1 });
+        drawNote(c, lx, y1, V1.right.foot1.head, { a: fa1, k: kk, color: CN.ember });
+        drawNote(c, lx, y1 + 52 * kk, V1.right.foot1.text, { a: fa1, k: kk * 1.35, write: fa1 });
         const gx = cin.W - EDGE - 300 * kk;
-        drawNote(c, gx, y0, V1.right.foot2.head, { a: fa2, k: kk, color: CN.ember });
-        rescueVignette(c, gx, y0 + 150 * kk, 1.25 * kk, fa2, t);
-        drawNote(c, gx, y0 + 186 * kk, V1.right.foot2.text, { a: fa2 * 0.9, k: kk * 0.62, write: fa2 });
+        drawNote(c, gx, y1, V1.right.foot2.head, { a: fa2, k: kk, color: CN.ember });
+        rescueVignette(c, gx, y1 + 150 * kk, 1.25 * kk, fa2, t);
+        drawNote(c, gx, y1 + 186 * kk, V1.right.foot2.text, { a: fa2 * 0.9, k: kk * 0.62, write: fa2 });
       }
     }
     if (s === 'D') {

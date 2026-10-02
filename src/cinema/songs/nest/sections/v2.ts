@@ -53,20 +53,27 @@ const A_FOV = { l: 30, p: 46 };
 const A_PORTRAIT_BACK = 1.7;
 const A_TURN_LEAD = 0.15;
 /** B: the camera (offsets from the warm star, in star radii) pulls back over the shot; the needles swing
- *  one by one from "minds" (staggered by B_STAGGER), each swing taking B_SWING */
+ *  one after another (B_START, B_END, B_SWING below) */
 const B_FROM = new THREE.Vector3(0.5, 1.7, 11.5);
 const B_TO = new THREE.Vector3(0.9, 2.4, 15.5);
 const B_PORTRAIT_BACK = 1.45;
-const B_STAGGER = 0.22;
-const B_SWING = 0.8;
+const B_SWING = 0.7;
+/** B: the needles turn one after another (the near worlds' and the flock's, in a shuffled order) across
+ *  ["minds" + B_START, "Never" - B_END]; as each turns, its line retracts to a short stub (B_STUB of its length) over B_STUB_TIME, so no long line sweeps the sky */
+const B_START = 0.0;
+const B_END = 0.55;
+const B_STUB = 0.16;
+const B_STUB_TIME = 0.4;
 /** the field's first B_FLYBY worlds are v1's flyby (behind this camera): their lines stay off */
 const B_FLYBY = 4;
+/** the turning order: needle slot s (0..n-1) turns s-th; slots 0..2 are the near worlds' instruments, the rest the flock */
+const ORDER_SEED = 7;
 /** the alien set (world space; far from everything else) */
 const ALIEN_AT = new THREE.Vector3(0, 6000, 0);
 /** C: the three worlds (offsets from ALIEN_AT), radii, and their sun (a direction) */
 const C_WORLDS = {
   ring: { at: new THREE.Vector3(0, 0, 0), r: 3.0 },
-  spiral: { at: new THREE.Vector3(13, -3.0, -10), r: 2.1 },
+  spiral: { at: new THREE.Vector3(12.5, -2.6, -9), r: 2.5 },
   lattice: { at: new THREE.Vector3(-11, 4.0, -12), r: 2.0 },
 };
 const ALIEN_SUN = new THREE.Vector3(-0.7, 0.35, 0.45).normalize();
@@ -147,7 +154,21 @@ const shotEnd = (s: Shot) => {
 };
 const birdPos = (side: -1 | 1) => V3(side * A_BIRD_X, groundY(side * A_BIRD_X, A_BIRD_Z), A_BIRD_Z);
 /** needle i's swing: 0 = still on the warm star (v1's dream), 1 = its own way */
-const swing = (t: number, i: number) => smooth(seg(t, T.minds + Math.max(0, i) * B_STAGGER, T.minds + Math.max(0, i) * B_STAGGER + B_SWING));
+/** each needle's turn in the sequence (a deterministic shuffle of all the needles) */
+function turnSlot(slot: number, n: number) {
+  const keys = Array.from({ length: n }, (_, j) => j).sort((a, b) => Math.sin((a + 1) * 12.9898 + ORDER_SEED) * 43758.5453 % 1 - Math.sin((b + 1) * 12.9898 + ORDER_SEED) * 43758.5453 % 1);
+  return keys.indexOf(slot);
+}
+/** when needle `slot` (of n) starts turning */
+function turnAt(slot: number, n: number) {
+  const a = T.minds + B_START;
+  const b = T.never2 - B_END - B_SWING;
+  return a + (turnSlot(slot, n) / Math.max(1, n - 1)) * (b - a);
+}
+/** needle slot's swing: 0 = still on the warm star (v1's dream), 1 = its own way */
+const swing = (t: number, slot: number, n: number) => smooth(seg(t, turnAt(slot, n), turnAt(slot, n) + B_SWING));
+/** its line: full while aimed at the star, shrinking to a stub once it has turned */
+const lineOf = (t: number, slot: number, n: number) => 1 - (1 - B_STUB) * smooth(seg(t, turnAt(slot, n) - 0.05, turnAt(slot, n) + B_STUB_TIME));
 /** the nest's position (world) at time t */
 function nestPos(t: number) {
   const up = easeInOutCubic(seg(t, T.ask - 0.05, T.know - 0.1));
@@ -311,17 +332,18 @@ const section: CinemaSection = {
       const cool = smooth(seg(t, T.minds, T.cared + 0.4));
       W.sky.update(cin, t, { space: 1, moons: 0, glow: 0, defocus: 0.15, cool }, sub);
       const nF = FLOCK.length;
-      const fSwing = (i: number) => smooth(seg(t, T.minds + (i / nF) * (T.cared - T.minds), T.minds + (i / nF) * (T.cared - T.minds) + B_SWING));
+      const nW = FIELD.worlds.length - B_FLYBY;
+      const n = nW + nF;
       W.field.pose(t, cin, {
         warm: 1 - 0.8 * cool,
-        toward: (i) => 1 - swing(t, i - B_FLYBY),
-        line: (i) => (i >= B_FLYBY ? 1 : 0),
+        toward: (i) => (i >= B_FLYBY ? 1 - swing(t, i - B_FLYBY, n) : 1),
+        line: (i) => (i >= B_FLYBY ? lineOf(t, i - B_FLYBY, n) : 0),
         stones: 1,
         star: 1 - 0.35 * cool,
         dials: 1,
         flock: 1,
-        flockToward: (i) => 1 - fSwing(i),
-        flockLine: () => 1,
+        flockToward: (i) => 1 - swing(t, nW + i, n),
+        flockLine: (i) => lineOf(t, nW + i, n),
       });
       G.saturation = lerp(GRADE_SPACE.saturation, 0.78, cool);
       G.gain = [lerp(1, 0.94, cool), 1, lerp(1, 1.06, cool)];
