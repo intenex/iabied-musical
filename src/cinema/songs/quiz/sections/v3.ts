@@ -64,9 +64,9 @@ import { TextbookPlate } from './v3-plate.ts';
 const SL = STUDIO.slots;
 /** the blueprint chart's roller (stage-local): centre stage, downstage of the curtain */
 const CHART_AT = new THREE.Vector3(0.3, 3.45, -1.6);
-/** C2: the chart unrolls from this long before "fantasy" over UNROLL s */
-const UNROLL_LEAD = 0.15;
-const UNROLL = 0.45;
+/** C2: the chart unrolls from this long before "fantasy" (the cut to it) over UNROLL s */
+const UNROLL_LEAD = 0.3;
+const UNROLL = 0.5;
 /** C2: the line work draws over LINES_DUR from the unroll's end */
 const LINES_DUR = 0.95;
 /** D1: the chart rolls back up from "Look" over ROLLUP; the door rolls up from DOOR_LEAD after "Look" for DOOR_DUR */
@@ -88,7 +88,7 @@ const CAM = {
   B1: { l: { pos: new THREE.Vector3(-2.65, 1.52, 3.15), tgt: new THREE.Vector3(-3.62, 1.5, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(-2.75, 1.52, 3.55), tgt: new THREE.Vector3(-3.62, 1.42, 1.1), fov: 42 } },
   B2: { l: { pos: new THREE.Vector3(-3.1, 2.45, 2.3), tgt: new THREE.Vector3(-5.2, 2.2, -2.5), fov: 32 }, p: { pos: new THREE.Vector3(-3.0, 2.4, 4.1), tgt: new THREE.Vector3(-5.3, 2.4, -2.6), fov: 58 } },
   C1: { l: { pos: new THREE.Vector3(4.55, 1.5, 3.2), tgt: new THREE.Vector3(3.62, 1.4, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(4.6, 1.5, 3.6), tgt: new THREE.Vector3(3.62, 1.34, 1.1), fov: 42 } },
-  C2: { l: { pos: new THREE.Vector3(0.42, 1.86, 3.6), tgt: new THREE.Vector3(0.3, 1.8, -1.6), fov: 38 }, p: { pos: new THREE.Vector3(0.3, 2.0, 2.6), tgt: new THREE.Vector3(-0.35, 2.05, -1.6), fov: 56 } },
+  C2: { l: { pos: new THREE.Vector3(0.42, 1.92, 3.6), tgt: new THREE.Vector3(0.3, 1.86, -1.6), fov: 38 }, p: { pos: new THREE.Vector3(0.3, 2.0, 2.6), tgt: new THREE.Vector3(-0.35, 2.05, -1.6), fov: 56 } },
   D1: { l: { pos: new THREE.Vector3(0.5, 1.25, 3.4), tgt: new THREE.Vector3(0.0, 2.05, -6.5), fov: 42 }, p: { pos: new THREE.Vector3(0.4, 1.3, 3.0), tgt: new THREE.Vector3(0.0, 2.2, -6.5), fov: 62 } },
   D2a: { l: { pos: new THREE.Vector3(0.3, 0.3, -7.0), tgt: new THREE.Vector3(-0.02, 0.25, -7.95), fov: 36 }, p: { pos: new THREE.Vector3(0.22, 0.32, -6.85), tgt: new THREE.Vector3(-0.02, 0.27, -7.95), fov: 52 } },
   D2b: { l: { pos: new THREE.Vector3(-0.005, 0.205, -7.6), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 34 }, p: { pos: new THREE.Vector3(-0.01, 0.205, -7.58), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 50 } },
@@ -122,7 +122,7 @@ function shotAt(S: State, t: number): Shot {
   if (t < T.whats - 0.1) return 'A';
   if (t < T.sunlight - 0.5) return 'B1';
   if (t < T.self - 0.1) return 'B2';
-  if (t < T.fantasy - UNROLL_LEAD - 0.12) return 'C1';
+  if (t < T.fantasy - UNROLL_LEAD - 0.02) return 'C1';
   if (t < T.look - 0.08) return 'C2';
   if (t < T.blade - 0.15) return 'D1';
   if (t < T.algae - 0.05) return 'D2';
@@ -303,7 +303,7 @@ const section: CinemaSection = {
     studio.update(cin, {
       t,
       ...studioBeat(ctx.clock, t),
-      lights: { foh: chartFocus ? 0.6 : 0.9, down: lerp(0.85, 0.55, sun), mid: 0.8, up: lerp(0.7, 0.4, sun), back: 1, spill: 0.8 },
+      lights: { foh: chartFocus ? 0.45 : 0.9, down: lerp(0.85, 0.55, sun), mid: 0.8, up: lerp(0.7, 0.4, sun), back: 1, spill: 0.8 },
       special: { pos: new THREE.Vector3(-1.5, 7.5, -12), target: new THREE.Vector3(0.4, 0, 1.2), color: QZ.daylight, power: (shot === 'F' ? 350 : 650) * sun, angle: 0.42 },
       plinth: { rise: 0 },
       curtain,

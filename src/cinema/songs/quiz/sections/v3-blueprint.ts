@@ -276,7 +276,7 @@ export class BlueprintChart {
   }
 
   /** a white polyline drawn up to fraction r of its length (with a faint ink bleed) */
-  private stroke(pts: Pt[], r: number, dash = false, w = 3.2) {
+  private stroke(pts: Pt[], r: number, dash = false, w = 4.6) {
     if (r <= 0) return;
     const c = this.c;
     let L = 0;
@@ -299,7 +299,7 @@ export class BlueprintChart {
     c.lineJoin = 'round';
     c.setLineDash(dash ? [14, 10] : []);
     c.strokeStyle = BLEED;
-    c.lineWidth = w * 2.4;
+    c.lineWidth = w * 2.2;
     c.stroke(path);
     c.strokeStyle = INK;
     c.lineWidth = w;
@@ -390,10 +390,10 @@ export class BlueprintChart {
       const a = clamp01((s.labels - i * 0.15) / 0.2);
       if (a <= 0) return;
       const w = i === 1 ? 420 : 300;
-      this.letter(txt, { x, y: y - 44, w, h: 40 }, `label${i}`, a);
+      this.letter(txt, { x, y: y - 52, w: w + 40, h: 48 }, `label${i}`, a, 'left', 600);
       c.save();
       c.globalAlpha = a;
-      this.stroke([[x + 20, y + 2], [tx, ty - 8]], a, false, 2);
+      this.stroke([[x + 20, y + 2], [tx, ty - 8]], a, false, 2.6);
       c.fillStyle = INK;
       c.beginPath();
       c.arc(tx, ty - 8, 5, 0, Math.PI * 2);
@@ -409,7 +409,17 @@ export class BlueprintChart {
       }
       this.stroke(arc, s.copy * 1.6, false, 3);
       if (s.copy > 0.62) this.arrowHead(1820, 760, Math.PI * 0.42);
-      this.letter(B.copyArrow, { x: 1400, y: 520, w: 520, h: 38 }, 'copyArrow', clamp01((s.copy - 0.3) / 0.3), 'center');
+      {
+        // beside the arrowhead, above the dashed copy (two lines of drafting caps)
+        const a2 = clamp01((s.copy - 0.3) / 0.3);
+        if (a2 > 0.01) {
+          c.save();
+          c.globalAlpha = a2;
+          c.fillStyle = INK;
+          drawFitted(c, fitText(c, B.copyArrow, { x: 1880, y: 700, w: 400, h: 110 }, { id: 'quiz/v3/bp/copyArrow', family: 'Martian Mono', weight: 600, maxSize: 46, minSize: 12, upper: true, tracking: 0.06, align: 'left', maxLines: 2, lineHeight: 1.15, padding: 2 }));
+          c.restore();
+        }
+      }
       for (const st of this.copyStrokes) this.stroke(st.pts, clamp01((s.copy - 0.4) / 0.6) * 1.2 - st.a * 0.2, true, 2.4);
       this.stencil(B.copy, { x: 1810, y: 1140, w: 160, h: 56 }, 'copy', clamp01((s.copy - 0.7) / 0.3));
     }
