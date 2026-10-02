@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { text3d, setText, type Text3D } from '../kit/text3d.ts';
 import { Sculpt, meshSculpt, sphere, ellipsoid, cone, chain, box, torus, cylinder, displace, vnoise3, type V3 } from './pieces-sculpt.ts';
+import { withHuman } from './pieces-human.ts';
 
 /**
  * THE PIECES (No. 02 "And Yet"): the sculpted game figurines that stand on
@@ -38,7 +39,7 @@ import { Sculpt, meshSculpt, sphere, ellipsoid, cone, chain, box, torus, cylinde
  * side-on with the face turned a little toward you). Heights, base included:
  *
  *   kind       look                                          height  base Ø
- *   ape        small skinny ivory primate → human (evolve)    0.60    0.44
+ *   ape        small skinny ivory primate → modern human      0.60    0.44   (evolve; the human: pieces-human.ts)
  *   tiger      gilded bronze, niello stripes, prowling        0.48    0.70
  *   redwood    fluted red-brown trunk, evergreen crown masses 1.22    0.56   (grow → ×3 tall)
  *   scorpion   black obsidian, venom-green enamel             0.48    0.70
@@ -59,9 +60,14 @@ import { Sculpt, meshSculpt, sphere, ellipsoid, cone, chain, box, torus, cylinde
  *              light ≥ 0       emission level, default 1: scales everything the piece emits
  *                              (inner glow, lanterns, the lit brain, the AI piece's light, the
  *                              Saturn V's flame); 0 = dark, >1 = brighter (added 2026-10)
- *   ape        evolve 0..1     0 hunched ape (long arms, small cranium, muzzle)
- *                              → 1 upright human (big cranium, flat face)
- *              holding         'none' | 'torch' | 'spear' | 'tools' (right hand)
+ *   ape        evolve 0..1     0 hunched ape (long arms, small cranium, muzzle), straightening
+ *                              as it rises; from 0.72 to 0.97 it turns into the MODERN HUMAN
+ *                              (a seam of light climbs from the feet), and from 0.97 on it is
+ *                              the modern human: shirt, trousers, shoes, short hair
+ *                              (pieces-human.ts: HUMAN_SWAP, HUMAN_LOOK, the sculpt)
+ *              holding         'none' | 'torch' | 'spear' | 'tools' (right hand; the human
+ *                              holds a book for 'tools')
+ *              look            radians: the modern human turns its head (+ = its left)
  *              brain 0..1      the brain lights inside the head as engraved wiring
  *              sag 0..1        slumps: shoulders droop, head drops, knees give (the laugh)
  *   tiger      claws 0..1      claws spring out of the front paws, the near paw lifts, head rears
@@ -114,6 +120,8 @@ export interface PieceParams {
   spread?: number;
   pulse?: number;
   rise?: number;
+  /** the modern human's head turn (radians, + = toward its left) */
+  look?: number;
   /** emission level (default 1): scales everything the piece emits (inner glow, lanterns, the lit brain, the AI's light) */
   light?: number;
 }
@@ -2059,8 +2067,13 @@ function mergeGeos(gs: THREE.BufferGeometry[]) {
 
 // ====================================================================== Piece
 
+// shared with pieces-human.ts (the modern human the ape becomes)
+export { pieceMaterial, cached, withAO, makeRig, skinned, resetRig, boneMarker };
+export type { MatSpec, PieceMat, Built, Rig };
+
 const BUILD: Record<PieceKind, () => Built> = {
-  ape: buildApe,
+  /** the ape, with the modern human it turns into at the top of the evolve dial */
+  ape: () => withHuman(buildApe()),
   tiger: buildTiger,
   redwood: buildRedwood,
   scorpion: buildScorpion,

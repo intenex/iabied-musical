@@ -113,12 +113,14 @@ export function buildPower(): PowerSet {
     g.add(face);
     return { g, faceMat, a };
   });
-  // the human at the centre (builder B's ape piece, fully evolved)
+  // the human at the centre (the ape piece at evolve 1: the modern human, heroes/pieces-human.ts)
   const human = new Piece('ape');
   human.group.scale.setScalar(1.25);
   root.add(human.group);
-  // beams: arcs from the human's head to each medallion (additive, drawn on)
-  const head = new THREE.Vector3(0, 0.66, 0);
+  // beams: arcs from the human's brain to each medallion (additive, drawn on)
+  human.update({ evolve: 1 });
+  root.updateMatrixWorld(true);
+  const head = root.worldToLocal(human.anchor('brain'));
   const beams = meds.map((m) => {
     // the beam lands on the medallion's rim nearest the human, so it never crosses the label
     const end = m.g.position.clone().multiplyScalar(1 - (MED_R * 0.95) / RING_R).add(new THREE.Vector3(0, 0.05, 0));

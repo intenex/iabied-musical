@@ -317,12 +317,14 @@ export function buildRiver(): River {
   stamp.rotation.z = 0.06;
   tapeG.add(stamp);
 
-  // ---------------------------------------------------------------- the human (builder B's ape piece, fully evolved)
+  // ---------------------------------------------------------------- the human (the ape piece at evolve 1: the modern human, heroes/pieces-human.ts)
   const human = new Piece('ape', { base: false });
   const HUMAN_S = 0.62;
   human.group.scale.setScalar(HUMAN_S);
   human.group.position.set(0.62, 0, 0.36);
   human.group.rotation.y = -0.95;
+  // it stands on the paper with the board's own soft shadow (it has no base here)
+  human.group.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o as THREE.Mesh).castShadow = true) : null));
   near.add(human.group);
   // the thought cloud: paper, with the dam sketch drawn on stroke by stroke
   const TT = thoughtTextures(V2.human.notes);

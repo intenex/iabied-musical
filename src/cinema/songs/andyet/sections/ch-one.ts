@@ -79,6 +79,9 @@ const MOON_AIM = new THREE.Vector3(0, 1.9, 0);
 const TAIL_SETTLE = 0.9;
 /** the ape piece's size on NOW (the bridge's, so it cuts in cleanly) */
 const APE_NOW_SCALE = 0.55;
+/** on its last step onto NOW the (now modern) human turns to face the ape-god's seat: its yaw there (radians).
+ *  The recoil wide and the tail push both look from that side, so the face reads */
+const NOW_FACE = 0.75;
 /** ch1 grade: gospel warmth */
 const GRADE = { exposure: 1.06, bloom: 0.42, halation: 0.32, vignette: 0.42, lift: [0.004, 0.003, 0.002] as [number, number, number], gain: [1.04, 1.0, 0.94] as [number, number, number], saturation: 1.05, contrast: 1.08 };
 
@@ -240,7 +243,9 @@ export function update1(ctx: SectionCtx, C: Ch1, sub: SubFrame) {
   const pP = squarePos(run.i).setY(GT.tileY + hopY(run.i));
   const tan = squareTangent(run.i);
   const yawRun = Math.atan2(tan.x, tan.z) - Math.PI / 2;
-  const apeYaw = run.i < 0.01 ? C.pile.ape.yaw : yawRun;
+  const turn = smooth(seg(run.i, SQ.moon, SQ.now));
+  const dYaw = Math.atan2(Math.sin(NOW_FACE - yawRun), Math.cos(NOW_FACE - yawRun));
+  const apeYaw = run.i < 0.01 ? C.pile.ape.yaw : yawRun + dYaw * turn;
   const brain = smooth(seg(t, T.echo2 + 1.5, T.end - TAIL_SETTLE));
   // the piece grows as it evolves (B's 0.38 at the rim → E's 0.55 on NOW)
   rig.piece('ape', run.i < 0.01 ? C.pile.ape.pos : pP, apeYaw, { evolve: run.evolve, holding: run.holding, time: t, glow: 0.4 * flare, brain }, lerp(C.pile.ape.scale, APE_NOW_SCALE, smooth(run.evolve)));
