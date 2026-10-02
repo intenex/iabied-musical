@@ -746,6 +746,8 @@ const J = {
   /** the index fingertip (rest pose) */
   finger: [9.5, 54.9] as Pt,
 };
+/** where the held stone sits in the near fist (cm, the hand's rest drawing) */
+const STONE_AT: Pt = [10.4, 64.5];
 /** how fast a signal runs down a nerve, cm/s (slow enough to follow by eye) */
 export const PULSE_SPEED = 120;
 const THIGH = Math.hypot(J.knee[0] - J.hip[0], J.knee[1] - J.hip[1]);
@@ -821,6 +823,8 @@ export interface FigurePose {
   nod?: number;
   /** show the reed seat (default true) */
   seat?: boolean;
+  /** 0..1 a stone held in the near hand (the knowledge map's PHYSICS: a thing whose rules we know) */
+  stone?: number;
 }
 
 interface PartDef {
@@ -849,6 +853,7 @@ export class AnatomyFigure {
   private frame: Thread;
   private tag: PaperPiece;
   private lastPose: FigurePose = { t: 0 };
+  private stone: PaperPiece;
   readonly SEAT_Y = 44;
 
   constructor(readonly cin: Cinema, o: { scale?: number; seat?: boolean; words?: { skull?: string }; seed?: number } = {}) {
@@ -946,8 +951,44 @@ export class AnatomyFigure {
     });
     this.tag.root.position.set((fx1 + 10 - J.neck[0]) * SIG.CM, (fy1 - 20 - J.neck[1]) * SIG.CM, 0.022);
     this.parts.head.add(this.tag.root);
+    // the held stone (a river stone of grey basalt, codex-drawn), in the front of the near fist
+    const so: THREE.Vector2[] = [];
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2;
+      const r = 5.2 * (1 + 0.1 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5));
+      so.push(new THREE.Vector2(Math.cos(a) * r * 1.15 * SIG.CM, Math.sin(a) * r * 0.85 * SIG.CM));
+    }
+    this.stone = new PaperPiece(cin, {
+      outline: so,
+      thick: 0.012,
+      px: 5000,
+      seed: 141,
+      draw: (c, u) => {
+        c.fillStyle = '#6E6A66';
+        c.fillRect(0, 0, u.w, u.h);
+        const g = c.createRadialGradient(u.x(-0.015), u.y(0.015), 0, u.x(0), u.y(0), u.s(0.06));
+        g.addColorStop(0, 'rgba(255,255,255,0.25)');
+        g.addColorStop(1, 'rgba(0,0,0,0.25)');
+        c.fillStyle = g;
+        c.fillRect(0, 0, u.w, u.h);
+        c.fillStyle = 'rgba(23,17,11,0.55)';
+        for (let i = 0; i < 40; i++) {
+          c.beginPath();
+          c.arc(u.x((hash(i * 3.1) - 0.5) * 0.1), u.y((hash(i * 5.7) - 0.5) * 0.08), u.s(0.0018 + 0.003 * hash(i)), 0, Math.PI * 2);
+          c.fill();
+        }
+      },
+      contour: 0.0028,
+    });
+    this.stone.root.position.set((STONE_AT[0] - J.wrist[0]) * SIG.CM, (STONE_AT[1] - J.wrist[1]) * SIG.CM, 0.006);
+    this.stone.root.visible = false;
+    this.parts.handF.add(this.stone.root);
   }
 
+  /** world centre of the held stone */
+  stoneWorld(out = new THREE.Vector3()) {
+    return this.world('handF', STONE_AT, out);
+  }
   /** world point of a drawing point (cm) carried by a part */
   world(part: string, p: Pt, out = new THREE.Vector3()) {
     const pv = this.pivots[part];
@@ -1068,6 +1109,9 @@ export class AnatomyFigure {
     this.glints.commit();
     // ---- the skull frame and its tag
     if (this.seat) this.seat.root.visible = p.seat ?? true;
+    const sto = clamp01(p.stone ?? 0);
+    this.stone.root.visible = sto > 0.001;
+    this.stone.root.scale.setScalar(Math.max(0.001, sto));
     const sb = clamp01(p.skullBox ?? 0);
     this.frame.set({ draw: smooth(sb / 0.85), base: 1, head: 1.5, pulseAmp: 0, show: sb > 0 ? 1 : 0 });
     const tg = smooth(seg(sb, 0.7, 1));

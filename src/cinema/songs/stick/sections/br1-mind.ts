@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { SegBuilder, LatticeLines, dimensionLine } from '../../../heroes/ps-lattice.ts';
-import { SHIP } from '../../../heroes/ps-ship.ts';
+import { MIND } from './final-mind.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
 import { PS } from '../palette.ts';
 
@@ -14,20 +14,27 @@ import { PS } from '../palette.ts';
  */
 
 /**
- * Where the mind hangs: the same place as the final and the outro (builder D's
- * final-mind.ts MIND: centre (-18, 22, -150), half-length 15 m, heading -0.28),
- * so the mind born here is the one on the horizon at the end of the song.
+ * Where the mind hangs: builder D's final-mind.ts MIND (the same place in the
+ * final and the outro: far out over the sea where the intro's ship first
+ * appeared), so the mind born here is the one on the horizon at the end of the
+ * song. Edit it there, never here.
  */
 export const MIND_AT = {
-  centre: new THREE.Vector3(-18, 22, -150),
-  half: 15,
-  heading: -0.28,
-  get scale() {
-    return this.half / SHIP.brainScale;
+  get centre() {
+    return MIND.centre;
   },
-  /** the ship's waterline position that puts the brain's centre at `centre` (toMind = 1) */
+  get half() {
+    return MIND.half;
+  },
+  get heading() {
+    return MIND.heading;
+  },
+  get scale() {
+    return MIND.scale;
+  },
+  /** the ship's waterline position that puts the brain's centre at MIND.centre (toMind = 1) */
   shipPos(toMind = 1) {
-    const p = this.centre.clone().addScaledVector(SHIP.brainCentre, -this.scale);
+    const p = MIND.shipPos();
     // as a ship it sails on the water; it rises as it folds into the mind
     p.y *= toMind;
     return p;

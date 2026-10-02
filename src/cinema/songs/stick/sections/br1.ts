@@ -64,10 +64,11 @@ const PULSE_GAP = 0.32;
 /** the skeptic's place (feet); his shield stands planted in the sand beside him (offset), his near hand free */
 const SKEPTIC_AT = new THREE.Vector3(1.9, 0, -1.5);
 const SHIELD_AT = new THREE.Vector3(0.55, 0, 0.25);
-/** A: the ship on the horizon behind the year card stays quiet (the card is the subject) */
-const SHIP_GLOW_A = 0.35;
-/** C: the boxed mind behind the lookout's drawing stays a background presence */
-const MIND_GLOW_C = 0.55;
+/** lattice label sizes (m: the mind hangs ~360 m out) */
+const LABEL_SIZE = { mind: 5.2, box: 6.4, hands: 5.6 };
+/** the mind's brightness by shot (crisp lines, never a glow-ball): ship glow param and halo amount */
+const MIND_GLOW = { A: 0.35, S: 0.8, M: 0.55, K: 0.5, C: 0.45 };
+const MIND_HALO = { A: 0.4, S: 0.6, M: 0.4, K: 0.35, C: 0.3 };
 /** grade (A's night grade) */
 const GRADE = { exposure: 1.05, vignette: 0.5, bloom: 0.42 };
 
@@ -135,14 +136,14 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const k = foldK(t);
     const u = smooth(seg(t, T.theres - 0.35, T.a));
     const pos = V(0.6, 1.45, -2.4).lerp(V(0.4, 1.5, -3.6), u);
-    const tgt = MIND_AT.shipPos(0).add(V(0, 9, 0)).lerp(mindCentre(1), smooth(k));
-    return { pos, tgt, fov: lerp(P ? 46 : 30, P ? 34 : 22, u), ap: 0.0 };
+    const tgt = MIND_AT.shipPos(0).add(V(0, 24, 0)).lerp(mindCentre(1), smooth(k));
+    return { pos, tgt, fov: lerp(P ? 40 : 28, P ? 30 : 17, u), ap: 0.0 };
   }
   if (s === 'M') {
     const u = smooth(seg(t, T.a - 0.25, T.oh));
     const pos = V(0.4, 1.5, -3.6).lerp(V(0.3, 1.55, -4.2), u);
-    const tgt = mindCentre(1).add(V(0, -4.5, 0));
-    return { pos, tgt, fov: P ? 36 : 24, ap: 0.0 };
+    const tgt = mindCentre(1).add(V(0, -7, 0));
+    return { pos, tgt, fov: lerp(P ? 30 : 17, P ? 27 : 15, u), ap: 0.0 };
   }
   if (s === 'K') {
     const sk = SKEPTIC_AT.clone().setY(sandY(W.shore, SKEPTIC_AT.x, SKEPTIC_AT.z));
@@ -150,22 +151,22 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     // (9:16: on the line from the mind through him, so it hangs above his head)
     const head = sk.clone().add(V(-0.1, 1.45, 0));
     const line = head.clone().sub(MIND_AT.centre).setY(0).normalize();
-    const pp = head.clone().addScaledVector(line, 3.8).setY(head.y + 0.16);
-    const b1 = { pos: P ? pp : V(0.75, 1.2, 2.6), tgt: P ? aim(pp, head, 5) : V(-0.2, 1.65, -6) };
+    const pp = head.clone().addScaledVector(line, 3.8).setY(head.y + 0.42);
+    const b1 = { pos: P ? pp : V(0.2, 1.15, 2.8), tgt: P ? aim(pp, head, 5) : aimYaw(V(0.2, 1.15, 2.8), 8, 3) };
     // B2 over his shoulder to the mind as the box rules itself round it
-    const b2 = { pos: P ? V(0.2, 1.55, -2.9) : V(0.3, 1.5, -3.0), tgt: mindCentre(1).add(V(0, -1.5, 0)) };
+    const b2 = { pos: P ? V(0.2, 1.55, -2.9) : V(0.3, 1.5, -3.0), tgt: mindCentre(1).add(V(0, 3, 0)) };
     const u = easeInOutCubic(seg(t, T.trapped - 0.4, T.inside + 0.05));
     const v = easeInOutCubic(seg(t, T.it3 - 0.35, T.it3 + 0.3));
     if (t < T.it3 - 0.35) {
       const pos = b1.pos.clone().lerp(b2.pos, u);
       const tgt = b1.tgt.clone().lerp(b2.tgt, u);
-      return { pos, tgt, fov: lerp(P ? 50 : 40, P ? 30 : 20, u), ap: lerp(0.008, 0.0, u), focus: u < 0.5 ? pos.distanceTo(sk) + 0.2 : 140 };
+      return { pos, tgt, fov: lerp(P ? 50 : 40, P ? 22 : 13, u), ap: lerp(0.008, 0.0, u), focus: u < 0.5 ? pos.distanceTo(sk) + 0.2 : 360 };
     }
     // B3 back on him, closer, as he waves his own hands
     const b3 = { pos: P ? pp.clone().add(V(0, 0.1, -0.4)) : sk.clone().add(V(-0.75, 1.3, 2.9)), tgt: P ? aim(pp.clone().add(V(0, 0.1, -0.4)), head, 4) : sk.clone().add(V(-0.75, 1.45, -1.2)) };
     const pos = b2.pos.clone().lerp(b3.pos, v);
     const tgt = b2.tgt.clone().lerp(b3.tgt, v);
-    return { pos, tgt, fov: lerp(P ? 30 : 20, P ? 48 : 38, v), ap: lerp(0, 0.008, v), focus: pos.distanceTo(sk) + 0.1 };
+    return { pos, tgt, fov: lerp(P ? 22 : 13, P ? 48 : 38, v), ap: lerp(0, 0.008, v), focus: pos.distanceTo(sk) + 0.1 };
   }
   // C: the lookout and her figure on the beach, the boxed mind over the sea behind (16:9: the head left, the
   // mind upper right; 9:16: the mind above the head); push in on the skull, down the spine, settle as he stands
@@ -179,9 +180,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const dir = head.clone().sub(MIND_AT.centre).setY(0).normalize();
     return head.clone().addScaledVector(dir, d).setY(head.y - 1.3 + up);
   };
-  const c0 = P ? { pos: onLine(4.6, 0.95), tgt: aim(onLine(4.6, 0.95), head, 4) } : { pos: st.at(1.4, 0.85, 3.4), tgt: aimYaw(st.at(1.4, 0.85, 3.4), -22, 4) };
-  const c1 = P ? { pos: onLine(2.6, 1.0), tgt: aim(onLine(2.6, 1.0), head, 4) } : { pos: st.at(1.15, 1.0, 1.95), tgt: aimYaw(st.at(1.15, 1.0, 1.95), -19, 3) };
-  const c2 = P ? { pos: st.at(0.25, 0.75, 3.0), tgt: st.at(0.1, 0.62, 0) } : { pos: st.at(0.9, 0.78, 2.4), tgt: st.at(0.25, 0.62, 0) };
+  const c0 = P ? { pos: onLine(4.6, 1.75), tgt: aim(onLine(4.6, 1.75), head, 3) } : { pos: st.at(1.4, 0.85, 3.4), tgt: aimYaw(st.at(1.4, 0.85, 3.4), -22, 4) };
+  const c1 = P ? { pos: onLine(2.6, 1.78), tgt: aim(onLine(2.6, 1.78), head, 5) } : { pos: st.at(1.15, 1.0, 1.95), tgt: aimYaw(st.at(1.15, 1.0, 1.95), -19, 3) };
+  const c2 = P ? { pos: st.at(0.25, 0.75, 3.0), tgt: st.at(0.15, 0.62, 0) } : { pos: st.at(0.9, 0.78, 2.4), tgt: st.at(0.48, 0.62, 0) };
   const c3 = endCam(st, P);
   const pos = c0.pos.clone().lerp(c1.pos, u).lerp(c2.pos, v).lerp(c3.pos, w);
   const tgt = c0.tgt.clone().lerp(c1.tgt, u).lerp(c2.tgt, v).lerp(c3.tgt, w);
@@ -216,11 +217,11 @@ const section: CinemaSection = {
     ctx.group.add(W.ship.group);
     W.box = new MindBox(cin, mindCentre(1), BOX_PAD.clone().multiplyScalar(MIND_AT.half));
     ctx.group.add(W.box.group);
-    W.mindLabel = new LatticeLabel(cin, BR1.mind, 2.1);
+    W.mindLabel = new LatticeLabel(cin, BR1.mind, LABEL_SIZE.mind);
     ctx.group.add(W.mindLabel.group);
-    W.boxLabel = new LatticeLabel(cin, BR1.box, 2.6);
+    W.boxLabel = new LatticeLabel(cin, BR1.box, LABEL_SIZE.box);
     ctx.group.add(W.boxLabel.group);
-    W.handsLabel = new LatticeLabel(cin, BR1.noHands, 2.3);
+    W.handsLabel = new LatticeLabel(cin, BR1.noHands, LABEL_SIZE.hands);
     ctx.group.add(W.handsLabel.group);
     // ---- the year card: 1 Reed (builder A's glyph) + 1519 on the front, TODAY on the back
     W.cardY = sandY(shore, CARD_AT.x, CARD_AT.z);
@@ -334,9 +335,9 @@ const section: CinemaSection = {
     W.screen.intensity = SCREEN_LIGHT.intensity * screenK;
     // ---- the ship on the horizon; the fold into the mind; the box and the labels
     const k = foldK(t);
-    W.ship.update(t, { draw: 1, glow: (s === 'A' ? SHIP_GLOW_A : s === 'C' ? MIND_GLOW_C : 1) + 0.4 * Math.sin(Math.PI * k), toMind: k, pos: MIND_AT.shipPos(k), scale: MIND_AT.scale, heading: MIND_AT.heading, light: 0.8, construction: 0.25 * Math.sin(Math.PI * k) });
+    W.ship.update(t, { draw: 1, glow: MIND_GLOW[s] + 0.25 * Math.sin(Math.PI * k), toMind: k, pos: MIND_AT.shipPos(k), scale: MIND_AT.scale, heading: MIND_AT.heading, light: 0.8, construction: 0.25 * Math.sin(Math.PI * k) });
     const bk = boxK(t);
-    W.box.lines.set({ draw: bk, glow: 1 + 0.8 * hit(t, T.box, 0.3) });
+    W.box.lines.set({ draw: bk, glow: (s === 'C' ? 0.7 : 0.9) + 0.6 * hit(t, T.box, 0.3) });
     W.box.group.visible = bk > 0 && (s === 'K' || s === 'C');
     const camPos = camFor(ctx, s, t).pos;
     const mc = mindCentre(1);
@@ -345,7 +346,7 @@ const section: CinemaSection = {
     // the box's labels sit on its top edge (the read-along is below)
     const boxTop = mc.clone().add(V(0, MIND_AT.half * BOX_PAD.y * 1.12, MIND_AT.half * BOX_PAD.z));
     W.boxLabel.set({ pos: boxTop, show: smooth(seg(t, T.box, T.box + 0.4)) * (s === 'K' || s === 'C' ? 1 : 0), face: camPos });
-    W.handsLabel.set({ pos: boxTop.clone().add(V(0, 4.4, 0)), show: smooth(seg(t, T.hands, T.hands + 0.35)) * (s === 'K' ? 1 : 0), face: camPos });
+    W.handsLabel.set({ pos: boxTop.clone().add(V(0, LABEL_SIZE.box * 1.7, 0)), show: smooth(seg(t, T.hands, T.hands + 0.35)) * (s === 'K' ? 1 : 0), face: camPos });
     // ---- the skeptic: scoffing, pointing at it, then waving his own hands
     const skY = sandY(W.shore, SKEPTIC_AT.x, SKEPTIC_AT.z);
     const wave = smooth(seg(t, T.it3 - 0.1, T.it3 + 0.25)) * (1 - smooth(seg(t, T.handsEnd + 0.2, T.handsEnd + 0.6)));
@@ -398,8 +399,8 @@ const section: CinemaSection = {
   hud(ctx, t) {
     const cin = ctx.cin;
     const s = shotAt(t);
-    W.ship.drawGlow(cin, s === 'A' ? 0.5 : s === 'C' ? MIND_GLOW_C : 1);
-    if (s === 'K' || s === 'C') W.box.lines.drawGlow(cin, s === 'C' ? 0.5 : 0.8);
+    W.ship.drawGlow(cin, MIND_HALO[s]);
+    if (s === 'K' || s === 'C') W.box.lines.drawGlow(cin, s === 'C' ? 0.35 : 0.5);
   },
 
   lyrics(ctx, t): LyricLook {

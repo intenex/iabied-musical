@@ -53,8 +53,9 @@ import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCa
  *   F  → And²       up over the world (the other cards gone): paper hands pop up
  *                   everywhere, each holding up a coin, a lattice line from the AI to each;
  *                   then down to the post as cheering fans pop up, 250,000 FOLLOWERS
- *   G  → end        the knowledge map, carried by the body: its levers and joints lit
- *                   (PHYSICS), its heart dim (BIOLOGY), its head dark (THE BRAIN); one ruled
+ *   G  → end        the knowledge map, carried by the body: he holds up a stone in a tight
+ *                   pool of light (PHYSICS: we know how it falls), his body dim (BIOLOGY: the
+ *                   heart), his head dark (THE BRAIN), each label on its region; one ruled
  *                   line from the mind on the horizon goes straight into the dark head on
  *                   "hits"; "maybe, maybe not (we don't know these rules)"
  * Words: copy.ts BR2. Edit map: ../EDIT.md (E · BR1 + BR2).
@@ -93,11 +94,14 @@ const FAN_N = 26;
 const LINE_LAG = 0.05;
 const LINE_DUR = 0.55;
 /** G: paper brightness by region (the body under the knowledge map's light) */
-const REGIONS = { body: 0.62, head: 0.12 };
+const REGIONS = { body: 0.58, head: 0.1 };
+/** G: where he holds the stone up (relative to his feet: forward, up) and its pool of light */
+const OFFER = { x: 1.3, y: 1.18 };
+const STONE_POOL = { intensity: 34, angle: 0.085 };
+/** G: the dim light on the body (biology: half lit) */
+const BODY_LIGHT = 6;
 /** G: tag size (× the tag's drawing) */
-const K_TAG = 2.2;
-/** G: how far in front of the figure (toward +x, the way he faces) the region tags stand (m) */
-const TAG_X = 0.66;
+const K_TAG = 1.35;
 /** the warm light travelling with the head of the signal (it lights the paper it passes) */
 const SIGNAL_LIGHT = 0.28;
 /** the fire stays low (embers); the night is lit by the screen's glow, the moon and our pools */
@@ -160,6 +164,7 @@ interface World {
   kTitle: CodexCard;
   kCaption: CodexCard;
   sticks: StickSet;
+  bodyLight: THREE.SpotLight;
   pointAt: THREE.Vector3;
   handPos: THREE.Vector3[];
   handT: number[];
@@ -286,11 +291,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const tgt = start.tgt.clone().lerp(centre.clone().add(V(0.5, 0, -0.35)), up).lerp(post, down);
     return { pos, tgt, fov: lerp(P ? 46 : 36, P ? 52 : 40, up * (1 - down)), ap: lerp(0.004, 0.003, up * (1 - down)) };
   }
-  // G: the knowledge map: the figure from the front, the mind over the sea behind; a slow push
+  // G: the knowledge map: from his back side, so the far mind sits left on the horizon and the figure (facing
+  // right, the stone held out) right; a slow push
   const u = smooth(seg(t, T.and2 - 0.12, T.t1));
-  const pos = W.st.at(P ? -0.55 : -0.95, P ? 0.95 : 0.9, P ? 3.9 : 3.6).lerp(W.st.at(P ? -0.5 : -0.85, P ? 1.0 : 0.98, P ? 3.4 : 3.1), u);
-  const tgt = W.st.at(P ? -0.05 : -0.45, P ? 1.2 : 1.1, -0.6);
-  return { pos, tgt, fov: P ? 48 : 36, ap: 0.006 };
+  const pos = W.st.at(P ? -0.5 : -1.0, P ? 1.0 : 0.88, P ? 3.4 : 3.6).lerp(W.st.at(P ? -0.45 : -0.9, P ? 1.05 : 0.95, P ? 3.0 : 3.1), u);
+  const tgt = W.st.at(P ? 0.36 : -0.35, P ? 1.18 : 1.12, -0.6);
+  return { pos, tgt, fov: P ? 50 : 36, ap: 0.006 };
 }
 
 // ---------------------------------------------------------------- the section
@@ -419,6 +425,8 @@ const section: CinemaSection = {
     ctx.group.add(W.kCaption.root);
     W.sticks = new StickSet(cin, 2);
     ctx.group.add(W.sticks.group);
+    W.bodyLight = new THREE.SpotLight(0xffb070, 0, 8, 0.32, 0.8, 1.6);
+    ctx.group.add(W.bodyLight, W.bodyLight.target);
   },
 
   prepare(ctx, t) {
@@ -437,12 +445,14 @@ const section: CinemaSection = {
     const map = s !== 'G';
     // ---- the figure: standing, pointing at the map; the arm pulses; the knowledge map's regions
     const knowledge = s === 'G' ? smooth(seg(t, T.and2 - 0.1, T.smarter + 0.3)) : 0;
-    const pointAmt = s === 'G' ? 1 - smooth(seg(t, T.and2 - 0.3, T.and2 + 0.4)) : smooth(seg(t, T.t0, T.t0 + 0.42));
+    const pointAmt = s === 'G' ? 1 : smooth(seg(t, T.t0, T.t0 + 0.42));
+    const offer = st.at(OFFER.x, OFFER.y, 0.05);
     W.fig.update({
       t,
       stand: 1,
-      point: W.pointAt,
+      point: s === 'G' ? offer : W.pointAt,
       pointAmt,
+      stone: s === 'G' ? easeOutBack(clamp01((t - (T.and2 - 0.1)) / 0.35), 1.6) : 0,
       pulses: armPulses(),
       brain: s === 'A' ? 0.6 : 0.15 * (1 - knowledge),
       nerves: s === 'A' ? 0.5 : 0,
@@ -551,26 +561,34 @@ const section: CinemaSection = {
     // ---- G: the knowledge map: tags at the body's regions, the title, the caption, the line
     const kIn = (k: number) => smooth(seg(t, T.and2 + 0.1 + k * 0.3, T.and2 + 0.5 + k * 0.3));
     // in front of the figure's front edge, each at the height of what it names: the knee, the heart, the head
-    const tagAt = [st.at(TAG_X, 0.4, 0.1), st.at(TAG_X + 0.04, 1.05, 0.1), st.at(TAG_X + 0.08, 1.5, 0.1)];
+    // each label on its region: under the held stone, on the chest, on the face
+    const stoneP = W.fig.stoneWorld();
+    const tagAt = [stoneP.clone().add(V(0.05, -0.27, 0.06)), W.fig.hipWorld().add(V(-0.01, 0.12, 0.08)), W.fig.headWorld().add(V(-0.02, 0.27, 0.08))];
     W.kTags.forEach((c, k) => {
       const a = kIn(k);
-      c.set({ pos: tagAt[k], scale: (P ? 0.8 : 1) * K_TAG * Math.max(0.001, a), draw: smooth(seg(t, T.and2 + 0.15 + k * 0.3, T.and2 + 0.75 + k * 0.3)), lift2: [0.45, 0.3, 0.3][k], show: s === 'G' && a > 0.001 ? 1 : 0, roll: (k - 1) * 0.02, yaw: -0.08 });
+      c.set({ pos: tagAt[k], scale: (P ? 0.85 : 1) * K_TAG * Math.max(0.001, a), draw: smooth(seg(t, T.and2 + 0.15 + k * 0.3, T.and2 + 0.75 + k * 0.3)), lift2: [0.4, 0.25, 0.3][k], show: s === 'G' && a > 0.001 ? 1 : 0, roll: (k - 1) * 0.02, yaw: -0.15 });
     });
     const ti = smooth(seg(t, T.and2 - 0.05, T.and2 + 0.35));
-    W.kTitle.set({ pos: st.at(P ? 0.15 : 0.55, P ? 2.0 : 1.95, -0.15), scale: (P ? 0.72 : 0.85) * K_TAG * Math.max(0.001, ti), draw: smooth(seg(t, T.and2, T.smarter + 0.3)), lift2: 0.35, show: s === 'G' && ti > 0.001 ? 1 : 0, roll: 0.02 });
+    W.kTitle.set({ pos: P ? st.at(-0.5, 2.25, -0.4) : st.at(-1.35, 2.02, -0.5), scale: (P ? 0.72 : 0.85) * K_TAG * Math.max(0.001, ti), draw: smooth(seg(t, T.and2, T.smarter + 0.3)), lift2: 0.35, show: s === 'G' && ti > 0.001 ? 1 : 0, roll: 0.02 });
     const ci = smooth(seg(t, T.where - 0.1, T.where + 0.35));
-    W.kCaption.set({ pos: P ? st.at(-0.45, 1.62, -0.1) : st.at(-0.85, 1.58, -0.2), scale: (P ? 0.62 : 0.75) * K_TAG * Math.max(0.001, ci), draw: smooth(seg(t, T.where, T.see)), lift2: 0.4, show: s === 'G' && ci > 0.001 ? 1 : 0, roll: -0.03 });
+    W.kCaption.set({ pos: P ? st.at(-0.45, 1.62, -0.1) : st.at(-0.85, 1.58, -0.2), scale: (P ? 0.62 : 0.75) * K_TAG * Math.max(0.001, ci), draw: smooth(seg(t, T.where - 0.05, T.where + 0.4)), lift2: 0.4, show: s === 'G' && ci > 0.001 ? 1 : 0, roll: -0.03 });
     W.sticks.update(t, s === 'G' ? [lineSpec()] : []);
     // ---- lights: the world (A's shore), the screen's glow, our pools
     W.screen.intensity = SCREEN_LIGHT.intensity;
     if (s === 'G') {
-      // the knowledge map: a pool at his legs (physics), the body dim, the head left in the dark
-      st.aimKey(st.at(1.2, 1.5, 1.7), st.at(0.1, 0.35, 0), lerp(18, 26, knowledge), lerp(0.36, 0.2, knowledge), 0.55);
+      // the knowledge map: a tight pool on the held stone (physics), a dim wash on the body, the head left dark
+      st.aimKey(W.fig.stoneWorld().add(V(0.6, 1.6, 1.4)), W.fig.stoneWorld(), lerp(20, STONE_POOL.intensity, knowledge), lerp(0.3, STONE_POOL.angle, knowledge), 0.4);
+      W.bodyLight.intensity = BODY_LIGHT * knowledge;
+      W.bodyLight.position.copy(st.at(0.9, 0.6, 2.2));
+      W.bodyLight.target.position.copy(st.at(0.05, 0.75, 0));
+      W.bodyLight.target.updateMatrixWorld();
     } else if (s === 'A') {
       const u = smooth(seg(t, T.t0, envInkT()));
+      W.bodyLight.intensity = 0;
       st.aimKey(st.at(1.4, 2.3, 2.4).lerp(ll(PLACE.veracruz, 1.6).add(V(-0.5, 0, 1.2)), u), st.at(0.1, 0.8, 0).lerp(ll(PLACE.veracruz, 0.05), u), lerp(20, 5, u), lerp(0.36, 0.42, u), 0.85);
     } else {
       // over the map: a warm pool on the station the camera looks at
+      W.bodyLight.intensity = 0;
       const focus = camFor(ctx, s, t).tgt;
       st.aimKey(focus.clone().add(V(-0.6, 1.7, 1.3)), focus, s === 'F' ? 5 : 7, s === 'F' ? 0.6 : 0.32, 0.85);
     }

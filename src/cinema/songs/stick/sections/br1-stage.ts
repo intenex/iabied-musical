@@ -22,7 +22,7 @@ import { SIGNALS } from '../copy.ts';
 export const STAGE = {
   /** the anatomy figure's feet (x, z) and the lookout beside it (presenting) */
   figure: { x: 4.4, z: 1.3 },
-  lookout: { x: 3.15, z: 1.15 },
+  lookout: { x: 2.4, z: 1.15 },
   /** the world map on the sand: centre (x, z) and width (height = w / 2) */
   map: { x: 8.15, z: 1.75, w: 6, lift: 0.022 },
 };

@@ -13,7 +13,7 @@ export const SCREEN_LIGHT = { color: 0xd8e2f0, intensity: 2.2 };
 /** the framing on the standing anatomy figure that ends br1 and opens br2 */
 export function endCam(st: DiagramStage, portrait: boolean) {
   return portrait
-    ? { pos: st.at(0.55, 1.05, 4.9), tgt: st.at(0.2, 1.05, 0), fov: 46 }
-    : { pos: st.at(1.6, 0.85, 3.8), tgt: st.at(0.78, 1.0, -0.4), fov: 37 };
+    ? { pos: st.at(0.55, 1.95, 4.9), tgt: st.at(0.2, 1.0, 0), fov: 48 }
+    : { pos: st.at(1.3, 0.85, 3.9), tgt: st.at(0.3, 1.0, -0.4), fov: 38 };
 }
 export type EndCam = ReturnType<typeof endCam> & { pos: THREE.Vector3 };
