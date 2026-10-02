@@ -23,47 +23,65 @@ const gy = (x: number, z: number) => groundY(x, z);
 /** the boulder the two birds perch on: its top, clear of the long grass */
 export const PERCH_TOP = 0.52;
 export const PERCH = V(0.4, gy(0.4, 0.9) + PERCH_TOP, 0.9);
-/** the river: a stream that winds down the -z slope into the valley (control points, world x/z) */
-export const RIVER_PTS: [number, number][] = [
-  [-28, 3],
-  [-19, -2],
-  [-13, -6.5],
-  [-9.6, -11],
-  [-7.6, -17],
-  [-5, -27],
-  [-1, -40],
-  [5, -56],
-];
+/** the two flights share their first part (side by side, up into the wind, toward -x) and split here */
+export const SPLIT = V(PERCH.x - 2.2, PERCH.y + 1.0, PERCH.z - 2.6);
+/**
+ * The parting's layout, seen from behind the split (shot E): both destinations lie DEST_AHEAD metres
+ * ahead along PART_DIR, DEST_SIDE metres either side of it, so the V of the two flights fits a long
+ * lens with the river (left) and home (right) both in frame.
+ */
+export const PART_DIR = V(-0.11, 0, -0.99).normalize();
+const PART_RIGHT = V(-PART_DIR.z, 0, PART_DIR.x);
+export const DEST_AHEAD = 5.6;
+export const DEST_SIDE = 2.0;
+const ahead = (d: number, side: number) => SPLIT.clone().addScaledVector(PART_DIR, d).addScaledVector(PART_RIGHT, side);
+/** where she lands: a stone on the river's near bank */
+export const RIVER_ROCK = 0.3;
+const rv = ahead(DEST_AHEAD, -DEST_SIDE);
+export const RIVER_AT = V(rv.x, gy(rv.x, rv.z) + RIVER_ROCK, rv.z);
+/** the home nest, warm on the hillside to the right (on a low rock above the grass) */
+export const HOME_ROCK = 0.3;
+const hm = ahead(DEST_AHEAD + 0.4, DEST_SIDE + 0.2);
+export const HOME_AT = V(hm.x, gy(hm.x, hm.z) + HOME_ROCK, hm.z);
+/** the river: a stream that winds down the -z slope into the valley, passing just beyond her stone (world x/z) */
+export const RIVER_PTS: [number, number][] = (() => {
+  // the centreline runs 1.5 m beyond the stone (away from the split), across the line of sight
+  const c = RIVER_AT.clone().addScaledVector(PART_DIR, 0.9).addScaledVector(PART_RIGHT, -1.2);
+  return [
+    [c.x - 20, c.z + 13],
+    [c.x - 12, c.z + 8],
+    [c.x - 5, c.z + 3.5],
+    [c.x, c.z],
+    [c.x + 2.5, c.z - 5],
+    [c.x + 4.5, c.z - 14],
+    [c.x + 8, c.z - 28],
+    [c.x + 13, c.z - 44],
+  ];
+})();
 /** the water's surface sits this high above the turf (level with the grass tops: a stream between grassy banks) */
 export const RIVER_LIFT = 0.38;
 /** how bright home's warm pool of light is on the grass */
 export const HOME_LIGHT = 4;
 /** the river's width (m) */
-export const RIVER_W = 2.6;
-/** where she lands: a stone on the river's bank */
-export const RIVER_ROCK = 0.4;
-export const RIVER_AT = V(-8.3, gy(-8.3, -10.6) + RIVER_ROCK, -10.6);
-/** the home nest, warm on the hillside to the right (on a low rock above the grass) */
-export const HOME_ROCK = 0.36;
-export const HOME_AT = V(2.6, gy(2.6, -11.5) + HOME_ROCK, -11.5);
-/** the two flights share their first part (side by side, up into the wind, toward -x) and split here */
-export const SPLIT = V(PERCH.x - 2.2, PERCH.y + 1.0, PERCH.z - 2.6);
+export const RIVER_W = 2.4;
 /** on the boulder they stand in profile, both facing into the wind (it blows from -x toward +x: east) */
 export const PERCH_SPOT = { her: V(-0.2, 0, 0.08), him: V(0.2, 0, -0.08) };
 
 export type Who = 'him' | 'her';
-/** the lift-off, then each bird's own way (control points) */
+/** the lift-off, then each bird's own way (control points): a gentle arc from the split down to its place */
 function course(who: Who): THREE.Vector3[] {
   const off = PERCH_SPOT[who];
   const p0 = PERCH.clone().add(off);
   const up = PERCH.clone().add(V(-0.9 + off.x, 0.75, -1.0 + off.z * 2));
   const split = SPLIT.clone().add(V(off.x * 1.2, 0, off.z * 2));
-  if (who === 'her') {
-    const end = RIVER_AT.clone();
-    return [p0, up, split, V(-4.4, end.y + 1.9, -5.4), V(-6.9, end.y + 1.3, -8.4), V(-8.0, end.y + 0.45, -10.0), end];
-  }
-  const end = HOME_AT.clone().add(V(-0.16, 0.05, 0.14));
-  return [p0, up, split, V(-0.6, PERCH.y + 1.1, -5.8), V(1.5, end.y + 0.8, -9.4), V(2.4, end.y + 0.3, -11.0), end];
+  const end = who === 'her' ? RIVER_AT.clone() : HOME_AT.clone().add(V(-0.16, 0.05, 0.14));
+  const mid = split.clone().lerp(end, 0.45);
+  mid.y = THREE.MathUtils.lerp(split.y, end.y, 0.3) + 0.15;
+  const near = end.clone().lerp(split, 0.18);
+  near.y = end.y + 0.55;
+  const last = end.clone().lerp(split, 0.05);
+  last.y = end.y + 0.18;
+  return [p0, up, split, mid, near, last, end];
 }
 const COURSES = {
   him: new THREE.CatmullRomCurve3(course('him'), false, 'centripetal'),
@@ -122,12 +140,12 @@ export class Parting {
     this.group.add(this.home.group);
     this.riverRock = new THREE.Mesh(boulderGeometry(5.1), perchMat);
     this.riverRock.position.copy(RIVER_AT).add(V(0, -RIVER_ROCK - 0.04, 0));
-    this.riverRock.scale.set(0.32, RIVER_ROCK + 0.04, 0.28);
+    this.riverRock.scale.set(0.34, RIVER_ROCK + 0.04, 0.3);
     this.riverRock.castShadow = this.riverRock.receiveShadow = true;
     this.group.add(this.riverRock);
     this.homeRock = new THREE.Mesh(boulderGeometry(3.3), perchMat);
     this.homeRock.position.copy(HOME_AT).add(V(0, -HOME_ROCK - 0.04, 0));
-    this.homeRock.scale.set(0.42, HOME_ROCK + 0.04, 0.36);
+    this.homeRock.scale.set(0.36, HOME_ROCK + 0.04, 0.32);
     this.homeRock.castShadow = this.homeRock.receiveShadow = true;
     this.group.add(this.homeRock);
     // its light on the grass round it (home is a warm place)

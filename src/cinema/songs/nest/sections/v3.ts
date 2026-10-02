@@ -13,7 +13,7 @@ import { tag, bracket, dashed, safeNote, EDGE } from './v3-hud.ts';
 import { slabGeometry, boulderGeometry, stoneMaterial, V, h1 } from './v3-set.ts';
 import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { Festival, GRID, NEST_X, SLAB_TOP, GRID_AT } from './v3-fest.ts';
-import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, flightPos, flightDir, coursePoints, type Who } from './v3-flight.ts';
+import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, PART_DIR, DEST_AHEAD, flightPos, flightDir, coursePoints, type Who } from './v3-flight.ts';
 
 /**
  * VERSE 3 · 100.6–144.3 · "Wisdom sharpens the answer" (builder D).
@@ -64,11 +64,19 @@ import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, flightPos, flightDir
 const CUT_LEAD = 0.08;
 /** A: the crane down lasts until this long after "But" */
 const A_CRANE = 0.9;
-/** A: the camera path (festival-local): over the valley at the moon → beside the crowd → close on the nest */
+/**
+ * A: the camera path (festival-local): over the valley at the moon → beside the crowd (the crane lands by
+ * "But" + A_CRANE) → low and close on the heap, the moon raking across it from behind-left (landed by
+ * "ninety-one" + A_PUSH_END) → a slow drift round it through "fooled us all"
+ */
 const A_PATH = {
-  l: [V(1.2, 2.0, 8.5), V(1.25, 1.12, 4.1), V(0.62, 0.64, 2.15)],
-  p: [V(1.0, 2.4, 10.5), V(1.0, 1.3, 5.0), V(0.55, 0.78, 2.75)],
+  l: [V(1.2, 2.0, 8.5), V(1.25, 1.12, 4.1), V(-0.02, 0.5, 0.92), V(-0.16, 0.47, 0.84)],
+  p: [V(1.0, 2.4, 10.5), V(1.0, 1.3, 5.0), V(-0.12, 0.56, 1.25), V(-0.26, 0.52, 1.14)],
 };
+/** A: the moon's shadow map covers this half-width round the heap in the close push (m; smaller = crisper) */
+const A_SHADOW = 0.7;
+/** A: the push in to the heap ends this long after "ninety-one" starts */
+const A_PUSH_END = 0.25;
 /** A: where the first frame looks (festival-local): up at the big moon over the valley's lights */
 const A_SKY = V(-6, 5.5, -22);
 /** A: the storybook chip shows from t0 + CHIP_IN until this long after "ninety-one" */
@@ -104,8 +112,12 @@ const C_INST_TURN = 0.75;
 const RISE = 0.32;
 /** C: the throttle's level per age (0..1) */
 const SMART_STEPS = [0.12, 0.3, 0.48, 0.66, 0.84];
-/** E: the crane from behind the pair to the wide runs over [shot start + E_CRANE[0], + E_CRANE[1]] (s) */
-const E_CRANE: [number, number] = [0.5, 2.6];
+/** E: the long lens (vertical fov, degrees; ~40° across in both aspects), how far behind the split it starts (m), how far it pushes forward, its height above the split [start, end] and how far ahead it looks */
+const E_FOV = { l: 27, p: 66 };
+const E_BACK = { l: 2.7, p: 2.6 };
+const E_PUSH = 0.5;
+const E_UP: [number, number] = [0.25, 0.55];
+const E_LOOK = 4;
 /** E: the two birds split this long after "One" */
 const SPLIT_LAG = 0.05;
 /** D: forecast cards appear this long after "read" */
@@ -153,7 +165,7 @@ const FEST_CLEAR = 1.75;
 /** distance haze over the land (cn-world; lower = the far valley stays dark) */
 const HAZE = 0.2;
 /** the camera-side fill per shot (the moon backlights these; 0 = none) */
-const CAM_FILL: Partial<Record<Shot, number>> = { B: 0.5, F: 1.6, D: 0.25 };
+const CAM_FILL: Partial<Record<Shot, number>> = { B: 0.5, F: 1.6, D: 0.25, E: 0.9 };
 /** grades */
 /** deeper blacks than the world's base grade (the bar's frames sit on true black) */
 const CONTRAST = 1.13;
@@ -293,15 +305,15 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     case 'A': {
       // crane down from over the valley (the lights, the moon) to the crowd, then a slow push to the nest
       const k1 = easeInOutCubic(seg(t, a, T.but + A_CRANE));
-      const k2 = smooth(seg(t, T.but + A_CRANE - 0.3, b));
+      const k2 = easeInOutCubic(seg(t, T.but + A_CRANE - 0.3, T.ninety + A_PUSH_END));
+      const k3 = smooth(seg(t, T.ninety + A_PUSH_END, b));
       const L = P ? A_PATH.p : A_PATH.l;
-      const p01 = L[0].clone().lerp(L[1], k1);
-      const pos = p01.lerp(L[2], k2).add(F);
+      const pos = L[0].clone().lerp(L[1], k1).lerp(L[2], k2).lerp(L[3], k3).add(F);
       // from the moon over the valley, tilting down onto the grand nest
       const t0 = F.clone().add(A_SKY);
-      const tgt = t0.lerp(nest, k1);
+      const tgt = t0.lerp(nest, k1).add(V(0, 0.02 * k2, 0));
       const dist = pos.distanceTo(nest);
-      return { pos, tgt, fov: P ? lerp(58, 50, k1) : lerp(38, 32, k1), focus: dist, ap: lerp(0.0, P ? 0.016 : 0.02, k1) };
+      return { pos, tgt, fov: P ? lerp(lerp(58, 50, k1), 46, k2) : lerp(lerp(38, 32, k1), 34, k2), focus: dist, ap: lerp(0.0, P ? 0.016 : 0.02, k1) * lerp(1, 0.55, k2) };
     }
     case 'B': {
       // a high three-quarter view: the heap on the left, the rectangle forming on its right, the crowd soft behind
@@ -346,18 +358,16 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       return { pos, tgt, fov: P ? 56 : lerp(34, 44, lift), focus: pos.distanceTo(mid.clone().lerp(birds, lift)), ap: lerp(0.012, 0.004, lift) };
     }
     case 'E': {
-      // close behind the pair as they split, then a crane up and back to the wide as they part into a V:
-      // her to the river (left), him home (right); it holds on the map of the two ways for "Smart's not the heart"
-      const k = easeInOutCubic(seg(t, a + E_CRANE[0], a + E_CRANE[1]));
-      const near = SPLIT.clone().add(P ? V(0.3, 0.55, 3.6) : V(0.2, 0.2, 1.45));
-      const wide = PERCH.clone().add(P ? V(-0.6, 6.4, 7.6) : V(0.5, 4.0, 5.0));
-      const pos = near.lerp(wide, k).add(V(0.25 * smooth(seg(t, a + E_CRANE[1], b)), 0, 0));
-      // early on, look between the two birds (in 9:16 they'd leave the narrow frame otherwise)
+      // a long lens from just behind and above the split: the two birds peel apart into a V that fills the
+      // middle of the frame, the moonlit river ahead-left and the warm home nest ahead-right both in view;
+      // a slow push forward with them, holding on the two ways for "Smart's not the heart"
+      const k = smooth(seg(t, a, T.home + 0.4));
+      const back = P ? E_BACK.p : E_BACK.l;
+      const pos = SPLIT.clone().addScaledVector(PART_DIR, -back + E_PUSH * k).add(V(0.15, lerp(E_UP[0], E_UP[1], k), 0));
+      const tgt = SPLIT.clone().addScaledVector(PART_DIR, E_LOOK).add(V(0, (P ? -0.65 : -0.95) - 0.2 * k, 0));
       const pair = flightPos('him', flightU('him', t)).lerp(flightPos('her', flightU('her', t)), 0.5);
-      const t0 = P ? pair.add(V(0, -0.35, -0.6)) : SPLIT.clone().add(V(-0.1, -0.25, -3));
-      const t1 = V(P ? -2.6 : -1.2, PERCH.y - (P ? 2.9 : 1.9), -8.5);
-      const tgt = t0.lerp(t1, k);
-      return { pos, tgt, fov: P ? lerp(66, 64, k) : lerp(56, 50, k), focus: lerp(pos.distanceTo(SPLIT) + 0.6, pos.distanceTo(V(-1, PERCH.y - 1, -7)), k), ap: lerp(0.002, 0.0012, k) };
+      const focus = lerp(pos.distanceTo(pair), pos.distanceTo(SPLIT.clone().addScaledVector(PART_DIR, DEST_AHEAD)), smooth(seg(t, T.river - 0.3, T.home + 0.3)));
+      return { pos, tgt, fov: P ? E_FOV.p : E_FOV.l, focus, ap: 0.006 };
     }
     case 'F': {
       // close over the near end of the row: the compasses recede in a line in front of their birds, their
@@ -650,7 +660,9 @@ const section: CinemaSection = {
       clear.push({ x: F.x, z: F.z, r: FEST_CLEAR, press: 1 });
       grassAt = s === 'A' ? { x: F.x, z: F.z - A_GRASS_AHEAD } : { x: F.x, z: F.z + 1 };
       shadowAt = { x: F.x + 0.2, z: F.z };
-      shadowSize = s === 'A' && sub.frameT < T.but ? 6 : 2.4;
+      // tight moon shadows on the heap once the camera is close (each pebble shadows its neighbours)
+      shadowSize = s === 'A' && sub.frameT < T.but ? 6 : s === 'A' && sub.frameT > T.ninety - 0.5 ? A_SHADOW : 2.4;
+      if (s === 'A' && sub.frameT > T.ninety - 0.5) shadowAt = { x: F.x + NEST_X, z: F.z };
     } else if (s === 'C') {
       const ip = histInstPos();
       // the birds' meeting ground: one wide trampled clearing along the line of nests, and round the camera
@@ -919,14 +931,11 @@ const section: CinemaSection = {
     }
 
     if (s === 'E') {
-      // the split point keeps its SAME FORECAST; RIVER and HOME on their words
-      const spP = proj(SPLIT);
-      const wideK = smooth(seg(t, shotStart('E') + E_CRANE[1] - 0.6, shotStart('E') + E_CRANE[1]));
-      tag(c, spP.x, spP.y - 60 * k, V3.forecast.tag, wideK, { k: k * 0.85, align: 'center', to: { x: spP.x, y: spP.y } });
+      // RIVER and HOME on their words; the note says what the V means (D already said SAME FORECAST)
       const rp = proj(RIVER_AT);
       const hp = proj(HOME_AT);
-      tag(c, clampX(rp.x - 40, 0) , rp.y - 90 * k, V3.parting.river, smooth(seg(t, T.river, T.river + 0.3)), { k, align: 'center', bg: CN.moon, to: { x: rp.x, y: rp.y } });
-      tag(c, Math.min(W0 - EDGE - 60 * k, hp.x + 30), hp.y - 90 * k, V3.parting.home, smooth(seg(t, T.home, T.home + 0.3)), { k, align: 'center', bg: CN.ember, to: { x: hp.x, y: hp.y } });
+      tag(c, clampX(rp.x - 60 * k, 0), rp.y - 150 * k, V3.parting.river, smooth(seg(t, T.river, T.river + 0.3)), { k, align: 'center', bg: CN.moon, to: { x: rp.x, y: rp.y } });
+      tag(c, Math.min(W0 - EDGE - 60 * k, hp.x + 60 * k), hp.y - 150 * k, V3.parting.home, smooth(seg(t, T.home, T.home + 0.3)), { k, align: 'center', bg: CN.ember, to: { x: hp.x, y: hp.y } });
       safeNote(drawNote as never, c, W0 / 2, top + 20 * k, V3.parting.note, { k: k * 1.05, write: seg(t, T.smarts, T.smarts + 0.7), align: 'center' });
     }
 

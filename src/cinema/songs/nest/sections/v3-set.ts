@@ -258,7 +258,7 @@ export class River {
           vec3 r = reflect(vd, n);
           float fres = 0.04 + 0.96*pow(1.0 - max(0.0, dot(-vd, n)), 5.0);
           vec3 col = uSky * (0.35 + 1.1*fres);
-          float g = pow(max(0.0, dot(r, normalize(uMoon))), 600.0) * 7.0 + pow(max(0.0, dot(r, normalize(uMoon))), 60.0) * 0.45;
+          float g = pow(max(0.0, dot(r, normalize(uMoon))), 900.0) * 3.0 + pow(max(0.0, dot(r, normalize(uMoon))), 80.0) * 0.25;
           col += uMoonCol * g * uGlint;
           // banks fade into the turf
           float edge = smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
