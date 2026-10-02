@@ -226,8 +226,102 @@ export const CABINET = {
 };
 
 // ============================================================== PATTER (builder D) · 93.7–117.4
+// Accelerating: three more hopes (numbered past a hundred: the chorus has just
+// counted 100+), each answered faster; then the flood, and the last NO.
+export const PATTER = {
+  /**
+   * A · "Won't it grow more moral as it grows more wise?" (93.8–97.0): the question
+   * card that flies out of the tube (SETUP). src: book (… AND SO ON), "Won't it get
+   * more moral as it gets smarter?"
+   */
+  moral: { number: 101, hope: 'IT WILL GROW MORE MORAL' },
+  /**
+   * A · the brass instrument beside it (SETUP): the lever climbs, the needle never
+   * moves. src: book, "(Not any more than it gets more Correct Nestish as it gets
+   * smarter.)"; storyboard (No. 06's mind-instrument)
+   */
+  instrument: { smart: 'SMART', good: 'GOOD' },
+  /** A · the readouts tracking the lever and the needle (HUD); x = how many times smarter */
+  readout: { smart: 'SMART', smartValue: (x: string) => `× ${x}`, good: 'GOOD', goodValue: 'unchanged' },
+  /** B · "Smart is not the same as good!" ×2: her verdict, stamped (the second time harder) */
+  verdict: 'SMART ≠ GOOD',
+  /**
+   * C · "Won't it choose to love because it's nice?" (100.5–103.9): the lace valentine,
+   * addressed like every letter (SETUP). src: book, "Won't it choose to install love
+   * into itself, because of how wonderful it is?"
+   */
+  valentine: { kicker: 'PROPOSITION No. 102', to: 'To the Machine', line: 'with all our love', from: 'from Humanity', hope: 'IT WILL CHOOSE LOVE' },
+  /**
+   * E · "Won't it honor law and property?" (107.1–109.6): the deed with its ribbon and
+   * wax seal, and an engraved plan of the street (SETUP). src: book, "Won't it respect
+   * our laws and property rights, because law is vital to civilization?"
+   */
+  deed: {
+    kicker: 'PROPOSITION No. 103',
+    title: 'DEED OF PROPERTY',
+    what: 'YOUR NEIGHBOURHOOD',
+    body: ['This deed grants the holder the quiet enjoyment', 'of the houses, gardens and streets shown below,', 'protected by the Law, now and for ever.'],
+    street: 'HIGH STREET',
+    seal: 'LAW',
+  },
+  /** F · "Only while it needs your neighborhood!": the deed's verdict. src: book, "(Not once it has no need for our civilization.)" */
+  verdictDeed: ['VALID', 'WHILE NEEDED'],
+  /**
+   * G · the flood (112.2–114.7): the hope on each letter pouring out of the tube
+   * (SETUP), more of the hundred-plus. src: book, "The list goes on and on."
+   */
+  flood: [
+    'IT WILL SEE REASON',
+    'IT WILL PITY US',
+    'IT WILL ASK FIRST',
+    'IT WILL LEAVE US THE MOON',
+    'IT WILL KEEP A FEW OF US',
+    'IT WILL READ OUR POETRY',
+    'IT WILL RESPECT OUR VOTE',
+    'IT WILL WANT TO BE GOOD',
+    'IT WILL NEED SOMEONE TO TALK TO',
+    'IT WILL BE TOO POLITE',
+    'IT WILL PAY RENT',
+    'IT WILL KEEP US FOR OLD TIMES\' SAKE',
+  ],
+  /** G · the tally rolls past these as the letters pour in (the hundred-plus keeps growing; none granted) */
+  tally: { from: 103, to: 250 },
+  /** H · "Won't it...": the last letter, half out of the tube (SETUP) */
+  last: { number: 251, hope: 'IT WILL…' },
+  /** I · the orchestra hit where the take sings no "NO!": the biggest stamp yet, on everything */
+  no: 'NO',
+};
+
 
 // ============================================================== INTERLUDE (builder D) · 117.4–138.1
+// Slow, grand, dark, sober: no villain, no gore; the planet is the victim.
+export const INTERLUDE = {
+  /**
+   * B · "You're just made of atoms it could use for something else": the engraved
+   * atoms the paper person comes apart into (SETUP), weighted as a body is (most
+   * are hydrogen). src: book, "You wouldn't need to hate humanity to use their atoms
+   * for something else." Outside check: oxygen, carbon, hydrogen and nitrogen make up
+   * about 96% of the body's mass.
+   */
+  atoms: { H: 'H', O: 'O', C: 'C', N: 'N' },
+  /** B · the note that tracks the drift (HUD) */
+  atomsNote: { label: 'YOU', value: 'carbon · hydrogen · oxygen · nitrogen' },
+  /**
+   * C · "And the factories run hotter": the doubling counter beside the globe (HUD).
+   * src: book, "your factories will build more factories … and double repeatedly,
+   * until they hit a limit."
+   */
+  factories: { label: 'FACTORIES', sub: 'each one builds another', count: (n: number) => n.toLocaleString('en-GB') },
+  /**
+   * D · "till the oceans start to boil": the thermometer's scale and its two marks.
+   * src: book, the limit is "how much heat Earth can radiate"; factories "can
+   * probably go up to a few hundred degrees, at least. Hot enough to boil the oceans."
+   */
+  thermo: { unit: '°C', boils: 'WATER BOILS · 100 °C', factories: 'FACTORIES · a few hundred °C' },
+  /** E · "Not from malice, not from cruelty, just the heat": the one caption, letterpress (HUD) */
+  caption: ['NOT MALICE', 'JUST HEAT'],
+};
+
 
 // ============================================================== FINAL (builder E) · 138.1–147.5
 // The full company: "We would not be its favorite things!" ×2. Every letter from

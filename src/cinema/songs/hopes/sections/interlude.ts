@@ -1,16 +1,428 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, clamp01, hash, hit } from '../../../kit/anim.ts';
+import { HcOffice, gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
+import { OFFICE } from '../../../heroes/hc-office.ts';
+import { Silhouette } from '../../../heroes/hc-silhouette.ts';
 import { VOICES } from '../look.ts';
+import { INTERLUDE, PATTER } from '../copy.ts';
+import { HC } from '../palette.ts';
+import { HeatGlobe } from './interlude-globe.ts';
+import { DeskThermometer } from './interlude-thermo.ts';
+import { AtomDrift, type AtomPose } from './interlude-atoms.ts';
+import { HotSheets } from './interlude-paper.ts';
+import { paperTag, counter, captionSlip, EDGE } from './patter-hud.ts';
+import { interludeTimes, type InterludeTimes } from './interlude-time.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-07.md). */
+/**
+ * INTERLUDE · 116.75–136.84 · "It needn't hate you" (builder D). Slow, grand,
+ * dark and sober: no villain, no gore; the planet is the victim in the frame.
+ * Storyboard: docs/storyboard-07.md (INTERLUDE). Book: Ch. 5, "through its
+ * eyes": factories double until the limit, which isn't fuel but the heat Earth
+ * can radiate; "a few hundred degrees … Hot enough to boil the oceans"; "You
+ * wouldn't need to hate humanity to use their atoms for something else."
+ *
+ * Shots (chosen by frame time; each cuts just before its word):
+ *   K   t0 → "It"           black: the beat after the patter's NO, held
+ *   A   → "You're"          the lamp dims; the antique globe turns slowly in its last warm light;
+ *                            the MACHINE door behind it glows steady and calm (no breathing, no face)
+ *                                                       "It needn't hate you, needn't scorn you, needn't wish you ill"
+ *   B   → "And"             a paper person (builder B's standee) comes apart, gently, into engraved
+ *                            atoms (H, O, C, N) that drift off the desk and under the door into its
+ *                            blue light; focus pulls from her to the door
+ *                                                       "You're just made of atoms it could use for something else. It will."
+ *   C   → "till"            close on the globe: one brick chimney sprouts on "factories", then they
+ *                            DOUBLE (1, 2, 4 … 512, the count beside it); the light starts to warm
+ *                                                       "And the factories run hotter"
+ *   D   → "Not"             the desk set's thermometer, the steaming globe behind it: the column
+ *                            climbs past WATER BOILS · 100 °C on "boil", on toward FACTORIES · a few
+ *                            hundred °C                 "till the oceans start to boil"
+ *   E   → t1                the slow pull-back: a smoking, steaming globe on a heat-orange desk, the
+ *                            letters browning and curling, the blue door beyond; the one caption
+ *                            NOT MALICE · JUST HEAT    "Not from malice, not from cruelty, just the heat, and just the toil."
+ * Words: copy.ts INTERLUDE. Word times: interlude-time.ts. Heroes: interlude-globe.ts (chimneys,
+ * smoke, steam), interlude-thermo.ts, interlude-atoms.ts, interlude-paper.ts; the office
+ * (hc-office.ts, builder A), the paper person (hc-silhouette.ts, builder B). Edit map: ../EDIT.md.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** cuts land this long before their word */
+const CUT_LEAD = 0.1;
+/** K → A: the black beat ends and the room fades up from (T.it + FADE_IN[0]) over FADE_IN[1] s */
+const FADE_IN: [number, number] = [-0.12, 1.1];
+/**
+ * the set (desk top, metres), placed relative to builder A's door so it follows the office layout:
+ * the globe stands in front of the MACHINE door, the desk set to its right, the paper person to its left
+ */
+const D0 = OFFICE.door.x;
+const GLOBE_AT = new THREE.Vector3(D0, 0, -0.02);
+const GLOBE_H = 0.42;
+const THERMO_AT = new THREE.Vector3(D0 + 0.27, 0, 0.13);
+const THERMO_YAW = 0.45;
+const THERMO_H = 0.25;
+const SIL_AT = new THREE.Vector3(D0 - 0.23, 0, 0.19);
+const SIL_H = 0.15;
+/** the first factory stands on the globe's top, toward the camera (world direction from its centre) */
+const SEED_DIR = new THREE.Vector3(0, 1, 0.14);
+/** the letters lying about (pos x, z, yaw) */
+/** the letters lying about (x offset from the globe, z, yaw) */
+const SHEETS: [number, number, number][] = [
+  [-0.18, 0.2, 0.35],
+  [0.13, 0.24, -0.25],
+  [-0.04, 0.27, 0.12],
+  [-0.34, 0.06, -0.5],
+  [-0.22, -0.13, 0.6],
+  [0.3, -0.08, 0.2],
+];
+/** the globe's turn (rad/s), and where it starts (rad; keeps the maker's cartouche turned away in the close-ups) */
+const SPIN_RATE = 0.22;
+const SPIN_PHASE = Math.PI;
+/** the light: lamp level and warmth across A (it dims), and the heat across C–E */
+const LAMP_A: [number, number] = [1.0, 0.55];
+const LAMP_END = 0.5;
+/** C: chimney generations: generation g (2^g chimneys) sprouts at "factories" + g × GEN_DT */
+const GEN_DT = 0.19;
+const GENS = 9;
+/** C: the camera's view of the globe (offset from its centre) */
+const C_CAM = { l: new THREE.Vector3(-0.06, 0.2, 0.36), p: new THREE.Vector3(-0.05, 0.22, 0.5) };
+const C_PUSH = 0.86;
+/** C: where it looks (offset from the globe's centre, in globe radii): the crown, the door's glass behind it */
+const C_AIM = new THREE.Vector3(0, 0.82, 0.1);
+/** D: the thermometer: temperature at the cut, at "boil" (it passes 100 here), and at the end of E (°C) */
+const TEMP_START = 30;
+const TEMP_BOIL = 104;
+const TEMP_END = 330;
+/** D: the camera's view of the thermometer (offset from its scale, in its local frame) */
+const D_CAM = { l: new THREE.Vector3(0.16, 0.03, 0.3), p: new THREE.Vector3(0.12, 0.03, 0.4) };
+/** D: the camera aims this far left of the scale (m, along the desk set's face) so the globe shares the frame */
+const D_SHIFT = { l: -0.045, p: -0.01 };
+/** E: the pull-back (offsets from the globe's centre): from → to */
+const E_FROM = { l: new THREE.Vector3(-0.1, 0.02, 0.55), p: new THREE.Vector3(-0.08, 0.04, 0.8) };
+const E_TO = { l: new THREE.Vector3(-0.38, 0.34, 1.55), p: new THREE.Vector3(-0.3, 0.42, 2.1) };
+/** B: the atoms: how many, when they let go (from "atoms" over B_RELEASE s), how long they drift */
+const N_ATOMS = 110;
+const B_RELEASE = 1.25;
+const B_DRIFT: [number, number] = [2.0, 3.0];
+/** B: the camera (pos, aim) at the start and end of the shot; focus pulls from her to the door */
+/** B: the camera at desk level, so she stands black against the door's blue glass (offsets from her feet) */
+const B_CAM = {
+  l: { from: new THREE.Vector3(-0.1, 0.03, 0.43), to: new THREE.Vector3(-0.08, 0.05, 0.35), aimFrom: new THREE.Vector3(0.1, 0.12, -0.69), aimTo: new THREE.Vector3(0.13, 0.2, -1.39) },
+  p: { from: new THREE.Vector3(-0.06, 0.035, 0.59), to: new THREE.Vector3(-0.05, 0.06, 0.51), aimFrom: new THREE.Vector3(0.05, 0.17, -0.69), aimTo: new THREE.Vector3(0.09, 0.26, -1.39) },
+};
+/** B: where the atoms go: into the lower glass of the door (x range about the door's centre, y range), fading out by FADE_Z */
+const B_GOAL = { x: [-0.26, 0.02] as [number, number], y: [0.26, 0.55] as [number, number], fadeZ: -1.55 };
+/** E: how far the letters brown (0..1, 1 = scorched through) and curl at the end */
+const SHEET_BROWN = 0.62;
+const SHEET_CURL = 0.55;
+/** the hot globe's own light on the desk round it (candela at full heat) */
+const HEAT_LIGHT = 0.45;
+/** grade: the warm room cooling to heat-orange */
+const GRADE_A = { bloom: 0.34, vignette: 0.5, saturation: 0.96, contrast: 1.08 };
+const GRADE_HOT = { bloom: 0.42, halation: 0.42, vignette: 0.55, saturation: 1.08, contrast: 1.1 };
+
+// ---------------------------------------------------------------- state
+type Shot = 'K' | 'A' | 'B' | 'C' | 'D' | 'E';
+const ORDER: Shot[] = ['K', 'A', 'B', 'C', 'D', 'E'];
+interface World {
+  office: HcOffice;
+  globe: HeatGlobe;
+  thermo: DeskThermometer;
+  sil: Silhouette;
+  whole: Silhouette;
+  atoms: AtomDrift;
+  sheets: HotSheets;
+}
+let W: World;
+let T: InterludeTimes;
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+function starts(): Record<Shot, number> {
+  return { K: T.t0, A: T.it - 0.12, B: T.youre - CUT_LEAD, C: T.and - CUT_LEAD, D: T.till - CUT_LEAD, E: T.not1 - CUT_LEAD };
+}
+function shotAt(t: number): Shot {
+  const s = starts();
+  let r: Shot = 'K';
+  for (const k of ORDER) if (t >= s[k]) r = k;
+  return r;
+}
+const shotStart = (s: Shot) => starts()[s];
+const shotEnd = (s: Shot) => {
+  const i = ORDER.indexOf(s);
+  return i < ORDER.length - 1 ? starts()[ORDER[i + 1]] : T.t1;
+};
+
+/** the globe's turn at time t */
+const spinAt = (t: number) => SPIN_PHASE + SPIN_RATE * (t - T.t0);
+/** generation g's sprouting time */
+const genT = (g: number) => T.factories + g * GEN_DT;
+/** chimney i's generation (0 → 1 chimney, 1 → 2, 2 → 4 …) */
+const genOf = (i: number) => (i === 0 ? 0 : Math.floor(Math.log2(i)) + 1);
+const bornAt = (i: number) => (genOf(i) > GENS ? Infinity : genT(genOf(i)) + hash(i * 3.1) * 0.06);
+/** how many chimneys stand at t */
+function chimneysAt(t: number) {
+  let n = 0;
+  for (let g = 0; g <= GENS; g++) if (t >= genT(g)) n = 2 ** g;
+  return n;
+}
+/** the heat (0..1): it begins with the factories and is full by the end */
+const heatAt = (t: number) => 0.55 * smooth(seg(t, T.hotter - 0.4, T.boil)) + 0.45 * smooth(seg(t, T.boil, T.heat + 1.0));
+/** the thermometer's reading (°C) */
+function tempAt(t: number) {
+  if (t < T.boil) return lerp(TEMP_START, TEMP_BOIL, smooth(seg(t, T.till - 0.1, T.boil)) ** 1.15);
+  return lerp(TEMP_BOIL, TEMP_END, smooth(seg(t, T.boil, T.toil)));
+}
+/** the lamp: dims through A; warmth follows the heat */
+function lampAt(t: number) {
+  const a = lerp(LAMP_A[0], LAMP_A[1], smooth(seg(t, T.it, T.ill + 0.4)));
+  return lerp(a, LAMP_END, smooth(seg(t, T.hotter, T.heat)));
+}
+
+// ---------------------------------------------------------------- the atoms' journey
+let SIL_PIECES = 1;
+/** where atom i is at time t (null = still paper) */
+function atomPose(t: number, i: number, sil: Silhouette): AtomPose | null {
+  const order = hash(i * 7.77 + 1.3);
+  const birth = T.atoms + order * B_RELEASE;
+  if (t < birth) return null;
+  const dur = lerp(B_DRIFT[0], B_DRIFT[1], hash(i * 2.9));
+  const u = clamp01((t - birth) / dur);
+  const e = easeInOutCubic(u);
+  const start = sil.pieceWorld(i % SIL_PIECES);
+  const sx = hash(i * 5.3);
+  const sy = hash(i * 8.1);
+  // up off the paper, a slow arc back past the globe, into the door's glass
+  const goal = V3(D0 + lerp(B_GOAL.x[0], B_GOAL.x[1], sx), lerp(B_GOAL.y[0], B_GOAL.y[1], sy), OFFICE.wallZ + 0.05);
+  const p1 = start.clone().add(V3(0.015 * (sx - 0.5), 0.035 + 0.03 * hash(i), -0.04));
+  const p2 = start.clone().lerp(goal, 0.3).add(V3(-0.04 * (1 - sx), 0.08 + 0.06 * sy, 0));
+  const p3 = start.clone().lerp(goal, 0.7).add(V3(0, 0.05 * sy, 0));
+  const pos = bez4(start, p1, p2, p3, goal, e);
+  const show = smooth(seg(t, birth, birth + 0.35)) * (1 - smooth(seg(pos.z, B_GOAL.fadeZ + 0.5, B_GOAL.fadeZ)));
+  const blue = smooth(seg(pos.z, -0.2, B_GOAL.fadeZ + 0.3));
+  return { pos, show, blue, spin: (t - birth) * (0.6 + hash(i * 4.4)) * (hash(i) > 0.5 ? 1 : -1) };
+}
+function bez4(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, e: THREE.Vector3, u: number) {
+  // a smooth Catmull-Rom through five points
+  const pts = [a, b, c, d, e];
+  const seg4 = Math.min(3, Math.floor(u * 4));
+  const f = u * 4 - seg4;
+  const p0 = pts[Math.max(0, seg4 - 1)];
+  const p1 = pts[seg4];
+  const p2 = pts[seg4 + 1];
+  const p3 = pts[Math.min(4, seg4 + 2)];
+  const f2 = f * f;
+  const f3 = f2 * f;
+  return new THREE.Vector3(
+    0.5 * (2 * p1.x + (-p0.x + p2.x) * f + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * f2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * f3),
+    0.5 * (2 * p1.y + (-p0.y + p2.y) * f + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * f2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * f3),
+    0.5 * (2 * p1.z + (-p0.z + p2.z) * f + (2 * p0.z - 5 * p1.z + 4 * p2.z - p3.z) * f2 + (-p0.z + 3 * p1.z - 3 * p2.z + p3.z) * f3),
+  );
+}
+
+// ---------------------------------------------------------------- cameras
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  focus?: number;
+  ap: number;
+}
+function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const u = seg(t, shotStart(s), shotEnd(s));
+  const gc = W.globe.centre();
+  switch (s) {
+    case 'K':
+    case 'A': {
+      // a slow low arc round the turning globe, the door's glow beyond it
+      const k = easeInOutCubic(seg(t, shotStart('A') - 0.6, shotEnd('A')));
+      const az = lerp(-0.6, -0.4, k);
+      const r = P ? lerp(1.3, 1.18, k) : lerp(0.98, 0.86, k);
+      const pos = gc.clone().add(V3(Math.sin(az) * r, lerp(-0.1, -0.05, k), Math.cos(az) * r));
+      const tgt = gc.clone().add(V3(0.0, P ? -0.02 : -0.05, 0));
+      return { pos, tgt, fov: P ? 44 : 30, focus: pos.distanceTo(gc) - W.globe.radius * 0.6, ap: 0.006 };
+    }
+    case 'B': {
+      const C = P ? B_CAM.p : B_CAM.l;
+      const k = easeInOutCubic(seg(t, T.atoms - 0.2, T.will + 0.2));
+      const pos = C.from.clone().lerp(C.to, k).add(SIL_AT);
+      const tgt = C.aimFrom.clone().lerp(C.aimTo, smooth(k)).add(SIL_AT);
+      const fNear = pos.distanceTo(SIL_AT.clone().add(V3(0, SIL_H * 0.6, 0)));
+      const fFar = pos.distanceTo(V3(OFFICE.door.x, 0.4, OFFICE.wallZ)) * 0.55;
+      const fk = smooth(seg(t, T.use - 0.3, T.will + 0.2));
+      return { pos, tgt, fov: P ? 44 : 30, focus: lerp(fNear, fFar, fk), ap: 0.0035 };
+    }
+    case 'C': {
+      // close on the globe's face where the first factory stands; a slow push
+      const k = easeInOutCubic(u);
+      const off = (P ? C_CAM.p : C_CAM.l).clone().multiplyScalar(lerp(1, C_PUSH, k));
+      const pos = gc.clone().add(off);
+      const tgt = gc.clone().addScaledVector(C_AIM, W.globe.radius);
+      return { pos, tgt, fov: P ? 40 : 28, focus: pos.distanceTo(tgt), ap: 0.003 };
+    }
+    case 'D': {
+      // the thermometer in macro, the steaming globe soft behind it; a slow tilt up with the column
+      const k = easeInOutCubic(u);
+      const m100 = W.thermo.markWorld(100);
+      const m0 = W.thermo.markWorld(30);
+      const yaw = THERMO_YAW;
+      const off = (P ? D_CAM.p : D_CAM.l).clone().applyAxisAngle(V3(0, 1, 0), yaw);
+      const aim = m0.clone().lerp(m100, lerp(0.35, 0.85, k)).add(V3(P ? D_SHIFT.p : D_SHIFT.l, 0, 0).applyAxisAngle(V3(0, 1, 0), yaw));
+      const pos = aim.clone().add(off).add(V3(0, lerp(-0.012, 0.012, k), 0));
+      return { pos, tgt: aim, fov: P ? 40 : 26, focus: pos.distanceTo(m100), ap: 0.003 };
+    }
+    default: {
+      // E: the slow pull-back
+      const k = easeInOutCubic(seg(t, shotStart('E'), T.t1));
+      const from = (P ? E_FROM.p : E_FROM.l).clone();
+      const to = (P ? E_TO.p : E_TO.l).clone();
+      const pos = gc.clone().add(from.lerp(to, k));
+      const tgt = gc.clone().add(V3(lerp(0.0, 0.05, k), lerp(0.02, P ? 0.12 : 0.08, k), lerp(0, -0.25, k)));
+      return { pos, tgt, fov: P ? lerp(42, 46, k) : lerp(30, 34, k), focus: pos.distanceTo(gc), ap: lerp(0.005, 0.009, k) };
+    }
+  }
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#EFE6D2';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    T = interludeTimes(ctx);
+    const cin = ctx.cin;
+    const office = await HcOffice.create(cin);
+    ctx.group.add(office.group);
+    const globe = await HeatGlobe.create(cin, { height: GLOBE_H });
+    globe.group.position.copy(GLOBE_AT);
+    ctx.group.add(globe.group);
+    // the first factory stands where the close-up looks (the globe's face toward camera C at "factories")
+    globe.update(T.factories, { spin: spinAt(T.factories) });
+    globe.plantFacing(SEED_DIR);
+    const thermo = await DeskThermometer.create(cin, { height: THERMO_H });
+    thermo.group.position.copy(THERMO_AT);
+    thermo.group.rotation.y = THERMO_YAW;
+    ctx.group.add(thermo.group);
+    // two of her: whole (no tile seams) until she lets go, then the one that comes apart
+    const silOpts = { kind: 'woman' as const, figure: 'full' as const, mode: 'standee' as const, height: SIL_H, env: cin.envMap, seed: 7 };
+    const whole = new Silhouette({ ...silOpts, pieces: 0 });
+    const sil = new Silhouette({ ...silOpts, pieces: 120 });
+    for (const x of [whole, sil]) {
+      x.root.position.copy(SIL_AT);
+      x.root.rotation.y = 0.15;
+      ctx.group.add(x.root);
+    }
+    sil.update({ t: 0 });
+    SIL_PIECES = Math.max(1, sil.pieceCount);
+    const atoms = new AtomDrift(cin, N_ATOMS);
+    ctx.group.add(atoms.mesh);
+    const hopes = PATTER.flood.slice(0, SHEETS.length);
+    const sheets = new HotSheets(cin, hopes, (i) => `PROPOSITION No. ${PATTER.tally.from + 4 + i * 9}`);
+    SHEETS.forEach(([x, z, yaw], i) => sheets.place(i, { pos: V3(GLOBE_AT.x + x, 0.0045, z), yaw }));
+    ctx.group.add(sheets.group);
+    W = { office, globe, thermo, sil, whole, atoms, sheets };
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx, sub: SubFrame) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const s = shotAt(sub.frameT);
+    cin.scene.background = new THREE.Color(0x000000);
+    const heat = heatAt(t);
+    // the office: the lamp dims and warms, the door glows steady and calm
+    W.office.set({ t, lamp: lampAt(t), lampWarm: lerp(0.15, 1, smooth(seg(t, T.it, T.heat))), heat, door: 1.0, doorBreath: 0, show: { tray: false } }, sub);
+    // the globe turns; chimneys double from "factories"; smoke follows them; the oceans steam from "oceans"
+    W.globe.update(t, {
+      spin: spinAt(t),
+      born: bornAt,
+      heat,
+      smoke: smooth(seg(t, T.factories + 0.3, T.hotter + 0.4)),
+      steam: smooth(seg(t, T.oceans - 0.2, T.boil + 0.3)),
+      column: smooth(seg(t, T.hotter, T.not1 + 0.5)),
+      heatLight: HEAT_LIGHT,
+    });
+    W.thermo.update({ temp: tempAt(t) });
+    // the paper person: whole until "atoms", then she comes apart and fades as the atoms leave her
+    const apart = smooth(seg(t, T.atoms - 0.05, T.atoms + B_RELEASE + 0.4));
+    const herOn = s === 'A' || s === 'B' || s === 'K';
+    const split = t >= T.atoms - 0.04;
+    W.whole.update({ t });
+    W.whole.root.visible = herOn && !split;
+    W.sil.update({ t, apart, drift: V3(0.03, 0.03, -0.04), spread: 0.25, fade: smooth(seg(t, T.atoms + 0.15, T.atoms + B_RELEASE * 0.75)) });
+    W.sil.root.visible = herOn && split;
+    W.atoms.mesh.visible = s === 'B' || s === 'C';
+    if (s === 'B' || s === 'C') W.atoms.update(t, cin.camera, (i) => atomPose(t, i, W.sil));
+    // the letters brown and curl in the heat
+    W.sheets.update(t, { brown: SHEET_BROWN * smooth(seg(t, T.boil - 0.5, T.toil)), curl: SHEET_CURL * smooth(seg(t, T.malice, T.toilEnd + 0.5)) });
+    // ---- camera
+    const cam = camFor(ctx, s, t);
+    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('dcam') : null;
+    if (dbg) {
+      const v = dbg.split(',').map(Number);
+      cin.shot(V3(v[0], v[1], v[2]), V3(v[3], v[4], v[5]), { fov: v[6] ?? 30, aperture: v[7] ?? 0 });
+    } else cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus ?? cam.pos.distanceTo(cam.tgt), aperture: cam.ap });
+    // ---- grade: the warm room cooling into heat
+    gradeOffice(cin, GRADE_A);
+    const G = cin.grade;
+    G.bloom = lerp(GRADE_A.bloom, GRADE_HOT.bloom, heat);
+    G.halation = lerp(0.3, GRADE_HOT.halation, heat);
+    G.vignette = lerp(GRADE_A.vignette, GRADE_HOT.vignette, heat);
+    G.saturation = lerp(GRADE_A.saturation, GRADE_HOT.saturation, heat);
+    G.contrast = lerp(GRADE_A.contrast, GRADE_HOT.contrast, heat);
+    G.gain = [lerp(1, 1.1, heat), lerp(1, 0.94, heat), lerp(1, 0.8, heat)];
+    const fadeIn = smooth(seg(t, T.it + FADE_IN[0], T.it + FADE_IN[0] + FADE_IN[1]));
+    G.exposure = s === 'K' ? 0 : lerp(0.0, 1.0, fadeIn);
+    if (s === 'K') G.fade = 1;
+  },
+
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const s = shotAt(t);
+    if (s === 'K') return;
+    drawSlate(cin, smooth(seg(t, T.it + 0.5, T.it + 1.5)));
+    const k = P ? 1.3 : 1.05;
+    if (s === 'B') {
+      // the note on the drift: what you're made of
+      const a = smooth(seg(t, T.atoms + 0.3, T.atoms + 0.8)) * (1 - smooth(seg(t, T.will - 0.2, T.will + 0.1)));
+      const at = cin.project(SIL_AT.clone().add(V3(0, SIL_H * 0.8, 0)));
+      paperTag(c, P ? cin.W * 0.5 : at.x - 260, P ? 300 : at.y - 120, INTERLUDE.atomsNote.label, INTERLUDE.atomsNote.value, { a, k, W: cin.W, H: cin.H, anchor: { x: at.x, y: at.y } });
+    }
+    if (s === 'C' || s === 'D') {
+      // the doubling count
+      const n = chimneysAt(t);
+      if (n > 0) {
+        const last = genT(Math.round(Math.log2(n)));
+        const pop = hit(t, last, 0.12);
+        const a = smooth(seg(t, T.factories - 0.05, T.factories + 0.2)) * (1 - smooth(seg(t, genT(GENS) + 0.7, genT(GENS) + 1.1)));
+        const x = P ? EDGE + 20 : EDGE + 40;
+        const y = P ? 230 : 190;
+        counter(c, x, y, INTERLUDE.factories.label, INTERLUDE.factories.count(n), INTERLUDE.factories.sub, { a, k: P ? 1.15 : 1, pop });
+      }
+    }
+    if (s === 'D' || s === 'E') {
+      // the thermometer's two marks
+      const m100 = cin.project(W.thermo.markWorld(100));
+      const m300 = cin.project(W.thermo.markWorld(300));
+      const ab = smooth(seg(t, T.start - 0.1, T.boil));
+      const af = smooth(seg(t, T.boil + 0.25, T.boil + 0.6));
+      if (s === 'D') {
+        paperTag(c, m100.x + (P ? 0 : 300), m100.y + 80, INTERLUDE.thermo.boils, undefined, { a: ab, k, W: cin.W, H: cin.H, anchor: { x: m100.x, y: m100.y } });
+        paperTag(c, m300.x + (P ? 0 : 320), m300.y - 60, INTERLUDE.thermo.factories, undefined, { a: af, k, W: cin.W, H: cin.H, anchor: { x: m300.x, y: m300.y }, ink: HC.stampDeep });
+      }
+    }
+    if (s === 'E') {
+      // the one caption
+      const a1 = smooth(seg(t, T.malice, T.malice + 0.4));
+      const a2 = smooth(seg(t, T.heat, T.heat + 0.4));
+      captionSlip(c, cin.W / 2, P ? 300 : 170, INTERLUDE.caption, [a1, a2], { k: P ? 1.05 : 1, W: cin.W });
+    }
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const P = ctx.cin.portrait;
+    const s = shotAt(t);
+    if (s === 'D') return { ...VOICES, place: P ? 0.86 : 'low', x: P ? 0.5 : 0.36, width: P ? 0.88 : 0.6 };
+    return { ...VOICES, place: P ? 0.84 : 'low' };
+  },
 };
 export default section;
