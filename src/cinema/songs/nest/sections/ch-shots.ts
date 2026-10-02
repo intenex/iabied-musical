@@ -156,6 +156,10 @@ const HERE_BIRDS = { him: new THREE.Vector3(-0.3, 0, 0.05), her: new THREE.Vecto
 const HERE_SKY = { az: 0.42, elMin: 0.16, elMax: 0.42, elMaxP: 0.78, len: 220, speed: 0.06, start: 0.3, tail: 0.32 };
 /** HERE: other minds' trails in the sky (ch1, ch2, ch3) */
 const HERE_TRAILS = [6, 11, 0];
+/** HERE: the nest's glow (the warmest point in frame): core and halo size (px at 1080) and strength [close, far], and its warm light on the birds */
+const HERE_GLOW = { core: [16, 26], coreK: [0.9, 2.2], halo: [90, 70], haloK: [0.25, 0.45], light: 0.35 };
+/** the GlowPoints slot used for the nest's halo (slots 1.. are the comets) */
+const HALO_SLOT = 40;
 /** ch3 HERE: the birds' instrument on a stone by their nest (world offset from the nest, its size) and the macro start */
 const BIRDS_INST = { at: new THREE.Vector3(-0.42, 0.0, 0.32), size: 0.3 };
 /** ch3 HERE: the crane's height above the grass [start, end] (m) and the extra tilt up to the sky (m at the target) */
@@ -166,7 +170,7 @@ const HERE3_CAM = {
   port: [new THREE.Vector3(-0.15, 0.52, 1.15), new THREE.Vector3(-0.36, 0.2, 0.32)],
 };
 /** ch3 HERE: the grown trail across the whole sky over the hill: azimuth half-span (rad), distance (m), elevation [ends, peak] (rad) per aspect */
-const SKY_SWEEP = { az: 1.25, d: 260, land: [0.12, 0.27], port: [0.42, 0.62] };
+const SKY_SWEEP = { az: 1.25, d: 260, land: [0.12, 0.27], port: [0.2, 0.38] };
 
 // ---------------------------------------------------------------- the levers over time
 /** the hero's SMART level at t (STEER pushes it up; NEEDLE clicks it up in notches; ch3 goes straight to max) */
@@ -281,6 +285,7 @@ function rig(W: World, centre: THREE.Vector3, s = 1) {
   W.rim.intensity = 4.5;
   W.warm.position.copy(centre).add(V3(1.4 * s, 0.1 * s, 1.0 * s));
   W.warm.intensity = 1.1 * s * s;
+  W.warm.distance = 0;
   W.fill.intensity = 0.22;
 }
 function place(m: MindInstrument, pos: THREE.Vector3, yaw = 0, s = 1) {
@@ -640,6 +645,7 @@ function poseHere(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number
   const v = T.v;
   W.sky.mesh.visible = false;
   W.key.intensity = W.rim.intensity = W.warm.intensity = W.fill.intensity = 0;
+  W.warm.distance = 0;
   W.hill.group.visible = true;
   const home = V3(HOME.x, groundY(HOME.x, HOME.z), HOME.z);
   const k = easeInOutCubic(seg(t, sp.t0 + (v === 2 ? 0.9 : 0), sp.t0 + HERE_PULL + (v === 2 ? 0.9 : 0)));
@@ -652,7 +658,14 @@ function poseHere(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number
   // the nest's warmth carries: a soft warm point on the crest as the camera pulls away
   W.heads.mesh.visible = true;
   for (let i = 1; i < W.heads.n; i++) W.heads.hide(i);
-  W.heads.set(0, home.clone().add(V3(0, 0.08, 0)), { size: lerp(6, 22, k) * (1 + 0.5 * hit(t, T.never8, 0.5)), color: new THREE.Color(CN.ember).multiplyScalar(lerp(0.15, 0.9, k)), spikes: 0.2 * k });
+  // the warmest point in the frame (it must read on a phone): a hot core and a wide soft halo, brighter as we pull away
+  const pulse = 1 + 0.5 * hit(t, T.never8, 0.5);
+  W.heads.set(0, home.clone().add(V3(0, 0.08, 0)), { size: lerp(HERE_GLOW.core[0], HERE_GLOW.core[1], k) * pulse, color: new THREE.Color(CN.emberHot).multiplyScalar(lerp(HERE_GLOW.coreK[0], HERE_GLOW.coreK[1], k) * pulse), spikes: 0.35 * k });
+  W.heads.set(HALO_SLOT, home.clone().add(V3(0, 0.12, 0)), { size: lerp(HERE_GLOW.halo[0], HERE_GLOW.halo[1], k) * pulse, color: new THREE.Color(CN.ember).multiplyScalar(lerp(HERE_GLOW.haloK[0], HERE_GLOW.haloK[1], k) * pulse), spikes: 0 });
+  // and its warm light on the two birds and the grass round it
+  W.warm.position.copy(home).add(V3(0, 0.12, 0.05));
+  W.warm.intensity = HERE_GLOW.light * pulse;
+  W.warm.distance = 2.5;
   // other minds' trails: slow comets high in the sky, each on its own heading, none near the hill
   const n = v === 1 ? HERE_TRAILS[1] : v === 2 ? HERE_TRAILS[2] : HERE_TRAILS[0];
   const camEnd = H0[1].clone();
