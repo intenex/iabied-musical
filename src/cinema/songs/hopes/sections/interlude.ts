@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, clamp01, hash, hit } from '../../../kit/anim.ts';
 import { HcOffice, gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
 import { OFFICE } from '../../../heroes/hc-office.ts';
-import { Silhouette } from '../../../heroes/hc-silhouette.ts';
+import { PaperPerson, type PersonSample } from './interlude-person.ts';
 import { VOICES } from '../look.ts';
 import { INTERLUDE, PATTER } from '../copy.ts';
 import { HC } from '../palette.ts';
@@ -65,6 +65,7 @@ const THERMO_YAW = 0.45;
 const THERMO_H = 0.25;
 const SIL_AT = new THREE.Vector3(D0 - 0.23, 0, 0.19);
 const SIL_H = 0.15;
+const SIL_YAW = 0.15;
 /** the first factory stands on the globe's top, toward the camera (world direction from its centre) */
 const SEED_DIR = new THREE.Vector3(0, 1, 0.14);
 /** the letters lying about (pos x, z, yaw) */
@@ -102,19 +103,23 @@ const D_SHIFT = { l: -0.045, p: -0.01 };
 /** E: the pull-back (offsets from the globe's centre): from → to */
 const E_FROM = { l: new THREE.Vector3(-0.1, 0.02, 0.55), p: new THREE.Vector3(-0.08, 0.04, 0.8) };
 const E_TO = { l: new THREE.Vector3(-0.38, 0.34, 1.55), p: new THREE.Vector3(-0.3, 0.42, 2.1) };
-/** B: the atoms: how many, when they let go (from "atoms" over B_RELEASE s), how long they drift */
-const N_ATOMS = 80;
-const B_RELEASE = 1.8;
-const B_DRIFT: [number, number] = [2.0, 3.0];
-/** B: she has dissolved by this fraction of B_RELEASE after "atoms" */
-const B_DISSOLVE = 1.0;
+/** B: the atoms: how many; she comes apart from the edges in from "atoms" + B_START over B_RELEASE s
+ *  (each atom lifts off where the front reaches it); how long each drifts */
+const N_ATOMS = 22;
+const B_START = 0.05;
+const B_RELEASE = 1.9;
+const B_DRIFT: [number, number] = [2.6, 3.4];
+/** B: the atoms fade once they're this far along their path (they've receded into the door's light) */
+const B_FADE = [0.62, 0.86] as [number, number];
 /** B: the camera (pos, aim) at the start and end of the shot; focus pulls from her to the door */
 /** B: the camera at desk level, so she stands black against the door's blue glass (offsets from her feet) */
 const B_CAM = {
-  l: { from: new THREE.Vector3(-0.1, 0.03, 0.43), to: new THREE.Vector3(-0.08, 0.05, 0.35), aimFrom: new THREE.Vector3(0.1, 0.12, -0.69), aimTo: new THREE.Vector3(0.13, 0.2, -1.39) },
-  p: { from: new THREE.Vector3(-0.06, 0.035, 0.59), to: new THREE.Vector3(-0.05, 0.06, 0.51), aimFrom: new THREE.Vector3(0.05, 0.17, -0.69), aimTo: new THREE.Vector3(0.09, 0.26, -1.39) },
+  l: { from: new THREE.Vector3(-0.1, 0.03, 0.43), to: new THREE.Vector3(-0.08, 0.05, 0.35), aimFrom: new THREE.Vector3(0.1, 0.07, -0.69), aimTo: new THREE.Vector3(0.13, 0.14, -1.39) },
+  p: { from: new THREE.Vector3(-0.06, 0.035, 0.59), to: new THREE.Vector3(-0.05, 0.06, 0.51), aimFrom: new THREE.Vector3(0.05, 0.12, -0.69), aimTo: new THREE.Vector3(0.09, 0.2, -1.39) },
 };
 /** B: where the atoms go: into the lower glass of the door (x range about the door's centre, y range), fading out by FADE_Z */
+/** B: a small aperture so the atoms stay crisp as they drift */
+const B_APERTURE = 0.0018;
 const B_GOAL = { x: [-0.26, 0.02] as [number, number], y: [0.26, 0.55] as [number, number], fadeZ: -1.55 };
 /** E: how far the letters brown (0..1, 1 = scorched through) and curl at the end */
 const SHEET_BROWN = 0.62;
@@ -136,8 +141,7 @@ interface World {
   office: HcOffice;
   globe: HeatGlobe;
   thermo: DeskThermometer;
-  sil: Silhouette;
-  whole: Silhouette;
+  person: PaperPerson;
   atoms: AtomDrift;
   sheets: HotSheets;
   haze: HeatHaze;
@@ -188,37 +192,40 @@ function lampAt(t: number) {
 }
 
 // ---------------------------------------------------------------- the atoms' journey
-let SIL_PIECES = 1;
+let SAMPLES: PersonSample[] = [];
+/** her erosion (0 whole .. 1 gone) at t */
+const erodeAt = (t: number) => seg(t, T.atoms + B_START, T.atoms + B_START + B_RELEASE);
 /** where atom i is at time t (null = still paper) */
-function atomPose(t: number, i: number, sil: Silhouette): AtomPose | null {
-  // spread the atoms over all of her (pieces run in rows)
-  const start0 = sil.pieceWorld(Math.floor((i * SIL_PIECES) / N_ATOMS) % SIL_PIECES);
-  // top first, like her dissolve (her height runs SIL_AT.y .. SIL_AT.y + SIL_H)
-  const order = 0.75 * (1 - clamp01((start0.y - SIL_AT.y) / SIL_H)) + 0.25 * hash(i * 7.77 + 1.3);
-  const birth = T.atoms + order * B_RELEASE;
+function atomPose(t: number, i: number, person: PaperPerson): AtomPose | null {
+  const smp = SAMPLES[i];
+  if (!smp) return null;
+  // it lets go when the eroding front reaches its spot on her
+  const birth = T.atoms + B_START + person.erodeOf(smp.f) * B_RELEASE;
   if (t < birth) return null;
   const dur = lerp(B_DRIFT[0], B_DRIFT[1], hash(i * 2.9));
   const u = clamp01((t - birth) / dur);
-  const e = easeInOutCubic(u);
-  const start = start0;
+  const e = easeInOutCubic(u) * 0.55 + u * 0.45;
+  const start = person.world(smp.local);
   const sx = hash(i * 5.3);
   const sy = hash(i * 8.1);
-  // up off the paper, a slow arc back past the globe, into the door's glass
+  const side = start.x < SIL_AT.x ? -1 : 1;
+  // a gentle lift off the paper, then an arc up and away into the door's glass
   const goal = V3(D0 + lerp(B_GOAL.x[0], B_GOAL.x[1], sx), lerp(B_GOAL.y[0], B_GOAL.y[1], sy), OFFICE.wallZ + 0.05);
-  const p1 = start.clone().add(V3(0.015 * (sx - 0.5), 0.035 + 0.03 * hash(i), -0.04));
-  const p2 = start.clone().lerp(goal, 0.3).add(V3(-0.04 * (1 - sx), 0.08 + 0.06 * sy, 0));
-  const p3 = start.clone().lerp(goal, 0.7).add(V3(0, 0.05 * sy, 0));
-  const pos = bez4(start, p1, p2, p3, goal, e);
-  const show = smooth(seg(t, birth, birth + 0.35)) * (1 - smooth(seg(pos.z, B_GOAL.fadeZ + 0.5, B_GOAL.fadeZ)));
-  const blue = smooth(seg(pos.z, -0.2, B_GOAL.fadeZ + 0.3));
-  return { pos, show, blue, spin: (t - birth) * (0.6 + hash(i * 4.4)) * (hash(i) > 0.5 ? 1 : -1) };
+  const p1 = start.clone().add(V3(0.03 * side + 0.02 * (sx - 0.5), 0.035 + 0.025 * sy, 0.01));
+  const p2 = start.clone().add(V3(0.07 * side + 0.06 * (sx - 0.5), 0.1 + 0.08 * sy, -0.08));
+  const p3 = start.clone().lerp(goal, 0.38).add(V3(0.05 * side, 0.08 * sy, 0));
+  const p4 = start.clone().lerp(goal, 0.75);
+  const pos = bez4(start, p1, p2, p3, p4, e);
+  const show = smooth(seg(t, birth, birth + 0.3)) * (1 - smooth(seg(u, B_FADE[0], B_FADE[1])));
+  const blue = smooth(seg(u, 0.2, 0.7));
+  return { pos, show, blue, spin: (t - birth) * (0.4 + 0.5 * hash(i * 4.4)) * (hash(i) > 0.5 ? 1 : -1) };
 }
 /** the middle of the atoms in the air at t (a sample of them), or null before they leave */
 function swarmCentre(t: number) {
   const c = new THREE.Vector3();
   let n = 0;
-  for (let i = 0; i < N_ATOMS; i += 4) {
-    const p = atomPose(t, i, W.sil);
+  for (let i = 0; i < N_ATOMS; i += 2) {
+    const p = atomPose(t, i, W.person);
     if (!p || p.show < 0.5) continue;
     c.add(p.pos);
     n++;
@@ -276,7 +283,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const swarm = swarmCentre(t);
       const fSwarm = swarm ? pos.distanceTo(swarm) : fNear;
       const fk = smooth(seg(t, T.atoms, T.atoms + 0.6));
-      return { pos, tgt, fov: P ? 44 : 30, focus: lerp(fNear, fSwarm, fk), ap: 0.0035 };
+      return { pos, tgt, fov: P ? 44 : 30, focus: lerp(fNear, fSwarm, fk), ap: B_APERTURE };
     }
     case 'C': {
       // close on the globe's face where the first factory stands; a slow push
@@ -326,17 +333,12 @@ const section: CinemaSection = {
     thermo.group.position.copy(THERMO_AT);
     thermo.group.rotation.y = THERMO_YAW;
     ctx.group.add(thermo.group);
-    // two of her: whole (no tile seams) until she lets go, then the one that comes apart
-    const silOpts = { kind: 'woman' as const, figure: 'full' as const, mode: 'standee' as const, height: SIL_H, env: cin.envMap, seed: 7 };
-    const whole = new Silhouette({ ...silOpts, pieces: 0 });
-    const sil = new Silhouette({ ...silOpts, pieces: 120 });
-    for (const x of [whole, sil]) {
-      x.root.position.copy(SIL_AT);
-      x.root.rotation.y = 0.15;
-      ctx.group.add(x.root);
-    }
-    sil.update({ t: 0 });
-    SIL_PIECES = Math.max(1, sil.pieceCount);
+    // a paper woman (builder B's profile) in a little wooden foot; she comes apart from the edges in
+    const person = new PaperPerson(cin, { kind: 'woman', height: SIL_H });
+    person.group.position.copy(SIL_AT);
+    person.group.rotation.y = SIL_YAW;
+    ctx.group.add(person.group);
+    SAMPLES = person.pick(N_ATOMS);
     const atoms = new AtomDrift(cin, N_ATOMS);
     ctx.group.add(atoms.mesh);
     const hopes = PATTER.flood.slice(0, SHEETS.length);
@@ -345,7 +347,7 @@ const section: CinemaSection = {
     ctx.group.add(sheets.group);
     const haze = new HeatHaze(2);
     ctx.group.add(haze.group);
-    W = { office, globe, thermo, sil, whole, atoms, sheets, haze };
+    W = { office, globe, thermo, person, atoms, sheets, haze };
   },
 
   update(ctx, sub: SubFrame) {
@@ -370,18 +372,11 @@ const section: CinemaSection = {
     // heat haze rising off the globe (C on: the air starts to shimmer as the factories run hotter)
     const gtop = W.globe.centre().add(V3(0, W.globe.radius * 0.6, 0));
     W.haze.update(t, cin.camera, { at: gtop, amount: (s === 'C' || s === 'D' || s === 'E' ? 1 : 0) * HAZE.amount * smooth(seg(heat, 0.15, 0.7)), width: HAZE.w, height: HAZE.h });
-    // the paper person: whole until "atoms", then she comes apart and fades as the atoms leave her
-    const apart = smooth(seg(t, T.atoms - 0.05, T.atoms + B_RELEASE + 0.4));
-    // she dissolves, top first, as her atoms lift away (the pieces copy is never drawn: it only tells
-    // each atom where on her it starts)
-    const herOn = s === 'A' || s === 'B' || s === 'K';
-    W.whole.update({ t, fade: smooth(seg(t, T.atoms - 0.05, T.atoms + B_RELEASE * B_DISSOLVE)), glow: 0.4 * smooth(seg(t, T.atoms - 0.3, T.atoms + 0.3)) });
-    W.whole.root.visible = herOn;
-    W.sil.update({ t, apart: 0, fade: 0 });
-    W.sil.root.visible = false;
-    void apart;
-    W.atoms.mesh.visible = s === 'B' || s === 'C';
-    if (s === 'B' || s === 'C') W.atoms.update(t, cin.camera, (i) => atomPose(t, i, W.sil));
+    // the paper person: whole until "atoms", then she comes apart from the edges in (the foot stays)
+    W.person.update({ erode: erodeAt(t) });
+    W.person.group.visible = s === 'A' || s === 'B' || s === 'K';
+    W.atoms.mesh.visible = s === 'B';
+    if (s === 'B') W.atoms.update(t, cin.camera, (i) => atomPose(t, i, W.person));
     // the letters brown and curl in the heat
     W.sheets.update(t, { brown: SHEET_BROWN * smooth(seg(t, T.boil - 0.5, T.toil)), curl: SHEET_CURL * smooth(seg(t, T.malice, T.toilEnd + 0.5)) });
     // ---- camera
@@ -415,8 +410,8 @@ const section: CinemaSection = {
     const k = P ? 1.3 : 1.05;
     if (s === 'B') {
       // the note on the drift: what you're made of
-      const a = smooth(seg(t, T.atoms + 0.3, T.atoms + 0.8)) * (1 - smooth(seg(t, T.will - 0.2, T.will + 0.1)));
-      const at = cin.project(SIL_AT.clone().add(V3(0, SIL_H * 0.8, 0)));
+      const a = smooth(seg(t, T.atoms + 0.3, T.atoms + 0.45)) * (1 - smooth(seg(t, T.will - 0.15, T.will)));
+      const at = cin.project(W.person.chest());
       paperTag(c, P ? cin.W * 0.5 : cin.W * 0.2, P ? 300 : cin.H * 0.32, INTERLUDE.atomsNote.label, INTERLUDE.atomsNote.value, { a, k, W: cin.W, H: cin.H, anchor: { x: at.x, y: at.y } });
     }
     if (s === 'C' || s === 'D') {

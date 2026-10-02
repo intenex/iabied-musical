@@ -33,7 +33,9 @@ export const MAX_CHIMNEYS = 512;
 const CH_H = 0.015;
 const CH_W = 0.0052;
 /** chimneys keep this far apart (in ball radii) */
-const CH_GAP = 0.06;
+const CH_GAP = 0.066;
+/** the furnace mouths' glow (emissive intensity: at no heat, added at full heat) */
+const MOUTH_GLOW: [number, number] = [0.7, 1.4];
 
 interface SurfPt {
   p: THREE.Vector3;
@@ -41,64 +43,116 @@ interface SurfPt {
   uv: THREE.Vector2;
 }
 
-function brickTexture() {
+/**
+ * The factories' texture atlas (256 px): left half brick courses (sooty, dark mortar) with a soot band at
+ * the bottom (v < 0.12); bottom-right slate roof; top-right the furnace mouth (dark in colour, white in
+ * the emissive atlas, so only the chimney's mouth glows).
+ */
+const AT = { brick: [0, 0.12, 0.5, 1] as const, soot: [0, 0, 0.5, 0.1] as const, roof: [0.52, 0.02, 0.98, 0.48] as const, mouth: [0.55, 0.55, 0.95, 0.95] as const };
+function factoryAtlas(emissive: boolean) {
+  const S = 256;
   const cv = document.createElement('canvas');
-  cv.width = 64;
-  cv.height = 256;
+  cv.width = cv.height = S;
   const c = cv.getContext('2d')!;
-  c.fillStyle = '#20100a';
-  c.fillRect(0, 0, 64, 256);
-  const rows = 22;
+  const R = (r: readonly [number, number, number, number]) => [r[0] * S, (1 - r[3]) * S, (r[2] - r[0]) * S, (r[3] - r[1]) * S] as const;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, S, S);
+  if (emissive) {
+    c.fillStyle = '#fff';
+    c.fillRect(...R(AT.mouth));
+    const t = new THREE.CanvasTexture(cv);
+    return t;
+  }
+  // brick courses with dark mortar
+  const [bx, by, bw, bh] = R(AT.brick);
+  c.fillStyle = '#17110d';
+  c.fillRect(bx, by, bw, bh);
+  const rows = 16;
   for (let r = 0; r < rows; r++) {
-    const y = (r / rows) * 256;
-    const off = r % 2 ? 0 : 16;
-    for (let x = -16; x < 64; x += 32) {
-      const v = hash(r * 13 + x);
-      c.fillStyle = `rgb(${92 + 46 * v},${36 + 16 * v},${24 + 10 * v})`;
-      c.fillRect(x + off + 1, y + 1, 30, 256 / rows - 2);
+    const y = by + (r / rows) * bh;
+    const off = r % 2 ? 0 : 10;
+    for (let x = -10; x < bw; x += 20) {
+      const v = hash(r * 13 + x * 0.7);
+      c.fillStyle = `rgb(${70 + 38 * v},${33 + 15 * v},${25 + 9 * v})`;
+      c.fillRect(bx + x + off + 1, y + 1, 18, bh / rows - 2);
     }
   }
-  // soot near the top
-  const g = c.createLinearGradient(0, 8, 0, 44);
-  g.addColorStop(0, 'rgba(14,8,5,0.9)');
-  g.addColorStop(1, 'rgba(14,8,5,0)');
-  c.fillStyle = g;
-  c.fillRect(0, 8, 64, 36);
-  // the very top row (the cap's mouth) is the furnace glow in the emissive map
-  c.fillStyle = '#120a06';
-  c.fillRect(0, 0, 64, 8);
+  // soot streaks down the brick
+  for (let i = 0; i < 14; i++) {
+    const x = bx + hash(i * 3.1) * bw;
+    const g = c.createLinearGradient(0, by, 0, by + bh * (0.3 + 0.5 * hash(i)));
+    g.addColorStop(0, 'rgba(8,6,5,0.75)');
+    g.addColorStop(1, 'rgba(8,6,5,0)');
+    c.fillStyle = g;
+    c.fillRect(x, by, 3 + 6 * hash(i * 7.7), bh);
+  }
+  c.fillStyle = '#0c0a09';
+  c.fillRect(...R(AT.soot));
+  // slate roof
+  const [rx, ry, rw, rh] = R(AT.roof);
+  c.fillStyle = '#2a2b2f';
+  c.fillRect(rx, ry, rw, rh);
+  c.fillStyle = '#1b1c20';
+  for (let y = 0; y < rh; y += 8) c.fillRect(rx, ry + y, rw, 2);
+  // the mouth: near black (it glows in the emissive atlas)
+  c.fillStyle = '#140804';
+  c.fillRect(...R(AT.mouth));
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-function furnaceTexture() {
-  const cv = document.createElement('canvas');
-  cv.width = 8;
-  cv.height = 256;
-  const c = cv.getContext('2d')!;
-  c.fillStyle = '#000';
-  c.fillRect(0, 0, 8, 256);
-  c.fillStyle = '#fff';
-  c.fillRect(0, 0, 8, 7);
-  const t = new THREE.CanvasTexture(cv);
-  return t;
-}
 
-/** a brick chimney stack, base at y = 0: the stack, a sooty capping band, and a glowing mouth inset on top */
-function chimneyGeometry() {
-  const stack = new THREE.BoxGeometry(CH_W, CH_H, CH_W);
-  stack.translate(0, CH_H / 2, 0);
-  const cap = new THREE.BoxGeometry(CH_W * 1.3, CH_H * 0.09, CH_W * 1.3);
-  cap.translate(0, CH_H * 0.955, 0);
-  // the cap is soot (the dark band of the texture), never the glow
-  const cuv = cap.getAttribute('uv') as THREE.BufferAttribute;
-  for (let i = 0; i < cuv.count; i++) cuv.setXY(i, cuv.getX(i), 0.9 + cuv.getY(i) * 0.04);
-  const mouth = new THREE.BoxGeometry(CH_W * 0.62, CH_H * 0.02, CH_W * 0.62);
-  mouth.translate(0, CH_H * 1.0, 0);
-  // the mouth samples the glow row at the very top
-  const muv = mouth.getAttribute('uv') as THREE.BufferAttribute;
-  for (let i = 0; i < muv.count; i++) muv.setXY(i, muv.getX(i), 0.99);
-  return mergeSimple([stack, cap, mouth]);
+/** remap a box face's UVs (face f of a BoxGeometry: +x, -x, +y, -y, +z, -z) into an atlas region */
+function mapFaces(g: THREE.BufferGeometry, faces: number[], r: readonly [number, number, number, number]) {
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+  for (const f of faces)
+    for (let k = 0; k < 4; k++) {
+      const i = f * 4 + k;
+      uv.setXY(i, r[0] + uv.getX(i) * (r[2] - r[0]), r[1] + uv.getY(i) * (r[3] - r[1]));
+    }
+}
+const ALL = [0, 1, 2, 3, 4, 5];
+
+/** where on a factory its chimney's mouth is (metres, factory-local: base at y = 0, +y up) */
+export const STACK_TOP = new THREE.Vector3(0, 0, 0);
+
+/**
+ * a factory, base at y = 0 (metres): a low brick works with a slate gable roof, and its tapering brick
+ * chimney with a soot ring, a dark cap and a furnace mouth that glows
+ */
+function factoryGeometry() {
+  const BW = 0.0085;
+  const BH = 0.0038;
+  const BD = 0.0058;
+  const works = new THREE.BoxGeometry(BW, BH, BD);
+  mapFaces(works, [0, 1, 3, 4, 5], [AT.brick[0], AT.brick[1], AT.brick[2], AT.brick[1] + 0.3]);
+  mapFaces(works, [2], AT.roof);
+  works.translate(-0.0012, BH / 2, 0);
+  const gable = new THREE.BoxGeometry(BW * 0.98, BD * 0.5, BD * 0.5);
+  mapFaces(gable, ALL, AT.roof);
+  gable.rotateX(Math.PI / 4);
+  gable.translate(-0.0012, BH, 0);
+  const CW = 0.0026;
+  const CH = 0.0135;
+  const cx = BW * 0.32;
+  const stack = new THREE.BoxGeometry(CW, CH, CW);
+  mapFaces(stack, ALL, AT.brick);
+  const sp = stack.getAttribute('position') as THREE.BufferAttribute;
+  for (let i = 0; i < sp.count; i++) if (sp.getY(i) > 0) sp.setXYZ(i, sp.getX(i) * 0.78, sp.getY(i), sp.getZ(i) * 0.78);
+  stack.translate(cx, CH / 2, 0);
+  const ring = new THREE.BoxGeometry(CW * 0.98, CH * 0.06, CW * 0.98);
+  mapFaces(ring, ALL, AT.soot);
+  ring.translate(cx, CH * 0.76, 0);
+  const cap = new THREE.BoxGeometry(CW * 1.0, CH * 0.07, CW * 1.0);
+  mapFaces(cap, ALL, AT.soot);
+  cap.translate(cx, CH * 0.965, 0);
+  const mouth = new THREE.BoxGeometry(CW * 0.5, CH * 0.012, CW * 0.5);
+  mapFaces(mouth, ALL, AT.mouth);
+  mouth.translate(cx, CH * 1.0, 0);
+  STACK_TOP.set(cx, CH * 1.02, 0);
+  // recompute normals for the tapered stack
+  stack.computeVertexNormals();
+  return mergeSimple([works, gable, stack, ring, cap, mouth]);
 }
 function mergeSimple(gs: THREE.BufferGeometry[]) {
   const pos: number[] = [];
@@ -252,6 +306,8 @@ export class HeatGlobe {
   private baseQuat = new THREE.Quaternion();
   private chim!: THREE.InstancedMesh;
   private chimMat!: THREE.MeshStandardMaterial;
+  private chimQ: THREE.Quaternion[] = [];
+  private stackTop: THREE.Vector3[] = [];
   private chimPts: SurfPt[] = [];
   private chimH = 1;
   private smoke!: Plumes;
@@ -457,16 +513,22 @@ export class HeatGlobe {
     }
     this.chimPts = picked;
     this.chimH = 1 / this.worldScale;
-    const cmat = new THREE.MeshStandardMaterial({ map: brickTexture(), roughness: 0.85, emissive: new THREE.Color(HC.heat), emissiveMap: furnaceTexture(), emissiveIntensity: 0 });
+    const cmat = new THREE.MeshStandardMaterial({ map: factoryAtlas(false), roughness: 0.85, emissive: new THREE.Color(HC.heat), emissiveMap: factoryAtlas(true), emissiveIntensity: 0 });
     cmat.envMap = cin.envMap;
     cmat.envMapIntensity = 0.06;
     this.chimMat = cmat;
-    this.chim = new THREE.InstancedMesh(chimneyGeometry(), cmat, Math.max(1, picked.length));
+    const geo = factoryGeometry();
+    this.chim = new THREE.InstancedMesh(geo, cmat, Math.max(1, picked.length));
+    // each factory turns its own way about the ground; its smoke rises from its chimney's mouth
+    const up = new THREE.Vector3(0, 1, 0);
+    this.chimQ = picked.map((P, i) => new THREE.Quaternion().setFromUnitVectors(up, P.n).multiply(new THREE.Quaternion().setFromAxisAngle(up, hash(i * 9.7) * Math.PI * 2)));
+    this.stackTop = picked.map((P, i) => P.p.clone().add(STACK_TOP.clone().applyQuaternion(this.chimQ[i]).multiplyScalar(this.chimH)));
+    console.warn(`HeatGlobe: ${picked.length} factories planted (ball radius ${this.radius.toFixed(3)} m)`);
     this.chim.castShadow = true;
     this.chim.receiveShadow = true;
     this.chim.frustumCulled = false;
     B.add(this.chim);
-    this.smoke = new Plumes(picked, { perSource: 1, color: new THREE.Color(0.2, 0.17, 0.15), size: 0.006, grow: 3.2, rise: 0.07, period: 2.6, lift: CH_H * 1.05, alpha: 0.55 });
+    this.smoke = new Plumes(picked.map((P, i) => ({ p: this.stackTop[i], n: P.n })), { perSource: 2, color: new THREE.Color(0.17, 0.15, 0.14), size: 0.0045, grow: 3.4, rise: 0.055, period: 2.4, lift: 0.0006, alpha: 0.5 });
     this.smoke.mat.uniforms.uFacing.value = 1;
     this.group.add(this.smoke.mesh);
   }
@@ -479,7 +541,7 @@ export class HeatGlobe {
     B.updateWorldMatrix(true, true);
     this.heatU.uHeat.value = clamp01(o.heat ?? 0);
     this.heatU.uTime.value = t;
-    if (this.chimMat) this.chimMat.emissiveIntensity = 0.5 + 1.3 * clamp01(o.heat ?? 0);
+    if (this.chimMat) this.chimMat.emissiveIntensity = MOUTH_GLOW[0] + MOUTH_GLOW[1] * clamp01(o.heat ?? 0);
     // chimneys sprout with a small overshoot
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
@@ -496,9 +558,10 @@ export class HeatGlobe {
         alive = i + 1;
       }
       const P = this.chimPts[i];
-      q.setFromUnitVectors(up, P.n);
-      s.set(this.chimH * (0.6 + 0.4 * Math.min(1, k * 1.3)), this.chimH * Math.max(1e-4, k) * (0.85 + 0.3 * hash(i * 2.3)), this.chimH * (0.6 + 0.4 * Math.min(1, k * 1.3)));
-      m.compose(P.p.clone().addScaledVector(P.n, -0.004 * this.chimH), q, s);
+      q.copy(this.chimQ[i]);
+      const w = this.chimH * (0.5 + 0.5 * Math.min(1, k * 1.4));
+      s.set(w, this.chimH * Math.max(1e-4, k) * (0.9 + 0.2 * hash(i * 2.3)), w);
+      m.compose(P.p.clone().addScaledVector(P.n, -0.0006 * this.chimH), q, s);
       this.chim.setMatrixAt(i, m);
     }
     if (this.chim) this.chim.instanceMatrix.needsUpdate = true;
@@ -532,7 +595,7 @@ export class HeatGlobe {
   chimneyWorld(i: number, out = new THREE.Vector3()) {
     const P = this.chimPts[Math.min(i, this.chimPts.length - 1)];
     if (!P || !this.ball) return out.set(0, 0, 0);
-    return out.copy(P.p).addScaledVector(P.n, CH_H / this.worldScale).applyMatrix4(this.ball.matrixWorld);
+    return out.copy(this.stackTop[Math.min(i, this.stackTop.length - 1)] ?? P.p).applyMatrix4(this.ball.matrixWorld);
   }
   chimneyNormal(i: number, out = new THREE.Vector3()) {
     const P = this.chimPts[Math.min(i, this.chimPts.length - 1)];

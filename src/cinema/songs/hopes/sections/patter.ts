@@ -75,16 +75,18 @@ const SMART_STEPS = ['1', '10', '100', '1,000', '1,000,000'];
 /** A2: the GOOD needle's fixed bearing (rad, in the dial plane) */
 const GOOD_BEARING = 0.55;
 /** C: the valentine falls from this high (m above the card) between "Won't" and "nice" */
-const C_FROM = new THREE.Vector3(-0.05, 0.4, -0.02);
+const C_FROM = new THREE.Vector3(-0.05, 0.3, -0.02);
 /** E: the deed is fired at "Won't" + E_SHOOT, unrolls from "law" over E_UNROLL s */
 const E_SHOOT = 0.0;
 const E_UNROLL = 0.9;
 /** G: the flood: letters, start (after "neighborhood"), end, first and last rate (letters/s) */
-const FLOOD_N = 260;
-const FLOOD_RATE: [number, number] = [8, 160];
+const FLOOD_N = 180;
+const FLOOD_RATE: [number, number] = [7, 110];
 /** G: the shots' cut points (s after the flood starts) */
 const G2_AT = 0.85;
 const G3_AT = 1.65;
+/** G3: where the tally shot looks (offset from the tally's slot: its number wheels, letters landing behind) */
+const G3_AIM = new THREE.Vector3(0.0, 0.0, -0.03);
 /** G: the stamp pumps this many times a second over the pile */
 const PUMP_RATE = 7;
 /** H: how far the last letter gets out of the tube (fraction of its length) */
@@ -124,6 +126,8 @@ const PAPER_EXPOSURE = 0.72;
 const SHUTTER_HIT = 0.22;
 /** B, D, F: a shorter shutter for the slams and lifts */
 const SHUTTER_SLAM = 0.3;
+/** G: the flood's shutter (short, so the letters stay crisp) */
+const SHUTTER_FLOOD = 0.28;
 /** grade per shot (spread over OFFICE_GRADE) */
 const GRADE = { bloom: 0.34, vignette: 0.46, contrast: 1.08 };
 
@@ -415,8 +419,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     case 'G3': {
       // the brass tally rolling past 250, letters landing behind it
       const ta = V3(OFFICE.slots.tally.x, OFFICE.slots.tally.y + 0.02, OFFICE.slots.tally.z);
-      const pos = ta.clone().add(P ? V3(0.02, 0.3, 0.2) : V3(0.03, 0.22, 0.16)).add(V3(0, -0.02 * k, -0.01 * k));
-      return { pos, tgt: ta.clone().add(V3(-0.04, 0, -0.05)), fov: P ? 42 : 30, focus: pos.distanceTo(ta), ap: 0.003 };
+      const pos = ta.clone().add(P ? V3(0.04, 0.3, 0.22) : V3(0.06, 0.22, 0.18)).add(V3(0, -0.02 * k, -0.01 * k));
+      const aim = ta.clone().add(G3_AIM);
+      return { pos, tgt: aim, fov: P ? 42 : 30, focus: pos.distanceTo(aim), ap: 0.003 };
     }
     case 'H': {
       // the tube's mouth, side on: one last letter, half out
@@ -668,7 +673,7 @@ const section: CinemaSection = {
 
   shutter: (ctx, t) => {
     const s = shotAt(t);
-    return s === 'I' ? SHUTTER_HIT : s === 'B' || s === 'D' || s === 'F' ? SHUTTER_SLAM : s === 'G1' || s === 'G2' || s === 'G3' || s === 'J' ? 0.4 : 0.5;
+    return s === 'I' ? SHUTTER_HIT : s === 'B' || s === 'D' || s === 'F' ? SHUTTER_SLAM : s === 'G1' || s === 'G2' || s === 'G3' ? SHUTTER_FLOOD : s === 'J' ? 0.4 : 0.5;
   },
 };
 export default section;

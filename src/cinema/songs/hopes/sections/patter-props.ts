@@ -208,21 +208,23 @@ export class Valentine {
 }
 
 /** how far the falling valentine's face leans toward the camera (rad, at the top of its fall) */
-const FLUTTER_FACE = 1.45;
+const FLUTTER_FACE = 1.95;
+/** how many half-swings the valentine makes on its way down (fewer = slower, calmer) */
+const FLUTTER_SWAYS = 2.3;
 
 /** a falling leaf: the valentine's flutter from `from` down to `rest` over [t0, t1] (pure) */
 export function flutter(t: number, t0: number, t1: number, from: THREE.Vector3, rest: { pos: THREE.Vector3; yaw: number }) {
   const u = clamp01((t - t0) / (t1 - t0));
   // ease into the landing; a side-to-side pendulum that dies out as it settles
   const fall = 1 - Math.pow(1 - u, 1.6);
-  const sway = Math.sin(u * Math.PI * 3.2) * (1 - u) ;
+  const sway = Math.sin(u * Math.PI * FLUTTER_SWAYS) * (1 - u) ;
   const pos = from.clone().lerp(rest.pos, fall);
   pos.x += sway * 0.06;
-  pos.z += Math.cos(u * Math.PI * 3.2) * (1 - u) * 0.025;
+  pos.z += Math.cos(u * Math.PI * FLUTTER_SWAYS) * (1 - u) * 0.025;
   pos.y = rest.pos.y + (from.y - rest.pos.y) * (1 - fall) + Math.abs(sway) * 0.01;
-  const tiltZ = sway * 0.6;
+  const tiltZ = sway * 0.35;
   // while it falls its face leans toward the camera (+z), so the heart reads; it lies flat as it lands
-  const tiltX = FLUTTER_FACE * (1 - fall) + Math.cos(u * Math.PI * 3.2) * (1 - u) * 0.3;
+  const tiltX = FLUTTER_FACE * (1 - fall) + Math.cos(u * Math.PI * FLUTTER_SWAYS) * (1 - u) * 0.3;
   const yaw = rest.yaw + (1 - u) * 0.9 * Math.sin(u * 4.1);
   const landed = u >= 1 ? 1 : 0;
   const bend = (1 - u) * 0.012 * Math.sin(u * Math.PI * 6.4);

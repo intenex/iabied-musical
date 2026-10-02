@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { clamp01, hash, smooth } from '../../../kit/anim.ts';
-import { canvas, texture, font, inkText } from '../../../heroes/hc-art.ts';
+import { canvas, texture, font, inkText, hatch } from '../../../heroes/hc-art.ts';
 import { HC } from '../palette.ts';
 import { INTERLUDE } from '../copy.ts';
 
@@ -20,7 +20,7 @@ import { INTERLUDE } from '../copy.ts';
  */
 
 /** token diameter (m) */
-export const ATOM_D = 0.018;
+export const ATOM_D = 0.02;
 /** how much each token tumbles as it drifts (radians; small, so the letters stay readable) */
 export const TUMBLE = 0.22;
 
@@ -39,7 +39,7 @@ export function atomKind(i: number): 0 | 1 | 2 | 3 {
 }
 
 function atlas() {
-  const S = 256;
+  const S = 512;
   const [cv, c] = canvas(S * 2, S * 2);
   const letters = [INTERLUDE.atoms.H, INTERLUDE.atoms.O, INTERLUDE.atoms.C, INTERLUDE.atoms.N];
   letters.forEach((L, k) => {
@@ -47,37 +47,49 @@ function atlas() {
     const oy = Math.floor(k / 2) * S;
     const cx = ox + S / 2;
     const cy = oy + S / 2;
-    const R = S * 0.46;
-    // the roundel: cream card
+    const R = S * 0.47;
+    // the roundel: cream card with a heavy engraved rim
     c.fillStyle = HC.paper;
     c.beginPath();
     c.arc(cx, cy, R, 0, Math.PI * 2);
     c.fill();
-    // engraved rings
+    // engraved shading: hatching thickening toward the lower right, inside the rim
+    c.beginPath();
+    c.arc(cx, cy, R - 22, 0, Math.PI * 2);
+    hatch(c, [cx - R, cy - R, cx + R, cy + R], -0.75, 9, (x, y) => {
+      const d = ((x - cx) * 0.7 + (y - cy) * 0.7) / R;
+      return Math.max(0, (d - 0.05) * 0.9);
+    });
     c.strokeStyle = HC.ink;
-    c.lineWidth = 7;
+    c.lineWidth = 16;
     c.beginPath();
-    c.arc(cx, cy, R - 8, 0, Math.PI * 2);
+    c.arc(cx, cy, R - 9, 0, Math.PI * 2);
     c.stroke();
-    c.lineWidth = 2;
+    c.lineWidth = 3;
     c.beginPath();
-    c.arc(cx, cy, R - 20, 0, Math.PI * 2);
+    c.arc(cx, cy, R - 30, 0, Math.PI * 2);
     c.stroke();
-    // an orbit and its electron, engraved fine
-    c.save();
-    c.translate(cx, cy);
-    c.rotate(-0.5 + k * 0.4);
-    c.lineWidth = 2.5;
+    // two crossed orbits with their electrons, engraved fine
+    for (const ang of [-0.55, 0.55]) {
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(ang + k * 0.15);
+      c.lineWidth = 4;
+      c.beginPath();
+      c.ellipse(0, 0, R - 52, (R - 52) * 0.3, 0, 0, Math.PI * 2);
+      c.stroke();
+      c.fillStyle = HC.ink;
+      c.beginPath();
+      c.arc(R - 52, 0, 11, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+    // the letter, on a small cream ground so the orbits never cross it
+    c.fillStyle = HC.paper;
     c.beginPath();
-    c.ellipse(0, 0, R - 30, (R - 30) * 0.34, 0, 0, Math.PI * 2);
-    c.stroke();
-    c.fillStyle = HC.ink;
-    c.beginPath();
-    c.arc(R - 30, 0, 7, 0, Math.PI * 2);
+    c.arc(cx, cy, R * 0.36, 0, Math.PI * 2);
     c.fill();
-    c.restore();
-    // the letter
-    inkText(c, L, cx, cy + S * 0.16, { font: font('serif', 600, Math.round(S * 0.5)), align: 'center', color: HC.ink, seed: k + 5, uneven: 0.6 });
+    inkText(c, L, cx, cy + S * 0.13, { font: font('serif', 700, Math.round(S * 0.42)), align: 'center', color: HC.ink, seed: k + 5, uneven: 0.35 });
   });
   return texture(cv);
 }
@@ -108,7 +120,7 @@ export class AtomDrift {
         .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = (uv + aCell) * 0.5;\n#endif\nvBlue = aBlue;');
       sh.fragmentShader = sh.fragmentShader
         .replace('#include <common>', '#include <common>\nvarying float vBlue;')
-        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n// paper catching the lamp (warm) near her, the door\'s blue near the door\ntotalEmissiveRadiance = mix(vec3(1.0, 0.72, 0.45) * 0.22, vec3(0.24, 0.48, 1.0) * 0.9, vBlue) * diffuseColor.r;\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.7, 1.15), vBlue);');
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n// paper catching the lamp (warm) near her, the door\'s blue near the door\ntotalEmissiveRadiance = mix(vec3(1.0, 0.72, 0.45) * 0.1, vec3(0.24, 0.48, 1.0) * 0.8, vBlue) * diffuseColor.r;\ndiffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.55, 0.7, 1.15), vBlue);');
     };
     mat.customProgramCacheKey = () => 'hc-atoms';
     this.mesh = new THREE.InstancedMesh(g, mat, n);
