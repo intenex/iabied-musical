@@ -233,6 +233,57 @@ Lyrics: each section's `lyrics()` spreads `VOICES` (look.ts). ch2 places the rea
 
 ## E · BR1 + BR2 (builder E)
 
+Bridge 1 (157.0–181.3) and bridge 2 (181.3–~204.96: the final pulls in 0.25 s after "see"), all on builder A's night beach. Book: Ch. 6 "no hands" (@Truth_Terminal, "that already happened", eager helpers), "not stuck in a computer any more than you're stuck in a brain", "where it would hit" (biology, the brain, "maybe, maybe not"). Words: `copy.ts` BR1, BR2 and SIGNALS. Word times: `sections/br1-time.ts`, `sections/br2-time.ts` (line text + word text; FB_* fallbacks). Every hit below is keyed to the quoted word.
+
+### Shot table
+
+| time | shot | what's on screen | file | copy | constants |
+|---|---|---|---|---|---|
+| 157.0 → "there's" −0.35 | br1 A | the 1 Reed year card in the sand turns over on "later" to TODAY; the fire dies to embers and a phone rises in the brazier (a cool screen glow); the ship quiet on the horizon | `br1.ts` | BR1.yearCard | FLIP_DUR, FIRE_AFTER, FIRE_FADE, CARD_AT, MIND_GLOW.A |
+| → "a" −0.25 | br1 S | the lattice ship on the horizon; it folds into the brain from "wood" to "mind" (B's `toMind`) | `br1.ts` | | FOLD_LEAD, MIND_GLOW.S |
+| → "Oh" −0.3 | br1 M | the mind over the paper sea; A MIND SMARTER THAN US rises on "mind" | `br1.ts`, `br1-mind.ts` | BR1.mind | LABEL_LAG, LABEL_SIZE |
+| → "Are" −0.12 | br1 K | the skeptic (A's figure, shield planted) scoffs with his scroll; on "trapped"…"box" the COMPUTER cube rules itself round the mind (push to a long lens); on "It"…"hands" he waves his own hand, HANDS: 0 | `br1.ts`, `br1-mind.ts` | BR1.box, BR1.noHands | BOX_PAD, SKEPTIC_AT, SHIELD_AT, MIND_GLOW.K |
+| → 181.3 | br1 C | the lookout presents her cut-paper anatomy figure on the sand (pool of light), the boxed mind behind; on "skull" the SKULL frame closes round the head; pulses run down the spine on "Signals" and "down"; he stands on "stand" | `br1.ts`, `br1-stage.ts`, `br1-shots.ts` | SIGNALS.skull | STAND_LEAD, STAND_DUR, PULSE_GAP, STAGE.figure/lookout, endCam |
+| 181.3 → "ships" | br2 A | from br1's last framing: he points at the map; the pulse runs down his arm and out of his fingertip as a cable over the sand and the map to the ENVELOPE at the Gulf coast, which inks itself as the cable lands ("email") | `br2.ts`, `br2-cards.ts` | BR2.email | CABLE_LEAD, CABLE_DUR |
+| → "A" | br2 B | the dashed route lights from the Gulf across the Atlantic ("ships"); the paper cargo ship sails it from "cargo", tracked side-on | `br2.ts` | | ROUTE_DUR, SHIP_DUR, SHIP_FROM, SHIP_TO, PLACE.route |
+| → "An"² −0.2 | br2 C | the phone line reaches CALL on "phone", ORDER on "fires", LAUNCH on "missile"; each inks itself (a missile in its frame: nothing fired) | `br2.ts`, `br2-cards.ts` | BR2.chain | CHAIN_INK, PLACE.chain |
+| → "Official" −0.12 | br2 D | the AI's POST pops up on "AI" (lattice-brain avatar, "I'd like money to rent my own computer."); A RICH INVESTOR (faceless black-paper silhouette) on "rich"; coins arc into ITS WALLET from "sent", which counts to $50,000 over "fifty thousand" | `br2.ts`, `br2-cards.ts` | BR2.post, BR2.investor, BR2.wallet | POST_LEAD, INVESTOR_LAG, COINS, PLACE.post/investor/wallet |
+| → "hands" −0.3 | br2 E | "Official.": DOCUMENTED · 2024 (@Truth_Terminal, small) lies back on the map; the clay stamp prints ALREADY HAPPENED on "happened" and leaves upward | `br2.ts`, `br2-cards.ts` | BR2.doc, BR2.stamp | STAMP_LAG, STAMP_HOLD, STAMP_LIFT, DOC_TILT, PRINT, PLACE.doc |
+| → "And"² −0.12 | br2 F | the other cards gone: paper hands pop up across the world map ("hands" → end of "everywhere"), each with a coin, a lattice line from the AI's avatar to each; then down to the post as cheering fans pop up ("cheering" → "free"), 250,000 FOLLOWERS | `br2.ts` | BR2.post.followers | HAND_N, HAND_SIZE, FAN_N, CITIES |
+| → end | br2 G | the knowledge map, carried by the body: he holds a stone out into a tight pool (PHYSICS), his body dim (BIOLOGY), his head dark (THE BRAIN); the ruled line from the mind arrives in the dark head on "hits"; "maybe, maybe not (we don't know these rules)" from "where" | `br2.ts` | BR2.knowledge | REGIONS, OFFER, STONE_POOL, BODY_LIGHT, K_TAG, LINE_LAG, LINE_DUR |
+
+Read-along: lookout in `VOICES` serif/night, skeptic sans/fire (look.ts), always over the dark sea or sand, `low` (0.84 in 9:16) in every shot, so no line moves at a cut. The skeptic's three phrases and the lookout's line also unfurl codex speech scrolls (`speak()` in br1 setup).
+
+### Heroes and helpers (builder E)
+
+- `heroes/ps-signals.ts` (the bridge's diagrams; API in its header):
+  - `AnatomyFigure`: the cut-paper codex person (skull with brain, spine, nerves, leg bones with a knee hinge, a heart). `update({ t, stand, point, pointAmt, pulses: [{ t0, speed?, branches: 'legs'|'arm'|'all' }], brain, nerves, skullBox, regions: { body, head }, seat, stone })`; `finger()`, `brainWorld()`, `headWorld()`, `hipWorld()`, `stoneWorld()`, `AnatomyFigure.fingerTime(pulse)`; `PULSE_SPEED` (cm/s).
+  - `Thread` (a glowing signal line that draws itself and carries pulses), `Glints` (points of light), `PaperPiece` (cut card with thickness, canvas art, optional emissive art, `redraw()`), `SignalMap` (the dark codex world map, draped over a height function; `ll(lon, lat)`, `route([...])`), `cargoShip()`, `clayStamp()`, `Hands`, `Fans`, `GLYPH`, `amate()`, `paperMat()`.
+- `sections/br1-stage.ts`: `DiagramStage` (the figure and the map on A's sand, the warm key pool), `STAGE` (where the figure, the lookout and the map stand), `sandY()` (A's sand height, replicated so the map drapes over the dunes).
+- `sections/br1-mind.ts`: `MIND_AT` (reads builder D's `final-mind.ts` MIND: one mind, one place, in br1, br2, the final and the outro), `MindBox` (the COMPUTER cube), `LatticeLabel` (ruled lattice type).
+- `sections/br1-shots.ts`: `SCREEN_LIGHT` (the phone's glow), `endCam()` (br1's last framing = br2's first).
+- `sections/br2-cards.ts`: the codex cards painted with A's Pen (envelope, CALL/ORDER/LAUNCH, post, wallet with live type, document, tags) and the lattice bot avatar.
+
+### Recipes
+
+- **Change any word** (TODAY, COMPUTER, the post, $50,000, the region notes, the caption): `copy.ts` BR1 / BR2 / SIGNALS. Cards are drawn at load: reload the dev page. The wallet and follower numbers are live (`prepare()`).
+- **Move the year card's turn / the fold / the box / the stand**: `FLIP_DUR`, `FOLD_LEAD`, `boxK()` (from "trapped" to "box"), `STAND_LEAD`/`STAND_DUR` at the top of `br1.ts`.
+- **The envelope inks late or early**: `CABLE_LEAD` (the pulse leaves the fingertip this long before "email") and `CABLE_DUR` in `br2.ts`; the envelope inks when the cable lands (`envInkT()`).
+- **Move the stamp's hit**: `STAMP_LAG` (+ = after "happened"); `STAMP_HOLD`/`STAMP_LIFT` for how long the print is covered.
+- **The mind is too bright / too faint**: `MIND_GLOW` and `MIND_HALO` per shot (br1.ts), `MIND_GLOW` (br2.ts). Its place and size are D's `final-mind.ts`.
+- **More or fewer hands, bigger hands**: `HAND_N`, `HAND_SIZE`, `CITIES` (lon/lat) in `br2.ts`. Fans: `FAN_N`.
+- **The knowledge map's light levels**: `REGIONS` (paper brightness of body/head), `STONE_POOL` (the stone's spot), `BODY_LIGHT`.
+- **Re-render** (both aspects):
+  `npx tsx render/frames.ts --video stick-3d --at 159,164,166,172.5,174.8,177.6,179.6,180.9,182.2,183.6,185.9,188.6,191.3,193.9,195.7,198.3,203.6 --out /tmp/br`
+  and again with `--w 1080 --h 1920`.
+
+### Gotchas
+
+- br2 leaves the screen ~204.96 (video.ts hold-back), not at the score's bar line: anything after "see" has under a second.
+- Cards and the ship are paper standees: a camera looking along their edge sees nothing (the ship is tracked side-on for this reason).
+- The map drapes over A's dunes through `sandY()`, a copy of ps-shore's sand formula; if A changes the sand, update `sandY()` or the map will float or sink.
+- Lattice pieces (the cube, labels, the avatar, the reach) are B's `LatticeLines`: their halo is drawn in `hud()` (`drawGlow`), so a missing halo means a missing call there.
+
 ## Release (exact commands)
 
 ## Common edits (song-wide)
