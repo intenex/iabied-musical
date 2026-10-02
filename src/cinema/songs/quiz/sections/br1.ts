@@ -1,16 +1,255 @@
-import type { CinemaSection } from '../../../song.ts';
-import { VOICES } from '../look.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, lerp, clamp01, hit, shake, easeInOutCubic } from '../../../kit/anim.ts';
+import { armsAt } from '../../../heroes/qz-puppets.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
+import { BR1 } from '../copy.ts';
+import { br1Times, BR1_LINES, type Br1Times } from './br1-time.ts';
+import { findLine } from './bonus-time.ts';
+import { PAGE, PHOTO_CHAIN, type El } from './br1-paper.ts';
+import { bridgeStage, type BridgeStage } from './br1-stage.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-09.md). */
+/**
+ * BRIDGE 1 · 121.6–137.9 · builder D. Storyboard: docs/storyboard-09.md
+ * (BR1, Style fidelity). Book: Ch. 6, "Is this, too, pure fantasy?": in 2008
+ * people answered the protein-folding step with "pure fantasy … a thousand
+ * years of experimentation".
+ *
+ * The set goes dark; one spotlight finds the exhibit plinth, and on it a
+ * 2008 front page (br1-paper.ts) that prints itself as the hostess sings.
+ * Its photos are live halftone (the faceless panel, the protein string, the
+ * glassware, the beige computer).
+ *
+ * Shots (frame time; every hit keyed to a sung word, br1-time.ts):
+ *   O  → "Back" + 0.9    the dark studio: the spot bangs on (SPOT_AT after the section starts);
+ *                        the hostess beside the plinth sings; the masthead prints on "Back"
+ *                                                                "Back in two thousand"
+ *   M  → "experts" −0.35 down onto the masthead; the year box prints 2008 on "eight"
+ *                                                                "eight, the"
+ *   P  → "Predict" −0.3  across the live photo: the faceless panel nods as it swears
+ *                                                                "experts swore,"
+ *   B  → "Never" −0.25   the explainer box: WHAT IS A PROTEIN? prints on "Predict", the
+ *                        chain photo writhes; the body and WHAT SHAPE WILL IT FOLD INTO? print
+ *                        on "shape"; the chain curls on "folds"      "Predict the shape a protein folds?"
+ *   H  → "That's" −0.25  up off the page: the headline slams in on "Never!"     "Never!"
+ *   S  → "Far" −0.3      the subhead prints on "thousand" and counts to 1,000 over "thousand
+ *                        years"; down to the lab photo, which prints on "lab"
+ *                                                                "That's a thousand years of lab work!"
+ *   C  → end             the computer box: its head prints over "Far too hard", the photo and
+ *                        caption on "computer", 0.0001% over "however clever"; the ticker
+ *                        prints on "however"; the camera rises to the whole front page
+ *                                                                "Far too hard … however clever!"
+ * Words: copy.ts BR1. Edit map: ../EDIT.md (D · BONUS + BR1 + BR2).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the spot bangs on this long after the section starts (the bonus set has just blacked out) */
+const SPOT_AT = 0.14;
+/** where the hostess stands beside the plinth (and faces) in the opening (the spot: br1-stage.ts BRIDGE_SPOT) */
+const HOSTESS_AT = new THREE.Vector3(-0.95, 0, 1.2);
+const HOSTESS_YAW = 0.5;
+/** the bell jar flies out over this span after the spot comes on */
+const DOME_OUT = [0.5, 1.6];
+/** each print element's word and how long its roller takes (s); lead = before the word */
+const PRINT = { top: 0.55, year: 0.18, head: 0.09, sub: 0.35, photo: 0.6, box: 0.45, boxQ: 0.5, body: 0.9, lab: 0.35, comp: 0.4, ticker: 0.6 };
+/** the subhead counts 0 → 1,000 from "thousand" to the end of "years" */
+const COUNT_LAG = 0.0;
+/** close-up lens: aperture (thin lens) for the page shots and the opening */
+const AP_PAGE = 0.0035;
+const AP_OPEN = 0.01;
+/** grade: 2008 is desaturated and warm */
+const GRADE = { exposure: 1.0, saturation: 0.32, vignette: 0.55, bloom: 0.22, grain: 0.085 };
+
+// ---------------------------------------------------------------- state
+type Shot = 'O' | 'M' | 'P' | 'B' | 'H' | 'S' | 'C';
+let T: Br1Times;
+let W: BridgeStage;
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+const shotAt = (t: number): Shot =>
+  t < T.back + 0.9 ? 'O' : t < T.experts - 0.35 ? 'M' : t < T.predict - 0.3 ? 'P' : t < T.never - 0.25 ? 'B' : t < T.thats - 0.25 ? 'H' : t < T.far - 0.3 ? 'S' : 'C';
+
+/** each element's print progress at t (0 blank … 1 printed) */
+function revAt(t: number): Partial<Record<El, number>> {
+  const r = (t0: number, dur: number) => clamp01((t - t0) / dur);
+  return {
+    top: r(T.back - 0.1, PRINT.top),
+    body: r(T.two, PRINT.body),
+    year: r(T.eight - 0.04, PRINT.year),
+    photo: r(T.experts - 0.3, PRINT.photo),
+    box: r(T.predict - 0.1, PRINT.box),
+    boxQ: r(T.shape - 0.05, PRINT.boxQ),
+    head: r(T.never - 0.04, PRINT.head),
+    sub: r(T.thousand - 0.1, PRINT.sub),
+    lab: r(T.lab - 0.08, PRINT.lab),
+    comp: Math.max(r(T.far - 0.1, PRINT.comp) * 0.999, 0),
+    ticker: r(T.however - 0.05, PRINT.ticker),
+  };
+}
+/** the subhead's live count (0 → 1,000 over "thousand years") */
+function countAt(t: number) {
+  const u = smooth(seg(t, T.thousand + COUNT_LAG, T.years + 0.29));
+  const n = Math.round(1000 * u * u);
+  return n >= 1000 ? BR1.paper.subFinal : n.toLocaleString('en-US');
+}
+/** the computer's progress readout */
+function pctAt(t: number) {
+  const u = seg(t, T.however, T.cleverEnd);
+  return (u * 0.0001).toFixed(4);
+}
+
+// ---------------------------------------------------------------- cameras
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  ap: number;
+  focus?: number;
+  roll?: number;
+}
+/** a camera over the page: looking at page point (x, y) from `back` m toward the audience and `up` m above, slid by `dx` */
+function overPage(x: number, y: number, up: number, back: number, dx = 0): { pos: THREE.Vector3; tgt: THREE.Vector3 } {
+  // offsets were tuned on a 0.6 m page: scale to the page's real size
+  const k = PAGE.w / 0.6;
+  const tgt = W.page.at(x, y);
+  const pos = tgt.clone().add(V(dx * k, up * k, back * k));
+  return { pos, tgt };
+}
+function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const pt = W.top;
+  if (s === 'O') {
+    const u = easeInOutCubic(seg(t, T.t0, T.back + 0.9));
+    const pos = (P ? V(1.9, 2.3, 5.6) : V(2.4, 2.0, 5.4)).lerp(P ? V(0.9, 1.95, 2.6) : V(1.2, 1.85, 2.4), u);
+    const tgt = pt.clone().add(V(-0.35, 0.45, 0)).lerp(pt.clone().add(V(-0.05, 0.05, 0)), u);
+    return { pos, tgt, fov: P ? 44 : 32, ap: AP_OPEN, focus: pos.distanceTo(pt) };
+  }
+  if (s === 'M') {
+    const u = smooth(seg(t, T.back + 0.9, T.experts - 0.35));
+    const a = overPage(0.42, 0.075, P ? 0.3 : 0.2, P ? 0.26 : 0.22, -0.04);
+    const b = overPage(0.7, 0.11, P ? 0.28 : 0.19, P ? 0.24 : 0.2, 0.02);
+    const pos = a.pos.lerp(b.pos, u);
+    const tgt = a.tgt.lerp(b.tgt, u);
+    return { pos, tgt, fov: P ? 52 : 38, ap: AP_PAGE };
+  }
+  if (s === 'P') {
+    const u = smooth(seg(t, T.experts - 0.35, T.predict - 0.3));
+    const a = overPage(0.22, 0.43, 0.2, 0.22, -0.03);
+    const b = overPage(0.44, 0.45, 0.19, 0.2, 0.02);
+    return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 40, ap: AP_PAGE };
+  }
+  if (s === 'B') {
+    const u = smooth(seg(t, T.predict - 0.3, T.never - 0.25));
+    const a = overPage(0.81, 0.39, 0.2, 0.17, 0.02);
+    const b = overPage(0.81, 0.47, 0.22, 0.16, -0.02);
+    return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 52 : 40, ap: AP_PAGE };
+  }
+  if (s === 'H') {
+    const u = easeInOutCubic(seg(t, T.never - 0.25, T.never + 0.2));
+    const a = overPage(0.5, 0.2, 0.3, 0.28);
+    const b = overPage(0.5, 0.22, P ? 0.55 : 0.38, P ? 0.36 : 0.3);
+    return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 38, ap: AP_PAGE * 0.6 };
+  }
+  if (s === 'S') {
+    const u = easeInOutCubic(seg(t, T.years, T.lab + 0.1));
+    const a = overPage(0.48, 0.27, P ? 0.4 : 0.26, P ? 0.3 : 0.24);
+    const b = overPage(0.5, 0.71, 0.22, 0.2, 0.02);
+    return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 38, ap: AP_PAGE };
+  }
+  // C: the computer box, then up to the whole front page
+  const u = smooth(seg(t, T.far - 0.3, T.computer + 0.4));
+  const v = easeInOutCubic(seg(t, T.however - 0.1, T.t1));
+  const a = overPage(0.81, 0.7, 0.2, 0.17, -0.02);
+  const b = overPage(0.81, 0.78, 0.2, 0.15, 0.01);
+  const c = overPage(0.5, 0.5, P ? 1.05 : 0.62, P ? 0.6 : 0.55);
+  const pos = a.pos.lerp(b.pos, u).lerp(c.pos, v);
+  const tgt = a.tgt.lerp(b.tgt, u).lerp(c.tgt, v);
+  return { pos, tgt, fov: P ? 50 : 38, ap: lerp(AP_PAGE, AP_PAGE * 0.4, v) };
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E8B33A';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    T = br1Times(ctx);
+    W = await bridgeStage(ctx);
+    // the photo world's protein hangs from its own fly line
+    PHOTO_CHAIN.hook.set(0.05, 6.3, -0.2);
+    W.hostess.speak(ctx.clock.linesIn('br1').filter((l) => l.voice === 'lead'));
+    void findLine;
+    void BR1_LINES;
   },
-  lyrics: () => ({ ...VOICES }),
+
+  prepare(ctx, t) {
+    // pose the photo world for this frame and shoot it (the page prints these renders)
+    const ph = W.page.photo;
+    const nodAt = (i: number) => seg(t, T.swore - 0.1 + i * 0.12, T.swore + 0.5 + i * 0.12);
+    ph.experts.forEach((e, i) => e.pose({ nod: nodAt(i), lean: 0.05 * smooth(seg(t, T.experts - 0.2, T.swore)), turn: (i - 1) * -0.08 + 0.06 * Math.sin(t * 0.7 + i) }));
+    ph.protein.update({
+      t,
+      hook: PHOTO_CHAIN.hook,
+      centre: PHOTO_CHAIN.hook,
+      foldT0: 1e9,
+      curl: smooth(seg(t, T.folds - 0.1, T.folds + 0.35)) * (1 - smooth(seg(t, T.never - 0.1, T.never + 0.6))),
+      key: ph.key.position,
+      keyCol: new THREE.Color(1.6, 1.5, 1.4),
+      fill: 0.15,
+      beadScale: 1.55,
+    });
+    ph.computer.setScreen({ mode: t > T.computer - 0.1 ? 1 : 0, pct: pctAt(t), bar: t > T.computer ? 0.004 : 0, spin: Math.floor(t * 8) * 0.4 });
+    ph.render(ctx.cin);
+    W.page.update(t, { rev: revAt(t), count: countAt(t), pct: pctAt(t) });
+  },
+
+  update(ctx, sub: SubFrame) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const s = shotAt(sub.frameT);
+    W.page.update(t, { rev: revAt(t) });
+    // the spot: a hard switch with a filament flare
+    const on = t < T.t0 + SPOT_AT ? 0 : clamp01((t - T.t0 - SPOT_AT) / 0.04) * (1 + 0.3 * Math.exp(-(t - T.t0 - SPOT_AT) / 0.1));
+    // the hostess beside the plinth (the opening only), singing into her mic
+    W.hostess.update(t, {
+      pos: HOSTESS_AT,
+      yaw: HOSTESS_YAW,
+      frameT: sub.frameT,
+      look: s === 'O' ? cin.camera.position : W.top,
+      arms: armsAt(t, [
+        [T.t0, 'mic'],
+        [T.thousand0 + 0.2, 'present'],
+      ]),
+      visible: s === 'O',
+    });
+    // the camera; a kick when the headline slams and when the year stamps
+    const cam = camFor(ctx, s, t);
+    const k = 0.006 * hit(t, T.never, 0.12) + 0.002 * hit(t, T.eight, 0.1);
+    const kick = shake(t, k, 11);
+    cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick.multiplyScalar(0.5)), { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
+    // the studio, dark but for the one spot (A's special lamp)
+    W.light(cin, t, { spot: on, dome: 1 - smooth(seg(t, T.t0 + DOME_OUT[0], T.t0 + DOME_OUT[1])), haze: 1 });
+    // grade (after A's studio grade): 2008 is desaturated and warm
+    const G = cin.grade;
+    G.exposure = GRADE.exposure;
+    G.saturation = s === 'O' ? GRADE.saturation + 0.15 : GRADE.saturation;
+    G.vignette = GRADE.vignette;
+    G.bloom = GRADE.bloom;
+    G.grain = GRADE.grain;
+    G.gain = [1.06, 1.0, 0.9];
+    G.lift = [0.006, 0.005, 0.003];
+    G.flash = 0.25 * hit(t, T.never, 0.08);
+    G.flashColor = [1, 0.97, 0.9];
+  },
+
+  shutter: (ctx, t) => (shotAt(t) === 'H' && t > T.never - 0.05 && t < T.never + 0.25 ? 0.25 : 0.5),
+
+  lyrics(ctx, t): LyricLook {
+    const P = ctx.cin.portrait;
+    const s = shotAt(t);
+    // the opening is the dark studio: the hostess's gold; over the page, ink on paper
+    if (s === 'O') return { ...VOICES, place: P ? 0.84 : 'low' };
+    return { ...VOICES_ON_PAPER, place: P ? 0.86 : 'low' };
+  },
 };
 export default section;
+void PAGE;

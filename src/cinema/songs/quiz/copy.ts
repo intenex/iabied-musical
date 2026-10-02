@@ -207,5 +207,112 @@ export const V3 = {
 };
 
 // ============================================================== D · BONUS + BR1 + BR2 (builder D)
+// The bonus round (where does a tree's wood come from?), the bridge's 2008
+// "Never!" and the AlphaFold answer, ending on THE FLOOR and the fly tower.
+// All SETUP (drawn into textures at load: reload to see edits) unless LIVE.
+
+/** BONUS · 106.2–121.6 · "Bonus round! … a factory run on sun!" (src: book Ch. 6, "Some lower bounds … are given by Nature": the tree puzzle) */
+export const BONUS = {
+  /** "Bonus round!": the tote board's headline */
+  head: 'BONUS ROUND',
+  /** "so where'd the tons of wood come from?": the question on the tote board */
+  question: 'WHERE DOES THE WOOD COME FROM?',
+  /** "A tree grows from a seed": the seed's tag (an acorn weighs a few grams) */
+  seed: { name: 'A SEED', sub: 'a few grams' },
+  /** "tons": the big scale's dial (marks round the face) and its readout tag */
+  dial: { marks: ['GRAMS', 'KILOS', 'TONS'], head: 'WEIGHT' },
+  tons: { name: 'THE TREE', sub: 'many tons of wood' },
+  /** the skeptic's two wrong answers and the right one, on the tote board rows (src: book, "soil is mostly inorganic, and photons aren't even matter"; brief › Trees) */
+  answers: [
+    { text: 'SOIL', sub: 'soil is mostly rock and minerals' },
+    { text: 'SUNLIGHT', sub: 'light isn’t made of stuff' },
+    { text: 'AIR', sub: 'carbon, from the air' },
+  ],
+  /** "It spins the air to wood": the molecule tags (src: book, "strip carbon atoms from CO2 molecules and arrange those atoms into bark and branch") */
+  co2: 'CO₂ FROM THE AIR',
+  co2Sub: 'one carbon, two oxygens',
+  carbon: 'THE CARBON STAYS',
+  carbonSub: 'it becomes the wood',
+  oxygen: 'THE OXYGEN GOES',
+  oxygenSub: 'back into the air',
+  /** the honest note (src: book, "a tree is about half water, by weight … the other half is mostly carbon"; brief › Don't say 100% air) */
+  note: 'A TREE IS ABOUT HALF WATER; MOST OF THE REST IS CARBON FROM THE AIR',
+  /** "a factory run on sun": the sunbeam's tag */
+  sun: { name: 'SUNLIGHT', sub: 'the power, not the stuff' },
+};
+
+/** BRIDGE 1 · 121.6–137.9 · 2008: "Never!" The bridge goes back to 2008 as a halftone NEWSPAPER front page lying on the exhibit plinth: it prints itself, element by element, as the hostess sings (src: book Ch. 6, "Is this, too, pure fantasy?"; the 2008 responses; docs/15-style-fidelity.md). An invented paper: no real paper, no real names, no byline (brief › Don'ts). */
+export const BR1 = {
+  paper: {
+    /** the masthead (invented; prints on "two thousand") */
+    masthead: 'The Morning Naysayer',
+    /** the ears either side of the masthead */
+    earL: ['LATE EDITION', 'All the news', 'we doubt'],
+    earR: ['OUTLOOK:', 'Unchanged,', 'forever'],
+    /** the folio line under the masthead; the year in its box prints on "eight" */
+    folio: 'VOL. LXI · No. 214 · SCIENCE EDITION · PRICE 50¢',
+    year: '2008',
+    /** the headline: slams onto the page on "Never!" */
+    head: 'PROTEIN FOLDING: “NEVER”',
+    /** the subhead: prints on "thousand"; the number counts up live (LIVE: the count) */
+    sub: (n: string) => `Experts: “${n} years of lab work”`,
+    subFinal: '1,000',
+    /** the main photo's caption (the panel: faceless; the paper's own joke explains why) */
+    photoCaption: 'THE PANEL, WHO ASKED NOT TO BE NAMED, GIVES ITS VERDICT.',
+    /** the explainer box beside the photo ("Predict the shape a protein folds?"): what a protein is, for someone who has never heard of one (src: book, "how the proteins … 'fold up' on themselves, which determines how they behave") */
+    box: {
+      kicker: 'WHAT IS A PROTEIN?',
+      chain: 'a long chain of building blocks',
+      body: 'It folds itself up into one exact shape, and the shape decides what it does.',
+      question: 'WHAT SHAPE WILL IT FOLD INTO?',
+    },
+    /** "a thousand years of lab work": the small photo of the glassware */
+    labCaption: 'LAB WORK, YEAR ONE OF A THOUSAND.',
+    /** "Far too hard for any computer": the computer photo box (LIVE: the percentage) */
+    computerHead: 'FAR TOO HARD FOR ANY COMPUTER',
+    computerCaption: (p: string) => `A COMPUTER TRIES. PROGRESS SO FAR: ${p}%`,
+    computerPct: '0.0001',
+    /** the story (justified columns; paraphrased period voice; the panel is a faceless composite; src: book Ch. 6, the 2008 responses: fantasy, quantum computers, a thousand years of experimentation, "a long, drawn-out, incremental process") */
+    byline: 'FROM OUR SCIENCE DESK',
+    story: [
+      'A panel of experts said this week that predicting how a protein folds, the exact shape that a long chain of building blocks takes on by itself, is out of reach for any computer, now or ever.',
+      '“It took evolution billions of years of trial and error,” said one panellist, who asked not to be named. “Even a machine a million times faster would need a thousand years of experiments.”',
+      'Another wondered aloud whether the problem could be solved at all without some exotic new kind of computer. Asked whether a much smarter machine might simply find a shortcut, the panel laughed. “Pure fantasy,” said a third.',
+      'The panel agreed that any progress would come slowly, one protein at a time, through a long and careful process measured in decades rather than days.',
+    ],
+    more: '(Continued on Page A9)',
+    /** small teasers in the index box: the period's confident predictions (medium-native wit) */
+    inside: ['INSIDE', 'Computers will never master the game of Go, say experts · B4', 'Self-driving cars? “Pure science fiction” · D1', 'Weather: overcast. Outlook: unchanged · E8'],
+    /** the ticker along the foot of the page: prints on "however clever" */
+    ticker: ['COMPUTERS “FAR TOO SLOW,” SOURCES SAY', 'PANEL: “A THOUSAND YEARS”', 'SHAPE OF THINGS TO COME: UNKNOWN', 'EXPERTS AGREE WITH EXPERTS'],
+  },
+  /** the photo's props, inside the halftone: the desk nameplates (a faceless composite: no real people) */
+  nameplate: 'EXPERT',
+  /** the 2008 computer's own screen, inside the photo (LIVE: the bar) */
+  screen: {
+    title: 'PROTEIN SHAPE PREDICTOR',
+    status: 'PREDICTING SHAPE…',
+    pct: (p: string) => `${p}% DONE`,
+    pctFinal: '0.0001',
+  },
+  /** the counter inside the lab photo: kept for the drum counter (src: book, "a thousand years of experimentation") */
+  counter: { label: 'YEARS OF LAB WORK', value: 1000, unit: 'YEARS' },
+};
+
+/** BRIDGE 2 · 137.9–151.5 · AlphaFold; "Nature's just the floor!" (src: book Ch. 6, AlphaFold 1–3, 2018–2022, the Nobel; brief › Facts) */
+export const BR2 = {
+  /** "AlphaFold!": the ribbon's tag (src: book, "between the years of 2018 and 2022") */
+  alpha: { name: 'ALPHAFOLD', sub: '2018–2022' },
+  /** "(A narrow little AI!)": the badge (src: book, "AlphaFold is not a superintelligence"; brief › Don'ts) */
+  narrow: { name: 'A NARROW AI', sub: 'IT ONLY DOES PROTEINS' },
+  /** "Nobel Prize!": the generic laurel medal, engraved (no face, no name; brief › Facts: the 2024 Nobel Prize in Chemistry) */
+  medal: { ring: 'NOBEL PRIZE IN CHEMISTRY', year: '2024' },
+  /** "If life can do it … and do more": the two cards (src: book, "what I predicted … was something much weaker than what actually came to pass") */
+  predicted: { head: 'PREDICTED (2008)', body: 'A SUPERINTELLIGENCE COULD FOLD A FEW HAND-PICKED EASY ONES' },
+  happened: { head: 'HAPPENED', body: 'A NARROW AI FOLDS ALMOST ALL OF THEM' },
+  /** "life" / "mind": two small chips on the line (life = trees, grass, cells; mind = a smarter machine) */
+  life: 'LIFE DID IT',
+  mind: 'A MIND CAN TOO',
+};
 
 // ============================================================== E · CH2 + FINAL + OUTRO (builder E)
