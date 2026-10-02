@@ -377,7 +377,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!S) return { ...VOICES };
     const s = shotAt(S.T, t);
-    if (s === 'E' || s === 'D') return { ...VOICES, place: P ? 0.86 : 0.9, mode: 'quiet' };
+    // D/E: the words print on the broadside too, but the read-along stays full size (phone legibility)
+    if (s === 'E' || s === 'D') return { ...VOICES, place: P ? 0.86 : 0.9 };
     if (s === 'C') return { ...VOICES, place: P ? 0.84 : 0.9, width: P ? 0.86 : 0.94 };
     // A2: the top of the frame is the dark wall (the theatre's header sits low)
     return { ...VOICES, place: P ? 0.14 : 0.16 };

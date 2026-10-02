@@ -119,10 +119,10 @@ const E_FOV = { l: 32, p: 50 };
 const D_CAM = {
   // D1: close on the timeline card (the tally beside it); D2: across to card No. 1 for the stamp
   l: [new THREE.Vector3(0.15, 0.26, 0.37), new THREE.Vector3(0.36, 0.29, 0.38)],
-  p: [new THREE.Vector3(0.36, 0.34, 0.2), new THREE.Vector3(0.36, 0.38, 0.38)],
+  p: [new THREE.Vector3(0.36, 0.33, 0.12), new THREE.Vector3(0.36, 0.38, 0.38)],
 };
-const D_TGT = { l: [new THREE.Vector3(0.15, 0.0, 0.15), new THREE.Vector3(0.38, 0.0, 0.155)], p: [new THREE.Vector3(0.36, 0.0, 0.01), new THREE.Vector3(0.36, 0.0, 0.19)] };
-const D_FOV = { l: 40, p: 56 };
+const D_TGT = { l: [new THREE.Vector3(0.15, 0.0, 0.15), new THREE.Vector3(0.38, 0.0, 0.155)], p: [new THREE.Vector3(0.36, 0.0, 0.015), new THREE.Vector3(0.36, 0.0, 0.19)] };
+const D_FOV = { l: 40, p: 58 };
 const D_APERTURE = 0.0014;
 /** D: the push toward card No. 1 starts this long before "keeping" */
 const D_PUSH_LEAD = 0.9;
@@ -376,7 +376,7 @@ const section: CinemaSection = {
     // A and D: the night voices carry their own scrim, so they read over paper and desk alike
     if (s === 'A') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet' };
     // B: the action is low on the stage; the words ride over the painted sky
-    if (s === 'B') return { ...VOICES_ON_PAPER, place: P ? 0.3 : 0.15, width: P ? 0.86 : 0.8 };
+    if (s === 'B') return { ...VOICES_ON_PAPER, place: P ? 0.3 : 0.15, width: P ? 0.86 : 0.94 };
     if (s === 'C') return { ...VOICES, place: P ? 0.8 : 0.86 };
     if (s === 'E') return { ...VOICES, place: P ? 0.86 : 0.88 };
     return { ...VOICES, place: P ? 0.9 : 0.9 };
