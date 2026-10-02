@@ -122,7 +122,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   if (s === 'A') {
     // from br1's last framing (the whole page) down into the explainer box, then up and back with the ribbon
     const page = W.B.page;
-    const full = { pos: page.at(0.5, 0.5).add(V(0, (P ? 1.05 : 0.62) * k, (P ? 0.6 : 0.55) * k)), tgt: page.at(0.5, 0.5) };
+    const full = { pos: page.at(0.5, 0.5).add(V(0, (P ? 1.25 : 0.62) * k, (P ? 0.7 : 0.55) * k)), tgt: page.at(0.5, 0.5) };
     const box = { pos: page.at(0.81, 0.45).add(V(-0.02, 0.26 * k, 0.24 * k)), tgt: page.at(0.81, 0.43) };
     const wide = { pos: fc.clone().add(P ? V(0.25, 0.05, 2.6) : V(0.45, -0.05, 2.05)), tgt: fc.clone().add(V(0, -0.12, 0)) };
     const u = easeInOutCubic(seg(t, T.t0, snapT() - 0.02));
@@ -176,8 +176,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   // the rise: a hard acceleration off the floor, a long deceleration into the hold on the sign
   const rise = w <= 0 ? 0 : 1 - Math.pow(1 - w, 3);
   const a = { pos: P ? HOUSE.p.clone() : HOUSE.l.clone(), tgt: P ? V(0, 1.05, 1.6) : V(0, 0.75, 2.0) };
-  const b = { pos: rowC.clone().add(P ? V(0.05, 0.62, 3.2) : V(0.1, 0.5, 2.4)), tgt: rowC.clone().add(V(0, 0.08, 0)) };
-  const high = V(0, CRANE_TOP, 2.3);
+  const b = { pos: rowC.clone().add(P ? V(0.05, 0.85, 5.0) : V(0.1, 0.5, 2.4)), tgt: rowC.clone().add(V(0, P ? 0.2 : 0.08, 0)) };
+  // 9:16 holds the sign from farther back so its whole width fits
+  const high = P ? V(0, CRANE_TOP - 3, 9.5) : V(0, CRANE_TOP, 2.3);
   const pos = a.pos.lerp(b.pos, u);
   const tgt = a.tgt.lerp(b.tgt, u);
   if (w > 0) {
@@ -188,7 +189,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const wall = V(0, pos.y + 7, STUDIO.slots.tower.z0 + 0.2);
     tgt.lerp(wall, look).lerp(sign, smooth(seg(w, 0.55, 0.95)));
   }
-  return { pos, tgt, fov: lerp(P ? 50 : 34, P ? 66 : 46, smooth(seg(w, 0, 0.5))), ap: w > 0 ? 0 : 0.008, focus: w > 0.1 ? pos.distanceTo(sign) : pos.distanceTo(rowC) };
+  return { pos, tgt, fov: lerp(P ? 66 : 34, P ? 66 : 46, smooth(seg(w, 0, 0.5))), ap: w > 0 ? 0 : 0.008, focus: w > 0.1 ? pos.distanceTo(sign) : pos.distanceTo(rowC) };
 }
 
 // ---------------------------------------------------------------- the section

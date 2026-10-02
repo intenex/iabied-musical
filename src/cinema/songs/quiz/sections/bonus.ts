@@ -238,8 +238,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   // B8: THE FLOOR in front (plaque 4's slot low in frame), the oak towering in the sun (between the TV cameras)
   const u = smooth(seg(t, T.on + 0.35, T.t1));
-  const pos = (P ? V(2.3, 1.0, 6.9) : V(2.55, 0.95, 5.4)).lerp(P ? V(2.2, 1.05, 6.5) : V(2.4, 1.0, 5.1), u);
-  const tgt = P ? V(1.0, 2.5, 1.5) : V(1.1, 1.55, 1.8);
+  const pos = (P ? V(2.0, 1.15, 7.2) : V(2.55, 0.95, 5.4)).lerp(P ? V(1.9, 1.2, 6.8) : V(2.4, 1.0, 5.1), u);
+  const tgt = P ? V(1.25, 2.1, 1.6) : V(1.1, 1.55, 1.8);
   return { pos, tgt, fov: P ? 62 : 48, ap: 0.01, focus: pos.distanceTo(V(1.42, 0.4, STUDIO.slots.floor.pos.z)) };
 }
 
@@ -415,7 +415,10 @@ const section: CinemaSection = {
     const camR = new THREE.Vector3(1, 0, 0).applyQuaternion(cin.camera.quaternion);
     const camU = new THREE.Vector3(0, 1, 0).applyQuaternion(cin.camera.quaternion);
     /** a point beside `p` in the camera's own right/up frame (so a tag lands where it's meant to on screen), pulled toward the lens */
-    const beside = (p: THREE.Vector3, dx: number, dy: number, pull = 0.15) => p.clone().addScaledVector(camR, dx).addScaledVector(camU, dy).add(cp.clone().sub(p).normalize().multiplyScalar(pull));
+    // (9:16 is narrow: sideways offsets shrink, vertical ones grow)
+    const PX = cin.portrait ? 0.5 : 1;
+    const PY = cin.portrait ? 1.5 : 1;
+    const beside = (p: THREE.Vector3, dx: number, dy: number, pull = 0.15) => p.clone().addScaledVector(camR, dx * PX).addScaledVector(camU, dy * PY).add(cp.clone().sub(p).normalize().multiplyScalar(pull));
     const m0 = W.co2.plans[0];
     const P0 = splitPose(t, m0);
     W.tags.seed.pose(t, { at: top.clone().add(V(-0.1, 0.07, 0.06)), cam: cp, t0: T.seed - 0.05, show: s === 'B2' ? 1 - smooth(seg(t, T.seedEnd + 0.25, T.seedEnd + 0.5)) : 0 });

@@ -128,16 +128,16 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   if (s === 'M') {
     const u = smooth(seg(t, T.back + 0.9, T.experts - 0.35));
-    const a = overPage(0.42, 0.075, P ? 0.3 : 0.2, P ? 0.26 : 0.22, -0.04);
-    const b = overPage(0.7, 0.11, P ? 0.28 : 0.19, P ? 0.24 : 0.2, 0.02);
+    const a = overPage(0.42, 0.075, P ? 0.62 : 0.2, P ? 0.48 : 0.22, -0.04);
+    const b = overPage(P ? 0.62 : 0.7, 0.11, P ? 0.58 : 0.19, P ? 0.46 : 0.2, 0.02);
     const pos = a.pos.lerp(b.pos, u);
     const tgt = a.tgt.lerp(b.tgt, u);
     return { pos, tgt, fov: P ? 52 : 38, ap: AP_PAGE };
   }
   if (s === 'P') {
     const u = smooth(seg(t, T.experts - 0.35, T.predict - 0.3));
-    const a = overPage(0.22, 0.43, 0.2, 0.22, -0.03);
-    const b = overPage(0.44, 0.45, 0.19, 0.2, 0.02);
+    const a = overPage(P ? 0.3 : 0.22, 0.43, P ? 0.55 : 0.2, P ? 0.48 : 0.22, -0.03);
+    const b = overPage(P ? 0.38 : 0.44, 0.45, P ? 0.52 : 0.19, P ? 0.46 : 0.2, 0.02);
     return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 40, ap: AP_PAGE };
   }
   if (s === 'B') {
@@ -148,13 +148,13 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   if (s === 'H') {
     const u = easeInOutCubic(seg(t, T.never - 0.25, T.never + 0.2));
-    const a = overPage(0.5, 0.2, 0.3, 0.28);
-    const b = overPage(0.5, 0.22, P ? 0.55 : 0.38, P ? 0.36 : 0.3);
+    const a = overPage(0.5, 0.2, P ? 0.8 : 0.3, P ? 0.5 : 0.28);
+    const b = overPage(0.5, 0.22, P ? 1.0 : 0.38, P ? 0.62 : 0.3);
     return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 38, ap: AP_PAGE * 0.6 };
   }
   if (s === 'S') {
     const u = easeInOutCubic(seg(t, T.years, T.lab + 0.1));
-    const a = overPage(0.48, 0.27, P ? 0.4 : 0.26, P ? 0.3 : 0.24);
+    const a = overPage(0.5, 0.26, P ? 1.0 : 0.26, P ? 0.62 : 0.24);
     const b = overPage(0.5, 0.71, 0.22, 0.2, 0.02);
     return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 38, ap: AP_PAGE };
   }
@@ -163,7 +163,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   const v = easeInOutCubic(seg(t, T.however - 0.1, T.t1));
   const a = overPage(0.81, 0.7, 0.2, 0.17, -0.02);
   const b = overPage(0.81, 0.78, 0.2, 0.15, 0.01);
-  const c = overPage(0.5, 0.5, P ? 1.05 : 0.62, P ? 0.6 : 0.55);
+  const c = overPage(0.5, 0.5, P ? 1.25 : 0.62, P ? 0.7 : 0.55);
   const pos = a.pos.lerp(b.pos, u).lerp(c.pos, v);
   const tgt = a.tgt.lerp(b.tgt, u).lerp(c.tgt, v);
   return { pos, tgt, fov: P ? 50 : 38, ap: lerp(AP_PAGE, AP_PAGE * 0.4, v) };
