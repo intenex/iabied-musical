@@ -76,6 +76,8 @@ const DOOR_DUR = 0.9;
 /** D1: the hostess turns to point upstage over TURN s, from this long before "Look" */
 const TURN_LEAD = 0.25;
 const TURN = 0.45;
+/** D2: the dive into the lens ends this long before "algae" (the lens fills the frame, then the cut) */
+const DIVE_END = 0.1;
 /** E: the cell divides from "copy" over DIVIDE_DUR */
 const DIVIDE_DUR = 0.75;
 /** E → F: the cut to the apron this long before plaque 3 lands (we see it fall) */
@@ -272,7 +274,8 @@ const section: CinemaSection = {
         c.pos.lerp(c.tgt, seg(t, T.look, T.blade) * 0.06);
         break;
       case 'D2':
-        c = camLerp('D2a', 'D2b', seg(t, T.blade - 0.15, T.algae), P, (u) => u * u * (3 - 2 * u) * 0.35 + Math.pow(u, 3) * 0.65);
+        // a slow push on the blade, then a dive that fills the frame with the lens just before the cut
+        c = camLerp('D2a', 'D2b', seg(t, T.blade - 0.15, T.algae - DIVE_END), P, (u) => u * 0.25 + Math.pow(u, 2.4) * 0.75);
         ap = APERTURE.macro;
         break;
       case 'E': {
