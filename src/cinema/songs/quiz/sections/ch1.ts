@@ -64,6 +64,8 @@ const C6_CAM = { l: { pos: new THREE.Vector3(0.0, 2.95, 15.2), tgt: new THREE.Ve
 const C7_CAM = { l: { pos: new THREE.Vector3(-3.2, 1.75, 1.0), fov: 30 }, p: { pos: new THREE.Vector3(-4.6, 3.3, 3.3), fov: 56 } };
 /** C8: the wink (offset from her head toward camera) */
 const C8_CAM = { l: { off: new THREE.Vector3(0.2, -0.04, 1.45), fov: 30 }, p: { off: new THREE.Vector3(0.18, -0.08, 1.9), fov: 44 } };
+/** C8: the close-up on her face sits a touch darker (the spot is right on her) */
+const C8_EXPOSURE = 0.82;
 const GRADE = { exposure: 1.02 };
 
 // ---------------------------------------------------------------- state
@@ -130,7 +132,7 @@ const section: CinemaSection = {
       arms: armsAt(t, [
         [0, 'mic'],
         [T.couldIt - 0.2, 'present'],
-        [T.why - 0.3, 'mic'],
+        [T.wouldIt + 0.1, 'mic'],
       ]),
       look: cin.camera.position,
       smile: 0.6,
@@ -218,7 +220,7 @@ const section: CinemaSection = {
       t,
       ...studioBeat(ctx.clock, t),
       ...ch,
-      lights: { foh: 1, down: 1, mid: 1, up: 1, back: 1, follow: shot === 'C1' || shot === 'C8' ? 1.3 : 0.8, spill: 1 },
+      lights: { foh: 1, down: 1, mid: 1, up: 1, back: 1, follow: shot === 'C1' ? 1.3 : shot === 'C8' ? 0.9 : 0.8, spill: 1 },
       follow: { target: mark.clone().setY(1.0), radius: 0.95 },
       plinth: { rise: 0 },
       audience: { ...ch.audience, clap: 0 },
@@ -228,6 +230,7 @@ const section: CinemaSection = {
     gradeStudio(cin, GRADE);
     cin.grade.bloom += ch.cue.yes * 0.25 + ch.cue.ding * 0.2;
     cin.grade.exposure *= 1 + 0.1 * ch.cue.yes;
+    if (shot === 'C8') cin.grade.exposure *= C8_EXPOSURE;
     void lerp;
     void hit;
   },
@@ -241,7 +244,7 @@ const section: CinemaSection = {
     if (!st) return { ...CHORUS };
     const s = shotAt(st.T, t);
     if (s === 'C1') return { ...CHORUS, place: P ? 0.88 : 0.91 };
-    if (s === 'C8') return { ...CHORUS, place: P ? 0.84 : 0.86 };
+    if (s === 'C8') return { ...CHORUS, place: P ? 0.9 : 0.92 };
     if (s === 'C5' || s === 'C7') return { ...CHORUS, place: P ? 0.82 : 0.86 };
     if (s === 'C4') return { ...CHORUS, place: P ? 0.72 : 0.88 };
     return { ...CHORUS, place: P ? 0.8 : 0.85 };
