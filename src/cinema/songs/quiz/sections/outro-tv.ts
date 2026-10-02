@@ -30,6 +30,8 @@ export const CRT = {
   gone: 2.0,
   /** the phosphor line's and dot's colour (a blue-white P22 phosphor) */
   rgb: [0.86, 0.92, 1.0] as [number, number, number],
+  /** how hard the line and the dot bloom (the HDR glow layer's share) */
+  bloom: 2.2,
 };
 
 export interface CrtState {
@@ -112,21 +114,21 @@ export function drawCrt(cin: Cinema, s: CrtState) {
   const [r, gg, b] = CRT.rgb;
   const col = (a: number) => `rgba(${Math.round(255 * r)},${Math.round(255 * gg)},${Math.round(255 * b)},${a})`;
   // the line (or dot): a hot core and a soft halo, crisp in the HUD and blooming in the glow layer
-  const lw = Math.max(2.5, w);
-  const lh = Math.max(2.5, Math.min(h, 6) + (s.sx < 0.05 ? 2.5 : 0));
+  const lw = Math.max(4, w);
+  const lh = Math.max(4, Math.min(h, 8) + (s.sx < 0.05 ? 3 : 0));
   for (const [ctx, k] of [
     [c, 1],
-    [g, 0.9],
+    [g, CRT.bloom],
   ] as [CanvasRenderingContext2D, number][]) {
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const halo = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(lw, 40) * 0.6);
+    const halo = ctx.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(lw, 70) * 0.6);
     halo.addColorStop(0, col(0.55 * s.glow * k));
     halo.addColorStop(1, col(0));
     ctx.fillStyle = halo;
     ctx.save();
     ctx.translate(W / 2, H / 2);
-    ctx.scale(1, Math.max(0.06, Math.min(1, (lh * 6) / Math.max(lw, 40))));
+    ctx.scale(1, Math.max(0.06, Math.min(1, (lh * 6) / Math.max(lw, 70))));
     ctx.translate(-W / 2, -H / 2);
     ctx.fillRect(0, 0, W, H);
     ctx.restore();

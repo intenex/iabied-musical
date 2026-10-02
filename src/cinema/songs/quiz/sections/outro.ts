@@ -221,7 +221,8 @@ const section: CinemaSection = {
     dark.update(t, { light: s === 'c' || s === 'b' ? 1 : 0.6, reveal: smooth(seg(t, T.imagine - 0.2, T.imagine + PLINTH_REVEAL)), lamp: smooth(seg(t, T.imagine - 0.25, T.imagine + 0.15)) * (1 - smooth(seg(t, T.join, T.join + 0.3))) });
     // the light: the house falls away to one follow spot; the spot moves to the podium for D; the audience
     // takes the contestant's light at "all"
-    const drop = 1 - smooth(seg(t, T.t0, T.and + LIGHTS_DROP));
+    // the house lights drop for the sign-off and come back up for the applause
+    const drop = Math.max(1 - smooth(seg(t, T.t0, T.and + LIGHTS_DROP)), 0.75 * smooth(seg(t, T.buzzer, T.buzzer + 0.6)));
     const onPodium = smooth(seg(t, T.join - 0.3, T.join + 0.4));
     const followTarget = MARK.clone().setY(1.2).lerp(STUDIO.slots.podium.clone().setY(1.0), onPodium);
     const audience = smooth(seg(t, T.all - 0.1, T.humanity + 0.3));

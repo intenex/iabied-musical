@@ -870,7 +870,7 @@ export class FloorRow {
         void main(){
           vec2 c = gl_PointCoord - 0.5; float r = sqrt(dot(c,c))*2.0; if(r>1.0) discard;
           float fall = mix(exp(-r*r*3.0), 0.8, vSoft) * (1.0 - smoothstep(0.85, 1.0, r));
-          gl_FragColor = vec4(uColor * vA * fall * 0.9, 1.0);
+          gl_FragColor = vec4(uColor * vA * fall * 1.5, 1.0);
         }`,
       transparent: true,
       depthWrite: false,
