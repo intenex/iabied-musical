@@ -193,15 +193,11 @@ export const FINAL = {
 };
 
 /**
- * OUTRO · 229.3–242 · only waves (sections/outro.ts). The end card is
- * SHARED.endCard; the cast names are SHARED.cast. No credits.
+ * OUTRO · 229.3–242 · only waves (sections/outro.ts). No words of its own: the
+ * two spoken lines are the read-along (the speakers told by their codex speech
+ * scrolls), then the end card, SHARED.endCard. No credits.
  */
-export const OUTRO = {
-  /** A ("We'll beat them on the beach." 229.44): the skeptic's name tag by the fire */
-  skeptic: { label: 'THE SKEPTIC', sub: 'ready for the fight he can picture' },
-  /** B ("This time, the ship is a mind." 233.72): the lookout at the waterline */
-  lookout: { label: 'THE LOOKOUT', sub: '' },
-};
+export const OUTRO = {};
 
 
 // ============================================================== E · BR1 + BR2 (builder E)
