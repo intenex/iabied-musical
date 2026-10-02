@@ -491,7 +491,7 @@ const FLAME_FRAG = /* glsl */ `
     // tongues break off near the top
     body *= smoothstep(1.0, 0.55, y + (n - 0.5) * 0.5);
     if(body <= 0.002) discard;
-    float core = (1.0 - smoothstep(0.0, 0.55, d)) * (1.0 - smoothstep(0.0, 0.55, y)) * uCore;
+    float core = (1.0 - smoothstep(0.0, 0.42, d)) * (1.0 - smoothstep(0.0, 0.42, y)) * uCore;
     vec3 col = mix(uEdge, uMid, smoothstep(0.0, 0.5, body));
     col = mix(col, uHot, core);
     gl_FragColor = vec4(col * body * uI, 1.0);
@@ -753,11 +753,16 @@ export class PsShore {
           '#include <map_fragment>',
           `#include <map_fragment>
           {
+            // from far away (a high crane) the fibres would alias into noise: fade them to the paper's average
+            // tone as a pixel's footprint on the sand grows
+            float fp = length(fwidth(vWP.xz));
+            vec3 avgC = texture2D(map, vMapUv, 12.0).rgb * diffuse;
+            diffuseColor.rgb = mix(diffuseColor.rgb, avgC, smoothstep(0.035, 0.18, fp));
             // the wet band at the waterline: darker, a little glossy; a second, coarser fibre scale
             float wz = uWaterZ + sin(vWP.x * 0.32) * 0.35 + sin(vWP.x * 0.9 + 1.0) * 0.12;
             float wet = smoothstep(wz + 1.4, wz + 0.1, vWP.z);
             diffuseColor.rgb *= mix(1.0, 0.55, wet);
-            float big = vnoise(vWP * 0.6) * 0.6 + vnoise(vWP * 2.1) * 0.4;
+            float big = vnoise(vWP * 0.6) * 0.6 + mix(vnoise(vWP * 2.1), 0.5, smoothstep(0.1, 0.4, fp)) * 0.4;
             diffuseColor.rgb *= 0.86 + 0.24 * big;
             // amate is a muted ochre: pull the paper's saturation down a little
             float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
@@ -901,8 +906,8 @@ export class PsShore {
           uSeed: { value: f.seed },
           uI: { value: 1 },
           uCore: { value: 1 },
-          uHot: { value: new THREE.Color(1.0, 0.9, 0.62).multiplyScalar(3.4) },
-          uMid: { value: new THREE.Color(PS.fire).multiplyScalar(1.8) },
+          uHot: { value: new THREE.Color(1.0, 0.86, 0.55).multiplyScalar(2.3) },
+          uMid: { value: new THREE.Color(PS.fire).multiplyScalar(1.25) },
           uEdge: { value: new THREE.Color(PS.ember).multiplyScalar(1.2) },
         },
         vertexShader: FLAME_VERT,

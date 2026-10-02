@@ -919,10 +919,13 @@ export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | nu
         '#include <emissivemap_fragment>',
         /* glsl */ `#include <emissivemap_fragment>
         {
-          float g = dot(vPObj, uGlintAxis);
-          float sweep = exp(-pow((g - uGlintPos) / max(uGlintW, 1e-4), 2.0));
-          float sparkle = 0.6 + 0.4 * vnoise(vPObj * 400.0 + uSeed);
-          totalEmissiveRadiance += vec3(1.0, 0.78, 0.52) * gloss * uGlint * (2.6 * sweep) * sparkle;
+          // a sharp specular streak travelling along the blade: a thin diagonal line of light across each
+          // obsidian blade it passes (not the whole blade), with a soft sheen around it
+          float g = dot(vPObj, uGlintAxis) + vPObj.x * 0.6;
+          float d = (g - uGlintPos) / max(uGlintW, 1e-4);
+          float streak = exp(-d * d * 60.0);
+          float sheen = exp(-d * d * 1.5) * 0.08;
+          totalEmissiveRadiance += vec3(1.0, 0.86, 0.66) * gloss * uGlint * (1.6 * streak + sheen);
           totalEmissiveRadiance += diffuseColor.rgb * uLift;
         }`,
       );
@@ -2447,7 +2450,7 @@ export function mapStrip(cin: { envMap: THREE.Texture }) {
       for (let i = 0; i < 11; i++) {
         const x = -62 + i * 8.6;
         const y = 12.5 + (i % 2 ? 3.4 : -0.4) + Math.sin(i * 0.7) * 1.2;
-        footprint(pen, x, y, -0.06 + Math.sin(i * 0.9) * 0.08, 0.95);
+        footprint(pen, x, y, -0.06 + Math.sin(i * 0.9) * 0.08, 1.45);
       }
       // the Gulf coast: a wavy shoreline, then the sea to the right edge
       waterBand(pen, 36, 106, 3, 47);
@@ -2576,22 +2579,32 @@ function paddler(pen: Pen, x: number, y: number, s: number, col: string) {
   pen.fill(sc(ellipse(3.6, -10, 1.8, 4.2, 0.4)), CODEX.wood, W2);
 }
 
-/** a codex war canoe: a long dugout with paddlers (14 m long at scale 1; origin = waterline centre) */
-export function canoeCard(cin: { envMap: THREE.Texture }, o: { paddlers?: number } = {}) {
-  const n = o.paddlers ?? 9;
+/** a codex canoe with paddlers (a 14 m war canoe by default; `length` in metres for an everyday canoe; the
+ *  paddlers stay life-size; origin = waterline centre) */
+export function canoeCard(cin: { envMap: THREE.Texture }, o: { paddlers?: number; length?: number } = {}) {
+  const len = o.length ?? 14;
+  const H = len * 50; // half-length, cm
+  const k = H / 700;
+  const n = o.paddlers ?? Math.max(1, Math.round(len * 0.65));
+  const lw = Math.max(1, Math.min(4, H / 180));
   return new CodexCard(cin, {
-    box: [-720, -40, 720, 190],
+    box: [-H - 20, -40, H + 20, 190],
     anchor: [0, 0],
-    res: 1.6,
-    seed: 41,
+    res: len > 8 ? 1.6 : 3,
+    seed: 41 + Math.round(len),
     paint(pen) {
-      const hull = cr([[-700, 60], [-640, 40], [-500, 0], [500, 0], [640, 40], [700, 60, 1], [660, 72], [-660, 72]]);
-      for (let i = 0; i < n; i++) paddler(pen, -520 + (i * 1040) / (n - 1), 58, 4.2, i % 3 === 0 ? CODEX.red : i % 3 === 1 ? CODEX.white : CODEX.yellow);
+      const hull = cr([[-H, 60], [-H + 60 * k, 40], [-H + 200 * k, 0], [H - 200 * k, 0], [H - 60 * k, 40], [H, 60, 1], [H - 40 * k, 72], [-H + 40 * k, 72]]);
+      const span = Math.max(0, H - Math.max(120, 180 * k));
+      for (let i = 0; i < n; i++) paddler(pen, n === 1 ? 0 : -span + (i * 2 * span) / (n - 1), 58, 4.2, i % 3 === 0 ? CODEX.red : i % 3 === 1 ? CODEX.white : CODEX.yellow);
       pen.fill(hull, CODEX.wood);
-      pen.clip(hull).fill(rrect(-720, 50, 720, 62, 0), CODEX.red).clip();
-      pen.ink(hull, W1 * 4, true);
-      pen.ink([[-640, 50], [640, 50]], W2 * 4);
-      for (let i = 0; i < 12; i++) pen.ink([[-480 + i * 87, 8], [-470 + i * 87, 44]], W3 * 4);
+      pen.clip(hull).fill(rrect(-H - 20, 50, H + 20, 62, 0), CODEX.red).clip();
+      pen.ink(hull, W1 * lw, true);
+      pen.ink([[-H + 60 * k, 50], [H - 60 * k, 50]], W2 * lw);
+      const ribs = Math.max(3, Math.round(len * 0.85));
+      for (let i = 0; i < ribs; i++) {
+        const x = -H + 220 * k + (i * (2 * H - 440 * k)) / Math.max(1, ribs - 1);
+        pen.ink([[x, 8], [x + 10 * k, 44]], W3 * lw);
+      }
     },
   });
 }
