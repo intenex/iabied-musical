@@ -8,9 +8,34 @@ General cookbook: [docs/11-editing.md](../../../../docs/11-editing.md). Storyboa
 - Every word on screen: `copy.ts`. Colours: `palette.ts`.
 
 ## Shot table
+**In song order**, with where to look:
+
+| time (s) | section | where to look |
+|---|---|---|
+| 0–31.8 | intro: the faraway star, the V of bullfinches across the moon, the fifth stone on "right", the row lighting per spoken number, "rule" struck, the CORRECT NEST title | [Intro and outro (builder A)](#intro-and-outro-builder-a--intro-0318--outro-22904-2472) |
+| 31.8–54.8 | v1: the pair on the hill, the worlds and their instruments, the nests on an arc (2 3 5 7 11), RIGHT¹·², the star in its nest | [Verses 1 and 2 (builder B)](#verses-1-and-2-builder-b) |
+| 54.8–78.7 | v2: she turns to him, the needles turn away, the alien worlds, IS 4 STONES CORRECT? → 4 = 2 × 2, KNOWS ✓ · CARES ✗ | [Verses 1 and 2 (builder B)](#verses-1-and-2-builder-b) |
+| 79.2–100.9 | ch1: the brass instrument (SMART up, WANTS still), the light-drawn nest swept aside, the ring-habitat, the two arrows, HERE | [Choruses (builder C)](#choruses-builder-c--ch1-7922-1009--ch2-14488-1664--ch3-20570-2309) |
+| 100.6–144.3 | v3: the festival and the 91 cairn, 7 × 13, history's nests, SAME FORECAST, river and home, the compass row, SMART → SHARPER ANSWER / HEART → WHERE TO STEER | [Verse 3 (builder D)](#verse-3-builder-d--1006-1443) |
+| 144.9–166.4 | ch2: a sky full of minds | [Choruses (builder C)](#choruses-builder-c--ch1-7922-1009--ch2-14488-1664--ch3-20570-2309) |
+| 166.4–204.5 | bridge: the wing point, the Sun and Earth, the datacenter mind, the wishes, ≈ COUNT STONES, the constellation, NOBODY KNOWS HOW | [Bridge (builder E)](#bridge-builder-e--16639-20454) |
+| 205.7–230.9 | ch3: the blue mind draws our nest and never builds it, EASY CALL: NO | [Choruses (builder C)](#choruses-builder-c--ch1-7922-1009--ch2-14488-1664--ch3-20570-2309) |
+| 229.0–247.2 | outro: "our Sun · that's us", her head on his, the pull-back, the end card | [Intro and outro (builder A)](#intro-and-outro-builder-a--intro-0318--outro-22904-2472) |
+
+**Shared kit:**
+- **Read-along:** `kit/lyrics.ts`, via each section's `lyrics()`.
+- **Palette:** `palette.ts`.
+- **Heroes:**
+  - `cn-world` (the hill and sky), `cn-birds` (the bullfinches, model `dove`) and `cn-nest` (the nests), all builder A;
+  - `cn-compass` (the mind-instrument and trails), builder C;
+  - `bridge-city` (the human constellation), builder E.
+
+The API is in each file's header.
+
+**Every shot, in detail:**
+
 | time (s) | section / shot | on screen | lyric | file · function | copy group | key constants |
 |---|---|---|---|---|---|---|
-| | | *(builders add a row for every shot they build)* | | | | |
 | 0 | intro A | black; ONE faraway star fades in alone and twinkles; on "Once," the sky fades up (the Milky Way, the stars); on "faraway" the mathematician's note at the star (too far for any message from Earth to reach, two lines in 9:16); the camera tilts down through thin moonlit cloud to the big moon over the hill | *Once, around a faraway star,* | `sections/intro.ts` · `camFor('A')`, `hud` | `INTRO.far` | `ONE_IN`, `SKY_IN`, `TILT_LAG`, `A_CAM` | <!-- cn-a -->
 | "people" − `B_LEAD` | intro B | telephoto on the big moon: a V of bullfinches crosses its disc in silhouette, the leader centred on "birds"; the lens zooms out as they glide down onto the hill of long grass (short shutter) | *there lived a people of birds.* | `intro.ts` · `camFor('B')`, `flockPose()`, `moonBasis()` | — | `B_LEAD`, `B_CAM`, `B_FOV`, `FLOCK_N`, `FLOCK_D` | <!-- cn-a -->
 | "And" − `CUT_LEAD` | intro C | close, in profile: the male bullfinch carries a wet stone to his nest and lays it in the fifth slot with a peck landing on "right"; the nest glows warm from inside (soft click); notes left of it: 5 ✓, then (primes) on "prime" | *And the birds believed a nest was only right if it held a prime number of stones.* | `intro.ts` · `camFor('C')`, `update` (`inC`), `hud` | `INTRO.laid`, `INTRO.primes` | `C_NEST`, `C_CAM`, `PECK_IN`, `SETTLE`, `C_LIGHT`, `FLASH_TAU` | <!-- cn-a -->
@@ -169,6 +194,29 @@ APIs are in each file's header.
   - Bird shader programs are keyed per look (`customProgramCacheKey`): a new look baked into shader text needs its own key.
   - The bullfinch's feather texture is an alpha cut-out with white transparent texels: it's edge-padded at load (`padTexture`), or a white zigzag bleeds along the wing edges.
   - A nest's point light lights everything near it: pass `light` < 1 when a bird stands at the nest (the male's orange breast goes fiery).
+
+## Release (exact commands)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). Symlink `assets/models` into the worktree, because the birds are the real `dove` model.
+
+| what | value |
+|---|---|
+| id | `nest-3d` |
+| audio | `public/audio/correct-nest.m4a` |
+| slug | `correct-nest` |
+| release folder | `out/films-site/correct-nest/r<N>` (r1 is the first release) |
+| phone highlight | starts at 79.2 (chorus 1: the instrument) |
+| catalog | No. 06's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/correct-nest/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/correct-nest-720p.mp4` and `/films/correct-nest-720x1280.mp4`
+- `video: 'nest-3d'` and `score: 'nest-3d'`
+
+## Common edits
+- **Change any on-screen word:** edit `copy.ts`. The shot rows name each word's group.
+- **Move a hit to another word:** use the section's `*-time.ts`. It finds each word by line text, then word text.
+- **Retime after a new take:** re-run the aligner (docs/06-sync.md), then copy `timing.json` to `public/timing/correct-nest.json`.
+- **Change the birds:** edit `heroes/cn-birds.ts`. Keep each bird at no more than a third of the frame height, because the model is low-poly. Beaks are closed unless you set `beak`.
 
 ## Re-render a single moment
 ```bash
