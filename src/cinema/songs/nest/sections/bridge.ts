@@ -10,7 +10,7 @@ import { Datacenter } from './bridge-dc.ts';
 import { Lattice } from './bridge-lattice.ts';
 import { Town, TOWN } from './bridge-town.ts';
 import { bridgeTimes, type BridgeTimes } from './bridge-time.ts';
-import { note, ring, leader, emptyBox, nestSketch, tag, grouped, EDGE, NOTE, BLUE, WARM } from './bridge-hud.ts';
+import { note, ring, leader, emptyBox, nestSketch, tag, grouped, neq, EDGE, NOTE, BLUE, WARM } from './bridge-hud.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { BRIDGE } from '../copy.ts';
 import { CN } from '../palette.ts';
@@ -518,7 +518,8 @@ const section: CinemaSection = {
       if (k2.visible && am > 0) {
         note(c, Math.min(W - EDGE, k2.x + 40), Math.max(top, k2.y - 70 * k), BRIDGE.mindPattern, am, { size: 24 * k, color: BLUE, align: 'right', weight: 500, write: seg(t, T.home, T.home + 0.6) });
         const f = proj(city.anchor('heart'));
-        note(c, f.x, f.y - 70 * k, BRIDGE.noMatch, seg(t, T.homeEnd, T.homeEnd + 0.3), { size: 56 * k, color: NOTE, align: 'center', weight: 300 });
+        // the ≠ between the two patterns (BRIDGE.noMatch, drawn as pen strokes: the font has no glyph)
+        if (BRIDGE.noMatch) neq(c, f.x, f.y - 80 * k, 56 * k, seg(t, T.home + 0.2, T.homeEnd + 0.3), NOTE);
       }
     }
     if (sh === 'H') {

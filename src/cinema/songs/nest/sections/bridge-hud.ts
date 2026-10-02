@@ -166,3 +166,30 @@ export function tag(c: CanvasRenderingContext2D, x: number, y: number, lines: [s
 export function grouped(n: number) {
   return Math.floor(n).toLocaleString('en-US');
 }
+
+/** "≠" as pen strokes (Martian Mono has no glyph for it): two bars and a slash, centred at (x, y) */
+export function neq(c: CanvasRenderingContext2D, x: number, y: number, size: number, a: number, color = NOTE) {
+  if (a <= 0.001) return;
+  const w = size * 0.42;
+  const g = size * 0.14;
+  c.save();
+  c.globalAlpha = Math.min(1, a);
+  c.strokeStyle = color;
+  c.lineWidth = Math.max(1.5, size * 0.06);
+  c.lineCap = 'round';
+  c.shadowColor = 'rgba(0,0,0,0.85)';
+  c.shadowBlur = size * 0.3;
+  const k = Math.min(1, a * 1.5);
+  c.beginPath();
+  c.moveTo(x - w, y - g);
+  c.lineTo(x - w + 2 * w * k, y - g);
+  c.moveTo(x - w, y + g);
+  c.lineTo(x - w + 2 * w * k, y + g);
+  if (a > 0.5) {
+    const s = Math.min(1, (a - 0.5) * 2);
+    c.moveTo(x + w * 0.45, y - size * 0.4);
+    c.lineTo(x + w * 0.45 - w * 0.9 * s, y - size * 0.4 + size * 0.8 * s);
+  }
+  c.stroke();
+  c.restore();
+}
