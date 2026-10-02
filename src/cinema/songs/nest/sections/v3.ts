@@ -127,6 +127,8 @@ const FLOCK_LEDGE = 0.46;
 const FLOCK_COMPASS_FWD = 0.2;
 /** F: the compasses' size (m tall) */
 const FLOCK_COMPASS = 0.12;
+/** F: the cut from the compasses to the wide under the warm star lands this long before "inside" */
+const F_CUT_LEAD = 0.05;
 /** G: lens aperture (the grid behind the instrument falls soft until "sharpens") */
 const G_APERTURE = 0.012;
 /** sub-frames for the shots with shallow focus (smooth bokeh); G racks focus across a deep set */
@@ -180,6 +182,8 @@ let T: V3Times;
 let ROWS: number[] = [];
 /** look-dev only (?v3dbg=hide6): world children to hide */
 let DBG_HIDE: number[] = [];
+/** the output frame's time (cuts inside a shot switch on it, never mid-shutter) */
+let FRAME_T = 0;
 
 function starts(): Record<Shot, number> {
   return {
@@ -351,10 +355,13 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     }
     case 'F': {
       // close over the near end of the row: the compasses recede in a line in front of their birds, their
-      // needles jittering; on "same hearts" crane back and tilt up their line to the warm star
+      // needles jittering, then settling one by one on "same hearts"
       const c = flockLedgeTop();
       const L = FLOCK_N * 0.27;
-      const up = smooth(seg(t, T.same2 + 0.2, T.inside + 0.35));
+      // macro on the compasses through "same hearts"; a cut on "inside" to the wide under the warm star
+      const wideAt = T.inside - F_CUT_LEAD;
+      // (decided on the frame's time, so the cut never blends two framings inside one frame)
+      const up = FRAME_T >= wideAt ? 1 : 0;
       const end = c.clone().addScaledVector(HIST_SIDE, -L / 2).addScaledVector(HIST_DIR, FLOCK_COMPASS_FWD);
       const p0 = end.clone().addScaledVector(HIST_SIDE, P ? -0.55 : -0.5).addScaledVector(HIST_DIR, P ? 0.42 : 0.36).add(V(0, P ? 0.34 : 0.28, 0));
       p0.addScaledVector(HIST_SIDE, 0.18 * u);
@@ -362,8 +369,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const p1 = c.clone().addScaledVector(HIST_SIDE, -(L / 2 + (P ? 2.2 : 1.9))).addScaledVector(HIST_DIR, P ? -1.4 : -1.2).add(V(0, P ? 0.6 : 0.5, 0));
       // the end frame: the warm star high in frame, the flock low
       const t1 = p1.clone().add(BIRD_STAR.clone().multiplyScalar(6)).lerp(c, P ? 0.3 : 0.34);
-      const pos = p0.lerp(p1, up);
-      const tgt = t0.lerp(t1, up);
+      // a slow push in each half
+      const drift = up ? smooth(seg(t, wideAt, b)) : smooth(seg(t, a, wideAt));
+      const pos = up ? p1.clone().lerp(c, 0.12 * drift) : p0;
+      const tgt = up ? t1.clone().add(V(0, -0.3 * drift, 0)) : t0;
       const fpt = end.clone().addScaledVector(HIST_SIDE, 0.6);
       return { pos, tgt, fov: P ? lerp(54, 70, up) : lerp(38, 62, up), focus: lerp(pos.distanceTo(fpt), pos.distanceTo(c), up), ap: lerp(0.006, 0.003, up) };
     }
@@ -387,7 +396,7 @@ const section: CinemaSection = {
     if (!T) return 8;
     const s = shotAt(t);
     if (s === 'G') return G_SAMPLES;
-    return s === 'C' || s === 'D' || (s === 'A' && t > T.but) ? SOFT_SAMPLES : 8;
+    return s === 'C' || s === 'D' || s === 'F' || (s === 'A' && t > T.but) ? SOFT_SAMPLES : 8;
   },
 
   async setup(ctx) {
@@ -477,6 +486,7 @@ const section: CinemaSection = {
     W.trailHim.mesh.visible = W.trailHer.mesh.visible = s === 'E';
 
     // ---- camera first (the world's sky and grass follow it)
+    FRAME_T = sub.frameT;
     const cam = camFor(ctx, s, t);
     if (s === 'B') cam.pos.add(shake(t * 2, 0.004 * hit(t, ROWS[ROWS.length - 1], 0.25), 3));
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap, roll: cam.roll });
@@ -902,33 +912,22 @@ const section: CinemaSection = {
     if (s === 'F') {
       // each compass, once settled, sends a warm hairline along its needle: they all meet at the one star
       const sp = cin.project(cin.camera.position.clone().addScaledVector(BIRD_STAR, 250));
-      c.save();
-      c.strokeStyle = CN.ember;
-      c.lineCap = 'round';
       for (let i = 0; i < FLOCK_N; i++) {
         const ts = T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER;
         const g = smooth(seg(t, ts + 0.12, ts + 0.6));
-        if (g < 0.01) continue;
-        const d = proj(flockSpot(i).addScaledVector(HIST_DIR, FLOCK_COMPASS_FWD).add(V(0, FLOCK_COMPASS * 0.52, 0)));
-        if (!d.visible) continue;
-        const ex = d.x + (sp.x - d.x) * g;
-        const ey = d.y + (sp.y - d.y) * g;
-        const grad = c.createLinearGradient(d.x, d.y, ex, ey);
-        grad.addColorStop(0, 'rgba(255,180,90,0.75)');
-        grad.addColorStop(1, 'rgba(255,180,90,0.15)');
-        c.strokeStyle = grad;
-        c.lineWidth = 1.3 * k;
-        c.beginPath();
-        c.moveTo(d.x, d.y);
-        c.lineTo(ex, ey);
-        c.stroke();
+        const top3 = flockSpot(i).addScaledVector(HIST_DIR, FLOCK_COMPASS_FWD).add(V(0, FLOCK_COMPASS * 0.52, 0));
+        starLine(cin, top3, g, k * 0.85, { max: 2, mark: false, dash: false });
       }
-      c.restore();
       const a = smooth(seg(t, T.hearts + 0.1, T.hearts + 0.4));
       if (a > 0.01) {
-        const x = Math.min(W0 - EDGE - 200 * k, Math.max(EDGE + 200 * k, sp.x + (P ? 0 : 60)));
-        const y = Math.max(top + 30 * k, Math.min(H0 * 0.5, sp.y + 110 * k));
-        tag(c, x, y, V3.flock.tag, a, { k, align: 'center', sub: V3.flock.sub, to: sp.visible ? { x: sp.x, y: sp.y + 14 } : null });
+        if (t < T.inside - F_CUT_LEAD) {
+          // still on the compasses: the tag rides up where their hairlines leave the frame
+          tag(c, P ? W0 * 0.5 : W0 * 0.3, top + 60 * k, V3.flock.tag, a, { k, align: 'center', sub: V3.flock.sub });
+        } else {
+          const x = Math.min(W0 - EDGE - 200 * k, Math.max(EDGE + 200 * k, sp.x + (P ? 0 : 60)));
+          const y = Math.max(top + 30 * k, Math.min(H0 * 0.5, sp.y + 110 * k));
+          tag(c, x, y, V3.flock.tag, 1, { k, align: 'center', sub: V3.flock.sub, to: sp.visible ? { x: sp.x, y: sp.y + 14 } : null });
+        }
       }
     }
 
@@ -970,7 +969,7 @@ export default section;
  * an ember hairline from a needle tip toward the birds' warm star: it runs to the
  * star when the star is in frame, else to the frame's edge, ending in a small ✦
  */
-function starLine(cin: SectionCtx['cin'], from: THREE.Vector3, a: number, k: number) {
+function starLine(cin: SectionCtx['cin'], from: THREE.Vector3, a: number, k: number, o: { max?: number; mark?: boolean; dash?: boolean } = {}) {
   if (a <= 0.01) return;
   const c = cin.hud;
   const p0 = cin.project(from);
@@ -994,7 +993,7 @@ function starLine(cin: SectionCtx['cin'], from: THREE.Vector3, a: number, k: num
     ey = p0.y + dy * tt;
   }
   // never longer than STARLINE_MAX of the frame's short side (it mustn't cross the lyrics)
-  const Lmax = STARLINE_MAX * Math.min(cin.W, cin.H);
+  const Lmax = (o.max ?? STARLINE_MAX) * Math.min(cin.W, cin.H);
   const Lr = Math.hypot(ex - p0.x, ey - p0.y);
   if (Lr > Lmax) {
     ex = p0.x + ((ex - p0.x) / Lr) * Lmax;
@@ -1009,13 +1008,13 @@ function starLine(cin: SectionCtx['cin'], from: THREE.Vector3, a: number, k: num
   g.addColorStop(1, 'rgba(255,200,120,0.55)');
   c.strokeStyle = g;
   c.lineWidth = 1.5 * k;
-  c.setLineDash([2 * k, 5 * k]);
+  if (o.dash !== false) c.setLineDash([2 * k, 5 * k]);
   c.beginPath();
   c.moveTo(p0.x, p0.y);
   c.lineTo(x1, y1);
   c.stroke();
   c.setLineDash([]);
-  if (e > 0.95) {
+  if (e > 0.95 && o.mark !== false) {
     c.fillStyle = CN.ember;
     c.font = `400 ${Math.round(22 * k)}px "Martian Mono"`;
     c.textAlign = 'center';
