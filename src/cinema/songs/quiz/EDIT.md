@@ -55,7 +55,7 @@ Times are the aligned take's; every hit is keyed to a word (`intro-time.ts`, `ch
 | "If" → "Could it?" (29.46) | C5 | the tote board lands COULD IT?, then PHYSICS ALLOWS IT? (✓ on "physics") and SMART ENOUGH? (✓ on "smart") | `ch1.ts`, chorus kit | `CHORUS_WORDS.head/physics/smart` | `C5_CAM` |
 | "Could it?" → "Would" (30.14) | C6 | from behind the audience's heads: the YES sign flares white-hot on "(Yes!)", hands go up | `ch1.ts` | — | `C6_CAM` |
 | "Would" → "why" (31.21) | C7 | the WOULD IT? panel slams over on its axle to NOT TONIGHT'S QUESTION · see songs 6–7 | `ch1.ts`, chorus kit | `CHORUS_WORDS.would/notTonight/see` | `C7_CAM` |
-| "why" → end | C8 | close on the hostess: the wink | `ch1.ts` | — | `C8_CAM` |
+| "why" → end | C8 | close on the hostess: the wink | `ch1.ts` | — | `C8_CAM`, `C8_EXPOSURE` |
 
 ### Recipes
 - **Change a sign, the rule card, a super, the test card or the tote rows:** edit the strings in copy.ts (`STUDIO_WORDS`, `CHORUS_WORDS`, `INTRO`, `SHARED`). They are drawn at setup, so reload the page before re-rendering. Every one of them is laid out with `kit/fit.ts`; the tote board holds 14 characters on the headline and 18 on a body row (`TOTE` in `heroes/qz-board.ts`).
