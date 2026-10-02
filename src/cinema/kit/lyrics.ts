@@ -1,5 +1,6 @@
 import type { Clock } from '../../motion/video.ts';
 import type { TimedLine } from '../../score/timemap.ts';
+import type { Voice } from '../../score/types.ts';
 import type { Cinema } from '../cinema.ts';
 
 /**
@@ -42,6 +43,12 @@ export interface LyricLook {
   width?: number;
   /** kick pulse 0..1 for the active word's glow */
   pulse?: number;
+  /**
+   * per-voice overrides of font, theme and scale (e.g. No. 07: the male chorus in
+   * letterpress caps, the soloist in serif), so two voices never look alike.
+   * Placement stays the shot's.
+   */
+  voices?: Partial<Record<Voice, Pick<LyricLook, 'font' | 'theme' | 'scale'>>>;
 }
 
 interface Palette {
@@ -135,6 +142,8 @@ function setFont(c: CanvasRenderingContext2D, f: (typeof FONTS)[LyricFont], size
 
 function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, secondary: boolean): Laid {
   const c = cin.hud;
+  const v = look.voices?.[line.voice ?? 'lead'];
+  if (v) look = { ...look, ...v };
   const fontKey = look.font ?? defaultFont(clock, line);
   const f = FONTS[fontKey];
   const quiet = look.mode === 'quiet';
