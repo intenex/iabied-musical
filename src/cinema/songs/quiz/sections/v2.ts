@@ -109,12 +109,12 @@ const CAPTION_Y_G = { l: 0.38, p: 0.47 };
 /** cameras (landscape / portrait): position, target, fov */
 const CAM = {
   A0: { l: { pos: new THREE.Vector3(-1.6, 1.65, 6.0), tgt: new THREE.Vector3(-3.9, 1.85, -0.2), fov: 32 }, p: { pos: new THREE.Vector3(-2.3, 1.7, 6.6), tgt: new THREE.Vector3(-3.8, 2.0, 0.4), fov: 46 } },
-  A1: { l: { pos: new THREE.Vector3(-0.55, 1.05, 3.9), tgt: new THREE.Vector3(0.0, 1.05, 0.9), fov: 32 }, p: { pos: new THREE.Vector3(-0.4, 1.05, 4.2), tgt: new THREE.Vector3(0, 1.15, 0.9), fov: 46 } },
+  A1: { l: { pos: new THREE.Vector3(-0.55, 1.05, 3.9), tgt: new THREE.Vector3(0.0, 1.05, 0.9), fov: 32 }, p: { pos: new THREE.Vector3(-0.3, 2.45, 3.9), tgt: new THREE.Vector3(0.05, 0.95, 0.9), fov: 46 } },
   B0: { l: { pos: new THREE.Vector3(0.42, 1.5, 2.55), tgt: new THREE.Vector3(0.3, 1.3, 0.95), fov: 32 }, p: { pos: new THREE.Vector3(0.22, 1.64, 2.95), tgt: new THREE.Vector3(0.16, 1.22, 1.1), fov: 46 } },
   B1: { l: { pos: new THREE.Vector3(0.86, 1.32, 2.98), tgt: new THREE.Vector3(0.72, 1.08, 1.15), fov: 32 }, p: { pos: new THREE.Vector3(0.12, 1.72, 3.55), tgt: new THREE.Vector3(0.08, 1.12, 1.25), fov: 46 } },
   C0: { l: { pos: new THREE.Vector3(0.14, 1.36, 1.68), tgt: new THREE.Vector3(-0.03, 1.24, 0.85), fov: 36 }, p: { pos: new THREE.Vector3(0.1, 1.38, 1.88), tgt: new THREE.Vector3(-0.03, 1.24, 0.85), fov: 48 } },
   C1: { l: { pos: new THREE.Vector3(0.08, 1.32, 1.46), tgt: new THREE.Vector3(-0.03, 1.23, 0.84), fov: 36 }, p: { pos: new THREE.Vector3(0.06, 1.33, 1.62), tgt: new THREE.Vector3(-0.03, 1.23, 0.84), fov: 48 } },
-  D1: { l: { pos: new THREE.Vector3(2.75, 1.52, 3.3), tgt: new THREE.Vector3(3.6, 1.38, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(2.8, 1.5, 3.7), tgt: new THREE.Vector3(3.6, 1.32, 1.1), fov: 42 } },
+  D1: { l: { pos: new THREE.Vector3(2.75, 1.52, 3.3), tgt: new THREE.Vector3(3.6, 1.38, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(2.8, 1.45, 3.8), tgt: new THREE.Vector3(3.6, 1.12, 1.1), fov: 44 } },
   D2: { l: { pos: new THREE.Vector3(0.62, 1.49, 2.32), tgt: new THREE.Vector3(0.0, 1.21, 0.9), fov: 36 }, p: { pos: new THREE.Vector3(0.55, 1.54, 2.8), tgt: new THREE.Vector3(0.0, 1.21, 0.9), fov: 50 } },
   E: { l: { pos: new THREE.Vector3(-2.75, 1.5, 3.3), tgt: new THREE.Vector3(-3.6, 1.26, 1.1), fov: 30 }, p: { pos: new THREE.Vector3(-2.8, 1.5, 3.7), tgt: new THREE.Vector3(-3.6, 1.22, 1.1), fov: 44 } },
   F1: { l: { pos: new THREE.Vector3(0.0, 1.17, 3.3), tgt: new THREE.Vector3(0.1, 1.17, 0.9), fov: 21 }, p: { pos: new THREE.Vector3(0.0, 1.13, 4.1), tgt: new THREE.Vector3(0.06, 1.13, 0.9), fov: 25 } },
