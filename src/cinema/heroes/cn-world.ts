@@ -534,6 +534,8 @@ function grassMaterial(env: THREE.Texture, o: { cell: number; side: number; radi
       .replace(
         '#include <lights_fragment_end>',
         `#include <lights_fragment_end>
+         // blades right at the lens are a big out-of-focus blur: their moon glint would read as a streak
+         reflectedLight.directSpecular *= smoothstep(0.12, 0.9, length(vViewPosition));
          #if NUM_DIR_LIGHTS > 0
            {
              // moonlight through the thin blades (strong when the moon is behind them)

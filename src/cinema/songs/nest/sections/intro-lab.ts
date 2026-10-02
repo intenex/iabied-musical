@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import type { CnWorld } from '../../../heroes/cn-world.ts';
 import { groundY } from '../../../heroes/cn-world.ts';
-import { FOLD, JAW, DOVE, profileShot, type Bird, type BirdAction } from '../../../heroes/cn-birds.ts';
+import { FOLD, JAWS, DOVE, profileShot, type Bird, type BirdAction } from '../../../heroes/cn-birds.ts';
 
 /**
  * LOOK-DEV ONLY (builder A): `?cnlab=<action>` turns the intro into a bird turntable on the crest,
@@ -17,7 +17,8 @@ export function labParams(): URLSearchParams | null {
 
 export function labUpdate(cin: Cinema, t: number, sub: { k: number; n: number }, w: CnWorld, him: Bird, her: Bird, q: URLSearchParams) {
   const act = q.get('cnlab') as BirdAction;
-  if (q.get('cnjaw')) JAW.close = Number(q.get('cnjaw'));
+  if (q.get('cnjaw')) JAWS[(q.get('cnmodel') as 'bird' | 'dove') ?? 'dove'].close = Number(q.get('cnjaw'));
+  if (q.get('cnjaw') && !q.get('cnmodel')) JAWS.dove.close = Number(q.get('cnjaw'));
   // ?cndove=key:v1|v2|v3;key2:v  overrides DOVE posture values (look-dev)
   const dv = q.get('cndove');
   if (dv) for (const kv of dv.split(';')) {

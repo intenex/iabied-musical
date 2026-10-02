@@ -51,6 +51,10 @@ import type { Cinema } from '../cinema.ts';
  *     breathe?,                      // breathing amplitude (1)
  *     scale?,                        // size multiplier (1 = BIRD.length)
  *     clipT?,                        // override the clip time (s)
+ *     beak?,                         // 0 closed (the default in EVERY pose, clips included) .. 1 open
+ *
+ *   CLOSE-UP LIMIT: the models are low-poly (the bullfinch ~2k faces). Keep a bird at most about a
+ *   third of the frame height; closer, the silhouette turns angular. Shallow focus and rim light help.
  *   })
  *   him.beakWorld()                  // bill tip (world): where a held stone sits (Nest.update({ held }))
  *   him.headWorld() / him.eyeWorld() // for framing, focus and HUD
@@ -77,6 +81,8 @@ const NOFOLD = typeof location !== 'undefined' && new URLSearchParams(location.s
 const DBG_ALBEDO = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnbirddbg') === '1';
 /** plumage correction over the feather texture: pale → buff, red patches → chestnut (0..1), overall gain */
 const PLUMAGE = { buff: 1.0, buffRGB: [0.066, 0.047, 0.03], streakRGB: [0.03, 0.019, 0.012], chestnut: 1.0, gain: 1.0 };
+/** edge padding passes for alpha cut-out feather textures (texels) */
+const PAD_PASSES = 12;
 /** the bill: where it starts along head → tip (0..1), its radius (× length), its horn colour (linear) */
 const BEAK = { start: 0.42, radius: 0.32, horn: [0.075, 0.062, 0.05] };
 /** the dove's (bullfinch's) grounded posture: body tilt (rad, nose up), leg aims, wing fold aims [back/fwd, up, out], hand roll */
@@ -114,6 +120,8 @@ const FEMALE = [1.2, 1.04, 0.92];
 const LOOK_MAX_EL = 0.7;
 /** the jaw at rest: an extra close (rad, about the bird's side axis) so the beak never hangs open */
 export const JAW = { close: -0.3 };
+/** per model: the extra turn that shuts the beak at rest, and the turn for a fully open beak (`beak: 1`) */
+export const JAWS: Record<'bird' | 'dove', { close: number; open: number }> = { bird: { close: -0.3, open: 0.55 }, dove: { close: -0.2, open: 0.45 } };
 /** a grounded bird's tail scale (the model's tail is fanned; a resting sparrow's is closed) */
 const TAIL_REST = 0.68;
 /** Loop subdivision levels for the sparrow's body (rounder silhouette in close-ups) */
@@ -150,6 +158,8 @@ export interface BirdPose {
   breathe?: number;
   scale?: number;
   clipT?: number;
+  /** 0 closed (default, every pose) .. 1 open: open it only on purpose */
+  beak?: number;
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -392,6 +402,74 @@ function subdivideSkinned(geo: THREE.BufferGeometry): THREE.BufferGeometry {
   return out;
 }
 
+const padCache = new WeakMap<THREE.Texture, THREE.Texture>();
+/**
+ * the bullfinch's feather texture is cut out with alpha, and its transparent texels are white: filtering
+ * at the cut-outs bled a white zigzag along the wing and breast edges. Copy each edge colour outward
+ * into the transparent texels (edge padding) so the filter only ever mixes feather colours.
+ */
+function padTexture(src: THREE.Texture): THREE.Texture {
+  const hit = padCache.get(src);
+  if (hit) return hit;
+  const img = src.image as CanvasImageSource & { width: number; height: number };
+  if (!img || !img.width || typeof document === 'undefined') return src;
+  const w = img.width;
+  const h = img.height;
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
+  c.drawImage(img, 0, 0);
+  const d = c.getImageData(0, 0, w, h);
+  const px = d.data;
+  const solid = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) solid[i] = px[i * 4 + 3] >= 128 ? 1 : 0;
+  for (let pass = 0; pass < PAD_PASSES; pass++) {
+    const next = solid.slice();
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (solid[i]) continue;
+        let r = 0;
+        let g = 0;
+        let b = 0;
+        let n = 0;
+        for (let dy = -1; dy <= 1; dy++) {
+          const yy = y + dy;
+          if (yy < 0 || yy >= h) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const xx = x + dx;
+            if (xx < 0 || xx >= w) continue;
+            const j = yy * w + xx;
+            if (!solid[j]) continue;
+            r += px[j * 4];
+            g += px[j * 4 + 1];
+            b += px[j * 4 + 2];
+            n++;
+          }
+        }
+        if (n) {
+          px[i * 4] = r / n;
+          px[i * 4 + 1] = g / n;
+          px[i * 4 + 2] = b / n;
+          next[i] = 1;
+        }
+      }
+    }
+    solid.set(next);
+  }
+  c.putImageData(d, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = src.colorSpace;
+  t.flipY = src.flipY;
+  t.wrapS = src.wrapS;
+  t.wrapT = src.wrapT;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  padCache.set(src, t);
+  return t;
+}
+
 interface Rig {
   head?: THREE.Bone;
   beak?: THREE.Bone;
@@ -545,7 +623,7 @@ export class Bird {
           this.markBeak(mesh as THREE.SkinnedMesh);
         } else if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) this.addEyes(mesh as THREE.SkinnedMesh, o.env);
         const pm = new THREE.MeshPhysicalMaterial({
-          map: src.map ?? null,
+          map: src.map && src.transparent ? padTexture(src.map) : (src.map ?? null),
           color: tint,
           roughness: 0.78,
           metalness: 0,
@@ -919,14 +997,13 @@ export class Bird {
       default:
         P0(C.look, p.clipT ?? idleT);
     }
-    // beaks stay closed unless the bird is pecking or carrying a stone
-    if (act !== 'peck' && act !== 'carry') {
-      for (const b of [this.rig.jaw, this.rig.beak]) {
-        const r = b && this.rig.rest.get(b);
-        if (b && r) b.quaternion.copy(r);
-      }
+    // the beak is CLOSED in every pose (clips included) unless the caller opens it with `beak`
+    for (const b of [this.rig.jaw, this.rig.beak]) {
+      const r = b && this.rig.rest.get(b);
+      if (b && r) b.quaternion.copy(r);
     }
-    const jawClose = act !== 'peck' && act !== 'carry' ? JAW.close : 0;
+    const J = JAWS[this.rigId];
+    const beakOpen = clamp01(p.beak ?? 0);
     this.group.updateMatrixWorld(true);
     const X = V(1, 0, 0);
     const Y = V(0, 1, 0);
@@ -992,13 +1069,12 @@ export class Bird {
       const k = act === 'liftoff' ? smooth((u - 0.3) / 0.4) : 1 - smooth((u - 0.6) / 0.35);
       this.body.rotation.x = -0.35 * k;
     }
-    if (jawClose) this.turn(this.rig.jaw, X, jawClose);
+    this.turn(this.rig.jaw, X, J.close + J.open * beakOpen);
     if (dove && (act === 'peck' || act === 'carry')) {
-      // the dove has no peck clip: neck and head dip (the beak opens a touch at the bottom)
+      // the dove has no peck clip: neck and head dip
       const dip = act === 'peck' ? Math.sin(Math.PI * u) : 0.45;
       this.turn(this.rig.neck, X, DOVE.peckNeck * dip);
       this.turn(this.rig.head, X, DOVE.peckHead * dip);
-      this.turn(this.rig.jaw, X, 0.18 * dip);
     }
     // breathing: the chest rises
     this.turn(this.rig.hips, X, 0.012 * breathe);
