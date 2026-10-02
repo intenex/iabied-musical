@@ -184,7 +184,67 @@ A tall glass-fronted Victorian display cabinet: ebonised mahogany, brass, a gilt
 
 ## PATTER + INTERLUDE (builder D)
 
-_Shot table (time · shot · what's on screen · file · copy group · constants), shared hero APIs, and recipes for common edits._
+Files: `sections/patter.ts` and `sections/interlude.ts` (shots; every tweakable constant at the top), `sections/patter-time.ts` and `sections/interlude-time.ts` (every word time, keyed by the line's text and then the word's text; `PATTER_HIT`), `sections/patter-props.ts` (the lace valentine, the deed that unrolls with its ribbon and wax seal), `sections/patter-hud.ts` (the paper tags, the woodtype counter, the caption slip, used by both sections), `sections/interlude-globe.ts` (the turning globe: brick chimneys that double, smoke, steam, the sea's boil glow, the hot rim and its light on the desk), `sections/interlude-thermo.ts` (the desk set's thermometer: the `barometer` model with a crisp 0–400 °C scale and a rising column laid over it), `sections/interlude-atoms.ts` (the engraved H/O/C/N tokens), `sections/interlude-paper.ts` (letters on the desk that brown and curl), `sections/interlude-haze.ts` (real refraction heat haze over the globe). Words: `copy.ts` `PATTER`, `INTERLUDE`. Shots are chosen by the frame's time (`sub.frameT`), so no frame blends two shots across a cut.
+
+Heroes used: builder A's office (`HcOffice`: lamp, `lampRock` swing, `jolt`, `flap`, `heat`, `lampWarm`, door glow), letters (`PropositionCard`, `Envelope`, `LetterPile` + `pour`, `Tally` + `tallyRoll`, `flight`, `printedAt`) and stamp (`HcStamp`, `slam`, `pump`, `InkPrint`, `inkMotion`); builder B's theatre (curtain down, continuity) and paper woman (`Silhouette`, standee); No. 06's brass mind-instrument (`heroes/cn-compass.ts` `MindInstrument`, variant `alien`, with this film's words SMART / GOOD). Models: `globe`, `barometer` (one of its three finishes, `Wood 01`), plus A's `lamp`, `desk`, `stamp`.
+
+### Shot table: PATTER (93.82–116.75)
+
+| time (word) | shot | on screen | file | copy | constants |
+|---|---|---|---|---|---|
+| 93.82 → "grows" −0.1 | A1 | the tube fires card No. 101 (IT WILL GROW MORE MORAL, an engraved owl in a mortarboard under the halo it hasn't got); it skids onto the blotter and prints the chorus's line word by word | patter.ts | `PATTER.moral` | `A1_SHOOT`, `CUT_LEAD`, A1 in `camFor` |
+| → "Smart" −0.1 | A2 | the brass instrument: the SMART lever climbs in steps as "grows more wise" is sung; the GOOD needle never moves; tags SMART × 1 → × 1,000,000 and GOOD · unchanged | patter.ts | `PATTER.instrument`, `PATTER.readout` | `SMART_FROM/TO`, `SMART_STEPS`, `GOOD_BEARING`, `INSTR_AT/H/YAW`, `INSTR_GLASS` |
+| → "Won't" (2) −0.1 | B | high over the card: the stamp's shadow, then SMART ≠ GOOD lands on "not" | patter.ts | `PATTER.verdict` | `B_WORD`, `PRINT_B`, `STAMP_SCALE`, `STAMP_HOVER`, `PAPER_EXPOSURE` |
+| → "Smart" (2) −0.1 | C | a lace valentine (To the Machine, with all our love, from Humanity; IT WILL CHOOSE LOVE) flutters down through the lamp light onto the card | patter.ts, patter-props.ts | `PATTER.valentine` | `C_FROM`; `flutter()` |
+| → "Won't" (3) −0.1 | D | wide, the lamp behind: SMART ≠ GOOD again, harder, on "Smart"; the desk jolts and the lamp swings (every shadow swings with it); push in to the stamped valentine | patter.ts | `PATTER.verdict` | `D_WORD`, `PRINT_D`, `SWING`, `KICK` |
+| → "Only" −0.1 | E | top down: a rolled deed shoots from the tube, lands, and unrolls on "law": DEED OF PROPERTY · YOUR NEIGHBOURHOOD, a plan of the street, red ribbon, wax seal LAW | patter.ts, patter-props.ts | `PATTER.deed` | `E_SHOOT`, `E_UNROLL` |
+| → after "neighborhood" | F | close on the deed: VALID WHILE NEEDED on "needs" | patter.ts | `PATTER.verdictDeed` | `F_WORD`, `PRINT_F` |
+| 112.16 → +0.85 → +1.65 | G1–G3 | the flood (orchestra): letters pour from the tube faster and faster (8 → 160 a second), burying the blotter; the stamp pumps over the pile, a blur; the brass tally rolls past 250 | patter.ts | `PATTER.flood`, `PATTER.tally` | `FLOOD_N`, `FLOOD_RATE`, `G2_AT`, `G3_AT`, `PUMP_RATE`, `PILE`, `PILE_THICK` |
+| "Won't" (4) −0.1 | H | one last letter, half out of the tube (No. 251, addressed TO THE SUPERINTELLIGENT MACHINE), the flap pushed up | patter.ts | `PATTER.last` | `LAST_OUT`, `LAST_FLAP` |
+| `PATTER_HIT` − 0.32 | I | wide, side on: the giant stamp sinks into frame, then slams down on everything on the orchestra hit (the take sings no "NO!") | patter.ts | — | `PATTER_HIT` (patter-time.ts), `I_LEAD`, `NO_SINK`, `NO_SCALE`, `SHUTTER_HIT` |
+| `PATTER_HIT` + 0.2 | J | from above: NO printed over the whole pile | patter.ts | `PATTER.no` | `J_AT`, `NO_ROT`, `NO_FLOAT` |
+| `PATTER_HIT` + 0.72 → end | K | a beat of black (the interlude fades up out of it) | patter.ts | — | `NO_HOLD` |
+
+### Shot table: INTERLUDE (116.75–136.84)
+
+| time (word) | shot | on screen | file | copy | constants |
+|---|---|---|---|---|---|
+| 116.75 → "It" −0.12 | K | black, held from the patter | interlude.ts | — | `FADE_IN` |
+| → "You're" −0.1 | A | the room fades up; a slow low arc round the antique globe turning in the lamp's last warm light; the MACHINE door behind glows steady and calm (no breathing); the lamp dims | interlude.ts, interlude-globe.ts | — | `GLOBE_AT/H`, `SPIN_RATE`, `SPIN_PHASE`, `LAMP_A`, `GRADE_A` |
+| → "And" −0.1 | B | at desk level, a paper woman black against the door's blue glass dissolves top first as engraved atoms (H, O, C, N) lift off her and drift into the door's light; focus pulls to the door; tag YOU · carbon · hydrogen · oxygen · nitrogen | interlude.ts, interlude-atoms.ts | `INTERLUDE.atoms`, `INTERLUDE.atomsNote` | `SIL_AT/H`, `N_ATOMS`, `B_RELEASE`, `B_DRIFT`, `B_DISSOLVE`, `B_GOAL`, `B_CAM` |
+| → "till" −0.1 | C | close on the globe's crown, the door's glass behind: one brick chimney sprouts on "factories", then they double every `GEN_DT` (1, 2, 4 … 512) with the counter FACTORIES · each one builds another; smoke rises; the air starts to shimmer | interlude.ts, interlude-globe.ts, interlude-haze.ts | `INTERLUDE.factories` | `SEED_DIR`, `GEN_DT`, `GENS`, `C_CAM`, `C_AIM`, `C_PUSH` |
+| → "Not" −0.1 | D | the desk set's thermometer in macro: the red column climbs past WATER BOILS · 100 °C on "boil", on toward FACTORIES · a few hundred °C; the light turns heat-orange | interlude.ts, interlude-thermo.ts | `INTERLUDE.thermo` | `THERMO_AT/YAW/H`, `TEMP_START/BOIL/END`, `D_CAM`, `D_SHIFT` |
+| → 136.84 | E | the slow pull-back: a smoking, steaming globe glowing hot on a heat-orange desk, the letters browning and curling, heat haze, the blue door beyond; the caption NOT MALICE · JUST HEAT ("malice", then "heat") | interlude.ts, interlude-paper.ts | `INTERLUDE.caption` | `E_FROM/TO`, `CAPTION_AT`, `SHEETS`, `SHEET_BROWN/CURL`, `HEAT_LIGHT`, `HAZE`, `GRADE_HOT` |
+
+The heat (`heatAt`) starts at "hotter" and is full by "heat"; the lamp's level (`lampAt`) and warmth follow it. Exposure for the patter's paper close-ups is `PAPER_EXPOSURE` (the lamp's pool is hot).
+
+### Recipes
+
+- **Change any word** (the cards, the valentine, the deed, the verdicts, the flood's hopes, the tags, the counter, the thermometer marks, the caption): `copy.ts` `PATTER` / `INTERLUDE`, then reload (card, valentine, deed, atoms and the thermometer scale are drawn at setup).
+- **Move a cut**: `starts()` in each section keys every cut to a word in its `*-time.ts`; change the word or `CUT_LEAD`.
+- **Move a stamp to another word**: `B_WORD`, `D_WORD`, `F_WORD` (patter.ts) take any key of `FB_PATTER` (patter-time.ts).
+- **Move the last NO**: it's keyed to the orchestra hit, `PATTER_HIT` in patter-time.ts (the film's one bare-time hit: there's no sung word). Everything after it (`J_AT`, `NO_HOLD`) follows.
+- **Make the lamp swing more or less**: `SWING` (amplitude per slam, decay, frequency).
+- **The flood faster or slower**: `FLOOD_RATE` [first, last] letters per second; `FLOOD_N` letters in all.
+- **More or fewer chimneys**: `GENS` (512 = 2⁹); their pace `GEN_DT`; size `CH_H`, `CH_W` (interlude-globe.ts); where the first factory stands: `SEED_DIR`.
+- **The thermometer's reading**: `TEMP_START`, `TEMP_BOIL` (passes 100 °C on "boil"), `TEMP_END`; its scale runs `SCALE_MIN`–`SCALE_MAX` (interlude-thermo.ts).
+- **The heat's look**: `heatAt()` (when), `GRADE_HOT`, `HEAT_LIGHT`, `HAZE`, `SHEET_BROWN`, `SHEET_CURL`.
+- **Debug a camera**: append `&dcam=x,y,z,tx,ty,tz,fov,aperture` to the render URL (`--q "&dcam=…"` in frames.ts) to override the shot's camera.
+
+### Gotchas
+
+- The globe model's ball and stand are separate meshes; `HeatGlobe` finds the ball by name, takes its pole axis from the UV rows, and reads land and sea from its map (a warm-ink test), so the chimneys stand on the printed continents.
+- The `barometer` file holds three finishes of the same desk set side by side; `DeskThermometer` keeps one (`finish`, default `Wood 01`) and fits only the visible one.
+- The instrument's additive glass dome flares hard under the lamp: `INSTR_GLASS` softens it on our instance only.
+- `HcStamp.set()` lifts a scaled stamp by `height × scale × 0.6`, so the giant NO's `NO_SINK` heights are small numbers.
+- On a section's first frame the scene hasn't been rendered yet: `HeatGlobe.update()` refreshes its parents' world matrices itself (otherwise frame one aims the camera at a stale globe).
+
+### Re-render (both aspects)
+
+```bash
+npx tsx render/frames.ts --video hopes-3d --at 95,98.5,101.5,104.5,108,110.5,113.5,115,115.7,116.3,119,123,126.5,128.8,132.5,136 --out /tmp/hc-d --sheet
+npx tsx render/frames.ts --video hopes-3d --at 95,98.5,101.5,104.5,108,110.5,113.5,115,115.7,116.3,119,123,126.5,128.8,132.5,136 --w 1080 --h 1920 --out /tmp/hc-d-p --sheet
+```
 
 ## FINAL + CODA (builder E)
 
