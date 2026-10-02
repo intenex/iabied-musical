@@ -22,8 +22,11 @@ import { withoutTextAudit } from './fit.ts';
  * calmer when the shot's own hero type already carries the same words.
  */
 
-/** 'fire' = warm firelight (No. 08's skeptic, who trusts only the fire's circle) */
-export type LyricTheme = 'night' | 'paper' | 'red' | 'blue' | 'fire';
+/**
+ * 'fire' = warm firelight (No. 08's skeptic, who trusts only the fire's circle);
+ * 'gold' = showbiz gold (No. 09's hostess, the bulbs and every YES)
+ */
+export type LyricTheme = 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold';
 export type LyricFont = 'serif' | 'display' | 'mono' | 'sans';
 
 export interface LyricLook {
@@ -73,6 +76,7 @@ const PAL: Record<LyricTheme, Palette> = {
   red: { hot: '#FFFFFF', deep: '#3A0706', lit: '#FFE3DF', dim: 'rgba(255,120,105,0.42)', accent: '#FF3B2F', glow: '#FF3B2F', scrim: 'rgba(10,1,1,0.78)', fringeA: '#FFB35C', fringeB: '#FF2A6D' },
   paper: { hot: '#1F3F99', deep: 'rgba(21,17,13,0.18)', lit: '#15110D', dim: 'rgba(21,17,13,0.28)', accent: '#1F3F99', glow: '#3D7BFF', scrim: 'rgba(236,230,216,0.72)', fringeA: '#C23A2B', fringeB: '#1F3F99' },
   fire: { hot: '#FFF3DC', deep: '#3A1405', lit: '#FFE9C9', dim: 'rgba(255,206,150,0.32)', accent: '#FF8A2A', glow: '#FF7A1F', scrim: 'rgba(12,5,2,0.66)', fringeA: '#FFC24A', fringeB: '#FF3D1F' },
+  gold: { hot: '#FFF8E2', deep: '#3A2604', lit: '#FFE7B0', dim: 'rgba(255,214,140,0.34)', accent: '#F2B630', glow: '#FFB21F', scrim: 'rgba(10,6,1,0.66)', fringeA: '#FF4A3D', fringeB: '#FFD36B' },
 };
 
 const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean; upper: boolean; track: number }> = {
