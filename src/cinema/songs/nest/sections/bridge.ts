@@ -516,7 +516,7 @@ const section: CinemaSection = {
         const q = proj(inst.anchor('throttle'));
         if (q.visible) {
           ring(c, q.x, q.y, 30 * k, am, BLUE, 1.8);
-          const lx = q.x + (P ? -60 : 120) * k;
+          const lx = Math.min(W - EDGE - 230 * k, q.x + (P ? -60 : 120) * k);
           const ly = q.y - 90 * k;
           leader(c, q.x + 22 * k, q.y - 22 * k, lx, ly, am, BLUE);
           note(c, lx + 10, ly - 8, BRIDGE.smartMax, am, { size: 26 * k, color: BLUE, weight: 500, write: seg(t, T.be, T.be + 0.4) });
