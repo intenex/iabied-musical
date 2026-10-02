@@ -285,6 +285,11 @@ export interface LatticeOpts {
   spread?: number;
   /** [density reference, lod-1 threshold, lod-2 threshold] in px per local unit (default [14, 9, 20]) */
   lodPx?: [number, number, number];
+  /**
+   * 'add' (default): lines sum like light. 'max': where lines overlap the brightest one wins, so a dense
+   * close-up never piles up into a white bloom (every line stays distinct and countable).
+   */
+  blend?: 'add' | 'max';
 }
 
 export interface LatticeState {
@@ -377,8 +382,10 @@ export class LatticeLines {
       transparent: true,
       depthWrite: false,
       depthTest: true,
-      blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
+      ...(o.blend === 'max'
+        ? { blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }
+        : { blending: THREE.AdditiveBlending }),
     });
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.frustumCulled = false;
@@ -472,7 +479,9 @@ export class LatticeLines {
     };
     const lodVis = [1, sm(L.y * 0.7, L.y * 1.3, ppu), sm(L.z * 0.7, L.z * 1.3, ppu)];
     const dens = Math.min(1, Math.max(0.3, ppu / L.x));
-    amount *= dens * dens;
+    // close up, the halo would cover the whole hero in a haze: thin it as the hero grows on screen
+    const close = Math.min(1, Math.max(0.2, (2.2 * L.x) / ppu));
+    amount *= dens * dens * close;
     // two passes: a wide faint bloom and a tighter core glow; brightness buckets keep it to a few strokes
     const buckets = new Map<number, Path2D>();
     for (let i = 0; i < this.count; i++) {

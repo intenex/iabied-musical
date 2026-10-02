@@ -26,7 +26,9 @@ import { SegBuilder, LatticeLines, dimensionLine } from './ps-lattice.ts';
  * (0 = bow toward world +x); `scale` scales everything.
  *
  * API (stable; it may only grow):
- *   const ship = new LatticeShip(cin, { width?: 1.6 });
+ *   const ship = new LatticeShip(cin, { width?: 1.6, intensity?: 1.8, blend?: 'max' });
+ *     (lines are max-blended: where they overlap the brightest wins, so the hull filling the frame or a
+ *      brain close-up stays engraved light, every line countable, never a white bloom)
  *   ctx.group.add(ship.group);
  *   // every sub-frame (update()):
  *   ship.update(t, {
@@ -805,8 +807,10 @@ export interface ShipParams {
 export interface ShipOpts {
   /** core line width in px at 1080 (default 1.6) */
   width?: number;
-  /** HDR intensity of the lines (default 2.4) */
+  /** HDR intensity of the lines (default 1.8) */
   intensity?: number;
+  /** 'max' (default): overlapping lines don't add up, so a close-up stays countable; 'add' sums them like light */
+  blend?: 'add' | 'max';
   /** defocus spread (default 0.4) */
   defocus?: number;
 }
@@ -829,7 +833,9 @@ export class LatticeShip {
     this.lines = new LatticeLines(cin, g.b, {
       width: o.width ?? 1.6,
       kindWidth: [0.75, 1.0, 1.15, 0.7, 0.62, 0.95],
-      intensity: o.intensity ?? 2.4,
+      intensity: o.intensity ?? 1.8,
+      halo: 0.14,
+      blend: o.blend ?? 'max',
       defocus: o.defocus ?? 0.4,
       arc: 3.0,
       mindCentre: SHIP.brainCentre,
