@@ -18,7 +18,7 @@ The vocabulary, all in `src/cinema/heroes/ay-aimove.ts`:
 The renderer is `new RuledLight(ctx.cin.lensUniforms)`, which needs only the lens uniforms. Each sub-frame: `rl.begin()`, then the helpers, then `rl.end()`. Once per frame from hud(), `rl.drawGlow(cin, k)` adds the halo.
 
 ## Done
-- **First commit (this one, see `git log -- src/cinema/heroes/ay-aimove.ts`):**
+- **b52828d:**
   - `ay-aimove.ts` (renderer plus vocabulary).
   - Outro O2 move and O3 bag rebuilt.
   - Bridge S1 rebuilt.
