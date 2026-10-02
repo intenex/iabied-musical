@@ -111,10 +111,7 @@ export class EdisonBulb {
     });
     this.light = new THREE.PointLight('#ffb466', 0, 1.2, 2);
     this.light.position.set(0, 0.026 + 0.062, 0);
-    this.light.castShadow = true;
-    this.light.shadow.mapSize.set(512, 512);
-    this.light.shadow.camera.near = 0.01;
-    this.light.shadow.bias = -0.003;
+    // no shadow from the bulb's light (a point shadow is six extra scene renders per sub-frame); the stage key casts
     this.group.add(this.light);
   }
 
