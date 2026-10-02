@@ -191,7 +191,7 @@ export const CH2 = {
 export const FINAL = {
   /** C (the pull-back, "You didn't know it was allowed / the game was on" 212.28–216.4): the lit circle becomes one square of a vast dark board (src: storyboard › The idea, "everything inside its circle of light is what we know") */
   circle: { label: 'THE LIT CIRCLE', sub: 'everything we know' },
-  board: { label: 'THE BOARD', sub: 'everything we don’t' },
+  board: { label: 'THE BOARD', sub: 'everything we don’t know' },
   /** C/D: the lattice mind glowing on the horizon (src: lyrics br1, "a mind smarter than you and me") */
   mind: { label: 'THE NEW SHIP', sub: 'a mind smarter than us' },
   /** D (216.38–221.4): the chorus's question, huge across the dark board */
