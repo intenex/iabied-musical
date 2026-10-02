@@ -82,10 +82,12 @@ const S2_CAM = {
 /** S3: the camera on the shore line (looking -x: the sea is frame right), the warriors behind him, the inland dark */
 const S3_CAM = { land: new THREE.Vector3(5.0, 1.25, -4.2), port: new THREE.Vector3(6.2, 1.35, -3.6) };
 const S3_PLACES = {
-  w3: new THREE.Vector3(-3.6, 0, -1.4),
-  w4: new THREE.Vector3(-7.0, 0, 0.4),
-  w5: new THREE.Vector3(-1.4, 0, -2.6),
+  w3: new THREE.Vector3(-3.4, 0, -0.6),
+  w4: new THREE.Vector3(-6.4, 0, 1.4),
+  w5: new THREE.Vector3(-1.6, 0, -2.9),
 };
+/** S3: the lattice game board's brightness as it rules itself across the sand on "game" */
+const BOARD_GLOW = 1.5;
 /** S4: the cards' row (beside the fire, lit from the left by it) and the camera */
 const CARDS = { centre: new THREE.Vector3(2.8, 0, -1.6), size: 0.9, sizeP: 0.6, yaw: -0.12, cam: { land: new THREE.Vector3(2.4, 1.05, 3.4), port: new THREE.Vector3(2.75, 3.3, 2.3) } };
 /** S4: each card starts standing up this long before its word on the quick line (it's upright by the word) */
@@ -95,7 +97,7 @@ const LEAPER_AT = new THREE.Vector3(2.4, 0, -4.0);
 const LEAP_HEIGHT = 0.75;
 const S5_FROM = new THREE.Vector3(-46, 12, -60);
 /** S6: the gutter by the end, and the crane [from, to] */
-const S6 = { land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(4, 11, 13), fov: 40 }, port: { from: new THREE.Vector3(3, 5, 12), to: new THREE.Vector3(3, 13, 15), fov: 54 } };
+const S6 = { land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(3, 8.5, 10.5), fov: 40 }, port: { from: new THREE.Vector3(3, 5, 12), to: new THREE.Vector3(2.5, 10, 12), fov: 54 } };
 /** handheld kick on impacts */
 const IMPACT_SHAKE = 0.02;
 /** exposure per shot */
@@ -148,8 +150,8 @@ const shotAt = (t: number) => S.spans.find((s) => t >= s.t0 && t < s.t1) ?? S.sp
 /** the lattice game board that rules itself over the sand on "the game was on" */
 function buildBoard() {
   const b = new SegBuilder();
-  const N = 12;
-  const cell = 1.5;
+  const N = 14;
+  const cell = 1.4;
   const half = (N * cell) / 2;
   for (let i = 0; i <= N; i++) {
     const x = -half + i * cell;
@@ -271,8 +273,7 @@ const section: CinemaSection = {
         specs.push({ from: target.clone().add(off), to: target, t0: tt - 0.3, dur: 0.3, hold: 0.8, fade: 0.3, ticks: 1.8, glow: 0.9 });
         fig(Wr[k], pos, cam, sea(pos), { unInk: smooth(seg(t, tt + 0.1, tt + 1.1)) });
       }
-      fig(S.lookout, PLACES.lookout, cam, sea(PLACES.lookout), { ...FIGURE_POSES.scan });
-      S.board.set({ draw: smooth(seg(t, T.game - 0.05, T.onEnd + 0.15)), glow: 0.9 });
+      S.board.set({ draw: smooth(seg(t, T.game - 0.05, T.onEnd + 0.15)), glow: BOARD_GLOW });
     } else if (sp.shot === 'S4') {
       // HOW WAS THAT ALLOWED? on the cards beside the fire
       const u = easeInOutCubic(seg(t, sp.t0, sp.t1));

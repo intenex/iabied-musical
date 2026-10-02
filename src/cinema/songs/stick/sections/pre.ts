@@ -90,8 +90,8 @@ const P4_CAM = { land: [new THREE.Vector3(1.05, 0.55, 1.55), new THREE.Vector3(1
 const P5_CAM = { land: [new THREE.Vector3(1.05, 1.75, -4.3), new THREE.Vector3(1.4, 0.62, -1.55)], port: [new THREE.Vector3(1.1, 2.3, -4.5), new THREE.Vector3(1.35, 0.8, -1.55)] };
 const P6_CAM = { land: [new THREE.Vector3(0.05, 1.42, 1.35), new THREE.Vector3(1.75, 1.35, -1.5)], port: [new THREE.Vector3(0.2, 1.5, 2.0), new THREE.Vector3(1.6, 1.3, -1.5)] };
 /** P7/P8: she kneels at the sheet's left; the camera over the sheet */
-const DRAW_LOOKOUT = new THREE.Vector3(0.15, 0, -1.68);
-const P7_CAM = { land: [new THREE.Vector3(1.15, 1.45, -0.3), new THREE.Vector3(0.95, 0.12, -1.65)], port: [new THREE.Vector3(1.1, 2.45, -0.6), new THREE.Vector3(1.08, 0.06, -1.65)] };
+const DRAW_LOOKOUT = new THREE.Vector3(0.38, 0, -1.74);
+const P7_CAM = { land: [new THREE.Vector3(1.3, 1.95, 0.25), new THREE.Vector3(0.88, 0.1, -1.66)], port: [new THREE.Vector3(1.1, 2.45, -0.6), new THREE.Vector3(1.08, 0.06, -1.65)] };
 const P8_CAM = { land: [new THREE.Vector3(1.25, 0.95, -0.55), new THREE.Vector3(1.07, 0.05, -1.66)], port: [new THREE.Vector3(1.12, 2.35, -0.75), new THREE.Vector3(1.1, 0.04, -1.66)] };
 /** read-along placement per shot: [landscape, portrait] (fraction of the frame height) */
 const LYRIC: Record<Shot, [number, number]> = { P1: [0.15, 0.13], P3: [0.86, 0.84], P4: [0.17, 0.15], P5: [0.13, 0.12], P6: [0.86, 0.84], P7: [0.13, 0.12], P8: [0.13, 0.12], P9: [0.84, 0.8] };
