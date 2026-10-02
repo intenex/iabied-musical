@@ -2,6 +2,7 @@ import type { Clock } from '../../motion/video.ts';
 import type { TimedLine } from '../../score/timemap.ts';
 import type { Voice } from '../../score/types.ts';
 import type { Cinema } from '../cinema.ts';
+import { withoutTextAudit } from './fit.ts';
 
 /**
  * READ-ALONG LYRICS: every sung line on screen, word-synced, for every video.
@@ -184,6 +185,11 @@ function layout(cin: Cinema, clock: Clock, line: TimedLine, look: LyricLook, sec
  * full line list.
  */
 export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook = {}, only?: (l: TimedLine) => boolean) {
+  // the read-along's words rise past the frame edge as they leave, on purpose: keep them out of the text audit (kit/fit.ts)
+  return withoutTextAudit(() => drawLyricsNow(cin, clock, t, look, only));
+}
+
+function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {}, only?: (l: TimedLine) => boolean) {
   const all = clock.lines.filter((l) => l.detected !== false && l.words.length);
   const leads = all.filter((l) => !isBacking(l));
   const backs = all.filter(isBacking);

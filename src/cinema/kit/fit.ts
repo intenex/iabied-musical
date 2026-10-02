@@ -241,11 +241,26 @@ export function fitOverflows(): Overflow[] {
  * texture, so text clipped by the card's edge is caught here. Ids are
  * `canvas WxH` plus the text; find the text in the film's copy.ts.
  */
+let auditPaused = 0;
+/**
+ * Run `fn` with the text audit paused: for drawing whose text is MEANT to move
+ * past the frame edge (the read-along's words rising out as they leave).
+ */
+export function withoutTextAudit<T>(fn: () => T): T {
+  auditPaused++;
+  try {
+    return fn();
+  } finally {
+    auditPaused--;
+  }
+}
+
 export function installTextAudit() {
   if (typeof window === 'undefined' || (window as unknown as { __textAudit?: boolean }).__textAudit) return;
   (window as unknown as { __textAudit?: boolean }).__textAudit = true;
   const proto = CanvasRenderingContext2D.prototype;
   const check = (c: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth?: number) => {
+    if (auditPaused > 0) return;
     const cw = c.canvas.width;
     const ch = c.canvas.height;
     // skip tiny canvases and the browser-default 300x150 (font-loading probes)
@@ -267,14 +282,16 @@ export function installTextAudit() {
     ];
     const t = c.getTransform();
     const tol = 2;
-    for (const [px, py] of corners) {
-      const X = t.a * px + t.c * py + t.e;
-      const Y = t.b * px + t.d * py + t.f;
-      if (X < -tol || Y < -tol || X > cw + tol || Y > ch + tol) {
-        reportOverflow({ id: `canvas ${cw}x${ch}`, text, need: `ink box reaches (${Math.round(X)}, ${Math.round(Y)}) outside the canvas` });
-        return;
-      }
-    }
+    const pts = corners.map(([px, py]) => [t.a * px + t.c * py + t.e, t.b * px + t.d * py + t.f]);
+    const out = pts.filter(([X, Y]) => X < -tol || Y < -tol || X > cw + tol || Y > ch + tol);
+    if (!out.length) return;
+    // a frame-sized canvas (the HUD/glow overlay): text wholly outside the frame
+    // isn't visible (an off-screen callout), so only text STRADDLING the frame
+    // edge, visibly clipped, counts
+    const frame = cw === Math.round(window.innerWidth * devicePixelRatio) && ch === Math.round(window.innerHeight * devicePixelRatio);
+    if (frame && out.length === 4) return;
+    const [X, Y] = out[0];
+    reportOverflow({ id: `canvas ${cw}x${ch}${frame ? ' (frame)' : ''}`, text, need: `ink box reaches (${Math.round(X)}, ${Math.round(Y)}) outside the canvas` });
   };
   const fill = proto.fillText;
   const stroke = proto.strokeText;
