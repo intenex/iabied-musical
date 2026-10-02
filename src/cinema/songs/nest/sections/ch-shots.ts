@@ -144,7 +144,7 @@ const CITY_ARROWS = {
 export const HERE_PULL = 3.4;
 const HERE_CAM = {
   land: [new THREE.Vector3(0.95, 0.3, 1.7), new THREE.Vector3(0.75, 0, 4.3), new THREE.Vector3(0.3, 0.16, 0.15), new THREE.Vector3(0.3, 0.78, 0)],
-  port: [new THREE.Vector3(0.85, 0.34, 2.0), new THREE.Vector3(0.62, 0, 4.0), new THREE.Vector3(0.3, 0.2, 0.15), new THREE.Vector3(0.3, 1.25, 0)],
+  port: [new THREE.Vector3(0.5, 0.36, 2.25), new THREE.Vector3(0.62, 0, 4.0), new THREE.Vector3(0.36, 0.2, 0.15), new THREE.Vector3(0.3, 1.25, 0)],
 };
 /** HERE: the camera's height above the ground [start, end] (m): it ends low, so the birds stand against the sky */
 const HERE_CLEAR = [0.32, 0.4];
