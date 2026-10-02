@@ -77,12 +77,9 @@ const RULE_DRAW = 0.8;
 const TEMPLE_LEAD = 0.3;
 /** S2: the temple's scale (templeCard is 18 m wide at 1; 20 m here) */
 const TEMPLE_SCALE = 20 / 18;
-/** S3: the plan view (ship-local camera offset above the hull, aim) and the five little canoes (6.3 m: scale) */
-const S3_CAM = { l: { pos: new THREE.Vector3(1, 50, 12), fov: 34 }, p: { pos: new THREE.Vector3(1, 66, 14), fov: 50 } };
-const S3_AIM = new THREE.Vector3(1, 0, 0);
-const FLEET_SCALE = 0.47;
-/** where the five canoes lie inside the hull (ship-local x, z; m) */
-const FLEET_AT: [number, number][] = [[-6.5, -1.9], [-6.5, 0], [-6.5, 1.9], [1.5, -1.1], [1.5, 1.1]];
+/** S3: five of our everyday canoes (4.6 m each, two paddlers, life-size) end to end along the rule, stern to bow:
+ *  together they just fall short of the hull */
+const FLEET_STEP = 4.6;
 /** S3: the canoes drop in on these words of the line (the 4th/5th a beat after "ours") */
 const FLEET_WORDS = ['fleet', 'of', 'ours'] as const;
 const FLEET_EXTRA = [0.16, 0.32];
@@ -97,7 +94,7 @@ const BOARD_AT = new THREE.Vector3(2.35, 0, -0.85);
 const BOARD_YAW = -0.42;
 /** S5: the camera on him + the board, then wider to take in the warriors on the sand ("we have more") */
 const S5_CAM = {
-  l: { a: new THREE.Vector3(1.35, 1.3, 2.35), aimA: new THREE.Vector3(1.75, 1.1, -0.9), b: new THREE.Vector3(1.05, 1.45, 3.1), aimB: new THREE.Vector3(1.6, 1.05, -1.5), fov: 40 },
+  l: { a: new THREE.Vector3(1.6, 1.3, 2.35), aimA: new THREE.Vector3(1.85, 1.1, -0.9), b: new THREE.Vector3(1.35, 1.45, 3.1), aimB: new THREE.Vector3(1.7, 1.05, -1.5), fov: 40 },
   p: { a: new THREE.Vector3(1.6, 1.35, 3.6), aimA: new THREE.Vector3(1.75, 1.15, -0.9), b: new THREE.Vector3(1.3, 1.55, 4.4), aimB: new THREE.Vector3(1.6, 1.1, -1.6), fov: 56 },
 };
 /** S5: the verdict stamps this long after "sand" ends */
@@ -167,13 +164,13 @@ const section: CinemaSection = {
     const b = new SegBuilder();
     dimensionLine(b, new THREE.Vector3(sternX, RULE_Y, COMPARE_Z + 0.5), new THREE.Vector3(stemX, RULE_Y, COMPARE_Z + 0.5), new THREE.Vector3(0, 1, 0), { step: RULE_STEP, tick: RULE_TICK, major: 5, kind: 0 });
     b.window(0, 0, 1);
-    const rule = new LatticeLines(cin, b, { width: 1.5, intensity: 2.2, defocus: 0.3 });
+    const rule = new LatticeLines(cin, b, { width: 1.5, intensity: 2.2, defocus: 0.3, blend: 'max' });
     ship.group.add(rule.mesh);
     // the comparison pieces live in the ship's frame (they ride its heading, not its swell)
     const canoe = canoeCard(cin);
     const temple = templeCard(cin);
     ship.group.add(canoe.root, temple.root);
-    const fleet = FLEET_AT.map(() => canoeCard(cin, { paddlers: 5 }));
+    const fleet = Array.from({ length: 5 }, () => canoeCard(cin, { paddlers: 2, length: FLEET_STEP - 0.15 }));
     for (const f of fleet) ship.group.add(f.root);
     // the beach
     const skeptic = new CodexFigure(cin, 'skeptic');
@@ -204,7 +201,7 @@ const section: CinemaSection = {
 
     // ---- the ship
     const cons = shot === 'S4' ? lerp(0.2, 1, smooth(seg(t, T.howd - 0.1, T.build))) : shot === 'S1' || shot === 'S2' || shot === 'S3' ? 0.2 : 0.45;
-    const glow = shot === 'S4' ? lerp(COMPARE_GLOW, S4_GLOW, smooth(seg(t, T.howd - 0.1, T.build + 0.3))) : shot === 'S1' || shot === 'S2' ? lerp(1, COMPARE_GLOW, smooth(seg(t, T.war - 0.3, T.canoe))) : shot === 'S3' ? COMPARE_GLOW * 0.8 : 1;
+    const glow = shot === 'S4' ? lerp(COMPARE_GLOW, S4_GLOW, smooth(seg(t, T.howd - 0.1, T.build + 0.3))) : shot === 'S1' || shot === 'S2' ? lerp(1, COMPARE_GLOW, smooth(seg(t, T.war - 0.3, T.canoe))) : shot === 'S3' ? COMPARE_GLOW : 1;
     S.ship.update(t, { draw: 1, glow, construction: cons, pos: SHIP_AT, heading: SHIP_HEADING, light: 1, bob: shot === 'S3' ? 0.4 : 1 });
 
     // ---- S1: the canoe springs up in front of the hull, stern to stern; the rule draws
@@ -215,14 +212,13 @@ const section: CinemaSection = {
     const tUp = easeOutBack(seg(t, T.temple - TEMPLE_LEAD, T.temple + 0.25), 1.15);
     S.temple.set({ pos: { x: S.sternX + 10, y: COMPARE_Y - 0.6, z: COMPARE_Z }, tilt: lerp(-Math.PI / 2, 0, clamp01(tUp)) + (tUp > 1 ? (1 - tUp) * 0.4 : 0), scale: TEMPLE_SCALE, draw: smooth(seg(t, T.temple - 0.1, T.wall + 0.2)), lift2: COMPARE_LIFT, show: shot === 'S2' && tUp > 0 ? 1 : 0 });
     S.rule.set({ draw: smooth(seg(t, T.canoe, T.canoe + RULE_DRAW)), glow: 1 });
-    S.rule.mesh.visible = shot === 'S1' || shot === 'S2';
+    S.rule.mesh.visible = shot === 'S1' || shot === 'S2' || shot === 'S3';
 
-    // ---- S3: five of our canoes drop into the hull's outline, lying flat
+    // ---- S3: five of our canoes spring up end to end along the rule
     const fleetT = [...FLEET_WORDS.map((w) => T[w]), T.ours + FLEET_EXTRA[0], T.ours + FLEET_EXTRA[1]];
     S.fleet.forEach((f, i) => {
       const u = easeOutBack(seg(t, fleetT[i] - 0.25, fleetT[i] + 0.1), 1.3);
-      const [x, z] = FLEET_AT[i];
-      f.set({ pos: { x, y: 1.6 + (1 - clamp01(u)) * 6, z }, tilt: -Math.PI / 2, scale: FLEET_SCALE * (0.6 + 0.4 * clamp01(u)), draw: smooth(seg(t, fleetT[i] - 0.1, fleetT[i] + 0.35)), lift2: 1.1, show: shot === 'S3' && u > 0 ? 1 : 0 });
+      f.set({ pos: { x: S.sternX + FLEET_STEP * (i + 0.5), y: COMPARE_Y, z: COMPARE_Z + 0.2 }, tilt: lerp(-Math.PI / 2, 0, clamp01(u)) + (u > 1 ? (1 - u) * 0.5 : 0), draw: smooth(seg(t, fleetT[i] - 0.1, fleetT[i] + 0.35)), lift2: COMPARE_LIFT, show: shot === 'S3' && u > 0 ? 1 : 0 });
     });
 
     // ---- the beach: the skeptic, the lookout, the warriors, the board
@@ -251,14 +247,15 @@ const section: CinemaSection = {
       const pos = c.pos.clone().add(shake(t, 0.01, 3));
       const fov = shot === 'S1' ? c.fov : lerp(c.fov, S2_FOV[k], easeInOutCubic(seg(t, T.bigger2 - 0.1, T.temple + 0.4)));
       // a slow drift along the hull
-      aim.x += lerp(-1.5, 1.5, seg(t, T.its - 0.2, T.bigger3));
+      aim.x += lerp(-1.5, 1.5, seg(t, T.its - 0.2, T.howd));
       cin.shot(pos, aim, { fov, aperture: 0.05, focus: pos.distanceTo(aim) });
     } else if (shot === 'S3') {
-      const c = S3_CAM[k];
-      const u = easeInOutCubic(seg(t, T.bigger3 - 0.12, T.howd));
-      const pos = shipToWorld(S, c.pos.clone().add(new THREE.Vector3(0, -6 * u, -3 * u))).add(shake(t, 0.03, 5));
-      const aim = shipToWorld(S, S3_AIM);
-      cin.shot(pos, aim, { fov: c.fov, aperture: 0.08, focus: pos.distanceTo(aim) });
+      // the same long lens, still drifting along the hull, a touch closer
+      const aim = shipToWorld(S, S1_AIM);
+      const c = S1_CAM[k];
+      const pos = c.pos.clone().add(shake(t, 0.01, 3));
+      aim.x += lerp(-1.5, 1.5, seg(t, T.its - 0.2, T.howd));
+      cin.shot(pos, aim, { fov: lerp(S2_FOV[k], c.fov, easeInOutCubic(seg(t, T.bigger3 - 0.12, T.fleet))), aperture: 0.05, focus: pos.distanceTo(aim) });
     } else if (shot === 'S4') {
       const c = S4_CAM[k];
       const u = easeInOutCubic(seg(t, T.howd - 0.08, T.count - 0.15));
@@ -310,13 +307,15 @@ const section: CinemaSection = {
       S.ship.drawGlow(cin, 1);
       S.rule.drawGlow(cin, 0.6);
       const ra = smooth(seg(t, T.canoe + 0.3, T.canoe + 0.7));
-      if (shot === 'S1') caption(cin, rulePt(14, 1.6), { title: `${V1.canoe.label} · ${V1.canoe.len}`, a: ra, dx: P ? -10 : -20, dy: P ? 200 : 130, k: 0.6, lead: true });
-      if (shot === 'S2') caption(cin, rulePt(20, 1.6), { title: `${V1.temple.label} · ${V1.temple.len}`, a: smooth(seg(t, T.temple + 0.2, T.temple + 0.55)), dx: P ? -10 : -20, dy: P ? 200 : 130, k: 0.6 });
+      if (shot === 'S1') caption(cin, rulePt(14, 1.6), { title: `${V1.canoe.label} · ${V1.canoe.len}`, a: ra, dx: P ? -10 : -20, dy: P ? 260 : 210, k: 0.65, lead: true });
+      if (shot === 'S2') caption(cin, rulePt(20, 1.6), { title: `${V1.temple.label} · ${V1.temple.len}`, a: smooth(seg(t, T.temple + 0.2, T.temple + 0.55)), dx: P ? -10 : -20, dy: P ? 260 : 210, k: 0.65 });
       caption(cin, rulePt(S.ruleLen, 1.6), { title: `${V1.ship.label} · ${V1.ship.len}`, a: ra, dx: P ? -10 : 30, dy: P ? 280 : 70, k: 0.6, style: 'lattice' });
     } else if (shot === 'S3') {
       S.ship.drawGlow(cin, 1);
+      S.rule.drawGlow(cin, 0.6);
       const a = smooth(seg(t, T.ours + 0.2, T.ours + 0.5));
-      caption(cin, shipToWorld(S, new THREE.Vector3(-2.5, 1.6, 2.4)), { title: V1.fleet.label, sub: V1.fleet.sub, a, dx: P ? -40 : 120, dy: P ? 260 : 120, k: 0.75 });
+      caption(cin, rulePt(FLEET_STEP * 5, 1.6), { title: `${V1.fleet.label} · ${V1.fleet.len}`, sub: V1.fleet.sub, a, dx: P ? -10 : -20, dy: P ? 260 : 220, k: 0.65 });
+      caption(cin, rulePt(S.ruleLen, 1.6), { title: `${V1.ship.label} · ${V1.ship.len}`, a: 1, dx: P ? -10 : 30, dy: P ? 280 : 70, k: 0.6, style: 'lattice' });
     } else if (shot === 'S4') {
       S.ship.drawGlow(cin, 1.3);
       const pts = [shipToWorld(S, new THREE.Vector3(60, 3, 0)), S.ship.anchor('stern').setY(-2), S.ship.anchor('centre').setY(1.4), S.ship.anchor('foreTop')];
@@ -328,8 +327,7 @@ const section: CinemaSection = {
       S.board.hud(cin, t, T, shot);
       if (shot === 'S6') {
         const a = smooth(seg(t, T.sharpen + 0.2, T.sharpen + 0.5));
-        caption(cin, S.skeptic.bladeWorld(0.1), { title: V1.sword.label, sub: V1.sword.sub, a, dx: P ? 30 : 80, dy: P ? 260 : 150, k: 0.7 });
-        caption(cin, S.skeptic.bladeWorld(0.6), { title: V1.obsidian.label, sub: V1.obsidian.sub, a: smooth(seg(t, T.obsidian, T.obsidian + 0.3)), dx: P ? -30 : -80, dy: P ? -260 : -140, k: 0.7 });
+        caption(cin, S.skeptic.bladeWorld(0.45), { title: V1.sword.label, sub: V1.sword.sub, a, dx: P ? -20 : 60, dy: P ? 330 : 190, k: 1.0 });
       }
     }
     if (shot === 'S7') S.ship.drawGlow(cin, 0.8);
@@ -354,7 +352,6 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!S) return { ...VOICES };
     const s = shotAt(S.T, t);
-    if (s === 'S3') return { ...VOICES, place: P ? 0.84 : 0.88 };
     if (s === 'S5') return { ...VOICES, place: P ? 0.86 : 0.88, width: P ? 0.9 : 0.8 };
     if (s === 'S6') return { ...VOICES, place: P ? 0.86 : 0.86 };
     return { ...VOICES, place: P ? 0.84 : 0.86 };

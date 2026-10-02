@@ -96,6 +96,8 @@ const I5_TGT = new THREE.Vector3(-14, 2.6, -360);
 /** the ship on the horizon (world, m), its heading (0 = bow toward +x; + turns the bow toward the shore) */
 const SHIP_AT = new THREE.Vector3(-16, 0, -360);
 const SHIP_HEADING = 0.22;
+/** the lines draw this wide (px at 1080) while the ship draws itself far out, so the first construction lines read */
+const SHIP_DRAW_WIDTH = 2.6;
 /** the ship draws itself over [water − SHIP_LEAD, seen end + SHIP_TAIL] */
 const SHIP_LEAD = 0.05;
 const SHIP_TAIL = 0.6;
@@ -213,7 +215,7 @@ const section: CinemaSection = {
     // ---- the ship draws itself on the horizon
     const draw = Math.pow(seg(t, T.water - SHIP_LEAD, T.seenEnd + SHIP_TAIL), 0.7);
     // the lines burn a little brighter while they draw (thin and far: they must read from the beach)
-    S.ship.update(t, { draw, glow: 1 + 0.5 * (1 - draw), construction: draw < 1 ? 1 : 0.45, pos: SHIP_AT, heading: SHIP_HEADING, light: 1 });
+    S.ship.update(t, { draw, glow: 1 + 0.6 * (1 - draw), width: lerp(SHIP_DRAW_WIDTH, 1.6, smooth(seg(draw, 0.6, 1))), detail: 2.5, construction: draw < 1 ? 1 : 0.45, pos: SHIP_AT, heading: SHIP_HEADING, light: 1 });
     S.ship.group.visible = draw > 0;
 
     // ---- camera

@@ -54,8 +54,9 @@ export const V1 = {
   /** S2 "bigger than a temple wall" (26.3): a coastal temple platform, 20 m along its base: the hull is LONGER;
    *  only the masts rise above it, and nothing here dwarfs a pyramid (brief pitfall) */
   temple: { label: 'TEMPLE PLATFORM', len: '20 m' },
-  /** S3 "Bigger than a fleet of ours" (29.3): five canoes laid inside the hull's outline, seen from above */
-  fleet: { label: 'FIVE OF OUR CANOES', sub: 'fit inside it' },
+  /** S3 "Bigger than a fleet of ours" (29.3): five everyday canoes (~4.6 m each) end to end along the rule: together
+   *  they just fall short of the 24 m hull (honest: the lyric's "fleet" is the exaggeration) */
+  fleet: { label: 'FIVE OF OUR CANOES', len: '23 m', sub: 'end to end, still shorter' },
   /** S4 "how'd they build it at all?" (31.3): small tags on the ship's construction lines (a ruled drawing system) */
   build: ['VANISHING POINT', 'KEEL LINE', 'FRAMES ×24', 'RIGGING'],
   /** S5 SKEPTIC "Count the warriors it could carry" (33.7): his tally card (illustrative numbers; the arithmetic is
@@ -71,8 +72,8 @@ export const V1 = {
     key: { dot: '= 1', flag: '= 20', feather: '= 400' },
     keyTitle: 'AZTEC NUMBERS',
     /** "5 flags" and "2 feathers + 10 flags", spelled out under each row */
-    theirsSum: '5 × 20',
-    oursSum: '400 + 400 + 10 × 20',
+    theirsSum: '5 flags = 5 × 20',
+    oursSum: '2 feathers + 10 flags = 400 + 400 + 200',
   },
   /** S6 "Sharpen your obsidian" (39.7): tags on the skeptic's sword (src: brief › Facts: the macuahuitl) */
   sword: { label: 'MACUAHUITL', sub: 'a wooden sword edged with obsidian' },

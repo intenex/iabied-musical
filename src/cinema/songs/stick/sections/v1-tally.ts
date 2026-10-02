@@ -67,7 +67,7 @@ export function tallyBoard(cin: Cinema) {
   /** when each glyph pops (filled in by set from the word times) */
   const times = (T: V1Times) => ({
     r1: [T.warriors, T.warriors + 0.42, T.could - 0.1, T.could + 0.12, T.carry],
-    r2: [T.we, T.we + 0.14, ...Array.from({ length: 10 }, (_, i) => T.more + (i * (T.sand + 0.1 - T.more)) / 9)],
+    r2: [T.we, T.we + 0.14, ...Array.from({ length: 10 }, (_, i) => T.more + (i * (T.sand - 0.12 - T.more)) / 9)],
   });
   const pos = (row: 1 | 2, i: number) => {
     const R = row === 1 ? TALLY.row1 : TALLY.row2;
