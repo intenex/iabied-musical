@@ -133,4 +133,90 @@ Lyrics: both sections spread `VOICES` (hostess gold serif, skeptic cream sans, c
 
 ## E · CH2 + FINAL + OUTRO (builder E)
 
+Files:
+- `sections/ch2.ts`, plus `ch2-time.ts` (chorus word times by lyric text and `screenSpan`, shared with the final) and `ch2-stage.ts` (`EStage`: A's studio, THE FLOOR row on `studio.stage`, B's puppets, podium and lectern, used by all three of E's sections)
+- `sections/final.ts`, plus `final-time.ts` (the final's word times with the held notes `tryHeld` and `whyHeld`) and `final-lift.ts` (the six telescoping rams under the rising deck)
+- `sections/outro.ts`, plus `outro-time.ts` (the spoken words, and the buzzer and laugh cues), `outro-plinths.ts` (the unlit storeroom: dust sheets, `?` tags, the bare work bulb) and `outro-tv.ts` (the CRT switch-off)
+- Shared hero: `heroes/qz-plaques.ts` (the proof plaques and THE FLOOR)
+
+Words:
+- copy.ts `OUTRO`: the plinth tag, its stamp, HUMANITY
+- `SHARED.plaques`, `SHARED.rule`, `SHARED.cast.skeptic`
+- A's `CHORUS_WORDS` and `STUDIO_WORDS`
+
+### THE FLOOR API (`heroes/qz-plaques.ts`; the full reference is the file header)
+- **Row:** `const row = await FloorRow.create(cin, clock, { env? })`, then `row.place({ pos, yaw, scale })` at `STUDIO.slots.floor`, parented to `studio.stage` so it rides up.
+- **Every sub-frame:** `row.update(t, { rise, count, lit (number | k => number), glow, header, chase, lamps, dust })` returns `{ kick, down }`.
+  - The plaques land by themselves on their words: v1 "known!", v2 "Humans", v3 "Ooooh!", bonus "sun!", br2 "more" (`PLAQUE_CUES`; `lag` per plaque).
+- **Anchors** (world): `row.anchor(k)` (the face centre of plaque k, 0-based), `row.slot(k)`, `row.headerAnchor()`, `row.normal()`; `row.kick(t)`.
+- **Helpers:** `plaqueTimes(clock)`, `plaquesDown(clock, t)`, `dropState(t, tLand)`.
+  - `dropState` returns `{ show, y, tilt, squash, impact, kick, dustAge, click, clickAmt, lamp, lit, landed, after }`.
+  - `DROP` holds the drop's timings: fall height and duration, the click of light, lamp warm-up, dust life.
+- **One plaque** (close-ups): `await Plaque.create(cin, { line, head?, id, res?, env? })`, then `p.set({ pos, yaw, pitch, scale, ...dropState(...) })`. `p.faceCentre()` gives its centre.
+- **Sizes:** `PLAQUE` (1.10 × 0.48 m, 4.4 cm thick) and `ROW` (spacing 1.42 m, rail 7.8 × 0.40 × 0.46 m, lean 0.16 rad, seat 7 cm).
+- **Look:**
+  - engraved brass: wax-filled cut letters with a meniscus, a burnished halo round the cuts, buffing swirls, brushing, patina by the screws
+  - text laid out with kit/fit (ids `quiz/plaque/head/*`, `quiz/plaque/line/*`, `quiz/plaques/header`)
+  - `plaqueEnv(renderer)` is its own warm reflection map; callers on A's set pass `env: studio.env`
+
+### Shot table
+
+| time | shot | what's on screen | file | copy | constants |
+|---|---|---|---|---|---|
+| 75.1 → "(Do" | ch2 A, the pit | low in front of the rail: plaques 1–2 lit big at left, slots 3–5 dark, the hostess at her mark beyond; focus racks plaques → hostess | `ch2.ts` | SHARED.plaques | `CAM.a/aP`, `A_RACK`, `LEAD` |
+| "(Do that!)" | ch2 B, the scrim | the singers punch behind the frosted glass | `ch2.ts` | — | `CAM.b/bP`, `LEAD.b` |
+| "Could"² | ch2 C, crane down | from high over the house to the rail, landing on the plaques | `ch2.ts` | — | `CAM.c/cP` |
+| "(Ding ding!)" | ch2 D | the tote board's DING lamps (square to the board) | `ch2.ts` | A's | `BOARD_CAM.d/dP` |
+| "If the laws…" | ch2 E | low past the lit plaques up at the board; ✓ on "physics" and "smart"; push | `ch2.ts` | A's | `CAM.e/eP`, `E_PUSH` |
+| "Could it? (Yes!)" | ch2 F | the skeptic flinches from YES (lean, twist, grim) | `ch2.ts` | — | `CAM.f/fP`, `F_FLINCH` |
+| "Would it?" | ch2 G1 | WOULD IT? flips to NOT TONIGHT'S QUESTION | `ch2.ts` | A's | `BOARD_CAM.g1/g1P` |
+| "(Don't ask why!)" | ch2 G2 | the hostess, close, winks on "why" | `ch2.ts` | — | `CAM.g2/g2P`, `WINK` |
+| 151.0 → "(Do" | final A, lift-off | low and square from the house: all five plaques, THE FLOOR header; on "Could" the deck jolts and rises; TV camera 2 rolled aside | `final.ts` | SHARED.plaques | `CAM.a/aP`, `RISE`, `TV_CAM2` |
+| "(Do that!)" | final B | the scrim punch, riding up | `final.ts` | — | `CAM.b/bP` |
+| "Could"² | final C, elevator | wide from the house: the set climbing on its rams (`final-lift.ts`) | `final.ts` | — | `CAM.c/cP` |
+| "(Ding ding!)" | final D | the whole tote board, square | `final.ts` | A's | `BOARD_CAM.d/dP` |
+| "If the laws…" → held "try" | final E | the conditions; then the camera drops back into the house as the lit set hangs and climbs on its plaque floor (the ceiling stays far above: br2 owns the ceiling shot) | `final.ts` | A's | `CAM.e/eP`, `E_CLIMB`, `TRY_GAP` (final-time) |
+| "Could it? (Yes!)" | final F1 | the YES sign white-hot | `final.ts` | — | `CAM.f1/f1P` |
+| "Would it?" | final F2 | the WOULD IT? flip | `final.ts` | A's | `BOARD_CAM.f2/f2P` |
+| "(Don't ask why!)" → 170.4 | final G, crane back | from the rail out of the tower into the house air: the set climbing the endless tower, battens stacked above, the ceiling sign small at the top | `final.ts` | — | `CAM.g/gP`, `G_END`, `WHY_GAP` |
+| 170.4 → "every" | outro A | the house lights fall away to one follow spot on the hostess, close | `outro.ts` | — | `CAM.a/aP`, `MARK`, `LIGHTS_DROP` |
+| "every trick…" | outro B, the track | along the rail in the dark, each plaque lighting on every/trick/tonight/that/humans; ends on her holding up A's rule card | `outro.ts` | SHARED.rule | `CAM.b/bP`, `PLAQUE_WORDS`, `PLAQUE_ON`, `CARD_LEAD` |
+| "Imagine the ones we don't!" | outro C | the turn past the edge of the set: dust-sheeted plinths with `?` tags under one bare bulb, fading into the dark | `outro.ts`, `outro-plinths.ts` | OUTRO.plinthTag/plinthSub | `CAM.c/cP`, `DARK_AT`, `PLINTH_REVEAL`, `WORK_LIGHT` |
+| "Join us next week…" | outro D1 | the empty podium in its spot; the score goes blank on "contestant" | `outro.ts` | SHARED.cast.skeptic | `CAM.d1/d1P` |
+| "…is all of humanity!" | outro D2 | the nameplate riffles to HUMANITY on "humanity" | `outro.ts` | OUTRO.contestant | `LEAD.d2` |
+| 184.1 → +2 s | outro E1 | the reverse: the audience lit as the contestant, clapping | `outro.ts` | — | `CAM.e1/e1P`, `AUDIENCE_SPOT`, `E1_LEN` |
+| → 188.5 | outro E | from the back of the house: APPLAUSE flashing, YES on | `outro.ts` | A's | `CAM.e/eP`, `APPLAUSE_HZ` |
+| 188.85 → end | outro F, switch-off | the picture on a tube (curvature, scanlines), squeezed to a phosphor line, a dot, its afterglow, black; no credits | `outro.ts`, `outro-tv.ts` | — | `OFF_LAG`, `CRT` (outro-tv) |
+
+### Recipes
+- **Move a plaque's landing:** change its `lag` in `PLAQUE_CUES` (`heroes/qz-plaques.ts`). Every section follows, because the row is a pure function of time.
+- **Change a plaque's words:** edit `SHARED.plaques.lines` (director). Reload: the plaques are textures drawn at setup.
+- **Re-time a chorus hit:** fix the timing (docs/06-sync.md). The hits key to words in `ch2-time.ts` / `final-time.ts`, and the cuts are `LEAD.*` before each word.
+- **The final's rise:** `RISE` in `final.ts`:
+  - `max`: metres by the end of the held "why"
+  - `power`: the ease-in
+  - `jolt`: the rams taking the weight
+
+  The rams extend themselves (`final-lift.ts`, `STAGES.reach`).
+- **The lyric clashes with engraved type:** change `lyrics()` placement in that section. The rule: high whenever plaques or a board sit low.
+- **The outro's plinths:**
+  - `DarkStudio.create(cin, { rows, cols, pitch })` and `DARK_AT` in `outro.ts`. Keep them beyond A's house wall (x 11.5, from z −2 forward) and the set's back wall (x < 10.5 at z −6.65).
+  - The bulb: `lamp` in `dark.update`; its position is in `outro-plinths.ts`.
+- **The switch-off:** `OFF_LAG` (after the laughter cue `LAUGH` in `outro-time.ts`), plus `CRT` timings in `outro-tv.ts`. The tube look is the Cinema's `grade.crt` and `grade.scanlines`.
+
+### Re-render
+```bash
+npx tsx render/frames.ts --video quiz-3d --at 75.4,77.4,78.3,80.0,82.3,83.9,84.6,85.5,152.3,155.4,157.0,158.5,162.3,164.2,165.0,166.5,169.0,171.4,173.5,175.9,178.3,180.5,183.6,185.0,187.5,188.95,189.2 --out /tmp/qz-e
+```
+```bash
+npx tsx render/frames.ts --video quiz-3d --at 75.4,82.3,155.4,162.3,169.0,175.9,178.3,183.6,185.0,188.95 --w 1080 --h 1920 --out /tmp/qz-e-p
+```
+```bash
+npx tsx render/qa-fit.ts --video quiz-3d --from 74.5 --to 86
+```
+```bash
+npx tsx render/qa-fit.ts --video quiz-3d --from 151.5 --to 191.6
+```
+Run both qa-fit commands with `--w 1080 --h 1920` too.
+
 ## Release (director)
