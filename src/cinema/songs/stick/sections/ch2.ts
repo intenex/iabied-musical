@@ -106,7 +106,7 @@ const CAM = {
   bP: { off: new THREE.Vector3(1.3, 0.12, 2.5), fov: 46 },
   /** C: the hand's side of the board, low; then (after "game") high over the whole ladder */
   c: { off: new THREE.Vector3(-0.95, 0.75, 2.9), fov: 32 },
-  cP: { off: new THREE.Vector3(-0.45, 1.55, 2.6), fov: 50 },
+  cP: { off: new THREE.Vector3(-0.45, 1.3, 2.7), fov: 44 },
   c2: { pos: new THREE.Vector3(9.3, 13.5, 13.5), tgt: new THREE.Vector3(9.3, 0, -0.5), fov: 44 },
   c2P: { pos: new THREE.Vector3(9.3, 22, 15), tgt: new THREE.Vector3(9.3, 0, -1), fov: 60 },
   /** D: above the board */
@@ -332,7 +332,8 @@ const section: CinemaSection = {
       t,
       sub,
       ttt: { light: 1, tree: 0, outcomes: 0, placard: 1 },
-      chess: { light: 1 - 0.8 * fClose, mod: chessMod(t, s), placard: 1 },
+      // (the chess placard steps out of the close shots, where it would fill the foreground)
+      chess: { light: 1 - 0.8 * fClose, mod: chessMod(t, s), placard: s === 'C' && ctx.cin.portrait ? 0 : s === 'E' || s === 'F' ? 0 : 1 },
       fog: {
         fog: 0.5,
         light: 0.7,

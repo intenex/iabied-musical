@@ -113,7 +113,7 @@ const RISE_H = 120;
 const HOW_SIZE = 26;
 const HOW_SIZE_P = 20;
 const HOW_AT = new THREE.Vector3(-6, SEA_Y + SEA_SLOPE * 115, -120);
-const HOW_AT_P = new THREE.Vector3(-6, SEA_Y + SEA_SLOPE * 115, -120);
+const HOW_AT_P = new THREE.Vector3(-9, SEA_Y + SEA_SLOPE * 115, -120);
 const HOW_LEAN = 0.32;
 /** the strikes' brightness (the struck words must stay readable) */
 const HOW_GLOW = 0.6;
@@ -211,12 +211,31 @@ const revealK = (t: number) => {
   const b = smooth(seg(t, T.game, T.on + 0.5));
   return a + (1 - REVEAL_AT_GAME) * b;
 };
+/** 9:16: the cards as a two-line sign, HOW WAS standing on top of THAT ALLOWED? (builder B's card widths) */
+function signAt(centre: THREE.Vector3, size: number, gap: number) {
+  const aspect = (w: string) => Math.max(0.82, 0.3 + 0.27 * w.length);
+  const rows: [number[], THREE.Vector3][] = [
+    [[0, 1], centre.clone().add(V(0, Math.cos(HOW_LEAN) * size * 1.02, -Math.sin(HOW_LEAN) * size * 1.02))],
+    [[2, 3], centre.clone()],
+  ];
+  const out: THREE.Vector3[] = [];
+  for (const [idx, c] of rows) {
+    const ws = idx.map((i) => aspect(FINAL.how[i]) * size);
+    let x = -(ws.reduce((a, b) => a + b, 0) + gap * size * (idx.length - 1)) / 2;
+    idx.forEach((i, k) => {
+      out[i] = c.clone().add(V(x + ws[k] / 2, 0, 0));
+      x += ws[k] + gap * size;
+    });
+  }
+  return out;
+}
 function howState(P: boolean) {
+  const size = P ? HOW_SIZE_P : HOW_SIZE;
   return {
     hits: [T.how2, T.was2, T.that2, T.allowedQ2],
     show: T.how1 - 0.1,
     hide: T.you3 - 0.45,
-    layout: { centre: P ? HOW_AT_P : HOW_AT, size: P ? HOW_SIZE_P : HOW_SIZE, pose: 'stand' as const, lean: HOW_LEAN, stack: P, gap: 0.1 },
+    layout: { centre: P ? HOW_AT_P : HOW_AT, size, pose: 'stand' as const, lean: HOW_LEAN, gap: 0.1, at: P ? signAt(HOW_AT_P, size, 0.1) : undefined },
     from: [MIND.centre, MIND.centre, MIND.centre, MIND.centre],
     travel: 0.3,
     surface: 'none' as const,
