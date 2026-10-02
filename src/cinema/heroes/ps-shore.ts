@@ -83,6 +83,9 @@ const nz = (x: number, s = 0) => {
   return lerp(h1(i + s * 57.3), h1(i + 1 + s * 57.3), u) * 2 - 1;
 };
 
+/** the firelight's colour on paper: warm, less saturated than PS.fire (which means "the lit circle" in UI) */
+const FIRE_LIGHT = '#FFB47A';
+
 export const SHORE = {
   fire: V3(0, 0, 0),
   /** the flame's heart above the sand (m) */
@@ -479,30 +482,39 @@ const SKY_FRAG = /* glsl */ `
     float md = dot(d, uMoonDir);
     float mang = acos(clamp(md, -1.0, 1.0));
     col += uMoonCol * 0.05 * exp(-mang * 9.0) + uMoonCol * 0.012 * exp(-mang * 2.5);
-    // pin-prick stars: holes in the paper with light behind (defocus with the lens, energy-conserving)
+    // pin-prick stars: holes in the paper with light behind. In focus they are crisp round points; as the
+    // lens defocuses them they grow (energy-conserving) and, once a star's disc would outgrow its cell, fade
+    // into the sky's average tone (never blocky bokeh)
     float pxAng = uFov / uPxH;
     float blurPx = uCoC / max(uFocus, 0.1);
-    float rad = max(1.15, blurPx * 0.5) * pxAng;
     float stars = 0.0;
+    float avg = 0.0;
     for(int L = 0; L < 2; L++){
       float cells = L == 0 ? 120.0 : 260.0;
+      float dens = L == 0 ? 0.05 : 0.03;
+      float cellAng = 1.0 / cells;
+      float rad = max(1.15, blurPx * 0.5) * pxAng;
+      float fade = 1.0 - smoothstep(0.12, 0.3, rad / cellAng);
+      float r = min(rad, 0.3 * cellAng);
       vec3 q = d * cells;
       vec3 id = floor(q);
+      float core = 1.15 * pxAng;
       for(int k = 0; k < 8; k++){
         vec3 o = vec3(float(k & 1), float((k >> 1) & 1), float((k >> 2) & 1));
         vec3 cid = id + o;
         float h = hash13(cid);
-        if(h > (L == 0 ? 0.05 : 0.03)) continue;
+        if(h > dens) continue;
         vec3 sp = normalize(cid + vec3(hash13(cid + 1.7), hash13(cid + 3.1), hash13(cid + 5.3)));
         float a = acos(clamp(dot(sp, d), -1.0, 1.0));
         float b = (L == 0 ? 1.0 : 0.45) * (0.4 + 0.6 * hash13(cid + 9.9));
         float tw = 0.75 + 0.25 * sin(uTime * (1.5 + 3.0 * h) + h * 40.0);
-        float core = 1.15 * pxAng;
-        stars += b * tw * (1.0 - smoothstep(rad * 0.6, rad, a)) * (core * core) / (rad * rad);
+        stars += fade * b * tw * (1.0 - smoothstep(r * 0.55, r, a)) * min(1.0, (core * core) / (r * r));
       }
+      // the faded stars' light, spread evenly (what a defocused starfield averages to)
+      avg += (1.0 - fade) * dens * (L == 0 ? 0.7 : 0.3) * 0.002;
     }
     float horizonFade = smoothstep(0.0, 0.08, el);
-    col += vec3(0.85, 0.9, 1.0) * stars * 4.0 * uStars * horizonFade;
+    col += vec3(0.85, 0.9, 1.0) * (stars * 4.0 + avg * 40.0) * uStars * horizonFade;
     // the moon: a cut paper disc, lit, with a soft halo; its edge defocuses too
     float mr = 0.015;
     float edge = max(pxAng * 1.2, blurPx * pxAng * 0.5);
@@ -685,7 +697,7 @@ export class PsShore {
     const sandMap = amate.clone();
     sandMap.repeat.set(440 / 3.2, 174 / 3.2);
     sandMap.needsUpdate = true;
-    const sandM = new THREE.MeshStandardMaterial({ map: sandMap, color: new THREE.Color('#E8CF9E'), roughness: 0.96, metalness: 0, envMap: env, envMapIntensity: 0.012 });
+    const sandM = new THREE.MeshStandardMaterial({ map: sandMap, color: new THREE.Color('#D9CDB4'), roughness: 0.96, metalness: 0, envMap: env, envMapIntensity: 0.012 });
     const sandU = { uWaterZ: { value: SHORE.waterZ } };
     sandM.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, sandU);
@@ -703,7 +715,10 @@ export class PsShore {
             float wet = smoothstep(wz + 1.4, wz + 0.1, vWP.z);
             diffuseColor.rgb *= mix(1.0, 0.55, wet);
             float big = vnoise(vWP * 0.6) * 0.6 + vnoise(vWP * 2.1) * 0.4;
-            diffuseColor.rgb *= 0.88 + 0.2 * big;
+            diffuseColor.rgb *= 0.86 + 0.24 * big;
+            // amate is a muted ochre: pull the paper's saturation down a little
+            float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+            diffuseColor.rgb = mix(vec3(lum), diffuseColor.rgb, 0.78);
           }`,
         );
     };
@@ -886,7 +901,7 @@ export class PsShore {
     }
 
     // ---- lights
-    this.fire = new THREE.PointLight(new THREE.Color(PS.fire), 14, SHORE.radius, 1.25);
+    this.fire = new THREE.PointLight(new THREE.Color(FIRE_LIGHT), 22, SHORE.radius, 1.7);
     this.fire.position.set(0, SHORE.flameY, 0);
     this.fire.castShadow = o.shadows ?? true;
     this.fire.shadow.mapSize.set(1024, 1024);
@@ -929,7 +944,7 @@ export class PsShore {
     // ---- the light: the lit circle (cutoff = radius; decay keeps a felt edge)
     const R = (s.radius ?? SHORE.radius) * (1 - gut * 0.45) * lerp(0.45, 1, smooth(fireAmt));
     this.fire.distance = Math.max(0.5, R);
-    this.fire.intensity = 14 * (s.intensity ?? 1) * Math.pow(glowA, 1.6) * Math.max(0.2, fk) * (1 - gut * 0.4);
+    this.fire.intensity = 22 * (s.intensity ?? 1) * Math.pow(glowA, 1.6) * Math.max(0.2, fk) * (1 - gut * 0.4);
     this.fire.visible = this.fire.intensity > 0.01;
     this.fire.position.set(nz(t * 5.1, 7) * 0.035 * fl, SHORE.flameY * lerp(0.75, 1, flame) + nz(t * 6.3, 8) * 0.03 * fl, nz(t * 4.7, 9) * 0.035 * fl);
     this.fire.castShadow = (s.shadows ?? true) && this.fire.visible;

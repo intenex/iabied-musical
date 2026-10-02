@@ -49,9 +49,21 @@ import { loadFonts } from '../../motion/fonts.ts';
  *     stride?: number,                         // legs apart (rad, 0.18 = the codex walking stance)
  *     lift?: number,                           // the body rises (m) (a leap)
  *     leap?: number,                           // 0..1 blend into the LEAP / DODGE preset (tucked legs, arms up)
- *     seat?: number,                           // 0..1 (skeptic) seated on a low stone, blade across his lap
- *                                              //   (≥ 0.5 swaps to the seated legs; pose seated from the start)
- *     sharpen?: number,                        // 0..1 phase of one whetstone stroke along the blade (seated)
+ *     seat?: number,                           // 0..1 (skeptic) seated on a low stone, the blade laid forward across
+ *                                              //   his knees, a whetstone in his near hand (≥ 0.5 swaps to the seated
+ *                                              //   legs; pose seated from the start; arms are solved automatically)
+ *     sharpen?: number,                        // 0..1 one whetstone stroke along the blade's edge, hilt → tip (seated);
+ *                                              //   the glint follows the stone unless glintAt is given
+ *     kneel?: number,                          // 0..1 (lookout, skeptic) kneeling: near knee down, far foot planted
+ *     hold?: 'none'|'conch'|'brush'|'stick'|'whetstone',  // what the near hand holds (lookout: conch by default;
+ *                                              //   the brush to draw with; skeptic: the driftwood stick, the whetstone)
+ *     propGrip?: number,                       // the held prop's angle in the hand (rad; default continues the forearm)
+ *     grip?: number,                           // the weapon's angle in the far hand (rad, relative to the forearm: 0 points
+ *                                              //   back along the forearm, PI continues past the fist; default PI-0.55
+ *                                              //   for the sword, 0.08 for a spear; seated: across the knees)
+ *     armTo?: [x, y], backArmTo?: [x, y],      // put a hand on a drawing point (cm, the standing figure's frame: feet
+ *     armToWorld?, backArmToWorld?: Vector3Like  //   at 0,0, facing +x) or a world point: two-bone IK, overrides arm /
+ *     bend?: 1 | -1,                           //   backArm; bend picks the elbow side
  *     shieldPlant?: number,                    // 0..1 (skeptic, warriors) the shield leaves the arm and stands
  *     shieldAt?: Vector3Like,                  //   planted in the sand here (world, m)
  *     unInk?: number,                          // 0..1 THE STICK: 0–.55 the contours un-draw stroke by stroke
@@ -68,7 +80,8 @@ import { loadFonts } from '../../motion/fonts.ts';
  *       warriors maize. 'laugh' = jagged teeth, 'whisper' = thin and dotted. `words` (each word's t0)
  *       make the scroll bob on every word.
  *   fig.world(part, x, y) -> Vector3       a drawing point (cm) carried by a part, in world space
- *   fig.mouthWorld(), headWorld(), handWorld('front'|'back'), bladeWorld(u 0..1), shieldWorld()
+ *   fig.mouthWorld(), headWorld(), handWorld('front'|'back'), bladeWorld(u 0..1), shieldWorld(),
+ *   fig.propTipWorld() (the brush's point / the stick's end / the conch's mouth)
  *   fig.kind, fig.parts (THREE.Group per part), CodexFigure.KINDS
  *   FIGURE_POSES: idle, ready (blade raised), point, cheer, scan (hand over eyes), plant, leap, dodge
  *     (Partial<FigurePose>, spread them: fig.pose({ ...FIGURE_POSES.ready, t, pos }))
@@ -827,7 +840,7 @@ export function inkUniforms(ink: THREE.Texture | null, seed = 0): InkU {
     uErase: { value: 0 },
     uDrain: { value: 0 },
     uInkAmt: { value: 1 },
-    uInkCol: { value: new THREE.Color(CODEX.ink) },
+    uInkCol: { value: new THREE.Color('#0B0806') },
     uBlank: { value: new THREE.Color(CODEX.paper) },
     uLift: { value: 0 },
     uGlint: { value: 0 },
@@ -896,7 +909,7 @@ export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | nu
           float g = dot(vPObj, uGlintAxis);
           float sweep = exp(-pow((g - uGlintPos) / max(uGlintW, 1e-4), 2.0));
           float sparkle = 0.6 + 0.4 * vnoise(vPObj * 400.0 + uSeed);
-          totalEmissiveRadiance += vec3(1.0, 0.82, 0.62) * gloss * uGlint * (0.25 + 3.5 * sweep) * sparkle;
+          totalEmissiveRadiance += vec3(1.0, 0.82, 0.62) * gloss * uGlint * (0.03 + 4.0 * sweep) * sparkle;
           totalEmissiveRadiance += diffuseColor.rgb * uLift;
         }`,
       );
@@ -1334,72 +1347,67 @@ function figureParts(kind: FigureKind): PartDef[] {
     [-14.5, 136],
   ]);
   const parts: PartDef[] = [];
-  const armPart = (id: string, sh: P2, el: P2, z: number, back: boolean): PartDef[] => [
-    {
-      id: id + 'U',
-      box: [sh[0] - 9, el[1] - 8, sh[0] + 9, sh[1] + 9],
-      pivot: sh,
-      z,
-      paint(pen) {
-        const up = capsule(sh, el, 6.6, 5.6);
-        pen.union([up], back ? CODEX.skinDeep : skin);
-        if (s.armour === 'quilt') {
-          // a short quilted sleeve
-          const sl = capsule(sh, [sh[0] + (el[0] - sh[0]) * 0.45, sh[1] + (el[1] - sh[1]) * 0.45], 7.2, 6.6);
-          pen.fill(sl, s.armourCol, W1);
-          quilt(pen, sl, [sh[0] - 9, sh[1] - 18, sh[0] + 9, sh[1] + 9], 5.2);
-        }
-        // a cuff band
-        pen.fill(rrect(el[0] - 5.4, el[1] + 2, el[0] + 5.4, el[1] + 5, 1), s.trim, W2);
+  const armed = s.weapon === 'macuahuitl' || s.weapon === 'spear';
+  const armPart = (id: string, sh: P2, el: P2, z: number, back: boolean): PartDef[] => {
+    const col = back ? CODEX.skinDeep : skin;
+    const wr: P2 = [el[0], el[1] - 24];
+    const out: PartDef[] = [
+      {
+        id: id + 'U',
+        parent: 'torso',
+        box: [sh[0] - 9, el[1] - 8, sh[0] + 9, sh[1] + 9],
+        pivot: sh,
+        z,
+        paint(pen) {
+          const up = capsule(sh, el, 6.6, 5.6);
+          pen.union([up], col);
+          if (s.armour === 'quilt') {
+            // a short quilted sleeve
+            const sl = capsule(sh, [sh[0] + (el[0] - sh[0]) * 0.45, sh[1] + (el[1] - sh[1]) * 0.45], 7.2, 6.6);
+            pen.fill(sl, s.armourCol, W1);
+            quilt(pen, sl, [sh[0] - 9, sh[1] - 18, sh[0] + 9, sh[1] + 9], 5.2);
+          }
+          // a cuff band
+          pen.fill(rrect(el[0] - 5.4, el[1] + 2, el[0] + 5.4, el[1] + 5, 1), s.trim, W2);
+        },
       },
-    },
-    {
-      id: id + 'F',
-      parent: id + 'U',
-      box: [el[0] - 26, el[1] - 34, el[0] + 26, el[1] + 8],
-      pivot: el,
-      z: z + 0.3,
-      paint(pen) {
-        const wr: P2 = [el[0], el[1] - 24];
-        pen.union([capsule(el, wr, 5.6, 4.4)], back ? CODEX.skinDeep : skin);
-        pen.fill(rrect(wr[0] - 4.6, wr[1] + 2.5, wr[0] + 4.6, wr[1] + 5.2, 1), s.trim, W2);
-        if (s.weapon !== 'none' && ((s.weapon === 'macuahuitl' && back) || (s.weapon === 'spear' && back) || (s.weapon === 'conch' && !back))) fist(pen, [wr[0] + 0.5, wr[1] - 2.5], back ? CODEX.skinDeep : skin, -Math.PI / 2);
-        else openHand(pen, [wr[0], wr[1] - 2], back ? CODEX.skinDeep : skin, -Math.PI / 2);
+      {
+        id: id + 'F',
+        parent: id + 'U',
+        box: [el[0] - 9, wr[1] - 6, el[0] + 9, el[1] + 8],
+        pivot: el,
+        z: z + 0.3,
+        paint(pen) {
+          pen.union([capsule(el, wr, 5.6, 4.4)], col);
+          pen.fill(rrect(wr[0] - 4.6, wr[1] + 2.5, wr[0] + 4.6, wr[1] + 5.2, 1), s.trim, W2);
+        },
       },
-    },
-  ];
-  // far arm, far leg (behind the torso)
-  parts.push(...armPart('armB', J.shB, J.elbowB, -4, true));
-  parts.push({
-    id: 'legB',
-    box: [-30, -2, 12, 98],
-    pivot: J.hipB,
-    z: -2.5,
-    paint(pen) {
-      pen.union([capsule(J.hipB, [-6, 50], 9.4, 6.8), capsule([-6, 50], [-8, 10], 6.8, 4.6)], CODEX.skinDeep);
-      foot(pen, -15, CODEX.skinDeep, CODEX.paperEdge);
-      pen.ink(cr([[-11.5, 52], [-6, 55], [-0.5, 51.5]], false), W2);
-    },
-  });
-  // the cape behind the body (lookout)
-  if (s.cape) {
-    parts.push({
-      id: 'cape',
-      box: [-34, 76, 8, 150],
-      pivot: J.neck,
-      z: -3.2,
+    ];
+    // hands: the near hand has an open and a closed version (shown by `hold`); the far hand grips the weapon
+    const fistDef = (hid: string): PartDef => ({
+      id: hid,
+      parent: id + 'F',
+      box: [wr[0] - 8, wr[1] - 10, wr[0] + 8, wr[1] + 4],
+      pivot: wr,
+      z: z + 0.45,
       paint(pen) {
-        const cape = cr([[-4, 146], [4, 145], [2, 132], [-14, 92, 1], [-31, 84, 1], [-26, 112], [-16, 136]]);
-        pen.fill(cape, s.cape!, W1);
-        pen.clip(cape);
-        for (let i = 0; i < 5; i++) pen.ink(cr([[-6 - i * 2, 142 - i], [-12 - i * 3.4, 118], [-18 - i * 3, 88]], false), W3);
-        pen.fill(cr([[-14, 92], [-31, 84], [-30.4, 90], [-15, 98]]), CODEX.red);
-        pen.clip();
-        // a knot at the shoulder
-        pen.fill(circle(5, 140.5, 2.8), CODEX.red, W2);
+        fist(pen, [wr[0] + 0.5, wr[1] - 2.5], col, -Math.PI / 2);
       },
     });
-  }
+    const openDef = (hid: string): PartDef => ({
+      id: hid,
+      parent: id + 'F',
+      box: [wr[0] - 8, wr[1] - 14, wr[0] + 8, wr[1] + 4],
+      pivot: wr,
+      z: z + 0.45,
+      paint(pen) {
+        openHand(pen, [wr[0], wr[1] - 2], col, -Math.PI / 2);
+      },
+    });
+    if (back) out.push(armed ? fistDef(id + 'Hf') : openDef(id + 'Ho'));
+    else out.push(openDef(id + 'Ho'), fistDef(id + 'Hf'));
+    return out;
+  };
   // torso (with hips/loincloth, neck)
   parts.push({
     id: 'torso',
@@ -1442,7 +1450,41 @@ function figureParts(kind: FigureKind): PartDef[] {
       }
     },
   });
-  // seated legs (skeptic): knees up, feet flat, sitting on a low stone
+  // far arm, far leg (behind the torso)
+  parts.push(...armPart('armB', J.shB, J.elbowB, -4, true));
+  parts.push({
+    id: 'legB',
+    box: [-30, -2, 12, 98],
+    pivot: J.hipB,
+    z: -2.5,
+    paint(pen) {
+      pen.union([capsule(J.hipB, [-6, 50], 9.4, 6.8), capsule([-6, 50], [-8, 10], 6.8, 4.6)], CODEX.skinDeep);
+      foot(pen, -15, CODEX.skinDeep, CODEX.paperEdge);
+      pen.ink(cr([[-11.5, 52], [-6, 55], [-0.5, 51.5]], false), W2);
+    },
+  });
+  // the cape behind the body (lookout)
+  if (s.cape) {
+    parts.push({
+      id: 'cape',
+      parent: 'torso',
+      box: [-34, 76, 8, 150],
+      pivot: J.neck,
+      z: -3.2,
+      paint(pen) {
+        const cape = cr([[-4, 146], [4, 145], [2, 132], [-14, 92, 1], [-31, 84, 1], [-26, 112], [-16, 136]]);
+        pen.fill(cape, s.cape!, W1);
+        pen.clip(cape);
+        for (let i = 0; i < 5; i++) pen.ink(cr([[-6 - i * 2, 142 - i], [-12 - i * 3.4, 118], [-18 - i * 3, 88]], false), W3);
+        pen.fill(cr([[-14, 92], [-31, 84], [-30.4, 90], [-15, 98]]), CODEX.red);
+        pen.clip();
+        // a knot at the shoulder
+        pen.fill(circle(5, 140.5, 2.8), CODEX.red, W2);
+      },
+    });
+  }
+  // seated legs (skeptic): sitting on a low stone, knees up, feet flat (drawn in ground coordinates:
+  // feet at y = 0; the body drops SEAT_DROP while they show)
   if (s.seated) {
     parts.push({
       id: 'legsSeat',
@@ -1463,6 +1505,28 @@ function figureParts(kind: FigureKind): PartDef[] {
         pen.union([capsule([0, 44], [22, 47], 9.6, 7), capsule([22, 47], [24, 9], 7, 4.8)], skin);
         foot(pen, 18, skin);
         pen.fill(cr([[-6, 52], [14, 52], [16, 40], [-6, 38]]), s.loin, W1);
+      },
+    });
+  }
+  // kneeling legs (lookout, skeptic): the near knee down on the sand, the far foot planted forward
+  if (kind === 'lookout' || kind === 'skeptic') {
+    parts.push({
+      id: 'legsKneel',
+      box: [-34, -2, 44, 60],
+      pivot: [0, 52],
+      z: 1.5,
+      paint(pen) {
+        // far leg: thigh forward, shin down to a planted foot
+        pen.union([capsule([-4, 52], [24, 46], 9.2, 6.8), capsule([24, 46], [22, 9], 6.8, 4.6)], CODEX.skinDeep);
+        foot(pen, 16, CODEX.skinDeep, CODEX.paperEdge);
+        // near leg: thigh down to the knee on the sand, shin lying back, toes tucked
+        pen.union([capsule([2, 52], [10, 8], 9.8, 7), capsule([10, 8], [-22, 6], 7, 4.6)], skin);
+        pen.fill(cr([[-24, 0.4, 1], [-20, 0.4, 1], [-19, 9], [-24, 10.5], [-30, 6.5]]), skin, W1);
+        if (s.skirt) {
+          const sk = cr([[-15, 56], [14, 56], [22, 30, 1], [-10, 22, 1]]);
+          pen.fill(sk, s.skirt, W1);
+          pen.clip(sk).fill(rrect(-20, 20, 30, 28, 0.5), s.trim).clip();
+        } else pen.fill(cr([[-8, 60], [12, 60], [14, 48], [-8, 46]]), s.loin, W1);
       },
     });
   }
@@ -1527,19 +1591,40 @@ function figureParts(kind: FigureKind): PartDef[] {
         feather(pen, [0, 99], -Math.PI / 2 - 0.25, 9, 1.8, CODEX.quetzal, CODEX.white);
       },
     });
-  } else if (s.weapon === 'conch') {
-    parts.push({
-      id: 'weapon',
-      parent: 'armFF',
-      box: [-6, -14, 30, 12],
-      pivot: [0, 0],
-      at: HAND_F,
-      res: 10,
-      z: 0.8,
-      paint(pen) {
-        drawConch(pen);
-      },
-    });
+  }
+  // things the near hand can hold (shown by `hold`), drawn pointing +y from the grip
+  const prop = (id: string, box: [number, number, number, number], res: number, paint: (pen: Pen) => void): PartDef => ({ id, parent: 'armFF', box, pivot: [0, 0], at: HAND_F, res, z: 0.9, paint });
+  if (kind === 'lookout') {
+    parts.push(prop('conch', [-6, -14, 30, 12], 10, (pen) => drawConch(pen)));
+    // a codex painter's brush: a reed handle, a pointed tuft of hair
+    parts.push(
+      prop('brush', [-3, -8, 3, 34], 14, (pen) => {
+        pen.fill(rrect(-0.8, -6, 0.8, 24, 0.6), CODEX.yellow, W3);
+        const tuft = cr([[-1.4, 23, 1], [1.4, 23, 1], [1.5, 27], [0, 32, 1], [-1.5, 27]]);
+        pen.blot(tuft);
+        pen.fill(rrect(-1.2, 21.5, 1.2, 23.5, 0.4), CODEX.red, W3);
+      }),
+    );
+  }
+  if (kind === 'skeptic') {
+    // a driftwood stick (he holds it up to mock "a stick!")
+    parts.push(
+      prop('stick', [-6, -10, 6, 112], 6, (pen) => {
+        const st = cr([[-1.6, -6], [1.4, -6], [2.0, 30], [1.2, 64], [2.2, 92], [0.8, 108], [-1.2, 108], [-1.0, 90], [-2.0, 62], [-1.0, 30]]);
+        pen.fill(st, '#B9A07A', W2);
+        pen.fill(cr([[1.6, 70], [5.4, 78], [4.8, 80], [1.2, 74]]), '#B9A07A', W3);
+        pen.ink(cr([[-0.4, 4], [0.2, 30], [-0.6, 56]], false), W3);
+        pen.ink(cr([[0.6, 66], [0, 90]], false), W3);
+      }),
+    );
+    // the whetstone (a flat river stone)
+    parts.push(
+      prop('whetstone', [-7, -5, 7, 5], 14, (pen) => {
+        const st = cr([[-5.8, -1.2], [-3, -3.2], [3.6, -3], [6, -0.6], [4, 2.6], [-3.4, 2.8]]);
+        pen.fill(st, '#7C7A74', W2);
+        pen.ink(cr([[-3.6, 0.2], [0, 1], [3.4, 0.4]], false), W3);
+      }),
+    );
   }
   if (s.shield) {
     const sd = s.shield;
@@ -1583,12 +1668,48 @@ export interface FigurePose {
   glint?: number;
   glintAt?: number;
   lift2?: number;
-  /** the weapon's angle in the hand (rad, relative to the forearm; default: sword angled forward, spear upright) */
+  /** the weapon's angle in the hand (rad, relative to the forearm; 0 points the blade back along the forearm,
+   *  PI continues it past the fist). Default: sword angled forward (PI - 0.55), spear upright (0.08); seated: laid
+   *  forward across the knees automatically */
   grip?: number;
+  /** what the near hand holds: 'none' (open hand), 'conch' (lookout's default), 'brush' (lookout), 'stick'
+   *  (skeptic's driftwood), 'whetstone' (skeptic; the seated default) */
+  hold?: 'none' | 'conch' | 'brush' | 'stick' | 'whetstone';
+  /** the held prop's angle in the hand (rad, like grip; default continues the forearm) */
+  propGrip?: number;
+  /** 0..1 (lookout, skeptic) kneeling: the near knee down, the far foot planted (≥ 0.5 swaps the legs) */
+  kneel?: number;
+  /** put a hand on a point instead of giving arm angles: drawing space (cm, the standing figure's frame: feet at
+   *  (0,0), facing +x) or world space (…World). Overrides arm / backArm. bend ±1 picks the elbow side (1) */
+  armTo?: P2;
+  backArmTo?: P2;
+  armToWorld?: THREE.Vector3Like;
+  backArmToWorld?: THREE.Vector3Like;
+  bend?: 1 | -1;
   /** extra breathing amount (1) */
   breathe?: number;
   show?: number;
 }
+
+/** two-bone arm IK in a drawing frame: angles [shoulder, elbow] that put the hand (L1 + L2 from S) on T */
+function ik2(S: P2, L1: number, L2: number, T: P2, bend: number): [number, number] {
+  const dx = T[0] - S[0];
+  const dy = T[1] - S[1];
+  const d = Math.min(Math.max(Math.hypot(dx, dy), Math.abs(L1 - L2) + 1e-3), L1 + L2 - 1e-3);
+  const phi = Math.atan2(dx, -dy);
+  const a = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))));
+  const b = Math.acos(Math.max(-1, Math.min(1, (L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))));
+  return [phi - bend * a, bend * (Math.PI - b)];
+}
+const ARM_L1 = 26;
+const ARM_L2 = 26.5;
+/** how far the body drops to sit on the stone / to kneel (m) */
+const SEAT_DROP = 0.44;
+const KNEEL_DROP = 0.38;
+/** seated: where the blade lies (body drawing space, cm: the hilt hand, the blade's rise) and the whetstone's run */
+const SEAT_HILT: P2 = [6, 102];
+const SEAT_BLADE_RISE = 0.21;
+const SEAT_RUN: [number, number] = [14, 44];
 
 /** pose presets (spread into pose()) */
 export const FIGURE_POSES: Record<string, Partial<FigurePose>> = {
@@ -1635,7 +1756,7 @@ export class CodexFigure {
     // a soft contact shadow under the feet
     this.shadow = contactShadow();
     this.root.add(this.shadow);
-    if (this.parts.legsSeat) this.parts.legsSeat.visible = false;
+    for (const id of ['legsSeat', 'legsKneel', 'brush', 'stick', 'whetstone']) if (this.parts[id]) this.parts[id].visible = false;
   }
 
   speak(t0: number, t1: number, o: { kind?: 'say' | 'laugh' | 'whisper'; words?: number[]; size?: number } = {}) {
@@ -1666,42 +1787,91 @@ export class CodexFigure {
     const breath = Math.sin(t * 1.6 + seed) * 0.006 * br;
     const sway = nz(t * 0.35, seed) * 0.012 * br;
     const leap = smooth(p.leap ?? 0);
-    const seat = p.seat ?? 0;
-    const seated = seat >= 0.5 && !!this.parts.legsSeat;
+    const seated = (p.seat ?? 0) >= 0.5 && !!this.parts.legsSeat;
+    const kneeling = !seated && (p.kneel ?? 0) >= 0.5 && !!this.parts.legsKneel;
+    const drop = seated ? SEAT_DROP : kneeling ? KNEEL_DROP : 0;
     const Pt = this.parts;
     // the body
-    P.body.position.set(0, (p.lift ?? 0) - (seated ? 0.44 : 0), 0);
-    Pt.torso.rotation.z = -(p.lean ?? 0) - sway + (seated ? -0.04 : 0);
+    P.body.position.set(0, (p.lift ?? 0) - drop, 0);
+    const torsoRot = -(p.lean ?? (seated ? 0.12 : 0)) - sway;
+    Pt.torso.rotation.z = torsoRot;
     Pt.torso.scale.y = 1 + breath;
-    Pt.head.rotation.z = -(p.head ?? 0) + sway * 0.6;
+    Pt.head.rotation.z = -(p.head ?? (seated ? 0.16 : 0)) + sway * 0.6;
     const stride = p.stride ?? 0.16;
+    for (const [id, show] of [['legsSeat', seated], ['legsKneel', kneeling]] as const) {
+      const g = Pt[id];
+      if (!g) continue;
+      g.visible = show;
+      // these legs are drawn standing on the ground: undo the body's drop
+      g.position.y = (g.userData.home as THREE.Vector3).y + drop;
+    }
     if (Pt.legF) {
-      Pt.legF.visible = !seated;
+      Pt.legF.visible = !seated && !kneeling;
       Pt.legF.rotation.z = lerp(stride * 0.5, 1.3, leap);
     }
     if (Pt.legB) {
-      Pt.legB.visible = !seated;
+      Pt.legB.visible = !seated && !kneeling;
       Pt.legB.rotation.z = lerp(-stride * 0.5, 0.6, leap);
     }
-    if (Pt.legsSeat) Pt.legsSeat.visible = seated;
-    if (Pt.cape) Pt.cape.rotation.z = -(p.lean ?? 0) * 0.6 + nz(t * 0.8, seed + 3) * 0.04 * br + leap * 0.3;
+    if (Pt.cape) Pt.cape.rotation.z = (p.lean ?? 0) * 0.4 + nz(t * 0.8, seed + 3) * 0.04 * br + leap * 0.3;
     // arms: 0 hangs, + swings toward the face direction (rotation +z turns the hanging arm toward +x)
     let arm = p.arm ?? [0.12, 0.5];
     let back = p.backArm ?? [-0.1, 0.35];
+    // a drawing-space point (the standing frame, body-relative) -> the torso's frame
+    const hip = P.pivots.torso;
+    const toTorso = (q: P2): P2 => {
+      const x = q[0] - hip[0];
+      const y = q[1] - hip[1];
+      const c = Math.cos(-torsoRot);
+      const sn = Math.sin(-torsoRot);
+      return [x * c - y * sn + hip[0], x * sn + y * c + hip[1]];
+    };
+    const bend = p.bend ?? 1;
+    let gripAuto: number | undefined;
+    let glintAuto: number | undefined;
+    let holdAuto: FigurePose['hold'];
     if (seated) {
-      // seated: the blade across his lap (back arm holds the grip low), the near hand runs the whetstone along it
-      const k = p.sharpen ?? 0;
-      const stroke = Math.sin(k * Math.PI);
-      back = [0.95, -0.55];
-      arm = [0.7 + stroke * 0.32, 0.95 - stroke * 0.5];
+      // the blade lies forward across his knees, gripped at the hilt; the whetstone runs along its edge
+      const rise = SEAT_BLADE_RISE;
+      const dir: P2 = [Math.cos(rise), Math.sin(rise)];
+      const nrm: P2 = [-dir[1], dir[0]];
+      const hilt: P2 = [SEAT_HILT[0], SEAT_HILT[1]];
+      back = ik2(J.shB, ARM_L1, ARM_L2, toTorso(hilt), -1);
+      // the weapon's world angle: its drawn +y along dir (rotation from +y)
+      const rho = Math.atan2(-dir[0], dir[1]);
+      gripAuto = rho - (back[0] + back[1]) - torsoRot;
+      const run = lerp(SEAT_RUN[0], SEAT_RUN[1], smooth(p.sharpen ?? 0));
+      const at: P2 = [hilt[0] + dir[0] * run + nrm[0] * 7.4, hilt[1] + dir[1] * run + nrm[1] * 7.4];
+      arm = ik2(J.shF, ARM_L1, ARM_L2, toTorso(at), 1);
+      glintAuto = run / 84;
+      holdAuto = 'whetstone';
     }
-    Pt.armFU.rotation.z = arm[0] + sway * 0.4;
+    const worldToDrawing = (w: THREE.Vector3Like): P2 => {
+      this.root.updateWorldMatrix(true, false);
+      P.body.updateWorldMatrix(true, false);
+      const v = new THREE.Vector3(w.x, w.y, w.z);
+      P.body.worldToLocal(v);
+      return [v.x * 100, v.y * 100];
+    };
+    if (p.armToWorld) arm = ik2(J.shF, ARM_L1, ARM_L2, toTorso(worldToDrawing(p.armToWorld)), bend);
+    else if (p.armTo) arm = ik2(J.shF, ARM_L1, ARM_L2, toTorso(p.armTo), bend);
+    if (p.backArmToWorld) back = ik2(J.shB, ARM_L1, ARM_L2, toTorso(worldToDrawing(p.backArmToWorld)), bend);
+    else if (p.backArmTo) back = ik2(J.shB, ARM_L1, ARM_L2, toTorso(p.backArmTo), bend);
+    const ik = seated || !!(p.armTo || p.armToWorld);
+    Pt.armFU.rotation.z = arm[0] + (ik ? 0 : sway * 0.4);
     Pt.armFF.rotation.z = arm[1];
-    Pt.armBU.rotation.z = back[0] - sway * 0.3;
+    Pt.armBU.rotation.z = back[0] - (seated || p.backArmTo || p.backArmToWorld ? 0 : sway * 0.3);
     Pt.armBF.rotation.z = back[1];
+    // the near hand: what it holds
+    const hold = p.hold ?? holdAuto ?? (this.kind === 'lookout' ? 'conch' : 'none');
+    for (const id of ['conch', 'brush', 'stick', 'whetstone']) if (Pt[id]) Pt[id].visible = hold === id;
+    if (Pt.armFHo) Pt.armFHo.visible = hold === 'none' || !Pt[hold];
+    if (Pt.armFHf) Pt.armFHf.visible = hold !== 'none' && !!Pt[hold];
+    const propDef = hold === 'conch' ? -Math.PI / 2 : hold === 'stick' ? Math.PI - 0.35 : Math.PI;
+    if (Pt[hold]) Pt[hold].rotation.z = p.propGrip ?? propDef;
     // weapons are drawn pointing +y from the grip; 0 = along the forearm back toward the elbow
     if (Pt.weapon) {
-      const def = this.spec.weapon === 'macuahuitl' ? (seated ? 1.35 : Math.PI - 0.55) : this.spec.weapon === 'spear' ? 0.08 : 0;
+      const def = gripAuto ?? (this.spec.weapon === 'macuahuitl' ? Math.PI - 0.55 : 0.08);
       Pt.weapon.rotation.z = p.grip ?? def;
     }
     // glint along the blade
@@ -1710,7 +1880,7 @@ export class CodexFigure {
       P.U.uGlint.value = g;
       const len = this.spec.weapon === 'spear' ? 1.27 : 0.84;
       P.U.uGlintAxis.value.set(0, 1, 0);
-      P.U.uGlintPos.value = lerp(0.04, len, p.glintAt ?? 0.5);
+      P.U.uGlintPos.value = lerp(0.04, len, p.glintAt ?? glintAuto ?? 0.5);
       P.U.uGlintW.value = 0.05;
     }
     // shield: on the near forearm, or planted in the sand
@@ -1738,8 +1908,8 @@ export class CodexFigure {
     }
     // contact shadow follows the feet (fades as the figure tips or leaps)
     const sh = this.shadow.material as THREE.MeshBasicMaterial;
-    sh.opacity = 0.55 * (1 - leap * 0.6) * (1 - smooth(seg(un, 0.75, 0.9)) * 0.5);
-    this.shadow.scale.set(seated ? 1.5 : 1, 1, 1);
+    sh.opacity = 0.85 * (1 - leap * 0.6) * (1 - smooth(seg(un, 0.75, 0.9)) * 0.5);
+    this.shadow.scale.set(seated || kneeling ? 1.5 : 1, 1, 1);
     // speech
     this.updateScroll(t);
   }
@@ -1771,6 +1941,14 @@ export class CodexFigure {
     const h = which === 'front' ? HAND_F : HAND_B;
     return this.world(which === 'front' ? 'armFF' : 'armBF', h[0], h[1]);
   }
+  /** the tip of what the near hand holds (the brush's point, the stick's end, the conch's mouth) */
+  propTipWorld() {
+    const P = this.parts;
+    if (P.brush?.visible) return this.world('brush', 0, 32);
+    if (P.stick?.visible) return this.world('stick', 0, 108);
+    if (P.conch?.visible) return this.world('conch', 0, 0);
+    return this.handWorld('front');
+  }
   /** a point along the blade (u 0 = grip .. 1 = tip) */
   bladeWorld(u = 1) {
     if (!this.parts.weapon) return this.handWorld('back');
@@ -1789,13 +1967,14 @@ function contactShadow(): THREE.Mesh {
   cv.width = cv.height = 128;
   const c = cv.getContext('2d')!;
   const g = c.createRadialGradient(64, 64, 2, 64, 64, 62);
-  g.addColorStop(0, 'rgba(0,0,0,0.9)');
-  g.addColorStop(0.5, 'rgba(0,0,0,0.45)');
+  g.addColorStop(0, 'rgba(0,0,0,1)');
+  g.addColorStop(0.35, 'rgba(0,0,0,0.75)');
+  g.addColorStop(0.7, 'rgba(0,0,0,0.25)');
   g.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = g;
   c.fillRect(0, 0, 128, 128);
   const tex = new THREE.CanvasTexture(cv);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.3), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.55, color: 0x000000 }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.16), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0.8, color: 0x000000 }));
   m.rotation.x = -Math.PI / 2;
   m.position.set(0.02, 0.003, 0);
   m.renderOrder = 1;
