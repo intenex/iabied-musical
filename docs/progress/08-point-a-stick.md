@@ -40,7 +40,7 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 - [x] Book brief and Ch. 6 read; `docs/storyboard-08.md` written and committed (a33cc0c)
 - [x] Film folder scaffolded (video.ts, palette.ts, look.ts, copy.ts, EDIT.md, placeholder sections), registered in `src/videos/index.ts`, plus a 'fire' lyric theme in the kit (17f0d3d)
 - [x] Builders A–E launched on 2026-10-02 (status per builder below)
-- [ ] Director round-2 reviews; every rubric row at 4+ in both aspects
+- [x] Director reviews done; all five builders signed off (2026-10-02); every builder agent has finished
 - [ ] Director seams pass; whole-film contact sheet; EDIT.md Release section
 - [ ] Final render from a worktree (both aspects); phone cuts
 - [ ] HLS r1 + 720p fallbacks; wrangler deploy; catalog entry; vercel deploy
@@ -52,9 +52,9 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 |---|---|---|
 | ps-a | intro, v1; heroes `ps-shore.ts` (world, fire, lit circle), `ps-codex.ts` (figures, speech scrolls, unInk, glyphs) | **SIGNED OFF** (3503ee5, 9d148b4; heroes 84f8bdb, 81221cc; EDIT 3989d66, 43bb362) |
 | ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, StickSet, AllowedCards), `ps-lattice.ts` (line primitive) | **SIGNED OFF** (final cc0c8e7; EDIT block current). The agent has finished. Its own leftover ideas: P1 9:16 ship edge clip, a more anatomical brain fold. Optional |
-| ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | round 2 ed77126; the frost insert and missing rule are great. Last note: match the ending's overhead look to D's final (no bloom dot, faint rulings, dark paper, the camera close enough to read the beach) |
+| ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | **SIGNED OFF** (final d0c0f15; the ending now rhymes with D's overhead) |
 | ps-d | ch2, final, outro; no heroes (composes A, B, C) | **SIGNED OFF** (be4e70a, copy d829f77, EDIT 44e5607). Seams checked: v2b→ch2 at 133.7, br2→final at 204.9, final→outro black from 227.5 |
-| ps-e | br1, br2; hero `ps-signals.ts` | round 3 polish 02aa1c4 (anatomical brain folds, 9:16 lyrics in the sky band); waiting for its final report |
+| ps-e | br1, br2; hero `ps-signals.ts` | **SIGNED OFF** (code e5fc287, EDIT 78a2849). Note: the map's `sandY()` copies ps-shore's sand-height formula; update both together |
 
 The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md). To relaunch a builder in a new session, send its brief again and add: "You are resuming builder X. Read your EDIT.md block and `git log -- <your files>` for what's done."
 
@@ -89,9 +89,7 @@ The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md)
 
 ## Next step
 
-The builders are building. As director:
-- Relay each shared hero's API to its users when it lands (A's shore and codex go to B, D and E; B's ship and stick go to A, C, D and E; C's boards go to D).
-- Check first frames early.
-- Then do round-2 reviews at full size in both aspects (the format is in `docs/14-builder-brief.md`).
-
-Watch `git log --oneline` for builder commits.
+The director's final pass:
+1. A whole-film pass 2 in both aspects (one frame per sung line) to check the seams.
+2. Check that copy.ts holds every on-screen word, that `tsc` is clean, and that the tree is committed.
+3. Release r1 per `src/cinema/songs/stick/EDIT.md` › Release (id `stick-3d`, slug `point-a-stick`, phone highlight 59.5, minutes 4.0).
