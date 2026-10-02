@@ -41,10 +41,10 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 - [x] Film folder scaffolded (video.ts, palette.ts, look.ts, copy.ts, EDIT.md, placeholder sections), registered in `src/videos/index.ts`, plus a 'fire' lyric theme in the kit (17f0d3d)
 - [x] Builders A–E launched on 2026-10-02 (status per builder below)
 - [x] Director reviews done; all five builders signed off (2026-10-02); every builder agent has finished
-- [ ] Director seams pass; whole-film contact sheet; EDIT.md Release section
-- [ ] Final render from a worktree (both aspects); phone cuts
-- [ ] HLS r1 + 720p fallbacks; wrangler deploy; catalog entry; vercel deploy
-- [ ] Verified live; phone cuts sent to the user; summary given
+- [x] Director seams pass; whole-film contact sheets in both aspects; EDIT.md Release section (b60eb4d)
+- [x] Final render from the worktree at 4c0ed65 (both aspects, 242 s; 590 s and 515 s); phone cuts (540p 29.0 MB, highlight 21.5 MB, from 59.5)
+- [x] HLS `out/films-site/point-a-stick/r1` (630 MB) + 720p fallbacks (42 MB each); wrangler deploy; catalog entry ae5fccc; vercel deploy (the first try failed, the retry succeeded)
+- [x] Verified live: both playlists return 200; bundle main-BP5MK1ee.js has the r1 URLs; the site plays `point-a-stick/r1/portrait/master.m3u8`. Phone cuts sent to the user
 
 ## Builder status
 
@@ -89,13 +89,14 @@ The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md)
 
 ## Next step
 
-The director's pass is done. Whole-film pass 2 checked both aspects, the ten seams hold, every on-screen word is in copy.ts, and tsc is clean.
+**No. 08 is released (r1, 2026-10-02).** Nothing is pending for this film.
 
-**Releasing r1 now:**
-1. Build the worktree `out/wt-ps` at the release commit, then `out/dist-ps` and preview on :5180.
-2. Render to `out/stick-3d_final_{1920x1080,1080x1920}.mp4`.
-3. Make the phone cuts (highlight 59.5) and HLS to `out/films-site/point-a-stick/r1`.
-4. Encode the fallbacks `public/films/point-a-stick-720p.mp4` and `-720x1280.mp4`.
-5. Run wrangler, update the catalog, deploy to vercel, then verify.
+Ideas the builders left for a future r2 (optional):
+- the brazier's opening macro is static;
+- the map's footprints read as dashes;
+- the hands-for-hire wide shot is dark;
+- the CALL/ORDER/LAUNCH row is flat;
+- the codex hand has one pose;
+- some 9:16 framings could be tighter.
 
-If this session ends mid-release, check which of those outputs exist and continue from the first missing one. The commands are in EDIT.md › Release and docs/11-editing.md.
+A future edit follows `src/cinema/songs/stick/EDIT.md`. The next song follows the playbook in `docs/13-handoff.md`.

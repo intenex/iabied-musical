@@ -50,7 +50,7 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 05 | ice-cream | `icecream-3d` → `songs/icecream` | released r1. Its end card still shows model credits; remove them on the next re-render (directive 5) if the user agrees. |
 | 06 | correct-nest | `nest-3d` → `songs/nest` | released r1. Same end-card credits note as No. 05. |
 | 07 | hopes-and-copes | `hopes-3d` → `songs/hopes` | released r1 (2026-10-02) |
-| 08 | point-a-stick | `stick-3d` → `songs/stick` | **in progress**, see [`docs/progress/08-point-a-stick.md`](progress/08-point-a-stick.md) |
+| 08 | point-a-stick | `stick-3d` → `songs/stick` | released r1 (2026-10-02); build log in [`docs/progress/08-point-a-stick.md`](progress/08-point-a-stick.md) |
 | 09–13, 15–19 | | | lyrics written (`songs/NN-*/lyrics.md`); waiting for the user's Suno takes |
 | 14 | prompt-critical | | lyrics rewritten for lay listeners on 2026-10-02 (three styles offered); waiting for the user's new take |
 
