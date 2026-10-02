@@ -71,18 +71,31 @@ const GROUND_FRAG = /* glsl */ `
   ${NOISE}
   void main(){
     vec2 p = vW.xz;
-    // roads on the house grid (between the blocks), lighter asphalt with a warm wash from the lamps
+    // roads on the house grid (between the blocks): asphalt with a dashed centre line, kerbed pavements,
+    // then lawns (mown stripes, darker under the trees' shade)
     float P = ${TOWN.pitch.toFixed(1)};
     vec2 g = abs(fract(p / (P * 2.0) + 0.5) - 0.5) * P * 2.0;
-    float road = 1.0 - smoothstep(1.6, 1.9, min(g.x, g.y));
+    float dRoad = min(g.x, g.y);
+    float fw = fwidth(dRoad) + 1e-4;
+    float road = 1.0 - smoothstep(1.7 - fw, 1.7 + fw, dRoad);
+    float pave = (1.0 - smoothstep(2.6 - fw, 2.6 + fw, dRoad)) * (1.0 - road);
+    float kerb = exp(-pow((dRoad - 1.72) / 0.05, 2.0));
     float n = fbm3(vec3(p * 0.08, 0.0));
-    vec3 grass = vec3(0.012, 0.018, 0.016) * (0.7 + 0.6 * n);
-    vec3 asphalt = vec3(0.02, 0.022, 0.026);
+    float mow = 0.9 + 0.1 * step(0.5, fract((p.x + p.y) * 0.35));
+    vec3 grass = vec3(0.05, 0.08, 0.05) * (0.7 + 0.6 * n) * mow;
+    vec3 asphalt = vec3(0.045, 0.047, 0.052) * (0.85 + 0.3 * vnoise(vec3(p * 2.0, 1.0)));
+    // the dashed centre line, along whichever road this is
+    float along = g.x < g.y ? p.y : p.x;
+    float dash = (1.0 - smoothstep(0.06, 0.09, dRoad)) * step(0.5, fract(along / 3.0)) * road;
     vec3 col = mix(grass, asphalt, road);
+    col = mix(col, vec3(0.13, 0.13, 0.13) * (0.85 + 0.15 * step(0.04, fract(along / 1.5))), pave);
+    col += vec3(0.12) * kerb * 0.5 + vec3(0.25, 0.24, 0.2) * dash * 0.4;
+    // the dusk light on the ground
+    col *= vec3(0.6, 0.7, 1.0) * 0.55;
     // lamp pools along the roads: warm
     vec2 lp = fract(p / P + 0.5) - 0.5;
-    float pool = road * exp(-dot(lp, lp) * 22.0);
-    col += vec3(1.0, 0.62, 0.3) * pool * 0.06;
+    float pool = max(road, pave) * exp(-dot(lp, lp) * 18.0);
+    col += vec3(1.0, 0.62, 0.3) * pool * 0.09;
     // the datacenter's cold yard light and its blue spill
     float dd = length(p - uDcGlowPos.xz);
     col += vec3(0.7, 0.8, 0.95) * 0.03 * exp(-dd * 0.05);
@@ -92,77 +105,160 @@ const GROUND_FRAG = /* glsl */ `
     gl_FragColor = vec4(col * uDusk, 1.0);
   }`;
 
-/** houses: walls with a grid of windows (some lit warm), dark pitched roofs */
+/**
+ * Houses (instanced): uKind 0 = the body, 1 = a gable roof, 3 = a hip roof (each house gets one of the
+ * two, by its seed), 2 = a chimney (on ~60%). Walls: lap siding or brick in varied paints, corner trims, a
+ * foundation band, framed windows with glazing bars, sills and (some) shutters, lamp-lit rooms with
+ * curtains; the front door (local +z) with its frame and a warm porch lamp. Roofs: shingle courses in
+ * varied colours, a pale fascia at the eaves. Lit by the dusk sky and a low moon in the west.
+ */
 const HOUSE_VERT = /* glsl */ `
   attribute vec4 aHouse; // x, z, yaw, seed
   attribute vec3 aSize;  // w, h, d
   varying vec3 vL; varying vec3 vN; varying vec3 vW; varying float vSeed; varying vec3 vSize;
-  uniform float uRoof;
+  uniform float uKind;
   void main(){
-    // chimneys (uRoof 2) on about 60% of the houses
-    if(uRoof > 1.5 && fract(aHouse.w * 7.31) < 0.4){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+    float sd = aHouse.w;
+    bool hip = fract(sd * 5.13) < 0.38;
+    if((uKind > 1.5 && uKind < 2.5 && fract(sd * 7.31) < 0.4) || (uKind > 0.5 && uKind < 1.5 && hip) || (uKind > 2.5 && !hip)){
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return;
+    }
     vec3 p = position * aSize;
+    // roof pitch varies a little per house
+    if(uKind > 0.5 && (uKind < 1.5 || uKind > 2.5) && position.y > 1.01) p.y = aSize.y * (1.0 + (position.y - 1.0) * (0.75 + 0.6 * fract(sd * 3.3)));
     float c = cos(aHouse.z), s = sin(aHouse.z);
     vec3 w = vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z) + vec3(aHouse.x, 0.0, aHouse.y);
     vec3 n = vec3(c * normal.x + s * normal.z, normal.y, -s * normal.x + c * normal.z);
-    vL = position; vN = n; vW = w; vSeed = aHouse.w; vSize = aSize;
+    vL = position; vN = n; vW = w; vSeed = sd; vSize = aSize;
     gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
   }`;
 const HOUSE_FRAG = /* glsl */ `
   varying vec3 vL; varying vec3 vN; varying vec3 vW; varying float vSeed; varying vec3 vSize;
-  uniform float uDusk, uTime, uRoof;
+  uniform float uDusk, uTime, uKind;
   uniform vec3 uWarm;
   ${NOISE}
+  const vec3 MOON = vec3(-0.78, 0.36, -0.5);
+  vec3 lightAt(vec3 n){
+    // the dusk sky from above, a cool low moon from the west, a faint warm bounce from the street lamps
+    vec3 sky = vec3(0.05, 0.075, 0.14) * (0.45 + 0.55 * max(n.y, 0.0));
+    vec3 moon = vec3(0.16, 0.18, 0.24) * max(dot(n, normalize(MOON)), 0.0);
+    vec3 bounce = vec3(0.06, 0.035, 0.015) * max(-n.y + 0.3, 0.0);
+    return sky + moon + bounce;
+  }
+  float box(vec2 p, vec2 h){ vec2 q = abs(p) - h; return max(q.x, q.y); }
+  float aa(float d){ float w = fwidth(d) * 0.8 + 1e-5; return 1.0 - smoothstep(-w, w, d); }
   void main(){
     vec3 n = normalize(vN);
-    vec3 sky = vec3(0.05, 0.08, 0.16);
-    float up = max(n.y, 0.0);
-    // walls: painted boards or brick in varied tones; roofs: tile courses
-    float hv = fract(vSeed * 13.7);
-    vec3 wallC = hv < 0.33 ? vec3(0.07, 0.065, 0.06) : hv < 0.66 ? vec3(0.05, 0.035, 0.03) : vec3(0.06, 0.065, 0.07);
-    float boards = 0.85 + 0.15 * step(0.5, fract(vW.y * 4.0));
+    float h1 = fract(vSeed * 13.7), h2 = fract(vSeed * 29.3), h3 = fract(vSeed * 41.9);
     vec3 col;
-    if(uRoof > 1.5){
-      col = vec3(0.05, 0.03, 0.025) * (0.5 + 0.5 * step(0.5, fract(vW.y * 6.0))) * (0.5 + 0.5 * up);
-    } else if(uRoof > 0.5){
-      float course = 0.75 + 0.25 * smoothstep(0.0, 0.25, fract(vW.y * 3.3 + 0.1 * vnoise(vW * 3.0)));
-      col = vec3(0.028, 0.026, 0.03) * course * (0.4 + 0.6 * up) + sky * 0.12 * pow(up, 2.0);
+    if(uKind > 1.5 && uKind < 2.5){
+      // chimney: brick courses
+      float course = step(0.12, fract(vW.y * 6.0));
+      col = vec3(0.32, 0.2, 0.15) * (0.7 + 0.3 * course) * lightAt(n);
+    } else if(uKind > 0.5){
+      // roofs: shingle courses (horizontal), staggered tabs, varied colours, a pale fascia at the eaves
+      vec3 roofC = h2 < 0.3 ? vec3(0.2, 0.22, 0.26) : h2 < 0.55 ? vec3(0.26, 0.17, 0.12) : h2 < 0.8 ? vec3(0.17, 0.17, 0.16) : vec3(0.2, 0.23, 0.2);
+      vec2 tng = normalize(vec2(-n.z, n.x) + 1e-5);
+      float y = vW.y * 4.2;
+      float course = floor(y);
+      float along = dot(vW.xz, tng) * 2.6 + course * 0.5;
+      float tab = smoothstep(0.0, 0.08, fract(along)) * smoothstep(1.0, 0.92, fract(along));
+      float lip = smoothstep(0.0, 0.18, fract(y));
+      float var = 0.85 + 0.3 * hash13(vec3(floor(along), course, vSeed));
+      float sh = mix(0.55, 1.0, lip * tab) * var;
+      float fwY = fwidth(y);
+      sh = mix(sh, 0.85, smoothstep(0.3, 0.9, fwY));
+      col = roofC * sh * lightAt(n);
+      // fascia: a pale board along the eaves (the roof's lowest band)
+      col = mix(col, vec3(0.45, 0.43, 0.4) * lightAt(normalize(vec3(0.0, 0.3, 0.0) + n * 0.7)), step(vL.y, 1.0) * 0.9);
+      // gable ends are wall, painted like the house
+      vec3 paintG = h1 < 0.18 ? vec3(0.62, 0.58, 0.5) : h1 < 0.36 ? vec3(0.42, 0.48, 0.52) : h1 < 0.52 ? vec3(0.44, 0.48, 0.4) : h1 < 0.66 ? vec3(0.66, 0.64, 0.6) : h1 < 0.78 ? vec3(0.5, 0.42, 0.34) : vec3(0.36, 0.22, 0.16);
+      col = mix(col, paintG * mix(0.7, 1.0, smoothstep(0.0, 0.35, fract(vW.y / 0.2))) * lightAt(n), 1.0 - step(0.2, abs(n.y)));
     } else {
-      col = wallC * boards * (0.45 + 0.55 * up);
-    }
-    if(uRoof < 0.5 && abs(n.y) < 0.5){
-      // windows: a grid on each wall in metres; lit ones glow warm (lamp-lit rooms)
-      vec2 wp = vec2(abs(n.x) > 0.5 ? vL.z * vSize.z : vL.x * vSize.x, vL.y * vSize.y);
-      vec2 cell = vec2(2.2, 2.6);
-      vec2 id = floor((wp + vec2(0.0, -0.6)) / cell);
-      vec2 f = fract((wp + vec2(0.0, -0.6)) / cell) - 0.5;
-      float win = step(abs(f.x), 0.17) * step(abs(f.y), 0.19) * step(0.3, wp.y);
-      // glazing bars (a cross) and a pale sill under each window
-      float bars = 1.0 - (1.0 - step(0.012, abs(f.x))) - (1.0 - step(0.012, abs(f.y + 0.02)));
-      float sill = step(abs(f.x), 0.2) * step(abs(f.y + 0.22), 0.02) * step(0.3, wp.y);
-      float lit = step(0.42, hash13(vec3(id, vSeed * 97.0 + n.x * 3.0 + n.z * 7.0)));
-      float flick = 0.9 + 0.1 * sin(uTime * 1.3 + vSeed * 40.0);
-      // a lamp-lit room: warmer low, a curtain edge on some
-      float curtain = step(0.6, hash13(vec3(id, vSeed * 5.0))) * smoothstep(0.08, 0.17, abs(f.x));
-      vec3 room = uWarm * mix(0.6, 1.2, hash13(vec3(id, vSeed * 11.0))) * (0.75 + 0.5 * smoothstep(0.19, -0.19, f.y)) * (1.0 - 0.45 * curtain);
-      col = mix(col, room * 2.4 * flick * clamp(bars, 0.15, 1.0), win * lit);
-      col += uWarm * 0.012 * win * (1.0 - lit);
-      col += vec3(0.08, 0.075, 0.07) * sill * 0.6;
-      // the front door (local +z) with a warm porch lamp above it, its glow on the wall
-      if(n.z > 0.5 || (abs(n.x) < 0.5 && dot(n, vec3(0.0, 0.0, 1.0)) > 0.0)){
-        float dx = vL.x * vSize.x;
-        float door = step(abs(dx), 0.5) * step(vL.y * vSize.y, 2.1);
-        col = mix(col, vec3(0.02, 0.014, 0.01), door);
-        vec2 lp = vec2(dx, vL.y * vSize.y - 2.45);
-        float lamp = exp(-dot(lp, lp) * 60.0);
-        float wash = exp(-dot(lp * vec2(0.6, 0.9), lp * vec2(0.6, 0.9)) * 1.2);
-        col += uWarm * (lamp * 6.0 + wash * 0.25) * step(0.3, fract(vSeed * 3.7));
+      // walls: which face (local), position on it (metres)
+      vec3 al = abs(vL - vec3(0.0, 0.5, 0.0));
+      bool side = al.x > 0.499;
+      float face = side ? sign(vL.x) : sign(vL.z);
+      bool front = !side && vL.z > 0.0;
+      float u = side ? vL.z * vSize.z : vL.x * vSize.x;
+      float halfW = side ? vSize.z * 0.5 : vSize.x * 0.5;
+      float y = vL.y * vSize.y;
+      bool brick = h1 > 0.78;
+      vec3 paint = h1 < 0.18 ? vec3(0.62, 0.58, 0.5) : h1 < 0.36 ? vec3(0.42, 0.48, 0.52) : h1 < 0.52 ? vec3(0.44, 0.48, 0.4) : h1 < 0.66 ? vec3(0.66, 0.64, 0.6) : h1 < 0.78 ? vec3(0.5, 0.42, 0.34) : vec3(0.36, 0.22, 0.16);
+      vec3 alb = paint;
+      if(brick){
+        float row = floor(y / 0.075);
+        float bx = fract((u + row * 0.11) / 0.22);
+        float mortar = max(1.0 - smoothstep(0.0, 0.08, fract(y / 0.075)), 1.0 - smoothstep(0.0, 0.05, bx) * smoothstep(1.0, 0.95, bx));
+        alb *= (0.85 + 0.25 * hash13(vec3(floor((u + row * 0.11) / 0.22), row, vSeed))) * (1.0 - 0.4 * mortar);
+      } else {
+        // lap siding: each board shaded darker at its lower edge
+        float b = fract(y / 0.2);
+        float lap = mix(0.7, 1.0, smoothstep(0.0, 0.35, b));
+        lap = mix(lap, 0.88, smoothstep(0.3, 0.9, fwidth(y / 0.2)));
+        alb *= lap;
+      }
+      // corner trims and the foundation
+      float trim = smoothstep(halfW - 0.16, halfW - 0.12, abs(u));
+      alb = mix(alb, vec3(0.72, 0.7, 0.66), trim * (brick ? 0.0 : 1.0));
+      alb = mix(alb, vec3(0.2, 0.19, 0.18), step(y, 0.35));
+      col = alb * lightAt(n);
+      // windows: per storey, framed, with glazing bars and sills; shutters on some houses
+      float storeys = max(1.0, floor(vSize.y / 2.6 + 0.2));
+      float st = floor(y / (vSize.y / storeys));
+      float yc = (st + 0.55) * (vSize.y / storeys);
+      float nWin = max(1.0, floor((halfW * 2.0 - 0.8) / 2.1));
+      float pitch = (halfW * 2.0 - 0.6) / nWin;
+      float idx = floor((u + halfW - 0.3) / pitch);
+      float xc = -halfW + 0.3 + (idx + 0.5) * pitch;
+      // the front door takes the middle of the ground floor
+      bool doorSlot = front && st < 0.5 && abs(xc) < pitch * 0.6;
+      vec2 wp = vec2(u - xc, y - yc);
+      vec2 wh = vec2(0.42, 0.55);
+      bool hasWin = idx >= 0.0 && idx < nWin && !doorSlot && st < storeys;
+      if(hasWin){
+        float glass = aa(box(wp, wh));
+        float frame = aa(box(wp, wh + 0.07)) - glass;
+        float sill = aa(box(wp - vec2(0.0, -wh.y - 0.1), vec2(wh.x + 0.12, 0.035)));
+        float shutters = (h3 > 0.55 ? 1.0 : 0.0) * aa(box(vec2(abs(wp.x) - wh.x - 0.32, wp.y), vec2(0.22, wh.y)));
+        float lit = step(0.4, hash13(vec3(idx, st, vSeed * 97.0 + face * 3.0 + (side ? 7.0 : 0.0))));
+        float bars = max(1.0 - smoothstep(0.012, 0.02, abs(wp.x)), 1.0 - smoothstep(0.012, 0.02, abs(wp.y + 0.05)));
+        float curtain = step(0.55, hash13(vec3(idx, st, vSeed * 5.0))) * smoothstep(wh.x * 0.5, wh.x * 0.85, abs(wp.x));
+        float flick = 0.92 + 0.08 * sin(uTime * 1.3 + vSeed * 40.0 + idx);
+        vec3 room = uWarm * mix(0.55, 1.15, hash13(vec3(idx, st, vSeed * 11.0))) * (0.7 + 0.6 * smoothstep(wh.y, -wh.y, wp.y)) * (1.0 - 0.5 * curtain);
+        vec3 dark = vec3(0.012, 0.014, 0.02) + vec3(0.05, 0.07, 0.12) * 0.15 * smoothstep(-wh.y, wh.y, wp.y);
+        vec3 g = mix(dark, room * 2.3 * flick, lit) * (1.0 - 0.85 * bars);
+        col = mix(col, g, glass);
+        col = mix(col, vec3(0.7, 0.68, 0.64) * lightAt(n) + uWarm * 0.08 * lit, frame);
+        col = mix(col, vec3(0.6, 0.58, 0.55) * lightAt(n + vec3(0.0, 0.8, 0.0)), sill);
+        col = mix(col, vec3(0.08, 0.1, 0.09) * lightAt(n) * 2.0, shutters * (1.0 - glass) * (1.0 - frame));
+      }
+      if(front){
+        // the door with its frame and a small light above; a warm porch lamp beside it
+        vec2 dp = vec2(u, y - 1.05);
+        float door = aa(box(dp, vec2(0.48, 1.05)));
+        float dframe = aa(box(dp, vec2(0.58, 1.13))) - door;
+        float fan = aa(box(dp - vec2(0.0, 0.8), vec2(0.3, 0.12))) * door;
+        vec3 doorC = h3 < 0.33 ? vec3(0.1, 0.16, 0.14) : h3 < 0.66 ? vec3(0.16, 0.1, 0.06) : vec3(0.08, 0.1, 0.16);
+        col = mix(col, doorC * lightAt(n) * 2.0, door);
+        col = mix(col, vec3(0.7, 0.68, 0.64) * lightAt(n), dframe);
+        float porchOn = step(0.3, fract(vSeed * 3.7));
+        col = mix(col, uWarm * 1.6, fan * porchOn);
+        vec2 lp = vec2(u - 0.85, y - 2.0);
+        float lamp = exp(-dot(lp, lp) * 180.0);
+        float wash = exp(-dot(lp * vec2(0.55, 0.8), lp * vec2(0.55, 0.8)) * 1.3);
+        col += uWarm * (lamp * 9.0 + wash * 0.35) * porchOn;
       }
     }
     float far = length(vW - cameraPosition);
     col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.0045));
     gl_FragColor = vec4(col * uDusk, 1.0);
   }`;
+
+/** porch-light pools on the ground in front of the houses whose porch lamp is on (additive) */
+const POOL_FRAG = /* glsl */ `
+  uniform vec3 uCol; uniform float uDusk; varying vec2 vUv;
+  void main(){ vec2 p = (vUv - 0.5) * 2.0; float r = length(p * vec2(1.0, 1.3)); gl_FragColor = vec4(uCol * exp(-r * r * 4.0) * 0.07 * uDusk, 1.0); }`;
 
 const DC_FRAG = /* glsl */ `
   varying vec3 vW; varying vec3 vN;
@@ -272,6 +368,7 @@ export class Town {
   readonly lamps: THREE.Points;
   private readonly glowSprite: THREE.Mesh;
   private readonly trees: THREE.InstancedMesh;
+  private readonly conifers: THREE.InstancedMesh;
   constructor(lens: Record<string, THREE.IUniform>, nWish = 120) {
     // sky dome
     this.sky = new THREE.Mesh(
@@ -329,7 +426,7 @@ export class Town {
       const m = new THREE.ShaderMaterial({
         vertexShader: HOUSE_VERT,
         fragmentShader: HOUSE_FRAG,
-        uniforms: { uDusk: { value: 1 }, uTime: { value: 0 }, uRoof: { value: roof }, uWarm: { value: new THREE.Color(CN.ember) } },
+        uniforms: { uDusk: { value: 1 }, uTime: { value: 0 }, uKind: { value: roof }, uWarm: { value: new THREE.Color(CN.ember) } },
       });
       this.houseMats.push(m);
       const mesh = new THREE.Mesh(g, m);
@@ -354,7 +451,49 @@ export class Town {
     mkInst(body, 0);
     mkInst(roof, 1);
     // chimneys: a stack through the roof (hidden on ~40% of houses in the shader)
-    mkInst(new THREE.BoxGeometry(0.09, 0.55, 0.1).translate(0.24, 1.32, 0.18), 2);
+    mkInst(new THREE.BoxGeometry(0.075, 0.42, 0.085).translate(0.24, 1.3, 0.18), 2);
+    // a hip roof (on ~38% of the houses instead of the gable): ridge along z, hips at both ends
+    {
+      const hv = [
+        -0.6, 0.97, 0.57, 0.6, 0.97, 0.57, 0, 1.4, 0.22,
+        0.6, 0.97, -0.57, -0.6, 0.97, -0.57, 0, 1.4, -0.22,
+        -0.6, 0.97, -0.57, -0.6, 0.97, 0.57, 0, 1.4, 0.22, 0, 1.4, -0.22,
+        0.6, 0.97, 0.57, 0.6, 0.97, -0.57, 0, 1.4, -0.22, 0, 1.4, 0.22,
+      ];
+      const hip = new THREE.BufferGeometry();
+      hip.setAttribute('position', new THREE.Float32BufferAttribute(hv, 3));
+      hip.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8, 6, 8, 9, 10, 11, 12, 10, 12, 13]);
+      hip.computeVertexNormals();
+      mkInst(hip, 3);
+    }
+    // porch-light pools in front of the houses with their porch lamp on
+    {
+      const pools: THREE.Matrix4[] = [];
+      for (let k = 0; k < n; k++) {
+        const sd = H[k * 4 + 3];
+        if (((sd * 3.7) % 1) < 0.3) continue;
+        const yaw = H[k * 4 + 2];
+        const off = S[k * 3 + 2] * 0.5 + 1.4;
+        const px = H[k * 4] + Math.sin(yaw) * off + Math.cos(yaw) * 0.6;
+        const pz = H[k * 4 + 1] + Math.cos(yaw) * off - Math.sin(yaw) * 0.6;
+        pools.push(new THREE.Matrix4().compose(new THREE.Vector3(px, 0.03, pz), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, yaw)), new THREE.Vector3(4.5, 3.6, 1)));
+      }
+      const pm = new THREE.InstancedMesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.ShaderMaterial({
+          vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`,
+          fragmentShader: POOL_FRAG,
+          uniforms: { uCol: { value: new THREE.Color(CN.ember) }, uDusk: { value: 1 } },
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        }),
+        pools.length,
+      );
+      pools.forEach((m4, i) => pm.setMatrixAt(i, m4));
+      pm.frustumCulled = false;
+      this.group.add(pm);
+    }
     // the datacenter hall
     this.dcMat = new THREE.ShaderMaterial({
       vertexShader: SIMPLE_VERT,
@@ -387,26 +526,42 @@ export class Town {
     this.glowSprite.position.copy(TOWN.dc).setY(TOWN.dcSize.y + 2);
     this.glowSprite.frustumCulled = false;
     this.group.add(this.glowSprite);
-    // trees: dark rounded crowns along the streets and in the gardens
+    // trees along the streets and in the gardens: lumpy broadleaf crowns on trunks, and some conifers
     const nT = 420;
-    this.trees = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 4), new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `varying vec3 vW; varying vec3 vN; ${NOISE}
-        void main(){
-          vec3 ip = instanceMatrix[3].xyz;
-          // a lumpy, leafy crown: push the sphere out by noise (per tree)
-          float n = vnoise(position * 2.6 + ip * 0.37) * 0.55 + vnoise(position * 6.0 + ip) * 0.25;
-          vec3 p = position * (0.75 + n);
-          vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
-          gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: /* glsl */ `varying vec3 vW; varying vec3 vN; uniform float uDusk; ${NOISE}
-        void main(){ vec3 n = normalize(vN); float b = 0.6 + 0.4 * vnoise(vW * 2.2); vec3 col = vec3(0.012, 0.02, 0.02) * b * (0.5 + 0.5 * max(n.y, 0.0)) + vec3(0.05, 0.08, 0.15) * 0.05 * max(n.y, 0.0);
-        float far = length(vW - cameraPosition); col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.0045)); gl_FragColor = vec4(col * uDusk, 1.0); }`,
-      uniforms: { uDusk: { value: 1 } },
-    }), nT);
+    const treeMat = (conifer: boolean) =>
+      new THREE.ShaderMaterial({
+        vertexShader: /* glsl */ `varying vec3 vW; varying vec3 vN; ${NOISE}
+          void main(){
+            vec3 ip = instanceMatrix[3].xyz;
+            // conifers: tiers of drooping boughs (a sawtooth in height) with ragged edges
+            float tier = fract(position.y * 2.2 + ip.x * 0.1);
+            float n = ${conifer ? '0.72 + 0.38 * tier + 0.22 * vnoise(position * 9.0 + ip)' : 'vnoise(position * 2.6 + ip * 0.37) * 0.55 + vnoise(position * 6.0 + ip) * 0.25 + 0.75'};
+            vec3 p = position * vec3(n, ${conifer ? '1.0' : 'n'}, n);
+            vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * w; }`,
+        fragmentShader: /* glsl */ `varying vec3 vW; varying vec3 vN; uniform float uDusk; ${NOISE}
+          void main(){
+            vec3 n = normalize(vN);
+            float leaf = 0.55 + 0.45 * vnoise(vW * ${conifer ? '5.0' : '3.2'}) * (0.7 + 0.3 * vnoise(vW * 11.0));
+            vec3 alb = ${conifer ? 'vec3(0.03, 0.06, 0.05)' : 'vec3(0.07, 0.12, 0.07)'} * leaf;
+            vec3 light = vec3(0.05, 0.075, 0.14) * (0.4 + 0.6 * max(n.y, 0.0)) + vec3(0.16, 0.18, 0.24) * max(dot(n, normalize(vec3(-0.78, 0.36, -0.5))), 0.0);
+            vec3 col = alb * light * 2.2;
+            float far = length(vW - cameraPosition); col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.0045)); gl_FragColor = vec4(col * uDusk, 1.0); }`,
+        uniforms: { uDusk: { value: 1 } },
+      });
+    this.trees = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 4), treeMat(false), nT);
+    this.conifers = new THREE.InstancedMesh(new THREE.ConeGeometry(0.8, 2.6, 10, 4).translate(0, 1.3, 0), treeMat(true), nT);
+    const trunks = new THREE.InstancedMesh(
+      new THREE.CylinderGeometry(0.1, 0.16, 1, 6).translate(0, 0.5, 0),
+      new THREE.MeshBasicMaterial({ color: new THREE.Color(0.018, 0.014, 0.012) }),
+      nT * 2,
+    );
     {
       const m4 = new THREE.Matrix4();
       let k = 0;
-      for (let i = 0; k < nT && i < nT * 4; i++) {
+      let kc = 0;
+      let kt = 0;
+      for (let i = 0; i < nT * 4 && k + kc < nT; i++) {
         const x = (hashJS(i * 1.7 + 0.2) - 0.5) * R * P * 4.4;
         const z = (hashJS(i * 2.9 + 0.8) - 0.5) * R * P * 4.4;
         if (Math.abs(x - TOWN.dc.x) < TOWN.dcSize.x / 2 + 5 && Math.abs(z - TOWN.dc.z) < TOWN.dcSize.z / 2 + 5) continue;
@@ -415,12 +570,23 @@ export class Town {
         const gz = Math.abs((((z / (P * 2) + 0.5) % 1) + 1) % 1 - 0.5) * P * 2;
         if (Math.min(gx, gz) > 4.2) continue;
         const sc = 1.6 + hashJS(i * 5.5) * 2.2;
-        m4.compose(new THREE.Vector3(x, sc * 1.3, z), new THREE.Quaternion(), new THREE.Vector3(sc, sc * 1.25, sc));
-        this.trees.setMatrixAt(k++, m4);
+        const conifer = hashJS(i * 8.1 + 0.4) < 0.18;
+        if (conifer) {
+          m4.compose(new THREE.Vector3(x, 0.6, z), new THREE.Quaternion(), new THREE.Vector3(sc * 1.0, sc * 0.95, sc * 1.0));
+          this.conifers.setMatrixAt(kc++, m4);
+          m4.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion(), new THREE.Vector3(sc * 0.5, 0.8, sc * 0.5));
+        } else {
+          m4.compose(new THREE.Vector3(x, sc * 1.55, z), new THREE.Quaternion(), new THREE.Vector3(sc, sc * 1.15, sc));
+          this.trees.setMatrixAt(k++, m4);
+          m4.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion(), new THREE.Vector3(sc * 0.6, sc * 1.1, sc * 0.6));
+        }
+        trunks.setMatrixAt(kt++, m4);
       }
       this.trees.count = k;
+      this.conifers.count = kc;
+      trunks.count = kt;
     }
-    this.group.add(this.trees);
+    this.group.add(this.trees, this.conifers, trunks);
     // street lamps (warm points on the road grid)
     const lp: number[] = [];
     const li: number[] = [];
@@ -539,7 +705,8 @@ export class Town {
     (this.sky.material as THREE.ShaderMaterial).uniforms.uDusk.value = dusk;
     this.groundMat.uniforms.uDusk.value = dusk;
     this.groundMat.uniforms.uDcGlow.value = P.glow ?? 1;
-    ((this.trees.material as THREE.ShaderMaterial).uniforms.uDusk.value = dusk);
+    (this.trees.material as THREE.ShaderMaterial).uniforms.uDusk.value = dusk;
+    (this.conifers.material as THREE.ShaderMaterial).uniforms.uDusk.value = dusk;
     for (const m of this.houseMats) {
       m.uniforms.uDusk.value = dusk;
       m.uniforms.uTime.value = P.t;
