@@ -26,8 +26,15 @@ const a = SEAT_ANGLE.ape;
 /** toward the table centre and sideways (screen right from the ape-god's seat) */
 const inward = new THREE.Vector3(-Math.sin(a), 0, -Math.cos(a));
 const right = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
-/** cards rest on the track tiles (GT.tileY), a hair above */
-const at = (r: number, s: number, i: number) => ape.pos.clone().addScaledVector(inward, r).addScaledVector(right, s).setY(GT.tileY + 0.003 + i * 0.004);
+/**
+ * cards rest on the track tiles (GT.tileY), a hair above. Each later card sits
+ * STACK_STEP higher, enough to clear an earlier card's pressed wax seal (the
+ * seal stands 0.025 card units, about 7.5 mm at CARD_SCALE 0.3, proud of its
+ * card). At 4 mm the redwood seal poked up through the bacteria card laid over
+ * it (docs/progress/02-and-yet-r2.md, item 4).
+ */
+export const STACK_STEP = 0.0105;
+const at = (r: number, s: number, i: number) => ape.pos.clone().addScaledVector(inward, r).addScaledVector(right, s).setY(GT.tileY + 0.003 + i * STACK_STEP);
 
 /** card art reads from the ape-god's seat (yaw ≈ the seat angle); each lands a little askew */
 export const PILE: { god: GodId; pos: THREE.Vector3; yaw: number; scale: number }[] = [
