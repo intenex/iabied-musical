@@ -67,7 +67,7 @@ Outro camera and HUD:
    - EDIT.md is shared, so commit it with a private index (see `docs/08-quality-bar.md` › Git).
 8. **Optional:** `bridge.ts` hud could call `this.rl.drawGlow(cin, 0.8)` for the halo, like the outro.
 
-## The pending ch-three.ts 'last' patch (for the director → ay3-motion)
+## The ch-three.ts 'last' patch: APPLIED by the director in bd83f7c, along with step 6 (stretch default 1). Kept below for reference
 Add the import at the top:
 ```ts
 import { RuledLight, tethers } from '../../../heroes/ay-aimove.ts';
