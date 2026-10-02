@@ -29,35 +29,48 @@ import { PS } from '../songs/stick/palette.ts';
  *     outline: THREE.Vector2[] (m, local; or rect: [w, h] centred),
  *     thick (m, 0.004), px (canvas px per m), seed,
  *     draw(c, u) front face art: c is a canvas in piece space; u.x(m)/u.y(m) map metres → px,
- *     back?(c, u) back face art (default plain amate), backFlip: 'x' | 'y' (how it is turned to show its back),
- *     paper: 'light' | 'dark' | 'night' (the base under draw), edge: colour of the cut edge,
+ *     back?(c, u) back face art (default the front's), backFlip: 'x' | 'y' (how it is turned to show its back),
+ *     glow?(c, u) light-emitting art (drawn on black; e.g. a phone's screen) → .setGlow(k),
+ *     paper: 'light' | 'dark' | 'night' (the base under draw), edge, contour (an ink outline, m),
  *     anchor: [ax, ay] (m) where the piece's origin sits (its pivot / hinge),
  *   })
  *     .root (Group; place/rotate it), .mesh, .front/.backMat (materials), .w/.h (m)
- *     .redraw()                                re-run draw (for live counters; call from prepare)
+ *     .redraw()                                re-run draw (live text; call from prepare)
  *
- *   new Thread(cin, points: Vector3[], { radius, color, intensity, dash, closed })
+ *   new Thread(cin, points: Vector3[], { radius, color, intensity, dash, straight })
  *     a glowing signal line (a thin emissive tube) that draws itself and carries pulses
  *     .set({ draw 0..1 (front), tail 0..1, base (glow of the drawn line), head (the bright front),
- *            pulses?: number[] (positions 0..1), pulseAmp, show, color? })
+ *            pulses?: number[] (positions 0..1), pulseAmp, pulseW (m), show, color? })
  *     .at(u) world point at arc-length fraction u, .length (m), .mesh
  *
  *   new Glints(cin, n, { color, size })        additive points of light that defocus themselves
- *     .set(i, pos | null, amp = 1, size?) per point, then .commit()
+ *     .set(i, pos | null, amp = 1, size?) per point, .clear(), then .commit()
  *
  *   new AnatomyFigure(cin, { scale = 1, seat = true, words: { skull } })
  *     A codex person in profile (facing +x of its root, feet on y = 0), an anatomy
  *     cut-away: the skull with the brain inside, the spine, nerves to the limbs in
- *     cochineal ink. Cut paper with thickness; jointed like a paper puppet.
+ *     cochineal ink, leg bones with a knee hinge, a heart. Cut paper with thickness;
+ *     jointed like a paper puppet, on a reed seat (icpalli).
  *     .root                                    place / turn it (faces +x; the card faces +z)
- *     .update({ t, stand 0..1 (seated on its reed seat → standing), lean (rad),
- *               point: Vector3 | null + pointAmt (front hand points at a world target),
- *               pulses: { t0, speed?, branches? ('legs' | 'arm' | 'all') }[],
+ *     .update({ t, stand 0..1 (seated on its reed seat → standing), lean (rad), nod,
+ *               point: Vector3 | null + pointAmt (the near arm aims its hand at a world target),
+ *               pulses: { t0, speed?, branches? ('legs' | 'arm' | 'all') }[] (each leaves the brain at t0),
  *               brain 0..1 (the brain's own glow), nerves 0..1 (the drawn nerves' glow),
  *               skullBox 0..1 (a codex frame draws itself round the head, with its tag),
- *               regions?: { body, head } light multipliers (the knowledge map) })
- *     .finger(out?) world fingertip  .brainWorld(out?)  .headWorld(out?)  .hipWorld(out?)
- *     .pulseOut(t) → time the latest 'arm' pulse leaves the fingertip (for the cable)
+ *               regions?: { body, head } paper brightness (the knowledge map),
+ *               seat? (show the reed seat), stone? 0..1 (a stone held in the near fist) })
+ *     .finger() world fingertip, .brainWorld(), .headWorld(), .hipWorld(), .stoneWorld()
+ *     AnatomyFigure.fingerTime(pulse) → when a pulse reaches the fingertip; PULSE_SPEED (cm/s)
+ *
+ *   new SignalMap(cin, { w, centre, earth: planet.ts earth(), height?: (x, z) => y })
+ *     the world as a dark codex map (night amate, land in bark-brown, coasts in pale ink),
+ *     draped over `height`; .ll(lon, lat, y?) world point on it, .route([[lon, lat]...]) dense points
+ *   cargoShip(cin, len)                         a codex container ship standee (bow +x, keel y = 0)
+ *   clayStamp(cin, w, d)                        a terracotta stamp (sello): origin at the die face, knob +y
+ *   new Hands(cin, n, size)                     pop-up paper hands holding a coin: .set(i, { pos, yaw, up, scale, sway })
+ *   new Fans(cin, n)                            round avatar cards cheering with maize scrolls: .set(i, { pos, yaw, up, cheer, t, scale })
+ *   tagPiece(cin, word, o)                      a word on a small paper tag
+ *   GLYPH.envelope/handset/order/launch/coin/botBrain(c, ...) canvas glyphs; amate(), paperMat(), fibreBump()
  *
  * All visible words come in from the caller (copy.ts BR1 / BR2); defaults live
  * in copy.ts SIGNALS.
@@ -1523,24 +1536,35 @@ function paintHead(c: CanvasRenderingContext2D, u: PieceUV, o: THREE.Vector2[]) 
   c.fillStyle = g;
   c.fill();
   c.clip();
-  // gyri: wandering folds
-  c.strokeStyle = 'rgba(23,17,11,0.78)';
-  c.lineWidth = S(0.42);
+  // the folds, drawn like an anatomy plate: the lateral sulcus, the central sulcus, then smooth
+  // gyri that run with the brain's long curve (never scribbles)
+  c.strokeStyle = 'rgba(23,17,11,0.82)';
   c.lineCap = 'round';
-  for (let i = 0; i < 16; i++) {
-    const cx = lerp(-11, 8, hash(i * 2.3));
-    const cy = lerp(145, 162, hash(i * 5.1));
+  c.lineJoin = 'round';
+  const curve = (pts: Pt[], w: number) => {
+    c.lineWidth = S(w);
     c.beginPath();
-    for (let k = 0; k <= 12; k++) {
-      const a = (k / 12) * Math.PI * 1.6 + hash(i) * 6;
-      const r = 2.2 + 1.4 * Math.sin(k * 1.7 + i);
-      const x = cx + Math.cos(a) * r * (1 + k * 0.08);
-      const y = cy + Math.sin(a) * r * 0.7;
-      if (k) c.lineTo(X(x), Y(y));
-      else c.moveTo(X(x), Y(y));
-    }
+    catmull(pts, 8).forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y))));
     c.stroke();
+  };
+  // lateral sulcus (the long fold above the temporal lobe) and the central sulcus
+  curve([P2(5.5, 150.2), P2(1, 151.6), P2(-4, 151.2), P2(-7.6, 152.8)], 0.55);
+  curve([P2(-1.2, 162.6), P2(-0.4, 159), P2(-2, 155.6), P2(-1, 152.4)], 0.55);
+  // gyri: arcs that follow the outline, nested, with a gentle wave
+  for (let k = 0; k < 7; k++) {
+    const f = 0.32 + k * 0.1;
+    const pts: Pt[] = [];
+    const a0 = 0.15 + (k % 2) * 0.12;
+    const a1 = Math.PI - 0.1 - (k % 3) * 0.1;
+    for (let i = 0; i <= 9; i++) {
+      const a = lerp(a0, a1, i / 9);
+      const wob = 0.55 * Math.sin(i * 1.9 + k * 2.3);
+      pts.push(P2(-1.5 + Math.cos(a) * (10.2 * f + wob), 153.2 + Math.sin(a) * (8.4 * f + wob * 0.8)));
+    }
+    curve(pts, 0.38);
   }
+  // the temporal lobe's folds (below the lateral sulcus)
+  for (let k = 0; k < 3; k++) curve([P2(4.2 - k * 0.6, 148.6 - k * 1.3), P2(0, 148.9 - k * 1.2 + 0.4 * Math.sin(k)), P2(-4.5, 149.6 - k * 1.1), P2(-8.2, 150.6 - k * 1.5)], 0.36);
   c.restore();
   c.save();
   c.beginPath();

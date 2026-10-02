@@ -67,6 +67,13 @@ const LABEL_SIZE = { mind: 5.2, box: BOX_LABEL.size, hands: 5.6 };
 /** the mind's brightness by shot (crisp lines, never a glow-ball): ship glow param and halo amount */
 const MIND_GLOW = { A: 0.35, S: 0.8, M: 0.55, K: 0.5, C: 0.45 };
 const MIND_HALO = { A: 0.4, S: 0.6, M: 0.4, K: 0.35, C: 0.3 };
+/** 9:16: where the read-along sits in the beach shots (A–K): the dark sky band */
+const PORTRAIT_SKY = 0.11;
+/** the moon's glade on the paper waves (lower: the read-along keeps its contrast over the sea) */
+const GLADE = 0.45;
+/** the moon and the ship's light on the paper sea in the shots over the water (S, M, K) */
+const SEA_MOON = 0.7;
+const SEA_SHIPLIGHT = 0.4;
 /** grade (A's night grade) */
 const GRADE = { exposure: 1.05, vignette: 0.5, bloom: 0.42 };
 
@@ -333,7 +340,7 @@ const section: CinemaSection = {
     W.screen.intensity = SCREEN_LIGHT.intensity * screenK;
     // ---- the ship on the horizon; the fold into the mind; the box and the labels
     const k = foldK(t);
-    W.ship.update(t, { draw: 1, glow: MIND_GLOW[s] + 0.25 * Math.sin(Math.PI * k), toMind: k, pos: MIND_AT.shipPos(k), scale: MIND_AT.scale, heading: MIND_AT.heading, light: 0.8, construction: 0.25 * Math.sin(Math.PI * k) });
+    W.ship.update(t, { draw: 1, glow: MIND_GLOW[s] + 0.25 * Math.sin(Math.PI * k), toMind: k, pos: MIND_AT.shipPos(k), scale: MIND_AT.scale, heading: MIND_AT.heading, light: s === 'S' || s === 'M' || s === 'K' ? SEA_SHIPLIGHT : 0.8, construction: 0.25 * Math.sin(Math.PI * k) });
     const bk = boxK(t);
     W.box.lines.set({ draw: bk, glow: (s === 'C' ? 0.7 : 0.9) + 0.6 * hit(t, T.box, 0.3) });
     W.box.group.visible = bk > 0 && (s === 'K' || s === 'C');
@@ -390,7 +397,9 @@ const section: CinemaSection = {
     const cam = camFor(ctx, s, t);
     const kick = s === 'K' ? shake(t, 0.004 * hit(t, T.box, 0.15), 7) : V(0, 0, 0);
     cin.shot(cam.pos.clone().add(kick), cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
-    W.shore.update(cin, { t, fire: fireK(t), moon: 1, sparks: fireK(t), smoke: 0.5, ship: W.ship.lightInfo() });
+    // over the sea shots the moon and the ship's light on the foam stay low, so the read-along keeps its contrast
+    const sea = s === 'S' || s === 'M' || s === 'K';
+    W.shore.update(cin, { t, fire: fireK(t), moon: sea ? SEA_MOON : 1, glade: GLADE, sparks: fireK(t), smoke: 0.5, ship: W.ship.lightInfo() });
     gradeShore(cin, { exposure: GRADE.exposure, vignette: GRADE.vignette, bloom: GRADE.bloom, warm: lerp(1, 0.4, screenK) });
   },
 
@@ -404,9 +413,10 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    if (s === 'C') return { ...VOICES, place: P ? 0.86 : 'low', x: P ? 0.5 : 0.6 };
-    if (s === 'K') return { ...VOICES, place: P ? 0.84 : 'low', x: P ? 0.5 : 0.42 };
-    return { ...VOICES, place: P ? 0.84 : 'low' };
+    if (s === 'C') return { ...VOICES, place: P ? 0.86 : 'low', x: P ? 0.5 : 0.68, width: P ? undefined : 0.5 };
+    // 9:16: the tall frame's lower half is the bright paper sea; the words sit in the dark sky band instead
+    if (s === 'K') return { ...VOICES, place: P ? PORTRAIT_SKY : 'low', x: P ? 0.5 : 0.42 };
+    return { ...VOICES, place: P ? PORTRAIT_SKY : 'low' };
   },
 };
 export default section;

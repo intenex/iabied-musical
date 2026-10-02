@@ -104,7 +104,7 @@ const STONE_POOL = { intensity: 34, angle: 0.085 };
 /** G: the dim light on the body (biology: half lit) */
 const BODY_LIGHT = 6;
 /** G: tag size (× the tag's drawing) */
-const K_TAG = 1.6;
+const K_TAG = 2.0;
 /** the warm light travelling with the head of the signal (it lights the paper it passes) */
 const SIGNAL_LIGHT = 0.28;
 /** the fire stays low (embers); the night is lit by the screen's glow, the moon and our pools */
@@ -281,7 +281,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const u = smooth(seg(t, T.official - 0.15, T.hands));
     const pos = doc.clone().addScaledVector(nrm, P ? 0.6 : 0.42).add(V(0, P ? -0.06 : -0.04, P ? 0.2 : 0.16)).addScaledVector(nrm, -0.05 * u);
     pos.add(shake(t, 0.006 * hit(t, stampT(), 0.12), 3));
-    return { pos, tgt: doc.clone().add(V(0, P ? -0.06 : -0.045, 0)), fov: P ? 46 : 37, ap: 0.004 };
+    return { pos, tgt: doc.clone().add(V(0, P ? -0.06 : -0.045, 0)), fov: P ? 46 : 37, ap: 0.0022 };
   }
   if (s === 'F') {
     // up over the world for "everywhere", then down onto the post and its fans
@@ -300,9 +300,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   // G: the knowledge map: from his back side, so the far mind sits left on the horizon and the figure (facing
   // right, the stone held out) right; a slow push
   const u = smooth(seg(t, T.and2 - 0.12, T.t1));
-  const pos = W.st.at(P ? -0.5 : -1.0, P ? 1.0 : 0.88, P ? 3.4 : 3.6).lerp(W.st.at(P ? -0.45 : -0.9, P ? 1.05 : 0.95, P ? 3.0 : 3.1), u);
-  const tgt = W.st.at(P ? 0.36 : -0.35, P ? 1.18 : 1.12, -0.6);
-  return { pos, tgt, fov: P ? 50 : 36, ap: 0.006 };
+  const pos = W.st.at(P ? -0.55 : -1.0, P ? 1.05 : 0.88, P ? 4.0 : 3.6).lerp(W.st.at(P ? -0.5 : -0.9, P ? 1.1 : 0.95, P ? 3.6 : 3.1), u);
+  const tgt = W.st.at(P ? 0.36 : -0.35, P ? 1.12 : 1.12, -0.6);
+  return { pos, tgt, fov: P ? 54 : 36, ap: 0.006 };
 }
 
 // ---------------------------------------------------------------- the section
@@ -556,11 +556,13 @@ const section: CinemaSection = {
     W.stamp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), nrm);
     W.stamp.rotateY(0.05);
     W.stamp.rotateX(sl.tilt);
-    // it comes down along the card's normal and leaves upward (out of the top of frame, never into the lens)
+    // it swings in from above and behind the card, presses along its normal, and leaves the same way
+    // (never toward the lens: a near, defocused stamp is a blur across the frame)
     const away = Math.max(0, sl.after - STAMP_HOLD);
-    W.stamp.position.copy(contact).addScaledVector(nrm, (sl.after < 0 ? sl.height : 0) + 0.003).add(V(0, away * 2.6, -away * 1.2));
+    const come = sl.after < 0 ? sl.height : 0;
+    W.stamp.position.copy(contact).addScaledVector(nrm, 0.003 + Math.min(come, 0.04)).add(V(0, come * 0.7 + away * 2.5, -(come * 1.6 + away * 6)));
     W.stamp.scale.set(1 + sl.squash * 0.05, 1 - sl.squash * 0.08, 1 + sl.squash * 0.05);
-    W.stamp.visible = (sl.after < 0 ? sl.show > 0 : sl.after < STAMP_HOLD + STAMP_LIFT) && s === 'E';
+    W.stamp.visible = (sl.after < 0 ? sl.show > 0 : sl.after < STAMP_HOLD + 0.05) && s === 'E';
     W.print.set({ ...inkMotion(t, stampT()), show: 1 });
     // ---- F: hands, the reach, the fans (the other cards are gone: only the post, the AI, remains)
     for (let i = 0; i < HAND_N; i++) {
@@ -591,15 +593,15 @@ const section: CinemaSection = {
     // in front of the figure's front edge, each at the height of what it names: the knee, the heart, the head
     // each label on its region: under the held stone, on the chest, on the face
     const stoneP = W.fig.stoneWorld();
-    const tagAt = [stoneP.clone().add(V(0.05, -0.27, 0.06)), W.fig.hipWorld().add(V(-0.01, 0.12, 0.08)), W.fig.headWorld().add(V(-0.02, 0.27, 0.08))];
+    const tagAt = [stoneP.clone().add(V(0.06, -0.34, 0.06)), W.fig.hipWorld().add(V(-0.01, 0.1, 0.08)), W.fig.headWorld().add(V(-0.02, 0.3, 0.08))];
     W.kTags.forEach((c, k) => {
       const a = kIn(k);
       c.set({ pos: tagAt[k], scale: (P ? 0.85 : 1) * K_TAG * Math.max(0.001, a), draw: smooth(seg(t, T.and2 + 0.1 + k * 0.3, T.and2 + 0.45 + k * 0.3)), lift2: [0.4, 0.25, 0.3][k], show: s === 'G' && a > 0.001 ? 1 : 0, roll: (k - 1) * 0.02, yaw: -0.15 });
     });
     const ti = smooth(seg(t, T.and2 - 0.05, T.and2 + 0.35));
-    W.kTitle.set({ pos: P ? st.at(0.22, 2.32, -0.3) : st.at(-1.35, 2.02, -0.5), scale: (P ? 0.72 : 0.85) * K_TAG * Math.max(0.001, ti), draw: smooth(seg(t, T.and2, T.smarter + 0.3)), lift2: 0.35, show: s === 'G' && ti > 0.001 ? 1 : 0, roll: 0.02 });
+    W.kTitle.set({ pos: P ? st.at(0.22, 2.42, -0.3) : st.at(-1.25, 2.05, -0.5), scale: (P ? 0.78 : 0.95) * K_TAG * Math.max(0.001, ti), draw: smooth(seg(t, T.and2, T.smarter + 0.3)), lift2: 0.35, show: s === 'G' && ti > 0.001 ? 1 : 0, roll: 0.02 });
     const ci = smooth(seg(t, T.where - 0.1, T.where + 0.35));
-    W.kCaption.set({ pos: P ? st.at(-0.12, 1.98, 0.1) : st.at(-0.85, 1.58, -0.2), scale: (P ? 0.62 : 0.75) * K_TAG * Math.max(0.001, ci), draw: smooth(seg(t, T.where - 0.05, T.where + 0.4)), lift2: 0.4, show: s === 'G' && ci > 0.001 ? 1 : 0, roll: -0.03 });
+    W.kCaption.set({ pos: P ? st.at(-0.12, 2.0, 0.1) : st.at(-0.95, 1.55, -0.2), scale: (P ? 0.7 : 0.85) * K_TAG * Math.max(0.001, ci), draw: smooth(seg(t, T.where - 0.05, T.where + 0.4)), lift2: 0.4, show: s === 'G' && ci > 0.001 ? 1 : 0, roll: -0.03 });
     W.sticks.update(t, s === 'G' ? [lineSpec()] : []);
     // ---- lights: the world (A's shore), the screen's glow, our pools
     W.screen.intensity = SCREEN_LIGHT.intensity;

@@ -228,8 +228,9 @@ export function docCard(cin: Cinema) {
 /** a word on a small codex tag (scene labels) */
 export function tagCard(cin: Cinema, word: string, o: { band?: string; size?: number; seed?: number; sub?: string; text?: string } = {}) {
   const size = o.size ?? 5;
-  const w = Math.max(10, word.length * size * 0.52 + 6);
-  const h = size * (o.sub ? 2.4 : 1.7);
+  // wide enough for the word and its sub-line
+  const w = Math.max(10, word.length * size * 0.52 + 6, (o.sub?.length ?? 0) * size * 0.5 * 0.46 + 5);
+  const h = size * (o.sub ? 2.55 : 1.7);
   return new CodexCard(cin, {
     box: [-w / 2 - 1, 0, w / 2 + 1, h + 1],
     res: 16,
@@ -238,7 +239,7 @@ export function tagCard(cin: Cinema, word: string, o: { band?: string; size?: nu
       const outer = rrect(-w / 2, 0.5, w / 2, h + 0.5, 1);
       pen.fill(outer, o.band ?? CODEX.white, W2);
       pen.text(word, 0, o.sub ? h * 0.46 : h * 0.26 + 0.5, size, { font: DISPLAY, col: o.text });
-      if (o.sub) pen.text(o.sub, 0, h * 0.14, size * 0.42, { font: SERIF_I, col: o.text });
+      if (o.sub) pen.text(o.sub, 0, h * 0.13, size * 0.5, { font: SERIF_I, col: o.text });
     },
   });
 }
