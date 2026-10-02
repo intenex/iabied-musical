@@ -50,8 +50,8 @@ const MONITOR_AT = new THREE.Vector3(2.6, 4.7, 7.2);
 const I1_CAM = { l: { pos: new THREE.Vector3(2.62, 4.75, 8.15), fov: 34 }, p: { pos: new THREE.Vector3(2.62, 4.75, 8.55), fov: 50 } };
 /** I2: from the back of the house over the heads, past camera 2 */
 const I2_CAM = {
-  l: { a: new THREE.Vector3(1.2, 1.85, 12.45), b: new THREE.Vector3(0.45, 1.6, 8.3), tgt: new THREE.Vector3(-0.7, 2.0, -1.5), fov: 44 },
-  p: { a: new THREE.Vector3(1.2, 1.85, 12.45), b: new THREE.Vector3(0.2, 1.5, 8.6), tgt: new THREE.Vector3(-0.6, 2.9, -1.5), fov: 70 },
+  l: { a: new THREE.Vector3(0.0, 1.65, 12.6), b: new THREE.Vector3(0.3, 1.6, 8.3), tgt: new THREE.Vector3(-0.7, 2.0, -1.5), fov: 44 },
+  p: { a: new THREE.Vector3(0.0, 1.65, 12.6), b: new THREE.Vector3(0.2, 1.5, 8.6), tgt: new THREE.Vector3(-0.6, 2.9, -1.5), fov: 70 },
 };
 /** I2: it opens looking up at the ON AIR box as it snaps on, then pans down to the stage as the push begins */
 const I2_LOOK0 = { l: new THREE.Vector3(-1.9, 3.1, 3.0), p: new THREE.Vector3(-1.7, 3.4, 3.0) };

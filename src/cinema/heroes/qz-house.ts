@@ -134,8 +134,12 @@ export class Audience {
       this.hair.push(m);
     });
     // arms: one capsule from the shoulder to the fist (pivot at the shoulder), hidden below the seat when down
-    const armG = new THREE.CapsuleGeometry(0.04, 0.5, 4, 8);
-    armG.translate(0, 0.29, 0);
+    const armG0 = new THREE.CapsuleGeometry(0.038, 0.5, 4, 8);
+    armG0.translate(0, 0.29, 0);
+    const handG = new THREE.SphereGeometry(0.055, 10, 8);
+    handG.scale(0.85, 1.25, 0.6);
+    handG.translate(0, 0.6, 0);
+    const armG = mergeAll([armG0, handG]);
     this.arms = new THREE.InstancedMesh(armG, this.mat, n * 2);
     for (const m of [this.body, this.head, ...this.hair, this.arms]) {
       m.frustumCulled = false;
@@ -204,13 +208,14 @@ export class Audience {
       const joins = p.hands < 0.7 ? 1 : 0.25;
       const up = Math.max(0, Math.min(1, hands * joins * (1.25 - lag)));
       for (const side of [-1, 1]) {
-        const raise = up * (side === 1 || p.hands < 0.45 ? 1 : 0.6);
+        const raise = up * (side === 1 || p.hands < 0.45 ? 1 : 0.86);
         const shoulder = new THREE.Vector3(side * 0.17 * p.s, 0.66 * p.s, 0).applyQuaternion(q).add(pos);
-        // down: hanging (hidden by the seat); up: overhead, splayed in a V
-        const ang = Math.PI * (1 - raise * 0.92);
-        const splay = side * (0.15 + 0.25 * raise) + Math.sin(t * 6 + p.seed + side) * 0.06 * raise;
-        const aq = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.2 * raise + clap * 0.6, 0, splay + (ang > 0 ? 0 : 0)));
-        aq.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), side * (Math.PI - ang)));
+        // down: hanging (hidden by the seat); up: overhead, splayed in a V (the capsule points along +y from the shoulder)
+        const swing = Math.PI * (1 - raise * 0.88) - side * 0.0;
+        const splay = (0.06 + 0.16 * raise + 0.12 * h1(p.seed + side)) + Math.sin(t * 6 + p.seed + side) * 0.07 * raise;
+        const aq = q.clone()
+          .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -side * (swing + splay * raise)))
+          .multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.25 * raise + clap * 0.5));
         const visible = raise > 0.02 || clap > 0.02;
         this.arms.setMatrixAt(i * 2 + (side + 1) / 2, this.m4.compose(shoulder, visible ? aq : q, visible ? S : new THREE.Vector3(0, 0, 0)));
       }

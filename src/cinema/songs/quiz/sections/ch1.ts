@@ -59,7 +59,7 @@ const C5_CAM = {
   p: { a: new THREE.Vector3(-2.8, 2.7, 4.2), b: new THREE.Vector3(-3.4, 2.7, 2.6), fov: 50 },
 };
 /** C6: over the audience to the YES sign */
-const C6_CAM = { l: { pos: new THREE.Vector3(1.2, 1.85, 12.45), tgt: new THREE.Vector3(2.4, 2.5, -2.4), fov: 40 }, p: { pos: new THREE.Vector3(1.2, 1.85, 12.45), tgt: new THREE.Vector3(2.6, 3.2, -2.4), fov: 60 } };
+const C6_CAM = { l: { pos: new THREE.Vector3(0.0, 2.95, 15.2), tgt: new THREE.Vector3(1.4, 2.15, -2.4), fov: 41 }, p: { pos: new THREE.Vector3(0.0, 3.35, 15.6), tgt: new THREE.Vector3(1.7, 2.6, -2.4), fov: 60 } };
 /** C7: the WOULD IT? panel close */
 const C7_CAM = { l: { pos: new THREE.Vector3(-3.2, 1.75, 1.0), fov: 30 }, p: { pos: new THREE.Vector3(-4.6, 3.3, 3.3), fov: 56 } };
 /** C8: the wink (offset from her head toward camera) */
