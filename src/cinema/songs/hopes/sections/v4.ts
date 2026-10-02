@@ -66,6 +66,10 @@ const RACK_DUR = 0.45;
 const RESIZE_FREQ = 1.1;
 /** B: the camera's arc round the orrery (angle from the front, radius, height; start → end) */
 const B_CAM = { a0: 0.3, a1: 0.6, r0: 0.42, r1: 0.33, y0: 0.13, y1: 0.105 };
+/** B portrait: the camera's arc (higher, looking down), and the pie card in front of the orrery
+ *  (distance from the orrery toward the camera, sideways nudge) */
+const B_CAM_P = { a0: 0.25, a1: 0.5, r0: 0.62, r1: 0.52, y0: 0.36, y1: 0.31 };
+const B_PIE_P = { d: 0.2, dx: -0.04 };
 /** B: the pie card's turn toward the camera */
 const B_PIE_YAW = -0.15;
 /** C: the curtain rises this long after the shot opens */
@@ -93,12 +97,14 @@ const D_CAM = {
 /** D: the macro track among the ants (stage space): camera offset from the lead ant, how far ahead it
  *  looks, the lens; it leaves the ants this long before "ants" and is wide by "see" */
 const D_MACRO = { off: [0.05, 0.026, 0.1], look: 0.05, fov: 32, leave: 0.25 };
+/** D portrait: the macro camera waits ahead of the column (it marches toward -x) and looks back along it */
+const D_MACRO_P = { off: [-0.07, 0.03, 0.07], look: -0.06, fov: 40 };
 /** D: the stamp's hold on the boards and lift (quick, so the print reads before the cut) */
 const D_SLAM = { hover: 0.42, hold: 0.12, lift: 0.18 };
 /** camera handheld on the stamp's impact */
 const IMPACT_SHAKE = 0.012;
 /** lyric placement per shot: [landscape, portrait] fraction of frame height */
-const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.13, 0.14] } as const;
+const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.16, 0.16] } as const;
 /** samples per shot (macro shots get more) */
 const SAMPLES = { A: 10, B: 10, C: 9, D: 10 } as const;
 
@@ -167,20 +173,28 @@ function shotB(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   const m = clamp01(spring(t, T.point, RESIZE_FREQ, 0.42));
   const start = smooth(seg(t, T.starting, T.starting + 0.3));
   w.orrery.update({ t, orbit: B_ORBIT_AT + (t - T.starting), mass: m, sun: 1 - 0.65 * smooth(seg(t, T.point, T.point + 0.8)), start });
-  w.piePlanets.group.position.copy(PLACE.pieByOrrery);
-  // turned to face shot B's camera
-  w.piePlanets.group.rotation.y = B_PIE_YAW;
-  w.piePlanets.set({ up: 1, glow: smooth(seg(t, T.percent, T.percent + 0.3)) });
-  // camera: low and close from the front, a slow arc round the orrery; on "starting" it leans in to Earth
+  // camera: a slow arc round the orrery; on "starting" it leans in to Earth. Landscape: low and close
+  // from the front, the pie card standing behind on the right. Portrait: higher, looking down past the
+  // pie card standing in front of the orrery (the pie low in the frame, the planets above it)
   const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
   const o = PLACE.orrery;
-  const a = lerp(B_CAM.a0, B_CAM.a1, u);
-  const r = lerp(B_CAM.r0, B_CAM.r1, u) * (P ? 1.25 : 1);
-  const pos = V(o.x + Math.sin(a) * r, lerp(B_CAM.y0, B_CAM.y1, u), o.z + Math.cos(a) * r);
-  const tgt = V(o.x + 0.06, 0.07, o.z - 0.02);
+  const bc = P ? B_CAM_P : B_CAM;
+  const a = lerp(bc.a0, bc.a1, u);
+  const r = lerp(bc.r0, bc.r1, u);
+  const pos = V(o.x + Math.sin(a) * r, lerp(bc.y0, bc.y1, u), o.z + Math.cos(a) * r);
+  const tgt = V(o.x + (P ? 0.03 : 0.06), P ? 0.03 : 0.07, o.z - 0.02 + (P ? 0.05 : 0));
+  if (P) {
+    const am = (bc.a0 + bc.a1) / 2;
+    w.piePlanets.group.position.set(o.x + Math.sin(am) * B_PIE_P.d + B_PIE_P.dx, 0, o.z + Math.cos(am) * B_PIE_P.d);
+    w.piePlanets.group.rotation.y = am;
+  } else {
+    w.piePlanets.group.position.copy(PLACE.pieByOrrery);
+    w.piePlanets.group.rotation.y = B_PIE_YAW;
+  }
+  w.piePlanets.set({ up: 1, glow: smooth(seg(t, T.percent, T.percent + 0.3)) });
   const earth = w.orrery.planetWorld('earth');
   const lean = smooth(seg(t, T.starting - 0.2, T.starting + 0.5));
-  pos.lerp(earth.clone().add(V(0.05, 0.05, 0.2)), lean * 0.35);
+  pos.lerp(earth.clone().add(V(0.05, P ? 0.12 : 0.05, 0.2)), lean * (P ? 0.2 : 0.35));
   const tg = tgt.lerp(earth, 0.45 * lean);
   return { pos, tgt: tg, fov: P ? 44 : 34, focus: pos.distanceTo(tg), ap: 0.0045 };
 }
@@ -232,8 +246,9 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   // camera: down among the ants first (a macro track alongside the column, the palace popping
   // up ahead), then up and back over the footlights for him, the laugh and the stamp
   const lead = w.study.leadAnt();
-  const mPos = stageWorld(V(lead.x + D_MACRO.off[0], D_MACRO.off[1], lead.z + D_MACRO.off[2]));
-  const mTgt = stageWorld(V(lead.x - D_MACRO.look, 0.012, lead.z - 0.005));
+  const dm = P ? D_MACRO_P : D_MACRO;
+  const mPos = stageWorld(V(lead.x + dm.off[0], dm.off[1], lead.z + dm.off[2]));
+  const mTgt = stageWorld(V(lead.x - dm.look, 0.012, lead.z - 0.005));
   const rackPal = smooth(seg(t, T.palace + 0.05, T.palace + 0.45));
   const palW = stageWorld(STUDY.palace.clone().add(V(0, 0.03, 0.03)));
   const mFocus = lerp(mPos.distanceTo(stageWorld(lead)), mPos.distanceTo(palW), rackPal);
@@ -248,7 +263,7 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   const tgt = mTgt.lerp(wTgt, k);
   const focus = lerp(mFocus, wPos.distanceTo(fp), k);
   pos.add(shake(t * 1.0, IMPACT_SHAKE * s.impact, 3));
-  return { pos, tgt, fov: lerp(D_MACRO.fov, P ? 50 : 38, k), focus, ap: lerp(0.0012, 0.0026, k) };
+  return { pos, tgt, fov: lerp(dm.fov, P ? 50 : 38, k), focus, ap: lerp(0.0012, 0.0026, k) };
 }
 
 // ---------------------------------------------------------------- section

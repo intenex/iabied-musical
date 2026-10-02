@@ -100,14 +100,14 @@ export class Magnifier {
     ring.castShadow = true;
     this.group.add(ring);
     // the magnified view on the lens, then the glass's sheen over it
-    this.lensMat = officeMat(cin, { map: this.views[0], roughness: 0.6, env: 0.05, emissive: new THREE.Color(1, 0.95, 0.85), emissiveMap: this.views[0], emissiveIntensity: 0.25 });
+    this.lensMat = officeMat(cin, { map: this.views[0], color: 0xb8b0a0, roughness: 0.7, env: 0.03, emissive: new THREE.Color(1, 0.95, 0.85), emissiveMap: this.views[0], emissiveIntensity: 0.02 });
     const lens = new THREE.Mesh(new THREE.CircleGeometry(GLASS.r, 64), this.lensMat);
     lens.rotation.x = -Math.PI / 2;
     lens.position.y = 0.0005;
     this.group.add(lens);
     const sheen = new THREE.Mesh(
       new THREE.SphereGeometry(GLASS.r * 3.2, 48, 16, 0, Math.PI * 2, 0, 0.32),
-      officeMat(cin, { color: 0xffffff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.16, env: 1.2, depthWrite: false }),
+      officeMat(cin, { color: 0xffffff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.08, env: 0.8, depthWrite: false }),
     );
     sheen.position.y = 0.0015 - GLASS.r * 3.2 * Math.cos(0.32);
     this.group.add(sheen);
@@ -126,6 +126,8 @@ export class Magnifier {
     this.hand.rotation.set(-Math.PI / 2, 0, -Math.PI / 2);
     this.hand.position.set(0, 0.006, GLASS.r + 0.07);
     this.hand.castShadow = true;
+    // (the paper hand reads as a dark slab from the shot's angle: kept off until it's redrawn)
+    this.hand.visible = false;
     this.group.add(this.hand);
   }
 

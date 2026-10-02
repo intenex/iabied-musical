@@ -98,7 +98,7 @@ const L = {
 };
 
 /** light levels (multiplied by glow): the blue shelf lights, the velvet's own faint glow, the empty plinth's spot */
-const LIGHT = { shelf: 0.55, velvet: 0.03, spot: 2.4 };
+const LIGHT = { shelf: 0.32, velvet: 0.015, spot: 0.35 };
 
 /** shelf-by-shelf from the bottom, left to right; 'empty' = humanity's plinth */
 const ORDER: (ItemId | 'empty')[][] = [
@@ -124,7 +124,7 @@ function woodTexture(): THREE.CanvasTexture {
   const cv = document.createElement('canvas');
   cv.width = S;
   cv.height = S;
-  const c = cv.getContext('2d')!;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
   c.fillStyle = '#2a120b';
   c.fillRect(0, 0, S, S);
   // long grain lines running along v, with slow waves and knots of tone
@@ -162,7 +162,7 @@ function velvetTexture(): THREE.CanvasTexture {
   const cv = document.createElement('canvas');
   cv.width = S;
   cv.height = S;
-  const c = cv.getContext('2d')!;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
   c.fillStyle = '#0b1230';
   c.fillRect(0, 0, S, S);
   const img = c.getImageData(0, 0, S, S);
@@ -184,7 +184,7 @@ function plateTexture(name: string, note?: string, w = 1024, h = 288): THREE.Can
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
-  const c = cv.getContext('2d')!;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
   const g = c.createLinearGradient(0, 0, w, h);
   g.addColorStop(0, '#8a6a2c');
   g.addColorStop(0.35, '#e2c27a');
@@ -228,8 +228,13 @@ function plateTexture(name: string, note?: string, w = 1024, h = 288): THREE.Can
     c.fillText(txt, w / 2, y);
   };
   if (note) {
-    cut(name, h * 0.42, 118, '700');
-    cut(note, h * 0.76, 66, 'italic 500');
+    cut(name, h * 0.4, 124, '700');
+    // the note is inked on in the debunker's vermilion, like a verdict
+    c.font = `italic 600 78px "Fraunces"`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = '#B8281A';
+    c.fillText(note, w / 2, h * 0.76);
   } else {
     cut(name, h * 0.53, 104, '700');
   }
@@ -246,7 +251,7 @@ function headerTexture(txt: string): THREE.CanvasTexture {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
-  const c = cv.getContext('2d')!;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
   c.fillStyle = '#0a0605';
   c.fillRect(0, 0, w, h);
   c.font = '600 132px "Fraunces"';
@@ -730,7 +735,7 @@ export class Cabinet {
     const ebony = new THREE.MeshStandardMaterial({ color: 0x0b0806, metalness: 0, roughness: 0.22, envMap: env, envMapIntensity: 0.5 });
     const vel = velvetTexture();
     vel.repeat.set(3, 5);
-    this.velvetMat = new THREE.MeshStandardMaterial({ map: vel, color: 0x38425e, roughness: 0.95, metalness: 0, envMap: env, envMapIntensity: 0.05, emissive: CH.clone(), emissiveIntensity: 0.0 });
+    this.velvetMat = new THREE.MeshStandardMaterial({ map: vel, color: 0x232a40, roughness: 0.95, metalness: 0, envMap: env, envMapIntensity: 0.05, emissive: CH.clone(), emissiveIntensity: 0.0 });
 
     const box = (w: number, h: number, d: number, x: number, y: number, z: number, m: THREE.Material, parent: THREE.Object3D = this.body) => {
       const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -811,7 +816,7 @@ export class Cabinet {
       }
     }
     // ---- interior: glass shelves with brass lips
-    const shelfGlass = new THREE.MeshStandardMaterial({ color: 0x88aac0, transparent: true, opacity: 0.22, roughness: 0.04, metalness: 0.1, envMap: env, envMapIntensity: 0.8, depthWrite: false });
+    const shelfGlass = new THREE.MeshStandardMaterial({ color: 0x40505c, transparent: true, opacity: 0.16, roughness: 0.04, metalness: 0.1, envMap: env, envMapIntensity: 0.8, depthWrite: false });
     for (const y of L.shelves) {
       const sh = box(W - 2 * L.side - 0.004, 0.01, D - 0.05, 0, y - 0.005, -0.015, shelfGlass);
       sh.castShadow = false;
@@ -860,6 +865,7 @@ export class Cabinet {
     const plinthGeo = new THREE.LatheGeometry(plinthProf, 48);
     const ringGeo = new THREE.TorusGeometry(0.036, 0.0035, 8, 48);
     const plateGeo = new THREE.BoxGeometry(0.13, 0.036, 0.004);
+    const emptyPlateGeo = new THREE.BoxGeometry(0.17, 0.05, 0.004);
     this.dustMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.5, 0.55, 0.7), transparent: true, opacity: 0.0, depthWrite: false });
     const floors = [L.caseBot + 0.02, ...L.shelves];
     let seed = 0;
@@ -882,13 +888,14 @@ export class Cabinet {
         // the label: a little brass plate on a stand, leaning back, in front of the plinth
         const label = id === 'empty' ? words.empty.name : words.items[id];
         const tex = id === 'empty' ? null : plateTexture(label);
-        const pm = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex, metalness: 0.55, roughness: 0.35, envMap: env, envMapIntensity: 0.9, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
-        const plate = new THREE.Mesh(plateGeo, [brass, brass, brass, brass, pm, brass]);
-        plate.position.set(0, 0.024, 0.085);
-        plate.rotation.x = -0.45;
+        const pm = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tex, metalness: 0.45, roughness: 0.45, envMap: env, envMapIntensity: id === 'empty' ? 0.18 : 0.5, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0 });
+        const isEmpty = id === 'empty';
+        const plate = new THREE.Mesh(isEmpty ? emptyPlateGeo : plateGeo, [brass, brass, brass, brass, pm, brass]);
+        plate.position.set(0, isEmpty ? 0.03 : 0.024, 0.085);
+        plate.rotation.x = isEmpty ? -0.22 : -0.45;
         base.add(plate);
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.024, 6), brass);
-        leg.position.set(0, 0.012, 0.08);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.0018, 0.0018, isEmpty ? 0.03 : 0.024, 6), brass);
+        leg.position.set(0, isEmpty ? 0.015 : 0.012, 0.08);
         base.add(leg);
         this.plates.push({ mesh: plate, mat: pm, id, shelf });
         this.slots.push({ id, shelf, x, label });
@@ -926,9 +933,9 @@ export class Cabinet {
         this.lights.push(pl);
       }
     }
-    this.spot = new THREE.SpotLight(new THREE.Color(0.75, 0.85, 1.0), 0, 2.2, 0.16, 0.6, 2);
+    this.spot = new THREE.SpotLight(new THREE.Color(0.75, 0.85, 1.0), 0, 2.2, 0.1, 0.5, 2);
     const es = this.slots.find((s) => s.id === 'empty')!;
-    this.spot.position.set(es.x, L.caseTop - 0.03, zf - 0.06);
+    this.spot.position.set(es.x, L.caseTop - 0.03, -0.06);
     this.body.add(this.spot, this.spotTarget);
     this.spotTarget.position.set(es.x, floors[es.shelf] + L.plinthH, -0.02);
     this.spot.target = this.spotTarget;
@@ -942,7 +949,7 @@ export class Cabinet {
       this.headerMat.emissiveMap = ht;
       this.headerMat.needsUpdate = true;
       for (const p of this.plates) {
-        const tex = p.id === 'empty' ? plateTexture(words.empty.name, words.empty.note) : plateTexture(this.slots.find((s) => s.id === p.id)!.label);
+        const tex = p.id === 'empty' ? plateTexture(words.empty.name, words.empty.note, 1024, 300) : plateTexture(this.slots.find((s) => s.id === p.id)!.label);
         p.mat.map = tex;
         p.mat.emissiveMap = tex;
         p.mat.needsUpdate = true;
@@ -980,7 +987,7 @@ export class Cabinet {
     this.glass.uniforms.uGlow.value = glow * lit;
     for (const pl of this.plates) {
       const on = shelfOn(pl.shelf);
-      pl.mat.emissiveIntensity = pl.id === 'empty' ? 0.05 + 0.5 * empty : 0.03 + 0.08 * on * glow;
+      pl.mat.emissiveIntensity = pl.id === 'empty' ? 0.05 + 0.07 * empty : 0.03 + 0.08 * on * glow;
     }
     this.spot.intensity = LIGHT.spot * empty;
     this.dustMat.opacity = 0.18 * empty;

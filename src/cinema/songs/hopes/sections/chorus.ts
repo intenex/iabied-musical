@@ -68,8 +68,16 @@ const B_CAM = {
 };
 /** B: he flicks the letter into the basket this long after "billionaire" starts */
 const FLICK_LAG = 0.02;
-/** C: the letters spread before the stage (offset from the theatre), the glass's hunting area */
-const C_SPREAD = { dz: 0.27, radius: 0.16 };
+/** C: the camera (offset from the theatre [x, y, z]); the glass: [distance along the view, to the left, height
+ *  above the letters]; how far the aim leans from him toward the glass; landscape / portrait */
+const C_CAM = {
+  land: { pos: [0.1, 0.11, 0.46], glass: [0.25, 0.085, 0.085], aim: 0.3 },
+  port: { pos: [0.06, 0.13, 0.62], glass: [0.3, 0.035, 0.1], aim: 0.42 },
+};
+/** C: the glass tips its lens toward the camera (radians from lying flat) */
+const C_GLASS_TILT = 1.05;
+/** C: the letters spread under the glass */
+const C_SPREAD = { radius: 0.12 };
 /** C: rack focus from him to the glass starts this long before "you're" and takes RACK_C */
 const RACK_C_LEAD = 0.1;
 const RACK_C = 0.35;
@@ -82,11 +90,19 @@ const BEHIND_GLOW = 0.1;
 const D_CAM = {
   start: new THREE.Vector3(OFFICE.door.x, 0.3, 0.6),
   door: new THREE.Vector3(OFFICE.door.x - 0.04, 0.15, -1.62),
-  closeOff: new THREE.Vector3(0.02, 0.06, 0.42),
+  closeOff: new THREE.Vector3(0.03, 0.09, 0.62),
+  fov: [36, 34],
+};
+/** D portrait: further back (the tall cabinet fits the tall frame through the doorway), a wider lens */
+const D_CAM_P = {
+  start: new THREE.Vector3(OFFICE.door.x, 0.4, 1.0),
+  door: new THREE.Vector3(OFFICE.door.x - 0.03, 0.25, -0.9),
+  closeOff: new THREE.Vector3(0.02, 0.1, 0.78),
+  fov: [46, 44],
 };
 /** E: the five cards' places on the blotter (zigzag, left to right), the camera over them */
 const E_ROW = {
-  centre: new THREE.Vector3(OFFICE.slots.card.x, 0.0048, 0.1),
+  centre: new THREE.Vector3(OFFICE.slots.card.x + 0.05, 0.0048, 0.13),
   spots: [
     [-0.23, 0.08],
     [-0.115, -0.09],
@@ -94,13 +110,23 @@ const E_ROW = {
     [0.115, -0.09],
     [0.23, 0.08],
   ],
-  cam: { land: new THREE.Vector3(0, 0.6, 0.5), port: new THREE.Vector3(0, 0.95, 0.55) },
+  /** portrait: a tall staggered column instead (each card's NO clear of the next card) */
+  spotsP: [
+    [-0.06, -0.26],
+    [0.06, -0.13],
+    [-0.06, 0],
+    [0.06, 0.13],
+    [-0.06, 0.26],
+  ],
+  cam: { land: new THREE.Vector3(0, 0.6, 0.5), port: new THREE.Vector3(0, 0.95, 0.3) },
 };
 const E_SLAM = { hover: 0.32, drop: 0.06, hold: 0.09, lift: 0.12 };
+/** exposure per shot (the candlelit stage and the paper under the lamp bloom hard at 1) */
+const EXPOSURE = { A: 0.95, B: 0.85, C: 0.85, D: 0.82, E: 0.85 } as const;
 /** handheld kick on impacts */
 const IMPACT_SHAKE = 0.008;
 /** lyric placement per shot: [landscape, portrait] (fraction of the frame height) */
-const LYRIC = { A: [0.14, 0.13], B: [0.88, 0.86], C: [0.14, 0.13], D: [0.87, 0.86], E: [0.13, 0.13] } as const;
+const LYRIC = { A: [0.19, 0.17], B: [0.88, 0.86], C: [0.19, 0.17], D: [0.15, 0.14], E: [0.15, 0.14] } as const;
 /** samples per shot */
 const SAMPLES = { A: 9, B: 9, C: 10, D: 10, E: 9 } as const;
 
@@ -223,29 +249,40 @@ function shotC(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const P = ctx.cin.portrait;
   // on stage: facing us behind his newspaper (raised on "He"), not looking
   stage(t, { yaw: STUDY.faceFront, paper: seg(t, T.he - 0.1, T.he + 0.35), letter: 0, basket: 1, foot: 0.4 });
-  // before the stage: the letters spread out, our glass hunting across them
   const th = PLACE.theatre;
-  const spread = V(th.x, 0, th.z + C_SPREAD.dz);
+  // camera: close to the footlights, low; the glass in the left foreground, him beyond it on the right
+  const cc = pick(P, C_CAM);
+  const u = seg(t, sp.t0, sp.t1);
+  const camPos = V(th.x + cc.pos[0], cc.pos[1], th.z + cc.pos[2]).add(V(-0.01, -0.005, -0.03).multiplyScalar(u));
+  const man = stageWorld(V(STUDY.man.x, STUDY.manH * 0.72, STUDY.man.z));
+  const fwd = man.clone().sub(camPos).normalize();
+  const left = V(0, 1, 0).cross(fwd).normalize();
+  // the letters spread on the desk under the glass
+  const spread = camPos.clone().addScaledVector(fwd, cc.glass[0]).addScaledVector(left, cc.glass[1]);
+  spread.y = 0;
   w.pile.mesh.visible = true;
   for (let i = 0; i < w.pile.count; i++) w.pile.pose(i, heapSlot(i, spread, { radius: C_SPREAD.radius, thick: 0.0002 }));
   w.pile.commit();
-  // the glass: a frantic search (it speeds up once it's "ours")
-  const fr = 1 + 0.6 * seg(t, T.youre, T.youre + 0.5);
+  // the glass: held up toward us over the letters, hunting frantically (faster once it's "ours")
+  // (darting moves between short pauses, so each hope under the lens can be read)
+  const fr = 1 + 0.4 * seg(t, T.youre, T.youre + 0.5);
   const tt = t * fr;
-  const gx = Math.sin(tt * 3.1) * 0.09 + Math.sin(tt * 7.7) * 0.025;
-  const gz = Math.cos(tt * 2.3) * 0.05 + Math.sin(tt * 5.9) * 0.02;
-  const gpos = spread.clone().add(V(gx, 0.035 + Math.abs(Math.sin(tt * 4.1)) * 0.012, gz + 0.02));
-  const view = Math.floor((tt * 2.2) % 5);
-  w.glass.set({ pos: gpos, yaw: Math.sin(tt * 1.7) * 0.35 + 0.15, tilt: -0.25 + Math.sin(tt * 3.3) * 0.08, view });
-  // camera: low over the letters, looking up at the stage; focus racks from him to the glass on "you're"
-  const camPos = V(th.x + 0.06, P ? 0.2 : 0.15, th.z + (P ? 0.78 : 0.62));
-  const u = seg(t, sp.t0, sp.t1);
-  camPos.add(V(-0.02, -0.01, -0.04).multiplyScalar(u));
-  const man = stageWorld(V(STUDY.man.x, STUDY.manH * 0.75, STUDY.man.z));
-  const tgt = man.clone().lerp(gpos, P ? 0.55 : 0.45);
+  const hop = Math.floor(tt * 2.2);
+  const hu = smooth(clamp01(((tt * 2.2) % 1) / 0.35));
+  const at = (n: number) => [Math.sin(n * 2.7) * 0.035, Math.cos(n * 1.9) * 0.02] as const;
+  const [ax, az] = at(hop);
+  const [bx, bz] = at(hop + 1);
+  const gx = lerp(ax, bx, hu);
+  const gz = lerp(az, bz, hu);
+  const gpos = spread.clone().addScaledVector(left, gx).add(V(0, cc.glass[2] + Math.sin(hu * Math.PI) * 0.01, 0)).addScaledVector(fwd, gz);
+  const view = (hop + 1) % 5;
+  const yawToCam = Math.atan2(camPos.x - gpos.x, camPos.z - gpos.z);
+  w.glass.set({ pos: gpos, yaw: yawToCam + Math.sin(hop * 1.3) * 0.15, tilt: C_GLASS_TILT + Math.sin(hop * 2.1) * 0.06, view });
+  // focus racks from him to the glass on "you're"
+  const tgt = man.clone().lerp(gpos, cc.aim);
   const rack = smooth(seg(t, T.youre - RACK_C_LEAD, T.youre - RACK_C_LEAD + RACK_C));
   const focus = lerp(camPos.distanceTo(man), camPos.distanceTo(gpos), rack);
-  return { pos: camPos, tgt, fov: P ? 50 : 38, focus, ap: 0.0045 };
+  return { pos: camPos, tgt, fov: P ? 48 : 34, focus, ap: 0.0025 };
 }
 
 function shotD(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
@@ -253,17 +290,19 @@ function shotD(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   // the cabinet behind the door
   const lit = seg(t, T.we + LIT_LAG, T.favorite + 0.25);
   const empty = smooth(seg(t, T.things - 0.1, T.things + 0.35));
-  w.cabinet.update({ t, glow: 1, lit, open: 0, empty, frost: lerp(0.8, 0.35, empty), flash: 0.3 * Math.exp(-Math.max(0, t - T.things) / 0.25) * (t > T.things ? 1 : 0) });
+  const glassOpen = easeInOutCubic(seg(t, T.we + LIT_LAG, T.favorite));
+  w.cabinet.update({ t, glow: 1, lit, open: glassOpen, empty, frost: lerp(0.7, 0.3, glassOpen), flash: 0.3 * Math.exp(-Math.max(0, t - T.things) / 0.25) * (t > T.things ? 1 : 0) });
   // camera: from behind the desk, through the doorway, to the empty plinth
+  const dc = ctx.cin.portrait ? D_CAM_P : D_CAM;
   const close = w.cabinet.emptyWorld();
-  const closePos = close.clone().add(D_CAM.closeOff);
+  const closePos = close.clone().add(dc.closeOff);
   const a = easeInOutCubic(seg(t, sp.t0, T.favorite + 0.1));
   const b = easeInOutCubic(seg(t, T.favorite - 0.1, T.things + 0.25));
-  const pos = D_CAM.start.clone().lerp(D_CAM.door, a).lerp(closePos, b);
+  const pos = dc.start.clone().lerp(dc.door, a).lerp(closePos, b);
   const doorTgt = V(OFFICE.door.x, 0.25, OFFICE.wallZ - 0.6);
   const tgt = V(OFFICE.door.x, 0.35, OFFICE.wallZ).lerp(doorTgt, a).lerp(close.clone().add(V(0, 0.01, 0)), b);
   const focus = lerp(pos.distanceTo(V(OFFICE.door.x, 0.35, OFFICE.wallZ)), pos.distanceTo(close), b);
-  return { pos, tgt, fov: lerp(36, 34, b), focus, ap: lerp(0.004, 0.0025, b) };
+  return { pos, tgt, fov: lerp(dc.fov[0], dc.fov[1], b), focus, ap: lerp(0.004, 0.0025, b) };
 }
 
 function shotE(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
@@ -271,7 +310,7 @@ function shotE(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const P = ctx.cin.portrait;
   let impact = 0;
   w.noCards.forEach((cd, k) => {
-    const [dx, dz] = E_ROW.spots[k];
+    const [dx, dz] = (P ? E_ROW.spotsP : E_ROW.spots)[k];
     const pos = E_ROW.centre.clone().add(V(dx, 0, dz));
     const s = slam(t, T.no[k], E_SLAM);
     impact = Math.max(impact, s.impact);
@@ -350,7 +389,7 @@ const section: CinemaSection = {
     }
     if (sp.shot !== 'D') w.cabinet.update({ t, glow: 0, lit: 0 });
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
-    gradeOffice(cin, { exposure: sp.shot === 'B' || sp.shot === 'C' ? 0.85 : sp.shot === 'D' ? 0.95 : 1 });
+    gradeOffice(cin, { exposure: EXPOSURE[sp.shot] });
   },
   hud(ctx, t) {
     const w = W;

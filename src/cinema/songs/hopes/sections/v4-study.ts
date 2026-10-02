@@ -46,7 +46,7 @@ export const STUDY = {
   /** facing the audience (the newspaper shot: the paper hides his face) */
   faceFront: -1.45,
   /** the rain from the flies: letters per second, fall time (s), how many at most */
-  rainRate: 14,
+  rainRate: 20,
   rainFall: 0.55,
   desk: new THREE.Vector3(0.07, 0, 0.0),
   basket: new THREE.Vector3(0.155, 0, 0.02),
@@ -406,7 +406,7 @@ export class Study {
     this.basketLetters.castShadow = true;
     this.basketLetters.frustumCulled = false;
     this.group.add(this.basketLetters);
-    this.rainLetters = new THREE.InstancedMesh(lgeo, lmat, 48);
+    this.rainLetters = new THREE.InstancedMesh(lgeo, lmat, 72);
     this.rainLetters.castShadow = true;
     this.rainLetters.frustumCulled = false;
     this.group.add(this.rainLetters);
@@ -417,14 +417,14 @@ export class Study {
     // newspaper: two leaves in a shallow V
     this.paper = new THREE.Group();
     const nt = newspaperTex();
-    const leafGeo = new THREE.PlaneGeometry(0.03, 0.042);
+    const leafGeo = new THREE.PlaneGeometry(0.04, 0.056);
     for (const s of [-1, 1]) {
       const m = new THREE.MeshStandardMaterial({ map: nt, roughness: 0.85, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.05 });
       const leaf = new THREE.Mesh(leafGeo.clone(), m);
       // each leaf shows its half of the page
       const uv = leaf.geometry.getAttribute('uv') as THREE.BufferAttribute;
       for (let i = 0; i < uv.count; i++) uv.setX(i, s < 0 ? uv.getX(i) * 0.5 : 0.5 + uv.getX(i) * 0.5);
-      leaf.position.x = s * 0.015;
+      leaf.position.x = s * 0.02;
       leaf.rotation.y = -s * 0.25;
       leaf.castShadow = true;
       this.paper.add(leaf);
@@ -665,7 +665,7 @@ export class Study {
     // newspaper: rises from the desk to in front of his face
     const pp = smooth(p.paper ?? 0);
     this.paper.visible = pp > 0.001;
-    this.paper.position.set(STUDY.man.x - 0.004, 0.06 + pp * 0.075, STUDY.man.z + 0.032);
+    this.paper.position.set(STUDY.man.x - 0.004, 0.06 + pp * 0.08, STUDY.man.z + 0.034);
     this.paper.rotation.set(-0.15 + (1 - pp) * 1.2, 0, Math.sin(t * 1.3) * 0.02 + (p.rustle ?? 0));
   }
 

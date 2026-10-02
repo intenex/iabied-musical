@@ -199,7 +199,7 @@ export class Orrery {
           const [rc, rx] = [document.createElement('canvas'), 0];
           rc.width = 256;
           rc.height = 4;
-          const c2 = rc.getContext('2d')!;
+          const c2 = rc.getContext('2d', { willReadFrequently: true })!;
           for (let x = 0; x < 256; x++) {
             const u = x / 255;
             const band = 0.55 + 0.45 * Math.sin(u * 40 + rx) * Math.sin(u * 13);
