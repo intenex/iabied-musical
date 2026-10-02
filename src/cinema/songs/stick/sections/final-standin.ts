@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { hash, clamp01, smooth, seg, lerp, noise1 } from '../../../kit/anim.ts';
 import { PS } from '../palette.ts';
+import { text3d, whenSynced, type Text3D } from '../../../kit/text3d.ts';
 
 /**
  * ============================ STAND-INS (builder D) ============================
@@ -313,6 +314,43 @@ export class StandinStick {
     (this.flash.material as THREE.MeshBasicMaterial).opacity = f * fade;
     this.flash.visible = f > 0.01;
     return k;
+  }
+}
+
+/** STAND-IN for ps-stick.ts's HOW WAS THAT ALLOWED? type: words lying on a surface, each lit when its line strikes */
+export class StandinHow {
+  readonly group = new THREE.Group();
+  readonly words: Text3D[] = [];
+  readonly ready: Promise<void>;
+  constructor(words: string[], size: number) {
+    let x = 0;
+    const gap = size * 0.35;
+    const widths = words.map((w) => w.length * size * 0.5);
+    const total = widths.reduce((a, b) => a + b, 0) + gap * (words.length - 1);
+    x = -total / 2;
+    words.forEach((w, i) => {
+      const t = text3d(w, { font: 'display', size, color: PS.lattice, anchorX: 'left', anchorY: 'middle' });
+      t.position.set(x, 0, 0);
+      x += widths[i] + gap;
+      this.words.push(t);
+      this.group.add(t);
+    });
+    this.ready = Promise.all(this.words.map((t) => whenSynced(t))).then(() => undefined);
+  }
+  /** lit[i] 0..1 per word (0 = dark ink, 1 = struck and glowing) */
+  update(lit: number[], show = 1) {
+    this.words.forEach((t, i) => {
+      const k = lit[i] ?? 0;
+      const c = new THREE.Color(PS.amate).multiplyScalar(0.06).lerp(new THREE.Color(PS.lattice).multiplyScalar(2.2), k);
+      (t as unknown as { color: THREE.Color }).color = c;
+      t.visible = show > 0.01;
+    });
+  }
+  /** world-space centre of word i */
+  wordAt(i: number) {
+    const t = this.words[i];
+    const box = new THREE.Box3().setFromObject(t);
+    return box.isEmpty() ? t.getWorldPosition(new THREE.Vector3()) : box.getCenter(new THREE.Vector3());
   }
 }
 
