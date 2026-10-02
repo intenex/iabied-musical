@@ -18,10 +18,26 @@ Builders fill in their rows and recipes; the director completes the release sect
 | 138.1–147.5 | final | E | `sections/final.ts` |
 | 147.5–184.0 | coda | E | `sections/coda.ts` |
 
-## Shot table
-| time | shot | what's on screen | file | copy group | constants |
-|---|---|---|---|---|---|
+## INTRO + V1 (builder A)
 
-## Recipes
+_Shot table (time · shot · what's on screen · file · copy group · constants), shared hero APIs, and recipes for common edits._
+
+## V2 + V3 (builder B)
+
+_Shot table (time · shot · what's on screen · file · copy group · constants), shared hero APIs, and recipes for common edits._
+
+## V4 + CHORUS (builder C)
+
+_Shot table (time · shot · what's on screen · file · copy group · constants), shared hero APIs, and recipes for common edits._
+
+## PATTER + INTERLUDE (builder D)
+
+_Shot table (time · shot · what's on screen · file · copy group · constants), shared hero APIs, and recipes for common edits._
+
+## FINAL + CODA (builder E)
+
+_Shot table (time · shot · what's on screen · file · copy group · constants), shared hero APIs, and recipes for common edits._
 
 ## Release
+
+_The director fills this in._
