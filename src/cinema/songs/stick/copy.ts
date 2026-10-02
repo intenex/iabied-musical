@@ -51,6 +51,41 @@ export const CH1 = {};
 
 // ============================================================== C · V2A + V2B (builder C)
 
+/**
+ * THE FOUR BOARDS' default words (heroes/ps-boards.ts; SETUP). v2b uses them as
+ * they are; ch2 (builder D) may pass its own to the rungs. src: brief › the
+ * ladder (book Ch. 6: tic-tac-toe, chess and Go, hidden information, rules you
+ * don't understand; Ch. 1 fn. ii).
+ */
+export const BOARDS = {
+  /** the paper placard in front of each rung: number + name */
+  rungs: {
+    ttt: { num: '1', name: 'TIC-TAC-TOE' },
+    chess: { num: '2', name: 'CHESS' },
+    fog: { num: '3', name: 'HIDDEN PIECES' },
+    edge: { num: '4', name: 'UNKNOWN RULES' },
+  },
+};
+
+/** VERSE 2b (112.9–133.7): the gameboard ladder. src: brief › the ladder; book Ch. 6 */
+export const V2B = {
+  /** "That's what it's like to face a mind that knows more rules than you": the ladder's title as the pools switch on */
+  title: 'THE LADDER',
+  titleSub: 'the bigger the board, the bigger the edge',
+  /** "…you can see the whole game through": over the tic-tac-toe tree (src: book Ch. 6, Ch. 1 fn. ii) */
+  tttReadout: { label: 'ALL OUTCOMES: KNOWN', value: 'every game, on one page' },
+  /** "Chess, you lose": the chess-engine point (src: brief › Facts › chess engine; a callback to No. 01) */
+  chessReadout: { label: 'MOVES: UNKNOWN · RESULT: KNOWN', value: "you can't say how it will win, only that it will" },
+  /** "…you understand the cage": the mate's rule-lines */
+  cage: { label: 'THE CAGE = THE RULES', value: 'afterward, you can see why you lost' },
+  /** "Hide the pieces" */
+  fogReadout: { label: 'PIECES: HIDDEN', value: 'you lose, and never see why' },
+  /** "change the rules": never the opponent rewriting physics (src: brief › Don'ts) */
+  edgeReadout: { label: 'RULES: UNKNOWN', value: 'they were always there. you just never learned them' },
+  /** "now the whole world is the stage": the beach is one square */
+  beach: { label: 'THE BEACH', value: 'one lit square' },
+};
+
 // ============================================================== D · CH2 + FINAL + OUTRO (builder D)
 /**
  * CHORUS 2 · 133.7–157.0 · the stick on the boards (sections/ch2.ts). The
