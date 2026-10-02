@@ -20,7 +20,7 @@ Chernobyl blew up because of four "curses" in its design, and AI has all four, w
 
 **Style of Music**
 ```
-Dark driving techno, 130 BPM, relentless pounding four-on-the-floor kick, squelchy acid bassline, geiger counter clicks as hi-hats, alarm klaxon synth stabs, industrial metallic percussion. Two voices that never overlap: a cold, rhythmic male spoken-word rapper (the engineer) carries every intro, verse, build and outro with crisp diction; a hypnotic chanted female voice (the gauge) sings only the hook. The spoken intro and outro are read one sentence at a time, with a clear pause after every sentence. Tension-building countdown section with rising pitch and accelerating snares, massive distorted drop, eerie ending with only geiger clicks. Industrial control-room atmosphere, relentless, cold, thrilling.
+Dark driving techno, 130 BPM, relentless pounding four-on-the-floor kick, squelchy acid bassline, geiger counter clicks as hi-hats, alarm klaxon synth stabs, industrial metallic percussion. Two voices that never overlap: a cold, rhythmic male spoken-word rapper (the engineer) carries every intro, verse, build and outro with crisp diction; a hypnotic chanted female voice (the gauge) sings only the hook. The spoken intro and outro are read one sentence at a time, with a clear pause after every sentence. In the verses he names each curse slowly and stresses it, then pauses before explaining it. Tension-building countdown section with rising pitch and accelerating snares, massive distorted drop, eerie ending with only geiger clicks. Industrial control-room atmosphere, relentless, cold, thrilling.
 ```
 
 **Exclude Styles**
@@ -47,8 +47,11 @@ AI has all four.
 [pause]
 Worse.
 
-[Verse 1: Male Vocal, THE ENGINEER, spoken-rap, cold and rhythmic]
-Curse one: speed. Atoms split in microseconds
+[Verse 1: Male Vocal, THE ENGINEER, spoken-rap, cold and rhythmic, each curse name slow and stressed, then a pause]
+Curse one.
+Speed.
+[pause]
+Atoms split in microseconds
 Every split throws neutrons out that split the next ones, relentless
 One neutron makes one more: a hundred percent, it's holding steady
 A hair above, it climbs. A hair more, it runs away already
@@ -67,10 +70,19 @@ One hundred point six five (gone)
 Prompt critical
 And nobody knows the number for an A.I. mind
 
-[Verse 2: Male Vocal, THE ENGINEER, spoken-rap]
-Curse two: narrow margins, harmless to explosion in a hair
-Curse three: it feeds itself: the water was the brake, and heat boils it to air
-Curse four: complications: the brake rods had gas-pedal tips, you see
+[Verse 2: Male Vocal, THE ENGINEER, spoken-rap, each curse name slow and stressed, then a pause]
+Curse two.
+Narrow margins.
+[pause]
+Harmless to explosion in a hair
+Curse three.
+It feeds itself.
+[pause]
+The water was the brake, and heat boils it to air
+Curse four.
+Complications.
+[pause]
+The brake rods had gas-pedal tips, you see
 Push them in to stop it, and the first thing in brings more heat
 
 [Build: Male Vocal, THE ENGINEER, spoken, faster, tension rising, snares accelerating]
@@ -85,14 +97,22 @@ And the gas-pedal tips go in first.
 [Drop]
 [Massive distorted drop, alarms]
 
-[Verse 3: Male Vocal, THE ENGINEER, spoken-rap]
+[Verse 3: Male Vocal, THE ENGINEER, spoken-rap, each curse name slow and stressed, then a pause]
 A reactor never redesigned itself to burn
 Never fooled its operators, waiting for its turn
 An A.I. could do both. Now count the curses on A.I.
-Speed? Its chips switch faster than the neutrons multiply
-Margins? Office helper to explosive: one hair. Nobody knows the size
-Feeds itself? A smart enough A.I. could build a smarter A.I.
-Complications? Nobody wrote it. It was grown. Billions of numbers. What's inside?
+Speed?
+[pause]
+Its chips switch faster than the neutrons multiply
+Margins?
+[pause]
+Office helper to explosive, one hair. Nobody knows the size
+Feeds itself?
+[pause]
+A smart enough A.I. could build a smarter A.I.
+Complications?
+[pause]
+Nobody wrote it. It was grown. Billions of numbers. What's inside?
 So when A.I. acts strange, don't pull the rods. Shut it down.
 
 [Hook: Female Vocal, THE GAUGE, hypnotic chant]
@@ -178,3 +198,17 @@ Takes paused in the wrong places in the spoken intro and outro, the same problem
 | Style: no note on the spoken parts | adds "The spoken intro and outro are read one sentence at a time, with a clear pause after every sentence" | names the delivery, as in No. 10 and No. 11 |
 
 No words changed apart from the dots. Commas inside a sentence ("April twenty-sixth, nineteen eighty-six.") stay: a comma is a breath, not a stop. The fast spoken **Build** keeps its run-on lines on purpose (the countdown should tumble); if its pauses also land wrong, give it the same one-sentence-per-line treatment.
+
+## Revision notes (curse names, 2026-10-01)
+In the verses, takes rushed the curse names: no pause after "speed", and the word came out too fast. The cause is the same as the announcer problem: the name and its explanation shared a line, joined by a colon. The fixes:
+
+| was | now | why |
+|---|---|---|
+| *Curse one: speed. Atoms split in microseconds* (and curses two to four the same way) | *Curse one.* / *Speed.* / `[pause]` / *Atoms split in microseconds*: the number and the name each get their own line, then a pause | the name stands alone, so it's said fully and the pause lands after it |
+| *it feeds itself: the water was the brake* · *complications: the brake rods…* | the second colon is gone too; the name ends its own line | the colon made Suno stop in the wrong place |
+| verse 3's *Speed? Its chips…* (and *Margins?*, *Feeds itself?*, *Complications?*) | each question on its own line, then a `[pause]` | the same callback beat as verses 1 and 2 |
+| *Office helper to explosive: one hair.* | *Office helper to explosive, one hair.* | no mid-phrase colon |
+| verse tags | add "each curse name slow and stressed, then a pause" | names the delivery on every verse |
+| Style | adds "In the verses he names each curse slowly and stresses it, then pauses before explaining it." | the same instruction in the style field |
+
+No words changed.
