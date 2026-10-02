@@ -232,12 +232,14 @@ export const BONUS = {
   /** "tons": the big scale's dial (marks round the face) and its readout tag */
   dial: { marks: ['GRAMS', 'KILOS', 'TONS'], head: 'WEIGHT' },
   tons: { name: 'THE TREE', sub: 'many tons of wood' },
-  /** the skeptic's two wrong answers and the right one, on the tote board rows (src: book, "soil is mostly inorganic, and photons aren't even matter"; brief › Trees) */
+  /** the skeptic's two wrong answers and the right one, on the tote board's split-flap rows (18 cells: A–Z 0–9 . , : - · ? ! / ' & + % ( ) #). Each wrong row lands on his word, its ✕ lamp bangs on with the buzzer, then it riffles to its reason (src: book, "soil is mostly inorganic, and photons aren't even matter"; brief › Trees) */
   answers: [
-    { text: 'SOIL', sub: 'soil is mostly rock and minerals' },
-    { text: 'SUNLIGHT', sub: 'light isn’t made of stuff' },
-    { text: 'AIR', sub: 'carbon, from the air' },
+    { row: 'SOIL', reason: 'SOIL: MOSTLY ROCK' },
+    { row: 'SUNLIGHT', reason: "LIGHT ISN'T STUFF" },
+    { row: 'THE AIR!', reason: 'THE AIR!' },
   ],
+  /** "Bonus round!": the card in the hostess's glove */
+  card: 'BONUS',
   /** "It spins the air to wood": the molecule tags (src: book, "strip carbon atoms from CO2 molecules and arrange those atoms into bark and branch") */
   co2: 'CO₂ FROM THE AIR',
   co2Sub: 'one carbon, two oxygens',
