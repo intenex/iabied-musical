@@ -151,6 +151,11 @@ const CAM = {
 const GRADE = { exposure: 1.05, vignette: 0.5 };
 /** the backing answers' size (as ch1 and ch2) */
 const BACKING_SCALE = 1.8;
+/** the camera's near plane (the Cinema's default) and the far one used over the cards in D (m) */
+const NEAR = 0.05;
+const D_NEAR = 3;
+/** the overhead tags' size (16:9, 9:16; builder hud.ts callout scale) */
+const TAG_K: [number, number] = [2.0, 2.5];
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'X';
@@ -371,6 +376,9 @@ const section: CinemaSection = {
     const s = shotAt(sub.frameT);
     const cam = camFor(ctx, s, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
+    // D: everything is far away, so a farther near plane keeps the huge cards' paper and backing from z-fighting
+    // (restored in hud(), so no other section ever sees it)
+    cin.camera.near = s === 'D' ? D_NEAR : NEAR;
     // ---- the mind where the ship was (builder B's ship at toMind = 1)
     // (the mind is big in frame over the cards: it dims there so its lines read, never a glow-ball)
     const mg = lerp(MIND_GLOW[0], MIND_GLOW[1], smooth(seg(t, T.you1, T.how2))) * (s === 'D' ? MIND_D : 1);
@@ -423,11 +431,13 @@ const section: CinemaSection = {
 
   hud(ctx, t) {
     const cin = ctx.cin;
+    cin.camera.near = NEAR;
     const c = cin.hud;
     const P = cin.portrait;
     const s = shotAt(t);
     if (s === 'X') return;
-    const k = P ? 1.6 : 1.35;
+    // tags big enough to read on a phone
+    const k = P ? TAG_K[1] : TAG_K[0];
     // the lattice halos (builder B's heroes)
     W.mind.drawGlow(cin, s === 'D' ? 0.1 : 0.2);
     if (s === 'A' || s === 'B') W.sticks.drawGlow(cin, t, abSpecs());
@@ -439,15 +449,15 @@ const section: CinemaSection = {
       if (a > 0.01) {
         const p = cin.project(SHORE.fire);
         const ring = Math.max(20, Math.abs(cin.project(V(SQUARE / 2, 0, 0)).x - p.x) * 0.92);
-        callout(c, p.x, p.y, ring, p.x + (P ? 120 : 330), p.y + (P ? -260 : -190), FINAL.circle.label, FINAL.circle.sub, a, PS.fire, k);
+        callout(c, p.x, p.y, ring, p.x + (P ? 60 : 300), p.y + (P ? -300 : -200), FINAL.circle.label, FINAL.circle.sub, a, PS.fire, k);
         const q = cin.project(W.sea.squareAt(P ? -1 : -3, -2));
-        if (q.visible) callout(c, q.x, q.y, 12, q.x - (P ? 20 : 100), q.y - (P ? 140 : 90), FINAL.board.label, FINAL.board.sub, a, PS.lattice, k);
+        if (q.visible) callout(c, q.x, q.y, 12, Math.max(q.x - (P ? 20 : 100), (P ? 380 : 420)), q.y - (P ? 140 : 90), FINAL.board.label, FINAL.board.sub, a, PS.lattice, k);
       }
     }
     if (s === 'D') {
       const a = smooth(seg(t, T.how2 + 0.2, T.was2)) * (1 - smooth(seg(t, T.you3 - 0.6, T.you3 - 0.25)));
       const m = cin.project(MIND.centre);
-      if (a > 0.01 && m.visible) callout(c, m.x, m.y, 50, m.x + (P ? 60 : 240), m.y - (P ? 120 : 70), FINAL.mind.label, FINAL.mind.sub, a, PS.lattice, k);
+      if (a > 0.01 && m.visible) callout(c, m.x, m.y, 50, m.x + (P ? 40 : 200), m.y - (P ? 150 : 90), FINAL.mind.label, FINAL.mind.sub, a, PS.lattice, k);
     }
   },
 

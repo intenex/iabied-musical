@@ -59,6 +59,8 @@ const CARD_FADE = 1.2;
 /** the end card in 16:9: its right margin and its title's centre line (design px, from the top) */
 const CARD_RIGHT = 130;
 const CARD_Y = 200;
+/** …and in 9:16, high in the sky above the mind */
+const CARD_Y_P = 190;
 /** the cast: the skeptic on his stone left of the fire (facing it, his back to the sea), the lookout at the
  *  waterline looking out to the mind */
 const SKEPTIC_AT = new THREE.Vector3(-1.6, 0, 0.6);
@@ -75,7 +77,9 @@ const CAM = {
   /** B: up and back to his left: the mind far out over the sea, upper left; the lookout at the waterline looking
    *  out at it; him by the fire facing it (his back to the mind); the fire at the right */
   b: { pos: new THREE.Vector3(-3.5, 1.3, 4.8), tgt: new THREE.Vector3(11.0, -0.8, -53.4), fov: 40 },
-  bP: { pos: new THREE.Vector3(-3.0, 1.4, 5.6), tgt: new THREE.Vector3(-0.9, -2.8, -54.4), fov: 60 },
+  /** 9:16: a longer lens stacks them up the tall frame: the skeptic large at the bottom left, the lookout at the
+   *  waterline in the middle, the mind over the sea at the upper right (she turns to face it here) */
+  bP: { pos: new THREE.Vector3(-0.2, 2.75, 4.4), tgt: new THREE.Vector3(-10.6, -6.75, -54.7), fov: 50 },
 };
 /** the moon's and the mind's glade on the wave crests (builder A's glade, 1 = default) */
 const GLADE = 0.55;
@@ -160,7 +164,7 @@ const section: CinemaSection = {
     const glint = Math.pow(Math.sin(Math.PI * stroke), 6) * (0.6 + 0.6 * fireAt(t));
     W.skeptic.pose({ t, pos: SKEPTIC_AT, face: 1, seat: 1, sharpen: stroke, glint, glintAt: stroke, head: 0.12, lift2: 0.04, shieldPlant: 1, shieldAt: SHIELD_AT });
     // she looks out to the mind (to her left, -x), still
-    W.lookout.pose({ t, pos: LOOKOUT_AT, face: -1, head: -0.04, lift2: LOOKOUT_LIFT * (0.6 + 0.4 * fireOutK(t)) });
+    W.lookout.pose({ t, pos: LOOKOUT_AT, face: cin.portrait ? 1 : -1, head: -0.04, lift2: LOOKOUT_LIFT * (0.6 + 0.4 * fireOutK(t)) });
     const cam = camFor(ctx, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     W.shore.update(cin, { t, fire: fireAt(t), gutter: GUTTER, ship: W.mind.lightInfo(), sparks: 0.5 * (1 - fireOutK(t)), smoke: 0.6 + fireOutK(t), glade: GLADE });
@@ -187,7 +191,7 @@ const section: CinemaSection = {
     c.textAlign = P ? 'center' : 'right';
     c.textBaseline = 'middle';
     const ts = P ? 84 : 80;
-    const cy = P ? cin.cy + 560 : CARD_Y;
+    const cy = P ? CARD_Y_P : CARD_Y;
     const cx = P ? cin.cx : cin.W - CARD_RIGHT;
     const title = SHARED.endCard.title;
     c.font = `900 ${ts}px "Big Shoulders Display"`;
@@ -218,7 +222,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // A: his calm line, low, by the fire; B: her whisper, low under the horizon (the mind stays clear above)
     if (t < T.this - 0.5) return { ...VOICES, place: P ? 0.84 : 0.86 };
-    return { ...VOICES, place: P ? 0.82 : 0.86 };
+    // 9:16: her line high in the night sky (the skeptic fills the bottom of the tall frame)
+    return { ...VOICES, place: P ? 0.1 : 0.86 };
   },
 };
 export default section;
