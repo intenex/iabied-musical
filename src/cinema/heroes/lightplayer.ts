@@ -42,9 +42,11 @@ import { polygonize, sdEllipsoid, sdRoundCone, smin } from './ay-bridge-mc.ts';
  *   Arm targets are WORLD points for the grip point; the arm solves two-bone
  *   IK with the elbow out and down. `amt` blends from the rest grip point to
  *   the target along a straight line (animate the target for arcs/lifts).
- *   A target beyond reach STRETCHES the arm of light (both segments evenly, the
- *   skin rings spread apart) up to `maxStretch` (default 4): it can set a piece
- *   on NOW from its seat at the rim. lp.stretchOf.R reports the stretch.
+ *   The arm NEVER stretches by default (`maxStretch` 1): a target beyond reach
+ *   leaves the arm short. The AI doesn't reach with hands at all; it acts
+ *   through ruled light (heroes/ay-aimove.ts, docs/progress/02-and-yet-r2.md
+ *   item 10). A caller can still pass `maxStretch` > 1 explicitly.
+ *   lp.stretchOf.R reports the stretch.
  *   `wrist` flexes the hand (+ = fingers toward the palm side, ~0.8 to point
  *   down at the board), `roll` turns the forearm, `grip` 0 open .. 1 fist.
  *
@@ -83,7 +85,7 @@ export interface ArmPose {
   roll?: number;
   /** 0 open .. 1 fist (default 0.15, relaxed) */
   grip?: number;
-  /** a target beyond reach stretches the arm up to this many times its length (default 4) */
+  /** a target beyond reach stretches the arm up to this many times its length (default 1: never) */
   maxStretch?: number;
 }
 export interface LightPose {
@@ -910,7 +912,7 @@ export class LightPlayer {
     let Ru = new THREE.Matrix4();
     let Rf = new THREE.Matrix4();
     const Mh = new THREE.Matrix4();
-    const maxStretch = a.maxStretch ?? 4;
+    const maxStretch = a.maxStretch ?? 1;
     let stretch = 1;
     for (let it = 0; it < 3; it++) {
       // place the wrist so the grip lands on the goal (using last iteration's hand rotation)

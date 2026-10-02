@@ -12,6 +12,7 @@ import { HUD, callout } from '../../../hud.ts';
 import { CHORUS } from '../copy.ts';
 import { ChorusRig, SCALE, type CardKey } from './ch-rig.ts';
 import { times3, type T3 } from './ch-times.ts';
+import { RuledLight, tethers } from '../../../heroes/ay-aimove.ts';
 
 /**
  * CHORUS 3 · 154.04–173.85 · "The seat swap" (builder C). Cold, not a victory lap.
@@ -135,6 +136,8 @@ export interface Ch3 {
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** the AI's ruled light: in 'last' the great stamp hangs from four tethers from the player's brain (no arm; docs/progress/02-and-yet-r2.md item 10) */
+let ruled: RuledLight | null = null;
 
 export function setup3(ctx: SectionCtx, rig: ChorusRig): Ch3 {
   const T = times3(ctx);
@@ -413,11 +416,23 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     t,
     reveal: 1,
     glow: 1 + 0.4 * blue,
-    lean: 0.12 + (lpArm ? 0.12 * lpArm.amt : 0),
+    lean: 0.12 + (lpArm ? 0.05 * lpArm.amt : 0),
     headPitch: lerp(0.25, 0.42, lean) - 0.3 * smooth(seg(t, T.machine - 0.2, T.machine + 0.3)) * (1 - smooth(seg(t, T.chatbot - 0.3, T.chatbot))),
     pulse: 0.6 * Math.exp(-Math.max(0, t - T.machine) / 0.4) * (t > T.machine ? 1 : 0),
-    armR: lpArm ? { target: lpArm.target, amt: lpArm.amt, wrist: 0.5, grip: lpArm.grip } : { amt: 0 },
+    armR: { amt: 0 },
   });
+  // the great stamp hangs from four ruled tethers from the player's brain (it has no hands; heroes/ay-aimove.ts)
+  if (!ruled) {
+    ruled = new RuledLight(ctx.cin.lensUniforms);
+    (lp.group.parent ?? ctx.group).add(ruled.group);
+  }
+  ruled.begin();
+  if (lpArm) {
+    const hs = 0.07 * GREAT.scale; // the four tether points round the stamp's handle
+    const pts = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => lpArm!.target.clone().add(V(x * hs, 0, z * hs)));
+    tethers(ruled, lp.head(), pts, { t, t0: sp.t0, dur: 0.35, release: landT + GREAT.liftAfter, back: 0.5, width: 2.0, alpha: 1 - fade });
+  }
+  ruled.end();
   rig.finish(ctx);
   ctx.cin.scene.background = new THREE.Color(0x020306);
   const G = ctx.cin.grade;
