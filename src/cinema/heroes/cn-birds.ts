@@ -64,6 +64,12 @@ export const BIRD = {
   models: ['bird', 'dove'] as const,
 };
 
+/** a grounded bird's tail scale (the model's tail is fanned; a resting sparrow's is closed) */
+const TAIL_REST = 0.68;
+/** Loop subdivision levels for the sparrow's body (rounder silhouette in close-ups) */
+const SUBDIV = 1;
+/** the eye: its spot in the feather texture (uv), how far it sits out of the head and its radius (mesh units) */
+const EYE = { uv: [0.711, 0.318], out: -0.12, r: 0.36 };
 /** the 'lie' pose: chest raised (rad), sunk into the grass / shifted back (× length), legs folded, head tipped back */
 export const LIE = { recline: 0.38, lift: 0.13, back: 0.0, leg: 0.9, knee: 1.2, chin: 0.5 };
 /** how a wing folds against the body (tuned by eye against the sparrow) */
@@ -117,6 +123,7 @@ const RIG = {
     beak: 'beak_end_05',
     hips: 'hips_02',
     tail: 'tail2_end_end_035',
+    tailBase: 'tail1_014',
     wingL: ['l_shoulder_017', 'l_wing1_018', 'l_wing2_019'],
     wingR: ['r_shoulder_020', 'r_wing1_021', 'r_wing2_022'],
     tipL: 'l_wing2_end_00',
@@ -131,6 +138,7 @@ const RIG = {
     beak: 'JawEnd_M_045',
     hips: 'Root_M_02',
     tail: 'Tail5_M_030',
+    tailBase: 'Tail1_M_023',
     wingL: ['bd_Shoulder_L_048', 'Elbow_L_049', 'Wrist_L_050'],
     wingR: ['bd_Shoulder_R_037', 'Elbow_R_038', 'Wrist_R_039'],
     tipL: 'IndexFinger2_L_052',
@@ -171,11 +179,153 @@ function smoothSeams(geo: THREE.BufferGeometry) {
   n.needsUpdate = true;
 }
 
+
+/**
+ * One level of Loop subdivision for a SKINNED mesh (the sparrow is low-poly: this rounds its
+ * silhouette for close-ups). Topology is welded by position so UV seams don't crack; new vertices
+ * average their parents' uv and skin weights (top 4 joints kept).
+ */
+function subdivideSkinned(geo: THREE.BufferGeometry): THREE.BufferGeometry {
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+  const uv = geo.getAttribute('uv') as THREE.BufferAttribute | undefined;
+  const si = geo.getAttribute('skinIndex') as THREE.BufferAttribute;
+  const sw = geo.getAttribute('skinWeight') as THREE.BufferAttribute;
+  const index = geo.getIndex();
+  if (!index || !si || !sw) return geo;
+  const nV = pos.count;
+  const idx = Array.from(index.array as ArrayLike<number>);
+  // weld by position
+  const key = (i: number) => `${pos.getX(i).toFixed(4)},${pos.getY(i).toFixed(4)},${pos.getZ(i).toFixed(4)}`;
+  const wid = new Int32Array(nV);
+  const wpos: THREE.Vector3[] = [];
+  const kmap = new Map<string, number>();
+  for (let i = 0; i < nV; i++) {
+    const k = key(i);
+    let w = kmap.get(k);
+    if (w === undefined) {
+      w = wpos.length;
+      kmap.set(k, w);
+      wpos.push(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)));
+    }
+    wid[i] = w;
+  }
+  const nW = wpos.length;
+  // welded edges: count faces per edge, and the opposite vertices
+  const ek = (a: number, b: number) => (a < b ? a * nW + b : b * nW + a);
+  const edgeOpp = new Map<number, number[]>();
+  const nbr: Set<number>[] = Array.from({ length: nW }, () => new Set<number>());
+  for (let f = 0; f < idx.length; f += 3) {
+    const w = [wid[idx[f]], wid[idx[f + 1]], wid[idx[f + 2]]];
+    for (let e = 0; e < 3; e++) {
+      const a = w[e];
+      const b = w[(e + 1) % 3];
+      const c = w[(e + 2) % 3];
+      if (a === b) continue;
+      const k = ek(a, b);
+      const o = edgeOpp.get(k) ?? [];
+      o.push(c);
+      edgeOpp.set(k, o);
+      nbr[a].add(b);
+      nbr[b].add(a);
+    }
+  }
+  const isBoundaryEdge = (a: number, b: number) => (edgeOpp.get(ek(a, b))?.length ?? 0) !== 2;
+  // new positions for the original (welded) vertices
+  const newW: THREE.Vector3[] = wpos.map((p, v) => {
+    const ns = [...nbr[v]];
+    const bn = ns.filter((n) => isBoundaryEdge(v, n));
+    if (bn.length >= 2) {
+      // boundary rule
+      return p.clone().multiplyScalar(0.75).addScaledVector(wpos[bn[0]], 0.125).addScaledVector(wpos[bn[1]], 0.125);
+    }
+    const n = ns.length;
+    if (n < 3) return p.clone();
+    const beta = n === 3 ? 3 / 16 : 3 / (8 * n);
+    const out = p.clone().multiplyScalar(1 - n * beta);
+    for (const q of ns) out.addScaledVector(wpos[q], beta);
+    return out;
+  });
+  // edge points (welded)
+  const edgePos = new Map<number, THREE.Vector3>();
+  const edgePoint = (a: number, b: number) => {
+    const k = ek(a, b);
+    let e = edgePos.get(k);
+    if (e) return e;
+    const opp = edgeOpp.get(k) ?? [];
+    if (opp.length === 2) e = wpos[a].clone().add(wpos[b]).multiplyScalar(0.375).addScaledVector(wpos[opp[0]], 0.125).addScaledVector(wpos[opp[1]], 0.125);
+    else e = wpos[a].clone().add(wpos[b]).multiplyScalar(0.5);
+    edgePos.set(k, e);
+    return e;
+  };
+  // build the new unwelded vertex arrays
+  const P: number[] = [];
+  const UV: number[] = [];
+  const SI: number[] = [];
+  const SW: number[] = [];
+  const skinOf = (i: number) => {
+    const m = new Map<number, number>();
+    for (let c = 0; c < 4; c++) {
+      const w = sw.getComponent(i, c);
+      if (w > 0) m.set(si.getComponent(i, c), w);
+    }
+    return m;
+  };
+  const pushSkin = (m: Map<number, number>) => {
+    const top = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const tot = top.reduce((s, [, w]) => s + w, 0) || 1;
+    for (let c = 0; c < 4; c++) {
+      SI.push(top[c]?.[0] ?? 0);
+      SW.push((top[c]?.[1] ?? 0) / tot);
+    }
+  };
+  for (let i = 0; i < nV; i++) {
+    const p = newW[wid[i]];
+    P.push(p.x, p.y, p.z);
+    if (uv) UV.push(uv.getX(i), uv.getY(i));
+    pushSkin(skinOf(i));
+  }
+  const mid = new Map<string, number>();
+  const midOf = (i: number, j: number) => {
+    const k = i < j ? `${i}_${j}` : `${j}_${i}`;
+    let m = mid.get(k);
+    if (m !== undefined) return m;
+    const e = edgePoint(wid[i], wid[j]);
+    m = P.length / 3;
+    P.push(e.x, e.y, e.z);
+    if (uv) UV.push((uv.getX(i) + uv.getX(j)) / 2, (uv.getY(i) + uv.getY(j)) / 2);
+    const a = skinOf(i);
+    for (const [jn, w] of skinOf(j)) a.set(jn, (a.get(jn) ?? 0) + w);
+    pushSkin(a);
+    mid.set(k, m);
+    return m;
+  };
+  const I: number[] = [];
+  for (let f = 0; f < idx.length; f += 3) {
+    const a = idx[f];
+    const b = idx[f + 1];
+    const c = idx[f + 2];
+    const ab = midOf(a, b);
+    const bc = midOf(b, c);
+    const ca = midOf(c, a);
+    I.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  if (uv) out.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2));
+  out.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4));
+  out.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+  out.setIndex(I);
+  out.computeVertexNormals();
+  smoothSeams(out);
+  return out;
+}
+
 interface Rig {
   head?: THREE.Bone;
   beak?: THREE.Bone;
   hips?: THREE.Bone;
   tail?: THREE.Bone;
+  tailBase?: THREE.Bone;
   wingL: THREE.Bone[];
   wingR: THREE.Bone[];
   tipL?: THREE.Bone;
@@ -242,6 +392,7 @@ export class Bird {
         beak: B(R.beak),
         hips: B(R.hips),
         tail: B(R.tail),
+        tailBase: B(R.tailBase),
         wingL: R.wingL.map(B).filter(Boolean) as THREE.Bone[],
         wingR: R.wingR.map(B).filter(Boolean) as THREE.Bone[],
         tipL: B(R.tipL),
@@ -278,7 +429,12 @@ export class Bird {
         const src = mat as THREE.MeshStandardMaterial;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        smoothSeams(mesh.geometry as THREE.BufferGeometry);
+        if ((mesh as THREE.SkinnedMesh).isSkinnedMesh && this.rigId === 'bird') {
+          let g = mesh.geometry as THREE.BufferGeometry;
+          for (let k = 0; k < SUBDIV; k++) g = subdivideSkinned(g);
+          mesh.geometry = g;
+          this.addEyes(mesh as THREE.SkinnedMesh, o.env);
+        } else smoothSeams(mesh.geometry as THREE.BufferGeometry);
         const pm = new THREE.MeshPhysicalMaterial({
           map: src.map ?? null,
           color: tint,
@@ -310,6 +466,40 @@ export class Bird {
         return pm;
       });
     })();
+  }
+
+  /** wet eyes: glossy dark spheres set into the sockets (found by the eye's spot in the feather texture) */
+  private addEyes(mesh: THREE.SkinnedMesh, env: THREE.Texture) {
+    const g = mesh.geometry as THREE.BufferGeometry;
+    const pos = g.getAttribute('position') as THREE.BufferAttribute;
+    const uv = g.getAttribute('uv') as THREE.BufferAttribute;
+    const head = this.rig.head;
+    if (!uv || !head) return;
+    const bi = mesh.skeleton.bones.indexOf(head);
+    if (bi < 0) return;
+    const toBone = new THREE.Matrix4().multiplyMatrices(mesh.skeleton.boneInverses[bi], mesh.bindMatrix);
+    const mat = new THREE.MeshPhysicalMaterial({ color: '#050302', roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMap: env, envMapIntensity: 0.12 });
+    for (const sgn of [1, -1]) {
+      const acc = new THREE.Vector3();
+      let wsum = 0;
+      for (let i = 0; i < pos.count; i++) {
+        if (Math.sign(pos.getX(i)) !== sgn) continue;
+        const d = Math.hypot(uv.getX(i) - EYE.uv[0], uv.getY(i) - EYE.uv[1]);
+        if (d > 0.025) continue;
+        const w = 1 / (d + 0.003);
+        acc.add(new THREE.Vector3(pos.getX(i), pos.getY(i), pos.getZ(i)).multiplyScalar(w));
+        wsum += w;
+      }
+      if (!wsum) continue;
+      acc.multiplyScalar(1 / wsum);
+      acc.x += sgn * EYE.out;
+      const local = acc.clone().applyMatrix4(toBone);
+      const unit = new THREE.Vector3(1, 0, 0).applyMatrix4(toBone).sub(new THREE.Vector3(0, 0, 0).applyMatrix4(toBone)).length();
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(EYE.r * unit, 24, 16), mat);
+      eye.position.copy(local);
+      eye.castShadow = false;
+      head.add(eye);
+    }
   }
 
   // ---------------------------------------------------------------- bone helpers (axis-agnostic)
@@ -435,6 +625,11 @@ export class Bird {
     const breathe = (p.breathe ?? 1) * Math.sin(t * 2.6 + sd);
     // grounded birds keep their wings folded (the clips hold them half open)
     const grounded = act === 'idle' || act === 'peck' || act === 'carry' || act === 'sit' || act === 'nuzzle' || act === 'point' || act === 'lie';
+    if (grounded && this.rig.tailBase) {
+      // a resting songbird closes its tail (the model holds it fanned)
+      const base = this.restS.get(this.rig.tailBase);
+      if (base) this.rig.tailBase.scale.copy(base).multiplyScalar(TAIL_REST);
+    }
     if (grounded) {
       const wingK = act === 'lie' ? 0.75 : 1;
       if (!(act === 'point' && (p.side ?? 'R') === 'L')) this.foldWing('L', wingK);

@@ -218,7 +218,7 @@ const SKY_FS = /* glsl */ `
     float inside = 1.0 - smoothstep(R - aa*0.5, R + aa*0.5, ang);
     vec3 col = vec3(0.0);
     // a soft halo (moonlight scattered in the air) whether or not we're on the disc
-    float halo = exp(-ang/(R*3.5)) * 0.05 + exp(-ang/(R*14.0)) * 0.012;
+    float halo = exp(-ang/(R*2.5)) * 0.035 + exp(-ang/(R*12.0)) * 0.008;
     col += alb * halo;
     if(inside <= 0.0) return col;
     vec3 u = normalize(cross(m, vec3(0.0, 1.0, 0.0)));
@@ -241,7 +241,7 @@ const SKY_FS = /* glsl */ `
     float detail = 0.86 + 0.28*fbmS(n*24.0 + seed);
     vec3 surf = alb * (1.0 - 0.38*maria) * detail * (1.0 - crater);
     // planetshine: the night side is not quite black
-    vec3 lit = surf * (lam * 1.9 + 0.025);
+    vec3 lit = surf * (lam * 1.15 + 0.02);
     col = mix(col, lit, inside);
     occl = max(occl, inside);
     return col;
@@ -292,7 +292,8 @@ const SKY_FS = /* glsl */ `
     // the intro's one faraway star fades in first; everything else waits on uOne
     float oneA = acos(clamp(dot(d, uOneDir), -1.0, 1.0));
     float oneSig = max(uPix*0.7, uBlur);
-    vec3 oneStar = vec3(1.0, 0.94, 0.86) * 3.2 * exp(-0.5*oneA*oneA/(oneSig*oneSig)) * (uPix*uPix*0.49)/(oneSig*oneSig);
+    vec3 oneStar = vec3(1.0, 0.94, 0.86) * 9.0 * exp(-0.5*oneA*oneA/(oneSig*oneSig)) * (uPix*uPix*0.49)/(oneSig*oneSig);
+    oneStar += vec3(1.0, 0.9, 0.78) * (0.05 * exp(-oneA/(uPix*6.0)) + 0.012 * exp(-oneA/(uPix*30.0))) * uOne;
     oneStar *= 1.0 + 0.25*sin(uT*2.3) * sin(uT*3.7 + 1.0);
     // the little yellow star (our Sun): a steady warm point, a soft glow when emphasised
     float solA = acos(clamp(dot(d, uSolDir), -1.0, 1.0));
@@ -736,7 +737,7 @@ function hashJ(n: number) {
 
 // ---------------------------------------------------------------- ground + far ridges
 function groundMaterial(env: THREE.Texture) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, envMap: env, envMapIntensity: 0.04 });
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1.0, metalness: 0, envMap: env, envMapIntensity: 0.02 });
   const u = { uHaze: { value: 1 }, uCam: { value: new THREE.Vector3() }, uHazeCol: { value: new THREE.Color(0.010, 0.016, 0.03) } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -749,8 +750,9 @@ function groundMaterial(env: THREE.Texture) {
         '#include <color_fragment>',
         `#include <color_fragment>
          float n1 = fbm3(vec3(vGW.xz*0.35, 1.0)); float n2 = vnoise(vec3(vGW.xz*3.1, 2.0)); float n3 = vnoise(vec3(vGW.xz*0.06, 4.0));
-         vec3 gA = vec3(0.030, 0.055, 0.022); vec3 gB = vec3(0.055, 0.070, 0.030); vec3 soil = vec3(0.020, 0.018, 0.014);
-         diffuseColor.rgb = mix(mix(gA, gB, n1), soil, smoothstep(0.62, 0.8, n2)*0.4) * (0.8 + 0.4*n3);`,
+         float n4 = vnoise(vec3(vGW.xz*vec2(9.0, 23.0), 6.0)); // a fine grassy grain, so the far meadow isn't a smooth plain
+         vec3 gA = vec3(0.007, 0.013, 0.006); vec3 gB = vec3(0.015, 0.02, 0.009); vec3 soil = vec3(0.007, 0.0065, 0.005);
+         diffuseColor.rgb = mix(mix(gA, gB, n1), soil, smoothstep(0.62, 0.8, n2)*0.5) * (0.75 + 0.45*n3) * (0.7 + 0.5*n4);`,
       )
       .replace(
         '#include <fog_fragment>',
@@ -955,7 +957,7 @@ export class CnWorld {
           for (let i = 0; i < per; i++) {
             const k = gi * per + i;
             const a = hashJ(k * 4.7 + 1.1) * Math.PI * 2;
-            const r = 0.9 + Math.pow(hashJ(k * 2.3 + 3.3), 0.8) * 9;
+            const r = 2.4 + Math.pow(hashJ(k * 2.3 + 3.3), 0.8) * 10;
             const x = Math.cos(a) * r * 1.5;
             const z = Math.sin(a) * r;
             const s = 0.03 + 0.08 * Math.pow(hashJ(k * 6.1 + 2.2), 2.5);
