@@ -37,9 +37,9 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 - [x] Take saved, line stamps read (`songs/09-could-a-superintelligence-do-that/work/stamps.srt`, gitignored)
 - [x] Score matched to the take
 - [x] Aligned and QA passed: 417/418 words from audio, three manual anchors (`anchors.json`: the intro's "Please", chorus 2's second "Could a superintelligence", the final's slow "Don't ask why"); the sync sheet checked row by row (commit b6c2187)
-- [ ] Book brief and Ch. 6 (second half) read; `docs/storyboard-09.md` written and committed
-- [ ] Film folder scaffolded (video.ts, palette.ts, look.ts, copy.ts, EDIT.md, placeholder sections), registered in `src/videos/index.ts`
-- [ ] Builders A–E launched (status per builder below)
+- [x] Book brief and Ch. 6 (second half) read; `docs/storyboard-09.md` written and committed (4b40b82)
+- [x] Film folder scaffolded (video.ts, palette.ts, look.ts, copy.ts, EDIT.md, placeholder sections), registered in `src/videos/index.ts`, plus a 'gold' lyric theme in the kit (d1c0f82)
+- [x] Builders A–E launched on 2026-10-02; exact briefs in [09-could-a-superintelligence-do-that-briefs.md](09-could-a-superintelligence-do-that-briefs.md) (68c1af4)
 - [ ] Director reviews done; all five builders signed off
 - [ ] Director seams pass; whole-film contact sheets in both aspects; EDIT.md Release section
 - [ ] Final render from a worktree (both aspects); phone cuts
@@ -50,11 +50,11 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 
 | builder | owns | status |
 |---|---|---|
-| qz-a | intro, ch1; heroes `qz-studio.ts`, `qz-chorus.ts` | not launched |
-| qz-b | v1; heroes `qz-puppets.ts`, `qz-podium.ts` | not launched |
-| qz-c | v2, v3 | not launched |
-| qz-d | bonus, br1, br2 | not launched |
-| qz-e | ch2, final, outro; hero `qz-plaques.ts` | not launched |
+| qz-a | intro, ch1; heroes `qz-studio.ts`, `qz-chorus.ts` | launched, building |
+| qz-b | v1; heroes `qz-puppets.ts`, `qz-podium.ts` | launched, building |
+| qz-c | v2, v3 | launched, building |
+| qz-d | bonus, br1, br2 | launched, building |
+| qz-e | ch2, final, outro; hero `qz-plaques.ts` | launched, building |
 
 ## Decisions and notes
 
@@ -64,4 +64,6 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 
 ## Next step
 
-Write `docs/storyboard-09.md`, then scaffold the film folder.
+The five builders are building (launched 2026-10-02). The director relays each shared hero's API when it lands (A's studio and chorus kit, B's puppets and podium, E's plaques), checks first frames early, then reviews each builder at full size in both aspects with numbered round-2 notes (format in docs/14-builder-brief.md).
+
+If this session ended: builders don't carry over. Relaunch each unfinished builder with its brief from the briefs file plus "You are resuming builder X; read your EDIT.md block and `git log -- <your files>`".
