@@ -89,7 +89,13 @@ The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md)
 
 ## Next step
 
-The director's final pass:
-1. A whole-film pass 2 in both aspects (one frame per sung line) to check the seams.
-2. Check that copy.ts holds every on-screen word, that `tsc` is clean, and that the tree is committed.
-3. Release r1 per `src/cinema/songs/stick/EDIT.md` › Release (id `stick-3d`, slug `point-a-stick`, phone highlight 59.5, minutes 4.0).
+The director's pass is done. Whole-film pass 2 checked both aspects, the ten seams hold, every on-screen word is in copy.ts, and tsc is clean.
+
+**Releasing r1 now:**
+1. Build the worktree `out/wt-ps` at the release commit, then `out/dist-ps` and preview on :5180.
+2. Render to `out/stick-3d_final_{1920x1080,1080x1920}.mp4`.
+3. Make the phone cuts (highlight 59.5) and HLS to `out/films-site/point-a-stick/r1`.
+4. Encode the fallbacks `public/films/point-a-stick-720p.mp4` and `-720x1280.mp4`.
+5. Run wrangler, update the catalog, deploy to vercel, then verify.
+
+If this session ends mid-release, check which of those outputs exist and continue from the first missing one. The commands are in EDIT.md › Release and docs/11-editing.md.
