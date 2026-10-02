@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { meshSDF, smin, cone, roundBox, ellipsoid, clamp } from './v2-sdf.ts';
-import { brassMat, KEY_DIR } from './v2-world.ts';
+import { KEY_DIR } from './v2-world.ts';
+import { buildWheel, WHEEL } from '../../../heroes/ay-wheel.ts';
 
 /**
  * Shot 8 of verse 2: THE NERVE FAN ("find the nerve for your hand / Zillion
@@ -196,7 +197,7 @@ export interface HandSetPose {
 
 const HS = 0.34; // hand units → world
 const WHEEL_R = 0.56; // in hand units
-const TUBE = 0.068; // rim tube radius, hand units
+const TUBE = 0.047; // rim section radius in hand units (the new ay-wheel rim: A 0.0152 / B 0.0172 m ÷ HS)
 const NG = 16;
 
 export function buildHand(): HandSet {
@@ -288,35 +289,11 @@ export function buildHand(): HandSet {
   ghosts.renderOrder = 4;
   root.add(ghosts);
 
-  // the steering wheel on a brass stand, tilted back toward the camera side (+z)
-  const wheelG = new THREE.Group();
-  const WHEEL_AT = new THREE.Vector3(0, 0.36, 0);
-  wheelG.position.copy(WHEEL_AT);
-  wheelG.rotation.x = -0.42;
-  root.add(wheelG);
-  const spin = new THREE.Group();
-  wheelG.add(spin);
-  const leather = new THREE.MeshStandardMaterial({ color: 0x1d1612, roughness: 0.55 });
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL_R * HS, TUBE * HS, 24, 160), leather);
-  rim.castShadow = true;
-  spin.add(rim);
-  const brass = brassMat(0.28);
-  for (let i = 0; i < 3; i++) {
-    const a = -Math.PI / 2 + (i - 1) * (Math.PI * 0.62);
-    const sp = new THREE.Mesh(new THREE.BoxGeometry(WHEEL_R * HS * 0.95, 0.028 * HS, 0.06 * HS).translate((WHEEL_R * HS * 0.95) / 2, 0, 0), brass);
-    sp.rotation.z = a + (i === 1 ? 0 : 0);
-    sp.castShadow = true;
-    spin.add(sp);
-  }
-  const hubM = new THREE.Mesh(new THREE.CylinderGeometry(0.13 * HS, 0.15 * HS, 0.08 * HS, 40).rotateX(Math.PI / 2), brass);
-  spin.add(hubM);
-  const column = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.42, 16).translate(0, -0.21, 0), brassMat(0.35));
-  column.position.set(0, 0, -0.03);
-  column.rotation.x = 0.42;
-  wheelG.add(column);
-  const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.025, 40), brassMat(0.35));
-  foot.position.set(0, 0.012, -0.18);
-  root.add(foot);
+  // the steering wheel (heroes/ay-wheel.ts): leather rim, brass spokes and hub, a real column on a brass post
+  const wheel = buildWheel();
+  root.add(wheel.root);
+  const spin = wheel.spin;
+  const WHEEL_AT = new THREE.Vector3(0, WHEEL.HEIGHT, 0);
 
   // where the hand grips: on the rim at "two o'clock", wrapping it
   const GRIP_ANGLE = 0.42;
