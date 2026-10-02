@@ -31,8 +31,8 @@ import { finalTimes, type FinalTimes } from './final-time.ts';
  *   C  → "(Ding"          THE ELEVATOR: wide from the house, the whole set climbing into the tower on its rams
  *                                                    "Could a superintelligence do that?"
  *   D  → "If"             THE DING (riding with the set)                          "(Ding ding!)"
- *   E  → "Could it?"      THE CONDITIONS, then on the held "try" the camera cranes up away from the board and
- *                         tilts up the endless tower to the far sign THE CEILING: ONLY THE LAWS OF PHYSICS
+ *   E  → "Could it?"      THE CONDITIONS, then on the held "try" the camera drops back into the house and the
+ *                         whole lit set climbs the shaft past it, the far sign THE CEILING small above, never reached
  *                                                    "If the laws of physics let it, and it's smart enough to try"
  *   F1 → "Would"          THE YES SIGN white-hot                                  "Could it? (Yes!)"
  *   F2 → "(Don't"         THE PANEL flips: NOT TONIGHT'S QUESTION                 "Would it?"
@@ -53,12 +53,13 @@ const LEAD = { b: 0.06, c: 0.1, d: 0.08, e: 0.05, f1: 0.08, f2: 0.06, g: 0.1 };
 const RISE = { max: 44, start: -0.05, power: 1.5, jolt: 0.05 };
 /** E: the crane up on the held "try": metres above the riding camera at the top, and when it starts (s after "try") */
 /**
- * E: on the held "try" the camera rockets up the tower and arrives face to face with the far sign THE CEILING:
- * ONLY THE LAWS OF PHYSICS (A's, on the back wall at y ≈ 74). It leaves `lag` s after "try" and arrives `hold`
- * s before the note lets go, at `pos` (world: level with the sign, in front of the tower, between two batten levels
- * so the line of sight is clear), with this fov.
+ * E: on the held "try" the camera lets the set go: it drops back out of the tower into the house air and looks up
+ * (ending a little below the deck's height) as the whole lit set climbs the shaft above it on its plaque floor (the rams below, the bulb strings streaming
+ * down the walls), THE CEILING sign small and far above, never reached (builder D's br2 owns the shot that faces
+ * it). It leaves `lag` s after "try" and settles `hold` s before the note lets go, at `pos` (world, relative to
+ * nothing: the house), looking at the set's front lip (stage-local `look`), with this fov.
  */
-const E_ROCKET = { lag: 0.12, hold: 0.55, pos: new THREE.Vector3(0.0, 73.15, 6.4), posP: new THREE.Vector3(0.0, 73.15, 9.5), fov: 30, fovP: 40 };
+const E_CLIMB = { lag: 0.1, hold: 0.25, pos: new THREE.Vector3(3.4, 16.6, 15.5), posP: new THREE.Vector3(2.8, 16.2, 17.5), look: new THREE.Vector3(0, 3.0, 1.2), fov: 42, fovP: 62 };
 /** G: the crane back's end, far out in the house air (world): position, where it looks (the set and the far sign), fov */
 const G_END = { pos: new THREE.Vector3(0.0, 30, 46), posP: new THREE.Vector3(0.0, 30, 52), look: new THREE.Vector3(0, 52, -3), fov: 44, fovP: 64 };
 /** the hostess winks again on "why" (s after it, peak) and holds */
@@ -153,9 +154,9 @@ function camPos(ctx: SectionCtx, t: number) {
   let pos = c.p1 ? new THREE.Vector3().lerpVectors(c.p0, c.p1, e) : c.p0.clone();
   if (!c.w) pos = S.world(pos);
   if (s === 'e') {
-    // the held "try": the rocket up the tower to the ceiling sign
-    const k = easeInOutCubic(seg(t, T.try + E_ROCKET.lag, T.tryHeld - E_ROCKET.hold));
-    pos.lerp(P ? E_ROCKET.posP : E_ROCKET.pos, k);
+    // the held "try": drop back into the house and let the set climb past
+    const k = easeInOutCubic(seg(t, T.try + E_CLIMB.lag, T.tryHeld - E_CLIMB.hold));
+    pos.lerp(P ? E_CLIMB.posP : E_CLIMB.pos, k);
   }
   if (s === 'g') {
     // the crane back: from riding the rail to the house, the set left climbing above
@@ -187,13 +188,11 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof camPos>, kick: n
     pos = boardCam(tgt, P ? BOARD_CAM.dP : BOARD_CAM.d, u);
     fov = P ? 48 : 30;
   } else if (s === 'e') {
-    const k = easeInOutCubic(seg(t, T.try + E_ROCKET.lag, T.tryHeld - E_ROCKET.hold));
+    const k = easeInOutCubic(seg(t, T.try + E_CLIMB.lag, T.tryHeld - E_CLIMB.hold));
     const board = S.world(c.t0!);
-    const sign = STUDIO.slots.tower.sign.clone();
-    // the aim leads the move: it tips up the tower first, then settles level on the sign
-    tgt = board.lerp(sign, smooth(seg(k, 0.0, 0.55)));
-    focus = k < 0.6 ? pos.distanceTo(S.studio.anchor('row1')) : pos.distanceTo(sign);
-    fov = lerp(c.fov, P ? E_ROCKET.fovP : E_ROCKET.fov, k);
+    tgt = board.lerp(S.world(E_CLIMB.look), smooth(seg(k, 0.0, 0.6)));
+    focus = k < 0.5 ? pos.distanceTo(S.studio.anchor('row1')) : pos.distanceTo(S.row.anchor(2));
+    fov = lerp(c.fov, P ? E_CLIMB.fovP : E_CLIMB.fov, k);
     aperture = lerp(0.012, 0.006, k);
   } else if (s === 'f1') {
     tgt = S.world(c.t0!);
@@ -262,7 +261,7 @@ const section: CinemaSection = {
     // engraved type and read-along type never overlap: the words go high whenever the plaques or a board sit low
     const { a, b } = shotAt(t);
     const u = seg(t, a, b);
-    const rocket = seg(t, T.try + E_ROCKET.lag, T.tryHeld - E_ROCKET.hold);
+    const rocket = seg(t, T.try + E_CLIMB.lag, T.tryHeld - E_CLIMB.hold);
     const place: LyricLook['place'] =
       s === 'g' ? (u > 0.35 ? 0.4 : 'high') : s === 'e' ? (rocket > 0.5 ? 'low' : 'high') : s === 'f2' ? 'low' : s === 'a' ? 'low' : 'high';
     return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
