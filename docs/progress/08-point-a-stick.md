@@ -50,9 +50,9 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 
 | builder | owns | status |
 |---|---|---|
-| ps-a | intro, v1; heroes `ps-shore.ts` (world, fire, lit circle), `ps-codex.ts` (figures, speech scrolls, unInk, glyphs) | APIs landed 925f3cd and relayed; early notes sent (sand reads as orange plastic and must fall off to dark at the rim; ground the figures; a clean horizon for the ship); hero fixes landed (seated sharpening c54a7ca, round defocused stars, pose IK) and relayed |
+| ps-a | intro, v1; heroes `ps-shore.ts` (world, fire, lit circle), `ps-codex.ts` (figures, speech scrolls, unInk, glyphs) | APIs landed 925f3cd and relayed; early notes sent (sand reads as orange plastic and must fall off to dark at the rim; ground the figures; a clean horizon for the ship); hero fixes landed (seated sharpening c54a7ca, round defocused stars, pose IK) and relayed; intro first pass 1eb4b22. Notes sent: fix the 'first ever seen' fact; blow-outs near the fire; date label and map legibility; the brazier; start the ship's lines on 'water' |
 | ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, StickSet, AllowedCards), `ps-lattice.ts` (line primitive) | APIs landed e9f0881 and relayed; ch1 first pass c6e5a93. Early notes sent: the ship is blown out at distance (needs LOD), hold the hit before unInk, the backing lyrics band, the ALLOWED? card unreadable when sung, star bokeh |
-| ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | boards API landed 8181aad and relayed to D; building v2a and v2b |
+| ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | first pass 4d33f46. Notes sent: captions blow out (make them matte and legible); frost reads as sparkles; frame the missing-rule card; woodcut moiré and a murky grade; the tic-tac-toe tree must be visible; tiny readouts; 132.6 is blurry |
 | ps-d | ch2, final, outro; no heroes (composes A, B, C) | first pass on all real heroes (d988646, 466bec3). Early notes sent: the mind reads as near (put it far over the sea with a glade); the pull-back grid looks neon and the paper world vanishes; the circle should stay centred; the question is unreadable from above; the skeptic stands in the final and sits only in the outro; the backing band; the knight's dodge |
 | ps-e | br1, br2; hero `ps-signals.ts` | first pass ecc85b9. Early notes sent: br1 lacks the ship→mind morph and the skeptic on screen; flat orange wall and grey lyric scrim; the ALREADY HAPPENED stamp is illegible; declutter; the knowledge map should be one body |
 
@@ -62,6 +62,13 @@ The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md)
 
 - The take's tempo is about 90.2 BPM. The kicks fall on beats 1 and 3 of the aligner's grid (phase 1).
 - Verse 2 and the bridge are long, so each is split at a real line stamp: v2a is the fridge, v2b the game boards; br1 is the new ship and the skull, br2 the hands for hire.
+
+## Director's recurring notes (check every section)
+
+- **Paper and cards near lights blow out to glow.** Captions must stay matte and readable on a phone.
+- **Labels, readouts and tags are too small.** Every word on screen must be phone-legible, or cut.
+- **Two singers, two looks.** The singer must be in frame with their speech scroll where possible.
+- **Facts stay exact.** No "first ship ever seen" (1517 and 1518 came earlier); never name the donor.
 
 ## Next step
 
