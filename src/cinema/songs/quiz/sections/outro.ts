@@ -79,7 +79,7 @@ const CAM = {
   b: { p0: V(-4.1, 0.74, 4.4), p1: V(0.95, 1.2, 3.55), fov: 34 },
   bP: { p0: V(-3.6, 0.76, 5.0), p1: V(1.0, 1.25, 4.1), fov: 50 },
   c: { p0: V(1.2, 1.15, 3.6), p1: V(9.4, 0.4, 2.6), t1: V(13.0, -0.35, -8.0), fov: 40 },
-  cP: { p0: V(1.2, 1.2, 4.2), p1: V(9.3, 0.45, 3.4), t1: V(12.8, -0.3, -8.0), fov: 60 },
+  cP: { p0: V(1.2, 1.2, 4.2), p1: V(9.6, 0.15, 1.4), t1: V(12.4, -0.35, -6.5), fov: 54 },
   d1: { p0: V(2.0, 1.2, 4.9), p1: V(2.3, 1.2, 4.1), fov: 30 },
   d1P: { p0: V(2.0, 1.2, 5.6), p1: V(2.3, 1.2, 4.8), fov: 46 },
   e1: { p0: V(4.9, 1.55, 0.2), p1: V(4.7, 1.5, 0.6), t0: V(0.6, 0.9, 11.0), fov: 38 },
@@ -266,7 +266,8 @@ const section: CinemaSection = {
   shutter: () => 0.4,
   lyrics(ctx, t): LyricLook {
     const { s } = shotAt(t);
-    const place: LyricLook['place'] = s === 'b' ? 'high' : 'low';
+    // engraved type (the plaques in the foreground of B and D1) never sits under the read-along
+    const place: LyricLook['place'] = s === 'b' || s === 'd1' ? 'high' : 'low';
     return { ...VOICES, place };
   },
 };

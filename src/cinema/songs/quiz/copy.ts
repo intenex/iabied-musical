@@ -361,3 +361,26 @@ export const BR2 = {
 };
 
 // ============================================================== E · CH2 + FINAL + OUTRO (builder E)
+// Sections: sections/ch2.ts (chorus 2: the hook, two plaques on the floor),
+// sections/final.ts (the final chorus: the set rides up the tower on its
+// five-plaque floor), sections/outro.ts ("Imagine the ones we don't": the TV
+// switches off). Where their words live:
+//   - the proof plaques and THE FLOOR row (heroes/qz-plaques.ts): SHARED.plaques
+//     (head, the five lines, the floor header);
+//   - the chorus kit (logo words, tote rows, WOULD IT? panel) and the signs
+//     (YES, APPLAUSE, ON AIR, the far ceiling sign): builder A's CHORUS_WORDS,
+//     STUDIO_WORDS and SHARED.plaques.ceiling;
+//   - the podium's nameplate (MR. SOBERSKEPTIC): SHARED.cast.skeptic;
+//   - the outro's rule card (builder A's intro card, held up again): SHARED.rule;
+//   - everything below.
+// SETUP = drawn into a texture at load (reload to see an edit).
+
+/** OUTRO · 170.4–191.6 · the hostess signs off (src: storyboard › OUTRO; book, "The true adversary will hit us harder, in areas where we understand reality less") */
+export const OUTRO = {
+  /** SETUP · shot C "Imagine the ones we don't!": hand-lettered on the manila tag of every dust-sheeted plinth (sections/outro-plinths.ts) */
+  plinthTag: '?',
+  /** SETUP · shot C: the red rubber stamp on the nearest tag (the exhibit nobody can name yet) */
+  plinthSub: 'CONTENTS: UNKNOWN',
+  /** shot D "Join us next week, when our contestant is all of humanity!": the podium's split-flap nameplate riffles to this on "humanity" (src: lyrics) */
+  contestant: 'HUMANITY',
+};
