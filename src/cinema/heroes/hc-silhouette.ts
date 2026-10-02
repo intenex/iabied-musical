@@ -70,204 +70,394 @@ export const SITTERS: Sitter[] = ['man', 'woman', 'child', 'youth'];
 export type Figure = 'bust' | 'full';
 
 // ---------------------------------------------------------------- outlines
-// Bust outlines in "bust units": base at y = 0, crown ~1, facing +x. A third
-// value of 1 marks a sharp corner (zero tangent). Points run up the front,
-// over the head and down the back; the closing base sweep is added after.
+// Everything is drawn in HEAD UNITS: the chin's underside at y = 0, the crown
+// at y = 1, +x forward (the face looks toward +x). A bust adds shoulders below
+// the neck (down to y ≈ -1.15); a full figure adds a body down to its feet.
+// Shapes are filled together (their union is the silhouette). A third value
+// of 1 on a point marks a sharp corner.
 type P = [number, number, number?];
 
-const MAN_BUST: P[] = [
-  [0.2, 0.02],
-  [0.255, 0.16],
-  [0.27, 0.27],
-  [0.245, 0.355],
-  [0.268, 0.405],
-  [0.238, 0.452],
-  [0.258, 0.488, 1],
-  [0.206, 0.5],
-  [0.214, 0.524],
-  [0.243, 0.543],
-  [0.252, 0.563],
-  [0.24, 0.584],
-  [0.258, 0.597],
-  [0.249, 0.609],
-  [0.262, 0.621],
-  [0.256, 0.637],
-  [0.27, 0.648],
-  [0.299, 0.661],
-  [0.286, 0.69],
-  [0.263, 0.733],
-  [0.256, 0.751],
-  [0.267, 0.775],
-  [0.263, 0.81],
-  [0.25, 0.85],
-  [0.233, 0.882],
-  [0.245, 0.903],
-  [0.206, 0.94],
-  [0.12, 0.974],
-  [0.02, 0.988],
-  [-0.09, 0.972],
-  [-0.165, 0.92],
-  [-0.188, 0.84],
-  [-0.184, 0.76],
-  [-0.165, 0.69],
-  [-0.148, 0.62],
-  [-0.142, 0.55],
-  [-0.168, 0.492],
-  [-0.25, 0.432],
-  [-0.34, 0.362],
-  [-0.39, 0.262],
-  [-0.4, 0.14],
-  [-0.37, 0.02],
-];
-
-const WOMAN_BUST: P[] = [
-  [0.17, 0.02],
-  [0.25, 0.14],
-  [0.256, 0.235],
-  [0.236, 0.29],
-  [0.25, 0.305],
-  [0.226, 0.322],
-  [0.238, 0.338],
-  [0.208, 0.352],
-  [0.198, 0.4],
-  [0.196, 0.452],
-  [0.206, 0.5],
-  [0.234, 0.524],
-  [0.243, 0.544],
-  [0.233, 0.564],
-  [0.249, 0.577],
-  [0.241, 0.588],
-  [0.253, 0.6],
-  [0.247, 0.616],
-  [0.259, 0.627],
-  [0.281, 0.642],
-  [0.268, 0.667],
-  [0.251, 0.705],
-  [0.247, 0.724],
-  [0.255, 0.745],
-  [0.253, 0.79],
-  [0.239, 0.83],
-  [0.202, 0.875],
-  [0.12, 0.91],
-  [0.02, 0.922],
-  [-0.08, 0.906],
-  [-0.15, 0.872],
-  [-0.205, 0.856],
-  [-0.268, 0.826],
-  [-0.292, 0.765],
-  [-0.262, 0.712],
-  [-0.2, 0.702],
-  [-0.172, 0.662],
-  [-0.192, 0.622],
-  [-0.166, 0.59],
-  [-0.188, 0.555],
-  [-0.162, 0.528],
-  [-0.132, 0.498],
-  [-0.122, 0.44],
-  [-0.162, 0.38],
-  [-0.27, 0.322],
-  [-0.35, 0.242],
-  [-0.372, 0.122],
-  [-0.34, 0.02],
-];
-
-const CHILD_BUST: P[] = [
-  [0.15, 0.02],
-  [0.21, 0.14],
-  [0.216, 0.255],
-  [0.244, 0.3],
-  [0.2, 0.338],
-  [0.176, 0.398],
-  [0.19, 0.438],
-  [0.219, 0.458],
-  [0.216, 0.478],
-  [0.229, 0.489],
-  [0.222, 0.5],
-  [0.233, 0.512],
-  [0.237, 0.53],
-  [0.253, 0.545],
-  [0.237, 0.565],
-  [0.226, 0.59],
-  [0.236, 0.62],
-  [0.241, 0.68],
-  [0.222, 0.74],
-  [0.196, 0.786],
-  [0.152, 0.826],
-  [0.1, 0.852],
-  [0.04, 0.872],
-  [-0.03, 0.866],
-  [-0.092, 0.85],
-  [-0.152, 0.812],
-  [-0.2, 0.752],
-  [-0.222, 0.682],
-  [-0.212, 0.612],
-  [-0.232, 0.572],
-  [-0.202, 0.532],
-  [-0.212, 0.492],
-  [-0.152, 0.422],
-  [-0.2, 0.342],
-  [-0.28, 0.272],
-  [-0.31, 0.152],
-  [-0.29, 0.02],
-];
-
-const YOUTH_BUST: P[] = [
-  [0.19, 0.02],
-  [0.245, 0.16],
-  [0.255, 0.27],
-  [0.232, 0.34],
-  [0.254, 0.378],
-  [0.222, 0.418],
-  [0.212, 0.468],
-  [0.21, 0.505],
-  [0.236, 0.535],
-  [0.244, 0.557],
-  [0.233, 0.578],
-  [0.25, 0.591],
-  [0.241, 0.602],
-  [0.254, 0.614],
-  [0.248, 0.63],
-  [0.262, 0.641],
-  [0.288, 0.655],
-  [0.276, 0.684],
-  [0.256, 0.726],
-  [0.25, 0.744],
-  [0.26, 0.768],
-  [0.257, 0.805],
-  [0.244, 0.846],
-  [0.256, 0.866],
-  [0.236, 0.884],
-  [0.25, 0.902],
-  [0.21, 0.93],
-  [0.226, 0.952],
-  [0.15, 0.965],
-  [0.06, 0.985],
-  [-0.04, 0.978],
-  [-0.12, 0.952],
-  [-0.172, 0.9],
-  [-0.188, 0.83],
-  [-0.18, 0.755],
-  [-0.168, 0.69],
-  [-0.152, 0.625],
-  [-0.144, 0.56],
-  [-0.162, 0.49],
-  [-0.24, 0.43],
-  [-0.33, 0.36],
-  [-0.378, 0.26],
-  [-0.388, 0.14],
-  [-0.36, 0.02],
-];
-
-const BUSTS: Record<Sitter, P[]> = { man: MAN_BUST, woman: WOMAN_BUST, child: CHILD_BUST, youth: YOUTH_BUST };
-/** where the eye sits on each bust (bust units), for headWorld() */
-const EYE: Record<Sitter, [number, number]> = { man: [0.2, 0.76], woman: [0.19, 0.735], child: [0.18, 0.6], youth: [0.2, 0.75] };
-/** chin and crown heights (bust units) */
-const HEAD: Record<Sitter, { chin: number; crown: number; neck: number }> = {
-  man: { chin: 0.543, crown: 0.988, neck: 0.45 },
-  woman: { chin: 0.524, crown: 0.922, neck: 0.4 },
-  child: { chin: 0.458, crown: 0.872, neck: 0.36 },
-  youth: { chin: 0.535, crown: 0.985, neck: 0.42 },
+/** head + neck outlines (the neck runs down to y ≈ -0.6, under the torso) */
+const HEADS: Record<Sitter, P[]> = {
+  man: [
+    [-0.07, -0.62],
+    [-0.06, -0.24],
+    [-0.08, -0.13],
+    [-0.1, -0.05],
+    [-0.02, -0.012],
+    [0.05, 0.02],
+    [0.088, 0.07],
+    [0.07, 0.122],
+    [0.096, 0.17],
+    [0.081, 0.205],
+    [0.106, 0.24],
+    [0.09, 0.288],
+    [0.122, 0.306],
+    [0.2, 0.348],
+    [0.15, 0.432],
+    [0.096, 0.522],
+    [0.122, 0.578],
+    [0.116, 0.68],
+    [0.092, 0.775],
+    [0.064, 0.842],
+    [0.09, 0.892],
+    [0.02, 0.962],
+    [-0.18, 1.012],
+    [-0.42, 0.982],
+    [-0.6, 0.83],
+    [-0.655, 0.63],
+    [-0.61, 0.43],
+    [-0.52, 0.3],
+    [-0.47, 0.14],
+    [-0.49, -0.2],
+    [-0.52, -0.62],
+  ],
+  woman: [
+    [-0.08, -0.62],
+    [-0.072, -0.22],
+    [-0.1, -0.06],
+    [-0.02, -0.01],
+    [0.045, 0.024],
+    [0.077, 0.074],
+    [0.062, 0.124],
+    [0.092, 0.17],
+    [0.077, 0.206],
+    [0.102, 0.242],
+    [0.086, 0.29],
+    [0.112, 0.306],
+    [0.168, 0.343],
+    [0.132, 0.422],
+    [0.09, 0.512],
+    [0.112, 0.572],
+    [0.108, 0.69],
+    [0.072, 0.8],
+    [0.0, 0.902],
+    [-0.15, 0.982],
+    [-0.38, 0.992],
+    [-0.56, 0.882],
+    [-0.64, 0.7],
+    [-0.62, 0.5],
+    [-0.52, 0.36],
+    [-0.46, 0.15],
+    [-0.47, -0.2],
+    [-0.5, -0.62],
+  ],
+  child: [
+    [-0.09, -0.5],
+    [-0.085, -0.16],
+    [-0.11, -0.04],
+    [-0.02, 0.0],
+    [0.05, 0.03],
+    [0.082, 0.08],
+    [0.066, 0.122],
+    [0.088, 0.162],
+    [0.076, 0.192],
+    [0.096, 0.222],
+    [0.09, 0.262],
+    [0.134, 0.304],
+    [0.104, 0.362],
+    [0.086, 0.42],
+    [0.122, 0.5],
+    [0.142, 0.64],
+    [0.11, 0.78],
+    [0.04, 0.9],
+    [-0.12, 0.99],
+    [-0.36, 1.0],
+    [-0.56, 0.9],
+    [-0.66, 0.7],
+    [-0.62, 0.46],
+    [-0.5, 0.28],
+    [-0.44, 0.1],
+    [-0.42, -0.16],
+    [-0.44, -0.5],
+  ],
+  youth: [
+    [-0.07, -0.62],
+    [-0.062, -0.24],
+    [-0.09, -0.1],
+    [-0.02, -0.012],
+    [0.05, 0.02],
+    [0.084, 0.07],
+    [0.068, 0.122],
+    [0.094, 0.17],
+    [0.08, 0.205],
+    [0.104, 0.24],
+    [0.088, 0.288],
+    [0.118, 0.306],
+    [0.188, 0.346],
+    [0.142, 0.43],
+    [0.094, 0.52],
+    [0.12, 0.576],
+    [0.114, 0.68],
+    [0.09, 0.772],
+    [0.11, 0.81, 1],
+    [0.07, 0.85],
+    [0.14, 0.9, 1],
+    [0.04, 0.93],
+    [0.06, 0.99, 1],
+    [-0.08, 1.0],
+    [-0.3, 1.03],
+    [-0.5, 0.95],
+    [-0.62, 0.8],
+    [-0.66, 0.62],
+    [-0.6, 0.44],
+    [-0.5, 0.3],
+    [-0.46, 0.14],
+    [-0.48, -0.2],
+    [-0.5, -0.62],
+  ],
 };
+
+/** the curly crown of the child's head: bumps laid along the hair line */
+function childCurls(): P[] {
+  const pts: P[] = [];
+  const cx = -0.26, cy = 0.56, rx = 0.43, ry = 0.47;
+  for (let i = 0; i <= 40; i++) {
+    const a = 0.25 * Math.PI + (i / 40) * 1.05 * Math.PI;
+    const bump = 1 + 0.07 * Math.abs(Math.sin(i * 0.95));
+    pts.push([cx + Math.cos(a) * rx * bump, cy + Math.sin(a) * ry * bump]);
+  }
+  pts.push([cx - rx * 0.9, cy - 0.2], [cx - rx * 0.5, cy - 0.32], [cx + 0.1, cy - 0.1]);
+  return pts;
+}
+
+/** bust torsos (shoulders and chest, below the neck) */
+const BUSTS: Record<Sitter, P[]> = {
+  man: [
+    [-0.06, -0.36],
+    [0.06, -0.47],
+    [0.12, -0.6],
+    [0.1, -0.68],
+    [0.2, -0.82],
+    [0.24, -0.98],
+    [0.21, -1.13, 1],
+    [-0.28, -1.17],
+    [-0.8, -1.13, 1],
+    [-0.88, -0.92],
+    [-0.84, -0.62],
+    [-0.72, -0.34],
+    [-0.56, -0.14],
+    [-0.5, 0.06],
+  ],
+  woman: [
+    [-0.07, -0.4],
+    [0.04, -0.43],
+    [0.0, -0.47],
+    [0.09, -0.5],
+    [0.05, -0.55],
+    [0.14, -0.6],
+    [0.12, -0.66],
+    [0.22, -0.78],
+    [0.25, -0.9],
+    [0.2, -1.12, 1],
+    [-0.26, -1.16],
+    [-0.72, -1.12, 1],
+    [-0.8, -0.9],
+    [-0.76, -0.62],
+    [-0.64, -0.36],
+    [-0.52, -0.16],
+    [-0.48, 0.06],
+  ],
+  child: [
+    [-0.08, -0.32],
+    [0.1, -0.38],
+    [0.18, -0.46, 1],
+    [0.08, -0.5],
+    [0.16, -0.62],
+    [0.18, -0.86, 1],
+    [-0.24, -0.9],
+    [-0.64, -0.86, 1],
+    [-0.7, -0.64],
+    [-0.64, -0.4],
+    [-0.52, -0.2],
+    [-0.44, 0.0],
+  ],
+  youth: [
+    [-0.06, -0.36],
+    [0.05, -0.4],
+    [0.1, -0.48],
+    [0.04, -0.55],
+    [0.16, -0.7],
+    [0.22, -0.9],
+    [0.2, -1.12, 1],
+    [-0.28, -1.16],
+    [-0.78, -1.12, 1],
+    [-0.86, -0.92],
+    [-0.82, -0.62],
+    [-0.7, -0.34],
+    [-0.55, -0.14],
+    [-0.49, 0.06],
+  ],
+};
+
+/** the man's high collar point and cravat knot, and the youth's neckerchief knot (extra small shapes) */
+const NECKWEAR: Partial<Record<Sitter, P[][]>> = {
+  man: [
+    [
+      [-0.07, -0.3, 1],
+      [0.03, -0.12, 1],
+      [-0.05, -0.16],
+      [-0.09, -0.24],
+    ],
+  ],
+  youth: [
+    [
+      [-0.05, -0.32],
+      [0.07, -0.36],
+      [0.08, -0.44],
+      [0.0, -0.48],
+    ],
+  ],
+};
+
+/** full figures: height in heads (chin to soles = heads - 1), body outline, legs (polygons), feet, arm */
+interface FullDef {
+  heads: number;
+  body: P[];
+  legs: P[][];
+  shoes: [number, number][];
+  arm: { s: [number, number]; e: [number, number]; h: [number, number]; w0: number; w1: number };
+}
+const FULL: Record<Sitter, FullDef> = {
+  man: {
+    heads: 7.6,
+    body: [
+      [-0.06, -0.42],
+      [0.1, -0.56],
+      [0.24, -0.9],
+      [0.3, -1.4],
+      [0.32, -1.85],
+      [0.22, -2.35],
+      [0.3, -2.6],
+      [0.36, -3.4],
+      [0.34, -3.62, 1],
+      [-0.58, -3.6, 1],
+      [-0.72, -2.95],
+      [-0.56, -2.35],
+      [-0.62, -1.5],
+      [-0.7, -0.8],
+      [-0.5, -0.42],
+    ],
+    legs: [
+      [
+        [0.1, -3.3],
+        [0.32, -6.33],
+        [0.04, -6.34],
+        [-0.18, -3.3],
+      ],
+      [
+        [-0.12, -3.3],
+        [-0.24, -6.33],
+        [-0.52, -6.34],
+        [-0.42, -3.3],
+      ],
+    ],
+    shoes: [
+      [0.0, 0.64],
+      [-0.58, 0.02],
+    ],
+    arm: { s: [-0.2, -0.82], e: [-0.12, -2.2], h: [0.12, -3.05], w0: 0.36, w1: 0.26 },
+  },
+  woman: {
+    heads: 7.2,
+    body: [
+      [-0.06, -0.42],
+      [0.1, -0.55],
+      [0.28, -0.95],
+      [0.3, -1.25],
+      [0.12, -1.9],
+      [0.3, -2.4],
+      [0.46, -3.6],
+      [0.62, -5.6],
+      [0.72, -6.2, 1],
+      [-1.04, -6.2, 1],
+      [-1.06, -5.1],
+      [-1.2, -3.6],
+      [-1.36, -2.7],
+      [-1.06, -2.05],
+      [-0.46, -1.9],
+      [-0.56, -1.1],
+      [-0.6, -0.6],
+      [-0.48, -0.42],
+    ],
+    legs: [],
+    shoes: [[0.5, 0.86]],
+    arm: { s: [-0.22, -0.8], e: [-0.06, -1.65], h: [0.3, -1.98], w0: 0.44, w1: 0.2 },
+  },
+  child: {
+    heads: 4.7,
+    body: [
+      [-0.07, -0.34],
+      [0.12, -0.44],
+      [0.22, -0.46, 1],
+      [0.16, -0.56],
+      [0.28, -0.85],
+      [0.36, -1.3],
+      [0.62, -2.15],
+      [0.6, -2.25, 1],
+      [-0.72, -2.25, 1],
+      [-0.6, -1.3],
+      [-0.58, -0.8],
+      [-0.44, -0.36],
+    ],
+    legs: [
+      [
+        [0.14, -2.1],
+        [0.2, -3.56],
+        [0.0, -3.57],
+        [-0.06, -2.1],
+      ],
+      [
+        [-0.16, -2.1],
+        [-0.26, -3.56],
+        [-0.46, -3.57],
+        [-0.36, -2.1],
+      ],
+    ],
+    shoes: [
+      [-0.06, 0.34],
+      [-0.52, -0.14],
+    ],
+    arm: { s: [-0.14, -0.7], e: [0.02, -1.4], h: [0.24, -1.85], w0: 0.32, w1: 0.22 },
+  },
+  youth: {
+    heads: 7.4,
+    body: [
+      [-0.06, -0.42],
+      [0.1, -0.52],
+      [0.22, -0.9],
+      [0.24, -1.6],
+      [0.2, -2.1],
+      [0.24, -2.58, 1],
+      [-0.56, -2.56, 1],
+      [-0.56, -1.7],
+      [-0.62, -0.84],
+      [-0.48, -0.42],
+    ],
+    legs: [
+      [
+        [0.14, -2.45],
+        [0.46, -6.14],
+        [0.2, -6.15],
+        [-0.12, -2.45],
+      ],
+      [
+        [-0.1, -2.45],
+        [-0.3, -6.14],
+        [-0.56, -6.15],
+        [-0.4, -2.45],
+      ],
+    ],
+    shoes: [
+      [0.14, 0.74],
+      [-0.62, -0.04],
+    ],
+    arm: { s: [-0.2, -0.82], e: [-0.18, -1.95], h: [0.0, -2.62], w0: 0.32, w1: 0.24 },
+  },
+};
+
+/** the eye (head units) for headWorld() */
+const EYE: Record<Sitter, [number, number]> = { man: [0.0, 0.55], woman: [0.0, 0.545], child: [0.0, 0.47], youth: [0.0, 0.55] };
 
 /** Catmull-Rom through the points as cubic Béziers (closed), corners where p[2] = 1 */
 function splinePath(pts: P[], X: (x: number, y: number) => [number, number]): Path2D {
@@ -289,187 +479,46 @@ function splinePath(pts: P[], X: (x: number, y: number) => [number, number]): Pa
   return path;
 }
 
-/** the bust's outline plus its closing base sweep (a shallow convex socle cut) */
-function bustPoints(kind: Sitter): P[] {
-  const pts = BUSTS[kind].slice();
-  const first = pts[0], last = pts[pts.length - 1];
-  const mid = (first[0] + last[0]) / 2;
-  pts.push([last[0] * 0.55 + mid * 0.45, -0.012], [mid, -0.022], [first[0] * 0.55 + mid * 0.45, -0.012]);
-  return pts;
-}
-
-// Full figures: figure units, heels at y = 0, crown at y = 1 (before any hat),
-// facing +x. Each is the bust's head (clipped at the neck, scaled) plus a body.
-interface FullDef {
-  /** head height as a fraction of the figure (chin to crown) */
-  head: number;
-  /** body outline (coat / bodice / smock) */
-  body: P[];
-  /** legs: [hip, ankle] pairs and width (figure units); none for a long skirt */
-  legs: { a: [number, number]; b: [number, number]; w: number }[];
-  /** shoes: [heel x, toe x, y, height] */
-  shoes: [number, number, number, number][];
-  /** arm: shoulder, elbow, hand at rest; width */
-  arm: { s: [number, number]; e: [number, number]; h: [number, number]; w: number };
-  /** neck fill: a short column joining head and body (x0, x1, y0, y1) */
-  neck: [number, number, number, number];
-}
-
-const FULL: Record<Sitter, FullDef> = {
-  man: {
-    head: 0.135,
-    body: [
-      [0.036, 0.846],
-      [0.07, 0.79],
-      [0.078, 0.7],
-      [0.066, 0.62],
-      [0.072, 0.53],
-      [0.074, 0.468, 1],
-      [-0.068, 0.462, 1],
-      [-0.082, 0.54],
-      [-0.064, 0.625],
-      [-0.07, 0.72],
-      [-0.064, 0.8],
-      [-0.032, 0.85],
+/** the hats in head units: the man's top hat, the youth's flat cap */
+const HATS: Partial<Record<Sitter, P[][]>> = {
+  man: [
+    // crown, a touch flared
+    [
+      [-0.6, 0.9, 1],
+      [-0.64, 1.62],
+      [-0.6, 1.74, 1],
+      [0.2, 1.76, 1],
+      [0.22, 1.66],
+      [0.16, 0.92, 1],
     ],
-    legs: [
-      { a: [0.018, 0.5], b: [0.042, 0.045], w: 0.05 },
-      { a: [-0.02, 0.5], b: [-0.036, 0.045], w: 0.05 },
+    // brim, curling up at the sides
+    [
+      [-0.82, 0.98],
+      [-0.66, 0.9],
+      [-0.2, 0.88],
+      [0.26, 0.9],
+      [0.42, 0.98],
+      [0.4, 1.0],
+      [0.24, 0.95],
+      [-0.2, 0.93],
+      [-0.66, 0.95],
+      [-0.8, 1.01],
     ],
-    shoes: [
-      [0.012, 0.11, 0.0, 0.034],
-      [-0.06, 0.03, 0.0, 0.034],
+  ],
+  youth: [
+    [
+      [-0.66, 0.8],
+      [-0.66, 0.98],
+      [-0.42, 1.14],
+      [0.0, 1.16],
+      [0.22, 1.06],
+      [0.42, 0.97, 1],
+      [0.2, 0.93],
+      [-0.1, 0.94],
+      [-0.5, 0.86],
     ],
-    arm: { s: [-0.004, 0.8], e: [0.004, 0.655], h: [0.04, 0.54], w: 0.044 },
-    neck: [-0.028, 0.034, 0.82, 0.87],
-  },
-  woman: {
-    head: 0.13,
-    body: [
-      [0.032, 0.846],
-      [0.066, 0.79],
-      [0.072, 0.745],
-      [0.046, 0.664],
-      [0.07, 0.5],
-      [0.094, 0.24],
-      [0.116, 0.02],
-      [0.12, 0.0, 1],
-      [-0.122, 0.0, 1],
-      [-0.12, 0.12],
-      [-0.13, 0.3],
-      [-0.152, 0.45],
-      [-0.168, 0.54],
-      [-0.12, 0.618],
-      [-0.044, 0.664],
-      [-0.052, 0.75],
-      [-0.044, 0.818],
-      [-0.03, 0.85],
-    ],
-    legs: [],
-    shoes: [[0.08, 0.142, 0.0, 0.022]],
-    arm: { s: [-0.004, 0.8], e: [0.012, 0.69], h: [0.058, 0.63], w: 0.04 },
-    neck: [-0.024, 0.03, 0.82, 0.87],
-  },
-  child: {
-    head: 0.2,
-    body: [
-      [0.034, 0.79],
-      [0.074, 0.71],
-      [0.084, 0.6],
-      [0.102, 0.42],
-      [0.104, 0.37, 1],
-      [-0.1, 0.366, 1],
-      [-0.092, 0.5],
-      [-0.074, 0.7],
-      [-0.034, 0.792],
-    ],
-    legs: [
-      { a: [0.024, 0.4], b: [0.038, 0.05], w: 0.052 },
-      { a: [-0.022, 0.4], b: [-0.03, 0.05], w: 0.052 },
-    ],
-    shoes: [
-      [0.012, 0.1, 0.0, 0.04],
-      [-0.054, 0.03, 0.0, 0.04],
-    ],
-    arm: { s: [-0.002, 0.75], e: [0.012, 0.61], h: [0.05, 0.51], w: 0.05 },
-    neck: [-0.03, 0.035, 0.76, 0.81],
-  },
-  youth: {
-    head: 0.13,
-    body: [
-      [0.034, 0.846],
-      [0.066, 0.79],
-      [0.07, 0.7],
-      [0.062, 0.6],
-      [0.064, 0.552, 1],
-      [-0.06, 0.548, 1],
-      [-0.066, 0.62],
-      [-0.064, 0.72],
-      [-0.06, 0.8],
-      [-0.03, 0.85],
-    ],
-    legs: [
-      { a: [0.016, 0.56], b: [0.05, 0.045], w: 0.046 },
-      { a: [-0.018, 0.56], b: [-0.044, 0.045], w: 0.046 },
-    ],
-    shoes: [
-      [0.02, 0.112, 0.0, 0.032],
-      [-0.07, 0.022, 0.0, 0.032],
-    ],
-    arm: { s: [-0.004, 0.8], e: [0.0, 0.66], h: [0.032, 0.55], w: 0.04 },
-    neck: [-0.026, 0.032, 0.82, 0.87],
-  },
+  ],
 };
-
-/** hat outlines in bust units (drawn with the bust; full figures reuse them via the head transform) */
-function drawHat(c: CanvasRenderingContext2D, kind: Sitter, X: (x: number, y: number) => [number, number]) {
-  if (kind === 'man') {
-    // a tall top hat, a touch flared, its brim curling up at the sides
-    const crown: P[] = [
-      [-0.16, 0.93, 1],
-      [-0.175, 1.3],
-      [-0.17, 1.37, 1],
-      [0.19, 1.39, 1],
-      [0.19, 1.32],
-      [0.17, 0.95, 1],
-    ];
-    c.beginPath();
-    for (let i = 0; i < crown.length; i++) {
-      const [x, y] = X(crown[i][0], crown[i][1]);
-      if (i === 0) c.moveTo(x, y);
-      else c.lineTo(x, y);
-    }
-    c.closePath();
-    c.fill();
-    const brim: P[] = [
-      [-0.28, 0.975],
-      [-0.2, 0.935],
-      [0.0, 0.925],
-      [0.22, 0.94],
-      [0.31, 0.99],
-      [0.3, 1.005],
-      [0.2, 0.975],
-      [0.0, 0.965],
-      [-0.2, 0.972],
-      [-0.27, 0.99],
-    ];
-    c.fill(splinePath(brim, X));
-  } else if (kind === 'youth') {
-    // a soft flat cap with a short peak
-    const cap: P[] = [
-      [-0.19, 0.88],
-      [-0.2, 0.96],
-      [-0.1, 1.04],
-      [0.08, 1.06],
-      [0.24, 1.0],
-      [0.34, 0.95, 1],
-      [0.22, 0.925],
-      [0.05, 0.93],
-      [-0.12, 0.91],
-    ];
-    c.fill(splinePath(cap, X));
-  }
-}
 
 export interface DrawOpts {
   figure?: Figure;
@@ -479,16 +528,18 @@ export interface DrawOpts {
   color?: string;
 }
 
-/** the figure's extent in its own units: bust units or figure units (for sizing canvases) */
+/** the figure's extent in head units */
 function extent(kind: Sitter, figure: Figure, hat: boolean) {
+  const top = hat && kind === 'man' ? 1.77 : hat && kind === 'youth' ? 1.17 : kind === 'child' ? 1.06 : 1.03;
   if (figure === 'bust') {
-    const top = hat && kind === 'man' ? 1.4 : hat && kind === 'youth' ? 1.07 : HEAD[kind].crown + 0.004;
-    return { x0: kind === 'woman' ? -0.38 : -0.41, x1: hat && kind === 'man' ? 0.32 : hat && kind === 'youth' ? 0.35 : 0.31, y0: -0.025, y1: top };
+    const x0 = kind === 'woman' ? -0.88 : kind === 'child' ? -0.68 : -0.86;
+    const x1 = hat && kind === 'man' ? 0.43 : hat && kind === 'youth' ? 0.43 : 0.26;
+    return { x0, x1, y0: kind === 'child' ? -0.93 : -1.19, y1: top };
   }
   const d = FULL[kind];
-  const s = d.head / (HEAD[kind].crown - HEAD[kind].chin);
-  const hatTop = hat && kind === 'man' ? 1 + (1.4 - HEAD.man.crown) * s : hat && kind === 'youth' ? 1 + (1.07 - HEAD.youth.crown) * s : 1.004;
-  return { x0: kind === 'woman' ? -0.19 : -0.13, x1: 0.16, y0: -0.005, y1: hatTop };
+  const x0 = kind === 'woman' ? -1.4 : hat && kind === 'man' ? -0.84 : -0.76;
+  const x1 = kind === 'woman' ? 0.88 : kind === 'man' ? 0.78 : 0.76;
+  return { x0, x1, y0: 1 - d.heads - 0.01, y1: top };
 }
 
 /**
@@ -505,60 +556,55 @@ export function drawSilhouette(c: CanvasRenderingContext2D, kind: Sitter, x: num
   c.save();
   c.fillStyle = o.color ?? HC.ink;
   c.strokeStyle = o.color ?? HC.ink;
-  // unit → canvas
   const U = (ux: number, uy: number): [number, number] => [x + facing * ux * k, y - (uy - ex.y0) * k];
+  const fill = (pts: P[]) => c.fill(splinePath(pts, U));
+  // head and neck, the hair's extras
+  fill(HEADS[kind]);
+  if (kind === 'child') fill(childCurls());
+  if (kind === 'woman') {
+    // the chignon and a ringlet behind the ear
+    for (const [bx, by, br] of [
+      [-0.71, 0.64, 0.155],
+      [-0.64, 0.79, 0.1],
+    ]) {
+      c.beginPath();
+      const [px, py] = U(bx, by);
+      c.ellipse(px, py, br * k * 1.05, br * k, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.lineCap = 'round';
+    c.lineWidth = 0.075 * k;
+    c.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const v = i / 24;
+      const [px, py] = U(-0.6 + 0.06 * Math.sin(v * Math.PI * 4) + v * 0.04, 0.46 - v * 0.52);
+      if (i === 0) c.moveTo(px, py);
+      else c.lineTo(px, py);
+    }
+    c.stroke();
+  }
+  for (const nw of NECKWEAR[kind] ?? []) fill(nw);
+  if (hat) for (const hp of HATS[kind] ?? []) fill(hp);
   if (figure === 'bust') {
-    c.fill(splinePath(bustPoints(kind), U));
-    if (hat) drawHat(c, kind, U);
+    fill(BUSTS[kind]);
   } else {
     const d = FULL[kind];
-    const hd = HEAD[kind];
-    const s = d.head / (hd.crown - hd.chin);
-    // the head: the bust outline above its neck, scaled so the crown is at 1
-    const B = (bx: number, by: number): [number, number] => U(bx * s, 1 - (hd.crown - by) * s);
-    c.save();
-    const clipTop = U(0, 2), clipBot = B(0, hd.neck);
-    c.beginPath();
-    c.rect(-1e5, Math.min(clipTop[1], clipBot[1]), 2e5, Math.abs(clipBot[1] - clipTop[1]));
-    c.clip();
-    c.fill(splinePath(bustPoints(kind), B));
-    c.restore();
-    if (hat) drawHat(c, kind, B);
-    // neck column
-    const [nx0, nx1, ny0, ny1] = d.neck;
-    c.beginPath();
-    const n0 = U(nx0, ny0), n1 = U(nx1, ny0), n2 = U(nx1, ny1), n3 = U(nx0, ny1);
-    c.moveTo(n0[0], n0[1]);
-    c.lineTo(n1[0], n1[1]);
-    c.lineTo(n2[0], n2[1]);
-    c.lineTo(n3[0], n3[1]);
-    c.closePath();
-    c.fill();
-    // legs, shoes
-    c.lineCap = 'round';
-    c.lineJoin = 'round';
-    for (const L of d.legs) {
-      c.lineWidth = L.w * k;
-      c.beginPath();
-      const a = U(L.a[0], L.a[1]), b = U(L.b[0], L.b[1]);
-      c.moveTo(a[0], a[1]);
-      c.lineTo(b[0], b[1]);
-      c.stroke();
+    const sole = 1 - d.heads;
+    for (const L of d.legs) fill(L);
+    // shoes: a rounded toe, a low heel
+    for (const [hx, tx] of d.shoes) {
+      const sh = 0.2;
+      fill([
+        [hx, sole + 0.01, 1],
+        [hx - 0.02, sole + sh * 0.9],
+        [hx + (tx - hx) * 0.45, sole + sh * 1.05],
+        [tx - 0.06, sole + sh * 0.55],
+        [tx, sole + sh * 0.2],
+        [tx - 0.03, sole + 0.005, 1],
+      ]);
     }
-    for (const [hx, tx, sy, sh] of d.shoes) {
-      const pts: P[] = [
-        [hx, sy + 0.002, 1],
-        [hx - 0.004, sy + sh * 0.9],
-        [hx + (tx - hx) * 0.45, sy + sh * 1.05],
-        [tx - 0.012, sy + sh * 0.55],
-        [tx, sy + sh * 0.2],
-        [tx - 0.006, sy + 0.001, 1],
-      ];
-      c.fill(splinePath(pts, U));
-    }
-    // body
-    c.fill(splinePath(d.body, U));
-    // the arm: shoulder → elbow → hand, raised forward by `arm`
+    fill(d.body);
+    // the arm: a tapered sleeve shoulder → elbow → wrist, raised forward by `arm`, and the hand
     const A = d.arm;
     const r = clamp01(o.arm ?? 0);
     const rot = (p: [number, number], ang: number): [number, number] => {
@@ -567,20 +613,32 @@ export function drawSilhouette(c: CanvasRenderingContext2D, kind: Sitter, x: num
       return [A.s[0] + dx * ca - dy * sa, A.s[1] + dx * sa + dy * ca];
     };
     const e = rot(A.e, r * 1.25);
-    const hnd = rot(A.h, r * 1.25 + r * 0.25);
-    c.lineWidth = A.w * k;
+    const hnd = rot(A.h, r * 1.25 + r * 0.3);
+    const seg = (a: [number, number], b: [number, number], w0: number, w1: number): P[] => {
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const L = Math.hypot(dx, dy) || 1;
+      const nx = -dy / L, ny = dx / L;
+      return [
+        [a[0] + (nx * w0) / 2, a[1] + (ny * w0) / 2],
+        [b[0] + (nx * w1) / 2, b[1] + (ny * w1) / 2],
+        [b[0] - (nx * w1) / 2, b[1] - (ny * w1) / 2],
+        [a[0] - (nx * w0) / 2, a[1] - (ny * w0) / 2],
+      ];
+    };
+    const mid = (A.w0 + A.w1) / 2;
+    fill(seg(A.s, e, A.w0, mid));
+    fill(seg(e, hnd, mid, A.w1));
     c.beginPath();
-    const s0 = U(A.s[0], A.s[1]), e0 = U(e[0], e[1]), h0 = U(hnd[0], hnd[1]);
-    c.moveTo(s0[0], s0[1]);
-    c.quadraticCurveTo(e0[0], e0[1], h0[0], h0[1]);
-    c.stroke();
-    c.beginPath();
-    c.ellipse(h0[0], h0[1], A.w * 0.62 * k, A.w * 0.55 * k, 0, 0, Math.PI * 2);
-    c.fill();
+    {
+      const [hx, hy] = U(hnd[0] + 0.03, hnd[1] - 0.1);
+      c.ellipse(hx, hy, A.w1 * 0.5 * k, A.w1 * 0.62 * k, 0, 0, Math.PI * 2);
+      c.fill();
+    }
     // the man carries a cane
     if (kind === 'man' && r < 0.3) {
-      c.lineWidth = 0.012 * k;
-      const c0 = U(hnd[0] + 0.004, hnd[1] + 0.01), c1 = U(hnd[0] + 0.03, 0.002);
+      c.lineCap = 'round';
+      c.lineWidth = 0.06 * k;
+      const c0 = U(hnd[0] + 0.04, hnd[1] - 0.05), c1 = U(hnd[0] + 0.5, sole + 0.01);
       c.beginPath();
       c.moveTo(c0[0], c0[1]);
       c.lineTo(c1[0], c1[1]);
@@ -792,7 +850,7 @@ export class Silhouette {
     this.quadX0 = art.ex.x0 * k - padM; // left edge in local metres (x = 0 at the unit origin)
     this.quadY0 = -padM; // bottom edge: the shape's base at y = 0
     this.size = { w: (art.ex.x1 - art.ex.x0) * k, h: shapeH };
-    const [ex, ey] = figure === 'bust' ? EYE[o.kind] : [0.055, 1 - FULL[o.kind].head * 0.42];
+    const [ex, ey] = EYE[o.kind];
     this.eye = new THREE.Vector3(ex * k, (ey - art.ex.y0) * k, 0);
 
     this.u = { uSil: { value: tex }, uTear: { value: 0 }, uFade: { value: 0 } };
