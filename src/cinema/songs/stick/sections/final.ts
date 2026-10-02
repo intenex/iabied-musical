@@ -51,9 +51,9 @@ const B_LEAD = 0.12;
 const C_LEAD = 0.12;
 const D_LEAD = 0.1;
 const E_LEAD = 0.25;
-/** E: the swoop back over the lit square takes this long from "You"³; then the camera sinks this fraction of the
- *  way toward it by the last "allowed" */
-const E_SWOOP = 1.3;
+/** E: the swoop back over the lit square takes this long from "You"³ (0 = a hard cut on "You"³); then the camera
+ *  sinks this fraction of the way toward it by the last "allowed" */
+const E_SWOOP = 0;
 const E_SINK = 0.35;
 /** the cut to black lands this long after the last "allowed" starts */
 const BLACK_LAG = 0.0;
@@ -122,8 +122,10 @@ const HOW_LEAN = 0.32;
 const HOW_GLOW = 0.6;
 /** E: the converging lines: how many, the ring they start from (m), their core width (px at 1080) */
 const CONVERGE_N = 30;
-const CONVERGE_R: [number, number] = [34, 95];
+const CONVERGE_R: [number, number] = [27, 72];
 const CONVERGE_W = 1.4;
+/** E: the lines set off between "You"³ and this long after "can't" (then all rule on to arrive on the last "allowed") */
+const CONVERGE_SPREAD = 1.2;
 /** cameras (16:9 / 9:16) */
 const CAM = {
   /** A: the wide beach, low: the warriors at the edge against the dark sea, the mind on the horizon */
@@ -204,7 +206,7 @@ const unInkOf = (t: number, k: WKey) => {
 /** E: the converging lines, all arriving on the last "allowed" */
 const convSpecs = (): StickSpec[] =>
   W.conv.map((c) => {
-    const st = lerp(T.you3 - 0.2, T.dont, c.start);
+    const st = lerp(T.you3 - 0.2, T.cant + CONVERGE_SPREAD, c.start);
     return { from: c.from, to: c.to, t0: st, dur: T.allowedQ3 - st, hold: 2, fade: 0.3, width: CONVERGE_W, flash: 0.7, ticks: 6 };
   });
 /** C: the rise 0..1 (from "You"¹ to just after "on") */
@@ -286,7 +288,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   // E: swoop back down over the lit square (done by E_SWOOP after "You"), then sink slowly toward it as the
   //    lines close in
   const ce = P ? CAM.eP : CAM.e;
-  const e = easeInOutCubic(seg(t, T.you3 - E_LEAD, T.you3 + E_SWOOP));
+  const e = E_SWOOP > 0 ? easeInOutCubic(seg(t, T.you3 - E_LEAD, T.you3 + E_SWOOP)) : s === 'E' ? 1 : 0;
   pos.lerp(ce.pos, e);
   tgt.lerp(ce.tgt, e);
   fov = lerp(fov, ce.fov, e);

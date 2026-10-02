@@ -56,14 +56,17 @@ const MIND_HOLD = 0.7;
 /** C: the end card fades up this long after the fire starts to die, over CARD_FADE s */
 const CARD_LAG = 1.4;
 const CARD_FADE = 1.2;
-/** the end card's left margin in 16:9 (design px) */
-const CARD_LEFT = 120;
+/** the end card in 16:9: its right margin and its title's centre line (design px, from the top) */
+const CARD_RIGHT = 130;
+const CARD_Y = 200;
 /** the cast: the skeptic on his stone left of the fire (facing it, his back to the sea), the lookout at the
  *  waterline looking out to the mind */
 const SKEPTIC_AT = new THREE.Vector3(-1.6, 0, 0.6);
 const LOOKOUT_AT = new THREE.Vector3(-2.4, 0, SHORE.waterZ + 0.55);
 /** his shield rests in the sand behind him (so his hands and the whetstone show) */
 const SHIELD_AT = new THREE.Vector3(-2.45, 0, 0.3);
+/** the lookout's self-light (builder A's lift2), so she reads against the mind's glade */
+const LOOKOUT_LIFT = 0.28;
 /** camera: A close on the skeptic, B high over his shoulder on the sea (16:9 / 9:16) */
 const CAM = {
   /** A: from his front-left, turned ~30° toward the sea on his right, so the mind (far left) stays out of frame */
@@ -157,7 +160,7 @@ const section: CinemaSection = {
     const glint = Math.pow(Math.sin(Math.PI * stroke), 6) * (0.6 + 0.6 * fireAt(t));
     W.skeptic.pose({ t, pos: SKEPTIC_AT, face: 1, seat: 1, sharpen: stroke, glint, glintAt: stroke, head: 0.12, lift2: 0.04, shieldPlant: 1, shieldAt: SHIELD_AT });
     // she looks out to the mind (to her left, -x), still
-    W.lookout.pose({ t, pos: LOOKOUT_AT, face: -1, head: -0.04, lift2: 0.1 * (1 - fireAt(t) / FIRE_LOW) });
+    W.lookout.pose({ t, pos: LOOKOUT_AT, face: -1, head: -0.04, lift2: LOOKOUT_LIFT * (0.6 + 0.4 * fireOutK(t)) });
     const cam = camFor(ctx, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     W.shore.update(cin, { t, fire: fireAt(t), gutter: GUTTER, ship: W.mind.lightInfo(), sparks: 0.5 * (1 - fireOutK(t)), smoke: 0.6 + fireOutK(t), glade: GLADE });
@@ -180,13 +183,12 @@ const section: CinemaSection = {
     const lift = (1 - ca) * 10;
     c.save();
     c.globalAlpha = ca;
-    // 16:9: left-aligned over the dark sand under the lookout (the skeptic and the dead fire are on the right);
-    // 9:16: centred low
-    c.textAlign = P ? 'center' : 'left';
+    // 16:9: right-aligned high in the clear night sky right of the mind; 9:16: centred low over the dark sand
+    c.textAlign = P ? 'center' : 'right';
     c.textBaseline = 'middle';
     const ts = P ? 84 : 80;
-    const cy = cin.cy + (P ? 560 : 330);
-    const cx = P ? cin.cx : CARD_LEFT;
+    const cy = P ? cin.cy + 560 : CARD_Y;
+    const cx = P ? cin.cx : cin.W - CARD_RIGHT;
     const title = SHARED.endCard.title;
     c.font = `900 ${ts}px "Big Shoulders Display"`;
     (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.05}px`;
