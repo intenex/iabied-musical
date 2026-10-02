@@ -112,6 +112,7 @@ interface World {
 }
 let W: World;
 let T: IntroTimes;
+let labHeap: Nest | null = null;
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const G = (x: number, z: number, dy = 0) => V3(x, groundY(x, z) + dy, z);
 
@@ -310,6 +311,14 @@ const section: CinemaSection = {
     const cBird = V3(slot.x - beak0.x, 0, slot.z - beak0.z);
     cBird.y = groundY(cBird.x, cBird.z);
     W = { w, cNest, row, him, her, flock, title, cBird };
+    // look-dev: ?cnlab=..&cnheap=91 shows a heap nest at the crest
+    const hp = labParams()?.get('cnheap');
+    if (hp) {
+      const hn = new Nest({ n: Number(hp), env, layout: 'heap', seed: 5 });
+      hn.group.position.copy(G(0, 0));
+      ctx.group.add(hn.group);
+      labHeap = hn;
+    }
   },
 
   update(ctx, sub: SubFrame) {
@@ -320,6 +329,10 @@ const section: CinemaSection = {
     if (lab) {
       for (const o of [W.cNest.group, W.title.group, W.flock.group, ...W.row.map((n) => n.group)]) o.visible = false;
       labUpdate(cin, t, sub, W.w, W.him, W.her, lab);
+      if (labHeap) {
+        W.him.group.visible = W.her.group.visible = false;
+        labHeap.update({ t, glow: Number(lab.get('cnglow') ?? 1), fooled: true, grid: lab.get('cngrid') ? { rows: 7, cols: 13, done: Number(lab.get('cngrid')) } : undefined, gridAt: { x: 0.75, y: 0, z: 0 } });
+      }
       Object.assign(cin.grade, GRADE);
       return;
     }

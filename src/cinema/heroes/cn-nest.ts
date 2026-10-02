@@ -159,6 +159,8 @@ export function wetStoneMaterial(env: THREE.Texture, o: { wet?: number; glow?: b
     uInk: { value: new THREE.Color(CN.ink) },
     uWet: { value: wet },
     uT: { value: 0 },
+    /** how far from the heart the ember light reaches (m², gaussian) */
+    uReach: { value: 0.02 },
   };
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
@@ -182,7 +184,7 @@ export function wetStoneMaterial(env: THREE.Texture, o: { wet?: number; glow?: b
         '#include <common>',
         `#include <common>
          varying vec3 vObj; varying vec3 vSW; varying vec3 vSN;
-         uniform float uGlow, uFlick, uCool, uWet, uT; uniform vec3 uCentre, uEmber, uHot, uInk;
+         uniform float uGlow, uFlick, uCool, uWet, uT, uReach; uniform vec3 uCentre, uEmber, uHot, uInk;
          ${NOISE}`,
       )
       .replace(
@@ -211,7 +213,7 @@ export function wetStoneMaterial(env: THREE.Texture, o: { wet?: number; glow?: b
            vec3 toC = uCentre - vSW; float dc = length(toC);
            float inward = smoothstep(-0.2, 0.9, dot(vSN, toC/max(dc, 1e-4)));
            float under = smoothstep(0.3, -0.6, vSN.y);
-           float near = exp(-dc*dc/0.02);
+           float near = exp(-dc*dc/uReach);
            float crack = smoothstep(0.55, 0.8, vnoise(vObj*7.0 + uT*0.15));
            // the tops stay dark wet stone: the glow lives low, in the gaps and on the faces turned inward
            float low = 1.0 - smoothstep(-0.2, 0.7, vSN.y);
@@ -291,6 +293,8 @@ function strawMaterial(env: THREE.Texture) {
 interface Slot {
   p: THREE.Vector3;
   q: THREE.Quaternion;
+  /** stone scale in this slot (heap stones are bigger so the course closes up) */
+  k?: number;
 }
 
 function nestLayout(n: number, s: number): Slot[] {
@@ -330,23 +334,55 @@ function nestLayout(n: number, s: number): Slot[] {
   return out;
 }
 
+/** the heap's mound: radius and crown height for n stones of half-length s (a packed cairn) */
+export function heapSize(n: number, s: number) {
+  const Rh = HEAP.r * Math.sqrt(n) * s;
+  return { Rh, Hc: HEAP.crown * Rh };
+}
+/** the mound's height at radius r, with a lumpy, irregular silhouette by angle */
+function moundY(r: number, a: number, Rh: number, Hc: number) {
+  const lump = 1 + 0.1 * Math.sin(a * 3 + 1.3) + 0.06 * Math.sin(a * 7 + 0.4);
+  const k = Math.min(1, r / (Rh * lump));
+  return Hc * Math.pow(Math.max(0, 1 - k * k), 0.8);
+}
 function heapLayout(n: number, s: number): Slot[] {
-  const Rh = Math.sqrt(n) * s * 1.22;
-  const Hh = Rh * 0.55;
+  // a cairn: one packed course of stones over a mound whose crown rises ~0.9 × its radius; spaced
+  // evenly by SURFACE area (not by plan), so the steep flanks are as full as the top; every stone
+  // tilted to the slope, jittered, a little sunk into its neighbours
+  const { Rh, Hc } = heapSize(n, s);
   const GA = Math.PI * (3 - Math.sqrt(5));
+  // cumulative surface area from the crown outward, then invert it
+  const M = 200;
+  const area: number[] = [0];
+  for (let i = 1; i <= M; i++) {
+    const r0 = (Rh * (i - 1)) / M;
+    const r1 = (Rh * i) / M;
+    const dy = moundY(r1, 0, Rh, Hc) - moundY(r0, 0, Rh, Hc);
+    area.push(area[i - 1] + 2 * Math.PI * ((r0 + r1) / 2) * Math.hypot(r1 - r0, dy));
+  }
+  const total = area[M];
+  const rAt = (f: number) => {
+    const A = f * total;
+    let i = 1;
+    while (i < M && area[i] < A) i++;
+    const u = (A - area[i - 1]) / Math.max(1e-9, area[i] - area[i - 1]);
+    return (Rh * (i - 1 + u)) / M;
+  };
   const out: Slot[] = [];
   for (let i = 0; i < n; i++) {
-    const r = Rh * Math.sqrt((i + 0.5) / n);
-    const a = i * GA;
+    const f = (i + 0.5) / n;
+    const a = i * GA + (h1(i * 3.3) - 0.5) * 0.25;
+    const r = rAt(f) * (1 + (h1(i * 5.1) - 0.5) * 0.08);
+    const y = moundY(r, a, Rh, Hc);
+    const e = 0.01;
+    const slope = Math.atan2(moundY(Math.max(0, r - e), a, Rh, Hc) - moundY(r + e, a, Rh, Hc), 2 * e);
     const x = Math.cos(a) * r;
     const z = Math.sin(a) * r;
-    const k = r / Rh;
-    const y = Hh * Math.pow(Math.max(0, 1 - k * k), 0.75) + s * 0.4;
-    // tilt with the dome
-    const slope = Math.atan2(Hh * 1.5 * k, Rh);
     const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), h1(i * 7.7 + 3) * Math.PI * 2);
-    q.premultiply(new THREE.Quaternion().setFromAxisAngle(V(-Math.sin(a), 0, Math.cos(a)), -slope));
-    out.push({ p: V(x, y, z), q });
+    q.premultiply(new THREE.Quaternion().setFromAxisAngle(V(-Math.sin(a), 0, Math.cos(a)), -slope * 0.9));
+    q.premultiply(new THREE.Quaternion().setFromAxisAngle(V(Math.cos(a), 0, Math.sin(a)), (h1(i * 2.9) - 0.5) * 0.5));
+    // sit on the surface: the stone's own half-thickness, sunk a little into the course below
+    out.push({ p: V(x, y + s * 0.3 * HEAP.scale, z), q, k: HEAP.scale * (0.88 + 0.3 * h1(i * 6.7)) });
   }
   return out;
 }
@@ -366,6 +402,8 @@ function radiusOf(slots: Slot[], s: number) {
 }
 
 // ---------------------------------------------------------------- the nest
+/** the heap's packing: mound radius (× sqrt(n) × stone) and crown height (× radius) */
+const HEAP = { r: 0.88, crown: 0.9, scale: 1.5 };
 /** the warm light a lit nest throws on the grass and the birds (point light intensity per 10 cm of radius) */
 const LIGHT_K = 0.18;
 
@@ -407,6 +445,8 @@ export class Nest {
   private rim?: THREE.Mesh;
   private straw?: THREE.MeshStandardMaterial;
   private light?: THREE.PointLight;
+  private core?: THREE.Mesh;
+  private heart = new THREE.Vector3();
   private cur: THREE.Vector3[] = [];
   private seed: number;
   private scales: number[] = [];
@@ -448,9 +488,36 @@ export class Nest {
       this.rim.receiveShadow = true;
       this.group.add(this.rim);
     }
+    this.heart.set(0, this.s * 0.6, 0);
+    if (layout === 'heap') {
+      // the heap's hidden heart: a dark mound under the stones whose embers show only through the gaps
+      const { Rh, Hc } = heapSize(this.n, this.s);
+      this.heart.set(0, Hc * 0.42, 0);
+      const g = new THREE.SphereGeometry(1, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2);
+      const cm = new THREE.MeshStandardMaterial({ color: 0x050403, roughness: 1, envMap: o.env, envMapIntensity: 0 });
+      const cu = { uGlow: { value: 0 }, uFlick: { value: 1 }, uEmber: { value: new THREE.Color(CN.ember) }, uHot: { value: new THREE.Color(CN.emberHot) }, uT: { value: 0 } };
+      cm.userData.u = cu;
+      cm.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, cu);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vCL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCL = position;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vCL; uniform float uGlow, uFlick, uT; uniform vec3 uEmber, uHot;\n' + NOISE)
+          .replace(
+            '#include <emissivemap_fragment>',
+            `#include <emissivemap_fragment>
+             float e1 = vnoise(vCL*9.0 + vec3(0.0, uT*0.2, 0.0)); float e2 = vnoise(vCL*23.0 + 5.0);
+             float coal = smoothstep(0.35, 0.8, e1) * (0.6 + 0.6*e2);
+             totalEmissiveRadiance += mix(uEmber*0.5, uHot, coal*0.7) * (0.12 + coal) * uGlow * uFlick * 0.9;`,
+          );
+      };
+      this.core = new THREE.Mesh(g, cm);
+      this.core.scale.set(Rh * 0.86, Hc * 0.86, Rh * 0.86);
+      this.group.add(this.core);
+      (this.mat.userData.u as { uReach: { value: number } }).uReach.value = Math.pow(Rh * 0.55, 2);
+    }
     if (o.light !== false) {
       this.light = new THREE.PointLight(new THREE.Color(CN.ember), 0, Math.max(1.0, this.radius * 7), 2);
-      this.light.position.set(0, this.s * 0.9, 0);
+      this.light.position.set(0, layout === 'heap' ? this.heart.y : this.s * 0.9, 0);
       this.group.add(this.light);
     }
     this.ready = Promise.resolve();
@@ -483,7 +550,7 @@ export class Nest {
       let p = sl.p.clone();
       q.copy(sl.q);
       let vis = i < laid;
-      let s = this.scales[i];
+      let s = this.scales[i] * (sl.k ?? 1);
       if (i === laid && frac > 0 && st.from) {
         // the landing stone: from the beak down into its slot, a settle at the end
         const a = toLocal(st.from);
@@ -512,6 +579,7 @@ export class Nest {
           const gp = this.gridLocal(i, grid, gap, st.gridAt);
           p.lerp(gp, e);
           p.y += Math.sin(e * Math.PI) * this.s * 0.8;
+          s = this.scales[i] * THREE.MathUtils.lerp(sl.k ?? 1, 1, e);
           q.slerp(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (h1(i * 4.1) - 0.5) * 0.3), e);
         }
       }
@@ -538,7 +606,18 @@ export class Nest {
     u.uFlick.value = flick;
     u.uCool.value = st.cool ?? 1;
     u.uT.value = t;
-    u.uCentre.value.set(0, this.s * 0.6, 0).applyMatrix4(this.group.matrixWorld);
+    u.uCentre.value.copy(this.heart).applyMatrix4(this.group.matrixWorld);
+    if (this.core) {
+      const cu = this.core.material as THREE.MeshStandardMaterial;
+      cu.userData.u.uGlow.value = g * (1 + flash);
+      cu.userData.u.uFlick.value = flick;
+      cu.userData.u.uT.value = t;
+      // the heart goes with the stones: hidden once most have left for the grid
+      const left = st.grid ? 1 - Math.min(1, Math.max(0, st.grid.done / st.grid.rows)) : 1;
+      const { Rh, Hc } = heapSize(this.n, this.s);
+      this.core.scale.set(Rh * 0.86 * Math.sqrt(left), Hc * 0.86 * left, Rh * 0.86 * Math.sqrt(left));
+      this.core.visible = left > 0.02;
+    }
     if (this.straw) {
       const su = this.straw.userData.u;
       su.uGlow.value = g * (1 + flash);
