@@ -50,11 +50,11 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 
 | builder | owns | status |
 |---|---|---|
-| qz-a | intro, ch1; heroes `qz-studio.ts`, `qz-chorus.ts` | launched, building |
-| qz-b | v1; heroes `qz-puppets.ts`, `qz-podium.ts` | launched, building |
-| qz-c | v2, v3 | launched, building |
-| qz-d | bonus, br1, br2 | launched, building |
-| qz-e | ch2, final, outro; hero `qz-plaques.ts` | launched, building |
+| qz-a | intro, ch1; heroes `qz-studio.ts` (+ qz-rig, qz-fx, qz-house, qz-board, qz-glyph), `qz-chorus.ts` | **finished its own rounds** (API cf5b49b, last section commit f9c7f34, EDIT 747ca4f; self-scored 4+ in both aspects; qa-fit passes 0–32). **Director full-size review still pending.** Its frames: scratchpad `qz-a/final/16x9` and `9x16` (an old session's scratchpad: re-render instead). It reports a faint translucent offset copy of the hostess's silhouette in close-ups at about 17.5 s and 31.5 s (puppet material, relayed to B) |
+| qz-b | v1; heroes `qz-puppets.ts` (+ parts, mesh, mat), `qz-podium.ts` | building. Sculpted puppets landed in 1aa2a81. **Director's appeal notes 1–7** (sent 2026-10-02) cover: the beehive shape, mouths sculpted into the lower face, the cat-eye wing, the skeptic's square jaw and hair, the hostess's neck. v1 is moving into Studio Nine. Resume note: `docs/progress/09-notes/qz-b.md` |
+| qz-c | v2, v3 | building. v2 on the studio with the X-ray film of the sealed box (9aecc2b). Resume note: `docs/progress/09-notes/qz-c.md` |
+| qz-d | bonus, br1, br2 | building. First passes: bonus 99b7292, br1 newspaper page 9585cb9, br2 04b8604. Open notes: the lyric over the FLOOR header at 149.5, a stray glove at 139, the tree leaves, the br2→final seam. Resume note: `docs/progress/09-notes/qz-d.md` |
+| qz-e | ch2, final, outro; hero `qz-plaques.ts` | building. First passes of all three are in (7ddacd9, 21c9976). Open: the held "try" must escalate (the set rising) without repeating D's ceiling shot; CRT strength report; portrait, qa-fit, review rounds, EDIT.md. Resume note: `docs/progress/09-notes/qz-e.md` |
 
 ## Decisions and notes
 
@@ -68,6 +68,10 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 
 ## Next step
 
-The five builders are building (launched 2026-10-02). The director relays each shared hero's API when it lands (A's studio and chorus kit, B's puppets and podium, E's plaques), checks first frames early, then reviews each builder at full size in both aspects with numbered round-2 notes (format in docs/14-builder-brief.md).
+**Paused at the 5-hour usage limit (2026-10-02, 98% used, resets 17:20 PDT).** A one-time scheduled task, `iabied-resume-no09` (17:25 PDT), resumes automatically.
 
-If this session ended: builders don't carry over. Relaunch each unfinished builder with its brief from the briefs file plus "You are resuming builder X; read your EDIT.md block and `git log -- <your files>`".
+To resume (that task, or any new session):
+1. Read CLAUDE.md, docs/13-handoff.md, this file, and the builder notes in `docs/progress/09-notes/`.
+2. Relaunch qz-b, qz-c, qz-d and qz-e from [09-could-a-superintelligence-do-that-briefs.md](09-could-a-superintelligence-do-that-briefs.md), with "You are resuming builder X; read docs/progress/09-notes/qz-x.md …".
+3. Do the director's full-size review of A's intro and ch1 (both aspects, rubric including Style). Then send round-2 notes to every builder as each reports.
+4. New house rule (docs/07-cinema.md): pick shots from `sub.frameT`, move on `sub.t`. All builders have been told.
