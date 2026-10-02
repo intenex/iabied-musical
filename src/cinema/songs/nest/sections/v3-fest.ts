@@ -53,6 +53,8 @@ export const SMALL_NESTS: [number, number, number][] = [
 ];
 /** the standing rocks' tops above the turf (clear of the long grass) */
 export const ROCK_TOP = 0.3;
+/** how far the crowd turns away (rad) once 91 is shown up: a glance away, profiles still readable */
+export const CROWD_TURN = 0.75;
 /** the elder's facing once it's in place (rad; -π/2 = toward the heap, in profile to the B camera) */
 export const OLD_YAW = -Math.PI * 0.42;
 
@@ -183,14 +185,13 @@ export class Festival {
     const look = this.nest.centreWorld().add(V(0, 0.35, 0));
     this.crowd.update(t, (i): BirdPose => {
       const { p, yaw, seed } = this.spots[i];
-      const turn = s.away * (h1(seed * 3.3) > 0.5 ? 1 : -1) * (0.7 + 0.6 * h1(seed));
-      const pecking = s.away > 0.5 && h1(seed * 7.1) > 0.55;
+      const turn = s.away * (h1(seed * 3.3) > 0.5 ? 1 : -1) * CROWD_TURN * (0.7 + 0.6 * h1(seed));
+      // once 91 is shown up, they turn away and lose interest (heads down a little, no more gazing)
       return {
         t: t + seed * 0.37,
         pos: p,
         yaw: yaw + turn,
-        action: pecking ? 'peck' : 'idle',
-        u: pecking ? (t * 0.8 + h1(seed)) % 1 : undefined,
+        action: 'idle',
         look: s.away < 0.5 ? look : null,
         scale: 0.9 + 0.2 * h1(seed * 1.9),
       };
