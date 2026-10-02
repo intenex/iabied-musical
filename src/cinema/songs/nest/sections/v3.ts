@@ -9,11 +9,11 @@ import { MindInstrument, CompassFlock, compassReady, moonEnv, MindTrail, WarmSta
 import { V3 } from '../copy.ts';
 import { CN } from '../palette.ts';
 import { v3Times, eighthsFrom, type V3Times } from './v3-time.ts';
-import { tag, bracket, dashed, EDGE } from './v3-hud.ts';
-import { slabGeometry, stoneMaterial, V, h1 } from './v3-set.ts';
+import { tag, bracket, dashed, safeNote, EDGE } from './v3-hud.ts';
+import { slabGeometry, boulderGeometry, stoneMaterial, V, h1 } from './v3-set.ts';
 import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { Festival, GRID, NEST_X, SLAB_TOP, GRID_AT } from './v3-fest.ts';
-import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, flightPos, flightDir, coursePoints, type Who } from './v3-flight.ts';
+import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, flightPos, flightDir, coursePoints, type Who } from './v3-flight.ts';
 
 /**
  * VERSE 3 · 100.6–144.3 · "Wisdom sharpens the answer" (builder D).
@@ -81,17 +81,19 @@ const OLD_WALK = 0.75;
 /** B: the glow drains over [wall1 + DRAIN_LAG, wallEnd + DRAIN_TAIL] */
 const DRAIN_LAG = 0.35;
 const DRAIN_TAIL = 0.15;
+/** B: how far the camera pans right with the stones (m) */
+const B_PAN = 0.32;
 /** B: the heap's glow follows the stones still in it, down to this floor, until "wall to wall" drains the rest */
 const GLOW_FLOOR = 0.12;
 /** B: shutter for the sliding stones (fraction of a frame) */
 const B_SHUTTER = 0.35;
 /** C: the history's nests (copy.ts V3.history.counts): distance along the line from the instrument (m) and side offset */
 const HIST_AT: [number, number][] = [
-  [0.85, 0.42],
-  [1.6, 0.62],
-  [2.75, 0.85],
-  [4.6, 1.15],
-  [8.4, 1.9],
+  [0.8, 0.3],
+  [1.5, 0.8],
+  [2.6, 1.5],
+  [4.4, 2.5],
+  [8.0, 4.4],
 ];
 /** C: the instrument (world x, z) and its size (m tall) */
 const HIST_INST = { x: -6.2, z: 1.6 };
@@ -102,10 +104,10 @@ const C_INST_TURN = 0.75;
 const RISE = 0.32;
 /** C: the throttle's level per age (0..1) */
 const SMART_STEPS = [0.12, 0.3, 0.48, 0.66, 0.84];
+/** E: the crane from behind the pair to the wide runs over [shot start + E_CRANE[0], + E_CRANE[1]] (s) */
+const E_CRANE: [number, number] = [0.5, 2.6];
 /** E: the two birds split this long after "One" */
 const SPLIT_LAG = 0.05;
-/** D/E: the two flights' shared climb (to the split) is this much of each course */
-const SHARED_U = 2 / 6;
 /** D: forecast cards appear this long after "read" */
 const CARD_LAG = 0.05;
 /** D: lift-off starts this long before "and" */
@@ -118,15 +120,18 @@ const FLOCK_AT = { x: 7.2, z: -0.6 };
 const SETTLE_STAGGER = 0.075;
 /** F: the stone ledge the flock stands on (its top above the turf), and how far in front of each bird its compass sits */
 const FLOCK_LEDGE = 0.46;
-const FLOCK_COMPASS_FWD = 0.34;
+const FLOCK_COMPASS_FWD = 0.2;
 /** F: the compasses' size (m tall) */
 const FLOCK_COMPASS = 0.12;
 /** G: lens aperture (the grid behind the instrument falls soft until "sharpens") */
-const G_APERTURE = 0.02;
-/** sub-frames for the shots with shallow focus (smooth bokeh) */
+const G_APERTURE = 0.012;
+/** sub-frames for the shots with shallow focus (smooth bokeh); G racks focus across a deep set */
 const SOFT_SAMPLES = 14;
+const G_SAMPLES = 20;
 /** G: the instrument on the plinth in front of the grid (plinth-local offset from the grid centre) */
 const G_INST = V(0.5, 0, 0.42);
+/** G in 9:16: the instrument sits nearer the lens (bigger, low in the tall frame) */
+const G_INST_P = V(0.34, 0, 0.66);
 /** G: the throttle climbs over "Wisdom"; the focus racks to the grid on "sharpens", back on "heart" */
 const RACK = 0.45;
 /** the wide shots push the dense grass this far ahead of the set, so the meadow runs further toward the ridges (m) */
@@ -135,10 +140,12 @@ const E_GRASS_AHEAD = 16;
 /** the birds' warm star (builder C's BIRD_STAR): how far out it's drawn and its size (px at 1080) */
 const STAR_DIST = 250;
 const STAR_PX = 30;
+/** the needle's hairline toward the warm star is at most this much of the frame's short side */
+const STARLINE_MAX = 0.42;
 /** the trampled festival ground round the plinth (m) */
-const FEST_CLEAR = 2.6;
+const FEST_CLEAR = 1.75;
 /** distance haze over the land (cn-world; lower = the far valley stays dark) */
-const HAZE = 0.45;
+const HAZE = 0.2;
 /** grades */
 /** deeper blacks than the world's base grade (the bar's frames sit on true black) */
 const CONTRAST = 1.13;
@@ -167,6 +174,8 @@ interface World {
 let W: World;
 let T: V3Times;
 let ROWS: number[] = [];
+/** look-dev only (?v3dbg=hide6): world children to hide */
+let DBG_HIDE: number[] = [];
 
 function starts(): Record<Shot, number> {
   return {
@@ -241,7 +250,7 @@ function flightU(who: Who, t: number) {
   // shared climb, side by side, until "One"; then each to its place: her by "river" end, him by "home" end
   const split = T.one1 + SPLIT_LAG;
   const arrive = who === 'her' ? T.river + 0.45 : T.home + 0.45;
-  const US = SHARED_U;
+  const US = SPLIT_U[who];
   if (t < lift) return 0;
   if (t < split) return US * easeInOutCubic(seg(t, lift, split)) ;
   return US + (1 - US) * smooth(seg(t, split, arrive));
@@ -286,8 +295,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
         const tgt = M.clone().add(V(0.16, 0, -0.02));
         return { pos, tgt, fov: 44, focus: pos.distanceTo(M.clone().add(V(0.4, 0, 0))), ap: 0.008 };
       }
-      const pos = M.clone().add(V(lerp(-0.12, 0.04, u), lerp(1.28, 1.2, u), lerp(1.75, 1.62, u)));
-      const tgt = M.clone().add(V(0.0, 0, -0.1));
+      // pan with the stones: from the heap to the rectangle as it fills
+      const pan = smooth(seg(t, ROWS[1], ROWS[ROWS.length - 1] + 0.3)) * B_PAN;
+      const pos = M.clone().add(V(lerp(-0.12, 0.04, u) + pan, lerp(1.28, 1.2, u), lerp(1.75, 1.62, u)));
+      const tgt = M.clone().add(V(pan, 0, -0.1));
       return { pos, tgt, fov: 34, focus: pos.distanceTo(M.clone().add(V(0.3, 0, 0))), ap: 0.008 };
     }
     case 'C': {
@@ -296,10 +307,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const ip = histInstPos();
       const up = smooth(seg(t, T.wont - 0.1, T.ones + 0.25));
       const back = HIST_DIR.clone().multiplyScalar(-1);
-      const p0 = ip.clone().addScaledVector(back, P ? 0.72 : 0.62).addScaledVector(HIST_SIDE, P ? 0.08 : -0.02).add(V(0, P ? 0.4 : 0.34, 0));
-      const t0 = ip.clone().addScaledVector(HIST_DIR, 2.2).addScaledVector(HIST_SIDE, P ? 0.5 : 0.8).add(V(0, -0.5, 0));
+      const p0 = ip.clone().addScaledVector(back, P ? 0.95 : 0.62).addScaledVector(HIST_SIDE, P ? -0.12 : -0.02).add(V(0, P ? 0.5 : 0.34, 0));
+      const t0 = ip.clone().addScaledVector(HIST_DIR, 2.2).addScaledVector(HIST_SIDE, P ? 1.0 : 0.8).add(V(0, P ? -0.7 : -0.5, 0));
       const p1 = ip.clone().addScaledVector(back, 2.2).addScaledVector(HIST_SIDE, -0.2).add(V(0, 0.9, 0));
-      const t1 = ip.clone().addScaledVector(HIST_DIR, 12).add(V(0, P ? 2.6 : 1.5, 0));
+      const t1 = P ? histNestPos(4).add(V(0, 2.4, 0)) : ip.clone().addScaledVector(HIST_DIR, 12).add(V(0, 1.5, 0));
       const drift = HIST_DIR.clone().multiplyScalar(0.06 * smooth(seg(t, a, T.wont))).add(V(0, 0.03 * smooth(seg(t, a, T.wont)), 0));
       const pos = p0.add(drift).lerp(p1, up);
       const tgt = t0.lerp(t1, up);
@@ -311,45 +322,48 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       // in front of the boulder, the moon behind the two birds; tilt up with the lift-off
       const lift = smooth(seg(t, T.and - LIFT_LEAD, T.partEnd + 0.6));
       const mid = PERCH.clone().add(V(0, 0.14, 0));
-      const pos = PERCH.clone().add(P ? V(0.32, 0.0, 2.2) : V(0.45, -0.04, 1.85)).add(V(-0.1 * u, 0.0, -0.1 * u));
+      const pos = PERCH.clone().add(P ? V(0.32, 0.08, 2.2) : V(0.45, 0.05, 1.85)).add(V(-0.1 * u, 0.0, -0.1 * u));
       const birds = flightPos('him', flightU('him', t)).lerp(flightPos('her', flightU('her', t)), 0.5);
       const tgt = mid.clone().lerp(birds, lift * 0.8).add(V(0, P ? 0.02 : -0.02, 0));
       pos.add(V(0, 0.25 * lift, 0.3 * lift));
       return { pos, tgt, fov: P ? 56 : lerp(34, 44, lift), focus: pos.distanceTo(mid.clone().lerp(birds, lift)), ap: lerp(0.012, 0.004, lift) };
     }
     case 'E': {
-      // just behind the pair at the split, low: they peel apart into a V, the river ahead-left, home ahead-right
-      const k = smooth(seg(t, a, b));
-      const p0 = SPLIT.clone().add(P ? V(0.25, 0.25, 1.9) : V(0.2, 0.2, 1.45));
-      const p1 = SPLIT.clone().add(P ? V(0.3, 0.75, 2.6) : V(0.25, 0.55, 2.1));
-      const pos = p0.lerp(p1, k);
+      // close behind the pair as they split, then a crane up and back to the wide as they part into a V:
+      // her to the river (left), him home (right); it holds on the map of the two ways for "Smart's not the heart"
+      const k = easeInOutCubic(seg(t, a + E_CRANE[0], a + E_CRANE[1]));
+      const near = SPLIT.clone().add(P ? V(0.25, 0.25, 1.9) : V(0.2, 0.2, 1.45));
+      const wide = PERCH.clone().add(P ? V(-0.6, 6.4, 7.6) : V(0.5, 4.0, 5.0));
+      const pos = near.lerp(wide, k).add(V(0.25 * smooth(seg(t, a + E_CRANE[1], b)), 0, 0));
       const t0 = SPLIT.clone().add(V(-0.1, -0.25, -3));
-      const t1 = V(-2.7, PERCH.y - (P ? 1.3 : 0.95), -10.5);
-      const tgt = t0.lerp(t1, smooth(seg(t, a, T.home)));
-      return { pos, tgt, fov: P ? 66 : 56, focus: lerp(pos.distanceTo(SPLIT) + 0.6, pos.distanceTo(V(-2.8, PERCH.y - 1, -10.5)), k), ap: 0.002 };
+      const t1 = V(P ? -2.6 : -1.2, PERCH.y - (P ? 2.9 : 1.9), -8.5);
+      const tgt = t0.lerp(t1, k);
+      return { pos, tgt, fov: P ? lerp(66, 64, k) : lerp(56, 50, k), focus: lerp(pos.distanceTo(SPLIT) + 0.6, pos.distanceTo(V(-1, PERCH.y - 1, -7)), k), ap: lerp(0.002, 0.0012, k) };
     }
     case 'F': {
-      // at one end of the row, a little in front: the birds recede in three-quarter profile, each compass
-      // in front of it, all facing left (toward the warm star); on "same hearts" turn up-left to the star
+      // close over the near end of the row: the compasses recede in a line in front of their birds, their
+      // needles jittering; on "same hearts" crane back and tilt up their line to the warm star
       const c = flockLedgeTop();
       const L = FLOCK_N * 0.27;
       const up = smooth(seg(t, T.same2 + 0.2, T.inside + 0.35));
-      const p0 = c.clone().addScaledVector(HIST_SIDE, -(L / 2 + (P ? 1.1 : 0.85))).addScaledVector(HIST_DIR, P ? 0.6 : 0.5).add(V(0, P ? 0.3 : 0.26, 0));
-      p0.addScaledVector(HIST_SIDE, 0.25 * u);
-      const t0 = c.clone().addScaledVector(HIST_SIDE, P ? 0.1 : 0.25).addScaledVector(HIST_DIR, -0.1).add(V(0, 0.02, 0));
-      const p1 = c.clone().addScaledVector(HIST_SIDE, -(L / 2 + 1.3)).addScaledVector(HIST_DIR, -0.7).add(V(0, P ? 0.55 : 0.48, 0));
-      const t1 = c.clone().addScaledVector(HIST_DIR, 6).addScaledVector(HIST_SIDE, P ? 0.4 : 1.6).add(V(0, P ? 1.4 : 1.7, 0));
+      const end = c.clone().addScaledVector(HIST_SIDE, -L / 2).addScaledVector(HIST_DIR, FLOCK_COMPASS_FWD);
+      const p0 = end.clone().addScaledVector(HIST_SIDE, P ? -0.55 : -0.5).addScaledVector(HIST_DIR, P ? 0.42 : 0.36).add(V(0, P ? 0.34 : 0.28, 0));
+      p0.addScaledVector(HIST_SIDE, 0.18 * u);
+      const t0 = end.clone().addScaledVector(HIST_SIDE, P ? 0.55 : 0.7).add(V(0, 0.02, 0));
+      const p1 = c.clone().addScaledVector(HIST_SIDE, -(L / 2 + (P ? 2.2 : 1.9))).addScaledVector(HIST_DIR, P ? -1.4 : -1.2).add(V(0, P ? 0.6 : 0.5, 0));
+      // the end frame: the warm star high in frame, the flock low
+      const t1 = p1.clone().add(BIRD_STAR.clone().multiplyScalar(6)).lerp(c, P ? 0.3 : 0.34);
       const pos = p0.lerp(p1, up);
       const tgt = t0.lerp(t1, up);
-      const fpt = c.clone().addScaledVector(HIST_SIDE, -L / 4);
-      return { pos, tgt, fov: P ? lerp(56, 66, up) : lerp(40, 58, up), focus: pos.distanceTo(fpt), ap: lerp(0.008, 0.003, up) };
+      const fpt = end.clone().addScaledVector(HIST_SIDE, 0.6);
+      return { pos, tgt, fov: P ? lerp(54, 70, up) : lerp(38, 62, up), focus: lerp(pos.distanceTo(fpt), pos.distanceTo(c), up), ap: lerp(0.006, 0.003, up) };
     }
     default: {
       // G: over the instrument onto the grey grid; focus racks to the grid on "sharpens" and back on "heart"
       const gc = W.fest.gridCentreWorld();
-      const ip = gc.clone().add(G_INST);
-      const pos = gc.clone().add(P ? V(0.32, 0.5, 1.2) : V(0.16, 0.42, 1.1)).add(V(-0.04 * u, -0.03 * u, -0.06 * u));
-      const tgt = gc.clone().add(P ? V(0.26, -0.02, 0.24) : V(0.2, 0.0, 0.18));
+      const ip = gc.clone().add(P ? G_INST_P : G_INST);
+      const pos = gc.clone().add(P ? V(0.3, 0.62, 1.32) : V(0.16, 0.42, 1.1)).add(V(-0.04 * u, -0.03 * u, -0.06 * u));
+      const tgt = gc.clone().add(P ? V(0.22, -0.04, 0.4) : V(0.3, 0.0, 0.2));
       const toGrid = smooth(seg(t, T.sharpens - 0.05, T.sharpens + RACK)) * (1 - smooth(seg(t, T.heart2 - 0.1, T.heart2 + RACK)));
       const near = ip.clone().add(V(0, INST_H * 0.55, 0));
       const focus = lerp(pos.distanceTo(near), pos.distanceTo(gc), toGrid);
@@ -363,7 +377,8 @@ const section: CinemaSection = {
   samples: (_ctx, t) => {
     if (!T) return 8;
     const s = shotAt(t);
-    return s === 'G' || s === 'C' || s === 'D' || (s === 'A' && t > T.but) ? SOFT_SAMPLES : 8;
+    if (s === 'G') return G_SAMPLES;
+    return s === 'C' || s === 'D' || (s === 'A' && t > T.but) ? SOFT_SAMPLES : 8;
   },
 
   async setup(ctx) {
@@ -390,9 +405,9 @@ const section: CinemaSection = {
       ctx.group.add(nest.group);
       return nest;
     });
-    const histRock = new THREE.Mesh(slabGeometry(1, 1, 2.2, 4), stoneMaterial(env, '#5d5952', 0.5, 2.5));
-    histRock.position.copy(histInstPos()).add(V(0, -HIST_ROCK_TOP * 0.5 - 0.005, 0));
-    histRock.scale.set(0.17, HIST_ROCK_TOP * 0.5, 0.15);
+    const histRock = new THREE.Mesh(boulderGeometry(2.2), stoneMaterial(env, '#4a4640', 0.6, 3, 1));
+    histRock.position.copy(histInstPos()).add(V(0, -HIST_ROCK_TOP - 0.01, 0));
+    histRock.scale.set(0.2, HIST_ROCK_TOP + 0.01, 0.18);
     histRock.castShadow = histRock.receiveShadow = true;
     ctx.group.add(histRock);
     await compassReady();
@@ -430,6 +445,8 @@ const section: CinemaSection = {
     W = { world, fest, part, hist, histRock, inst, flock, flockBirds, him, her, trailHim, trailHer, star, ledge };
     // look-dev only: ?v3dbg=nobump,nograss hides parts to find artefacts
     const dbgs = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('v3dbg') ?? '') : '';
+    DBG_HIDE = [...dbgs.matchAll(/hide(\d+)/g)].map((m) => Number(m[1]));
+    if (dbgs.includes('expose')) (globalThis as unknown as { __v3: unknown }).__v3 = { W, T, cin };
     if (dbgs.includes('nobump')) fest.slab.material = new THREE.MeshStandardMaterial({ color: 0x5a554d, roughness: 0.66, envMap: env, envMapIntensity: 0.03 });
     if (dbgs.includes('nograss')) world.group.children.forEach((o) => { if ((o as THREE.InstancedMesh).isInstancedMesh && (o as THREE.InstancedMesh).count > 10000) o.visible = false; });
   },
@@ -479,8 +496,10 @@ const section: CinemaSection = {
         oldNod: s === 'B' ? Math.min(1, nod) : 0,
       });
       W.fest.old.group.visible = s === 'B';
-      // in G (later, the festival over) the crowd has gone home
+      // in G (later, the festival over) the crowd has gone home and the small nests are out of the shot
       W.fest.crowd.group.visible = s !== 'G';
+      W.fest.small.forEach((n) => (n.group.visible = s !== 'G'));
+      W.fest.rocks.forEach((r) => (r.visible = s !== 'G'));
     }
 
     // ---- C: history
@@ -507,7 +526,7 @@ const section: CinemaSection = {
     // ---- G: the instrument in front of the grey grid
     if (s === 'G') {
       const gc = W.fest.gridCentreWorld();
-      const ip = gc.clone().add(G_INST);
+      const ip = gc.clone().add(cin.portrait ? G_INST_P : G_INST);
       ip.y = W.fest.origin.y + SLAB_TOP;
       W.inst.group.position.copy(ip);
       W.inst.group.rotation.set(0, 0.25, 0);
@@ -546,8 +565,8 @@ const section: CinemaSection = {
       W.part.update(t, { wind: s === 'D' ? smooth(seg(t, T.birds - 0.2, T.read + 0.2)) : 0, homeGlow, moonDir: SKY.moonA });
       if (s === 'E') {
         // the trails start at the split: the shared climb is the same wind, the rest is each one's own way
-        W.trailHer.update({ draw: flightU('her', t), tail: SHARED_U, bright: 2.6, width: 3.2, head: 0.5 });
-        W.trailHim.update({ draw: flightU('him', t), tail: SHARED_U, bright: 2.8, width: 3.2, head: 0.5 });
+        W.trailHer.update({ draw: flightU('her', t), tail: SPLIT_U.her, bright: 2.6, width: 3.2, head: 0.5 });
+        W.trailHim.update({ draw: flightU('him', t), tail: SPLIT_U.him, bright: 2.8, width: 3.2, head: 0.5 });
       }
     }
 
@@ -562,7 +581,7 @@ const section: CinemaSection = {
       });
       for (let i = 0; i < FLOCK_N; i++) {
         const p = flockSpot(i);
-        const cp = p.clone().addScaledVector(HIST_DIR, -FLOCK_COMPASS_FWD);
+        const cp = p.clone().addScaledVector(HIST_DIR, FLOCK_COMPASS_FWD);
         // the settle order: one by one along the row on "same hearts"
         const order = (i * 7) % FLOCK_N;
         const ts = T.same2 + order * SETTLE_STAGGER;
@@ -599,7 +618,7 @@ const section: CinemaSection = {
     } else if (s === 'D' || s === 'E') {
       clear.push({ x: PERCH.x, z: PERCH.z + 0.7, r: 2.1, press: 0.95 });
       clear.push({ x: HOME_AT.x, z: HOME_AT.z, r: 0.5, press: 1 });
-      clear.push({ x: RIVER_AT.x, z: RIVER_AT.z, r: 0.5, press: 0.8 });
+      clear.push({ x: RIVER_AT.x, z: RIVER_AT.z, r: 0.45, press: 1 });
       grassAt = s === 'D' ? { x: PERCH.x, z: PERCH.z + 0.5 } : { x: -2, z: -E_GRASS_AHEAD };
       shadowAt = s === 'D' ? { x: PERCH.x, z: PERCH.z } : { x: 0, z: -4 };
       shadowSize = s === 'D' ? 1.6 : 9;
@@ -624,6 +643,7 @@ const section: CinemaSection = {
       haze: HAZE,
       sub,
     });
+    if (DBG_HIDE.length) DBG_HIDE.forEach((i) => W.world.group.children[i] && (W.world.group.children[i].visible = false));
     // the birds' warm star (the needles' target): shown where the story needs it
     const starGlow = s === 'C' || s === 'F' || s === 'G' ? 1 : 0.6;
     W.star.place(cin.camera.position.clone().addScaledVector(BIRD_STAR, STAR_DIST));
@@ -678,8 +698,8 @@ const section: CinemaSection = {
       if (w1 > 0) {
         const x = clampX(np.x + (P ? 140 : 260), 260 * k);
         const y = Math.max(top + 160, np.y - (P ? 210 : 170));
-        const wdt = drawNote(c, x, y, V3.grand.count, { k, write: w1, leader: { x: np.x + 30, y: np.y - 25 } });
-        drawNote(c, x + wdt + 16 * k, y, V3.grand.doubt, { k: k * 1.25, write: seg(t, T.fooled, T.fooled + 0.2) });
+        const wdt = safeNote(drawNote as never, c, x, y, V3.grand.count, { k, write: w1, leader: { x: np.x + 30, y: np.y - 25 } });
+        safeNote(drawNote as never, c, x + wdt + 16 * k, y, V3.grand.doubt, { k: k * 1.25, write: seg(t, T.fooled, T.fooled + 0.2) });
       }
     }
 
@@ -736,9 +756,9 @@ const section: CinemaSection = {
           c.save();
           c.translate(mx, my);
           c.rotate(-Math.PI / 2);
-          drawNote(c, 0, 0, V3.grid.cols, { k, write: seg(t, T.thirteen + 0.05, T.thirteen + 0.6), align: 'center' });
+          safeNote(drawNote as never, c, 0, 0, V3.grid.cols, { k, write: seg(t, T.thirteen + 0.05, T.thirteen + 0.6), align: 'center' });
           c.restore();
-        } else drawNote(c, mx, my, V3.grid.cols, { k, write: seg(t, T.thirteen + 0.05, T.thirteen + 0.6), align: 'center' });
+        } else safeNote(drawNote as never, c, mx, my, V3.grid.cols, { k, write: seg(t, T.thirteen + 0.05, T.thirteen + 0.6), align: 'center' });
       }
       // "wall to wall": the rectangle traced round the grid, then the sum
       const wr = seg(t, T.wall1 - 0.02, T.wall2 + 0.2);
@@ -775,8 +795,8 @@ const section: CinemaSection = {
         const sw = seg(t, T.wall2 - 0.15, T.wall2 + 0.45);
         const below = Math.max(...pts.map((p) => p.y));
         const sy = Math.min(below + 62 * k, H0 * (P ? 0.72 : 0.74));
-        drawNote(c, cx, sy, V3.grid.sum + ' ✗', { k: k * 1.25, write: sw, align: 'center' });
-        drawNote(c, cx, sy + 40 * k, V3.grid.verdict, { k: k * 0.85, write: seg(t, T.wallEnd - 0.1, T.wallEnd + 0.3), align: 'center', a: 0.8 });
+        safeNote(drawNote as never, c, cx, sy, V3.grid.sum + ' ✗', { k: k * 1.25, write: sw, align: 'center' });
+        safeNote(drawNote as never, c, cx, sy + 40 * k, V3.grid.verdict, { k: k * 0.85, write: seg(t, T.wallEnd - 0.1, T.wallEnd + 0.3), align: 'center', a: 0.8 });
       }
     }
 
@@ -792,7 +812,7 @@ const section: CinemaSection = {
         if (!p.visible) return;
         const y = Math.max(top + 40, Math.min(p.y - 26 * k, H0 * 0.66));
         const fadeUp = kk === 4 ? 1 - 0.3 * up : 1 - smooth(up * 2.5);
-        if (fadeUp > 0.01) drawNote(c, Math.min(W0 - EDGE - 60, Math.max(EDGE + 60, p.x)), y, V3.history.count(V3.history.counts[kk]), { k: k * (kk === 4 ? 1.1 : 0.95), write: w, align: 'center', a: fadeUp });
+        if (fadeUp > 0.01) safeNote(drawNote as never, c, Math.min(W0 - EDGE - 60, Math.max(EDGE + 60, p.x)), y, V3.history.count(V3.history.counts[kk]), { k: k * (kk === 4 ? 1.1 : 0.95), write: w, align: 'center', a: fadeUp });
       });
       // the instrument: the throttle climbs a notch an age; the needle never leaves the warm star
       const fade = 1 - smooth(seg(t, T.wont - 0.2, T.wont + 0.2));
@@ -828,8 +848,8 @@ const section: CinemaSection = {
           const s0 = { x: from.x + (dx / L) * 16 * k, y: from.y + (dy / L) * 16 * k };
           dashed(c, s0, { x: target.x - (dx / L) * 46 * k, y: target.y - (dy / L) * 46 * k }, pr, CN.note, 1.4 * k, 9 * k);
         });
-        drawNote(c, target.x, target.y - 18 * k, '?', { k: k * 1.7, write: seg(t, T.end, T.end + 0.25), align: 'center' });
-        drawNote(c, target.x, target.y + 70 * k, V3.history.hope, { k: k * 1.05, write: seg(t, T.ones, T.ones + 0.6), align: 'center' });
+        safeNote(drawNote as never, c, target.x, target.y - 18 * k, '?', { k: k * 1.7, write: seg(t, T.end, T.end + 0.25), align: 'center' });
+        safeNote(drawNote as never, c, Math.min(W0 - EDGE - 200 * k, target.x), target.y - 110 * k, V3.history.hope, { k: k * 1.05, write: seg(t, T.ones, T.ones + 0.6), align: 'center' });
       }
     }
 
@@ -857,12 +877,13 @@ const section: CinemaSection = {
     if (s === 'E') {
       // the split point keeps its SAME FORECAST; RIVER and HOME on their words
       const spP = proj(SPLIT);
-      tag(c, spP.x, spP.y - 60 * k, V3.forecast.tag, 0.95, { k: k * 0.85, align: 'center', to: { x: spP.x, y: spP.y } });
+      const wideK = smooth(seg(t, shotStart('E') + E_CRANE[1] - 0.6, shotStart('E') + E_CRANE[1]));
+      tag(c, spP.x, spP.y - 60 * k, V3.forecast.tag, wideK, { k: k * 0.85, align: 'center', to: { x: spP.x, y: spP.y } });
       const rp = proj(RIVER_AT);
       const hp = proj(HOME_AT);
       tag(c, clampX(rp.x - 40, 0) , rp.y - 90 * k, V3.parting.river, smooth(seg(t, T.river, T.river + 0.3)), { k, align: 'center', bg: CN.moon, to: { x: rp.x, y: rp.y } });
       tag(c, Math.min(W0 - EDGE - 60 * k, hp.x + 30), hp.y - 90 * k, V3.parting.home, smooth(seg(t, T.home, T.home + 0.3)), { k, align: 'center', bg: CN.ember, to: { x: hp.x, y: hp.y } });
-      drawNote(c, W0 / 2, top + 20 * k, V3.parting.note, { k: k * 1.05, write: seg(t, T.smarts, T.smarts + 0.7), align: 'center' });
+      safeNote(drawNote as never, c, W0 / 2, top + 20 * k, V3.parting.note, { k: k * 1.05, write: seg(t, T.smarts, T.smarts + 0.7), align: 'center' });
     }
 
     if (s === 'F') {
@@ -875,7 +896,7 @@ const section: CinemaSection = {
         const ts = T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER;
         const g = smooth(seg(t, ts + 0.12, ts + 0.6));
         if (g < 0.01) continue;
-        const d = proj(flockSpot(i).addScaledVector(HIST_DIR, -FLOCK_COMPASS_FWD).add(V(0, FLOCK_COMPASS * 0.52, 0)));
+        const d = proj(flockSpot(i).addScaledVector(HIST_DIR, FLOCK_COMPASS_FWD).add(V(0, FLOCK_COMPASS * 0.52, 0)));
         if (!d.visible) continue;
         const ex = d.x + (sp.x - d.x) * g;
         const ey = d.y + (sp.y - d.y) * g;
@@ -908,16 +929,16 @@ const section: CinemaSection = {
       const ny = Math.max(top + 60, gp.y - (P ? 210 : 170) * (k / 1.15));
       c.save();
       c.filter = `blur(${(6 * (1 - sharp)).toFixed(2)}px)`;
-      if (sharp < 0.98) drawNote(c, gp.x, ny, V3.wisdom.blur, { k: k * 1.25, a: (1 - sharp) * smooth(seg(t, shotStart('G'), shotStart('G') + 0.3)), align: 'center' });
+      if (sharp < 0.98) safeNote(drawNote as never, c, gp.x, ny, V3.wisdom.blur, { k: k * 1.25, a: (1 - sharp) * smooth(seg(t, shotStart('G'), shotStart('G') + 0.3)), align: 'center' });
       c.restore();
-      if (sharp > 0.02) drawNote(c, gp.x, ny, V3.grid.sum + ' ✗', { k: k * 1.25, write: seg(t, T.sharpens, T.sharpens + 0.5), align: 'center', a: 1 - 0.55 * heart });
+      if (sharp > 0.02) safeNote(drawNote as never, c, gp.x, ny, V3.grid.sum + ' ✗', { k: k * 1.25, write: seg(t, T.sharpens, T.sharpens + 0.5), align: 'center', a: 1 - 0.55 * heart });
       const a1 = smooth(seg(t, T.sharpens + 0.1, T.sharpens + 0.4)) * (1 - 0.5 * heart);
-      const sx = P ? W0 * 0.5 : Math.min(W0 - EDGE - 520 * (k / 1.15), thr.x + 60);
-      tag(c, sx, Math.max(top + 140, Math.min(thr.y - 120 * k, ny + 70 * k)), V3.wisdom.smart, a1, { k, align: P ? 'center' : 'left', to: { x: thr.x, y: thr.y } });
+      const sx = P ? W0 * 0.5 : Math.min(W0 - EDGE, thr.x + 40 * k);
+      tag(c, sx, Math.max(top + 140, thr.y - (P ? 260 : 230) * (k / 1.15)), V3.wisdom.smart, a1, { k, align: P ? 'center' : 'right', to: { x: thr.x, y: thr.y } });
       // the heart: the needle, locked on the warm star (a hairline runs to it)
       starLine(cin, W.inst.anchor('needleTip'), smooth(seg(t, T.heart2, T.heart2 + 0.5)), k);
       const a2 = smooth(seg(t, T.heart2 + 0.05, T.heart2 + 0.35));
-      tag(c, Math.max(EDGE, Math.min(W0 - EDGE - 480 * (k / 1.15), ndl.x - (P ? 200 : 380) * (k / 1.15))), Math.min(H0 * 0.72, ndl.y + (P ? 150 : 110) * (k / 1.15)), V3.wisdom.heart, a2, { k, align: 'left', to: { x: ndl.x, y: ndl.y } });
+      tag(c, Math.max(EDGE, Math.min(W0 - EDGE - 480 * (k / 1.15), ndl.x - (P ? 200 : 380) * (k / 1.15))), Math.min(H0 * 0.74, ndl.y + (P ? 290 : 110) * (k / 1.15)), V3.wisdom.heart, a2, { k, align: 'left', to: { x: ndl.x, y: ndl.y } });
     }
   },
 
@@ -958,6 +979,13 @@ function starLine(cin: SectionCtx['cin'], from: THREE.Vector3, a: number, k: num
     const tt = Math.min(tx, ty);
     ex = p0.x + dx * tt;
     ey = p0.y + dy * tt;
+  }
+  // never longer than STARLINE_MAX of the frame's short side (it mustn't cross the lyrics)
+  const Lmax = STARLINE_MAX * Math.min(cin.W, cin.H);
+  const Lr = Math.hypot(ex - p0.x, ey - p0.y);
+  if (Lr > Lmax) {
+    ex = p0.x + ((ex - p0.x) / Lr) * Lmax;
+    ey = p0.y + ((ey - p0.y) / Lr) * Lmax;
   }
   const e = smooth(a);
   const x1 = p0.x + (ex - p0.x) * e;

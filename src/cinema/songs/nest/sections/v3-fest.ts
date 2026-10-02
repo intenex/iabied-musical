@@ -52,7 +52,7 @@ export const SMALL_NESTS: [number, number, number][] = [
   [-1.2, -3.6, 3],
 ];
 /** the standing rocks' tops above the turf (clear of the long grass) */
-export const ROCK_TOP = 0.42;
+export const ROCK_TOP = 0.3;
 
 export interface FestState {
   t: number;

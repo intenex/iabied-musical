@@ -41,7 +41,8 @@ export const HOME_LIGHT = 4;
 /** the river's width (m) */
 export const RIVER_W = 2.6;
 /** where she lands: a stone on the river's bank */
-export const RIVER_AT = V(-8.3, gy(-8.3, -10.6) + 0.42, -10.6);
+export const RIVER_ROCK = 0.4;
+export const RIVER_AT = V(-8.3, gy(-8.3, -10.6) + RIVER_ROCK, -10.6);
 /** the home nest, warm on the hillside to the right (on a low rock above the grass) */
 export const HOME_ROCK = 0.36;
 export const HOME_AT = V(2.6, gy(2.6, -11.5) + HOME_ROCK, -11.5);
@@ -59,7 +60,7 @@ function course(who: Who): THREE.Vector3[] {
   const split = SPLIT.clone().add(V(off.x * 1.2, 0, off.z * 2));
   if (who === 'her') {
     const end = RIVER_AT.clone();
-    return [p0, up, split, V(-4.6, end.y + 1.2, -5.4), V(-6.9, end.y + 0.8, -8.4), V(-8.0, end.y + 0.3, -10.0), end];
+    return [p0, up, split, V(-4.4, end.y + 1.9, -5.4), V(-6.9, end.y + 1.3, -8.4), V(-8.0, end.y + 0.45, -10.0), end];
   }
   const end = HOME_AT.clone().add(V(-0.16, 0.05, 0.14));
   return [p0, up, split, V(-0.6, PERCH.y + 1.1, -5.8), V(1.5, end.y + 0.8, -9.4), V(2.4, end.y + 0.3, -11.0), end];
@@ -68,10 +69,26 @@ const COURSES = {
   him: new THREE.CatmullRomCurve3(course('him'), false, 'centripetal'),
   her: new THREE.CatmullRomCurve3(course('her'), false, 'centripetal'),
 };
-/** a bird's position along its course (u: 0 perched → 1 landed) */
+/** a bird's position along its course (u: 0 perched → 1 landed, by distance flown, so a trail's head matches it) */
 export function flightPos(who: Who, u: number) {
-  return COURSES[who].getPoint(Math.max(0, Math.min(1, u)));
+  return COURSES[who].getPointAt(Math.max(0, Math.min(1, u)));
 }
+/** how far along each course (by distance) the split point is */
+export const SPLIT_U: Record<Who, number> = (() => {
+  const out = { him: 0, her: 0 } as Record<Who, number>;
+  for (const who of ['him', 'her'] as Who[]) {
+    const sp = SPLIT.clone().add(V(PERCH_SPOT[who].x * 1.2, 0, PERCH_SPOT[who].z * 2));
+    let best = 1e9;
+    for (let i = 0; i <= 400; i++) {
+      const d = COURSES[who].getPointAt(i / 400).distanceTo(sp);
+      if (d < best) {
+        best = d;
+        out[who] = i / 400;
+      }
+    }
+  }
+  return out;
+})();
 export function flightDir(who: Who, u: number) {
   const a = flightPos(who, Math.max(0, u - 0.01));
   const b = flightPos(who, Math.min(1, u + 0.01));
@@ -90,6 +107,7 @@ export class Parting {
   readonly wind: Wind;
   readonly homeLight: THREE.PointLight;
   readonly homeRock: THREE.Mesh;
+  readonly riverRock: THREE.Mesh;
   readonly ready: Promise<void>;
   constructor(env: THREE.Texture, perchGeo: THREE.BufferGeometry, perchMat: THREE.Material) {
     // the stream: lies on the slope, a little above the turf
@@ -102,6 +120,11 @@ export class Parting {
     this.home = new Nest({ n: 11, env, layout: 'nest', rim: true, light: true, seed: 11.7 });
     this.home.group.position.copy(HOME_AT);
     this.group.add(this.home.group);
+    this.riverRock = new THREE.Mesh(boulderGeometry(5.1), perchMat);
+    this.riverRock.position.copy(RIVER_AT).add(V(0, -RIVER_ROCK - 0.04, 0));
+    this.riverRock.scale.set(0.32, RIVER_ROCK + 0.04, 0.28);
+    this.riverRock.castShadow = this.riverRock.receiveShadow = true;
+    this.group.add(this.riverRock);
     this.homeRock = new THREE.Mesh(boulderGeometry(3.3), perchMat);
     this.homeRock.position.copy(HOME_AT).add(V(0, -HOME_ROCK - 0.04, 0));
     this.homeRock.scale.set(0.42, HOME_ROCK + 0.04, 0.36);
@@ -114,7 +137,7 @@ export class Parting {
     // the perch stone on the crest
     this.perch = new THREE.Mesh(perchGeo, perchMat);
     this.perch.position.copy(PERCH).add(V(0, -0.3, 0));
-    this.perch.scale.set(0.62, 0.5, 0.45);
+    this.perch.scale.set(0.5, 0.5, 0.36);
     this.perch.castShadow = true;
     this.perch.receiveShadow = true;
     this.group.add(this.perch);

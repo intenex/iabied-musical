@@ -54,6 +54,7 @@ export interface NoteOpts {
 
 /** a hairline margin note at (x, y) (baseline); returns its width */
 export function note(c: CanvasRenderingContext2D, x: number, y: number, text: string, o: NoteOpts = {}) {
+  // (kept for callers that want an unclamped note; v3 uses cn-nest's shared drawNote via safeNote below)
   const a = o.a ?? 1;
   if (a <= 0.01) return 0;
   const size = o.size ?? 24;
@@ -137,9 +138,13 @@ export function tag(c: CanvasRenderingContext2D, x: number, y: number, title: st
   }
   w += pad * 2;
   const h = pad * 2 + tp + (o.sub ? sp + 8 * k : 0);
-  const bx = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
+  let bx = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
+  // keep the chip inside the safe area (EDGE from every side), whatever its anchor
+  const cw = (c.canvas.width / (c.getTransform().a || 1));
+  const ch = (c.canvas.height / (c.getTransform().d || 1));
+  bx = Math.min(cw - EDGE - w, Math.max(EDGE, bx));
   const e = sm(a);
-  const by = y - h / 2 + (1 - e) * 12 * k;
+  const by = Math.min(ch - EDGE - h, Math.max(EDGE, y - h / 2)) + (1 - e) * 12 * k;
   c.globalAlpha = e;
   if (o.to) {
     c.strokeStyle = o.lineColor ?? o.bg ?? EMBER;
@@ -251,4 +256,27 @@ export function dashed(c: CanvasRenderingContext2D, a: { x: number; y: number },
 /** clamp a screen point into the safe area (EDGE from every side) */
 export function safe(W: number, H: number, x: number, y: number, m = EDGE) {
   return { x: Math.min(W - m, Math.max(m, x)), y: Math.min(H - m, Math.max(m, y)) };
+}
+
+/**
+ * the shared margin note (cn-nest's drawNote), kept inside the safe area: its x is
+ * pulled in so the whole note (measured at full write-on) clears EDGE on both sides
+ */
+export function safeNote(
+  draw: (c: CanvasRenderingContext2D, x: number, y: number, text: string, o: Record<string, unknown>) => number,
+  c: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  text: string,
+  o: { k?: number; align?: 'left' | 'right' | 'center'; [key: string]: unknown } = {},
+) {
+  const k = o.k ?? 1;
+  c.save();
+  c.font = `300 ${24 * k}px "Martian Mono"`;
+  const w = [...text].reduce((s, ch) => s + (ch === '✓' || ch === '✗' ? 24 * k * 0.95 : c.measureText(ch).width), 0);
+  c.restore();
+  const cw = c.canvas.width / (c.getTransform().a || 1);
+  const x0 = o.align === 'right' ? x - w : o.align === 'center' ? x - w / 2 : x;
+  const dx = Math.min(cw - EDGE - w, Math.max(EDGE, x0)) - x0;
+  return draw(c, x + dx, y, text, o);
 }
