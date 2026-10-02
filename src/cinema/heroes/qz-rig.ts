@@ -169,7 +169,7 @@ export function qzLacquer(color: THREE.ColorRepresentation, env: THREE.Texture, 
     clearcoat: o.clearcoat ?? 1,
     clearcoatRoughness: 0.06,
     envMap: env,
-    envMapIntensity: o.env ?? 0.9,
+    envMapIntensity: o.env ?? 0.55,
     emissive: new THREE.Color(o.emissive ?? 0x000000),
     emissiveIntensity: o.emissiveIntensity ?? 1,
     side: o.side ?? THREE.FrontSide,
@@ -268,7 +268,7 @@ const BEAM_FRAG = /* glsl */ `
     if(rd.z < 0.0) t1 = min(t1, (uWallZ - ro.z) / rd.z);
     // and at the scene's depth (the beam stops at whatever it hits)
     if(t1 <= t0) discard;
-    const int NS = 12;
+    const int NS = 8;
     float dt = (t1 - t0) / float(NS);
     float jit = hash13(vec3(gl_FragCoord.xy, qTime * 61.0));
     float acc = 0.0;
@@ -282,7 +282,7 @@ const BEAM_FRAG = /* glsl */ `
       float r = length(rel - uDir*h) / (h * tanA);
       float fall = (1.0 - smoothstep(0.6, 1.0, r)) * (0.7 + 0.3 * (1.0 - r * r));
       float att = 1.0 / (1.0 + h*h*0.012);
-      float n = fbm3(q * vec3(0.32, 0.2, 0.32) + vec3(qTime*0.03, -qTime*0.06, qTime*0.02));
+      float n = vnoise(q * vec3(0.5, 0.3, 0.5) + vec3(qTime*0.05, -qTime*0.09, qTime*0.03));
       float dens = 0.3 + 1.2 * smoothstep(0.3, 0.8, n);
       acc += fall * att * dens * dt;
     }
@@ -356,7 +356,7 @@ export const BULB = {
   scrim: 12,
   riser: 13,
   ding: 14,
-  spare: 15,
+  yesFrame: 15,
 } as const;
 export const NBG = 16;
 
@@ -423,16 +423,23 @@ export class Bulbs {
         attribute vec4 aB;
         uniform float uLev[${NBG}]; uniform float uChs[${NBG}]; uniform float uSpd[${NBG}]; uniform float uFlr[${NBG}];
         uniform float uPhase, uKick, uTimeB;
-        varying float vB; varying float vFl; varying vec3 vN; varying vec3 vW; varying vec3 vL;
+        varying float vB; varying float vFl; varying vec3 vN; varying vec3 vW; varying vec3 vL; varying float vTemp;
         void main(){
           int g = int(aB.x + 0.5);
           float lev = uLev[g];
           float ph = fract((aB.y - uPhase * uSpd[g]) / 3.0);
           float pat = smoothstep(0.0, 0.1, ph) * (1.0 - smoothstep(0.28, 0.4, ph));
           float b = lev * mix(1.0, 0.04 + 0.96 * pat, uChs[g]);
-          b *= 0.93 + 0.07 * sin(fract(aB.z) * 60.0 + uTimeB * 9.0);
+          // wear: every bulb burns a touch differently; a few are tired and flicker; one in ~90 is dead
+          float sd = fract(aB.z * 7.31);
+          b *= 0.86 + 0.14 * fract(aB.z * 3.17);
+          float tired = step(0.965, sd);
+          b *= 1.0 - tired * (0.55 + 0.45 * step(0.5, fract(sin(floor(uTimeB * 11.0) + aB.z * 91.0) * 43758.5)));
+          b *= 1.0 - step(0.989, fract(aB.z * 13.7));
+          b *= 0.96 + 0.04 * sin(fract(aB.z) * 60.0 + uTimeB * 9.0);
           vB = b;
-          vFl = uFlr[g];
+          vFl = uFlr[g] * (0.7 + 0.3 * fract(aB.z * 5.1));
+          vTemp = fract(aB.z * 2.39);
           vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
           vW = w.xyz; vL = position;
           vN = normalize(mat3(modelMatrix * instanceMatrix) * normal);
@@ -440,17 +447,20 @@ export class Bulbs {
         }`,
       fragmentShader: /* glsl */ `
         uniform float uGain;
-        varying float vB; varying float vFl; varying vec3 vN; varying vec3 vW; varying vec3 vL;
+        varying float vB; varying float vFl; varying vec3 vN; varying vec3 vW; varying vec3 vL; varying float vTemp;
         void main(){
           vec3 N = normalize(vN); vec3 V = normalize(cameraPosition - vW);
           float nv = max(dot(N, V), 0.0);
-          // tungsten: deep amber when dim, warm white when hot; flare pushes toward white-hot
+          // tungsten: deep amber when dim, warm white when hot; each bulb's colour temperature a little different
           float b = vB + vFl;
-          vec3 warm = mix(vec3(1.0, 0.42, 0.12), vec3(1.0, 0.86, 0.62), smoothstep(0.1, 0.9, b));
+          vec3 hot = mix(vec3(1.0, 0.80, 0.52), vec3(1.0, 0.9, 0.72), vTemp);
+          vec3 warm = mix(vec3(1.0, 0.38, 0.1), hot, smoothstep(0.1, 0.9, b));
           warm = mix(warm, vec3(1.0, 0.97, 0.92), smoothstep(0.0, 1.0, vFl));
-          vec3 lit = warm * b * (6.0 + 26.0 * pow(nv, 2.0)) * uGain;
+          // a filament core inside frosted glass: hottest at the centre of the disc
+          float core = pow(nv, 4.0);
+          vec3 lit = warm * b * (1.4 + 6.0 * core) * uGain;
           // off: clear glass with a dark filament and a highlight
-          vec3 off = vec3(0.012, 0.011, 0.01) + vec3(0.5, 0.45, 0.38) * pow(nv, 40.0) * 0.08 + vec3(0.06, 0.05, 0.04) * pow(1.0 - nv, 3.0);
+          vec3 off = vec3(0.01, 0.009, 0.008) + vec3(0.5, 0.45, 0.38) * pow(nv, 40.0) * 0.06 + vec3(0.05, 0.04, 0.035) * pow(1.0 - nv, 3.0);
           gl_FragColor = vec4(off * (1.0 - smoothstep(0.0, 0.3, b)) + lit, 1.0);
         }`,
     });

@@ -10,6 +10,7 @@ import { RIG, setRig, QBeam, Bulbs, BULB, NBG, qzEnv, qzLacquer, qzGold, qzBrass
 import { Deck, Tinsel, Scrim } from './qz-fx.ts';
 import { Audience, TvCam, type TvCamPose } from './qz-house.ts';
 import { ToteBoard, TOTE } from './qz-board.ts';
+import { glyphBulbs, glyphBulbsReady } from './qz-glyph.ts';
 import { QZ } from '../songs/quiz/palette.ts';
 import { SHARED, STUDIO_WORDS, CHORUS_WORDS } from '../songs/quiz/copy.ts';
 
@@ -255,15 +256,15 @@ interface LampDef {
   inner: number;
 }
 const LAMPS: Record<LampName, LampDef> = {
-  fohL: { pos: V3(-5.2, 8.6, 7.6), target: V3(-1.2, 0.9, 0.2), color: TUNGSTEN, power: 3.2, outer: 0.42, inner: 0.18 },
-  fohR: { pos: V3(5.2, 8.6, 7.6), target: V3(1.4, 0.9, 0.4), color: TUNGSTEN, power: 3.0, outer: 0.42, inner: 0.18 },
-  down: { pos: V3(0, 9.6, 2.4), target: V3(0, 0, 1.2), color: lin('#FFD2A0'), power: 2.4, outer: 0.72, inner: 0.35 },
-  mid: { pos: V3(0, 9.8, -0.6), target: V3(0, 0, -1.4), color: lin('#FFD2A0'), power: 2.0, outer: 0.7, inner: 0.32 },
-  up: { pos: V3(0, 8.8, 3.6), target: V3(0, 3.6, -2.8), color: lin('#FFDDB0'), power: 2.2, outer: 0.62, inner: 0.3 },
-  back: { pos: V3(0, 9.4, -5.6), target: V3(0, 0.4, 1.4), color: lin('#FFE2BE'), power: 2.6, outer: 0.62, inner: 0.25 },
-  follow: { pos: V3(1.4, 9.4, 11.5), target: V3(0, 1.0, -0.6), color: lin('#FFF0D8'), power: 9.0, outer: 0.07, inner: 0.045 },
-  exhibit: { pos: V3(0.6, 9.4, 2.4), target: V3(0, 1.0, 0.9), color: lin('#E4EEFF'), power: 7.0, outer: 0.11, inner: 0.06 },
-  spill: { pos: V3(0, 5.0, -2.2), target: V3(0, 0, 1.2), color: lin('#FFB060'), power: 0.7, outer: 1.0, inner: 0.4 },
+  fohL: { pos: V3(-5.2, 8.6, 7.6), target: V3(-1.2, 0.9, 0.2), color: TUNGSTEN, power: 1.5, outer: 0.42, inner: 0.18 },
+  fohR: { pos: V3(5.2, 8.6, 7.6), target: V3(1.4, 0.9, 0.4), color: TUNGSTEN, power: 1.4, outer: 0.42, inner: 0.18 },
+  down: { pos: V3(0, 9.6, 2.4), target: V3(0, 0, 1.2), color: lin('#FFD2A0'), power: 0.9, outer: 0.72, inner: 0.35 },
+  mid: { pos: V3(0, 9.8, -0.6), target: V3(0, 0, -1.4), color: lin('#FFD2A0'), power: 0.7, outer: 0.7, inner: 0.32 },
+  up: { pos: V3(0, 8.8, 3.6), target: V3(0, 3.6, -2.8), color: lin('#FFDDB0'), power: 0.55, outer: 0.62, inner: 0.3 },
+  back: { pos: V3(0, 9.4, -5.6), target: V3(0, 0.4, 1.4), color: lin('#FFE2BE'), power: 1.6, outer: 0.62, inner: 0.25 },
+  follow: { pos: V3(1.4, 9.4, 11.5), target: V3(0, 1.0, -0.6), color: lin('#FFF0D8'), power: 2.6, outer: 0.07, inner: 0.045 },
+  exhibit: { pos: V3(0.6, 9.4, 2.4), target: V3(0, 1.0, 0.9), color: lin('#E4EEFF'), power: 3.0, outer: 0.11, inner: 0.06 },
+  spill: { pos: V3(0, 5.0, -2.2), target: V3(0, 0, 1.2), color: lin('#FFB060'), power: 0.35, outer: 1.0, inner: 0.4 },
   special: { pos: V3(0, 10, 0), target: V3(0, 0, 0), color: lin('#FFFFFF'), power: 0, outer: 0.4, inner: 0.2 },
 };
 
@@ -307,6 +308,7 @@ function assets(): Promise<Assets> {
   if (!assetsP)
     assetsP = (async () => {
       await loadCanvasFonts();
+      await glyphBulbsReady();
       const ttf = await loadTTF(BLOCK_FONT);
       return { ttf };
     })();
@@ -347,9 +349,28 @@ function signFace(text: string, id: string, aspect: number, o: { family?: string
   return canvasTex(W, H, (c) => {
     c.fillStyle = '#000';
     c.fillRect(0, 0, W, H);
+    // the coloured glass glows a little everywhere, brightest over each bulb behind the diffuser
+    const nb = Math.max(2, Math.round(aspect * 1.4));
+    for (let i = 0; i < nb; i++) {
+      const x = ((i + 0.5) / nb) * W;
+      const gr = c.createRadialGradient(x, H * 0.5, 0, x, H * 0.5, H * 0.75);
+      gr.addColorStop(0, 'rgba(255,255,255,0.2)');
+      gr.addColorStop(1, 'rgba(255,255,255,0.0)');
+      c.fillStyle = gr;
+      c.fillRect(0, 0, W, H);
+    }
+    c.fillStyle = 'rgba(255,255,255,0.07)';
+    c.fillRect(0, 0, W, H);
     c.fillStyle = '#fff';
     const r = fitText(c, text, { x: 18, y: 18, w: W - 36, h: H - 36 }, { id, family: o.family ?? CF.display, weight: o.weight ?? 900, italic: o.italic, maxSize: 210, minSize: 30, upper: true, align: 'center', valign: 'middle', maxLines: 2, tracking: 0.06, padding: Math.round(H * 0.08) });
     drawFitted(c, r);
+    // the letters are hottest over the bulbs too (an uneven, incandescent fill)
+    c.globalCompositeOperation = 'multiply';
+    const g2 = c.createLinearGradient(0, 0, W, 0);
+    for (let i = 0; i <= nb * 2; i++) g2.addColorStop(i / (nb * 2), i % 2 ? 'rgb(255,255,255)' : 'rgb(200,200,200)');
+    c.fillStyle = g2;
+    c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'source-over';
   });
 }
 
@@ -599,24 +620,43 @@ export class QzStudio {
 
   private velour!: THREE.Mesh;
 
+  /** a marquee channel letter: painted face, gold return, bulbs down every stroke (bulbs in group g) */
+  private channelLetter(ttf: TTF, env: THREE.Texture, ch: string, cap: number, at: THREE.Vector3, parent: THREE.Group, face: THREE.MeshStandardMaterial, side: THREE.Material, g: number, i0: number, spacing = 0.15, bulbR = 0.026) {
+    const mesh = new THREE.Mesh(letterGeo(ttf, ch, 0.22), [face, side]);
+    mesh.scale.setScalar(cap);
+    mesh.position.copy(at);
+    parent.add(mesh);
+    parent.updateMatrixWorld(true);
+    // bulbs (stage-local positions: parent -> stage)
+    const toStage = new THREE.Matrix4().copy(this.stage.matrixWorld).invert().multiply(parent.matrixWorld);
+    const n = V3(0, 0, 1).transformDirection(toStage);
+    let k = i0;
+    for (const q of glyphBulbs(ch, spacing)) {
+      const p = V3(at.x + q.x * cap, at.y + q.y * cap, at.z + 0.012).applyMatrix4(toStage);
+      this.bulbs.add(p, n, g, k++, bulbR);
+    }
+    return { mesh, n: k - i0 };
+  }
+
   private buildLogo(ttf: TTF, env: THREE.Texture, gold: THREE.Material, lacTD: THREE.Material, lacTan: THREE.Material) {
     const L = STUDIO.slots.logo;
     const g = this.logoGroup;
     g.position.copy(L.pos);
     this.stage.add(g);
+    this.stage.updateMatrixWorld(true);
     const words = SHARED.show.split(' ');
     // three lines: COULD A / SUPERINTELLIGENCE / DO THAT?
     const lines: number[][] = [[0, 1], [2], [3, 4]];
-    const caps = [0.5, 0.66, 0.5];
-    const ys = [0.86, 0.0, -0.86];
-    const track = 0.07;
-    const side = qzGold(env, { roughness: 0.25 });
+    const caps = [0.5, 0.7, 0.5];
+    const ys = [0.98, 0.04, -0.94];
+    const track = 0.09;
+    const side = qzGold(env, { roughness: 0.32 });
     const B = this.bulbs;
     let idx = 0;
     const wordBox: { x0: number; x1: number; y: number; h: number; w: number }[] = [];
     lines.forEach((ws, li) => {
       const cap = caps[li];
-      const gap = cap * 0.9;
+      const gap = cap * 0.85;
       const widths = ws.map((wi) => [...words[wi]].reduce((a, ch) => a + ttf.adv(ch) + track, -track) * cap);
       const total = widths.reduce((a, b) => a + b, 0) + gap * (ws.length - 1);
       let x = -total / 2;
@@ -624,99 +664,101 @@ export class QzStudio {
         const w = widths[k];
         wordBox[wi] = { x0: x, x1: x + w, y: ys[li], h: cap, w };
         let cx = x;
+        let bi = 0;
         for (const ch of words[wi]) {
-          const face = new THREE.MeshStandardMaterial({ color: lin('#FFF3DA'), roughness: 0.35, emissive: lin(QZ.bulb), emissiveIntensity: 0, envMap: env, envMapIntensity: 0.5 });
-          const mesh = new THREE.Mesh(letterGeo(ttf, ch), [face, side]);
-          mesh.scale.setScalar(cap);
-          mesh.position.set(cx, ys[li] - cap / 2, 0.2);
-          g.add(mesh);
-          this.letters.push({ mesh, face, word: wi, idx: idx++ });
+          // painted enamel faces: cream on the big word, tangerine-banded lines cream too (the bulbs carry the colour)
+          const face = new THREE.MeshStandardMaterial({ color: lin(li === 1 ? '#F4E8CF' : '#F8EEDA'), roughness: 0.42, emissive: lin(QZ.bulb), emissiveIntensity: 0, envMap: env, envMapIntensity: 0.55 });
+          const r = this.channelLetter(ttf, env, ch, cap, V3(cx, ys[li] - cap / 2, 0.24), g, face, side, BULB.word0 + wi, bi, 0.17, li === 1 ? 0.024 : 0.02);
+          bi += r.n;
+          this.letters.push({ mesh: r.mesh, face, word: wi, idx: idx++ });
           cx += (ttf.adv(ch) + track) * cap;
         }
-        this.wordAnchors[wi] = V3(x + w / 2, ys[li], 0.25);
+        this.wordAnchors[wi] = V3(x + w / 2, ys[li], 0.3);
         x += w + gap;
       });
     });
-    // a lacquer panel behind each line, framed in gold and ringed with that word's bulbs
-    wordBox.forEach((b, wi) => {
-      const pw = b.w + b.h * 0.7;
-      const ph = b.h * 1.55;
+    // tangerine lacquer banners behind the two small lines, gold-edged
+    for (const li of [0, 2]) {
+      const ws = lines[li];
+      const x0 = wordBox[ws[0]].x0;
+      const x1 = wordBox[ws[ws.length - 1]].x1;
+      const cap = caps[li];
+      const pw = x1 - x0 + cap * 0.9;
+      const ph = cap * 1.5;
       const shape = new THREE.Shape();
-      const r = ph * 0.22;
-      const x0 = -pw / 2;
-      const y0 = -ph / 2;
-      shape.moveTo(x0 + r, y0);
-      shape.lineTo(x0 + pw - r, y0);
-      shape.quadraticCurveTo(x0 + pw, y0, x0 + pw, y0 + r);
-      shape.lineTo(x0 + pw, y0 + ph - r);
-      shape.quadraticCurveTo(x0 + pw, y0 + ph, x0 + pw - r, y0 + ph);
-      shape.lineTo(x0 + r, y0 + ph);
-      shape.quadraticCurveTo(x0, y0 + ph, x0, y0 + ph - r);
-      shape.lineTo(x0, y0 + r);
-      shape.quadraticCurveTo(x0, y0, x0 + r, y0);
-      const pg = new THREE.ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 });
-      const m = new THREE.Mesh(pg, [lacTD, gold]);
-      m.position.set((b.x0 + b.x1) / 2, b.y, 0.0);
+      const r = ph * 0.5;
+      shape.moveTo(-pw / 2 + r, -ph / 2);
+      shape.lineTo(pw / 2 - r, -ph / 2);
+      shape.absarc(pw / 2 - r, 0, r, -Math.PI / 2, Math.PI / 2, false);
+      shape.lineTo(-pw / 2 + r, ph / 2);
+      shape.absarc(-pw / 2 + r, 0, r, Math.PI / 2, (3 * Math.PI) / 2, false);
+      const pg = new THREE.ExtrudeGeometry(shape, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.03, bevelSegments: 3, curveSegments: 24 });
+      const m = new THREE.Mesh(pg, [lacTan, gold]);
+      m.position.set((x0 + x1) / 2, ys[li], 0.04);
       g.add(m);
-      // bulbs round the panel
-      const n = V3(0, 0, 1);
-      const pts: THREE.Vector3[] = [];
-      const segs = 40;
-      for (let k = 0; k < segs; k++) {
-        const u = k / segs;
-        // a rounded-rect path, parametrised by perimeter
-        const per = 2 * (pw + ph);
-        let d = u * per;
-        let px: number;
-        let py: number;
-        const hw = pw / 2 - 0.06;
-        const hh = ph / 2 - 0.06;
-        if (d < 2 * hw) [px, py] = [-hw + d, -hh];
-        else if ((d -= 2 * hw) < 2 * hh) [px, py] = [hw, -hh + d];
-        else if ((d -= 2 * hh) < 2 * hw) [px, py] = [hw - d, hh];
-        else [px, py] = [-hw, hh - (d - 2 * hw)];
-        pts.push(V3((b.x0 + b.x1) / 2 + px, b.y + py, 0.14).add(g.position));
-      }
-      const gap = Math.max(0.17, (2 * (pw + ph)) / Math.round((2 * (pw + ph)) / 0.2));
-      B.line(pts, n, BULB.word0 + wi, gap, 0.03, true);
-    });
-    // the big atomic backing: a deep oval with a gold rim, the starburst behind it, bulbs round the oval
-    const rx = L.w / 2 + 0.2;
-    const ry = L.h / 2 + 0.1;
-    const oval = new THREE.Shape();
-    oval.absellipse(0, 0, rx, ry, 0, Math.PI * 2, false, 0);
-    const og = new THREE.ExtrudeGeometry(oval, { depth: 0.12, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.05, bevelSegments: 3, curveSegments: 64 });
-    const om = new THREE.Mesh(og, [qzLacquer('#0C1A1C', env, { roughness: 0.3 }), gold]);
+    }
+    // the big atomic backing: a deep teal oval in a stepped gold rim, a chasing ring of bulbs
+    const rx = L.w / 2 + 0.15;
+    const ry = L.h / 2 + 0.25;
+    const ovalShape = (ax: number, ay: number) => {
+      const o = new THREE.Shape();
+      o.absellipse(0, 0, ax, ay, 0, Math.PI * 2, false, 0);
+      return o;
+    };
+    const rim = ovalShape(rx + 0.16, ry + 0.16);
+    rim.holes.push(ovalShape(rx - 0.02, ry - 0.02) as unknown as THREE.Path);
+    const rimM = new THREE.Mesh(new THREE.ExtrudeGeometry(rim, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 3, curveSegments: 96 }), gold);
+    rimM.position.z = -0.24;
+    g.add(rimM);
+    const og = new THREE.ExtrudeGeometry(ovalShape(rx, ry), { depth: 0.1, bevelEnabled: false, curveSegments: 96 });
+    const om = new THREE.Mesh(og, qzLacquer('#0A2A2C', env, { roughness: 0.22, env: 0.7 }));
     om.position.z = -0.3;
     g.add(om);
     const ring: THREE.Vector3[] = [];
-    for (let k = 0; k < 120; k++) {
-      const a = (k / 120) * Math.PI * 2;
-      ring.push(V3(Math.cos(a) * (rx - 0.12), Math.sin(a) * (ry - 0.12), -0.12).add(g.position));
+    for (let k = 0; k < 160; k++) {
+      const a = (k / 160) * Math.PI * 2;
+      ring.push(V3(Math.cos(a) * (rx + 0.07), Math.sin(a) * (ry + 0.07), -0.04).add(g.position));
     }
-    B.line(ring, V3(0, 0, 1), BULB.logoRing, 0.2, 0.034, true);
-    // the starburst: alternating long and short gold spikes radiating from behind the oval
-    const nSp = 20;
+    B.line(ring, V3(0, 0, 1), BULB.logoRing, 0.17, 0.032, true);
+    // the starburst: bold faceted gold spikes (eight long, eight short) behind the oval, a sputnik ball on each long tip
+    const nSp = 16;
+    const ballM = qzGold(env, { roughness: 0.18 });
     for (let k = 0; k < nSp; k++) {
-      const a = (k / nSp) * Math.PI * 2 + 0.08;
+      const a = (k / nSp) * Math.PI * 2 + Math.PI / 16;
       const long = k % 2 === 0;
       const re = Math.hypot(Math.cos(a) * rx, Math.sin(a) * ry);
-      const len = re + (long ? 1.15 : 0.6);
-      const w = long ? 0.2 : 0.13;
+      const len = re + (long ? 1.2 : 0.62);
+      const w = long ? 0.3 : 0.2;
       const sp = new THREE.Shape();
-      sp.moveTo(0, -w);
+      sp.moveTo(re * 0.55, -w);
       sp.lineTo(len, 0);
-      sp.lineTo(0, w);
-      sp.lineTo(-0.3, 0);
-      const sg = new THREE.ExtrudeGeometry(sp, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 1 });
-      const m = new THREE.Mesh(sg, k % 4 === 0 ? lacTan : gold);
+      sp.lineTo(re * 0.55, w);
+      sp.lineTo(re * 0.45, 0);
+      const sg = new THREE.ExtrudeGeometry(sp, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 });
+      const m = new THREE.Mesh(sg, k % 4 === 1 ? lacTan : gold);
       m.rotation.z = a;
-      m.position.z = -0.45;
+      m.position.z = -0.46;
       g.add(m);
-      const tip = V3(Math.cos(a) * (len - 0.12), Math.sin(a) * (len - 0.12), -0.36).add(g.position);
-      B.add(tip, V3(0, 0, 1), BULB.burst, k, long ? 0.05 : 0.038);
+      if (long) {
+        const tip = V3(Math.cos(a) * (len + 0.06), Math.sin(a) * (len + 0.06), -0.42);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14), ballM);
+        ball.position.copy(tip);
+        g.add(ball);
+        B.add(tip.clone().add(V3(0, 0, 0.1)).add(g.position), V3(0, 0, 1), BULB.burst, k, 0.045);
+      }
     }
-    // a hanging bar and wires up into the flies
+    // the atom: one tilted orbit ring of gold tube round the whole logo, three electrons on it
+    const orbit = new THREE.Mesh(new THREE.TorusGeometry(1, 0.022, 10, 160), gold);
+    orbit.scale.set(rx + 0.55, ry + 0.5, 1);
+    orbit.rotation.set(0.0, 0.0, 0.12);
+    orbit.position.z = -0.1;
+    g.add(orbit);
+    for (const a of [0.6, 2.7, 4.5]) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), ballM);
+      e.position.set(Math.cos(a) * (rx + 0.55), Math.sin(a) * (ry + 0.5), -0.1).applyAxisAngle(V3(0, 0, 1), 0.12);
+      g.add(e);
+    }
+    // hung on wires up into the flies
     for (const sx of [-1, 1]) {
       const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 4, 4), qzChrome(env));
       wire.position.set(sx * 2.2, ry + 2.0, -0.35);
@@ -727,72 +769,107 @@ export class QzStudio {
   private buildSigns(ttf: TTF, env: THREE.Texture, words: typeof STUDIO_WORDS, gold: THREE.Material, chrome: THREE.Material) {
     const S = STUDIO.slots.signs;
     const B = this.bulbs;
-    // ---- YES: a marquee frame, extruded letters, bulbs all round
+    // ---- YES: a deep marquee box, channel letters with bulbs, a chasing bulb frame
     {
       const g = new THREE.Group();
       g.position.copy(S.yes.pos);
       g.rotation.y = -0.18;
       this.stage.add(g);
-      const back = new THREE.Mesh(new RoundedBoxGeometry(S.yes.w, S.yes.h, 0.28, 4, 0.06), qzLacquer('#3B0A0E', env, { roughness: 0.35 }));
-      back.position.z = -0.14;
+      this.stage.updateMatrixWorld(true);
+      const back = new THREE.Mesh(new RoundedBoxGeometry(S.yes.w, S.yes.h, 0.36, 4, 0.06), qzLacquer('#4A0C10', env, { roughness: 0.3, env: 0.6 }));
+      back.position.z = -0.18;
       g.add(back);
-      const fr = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 8, 4, Math.PI * 2), gold);
-      fr.rotation.z = Math.PI / 4;
-      fr.scale.set((S.yes.w / 2) * Math.SQRT2 * 0.98, (S.yes.h / 2) * Math.SQRT2 * 0.98, 1);
-      fr.position.z = 0.02;
-      g.add(fr);
-      const cap = S.yes.h * 0.62;
+      for (const [w, h, x, y] of [
+        [S.yes.w + 0.04, 0.12, 0, S.yes.h / 2],
+        [S.yes.w + 0.04, 0.12, 0, -S.yes.h / 2],
+        [0.12, S.yes.h + 0.04, -S.yes.w / 2, 0],
+        [0.12, S.yes.h + 0.04, S.yes.w / 2, 0],
+      ] as [number, number, number, number][]) {
+        const r = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.16, 2, 0.05), gold);
+        r.position.set(x, y, 0.02);
+        g.add(r);
+      }
+      const cap = S.yes.h * 0.6;
       const txt = words.signs.yes;
-      const track = 0.08;
+      const track = 0.1;
       const wTot = [...txt].reduce((a, ch) => a + ttf.adv(ch) + track, -track) * cap;
       // fit inside the frame with a margin (3D letters: scale the cap height down if needed)
-      const k = Math.min(1, (S.yes.w * 0.78) / wTot);
+      const k = Math.min(1, (S.yes.w * 0.74) / wTot);
       let x = (-wTot * k) / 2;
-      const side = qzGold(env, { roughness: 0.25 });
+      const side = qzGold(env, { roughness: 0.3 });
+      let bi = 0;
       for (const ch of txt) {
-        const face = new THREE.MeshStandardMaterial({ color: lin('#FFF3DA'), roughness: 0.3, emissive: lin(QZ.goldHot), emissiveIntensity: 0, envMap: env, envMapIntensity: 0.5 });
-        const m = new THREE.Mesh(letterGeo(ttf, ch, 0.2), [face, side]);
-        m.scale.setScalar(cap * k);
-        m.position.set(x, (-cap * k) / 2, 0.18);
-        g.add(m);
+        const face = new THREE.MeshStandardMaterial({ color: lin('#F6ECD6'), roughness: 0.4, emissive: lin(QZ.goldHot), emissiveIntensity: 0, envMap: env, envMapIntensity: 0.5 });
+        const r = this.channelLetter(ttf, env, ch, cap * k, V3(x, (-cap * k) / 2 - 0.02, 0.24), g, face, side, BULB.yes, bi, 0.15, 0.028);
+        bi += r.n;
         this.yesLetters.push(face);
         x += (ttf.adv(ch) + track) * cap * k;
       }
       g.updateMatrix();
       const M = g.matrix;
       const n = V3(0, 0, 1).applyMatrix3(new THREE.Matrix3().setFromMatrix4(M)).normalize();
-      const hw = S.yes.w / 2 - 0.12;
-      const hh = S.yes.h / 2 - 0.12;
-      B.line([V3(-hw, -hh, 0.06), V3(hw, -hh, 0.06), V3(hw, hh, 0.06), V3(-hw, hh, 0.06)].map((p) => p.applyMatrix4(M)), n, BULB.yes, 0.16, 0.034, true);
+      const hw = S.yes.w / 2;
+      const hh = S.yes.h / 2;
+      B.line([V3(-hw, -hh, 0.11), V3(hw, -hh, 0.11), V3(hw, hh, 0.11), V3(-hw, hh, 0.11)].map((p) => p.applyMatrix4(M)), n, BULB.yesFrame, 0.14, 0.03, true);
       this.signs.set('yes', { group: g, face: this.yesLetters[0], color: lin(QZ.goldHot) });
     }
-    // ---- light boxes
-    const box = (key: string, text: string, pos: THREE.Vector3, w: number, h: number, color: string, parent: THREE.Object3D, yaw = 0) => {
+    // ---- light boxes: a deep enamel can, a chrome bezel with screws, an opal face lit by bulbs behind it
+    const screwG = new THREE.SphereGeometry(0.018, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+    screwG.rotateX(Math.PI / 2);
+    const box = (key: string, text: string, pos: THREE.Vector3, w: number, h: number, color: string, glass: string, parent: THREE.Object3D, yaw = 0) => {
       const g = new THREE.Group();
       g.position.copy(pos);
       g.rotation.y = yaw;
       parent.add(g);
-      const body = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.24, 4, 0.05), qzLacquer('#101114', env, { roughness: 0.4 }));
-      body.position.z = -0.12;
+      const body = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.34, 4, 0.06), qzLacquer('#16181B', env, { roughness: 0.42, env: 0.5 }));
+      body.position.z = -0.17;
       g.add(body);
-      const rim = new THREE.Mesh(new RoundedBoxGeometry(w + 0.06, h + 0.06, 0.06, 3, 0.04), chrome);
-      rim.position.z = -0.01;
-      g.add(rim);
-      const tex = signFace(text, `quiz/studio/sign/${key}`, (w - 0.12) / (h - 0.12));
-      const face = new THREE.MeshStandardMaterial({ color: lin('#0D0B0A'), roughness: 0.18, emissive: lin(color), emissiveMap: tex, emissiveIntensity: 0, envMap: env, envMapIntensity: 0.9 });
-      // unlit: the letters still show faintly through the opal glass
+      // vent slots along the top of the can
+      for (let i = 0; i < 8; i++) {
+        const v = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.012, 0.02), chrome);
+        v.position.set(-w * 0.3 + (i / 7) * w * 0.6, h / 2 + 0.002, -0.17);
+        v.rotation.x = Math.PI / 2;
+        g.add(v);
+      }
+      const bez = new THREE.Shape();
+      const bw = w + 0.05;
+      const bh = h + 0.05;
+      bez.moveTo(-bw / 2, -bh / 2);
+      bez.lineTo(bw / 2, -bh / 2);
+      bez.lineTo(bw / 2, bh / 2);
+      bez.lineTo(-bw / 2, bh / 2);
+      const hole = new THREE.Path();
+      hole.moveTo(-w / 2 + 0.08, -h / 2 + 0.08);
+      hole.lineTo(-w / 2 + 0.08, h / 2 - 0.08);
+      hole.lineTo(w / 2 - 0.08, h / 2 - 0.08);
+      hole.lineTo(w / 2 - 0.08, -h / 2 + 0.08);
+      bez.holes.push(hole);
+      const bm = new THREE.Mesh(new THREE.ExtrudeGeometry(bez, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 2 }), chrome);
+      bm.position.z = -0.01;
+      g.add(bm);
+      for (const [sx, sy] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        const sc = new THREE.Mesh(screwG, chrome);
+        sc.position.set(sx * (w / 2 - 0.035), sy * (h / 2 - 0.035), 0.04);
+        g.add(sc);
+      }
+      const tex = signFace(text, `quiz/studio/sign/${key}`, (w - 0.16) / (h - 0.16));
+      const face = new THREE.MeshStandardMaterial({ color: lin(glass).multiplyScalar(0.08), roughness: 0.2, emissive: lin(color), emissiveMap: tex, emissiveIntensity: 0, envMap: env, envMapIntensity: 0.9 });
       face.map = tex;
-      face.color = lin(color).multiplyScalar(0.05);
-      const f = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.12, h - 0.12), face);
-      f.position.z = 0.025;
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.16, h - 0.16), face);
+      f.position.z = 0.0;
       g.add(f);
       const lb = { group: g, face, color: lin(color) };
       this.signs.set(key, lb);
       return lb;
     };
-    box('applause', words.signs.applause, S.applause.pos, S.applause.w, S.applause.h, '#FFF1DA', this.stage, 0.18);
-    box('oooh', words.signs.oooh, S.oooh.pos, S.oooh.w, S.oooh.h, QZ.tangerine, this.stage, 0.18);
-    const onAir = box('onAir', words.signs.onAir, S.onAir.pos, S.onAir.w, S.onAir.h, '#FF2A1C', this.house);
+    box('applause', words.signs.applause, S.applause.pos, S.applause.w, S.applause.h, '#FFF0D8', '#FFF0D8', this.stage, 0.18);
+    box('oooh', words.signs.oooh, S.oooh.pos, S.oooh.w, S.oooh.h, '#FF9A52', QZ.tangerine, this.stage, 0.18);
+    const onAir = box('onAir', words.signs.onAir, S.onAir.pos, S.onAir.w, S.onAir.h, '#FF3322', '#FF3322', this.house);
     for (const sx of [-1, 1]) {
       const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.9, 4), chrome);
       w.position.set(sx * 0.6, 1.2, -0.1);
@@ -800,7 +877,7 @@ export class QzStudio {
     }
     // the far-up ceiling sign in the fly tower
     const T = STUDIO.slots.tower;
-    this.ceilingSign = box('ceiling', SHARED.plaques.ceiling, T.sign, 11, 1.1, QZ.cream, this.tower);
+    this.ceilingSign = box('ceiling', SHARED.plaques.ceiling, T.sign, 11, 1.1, QZ.cream, QZ.cream, this.tower);
   }
 
   private buildPlinth(env: THREE.Texture, lacT: THREE.Material, gold: THREE.Material, chrome: THREE.Material, lacBlack: THREE.Material) {
@@ -1251,11 +1328,12 @@ export class QzStudio {
     setG(BULB.portal, 1);
     setG(BULB.prosc, 1, chase, -1);
     setG(BULB.logoRing, logoB, chase, 1, (lg.flare ?? 0) * 1.5);
-    for (let w = 0; w < 5; w++) setG(BULB.word0 + w, wordsLv[w], chase * 0.6, 1, (lg.flare ?? 0) * 1.5);
+    for (let w = 0; w < 5; w++) setG(BULB.word0 + w, wordsLv[w], 0, 1, (lg.flare ?? 0) * 1.0);
     setG(BULB.burst, logoB, 1, 0.5, (lg.flare ?? 0) * 2);
     const sg = s.signs ?? {};
     const yes = sg.yes ?? 1;
-    setG(BULB.yes, yes, chase, 1.5, (sg.yesFlare ?? 0) * 3);
+    setG(BULB.yes, yes, 0, 1, (sg.yesFlare ?? 0) * 1.2);
+    setG(BULB.yesFrame, yes, chase, 1.5, (sg.yesFlare ?? 0) * 2.5);
     setG(BULB.board, s.board?.lit ?? 1, chase, -1, (s.board?.ding ?? 0) * 2);
     setG(BULB.scrim, s.singers?.lit ?? 1, chase, 1);
     setG(BULB.riser, 1, chase, 1);
@@ -1270,13 +1348,13 @@ export class QzStudio {
     for (const L of this.letters) {
       let v = wordsLv[L.word];
       if (lg.letters !== undefined) v = clamp01(lg.letters - L.idx);
-      L.face.emissiveIntensity = (0.05 + 3.6 * v) * master + 6 * flare * v;
+      L.face.emissiveIntensity = (0.02 + 0.22 * v) * master + 0.5 * flare * v;
       L.face.emissive.copy(lin(QZ.bulb)).lerp(new THREE.Color(1, 1, 1), flare * 0.7);
     }
     // ---- signs
     const yf = sg.yesFlare ?? 0;
     for (const f of this.yesLetters) {
-      f.emissiveIntensity = (0.04 + 4.2 * yes) + 14 * yf;
+      f.emissiveIntensity = 0.02 + 0.25 * yes + 0.9 * yf;
       f.emissive.copy(lin(QZ.goldHot)).lerp(new THREE.Color(1, 1, 1), Math.min(1, yf));
     }
     const box = (k: string, v: number, gain = 3.2) => {
@@ -1441,16 +1519,16 @@ export function studioCam(cin: Cinema, name: CamName, o: { rise?: number; dolly?
 export function gradeStudio(cin: Cinema, o: { exposure?: number; bloom?: number; warmth?: number } = {}) {
   const g = cin.grade;
   g.exposure = o.exposure ?? 1.0;
-  g.bloom = o.bloom ?? 0.42;
-  g.bloomRadius = 0.85;
-  g.halation = 0.32;
-  g.vignette = 0.38;
+  g.bloom = o.bloom ?? 0.24;
+  g.bloomRadius = 0.8;
+  g.halation = 0.18;
+  g.vignette = 0.42;
   g.aberration = 0.5;
   g.grain = 0.055;
   const w = o.warmth ?? 1;
-  g.lift = [0.002, 0.006, 0.008];
+  g.lift = [0.0, 0.0015, 0.0025];
   g.gamma = [1, 1, 1];
   g.gain = [1 + 0.04 * w, 1, 1 - 0.05 * w];
   g.saturation = 1.06;
-  g.contrast = 1.08;
+  g.contrast = 1.12;
 }

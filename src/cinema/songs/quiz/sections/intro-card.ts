@@ -204,14 +204,12 @@ export class Monitor {
       s.position.set(-0.22, -0.27 - i * 0.014, 0.035);
       this.group.add(s);
     }
-    // the hanging yoke
-    const yoke = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.02, 8, 24, Math.PI), chrome);
-    yoke.position.set(0, 0.05, -0.3);
-    yoke.rotation.y = Math.PI / 2;
-    this.group.add(yoke);
-    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.4, 8), chrome);
-    rod.position.set(0, 1.75, -0.3);
-    this.group.add(rod);
+    // hung from the bridge on two chrome rods
+    for (const x of [-0.32, 0.32]) {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 2.4, 8), chrome);
+      rod.position.set(x, 1.58, -0.35);
+      this.group.add(rod);
+    }
   }
   update(t: number, on: number) {
     this.screen.uniforms.uT.value = t;

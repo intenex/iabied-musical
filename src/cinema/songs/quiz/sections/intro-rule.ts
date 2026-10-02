@@ -129,6 +129,12 @@ export class RuleCard {
     f.rotation.y = -Math.PI / 2;
     f.position.x = -C.t / 2 - 0.0005;
     board.add(f);
+    // printed both sides (a show card is turned to camera whichever way it's held)
+    const b2 = f.clone();
+    b2.rotation.y = Math.PI / 2;
+    b2.position.x = C.t / 2 + 0.0005;
+    b2.scale.x = -1;
+    board.add(b2);
     board.position.set(-0.014, -C.h * 0.32, C.w * 0.36);
     this.hold.add(board);
     this.group.add(this.hold);
