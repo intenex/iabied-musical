@@ -73,10 +73,10 @@ export const FORGE = {
   anvil: V3(-0.22, 0.78, 0.05),
   bench: V3(1.0, 0.74, -0.6),
   hearth: V3(2.3, 0.98, 0.95),
-  rip: V3(0.55, 2.5, -1.25),
+  rip: V3(1.05, 2.55, -1.35),
   card: V3(-2.95, 0, -0.75),
   sheet: V3(-1.75, 1.55, -2.36),
-  title: V3(0.1, 2.22, -0.9),
+  title: V3(-0.5, 2.1, -0.85),
   /** the blueprint, pinned on the wall behind the anvil while he works */
   pinned: V3(-0.1, 1.62, -2.36),
   wallZ: -2.4,
@@ -842,7 +842,7 @@ class Device {
       return m;
     };
     const wood = (o: Partial<Parameters<typeof woodcutMaterial>[0]> = {}) => {
-      const m = woodcutMaterial({ color: '#9A7448', mode: 'side', freq: 90, env, ref: 0.8, roughness: 0.8, outline: 0.6, ...o });
+      const m = woodcutMaterial({ color: '#9A7448', mode: 'side', freq: 90, env, ref: 0.8, roughness: 0.8, outline: 0.6, line: 0.55, ...o });
       this.mats.push(m);
       return m;
     };
@@ -987,7 +987,7 @@ class Device {
       vertexShader: /* glsl */ `varying vec3 vN; varying vec3 vV; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `uniform float uA; varying vec3 vN; varying vec3 vV;
         void main(){ float ndv = abs(dot(normalize(vN), normalize(vV)));
-          float a = pow(ndv, 3.0) * uA * 0.07;
+          float a = pow(ndv, 3.0) * uA * 0.045;
           gl_FragColor = vec4(vec3(0.78, 0.86, 0.95), a); }`,
       transparent: true,
       depthWrite: false,
@@ -1119,7 +1119,7 @@ class Device {
       const a = hash(i * 1.9) * Math.PI * 2;
       const rr = Math.sqrt(hash(i * 4.4)) * spread;
       const pos = V3(DEV.nozzle.x + Math.cos(a) * rr, DEV.nozzle.y + Math.sin(a) * rr * 0.7 + k * 0.05, DEV.nozzle.z + 0.02 + k * 0.9);
-      m.compose(pos, q, one.clone().setScalar(on ? 0.6 + k * 4.5 : 0.0001));
+      m.compose(pos, q, one.clone().setScalar(on ? 0.5 + k * 3.0 : 0.0001));
       this.jet.setMatrixAt(i, m);
     }
     this.jet.instanceMatrix.needsUpdate = true;
@@ -1149,6 +1149,8 @@ class Device {
 
 // ---------------------------------------------------------------- the blueprint (lattice lines on night paper)
 const BP = { w: 0.62, h: 0.44 };
+/** the RELEASE → COLD tag's default place on the bench (bench-local) */
+const COLD_TAG_AT = V3(0.42, 0.42, 0.05);
 /** the blueprint's size in the world (a sheet a little wider than the anvil's face) */
 const BP_SCALE = 1.2;
 /** a ruled numeral (seven-segment strokes, since nothing in the lattice is hand-drawn) */
@@ -1239,7 +1241,7 @@ class Blueprint {
   constructor(cin: Cinema) {
     const g = new THREE.PlaneGeometry(BP.w, BP.h, 96, 1).rotateX(-Math.PI / 2);
     this.mat = new THREE.ShaderMaterial({
-      uniforms: { uUnroll: { value: 0 }, uR: { value: 0.022 }, uW: { value: BP.w }, uLight: { value: 1 }, uGlow: { value: 0 } },
+      uniforms: { uUnroll: { value: 0 }, uR: { value: 0.03 }, uW: { value: BP.w }, uLight: { value: 1 }, uGlow: { value: 0 }, uRollGlow: { value: 0 } },
       vertexShader: /* glsl */ `uniform float uUnroll, uR, uW; varying vec2 vUv; varying float vRolled;
         void main(){
           vUv = uv;
@@ -1256,7 +1258,7 @@ class Blueprint {
           }
           gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
         }`,
-      fragmentShader: /* glsl */ `uniform float uLight, uGlow; varying vec2 vUv; varying float vRolled;
+      fragmentShader: /* glsl */ `uniform float uLight, uGlow, uRollGlow; varying vec2 vUv; varying float vRolled;
         ${NOISE}
         void main(){
           vec3 night = vec3(0.025, 0.04, 0.09);
@@ -1268,6 +1270,8 @@ class Blueprint {
           c += vec3(0.1, 0.2, 0.45) * grid * 0.05;
           c += vec3(0.2, 0.4, 1.0) * uGlow * 0.015;
           if (!gl_FrontFacing) c = vec3(0.12, 0.13, 0.17) * (0.5 + 0.5 * uLight);
+          // the roll carries the rip's light (it came from outside): its paper glows lattice blue
+          c += vec3(0.3, 0.55, 1.2) * uRollGlow * vRolled * (0.6 + 0.4 * fib);
           gl_FragColor = vec4(c, 1.0);
         }`,
       side: THREE.DoubleSide,
@@ -1280,8 +1284,9 @@ class Blueprint {
     this.lines.mesh.position.y = 0.0015;
     this.group.add(this.lines.mesh);
   }
-  set(p: { unroll: number; draw: number; light: number; glow: number }) {
+  set(p: { unroll: number; draw: number; light: number; glow: number; rollGlow?: number }) {
     this.mat.uniforms.uUnroll.value = clamp01(p.unroll);
+    this.mat.uniforms.uRollGlow.value = p.rollGlow ?? 0;
     this.mat.uniforms.uLight.value = p.light;
     this.mat.uniforms.uGlow.value = p.glow;
     this.lines.set({ draw: p.unroll > 0.97 ? p.draw : 0, glow: p.glow });
@@ -1386,8 +1391,8 @@ export interface ForgePose {
   /** frost radius (m) from the nozzle, and amount */
   frost?: number;
   frostAmt?: number;
-  /** paper tags 0..1 (scale: their size, 1 = for close-ups) */
-  tags?: { squeeze?: number; water?: number; cold?: number; scale?: number };
+  /** paper tags 0..1 (scale: their size, 1 = for close-ups; coldAt: move the cold tag, bench-local) */
+  tags?: { squeeze?: number; water?: number; cold?: number; scale?: number; coldAt?: THREE.Vector3; coldYaw?: number };
   /** frost on his front hand and forearm (0..1): it stays with him when he walks away from the machine */
   handFrost?: number;
   /** the missing-rule card 0..1 */
@@ -1641,7 +1646,7 @@ export class Forge {
     }
     // ---- the workbench (the machine stands on it)
     {
-      const wood = woodcutMaterial({ color: '#8C6842', mode: 'side', freq: 60, env, ref: 0.7, roughness: 0.85, outline: 0.5 });
+      const wood = woodcutMaterial({ color: '#7E5E3C', mode: 'side', freq: 60, env, ref: 0.7, roughness: 0.85, outline: 0.5, line: 0.4 });
       this.allMats.push(wood);
       const top = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, 0.66), wood);
       top.position.y = -0.03;
@@ -1803,7 +1808,7 @@ export class Forge {
     }
     this.tags.squeeze.group.position.set(-0.2, 0.6, -0.05);
     this.tags.water.group.position.set(0.05, 0.42, -0.05);
-    this.tags.cold.group.position.set(0.42, 0.42, 0.05);
+    this.tags.cold.group.position.copy(COLD_TAG_AT);
     this.moon = new THREE.HemisphereLight(PS.moon, 0x050302, 0.02);
     this.group.add(this.moon);
     // collect every woodcut material (frost, light)
@@ -1828,7 +1833,7 @@ export class Forge {
     this.hearthSpot.intensity = KEY_POWER * hearth * fl * ls;
     this.hearthFill.intensity = 2.0 * hearth * fl * ls;
     this.bounce.intensity = BOUNCE_POWER * hearth * ls * (p.bounce ?? 1);
-    this.titleSpot.intensity = 6 * clamp01(p.title ?? 0) * hearth * ls;
+    this.titleSpot.intensity = 11 * clamp01(p.title ?? 0) * hearth * ls;
     this.emberMat.uniforms.uTime.value = t;
     this.emberMat.uniforms.uA.value = hearth;
     if (p.sub && p.sub.n > 1) {
@@ -1854,7 +1859,8 @@ export class Forge {
       const e = drop * drop;
       bpg.position.lerpVectors(a, b, e);
       bpg.position.y += Math.sin(Math.PI * drop) * 0.15 * (1 - drop);
-      bpg.rotation.set(0, 0.2 * (1 - drop), (1 - drop) * 5.0 + 0.0);
+      // end over end as it falls (about its short axis), settling flat on the anvil
+      bpg.rotation.set((1 - drop) * 4.2, 0.2 * (1 - drop), (1 - drop) * 0.6);
       // emerging: before the drop starts it slides out of the slit
       const emerge = clamp01((p.drop ?? 0) * 8);
       bpg.scale.setScalar(lerp(0.5, 1, emerge) * BP_SCALE);
@@ -1867,7 +1873,7 @@ export class Forge {
       bpg.rotation.set(0, 0.08, 0);
       bpg.scale.setScalar(BP_SCALE);
     }
-    this.blueprint.set({ unroll, draw: p.draw ?? 0, light: hearth, glow: p.bpGlow ?? 1 });
+    this.blueprint.set({ unroll, draw: p.draw ?? 0, light: hearth, glow: p.bpGlow ?? 1, rollGlow: 1 - smooth(seg(unroll, 0.2, 1)) });
     // ---- the blacksmith
     const sp = p.smith ?? {};
     this.smith.pose(sp);
@@ -1897,7 +1903,7 @@ export class Forge {
       const head = this.smith.world('head', 22, 186);
       this.question.position.copy(head).add(V3(-0.02, 0.2 + 0.03 * Math.sin(t * 2.4), 0.05));
       this.question.rotation.set(0, (1 - smooth(q)) * 1.6, 0.15 * Math.sin(t * 1.7) * smooth(q));
-      this.question.scale.setScalar(Math.max(0.001, easeOutBack(q, 2.0)) * 1.15);
+      this.question.scale.setScalar(Math.max(0.001, easeOutBack(q, 2.0)) * 1.7);
     }
     // ---- the title
     const ti = clamp01(p.title ?? 0);
@@ -1939,14 +1945,21 @@ export class Forge {
       pc.group.scale.setScalar(Math.max(0.001, easeOutBack(s, 2)) * (tg.scale ?? 1));
       pc.group.rotation.set(0, 0, 0.015 * Math.sin(t * 2 + pc.group.position.x * 9));
     };
+    this.tags.cold.group.position.copy(tg.coldAt ?? COLD_TAG_AT);
     showTag(this.tags.squeeze, tg.squeeze);
     showTag(this.tags.water, tg.water);
     showTag(this.tags.cold, tg.cold);
+    if (tg.coldYaw !== undefined) this.tags.cold.group.rotation.y = tg.coldYaw;
     void cin;
   }
 
-  anchor(name: 'anvil' | 'nozzle' | 'cylinder' | 'coil' | 'valve' | 'thermo' | 'card' | 'sheet' | 'rip' | 'hearth' | 'head' | 'handF' | 'handB' | 'title' | 'question' | 'bench' | 'trough'): THREE.Vector3 {
+  anchor(name: 'anvil' | 'nozzle' | 'cylinder' | 'coil' | 'valve' | 'thermo' | 'card' | 'sheet' | 'rip' | 'hearth' | 'head' | 'handF' | 'handB' | 'title' | 'question' | 'bench' | 'trough' | 'titleBlock'): THREE.Vector3 {
     switch (name) {
+      case 'titleBlock': {
+        // the blueprint's empty title block (sheet coords u ≈ W − 0.11, v ≈ 0.055)
+        this.blueprint.group.updateWorldMatrix(true, false);
+        return this.blueprint.group.localToWorld(V3(BP.w - 0.11 - BP.w / 2, 0.002, -(0.055 - BP.h / 2)));
+      }
       case 'anvil':
         return FORGE.anvil.clone();
       case 'nozzle':

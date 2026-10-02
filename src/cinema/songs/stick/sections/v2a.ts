@@ -6,7 +6,7 @@ import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim
 import { VOICES } from '../look.ts';
 import { V2A } from '../copy.ts';
 import { Forge, FORGE, forgeReady, type SmithPose } from '../../../heroes/ps-forge.ts';
-import { callout } from '../../../hud.ts';
+import { readout } from './v2b-hud.ts';
 import { PS } from '../palette.ts';
 import { v2aTimes, type V2aTimes } from './v2a-time.ts';
 
@@ -70,6 +70,10 @@ const Q_LEAD = 0.25;
 const CUT_LEAD = 0.25;
 const PRESS_DUR = 0.95;
 const FROST_R = 1.25;
+/** E5: the frost insert cuts in this long before "runs" */
+const INSERT_LEAD = 0.08;
+/** E5: the RELEASE → COLD tag's place and size in the insert (bench-local) */
+const INSERT_TAG = { l: { at: new THREE.Vector3(0.5, 0.2, -0.15), scale: 0.4, yaw: 0.25 }, p: { at: new THREE.Vector3(0.36, 0.31, -0.12), scale: 0.36, yaw: 0.3 } };
 /** F → G: the frost on his fingers; the card's cold light comes up from "and" (G) */
 const CARD_LIGHT = 1;
 /** cameras (landscape / portrait): position, target, fov */
@@ -83,6 +87,8 @@ const CAM = {
   E2: { l: { pos: new THREE.Vector3(1.22, 1.2, 0.72), tgt: new THREE.Vector3(1.2, 0.86, -0.5), fov: 36 }, p: { pos: new THREE.Vector3(1.06, 1.28, 1.05), tgt: new THREE.Vector3(1.06, 0.92, -0.55), fov: 54 } },
   E3: { l: { pos: new THREE.Vector3(1.5, 1.08, 0.75), tgt: new THREE.Vector3(1.42, 0.86, -0.52), fov: 38 }, p: { pos: new THREE.Vector3(1.44, 1.12, 0.95), tgt: new THREE.Vector3(1.42, 0.9, -0.52), fov: 54 } },
   E4: { l: { pos: new THREE.Vector3(0.75, 1.5, 2.15), tgt: new THREE.Vector3(1.1, 0.92, -0.5), fov: 40 }, p: { pos: new THREE.Vector3(0.85, 1.55, 2.6), tgt: new THREE.Vector3(1.05, 0.95, -0.5), fov: 58 } },
+  /** E5, on "runs cold": the insert on the frost spreading over the valve, the nozzle and the trough's iron */
+  E5: { l: { pos: new THREE.Vector3(1.68, 1.0, -0.12), tgt: new THREE.Vector3(1.37, 0.87, -0.58), fov: 36 }, p: { pos: new THREE.Vector3(1.62, 1.08, 0.02), tgt: new THREE.Vector3(1.36, 0.92, -0.58), fov: 50 } },
   F: { l: { pos: new THREE.Vector3(0.62, 1.36, 1.95), tgt: new THREE.Vector3(0.45, 1.27, -0.5), fov: 34 }, p: { pos: new THREE.Vector3(0.45, 1.4, 2.3), tgt: new THREE.Vector3(0.4, 1.3, -0.5), fov: 50 } },
   G: { l: { pos: new THREE.Vector3(-1.75, 1.05, 2.55), tgt: new THREE.Vector3(-1.95, 0.78, -0.5), fov: 44 }, p: { pos: new THREE.Vector3(-2.3, 1.05, 2.6), tgt: new THREE.Vector3(-2.35, 0.8, -0.6), fov: 60 } },
 };
@@ -211,7 +217,7 @@ const section: CinemaSection = {
     const jet = seg(t, T.let + 0.1, T.coldEnd + 0.6);
     const tempHot = press;
     const temp = t < T.let ? tempHot * (1 - coolU) : -smooth(seg(t, T.let, T.cold));
-    const frostR = t < T.and3 ? 0 : lerp(0, 0.5, smooth(seg(t, T.and3, T.cold))) + lerp(0, FROST_R, smooth(seg(t, T.cold - 0.15, T.cold + 1.2)));
+    const frostR = t < T.and3 ? 0 : lerp(0, 0.14, smooth(seg(t, T.and3, T.runs))) + lerp(0, 0.4, smooth(seg(t, T.runs, T.coldEnd))) + lerp(0, FROST_R, smooth(seg(t, T.coldEnd - 0.2, T.coldEnd + 1.6)));
     const showTags = shot === 'E';
     forge.set(cin, {
       t,
@@ -242,8 +248,10 @@ const section: CinemaSection = {
         ? {
             squeeze: smooth(seg(t, T.squeeze + 0.25, T.squeeze + 0.5)) * (1 - smooth(seg(t, T.cool - 0.1, T.cool + 0.1))),
             water: smooth(seg(t, T.cool, T.cool + 0.25)) * (1 - smooth(seg(t, T.let + 0.1, T.let + 0.3))),
-            cold: smooth(seg(t, T.cold - 0.05, T.cold + 0.2)),
-            scale: lerp(1, 1.7, smooth(seg(t, T.cold - 0.35, T.cold + 0.5))) * (P ? 0.72 : 1),
+            cold: smooth(seg(t, T.cold - 0.12, T.cold + 0.12)),
+            scale: t >= T.runs - INSERT_LEAD ? INSERT_TAG[k].scale : P ? 0.72 : 1,
+            coldAt: t >= T.runs - INSERT_LEAD ? INSERT_TAG[k].at : undefined,
+            coldYaw: t >= T.runs - INSERT_LEAD ? INSERT_TAG[k].yaw : undefined,
           }
         : {},
       handFrost: shot === 'F' || shot === 'G' ? 1 : 0,
@@ -301,8 +309,8 @@ const section: CinemaSection = {
       // squeeze (the cylinder) → cool (the trough) → let it out (the valve) → cold (pull back on the frost)
       const u1 = easeInOutCubic(seg(t, T.and2 - 0.15, T.cool + 0.15));
       const u2 = easeInOutCubic(seg(t, T.let - 0.2, T.let + 0.25));
-      // settle on the wide before "cold", so the frost blooms in a still frame
-      const u3 = easeInOutCubic(seg(t, T.and3 - 0.1, T.cold - 0.25));
+      // "and it runs": the wide (the air rushing out, the frost starting at the nozzle)
+      const u3 = easeInOutCubic(seg(t, T.and3 - 0.1, T.and3 + 0.45));
       blend(CAM.E1[k], CAM.E2[k], u1);
       const a = { pos: pos.clone(), tgt: tgt.clone(), fov };
       blend(a, CAM.E3[k], u2);
@@ -310,6 +318,15 @@ const section: CinemaSection = {
       blend(b, CAM.E4[k], u3);
       ap = APERTURE.close;
       focus = pos.distanceTo(tgt);
+      if (t >= T.runs - INSERT_LEAD) {
+        // "runs cold": cut to the insert, the ferns spreading over the iron, a slow push
+        const e5 = CAM.E5[k];
+        pos = e5.pos.clone().lerp(e5.tgt, 0.12 * easeInOutCubic(seg(t, T.runs, T.built)));
+        tgt = e5.tgt.clone();
+        fov = e5.fov;
+        focus = pos.distanceTo(tgt);
+        ap = 0.008;
+      }
     } else if (shot === 'F') {
       c = CAM.F[k];
       pos = c.pos.clone();
@@ -340,20 +357,19 @@ const section: CinemaSection = {
     if (!S) return;
     const { T, forge } = S;
     const cin = ctx.cin;
-    const c = cin.hud;
     const shot = shotAt(T, t);
-    const k = cin.portrait ? 1.6 : 1.35;
+    const P = cin.portrait;
     forge.glow(cin, 0.9);
     if (shot === 'B') {
-      const a = smooth(seg(t, T.forge - 0.15, T.forge + 0.15));
-      const p = cin.project(forge.anchor('anvil').add(new THREE.Vector3(0.18, 0.03, 0.17)));
-      callout(c, p.x, p.y, 26, p.x + (cin.portrait ? -60 : 160), p.y + (cin.portrait ? -260 : -150), V2A.noInstructions.label, V2A.noInstructions.value, a, '#9EC2FF', k);
+      // the ring on the blueprint's empty title block
+      const a = smooth(seg(t, T.forge - 0.2, T.forge + 0.1));
+      const p = cin.project(forge.anchor('titleBlock'));
+      readout(cin, P ? cin.W / 2 : p.x + 60, P ? cin.H * 0.2 : p.y - 200, V2A.noInstructions.label, V2A.noInstructions.value, a, { color: '#9EC2FF', align: P ? 'center' : 'left', from: p, ring: 30 });
     }
     if (shot === 'G') {
-      const a = smooth(seg(t, T.tell - 0.1, T.tell + 0.25));
-      // the ring sits just off the card's top-right corner, clear of its words
-      const p = cin.project(forge.anchor('card').add(new THREE.Vector3(0.42, 0.36, 0.2)));
-      callout(c, p.x, p.y, 14, p.x + (cin.portrait ? 20 : 120), p.y - (cin.portrait ? 180 : 130), V2A.missingCallout.label, V2A.missingCallout.value, a, PS.frost, k);
+      const a = smooth(seg(t, T.tell - 0.15, T.tell + 0.2));
+      const p = cin.project(forge.anchor('card').add(new THREE.Vector3(0.0, 0.4, 0.05)));
+      readout(cin, P ? cin.W / 2 : p.x + 40, P ? cin.H * 0.22 : p.y - 150, V2A.missingCallout.label, V2A.missingCallout.value, a, { color: PS.frost, align: P ? 'center' : 'left', from: p, ring: 12 });
     }
   },
 

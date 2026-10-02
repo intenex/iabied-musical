@@ -9,6 +9,8 @@ import { Ladder, LADDER, boardsReady, type MoveSpec } from '../../../heroes/ps-b
 import { Forge, FORGE, forgeReady } from '../../../heroes/ps-forge.ts';
 import { PS } from '../palette.ts';
 import { readout, rungTitle } from './v2b-hud.ts';
+import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
+import { WorldGrid } from './v2b-world.ts';
 import { v2bTimes, type V2bTimes } from './v2b-time.ts';
 
 /**
@@ -32,10 +34,13 @@ import { v2bTimes, type V2bTimes } from './v2b-time.ts';
  *                          rule-lines glow round the fallen king (THE CAGE = THE RULES)
  *                          "Chess, you lose, but afterward you understand the cage"
  *   F  "Hide" → "change"  rung 3: fog rolls over half the board; pieces move inside it (PIECES: HIDDEN)
- *   E  "change" → end     rung 4: the frame dissolves, the squares run on into the dark (RULES: UNKNOWN:
- *                          they were always there); the camera rises: the dark squares become the night sea,
- *                          the beach is one lit square        "Hide the pieces, change the rules: now the
- *                          whole world is the stage"
+ *   E  "change" → "world" rung 4: the frame dissolves, the squares run on into the dark under a faint moon
+ *                          (RULES: UNKNOWN: they were always there); from "now" the camera cranes up over the
+ *                          endless board and one square lights with a fire
+ *   W  "world" → end      match cut: the same square is now the real beach (builder A's ps-shore) seen from
+ *                          high above, its lit circle one square of faint ruled lines laid over the night sea;
+ *                          the crane keeps rising (THE BEACH · one lit square)
+ *                          "Hide the pieces, change the rules: now the whole world is the stage"
  * Words: copy.ts V2B (+ BOARDS). Word times: v2b-time.ts. Boards: heroes/ps-boards.ts; the forge:
  * heroes/ps-forge.ts. Readouts: v2b-hud.ts. Edit map: ../EDIT.md (C · V2A + V2B).
  */
@@ -63,6 +68,17 @@ const FOG_MOVES: [string, string, number][] = [
   ['c3', 'b5', 0.9],
   ['a8', 'c8', 1.2],
 ];
+/** W: the board laid over the world: one square (m) holds the beach's lit circle (radius 6.5) */
+const WORLD_SQUARE = 11;
+/** E → W: the crane looks down at this pitch (rad from horizontal); its distance before the cut (from the
+ *  beach square, m) and after it (from the fire: WORLD_SQUARE / 0.5 × that, so the square matches), then rising */
+const CRANE_PITCH = 1.15;
+const CRANE_D0 = { l: 3.4, p: 4.4 };
+const CRANE_RISE = 2.0;
+/** W: the cool overhead fill on the shore seen from above */
+const SKY_FILL = 0.7;
+/** W: the cut lands this long before "world" */
+const W_LEAD = 0.04;
 /** cameras: offset from the rung's world position (landscape / portrait), lens */
 const CAM = {
   T: { l: { pos: new THREE.Vector3(0, 2.3, 8.4), tgt: new THREE.Vector3(0, 1.75, -1.2), fov: 38 }, p: { pos: new THREE.Vector3(0, 2.5, 11.5), tgt: new THREE.Vector3(0, 2.05, -1.2), fov: 54 } },
@@ -81,17 +97,20 @@ const GRADE = { exposure: 1.0, bloom: 0.24, halation: 0.14, vignette: 0.46, cont
 interface State {
   ladder: Ladder;
   forge: Forge;
+  shore: PsShore;
+  grid: WorldGrid;
   T: V2bTimes;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
-type Shot = 'L' | 'T' | 'C' | 'F' | 'E';
+type Shot = 'L' | 'T' | 'C' | 'F' | 'E' | 'W';
 function shotAt(T: V2bTimes, t: number): Shot {
   if (t < T.tictactoe - 0.25) return 'L';
   if (t < T.chess - 0.15) return 'T';
   if (t < T.hide - 0.15) return 'C';
   if (t < T.change - 0.1) return 'F';
-  return 'E';
+  if (t < T.world - W_LEAD) return 'E';
+  return 'W';
 }
 
 const section: CinemaSection = {
@@ -112,7 +131,18 @@ const section: CinemaSection = {
     forge.group.position.copy(FORGE_AT);
     forge.group.scale.setScalar(FORGE_SCALE);
     ctx.group.add(forge.group);
-    ST.set(ctx, { ladder, forge, T });
+    // the real world (builder A's shore), for the last beat only; it stands at the origin
+    const shore = new PsShore(ctx.cin, { rows: 26, sparks: 40 });
+    shore.group.visible = false;
+    ctx.group.add(shore.group);
+    const grid = new WorldGrid({ square: WORLD_SQUARE });
+    ctx.group.add(grid.mesh);
+    // from above, a cool sky fill lets the dark sand and the paper sea read under the board (W only)
+    const skyFill = new THREE.DirectionalLight(PS.moon, 0);
+    skyFill.position.set(-20, 100, 30);
+    shore.group.add(skyFill);
+    shore.group.userData.skyFill = skyFill;
+    ST.set(ctx, { ladder, forge, shore, grid, T });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -127,6 +157,9 @@ const section: CinemaSection = {
 
     const on = (w: number) => smooth(seg(t, w - 0.02, w + POOL_ON));
     const L = S.ladder;
+    const world = shot === 'W';
+    L.group.visible = !world;
+    S.shore.group.visible = world;
     // the placards name the rungs in the wide shot; in the close ones the rung's title is on the HUD
     const plac = shot === 'L' ? 1 : 0;
     // after "change", the endless board runs out under everything: the other rungs go dark
@@ -138,11 +171,12 @@ const section: CinemaSection = {
       chess: { light: on(T.more) * (shot === 'E' ? others : 1), placard: plac, tree: shot === 'C' ? seg(t, T.chess, T.chess + CHESS_TREE_DUR) : 0, cage: seg(t, T.understand - 0.3, T.cage), show: shot === 'E' ? others : 1 },
       fog: { light: on(T.rules1) * (shot === 'E' ? others : 1), placard: plac, fog: seg(t, T.hide - 0.4, T.hide + 0.5), show: shot === 'E' ? others : 1 },
       edge: {
-        light: on(T.than),
+        // as the beach's fire comes up, the board's own pool goes out: one square stays lit
+        light: on(T.than) * (1 - 0.92 * smooth(seg(t, T.now, T.whole2 + 0.15))),
         placard: plac,
         edge: seg(t, T.change, T.rules2 + 0.4),
-        sea: smooth(seg(t, T.now, T.world + 0.3)),
-        beach: smooth(seg(t, T.whole2 - 0.1, T.world + 0.2)),
+        sea: 0,
+        beach: smooth(seg(t, T.now, T.whole2 + 0.1)),
         radius: lerp(2.6, 1.3, seg(t, T.change, T.rules2 + 0.4)),
       },
     });
@@ -150,6 +184,7 @@ const section: CinemaSection = {
     // the forge diorama (only seen in L): frosted, the smith staring at his hand, the tear glowing on "mind"
     const F = S.forge;
     F.group.visible = shot === 'L';
+    S.grid.set({ a: world ? 0.55 * (1 - 0.4 * smooth(seg(t, T.world + 0.2, T.stageEnd))) : 0, fire: new THREE.Vector3(0, 0, 0) });
     if (shot === 'L') {
       const sm = { pos: FORGE.smith.clone().add(new THREE.Vector3(0.1, 0, 0)), lean: 0.02, head: 0.32, tongs: 0, hammer: 0, armF: [0, 0, 0] as [number, number, number], armB: [0, 0, 0] as [number, number, number] };
       F.smith.pose(sm);
@@ -190,7 +225,7 @@ const section: CinemaSection = {
       focus = pos.distanceTo(tgt);
     } else {
       const rung = shot === 'T' ? LADDER.ttt : shot === 'C' ? LADDER.chess : shot === 'F' ? LADDER.fog : LADDER.edge;
-      let c = CAM[shot][k];
+      const c = CAM[shot === 'W' ? 'E' : shot][k];
       pos = rung.clone().add(c.pos);
       tgt = rung.clone().add(c.tgt);
       fov = c.fov;
@@ -201,11 +236,23 @@ const section: CinemaSection = {
         tgt.lerp(rung.clone().add(c2.tgt), u);
         fov = lerp(c.fov, c2.fov, u);
       } else if (shot === 'E') {
-        const u = easeInOutCubic(seg(t, T.now - 0.15, T.world + 0.45));
-        c = CAM.E2[k];
-        pos.lerp(rung.clone().add(c.pos), u);
-        tgt.lerp(rung.clone().add(c.tgt), u);
-        fov = lerp(fov, c.fov, u);
+        // from "now": crane up over the beach square, ending looking down at CRANE_PITCH (the cut's match)
+        const u = easeInOutCubic(seg(t, T.now - 0.15, T.world - W_LEAD));
+        const beach = L.rungs.edge.beachWorld();
+        const dir = new THREE.Vector3(0, Math.sin(CRANE_PITCH), Math.cos(CRANE_PITCH));
+        const cp = beach.clone().addScaledVector(dir, CRANE_D0[k]);
+        pos.lerp(cp, u);
+        tgt.lerp(beach, u);
+        fov = lerp(fov, CAM.E2[k].fov, u);
+      } else if (shot === 'W') {
+        // the same framing, the square now the beach's lit circle; then rising
+        const dir = new THREE.Vector3(0, Math.sin(CRANE_PITCH), Math.cos(CRANE_PITCH));
+        const d0 = CRANE_D0[k] * (WORLD_SQUARE / 0.5);
+        const u = 1 - Math.pow(1 - seg(t, T.world - W_LEAD, T.stageEnd + 0.3), 2);
+        const fire = new THREE.Vector3(0, 0, 0);
+        pos = fire.clone().addScaledVector(dir, d0 * lerp(1, CRANE_RISE, u));
+        tgt = fire;
+        fov = CAM.E2[k].fov;
       } else {
         const t0 = shot === 'T' ? T.tictactoe : T.hide;
         pos.lerp(tgt, 0.1 * easeInOutCubic(seg(t, t0 - 0.3, t0 + 4)));
@@ -213,9 +260,16 @@ const section: CinemaSection = {
       focus = pos.distanceTo(tgt);
     }
     pos.add(shake(t, 0.008, 81));
-    const ap = shot === 'T' ? 0.012 : shot === 'E' && t > T.now ? 0.012 : APERTURE;
+    const ap = shot === 'T' ? 0.012 : shot === 'E' && t > T.now ? 0.012 : shot === 'W' ? 0 : APERTURE;
     cin.shot(pos, tgt, { fov, aperture: ap, focus });
     Object.assign(cin.grade, GRADE);
+    if (world) {
+      // from above: the fire swells so its circle fills its square (as builder D's final), the moon lifts the paper sea
+      S.shore.update(cin, { t, fire: 1, intensity: 4, radius: 7.2, sparks: 0.2, smoke: 0.2, moon: 1.6, glade: 0.8 });
+      (S.shore.group.userData.skyFill as THREE.DirectionalLight).intensity = SKY_FILL;
+      gradeShore(cin, { vignette: 0.55, bloom: 0.15 });
+      cin.grade.halation = 0.08;
+    }
   },
 
   hud(ctx, t) {
@@ -258,9 +312,11 @@ const section: CinemaSection = {
       rungTitle(cin, rr.edge.num, rr.edge.name, V2B.rung, smooth(seg(t, T.change - 0.1, T.change + 0.15)) * (1 - smooth(seg(t, T.now, T.now + 0.3))));
       const a = smooth(seg(t, T.rules2 - 0.1, T.rules2 + 0.2)) * (1 - smooth(seg(t, T.now + 0.1, T.now + 0.4)));
       readout(cin, cin.W / 2, P ? cin.H * 0.3 : cin.H * 0.2, V2B.edgeReadout.label, V2B.edgeReadout.value, a, { align: 'center', color: '#ECE6D8' });
-      const b = smooth(seg(t, T.world + 0.3, T.world + 0.6));
-      const p = at(R.edge.beachWorld());
-      readout(cin, p.x + (P ? 0 : 70), p.y - (P ? 120 : 60), V2B.beach.label, V2B.beach.value, b, { align: P ? 'center' : 'left', color: PS.fireHot });
+    }
+    if (shot === 'W') {
+      const b = smooth(seg(t, T.world + 0.15, T.world + 0.45));
+      const p = at(new THREE.Vector3(0, 0, 0));
+      readout(cin, P ? cin.W / 2 : p.x + 120, P ? p.y - 260 : p.y - 170, V2B.beach.label, V2B.beach.value, b, { align: P ? 'center' : 'left', color: PS.fireHot, from: { x: p.x, y: p.y }, ring: 26 });
     }
   },
 

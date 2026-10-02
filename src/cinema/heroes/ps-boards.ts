@@ -128,6 +128,8 @@ export interface WoodcutOpts {
   px?: number;
   /** cross-hatching in the deepest shade 0..1 (default 0: woodcut cuts run one way) */
   cross?: number;
+  /** ice-fern tiles per world metre (frost) */
+  frostScale?: number;
   /** line strength 0..1 */
   line?: number;
   /** linear luminance that counts as fully lit */
@@ -150,6 +152,79 @@ export interface WoodcutOpts {
 export type WoodcutMaterial = THREE.MeshStandardMaterial & { userData: { u: Record<string, THREE.IUniform> } };
 
 const WC_MODE = { rings: 0, diag: 1, world: 2, side: 3 } as const;
+
+/**
+ * ice ferns: dendrites drawn on a tileable canvas (white on black, used as a mask): main stems that
+ * fork, each feathered with short side branches at about 60°, the way frost grows on a window
+ */
+let FROST_TEX: THREE.CanvasTexture | null = null;
+export function frostTexture(): THREE.CanvasTexture {
+  if (FROST_TEX) return FROST_TEX;
+  const N = 1024;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = N;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, N, N);
+  c.strokeStyle = '#fff';
+  c.lineCap = 'round';
+  let seed = 1;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const seg = (x0: number, y0: number, x1: number, y1: number, w: number, a: number) => {
+    c.globalAlpha = a;
+    c.lineWidth = w;
+    for (const dx of [-N, 0, N])
+      for (const dy of [-N, 0, N]) {
+        c.beginPath();
+        c.moveTo(x0 + dx, y0 + dy);
+        c.lineTo(x1 + dx, y1 + dy);
+        c.stroke();
+      }
+  };
+  const branch = (x: number, y: number, ang: number, len: number, w: number, depth: number) => {
+    const steps = Math.max(2, Math.floor(len / 9));
+    let px = x;
+    let py = y;
+    let a = ang;
+    for (let i = 0; i < steps; i++) {
+      a += (rnd() - 0.5) * 0.12;
+      const nx = px + Math.cos(a) * (len / steps);
+      const ny = py + Math.sin(a) * (len / steps);
+      const ww = w * (1 - (i / steps) * 0.7);
+      seg(px, py, nx, ny, ww, 0.95);
+      // feathers: short side twigs both sides, shrinking toward the tip
+      if (depth > 0 && i % 2 === 0) {
+        const fl = len * 0.22 * (1 - i / steps) + 4;
+        for (const sgn of [-1, 1]) {
+          if (rnd() < 0.85) branch(nx, ny, a + sgn * (1.0 + (rnd() - 0.5) * 0.2), fl * (0.6 + 0.5 * rnd()), ww * 0.55, depth - 1);
+        }
+      }
+      // an occasional fork into a new stem
+      if (depth > 1 && rnd() < 0.06) branch(nx, ny, a + (rnd() < 0.5 ? -1 : 1) * 0.55, len * 0.55, ww * 0.85, depth - 1);
+      px = nx;
+      py = ny;
+    }
+  };
+  for (let k = 0; k < 10; k++) branch(rnd() * N, rnd() * N, rnd() * Math.PI * 2, 260 + rnd() * 260, 5.0, 3);
+  // a fine crystalline grain between the ferns
+  for (let i = 0; i < 2600; i++) {
+    const x = rnd() * N;
+    const y = rnd() * N;
+    const a = rnd() * Math.PI;
+    const l = 2 + rnd() * 6;
+    seg(x, y, x + Math.cos(a) * l, y + Math.sin(a) * l, 0.8, 0.35);
+  }
+  c.globalAlpha = 1;
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 8;
+  FROST_TEX = t;
+  return t;
+}
 
 export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
   const mat = new THREE.MeshStandardMaterial({
@@ -183,6 +258,8 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
     uFrostR: { value: 0 },
     uFrostAmt: { value: 0 },
     uFrostC: { value: col(PS.frost) },
+    uFrostTex: { value: frostTexture() },
+    uFrostScale: { value: o.frostScale ?? 2.2 },
     uGlow: { value: 0 },
     uGlowC: { value: col(PS.fire) },
     uDim: { value: 0 },
@@ -227,6 +304,7 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
         `#include <common>
         varying vec3 vObjP; varying vec3 vWcP; varying float vInk;
         uniform vec3 uInkC, uHair, uBlank, uAxis, uFrostO, uFrostC, uGlowC;
+        uniform sampler2D uFrostTex; uniform float uFrostScale;
         uniform float uCross, uMode, uFreq, uLineAmt, uRef, uInvert, uOutline, uFibre, uUnInk, uY0, uY1, uFrontGlow, uFrostR, uFrostAmt, uGlow, uDim;
         ${NOISE}`,
       )
@@ -311,20 +389,23 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
             float cover = (1.0 - smoothstep(front - 0.025, front + 0.005, fd)) * uFrostAmt;
             if (cover > 0.0) {
               vec3 n3 = abs(normalize(cross(dFdx(vWcP), dFdy(vWcP))));
-              float ang = n3.y > max(n3.x, n3.z) ? atan(rel.z, rel.x) : (n3.x > n3.z ? atan(rel.y, rel.z) : atan(rel.y, rel.x));
-              // ferns: ridges of noise stretched along the radius branch as they grow outward
-              float lr = log(fd + 0.02);
-              float r1 = 1.0 - abs(vnoise(vec3(ang * 9.0, lr * 5.0, 1.3)) * 2.0 - 1.0);
-              float r2 = 1.0 - abs(vnoise(vec3(ang * 23.0 + r1 * 1.5, lr * 12.0, 4.1)) * 2.0 - 1.0);
-              float r3 = 1.0 - abs(vnoise(vec3(ang * 61.0 + r2 * 2.0, lr * 30.0, 7.7)) * 2.0 - 1.0);
-              float fern = max(smoothstep(0.9, 0.98, r1), max(0.8 * smoothstep(0.88, 0.97, r2), 0.55 * smoothstep(0.86, 0.96, r3)));
+              // ice ferns: a drawn dendrite texture (frostTexture), projected on the dominant plane
+              vec2 fuv = n3.y > max(n3.x, n3.z) ? vWcP.xz : (n3.x > n3.z ? vWcP.zy : vWcP.xy);
+              fuv *= uFrostScale;
+              float fa = texture2D(uFrostTex, fuv).r;
+              float fb = texture2D(uFrostTex, fuv * 2.37 + 0.31).r;
+              float fern = max(fa, fb * 0.6);
+              // far away (or tiny on screen) the ferns fade to their average white
+              float fwf = length(fwidth(fuv));
+              fern = mix(fern, 0.35, smoothstep(0.004, 0.02, fwf));
               // near the source the frost is a thick white coat; toward the front it's lace
               float coat = 1.0 - smoothstep(uFrostR * 0.12, uFrostR * 0.5, fd);
               float rim = smoothstep(front - 0.1, front - 0.01, fd);
               float lit = max(lum, 0.1);
               vec3 crust = uFrostC * vec3(0.86, 0.94, 1.0) * (0.25 + 0.7 * lit);
               vec3 fc = outgoingLight * vec3(0.6, 0.7, 0.85);
-              fc = mix(fc, crust * 1.15, clamp(coat * 0.75 + fern * 0.9 + rim * 0.45, 0.0, 1.0));
+              fc = mix(fc, crust * 1.15, clamp(coat * 0.75 + rim * 0.45, 0.0, 1.0));
+              fc = mix(fc, crust * 1.6 + uFrostC * 0.04, fern);
               outgoingLight = mix(outgoingLight, fc, cover);
             }
           }
@@ -333,7 +414,7 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
         #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => `ps-woodcut-v3${o.inkAttr ? '-ink' : ''}-${(o.px ?? 9).toFixed(2)}`;
+  mat.customProgramCacheKey = () => `ps-woodcut-v4${o.inkAttr ? '-ink' : ''}-${(o.px ?? 9).toFixed(2)}`;
   return mat;
 }
 
@@ -1780,8 +1861,8 @@ export class EdgeRung extends Rung {
     const userMod = p.mod;
     this.game.pose(p.t, (id, ps) => {
       userMod?.(id, ps);
-      // the pieces sink away as the board becomes the sea
-      ps.scale *= 1 - smooth01(seg(sea, 0.1, 0.5));
+      // the pieces sink away as the board becomes the sea (or the beach's fire takes the board)
+      ps.scale *= 1 - smooth01(Math.max(seg(sea, 0.1, 0.5), seg(clamp01(p.beach ?? 0), 0.0, 0.6)));
       if (ps.scale < 0.01) ps.visible = false;
     });
     const edge = clamp01(p.edge ?? 0);
