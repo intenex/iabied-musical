@@ -168,7 +168,7 @@ const h1 = (n: number) => {
 const LOOK: Record<BirdWho, { tint: string; sheen: string; sheenK: number; irid: number; desat: number }> = {
   him: { tint: '#FFF4E8', sheen: '#FFB45A', sheenK: 0.025, irid: 0.12, desat: 0 },
   her: { tint: '#F4F4F2', sheen: '#7FC8E0', sheenK: 0.025, irid: 0.16, desat: 0.08 },
-  elder: { tint: '#E0DCD6', sheen: '#C9D6EE', sheenK: 0.02, irid: 0.06, desat: 0.55 },
+  elder: { tint: '#E6E2DC', sheen: '#C9D6EE', sheenK: 0.02, irid: 0.06, desat: 0.82 },
   flock: { tint: '#F0EDE8', sheen: '#B8C8E8', sheenK: 0.02, irid: 0.1, desat: 0.1 },
 };
 
@@ -572,7 +572,7 @@ export class Bird {
           if (!remap) {
             // the bullfinch: he keeps the male's orange-red breast; she has the female's soft grey-buff
             // breast (real dimorphism: his warmer, hers cooler)
-            const fem = who === 'her' || (who === 'flock' && this.seed % 2 === 1) ? 1 : 0;
+            const fem = who === 'her' || who === 'elder' || (who === 'flock' && this.seed % 2 === 1) ? 1 : 0;
             sh.fragmentShader = sh.fragmentShader.replace(
               '#include <map_fragment>',
               `#include <map_fragment>
@@ -1073,17 +1073,17 @@ export function profileShot(cin: Cinema, birds: (Bird | THREE.Vector3Like)[], o:
   for (const p of pts) spread = Math.max(spread, p.distanceTo(c));
   const P = cin.portrait;
   const fov = o.fov ?? (P ? 40 : 26);
-  const dist = o.dist ?? Math.max(0.9, (spread + BIRD.length * 0.9) / Math.tan(THREE.MathUtils.degToRad(fov / 2)) * (P ? 0.8 : 0.55));
+  const dist = o.dist ?? Math.max(0.9, (spread + BIRD.length * 0.9) / Math.tan(THREE.MathUtils.degToRad(fov / 2)) * (P ? 1.0 : 0.55));
   const away = V(-SKY.moonA.x, 0, -SKY.moonA.z).normalize();
   const az = o.az ?? 0.45;
   const dir = V(away.x * Math.cos(az) - away.z * Math.sin(az), 0, away.x * Math.sin(az) + away.z * Math.cos(az));
   const pos = c.clone().addScaledVector(dir, dist);
   pos.y = c.y + (o.height ?? 0.03);
   // aim a little above the birds so the sky (and the band) fills the top of frame
-  const target = c.clone().add(V(0, dist * (P ? 0.12 : 0.06), 0));
+  const target = c.clone().add(V(0, dist * (P ? 0.1 : 0.06), 0));
   // a parting in the grass along the line of sight (pass to CnWorld.update's `clear`), keeping the
   // nearest blades as soft foreground
-  const clear = [0.3, 0.5, 0.7, 0.88].map((f) => ({ x: c.x + (pos.x - c.x) * f, z: c.z + (pos.z - c.z) * f, r: 0.1 + 0.12 * f, press: 0.9 }));
+  const clear = [0.3, 0.5, 0.7, 0.88, 1.0].map((f) => ({ x: c.x + (pos.x - c.x) * f, z: c.z + (pos.z - c.z) * f, r: 0.1 + 0.12 * f, press: 0.9 }));
   return { pos, target, fov, focus: pos.distanceTo(c), aperture: P ? 0.004 : 0.005, clear };
 }
 

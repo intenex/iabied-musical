@@ -409,7 +409,7 @@ const GRASS_HEAD = /* glsl */ `
   attribute float aI;
   uniform vec2 uCenter; uniform float uCell, uSide, uRadius, uInner, uHMul, uWMul, uT, uWind, uGust;
   uniform vec2 uWindDir; uniform vec4 uClear[8];
-  varying float vH; varying float vSeed; varying float vX; varying vec3 vWP; varying float vDry;
+  varying float vH; varying float vSeed; varying float vX; varying vec3 vWP; varying float vDry; varying float vFlat;
   ${H_GLSL}
   vec2 gh22(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973)); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.xx + p3.yz) * p3.zy); }
   float gh12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
@@ -509,10 +509,11 @@ function grassMaterial(env: THREE.Texture, o: { cell: number; side: number; radi
          transformed *= 1.0;
          if(bl.keep < 0.5 || bl.H < 0.02) transformed = vec3(0.0, -1000.0, 0.0);
          vH = v; vSeed = bl.seed; vX = x; vWP = transformed;
-         vDry = smoothstep(0.55, 0.9, gn(bl.base.xz*0.31 + 7.0));`,
+         vDry = smoothstep(0.55, 0.9, gn(bl.base.xz*0.31 + 7.0));
+         vFlat = bl.flatK;`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vH; varying float vSeed; varying float vX; varying vec3 vWP; varying float vDry; uniform float uTransl;')
+      .replace('#include <common>', '#include <common>\nvarying float vH; varying float vSeed; varying float vX; varying vec3 vWP; varying float vDry; varying float vFlat; uniform float uTransl;')
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
@@ -523,12 +524,12 @@ function grassMaterial(env: THREE.Texture, o: { cell: number; side: number; radi
          gcol = mix(gcol, tip, smoothstep(0.55, 1.0, vH) * (0.5 + 0.5*vDry));
          // a pale midrib and slightly darker edges
          gcol *= 0.85 + 0.25*(1.0 - smoothstep(0.0, 0.18, abs(vX)));
-         diffuseColor.rgb = gcol;`,
+         diffuseColor.rgb = gcol * (1.0 - 0.35*vFlat);`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
-         roughnessFactor = mix(0.55, 0.28, smoothstep(0.3, 1.0, vH)); // dew-wet toward the tips`,
+         roughnessFactor = mix(mix(0.55, 0.28, smoothstep(0.3, 1.0, vH)), 0.85, vFlat); // dew-wet toward the tips; trampled blades matte`,
       )
       .replace(
         '#include <lights_fragment_end>',
