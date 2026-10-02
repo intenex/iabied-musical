@@ -203,10 +203,20 @@ export function drawLyrics(cin: Cinema, clock: Clock, t: number, look: LyricLook
     if (only && n && only(arr[i]) !== only(n)) w.vanish = Math.max(w.end + 0.25, Math.min(w.vanish, (n.words[0]?.t0 ?? n.t0) - 0.2));
     return w;
   };
+  // a backing echo ("(Said the scorpion-god)") that overlaps the start of the
+  // NEXT lead line leaves right after its last word, so it doesn't sit under
+  // the new line naming the wrong speaker (No. 02 pre-chorus; docs/progress/02-and-yet-r2.md item 11)
+  const BACK_YIELD = 0.2;
+  const yieldBack = (l: TimedLine, w: ReturnType<typeof windowOf>) => {
+    const nextLead = leads.find((m) => startOf(m) > startOf(l));
+    if (nextLead && startOf(nextLead) < w.vanish) w.vanish = Math.min(w.vanish, Math.max(w.end + BACK_YIELD, startOf(nextLead)));
+    return w;
+  };
   const active = (arr: TimedLine[], mine: boolean) =>
     arr
       .map((l, i) => {
-        const w = only ? handed(arr, i) : win(arr, i);
+        const w0 = only ? handed(arr, i) : win(arr, i);
+        const w = arr === backs ? yieldBack(l, w0) : w0;
         const p = arr[i - 1];
         if (only && p && only(p) !== only(l)) w.appear = Math.max(w.appear, Math.min(w.first - 0.12, handed(arr, i - 1).vanish - 0.15));
         return { l, w };
