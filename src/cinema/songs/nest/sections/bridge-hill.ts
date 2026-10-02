@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../../../cinema.ts';
 import { CnWorld, SKY, groundY, NIGHT_GRADE, type SkyState } from '../../../heroes/cn-world.ts';
 import { Bird, type BirdPose } from '../../../heroes/cn-birds.ts';
+import { Flare } from '../../../heroes/planet.ts';
 
 /**
  * THE HILL (bridge shots A, E1, F, G; builder E), on builder A's heroes: the
@@ -44,6 +45,8 @@ export interface HillPose {
   sky?: SkyState;
   /** the camera's ground point: the grass there is parted so blades don't fill the lens */
   camAt?: THREE.Vector3;
+  /** the little yellow star's glint 0..1 (my Flare over A's sky) */
+  solGlow?: number;
   /** grass height multiplier (A's world; default 0.75 here: the birds stay above it) */
   grassHeight?: number;
 }
@@ -54,11 +57,13 @@ export class Hill {
   readonly him: Bird;
   readonly her: Bird;
   readonly ready: Promise<void>;
+  /** the little yellow star's own glint (warm core, soft halo, four faint spikes), over the sky */
+  readonly sol = new Flare();
   constructor(cin: Cinema) {
     this.world = new CnWorld(cin, { fireflies: 120, stones: 30 });
     this.him = new Bird('him', { env: cin.envMap });
     this.her = new Bird('her', { env: cin.envMap });
-    this.group.add(this.world.group);
+    this.group.add(this.world.group, this.sol.mesh);
     this.ready = Promise.all([this.world.ready, this.him.ready, this.her.ready]).then(() => {
       this.group.add(this.him.group, this.her.group);
     });
@@ -69,6 +74,9 @@ export class Hill {
   }
   pose(cin: Cinema, sub: SubFrame | undefined, P: HillPose) {
     const t = P.t;
+    // the little yellow star: a warm glint that twinkles (strength P.solGlow)
+    const tw = 0.85 + 0.15 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1.0);
+    this.sol.update(cin.camera, cin.lens.fov, this.solPoint(cin, 300), { core: 3.2, halo: 26, spikes: 0.5, i: (P.solGlow ?? 0) * tw, col: '#FFC870', hUnits: cin.H });
     const starAt = HILL.him.clone().addScaledVector(SKY.sol, 200);
     let him: BirdPose;
     let her: BirdPose;
@@ -94,14 +102,14 @@ export class Hill {
       wind: 0.8,
       grassAt: { x: -0.05, z: 0.2 },
       clear: [
-        { x: HILL.him.x, z: HILL.him.z, r: 0.16, press: 0.8 },
-        { x: HILL.her.x, z: HILL.her.z, r: 0.16, press: 0.8 },
+        { x: HILL.him.x, z: HILL.him.z, r: 0.3, press: 1 },
+        { x: HILL.her.x, z: HILL.her.z, r: 0.3, press: 1 },
         ...(P.camAt ? [{ x: P.camAt.x, z: P.camAt.z, r: 0.35, press: 1 }] : []),
       ],
       shadowAt: { x: -0.05, z: 0.0 },
       shadowSize: 1.5,
       sky: { sol: 1, ...P.sky },
-      grassHeight: P.grassHeight ?? 0.75,
+      grassHeight: P.grassHeight ?? 0.5,
     });
   }
 }

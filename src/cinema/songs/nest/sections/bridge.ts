@@ -48,6 +48,8 @@ import { CN } from '../palette.ts';
 // ---------------------------------------------------------------- tweakables
 /** cuts land this long before their word */
 const CUT_LEAD = 0.06;
+/** A: the camera behind and below the birds (offset from him), how far its look leans from the birds toward the star, fov */
+const A_CAM = { off: new THREE.Vector3(0.36, 0.1, 0.78), mix: 0.55, fov: 50, fovP: 74 };
 /** A: the wing starts rising this long before "See", fully up this long after */
 const A_WING: [number, number] = [0.45, 0.25];
 /** B/flight shutter (fraction of a frame): short, so the fast flight doesn't smear */
@@ -78,11 +80,15 @@ const C_CAM = {
   wide: { pos: new THREE.Vector3(0.06, 1.3, -1.5), tgt: new THREE.Vector3(0, 1.5, -6.0) },
   inst: { pos: new THREE.Vector3(0.3, 1.42, -3.22), pos2: new THREE.Vector3(0.32, 1.44, -3.12), tgt: new THREE.Vector3(0, 1.34, -4.25) },
 };
+/** C2's aperture: small, so the thin branches behind defocus softly instead of ghosting */
+const C_NUM_AP = 0.008;
+/** sub-frames for the datacenter (thin glowing branches need more than the default 8 to blur cleanly) */
+const C_SAMPLES = 12;
 /** C2 (the numbers close-up) cuts in this long before "numbers" */
 const C_NUM_LEAD = 0.35;
 /** C2: where the close-up looks (near the first root) and the camera's offset from the cells it finds there */
-const NUM_NEAR = new THREE.Vector3(-0.45, 1.1, -4.4);
-const NUM_OFF = new THREE.Vector3(0.38, 0.06, 0.95);
+const NUM_NEAR = new THREE.Vector3(-0.42, 1.08, -4.35);
+const NUM_OFF = new THREE.Vector3(0.72, 0.05, 0.5);
 /** D: the town at dusk. Camera (start -> end), and the wishes' timing relative to their words */
 const D_CAM = {
   from: { pos: new THREE.Vector3(-26, 13, 30), tgt: new THREE.Vector3(26, 6, -36) },
@@ -96,12 +102,12 @@ const HEART_W = 11;
 /** E2: the mind's instrument, built of light, stands on the hall's roof; the heart of wishes floats beside it */
 const E2_INST = { pos: new THREE.Vector3(38, 9.2, -42), size: 13 };
 /** E2 camera: looking down at the dial from this elevation (rad) and distance (m), from this compass bearing; a slow push */
-const E2_CAM = { el: 0.56, dist: [27, 22] as [number, number], dir: new THREE.Vector3(-0.6, 0, 0.8).normalize() };
+const E2_CAM = { el: 0.6, dist: [24, 19] as [number, number], dir: new THREE.Vector3(-0.6, 0, 0.8).normalize() };
 /** the heart sits this far to the dial's left (m, as the E2 camera sees it) and this much higher */
-const E2_HEART_SIDE = 12.5;
-const E2_HEART_UP = 2.5;
+const E2_HEART_SIDE = 12;
+const E2_HEART_UP = -2.5;
 /** E2: the needle's heading while it hesitates, and after it swings away (rad, dial plane: 0 = toward the camera, -PI/2 = toward the heart) */
-const E2_WANTS: [number, number] = [-0.9, 2.4];
+const E2_WANTS: [number, number] = [-0.9, 1.95];
 const D_GRADE = { exposure: 1.1, bloom: 0.45, bloomRadius: 0.85, halation: 0.25, vignette: 0.45, aberration: 0.3, grain: 0.045, contrast: 1.05, saturation: 1.0 };
 /** the cold light grade of the datacenter */
 const DC_GRADE = { exposure: 1.05, bloom: 0.42, bloomRadius: 0.8, halation: 0.18, vignette: 0.42, aberration: 0.35, grain: 0.04, contrast: 1.08, saturation: 0.95 };
@@ -148,16 +154,20 @@ void lerp;
 function shotA(ctx: SectionCtx, t: number, sub: SubFrame) {
   const cin = ctx.cin;
   show('hill');
+  const P = cin.portrait;
+  // low behind the two birds; the boy's wing rises to point at the little yellow star; on
+  // "little yellow" the lens pushes in on the star (the birds sink out of the bottom of frame)
   const u = seg(t, T.t0, T.star);
-  const tilt = smooth(seg(t, T.little - 0.2, T.star - 0.05));
-  const pos = new THREE.Vector3(0.42 - 0.08 * u, HILL.him.y + 0.17 + 0.03 * u, 0.78 - 0.1 * u);
-  const tgt0 = HILL.him.clone().add(new THREE.Vector3(-0.12, 0.3, -0.6));
-  const tgt1 = pos.clone().addScaledVector(SKY.sol, 30);
-  cin.shot(pos, tgt0.lerp(tgt1, tilt), { fov: cin.portrait ? 60 : 38, aperture: 0.012, focus: 1.1 + tilt * 300 });
-  hill.pose(cin, sub, { shot: 'A', t, wing: seg(t, T.see - A_WING[0], T.see + A_WING[1]), camAt: pos });
+  const push = smooth(seg(t, T.little - 0.1, T.star - 0.02));
+  const pos = HILL.him.clone().add(A_CAM.off).add(new THREE.Vector3(-0.04 * u, 0.02 * u, -0.06 * u));
+  const toBirds = HILL.him.clone().add(new THREE.Vector3(-0.08, 0.14, 0)).sub(pos).normalize();
+  const look = toBirds.clone().lerp(SKY.sol, A_CAM.mix + (1 - A_CAM.mix) * push).normalize();
+  const fov = lerp(P ? A_CAM.fovP : A_CAM.fov, P ? A_CAM.fovP * 0.55 : A_CAM.fov * 0.55, push);
+  cin.shot(pos, pos.clone().addScaledVector(look, 20), { fov, aperture: 0.008, focus: lerp(pos.distanceTo(HILL.him) + 0.1, 300, push) });
+  hill.pose(cin, sub, { shot: 'A', t, wing: seg(t, T.see - A_WING[0], T.see + A_WING[1]), camAt: pos, solGlow: 0.5 + 0.5 * seg(t, T.yellow - 0.3, T.yellow + 0.2) });
   Object.assign(cin.grade, NIGHT_GRADE);
-  cin.grade.saturation = 0.75;
-  cin.grade.exposure = 0.9;
+  cin.grade.saturation = 0.8;
+  cin.grade.exposure = 0.95;
 }
 
 function shotB(ctx: SectionCtx, t: number) {
@@ -207,7 +217,7 @@ function shotC(ctx: SectionCtx, t: number) {
     const u = seg(t, T.numbers - C_NUM_LEAD, T.as - CUT_LEAD);
     pos = C_CAM.numbers.pos.clone().lerp(C_CAM.numbers.pos2, smooth(u));
     tgt = C_CAM.numbers.tgt.clone().lerp(C_CAM.numbers.tgt2, smooth(u));
-    ap = 0.03;
+    ap = C_NUM_AP;
   } else {
     const u = seg(t, T.as - CUT_LEAD, T.be);
     const e = u * u * (3 - 2 * u);
@@ -286,7 +296,7 @@ const G_CAM = { off: new THREE.Vector3(0.22, -0.02, -0.5), look: new THREE.Vecto
 /** F: the sky shot. Camera low behind the birds' heads; the constellation hangs in the sky ahead */
 const F_CAM = { pos: new THREE.Vector3(0.0, 0.2, 0.62), tgt: new THREE.Vector3(-0.05, 1.05, -1.5) };
 /** the constellation: its direction from the hill (up toward the -z sky), distance, and width (fraction of the frame) */
-const CITY_DIR = new THREE.Vector3(-0.03, 0.66, -0.75).normalize();
+const CITY_DIR = new THREE.Vector3(-0.03, 0.5, -0.866).normalize();
 const CITY_DIST = 160;
 
 function hillGrade(ctx: SectionCtx) {
@@ -336,7 +346,7 @@ function shotF(ctx: SectionCtx, t: number, sub: SubFrame) {
   // the constellation, on the sky ahead: sized to fit the frame's width (and the height in 9:16)
   const c = pos.clone().addScaledVector(CITY_DIR, CITY_DIST);
   const vh = 2 * CITY_DIST * Math.tan(THREE.MathUtils.degToRad(fov / 2));
-  const w = Math.min(vh * cin.camera.aspect * 0.8, vh * 1.25);
+  const w = Math.min(vh * cin.camera.aspect * (cin.portrait ? 0.94 : 0.8), vh * 1.25);
   city.place(c, CITY_DIR.clone().negate(), w);
   mind.place(c.clone().addScaledVector(CITY_DIR, -0.5), CITY_DIR.clone().negate(), w);
   hillGrade(ctx);
@@ -382,6 +392,7 @@ const section: CinemaSection = {
     sets.dc = new THREE.Group();
     sets.dc.add(dc.group, lattice.group, inst.group);
     town = new Town(cin.lensUniforms);
+    town.pickWishSources(D_CAM.from.pos.clone().lerp(D_CAM.to.pos, 0.5), D_CAM.from.tgt.clone().lerp(D_CAM.to.tgt, 0.5));
     inst2 = new MindInstrument({ variant: 'grown' });
     await inst2.ready;
     inst2.setEnv(moonEnv(cin.renderer), 0.4);
@@ -428,17 +439,17 @@ const section: CinemaSection = {
         const a = seg(t, keys[i] - 0.1, keys[i] + 0.2) * (1 - seg(t, T.threeEnd + 0.3, T.threeEnd + 0.7));
         const p = proj(b);
         if (!p.visible || a <= 0) return;
-        const r = (i === 2 ? 70 : 34) * k * (i === 2 ? 1 + seg(t, T.three, T.threeEnd) * 0.6 : 1);
-        ring(c, p.x, p.y, r, a, i === 2 ? '#9CC0FF' : NOTE, i === 2 ? 2 : 1.4);
-        note(c, p.x + r + 14, p.y - r * 0.6, BRIDGE.count[i], a, { size: (i === 2 ? 40 : 30) * k, color: i === 2 ? '#9CC0FF' : NOTE, weight: 500 });
+        const r = Math.max(30 * k, flight.screenRadius(i, cin) + 18 * k);
+        ring(c, p.x, p.y, r, a, i === 2 ? '#9CC0FF' : NOTE, i === 2 ? 2 : 1.5);
+        note(c, p.x + r * 0.78 + 12, p.y - r * 0.78 - 6, BRIDGE.count[i], a, { size: (i === 2 ? 48 : 38) * k, color: i === 2 ? '#9CC0FF' : NOTE, weight: 500 });
       });
       // the datacenter's pinpoint, just before the cut inside
       const a = seg(t, T.threeEnd + 0.15, T.threeEnd + 0.5);
       const p = proj(flight.dcW);
       if (a > 0 && p.visible) {
         ring(c, p.x, p.y, 22 * k, a, BLUE, 1.8);
-        const lx = p.x + (P ? -40 : 80) * k;
-        const ly = p.y - 110 * k;
+        const lx = Math.min(W - EDGE - 300 * k, p.x + (P ? -40 : 80) * k);
+        const ly = Math.max(top + 80, p.y - 110 * k);
         leader(c, p.x + 16 * k, p.y - 16 * k, lx, ly, a, BLUE);
         note(c, lx + 10, ly - 10, BRIDGE.dc, a, { size: 26 * k, color: BLUE, weight: 500, write: seg(t, T.threeEnd + 0.2, T.threeEnd + 0.7) });
         note(c, lx + 10, ly + 24 * k, BRIDGE.dcSub, a, { size: 18 * k, color: NOTE, write: seg(t, T.threeEnd + 0.35, T.threeEnd + 0.9) });
@@ -481,8 +492,8 @@ const section: CinemaSection = {
         const run = Math.max(0, Math.min(Math.abs(tx), Math.abs(ty)));
         const ex = tip.x + ux * run;
         const ey = tip.y + uy * run;
-        leader(c, tip.x, tip.y, ex, ey, a, BLUE, 1.6, [8, 8]);
-        emptyBox(c, ex, ey, 110 * k, 36 * k, seg(t, T.hoping2 + 1.0, T.hoping2 + 1.4), BLUE);
+        leader(c, tip.x, tip.y, ex, ey, a, '#A9C3FF', 2.2, [10, 8]);
+        emptyBox(c, ex, ey, 130 * k, 44 * k, seg(t, T.hoping2 + 1.0, T.hoping2 + 1.4), '#A9C3FF');
       }
       // the tag, top: HOPING IT'LL CARE / ≈ HOPING IT'LL COUNT STONES (and the nest the birds would count)
       const x = P ? W / 2 : EDGE;
@@ -495,7 +506,7 @@ const section: CinemaSection = {
     }
     if (sh === 'F') {
       const a = seg(t, T.nest - 0.1, T.nest + 0.4) * (1 - seg(t, T.home, T.home + 0.3));
-      const h = proj(city.anchor('house'));
+      const h = proj(city.anchor('family'));
       if (h.visible) {
         const lx = h.x - 60 * k;
         const ly = h.y - 120 * k;
@@ -521,6 +532,9 @@ const section: CinemaSection = {
     if (sh === 'F') return { place: 'low', theme: 'night' };
     if (sh === 'E1' || sh === 'G') return { place: 'low', theme: 'night', scale: 1.05 };
     return { place: 'low', theme: 'night' };
+  },
+  samples(_ctx, t) {
+    return shotAt(t) === 'C' ? C_SAMPLES : 8;
   },
   shutter(_ctx, t) {
     return t > T.star - 0.1 && t < T.growing ? FLIGHT_SHUTTER : 0.5;

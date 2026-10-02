@@ -70,8 +70,13 @@ const CELL_VERT = /* glsl */ `
   attribute vec3 aPos; attribute vec2 aS; attribute float aNum;
   uniform float uFront, uTime, uSize, uFrontLen;
   varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vAge; varying float vSeed; varying float vNum; varying vec3 vL;
+  varying vec3 vBest;
   void main(){
     float age = uFront - aS.x;
+    // the one face that looks most toward the camera carries the number (no doubled digits on the sides)
+    vec3 vd = normalize(cameraPosition - (modelMatrix * vec4(aPos, 1.0)).xyz);
+    vec3 av = abs(vd);
+    vBest = av.x > av.y && av.x > av.z ? vec3(sign(vd.x), 0.0, 0.0) : av.y > av.z ? vec3(0.0, sign(vd.y), 0.0) : vec3(0.0, 0.0, sign(vd.z));
     if(age <= 0.0){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     // pop in with a little overshoot, then settle
     float k = clamp(age / 0.18, 0.0, 1.0);
@@ -88,6 +93,7 @@ const CELL_FRAG = /* glsl */ `
   uniform float uTime, uGlow, uSignal, uFrontLen;
   uniform vec3 uCher, uHot, uBone, uKeyDir;
   varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying float vAge; varying float vSeed; varying float vNum; varying vec3 vL;
+  varying vec3 vBest;
   void main(){
     vec3 n = normalize(vN);
     vec3 v = normalize(cameraPosition - vW);
@@ -100,7 +106,9 @@ const CELL_FRAG = /* glsl */ `
     vec2 cellUv = fuv + 0.5;
     float ix = mod(vNum, 8.0), iy = floor(vNum / 8.0);
     vec2 auv = vec2((ix + cellUv.x) / 8.0, (7.0 - iy + cellUv.y) / 8.0);
-    float glyph = texture2D(uAtlas, vec2(auv.x, auv.y)).r;
+    vec3 face = an.z >= an.x && an.z >= an.y ? vec3(0.0, 0.0, sign(vL.z)) : an.x >= an.y ? vec3(sign(vL.x), 0.0, 0.0) : vec3(0.0, sign(vL.y), 0.0);
+    float onFace = step(0.5, dot(face, vBest));
+    float glyph = texture2D(uAtlas, vec2(auv.x, auv.y)).r * onFace;
     // edges: brighter toward the cube's edges (a glass rim)
     vec3 a = abs(vL) * 2.0;
     float e = max(max(min(a.x, a.y), min(a.y, a.z)), min(a.x, a.z));

@@ -28,6 +28,8 @@ export const TOWN = {
   half: 6,
 };
 
+/** wishes from "near" houses: south of z and west of x (the side the shot looks from) */
+const NEAR_WISH = { z: -4, x: 18 };
 const hashJS = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return x - Math.floor(x);
@@ -156,7 +158,7 @@ const DC_FRAG = /* glsl */ `
     if(abs(n.y) < 0.5){
       float along = abs(n.x) > 0.5 ? vW.z : vW.x;
       float lamp = exp(-pow((fract(along / 9.0) - 0.5) * 9.0, 2.0) * 0.8) * exp(-pow((l.y - 0.86) * 9.0, 2.0) * 1.0);
-      col += vec3(0.75, 0.85, 1.0) * lamp * 0.6;
+      col += vec3(0.75, 0.85, 1.0) * lamp * 0.3;
       // wash below each lamp
       col += vec3(0.6, 0.7, 0.85) * 0.08 * exp(-pow((fract(along / 9.0) - 0.5) * 4.0, 2.0)) * smoothstep(0.9, 0.2, l.y);
       // a band of louvres glowing blue from inside
@@ -171,7 +173,8 @@ const DC_FRAG = /* glsl */ `
       vec2 f = fract(rp / vec2(5.0, 4.0)) - 0.5;
       float vent = step(abs(f.x), 0.28) * step(abs(f.y), 0.16);
       float h = hash13(vec3(cid, 3.0));
-      col = mix(col, vec3(0.24, 0.48, 1.0) * (0.45 + 0.12 * sin(uTime * 3.0 + h * 20.0)) * uGlow, vent * step(0.2, h));
+      float slat = 0.5 + 0.5 * sin(rp.x * 14.0);
+      col = mix(col, vec3(0.01, 0.012, 0.016) + vec3(0.24, 0.48, 1.0) * (0.25 + 0.08 * sin(uTime * 3.0 + h * 20.0)) * slat * uGlow, vent * step(0.2, h));
     }
     float far = length(vW - cameraPosition);
     col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.006));
@@ -243,6 +246,8 @@ export class Town {
   private readonly wishI: THREE.BufferAttribute;
   private readonly wishSrc: THREE.Vector3[] = [];
   private readonly wishSeed: number[] = [];
+  private houseXZ: number[] = [];
+  private houseH: number[] = [];
   readonly lamps: THREE.Points;
   private readonly glowSprite: THREE.Mesh;
   private readonly trees: THREE.InstancedMesh;
@@ -288,6 +293,10 @@ export class Town {
         }
       }
     const n = H.length / 4;
+    for (let k = 0; k < n; k++) {
+      this.houseXZ.push(H[k * 4], H[k * 4 + 1]);
+      this.houseH.push(S[k * 3 + 1]);
+    }
     const mkInst = (geo: THREE.BufferGeometry, roof: number) => {
       const g = new THREE.InstancedBufferGeometry();
       g.index = geo.index;
@@ -357,8 +366,15 @@ export class Town {
     this.group.add(this.glowSprite);
     // trees: dark rounded crowns along the streets and in the gardens
     const nT = 420;
-    this.trees = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 2), new THREE.ShaderMaterial({
-      vertexShader: /* glsl */ `varying vec3 vW; varying vec3 vN; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    this.trees = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 4), new THREE.ShaderMaterial({
+      vertexShader: /* glsl */ `varying vec3 vW; varying vec3 vN; ${NOISE}
+        void main(){
+          vec3 ip = instanceMatrix[3].xyz;
+          // a lumpy, leafy crown: push the sphere out by noise (per tree)
+          float n = vnoise(position * 2.6 + ip * 0.37) * 0.55 + vnoise(position * 6.0 + ip) * 0.25;
+          vec3 p = position * (0.75 + n);
+          vec4 w = modelMatrix * instanceMatrix * vec4(p, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+          gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `varying vec3 vW; varying vec3 vN; uniform float uDusk; ${NOISE}
         void main(){ vec3 n = normalize(vN); float b = 0.6 + 0.4 * vnoise(vW * 2.2); vec3 col = vec3(0.012, 0.02, 0.02) * b * (0.5 + 0.5 * max(n.y, 0.0)) + vec3(0.05, 0.08, 0.15) * 0.05 * max(n.y, 0.0);
         float far = length(vW - cameraPosition); col = mix(col, vec3(0.03, 0.05, 0.1) * 0.6, 1.0 - exp(-far * 0.006)); gl_FragColor = vec4(col * uDusk, 1.0); }`,
@@ -411,19 +427,13 @@ export class Town {
     this.lamps = new THREE.Points(lg, ptMat(new THREE.Color(1.0, 0.55, 0.22).multiplyScalar(1.4), '#FFE2B8'));
     this.lamps.frustumCulled = false;
     this.group.add(this.lamps);
-    // the wishes: each leaves a house window
+    // the wishes: each leaves from just over a house's roof; half of them from the houses nearest the
+    // viewer (the near side of town, NEAR_WISH), so they're seen rising close by
+    const near: number[] = [];
+    for (let k = 0; k < n; k++) if (H[k * 4 + 1] > NEAR_WISH.z && H[k * 4] < NEAR_WISH.x) near.push(k);
     for (let i = 0; i < nWish; i++) {
-      const k = Math.floor(hashJS(i * 4.13 + 0.7) * n);
-      const x = H[k * 4];
-      const z = H[k * 4 + 1];
-      this.wishSrc.push(new THREE.Vector3(x + (hashJS(i * 2.2) - 0.5) * 4, 2.5 + hashJS(i * 3.7) * 3, z + (hashJS(i * 5.9) - 0.5) * 4));
-      // most wishes leave houses near the viewer (the near half of the town), so they're seen rising
-      if (i % 3 !== 0) {
-        const kk = Math.floor(hashJS(i * 6.77 + 2.9) * n);
-        const xx = H[kk * 4];
-        const zz = H[kk * 4 + 1];
-        if (zz > -6 && xx < 20) this.wishSrc[i].set(xx + (hashJS(i * 2.2) - 0.5) * 4, 3 + hashJS(i * 3.7) * 2.5, zz + (hashJS(i * 5.9) - 0.5) * 4);
-      }
+      const k = i % 2 === 0 && near.length ? near[Math.floor(hashJS(i * 6.77 + 2.9) * near.length)] : Math.floor(hashJS(i * 4.13 + 0.7) * n);
+      this.wishSrc.push(new THREE.Vector3(H[k * 4] + (hashJS(i * 2.2) - 0.5) * 3, S[k * 3 + 1] * 1.45 + 0.4, H[k * 4 + 1] + (hashJS(i * 5.9) - 0.5) * 3));
       this.wishSeed.push(hashJS(i * 9.31 + 1.3));
     }
     const wg = new THREE.BufferGeometry();
@@ -433,10 +443,33 @@ export class Town {
     this.wishI.setUsage(THREE.DynamicDrawUsage);
     wg.setAttribute('position', this.wishPos);
     wg.setAttribute('aI', this.wishI);
-    wg.setAttribute('aSize', new THREE.Float32BufferAttribute(new Array(nWish).fill(0).map((_, i) => 2.6 + hashJS(i * 7.7) * 1.6), 1));
-    this.wishes = new THREE.Points(wg, ptMat(new THREE.Color(CN.ember).multiplyScalar(2.2), CN.emberHot));
+    wg.setAttribute('aSize', new THREE.Float32BufferAttribute(new Array(nWish).fill(0).map((_, i) => 3.6 + hashJS(i * 7.7) * 2.2), 1));
+    this.wishes = new THREE.Points(wg, ptMat(new THREE.Color(CN.ember).multiplyScalar(3.4), CN.emberHot));
     this.wishes.frustumCulled = false;
     this.group.add(this.wishes);
+  }
+
+  /**
+   * Re-pick where half the wishes come from: houses in front of a camera (within `cone` radians of its
+   * view, between `near` and `far` metres), so the shot sees them rise close by. Call once, in setup.
+   */
+  pickWishSources(cam: THREE.Vector3, tgt: THREE.Vector3, cone = 0.42, near = 14, far = 60) {
+    const f = tgt.clone().sub(cam).normalize();
+    const pool: number[] = [];
+    const n = this.houseXZ.length / 2;
+    for (let k = 0; k < n; k++) {
+      const p = new THREE.Vector3(this.houseXZ[k * 2], this.houseH[k] * 1.45, this.houseXZ[k * 2 + 1]);
+      const d = p.clone().sub(cam);
+      const L = d.length();
+      if (L < near || L > far) continue;
+      if (d.normalize().dot(f) < Math.cos(cone)) continue;
+      pool.push(k);
+    }
+    if (!pool.length) return;
+    for (let i = 0; i < this.wishSrc.length; i += 2) {
+      const k = pool[Math.floor(hashJS(i * 6.77 + 2.9) * pool.length)];
+      this.wishSrc[i].set(this.houseXZ[k * 2] + (hashJS(i * 2.2) - 0.5) * 3, this.houseH[k] * 1.45 + 0.4, this.houseXZ[k * 2 + 1] + (hashJS(i * 5.9) - 0.5) * 3);
+    }
   }
 
   /** where wish i is at time t (pure): rises from its window, arcs over to the hall, settles into the heart */

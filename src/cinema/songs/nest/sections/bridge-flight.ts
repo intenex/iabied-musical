@@ -31,12 +31,16 @@ export const PLANETS = [
   { r: 48.1, a: -0.07, R: 1.7 },
   { r: 72.0, a: 0.015, R: 2.2 },
 ];
+/** the sun's size at the start of the approach (a fraction of SUN_R): a little star that becomes the Sun as we near it */
+const SUN_START = 0.18;
 /** where the flight starts (far out, the yellow star a point ahead) */
 const FLY_FROM = new THREE.Vector3(-34, 12, 330);
 /** where the approach ends, beside the sun, on "The" */
 const FLY_SUN = new THREE.Vector3(-26, 6.5, 44);
 /** the glide past planets 1 and 2 to planet 3 ("The blue world, number three") */
-const GLIDE = [new THREE.Vector3(-26, 6.5, 44), new THREE.Vector3(4, 4.5, 33), new THREE.Vector3(30, 2.6, 13), new THREE.Vector3(50, 1.4, 9.5), new THREE.Vector3(65.4, 0.8, 7.6)];
+const GLIDE = [new THREE.Vector3(-26, 6.5, 44), new THREE.Vector3(2, 6, 40), new THREE.Vector3(28, 4.5, 33), new THREE.Vector3(50, 2.6, 22), new THREE.Vector3(65.4, 0.8, 7.6)];
+/** the hairline orbit rings' brightness (0 = off; the planets' count tags carry "number three") */
+const ORBITS_DIM = 0;
 /** the push from planet 3 toward the datacenter's pinpoint (altitude above it, planet radii, at the cut) */
 const PUSH_ALT = 0.42;
 /** Earth's axis (world, roughly): north leans a little toward -x, -z */
@@ -62,6 +66,8 @@ export class Flight {
   /** world point of the datacenter on Earth's surface */
   readonly dcW = new THREE.Vector3();
   private readonly glide: THREE.CatmullRomCurve3;
+  /** the sun's current scale (the approach grows it from a little star) */
+  sunScale = 1;
 
   constructor(lens: Record<string, THREE.IUniform>) {
     this.dome = new SkyDome(320);
@@ -101,6 +107,7 @@ export class Flight {
     this.rocks.forEach((r) => (r.mesh.visible = true));
     this.sun.group.visible = true;
     this.sun.update(t, cam, { i: o.sunI ?? 1.0 });
+    this.sun.group.scale.setScalar(this.sunScale);
     this.rocks.forEach((r) => r.update(new THREE.Vector3(0, 0, 0)));
     const sunP = new THREE.Vector3(0, 0, 0).sub(this.earthC).normalize().applyQuaternion(this.earthQ.clone().invert());
     this.earth.update({ center: this.earthC, radius: PLANETS[2].R, q: this.earthQ, sun: sunP, t, cloud: 1, vis: 1, atmo: 1, city: o.city ?? 1, dc: o.dc ?? 0 });
@@ -128,18 +135,22 @@ export class Flight {
       const e = 1 - Math.pow(1 - u, 2.6);
       pos = FLY_FROM.clone().lerp(FLY_SUN, e);
       tgt = new THREE.Vector3(0, 0, 0);
+      this.sunScale = SUN_START + (1 - SUN_START) * smooth(u * 1.15);
       fov += (1 - e) * (P ? 6 : 4);
     } else if (t < tG1) {
+      this.sunScale = 1;
       const u = clamp01((t - tA1) / (tG1 - tA1));
       const e = smooth(u) * 0.75 + u * 0.25;
       pos = this.glide.getPoint(e);
-      // look from the sun to planet 1, 2, then hold on 3
-      const k = clamp01(e * 1.25);
-      const look = [new THREE.Vector3(0, 0, 0), this.planetPos[0], this.planetPos[1], this.earthC, this.earthC];
-      const f = k * (look.length - 1);
-      const i = Math.min(look.length - 2, Math.floor(f));
-      const w = smooth(f - i);
-      tgt = look[i].clone().lerp(look[i + 1], w);
+      // the look is keyed to the words: the sun on "The", planet 1 on "world", 2 on "number", 3 on "three"
+      const keys: [number, THREE.Vector3][] = [
+        [T.the, new THREE.Vector3(0, 0, 0)],
+        [T.world, this.planetPos[0]],
+        [T.number, this.planetPos[1]],
+        [T.three, this.earthC],
+      ];
+      tgt = keys[0][1].clone();
+      for (let i = 1; i < keys.length; i++) if (t >= keys[i - 1][0]) tgt = keys[i - 1][1].clone().lerp(keys[i][1], smooth((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])));
     } else {
       const u = clamp01((t - tG1) / (tP1 - tG1));
       const e = u * u * (3 - 2 * u) * 0.6 + u * u * 0.4;
@@ -154,15 +165,23 @@ export class Flight {
     const cam = cin.camera;
     this.dome.follow(pos);
     const orbitsOn = [seg(t, T.the - 0.1, T.world + 0.5), seg(t, T.world, T.number + 0.4), seg(t, T.number + 0.1, T.three + 0.5)];
-    this.poseBodies(t, cam, { dc: seg(t, T.threeEnd - 0.2, T.threeEnd + 0.4), orbits: orbitsOn, orbitsDim: 1 - seg(t, T.threeEnd, T.threeEnd + 0.6) });
+    this.poseBodies(t, cam, { dc: seg(t, T.threeEnd - 0.2, T.threeEnd + 0.4), orbits: orbitsOn, orbitsDim: ORBITS_DIM * (1 - seg(t, T.threeEnd, T.threeEnd + 0.6)) });
     return { pos, tgt };
   }
 
   /** shot H: the little blue world alone in the dark */
+  /** the projected radius (design px) of planet i (2 = Earth) */
+  screenRadius(i: number, cin: { camera: THREE.PerspectiveCamera; H: number }) {
+    const c = i === 2 ? this.earthC : this.planetPos[i];
+    const d = cin.camera.position.distanceTo(c);
+    return (PLANETS[i].R / (d * Math.tan(THREE.MathUtils.degToRad(cin.camera.fov) / 2))) * (cin.H / 2);
+  }
+
   poseAlone(t: number, t0: number, t1: number, cin: { shot: (p: THREE.Vector3Like, tg: THREE.Vector3Like, o: object) => void; camera: THREE.PerspectiveCamera; portrait: boolean }) {
     const u = clamp01((t - t0) / (t1 - t0));
     const e = 1 - Math.pow(1 - u, 2.2);
     const R = PLANETS[2].R;
+    this.sunScale = 1;
     const dist = lerp(ALONE_DIST[0], ALONE_DIST[1], e) * R;
     // from behind the dusk line: a blue crescent and the night's lights, the sun out of frame behind it
     const dir = ALONE_DIR.clone();
