@@ -7,7 +7,36 @@ import { text3d, whenSynced, type Text3D } from '../kit/text3d.ts';
 import { Dust } from '../dust.ts';
 import type { Cinema } from '../cinema.ts';
 import { TABLE } from '../songs/andyet/copy.ts';
-import { buildMaskGeometry, MASK_DEFS, type MaskDef } from '../songs/andyet/sections/table-masks.ts';
+import { buildMaskGeometry, MASK_DEFS, MASK3D, type MaskDef } from '../songs/andyet/sections/table-masks.ts';
+import { buildMaskGeometry as buildMask3D, maskMaterial3D, MASK_DEV, devMatrix } from './ay-masks.ts';
+
+/** r2: the sculpted 3D god heads (heroes/ay-masks.ts + table-masks.ts MASK3D); ?masks3d=1 while in review */
+const MASKS_3D = typeof location !== 'undefined' && new URLSearchParams(location.search).get('masks3d') === '1';
+/** the bits of a mask def the table needs (old relief masks or new 3D heads) */
+type MaskKey = GodId | 'human';
+interface MaskInfo {
+  top: number;
+  chainX: number;
+  eye: { x: number; y: number; z: number };
+}
+function maskInfo(id: MaskKey): MaskInfo {
+  if (MASKS_3D) {
+    const d = MASK3D[id];
+    return { top: d.top, chainX: d.chainX, eye: { x: d.eye.x, y: d.eye.y, z: d.eye.z + d.eye.r * 0.9 } };
+  }
+  const d = MASK_DEFS[id];
+  return { top: d.top, chainX: d.chainX, eye: { x: d.eye.x, y: d.eye.y, z: 0.2 } };
+}
+/** 3D mask geometry, built once per page per sculpt */
+const MASK_GEO = new Map<MaskKey, THREE.BufferGeometry>();
+function mask3DGeometry(id: MaskKey) {
+  let g = MASK_GEO.get(id);
+  if (!g) {
+    g = buildMask3D(MASK3D[id].sculpt(), id);
+    MASK_GEO.set(id, g);
+  }
+  return g;
+}
 
 /**
  * THE GODS' TABLE (No. 02 "And Yet"): the film's main stage.
@@ -1270,7 +1299,7 @@ export interface MaskState {
 /** a mask's anchor (the chain point above it) and its rest orientation */
 function maskFrame(id: GodId) {
   const a = SEAT_ANGLE[id];
-  const def = MASK_DEFS[id];
+  const def = maskInfo(id);
   const anchor = at(a, GT.maskR, GT.maskY + def.top);
   // face the table centre, tipped down to look at the board
   const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a + Math.PI);
@@ -1281,7 +1310,7 @@ export function maskRest(id: GodId): MaskState {
   const { anchor, quat, def } = maskFrame(id);
   const pos = new THREE.Vector3(0, -def.top, 0).applyQuaternion(quat).add(anchor);
   const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
-  const e = (s: number) => new THREE.Vector3(s * def.eye.x, def.eye.y - def.top, 0.2).applyQuaternion(quat).add(anchor);
+  const e = (s: number) => new THREE.Vector3(s * def.eye.x, def.eye.y - def.top, def.eye.z).applyQuaternion(quat).add(anchor);
   return { pos, quat, fwd, eyes: [e(-1), e(1)] };
 }
 
@@ -1290,7 +1319,7 @@ const HUMAN_DA = 0.42;
 const HUMAN_S = 0.82;
 function humanFrame(id: GodId) {
   const a = SEAT_ANGLE[id] + HUMAN_DA;
-  const def = MASK_DEFS.human;
+  const def = maskInfo('human');
   const anchor = at(a, GT.maskR - 0.3, GT.maskY - 0.25 + def.top * HUMAN_S);
   const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), a + Math.PI);
   const pitch = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.22);
@@ -1300,7 +1329,7 @@ function humanRest(id: GodId): MaskState {
   const { anchor, quat, def } = humanFrame(id);
   const pos = new THREE.Vector3(0, -def.top * HUMAN_S, 0).applyQuaternion(quat).add(anchor);
   const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(quat);
-  const e = (sx: number) => new THREE.Vector3(sx * def.eye.x, def.eye.y - def.top, 0.2).multiplyScalar(HUMAN_S).applyQuaternion(quat).add(anchor);
+  const e = (sx: number) => new THREE.Vector3(sx * def.eye.x, def.eye.y - def.top, def.eye.z).multiplyScalar(HUMAN_S).applyQuaternion(quat).add(anchor);
   return { pos, quat, fwd, eyes: [e(-1), e(1)] };
 }
 
@@ -1311,7 +1340,7 @@ interface MaskObj {
   mat: THREE.ShaderMaterial;
   cavity: THREE.Mesh;
   cavMat: THREE.MeshBasicMaterial;
-  def: MaskDef;
+  def: MaskInfo;
   state: MaskState;
   chains: THREE.Group;
   scale: number;
@@ -1548,11 +1577,10 @@ export class GodTable {
     this.buildSeats(waits);
 
     // ---- masks (and the human masks that join them in the outro)
-    for (const g of GODS) this.masks.set(g, this.makeMask(g, MASK_DEFS[g], GOD_COLOR[g], false));
-    const humanDef = MASK_DEFS.human;
-    const humanGeo = buildMaskGeometry(humanDef);
+    for (const g of GODS) this.masks.set(g, this.makeMask(g, g, GOD_COLOR[g], false));
+    const humanGeo = MASKS_3D ? mask3DGeometry('human') : buildMaskGeometry(MASK_DEFS.human);
     for (const g of GODS) {
-      const M = this.makeMask(g, humanDef, new THREE.Color(0.5, 0.7, 1.0), true, humanGeo);
+      const M = this.makeMask(g, 'human', new THREE.Color(0.5, 0.7, 1.0), true, humanGeo);
       M.pivot.visible = M.chains.visible = false;
       this.humanMasks.set(g, M);
     }
@@ -1643,32 +1671,55 @@ export class GodTable {
     await Promise.all(waits);
   }
 
-  private makeMask(id: GodId, def: MaskDef, col: THREE.Color, human: boolean, geo?: THREE.BufferGeometry): MaskObj {
-    const mat = maskMaterial(def, col);
-    mat.uniforms.uHuman.value = human ? 1 : 0;
+  private makeMask(id: GodId, key: MaskKey, col: THREE.Color, human: boolean, geo?: THREE.BufferGeometry): MaskObj {
+    const info = maskInfo(key);
     const k = human ? HUMAN_S : 1;
-    const mesh = new THREE.Mesh(geo ?? buildMaskGeometry(def), mat);
-    mesh.position.set(0, -def.top * k, 0);
+    let mat: THREE.ShaderMaterial;
+    let mesh: THREE.Mesh;
+    const cavMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+    let cav: THREE.Mesh;
+    if (MASKS_3D) {
+      // r2: a sculpted head; its mouth glows from inside (no cavity card)
+      const d3 = MASK3D[key];
+      mat = maskMaterial3D({ look: d3.look, eye: d3.eye, jaw: d3.jaw, mouth: d3.mouth, col, rig: RIG, rigGlsl: RIG_GLSL, wave: d3.wave });
+      mesh = new THREE.Mesh(geo ?? mask3DGeometry(key), mat);
+      cav = new THREE.Mesh(new THREE.PlaneGeometry(0.01, 0.01), cavMat);
+      cav.visible = false;
+    } else {
+      const def = MASK_DEFS[key];
+      mat = maskMaterial(def, col);
+      mat.uniforms.uHuman.value = human ? 1 : 0;
+      mesh = new THREE.Mesh(geo ?? buildMaskGeometry(def), mat);
+      // the mouth's dark interior (glows in the god's colour when it laughs)
+      cav = new THREE.Mesh(new THREE.PlaneGeometry(def.mouth.w, def.mouth.h), cavMat);
+      cav.position.set(0, (def.mouth.y - def.top) * k, def.mouth.z * k);
+      cav.scale.setScalar(k);
+    }
+    mesh.position.set(0, -info.top * k, 0);
     mesh.scale.setScalar(k);
     const pivot = new THREE.Group();
     pivot.add(mesh);
-    // the mouth's dark interior (glows in the god's colour when it laughs)
-    const cavMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
-    const cav = new THREE.Mesh(new THREE.PlaneGeometry(def.mouth.w, def.mouth.h), cavMat);
-    cav.position.set(0, (def.mouth.y - def.top) * k, def.mouth.z * k);
-    cav.scale.setScalar(k);
     pivot.add(cav);
+    // look-dev: float this mask in front of the camera (?maskdev=…)
+    if (MASK_DEV) {
+      mesh.frustumCulled = false;
+      const devKey = human ? 'human' : id;
+      mesh.onBeforeRender = (_r, _s, cam) => {
+        if (!devMatrix(devKey, cam, mesh.matrixWorld, k, this.cin.lens.focus)) mesh.matrixWorld.makeScale(0, 0, 0);
+      };
+    }
     // chains up into the dark (they hang straight up from the anchor whatever the mask does)
     const chainMat = surfaceMaterial({ mode: 'iron', base: 0x120d08, line: 0xb08850, shin: 50, specK: 1.5, freq: 60 });
     const chains = new THREE.Group();
     for (const sx of [-1, 1]) {
       const c = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 9, 6), chainMat);
-      c.position.set(sx * def.chainX * k, 4.5, -0.05);
+      c.position.set(sx * info.chainX * k, 4.5, -0.05);
       chains.add(c);
     }
     this.root.add(chains);
     this.root.add(pivot);
-    return { id, pivot, mesh, mat, cavity: cav, cavMat, def, state: human ? humanRest(id) : maskRest(id), chains, scale: k };
+    if (MASK_DEV) chains.visible = false;
+    return { id, pivot, mesh, mat, cavity: cav, cavMat, def: info, state: human ? humanRest(id) : maskRest(id), chains, scale: k };
   }
 
   private buildSmoke() {
@@ -1978,8 +2029,19 @@ export class GodTable {
       [0, -1],
       [1, 1],
     ] as const) {
-      M.state.eyes[k].set(sx * M.def.eye.x, M.def.eye.y - M.def.top, 0.2).multiplyScalar(M.scale).applyQuaternion(q).add(pos);
+      M.state.eyes[k].set(sx * M.def.eye.x, M.def.eye.y - M.def.top, M.def.eye.z).multiplyScalar(M.scale).applyQuaternion(q).add(pos);
     }
+  }
+
+  /** look-dev (?maskdev=…): light the floating masks evenly */
+  private devUniforms(M: MaskObj) {
+    const D = MASK_DEV!;
+    const u = M.mat.uniforms;
+    u.uLight.value = D.light;
+    u.uEyeGlow.value = D.light;
+    u.uFill.value.set(D.fill, D.fill * 0.95, D.fill * 0.9);
+    if (D.jaw >= 0) u.uJaw.value = D.jaw;
+    if (D.open >= 0) u.uEyeOpen.value = D.open;
   }
 
   /** the current pose of a human mask (after update; outro) */
@@ -2061,13 +2123,21 @@ export class GodTable {
       u.uEyeGlow.value = (mp.glow ?? light) * (1 + flare * 0.8) * (1 - 0.6 * gutter);
       M.cavMat.color.copy(GOD_COLOR[g]).multiplyScalar((mp.laugh ?? 0) * light * 1.4);
       u.uFill.value.set(0, 0, 0);
+      if (MASK_DEV) this.devUniforms(M);
+    }
+    // look-dev: only the masks
+    if (MASK_DEV) {
+      const keep = new Set<THREE.Object3D>();
+      for (const M of [...this.masks.values(), ...this.humanMasks.values()]) keep.add(M.pivot);
+      for (const c of this.root.children) c.visible = keep.has(c);
     }
     // ---- the human masks (outro): lowered in beside the gods' masks, lit by a cold fill
     for (const g of GODS) {
       const M = this.humanMasks.get(g)!;
       const hp = p.humans?.[g];
-      const show = hp?.show ?? 0;
+      const show = MASK_DEV ? 1 : (hp?.show ?? 0);
       M.pivot.visible = M.chains.visible = show > 0.001;
+      if (MASK_DEV) M.chains.visible = false;
       if (!M.pivot.visible) continue;
       const { anchor, quat } = humanFrame(g);
       anchor.y += 6 * Math.pow(1 - Math.min(1, show), 2);
@@ -2078,6 +2148,7 @@ export class GodTable {
       u.uEyeGlow.value = hp?.glow ?? 0;
       u.uFill.value.set(0.11, 0.16, 0.3).multiplyScalar(light);
       M.cavMat.color.setRGB(0, 0, 0);
+      if (MASK_DEV) this.devUniforms(M);
     }
 
     // ---- rig lights

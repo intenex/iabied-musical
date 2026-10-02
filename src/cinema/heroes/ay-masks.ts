@@ -1,0 +1,775 @@
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { Sculpt, meshSculpt, vnoise3, type V3 } from './pieces-sculpt.ts';
+import { NOISE } from '../glsl/common.glsl.ts';
+
+/**
+ * THE GOD MASKS, 3D (No. 02 "And Yet", r2): the kit, mesher and material for
+ * the six god heads and the human mask that hang over the gods' table
+ * (heroes/godtable.ts). The sculpts themselves (one SDF per god) live in
+ * songs/andyet/sections/table-masks.ts (`MASK3D`).
+ *
+ * How a head is made (once, at setup):
+ *   1. sculpt(): a signed distance field in the mask's local frame (metres;
+ *      x right, y up, z out of the face toward the table; the face centre at
+ *      the origin), plus a paint() function and a list of thin tubes.
+ *   2. buildMaskGeometry(): meshes the SDF with pieces-sculpt.ts meshSculpt
+ *      (surface nets, Newton projection, gradient normals, SDF ambient
+ *      occlusion), paints every vertex, and merges the tubes (whiskers,
+ *      flagella, roots) into the same geometry.
+ *   3. maskMaterial3D(): one shader per god (compiled per KIND): the shared
+ *      light rig, the SDF AO, engraving that follows each god's own flow
+ *      field, god-coloured crevice glow and back rim (so the silhouette reads
+ *      at the wide), wet glowing eyes whose lids follow uEyeOpen, and a mouth
+ *      interior that glows when the jaw opens (the laugh).
+ *
+ * Per-vertex paint (all weights 0..1, interpolated smoothly):
+ *   aMat   = (inlay, gilt, eye, mouth)
+ *   aMat2  = (secondary, flow1, flow2, flowMix)   flow = engraving phase (metres)
+ *   aExtra = (jaw, waveU, waveSeed, aux)          jaw = how much of the jaw this
+ *            vertex is; waveU > 0 makes it sway (flagella, whiskers); aux is
+ *            per god (redwood moss, bacteria membrane, …)
+ *   ao     = 1 open … 0 deep crevice (from the SDF)
+ *
+ * Look-dev: ?maskdev=tiger (or a list, or `all`) floats those masks in front
+ * of whatever camera is active, facing it: &maskdist=4 &maskyaw=0.4
+ * &maskpitch=0 &masklight=1 &maskfill=0.3 &maskjaw=0..1 &maskopen=0..1.
+ * Render a dark moment of the film with it, e.g. --at 24 --q '&masks3d=1&maskdev=all'.
+ */
+
+// =============================================================== SDF kit (scalar, allocation-free)
+export const sat = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+export const ss = (a: number, b: number, x: number) => {
+  const t = sat((x - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export function smin(a: number, b: number, k: number) {
+  if (k <= 0) return Math.min(a, b);
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - h * h * k * 0.25;
+}
+export const smax = (a: number, b: number, k: number) => -smin(-a, -b, k);
+export const len2 = (x: number, y: number) => Math.sqrt(x * x + y * y);
+export const len3 = (x: number, y: number, z: number) => Math.sqrt(x * x + y * y + z * z);
+export const sph = (x: number, y: number, z: number, cx: number, cy: number, cz: number, r: number) => len3(x - cx, y - cy, z - cz) - r;
+/** ellipsoid (iq's bound; good near the surface) */
+export function ell(x: number, y: number, z: number, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number) {
+  const px = (x - cx) / rx;
+  const py = (y - cy) / ry;
+  const pz = (z - cz) / rz;
+  const k0 = Math.sqrt(px * px + py * py + pz * pz);
+  const k1 = Math.sqrt((px * px) / (rx * rx) + (py * py) / (ry * ry) + (pz * pz) / (rz * rz));
+  return k1 < 1e-9 ? -Math.min(rx, ry, rz) : (k0 * (k0 - 1)) / k1;
+}
+/** capsule from a (radius ra) to b (radius rb), linear taper (keep tapers gentle) */
+export function cap(x: number, y: number, z: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number, ra: number, rb: number) {
+  const px = x - ax;
+  const py = y - ay;
+  const pz = z - az;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const dz = bz - az;
+  const h = sat((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz));
+  return len3(px - dx * h, py - dy * h, pz - dz * h) - (ra + (rb - ra) * h);
+}
+/** segment parameter of the closest point (0 at a, 1 at b) */
+export function segT(x: number, y: number, z: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const dz = bz - az;
+  return sat(((x - ax) * dx + (y - ay) * dy + (z - az) * dz) / (dx * dx + dy * dy + dz * dz));
+}
+/** rounded box */
+export function rbox(x: number, y: number, z: number, cx: number, cy: number, cz: number, hx: number, hy: number, hz: number, r: number) {
+  const qx = Math.abs(x - cx) - hx + r;
+  const qy = Math.abs(y - cy) - hy + r;
+  const qz = Math.abs(z - cz) - hz + r;
+  return len3(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r;
+}
+/** torus whose ring lies in the plane facing +z (the axis is z) */
+export const torusZ = (x: number, y: number, z: number, cx: number, cy: number, cz: number, R: number, r: number) => len2(len2(x - cx, y - cy) - R, z - cz) - r;
+export const vn3 = vnoise3;
+export function fbm3(x: number, y: number, z: number, oct = 3) {
+  let a = 0.5;
+  let s = 0;
+  for (let i = 0; i < oct; i++) {
+    s += a * vnoise3(x, y, z);
+    x = x * 2.03 + 17.1;
+    y = y * 2.03 + 17.1;
+    z = z * 2.03 + 17.1;
+    a *= 0.5;
+  }
+  return s;
+}
+export const hash1 = (n: number) => {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
+};
+
+/** a rotated frame: world→local rotation + centre (build once at setup) */
+export type Frame = Float64Array;
+export function frame(c: V3, rx = 0, ry = 0, rz = 0): Frame {
+  const e = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).elements;
+  return Float64Array.of(e[0], e[1], e[2], e[4], e[5], e[6], e[8], e[9], e[10], c[0], c[1], c[2]);
+}
+const LQ = new Float64Array(3);
+/** local coordinates of (x, y, z) in frame F (written to a shared scratch array: use at once) */
+export function local(F: Frame, x: number, y: number, z: number) {
+  const dx = x - F[9];
+  const dy = y - F[10];
+  const dz = z - F[11];
+  LQ[0] = F[0] * dx + F[1] * dy + F[2] * dz;
+  LQ[1] = F[3] * dx + F[4] * dy + F[5] * dz;
+  LQ[2] = F[6] * dx + F[7] * dy + F[8] * dz;
+  return LQ;
+}
+/** an ellipsoid in a rotated frame */
+export function ellF(x: number, y: number, z: number, F: Frame, rx: number, ry: number, rz: number) {
+  const q = local(F, x, y, z);
+  return ell(q[0], q[1], q[2], 0, 0, 0, rx, ry, rz);
+}
+
+/**
+ * A tapered stroke: a polyline of [x, y, z, r] points (a tube whose radius
+ * varies along it). d() is signed (negative inside); far points return a
+ * cheap lower bound. Used for carved stripes, pleats, fissures, plate seams.
+ */
+export class Stroke {
+  readonly p: Float64Array;
+  readonly n: number;
+  readonly lo: V3 = [1e9, 1e9, 1e9];
+  readonly hi: V3 = [-1e9, -1e9, -1e9];
+  constructor(pts: number[][]) {
+    this.n = pts.length;
+    this.p = new Float64Array(pts.length * 4);
+    pts.forEach((q, i) => {
+      this.p.set(q, i * 4);
+      for (let a = 0; a < 3; a++) {
+        this.lo[a] = Math.min(this.lo[a], q[a] - q[3]);
+        this.hi[a] = Math.max(this.hi[a], q[a] + q[3]);
+      }
+    });
+  }
+  box(x: number, y: number, z: number) {
+    return len3(Math.max(this.lo[0] - x, 0, x - this.hi[0]), Math.max(this.lo[1] - y, 0, y - this.hi[1]), Math.max(this.lo[2] - z, 0, z - this.hi[2]));
+  }
+  d(x: number, y: number, z: number, cut = 0.04) {
+    const b = this.box(x, y, z);
+    if (b > cut) return b;
+    const P = this.p;
+    let best = 1e9;
+    for (let i = 0; i < this.n - 1; i++) {
+      const o = i * 4;
+      const ax = P[o];
+      const ay = P[o + 1];
+      const az = P[o + 2];
+      const dx = P[o + 4] - ax;
+      const dy = P[o + 5] - ay;
+      const dz = P[o + 6] - az;
+      const px = x - ax;
+      const py = y - ay;
+      const pz = z - az;
+      const h = sat((px * dx + py * dy + pz * dz) / (dx * dx + dy * dy + dz * dz || 1));
+      const d = len3(px - dx * h, py - dy * h, pz - dz * h) - (P[o + 3] + (P[o + 7] - P[o + 3]) * h);
+      if (d < best) best = d;
+    }
+    return best;
+  }
+}
+
+/** march from (x, y, z) along unit (dx, dy, dz) to the surface of sdf; null if missed */
+export function march(sdf: (x: number, y: number, z: number) => number, x: number, y: number, z: number, dx: number, dy: number, dz: number, maxT = 4): V3 | null {
+  let t = 0;
+  for (let i = 0; i < 400; i++) {
+    const px = x + dx * t;
+    const py = y + dy * t;
+    const pz = z + dz * t;
+    const d = sdf(px, py, pz);
+    if (Math.abs(d) < 2e-4) return [px, py, pz];
+    t += d > 0 ? Math.max(d * 0.9, 5e-4) : d;
+    if (t > maxT || t < -0.5) return null;
+  }
+  return null;
+}
+
+// =============================================================== the sculpt contract
+/** paint slots written by MaskSculpt.paint (index into the 12-float out array) */
+export const P_INLAY = 0;
+export const P_GILT = 1;
+export const P_EYE = 2;
+export const P_MOUTH = 3;
+export const P_SEC = 4;
+export const P_FLOW1 = 5;
+export const P_FLOW2 = 6;
+export const P_FMIX = 7;
+export const P_JAW = 8;
+export const P_WAVEU = 9;
+export const P_SEED = 10;
+export const P_AUX = 11;
+
+export interface TubeSpec {
+  pts: V3[];
+  r0: number;
+  r1: number;
+  /** 12 paint values (as MaskSculpt.paint writes); flow1 is replaced by arc length when flowAlong */
+  paint: number[];
+  /** sway seed: the tube waves in the vertex shader (u from root to tip) */
+  wave?: number;
+  flowAlong?: boolean;
+  radial?: number;
+  seg?: number;
+  /** radius profile exponent (r = r0 + (r1 - r0) * u^taper) */
+  taper?: number;
+}
+
+export interface MaskSculpt {
+  sdf: (x: number, y: number, z: number) => number;
+  min: V3;
+  max: V3;
+  /** grid cell (m) */
+  cell: number;
+  /** SDF ambient-occlusion probe scale (m) */
+  ao?: number;
+  /** write the 12 paint values for a surface point with normal n */
+  paint(x: number, y: number, z: number, nx: number, ny: number, nz: number, out: Float32Array): void;
+  tubes?: TubeSpec[];
+}
+
+/** a blank paint row (12 values) with a few slots set */
+export function paintRow(set: Partial<Record<number, number>> = {}): number[] {
+  const r = new Array<number>(12).fill(0);
+  for (const [k, v] of Object.entries(set)) r[Number(k)] = v as number;
+  return r;
+}
+
+// =============================================================== mesher
+function buildTube(T: TubeSpec): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(
+    T.pts.map((p) => new THREE.Vector3(p[0], p[1], p[2])),
+    false,
+    'centripetal',
+  );
+  const seg = T.seg ?? 28;
+  const rad = T.radial ?? 7;
+  const fr = curve.computeFrenetFrames(seg, false);
+  const L = curve.getLength();
+  const nv = (seg + 1) * rad + 1;
+  const pos = new Float32Array(nv * 3);
+  const nor = new Float32Array(nv * 3);
+  const aMat = new Float32Array(nv * 4);
+  const aMat2 = new Float32Array(nv * 4);
+  const aExtra = new Float32Array(nv * 4);
+  const ao = new Float32Array(nv);
+  const idx: number[] = [];
+  const c = new THREE.Vector3();
+  const taper = T.taper ?? 1;
+  const put = (v: number, u: number) => {
+    const P = T.paint;
+    aMat.set([P[0], P[1], P[2], P[3]], v * 4);
+    aMat2.set([P[4], T.flowAlong ? u * L : P[5], P[6], P[7]], v * 4);
+    aExtra.set([P[8], T.wave !== undefined ? Math.max(1e-3, u) : 0, T.wave ?? 0, P[11]], v * 4);
+    ao[v] = 0.55 + 0.45 * Math.min(1, u * 5);
+  };
+  for (let i = 0; i <= seg; i++) {
+    const u = i / seg;
+    curve.getPointAt(u, c);
+    const r = T.r0 + (T.r1 - T.r0) * Math.pow(u, taper);
+    const N = fr.normals[i];
+    const B = fr.binormals[i];
+    for (let j = 0; j < rad; j++) {
+      const a = (j / rad) * Math.PI * 2;
+      const nx = N.x * Math.cos(a) + B.x * Math.sin(a);
+      const ny = N.y * Math.cos(a) + B.y * Math.sin(a);
+      const nz = N.z * Math.cos(a) + B.z * Math.sin(a);
+      const v = i * rad + j;
+      pos.set([c.x + nx * r, c.y + ny * r, c.z + nz * r], v * 3);
+      nor.set([nx, ny, nz], v * 3);
+      put(v, u);
+      if (i < seg) {
+        const a0 = v;
+        const a1 = i * rad + ((j + 1) % rad);
+        const b0 = a0 + rad;
+        const b1 = a1 + rad;
+        idx.push(a0, b0, a1, a1, b0, b1);
+      }
+    }
+  }
+  // the tip: a cap vertex
+  const tip = nv - 1;
+  curve.getPointAt(1, c);
+  const tg = curve.getTangentAt(1);
+  pos.set([c.x + tg.x * T.r1 * 0.6, c.y + tg.y * T.r1 * 0.6, c.z + tg.z * T.r1 * 0.6], tip * 3);
+  nor.set([tg.x, tg.y, tg.z], tip * 3);
+  put(tip, 1);
+  for (let j = 0; j < rad; j++) idx.push(seg * rad + j, tip, seg * rad + ((j + 1) % rad));
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('aMat', new THREE.BufferAttribute(aMat, 4));
+  g.setAttribute('aMat2', new THREE.BufferAttribute(aMat2, 4));
+  g.setAttribute('aExtra', new THREE.BufferAttribute(aExtra, 4));
+  g.setAttribute('ao', new THREE.BufferAttribute(ao, 1));
+  g.setIndex(idx);
+  return g;
+}
+
+/**
+ * Mesh curvature as a cavity term (1 open/convex … 0 deep crease), from how the
+ * normals turn along every edge, smoothed over the neighbours. Robust where the
+ * SDF-probe AO is not (smooth unions of bound-distance ellipsoids show their seams).
+ */
+function meshCavity(g: THREE.BufferGeometry, iters = 3) {
+  const P = g.getAttribute('position').array as Float32Array;
+  const N = g.getAttribute('normal').array as Float32Array;
+  const I = g.index!.array;
+  const nv = P.length / 3;
+  const acc = new Float32Array(nv);
+  const cnt = new Float32Array(nv);
+  const edge = (i: number, j: number) => {
+    const dx = P[j * 3] - P[i * 3];
+    const dy = P[j * 3 + 1] - P[i * 3 + 1];
+    const dz = P[j * 3 + 2] - P[i * 3 + 2];
+    const l2 = dx * dx + dy * dy + dz * dz;
+    if (l2 < 1e-12) return;
+    const k = ((N[j * 3] - N[i * 3]) * dx + (N[j * 3 + 1] - N[i * 3 + 1]) * dy + (N[j * 3 + 2] - N[i * 3 + 2]) * dz) / l2;
+    acc[i] += k;
+    acc[j] += k;
+    cnt[i]++;
+    cnt[j]++;
+  };
+  for (let t = 0; t < I.length; t += 3) {
+    edge(I[t], I[t + 1]);
+    edge(I[t + 1], I[t + 2]);
+    edge(I[t + 2], I[t]);
+  }
+  let k = new Float32Array(nv);
+  for (let v = 0; v < nv; v++) k[v] = cnt[v] ? acc[v] / cnt[v] : 0;
+  for (let it = 0; it < iters; it++) {
+    const s2 = new Float32Array(nv);
+    const c2 = new Float32Array(nv);
+    for (let t = 0; t < I.length; t += 3)
+      for (let e = 0; e < 3; e++) {
+        const a = I[t + e];
+        const b = I[t + ((e + 1) % 3)];
+        s2[a] += k[b];
+        c2[a]++;
+        s2[b] += k[a];
+        c2[b]++;
+      }
+    const k2 = new Float32Array(nv);
+    for (let v = 0; v < nv; v++) k2[v] = (k[v] + s2[v]) / (1 + c2[v]);
+    k = k2;
+  }
+  return k;
+}
+
+/** mesh a mask sculpt once: SDF surface + paint + tubes, merged into one geometry */
+export function buildMaskGeometry(S: MaskSculpt, label = 'mask'): THREE.BufferGeometry {
+  const t0 = performance.now();
+  const field = Object.assign((x: number, y: number, z: number) => S.sdf(x, y, z), { bb: [S.min, S.max] as [V3, V3] });
+  const sc = new Sculpt().bounds(S.min, S.max).add(field, 0, 0);
+  const g = meshSculpt(sc, S.cell, 1, { aoScale: S.ao ?? 0.01 }).geometry;
+  // ambient occlusion: the short SDF probes for tight crevices, mesh curvature for the broad hollows
+  {
+    const ao = g.getAttribute('ao').array as Float32Array;
+    const kap = meshCavity(g);
+    for (let v = 0; v < ao.length; v++) ao[v] = ao[v] * (0.3 + 0.7 * ss(-28, -1, kap[v]));
+  }
+  const P = g.getAttribute('position').array as Float32Array;
+  const N = g.getAttribute('normal').array as Float32Array;
+  const nv = P.length / 3;
+  const aMat = new Float32Array(nv * 4);
+  const aMat2 = new Float32Array(nv * 4);
+  const aExtra = new Float32Array(nv * 4);
+  const out = new Float32Array(12);
+  for (let v = 0; v < nv; v++) {
+    out.fill(0);
+    S.paint(P[v * 3], P[v * 3 + 1], P[v * 3 + 2], N[v * 3], N[v * 3 + 1], N[v * 3 + 2], out);
+    aMat[v * 4] = out[0];
+    aMat[v * 4 + 1] = out[1];
+    aMat[v * 4 + 2] = out[2];
+    aMat[v * 4 + 3] = out[3];
+    aMat2[v * 4] = out[4];
+    aMat2[v * 4 + 1] = out[5];
+    aMat2[v * 4 + 2] = out[6];
+    aMat2[v * 4 + 3] = out[7];
+    aExtra[v * 4] = out[8];
+    aExtra[v * 4 + 1] = out[9];
+    aExtra[v * 4 + 2] = out[10];
+    aExtra[v * 4 + 3] = out[11];
+  }
+  g.setAttribute('aMat', new THREE.BufferAttribute(aMat, 4));
+  g.setAttribute('aMat2', new THREE.BufferAttribute(aMat2, 4));
+  g.setAttribute('aExtra', new THREE.BufferAttribute(aExtra, 4));
+  g.deleteAttribute('skinIndex');
+  g.deleteAttribute('skinWeight');
+  const parts: THREE.BufferGeometry[] = [g];
+  for (const T of S.tubes ?? []) parts.push(buildTube(T));
+  // one index type for the merge
+  for (const p of parts) if (p.index && !(p.index.array instanceof Uint32Array)) p.setIndex(new THREE.Uint32BufferAttribute(Array.from(p.index.array), 1));
+  const merged = parts.length > 1 ? mergeGeometries(parts, false)! : g;
+  merged.computeBoundingSphere();
+  merged.computeBoundingBox();
+  console.warn(`[masks] ${label}: ${nv} surface verts, ${(S.tubes ?? []).length} tubes, ${(performance.now() - t0).toFixed(0)} ms`);
+  return merged;
+}
+
+// =============================================================== material
+export interface MaskLook {
+  /** 0 tiger · 1 redwood · 2 scorpion · 3 whale · 4 bacteria · 5 smallpox · 6 human */
+  kind: number;
+  /** body albedo, secondary albedo (pale fur, foliage, throat, flagella), dark inlay, gilt */
+  base: number;
+  base2: number;
+  inlay: number;
+  gild: number;
+  /** engraving line frequency (lines per metre of flow) and strength */
+  freq: number;
+  lineK: number;
+  /** clearcoat strength and shininess */
+  gloss: number;
+  shin: number;
+  /** heraldic back rim and crevice glow strength */
+  rimK: number;
+  crevK: number;
+  /** procedural micro-relief height (m) */
+  bump: number;
+}
+export interface MaskEye {
+  /** the right eye's centre (the left mirrors it) and radius */
+  x: number;
+  y: number;
+  z: number;
+  r: number;
+  /** the eye's axis turned outward (radians about y) and the almond's tilt */
+  yaw: number;
+  tilt: number;
+  /** opening half-height / half-width */
+  aspect: number;
+  /** 0 round pupil · 1 vertical slit · 2 glossy ocellus (no pupil) · 3 blank (classical) */
+  pupil: number;
+}
+
+const VERT = /* glsl */ `
+  attribute vec4 aMat; attribute vec4 aMat2; attribute vec4 aExtra; attribute float ao;
+  uniform float uJaw, uJawY, uJawZ, uJawMax, uWave, uTime;
+  varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
+  varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO;
+  varying vec3 vBack; varying vec3 vFillDir; varying vec3 vViewL;
+  void main(){
+    vec3 p = position; vec3 nn = normal;
+    // flagella / whiskers / roots sway (the whole ring moves together: the tube stays whole)
+    if(aExtra.y > 0.0){
+      float u = aExtra.y; float s = aExtra.z;
+      float ph = u * 8.0 - uTime * 4.2 + s * 6.2831;
+      p += vec3(sin(ph), cos(ph * 0.83 + s), sin(ph * 0.61 + 2.0 * s)) * uWave * u * u;
+    }
+    // the jaw hinges open (laugh)
+    float a = uJaw * uJawMax * aExtra.x;
+    if(a > 0.0){
+      float c = cos(a), s = sin(a);
+      vec2 yz = vec2(p.y - uJawY, p.z - uJawZ);
+      yz = vec2(c*yz.x - s*yz.y, s*yz.x + c*yz.y);
+      p.y = yz.x + uJawY; p.z = yz.y + uJawZ;
+      nn = vec3(nn.x, c*nn.y - s*nn.z, s*nn.y + c*nn.z);
+    }
+    vec4 w = modelMatrix * vec4(p, 1.0);
+    vW = w.xyz; vN = normalize(mat3(modelMatrix) * nn); vL = position; vLN = normal;
+    vMat = aMat; vMat2 = aMat2; vExtra = aExtra; vAO = ao;
+    vBack = normalize(mat3(modelMatrix) * vec3(0.0, 0.55, -0.84));
+    vFillDir = normalize(mat3(modelMatrix) * vec3(-0.35, 0.45, 0.82));
+    // the view ray in the mask's own frame (for the bacterium's see-through insides)
+    vViewL = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+
+const FRAG = (rigGlsl: string) => /* glsl */ `
+  uniform vec3 uCol, uBase, uBase2, uInlay, uGild, uFill;
+  uniform float uLight, uEyeGlow, uEyeOpen, uJaw, uDim, uFreq, uLineK, uGloss, uShin, uRimK, uCrevK, uBump;
+  uniform vec4 uEye, uEyeShape, uMouth;
+  varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec3 vLN;
+  varying vec4 vMat; varying vec4 vMat2; varying vec4 vExtra; varying float vAO;
+  varying vec3 vBack; varying vec3 vFillDir; varying vec3 vViewL;
+  ${NOISE}
+  ${rigGlsl}
+
+  // bump from a height field h (world units) via screen derivatives (three's perturbNormalArb)
+  vec3 bumpN(vec3 n, float h){
+    vec3 sx = dFdx(vW), sy = dFdy(vW);
+    vec3 r1 = cross(sy, n), r2 = cross(n, sx);
+    float det = dot(sx, r1);
+    vec2 dh = vec2(dFdx(h), dFdy(h));
+    vec3 g = sign(det) * (dh.x * r1 + dh.y * r2);
+    return normalize(abs(det) * n - g);
+  }
+
+  float microH(vec3 q){
+  #if KIND == 0
+    // fur: fine streaks running back from the nose
+    return vnoise(q * vec3(90.0, 260.0, 90.0)) * 0.6 + vnoise(q * 40.0) * 0.4;
+  #elif KIND == 1
+    // redwood bark fibres: long vertical strands
+    return vnoise(q * vec3(55.0, 5.0, 55.0)) * 0.7 + vnoise(q * vec3(140.0, 14.0, 140.0)) * 0.3;
+  #elif KIND == 2
+    // chitin: fine pits
+    return vnoise(q * 110.0) * 0.6 + vnoise(q * 35.0) * 0.4;
+  #elif KIND == 3
+    // whale skin: soft wrinkles
+    return vnoise(q * vec3(30.0, 70.0, 30.0)) * 0.7 + vnoise(q * 120.0) * 0.3;
+  #elif KIND == 4
+    // membrane: slow ripples
+    return sin(q.x * 38.0 + vnoise(q * 6.0) * 6.0 + uTime * 0.8) * 0.5 + 0.5;
+  #elif KIND == 5
+    // capsid: granular
+    return vnoise(q * 95.0);
+  #else
+    return 0.0;
+  #endif
+  }
+
+  #if KIND == 4
+  // the bacterium's insides seen through its membrane: march the refracted view ray
+  // through the cell (a capsule along x) and gather the glowing nucleoid, ribosomes
+  // and storage granules
+  vec3 interior(vec3 p, vec3 d){
+    vec3 acc = vec3(0.0); float tr = 1.0;
+    for(int i = 1; i <= 14; i++){
+      vec3 q = p + d * (float(i) * 0.055);
+      vec3 c = vec3(clamp(q.x, -0.55, 0.55), 0.02, -0.02);
+      if(length((q - c) * vec3(1.0, 1.0, 1.12)) > 0.6) break;
+      // nucleoid: a tangled coil of DNA in the middle of the cell
+      float nd = abs(vnoise(q * 6.0 + vec3(0.0, uTime * 0.07, 0.0)) - 0.5) + 0.5 * abs(vnoise(q * 13.0 + 3.1) - 0.5);
+      float nuc = (1.0 - smoothstep(0.015, 0.06, nd)) * smoothstep(0.5, 0.15, length((q - vec3(0.0, -0.05, -0.08)) * vec3(0.75, 1.25, 1.3)));
+      // ribosomes: specks scattered through the cytoplasm
+      vec3 g = q * 26.0; vec3 cid = floor(g); vec3 f = fract(g) - 0.5;
+      vec3 o = vec3(hash13(cid + 1.7), hash13(cid + 3.1), hash13(cid + 5.3)) - 0.5;
+      float rib = step(0.7, hash13(cid)) * (1.0 - smoothstep(0.06, 0.2, length(f - o * 0.5)));
+      // storage granules: a few larger beads
+      vec3 g2 = q * 5.0; vec3 cid2 = floor(g2); vec3 f2 = fract(g2) - 0.5;
+      vec3 o2 = vec3(hash13(cid2 + 9.1), hash13(cid2 + 2.3), hash13(cid2 + 7.7)) - 0.5;
+      float gran = step(0.72, hash13(cid2 + 4.4)) * (1.0 - smoothstep(0.1, 0.16, length(f2 - o2 * 0.6)));
+      vec3 em = uBase2 * nuc * 2.2 + uGild * rib * 0.9 + vec3(1.0, 0.8, 0.45) * gran * 0.8;
+      float a = clamp(nuc * 0.4 + rib * 0.25 + gran * 0.5 + 0.035, 0.0, 1.0);
+      acc += tr * em * a; tr *= 1.0 - a;
+      if(tr < 0.05) break;
+    }
+    return acc;
+  }
+  #endif
+
+  void main(){
+    vec3 n0 = normalize(vN); if(!gl_FrontFacing) n0 = -n0;
+    vec3 v = normalize(cameraPosition - vW);
+    float wInlay = vMat.x, wGilt = vMat.y, wEye = vMat.z, wMouth = vMat.w, wSec = vMat2.x;
+    // micro relief (faded where it would alias)
+    float hq = microH(vL);
+    float fw = length(fwidth(vL)) * 60.0;
+    float bmp = uBump * (1.0 - wEye) * (1.0 - wGilt * 0.7) * (1.0 - smoothstep(0.4, 1.4, fw));
+    vec3 n = bmp > 0.0 ? bumpN(n0, hq * bmp) : n0;
+    vec3 dif, spec; rigShade(vW, n, v, uShin, dif, spec);
+    dif += uFill * (0.3 + 0.7 * max(dot(n, vFillDir), 0.0));
+    float occ = mix(0.3, 1.0, vAO);
+    dif *= occ; spec *= mix(0.4, 1.0, vAO);
+    float lum = clamp(max(max(dif.r, dif.g), dif.b) * 1.6, 0.0, 1.0);
+
+    // ---- engraving: two flow fields, mixed per vertex; gilt lines thicken in the light
+    float f1 = vMat2.y * uFreq, f2 = vMat2.z * uFreq;
+    float lit = pow(lum, 1.2);
+    float L = mix(engr(f1, lit, 0.03, 0.46), engr(f2, lit, 0.03, 0.46), vMat2.w);
+    // a crossing family deepens the half-tones
+    float half_ = smoothstep(0.03, 0.2, lum) * (1.0 - smoothstep(0.3, 0.6, lum));
+    L = max(L, engr(f1 * 0.5 + f2 * 0.5 + 0.25, 0.4, 0.05, 0.25) * half_ * 0.5);
+
+    vec3 albedo = mix(uBase, uBase2, wSec);
+    albedo = mix(albedo, uInlay, wInlay);
+    vec3 lineCol = mix(uGild, uGild * 0.12, wInlay);
+    float lineK = uLineK * (1.0 - 0.6 * wSec);
+    vec3 col;
+  #if KIND == 6
+    // bone porcelain: soft wrap light, warm translucency, ink lines that thicken in shadow
+    float wrap = 0.5 + 0.5 * dot(n, vFillDir);
+    vec3 bone = vec3(0.6, 0.57, 0.52);
+    col = bone * (dif * 1.35 + uFill * wrap * 0.35);
+    col += vec3(0.5, 0.28, 0.18) * pow(1.0 - vAO, 1.5) * (0.04 + 0.4 * lum) * 0.3;
+    float Lh = engr(f1, 1.0 - lum, 0.02, 0.5);
+    col = mix(col, col * 0.08, Lh * uLineK * (1.0 - smoothstep(0.6, 1.0, lum)));
+    col += spec * uGloss * vec3(1.0, 0.97, 0.92);
+  #else
+    col = albedo * dif * 1.6 + lineCol * L * dif * lineK * 1.5;
+    col += spec * uGloss * mix(vec3(1.0, 0.9, 0.75), uGild, 0.35) * (1.0 - 0.5 * wSec);
+  #endif
+  #if KIND == 1
+    // moss: soft green cushions in the hollows and on top of the forms (aux)
+    float moss = clamp(vExtra.w, 0.0, 1.0) * (0.6 + 0.4 * vnoise(vL * 45.0));
+    vec3 mossCol = vec3(0.05, 0.12, 0.02) * (dif * 1.8 + 0.02) + uCol * uLight * 0.015;
+    col = mix(col, mossCol, moss);
+  #endif
+  #if KIND == 4
+    // translucent membrane: the cell's insides glow through, the membrane shows at grazing angles
+    vec3 nL = normalize(vLN);
+    vec3 dLoc = normalize(refract(normalize(vViewL), nL, 0.8));
+    float memb = clamp(vExtra.w, 0.0, 1.0);
+    float fr = pow(1.0 - clamp(dot(n0, v), 0.0, 1.0), 2.0);
+    vec3 ins = interior(vL, dLoc);
+    vec3 body = ins * (0.35 + 0.9 * uLight) + uBase * dif * 0.6;
+    col = mix(col, body + uBase2 * fr * (0.15 + 0.5 * uLight) + spec * uGloss, memb * (1.0 - wEye) * (1.0 - wMouth));
+  #endif
+
+    // ---- gilt: polished metal (fangs, claws, rims)
+    vec3 giltCol = uGild * (dif * 0.35 + 0.02) + spec * uGild * 2.6;
+    col = mix(col, giltCol, wGilt);
+
+    // ---- heraldic light: god-coloured back rim and crevices (the silhouette at the wide)
+    float fres = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.6);
+    float back = clamp(dot(n, vBack) * 0.6 + 0.4, 0.0, 1.0);
+    col += uCol * uLight * fres * back * uRimK * (1.0 - wMouth);
+    col += uCol * uLight * pow(1.0 - vAO, 2.2) * uCrevK * (1.0 - wEye);
+
+    // ---- eyes: wet, glowing irises; lids close with uEyeOpen
+    if(wEye > 0.01){
+      vec3 q = vL - vec3(sign(vL.x) * uEye.x, uEye.y, uEye.z);
+      q.x *= sign(vL.x);
+      float cy = cos(uEyeShape.x), sy = sin(uEyeShape.x);
+      vec3 e = vec3(cy * q.x - sy * q.z, q.y, sy * q.x + cy * q.z);
+      vec2 e2 = e.xy / uEye.w;
+      float ct = cos(uEyeShape.y), st = sin(uEyeShape.y);
+      e2 = vec2(ct * e2.x - st * e2.y, st * e2.x + ct * e2.y);
+      float open = max(uEyeOpen, 0.05);
+      float lidH = uEyeShape.z * open * (1.0 - min(1.0, e2.x * e2.x * 0.92));
+      float inOpen = (1.0 - smoothstep(-0.04, 0.04, abs(e2.y) - lidH)) * step(0.0, e.z + uEye.w * 0.2);
+      float rr = length(e2);
+      vec3 ec;
+    #if KIND == 6
+      // classical blank eye: bone, a carved iris ring
+      vec3 bone = vec3(0.6, 0.57, 0.52) * (dif * 1.35 + uFill * 0.3);
+      float ring = 1.0 - smoothstep(0.02, 0.06, abs(rr - 0.42));
+      ec = mix(bone, bone * 0.2, ring * 0.8);
+      ec += uCol * uEyeGlow * (1.0 - smoothstep(0.1, 0.45, rr)) * 2.0;
+    #else
+      float th = atan(e2.y, e2.x);
+      float fib = 0.6 + 0.4 * vnoise(vec3(th * 9.0, rr * 14.0, 1.7));
+      float iris = 1.0 - smoothstep(0.62, 0.7, rr);
+      vec3 scl = mix(uBase * 0.08, uCol * 0.05, 0.5) * (0.4 + dif);
+      vec3 irisC = uCol * (0.35 + 2.6 * smoothstep(0.66, 0.1, rr)) * fib;
+      ec = mix(scl, irisC * max(uEyeGlow, 0.04), iris);
+      // pupil
+      float pup;
+      if(uEyeShape.w < 0.5) pup = 1.0 - smoothstep(0.2, 0.25, rr);
+      else if(uEyeShape.w < 1.5) pup = 1.0 - smoothstep(0.85, 1.0, length(e2 / vec2(0.09 + 0.06 * (1.0 - uEyeOpen), 0.58)));
+      else pup = 0.0;
+      ec = mix(ec, vec3(0.0), pup * 0.92);
+      // the god-light inside: a hot pin (reads at the wide), and the wet sheen
+      ec += uCol * uEyeGlow * exp(-rr * rr * 7.0) * 3.0 + vec3(1.0, 0.95, 0.85) * uEyeGlow * exp(-rr * rr * 30.0) * 2.2;
+      vec3 d2, s2; rigShade(vW, n0, v, 320.0, d2, s2);
+      ec += s2 * 3.5 + vec3(0.7, 0.75, 0.9) * pow(1.0 - clamp(dot(n0, v), 0.0, 1.0), 4.0) * 0.08;
+    #endif
+      // lids: skin in the shadow of the socket, catching a little of the light inside at the rim
+      vec3 lid = albedo * dif * 0.9 + uCol * uEyeGlow * 0.6 * (1.0 - smoothstep(0.0, 0.25, abs(e2.y) - lidH));
+      ec = mix(lid, ec, inOpen);
+      col = mix(col, ec, smoothstep(0.2, 0.8, wEye));
+    }
+
+    // ---- the mouth: dark inside; the god's light pours out of it when the jaw opens (laugh)
+    if(wMouth > 0.01){
+      float deep = clamp((uMouth.y - vL.z) * 3.0, 0.0, 1.0);  // 0 at the lips, 1 a third of a metre in
+      vec3 mc = albedo * dif * 0.12 * (1.0 - deep) + uCol * uLight * uJaw * (0.6 + 1.6 * deep) * uMouth.w;
+      col = mix(col, mc, wMouth);
+    }
+
+    col *= uDim;
+    gl_FragColor = vec4(rigFog(col, vW), 1.0);
+  }`;
+
+export interface MaskMaterialOpts {
+  look: MaskLook;
+  eye: MaskEye;
+  jaw: { hinge: number; z: number; max?: number };
+  mouth: { y: number; z: number; glow?: number };
+  col: THREE.Color;
+  /** the god table's light rig: uniforms and GLSL chunk (godtable.ts RIG / RIG_GLSL) */
+  rig: Record<string, THREE.IUniform>;
+  rigGlsl: string;
+  wave?: number;
+}
+
+/** the god-mask shader (one per god) */
+export function maskMaterial3D(o: MaskMaterialOpts) {
+  const L = o.look;
+  const C = (h: number) => new THREE.Color(h).convertSRGBToLinear();
+  return new THREE.ShaderMaterial({
+    defines: { KIND: L.kind },
+    uniforms: {
+      ...o.rig,
+      uCol: { value: o.col.clone() },
+      uBase: { value: C(L.base) },
+      uBase2: { value: C(L.base2) },
+      uInlay: { value: C(L.inlay) },
+      uGild: { value: C(L.gild) },
+      uFill: { value: new THREE.Vector3() },
+      uLight: { value: 0 },
+      uEyeGlow: { value: 0 },
+      uEyeOpen: { value: 1 },
+      uJaw: { value: 0 },
+      uJawY: { value: o.jaw.hinge },
+      uJawZ: { value: o.jaw.z },
+      uJawMax: { value: o.jaw.max ?? 0.42 },
+      uWave: { value: o.wave ?? 0 },
+      uDim: { value: 1 },
+      uFreq: { value: L.freq },
+      uLineK: { value: L.lineK },
+      uGloss: { value: L.gloss },
+      uShin: { value: L.shin },
+      uRimK: { value: L.rimK },
+      uCrevK: { value: L.crevK },
+      uBump: { value: L.bump },
+      uEye: { value: new THREE.Vector4(o.eye.x, o.eye.y, o.eye.z, o.eye.r) },
+      uEyeShape: { value: new THREE.Vector4(o.eye.yaw, o.eye.tilt, o.eye.aspect, o.eye.pupil) },
+      uMouth: { value: new THREE.Vector4(o.mouth.y, o.mouth.z, 0, o.mouth.glow ?? 1.4) },
+    },
+    vertexShader: VERT,
+    fragmentShader: FRAG(o.rigGlsl),
+    side: THREE.FrontSide,
+  });
+}
+
+// =============================================================== look-dev hook
+export const MASK_DEV = (() => {
+  if (typeof location === 'undefined') return null;
+  const q = new URLSearchParams(location.search);
+  const m = q.get('maskdev');
+  if (!m) return null;
+  const num = (k: string, d: number) => (q.has(k) ? Number(q.get(k)) : d);
+  return {
+    ids: m === 'all' ? null : m.split(','),
+    /** 0 = at the camera's focus distance */
+    dist: num('maskdist', 0),
+    yaw: num('maskyaw', 0),
+    pitch: num('maskpitch', 0),
+    light: num('masklight', 1),
+    fill: num('maskfill', 0.25),
+    jaw: num('maskjaw', -1),
+    open: num('maskopen', -1),
+  };
+})();
+const DEV_ORDER = ['tiger', 'redwood', 'scorpion', 'whale', 'bacteria', 'smallpox', 'human'];
+const dv = new THREE.Vector3();
+const dq = new THREE.Quaternion();
+const de = new THREE.Euler();
+/** dev: where mask `id` floats in front of camera `cam` (false = hide it) */
+export function devMatrix(id: string, cam: THREE.Camera, out: THREE.Matrix4, scale = 1, focus = 0) {
+  const D = MASK_DEV!;
+  const dist = D.dist > 0 ? D.dist : focus;
+  const list = D.ids ?? DEV_ORDER;
+  const k = list.indexOf(id);
+  if (k < 0) return false;
+  const off = (k - (list.length - 1) / 2) * 2.4;
+  cam.updateMatrixWorld();
+  const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion);
+  dv.copy(cam.position).addScaledVector(fwd, dist).addScaledVector(right, off);
+  // face the camera, then the dev yaw / pitch
+  dq.copy(cam.quaternion).multiply(new THREE.Quaternion().setFromEuler(de.set(D.pitch, D.yaw, 0)));
+  out.compose(dv, dq, new THREE.Vector3(scale, scale, scale));
+  return true;
+}
