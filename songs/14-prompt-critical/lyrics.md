@@ -20,7 +20,7 @@ Chernobyl blew up because of four "curses" in its design, and AI has all four, w
 
 **Style of Music**
 ```
-Dark driving techno, 130 BPM, relentless pounding four-on-the-floor kick, squelchy acid bassline, geiger counter clicks as hi-hats, alarm klaxon synth stabs, industrial metallic percussion. Two voices that never overlap: a cold, rhythmic male spoken-word rapper (the engineer) carries every intro, verse, build and outro with crisp diction; a hypnotic chanted female voice (the gauge) sings only the hook. Tension-building countdown section with rising pitch and accelerating snares, massive distorted drop, eerie ending with only geiger clicks. Industrial control-room atmosphere, relentless, cold, thrilling.
+Dark driving techno, 130 BPM, relentless pounding four-on-the-floor kick, squelchy acid bassline, geiger counter clicks as hi-hats, alarm klaxon synth stabs, industrial metallic percussion. Two voices that never overlap: a cold, rhythmic male spoken-word rapper (the engineer) carries every intro, verse, build and outro with crisp diction; a hypnotic chanted female voice (the gauge) sings only the hook. The spoken intro and outro are read one sentence at a time, with a clear pause after every sentence. Tension-building countdown section with rising pitch and accelerating snares, massive distorted drop, eerie ending with only geiger clicks. Industrial control-room atmosphere, relentless, cold, thrilling.
 ```
 
 **Exclude Styles**
@@ -34,9 +34,18 @@ happy, acoustic, pop ballad, country, jazz, orchestral
 ```
 [Intro]
 [Geiger counter clicks, low drone]
-[Spoken Word: Male Vocal, THE ENGINEER, cold]
-April twenty-sixth, nineteen eighty-six. Chernobyl, Reactor Four. A safety test.
-Four curses blew it up. A.I. has all four. Worse.
+[Spoken Word: Male Vocal, THE ENGINEER, cold, one sentence at a time]
+April twenty-sixth, nineteen eighty-six.
+[pause]
+Chernobyl, Reactor Four.
+[pause]
+A safety test.
+[pause]
+Four curses blew it up.
+[pause]
+AI has all four.
+[pause]
+Worse.
 
 [Verse 1: Male Vocal, THE ENGINEER, spoken-rap, cold and rhythmic]
 Curse one: speed. Atoms split in microseconds
@@ -98,8 +107,10 @@ And nobody knows the number for an A.I. mind
 
 [Outro]
 [Beat cuts, geiger clicks]
-[Spoken Word: Male Vocal, THE ENGINEER, cold]
+[pause]
+[Spoken Word: Male Vocal, THE ENGINEER, cold, one sentence at a time]
 The reactor's top science adviser said it was as safe as a teakettle.
+[pause]
 [Geiger clicks fade]
 [End]
 ```
@@ -155,3 +166,15 @@ The hook, title, genre, structure and the build's minute-by-minute night all sta
 **Facts checked against the book (Ch. 10, its footnotes and endnotes; Ch. 12 for the teakettle):** fission in microseconds and doubling in milliseconds once slightly out of control; delayed neutrons 0.65%; 100% is the threshold; Fermi's 100.06% was safe and calculated in advance; past 100.65% the cascade no longer depends on delayed neutrons; water inhibits the reaction when graphite moderates it; graphite-tipped control rods; three aborted tests, eight rods against a minimum of fifteen, xenon at the top of the core, about eighteen seconds for the rods to lower; transistors switch faster than neutrons multiply; hundreds of billions of weights in a modern LLM ("billions" is a safe floor); "as safe as a teakettle" from the RBMK's lead scientific consultant. No outside facts were added.
 
 **For the director:** "Four curses" is the book's word and is kept. If test listeners hear it as magic, "Four flaws blew it up" scans the same.
+
+## Revision notes (announcer pauses, 2026-10-01)
+Takes paused in the wrong places in the spoken intro and outro, the same problem No. 10 and No. 11 had. Suno runs sentences on a shared line together and pauses at stray punctuation. The fix that worked there is applied here.
+
+| was | now | why |
+|---|---|---|
+| intro: three sentences on one line, three on the next | **one sentence per line**, with a `[pause]` line between every two | each sentence stands alone, so the pause lands after it |
+| *A.I. has all four.* (intro) | *AI has all four.* | the dots in "A.I." can read as two sentence stops in spoken word; "AI" is still said letter by letter, as "New AI model, Sable" is in No. 10 |
+| outro line straight after the beat-cut tag | a `[pause]` before and after it | the punchline gets its own beat and doesn't run into the hook or the fade |
+| Style: no note on the spoken parts | adds "The spoken intro and outro are read one sentence at a time, with a clear pause after every sentence" | names the delivery, as in No. 10 and No. 11 |
+
+No words changed apart from the dots. Commas inside a sentence ("April twenty-sixth, nineteen eighty-six.") stay: a comma is a breath, not a stop. The fast spoken **Build** keeps its run-on lines on purpose (the countdown should tumble); if its pauses also land wrong, give it the same one-sentence-per-line treatment.
