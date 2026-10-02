@@ -143,10 +143,11 @@ function boardCam(anchor: THREE.Vector3, o: { d0: number; d1: number; lift: numb
   return anchor.clone().addScaledVector(n, lerp(o.d0, o.d1, easeInOutCubic(u))).addScaledVector(side, o.side).add(new THREE.Vector3(0, o.lift, 0));
 }
 
-/** the camera's world position for t (needs the stage posed for the rise) */
-function camPos(ctx: SectionCtx, t: number) {
+/** the camera's world position for sub-frame time t (needs the stage posed for the rise); the SHOT is chosen by the
+ *  frame's time ft, so a cut never blends two shots inside one frame's shutter */
+function camPos(ctx: SectionCtx, t: number, ft: number) {
   const P = ctx.cin.portrait;
-  const { s, a, b } = shotAt(t);
+  const { s, a, b } = shotAt(ft);
   const u = seg(t, a, b);
   const e = easeInOutCubic(u);
   const c = CAM[P ? `${s}P` : s];
@@ -234,7 +235,7 @@ const section: CinemaSection = {
     // the skeptic gives up: on "(Yes!)" he shrugs, palms up
     const shrug = smooth(seg(t, T.yes - 0.25, T.yes + 0.1)) * (1 - smooth(seg(t, T.dont, T.dont + 0.6)));
     S.studio.stage.position.y = rise;
-    const p = camPos(ctx, t);
+    const p = camPos(ctx, t, sub.frameT);
     const r = S.pose(t, sub.frameT, {
       rise,
       hostess: { arms: hostessArms, look: p.pos, lookAmt: 0.6, wink, smile: 0.5 + 0.4 * wink },

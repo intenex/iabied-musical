@@ -29,8 +29,9 @@ import { crtOff, squeezeCamera, restoreCamera, gradeCrt, drawCrt } from './outro
  *                         trick, tonight, that, humans), ending on the hostess holding up the intro's rule card
  *                         (A's RuleCard: TONIGHT'S RULE: ONLY TRICKS HUMANS ALREADY UNDERSTAND)
  *                                                    "every trick tonight is one that humans already know."
- *   C  → "Join"           PAST THE EDGE OF THE SET: the camera turns off the stage into the unlit studio, rows
- *                         of dust-sheeted plinths tagged ? coming up out of the dark (outro-plinths.ts)
+ *   C  → "next"           PAST THE EDGE OF THE SET: a whip-pan off the stage into the unlit studio, then a slow
+ *                         push into rows of dust-sheeted plinths tagged ?, under one bare bulb, fading into the
+ *                         dark (outro-plinths.ts)
  *                                                    "Imagine the ones we don't!"
  *   D1 → "is"             THE EMPTY PODIUM in its spot; the score goes blank on "contestant"
  *   D2 → the buzzer       the nameplate riffles from MR. SOBERSKEPTIC to HUMANITY, landing on "humanity"
@@ -55,8 +56,11 @@ const PLAQUE_WORDS: (keyof OutroTimes)[] = ['every', 'trick', 'tonight', 'that',
 const PLAQUE_ON = 0.22;
 /** B: she lifts the rule card this long before "humans" (s) */
 const CARD_LEAD = 0.35;
-/** C: the plinths come up out of the dark over this long from "Imagine" (s); the work light */
+/** C: the plinths come up out of the dark over this long from "Imagine" (s); the whip-pan off the stage takes C_PAN s,
+ *  then the camera pushes C_PUSH m on into the storeroom until D1 */
 const PLINTH_REVEAL = 1.4;
+const C_PAN = 0.7;
+const C_PUSH = 1.1;
 const WORK_LIGHT = { power: 4.0, color: '#BFD0E6', angle: 0.9, pos: new THREE.Vector3(9.6, 7.0, 3.0), target: new THREE.Vector3(13.5, -1.0, -6.0) };
 /** E1: the contestant's light turned on the audience (stage-local): from the podium out over the house */
 const AUDIENCE_SPOT = { pos: new THREE.Vector3(3.6, 5.2, 1.0), target: new THREE.Vector3(0.4, 0.4, 10.8), color: '#FFE2B0', power: 5.0, angle: 0.55 };
@@ -80,8 +84,8 @@ const CAM = {
   bP: { p0: V(-3.6, 0.76, 5.0), p1: V(1.0, 1.25, 4.1), fov: 50 },
   c: { p0: V(1.2, 1.15, 3.6), p1: V(9.4, 0.4, 2.6), t1: V(13.0, -0.35, -8.0), fov: 40 },
   cP: { p0: V(1.2, 1.2, 4.2), p1: V(9.6, 0.15, 1.4), t1: V(12.4, -0.35, -6.5), fov: 54 },
-  d1: { p0: V(2.0, 1.2, 4.9), p1: V(2.3, 1.2, 4.1), fov: 30 },
-  d1P: { p0: V(2.0, 1.2, 5.6), p1: V(2.3, 1.2, 4.8), fov: 46 },
+  d1: { p0: V(2.15, 1.75, 5.6), p1: V(2.35, 1.7, 4.9), fov: 30 },
+  d1P: { p0: V(2.15, 1.75, 6.3), p1: V(2.35, 1.7, 5.6), fov: 46 },
   e1: { p0: V(4.9, 1.55, 0.2), p1: V(4.7, 1.5, 0.6), t0: V(0.6, 0.9, 11.0), fov: 38 },
   e1P: { p0: V(4.9, 1.55, 0.0), p1: V(4.7, 1.5, 0.4), t0: V(1.0, 1.0, 11.0), fov: 58 },
   e: { p0: V(0.6, 2.7, 15.8), p1: V(0.6, 2.6, 15.0), t0: V(1.4, 2.0, 0.6), fov: 34 },
@@ -100,7 +104,7 @@ function starts(): [Shot, number][] {
     ['a', -Infinity],
     ['b', T.every - LEAD.b],
     ['c', T.imagine - LEAD.c],
-    ['d1', T.join - LEAD.d1],
+    ['d1', T.next - LEAD.d1],
     ['d2', T.is - LEAD.d2],
     ['e1', T.buzzer - LEAD.e],
     ['e', T.buzzer + E1_LEN],
@@ -116,9 +120,10 @@ function shotAt(t: number): { s: Shot; a: number; b: number } {
   return { s: L[i][0], a, b };
 }
 
-function shoot(ctx: SectionCtx, t: number): Shot {
+/** shoot sub-frame time t; the SHOT is chosen by the frame's time ft, so a cut never blends two shots in one frame */
+function shoot(ctx: SectionCtx, t: number, ft: number): Shot {
   const P = ctx.cin.portrait;
-  const { s, a, b } = shotAt(t);
+  const { s, a, b } = shotAt(ft);
   const u = seg(t, a, b);
   const e = easeInOutCubic(u);
   let pos: THREE.Vector3;
@@ -145,15 +150,18 @@ function shoot(ctx: SectionCtx, t: number): Shot {
     aperture = 0.028;
   } else if (s === 'c') {
     const c = P ? CAM.cP : CAM.c;
-    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, e);
-    tgt = card.centre().lerp(c.t1, smooth(seg(u, 0.0, 0.7)));
+    const k = easeInOutCubic(seg(t, a, a + C_PAN));
+    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, k);
+    // then the slow push on into the dark rows
+    pos.addScaledVector(c.t1.clone().sub(c.p1).normalize(), C_PUSH * smooth(seg(t, a + C_PAN, b)));
+    tgt = card.centre().lerp(c.t1, smooth(seg(t, a, a + C_PAN * 0.85)));
     focus = pos.distanceTo(dark.tagAnchor());
     fov = c.fov;
     aperture = 0.03;
   } else if (s === 'd1') {
     const c = P ? CAM.d1P : CAM.d1;
     pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, e);
-    tgt = S.podium.anchor('nameplate').add(V(0, 0.15, 0));
+    tgt = S.podium.anchor('nameplate').add(V(-0.1, -0.05, 0));
     fov = c.fov;
   } else if (s === 'd2') {
     const np = S.podium.anchor('nameplate');
@@ -208,7 +216,7 @@ const section: CinemaSection = {
     ]);
     const cardOn = t > T.humans - CARD_LEAD - 0.1 && t < T.join + 0.6;
     // the empty podium: the score goes blank on "contestant", the name riffles to HUMANITY on "humanity"
-    const { s: shot } = shotAt(t);
+    const { s: shot } = shotAt(sub.frameT);
     const camGuess = shot === 'e' ? V(0.6, 2.6, 15) : shot === 'e1' ? V(4.8, 1.5, 0.4) : V(2, 1.4, 4);
     S.pose(t, sub.frameT, {
       row: { lit, glow: 1, header: smooth(seg(t, T.already, T.know + 0.3)) * 0.9 + 0.1, chase: 0, lamps: 1 },
@@ -217,17 +225,17 @@ const section: CinemaSection = {
       podium: { score: t >= T.contestant ? null : 0, renameAt: { text: OUTRO.contestant, t: T.humanity }, lights: 0.4 },
     });
     card.update(S.hostess.grip('L'), cardOn, camGuess, 1, 0.08);
-    const s = shoot(ctx, t);
-    dark.update(t, { light: s === 'c' || s === 'b' ? 1 : 0.6, reveal: smooth(seg(t, T.imagine - 0.2, T.imagine + PLINTH_REVEAL)), lamp: smooth(seg(t, T.imagine - 0.25, T.imagine + 0.15)) * (1 - smooth(seg(t, T.join, T.join + 0.3))) });
+    const s = shoot(ctx, t, sub.frameT);
+    dark.update(t, { light: s === 'c' ? 1 : 0, reveal: smooth(seg(t, T.imagine - 0.2, T.imagine + PLINTH_REVEAL)), lamp: smooth(seg(t, T.imagine - 0.25, T.imagine + 0.15)) * (1 - smooth(seg(t, T.next, T.next + 0.3))) });
     // the light: the house falls away to one follow spot; the spot moves to the podium for D; the audience
     // takes the contestant's light at "all"
     // the house lights drop for the sign-off and come back up for the applause
     const drop = Math.max(1 - smooth(seg(t, T.t0, T.and + LIGHTS_DROP)), 0.75 * smooth(seg(t, T.buzzer, T.buzzer + 0.6)));
-    const onPodium = smooth(seg(t, T.join - 0.3, T.join + 0.4));
+    const onPodium = smooth(seg(t, T.next - 0.3, T.next + 0.4));
     const followTarget = MARK.clone().setY(1.2).lerp(STUDIO.slots.podium.clone().setY(1.0), onPodium);
     const audience = smooth(seg(t, T.all - 0.1, T.humanity + 0.3));
     const applause = t >= T.buzzer ? (Math.floor((t - T.buzzer) * APPLAUSE_HZ * 2) % 2 === 0 ? 1 : 0.15) : 0;
-    const wl = smooth(seg(t, T.imagine - 0.3, T.imagine + 0.5)) * (1 - smooth(seg(t, T.join, T.join + 0.4)));
+    const wl = smooth(seg(t, T.imagine - 0.3, T.imagine + 0.5)) * (1 - smooth(seg(t, T.next, T.next + 0.4)));
     S.light(t, {
       lights: {
         foh: 0.7 * drop + 0.25 * audience,

@@ -126,10 +126,13 @@ function shotAt(t: number): { s: Shot; a: number; b: number } {
   return { s: L[i][0], a, b };
 }
 
-/** the camera's position for t (stage-local) and how to find its target once the puppets are posed */
-function plan(ctx: SectionCtx, t: number) {
+/**
+ * the camera's position for sub-frame time t (stage-local) and how to find its target once the puppets are posed;
+ * the SHOT is chosen by the frame's time ft, so a cut never blends two shots inside one frame's shutter
+ */
+function plan(ctx: SectionCtx, t: number, ft: number) {
   const P = ctx.cin.portrait;
-  const { s, a, b } = shotAt(t);
+  const { s, a, b } = shotAt(ft);
   const u = seg(t, a, b);
   const c = CAM[P ? `${s}P` : s];
   const e = easeInOutCubic(u);
@@ -190,7 +193,7 @@ const section: CinemaSection = {
     const t = sub.t;
     const cin = ctx.cin;
     const c = chorusState(T, t);
-    const p = plan(ctx, t);
+    const p = plan(ctx, t, sub.frameT);
     const camW = S.world(p.pos);
     // the hostess sings the hook (mic up), opens a hand to the board on "Could it?", winks on "why"
     const hostessArms = armsAt(t, [
