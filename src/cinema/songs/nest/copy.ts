@@ -46,6 +46,23 @@ export const V1 = {
   dream: { note: 'SEPTILLIONS OF STONES · CORRECT?', sub: 'a nest built round a whole star' },
 };
 
+// ============================================================== V2 (builder B) · 54.8–78.7
+// Verse 2, the girl-bird: "Knowing isn't caring". The minds' needles swing off
+// to their own headings; alien worlds and what they build instead; one alien
+// mind answers the birds' question instantly, and its needle never moves.
+export const V2 = {
+  /** B · needles ("sky" → "Never"): the margin note as the last needle settles (src: book, correct nests are "an extremely rare thing for intelligent aliens to end up caring about") */
+  minds: { note: 'every needle: its own way', sub: 'none toward our nest' },
+  /** C · alien worlds ("Never" → "Ask"): on "counted", then on "built" (src: book, "I'd be surprised if most aliens are birds with nests at all") */
+  built: { none: 'stones counted: 0', own: 'built instead: rings · spirals · lattices' },
+  /** D · ask ("Ask" → "Knowing's"): the question as the nest floats up, then the instant answer (src: book, "they'd know the answer in an instant"; 4 = 2 × 2 is a rectangle, so not correct) */
+  ask: { q: 'IS 4 STONES CORRECT?', answer: '4 = 2 × 2', verdict: 'INCORRECT ✓', speed: 'ANSWERED INSTANTLY' },
+  /** E · the needle's readout ("not" → end) */
+  needle: { label: 'WANTS NEEDLE', value: 'moved 0.0°' },
+  /** E · the verdict, on "Knowing's" and "caring" (src: book, "That's not the same as the aliens caring"; No. 05's KNOW / CARE) */
+  verdict: { knows: 'KNOWS', cares: 'CARES' },
+};
+
 // ============================================================== CHORUS (builder C) · ch1 79.2–100.9 · ch2 144.9–166.4 · ch3 205.7–230.9
 /**
  * The mind-instrument's engraving (heroes/cn-compass.ts; SETUP). Every mind in
