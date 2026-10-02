@@ -32,6 +32,8 @@ export const HILL = {
 for (const p of [HILL.him, HILL.her]) p.y = groundY(p.x, p.z);
 
 export type HillShot = 'A' | 'E1' | 'F' | 'G';
+/** A: added to the wing's aim so the wing (whose chain bends on the way) visibly lines up with the star */
+export const A_AIM_FIX = new THREE.Vector3(0.0, 0.12, 0);
 /** G: extra upward tip of his head when hopeful (radians, after the look) */
 export const G_PITCH = 0.22;
 
@@ -47,6 +49,8 @@ export interface HillPose {
   sky?: SkyState;
   /** the camera's ground point: the grass there is parted so blades don't fill the lens */
   camAt?: THREE.Vector3;
+  /** the camera-side fill light (candela-ish; 0 = off) */
+  fill?: number;
   /** the little yellow star's glint 0..1 (my Flare over A's sky) */
   solGlow?: number;
   /** grass height multiplier (A's world; default 0.75 here: the birds stay above it) */
@@ -61,6 +65,8 @@ export class Hill {
   readonly ready: Promise<void>;
   /** the little yellow star's own glint (warm core, soft halo, four faint spikes), over the sky */
   readonly sol = new Flare();
+  /** a faint cool fill from the camera side (lifts the birds' shadowed sides off the night; only in my shots) */
+  readonly fill = new THREE.PointLight(new THREE.Color('#9FB4E0'), 0, 2.5, 2);
   constructor(cin: Cinema) {
     this.world = new CnWorld(cin, { fireflies: 120, stones: 30 });
     this.him = new Bird('him', { env: cin.envMap });
@@ -78,12 +84,17 @@ export class Hill {
     const t = P.t;
     // the little yellow star: a warm glint that twinkles (strength P.solGlow)
     const tw = 0.85 + 0.15 * Math.sin(t * 7.3) * Math.sin(t * 3.1 + 1.0);
+    // the fill sits just off the camera, toward the birds
+    this.fill.position.copy(cin.camera.position).lerp(HILL.him.clone().add(new THREE.Vector3(0, 0.15, 0)), 0.35);
+    this.fill.intensity = P.fill ?? 0;
     this.sol.update(cin.camera, cin.lens.fov, this.solPoint(cin, 300), { core: 3.2, halo: 26, spikes: 0.5, i: (P.solGlow ?? 0) * tw, col: '#FFC870', hUnits: cin.H });
     const starAt = HILL.him.clone().addScaledVector(SKY.sol, 200);
     let him: BirdPose;
     let her: BirdPose;
     if (P.shot === 'A') {
-      him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: 'point', aim: SKY.sol, side: 'R', wing: P.wing ?? 0, look: starAt };
+      // (until cn-birds' 'point' folds the wing at wing = 0, stand idle until the raise begins)
+      him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: (P.wing ?? 0) > 0.001 ? 'point' : 'idle', aim: SKY.sol.clone().add(A_AIM_FIX).normalize(), side: 'R', wing: P.wing ?? 0, look: starAt };
+      // (shot A's camera is low on his right: the nearer, right wing points, in profile against the sky)
       her = { t, pos: HILL.her, yaw: HILL.yaw + 0.15, action: 'sit', look: starAt };
     } else if (P.shot === 'E1') {
       him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: 'sit', look: starAt };
@@ -106,8 +117,8 @@ export class Hill {
       wind: 0.8,
       grassAt: { x: -0.05, z: 0.2 },
       clear: [
-        { x: HILL.him.x, z: HILL.him.z, r: 0.3, press: 1 },
-        { x: HILL.her.x, z: HILL.her.z, r: 0.3, press: 1 },
+        { x: HILL.him.x, z: HILL.him.z, r: 0.22, press: 0.9 },
+        { x: HILL.her.x, z: HILL.her.z, r: 0.22, press: 0.9 },
         ...(P.camAt ? [{ x: P.camAt.x, z: P.camAt.z, r: 0.35, press: 1 }] : []),
       ],
       shadowAt: { x: -0.05, z: 0.0 },

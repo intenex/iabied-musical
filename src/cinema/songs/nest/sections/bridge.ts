@@ -6,6 +6,7 @@ import { compassReady, MindInstrument, moonEnv } from '../../../heroes/cn-compas
 import { CityConstellation, MindPattern } from './bridge-city.ts';
 import { Flight } from './bridge-flight.ts';
 import { Hill, HILL, SKY, NIGHT_GRADE } from './bridge-hill.ts';
+import { groundY } from '../../../heroes/cn-world.ts';
 import { Datacenter } from './bridge-dc.ts';
 import { Lattice } from './bridge-lattice.ts';
 import { Town, TOWN } from './bridge-town.ts';
@@ -49,7 +50,9 @@ import { CN } from '../palette.ts';
 /** cuts land this long before their word */
 const CUT_LEAD = 0.06;
 /** A: the camera behind and below the birds (offset from him), how far its look leans from the birds toward the star, fov */
-const A_CAM = { off: new THREE.Vector3(0.5, 0.12, 1.05), mix: 0.5, fov: 46, fovP: 70 };
+const A_CAM = { off: new THREE.Vector3(0.17, 0, 0.92), height: 0.25, margin: 22, marginP: 26, pushFov: 0.4, grass: 0.38, headWeight: 1.4, ref: 0.02 };
+/** A: the read-along sits in the calm sky between the birds and the star */
+const A_LYRIC_PLACE = 0.44;
 /** A: the wing starts rising this long before "See", fully up this long after */
 const A_WING: [number, number] = [0.45, 0.25];
 /** B/flight shutter (fraction of a frame): short, so the fast flight doesn't smear */
@@ -163,20 +166,25 @@ void lerp;
 function shotA(ctx: SectionCtx, t: number, sub: SubFrame) {
   const cin = ctx.cin;
   show('hill');
-  const P = cin.portrait;
-  // low behind the two birds; the boy's wing rises to point at the little yellow star; on
-  // "little yellow" the lens pushes in on the star (the birds sink out of the bottom of frame)
+  // over his shoulder, just above the grass: he stands in the lower third, the little yellow star in the
+  // upper third, his right wing rising between them; on "little yellow" the lens pushes in on the star
   const u = seg(t, T.t0, T.star);
   const push = smooth(seg(t, T.little - 0.1, T.star - 0.02));
-  const pos = HILL.him.clone().add(A_CAM.off).add(new THREE.Vector3(-0.04 * u, 0.02 * u, -0.06 * u));
-  const toBirds = HILL.him.clone().add(new THREE.Vector3(-0.08, 0.14, 0)).sub(pos).normalize();
-  const look = toBirds.clone().lerp(SKY.sol, A_CAM.mix + (1 - A_CAM.mix) * push).normalize();
-  const fov = lerp(P ? A_CAM.fovP : A_CAM.fov, P ? A_CAM.fovP * 0.55 : A_CAM.fov * 0.55, push);
-  cin.shot(pos, pos.clone().addScaledVector(look, 20), { fov, aperture: 0.008, focus: lerp(pos.distanceTo(HILL.him) + 0.1, 300, push) });
-  hill.pose(cin, sub, { shot: 'A', t, wing: seg(t, T.see - A_WING[0], T.see + A_WING[1]), camAt: pos, solGlow: 0.5 + 0.5 * seg(t, T.yellow - 0.3, T.yellow + 0.2) });
+  const pos = HILL.him.clone().add(A_CAM.off).add(new THREE.Vector3(-0.03 * u, 0, -0.08 * u));
+  pos.y = groundY(pos.x, pos.z) + A_CAM.height;
+  // frame on the birds' bodies (A_CAM.ref above his feet), not just his head, so they sit wholly in frame
+  const head = HILL.him.clone().add(new THREE.Vector3(-0.08, A_CAM.ref, 0));
+  const toHead = head.clone().sub(pos).normalize();
+  const between = toHead.clone().multiplyScalar(A_CAM.headWeight).add(SKY.sol).normalize();
+  const look = between.clone().lerp(SKY.sol, push).normalize();
+  const span = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(toHead.dot(SKY.sol), -1, 1)));
+  const fov0 = span + (cin.portrait ? A_CAM.marginP : A_CAM.margin);
+  const fov = lerp(fov0, fov0 * A_CAM.pushFov, push);
+  cin.shot(pos, pos.clone().addScaledVector(look, 20), { fov, aperture: 0.006, focus: lerp(pos.distanceTo(head), 300, push) });
+  hill.pose(cin, sub, { shot: 'A', t, wing: seg(t, T.see - A_WING[0], T.see + A_WING[1]), solGlow: 0.5 + 0.5 * seg(t, T.yellow - 0.3, T.yellow + 0.2), grassHeight: A_CAM.grass, camAt: pos });
   Object.assign(cin.grade, NIGHT_GRADE);
   cin.grade.saturation = 0.8;
-  cin.grade.exposure = 0.95;
+  cin.grade.exposure = 1.08;
 }
 
 function shotB(ctx: SectionCtx, t: number) {
@@ -546,8 +554,10 @@ const section: CinemaSection = {
       tag(c, x, top + 20, [BRIDGE.close[0], BRIDGE.close[1]], [seg(t, T.knew - 0.1, T.how + 0.2), seg(t, T.but - 0.05, T.dont + 0.2)], { size: (P ? 30 : 34) * k, align, colors: ['#DCE6FF', NOTE] });
     }
   },
-  lyrics(_ctx, t): LyricLook {
+  lyrics(ctx, t): LyricLook {
+    const cin = ctx.cin;
     const sh = shotAt(t);
+    if (sh === 'A') return { place: cin.portrait ? A_LYRIC_PLACE + 0.02 : A_LYRIC_PLACE, theme: 'night' };
     if (sh === 'F') return { place: 'low', theme: 'night' };
     if (sh === 'E1' || sh === 'G') return { place: 'low', theme: 'night', scale: 1.05 };
     return { place: 'low', theme: 'night' };
@@ -556,7 +566,8 @@ const section: CinemaSection = {
     return shotAt(t) === 'C' ? C_SAMPLES : 8;
   },
   shutter(_ctx, t) {
-    return t > T.star - 0.1 && t < T.growing ? FLIGHT_SHUTTER : 0.5;
+    // the push onto the star (A) and the flight (B) are fast: a short shutter so stars don't streak
+    return t > T.little - 0.1 && t < T.growing ? FLIGHT_SHUTTER : 0.5;
   },
   update(ctx, sub) {
     const t = sub.t;
