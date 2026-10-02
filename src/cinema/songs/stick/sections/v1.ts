@@ -37,8 +37,8 @@ import { v1Times, lineWords, LINES_V1, type V1Times } from './intro-time.ts';
  *                           a drawing system the codex never had
  *   S5  "Count" → "Sharpen" THE SKEPTIC "Count the warriors it could carry, sister, we have more upon the sand":
  *                           by the fire, his obsidian scroll unfurling; on an amate tally board five flags pop up
- *                           (THEIR WARRIORS = 100: he draws the ship as a big canoe, the only boat he knows), then
- *                           on "we have more" two feathers and ten flags (OUR WARRIORS = 1,000), the warriors on
+ *                           (THEIR WARRIORS = 100), then on "we have more" two feathers and ten flags
+ *                           (OUR WARRIORS = 1,000), the warriors on
  *                           the sand behind; the key (dot 1 · flag 20 · feather 400); the verdict
  *                           THEIR WARRIORS: 100 · OURS: 1,000 → WE WIN (illustrative numbers)
  *   S6  "Sharpen" → "we"    "Sharpen your obsidian": a macro along his macuahuitl; the obsidian blades catch the
@@ -80,6 +80,8 @@ const TEMPLE_SCALE = 20 / 18;
 /** S3: five of our everyday canoes (4.6 m each, two paddlers, life-size) end to end along the rule, stern to bow:
  *  together they just fall short of the hull */
 const FLEET_STEP = 4.6;
+/** S3 in 9:16: the tall frame pushes in on the row (lens, aim height above the water) */
+const S3_P = { fov: 14, aimY: 4.2 };
 /** S3: the canoes drop in on these words of the line (the 4th/5th a beat after "ours") */
 const FLEET_WORDS = ['fleet', 'of', 'ours'] as const;
 const FLEET_EXTRA = [0.16, 0.32];
@@ -95,7 +97,7 @@ const BOARD_YAW = -0.42;
 /** S5: the camera on him + the board, then wider to take in the warriors on the sand ("we have more") */
 const S5_CAM = {
   l: { a: new THREE.Vector3(1.6, 1.3, 2.35), aimA: new THREE.Vector3(1.85, 1.1, -0.9), b: new THREE.Vector3(1.35, 1.45, 3.1), aimB: new THREE.Vector3(1.7, 1.05, -1.5), fov: 40 },
-  p: { a: new THREE.Vector3(2.15, 1.4, 4.7), aimA: new THREE.Vector3(2.05, 1.15, -0.9), b: new THREE.Vector3(1.9, 1.6, 5.4), aimB: new THREE.Vector3(1.9, 1.1, -1.6), fov: 54 },
+  p: { a: new THREE.Vector3(1.25, 2.05, 4.6), aimA: new THREE.Vector3(1.95, 1.0, -0.9), b: new THREE.Vector3(1.05, 2.15, 5.1), aimB: new THREE.Vector3(1.85, 0.95, -1.2), fov: 50 },
 };
 /** S5: the verdict stamps this long after "sand" ends */
 const VERDICT_LAG = 0.1;
@@ -239,6 +241,11 @@ const section: CinemaSection = {
       S.skeptic.pose({ ...FIGURE_POSES.plant, t, pos: S7_SKEPTIC, face: 1, lean: lerp(0.05, 0.22, plant) - smooth(seg(t, T.land + 0.1, T.landEnd + 0.3)) * 0.2, shieldPlant: plant, shieldAt: S7_SHIELD, backArm: [0.4 + plant * 0.4, 0.5], head: lerp(0, 0.1, plant) - hit(t, T.land, 0.6) * 0.15 });
     } else S.skeptic.pose({ ...FIGURE_POSES.idle, t, pos: SKEPTIC_AT, face: 1, show: 0 });
     S.board.set(t, T, onBeach && (shot === 'S5' || shot === 'S6' || shot === 'S7'));
+    // while he counts, his firelit shadow would fall across the board (a face-like blot): keep the board clean
+    const cast = shot !== 'S5';
+    S.skeptic.root.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) o.castShadow = cast;
+    });
 
     // ---- camera
     if (shot === 'S1' || shot === 'S2') {
@@ -255,7 +262,12 @@ const section: CinemaSection = {
       const c = S1_CAM[k];
       const pos = c.pos.clone().add(shake(t, 0.01, 3));
       aim.x += lerp(-1.5, 1.5, seg(t, T.its - 0.2, T.howd));
-      cin.shot(pos, aim, { fov: lerp(S2_FOV[k], c.fov, easeInOutCubic(seg(t, T.bigger3 - 0.12, T.fleet))), aperture: 0.05, focus: pos.distanceTo(aim) });
+      if (P) {
+        // the tall frame: in on the row of canoes, the hull's ends just in frame
+        const row = shipToWorld(S, new THREE.Vector3(S.sternX + FLEET_STEP * 2.6, S3_P.aimY, COMPARE_Z));
+        const u = easeInOutCubic(seg(t, T.bigger3 - 0.12, T.fleet));
+        cin.shot(pos, aim.lerp(row, u), { fov: lerp(S2_FOV.p, S3_P.fov, u), aperture: 0.05, focus: pos.distanceTo(row) });
+      } else cin.shot(pos, aim, { fov: lerp(S2_FOV[k], c.fov, easeInOutCubic(seg(t, T.bigger3 - 0.12, T.fleet))), aperture: 0.05, focus: pos.distanceTo(aim) });
     } else if (shot === 'S4') {
       const c = S4_CAM[k];
       const u = easeInOutCubic(seg(t, T.howd - 0.08, T.count - 0.15));

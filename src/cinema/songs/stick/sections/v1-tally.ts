@@ -9,9 +9,8 @@ import type { V1Times } from './intro-time.ts';
 
 /**
  * V1 helper (builder A): THE SKEPTIC'S TALLY. An amate board on two stakes by the fire. Row 1 (THEIR
- * WARRIORS): a codex canoe, which is how he draws the ship (the only boat he knows), then five flags pop up on
- * "warriors it could carry" (5 × 20 = 100). Row 2 (OUR WARRIORS): a warrior's head, then two feathers and ten
- * flags on "we have more upon the sand" (400 + 400 + 10 × 20 = 1,000). HUD: the sums, the numeral key and the
+ * WARRIORS): five flags pop up on "warriors it could carry" (5 × 20 = 100). Row 2 (OUR WARRIORS): two feathers
+ * and ten flags on "we have more upon the sand" (400 + 400 + 10 × 20 = 1,000). HUD: the sums, the numeral key and the
  * verdict THEIR WARRIORS: 100 · OURS: 1,000 → WE WIN (illustrative numbers: right arithmetic, wrong game).
  * Words: copy.ts V1.tally. Timing: v1Times (intro-time.ts).
  */
@@ -38,15 +37,6 @@ function drawBoard(pen: Pen) {
   pen.ink(sheet, 1.0, true);
   // a red ruled divider between the two rows (painted, as codex pages divide their registers)
   pen.fill(rrect(x0 + 6, 56, x1 - 6, 58.5, 0.6), CODEX.red);
-  // row 1's icon: the ship, drawn the only way he can: a big codex canoe
-  const hull = cr([[-94, 78], [-90, 72], [-76, 70], [-72, 72], [-70, 78, 1], [-76, 76], [-88, 76]]);
-  pen.fill(hull, CODEX.wood, 1.0);
-  for (let i = 0; i < 3; i++) pen.blot(circle(-87 + i * 5.5, 80.5, 1.6, 14));
-  // row 2's icon: a warrior's head with a feather
-  pen.fill(circle(-83, 30, 6.5, 30), CODEX.skin, 1.0);
-  pen.blot(cr([[-89.5, 31], [-86, 37.5], [-79, 36], [-82, 33], [-86, 27]]));
-  pen.fill(cr([[-84, 36], [-88, 46], [-85.5, 46.5], [-82, 37]]), CODEX.quetzal, 0.6);
-  pen.ink(P('M -77 29 L -79.5 28.6'), 0.5);
 }
 
 export function tallyBoard(cin: Cinema) {
@@ -101,7 +91,7 @@ export function tallyBoard(cin: Cinema) {
       // the key to the numerals, top left of the frame, from the first flag
       numeralKey(cin, P ? 70 : 90, P ? 170 : 110, smooth(seg(t, T.warriors - 0.1, T.warriors + 0.3)), P ? 1.9 : 1.7);
       const av = smooth(seg(t, T.sandEnd + 0.1, T.sandEnd + 0.35));
-      readout(cin, cin.W / 2, P ? cin.H * 0.7 : cin.H * 0.7, V1.tally.verdict, { a: av, style: 'stamp', k: P ? 1.25 : 2.1 });
+      readout(cin, cin.W / 2, P ? cin.H * 0.72 : cin.H * 0.7, V1.tally.verdict, { a: av, style: 'stamp', k: P ? 2.0 : 2.1 });
     },
   };
 }
