@@ -1,16 +1,694 @@
-import type { CinemaSection } from '../../../song.ts';
-import { VOICES } from '../look.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, lerp, easeInOutCubic, easeOutBack, shake, hit, clamp01, noise1 } from '../../../kit/anim.ts';
+import { callout } from '../../../hud.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
+import { HcStamp, InkPrint, slam, inkMotion } from '../../../heroes/hc-stamp.ts';
+import { Silhouette, type Sitter } from '../../../heroes/hc-silhouette.ts';
+import { Theatre } from '../../../heroes/hc-theatre.ts';
+import { letterReady } from '../../../heroes/hc-letter.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
+import { CODA, SHARED } from '../copy.ts';
+import { HC } from '../palette.ts';
+import { codaTimes, type CodaTimes } from './coda-time.ts';
+import { psCard, vignette, specSheet } from './coda-art.ts';
+import { PaperCard, faceToward } from './coda-paper.ts';
+import { CodaLight, LEAF_OPEN } from './coda-light.ts';
+import { Lattice } from './coda-lattice.ts';
+import { StoryBook, riffle } from './coda-book.ts';
+import { Locket, PaperHand, Pencil, PencilNote } from './coda-props.ts';
+import { Burn } from './coda-burn.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-07.md). */
+/**
+ * CODA · 146.9–184.0 · "A meaningful death?" (builder E). Storyboard: docs/storyboard-07.md (CODA).
+ * Book: Ch. 5's last section ("Would it all at least be a meaningful death…? No."). Sober: one
+ * candle (the lamp is off); the joke is never at the dead; a machine COULD feel, "if someone built
+ * that in", but no one knows how.
+ *
+ * Shots (chosen by frame time, keyed to the sung words in coda-time.ts):
+ *   A  → "To"-B_LEAD        the candle, then the young man's paper standee slides a small
+ *                           HANDWRITTEN card across the blotter: P.S. Would it at least be meaningful?
+ *                                                "But would it at least be a meaningful death?"
+ *   B  → "Will"-C_LEAD      from behind his card: the MACHINE door opens a crack ("replaced"); a blade
+ *                           of cold blue light; through the gap, the grown lattice, busy
+ *                                                "To be replaced by something smarter?"
+ *   C  → "Will"³-D_LEAD     his paper hand holds engraved cards up into the blue light, one per word:
+ *                           LAUGHTER ("laugh"), WONDER ("gasp"); the light goes straight through;
+ *                           the door: response: none     "Will it laugh at a joke? Will it gasp at the stars?"
+ *   D  → "It"-E_LEAD        LOVE ("love"); then a locket on its chain ("loved") opens on two
+ *                           profiles ("ones" → "yours"); nothing changes
+ *                                                "Will it love a single soul the way you loved the ones who're yours?"
+ *   E  → "It"²-F_LEAD       the patent specification APPARATUS FOR WONDER, LAUGHTER & LOVE, its
+ *                           drawing blank; the camera finds the empty Fig. 1 ("no one knows how");
+ *                           a pencil writes "(so far)" on "So far"
+ *                                                "It could, if someone built that in. But no one knows how. So far."
+ *   F  → "It"³-G_LEAD       THE STORY OF US riffles back through the film and our history to
+ *                           Chapter One ("story"), and closes   "It won't carry on our story."
+ *   G  → "So"-H_LEAD        up to the wall: the silhouette portraits fade one by one
+ *                                                "It won't know what we were."
+ *   H  → "NO"-I_LEAD        the desk, the young man by his card in the candlelight; the debunker's
+ *                           shadow returns on the wall, still; the stamp rises out of frame
+ *                                                "So. A meaningful death?"
+ *   I  → BURN               "NO!": the biggest stamp of the night, NO, on his card
+ *   J  → end                on the button chord the desk ignites in blue from one corner and burns
+ *                           to black; the end card (SHARED.endCard). No credits in the film.
+ * Words: copy.ts CODA (+ SHARED.endCard). Word times: coda-time.ts. Edit map: ../EDIT.md (FINAL + CODA).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** shot starts: this long before their word (s) */
+const B_LEAD = 0.3;
+const C_LEAD = 0.3;
+const D_LEAD = 0.3;
+const E_LEAD = 0.3;
+const F_LEAD = 0.3;
+const G_LEAD = 0.55;
+const H_LEAD = 0.45;
+const I_LEAD = 0.45;
+/** the burn catches this long after "NO!" ends (the button chord) and sweeps the frame in BURN_DUR s */
+const BURN_LAG = 0.08;
+const BURN_DUR = 0.5;
+/** the corner it catches (uv, y up) */
+const BURN_ORIGIN = { x: 0.04, y: 0.06 };
+/** the end card fades up this long after the burn starts */
+const CARD_LAG = 0.55;
+/** A: the card arrives on "meaningful"; the standee slides this far (m) */
+const SLIDE = 0.12;
+/** B: the door opens a crack from "replaced" over this long; how far (builder A's doorOpen: 0.35 ≈ 35°) */
+const AJAR_DUR = 1.4;
+const AJAR = 0.35;
+/** C/D: a card rises into the light this long before its word, and is swapped over SWAP s */
+const RISE_LEAD = 0.35;
+const SWAP = 0.45;
+/** C/D: the instrument at the door says "response: none" this long after each card settles */
+const RESPONSE_LAG = 0.55;
+/** E: the pencil writes "(so far)" from "So" over WRITE_DUR s */
+const WRITE_DUR = 1.0;
+/** E: where the pencil note sits on the specification (face-local m: under the end of 'not yet known') */
+const NOTE_AT = { x: 0.05, y: -0.137 };
+/** F: the riffle runs from "It" to "story"'s end; the cover closes over CLOSE_DUR s after it */
+const RIFFLE_TAIL = 0.55;
+const CLOSE_DUR = 0.5;
+/** G: the portraits fade one by one on these words (each over FADE_DUR s) */
+const FADE_DUR = 0.7;
+/** G: then its frame fades from the wall over this long */
+const FRAME_FADE = 0.8;
+/** H: the dame's limelit shadow comes up from "So" over this long */
+const DAME_UP = 0.5;
+/** I: the stamp's scale (the biggest of the night) */
+const NO_SCALE = 1.4;
+/** I: the NO print on his card (m), the die's size at NO_SCALE */
+const NO_PRINT = { w: 0.078, h: 0.056 };
+
+// ---- places: every one relative to builder A's OFFICE layout (hc-office.ts; y = 0 is the desk top)
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const rel = (b: THREE.Vector3Like, x: number, y: number, z: number) => V(b.x + x, b.y + y, b.z + z);
+const BLOT = OFFICE.slots.blotter;
+/** the top of the blotter (things lying on it sit here) */
+const BLOT_Y = OFFICE.slots.card.y;
+/** the door's left (hinge) edge on the back wall */
+const DOOR_L = OFFICE.door.x - OFFICE.door.w / 2;
+/** the props the quiet coda doesn't have: the lamp is out (the candle stands where it stood) */
+const HIDE = { lamp: false, tube: false, tray: false, rack: false, inkwell: false };
+/** the candle: where the lamp stood */
+const CANDLE = rel(OFFICE.slots.lamp, 0.03, 0, 0.03);
+/** the young man's standee: where he starts and his card's rest (he slides SLIDE toward it) */
+const YOUTH = rel(BLOT, -0.25, BLOT_Y, 0.13);
+const CARD_REST = rel(BLOT, 0.02, BLOT_Y, 0.06);
+const CARD_YAW = 0.16;
+/** the standee turns his face plane this much toward the camera (rad) */
+const YOUTH_YAW = 0.12;
+/** where the held cards sit in the blue light (world) */
+const HOLD = rel(BLOT, -0.08, 0.19, -0.16);
+/** the paper hand's height (m; most of it is the sleeve running down out of frame) */
+const HAND_H = 0.085;
+/** D: the locket's chain hangs from this high above HOLD (m), and the camera pushes in this much for it */
+const LOCKET_TOP = 0.088;
+const LOCKET_PUSH = 0.38;
+/** the specification and the book on the blotter */
+const SPEC_AT = rel(BLOT, 0.0, BLOT_Y, -0.02);
+const SPEC_YAW = -0.06;
+const BOOK_AT = rel(BLOT, -0.11, BLOT_Y, -0.02);
+const BOOK_YAW = 0.05;
+/** the wall portraits: kind, x (from the door's left edge), y (above the desk top), frame height, frame */
+const WALL: { kind: Sitter; x: number; y: number; h: number; frame: 'gilt' | 'ebony'; hat?: boolean }[] = [
+  { kind: 'man', x: -1.17, y: 0.86, h: 0.27, frame: 'gilt', hat: true },
+  { kind: 'woman', x: -0.81, y: 0.98, h: 0.3, frame: 'ebony' },
+  { kind: 'child', x: -0.49, y: 0.84, h: 0.22, frame: 'gilt' },
+  { kind: 'youth', x: -0.97, y: 0.5, h: 0.24, frame: 'ebony' },
+  { kind: 'woman', x: -0.61, y: 0.5, h: 0.25, frame: 'gilt' },
+  { kind: 'man', x: -0.25, y: 0.56, h: 0.26, frame: 'ebony' },
+];
+/** the wall wash on the portraits (G), motivated by the candle */
+const WALL_WASH = 0.9;
+/** the faded portraits' blank cream, darkened for the candlelit room (and the limelight in H) */
+const PORTRAIT_CARD = 0.55;
+/** the gilt frames' environment reflection in the candlelit room */
+const PORTRAIT_ENV = 0.06;
+/** the dame's shadow on the wall (builder A's DameState x) */
+const DAME_X = DOOR_L - 0.45;
+/** the lattice behind the door: its centre offset from the door's centre, and its size */
+const LATTICE_OFF = V(0.25, 0.25, -0.75);
+const LATTICE_SIZE = V(1.4, 1.5, 1.0);
+/** the crack's blue (intensity multiplier) */
+const CRACK = 1.0;
+/** E: the candle's strength and the room's fill over the specification (keeps the near side from burning out) */
+const CANDLE_E = 0.55;
+const FILL_E = 1.1;
+/** I: the NO print's tilt on the card (rad) */
+const NO_TILT = -0.1;
+/** I: the crack's light is held down so the vermilion NO reads in the candle's warm light */
+const CRACK_I = 0.15;
+/** grade: the coda's base (on top of builder A's office grade) */
+const GRADE = { exposure: 1.05, vignette: 0.55, saturation: 0.95, contrast: 1.08 };
+
+// ---------------------------------------------------------------- state
+type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J';
+const ORDER: Shot[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+interface World {
+  office: HcOffice;
+  light: CodaLight;
+  lattice: Lattice;
+  theatre: Theatre;
+  youth: Silhouette;
+  card: PaperCard;
+  print: InkPrint;
+  stamp: HcStamp;
+  held: Record<'laugh' | 'stars' | 'hands', PaperCard>;
+  grip: PaperHand;
+  pinch: PaperHand;
+  locket: Locket;
+  spec: PaperCard;
+  note: PencilNote;
+  pencil: Pencil;
+  book: StoryBook;
+  wall: Silhouette[];
+  /** each portrait's frame and card materials (they fade after its silhouette) */
+  frames: THREE.Material[][];
+  burn: Burn;
+}
+let W: World;
+let T: CodaTimes;
+
+function starts(): Record<Shot, number> {
+  const burn = T.NOEnd + BURN_LAG;
+  return {
+    A: T.t0,
+    B: T.to - B_LEAD,
+    C: T.will - C_LEAD,
+    D: T.will3 - D_LEAD,
+    E: T.it - E_LEAD,
+    F: T.it2 - F_LEAD,
+    G: T.it3 - G_LEAD,
+    H: T.so2 - H_LEAD,
+    I: T.NO - I_LEAD,
+    J: burn,
+  };
+}
+function shotAt(t: number): Shot {
+  const s = starts();
+  let r: Shot = 'A';
+  for (const k of ORDER) if (t >= s[k]) r = k;
+  return r;
+}
+const shotStart = (s: Shot) => starts()[s];
+const shotEnd = (s: Shot) => {
+  const i = ORDER.indexOf(s);
+  return i < ORDER.length - 1 ? starts()[ORDER[i + 1]] : T.t1;
+};
+const burnAt = () => T.NOEnd + BURN_LAG;
+
+// ---------------------------------------------------------------- choreography (pure functions of t)
+/** A: the standee slides in pushing the card; it stops on "meaningful" */
+function slideK(t: number) {
+  return easeInOutCubic(seg(t, T.but - 0.15, T.meaningful + 0.1));
+}
+function youthPos(t: number) {
+  return YOUTH.clone().add(V(SLIDE * slideK(t), 0, -0.02 * slideK(t)));
+}
+function cardPos(t: number) {
+  // the card travels a little further than he does (it skids on), then rests
+  const k = slideK(t);
+  const over = 0.012 * Math.sin(Math.PI * seg(t, T.meaningful - 0.1, T.meaningful + 0.5));
+  const start = YOUTH.clone().add(V(0.115, 0, -0.008));
+  return start.lerp(CARD_REST, k).add(V(over, 0, 0));
+}
+/** which held card is up, and how far up (0 down .. 1 held in the light) */
+const HELD: { key: 'laugh' | 'stars' | 'hands' | 'locket'; at: (T: CodaTimes) => number }[] = [
+  { key: 'laugh', at: (T) => T.laugh },
+  { key: 'stars', at: (T) => T.gasp },
+  { key: 'hands', at: (T) => T.love },
+  { key: 'locket', at: (T) => T.loved },
+];
+function heldUp(t: number, i: number) {
+  const a = HELD[i].at(T) - RISE_LEAD;
+  const next = HELD[i + 1]?.at(T);
+  const up = smooth(seg(t, a, a + SWAP));
+  const down = next !== undefined ? smooth(seg(t, next - RISE_LEAD - 0.05, next - RISE_LEAD + SWAP * 0.8)) : 0;
+  return up * (1 - down);
+}
+/** the door's opening (builder A's doorOpen, 0..1) */
+function ajar(t: number) {
+  return AJAR * smooth(seg(t, T.replaced - 0.05, T.replaced + AJAR_DUR));
+}
+/** the leaf's rotation for that opening (as hc-office.ts computes it) */
+const swingOf = (open: number) => open * LEAF_OPEN;
+
+// ---------------------------------------------------------------- cameras
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  focus?: number;
+  ap: number;
+  roll?: number;
+}
+function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const a = shotStart(s);
+  const b = shotEnd(s);
+  const u = easeInOutCubic(seg(t, a, b));
+  const lin = seg(t, a, b);
+  switch (s) {
+    case 'A': {
+      // the candle in the dark, then the young man slides his card in: wide enough to see him whole,
+      // pushing in until the handwriting reads; focus racks from the flame to the card on "But"
+      const k = easeInOutCubic(seg(t, T.but, T.deathEnd + 0.3));
+      const pos = (P ? rel(BLOT, -0.18, 0.3, 0.83) : rel(BLOT, -0.22, 0.2, 0.66)).lerp(P ? rel(BLOT, -0.05, 0.3, 0.48) : rel(BLOT, -0.07, 0.22, 0.38), k);
+      const tgt = rel(BLOT, -0.13, 0.09, 0.03).lerp(rel(CARD_REST, -0.015, 0, 0), k);
+      const flame = W.light.flamePos();
+      const rack = smooth(seg(t, T.but - 0.35, T.but + 0.45));
+      const focus = lerp(pos.distanceTo(flame), pos.distanceTo(cardPos(t)), rack);
+      return { pos, tgt, fov: P ? 46 : 30, focus, ap: 0.005 };
+    }
+    case 'B': {
+      // low behind his card, looking to the door; focus pulls from the card to the crack as it opens
+      const door = W.light.gapLine(swingOf(Math.max(0.3 * AJAR, ajar(t))));
+      const crack = door.bottom.clone().lerp(door.top, 0.5);
+      const pos = CARD_REST.clone().add(P ? V(-0.07, 0.08, 0.26) : V(-0.07, 0.055, 0.22)).add(V(0.015, 0.01, -0.07).multiplyScalar(u));
+      const tgt = crack.clone().lerp(CARD_REST, 0.18).add(V(0, P ? 0.06 : 0.03, 0));
+      const pull = smooth(seg(t, a + 0.25, T.replaced + 0.3));
+      const focus = lerp(pos.distanceTo(CARD_REST) * 0.9, pos.distanceTo(crack), pull);
+      return { pos, tgt, fov: P ? 46 : 30, focus, ap: 0.01 };
+    }
+    case 'C':
+    case 'D': {
+      // in front of the held card, the crack of light beside it (and the candle at the left edge);
+      // the aim sits between the card and the crack. A slow drift; in for the locket.
+      const drift = V(-0.01, 0.004, 0.0).multiplyScalar(lin);
+      const loc = s === 'D' ? smooth(seg(t, T.loved - 0.5, T.loved + 0.5)) : 0;
+      const base = (P ? rel(HOLD, 0.02, 0, 0.39) : rel(HOLD, 0.06, 0, 0.39)).add(drift);
+      const gap = W.light.gapLine(swingOf(Math.max(0.3 * AJAR, ajar(t))));
+      const crack = V(gap.bottom.x, HOLD.y, gap.bottom.z);
+      const dc = HOLD.clone().sub(base).normalize();
+      const dg = crack.clone().sub(base).normalize();
+      const dir = dc.lerp(dg, (P ? 0.42 : 0.4) * (1 - loc)).normalize();
+      const tgt = base.clone().addScaledVector(dir, base.distanceTo(HOLD)).add(V(0, 0.004 - 0.016 * loc, 0));
+      const pos = base.clone().lerp(HOLD, LOCKET_PUSH * loc);
+      return { pos, tgt, fov: P ? 40 : 28, focus: pos.distanceTo(HOLD), ap: 0.005 };
+    }
+    case 'E': {
+      // above the specification: the title, down to the blank Fig. 1 on "no one knows how", then the
+      // line the pencil annotates on "So far"
+      const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), SPEC_YAW);
+      const L = (x: number, y: number) => V(x * 0.21, 0, y * 0.297).applyQuaternion(q).add(SPEC_AT);
+      const title = L(0, -0.3);
+      const fig = L(0, -0.0);
+      const foot = L(0.06, 0.4);
+      const k1 = smooth(seg(t, T.could, T.no + 0.15));
+      const k2 = smooth(seg(t, T.so - 0.25, T.so + 0.45));
+      const tgt = title.clone().lerp(fig, k1).lerp(foot, k2);
+      const h = lerp(lerp(0.36, 0.3, k1), 0.24, k2) + (P ? 0.12 : 0);
+      const pos = tgt.clone().add(V(-0.02, h, h * 0.42));
+      return { pos, tgt, fov: P ? 52 : 36, focus: pos.distanceTo(tgt), ap: 0.004 };
+    }
+    case 'F': {
+      // three-quarter over the open book, close; settles back a touch as it closes
+      const c = W.book.rightPageCentre();
+      const centre = BOOK_AT.clone().add(V(0.0, 0.01, 0));
+      const tgt = centre.clone().lerp(c, 0.2);
+      const pos = tgt.clone().add(P ? V(0.03, 0.4, 0.3) : V(0.05, 0.27, 0.26)).add(V(0.0, 0.03, 0.04).multiplyScalar(u));
+      return { pos, tgt, fov: P ? 50 : 34, focus: pos.distanceTo(tgt), ap: 0.005 };
+    }
+    case 'G': {
+      // a crane from the closed book up to the wall of portraits
+      const k = easeInOutCubic(seg(t, a, a + 1.6));
+      const book = BOOK_AT.clone().add(V(0.02, 0.02, 0));
+      const wall = V(DOOR_L - 0.71, 0.72, OFFICE.wallZ);
+      const p0 = book.clone().add(V(0.08, 0.22, 0.3));
+      const p1 = V(DOOR_L - 0.41, 0.62, 0.55).add(V(-0.02, 0.0, -0.08).multiplyScalar(seg(t, a + 1.6, b)));
+      const pos = p0.lerp(p1, k).add(P ? V(0, 0, 0.5 * k) : V(0, 0, 0));
+      const tgt = book.lerp(wall, k);
+      return { pos, tgt, fov: lerp(P ? 50 : 34, P ? 54 : 38, k), focus: pos.distanceTo(tgt), ap: lerp(0.005, 0.01, k) };
+    }
+    case 'H': {
+      // low from the front right: his card and him in the candlelight, the theatre and the wall behind
+      // (the faded ovals, her shadow), the crack at the right
+      // low by the young man looking at the door; as her shadow comes up the camera cranes up over
+      // the theatre to show her on the wall beside the door, the young man and his card below
+      const k = easeInOutCubic(seg(t, T.so2 - 0.3, T.death2End + 0.5));
+      const pos = (P ? rel(BLOT, -0.06, 0.18, 1.1) : rel(BLOT, -0.08, 0.14, 0.78)).lerp(P ? rel(BLOT, 0.0, 0.62, 1.6) : rel(BLOT, 0.02, 0.5, 1.28), k);
+      const tgt = V(DOOR_L + (P ? 0.1 : 0.16), P ? 0.52 : 0.48, OFFICE.wallZ).lerp(V(DOOR_L - (P ? 0.25 : 0.2), P ? 0.5 : 0.47, OFFICE.wallZ), k);
+      return { pos, tgt, fov: lerp(P ? 46 : 32, P ? 50 : 38, k), focus: lerp(pos.distanceTo(YOUTH) * 1.3, pos.distanceTo(V(DAME_X, 0.6, OFFICE.wallZ)), k), ap: 0.004 };
+    }
+    case 'I':
+    case 'J':
+    default: {
+      // close above his card: the stamp comes down into frame
+      const pos = CARD_REST.clone().add(P ? V(-0.03, 0.26, 0.26) : V(-0.03, 0.15, 0.22));
+      const tgt = CARD_REST.clone().add(V(0.0, 0.005, -0.01));
+      return { pos, tgt, fov: P ? 50 : 36, focus: pos.distanceTo(tgt), ap: 0.003 };
+    }
+  }
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#EFE6D2';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    T = codaTimes(ctx);
+    const cin = ctx.cin;
+    await letterReady();
+    const office = await HcOffice.create(cin, { dust: 500 });
+    ctx.group.add(office.group);
+    const light = new CodaLight(cin, { candle: CANDLE });
+    ctx.group.add(light.group);
+    const doorC = V(OFFICE.door.x, OFFICE.floorY + 1.0, OFFICE.wallZ).add(LATTICE_OFF);
+    const lattice = new Lattice(cin, doorC, LATTICE_SIZE);
+    office.behind.add(lattice.group);
+    const theatre = await Theatre.create({ env: cin.envMap });
+    theatre.root.position.copy(OFFICE.theatre.pos);
+    theatre.root.scale.setScalar(OFFICE.theatre.scale);
+    ctx.group.add(theatre.root);
+    const youth = new Silhouette({ kind: 'youth', figure: 'full', mode: 'standee', height: 0.2, arm: 0.35, env: cin.envMap, seed: 7 });
+    ctx.group.add(youth.root);
+    const card = new PaperCard(cin, { w: 0.105, h: 0.068, front: psCard() });
+    ctx.group.add(card.group);
+    const print = new InkPrint(cin, [CODA.stamp], NO_PRINT);
+    card.faceAnchor.add(print.mesh);
+    print.mesh.position.set(0.004, -0.002, 0.0004);
+    print.mesh.rotation.z = NO_TILT;
+    const stamp = await HcStamp.create(cin);
+    ctx.group.add(stamp.group);
+    const held = {
+      laugh: new PaperCard(cin, { w: 0.07, h: 0.105, front: vignette('laugh') }),
+      stars: new PaperCard(cin, { w: 0.07, h: 0.105, front: vignette('stars') }),
+      hands: new PaperCard(cin, { w: 0.07, h: 0.105, front: vignette('hands') }),
+    };
+    for (const k of Object.values(held)) ctx.group.add(k.group);
+    const grip = new PaperHand(cin, 'grip', HAND_H);
+    const pinch = new PaperHand(cin, 'pinch', HAND_H);
+    ctx.group.add(grip.group, pinch.group);
+    const locket = new Locket(cin);
+    ctx.group.add(locket.group);
+    const spec = new PaperCard(cin, { w: 0.21, h: 0.297, front: specSheet() });
+    ctx.group.add(spec.group);
+    const note = new PencilNote(cin, 0.06);
+    spec.faceAnchor.add(note.mesh);
+    note.mesh.position.set(NOTE_AT.x, NOTE_AT.y, 0);
+    const pencil = new Pencil(cin);
+    ctx.group.add(pencil.group);
+    const book = new StoryBook(cin);
+    await book.ready;
+    ctx.group.add(book.group);
+    const frames: THREE.Material[][] = [];
+    const wall = WALL.map((p, i) => {
+      const s = new Silhouette({ kind: p.kind, mode: 'portrait', height: p.h, frame: p.frame, hat: p.hat, env: cin.envMap, seed: 40 + i });
+      s.root.position.set(DOOR_L + p.x, p.y, OFFICE.wallZ + 0.012);
+      // the candlelit room: the gilt reflects the dark, not a bright studio
+      s.root.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (m && 'envMapIntensity' in m && m.metalness > 0.5) m.envMapIntensity = PORTRAIT_ENV;
+        else if (m && 'map' in m && m.map && m.metalness <= 0.5) m.color.multiplyScalar(PORTRAIT_CARD);
+      });
+      // the frame and its card (not the paper silhouette, which builder B fades) fade out after it
+      const mats: THREE.Material[] = [];
+      s.root.traverse((o) => {
+        const me = o as THREE.Mesh;
+        if (!me.isMesh || (me as unknown as THREE.InstancedMesh).isInstancedMesh) return;
+        for (const m of Array.isArray(me.material) ? me.material : [me.material]) {
+          m.transparent = true;
+          mats.push(m);
+        }
+      });
+      frames.push(mats);
+      ctx.group.add(s.root);
+      return s;
+    });
+    const burn = new Burn();
+    ctx.group.add(burn.mesh);
+    W = { office, light, lattice, theatre, youth, card, print, stamp, held, grip, pinch, locket, spec, note, pencil, book, wall, frames, burn };
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx, sub: SubFrame) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const s = shotAt(sub.frameT);
+    const bT = burnAt();
+    // ---- the stamp (I): the biggest of the night, on his card
+    const sl = slam(t, T.NO, { hover: 0.6, drop: 0.08, hold: 0.12, lift: 0.24 });
+    // ---- the office: lamp off, the door calm, ajar from "replaced"; her shadow from "So."
+    const dame = smooth(seg(t, T.so2 - 0.15, T.so2 - 0.15 + DAME_UP));
+    const aj = ajar(t);
+    const candleK = s === 'E' ? CANDLE_E : 1;
+    W.office.set(
+      {
+        t,
+        lamp: 0,
+        fill: s === 'E' ? FILL_E : 0.35,
+        door: 0.55,
+        doorBreath: 0.6,
+        doorOpen: aj,
+        behindGlow: s === 'B' ? 0.4 : 0.15,
+        dust: 0,
+        limelight: s === 'H' || s === 'I' ? dame : 0,
+        dame: { x: DAME_X, pose: 'still', time: t },
+        jolt: sl.jolt,
+        show: HIDE,
+      },
+      sub,
+    );
+    // ---- candle and the crack
+    const flare = hit(t, T.NO, 0.15);
+    const gutter = 0.7 * hit(t, T.NO - 0.03, 0.25);
+    const crackOn = smooth(seg(t, T.replaced, T.replaced + 0.6));
+    const inLight = s === 'C' || s === 'D';
+    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L - 0.7, 0.72, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? 1 : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
+    W.lattice.update(t, { glow: 0.6 + 0.4 * crackOn, signal: 1 });
+    W.theatre.update({ t, curtain: 0, footlights: 0, glow: 0, stageKey: 0 });
+    // ---- the young man and his card
+    const away = s === 'E' || s === 'F';
+    const yp = youthPos(t);
+    W.youth.root.visible = !away;
+    W.youth.root.position.copy(yp);
+    W.youth.root.rotation.y = YOUTH_YAW;
+    W.youth.update({ t, fade: 0 });
+    const cp = cardPos(t);
+    W.card.set({ pos: cp, yaw: CARD_YAW * slideK(t) - 0.05, bend: 0.0015, show: away ? 0 : 1 });
+    W.card.group.updateMatrixWorld(true);
+    W.print.set({ ...inkMotion(t, T.NO), show: t >= T.NO ? 1 : 0 });
+    // the stamp lifts out of frame on "So. A meaningful death?" (H), then comes down on NO (I)
+    // the die's long axis is the stamp's local z: turn it onto the print's (the card's x, tilted)
+    W.card.group.updateMatrixWorld(true);
+    const stampAt = W.print.mesh.getWorldPosition(new THREE.Vector3()).add(V(0, 0.0004, 0));
+    const cardYaw = CARD_YAW - 0.05;
+    const stampYaw = cardYaw + Math.PI / 2 + NO_TILT;
+    if (s === 'I' || s === 'J') W.stamp.set({ pos: stampAt, yaw: stampYaw, scale: NO_SCALE, ...sl });
+    else W.stamp.set({ pos: stampAt, yaw: stampYaw, scale: NO_SCALE, height: 0.6, show: 0 });
+    // ---- the held cards and the locket (C, D)
+    const camC = camFor(ctx, s, t);
+    const keys = ['laugh', 'stars', 'hands'] as const;
+    let gripAt: THREE.Vector3 | null = null;
+    let gripQ: THREE.Quaternion | null = null;
+    keys.forEach((k, i) => {
+      const up = inLight ? heldUp(t, i) : 0;
+      const c = W.held[k];
+      if (up < 0.002) {
+        c.set({ show: 0 });
+        return;
+      }
+      // it rises from below the frame into the light, swaying a little as it's held
+      const pos = HOLD.clone().add(V(0.0, -0.16 * (1 - easeOutBack(up, 1.2)), 0));
+      pos.x += 0.002 * noise1(t * 1.3, i);
+      pos.y += 0.0015 * noise1(t * 1.7, i + 3);
+      const q = faceToward(pos, camC.pos, V(0, 1, 0), 0.06 * noise1(t * 0.9, i + 5) - 0.04);
+      const gap = W.light.gapLine(swingOf(aj));
+      const src = gap.bottom.clone().lerp(gap.top, 0.5);
+      c.set({ pos, quat: q, trans: 1.0 * crackOn * up, backPos: src, backCol: new THREE.Color(HC.cherenkov).multiplyScalar(2.6) });
+      if (up > 0.5 || !gripAt) {
+        gripAt = pos.clone().add(V(-0.012, -0.105 / 2 + 0.006, 0).applyQuaternion(q)).add(V(0, 0, 0).applyQuaternion(q));
+        gripQ = q;
+      }
+    });
+    // the hand: holds the card that's up (C, D); it lowers away when the locket comes
+    const lockUp = inLight ? heldUp(t, 3) : 0;
+    if (gripAt && gripQ) {
+      const gq = gripQ as THREE.Quaternion;
+      W.grip.group.visible = true;
+      W.grip.group.position.copy(gripAt).add(V(0, 0, 0.003).applyQuaternion(gq));
+      W.grip.group.quaternion.copy(gq).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), 0.12));
+    } else W.grip.group.visible = false;
+    // the locket: lowered on its chain from above, swinging, then its lid opens on "ones"
+    if (lockUp > 0.002) {
+      const top = HOLD.clone().add(V(0.0, LOCKET_TOP + 0.18 * (1 - smooth(lockUp)), 0));
+      const swing = 0.16 * Math.exp(-(t - (T.loved - RISE_LEAD)) * 0.9) * Math.sin((t - T.loved) * 5.2);
+      const q = faceToward(top, camC.pos);
+      W.locket.group.visible = true;
+      W.locket.group.position.copy(top);
+      W.locket.set({ open: seg(t, T.ones - 0.1, T.yours + 0.1), swing, turn: Math.atan2(camC.pos.x - top.x, camC.pos.z - top.z) + 0.25 * Math.sin(t * 0.8) * (1 - seg(t, T.ones, T.yours)) });
+      W.pinch.group.visible = true;
+      W.pinch.group.position.copy(top).add(V(0, 0, 0.002));
+      W.pinch.group.quaternion.copy(q);
+    } else {
+      W.locket.group.visible = false;
+      W.pinch.group.visible = false;
+    }
+    // ---- the specification and the pencil (E)
+    const showSpec = s === 'E';
+    W.spec.set({ pos: SPEC_AT, yaw: SPEC_YAW, show: showSpec ? 1 : 0, bend: 0.002 });
+    const write = seg(t, T.so, T.so + WRITE_DUR);
+    W.note.set({ write: showSpec ? write : 0 });
+    if (showSpec && t > T.so - 0.6 && t < T.so + WRITE_DUR + 0.8) {
+      W.spec.group.updateMatrixWorld(true);
+      const tip = W.note.tipAt(write, t).applyMatrix4(W.note.mesh.matrixWorld);
+      const lift = 0.06 * (1 - smooth(seg(t, T.so - 0.6, T.so - 0.05))) + 0.06 * smooth(seg(t, T.so + WRITE_DUR + 0.1, T.so + WRITE_DUR + 0.7)) + 0.0015 * Math.max(0, Math.sin(t * 45));
+      W.pencil.group.visible = true;
+      W.pencil.group.position.copy(tip).add(V(0.0, lift, 0));
+      W.pencil.group.rotation.set(-0.55, 0.0, -0.75);
+    } else W.pencil.group.visible = false;
+    // ---- the book (F, and closed in G)
+    const showBook = s === 'F' || s === 'G';
+    W.book.group.visible = showBook;
+    if (showBook) {
+      W.book.group.position.copy(BOOK_AT);
+      W.book.group.rotation.y = BOOK_YAW;
+      const turns = riffle(t, T.it2 + 0.05, T.storyEnd, W.book.leaves, 0.36, RIFFLE_TAIL);
+      W.book.update({ turns, close: seg(t, T.storyEnd + 0.08, T.storyEnd + 0.08 + CLOSE_DUR) });
+    }
+    // ---- the portraits fade one by one (G): on It, know, what, we, mid-we, were
+    const fadeAt = [T.it3, T.know, T.what, T.we, (T.we + T.were) / 2, T.were];
+    W.wall.forEach((w, i) => {
+      const f0 = fadeAt[i] ?? T.were;
+      w.update({ t, fade: smooth(seg(t, f0, f0 + FADE_DUR)) });
+      const gone = smooth(seg(t, f0 + FADE_DUR * 0.7, f0 + FADE_DUR * 0.7 + FRAME_FADE));
+      w.root.visible = gone < 0.999;
+      for (const m of W.frames[i]) m.opacity = 1 - gone;
+    });
+    // ---- the burn (J)
+    const bp = seg(t, bT, bT + BURN_DUR);
+    W.burn.set({ p: bp < 1 ? easeInOutCubic(bp) * 1.0 : 1.2, t, aspect: cin.W / cin.H, origin: BURN_ORIGIN, ember: 1 - seg(t, bT + 1.0, T.t1) });
+    // ---- camera
+    const cam = camFor(ctx, s, t);
+    const sh = shake(t, 0.006 * sl.impact + 0.0012 * hit(t, T.storyEnd + 0.08 + CLOSE_DUR, 0.15), 11);
+    cin.shot(cam.pos.clone().add(sh), cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap, roll: cam.roll ?? 0 });
+    // look-dev: ?hccam=x,y,z,tx,ty,tz,fov overrides the camera
+    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('hccam') : null;
+    if (dbg) {
+      const v = dbg.split(',').map(Number);
+      cin.shot(V(v[0], v[1], v[2]), V(v[3], v[4], v[5]), { fov: v[6] ?? 40, aperture: 0 });
+    }
+    // ---- grade: warm candle in front, the machine cool behind; the flash of the slam
+    gradeOffice(cin, GRADE);
+    cin.grade.flash = 0.12 * sl.impact;
+    cin.grade.flashColor = [1, 0.85, 0.8];
+    if (P) cin.grade.vignette = 0.5;
+  },
+
+  samples: (ctx, t) => {
+    const s = shotAt(t);
+    return s === 'J' ? 10 : 8;
+  },
+  shutter: (ctx, t) => {
+    const s = shotAt(t);
+    if (s === 'F') return 0.3;
+    if (s === 'I' || s === 'J') return 0.3;
+    return 0.5;
+  },
+
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const s = shotAt(t);
+    const bT = burnAt();
+    drawSlate(cin, 0.6 * (1 - seg(t, bT - 0.2, bT)));
+    // C/D: the instrument at the crack, after each card is up: the light went straight through
+    if (s === 'C' || s === 'D') {
+      const gap = W.light.gapLine(swingOf(ajar(t)));
+      const g = cin.project(gap.bottom.clone().lerp(gap.top, P ? 0.62 : 0.55));
+      let a = 0;
+      for (let i = 0; i < HELD.length; i++) {
+        const at = HELD[i].at(T) + RESPONSE_LAG;
+        a = Math.max(a, smooth(seg(t, at, at + 0.25)) * (1 - smooth(seg(t, (HELD[i + 1]?.at(T) ?? 1e9) - 0.45, (HELD[i + 1]?.at(T) ?? 1e9) - 0.2))));
+      }
+      if (g.visible && a > 0.01) {
+        const k = P ? 2.3 : 1.9;
+        const left = g.x < cin.cx;
+        const lx = left ? Math.max(64 + 40, g.x - (P ? 40 : 90)) : Math.min(cin.W - 64 - 260 * k, g.x + (P ? 40 : 90));
+        const ly = Math.min(cin.H - 64 - 40 * k, g.y + (P ? 260 : 190));
+        callout(c, g.x, g.y, 16 * k, lx, ly, CODA.response.label, CODA.response.value, a, '#6FA0FF', k);
+      }
+    }
+    // J: the end card over the black
+    const ca = smooth(seg(t, bT + CARD_LAG, bT + CARD_LAG + 0.5));
+    if (ca > 0.01) {
+      const lift = (1 - ca) * 14;
+      c.save();
+      c.globalAlpha = ca;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      const ts = P ? 92 : 104;
+      const cy = cin.cy + (P ? 140 : 70);
+      const title = SHARED.endCard.title;
+      c.font = `900 ${ts}px "Big Shoulders Display"`;
+      (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.04}px`;
+      c.fillStyle = HC.paper;
+      if (P) {
+        const [l1, l2] = title.split(' · ');
+        c.fillText(l1, cin.cx, cy - 60 + lift);
+        c.font = `500 ${Math.round(ts * 0.4)}px "Martian Mono"`;
+        c.fillText(l2 ?? '', cin.cx, cy + 10 + lift);
+      } else c.fillText(title, cin.cx, cy - 20 + lift);
+      // a cold glow under the title (the burn's colour)
+      const g = cin.glow;
+      g.save();
+      g.globalAlpha = ca * 0.3;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.font = `900 ${ts}px "Big Shoulders Display"`;
+      (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.04}px`;
+      g.fillStyle = HC.cherenkov;
+      g.fillText(P ? title.split(' · ')[0] : title, cin.cx, (P ? cy - 60 : cy - 20) + lift);
+      g.restore();
+      const ss = P ? 25 : 22;
+      c.font = `500 ${ss}px "Martian Mono"`;
+      (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ss * 0.14}px`;
+      c.fillStyle = 'rgba(239,230,210,0.85)';
+      const subT = SHARED.endCard.sub;
+      const y = cy + (P ? 90 : 60) + lift;
+      if (P) {
+        const [l1, l2] = subT.split(' · ');
+        c.fillText(l1, cin.cx, y);
+        c.fillText(l2 ?? '', cin.cx, y + 38);
+      } else c.fillText(subT, cin.cx, y);
+      c.restore();
+    }
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const s = shotAt(t);
+    const P = ctx.cin.portrait;
+    // the young man's question: small, uncertain, low
+    if (s === 'A' || s === 'B') return { ...VOICES, voices: { ...VOICES.voices, spoken: { font: 'serif', theme: 'night', scale: 0.78 } }, place: P ? 0.86 : 0.88 };
+    if (s === 'C' || s === 'D') return { ...VOICES, place: P ? 0.14 : 'high' };
+    if (s === 'E') return { ...VOICES_ON_PAPER, place: P ? 0.86 : 0.87 };
+    if (s === 'F') return { ...VOICES, place: P ? 0.14 : 'high' };
+    if (s === 'G' || s === 'H') return { ...VOICES, place: P ? 0.86 : 'low' };
+    // NO!: the last line, held a little; high over the stamp and the end card
+    return { ...VOICES, place: P ? 0.2 : 0.2, scale: 1.25 };
+  },
 };
 export default section;
+void clamp01;

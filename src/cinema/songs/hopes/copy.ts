@@ -459,10 +459,8 @@ export const CODA = {
     title: ['APPARATUS FOR', 'WONDER, LAUGHTER & LOVE'],
     for: 'to be built into a thinking machine',
     fig: 'Fig. 1',
-    rows: [
-      ['Inventor', '—'],
-      ['Method', 'not yet known'],
-    ],
+    /** the particulars, each left blank on a dotted line */
+    rows: ['Inventor', 'Method'],
     spec: 'specification: not yet known',
     pencil: '(so far)',
   },
