@@ -1905,6 +1905,11 @@ export class CodexFigure {
       Pt.shield.position.copy(pos);
       Pt.shield.position.z = 0.05;
       Pt.shield.rotation.z = (1 - plant) * (arm[0] * 0.15) + plant * 0.04;
+      if (seated && p.shieldPlant === undefined) {
+        // seated: the shield leans against the stone behind him, out of the way of the blade
+        Pt.shield.position.set(-0.3, 0.3 + drop, -0.05);
+        Pt.shield.rotation.z = 0.12;
+      }
     }
     // contact shadow follows the feet (fades as the figure tips or leaps)
     const sh = this.shadow.material as THREE.MeshBasicMaterial;
