@@ -74,6 +74,9 @@ const GLADE = 0.45;
 /** the moon and the ship's light on the paper sea in the shots over the water (S, M, K) */
 const SEA_MOON = 0.7;
 const SEA_SHIPLIGHT = 0.4;
+/** K: the push onto the mind starts this long before "trapped"; the shutter during it (a short one: no streaks) */
+const PUSH_LEAD = 0.55;
+const PUSH_SHUTTER = 0.2;
 /** grade (A's night grade) */
 const GRADE = { exposure: 1.05, vignette: 0.5, bloom: 0.42 };
 
@@ -160,7 +163,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const b1 = { pos: P ? pp : V(0.2, 1.15, 2.8), tgt: P ? aim(pp, head, 5) : aimYaw(V(0.2, 1.15, 2.8), 8, 3) };
     // B2 over his shoulder to the mind as the box rules itself round it
     const b2 = { pos: P ? V(0.2, 1.55, -2.9) : V(0.3, 1.5, -3.0), tgt: mindCentre(1).add(V(0, 3, 0)) };
-    const u = easeInOutCubic(seg(t, T.trapped - 0.4, T.inside + 0.05));
+    const u = easeInOutCubic(seg(t, T.trapped - PUSH_LEAD, T.inside + 0.1));
     const v = easeInOutCubic(seg(t, T.it3 - 0.35, T.it3 + 0.3));
     if (t < T.it3 - 0.35) {
       const pos = b1.pos.clone().lerp(b2.pos, u);
@@ -402,6 +405,8 @@ const section: CinemaSection = {
     W.shore.update(cin, { t, fire: fireK(t), moon: sea ? SEA_MOON : 1, glade: GLADE, sparks: fireK(t), smoke: 0.5, ship: W.ship.lightInfo() });
     gradeShore(cin, { exposure: GRADE.exposure, vignette: GRADE.vignette, bloom: GRADE.bloom, warm: lerp(1, 0.4, screenK) });
   },
+
+  shutter: (ctx, t) => (shotAt(t) === 'K' && t > T.trapped - PUSH_LEAD - 0.05 && t < T.inside + 0.15 ? PUSH_SHUTTER : 0.5),
 
   hud(ctx, t) {
     const cin = ctx.cin;
