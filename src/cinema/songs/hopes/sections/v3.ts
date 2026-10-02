@@ -11,7 +11,7 @@ import { VOICES } from '../look.ts';
 import { V3 } from '../copy.ts';
 import { HC } from '../palette.ts';
 import { buildSet, type BSet } from './v2-set.ts';
-import { LetterRun } from './v2-letter.ts';
+import { LetterRun, VERDICT_FIELD, smallVignette } from './v2-letter.ts';
 import { v3Times, findLine, LINES_V3, type V3Times } from './v2-time.ts';
 import { Animal, ClockworkHound, Cushion, Couch, Pawprints, FlownCard, SoldTag, Podium } from './v3-pets.ts';
 import { catVignette, parlour, showHall } from './v3-art.ts';
@@ -68,24 +68,51 @@ const HOUND_AT = 0.12;
 const BOARD_AT = new THREE.Vector3(-0.15, 0.17, -0.04);
 /** C: the couch, the dog's walk along its seat ("muddy" → "couch"), the hound beside it, the shop card */
 const COUCH_X = -0.07;
-const SHOP_AT = new THREE.Vector3(0.14, 0.145, -0.03);
+/** C: the muddy prints: how many on the seat and up the arm, and their size (m; a dog's paw is ~0.012 at this
+ *  scale: drawn larger so they read at phone size) */
+const PRINTS_SEAT = 12;
+const PRINTS_ARM = 3;
+const PRINT_SIZE = 0.03;
+/** C: the clockwork hound beside the couch (offset from the couch, yaw) */
+const C_HOUND_DX = 0.175;
+const C_HOUND_YAW = -0.12;
+const C_HOUND_Z = 0.0;
+/** C, 9:16: the camera's aim pans from the couch to the hound (stage x) on "buy" */
+const C_PAN_P = [-0.07, 0.1];
+const SHOP_AT = new THREE.Vector3(0.135, 0.15, -0.035);
 /** D: the podium and the paper man (stage-local x) */
 const PODIUM_X = 0.05;
 const MAN_X = -0.14;
 const MAN_H = 0.16;
-/** E: the stamp's print on the card (card-face metres) and its yaw; the camera */
-const E_PRINT = new THREE.Vector3(-0.03, -0.024, 0);
-const E_PRINT_YAW = 0.14;
-const E_DIST = { l: 0.36, p: 0.46 };
-const E_ELEV = 0.72;
-const E_FOV = { l: 30, p: 44 };
+/** D: his ticket HUMAN · not placed: width (m) and where it hangs (stage-local), out in front of him on a string from his hand */
+const TICKET_W = 0.072;
+const TICKET_AT = new THREE.Vector3(MAN_X + 0.045, 0.058, 0.04);
+/** E: the verdict lands in the card's clear field (VERDICT_FIELD), turned a touch, this size; the slam is quick (the
+ *  section ends 0.4 s after "need"), and the camera looks down on the print as in v2 G */
+const E_PRINT = VERDICT_FIELD.clone();
+const E_PRINT_YAW = -0.04;
+const E_PRINT_SCALE = 0.92;
+const E_SLAM = { hold: 0.05, lift: 0.13, liftTo: 0.6 };
+const E_DIST = { l: 0.2, p: 0.27 };
+const E_ELEV = 1.05;
+const E_FOV = { l: 40, p: 52 };
+const E_RAISE = { l: 0.012, p: 0.02 };
 
-const GRADE: Record<string, { exposure?: number; bloom?: number; halation?: number; contrast?: number }> = {
+/** the stage shots: deeper blacks (no lifted shadows), more contrast and a firmer vignette, the footlights' warmth kept */
+const STAGE: { exposure?: number; bloom?: number; halation?: number; contrast?: number; lift?: [number, number, number]; vignette?: number; saturation?: number } = {
+  bloom: 0.14,
+  halation: 0.1,
+  contrast: 1.24,
+  lift: [0, 0, 0.0015],
+  vignette: 0.55,
+  saturation: 1.06,
+};
+const GRADE: Record<string, typeof STAGE> = {
   A: { exposure: 0.85 },
-  A2: { exposure: 0.88, bloom: 0.14, halation: 0.1, contrast: 1.12 },
-  B: { exposure: 0.82, bloom: 0.14, halation: 0.1, contrast: 1.12 },
-  C: { exposure: 0.82, bloom: 0.14, halation: 0.1, contrast: 1.12 },
-  D: { exposure: 0.85, bloom: 0.2, halation: 0.12, contrast: 1.12 },
+  A2: { ...STAGE, exposure: 0.86 },
+  B: { ...STAGE, exposure: 0.8 },
+  C: { ...STAGE, exposure: 0.8 },
+  D: { ...STAGE, exposure: 0.82, bloom: 0.18 },
   E: { exposure: 0.85 },
 };
 
@@ -169,10 +196,11 @@ const section: CinemaSection = {
       hope: V3.card.hope,
       line: line?.text ?? LINES_V3[0],
       words: line?.words.map((w) => w.t0) ?? [],
-      vignette: catVignette,
+      vignette: smallVignette(catVignette),
       verdict: V3.verdict,
       printAt: E_PRINT,
       printYaw: E_PRINT_YAW,
+      printScale: E_PRINT_SCALE,
       seed: 73,
     });
     // the cat on its cushion
@@ -185,6 +213,7 @@ const section: CinemaSection = {
     const wolf = await new Animal('wolf', WOLF_H).load(cin, { rough: 0.6 });
     th.stage.add(wolf.group);
     const lab = await new Animal('labrador', DOG_H).load(cin, { rough: 0.6 });
+    lab.enableMud(0.2);
     th.stage.add(lab.group);
     const hound = await new ClockworkHound(HOUND_H).load(cin);
     th.stage.add(hound.group);
@@ -210,18 +239,28 @@ const section: CinemaSection = {
     const couch = new Couch(cin, 0.2);
     couch.group.position.set(COUCH_X, 0, -0.02);
     th.stage.add(couch.group);
-    const nPrints = 10;
-    const prints = new Pawprints(cin, nPrints, 0.016);
+    // muddy prints: across the seat cushions, then up the right arm where the front paws climb
+    const prints = new Pawprints(cin, PRINTS_SEAT + PRINTS_ARM, PRINT_SIZE);
     couch.group.add(prints.mesh);
     const walk = { x0: COUCH_X - 0.12, x1: COUCH_X + 0.05, t0: T.muddy - 0.1, t1: T.couch };
-    prints.setPath(
-      Array.from({ length: nPrints }, (_, i) => {
-        const k = i / (nPrints - 1);
-        const side = i % 2 ? 1 : -1;
-        const x = lerp(-couch.seatW * 0.42, couch.seatW * 0.38, k);
-        return { p: new THREE.Vector3(x, couch.seatY + 0.0008, side * 0.008 + 0.006), yaw: -Math.PI / 2 + (hash1(i) - 0.5) * 0.4, t: lerp(walk.t0, walk.t1, k) + 0.05 };
-      }),
-    );
+    const path: { p: THREE.Vector3; yaw: number; t: number; tilt?: number }[] = [];
+    for (let i = 0; i < PRINTS_SEAT; i++) {
+      const k = i / (PRINTS_SEAT - 1);
+      const side = i % 2 ? 1 : -1;
+      const x = lerp(-couch.seatW * 0.44, couch.seatW * 0.36, k);
+      path.push({ p: new THREE.Vector3(x, couch.seatY + 0.0006, side * 0.014 + 0.004), yaw: -Math.PI / 2 + (hash1(i) - 0.5) * 0.5, t: lerp(walk.t0, walk.t1, k) + 0.04 });
+    }
+    for (let j = 0; j < PRINTS_ARM; j++) {
+      const k = (j + 1) / PRINTS_ARM;
+      const side = j % 2 ? 1 : -1;
+      // up the inner slope of the roll, then on its top
+      const ang = lerp(1.0, 0.0, k);
+      const r = 0.2 * 0.075;
+      const x = couch.armX - Math.sin(ang) * r * 1.05;
+      const y = couch.armTop - r + Math.cos(ang) * r * 1.05 + 0.0005;
+      path.push({ p: new THREE.Vector3(x, y, side * 0.012 + 0.004), yaw: -Math.PI / 2, tilt: ang, t: walk.t1 + 0.06 + j * 0.09 });
+    }
+    prints.setPath(path);
     // the podium and the paper man beside it
     const podium = new Podium(cin, 0.075);
     podium.group.position.set(PODIUM_X, 0, -0.01);
@@ -236,15 +275,23 @@ const section: CinemaSection = {
     mc.lineWidth = 8;
     mc.strokeRect(10, 10, 492, 236);
     inkText(mc, V3.podium.human, 256, 120, { font: font('display', 900, 96), align: 'center', track: 6, seed: 111 });
-    mc.font = font('serifItalic', 600, 60);
-    mc.fillStyle = '#3a2412';
+    mc.font = font('serifItalic', 600, 70);
+    mc.fillStyle = HC.stampDeep;
     mc.textAlign = 'center';
     mc.fillText(V3.podium.humanSub, 256, 200);
-    const manCard = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.035), new THREE.MeshStandardMaterial({ map: texture(mcv), roughness: 0.8, envMap: cin.envMap, envMapIntensity: 0.05 }));
-    // worn on his chest like an entrant's ticket
-    manCard.position.set(MAN_X + 0.012, MAN_H * 0.5, 0.012);
-    manCard.rotation.set(0, 0.0, 0.04);
+    const manCard = new THREE.Mesh(new THREE.PlaneGeometry(TICKET_W, TICKET_W / 2), new THREE.MeshStandardMaterial({ map: texture(mcv), roughness: 0.8, envMap: cin.envMap, envMapIntensity: 0.05, side: THREE.DoubleSide }));
+    // his ticket hangs on a string from his hand, held out in front of him (clear of his figure)
+    manCard.position.copy(TICKET_AT);
+    manCard.rotation.set(0, 0.0, 0.03);
     manCard.castShadow = true;
+    const hand = new THREE.Vector3(MAN_X + 0.004, MAN_H * 0.48, TICKET_AT.z - 0.004);
+    const top = TICKET_AT.clone().add(new THREE.Vector3(0, TICKET_W / 4, 0));
+    const strLen = hand.distanceTo(top);
+    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.0003, 0.0003, strLen, 4), new THREE.MeshStandardMaterial({ color: '#2a2018', roughness: 0.9 }));
+    str.position.copy(hand).add(top).multiplyScalar(0.5);
+    str.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(hand).normalize());
+    manCard.add(str);
+    str.position.sub(TICKET_AT);
     th.stage.add(manCard);
     const cuts = { A: T.t0, A2: T.cats - A2_LEAD, B: T.we - CUT_LEAD, C: T.end - 0.35, D: T.and - CUT_LEAD, E: T.mind - CUT_LEAD };
     st.set(ctx, { set, T, letter, cat, cushion, wolf, lab, hound, board, couch, prints, shop, sold, podium, man, manCard, puff, cuts, walk });
@@ -272,6 +319,7 @@ const section: CinemaSection = {
       showEnv: shot === 'A',
       showTally: shot === 'A' || shot === 'E',
       showStamp: shot === 'E',
+      slam: E_SLAM,
       tally: [
         [T.t0 - 1, 2],
         [T.need + 0.15, 3],
@@ -325,6 +373,7 @@ const section: CinemaSection = {
     }
     s.lab.pose({ t, clip: 4 + t * ((cOn && wk > 0 && wk < 1) || (hop > 0 && hop < 1) ? 2.2 : 0.8), wag: cOn ? 0.55 : 0.5, wagHz: 4, headTurn: cOn ? 0.25 : 0.3 });
     s.lab.group.visible = dogOnB || cOn;
+    s.lab.mud(cOn ? 1 : 0);
     // puff: a painted cloud bursting at the spin
     const pk = clamp01((t - (spinMid - 0.08)) / 0.55);
     s.puff.forEach((spr, i) => {
@@ -337,18 +386,18 @@ const section: CinemaSection = {
     });
     // the hound: rolls on in B; sits beside the couch in C
     const roll = easeOutExpo(seg(t, T.built, T.dog2 + 0.1));
-    const houndX = shot === 'C' ? COUCH_X + 0.2 : lerp(HOUND_FROM, HOUND_AT, roll);
-    s.hound.group.position.set(houndX, 0, shot === 'C' ? 0.03 : 0.02);
-    s.hound.group.rotation.y = shot === 'C' ? -0.35 : Math.PI + 0.25 * roll;
+    const houndX = shot === 'C' ? COUCH_X + C_HOUND_DX : lerp(HOUND_FROM, HOUND_AT, roll);
+    s.hound.group.position.set(houndX, 0, shot === 'C' ? C_HOUND_Z : 0.02);
+    s.hound.group.rotation.y = shot === 'C' ? C_HOUND_YAW : Math.PI + 0.25 * roll;
     s.hound.pose(t, (HOUND_FROM - houndX) * (shot === 'C' ? 0 : 1), { wag: 0.3, headTurn: shot === 'C' ? -0.2 : -0.25 });
     s.hound.group.visible = (shot === 'B' && t > T.built - 0.2) || shot === 'C';
     s.sold.update(t, T.breed);
     s.sold.group.visible = shot === 'C';
     // the flown cards (a little nearer the middle in 9:16)
     s.board.group.position.set(P ? BOARD_AT.x * 0.6 : BOARD_AT.x, BOARD_AT.y, BOARD_AT.z);
-    s.shop.group.position.set(P ? SHOP_AT.x * 0.7 : SHOP_AT.x, SHOP_AT.y, SHOP_AT.z);
+    s.shop.group.position.set(SHOP_AT.x, SHOP_AT.y, SHOP_AT.z);
     s.board.update(t, shot === 'B' ? easeInOutCubic(seg(t, T.not - 0.15, T.wolf + 0.1)) : 0);
-    s.shop.update(t, shot === 'C' ? easeInOutCubic(seg(t, T.couch - 0.1, T.buy)) : 0);
+    s.shop.update(t, shot === 'C' ? easeInOutCubic(seg(t, C.C + 0.05, C.C + 0.5)) : 0);
     s.couch.group.visible = cOn;
     s.prints.update(t);
     // D: the podium
@@ -376,17 +425,21 @@ const section: CinemaSection = {
       const cam = th.stageWorld({ x: lerp(-0.08, 0.03, u), y: 0.13, z: P ? lerp(0.95, 0.85, u) : lerp(0.6, 0.52, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else if (shot === 'C') {
+      // a little above the couch so the muddy seat reads; the shop card and the hound's placard in frame.
+      // 9:16 can't hold all three large: it starts close on the muddy couch and pans to the hound on "buy"
       const u = easeInOutCubic(seg(t, C.C, C.D));
-      const aim = th.stageWorld({ x: lerp(-0.03, 0.03, smooth(seg(t, T.buy, T.breed))), y: (P ? PORTRAIT_LIFT : 0) + 0.07, z: 0.0 });
-      const cam = th.stageWorld({ x: lerp(-0.02, 0.05, u), y: 0.16, z: P ? lerp(0.95, 0.88, u) : lerp(0.58, 0.5, u) }).add(shk);
+      const pan = smooth(seg(t, T.buy - 0.35, T.better2));
+      const ax = P ? lerp(C_PAN_P[0], C_PAN_P[1], pan) : lerp(0.0, 0.02, u);
+      const aim = th.stageWorld({ x: ax, y: (P ? PORTRAIT_LIFT * 0.6 : 0) + 0.045, z: 0.0 });
+      const cam = th.stageWorld({ x: ax + (P ? 0.0 : 0.01 + 0.02 * u), y: lerp(0.25, 0.22, u), z: P ? lerp(0.74, 0.7, u) : lerp(0.6, 0.53, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else if (shot === 'D') {
       const u = easeInOutCubic(seg(t, C.D, C.E));
-      const aim = th.stageWorld({ x: lerp(-0.03, 0.0, u), y: (P ? PORTRAIT_LIFT : 0) + 0.1, z: 0.0 });
+      const aim = th.stageWorld({ x: lerp(-0.03, 0.0, u), y: (P ? PORTRAIT_LIFT : 0) + 0.085, z: 0.0 });
       const cam = th.stageWorld({ x: lerp(-0.08, 0.0, u), y: lerp(0.08, 0.11, u), z: P ? lerp(1.0, 0.92, u) : lerp(0.7, 0.62, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else {
-      s.letter.cameraG(cin, t, P ? E_DIST.p : E_DIST.l, E_ELEV, 0.1, P ? E_FOV.p : E_FOV.l, shk, sl.impact);
+      s.letter.cameraG(cin, P ? E_DIST.p : E_DIST.l, E_ELEV, 0.05, P ? E_FOV.p : E_FOV.l, P ? E_RAISE.p : E_RAISE.l, shk, sl.impact);
     }
     void hit;
     void orbit;

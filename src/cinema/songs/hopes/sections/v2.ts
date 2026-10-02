@@ -11,7 +11,7 @@ import { VOICES } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { HC } from '../palette.ts';
 import { buildSet, SET, type BSet } from './v2-set.ts';
-import { LetterRun } from './v2-letter.ts';
+import { LetterRun, VERDICT_FIELD, smallVignette } from './v2-letter.ts';
 import { v2Times, findLine, LINES_V2, type V2Times } from './v2-time.ts';
 import { Ledger } from './v2-ledger.ts';
 import { FloodMap } from './v2-map.ts';
@@ -84,21 +84,33 @@ const F_SPAN = 0.12;
 const F_HEIGHT = 0.17;
 const F_GOODS = 30;
 const F_TILT = 0.32;
-/** G: where the stamp lands on the card (card-face metres from its centre) and its yaw */
-const G_PRINT = new THREE.Vector3(-0.035, -0.024, 0);
-const G_PRINT_YAW = 0.16;
-const G_DIST = { l: 0.36, p: 0.46 };
-const G_ELEV = 0.72;
-const G_FOV = { l: 30, p: 44 };
+/** G: the verdict lands in the card's clear field (the vignette box, VERDICT_FIELD in v2-letter.ts), turned a touch, this
+ *  size (× the stamp's real die); the camera looks down on it from G_DIST at G_ELEV, the print G_RAISE above centre */
+const G_PRINT = VERDICT_FIELD.clone();
+const G_PRINT_YAW = 0.05;
+const G_PRINT_SCALE = 0.92;
+const G_DIST = { l: 0.2, p: 0.27 };
+const G_ELEV = 1.05;
+const G_FOV = { l: 40, p: 52 };
+const G_RAISE = { l: 0.012, p: 0.02 };
 
 /** per-shot exposure and bloom over the office grade (the paper close-ups sit in the lamp's hot pool) */
-const GRADE: Record<string, { exposure?: number; bloom?: number; halation?: number; contrast?: number }> = {
+/** the stage shots: deeper blacks (no lifted shadows), more contrast and a firmer vignette, the footlights' warmth kept */
+const STAGE: { exposure?: number; bloom?: number; halation?: number; contrast?: number; lift?: [number, number, number]; vignette?: number; saturation?: number } = {
+  bloom: 0.14,
+  halation: 0.1,
+  contrast: 1.24,
+  lift: [0, 0, 0.0015],
+  vignette: 0.55,
+  saturation: 1.06,
+};
+const GRADE: Record<string, typeof STAGE> = {
   A: { exposure: 0.85 },
   B: { exposure: 0.7, bloom: 0.22 },
   C: { exposure: 0.7, bloom: 0.22 },
-  D: { exposure: 0.95, bloom: 0.14, halation: 0.12, contrast: 1.12 },
-  E: { exposure: 0.78, bloom: 0.14, halation: 0.1, contrast: 1.18 },
-  F: { exposure: 0.8, bloom: 0.14, halation: 0.1, contrast: 1.15 },
+  D: { ...STAGE, exposure: 0.92, contrast: 1.18 },
+  E: { ...STAGE, exposure: 0.74 },
+  F: { ...STAGE, exposure: 0.76 },
   G: { exposure: 0.85 },
 };
 
@@ -216,10 +228,11 @@ const section: CinemaSection = {
       hope: V2.card.hope,
       line: line?.text ?? LINES_V2[0],
       words: line?.words.map((w) => w.t0) ?? [],
-      vignette: flagsVignette,
+      vignette: smallVignette(flagsVignette),
       verdict: V2.verdict,
       printAt: G_PRINT,
       printYaw: G_PRINT_YAW,
+      printScale: G_PRINT_SCALE,
       seed: 72,
     });
     // the ledger
@@ -362,7 +375,7 @@ const section: CinemaSection = {
       const cam = th.stageWorld({ x: lerp(0.05, -0.02, u), y: lerp(0.11, 0.13, u), z: P ? lerp(0.9, 0.8, u) : lerp(0.56, 0.48, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else {
-      s.letter.cameraG(cin, t, P ? G_DIST.p : G_DIST.l, G_ELEV, 0.12 - 0.04 * seg(t, C.G, T.t1), P ? G_FOV.p : G_FOV.l, shk, sl.impact);
+      s.letter.cameraG(cin, P ? G_DIST.p : G_DIST.l, G_ELEV, 0.06 - 0.03 * seg(t, C.G, T.t1), P ? G_FOV.p : G_FOV.l, P ? G_RAISE.p : G_RAISE.l, shk, sl.impact);
     }
   },
 

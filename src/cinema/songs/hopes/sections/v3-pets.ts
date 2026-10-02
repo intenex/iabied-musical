@@ -77,6 +77,38 @@ export class Animal {
     this.inst = i;
     return this;
   }
+  private mudU = { uMud: { value: 0 }, uMudY: { value: 0 }, uMudBand: { value: 1 } };
+  /** darken the legs with wet mud up to `height` (fraction of the animal's height); set amount per frame with mud() */
+  enableMud(height = 0.2) {
+    const i = this.inst;
+    if (!i) return;
+    i.root.updateMatrixWorld(true);
+    const s = i.root.scale.x;
+    const b = bounds(i.root);
+    const natH = (b.max.y - b.min.y) / s;
+    this.mudU.uMudY.value = b.min.y / s + natH * height;
+    this.mudU.uMudBand.value = natH * 0.05;
+    const u = this.mudU;
+    i.root.traverse((o) => {
+      const me = o as THREE.Mesh;
+      if (!me.isMesh) return;
+      const mat = me.material as THREE.MeshStandardMaterial;
+      mat.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, u);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vMudY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMudY = position.y;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying float vMudY; uniform float uMud, uMudY, uMudBand; float mudK;')
+          .replace('#include <color_fragment>', '#include <color_fragment>\nmudK = uMud * smoothstep(uMudY + uMudBand, uMudY - uMudBand, vMudY);\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.06, 0.025), mudK);')
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.6, mudK);');
+      };
+      mat.customProgramCacheKey = () => 'hc-b-mud';
+      mat.needsUpdate = true;
+    });
+  }
+  mud(amount: number) {
+    this.mudU.uMud.value = clamp01(amount);
+  }
+
   pose(p: AnimalPose) {
     const i = this.inst;
     if (!i) return;
@@ -137,19 +169,22 @@ function clockworkMaterial(cin: Cinema, freq: number, yBelly: number, yBack: num
   return m;
 }
 
-/** a maker's plate: engraved letters on brass */
-function plateTexture(str: string, w = 1024, h = 160) {
+/** a two-line maker's plate */
+function plateTexture2(lines: string[], w = 1024, h = 410) {
   const [cv, c] = canvas(w, h);
   const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, '#e6c77e');
-  g.addColorStop(0.5, '#b8913f');
+  g.addColorStop(0, '#ecd08a');
+  g.addColorStop(0.5, '#c39a46');
   g.addColorStop(1, '#8a6a28');
   c.fillStyle = g;
   c.fillRect(0, 0, w, h);
   c.strokeStyle = '#4a3410';
-  c.lineWidth = 6;
-  c.strokeRect(8, 8, w - 16, h - 16);
-  inkText(c, str, w / 2, h * 0.68, { font: font('display', 800, Math.round(h * 0.56)), align: 'center', track: 6, color: '#2a1c06', maxW: w - 60, uneven: 0.3 });
+  c.lineWidth = 10;
+  c.strokeRect(12, 12, w - 24, h - 24);
+  c.lineWidth = 3;
+  c.strokeRect(30, 30, w - 60, h - 60);
+  inkText(c, lines[0], w / 2, h * 0.4, { font: font('display', 800, Math.round(h * 0.26)), align: 'center', track: 14, color: '#2a1c06', maxW: w - 100, uneven: 0.25 });
+  inkText(c, lines[1] ?? '', w / 2, h * 0.78, { font: font('display', 900, Math.round(h * 0.3)), align: 'center', track: 6, color: '#2a1c06', maxW: w - 90, uneven: 0.25 });
   return texture(cv);
 }
 
@@ -207,9 +242,18 @@ export class ClockworkHound {
         this.group.add(wh);
         this.wheels.push(wh as unknown as THREE.Mesh);
       }
-    const plateT = plateTexture(V3.hound);
-    const plate = new THREE.Mesh(new THREE.PlaneGeometry(L * 0.86, L * 0.86 * (160 / 1024)), officeMat(cin, { map: plateT, metalness: 0.8, roughness: 0.3, env: 0.5 }));
-    plate.position.set(0, plank.position.y, W / 2 + 0.0006);
+    // the maker's placard: a brass plate standing on two little posts in front of the base, clear of the wheels
+    const words = V3.hound.split(' ');
+    const plateT = plateTexture2([words.slice(0, 1).join(' '), words.slice(1).join(' ')]);
+    const pw = L * 0.62, ph = pw * 0.4;
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), officeMat(cin, { map: plateT, metalness: 0.7, roughness: 0.32, env: 0.5 }));
+    plate.position.set(0, plank.position.y + ph * 0.5 + 0.002, W / 2 + this.wheelR * 0.9);
+    plate.rotation.x = -0.12;
+    for (const sx of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.0008, 0.0008, ph * 0.9, 6), brass);
+      post.position.set(sx * pw * 0.42, plank.position.y + ph * 0.4, W / 2 + this.wheelR * 0.9 - 0.001);
+      this.group.add(post);
+    }
     this.group.add(plank, plate);
     // the dog stands on the plank
     this.dog.group.position.y = plank.position.y + this.baseH * 0.28;
@@ -294,6 +338,9 @@ export class Couch {
   readonly seatY: number;
   readonly seatW: number;
   readonly seatD: number;
+  /** the rolled arms: their x (±) and the top of the roll (local) */
+  readonly armX: number;
+  readonly armTop: number;
   constructor(cin: Cinema, w = 0.2) {
     const v = velvet(cin, '#c7a3a0', '#fff0ea');
     const seatH = w * 0.2, seatD = w * 0.42, legH = w * 0.09;
@@ -337,54 +384,74 @@ export class Couch {
     this.seatY = legH + seatH * 0.55 + seatH * 0.275 + seatH * 0.12;
     this.seatW = w * 0.86;
     this.seatD = seatD;
+    this.armX = w / 2 - w * 0.03;
+    this.armTop = legH + seatH * 0.95 + w * 0.075;
   }
 }
 
 /** muddy pawprints that appear along a path (local points), each at its own time */
 export class Pawprints {
   readonly mesh: THREE.InstancedMesh;
-  private pts: { p: THREE.Vector3; yaw: number; t: number }[] = [];
-  constructor(cin: Cinema, n: number, size = 0.012) {
+  private pts: { p: THREE.Vector3; yaw: number; t: number; tilt?: number }[] = [];
+  constructor(cin: Cinema, n: number, size = 0.026) {
+    // a paw: the main pad, four toes, a smear of mud and spatters (alpha); the mud's colour wetter at the centre
     const [cv, c] = canvas(256, 256);
     c.clearRect(0, 0, 256, 256);
     c.fillStyle = '#fff';
-    c.beginPath();
-    c.ellipse(128, 160, 52, 44, 0, 0, Math.PI * 2);
-    c.fill();
-    for (const [x, y, r] of [
-      [70, 92, 22],
-      [108, 66, 24],
-      [150, 66, 24],
-      [188, 92, 22],
-    ]) {
+    const blob = (x: number, y: number, rx: number, ry: number, rot = 0) => {
       c.beginPath();
-      c.ellipse(x, y, r * 0.8, r, 0, 0, Math.PI * 2);
+      c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+      c.fill();
+    };
+    blob(128, 164, 56, 46);
+    blob(128, 196, 34, 22);
+    for (const [x, y, r, rot] of [
+      [66, 98, 23, -0.4],
+      [106, 66, 25, -0.15],
+      [152, 66, 25, 0.15],
+      [192, 98, 23, 0.4],
+    ]) blob(x, y, r * 0.82, r, rot);
+    for (let i = 0; i < 26; i++) {
+      const a = hash(i * 1.7) * Math.PI * 2, r = 70 + hash(i * 3.1) * 50;
+      c.beginPath();
+      c.arc(128 + Math.cos(a) * r, 140 + Math.sin(a) * r * 0.9, 2 + hash(i * 7) * 8, 0, Math.PI * 2);
       c.fill();
     }
-    // spatters
-    for (let i = 0; i < 18; i++) {
-      c.beginPath();
-      c.arc(128 + (hash(i) - 0.5) * 220, 128 + (hash(i * 3) - 0.5) * 220, 2 + hash(i * 7) * 7, 0, Math.PI * 2);
-      c.fill();
-    }
-    const alpha = texture(cv, false);
-    const m = officeMat(cin, { color: new THREE.Color('#4a2e14'), roughness: 0.35, env: 0.3, alphaMap: alpha, alphaTest: 0.4, transparent: false });
+    const [mcv, mc] = canvas(256, 256);
+    const g = mc.createRadialGradient(128, 150, 10, 128, 150, 130);
+    g.addColorStop(0, '#4a2a10');
+    g.addColorStop(0.6, '#3a1e0a');
+    g.addColorStop(1, '#2a1406');
+    mc.fillStyle = g;
+    mc.fillRect(0, 0, 256, 256);
+    const m = new THREE.MeshPhysicalMaterial({
+      map: texture(mcv),
+      alphaMap: texture(cv, false),
+      alphaTest: 0.45,
+      roughness: 0.45,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.3,
+      envMap: cin.envMap,
+      envMapIntensity: 0.08,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
     this.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(size, size), m, n);
     this.mesh.frustumCulled = false;
     this.mesh.receiveShadow = true;
   }
-  /** lay the path: points (local), times each print appears */
-  setPath(pts: { p: THREE.Vector3; yaw: number; t: number }[]) {
+  /** lay the path: points (local), the paw's heading (yaw), when each appears, and a tilt (rad, about the local x) for slopes */
+  setPath(pts: { p: THREE.Vector3; yaw: number; t: number; tilt?: number }[]) {
     this.pts = pts;
   }
   update(t: number) {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3();
     for (let i = 0; i < this.mesh.count; i++) {
       const pt = this.pts[i];
-      const k = pt ? clamp01((t - pt.t) / 0.08) : 0;
-      e.set(-Math.PI / 2, 0, pt ? pt.yaw : 0, 'XYZ');
+      const k = pt ? clamp01((t - pt.t) / 0.06) : 0;
+      e.set(-Math.PI / 2, pt?.tilt ?? 0, pt ? pt.yaw : 0, 'XYZ');
       q.setFromEuler(e);
-      s.setScalar(k > 0 ? 0.6 + 0.4 * k : 0);
+      s.setScalar(k > 0 ? 0.75 + 0.25 * easeOutBack(k, 2) : 0);
       m.compose(pt ? pt.p : new THREE.Vector3(), q, s);
       this.mesh.setMatrixAt(i, m);
     }

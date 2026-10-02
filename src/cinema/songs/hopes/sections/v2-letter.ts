@@ -3,7 +3,7 @@ import type { Cinema } from '../../../cinema.ts';
 import { seg, smooth, easeInOutCubic } from '../../../kit/anim.ts';
 import type { HcOffice } from '../../../heroes/hc-office.ts';
 import { PropositionCard, Envelope, Tally, flight, slideOut, printedAt, tallyRoll } from '../../../heroes/hc-letter.ts';
-import { HcStamp, InkPrint, slam, inkMotion } from '../../../heroes/hc-stamp.ts';
+import { HcStamp, InkPrint, slam, inkMotion, STAMP, type SlamOpts } from '../../../heroes/hc-stamp.ts';
 import { SET } from './v2-set.ts';
 
 /**
@@ -29,16 +29,37 @@ export interface LetterSpec {
   /** where the stamp lands on the card (card-face metres from its centre) and its yaw */
   printAt: THREE.Vector3;
   printYaw: number;
+  /** the die's size relative to the stamp's real die (STAMP.dieL × dieW); the print and the stamp both scale */
+  printScale?: number;
   seed: number;
 }
+
+/**
+ * The clear field on A's card where the verdict lands: the vignette box (its engraving
+ * is light; the printed line and the hope stay clear). Card-face metres from the centre.
+ */
+export const VERDICT_FIELD = new THREE.Vector3(-0.047, -0.036, 0);
+
+/** shrink a card vignette to a small engraving at the top of its box, leaving the box's lower part clear for the verdict */
+export function smallVignette(draw: (c: CanvasRenderingContext2D, w: number, h: number) => void, k = VIGNETTE_K) {
+  return (c: CanvasRenderingContext2D, w: number, h: number) => {
+    c.save();
+    c.translate((w * (1 - k)) / 2, 0);
+    c.scale(k, k);
+    draw(c, w, h);
+    c.restore();
+  };
+}
+/** the vignette's size in its box (the rest of the box is the verdict's clear field) */
+export const VIGNETTE_K = 0.32;
 
 /** the card slides out this long after the envelope lands */
 export const SLIDE_AFTER = 0.3;
 /** where the envelope comes to rest: this far behind the card spot, this far above the blotter (the card hides under it) */
 export const ENV_BACK = 0.15;
 export const ENV_LIFT = 0.0025;
-/** the slam: a short hold so the print shows before the cut */
-export const SLAM = { hold: 0.16, lift: 0.3 };
+/** the slam: a short hold on the paper, then a fast lift out of frame, so the print holds clean before the cut */
+export const SLAM: SlamOpts = { hold: 0.12, lift: 0.18, liftTo: 0.6 };
 
 export class LetterRun {
   readonly card: PropositionCard;
@@ -57,7 +78,8 @@ export class LetterRun {
     this.card = new PropositionCard(cin, { number: spec.number, hope: spec.hope, line: spec.line, vignette: spec.vignette, seed: spec.seed });
     this.env = new Envelope(cin, { number: spec.number, seed: spec.seed });
     this.tally = new Tally(cin);
-    this.print = new InkPrint(cin, spec.verdict, { seed: spec.seed });
+    const k = spec.printScale ?? 1;
+    this.print = new InkPrint(cin, spec.verdict, { w: STAMP.dieL * k, h: STAMP.dieW * k * 1.12, seed: spec.seed });
     this.card.faceAnchor.add(this.print.mesh);
     this.print.mesh.position.copy(spec.printAt);
     this.print.mesh.rotation.z = spec.printYaw;
@@ -69,7 +91,7 @@ export class LetterRun {
   update(
     t: number,
     office: HcOffice,
-    o: { shoot: number; slamAt: number; showCard: boolean; showEnv: boolean; showTally: boolean; tally: [number, number][]; showStamp: boolean },
+    o: { shoot: number; slamAt: number; showCard: boolean; showEnv: boolean; showTally: boolean; tally: [number, number][]; showStamp: boolean; slam?: SlamOpts },
   ) {
     const f = flight(t, o.shoot, office.tubeMouth(), { pos: this.envAt, yaw: SET.cardYaw });
     const landAt = o.shoot + 0.42;
@@ -80,10 +102,11 @@ export class LetterRun {
     const under = this.envAt.clone().add(new THREE.Vector3(0, -0.0012, 0));
     const pos = under.lerp(SET.cardAt, so.out);
     pos.y += Math.sin(so.out * Math.PI) * 0.003;
-    const sl = slam(t, o.slamAt, SLAM);
+    const sl = slam(t, o.slamAt, o.slam ?? SLAM);
     this.card.set({ pos, yaw: SET.cardYaw, printed: printedAt(t, this.spec.words), show: o.showCard ? so.show : 0, flex: sl.flex });
     this.print.set(inkMotion(t, o.slamAt));
-    this.stamp.set({ pos: this.card.faceAnchor.localToWorld(this.spec.printAt.clone()), yaw: SET.cardYaw - this.spec.printYaw, ...sl, show: o.showStamp ? sl.show : 0 });
+    // the stamp's die runs along its local z: turn it a quarter so it lies along the print
+    this.stamp.set({ pos: this.card.faceAnchor.localToWorld(this.spec.printAt.clone()), yaw: SET.cardYaw - this.spec.printYaw + Math.PI / 2, scale: this.spec.printScale ?? 1, ...sl, show: o.showStamp ? sl.show : 0 });
     this.tally.set({ pos: SET.tallyAt, received: tallyRoll(t, o.tally), granted: 0, show: o.showTally ? 1 : 0 });
     return { slam: sl, flight: f, landAt };
   }
@@ -102,11 +125,13 @@ export class LetterRun {
     cin.shot(p, aim, { fov, focus: p.distanceTo(aim), aperture: 0.0022 });
   }
 
-  /** G: the verdict, a low look across the card at the print */
-  cameraG(cin: Cinema, t: number, d: number, elev: number, az: number, fov: number, shk: THREE.Vector3, impact: number) {
-    const aim = this.card.faceAnchor.localToWorld(new THREE.Vector3(-0.01, cin.portrait ? -0.005 : -0.03, 0));
-    const p = aim.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(elev) * d, Math.sin(elev) * d, Math.cos(az) * Math.cos(elev) * d)).add(shk).add(new THREE.Vector3(0, 0.006 * impact, 0));
-    cin.shot(p, aim, { fov, focus: p.distanceTo(aim), aperture: 0.002 });
-    void t;
+  /**
+   * G: the verdict: looking down on the print from `d` at `elev` (rad), swung `az`, the print raised `raise`
+   * (card-face metres) above the frame's centre so the read-along sits below it
+   */
+  cameraG(cin: Cinema, d: number, elev: number, az: number, fov: number, raise: number, shk: THREE.Vector3, impact: number) {
+    const aim = this.card.faceAnchor.localToWorld(this.spec.printAt.clone().add(new THREE.Vector3(0.006, -raise, 0)));
+    const p = aim.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(elev) * d, Math.sin(elev) * d, Math.cos(az) * Math.cos(elev) * d)).add(shk).add(new THREE.Vector3(0, 0.004 * impact, 0));
+    cin.shot(p, aim, { fov, focus: p.distanceTo(aim), aperture: 0.0014 });
   }
 }
