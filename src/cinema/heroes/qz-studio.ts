@@ -421,6 +421,11 @@ export class QzStudio {
   private ceilingSign!: LightBox;
   private towerLens!: THREE.MeshStandardMaterial;
   private workLight!: THREE.HemisphereLight;
+  private towerFly: { mesh: THREE.InstancedMesh; k: number; row: number; x: number; y: number; z: number }[] = [];
+  private towerRows: number[] = [];
+  private towerRopes: { x: number; z: number }[] = [];
+  private ropeMesh!: THREE.InstancedMesh;
+  private towerClear = -1;
 
   private constructor(cin: Cinema) {
     this.env = qzEnv(cin.renderer);
@@ -1027,8 +1032,10 @@ export class QzStudio {
       for (let j = 0; j < 3; j++) {
         const z = T.z0 + 1.2 + ((j + (i % 2) * 0.5) / 3) * (T.z1 - T.z0 - 2.2);
         pipes.setMatrixAt(k++, m4.makeTranslation(0, y + j * 0.31, z));
+        this.towerFly.push({ mesh: pipes, k: k - 1, row: i, x: 0, y: y + j * 0.31, z });
       }
     });
+    this.towerRows = ys;
     pipes.frustumCulled = false;
     pipes.layers.set(1);
     this.tower.add(pipes);
@@ -1041,9 +1048,11 @@ export class QzStudio {
       const x = -T.x + 0.8 + (i / (nr - 1)) * (2 * T.x - 1.6);
       const z = T.z0 + 0.8 + ((i * 0.618) % 1) * (T.z1 - T.z0 - 1.6);
       ropes.setMatrixAt(i, m4.compose(V3(x, 9.0, z), new THREE.Quaternion(), V3(1, T.top - 9, 1)));
+      this.towerRopes.push({ x, z });
     }
     ropes.frustumCulled = false;
     ropes.layers.set(1);
+    this.ropeMesh = ropes;
     this.tower.add(ropes);
     // fly galleries (catwalk rails) on both side walls, every 9 m
     for (let y = 14; y < T.top - 8; y += 9) {
@@ -1071,6 +1080,7 @@ export class QzStudio {
         const z = T.z0 + 1.2 + ((i % 2) * 0.5 / 3) * (T.z1 - T.z0 - 2.2);
         body.setMatrixAt(k, m4.makeTranslation(x, y - 0.2, z));
         lens.setMatrixAt(k, m4.makeTranslation(x, y - 0.385, z));
+        this.towerFly.push({ mesh: body, k, row: i, x, y: y - 0.2, z }, { mesh: lens, k, row: i, x, y: y - 0.385, z });
         k++;
       }
     });
@@ -1427,8 +1437,26 @@ export class QzStudio {
     this.outside.visible = door > 0.001;
     this.velour.visible = door < 0.001;
 
-    // ---- the tower
+    // ---- the tower: battens and lanterns below the rising set fly out ahead of it (they stack up just above
+    //      the set's own rig, like flown pieces), and the lift lines hang down only to the top of the set
     this.towerLens.emissiveIntensity = 10 * (s.tower ?? 0.5);
+    if (rise !== this.towerClear) {
+      this.towerClear = rise;
+      const clearY = rise + 10.4;
+      const m4 = new THREE.Matrix4();
+      const touched = new Set<THREE.InstancedMesh>();
+      for (const f of this.towerFly) {
+        const base = this.towerRows[f.row];
+        const y = Math.max(base, clearY + f.row * 0.34) + (f.y - base);
+        f.mesh.setMatrixAt(f.k, m4.makeTranslation(f.x, y, f.z));
+        touched.add(f.mesh);
+      }
+      for (const m of touched) m.instanceMatrix.needsUpdate = true;
+      const y0 = Math.max(9.0, rise + 8.6);
+      const top = STUDIO.slots.tower.top;
+      this.towerRopes.forEach((r, i) => this.ropeMesh.setMatrixAt(i, m4.compose(V3(r.x, y0, r.z), new THREE.Quaternion(), V3(1, top - y0, 1))));
+      this.ropeMesh.instanceMatrix.needsUpdate = true;
+    }
 
     // ---- the house: cameras and audience
     STUDIO.slots.cams.forEach((c, i) => {
