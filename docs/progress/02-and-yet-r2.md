@@ -33,12 +33,12 @@ No. 04 Go Hard, No. 06 Correct Nest and No. 07 Hopes and Copes are clean. The fl
 
 | film | text (canvas) | first seen | likely |
 |---|---|---|---|
-| 01 easy-3d | "SOONER" (900×560) | setup | a card or plate label clipped at the right: **fix** |
+| 01 easy-3d | "SOONER" (900×560) | setup | **fixed in code** (`v2-paper.ts`, fitWidth). Live after No. 01's next release |
 | 01 easy-3d | numbers "1", "12", "19", "33", "66" (2400×1600), "O" (3630×462) | setup | probably edge digits of an atlas or ring texture: check |
 | 03 grown-3d | weight values "-0.570" … (2048×2048, at x −9 / 2057) | setup | the weights-grid texture's edge columns: check whether the grid tiles; else inset |
 | 03 grown-3d | "open 0.84 · gaze: camera" (HUD) | 138 s | a HUD readout clipped at the bottom edge. Probably fixed by the `callout()` safe area if it's a callout; recheck after re-rendering |
-| 05 icecream-3d | "(MADE-UP LAB)" (1024×279) | setup | a tag clipped at the right: **fix** |
-| 05 icecream-3d | "IMAGINARY" (1024×1024, x −760) | setup | possibly curved or rotated text: check |
+| 05 icecream-3d | "(MADE-UP LAB)" (1024×279) | setup | **fixed in code** (`ic-mink.ts` badge, fitWidth). Live after No. 05's next release |
+| 05 icecream-3d | "IMAGINARY" (1024×1024, x −760) | setup | **intended**: the sticker liner's repeating pattern (`aside-sticker.ts`) |
 | 08 stick-3d | "HOT", "ROOM" (182×588, the thermometer card) | setup | **fixed in code** (`ps-forge.ts`, fitWidth). Live after No. 08's next release |
 | 08 stick-3d | "WHAT A SMITH KNOWS" (500×620, the rule sheet) | setup | **fixed in code** (`ps-forge.ts`). Live after No. 08's next release |
 | 08 stick-3d | "ALREADY AIMED HERE" (HUD) | 150 s | **fixed for every film**: `hud.ts` `callout()` now keeps its label inside a safe area (`CALLOUT_SAFE`). Live after each film's next release |
