@@ -10,7 +10,8 @@ import { wetStoneMaterial } from '../../../heroes/cn-nest.ts';
  *
  *   const T = new StoneTitle(env, 'CORRECT NEST'); await T.ready; group.add(T.group)
  *   T.layout(portrait, capHeight)        // one line (16:9) or two (9:16); call each frame (cheap)
- *   T.update(t, { rise: 0..1, stagger?: s, glow: 0..1, centre: world point the glow comes from })
+ *   T.update(t, { rise: 0..1, stagger?: s, glow: 0..1, centre: world point the glow comes from,
+ *                 key?: moonlight on the faces (0..), reach?: how far the glow reaches (m², gaussian) })
  *   T.width / T.height                   // the block's size (m) after layout
  */
 /** the letters' stone colour (dark river stone; moonlight and the nests' glow do the rest) */
@@ -27,9 +28,31 @@ export class StoneTitle {
   private portrait = false;
   private cap = 0.3;
   private lineW: number[] = [];
+  /** the letters' own moonlight key (direction toward the light, world space; colour; amount) */
+  readonly key = { uKeyDir: { value: new THREE.Vector3(0.25, 0.55, 1).normalize() }, uKeyCol: { value: new THREE.Color('#C9D6EE') }, uKeyAmt: { value: 0 } };
   constructor(env: THREE.Texture, text: string) {
     this.mat = wetStoneMaterial(env, { wet: 0.45 });
     this.mat.color.set(TITLE_STONE);
+    // the letters stand with the moon behind them, so their faces would be dark on dark grass: a cool
+    // moonlight key on the faces (a lighting term of the letters' own, so it doesn't spill on the grass)
+    const base = this.mat.onBeforeCompile;
+    const ku = this.key;
+    this.mat.onBeforeCompile = (sh, r) => {
+      base.call(this.mat, sh, r);
+      Object.assign(sh.uniforms, ku);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform vec3 uKeyDir, uKeyCol; uniform float uKeyAmt;')
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+           {
+             vec3 kd = normalize((viewMatrix * vec4(uKeyDir, 0.0)).xyz);
+             float lam = max(dot(normal, kd), 0.0);
+             totalEmissiveRadiance += diffuseColor.rgb * uKeyCol * (0.2 + 0.8*lam) * uKeyAmt;
+           }`,
+        );
+    };
+    this.mat.customProgramCacheKey = () => 'cn-stone-title';
     this.lines = text.split(' ');
     const lines = this.lines;
     this.ready = (async () => {
@@ -70,7 +93,7 @@ export class StoneTitle {
       L.mesh.scale.setScalar(cap);
     }
   }
-  update(t: number, s: { rise: number; stagger?: number; glow: number; centre: THREE.Vector3Like }) {
+  update(t: number, s: { rise: number; stagger?: number; glow: number; centre: THREE.Vector3Like; key?: number; reach?: number }) {
     const n = this.letters.length;
     const st = s.stagger ?? 0.06;
     this.letters.forEach((L, i) => {
@@ -87,6 +110,8 @@ export class StoneTitle {
     const u = this.mat.userData.u;
     u.uGlow.value = s.glow;
     u.uCentre.value.set(s.centre.x, s.centre.y, s.centre.z);
+    u.uReach.value = s.reach ?? 0.02;
+    this.key.uKeyAmt.value = s.key ?? 0;
     u.uFlick.value = 0.9 + 0.1 * Math.sin(t * 2.1);
     u.uT.value = t;
   }

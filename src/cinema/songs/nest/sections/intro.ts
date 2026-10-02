@@ -88,8 +88,17 @@ const ROW_P = [
 const STONE = 0.034;
 /** the crest's grass is shorter where the birds nest (multiplier) */
 const CREST_GRASS = 0.55;
+/** D: the track along the row (landscape): close framing while it tracks, the wide for "Never four/six" */
+const D_NEAR = { h: 1.5, z: 1.0, fov: 31 };
+const D_WIDE = { h: 1.85, z: 1.05, fov: 35 };
+/** D: how much of each nest's x the camera follows (1 = centred on it), the handheld kick on each click, the lead-in */
+const D_TRACK_K = 0.55;
+const D_KICK = 0.0035;
+const D_LEAD_IN = 0.3;
+/** D (9:16): how far the camera slides down the columns with the tilt */
+const D_TILT_P = 0.2;
 /** D (9:16): the camera over the two columns of nests ([x, height above ground, z]) */
-const D_CAM_P = { pos: [0.0, 1.85, 1.55], tgt: [0.0, -0.1, -0.12], fov: 40 };
+const D_CAM_P = { pos: [0.0, 1.9, 1.6], tgt: [0.0, -0.1, -0.34], fov: 44 };
 /** D: the click: how fast a nest lights on its word (s) and the flash decay */
 const LIGHT_IN = 0.16;
 const FLASH_TAU = 0.22;
@@ -99,6 +108,8 @@ const TITLE_Z = -0.75;
 /** E (9:16): the title stands further back, its two words stacked */
 const TITLE_Z_P = -1.25;
 const TITLE_RISE = 0.9;
+/** E (9:16): the rise starts this long after "correct" begins */
+const TITLE_LAG_P = 0.3;
 /** E: how hard the seven-stone nest blooms on "correct" (flash, 0..1.6) */
 const HEARTH = 0.75;
 /** E: the seven-stone nest's light while she sits on it (× default: her pale belly is right above it) */
@@ -107,6 +118,10 @@ const E_LIGHT = 0.45;
 const NESTLE = 0.022;
 /** E: the row's warm light on the stone title (point light intensity) */
 const TITLE_LIGHT = 0.5;
+/** E: the title's own moonlight key on its faces, and the row's ember glow on its lower edges (amount, reach m²) */
+const TITLE_KEY = 0.9;
+const TITLE_EMBER = 0.75;
+const TITLE_REACH = 0.22;
 /** E: the close camera on her in the seven-stone nest (offset from the nest), landscape / portrait */
 const E_CLOSE = { l: new THREE.Vector3(-0.5, 0.3, 0.85), p: new THREE.Vector3(-0.25, 0.42, 0.95) };
 /** E: the final frame (the screenshot): the glowing row in front, the stone title behind, the sky above */
@@ -220,6 +235,18 @@ function flockPose(i: number, t: number, camB: THREE.Vector3): BirdPose | null {
   };
 }
 
+/**
+ * D's track: a position along the row that arrives at stop[i] as the i-th number (2, 3, 5, 7) is
+ * spoken (eased between words), starting at the first stop and ending at `rest` for "Never four/six"
+ */
+function trackAt(t: number, stops: number[], rest: number) {
+  const ws = [T.two, T.three, T.five, T.seven];
+  if (t <= ws[0] - D_LEAD_IN) return stops[0];
+  let x = stops[0];
+  for (let i = 1; i < ws.length; i++) x = lerp(x, stops[i], easeInOutCubic(seg(t, ws[i - 1], ws[i])));
+  return lerp(x, rest, easeInOutCubic(seg(t, T.seven + 0.25, T.never1 + 0.6)));
+}
+
 // ---------------------------------------------------------------- cameras
 interface Cam {
   pos: THREE.Vector3;
@@ -270,14 +297,23 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       return { pos, tgt, fov: P ? 40 : 30, focus: pos.distanceTo(n), ap: 0.006 };
     }
     case 'D': {
+      // the track along the row: it reaches each nest as its number is spoken (2, 3, 5, 7), then eases
+      // back to the whole row for "Never four. Never six."
+      const kick = [T.two, T.three, T.five, T.seven].reduce((acc, w) => acc + hit(t, w, 0.12), 0);
       if (P) {
-        const pos = G(D_CAM_P.pos[0], D_CAM_P.pos[2], D_CAM_P.pos[1]).add(V3(0.03 * u, -0.06 * u, -0.08 * u));
-        const tgt = G(D_CAM_P.tgt[0], D_CAM_P.tgt[2], D_CAM_P.tgt[1]);
+        // 9:16: a tilt down the two columns (far row first) as they light, then settle on all six
+        const zc = trackAt(t, [ROW_P[0][1], ROW_P[1][1], ROW_P[3][1], ROW_P[5][1]], (ROW_P[0][1] + ROW_P[5][1]) / 2);
+        const pos = G(D_CAM_P.pos[0], D_CAM_P.pos[2], D_CAM_P.pos[1]).add(V3(0.03 * u, -0.06 * u, -0.08 * u + D_TILT_P * (zc - (ROW_P[0][1] + ROW_P[5][1]) / 2)));
+        const tgt = G(D_CAM_P.tgt[0], D_CAM_P.tgt[2] + (zc - (ROW_P[0][1] + ROW_P[5][1]) / 2) * 0.35, D_CAM_P.tgt[1]);
+        pos.add(shake(t * 3, D_KICK * kick, 7));
         return { pos, tgt, fov: D_CAM_P.fov, focus: pos.distanceTo(G(0, -0.08, 0)), ap: 0.005 };
       }
-      const pos = G(-0.12 + 0.24 * u, 1.75, 1.02 - 0.08 * u);
-      const tgt = G(-0.03 + 0.06 * u, -0.05, 0.02);
-      return { pos, tgt, fov: 33, focus: pos.distanceTo(G(0, 0, 0)), ap: 0.006 };
+      const xc = trackAt(t, [ROW_X[0], ROW_X[1], ROW_X[3], ROW_X[5]], 0);
+      const wide = smooth(seg(t, T.never1 - 0.2, T.never1 + 0.7));
+      const pos = G(xc * D_TRACK_K, lerp(D_NEAR.h, D_WIDE.h, wide), lerp(D_NEAR.z, D_WIDE.z, wide) - 0.05 * u);
+      const tgt = G(xc * D_TRACK_K * 0.95, -0.05, 0.02);
+      pos.add(shake(t * 3, D_KICK * kick, 7));
+      return { pos, tgt, fov: lerp(D_NEAR.fov, D_WIDE.fov, wide), focus: pos.distanceTo(G(xc * 0.8, 0, 0)), ap: 0.006 };
     }
     default: {
       // E: close on her in the seven-stone nest; on "correct" crane up and back to the final frame
@@ -308,6 +344,7 @@ const section: CinemaSection = {
     if (s === 'A') return t > T.faraway ? 0.14 : 0.5;
     if (s === 'B') return t > T.birds1End - 0.2 ? 0.12 : 0.22;
     if (s === 'E' && t > T.correct) return 0.3;
+    if (s === 'D' && t > T.two - 0.2 && t < T.never1 + 0.7) return 0.3;
     return 0.5;
   },
 
@@ -509,7 +546,15 @@ const section: CinemaSection = {
       W.title.layout(P, P ? TITLE_CAP * 0.85 : TITLE_CAP);
       const base = P ? G(0, TITLE_Z_P) : G(0, TITLE_Z);
       W.title.group.position.copy(base).add(V3(0, -0.01, 0));
-      W.title.update(t, { rise: seg(t, T.correct, T.correct + TITLE_RISE), glow: 0, centre: base });
+      // a cool moonlight key on the faces, the row's ember glow warming their lower edges
+      W.title.update(t, {
+        // 9:16: the letters start rising a beat later, as the crane reveals them (still on the word)
+        rise: seg(t, T.correct + (P ? TITLE_LAG_P : 0), T.correct + (P ? TITLE_LAG_P : 0) + TITLE_RISE),
+        key: TITLE_KEY,
+        glow: TITLE_EMBER * smooth(seg(t, T.correct, T.correct + 0.6)),
+        centre: base.clone().add(V3(0, -0.12, P ? 0.9 : 0.75)),
+        reach: TITLE_REACH,
+      });
       W.titleLight.position.copy(base).add(V3(0, 0.05, P ? 0.5 : 0.38));
       W.titleLight.intensity = TITLE_LIGHT * smooth(seg(t, T.correct - 0.2, T.correct + 0.6)) * (0.92 + 0.08 * Math.sin(t * 2.3));
     } else if (W.titleLight) {
@@ -582,7 +627,10 @@ const section: CinemaSection = {
         if (wd === null) continue;
         const p = cin.project(W.row[i].centreWorld().add(V3(0, 0, W.row[i].radius * (P ? 0.9 : 1.2))));
         const a = 1 - smooth(seg(t, shotEnd('D') - 0.3, shotEnd('D')));
-        drawNote(c, p.x, p.y + (P ? 120 : 92) * k, INTRO.count(n, isCorrect(n)), { a, k: k * 1.45, align: 'center', write: seg(t, wd, wd + 0.35) });
+        // fades out if its nest has tracked off frame (a note is never cut by an edge)
+        const nx = p.x;
+        const inFrame = smooth(seg(nx, edge + 20, edge + 90)) * smooth(seg(cin.W - nx, edge + 20, edge + 90));
+        drawNote(c, nx, p.y + (P ? 120 : 92) * k, INTRO.count(n, isCorrect(n)), { a: a * inFrame, k: k * 1.45, align: 'center', write: seg(t, wd, wd + 0.35) });
       }
     }
     if (s === 'E') {
@@ -614,7 +662,7 @@ const section: CinemaSection = {
     const s = shotAt(t);
     const P = ctx.cin.portrait;
     if (s === 'A') return { place: P ? 0.72 : 'low', theme: 'night' };
-    if (s === 'D') return { place: P ? 0.14 : 'high', theme: 'night' };
+    if (s === 'D') return { place: P ? 0.1 : 'high', theme: 'night' };
     if (s === 'E') return { place: P ? 0.12 : 'high', theme: 'night' };
     if (s === 'C') return { place: P ? 0.14 : 'high', theme: 'night' };
     return { place: 'low', theme: 'night' };

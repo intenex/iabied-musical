@@ -49,6 +49,8 @@ const A_CAM = { off: new THREE.Vector3(0.38, 0.16, 1.15), fov: [50, 70] };
 const B_CAM = { off: new THREE.Vector3(0.22, 0.08, 0.6), fov: [40, 60] };
 /** C: the camera in front of their faces (offset from between their heads), landscape / portrait */
 const C_CAM = { l: new THREE.Vector3(0.34, 0.02, -0.82), p: new THREE.Vector3(0.24, 0.05, -0.95) };
+/** C: how far the camera pushes in over the shot (fraction of its distance) */
+const C_PUSH = 0.18;
 /** D: the pull back from behind them: start and end (offsets from the pair), and how long after the card it settles */
 const D_FROM = new THREE.Vector3(0.26, 0.1, 0.75);
 const D_TO = new THREE.Vector3(0.7, 2.1, 4.6);
@@ -149,7 +151,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     case 'C': {
       // in front of them, a little to her side: both faces in the moonlight, her head on his
       const heads = W.him.headWorld().lerp(W.her.headWorld(), 0.5);
-      const pos = heads.clone().add(P ? C_CAM.p : C_CAM.l).add(V3(-0.02, -0.01, 0.06).multiplyScalar(u));
+      // a gentle push in as she rests her head on his (C_PUSH of the way to them), a touch of arc
+      const off = (P ? C_CAM.p : C_CAM.l).clone();
+      const pos = heads.clone().add(off.multiplyScalar(1 - C_PUSH * u)).add(V3(-0.03 * u, 0.006 * u, 0));
       const tgt = heads.clone().add(V3(0, P ? -0.035 : -0.02, 0));
       const clear: Clearing[] = [0.3, 0.55, 0.8, 1.0].map((f) => ({ x: lerp(heads.x, pos.x, f), z: lerp(heads.z, pos.z, f), r: 0.1 + 0.1 * f, press: 0.9 }));
       return { pos, tgt, fov: P ? 40 : 28, focus: pos.distanceTo(heads), ap: 0.0035, clear };
