@@ -151,8 +151,18 @@ export const V2 = {
   deadEnds: ['NO WI-FI', 'NO DRIVE', 'NO SPEAKER'],
   /** SETUP · shot D "It's sealed up tight!": the band wrapped round the shut case */
   sealed: 'SEALED',
-  /** shot F "Work the memory chips just right": the instrument chip on the see-through view */
-  xray: 'X-RAY VIEW',
+  /**
+   * shot F1 "Work the memory chips just right": the medium switch to an X-RAY FILM of the sealed box (the
+   * only way to see in; storyboard › Style fidelity). The film's label, in the medium's voice (as a patient
+   * label reads "SURNAME, I. · VIEW · DOSE"), its lead marker and its edge warning (films say DO NOT BEND)
+   */
+  film: {
+    label: ['SEALED, C.', '1 COMPUTER · AP', '70 kVp · 4 mAs · 176 BPM'],
+    marker: 'L',
+    warn: 'DO NOT OPEN',
+  },
+  /** shot F1/F2: the radiologist's grease-pencil notes on the film */
+  wax: { chips: 'MEMORY CHIPS', radio: 'RADIO WAVES!' },
   memory: 'MEMORY CHIPS',
   /** shot F "they hum a radio song!": the phone on its stand nearby, and what it receives */
   phoneTag: 'A PHONE NEARBY',

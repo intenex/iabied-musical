@@ -114,7 +114,7 @@ export class StandinSet {
     }
     this.dome = new THREE.Mesh(
       new THREE.LatheGeometry(prof, 64),
-      new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.16, envMap: env, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false }),
+      new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.07, envMap: env, envMapIntensity: 0.7, side: THREE.DoubleSide, depthWrite: false }),
     );
     this.dome.renderOrder = 4;
     this.plinthCol.add(this.dome);

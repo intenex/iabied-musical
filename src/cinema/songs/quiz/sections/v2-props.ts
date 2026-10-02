@@ -157,8 +157,8 @@ export function canvasTex(cv: HTMLCanvasElement, srgb = true) {
   t.needsUpdate = true;
   return t;
 }
-export function rrPath(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
-  c.beginPath();
+export function rrPath(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, begin = true) {
+  if (begin) c.beginPath();
   c.moveTo(x + r, y);
   c.arcTo(x + w, y, x + w, y + h, r);
   c.arcTo(x + w, y + h, x, y + h, r);
@@ -319,8 +319,11 @@ export function plate(env: THREE.Texture, o: PlateO): Plate {
   geo.translate(0, 0, -depth);
   let mat: THREE.Material;
   if (style === 'brass' || style === 'gold') {
-    const m = brass(env, { color: 0xffffff, roughness: 0.32, map });
-    m.metalness = 0.92;
+    // engraved brass: metallic enough to flash in the light, diffuse enough that a plate facing the
+    // dark house still reads (a pure mirror would only show the black audience)
+    const m = brass(env, { color: 0xffffff, roughness: 0.42, map });
+    m.metalness = 0.6;
+    m.envMapIntensity = 1.4;
     mat = m;
   } else if (style === 'enamel') {
     mat = lacquer(0xffffff, env, { map, roughness: 0.25, env: 0.6 });

@@ -65,9 +65,11 @@ export const PART_IDS: PartId[] = ['wifi', 'mic', 'spk', 'hdd1', 'hdd2'];
 /** case dimensions (m) */
 export const PC = { d: 0.42, h: 0.44, w: 0.2, wall: 0.004 };
 /** the bin: basket size, where it stands relative to nothing (the section places binRoot) */
-export const BIN = { w: 0.62, d: 0.26, h: 0.17, standH: 0.62, wire: 0.0022 };
+export const BIN = { w: 0.84, d: 0.28, h: 0.17, standH: 0.78, wire: 0.0022 };
 /** flight: the spring's pop before the part leaves, the flight time, the tag's drop after landing */
 export const FLIGHT = { pop: 0.07, fly: 0.5, lift: 0.22, tagLag: 0.04, tagDrop: 0.28 };
+/** the X-ray film: the density's colour (bright = dense) and the film base */
+export const XRAY = { ink: '#CFE2FF', bg: '#0D1726' };
 
 export interface ComputerOpts {
   eject: Record<PartId, number>;
@@ -295,6 +297,10 @@ export class Computer {
   private bandU = { uWrap: { value: 0 } };
   private anchors = new Map<string, { obj: THREE.Object3D; p: THREE.Vector3 }>();
   private exhibitPlate?: Plate;
+  /** X-RAY: each case mesh's normal material and its density material */
+  private xr: { mesh: THREE.Mesh; normal: THREE.Material | THREE.Material[]; xray: THREE.ShaderMaterial }[] = [];
+  private xrayOn = false;
+  private xrChip = new Map<THREE.Mesh, number>();
 
   constructor(readonly env: THREE.Texture, readonly o: ComputerOpts) {
     this.buildCase();
@@ -346,6 +352,29 @@ export class Computer {
     // power supply, bottom back
     const psu = box(0.15, 0.085, 0.15, new THREE.MeshStandardMaterial({ color: 0x1b1d20, metalness: 0.6, roughness: 0.35, envMap: env, envMapIntensity: 0.8 }), -d / 2 + 0.08, 0.047, -0.01, R);
     psu.name = 'psu';
+    // inside the power supply (hidden by its box; only the X-ray shows them): a toroidal transformer,
+    // three capacitors, a finned heatsink; and the exhaust fan's blades behind the back grille
+    const inner = new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 0.95, roughness: 0.5, envMap: env, envMapIntensity: 0.2 });
+    const tor = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.011, 12, 28), inner);
+    tor.position.set(-d / 2 + 0.05, 0.05, -0.01);
+    R.add(tor);
+    for (let i = 0; i < 3; i++) {
+      const cap = cyl(0.008, 0.008, 0.035, inner, 14);
+      cap.position.set(-d / 2 + 0.095 + i * 0.019, 0.04, 0.03);
+      R.add(cap);
+    }
+    for (let i = 0; i < 6; i++) box(0.002, 0.05, 0.06, inner, -d / 2 + 0.11 + i * 0.006, 0.05, -0.03, R);
+    const fanHub = cyl(0.014, 0.014, 0.012, inner, 16);
+    fanHub.rotation.z = Math.PI / 2;
+    fanHub.position.set(-d / 2 + 0.012, h - 0.1, 0);
+    R.add(fanHub);
+    for (let i = 0; i < 7; i++) {
+      const bl = box(0.003, 0.034, 0.014, inner, 0, 0, 0);
+      const a = (i / 7) * Math.PI * 2;
+      bl.position.set(-d / 2 + 0.012, h - 0.1 + Math.sin(a) * 0.025, Math.cos(a) * 0.025);
+      bl.rotation.x = a + 0.4;
+      R.add(bl);
+    }
     for (let i = 0; i < 6; i++) box(0.13, 0.003, 0.0025, chrome(env, { roughness: 0.25 }), -d / 2 + 0.08, 0.02 + i * 0.012, 0.066, R);
     // motherboard
     const tex = pcbTextures();
@@ -371,7 +400,19 @@ export class Computer {
     const board = new THREE.Mesh(new THREE.PlaneGeometry(MB.w, MB.h), this.boardMat);
     board.position.set(MB.x, MB.y, -w / 2 + wall + 0.006);
     R.add(board);
-    // standoffs behind it
+    // standoffs and screws (bright dots in the X-ray)
+    for (const [u, v] of [
+      [0.04, 0.04],
+      [0.96, 0.04],
+      [0.04, 0.96],
+      [0.96, 0.96],
+      [0.5, 0.96],
+    ]) {
+      const sc = cyl(0.0035, 0.0035, 0.006, chrome(env, { roughness: 0.3 }), 10);
+      sc.rotation.x = Math.PI / 2;
+      sc.position.set(MB.x + (u - 0.5) * MB.w, MB.y + (0.5 - v) * MB.h, -w / 2 + wall + 0.009);
+      R.add(sc);
+    }
     // the processor socket (glows from its edge) and a low chrome heatsink
     const sx = MB.x + MB.w * (0.45 - 0.5);
     const sy = MB.y + MB.h * (0.72 - 0.5);
@@ -475,7 +516,7 @@ export class Computer {
     const y0 = standH;
     const y1 = standH + h;
     // verticals around the sides
-    const n = 22;
+    const n = 30;
     for (let i = 0; i <= n; i++) {
       const x = -w / 2 + (i / n) * w;
       rod(V(x, y0, d / 2), V(x, y1, d / 2));
@@ -723,8 +764,8 @@ export class Computer {
       ['spk', P.speakers.tag, P.speakers.sub],
       ['hdd1', P.drives.tag, P.drives.sub],
     ];
-    const tw = 0.135;
-    const th = 0.115;
+    const tw = 0.185;
+    const th = 0.14;
     const y = BIN.standH + BIN.h - 0.012;
     list.forEach(([id, title, sub], i) => {
       const pl = plate(env, { id: `quiz/v2/tag-${id}`, title, sub, w: tw, h: th, style: 'brass', hole: true, split: 0.52 });
@@ -736,7 +777,7 @@ export class Computer {
       const hook = new THREE.Mesh(new THREE.TorusGeometry(0.006, 0.0012, 6, 16), brass(env));
       hook.position.set(0, 0.0, 0.002);
       root.add(hook);
-      const x = -BIN.w / 2 + 0.085 + i * ((BIN.w - 0.17) / 3);
+      const x = -BIN.w / 2 + 0.105 + i * ((BIN.w - 0.21) / 3);
       const at = V(x, y, BIN.d / 2 + 0.016);
       root.position.copy(at);
       root.visible = false;
@@ -787,6 +828,70 @@ export class Computer {
     if (!tg) return out.set(0, 0, 0);
     tg.plate.group.updateWorldMatrix(true, false);
     return out.setFromMatrixPosition(tg.plate.group.matrixWorld);
+  }
+
+  // ---------------------------------------------------------------- X-ray
+  /**
+   * Build the density materials once (after ready). An X-ray shows how much
+   * matter a ray crosses: metal bright, boards and plastic faint. Every case
+   * mesh gets an additive, depth-free material whose brightness is its density
+   * times the path length through its skin (grazing angles cross more, so
+   * sheet edges glow): overlapping parts add up like real film exposure.
+   */
+  private buildXray() {
+    if (this.xr.length) return;
+    const col = new THREE.Color(XRAY.ink);
+    const mk = (density: number, map?: THREE.Texture) =>
+      new THREE.ShaderMaterial({
+        uniforms: { uD: { value: density }, uGlow: { value: 0 }, uCol: { value: col }, uMap: { value: map ?? null }, uHasMap: { value: map ? 1 : 0 } },
+        vertexShader: /* glsl */ `
+          varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+          void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = -mv.xyz; vN = normalMatrix * normal; vUv = uv; gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: /* glsl */ `
+          uniform float uD, uGlow, uHasMap; uniform vec3 uCol; uniform sampler2D uMap;
+          varying vec3 vN; varying vec3 vV; varying vec2 vUv;
+          void main(){
+            float f = 1.0 - abs(dot(normalize(vN), normalize(vV)));
+            float th = 0.07 + 0.93 * pow(f, 3.0);
+            float d = uD * th;
+            if (uHasMap > 0.5) d = uD * (0.12 + 1.4 * texture2D(uMap, vUv).r);
+            gl_FragColor = vec4(uCol * (d + uGlow), 1.0);
+          }`,
+        blending: THREE.AdditiveBlending,
+        depthTest: false,
+        depthWrite: false,
+        transparent: true,
+        side: THREE.DoubleSide,
+      });
+    const chipSet = new Set(this.chipMeshes);
+    this.caseRoot.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = m.material as THREE.MeshStandardMaterial;
+      let x: THREE.ShaderMaterial;
+      if (mat === this.boardMat) x = mk(0.07, this.boardMat.emissiveMap!);
+      else if (chipSet.has(m)) {
+        x = mk(0.42);
+        this.xrChip.set(m, this.chipMeshes.indexOf(m));
+      } else if (m === this.band) x = mk(0.02);
+      else if ((mat as unknown as THREE.MeshBasicMaterial).isMeshBasicMaterial) x = mk(0.05);
+      else if ((mat.metalness ?? 0) >= 0.9) x = mk(0.5);
+      else if ((mat.metalness ?? 0) >= 0.35) x = mk(0.26);
+      else x = mk(0.07);
+      this.xr.push({ mesh: m, normal: m.material, xray: x });
+    });
+  }
+
+  /** switch the case to its X-ray look (true) or back (false); glow per chip via update's chip() */
+  setXray(on: boolean) {
+    if (on === this.xrayOn) return;
+    this.buildXray();
+    this.xrayOn = on;
+    for (const r of this.xr) {
+      r.mesh.material = on ? r.xray : r.normal;
+      r.mesh.castShadow = !on;
+    }
+    this.innerLight.visible = !on;
   }
 
   // ---------------------------------------------------------------- pose
@@ -884,6 +989,8 @@ export class Computer {
       const extra = s.chip ? s.chip(i) : 0;
       this.chips[i].emissiveIntensity = base * 1.4 + extra * 9;
     }
+    if (this.xrayOn)
+      for (const [m, i] of this.xrChip) ((m.material as THREE.ShaderMaterial).uniforms.uGlow.value = (s.chip ? s.chip(i) : 0) * 1.1 + mind * 0.06);
     // ---- the panel: away off the left (-x, +z), then slams on
     const pn = s.panel ?? 0;
     const { d, h, w } = PC;
