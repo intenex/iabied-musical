@@ -413,9 +413,14 @@ function emberTexture() {
 /** the brazier's painted band (a stepped fret in cochineal and black on cream), wraps around */
 function brazierTexture(): THREE.Texture {
   const [c, g] = cv(1024, 256);
-  g.fillStyle = '#A9643A';
+  g.fillStyle = '#C07A44';
   g.fillRect(0, 0, 1024, 256);
-  g.fillStyle = '#D9C49A';
+  // burnished clay: soft streaks
+  for (let i = 0; i < 60; i++) {
+    g.fillStyle = `rgba(${h1(i) > 0.5 ? '255,220,170' : '90,40,20'},${0.04 + h1(i * 3) * 0.06})`;
+    g.fillRect(h1(i * 7) * 1024, 0, 6 + h1(i * 2) * 30, 256);
+  }
+  g.fillStyle = '#E6D2A6';
   g.fillRect(0, 70, 1024, 116);
   g.fillStyle = PS.cochineal;
   g.fillRect(0, 60, 1024, 12);
@@ -758,6 +763,17 @@ export class PsShore {
             float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
             diffuseColor.rgb = mix(vec3(lum), diffuseColor.rgb, 0.78);
           }`,
+        )
+        .replace(
+          '#include <aomap_fragment>',
+          `#include <aomap_fragment>
+          {
+            // the sand by the brazier saturates gently instead of burning out
+            vec3 dd = reflectedLight.directDiffuse;
+            float m = max(max(dd.r, dd.g), dd.b);
+            float mm = m > 0.45 ? 0.45 + (m - 0.45) / (1.0 + (m - 0.45) / 0.5) : m;
+            reflectedLight.directDiffuse = dd * (mm / max(m, 1e-5));
+          }`,
         );
     };
     sandM.customProgramCacheKey = () => 'ps-shore-sand';
@@ -845,7 +861,7 @@ export class PsShore {
       new THREE.Vector2(0.0, 0.48),
     ];
     const bowlG = new THREE.LatheGeometry(prof, 72);
-    const bowlM = new THREE.MeshStandardMaterial({ map: brazierTexture(), roughness: 0.82, metalness: 0, envMap: env, envMapIntensity: 0.02 });
+    const bowlM = new THREE.MeshStandardMaterial({ map: brazierTexture(), roughness: 0.7, metalness: 0, envMap: env, envMapIntensity: 0.04 });
     const bowl = new THREE.Mesh(bowlG, bowlM);
     bowl.castShadow = false;
     bowl.receiveShadow = true;
@@ -940,7 +956,7 @@ export class PsShore {
     }
 
     // ---- lights
-    this.fire = new THREE.PointLight(new THREE.Color(FIRE_LIGHT), 22, SHORE.radius, 1.7);
+    this.fire = new THREE.PointLight(new THREE.Color(FIRE_LIGHT), 13.5, SHORE.radius, 1.35);
     this.fire.position.set(0, SHORE.flameY, 0);
     this.fire.castShadow = o.shadows ?? true;
     this.fire.shadow.mapSize.set(1024, 1024);
@@ -983,7 +999,7 @@ export class PsShore {
     // ---- the light: the lit circle (cutoff = radius; decay keeps a felt edge)
     const R = (s.radius ?? SHORE.radius) * (1 - gut * 0.45) * lerp(0.45, 1, smooth(fireAmt));
     this.fire.distance = Math.max(0.5, R);
-    this.fire.intensity = 22 * (s.intensity ?? 1) * Math.pow(glowA, 1.6) * Math.max(0.2, fk) * (1 - gut * 0.4);
+    this.fire.intensity = 13.5 * (s.intensity ?? 1) * Math.max(Math.pow(glowA, 1.6), glowA * 0.22) * Math.max(0.2, fk) * (1 - gut * 0.4);
     this.fire.visible = this.fire.intensity > 0.01;
     this.fire.position.set(nz(t * 5.1, 7) * 0.035 * fl, SHORE.flameY * lerp(0.75, 1, flame) + nz(t * 6.3, 8) * 0.03 * fl, nz(t * 4.7, 9) * 0.035 * fl);
     this.fire.castShadow = (s.shadows ?? true) && this.fire.visible;
