@@ -740,7 +740,8 @@ function hashJ(n: number) {
 
 // ---------------------------------------------------------------- ground + far ridges
 function groundMaterial(env: THREE.Texture) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1.0, metalness: 0, envMap: env, envMapIntensity: 0.02 });
+  // physical with a low specular: rough meadow at grazing angles must not mirror the low moon into a pale sheet
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 1.0, metalness: 0, specularIntensity: 0.08, envMap: env, envMapIntensity: 0.02 });
   const u = { uHaze: { value: 1 }, uCam: { value: new THREE.Vector3() }, uHazeCol: { value: new THREE.Color(0.010, 0.016, 0.03) } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
