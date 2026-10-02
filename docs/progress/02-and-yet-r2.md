@@ -36,12 +36,12 @@ No. 04 Go Hard, No. 06 Correct Nest and No. 07 Hopes and Copes are clean. The fl
 | 01 easy-3d | "SOONER" (900×560) | setup | a card or plate label clipped at the right: **fix** |
 | 01 easy-3d | numbers "1", "12", "19", "33", "66" (2400×1600), "O" (3630×462) | setup | probably edge digits of an atlas or ring texture: check |
 | 03 grown-3d | weight values "-0.570" … (2048×2048, at x −9 / 2057) | setup | the weights-grid texture's edge columns: check whether the grid tiles; else inset |
-| 03 grown-3d | "open 0.84 · gaze: camera" (HUD) | 138 s | a HUD readout clipped at the bottom edge: **fix** (keep 64 px from the edge) |
+| 03 grown-3d | "open 0.84 · gaze: camera" (HUD) | 138 s | a HUD readout clipped at the bottom edge. Probably fixed by the `callout()` safe area if it's a callout; recheck after re-rendering |
 | 05 icecream-3d | "(MADE-UP LAB)" (1024×279) | setup | a tag clipped at the right: **fix** |
 | 05 icecream-3d | "IMAGINARY" (1024×1024, x −760) | setup | possibly curved or rotated text: check |
-| 08 stick-3d | "HOT", "ROOM" (182×588, the thermometer card) | setup | labels clipped by the narrow card: **fix** (`ps-forge.ts`) |
-| 08 stick-3d | "WHAT A SMITH KNOWS" (500×620, the rule sheet) | setup | title clipped: **fix** (`ps-forge.ts`) |
-| 08 stick-3d | "ALREADY AIMED HERE" (HUD) | 150 s | a tag clipped at the right edge: **fix** (`ch2.ts` callout placement) |
+| 08 stick-3d | "HOT", "ROOM" (182×588, the thermometer card) | setup | **fixed in code** (`ps-forge.ts`, fitWidth). Live after No. 08's next release |
+| 08 stick-3d | "WHAT A SMITH KNOWS" (500×620, the rule sheet) | setup | **fixed in code** (`ps-forge.ts`). Live after No. 08's next release |
+| 08 stick-3d | "ALREADY AIMED HERE" (HUD) | 150 s | **fixed for every film**: `hud.ts` `callout()` now keeps its label inside a safe area (`CALLOUT_SAFE`). Live after each film's next release |
 
 Fixing a released film means re-releasing it as a new `rN` (see its EDIT.md › Release). Batch the fixes per film.
 
