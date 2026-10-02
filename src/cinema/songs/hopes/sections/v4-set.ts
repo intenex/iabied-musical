@@ -46,12 +46,15 @@ export const PLACE = {
   /** the cabinet behind the door: centred on the doorway, set back in the machine's room */
   cabinet: new THREE.Vector3(OFFICE.door.x, OFFICE.floorY, OFFICE.wallZ - 0.62),
   cabinetH: 1.95,
-  /** the verdict on the stage boards (stage space): downstage centre, in front of his desk */
-  stagePrint: new THREE.Vector3(-0.005, 0.0012, 0.075),
+  /** the verdict on the stage boards (stage space): mid-stage, left of his desk, out of the footlights' hot pool */
+  stagePrint: new THREE.Vector3(-0.045, 0.0012, 0.03),
   /** the five NO cards: centre of the row on the blotter, spacing */
   noRow: new THREE.Vector3(0.2, 0.004, 0.12),
   noGap: 0.118,
 };
+
+/** the verdict's ink on the stage boards: a brighter vermilion than on paper, so it reads on dark wood */
+const STAGE_INK = 0xff3a22;
 
 /** the five hopes that get the five NOs (indices into CHORUS.copes) */
 export const NO_COPES = [0, 4, 9, 13, 23];
@@ -167,7 +170,7 @@ async function build(ctx: SectionCtx): Promise<World> {
   root.add(stamp.group);
   for (const s of stamps) root.add(s.group);
   // the verdict printed on the stage floor (stage space: faces +y once laid flat)
-  const stagePrint = new InkPrint(cin, V4.stamp.split(' · '), { seed: 11, w: STAMP.dieL / PLACE.theatreScale, h: STAMP.dieW / PLACE.theatreScale });
+  const stagePrint = new InkPrint(cin, V4.stamp.split(' · '), { seed: 11, w: STAMP.dieL / PLACE.theatreScale, h: STAMP.dieW / PLACE.theatreScale, color: STAGE_INK });
   stagePrint.mesh.rotation.x = -Math.PI / 2;
   stagePrint.mesh.position.copy(PLACE.stagePrint);
   theatre.stage.add(stagePrint.mesh);

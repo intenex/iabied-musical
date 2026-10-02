@@ -41,16 +41,21 @@ export const STUDY = {
   /** the gentleman stands behind his desk, a little right of centre */
   man: new THREE.Vector3(0.07, 0, -0.045),
   manH: 0.17,
-  /** he faces the audience, a little toward stage left (the model faces -x at rest) */
-  manYaw: -1.05,
+  /** he faces upstage, his back to us, reading by his bright window (the model faces +x at rest); never a face */
+  manYaw: 1.35,
+  /** facing the audience (the newspaper shot: the paper hides his face) */
+  faceFront: -1.45,
+  /** the rain from the flies: letters per second, fall time (s), how many at most */
+  rainRate: 14,
+  rainFall: 0.55,
   desk: new THREE.Vector3(0.07, 0, 0.0),
   basket: new THREE.Vector3(0.155, 0, 0.02),
   hatStand: new THREE.Vector3(0.215, 0, -0.07),
   /** the ants' palace, stage left (audience's left) */
   palace: new THREE.Vector3(-0.17, 0, -0.02),
   /** the ants' route: from the right wing, across the front of the stage, to the palace gate */
-  antPath: [new THREE.Vector3(0.32, 0, 0.085), new THREE.Vector3(0.12, 0, 0.09), new THREE.Vector3(-0.05, 0, 0.07), new THREE.Vector3(-0.15, 0, 0.035)],
-  antLen: 0.017,
+  antPath: [new THREE.Vector3(0.32, 0, 0.06), new THREE.Vector3(0.12, 0, 0.062), new THREE.Vector3(-0.05, 0, 0.055), new THREE.Vector3(-0.15, 0, 0.03)],
+  antLen: 0.021,
   ants: 9,
 };
 
@@ -64,6 +69,8 @@ export interface StudyParams {
   toss?: number;
   /** show the letter in his hand at all */
   letter?: number;
+  /** stage-local point where the tossed letter lands */
+  landAt?: THREE.Vector3;
   /** 0..1 the ants' march along their path (0 = still in the wings, 1 = at the gate) */
   march?: number;
   /** show the ants */
@@ -76,6 +83,12 @@ export interface StudyParams {
   paper?: number;
   /** stage-local offset for the newspaper's page turn wobble */
   rustle?: number;
+  /** his facing (radians; default STUDY.manYaw, his back to us). STUDY.faceFront = facing the audience */
+  yaw?: number;
+  /** letters raining down from the flies: seconds since the rain began (<0 = none) */
+  rain?: number;
+  /** where the rain lands: 0 = scattered over the stage, 1 = all into his wastebasket */
+  rainToBasket?: number;
 }
 
 // ---------------------------------------------------------------- the painted drop
@@ -325,6 +338,7 @@ export class Study {
   private palace: THREE.Group;
   private basket: THREE.Group;
   private basketLetters: THREE.InstancedMesh;
+  private rainLetters: THREE.InstancedMesh;
   private letter: THREE.Mesh;
   private paper: THREE.Group;
   private backLight: THREE.PointLight;
@@ -392,6 +406,10 @@ export class Study {
     this.basketLetters.castShadow = true;
     this.basketLetters.frustumCulled = false;
     this.group.add(this.basketLetters);
+    this.rainLetters = new THREE.InstancedMesh(lgeo, lmat, 48);
+    this.rainLetters.castShadow = true;
+    this.rainLetters.frustumCulled = false;
+    this.group.add(this.rainLetters);
     // the letter in his hand
     this.letter = new THREE.Mesh(new THREE.PlaneGeometry(0.016, 0.011), new THREE.MeshStandardMaterial({ map: letterTex(9), roughness: 0.8, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.05 }));
     this.letter.castShadow = true;
@@ -416,9 +434,10 @@ export class Study {
     this.backLight = new THREE.PointLight(new THREE.Color(1, 0.82, 0.55), 0, 0.5, 2);
     this.backLight.position.set(STUDY.man.x + 0.01, 0.15, STUDY.man.z - 0.08);
     this.group.add(this.backLight);
-    this.rimLight = new THREE.SpotLight(new THREE.Color(1, 0.86, 0.62), 0, 0.8, 0.5, 0.6, 2);
-    this.rimLight.position.set(STUDY.man.x - 0.03, 0.22, STUDY.man.z - 0.16);
-    this.rimLight.target.position.set(STUDY.man.x, 0.1, STUDY.man.z);
+    // the window's light rimming his head and shoulders (a narrow cone, so it doesn't pool on the boards)
+    this.rimLight = new THREE.SpotLight(new THREE.Color(1, 0.86, 0.62), 0, 0.6, 0.22, 0.5, 2);
+    this.rimLight.position.set(STUDY.man.x + 0.02, 0.24, STUDY.man.z - 0.2);
+    this.rimLight.target.position.set(STUDY.man.x, 0.15, STUDY.man.z);
     this.rimLight.castShadow = true;
     this.rimLight.shadow.mapSize.set(1024, 1024);
     this.rimLight.shadow.bias = -0.0005;
@@ -454,11 +473,11 @@ export class Study {
               // model units: feet at y = 0, crown at y = 1 (fitHeight scales the whole node)
               float up = smoothstep(0.52, 0.82, transformed.y);
               float head = smoothstep(0.8, 0.9, transformed.y);
-              float shake = sin(uT * 47.0) * 0.5 + sin(uT * 31.0 + 1.3) * 0.5;
-              transformed.y += uLaugh * up * 0.012 * shake;
-              // lean back from the waist, head thrown back
-              transformed.x += uLaugh * (up * 0.05 * (transformed.y - 0.52) * 3.0 + head * 0.02);
-              transformed.x += uLaugh * up * 0.004 * sin(uT * 23.0);
+              // a belly laugh: the shoulders heave (about 4 a second), the head goes back
+              float shake = abs(sin(uT * 13.0)) * 0.8 + sin(uT * 29.0 + 1.3) * 0.2;
+              transformed.y += uLaugh * up * 0.03 * shake;
+              transformed.x -= uLaugh * (up * 0.08 * (transformed.y - 0.52) * 3.0 + head * 0.035);
+              transformed.z += uLaugh * up * 0.008 * sin(uT * 13.0);
             }`,
           );
         };
@@ -527,27 +546,25 @@ export class Study {
   update(p: StudyParams) {
     const t = p.t;
     const back = p.back ?? 1;
-    this.backLight.intensity = 0.05 * back;
-    this.rimLight.intensity = 1.2 * back;
+    this.backLight.intensity = 0.03 * back;
+    this.rimLight.intensity = 0.9 * back;
     this.manU.uLaugh.value = clamp01(p.laugh ?? 0);
+    if (this.man) this.man.rotation.y = p.yaw ?? STUDY.manYaw;
     this.manU.uT.value = t;
     // the letter: in his hand (at chest height, in front), then tossed back over his shoulder
     const lv = p.letter ?? 1;
     const toss = p.toss ?? 0;
-    const hand = new THREE.Vector3(STUDY.man.x - 0.01, 0.095, STUDY.man.z + 0.028);
+    const hand = new THREE.Vector3(STUDY.man.x - 0.006, 0.1, STUDY.man.z - 0.02);
     if (lv <= 0.001) this.letter.visible = false;
     else {
       this.letter.visible = true;
       const u = clamp01(toss);
-      const end = new THREE.Vector3(STUDY.man.x + 0.06, 0.0, STUDY.man.z - 0.09);
-      const pos = hand.clone().lerp(end, u);
-      pos.y += Math.sin(u * Math.PI) * 0.09;
+      const end = p.landAt ?? new THREE.Vector3(STUDY.man.x, 0, STUDY.man.z + 0.1);
+      const pos = hand.clone().lerp(new THREE.Vector3(end.x, 0.0006, end.z), u);
+      pos.y += Math.sin(u * Math.PI) * 0.07;
       this.letter.position.copy(pos);
-      this.letter.rotation.set(-0.3 - u * 9, u * 4, 0.2 + u * 6);
-      if (u >= 1) {
-        this.letter.position.y = 0.0005;
-        this.letter.rotation.set(-Math.PI / 2, 0, 0.7);
-      }
+      this.letter.rotation.set(-0.3 - u * 7.5, u * 3, 0.2 + u * 5.2);
+      if (u >= 1) this.letter.rotation.set(-Math.PI / 2, 0, 0.5);
     }
     // ants: a column marching along the path, legs from the clip at their own offsets
     const showAnts = p.ants ?? 1;
@@ -617,6 +634,34 @@ export class Study {
       this.basketLetters.setMatrixAt(i, m);
     }
     this.basketLetters.instanceMatrix.needsUpdate = true;
+    // rain from the flies: letter i drops at rain = i / rainRate, flutters down in rainFall s, lands
+    {
+      const rt = p.rain ?? -1;
+      const toB = clamp01(p.rainToBasket ?? 0);
+      const n2 = this.rainLetters.count;
+      for (let i = 0; i < n2; i++) {
+        const t0 = i / STUDY.rainRate;
+        const a = rt - t0;
+        if (rt < 0 || a < 0) {
+          m.makeScale(0, 0, 0);
+          this.rainLetters.setMatrixAt(i, m);
+          continue;
+        }
+        const u = Math.min(1, a / STUDY.rainFall);
+        const into = hash(i * 9.7) < toB;
+        const land = into
+          ? new THREE.Vector3(STUDY.basket.x + (hash(i * 2.1) - 0.5) * 0.018, 0.012 + Math.min(i, 30) * 0.0009, STUDY.basket.z + (hash(i * 3.1) - 0.5) * 0.018)
+          : new THREE.Vector3((hash(i * 4.3) - 0.5) * 0.42, 0.0007 + (i % 5) * 0.0002, (hash(i * 6.1) - 0.3) * 0.16);
+        const from = new THREE.Vector3(land.x + (hash(i * 5.5) - 0.5) * 0.06, 0.42, land.z - 0.02);
+        const pos = from.clone().lerp(land, u * u * (3 - 2 * u) * 0.25 + u * 0.75);
+        pos.x += Math.sin(a * 9 + i) * 0.012 * (1 - u);
+        e.set(u < 1 ? Math.sin(a * 7 + i) * 1.2 : -Math.PI / 2, hash(i * 7.1) * 6.28 + a * 3 * (1 - u), u < 1 ? Math.cos(a * 6 + i) * 0.9 : 0);
+        q.setFromEuler(e);
+        m.compose(pos, q, new THREE.Vector3(1, 1, 1));
+        this.rainLetters.setMatrixAt(i, m);
+      }
+      this.rainLetters.instanceMatrix.needsUpdate = true;
+    }
     // newspaper: rises from the desk to in front of his face
     const pp = smooth(p.paper ?? 0);
     this.paper.visible = pp > 0.001;
