@@ -1,0 +1,67 @@
+# No. 09 "Could a Superintelligence Do That?": live progress
+
+The live checklist for this film. The director updates it and commits after every phase, so any session can resume from **Next step** at the bottom. The playbook is in [../13-handoff.md](../13-handoff.md).
+
+The user's request (2026-10-02): "Here's the next video to work on", meaning build it to the full standard and release it, end to end.
+
+## Facts
+
+| | |
+|---|---|
+| Take | `songs/09-could-a-superintelligence-do-that/audio/take1.m4a` (3:11; the Style says 176 BPM swing, the take runs at about 176.5) |
+| Score | `src/videos/could-a-superintelligence-do-that/score.ts`, catalog id `could-a-superintelligence-do-that` |
+| Timing | `public/timing/could-a-superintelligence-do-that.json`, `public/audio/could-a-superintelligence-do-that.m4a` |
+| Book | `docs/book/09-could-a-superintelligence-do-that.md`; Ch. 6 "We'd Lose", second half (`ref/book/chapters/06-wed-lose.md`, from "So we will pretend that nobody in the big boats…" to the end) |
+| Film | id `quiz-3d`, folder `src/cinema/songs/quiz/`, heroes `src/cinema/heroes/qz-*.ts` |
+| Storyboard | `docs/storyboard-09.md` |
+| Builders | agents `qz-a` … `qz-e` (brief template: `docs/14-builder-brief.md`) |
+| Release | slug `could-a-superintelligence-do-that`, folder `out/films-site/could-a-superintelligence-do-that/r1` |
+
+**Voices:**
+- THE HOSTESS (female): `lead`, sung, and in the spoken outro.
+- MR. SOBERSKEPTIC (male baritone): `duet`.
+- THE ANNOUNCER (the big spoken intro): `spoken`.
+- The backing singers: `choir` for their own lines ("Humans did that too!", "Nature's just the floor!"); `backing` for the bracketed answers and the audience's "Ooooh!".
+
+**Sections** (aligned starts, from `songs/09-could-a-superintelligence-do-that/work/analyze.log`):
+
+| intro | ch1 | v1 | v2 | ch2 | v3 | bonus | br1 | br2 | final | outro |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.28 | 20.49 | 31.29 | 54.24 | 74.43 | 86.53 | 106.73 | 121.61 | 137.87 | 151.49 | 170.55 |
+
+- First sung word per section: intro 1.96, ch1 21.12, v1 32.20, v2 55.10, ch2 75.19, v3 86.06 (a pickup), bonus 106.36 (a pickup), br1 122.36, br2 138.42, final 152.10, outro 171.14.
+- The take ends at 191.6: the hostess's last word is at 183.5, then a buzzer and applause, then canned laughter from 188.5 to 191.
+
+## Checklist
+
+- [x] Take saved, line stamps read (`songs/09-could-a-superintelligence-do-that/work/stamps.srt`, gitignored)
+- [x] Score matched to the take
+- [x] Aligned and QA passed: 417/418 words from audio, three manual anchors (`anchors.json`: the intro's "Please", chorus 2's second "Could a superintelligence", the final's slow "Don't ask why"); the sync sheet checked row by row (commit b6c2187)
+- [ ] Book brief and Ch. 6 (second half) read; `docs/storyboard-09.md` written and committed
+- [ ] Film folder scaffolded (video.ts, palette.ts, look.ts, copy.ts, EDIT.md, placeholder sections), registered in `src/videos/index.ts`
+- [ ] Builders A–E launched (status per builder below)
+- [ ] Director reviews done; all five builders signed off
+- [ ] Director seams pass; whole-film contact sheets in both aspects; EDIT.md Release section
+- [ ] Final render from a worktree (both aspects); phone cuts
+- [ ] HLS `out/films-site/could-a-superintelligence-do-that/r1` + 720p fallbacks; wrangler deploy; catalog entry; vercel deploy
+- [ ] Verified live; phone cuts sent to the user
+
+## Builder status
+
+| builder | owns | status |
+|---|---|---|
+| qz-a | intro, ch1; heroes `qz-studio.ts`, `qz-chorus.ts` | not launched |
+| qz-b | v1; heroes `qz-puppets.ts`, `qz-podium.ts` | not launched |
+| qz-c | v2, v3 | not launched |
+| qz-d | bonus, br1, br2 | not launched |
+| qz-e | ch2, final, outro; hero `qz-plaques.ts` | not launched |
+
+## Decisions and notes
+
+- Long lines are split at sentence breaks ("Question one!" / the question), so each read-along line fits.
+- The take sings "Work the memory chips just right" (the lyric sheet's wording), so the score matches.
+- The final "try" is held from 160.0 to about 162.6, but its word ends at 160.3 in the timing. The line stays on screen until "Could it?" at 163.4.
+
+## Next step
+
+Write `docs/storyboard-09.md`, then scaffold the film folder.
