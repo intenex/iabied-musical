@@ -104,7 +104,7 @@ const STONE_POOL = { intensity: 34, angle: 0.085 };
 /** G: the dim light on the body (biology: half lit) */
 const BODY_LIGHT = 6;
 /** G: tag size (× the tag's drawing) */
-const K_TAG = 1.35;
+const K_TAG = 1.6;
 /** the warm light travelling with the head of the signal (it lights the paper it passes) */
 const SIGNAL_LIGHT = 0.28;
 /** the fire stays low (embers); the night is lit by the screen's glow, the moon and our pools */
@@ -473,7 +473,8 @@ const section: CinemaSection = {
       brain: s === 'A' ? 0.6 : 0.15 * (1 - knowledge),
       nerves: s === 'A' ? 0.5 : 0,
       skullBox: 1 - knowledge,
-      seat: true,
+      // the knowledge map is its own shot (a cut): the seat and the lookout leave it to the body
+      seat: s !== 'G',
       regions: { body: lerp(1, REGIONS.body, knowledge), head: lerp(1, REGIONS.head, knowledge) },
     });
     // ---- the mind on the horizon (builder B's ship at toMind = 1, where it folded in br1)
@@ -485,6 +486,7 @@ const section: CinemaSection = {
     W.boxLabel.set({ pos: mc.clone().add(V(0, MIND_AT.half * BOX_PAD.y * 1.12, MIND_AT.half * BOX_PAD.z)), show: 1, face: cp });
     const L = STAGE.lookout;
     W.lookout.pose({ ...FIGURE_POSES.point, t, pos: V(L.x, sandY(W.shore, L.x, L.z), L.z), face: 1, arm: [1.05, 0.15], head: 0.05, lift2: 0.1 });
+    W.lookout.root.visible = s !== 'G';
     // ---- A: the cable and the envelope
     const ch = cableHead(t);
     W.cable.set({ draw: ch, base: lerp(0.9, 0.35, smooth(seg(t, envInkT(), envInkT() + 1.2))), head: 3, show: map && s !== 'F' ? 1 : 0 });
@@ -592,12 +594,12 @@ const section: CinemaSection = {
     const tagAt = [stoneP.clone().add(V(0.05, -0.27, 0.06)), W.fig.hipWorld().add(V(-0.01, 0.12, 0.08)), W.fig.headWorld().add(V(-0.02, 0.27, 0.08))];
     W.kTags.forEach((c, k) => {
       const a = kIn(k);
-      c.set({ pos: tagAt[k], scale: (P ? 0.85 : 1) * K_TAG * Math.max(0.001, a), draw: smooth(seg(t, T.and2 + 0.15 + k * 0.3, T.and2 + 0.75 + k * 0.3)), lift2: [0.4, 0.25, 0.3][k], show: s === 'G' && a > 0.001 ? 1 : 0, roll: (k - 1) * 0.02, yaw: -0.15 });
+      c.set({ pos: tagAt[k], scale: (P ? 0.85 : 1) * K_TAG * Math.max(0.001, a), draw: smooth(seg(t, T.and2 + 0.1 + k * 0.3, T.and2 + 0.45 + k * 0.3)), lift2: [0.4, 0.25, 0.3][k], show: s === 'G' && a > 0.001 ? 1 : 0, roll: (k - 1) * 0.02, yaw: -0.15 });
     });
     const ti = smooth(seg(t, T.and2 - 0.05, T.and2 + 0.35));
-    W.kTitle.set({ pos: P ? st.at(-0.5, 2.25, -0.4) : st.at(-1.35, 2.02, -0.5), scale: (P ? 0.72 : 0.85) * K_TAG * Math.max(0.001, ti), draw: smooth(seg(t, T.and2, T.smarter + 0.3)), lift2: 0.35, show: s === 'G' && ti > 0.001 ? 1 : 0, roll: 0.02 });
+    W.kTitle.set({ pos: P ? st.at(0.22, 2.32, -0.3) : st.at(-1.35, 2.02, -0.5), scale: (P ? 0.72 : 0.85) * K_TAG * Math.max(0.001, ti), draw: smooth(seg(t, T.and2, T.smarter + 0.3)), lift2: 0.35, show: s === 'G' && ti > 0.001 ? 1 : 0, roll: 0.02 });
     const ci = smooth(seg(t, T.where - 0.1, T.where + 0.35));
-    W.kCaption.set({ pos: P ? st.at(-0.45, 1.62, -0.1) : st.at(-0.85, 1.58, -0.2), scale: (P ? 0.62 : 0.75) * K_TAG * Math.max(0.001, ci), draw: smooth(seg(t, T.where - 0.05, T.where + 0.4)), lift2: 0.4, show: s === 'G' && ci > 0.001 ? 1 : 0, roll: -0.03 });
+    W.kCaption.set({ pos: P ? st.at(-0.12, 1.98, 0.1) : st.at(-0.85, 1.58, -0.2), scale: (P ? 0.62 : 0.75) * K_TAG * Math.max(0.001, ci), draw: smooth(seg(t, T.where - 0.05, T.where + 0.4)), lift2: 0.4, show: s === 'G' && ci > 0.001 ? 1 : 0, roll: -0.03 });
     W.sticks.update(t, s === 'G' ? [lineSpec()] : []);
     // ---- lights: the world (A's shore), the screen's glow, our pools
     W.screen.intensity = SCREEN_LIGHT.intensity;
