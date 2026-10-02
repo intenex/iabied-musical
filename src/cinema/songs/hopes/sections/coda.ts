@@ -69,13 +69,20 @@ const H_LEAD = 0.45;
 const I_LEAD = 0.45;
 /** the burn catches this long after "NO!" ends (the button chord) and sweeps the frame in BURN_DUR s */
 const BURN_LAG = 0.08;
-const BURN_DUR = 0.5;
+const BURN_DUR = 0.75;
 /** the corner it catches (uv, y up) */
 const BURN_ORIGIN = { x: 0.04, y: 0.06 };
+/** the last sparks drift up and go out over this long after the burn */
+const EMBER_FADE = 0.9;
+/** J: a short shutter keeps the racing flame line crisp */
+const BURN_SHUTTER = 0.2;
 /** the end card fades up this long after the burn starts */
 const CARD_LAG = 0.55;
 /** A: the card arrives on "meaningful"; the standee slides this far (m) */
-const SLIDE = 0.12;
+const SLIDE = 0.2;
+/** A: the card rides this far ahead of his origin (against his foot block's front), then skids on CARD_SKID */
+const CARD_AHEAD = 0.08;
+const CARD_SKID = 0.012;
 /** B: the door opens a crack from "replaced" over this long; how far (builder A's doorOpen: 0.35 ≈ 35°) */
 const AJAR_DUR = 1.4;
 const AJAR = 0.35;
@@ -116,7 +123,8 @@ const HIDE = { lamp: false, tube: false, tray: false, rack: false, inkwell: fals
 const CANDLE = rel(OFFICE.slots.lamp, 0.03, 0, 0.03);
 /** the young man's standee: where he starts and his card's rest (he slides SLIDE toward it) */
 const YOUTH = rel(BLOT, -0.25, BLOT_Y, 0.13);
-const CARD_REST = rel(BLOT, 0.02, BLOT_Y, 0.06);
+/** where his card comes to rest (derived from his slide) */
+const CARD_REST = rel(YOUTH, SLIDE + CARD_AHEAD + CARD_SKID, 0, -0.024);
 const CARD_YAW = 0.16;
 /** the standee turns his face plane this much toward the camera (rad) */
 const YOUTH_YAW = 0.12;
@@ -235,11 +243,9 @@ function youthPos(t: number) {
   return YOUTH.clone().add(V(SLIDE * slideK(t), 0, -0.02 * slideK(t)));
 }
 function cardPos(t: number) {
-  // the card travels a little further than he does (it skids on), then rests
-  const k = slideK(t);
-  const over = 0.012 * Math.sin(Math.PI * seg(t, T.meaningful - 0.1, T.meaningful + 0.5));
-  const start = YOUTH.clone().add(V(0.115, 0, -0.008));
-  return start.lerp(CARD_REST, k).add(V(over, 0, 0));
+  // pushed along in front of his foot block; when he stops it skids on a little and rests
+  const skid = CARD_SKID * smooth(seg(t, T.meaningful - 0.05, T.meaningful + 0.45));
+  return youthPos(t).add(V(CARD_AHEAD + skid, 0, -0.004));
 }
 /** which held card is up, and how far up (0 down .. 1 held in the light) */
 const HELD: { key: 'laugh' | 'stars' | 'hands' | 'locket'; at: (T: CodaTimes) => number }[] = [
@@ -494,7 +500,7 @@ const section: CinemaSection = {
     W.youth.root.rotation.y = YOUTH_YAW;
     W.youth.update({ t, fade: 0 });
     const cp = cardPos(t);
-    W.card.set({ pos: cp, yaw: CARD_YAW * slideK(t) - 0.05, bend: 0.0015, show: away ? 0 : 1 });
+    W.card.set({ pos: cp, yaw: CARD_YAW - 0.05, bend: 0.0015, show: away ? 0 : 1 });
     W.card.group.updateMatrixWorld(true);
     W.print.set({ ...inkMotion(t, T.NO), show: t >= T.NO ? 1 : 0 });
     // the stamp lifts out of frame on "So. A meaningful death?" (H), then comes down on NO (I)
@@ -586,7 +592,7 @@ const section: CinemaSection = {
     });
     // ---- the burn (J)
     const bp = seg(t, bT, bT + BURN_DUR);
-    W.burn.set({ p: bp < 1 ? easeInOutCubic(bp) * 1.0 : 1.2, t, aspect: cin.W / cin.H, origin: BURN_ORIGIN, ember: 1 - seg(t, bT + 1.0, T.t1) });
+    W.burn.set({ p: bp < 1 ? Math.pow(bp, 1.3) : 1.2, t, aspect: cin.W / cin.H, origin: BURN_ORIGIN, ember: 1 - seg(t, bT + BURN_DUR, bT + BURN_DUR + EMBER_FADE) });
     // ---- camera
     const cam = camFor(ctx, s, t);
     const sh = shake(t, 0.006 * sl.impact + 0.0012 * hit(t, T.storyEnd + 0.08 + CLOSE_DUR, 0.15), 11);
@@ -612,7 +618,8 @@ const section: CinemaSection = {
   shutter: (ctx, t) => {
     const s = shotAt(t);
     if (s === 'F') return 0.3;
-    if (s === 'I' || s === 'J') return 0.3;
+    if (s === 'I') return 0.3;
+    if (s === 'J') return BURN_SHUTTER;
     return 0.5;
   },
 

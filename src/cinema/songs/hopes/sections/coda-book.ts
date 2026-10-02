@@ -188,6 +188,8 @@ export class StoryBook {
     this.rightBlock.position.y = bt;
     this.leftBlock.scale.y = left;
     this.leftBlock.position.y = bt;
+    // once every leaf has gone over, the left side is the bare endpaper
+    this.leftBlock.visible = turned < n - 0.02;
     this.base.position.y = bt + right + 0.0002;
     // each leaf rests on the left stack (phi = π) until it turns, then lands on the right (phi = 0)
     this.leafs.forEach((l, i) => {
