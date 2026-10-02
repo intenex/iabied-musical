@@ -1,0 +1,41 @@
+# Builder D (qz-d) resume note · No. 09 bonus + br1 + br2
+
+State at 52ddfab (2026-10-02). All three sections run end to end on the real shared heroes (A's studio, B's puppets/podium/verdict, E's floor row). `npx tsc` is clean on my files; `render/qa-fit.ts --from 106 --to 152` passed in both aspects at f455089. EDIT.md block `## D · BONUS + BR1 + BR2` is written (shot table, recipes, commands, gotchas). copy.ts block `D · BONUS + BR1 + BR2` holds every word (BONUS, BR1, BR2).
+
+## Commits so far
+9585cb9 br1 first pass (halftone newspaper) + time modules + protein · 04b8604 br2 first pass · 99b7292 bonus first pass · a8cb273 bonus r2 (oak, leaves, bark, slice, sun) · 2fad405 br2 r2 (cards, floor, crane to the ceiling) · f455089 9:16 framings + EDIT.md · 52ddfab bonus r3 WIP.
+
+## Director notes: status
+- 149.5 lyric over THE FLOOR header: DONE (br2 F shot lyrics `high`; L ends with the header above the lyric band). Re-check at full size.
+- 139.0 stray glove: DONE (hostess hidden in A/N/M, in frame only in L/F).
+- Tree leaves need form: PARTLY. Curved veined alpha-cut oak cards, per-leaf curl, backlit translucency, crown-depth shading (r3, not yet reviewed). Still look a bit flat/saturated in B6; review and push further (normal map from veins, cooler greens, fewer brighter leaves).
+- br2 → final seam at 151.5: br2 ends face to face with THE CEILING sign at the top of the tower (16:9 cam (0, 71.5, 2.3); 9:16 farther back so the 11 m sign fits); E's final cuts in from the house with the set rising. Check E's first frames vs my 151.45 frame after E's latest commits.
+- sub.frameT shot rule: DONE in all three (`shotAt(sub.frameT)` in update); removed the one hard switch inside br2's L portrait pan (52ddfab). Re-audit camFor branches for any `t <` hard switches.
+
+## Next, in order
+1. Render bonus at full size (both aspects) and review r3: B1 (sirens' beams visible? hostess big enough), B2 (sapling reads with leaves by "seed"), B3 (dial TONS readable after the push), B5 (board readable after the ✓), B6 (hero molecule clear, OXYGEN/CARBON tags in frame), B7 (rings neat; balls land before T.factory; label in frame), B8 (plaque 4 slams above the lyric band; slice back in).
+2. Bonus polish: the canopy still busy; consider a calmer B6 (fewer molecules near camera, defocused foreground leaves, the beam visible behind). B7 rings: make carbons shrink and sink into the wood as they land so the rings read as rings.
+3. br1 review at full size (both aspects): portrait page framings were widened (f455089), not yet re-rendered. Possibly add a coffee ring / fold shading for paper realism; panel photo contrast.
+4. br2 review: medal relief legibility (calmer gold at 2fad405, re-check), the snap moment at 138.42–138.8 (make the chain's leap off the page read: a flash on the page, the ribbon rising), cards two-shot in 9:16 pan.
+5. Score every rubric row (Form, Light, Depth, Camera, Type, Sync, Idea, Lyrics, Clarity, Style) per section in both aspects; iterate to 4+. Current self-estimate: br1 ~3.5–4, br2 ~3.5, bonus ~3.
+6. Re-run qa-fit both aspects, update EDIT.md if constants moved, commit with commit-block.py, push, report to the director with frame paths.
+
+## Files (all in src/cinema/songs/quiz/sections/)
+bonus.ts, bonus-time.ts (shared findLine/wordT/kickAfter), bonus-kit.ts (materials, Card), bonus-tree.ts, bonus-co2.ts, bonus-scale.ts, bonus-lights.ts, bonus-tags.ts · br1.ts, br1-time.ts, br1-paper.ts (page + PhotoWorld), br1-world.ts (desk, Expert, Computer2008, LabBench, nameplate, HazeCone), br1-protein.ts, br1-stage.ts · br2.ts, br2-time.ts, br2-medal.ts, br2-cards.ts.
+
+## Key constants
+bonus: GROW_END, THICK_TAIL, DOME_LEAD, SIREN_X, SCALE_AT/YAW, SUN, DOOR_LEAD, CUT, CUT_LAG, CUT_SLIDE, RINGS, MOL_N; bonus-tree TREE; bonus-co2 ATOM. br1: SPOT_AT, DOME_OUT, HOSTESS_AT, PRINT, COUNT_LAG, AP_PAGE, GRADE; br1-paper PAGE (rects, cell); br1-stage BRIDGE_SPOT. br2: FOLD_AT, SNAP_LAG, GLOW_RAMP, BLUE_LIGHT, ROD, TAG_LAG, MEDAL_PIVOT/LEN/LEAD, CARD_AT, HOUSE, CRANE_LAG, CRANE_TOP; br1-protein FOLD/PROTEIN.
+
+## Review commands
+```bash
+npx tsx render/frames.ts --video quiz-3d --at 106.8,108.6,109.6,110.3,111.5,113.1,115.6,116.9,117.5,119.4,120.3,122.6,124.5,126.0,128.6,130.3,132.2,135.6,137.5,138.6,139.0,140.2,142.9,144.4,145.9,147.0,149.0,150.6,151.45 --out /tmp/qz-d --sheet
+npx tsx render/frames.ts --video quiz-3d --w 1080 --h 1920 --at (same) --out /tmp/qz-d-p --sheet
+npx tsx render/qa-fit.ts --video quiz-3d --from 106 --to 152   (and --w 1080 --h 1920)
+```
+The shared dev server (5178) hot-reloads on other builders' edits and kills long QA runs: I ran qa-fit against a quiet server (no HMR, own cache) started with `npx vite --config <scratchpad>/vite.quiet.ts` on port 5191 (`--base http://127.0.0.1:5191`); restart it to pick up edits.
+
+## Known issues
+- Paper masthead: I used "The Morning Naysayer" instead of the suggested "THE DAILY SKEPTIC" because a real UK site "The Daily Sceptic" exists (flag to the director).
+- Bonus B6 canopy busy and saturated; B7 carbons can still look like a heap mid-flight.
+- The newspaper's photos are rendered in prepare() once per frame (no motion blur, by design).
+- Builder C's v3-lawn.ts had a TS error at one point (not mine).
