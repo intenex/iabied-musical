@@ -13,6 +13,7 @@ import { CABINET, CHORUS, FINAL, PATTER, V2, V3, V4 } from '../copy.ts';
 import { HC } from '../palette.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { wallCaster } from './coda-light.ts';
+import { PLACE } from './v4-set.ts';
 
 /**
  * FINAL CHORUS · 136.8–146.9 · "We would not be its favorite things!" ×2, everyone (builder E).
@@ -43,8 +44,8 @@ const SWIRL_N = 110;
 const SWIRL_SCALE = 0.46;
 /** A: they gather into a vortex round the open doorway: its axis (in front of the door), the
  *  orbit radii (m: a hollow ring, so the cabinet shows through the middle), climb (m/s), turn (rad/s) */
-const AXIS = new THREE.Vector3(OFFICE.door.x, 0, OFFICE.wallZ + 0.5);
-const ORBIT_R = [0.42, 0.85] as const;
+const AXIS = new THREE.Vector3(OFFICE.door.x, 0, OFFICE.wallZ + 0.78);
+const ORBIT_R = [0.5, 0.92] as const;
 const CLIMB = [0.1, 0.26] as const;
 const TURN = [0.55, 1.0] as const;
 /** A: a few letters swing out wide, passing close to the camera (fraction of all) */
@@ -68,9 +69,17 @@ const COMPANY: { kind: Sitter; x: number; h: number; hat?: boolean; facing?: 1 |
   { kind: 'woman', x: 0.11, h: 0.13 },
   { kind: 'man', x: 0.19, h: 0.14 },
 ];
-/** the cabinet behind the door (as builder C places it in v4-set.ts: centred on the doorway, set back) */
-const CAB_AT = new THREE.Vector3(OFFICE.door.x, OFFICE.floorY, OFFICE.wallZ - 0.62);
-const CAB_H = 1.95;
+/** the cabinet behind the door: where builder C places it (v4-set.ts PLACE, read-only) */
+const CAB_AT = PLACE.cabinet;
+const CAB_H = PLACE.cabinetH;
+/** A: where the crane settles (16:9 / 9:16): right of the theatre, on the doorway and the swirl */
+const SWIRL_CAM = { l: new THREE.Vector3(0.88, 0.5, 1.45), p: new THREE.Vector3(0.62, 0.55, 2.3) };
+/** A: the crane lands this long after "We"; the slow push afterwards (m) and the lens's aperture on the swirl */
+const CRANE_TAIL = 0.55;
+const SWIRL_PUSH = 0.22;
+const SWIRL_AP = 0.014;
+/** A: the dame's limelight and the footlights fall to this as the swirl takes the frame */
+const SECONDARY = 0.2;
 /** the debunker's shadow on the wall (builder A's DameState x) */
 const DAME_X = OFFICE.door.x - OFFICE.door.w / 2 - 0.55;
 /** grade */
@@ -102,6 +111,8 @@ let T: FinalTimes;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 const shotAt = (t: number): Shot => (t < T.we2 - B_LEAD ? 'A' : 'B');
+/** A: the crane from the stage to the swirl (0 → 1), done by the first words */
+const craneK = (t: number) => easeInOutCubic(seg(t, T.t0 + 0.35, T.we + CRANE_TAIL));
 const buttonAt = () => T.things2End + BUTTON_LAG;
 
 // ---------------------------------------------------------------- the swirl (pure functions of t)
@@ -121,7 +132,8 @@ function swirlPose(t: number, i: number) {
   const y0 = 0.05 + 0.5 * hash(i * 2.2 + 5);
   const y = y0 + lerp(CLIMB[0], CLIMB[1], hash(i * 2.71 + 9)) * u + 0.012 * u * u;
   const a = hash(i * 9.1) * Math.PI * 2 + u * lerp(TURN[0], TURN[1], hash(i * 4.3)) * (wide ? 0.6 : 1);
-  const orbit = V(AXIS.x + Math.cos(a) * R, y, AXIS.z + Math.sin(a) * R * 0.7);
+  // (an ellipse flattened toward the wall, so no letter passes through it)
+  const orbit = V(AXIS.x + Math.cos(a) * R, y, AXIS.z + Math.sin(a) * R * 0.6);
   // off the desk and into the orbit
   const e = smooth(clamp01(u / GATHER));
   const pos = r.pos.clone().lerp(orbit, e);
@@ -184,16 +196,19 @@ interface Cam {
 function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   const P = ctx.cin.portrait;
   if (s === 'A') {
-    // from the stalls by the toy theatre, low: the company in the footlights, the letters lifting off;
-    // the camera cranes up and back with them until the swirl climbs into the blue doorway
-    const k = easeInOutCubic(seg(t, T.t0 + 0.4, T.favorite + 0.3)) * 0.85 + 0.15 * seg(t, T.favorite + 0.3, T.we2 - B_LEAD);
+    // the swell: the company in the footlights, the letters lifting off the desk; by the first words the
+    // camera has craned up and right onto the hero: the swirl round the open door, lit by the cabinet
+    // (the theatre drops out of frame left, the dame's shadow stays soft at the edge); then a slow push
+    const k = craneK(t);
     const stage = W.theatre.stageWorld(V(0, 0.06, 0));
     const p0 = P ? V(-0.1, 0.2, 1.25) : V(-0.06, 0.1, 0.78);
-    const p1 = P ? V(0.02, 0.62, 1.9) : V(0.12, 0.62, 1.55);
-    const pos = p0.lerp(p1, k);
-    const door = V(OFFICE.door.x, 0.55, OFFICE.wallZ);
-    const tgt = stage.clone().lerp(door, smooth(seg(k, 0.15, 0.85))).add(V(0, 0.1 * k, 0));
-    return { pos, tgt, fov: lerp(P ? 50 : 34, P ? 56 : 40, k), focus: lerp(pos.distanceTo(stage), pos.distanceTo(V(0.2, 0.6, -0.8)), k), ap: lerp(0.006, 0.004, k) };
+    const p1 = P ? SWIRL_CAM.p : SWIRL_CAM.l;
+    const push = smooth(seg(t, T.we + 0.6, T.we2 - B_LEAD)) * SWIRL_PUSH;
+    const pos = p0.lerp(p1, k).add(V(0, 0.02, -1).multiplyScalar(push));
+    const door = V(OFFICE.door.x, P ? 0.66 : 0.6, AXIS.z - 0.1);
+    const tgt = stage.clone().lerp(door, smooth(seg(k, 0.1, 0.9)));
+    const focus = lerp(pos.distanceTo(stage), pos.distanceTo(door), k);
+    return { pos, tgt, fov: lerp(P ? 50 : 34, P ? 46 : 30, k), focus, ap: lerp(0.006, SWIRL_AP, k) };
   }
   // B: in front of the open cabinet at the empty plinth, a slow push
   const plinth = W.cab.emptyWorld();
@@ -272,7 +287,7 @@ const section: CinemaSection = {
         door: 1,
         doorOpen: 1,
         behindGlow: 0.2,
-        limelight: s === 'A' ? 1 : 0,
+        limelight: s === 'A' ? lerp(1, SECONDARY, craneK(t)) : 0,
         dame: { x: DAME_X, pose: 'mc', time: t },
         jolt: 0.4 * button,
         show: { tray: false, tube: false, pigeonholes: false, lamp: false },
@@ -280,7 +295,7 @@ const section: CinemaSection = {
       sub,
     );
     // ---- the theatre: curtain up, footlights blazing, the company singing (a gentle sway on the beat)
-    W.theatre.update({ t, curtain: 1, drops: [1, 0, 0], footlights: FOOT * (1 - 0.8 * sink), glow: 0.15, stageKey: STAGE_KEY });
+    W.theatre.update({ t, curtain: 1, drops: [1, 0, 0], footlights: FOOT * lerp(1, SECONDARY, s === 'A' ? craneK(t) : 1) * (1 - 0.8 * sink), glow: 0.15, stageKey: STAGE_KEY });
     W.company.forEach((c, i) => c.update({ t, sway: 0.05 * Math.sin(t * 3.76 + i * 0.9) }));
     // ---- the cabinet: lit, doors open, the empty plinth's pale spot; the button flashes it
     W.cab.update({ t, glow: 1 - 0.7 * sink, lit: 1, open: 1, empty: (s === 'B' ? smooth(seg(t, T.we2 - B_LEAD, T.we2 + 0.6)) : 0.3) * EMPTY_SPOT, flash: button, frost: 0.4 });
@@ -305,7 +320,7 @@ const section: CinemaSection = {
     cin.grade.flash = 0.18 * button;
     cin.grade.flashColor = [0.55, 0.7, 1.0];
     // the footlit stage close-up sits lower; the exposure opens as the crane reaches the blue doorway
-    const open = s === 'A' ? smooth(seg(t, T.t0 + 0.4, T.favorite)) : 1;
+    const open = s === 'A' ? craneK(t) : 1;
     cin.grade.exposure = GRADE.exposure * lerp(STAGE_EXPOSURE, 1, open) * (1 - 0.45 * sink);
   },
 

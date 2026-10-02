@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Cinema, SubFrame } from '../../../cinema.ts';
-import { OFFICE, officeMat } from '../../../heroes/hc-office.ts';
+import { OFFICE, officeMat, LEAF_AJAR, LEAF_OPEN } from '../../../heroes/hc-office.ts';
 import { noise1, hash, clamp01 } from '../../../kit/anim.ts';
 import { HC } from '../palette.ts';
 
@@ -27,11 +27,10 @@ import { HC } from '../palette.ts';
  */
 
 /**
- * builder A's door leaf: rotation.y = max(doorAjar × 0.42, doorOpen × 1.75) (hc-office.ts set()); the
+ * builder A's door leaf: rotation.y = max(doorAjar × LEAF_AJAR, doorOpen × LEAF_OPEN) (hc-office.ts); the
  * caller passes that rotation as `swing` so the shadow caster follows the real leaf
  */
-export const LEAF_AJAR = 0.42;
-export const LEAF_OPEN = 1.75;
+export { LEAF_AJAR, LEAF_OPEN };
 /** how far behind the gap the crack's light sits (m): further = a narrower blade */
 const CRACK_BACK = 2.6;
 

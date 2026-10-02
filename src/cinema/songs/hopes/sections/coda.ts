@@ -67,9 +67,9 @@ const F_LEAD = 0.3;
 const G_LEAD = 0.55;
 const H_LEAD = 0.45;
 const I_LEAD = 0.45;
-/** the burn catches this long after "NO!" ends (the button chord) and sweeps the frame in BURN_DUR s */
-const BURN_LAG = 0.08;
-const BURN_DUR = 0.75;
+/** the burn catches this long after "NO!" lands (the NO reads for that first beat) and sweeps the frame in BURN_DUR s */
+const BURN_LAG = 0.35;
+const BURN_DUR = 0.6;
 /** the corner it catches (uv, y up) */
 const BURN_ORIGIN = { x: 0.04, y: 0.06 };
 /** the last sparks drift up and go out over this long after the burn */
@@ -77,9 +77,12 @@ const EMBER_FADE = 0.9;
 /** J: a short shutter keeps the racing flame line crisp */
 const BURN_SHUTTER = 0.2;
 /** the end card fades up this long after the burn starts */
-const CARD_LAG = 0.42;
+const CARD_LAG = 0.3;
 /** the end card fades up over this long (the take ends at 184.0) */
 const CARD_FADE = 0.4;
+/** I: the stamp lifts away this fast so the NO reads before the burn (s on the paper, s to lift) */
+const NO_HOLD = 0.08;
+const NO_LIFT = 0.16;
 /** A: the card arrives on "meaningful"; the standee slides this far (m) */
 const SLIDE = 0.2;
 /** A: the card rides this far ahead of his origin (against his foot block's front), then skids on CARD_SKID */
@@ -87,7 +90,7 @@ const CARD_AHEAD = 0.08;
 const CARD_SKID = 0.012;
 /** B: the door opens a crack from "replaced" over this long; how far (builder A's doorOpen: 0.35 ≈ 35°) */
 const AJAR_DUR = 1.4;
-const AJAR = 0.35;
+const AJAR = 0.65;
 /** C/D: a card rises into the light this long before its word, and is swapped over SWAP s */
 const RISE_LEAD = 0.35;
 const SWAP = 0.45;
@@ -159,22 +162,33 @@ const PORTRAIT_CARD = 0.55;
 const PORTRAIT_ENV = 0.06;
 /** the dame's shadow on the wall (builder A's DameState x) */
 const DAME_X = DOOR_L - 0.45;
-/** the lattice behind the door: its centre offset from the door's centre, and its size */
-const LATTICE_OFF = V(0.25, 0.25, -0.75);
-const LATTICE_SIZE = V(1.4, 1.5, 1.0);
+/**
+ * the lattice behind the door: its centre offset from the door's centre, and its size. It fills the
+ * wedge of the machine's room you can see past the open leaf (right of the leaf, behind the gap), and
+ * stays in front of builder A's backdrop plane (0.9 m behind the wall), which would cut it
+ */
+const LATTICE_OFF = V(0.2, 0.2, -0.5);
+const LATTICE_SIZE = V(2.2, 2.2, 0.72);
 /** the lattice's light (× its default) */
-const LATTICE_GLOW = 1.6;
+const LATTICE_GLOW = 2.4;
+/** B: the crack shot ends this far in front of the gap (m), at this height (world y) */
+const CRACK_CAM_D = 1.45;
+const CRACK_EYE = 0.4;
 /** the crack's blue (intensity multiplier) */
 const CRACK = 1.0;
 /** the flat blue of builder A's room behind the door: kept low so the lattice glows against the dark */
 const BEHIND_GLOW = 0.05;
+/** B: darker still while we look into the room, so the lattice glows against black */
+const BEHIND_GLOW_B = 0.03;
 /** E: the candle's strength and the room's fill over the specification (keeps the near side from burning out) */
 const CANDLE_E = 0.35;
 const FILL_E = 1.35;
 /** I: the NO print's tilt on the card (rad) */
 const NO_TILT = -0.1;
 /** I: the crack's light is held down so the vermilion NO reads in the candle's warm light */
-const CRACK_I = 0.15;
+const CRACK_I = 0;
+/** I: the door's blue spill on the desk is held down too: the NO prints in the candle's warm light, true vermilion */
+const DOOR_I = 0.12;
 /** H: the crack's light on the desk in the wide (keeps its blade from flaring the foreground) */
 const CRACK_H = 0.35;
 /** C/D: the blade on the desk under the held cards (their glow is their own: trans) */
@@ -211,7 +225,7 @@ let W: World;
 let T: CodaTimes;
 
 function starts(): Record<Shot, number> {
-  const burn = T.NOEnd + BURN_LAG;
+  const burn = T.NO + BURN_LAG;
   return {
     A: T.t0,
     B: T.to - B_LEAD,
@@ -236,7 +250,7 @@ const shotEnd = (s: Shot) => {
   const i = ORDER.indexOf(s);
   return i < ORDER.length - 1 ? starts()[ORDER[i + 1]] : T.t1;
 };
-const burnAt = () => T.NOEnd + BURN_LAG;
+const burnAt = () => T.NO + BURN_LAG;
 
 // ---------------------------------------------------------------- choreography (pure functions of t)
 /** A: the standee slides in pushing the card; it stops on "meaningful" */
@@ -300,15 +314,21 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       return { pos, tgt, fov: P ? 46 : 30, focus, ap: 0.005 };
     }
     case 'B': {
-      // on his card as the blade of blue falls across it ("replaced"), then a crane up to the crack
-      // itself: the grown lattice glowing in the machine's dark room ("something smarter")
-      const door = W.light.gapLine(swingOf(Math.max(0.3 * AJAR, ajar(t))));
-      const crack = door.bottom.clone().lerp(door.top, 0.5).setY(0.25);
-      const k = easeInOutCubic(seg(t, T.replaced + 0.1, T.something + 0.25));
-      const pos = rel(CARD_REST, -0.1, 0.2, 0.28).lerp(P ? rel(BLOT, -0.2, 0.3, 0.55) : rel(BLOT, -0.18, 0.25, 0.38), k);
-      const tgt = CARD_REST.clone().lerp(crack, k);
-      const focus = lerp(pos.distanceTo(CARD_REST), pos.distanceTo(crack), smooth(seg(k, 0.2, 0.8)));
-      return { pos, tgt, fov: lerp(P ? 44 : 30, P ? 40 : 26, k), focus, ap: lerp(0.004, 0.008, k) };
+      // low behind his card, the door beyond it: the blade of blue falls across the card as the door
+      // opens ("replaced"); then the camera travels down the line of the crack, over the desk's back edge,
+      // and looks through the gap into the machine's room: the grown lattice, big and cold ("smarter")
+      const gl = W.light.gapLine(swingOf(AJAR));
+      const gap = gl.bottom.clone().lerp(gl.top, 0.5).setY(CRACK_EYE);
+      const latt = V(OFFICE.door.x, OFFICE.floorY + 1.0, OFFICE.wallZ).add(LATTICE_OFF);
+      const k = easeInOutCubic(seg(t, T.replaced + 0.15, T.smarterEnd + 0.2));
+      const p0 = rel(CARD_REST, P ? 0.02 : 0.04, P ? 0.26 : 0.22, P ? 0.3 : 0.26);
+      const p1 = gap.clone().add(P ? V(-0.04, 0.02, CRACK_CAM_D + 0.2) : V(-0.06, 0.0, CRACK_CAM_D));
+      const pos = p0.lerp(p1, k);
+      // first the card on the blotter (the blade arrives across it), then up and down the line of the crack
+      const t0 = rel(CARD_REST, 0, 0, -0.1);
+      const tgt = t0.lerp(gap.clone().setY(CRACK_EYE + 0.12).add(V(P ? 0.04 : 0.1, 0, -0.5)), k);
+      const focus = lerp(pos.distanceTo(CARD_REST), pos.distanceTo(latt) * 0.85, smooth(seg(k, 0.15, 0.7)));
+      return { pos, tgt, fov: lerp(P ? 50 : 40, P ? 46 : 34, k), focus, ap: lerp(0.006, 0.004, k) };
     }
     case 'C':
     case 'D': {
@@ -393,7 +413,10 @@ const section: CinemaSection = {
     const light = new CodaLight(cin, { candle: CANDLE });
     ctx.group.add(light.group);
     const doorC = V(OFFICE.door.x, OFFICE.floorY + 1.0, OFFICE.wallZ).add(LATTICE_OFF);
-    const lattice = new Lattice(cin, doorC, LATTICE_SIZE);
+    // it grows only in the part of the room beyond the open leaf (never out past the door toward us)
+    const leafA = AJAR * LEAF_OPEN;
+    const beyondLeaf = (x: number, _y: number, z: number) => (x - DOOR_L) * -Math.sin(leafA) - (z - OFFICE.wallZ) * Math.cos(leafA) < -0.04 && z < OFFICE.wallZ - 0.06;
+    const lattice = new Lattice(cin, doorC, LATTICE_SIZE, 17, beyondLeaf);
     office.behind.add(lattice.group);
     const theatre = await Theatre.create({ env: cin.envMap });
     theatre.root.position.copy(OFFICE.theatre.pos);
@@ -466,7 +489,7 @@ const section: CinemaSection = {
     const s = shotAt(sub.frameT);
     const bT = burnAt();
     // ---- the stamp (I): the biggest of the night, on his card
-    const sl = slam(t, T.NO, { hover: 0.6, drop: 0.08, hold: 0.12, lift: 0.24 });
+    const sl = slam(t, T.NO, { hover: 0.6, drop: 0.08, hold: NO_HOLD, lift: NO_LIFT });
     // ---- the office: lamp off, the door calm, ajar from "replaced"; her shadow from "So."
     const dame = smooth(seg(t, T.so2 - 0.15, T.so2 - 0.15 + DAME_UP));
     const aj = ajar(t);
@@ -476,10 +499,10 @@ const section: CinemaSection = {
         t,
         lamp: 0,
         fill: s === 'E' ? FILL_E : 0.35,
-        door: 0.55,
+        door: s === 'I' || s === 'J' ? DOOR_I : 0.55,
         doorBreath: 0.6,
         doorOpen: aj,
-        behindGlow: BEHIND_GLOW,
+        behindGlow: s === 'B' ? BEHIND_GLOW_B : BEHIND_GLOW,
         dust: 0,
         limelight: s === 'H' || s === 'I' ? dame : 0,
         dame: { x: DAME_X, pose: 'still', time: t },
@@ -493,7 +516,7 @@ const section: CinemaSection = {
     const gutter = 0.7 * hit(t, T.NO - 0.03, 0.25);
     const crackOn = smooth(seg(t, T.replaced, T.replaced + 0.6));
     const inLight = s === 'C' || s === 'D';
-    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : inLight ? CRACK_CD : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L - 0.7, 0.72, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? 1 : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
+    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : inLight ? CRACK_CD : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L - 0.7, 0.72, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? 1 - smooth(seg(t, T.replaced + 0.6, T.something)) : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
     W.lattice.update(t, { glow: LATTICE_GLOW * (0.6 + 0.4 * crackOn), signal: 1 });
     W.theatre.update({ t, curtain: 0, footlights: 0, glow: 0, stageKey: 0 });
     // ---- the young man and his card
