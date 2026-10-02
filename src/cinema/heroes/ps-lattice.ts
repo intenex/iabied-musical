@@ -54,6 +54,12 @@ export interface SegOpts {
   /** morph delay 0..1 (default 0) and arc height multiplier (default 1) */
   delay?: number;
   arc?: number;
+  /**
+   * level of detail: 0 = essential (always drawn), 1 = secondary, 2 = fine. Lines of level L fade out when
+   * one world unit spans fewer than `lodPx[L]` pixels on screen (so a far ship stays a delicate, countable
+   * engraving instead of merging into a glow).
+   */
+  lod?: number;
 }
 
 interface Seg {
@@ -67,6 +73,7 @@ interface Seg {
   dur?: number;
   delay: number;
   arc: number;
+  lod: number;
   /** stroke index (segments of one polyline share it) and position along it */
   stroke: number;
   s0: number;
@@ -121,6 +128,7 @@ export class SegBuilder {
         dur: o.dur,
         delay: o.delay ?? 0,
         arc: o.arc ?? 1,
+        lod: o.lod ?? 0,
         stroke,
         s0: len > 0 ? acc / len : 0,
         s1: len > 0 ? (acc + lens[i]) / len : 1,
@@ -167,13 +175,16 @@ const VERT = /* glsl */ `
   attribute vec2 corner;
   attribute vec3 aA; attribute vec3 aB; attribute vec3 aMA; attribute vec3 aMB;
   attribute vec4 aInfo;   // order, dur, kind, bright
-  attribute vec2 aMorph;  // delay, arc
+  attribute vec3 aMorph;  // delay, arc, lod
   uniform mat4 uBaseView, uBaseProj;
   uniform float uPxH, uFocus, uCoC, uDefocus;
   uniform float uDraw, uToMind, uSpread, uArc, uWidth, uHaloPx;
   uniform float uKindVis[${LATTICE_KINDS}];
   uniform float uKindW[${LATTICE_KINDS}];
   uniform vec3 uMindC;
+  uniform vec3 uLodPx;     // px per world unit below which lod 1 / lod 2 lines vanish; .x = the density reference
+  uniform float uDetail;   // > 1 keeps more lines at a distance
+
   varying float vSide; varying float vHw; varying float vW; varying float vE; varying float vB;
   varying float vHead; varying float vAlong; varying float vHaloR;
   vec3 toNear(vec3 a, vec3 b, float zc) { return a + (b - a) * clamp((zc - a.z) / (b.z - a.z), 0.0, 1.0); }
@@ -211,17 +222,26 @@ const VERT = /* glsl */ `
     float w = uWidth * uKindW[kind] * k;
     vec3 vc = corner.x < 0.5 ? va : vb;
     float z = max(0.05, -vc.z);
+    // level of detail: how many pixels one local unit spans here
+    float mscale = length(modelMatrix[0].xyz);
+    float ppu = 0.5 * uPxH * uBaseProj[1][1] / z * mscale * uDetail;
+    float lod = aMorph.z;
+    float lodVis = lod < 0.5 ? 1.0 : lod < 1.5 ? smoothstep(uLodPx.y * 0.7, uLodPx.y * 1.3, ppu) : smoothstep(uLodPx.z * 0.7, uLodPx.z * 1.3, ppu);
+    // density: far away, many lines share few pixels; dim and thin them so they never bloom into a blob
+    float dens = clamp(ppu / max(uLodPx.x, 1e-3), 0.3, 1.0);
+    w *= mix(0.72, 1.0, dens);
     float coc = uDefocus * uCoC * abs(1.0 / z - 1.0 / uFocus);
     float we = sqrt(w * w + coc * coc);
     vE = clamp(w / we, 0.04, 1.0);
-    float haloR = (uHaloPx * k + 0.5 * coc);
+    float haloR = (uHaloPx * k * dens + 0.5 * coc);
     float hw = we * 0.5 + 1.2 + haloR * 1.6;
     vec4 c = corner.x < 0.5 ? ca : cb;
     vec2 off = nrm * corner.y * hw * 2.0 / uPxH + d * (corner.x * 2.0 - 1.0) * (we * 0.5 + 0.8) * 2.0 / uPxH;
     off.x /= aspect;
     c.xy += off * c.w;
     gl_Position = c;
-    vSide = corner.y; vHw = hw; vW = we; vB = aInfo.w * kv; vAlong = corner.x;
+    vSide = corner.y; vHw = hw; vW = we; vB = aInfo.w * kv * lodVis * mix(0.45, 1.0, dens); vAlong = corner.x;
+    if (vB <= 0.002) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     vHead = (f < 0.999) ? 1.0 : 0.0;
     vHaloR = max(haloR, 0.5);
   }`;
@@ -263,6 +283,8 @@ export interface LatticeOpts {
   mindCentre?: THREE.Vector3;
   /** morph stagger: how much of toMind's range the per-segment delays spread over (default 0.8) */
   spread?: number;
+  /** [density reference, lod-1 threshold, lod-2 threshold] in px per local unit (default [14, 9, 20]) */
+  lodPx?: [number, number, number];
 }
 
 export interface LatticeState {
@@ -276,6 +298,8 @@ export interface LatticeState {
   kindVis?: number[];
   /** width override (px at 1080) */
   width?: number;
+  /** level-of-detail multiplier (default 1; 2 keeps lod-1 and lod-2 lines out to twice the distance) */
+  detail?: number;
 }
 
 /** one GPU mesh of ruled lattice segments (instanced ribbons) */
@@ -290,7 +314,7 @@ export class LatticeLines {
   private MB: Float32Array;
   private info: Float32Array;
   private morph: Float32Array;
-  private state: Required<Omit<LatticeState, 'width'>> & { width?: number } = { draw: 1, glow: 1, toMind: 0, kindVis: new Array(LATTICE_KINDS).fill(1) };
+  private state: Required<Omit<LatticeState, 'width' | 'detail'>> & { width?: number } = { draw: 1, glow: 1, toMind: 0, kindVis: new Array(LATTICE_KINDS).fill(1) };
 
   constructor(cin: Cinema, b: SegBuilder, o: LatticeOpts = {}) {
     b.finish();
@@ -304,21 +328,21 @@ export class LatticeLines {
     this.MA = new Float32Array(n * 3);
     this.MB = new Float32Array(n * 3);
     this.info = new Float32Array(n * 4);
-    this.morph = new Float32Array(n * 2);
+    this.morph = new Float32Array(n * 3);
     b.segs.forEach((s, i) => {
       s.a.toArray(this.A, i * 3);
       s.b.toArray(this.B, i * 3);
       (s.ma ?? s.a).toArray(this.MA, i * 3);
       (s.mb ?? s.b).toArray(this.MB, i * 3);
       this.info.set([s.order ?? 0, s.dur ?? 1e-4, s.kind, s.bright], i * 4);
-      this.morph.set([s.delay, s.arc], i * 2);
+      this.morph.set([s.delay, s.arc, s.lod], i * 3);
     });
     g.setAttribute('aA', new THREE.InstancedBufferAttribute(this.A, 3));
     g.setAttribute('aB', new THREE.InstancedBufferAttribute(this.B, 3));
     g.setAttribute('aMA', new THREE.InstancedBufferAttribute(this.MA, 3));
     g.setAttribute('aMB', new THREE.InstancedBufferAttribute(this.MB, 3));
     g.setAttribute('aInfo', new THREE.InstancedBufferAttribute(this.info, 4));
-    g.setAttribute('aMorph', new THREE.InstancedBufferAttribute(this.morph, 2));
+    g.setAttribute('aMorph', new THREE.InstancedBufferAttribute(this.morph, 3));
     g.instanceCount = n;
     const L = cin.lensUniforms;
     const kw = new Array(LATTICE_KINDS).fill(1);
@@ -340,6 +364,8 @@ export class LatticeLines {
         uMindC: { value: (o.mindCentre ?? new THREE.Vector3()).clone() },
         uWidth: { value: o.width ?? 1.6 },
         uHaloPx: { value: o.haloPx ?? 2.2 },
+        uLodPx: { value: new THREE.Vector3(...(o.lodPx ?? [14, 9, 20])) },
+        uDetail: { value: 1 },
         uKindVis: { value: new Array(LATTICE_KINDS).fill(1) },
         uKindW: { value: kw },
         uColor: { value: new THREE.Color(o.color ?? PS.lattice).multiplyScalar(o.intensity ?? 2.4) },
@@ -372,6 +398,7 @@ export class LatticeLines {
     u.uToMind.value = this.state.toMind;
     (u.uKindVis.value as number[]).splice(0, LATTICE_KINDS, ...kv);
     if (s.width !== undefined) u.uWidth.value = s.width;
+    u.uDetail.value = s.detail ?? 1;
   }
 
   /** CPU replica of the shader: segment i's current local endpoints; false if not visible */
@@ -382,12 +409,12 @@ export class LatticeLines {
     const f = Math.min(1, Math.max(0, (st.draw - this.info[i * 4]) / Math.max(this.info[i * 4 + 1], 1e-5)));
     if (f <= 0 || kv <= 0.001) return false;
     const spread = this.mat.uniforms.uSpread.value as number;
-    let mt = Math.min(1, Math.max(0, st.toMind * (1 + spread) - this.morph[i * 2] * spread));
+    let mt = Math.min(1, Math.max(0, st.toMind * (1 + spread) - this.morph[i * 3] * spread));
     mt = mt * mt * (3 - 2 * mt);
     const j = i * 3;
     outA.set(this.A[j] + (this.MA[j] - this.A[j]) * mt, this.A[j + 1] + (this.MA[j + 1] - this.A[j + 1]) * mt, this.A[j + 2] + (this.MA[j + 2] - this.A[j + 2]) * mt);
     outB.set(this.B[j] + (this.MB[j] - this.B[j]) * mt, this.B[j + 1] + (this.MB[j + 1] - this.B[j + 1]) * mt, this.B[j + 2] + (this.MB[j + 2] - this.B[j + 2]) * mt);
-    const arc = Math.sin(Math.PI * mt) * this.morph[i * 2 + 1];
+    const arc = Math.sin(Math.PI * mt) * this.morph[i * 3 + 1];
     if (arc !== 0) {
       const C = this.mat.uniforms.uMindC.value as THREE.Vector3;
       const lift = (this.mat.uniforms.uArc.value as number);
@@ -432,12 +459,26 @@ export class LatticeLines {
     g.globalCompositeOperation = 'lighter';
     g.lineCap = 'round';
     const skip = new Set(o.skipKinds ?? []);
+    // the same level of detail as the shader, judged at the mesh's centre
+    const centre = new THREE.Vector3().setFromMatrixPosition(this.mesh.matrixWorld);
+    const zc = Math.max(0.05, -centre.clone().applyMatrix4(cam.matrixWorldInverse).z);
+    const mscale = new THREE.Vector3().setFromMatrixColumn(this.mesh.matrixWorld, 0).length();
+    const U = this.mat.uniforms;
+    const ppu = ((0.5 * cin.H * cam.projectionMatrix.elements[5]) / zc) * mscale * (U.uDetail.value as number);
+    const L = U.uLodPx.value as THREE.Vector3;
+    const sm = (a: number, b: number, x: number) => {
+      const u = Math.min(1, Math.max(0, (x - a) / (b - a)));
+      return u * u * (3 - 2 * u);
+    };
+    const lodVis = [1, sm(L.y * 0.7, L.y * 1.3, ppu), sm(L.z * 0.7, L.z * 1.3, ppu)];
+    const dens = Math.min(1, Math.max(0.3, ppu / L.x));
+    amount *= dens * dens;
     // two passes: a wide faint bloom and a tighter core glow; brightness buckets keep it to a few strokes
     const buckets = new Map<number, Path2D>();
     for (let i = 0; i < this.count; i++) {
       if (skip.has(this.info[i * 4 + 2] | 0)) continue;
       if (!this.segAt(i, a, b)) continue;
-      const br = this.segBright(i);
+      const br = this.segBright(i) * lodVis[Math.round(this.morph[i * 3 + 2])];
       if (br < 0.05) continue;
       const pa = proj(a);
       const pb = proj(b);

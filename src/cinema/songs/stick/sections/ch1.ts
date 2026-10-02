@@ -49,8 +49,9 @@ const CUT_LEAD = 0.1;
 const S1_LEAD = 0.02;
 /** S1/S2: the line leaves on "stick" and takes this long to cross (s) */
 const LINE_TRAVEL = 0.34;
-/** S1/S2: un-inking starts on "(and" and lasts until this long after the answer's last word */
-const UNINK_TAIL = 0.35;
+/** S1/S2: the struck warrior holds his full ink (the line touching him) until "(and", then un-draws
+ *  stroke by stroke, drains and tips, finishing this long before the next shot's cut */
+const UNINK_END_LEAD = 0.06;
 /** the warriors this chorus strikes (feet, world): S1's w1 at the circle's edge, S2's w2, S3's three, S5's leaper */
 const W_AT = {
   w1: new THREE.Vector3(-3.1, 0, -4.3),
@@ -70,8 +71,8 @@ const S1_CAM = {
 };
 /** S1b: "(and you fall)": closer on the struck warrior from the land side, the sea and the line behind him; a slow push */
 const S1B_CAM = {
-  land: { pos: new THREE.Vector3(-1.5, 1.25, -1.0), push: new THREE.Vector3(-0.35, 0.0, -0.5), tgt: new THREE.Vector3(-3.0, 1.05, -4.3), fov: 36 },
-  port: { pos: new THREE.Vector3(-1.4, 1.35, -0.4), push: new THREE.Vector3(-0.35, 0.0, -0.5), tgt: new THREE.Vector3(-3.05, 1.25, -4.3), fov: 50 },
+  land: { pos: new THREE.Vector3(-1.2, 1.45, -0.2), push: new THREE.Vector3(-0.3, 0.0, -0.45), tgt: new THREE.Vector3(-3.0, 1.12, -4.3), fov: 38 },
+  port: { pos: new THREE.Vector3(-1.15, 1.55, 0.6), push: new THREE.Vector3(-0.3, 0.0, -0.45), tgt: new THREE.Vector3(-3.05, 1.45, -4.3), fov: 52 },
 };
 /** S2: where the second line comes from (another dark angle: inland, high, left), and the camera along the shore */
 const S2_FROM = new THREE.Vector3(-34, 26, 40);
@@ -88,6 +89,8 @@ const S3_PLACES = {
 };
 /** S4: the cards' row (beside the fire, lit from the left by it) and the camera */
 const CARDS = { centre: new THREE.Vector3(2.8, 0, -1.6), size: 0.9, sizeP: 0.6, yaw: -0.12, cam: { land: new THREE.Vector3(2.4, 1.05, 3.4), port: new THREE.Vector3(2.75, 3.3, 2.3) } };
+/** S4: each card starts standing up this long before its word on the quick line (it's upright by the word) */
+const CARD_RISE_LEAD = 0.34;
 /** S5: the leaper's place, his leap (m), where the line comes from */
 const LEAPER_AT = new THREE.Vector3(2.4, 0, -4.0);
 const LEAP_HEIGHT = 0.75;
@@ -99,7 +102,9 @@ const IMPACT_SHAKE = 0.02;
 /** exposure per shot */
 const EXPOSURE: Record<Shot, number> = { S0: 1.05, S1: 1.05, S1b: 1.05, S2: 1.05, S3: 1.05, S4: 1.0, S5: 1.05, S6: 1.1 };
 /** read-along placement per shot: [landscape, portrait] (fraction of frame height) */
-const LYRIC: Record<Shot, [number, number]> = { S0: [0.84, 0.8], S1: [0.84, 0.82], S1b: [0.84, 0.82], S2: [0.84, 0.82], S3: [0.86, 0.84], S4: [0.15, 0.13], S5: [0.84, 0.82], S6: [0.5, 0.5] };
+const LYRIC: Record<Shot, [number, number]> = { S0: [0.84, 0.8], S1: [0.84, 0.82], S1b: [0.17, 0.14], S2: [0.17, 0.14], S3: [0.86, 0.84], S4: [0.9, 0.9], S5: [0.84, 0.82], S6: [0.5, 0.5] };
+/** the backing answers' size (the kit's echo is 0.66 of a lead line; this brings it up to phone size) */
+const BACKING_SCALE = 1.8;
 /** samples per sub-frame */
 const SAMPLES = 9;
 
@@ -207,8 +212,8 @@ const section: CinemaSection = {
     // the strikes of S1 / S2 (their blanks stay down for the rest of the chorus)
     const strike1: StickSpec = { from: S.ship.anchor('gunport', 2), to: W_AT.w1.clone().add(new THREE.Vector3(0, 1.2, 0)), t0: T.stick1, dur: LINE_TRAVEL, hold: 1.2, fade: 0.4, ticks: 2.4 };
     const strike2: StickSpec = { from: S2_FROM, to: W_AT.w2.clone().add(new THREE.Vector3(0, 1.2, 0)), t0: T.stick2, dur: LINE_TRAVEL, hold: 1.2, fade: 0.4, ticks: 1.6 };
-    const un1 = smooth(seg(t, T.and1, T.fallEnd + UNINK_TAIL));
-    const un2 = smooth(seg(t, T.and2, T.goneEnd + UNINK_TAIL));
+    const un1 = seg(t, T.and1, T.point2 - CUT_LEAD - UNINK_END_LEAD);
+    const un2 = seg(t, T.and2, T.you1 - CUT_LEAD - UNINK_END_LEAD);
     let fire = 1;
     let gutter = 0;
     let cam = new THREE.Vector3();
@@ -217,7 +222,7 @@ const section: CinemaSection = {
       // the skeptic laughing, wagging the driftwood stick at her (same set-up as pre's last shot)
       const C = P ? MOCK_CAM.port : MOCK_CAM.land;
       cam = C.pos.clone();
-      cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.03 });
+      cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.016 });
       const laugh = Math.sin(t * 17) * 0.05;
       fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [1.25 + laugh, 0.15], backArm: [-0.1, 0.4], head: -0.32 + laugh * 0.6, lean: -0.08 });
       const hand = S.skeptic.handWorld('front');
@@ -236,7 +241,7 @@ const section: CinemaSection = {
       } else {
         const C = P ? S1B_CAM.port : S1B_CAM.land;
         cam = C.pos.clone().add(C.push.clone().multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
-        cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.03, focus: cam.distanceTo(W_AT.w1) });
+        cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.012, focus: cam.distanceTo(W_AT.w1) });
       }
       for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: k === 'w1' ? un1 : 0, ...(k === 'w5' ? FIGURE_POSES.scan : {}) });
       fig(S.skeptic, PLACES.skeptic, cam, sea(PLACES.skeptic), { ...FIGURE_POSES.ready });
@@ -247,7 +252,7 @@ const section: CinemaSection = {
       const C = P ? S2_CAM.port : S2_CAM.land;
       cam = C.pos.clone().add(new THREE.Vector3(-0.8, 0.1, 0.3).multiplyScalar(seg(t, sp.t0, sp.t1)));
       cam.add(shake(t, IMPACT_SHAKE * hit(t, stickArrival(strike2), 0.2), 5));
-      cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.025, focus: cam.distanceTo(W_AT_S2.w2) });
+      cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.014, focus: cam.distanceTo(W_AT_S2.w2) });
       for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT_S2[k], cam, sea(W_AT_S2[k]), { unInk: k === 'w1' ? 1 : k === 'w2' ? un2 : 0 });
       fig(S.skeptic, PLACES.skeptic, cam, sea(PLACES.skeptic), { ...FIGURE_POSES.ready });
       fig(S.lookout, LOOKOUT_S1, cam, sea(LOOKOUT_S1), { ...FIGURE_POSES.point });
@@ -259,7 +264,7 @@ const section: CinemaSection = {
       cam = (P ? S3_CAM.port : S3_CAM.land).clone().add(new THREE.Vector3(-0.5, 0.15, 0).multiplyScalar(u));
       const look = PLACES.water.clone().add(new THREE.Vector3(0, 1.3, P ? 0.9 : 1.6));
       const rack = smooth(seg(t, T.allowed1 - 0.1, T.allowed1 + 0.5)) * (1 - smooth(seg(t, T.you2, T.you2 + 0.4)));
-      cin.shot(cam, look, { fov: P ? 46 : 34, aperture: 0.05, focus: lerp(cam.distanceTo(PLACES.water), cam.distanceTo(S3_PLACES.w3), rack) });
+      cin.shot(cam, look, { fov: P ? 46 : 34, aperture: 0.022, focus: lerp(cam.distanceTo(PLACES.water), cam.distanceTo(S3_PLACES.w3), rack) });
       const glintAt = 0.5 + 0.45 * Math.sin(t * 1.3);
       fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready, glint: 0.8, glintAt });
       const silent: [keyof typeof S3_PLACES, number, THREE.Vector3][] = [
@@ -286,7 +291,7 @@ const section: CinemaSection = {
       for (const k of ['w1', 'w2'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: 1 });
       S.cards.update(t, {
         hits: [T.how2, T.was2, T.that2, T.allowedQ2],
-        shows: [T.how1, T.was1, T.that1, T.allowedQ1],
+        shows: [T.how1, T.was1, T.that1, T.allowedQ1].map((x) => x - CARD_RISE_LEAD),
         layout: { centre: CARDS.centre, size: P ? CARDS.sizeP : CARDS.size, stack: P, yaw: CARDS.yaw },
         surface: 'sand',
         travel: 0.24,
@@ -305,7 +310,7 @@ const section: CinemaSection = {
       cam = (P ? new THREE.Vector3(2.2, 1.4, 1.8) : new THREE.Vector3(1.6, 1.3, 0.8)).add(new THREE.Vector3(-0.5, 0.05, 0).multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
       cam.add(shake(t, IMPACT_SHAKE * hit(t, strikeAt, 0.2), 9));
       const look = base.clone().add(new THREE.Vector3(0, 1.1 + lift * 0.5, 0));
-      cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.03 });
+      cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.015 });
       fig(Wr.w5, base, cam, base.clone().add(new THREE.Vector3(-5, 0, 0)), { ...(t >= T.dodge - 0.05 ? FIGURE_POSES.dodge : FIGURE_POSES.idle), lift, leap: smooth(up) * (1 - fall), unInk: un });
       const target = base.clone().add(new THREE.Vector3(0, 1.2 + lift, 0));
       specs.push({ from: target.clone().add(S5_FROM), to: target, t0: strikeAt - 0.22, dur: 0.22, hold: 1.4, fade: 0.4, ticks: 1.5 });
@@ -338,7 +343,9 @@ const section: CinemaSection = {
     const sp = shotAt(t);
     const [l, p] = LYRIC[sp.shot];
     const quiet = sp.shot === 'S4' && t > S.T.how1 - 0.1 && t < S.T.allowedQ2End + 0.3;
-    return { ...VOICES, place: ctx.cin.portrait ? p : l, mode: quiet ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12) };
+    // the choir's answers "(and you fall)" / "(and you're gone)" are the payoff: big enough for a phone
+    const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
+    return { ...VOICES, voices, place: ctx.cin.portrait ? p : l, mode: quiet ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12) };
   },
   samples: SAMPLES,
 };

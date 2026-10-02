@@ -37,6 +37,9 @@ import { SegBuilder, LatticeLines, dimensionLine } from './ps-lattice.ts';
  *     bob: 1,            // swell multiplier (heave, roll, pitch); fades out as toMind → 1
  *     construction: 0..1 // construction-line visibility (default: 1 while drawing, 0.4 after)
  *     light: 1,          // the cool light it casts (a PointLight; 0 = off)
+ *     detail: 1,         // level of detail: fine lines (stations, sail threads, ratlines) fade out when the
+ *                        //   ship is small on screen, and far lines thin and dim, so a distant ship stays a
+ *                        //   delicate engraving of light, never a glow-ball; 2 keeps more lines further away
  *   });
  *   // once per frame (hud()):
  *   ship.drawGlow(cin, 1);   // the PS.latticeCore halo into cin.glow
@@ -105,11 +108,11 @@ function buildGalleon(): Built {
     const ZE = 21;
     for (let x = -XE; x <= XE + 1e-6; x += G) {
       const fade = 1 - Math.abs(x) / (XE + G);
-      b.line(V(x, 0, -ZE), V(x, 0, ZE), { kind: K.cons, bright: 0.28 * fade, key: Math.abs(x) * 0.01 });
+      b.line(V(x, 0, -ZE), V(x, 0, ZE), { kind: K.cons, bright: 0.28 * fade, key: Math.abs(x) * 0.01, lod: Math.abs(x) % 9 === 0 ? 1 : 2 });
     }
     for (let z = -ZE; z <= ZE + 1e-6; z += G) {
       const fade = 1 - Math.abs(z) / (ZE + G);
-      b.line(V(-XE, 0, z), V(XE, 0, z), { kind: K.cons, bright: 0.28 * fade, key: Math.abs(z) * 0.01 + 0.05 });
+      b.line(V(-XE, 0, z), V(XE, 0, z), { kind: K.cons, bright: 0.28 * fade, key: Math.abs(z) * 0.01 + 0.05, lod: Math.abs(z) % 9 === 0 ? 1 : 2 });
     }
     // perspective rays: the hull's long edges run off far fore and aft (they meet at the vanishing points)
     const R = 90;
@@ -123,11 +126,11 @@ function buildGalleon(): Built {
       [17.5, 7.5, 0.25],
       [17.5, -7.5, 0.25],
     ] as const)
-      b.line(V(-R, y, z), V(R, y, z), { kind: K.cons, bright: br, key: 0.4 + y * 0.001 });
+      b.line(V(-R, y, z), V(R, y, z), { kind: K.cons, bright: br, key: 0.4 + y * 0.001, lod: 1 });
     // dimension line under the keel: ticks every metre, a long tick every five
-    dimensionLine(b, V(X0 - 0.4, SHIP.keelY - 1.2, 0), V(X1 + 8.5, SHIP.keelY - 1.2, 0), V(0, 1, 0), { kind: K.cons, step: 1, tick: 0.28, major: 5, bright: 0.6, key: 0.6 });
+    dimensionLine(b, V(X0 - 0.4, SHIP.keelY - 1.2, 0), V(X1 + 8.5, SHIP.keelY - 1.2, 0), V(0, 1, 0), { kind: K.cons, step: 1, tick: 0.28, major: 5, bright: 0.6, key: 0.6, lod: 1 });
     // vertical dimension at the mainmast
-    dimensionLine(b, V(0.6, 0, -HB - 2.5), V(0.6, 26, -HB - 2.5), V(1, 0, 0), { kind: K.cons, step: 1, tick: 0.28, major: 5, bright: 0.55, key: 0.62 });
+    dimensionLine(b, V(0.6, 0, -HB - 2.5), V(0.6, 26, -HB - 2.5), V(1, 0, 0), { kind: K.cons, step: 1, tick: 0.28, major: 5, bright: 0.55, key: 0.62, lod: 1 });
     // the stem's and stern's lofting arcs (compass arcs the shipwright swings to fair the curves)
     const arc = (cx: number, cy: number, r: number, a0: number, a1: number, br: number) => {
       const pts: THREE.Vector3[] = [];
@@ -135,15 +138,15 @@ function buildGalleon(): Built {
         const a = a0 + ((a1 - a0) * i) / 28;
         pts.push(V(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0));
       }
-      b.poly(pts, { kind: K.cons, bright: br, key: 0.7 });
+      b.poly(pts, { kind: K.cons, bright: br, key: 0.7, lod: 1 });
     };
     arc(X1 - 4.2, SHIP.keelY + 4.6, 5.2, -1.4, 0.9, 0.45);
     arc(X1 - 2.0, SHIP.keelY + 6.6, 7.6, -1.25, 0.55, 0.3);
     arc(X0 + 3.5, SHIP.keelY + 5.5, 6.0, 2.1, 3.9, 0.4);
     // centre cross marks at the three mast steps
     for (const mx of [7.4, 0.4, -6.4]) {
-      b.line(V(mx - 1.2, SHIP.waistY + 0.05, 0), V(mx + 1.2, SHIP.waistY + 0.05, 0), { kind: K.cons, bright: 0.5, key: 0.8 });
-      b.line(V(mx, SHIP.waistY + 0.05, -1.2), V(mx, SHIP.waistY + 0.05, 1.2), { kind: K.cons, bright: 0.5, key: 0.8 });
+      b.line(V(mx - 1.2, SHIP.waistY + 0.05, 0), V(mx + 1.2, SHIP.waistY + 0.05, 0), { kind: K.cons, bright: 0.5, key: 0.8, lod: 2 });
+      b.line(V(mx, SHIP.waistY + 0.05, -1.2), V(mx, SHIP.waistY + 0.05, 1.2), { kind: K.cons, bright: 0.5, key: 0.8, lod: 2 });
     }
   }
 
@@ -171,7 +174,7 @@ function buildGalleon(): Built {
       for (const side of [1, -1]) {
         const pts: THREE.Vector3[] = [];
         for (let j = 0; j <= 14; j++) pts.push(hullPt(u, j / 14, side));
-        b.poly(pts, { kind: K.hull, bright: 0.55, key: -8 + u });
+        b.poly(pts, { kind: K.hull, bright: 0.55, key: -8 + u, lod: i % 2 ? 2 : 1 });
       }
     }
     // battens (planking runs) and the two wales (doubled, brighter)
@@ -182,7 +185,7 @@ function buildGalleon(): Built {
         const pts: THREE.Vector3[] = [];
         for (let i = 0; i <= NU; i++) pts.push(hullPt(i / NU, s, side));
         const wale = wales.includes(s);
-        b.poly(pts, { kind: K.hull, bright: s === 1 ? 1.1 : wale ? 1.0 : 0.6, key: -6 + s });
+        b.poly(pts, { kind: K.hull, bright: s === 1 ? 1.1 : wale ? 1.0 : 0.6, key: -6 + s, lod: s === 1 || s === 0.62 || s === 0.83 ? 0 : wale ? 1 : 2 });
       }
       // the waterline (y = 0): solve s per station
       const wl: THREE.Vector3[] = [];
@@ -203,7 +206,7 @@ function buildGalleon(): Built {
         const p = hullPt(u, 1, 1);
         pts.push(V(p.x, sheerY(u) - 0.25, zf * halfB(u) * 0.9));
       }
-      b.poly(pts, { kind: K.hull, bright: 0.35, key: -4 });
+      b.poly(pts, { kind: K.hull, bright: 0.35, key: -4, lod: 2 });
     }
   }
 
@@ -232,14 +235,14 @@ function buildGalleon(): Built {
           const p = rail(u, side);
           pts.push(V(p.x, yTop, p.z * 0.97));
         }
-        b.poly(pts, { kind: K.hull, bright: br, key: -3 + yTop * 0.01 });
+        b.poly(pts, { kind: K.hull, bright: br, key: -3 + yTop * 0.01, lod: br >= 1 ? 0 : 1 });
       }
       // stanchions
       for (let i = 0; i <= 10; i++) {
         const u = u0 + ((u1 - u0) * i) / 10;
         const p = rail(u, side);
-        b.line(p, V(p.x, qY, p.z * 0.97), { kind: K.hull, bright: 0.7, key: -2.9 });
-        if (u <= 0.14 + 1e-6) b.line(V(p.x, qY, p.z * 0.97), V(p.x, pY, p.z * 0.97), { kind: K.hull, bright: 0.7, key: -2.8 });
+        b.line(p, V(p.x, qY, p.z * 0.97), { kind: K.hull, bright: 0.7, key: -2.9, lod: i % 5 === 0 ? 0 : i % 2 ? 2 : 1 });
+        if (u <= 0.14 + 1e-6) b.line(V(p.x, qY, p.z * 0.97), V(p.x, pY, p.z * 0.97), { kind: K.hull, bright: 0.7, key: -2.8, lod: i === 0 ? 0 : 1 });
       }
     }
     // deck edges across the castle's front, the transom and its windows
@@ -250,7 +253,7 @@ function buildGalleon(): Built {
       [0.14, pY - 1.0],
     ] as const) {
       const p = rail(u, 1);
-      b.line(V(p.x, y, p.z * 0.97), V(p.x, y, -p.z * 0.97), { kind: K.hull, bright: 0.8, key: -2.7 });
+      b.line(V(p.x, y, p.z * 0.97), V(p.x, y, -p.z * 0.97), { kind: K.hull, bright: 0.8, key: -2.7, lod: 1 });
     }
     const t = rail(0.0, 1);
     const tx = t.x - 0.2;
@@ -258,7 +261,7 @@ function buildGalleon(): Built {
     b.poly([V(tx, sheerY(0), -tz), V(tx, pY, -tz), V(tx, pY, tz), V(tx, sheerY(0), tz)], { kind: K.hull, bright: 0.9, key: -2.6 });
     for (let k = -1; k <= 1; k++) {
       const z = k * 0.95;
-      b.poly([V(tx - 0.02, 5.2, z - 0.35), V(tx - 0.02, 6.2, z - 0.35), V(tx - 0.02, 6.2, z + 0.35), V(tx - 0.02, 5.2, z + 0.35)], { kind: K.detail, closed: true, bright: 0.9 });
+      b.poly([V(tx - 0.02, 5.2, z - 0.35), V(tx - 0.02, 6.2, z - 0.35), V(tx - 0.02, 6.2, z + 0.35), V(tx - 0.02, 5.2, z + 0.35)], { kind: K.detail, closed: true, bright: 0.9, lod: 2 });
     }
     // stern lantern on its post
     const lp = V(tx - 0.3, pY, 0);
@@ -270,8 +273,8 @@ function buildGalleon(): Built {
       lant.push(V(lc.x + Math.cos(a) * 0.32, lc.y, lc.z + Math.sin(a) * 0.32));
     }
     b.poly(lant, { kind: K.detail, closed: true, bright: 1.2 });
-    for (const p of lant) b.line(p, V(lc.x, lc.y + 0.7, lc.z), { kind: K.detail, bright: 0.8 });
-    for (const p of lant) b.line(p, V(lc.x, lc.y - 0.55, lc.z), { kind: K.detail, bright: 0.8 });
+    for (const p of lant) b.line(p, V(lc.x, lc.y + 0.7, lc.z), { kind: K.detail, bright: 0.8, lod: 2 });
+    for (const p of lant) b.line(p, V(lc.x, lc.y - 0.55, lc.z), { kind: K.detail, bright: 0.8, lod: 2 });
     // forecastle: a triangular platform from u = 0.74 forward, past the stem
     const fY = 5.2;
     const fRail = 6.4;
@@ -286,7 +289,7 @@ function buildGalleon(): Built {
       for (let i = 0; i <= 6; i++) {
         const k = i / 6;
         const p0 = V(fa.x, fY, fa.z * 0.96 * side).lerp(V(fa.x + 2.2, fY, fa.z * 0.9 * side), Math.min(1, k * 2)).lerp(tip.clone().setY(fY), Math.max(0, k * 2 - 1));
-        b.line(p0, p0.clone().setY(fRail), { kind: K.hull, bright: 0.6, key: -2.4 });
+        b.line(p0, p0.clone().setY(fRail), { kind: K.hull, bright: 0.6, key: -2.4, lod: i % 3 === 0 ? 1 : 2 });
       }
       const g = rail(0.74, side);
       b.line(g, V(fa.x, fY, fa.z * 0.96 * side), { kind: K.hull, bright: 0.7, key: -2.4 });
@@ -319,16 +322,16 @@ function buildGalleon(): Built {
         const a = (i / 18) * Math.PI * 2;
         ring.push(V(c.x + Math.cos(a) * rr, c.y + dy, Math.sin(a) * rr));
       }
-      b.poly(ring, { kind: K.spar, closed: true, bright: 1.0, key: 1 + m.x * 0.01 });
+      b.poly(ring, { kind: K.spar, closed: true, bright: 1.0, key: 1 + m.x * 0.01, lod: dy === 0 ? 0 : 1 });
     }
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2;
-      b.line(V(c.x + Math.cos(a) * m.topR, c.y, Math.sin(a) * m.topR), V(c.x + Math.cos(a) * m.topR * 1.05, c.y + 0.75, Math.sin(a) * m.topR * 1.05), { kind: K.spar, bright: 0.7, key: 1.1 });
+      b.line(V(c.x + Math.cos(a) * m.topR, c.y, Math.sin(a) * m.topR), V(c.x + Math.cos(a) * m.topR * 1.05, c.y + 0.75, Math.sin(a) * m.topR * 1.05), { kind: K.spar, bright: 0.7, key: 1.1, lod: 2 });
     }
     // the top's trestle (cone of short spars under it)
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
-      b.line(mastAt(m, m.topY - 1.4), V(c.x + Math.cos(a) * m.topR * 0.95, c.y, Math.sin(a) * m.topR * 0.95), { kind: K.spar, bright: 0.6, key: 1.2 });
+      b.line(mastAt(m, m.topY - 1.4), V(c.x + Math.cos(a) * m.topR * 0.95, c.y, Math.sin(a) * m.topR * 0.95), { kind: K.spar, bright: 0.6, key: 1.2, lod: 2 });
     }
     anchors[m.name + 'Top'] = head.clone();
     // pennant at the masthead (a wavy streamer; no emblem)
@@ -354,12 +357,12 @@ function buildGalleon(): Built {
     for (let iy = 0; iy <= ny; iy++) {
       const pts: THREE.Vector3[] = [];
       for (let ix = 0; ix <= nx * 2; ix++) pts.push(pt(ix / (nx * 2), iy / ny));
-      b.poly(pts, { kind: K.sail, bright: iy === 0 || iy === ny ? br * 1.6 : br, key: key + iy * 0.001 });
+      b.poly(pts, { kind: K.sail, bright: iy === 0 || iy === ny ? br * 1.6 : br, key: key + iy * 0.001, lod: iy === 0 || iy === ny ? 0 : iy % 2 ? 2 : 1 });
     }
     for (let ix = 0; ix <= nx; ix++) {
       const pts: THREE.Vector3[] = [];
       for (let iy = 0; iy <= ny * 2; iy++) pts.push(pt(ix / nx, iy / (ny * 2)));
-      b.poly(pts, { kind: K.sail, bright: ix === 0 || ix === nx ? br * 1.6 : br, key: key + 0.0005 + ix * 0.001 });
+      b.poly(pts, { kind: K.sail, bright: ix === 0 || ix === nx ? br * 1.6 : br, key: key + 0.0005 + ix * 0.001, lod: ix === 0 || ix === nx ? 0 : ix % 2 ? 2 : 1 });
     }
   };
   for (const s of sails) {
@@ -383,14 +386,14 @@ function buildGalleon(): Built {
     sailGrid(pt, s.nx, s.ny, 5 + s.yY * 0.01, 0.42);
     // lifts (masthead to yard ends) and sheets (sail corners down to the rail)
     const head = mastAt(s.m, Math.min(s.m.top, s.yY + 4.5));
-    b.line(head, V(yc.x + 0.35, yc.y, s.yH), { kind: K.rig, bright: 0.55 });
-    b.line(head, V(yc.x + 0.35, yc.y, -s.yH), { kind: K.rig, bright: 0.55 });
+    b.line(head, V(yc.x + 0.35, yc.y, s.yH), { kind: K.rig, bright: 0.55, lod: 2 });
+    b.line(head, V(yc.x + 0.35, yc.y, -s.yH), { kind: K.rig, bright: 0.55, lod: 2 });
     for (const side of [1, -1]) {
       const c = pt(side > 0 ? 1 : 0, 1);
       const u = Math.min(0.95, Math.max(0.05, (s.m.x - 3.5 - X0) / (X1 - X0)));
-      b.line(c, hullPt(u, 1, side), { kind: K.rig, bright: 0.5 });
+      b.line(c, hullPt(u, 1, side), { kind: K.rig, bright: 0.5, lod: 1 });
       // braces: yard ends aft to the castle
-      b.line(V(yc.x + 0.35, yc.y, side * s.yH), V(s.m.x - 9, s.yY < 17 ? 7.5 : 8.5, side * 1.4), { kind: K.rig, bright: 0.35 });
+      b.line(V(yc.x + 0.35, yc.y, side * s.yH), V(s.m.x - 9, s.yY < 17 ? 7.5 : 8.5, side * 1.4), { kind: K.rig, bright: 0.35, lod: 2 });
     }
   }
   // spritsail under the bowsprit
@@ -422,12 +425,12 @@ function buildGalleon(): Built {
     for (let i = 0; i <= 9; i++) {
       const pts: THREE.Vector3[] = [];
       for (let j = 0; j <= 12; j++) pts.push(pt(i / 9, j / 12));
-      b.poly(pts, { kind: K.sail, bright: i === 0 || i === 9 ? 0.7 : 0.42, key: 6 + i * 0.001 });
+      b.poly(pts, { kind: K.sail, bright: i === 0 || i === 9 ? 0.7 : 0.42, key: 6 + i * 0.001, lod: i === 0 || i === 9 ? 0 : i % 2 ? 2 : 1 });
     }
     for (let j = 1; j <= 6; j++) {
       const pts: THREE.Vector3[] = [];
       for (let i = 0; i <= 18; i++) pts.push(pt(i / 18, j / 7));
-      b.poly(pts, { kind: K.sail, bright: 0.42, key: 6.02 + j * 0.001 });
+      b.poly(pts, { kind: K.sail, bright: 0.42, key: 6.02 + j * 0.001, lod: j === 6 ? 0 : j % 2 ? 2 : 1 });
     }
     b.line(mastAt(m, m.top), yB, { kind: K.rig, bright: 0.5 });
   }
@@ -445,7 +448,7 @@ function buildGalleon(): Built {
         chain.z += side * 0.45;
         const top = V(m.x + m.rake * (hY - SHIP.waistY), hY, side * m.topR * 0.8);
         shrouds.push([chain, top]);
-        b.line(chain, top, { kind: K.rig, bright: 0.6, key: 7 + m.x * 0.001 });
+        b.line(chain, top, { kind: K.rig, bright: 0.6, key: 7 + m.x * 0.001, lod: k === 0 || k === nS - 1 ? 1 : 2 });
       }
       // ratlines: rungs across adjacent shrouds every ~0.9 m
       const span = hY - SHIP.waistY;
@@ -453,7 +456,7 @@ function buildGalleon(): Built {
       for (let r = 1; r < rungs; r++) {
         const v = r / rungs;
         const pts = shrouds.map(([a, c]) => a.clone().lerp(c, v));
-        b.poly(pts, { kind: K.rig, bright: 0.32, key: 7.5 + v });
+        b.poly(pts, { kind: K.rig, bright: 0.32, key: 7.5 + v, lod: 2 });
       }
     }
   }
@@ -476,12 +479,12 @@ function buildGalleon(): Built {
       const du = 0.012;
       const c = [hullPt(u - du, s0, side), hullPt(u + du, s0, side), hullPt(u + du, s1, side), hullPt(u - du, s1, side)];
       for (const p of c) p.z += side * 0.04;
-      b.poly(c, { kind: K.detail, closed: true, bright: 1.1 });
+      b.poly(c, { kind: K.detail, closed: true, bright: 1.1, lod: 1 });
       // the lid, propped open (a line out from the top edge)
       const mid = c[2].clone().lerp(c[3], 0.5);
-      b.line(c[3], c[3].clone().add(V(0, 0.32, side * 0.38)), { kind: K.detail, bright: 0.7 });
-      b.line(c[2], c[2].clone().add(V(0, 0.32, side * 0.38)), { kind: K.detail, bright: 0.7 });
-      b.line(c[3].clone().add(V(0, 0.32, side * 0.38)), c[2].clone().add(V(0, 0.32, side * 0.38)), { kind: K.detail, bright: 0.7 });
+      b.line(c[3], c[3].clone().add(V(0, 0.32, side * 0.38)), { kind: K.detail, bright: 0.7, lod: 2 });
+      b.line(c[2], c[2].clone().add(V(0, 0.32, side * 0.38)), { kind: K.detail, bright: 0.7, lod: 2 });
+      b.line(c[3].clone().add(V(0, 0.32, side * 0.38)), c[2].clone().add(V(0, 0.32, side * 0.38)), { kind: K.detail, bright: 0.7, lod: 2 });
       gunports.push(hullPt(u, (s0 + s1) / 2, side).add(V(0, 0, side * 0.1)));
       void mid;
     }
@@ -795,6 +798,8 @@ export interface ShipParams {
   light?: number;
   /** line width override (px at 1080) */
   width?: number;
+  /** level of detail (default 1; 2 keeps the fine lines to twice the distance, 0.5 drops them sooner) */
+  detail?: number;
 }
 
 export interface ShipOpts {
@@ -849,7 +854,7 @@ export class LatticeShip {
     this.hull.rotation.set(bob * (0.025 * Math.sin(t * 0.53 + 0.4) + 0.008 * Math.sin(t * 1.21)), 0, bob * 0.014 * Math.sin(t * 0.61 + 2.0));
     const cons = p.construction ?? (draw < 1 ? 1 : 0.4);
     // construction lines fade as the mind takes over (the frame around the brain stays faint)
-    this.lines.set({ draw, glow: p.glow ?? 1, toMind, kindVis: [cons * (1 - 0.4 * toMind), 1, 1, 1, 1, 1], width: p.width });
+    this.lines.set({ draw, glow: p.glow ?? 1, toMind, kindVis: [cons * (1 - 0.4 * toMind), 1, 1, 1, 1, 1], width: p.width, detail: (p.detail ?? 1) * (1 + 0.8 * toMind) });
     const li = (p.light ?? 1) * (p.glow ?? 1) * Math.min(1, draw * 1.6);
     this.lastLight = 900 * li * scale * scale;
     this.light.intensity = this.lastLight;
