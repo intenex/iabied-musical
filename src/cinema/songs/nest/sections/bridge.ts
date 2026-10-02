@@ -50,9 +50,31 @@ import { CN } from '../palette.ts';
 /** cuts land this long before their word */
 const CUT_LEAD = 0.06;
 /** A: the camera behind and below the birds (offset from him), how far its look leans from the birds toward the star, fov */
-const A_CAM = { off: new THREE.Vector3(0.17, 0, 0.92), height: 0.25, margin: 22, marginP: 26, pushFov: 0.4, grass: 0.38, headWeight: 1.4, ref: 0.02 };
+const A_CAM = {
+  /** the camera on his right, low (offset from him; height above the ground) */
+  off: new THREE.Vector3(1.2, 0, -0.1),
+  height: 0.14,
+  /** a slow dolly in (m over the shot) */
+  dolly: 0.1,
+  /** what the profile frames: a point this high above his feet, this far ahead of him (-z), so the wing has room */
+  ref: 0.26,
+  lead: -0.22,
+  /** 9:16: frame him nearer the centre (less lead room) and a little higher */
+  leadP: -0.02,
+  refP: 0.34,
+  fov: 34,
+  fovP: 52,
+  aperture: 0.01,
+  /** the push onto the star (fov multiplier at "star?") */
+  pushFov: 0.45,
+  grass: 0.32,
+};
+/** A2: the whip-pan up the line of his wing starts this long before "little" and lands this long after "yellow" */
+const A_PAN: [number, number] = [0.3, 0.05];
+/** A2's shutter (fraction of a frame): the whip-pan is fast */
+const A_PAN_SHUTTER = 0.1;
 /** A: the read-along sits in the calm sky between the birds and the star */
-const A_LYRIC_PLACE = 0.44;
+const A_LYRIC_PLACE = 0.2;
 /** A: the wing starts rising this long before "See", fully up this long after */
 const A_WING: [number, number] = [0.45, 0.25];
 /** B/flight shutter (fraction of a frame): short, so the fast flight doesn't smear */
@@ -165,21 +187,20 @@ function show(name: string) {
 function shotA(ctx: SectionCtx, t: number, sub: SubFrame) {
   const cin = ctx.cin;
   show('hill');
-  // over his shoulder, just above the grass: he stands in the lower third, the little yellow star in the
-  // upper third, his right wing rising between them; on "little yellow" the lens pushes in on the star
+  // A1: a low profile of him against the night sky (camera on his right; he faces screen right), his near
+  // wing rising up and forward toward the little yellow star, just off the top of frame; A2: the camera
+  // follows the line of his wing, a whip-pan up to the star, and the lens pushes in on it
   const u = seg(t, T.t0, T.star);
-  const push = smooth(seg(t, T.little - 0.1, T.star - 0.02));
-  const pos = HILL.him.clone().add(A_CAM.off).add(new THREE.Vector3(-0.03 * u, 0, -0.08 * u));
+  const pan = smooth(seg(t, T.little - A_PAN[0], T.yellow + A_PAN[1]));
+  const push = smooth(seg(t, T.yellow, T.star - 0.02));
+  const pos = HILL.him.clone().add(A_CAM.off).add(new THREE.Vector3(-A_CAM.dolly * u, 0, 0));
   pos.y = groundY(pos.x, pos.z) + A_CAM.height;
-  // frame on the birds' bodies (A_CAM.ref above his feet), not just his head, so they sit wholly in frame
-  const head = HILL.him.clone().add(new THREE.Vector3(-0.08, A_CAM.ref, 0));
-  const toHead = head.clone().sub(pos).normalize();
-  const between = toHead.clone().multiplyScalar(A_CAM.headWeight).add(SKY.sol).normalize();
-  const look = between.clone().lerp(SKY.sol, push).normalize();
-  const span = THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(toHead.dot(SKY.sol), -1, 1)));
-  const fov0 = span + (cin.portrait ? A_CAM.marginP : A_CAM.margin);
-  const fov = lerp(fov0, fov0 * A_CAM.pushFov, push);
-  cin.shot(pos, pos.clone().addScaledVector(look, 20), { fov, aperture: 0.006, focus: lerp(pos.distanceTo(head), 300, push) });
+  const body = HILL.him.clone().add(new THREE.Vector3(0, cin.portrait ? A_CAM.refP : A_CAM.ref, cin.portrait ? A_CAM.leadP : A_CAM.lead));
+  const look0 = body.clone().sub(pos).normalize();
+  const look = look0.clone().lerp(SKY.sol, pan).normalize();
+  const fov0 = cin.portrait ? A_CAM.fovP : A_CAM.fov;
+  const fov = fov0 * lerp(1, A_CAM.pushFov, push);
+  cin.shot(pos, pos.clone().addScaledVector(look, 20), { fov, aperture: A_CAM.aperture * (1 - pan), focus: lerp(pos.distanceTo(HILL.him), 300, pan) });
   hill.pose(cin, sub, { shot: 'A', t, wing: seg(t, T.see - A_WING[0], T.see + A_WING[1]), solGlow: 0.5 + 0.5 * seg(t, T.yellow - 0.3, T.yellow + 0.2), grassHeight: A_CAM.grass, camAt: pos });
   Object.assign(cin.grade, NIGHT_GRADE);
   cin.grade.saturation = 0.8;
@@ -568,7 +589,7 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const cin = ctx.cin;
     const sh = shotAt(t);
-    if (sh === 'A') return { place: cin.portrait ? A_LYRIC_PLACE + 0.02 : A_LYRIC_PLACE, theme: 'night' };
+    if (sh === 'A') return { place: cin.portrait ? A_LYRIC_PLACE + 0.08 : A_LYRIC_PLACE, theme: 'night' };
     if (sh === 'F') return { place: 'low', theme: 'night' };
     if (sh === 'E1' || sh === 'G') return { place: 'low', theme: 'night', scale: 1.05 };
     return { place: 'low', theme: 'night' };
@@ -577,7 +598,8 @@ const section: CinemaSection = {
     return shotAt(t) === 'C' ? C_SAMPLES : 8;
   },
   shutter(_ctx, t) {
-    // the push onto the star (A) and the flight (B) are fast: a short shutter so stars don't streak
+    // the whip-pan up to the star (A2) and the flight (B) are fast: short shutters so stars don't streak
+    if (t > T.little - A_PAN[0] - 0.05 && t < T.yellow + A_PAN[1] + 0.05) return A_PAN_SHUTTER;
     return t > T.little - 0.1 && t < T.growing ? FLIGHT_SHUTTER : 0.5;
   },
   update(ctx, sub) {
