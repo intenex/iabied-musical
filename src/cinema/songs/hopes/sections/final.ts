@@ -79,6 +79,8 @@ const DAME_X = OFFICE.door.x - OFFICE.door.w / 2 - 0.55;
 const GRADE = { exposure: 0.92, vignette: 0.45, bloom: 0.36 };
 /** A: the toy stage's footlights */
 const FOOT = 0.45;
+/** A: the stage close-up's exposure (× GRADE.exposure) before the crane opens it up */
+const STAGE_EXPOSURE = 0.72;
 
 // ---- the film's hopes, on the letters (every letter of the film): copy.ts V2–V4, PATTER, CHORUS
 const HOPES = [V2.card.hope, V3.card.hope, V4.card.hope, PATTER.moral.hope, PATTER.valentine.hope, ...CHORUS.copes].slice(0, 16);
@@ -302,7 +304,9 @@ const section: CinemaSection = {
     gradeOffice(cin, GRADE);
     cin.grade.flash = 0.18 * button;
     cin.grade.flashColor = [0.55, 0.7, 1.0];
-    cin.grade.exposure = GRADE.exposure * (1 - 0.45 * sink);
+    // the footlit stage close-up sits lower; the exposure opens as the crane reaches the blue doorway
+    const open = s === 'A' ? smooth(seg(t, T.t0 + 0.4, T.favorite)) : 1;
+    cin.grade.exposure = GRADE.exposure * lerp(STAGE_EXPOSURE, 1, open) * (1 - 0.45 * sink);
   },
 
   shutter: (ctx, t) => (shotAt(t) === 'A' ? 0.45 : 0.5),

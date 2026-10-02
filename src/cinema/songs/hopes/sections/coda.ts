@@ -640,7 +640,7 @@ const section: CinemaSection = {
         a = Math.max(a, smooth(seg(t, at, at + 0.25)) * (1 - smooth(seg(t, (HELD[i + 1]?.at(T) ?? 1e9) - 0.45, (HELD[i + 1]?.at(T) ?? 1e9) - 0.2))));
       }
       if (g.visible && a > 0.01) {
-        const k = P ? 2.3 : 1.9;
+        const k = P ? 2.4 : 2.6;
         const left = g.x < cin.cx;
         // portrait: the label sits low, on the dark under the held card; landscape: below the crack
         const lx = P ? Math.min(cin.W - 64 - 300 * k, g.x + 40) : left ? Math.max(64 + 40, g.x - 90) : Math.min(cin.W - 64 - 260 * k, g.x + 90);
