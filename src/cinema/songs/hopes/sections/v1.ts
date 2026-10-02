@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, shake, hit, clamp01, easeOutBack } from '../../../kit/anim.ts';
-import { VOICES } from '../look.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { SHARED, V1 } from '../copy.ts';
 import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap, tubeThunk } from '../../../heroes/hc-office.ts';
 import { PropositionCard, Envelope, Tally, flight, letterReady, printedAt, tallyRoll } from '../../../heroes/hc-letter.ts';
@@ -68,6 +68,8 @@ const B_FILL = { l: 0.98, p: 1.75 };
 const B_FOLLOW_P = 0.85;
 const B_PUSH = 0.06;
 const B_APERTURE = 0.0025;
+/** B: the theatre's hidden stage key (B's hero; 1 = full) */
+const STAGE_KEY = 0.72;
 /** B: the team walks on from offstage left (stage x) and stops on "horses"; stage z of the road */
 const TEAM_FROM = -0.52;
 const TEAM_STOP = 0.12;
@@ -105,8 +107,12 @@ const FLIP_DUR = 0.4;
 const PRINT_AT = new THREE.Vector2(-0.046, -0.03);
 const PRINT_ROT = 0.1;
 const PRINT_SCALE = 1.15;
-/** D: the tally rolls to 1 this long after the slam */
-const TALLY_LAG = 0.18;
+/** D → E: cut to the tally this long after the slam; it rolls to 1 TALLY_LAG after the slam */
+const E_CUT = 0.42;
+const TALLY_LAG = 0.55;
+/** E: the tally insert: camera (relative to the tally), lens */
+const E_CAM = { l: new THREE.Vector3(0.05, 0.13, 0.17), p: new THREE.Vector3(0.0, 0.16, 0.2) };
+const E_FOV = { l: 32, p: 44 };
 /** D: camera (landscape / portrait): the pile with the timeline, card No. 1 and the tally, pushing toward card No. 1 for the slam */
 const D_CAM = {
   // D1: close on the timeline card (the tally beside it); D2: across to card No. 1 for the stamp
@@ -145,12 +151,13 @@ interface State {
 }
 const ST = new WeakMap<SectionCtx, State>();
 
-type Shot = 'A' | 'B' | 'C' | 'D';
+type Shot = 'A' | 'B' | 'C' | 'D' | 'E';
 function shotAt(T: V1Times, t: number): Shot {
   if (t < T.itll - 0.15) return 'A';
   if (t < T.or - C_LEAD) return 'B';
   if (t < T.and - 0.08) return 'C';
-  return 'D';
+  if (t < T.keeping + E_CUT) return 'D';
+  return 'E';
 }
 
 const section: CinemaSection = {
@@ -220,13 +227,13 @@ const section: CinemaSection = {
     S.oldEnv.set({ pos: R.env.pos, yaw: R.env.yaw });
     // (the chorus card is left out of the later shots: one thing less on the pile)
     S.choCard.set({ pos: R.choCard, quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, P ? 0 : 0.12, 0, 'YXZ')), show: shot === 'A' ? 1 : 0 });
-    S.tally.set({ pos: R.tally, yaw: P ? 0 : 0.1, received: tallyRoll(t, [[T.keeping + TALLY_LAG, V1.received]]), granted: 0 });
+    S.tally.set({ pos: R.tally, yaw: P ? 0 : -0.12, received: tallyRoll(t, [[T.keeping + TALLY_LAG, V1.received]]), granted: 0 });
 
     // ---- letter No. 1 and its card
     const mouth = S.office.tubeMouth();
     const er = ENV1_REST[k];
     const f = flight(t, tShoot, mouth, er, { dur: 0.36, skid: 0.04 });
-    S.env.set({ ...f, show: shot === 'A' || shot === 'D' ? f.show : 0 });
+    S.env.set({ ...f, show: shot === 'A' || shot === 'D' || shot === 'E' ? f.show : 0 });
     const tLand = tShoot + 0.36 + 0.1;
     const slide = smooth(seg(t, tLand + SLIDE_DELAY, tLand + SLIDE_DELAY + SLIDE_DUR));
     const cardRest = CARD_AT[k];
@@ -245,14 +252,14 @@ const section: CinemaSection = {
     S.card.group.updateMatrixWorld(true);
     const stampAt = S.card.faceAnchor.localToWorld(new THREE.Vector3(PRINT_AT.x, PRINT_AT.y, 0));
     const cardYaw = CARD_YAW[k];
-    S.stamp.set({ pos: stampAt, yaw: cardYaw - PRINT_ROT + Math.PI / 2, scale: PRINT_SCALE, ...s1, show: shot === 'D' ? s1.show : 0 });
+    S.stamp.set({ pos: stampAt, yaw: cardYaw - PRINT_ROT + Math.PI / 2, scale: PRINT_SCALE, ...s1, show: shot === 'D' || shot === 'E' ? s1.show : 0 });
     S.print.set(inkMotion(t, T.keeping));
 
     // ---- the timeline card
     const tlIn = easeOutBack(seg(t, T.and - 0.1, T.and - 0.1 + TL_SLIDE), 1.1);
     const tl = TL_AT[k];
     const fl = (i: number) => clamp01((t - (T.robots - FLIP_LEAD + i * FLIP_STAGGER)) / FLIP_DUR);
-    S.timeline.set({ pos: { x: lerp(tl.x + 0.5, tl.x, tlIn), y: tl.y, z: tl.z }, yaw: P ? 0 : -0.05, flip: [fl(0), fl(1), fl(2), fl(3)], lift: Math.sin(clamp01(tlIn) * Math.PI) * 0.01, show: shot === 'D' && tlIn > 0 ? 1 : 0 });
+    S.timeline.set({ pos: { x: lerp(tl.x + 0.5, tl.x, tlIn), y: tl.y, z: tl.z }, yaw: P ? 0 : -0.05, flip: [fl(0), fl(1), fl(2), fl(3)], lift: Math.sin(clamp01(tlIn) * Math.PI) * 0.01, show: (shot === 'D' || shot === 'E') && tlIn > 0 ? 1 : 0 });
 
     // ---- the glue pot
     S.glue.set({ pos: GLUE_AT, yaw: 0.4, show: shot === 'C' || shot === 'B' ? 1 : 0 });
@@ -260,7 +267,7 @@ const section: CinemaSection = {
     // ---- the theatre and its miniatures (stage-local)
     const th = S.theatre;
     if (th) {
-      th.update({ t, curtain: curtainCurve(t, T.itll - CURTAIN_LEAD), footlights: 1, glow: 0.55, stageKey: 1 });
+      th.update({ t, curtain: curtainCurve(t, T.itll - CURTAIN_LEAD), footlights: 1, glow: 0.5, stageKey: STAGE_KEY });
     }
     // the team: walks on, stops on "horses", tosses heads on "Not a chance", is unhitched on "horse" and walks off
     const tWalk0 = T.itll - CURTAIN_LEAD + 0.15;
@@ -319,6 +326,14 @@ const section: CinemaSection = {
       const cam = C_CAM[k][0].clone().lerp(C_CAM[k][1], u).add(shake(t, 0.001, 25));
       cin.shot(cam, C_TGT, { fov: C_FOV[k], aperture: C_APERTURE, focus: cam.distanceTo(GLUE_AT) - 0.01 });
       gradeOffice(cin);
+    } else if (shot === 'E') {
+      // the tally: its wheels roll over to 1 (a hope received, none granted)
+      const tp = R.tally;
+      const cam = new THREE.Vector3(tp.x, tp.y, tp.z).add(E_CAM[k]).add(shake(t, 0.0008, 31));
+      const tgt = new THREE.Vector3(tp.x, tp.y + 0.012, tp.z);
+      cam.lerp(tgt, smooth(seg(t, T.keeping + E_CUT, T.keeping + E_CUT + 0.6)) * 0.12);
+      cin.shot(cam, tgt, { fov: E_FOV[k], aperture: 0.0016, focus: cam.distanceTo(tgt) });
+      gradeOffice(cin, GRADE_DESK);
     } else {
       const u = easeInOutCubic(seg(t, T.keeping - D_PUSH_LEAD, T.keeping - 0.05));
       const cam = D_CAM[k][0].clone().lerp(D_CAM[k][1], u);
@@ -356,9 +371,12 @@ const section: CinemaSection = {
     if (!S) return { ...VOICES };
     const s = shotAt(S.T, t);
     // A: the chorus's line is printing on the card in the shot: the read-along sits calm beneath it
+    // A and D: the night voices carry their own scrim, so they read over paper and desk alike
     if (s === 'A') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet' };
-    if (s === 'B') return { ...VOICES, place: P ? 0.78 : 0.88, width: P ? 0.86 : 0.8 };
+    // B: the action is low on the stage; the words ride over the painted sky
+    if (s === 'B') return { ...VOICES_ON_PAPER, place: P ? 0.3 : 0.15, width: P ? 0.86 : 0.8 };
     if (s === 'C') return { ...VOICES, place: P ? 0.8 : 0.86 };
+    if (s === 'E') return { ...VOICES, place: P ? 0.86 : 0.88 };
     return { ...VOICES, place: P ? 0.9 : 0.9 };
   },
 };

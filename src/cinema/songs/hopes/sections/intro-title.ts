@@ -276,6 +276,6 @@ export class Match {
     this.flame.getWorldPosition(wp);
     this.flame.rotation.y = Math.atan2(p.camPos.x - wp.x, p.camPos.z - wp.z);
     const flick = 1 + 0.12 * Math.sin(p.t * 23) * Math.sin(p.t * 7.1);
-    this.light.intensity = (p.amt * 0.35 + p.flare * 2.5) * flick;
+    this.light.intensity = (p.amt * 0.12 + p.flare * 1.2) * flick;
   }
 }

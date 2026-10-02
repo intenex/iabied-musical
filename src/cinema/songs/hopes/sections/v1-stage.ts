@@ -19,6 +19,8 @@ import { canvas, texture, inkText, font } from '../../../heroes/hc-art.ts';
  * All motion is a pure function of the caller's params (no state between frames).
  */
 
+/** the horses' coats, darkened a touch under the stage key (1 = as modelled) */
+const HORSE_TONE = 0.78;
 /** miniature scale: real metres → stage metres (horses ≈ 0.13 m tall) */
 export const MINI = 1 / 16;
 
@@ -59,6 +61,12 @@ export class Team {
       inst.root.position.set(-c.x, -meshB.min.y, -c.z);
       inner.scale.setScalar(MINI);
       restyle(inst.root, cin, { env: 0.18, clone: true });
+      // the coats read too pale under the stage key: a touch deeper
+      inst.root.traverse((o) => {
+        const me = o as THREE.Mesh;
+        if (!me.isMesh) return;
+        for (const mm of (Array.isArray(me.material) ? me.material : [me.material]) as THREE.MeshStandardMaterial[]) mm.color?.multiplyScalar(HORSE_TONE);
+      });
       t.group.add(inner);
       inst.bones().forEach((bn, name) => {
         if (/^neck|^skull/i.test(name)) t.neck.push({ b: bn, q: bn.quaternion.clone() });
@@ -335,39 +343,57 @@ export function paintStreet(th: Theatre, slot = 0) {
     house(w * 0.8, w * 0.66, h * 0.32, hz - h * 0.12, '#80644e', 5);
     house(w * 0.66, w * 0.58, hz - h * 0.12, hz - h * 0.05, '#655448', 6);
     // shop signs (copy.ts V1.street)
-    PAINT.label(c, V1.street.livery, w * 0.105, h * 0.5, 44, { font: 'display', colour: '#2a1a0c', align: 'center', track: 0.06 });
-    PAINT.label(c, V1.street.coach, w * 0.9, h * 0.52, 34, { font: 'display', colour: '#2a1a0c', align: 'center', track: 0.06 });
-    // the cobbled road: rows of cobbles in perspective
+    PAINT.label(c, V1.street.livery, w * 0.17, h * 0.47, 44, { font: 'display', colour: '#2a1a0c', align: 'center', track: 0.06 });
+    PAINT.label(c, V1.street.coach, w * 0.83, h * 0.5, 34, { font: 'display', colour: '#2a1a0c', align: 'center', track: 0.06 });
+    // the cobbled road running away to the vanishing point: a dark wash, kerbs converging, rows of setts
     const road = new Path2D();
-    road.moveTo(w * 0.2, h);
-    road.lineTo(vp.x - 20, hz);
-    road.lineTo(vp.x + 20, hz);
-    road.lineTo(w * 0.8, h);
+    road.moveTo(w * 0.22, h);
+    road.lineTo(vp.x - 14, hz);
+    road.lineTo(vp.x + 14, hz);
+    road.lineTo(w * 0.78, h);
     road.closePath();
-    PAINT.wash(c, road, '#8c8070', 0.75);
+    PAINT.wash(c, road, '#5c5046', 0.85);
     c.save();
     c.clip(road);
     c.strokeStyle = HC.ink;
-    for (let r = 0; r < 26; r++) {
-      const v = Math.pow(r / 26, 1.8);
+    // converging joints (the setts' long lines run toward the vanishing point)
+    for (let k = -8; k <= 8; k++) {
+      c.globalAlpha = 0.35;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(vp.x + k * 1.5, hz);
+      c.lineTo(vp.x + k * (w * 0.035), h);
+      c.stroke();
+    }
+    for (let r = 0; r < 30; r++) {
+      const v = Math.pow(r / 30, 1.9);
       const y = hz + (h - hz) * v;
-      c.globalAlpha = 0.25 + v * 0.4;
-      c.lineWidth = 0.6 + v * 2.2;
+      c.globalAlpha = 0.2 + v * 0.5;
+      c.lineWidth = 0.6 + v * 2.4;
       c.beginPath();
       c.moveTo(0, y);
       c.lineTo(w, y);
       c.stroke();
-      const cols = 6 + r;
-      for (let k = 0; k < cols; k++) {
-        const x = lerp(vp.x - (w * 0.3) * v - 20, vp.x + (w * 0.3) * v + 20, (k + (r % 2) * 0.5) / cols);
-        c.beginPath();
-        c.moveTo(x, y);
-        c.lineTo(x, y + (h - hz) * 0.04 * (0.3 + v));
-        c.stroke();
-      }
     }
     c.restore();
-    PAINT.ink(c, road, 2);
+    // kerbs and pavements either side
+    for (const sx of [-1, 1]) {
+      const kerb = new Path2D();
+      kerb.moveTo(vp.x + sx * 14, hz);
+      kerb.lineTo(sx < 0 ? w * 0.22 : w * 0.78, h);
+      c.save();
+      c.strokeStyle = HC.ink;
+      c.lineWidth = 4;
+      c.stroke(kerb);
+      c.restore();
+      const pave = new Path2D();
+      pave.moveTo(vp.x + sx * 14, hz);
+      pave.lineTo(sx < 0 ? w * 0.22 : w * 0.78, h);
+      pave.lineTo(sx < 0 ? w * 0.02 : w * 0.98, h);
+      pave.lineTo(vp.x + sx * 40, hz);
+      pave.closePath();
+      PAINT.wash(c, pave, '#9a8a76', 0.6);
+    }
     // a gas lamp on the left pavement, its glow
     c.save();
     const g = c.createRadialGradient(w * 0.27, h * 0.36, 4, w * 0.27, h * 0.36, 160);

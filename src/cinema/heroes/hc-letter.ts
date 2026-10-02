@@ -199,13 +199,18 @@ export class PropositionCard {
     p.drawImage(ic, 0, 0);
     // ---- the sung line's words (an id texture: R = word index + 1, A = coverage)
     const [wc, wx] = canvas(tw, th);
+    const [nc, nx] = canvas(tw, th);
+    const bx0 = vx + vw + 80;
+    const bx1 = tw - 190;
+    // where the pencil note goes (after the line's last word, or under the band), and its wipe range (uv x)
+    let noteAt = { x: vx + vw * 0.55, y: vy + vh + 30, align: 'center' as CanvasTextAlign };
+    const nf = font('serifItalic', 500, 78);
+    const noteW = spec.note ? measure(nx, spec.note, nf) : 0;
     if (spec.line) {
-      const bx0 = vx + vw + 80;
-      const bx1 = tw - 190;
       const by0 = vy + 40;
       const words = spec.line.toUpperCase().split(/\s+/).filter(Boolean);
-      let size = 128;
-      // fit: shrink until the words wrap into the band
+      let size = 120;
+      // fit: shrink until the words wrap into the band (leaving room for the pencil note under them)
       const lay = (sz: number) => {
         const f = font('display', 800, sz);
         const gap = sz * 0.32;
@@ -225,7 +230,7 @@ export class PropositionCard {
         return { out, bottom: y + sz * 0.25, f };
       };
       let L = lay(size);
-      while (L.bottom > vy + vh - 20 && size > 40) {
+      while (L.bottom > vy + vh - (spec.note ? 90 : 20) && size > 40) {
         size -= 6;
         L = lay(size);
       }
@@ -234,17 +239,25 @@ export class PropositionCard {
         inkText(wx, o.s, o.x, o.y, { font: L.f, color: `rgb(${(i + 1) * WORD_ID_STEP},0,0)`, track: size * 0.03, seed: seed + 10 + i, uneven: 0 });
         this.words.push({ x: o.x + o.w / 2, y: o.y - size * 0.35, w: o.w });
       }
+      const last = L.out[L.out.length - 1];
+      if (last) {
+        const right = last.x + last.w + 36;
+        noteAt = right + noteW < bx1 + 60 ? { x: right, y: last.y, align: 'left' } : { x: bx0, y: last.y + size * 1.05, align: 'left' };
+      }
     }
-    // uneven ink for the line (an alpha mask multiplied in the shader) comes from the paper's noise; keep it simple
-    // ---- pencil note (separate texture, written on with a wipe)
-    const [nc, nx] = canvas(tw, th);
+    // ---- pencil note (separate texture, written on with a wipe), a graphite hand in the margin
+    let noteX0 = 0.3;
+    let noteX1 = 0.6;
     if (spec.note) {
       nx.save();
-      nx.translate(vx + vw * 0.55, vy + vh + 30);
-      nx.rotate(-0.04);
-      inkText(nx, spec.note, 0, 0, { font: font('serifItalic', 400, 64), color: '#4A4A52', align: 'center', seed: seed + 40, uneven: 1.4 });
+      nx.translate(noteAt.x, noteAt.y);
+      nx.rotate(-0.035);
+      inkText(nx, spec.note, 0, 0, { font: nf, color: '#3A3A44', align: noteAt.align, seed: seed + 40, uneven: 0.9 });
       nx.restore();
-      this.notePos.set(((vx + vw * 0.55) / tw - 0.5) * W, (0.5 - (vy + vh + 10) / th) * H, 0);
+      const x0 = noteAt.align === 'center' ? noteAt.x - noteW / 2 : noteAt.x;
+      noteX0 = x0 / tw - 0.01;
+      noteX1 = (x0 + noteW) / tw + 0.01;
+      this.notePos.set(((x0 + noteW / 2) / tw - 0.5) * W, (0.5 - (noteAt.y - 25) / th) * H, 0);
     }
     // ---- deckle alpha + deboss height
     const alpha = deckleMask(tw, th, 26, seed);
@@ -263,6 +276,7 @@ export class PropositionCard {
       uWords: { value: wtex as THREE.Texture | null },
       uNote: { value: 0 },
       uNoteTex: { value: ntex as THREE.Texture | null },
+      uNoteX: { value: new THREE.Vector2(noteX0, noteX1) },
       uDim: { value: 0 },
       uInk: { value: new THREE.Color(HC.ink) },
     };
@@ -272,7 +286,7 @@ export class PropositionCard {
         .replace(
           '#include <common>',
           `#include <common>
-          uniform float uPrinted, uNote, uDim; uniform sampler2D uWords, uNoteTex; uniform vec3 uInk;`,
+          uniform float uPrinted, uNote, uDim; uniform sampler2D uWords, uNoteTex; uniform vec3 uInk; uniform vec2 uNoteX;`,
         )
         .replace(
           '#include <map_fragment>',
@@ -287,8 +301,8 @@ export class PropositionCard {
             if (id < 0.0) k = 0.0;
             diffuseColor.rgb = mix(diffuseColor.rgb, uInk, k * 0.94);
             vec4 nt = texture2D(uNoteTex, vMapUv);
-            float wipe = smoothstep(vMapUv.x - 0.02, vMapUv.x + 0.02, mix(0.32, 0.62, uNote));
-            diffuseColor.rgb = mix(diffuseColor.rgb, nt.rgb, nt.a * wipe * step(0.001, uNote) * 0.85);
+            float wipe = smoothstep(vMapUv.x - 0.015, vMapUv.x + 0.015, mix(uNoteX.x, uNoteX.y, uNote));
+            diffuseColor.rgb = mix(diffuseColor.rgb, nt.rgb, nt.a * wipe * step(0.001, uNote) * 0.92);
             diffuseColor.rgb *= 1.0 - uDim * 0.7;
           }`,
         );
@@ -639,17 +653,27 @@ const labelOf = (s: string) => s.replace(/[:\s]*[\d+]*\s*$/, '');
 /** the tally plate leans back this far on its wedge (radians), toward a reader looking down at it */
 const TALLY_TILT = 0.45;
 
+/**
+ * the number wheel's band: ten digits round the circumference (canvas x = round the wheel), each turned
+ * so it stands upright where it shows at the top of the wheel (see Tally.set for the angle)
+ */
 function digitStrip(): THREE.CanvasTexture {
-  const W = 128;
-  const H = 1280;
+  const W = 1280;
+  const H = 160;
   const [cv, c] = canvas(W, H);
-  c.fillStyle = '#1A140E';
+  c.fillStyle = '#17110B';
   c.fillRect(0, 0, W, H);
   c.fillStyle = '#EFE6D2';
-  c.font = font('display', 800, 108);
+  c.font = font('display', 800, 104);
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  for (let i = 0; i < 10; i++) c.fillText(String(i), W / 2, H - (i + 0.5) * (H / 10));
+  for (let i = 0; i < 10; i++) {
+    c.save();
+    c.translate((i + 0.5) * (W / 10), H / 2);
+    c.rotate(Math.PI / 2);
+    c.fillText(String(i), 0, 6);
+    c.restore();
+  }
   return texture(cv, true);
 }
 
@@ -660,6 +684,7 @@ export class Tally {
   private wheels: THREE.Mesh[] = [];
   private gWheel: THREE.Mesh;
   private plusMat: THREE.MeshStandardMaterial;
+  private plus!: THREE.Mesh;
   private plateMat: THREE.MeshStandardMaterial;
   constructor(readonly cin: Cinema) {
     const W = 0.16;
@@ -682,8 +707,8 @@ export class Tally {
     p.strokeStyle = '#3A2810';
     p.lineWidth = 8;
     p.strokeRect(22, 22, tw - 44, th - 44);
-    inkText(p, labelOf(lab.received), 70, 200, { font: font('display', 800, 108), color: '#2A1A08', track: 6, uneven: 0.3, maxW: 1060 });
-    inkText(p, labelOf(lab.granted), 70, 400, { font: font('display', 800, 108), color: '#2A1A08', track: 6, uneven: 0.3 });
+    inkText(p, labelOf(lab.received), 70, 200, { font: font('display', 800, 108), color: '#140C04', track: 6, uneven: 0.3, maxW: 1060 });
+    inkText(p, labelOf(lab.granted), 70, 400, { font: font('display', 800, 108), color: '#140C04', track: 6, uneven: 0.3 });
     const win: [number, number, number, number][] = [
       [1190, 100, 300, 120],
       [1190, 300, 100, 120],
@@ -697,7 +722,7 @@ export class Tally {
       a.fillRect(x, y, w, h);
       p.strokeRect(x - 6, y - 6, w + 12, h + 12);
     }
-    const face = officeMat(cin, { map: texture(pc, true), alphaMap: texture(ac, false), alphaTest: 0.5, metalness: 0.85, roughness: 0.34, env: 0.3 });
+    const face = officeMat(cin, { map: texture(pc, true), alphaMap: texture(ac, false), alphaTest: 0.5, metalness: 0.55, roughness: 0.48, env: 0.25 });
     const box = new THREE.Mesh(new THREE.BoxGeometry(W, T, H), [brass, brass, face, brass, brass, brass]);
     box.position.y = -T / 2;
     box.castShadow = box.receiveShadow = true;
@@ -726,14 +751,27 @@ export class Tally {
     this.plusMat.alphaMap = texture(plusTex[0], false);
     this.plusMat.alphaTest = 0.5;
     const plus = new THREE.Mesh(new THREE.PlaneGeometry(0.009, 0.009), this.plusMat);
+    this.plus = plus;
     plus.rotation.x = -Math.PI / 2;
     plus.position.set(wx(1545), 0.0003, wz(160));
     this.plate.add(plus);
     // the brass wedge it leans on: the plate's front edge on the desk, its back raised, so the face looks up at the reader
     this.plate.rotation.x = TALLY_TILT;
     this.plate.position.set(0, Math.sin(TALLY_TILT) * (H / 2) + 0.004, 0);
-    const wedge = new THREE.Mesh(new THREE.BoxGeometry(W * 0.96, Math.sin(TALLY_TILT) * H + 0.004, H * 0.9), brass);
-    wedge.position.y = (Math.sin(TALLY_TILT) * H + 0.004) / 2 - 0.006;
+    // a triangular prism under the plate: flat on the desk, its back rising to meet the plate's raised back edge
+    const d = (Math.cos(TALLY_TILT) * H) / 2;
+    const hb = Math.sin(TALLY_TILT) * H + 0.004;
+    const tri = new THREE.Shape();
+    tri.moveTo(d, 0);
+    tri.lineTo(-d, 0);
+    tri.lineTo(-d, hb - 0.002);
+    tri.lineTo(d, 0.002);
+    tri.closePath();
+    const wGeo2 = new THREE.ExtrudeGeometry(tri, { depth: W * 0.94, bevelEnabled: false });
+    // the shape lives in x/y: x is our z (toward the reader), y is up; extrude along x after rotating
+    wGeo2.rotateY(-Math.PI / 2);
+    wGeo2.translate((W * 0.94) / 2, 0, 0);
+    const wedge = new THREE.Mesh(wGeo2, brass);
     wedge.castShadow = wedge.receiveShadow = true;
     this.group.add(wedge, this.plate);
   }
@@ -754,13 +792,12 @@ export class Tally {
       const roll = place === 0 ? val - Math.floor(val) : lower > (unit - 1) / unit ? (lower - (unit - 1) / unit) * unit : 0;
       return d + roll;
     };
-    for (let i = 0; i < 3; i++) {
-      const place = 2 - i;
-      const a = digitAngle(v, place);
-      this.wheels[i].rotation.x = -(a / 10) * Math.PI * 2 + Math.PI / 2;
-    }
-    this.gWheel.rotation.x = -((p.granted ?? 0) / 10) * Math.PI * 2 + Math.PI / 2;
+    // digit a sits at the top of its wheel when the wheel turns 2π(a + 0.5)/10 − π/2 about its axle
+    const turn = (a: number) => (2 * Math.PI * (a + 0.5)) / 10 - Math.PI / 2;
+    for (let i = 0; i < 3; i++) this.wheels[i].rotation.x = turn(digitAngle(v, 2 - i));
+    this.gWheel.rotation.x = turn(p.granted ?? 0);
     this.plusMat.emissiveIntensity = (p.plus ?? 0) * 3;
+    this.plus.visible = (p.plus ?? 0) > 0.01;
     this.plateMat.emissiveIntensity = 0;
   }
 }

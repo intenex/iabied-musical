@@ -79,7 +79,7 @@ const C_CAM = { l: new THREE.Vector3(0.32, 0.16, 0.66), p: new THREE.Vector3(0.4
 const C_TGT = { l: new THREE.Vector3(0.5, 0.03, -0.4), p: new THREE.Vector3(0.48, 0.1, -0.4) };
 const C_FOV = { l: 46, p: 62 };
 const C_APERTURE = 0.0032;
-const ENV_REST = { pos: new THREE.Vector3(0.47, 0.0055, 0.22), yaw: -0.25 };
+const ENV_REST = { pos: new THREE.Vector3(0.47, 0.0055, 0.19), yaw: -0.25 };
 /** C: the first letter leaves the tube this long after "The" */
 const SHOT_LAG = 0.0;
 /** C: focus racks to the door over RACK s starting on "machine", and back from "surely" */
@@ -94,8 +94,10 @@ const SHEET_AT = new THREE.Vector3(0.235, 0.0048, 0.085);
 const SHEET_DROP = 0.32;
 const SHEET_LAND = 0.12;
 const SHEET_YAW = -0.05;
-const E_CAM = { l: [new THREE.Vector3(0.29, 0.4, 0.35), new THREE.Vector3(0.3, 0.46, 0.44)], p: [new THREE.Vector3(0.25, 0.5, 0.38), new THREE.Vector3(0.25, 0.58, 0.46)] };
+const E_CAM = { l: [new THREE.Vector3(0.29, 0.4, 0.35), new THREE.Vector3(0.36, 0.47, 0.47)], p: [new THREE.Vector3(0.25, 0.5, 0.38), new THREE.Vector3(0.25, 0.6, 0.5)] };
 const E_TGT = { l: new THREE.Vector3(0.27, 0.0, 0.12), p: new THREE.Vector3(0.245, 0.0, 0.12) };
+/** E: the pull back drifts the aim this far right (landscape) / down (portrait) to take in the tally */
+const E_TGT_DRIFT = { l: new THREE.Vector3(0.08, 0, 0.04), p: new THREE.Vector3(0.02, 0, 0.06) };
 const E_FOV = { l: 40, p: 56 };
 const E_APERTURE = 0.0016;
 /** E: HOPES presses in letter by letter, this far apart (s); each press takes PRESS s */
@@ -104,13 +106,13 @@ const PRESS = 0.14;
 /** E: the footnote prints this long after "copes" ends */
 const FOOT_LAG = 0.05;
 /** E: the chorus card (on "And") and the tally (TALLY_LAG after "copes" ends) slide in */
-const CHO_CARD_AT = { l: new THREE.Vector3(0.04, 0.0052, 0.25), p: new THREE.Vector3(0.17, 0.0052, 0.3) };
-const TALLY_AT = { l: new THREE.Vector3(0.0, 0.0, 0.1), p: new THREE.Vector3(0.24, 0.0, -0.1) };
+const CHO_CARD_AT = { l: new THREE.Vector3(0.04, 0.0052, 0.25), p: new THREE.Vector3(0.15, 0.0052, 0.31) };
+const TALLY_AT = { l: new THREE.Vector3(0.63, 0.0, 0.275), p: new THREE.Vector3(0.34, 0.0, 0.31) };
 const TALLY_LAG = 0.25;
 /** grade per shot (spread over OFFICE_GRADE) */
 const GRADE_A1 = { exposure: 1.3, vignette: 0.55, bloom: 0.45 };
 const GRADE_WIDE = { exposure: 1.05 };
-const GRADE_DESK = { exposure: 1.0 };
+const GRADE_DESK = { exposure: 0.82 };
 
 /** where the intro leaves its pile on the blotter (v1 keeps it there for continuity) */
 export const INTRO_REST = {
@@ -216,6 +218,8 @@ const section: CinemaSection = {
       },
       sub,
     );
+    // A1 is a macro of the lamp: the theatre's gilt would only streak the frame's edge
+    if (S.theatre) S.theatre.root.visible = shot !== 'A1';
     S.theatre?.update({ t, curtain: 0, footlights: smooth(seg(t, FOOT_ON - 0.02, FOOT_ON + 0.08)) * (0.85 + 0.15 * smooth(seg(t, A_CUT, A_CUT + 0.05))), glow: 0.4, stageKey: 0 });
 
     // ---- the match (A1 only)
@@ -285,7 +289,7 @@ const section: CinemaSection = {
     S.choCard.set({ pos: P ? { x: cAt.x, y: cAt.y, z: lerp(cAt.z + 0.25, cAt.z, choIn) } : { x: lerp(cAt.x - 0.3, cAt.x, choIn), y: cAt.y, z: cAt.z }, quat: qFlat, show: shot === 'E' && choIn > 0 ? 1 : 0 });
     const tIn = easeOutBack(seg(t, T.copesEnd + TALLY_LAG, T.copesEnd + TALLY_LAG + 0.45), 1.3);
     const tAt = P ? TALLY_AT.p : TALLY_AT.l;
-    S.tally.set({ pos: P ? { x: tAt.x, y: tAt.y, z: lerp(tAt.z - 0.2, tAt.z, tIn) } : { x: lerp(tAt.x - 0.25, tAt.x, tIn), y: tAt.y, z: tAt.z }, yaw: P ? 0 : 0.1, received: 0, granted: 0, show: shot === 'E' ? tIn : 0 });
+    S.tally.set({ pos: P ? { x: tAt.x, y: tAt.y, z: lerp(tAt.z + 0.2, tAt.z, tIn) } : { x: lerp(tAt.x + 0.25, tAt.x, tIn), y: tAt.y, z: tAt.z }, yaw: P ? 0 : -0.12, received: 0, granted: 0, show: shot === 'E' ? tIn : 0 });
 
     // ---- camera
     const k = P ? 'p' : 'l';
@@ -330,7 +334,7 @@ const section: CinemaSection = {
       const cam = C_CAM[k].clone().lerp(eCam, u);
       // arc up (not a straight line through the desk clutter)
       cam.y += Math.sin(u * Math.PI) * 0.12;
-      const tgt = C_TGT[k].clone().lerp(E_TGT[k], u);
+      const tgt = C_TGT[k].clone().lerp(E_TGT[k].clone().addScaledVector(E_TGT_DRIFT[k], pull), u);
       // a press-in kiss of the lens on each print
       cam.y -= (hit(t, T.hopes, 0.12) + hit(t, T.copes, 0.12)) * 0.004;
       cin.shot(cam.add(shake(t, 0.0015, 11)), tgt, { fov: lerp(C_FOV[k], E_FOV[k], u), aperture: lerp(C_APERTURE, E_APERTURE, u), focus: cam.distanceTo(SHEET_AT) });
@@ -365,7 +369,8 @@ const section: CinemaSection = {
     const s = shotAt(S.T, t);
     if (s === 'E' || s === 'D') return { ...VOICES, place: P ? 0.86 : 0.9, mode: 'quiet' };
     if (s === 'C') return { ...VOICES, place: P ? 0.84 : 0.9, width: P ? 0.86 : 0.94 };
-    return { ...VOICES, place: P ? 0.78 : 0.84 };
+    // A2: the top of the frame is the dark wall (the theatre's header sits low)
+    return { ...VOICES, place: P ? 0.14 : 0.16 };
   },
 };
 export default section;

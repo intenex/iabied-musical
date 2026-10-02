@@ -76,13 +76,16 @@ export function noiseAt(x: number, y: number, cell: number, seed = 0) {
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
 }
 
+/** the default laid paper (a shade under HC.paper so it holds its tooth in the lamp's hot spot) */
+export const PAPER_BASE = '#E6DAC1';
+
 /**
  * Cream laid paper: warm base, faint chain lines and laid lines, fibre flecks,
  * a slight mottle. Draws into c over (0,0,w,h).
  */
 export function laidPaper(c: CanvasRenderingContext2D, w: number, h: number, o: { base?: string; seed?: number; laid?: boolean; mottle?: number } = {}) {
   const seed = o.seed ?? 1;
-  c.fillStyle = o.base ?? '#EFE6D2';
+  c.fillStyle = o.base ?? PAPER_BASE;
   c.fillRect(0, 0, w, h);
   // mottle: big soft blotches (drawn small, scaled up smooth)
   const m = o.mottle ?? 1;

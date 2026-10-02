@@ -23,7 +23,8 @@ import { artReady, canvas, texture, laidPaper, noiseAt, hash2, inkText, font } f
  *   top; copy them, don't mutate): lamp, blotter, card (where a proposition
  *   card lies to be read), inkwell, tray, tube (the terminal's foot),
  *   stampRack, theatre (a 50 cm toy theatre fits here), tally, globe, orrery,
- *   glue. Props you don't want in a shot: set({ show: { tray: false } }).
+ *   glue. Props you don't want in a shot: set({ show: { tray: false } }). On the wall right
+ *   of the door hangs a pigeonhole cabinet stuffed with letters (prop 'pigeonholes').
  *
  * ── Setup ────────────────────────────────────────────────────────────────
  *   const office = await HcOffice.create(ctx.cin, opts?)   // in setup(); loads desk + lamp models
@@ -87,7 +88,7 @@ import { artReady, canvas, texture, laidPaper, noiseAt, hash2, inkText, font } f
  *   office.lights exposes them if a shot needs to push one.
  */
 
-export type PropKey = 'desk' | 'lamp' | 'blotter' | 'inkwell' | 'tray' | 'tube' | 'rack' | 'room' | 'door' | 'dust';
+export type PropKey = 'desk' | 'lamp' | 'blotter' | 'inkwell' | 'tray' | 'tube' | 'rack' | 'room' | 'door' | 'dust' | 'pigeonholes';
 
 export const OFFICE = {
   deskW: 1.61,
@@ -173,6 +174,8 @@ export interface OfficeOpts {
 const LAMP_AIM = new THREE.Vector3(0.36, 0, 0.12);
 /** the lamp's yaw on the desk (its shade faces the blotter) */
 const LAMP_YAW = 0.2;
+/** the pigeonhole cabinet on the wall right of the door (centre x, y; cells; depth) */
+const PIGEON = { x: 1.55, y: 0.66, cols: 5, rows: 5, cell: [0.16, 0.13] as [number, number], depth: 0.26 };
 /** the warm bounce off the lamp's pool (lights the room faintly) */
 const BOUNCE_POWER = 0.5;
 /** how far the pull chain drops on the click (m) */
@@ -1395,6 +1398,64 @@ export class HcOffice {
       g.position.copy(O.slots.tube);
       G.add(g);
       this.props.set('tube', g);
+    }
+
+    // ---------------- the pigeonholes: a sorting cabinet on the wall right of the door, stuffed with letters
+    if (this.want(opts, 'pigeonholes')) {
+      const g = new THREE.Group();
+      const C = PIGEON;
+      const wm = officeMat(cin, { map: woodTex(0.8, 9), roughness: 0.5, env: 0.1 });
+      const W = C.cols * C.cell[0];
+      const H = C.rows * C.cell[1];
+      const D = C.depth;
+      const th = 0.012;
+      const box = (w: number, h: number, d: number, x: number, y: number, z: number) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wm);
+        m.position.set(x, y, z);
+        m.castShadow = m.receiveShadow = true;
+        g.add(m);
+      };
+      box(W + th * 2, H + th * 2, 0.01, 0, 0, -D / 2);
+      for (let i = 0; i <= C.cols; i++) box(th, H + th * 2, D, -W / 2 + i * C.cell[0], 0, 0);
+      for (let j = 0; j <= C.rows; j++) box(W + th * 2, th, D, 0, -H / 2 + j * C.cell[1], 0);
+      // a cornice on top
+      box(W + 0.08, 0.04, D + 0.04, 0, H / 2 + 0.03, 0.02);
+      // letters in the cells: a few leaning envelopes each (instanced), every cell different
+      const n = C.cols * C.rows * 3;
+      const lg = new THREE.PlaneGeometry(0.12, 0.08);
+      const [lc, lx] = canvas(256, 170);
+      laidPaper(lx, 256, 170, { seed: 77, base: '#E2D5BA', laid: false });
+      lx.fillStyle = '#7E1A10';
+      lx.fillRect(200, 14, 34, 40);
+      lx.fillStyle = 'rgba(30,26,38,0.55)';
+      for (let k = 0; k < 3; k++) lx.fillRect(50, 80 + k * 22, 150 - k * 30, 5);
+      const lm = officeMat(cin, { map: texture(lc, true), roughness: 0.85, side: THREE.DoubleSide, env: 0.04 });
+      const inst = new THREE.InstancedMesh(lg, lm, n);
+      const m4 = new THREE.Matrix4();
+      const q = new THREE.Quaternion();
+      const e = new THREE.Euler();
+      let k = 0;
+      for (let j = 0; j < C.rows; j++)
+        for (let i = 0; i < C.cols; i++) {
+          const count = Math.floor(hash(i * 7.1 + j * 3.3) * 3.99);
+          for (let c = 0; c < 3; c++) {
+            const on = c < count;
+            const cx = -W / 2 + (i + 0.5) * C.cell[0];
+            const cy = -H / 2 + j * C.cell[1] + th / 2;
+            // standing on edge, leaning back against the cell, a little askew
+            e.set(-0.25 - hash(k * 1.7) * 0.3, (hash(k * 2.3) - 0.5) * 0.3, (hash(k * 3.1) - 0.5) * 0.12);
+            q.setFromEuler(e);
+            const s = on ? 1 : 0.0001;
+            m4.compose(new THREE.Vector3(cx + (hash(k * 4.1) - 0.5) * 0.02, cy + 0.04, -D / 2 + 0.05 + c * 0.03), q, new THREE.Vector3(s, s, s));
+            inst.setMatrixAt(k++, m4);
+          }
+        }
+      inst.castShadow = true;
+      inst.receiveShadow = true;
+      g.add(inst);
+      g.position.set(C.x, C.y, OFFICE.wallZ + D / 2 + 0.01);
+      G.add(g);
+      this.props.set('pigeonholes', g);
     }
 
     // ---------------- dust motes in the lamp beam (lit only inside its cone)

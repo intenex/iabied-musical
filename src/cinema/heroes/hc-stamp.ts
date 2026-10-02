@@ -236,11 +236,11 @@ export class InkPrint {
       for (let x = 0; x < tw; x++) {
         const i = (y * tw + x) * 4;
         if (d[i + 3] === 0) continue;
-        const press = 0.75 + 0.25 * (x / tw) + (noiseAt(x, y, 60, seed) - 0.5) * 0.35;
+        const press = 0.85 + 0.15 * (x / tw) + (noiseAt(x, y, 60, seed) - 0.5) * 0.25;
         const grain = noiseAt(x, y, 3, seed + 3);
         let k = press * (0.78 + 0.32 * grain);
-        if (noiseAt(x, y, 18, seed + 7) > 0.78) k *= 0.35;
-        if (hash2(x, y, seed) > 0.985) k *= 0.2;
+        if (noiseAt(x, y, 18, seed + 7) > 0.86) k *= 0.55;
+        if (hash2(x, y, seed) > 0.992) k *= 0.3;
         const v = Math.round(255 * Math.min(1, Math.max(0, k)) * (d[i + 3] / 255));
         d[i] = d[i + 1] = d[i + 2] = v;
         d[i + 3] = 255;
