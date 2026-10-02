@@ -301,6 +301,42 @@ Lyrics: `lyrics()` in each file spreads `VOICES` (or `VOICES_ON_PAPER` over the 
 - The candle's lights sit just above the flame; its wax is unlit (vertex-coloured glow). Out of focus the flame hands over to a self-defocusing disc (`lensFix()`, call it after `cin.shot`).
 - The burn is a clip-space quad (`renderOrder` 10000, no depth): it covers the scene but not the HUD, so the lyric "NO!" and the end card ride over the black.
 
-## Release
+## Release (exact commands)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). Symlink `assets/models` into the worktree, because the office props, horses, dogs, ants and the gentleman are real models (docs/models.md).
 
-_The director fills this in._
+| what | value |
+|---|---|
+| id | `hopes-3d` |
+| audio | `public/audio/hopes-and-copes.m4a` |
+| slug | `hopes-and-copes` |
+| release folder | `out/films-site/hopes-and-copes/r<N>` (r1 is the first release) |
+| phone highlight | starts at 79.5 (the chorus: the avalanche, the cabinet, then the patter's SMART ≠ GOOD and the NO) |
+| catalog | No. 07's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/hopes-and-copes/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/hopes-and-copes-720p.mp4` and `/films/hopes-and-copes-720x1280.mp4`
+- `video: 'hopes-3d'` and `score: 'hopes-3d'`
+
+## Common edits (song-wide)
+- **Change any on-screen word:** edit `copy.ts`. Each builder block above names the group for every shot.
+- **Move a hit to another word:** use the section's `*-time.ts`. It finds each word by line text, then word text. The one bare-time hit is `PATTER_HIT = 115.62` in `patter-time.ts` (the take sings no "NO!" there; an orchestra hit takes its place).
+- **Retime after a new take:** re-run the aligner (docs/06-sync.md), check the sync sheet, then copy `songs/07-hopes-and-copes/timing.json` to `public/timing/hopes-and-copes.json`.
+- **Change the desk layout:** edit `OFFICE` in `heroes/hc-office.ts`. Every section reads positions from it (the theatre slot, the blotter, the tube, the tally, the door). The coda's light casters follow `LEAF_AJAR` / `LEAF_OPEN`.
+- **Change the two lyric voices:** edit `look.ts` (the chorus in letterpress caps, the debunker in serif).
+- **Colours:** `palette.ts`. Cherenkov blue is reserved for the machine.
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video hopes-3d --at 30.3,99.5 --out /tmp/hc
+```
+```bash
+npx tsx render/frames.ts --video hopes-3d --at 30.3,99.5 --w 1080 --h 1920 --out /tmp/hc-p
+```
+
+## Gotchas (song-wide)
+- **Canvas text:** draw card, label and paper art on software canvases (`willReadFrequently`, see `heroes/hc-art.ts`). With sub-frame jitter, Chrome sometimes returned another canvas's pixels and garbled the glyphs.
+- **Stale matrices on a section's first frame:** call `updateWorldMatrix(true, …)` before aiming a camera through a model's `matrixWorld`.
+- **Shadows:** `HcOffice.create` turns on renderer shadow maps (PCF) for the whole film.
+- **three r186:** `scene.environment` overrides `envMapIntensity` on materials without their own envMap; `restyle()` in hc-office assigns `cin.envMap` explicitly.
+- **No credits inside the film** (CLAUDE.md directive 5). Model credits live in `docs/models.md`.
