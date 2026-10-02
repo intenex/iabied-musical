@@ -5,6 +5,7 @@ import { loadFonts } from '../../motion/fonts.ts';
 import { IC } from '../songs/icecream/palette.ts';
 import { MINK } from '../songs/icecream/copy.ts';
 import { Scoop, Cone } from './ic-scoop.ts';
+import { fitWidth } from '../kit/fit.ts';
 
 /**
  * MINK (No. 05 "Ice Cream", builder D; reused by builder E in the bridge and
@@ -413,8 +414,8 @@ function badgeCanvas() {
   c.font = `800 ${Math.round(H * 0.4)}px "Inter Tight"`;
   (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(H * 0.05)}px`;
   c.fillText(MINK.badge.name, H * 1.2, H * 0.5);
-  c.font = `700 ${Math.round(H * 0.26)}px "Martian Mono"`;
-  (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(H * 0.01)}px`;
+  // the sub-line fits the badge to the right of the mark (kit/fit.ts); (MADE-UP LAB) used to run off the badge
+  fitWidth(c, MINK.badge.sub, cv.width - H * 1.22 - H * 0.12, { id: 'ic-mink/badge/sub', family: 'Martian Mono', weight: 700, maxSize: Math.round(H * 0.26), minSize: 12, tracking: 0.04 });
   c.fillStyle = '#5A3C92';
   c.fillText(MINK.badge.sub, H * 1.22, H * 0.84);
   return cv;

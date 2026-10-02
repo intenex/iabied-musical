@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { V2 } from '../copy.ts';
+import { fitWidth } from '../../../kit/fit.ts';
 
 /**
  * Verse 2's paper: the typed strip (Wilbur to Orville), the forecast cards
@@ -145,7 +146,8 @@ export function cardTexture(s: CardSpec, hero: boolean) {
     c.translate(80 + fw, 470);
     c.rotate(-0.12);
     c.fillStyle = PENCIL;
-    c.font = 'italic 460 150px "Fraunces"';
+    // the correction fits the card to the right of the struck forecast (kit/fit.ts); SOONER used to run off the card
+    fitWidth(c, s.actual, c.canvas.width - (80 + fw) - 40, { id: 'easy/v2-paper/actual', family: 'Fraunces', weight: 460, italic: true, maxSize: 150, minSize: 60 });
     c.fillText(s.actual, 0, 0);
     c.restore();
     c.fillStyle = PENCIL;
