@@ -41,6 +41,8 @@ import { catVignette, parlour, showHall } from './v3-art.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** 9:16: theatre shots aim this much higher (m, stage units), so the spare height shows the backcloth, not the base */
+const PORTRAIT_LIFT = 0.07;
 const CUT_LEAD = 0.1;
 /** A2 starts this long before "cats" (the curtain rises over it, up on "cats") */
 const A2_LEAD = 0.55;
@@ -63,13 +65,13 @@ const SPIN = 0.26;
 const HOUND_FROM = 0.45;
 const HOUND_AT = 0.12;
 /** B: the caption board (stage-local x, y, z) */
-const BOARD_AT = new THREE.Vector3(-0.15, 0.2, -0.04);
+const BOARD_AT = new THREE.Vector3(-0.15, 0.17, -0.04);
 /** C: the couch, the dog's walk along its seat ("muddy" → "couch"), the hound beside it, the shop card */
 const COUCH_X = -0.07;
-const SHOP_AT = new THREE.Vector3(0.14, 0.165, -0.03);
+const SHOP_AT = new THREE.Vector3(0.14, 0.145, -0.03);
 /** D: the podium and the paper man (stage-local x) */
 const PODIUM_X = 0.05;
-const MAN_X = -0.17;
+const MAN_X = -0.14;
 const MAN_H = 0.16;
 /** E: the stamp's print on the card (card-face metres) and its yaw; the camera */
 const E_PRINT = new THREE.Vector3(-0.03, -0.024, 0);
@@ -78,12 +80,12 @@ const E_DIST = { l: 0.36, p: 0.46 };
 const E_ELEV = 0.72;
 const E_FOV = { l: 30, p: 44 };
 
-const GRADE: Record<string, { exposure?: number; bloom?: number; halation?: number }> = {
+const GRADE: Record<string, { exposure?: number; bloom?: number; halation?: number; contrast?: number }> = {
   A: { exposure: 0.85 },
-  A2: { exposure: 0.95, bloom: 0.2, halation: 0.18 },
-  B: { exposure: 0.9, bloom: 0.2, halation: 0.18 },
-  C: { exposure: 0.9, bloom: 0.2, halation: 0.18 },
-  D: { exposure: 0.9, bloom: 0.24, halation: 0.18 },
+  A2: { exposure: 0.88, bloom: 0.14, halation: 0.1, contrast: 1.12 },
+  B: { exposure: 0.82, bloom: 0.14, halation: 0.1, contrast: 1.12 },
+  C: { exposure: 0.82, bloom: 0.14, halation: 0.1, contrast: 1.12 },
+  D: { exposure: 0.85, bloom: 0.2, halation: 0.12, contrast: 1.12 },
   E: { exposure: 0.85 },
 };
 
@@ -238,9 +240,10 @@ const section: CinemaSection = {
     mc.fillStyle = '#3a2412';
     mc.textAlign = 'center';
     mc.fillText(V3.podium.humanSub, 256, 200);
-    const manCard = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.03), new THREE.MeshStandardMaterial({ map: texture(mcv), roughness: 0.8, envMap: cin.envMap, envMapIntensity: 0.05 }));
-    manCard.position.set(MAN_X + 0.06, 0.016, 0.07);
-    manCard.rotation.x = -0.35;
+    const manCard = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.035), new THREE.MeshStandardMaterial({ map: texture(mcv), roughness: 0.8, envMap: cin.envMap, envMapIntensity: 0.05 }));
+    // worn on his chest like an entrant's ticket
+    manCard.position.set(MAN_X + 0.012, MAN_H * 0.5, 0.012);
+    manCard.rotation.set(0, 0.0, 0.04);
     manCard.castShadow = true;
     th.stage.add(manCard);
     const cuts = { A: T.t0, A2: T.cats - A2_LEAD, B: T.we - CUT_LEAD, C: T.end - 0.35, D: T.and - CUT_LEAD, E: T.mind - CUT_LEAD };
@@ -355,7 +358,7 @@ const section: CinemaSection = {
     s.man.update({ t });
 
     // ---- light
-    office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0.5 : 1, jolt: sl.jolt, show: { tray: false } }, sub);
+    office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, show: { tray: false } }, sub);
 
     // ---- camera
     const shk = shake(t, 0.0015 + 0.004 * sl.impact + 0.002 * f.impact, 9);
@@ -364,22 +367,22 @@ const section: CinemaSection = {
     } else if (shot === 'A2') {
       // the curtain's roller rises across a close two-shot of the cushion: the cat, curled, on "cats"
       const u = easeInOutCubic(seg(t, C.A2, C.B + 0.4));
-      const aim = th.stageWorld({ x: CUSHION_X + 0.01, y: 0.05, z: 0.02 });
+      const aim = th.stageWorld({ x: CUSHION_X + 0.01, y: (P ? PORTRAIT_LIFT : 0) + 0.05, z: 0.02 });
       const cam = th.stageWorld({ x: lerp(CUSHION_X - 0.02, CUSHION_X + 0.0, u), y: 0.12, z: P ? lerp(0.75, 0.7, u) : lerp(0.46, 0.42, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else if (shot === 'B') {
       const u = easeInOutCubic(seg(t, C.B, C.C));
-      const aim = th.stageWorld({ x: lerp(-0.06, 0.02, smooth(seg(t, T.built, T.dog2 + 0.3))), y: 0.065, z: 0.0 });
+      const aim = th.stageWorld({ x: lerp(-0.06, 0.02, smooth(seg(t, T.built, T.dog2 + 0.3))), y: (P ? PORTRAIT_LIFT : 0) + 0.065, z: 0.0 });
       const cam = th.stageWorld({ x: lerp(-0.08, 0.03, u), y: 0.13, z: P ? lerp(0.95, 0.85, u) : lerp(0.6, 0.52, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else if (shot === 'C') {
       const u = easeInOutCubic(seg(t, C.C, C.D));
-      const aim = th.stageWorld({ x: lerp(-0.03, 0.03, smooth(seg(t, T.buy, T.breed))), y: 0.07, z: 0.0 });
+      const aim = th.stageWorld({ x: lerp(-0.03, 0.03, smooth(seg(t, T.buy, T.breed))), y: (P ? PORTRAIT_LIFT : 0) + 0.07, z: 0.0 });
       const cam = th.stageWorld({ x: lerp(-0.02, 0.05, u), y: 0.16, z: P ? lerp(0.95, 0.88, u) : lerp(0.58, 0.5, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else if (shot === 'D') {
       const u = easeInOutCubic(seg(t, C.D, C.E));
-      const aim = th.stageWorld({ x: lerp(-0.03, 0.0, u), y: 0.1, z: 0.0 });
+      const aim = th.stageWorld({ x: lerp(-0.03, 0.0, u), y: (P ? PORTRAIT_LIFT : 0) + 0.1, z: 0.0 });
       const cam = th.stageWorld({ x: lerp(-0.08, 0.0, u), y: lerp(0.08, 0.11, u), z: P ? lerp(1.0, 0.92, u) : lerp(0.7, 0.62, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else {

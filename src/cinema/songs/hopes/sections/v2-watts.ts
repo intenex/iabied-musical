@@ -141,7 +141,7 @@ export class Dial {
     c.fillRect(0, 0, 1024, 1024);
     const cx = 512, cy = 600;
     // the scale arc 0..200 W (-130°..+130° about straight up)
-    const A0 = -Math.PI * 0.72, A1 = Math.PI * 0.72;
+    const A0 = -Math.PI * 0.6, A1 = Math.PI * 0.6;
     c.strokeStyle = HC.ink;
     c.lineWidth = 6;
     c.beginPath();
@@ -171,11 +171,11 @@ export class Dial {
     c.arc(cx, cy, 392, a100 - 0.06, a100 + 0.06);
     c.stroke();
     inkText(c, D.label, cx, 236 + 0, { font: font('display', 900, 96), align: 'center', track: 8, seed: 51 });
-    inkText(c, D.value, cx, 800, { font: font('display', 900, 150), align: 'center', track: 4, seed: 52, color: HC.stampDeep });
+    inkText(c, D.value, cx, 820, { font: font('display', 900, 128), align: 'center', track: 4, seed: 52, color: HC.stampDeep });
     c.font = font('mono', 500, 34);
     c.fillStyle = '#5a4a30';
     c.textAlign = 'center';
-    c.fillText(D.unit, cx, 870);
+    c.fillText(D.unit, cx, 878);
     c.font = font('serifItalic', 400, 40);
     c.fillStyle = '#3a2a14';
     c.fillText(V2.check, cx, 940, 760);
@@ -231,7 +231,7 @@ export class Dial {
 
   /** reading in watts (0..200) and a quiver amount */
   update(t: number, watts: number, quiver = 1) {
-    const A = Math.PI * 0.72;
+    const A = Math.PI * 0.6;
     const w = watts + quiver * (0.8 * Math.sin(t * 23) + 0.5 * noise1(t * 9, 4));
     this.needle.rotation.z = -(-A + (clamp01(w / 200) * 2 * A));
   }

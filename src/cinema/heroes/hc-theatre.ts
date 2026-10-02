@@ -920,7 +920,7 @@ export class Theatre {
     this.bounce.position.set(0, FLOOR_Y + 0.18, THEATRE.STAGE_Z + 0.02);
     this.root.add(this.bounce);
     // the stage key: a warm spot in the flies just behind the front border, aimed down at the stage
-    this.key = new THREE.SpotLight(HC.lampHot, 3, 1.6, 0.5, 0.75, 2);
+    this.key = new THREE.SpotLight(HC.lampHot, 3, 1.6, 0.42, 0.8, 2);
     this.key.position.set(-0.12, FLOOR_Y + THEATRE.OPEN_H + 0.05, -0.03);
     this.key.target.position.set(0, FLOOR_Y + 0.04, THEATRE.STAGE_Z);
     this.key.castShadow = true;

@@ -798,11 +798,11 @@ export class Silhouette {
     this.u = { uSil: { value: tex }, uTear: { value: 0 }, uFade: { value: 0 } };
     this.mat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(HC.ink),
-      roughness: 0.92,
+      roughness: 0.95,
       metalness: 0,
       side: THREE.DoubleSide,
       envMap: o.env ?? null,
-      envMapIntensity: 0.03,
+      envMapIntensity: 0.01,
       transparent: false,
     });
     patchTiles(this.mat, this.u);
@@ -998,7 +998,7 @@ export class Silhouette {
     const apart = clamp01(p.apart ?? 0);
     this.u.uFade.value = clamp01(p.fade ?? 0);
     this.u.uTear.value = smooth(apart * 3);
-    this.mat.color.set(p.tint ?? '#070605');
+    this.mat.color.set(p.tint ?? '#030303');
     const g = clamp01(p.glow ?? 0);
     this.mat.emissive.set(HC.lamp).multiplyScalar(g * 0.15);
     this.paper.visible = (p.fade ?? 0) < 0.999;

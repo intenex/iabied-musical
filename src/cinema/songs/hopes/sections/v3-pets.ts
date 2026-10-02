@@ -125,13 +125,13 @@ function clockworkMaterial(cin: Cinema, freq: number, yBelly: number, yBack: num
           // rivets along the seams
           vec2 rv = vec2(f, vObj.y * uFreq * 2.0);
           float riv = 1.0 - smoothstep(0.05, 0.09, length(vec2(min(f, 1.0 - f) * 3.0, fract(vObj.y * uFreq * 1.5) - 0.5) ));
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.66, 0.55), enamelK);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.16, 0.11), enamelK);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.06, 0.045, 0.03), seamK);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.95, 0.8, 0.45), riv * flank * 0.8);
         }`,
       )
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.0, enamelK);')
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.3, enamelK); roughnessFactor = mix(roughnessFactor, 0.6, seamK);');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.18, enamelK); roughnessFactor = mix(roughnessFactor, 0.6, seamK);');
   };
   m.customProgramCacheKey = () => 'hc-b-clockwork';
   return m;
@@ -530,7 +530,7 @@ export class Podium {
       c.strokeStyle = HC.gilt;
       c.lineWidth = 14;
       c.strokeRect(24, 24, 464, 464);
-      inkText(c, V3.podium.places[i], 256, 330, { font: font('display', 900, 230), align: 'center', color: '#e6c77e', uneven: 0.2, seed: 97 + i });
+      inkText(c, V3.podium.places[i], 256, 470, { font: font('display', 900, 120), align: 'center', color: '#e6c77e', uneven: 0.2, seed: 97 + i });
       const mats = [0, 1, 2, 3, 4, 5].map((k) => officeMat(cin, k === 4 ? { map: texture(cv), roughness: 0.5, env: 0.15 } : { color: new THREE.Color(paint[i]), roughness: 0.5, env: 0.15 }));
       const b = new THREE.Mesh(new RoundedBoxGeometry(w, heights[i], w * 0.8, 2, 0.002), mats);
       b.position.set(xs[i], heights[i] / 2, 0);
@@ -549,7 +549,7 @@ export class Podium {
       this.things.push(th);
       this.thingMats.push(m);
       const ro = rosette(cin, i === 0 ? V3.podium.rosette : V3.podium.places[i], i === 0 ? '#1d3f8f' : i === 1 ? '#8a1c1c' : '#a07a2a', w * 0.22);
-      ro.position.copy(this.tops[i]).add(new THREE.Vector3(0, -w * 0.22, w * 0.41));
+      ro.position.copy(this.tops[i]).add(new THREE.Vector3(0, -w * 0.2, w * 0.41));
       this.group.add(ro);
       this.rosettes.push(ro);
     }

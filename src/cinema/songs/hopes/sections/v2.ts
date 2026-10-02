@@ -43,6 +43,8 @@ import { EdisonBulb, Dial, Balance } from './v2-watts.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+/** 9:16: theatre shots aim this much higher (m, stage units), so the spare height shows the backcloth, not the base */
+const PORTRAIT_LIFT = 0.07;
 /** cuts land this long before their word */
 const CUT_LEAD = 0.1;
 /** A: the letter leaves the tube this long after the section starts (the card slides out: v2-letter.ts SLIDE_AFTER) */
@@ -89,13 +91,13 @@ const G_ELEV = 0.72;
 const G_FOV = { l: 30, p: 44 };
 
 /** per-shot exposure and bloom over the office grade (the paper close-ups sit in the lamp's hot pool) */
-const GRADE: Record<string, { exposure?: number; bloom?: number; halation?: number }> = {
+const GRADE: Record<string, { exposure?: number; bloom?: number; halation?: number; contrast?: number }> = {
   A: { exposure: 0.85 },
   B: { exposure: 0.7, bloom: 0.22 },
   C: { exposure: 0.7, bloom: 0.22 },
-  D: { exposure: 0.95, bloom: 0.2, halation: 0.18 },
-  E: { exposure: 0.85, bloom: 0.2, halation: 0.18 },
-  F: { exposure: 0.85, bloom: 0.2, halation: 0.18 },
+  D: { exposure: 0.95, bloom: 0.14, halation: 0.12, contrast: 1.12 },
+  E: { exposure: 0.78, bloom: 0.14, halation: 0.1, contrast: 1.18 },
+  F: { exposure: 0.8, bloom: 0.14, halation: 0.1, contrast: 1.15 },
   G: { exposure: 0.85 },
 };
 
@@ -183,8 +185,8 @@ function nightCloth(c: CanvasRenderingContext2D, w: number, h: number) {
 function paperSky(c: CanvasRenderingContext2D, w: number, h: number) {
   PAINT.ground(c, w, h, 9);
   const g = c.createLinearGradient(0, 0, 0, h);
-  g.addColorStop(0, 'rgba(190,170,130,0.35)');
-  g.addColorStop(0.7, 'rgba(255,240,210,0)');
+  g.addColorStop(0, 'rgba(120,96,64,0.55)');
+  g.addColorStop(0.75, 'rgba(200,170,120,0.1)');
   c.fillStyle = g;
   c.fillRect(0, 0, w, h);
   // a faint engraved horizon and floorline
@@ -198,7 +200,7 @@ function paperSky(c: CanvasRenderingContext2D, w: number, h: number) {
     c.stroke();
   }
   c.globalAlpha = 1;
-  PAINT.vignette(c, w, h, 0.35);
+  PAINT.vignette(c, w, h, 0.75);
 }
 
 const section: CinemaSection = {
@@ -316,7 +318,7 @@ const section: CinemaSection = {
     s.smallWoman.update({ t });
 
     // ---- light
-    office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0.5 : 1, jolt: sl.jolt, flap: tubeFlap(t, [tShoot]), show: { tray: false } }, sub);
+    office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0 : 1, jolt: sl.jolt, flap: tubeFlap(t, [tShoot]), show: { tray: false } }, sub);
 
     // ---- camera
     const shk = shake(t, 0.0015 + 0.004 * sl.impact + 0.002 * f.impact, 7);
@@ -349,13 +351,13 @@ const section: CinemaSection = {
     } else if (shot === 'E') {
       // the three of them in a row, the camera easing in toward the dial as it springs to 100
       const u = easeInOutCubic(seg(t, C.E, C.F));
-      const aim = th.stageWorld({ x: lerp(-0.03, 0.0, u), y: 0.075, z: 0.03 });
+      const aim = th.stageWorld({ x: lerp(-0.03, 0.0, u), y: (P ? PORTRAIT_LIFT : 0) + 0.075, z: 0.03 });
       const cam = th.stageWorld({ x: lerp(-0.1, 0.02, u), y: lerp(0.1, 0.09, u), z: P ? lerp(0.95, 0.85, u) : lerp(0.62, 0.5, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(th.stageWorld({ x: 0, y: 0.08, z: E_DIAL_Z })), aperture: 0.0016 });
     } else if (shot === 'F') {
       // the whole balance, slowly closer as the goods pile up and her pan rises
       const u = easeInOutCubic(seg(t, C.F, C.G));
-      const aim = th.stageWorld({ x: 0, y: 0.105, z: 0 });
+      const aim = th.stageWorld({ x: 0, y: (P ? PORTRAIT_LIFT : 0) + 0.105, z: 0 });
       const cam = th.stageWorld({ x: lerp(0.05, -0.02, u), y: lerp(0.11, 0.13, u), z: P ? lerp(0.9, 0.8, u) : lerp(0.56, 0.48, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else {
