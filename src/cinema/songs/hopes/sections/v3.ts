@@ -1,16 +1,408 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
+import { gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
+import { canvas, texture, inkText, font } from '../../../heroes/hc-art.ts';
+import { curtainCurve } from '../../../heroes/hc-theatre.ts';
+import { Silhouette } from '../../../heroes/hc-silhouette.ts';
 import { VOICES } from '../look.ts';
+import { V3 } from '../copy.ts';
+import { HC } from '../palette.ts';
+import { buildSet, type BSet } from './v2-set.ts';
+import { LetterRun } from './v2-letter.ts';
+import { v3Times, findLine, LINES_V3, type V3Times } from './v2-time.ts';
+import { Animal, ClockworkHound, Cushion, Couch, Pawprints, FlownCard, SoldTag, Podium } from './v3-pets.ts';
+import { catVignette, parlour, showHall } from './v3-art.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-07.md). */
+/**
+ * VERSE 3 · 52.5–66.2 · Proposition No. 3, IT WILL KEEP US AS PETS (builder B).
+ * Storyboard: docs/storyboard-07.md (VERSE 3). Book: Ch. 5, WE WOULDN'T MAKE THE
+ * BEST PETS: we kept dogs, not wolves ("a new kind of wolf that we liked
+ * better"); a synthetic dog that "never threw up on your couch or got sick"
+ * would win; humans aren't likely to be the best version of whatever it wants.
+ *
+ * Shots (chosen by frame time; each cuts just before its word):
+ *   A  t0 → "cats"−0.5    letter No. 3 shoots out of the tube and its card slides out: PROPOSITION
+ *                         No. 3 · IT WILL KEEP US AS PETS (an engraved cat on a cushion); the line prints
+ *   A2 → "We"             the theatre's curtain rises on a real cat curled on a velvet cushion ("cats")
+ *   B  → "The"            the cat pads off; a wolf prowls on, lit cold; on "dog" it spins into a Labrador
+ *                         that wags; the board flies in, wolf → dog (we bred a better wolf); on "built"
+ *                         the clockwork PATENT AUTOMATIC HOUND rolls on, key turning
+ *   C  → "And"            the parlour couch: the real dog's muddy pawprints across it on "muddy paws";
+ *                         the hound sits spotless; the shop card flies in, THE BETTER BREED · NEVER SHEDS ·
+ *                         NEVER SICK · NEVER MUDDY; on "breed" its SOLD tag flips over
+ *   D  → "mind"           THE GRAND EXHIBITION: blue-lit things on the podium win the rosettes (BEST IN
+ *                         SHOW on "best"); a paper man stands on the floor beside it, HUMAN · not placed
+ *   E  → t1               back on the card: the stamp on "need", BETTER BREED AVAILABLE; tally 3
+ * Words: copy.ts V3. Word times: v2-time.ts (v3Times). Props: v3-pets.ts. Painted art: v3-art.ts.
+ * The letter run: v2-letter.ts. Set: v2-set.ts. Edit map: ../EDIT.md (V2 + V3).
+ */
+
+// ---------------------------------------------------------------- tweakables
+const CUT_LEAD = 0.1;
+/** A2 starts this long before "cats" (the curtain rises over it, up on "cats") */
+const A2_LEAD = 0.55;
+/** A: the letter leaves the tube this long after the section starts */
+const A_SHOOT = 0.0;
+const A_CAM = { l: [new THREE.Vector3(0.5, 0.25, 0.3), new THREE.Vector3(0.38, 0.27, 0.42)], p: [new THREE.Vector3(0.48, 0.32, 0.36), new THREE.Vector3(0.37, 0.37, 0.46)] };
+const A_FOV = { l: 34, p: 50 };
+/** stage props (stage-local, theatre units: the stage is ±0.25 wide, z = +0.11 is downstage) */
+const CUSHION_X = -0.05;
+const CAT_H = 0.058;
+const WOLF_H = 0.1;
+const DOG_H = 0.088;
+const HOUND_H = 0.08;
+/** B: the wolf prowls from WOLF_FROM to WOLF_TO (x), the cat leaves to CAT_EXIT; the spin lasts SPIN s round "dog" */
+const WOLF_FROM = -0.4;
+const WOLF_TO = -0.16;
+const CAT_EXIT = 0.42;
+const SPIN = 0.26;
+/** B: the hound rolls from HOUND_FROM to HOUND_AT (x) between "built" and "dog" (2nd) */
+const HOUND_FROM = 0.45;
+const HOUND_AT = 0.12;
+/** B: the caption board (stage-local x, y, z) */
+const BOARD_AT = new THREE.Vector3(-0.15, 0.2, -0.04);
+/** C: the couch, the dog's walk along its seat ("muddy" → "couch"), the hound beside it, the shop card */
+const COUCH_X = -0.07;
+const SHOP_AT = new THREE.Vector3(0.14, 0.165, -0.03);
+/** D: the podium and the paper man (stage-local x) */
+const PODIUM_X = 0.05;
+const MAN_X = -0.17;
+const MAN_H = 0.16;
+/** E: the stamp's print on the card (card-face metres) and its yaw; the camera */
+const E_PRINT = new THREE.Vector3(-0.03, -0.024, 0);
+const E_PRINT_YAW = 0.14;
+const E_DIST = { l: 0.36, p: 0.46 };
+const E_ELEV = 0.72;
+const E_FOV = { l: 30, p: 44 };
+
+const GRADE: Record<string, { exposure?: number; bloom?: number; halation?: number }> = {
+  A: { exposure: 0.85 },
+  A2: { exposure: 0.95, bloom: 0.2, halation: 0.18 },
+  B: { exposure: 0.9, bloom: 0.2, halation: 0.18 },
+  C: { exposure: 0.9, bloom: 0.2, halation: 0.18 },
+  D: { exposure: 0.9, bloom: 0.24, halation: 0.18 },
+  E: { exposure: 0.85 },
+};
+
+// ---------------------------------------------------------------- state
+interface S {
+  set: BSet;
+  T: V3Times;
+  letter: LetterRun;
+  cat: Animal;
+  cushion: Cushion;
+  wolf: Animal;
+  lab: Animal;
+  hound: ClockworkHound;
+  board: FlownCard;
+  couch: Couch;
+  prints: Pawprints;
+  shop: FlownCard;
+  sold: SoldTag;
+  podium: Podium;
+  man: Silhouette;
+  manCard: THREE.Mesh;
+  puff: THREE.Sprite[];
+  cuts: { A: number; A2: number; B: number; C: number; D: number; E: number };
+  walk: { x0: number; x1: number; t0: number; t1: number };
+}
+const st = new WeakMap<SectionCtx, S>();
+
+function orbit(aim: THREE.Vector3, d: number, elev: number, az: number) {
+  return aim.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(elev) * d, Math.sin(elev) * d, Math.cos(az) * Math.cos(elev) * d));
+}
+
+/** the caption board: wolf → dog (we bred a better wolf) */
+function drawBoard(c: CanvasRenderingContext2D, w: number, h: number) {
+  c.strokeStyle = HC.ink;
+  c.lineWidth = 10;
+  c.strokeRect(18, 18, w - 36, h - 36);
+  inkText(c, `${V3.bred.a}  →  ${V3.bred.b}`, w / 2, h * 0.55, { font: font('display', 900, Math.round(h * 0.42)), align: 'center', track: 6, seed: 101, maxW: w - 80 });
+  c.font = font('serifItalic', 600, Math.round(h * 0.2));
+  c.fillStyle = '#3a2412';
+  c.textAlign = 'center';
+  c.fillText(V3.bred.note, w / 2, h * 0.84, w - 80);
+}
+
+/** the shop card: THE BETTER BREED · NEVER SHEDS · NEVER SICK · NEVER MUDDY */
+function drawShop(c: CanvasRenderingContext2D, w: number, h: number) {
+  c.strokeStyle = HC.ink;
+  c.lineWidth = 10;
+  c.strokeRect(18, 18, w - 36, h - 36);
+  c.lineWidth = 3;
+  c.strokeRect(34, 34, w - 68, h - 68);
+  inkText(c, V3.shop.head, w / 2, h * 0.22, { font: font('display', 900, Math.round(h * 0.12)), align: 'center', track: 8, seed: 102, maxW: w - 100, color: HC.stampDeep });
+  V3.shop.lines.forEach((ln, i) => {
+    inkText(c, ln, w / 2, h * (0.44 + i * 0.18), { font: font('display', 800, Math.round(h * 0.13)), align: 'center', track: 6, seed: 103 + i, maxW: w - 120 });
+  });
+}
+
+/** a soft painted cloud (the transformation's puff) */
+function puffTexture() {
+  const [cv, c] = canvas(256, 256);
+  const g = c.createRadialGradient(128, 128, 10, 128, 128, 126);
+  g.addColorStop(0, 'rgba(255,248,235,0.9)');
+  g.addColorStop(0.5, 'rgba(240,230,210,0.5)');
+  g.addColorStop(1, 'rgba(240,230,210,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 256, 256);
+  return texture(cv);
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#EFE6D2';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const { cin, group } = ctx;
+    const set = await buildSet(ctx, { slots: 2 });
+    const T = v3Times(ctx);
+    const th = set.theatre;
+    th.paint(0, parlour);
+    th.paint(1, showHall);
+    // the letter: card No. 3
+    const line = findLine(ctx, 'v3', LINES_V3[0]);
+    const letter = new LetterRun(cin, group, set.stamp, {
+      number: V3.card.number,
+      hope: V3.card.hope,
+      line: line?.text ?? LINES_V3[0],
+      words: line?.words.map((w) => w.t0) ?? [],
+      vignette: catVignette,
+      verdict: V3.verdict,
+      printAt: E_PRINT,
+      printYaw: E_PRINT_YAW,
+      seed: 73,
+    });
+    // the cat on its cushion
+    const cushion = new Cushion(cin, 0.11, 0.09, 0.024);
+    cushion.group.position.set(CUSHION_X, 0, 0.02);
+    th.stage.add(cushion.group);
+    const cat = await new Animal('cat', CAT_H).load(cin, { rough: 0.6 });
+    th.stage.add(cat.group);
+    // the wolf, the Labrador, the clockwork hound
+    const wolf = await new Animal('wolf', WOLF_H).load(cin, { rough: 0.6 });
+    th.stage.add(wolf.group);
+    const lab = await new Animal('labrador', DOG_H).load(cin, { rough: 0.6 });
+    th.stage.add(lab.group);
+    const hound = await new ClockworkHound(HOUND_H).load(cin);
+    th.stage.add(hound.group);
+    const sold = new SoldTag(cin, V3.sold, 0.034);
+    hound.group.add(sold.group);
+    sold.group.position.set(HOUND_H * 0.5, hound.baseH + HOUND_H * 0.62, HOUND_H * 0.32);
+    // the transformation puff
+    const ptex = puffTexture();
+    const puff: THREE.Sprite[] = [];
+    for (let i = 0; i < 7; i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ptex, transparent: true, depthWrite: false, opacity: 0 }));
+      th.stage.add(sp);
+      puff.push(sp);
+    }
+    // the caption board and the shop card, flown in on strings
+    const board = new FlownCard(cin, drawBoard, 0.16, 0.07);
+    board.group.position.copy(BOARD_AT);
+    th.stage.add(board.group);
+    const shop = new FlownCard(cin, drawShop, 0.12, 0.12);
+    shop.group.position.copy(SHOP_AT);
+    th.stage.add(shop.group);
+    // the couch and the muddy prints across its seat
+    const couch = new Couch(cin, 0.2);
+    couch.group.position.set(COUCH_X, 0, -0.02);
+    th.stage.add(couch.group);
+    const nPrints = 10;
+    const prints = new Pawprints(cin, nPrints, 0.016);
+    couch.group.add(prints.mesh);
+    const walk = { x0: COUCH_X - 0.12, x1: COUCH_X + 0.05, t0: T.muddy - 0.1, t1: T.couch };
+    prints.setPath(
+      Array.from({ length: nPrints }, (_, i) => {
+        const k = i / (nPrints - 1);
+        const side = i % 2 ? 1 : -1;
+        const x = lerp(-couch.seatW * 0.42, couch.seatW * 0.38, k);
+        return { p: new THREE.Vector3(x, couch.seatY + 0.0008, side * 0.008 + 0.006), yaw: -Math.PI / 2 + (hash1(i) - 0.5) * 0.4, t: lerp(walk.t0, walk.t1, k) + 0.05 };
+      }),
+    );
+    // the podium and the paper man beside it
+    const podium = new Podium(cin, 0.075);
+    podium.group.position.set(PODIUM_X, 0, -0.01);
+    th.stage.add(podium.group);
+    const man = new Silhouette({ kind: 'man', figure: 'full', mode: 'standee', height: MAN_H, hat: true, env: cin.envMap });
+    man.root.position.set(MAN_X, 0, 0.02);
+    th.stage.add(man.root);
+    const [mcv, mc] = canvas(512, 256);
+    mc.fillStyle = '#efe4c8';
+    mc.fillRect(0, 0, 512, 256);
+    mc.strokeStyle = HC.ink;
+    mc.lineWidth = 8;
+    mc.strokeRect(10, 10, 492, 236);
+    inkText(mc, V3.podium.human, 256, 120, { font: font('display', 900, 96), align: 'center', track: 6, seed: 111 });
+    mc.font = font('serifItalic', 600, 60);
+    mc.fillStyle = '#3a2412';
+    mc.textAlign = 'center';
+    mc.fillText(V3.podium.humanSub, 256, 200);
+    const manCard = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.03), new THREE.MeshStandardMaterial({ map: texture(mcv), roughness: 0.8, envMap: cin.envMap, envMapIntensity: 0.05 }));
+    manCard.position.set(MAN_X + 0.06, 0.016, 0.07);
+    manCard.rotation.x = -0.35;
+    manCard.castShadow = true;
+    th.stage.add(manCard);
+    const cuts = { A: T.t0, A2: T.cats - A2_LEAD, B: T.we - CUT_LEAD, C: T.end - 0.35, D: T.and - CUT_LEAD, E: T.mind - CUT_LEAD };
+    st.set(ctx, { set, T, letter, cat, cushion, wolf, lab, hound, board, couch, prints, shop, sold, podium, man, manCard, puff, cuts, walk });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx, sub: SubFrame) {
+    const s = st.get(ctx)!;
+    const { cin } = ctx;
+    const t = sub.t;
+    const T = s.T;
+    const P = cin.portrait;
+    const C = s.cuts;
+    const ft = sub.frameT;
+    const shot = ft < C.A2 ? 'A' : ft < C.B ? 'A2' : ft < C.C ? 'B' : ft < C.D ? 'C' : ft < C.E ? 'D' : 'E';
+    const th = s.set.theatre;
+    const office = s.set.office;
+    gradeOffice(cin, GRADE[shot]);
+
+    // ---- the letter (A, E)
+    const tShoot = C.A + A_SHOOT;
+    const { slam: sl, flight: f } = s.letter.update(t, office, {
+      shoot: tShoot,
+      slamAt: T.need,
+      showCard: shot === 'A' || shot === 'E',
+      showEnv: shot === 'A',
+      showTally: shot === 'A' || shot === 'E',
+      showStamp: shot === 'E',
+      tally: [
+        [T.t0 - 1, 2],
+        [T.need + 0.15, 3],
+      ],
+    });
+
+    // ---- the theatre
+    const inTheatre = shot === 'A2' || shot === 'B' || shot === 'C' || shot === 'D';
+    const curtain = shot === 'A2' ? curtainCurve(t, C.A2 + 0.08, Infinity, 0.5) : 1;
+    // the wolf is lit cold while it prowls; warm again for the dog
+    const cold = shot === 'B' ? smooth(seg(t, C.B - 0.1, C.B + 0.2)) * (1 - smooth(seg(t, T.dog - 0.05, T.dog + 0.2))) : 0;
+    const keyTint = new THREE.Color(HC.lampHot).lerp(new THREE.Color('#9fb6dc'), cold);
+    th.update({ t, curtain, drops: shot === 'D' ? [0, 1] : [1, 0], footlights: 1, stageKey: 0.9, keyTint, glow: 0.4 });
+
+    // A2/B: the cat curled on the cushion, then off
+    const catOn = shot === 'A2' || shot === 'B';
+    const rise = smooth(seg(t, T.we, T.we + 0.2));
+    const go = easeInOutCubic(seg(t, T.we + 0.1, T.dog + 0.05));
+    const catX = lerp(CUSHION_X, CAT_EXIT, go);
+    const sunk = (1 - rise) * CAT_H * 0.46;
+    const onCushionY = s.cushion.top - 0.004;
+    const catY = Math.max(0, onCushionY * (1 - smooth(seg(t, T.we + 0.25, T.we + 0.45))) - sunk);
+    s.cat.group.position.set(catX, catY, 0.02);
+    s.cat.group.rotation.y = (1 - rise) * 0.5;
+    s.cat.pose({ t, clip: 1.2 + t * 0.4, curl: (1 - rise) * 0.35, headDown: (1 - rise) * 0.35, wag: 0.12 });
+    s.cat.group.visible = catOn && catX < CAT_EXIT - 0.01;
+    s.cushion.group.visible = shot === 'A2' || shot === 'B';
+
+    // B: the wolf prowls on; the spin; the Labrador; the hound rolls on
+    const spinMid = T.dog;
+    const sp = clamp01((t - (spinMid - SPIN / 2)) / SPIN);
+    const wolfX = lerp(WOLF_FROM, WOLF_TO, easeOutExpo(seg(t, C.B - 0.25, spinMid - SPIN / 2) * 0.95));
+    const spinAng = sp * Math.PI * 3;
+    const isWolf = t < spinMid;
+    s.wolf.group.position.set(wolfX, 0, 0.0);
+    s.wolf.group.rotation.y = isWolf ? spinAng : 0;
+    s.wolf.pose({ t, clip: 3.0 + t * 0.6, headDown: 0.32, wag: 0.03 });
+    s.wolf.group.visible = shot === 'B' && isWolf;
+    const dogOnB = shot === 'B' && !isWolf;
+    // after the spin the dog trots over and takes the cat's cushion
+    const hop = easeInOutCubic(seg(t, T.dog + SPIN / 2 + 0.1, T.wolf + 0.15));
+    const hopY = Math.min(1, hop * 1.6) * (s.cushion.top - 0.006) + Math.sin(Math.min(1, hop) * Math.PI) * 0.012 * (hop > 0.3 && hop < 0.95 ? 1 : 0);
+    s.lab.group.position.set(lerp(WOLF_TO, CUSHION_X, hop), hop > 0 ? hopY : 0, 0.02 * hop);
+    s.lab.group.rotation.y = dogOnB ? -Math.PI * 3 * (1 - sp) + Math.sin(t * 1.3) * 0.05 + 0.15 * smooth(seg(t, T.wolf, T.wolf + 0.4)) : 0;
+    // C: the dog walks along the couch seat leaving prints, then sits looking out
+    const cOn = shot === 'C';
+    const wk = easeInOutCubic(seg(t, s.walk.t0, s.walk.t1));
+    if (cOn) {
+      s.lab.group.position.set(lerp(s.walk.x0, s.walk.x1, wk), s.couch.seatY, -0.02 + 0.004);
+      s.lab.group.rotation.y = lerp(0, 0.5, smooth(seg(t, s.walk.t1, s.walk.t1 + 0.4))) + Math.sin(t * 9) * 0.02 * (wk > 0 && wk < 1 ? 1 : 0);
+    }
+    s.lab.pose({ t, clip: 4 + t * ((cOn && wk > 0 && wk < 1) || (hop > 0 && hop < 1) ? 2.2 : 0.8), wag: cOn ? 0.55 : 0.5, wagHz: 4, headTurn: cOn ? 0.25 : 0.3 });
+    s.lab.group.visible = dogOnB || cOn;
+    // puff: a painted cloud bursting at the spin
+    const pk = clamp01((t - (spinMid - 0.08)) / 0.55);
+    s.puff.forEach((spr, i) => {
+      const a = (i / s.puff.length) * Math.PI * 2;
+      const r = 0.012 + pk * 0.05;
+      spr.position.set(WOLF_TO + Math.cos(a) * r, 0.045 + Math.sin(a) * r * 0.6 + pk * 0.02, 0.03 + (i % 2) * 0.01);
+      spr.scale.setScalar(0.04 + pk * 0.07);
+      (spr.material as THREE.SpriteMaterial).opacity = shot === 'B' ? Math.sin(Math.min(1, pk) * Math.PI) * 0.75 : 0;
+      spr.visible = shot === 'B' && pk > 0 && pk < 1;
+    });
+    // the hound: rolls on in B; sits beside the couch in C
+    const roll = easeOutExpo(seg(t, T.built, T.dog2 + 0.1));
+    const houndX = shot === 'C' ? COUCH_X + 0.2 : lerp(HOUND_FROM, HOUND_AT, roll);
+    s.hound.group.position.set(houndX, 0, shot === 'C' ? 0.03 : 0.02);
+    s.hound.group.rotation.y = shot === 'C' ? -0.35 : Math.PI + 0.25 * roll;
+    s.hound.pose(t, (HOUND_FROM - houndX) * (shot === 'C' ? 0 : 1), { wag: 0.3, headTurn: shot === 'C' ? -0.2 : -0.25 });
+    s.hound.group.visible = (shot === 'B' && t > T.built - 0.2) || shot === 'C';
+    s.sold.update(t, T.breed);
+    s.sold.group.visible = shot === 'C';
+    // the flown cards
+    s.board.update(t, shot === 'B' ? easeInOutCubic(seg(t, T.not - 0.15, T.wolf + 0.1)) : 0);
+    s.shop.update(t, shot === 'C' ? easeInOutCubic(seg(t, T.couch - 0.1, T.buy)) : 0);
+    s.couch.group.visible = cOn;
+    s.prints.update(t);
+    // D: the podium
+    const dOn = shot === 'D';
+    s.podium.group.visible = s.man.root.visible = s.manCard.visible = dOn;
+    s.podium.update(t, [smooth(seg(t, T.best - 0.05, T.best + 0.25)), smooth(seg(t, T.anything - 0.1, T.anything + 0.2)), smooth(seg(t, T.anything + 0.15, T.anything + 0.45))], 1 + 0.6 * smooth(seg(t, T.starsized, T.mind)));
+    s.man.update({ t });
+
+    // ---- light
+    office.set({ t, lamp: 1, door: 1, dust: inTheatre ? 0.5 : 1, jolt: sl.jolt, show: { tray: false } }, sub);
+
+    // ---- camera
+    const shk = shake(t, 0.0015 + 0.004 * sl.impact + 0.002 * f.impact, 9);
+    if (shot === 'A') {
+      s.letter.cameraA(cin, t, office, f, tShoot, C.A2, P ? (A_CAM.p as [THREE.Vector3, THREE.Vector3]) : (A_CAM.l as [THREE.Vector3, THREE.Vector3]), P ? A_FOV.p : A_FOV.l, shk);
+    } else if (shot === 'A2') {
+      // the curtain's roller rises across a close two-shot of the cushion: the cat, curled, on "cats"
+      const u = easeInOutCubic(seg(t, C.A2, C.B + 0.4));
+      const aim = th.stageWorld({ x: CUSHION_X + 0.01, y: 0.05, z: 0.02 });
+      const cam = th.stageWorld({ x: lerp(CUSHION_X - 0.02, CUSHION_X + 0.0, u), y: 0.12, z: P ? lerp(0.75, 0.7, u) : lerp(0.46, 0.42, u) }).add(shk);
+      cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
+    } else if (shot === 'B') {
+      const u = easeInOutCubic(seg(t, C.B, C.C));
+      const aim = th.stageWorld({ x: lerp(-0.06, 0.02, smooth(seg(t, T.built, T.dog2 + 0.3))), y: 0.065, z: 0.0 });
+      const cam = th.stageWorld({ x: lerp(-0.08, 0.03, u), y: 0.13, z: P ? lerp(0.95, 0.85, u) : lerp(0.6, 0.52, u) }).add(shk);
+      cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
+    } else if (shot === 'C') {
+      const u = easeInOutCubic(seg(t, C.C, C.D));
+      const aim = th.stageWorld({ x: lerp(-0.03, 0.03, smooth(seg(t, T.buy, T.breed))), y: 0.07, z: 0.0 });
+      const cam = th.stageWorld({ x: lerp(-0.02, 0.05, u), y: 0.16, z: P ? lerp(0.95, 0.88, u) : lerp(0.58, 0.5, u) }).add(shk);
+      cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
+    } else if (shot === 'D') {
+      const u = easeInOutCubic(seg(t, C.D, C.E));
+      const aim = th.stageWorld({ x: lerp(-0.03, 0.0, u), y: 0.1, z: 0.0 });
+      const cam = th.stageWorld({ x: lerp(-0.08, 0.0, u), y: lerp(0.08, 0.11, u), z: P ? lerp(1.0, 0.92, u) : lerp(0.7, 0.62, u) }).add(shk);
+      cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
+    } else {
+      s.letter.cameraG(cin, t, P ? E_DIST.p : E_DIST.l, E_ELEV, 0.1, P ? E_FOV.p : E_FOV.l, shk, sl.impact);
+    }
+    void hit;
+    void orbit;
+  },
+
+  hud(ctx) {
+    drawSlate(ctx.cin, 1);
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const s = st.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!s) return { ...VOICES };
+    if (t < s.cuts.A2) return { ...VOICES, mode: 'quiet', place: P ? 0.84 : 'low' };
+    if (t < s.cuts.E) return { ...VOICES, place: P ? 0.84 : 0.9 };
+    return { ...VOICES, place: P ? 0.84 : 'low' };
+  },
 };
 export default section;
+
+function hash1(n: number) {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}

@@ -52,11 +52,22 @@ import { SHARED } from '../songs/hopes/copy.ts';
  *     flicker?: number,                       // flame and light flicker amount (1)
  *     glow?: number,                          // 0..1 extra warm bounce on the backdrop (the stage "lit" look; 0.5)
  *     tint?: THREE.ColorRepresentation,       // footlight colour (HC.lamp)
+ *     stageKey?: number,                      // 0..1+ the warm spot hidden in the flies (behind the front
+ *                                             //   border) that lights the actors and throws their shadows on the
+ *                                             //   floor and backdrop (1). It's what makes the stage read; the office
+ *                                             //   lamp can't reach inside the box
+ *     keyAim?: THREE.Vector3Like,             // stage-local point the stage key aims at (0, 0.04, 0)
+ *     keyTint?: THREE.ColorRepresentation,    // the stage key's colour (HC.lampHot)
  *   })
  *   curtainCurve(t, tUp, tDown?, dur?)        // 0..1 curtain value that rises from tUp (with a little settle)
  *                                             //   and drops from tDown: th.update({ t, curtain: curtainCurve(t, a, b) })
- *   th.frontShot({ portrait, fill?, lift?, side?, fov? })  // a camera framing the opening from the stalls:
- *                                             //   → { pos, target, fov, focus } in world space
+ *   th.frontShot({ portrait, fill?, lift?, side?, fov?, aim? })  // a camera framing the opening from the stalls:
+ *                                             //   → { pos, target, fov, focus } in world space. aim = the target's
+ *                                             //   height as a fraction of OPEN_H (0.45; ~0.7 brings the header in)
+ *   th.slotMesh(slot)                         // a backdrop's plane (its local frame: x right, y up, facing the
+ *                                             //   audience; THEATRE slot size W × H): add overlays as children
+ *                                             //   (z ≈ +0.001) and they fly with it
+ *   th.slotSize                               // { w, h } of a backdrop plane (m, theatre-local)
  *   th.stageWorld(local, out?)                // stage-local point → world (labels, camera targets)
  *   th.openingWorld()                         // { centre, width, height } of the opening (world)
  *
@@ -109,6 +120,9 @@ export interface TheatreParams {
   flicker?: number;
   glow?: number;
   tint?: THREE.ColorRepresentation;
+  stageKey?: number;
+  keyAim?: THREE.Vector3Like;
+  keyTint?: THREE.ColorRepresentation;
 }
 
 /** a curtain cue: rises from tUp over `dur` (with a small settle), drops from tDown */
@@ -244,7 +258,7 @@ function canvas(w: number, h: number) {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
-  return { cv, c: cv.getContext('2d')! };
+  return { cv, c: cv.getContext('2d', { willReadFrequently: true })! };
 }
 
 function texOf(cv: HTMLCanvasElement, srgb = true) {
@@ -333,6 +347,7 @@ export class Theatre {
   private candles: Candle[] = [];
   private lights: THREE.PointLight[] = [];
   private bounce!: THREE.PointLight;
+  private key!: THREE.SpotLight;
 
   static async create(o: TheatreOpts = {}) {
     try {
@@ -862,8 +877,8 @@ export class Theatre {
       flame.renderOrder = 5;
       const hp = new THREE.PlaneGeometry(1, 1);
       hp.translate(0, 0.5, 0);
-      const halo = new THREE.Mesh(hp, flameM(seed, HALO_FRAG, 0.05, 0.05));
-      halo.position.set(x, FLOOR_Y + 0.006 + 0.026 - 0.016, zc);
+      const halo = new THREE.Mesh(hp, flameM(seed, HALO_FRAG, 0.03, 0.03));
+      halo.position.set(x, FLOOR_Y + 0.006 + 0.026 - 0.008, zc);
       halo.frustumCulled = false;
       halo.renderOrder = 4;
       this.root.add(cup, cd, wick, flame, halo);
@@ -904,6 +919,18 @@ export class Theatre {
     this.bounce = new THREE.PointLight(HC.lamp, 0.02, 0.8, 2);
     this.bounce.position.set(0, FLOOR_Y + 0.18, THEATRE.STAGE_Z + 0.02);
     this.root.add(this.bounce);
+    // the stage key: a warm spot in the flies just behind the front border, aimed down at the stage
+    this.key = new THREE.SpotLight(HC.lampHot, 3, 1.6, 0.5, 0.75, 2);
+    this.key.position.set(-0.12, FLOOR_Y + THEATRE.OPEN_H + 0.05, -0.03);
+    this.key.target.position.set(0, FLOOR_Y + 0.04, THEATRE.STAGE_Z);
+    this.key.castShadow = true;
+    this.key.shadow.mapSize.set(1024, 1024);
+    this.key.shadow.bias = -0.0006;
+    this.key.shadow.normalBias = 0.002;
+    this.key.shadow.radius = 5;
+    this.key.shadow.camera.near = 0.03;
+    this.key.shadow.camera.far = 1.2;
+    this.root.add(this.key, this.key.target);
   }
 
   private buildSlots(n: number) {
@@ -934,7 +961,7 @@ export class Theatre {
         const tex = texOf(cv);
         const mat = this.std({ map: tex, alphaTest: 0.5, roughness: 0.8, side: THREE.DoubleSide, envMapIntensity: 0.05 });
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-        mesh.position.set(side * (OPEN_W / 2 - 0.015 + i * 0.012), FLOOR_Y + h / 2 - 0.003, depths[i]);
+        mesh.position.set(side * (OPEN_W / 2 + 0.03 + i * 0.012), FLOOR_Y + h / 2 - 0.003, depths[i]);
         mesh.rotation.y = -side * 0.35;
         mesh.castShadow = mesh.receiveShadow = true;
         this.root.add(mesh);
@@ -973,6 +1000,14 @@ export class Theatre {
     s.tex.needsUpdate = true;
   }
 
+  /** a backdrop's plane: add overlays as children (z ≈ +0.001) and they fly with it */
+  slotMesh(slot: number) {
+    return this.slots[slot]?.mesh;
+  }
+  get slotSize() {
+    return { w: THEATRE.OPEN_W + 0.14, h: THEATRE.OPEN_H + 0.1 };
+  }
+
   /** the slot's canvas (to draw into directly; then call touch(slot)) */
   canvasOf(slot: number) {
     return this.slots[slot]?.c;
@@ -1008,18 +1043,24 @@ export class Theatre {
         m.uniforms.uTint.value.copy(tint);
       }
       cd.flame.material.uniforms.uI.value = fl * f * 1.0;
-      cd.halo.material.uniforms.uI.value = fl * f * 0.22;
+      cd.halo.material.uniforms.uI.value = fl * f * 0.12;
       cd.flame.visible = cd.halo.visible = fl > 0.001;
     }
     const avg = this.candles.length ? sum / this.candles.length : 1;
     for (let i = 0; i < this.lights.length; i++) {
       const L = this.lights[i];
       L.color.copy(tint);
-      L.intensity = 0.05 * fl * (avg + fk * 0.05 * noise1(t * 11 + i * 3.3, 7));
+      L.intensity = 0.1 * fl * (avg + fk * 0.05 * noise1(t * 11 + i * 3.3, 7));
       L.visible = fl > 0.001;
     }
     this.bounce.color.copy(tint);
-    this.bounce.intensity = 0.03 * fl * (p.glow ?? 0.5) * avg;
+    this.bounce.intensity = 0.04 * fl * (p.glow ?? 0.5) * avg;
+    const sk = Math.max(0, p.stageKey ?? 1);
+    this.key.intensity = 0.7 * sk;
+    this.key.visible = sk > 0.001;
+    this.key.color.set(p.keyTint ?? HC.lampHot);
+    const aim = p.keyAim ?? { x: 0, y: 0.04, z: 0 };
+    this.key.target.position.set(aim.x, THEATRE.FLOOR_Y + aim.y, THEATRE.STAGE_Z + aim.z);
   }
 
   private updateCurtain(open: number, t: number) {
@@ -1083,7 +1124,7 @@ export class Theatre {
    * frame's width (16:9) or height-limited width (9:16) the opening fills;
    * `lift` raises the eye (m, local), `side` swings round (radians).
    */
-  frontShot(o: { portrait: boolean; fill?: number; lift?: number; side?: number; fov?: number }) {
+  frontShot(o: { portrait: boolean; fill?: number; lift?: number; side?: number; fov?: number; aim?: number }) {
     const fov = o.fov ?? (o.portrait ? 40 : 28);
     const aspect = o.portrait ? 9 / 16 : 16 / 9;
     const fill = o.fill ?? 0.92;
@@ -1094,7 +1135,7 @@ export class Theatre {
     const side = o.side ?? 0;
     const lift = o.lift ?? 0.03;
     this.root.updateWorldMatrix(true, false);
-    const tLocal = new THREE.Vector3(0, THEATRE.FLOOR_Y + THEATRE.OPEN_H * 0.45, THEATRE.STAGE_Z * 0.5);
+    const tLocal = new THREE.Vector3(0, THEATRE.FLOOR_Y + THEATRE.OPEN_H * (o.aim ?? 0.45), THEATRE.STAGE_Z * 0.5);
     const pLocal = tLocal.clone().add(new THREE.Vector3(Math.sin(side) * d, lift, Math.cos(side) * d));
     const target = tLocal.applyMatrix4(this.root.matrixWorld);
     const pos = pLocal.applyMatrix4(this.root.matrixWorld);
@@ -1135,8 +1176,8 @@ function drapery(c: CanvasRenderingContext2D, w: number, h: number, kind: 'leg' 
       c.restore();
     }
     PAINT.hatch(c, p, { angle: Math.PI / 2, gap: 6, width: 1, colour: '#140202', alpha: 0.3 });
-    c.strokeStyle = '#d8b25a';
-    c.lineWidth = 5;
+    c.strokeStyle = '#9a7632';
+    c.lineWidth = 3;
     c.beginPath();
     for (let y = 0; y <= h; y += h / 24) c.lineTo(inner + (side < 0 ? -1 : 1) * (14 + 6 * Math.sin(y * 0.05 + i)), y);
     c.stroke();
@@ -1158,8 +1199,8 @@ function drapery(c: CanvasRenderingContext2D, w: number, h: number, kind: 'leg' 
     c.fillStyle = g;
     c.fill(p);
     PAINT.hatch(c, p, { angle: Math.PI / 2, gap: 6, width: 1, colour: '#140202', alpha: 0.3 });
-    c.strokeStyle = '#d8b25a';
-    c.lineWidth = 4;
+    c.strokeStyle = '#9a7632';
+    c.lineWidth = 3;
     c.stroke(p);
   }
   c.restore();

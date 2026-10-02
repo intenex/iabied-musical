@@ -82,8 +82,72 @@ export const INTRO = {
 // ============================================================== V1 (builder A) · 16.6–32.1
 
 // ============================================================== V2 (builder B) · 32.1–52.4
+// Proposition No. 2, IT WILL TRADE WITH US. The card lands; the economists'
+// ledger with the book's hotdog-and-bun numbers (a real theorem, respected);
+// the magnifier on its fine print; Hightechistan's ink flooding Lowtechnia on
+// the theatre's painted map; a person beside a 100 W bulb; the balance; the stamp.
+export const V2 = {
+  /** A · "But surely it will trade…": the proposition card (src: storyboard, Letter No. 2) */
+  card: { number: 2, hope: 'IT WILL TRADE WITH US' },
+  /** B · "The economists all say…": the ledger's left page (src: book, the law of comparative advantage, with its own numbers) */
+  ledger: {
+    title: 'THE LAW OF COMPARATIVE ADVANTAGE',
+    gloss: 'the economists\u2019 theorem: trade pays both sides, even the weaker one',
+    head: 'hours of work to make',
+    cols: ['10 BUNS', '10 HOTDOGS'],
+    rows: [
+      ['LOWTECHNIA', '10 h', '10 h'],
+      ['HIGHTECHISTAN', '2 h', '1 h'],
+    ],
+    /** the right page: the trade (src: book, Hightechistanian hotdogs for Lowtechnian buns) */
+    tradeTitle: 'THE TRADE',
+    trade: ['HIGHTECHISTAN makes the hotdogs', 'LOWTECHNIA makes the buns', 'and they swap'],
+    /** written in by the pen on "profit too" */
+    verdict: 'BOTH GAIN \u2713*',
+    verdictNote: '(a real theorem)',
+    /** C · "That rule assumes you both survive!": the fine print the magnifier finds (src: book, "the premise that both … just inherently go on existing") */
+    fine: '*Assumes both countries go on existing.',
+  },
+  /** D · "Won't simply take your country…": the theatre's painted map (src: book, conquering Lowtechnia and taking their land) */
+  map: {
+    title: 'A MAP OF TWO NATIONS',
+    low: 'LOWTECHNIA',
+    lowSub: '(us)',
+    high: 'HIGHTECHISTAN',
+    highSub: '(the machine)',
+  },
+  /** E · "And you burn a hundred watts nonstop": the brass dial (src: book, "Every human costs a minimum of 100 watts to run") */
+  dial: { label: 'ONE HUMAN', value: '100 W', scale: ['0', '50', '100', '150', '200'], unit: 'WATTS' },
+  /** E · the outside check, pencilled on the stage floor card (src: brief, 2,000 kcal a day ≈ 97 W) */
+  check: '2,000 kcal a day \u2248 97 W, all day, every day',
+  /** E · the bulb's etched rating */
+  bulb: '100 W',
+  /** F · "It could spend those watts on something better": the balance's tags (src: book, what a superintelligence "could produce with the same 100 watts") */
+  balance: { human: '100 W \u2192 one human', machine: '100 W \u2192 what it makes instead' },
+  /** G · "thrive!": the stamp (src: storyboard) */
+  verdict: ['PREMISE', 'NOT MET'],
+};
 
 // ============================================================== V3 (builder B) · 52.4–66.1
+// Proposition No. 3, IT WILL KEEP US AS PETS. The cat on its cushion; the wolf
+// bred into a dog; the clockwork PATENT AUTOMATIC HOUND; the muddy couch and
+// the shop card; SOLD; the show podium where we aren't placed; the stamp.
+export const V3 = {
+  /** A · "Then surely it will keep us as its pets…": the proposition card (src: storyboard, Letter No. 3) */
+  card: { number: 3, hope: 'IT WILL KEEP US AS PETS' },
+  /** B · "We kept the dog and not the wolf": the caption board (src: book, "we made a new kind of wolf that we liked better") */
+  bred: { a: 'wolf', b: 'dog', note: '(we bred a better wolf)' },
+  /** B · "if we built a better dog": the hound's maker's plate (src: book, a synthetic dog) */
+  hound: 'PATENT AUTOMATIC HOUND',
+  /** C · "we'd buy the better breed": the shop card (src: book, a dog that "never threw up on your couch or got sick") */
+  shop: { head: 'THE BETTER BREED', lines: ['NEVER SHEDS', 'NEVER SICK', 'NEVER MUDDY'] },
+  /** C · "breed": the tag that flips onto the clockwork hound */
+  sold: 'SOLD',
+  /** D · "And you're not the best of anything…": the show podium (src: book, "human beings are not likely to be the best version of whatever the AI wants") */
+  podium: { banner: 'THE GRAND EXHIBITION', rosette: 'BEST IN SHOW', places: ['1st', '2nd', '3rd'], human: 'HUMAN', humanSub: 'not placed' },
+  /** E · "need!": the stamp (src: storyboard) */
+  verdict: ['BETTER BREED', 'AVAILABLE'],
+};
 
 // ============================================================== V4 (builder C) · 66.1–79.5
 export const V4 = {

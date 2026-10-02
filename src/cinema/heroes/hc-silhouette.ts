@@ -630,7 +630,7 @@ function silhouetteCanvas(kind: Sitter, figure: Figure, hat: boolean, arm: numbe
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
-  const c = cv.getContext('2d')!;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
   c.fillStyle = '#000';
   c.fillRect(0, 0, W, H);
   drawSilhouette(c, kind, (-ex.x0 + pad) * k, H - pad * k, uh * k, { figure, hat, arm, color: '#fff' });
@@ -642,7 +642,7 @@ function paperTexture(w: number, h: number, seed: number) {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
-  const c = cv.getContext('2d')!;
+  const c = cv.getContext('2d', { willReadFrequently: true })!;
   c.fillStyle = HC.paper;
   c.fillRect(0, 0, w, h);
   // laid lines and soft mottling
@@ -798,11 +798,11 @@ export class Silhouette {
     this.u = { uSil: { value: tex }, uTear: { value: 0 }, uFade: { value: 0 } };
     this.mat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(HC.ink),
-      roughness: 0.82,
+      roughness: 0.92,
       metalness: 0,
       side: THREE.DoubleSide,
       envMap: o.env ?? null,
-      envMapIntensity: 0.05,
+      envMapIntensity: 0.03,
       transparent: false,
     });
     patchTiles(this.mat, this.u);
@@ -813,7 +813,7 @@ export class Silhouette {
       this.tiles.push({ cx: 0.5, cy: 0.5, w: 1, h: 1, seed: 0 });
     } else {
       // pick a grid with roughly square tiles, oversampled so ~nWanted land on paper
-      const c = art.cv.getContext('2d')!;
+      const c = art.cv.getContext('2d', { willReadFrequently: true })!;
       const img = c.getImageData(0, 0, art.W, art.H).data;
       const fill = (u0: number, v0: number, u1: number, v1: number) => {
         let hit = 0, tot = 0;
@@ -940,7 +940,7 @@ export class Silhouette {
     const cv = document.createElement('canvas');
     cv.width = 768;
     cv.height = Math.round((768 * ch) / cw);
-    const c = cv.getContext('2d')!;
+    const c = cv.getContext('2d', { willReadFrequently: true })!;
     const W = cv.width, H = cv.height;
     c.fillStyle = HC.paper;
     c.fillRect(0, 0, W, H);
@@ -958,7 +958,7 @@ export class Silhouette {
     const a = document.createElement('canvas');
     a.width = W;
     a.height = H;
-    const ac = a.getContext('2d')!;
+    const ac = a.getContext('2d', { willReadFrequently: true })!;
     ac.fillStyle = '#000';
     ac.fillRect(0, 0, W, H);
     ac.fillStyle = '#fff';
@@ -998,10 +998,10 @@ export class Silhouette {
     const apart = clamp01(p.apart ?? 0);
     this.u.uFade.value = clamp01(p.fade ?? 0);
     this.u.uTear.value = smooth(apart * 3);
-    this.mat.color.set(p.tint ?? HC.ink);
+    this.mat.color.set(p.tint ?? '#070605');
     const g = clamp01(p.glow ?? 0);
     this.mat.emissive.set(HC.lamp).multiplyScalar(g * 0.15);
-    this.root.visible = (p.fade ?? 0) < 0.999;
+    this.paper.visible = (p.fade ?? 0) < 0.999;
     this.paper.rotation.z = (p.sway ?? 0) * Math.sin(p.t * 1.7);
     // drift is world-space: bring it into the paper's local space (ignoring the root's scale)
     const drift = new THREE.Vector3(p.drift?.x ?? 0, p.drift?.y ?? 0.15, p.drift?.z ?? -0.3);
