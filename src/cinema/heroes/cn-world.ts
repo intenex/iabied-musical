@@ -303,10 +303,19 @@ const SKY_FS = /* glsl */ `
     oneStar *= 1.0 + 0.25*sin(uT*2.3) * sin(uT*3.7 + 1.0);
     // the little yellow star (our Sun): a steady warm point, a soft glow when emphasised
     float solA = acos(clamp(dot(d, uSolDir), -1.0, 1.0));
-    float solSig = max(uPix*0.75, uBlur);
+    float solSig = max(uPix*(0.8 + 0.7*uSol), uBlur);
     float solTw = 1.0 + uSol*0.35*(vnoise(vec3(uT*4.0, 1.0, 2.0)) - 0.5);
-    vec3 solStar = vec3(1.0, 0.82, 0.45) * (1.4 + 3.0*uSol) * solTw * exp(-0.5*solA*solA/(solSig*solSig)) * (uPix*uPix*0.56)/(solSig*solSig);
-    solStar += vec3(1.0, 0.75, 0.38) * uSol * 0.03 * exp(-solA/0.01);
+    // a STAR, not a moon: a tight warm point that never grows a disc, a soft warm halo and fine
+    // four-point glints when emphasised (so it reads as a sun far away, distinct from the moons)
+    float solCore = exp(-0.5*solA*solA/(solSig*solSig)) * (uPix*uPix*0.56)/(solSig*solSig);
+    vec3 solStar = vec3(1.0, 0.76, 0.34) * (2.0 + 14.0*uSol) * solTw * solCore;
+    solStar += vec3(1.0, 0.7, 0.3) * uSol * (0.09 * exp(-solA/(uPix*3.5)) + 0.02 * exp(-solA/(uPix*16.0)));
+    {
+      vec3 su = normalize(cross(uSolDir, vec3(0.0, 1.0, 0.0))); vec3 sv = cross(su, uSolDir);
+      float gx = dot(d - uSolDir, su) / uPix; float gy = dot(d - uSolDir, sv) / uPix;
+      float spike = exp(-abs(gy)*1.6) * exp(-abs(gx)/(7.0 + 9.0*uSol)) + exp(-abs(gx)*1.6) * exp(-abs(gy)/(7.0 + 9.0*uSol));
+      solStar += vec3(1.0, 0.8, 0.45) * spike * 0.16 * uSol * solTw * step(0.0, dot(d, uSolDir));
+    }
     float field = uStars * (1.0 - uOne);
     col += (st * field + solStar * max(field, uSol)) * ext;
     col += oneStar * max(uOne, uStars) * ext;
@@ -323,7 +332,7 @@ const SKY_FS = /* glsl */ `
     vec3 mcol = vec3(0.0);
     mcol += moonDisc(d, uMoonA, uMoonAR, vec3(0.82, 0.84, 0.88), 1.7, occl);
     mcol += moonDisc(d, uMoonB, uMoonBR, vec3(0.92, 0.84, 0.76), 5.3, occl);
-    col = col * (1.0 - occl) + mcol * uMoons;
+    col = col * (1.0 - occl * uMoons) + mcol * uMoons;
     // below the horizon: the dark land (the ridges cover most of it)
     col *= smoothstep(-0.12, 0.0, el) * 0.9 + 0.1;
     gl_FragColor = vec4(col * uExp, 1.0);

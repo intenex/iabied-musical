@@ -1,10 +1,346 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, path } from '../../../kit/anim.ts';
+import { credits } from '../../../kit/models.ts';
+import { CnWorld, groundY, NIGHT_GRADE, SKY, type Clearing } from '../../../heroes/cn-world.ts';
+import { drawNote, Nest } from '../../../heroes/cn-nest.ts';
+import { Bird, type BirdPose } from '../../../heroes/cn-birds.ts';
+import { outroTimes, type OutroTimes } from './intro-time.ts';
+import { OUTRO, SHARED } from '../copy.ts';
+import { CN } from '../palette.ts';
 
-/** STUB (outro): replaced by its section builder. See docs/storyboard-06.md. */
+/**
+ * OUTRO · 229.0–247.2 · "I hope so" (builder A). Storyboard: docs/storyboard-06.md (OUTRO).
+ * Heroes: heroes/cn-world.ts (the hill, the sky, the little yellow star SKY.sol), cn-birds.ts (the
+ * bullfinch pair), cn-nest.ts (drawNote).
+ *
+ * Shots (chosen by frame time):
+ *   A  229.0 → "Do"-B_LEAD   back on the hill, wide and low behind them: the two birds small, lying in
+ *                            the grass, and above them the little yellow star, twinkling (strings fade)
+ *   B  → "I"-C_LEAD          over their shoulders toward the star; on "they'll" the mathematician's note
+ *                            at the star: our Sun · that's us; on "think" he turns his head to her
+ *                                                                "Do you think they'll figure it out in time?"
+ *   C  → C_END after "so"    the rim-lit profile two-shot: she rests her head against his  "...I hope so."
+ *   D  → CARD                the slow pull back from behind them, up and away: the pair low in frame, the
+ *                            little yellow star high, the birds shrinking to specks on the hill (crickets)
+ *   E  → 247.2               the pull back settles and drifts on under the end card (SHARED.endCard) and the
+ *                            3D models' credits
+ * Words: copy.ts OUTRO (+ SHARED.endCard). Word times: intro-time.ts (outroTimes). Edit map: ../EDIT.md (Outro).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** B starts this long before "Do" */
+const B_LEAD = 0.35;
+/** C starts this long before "I" */
+const C_LEAD = 0.6;
+/** C holds this long after "so" ends before the pull back */
+const C_END = 0.75;
+/** the end card comes up at this time (s; ~4.6 s before the take ends at 247.2) */
+const CARD = 242.6;
+/** where the birds lie (world xz of the pair's centre), their gap and heading (π = beaks toward -z, the star's side) */
+const PAIR = { x: 0, z: 0.1, gap: 0.21, yaw: Math.PI };
+/** she shifts this much toward him as she rests her head on his (m) */
+const NESTLE = 0.075;
+/** A: the low wide behind them (offset from the pair: right, up, back) and its fov (landscape, portrait) */
+const A_CAM = { off: new THREE.Vector3(0.38, 0.16, 1.15), fov: [50, 70] };
+/** B: over their shoulders (offset from the pair) */
+const B_CAM = { off: new THREE.Vector3(0.22, 0.08, 0.6), fov: [40, 60] };
+/** C: the camera in front of their faces (offset from between their heads), landscape / portrait */
+const C_CAM = { l: new THREE.Vector3(0.34, 0.02, -0.82), p: new THREE.Vector3(0.24, 0.05, -0.95) };
+/** D: the pull back from behind them: start and end (offsets from the pair), and how long after the card it settles */
+const D_FROM = new THREE.Vector3(0.26, 0.1, 0.75);
+const D_TO = new THREE.Vector3(0.7, 2.1, 4.6);
+const D_SETTLE = 1.2;
+/** their seven-stone nest, glowing beside them (world xz), and its light on them (× the hero's default) */
+const NEST_AT = { x: -0.36, z: 0.0 };
+const NEST_LIGHT = 0.45;
+/** the 3D models in this film (CC BY 4.0: each credited on the end card; lines from assets/models.json) */
+const MODEL_IDS = ['dove'];
+/** grade */
+const GRADE = { ...NIGHT_GRADE, vignette: 0.48 };
+
+// ---------------------------------------------------------------- state
+type Shot = 'A' | 'B' | 'C' | 'D' | 'E';
+interface World {
+  w: CnWorld;
+  him: Bird;
+  her: Bird;
+  nest: Nest;
+}
+let W: World;
+let T: OutroTimes;
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const G = (x: number, z: number, dy = 0) => V3(x, groundY(x, z) + dy, z);
+
+function starts() {
+  return { A: T.t0, B: T.do - B_LEAD, C: T.i - C_LEAD, D: T.soEnd + C_END, E: CARD };
+}
+const ORDER: Shot[] = ['A', 'B', 'C', 'D', 'E'];
+function shotAt(t: number): Shot {
+  const s = starts();
+  let r: Shot = 'A';
+  for (const k of ORDER) if (t >= s[k]) r = k;
+  return r;
+}
+const shotStart = (s: Shot) => starts()[s];
+const shotEnd = (s: Shot) => {
+  const i = ORDER.indexOf(s);
+  return i < ORDER.length - 1 ? starts()[ORDER[i + 1]] : T.t1;
+};
+
+// ---------------------------------------------------------------- the pair
+const pairC = () => G(PAIR.x, PAIR.z, 0.07);
+function herShift(t: number) {
+  return NESTLE * smooth(seg(t, T.i - 0.3, T.hope + 0.1));
+}
+function himPos() {
+  return G(PAIR.x - PAIR.gap / 2, PAIR.z);
+}
+function herPos(t: number) {
+  const x = PAIR.x + PAIR.gap / 2 - herShift(t);
+  return G(x, PAIR.z);
+}
+/** a point far along the little yellow star's direction (for looks and framing) */
+const solFrom = (p: THREE.Vector3, d = 8) => p.clone().addScaledVector(SKY.sol, d);
+
+// ---------------------------------------------------------------- cameras
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  focus: number;
+  ap: number;
+  clear?: Clearing[];
+}
+/**
+ * a camera at `pos` that holds the pair low in frame and the little yellow star high: the aim sits
+ * between them on the arc, and the fov opens just enough for both (never below `fovMin`)
+ */
+function pairAndStar(pos: THREE.Vector3, fovMin: number, portrait: boolean): { tgt: THREE.Vector3; focus: number; fov: number } {
+  const toPair = pairC().sub(pos).normalize();
+  const toSol = SKY.sol.clone();
+  const theta = THREE.MathUtils.radToDeg(toPair.angleTo(toSol));
+  // pair at ~85% of the frame height, star at ~20% (landscape); portrait has more height to spare
+  const span = portrait ? 0.5 : 0.65;
+  const fov = Math.max(fovMin, theta / span);
+  const f = (span / 2 + (0.5 - span / 2 - 0.15)) / span;
+  const dir = toPair.clone().lerp(toSol, Math.min(0.9, f * (portrait ? 0.9 : 1))).normalize();
+  return { tgt: pos.clone().addScaledVector(dir, 4), focus: pos.distanceTo(pairC()), fov };
+}
+function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const a = shotStart(s);
+  const b = shotEnd(s);
+  const u = easeInOutCubic(seg(t, a, b));
+  const c = pairC();
+  switch (s) {
+    case 'A': {
+      const pos = c.clone().add(A_CAM.off).add(V3(-0.1, 0.02, -0.25).multiplyScalar(u));
+      const { tgt, focus, fov } = pairAndStar(pos, P ? A_CAM.fov[1] : A_CAM.fov[0], P);
+      return { pos, tgt, fov, focus, ap: 0.004 };
+    }
+    case 'B': {
+      const pos = c.clone().add(B_CAM.off).add(V3(-0.04, 0.0, -0.1).multiplyScalar(u));
+      const { tgt, focus, fov } = pairAndStar(pos, P ? B_CAM.fov[1] : B_CAM.fov[0], P);
+      return { pos, tgt, fov, focus, ap: 0.004 };
+    }
+    case 'C': {
+      // in front of them, a little to her side: both faces in the moonlight, her head on his
+      const heads = W.him.headWorld().lerp(W.her.headWorld(), 0.5);
+      const pos = heads.clone().add(P ? C_CAM.p : C_CAM.l).add(V3(-0.02, -0.01, 0.06).multiplyScalar(u));
+      const tgt = heads.clone().add(V3(0, P ? -0.035 : -0.02, 0));
+      const clear: Clearing[] = [0.3, 0.55, 0.8, 1.0].map((f) => ({ x: lerp(heads.x, pos.x, f), z: lerp(heads.z, pos.z, f), r: 0.1 + 0.1 * f, press: 0.9 }));
+      return { pos, tgt, fov: P ? 40 : 28, focus: pos.distanceTo(heads), ap: 0.0035, clear };
+    }
+    case 'D':
+    default: {
+      // D: the slow pull back from behind them, up and away, the pair low in frame and the little yellow
+      // star high, the birds shrinking to a pair of specks on the hill; E holds it (drifting on) under the card
+      const k = easeInOutCubic(seg(t, shotStart('D'), CARD + D_SETTLE));
+      const near = c.clone().add(D_FROM);
+      const far = c.clone().add(D_TO);
+      const pos = path([near, near.clone().lerp(far, 0.3).add(V3(0, 0.15, 0)), far], k);
+      pos.add(V3(0.02, 0.06, 0.12).multiplyScalar(smooth(seg(t, CARD + D_SETTLE, T.t1))));
+      const { tgt, focus, fov } = pairAndStar(pos, lerp(P ? 60 : 44, P ? 66 : 50, k), P);
+      return { pos, tgt, fov, focus, ap: lerp(0.004, 0.0, k) };
+    }
+  }
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  async setup(ctx) {
+    T = outroTimes(ctx);
+    const cin = ctx.cin;
+    const env = cin.envMap;
+    const w = new CnWorld(cin, { stones: 24 });
+    await w.ready;
+    ctx.group.add(w.group);
+    const him = new Bird('him', { env });
+    const her = new Bird('her', { env });
+    await Promise.all([him.ready, her.ready]);
+    ctx.group.add(him.group, her.group);
+    // their own correct nest beside them, glowing: the tiny warm point that finds them in the wide
+    const nest = new Nest({ n: 7, env, seed: 31, stone: 0.032 });
+    nest.group.position.copy(G(NEST_AT.x, NEST_AT.z));
+    ctx.group.add(nest.group);
+    W = { w, him, her, nest };
+  },
+
+  update(ctx, sub: SubFrame) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const s = shotAt(sub.frameT);
+    // ---- the pair (posed first: the profile camera frames them)
+    const hp = himPos();
+    const sp = herPos(t);
+    const sol = solFrom(pairC(), 8);
+    // he turns to her on "think"; she rests her head on his on "I hope so"
+    const turn = smooth(seg(t, T.think - 0.15, T.think + 0.45)) * (1 - 0.4 * smooth(seg(t, T.soEnd + 0.5, T.soEnd + 2.5)));
+    const rest = smooth(seg(t, T.i - 0.25, T.hope + 0.15));
+    W.her.pose({ t, pos: sp, yaw: PAIR.yaw, action: rest > 0.02 ? 'nuzzle' : 'lie', side: 'R', wing: 1, look: rest > 0.02 ? W.him.headWorld().lerp(sol, 1 - rest) : sol } as BirdPose);
+    const herHead = W.her.headWorld();
+    W.him.pose({ t, pos: hp.clone().add(V3(0.5 * herShift(t), 0, 0)), yaw: PAIR.yaw, action: 'lie', side: 'L', wing: 1, look: sol.clone().lerp(herHead, Math.max(turn, rest)) });
+    W.nest.update({ t, glow: 1, light: NEST_LIGHT });
+    // ---- camera
+    const cam = camFor(ctx, s, t);
+    cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
+    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cncam') : null;
+    if (dbg) {
+      const v = dbg.split(',').map(Number);
+      cin.shot(V3(v[0], v[1], v[2]), V3(v[3], v[4], v[5]), { fov: v[6] ?? 30, aperture: v[7] ?? 0 });
+    }
+    // ---- the hill and the sky
+    // light pressing under the birds: the grass stays up round them (it hides their feet)
+    const clear: Clearing[] = [
+      { x: hp.x, z: hp.z, r: 0.12, press: 0.5 },
+      { x: sp.x, z: sp.z, r: 0.12, press: 0.5 },
+      { x: NEST_AT.x, z: NEST_AT.z, r: W.nest.radius * 1.6 },
+      ...(cam.clear ?? []),
+    ];
+    if (s === 'A' || s === 'B' || s === 'D') {
+      const c = pairC();
+      for (const f of [0.35, 0.7]) clear.push({ x: lerp(c.x, cam.pos.x, f), z: lerp(c.z, cam.pos.z, f), r: 0.2, press: 0.8 });
+    }
+    const late = s === 'D' || s === 'E';
+    W.w.update(cin, {
+      t,
+      sub,
+      wind: 0.6,
+      gust: 0.35,
+      grassAt: late ? { x: PAIR.x, z: PAIR.z + 1.5 } : { x: PAIR.x, z: PAIR.z + 0.4 },
+      grassHeight: s === 'D' || s === 'E' ? lerp(0.62, 0.45, smooth(seg(t, shotStart('D'), CARD))) : 0.62,
+      clear: clear.slice(0, 8),
+      shadowAt: { x: PAIR.x, z: PAIR.z },
+      shadowSize: late ? 3 : 1,
+      sky: {
+        // the little yellow star comes up as they look at it, and twinkles most on "I hope so"
+        sol: 0.55 + 0.45 * smooth(seg(t, T.do - 0.5, T.time)) - 0.15 * smooth(seg(t, CARD, CARD + 1)),
+        defocus: s === 'A' || s === 'B' ? 0.18 : 0.1,
+        // the moons have set: the little yellow star is the brightest point in this sky
+        moons: 0,
+      },
+      fireflies: 1,
+      dew: late ? 0.5 : 1,
+    });
+    // ---- grade
+    const Gd = cin.grade;
+    Object.assign(Gd, GRADE);
+    if (s === 'E') Gd.exposure = 0.92;
+  },
+
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const s = shotAt(t);
+    const k = P ? 1.25 : 1;
+    const edge = 64;
+    // B: who "they" are: a hairline note at the little yellow star
+    if (s === 'B' || s === 'A') {
+      const sp = W.w.moonScreen(cin, 'sol');
+      const a = smooth(seg(t, T.do + 0.4, T.do + 0.8)) * (1 - smooth(seg(t, shotEnd('B') - 0.3, shotEnd('B'))));
+      if (sp.visible && a > 0.01 && sp.y > edge && sp.y < cin.H - edge) {
+        const right = sp.x < cin.W * 0.6;
+        const lx = right ? Math.min(cin.W - edge - 380 * k, sp.x + 70 * k) : Math.max(edge + 380 * k, sp.x - 70 * k);
+        const ly = Math.min(cin.H - edge, sp.y + 70 * k);
+        drawNote(c, lx, ly, OUTRO.us, { a, k: k * 1.15, align: right ? 'left' : 'right', write: seg(t, T.do + 0.4, T.do + 1.1), leader: { x: sp.x, y: sp.y } });
+      }
+    }
+    // E: the end card over the sky
+    if (t < CARD - 0.02) return;
+    const a = smooth(seg(t, CARD, CARD + 0.6));
+    const lift = (1 - a) * 18;
+    c.save();
+    c.globalAlpha = a;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.shadowColor = 'rgba(2,4,10,0.85)';
+    c.shadowBlur = 18;
+    const ts = P ? 96 : 108;
+    const cy = cin.cy + (P ? 120 : 40);
+    c.font = `900 ${ts}px "Big Shoulders Display"`;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.04}px`;
+    c.fillStyle = CN.note;
+    const title = SHARED.endCard.title;
+    if (P) {
+      const [l1, l2] = title.split(' · ');
+      c.fillText(l1, cin.cx, cy - 70 + lift);
+      c.font = `500 ${Math.round(ts * 0.4)}px "Martian Mono"`;
+      c.fillText(l2 ?? '', cin.cx, cy + 6 + lift);
+    } else c.fillText(title, cin.cx, cy - 30 + lift);
+    // a warm ember glow under the title (the correct nest's colour)
+    const g = cin.glow;
+    g.save();
+    g.globalAlpha = a * 0.35;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.font = `900 ${ts}px "Big Shoulders Display"`;
+    (g as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.04}px`;
+    g.fillStyle = CN.ember;
+    g.fillText(P ? title.split(' · ')[0] : title, cin.cx, (P ? cy - 70 : cy - 30) + lift);
+    g.restore();
+    const ss = P ? 25 : 22;
+    c.font = `500 ${ss}px "Martian Mono"`;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ss * 0.14}px`;
+    c.fillStyle = CN.note;
+    const sub = SHARED.endCard.sub;
+    let y = cy + (P ? 80 : 50) + lift;
+    if (P) {
+      const [l1, l2] = sub.split(' · ');
+      c.fillText(l1, cin.cx, y);
+      c.fillText(l2 ?? '', cin.cx, y + 36);
+      y += 36;
+    } else c.fillText(sub, cin.cx, y);
+    // the 3D models' credits (CC BY 4.0)
+    const lines = credits(MODEL_IDS);
+    const cs = P ? 19 : 16;
+    y += P ? 80 : 62;
+    c.font = `600 ${cs}px "Martian Mono"`;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${cs * 0.12}px`;
+    c.fillStyle = 'rgba(233,226,210,0.62)';
+    c.fillText(OUTRO.creditsHead, cin.cx, y);
+    y += cs * 1.9;
+    c.font = `400 ${cs}px "Martian Mono"`;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
+    c.fillStyle = 'rgba(233,226,210,0.82)';
+    for (const l of lines) {
+      c.fillText(l, cin.cx, y);
+      y += cs * 1.6;
+    }
+    c.restore();
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const s = shotAt(t);
+    const P = ctx.cin.portrait;
+    // the spoken lines, quiet and centred: low under the birds, high over the two-shot
+    if (s === 'C') return { place: P ? 0.2 : 'high', theme: 'night' };
+    // just above the horizon, clear of the birds and of the note at the star
+    if (s === 'B') return { place: P ? 0.6 : 0.62, theme: 'night' };
+    return { place: P ? 0.8 : 'low', theme: 'night' };
   },
 };
 export default section;
