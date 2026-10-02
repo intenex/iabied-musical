@@ -1,0 +1,490 @@
+import * as THREE from 'three';
+import type { Cinema } from '../../../cinema.ts';
+import { fitText, drawFitted } from '../../../kit/fit.ts';
+import { loadCanvasFonts, CF } from '../../../heroes/ic-studio.ts';
+import { plaqueEnv } from '../../../heroes/qz-plaques.ts';
+import { QZ } from '../palette.ts';
+import { OUTRO } from '../copy.ts';
+
+/**
+ * THE UNLIT STUDIO (builder E, outro shot C "Imagine the ones we don't!"):
+ * rows of empty exhibit plinths under canvas dust sheets, each with a manila
+ * shipping tag on a string, a `?` hand-lettered on it in grease pencil,
+ * running off past the edge of the set into the dark. Under the sheets are
+ * shapes nobody can name (a crate, a jar, two things side by side): the
+ * exhibits for the tricks we don't know. The book: "The true adversary will
+ * hit us harder, in areas where we understand reality less."
+ *
+ * Style (docs/15-style-fidelity.md): the sheets are heavy cotton drop cloth: a
+ * visible plain weave with slubs, grid creases from years folded in storage,
+ * cone folds hanging from the corners, a double-folded hem with a stitch line,
+ * dust settled grey on the tops. The tags are real manila: card fibre, clipped
+ * corners, a reinforced eyelet patch, cotton string, each `?` in a different
+ * hand; the nearest one also carries a red rubber stamp (OUTRO.plinthSub).
+ *
+ *   const dark = await DarkStudio.create(cin, { rows, cols, pitch })
+ *   ctx.group.add(dark.group)          // origin: the near-left plinth, rows run along -z (house floor level)
+ *   dark.update(t, { light, reveal })  // light 0..1 (multiplies everything), reveal 0..1 (rows come up near-first)
+ *   dark.tagAnchor(out?)                // world position of the nearest tag (for a HUD chip or a focus pull)
+ */
+
+/** something under the sheet: a crate-like box (rounded rect), or a jar (flat-topped cylinder) */
+type Lump = { kind: 'box'; x: number; z: number; hx: number; hz: number; h: number; rot: number } | { kind: 'jar'; x: number; z: number; r: number; h: number };
+/** a sheet over an unknown shape: its footprint half-sizes (m), plinth height, and what's under it */
+interface Drape {
+  hx: number;
+  hz: number;
+  h: number;
+  lumps: Lump[];
+  seed: number;
+}
+
+const DRAPES: Drape[] = [
+  { hx: 0.42, hz: 0.42, h: 1.0, lumps: [{ kind: 'box', x: 0.02, z: -0.04, hx: 0.2, hz: 0.15, h: 0.34, rot: 0.3 }], seed: 1 },
+  { hx: 0.36, hz: 0.36, h: 1.18, lumps: [{ kind: 'jar', x: 0, z: 0, r: 0.24, h: 0.42 }], seed: 2 },
+  { hx: 0.58, hz: 0.4, h: 0.9, lumps: [{ kind: 'box', x: -0.22, z: 0.0, hx: 0.14, hz: 0.18, h: 0.46, rot: -0.2 }, { kind: 'jar', x: 0.24, z: 0.05, r: 0.13, h: 0.22 }], seed: 3 },
+  { hx: 0.46, hz: 0.46, h: 1.05, lumps: [{ kind: 'box', x: 0.0, z: 0.0, hx: 0.3, hz: 0.24, h: 0.14, rot: 0.6 }, { kind: 'box', x: 0.05, z: 0.02, hx: 0.12, hz: 0.1, h: 0.36, rot: 0.1 }], seed: 4 },
+];
+
+/** the cloth: weave thread pitch, crease spacing (m); the hem band and stitch line (m from the edge) */
+const CLOTH = { pitch: 0.0042, crease: 0.46, hem: 0.05, stitch: 0.032 };
+/** the tag's size (m): an oversize manila shipping tag */
+const TAG = { w: 0.15, h: 0.29 };
+
+const h1 = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/** a dust sheet as a parametric surface: θ round the footprint, s from the top centre out and down to the floor */
+function drapeGeometry(d: Drape) {
+  const NT = 140;
+  const NS = 52;
+  const pos: number[] = [];
+  const toHem: number[] = [];
+  const idx: number[] = [];
+  const foot = (th: number) => {
+    const c = Math.cos(th);
+    const s = Math.sin(th);
+    const p = 5;
+    return 1 / Math.pow(Math.pow(Math.abs(c) / d.hx, p) + Math.pow(Math.abs(s) / d.hz, p), 1 / p);
+  };
+  const TENT = 0.13;
+  const capH = (x: number, z: number) => {
+    let y = d.h;
+    for (const L of d.lumps) {
+      let sd: number;
+      if (L.kind === 'box') {
+        const c = Math.cos(L.rot);
+        const s = Math.sin(L.rot);
+        const lx = (x - L.x) * c + (z - L.z) * s;
+        const lz = -(x - L.x) * s + (z - L.z) * c;
+        const qx = Math.abs(lx) - L.hx + 0.03;
+        const qz = Math.abs(lz) - L.hz + 0.03;
+        sd = Math.hypot(Math.max(qx, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qz), 0) - 0.03;
+      } else sd = Math.hypot(x - L.x, z - L.z) - L.r;
+      const k = 1 - Math.min(1, Math.max(0, sd / TENT));
+      const shoulder = sd < 0 ? 1 : k * k * (3 - 2 * k) * 0.9 + 0.1 * k;
+      y = Math.max(y, d.h + L.h * shoulder - (sd < 0 ? 0.01 * Math.sin(Math.min(1, -sd / 0.1) * Math.PI) : 0));
+    }
+    return y;
+  };
+  const sTop = 0.42;
+  const skirt = d.h + 0.06;
+  const P: THREE.Vector3[] = [];
+  for (let j = 0; j <= NS; j++) {
+    const s = j / NS;
+    for (let i = 0; i <= NT; i++) {
+      const th = (i / NT) * Math.PI * 2;
+      const R = foot(th);
+      // the corners (where the footprint's diagonal meets the edge) hang in deep cones; the flats hang straighter
+      const corner = Math.pow(Math.abs(Math.sin(2 * th)), 3);
+      let x: number;
+      let y: number;
+      let z: number;
+      if (s <= sTop) {
+        const k = s / sTop;
+        const r = R * k * 0.98;
+        x = Math.cos(th) * r;
+        z = Math.sin(th) * r;
+        y = capH(x, z) - 0.012 * Math.sin(k * Math.PI) * (1 - k);
+      } else {
+        const k = (s - sTop) / (1 - sTop);
+        const edge = Math.min(1, k / 0.08);
+        const drop = Math.max(0, k - 0.08) / 0.92;
+        const amp = 0.45 + 1.1 * corner;
+        const fold =
+          drop ** 1.25 *
+          amp *
+          (0.03 * Math.sin(th * 9 + d.seed * 2.1 + drop * 1.5) + 0.02 * Math.sin(th * 17 + d.seed * 5.3) + 0.01 * Math.sin(th * 31 + d.seed));
+        const r = R * (0.98 + 0.05 * Math.sin(edge * Math.PI * 0.5)) + (0.05 + 0.06 * corner) * drop * drop + fold;
+        x = Math.cos(th) * r;
+        z = Math.sin(th) * r;
+        y = d.h - 0.035 * (1 - Math.cos(edge * Math.PI * 0.5)) - drop * (skirt - 0.01);
+        if (y < 0.004) y = 0.004 + 0.006 * Math.abs(Math.sin(th * 7 + d.seed));
+      }
+      P.push(new THREE.Vector3(x, y, z));
+      pos.push(x, y, z);
+    }
+  }
+  // uv in METRES along the cloth: u round the footprint (at the top edge), v the path length from the top centre
+  const uv = new Float32Array((NS + 1) * (NT + 1) * 2);
+  const vlen = new Float32Array((NS + 1) * (NT + 1));
+  for (let i = 0; i <= NT; i++)
+    for (let j = 1; j <= NS; j++) vlen[j * (NT + 1) + i] = vlen[(j - 1) * (NT + 1) + i] + P[j * (NT + 1) + i].distanceTo(P[(j - 1) * (NT + 1) + i]);
+  const jTop = Math.round(sTop * NS);
+  let ulen = 0;
+  const uAt: number[] = [0];
+  for (let i = 1; i <= NT; i++) {
+    ulen += P[jTop * (NT + 1) + i].distanceTo(P[jTop * (NT + 1) + i - 1]);
+    uAt.push(ulen);
+  }
+  for (let j = 0; j <= NS; j++)
+    for (let i = 0; i <= NT; i++) {
+      const a = j * (NT + 1) + i;
+      uv[a * 2] = uAt[i];
+      uv[a * 2 + 1] = vlen[a];
+      toHem.push(vlen[NS * (NT + 1) + i] - vlen[a]);
+    }
+  for (let j = 0; j < NS; j++)
+    for (let i = 0; i < NT; i++) {
+      const a = j * (NT + 1) + i;
+      const b = a + NT + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('toHem', new THREE.Float32BufferAttribute(toHem, 1));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// ---------------------------------------------------------------- the manila tag
+/** a hand-lettered `?` in grease pencil: a Catmull-Rom hook and stem with marker pressure, a dot; each seed a different hand */
+function handQuestion(c: CanvasRenderingContext2D, x0: number, y0: number, w: number, h: number, seed: number) {
+  const j = (k: number, a: number) => (h1(seed * 31.7 + k) - 0.5) * a;
+  const pts: [number, number][] = [
+    [0.2 + j(1, 0.06), 0.3 + j(2, 0.05)],
+    [0.3 + j(3, 0.04), 0.13 + j(4, 0.04)],
+    [0.55 + j(5, 0.04), 0.06 + j(6, 0.03)],
+    [0.78 + j(7, 0.05), 0.2 + j(8, 0.04)],
+    [0.72 + j(9, 0.05), 0.4 + j(10, 0.04)],
+    [0.52 + j(11, 0.05), 0.52 + j(12, 0.03)],
+    [0.5 + j(13, 0.04), 0.7 + j(14, 0.03)],
+  ];
+  const curve = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x0 + x * w, y0 + y * h, 0)), false, 'centripetal');
+  const N = 220;
+  const base = w * 0.075;
+  const slant = j(20, 0.2);
+  for (let pass = 0; pass < 2; pass++) {
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const p = curve.getPoint(u);
+      // pressure: lands lightly, presses through the curve, lifts off at the end of the stem
+      const pr = Math.min(1, u / 0.06) * (1 - 0.55 * Math.max(0, (u - 0.85) / 0.15)) * (0.85 + 0.25 * Math.sin(u * 9 + seed));
+      const r = base * (0.55 + 0.6 * pr) * (pass === 0 ? 1.35 : 1);
+      // grease pencil skips over the card's tooth: a few dry gaps
+      if (pass === 1 && h1(seed * 3.1 + i * 0.37) > 0.93) continue;
+      c.globalAlpha = pass === 0 ? 0.08 : 0.9;
+      c.beginPath();
+      c.ellipse(p.x + slant * (p.y - y0), p.y, r, r * 0.86, 0.5, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  // the dot: a dab, slightly oval
+  const dx = x0 + (0.5 + j(30, 0.06)) * w + slant * 0.86 * h;
+  const dy = y0 + (0.87 + j(31, 0.03)) * h;
+  c.globalAlpha = 0.9;
+  c.beginPath();
+  c.ellipse(dx, dy, base * 1.15, base * 1.0, j(32, 1.0), 0, Math.PI * 2);
+  c.fill();
+  c.globalAlpha = 1;
+}
+
+/** the tag's face (colour, with alpha = the tag's die-cut shape) */
+async function tagTexture(seed: number, stamp: string | null, id: string) {
+  await loadCanvasFonts();
+  const W = 300;
+  const H = Math.round((W * TAG.h) / TAG.w);
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d')!;
+  // the die-cut shape: clipped corners at the eyelet end (top)
+  const cut = W * 0.2;
+  c.beginPath();
+  c.moveTo(cut, 0);
+  c.lineTo(W - cut, 0);
+  c.lineTo(W, cut);
+  c.lineTo(W, H);
+  c.lineTo(0, H);
+  c.lineTo(0, cut);
+  c.closePath();
+  c.save();
+  c.clip();
+  // manila card: warm buff with fibre and a little grime toward the edges
+  c.fillStyle = '#D7B878';
+  c.fillRect(0, 0, W, H);
+  const img = c.getImageData(0, 0, W, H);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4;
+      const fib = (h1(x * 0.13 + y * 7.7 + seed) - 0.5) * 18 + (h1(Math.floor(x / 3) * 1.7 + y * 0.21 + seed) - 0.5) * 10;
+      const ed = Math.min(x, W - x, H - y) / (W * 0.12);
+      const grime = ed < 1 ? (1 - ed) * 26 : 0;
+      img.data[i] = Math.max(0, img.data[i] + fib - grime);
+      img.data[i + 1] = Math.max(0, img.data[i + 1] + fib - grime * 1.1);
+      img.data[i + 2] = Math.max(0, img.data[i + 2] + fib * 0.8 - grime * 1.2);
+    }
+  c.putImageData(img, 0, 0);
+  // the reinforced eyelet patch and its hole
+  c.fillStyle = '#C49F5C';
+  c.beginPath();
+  c.arc(W / 2, W * 0.24, W * 0.13, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = 'rgba(80,55,20,0.5)';
+  c.lineWidth = 2;
+  c.stroke();
+  c.globalCompositeOperation = 'destination-out';
+  c.beginPath();
+  c.arc(W / 2, W * 0.24, W * 0.055, 0, Math.PI * 2);
+  c.fill();
+  c.globalCompositeOperation = 'source-over';
+  // the `?`, in this tag's hand
+  c.fillStyle = '#16120E';
+  const qTop = stamp ? H * 0.27 : H * 0.33;
+  const qH = stamp ? H * 0.42 : H * 0.55;
+  handQuestion(c, W * 0.14, qTop, W * 0.72, qH, seed);
+  if (stamp) {
+    // a red rubber stamp across the foot, a little crooked, uneven ink
+    c.save();
+    c.translate(W / 2, H * 0.84);
+    c.rotate(-0.07 + (h1(seed) - 0.5) * 0.04);
+    const bw = W * 0.86;
+    const bh = H * 0.13;
+    c.strokeStyle = 'rgba(176,30,20,0.85)';
+    c.lineWidth = 4;
+    c.strokeRect(-bw / 2, -bh / 2, bw, bh);
+    c.fillStyle = 'rgba(176,30,20,0.85)';
+    const r = fitText(c, stamp, { x: -bw / 2, y: -bh / 2, w: bw, h: bh }, { id: `quiz/outro/tag-stamp/${id}`, family: CF.display, weight: 400, maxSize: bh * 0.7, minSize: 10, upper: true, tracking: 0.06, maxLines: 2, padding: 6 });
+    drawFitted(c, r);
+    c.restore();
+    // the stamp's starved ink: knock out speckles
+    const im = c.getImageData(0, 0, W, H);
+    for (let i = 0; i < W * H; i++) {
+      const p = i * 4;
+      const red = im.data[p] > im.data[p + 1] + 60;
+      if (red && h1(i * 0.731 + seed) > 0.8) {
+        im.data[p] = 205;
+        im.data[p + 1] = 175;
+        im.data[p + 2] = 115;
+      }
+    }
+    c.putImageData(im, 0, 0);
+  }
+  c.restore();
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  t.needsUpdate = true;
+  return t;
+}
+
+/** a slightly curled card */
+function tagGeometry() {
+  const g = new THREE.PlaneGeometry(TAG.w, TAG.h, 6, 10);
+  const p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / (TAG.w / 2);
+    const y = p.getY(i) / (TAG.h / 2);
+    p.setZ(i, 0.008 * x * x + 0.006 * (1 - y) * (1 - y) * 0.25);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+const CLOTH_GLSL = /* glsl */ `
+  // plain-weave canvas with slubs, grid creases from storage, and the hem's fold and stitch
+  float clothH(vec2 m, float toHem){
+    float p = ${CLOTH.pitch.toFixed(4)};
+    float wx = sin(6.2832 * m.x / p);
+    float wy = sin(6.2832 * m.y / p);
+    float slubX = 0.6 + 0.8 * fract(sin(floor(m.y / p) * 12.9898) * 43758.5453);
+    float slubY = 0.6 + 0.8 * fract(sin(floor(m.x / p) * 78.233) * 43758.5453);
+    float weave = (wx * step(0.0, wy) * slubX + wy * step(0.0, -wx) * slubY) * 0.5;
+    // fade the weave out where it would alias (thread pitch under ~2 px)
+    float fw = max(fwidth(m.x), fwidth(m.y));
+    weave *= 1.0 - smoothstep(p * 0.25, p * 0.6, fw);
+    // storage creases: alternating ridges and valleys on a grid
+    float cs = ${CLOTH.crease.toFixed(3)};
+    // the creases wander a little (it was folded by hand)
+    vec2 g = (m + 0.035 * vec2(sin(m.y * 3.1 + 1.3), sin(m.x * 2.7 + 0.4))) / cs;
+    vec2 dg = abs(fract(g + 0.5) - 0.5) * cs;
+    float sgn = mod(floor(g.x + 0.5), 2.0) < 1.0 ? 1.0 : -1.0;
+    float creaseU = exp(-pow(dg.x / 0.012, 2.0)) * sgn;
+    float creaseV = exp(-pow(dg.y / 0.014, 2.0)) * (mod(floor(g.y + 0.5), 2.0) < 1.0 ? -1.0 : 1.0);
+    float crease = (creaseU + creaseV) * 0.0022;
+    // the hem: a double-fold band (a step up) and a running stitch
+    float hem = smoothstep(${CLOTH.hem.toFixed(3)} + 0.004, ${CLOTH.hem.toFixed(3)}, toHem) * 0.0016;
+    float stitchLine = exp(-pow((toHem - ${CLOTH.stitch.toFixed(3)}) / 0.0016, 2.0));
+    float dash = step(0.45, fract(m.x / 0.008));
+    float stitch = -stitchLine * dash * 0.0012;
+    return weave * 0.00045 + crease + hem + stitch;
+  }
+  vec3 clothPerturb(vec3 pos, vec3 n, float H){
+    vec3 dpx = dFdx(pos), dpy = dFdy(pos);
+    float dhx = dFdx(H), dhy = dFdy(H);
+    vec3 r1 = cross(dpy, n), r2 = cross(n, dpx);
+    float det = dot(dpx, r1);
+    vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
+    return normalize(abs(det) * n - grad);
+  }
+`;
+
+export interface DarkOpts {
+  rows?: number;
+  cols?: number;
+  /** spacing between plinths (m) */
+  pitch?: number;
+}
+
+export class DarkStudio {
+  readonly group = new THREE.Group();
+  private fade = { uLight: { value: 1 }, uReveal: { value: 1 }, uNear: { value: new THREE.Vector3() }, uSpan: { value: 20 } };
+  private nearTag = new THREE.Object3D();
+  private constructor(readonly cin: Cinema) {}
+
+  static async create(cin: Cinema, o: DarkOpts = {}) {
+    const d = new DarkStudio(cin);
+    await d.build(o);
+    return d;
+  }
+
+  private async build(o: DarkOpts) {
+    const cin = this.cin;
+    const env = plaqueEnv(cin.renderer);
+    const rows = o.rows ?? 6;
+    const cols = o.cols ?? 5;
+    const pitch = o.pitch ?? 2.3;
+    this.fade.uSpan.value = rows * pitch * 0.8;
+    const fade = this.fade;
+    const FADE = /* glsl */ `
+      {
+        float d = length(vDkW.xz - uNear.xz) / uSpan;
+        float vis = (1.0 - smoothstep(0.0, 1.0, d)) * smoothstep(d - 0.15, d + 0.05, uReveal * 1.2);
+        gl_FragColor.rgb *= vis * uLight;
+      }`;
+    // the sheet material: one per drape variant (dust tone varies a little per variant)
+    const sheetMat = (tone: number) => {
+      const m = new THREE.MeshPhysicalMaterial({
+        color: new THREE.Color(QZ.cream).multiplyScalar(tone),
+        roughness: 0.95,
+        sheen: 0.6,
+        sheenRoughness: 0.8,
+        sheenColor: new THREE.Color(0xfff1d8).multiplyScalar(0.6),
+        envMap: env,
+        envMapIntensity: 0.1,
+        side: THREE.DoubleSide,
+      });
+      m.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, fade);
+        sh.vertexShader = sh.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute float toHem; varying float vToHem; varying vec2 vClM; varying vec3 vDkW; varying vec3 vDkN;')
+          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvClM = uv; vToHem = toHem;')
+          .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvDkW = (modelMatrix * vec4(transformed, 1.0)).xyz; vDkN = normalize(mat3(modelMatrix) * objectNormal);');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', `#include <common>\nvarying float vToHem; varying vec2 vClM; varying vec3 vDkW; varying vec3 vDkN; uniform float uLight, uReveal, uSpan; uniform vec3 uNear;\n${CLOTH_GLSL}`)
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+            // dust settles on the tops: greyer, lighter, flatter
+            float up = smoothstep(0.55, 0.95, vDkN.y);
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.40, 0.37), up * 0.55);
+            // grime toward the hem where it drags on the floor
+            diffuseColor.rgb *= 1.0 - 0.25 * smoothstep(0.25, 0.0, vToHem);`,
+          )
+          .replace(
+            '#include <normal_fragment_maps>',
+            `#include <normal_fragment_maps>
+            normal = clothPerturb(-vViewPosition, normal, clothH(vClM, vToHem));`,
+          )
+          .replace('#include <dithering_fragment>', `#include <dithering_fragment>\n${FADE}`);
+      };
+      return m;
+    };
+    const geos = DRAPES.map(drapeGeometry);
+    const mats = DRAPES.map((_, k) => sheetMat(0.5 + 0.06 * k));
+    const tagGeo = tagGeometry();
+    const tagFaces = await Promise.all([0, 1, 2, 3, 4, 5].map((k) => tagTexture(k + 1, null, `q${k}`)));
+    const tagFirst = await tagTexture(11, OUTRO.plinthSub, 'first');
+    const tagMat = (map: THREE.Texture) => {
+      const m = new THREE.MeshStandardMaterial({ map, roughness: 0.85, metalness: 0, alphaTest: 0.5, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.15 });
+      m.onBeforeCompile = (sh) => {
+        Object.assign(sh.uniforms, fade);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDkW;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvDkW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.fragmentShader = sh.fragmentShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vDkW; uniform float uLight, uReveal, uSpan; uniform vec3 uNear;')
+          .replace('#include <dithering_fragment>', `#include <dithering_fragment>\n${FADE}`);
+      };
+      return m;
+    };
+    const tagMats = tagFaces.map(tagMat);
+    const firstMat = tagMat(tagFirst);
+    const stringMat = new THREE.MeshStandardMaterial({ color: 0xd8cfbd, roughness: 0.9, envMap: env, envMapIntensity: 0.1 });
+    let n = 0;
+    for (let r = 0; r < rows; r++)
+      for (let c = 0; c < cols; c++) {
+        const k = (r * 7 + c * 3) % DRAPES.length;
+        const d = DRAPES[k];
+        const sheet = new THREE.Mesh(geos[k], mats[k]);
+        const x = c * pitch + (h1(n * 1.7) - 0.5) * 0.5 + (r % 2) * pitch * 0.5;
+        const z = -r * pitch + (h1(n * 2.9) - 0.5) * 0.4;
+        sheet.position.set(x, 0, z);
+        sheet.rotation.y = (h1(n * 4.1) - 0.5) * 0.5;
+        const sc = 0.92 + 0.18 * h1(n * 5.3);
+        sheet.scale.setScalar(sc);
+        sheet.castShadow = true;
+        sheet.receiveShadow = true;
+        this.group.add(sheet);
+        // the tag hangs on a short loop of cotton string pinned through the sheet at the top front edge
+        const first = r === 0 && c === 0;
+        const hang = new THREE.Group();
+        const fz = d.hz + 0.035;
+        hang.position.set(0.06 * (h1(n * 6.7) - 0.5), d.h - 0.03, fz);
+        const tag = new THREE.Mesh(tagGeo, first ? firstMat : tagMats[n % tagMats.length]);
+        const drop = 0.07;
+        tag.position.set(0, -drop - TAG.h / 2 + 0.03, 0.008);
+        const tilt = (h1(n * 9.1) - 0.5) * 0.22;
+        const pivot = new THREE.Group();
+        pivot.rotation.set(-0.05, (h1(n * 8.3) - 0.5) * 0.3, tilt);
+        pivot.add(tag);
+        // two strands from the pin to the eyelet
+        for (const sx of [-1, 1]) {
+          const s = new THREE.Mesh(new THREE.CylinderGeometry(0.0015, 0.0015, drop + 0.02, 4), stringMat);
+          s.position.set(sx * 0.006, -drop / 2, 0.006);
+          s.rotation.z = sx * 0.08;
+          pivot.add(s);
+        }
+        hang.add(pivot);
+        sheet.add(hang);
+        if (first) tag.add(this.nearTag);
+        n++;
+      }
+  }
+
+  /** light 0..1 (multiplies everything), reveal 0..1 (rows come up out of the dark, nearest first) */
+  update(_t: number, o: { light?: number; reveal?: number } = {}) {
+    this.fade.uLight.value = o.light ?? 1;
+    this.fade.uReveal.value = o.reveal ?? 1;
+    this.group.updateMatrixWorld(true);
+    this.nearTag.getWorldPosition(this.fade.uNear.value);
+  }
+
+  /** world position of the nearest plinth's tag */
+  tagAnchor(out = new THREE.Vector3()) {
+    this.group.updateMatrixWorld(true);
+    return this.nearTag.getWorldPosition(out);
+  }
+}
