@@ -44,7 +44,7 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | No. | Song (catalog id) | Video id → folder | State |
 |---|---|---|---|
 | 01 | easy-call | `easy-3d` → `src/cinema/songs/easy` | released r1 |
-| 02 | and-yet | `andyet-3d` → `songs/andyet` | released r1. **A redo is planned** (`docs/storyboard-02.md`, real animal models), but the user said "let's hold off". Don't start it unasked. |
+| 02 | and-yet | `andyet-3d` → `songs/andyet` | released r1. **An r2 polish backlog is open**: [`docs/progress/02-and-yet-r2.md`](progress/02-and-yet-r2.md) lists the user's ten notes from 2026-10-02 and the reusable systems (text fit, hand contact, natural motion). It's parked: the user expects to do the next video first. It replaces the old real-models redo plan. |
 | 03 | grown-not-crafted | `grown-3d` → `songs/grown` | released `r2-lyrics` (the quality bar) |
 | 04 | go-hard | `gohard-3d` → `songs/gohard` | released r1 |
 | 05 | ice-cream | `icecream-3d` → `songs/icecream` | released r1. Its end card still shows model credits; remove them on the next re-render (directive 5) if the user agrees. |
@@ -54,7 +54,10 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 09–13, 15–19 | | | lyrics written (`songs/NN-*/lyrics.md`); waiting for the user's Suno takes |
 | 14 | prompt-critical | | lyrics rewritten for lay listeners on 2026-10-02 (three styles offered); waiting for the user's new take |
 
-Other open threads, all waiting on the user (don't start them unasked):
+Other open threads:
+- **Reusable "pixel-perfect" systems and the No. 02 r2 polish** ([`docs/progress/02-and-yet-r2.md`](progress/02-and-yet-r2.md)): the user asked for this and it's in progress. Continue it when there's time, between new songs.
+
+Waiting on the user (don't start these unasked):
 - Decisions on the interactive experiences in `docs/12-experiences.md`.
 - Takes for Nos. 09 onward. The user's take files land in `/Users/intenex/Desktop/IABIED Musical Songs/` as `NN - Title.m4a`, and they send each one with "here's the next song".
 
