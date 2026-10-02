@@ -1,6 +1,8 @@
 # Real 3D models
 
-Creatures, people and real objects in the films use real 3D models, restyled to each film's look, not hand-sculpted procedural stand-ins. This was the user's decision on 2026-10-01, after the hand-sculpted pieces in No. 02 read wrong.
+**When to use them.** Strongly prefer a direction where everything is drawn and modelled in code (CLAUDE.md directive 5). Download a real model only when you strongly think it's the way to go: No. 02 And Yet needed realistic animals; No. 07 uses a set of antique props and living miniatures. Never hand-sculpt a realistic creature procedurally instead; the hand-sculpted No. 02 pieces read wrong (2026-10-01).
+
+**Credits** live here and in `assets/models.json`, never inside the films. The user will add a separate credit screen later.
 
 ## How it works
 - **Files:** in `assets/models/`. The folder is gitignored, because some models are paid store files licensed for use, not redistribution.
@@ -33,10 +35,10 @@ Creatures, people and real objects in the films use real 3D models, restyled to 
    - Check it against the facts as well. The whale-god's brag is the biggest brain, which is a sperm whale's. Smallpox is a brick-shaped poxvirus, not a spiky ball.
 2. **The user downloads or buys it.** They sign in and download (GLB if offered, else glTF) to `~/Downloads`. We never create accounts, sign in or buy on their behalf.
 3. **Move the file into `assets/models/`.** Add its entry to `assets/models.json`, including the credit line, and add a row below.
-4. **CC BY models need their credit on the end card** of every film that uses them. Use `credits([...ids])` with the film's copy.ts end card.
+4. **Record the credit** in `assets/models.json` and the table below. CC BY needs attribution, which the separate credit screen will carry; don't put credits inside a film.
 
 ## The models
-All of these are CC BY 4.0: credit the author on the end card of every film that uses one. They were downloaded on 2026-10-01 as glTF, which keeps the original textures (GLB downloads are cut down to 1k), and unzipped to `assets/models/<id>/`. Each folder keeps Sketchfab's `license.txt`.
+All of these are CC BY 4.0: credit the author on the credit screen. They were downloaded on 2026-10-01 as glTF, which keeps the original textures (GLB downloads are cut down to 1k), and unzipped to `assets/models/<id>/`. Each folder keeps Sketchfab's `license.txt`.
 
 | id | model | author | files and contents | used in |
 |---|---|---|---|---|

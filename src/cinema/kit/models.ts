@@ -38,7 +38,7 @@ export interface ModelEntry {
   license: string;
   /** true for paid store models (never redistribute the file) */
   paid?: boolean;
-  /** the credit line shown on end cards and in docs/models.md */
+  /** the credit line for the separate credit screen and docs/models.md (never inside a film) */
   credit: string;
 }
 
@@ -226,7 +226,7 @@ export function loadPoints(id: string, every = 1): Promise<THREE.BufferGeometry>
   return p;
 }
 
-/** the credit lines for a set of model ids (for end cards) */
+/** the credit lines for a set of model ids (for the separate credit screen) */
 export function credits(ids: string[]): string[] {
   return ids.map((id) => MODELS[id]?.credit).filter((c): c is string => !!c);
 }

@@ -4,7 +4,7 @@ A musical adaptation of *If Anyone Builds It, Everyone Dies* (Yudkowsky & Soares
 
 ## Standing directives for every music video
 
-These are the user's standing requirements. They apply to every video, every session, and after every context compaction. Nothing ships without all four.
+These are the user's standing requirements. They apply to every video, every session, and after every context compaction. Nothing ships without all five.
 
 1. **Quality bar.** Match or beat the No. 03 "Grown, Not Crafted" Cinema final. That means the 3D Cinema renderer, sculpted heroes, designed light, real optics and camera intent. Put the same effort into every video.
    - Read [docs/08-quality-bar.md](docs/08-quality-bar.md) and look at its frames in `docs/img/bar/`.
@@ -29,6 +29,10 @@ These are the user's standing requirements. They apply to every video, every ses
      - the exact re-render and release commands
    - Read [docs/11-editing.md](docs/11-editing.md).
    - Section builders follow this from the first line they write, and the director checks it before sign-off.
+5. **Art direction you can build in code.** Strongly prefer a music video direction where everything can be drawn and modelled programmatically, extremely slick and in a superb style, with confidence (the user's direction, 2026-10-01).
+   - Pick a look that stands without downloaded assets: paper, ink, engraving, type, light, glass, brass, abstraction. Creatures and people don't have to be photoreal in it.
+   - Real 3D models are always allowed when you strongly think they're the way to go, for example No. 02 And Yet, where realistic animals were the point. Process: [docs/models.md](docs/models.md).
+   - **No credits inside the films.** Credits for models and other assets go on a separate credit screen the user will add later. Record them in `docs/models.md` and `assets/models.json`.
 
 ## Process for a new song
 
