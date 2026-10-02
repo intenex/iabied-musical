@@ -58,7 +58,7 @@ const B_FROM = new THREE.Vector3(0.5, 1.7, 11.5);
 const B_TO = new THREE.Vector3(0.9, 2.4, 15.5);
 const B_PORTRAIT_BACK = 1.45;
 const B_STAGGER = 0.22;
-const B_SWING = 0.55;
+const B_SWING = 0.8;
 /** the field's first B_FLYBY worlds are v1's flyby (behind this camera): their lines stay off */
 const B_FLYBY = 4;
 /** the alien set (world space; far from everything else) */
@@ -66,8 +66,8 @@ const ALIEN_AT = new THREE.Vector3(0, 6000, 0);
 /** C: the three worlds (offsets from ALIEN_AT), radii, and their sun (a direction) */
 const C_WORLDS = {
   ring: { at: new THREE.Vector3(0, 0, 0), r: 3.0 },
-  spiral: { at: new THREE.Vector3(15, -3.5, -14), r: 2.3 },
-  lattice: { at: new THREE.Vector3(-13, 4.5, -18), r: 1.7 },
+  spiral: { at: new THREE.Vector3(13, -3.0, -10), r: 2.1 },
+  lattice: { at: new THREE.Vector3(-11, 4.0, -12), r: 2.0 },
 };
 const ALIEN_SUN = new THREE.Vector3(-0.7, 0.35, 0.45).normalize();
 /** C: the camera's move (offsets from ALIEN_AT): from close on the ring to a wide of all three; look-at */
@@ -384,7 +384,8 @@ const section: CinemaSection = {
       const spot = cin.project(AL(MIND_AT).add(NEST_SPOT.clone().multiplyScalar(MIND_SCALE)));
       const qa = smooth(seg(t, T.ask, T.ask + 0.3)) * (1 - smooth(seg(t, T.once - 0.05, T.once + 0.1)));
       if (qa > 0.01) v2Chip(c, P ? cin.W / 2 : spot.x, spot.y - 120 * k, V2.ask.q, [], qa, { k, align: 'center' });
-      const aa = smooth(seg(t, T.once, T.once + 0.12)) * (1 - smooth(seg(t, T.caring, T.caring + 0.4)));
+      // gone just before the cut to the needle (E), so the verdict owns the frame
+      const aa = smooth(seg(t, T.once, T.once + 0.12)) * (1 - smooth(seg(t, T.knowing - 0.35, T.knowing - 0.1)));
       if (aa > 0.01) {
         // the mathematician's hairline box round the square
         const grid = { rows: 2, cols: 2 };

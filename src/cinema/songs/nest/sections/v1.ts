@@ -9,6 +9,7 @@ import { Bird } from '../../../heroes/cn-birds.ts';
 import { Nest, drawNote } from '../../../heroes/cn-nest.ts';
 import { Field, FIELD, FIELD_DIR, fieldToWorld } from './v1-field.ts';
 import { rescueVignette, EDGE } from './v1-hud.ts';
+import { Glints } from './v1-sky.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
 import { V1 } from '../copy.ts';
 import { CN } from '../palette.ts';
@@ -57,6 +58,8 @@ const A2_LEAD = 0.08;
 const A2_FROM = new THREE.Vector3(0.03, 0.2, 0.46);
 const A2_FROM_TGT = new THREE.Vector3(0.0, 0.2, -1.0);
 const A2_TO = new THREE.Vector3(0.0, 1.1, 0.8);
+/** A2: as the crane settles, one warm star brightens dead ahead (the one the push flies to): from "stars" over this long */
+const BEACON_RISE = 1.0;
 /** A2: the crane's shutter (short: the sky turns under the lens) */
 const A2_SHUTTER = 0.22;
 /** A/B: the shared fov at the match cut (landscape, portrait) */
@@ -76,11 +79,11 @@ const FLOCK_STAGGER = 0.045;
 /** C: the nest row (field frame, metres): centre, and each nest's stone count and offset */
 const C_AT = new THREE.Vector3(0, 0, 60);
 const C_NESTS: { n: number; at: THREE.Vector3; atP: THREE.Vector3 }[] = [
-  { n: 2, at: new THREE.Vector3(-0.7, 0.03, -0.05), atP: new THREE.Vector3(-0.36, 0.0, -0.04) },
-  { n: 3, at: new THREE.Vector3(-0.36, -0.05, 0.06), atP: new THREE.Vector3(0.0, 0.03, 0.02) },
-  { n: 5, at: new THREE.Vector3(0.0, 0.04, -0.04), atP: new THREE.Vector3(0.36, 0.0, -0.04) },
-  { n: 7, at: new THREE.Vector3(0.36, -0.04, 0.05), atP: new THREE.Vector3(-0.2, -0.3, 0.05) },
-  { n: 11, at: new THREE.Vector3(0.74, 0.03, -0.02), atP: new THREE.Vector3(0.22, -0.32, 0.04) },
+  { n: 2, at: new THREE.Vector3(-0.72, 0.03, -0.05), atP: new THREE.Vector3(-0.36, 0.0, -0.04) },
+  { n: 3, at: new THREE.Vector3(-0.39, -0.05, 0.06), atP: new THREE.Vector3(0.0, 0.03, 0.02) },
+  { n: 5, at: new THREE.Vector3(-0.04, 0.04, -0.04), atP: new THREE.Vector3(0.36, 0.0, -0.04) },
+  { n: 7, at: new THREE.Vector3(0.31, -0.04, 0.05), atP: new THREE.Vector3(-0.2, -0.3, 0.05) },
+  { n: 11, at: new THREE.Vector3(0.66, 0.03, -0.06), atP: new THREE.Vector3(0.22, -0.32, 0.04) },
 ];
 /** C: where nest i sits for this frame's aspect (portrait stacks them in two rows) */
 const nestAt = (i: number, P: boolean) => (P ? C_NESTS[i].atP : C_NESTS[i].at);
@@ -90,9 +93,9 @@ const LIGHT_LAG = 0.0;
 /** C: how bright a lit nest glows (builder A's nest glow is tuned for the hill at a distance) */
 const C_GLOW = 0.5;
 /** C: the camera's lateral track (relative to C_AT) and fov */
-const C_CAM_FROM = new THREE.Vector3(-0.22, 0.32, 1.38);
-const C_CAM_TO = new THREE.Vector3(0.16, 0.36, 1.3);
-const C_FOV = { l: 40, p: 62 };
+const C_CAM_FROM = new THREE.Vector3(-0.1, 0.32, 1.42);
+const C_CAM_TO = new THREE.Vector3(0.08, 0.36, 1.34);
+const C_FOV = { l: 43, p: 62 };
 /** C: how far up the camera aims (metres above the row: lifts the row down the frame for RIGHT above it); portrait pulls back this much */
 const C_TGT_Y = { l: 0.035, p: 0.2 };
 const C_PORTRAIT_BACK = 1.55;
@@ -124,6 +127,7 @@ interface World {
   nests: Nest[];
   right: Text3D;
   sup: Text3D;
+  beacon: Glints;
 }
 let W: World;
 let T: V1Times;
@@ -193,7 +197,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const k = easeInOutCubic(u);
       const back = P ? C_PORTRAIT_BACK : 1;
       const pos = fieldToWorld(C_AT.clone().add(C_CAM_FROM.clone().lerp(C_CAM_TO, k).multiply(V3(1, back, back))));
-      const tgt = fieldToWorld(C_AT.clone().add(V3(lerp(-0.12, 0.14, k) * (P ? 0.3 : 1), P ? C_TGT_Y.p : C_TGT_Y.l, 0)));
+      const tgt = fieldToWorld(C_AT.clone().add(V3(lerp(-0.04, 0.06, k) * (P ? 0.3 : 1), P ? C_TGT_Y.p : C_TGT_Y.l, 0)));
       const kick = nestTimes().reduce((acc, tn) => acc + hit(t, tn + LIGHT_LAG, 0.12), 0);
       pos.add(shake(t * 3, 0.0012 * kick, 4));
       return { pos, tgt, fov: P ? C_FOV.p : C_FOV.l, focus: pos.distanceTo(fieldToWorld(C_AT)), ap: 0.006 };
@@ -247,9 +251,11 @@ const section: CinemaSection = {
     (right.material as THREE.MeshStandardMaterial).envMapIntensity = 0.15;
     right.position.copy(RIGHT_AT);
     row.add(right);
-    const sup = text3d(V1.right.marks, { font: 'serifBold', size: RIGHT_SIZE, color: CN.ember, intensity: 2.0, anchorX: 'left', anchorY: 'bottom', letterSpacing: 0.08 });
+    const sup = text3d(V1.right.marks, { font: 'serifBold', size: RIGHT_SIZE * 0.85, color: CN.ember, intensity: 2.0, anchorX: 'left', anchorY: 'bottom', letterSpacing: 0.02 });
     row.add(sup);
-    W = { hill, him, her, sky, field, row, nests, right, sup };
+    const beacon = new Glints(cin.lensUniforms, 1);
+    ctx.group.add(beacon.points);
+    W = { hill, him, her, sky, field, row, nests, right, sup, beacon };
   },
 
   update(ctx, sub: SubFrame) {
@@ -274,6 +280,13 @@ const section: CinemaSection = {
       cin.shot(V3(v[0], v[1], v[2]), V3(v[3], v[4], v[5]), { fov: v[6] ?? 30, aperture: v[7] ?? 0 });
     }
     W.hill.group.visible = W.him.group.visible = W.her.group.visible = onHill;
+    // the beacon: the dream star, dead ahead at the end of the crane (B pushes into it)
+    W.beacon.points.visible = onHill;
+    if (onHill) {
+      const b = smooth(seg(t, T.stars, T.stars + BEACON_RISE));
+      W.beacon.setPoint(0, cin.camera.position.clone().addScaledVector(FIELD_DIR, 250), new THREE.Color(CN.emberHot), 7 * b * (1 + 0.15 * Math.sin(t * 7)), 1.8);
+      W.beacon.commit();
+    }
     W.sky.mesh.visible = !onHill;
     W.field.group.visible = !onHill;
     const G = cin.grade;

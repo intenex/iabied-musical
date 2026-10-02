@@ -31,7 +31,7 @@ const SPECS: Record<AlienKind, WorldSpec> = {
 
 const LIGHT_COL: Record<AlienKind, THREE.Color> = {
   ring: new THREE.Color('#bfe8ff'),
-  spiral: new THREE.Color('#c9b8ff'),
+  spiral: new THREE.Color('#d6c8ff'),
   lattice: new THREE.Color('#9ff5ea'),
 };
 
@@ -121,7 +121,7 @@ export class AlienWorld {
         const rr = R * (1.2 + Math.pow(u, 1.3) * 2.2);
         const jit = R * 0.03 * (h(i, 1) - 0.5);
         p.set(Math.cos(a) * rr + jit, R * 0.04 * (h(i, 2) - 0.5), Math.sin(a) * rr + jit);
-        const sz = R * (0.02 + 0.03 * h(i, 3)) * (1 - 0.45 * u);
+        const sz = R * (0.026 + 0.034 * h(i, 3)) * (1 - 0.4 * u);
         m4.compose(p.clone(), new THREE.Quaternion(), new THREE.Vector3(sz, sz, sz));
         this.mats.push(m4.clone());
         order.push(u);
