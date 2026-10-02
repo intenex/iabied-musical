@@ -43,13 +43,13 @@ const PEOPLE_FRAG = /* glsl */ `
     vec3 N = normalize(vN); if(!gl_FrontFacing) N = -N;
     vec3 V = normalize(cameraPosition - vW);
     vec3 toS = normalize(uStage - vW);
-    float facing = max(dot(N, toS), 0.0);
+    float facing = clamp((dot(N, toS) + 0.45) / 1.45, 0.0, 1.0);
     float rim = pow(1.0 - abs(dot(N, V)), 2.2);
     vec3 alb = uAlb * vC;
     vec3 dif, spec; qShade(vW, N, V, 30.0, dif, spec);
     vec3 col = alb * (dif * 0.3 + uHouse * 0.05 * (0.5 + 0.5 * N.y));
     // the stage's light wraps round their edges (backlit silhouettes)
-    col += uStageCol * facing * (0.003 + rim * rim * 0.5) * uRim * (0.6 + 0.4 * vC.r);
+    col += uStageCol * facing * (0.002 + rim * rim * 0.35) * uRim * (0.6 + 0.4 * vC.r);
     col = qFog(col, vW);
     gl_FragColor = vec4(col, 1.0);
   }`;
@@ -399,6 +399,9 @@ export class TvCam {
     }
     this.tallyM = new THREE.MeshStandardMaterial({ color: lin('#300606'), emissive: lin('#FF2418'), emissiveIntensity: 0, roughness: 0.2, envMap: env, envMapIntensity: 0.7 });
     add(this.tiltPivot, g.tally, this.tallyM);
+    // the operator's tally: a red lamp over the viewfinder hood, facing back
+    const rear = add(this.tiltPivot, new THREE.SphereGeometry(0.03, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), this.tallyM);
+    rear.position.set(0.14, 0.775, -0.42);
     const tm = qzSatin('#ffffff', env, { roughness: 0.6 });
     tm.map = numberTexture(num);
     add(this.tiltPivot, g.plate, tm);

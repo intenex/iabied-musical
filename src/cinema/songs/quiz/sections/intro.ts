@@ -50,13 +50,13 @@ const MONITOR_AT = new THREE.Vector3(2.6, 4.7, 7.2);
 const I1_CAM = { l: { pos: new THREE.Vector3(2.62, 4.75, 8.15), fov: 34 }, p: { pos: new THREE.Vector3(2.62, 4.75, 8.55), fov: 50 } };
 /** I2: from the back of the house over the heads, past camera 2 */
 const I2_CAM = {
-  l: { a: new THREE.Vector3(0.9, 2.5, 15.6), b: new THREE.Vector3(0.55, 1.7, 9.4), tgt: new THREE.Vector3(0, 1.6, -1.5), fov: 36 },
-  p: { a: new THREE.Vector3(0.9, 2.6, 16.6), b: new THREE.Vector3(0.55, 1.8, 10.0), tgt: new THREE.Vector3(0, 2.0, -1.5), fov: 56 },
+  l: { a: new THREE.Vector3(0.6, 1.8, 12.8), b: new THREE.Vector3(0.35, 1.35, 8.3), tgt: new THREE.Vector3(-0.7, 2.0, -1.5), fov: 44 },
+  p: { a: new THREE.Vector3(0.0, 1.7, 12.6), b: new THREE.Vector3(0.0, 1.3, 8.6), tgt: new THREE.Vector3(-0.6, 2.9, -1.5), fov: 70 },
 };
 /** I3: on over the front rows and up: the lens rises to take in the logo as it spells */
 const I3_CAM = {
-  l: { a: new THREE.Vector3(0.55, 1.7, 9.4), b: new THREE.Vector3(0.2, 3.3, 7.6), ta: new THREE.Vector3(0, 1.6, -1.5), tb: new THREE.Vector3(0, 3.9, -2.7), fov: [36, 40] as const },
-  p: { a: new THREE.Vector3(0.55, 1.8, 10.0), b: new THREE.Vector3(0.2, 3.4, 8.6), ta: new THREE.Vector3(0, 2.0, -1.5), tb: new THREE.Vector3(0, 4.2, -2.7), fov: [56, 60] as const },
+  l: { a: new THREE.Vector3(0.35, 1.35, 8.3), b: new THREE.Vector3(0.2, 3.1, 7.2), ta: new THREE.Vector3(-0.7, 2.0, -1.5), tb: new THREE.Vector3(0, 3.7, -2.7), fov: [44, 42] as const },
+  p: { a: new THREE.Vector3(0.0, 1.3, 8.6), b: new THREE.Vector3(0.1, 3.0, 8.6), ta: new THREE.Vector3(-0.6, 2.9, -1.5), tb: new THREE.Vector3(0, 4.0, -2.7), fov: [70, 66] as const },
 };
 /** I4: a crane across to the YES sign */
 const I4_CAM = {
@@ -75,7 +75,7 @@ const HOSTESS_TO = new THREE.Vector3(0, 0, -1.6);
 const STEP_LAG = 0.15;
 const STEP_DUR = 0.9;
 /** I6: close on the card (offset from her head, camera side) */
-const I6_CAM = { l: { off: new THREE.Vector3(0.35, -0.05, 1.75), fov: 30 }, p: { off: new THREE.Vector3(0.3, -0.12, 2.25), fov: 44 } };
+const I6_CAM = { l: { off: new THREE.Vector3(0.1, -0.02, 1.35), fov: 30 }, p: { off: new THREE.Vector3(0.0, -0.1, 2.1), fov: 44 } };
 /** grade */
 const GRADE = { exposure: 1.0 };
 
@@ -156,7 +156,7 @@ const section: CinemaSection = {
       down: bankOn(t, T.show),
       mid: bankOn(t, T.ask),
       up: bankOn(t, T.if),
-      back: bankOn(t, T.superintelligent - 0.25),
+      back: Math.max(t < T.quiz ? 0.4 : 0, bankOn(t, T.superintelligent - 0.25)),
       spill: 1,
       follow: 0,
       work: t < T.quiz ? 0.25 : 0.25 * (1 - smooth(seg(t, T.quiz, T.ask))),
@@ -168,7 +168,7 @@ const section: CinemaSection = {
       t < T.where ? 0 : t < T.superintelligent ? lerp(0, n1, seg(t, T.where, T.a + 0.1)) : t < T.ai ? n1 + n2 * (t >= T.superintelligent ? 1 : 0) : n1 + n2 + lerp(0, 7, seg(t, T.ai, T.could + 0.2));
     const logoFlare = 0.5 * hit(t, T.superintelligent, 0.25);
     // the plinth rises out of its trap on "scary", empty, under its dome
-    const plinthRise = smooth(seg(t, T.scary - 0.1, T.scary + 0.9));
+    const plinthRise = smooth(seg(t, T.scary - 0.1, T.scary + 0.9)) * (1 - smooth(seg(t, T.always, T.yesEnd + 0.6)));
     // YES bangs on at "YES!" and never goes off
     const yes = t < T.yes ? 0 : 1;
     const yesFlare = hit(t, T.yes, 0.35) * 1.4;
@@ -199,7 +199,7 @@ const section: CinemaSection = {
       lean: 0.03,
       visible: t > T.hostess - 0.3,
     });
-    st.rule.update(st.hostess.grip('L'), t > RULE_AT - 0.35 && t < SKEP_AT + 0.2);
+    st.rule.update(st.hostess.grip('L'), t > RULE_AT - 0.35 && t < SKEP_AT + 0.2, cin.camera.position.clone(), 1);
     // ---- the skeptic at his podium, arms crossed
     const spos = behind(STUDIO.slots.podium, STUDIO.slots.podiumYaw);
     st.skeptic.update(t, { pos: spos, yaw: STUDIO.slots.podiumYaw, frameT: sub.frameT, arms: 'crossArms', lean: -0.04, nod: -0.05, browL: 0.4, eyesOpen: 0.85, look: shot === 'I7' ? cin.camera.position : undefined, lookAmt: 0.4 });
@@ -255,7 +255,7 @@ const section: CinemaSection = {
     } else if (shot === 'I6') {
       const c = I6_CAM[k];
       const head = st.hostess.anchor('head');
-      const card = st.rule.group.children[0].children[0].getWorldPosition(new THREE.Vector3());
+      const card = st.rule.centre();
       const mid = head.clone().lerp(card, 0.5);
       const u = easeInOutCubic(seg(t, RULE_AT, SKEP_AT));
       pos = mid.clone().add(c.off).add(new THREE.Vector3(0, 0, -0.25 * u));
@@ -289,12 +289,13 @@ const section: CinemaSection = {
       plinth: { rise: plinthRise, dome: 1, glow: 0.3 },
       board: { lit: bankOn(t, T.if) },
       singers: { lit: bankOn(t, T.superintelligent), punch: 0 },
-      audience: { hands: 0, clap: t > T.hostess ? 1 : 0, house: t < T.quiz ? 0.4 : 0 },
+      audience: { hands: 0, clap: t > T.hostess ? 1 : 0, house: 0, rim: t < T.quiz ? 3.5 : 1.2 },
       cams: [{ tally: 0 }, { tally: onAir }, { tally: 0 }],
       tower: 0.35,
     });
     gradeStudio(cin, GRADE);
     if (shot === 'I1') cin.grade.vignette = 0.55;
+    if (shot === 'I6') cin.grade.exposure *= 0.82;
     cin.grade.bloom += hit(t, T.yes, 0.4) * 0.3;
   },
 
@@ -307,10 +308,10 @@ const section: CinemaSection = {
     const P = cin.portrait;
     if (shot === 'I6') {
       const a = smooth(seg(t, RULE_AT + 0.25, RULE_AT + 0.6)) * (1 - smooth(seg(t, SKEP_AT - 0.3, SKEP_AT)));
-      castSuper(cin, { name: SHARED.cast.hostess, sub: SHARED.cast.hostessSub, a, side: 'left', y: P ? cin.H * 0.62 : cin.H * 0.64 });
+      castSuper(cin, { name: SHARED.cast.hostess, sub: SHARED.cast.hostessSub, a, side: 'left', y: P ? cin.H * 0.8 : cin.H * 0.74 });
     } else if (shot === 'I7') {
       const a = smooth(seg(t, SKEP_AT + 0.7, SKEP_AT + 1.05));
-      castSuper(cin, { name: SHARED.cast.skepticShort, sub: SHARED.cast.skepticSub, a, side: P ? 'left' : 'left', y: P ? cin.H * 0.62 : cin.H * 0.64 });
+      castSuper(cin, { name: SHARED.cast.skepticShort, sub: SHARED.cast.skepticSub, a, side: 'left', y: P ? cin.H * 0.8 : cin.H * 0.74 });
     }
   },
 

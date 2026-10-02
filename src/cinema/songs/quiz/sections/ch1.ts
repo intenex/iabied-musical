@@ -41,26 +41,26 @@ import { ch1Times, type Ch1Times } from './ch1-time.ts';
 // ---------------------------------------------------------------- tweakables
 /** C1: low on the hostess at her mark, the logo above (start → push) */
 const C1_CAM = {
-  l: { a: new THREE.Vector3(1.0, 0.85, 4.9), b: new THREE.Vector3(0.7, 0.95, 3.6), tgt: new THREE.Vector3(0, 2.25, -0.6), fov: 36 },
-  p: { a: new THREE.Vector3(0.8, 0.8, 5.6), b: new THREE.Vector3(0.6, 0.9, 4.3), tgt: new THREE.Vector3(0, 2.55, -0.6), fov: 54 },
+  l: { a: new THREE.Vector3(0.55, 0.62, 1.75), b: new THREE.Vector3(0.38, 0.68, 1.3), tgt: new THREE.Vector3(0, 2.75, -1.8), fov: 54 },
+  p: { a: new THREE.Vector3(0.5, 0.62, 2.1), b: new THREE.Vector3(0.35, 0.68, 1.6), tgt: new THREE.Vector3(0, 2.9, -1.8), fov: 74 },
 };
 /** C2: the scrim, the singers' punch */
-const C2_CAM = { l: { pos: new THREE.Vector3(2.9, 1.95, 2.3), fov: 34 }, p: { pos: new THREE.Vector3(3.0, 2.0, 3.0), fov: 52 } };
+const C2_CAM = { l: { pos: new THREE.Vector3(2.9, 1.95, 2.3), fov: 34 }, p: { pos: new THREE.Vector3(4.4, 2.3, 2.6), fov: 54 } };
 /** C3: the crane wide (a whip in, then the crane rises) */
 const C3_CAM = {
   l: { a: new THREE.Vector3(-1.2, 3.2, 12.0), b: new THREE.Vector3(0.6, 6.0, 11.0), tgt: new THREE.Vector3(0, 3.0, -1.6), fov: 40 },
   p: { a: new THREE.Vector3(-1.0, 3.4, 13.4), b: new THREE.Vector3(0.6, 6.4, 12.6), tgt: new THREE.Vector3(0, 3.6, -1.6), fov: 62 },
 };
 /** C4/C5: on the tote board (the DING lamps up top, then down to the rows) */
-const C4_CAM = { l: { pos: new THREE.Vector3(-3.0, 3.7, 1.6), fov: 32 }, p: { pos: new THREE.Vector3(-3.2, 3.8, 2.6), fov: 46 } };
+const C4_CAM = { l: { pos: new THREE.Vector3(-3.7, 3.75, 1.9), fov: 30 }, p: { pos: new THREE.Vector3(-4.3, 3.7, 1.0), fov: 50 } };
 const C5_CAM = {
   l: { a: new THREE.Vector3(-2.7, 2.7, 2.9), b: new THREE.Vector3(-3.3, 2.65, 1.5), fov: 34 },
   p: { a: new THREE.Vector3(-2.8, 2.7, 4.2), b: new THREE.Vector3(-3.4, 2.7, 2.6), fov: 50 },
 };
 /** C6: over the audience to the YES sign */
-const C6_CAM = { l: { pos: new THREE.Vector3(1.6, 2.6, 10.6), tgt: new THREE.Vector3(3.2, 4.0, -2.4), fov: 34 }, p: { pos: new THREE.Vector3(1.6, 2.8, 11.6), tgt: new THREE.Vector3(3.4, 4.2, -2.4), fov: 54 } };
+const C6_CAM = { l: { pos: new THREE.Vector3(0.0, 1.05, 11.4), tgt: new THREE.Vector3(2.0, 2.6, -2.4), fov: 42 }, p: { pos: new THREE.Vector3(0.0, 1.1, 11.6), tgt: new THREE.Vector3(2.4, 3.3, -2.4), fov: 62 } };
 /** C7: the WOULD IT? panel close */
-const C7_CAM = { l: { pos: new THREE.Vector3(-3.2, 1.75, 1.0), fov: 30 }, p: { pos: new THREE.Vector3(-3.4, 1.8, 1.9), fov: 46 } };
+const C7_CAM = { l: { pos: new THREE.Vector3(-3.2, 1.75, 1.0), fov: 30 }, p: { pos: new THREE.Vector3(-4.6, 3.3, 3.3), fov: 56 } };
 /** C8: the wink (offset from her head toward camera) */
 const C8_CAM = { l: { off: new THREE.Vector3(0.2, -0.04, 1.45), fov: 30 }, p: { off: new THREE.Vector3(0.18, -0.08, 1.9), fov: 44 } };
 const GRADE = { exposure: 1.02 };
@@ -155,8 +155,8 @@ const section: CinemaSection = {
       pos = c.a.clone().lerp(c.b, u);
       tgt = c.tgt.clone();
       fov = c.fov;
-      focus = pos.distanceTo(mark.clone().setY(1.6));
-      aperture = 0.025;
+      focus = pos.distanceTo(mark.clone().setY(1.5));
+      aperture = 0.018;
     } else if (shot === 'C2') {
       const c = C2_CAM[k];
       pos = c.pos.clone().add(new THREE.Vector3(0.1, 0, -0.25).multiplyScalar(seg(t, T.doThat - 0.1, T.could2)));
@@ -174,7 +174,7 @@ const section: CinemaSection = {
     } else if (shot === 'C4') {
       const c = C4_CAM[k];
       pos = c.pos.clone();
-      tgt = S.anchor('ding');
+      tgt = S.anchor('ding').lerp(S.anchor('row0'), P ? 0.45 : 0.35);
       fov = c.fov;
       aperture = 0.02;
     } else if (shot === 'C5') {
@@ -213,7 +213,7 @@ const section: CinemaSection = {
       t,
       ...studioBeat(ctx.clock, t),
       ...ch,
-      lights: { foh: 1, down: 1, mid: 1, up: 1, back: 1, follow: 0.8, spill: 1 },
+      lights: { foh: 1, down: 1, mid: 1, up: 1, back: 1, follow: shot === 'C1' || shot === 'C8' ? 1.3 : 0.8, spill: 1 },
       follow: { target: mark.clone().setY(1.0), radius: 0.95 },
       plinth: { rise: 0 },
       audience: { ...ch.audience, clap: 0 },
@@ -235,8 +235,10 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!st) return { ...CHORUS };
     const s = shotAt(st.T, t);
-    if (s === 'C1' || s === 'C8') return { ...CHORUS, place: P ? 0.8 : 0.84 };
+    if (s === 'C1') return { ...CHORUS, place: P ? 0.88 : 0.91 };
+    if (s === 'C8') return { ...CHORUS, place: P ? 0.84 : 0.86 };
     if (s === 'C5' || s === 'C7') return { ...CHORUS, place: P ? 0.82 : 0.86 };
+    if (s === 'C4') return { ...CHORUS, place: P ? 0.78 : 0.88 };
     return { ...CHORUS, place: P ? 0.8 : 0.85 };
   },
 };

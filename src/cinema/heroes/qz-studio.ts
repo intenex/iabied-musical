@@ -150,7 +150,7 @@ export const STUDIO = {
       applause: { pos: V3(-5.45, 6.0, -2.5), w: 2.7, h: 0.72 },
       oooh: { pos: V3(-5.45, 5.05, -2.5), w: 1.9, h: 0.62 },
       /** hangs in the house from the lighting bridge, facing the audience (house coordinates) */
-      onAir: { pos: V3(-4.4, 6.35, 6.7), w: 1.7, h: 0.56 },
+      onAir: { pos: V3(-1.9, 3.45, 7.4), w: 1.7, h: 0.56 },
     },
     /** the curtain portal: centre at the deck, opening size */
     portal: { pos: V3(0, 0, -3.0), w: 4.6, h: 4.0 },
@@ -159,13 +159,13 @@ export const STUDIO = {
     /** the TV cameras' pedestal feet (house floor) and default headings */
     cams: [
       { pos: V3(-4.4, -1.0, 5.2), yaw: -0.38 },
-      { pos: V3(0.4, -1.0, 5.9), yaw: 0.0 },
+      { pos: V3(1.35, -1.0, 5.9), yaw: 0.08 },
       { pos: V3(4.6, -1.0, 5.2), yaw: 0.4 },
     ],
-    /** the audience: raked rows (row floor height y, row z) and the seat x positions */
+    /** the audience: raked rows (row floor height y, row z) and the seat x positions (a centre aisle at x = 0) */
     audience: {
       rows: Array.from({ length: 7 }, (_, r) => ({ z: 8.0 + 0.95 * r, y: -1.0 + 0.4 * r })),
-      xs: Array.from({ length: 24 }, (_, i) => -6.9 + i * 0.6),
+      xs: Array.from({ length: 24 }, (_, i) => -6.9 + i * 0.6).filter((x) => Math.abs(x) > 0.5),
     },
     /** the fly tower: footprint and the far-up ceiling sign */
     tower: { x: 10.5, z0: -6.8, z1: 2.6, y0: 8.4, top: 150, sign: V3(0, 74, -6.7) },
@@ -863,7 +863,7 @@ export class QzStudio {
         g.add(sc);
       }
       const tex = signFace(text, `quiz/studio/sign/${key}`, (w - 0.16) / (h - 0.16));
-      const face = new THREE.MeshStandardMaterial({ color: lin(glass).multiplyScalar(0.08), roughness: 0.2, emissive: lin(color), emissiveMap: tex, emissiveIntensity: 0, envMap: env, envMapIntensity: 0.9 });
+      const face = new THREE.MeshStandardMaterial({ color: lin(glass).multiplyScalar(0.22), roughness: 0.2, emissive: lin(color), emissiveMap: tex, emissiveIntensity: 0, envMap: env, envMapIntensity: 0.9 });
       face.map = tex;
       const f = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.16, h - 0.16), face);
       f.position.z = 0.0;
@@ -876,8 +876,8 @@ export class QzStudio {
     box('oooh', words.signs.oooh, S.oooh.pos, S.oooh.w, S.oooh.h, '#FF9A52', QZ.tangerine, this.stage, 0.18);
     const onAir = box('onAir', words.signs.onAir, S.onAir.pos, S.onAir.w, S.onAir.h, '#FF3322', '#FF3322', this.house);
     for (const sx of [-1, 1]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.9, 4), chrome);
-      w.position.set(sx * 0.6, 1.2, -0.1);
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 5.0, 4), chrome);
+      w.position.set(sx * 0.6, 2.78, -0.1);
       onAir.group.add(w);
     }
     // the far-up ceiling sign in the fly tower

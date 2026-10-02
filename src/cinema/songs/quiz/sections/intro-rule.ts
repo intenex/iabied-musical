@@ -5,6 +5,7 @@ import { QZ } from '../palette.ts';
 import { SHARED } from '../copy.ts';
 import type { Frame } from '../../../kit/motion.ts';
 
+
 /**
  * INTRO · THE HOUSE-RULE CARD (builder A): a letterpress-printed show card the
  * hostess holds up to camera (16.3–18.6 s): TONIGHT'S RULE / ONLY TRICKS
@@ -122,28 +123,31 @@ export class RuleCard {
     const C = RULE_CARD;
     const stock = new THREE.MeshPhysicalMaterial({ color: lin('#E8DCC0'), roughness: 0.8, envMap: env, envMapIntensity: 0.12, sheen: 0.3, sheenColor: new THREE.Color(1, 1, 1) });
     const face = new THREE.MeshPhysicalMaterial({ map: ruleTexture(), roughness: 0.72, envMap: env, envMapIntensity: 0.1, sheen: 0.25, sheenColor: new THREE.Color(1, 1, 1) });
-    // grip space (heroes/qz-puppets.ts): the card's thickness along x, width along +z, height along y;
-    // its printed face looks along −x (the palm side, toward camera in the cardUp pose)
-    const board = new THREE.Mesh(new THREE.BoxGeometry(C.t, C.h, C.w), stock);
+    // the card faces +z in its own frame; its pinched edge (lower inner corner) sits at the glove's grip point
+    const board = new THREE.Mesh(new THREE.BoxGeometry(C.w, C.h, C.t), stock);
     const f = new THREE.Mesh(new THREE.PlaneGeometry(C.w, C.h), face);
-    f.rotation.y = -Math.PI / 2;
-    f.position.x = -C.t / 2 - 0.0005;
+    f.position.z = C.t / 2 + 0.0005;
     board.add(f);
-    // printed both sides (a show card is turned to camera whichever way it's held)
-    const b2 = f.clone();
-    b2.rotation.y = Math.PI / 2;
-    b2.position.x = C.t / 2 + 0.0005;
-    b2.scale.x = -1;
-    board.add(b2);
-    board.position.set(-0.014, -C.h * 0.32, C.w * 0.36);
+    board.position.set(C.w * 0.36, C.h * 0.34, 0);
     this.hold.add(board);
     this.group.add(this.hold);
   }
-  /** place the card in the grip frame (world) */
-  update(grip: Frame, visible: boolean) {
+  /**
+   * place the card: its held corner at the glove's grip (world), turned to face `look` (the camera, so the
+   * rule always reads), leaning outward on `side` (+1 = to the card's right)
+   */
+  update(grip: Frame, visible: boolean, look: THREE.Vector3, side = 1, tilt = 0.08) {
     this.group.visible = visible;
     this.hold.position.copy(grip.pos);
-    this.hold.quaternion.copy(grip.quat);
+    const m = new THREE.Matrix4().lookAt(look, grip.pos, new THREE.Vector3(0, 1, 0));
+    this.hold.quaternion.setFromRotationMatrix(m);
+    this.hold.rotateZ(-side * tilt);
+    this.hold.scale.set(side, 1, 1);
+    (this.hold.children[0] as THREE.Mesh).children[0].scale.x = side;
+  }
+  /** the card's centre (world) */
+  centre(out = new THREE.Vector3()) {
+    return this.hold.children[0].getWorldPosition(out);
   }
 }
 

@@ -243,30 +243,34 @@ export class ToteBoard {
     // ---- DING lamps and the bell on top
     const topY = -0.06 + TOTE.h / 2;
     for (const sx of [-1, 1]) {
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.08, 24), gold);
-      base.position.set(sx * 1.45, topY + 0.04, -0.12);
+      // a big DING lamp: a gold-banded base and a faceted amber dome (a 1960s quiz-show bell lamp)
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 0.12, 32), gold);
+      base.position.set(sx * 1.55, topY + 0.06, -0.12);
       this.group.add(base);
-      const m = new THREE.MeshStandardMaterial({ color: lin('#5A3A08'), roughness: 0.2, emissive: lin(QZ.goldHot), emissiveIntensity: 0, envMap: env, envMapIntensity: 0.8 });
-      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), m);
-      dome.position.set(sx * 1.45, topY + 0.08, -0.12);
+      const m = new THREE.MeshStandardMaterial({ color: lin('#6A4208'), roughness: 0.15, emissive: lin(QZ.goldHot), emissiveIntensity: 0, envMap: env, envMapIntensity: 1.0, flatShading: true });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), m);
+      dome.position.set(sx * 1.55, topY + 0.12, -0.12);
       this.group.add(dome);
+      const cage = new THREE.Mesh(new THREE.SphereGeometry(0.25, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: lin('#C9A050'), metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 1.2, wireframe: true }));
+      cage.position.copy(dome.position);
+      this.group.add(cage);
       this.ding.push(m);
     }
-    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.2, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), qzGold(env, { roughness: 0.15 }));
-    bell.position.set(0, topY + 0.3, -0.12);
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.27, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), qzGold(env, { roughness: 0.15 }));
+    bell.position.set(0, topY + 0.38, -0.12);
     this.group.add(bell);
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), gold);
-    knob.position.set(0, topY + 0.52, -0.12);
+    knob.position.set(0, topY + 0.68, -0.12);
     this.group.add(knob);
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.32, 8), gold);
-    post.position.set(0, topY + 0.16, -0.12);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.4, 8), gold);
+    post.position.set(0, topY + 0.2, -0.12);
     this.group.add(post);
     const hb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 12, 8), chrome);
     hb.position.set(0, 0.0, 0.0);
     const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.22, 6), chrome);
     arm.position.set(0, 0.11, 0);
     this.hammer.add(hb, arm);
-    this.hammer.position.set(0.24, topY + 0.12, -0.12);
+    this.hammer.position.set(0.32, topY + 0.16, -0.12);
     this.group.add(this.hammer);
 
     // ---- the WOULD IT? panel on its axle
@@ -378,7 +382,7 @@ export class ToteBoard {
       L.no.emissiveIntensity = st === 'no' ? on : 0;
     }
     const d = s.ding ?? 0;
-    for (const m of this.ding) m.emissiveIntensity = 0.15 * lit + 9 * d;
+    for (const m of this.ding) m.emissiveIntensity = 0.12 * lit + 5 * d;
     this.hammer.rotation.z = -0.5 * d * Math.sin(t * 60);
     // the WOULD IT? panel: would 0 = front (WOULD IT?), 1 = turned over (NOT TONIGHT'S QUESTION)
     this.panel.rotation.x = -(s.would ?? 0) * Math.PI;
