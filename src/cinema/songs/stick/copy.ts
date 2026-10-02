@@ -35,6 +35,50 @@ export const SHARED = {
 // ============================================================== C · V2A + V2B (builder C)
 
 // ============================================================== D · CH2 + FINAL + OUTRO (builder D)
+/**
+ * CHORUS 2 · 133.7–157.0 · the stick on the boards (sections/ch2.ts). The
+ * chorus's own words are lyrics (the score); these are only the small tags
+ * that make each board shot readable for a newcomer.
+ */
+export const CH2 = {
+  /** A ("Point a stick" 134.98): the chess piece that thought it was safe, its tag before the line arrives (src: brief, "chess: rules known, board visible") */
+  safe: { label: 'SAFE', sub: 'by every rule it knew' },
+  /** B ("Point a stick" 137.60): the piece on the fogged board (src: book, the less observable board) */
+  fog: { label: 'HIDDEN PIECES', sub: 'you lose and never see why' },
+  /** C ("You didn't know it was allowed" 140.08): the player's move, and where the line came from */
+  move: { label: 'YOUR MOVE', sub: 'the game you know' },
+  offBoard: { label: 'FROM OFF THE BOARD', sub: 'a rule you never knew' },
+  /** E ("You can't dodge…" 149.68): the knight's L-shaped dodge, and the faint construction line already aimed at its landing square (src: book, "weapons we can't dodge no matter how fast we jump") */
+  dodge: { label: 'DODGE', sub: 'a perfect L' },
+  aimed: { label: 'ALREADY AIMED HERE', sub: '' },
+  /** HOW WAS THAT ALLOWED? on the board squares (D, 144.18–149.2): the chorus's question as cards (builder B's type helper) */
+  how: ['HOW', 'WAS', 'THAT', 'ALLOWED?'],
+};
+
+/**
+ * FINAL CHORUS · 205.0–229.3 · the whole world is the board (sections/final.ts).
+ */
+export const FINAL = {
+  /** C (the pull-back, "You didn't know it was allowed / the game was on" 212.28–216.4): the lit circle becomes one square of a vast dark board (src: storyboard › The idea, "everything inside its circle of light is what we know") */
+  circle: { label: 'THE LIT CIRCLE', sub: 'everything we know' },
+  board: { label: 'THE BOARD', sub: 'everything we don’t' },
+  /** C/D: the lattice mind glowing on the horizon (src: lyrics br1, "a mind smarter than you and me") */
+  mind: { label: 'THE NEW SHIP', sub: 'a mind smarter than us' },
+  /** D (216.38–221.4): the chorus's question, huge across the dark board */
+  how: ['HOW', 'WAS', 'THAT', 'ALLOWED?'],
+};
+
+/**
+ * OUTRO · 229.3–242 · only waves (sections/outro.ts). The end card is
+ * SHARED.endCard; the cast names are SHARED.cast. No credits.
+ */
+export const OUTRO = {
+  /** A ("We'll beat them on the beach." 229.44): the skeptic's name tag by the fire */
+  skeptic: { label: 'THE SKEPTIC', sub: 'ready for the fight he can picture' },
+  /** B ("This time, the ship is a mind." 233.72): the lookout at the waterline */
+  lookout: { label: 'THE LOOKOUT', sub: '' },
+};
+
 
 // ============================================================== E · BR1 + BR2 (builder E)
 
