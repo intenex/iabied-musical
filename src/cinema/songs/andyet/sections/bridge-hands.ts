@@ -101,22 +101,27 @@ function palm(top: Pt[], wristL: Pt, wristR: Pt, cuff: boolean): Stroke[] {
   return out;
 }
 
-/** the 2021 hand: six digits, one too many, the extra one sprouting oddly */
+/**
+ * the 2021 hand: SIX digits in all (a thumb, four fingers, and one extra
+ * sprouting oddly beside the little finger). Count them before changing this:
+ * an earlier version drew a thumb plus six fingers, seven digits
+ * (docs/progress/02-and-yet-r2.md, item 8). The last entry is the extra one;
+ * SIXTH_TIP below points at it.
+ */
 function badHand(): Stroke[] {
   const S: Stroke[] = [];
   const cx = 450;
   const top = 640;
   const fingers = [
-    { x: cx - 120, ang: -0.32, L: 230, w: 24, b: 0.12 },
-    { x: cx - 62, ang: -0.14, L: 270, w: 25, b: 0.08 },
-    { x: cx - 4, ang: 0.0, L: 285, w: 25, b: -0.05 },
-    { x: cx + 52, ang: 0.12, L: 262, w: 24, b: -0.1 },
-    { x: cx + 104, ang: 0.26, L: 225, w: 22, b: -0.18 },
+    { x: cx - 112, ang: -0.3, L: 240, w: 25, b: 0.1 },
+    { x: cx - 44, ang: -0.1, L: 280, w: 25, b: 0.02 },
+    { x: cx + 24, ang: 0.08, L: 268, w: 24, b: -0.08 },
+    { x: cx + 90, ang: 0.24, L: 228, w: 22, b: -0.16 },
     { x: cx + 146, ang: 0.52, L: 170, w: 20, b: -0.45 },
   ];
   // thumb from the left side
   S.push(...digit([cx - 150, top + 150], -1.0, 175, 30, 0.45, 1, false));
-  fingers.forEach((f, i) => S.push(...digit([f.x, top + (i === 0 || i === 5 ? 16 : 0)], f.ang, f.L, f.w, f.b, i + 2, false)));
+  fingers.forEach((f, i) => S.push(...digit([f.x, top + (i === 0 || i === fingers.length - 1 ? 16 : 0)], f.ang, f.L, f.w, f.b, i + 2, false)));
   S.push(...palm([[cx - 150, top + 160], [cx + 170, top + 40]], [cx - 105, top + 420], [cx + 95, top + 420], false));
   // the smudged, melted palm crease of the early models
   S.push({ pts: [[cx - 120, top + 150], [cx - 40, top + 120], [cx + 30, top + 180], [cx + 100, top + 150]], w: 2, a: 0.5 });
@@ -304,7 +309,7 @@ export class Sketch {
   }
 }
 
-/** the sixth digit's tip in canvas px (the bad hand's last finger) */
+/** the sixth digit's tip in canvas px (the bad hand's extra finger: the last entry of badHand's `fingers`) */
 export const SIXTH_TIP: Pt = (() => {
   const x = 450 + 146 + Math.sin(0.52 - 0.45 * 0.5) * 170 * 0.98;
   const y = 640 + 16 - Math.cos(0.52 - 0.45 * 0.5) * 170;
