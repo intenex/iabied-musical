@@ -160,19 +160,23 @@ const BARK_BUMP = /* glsl */ `
 const LEAF_VERT_PARS = /* glsl */ `
   attribute float aLeafS; attribute float aLeafR;
   uniform float uFront, uLeafK, uTime, uSway;
-  varying vec3 vLeafW;
+  uniform vec3 uCrownC, uCrownR;
+  varying vec3 vLeafW; varying float vAO; varying float vTint;
 `;
 const LEAF_FRAG_PARS = /* glsl */ `
   uniform vec3 uSunDir; uniform float uSunGlow;
-  varying vec3 vLeafW;
+  varying vec3 vLeafW; varying float vAO; varying float vTint;
 `;
 // backlit leaves glow: light through the blade when the camera looks toward the sun
 const LEAF_EMIT = /* glsl */ `
   #include <emissivemap_fragment>
+  diffuseColor.rgb *= 0.35 + 0.65 * vAO;
   {
     vec3 Vd = normalize(cameraPosition - vLeafW);
     float back = pow(max(dot(-Vd, uSunDir), 0.0), 2.5);
-    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 1.08, 0.62) * uSunGlow * (0.015 + 1.1 * back);
+    // light through the blade: strongest on the sunlit outer leaves, varies leaf to leaf
+    float thru = back * (0.25 + 0.75 * vAO) * (0.55 + 0.45 * vTint);
+    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 1.1, 0.55) * uSunGlow * (0.01 + 0.95 * thru);
   }
 `;
 const LEAF_BEGIN = /* glsl */ `
@@ -185,6 +189,11 @@ const LEAF_BEGIN = /* glsl */ `
   transformed.x += (fract(aLeafR * 7.31) - 0.5) * 0.25 * position.y * position.y;
   transformed.z += sin(uTime * 4.0 + aLeafR * 40.0) * 0.012 * uSway * position.y;
   vLeafW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+  // leaves deep inside the crown sit in its shade; the outer shell is lit
+  vec3 ip = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  vec3 dq = (ip - uCrownC) / uCrownR;
+  vAO = smoothstep(0.25, 0.95, length(dq));
+  vTint = fract(aLeafR * 13.7);
 `;
 
 /** the oak leaf's half-width at u (0 stalk … 1 tip), as a fraction of its length: rounded lobes, deep sinuses */
@@ -437,7 +446,7 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
   const LN = tips.length * TREE.leavesPerTip;
   const leafG = oakLeaf(TREE.leafSize);
   const leafMat = physMat(cin, { color: '#ffffff', map: leafTexture(), alphaTest: 0.5, roughness: 0.5, env: 0.2, side: THREE.DoubleSide, sheen: 0.35, sheenColor: new THREE.Color('#D8F0A0') });
-  const lu = { uFront: bu.uFront, uLeafK: { value: 0 }, uTime: bu.uTime, uSway: bu.uSway, uSunDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() }, uSunGlow: { value: 0 } };
+  const lu = { uFront: bu.uFront, uLeafK: { value: 0 }, uTime: bu.uTime, uSway: bu.uSway, uSunDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() }, uSunGlow: { value: 0 }, uCrownC: { value: TREE.crownC.clone() }, uCrownR: { value: TREE.crownR.clone() } };
   leafMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, lu);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${LEAF_VERT_PARS}`).replace('#include <begin_vertex>', LEAF_BEGIN);

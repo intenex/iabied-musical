@@ -20,11 +20,11 @@ export const SIREN = {
   /** turns per second */
   rps: 1.6,
   /** the beam's half-angle and length (m) */
-  angle: 0.14,
-  reach: 14,
+  angle: 0.12,
+  reach: 16,
   /** haze brightness of a beam, and the amber light it throws on the set */
-  haze: 0.05,
-  light: 9,
+  haze: 0.16,
+  light: 14,
 };
 
 export class Sirens {
@@ -71,7 +71,7 @@ export class Sirens {
       const dir = new THREE.Vector3(Math.sin(a), -0.12, Math.cos(a)).normalize();
       const from = u.root.localToWorld(new THREE.Vector3(0, 0.26, 0));
       u.root.updateMatrixWorld(true);
-      u.cone.set({ from, to: from.clone().addScaledVector(dir, SIREN.reach), angle: SIREN.angle, color: '#FFB347', amt: SIREN.haze * on, t, floor: -1 });
+      u.cone.set({ from, to: from.clone().addScaledVector(dir, SIREN.reach), angle: SIREN.angle, color: '#FFB347', amt: SIREN.haze * on, t, floor: -1, fall: 0.008 });
       u.lamp.position.set(0, 0.26, 0);
       u.lamp.target.position.set(dir.x * 5, 0.26 + dir.y * 5, dir.z * 5);
       u.lamp.intensity = SIREN.light * on;

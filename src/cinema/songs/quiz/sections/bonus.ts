@@ -78,7 +78,7 @@ const CUT_SLIDE = 0.7;
 /** the carbon rings on the slice's top: first ring radius (m from the pith), spacing, how many */
 const RINGS = { r0: 0.09, dr: 0.1, n: 3 };
 /** how many CO₂ models (the hero is molecule 0); one carbon each */
-const MOL_N = 30;
+const MOL_N = 22;
 
 // ---------------------------------------------------------------- state
 type Shot = 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'B7' | 'B8';
@@ -115,10 +115,10 @@ const SKEPTIC_AT = () => {
 };
 
 const shotAt = (t: number): Shot =>
-  t < T.a - 0.12 ? 'B1' : t < T.so - 0.05 ? 'B2' : t < T.the1 - 0.1 ? 'B3' : t < T.buzz2 + 0.12 ? 'B4' : t < T.air2 - 0.15 ? 'B5' : t < T.a2 + 0.1 ? 'B6' : t < T.on + 0.35 ? 'B7' : 'B8';
+  t < T.a - 0.12 ? 'B1' : t < T.so - 0.05 ? 'B2' : t < T.the1 - 0.1 ? 'B3' : t < T.buzz2 + 0.12 ? 'B4' : t < T.air2 + 0.05 ? 'B5' : t < T.a2 + 0.1 ? 'B6' : t < T.on + 0.35 ? 'B7' : 'B8';
 
 const growAt = (t: number) => growCurve(seg(t, T.grows - 0.05, T.tons - GROW_END));
-const slideAt = (t: number) => smooth(seg(t, T.wood2 + CUT_LAG, T.wood2 + CUT_LAG + CUT_SLIDE));
+const slideAt = (t: number) => smooth(seg(t, T.wood2 + CUT_LAG, T.wood2 + CUT_LAG + CUT_SLIDE)) * (1 - smooth(seg(t, T.on + 0.35, T.on + 0.9)));
 /** the slice's top-face centre (world) when fully out */
 const sliceTop = () => {
   const sc = W.tree.stemAt(CUT.y);
@@ -179,28 +179,35 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   const P = ctx.cin.portrait;
   const top = W.top;
   if (s === 'B1') {
-    // the hostess at her lectern with her BONUS card, the tote board and its sirens behind her
+    // the hostess at her lectern with her BONUS card big in the lower left, the tote board and its sirens filling the right
     const u = easeInOutCubic(seg(t, T.t0, T.a - 0.12));
-    const pos = (P ? V(-0.9, 1.8, 7.4) : V(-0.4, 1.75, 6.3)).lerp(P ? V(-1.6, 1.8, 6.1) : V(-1.3, 1.75, 4.9), u);
-    const tgt = (P ? V(-4.2, 2.5, -0.6) : V(-4.0, 2.35, -0.5)).lerp(P ? V(-4.0, 2.4, -0.4) : V(-4.1, 2.2, -0.3), u);
-    return { pos, tgt, fov: P ? 50 : 36, ap: 0.01, focus: pos.distanceTo(HOSTESS_AT().setY(1.5)) };
+    const pos = (P ? V(-1.9, 1.75, 5.2) : V(-1.55, 1.7, 4.3)).lerp(P ? V(-2.3, 1.75, 4.4) : V(-2.05, 1.72, 3.55), u);
+    const tgt = (P ? V(-4.4, 2.35, -0.6) : V(-4.9, 2.25, -0.9)).lerp(P ? V(-4.3, 2.3, -0.5) : V(-4.8, 2.2, -0.8), u);
+    return { pos, tgt, fov: P ? 52 : 38, ap: 0.01, focus: pos.distanceTo(HOSTESS_AT().setY(1.5)) };
   }
   if (s === 'B2') {
-    // macro on the acorn, then the crane up with the growth front
-    const u = easeInOutCubic(seg(t, T.grows, T.so - 0.05));
+    // macro on the acorn; as it splits, a quick pull back to the plinth (the sapling with its first leaves),
+    // then the crane up with the growing crown
     const g = growAt(t);
-    const a = { pos: top.clone().add(P ? V(0.18, 0.16, 0.62) : V(0.22, 0.12, 0.55)), tgt: top.clone().add(V(0.02, 0.03, 0)) };
-    const b = { pos: top.clone().add(P ? V(1.6, 2.2, 6.8) : V(1.7, 2.0, 5.6)), tgt: top.clone().add(V(0, 2.4 + 1.2 * g, 0)) };
-    const pos = a.pos.lerp(b.pos, u);
-    const tgt = a.tgt.lerp(b.tgt, u);
-    return { pos, tgt, fov: lerp(P ? 46 : 34, P ? 56 : 44, u), ap: lerp(0.0025, 0.01, u), focus: pos.distanceTo(tgt) };
+    const u = easeInOutCubic(seg(t, T.grows - 0.05, T.seed + 0.1));
+    const v = easeInOutCubic(seg(t, T.seed + 0.1, T.so - 0.05));
+    const a = { pos: top.clone().add(P ? V(0.18, 0.16, 0.62) : V(0.22, 0.12, 0.55)), tgt: top.clone().add(V(0.03, 0.03, 0)) };
+    const b = { pos: top.clone().add(P ? V(0.7, 1.0, 3.6) : V(0.9, 0.85, 3.0)), tgt: top.clone().add(V(0, 0.75, 0)) };
+    const c = { pos: top.clone().add(P ? V(1.5, 2.0, 7.2) : V(1.8, 1.7, 6.2)), tgt: top.clone().add(V(0, 1.2 + 2.6 * g, 0)) };
+    const pos = a.pos.lerp(b.pos, u).lerp(c.pos, v);
+    const tgt = a.tgt.lerp(b.tgt, u).lerp(c.tgt, v);
+    return { pos, tgt, fov: lerp(P ? 46 : 34, P ? 56 : 44, v), ap: lerp(0.0025, 0.01, u), focus: pos.distanceTo(tgt) };
   }
   if (s === 'B3') {
-    // low from the house: the whole oak in the flies, the scale in front, the board riffling at left
-    const u = smooth(seg(t, T.so - 0.05, T.the1 - 0.1));
-    const pos = (P ? V(2.4, 1.0, 10.2) : V(2.9, 1.15, 7.9)).lerp(P ? V(2.2, 1.1, 9.6) : V(2.6, 1.25, 7.4), u);
-    const tgt = P ? V(0.4, 3.6, 0.6) : V(-0.3, 3.3, 0.5);
-    return { pos, tgt, fov: P ? 60 : 46, ap: 0.008, focus: pos.distanceTo(SCALE_AT.clone().setY(1.7)) };
+    // the oak in the flies, then a push onto the big scale as its needle slams round to TONS on "tons"
+    const u = easeInOutCubic(seg(t, T.so - 0.05, T.tons - 0.05));
+    const dial = W.scale.dialCentre();
+    const a = { pos: P ? V(2.4, 1.0, 10.2) : V(2.9, 1.15, 7.9), tgt: P ? V(0.4, 3.6, 0.6) : V(-0.3, 3.3, 0.5) };
+    const facing = new THREE.Vector3(Math.sin(SCALE_YAW), 0, Math.cos(SCALE_YAW));
+    const b = { pos: dial.clone().addScaledVector(facing, P ? 1.9 : 1.45).add(V(P ? -0.1 : -0.25, 0.25, 0)), tgt: dial.clone().add(V(P ? -0.15 : -0.35, P ? 0.45 : 0.18, 0)) };
+    const pos = a.pos.lerp(b.pos, u);
+    const tgt = a.tgt.lerp(b.tgt, u);
+    return { pos, tgt, fov: lerp(P ? 60 : 46, P ? 56 : 42, u), ap: lerp(0.008, 0.012, u), focus: pos.distanceTo(dial) };
   }
   if (s === 'B4') {
     const sk = SKEPTIC_AT();
@@ -238,8 +245,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   // B8: THE FLOOR in front (plaque 4's slot low in frame), the oak towering in the sun (between the TV cameras)
   const u = smooth(seg(t, T.on + 0.35, T.t1));
-  const pos = (P ? V(2.0, 1.15, 7.2) : V(2.55, 0.95, 5.4)).lerp(P ? V(1.9, 1.2, 6.8) : V(2.4, 1.0, 5.1), u);
-  const tgt = P ? V(1.25, 2.1, 1.6) : V(1.1, 1.55, 1.8);
+  const pos = (P ? V(2.0, 1.25, 7.2) : V(2.45, 1.05, 5.6)).lerp(P ? V(1.9, 1.3, 6.8) : V(2.3, 1.1, 5.3), u);
+  const tgt = P ? V(1.3, 1.6, 1.6) : V(1.15, 1.0, 2.0);
   return { pos, tgt, fov: P ? 62 : 48, ap: 0.01, focus: pos.distanceTo(V(1.42, 0.4, STUDIO.slots.floor.pos.z)) };
 }
 
@@ -263,7 +270,7 @@ const section: CinemaSection = {
       .land(1, T.buzz1 + 0.75, A[0].reason)
       .land(2, T.sunlight, A[1].row)
       .lamp(2, T.buzz2, 'no')
-      .land(2, T.airEnd + 0.25, A[1].reason)
+      .land(2, T.its + 0.25, A[1].reason)
       .land(3, T.air, A[2].row)
       .lamp(3, T.ding, 'yes')
       .compile();
@@ -422,7 +429,7 @@ const section: CinemaSection = {
     const m0 = W.co2.plans[0];
     const P0 = splitPose(t, m0);
     W.tags.seed.pose(t, { at: top.clone().add(V(-0.1, 0.07, 0.06)), cam: cp, t0: T.seed - 0.05, show: s === 'B2' ? 1 - smooth(seg(t, T.seedEnd + 0.25, T.seedEnd + 0.5)) : 0 });
-    W.tags.co2.pose(t, { at: beside(m0.leaf, -0.34, 0.18), cam: cp, t0: T.air2 - 0.1, show: s === 'B6' && t < T.wood2 + 0.05 ? 1 : 0 });
+    W.tags.co2.pose(t, { at: beside(m0.leaf, -0.34, 0.18), cam: cp, t0: T.air2 + 0.1, show: s === 'B6' && t < T.wood2 + 0.05 ? 1 : 0 });
     W.tags.oxygen.pose(t, { at: beside(m0.leaf, 0.3, 0.2), cam: cp, t0: T.wood2 + 0.15, show: s === 'B6' ? 1 : 0 });
     W.tags.carbon.pose(t, { at: beside(m0.leaf, -0.32, -0.16), cam: cp, t0: T.wood2 + 0.3, show: s === 'B6' ? 1 : 0 });
     W.tags.note.pose(t, { at: beside(sliceTop(), 0.62, 0.12, 0.1), cam: cp, t0: T.factory, show: s === 'B7' ? 1 : 0 });
@@ -437,7 +444,7 @@ const section: CinemaSection = {
     const P0 = splitPose(t, m0);
     if (s === 'B2') W.tags.seed.leader(cin, W.top.clone().add(V(0.03, 0.02, 0)), 0.9);
     if (s === 'B6') {
-      if (t < T.wood2 + 0.05) W.tags.co2.leader(cin, P0.C, 0.9 * smooth(seg(t, T.air2, T.air2 + 0.3)));
+      if (t < T.wood2 + 0.05) W.tags.co2.leader(cin, P0.C, 0.9 * smooth(seg(t, T.air2 + 0.15, T.air2 + 0.4)));
       W.tags.oxygen.leader(cin, P0.O1.clone().lerp(P0.O2, 0.5), 0.9 * smooth(seg(t, T.wood2 + 0.2, T.wood2 + 0.5)));
       W.tags.carbon.leader(cin, P0.C, 0.9 * smooth(seg(t, T.wood2 + 0.35, T.wood2 + 0.6)));
     }

@@ -153,11 +153,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     // pull back from the medal to a two-shot of the cards (16:9; 9:16 pans card to card), then down to THE FLOOR
     const face = W.medal.face();
     const a = { pos: face.clone().add(P ? V(0.1, 0.05, 0.85) : V(0.12, 0.03, 0.7)), tgt: face.clone() };
-    const two = P
-      ? t < T.mind - 0.2
-        ? { pos: V(-0.9, 1.8, 3.9), tgt: CARD_AT.predicted.clone().add(V(0.1, 0, 0)) }
-        : { pos: V(0.9, 1.8, 3.9), tgt: CARD_AT.happened.clone().add(V(-0.1, 0, 0)) }
-      : { pos: V(0, 1.8, 4.3), tgt: V(0, 1.72, 0.75) };
+    // (continuous: 9:16 eases from the first card to the second; no hard switch inside the shot)
+    const two = P ? { pos: V(-0.9, 1.8, 3.9), tgt: CARD_AT.predicted.clone().add(V(0.1, 0, 0)) } : { pos: V(0, 1.8, 4.3), tgt: V(0, 1.72, 0.75) };
     const twoB = P ? { pos: V(0.9, 1.8, 3.9), tgt: CARD_AT.happened.clone().add(V(-0.1, 0, 0)) } : two;
     const floor = { pos: P ? HOUSE.p.clone() : HOUSE.l.clone(), tgt: P ? V(0, 1.05, 1.6) : V(0, 0.75, 2.0) };
     const u = easeInOutCubic(seg(t, T.if - 0.1, T.life + 0.1));
