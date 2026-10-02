@@ -19,7 +19,7 @@ The goal is to take No. 02 from "really good" to 10/10, and to fix the *class* o
 **To resume:**
 1. Read the notes files and run `git log --oneline -40`.
 2. Run `npx tsc --noEmit -p .`.
-3. Relaunch only the unfinished builders, with their row in the Builders table below plus "resume from your notes file". The original brief text is in this session's history. Re-create it from the Builders table, `docs/14-builder-brief.md`, and the item rows above.
+3. Relaunch only the unfinished builders, with their row in the Builders table below plus "resume from your notes file". The exact original briefs are in [02-and-yet-r2-briefs.md](02-and-yet-r2-briefs.md).
 4. When all are done, re-release No. 02 as **r2**.
 5. Re-release Nos. 01, 05 and 08 to pick up the sweep fixes (each per its EDIT.md › Release), batched with any other fixes for those films.
 
