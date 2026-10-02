@@ -2,7 +2,7 @@ import type { LyricLine, Score, Section } from '../../score/types.ts';
 
 /**
  * "Point a Stick" (No. 08) — score matched to Suno take 1: an epic war-drum
- * anthem at 88 BPM, 4:03. Section starts and line positions come from the
+ * anthem, 4:03. The Style asks for 88 BPM; the take settled at about 90.2 (the aligner's downbeats are 2.662 s apart). Section starts and line positions come from the
  * take's embedded line stamps (seconds, converted to bars below); tools/align
  * refines every word from the recording.
  *
@@ -10,14 +10,17 @@ import type { LyricLine, Score, Section } from '../../score/types.ts';
  *   THE LOOKOUT (female): voice 'lead' when sung, 'spoken' in the intro.
  *   THE SKEPTIC (male baritone): voice 'duet', sung or spoken.
  *   The choir sings the chorus and "Already happened!" (voice 'choir').
- * The chorus's parenthesized answers ("and you fall") are backing lines.
+ * The chorus's parenthesized answers ("and you fall") are backing lines. The
+ * lyric's "(How was that allowed?)" echo is left out: the take's choir holds
+ * the second "How … was that allowed?" across that spot and no separate echo
+ * is audible on the vocal stem (the aligner only matched it onto the lead).
  *
  * Verse 2 and the bridge are long, so each is split in two at a real line
  * stamp (the fridge / the game boards; the new ship / the hands for hire).
  */
 
-const BPM = 88;
-const LEAD_IN = 0;
+const BPM = 90.2;
+const LEAD_IN = 0.51;
 const BAR = (60 / BPM) * 4;
 const barAt = (t: number) => Math.floor((t - LEAD_IN) / BAR + 1e-6);
 
@@ -64,7 +67,6 @@ const chorus = (id: string, t: number[]): LyricLine[] => [
   At(id, t[3], "You didn't know the game was on", 2, choir),
   At(id, t[4], 'How was that allowed?', 2, choir),
   At(id, t[5], 'How was that allowed?', 4, choir),
-  At(id, t[6] - 1.6, '(How was that allowed?)', 2, backing),
   At(id, t[6], "You can't dodge what you don't understand", 6, choir),
   At(id, t[7], 'How was that allowed?', 6, choir),
 ];

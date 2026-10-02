@@ -1,0 +1,7 @@
+{
+  "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms of the vocal stem, cross-checked with the take's line stamps. null keeps the model's time.",
+  "lines": [
+    { "section": "ch2", "text": "How was that allowed?", "nth": 2, "words": [154.62, null, null, null], "why": "'How' was interpolated at 154.10, inside the held 'understand'. The new choir syllable starts at 154.6 (the take's stamp says 154.71), just before CTC's 'was' at 154.75; the first chorus sings the same quick 'How-was-that' (86.6/86.7/86.8)" },
+    { "section": "final", "text": "How was that allowed?", "nth": 2, "words": [226.85, null, null, null], "why": "'How' was interpolated at 226.36, inside the held 'understand'. The new syllable's energy starts at 226.85 (the take's stamp says 226.84), just before CTC's 'was' at 227.0" }
+  ]
+}
