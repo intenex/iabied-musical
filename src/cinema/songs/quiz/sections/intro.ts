@@ -47,7 +47,7 @@ const RULE_AT = 16.3;
 const SKEP_AT = 18.6;
 /** I1: the monitor hangs over the house (house coordinates), facing the stage-side camera */
 const MONITOR_AT = new THREE.Vector3(2.6, 4.7, 7.2);
-const I1_CAM = { l: { pos: new THREE.Vector3(2.62, 4.75, 8.15), fov: 34 }, p: { pos: new THREE.Vector3(2.62, 4.75, 8.55), fov: 50 } };
+const I1_CAM = { l: { pos: new THREE.Vector3(2.66, 4.72, 8.35), fov: 38 }, p: { pos: new THREE.Vector3(2.62, 4.75, 8.55), fov: 50 } };
 /** I2: from the back of the house over the heads, past camera 2 */
 const I2_CAM = {
   l: { a: new THREE.Vector3(0.0, 1.65, 12.6), b: new THREE.Vector3(0.3, 1.6, 8.3), tgt: new THREE.Vector3(-0.7, 2.0, -1.5), fov: 44 },
