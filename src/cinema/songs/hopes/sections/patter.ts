@@ -56,7 +56,7 @@ const CUT_LEAD = 0.1;
 /** A1: the card is fired this long before the section's first frame (it's already in the air at the cut) */
 const A1_SHOOT = -0.15;
 /** the stamp: its size (× the real 9 cm die) and the slam's hover (out of frame above) */
-const STAMP_SCALE = 1.6;
+const STAMP_SCALE = 1.9;
 const STAMP_HOVER = 0.55;
 /** B: SMART ≠ GOOD lands on "not" (the ≠ is "is not the same as"); D lands on "Smart", harder */
 const B_WORD: keyof PatterTimes = 'not1';
@@ -87,6 +87,10 @@ const G2_AT = 0.85;
 const G3_AT = 1.65;
 /** G: the stamp pumps this many times a second over the pile */
 const PUMP_RATE = 7;
+/** H: how far the last letter gets out of the tube (fraction of its length) */
+const LAST_OUT = 0.58;
+/** H: the tube's flap, pushed up by the last letter (0 shut .. 1 wide) */
+const LAST_FLAP = 1;
 /** H: the shot before the hit begins this long before "Won't" (4) */
 const I_LEAD = 0.32;
 /** J: the cut from the slam (I, side on) to the NO seen from above, after the hit (s) */
@@ -100,11 +104,11 @@ const NO_FLOAT = 0.022;
 /** I/J: the NO's angle on the desk (rad; 0 reads straight to the camera) */
 const NO_ROT = 0.07;
 /** where each verdict lands on its paper (faceAnchor metres: x right, y up the sheet; rot rad) */
-const PRINT_B = { x: 0.004, y: -0.02, rot: 0.17 };
+const PRINT_B = { x: 0.0, y: -0.022, rot: 0.12 };
 const PRINT_D = { x: 0.0, y: -0.012, rot: -0.22 };
 const PRINT_F = { x: 0.03, y: 0.012, rot: 0.15 };
 /** exposure for the close shots on lamp-lit paper (the lamp's pool is hot) */
-const PAPER_EXPOSURE = 0.82;
+const PAPER_EXPOSURE = 0.72;
 /** grade per shot (spread over OFFICE_GRADE) */
 const GRADE = { bloom: 0.34, vignette: 0.46, contrast: 1.08 };
 
@@ -385,8 +389,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       // the tube's mouth, side on: one last letter, half out
       const d = W.office.tubeMouth().dir;
       const side = new THREE.Vector3(-d.z, 0, d.x).normalize();
-      const pos = mouth.clone().addScaledVector(d, P ? 0.28 : 0.24).addScaledVector(side, P ? 0.3 : 0.26).add(V3(0, P ? 0.1 : 0.07, 0));
-      return { pos, tgt: mouth.clone().addScaledVector(d, 0.06).add(V3(0, -0.005, 0)), fov: P ? 40 : 30, focus: pos.distanceTo(mouth), ap: 0.0025 };
+      // in front of the mouth and above: the letter sticks out toward us, its address up, the dark bore behind
+      const pos = mouth.clone().addScaledVector(d, P ? 0.5 : 0.36).addScaledVector(side, P ? 0.1 : 0.12).add(V3(0, P ? 0.16 : 0.15, 0)).addScaledVector(d, -0.04 * k);
+      const tip = mouth.clone().addScaledVector(d, 0.05).add(V3(0, -0.01, 0)).addScaledVector(side, P ? -0.035 : 0);
+      return { pos, tgt: tip, fov: P ? 44 : 30, focus: pos.distanceTo(tip), ap: 0.003 };
     }
     case 'I': {
       // side on and wide: the giant stamp comes down out of the dark onto the whole desk
@@ -523,12 +529,13 @@ const section: CinemaSection = {
     const lastOn = s === 'H' || s === 'I' || s === 'J';
     W.last.group.visible = lastOn;
     if (lastOn) {
-      const out = smooth(seg(t, T.wont4 - 0.25, T.wont4 + 0.15)) * 0.5;
+      // it pushes out to halfway on "Won't", then stalls there, nudging, as the music holds its breath
+      const out = smooth(seg(t, T.wont4 - 0.25, T.wont4 + 0.15)) * LAST_OUT + 0.012 * smooth(seg(t, T.it4, T.it4End + 0.1));
       const d = mouth.dir;
-      const yaw = Math.atan2(-d.x, -d.z);
-      const tremble = 0.004 * Math.sin(t * 61) * (1 - smooth(seg(t, T.hit - 0.05, T.hit)));
-      const pos = mouth.pos.clone().addScaledVector(d, -LETTER.env.h * 0.5 + out * LETTER.env.h).add(V3(0, tremble, 0));
-      W.last.set({ pos, yaw, tiltX: -0.12, show: 1 });
+      // its bottom edge (local +z) comes out first, so the address reads to a camera in front of the mouth
+      const yaw = Math.atan2(d.x, d.z);
+      const pos = mouth.pos.clone().addScaledVector(d, -LETTER.env.h * 0.5 + out * LETTER.env.h).add(V3(0, -0.006, 0));
+      W.last.set({ pos, yaw, tiltX: Math.asin(-d.y), show: 1 });
     }
     // ---- the stamp
     const st = stampState(t, s);
@@ -568,7 +575,8 @@ const section: CinemaSection = {
     W.theatre.update({ t, curtain: 0, footlights: 0.35, stageKey: 0, glow: 0.2 });
     // ---- the office: the jolts, the swing, the tube's thunks
     const jolt = Math.max(sb.jolt * 0.6, sd.jolt, sf.jolt * 0.7, si.jolt * 1.4);
-    W.office.set({ t, lamp: 1, lampRock: lampRock(t), jolt, flap: tubeFlap(t, shots), door: 1, show: { tray: false } }, sub);
+    const flapOpen = t > T.wont4 - 0.3 && t < T.hit + 0.5 ? LAST_FLAP * smooth(seg(t, T.wont4 - 0.3, T.wont4 - 0.1)) : tubeFlap(t, shots);
+    W.office.set({ t, lamp: 1, lampRock: lampRock(t), jolt, flap: flapOpen, door: 1, show: { tray: false } }, sub);
     // ---- camera
     const cam = camFor(ctx, s, t);
     const imp = s === 'B' ? sb.impact * KICK.B : s === 'D' ? sd.impact * KICK.D : s === 'F' ? sf.impact * KICK.B : s === 'G2' ? (st?.st.impact ?? 0) * 0.003 : 0;

@@ -30,8 +30,8 @@ import { restyle } from '../../../heroes/hc-office.ts';
 
 export const MAX_CHIMNEYS = 512;
 /** world size of a chimney (m): height and width */
-const CH_H = 0.019;
-const CH_W = 0.0042;
+const CH_H = 0.015;
+const CH_W = 0.0052;
 /** chimneys keep this far apart (in ball radii) */
 const CH_GAP = 0.06;
 
@@ -377,7 +377,7 @@ export class HeatGlobe {
     const land = pts.filter((q) => q.land).map((q) => q.s);
     const ocean = pts.filter((q) => !q.land).map((q) => q.s);
     const seaPick = ocean.filter((_, i) => i % 23 === 0).slice(0, 700);
-    this.steam = new Plumes(seaPick, { perSource: 1, color: new THREE.Color(0.9, 0.88, 0.85), size: 0.016, grow: 3.6, rise: 0.12, period: 3.8, lift: 0.002, alpha: 0.2 });
+    this.steam = new Plumes(seaPick, { perSource: 2, color: new THREE.Color(0.92, 0.9, 0.87), size: 0.016, grow: 3.6, rise: 0.12, period: 3.8, lift: 0.002, alpha: 0.3 });
     this.steam.mat.uniforms.uFacing.value = 1;
     this.group.add(this.steam.mesh);
     // the column of smoke that stands over a busy world (wide shots): big slow puffs off the top
@@ -479,7 +479,7 @@ export class HeatGlobe {
     B.updateWorldMatrix(true, true);
     this.heatU.uHeat.value = clamp01(o.heat ?? 0);
     this.heatU.uTime.value = t;
-    if (this.chimMat) this.chimMat.emissiveIntensity = 0.6 + 2.4 * clamp01(o.heat ?? 0);
+    if (this.chimMat) this.chimMat.emissiveIntensity = 0.5 + 1.3 * clamp01(o.heat ?? 0);
     // chimneys sprout with a small overshoot
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();

@@ -13,6 +13,7 @@ import { HeatGlobe } from './interlude-globe.ts';
 import { DeskThermometer } from './interlude-thermo.ts';
 import { AtomDrift, type AtomPose } from './interlude-atoms.ts';
 import { HotSheets } from './interlude-paper.ts';
+import { HeatHaze } from './interlude-haze.ts';
 import { paperTag, counter, captionSlip, EDGE } from './patter-hud.ts';
 import { interludeTimes, type InterludeTimes } from './interlude-time.ts';
 
@@ -105,6 +106,8 @@ const E_TO = { l: new THREE.Vector3(-0.38, 0.34, 1.55), p: new THREE.Vector3(-0.
 const N_ATOMS = 110;
 const B_RELEASE = 1.25;
 const B_DRIFT: [number, number] = [2.0, 3.0];
+/** B: she has dissolved by this fraction of B_RELEASE after "atoms" */
+const B_DISSOLVE = 0.9;
 /** B: the camera (pos, aim) at the start and end of the shot; focus pulls from her to the door */
 /** B: the camera at desk level, so she stands black against the door's blue glass (offsets from her feet) */
 const B_CAM = {
@@ -116,6 +119,10 @@ const B_GOAL = { x: [-0.26, 0.02] as [number, number], y: [0.26, 0.55] as [numbe
 /** E: how far the letters brown (0..1, 1 = scorched through) and curl at the end */
 const SHEET_BROWN = 0.62;
 const SHEET_CURL = 0.55;
+/** E: the caption's centre (fractions of the frame: x, y) in 16:9 and 9:16, on the dark wall clear of the door */
+const CAPTION_AT = { l: [0.77, 0.18], p: [0.5, 0.155] };
+/** E: the heat haze over the globe: strength across the shot, sheet size (m) */
+const HAZE = { amount: 1.0, w: 0.55, h: 0.6 };
 /** the hot globe's own light on the desk round it (candela at full heat) */
 const HEAT_LIGHT = 0.45;
 /** grade: the warm room cooling to heat-orange */
@@ -133,6 +140,7 @@ interface World {
   whole: Silhouette;
   atoms: AtomDrift;
   sheets: HotSheets;
+  haze: HeatHaze;
 }
 let W: World;
 let T: InterludeTimes;
@@ -183,13 +191,15 @@ function lampAt(t: number) {
 let SIL_PIECES = 1;
 /** where atom i is at time t (null = still paper) */
 function atomPose(t: number, i: number, sil: Silhouette): AtomPose | null {
-  const order = hash(i * 7.77 + 1.3);
+  const start0 = sil.pieceWorld(i % SIL_PIECES);
+  // top first, like her dissolve (her height runs SIL_AT.y .. SIL_AT.y + SIL_H)
+  const order = 0.75 * (1 - clamp01((start0.y - SIL_AT.y) / SIL_H)) + 0.25 * hash(i * 7.77 + 1.3);
   const birth = T.atoms + order * B_RELEASE;
   if (t < birth) return null;
   const dur = lerp(B_DRIFT[0], B_DRIFT[1], hash(i * 2.9));
   const u = clamp01((t - birth) / dur);
   const e = easeInOutCubic(u);
-  const start = sil.pieceWorld(i % SIL_PIECES);
+  const start = start0;
   const sx = hash(i * 5.3);
   const sy = hash(i * 8.1);
   // up off the paper, a slow arc back past the globe, into the door's glass
@@ -318,7 +328,9 @@ const section: CinemaSection = {
     const sheets = new HotSheets(cin, hopes, (i) => `PROPOSITION No. ${PATTER.tally.from + 4 + i * 9}`);
     SHEETS.forEach(([x, z, yaw], i) => sheets.place(i, { pos: V3(GLOBE_AT.x + x, 0.0045, z), yaw }));
     ctx.group.add(sheets.group);
-    W = { office, globe, thermo, sil, whole, atoms, sheets };
+    const haze = new HeatHaze(2);
+    ctx.group.add(haze.group);
+    W = { office, globe, thermo, sil, whole, atoms, sheets, haze };
   },
 
   update(ctx, sub: SubFrame) {
@@ -340,14 +352,19 @@ const section: CinemaSection = {
       heatLight: HEAT_LIGHT,
     });
     W.thermo.update({ temp: tempAt(t) });
+    // heat haze rising off the globe (C on: the air starts to shimmer as the factories run hotter)
+    const gtop = W.globe.centre().add(V3(0, W.globe.radius * 0.6, 0));
+    W.haze.update(t, cin.camera, { at: gtop, amount: (s === 'C' || s === 'D' || s === 'E' ? 1 : 0) * HAZE.amount * smooth(seg(heat, 0.15, 0.7)), width: HAZE.w, height: HAZE.h });
     // the paper person: whole until "atoms", then she comes apart and fades as the atoms leave her
     const apart = smooth(seg(t, T.atoms - 0.05, T.atoms + B_RELEASE + 0.4));
+    // she dissolves, top first, as her atoms lift away (the pieces copy is never drawn: it only tells
+    // each atom where on her it starts)
     const herOn = s === 'A' || s === 'B' || s === 'K';
-    const split = t >= T.atoms - 0.04;
-    W.whole.update({ t });
-    W.whole.root.visible = herOn && !split;
-    W.sil.update({ t, apart, drift: V3(0.03, 0.03, -0.04), spread: 0.25, fade: smooth(seg(t, T.atoms + 0.15, T.atoms + B_RELEASE * 0.75)) });
-    W.sil.root.visible = herOn && split;
+    W.whole.update({ t, fade: smooth(seg(t, T.atoms - 0.05, T.atoms + B_RELEASE * B_DISSOLVE)), glow: 0.4 * smooth(seg(t, T.atoms - 0.3, T.atoms + 0.3)) });
+    W.whole.root.visible = herOn;
+    W.sil.update({ t, apart: 0, fade: 0 });
+    W.sil.root.visible = false;
+    void apart;
     W.atoms.mesh.visible = s === 'B' || s === 'C';
     if (s === 'B' || s === 'C') W.atoms.update(t, cin.camera, (i) => atomPose(t, i, W.sil));
     // the letters brown and curl in the heat
@@ -385,7 +402,7 @@ const section: CinemaSection = {
       // the note on the drift: what you're made of
       const a = smooth(seg(t, T.atoms + 0.3, T.atoms + 0.8)) * (1 - smooth(seg(t, T.will - 0.2, T.will + 0.1)));
       const at = cin.project(SIL_AT.clone().add(V3(0, SIL_H * 0.8, 0)));
-      paperTag(c, P ? cin.W * 0.5 : at.x - 260, P ? 300 : at.y - 120, INTERLUDE.atomsNote.label, INTERLUDE.atomsNote.value, { a, k, W: cin.W, H: cin.H, anchor: { x: at.x, y: at.y } });
+      paperTag(c, P ? cin.W * 0.5 : cin.W * 0.2, P ? 300 : cin.H * 0.32, INTERLUDE.atomsNote.label, INTERLUDE.atomsNote.value, { a, k, W: cin.W, H: cin.H, anchor: { x: at.x, y: at.y } });
     }
     if (s === 'C' || s === 'D') {
       // the doubling count
@@ -414,7 +431,7 @@ const section: CinemaSection = {
       // the one caption
       const a1 = smooth(seg(t, T.malice, T.malice + 0.4));
       const a2 = smooth(seg(t, T.heat, T.heat + 0.4));
-      captionSlip(c, cin.W / 2, P ? 300 : 170, INTERLUDE.caption, [a1, a2], { k: P ? 1.05 : 1, W: cin.W });
+      captionSlip(c, P ? cin.W / 2 : cin.W * CAPTION_AT.l[0], P ? cin.H * CAPTION_AT.p[1] : cin.H * CAPTION_AT.l[1], INTERLUDE.caption, [a1, a2], { k: P ? 1.05 : 0.95, W: cin.W });
     }
   },
 
