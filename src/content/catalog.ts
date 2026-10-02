@@ -165,8 +165,14 @@ export const SONGS: Song[] = [
     claim: 'Smart is how you steer, not where you steer. Smarter does not mean sharing our values.',
     logline: 'Most minds would never care how many stones are in the nest.',
     hook: "Smart is how you steer. It's not where you steer to.",
-    genre: 'Indie folk duet', engines: ['INK', 'GLOW'], minutes: 3.5,
-    claims: ['C5'], dependsOn: ['ice-cream'],
+    genre: 'Indie folk duet', engines: ['INK', 'GLOW'], minutes: 4.1,
+    claims: ['C5'], dependsOn: ['ice-cream'], video: 'nest-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/correct-nest/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/correct-nest/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/correct-nest-720p.mp4', portrait: '/films/correct-nest-720x1280.mp4' },
+      score: 'nest-3d',
+    },
     exits: [
       { label: 'It would still need us, trade with us, keep us around.', to: 'hopes-and-copes' },
       { label: "We'll make sure it asks our questions.", to: 'ice-cream' },
