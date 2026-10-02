@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
 import { text3d, type Text3D } from '../../../kit/text3d.ts';
 import { CnWorld, CnSky, groundY, NIGHT_GRADE } from '../../../heroes/cn-world.ts';
-import { Bird } from '../../../heroes/cn-birds.ts';
+import { Bird, profileShot } from '../../../heroes/cn-birds.ts';
 import { Nest, drawNote } from '../../../heroes/cn-nest.ts';
 import { Field, FIELD, FIELD_DIR, fieldToWorld } from './v1-field.ts';
 import { rescueVignette, EDGE } from './v1-hud.ts';
@@ -43,27 +43,30 @@ import { CN } from '../palette.ts';
 // ---------------------------------------------------------------- tweakables
 /** cuts land this long before their line's first word */
 const CUT_LEAD = 0.1;
-/** A: the birds on their backs (hill metres; heads toward -z), how far apart */
-const A_BIRD_X = 0.11;
-const A_BIRD_Z = 0.02;
-/** A: the inner wings reach toward each other (0..1), wings just touching */
-const A_WING = 1;
-/** A1: low in the grass in front of them, looking back at their faces: the camera sits this far from
- *  the midpoint of their heads (hill metres; -z is the side they face), drifting in by A1_PUSH */
-const A1_OFF = new THREE.Vector3(0.09, 0.06, -0.9);
-/** A1 portrait: straight on and further back (both birds in the narrow frame) */
-const A1_OFF_P = new THREE.Vector3(0.0, 0.13, -0.88);
-const A1_PUSH = 0.12;
-const A1_FOV = { l: 32, p: 50 };
-/** A2: cut behind them on "counting" (this long before it), then the crane up into their sky */
+/** A: the two birds (builder A's bullfinches, 'lie': resting low side by side, chest up, gazing at the sky);
+ *  hill metres, how far apart, and their yaw (0 = beak toward +z: they face across the frame, three-quarter) */
+const A_BIRD_X = 0.085;
+const A_BIRD_Z = 0.0;
+const A_YAW = 0.6;
+/** A1: builder A's profileShot (mid-distance three-quarter, moonlit against the Milky Way, grass parted along
+ *  the sightline), from just above their eye line: azimuth drifts from → to over the shot, height above the
+ *  birds (m), distance (m), lens, how far it eases in, and how far above their heads it aims */
+const A1_AZ: [number, number] = [0.15, 0.3];
+const A1_HEIGHT = 0.075;
+const A1_DIST = { l: 1.15, p: 1.45 };
+const A1_FOV = { l: 26, p: 40 };
+const A1_PUSH = 0.1;
+const A1_AIM_Y = { l: -0.02, p: 0.02 };
+/** A: dew sparkle on the grass (a near-lens blade's dew can streak across the frame) */
+const A_DEW = 0.5;
+/** A2: from that framing the camera cranes up (this far, metres) and tilts into the sky they're looking at,
+ *  starting this long before "counting" */
 const A2_LEAD = 0.08;
-const A2_FROM = new THREE.Vector3(0.03, 0.2, 0.46);
-const A2_FROM_TGT = new THREE.Vector3(0.0, 0.2, -1.0);
-const A2_TO = new THREE.Vector3(0.0, 1.1, 0.8);
+const A2_RISE = new THREE.Vector3(0, 0.9, -0.35);
 /** A2: as the crane settles, one warm star brightens dead ahead (the one the push flies to): from "stars" over this long */
 const BEACON_RISE = 1.0;
 /** A2: the crane's shutter (short: the sky turns under the lens) */
-const A2_SHUTTER = 0.22;
+const A2_SHUTTER = 0.12;
 /** A/B: the shared fov at the match cut (landscape, portrait) */
 const MATCH_FOV = { l: 40, p: 60 };
 /** B: the push (field frame): the camera's distance to the warm star goes from → to (an exponential dolly:
@@ -192,6 +195,18 @@ function cAim(t: number, P: boolean) {
   return { aim: C_AT.clone().add(aimN.lerp(aimR, r)), focusPt: C_AT.clone().add(nestPt.lerp(rightPt, r)) };
 }
 
+/** A: builder A's profile framing of the two birds at time t (the azimuth drifts over the shot; a slow push) */
+function aProfile(ctx: SectionCtx, t: number) {
+  const P = ctx.cin.portrait;
+  const u = smooth(seg(t, T.t0, T.counting));
+  const pc = profileShot(ctx.cin, [W.him, W.her], { az: lerp(A1_AZ[0], A1_AZ[1], u), height: A1_HEIGHT, dist: (P ? A1_DIST.p : A1_DIST.l) * (1 - A1_PUSH * u), fov: P ? A1_FOV.p : A1_FOV.l });
+  // aim at the pair (a touch above): from just above their eye line, looking a little down onto the meadow
+  const heads = W.him.headWorld().lerp(W.her.headWorld(), 0.5);
+  pc.target.copy(heads).add(V3(0, P ? A1_AIM_Y.p : A1_AIM_Y.l, 0));
+  pc.focus = pc.pos.distanceTo(heads);
+  return pc;
+}
+
 // ---------------------------------------------------------------- cameras
 interface Cam {
   pos: THREE.Vector3;
@@ -209,23 +224,14 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   const mf = P ? MATCH_FOV.p : MATCH_FOV.l;
   switch (s) {
     case 'A': {
+      // A1: the profile two-shot (builder A's profileShot), a slow drift round them; A2: crane up into their sky
       const c0 = T.counting - A2_LEAD;
-      if (t < c0) {
-        // A1: in the grass at their heads (framed on wherever the pose puts their heads), a slow push
-        const k = easeInOutCubic(seg(t, a, c0));
-        const heads = W.him.headWorld().add(W.her.headWorld()).multiplyScalar(0.5);
-        const chests = W.him.chestWorld().add(W.her.chestWorld()).multiplyScalar(0.5);
-        const tgt = heads.clone().lerp(chests, 0.45);
-        const off = (P ? A1_OFF_P : A1_OFF).clone().multiplyScalar(1 - A1_PUSH * k);
-        const pos = tgt.clone().add(off);
-        return { pos, tgt, fov: P ? A1_FOV.p : A1_FOV.l, focus: pos.distanceTo(heads), ap: 0.0035 };
-      }
-      // A2: over their heads toward their sky, then the crane up into it
-      const k = easeInOutCubic(seg(t, c0 + 0.35, b));
-      const pos = A2_FROM.clone().lerp(A2_TO, k);
-      const d0 = A2_FROM_TGT.clone().sub(A2_FROM).normalize();
+      const pc = aProfile(ctx, t);
+      const k = easeInOutCubic(seg(t, c0, b));
+      const pos = pc.pos.clone().addScaledVector(A2_RISE, k);
+      const d0 = pc.target.clone().sub(pc.pos).normalize();
       const dir = d0.lerp(FIELD_DIR, k).normalize();
-      return { pos, tgt: pos.clone().addScaledVector(dir, 2), fov: lerp(P ? 56 : 38, mf, k), focus: lerp(0.55, 40, k), ap: lerp(0.004, 0.0, k) };
+      return { pos, tgt: pos.clone().addScaledVector(dir, 2), fov: lerp(pc.fov, mf, k), focus: lerp(pc.focus, 40, k), ap: lerp(pc.aperture, 0.0, k) };
     }
     case 'B': {
       const k = easeInOutCubic(u);
@@ -328,8 +334,8 @@ const section: CinemaSection = {
       // the birds first: shot A frames on their heads
       const turn = smooth(seg(t, T.you - 0.25, T.you + 0.2)) * (1 - smooth(seg(t, T.counting - 0.1, T.counting + 0.4)));
       const herTurn = smooth(seg(t, T.you + 0.15, T.you + 0.55)) * (1 - smooth(seg(t, T.counting + 0.1, T.counting + 0.6)));
-      W.him.pose({ t, pos: birdPos(-1), yaw: Math.PI, action: 'lie', look: turn > 0.01 ? W.her.headWorld() : null, side: 'R', wing: A_WING });
-      W.her.pose({ t, pos: birdPos(1), yaw: Math.PI, action: 'lie', look: herTurn > 0.01 ? W.him.headWorld() : null, side: 'L', wing: A_WING });
+      W.him.pose({ t, pos: birdPos(-1), yaw: A_YAW, action: 'lie', look: turn > 0.01 ? W.her.headWorld() : null });
+      W.her.pose({ t, pos: birdPos(1), yaw: A_YAW, action: 'lie', look: herTurn > 0.01 ? W.him.headWorld() : null });
     }
     // ---- camera (the skies ride on it)
     const cam = camFor(ctx, s, t);
@@ -355,7 +361,9 @@ const section: CinemaSection = {
       // ---- A: the hill, the two birds on their backs
       const ph = birdPos(-1);
       const pr = birdPos(1);
-      W.hill.update(cin, { t, sub, grassAt: { x: 0, z: 0 }, clear: [{ x: ph.x, z: ph.z, r: 0.17, press: 1 }, { x: pr.x, z: pr.z, r: 0.17, press: 1 }], shadowAt: { x: 0, z: 0 }, shadowSize: 1.2, wind: 0.7 });
+      // the birds' own clearings, plus the parting along the profile shot's sightline
+      const sight = aProfile(ctx, t).clear;
+      W.hill.update(cin, { t, sub, grassAt: { x: 0, z: 0 }, clear: [{ x: ph.x, z: ph.z, r: 0.15, press: 1 }, { x: pr.x, z: pr.z, r: 0.15, press: 1 }, ...sight], shadowAt: { x: 0, z: 0 }, shadowSize: 1.2, wind: 0.7, dew: A_DEW });
     } else {
       // ---- out there
       W.sky.update(cin, t, { space: 1, moons: 0, glow: 0, defocus: s === 'C' ? 0.6 : 0.15, exposure: s === 'C' ? 0.55 : 1.0 }, sub);

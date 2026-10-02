@@ -4,7 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
 import { CnWorld, CnSky, groundY, NIGHT_GRADE } from '../../../heroes/cn-world.ts';
-import { Bird } from '../../../heroes/cn-birds.ts';
+import { Bird, profileShot } from '../../../heroes/cn-birds.ts';
 import { Nest, drawNote } from '../../../heroes/cn-nest.ts';
 import { MindInstrument, MindTrail, compassReady, moonEnv } from '../../../heroes/cn-compass.ts';
 import { Field, FIELD, FLOCK, fieldToWorld } from './v1-field.ts';
@@ -45,12 +45,19 @@ import { CN } from '../palette.ts';
 /** cuts land this long before their word */
 const CUT_LEAD = 0.1;
 /** A: the birds (as in v1) and the close two-shot from her side; she turns on "Oh" */
-const A_BIRD_X = 0.11;
-const A_BIRD_Z = 0.02;
-const A_OFF = new THREE.Vector3(0.32, 0.05, -0.5);
-const A_FOV = { l: 30, p: 46 };
-/** A: portrait sits this much further back */
-const A_PORTRAIT_BACK = 1.7;
+const A_BIRD_X = 0.085;
+const A_BIRD_Z = 0.0;
+/** A: their yaw (as v1 A: three-quarter, facing across the frame) */
+const A_YAW = 0.6;
+/** A: builder A's profileShot, closer than v1 A and from further round (azimuth from → to), from just above
+ *  their eye line: height (m), distance (m), lens, how far above their heads it aims */
+const A_AZ: [number, number] = [0.42, 0.5];
+const A_HEIGHT = 0.065;
+const A_DIST = { l: 0.85, p: 1.15 };
+const A_FOV = { l: 26, p: 40 };
+const A_AIM_Y = { l: -0.02, p: 0.01 };
+/** A: dew sparkle on the grass (a near-lens blade's dew can streak) */
+const A_DEW = 0.5;
 const A_TURN_LEAD = 0.15;
 /** B: the camera (offsets from the warm star, in star radii) pulls back over the shot; the needles swing
  *  one after another (B_START, B_END, B_SWING below) */
@@ -180,6 +187,16 @@ function nestPos(t: number) {
   return AL(MIND_AT).add(local);
 }
 
+/** A: builder A's profile framing of the pair at time t */
+function aProfile(ctx: SectionCtx, t: number) {
+  const P = ctx.cin.portrait;
+  const u = smooth(seg(t, shotStart('A'), shotEnd('A')));
+  const pc = profileShot(ctx.cin, [W.him, W.her], { az: lerp(A_AZ[0], A_AZ[1], u), height: A_HEIGHT, dist: (P ? A_DIST.p : A_DIST.l) * (1 - 0.06 * u), fov: P ? A_FOV.p : A_FOV.l });
+  const heads = W.him.headWorld().lerp(W.her.headWorld(), 0.5);
+  pc.target.copy(heads).add(V3(0, P ? A_AIM_Y.p : A_AIM_Y.l, 0));
+  return pc;
+}
+
 // ---------------------------------------------------------------- cameras
 interface Cam {
   pos: THREE.Vector3;
@@ -195,11 +212,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   const u = seg(t, a, b);
   switch (s) {
     case 'A': {
-      // close two-shot from her side, a slow drift in
-      const heads = W.him.headWorld().add(W.her.headWorld()).multiplyScalar(0.5);
-      const tgt = heads.clone().lerp(W.her.headWorld(), 0.35);
-      const pos = tgt.clone().add(A_OFF.clone().multiplyScalar((1 - 0.08 * smooth(u)) * (P ? A_PORTRAIT_BACK : 1)));
-      return { pos, tgt, fov: P ? A_FOV.p : A_FOV.l, focus: pos.distanceTo(W.her.headWorld()), ap: 0.003 };
+      // builder A's profile two-shot of the pair, closer than v1's; a slow drift round them
+      const pc = aProfile(ctx, t);
+      return { pos: pc.pos, tgt: pc.target, fov: pc.fov, focus: pc.pos.distanceTo(W.her.headWorld()), ap: pc.aperture };
     }
     case 'B': {
       const k = easeInOutCubic(u);
@@ -299,8 +314,8 @@ const section: CinemaSection = {
       // she turns her head to him on "Oh"; he stays on the sky a beat, then glances back
       const turn = smooth(seg(t, T.oh - A_TURN_LEAD, T.oh + 0.3));
       const back = smooth(seg(t, T.think, T.think + 0.4));
-      W.her.pose({ t, pos: birdPos(1), yaw: Math.PI, action: 'lie', look: turn > 0.01 ? W.him.headWorld() : null, side: 'L', wing: 1 });
-      W.him.pose({ t, pos: birdPos(-1), yaw: Math.PI, action: 'lie', look: back > 0.01 ? W.her.headWorld() : null, side: 'R', wing: 1 });
+      W.her.pose({ t, pos: birdPos(1), yaw: A_YAW, action: 'lie', look: turn > 0.01 ? W.him.headWorld() : null });
+      W.him.pose({ t, pos: birdPos(-1), yaw: A_YAW, action: 'lie', look: back > 0.01 ? W.her.headWorld() : null });
     }
     // ---- camera (the skies ride on it)
     const cam = camFor(ctx, s, t);
@@ -323,7 +338,10 @@ const section: CinemaSection = {
     if (onHill) {
       const ph = birdPos(-1);
       const pr = birdPos(1);
-      W.hill.update(cin, { t, sub, grassAt: { x: 0, z: 0 }, clear: [{ x: ph.x, z: ph.z, r: 0.17, press: 1 }, { x: pr.x, z: pr.z, r: 0.17, press: 1 }], shadowAt: { x: 0, z: 0 }, shadowSize: 1.2, wind: 0.7, sky: { cool: 0.5 } });
+      const u = seg(t, shotStart('A'), shotEnd('A'));
+      const sight = aProfile(ctx, t).clear;
+      void u;
+      W.hill.update(cin, { t, sub, grassAt: { x: 0, z: 0 }, clear: [{ x: ph.x, z: ph.z, r: 0.15, press: 1 }, { x: pr.x, z: pr.z, r: 0.15, press: 1 }, ...sight], shadowAt: { x: 0, z: 0 }, shadowSize: 1.2, wind: 0.7, dew: A_DEW, sky: { cool: 0.5 } });
       return;
     }
     Object.assign(G, GRADE_SPACE);
