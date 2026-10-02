@@ -58,6 +58,13 @@ Use the named constants at the top of the section file. The grade is set per sho
 ### A fast move looks smeared or doubled
 Shorten the shutter for that shot with the section's `shutter` option (0.15–0.3 for page turns, drops and whips). Raise `samples` only if needed.
 
+### Text runs off a card, plate or sign
+Lay it out with `src/cinema/kit/fit.ts`: `fitText(c, text, box, { id, family, weight, maxSize, padding, … })`, then `drawFitted`. The kit wraps and shrinks the text to the box, inside its padding, and reports anything that still can't fit. Then check the whole film:
+```bash
+npx tsx render/qa-fit.ts --video <id>
+```
+It steps through the film with a text audit switched on (`?qafit=1`), lists every overflow with the time it first appears, and exits 1 if there are any. Run it with `--w 1080 --h 1920` too.
+
 ## Re-render one moment (both aspects)
 
 The dev server runs at http://127.0.0.1:5178 (`npm run dev`).

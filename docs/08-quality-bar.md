@@ -81,4 +81,7 @@ Common to all of them:
 - [ ] Every section scores at least 4 on every rubric row at full size, 16:9 and 9:16, including Clarity: a non-reader could explain every line from the picture.
 - [ ] Read-along lyrics: every line readable as sung, integrated, never clashing with the HUD.
 - [ ] Side by side with `img/bar/`, the new frames hold up.
+- [ ] **Text fits everywhere.** Every card, plate, label and sign lays its text out with `src/cinema/kit/fit.ts` (`fitText` / `fillFitted`, with a safe margin inside any printed frame). `npx tsx render/qa-fit.ts --video <id>` passes in both aspects. Then look at the cards in the actual shots too: a line that nearly touches a frame reads as touching it once the card is seen in perspective.
+- [ ] **No interpenetration.** A hand never passes through a card or prop it touches (attach held things to a grip frame), and stacked things layer correctly (a later card covers an earlier card's seal). Scrub every contact moment at 12 fps.
+- [ ] **Count what you draw.** Fingers on hands, legs on creatures, digits in numbers: the picture must match the words exactly (No. 02's "six-finger" hand once had seven).
 - [ ] Final render from a worktree; phone cuts under 30 MB; site cuts deployed.
