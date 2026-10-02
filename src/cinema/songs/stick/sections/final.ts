@@ -86,9 +86,9 @@ const BOARD_R = 1500;
 /** how much the alternate squares sink into the dark (the board's checker) */
 const BOARD_DARK = 0.22;
 /** the moon lifts a little as we rise, so the dark sand and the paper sea still read under the board */
-const BOARD_MOON = 1.6;
+const BOARD_MOON = 1.1;
 /** …and a cool light from overhead fills the paper sand and sea seen from above (intensity) */
-const SKY_FILL = 0.9;
+const SKY_FILL = 0.5;
 /** the board's lines (× their base brightness): faint rulings over the paper world, not a glowing floor */
 const BOARD_LINES = 0.42;
 /** the sea half of the board rides just above the paper wave crests (builder A's rows grow taller with distance:
@@ -338,7 +338,7 @@ const section: CinemaSection = {
       return { from, to, start: hash(i * 6.3) };
     });
     // the overhead fill for the high shots (the paper world must still read from above)
-    const fill = new THREE.DirectionalLight(PS.moon, 0);
+    const fill = new THREE.DirectionalLight(new THREE.Color(PS.moon).lerp(new THREE.Color(PS.night), 0.35), 0);
     fill.position.set(-20, 120, 30);
     fill.target.position.set(0, 0, -20);
     ctx.group.add(fill, fill.target);
