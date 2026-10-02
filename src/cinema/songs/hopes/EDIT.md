@@ -135,7 +135,10 @@ Gotchas: black paper reads as a silhouette only against a light ground (a cream 
 - **Move a cut**: the `cuts` object in each section's `setup()` keys every cut to a word in `v2-time.ts`; change the word or `CUT_LEAD`.
 - **Re-time a hit** (the flood, the dial's spring, the pen, the spin, the hound's roll, the rosettes): find it in `update()`; each is `seg(t, T.<word>, ...)`. Word names: `FB_V2` / `FB_V3` in `v2-time.ts`.
 - **Re-frame a shot**: the shot's camera constants at the top (`*_DIST`, `*_ELEV`, `*_FOV`, `*_CAM`; `l` = 16:9, `p` = 9:16), or its branch at the bottom of `update()`.
-- **Brighter / darker shot**: `GRADE[shot].exposure`.
+- **Brighter / darker shot**: `GRADE[shot].exposure` (also `bloom`, `halation`, `contrast`).
+- **The read-along**: each section's `lyrics()` returns ONE placement for the whole verse (`'low'`; 0.84 in 9:16), so no line jumps or changes size at a cut. Shots are framed so their hero sits above it: if a new framing puts something under the words, move the camera's aim (the hero rises in frame when the aim moves toward the camera), not the lyrics.
+- **9:16 stage shots**: `PORTRAIT_LIFT` (top of each section) raises the theatre shots' aim so the spare height shows the backcloth.
+- **The letter run** (both propositions): `v2-letter.ts` (`SLIDE_AFTER`, `ENV_BACK`, `ENV_LIFT`, `SLAM`; `cameraA`/`cameraG`).
 - **Repaint a backdrop**: v2 `paperSky` / `nightCloth` (v2.ts), the map (`v2-map.ts`), v3 `parlour` / `showHall` (`v3-art.ts`).
 - **Swap the stage props' places**: the stage-local x constants (`E_*`, `CUSHION_X`, `COUCH_X`, `PODIUM_X`, `MAN_X`, `HOUND_AT`).
 - **Re-render** v2 + v3 key frames: `npx tsx render/frames.ts --video hopes-3d --at 33,36.5,40,43.5,46.5,50,52,54.5,57.5,58.6,61,64,65.9 --out /tmp/hc-b --sheet` (add `--w 1080 --h 1920` for 9:16).

@@ -330,7 +330,7 @@ const section: CinemaSection = {
       // page as the pen writes the verdict
       const u = easeInOutCubic(seg(t, C.B, C.C));
       const w = smooth(seg(t, T.weaker - 0.4, T.too));
-      const a = P ? s.ledger.pageWorld(-1, 0.5, 0.6) : s.ledger.pageWorld(-1, 0.62, 0.7);
+      const a = P ? s.ledger.pageWorld(-1, 0.5, 0.5) : s.ledger.pageWorld(-1, 0.62, 0.46);
       const b = s.ledger.pageWorld(1, 0.42, 0.4);
       const aim = a.clone().lerp(b, w);
       const d = P ? lerp(B_DIST.p[0], B_DIST.p[1], u) : lerp(B_DIST.l[0], B_DIST.l[1], u);

@@ -342,8 +342,8 @@ export class Ledger {
     }
     const edgeM = officeMat(cin, { map: texture(ecv), roughness: 0.8, env: 0.05 });
     for (const s of [-1, 1]) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(W - 0.004, block, H - 0.004), edgeM);
-      b.position.set(s * (W / 2 + 0.002), 0.006 + block / 2, 0);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(W - 0.004, block - 0.0012, H - 0.004), edgeM);
+      b.position.set(s * (W / 2 + 0.002), 0.006 + (block - 0.0012) / 2, 0);
       b.castShadow = b.receiveShadow = true;
       this.group.add(b);
     }
@@ -452,7 +452,8 @@ export class Ledger {
 
   /** page surface height above the page block at distance d from the spine */
   private pageY(d: number) {
-    return -LEDGER.gutter * Math.exp(-d / 0.022) + 0.0015 * Math.sin(Math.min(1, d / LEDGER.pageW) * Math.PI);
+    // the page rises out of the gutter (never below the page block's top) and bellies a touch
+    return LEDGER.gutter * (1 - Math.exp(-d / 0.022)) + 0.0015 * Math.sin(Math.min(1, d / LEDGER.pageW) * Math.PI);
   }
 
   /** a point on a page (page -1 left, 1 right; u 0..1 left→right, v 0..1 bottom→top) in world space */
