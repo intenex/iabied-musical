@@ -345,10 +345,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       // close behind the pair as they split, then a crane up and back to the wide as they part into a V:
       // her to the river (left), him home (right); it holds on the map of the two ways for "Smart's not the heart"
       const k = easeInOutCubic(seg(t, a + E_CRANE[0], a + E_CRANE[1]));
-      const near = SPLIT.clone().add(P ? V(0.25, 0.25, 1.9) : V(0.2, 0.2, 1.45));
+      const near = SPLIT.clone().add(P ? V(0.3, 0.55, 3.6) : V(0.2, 0.2, 1.45));
       const wide = PERCH.clone().add(P ? V(-0.6, 6.4, 7.6) : V(0.5, 4.0, 5.0));
       const pos = near.lerp(wide, k).add(V(0.25 * smooth(seg(t, a + E_CRANE[1], b)), 0, 0));
-      const t0 = SPLIT.clone().add(V(-0.1, -0.25, -3));
+      // early on, look between the two birds (in 9:16 they'd leave the narrow frame otherwise)
+      const pair = flightPos('him', flightU('him', t)).lerp(flightPos('her', flightU('her', t)), 0.5);
+      const t0 = P ? pair.add(V(0, -0.35, -0.6)) : SPLIT.clone().add(V(-0.1, -0.25, -3));
       const t1 = V(P ? -2.6 : -1.2, PERCH.y - (P ? 2.9 : 1.9), -8.5);
       const tgt = t0.lerp(t1, k);
       return { pos, tgt, fov: P ? lerp(66, 64, k) : lerp(56, 50, k), focus: lerp(pos.distanceTo(SPLIT) + 0.6, pos.distanceTo(V(-1, PERCH.y - 1, -7)), k), ap: lerp(0.002, 0.0012, k) };
