@@ -51,6 +51,32 @@ export const SHARED = {
 // ============================================================== A · INTRO + CH1 (builder A)
 
 // ============================================================== B · V1 (builder B)
+// The shared puppets (heroes/qz-puppets.ts), the podium and lectern
+// (heroes/qz-podium.ts), and section v1 (sections/v1.ts). Callers of the shared
+// heroes may pass their own words; these are the defaults.
+
+/** THE PUPPETS · the hostess's question cards (SETUP: drawn at load). A card shows `head` over its big number */
+export const PUPPETS = {
+  card: {
+    head: 'QUESTION',
+    /** the card's big number for question n (src: lyrics, "Question one/two/three!") */
+    label: (n: number) => String(n),
+    /** the bonus round's card: 'HEAD\nBIG' (src: lyrics, "Bonus round!") */
+    bonus: 'BONUS\nROUND',
+    /** small print at the card's foot */
+    show: 'STUDIO 9',
+  },
+};
+
+/** THE PODIUM AND THE LECTERN (SETUP) */
+export const PODIUM = {
+  /** the contestant's answer lamp (src: storyboard › Recurring devices 3, "an answer light (NO / blank)") */
+  answer: 'NO',
+  /** the plate over the bulb score (stuck on 0: the brief, "The skeptic's score never leaves 0") */
+  score: 'SCORE',
+  /** the lectern's stacked cards (same faces as the hostess's card) */
+  cardText: (n: number) => PUPPETS.card.label(n),
+};
 
 // ============================================================== C · V2 + V3 (builder C)
 
