@@ -357,7 +357,7 @@ const section: CinemaSection = {
       const e = cin.project(w.orrery.planetWorld('earth'));
       const sl = cin.project(w.piePlanets.sliverWorld());
       const ha = seg(t, T.percent, T.percent + 0.2);
-      hairline(c, sl, e, V4.planetPie.pct + ' = ' + V4.planetPie.slice, { a: ha * (1 - seg(t, T.starting - 0.2, T.starting)), draw: seg(t, T.percent, T.percent + 0.55), k });
+      hairline(c, sl, e, V4.planetPie.pct + ' = ' + V4.planetPie.slice, { a: ha * (1 - seg(t, T.starting - 0.2, T.starting)), draw: seg(t, T.percent, T.percent + 0.55), k, lift: (P ? 120 : 170) * k, labelAt: 0.9 });
       const ta = seg(t, T.starting, T.starting + 0.25);
       paperTag(c, e.x + (P ? -40 : -260), e.y - (P ? 210 : 170), V4.orrery.startsHere, V4.orrery.startsSub, { a: ta, k: k * 1.1, anchor: { x: e.x, y: e.y }, W: cin.W, H: cin.H, tilt: -0.05 });
     }

@@ -10,6 +10,8 @@ import { HC } from '../palette.ts';
  */
 
 export const EDGE = 64;
+/** the slate's box (top-left, design units): tags never cover it */
+export const SLATE = { w: 400, h: 96 };
 
 /** where the tally's paper tag hangs after v4's verdict (and through the chorus's opening hold), as fractions of the frame */
 export const TALLY_TAG = { land: [0.84, 0.34], port: [0.72, 0.3] };
@@ -67,6 +69,8 @@ export function paperTag(c: CanvasRenderingContext2D, x: number, y: number, text
   let by = y - h / 2;
   bx = Math.min(Math.max(bx, EDGE), o.W - EDGE - w);
   by = Math.min(Math.max(by, EDGE), o.H - EDGE - h);
+  // keep clear of the film's slate (top-left)
+  if (bx < SLATE.w && by < SLATE.h) by = SLATE.h;
   const pop = 0.85 + 0.15 * Math.min(1, o.a * 1.4);
   c.globalAlpha = Math.min(1, o.a * 1.5);
   // the thread
@@ -136,7 +140,7 @@ export function paperTag(c: CanvasRenderingContext2D, x: number, y: number, text
 }
 
 /** the debunker's dashed vermilion pencil from a to b (drawn on over `draw` 0..1), with a label at the middle */
-export function hairline(c: CanvasRenderingContext2D, a: { x: number; y: number }, b: { x: number; y: number }, label: string, o: { a: number; draw: number; k?: number; lift?: number }) {
+export function hairline(c: CanvasRenderingContext2D, a: { x: number; y: number }, b: { x: number; y: number }, label: string, o: { a: number; draw: number; k?: number; lift?: number; labelAt?: number }) {
   if (o.a <= 0.01) return;
   const k = o.k ?? 1;
   c.save();
@@ -173,12 +177,15 @@ export function hairline(c: CanvasRenderingContext2D, a: { x: number; y: number 
     c.font = `900 ${Math.round(30 * k)}px "Big Shoulders Display"`;
     (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${(3 * k).toFixed(1)}px`;
     c.textAlign = 'center';
-    const ty = 0.25 * a.y + 0.5 * my + 0.25 * b.y;
+    // the label sits on the curve at labelAt (0 = at a, 1 = at b), lifted a little above it
+    const u = o.labelAt ?? 0.5;
+    const tx = (1 - u) * (1 - u) * a.x + 2 * (1 - u) * u * mx + u * u * b.x;
+    const ty = (1 - u) * (1 - u) * a.y + 2 * (1 - u) * u * my + u * u * b.y - (u === 0.5 ? 0 : 34 * k);
     const tw = c.measureText(label).width;
     c.fillStyle = 'rgba(12,8,6,0.72)';
-    c.fillRect(mx - tw / 2 - 14 * k, ty - 30 * k, tw + 28 * k, 42 * k);
+    c.fillRect(tx - tw / 2 - 14 * k, ty - 30 * k, tw + 28 * k, 42 * k);
     c.fillStyle = '#FF6A55';
-    c.fillText(label, mx, ty);
+    c.fillText(label, tx, ty);
   }
   c.restore();
 }
