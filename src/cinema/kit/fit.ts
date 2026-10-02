@@ -287,3 +287,52 @@ export function installTextAudit() {
     return maxWidth == null ? stroke.call(this, text, x, y) : stroke.call(this, text, x, y, maxWidth);
   };
 }
+
+/**
+ * The largest size (≤ maxSize) at which ONE line fits `maxW` (real ink width,
+ * tracking included). Leaves c.font set to it. Reports an overflow if even
+ * minSize is too wide. For single-line labels drawn by the caller.
+ */
+export function fitWidth(
+  c: CanvasRenderingContext2D,
+  s: string,
+  maxW: number,
+  o: { id: string; family: string; weight?: number | string; italic?: boolean; maxSize: number; minSize?: number; tracking?: number },
+): number {
+  const minSize = o.minSize ?? Math.max(8, Math.round(o.maxSize * 0.35));
+  let size = Math.floor(o.maxSize);
+  for (; size > minSize; size--) {
+    setFont(c, fontString(o, size), (o.tracking ?? 0) * size);
+    if (inkWidth(c, s) <= maxW) break;
+  }
+  setFont(c, fontString(o, size), (o.tracking ?? 0) * size);
+  if (inkWidth(c, s) > maxW + 0.5) reportOverflow({ id: o.id, text: s, need: `${Math.round(inkWidth(c, s))}px of ${Math.round(maxW)}px at ${size}px` });
+  return size;
+}
+
+/**
+ * A KEY ......... VALUE row: the largest size (≤ maxSize) at which `left` and
+ * `right` both fit between x0 and x1 with at least `gap` px between them.
+ * Leaves c.font set. Draw `left` left-aligned at x0 and `right` right-aligned
+ * at x1 yourself.
+ */
+export function fitPair(
+  c: CanvasRenderingContext2D,
+  left: string,
+  right: string,
+  x0: number,
+  x1: number,
+  o: { id: string; family: string; weight?: number | string; maxSize: number; minSize?: number; gap?: number; tracking?: number },
+): number {
+  const gap = o.gap ?? 40;
+  const minSize = o.minSize ?? Math.max(8, Math.round(o.maxSize * 0.35));
+  let size = Math.floor(o.maxSize);
+  const need = () => inkWidth(c, left) + (right ? inkWidth(c, right) + gap : 0);
+  for (; size > minSize; size--) {
+    setFont(c, fontString(o, size), (o.tracking ?? 0) * size);
+    if (need() <= x1 - x0) break;
+  }
+  setFont(c, fontString(o, size), (o.tracking ?? 0) * size);
+  if (need() > x1 - x0 + 0.5) reportOverflow({ id: o.id, text: `${left} | ${right}`, need: `${Math.round(need())}px of ${Math.round(x1 - x0)}px at ${size}px` });
+  return size;
+}

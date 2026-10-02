@@ -11,7 +11,7 @@
  * No words live here: every string comes from the caller (copy.ts).
  */
 
-import { fitText as kitFit } from '../kit/fit.ts';
+import { fitText as kitFit, fitPair, fitWidth } from '../kit/fit.ts';
 
 export const ART = { w: 960, h: 1600 };
 
@@ -765,10 +765,10 @@ function drawRows(L: Layers, rows: string[], accent: number[]) {
   rows.forEach((r, i) => {
     const [k, v] = r.split('|');
     const c = accent.includes(i) ? L.acc : L.ink;
-    const sz = Math.min(rh * 0.62, 118);
-    const by = y0 + rh * (i + 0.5) + sz * 0.36;
     c.save();
-    c.font = `900 ${sz}px "Big Shoulders Display"`;
+    // key and value share the row: shrink both until they keep a clear gap (kit/fit.ts)
+    const sz = fitPair(c, (k ?? '').toUpperCase(), v ?? '', 150, W - 150, { id: `cards-art/row/${k}`, family: 'Big Shoulders Display', weight: 900, maxSize: Math.min(rh * 0.62, 118), gap: 60 });
+    const by = y0 + rh * (i + 0.5) + sz * 0.36;
     c.textAlign = 'left';
     c.fillText((k ?? '').toUpperCase(), 150, by);
     c.textAlign = 'right';
@@ -1187,7 +1187,7 @@ const BACKS: Record<BackArt, BackDraw> = {
       b.rows.slice(0, 2).forEach((s, i) => {
         L.ink.save();
         L.ink.textAlign = 'left';
-        L.ink.font = `500 ${i ? 40 : 48}px "Martian Mono"`;
+        fitWidth(L.ink, s, w * 0.96, { id: `cards-art/moon/${i}`, family: 'Martian Mono', weight: 500, maxSize: i ? 40 : 48 });
         L.ink.fillText(s, x + w * 0.02, y + h * (0.76 + i * 0.1));
         L.ink.restore();
       });
@@ -1255,15 +1255,14 @@ const BACKS: Record<BackArt, BackDraw> = {
       L.foil.restore();
       L.ink.save();
       L.ink.textAlign = 'left';
-      L.ink.font = '900 84px "Big Shoulders Display"';
+      // the name and the years share the row: the years shrink first, then the name (kit/fit.ts)
+      fitWidth(L.ink, yrs ?? '', w * 0.62, { id: `cards-art/cascade/yrs/${i}`, family: 'Big Shoulders Display', weight: 700, maxSize: 66, minSize: 30 });
+      const yrsW = L.ink.measureText(yrs ?? '').width;
+      const yrsFont = L.ink.font;
+      fitWidth(L.ink, name ?? '', Math.max(60, w - 44 - yrsW - 36), { id: `cards-art/cascade/name/${i}`, family: 'Big Shoulders Display', weight: 900, maxSize: 84, minSize: 36 });
       L.ink.fillText(name ?? '', x + 44, ry);
       L.ink.textAlign = 'right';
-      let fs = 66;
-      L.ink.font = `700 ${fs}px "Big Shoulders Display"`;
-      while (L.ink.measureText(yrs ?? '').width > w * 0.62 && fs > 36) {
-        fs -= 2;
-        L.ink.font = `700 ${fs}px "Big Shoulders Display"`;
-      }
+      L.ink.font = yrsFont;
       L.ink.fillText(yrs ?? '', x + w, ry);
       L.ink.restore();
       if (i < 3) {
@@ -1477,12 +1476,7 @@ const BACKS: Record<BackArt, BackDraw> = {
       L.ink.textAlign = 'left';
       L.ink.font = `900 ${FORECAST_LAYOUT.year}px "Big Shoulders Display"`;
       L.ink.fillText(yr ?? '', R.x0, R.yearBase);
-      let fs = FORECAST_LAYOUT.says;
-      L.ink.font = `900 ${fs}px "Big Shoulders Display"`;
-      while (L.ink.measureText(says ?? '').width > R.x1 - R.x0 && fs > 40) {
-        fs -= 2;
-        L.ink.font = `900 ${fs}px "Big Shoulders Display"`;
-      }
+      fitWidth(L.ink, says ?? '', R.x1 - R.x0, { id: `cards-art/forecast/${i}`, family: 'Big Shoulders Display', weight: 900, maxSize: FORECAST_LAYOUT.says, minSize: 36 });
       L.ink.fillText(says ?? '', R.x0, R.saysBase);
       // the full-length track the bar shrinks along: a thin engraved outline with ticks
       L.ink.lineWidth = 3;
@@ -1504,7 +1498,7 @@ const BACKS: Record<BackArt, BackDraw> = {
     rows.forEach(([k, v], i) => {
       const ry = y + rh * (i + 0.75);
       L.ink.save();
-      L.ink.font = '900 76px "Big Shoulders Display"';
+      fitPair(L.ink, k ?? '', v ?? '', x + 20, x + w - 20, { id: `cards-art/inventory/${k}`, family: 'Big Shoulders Display', weight: 900, maxSize: Math.min(76, rh * 0.7), gap: 40 });
       L.ink.textAlign = 'left';
       L.ink.fillText(k ?? '', x + 20, ry);
       L.ink.textAlign = 'right';
@@ -1553,12 +1547,7 @@ export function drawBack(b: CardBack): HTMLCanvasElement {
   if (b.sub) {
     L.ink.save();
     L.ink.textAlign = 'center';
-    L.ink.font = '500 34px "Martian Mono"';
-    let sz = 34;
-    while (L.ink.measureText(b.sub).width > W - 260 && sz > 18) {
-      sz -= 1;
-      L.ink.font = `500 ${sz}px "Martian Mono"`;
-    }
+    fitWidth(L.ink, b.sub, W - 300, { id: `cards-art/back-sub`, family: 'Martian Mono', weight: 500, maxSize: 34, minSize: 16 });
     L.ink.fillText(b.sub, W / 2, 1440);
     L.ink.restore();
   }
