@@ -1,0 +1,6 @@
+{
+  "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms and pitch tracks of the vocal stem, cross-checked with the take's line stamps. null keeps the model's time.",
+  "lines": [
+    { "section": "coda", "text": "It won't carry on our story. It won't know what we were.", "words": [null, null, null, null, null, null, null, null, null, null, null, 176.5], "why": "'were.' was interpolated at 175.75, inside the held 'we'. The pitch track shows 'what' on E4-D#4 decaying to silence at 175.25, 'we' entering on F4 at 175.46 and held, then the step up to A#4 at 176.5: the second note is 'were'" }
+  ]
+}
