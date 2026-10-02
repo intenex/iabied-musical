@@ -1,10 +1,553 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, hit, path, shake } from '../../../kit/anim.ts';
+import { CnWorld, groundY, NIGHT_GRADE, SKY, type Clearing } from '../../../heroes/cn-world.ts';
+import { Nest, drawNote, isCorrect } from '../../../heroes/cn-nest.ts';
+import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
+import { StoneTitle } from './intro-title.ts';
+import { labParams, labUpdate } from './intro-lab.ts';
+import { introTimes, type IntroTimes } from './intro-time.ts';
+import { INTRO } from '../copy.ts';
+import { CN } from '../palette.ts';
 
-/** STUB (intro): replaced by its section builder. See docs/storyboard-06.md. */
+/**
+ * INTRO · 0–31.8 · "Once, around a faraway star" (builder A). Storyboard: docs/storyboard-06.md (INTRO).
+ * Heroes: heroes/cn-world.ts (the hill, the sky, the moon rig), cn-nest.ts (the nests, margin notes),
+ * cn-birds.ts (the real sparrow model); intro-title.ts (the stone title).
+ *
+ * Shots (chosen by frame time; each cuts on a word):
+ *   A  0 → "people"-B_LEAD   black; ONE faraway star fades in and twinkles alone; on "faraway" a margin
+ *                            note: too far for any message from Earth; the rest of the sky fades up and
+ *                            the camera drifts down through thin cloud to the big moon over the hill
+ *                                                                              "Once, around a faraway star,"
+ *   B  → "And"-CUT_LEAD      telephoto on the big moon: a flock of the bird-people crosses it in
+ *                            silhouette on "birds", then the lens zooms out as they glide down onto
+ *                            the hill of long grass                          "there lived a people of birds."
+ *   C  → "stones"+C_END      close: a bird lays the fifth stone into its nest with its beak; on "right"
+ *                            the nest glows warm from inside; notes: 5 ✓, then (primes) on "prime"
+ *                                     "And the birds believed a nest was only right if it held a prime number of stones."
+ *   D  → "To"-E_LEAD         a row of six nests along the ridge (2…7 stones): one lights per spoken
+ *                            number, 2 3 5 7, each with a soft click and its note; 4 and 6 stay cold
+ *                            grey with ✗                                     "Two. Three. Five. Seven. Never four. Never six."
+ *   E  → 31.8                she nestles into the seven-stone nest; the mathematician's "rule" note is
+ *                            struck through on "that wasn't a rule"; on "correct" the nest blooms like
+ *                            a hearth and CORRECT NEST rises out of the grass in stone; the camera
+ *                            cranes up over the glowing row toward the sky (v1 opens on the stars)
+ *                                     "To a bird, that wasn't a rule. It just felt... correct."
+ * Words: copy.ts INTRO. Word times: intro-time.ts. Edit map: ../EDIT.md (Intro).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** cuts land this long before their word */
+const CUT_LEAD = 0.25;
+/** B (the moon) starts this long before "people" */
+const B_LEAD = 0.3;
+/** C ends (D begins) this long after "stones" ends */
+const C_END = 0.45;
+/** E starts this long before "To" */
+const E_LEAD = 0.45;
+/** A: the one star fades in over these seconds; the rest of the sky over [once, once + SKY_IN] */
+const ONE_IN: [number, number] = [0.7, 2.6];
+const SKY_IN = 3.6;
+/** A: the camera starts tilting down from the star this long after "faraway" */
+const TILT_LAG = 0.35;
+/** A: where the camera stands (on the slope below the crest, looking toward the big moon) */
+const A_CAM = new THREE.Vector3(1.5, 0, 24);
+/** B: the telephoto camera and the flock */
+const B_CAM = new THREE.Vector3(1.2, 0, 30);
+const B_FOV: [number, number] = [3.1, 30];
+const FLOCK_N = 15;
+/** B: how far from the camera the flock crosses the moon (m) */
+const FLOCK_D = 55;
+/** C: the nest the bird lays its fifth stone into (world xz) and the bird's heading */
+const C_NEST = { x: 3.4, z: 0.9 };
+const C_YAW = 1.25;
+/** C: the peck: clip times (s into the sparrow's Bite clip) for head up / beak lowest / back up */
+const PECK = { up: 1.3, low: 1.6, end: 1.875 };
+/** C: the head comes down over this long before "right"; the stone settles over SETTLE */
+const PECK_IN = 0.55;
+/** C: the camera (offset from the nest), landscape / portrait */
+const C_CAM = { l: new THREE.Vector3(-0.32, 0.5, 0.95), p: new THREE.Vector3(-0.2, 0.75, 0.95) };
+const SETTLE = 0.16;
+/** D: the row along the ridge (x positions, landscape) and its stone counts */
+const ROW_X = [-1.1, -0.66, -0.22, 0.22, 0.66, 1.1];
+const ROW_N = [2, 3, 4, 5, 6, 7];
+/** D (9:16): the row folds into two columns of three, far to near */
+const ROW_P = [
+  [-0.24, -0.62],
+  [0.24, -0.62],
+  [-0.24, -0.08],
+  [0.24, -0.08],
+  [-0.24, 0.46],
+  [0.24, 0.46],
+];
+/** stone size (half-length, m) in the intro's nests: a little bigger than the hero default so counts read */
+const STONE = 0.034;
+/** the crest's grass is shorter where the birds nest (multiplier) */
+const CREST_GRASS = 0.55;
+/** D: the click: how fast a nest lights on its word (s) and the flash decay */
+const LIGHT_IN = 0.16;
+const FLASH_TAU = 0.22;
+/** E: the title (cap height m, distance behind the row), rise duration after "correct" */
+const TITLE_CAP = 0.3;
+const TITLE_Z = -1.15;
+const TITLE_RISE = 0.9;
+/** E: the close camera on her in the seven-stone nest (offset from the nest), landscape / portrait */
+const E_CLOSE = { l: new THREE.Vector3(-0.42, 0.3, 0.72), p: new THREE.Vector3(-0.22, 0.42, 0.78) };
+/** grade */
+const GRADE = { ...NIGHT_GRADE };
+
+// ---------------------------------------------------------------- state
+type Shot = 'A' | 'B' | 'C' | 'D' | 'E';
+interface World {
+  w: CnWorld;
+  cNest: Nest;
+  row: Nest[];
+  him: Bird;
+  her: Bird;
+  flock: Flock;
+  title: StoneTitle;
+  /** C: where the bird stands so its beak meets the fifth slot at the bottom of the peck */
+  cBird: THREE.Vector3;
+}
+let W: World;
+let T: IntroTimes;
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const G = (x: number, z: number, dy = 0) => V3(x, groundY(x, z) + dy, z);
+
+function starts() {
+  return { A: 0, B: T.people - B_LEAD, C: T.and - CUT_LEAD, D: T.stonesEnd + C_END, E: T.to - E_LEAD };
+}
+const ORDER: Shot[] = ['A', 'B', 'C', 'D', 'E'];
+function shotAt(t: number): Shot {
+  const s = starts();
+  let r: Shot = 'A';
+  for (const k of ORDER) if (t >= s[k]) r = k;
+  return r;
+}
+const shotStart = (s: Shot) => starts()[s];
+const shotEnd = (s: Shot) => {
+  const i = ORDER.indexOf(s);
+  return i < ORDER.length - 1 ? starts()[ORDER[i + 1]] : T.t1;
+};
+
+// ---------------------------------------------------------------- layout helpers
+function rowPos(i: number, portrait: boolean) {
+  if (portrait) return G(ROW_P[i][0], ROW_P[i][1]);
+  return G(ROW_X[i], 0.0);
+}
+/** when row nest i lights (its spoken number), or null for 4 and 6 */
+function rowWord(i: number): number | null {
+  const n = ROW_N[i];
+  return n === 2 ? T.two : n === 3 ? T.three : n === 5 ? T.five : n === 7 ? T.seven : null;
+}
+function rowNever(i: number): number | null {
+  const n = ROW_N[i];
+  return n === 4 ? T.four : n === 6 ? T.six : null;
+}
+
+// ---------------------------------------------------------------- the flock (B)
+function moonBasis(cam: THREE.Vector3) {
+  const d = SKY.moonA.clone();
+  const r = d.clone().cross(V3(0, 1, 0)).normalize();
+  const u = r.clone().cross(d).normalize();
+  return { d, r, u, c: cam.clone().addScaledVector(d, FLOCK_D) };
+}
+function flockPose(i: number, t: number, camB: THREE.Vector3): BirdPose | null {
+  const { r, u, c } = moonBasis(camB);
+  const h = (k: number) => {
+    const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  // a loose V: each bird offset back and to the side, a little phase lag
+  const lag = (i % 2 ? 1 : -1) * Math.ceil(i / 2);
+  const off = r.clone().multiplyScalar(-Math.abs(lag) * 0.55).addScaledVector(u, lag * 0.28 + (h(1) - 0.5) * 0.3);
+  const tc = T.birds1 + (h(2) - 0.5) * 0.1;
+  const land = G(-0.9 + (i / (FLOCK_N - 1)) * 1.9 + (h(3) - 0.5) * 0.3, -0.35 + (h(4) - 0.5) * 0.7, 0);
+  const p0 = c.clone().addScaledVector(r, -7.5).addScaledVector(u, 0.9).add(off);
+  const p1 = c.clone().add(off);
+  const p2 = c.clone().addScaledVector(r, 5).addScaledVector(u, -3.5).add(off.clone().multiplyScalar(0.6));
+  const p3 = land.clone().add(V3(0, 1.2, 1.5));
+  const p4 = land;
+  const t0 = tc - 0.9;
+  const t4 = shotEnd('B') + 0.9 + h(5) * 0.4;
+  const k = seg(t, t0, t4);
+  // time-warp so the bird crosses the moon centre exactly at tc
+  const kc = (tc - t0) / (t4 - t0);
+  const kk = k < kc ? (k / kc) * 0.25 : 0.25 + ((k - kc) / (1 - kc)) * 0.75;
+  const pts = [p0, p1, p2, p3, p4];
+  const pos = path(pts, kk);
+  const ahead = path(pts, Math.min(1, kk + 0.01));
+  const dir = ahead.clone().sub(pos);
+  const yaw = Math.atan2(dir.x, dir.z);
+  const pitch = Math.atan2(dir.y, Math.hypot(dir.x, dir.z)) * 0.6;
+  const landing = kk > 0.86;
+  return {
+    t,
+    pos,
+    yaw,
+    pitch: landing ? 0 : pitch,
+    roll: Math.sin(t * 1.3 + i) * 0.08,
+    action: landing ? 'land' : kk > 0.55 ? 'glide' : 'fly',
+    u: landing ? seg(kk, 0.86, 1) : 0,
+    flap: 1.15 + h(6) * 0.3,
+    scale: 0.9 + h(7) * 0.2,
+  };
+}
+
+// ---------------------------------------------------------------- cameras
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  focus: number;
+  ap: number;
+}
+function bCam() {
+  const pos = B_CAM.clone();
+  pos.y = groundY(pos.x, pos.z) + 0.5;
+  return pos;
+}
+function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const a = shotStart(s);
+  const b = shotEnd(s);
+  const u = easeInOutCubic(seg(t, a, b));
+  switch (s) {
+    case 'A': {
+      const pos = A_CAM.clone();
+      pos.y = groundY(pos.x, pos.z) + 1.4 + 2.2 * (1 - smooth(seg(t, T.faraway, b)));
+      // down from the star to the big moon over the crest
+      const dirEnd = SKY.moonA.clone().add(V3(0, -0.28, 0)).normalize();
+      const k = easeInOutCubic(seg(t, T.faraway + TILT_LAG, b + 0.25));
+      const dir = SKY.one.clone().lerp(dirEnd, k).normalize();
+      dir.add(V3(0.02 * Math.sin(t * 0.21), 0, 0)).normalize();
+      return { pos, tgt: pos.clone().addScaledVector(dir, 10), fov: lerp(P ? 46 : 32, P ? 52 : 36, k), focus: 30, ap: 0.0 };
+    }
+    case 'B': {
+      const pos = bCam();
+      const { c } = moonBasis(pos);
+      const z = easeInOutCubic(seg(t, T.birds1End - 0.1, b + 0.2));
+      const fov = lerp(B_FOV[0] * (P ? 1.6 : 1), B_FOV[1] * (P ? 1.45 : 1), Math.pow(z, 1.6));
+      // follow the flock's centre a little, then settle on the crest under the moon
+      const crest = G(0, -0.2, 0.6);
+      const tgt = c.clone().lerp(crest.clone().add(V3(0, P ? 2.4 : 1.6, 0)), smooth(seg(t, T.birds1End, b)) * 0.75);
+      tgt.addScaledVector(V3(1, 0, 0), 1.2 * smooth(seg(t, a, T.birds1 + 0.4)) - 0.6);
+      return { pos, tgt, fov, focus: pos.distanceTo(c), ap: 0.0 };
+    }
+    case 'C': {
+      const n = G(C_NEST.x, C_NEST.z, 0.05);
+      const pos = n.clone().add(P ? C_CAM.p : C_CAM.l);
+      pos.add(V3(0.05, -0.06, -0.14).multiplyScalar(u));
+      const tgt = n.clone().add(V3(P ? -0.06 : -0.12, P ? 0.04 : 0.06, 0));
+      pos.add(shake(t * 3, 0.002 * hit(t, T.right, 0.2), 3));
+      return { pos, tgt, fov: P ? 40 : 30, focus: pos.distanceTo(n), ap: 0.006 };
+    }
+    case 'D': {
+      if (P) {
+        const pos = G(0.04, 1.35, 1.3).add(V3(0.04 * u, -0.08 * u, -0.1 * u));
+        const tgt = G(0, -0.1, -0.02);
+        return { pos, tgt, fov: 42, focus: pos.distanceTo(G(0, -0.08, 0)), ap: 0.005 };
+      }
+      const pos = G(-0.22 + 0.36 * u, 2.05, 1.12 - 0.08 * u);
+      const tgt = G(-0.05 + 0.1 * u, 0.05, 0.02);
+      return { pos, tgt, fov: 37, focus: pos.distanceTo(G(0, 0, 0)), ap: 0.006 };
+    }
+    default: {
+      // E: close on her in the seven-stone nest; on "correct" crane up and back over the row to the sky
+      const n7 = rowPos(5, P);
+      const close = P ? n7.clone().add(E_CLOSE.p) : n7.clone().add(E_CLOSE.l);
+      const closeT = n7.clone().add(V3(0, 0.1, 0));
+      const k = easeInOutCubic(seg(t, T.correct - 0.3, b + 1.2));
+      const wide = P ? G(0.1, 2.4, 1.0) : G(0.25, 2.3, 1.0);
+      const wideT = P ? G(0, -0.45, 0.35) : G(0, -0.3, 0.3);
+      const pos = path([close, close.clone().lerp(wide, 0.35).add(V3(0, 0.25, 0)), wide], k);
+      const tgt = closeT.clone().lerp(wideT, smooth(k * 1.15));
+      // tip up toward the sky at the very end (v1 opens on the stars)
+      const up = smooth(seg(t, b - 1.6, b + 0.6));
+      tgt.add(V3(0, 0.5 * up, -0.4 * up));
+      pos.add(V3(-0.03, 0.01, -0.06).multiplyScalar(smooth(seg(t, a, T.correct))));
+      const fp = closeT.clone().lerp(G(0, -0.35, 0), smooth(k));
+      return { pos, tgt, fov: lerp(P ? 40 : 30, P ? 50 : 38, k), focus: pos.distanceTo(fp), ap: lerp(0.006, 0.004, k) };
+    }
+  }
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update(ctx) {
-    ctx.cin.shot({ x: 0, y: 1.6, z: 6 }, { x: 0, y: 1, z: 0 }, { fov: 40 });
+  // short shutters on the tilt off the star (no star trails), the moon zoom and the crane
+  shutter: (_ctx, t) => {
+    if (!T) return 0.5;
+    const s = shotAt(t);
+    if (s === 'A') return t > T.faraway ? 0.14 : 0.5;
+    if (s === 'B') return t > T.birds1End - 0.2 ? 0.12 : 0.22;
+    if (s === 'E' && t > T.correct) return 0.3;
+    return 0.5;
+  },
+
+  async setup(ctx) {
+    T = introTimes(ctx);
+    const cin = ctx.cin;
+    const env = cin.envMap;
+    const w = new CnWorld(cin, { stones: 30 });
+    await w.ready;
+    ctx.group.add(w.group);
+    const cNest = new Nest({ n: 5, env, seed: 11, stone: STONE });
+    const row = ROW_N.map((n, i) => new Nest({ n, env, seed: 20 + i, stone: STONE }));
+    for (const nn of [cNest, ...row]) ctx.group.add(nn.group);
+    const him = new Bird('him', { env });
+    const her = new Bird('her', { env });
+    const flock = new Flock(FLOCK_N, { env, model: 'bird' });
+    const title = new StoneTitle(env, INTRO.title);
+    await Promise.all([him.ready, her.ready, flock.ready, title.ready]);
+    ctx.group.add(him.group, her.group, flock.group, title.group);
+    // C: stand the bird so that at the bottom of its peck its beak is over the fifth slot
+    cNest.group.position.copy(G(C_NEST.x, C_NEST.z));
+    const slot = cNest.slotWorld(4);
+    him.pose({ t: 0, pos: V3(0, 0, 0), yaw: C_YAW, action: 'peck', clipT: PECK.low });
+    const beak0 = him.beakWorld();
+    const cBird = V3(slot.x - beak0.x, 0, slot.z - beak0.z);
+    cBird.y = groundY(cBird.x, cBird.z);
+    W = { w, cNest, row, him, her, flock, title, cBird };
+  },
+
+  update(ctx, sub: SubFrame) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const lab = labParams();
+    if (lab) {
+      for (const o of [W.cNest.group, W.title.group, W.flock.group, ...W.row.map((n) => n.group)]) o.visible = false;
+      labUpdate(cin, t, sub, W.w, W.him, W.her, lab);
+      Object.assign(cin.grade, GRADE);
+      return;
+    }
+    const s = shotAt(sub.frameT);
+    const cam = camFor(ctx, s, t);
+    cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
+    // look-dev only: ?cncam=x,y,z,tx,ty,tz,fov,aperture overrides the camera
+    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('cncam') : null;
+    if (dbg) {
+      const v = dbg.split(',').map(Number);
+      cin.shot(V3(v[0], v[1], v[2]), V3(v[3], v[4], v[5]), { fov: v[6] ?? 30, aperture: v[7] ?? 0 });
+    }
+    // ---- visibility per shot
+    const inC = s === 'C';
+    const inRow = s === 'D' || s === 'E';
+    W.cNest.group.visible = inC;
+    W.row.forEach((n) => (n.group.visible = inRow));
+    W.flock.group.visible = s === 'B';
+    W.title.group.visible = s === 'E';
+    W.him.group.visible = inC || inRow;
+    W.her.group.visible = inRow;
+    // ---- the sky and the hill
+    const A = s === 'A';
+    const clear: Clearing[] = [];
+    let grassAt = { x: 0, z: 0 };
+    let shadowAt = { x: 0, z: 0 };
+    let shadowSize = 2;
+    if (inC) {
+      grassAt = { x: C_NEST.x, z: C_NEST.z + 0.4 };
+      shadowAt = C_NEST;
+      shadowSize = 0.8;
+      clear.push({ x: C_NEST.x, z: C_NEST.z, r: W.cNest.radius * 2.0 }, { x: W.cBird.x, z: W.cBird.z, r: 0.22 });
+      // a parting along the line of sight
+      for (const f of [0.35, 0.65]) clear.push({ x: lerp(C_NEST.x, cam.pos.x, f), z: lerp(C_NEST.z, cam.pos.z, f), r: 0.18, press: 0.7 });
+    } else if (inRow) {
+      grassAt = { x: 0, z: P ? 0.3 : 0.5 };
+      shadowSize = 2.2;
+      for (let i = 0; i < 6; i++) {
+        const p = rowPos(i, P);
+        clear.push({ x: p.x, z: p.z, r: W.row[i].radius * 1.9 });
+      }
+      if (s === 'E') clear.push({ x: 0, z: P ? -1.35 : TITLE_Z, r: 0.6, press: 0.6 });
+    }
+    const oneK = A ? smooth(seg(t, ONE_IN[0], ONE_IN[1])) : 1;
+    const skyK = A ? smooth(seg(t, T.once, T.once + SKY_IN)) : 1;
+    const moonK = A ? smooth(seg(t, T.faraway + 0.4, shotEnd('A'))) : 1;
+    W.w.update(cin, {
+      t,
+      sub,
+      wind: 0.8,
+      gust: 0.5,
+      grassAt,
+      clear,
+      shadowAt,
+      shadowSize,
+      sky: {
+        one: A ? 1 - skyK : 0,
+        stars: skyK,
+        milky: A ? smooth(seg(t, T.once + 1.0, T.once + SKY_IN + 0.6)) : 1,
+        moons: moonK,
+        glow: moonK,
+        cloud: A ? 0.75 * Math.sin(Math.PI * seg(t, T.faraway + 0.2, shotEnd('A') + 0.4)) : 0,
+        sol: 0.25,
+        defocus: s === 'B' ? 0.05 : 0.3,
+        exposure: oneK,
+      },
+      grassHeight: inC || inRow ? CREST_GRASS : 1,
+      fireflies: A || s === 'B' ? 0.5 : 1,
+      dew: s === 'B' ? 0.3 : 1,
+    });
+    // ---- B: the flock across the moon
+    if (s === 'B') {
+      const camB = bCam();
+      W.flock.update(t, (i) => flockPose(i, t, camB));
+    }
+    // ---- C: the bird lays the fifth stone
+    if (inC) {
+      const rel = T.right - 0.04;
+      const ct =
+        t < rel - PECK_IN
+          ? lerp(0.5, PECK.up, seg(t, shotStart('C'), rel - PECK_IN))
+          : t < rel
+            ? lerp(PECK.up, PECK.low, easeInOutCubic(seg(t, rel - PECK_IN, rel)))
+            : lerp(PECK.low, PECK.end, seg(t, rel, rel + 0.45));
+      const pose: BirdPose = { t, pos: W.cBird, yaw: C_YAW, action: 'peck', clipT: ct, breathe: 0.6 };
+      if (t > rel + 0.45) Object.assign(pose, { action: 'idle', clipT: undefined, look: W.cNest.centreWorld() });
+      // the release point: the beak at the bottom of the peck
+      W.him.pose({ ...pose, action: 'peck', clipT: PECK.low, t: rel, look: undefined });
+      const from = W.him.beakWorld();
+      W.him.pose(pose);
+      const glow = smooth(seg(t, T.right - 0.02, T.right + 0.3));
+      const flash = hit(t, T.right, FLASH_TAU);
+      if (t < rel) W.cNest.update({ t, count: 4, held: W.him.beakWorld(), glow, flash });
+      else W.cNest.update({ t, count: 4 + Math.min(1, 0.81 + 0.19 * seg(t, rel, rel + SETTLE)), from, glow, flash });
+    }
+    // ---- D/E: the row
+    if (inRow) {
+      for (let i = 0; i < 6; i++) {
+        const n = W.row[i];
+        n.group.position.copy(rowPos(i, P));
+        n.group.rotation.y = i * 0.9;
+        const wd = rowWord(i);
+        let glow = wd !== null ? smooth(seg(t, wd - 0.02, wd + LIGHT_IN)) : 0;
+        let flash = wd !== null ? hit(t, wd, FLASH_TAU) : 0;
+        // E: on "correct" every correct nest blooms like a hearth (the seven most)
+        if (s === 'E') {
+          flash += hit(t, T.correct, 0.9) * (i === 5 ? 1.3 : 0.6);
+          glow = Math.max(glow, 1);
+        }
+        n.update({ t, glow, flash: Math.min(1.6, flash) });
+      }
+      // the two birds: in D they stand behind the row watching; in E she nestles into the seven
+      const n7 = rowPos(5, P);
+      const himPos = P ? G(0.62, 0.95) : G(1.78, -0.42);
+      W.him.pose({ t, pos: himPos, yaw: P ? -2.6 : -2.4, action: 'idle', look: s === 'D' ? rowPos(2, P).add(V3(0, 0.05, 0)) : n7 });
+      if (s === 'D') {
+        W.her.pose({ t, pos: P ? G(-0.62, 0.95) : G(1.95, 0.05), yaw: P ? 2.6 : -1.9, action: 'idle', look: rowPos(3, P) });
+      } else {
+        const t0 = shotStart('E');
+        const walk = easeInOutCubic(seg(t, t0, T.bird + 0.35));
+        const from = n7.clone().add(V3(0.32, 0, 0.12));
+        const pos = from.clone().lerp(n7, walk);
+        pos.y = groundY(pos.x, pos.z) + 0.028 * walk + 0.012 * Math.abs(Math.sin(walk * Math.PI * 3)) * (1 - walk);
+        const settled = t > T.bird + 0.35;
+        const fluff = seg(t, T.bird + 0.5, T.bird + 1.4);
+        const pose: BirdPose = settled
+          ? fluff > 0 && fluff < 1
+            ? { t, pos, yaw: -1.9, action: 'shake', u: fluff }
+            : { t, pos, yaw: -1.9, action: 'sit', look: cin.camera.position.clone().lerp(n7, 0.5).add(V3(0, 0.15, 0)), head: { tilt: 0.12 * smooth(seg(t, T.felt, T.correct)) } }
+          : { t, pos, yaw: lerp(-2.6, -1.9, walk), action: 'idle' };
+        W.her.pose(pose);
+      }
+    }
+    // ---- E: the title rises on "correct"
+    if (s === 'E') {
+      W.title.layout(P, P ? TITLE_CAP * 0.85 : TITLE_CAP);
+      const base = P ? G(0, -1.35) : G(0, TITLE_Z);
+      W.title.group.position.copy(base).add(V3(0, -0.01, 0));
+      W.title.update(t, { rise: seg(t, T.correct, T.correct + TITLE_RISE), glow: 0.6 * smooth(seg(t, T.correct, T.correct + 0.5)), centre: base.clone().add(V3(0, -0.1, 0.4)) });
+    }
+    // ---- grade
+    const Gd = cin.grade;
+    Object.assign(Gd, GRADE);
+    if (A) {
+      Gd.vignette = 0.55;
+      Gd.bloom = 0.42;
+    }
+    if (s === 'B') {
+      Gd.bloom = 0.38;
+      Gd.halation = 0.28;
+    }
+    if (s === 'E') {
+      const bloom = hit(sub.frameT, T.correct, 0.8);
+      Gd.bloom = 0.32 + 0.18 * bloom;
+      Gd.exposure = 1 + 0.08 * bloom;
+    }
+  },
+
+  hud(ctx, t) {
+    if (labParams()) return;
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const s = shotAt(t);
+    const k = P ? 1.25 : 1;
+    const edge = 64;
+    if (s === 'A') {
+      // the faraway star's note
+      const sp = W.w.moonScreen(cin, 'one');
+      // fades as the star drifts up out of frame (the note never clips an edge)
+      const inside = smooth(seg(sp.y, edge, edge + 160)) * smooth(seg(sp.x, edge, edge + 80)) * smooth(seg(cin.W - sp.x, edge, edge + 80));
+      const a = smooth(seg(t, T.faraway, T.faraway + 0.3)) * (1 - smooth(seg(t, T.there - 0.2, T.there + 0.3))) * inside;
+      if (sp.visible && a > 0.01) {
+        const lx = Math.min(cin.W - edge - 520 * k, Math.max(edge, sp.x + 60 * k));
+        const ly = Math.min(cin.H - edge, Math.max(edge + 40, sp.y + 90 * k));
+        drawNote(c, lx, ly, INTRO.far, { a, k: k * 0.9, write: seg(t, T.faraway, T.faraway + 1.1), leader: { x: sp.x, y: sp.y } });
+      }
+    }
+    if (s === 'C') {
+      const np = cin.project(W.cNest.centreWorld());
+      const a = 1 - smooth(seg(t, shotEnd('C') - 0.3, shotEnd('C')));
+      const x = Math.min(cin.W - edge - 260 * k, np.x + (P ? 150 : 230) * k);
+      const y = Math.max(edge + 40, np.y - (P ? 210 : 150) * k);
+      drawNote(c, x, y, INTRO.laid(5), { a, k: k * 1.6, write: seg(t, T.right + 0.05, T.right + 0.5), leader: { x: np.x + 30 * k, y: np.y - 10 * k } });
+      drawNote(c, x, y + 60 * k, INTRO.primes, { a, k: k * 1.25, write: seg(t, T.prime, T.prime + 0.55) });
+    }
+    if (s === 'D') {
+      for (let i = 0; i < 6; i++) {
+        const n = ROW_N[i];
+        const wd = rowWord(i) ?? rowNever(i);
+        if (wd === null) continue;
+        const p = cin.project(W.row[i].centreWorld().add(V3(0, 0, W.row[i].radius * (P ? 0.9 : 1.2))));
+        const a = 1 - smooth(seg(t, shotEnd('D') - 0.3, shotEnd('D')));
+        drawNote(c, p.x, p.y + (P ? 120 : 92) * k, INTRO.count(n, isCorrect(n)), { a, k: k * 1.45, align: 'center', write: seg(t, wd, wd + 0.35) });
+      }
+    }
+    if (s === 'E') {
+      // the mathematician's "rule", struck through: to a bird it isn't a rule
+      const a = smooth(seg(t, T.to, T.to + 0.4)) * (1 - smooth(seg(t, T.it - 0.3, T.it + 0.2)));
+      const x = P ? cin.W / 2 : cin.W - edge - 470 * k;
+      const y = P ? edge + 220 : edge + 120;
+      drawNote(c, x, y, INTRO.rule, { a, k: k * 1.15, align: P ? 'center' : 'left', write: seg(t, T.to, T.bird + 0.6), strike: seg(t, T.wasnt, T.ruleEnd + 0.1) });
+      // the title's number, under the stone letters
+      const ta = smooth(seg(t, T.correct + 0.5, T.correct + 1.0));
+      if (ta > 0) {
+        const tb = cin.project((P ? G(0, -1.35) : G(0, TITLE_Z)).add(V3(0, -0.06, 0.1)));
+        c.save();
+        c.globalAlpha = ta;
+        c.font = `400 ${Math.round(22 * k)}px "Martian Mono"`;
+        c.fillStyle = CN.note;
+        c.textAlign = 'center';
+        (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(6 * k)}px`;
+        c.shadowColor = 'rgba(2,4,8,0.9)';
+        c.shadowBlur = 10;
+        c.fillText(INTRO.titleNo, tb.x, Math.min(cin.H - edge, tb.y + 40 * k));
+        c.restore();
+      }
+    }
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const s = shotAt(t);
+    const P = ctx.cin.portrait;
+    if (s === 'A') return { place: P ? 0.72 : 'low', theme: 'night' };
+    if (s === 'D') return { place: P ? 0.14 : 'high', theme: 'night' };
+    if (s === 'E') return { place: P ? 0.86 : 'low', theme: 'night' };
+    return { place: 'low', theme: 'night' };
   },
 };
 export default section;

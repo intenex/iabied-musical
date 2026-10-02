@@ -68,8 +68,10 @@ export const BIRD = {
 const DBG_ALBEDO = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnbirddbg') === '1';
 /** plumage correction over the feather texture: pale → buff, red patches → chestnut (0..1), overall gain */
 const PLUMAGE = { buff: 1.0, buffRGB: [0.066, 0.047, 0.03], streakRGB: [0.03, 0.019, 0.012], chestnut: 1.0, gain: 1.0 };
+/** the bill: where it starts along head → tip (0..1), its radius (× length), its horn colour (linear) */
+const BEAK = { start: 0.42, radius: 0.32, horn: [0.075, 0.062, 0.05] };
 /** the highest a bird's gaze goes (rad above horizontal) */
-const LOOK_MAX_EL = 0.85;
+const LOOK_MAX_EL = 0.7;
 /** the jaw at rest: an extra close (rad, about the bird's side axis) so the beak never hangs open */
 export const JAW = { close: -0.3 };
 /** a grounded bird's tail scale (the model's tail is fanned; a resting sparrow's is closed) */
@@ -448,6 +450,7 @@ export class Bird {
           for (let k = 0; k < SUBDIV; k++) g = subdivideSkinned(g);
           mesh.geometry = g;
           this.addEyes(mesh as THREE.SkinnedMesh, o.env);
+          this.markBeak(mesh as THREE.SkinnedMesh);
         } else smoothSeams(mesh.geometry as THREE.BufferGeometry);
         const pm = new THREE.MeshPhysicalMaterial({
           map: src.map ?? null,
@@ -471,7 +474,10 @@ export class Bird {
         // bleached white) and its red-brown patches a soft chestnut; then a gentle per-bird hue shift
         const ds = L.desat;
         pm.onBeforeCompile = (sh) => {
-          sh.fragmentShader = sh.fragmentShader.replace(
+          sh.vertexShader = sh.vertexShader
+            .replace('#include <common>', '#include <common>\nattribute float aBeak; varying float vBeak;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBeak = aBeak;');
+          sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vBeak;').replace(
             '#include <map_fragment>',
             `#include <map_fragment>
              {
@@ -480,13 +486,15 @@ export class Bird {
                // mid albedo, reddish → dark chestnut-brown streaks; the brown back is kept as is.
                vec3 c = diffuseColor.rgb;
                float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
-               float redK = smoothstep(0.03, 0.12, c.r - max(c.g, c.b)) * ${PLUMAGE.chestnut.toFixed(3)};
+               float redK = smoothstep(0.012, 0.06, c.r - max(c.g, c.b)) * ${PLUMAGE.chestnut.toFixed(3)};
                float paleK = smoothstep(0.04, 0.3, lum) * ${PLUMAGE.buff.toFixed(3)} * (1.0 - redK);
                vec3 buff = vec3(${PLUMAGE.buffRGB.join(', ')}) * (0.75 + 0.5*lum);
                c = mix(c, buff, paleK);
                c = mix(c, vec3(${PLUMAGE.streakRGB.join(', ')}) * (0.8 + 0.6*lum), redK);
                lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
                diffuseColor.rgb = mix(c, vec3(lum), ${ds.toFixed(3)}) * ${PLUMAGE.gain.toFixed(3)};
+               // the bill: a smooth horn colour, darker toward the tip
+               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${BEAK.horn.join(', ')}) * (1.0 - 0.35*smoothstep(0.6, 1.0, vBeak)), clamp(vBeak, 0.0, 1.0));
              }`,
           );
           // look-dev only: ?cnbirddbg=1 shows the plumage albedo unlit
@@ -495,6 +503,40 @@ export class Bird {
         return pm;
       });
     })();
+  }
+
+  /**
+   * mark the beak's vertices (an `aBeak` 0..1 attribute) by where they sit along the head → bill-tip
+   * axis in the bind pose, so the shader can give the beak its own horn colour (the texture's beak is
+   * near-black, which from below reads as an open mouth)
+   */
+  private markBeak(mesh: THREE.SkinnedMesh) {
+    const g = mesh.geometry as THREE.BufferGeometry;
+    const pos = g.getAttribute('position') as THREE.BufferAttribute;
+    const sk = mesh.skeleton;
+    const at = (b?: THREE.Bone) => {
+      const i = b ? sk.bones.indexOf(b) : -1;
+      if (i < 0) return null;
+      // the bone's origin in the mesh's bind space
+      return new THREE.Vector3().applyMatrix4(new THREE.Matrix4().copy(sk.boneInverses[i]).invert()).applyMatrix4(new THREE.Matrix4().copy(mesh.bindMatrix).invert());
+    };
+    const head = at(this.rig.head);
+    const tip = at(this.rig.beak);
+    const a = new Float32Array(pos.count);
+    if (head && tip) {
+      const ax = tip.clone().sub(head);
+      const L = ax.length();
+      ax.normalize();
+      const v = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).sub(head);
+        const along = v.dot(ax) / L;
+        const radial = v.clone().addScaledVector(ax, -v.dot(ax)).length() / L;
+        // ahead of the face, inside the bill's taper
+        a[i] = smooth((along - BEAK.start) / 0.08) * (1 - smooth((radial - BEAK.radius * (1.15 - along)) / 0.06));
+      }
+    }
+    g.setAttribute('aBeak', new THREE.BufferAttribute(a, 1));
   }
 
   /** wet eyes: glossy dark spheres set into the sockets (found by the eye's spot in the feather texture) */
