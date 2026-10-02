@@ -2,14 +2,15 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic, clamp01, noise1 } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, easeInOutCubic } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
-import { SHARED, OUTRO } from '../copy.ts';
+import { SHARED } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
 import { LatticeShip, SHIP } from '../../../heroes/ps-ship.ts';
-// STAND-INS until builder A's ps-shore/ps-codex land (see final-standin.ts)
-import { StandinShore, StandinFigure, WATERLINE } from './final-standin.ts';
+import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
+import { codexReady, CodexFigure } from '../../../heroes/ps-codex.ts';
+import { MIND } from './final-mind.ts';
 
 /**
  * OUTRO · 229.3–242 · only waves (builder D). Storyboard: docs/storyboard-08.md
@@ -18,77 +19,85 @@ import { StandinShore, StandinFigure, WATERLINE } from './final-standin.ts';
  * the guns anyway).
  *
  * One continuous shot, keyed to the two spoken lines (outro-time.ts):
- *   A  229.3 → "This time"   out of the final's black: the fire low in its bowl; THE SKEPTIC sits
- *                            beside it in profile, facing the fire, sharpening his obsidian blade
- *                            with slow strokes, calm and dignified; his scroll unfurls
+ *   A  229.3 → "This"-CRANE_LEAD  out of the final's black: the fire low in its brazier; THE SKEPTIC sits on his
+ *                                 stone beside it, facing the fire, his back to the sea, sharpening his obsidian
+ *                                 blade with slow strokes, calm and dignified; his scroll unfurls
  *                                                             "We'll beat them on the beach."
- *   B  → "mind" + MIND_HOLD  the camera cranes up over his shoulder toward the sea: THE LOOKOUT stands
- *                            at the waterline facing the other way, toward the horizon, where the
- *                            lattice MIND hangs over the paper sea where the ship was; focus racks to
- *                            it on "ship", it brightens on "mind"   "This time, the ship is a mind."
- *   C  → end                 hold; the fire goes out (he faces the dark now too); only the mind's cold
- *                            light on the waves; the end card (SHARED.endCard) over the last waves.
- * Words: copy.ts OUTRO (+ SHARED.endCard, SHARED.cast). Edit map: ../EDIT.md (D block).
+ *   B  → "mind" + MIND_HOLD       the camera cranes up over him toward the sea: THE LOOKOUT stands at the waterline
+ *                                 facing the other way, out to the horizon, where the lattice MIND hangs over the
+ *                                 paper sea where the ship was (builder B's ship at toMind = 1); her thin whisper-
+ *                                 scroll; focus racks to the mind on "ship", it brightens on "mind"
+ *                                                             "This time, the ship is a mind."
+ *   C  → end                      hold; the fire dies to embers and goes out; only the mind's cold light on the
+ *                                 waves; the end card (SHARED.endCard) quietly over the last waves.
+ * Words: SHARED.endCard (no other words on screen; the cast is told by the scrolls and the read-along).
+ * Edit map: ../EDIT.md (D block).
  */
 
 // ---------------------------------------------------------------- tweakables
 /** A: fade up out of the final's black over this long from the section's start (s) */
-const FADE_IN = 1.1;
-/** the fire's level through the outro (1 = the full circle) and how it goes out */
-const FIRE_LOW = 0.42;
-/** C: the fire starts to die this long after "mind" ends, and is out after FIRE_OUT s */
-const FIRE_LAG = 1.2;
-const FIRE_OUT = 1.8;
+const FADE_IN = 1.2;
+/** the fire's level through the outro (builder A's fire: low values leave embers) */
+const FIRE_LOW = 0.48;
+/** …and guttering (builder A's gutter: a low flame, the circle shrinks and dims) */
+const GUTTER = 0.7;
+/** C: the fire starts to die this long after "mind" ends, and is out FIRE_OUT s later */
+const FIRE_LAG = 1.0;
+const FIRE_OUT = 2.0;
 /** the sharpening: one stroke every STROKE s (two per bar of the take's 90.2 BPM) */
 const STROKE = 1.33;
-/** B: the crane starts this long before "This" and lands this long after "time" ends */
-const CRANE_LEAD = 1.6;
-const CRANE_TAIL = 1.2;
+/** B: the crane starts this long before "This" and lands this long after "ship" */
+const CRANE_LEAD = 1.5;
+const CRANE_TAIL = 0.7;
 /** B: focus racks to the mind on "ship" over RACK s; the mind brightens on "mind" */
-const RACK = 0.7;
-const MIND_GLOW = [0.55, 1.35] as const;
-const MIND_HOLD = 0.6;
-/** C: the end card fades up this long after the fire is out, over CARD_FADE s */
-const CARD_LAG = -0.4;
-const CARD_FADE = 1.0;
-/** the cast (stand-in world: the fire bowl at the origin, the sea toward -z) */
-const SKEPTIC_AT = new THREE.Vector3(1.05, 0, 0.15);
-const LOOKOUT_AT = new THREE.Vector3(-2.2, 0, WATERLINE + 0.6);
-/** where the mind hangs over the sea (builder B's ship at toMind = 1, where the ship was): the brain's
- *  centre and half-length (m), the same as the final's */
-const MIND_AT = new THREE.Vector3(14, 26, -230);
-const MIND_HALF = 24;
-const MIND_SCALE = MIND_HALF / SHIP.brainScale;
+const RACK = 0.8;
+const MIND_GLOW = [0.22, 0.38] as const;
+const MIND_HOLD = 0.7;
+/** C: the end card fades up this long after the fire starts to die, over CARD_FADE s */
+const CARD_LAG = 1.4;
+const CARD_FADE = 1.2;
+/** the end card's right margin in 16:9 (design px) */
+const CARD_RIGHT = 120;
+/** the cast: the skeptic on his stone left of the fire (facing it, his back to the sea), the lookout at the
+ *  waterline looking out to the mind */
+const SKEPTIC_AT = new THREE.Vector3(-1.75, 0, 0.5);
+const LOOKOUT_AT = new THREE.Vector3(-3.0, 0, SHORE.waterZ + 0.55);
+/** his shield rests in the sand behind him (so his hands and the whetstone show) */
+const SHIELD_AT = new THREE.Vector3(-2.6, 0, 0.15);
 /** camera: A close on the skeptic, B high over his shoulder on the sea (16:9 / 9:16) */
 const CAM = {
-  a: { pos: new THREE.Vector3(2.15, 0.62, 2.1), tgt: new THREE.Vector3(0.75, 0.62, 0.05), fov: 34 },
-  aP: { pos: new THREE.Vector3(2.0, 0.7, 2.6), tgt: new THREE.Vector3(0.7, 0.75, 0.0), fov: 46 },
-  b: { pos: new THREE.Vector3(3.4, 2.1, 4.6), tgt: new THREE.Vector3(-1.0, 3.2, -40), fov: 36 },
-  bP: { pos: new THREE.Vector3(3.0, 2.3, 5.2), tgt: new THREE.Vector3(-0.2, 4.8, -40), fov: 52 },
+  /** A: from his front-left, turned ~30° toward the sea on his right, so the mind (far left) stays out of frame */
+  a: { pos: new THREE.Vector3(-2.35, 0.8, 2.95), tgt: new THREE.Vector3(-0.75, 0.66, 0.25), fov: 34 },
+  aP: { pos: new THREE.Vector3(-2.6, 0.95, 3.6), tgt: new THREE.Vector3(-1.15, 0.8, 0.25), fov: 46 },
+  /** B: up behind his right shoulder: him in the foreground, her at the waterline, the mind over the sea */
+  b: { pos: new THREE.Vector3(0.2, 1.05, 3.6), tgt: new THREE.Vector3(-5.6, 4.6, -60), fov: 40 },
+  bP: { pos: new THREE.Vector3(-0.9, 1.25, 4.6), tgt: new THREE.Vector3(-7.4, 8.0, -60), fov: 56 },
 };
+/** the moon's and the mind's glade on the wave crests (builder A's glade, 1 = default) */
+const GLADE = 0.55;
 /** lens */
-const AP_A = 0.012;
-const AP_B = 0.02;
-/** grade */
-const GRADE = { exposure: 1.0, vignette: 0.55, bloom: 0.4, grain: 0.07 };
+const AP_A = 0.008;
+const AP_B = 0.012;
+/** grade (builder A's night grade, a touch darker once the fire is out) */
+const GRADE = { exposure: 1.02, vignette: 0.55 };
 
 // ---------------------------------------------------------------- state
 interface World {
-  shore: StandinShore;
-  skeptic: StandinFigure;
-  lookout: StandinFigure;
+  shore: PsShore;
+  skeptic: CodexFigure;
+  lookout: CodexFigure;
   mind: LatticeShip;
 }
 let W: World;
 let T: OutroTimes;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-const craneK = (t: number) => easeInOutCubic(seg(t, T.this - CRANE_LEAD, T.timeEnd + CRANE_TAIL));
+const craneK = (t: number) => easeInOutCubic(seg(t, T.this - CRANE_LEAD, T.ship + CRANE_TAIL));
 const fireOutK = (t: number) => smooth(seg(t, T.mindEnd + FIRE_LAG, T.mindEnd + FIRE_LAG + FIRE_OUT));
 const fireAt = (t: number) => FIRE_LOW * (1 - fireOutK(t));
 const mindGlow = (t: number) => {
   const up = smooth(seg(t, T.mind - 0.1, T.mind + MIND_HOLD));
-  return lerp(MIND_GLOW[0], MIND_GLOW[1], up) * (1 - 0.25 * smooth(seg(t, T.mindEnd + 2.5, T.end)));
+  return lerp(MIND_GLOW[0], MIND_GLOW[1], up) * (1 - 0.2 * smooth(seg(t, T.mindEnd + 2.5, T.end)));
 };
 
 function camFor(ctx: SectionCtx, t: number) {
@@ -97,38 +106,42 @@ function camFor(ctx: SectionCtx, t: number) {
   const b = P ? CAM.bP : CAM.b;
   const k = craneK(t);
   // A: a slow push on him while he speaks
-  const push = smooth(seg(t, T.t0, T.this - CRANE_LEAD)) * 0.25;
-  const aPos = a.pos.clone().lerp(a.tgt, push * 0.35);
+  const push = smooth(seg(t, T.t0, T.this - CRANE_LEAD)) * 0.12;
+  const aPos = a.pos.clone().lerp(a.tgt, push);
   const pos = aPos.lerp(b.pos, k);
-  // arc the crane up (no straight line)
-  pos.y += Math.sin(Math.PI * k) * 0.35;
-  const tgt = a.tgt.clone().lerp(b.tgt, k);
+  // arc the crane up and round (no straight line)
+  pos.y += Math.sin(Math.PI * k) * 0.45;
+  pos.x += Math.sin(Math.PI * k) * 0.6;
+  const tgt = a.tgt.clone().lerp(b.tgt, smooth(k));
   // C: a last slow drift toward the horizon
-  const drift = smooth(seg(t, T.mindEnd, T.end)) * 0.4;
-  pos.add(V(-0.1, 0.05, -1).multiplyScalar(drift));
-  // focus: on him, then the lookout as we rise, then the mind on "ship"
-  const dSk = pos.distanceTo(SKEPTIC_AT.clone().add(V(0, 0.6, 0)));
-  const dLo = pos.distanceTo(LOOKOUT_AT.clone().add(V(0, 1.2, 0)));
-  const dMi = pos.distanceTo(MIND_AT);
+  const drift = smooth(seg(t, T.mindEnd, T.end)) * 0.5;
+  pos.add(V(-0.12, 0.06, -1).multiplyScalar(drift));
+  // focus: on him, the lookout as we rise, then the mind on "ship"
+  const dSk = pos.distanceTo(SKEPTIC_AT.clone().add(V(0, 0.75, 0)));
+  const dLo = pos.distanceTo(LOOKOUT_AT.clone().add(V(0, 1.3, 0)));
+  const dMi = pos.distanceTo(MIND.centre);
   const rack = smooth(seg(t, T.ship - 0.1, T.ship + RACK));
-  const focus = lerp(lerp(dSk, dLo, k), dMi, rack);
+  const focus = lerp(lerp(dSk, dLo, smooth(seg(k, 0.4, 1))), dMi, rack);
   return { pos, tgt, fov: lerp(a.fov, b.fov, k), focus, ap: lerp(AP_A, AP_B, k) };
 }
 
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup(ctx) {
+  async setup(ctx) {
     T = outroTimes(ctx);
-    const env = ctx.cin.envMap;
-    const shore = new StandinShore(env);
+    const cin = ctx.cin;
+    await codexReady();
+    const shore = new PsShore(cin);
     ctx.group.add(shore.group);
-    const skeptic = new StandinFigure('skeptic', env, 0, 1.75);
-    skeptic.group.position.copy(SKEPTIC_AT);
-    ctx.group.add(skeptic.group);
-    const lookout = new StandinFigure('lookout', env, 1, 1.68);
-    lookout.group.position.copy(LOOKOUT_AT);
-    ctx.group.add(lookout.group);
-    const mind = new LatticeShip(ctx.cin);
+    const skeptic = new CodexFigure(cin, 'skeptic');
+    ctx.group.add(skeptic.root);
+    // "We'll beat them on the beach." (calm: an ordinary say-scroll, bobbing on each word)
+    skeptic.speak(T.well, T.beachEnd + 0.3, { kind: 'say', words: [T.well, T.beat, T.beach] });
+    const lookout = new CodexFigure(cin, 'lookout');
+    ctx.group.add(lookout.root);
+    // "This time, the ship is a mind." (whispered: the thin dotted scroll)
+    lookout.speak(T.this, T.mindEnd + 0.3, { kind: 'whisper', words: [T.this, T.time, T.the, T.ship, T.mind] });
+    const mind = new LatticeShip(cin);
     ctx.group.add(mind.group);
     W = { shore, skeptic, lookout, mind };
   },
@@ -136,25 +149,20 @@ const section: CinemaSection = {
   update(ctx, sub: SubFrame) {
     const t = sub.t;
     const cin = ctx.cin;
-    W.shore.update(t, { fire: fireAt(t), moon: 0.8 });
-    // he faces the fire (toward -x); the stroke is a slow saw of the stone along the blade
+    // the mind first (the shore reads its light for the glade on the waves)
+    W.mind.update(t, { toMind: 1, glow: mindGlow(t), pos: MIND.shipPos(), scale: MIND.scale, heading: MIND.heading, light: 1 });
+    // he faces the fire (to his right, +x), his back to the sea; a slow saw of the stone along the blade
     const stroke = ((t - T.t0) / STROKE) % 1;
-    W.skeptic.update(t, { sit: true, facing: Math.PI });
-    W.skeptic.group.position.y = 0.004 * Math.sin(stroke * Math.PI * 2);
-    // she faces the sea and the mind (toward +x in profile)
-    W.lookout.update(t, { facing: 0 });
-    W.mind.update(t, { toMind: 1, glow: mindGlow(t), pos: MIND_AT.clone().addScaledVector(SHIP.brainCentre, -MIND_SCALE), scale: MIND_SCALE, heading: -0.35, light: 0 });
+    const glint = Math.pow(Math.sin(Math.PI * stroke), 6) * (0.6 + 0.6 * fireAt(t));
+    W.skeptic.pose({ t, pos: SKEPTIC_AT, face: 1, seat: 1, sharpen: stroke, glint, glintAt: stroke, head: 0.12, lift2: 0.04, shieldPlant: 1, shieldAt: SHIELD_AT });
+    // she looks out to the mind (to her left, -x), still
+    W.lookout.pose({ t, pos: LOOKOUT_AT, face: -1, head: -0.04, lift2: 0.1 * (1 - fireAt(t) / FIRE_LOW) });
     const cam = camFor(ctx, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
-    // grade: out of black; a little darker once the fire is out
-    cin.grade.exposure = GRADE.exposure * (1 - 0.18 * fireOutK(t));
-    cin.grade.vignette = GRADE.vignette;
-    cin.grade.bloom = GRADE.bloom;
-    cin.grade.grain = GRADE.grain;
-    cin.grade.fade = 1 - smooth(seg(t, T.t0, T.t0 + FADE_IN));
-    cin.scene.background = new THREE.Color(PS.night).multiplyScalar(0.05);
-    void clamp01;
-    void noise1;
+    W.shore.update(cin, { t, fire: fireAt(t), gutter: GUTTER, ship: W.mind.lightInfo(), sparks: 0.5 * (1 - fireOutK(t)), smoke: 0.6 + fireOutK(t), glade: GLADE });
+    // out of black (exposure, not the grade's fade, so the read-along is never dimmed)
+    const up = smooth(seg(t, T.t0, T.t0 + FADE_IN));
+    gradeShore(cin, { exposure: GRADE.exposure * (1 - 0.15 * fireOutK(t)) * up, vignette: GRADE.vignette, warm: 1 - 0.7 * fireOutK(t) });
   },
 
   shutter: 0.5,
@@ -163,49 +171,50 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const c = cin.hud;
     const P = cin.portrait;
-    W.mind.drawGlow(cin, mindGlow(t) * 0.8);
+    W.mind.drawGlow(cin, mindGlow(t) * 0.5);
     // C: the end card, quietly, over the last waves
-    const cardT = T.mindEnd + FIRE_LAG + FIRE_OUT + CARD_LAG;
+    const cardT = T.mindEnd + FIRE_LAG + CARD_LAG;
     const ca = smooth(seg(t, cardT, cardT + CARD_FADE));
-    if (ca > 0.01) {
-      const lift = (1 - ca) * 10;
-      c.save();
-      c.globalAlpha = ca;
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      const ts = P ? 84 : 92;
-      const cy = cin.cy + (P ? 120 : 40);
-      const title = SHARED.endCard.title;
-      c.font = `900 ${ts}px "Big Shoulders Display"`;
-      (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.05}px`;
-      c.fillStyle = PS.amateLight;
-      if (P) {
-        const [l1, l2] = title.split(' · ');
-        c.fillText(l1, cin.cx, cy - 50 + lift);
-        c.font = `500 ${Math.round(ts * 0.4)}px "Martian Mono"`;
-        c.fillText(l2 ?? '', cin.cx, cy + 14 + lift);
-      } else c.fillText(title, cin.cx, cy - 20 + lift);
-      const ss = P ? 24 : 21;
-      c.font = `500 ${ss}px "Martian Mono"`;
-      (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ss * 0.14}px`;
-      c.fillStyle = 'rgba(227,201,149,0.8)';
-      const subT = SHARED.endCard.sub;
-      const y = cy + (P ? 92 : 56) + lift;
-      if (P) {
-        const [l1, l2] = subT.split(' · ');
-        c.fillText(l1, cin.cx, y);
-        c.fillText(l2 ?? '', cin.cx, y + 38);
-      } else c.fillText(subT, cin.cx, y);
-      c.restore();
-    }
-    void OUTRO;
+    if (ca < 0.01) return;
+    const lift = (1 - ca) * 10;
+    c.save();
+    c.globalAlpha = ca;
+    // 16:9: right-aligned over the dark sand right of the dead fire; 9:16: centred low
+    c.textAlign = P ? 'center' : 'right';
+    c.textBaseline = 'middle';
+    const ts = P ? 84 : 80;
+    const cy = cin.cy + (P ? 560 : 330);
+    const cx = P ? cin.cx : cin.W - CARD_RIGHT;
+    const title = SHARED.endCard.title;
+    c.font = `900 ${ts}px "Big Shoulders Display"`;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.05}px`;
+    c.fillStyle = PS.amateLight;
+    if (P) {
+      const [l1, l2] = title.split(' · ');
+      c.fillText(l1, cx, cy - 50 + lift);
+      c.font = `500 ${Math.round(ts * 0.4)}px "Martian Mono"`;
+      c.fillText(l2 ?? '', cx, cy + 14 + lift);
+    } else c.fillText(title, cx, cy - 20 + lift);
+    const ss = P ? 24 : 21;
+    c.font = `500 ${ss}px "Martian Mono"`;
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ss * 0.14}px`;
+    c.fillStyle = 'rgba(227,201,149,0.8)';
+    const subT = SHARED.endCard.sub;
+    const y = cy + (P ? 92 : 56) + lift;
+    if (P) {
+      const [l1, l2] = subT.split(' · ');
+      c.fillText(l1, cx, y);
+      c.fillText(l2 ?? '', cx, y + 38);
+    } else c.fillText(subT, cx, y);
+    c.restore();
+    void SHIP;
   },
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
-    // A: his calm line, low, by the fire; B: her whisper, high, under the horizon's mind
+    // A: his calm line, low, by the fire; B: her whisper, low under the horizon (the mind stays clear above)
     if (t < T.this - 0.5) return { ...VOICES, place: P ? 0.84 : 0.86 };
-    return { ...VOICES, place: P ? 0.8 : 0.84 };
+    return { ...VOICES, place: P ? 0.82 : 0.86 };
   },
 };
 export default section;

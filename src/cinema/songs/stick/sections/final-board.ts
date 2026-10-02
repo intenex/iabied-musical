@@ -28,6 +28,12 @@ export interface NightBoardOpts {
   radius?: number;
   /** height of the plane above the sand (m) */
   y?: number;
+  /** keep only the part of the plane with world z in [zMin, zMax] (e.g. the sand or the sea side) */
+  zMin?: number;
+  zMax?: number;
+  /** the plane rises this many metres per metre toward -z from zMax (rides over the paper waves, which grow
+   *  taller with distance) */
+  slope?: number;
 }
 
 export class NightBoard {
@@ -35,6 +41,7 @@ export class NightBoard {
   readonly mat: THREE.ShaderMaterial;
   readonly square: number;
   readonly centre: THREE.Vector3;
+  readonly y: number;
   constructor(o: NightBoardOpts = {}) {
     this.square = o.square ?? 11;
     this.centre = (o.centre ?? new THREE.Vector3()).clone();
@@ -51,7 +58,7 @@ export class NightBoard {
         uLine: { value: new THREE.Color(PS.lattice) },
         uCore: { value: new THREE.Color(PS.latticeCore) },
         uFireCol: { value: new THREE.Color(PS.fire) },
-        uPx: { value: 1.3 },
+        uPx: { value: 1.0 },
       },
       vertexShader: /* glsl */ `
         varying vec3 vW;
@@ -78,16 +85,16 @@ export class NightBoard {
           float edgeGlow = exp(-abs(r - front) / (uSq * 0.6)) * step(0.001, uReveal) * (1.0 - step(0.999, uReveal));
           // fade with distance (aerial perspective) and where lines get denser than pixels
           float dist = clamp(1.0 - r / uR, 0.0, 1.0);
-          float alias = clamp(1.0 - max(w.x, w.y) * 1.2, 0.0, 1.0);
-          float a = line * shown * (0.25 + 0.75 * dist) * alias;
+          float alias = clamp(1.0 - max(w.x, w.y) * 5.0, 0.0, 1.0);
+          float a = line * shown * (0.15 + 0.85 * dist * dist) * alias;
           bool lit = cell.x == 0.0 && cell.y == 0.0;
-          vec3 col = mix(uLine, uCore, 0.35) * a * uGlow * 1.6 + uLine * tick * shown * 0.35 * uGlow;
-          col += uLine * edgeGlow * line * 3.0;
+          vec3 col = mix(uLine, uCore, 0.35) * a * uGlow * 0.34 + uLine * tick * shown * 0.1 * uGlow;
+          col += uLine * edgeGlow * line * 2.2;
           // the lit square's border in firelight
           float inLitX = step(-0.02, p.x) * step(p.x, 1.02);
           float inLitY = step(-0.02, p.y) * step(p.y, 1.02);
           float litBorder = line * inLitX * inLitY;
-          col = mix(col, uFireCol * 2.4 * litBorder, uFire * litBorder);
+          col = mix(col, uFireCol * 3.2 * litBorder, uFire * litBorder);
           // the checker: alternate squares sink darker (never the lit one)
           float chk = mod(cell.x + cell.y, 2.0);
           float darken = uDark * shown * (0.35 + 0.35 * chk) * (lit ? 0.0 : 1.0);
@@ -101,9 +108,19 @@ export class NightBoard {
       blendEquation: THREE.AddEquation,
       extensions: { derivatives: true } as never,
     });
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(R * 2, R * 2, 1, 1), this.mat);
-    this.mesh.rotation.x = -Math.PI / 2;
-    this.mesh.position.set(this.centre.x, o.y ?? 0.04, this.centre.z);
+    // a quad in world space: x across ±R, z from zMin to zMax, y rising toward -z by `slope`
+    const z0 = Math.max(this.centre.z - R, o.zMin ?? -1e9);
+    const z1 = Math.min(this.centre.z + R, o.zMax ?? 1e9);
+    const y0 = o.y ?? 0.04;
+    const sl = o.slope ?? 0;
+    const yAt = (z: number) => y0 + sl * (z1 - z);
+    const x0 = this.centre.x - R;
+    const x1 = this.centre.x + R;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([x0, yAt(z1), z1, x1, yAt(z1), z1, x0, yAt(z0), z0, x1, yAt(z0), z0], 3));
+    g.setIndex([0, 1, 2, 2, 1, 3]);
+    this.mesh = new THREE.Mesh(g, this.mat);
+    this.y = y0;
     this.mesh.renderOrder = 2;
     this.mesh.frustumCulled = false;
   }
@@ -117,6 +134,6 @@ export class NightBoard {
   }
   /** the centre of square (i, j) from the lit one (world, on the board) */
   squareAt(i: number, j: number) {
-    return new THREE.Vector3(this.centre.x + i * this.square, this.mesh.position.y, this.centre.z + j * this.square);
+    return new THREE.Vector3(this.centre.x + i * this.square, this.y, this.centre.z + j * this.square);
   }
 }
