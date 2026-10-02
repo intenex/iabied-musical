@@ -58,6 +58,10 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 
 ## Decisions and notes
 
+- **Style fidelity (the user's direction, 2026-10-02):** match the art-style quality of the referenced post (docs/15-style-fidelity.md; frames in `ref/styles/`). This is the first film reviewed with the new **Style** rubric row. The storyboard's "Style fidelity" section adds motivated medium switches: the scope as a CRT, an X-ray of the sealed box, the factory as a blueprint, the cell as a textbook plate, 2008 as a newspaper page, and a CRT switch-off. All builders were told (f4e9294).
+- **Shared-kit change:** `cin.grade.crt` and `cin.grade.scanlines` (7b3cbf0, both default 0) for E's switch-off.
+- **Heroes landed:** E's plaques (0824b4d, refined 736c4b6 and 424f1c8); B's puppets and podium first pass (342f098, relayed to A, C, D and E). A's studio is still pending.
+
 - Long lines are split at sentence breaks ("Question one!" / the question), so each read-along line fits.
 - The take sings "Work the memory chips just right" (the lyric sheet's wording), so the score matches.
 - The final "try" is held from 160.0 to about 162.6, but its word ends at 160.3 in the timing. The line stays on screen until "Could it?" at 163.4.
