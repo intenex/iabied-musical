@@ -63,6 +63,22 @@
   | daylight `#FFF4D6`, grass green `#4E9A3A` | nature's factories (v3, bonus) |
   | newsprint `#E9E2D0`, sepia ink `#2A2018` | 2008 (the bridge's past) |
 
+## Style fidelity (the user's direction, 2026-10-02)
+
+Read `docs/15-style-fidelity.md` and look at its frames in `ref/styles/`. Every medium in this film must read as a real thing made in it: its material, its details, its type and its wit. The rubric's **Style** row scores it.
+- **The show itself is period-true.** Atomic-age and Googie shapes; incandescent light boxes; letterpress-printed cards with ink squash and slight misregistration; condensed grotesque and brush-script type of the period; split-flaps with real flap wear; a test card in a period idiom (original, never a real network's).
+- **The puppets are real stop-motion.** Painted resin with faint tool marks; felt and tweed with fibre; and, for the in-joke, the faint horizontal seam where a stop-motion replacement face meets the head.
+- **Motivated medium switches**, where the story moves into an instrument, a document or the past. Each one is rendered as that medium, not tinted:
+
+  | where | medium | why it's motivated, and its native wit |
+  |---|---|---|
+  | v1, the scope trace | a green-phosphor oscilloscope CRT: graticule, beam bloom, phosphor persistence trailing the trace | it's the instrument that "reads" the light |
+  | v2, inside the sealed box | an X-ray / fluoroscope view of the sealed computer (inverted density, film grain, edge marks), showing the memory chips humming and the rings leaving | the box is sealed, so the only way to see in is an X-ray. A patient label in the medium's voice: `SEALED, C. · 1 COMPUTER · AP · DO NOT OPEN` |
+  | v3, the skeptic's imagined factory | a blueprint: cyan ground, white line work, dimension lines, a title block | `HIS GUESS · 10 m · NEVER BUILT · NOT TO SCALE` |
+  | v3, the algae cell | a 1960s textbook colour plate: lithograph halftone, plate number, serif caption | `PLATE 9 · A SOLAR FACTORY, ACTUAL SIZE: A FEW MICRONS` |
+  | br1, 2008 | a halftone newspaper page: an invented masthead, a deadpan headline, justified columns, a halftone photo of the faceless panel, a ticker | e.g. `THE DAILY SKEPTIC`; headline `PROTEIN FOLDING: "NEVER"`; ticker `COMPUTERS "FAR TOO SLOW," SOURCES SAY` (invented paper; no real names, no byline) |
+  | outro, the switch-off | a real CRT collapse: phosphor line, the dot's afterglow, scanlines | the broadcast ends |
+
 ## Recurring devices
 
 1. **Studio Nine** (`heroes/qz-studio.ts`, builder A): the whole set and its light. A owns the layout and publishes it as named slots (`STUDIO.slots`: hostess lectern, contestant podium, exhibit plinth, plaque row, tote board, signs, cameras, audience rows, the backing singers' scrim). Every light bank, sign and bulb chase is a parameter, so each section can light the set its own way. It includes the exhibit plinth (rise, turn, dome open) and the endless fly tower above the stage.
