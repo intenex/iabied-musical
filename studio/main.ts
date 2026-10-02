@@ -3,12 +3,15 @@ import { Stage } from '../src/motion/stage.ts';
 import { loadVideo, type LoadedVideo } from '../src/motion/video.ts';
 import { VIDEOS } from '../src/videos/index.ts';
 import { MODEL_MISSES } from '../src/cinema/kit/models.ts';
+import { installTextAudit } from '../src/cinema/kit/fit.ts';
 
 // Studio: live preview + scrubbing for development, and the deterministic
 // render target for headless export (?mode=render&w=1920&h=1080).
 
 const q = new URLSearchParams(location.search);
 const mode = q.get('mode') ?? 'preview';
+// ?qafit=1: report every piece of canvas text that overflows (render/qa-fit.ts; src/cinema/kit/fit.ts)
+if (q.get('qafit')) installTextAudit();
 const videoId = q.get('video') ?? 'grown-not-crafted';
 const out = document.getElementById('out') as HTMLCanvasElement;
 if (mode === 'render') document.body.classList.add('render');
