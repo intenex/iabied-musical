@@ -45,8 +45,144 @@ export const SHARED = {
 // ============================================================== V3 (builder B) · 52.4–66.1
 
 // ============================================================== V4 (builder C) · 66.1–79.5
+export const V4 = {
+  /** A (66.2–69.3) letter No. 4 on the blotter; the chorus line prints on it (src: storyboard; book, THEY WON'T LEAVE US ALONE) */
+  card: {
+    no: 'PROPOSITION No. 4',
+    hope: 'IT WILL LEAVE US EARTH',
+    /** the hope in plain words, under the title */
+    gloss: 'Space is enormous. Surely it can spare one small planet.',
+    vignette: 'fig. 4 · the solar system',
+  },
+  /** B (69.3–72.85) the orrery's planets resized to their real masses (src: brief, Facts: 0.2% of the mass outside the Sun) */
+  orrery: {
+    /** the hand-written note on the orrery's base while the planets resize */
+    sized: 'each planet resized to its real mass',
+    planets: { jupiter: 'JUPITER', saturn: 'SATURN', neptune: 'NEPTUNE', uranus: 'URANUS', earth: 'EARTH', venus: 'VENUS', mars: 'MARS', mercury: 'MERCURY' },
+    /** the tag tied to the Earth speck on "starting place" (src: book, "Earth is where the AI starts; it's the most convenient planet to use up first") */
+    startsHere: 'IT STARTS HERE',
+    startsSub: 'the nearest planet gets used first',
+  },
+  /** B the pie card beside the orrery (SETUP). NEVER "of all the mass": it's of everything orbiting the Sun (src: brief, Don'ts) */
+  planetPie: {
+    head: 'EVERYTHING ORBITING THE SUN, BY MASS',
+    slice: 'EARTH',
+    pct: '0.2%',
+    rest: 'everything else · 99.8%',
+    line: 'EARTH = 0.2% of everything orbiting the Sun',
+  },
+  /** C (72.85–76.3) the fifty-billionaire on the toy stage (no real likeness; src: brief, Don'ts) */
+  billionaire: {
+    /** the playbill card at the foot of the stage */
+    role: 'A FIFTY-BILLIONAIRE',
+    roleSub: 'at home, in his study',
+    /** the letter he's handed (SETUP) */
+    letter: { head: 'DEAR SIR,', body: 'Kindly spend $100,000,000 on a little palace for the ants.', sign: 'Yours hopefully, HUMANITY' },
+  },
+  /** C the money pie: the SAME sliver as the planets (src: book, $100M of $50B = 0.2%) (SETUP) */
+  moneyPie: {
+    head: 'HIS FORTUNE',
+    slice: 'THE ASK',
+    pct: '0.2%',
+    rest: 'the rest of his money · 99.8%',
+    line: '$100,000,000 of $50,000,000,000 = 0.2%',
+  },
+  /** C/D the hairline joining the two slivers */
+  sameSliver: 'SAME SLIVER',
+  /** D (76.3–79.6) the ants' palace (SETUP) */
+  palace: 'THE ANTS’ PALACE',
+  /** D the verdict on "agrees!" (src: storyboard, verdicts) */
+  stamp: '0.2% · DECLINED',
+  /** D the note under the verdict: why he says no (src: book, he doesn't care about it) */
+  why: 'He can afford it. He just doesn’t care about ants.',
+  /** D the tally after the stamp */
+  tally: 4,
+};
 
 // ============================================================== CHORUS (builder C) · 79.5–93.7
+export const CHORUS = {
+  /**
+   * A (79.6–83.0) the letter avalanche: every letter a different hope, in plain
+   * words, numbered from 5 on (the film's four propositions came first). These are
+   * hopes people really offer (src: book, "literally, more than a hundred
+   * different hopes and copes"; ... AND SO ON). Sympathetic: the joke is that
+   * there are so many, never the people. (SETUP)
+   */
+  copes: [
+    'IT WILL LOVE US',
+    'IT WILL BE GRATEFUL TO ITS MAKERS',
+    'IT WILL FIND US FASCINATING',
+    'IT WILL NEED OUR ART',
+    'IT WILL LEARN KINDNESS FROM OUR BOOKS',
+    'IT WILL BE TOO WISE TO BE CRUEL',
+    'IT WILL KEEP US IN A NATURE RESERVE',
+    'IT WILL WANT COMPANY',
+    'IT WILL VALUE ALL LIFE',
+    'IT WILL OBEY OUR LAWS',
+    'IT WILL SHARE THE UNIVERSE',
+    'IT WILL BE CURIOUS ABOUT US',
+    'IT WILL KEEP ITS PROMISES',
+    'WE WILL MERGE WITH IT',
+    'IT WILL STUDY US LIKE A SCIENTIST',
+    'IT WILL WANT TO BE LIKED',
+    'IT WILL SAVE US IN A MUSEUM',
+    'IT WILL TREAT US LIKE ITS PARENTS',
+    'IT WILL NEED OUR CREATIVITY',
+    'IT WILL BE BORED WITHOUT US',
+    'IT WILL KEEP US AS A BACKUP',
+    'IT WILL ADMIRE OUR SPIRIT',
+    'IT WILL WANT A WITNESS',
+    'IT WILL BE OUR FRIEND',
+    'IT WILL SEE WE MEAN WELL',
+    'IT WILL BE TOO BUSY IN SPACE',
+    'IT WILL FORGIVE OUR FAULTS',
+    'IT WILL FEEL SORRY FOR US',
+  ],
+  /** the number printed on each avalanche letter (k = 0, 1, …) */
+  copeNo: (k: number) => `PROPOSITION No. ${k + 5}`,
+  /** A the tally spins up to this (src: book, more than a hundred) */
+  tally: '100+',
+  /** B (83.0–86.4) the billionaire's wastebasket, and the note pinned to it */
+  wastebasket: 'LETTERS, UNREAD',
+  /** C (86.4–90.0) him reading his paper; the masthead (SETUP) */
+  newspaper: { masthead: 'THE DAILY FORTUNE', headline: 'MARKETS UP AGAIN' },
+  /** C the two halves of the split (src: book, "does not want to rationalize ... the same way you rationalize reasons they should want to") */
+  split: {
+    him: 'HIM: not looking for a reason',
+    us: 'US: hunting for one',
+  },
+  /** C what the magnifying glass finds on a letter, for a moment (the cope under the lens) */
+  lensFind: 'surely there’s one good reason…',
+  /** D (90.0–92.7) the cabinet behind the MACHINE door: its words live in CABINET below */
+  /** E (92.7–93.8) the five stamps, one per "no" */
+  no: 'NO',
+};
+
+/**
+ * ITS FAVOURITE THINGS (heroes/hc-cabinet.ts, builder C; reused by E's final
+ * chorus): the display cabinet behind the MACHINE door. The things it would
+ * rather make than keep us, each on a plinth with a brass label, and one empty
+ * plinth for humanity (src: book, "We would not be its favorite things, among
+ * all things it could create"). Labels are SETUP (reload to see edits). The
+ * empty plinth stands on the middle shelf, second from the left.
+ */
+export const CABINET = {
+  header: 'ITS FAVOURITE THINGS',
+  items: {
+    lattice: 'CRYSTAL LATTICE',
+    cube: 'A PERFECT CUBE',
+    probe: 'STAR PROBE',
+    sphere: 'MIRROR SPHERE',
+    knot: 'ENDLESS KNOT',
+    shell: 'GEODESIC SHELL',
+    cubes: '100 WATTS OF CUBES',
+    star: 'A STAR, WRAPPED',
+    fractal: 'PERFECT FRACTAL',
+    spiral: 'SPIRAL No. 7',
+    crystal: 'GROWN CRYSTAL',
+  },
+  empty: { name: 'HUMANITY', note: 'not selected' },
+};
 
 // ============================================================== PATTER (builder D) · 93.7–117.4
 
