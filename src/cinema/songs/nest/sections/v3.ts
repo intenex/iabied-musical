@@ -515,6 +515,8 @@ const section: CinemaSection = {
         oldWalk: s === 'A' ? 0 : s === 'G' ? 1 : seg(t, T.someone - 0.1, T.someone - 0.1 + OLD_WALK),
         oldPeck: peck,
         oldNod: s === 'B' ? Math.min(1, nod) : 0,
+        // the elder watches the row being laid, then the whole rectangle
+        oldLook: s === 'B' && t > T.laid + 0.3 ? W.fest.gridStoneWorld(Math.min(GRID.rows - 1, Math.floor(rows)) * GRID.cols + 6) : null,
       });
       W.fest.old.group.visible = s === 'B';
       // in G (later, the festival over) the crowd has gone home and the small nests are out of the shot

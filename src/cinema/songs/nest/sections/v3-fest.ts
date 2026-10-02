@@ -53,6 +53,8 @@ export const SMALL_NESTS: [number, number, number][] = [
 ];
 /** the standing rocks' tops above the turf (clear of the long grass) */
 export const ROCK_TOP = 0.3;
+/** the elder's facing once it's in place (rad; -π/2 = toward the heap, in profile to the B camera) */
+export const OLD_YAW = -Math.PI * 0.42;
 
 export interface FestState {
   t: number;
@@ -203,7 +205,8 @@ export class Festival {
     pos.y += Math.sin(Math.min(1, Math.max(0, (w - 0.35) / 0.3)) * Math.PI) * 0.08;
     const face = Math.atan2(Festival.OLD_AT.x - Festival.OLD_FROM.x, Festival.OLD_AT.z - Festival.OLD_FROM.z);
     // walking, then turned to the heap and the grid (between them, in front of it)
-    const yaw = THREE.MathUtils.lerp(face, Math.PI * 0.08, Math.min(1, Math.max(0, (w - 0.8) / 0.2)));
+    // ...in profile to the camera (backlit by the moon it must read as a bird's silhouette, never a round blob)
+    const yaw = THREE.MathUtils.lerp(face, OLD_YAW, Math.min(1, Math.max(0, (w - 0.8) / 0.2)));
     this.old.pose({
       t,
       pos,
