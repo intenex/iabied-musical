@@ -13,15 +13,47 @@ Film: `src/cinema/songs/andyet/` (video id `andyet-3d`, edit map `EDIT.md`). Her
 | # | Screenshot | The user said | Plan | Reusable system? | Status |
 |---|---|---|---|---|---|
 | 1 | `01-god-avatars.webp` | "these god avatars are way more sleek and accurate looking right now they look really simplistic and we want them kind of like the shoggoth level of sophisticated" | Rebuild the six god masks at the `heroes/shoggoth.ts` level: raymarched SDF sculpture with real material, rim light and subsurface, each god's identity carried in its form (tiger stripes and fangs, redwood bark and rings, scorpion carapace and stinger, whale baleen and flukes, bacteria flagella and membrane, smallpox capsid) | A mask-sculpt kit on the `pieces-sculpt.ts` SDF primitives | open |
-| 2 | `04-card-text-overflow-and-seal.webp` | "the letters and words don't fit correctly on the cards this is a very common mistake made throughout many videos so we want to find a systematic way to check this, account for it, and fix it" | **(a)** Kit helper `fitText()`: measures, wraps and shrinks text to a box with padding. Every card, label and plate uses it. **(b)** It records every overflow in a registry the render harness prints, so overflow shows up as a QA failure. **(c)** Fix And Yet's cards with it, then sweep the other films | **Yes**: `src/cinema/kit/fit.ts`, plus a check in the quality-bar checklist and the builder brief | open |
+| 2 | `04-card-text-overflow-and-seal.webp` | "the letters and words don't fit correctly on the cards this is a very common mistake made throughout many videos so we want to find a systematic way to check this, account for it, and fix it" | **(a)** Kit helper `fitText()`: measures, wraps and shrinks text to a box with padding. Every card, label and plate uses it. **(b)** It records every overflow in a registry the render harness prints, so overflow shows up as a QA failure. **(c)** Fix And Yet's cards with it, then sweep the other films | **Yes**: `src/cinema/kit/fit.ts`, plus a check in the quality-bar checklist and the builder brief | **system done** (b08d4ac: `kit/fit.ts`, `render/qa-fit.ts`, `?qafit=1` audit; docs rules f2d29af). **And Yet's card faces fixed** (fee0916: `cards-art.ts` `fitText` goes through the kit with a 7% margin). Still to do: `cards-art.ts` `drawRows`, `BACKS.*` and `drawMark` use fixed sizes, so convert them; then sweep the other films (`ic-studio.ts` / `ic-tag.ts` `fitFont`, `gh-dictionary`, `ic-mink`, `hc-art`, and every film's plates) |
 | 3 | `02-ape-hand-moves-ape.webp`, `03-hand-knocks-table.webp` | "The hand knocking the table and the hand moving the ape right now is really robotic and not really natural feeling we want it to look a lot more natural in the movement" | **(a)** A natural-motion kit: anticipation, overshoot and settle, follow-through, arcs, per-finger delay and secondary motion, all as pure functions of time. **(b)** Re-key the knock (lift, accelerate, contact squash, a small recoil, fingers trailing) and the reach (arc path, wrist leads, fingers open before the grip and close in sequence, a lift with weight) | **Yes**: `kit/anim.ts` gains `reach()`, `knock()` and spring helpers | open |
-| 4 | `04-card-text-overflow-and-seal.webp` | "the moving of the Brains: None card on top of the Touch the Sky 300ft card here the stamp of the redwood god goes on top of the Brains: None card though it should be below simple fix" | Layer the seal with its own card: render order and depth follow the card's stack index, so a later card covers the earlier card's seal | Partly: a stacking rule in `cards.ts` (a seal inherits its card's stack order) | open |
+| 4 | `04-card-text-overflow-and-seal.webp` | "the moving of the Brains: None card on top of the Touch the Sky 300ft card here the stamp of the redwood god goes on top of the Brains: None card though it should be below simple fix" | Layer the seal with its own card: render order and depth follow the card's stack index, so a later card covers the earlier card's seal | Partly: a stacking rule in `cards.ts` (a seal inherits its card's stack order) | **done** f700543 (`STACK_STEP` in `pre-pile.ts`) |
 | 5 | `05-evolved-human-brain.webp` | "the pieces of each god are actually fine ... I think the main thing is the fully evolved human ideally looks more like a modern day human" | Re-sculpt the human piece as a modern person (proportions, hair, clothes silhouette: trousers, shirt, shoes), keeping the heirloom-piece material | The modern human sculpt is reused by items 5 and 6 | open |
 | 6 | `06-human-vs-beaver.webp` | "when we're comparing the human to the beaver it should be a lot more modern human looking" | Use item 5's modern human in v2's beaver comparison | — | open |
 | 7 | `07-steering-hand.webp` | "The hand and the steering wheel could be a lot more sophisticated looking too" | A detailed wheel (leather-wrapped rim with stitching, a turned brass hub, spokes with chamfers) and a better hand (anatomical knuckles, nails, skin shading instead of contour stripes, a real grip wrapping the rim) | Shares item 3's hand rig | open |
-| 8 | `08-seven-fingers.webp` | "The six finger hand actually has 7 fingers fix that" | Draw a thumb plus five fingers, six digits in all. Add a comment so it isn't "fixed" back | — | open |
+| 8 | `08-seven-fingers.webp` | "The six finger hand actually has 7 fingers fix that" | Draw a thumb plus five fingers, six digits in all. Add a comment so it isn't "fixed" back | — | **done** 8737e51 |
 | 9 | `09-hand-through-card.webp` | "the hand goes through the card ... please make sure slip ups like this don't happen happens every time the hand deals a card" | **(a)** A contact rule: a card in hand is parented to a grip frame between thumb and fingers, and the fingers' SDF stays outside the card's slab. **(b)** A QA probe that samples hand-vs-card distance on every frame of a deal and fails if they intersect | **Yes**: `kit/contact.ts` (grip frames and an intersection check) | open |
 | 10 | `10-ai-player-move.webp` | "Every time the AI god moves with its hand it's really weird looking and unnatural maybe think of a different way to represent the AI player or the hand movements at least" | Rethink how the AI player acts on the board. Options: (a) the AI doesn't use a hand at all, and pieces move themselves along ruled lattice paths (it doesn't need hands, which echoes No. 08); (b) a lattice hand built with item 3's natural-motion kit; (c) light that "pours" onto the board. Recommend (a) | Uses item 3 if a hand stays | open |
+
+## Found while fixing (not in the user's list)
+| # | What | Where | Status |
+|---|---|---|---|
+| 11 | In the pre-chorus the previous backing line ("Said the scorpion-god") stays on screen under the redwood-god's line until its own echo arrives, so the wrong god is named for a beat (62.5 s) | read-along backing windows: `kit/lyrics.ts` `windowOf` (a backing line should leave when the NEXT LEAD line starts), or the pre section's look | open |
+
+## Where the code is (mapped 2026-10-02)
+1. **God masks:**
+   - `songs/andyet/sections/table-masks.ts`: `MaskDef`s (2D outline SDF + `relief(x,y)` height field + pattern + `jawW`), and `buildMaskGeometry` (a height-field bas-relief about 2 m wide, not a full 3D head).
+   - Shader: `heroes/godtable.ts` `maskMaterial` (engraving, gilt, lacquer, procedural eyes, jaw hinge in the vertex shader).
+   - `GodTable.makeMask`, and `poseMask` (lean, peer, recoil, laugh, shake, turn), driven from `intro.ts` `maskPoses`.
+   - **To reach the shoggoth level:** true 3D sculpted heads (SDF raymarch or a marching-cubes mesh via `heroes/ay-bridge-mc.ts`), not bas-relief.
+2. **Card text:**
+   - `heroes/cards-art.ts`: `fitText` (now via the kit), `spaced` (shrinks to width), and `drawRows` / `BACKS.moon|cascade|hand|forecasts|inventory` / `drawMark` (fixed sizes).
+   - `heroes/cards.ts` `labelTexture`.
+3. **Hands:**
+   - `heroes/cards-hand.ts` `Hand` (a raymarched SDF hand; `handRig`, `HAND_POSES`, `mixPose`, `tip(i)`).
+   - Intro motion: `intro.ts` `handAt` / `placeHand`. These are piecewise analytic `seg()` ramps between lyric words (constants `HAND_IN`, `RELEASE`, `APE_DROP`, `TAP_LIFT`, `WITHDRAW` …). The tap is a quadratic drop plus a damped sine.
+   - That is why the motion feels robotic: each move is one eased ramp, with no anticipation, arcs, overlap or follow-through.
+4. **Seal:** the seal stands 0.025 card units proud. `cards.ts` `slapMotion` applies its 12 cm `skid` unscaled (its doc says card units), which is why the pre-chorus cards overlap at all.
+5. **Human:** there is no human model. It's `Piece('ape')` with `evolve: 1` (`heroes/pieces.ts` `apeSculpt` / `buildApe`; evolve only rescales the ape's bones), so the "human" keeps a chimp body. The brain glow is `uBrainAmt`. The ch1 push is in `ch-one.ts`.
+6. **Human vs beaver:** `v2-river.ts` creates `new Piece('ape', {base:false})` with `evolve: 1`; `v2-power.ts` does the same.
+7. **Steering wheel:** `v2-hand.ts` shot 8 (107.12–110.42).
+   - Hand: `handSDF`, meshed once and skinned to 16 bones.
+   - Wheel: three primitives (a torus, box spokes, a cylinder hub).
+8. **Six fingers:** `bridge-hands.ts` `badHand` (fixed).
+9. **Hand through card:**
+   - `ch-three.ts` `humanSlap` moves the hand on its own path, while the card moves via `slapMotion`; nothing attaches them.
+   - Existing attach patterns to copy: `pre.ts` (hand from `card.center()`), `bridge.ts` s1 (piece pinned to `lp.grip('R')`), `ch-rig.ts` (hand parented to `gripAnchor`).
+10. **AI player:**
+    - `heroes/lightplayer.ts` `LightPlayer.arm()`: two-bone IK that stretches up to 4× its length when the target is out of reach. That stretch is the weird look.
+    - Callers: `outro.ts` `armAt`, `bridge.ts` s1, `ch-three.ts`. The "lattice cube" is the AI piece, `pieces.ts` `aiLattice` / `buildAI`.
 
 ## Order of work (for whoever picks this up)
 
@@ -35,4 +67,4 @@ Items 1, 5–7 and 10 suit parallel builders, briefed with `docs/14-builder-brie
 5. **Re-release** as `out/films-site/and-yet/r2` per `src/cinema/songs/andyet/EDIT.md`. And Yet uses the real models listed in `docs/models.md`, so symlink `assets/models` into the worktree.
 
 ## Log
-- 2026-10-02: backlog written and screenshots saved.
+- 2026-10-02: backlog written and screenshots saved. Code mapped. Items 4 and 8 done. The item 2 system is built and And Yet's card faces are fixed. Item 11 found.
