@@ -3,7 +3,9 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { NOISE } from '../glsl/common.glsl.ts';
 import { ART, FORECAST_LENS, ROW_BAND, drawBack, forecastRow, drawBootMark, drawFront, drawMark, drawSigilMask, type BackArt, type CardBack, type CardFront, type GodKey } from './cards-art.ts';
 import { CARDS_LIGHT, LIGHT_GLSL } from './cards-light.ts';
-import { GRIP, HAND_POSES, Hand, mixPose, type HandKind, type HandOpts, type HandPose, type HandPoseName, type HandState } from './cards-hand.ts';
+import { GRIP, HAND_POSES, Hand, mixPose, mixPoseDigits, nudgePose, type HandKind, type HandOpts, type HandPose, type HandPoseName, type HandState } from './cards-hand.ts';
+import { OPEN_ORDER, curveV3, easeIO, stagger, type Frame } from '../kit/motion.ts';
+import { boxOf, frameVel, gripForHeld, gripLocal, handForGrip, heldFrame, holdOffset, releaseFlight, type Allow, type Box, type Grip } from '../kit/contact.ts';
 import { loadFonts } from '../../motion/fonts.ts';
 
 /**
@@ -104,7 +106,7 @@ import { loadFonts } from '../../motion/fonts.ts';
  *                                       2 × 1 units (scale it); set .material.uniforms.uAmt (0..1)
  */
 
-export { CARDS_LIGHT, GRIP, HAND_POSES, Hand, mixPose, FORECAST_LENS };
+export { CARDS_LIGHT, GRIP, HAND_POSES, Hand, mixPose, mixPoseDigits, nudgePose, FORECAST_LENS };
 export type { BackArt, CardBack, CardFront, GodKey, HandKind, HandOpts, HandPose, HandPoseName, HandState };
 
 export const CARD = { w: 0.6, h: 1.0, t: 0.012 };
@@ -581,9 +583,18 @@ export interface Rest {
 }
 
 /**
- * A slap: the card flies in from `from` (an offset in CARD units, default up
- * and toward the camera), slaps flat at tLand (a bend wobble, a short skid
- * back along the flight), and settles. Returns pos/offset/yaw/lift/tilt/bend.
+ * A slap: the card flies in from `from` (default up and toward the camera),
+ * slaps flat at tLand (a bend wobble, a short skid on along the flight), and
+ * settles. Returns pos/offset/yaw/lift/tilt/bend. NO HAND: for a card a hand
+ * delivers, use dealMotion() (the hand holds it, lets go, it lands).
+ *
+ * Units (r2 note): `from` and `skid` go into `offset`, which is in the card
+ * GROUP's local units. They are card units only when the group carries the
+ * scale (card.group.scale.setScalar(s), set({ scale: 1 }), as the chorus rig
+ * does); when you scale through set({ scale }) instead (v1, the bridge), they
+ * are parent units (metres): skid 0.12 is then 12 cm, not 0.12 of a card.
+ * Kept as is so existing shots don't move; dealMotion takes its distances in
+ * metres and the skid in card units explicitly.
  */
 export function slapMotion(t: number, tLand: number, rest: Rest, o: { from?: THREE.Vector3Like; dur?: number; spin?: number; skid?: number } = {}): Partial<CardPose> {
   const dur = o.dur ?? 0.26;
@@ -605,20 +616,19 @@ export function slapMotion(t: number, tLand: number, rest: Rest, o: { from?: THR
       bend: -0.25 * u,
     };
   }
-  const a = t - tLand;
-  const sk = skid * easeOut3(a / 0.12);
   const l = Math.hypot(from.x, from.z);
-  const dx = l > 1e-6 ? -from.x / l : 0;
-  const dz = l > 1e-6 ? -from.z / l : 0;
-  return {
-    pos,
-    offset: { x: dx * sk, y: 0, z: dz * sk },
-    yaw: rest.yaw,
-    lift: 0,
-    tiltX: 0,
-    tiltZ: 0,
-    bend: 0.35 * Math.exp(-a / 0.06) * Math.cos(a * 60),
-  };
+  const st = slapSettle(t, tLand, l > 1e-6 ? -from.x / l : 0, l > 1e-6 ? -from.z / l : 0, skid);
+  return { pos, offset: st.offset, yaw: rest.yaw, lift: 0, tiltX: 0, tiltZ: 0, bend: st.bend };
+}
+
+/**
+ * after a card slaps down at tLand: a short skid of `skid` along (dx, dz) (in
+ * whatever units the caller's offset uses) over 0.12 s, and the bend wobble
+ */
+export function slapSettle(t: number, tLand: number, dx: number, dz: number, skid: number) {
+  const a = Math.max(0, t - tLand);
+  const sk = skid * easeOut3(a / 0.12);
+  return { offset: { x: dx * sk, y: 0, z: dz * sk }, bend: t < tLand ? 0 : 0.35 * Math.exp(-a / 0.06) * Math.cos(a * 60), skid: sk };
 }
 
 /** a flip at tFlip: a hop, a roll over the long edge, a slap down (back up). dir ±1 */
@@ -665,6 +675,215 @@ export function pileSlot(i: number, o: { center?: THREE.Vector3Like; spread?: nu
     offset: { x: (h1(k * 1.3) - 0.5) * s * 2, y: 0, z: (h1(k * 2.7) - 0.5) * s * 1.6 },
     yaw: (h1(k * 3.1) - 0.5) * 0.9,
     lift: i * CARD.t * 1.15,
+  };
+}
+
+/* ------------------------------------------------------------------ a card a hand deals (r2) */
+
+/**
+ * the CardPose that puts the card's body (its centre, mid-thickness) at a
+ * world Frame, face up (flip 0). poseScale = the `scale` you pass to set(): 1
+ * when the card's group carries its scale (the chorus rig), the card's metres
+ * per card unit when you scale through set({ scale }) (pre, v1).
+ */
+export function cardPoseFromFrame(f: Frame, poseScale = 1): Partial<CardPose> {
+  const e = new THREE.Euler().setFromQuaternion(f.quat, 'YXZ');
+  return { pos: { x: f.pos.x, y: f.pos.y, z: f.pos.z }, offset: { x: 0, y: -(CARD.t / 2) * poseScale, z: 0 }, lift: 0, flip: 0, yaw: e.y, tiltX: e.x, tiltZ: e.z };
+}
+
+/** the card's slab as a box for the contact probe (kit/contact.ts), padded for its current bend */
+export function cardBox(card: ObjectionCard, name = 'card'): Box {
+  const b = boxOf(card.body, { x: CARD.w, y: CARD.t, z: CARD.h }, name);
+  const bend = (card.front.material as THREE.ShaderMaterial).uniforms.uBend.value as number;
+  if (Math.abs(bend) > 1e-4) {
+    const sy = b.half.y / (CARD.t / 2);
+    const arch = 0.12 * bend * sy;
+    b.half.y += Math.abs(arch) / 2;
+    b.center.addScaledVector(b.axes[1], arch / 2);
+  }
+  return b;
+}
+
+export interface DealOpts {
+  /** where the card finally rests (world; the card group's parent space) and its yaw */
+  rest: Rest;
+  /** the slap: the card touches down at tLand */
+  tLand: number;
+  /** horizontal direction from the card toward the dealer (where the hand comes from and goes back to) */
+  from: THREE.Vector3Like;
+  /** metres per card unit and per hand unit */
+  cardScale: number;
+  handScale: number;
+  /** true when card.group carries cardScale (set({ scale: 1 })); false when you pass scale: cardScale to set() */
+  groupScaled?: boolean;
+  /** a left hand (Hand opts.mirror) */
+  mirror?: boolean;
+  /** the carry: the hand swings the card in over this long before letting go (s) */
+  carry?: number;
+  /** the carry starts this far back toward the dealer and this high above the landing (m) */
+  dist?: number;
+  height?: number;
+  /** the card flies free for this long between the fingers opening and the slap (s) */
+  flight?: number;
+  /** when let go, the card's centre is this high above its landing and this far back toward the dealer (m) */
+  dropH?: number;
+  back?: number;
+  /** after the slap the card slides into its rest this far, in CARD units */
+  skid?: number;
+  /** the card arrives turned this much (radians) and squares up as it comes */
+  spin?: number;
+  /** the card's far edge dips this much (radians) while carried */
+  droop?: number;
+  /** the hand lingers this long after the slap, then withdraws over `leave` (s) */
+  stay?: number;
+  leave?: number;
+  /** the wrist's sideways bend while holding (radians; see HandPose.deviate) */
+  deviate?: number;
+}
+
+export interface DealState {
+  /** the hand's world pos/quat (set hand.group.position / quaternion; its scale is handScale) */
+  hand: Frame;
+  pose: HandPose;
+  handVisible: boolean;
+  cardVisible: boolean;
+  /** true while the card is in the hand */
+  held: boolean;
+  /** merge into card.set() (with scale) */
+  card: Partial<CardPose>;
+  cardFrame: Frame;
+  /** the grip (hand local) and the card in grip coordinates */
+  grip: Grip;
+  tRel: number;
+  /** what the contact probe should allow (the gripping thumb and index, while they hold) */
+  allow: Allow[];
+  phase: 'before' | 'carry' | 'flight' | 'down' | 'gone';
+}
+
+const DEAL = { carry: 0.5, dist: 0.85, height: 0.42, flight: 0.11, dropH: 0.26, back: 0.1, skid: 0.12, spin: 0.35, droop: 0.2, stay: 0.12, leave: 0.6, deviate: 0.45 };
+
+/**
+ * A card dealt by a hand, all of it one motion (kit/motion.ts + kit/contact.ts):
+ * the hand swings in on an arc holding the card by its edge (thumb on the face,
+ * the edge on the curled index: HAND_POSES.hold), the card parented to the
+ * grip; just above the table the fingers open (thumb first) and the card flies
+ * on with the grip's exact velocity, slaps flat at tLand (bend wobble), slides
+ * `skid` into its rest; the hand checks, sinks a touch, relaxes and withdraws
+ * on an arc toward the dealer. Pure function of time.
+ *
+ *   const d = dealMotion(t, { rest, tLand, from, cardScale: 0.32, handScale: 0.34, groupScaled: true });
+ *   card.set({ ...d.card, scale: 1 }); card.group.visible = d.cardVisible;
+ *   hand.group.position.copy(d.hand.pos); hand.group.quaternion.copy(d.hand.quat);
+ *   hand.group.scale.setScalar(0.34); hand.set({ pose: d.pose }); hand.group.visible = d.handVisible;
+ *   contactCheck('ch3/chatbot', t, () => hand.spheres(), () => [cardBox(card), planeBox(tableY)], { allow: d.allow });
+ */
+export function dealMotion(t: number, o: DealOpts): DealState {
+  const carry = o.carry ?? DEAL.carry;
+  const dist = o.dist ?? DEAL.dist;
+  const height = o.height ?? DEAL.height;
+  const flight = o.flight ?? DEAL.flight;
+  const dropH = o.dropH ?? DEAL.dropH;
+  const back = o.back ?? DEAL.back;
+  const skid = o.skid ?? DEAL.skid;
+  const spin = o.spin ?? DEAL.spin;
+  const droop = o.droop ?? DEAL.droop;
+  const stay = o.stay ?? DEAL.stay;
+  const leave = o.leave ?? DEAL.leave;
+  const deviate = o.deviate ?? DEAL.deviate;
+  const up = new THREE.Vector3(0, 1, 0);
+  const from = new THREE.Vector3(o.from.x, 0, o.from.z).normalize();
+  const fwd = from.clone().negate();
+  const poseScale = o.groupScaled ? 1 : o.cardScale;
+  const tLand = o.tLand;
+  const tRel = tLand - flight;
+  const tA = tRel - carry;
+  const tGone = tLand + stay + leave;
+  // the final rest (body centre), and the touchdown `skid` short of it along the flight
+  const restP = new THREE.Vector3(o.rest.pos.x, o.rest.pos.y + (CARD.t / 2) * o.cardScale, o.rest.pos.z);
+  const land = restP.clone().addScaledVector(fwd, -skid * o.cardScale);
+  const qRest = new THREE.Quaternion().setFromAxisAngle(up, o.rest.yaw);
+  // held by the edge nearest the dealer
+  const toHand = from.clone().applyQuaternion(qRest.clone().invert());
+  const off = holdOffset(CARD.w, CARD.h, o.cardScale, new THREE.Vector2(toHand.x, toHand.z), 0.05);
+  const holdPose: HandPose = { ...HAND_POSES.hold, deviate };
+  const grip = gripLocal(holdPose, 'card', o.mirror);
+  // the carry: a wind-up, an arc that stays up and then dives, moving at release
+  const pR = land.clone().addScaledVector(from, back).addScaledVector(up, dropH);
+  const vRel = land.clone().sub(pR).multiplyScalar(0.8 / flight);
+  const keys = [
+    { t: tA - 0.2, p: land.clone().addScaledVector(from, dist + 0.06).addScaledVector(up, height + 0.05) },
+    { t: tA, p: land.clone().addScaledVector(from, dist).addScaledVector(up, height) },
+    { t: tA + carry * 0.55, p: land.clone().addScaledVector(from, dist * 0.42 + back * 0.5).addScaledVector(up, height * 0.82 + dropH * 0.18) },
+    { t: tRel, p: pR, d: vRel },
+  ];
+  const tipAxis = new THREE.Vector3().crossVectors(up, fwd).normalize();
+  const cardQuat = (tt: number) => {
+    const yaw = o.rest.yaw + spin * (1 - easeIO(seg(tt, tA - 0.1, tRel), 1.6, 2.2));
+    const dr = droop + (droop * 0.45 - droop) * easeIO(seg(tt, tA, tRel), 2, 2);
+    return new THREE.Quaternion().setFromAxisAngle(tipAxis, dr).multiply(new THREE.Quaternion().setFromAxisAngle(up, yaw));
+  };
+  const held = (tt: number): Frame => ({ pos: curveV3(tt, keys), quat: cardQuat(tt) });
+  const landFrame: Frame = { pos: land, quat: qRest };
+  // the card
+  let cardFrame: Frame;
+  let bend = 0;
+  let phase: DealState['phase'];
+  if (t <= tRel) {
+    cardFrame = held(t);
+    phase = t < tA - 0.2 ? 'before' : 'carry';
+  } else if (t < tLand) {
+    cardFrame = releaseFlight(t, tRel, held, tLand, landFrame, { landVel: vRel.clone().multiplyScalar(1.35) });
+    // a little flex in the air
+    bend = -0.12 * Math.sin(Math.PI * seg(t, tRel, tLand));
+    phase = 'flight';
+  } else {
+    const st = slapSettle(t, tLand, fwd.x, fwd.z, skid * o.cardScale);
+    cardFrame = { pos: land.clone().add(new THREE.Vector3(st.offset.x, 0, st.offset.z)), quat: qRest.clone() };
+    bend = st.bend;
+    phase = t < tGone ? 'down' : 'gone';
+  }
+  // the hand: on the grip while it holds, then a continuation from its release state
+  const handHeld = (tt: number) => handForGrip(gripForHeld(held(tt), off), grip, o.handScale);
+  let hand: Frame;
+  if (t <= tRel) hand = handHeld(t);
+  else {
+    const hR = handHeld(tRel);
+    const vH = frameVel(handHeld, tRel);
+    const hk = [
+      { t: tRel, p: hR.pos, d: vH },
+      // it checks: carries on a touch, sinking, as the card flies on
+      { t: tRel + 0.1, p: hR.pos.clone().addScaledVector(vH, 0.028).addScaledVector(up, -0.006) },
+      // relaxes over the card, a little up and back
+      { t: tLand + stay, p: hR.pos.clone().addScaledVector(vH, 0.03).addScaledVector(up, 0.045).addScaledVector(from, 0.04) },
+      // and leaves on an arc toward the dealer
+      { t: tGone, p: hR.pos.clone().addScaledVector(from, dist * 0.95).addScaledVector(up, height * 0.9) },
+    ];
+    // the wrist rolls a little toward palm-down as it relaxes, and back as it leaves
+    const zW = new THREE.Vector3(0, 0, 1).applyQuaternion(hR.quat);
+    const yW = new THREE.Vector3(0, 1, 0).applyQuaternion(hR.quat);
+    const upP = up.clone().addScaledVector(zW, -up.dot(zW));
+    const phi = upP.lengthSq() > 1e-6 ? Math.atan2(new THREE.Vector3().crossVectors(yW, upP.normalize()).dot(zW), yW.dot(upP)) : 0;
+    const relax = easeIO(seg(t, tRel, tLand + stay + 0.1), 1.6, 2.4) * (1 - 0.6 * easeIO(seg(t, tLand + stay, tGone), 2, 2));
+    hand = { pos: curveV3(t, hk), quat: new THREE.Quaternion().setFromAxisAngle(zW, 0.4 * phi * relax).multiply(hR.quat) };
+  }
+  // the fingers: hold, then open thumb first as it lets go, relax as it leaves
+  const k = stagger(t, tRel - 0.012, 0.12, 0.02, OPEN_ORDER);
+  let pose = mixPoseDigits(holdPose, { ...HAND_POSES.letgo, deviate: deviate * 0.5 }, k);
+  pose = mixPose(pose, HAND_POSES.rest, easeIO(seg(t, tLand + stay, tGone), 2, 2));
+  const holding = k[4] < 0.5;
+  const allow: Allow[] = holding ? [{ box: 'card', parts: ['thumb.2', 'thumb.1', 'index.'], depth: 0.012 * o.handScale }] : [];
+  return {
+    hand,
+    pose,
+    handVisible: t > tA - 0.2 && t < tGone,
+    cardVisible: t > tA - 0.2,
+    held: t <= tRel,
+    card: { ...cardPoseFromFrame(cardFrame, poseScale), bend },
+    cardFrame,
+    grip,
+    tRel,
+    allow,
+    phase,
   };
 }
 

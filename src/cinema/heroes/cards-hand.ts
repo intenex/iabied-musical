@@ -34,6 +34,22 @@ export interface HandPose {
   spread: number;
   /** wrist bend in radians (+ lifts the hand back, - drops it toward the palm) */
   wrist?: number;
+  /**
+   * (r2) sideways wrist bend in radians: + swings the forearm toward the thumb
+   * side (the hand bends toward the little finger). A thumb-up hand holding a
+   * card flat uses it so the forearm comes down from above, not along the table.
+   */
+  deviate?: number;
+  /**
+   * (r2) put the thumb tip HERE (hand local) instead of using `thumb`: the
+   * thumb's three bones bend (knuckles out, away from the palm) to reach it.
+   * For grips that must land the thumb pad on a surface exactly (a card held
+   * by its edge, a piece pinched). mixPose blends it as a point; a pose without
+   * it blends from where its `thumb` puts the tip.
+   */
+  thumbTip?: [number, number, number];
+  /** how much of the thumbTip chain to use (0 = the `thumb` params, 1 = thumbTip; default 1 when thumbTip is set) */
+  thumbTipW?: number;
 }
 
 /** the poses the choruses (and other builders) use; mix with mixPose() */
@@ -54,6 +70,20 @@ export const HAND_POSES = {
   fist: { curl: [0.95, 0.97, 0.98, 1.0], thumb: [0.8, 0.9], spread: 0.0 },
   /** fingers spread, about to lower onto something (hover) */
   splay: { curl: [0.1, 0.12, 0.15, 0.18], thumb: [0.1, 0.1], spread: 0.85 },
+  /**
+   * holding a card by its edge (r2), the way a dealer pitches one: the thumb
+   * lies along the card's face (on top), the edge rests on the side of the
+   * curled index finger, the other fingers curl under it. Tuned with the
+   * contact probe so nothing but the thumb pad and the index's side touches a
+   * card held in kit/contact.ts gripLocal(pose, 'card') (the hand rolls thumb-up
+   * to hold the card flat). The thumb tip is placed exactly (thumbTip): beside
+   * the index knuckle, a card's thickness plus the thumb's radius out.
+   */
+  hold: { curl: [0.65, 0.8, 0.94, 1.0], thumb: [0.3, 0.3], spread: 0.0, thumbTip: [-0.426, -0.016, 0.902] },
+  /** the hand opened wide as it travels to take something (a reach's pre-shape) */
+  open: { curl: [0.06, 0.08, 0.12, 0.16], thumb: [0.05, 0.2], spread: 0.6 },
+  /** fingers relaxed and a touch open just after letting go of something */
+  letgo: { curl: [0.16, 0.2, 0.26, 0.32], thumb: [0.12, 0.3], spread: 0.4 },
 } satisfies Record<string, HandPose>;
 
 export type HandPoseName = keyof typeof HAND_POSES;
@@ -65,6 +95,52 @@ export function mixPose(a: HandPose, b: HandPose, k: number): HandPose {
     thumb: [m(a.thumb[0], b.thumb[0]), m(a.thumb[1], b.thumb[1])],
     spread: m(a.spread, b.spread),
     wrist: m(a.wrist ?? 0, b.wrist ?? 0),
+    deviate: m(a.deviate ?? 0, b.deviate ?? 0),
+    ...mixThumbTip(a, b, k),
+  };
+}
+
+/** blend the optional thumb-tip targets: tips lerp when both have one; the weight lerps (see HandPose.thumbTip) */
+function mixThumbTip(a: HandPose, b: HandPose, k: number): Pick<HandPose, 'thumbTip' | 'thumbTipW'> {
+  if (!a.thumbTip && !b.thumbTip) return {};
+  const wa = a.thumbTip ? (a.thumbTipW ?? 1) : 0;
+  const wb = b.thumbTip ? (b.thumbTipW ?? 1) : 0;
+  const ta = a.thumbTip ?? b.thumbTip!;
+  const tb = b.thumbTip ?? a.thumbTip!;
+  return { thumbTip: [ta[0] + (tb[0] - ta[0]) * k, ta[1] + (tb[1] - ta[1]) * k, ta[2] + (tb[2] - ta[2]) * k], thumbTipW: wa + (wb - wa) * k };
+}
+
+/**
+ * blend a → b per digit (overlapping action: fingers don't move together).
+ * k = [index, middle, ring, pinky, thumb], each 0 (a) .. 1 (b); spread and
+ * wrist follow the mean. Feed it kit/motion.ts stagger() / reach().fingers.
+ */
+export function mixPoseDigits(a: HandPose, b: HandPose, k: number[]): HandPose {
+  const m = (x: number, y: number, s: number) => x + (y - x) * s;
+  const mean = (k[0] + k[1] + k[2] + k[3] + k[4]) / 5;
+  return {
+    curl: [m(a.curl[0], b.curl[0], k[0]), m(a.curl[1], b.curl[1], k[1]), m(a.curl[2], b.curl[2], k[2]), m(a.curl[3], b.curl[3], k[3])],
+    thumb: [m(a.thumb[0], b.thumb[0], k[4]), m(a.thumb[1], b.thumb[1], k[4])],
+    spread: m(a.spread, b.spread, mean),
+    wrist: m(a.wrist ?? 0, b.wrist ?? 0, mean),
+    deviate: m(a.deviate ?? 0, b.deviate ?? 0, mean),
+    ...mixThumbTip(a, b, k[4]),
+  };
+}
+
+/**
+ * add per-digit curl offsets (an impact's squash, the trailing fingers of
+ * kit/motion.ts knock()): d = [index, middle, ring, pinky, thumb flex]; wrist adds radians
+ */
+export function nudgePose(p: HandPose, d: number[], wrist = 0): HandPose {
+  return {
+    curl: [p.curl[0] + d[0], p.curl[1] + d[1], p.curl[2] + d[2], p.curl[3] + d[3]],
+    thumb: [p.thumb[0] + (d[4] ?? 0), p.thumb[1]],
+    spread: p.spread,
+    wrist: (p.wrist ?? 0) + wrist,
+    deviate: p.deviate,
+    thumbTip: p.thumbTip,
+    thumbTipW: p.thumbTipW,
   };
 }
 
@@ -99,6 +175,56 @@ export interface HandRig {
   signet: { c: THREE.Vector3; n: THREE.Vector3 } | null;
   /** wrist frame rotation (the forearm direction) */
   armDir: THREE.Vector3;
+}
+
+/**
+ * the thumb's three joints (after the base) reaching `tip` (hand local): the
+ * bones bend in the plane of base→tip and the palm, knuckles bowing out, with
+ * the bend shared 20/40/40 between the joints. Out-of-reach tips get a straight
+ * thumb pointing at them.
+ */
+function thumbChain(tip: THREE.Vector3): THREE.Vector3[] {
+  const base = THUMB.base;
+  const L = THUMB.len;
+  const to = tip.clone().sub(base);
+  const D = to.length();
+  const u = to.clone().normalize();
+  // curl toward the palm (-Y) and across it (+X)
+  const hint = V(0.35, -1, 0.1).normalize();
+  const v = hint.clone().addScaledVector(u, -hint.dot(u));
+  if (v.lengthSq() < 1e-8) v.set(0, -1, 0);
+  v.normalize();
+  const w = [0.2, 0.4, 0.4];
+  const chain = (B: number) => {
+    let a = 0;
+    let x = 0;
+    let y = 0;
+    const pts: [number, number][] = [];
+    for (let k = 0; k < 3; k++) {
+      a += B * w[k];
+      x += L[k] * Math.cos(a);
+      y += L[k] * Math.sin(a);
+      pts.push([x, y]);
+    }
+    return pts;
+  };
+  const total = L[0] + L[1] + L[2];
+  let lo = 0;
+  let hi = 2.6;
+  const want = Math.min(D, total * 0.999);
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2;
+    const e = chain(mid)[2];
+    if (Math.hypot(e[0], e[1]) > want) lo = mid;
+    else hi = mid;
+  }
+  const pts = chain((lo + hi) / 2);
+  // rotate the planar chain so its tip lies along u
+  const e = pts[2];
+  const phi = Math.atan2(e[1], e[0]);
+  const c = Math.cos(-phi);
+  const s = Math.sin(-phi);
+  return pts.map(([x, y]) => base.clone().addScaledVector(u, x * c - y * s).addScaledVector(v, x * s + y * c));
 }
 
 /** joint positions for a pose (hand local) */
@@ -152,13 +278,27 @@ export function handRig(P: HandPose, rings: boolean): HandRig {
   axis.normalize();
   const ta = [0.15 + 0.25 * flex, 0.15 + 0.75 * flex, 0.1 + 0.85 * flex];
   let ang = 0;
-  const tdirs: THREE.Vector3[] = [];
+  let tdirs: THREE.Vector3[] = [];
   for (let k = 0; k < 3; k++) {
     ang += ta[k];
     const d = d0.clone().applyAxisAngle(axis, ang * (k === 0 ? 0.6 : 1));
     tdirs.push(d);
     p = p.clone().addScaledVector(d, THUMB.len[k]);
     joints.push(new THREE.Vector4(p.x, p.y, p.z, THUMB.r[k + 1]));
+  }
+  const tw = P.thumbTip ? (P.thumbTipW ?? 1) : 0;
+  if (tw > 0) {
+    // blend toward the chain that reaches thumbTip (joints 17..19), by tw
+    const ik = thumbChain(V(...P.thumbTip!));
+    for (let k = 0; k < 3; k++) {
+      const j = joints[17 + k];
+      j.set(j.x + (ik[k].x - j.x) * tw, j.y + (ik[k].y - j.y) * tw, j.z + (ik[k].z - j.z) * tw, j.w);
+    }
+    tdirs = [0, 1, 2].map((k) => {
+      const a = joints[16 + k];
+      const b = joints[17 + k];
+      return V(b.x - a.x, b.y - a.y, b.z - a.z).normalize();
+    });
   }
   if (rings) {
     // a thick band on the thumb
@@ -173,8 +313,100 @@ export function handRig(P: HandPose, rings: boolean): HandRig {
     });
   }
   const w = P.wrist ?? 0;
-  const armDir = V(0, Math.sin(w), -Math.cos(w)).normalize();
+  const dv = P.deviate ?? 0;
+  const armDir = V(-Math.sin(dv), Math.sin(w) * Math.cos(dv), -Math.cos(w) * Math.cos(dv)).normalize();
   return { joints, rings: out, signet, armDir };
+}
+
+// ---------------------------------------------------------------- collision proxy (for kit/contact.ts)
+/** a sphere of the hand's collision proxy (hand-local units, a right hand; part = 'index.2', 'palm', …) */
+export interface HandSphere {
+  c: THREE.Vector3;
+  r: number;
+  part: string;
+}
+
+export const DIGITS = ['index', 'middle', 'ring', 'pinky', 'thumb'] as const;
+
+/**
+ * Spheres that approximate the drawn hand (the raymarched SDF in frag()):
+ * each finger and thumb bone sampled along its round cone, the palm slab, its
+ * pads, the forearm, and the sleeve/cuff. Slightly inside the drawn surface
+ * (the SDF's smooth blends bulge a little), so a reported touch is a real
+ * touch. Part names: '<digit>.<bone>' (bone 0 nearest the palm, 2 the tip),
+ * 'palm', 'pad', 'arm', 'sleeve'.
+ */
+export function handSpheres(R: HandRig, kind: HandKind, perBone = 4): HandSphere[] {
+  const out: HandSphere[] = [];
+  const J = R.joints;
+  const bone = (a: THREE.Vector4, b: THREE.Vector4, part: string, n: number) => {
+    for (let k = 0; k <= n; k++) {
+      const s = k / n;
+      out.push({ c: V(a.x + (b.x - a.x) * s, a.y + (b.y - a.y) * s, a.z + (b.z - a.z) * s), r: a.w + (b.w - a.w) * s, part });
+    }
+  };
+  for (let f = 0; f < 5; f++) {
+    const base = f < 4 ? f * 4 : 16;
+    for (let k = 0; k < 3; k++) bone(J[base + k], J[base + k + 1], `${DIGITS[f]}.${k}`, perBone);
+  }
+  // the palm: a rounded slab, z 0.1..0.9, half width 0.235 → 0.33, half thickness ~0.08
+  for (let iz = 0; iz <= 8; iz++) {
+    const z = 0.14 + (iz / 8) * 0.72;
+    const zt = Math.min(1, Math.max(0, (z - 0.06) / 0.86));
+    const hw = 0.235 + (0.33 - 0.235) * (zt < 0.75 ? (zt / 0.75) * (zt / 0.75) * (3 - (2 * zt) / 0.75) : 1);
+    const ht = 0.088 + (0.072 - 0.088) * zt;
+    const nx = 5;
+    for (let ix = 0; ix <= nx; ix++) {
+      const x = -hw + ht + ((2 * (hw - ht)) / nx) * ix;
+      out.push({ c: V(x, 0.0, z), r: ht, part: 'palm' });
+    }
+  }
+  // thenar and hypothenar pads (palm side)
+  out.push({ c: V(-0.16, -0.06, 0.34), r: 0.085, part: 'pad' }, { c: V(-0.16, -0.06, 0.24), r: 0.075, part: 'pad' }, { c: V(-0.16, -0.06, 0.44), r: 0.075, part: 'pad' });
+  out.push({ c: V(0.19, -0.05, 0.42), r: 0.065, part: 'pad' }, { c: V(0.19, -0.05, 0.28), r: 0.06, part: 'pad' }, { c: V(0.19, -0.05, 0.56), r: 0.06, part: 'pad' });
+  const ad = R.armDir;
+  if (kind !== 'light') {
+    // the forearm: elliptical (flatter in y), wrist → 1.35 along the arm
+    for (let k = 0; k <= 6; k++) {
+      const s = k / 6;
+      const r = 0.205 + (0.27 - 0.205) * s;
+      const c = V(0, 0, 0.05).lerp(ad.clone().multiplyScalar(1.35), s);
+      const ry = r / 1.32;
+      const side = V(1, 0, 0);
+      out.push({ c: c.clone(), r: ry, part: 'arm' });
+      out.push({ c: c.clone().addScaledVector(side, r - ry), r: ry, part: 'arm' }, { c: c.clone().addScaledVector(side, -(r - ry)), r: ry, part: 'arm' });
+    }
+  }
+  if (kind === 'ape' || kind === 'god' || kind === 'human') {
+    // the sleeve (ape/god velvet from 0.42; human cuff from 0.34, jacket from 0.6)
+    const s0 = kind === 'human' ? 0.34 : 0.42;
+    for (let k = 0; k <= 6; k++) {
+      const s = k / 6;
+      const d = s0 + (1.6 - s0) * s;
+      const r = kind === 'human' ? (d < 0.62 ? 0.245 : 0.3 + 0.06 * s) : 0.3 + 0.06 * s;
+      const ry = r / 1.22;
+      const c = ad.clone().multiplyScalar(d);
+      out.push({ c: c.clone(), r: ry, part: 'sleeve' });
+      out.push({ c: c.clone().add(V(r - ry, 0, 0)), r: ry, part: 'sleeve' }, { c: c.clone().add(V(-(r - ry), 0, 0)), r: ry, part: 'sleeve' });
+    }
+  }
+  return out;
+}
+
+/** a fingertip (0 index … 3 pinky, 4 thumb) in hand-local units for a pose (pure; mirror for a left hand) */
+export function tipLocal(P: HandPose, i: number, mirror = false) {
+  const j = handRig(P, false).joints[i < 4 ? i * 4 + 3 : 19];
+  return V(j.x * (mirror ? -1 : 1), j.y, j.z);
+}
+
+/**
+ * a fingertip's contact point in hand-local units: the surface of the tip's
+ * end sphere in direction `dir` (hand local, e.g. (0,-1,0) for the pad of a
+ * finger pointing down onto a table after the hand is oriented)
+ */
+export function tipSurfaceLocal(P: HandPose, i: number, dir: THREE.Vector3, mirror = false) {
+  const j = handRig(P, false).joints[i < 4 ? i * 4 + 3 : 19];
+  return V(j.x * (mirror ? -1 : 1), j.y, j.z).addScaledVector(dir.clone().normalize(), j.w);
 }
 
 // ---------------------------------------------------------------- shader
@@ -638,6 +870,19 @@ export class Hand {
     u.uGlow.value = s.glow ?? 1;
     u.uOpacity.value = s.opacity ?? 1;
     this.mesh.visible = (s.opacity ?? 1) > 0.002;
+  }
+
+  /**
+   * the hand's collision proxy in WORLD space (radii scaled), for kit/contact.ts:
+   * contactCheck(label, t, hand.spheres(), boxes). Uses the last set() pose and
+   * the group's current transform.
+   */
+  spheres(perBone = 4): HandSphere[] {
+    this.group.updateMatrixWorld(true);
+    const M = this.group.matrixWorld;
+    const s = new THREE.Vector3().setFromMatrixScale(M).x;
+    const mx = this.opts.mirror ? -1 : 1;
+    return handSpheres(this.last, this.kind, perBone).map((h) => ({ c: h.c.set(h.c.x * mx, h.c.y, h.c.z).applyMatrix4(M), r: h.r * s, part: h.part }));
   }
 
   /** a fingertip in world space (0 index .. 3 pinky, 4 thumb), for HUD or contact */
