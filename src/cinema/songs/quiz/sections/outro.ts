@@ -1,31 +1,273 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, lerp, easeInOutCubic } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
-import { gradeStudio } from '../../../heroes/qz-studio.ts';
+import { OUTRO } from '../copy.ts';
+import { gradeStudio, STUDIO } from '../../../heroes/qz-studio.ts';
+import { armsAt } from '../../../heroes/qz-puppets.ts';
+import { RuleCard } from './intro-rule.ts';
 import { EStage } from './ch2-stage.ts';
 import { DarkStudio } from './outro-plinths.ts';
+import { outroTimes, type OutroTimes } from './outro-time.ts';
+import { crtOff, squeezeCamera, restoreCamera, gradeCrt, drawCrt } from './outro-tv.ts';
 
-/** WORK IN PROGRESS (builder E): outro look-dev on builder A's studio. */
+/**
+ * OUTRO · 170.4–191.6 · "IMAGINE THE ONES WE DON'T" (builder E). Storyboard:
+ * docs/storyboard-09.md › OUTRO. The hostess signs off, spoken, close and
+ * quiet; the chill: every trick tonight was one WE already know (the book's
+ * own rule for the round), and the real attack would come from the ones we
+ * don't ("The true adversary will hit us harder, in areas where we understand
+ * reality less"). Next week's contestant is all of humanity. Then the TV
+ * switches off.
+ *
+ * Shots (keyed to the spoken words in outro-time.ts):
+ *   A  t0 → "every"       ONE SPOT: the house lights drop away to a follow spot on the hostess, close
+ *                                                    "And remember, folks:"
+ *   B  → "Imagine"        THE TRACK along the five plaques in the dark, each lighting in turn on a word (every,
+ *                         trick, tonight, that, humans), ending on the hostess holding up the intro's rule card
+ *                         (A's RuleCard: TONIGHT'S RULE: ONLY TRICKS HUMANS ALREADY UNDERSTAND)
+ *                                                    "every trick tonight is one that humans already know."
+ *   C  → "Join"           PAST THE EDGE OF THE SET: the camera turns off the stage into the unlit studio, rows
+ *                         of dust-sheeted plinths tagged ? coming up out of the dark (outro-plinths.ts)
+ *                                                    "Imagine the ones we don't!"
+ *   D1 → "is"             THE EMPTY PODIUM in its spot; the score goes blank on "contestant"
+ *   D2 → the buzzer       the nameplate riffles from MR. SOBERSKEPTIC to HUMANITY, landing on "humanity"
+ *                                                    "Join us next week, when our contestant is all of humanity!"
+ *   E  → the laughter     THE CONTESTANT: from the back of the house, the audience lit as if THEY are the
+ *                         contestant, clapping; APPLAUSE flashing; YES still on; the podium reads HUMANITY
+ *   F  → end              THE SWITCH-OFF: the picture on a tube, squeezed to a phosphor line, a dot, black
+ *                         (outro-tv.ts). No credits.
+ * Words: copy.ts OUTRO (the plinth tags, HUMANITY), SHARED.rule (A's card), SHARED.plaques (the row).
+ * Edit map: ../EDIT.md (E block).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** each shot starts this long before its word (s) */
+const LEAD = { b: 0.25, c: 0.15, d1: 0.1, d2: 0.25, e: 0.05 };
+/** where the hostess stands for her sign-off (stage-local): just behind the rail, by plaques 4–5 */
+const MARK = new THREE.Vector3(1.75, 0, 2.05);
+/** A: the house lights fall away between the section's start and "And" (+ this) (s) */
+const LIGHTS_DROP = 0.25;
+/** B: the five plaques light on these words (outro-time.ts keys), each over PLAQUE_ON s */
+const PLAQUE_WORDS: (keyof OutroTimes)[] = ['every', 'trick', 'tonight', 'that', 'humans'];
+const PLAQUE_ON = 0.22;
+/** B: she lifts the rule card this long before "humans" (s) */
+const CARD_LEAD = 0.35;
+/** C: the plinths come up out of the dark over this long from "Imagine" (s); the work light */
+const PLINTH_REVEAL = 1.4;
+const WORK_LIGHT = { power: 4.0, color: '#BFD0E6', angle: 0.9, pos: new THREE.Vector3(9.6, 7.0, 3.0), target: new THREE.Vector3(13.5, -1.0, -6.0) };
+/** E1: the contestant's light turned on the audience (stage-local): from the podium out over the house */
+const AUDIENCE_SPOT = { pos: new THREE.Vector3(3.6, 5.2, 1.0), target: new THREE.Vector3(0.4, 0.4, 10.8), color: '#FFE2B0', power: 5.0, angle: 0.55 };
+/** E1 → E2: the reverse on the audience lasts this long after the buzzer (s); then the wide from the back of the house */
+const E1_LEN = 2.0;
+/**
+ * the dark studio's placement: the house floor off stage right and upstage, past the stage's edge (x 8.2), beyond
+ * the end of A's house wall (x 11.5 from z −2 forward) and clear of the set's back wall (x < 10.5 at z −6.65)
+ */
+const DARK_AT = new THREE.Vector3(10.9, STUDIO.floorY, -2.8);
+/** E: the APPLAUSE sign flashes at this rate (Hz) */
+const APPLAUSE_HZ = 2.6;
+/** F: the switch is thrown this long after the laughter starts (s) */
+const OFF_LAG = 0.35;
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** cameras (stage-local = house at rise 0; 16:9 / 9:16) */
+const CAM = {
+  a: { p0: V(2.05, 1.5, 3.75), p1: V(1.98, 1.52, 3.35), fov: 30 },
+  aP: { p0: V(2.0, 1.5, 4.3), p1: V(1.95, 1.52, 3.9), fov: 44 },
+  b: { p0: V(-4.1, 0.74, 4.4), p1: V(0.95, 1.2, 3.55), fov: 34 },
+  bP: { p0: V(-3.6, 0.76, 5.0), p1: V(1.0, 1.25, 4.1), fov: 50 },
+  c: { p0: V(1.2, 1.15, 3.6), p1: V(9.4, 0.4, 2.6), t1: V(13.0, -0.35, -8.0), fov: 40 },
+  cP: { p0: V(1.2, 1.2, 4.2), p1: V(9.3, 0.45, 3.4), t1: V(12.8, -0.3, -8.0), fov: 60 },
+  d1: { p0: V(2.0, 1.2, 4.9), p1: V(2.3, 1.2, 4.1), fov: 30 },
+  d1P: { p0: V(2.0, 1.2, 5.6), p1: V(2.3, 1.2, 4.8), fov: 46 },
+  e1: { p0: V(4.9, 1.55, 0.2), p1: V(4.7, 1.5, 0.6), t0: V(0.6, 0.9, 11.0), fov: 38 },
+  e1P: { p0: V(4.9, 1.55, 0.0), p1: V(4.7, 1.5, 0.4), t0: V(1.0, 1.0, 11.0), fov: 58 },
+  e: { p0: V(0.6, 2.7, 15.8), p1: V(0.6, 2.6, 15.0), t0: V(1.4, 2.0, 0.6), fov: 34 },
+  eP: { p0: V(0.6, 2.8, 17.2), p1: V(0.6, 2.7, 16.4), t0: V(1.6, 2.6, 0.6), fov: 56 },
+};
+
+type Shot = 'a' | 'b' | 'c' | 'd1' | 'd2' | 'e1' | 'e' | 'f';
+
 let S: EStage;
+let T: OutroTimes;
 let dark: DarkStudio;
+let card: RuleCard;
+
+function starts(): [Shot, number][] {
+  return [
+    ['a', -Infinity],
+    ['b', T.every - LEAD.b],
+    ['c', T.imagine - LEAD.c],
+    ['d1', T.join - LEAD.d1],
+    ['d2', T.is - LEAD.d2],
+    ['e1', T.buzzer - LEAD.e],
+    ['e', T.buzzer + E1_LEN],
+    ['f', T.laugh],
+  ];
+}
+function shotAt(t: number): { s: Shot; a: number; b: number } {
+  const L = starts();
+  let i = 0;
+  for (let k = 0; k < L.length; k++) if (t >= L[k][1]) i = k;
+  const a = i === 0 ? T.t0 : L[i][1];
+  const b = i + 1 < L.length ? L[i + 1][1] : T.end;
+  return { s: L[i][0], a, b };
+}
+
+function shoot(ctx: SectionCtx, t: number): Shot {
+  const P = ctx.cin.portrait;
+  const { s, a, b } = shotAt(t);
+  const u = seg(t, a, b);
+  const e = easeInOutCubic(u);
+  let pos: THREE.Vector3;
+  let tgt: THREE.Vector3;
+  let fov = 34;
+  let focus: number | undefined;
+  let aperture = 0.02;
+  if (s === 'a') {
+    const c = P ? CAM.aP : CAM.a;
+    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, e);
+    tgt = S.hostess.anchor('head').add(V(0, -0.05, 0));
+    fov = c.fov;
+    aperture = 0.03;
+  } else if (s === 'b') {
+    const c = P ? CAM.bP : CAM.b;
+    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, smooth(u));
+    // looking ahead along the rail at the plaque coming up, then turning onto her card as it rises
+    const ahead = V(pos.x + 1.5, 0.64, 2.85);
+    const cardC = card.centre();
+    const k = smooth(seg(t, T.humans - 0.1, T.already + 0.15));
+    tgt = ahead.lerp(cardC, k);
+    focus = lerp(pos.distanceTo(V(pos.x + 1.2, 0.64, 2.85)), pos.distanceTo(cardC), k);
+    fov = c.fov;
+    aperture = 0.028;
+  } else if (s === 'c') {
+    const c = P ? CAM.cP : CAM.c;
+    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, e);
+    tgt = card.centre().lerp(c.t1, smooth(seg(u, 0.0, 0.7)));
+    focus = pos.distanceTo(dark.tagAnchor());
+    fov = c.fov;
+    aperture = 0.03;
+  } else if (s === 'd1') {
+    const c = P ? CAM.d1P : CAM.d1;
+    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, e);
+    tgt = S.podium.anchor('nameplate').add(V(0, 0.15, 0));
+    fov = c.fov;
+  } else if (s === 'd2') {
+    const np = S.podium.anchor('nameplate');
+    const yaw = STUDIO.slots.podiumYaw;
+    const n = V(Math.sin(yaw), 0, Math.cos(yaw));
+    pos = np.clone().addScaledVector(n, lerp(P ? 1.6 : 1.25, P ? 1.4 : 1.05, e)).add(V(-0.12, 0.08, 0));
+    tgt = np;
+    fov = P ? 40 : 30;
+    aperture = 0.012;
+  } else if (s === 'e1') {
+    const c = P ? CAM.e1P : CAM.e1;
+    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, e);
+    tgt = c.t0.clone();
+    fov = c.fov;
+    aperture = 0.015;
+  } else {
+    const c = P ? CAM.eP : CAM.e;
+    const ue = seg(t, T.buzzer + E1_LEN, T.end);
+    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, easeInOutCubic(ue));
+    tgt = c.t0.clone();
+    fov = c.fov;
+    aperture = 0.008;
+  }
+  ctx.cin.shot(pos, tgt, { fov, aperture, focus });
+  return s;
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
     S = await EStage.create(ctx, { lines: 'outro' });
     ctx.group.add(S.group);
-    dark = await DarkStudio.create(ctx.cin, { rows: 6, cols: 5 });
-    dark.group.position.set(10.5, -1, 3.5);
+    T = outroTimes(ctx);
+    dark = await DarkStudio.create(ctx.cin, { rows: 8, cols: 5, pitch: 2.2 });
+    dark.group.position.copy(DARK_AT);
     ctx.group.add(dark.group);
+    card = await RuleCard.create(S.studio.env);
+    S.studio.stage.add(card.group);
   },
-  update(ctx, sub) {
+  update(ctx: SectionCtx, sub: SubFrame) {
     const t = sub.t;
     const cin = ctx.cin;
-    S.pose(t, sub.frameT, {});
-    dark.update(t, { light: 1, reveal: 1 });
-    cin.shot({ x: 8.6, y: 0.6, z: 6.5 }, { x: 13.5, y: -0.3, z: 1.0 }, { fov: 38, aperture: 0.03 });
-    S.light(t, { lights: { foh: 0.1, down: 0.1, mid: 0.1, up: 0.1, back: 0.1, work: 0.3 } });
-    gradeStudio(cin);
-    void THREE;
+    restoreCamera(cin);
+    // the plaques light in turn on their words (dark before)
+    const litAt = PLAQUE_WORDS.map((w) => T[w] as number);
+    const lit = (k: number) => smooth(seg(t, litAt[k] - 0.04, litAt[k] + PLAQUE_ON));
+    // the hostess: quiet, to us; the rule card up beside her face from "humans" to "Join"
+    const arms = armsAt(t, [
+      [T.t0 - 1, 'rest'],
+      [T.humans - CARD_LEAD, 'cardUp'],
+      [T.join + 0.3, 'rest'],
+      [T.buzzer + 0.4, 'wave'],
+    ]);
+    const cardOn = t > T.humans - CARD_LEAD - 0.1 && t < T.join + 0.6;
+    // the empty podium: the score goes blank on "contestant", the name riffles to HUMANITY on "humanity"
+    const { s: shot } = shotAt(t);
+    const camGuess = shot === 'e' ? V(0.6, 2.6, 15) : shot === 'e1' ? V(4.8, 1.5, 0.4) : V(2, 1.4, 4);
+    S.pose(t, sub.frameT, {
+      row: { lit, glow: 1, header: smooth(seg(t, T.already, T.know + 0.3)) * 0.9 + 0.1, chase: 0, lamps: 1 },
+      hostess: { pos: MARK, yaw: -0.12, arms, card: 0, look: camGuess, lookAmt: 0.5, smile: 0.25 },
+      skeptic: null,
+      podium: { score: t >= T.contestant ? null : 0, renameAt: { text: OUTRO.contestant, t: T.humanity }, lights: 0.4 },
+    });
+    card.update(S.hostess.grip('L'), cardOn, camGuess, 1, 0.08);
+    const s = shoot(ctx, t);
+    dark.update(t, { light: s === 'c' || s === 'b' ? 1 : 0.6, reveal: smooth(seg(t, T.imagine - 0.2, T.imagine + PLINTH_REVEAL)), lamp: smooth(seg(t, T.imagine - 0.25, T.imagine + 0.15)) * (1 - smooth(seg(t, T.join, T.join + 0.3))) });
+    // the light: the house falls away to one follow spot; the spot moves to the podium for D; the audience
+    // takes the contestant's light at "all"
+    const drop = 1 - smooth(seg(t, T.t0, T.and + LIGHTS_DROP));
+    const onPodium = smooth(seg(t, T.join - 0.3, T.join + 0.4));
+    const followTarget = MARK.clone().setY(1.2).lerp(STUDIO.slots.podium.clone().setY(1.0), onPodium);
+    const audience = smooth(seg(t, T.all - 0.1, T.humanity + 0.3));
+    const applause = t >= T.buzzer ? (Math.floor((t - T.buzzer) * APPLAUSE_HZ * 2) % 2 === 0 ? 1 : 0.15) : 0;
+    const wl = smooth(seg(t, T.imagine - 0.3, T.imagine + 0.5)) * (1 - smooth(seg(t, T.join, T.join + 0.4)));
+    S.light(t, {
+      lights: {
+        foh: 0.7 * drop + 0.25 * audience,
+        down: 0.7 * drop,
+        mid: 0.6 * drop,
+        up: 0.6 * drop,
+        back: 0.5 * drop + 0.15,
+        follow: 1,
+        spill: 0.4 * drop,
+        work: 0,
+      },
+      follow: { target: followTarget, radius: lerp(0.95, 1.1, onPodium) },
+      // one extra spot: the cold work light on the plinths (C), then the contestant's light on the audience (E)
+      special:
+        t < T.join + 0.5
+          ? { pos: WORK_LIGHT.pos, target: WORK_LIGHT.target, color: WORK_LIGHT.color, power: WORK_LIGHT.power * wl, angle: WORK_LIGHT.angle }
+          : { pos: AUDIENCE_SPOT.pos, target: AUDIENCE_SPOT.target, color: AUDIENCE_SPOT.color, power: AUDIENCE_SPOT.power * audience, angle: AUDIENCE_SPOT.angle },
+      singers: { lit: 0.08 * drop, punch: 0, sway: 0.3 },
+      bulbs: 0.25 + 0.5 * audience,
+      chase: 0.2,
+      haze: 1.15,
+      tower: 0.15,
+      signs: { yes: 1, applause, oooh: 0, onAir: 1 },
+      audience: { house: 0.15 + 0.85 * audience, clap: t >= T.buzzer ? 1 : 0, hands: 0, rim: 1 },
+    });
+    gradeStudio(cin, { exposure: 1.0 });
+    // the switch-off
+    const tv = crtOff(t, T.laugh + OFF_LAG);
+    squeezeCamera(cin, tv);
+    gradeCrt(cin, tv);
   },
-  lyrics: () => ({ ...VOICES, place: 'low' }),
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    restoreCamera(cin);
+    drawCrt(cin, crtOff(t, T.laugh + OFF_LAG));
+  },
+  shutter: () => 0.4,
+  lyrics(ctx, t): LyricLook {
+    const { s } = shotAt(t);
+    const place: LyricLook['place'] = s === 'b' ? 'high' : 'low';
+    return { ...VOICES, place };
+  },
 };
 export default section;

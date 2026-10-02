@@ -24,7 +24,8 @@ import { OUTRO } from '../copy.ts';
  *
  *   const dark = await DarkStudio.create(cin, { rows, cols, pitch })
  *   ctx.group.add(dark.group)          // origin: the near-left plinth, rows run along -z (house floor level)
- *   dark.update(t, { light, reveal })  // light 0..1 (multiplies everything), reveal 0..1 (rows come up near-first)
+ *   dark.update(t, { light, reveal, lamp })  // light 0..1 (multiplies everything), reveal 0..1 (rows come up
+ *                                            //  near-first), lamp 0..1 (the one bare work bulb hanging over the rows)
  *   dark.tagAnchor(out?)                // world position of the nearest tag (for a HUD chip or a focus pull)
  */
 
@@ -325,7 +326,7 @@ const CLOTH_GLSL = /* glsl */ `
     float sgn = mod(floor(g.x + 0.5), 2.0) < 1.0 ? 1.0 : -1.0;
     float creaseU = exp(-pow(dg.x / 0.012, 2.0)) * sgn;
     float creaseV = exp(-pow(dg.y / 0.014, 2.0)) * (mod(floor(g.y + 0.5), 2.0) < 1.0 ? -1.0 : 1.0);
-    float crease = (creaseU + creaseV) * 0.0022;
+    float crease = (creaseU + creaseV) * 0.0013;
     // the hem: a double-fold band (a step up) and a running stitch
     float hem = smoothstep(${CLOTH.hem.toFixed(3)} + 0.004, ${CLOTH.hem.toFixed(3)}, toHem) * 0.0016;
     float stitchLine = exp(-pow((toHem - ${CLOTH.stitch.toFixed(3)}) / 0.0016, 2.0));
@@ -354,6 +355,8 @@ export class DarkStudio {
   readonly group = new THREE.Group();
   private fade = { uLight: { value: 1 }, uReveal: { value: 1 }, uNear: { value: new THREE.Vector3() }, uSpan: { value: 20 } };
   private nearTag = new THREE.Object3D();
+  private lamp!: THREE.PointLight;
+  private bulbMat!: THREE.MeshBasicMaterial;
   private constructor(readonly cin: Cinema) {}
 
   static async create(cin: Cinema, o: DarkOpts = {}) {
@@ -368,7 +371,7 @@ export class DarkStudio {
     const rows = o.rows ?? 6;
     const cols = o.cols ?? 5;
     const pitch = o.pitch ?? 2.3;
-    this.fade.uSpan.value = rows * pitch * 0.8;
+    this.fade.uSpan.value = rows * pitch * 1.25;
     const fade = this.fade;
     const FADE = /* glsl */ `
       {
@@ -415,7 +418,7 @@ export class DarkStudio {
       return m;
     };
     const geos = DRAPES.map(drapeGeometry);
-    const mats = DRAPES.map((_, k) => sheetMat(0.5 + 0.06 * k));
+    const mats = DRAPES.map((_, k) => sheetMat(0.38 + 0.05 * k));
     const tagGeo = tagGeometry();
     const tagFaces = await Promise.all([0, 1, 2, 3, 4, 5].map((k) => tagTexture(k + 1, null, `q${k}`)));
     const tagFirst = await tagTexture(11, OUTRO.plinthSub, 'first');
@@ -472,10 +475,32 @@ export class DarkStudio {
         if (first) tag.add(this.nearTag);
         n++;
       }
+    // the work light: one bare bulb in a wire cage on a long cord, hanging over the rows (the only light here)
+    const lx = pitch * 1.3;
+    const lz = -pitch * 0.6;
+    const ly = 3.1;
+    this.lamp = new THREE.PointLight(0xffe0b0, 0, 30, 1.25);
+    this.lamp.position.set(lx, ly, lz);
+    this.group.add(this.lamp);
+    this.bulbMat = new THREE.MeshBasicMaterial({ color: 0xffe0b0, toneMapped: false });
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 16, 12), this.bulbMat);
+    bulb.position.set(lx, ly, lz);
+    const wire = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.6, metalness: 0.6, envMap: env, envMapIntensity: 0.3 });
+    const cage = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.85), new THREE.MeshStandardMaterial({ color: 0x1a1a1a, wireframe: true, envMap: env, envMapIntensity: 0.3 }));
+    cage.position.set(lx, ly - 0.01, lz);
+    const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 12, 6), wire);
+    cord.position.set(lx, ly + 6.08, lz);
+    const shade = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.12, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2a2a, roughness: 0.5, metalness: 0.5, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.3 }));
+    shade.position.set(lx, ly + 0.09, lz);
+    this.group.add(bulb, cage, cord, shade);
   }
 
   /** light 0..1 (multiplies everything), reveal 0..1 (rows come up out of the dark, nearest first) */
-  update(_t: number, o: { light?: number; reveal?: number } = {}) {
+  update(t: number, o: { light?: number; reveal?: number; lamp?: number } = {}) {
+    // the bare bulb: a tired filament with a faint flicker
+    const lamp = (o.lamp ?? 0) * (0.92 + 0.08 * Math.sin(t * 23.0) * Math.sin(t * 7.1));
+    this.lamp.intensity = 70 * lamp;
+    this.bulbMat.color.setRGB(1, 0.88, 0.69).multiplyScalar(0.05 + 6 * lamp);
     this.fade.uLight.value = o.light ?? 1;
     this.fade.uReveal.value = o.reveal ?? 1;
     this.group.updateMatrixWorld(true);

@@ -18,7 +18,7 @@ export const OUTRO_LINES = {
 
 export const FB_OUTRO = {
   and: 171.14, remember: 171.28, folks: 171.7, folksEnd: 172.19,
-  every: 173.06, trick: 173.36, tonight: 173.64, humans: 174.9, already: 175.38, know: 175.74, knowEnd: 176.03,
+  every: 173.06, trick: 173.36, tonight: 173.64, one: 174.54, that: 174.68, humans: 174.9, already: 175.38, know: 175.74, knowEnd: 176.03,
   imagine: 176.88, ones: 177.52, dont: 177.88, dontEnd: 178.23,
   join: 178.74, next: 179.2, week: 179.46, contestant: 180.96, is: 182.8, all: 183.0, humanity: 183.48, humanityEnd: 184.12,
 };
@@ -48,6 +48,8 @@ export function outroTimes(ctx: SectionCtx): OutroTimes {
     every: wordT(k, 'every', F.every),
     trick: wordT(k, 'trick', F.trick),
     tonight: wordT(k, 'tonight', F.tonight),
+    one: wordT(k, 'one', F.one),
+    that: wordT(k, 'that', F.that),
     humans: wordT(k, 'humans', F.humans),
     already: wordT(k, 'already', F.already),
     know: wordT(k, 'know', F.know),

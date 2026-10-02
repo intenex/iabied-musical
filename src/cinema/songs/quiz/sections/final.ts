@@ -259,7 +259,12 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const { s } = shotAt(t);
     // G: the words sit between the climbing set and the far sign, so neither is covered
-    const place: LyricLook['place'] = s === 'g' ? (seg(t, shotAt(t).a, shotAt(t).b) > 0.35 ? 0.4 : 'low') : s === 'a' || s === 'f2' || s === 'e' ? 'low' : 'high';
+    // engraved type and read-along type never overlap: the words go high whenever the plaques or a board sit low
+    const { a, b } = shotAt(t);
+    const u = seg(t, a, b);
+    const rocket = seg(t, T.try + E_ROCKET.lag, T.tryHeld - E_ROCKET.hold);
+    const place: LyricLook['place'] =
+      s === 'g' ? (u > 0.35 ? 0.4 : 'high') : s === 'e' ? (rocket > 0.5 ? 'low' : 'high') : s === 'f2' ? 'low' : s === 'a' ? 'low' : 'high';
     return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
   },
 };
