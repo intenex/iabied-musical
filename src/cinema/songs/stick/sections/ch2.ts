@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, shake } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, easeInOutCubic, easeOutBack, hit, shake, hash } from '../../../kit/anim.ts';
 import { callout } from '../../../hud.ts';
 import { VOICES } from '../look.ts';
 import { CH2 } from '../copy.ts';
@@ -10,8 +10,7 @@ import { PS } from '../palette.ts';
 import { ch2Times, type ChorusTimes } from './ch2-time.ts';
 import { CodexHand } from './ch2-hand.ts';
 import { StickSet, AllowedCards, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
-// STAND-IN until builder C's ps-boards.ts lands (see ch2-standin.ts)
-import { StandinBoard, velvet, sq } from './ch2-standin.ts';
+import { Ladder, LADDER, RUNG_SCALE, PoolLight, boardsReady, struck, hop, type InkPose } from '../../../heroes/ps-boards.ts';
 
 /**
  * CHORUS 2 · 133.7–157.0 · the stick on the boards (builder D). Storyboard:
@@ -20,24 +19,26 @@ import { StandinBoard, velvet, sq } from './ch2-standin.ts';
  * would leave you saying 'how was that allowed?'") and the parable's weapons
  * "we can't dodge no matter how fast we jump".
  *
+ * The same four boards as v2b (builder C's Ladder: tic-tac-toe, chess, hidden
+ * pieces, unknown rules), each in its pool of light on black velvet.
  * Shots (chosen by frame time, keyed to the sung words in ch2-time.ts):
- *   A  133.7 → "Point"²-B_LEAD  the chessboard in its pool of light on black velvet: the king tucked behind
- *                               its pawns (SAFE, by every rule it knew); on "stick" a ruled line from the
- *                               dark beyond the board's edge strikes it; on "fall" its ink un-draws, it tips
+ *   A  133.7 → "Point"²-B_LEAD  the chessboard: the king walled in behind its pawns, facing the enemy (SAFE, by
+ *                               every rule it knew); on "stick" a ruled line from the dark beyond its own back
+ *                               edge strikes it from behind; its ink un-draws and it tips on "fall"
  *                                                    "Point a stick (and you fall)"
- *   B  → "You"¹-C_LEAD          the fogged board: a line comes out of the fog and a piece is gone
- *                                                    "Point a stick (and you're gone)"
- *   C  → "How"¹-D_LEAD          the player's codex hand reaches to move a piece (YOUR MOVE); the line arrives
- *                               from off the board first; on "game" the camera lifts and the velvet round the
- *                               board shows lines already ruled toward it: the game was on all along
+ *   B  → "You"¹-C_LEAD          the hidden-pieces board: a line comes out of the fog and strikes a piece that
+ *                               can't see what's in there; it tips on "gone"   "Point a stick (and you're gone)"
+ *   C  → "How"¹-D_LEAD          the player's codex hand reaches to move its queen (YOUR MOVE); the line gets there
+ *                               first, from off the board; on "game" the camera lifts over the whole ladder and
+ *                               the velvet shows lines already ruled toward every board: the game was on
  *                                                    "You didn't know it was allowed / … the game was on"
- *   D  → "You"³-E_LEAD          from above: HOW WAS THAT ALLOWED? laid across the squares (builder B's type),
- *                               each word struck by a line as it's sung        "How was that allowed?" ×2
- *   E  → "How"³-F_LEAD          a knight; a faint construction line is ALREADY AIMED at a square; on "dodge" it
- *                               jumps its perfect L there, and the line meets it as it lands; it tips on
- *                               "understand"                 "You can't dodge what you don't understand"
- *   F  → end                    hold on the empty square as its pool of light closes  "How was that allowed?"
- * Words: copy.ts CH2. Word times: ch2-time.ts. Edit map: ../EDIT.md (D block).
+ *   D  → "You"³-E_LEAD          from above: HOW WAS THAT ALLOWED? on codex glyph-cards lying across the squares
+ *                               (builder B's AllowedCards), each struck by a line as it's sung  "How was that allowed?" ×2
+ *   E  → "How"³-F_LEAD          a knight attacked by two pawns; a faint construction line is ALREADY AIMED at a square;
+ *                               on "dodge" it jumps its perfect L there, and the line meets it as it lands; it tips
+ *                                                    "You can't dodge what you don't understand"
+ *   F  → end                    from above: the empty square, a small pool of light closing on it   "How was that allowed?"
+ * Words: copy.ts CH2 (+ BOARDS placards, builder C). Word times: ch2-time.ts. Edit map: ../EDIT.md (D block).
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -47,69 +48,84 @@ const C_LEAD = 0.14;
 const D_LEAD = 0.12;
 const E_LEAD = 0.22;
 const F_LEAD = 0.3;
-/** a stick takes this long to rule itself (it starts this long before its word) */
+/** a stick takes this long to rule itself (it is timed to ARRIVE on its word) */
 const STICK_RULE = 0.34;
-/** unInk runs from "and" to this long after "fall"/"gone" */
-const UNINK_TAIL = 0.4;
-/** the boards (stand-in layout, board squares = 1): the lit chessboard, and the fogged one beside it */
-const CHESS_AT = new THREE.Vector3(0, 0, 0);
-const FOG_AT = new THREE.Vector3(16, 0, 0);
-/** the lit board's position (stand-in notation: K = cream, k = ink) */
-const CHESS_POS = 'Kg1,Pf2,Pg2,Ph2,Rf1,Nf3,Qd1,Pa2,Pb2,Pc3,Pe4,kg8,pf7,pg7,ph7,rf8,qd8,pa7,pb7,pc6,pe5,bc5,Nd4';
-const FOG_POS = 'Bd3,Pe4,Pf3,Kg1,pc5,pd6,ke8,qd8,rh8,nf6,bc8';
-/** A: the king that thought it was safe; where its line comes from (board space) */
-const A_PIECE = 'g1';
-const A_FROM = new THREE.Vector3(-14, 7, -26);
-/** B: the fogged board's victim and where its line comes from (out of the fog, board space) */
-const B_PIECE = 'd3';
-const B_FROM = new THREE.Vector3(1.5, 1.2, -9);
-/** C: the piece the hand reaches for, its line from off the board, and the lines already ruled on "game" */
-const C_PIECE = 'd1';
-const C_FROM = new THREE.Vector3(-22, 4.5, 6);
-const C_AHEAD_N = 14;
-/** C: the hand's reach (from off frame to the piece) */
-const HAND_REACH = 1.1;
-/** D: the cards' height (squares) and where they lie on the board (board space); the strikes come from off the board */
-const HOW_SIZE = 1.15;
-const HOW_AT = new THREE.Vector3(0, 0.02, 0.4);
-const HOW_FROM = [new THREE.Vector3(-14, 5, -12), new THREE.Vector3(14, 6, -14), new THREE.Vector3(-15, 4, 6), new THREE.Vector3(16, 5, 8)];
-/** the sticks' core width (px at 1080) and travel time (s) */
+/** the sticks' core width (px at 1080) */
 const STICK_W = 2.2;
-/** E: the knight, its L (two up, one right) and the line that was already aimed at the landing square */
+/** one board square in world units (builder C's chess-size rungs) */
+const SQ = RUNG_SCALE;
+/** the chessboard's game in ch2 (FEN; paper = near side): a castled king behind f2 g2 h2, a knight on d4
+ *  attacked by the pawns on c5 and e5 (why it jumps), the queen on d1 for the hand */
+const CHESS_FEN = 'r1bq1rk1/pp2bppp/2np1n2/2p1p3/3NP3/2N1B3/PPP2PPP/R2Q1RK1';
+/** A: the king that thought it was safe (id = its start square); where its line comes from (world, off the
+ *  board behind the king's own back rank, up in the dark) */
+const A_PIECE = 'g1';
+/** A: which way it tips (radians about +y; 0 = toward +z): away from the line, onto its own pawns */
+const A_TIP = 3.6;
+const A_FROM = new THREE.Vector3(LADDER.chess.x + 0.6, 3.0, 9.5);
+/** B: the hidden-pieces board's victim (paper bishop) and where its line comes from (inside the fog) */
+const B_PIECE = 'e3';
+const B_FROM = new THREE.Vector3(LADDER.fog.x - 0.9, 0.7, -1.9);
+/** B: which way it tips (sideways to the camera) */
+const B_TIP = -1.9;
+/** C: the piece the hand reaches for, and its line from off the board (the dark left of the board) */
+const C_PIECE = 'd1';
+const C_FROM = new THREE.Vector3(LADDER.chess.x - 4.4, 1.6, 2.2);
+/** C: lines already ruled across the velvet on "game", toward every board (per board) */
+const AHEAD_PER = 3;
+/** C: the hand's reach (world, from off frame to the piece) and its size (× board squares) */
+const HAND_REACH = 0.9;
+/** C: the grip's height above the square when it closes on the queen's head (squares) */
+const HAND_GRIP_H = 1.02;
+/** D: the cards' height (squares), where they lie on the board, and the squares they cover (their pieces step off) */
+const HOW_SIZE = 1.45;
+const HOW_RANKS = [3, 4, 5, 6];
+/** E: the knight, its L (two up, one right) and the line already aimed at the landing square (world) */
 const E_FROM = 'd4';
 const E_TO = 'e6';
-const E_LINE_FROM = new THREE.Vector3(22, 6, -14);
+const E_LINE_FROM = new THREE.Vector3(LADDER.chess.x - 5.2, 2.2, -2.6);
 /** E: the hop lasts this long from "dodge"; the construction line shows this long before "dodge" */
 const HOP = 0.5;
-const AIM_LEAD = 0.55;
-/** cameras (board space; 16:9 / 9:16) */
+const AIM_LEAD = 0.6;
+/** F: the small pool closing on the empty square: radius from → to (world) */
+const F_POOL: [number, number] = [0.9, 0.32];
+/** cameras: offsets from each shot's subject (world; 16:9 / 9:16) */
 const CAM = {
-  a: { pos: new THREE.Vector3(5.8, 1.15, 7.4), tgt: new THREE.Vector3(2.2, 0.7, 3.0), fov: 34 },
-  aP: { pos: new THREE.Vector3(5.6, 1.4, 8.4), tgt: new THREE.Vector3(2.3, 1.0, 3.0), fov: 50 },
-  b: { pos: new THREE.Vector3(16 - 1.4, 1.3, 7.6), tgt: new THREE.Vector3(16 - 0.6, 0.7, 1.0), fov: 36 },
-  bP: { pos: new THREE.Vector3(16 - 1.4, 1.6, 8.8), tgt: new THREE.Vector3(16 - 0.6, 1.1, 1.0), fov: 52 },
-  c: { pos: new THREE.Vector3(-0.8, 2.0, 7.6), tgt: new THREE.Vector3(-0.6, 0.9, 3.2), fov: 34 },
-  cP: { pos: new THREE.Vector3(-0.8, 2.3, 8.8), tgt: new THREE.Vector3(-0.6, 1.3, 3.2), fov: 50 },
-  /** C after "game": up and back so the velvet around the board shows */
-  c2: { pos: new THREE.Vector3(-2, 16, 22), tgt: new THREE.Vector3(-1, 0, 0), fov: 40 },
-  c2P: { pos: new THREE.Vector3(-2, 22, 26), tgt: new THREE.Vector3(-1, 0, 0), fov: 54 },
-  d: { pos: new THREE.Vector3(0.0, 13.5, 4.8), tgt: new THREE.Vector3(0, 0, -0.2), fov: 38 },
-  dP: { pos: new THREE.Vector3(0.0, 17, 3.0), tgt: new THREE.Vector3(0, 0, -0.2), fov: 50 },
-  e: { pos: new THREE.Vector3(-3.6, 1.7, 3.8), tgt: new THREE.Vector3(0.0, 0.8, -1.0), fov: 36 },
-  eP: { pos: new THREE.Vector3(-3.9, 2.1, 4.8), tgt: new THREE.Vector3(0.0, 1.1, -1.0), fov: 52 },
+  /** A: low, from the board's east edge: the king in profile, its pawn wall between it and the enemy (frame
+   *  right); the line comes from behind it (frame left), off its own back edge */
+  a: { off: new THREE.Vector3(1.75, -0.02, 0.62), fov: 30 },
+  aP: { off: new THREE.Vector3(1.9, 0.05, 0.75), fov: 44 },
+  /** B: from the near corner, low, the fog bank behind the piece */
+  b: { off: new THREE.Vector3(1.3, 0.25, 1.75), fov: 32 },
+  bP: { off: new THREE.Vector3(1.3, 0.35, 2.3), fov: 46 },
+  /** C: the hand's side of the board, low; then (after "game") high over the whole ladder */
+  c: { off: new THREE.Vector3(-0.95, 0.75, 2.9), fov: 32 },
+  cP: { off: new THREE.Vector3(-0.7, 1.0, 3.6), fov: 46 },
+  c2: { pos: new THREE.Vector3(9.3, 13.5, 13.5), tgt: new THREE.Vector3(9.3, 0, -0.5), fov: 44 },
+  c2P: { pos: new THREE.Vector3(9.3, 22, 15), tgt: new THREE.Vector3(9.3, 0, -1), fov: 60 },
+  /** D: above the board */
+  d: { off: new THREE.Vector3(0, 3.6, 1.5), fov: 38 },
+  dP: { off: new THREE.Vector3(0, 4.6, 1.0), fov: 50 },
+  /** E: low from the east, the hop crossing the frame, the aimed line coming out of the dark beyond */
+  e: { off: new THREE.Vector3(2.0, 0.42, 1.05), fov: 32 },
+  eP: { off: new THREE.Vector3(2.3, 0.55, 1.4), fov: 46 },
+  /** F: down onto the empty square */
+  f: { off: new THREE.Vector3(-0.5, 2.2, 1.3), fov: 34 },
+  fP: { off: new THREE.Vector3(-0.35, 2.8, 1.2), fov: 46 },
 };
-/** grade: the boards' noir */
-const GRADE = { exposure: 1.05, vignette: 0.55, bloom: 0.38, grain: 0.06 };
+const APERTURE = 0.01;
+/** grade: the boards' noir (as v2b) */
+const GRADE = { exposure: 1.0, bloom: 0.32, vignette: 0.5 };
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
 interface World {
-  chess: StandinBoard;
-  fog: StandinBoard;
+  ladder: Ladder;
   hand: CodexHand;
   sticks: StickSet;
-  aheadFrom: THREE.Vector3[];
   how: AllowedCards;
+  pool: PoolLight;
+  ahead: { from: THREE.Vector3; to: THREE.Vector3; d: number }[];
 }
 let W: World;
 let T: ChorusTimes;
@@ -123,41 +139,30 @@ function shotAt(t: number): Shot {
   if (t < T.how3 - F_LEAD) return 'E';
   return 'F';
 }
-const onChess = (name: string, y = 0) => sq(name).add(CHESS_AT).add(V(0, y, 0));
-const onFog = (name: string, y = 0) => sq(name).add(FOG_AT).add(V(0, y, 0));
+const chess = () => W.ladder.rungs.chess;
+const fog = () => W.ladder.rungs.fog;
+/** a point above a chess square (world), h in squares */
+const onChess = (name: string, h = 0) => chess().sqWorld(name).add(V(0, h * SQ, 0));
+const onFog = (name: string, h = 0) => fog().sqWorld(name).add(V(0, h * SQ, 0));
 /** E: the knight's hop 0..1 */
 const hopK = (t: number) => seg(t, T.dodge, T.dodge + HOP);
-function knightPos(t: number) {
-  const a = onChess(E_FROM);
-  const b = onChess(E_TO);
-  const k = hopK(t);
-  // the L: two squares up the file, then one across, as one arcing hop
-  const mid = V(a.x, 0, b.z);
-  const e = easeInOutCubic(k);
-  const p = e < 0.66 ? a.clone().lerp(mid, e / 0.66) : mid.clone().lerp(b, (e - 0.66) / 0.34);
-  p.y = Math.sin(Math.PI * k) * 1.4;
-  return p;
-}
 const landT = () => T.dodge + HOP;
 
-/** every stick on screen at t, as builder B's specs (each ARRIVES on its word) */
+/** every stick on screen in shot s, as builder B's specs (each ARRIVES on its word) */
 function stickSpecs(s: Shot): StickSpec[] {
   const out: StickSpec[] = [];
   const st = (from: THREE.Vector3, to: THREE.Vector3, at: number, o: Partial<StickSpec> = {}) => out.push(arriveAt({ from, to, at, dur: STICK_RULE, hold: 0.9, fade: 0.45, width: STICK_W, ...o }));
   if (s === 'A') st(A_FROM, onChess(A_PIECE, 1.05), T.stick1);
-  if (s === 'B') st(FOG_AT.clone().add(B_FROM), onFog(B_PIECE, 0.6), T.stick2, { dur: 0.3 });
+  if (s === 'B') st(B_FROM, onFog(B_PIECE, 0.7), T.stick2, { dur: 0.3 });
   if (s === 'C') {
-    st(C_FROM, onChess(C_PIECE, 0.8), T.allowed1, { dur: 0.55, hold: 4 });
-    // on "game": lines already ruled across the velvet from every side, converging on this board
-    W.aheadFrom.forEach((f, i) => {
-      const to = f.clone().normalize().multiplyScalar(4.7).setY(0.1);
-      out.push({ from: f, to, t0: T.game - 0.5 - 0.03 * i, dur: 0.25, hold: 6, width: 1.4, glow: 0.7, flash: 0 });
-    });
+    st(C_FROM, onChess(C_PIECE, 0.8), T.allowed1, { dur: 0.5, hold: 4 });
+    // on "game": lines already ruled across the velvet toward every board
+    for (const a of W.ahead) out.push({ from: a.from, to: a.to, t0: T.game - 0.45 + a.d, dur: 0.22, hold: 6, width: 1.1, glow: 0.55, flash: 0, ticks: 0.25 });
   }
   if (s === 'E' || s === 'F') {
     // the faint construction line, already aimed at the landing square before the jump
-    out.push({ from: E_LINE_FROM, to: onChess(E_TO, 0.7), t0: T.dodge - AIM_LEAD - 0.3, dur: 0.3, hold: AIM_LEAD + HOP, fade: 0.2, width: 0.9, glow: 0.45, flash: 0, ticks: 0.25 });
-    st(E_LINE_FROM, onChess(E_TO, 0.7), landT(), { dur: 0.28, hold: 1.2 });
+    out.push({ from: E_LINE_FROM, to: onChess(E_TO, 0.6), t0: T.dodge - AIM_LEAD - 0.3, dur: 0.3, hold: AIM_LEAD + HOP, fade: 0.2, width: 0.9, glow: 0.45, flash: 0, ticks: 0.12 });
+    st(E_LINE_FROM, onChess(E_TO, 0.6), landT(), { dur: 0.26, hold: 1.2 });
   }
   return out;
 }
@@ -165,138 +170,159 @@ function howState() {
   return {
     hits: [T.how2, T.was2, T.that2, T.allowedQ2],
     show: T.how1 - 0.1,
-    layout: { centre: HOW_AT, size: HOW_SIZE, pose: 'lie' as const, stack: true, gap: 0.12 },
-    from: HOW_FROM,
+    layout: { centre: onChess('d5').add(V(SQ * 0.5, 0.005, SQ * 0.25)), size: HOW_SIZE * SQ, pose: 'lie' as const, stack: true, gap: 0.12 },
+    from: [V(LADDER.chess.x - 6, 2.6, -5), V(LADDER.chess.x + 6, 3, -6), V(LADDER.chess.x - 6.5, 2, 3), V(LADDER.chess.x + 6.5, 2.4, 4)],
     travel: 0.22,
     surface: 'board' as const,
+  };
+}
+
+/** how each chess piece stands at t (builder C's mod hook) */
+function chessMod(t: number, s: Shot) {
+  return (id: string, p: InkPose) => {
+    if (id === A_PIECE) Object.assign(p, struck(t, T.stick1, A_TIP));
+    if (id === C_PIECE) Object.assign(p, struck(t, T.allowed1, -1.1));
+    // D: the cards take the middle squares; whatever stood there steps off for the shot
+    if (s === 'D') {
+      const rank = Number(id.slice(1));
+      if (HOW_RANKS.includes(rank)) p.visible = false;
+    }
+    if (id === E_FROM) {
+      if (s === 'E' || s === 'F') Object.assign(p, hop(E_FROM, E_TO, easeInOutCubic(hopK(t))));
+      if (t >= landT()) Object.assign(p, struck(t, landT(), 2.2));
+      if (s === 'F') p.visible = false;
+    }
   };
 }
 
 // ---------------------------------------------------------------- cameras
 function camFor(ctx: SectionCtx, s: Shot, t: number) {
   const P = ctx.cin.portrait;
-  const pick = (k: keyof typeof CAM) => CAM[(P ? `${k}P` : k) as keyof typeof CAM] ?? CAM[k];
+  const pick = <K extends 'a' | 'b' | 'c' | 'd' | 'e' | 'f'>(k: K) => (P ? CAM[`${k}P` as const] : CAM[k]);
   if (s === 'A') {
     const c = pick('a');
-    const tgtP = onChess(A_PIECE, 0.8);
+    const tgt = onChess(A_PIECE, 0.85);
     const push = smooth(seg(t, T.t0, T.fall + 0.6));
-    const pos = c.pos.clone().lerp(tgtP, push * 0.18);
+    const pos = tgt.clone().add(c.off).lerp(tgt, push * 0.14);
     const kick = hit(t, T.stick1, 0.16);
-    return { pos: pos.add(shake(t, 0.04 * kick, 2)), tgt: c.tgt, fov: c.fov, focus: pos.distanceTo(tgtP), ap: 0.05 };
+    return { pos: pos.add(shake(t, 0.012 * kick, 2)), tgt, fov: c.fov, focus: pos.distanceTo(tgt), ap: APERTURE };
   }
   if (s === 'B') {
     const c = pick('b');
-    const tgtP = onFog(B_PIECE, 0.6);
+    const tgt = onFog(B_PIECE, 0.6).lerp(onFog('d6', 0.6), 0.3);
     const push = smooth(seg(t, T.point2 - B_LEAD, T.goneEnd + 0.3));
-    const pos = c.pos.clone().lerp(tgtP, push * 0.15);
+    const pos = tgt.clone().add(c.off).lerp(tgt, push * 0.12);
     const kick = hit(t, T.stick2, 0.16);
-    return { pos: pos.add(shake(t, 0.04 * kick, 4)), tgt: c.tgt, fov: c.fov, focus: pos.distanceTo(tgtP), ap: 0.05 };
+    return { pos: pos.add(shake(t, 0.012 * kick, 4)), tgt, fov: c.fov, focus: pos.distanceTo(onFog(B_PIECE, 0.6)), ap: APERTURE };
   }
   if (s === 'C') {
     const c = pick('c');
-    const c2 = pick('c2');
-    const lift = easeInOutCubic(seg(t, T.game - 0.25, T.onEnd + 0.1));
-    const pos = c.pos.clone().lerp(c2.pos, lift);
-    const tgt = c.tgt.clone().lerp(c2.tgt, lift);
+    const c2 = P ? CAM.c2P : CAM.c2;
+    const tgt0 = onChess(C_PIECE, 1.1).add(V(0.3, 0.0, -0.1));
+    const lift = easeInOutCubic(seg(t, T.game - 0.3, T.onEnd + 0.15));
+    const pos = tgt0.clone().add(c.off).lerp(c2.pos, lift);
+    const tgt = tgt0.clone().lerp(c2.tgt, lift);
     const kick = hit(t, T.allowed1, 0.16);
-    const tgtP = onChess(C_PIECE, 0.7);
-    return { pos: pos.add(shake(t, 0.03 * kick, 6)), tgt, fov: lerp(c.fov, c2.fov, lift), focus: lerp(pos.distanceTo(tgtP), pos.distanceTo(c2.tgt), lift), ap: lerp(0.05, 0.02, lift) };
+    return { pos: pos.add(shake(t, 0.01 * kick, 6)), tgt, fov: lerp(c.fov, c2.fov, lift), focus: lerp(pos.distanceTo(tgt0), pos.distanceTo(c2.tgt), lift), ap: lerp(APERTURE, 0.01, lift) };
   }
   if (s === 'D') {
     const c = pick('d');
+    const tgt = onChess('d5').add(V(SQ * 0.5, 0, SQ * 0.35));
     const u = smooth(seg(t, T.how1 - D_LEAD, T.you3));
-    const a = lerp(-0.12, 0.1, u);
-    const pos = c.pos.clone().applyAxisAngle(V(0, 1, 0), a);
-    pos.y -= u * 1.2;
-    return { pos, tgt: c.tgt, fov: c.fov, focus: pos.distanceTo(c.tgt), ap: 0.02 };
+    const off = c.off.clone().applyAxisAngle(V(0, 1, 0), lerp(-0.14, 0.1, u)).multiplyScalar(lerp(1.0, 0.86, u));
+    const pos = tgt.clone().add(off);
+    return { pos, tgt, fov: c.fov, focus: pos.distanceTo(tgt), ap: 0.012 };
   }
   if (s === 'E') {
     const c = pick('e');
-    const k = knightPos(t);
-    const follow = smooth(seg(t, T.dodge - 0.1, landT() + 0.3));
-    const tgt = c.tgt.clone().lerp(k.clone().add(V(0, 0.6, 0)), 0.5 + 0.3 * follow);
+    const a = onChess(E_FROM, 0.6);
+    const b = onChess(E_TO, 0.6);
+    const follow = smooth(seg(t, T.dodge - 0.1, landT() + 0.2));
+    const tgt = a.clone().lerp(b, 0.25 + 0.6 * follow);
     const kick = hit(t, landT(), 0.18);
-    const pos = c.pos.clone().add(V(0.6, 0.15, -0.5).multiplyScalar(follow));
-    return { pos: pos.add(shake(t, 0.05 * kick, 8)), tgt, fov: c.fov, focus: pos.distanceTo(k), ap: 0.05 };
+    const pos = a.clone().lerp(b, 0.5).add(c.off).add(V(0.1, 0.05, -0.25).multiplyScalar(follow));
+    const kn = chess().pieceWorld(E_FROM, 'center');
+    return { pos: pos.add(shake(t, 0.014 * kick, 8)), tgt, fov: c.fov, focus: pos.distanceTo(kn), ap: APERTURE };
   }
   // F: down onto the empty square
+  const c = pick('f');
   const sqP = onChess(E_TO);
   const u = easeInOutCubic(seg(t, T.how3 - F_LEAD, T.t1));
-  const pos = sqP.clone().add(P ? V(-1.6, 4.6, 4.2) : V(-2.4, 3.6, 3.4)).lerp(sqP.clone().add(V(-0.6, 2.4, 1.6)), u * 0.6);
-  return { pos, tgt: sqP, fov: P ? 48 : 34, focus: pos.distanceTo(sqP), ap: 0.04 };
+  const pos = sqP.clone().add(c.off.clone().multiplyScalar(lerp(1, 0.7, u)));
+  return { pos, tgt: sqP, fov: c.fov, focus: pos.distanceTo(sqP), ap: 0.02 };
 }
 
 // ---------------------------------------------------------------- the section
 const section: CinemaSection = {
   async setup(ctx) {
     T = ch2Times(ctx);
-    const env = ctx.cin.envMap;
-    ctx.group.add(velvet(env));
-    const chess = new StandinBoard(env, CHESS_POS);
-    chess.group.position.copy(CHESS_AT);
-    ctx.group.add(chess.group);
-    const fog = new StandinBoard(env, FOG_POS, { fog: true });
-    fog.group.position.copy(FOG_AT);
-    ctx.group.add(fog.group);
-    const hand = new CodexHand(env);
+    await boardsReady();
+    const ladder = new Ladder(ctx.cin, { chess: { position: CHESS_FEN } });
+    ctx.group.add(ladder.group);
+    const hand = new CodexHand(ctx.cin.envMap);
+    hand.group.scale.setScalar(SQ);
     ctx.group.add(hand.group);
-    const sticks = new StickSet(ctx.cin, 24);
+    const sticks = new StickSet(ctx.cin, 28);
     ctx.group.add(sticks.group);
-    const aheadFrom = Array.from({ length: C_AHEAD_N }, (_, i) => {
-      const a = (i / C_AHEAD_N) * Math.PI * 2 + 0.4;
-      const R = 18 + 10 * ((i * 7) % 5) / 5;
-      return V(Math.cos(a) * R, 0.2, Math.sin(a) * R);
-    });
-    // HOW WAS / THAT ALLOWED? on codex glyph-cards lying across the squares (builder B's type)
     const how = new AllowedCards(ctx.cin, { words: CH2.how });
     await how.ready;
     ctx.group.add(how.group);
-    W = { chess, fog, hand, sticks, aheadFrom, how };
+    const pool = new PoolLight(ctx.cin.renderer, { radius: F_POOL[0], height: 5, power: 9 });
+    ctx.group.add(pool.group);
+    // C: lines ruled across the velvet toward each board, from the dark all round
+    const ahead: World['ahead'] = [];
+    for (const [k, at] of Object.entries(LADDER)) {
+      for (let i = 0; i < AHEAD_PER; i++) {
+        const a = ((i + 0.5) / AHEAD_PER) * Math.PI * 2 + hash(i * 3.1 + k.length) * 0.5 + (k === 'chess' ? 0.3 : 0);
+        const dir = V(Math.cos(a), 0, Math.sin(a));
+        // keep to the open velvet in front of and behind the row of boards
+        if (Math.abs(dir.x) > 0.8) dir.set(Math.sign(dir.x) * 0.55, 0, Math.sign(dir.z || 1) * 0.83);
+        ahead.push({ from: at.clone().addScaledVector(dir, 14 + 6 * hash(i * 7.7)).setY(0.02), to: at.clone().addScaledVector(dir, 2.75).setY(0.02), d: 0.03 * ahead.length * 0.4 });
+      }
+    }
+    W = { ladder, hand, sticks, how, pool, ahead };
   },
 
   update(ctx, sub: SubFrame) {
     const t = sub.t;
     const cin = ctx.cin;
     const s = shotAt(sub.frameT);
-    W.chess.update(t);
-    W.fog.update(t);
-    // ---- A: the king
-    const inkA = smooth(seg(t, T.and1, T.fall + UNINK_TAIL));
-    W.chess.pieces.get(A_PIECE)?.set({ unInk: inkA, tipDir: 0.6, glow: 0.6 * hit(t, T.stick1, 0.25) });
-    // ---- B: the fogged board's piece is simply gone
-    const inkB = smooth(seg(t, T.and2, T.gone + UNINK_TAIL));
-    W.fog.pieces.get(B_PIECE)?.set({ unInk: Math.min(inkB, 0.7), gone: smooth(seg(t, T.gone, T.goneEnd + 0.2)), glow: 0.6 * hit(t, T.stick2, 0.25) });
+    cin.scene.background = new THREE.Color(0x020203);
+    // ---- the boards: every pool lit (as v2b left them), the fog over the hidden-pieces board
+    const fClose = smooth(seg(t, T.how3 - F_LEAD, T.how3 + 0.6));
+    W.ladder.set({
+      t,
+      sub,
+      ttt: { light: 1, tree: 0, outcomes: 0, placard: 1 },
+      chess: { light: 1 - 0.8 * fClose, mod: chessMod(t, s), placard: 1 },
+      fog: {
+        fog: 0.5,
+        light: 0.7,
+        placard: 1,
+        mod: (id, p) => {
+          if (id === B_PIECE) Object.assign(p, struck(t, T.stick2, B_TIP));
+        },
+      },
+      edge: { light: 1, edge: 1, placard: 1 },
+    });
+    // ---- F: a small pool closing on the empty square
+    W.pool.set({ at: onChess(E_TO), light: s === 'F' ? 1 : 0, radius: lerp(F_POOL[0], F_POOL[1], smooth(seg(t, T.how3, T.t1))), height: 5, sub, time: t, beam: 0.4 });
     // ---- C: the hand reaches for its queen; the line gets there first
-    const reach = easeOutBack(seg(t, T.you1 - C_LEAD, T.know1 + 0.2), 0.8);
-    const tip = onChess(C_PIECE, 1.25);
-    W.hand.group.position.copy(tip).add(V(HAND_REACH * (1 - reach) + 0.15, 0.25 + 1.2 * (1 - reach), 0.25));
-    W.hand.group.rotation.set(0, -0.15, 0.22);
+    // the grip settles round the queen's head by "know", hovers (choosing), and jerks back when the line lands
+    const reach = easeOutBack(seg(t, T.you1 - C_LEAD, T.know1 + 0.2), 0.9);
+    const recoil = smooth(seg(t, T.allowed1, T.allowed1 + 0.25)) * (1 - 0.4 * smooth(seg(t, T.allowed1 + 0.4, T.game)));
+    const grip = onChess(C_PIECE, HAND_GRIP_H);
+    W.hand.group.position.copy(grip).add(V(HAND_REACH * (1 - reach) + 0.12 * recoil, 0.55 * HAND_REACH * (1 - reach) + 0.22 * recoil, 0.16));
+    W.hand.group.rotation.set(0, -0.12, 0.12 * (1 - reach) - 0.08 * recoil + 0.02 * Math.sin(t * 2.2));
     W.hand.group.visible = s === 'C';
-    const inkC = smooth(seg(t, T.allowed1 + 0.15, T.allowed1End + 0.3));
-    W.chess.pieces.get(C_PIECE)?.set({ unInk: Math.min(inkC, 0.7) + 0.3 * smooth(seg(t, T.you2, T.game)), tipDir: -1.2, glow: 0.6 * hit(t, T.allowed1, 0.25) });
     // ---- D: the question on the squares
     W.how.group.visible = s === 'D';
     if (s === 'D') W.how.update(t, howState());
-    // ---- E: the knight's dodge
-    const kn = W.chess.pieces.get(E_FROM);
-    if (kn) {
-      kn.group.position.copy(knightPos(t));
-      kn.set({ unInk: smooth(seg(t, landT() + 0.15, T.understand + 0.3)), tipDir: 2.4, glow: 0.7 * hit(t, landT(), 0.25), gone: smooth(seg(t, T.how3, T.allowedQ3End)) });
-    }
     // ---- every stick in this shot (builder B's StickSet)
     W.sticks.update(t, stickSpecs(s));
-    // ---- F: the pool of light closes on the empty square
-    const close = smooth(seg(t, T.how3, T.t1));
-    W.chess.spot.angle = lerp(0.42, 0.12, close);
-    W.chess.spot.target.position.copy(sq(E_TO).multiplyScalar(close));
-    W.fog.spot.intensity = s === 'B' ? 220 : 60;
     const cam = camFor(ctx, s, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
-    cin.grade.exposure = GRADE.exposure;
-    cin.grade.vignette = GRADE.vignette;
-    cin.grade.bloom = GRADE.bloom;
-    cin.grade.grain = GRADE.grain;
-    cin.scene.background = new THREE.Color('#040306');
+    Object.assign(cin.grade, GRADE);
   },
 
   shutter: (ctx, t) => (shotAt(t) === 'E' ? 0.3 : 0.5),
@@ -306,29 +332,27 @@ const section: CinemaSection = {
     const c = cin.hud;
     const P = cin.portrait;
     const s = shotAt(t);
-    const k = P ? 1.7 : 1.45;
+    const k = P ? 1.6 : 1.35;
     W.sticks.drawGlow(cin, t, stickSpecs(s));
     if (s === 'D') W.how.drawGlow(cin, t);
     const tag = (p: THREE.Vector3, lx: number, ly: number, L: { label: string; sub: string }, a: number, col: string) => {
       const q = cin.project(p);
-      if (q.visible) callout(c, q.x, q.y, 26, q.x + lx, q.y + ly, L.label, L.sub, a, col, k);
+      if (q.visible) callout(c, q.x, q.y, 22, q.x + lx, q.y + ly, L.label, L.sub, a, col, k);
     };
-    if (s === 'A') tag(onChess(A_PIECE, 1.5), P ? -60 : -200, P ? -170 : -120, CH2.safe, smooth(seg(t, T.t0 + 0.2, T.t0 + 0.6)) * (1 - smooth(seg(t, T.stick1 - 0.05, T.stick1 + 0.1))), PS.amateLight);
-    if (s === 'B') tag(onFog(B_PIECE, 0.9), P ? 60 : 200, P ? -200 : -130, CH2.fog, smooth(seg(t, T.point2, T.point2 + 0.3)) * (1 - smooth(seg(t, T.goneEnd, T.goneEnd + 0.3))), PS.amateLight);
+    if (s === 'A') tag(onChess(A_PIECE, 1.3), P ? -120 : -260, P ? -120 : -60, CH2.safe, smooth(seg(t, T.t0 + 0.2, T.t0 + 0.6)) * (1 - smooth(seg(t, T.stick1 - 0.05, T.stick1 + 0.1))), PS.fireHot);
+    if (s === 'B') tag(onFog(B_PIECE, 1.0), P ? 40 : 200, P ? -220 : -140, CH2.fog, smooth(seg(t, T.point2, T.point2 + 0.3)) * (1 - smooth(seg(t, T.goneEnd, T.goneEnd + 0.3))), PS.fireHot);
     if (s === 'C') {
-      tag(onChess(C_PIECE, 1.4), P ? 80 : 220, P ? -220 : -150, CH2.move, smooth(seg(t, T.you1, T.you1 + 0.3)) * (1 - smooth(seg(t, T.allowed1 - 0.05, T.allowed1 + 0.1))), PS.amateLight);
-      tag(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.25), P ? -40 : -120, P ? 180 : 120, CH2.offBoard, smooth(seg(t, T.allowed1 + 0.1, T.allowed1 + 0.4)) * (1 - smooth(seg(t, T.game - 0.4, T.game - 0.1))), PS.lattice);
+      tag(onChess(C_PIECE, 1.3), P ? -60 : -240, P ? -240 : -150, CH2.move, smooth(seg(t, T.you1 + 0.1, T.you1 + 0.4)) * (1 - smooth(seg(t, T.allowed1 - 0.05, T.allowed1 + 0.1))), PS.fireHot);
+      tag(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.3), P ? 40 : 60, P ? 200 : 140, CH2.offBoard, smooth(seg(t, T.allowed1 + 0.1, T.allowed1 + 0.4)) * (1 - smooth(seg(t, T.game - 0.45, T.game - 0.2))), PS.lattice);
     }
-    if (s === 'E') {
-      tag(onChess(E_TO, 0.2), P ? 80 : 220, P ? -190 : -130, CH2.aimed, smooth(seg(t, T.dodge - AIM_LEAD, T.dodge - AIM_LEAD + 0.25)) * (1 - smooth(seg(t, landT(), landT() + 0.2))), PS.lattice);
-    }
+    if (s === 'E') tag(onChess(E_TO, 0.15), P ? -60 : -220, P ? -220 : -150, CH2.aimed, smooth(seg(t, T.dodge - AIM_LEAD, T.dodge - AIM_LEAD + 0.25)) * (1 - smooth(seg(t, landT(), landT() + 0.2))), PS.lattice);
   },
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    if (s === 'D') return { ...VOICES, place: P ? 0.86 : 'low', mode: 'quiet', pulse: 0.6 };
-    return { ...VOICES, place: P ? 0.84 : 'low', pulse: 0.8 };
+    if (s === 'D') return { ...VOICES, place: P ? 0.86 : 0.88, mode: 'quiet', pulse: 0.6 };
+    return { ...VOICES, place: P ? 0.84 : 0.86, pulse: 0.8 };
   },
 };
 export default section;

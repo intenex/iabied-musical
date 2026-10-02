@@ -4,128 +4,182 @@ import { PS } from '../palette.ts';
 
 /**
  * THE PLAYER'S HAND (builder D, ch2.ts shot C): a codex hand painted on bark
- * paper, the player reaching for a move, drawn in code in the film's codex idiom
- * (thick even black contour, flat mineral colour, a turquoise-and-jade cuff,
- * amate fibre, slight ink bleed). A cut-out with real thickness: two painted
- * faces and a paper edge, so it catches the board's pool of light.
+ * paper, reaching down to take its queen between thumb and finger, drawn in
+ * code in the film's codex idiom (thick even black contour, flat mineral
+ * colour in two tones, white nails, a turquoise cuff strung with jade beads,
+ * amate fibre, a little ink bleed). A cut-out with real thickness: the shape is
+ * extruded into a paper slab (painted face, raw amate edge), so it catches the
+ * board's pool of light and casts a shadow.
  *
  *   const hand = new CodexHand(env);  group.add(hand.group);
- *   hand.group.position / rotation    the fingertip is at the group's origin;
- *                                     the forearm runs up +y and out along +x
- *   hand.set({ curl, unInk })         curl 0..1 (the index finger lifts off the piece);
- *                                     unInk 0..1 (the colour drains to blank paper)
- * Sizes: the hand is HAND_LEN long (fingertip to the cuff), in board squares.
+ *   hand.group.position / rotation    the GRIP (the gap between thumb and fingertip, where the piece's
+ *                                     head goes) is at the group's origin; the forearm runs up +y, out +x
+ *   hand.set({ open })                open 0..1 (the thumb swings away from the finger: 1 = reaching, 0 = gripping)
+ * Size: HAND_LEN (grip to cuff) in board squares; scale the group to world.
  */
 
-export const HAND_LEN = 2.6;
+export const HAND_LEN = 2.0;
 
-const SKIN = '#B5683E';
-const SKIN_DEEP = '#8E4A2A';
+const SKIN = '#B9703F';
+const SKIN_DEEP = '#93512C';
+const NAIL = '#EAD3AE';
 
-function drawHand(c: CanvasRenderingContext2D, W: number, H: number, blank: boolean) {
-  c.clearRect(0, 0, W, H);
-  const ink = blank ? 'rgba(23,17,11,0.0)' : PS.ink;
-  const skin = blank ? '#EFE6D3' : SKIN;
-  c.lineJoin = 'round';
-  c.lineCap = 'round';
-  // the shape, in canvas units: fingertip at bottom-left (60, H-40), forearm up and right
+/** canvas size and the grip point (canvas px) */
+const CW = 900;
+const CH = 1100;
+const GRIP = { x: 262, y: 1000 };
+
+type Pt = [number, number];
+
+/** the hand's outline (canvas px, y down): back of the hand, index finger, the grip gap, thumb, palm */
+const HAND: Pt[][] = [
+  // [start, c1, c2, end] cubic segments, chained
+  [[560, 40], [560, 40], [500, 260], [470, 380]], // forearm's back edge down to the wrist
+  [[470, 380], [430, 470], [330, 560], [255, 650]], // back of the hand
+  [[255, 650], [205, 715], [175, 810], [180, 900]], // index finger, down
+  [[180, 900], [182, 950], [205, 985], [232, 985]], // round fingertip
+  [[232, 985], [262, 985], [272, 950], [268, 905]], // pad of the fingertip
+  [[268, 905], [262, 830], [300, 760], [355, 735]], // inside of the index (the crook)
+  [[355, 735], [395, 760], [400, 840], [372, 930]], // thumb, down its inner edge
+  [[372, 930], [362, 965], [380, 1000], [410, 990]], // thumb tip
+  [[410, 990], [450, 975], [470, 900], [478, 820]], // thumb's back
+  [[478, 820], [488, 720], [560, 640], [640, 560]], // the heel of the palm
+  [[640, 560], [700, 480], [740, 300], [780, 40]], // forearm's under edge
+  [[780, 40], [700, 30], [620, 30], [560, 40]], // the cut at the top (out of frame)
+];
+
+function tracePath(c: CanvasRenderingContext2D | Path2D, segs: Pt[][]) {
+  c.moveTo(segs[0][0][0], segs[0][0][1]);
+  for (const [, a, b, e] of segs) c.bezierCurveTo(a[0], a[1], b[0], b[1], e[0], e[1]);
+  c.closePath();
+}
+
+function bez(p0: Pt, p1: Pt, p2: Pt, p3: Pt, u: number): Pt {
+  const v = 1 - u;
+  return [
+    v * v * v * p0[0] + 3 * v * v * u * p1[0] + 3 * v * u * u * p2[0] + u * u * u * p3[0],
+    v * v * v * p0[1] + 3 * v * v * u * p1[1] + 3 * v * u * u * p2[1] + u * u * u * p3[1],
+  ];
+}
+
+function paint(c: CanvasRenderingContext2D) {
+  c.clearRect(0, 0, CW, CH);
+  // the raw paper first (a margin of amate around the paint, like a cut-out)
   const path = new Path2D();
-  // index finger (extended, pointing down-left)
-  path.moveTo(70, H - 30);
-  path.bezierCurveTo(40, H - 60, 70, H - 120, 120, H - 230);
-  path.lineTo(190, H - 420);
-  // back of the hand up to the wrist
-  path.bezierCurveTo(215, H - 500, 260, H - 560, 330, H - 600);
-  path.lineTo(420, H - 760);
-  path.lineTo(500, H - 1010);
-  path.lineTo(700, H - 1010);
-  path.lineTo(640, H - 740);
-  // under the wrist, the curled fingers (three knuckles)
-  path.bezierCurveTo(660, H - 650, 640, H - 560, 590, H - 520);
-  path.bezierCurveTo(610, H - 470, 580, H - 420, 530, H - 410);
-  path.bezierCurveTo(545, H - 360, 505, H - 320, 455, H - 320);
-  path.bezierCurveTo(460, H - 270, 420, H - 240, 370, H - 250);
-  // the thumb, tucked along the index
-  path.bezierCurveTo(330, H - 260, 290, H - 300, 255, H - 330);
-  path.lineTo(200, H - 210);
-  path.bezierCurveTo(170, H - 140, 150, H - 70, 110, H - 30);
-  path.closePath();
-  // ink bleed: a soft dark halo under the contour
+  tracePath(path, HAND);
   c.save();
-  c.fillStyle = skin;
-  c.shadowColor = blank ? 'rgba(0,0,0,0)' : 'rgba(23,17,11,0.5)';
-  c.shadowBlur = 6;
+  c.lineJoin = 'round';
+  c.strokeStyle = PS.amateLight;
+  c.lineWidth = 34;
+  c.stroke(path);
+  c.fillStyle = PS.amateLight;
   c.fill(path);
   c.restore();
-  if (!blank) {
-    // shading in flat bands (the codex has no gradients; a second flat tone)
-    c.save();
-    c.clip(path);
-    c.fillStyle = SKIN_DEEP;
+  // flat skin
+  c.save();
+  c.clip(path);
+  c.fillStyle = SKIN;
+  c.fillRect(0, 0, CW, CH);
+  // the second tone: the underside of the palm and thumb (flat, hard-edged, as the codices shade)
+  c.fillStyle = SKIN_DEEP;
+  c.beginPath();
+  c.moveTo(780, 40);
+  c.bezierCurveTo(740, 300, 700, 480, 640, 560);
+  c.bezierCurveTo(560, 640, 488, 720, 478, 820);
+  c.bezierCurveTo(470, 900, 450, 975, 410, 990);
+  c.lineTo(440, 1000);
+  c.lineTo(560, 760);
+  c.lineTo(690, 560);
+  c.lineTo(800, 300);
+  c.closePath();
+  c.fill();
+  // the turquoise cuff with its jade beads
+  c.fillStyle = PS.turquoise;
+  c.beginPath();
+  c.moveTo(460, 150);
+  c.lineTo(800, 175);
+  c.lineTo(790, 300);
+  c.lineTo(440, 280);
+  c.closePath();
+  c.fill();
+  c.restore();
+  c.save();
+  c.clip(path);
+  c.strokeStyle = PS.ink;
+  c.lineWidth = 8;
+  for (const y of [150, 280]) {
     c.beginPath();
-    c.moveTo(640, H - 740);
-    c.lineTo(700, H - 1010);
-    c.lineTo(620, H - 1010);
-    c.lineTo(570, H - 740);
-    c.closePath();
-    c.fill();
-    // knuckle creases and the nail
-    c.strokeStyle = ink;
-    c.lineWidth = 6;
-    for (const [x, y, r] of [
-      [520, H - 470, 40],
-      [470, H - 370, 38],
-      [400, H - 290, 34],
-    ]) {
-      c.beginPath();
-      c.arc(x, y, r, Math.PI * 0.9, Math.PI * 1.5);
-      c.stroke();
-    }
-    c.beginPath();
-    c.ellipse(92, H - 70, 18, 30, -0.5, 0, Math.PI * 2);
-    c.fillStyle = '#E9C9A0';
-    c.fill();
+    c.moveTo(430, y);
+    c.lineTo(820, y + 22);
     c.stroke();
-    c.restore();
-    // the cuff: a turquoise band with jade beads
-    c.save();
-    c.clip(path);
-    c.fillStyle = PS.turquoise;
-    c.beginPath();
-    c.moveTo(420, H - 760);
-    c.lineTo(640, H - 740);
-    c.lineTo(620, H - 830);
-    c.lineTo(395, H - 850);
-    c.closePath();
-    c.fill();
-    c.strokeStyle = ink;
-    c.lineWidth = 7;
-    c.stroke();
-    for (let i = 0; i < 6; i++) {
-      const x = 420 + i * 40 + 10;
-      const y = H - 790 - i * 2;
-      c.beginPath();
-      c.arc(x, y, 15, 0, Math.PI * 2);
-      c.fillStyle = i % 2 ? PS.jade : '#6FB27E';
-      c.fill();
-      c.lineWidth = 5;
-      c.stroke();
-    }
-    c.restore();
   }
-  // the contour: thick and even
-  c.strokeStyle = ink;
-  c.lineWidth = 13;
+  for (let i = 0; i < 7; i++) {
+    const x = 488 + i * 44;
+    const y = 214 + i * 3;
+    c.beginPath();
+    c.arc(x, y, 18, 0, Math.PI * 2);
+    c.fillStyle = i % 2 ? PS.jade : '#78B98A';
+    c.fill();
+    c.lineWidth = 6;
+    c.stroke();
+    // a white glint on each bead (flat, codex style)
+    c.fillStyle = 'rgba(255,255,255,0.75)';
+    c.beginPath();
+    c.arc(x - 6, y - 6, 4, 0, Math.PI * 2);
+    c.fill();
+  }
+  // knuckle creases on the index, and the line of the curled fingers behind it
+  c.strokeStyle = PS.ink;
+  c.lineCap = 'round';
+  c.lineWidth = 7;
+  for (const [x, y, a0, a1] of [
+    [222, 790, -0.2, 1.1],
+    [205, 860, -0.1, 1.2],
+  ] as const) {
+    c.beginPath();
+    c.arc(x + 30, y, 30, Math.PI * 0.75 + a0, Math.PI * 0.75 + a1);
+    c.stroke();
+  }
+  c.lineWidth = 9;
+  c.beginPath();
+  c.moveTo(300, 610);
+  c.bezierCurveTo(360, 600, 420, 640, 430, 700);
+  c.stroke();
+  c.beginPath();
+  c.moveTo(345, 560);
+  c.bezierCurveTo(410, 545, 470, 580, 485, 640);
+  c.stroke();
+  // nails: white almond shapes at the finger and thumb tips
+  c.lineWidth = 6;
+  for (const [x, y, rx, ry, rot] of [
+    [205, 935, 15, 30, 0.15],
+    [392, 960, 14, 26, -0.25],
+  ] as const) {
+    c.beginPath();
+    c.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+    c.fillStyle = NAIL;
+    c.fill();
+    c.stroke();
+  }
+  c.restore();
+  // the contour: thick and even, a little bleed under it
+  c.save();
+  c.lineJoin = 'round';
+  c.shadowColor = 'rgba(23,17,11,0.55)';
+  c.shadowBlur = 5;
+  c.strokeStyle = PS.ink;
+  c.lineWidth = 14;
   c.stroke(path);
-  // amate fibre over everything painted
+  c.restore();
+  // amate fibre over everything
   c.save();
   c.globalCompositeOperation = 'source-atop';
-  for (let i = 0; i < 1400; i++) {
-    c.strokeStyle = hash(i) > 0.5 ? 'rgba(80,50,20,0.10)' : 'rgba(255,240,210,0.10)';
+  for (let i = 0; i < 1800; i++) {
+    c.strokeStyle = hash(i) > 0.5 ? 'rgba(70,40,15,0.10)' : 'rgba(255,240,210,0.10)';
     c.lineWidth = 1 + 2 * hash(i * 1.3);
-    const x = hash(i * 2.1) * W;
-    const y = hash(i * 3.7) * H;
-    const a = -1.1 + 0.4 * hash(i * 4.9);
+    const x = hash(i * 2.1) * CW;
+    const y = hash(i * 3.7) * CH;
+    const a = -1.2 + 0.5 * hash(i * 4.9);
     const l = 10 + 40 * hash(i * 5.3);
     c.beginPath();
     c.moveTo(x, y);
@@ -137,42 +191,47 @@ function drawHand(c: CanvasRenderingContext2D, W: number, H: number, blank: bool
 
 export class CodexHand {
   readonly group = new THREE.Group();
-  private face: THREE.MeshStandardMaterial;
-  private blankFace: THREE.MeshStandardMaterial;
-  private blank: THREE.Mesh;
   constructor(env: THREE.Texture) {
-    const W = 768;
-    const H = 1040;
-    const mk = (blank: boolean) => {
-      const cv = document.createElement('canvas');
-      cv.width = W;
-      cv.height = H;
-      drawHand(cv.getContext('2d')!, W, H, blank);
-      const tex = new THREE.CanvasTexture(cv);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 8;
-      return tex;
-    };
-    const scale = HAND_LEN / 1000;
-    const w = W * scale;
-    const h = H * scale;
-    this.face = new THREE.MeshStandardMaterial({ map: mk(false), transparent: true, alphaTest: 0.4, roughness: 0.92, envMap: env, envMapIntensity: 0.04, side: THREE.DoubleSide });
-    this.blankFace = new THREE.MeshStandardMaterial({ map: mk(true), transparent: true, alphaTest: 0.4, roughness: 0.95, envMap: env, envMapIntensity: 0.04, side: THREE.DoubleSide, opacity: 0 });
-    const geo = new THREE.PlaneGeometry(w, h);
-    // the fingertip (canvas 70, H-30) at the origin
-    geo.translate(w / 2 - 70 * scale, h / 2 - 30 * scale, 0);
-    const front = new THREE.Mesh(geo, this.face);
-    front.castShadow = true;
-    this.group.add(front);
-    this.blank = new THREE.Mesh(geo, this.blankFace);
-    this.blank.position.z = 0.002;
-    this.group.add(this.blank);
+    const cv = document.createElement('canvas');
+    cv.width = CW;
+    cv.height = CH;
+    paint(cv.getContext('2d')!);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    // the slab: the outline (with the paper margin) sampled from the curves, in canvas px, y flipped
+    const pts: THREE.Vector2[] = [];
+    for (const [p0, p1, p2, p3] of HAND) for (let k = 0; k < 10; k++) {
+      const [x, y] = bez(p0, p1, p2, p3, k / 10);
+      pts.push(new THREE.Vector2(x, -y));
+    }
+    // grow the outline by the paper margin (about 16 px) along the normals
+    const n = pts.length;
+    const grown = pts.map((p, i) => {
+      const a = pts[(i + n - 1) % n];
+      const b = pts[(i + 1) % n];
+      const tg = b.clone().sub(a).normalize();
+      // the path runs clockwise on screen (y down) → counter-clockwise after the flip; outward = right of the tangent
+      return p.clone().add(new THREE.Vector2(tg.y, -tg.x).multiplyScalar(16));
+    });
+    const shape = new THREE.Shape(grown);
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 14, bevelEnabled: false, curveSegments: 1 });
+    // cap uvs → canvas uvs
+    const uv = geo.getAttribute('uv') as THREE.BufferAttribute;
+    const pos = geo.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / CW, 1 + pos.getY(i) / CH);
+    uv.needsUpdate = true;
+    // grip at the origin, HAND_LEN from the grip to the cuff (canvas y 214)
+    const s = HAND_LEN / (GRIP.y - 214);
+    geo.translate(-GRIP.x, GRIP.y, -7);
+    geo.scale(s, s, s);
+    geo.computeVertexNormals();
+    const face = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, envMap: env, envMapIntensity: 0.04 });
+    const edge = new THREE.MeshStandardMaterial({ color: PS.amate, roughness: 1, envMap: env, envMapIntensity: 0.04 });
+    const mesh = new THREE.Mesh(geo, [face, edge]);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    this.group.add(mesh);
   }
-  set(o: { unInk?: number }) {
-    const u = o.unInk ?? 0;
-    this.face.opacity = 1;
-    this.face.color.setScalar(1 - 0.0 * u);
-    this.blankFace.opacity = u;
-    this.blank.visible = u > 0.01;
-  }
+  set(_o: { open?: number }) {}
 }
