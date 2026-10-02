@@ -86,6 +86,10 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 const col = (c: string) => new THREE.Color(c);
+const smooth01 = (x: number) => {
+  const u = clamp01(x);
+  return u * u * (3 - 2 * u);
+};
 
 /** chess-size rungs: world units per square */
 export const RUNG_SCALE = 0.5;
@@ -185,7 +189,7 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
     uCross: { value: o.cross ?? 0 },
   };
   mat.userData.u = u;
-  mat.defines = { ...(mat.defines ?? {}), WC_PX: (o.px ?? 5.5).toFixed(2) };
+  mat.defines = { ...(mat.defines ?? {}), WC_PX: (o.px ?? 9).toFixed(2) };
   if (o.inkAttr) mat.defines.WC_INK_ATTR = '';
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
@@ -269,13 +273,17 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
           float tone = clamp(lum / uRef, 0.0, 1.0);
           float inv = wcInv * (1.0 - wcDrain);
           float lw = inv > 0.5 ? mix(0.05, 0.42, tone * tone) : mix(0.62, 0.04, sqrt(tone));
+          // a cut is never finer than ~1.3 px: where the tone asks for less, the line drops out instead
+          float minW = 1.3 / WC_PX;
+          float keep = smoothstep(minW * 0.35, minW * 0.8, lw);
+          lw = max(lw, minW);
           float lwk = lw * (1.0 - 0.45 * wcW);
           float F1 = wcF * 2.0;
           float aa0 = fwidth(wcF) * 1.1;
           float aa1 = fwidth(F1) * 1.1;
           float L0 = 1.0 - smoothstep(lwk * 0.5 - aa0, lwk * 0.5 + aa0, abs(fract(wcF) - 0.5));
           float L1 = (1.0 - smoothstep(lwk * 0.5 - aa1, lwk * 0.5 + aa1, abs(fract(F1) - 0.5))) * wcW;
-          float L = max(L0, L1);
+          float L = max(L0, L1) * keep;
           // a second family crosses only in the deepest shade (paper bodies)
           float F2 = wcS2 * wcF0 * 1.0;
           float a2 = fwidth(F2) * 1.1;
@@ -304,20 +312,19 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
             if (cover > 0.0) {
               vec3 n3 = abs(normalize(cross(dFdx(vWcP), dFdy(vWcP))));
               float ang = n3.y > max(n3.x, n3.z) ? atan(rel.z, rel.x) : (n3.x > n3.z ? atan(rel.y, rel.z) : atan(rel.y, rel.x));
-              float fa = ang * 70.0 + vnoise(vWcP * 30.0) * 3.0;
-              float faw = fwidth(fa);
-              float feather = 1.0 - smoothstep(0.08 - faw, 0.08 + faw, abs(fract(fa) - 0.5));
-              feather *= smoothstep(0.35, 0.7, vnoise(vec3(fd * 40.0, ang * 9.0, 1.0)));
-              feather = mix(feather, 0.18, smoothstep(0.3, 0.9, faw));
-              // the rim of the crust is thickest (frost piles at its growing edge)
-              float rim = smoothstep(front - 0.12, front - 0.01, fd);
-              float glint = step(0.985, hash13(floor(vWcP * 160.0))) * (0.5 + 0.5 * sin(fd * 90.0));
-              float lit = max(lum, 0.12);
-              vec3 crust = uFrostC * (0.3 + 0.8 * lit);
-              // the surface goes cold and pale; the frost itself is white cut lines (feathers) and its piled rim
-              vec3 fc = outgoingLight * vec3(0.62, 0.72, 0.86) + crust * 0.12;
-              fc = mix(fc, crust * 1.3, clamp(feather * 0.85 + rim * 0.55, 0.0, 1.0));
-              fc += uFrostC * glint * 1.2;
+              // ferns: ridges of noise stretched along the radius branch as they grow outward
+              float lr = log(fd + 0.02);
+              float r1 = 1.0 - abs(vnoise(vec3(ang * 9.0, lr * 5.0, 1.3)) * 2.0 - 1.0);
+              float r2 = 1.0 - abs(vnoise(vec3(ang * 23.0 + r1 * 1.5, lr * 12.0, 4.1)) * 2.0 - 1.0);
+              float r3 = 1.0 - abs(vnoise(vec3(ang * 61.0 + r2 * 2.0, lr * 30.0, 7.7)) * 2.0 - 1.0);
+              float fern = max(smoothstep(0.9, 0.98, r1), max(0.8 * smoothstep(0.88, 0.97, r2), 0.55 * smoothstep(0.86, 0.96, r3)));
+              // near the source the frost is a thick white coat; toward the front it's lace
+              float coat = 1.0 - smoothstep(uFrostR * 0.12, uFrostR * 0.5, fd);
+              float rim = smoothstep(front - 0.1, front - 0.01, fd);
+              float lit = max(lum, 0.1);
+              vec3 crust = uFrostC * vec3(0.86, 0.94, 1.0) * (0.25 + 0.7 * lit);
+              vec3 fc = outgoingLight * vec3(0.6, 0.7, 0.85);
+              fc = mix(fc, crust * 1.15, clamp(coat * 0.75 + fern * 0.9 + rim * 0.45, 0.0, 1.0));
               outgoingLight = mix(outgoingLight, fc, cover);
             }
           }
@@ -326,7 +333,7 @@ export function woodcutMaterial(o: WoodcutOpts = {}): WoodcutMaterial {
         #include <opaque_fragment>`,
       );
   };
-  mat.customProgramCacheKey = () => `ps-woodcut-v2${o.inkAttr ? '-ink' : ''}-${(o.px ?? 5.5).toFixed(2)}`;
+  mat.customProgramCacheKey = () => `ps-woodcut-v3${o.inkAttr ? '-ink' : ''}-${(o.px ?? 9).toFixed(2)}`;
   return mat;
 }
 
@@ -970,6 +977,7 @@ export class TreeFan {
   readonly pos: THREE.Vector3[] = [];
   private keys: number[] = [];
   private cardMesh?: THREE.InstancedMesh;
+  private cardMat?: THREE.ShaderMaterial;
   private cardNodes: number[] = [];
   private lineMat: THREE.ShaderMaterial;
   constructor(readonly nodes: FanNode[], readonly o: FanOpts) {
@@ -1008,18 +1016,26 @@ export class TreeFan {
         cells[k * 2 + 1] = 1 - (cy + 1) / grid;
       });
       g.setAttribute('aCell', new THREE.InstancedBufferAttribute(cells, 2));
-      const mat = new THREE.MeshStandardMaterial({ map: o.atlas, roughness: 0.85, envMapIntensity: 0.02 });
-      if (o.env) mat.envMap = o.env;
-      mat.onBeforeCompile = (sh) => {
-        sh.uniforms.uGrid = { value: grid };
-        sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nattribute vec2 aCell; uniform float uGrid;')
-          .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vMapUv / uGrid + aCell;');
-      };
-      mat.customProgramCacheKey = () => 'ps-fan-cards-v1';
-      this.cardMesh = new THREE.InstancedMesh(g, mat, withCard.length);
+      // the cards light themselves from the pool's warm key (they hang above its cone), dimming
+      // with their distance from the pool's centre: inside it they're known, outside they fade to dark
+      this.cardMat = new THREE.ShaderMaterial({
+        uniforms: { uMap: { value: o.atlas }, uGrid: { value: grid }, uFadeAt: { value: new THREE.Vector3() }, uFadeR: { value: 1e6 }, uKey: { value: new THREE.Color(PS.fireHot) }, uGain: { value: 1.25 } },
+        vertexShader: /* glsl */ `attribute vec2 aCell; uniform float uGrid; varying vec2 vUv; varying vec3 vW; varying vec3 vN;
+          void main(){ vUv = uv / uGrid + aCell; vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz;
+            vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+        fragmentShader: /* glsl */ `uniform sampler2D uMap; uniform vec3 uFadeAt, uKey; uniform float uFadeR, uGain; varying vec2 vUv; varying vec3 vW; varying vec3 vN;
+          void main(){
+            vec3 tex = texture2D(uMap, vUv).rgb;
+            float d = length(vW - uFadeAt);
+            float lit = 1.0 - smoothstep(uFadeR * 0.6, uFadeR * 1.2, d);
+            float shade = 0.75 + 0.25 * clamp(dot(normalize(vN), normalize(vec3(0.0, 0.6, 1.0))), 0.0, 1.0);
+            vec3 c = tex * tex * uKey * uGain * shade * (0.02 + 0.98 * lit);
+            gl_FragColor = vec4(c, 1.0);
+          }`,
+      });
+      this.cardMesh = new THREE.InstancedMesh(g, this.cardMat, withCard.length);
       this.cardMesh.castShadow = false;
-      this.cardMesh.receiveShadow = true;
+      this.cardMesh.receiveShadow = false;
       this.cardNodes = withCard.map(({ i }) => i);
       this.cardMesh.frustumCulled = false;
       this.group.add(this.cardMesh);
@@ -1071,8 +1087,8 @@ export class TreeFan {
         void main(){
           float k = mix(vK.x, vK.y, vT);
           if (uDraw < k) discard;
-          float d = length(vW.xz - uFadeAt.xz);
-          float lit = 1.0 - smoothstep(uFadeR * 0.75, uFadeR * 1.35, d);
+          float d = length(vW - uFadeAt);
+          float lit = 1.0 - smoothstep(uFadeR * 0.6, uFadeR * 1.2, d);
           float tip = smoothstep(0.0, 0.03, uDraw - k);
           gl_FragColor = vec4(uCol * (0.03 + 0.97 * lit) * (0.6 + 0.4 * tip), uAlpha);
         }`,
@@ -1092,6 +1108,10 @@ export class TreeFan {
     if (p.fadeAt) this.lineMat.uniforms.uFadeAt.value.copy(p.fadeAt);
     this.lineMat.uniforms.uFadeR.value = p.fadeR ?? 1e6;
     this.lineMat.uniforms.uAlpha.value = p.alpha ?? 1;
+    if (this.cardMat) {
+      if (p.fadeAt) this.cardMat.uniforms.uFadeAt.value.copy(p.fadeAt);
+      this.cardMat.uniforms.uFadeR.value = p.fadeR ?? 1e6;
+    }
     if (this.cardMesh) {
       const m = new THREE.Matrix4();
       const q = new THREE.Quaternion();
@@ -1266,14 +1286,8 @@ export function chessTree(): FanNode[] {
       nodes.push({ parent: p, depth: 2, cell: 1 + ((p * 7 + i) % 15) });
       d2.push(nodes.length - 1);
     }
-  const d3: number[] = [];
   for (const p of d2)
-    for (let i = 0; i < 5; i++) {
-      nodes.push({ parent: p, depth: 3, cell: -1 });
-      d3.push(nodes.length - 1);
-    }
-  for (const p of d3)
-    for (let i = 0; i < 2; i++) nodes.push({ parent: p, depth: 4, cell: -1 });
+    for (let i = 0; i < 3; i++) nodes.push({ parent: p, depth: 3, cell: -1 });
   return nodes;
 }
 
@@ -1330,11 +1344,11 @@ export class FogVolume {
           float vert = (1.0 - smoothstep(0.35, 1.0, h)) * smoothstep(0.0, 0.06, h);
           vec3 b = min(l - uMin, uMax - l);
           float soft = smoothstep(0.0, 0.7, min(b.x, b.z));
-          float dens = uDensity * cover * vert * soft * smoothstep(0.28, 0.75, n);
+          float dens = uDensity * cover * vert * soft * smoothstep(0.38, 0.85, n);
           float dz = 2.0 * uR / uSlices;
           float a = 1.0 - exp(-dens * dz * 3.2);
           float lit = 1.0 - smoothstep(uPoolR * 0.7, uPoolR * 1.3, length(vW.xz - uPool.xz));
-          vec3 c = uCol * (0.06 + 0.9 * lit) * (0.7 + 0.5 * n);
+          vec3 c = uCol * (0.03 + 0.55 * lit) * (0.6 + 0.6 * n);
           gl_FragColor = vec4(c, a);
         }`,
       transparent: true,
@@ -1429,9 +1443,10 @@ abstract class Rung {
     // the pool lives in the rung's own frame (keep the rung group unscaled; scale `board` instead)
     this.pool.set({ at: new THREE.Vector3(0, 0, 0), light: (p.light ?? 1) * s, radius: p.radius, beam: p.beam, sub: p.sub, time: p.t });
     if (this.placard) {
-      this.placard.group.position.set(0, 0, placardZ);
-      this.placard.group.rotation.set(-0.18, 0, 0);
+      this.placard.group.position.set(0, 0, placardZ + 0.25);
+      this.placard.group.rotation.set(-0.2, 0.35, 0);
       this.placard.set({ show: (p.placard ?? 1) * s });
+      this.placard.group.scale.multiplyScalar(1.15);
     }
     return true;
   }
@@ -1485,7 +1500,7 @@ export class ChessRung extends Rung {
   readonly tree: TreeFan;
   private cageMeshes: { mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; k: number }[] = [];
   constructor(cin: { renderer: THREE.WebGLRenderer; envMap: THREE.Texture }, o: ChessRungOpts = {}) {
-    super(cin, o, BOARDS.rungs.chess, RUNG_SCALE, { radius: 3.3, height: 7.5, power: 6.5 });
+    super(cin, o, BOARDS.rungs.chess, RUNG_SCALE, { radius: 3.3, height: 7.5, power: 9 });
     const env = this.env;
     const M = boardMats(env);
     const tiles = new THREE.Mesh(tileGeometry(8, col(PS.amateLight), col(PS.ink), 2), M.tiles);
@@ -1502,23 +1517,23 @@ export class ChessRung extends Rung {
     this.board.add(this.game.group);
     // the runaway tree: a fan rising behind the board, out past the pool into the dark
     this.tree = new TreeFan(chessTree(), {
-      radii: [0, 2.2, 4.6, 7.6, 11],
-      spread: [0, 1.15, 1.32, 1.42, 1.5],
-      cards: [0.9, 0.42, 0.24, 0, 0],
+      radii: [0, 3.0, 6.8, 13],
+      spread: [0, 1.15, 1.35, 1.5],
+      cards: [1.15, 0.62, 0.36, 0],
       atlas: chessAtlas(4),
       grid: 4,
       env,
-      lineW: [0.04, 0.035, 0.024, 0.016, 0.012],
+      lineW: [0.05, 0.04, 0.026, 0.018],
     });
-    this.tree.group.position.set(0, 0.6, -5.2);
-    this.tree.group.rotation.x = -0.12;
+    this.tree.group.position.set(0, 0.9, -5.0);
+    this.tree.group.rotation.x = -0.1;
     this.board.add(this.tree.group);
     // the cage: glowing rule-lines on the board surface
     for (const [a, b] of o.cage ?? CHESS_CAGE) {
       const A = sq(a);
       const B = sq(b);
       const L = A.distanceTo(B);
-      const mat = new THREE.MeshBasicMaterial({ color: col(PS.fireHot).multiplyScalar(3), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+      const mat = new THREE.MeshBasicMaterial({ color: col(PS.fire).multiplyScalar(1.3), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
       let mesh: THREE.Mesh;
       if (L < 0.01) {
         // a ring round a blocking square (the king's own pawn)
@@ -1537,7 +1552,7 @@ export class ChessRung extends Rung {
     if (!this.base(p, 8 * RUNG_SCALE * 0.5 + 0.95)) return;
     this.game.pose(p.t, p.mod);
     const pc = this.poolCentre();
-    this.tree.set({ draw: p.tree ?? 0, fadeAt: pc, fadeR: (p.radius ?? 3.3) * 1.15 });
+    this.tree.set({ draw: p.tree ?? 0, fadeAt: pc.clone().add(new THREE.Vector3(0, 1.2, -1.5)), fadeR: (p.radius ?? 3.3) * 1.25 });
     const cage = clamp01(p.cage ?? 0);
     const N = this.cageMeshes.length;
     for (const c of this.cageMeshes) {
@@ -1560,7 +1575,7 @@ export class TttRung extends Rung {
   private rim: THREE.Mesh;
   private rimMat: THREE.MeshStandardMaterial;
   constructor(cin: { renderer: THREE.WebGLRenderer; envMap: THREE.Texture }, o: TttRungOpts = {}) {
-    super(cin, o, BOARDS.rungs.ttt, 1, { radius: 3.0, height: 7.5, power: 6.5 });
+    super(cin, o, BOARDS.rungs.ttt, 1, { radius: 3.0, height: 7.5, power: 9 });
     const env = this.env;
     // a thick amate card with the # brushed on in ink
     const card = woodcutMaterial({ color: PS.amateLight, mode: 'world', freq: 24, env, ref: 1.1, outline: 0 });
@@ -1624,7 +1639,7 @@ export class TttRung extends Rung {
   set(p: RungPose & { tree?: number; outcomes?: number }) {
     if (!this.base(p, 1.65 + 0.55)) return;
     this.game.pose(p.t, p.mod);
-    this.tree.set({ draw: p.tree ?? 0, fadeAt: this.poolCentre(), fadeR: 8 });
+    this.tree.set({ draw: p.tree ?? 0, fadeAt: this.poolCentre(), fadeR: 9 });
     const oc = clamp01(p.outcomes ?? 0);
     this.rim.visible = oc > 0.001;
     this.rimMat.emissiveIntensity = 1.5 * oc;
@@ -1641,7 +1656,7 @@ export class FogRung extends Rung {
   readonly game: BoardGame;
   readonly fogVol = new FogVolume();
   constructor(cin: { renderer: THREE.WebGLRenderer; envMap: THREE.Texture }, o: FogRungOpts = {}) {
-    super(cin, o, BOARDS.rungs.fog, RUNG_SCALE, { radius: 3.3, height: 7.5, power: 6.5 });
+    super(cin, o, BOARDS.rungs.fog, RUNG_SCALE, { radius: 3.3, height: 7.5, power: 9 });
     const env = this.env;
     const M = boardMats(env);
     const tiles = new THREE.Mesh(tileGeometry(8, col(PS.amateLight), col(PS.ink), 5), M.tiles);
@@ -1664,7 +1679,7 @@ export class FogRung extends Rung {
       min: new THREE.Vector3(-4.6, 0, -4.6),
       max: new THREE.Vector3(4.6, 2.6, 4.6),
       cover: p.cover ?? 0.55,
-      density: 3.2 * clamp01(p.fog ?? 0),
+      density: 1.6 * clamp01(p.fog ?? 0),
       time: p.t,
       pool: this.poolCentre(),
       poolR: p.radius ?? 3.3,
@@ -1688,9 +1703,9 @@ export class EdgeRung extends Rung {
   private frameMat: WoodcutMaterial;
   private tileMat: WoodcutMaterial;
   private beachLight: THREE.PointLight;
-  private flame: THREE.Mesh;
+  private flame: THREE.Group;
   constructor(cin: { renderer: THREE.WebGLRenderer; envMap: THREE.Texture }, o: EdgeRungOpts = {}) {
-    super(cin, o, BOARDS.rungs.edge, RUNG_SCALE, { radius: 2.6, height: 7.5, power: 6.5 });
+    super(cin, o, BOARDS.rungs.edge, RUNG_SCALE, { radius: 2.6, height: 7.5, power: 9 });
     const env = this.env;
     const R = o.reach ?? 26;
     // the board's own 8×8 plus every square beyond it, out to R (instanced)
@@ -1727,16 +1742,49 @@ export class EdgeRung extends Rung {
     this.board.position.y = 0.03;
     this.game = new BoardGame(8, fenPieces(o.position ?? EDGE_POSITION), { moves: o.moves, env });
     this.board.add(this.game.group);
-    // the beach square (stand-in for ps-shore until it lands): a fire bowl's glow in one square
-    this.beachLight = new THREE.PointLight(PS.fire, 0, 6, 2);
-    this.flame = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), new THREE.MeshBasicMaterial({ color: col(PS.fireHot).multiplyScalar(4) }));
+    // the sea's paper crests: one cut-paper curl per square, shown as the dark squares become the night sea
+    const cs = new THREE.Shape();
+    cs.moveTo(-0.36, -0.05);
+    cs.quadraticCurveTo(-0.05, 0.16, 0.26, 0.06);
+    cs.quadraticCurveTo(0.36, 0.0, 0.3, -0.1);
+    cs.quadraticCurveTo(0.24, -0.02, 0.12, 0.0);
+    cs.quadraticCurveTo(-0.08, 0.06, -0.36, -0.05);
+    const cg = new THREE.ExtrudeGeometry(cs, { depth: 0.02, bevelEnabled: false, curveSegments: 10 });
+    cg.rotateX(-Math.PI / 2);
+    cg.translate(0, 0.012, 0.15);
+    const crestM = new THREE.MeshStandardMaterial({ color: '#DCE6EE', roughness: 0.8, envMapIntensity: 0.0 });
+    if (env) crestM.envMap = env;
+    this.crests = new THREE.InstancedMesh(cg, crestM, list.length);
+    this.crests.frustumCulled = false;
+    this.board.add(this.crests);
+    // the moon over the sea (cool, from high up), and the beach: one lit square with a fire bowl
+    this.moonLight = new THREE.DirectionalLight(PS.moon, 0);
+    this.moonLight.position.set(-6, 14, 4);
+    this.board.add(this.moonLight, this.moonLight.target);
+    this.beachLight = new THREE.PointLight(PS.fire, 0, 2.2, 1.6);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.12, 20), new THREE.MeshStandardMaterial({ color: '#7A4A2A', roughness: 0.8, emissive: col(PS.ember), emissiveIntensity: 0.25 }));
+    bowl.position.y = 0.06;
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.3, 16), new THREE.MeshBasicMaterial({ color: col(PS.fireHot).multiplyScalar(2.2) }));
+    flame.position.y = 0.28;
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshBasicMaterial({ color: col(PS.fire).multiplyScalar(1.2), transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glow.position.y = 0.22;
+    this.flame = new THREE.Group();
+    this.flame.add(bowl, flame, glow);
     this.board.add(this.beachLight, this.flame);
   }
+  private crests: THREE.InstancedMesh;
+  private moonLight: THREE.DirectionalLight;
   set(p: RungPose & { edge?: number; sea?: number; beach?: number; beachAt?: string }) {
     if (!this.base(p, 8 * RUNG_SCALE * 0.5 + 0.95)) return;
-    this.game.pose(p.t, p.mod);
-    const edge = clamp01(p.edge ?? 0);
     const sea = clamp01(p.sea ?? 0);
+    const userMod = p.mod;
+    this.game.pose(p.t, (id, ps) => {
+      userMod?.(id, ps);
+      // the pieces sink away as the board becomes the sea
+      ps.scale *= 1 - smooth01(seg(sea, 0.1, 0.5));
+      if (ps.scale < 0.01) ps.visible = false;
+    });
+    const edge = clamp01(p.edge ?? 0);
     // the frame dissolves; the squares beyond it rise out of the dark, ring by ring
     this.frame.visible = edge < 0.999;
     this.frameMat.opacity = 1 - seg(edge, 0, 0.45);
@@ -1744,32 +1792,61 @@ export class EdgeRung extends Rung {
     const reach = 4 + edge * 30;
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
     const sc = new THREE.Vector3();
     const c = new THREE.Color();
-    const seaC = col(PS.sea);
-    const seaD = col(PS.seaDeep);
+    const seaC = col(PS.sea).multiplyScalar(0.8);
+    const seaD = col(PS.mayaBlue).multiplyScalar(0.62);
+    const sand = col(PS.amateLight);
+    const bp = sq(p.beachAt ?? 'e4');
     this.tileInfo.forEach((ti, i) => {
       const inside = ti.d < 4;
       const u = inside ? 1 : clamp01((reach - ti.d) / 2.5);
       const s = Math.max(0.0001, inside ? 1 : easeOutBack(u, 1.2));
-      const bob = sea * 0.12 * Math.sin(p.t * 1.6 + ti.ph * 6.283 + ti.f * 0.35) * (inside ? 0.2 : 1);
+      const db = Math.max(Math.abs(ti.f - bp.x), Math.abs(ti.r - bp.z));
+      const shore = db < 0.6 ? 1 : 0;
+      const wave = sea * (1 - shore);
+      const ph = p.t * 1.5 + ti.ph * 6.283 + ti.f * 0.45 + ti.r * 0.2;
+      const bob = wave * 0.1 * Math.sin(ph);
+      e.set(wave * 0.12 * Math.sin(ph + 1.2), 0, wave * 0.1 * Math.cos(ph * 0.8));
+      q.setFromEuler(e);
       sc.set(s, Math.max(0.0001, s), s);
-      m.compose(new THREE.Vector3(ti.f, bob - (1 - u) * 0.3, ti.r), q, sc);
+      m.compose(new THREE.Vector3(ti.f, bob - (1 - u) * 0.3 - wave * 0.04, ti.r), q, sc);
       this.tiles.setMatrixAt(i, m);
+      const tint = 0.93 + 0.1 * ti.ph;
       if (sea > 0) {
-        const base = ti.dark ? c.set(PS.ink).lerp(seaD, sea) : c.set(PS.amateLight).lerp(seaC, sea * (inside ? 0.0 : 0.85));
-        this.tiles.setColorAt(i, base.multiplyScalar(0.93 + 0.1 * ti.ph));
+        if (shore) c.set(ti.dark ? PS.ink : PS.amateLight).lerp(sand, sea);
+        else c.set(ti.dark ? PS.ink : PS.amateLight).lerp(ti.dark ? seaC : seaD, sea);
+        this.tiles.setColorAt(i, c.multiplyScalar(tint));
+      } else {
+        this.tiles.setColorAt(i, c.set(ti.dark ? PS.ink : PS.amateLight).multiplyScalar(tint));
       }
+      // a crest on every sea square (it rides the tile)
+      const cv = wave * u * (0.7 + 0.6 * ti.ph);
+      const qc = q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (ti.ph - 0.5) * 0.9));
+      m.compose(new THREE.Vector3(ti.f + (ti.ph - 0.5) * 0.3, bob - wave * 0.04, ti.r + (hash(ti.ph * 91.7) - 0.5) * 0.3), qc, sc.set(Math.max(0.0001, cv * s), Math.max(0.0001, cv * s), Math.max(0.0001, cv * s)));
+      this.crests.setMatrixAt(i, m);
     });
     this.tiles.instanceMatrix.needsUpdate = true;
     if (this.tiles.instanceColor) this.tiles.instanceColor.needsUpdate = true;
+    this.crests.instanceMatrix.needsUpdate = true;
+    this.crests.visible = sea > 0.01;
+    this.tileMat.userData.u.uLineAmt.value = 1 - 0.75 * sea;
+    // a faint moon shows the squares running on into the dark (then the sea)
+    this.moonLight.intensity = 0.28 * edge + 0.8 * sea;
+    this.moonLight.target.position.set(0, 0, 0);
     const beach = clamp01(p.beach ?? 0);
-    const bp = sq(p.beachAt ?? 'e4');
-    this.beachLight.position.set(bp.x, 0.5, bp.z);
-    this.beachLight.intensity = 6 * beach * (1 + 0.15 * Math.sin(p.t * 17) * Math.sin(p.t * 7.3));
-    this.flame.position.set(bp.x, 0.12, bp.z);
+    this.beachLight.position.set(bp.x, 0.55, bp.z);
+    this.beachLight.intensity = 2.2 * beach * (1 + 0.15 * Math.sin(p.t * 17) * Math.sin(p.t * 7.3));
+    this.flame.position.set(bp.x, 0, bp.z);
     this.flame.visible = beach > 0.01;
-    this.flame.scale.setScalar(Math.max(0.001, beach));
+    this.flame.scale.setScalar(Math.max(0.001, beach) * 1.7);
+    // as the sea comes up, the board's own pool gives way to the beach's fire
+    this.pool.spot.intensity *= 1 - 0.85 * sea;
+  }
+  /** world centre of the beach square */
+  beachWorld(at = 'e4'): THREE.Vector3 {
+    return this.sqWorld(at);
   }
 }
 
@@ -1777,9 +1854,9 @@ export class EdgeRung extends Rung {
 /** where the four rungs stand on the velvet (world) */
 export const LADDER = {
   ttt: new THREE.Vector3(0, 0, 0),
-  chess: new THREE.Vector3(6.2, 0, 0),
-  fog: new THREE.Vector3(12.4, 0, 0),
-  edge: new THREE.Vector3(18.6, 0, 0),
+  chess: new THREE.Vector3(5.6, 0, -3.2),
+  fog: new THREE.Vector3(11.2, 0, -6.4),
+  edge: new THREE.Vector3(16.8, 0, -9.6),
 };
 export interface LadderOpts {
   /** per-rung options (moves, placards, pools) */
@@ -1809,7 +1886,7 @@ export class Ladder {
     if (o.floor !== false) {
       this.floor = new THREE.Mesh(new THREE.PlaneGeometry(160, 160).rotateX(-Math.PI / 2), velvetMaterial(cin.envMap));
       this.floor.receiveShadow = true;
-      this.floor.position.set(9, -0.001, -10);
+      this.floor.position.set(8, -0.001, -12);
       this.group.add(this.floor);
     }
     this.moon = new THREE.HemisphereLight(PS.moon, 0x000000, 0.02);

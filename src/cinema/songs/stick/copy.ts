@@ -145,6 +145,10 @@ export const V2B = {
   /** "That's what it's like to face a mind that knows more rules than you": the ladder's title as the pools switch on */
   title: 'THE LADDER',
   titleSub: 'the bigger the board, the bigger the edge',
+  /** "…a mind…": the tear the blueprint came out of glows (the one who knows the rules) */
+  mind: { label: 'A MIND THAT KNOWS MORE RULES', value: 'it sent the blueprint' },
+  /** the word before each rung's number in the top-left title ("RUNG 1 · TIC-TAC-TOE") */
+  rung: 'RUNG',
   /** "…you can see the whole game through": over the tic-tac-toe tree (src: book Ch. 6, Ch. 1 fn. ii) */
   tttReadout: { label: 'ALL OUTCOMES: KNOWN', value: 'every game, on one page' },
   /** "Chess, you lose": the chess-engine point (src: brief › Facts › chess engine; a callback to No. 01) */

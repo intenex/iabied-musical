@@ -62,9 +62,9 @@ const nz = (x: number, s = 0) => {
 
 /** the key: the hearth's fire, warm (paper reads gold, not orange); where it sits (on the fire bed) */
 const KEY_COL = '#FFC78A';
-const KEY_POS = V3(2.05, 1.38, 0.9);
+const KEY_POS = V3(2.9, 1.75, 1.7);
 const BOUNCE_COL = '#FFC890';
-const KEY_POWER = 34;
+const KEY_POWER = 62;
 const BOUNCE_POWER = 1.6;
 
 /** the forge's layout (world, metres) */
@@ -649,13 +649,16 @@ export class PaperCard {
   readonly group = new THREE.Group();
   readonly mesh: THREE.Mesh;
   readonly mat: WoodcutMaterial;
-  constructor(w: number, h: number, px: number, draw: (c: CanvasRenderingContext2D, W: number, H: number) => void, env: THREE.Texture, o: { thick?: number; torn?: 'top' | 'bottom' | null; edge?: string } = {}) {
+  /** the matte print's brightness (when o.matte): set per frame for a fade or a dim card in the dark */
+  matte?: THREE.MeshBasicMaterial;
+  constructor(w: number, h: number, px: number, draw: (c: CanvasRenderingContext2D, W: number, H: number) => void, env: THREE.Texture, o: { thick?: number; torn?: 'top' | 'bottom' | null; edge?: string; matte?: number } = {}) {
     const W = Math.round(w * px);
     const H = Math.round(h * px);
     const { cv, c } = canvasOf(W, H);
     draw(c, W, H);
     const tex = texOf(cv);
     this.mat = woodcutMaterial({ color: 0xffffff, map: tex, line: 0, fibre: 0.1, roughness: 0.88, env, envAmt: 0.015, mode: 'world' });
+    if (o.matte !== undefined) this.matte = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(o.matte, o.matte, o.matte * 0.96) });
     const edge = woodcutMaterial({ color: o.edge ?? '#CDBB97', line: 0, env, envAmt: 0.015, mode: 'world' });
     // the outline: a rectangle, with a torn edge if asked
     const s = new THREE.Shape();
@@ -680,7 +683,7 @@ export class PaperCard {
     const pos = g.getAttribute('position');
     const uv = g.getAttribute('uv');
     for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / w + 0.5, pos.getY(i) / h + 0.5);
-    this.mesh = new THREE.Mesh(g, [this.mat, edge]);
+    this.mesh = new THREE.Mesh(g, [this.matte ?? this.mat, edge]);
     this.mesh.castShadow = true;
     this.mesh.receiveShadow = true;
     this.group.add(this.mesh);
@@ -779,8 +782,7 @@ class Sparks {
           vec3 p = uOrigin + v * dt + vec3(0.0, -4.9, 0.0) * dt * dt;
           p.y = max(p.y, 0.005);
           vA = 1.0 - dt / life; vHot = aS.z;
-          vec4 mv = viewMatrix * vec4(p, 1.0);
-          gl_Position = projectionMatrix * mv;
+          gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
           gl_PointSize = clamp(uScale * uPx * 0.0028 * (0.6 + 0.8 * aS.w), 1.5, 9.0);
         }`,
       fragmentShader: /* glsl */ `varying float vA; varying float vHot;
@@ -922,15 +924,15 @@ class Device {
       fragmentShader: /* glsl */ `uniform float uTime, uFlow, uHeat, uLight; varying vec2 vUv;
         ${NOISE}
         void main(){
-          vec2 p = vUv * vec2(9.0, 3.0);
-          float x = p.x - uTime * 1.6 * uFlow;
-          float w = sin(x * 3.0 + vnoise(vec3(p * 1.5, uTime * 0.3)) * 3.0 + p.y * 1.2);
-          float line = smoothstep(0.82, 0.95, w);
-          vec3 water = vec3(0.05, 0.09, 0.1);
-          vec3 c = mix(water, vec3(0.72, 0.8, 0.82), line * 0.9);
-          // the heat leaving downstream: a warm tint that drifts with the flow and fades
-          float drift = smoothstep(0.0, 0.25, vUv.x - (1.0 - uFlow) * 0.0) * exp(-abs(vUv.x - fract(uTime * 0.5 * uFlow + 0.2)) * 4.0);
-          c += vec3(1.6, 0.55, 0.12) * uHeat * (0.25 + 0.75 * line) * (0.4 + drift);
+          vec2 p = vUv * vec2(10.0, 3.0);
+          float x = p.x - uTime * 2.2 * uFlow;
+          float w = sin(x * 2.6 + vnoise(vec3(p * 1.5, uTime * 0.3)) * 2.5 + p.y * 2.1);
+          float line = smoothstep(0.9, 0.97, w);
+          vec3 water = vec3(0.012, 0.022, 0.03);
+          vec3 c = mix(water, vec3(0.5, 0.56, 0.6), line);
+          // the heat leaving downstream: warm streaks riding the current out of the trough
+          float streak = smoothstep(0.55, 0.9, vnoise(vec3(x * 1.4, p.y * 2.5, 3.0)));
+          c += vec3(1.5, 0.5, 0.1) * uHeat * streak * (0.3 + 0.7 * vUv.x);
           gl_FragColor = vec4(c * uLight, 1.0);
         }`,
     });
@@ -979,19 +981,18 @@ class Device {
     this.atoms.frustumCulled = false;
     this.group.add(this.atoms);
     // the jet: the released air, expanding out of the nozzle
-    const NJ = 70;
+    const NJ = 18;
     this.jetMat = new THREE.ShaderMaterial({
       uniforms: { uA: { value: 0 } },
       vertexShader: /* glsl */ `varying vec3 vN; varying vec3 vV; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); vV = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: /* glsl */ `uniform float uA; varying vec3 vN; varying vec3 vV;
         void main(){ float ndv = abs(dot(normalize(vN), normalize(vV)));
-          vec3 c = vec3(1.2, 1.7, 2.4) * (0.5 + 0.5 * ndv) * uA;
-          gl_FragColor = vec4(c, 1.0); }`,
+          float a = pow(ndv, 3.0) * uA * 0.07;
+          gl_FragColor = vec4(vec3(0.78, 0.86, 0.95), a); }`,
       transparent: true,
-      blending: THREE.AdditiveBlending,
       depthWrite: false,
     });
-    this.jet = new THREE.InstancedMesh(new THREE.SphereGeometry(0.007, 10, 6), this.jetMat, NJ);
+    this.jet = new THREE.InstancedMesh(new THREE.SphereGeometry(0.03, 16, 10), this.jetMat, NJ);
     this.jet.frustumCulled = false;
     this.group.add(this.jet);
     // the thermometer: a woodcut card with a column of colour
@@ -1036,7 +1037,7 @@ class Device {
         }
         c.fillText(s, x + 56, H * v);
       }
-    }, env);
+    }, env, { matte: 0.8 });
     this.thermo.add(tc.group);
     this.mats.push(tc.mat);
     this.thermoMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -1118,7 +1119,7 @@ class Device {
       const a = hash(i * 1.9) * Math.PI * 2;
       const rr = Math.sqrt(hash(i * 4.4)) * spread;
       const pos = V3(DEV.nozzle.x + Math.cos(a) * rr, DEV.nozzle.y + Math.sin(a) * rr * 0.7 + k * 0.05, DEV.nozzle.z + 0.02 + k * 0.9);
-      m.compose(pos, q, one.clone().setScalar(on ? 1 + k * 1.5 : 0.0001));
+      m.compose(pos, q, one.clone().setScalar(on ? 0.6 + k * 4.5 : 0.0001));
       this.jet.setMatrixAt(i, m);
     }
     this.jet.instanceMatrix.needsUpdate = true;
@@ -1393,6 +1394,8 @@ export interface ForgePose {
   card?: number;
   /** the tongs' hot bar glow 0..1 */
   barGlow?: number;
+  /** the soft front bounce light 0..1 (off for a diorama in the dark) */
+  bounce?: number;
 }
 
 export class Forge {
@@ -1421,19 +1424,25 @@ export class Forge {
   readonly tags: { squeeze: PaperCard; water: PaperCard; cold: PaperCard };
   readonly benchGroup = new THREE.Group();
   private anvilGroup = new THREE.Group();
-  constructor(cin: Cinema, o: { hits: number[] }) {
+  /**
+   * o.hits: the hammer blows' times (sparks). o.room = false leaves out the floor, the back wall,
+   * the tools and the rule sheet: the forge as a diorama standing on whatever floor you give it
+   * (v2b stands it on the boards' black velvet).
+   */
+  constructor(cin: Cinema, o: { hits: number[]; room?: boolean }) {
     const env = cin.envMap;
     const r = cin.renderer;
     r.shadowMap.enabled = true;
     r.shadowMap.type = THREE.PCFShadowMap;
+    const room = o.room !== false;
     // ---- the floor: packed earth printed in diagonal cuts
-    const floorM = woodcutMaterial({ color: '#7A5C3C', mode: 'world', freq: 16, env, envAmt: 0.01, ref: 0.55, roughness: 0.95, fibre: 0.3 });
+    const floorM = woodcutMaterial({ color: '#5E4630', mode: 'world', freq: 12, env, envAmt: 0.005, ref: 0.6, roughness: 0.95, fibre: 0.3, line: 0.55 });
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(14, 9).rotateX(-Math.PI / 2), floorM);
     floor.position.set(0, 0, -0.3);
     floor.receiveShadow = true;
-    this.group.add(floor);
-    // ---- the back wall: woodcut stones
-    {
+    if (room) this.group.add(floor);
+    // ---- the back wall: woodcut timber
+    if (room) {
       const { cv, c } = canvasOf(2400, 1200);
       drawPlanks(c, 2400, 1200, 26, 5);
       const m = woodcutMaterial({ color: 0xffffff, map: texOf(cv), line: 0, env, envAmt: 0.01, mode: 'world', fibre: 0.1 });
@@ -1513,7 +1522,7 @@ export class Forge {
           void main(){ float life = 2.2 + 1.5 * h(seed * 3.1); float ph = mod(uTime / life + h(seed), 1.0);
             vec3 p = uO + vec3((h(seed * 5.3) - 0.5) * 0.6 + sin(uTime * 1.3 + seed) * 0.08 * ph, ph * 2.6, (h(seed * 7.7) - 0.5) * 0.4);
             vA = sin(3.14159 * ph) * uA * (0.4 + 0.6 * h(seed * 9.1));
-            gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(p, 1.0);
             gl_PointSize = clamp(uPx * 0.0022, 1.5, 5.0); }`,
         fragmentShader: /* glsl */ `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(vec3(3.0, 1.2, 0.35) * smoothstep(0.5, 0.0, d) * vA, 1.0); }`,
         transparent: true,
@@ -1596,7 +1605,7 @@ export class Forge {
         hang(W * 0.86, H * 0.6, 1);
       }, env);
       tools.group.position.set(0.35, 1.75, FORGE.wallZ + 0.03);
-      this.group.add(tools.group);
+      if (room) this.group.add(tools.group);
       this.allMats.push(tools.mat);
     }
     // ---- the anvil on its stump
@@ -1754,8 +1763,8 @@ export class Forge {
     }, env, { torn: 'bottom' });
     this.ruleSheet.group.position.copy(FORGE.sheet);
     this.ruleSheet.group.rotation.z = 0.04;
-    this.group.add(this.ruleSheet.group);
-    this.card = new PaperCard(0.62, 0.5, 1300, (c, W, H) => {
+    if (room) this.group.add(this.ruleSheet.group);
+    this.card = new PaperCard(0.86, 0.66, 1200, (c, W, H) => {
       printLabel(c, W, H, [], { border: false });
       c.fillStyle = INK;
       c.textAlign = 'center';
@@ -1776,8 +1785,8 @@ export class Forge {
       fit(V2A.missing.line2, 0.1, 0.6);
       c.font = `500 ${Math.round(H * 0.075)}px "Martian Mono"`;
       c.fillText(V2A.missing.law, W / 2, H * 0.82);
-    }, env, { torn: 'top' });
-    this.card.group.position.copy(FORGE.card).add(V3(0, 0.26, 0));
+    }, env, { torn: 'top', matte: 0.5 });
+    this.card.group.position.copy(FORGE.card).add(V3(0, 0.34, 0));
     this.card.group.rotation.set(-0.12, 0.42, 0.03);
     this.group.add(this.card.group);
     this.cardSpot = new THREE.SpotLight(PS.moon, 0, 0, 0.28, 0.6, 2);
@@ -1786,15 +1795,15 @@ export class Forge {
     this.group.add(this.cardSpot, this.cardSpot.target);
     // ---- paper tags for the cutaway
     const tag = (s: string, w: number) =>
-      new PaperCard(w, 0.09, 2600, (c, W, H) => printLabel(c, W, H, [{ text: s, font: '700 {s}px Fraunces', size: Math.round(H * 0.5) }]), env);
-    this.tags = { squeeze: tag(V2A.tags.squeeze, 0.42), water: tag(V2A.tags.water, 0.62), cold: tag(V2A.tags.cold, 0.42) };
+      new PaperCard(w, 0.13, 2000, (c, W, H) => printLabel(c, W, H, [{ text: s, font: '700 {s}px Fraunces', size: Math.round(H * 0.52) }]), env, { matte: 0.82 });
+    this.tags = { squeeze: tag(V2A.tags.squeeze, 0.56), water: tag(V2A.tags.water, 0.86), cold: tag(V2A.tags.cold, 0.56) };
     for (const t of Object.values(this.tags)) {
       this.benchGroup.add(t.group);
       this.allMats.push(t.mat);
     }
-    this.tags.squeeze.group.position.set(-0.3, 0.5, 0.2);
-    this.tags.water.group.position.set(0.05, 0.3, 0.3);
-    this.tags.cold.group.position.set(0.5, 0.3, 0.32);
+    this.tags.squeeze.group.position.set(-0.2, 0.6, -0.05);
+    this.tags.water.group.position.set(0.05, 0.42, -0.05);
+    this.tags.cold.group.position.set(0.42, 0.42, 0.05);
     this.moon = new THREE.HemisphereLight(PS.moon, 0x050302, 0.02);
     this.group.add(this.moon);
     // collect every woodcut material (frost, light)
@@ -1807,6 +1816,8 @@ export class Forge {
     const hearth = clamp01(p.hearth ?? 1);
     // ---- fire and light: a living flicker
     const fl = 1 + 0.12 * nz(t * 7.3, 1) + 0.07 * nz(t * 17.1, 2);
+    const ws = this.group.getWorldScale(new THREE.Vector3()).x;
+    const ls = ws * ws;
     for (const f of this.flames) {
       const u = (f.material as THREE.ShaderMaterial).uniforms;
       u.uTime.value = t;
@@ -1814,10 +1825,10 @@ export class Forge {
       f.visible = hearth > 0.01;
     }
     this.coalsMat.emissiveIntensity = 2.4 * (0.35 + 0.65 * hearth) * fl;
-    this.hearthSpot.intensity = KEY_POWER * hearth * fl;
-    this.hearthFill.intensity = 2.0 * hearth * fl;
-    this.bounce.intensity = BOUNCE_POWER * hearth;
-    this.titleSpot.intensity = 6 * clamp01(p.title ?? 0) * hearth;
+    this.hearthSpot.intensity = KEY_POWER * hearth * fl * ls;
+    this.hearthFill.intensity = 2.0 * hearth * fl * ls;
+    this.bounce.intensity = BOUNCE_POWER * hearth * ls * (p.bounce ?? 1);
+    this.titleSpot.intensity = 6 * clamp01(p.title ?? 0) * hearth * ls;
     this.emberMat.uniforms.uTime.value = t;
     this.emberMat.uniforms.uA.value = hearth;
     if (p.sub && p.sub.n > 1) {
@@ -1831,7 +1842,7 @@ export class Forge {
     // ---- the rip, the scroll, the blueprint
     const rip = clamp01(p.rip ?? 0);
     this.rip.set(t, rip);
-    this.ripLight.intensity = 1.2 * smooth(seg(rip, 0.3, 1));
+    this.ripLight.intensity = 1.2 * smooth(seg(rip, 0.3, 1)) * ls;
     const drop = clamp01(p.drop ?? 0);
     const unroll = clamp01(p.unroll ?? 0);
     const bpg = this.blueprint.group;
@@ -1901,7 +1912,7 @@ export class Forge {
     for (const m of this.allMats) {
       const u = m.userData.u;
       u.uFrostO.value.copy(fo);
-      u.uFrostR.value = fr;
+      u.uFrostR.value = fr * ws;
       u.uFrostAmt.value = fa;
     }
     // his own frost: the hand that touched the machine keeps it
@@ -1912,20 +1923,21 @@ export class Forge {
       for (const id of ['handF', 'armFF']) for (const m of this.smith.partMats[id] ?? []) {
         const u = m.userData.u;
         u.uFrostO.value.copy(hand);
-        u.uFrostR.value = (id === 'handF' ? 0.3 : 0.2) * hf;
+        u.uFrostR.value = (id === 'handF' ? 0.3 : 0.2) * hf * ws;
         u.uFrostAmt.value = 1;
       }
     }
     // ---- the cards and tags
     const card = clamp01(p.card ?? 1);
-    this.cardSpot.intensity = 9 * (p.cardLight ?? 0);
+    this.cardSpot.intensity = 9 * (p.cardLight ?? 0) * ls;
+    if (this.card.matte) this.card.matte.color.setRGB(0.03 + 0.59 * (p.cardLight ?? 0), 0.035 + 0.625 * (p.cardLight ?? 0), 0.045 + 0.685 * (p.cardLight ?? 0));
     this.card.group.visible = card > 0.001;
     const tg = p.tags ?? {};
     const showTag = (pc: PaperCard, v: number | undefined) => {
       const s = clamp01(v ?? 0);
       pc.group.visible = s > 0.001;
       pc.group.scale.setScalar(Math.max(0.001, easeOutBack(s, 2)) * (tg.scale ?? 1));
-      pc.group.rotation.set(-0.15, -0.05, 0.03 * Math.sin(t * 2 + pc.group.position.x * 9));
+      pc.group.rotation.set(0, 0, 0.015 * Math.sin(t * 2 + pc.group.position.x * 9));
     };
     showTag(this.tags.squeeze, tg.squeeze);
     showTag(this.tags.water, tg.water);

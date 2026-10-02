@@ -74,21 +74,21 @@ const FROST_R = 1.25;
 const CARD_LIGHT = 1;
 /** cameras (landscape / portrait): position, target, fov */
 const CAM = {
-  A0: { l: { pos: new THREE.Vector3(0.6, 1.55, 4.6), tgt: new THREE.Vector3(0.25, 1.35, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(0.4, 1.7, 5.4), tgt: new THREE.Vector3(0.2, 1.45, -0.6), fov: 64 } },
-  A1: { l: { pos: new THREE.Vector3(0.2, 1.4, 3.3), tgt: new THREE.Vector3(-0.05, 1.1, -0.2), fov: 40 }, p: { pos: new THREE.Vector3(0.1, 1.5, 4.0), tgt: new THREE.Vector3(-0.05, 1.2, -0.2), fov: 60 } },
-  B: { l: { pos: new THREE.Vector3(-0.22, 1.72, 0.62), tgt: new THREE.Vector3(-0.22, 0.8, 0.06), fov: 36 }, p: { pos: new THREE.Vector3(-0.22, 1.95, 0.75), tgt: new THREE.Vector3(-0.22, 0.8, 0.06), fov: 52 } },
+  A0: { l: { pos: new THREE.Vector3(0.6, 1.55, 4.6), tgt: new THREE.Vector3(0.25, 1.35, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(-0.1, 1.6, 4.6), tgt: new THREE.Vector3(-0.15, 1.55, -0.6), fov: 58 } },
+  A1: { l: { pos: new THREE.Vector3(0.2, 1.4, 3.3), tgt: new THREE.Vector3(-0.05, 1.1, -0.2), fov: 40 }, p: { pos: new THREE.Vector3(-0.15, 1.45, 3.5), tgt: new THREE.Vector3(-0.2, 1.25, -0.2), fov: 56 } },
+  B: { l: { pos: new THREE.Vector3(-0.22, 1.72, 0.62), tgt: new THREE.Vector3(-0.22, 0.8, 0.06), fov: 36 }, p: { pos: new THREE.Vector3(-0.2, 2.5, 0.42), tgt: new THREE.Vector3(-0.2, 0.8, 0.04), fov: 50 } },
   C: { l: { pos: new THREE.Vector3(0.25, 1.25, 3.2), tgt: new THREE.Vector3(0.15, 0.95, -0.2), fov: 40 }, p: { pos: new THREE.Vector3(-0.2, 1.3, 3.6), tgt: new THREE.Vector3(-0.35, 1.0, -0.1), fov: 60 } },
   D: { l: { pos: new THREE.Vector3(0.05, 1.3, 3.4), tgt: new THREE.Vector3(0.1, 1.1, -0.2), fov: 40 }, p: { pos: new THREE.Vector3(-0.2, 1.35, 4.1), tgt: new THREE.Vector3(-0.3, 1.15, -0.1), fov: 60 } },
   E1: { l: { pos: new THREE.Vector3(0.95, 1.12, 0.75), tgt: new THREE.Vector3(0.82, 0.95, -0.4), fov: 36 }, p: { pos: new THREE.Vector3(0.82, 1.15, 0.95), tgt: new THREE.Vector3(0.75, 0.97, -0.4), fov: 52 } },
-  E2: { l: { pos: new THREE.Vector3(1.3, 1.2, 0.72), tgt: new THREE.Vector3(1.28, 0.86, -0.42), fov: 36 }, p: { pos: new THREE.Vector3(1.28, 1.25, 0.9), tgt: new THREE.Vector3(1.28, 0.86, -0.42), fov: 52 } },
-  E3: { l: { pos: new THREE.Vector3(1.55, 1.1, 0.9), tgt: new THREE.Vector3(1.55, 0.86, -0.3), fov: 38 }, p: { pos: new THREE.Vector3(1.55, 1.15, 1.1), tgt: new THREE.Vector3(1.55, 0.86, -0.3), fov: 54 } },
-  E4: { l: { pos: new THREE.Vector3(1.0, 1.45, 2.6), tgt: new THREE.Vector3(1.0, 0.9, -0.4), fov: 42 }, p: { pos: new THREE.Vector3(1.0, 1.5, 3.2), tgt: new THREE.Vector3(1.0, 0.95, -0.4), fov: 62 } },
+  E2: { l: { pos: new THREE.Vector3(1.22, 1.2, 0.72), tgt: new THREE.Vector3(1.2, 0.86, -0.5), fov: 36 }, p: { pos: new THREE.Vector3(1.06, 1.28, 1.05), tgt: new THREE.Vector3(1.06, 0.92, -0.55), fov: 54 } },
+  E3: { l: { pos: new THREE.Vector3(1.5, 1.08, 0.75), tgt: new THREE.Vector3(1.42, 0.86, -0.52), fov: 38 }, p: { pos: new THREE.Vector3(1.44, 1.12, 0.95), tgt: new THREE.Vector3(1.42, 0.9, -0.52), fov: 54 } },
+  E4: { l: { pos: new THREE.Vector3(0.75, 1.5, 2.15), tgt: new THREE.Vector3(1.1, 0.92, -0.5), fov: 40 }, p: { pos: new THREE.Vector3(0.85, 1.55, 2.6), tgt: new THREE.Vector3(1.05, 0.95, -0.5), fov: 58 } },
   F: { l: { pos: new THREE.Vector3(0.62, 1.36, 1.95), tgt: new THREE.Vector3(0.45, 1.27, -0.5), fov: 34 }, p: { pos: new THREE.Vector3(0.45, 1.4, 2.3), tgt: new THREE.Vector3(0.4, 1.3, -0.5), fov: 50 } },
-  G: { l: { pos: new THREE.Vector3(-1.25, 1.3, 3.3), tgt: new THREE.Vector3(-1.75, 0.92, -0.5), fov: 44 }, p: { pos: new THREE.Vector3(-1.95, 1.35, 3.8), tgt: new THREE.Vector3(-2.05, 0.98, -0.45), fov: 62 } },
+  G: { l: { pos: new THREE.Vector3(-1.75, 1.05, 2.55), tgt: new THREE.Vector3(-1.95, 0.78, -0.5), fov: 44 }, p: { pos: new THREE.Vector3(-2.3, 1.05, 2.6), tgt: new THREE.Vector3(-2.35, 0.8, -0.6), fov: 60 } },
 };
 const APERTURE = { wide: 0.035, close: 0.02 };
 /** the woodcut night grade */
-const GRADE = { exposure: 1.05, bloom: 0.38, vignette: 0.5, contrast: 1.1 };
+const GRADE = { exposure: 1.0, bloom: 0.2, halation: 0.12, vignette: 0.48, contrast: 1.16, saturation: 0.95 };
 
 // ---------------------------------------------------------------- state
 interface State {
@@ -243,12 +243,12 @@ const section: CinemaSection = {
             squeeze: smooth(seg(t, T.squeeze + 0.25, T.squeeze + 0.5)) * (1 - smooth(seg(t, T.cool - 0.1, T.cool + 0.1))),
             water: smooth(seg(t, T.cool, T.cool + 0.25)) * (1 - smooth(seg(t, T.let + 0.1, T.let + 0.3))),
             cold: smooth(seg(t, T.cold - 0.05, T.cold + 0.2)),
-            scale: lerp(1, 1.7, smooth(seg(t, T.cold - 0.35, T.cold + 0.5))),
+            scale: lerp(1, 1.7, smooth(seg(t, T.cold - 0.35, T.cold + 0.5))) * (P ? 0.72 : 1),
           }
         : {},
       handFrost: shot === 'F' || shot === 'G' ? 1 : 0,
       card: 1,
-      cardLight: shot === 'G' ? CARD_LIGHT * smooth(seg(t, T.and4, T.cant)) : 0.15,
+      cardLight: shot === 'G' ? CARD_LIGHT * smooth(seg(t, T.and4, T.cant)) : 0,
       barGlow: shot === 'C' ? 1 : 0,
       bench: 1,
     });
@@ -301,7 +301,8 @@ const section: CinemaSection = {
       // squeeze (the cylinder) → cool (the trough) → let it out (the valve) → cold (pull back on the frost)
       const u1 = easeInOutCubic(seg(t, T.and2 - 0.15, T.cool + 0.15));
       const u2 = easeInOutCubic(seg(t, T.let - 0.2, T.let + 0.25));
-      const u3 = easeInOutCubic(seg(t, T.cold - 0.35, T.cold + 0.5));
+      // settle on the wide before "cold", so the frost blooms in a still frame
+      const u3 = easeInOutCubic(seg(t, T.and3 - 0.1, T.cold - 0.25));
       blend(CAM.E1[k], CAM.E2[k], u1);
       const a = { pos: pos.clone(), tgt: tgt.clone(), fov };
       blend(a, CAM.E3[k], u2);
@@ -322,14 +323,16 @@ const section: CinemaSection = {
       pos = c.pos.clone();
       tgt = c.tgt.clone();
       fov = c.fov;
-      pos.lerp(tgt, -0.1 * easeInOutCubic(seg(t, T.and4, T.toldEnd)));
-      focus = pos.distanceTo(FORGE.smith.clone().add(new THREE.Vector3(0, 1, 0)));
+      pos.lerp(tgt, 0.06 * easeInOutCubic(seg(t, T.and4, T.toldEnd)));
+      // focus on the card (the line's image); a small aperture keeps him readable behind
+      focus = pos.distanceTo(forge.anchor('card'));
+      ap = 0.012;
     }
     pos.add(shake(t, 0.004, 71));
     cin.shot(pos, tgt, { fov, aperture: ap, focus });
     Object.assign(cin.grade, GRADE);
-    cin.grade.gain = [1.04, 1.0, 0.95];
-    cin.grade.lift = [0.002, 0.003, 0.008];
+    cin.grade.gain = [1.02, 1.0, 0.97];
+    cin.grade.lift = [0.0, 0.0, 0.004];
   },
 
   hud(ctx, t) {
@@ -348,9 +351,9 @@ const section: CinemaSection = {
     }
     if (shot === 'G') {
       const a = smooth(seg(t, T.tell - 0.1, T.tell + 0.25));
-      // the ring sits on the card's top corner, clear of its words
-      const p = cin.project(forge.anchor('card').add(new THREE.Vector3(0.24, 0.24, 0.1)));
-      callout(c, p.x, p.y, 16, p.x + (cin.portrait ? 30 : 140), p.y - (cin.portrait ? 220 : 160), V2A.missingCallout.label, V2A.missingCallout.value, a, PS.frost, k);
+      // the ring sits just off the card's top-right corner, clear of its words
+      const p = cin.project(forge.anchor('card').add(new THREE.Vector3(0.42, 0.36, 0.2)));
+      callout(c, p.x, p.y, 14, p.x + (cin.portrait ? 20 : 120), p.y - (cin.portrait ? 180 : 130), V2A.missingCallout.label, V2A.missingCallout.value, a, PS.frost, k);
     }
   },
 

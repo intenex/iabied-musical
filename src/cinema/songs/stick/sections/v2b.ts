@@ -4,9 +4,11 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, easeInOutCubic, lerp, shake } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
-import { V2B } from '../copy.ts';
+import { V2B, BOARDS } from '../copy.ts';
 import { Ladder, LADDER, boardsReady, type MoveSpec } from '../../../heroes/ps-boards.ts';
-import { callout } from '../../../hud.ts';
+import { Forge, FORGE, forgeReady } from '../../../heroes/ps-forge.ts';
+import { PS } from '../palette.ts';
+import { readout, rungTitle } from './v2b-hud.ts';
 import { v2bTimes, type V2bTimes } from './v2b-time.ts';
 
 /**
@@ -17,36 +19,44 @@ import { v2bTimes, type V2bTimes } from './v2b-time.ts';
  * lost; a less observable board; rules you don't understand ("how was that allowed?").
  *
  * Shots (chosen by frame time):
- *   L  start → "Tic"      four boards wait on black velvet; their pools switch on, one per word,
- *                          on "more rules than you": THE LADDER
+ *   L  start → "Tic"      the forge again, now a diorama standing in the dark on black velvet: the camera
+ *                          pulls back from the blacksmith's circle of light; on "mind" the tear the blueprint
+ *                          came out of glows (A MIND THAT KNOWS MORE RULES); on "knows more rules than" four
+ *                          boards light up behind it in a line, each in its own pool: THE LADDER
  *                          "That's what it's like to face a mind that knows more rules than you"
- *   T  "Tic" → "Chess"    rung 1: a whole game of tic-tac-toe plays out (a draw), then its whole tree
- *                          draws itself above it; ALL OUTCOMES: KNOWN
+ *   T  "Tic" → "Chess"    rung 1: a whole game of tic-tac-toe plays out (a draw); from "there's" its whole
+ *                          tree draws itself above it as a fan of tiny boards; ALL OUTCOMES: KNOWN
  *                          "Tic-tac-toe, there's no surprises, you can see the whole game through"
- *   C  "Chess" → "Hide"   rung 2: the ink rook lands on your back rank, your king topples on "lose";
- *                          the tree runs off into the dark (MOVES: UNKNOWN · RESULT: KNOWN); then the
- *                          mate's rule-lines glow round the fallen king (THE CAGE = THE RULES)
+ *   C  "Chess" → "Hide"   rung 2: the ink rook lands on your back rank and your king topples on "lose"; its
+ *                          tree runs off into the dark (MOVES: UNKNOWN · RESULT: KNOWN); then the mate's
+ *                          rule-lines glow round the fallen king (THE CAGE = THE RULES)
  *                          "Chess, you lose, but afterward you understand the cage"
  *   F  "Hide" → "change"  rung 3: fog rolls over half the board; pieces move inside it (PIECES: HIDDEN)
- *   E  "change" → end     rung 4: the frame dissolves, the squares run on into the dark (RULES:
- *                          UNKNOWN); the camera rises: the dark squares become the night sea and the
- *                          beach is one lit square        "Hide the pieces, change the rules: now the
+ *   E  "change" → end     rung 4: the frame dissolves, the squares run on into the dark (RULES: UNKNOWN:
+ *                          they were always there); the camera rises: the dark squares become the night sea,
+ *                          the beach is one lit square        "Hide the pieces, change the rules: now the
  *                          whole world is the stage"
- * Words: copy.ts V2B (+ BOARDS). Word times: v2b-time.ts. Boards: heroes/ps-boards.ts.
- * Edit map: ../EDIT.md (C · V2A + V2B).
+ * Words: copy.ts V2B (+ BOARDS). Word times: v2b-time.ts. Boards: heroes/ps-boards.ts; the forge:
+ * heroes/ps-forge.ts. Readouts: v2b-hud.ts. Edit map: ../EDIT.md (C · V2A + V2B).
  */
 
 // ---------------------------------------------------------------- tweakables
-/** L: the pools switch on, one per word, on "more", "rules", "than", "you" */
+/** L: the pools switch on, one per word, on "knows", "more", "rules", "than" */
 const POOL_ON = 0.12;
+/** L: the forge diorama on the velvet, before rung 1 (world), its scale */
+const FORGE_AT = new THREE.Vector3(-5.6, 0, 3.2);
+const FORGE_SCALE = 0.42;
+/** L: the pull-back: from v2a's last framing (forge-local, scaled) to the whole line of pools */
+const L_START = { l: { pos: new THREE.Vector3(-1.75, 1.05, 2.55), tgt: new THREE.Vector3(-1.95, 0.78, -0.5), fov: 44 }, p: { pos: new THREE.Vector3(-2.3, 1.05, 2.6), tgt: new THREE.Vector3(-2.35, 0.8, -0.6), fov: 60 } };
+const L_END = { l: { pos: new THREE.Vector3(-10.5, 7.5, 12.5), tgt: new THREE.Vector3(5.0, 0.3, -3.2), fov: 40 }, p: { pos: new THREE.Vector3(-7.5, 14, 15), tgt: new THREE.Vector3(6.5, 0.3, -4.2), fov: 60 } };
 /** T: the tic-tac-toe game (X then O, a draw), one move every TTT_STEP s from "Tic-tac-toe" */
 const TTT_GAME = ['b2', 'a1', 'c3', 'a3', 'a2', 'c2', 'b1', 'b3', 'c1'];
-const TTT_STEP = 0.2;
-/** T: the tree draws itself from "no" over TREE_DUR s */
-const TREE_DUR = 1.7;
+const TTT_STEP = 0.13;
+/** T: the tree draws itself from "there's" over TREE_DUR s; the outcome rim lights on "whole" */
+const TREE_DUR = 0.85;
 /** C: the ink rook lands this long after "Chess"; the king topples on "lose" */
 const ROOK_LAG = 0.3;
-const CHESS_TREE_DUR = 1.1;
+const CHESS_TREE_DUR = 1.0;
 /** F: moves inside the fog (from "Hide") */
 const FOG_MOVES: [string, string, number][] = [
   ['c6', 'b4', 0.5],
@@ -55,20 +65,22 @@ const FOG_MOVES: [string, string, number][] = [
 ];
 /** cameras: offset from the rung's world position (landscape / portrait), lens */
 const CAM = {
-  L: { l: { pos: new THREE.Vector3(-4.5, 6.5, 13.5), tgt: new THREE.Vector3(9.3, 0.4, -1), fov: 38 }, p: { pos: new THREE.Vector3(-6, 9, 18), tgt: new THREE.Vector3(9.3, 0.4, -1), fov: 60 } },
-  T: { l: { pos: new THREE.Vector3(0, 2.6, 8.2), tgt: new THREE.Vector3(0, 1.7, -1), fov: 36 }, p: { pos: new THREE.Vector3(0, 3.2, 10.5), tgt: new THREE.Vector3(0, 2.0, -1), fov: 58 } },
-  C: { l: { pos: new THREE.Vector3(0, 3.4, 7.4), tgt: new THREE.Vector3(0, 1.2, -1.2), fov: 38 }, p: { pos: new THREE.Vector3(0, 4.2, 9.5), tgt: new THREE.Vector3(0, 1.5, -1.2), fov: 60 } },
-  F: { l: { pos: new THREE.Vector3(-1.5, 3.6, 6.4), tgt: new THREE.Vector3(0, 0.3, 0), fov: 38 }, p: { pos: new THREE.Vector3(-1, 4.6, 8.5), tgt: new THREE.Vector3(0, 0.3, 0), fov: 58 } },
-  E: { l: { pos: new THREE.Vector3(0, 4.2, 6.8), tgt: new THREE.Vector3(0, 0, 0), fov: 40 }, p: { pos: new THREE.Vector3(0, 5.2, 9), tgt: new THREE.Vector3(0, 0, 0), fov: 60 } },
+  T: { l: { pos: new THREE.Vector3(0, 2.3, 8.4), tgt: new THREE.Vector3(0, 1.75, -1.2), fov: 38 }, p: { pos: new THREE.Vector3(0, 2.5, 11.5), tgt: new THREE.Vector3(0, 2.05, -1.2), fov: 54 } },
+  C: { l: { pos: new THREE.Vector3(0.6, 3.2, 6.8), tgt: new THREE.Vector3(0.2, 1.2, -1.4), fov: 40 }, p: { pos: new THREE.Vector3(0.3, 4.0, 9.2), tgt: new THREE.Vector3(0.1, 1.5, -1.4), fov: 60 } },
+  /** C, on "understand": down to the fallen king and the glowing cage */
+  C2: { l: { pos: new THREE.Vector3(1.6, 2.4, 3.4), tgt: new THREE.Vector3(1.0, 0.1, 1.4), fov: 38 }, p: { pos: new THREE.Vector3(1.3, 3.0, 4.0), tgt: new THREE.Vector3(1.0, 0.1, 1.3), fov: 52 } },
+  F: { l: { pos: new THREE.Vector3(-1.2, 3.3, 5.6), tgt: new THREE.Vector3(-0.3, 0.3, 0), fov: 40 }, p: { pos: new THREE.Vector3(-0.8, 4.4, 7.4), tgt: new THREE.Vector3(-0.3, 0.3, 0), fov: 58 } },
+  E: { l: { pos: new THREE.Vector3(0.4, 3.4, 5.6), tgt: new THREE.Vector3(0, 0.1, 0), fov: 42 }, p: { pos: new THREE.Vector3(0.3, 4.4, 7.4), tgt: new THREE.Vector3(0, 0.1, 0), fov: 60 } },
+  /** E, from "now": craning up until the board is a sea seen from above, the beach one lit square */
+  E2: { l: { pos: new THREE.Vector3(0.55, 5.2, 4.6), tgt: new THREE.Vector3(0.25, 0, -0.4), fov: 42 }, p: { pos: new THREE.Vector3(0.45, 7.0, 5.6), tgt: new THREE.Vector3(0.25, 0, -0.7), fov: 56 } },
 };
-/** E: on "world" the camera rises to look down on the endless board */
-const RISE = { l: new THREE.Vector3(0, 22, 9), p: new THREE.Vector3(0, 28, 12) };
-const APERTURE = 0.05;
-const GRADE = { exposure: 1.0, bloom: 0.3, vignette: 0.45 };
+const APERTURE = 0.03;
+const GRADE = { exposure: 1.0, bloom: 0.24, halation: 0.14, vignette: 0.46, contrast: 1.12 };
 
 // ---------------------------------------------------------------- state
 interface State {
   ladder: Ladder;
+  forge: Forge;
   T: V2bTimes;
 }
 const ST = new WeakMap<SectionCtx, State>();
@@ -85,8 +97,9 @@ function shotAt(T: V2bTimes, t: number): Shot {
 const section: CinemaSection = {
   async setup(ctx) {
     await boardsReady();
+    await forgeReady();
     const T = v2bTimes(ctx);
-    const tttMoves = TTT_GAME.map((at, i) => ({ at, t: T.tictactoe + i * TTT_STEP }));
+    const tttMoves = TTT_GAME.map((at, i) => ({ at, t: T.tictactoe + 0.05 + i * TTT_STEP }));
     const chessMoves: MoveSpec[] = [{ from: 'e8', to: 'e1', t: T.chess + ROOK_LAG, dur: 0.4 }];
     const fogMoves: MoveSpec[] = FOG_MOVES.map(([from, to, d]) => ({ from, to, t: T.hide + d }));
     const ladder = new Ladder(ctx.cin, {
@@ -95,7 +108,11 @@ const section: CinemaSection = {
       fog: { moves: fogMoves },
     });
     ctx.group.add(ladder.group);
-    ST.set(ctx, { ladder, T });
+    const forge = new Forge(ctx.cin, { hits: [], room: false });
+    forge.group.position.copy(FORGE_AT);
+    forge.group.scale.setScalar(FORGE_SCALE);
+    ctx.group.add(forge.group);
+    ST.set(ctx, { ladder, forge, T });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -110,33 +127,94 @@ const section: CinemaSection = {
 
     const on = (w: number) => smooth(seg(t, w - 0.02, w + POOL_ON));
     const L = S.ladder;
+    // the placards name the rungs in the wide shot; in the close ones the rung's title is on the HUD
+    const plac = shot === 'L' ? 1 : 0;
+    // after "change", the endless board runs out under everything: the other rungs go dark
+    const others = 1 - smooth(seg(t, T.change, T.rules2));
     L.set({
       t,
       sub,
-      ttt: { light: on(T.more), tree: seg(t, T.no, T.no + TREE_DUR), outcomes: seg(t, T.whole1 - 0.1, T.whole1 + 0.4) },
-      chess: { light: on(T.rules1), tree: seg(t, T.chess, T.chess + CHESS_TREE_DUR), cage: seg(t, T.understand - 0.3, T.cage) },
-      fog: { light: on(T.than), fog: seg(t, T.hide - 0.4, T.hide + 0.5) },
-      edge: { light: on(T.you1), edge: seg(t, T.change, T.rules2 + 0.4), sea: seg(t, T.world - 0.3, T.stage), beach: seg(t, T.whole2, T.world + 0.4), radius: lerp(2.6, 1.0, seg(t, T.change, T.rules2 + 0.4)) },
+      ttt: { light: on(T.knows) * (shot === 'E' ? others : 1), placard: plac, tree: shot === 'T' ? seg(t, T.theres - 0.05, T.theres - 0.05 + TREE_DUR) : 0, outcomes: seg(t, T.whole1 - 0.1, T.whole1 + 0.3), show: shot === 'E' ? others : 1 },
+      chess: { light: on(T.more) * (shot === 'E' ? others : 1), placard: plac, tree: shot === 'C' ? seg(t, T.chess, T.chess + CHESS_TREE_DUR) : 0, cage: seg(t, T.understand - 0.3, T.cage), show: shot === 'E' ? others : 1 },
+      fog: { light: on(T.rules1) * (shot === 'E' ? others : 1), placard: plac, fog: seg(t, T.hide - 0.4, T.hide + 0.5), show: shot === 'E' ? others : 1 },
+      edge: {
+        light: on(T.than),
+        placard: plac,
+        edge: seg(t, T.change, T.rules2 + 0.4),
+        sea: smooth(seg(t, T.now, T.world + 0.3)),
+        beach: smooth(seg(t, T.whole2 - 0.1, T.world + 0.2)),
+        radius: lerp(2.6, 1.3, seg(t, T.change, T.rules2 + 0.4)),
+      },
     });
 
-    // camera
-    const rung = shot === 'T' ? LADDER.ttt : shot === 'C' ? LADDER.chess : shot === 'F' ? LADDER.fog : shot === 'E' ? LADDER.edge : new THREE.Vector3();
-    const c = CAM[shot][k];
-    const pos = rung.clone().add(c.pos);
-    const tgt = rung.clone().add(c.tgt);
+    // the forge diorama (only seen in L): frosted, the smith staring at his hand, the tear glowing on "mind"
+    const F = S.forge;
+    F.group.visible = shot === 'L';
     if (shot === 'L') {
-      const u = easeInOutCubic(seg(t, T.t0, T.tictactoe));
-      pos.lerp(tgt, -0.05 + 0.18 * u);
-    } else if (shot === 'E') {
-      const u = easeInOutCubic(seg(t, T.now - 0.2, T.stage + 0.2));
-      pos.lerp(rung.clone().add(RISE[k]), u);
-    } else {
-      const t0 = shot === 'T' ? T.tictactoe : shot === 'C' ? T.chess : T.hide;
-      const u = easeInOutCubic(seg(t, t0 - 0.3, t0 + 4));
-      pos.lerp(tgt, 0.12 * u);
+      const sm = { pos: FORGE.smith.clone().add(new THREE.Vector3(0.1, 0, 0)), lean: 0.02, head: 0.32, tongs: 0, hammer: 0, armF: [0, 0, 0] as [number, number, number], armB: [0, 0, 0] as [number, number, number] };
+      F.smith.pose(sm);
+      const look = F.smith.world('head', 30, 160).add(new THREE.Vector3(0.12 * FORGE_SCALE, -0.12 * FORGE_SCALE, 0));
+      sm.armF = [...F.smith.reachF(look, 0.9, -1), 0.9] as [number, number, number];
+      const handRest = sm.pos.clone().add(new THREE.Vector3(0.08, 0.78, 0)).multiplyScalar(FORGE_SCALE).add(FORGE_AT);
+      sm.armB = [...F.smith.reachB(handRest, 0, 1), 0] as [number, number, number];
+      F.set(cin, {
+        t,
+        sub,
+        hearth: 1,
+        rip: 0.4 + 0.6 * smooth(seg(t, T.mind - 0.3, T.mind + 0.2)),
+        drop: 0,
+        smith: sm,
+        press: 1,
+        frost: 1.25,
+        frostAmt: 1,
+        handFrost: 1,
+        card: 1,
+        cardLight: 1,
+        bounce: 0.5,
+      });
     }
-    pos.add(shake(t, 0.01, 81));
-    cin.shot(pos, tgt, { fov: c.fov, aperture: APERTURE, focus: pos.distanceTo(tgt) });
+
+    // ---- camera
+    let pos = new THREE.Vector3();
+    let tgt = new THREE.Vector3();
+    let fov = 40;
+    let focus: number | undefined;
+    if (shot === 'L') {
+      // from v2a's last framing (the forge, now on the velvet) back to the whole line of pools
+      const u = easeInOutCubic(seg(t, T.t0 + 0.1, T.tictactoe - 0.35));
+      const sp = L_START[k].pos.clone().multiplyScalar(FORGE_SCALE).add(FORGE_AT);
+      const st = L_START[k].tgt.clone().multiplyScalar(FORGE_SCALE).add(FORGE_AT);
+      pos = sp.lerp(L_END[k].pos, u);
+      tgt = st.lerp(L_END[k].tgt, u);
+      fov = lerp(L_START[k].fov, L_END[k].fov, u);
+      focus = pos.distanceTo(tgt);
+    } else {
+      const rung = shot === 'T' ? LADDER.ttt : shot === 'C' ? LADDER.chess : shot === 'F' ? LADDER.fog : LADDER.edge;
+      let c = CAM[shot][k];
+      pos = rung.clone().add(c.pos);
+      tgt = rung.clone().add(c.tgt);
+      fov = c.fov;
+      if (shot === 'C') {
+        const u = easeInOutCubic(seg(t, T.but - 0.1, T.understand));
+        const c2 = CAM.C2[k];
+        pos.lerp(rung.clone().add(c2.pos), u);
+        tgt.lerp(rung.clone().add(c2.tgt), u);
+        fov = lerp(c.fov, c2.fov, u);
+      } else if (shot === 'E') {
+        const u = easeInOutCubic(seg(t, T.now - 0.15, T.world + 0.45));
+        c = CAM.E2[k];
+        pos.lerp(rung.clone().add(c.pos), u);
+        tgt.lerp(rung.clone().add(c.tgt), u);
+        fov = lerp(fov, c.fov, u);
+      } else {
+        const t0 = shot === 'T' ? T.tictactoe : T.hide;
+        pos.lerp(tgt, 0.1 * easeInOutCubic(seg(t, t0 - 0.3, t0 + 4)));
+      }
+      focus = pos.distanceTo(tgt);
+    }
+    pos.add(shake(t, 0.008, 81));
+    const ap = shot === 'T' ? 0.012 : shot === 'E' && t > T.now ? 0.012 : APERTURE;
+    cin.shot(pos, tgt, { fov, aperture: ap, focus });
     Object.assign(cin.grade, GRADE);
   },
 
@@ -145,32 +223,49 @@ const section: CinemaSection = {
     if (!S) return;
     const T = S.T;
     const cin = ctx.cin;
-    const c = cin.hud;
     const shot = shotAt(T, t);
-    const k = cin.portrait ? 1.5 : 1.3;
     const R = S.ladder.rungs;
+    const P = cin.portrait;
     const at = (v: THREE.Vector3) => cin.project(v);
+    if (shot === 'L') {
+      S.forge.glow(cin, 0.8);
+      const m = at(S.forge.anchor('rip'));
+      readout(cin, m.x + (P ? -60 : 50), m.y - (P ? 90 : 20), V2B.mind.label, V2B.mind.value, smooth(seg(t, T.mind - 0.1, T.mind + 0.25)) * (1 - smooth(seg(t, T.knows + 0.2, T.more + 0.2))), { color: '#9EC2FF', align: P ? 'center' : 'left' });
+      const a = smooth(seg(t, T.than, T.you1 + 0.2));
+      readout(cin, cin.W / 2, P ? 300 : 150, V2B.title, V2B.titleSub, a, { align: 'center', k: 1.15 });
+    }
+    const rr = BOARDS.rungs;
     if (shot === 'T') {
-      const a = smooth(seg(t, T.whole1 - 0.1, T.whole1 + 0.3));
-      const p = at(R.ttt.poolCentre().add(new THREE.Vector3(0, 4.2, -2)));
-      callout(c, p.x, p.y, 18, p.x + (cin.portrait ? 60 : 200), p.y - 60, V2B.tttReadout.label, V2B.tttReadout.value, a, '#FFD08A', k);
+      rungTitle(cin, rr.ttt.num, rr.ttt.name, V2B.rung, smooth(seg(t, T.tictactoe - 0.25, T.tictactoe + 0.1)));
+      const a = smooth(seg(t, T.whole1 - 0.15, T.whole1 + 0.2));
+      const p = at(R.ttt.poolCentre().add(new THREE.Vector3(0, 4.55, -2.2)));
+      readout(cin, p.x, p.y - (P ? 70 : 40), V2B.tttReadout.label, V2B.tttReadout.value, a, { align: 'center' });
     }
     if (shot === 'C') {
-      const a = smooth(seg(t, T.lose, T.lose + 0.3));
-      const p = at(R.chess.sqWorld('g1'));
-      callout(c, p.x, p.y, 22, p.x + (cin.portrait ? -40 : 160), p.y - 220, V2B.chessReadout.label, V2B.chessReadout.value, a, '#FFD08A', k);
+      rungTitle(cin, rr.chess.num, rr.chess.name, V2B.rung, smooth(seg(t, T.chess - 0.15, T.chess + 0.1)));
+      const a = smooth(seg(t, T.lose, T.lose + 0.25)) * (1 - smooth(seg(t, T.understand - 0.2, T.understand + 0.1)));
+      readout(cin, cin.W / 2, P ? cin.H * 0.62 : cin.H * 0.62, V2B.chessReadout.label, V2B.chessReadout.value, a, { align: 'center' });
+      const b = smooth(seg(t, T.understand + 0.2, T.understand + 0.5));
+      const p = at(R.chess.sqWorld('f1'));
+      readout(cin, p.x, p.y - (P ? 260 : 190), V2B.cage.label, V2B.cage.value, b, { align: 'center', color: PS.fireHot });
     }
     if (shot === 'F') {
-      const a = smooth(seg(t, T.pieces - 0.2, T.pieces + 0.2));
-      const p = at(R.fog.sqWorld('b4'));
-      callout(c, p.x, p.y, 22, p.x + 160, p.y - 200, V2B.fogReadout.label, V2B.fogReadout.value, a, '#ECE6D8', k);
+      rungTitle(cin, rr.fog.num, rr.fog.name, V2B.rung, smooth(seg(t, T.hide - 0.15, T.hide + 0.1)));
+      const a = smooth(seg(t, T.pieces - 0.2, T.pieces + 0.15));
+      readout(cin, cin.W / 2, P ? cin.H * 0.3 : cin.H * 0.2, V2B.fogReadout.label, V2B.fogReadout.value, a, { align: 'center', color: '#ECE6D8' });
     }
     if (shot === 'E') {
-      const a = smooth(seg(t, T.rules2, T.rules2 + 0.3)) * (1 - smooth(seg(t, T.world, T.world + 0.3)));
-      const p = at(R.edge.sqWorld('a8'));
-      callout(c, p.x, p.y, 22, p.x + 120, p.y - 120, V2B.edgeReadout.label, V2B.edgeReadout.value, a, '#ECE6D8', k);
+      rungTitle(cin, rr.edge.num, rr.edge.name, V2B.rung, smooth(seg(t, T.change - 0.1, T.change + 0.15)) * (1 - smooth(seg(t, T.now, T.now + 0.3))));
+      const a = smooth(seg(t, T.rules2 - 0.1, T.rules2 + 0.2)) * (1 - smooth(seg(t, T.now + 0.1, T.now + 0.4)));
+      readout(cin, cin.W / 2, P ? cin.H * 0.3 : cin.H * 0.2, V2B.edgeReadout.label, V2B.edgeReadout.value, a, { align: 'center', color: '#ECE6D8' });
+      const b = smooth(seg(t, T.world + 0.3, T.world + 0.6));
+      const p = at(R.edge.beachWorld());
+      readout(cin, p.x + (P ? 0 : 70), p.y - (P ? 120 : 60), V2B.beach.label, V2B.beach.value, b, { align: P ? 'center' : 'left', color: PS.fireHot });
     }
   },
+
+  shutter: 0.5,
+  samples: 9,
 
   lyrics(ctx): LyricLook {
     const P = ctx.cin.portrait;
