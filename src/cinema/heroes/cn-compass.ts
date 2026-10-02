@@ -73,7 +73,8 @@ import { COMPASS } from '../songs/nest/copy.ts';
  *       draw   0..1 how much of the path is drawn from its start (the head rides at `draw`)
  *       tail   0..1 erase from the start up to here (a moving comet: tail = draw - 0.4)
  *       bright HDR multiplier (1 = a clear line; 2-4 blooms)   width: px at 1080 (default 5)
- *       head   0..1 the comet head's size   defocus: 0..1 how much it follows the lens blur (0.35;
+ *       head   0..1 the comet head's size   taper: 0..1 thinner toward the tail (1; 0 = even width)
+ *       defocus: 0..1 how much it follows the lens blur (0.35;
  *       it draws its own smooth, energy-conserving blur, so far trails behind a macro hero stay readable)
  *   tr.headPoint(out?)                   // world position of the head (for HUD tags)
  *   steerPath(from, dir, { length, straight, seed?, up?, arc? })  // a mind's path: low `straight`
@@ -1556,7 +1557,7 @@ export class CompassFlock {
 // ---------------------------------------------------------------- the trails
 const TRAIL_VERT = /* glsl */ `
   attribute vec3 prev; attribute vec3 next; attribute float side; attribute float u;
-  uniform float uWidth, uPxH, uDraw, uTail, uHead, uFocus, uCoC, uDefocus;
+  uniform float uWidth, uPxH, uDraw, uTail, uHead, uFocus, uCoC, uDefocus, uTaper;
   uniform mat4 uBaseView, uBaseProj;
   varying float vU; varying float vSide; varying float vE;
   void main(){
@@ -1578,7 +1579,7 @@ const TRAIL_VERT = /* glsl */ `
     float k = shortSide / 1080.0;
     // taper toward the tail; a teardrop head at the drawing point
     float along = clamp((u - uTail) / max(uDraw - uTail, 1e-4), 0.0, 1.0);
-    float w = uWidth * k * mix(0.35, 1.0, smoothstep(0.0, 0.85, along));
+    float w = uWidth * k * mix(1.0 - 0.65 * uTaper, 1.0, smoothstep(0.0, 0.85, along));
     w *= 1.0 + uHead * 2.8 * exp(-max(uDraw - u, 0.0) * 90.0) * step(u, uDraw + 0.002);
     float z = max(0.05, -mv.z);
     float coc = uDefocus * uCoC * abs(1.0 / z - 1.0 / uFocus);
@@ -1647,6 +1648,7 @@ export class MindTrail {
         uFocus: lens.uFocus,
         uCoC: lens.uCoC,
         uDefocus: { value: o.defocus ?? 0.35 },
+        uTaper: { value: 1 },
         uColor: { value: new THREE.Color(o.color ?? CN.moon) },
         uWidth: { value: o.width ?? 5 },
         uDraw: { value: 1 },
@@ -1688,9 +1690,10 @@ export class MindTrail {
     pos.needsUpdate = prev.needsUpdate = next.needsUpdate = true;
   }
 
-  update(o: { draw?: number; tail?: number; bright?: number; width?: number; head?: number; fade?: number; color?: THREE.ColorRepresentation; defocus?: number }) {
+  update(o: { draw?: number; tail?: number; bright?: number; width?: number; head?: number; fade?: number; color?: THREE.ColorRepresentation; defocus?: number; taper?: number }) {
     const U = this.mat.uniforms;
     if (o.defocus !== undefined) U.uDefocus.value = o.defocus;
+    U.uTaper.value = o.taper ?? 1;
     this.drawAt = Math.max(0, Math.min(1, o.draw ?? 1));
     U.uDraw.value = this.drawAt;
     U.uTail.value = Math.max(0, Math.min(1, o.tail ?? 0));
@@ -1729,11 +1732,11 @@ export function steerPath(from: THREE.Vector3, dir: THREE.Vector3, o: { length: 
   for (let i = 0; i <= n; i++) {
     const f = i / n;
     const s = f * o.length;
-    const w1 = wob * o.length * 0.32 * noise1(f * 5.5 + seed * 3.1, seed) * f;
-    const w2 = wob * o.length * 0.22 * noise1(f * 4.2 + seed * 1.7 + 9, seed + 1) * f;
-    const curl = wob * wob * o.length * 0.12 * Math.sin(f * 14 + seed);
+    // a weak engine wanders off course (more the farther it gets); a strong one holds a line
+    const w1 = wob * o.length * 0.16 * noise1(f * 4.5 + seed * 3.1, seed) * Math.sqrt(f);
+    const w2 = wob * o.length * 0.11 * noise1(f * 3.7 + seed * 1.7 + 9, seed + 1) * Math.sqrt(f);
     const a = (o.arc ?? 0) * o.length * f * f;
-    out.push(from.clone().addScaledVector(d, s).addScaledVector(side, w1 + curl).addScaledVector(up2, w2 + a + curl * 0.6));
+    out.push(from.clone().addScaledVector(d, s).addScaledVector(side, w1).addScaledVector(up2, w2 + a));
   }
   return out;
 }

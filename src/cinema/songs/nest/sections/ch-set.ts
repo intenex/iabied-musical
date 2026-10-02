@@ -1,0 +1,134 @@
+import * as THREE from 'three';
+import type { Cinema } from '../../../cinema.ts';
+import { compassReady, MindInstrument, MindTrail, CompassFlock, WarmStar, GlowPoints, moonEnv, COMPASS_TINT } from '../../../heroes/cn-compass.ts';
+import { CnSky, CnWorld, groundY } from '../../../heroes/cn-world.ts';
+import { Bird } from '../../../heroes/cn-birds.ts';
+import { Nest } from '../../../heroes/cn-nest.ts';
+import { CityConstellation } from './bridge-city.ts';
+import { LightNest, RingWork } from './ch-light.ts';
+
+/**
+ * THE CHORUS SET (builder C): one world shared by ch1, ch2 and ch3, built once.
+ * The choruses happen out among the minds (A's sky in space mode), then pull
+ * back to the birds' hill.
+ *   heroes   three mind-instruments (alien, birds, grown) from heroes/cn-compass.ts
+ *   flock    many small alien instruments (ch2's sky full of minds)
+ *   trails   the hero's trail, the pen, the two arrows, a pool of sky trails
+ *   drawings the light nest (11 stones) and the alien's RingWork (ch-light.ts)
+ *   warm     the birds' warm star (OUR NEST) and E's human constellation (ch3)
+ *   lights   a cool moon key (shadows), a cool rim, a warm kicker, a faint fill
+ */
+
+export const SKY_TRAILS = 26;
+/** the birds' nest on the hill (world x, z; near the crest) */
+export const HOME = { x: 0.35, z: 0.2 };
+export const FLOCK_N = 28;
+
+export interface World {
+  root: THREE.Group;
+  sky: CnSky;
+  alien: MindInstrument;
+  birds: MindInstrument;
+  grown: MindInstrument;
+  /** a second alien instrument (ch2's / the arrows' partner) */
+  alien2: MindInstrument;
+  flock: CompassFlock;
+  steer: MindTrail;
+  pen: MindTrail;
+  arrows: [MindTrail, MindTrail];
+  skyTrails: MindTrail[];
+  heads: GlowPoints;
+  nest: LightNest;
+  rings: RingWork;
+  star: WarmStar;
+  city: CityConstellation;
+  /** the birds' hill (builder A's world), the two birds and their eleven-stone nest (HERE) */
+  hill: CnWorld;
+  him: Bird;
+  her: Bird;
+  home: Nest;
+  key: THREE.DirectionalLight;
+  rim: THREE.DirectionalLight;
+  warm: THREE.PointLight;
+  fill: THREE.HemisphereLight;
+}
+
+let built: Promise<World> | null = null;
+
+export function chorusWorld(cin: Cinema): Promise<World> {
+  if (!built)
+    built = (async () => {
+      await compassReady();
+      cin.renderer.shadowMap.enabled = true;
+      const env = moonEnv(cin.renderer);
+      const root = new THREE.Group();
+      root.name = 'chorus-world';
+      const sky = new CnSky(cin);
+      sky.mesh.renderOrder = -10;
+      root.add(sky.mesh);
+      const mk = (variant: 'alien' | 'birds' | 'grown') => {
+        const m = new MindInstrument({ variant });
+        m.setEnv(env, 1);
+        root.add(m.group);
+        return m;
+      };
+      const alien = mk('alien');
+      const birds = mk('birds');
+      const grown = mk('grown');
+      const alien2 = mk('alien');
+      await Promise.all([alien.ready, birds.ready, grown.ready, alien2.ready]);
+      const flock = new CompassFlock(FLOCK_N, { variant: 'alien' });
+      await flock.ready;
+      flock.setEnv(env, 1);
+      root.add(flock.group);
+      const L = cin.lensUniforms;
+      const steer = new MindTrail(L, { color: COMPASS_TINT.alien, width: 6, n: 220 });
+      const pen = new MindTrail(L, { color: '#FFE2B0', width: 4, n: 520, head: 1 });
+      const arrows: [MindTrail, MindTrail] = [new MindTrail(L, { color: COMPASS_TINT.alien, width: 6, n: 220 }), new MindTrail(L, { color: COMPASS_TINT.alien, width: 6, n: 220 })];
+      const skyTrails = Array.from({ length: SKY_TRAILS }, () => new MindTrail(L, { color: COMPASS_TINT.alien, width: 3, n: 120, defocus: 0.2 }));
+      const heads = new GlowPoints(L, 64, { defocus: 0.25 });
+      // the far warm point on the crest must read over the grass tips in front of it
+      heads.mat.depthTest = false;
+      root.add(steer.mesh, pen.mesh, ...arrows.map((a) => a.mesh), ...skyTrails.map((s) => s.mesh), heads.mesh);
+      const nest = new LightNest(L);
+      root.add(nest.group);
+      const rings = new RingWork(L, 5);
+      root.add(rings.group);
+      const star = new WarmStar(L);
+      root.add(star.mesh);
+      const city = new CityConstellation(L);
+      root.add(city.group);
+      // the hill: A's world (its own sky and moon rig), the two birds lying by their warm nest
+      const hill = new CnWorld(cin, { dew: 3000, fireflies: 90, stones: 24 });
+      const him = new Bird('him', { env: cin.envMap });
+      const her = new Bird('her', { env: cin.envMap });
+      const home = new Nest({ n: 11, env: cin.envMap, seed: 6 });
+      await Promise.all([hill.ready, him.ready, her.ready, home.ready]);
+      home.group.position.set(HOME.x, groundY(HOME.x, HOME.z), HOME.z);
+      hill.group.add(him.group, her.group, home.group);
+      root.add(hill.group);
+      const key = new THREE.DirectionalLight(0xc9d6ee, 3.2);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      const sc = key.shadow.camera;
+      sc.left = sc.bottom = -1.4;
+      sc.right = sc.top = 1.4;
+      sc.near = 0.1;
+      sc.far = 12;
+      key.shadow.bias = -0.0005;
+      key.shadow.normalBias = 0.01;
+      const rim = new THREE.DirectionalLight(0xaebfe6, 5);
+      const warm = new THREE.PointLight(0xffa860, 1.2, 0, 2);
+      const fill = new THREE.HemisphereLight(0x22304a, 0x0a0806, 0.25);
+      root.add(key, key.target, rim, rim.target, warm, fill);
+      return { root, sky, alien, birds, grown, alien2, flock, steer, pen, arrows, skyTrails, heads, nest, rings, star, city, hill, him, her, home, key, rim, warm, fill };
+    })();
+  return built;
+}
+
+/** hide every piece (each shot turns on what it uses) */
+export function hideAll(W: World) {
+  for (const o of [W.alien.group, W.birds.group, W.grown.group, W.alien2.group, W.flock.group, W.steer.mesh, W.pen.mesh, W.arrows[0].mesh, W.arrows[1].mesh, W.heads.mesh, W.nest.group, W.rings.group, W.star.mesh, W.city.group, W.hill.group]) o.visible = false;
+  W.sky.mesh.visible = true;
+  for (const s of W.skyTrails) s.mesh.visible = false;
+}

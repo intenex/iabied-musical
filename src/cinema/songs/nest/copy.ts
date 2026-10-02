@@ -77,9 +77,9 @@ export const CHORUS = {
   /** SWEEP ("And never build it for you") (src: storyboard v2, KNOWS ✓ · CARES ✗) */
   sweep: { note: 'KNOWS ✓ · BUILDS ✗', own: 'ITS OWN THING' },
   /** ARROWS ("They're not aiming where we're aiming"): two identical arrows, two destinations */
-  arrows: { ours: 'OUR NEST', theirs: 'ELSEWHERE', margin: 'SAME SMART · DIFFERENT WANTS' },
-  /** HERE ("Never here"): the birds' hill, a tiny warm point */
-  here: { hill: 'US', note: 'never aiming here' },
+  arrows: { same: 'SAME SMART', ours: 'OUR NEST', theirs: 'ELSEWHERE', margin: 'SAME SMART · DIFFERENT WANTS' },
+  /** HERE ("Never here"): the ring round the birds' tiny warm hill, far from every trail */
+  here: { hill: 'HERE', note: 'the birds’ hill' },
   /** ch3: the grown mind's instrument (src: brief, "the No. 03 lattice ... not a robot") */
   grown: { tag: 'A MIND GROWN FROM NUMBERS', smart: 'SMART: MAX', ours: 'THEIR NEST', world: 'HAPPY · FREE · HOME' },
   /** ch3: No. 01's verdict chip, once (src: Ch. 5, "an easy call", like the lottery ticket) */
