@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import { clamp01, hash } from '../../../kit/anim.ts';
-import { canvas, texture, laidPaper, inkText, font, ruleBorder, hatch, deckleMask, noiseAt, blurAlpha } from '../../../heroes/hc-art.ts';
+import { canvas, texture, laidPaper, inkText, font, ruleBorder, hatch, deckleMask, noiseAt, blurAlpha, measure, hash2 } from '../../../heroes/hc-art.ts';
 import { officeMat } from '../../../heroes/hc-office.ts';
 import { HC } from '../palette.ts';
 import { PATTER } from '../copy.ts';
@@ -22,6 +22,9 @@ import { PATTER } from '../copy.ts';
  */
 
 export const VAL = { w: 0.15, h: 0.19 };
+/** the valentine's layout (fractions of its height): the heart's centre and size (× width), the words
+ *  under it, and the plain panel [top, bottom] where the second SMART ≠ GOOD lands */
+export const VAL_LAYOUT = { heartY: 0.345, heartS: 0.22, lineY: 0.565, panel: [0.655, 0.855] as [number, number] };
 export const DEED = { w: 0.24, h: 0.165 };
 
 // ---------------------------------------------------------------- shared: a plane that bends and flexes
@@ -112,10 +115,10 @@ function valentineArt() {
   c.strokeStyle = '#C9A45C';
   c.lineWidth = 6;
   c.strokeRect(sc + 132, sc + 132, W - 2 * (sc + 132), H - 2 * (sc + 132));
-  // the heart
+  // the heart (upper half), its words, and a plain panel below it where a verdict can land
   const hx = W / 2;
-  const hy = H * 0.5;
-  const hs = W * 0.34;
+  const hy = H * VAL_LAYOUT.heartY;
+  const hs = W * VAL_LAYOUT.heartS;
   const heart = () => {
     c.beginPath();
     c.moveTo(hx, hy + hs * 0.95);
@@ -135,13 +138,18 @@ function valentineArt() {
   c.strokeStyle = '#D8B25A';
   c.stroke();
   c.restore();
-  // the words, in white script on the heart
   const V = PATTER.valentine;
-  inkText(c, V.to, hx, hy - hs * 0.08, { font: font('serifItalic', 600, 74), color: '#FFF5E8', align: 'center', uneven: 0.2, seed: 3 });
-  inkText(c, V.line, hx, hy + hs * 0.2, { font: font('serifItalic', 500, 52), color: '#FFE9D6', align: 'center', uneven: 0.2, seed: 4 });
-  inkText(c, V.from, hx, hy + hs * 0.44, { font: font('serifItalic', 500, 46), color: '#FFE9D6', align: 'center', uneven: 0.2, seed: 5 });
+  inkText(c, V.to, hx, hy + hs * 0.08, { font: font('serifItalic', 600, 70), color: '#FFF5E8', align: 'center', uneven: 0.2, seed: 3 });
+  inkText(c, V.line, hx, H * VAL_LAYOUT.lineY, { font: font('serifItalic', 500, 56), color: '#8E1B1B', align: 'center', uneven: 0.2, seed: 4 });
+  inkText(c, V.from, hx, H * VAL_LAYOUT.lineY + 64, { font: font('serifItalic', 500, 50), color: '#8E1B1B', align: 'center', uneven: 0.2, seed: 5 });
+  // the plain panel: a hairline gilt frame round clean card
+  c.strokeStyle = 'rgba(201,164,92,0.8)';
+  c.lineWidth = 3;
+  const py0 = H * VAL_LAYOUT.panel[0];
+  const py1 = H * VAL_LAYOUT.panel[1];
+  c.strokeRect(W * 0.17, py0, W * 0.66, py1 - py0);
   // the hope on a ribbon banner at the top, the number at the foot
-  const by = H * 0.17;
+  const by = H * 0.13;
   c.fillStyle = '#EFE6D2';
   c.strokeStyle = '#8E1B1B';
   c.lineWidth = 5;
@@ -156,7 +164,7 @@ function valentineArt() {
   c.fill();
   c.stroke();
   inkText(c, V.hope, W / 2, by + 18, { font: font('display', 900, 54), color: '#7E1A10', align: 'center', track: 3, maxW: W * 0.58, seed: 6 });
-  inkText(c, V.kicker, W / 2, H * 0.85, { font: font('display', 700, 34), color: '#5a4a3a', align: 'center', track: 6, seed: 7 });
+  inkText(c, V.kicker, W / 2, H * 0.9, { font: font('display', 700, 34), color: '#5a4a3a', align: 'center', track: 6, seed: 7 });
   // emboss: the heart and the lace holes give the bump
   const [bc, b] = canvas(W, H);
   b.fillStyle = '#000';
@@ -422,5 +430,124 @@ export class Deed {
     // the seal shows once the paper under it has unrolled
     const front = -DEED.w / 2 + un * DEED.w;
     this.seal.visible = front > this.sealX + 0.024;
+  }
+}
+
+// ---------------------------------------------------------------- the solid verdict: SMART ≠ GOOD
+/**
+ * The verdict's impression: heavy woodtype words in vermilion with the ≠ drawn as a heavy glyph (two
+ * thick bars and a slash, not a font character) inside a double-ruled border, made to land on a CLEAN
+ * patch of paper (card No. 101's empty print band, the valentine's plain panel) so it reads at a
+ * glance. style 'solid' knocks the words out of a filled field instead (only for plain paper). Same
+ * frame and controls as hc-stamp's InkPrint: the mesh faces local +z (put it on a faceAnchor);
+ * set({ amount, spread }) from inkMotion(t, tSlam).
+ */
+export class SolidPrint {
+  readonly mesh: THREE.Mesh;
+  private u: { uAmt: { value: number }; uSpread: { value: number } };
+  constructor(cin: Cinema, words: { left: string; right: string }, o: { w: number; h: number; seed?: number; style?: 'solid' | 'letters' }) {
+    const seed = o.seed ?? 5;
+    const solid = (o.style ?? 'letters') === 'solid';
+    const tw = 1400;
+    const th = Math.round((tw * o.h) / o.w);
+    const [cv, c] = canvas(tw, th);
+    // the border ring, then the solid field inside it
+    const m = th * 0.05;
+    c.strokeStyle = '#fff';
+    c.lineWidth = th * 0.045;
+    c.beginPath();
+    c.roundRect(m, m, tw - 2 * m, th - 2 * m, th * 0.08);
+    c.stroke();
+    const fm = m + th * 0.09;
+    c.fillStyle = '#fff';
+    if (solid) {
+      c.beginPath();
+      c.roundRect(fm, fm, tw - 2 * fm, th - 2 * fm, th * 0.05);
+      c.fill();
+      // the words and the ≠, knocked out of the field
+      c.globalCompositeOperation = 'destination-out';
+    } else {
+      // a fine inner rule
+      c.lineWidth = th * 0.016;
+      c.beginPath();
+      c.roundRect(fm - th * 0.03, fm - th * 0.03, tw - 2 * fm + th * 0.06, th - 2 * fm + th * 0.06, th * 0.06);
+      c.stroke();
+    }
+    const availW = tw - 2 * fm - th * 0.1;
+    let size = th * 0.78;
+    const neW = (sz: number) => sz * 0.5;
+    const gap = (sz: number) => sz * 0.13;
+    const width = (sz: number) => measure(c, words.left, font('display', 900, sz), sz * 0.03) + measure(c, words.right, font('display', 900, sz), sz * 0.03) + neW(sz) + gap(sz) * 2;
+    while (width(size) > availW && size > 10) size *= 0.96;
+    c.font = font('display', 900, size);
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${size * 0.03}px`;
+    c.textBaseline = 'alphabetic';
+    c.textAlign = 'left';
+    const base = th / 2 + size * 0.36;
+    let x = (tw - width(size)) / 2;
+    c.fillText(words.left, x, base);
+    x += measure(c, words.left, font('display', 900, size), size * 0.03) + gap(size);
+    // the ≠: two heavy bars and a slash through them
+    const bw = neW(size);
+    const bt = size * 0.12;
+    const cy = th / 2;
+    c.fillRect(x, cy - bt * 1.4, bw, bt);
+    c.fillRect(x, cy + bt * 0.4, bw, bt);
+    c.save();
+    c.translate(x + bw / 2, cy);
+    c.rotate(-0.45);
+    c.fillRect(-bt * 0.45, -size * 0.32, bt * 0.9, size * 0.64);
+    c.restore();
+    x += bw + gap(size);
+    c.fillText(words.right, x, base);
+    c.globalCompositeOperation = 'source-over';
+    // rubber texture: uneven pressure (one end lighter), voids, speckle
+    const img = c.getImageData(0, 0, tw, th);
+    const d = img.data;
+    for (let y = 0; y < th; y++)
+      for (let xx = 0; xx < tw; xx++) {
+        const i = (y * tw + xx) * 4;
+        if (d[i + 3] === 0) continue;
+        const press = 0.9 + 0.1 * (xx / tw) + (noiseAt(xx, y, 70, seed) - 0.5) * 0.18;
+        let k = press * (0.92 + 0.12 * noiseAt(xx, y, 3, seed + 3));
+        if (noiseAt(xx, y, 22, seed + 7) > 0.84) k *= 0.55;
+        if (hash2(xx, y, seed) > 0.988) k *= 0.25;
+        const v = Math.round(255 * Math.min(1, Math.max(0, k)) * (d[i + 3] / 255));
+        d[i] = d[i + 1] = d[i + 2] = v;
+        d[i + 3] = 255;
+      }
+    c.putImageData(img, 0, 0);
+    const crisp = texture(cv, false);
+    const soft = texture(blurAlpha(cv, 6), false);
+    const mat = officeMat(cin, { color: new THREE.Color(HC.stamp), roughness: 0.55, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1, env: 0.06 });
+    const u = { uAmt: { value: 0 }, uSpread: { value: 0 }, uCrisp: { value: crisp }, uSoft: { value: soft }, uDeep: { value: new THREE.Color(HC.stampDeep) } };
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vInkUv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvInkUv = uv;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vInkUv; uniform float uAmt, uSpread; uniform sampler2D uCrisp, uSoft; uniform vec3 uDeep;')
+        .replace(
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          {
+            float cr = texture2D(uCrisp, vInkUv).r;
+            float so = texture2D(uSoft, vInkUv).r;
+            float a = max(cr, smoothstep(0.05, 0.6, so) * uSpread * 0.3) * uAmt;
+            diffuseColor.rgb = mix(diffuseColor.rgb, uDeep, 0.2 + 0.35 * uSpread);
+            diffuseColor.a *= clamp(a, 0.0, 1.0) * 0.97;
+          }`,
+        );
+    };
+    mat.customProgramCacheKey = () => 'hc-solid-print';
+    this.u = u;
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(o.w, o.h), mat);
+    this.mesh.receiveShadow = true;
+    this.mesh.renderOrder = 2;
+  }
+  set(p: { amount?: number; spread?: number; show?: number }) {
+    const show = p.show ?? 1;
+    this.mesh.visible = show > 0.001 && (p.amount ?? 0) > 0.001;
+    this.u.uAmt.value = clamp01(p.amount ?? 0) * show;
+    this.u.uSpread.value = clamp01(p.spread ?? 0);
   }
 }

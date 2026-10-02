@@ -12,7 +12,7 @@ import { hatch, inkText, font } from '../../../heroes/hc-art.ts';
 import { VOICES } from '../look.ts';
 import { PATTER } from '../copy.ts';
 import { HC } from '../palette.ts';
-import { Valentine, Deed, flutter, VAL } from './patter-props.ts';
+import { Valentine, Deed, SolidPrint, flutter, VAL } from './patter-props.ts';
 import { paperTag } from './patter-hud.ts';
 import { patterTimes, LINES_PATTER, type PatterTimes } from './patter-time.ts';
 
@@ -106,9 +106,17 @@ const NO_SCALE = 8.5;
 const NO_FLOAT = 0.022;
 /** I/J: the NO's angle on the desk (rad; 0 reads straight to the camera) */
 const NO_ROT = 0.07;
+/** B: after the slam the camera pushes in on the verdict (s after the word: start, end) to this offset from it */
+const B_PUSH: [number, number] = [0.35, 1.5];
+const B_CLOSE = { l: new THREE.Vector3(0.0, 0.13, 0.08), p: new THREE.Vector3(0.0, 0.2, 0.1) };
+/** D: the close the wide pushes into (offset from the verdict on the valentine) */
+const D_CLOSE = { l: new THREE.Vector3(-0.02, 0.14, 0.11), p: new THREE.Vector3(-0.01, 0.21, 0.13) };
+/** SMART ≠ GOOD's print size (m: width, height), sized to the clean patch it lands on; its stamp's scale */
+const VERDICT_SIZE: [number, number] = [0.09, 0.038];
+const VERDICT_STAMP = 1.0;
 /** where each verdict lands on its paper (faceAnchor metres: x right, y up the sheet; rot rad) */
-const PRINT_B = { x: 0.0, y: -0.022, rot: 0.12 };
-const PRINT_D = { x: 0.0, y: -0.012, rot: -0.22 };
+const PRINT_B = { x: 0.041, y: -0.029, rot: 0.05 };
+const PRINT_D = { x: 0.0, y: -0.0517, rot: -0.04 };
 const PRINT_F = { x: 0.03, y: -0.018, rot: 0.15 };
 /** exposure for the close shots on lamp-lit paper (the lamp's pool is hot) */
 const PAPER_EXPOSURE = 0.72;
@@ -131,7 +139,8 @@ const INSTR_GLASS = { clearcoat: 0.25, specular: 0.3 };
 /** where each hope comes to rest on the blotter (they pile up) */
 const REST = {
   card: { pos: new THREE.Vector3(SLOT.x, SLOT.y, SLOT.z), yaw: 0.06 },
-  val: { pos: new THREE.Vector3(SLOT.x - 0.005, SLOT.y + 0.003, SLOT.z - 0.01), yaw: -0.14 },
+  // the valentine lands over card No. 101's verdict (a new hope on top of the rejected one)
+  val: { pos: new THREE.Vector3(SLOT.x + 0.035, SLOT.y + 0.003, SLOT.z - 0.005), yaw: -0.1 },
   deed: { pos: new THREE.Vector3(SLOT.x + 0.01, SLOT.y + 0.006, SLOT.z + 0.01), yaw: 0.04 },
 };
 const PILE = { centre: new THREE.Vector3(SLOT.x - 0.01, SLOT.y + 0.008, SLOT.z - 0.02), radius: 0.145 };
@@ -146,8 +155,8 @@ interface World {
   instr: MindInstrument;
   stamp: HcStamp;
   noStamp: HcStamp;
-  printB: InkPrint;
-  printD: InkPrint;
+  printB: SolidPrint;
+  printD: SolidPrint;
   printF: InkPrint;
   printNo: InkPrint;
   val: Valentine;
@@ -228,21 +237,21 @@ function lampRock(t: number) {
   return r;
 }
 /** the stamp's state for the frame's shot (null = hidden) */
-function stampState(t: number, s: Shot): { st: SlamState; pos: THREE.Vector3; yaw: number } | null {
-  if (s === 'B' || s === 'A2') return { st: slamB(t), ...printPose(W.printB) };
-  if (s === 'D') return { st: slamD(t), ...printPose(W.printD) };
-  if (s === 'F' || s === 'E') return { st: slamF(t), ...printPose(W.printF) };
+function stampState(t: number, s: Shot): { st: SlamState; pos: THREE.Vector3; yaw: number; scale: number } | null {
+  if (s === 'B' || s === 'A2') return { st: slamB(t), ...printPose(W.printB), scale: VERDICT_STAMP };
+  if (s === 'D') return { st: slamD(t), ...printPose(W.printD), scale: VERDICT_STAMP };
+  if (s === 'F' || s === 'E') return { st: slamF(t), ...printPose(W.printF), scale: STAMP_SCALE };
   if (s === 'G1' || s === 'G2' || s === 'G3') {
     const st = pump(t, floodStart() + 0.25, floodEnd(), PUMP_RATE, { hover: 0.22 });
     const k = Math.floor((t - floodStart()) * PUMP_RATE);
     const p = PILE.centre.clone().add(V3((hash(k * 3.1) - 0.5) * 0.14, 0, (hash(k * 5.7) - 0.5) * 0.1));
     p.y = pileTop(t) + 0.001;
-    return { st, pos: p, yaw: Math.PI / 2 + (hash(k) - 0.5) * 0.6 };
+    return { st, pos: p, yaw: Math.PI / 2 + (hash(k) - 0.5) * 0.6, scale: STAMP_SCALE };
   }
   return null;
 }
 /** a print's world centre and the stamp yaw that lays its die along it */
-function printPose(pr: InkPrint) {
+function printPose(pr: { mesh: THREE.Mesh }) {
   pr.mesh.updateWorldMatrix(true, false);
   const pos = new THREE.Vector3().setFromMatrixPosition(pr.mesh.matrixWorld);
   const ax = new THREE.Vector3(1, 0, 0).transformDirection(pr.mesh.matrixWorld);
@@ -352,11 +361,14 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       return { pos, tgt, fov: P ? 42 : 30, focus: pos.distanceTo(instr), ap: 0.0025 };
     }
     case 'B': {
-      // high over the card: the stamp's shadow, the slam; a slow push after
+      // high over the card: the stamp's shadow, the slam; then a push in until the verdict fills the frame
+      const pr = printPose(W.printB).pos;
       const a = card.clone().add(P ? V3(0.03, 0.48, 0.3) : V3(0.05, 0.33, 0.24));
-      const b2 = card.clone().add(P ? V3(0.02, 0.4, 0.24) : V3(0.04, 0.27, 0.19));
-      const pos = a.lerp(b2, smooth(seg(t, T[B_WORD] + 0.2, shotEnd('B'))));
-      return { pos, tgt: card.clone().add(V3(0, 0, -0.005)), fov: P ? 44 : 32, focus: pos.distanceTo(card), ap: 0.003 };
+      const b2 = pr.clone().add(P ? B_CLOSE.p : B_CLOSE.l);
+      const push = easeInOutCubic(seg(t, T[B_WORD] + B_PUSH[0], T[B_WORD] + B_PUSH[1]));
+      const pos = a.lerp(b2, push);
+      const tgt = card.clone().add(V3(0, 0, -0.005)).lerp(pr, push);
+      return { pos, tgt, fov: P ? 44 : 32, focus: pos.distanceTo(tgt), ap: 0.003 };
     }
     case 'C': {
       // low at the blotter's front edge, looking up into the lamp as the lace valentine flutters down
@@ -372,11 +384,11 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     case 'D': {
       // wider, from the front: the whole lamp behind the blotter, so its swing (and every shadow) reads
       const wide = card.clone().add(P ? V3(-0.1, 0.3, 0.86) : V3(-0.12, 0.22, 0.62));
-      const close = card.clone().add(P ? V3(-0.02, 0.3, 0.36) : V3(-0.03, 0.22, 0.26));
+      const close = printPose(W.printD).pos.add(P ? D_CLOSE.p : D_CLOSE.l);
       const push = easeInOutCubic(seg(t, T.same2 - 0.2, T.good2End));
       const pos = wide.lerp(close, push);
-      const tgt = card.clone().add(V3(-0.15, 0.17, -0.18)).lerp(card.clone().add(V3(0, 0, -0.01)), push);
-      return { pos, tgt, fov: P ? 46 : 34, focus: pos.distanceTo(card), ap: 0.005 };
+      const tgt = card.clone().add(V3(-0.15, 0.17, -0.18)).lerp(printPose(W.printD).pos, push);
+      return { pos, tgt, fov: P ? 46 : 34, focus: pos.distanceTo(tgt), ap: 0.005 };
     }
     case 'E': {
       // top-down over the blotter: the deed lands and unrolls
@@ -441,7 +453,8 @@ const section: CinemaSection = {
     await compassReady();
     const office = await HcOffice.create(cin);
     ctx.group.add(office.group);
-    const card = new PropositionCard(cin, { number: PATTER.moral.number, hope: PATTER.moral.hope, line: LINES_PATTER[0], vignette: owlVignette });
+    // no printed line on No. 101: its print band stays clean for the verdict (the read-along carries the line)
+    const card = new PropositionCard(cin, { number: PATTER.moral.number, hope: PATTER.moral.hope, vignette: owlVignette });
     ctx.group.add(card.group);
     const instr = new MindInstrument({ variant: 'alien', words: { smart: PATTER.instrument.smart, wants: PATTER.instrument.good } });
     await instr.ready;
@@ -464,13 +477,14 @@ const section: CinemaSection = {
     ctx.group.add(noStamp.group);
     const dw = STAMP.dieL * STAMP_SCALE;
     const dh = STAMP.dieW * STAMP_SCALE;
-    const printB = new InkPrint(cin, PATTER.verdict, { w: dw, h: dh, seed: 11 });
+    // SMART ≠ GOOD is a solid print (words knocked out of a vermilion field) so it reads over the card's print
+    const printB = new SolidPrint(cin, PATTER.verdictWords, { w: VERDICT_SIZE[0], h: VERDICT_SIZE[1], seed: 11 });
     printB.mesh.position.set(PRINT_B.x, PRINT_B.y, 0.0006);
     printB.mesh.rotation.z = PRINT_B.rot;
     card.faceAnchor.add(printB.mesh);
     const val = new Valentine(cin);
     ctx.group.add(val.group);
-    const printD = new InkPrint(cin, PATTER.verdict, { w: dw, h: dh, seed: 23 });
+    const printD = new SolidPrint(cin, PATTER.verdictWords, { w: VERDICT_SIZE[0], h: VERDICT_SIZE[1], seed: 23 });
     printD.mesh.position.set(PRINT_D.x, PRINT_D.y, 0.0006);
     printD.mesh.rotation.z = PRINT_D.rot;
     val.faceAnchor.add(printD.mesh);
@@ -560,7 +574,7 @@ const section: CinemaSection = {
     }
     // ---- the stamp
     const st = stampState(t, s);
-    if (st) W.stamp.set({ pos: st.pos, yaw: st.yaw, scale: STAMP_SCALE, ...st.st });
+    if (st) W.stamp.set({ pos: st.pos, yaw: st.yaw, scale: st.scale, ...st.st });
     else W.stamp.set({ show: 0 });
     // the giant NO
     const noOn = s === 'I' || s === 'J' || s === 'K';

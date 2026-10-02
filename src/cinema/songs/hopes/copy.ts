@@ -335,8 +335,13 @@ export const PATTER = {
   instrument: { smart: 'SMART', good: 'GOOD' },
   /** A · the readouts tracking the lever and the needle (HUD); x = how many times smarter */
   readout: { smart: 'SMART', smartValue: (x: string) => `× ${x}`, good: 'GOOD', goodValue: 'unchanged' },
-  /** B · "Smart is not the same as good!" ×2: her verdict, stamped (the second time harder) */
+  /**
+   * B · "Smart is not the same as good!" ×2: her verdict, stamped (the second time harder). The stamp is
+   * solid (the words knocked out of a vermilion field) with a heavy ≠ drawn between the two words, so it
+   * reads at a glance over the card's print.
+   */
   verdict: 'SMART ≠ GOOD',
+  verdictWords: { left: 'SMART', right: 'GOOD' },
   /**
    * C · "Won't it choose to love because it's nice?" (100.5–103.9): the lace valentine,
    * addressed like every letter (SETUP). src: book, "Won't it choose to install love
