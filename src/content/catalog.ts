@@ -184,8 +184,14 @@ export const SONGS: Song[] = [
     claim: "It won't need us, trade with us, keep us as pets, or leave us alone. We're atoms.",
     logline: 'A hundred reasons it would keep us. A hundred letters to a billionaire.',
     hook: 'We would not be its favorite things!',
-    genre: 'Victorian patter operetta', engines: ['INK'], minutes: 3.0,
-    claims: ['C6'], dependsOn: ['correct-nest'],
+    genre: 'Victorian patter operetta', engines: ['INK'], minutes: 3.1,
+    claims: ['C6'], dependsOn: ['correct-nest'], video: 'hopes-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/hopes-and-copes/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/hopes-and-copes/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/hopes-and-copes-720p.mp4', portrait: '/films/hopes-and-copes-720x1280.mp4' },
+      score: 'hopes-3d',
+    },
     exits: [
       { label: "OK, but it's stuck in a computer.", to: 'point-a-stick' },
       { label: 'How would it even do all that?', to: 'could-a-superintelligence-do-that' },
