@@ -903,13 +903,26 @@ export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | nu
         roughnessFactor = mix(roughnessFactor, 0.18, gloss);`,
       )
       .replace(
+        '#include <aomap_fragment>',
+        /* glsl */ `#include <aomap_fragment>
+        {
+          // paper is lit, never glowing: a soft knee on the light it receives (close to the fire it saturates gently)
+          vec3 dd = reflectedLight.directDiffuse;
+          float m = max(max(dd.r, dd.g), dd.b);
+          float knee = 0.5;
+          float mm = m > knee ? knee + (m - knee) / (1.0 + (m - knee) / 0.45) : m;
+          reflectedLight.directDiffuse = dd * (mm / max(m, 1e-5));
+          reflectedLight.directSpecular *= 0.6;
+        }`,
+      )
+      .replace(
         '#include <emissivemap_fragment>',
         /* glsl */ `#include <emissivemap_fragment>
         {
           float g = dot(vPObj, uGlintAxis);
           float sweep = exp(-pow((g - uGlintPos) / max(uGlintW, 1e-4), 2.0));
           float sparkle = 0.6 + 0.4 * vnoise(vPObj * 400.0 + uSeed);
-          totalEmissiveRadiance += vec3(1.0, 0.82, 0.62) * gloss * uGlint * (0.03 + 4.0 * sweep) * sparkle;
+          totalEmissiveRadiance += vec3(1.0, 0.78, 0.52) * gloss * uGlint * (2.6 * sweep) * sparkle;
           totalEmissiveRadiance += diffuseColor.rgb * uLift;
         }`,
       );
@@ -1881,7 +1894,7 @@ export class CodexFigure {
       const len = this.spec.weapon === 'spear' ? 1.27 : 0.84;
       P.U.uGlintAxis.value.set(0, 1, 0);
       P.U.uGlintPos.value = lerp(0.04, len, p.glintAt ?? glintAuto ?? 0.5);
-      P.U.uGlintW.value = 0.05;
+      P.U.uGlintW.value = 0.032;
     }
     // shield: on the near forearm, or planted in the sand
     if (Pt.shield) {
@@ -2002,8 +2015,8 @@ export class SpeechScroll {
     uLen: { value: 19 },
     uR0: { value: 12.5 },
     uTurn: { value: 4.4 },
-    uW0: { value: 5.6 },
-    uW1: { value: 3.4 },
+    uW0: { value: 6.6 },
+    uW1: { value: 4.2 },
     uJag: { value: 0 },
     uWhisper: { value: 0 },
     uBob: { value: 0 },
@@ -2084,16 +2097,20 @@ export class SpeechScroll {
           {
             if(uReveal < 0.01) discard;
             float a = abs(vSV.y);
-            // contour ink both edges (dotted when whispered), an inner edge band
-            float inkW = 0.24;
-            float edgeB = 0.42;
+            // a margin of blank paper outside the contour (a cut-out; it reads on the dark), contour ink (dotted
+            // when whispered), an inner edge band (the skeptic's red), the fill
+            float paperW = 0.16;
+            float inkW = 0.2;
+            float edgeB = 0.24;
             float dots = mix(1.0, step(0.45, fract(vSV.x * 26.0)), uWhisper);
-            float ink = step(1.0 - inkW, a) * dots;
-            float band = step(1.0 - edgeB, a) * (1.0 - step(1.0 - inkW, a));
+            float paper = step(1.0 - paperW, a);
+            float ink = step(1.0 - paperW - inkW, a) * (1.0 - paper) * dots;
+            float band = step(1.0 - paperW - inkW - edgeB, a) * (1.0 - step(1.0 - paperW - inkW, a));
             vec3 col = mix(uFill, uEdge, band);
             col = mix(col, vec3(0.93, 0.88, 0.76), uWhisper * 0.55);
             col = mix(col, uInkC, ink);
-            if(uWhisper > 0.5 && a > 1.0 - inkW && dots < 0.5) discard;
+            col = mix(col, vec3(0.9, 0.84, 0.7), paper);
+            if(uWhisper > 0.5 && a > 1.0 - paperW - inkW && dots < 0.5) discard;
             diffuseColor.rgb = col;
           }`,
         )
@@ -2170,6 +2187,9 @@ export class CodexCard {
       blank: o.blank,
     });
     this.root.add(this.piece.root);
+    // the anchor sits at the card's origin (the part's geometry is relative to it)
+    this.piece.parts.card.position.set(0, 0, 0);
+    this.piece.parts.card.userData.home = new THREE.Vector3();
     this.size = { w: (o.box[2] - o.box[0]) * 0.01, h: (o.box[3] - o.box[1]) * 0.01 };
     (o.layers ?? []).forEach((paint, i) => {
       // an ink-only overlay spans the whole card (its own cut would only cover the ink's islands)
@@ -2272,11 +2292,14 @@ export function glyphCard(cin: { envMap: THREE.Texture }, kind: 'dot' | 'flag' |
       res: 10,
       seed,
       paint(pen) {
-        pen.fill(rrect(-1, 0, 1.4, 31, 0.6), CODEX.wood, W2);
-        const flag = cr([[1.4, 30, 1], [15.5, 28.5], [16, 19.5], [1.4, 18.2, 1]]);
+        pen.fill(rrect(-1.1, 0, 1.5, 32, 0.6), CODEX.wood, W2);
+        // the banner (pantli): a broad cloth, half white, half red, with a fringe
+        const flag = cr([[1.5, 31, 1], [16.5, 30.2, 1], [17, 15.4, 1], [1.5, 15, 1]]);
         pen.fill(flag, CODEX.white);
-        pen.clip(flag).fill(rrect(1, 18, 17, 24, 0), CODEX.red).clip();
+        pen.clip(flag).fill([[1, 14], [18, 14], [18, 23], [1, 23]], CODEX.red).clip();
         pen.ink(flag, W1, true);
+        pen.ink([[1.6, 23], [16.8, 23]], W2);
+        for (let i = 0; i < 5; i++) pen.ink([[3.4 + i * 3.1, 15.2], [3.2 + i * 3.1, 12.6]], W3);
       },
     });
   return new CodexCard(cin, {
@@ -2347,29 +2370,30 @@ function waterBand(pen: Pen, x0: number, x1: number, y0: number, y1: number) {
   const band = [...top, [x1, y0], [x0, y0]] as P2[];
   pen.fill(band, CODEX.blue);
   pen.clip(band);
-  for (let k = 1; k < 4; k++) {
-    const yy = y0 + ((y1 - y0) * k) / 4;
+  // inside the water: rows of codex wave curls with shells at their tips, between wavy current lines
+  const rows = Math.max(2, Math.round((y1 - y0) / 11));
+  for (let r = 0; r < rows; r++) {
+    const yy = y0 + ((y1 - y0) * (r + 0.5)) / rows;
     const l: P2[] = [];
     for (let i = 0; i <= n * 6; i++) {
       const u = i / (n * 6);
-      l.push([x0 + (x1 - x0) * u, yy + Math.sin(u * n * Math.PI * 2 + k) * 0.9]);
+      l.push([x0 + (x1 - x0) * u, yy - 4 + Math.sin(u * n * Math.PI * 2 + r) * 0.9]);
     }
     pen.ink(l, W3);
+    for (let i = 0; i < n; i++) {
+      const x = x0 + ((i + (r % 2 ? 0.25 : 0.75)) / n) * (x1 - x0);
+      const sp: P2[] = [];
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 15) * Math.PI * 1.6;
+        const rr = 2.8 * (1 - k / 20);
+        sp.push([x + Math.cos(a + Math.PI) * rr, yy + Math.sin(a + Math.PI) * rr]);
+      }
+      pen.ink(sp, W2);
+      pen.fill(circle(x + 2.6, yy + 1.4, 0.9, 12), CODEX.white, W3);
+    }
   }
   pen.clip();
   pen.ink(top, W2);
-  // curls
-  for (let i = 0; i < n; i++) {
-    const x = x0 + ((i + 0.5) / n) * (x1 - x0);
-    const sp: P2[] = [];
-    for (let k = 0; k < 18; k++) {
-      const a = (k / 17) * Math.PI * 1.7;
-      const r = 3.6 * (1 - k / 22);
-      sp.push([x + Math.cos(a + Math.PI) * r, y1 + 3.6 + Math.sin(a + Math.PI) * r]);
-    }
-    pen.ink(sp, W2);
-    pen.fill(circle(x + 3.4, y1 + 5.2, 1.1, 12), CODEX.white, W3);
-  }
 }
 
 /** a hill glyph (tepetl): a bell-shaped green hill with a ruffled base */
@@ -2433,24 +2457,84 @@ export function mapStrip(cin: { envMap: THREE.Texture }) {
   });
 }
 
+/**
+ * A codex person in INK ONLY (for the drawing sheet's layers: no paint, so pattern stands in for colour):
+ * profile, headband and feathers, quilted tunic, loincloth, sandals. `place` maps the figure's drawing space
+ * (cm, feet at 0,0, facing +x, ~176 tall) onto the sheet. 'point' holds the near arm out level with a long,
+ * perfectly straight stick (the one ruled line on the page); 'fallen' lies with its eye closed, arms limp.
+ */
+function inkPerson(pen: Pen, place: (pts: P2[]) => P2[], pose: 'point' | 'fallen', w: number) {
+  const L = (pts: P2[], ww = w, closed = false) => pen.ink(place(pts), ww, closed);
+  const U = (shapes: P2[][], ww = w) => {
+    for (const sh of shapes) pen.ink(place(sh), ww * 2, true);
+    for (const sh of shapes) pen.erase(place(sh));
+  };
+  // far leg and far arm first (behind)
+  U([capsule([-5, 90], [-6, 50], 9.4, 6.8), capsule([-6, 50], [-8, 10], 6.8, 4.6)]);
+  L(cr([[-15, 0.2, 1], [7, 0.2, 1], [7.5, 2.4], [0, 5.2], [-5.4, 9.6], [-10.8, 10.5], [-14.6, 6.2]]), w, true);
+  if (pose === 'fallen') U([capsule([-6, 134], [-8, 108], 6.4, 5.4), capsule([-8, 108], [-9, 84], 5.4, 4.2)]);
+  else U([capsule([-6, 134], [-10, 108], 6.4, 5.4), capsule([-10, 108], [-4, 86], 5.4, 4.2)]);
+  // torso: quilted tunic, the hem band, a loincloth
+  const torso = cr([[-6, 147], [6.5, 147], [8, 140], [14.5, 133], [14.8, 118], [11, 101], [12.5, 88], [-14, 87], [-12.5, 102], [-15.5, 120], [-14.5, 136]]);
+  pen.erase(place(torso));
+  L(torso, w, true);
+  pen.clip(place(torso));
+  for (let k = -150; k < 150; k += 9) {
+    L([[-24 + k, 84], [-24 + k + 66, 150]], w * 0.45);
+    L([[22 - k, 84], [22 - k - 66, 150]], w * 0.45);
+  }
+  pen.clip();
+  L([[-14, 93], [12.6, 93]], w * 0.8);
+  L(cr([[8, 92], [14.5, 91.5], [16.2, 70, 1], [11.6, 70, 1], [9.4, 86]]), w, true);
+  // near leg + sandal
+  U([capsule([3, 90], [8, 50], 9.8, 7), capsule([8, 50], [8, 10], 7, 4.8)]);
+  L(cr([[1, 0.2, 1], [23, 0.2, 1], [23.5, 2.4], [16, 5.2], [10.6, 9.6], [5.2, 10.5], [1.4, 6.2]]), w, true);
+  L([[1, 1.6], [23, 1.6]], w * 0.6);
+  // the head: profile, hair, ear spool, headband with feathers
+  const face = cr([[-12.5, 171], [-3, 176.2], [7.5, 173], [11.6, 166], [12.2, 162.2, 1], [16.8, 156.4, 1], [14.1, 154.4, 1], [14.6, 152.6], [13.2, 151.2, 1], [14.0, 149.8], [12.6, 146.6], [8.6, 144.6], [2.5, 145.4], [-3.5, 149], [-11.5, 152], [-14.2, 161]]);
+  pen.erase(place(face));
+  L(face, w, true);
+  pen.blot(place(cr([[-12.8, 171.4], [-3, 176.6], [6.5, 173.6], [9.2, 169.4, 1], [2.5, 168.6], [-2.5, 166.2], [-5.2, 160.5], [-7.6, 154], [-11.8, 151.6], [-14.6, 160.8]])));
+  if (pose === 'fallen') L([[5.6, 160.6], [10.8, 160.4]], w * 0.9);
+  else {
+    L(cr([[5.4, 160.4, 1], [8.2, 162.0], [11.0, 160.9, 1], [8.0, 159.4]]), w * 0.7, true);
+    pen.blot(place(circle(9.2, 161, 0.9, 12)));
+  }
+  L(circle(-2.6, 156.6, 3.6, 24), w * 0.8, true);
+  L(cr([[-13.4, 167.8], [-3, 173.2], [8.6, 170.6], [8.8, 167.8], [-3, 170.2], [-13.2, 165.0]]), w * 0.8, true);
+  for (let i = 0; i < 3; i++) {
+    const a = 2.0 - i * 0.3;
+    const bx = -8 + i * 2;
+    const by = 171;
+    const dx = Math.cos(a);
+    const dy = Math.sin(a);
+    const at = (u: number, sd: number): P2 => [bx + dx * 20 * u - dy * 3.4 * sd, by + dy * 20 * u + dx * 3.4 * sd];
+    L(cr([at(0, 0), at(0.3, 0.9), at(0.75, 1), at(1, 0), at(0.75, -1), at(0.3, -0.9)]), w * 0.7, true);
+    L([at(0.05, 0), at(0.9, 0)], w * 0.4);
+  }
+  // near arm
+  if (pose === 'point') {
+    U([capsule([3, 134], [27, 129], 6.4, 5.4), capsule([27, 129], [50, 128], 5.4, 4.2)]);
+    L(cr([[49, 124.4], [56, 124], [57.4, 127.6], [56.4, 131.4], [50, 131.6], [48.6, 128]]), w, true);
+  } else {
+    U([capsule([3, 134], [6, 108], 6.4, 5.4), capsule([6, 108], [8, 84], 5.4, 4.2)]);
+  }
+}
+
 /** the drawing of a figure pointing a stick (codex ink, on the blank sheet) */
 function drawPointer(pen: Pen) {
-  // a striding figure in profile (facing right) holding out a long straight stick
-  pen.ink(circle(-24, 34, 4.2, 28), W2, true);
-  pen.ink(cr([[-24, 30], [-25, 20], [-26, 12]], false), W2);
-  pen.ink([[-26, 12], [-30, 2]], W2);
-  pen.ink([[-26, 12], [-20, 2]], W2);
-  pen.ink([[-24.6, 26], [-15, 26]], W2);
-  // the stick: perfectly straight (the one ruled line in this world)
-  pen.ink([[-15, 26.4], [14, 30.4]], W2 * 0.8);
+  const s = 0.19;
+  const place = (pts: P2[]) => pts.map(([x, y]) => [-25 + x * s, -18 + y * s] as P2);
+  inkPerson(pen, place, 'point', 0.5);
+  // the stick: perfectly straight and level, a ruled line running off toward the sheet's right edge
+  const hand = place([[54, 128]])[0];
+  pen.ink([hand, [28.5, hand[1]]], 0.32);
 }
-/** the drawing of a figure lying down */
+/** the drawing of a figure lying down (on its back, face up, eye closed) */
 function drawFallen(pen: Pen) {
-  pen.ink(circle(22, 6.4, 4, 28), W2, true);
-  pen.ink([[18, 5.6], [2, 4.8]], W2);
-  pen.ink([[2, 4.8], [-8, 7.4]], W2);
-  pen.ink([[2, 4.8], [-9, 2.2]], W2);
-  pen.ink([[13, 5.2], [10, 11]], W2);
+  const s = 0.16;
+  const place = (pts: P2[]) => pts.map(([x, y]) => [26 - y * s, -16 + x * s + 2.2] as P2);
+  inkPerson(pen, place, 'fallen', 0.46);
 }
 
 /** a blank amate sheet (60 × 40 cm) to draw on; layers 'pointer' / 'fallen' draw themselves (layer(i).set({draw})) */
@@ -2465,7 +2549,7 @@ export function sheetCard(cin: { envMap: THREE.Texture }, layers: ('pointer' | '
       const sheet = cr([[-30, -20], [-10, -20.6], [10, -19.8], [30, -20.2], [30.4, 0], [29.8, 20], [10, 20.4], [-10, 19.6], [-30.2, 20.2], [-29.8, 0]]);
       pen.fill(sheet, CODEX.amateLight);
     },
-    layers: layers.map((l) => (l === 'pointer' ? (pen: Pen) => drawPointer(tPen(pen, -4, -6)) : (pen: Pen) => drawFallen(tPen(pen, 4, -12)))),
+    layers: layers.map((l) => (l === 'pointer' ? (pen: Pen) => drawPointer(pen) : (pen: Pen) => drawFallen(pen))),
   });
 }
 /** a pen that offsets everything it draws (for placing sub-drawings) */
