@@ -189,7 +189,108 @@ export const CABINET = {
 // ============================================================== INTERLUDE (builder D) · 117.4–138.1
 
 // ============================================================== FINAL (builder E) · 138.1–147.5
+// The full company: "We would not be its favorite things!" ×2. Every letter from
+// the film rises in a slow swirl, backlit by the open cabinet of its favourite
+// things; then the empty HUMANITY plinth in close-up as the letters settle.
+export const FINAL = {
+  /**
+   * A · the swirl (SETUP): the subject line on each letter, the film's hopes in
+   * film order (as titled in V1–V4, the chorus avalanche and the patter); the
+   * swirl cycles through them. src: storyboard (propositions), book ("more than
+   * a hundred different hopes and copes")
+   */
+  hopes: [
+    'IT WILL NEED US',
+    'IT WILL TRADE WITH US',
+    'IT WILL KEEP US AS PETS',
+    'IT WILL LEAVE US EARTH',
+    'IT WILL LOVE US',
+    'IT WILL BE GRATEFUL',
+    'IT WILL NEED ART',
+    'IT WILL RESPECT ITS MAKERS',
+    'IT WILL GROW MORE MORAL',
+    'IT WILL CHOOSE LOVE',
+    'IT WILL HONOUR THE LAW',
+    'IT WILL FIND US CHARMING',
+  ],
+  /** A · the number line on each letter (SETUP) */
+  number: (n: number) => `PROPOSITION No. ${n}`,
+  /** A · the tally in the corner as the swirl rises: every hope in, none granted (src: book, more than a hundred) */
+  tally: { received: 100, plus: '+' },
+  /**
+   * B · the close-up: the empty plinth's card (stand-in until builder C's cabinet
+   * lands; then C's own label is used). src: book, "We would not be its favorite
+   * things, among all things it could create."
+   */
+  plinth: { name: 'HUMANITY', note: 'not selected' },
+};
 
 // ============================================================== CODA (builder E) · 147.5–184.0
+// Sober; one candle. A young man's question on a handwritten card; the MACHINE
+// door opens a crack; laughter, wonder and love held into its light (nothing
+// changes); the blank specification; THE STORY OF US closes; the last NO; the
+// desk burns away in blue; the end card (SHARED.endCard). No credits in the film.
+export const CODA = {
+  /**
+   * A · "But would it at least be a meaningful death?": the young man's card,
+   * handwritten (not letterpress), a postscript to the hundred letters (SETUP).
+   * src: book, "Would it all at least be a meaningful death…?"
+   */
+  card: { ps: 'P.S.', lines: ['Would it at least', 'be meaningful?'] },
+  /**
+   * C/D · the vignette cards held into the machine's light, one per word (SETUP):
+   * an engraving and its caption. src: book, "marvel at the beauty of the
+   * universe and laugh at the humor of it all"; storyboard (laughing face,
+   * stargazer, two hands held)
+   */
+  vignettes: { laugh: 'LAUGHTER', stars: 'WONDER', hands: 'LOVE' },
+  /** D · "the ones who're yours": the word engraved inside the locket's lid (SETUP) */
+  locket: 'yours',
+  /** C/D · the instrument at the door crack, after each card: the light goes straight through (HUD) */
+  response: { label: 'THE MACHINE', value: 'response: none' },
+  /**
+   * E · "It could, if someone built that in. But no one knows how. So far." The
+   * patent specification, its drawing blank (SETUP; the pencil note is drawn
+   * live). src: book, a mechanical mind could feel joy and wonder "if we
+   * carefully crafted it to"; "That doesn't come free. We'd have to work for it."
+   */
+  spec: {
+    head: 'SPECIFICATION',
+    no: 'Letters Patent No. ——',
+    title: ['APPARATUS FOR', 'WONDER, LAUGHTER & LOVE'],
+    for: 'to be built into a thinking machine',
+    fig: 'Fig. 1',
+    rows: [
+      ['Inventor', '—'],
+      ['Method', 'not yet known'],
+    ],
+    spec: 'specification: not yet known',
+    pencil: '(so far)',
+  },
+  /**
+   * F · "It won't carry on our story.": the book and the engravings its pages
+   * riffle back through, newest first (SETUP). The first page is our story's
+   * first page. src: book, a future empty of "wonder and joy and humor and love"
+   */
+  book: {
+    title: ['THE STORY', 'OF US'],
+    pages: [
+      'a hundred letters',
+      'the planets',
+      'a cat on a cushion',
+      'two nations, trading',
+      'the power station',
+      'the motorcar',
+      'the telescope',
+      'the printing press',
+      'the first ships',
+      'the first song',
+      'the first fire',
+      'Chapter One',
+    ],
+  },
+  /** H · "NO!": the biggest stamp of the night, on the young man's card (src: book, "to answer the question anyway: No.") */
+  stamp: 'NO',
+};
 
 // ============================================================== END
