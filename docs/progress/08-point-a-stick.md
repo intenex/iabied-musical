@@ -51,8 +51,8 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 | builder | owns | status |
 |---|---|---|
 | ps-a | intro, v1; heroes `ps-shore.ts` (world, fire, lit circle), `ps-codex.ts` (figures, speech scrolls, unInk, glyphs) | near sign-off (R3; hero fire clamp 84f8bdb; EDIT block 3989d66). Last notes: 9:16 tally framing and key size, 9:16 fleet, the face-like shadow on the board |
-| ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, StickSet, AllowedCards), `ps-lattice.ts` (line primitive) | pre round 2 6cfb5bd + polish 25dea77 (EDIT 1b8d499); reads well in the whole-film pass; finishing its own polish list |
-| ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | round 1 0693bdc (matte captions, frost ferns, the missing rule framed, the tic-tac-toe tree). Round-2 notes sent: the ending must use A's real shore (it reads as a tiled floor), enlarge small tags, ease the woodcut table hatch, a frost close-up on 'cold' |
+| ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, StickSet, AllowedCards), `ps-lattice.ts` (line primitive) | **SIGNED OFF** (final cc0c8e7; EDIT block current). The agent has finished. Its own leftover ideas: P1 9:16 ship edge clip, a more anatomical brain fold. Optional |
+| ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | round 2 ed77126; the frost insert and missing rule are great. Last note: match the ending's overhead look to D's final (no bloom dot, faint rulings, dark paper, the camera close enough to read the beach) |
 | ps-d | ch2, final, outro; no heroes (composes A, B, C) | near sign-off (round2c, 2eaa52b). Last notes: overhead tags at phone size (check 'everything we don't'), 9:16 outro framing, the THE NEW SHIP tag |
 | ps-e | br1, br2; hero `ps-signals.ts` | round 2 a304799 (EDIT block 6dc8c1d); strong. Last notes: 9:16 lyrics over the bright foam, knowledge-map tags at phone size, the transient blob at 193.8 |
 
