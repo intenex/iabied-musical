@@ -131,6 +131,65 @@ Lyrics: both sections spread `VOICES` (hostess gold serif, skeptic cream sans, c
 
 ## D · BONUS + BR1 + BR2 (builder D)
 
+Files: `sections/bonus.ts` (+ `bonus-time.ts` word times and the shared word helpers, `bonus-tree.ts` the oak, `bonus-co2.ts` the CO₂ kit models and the carbon rings, `bonus-scale.ts` the big dial scale, `bonus-lights.ts` the amber sirens, `bonus-tags.ts` the exhibit tags, `bonus-kit.ts` materials and the printed `Card`), `sections/br1.ts` (+ `br1-time.ts`, `br1-paper.ts` the 2008 front page and its photo world, `br1-world.ts` the panel desk, faceless panellists, 2008 computer, lab bench and the haze cone, `br1-protein.ts` the protein string / AlphaFold ribbon, `br1-stage.ts` the dark studio with one spot), `sections/br2.ts` (+ `br2-time.ts`, `br2-medal.ts` the laurel medal, `br2-cards.ts` the PREDICTED / HAPPENED cards and the exhibit rods). Words: copy.ts `BONUS`, `BR1`, `BR2` (+ `SHARED.plaques`). Built on A's `qz-studio.ts`, B's `qz-puppets.ts` / `qz-podium.ts`, E's `qz-plaques.ts`.
+
+### Shot table
+Every hit is keyed to a sung word by its text (`bonus-time.ts`, `br1-time.ts`, `br2-time.ts`, with take-1 fallbacks); the two buzzers and the ding are the first kick onset after the skeptic's word (`kickAfter`).
+
+| time | shot | on screen | file | copy group | constants |
+|---|---|---|---|---|---|
+| 106.24 → "A" −0.12 | bonus B1 | the hostess at her lectern holds up her BONUS card; amber sirens spin on the tote board's corners; BONUS ROUND lands on "round" | `bonus.ts`, `bonus-lights.ts` | `BONUS.head`, `BONUS.card` | `SIREN_X`, `SIREN` (bonus-lights) |
+| → "so" −0.05 | B2 | macro on the acorn on the plinth (tag A SEED · a few grams on "seed"); the bell jar flies; it splits on "grows" and an oak grows up through the set in time-lapse (it scales up from a sapling) | `bonus.ts`, `bonus-tree.ts` | `BONUS.seed` | `DOME_LEAD`, `GROW_END`, `THICK_TAIL`, `TREE` (bonus-tree) |
+| → "The"¹ −0.1 | B3 | low from the house: the oak in the flies; the big scale's needle slams to TONS on "tons"; the tote board's three answer rows riffle face down | `bonus.ts`, `bonus-scale.ts` | `BONUS.dial` | `SCALE_AT`, `SCALE_YAW`, `needleAt()` |
+| → buzz² +0.12 | B4 | the skeptic at his podium: "The soil!" and "The sunlight!", each met by B's verdict flash ✕ (buzzer lamp, NO lamp); SOIL / SUNLIGHT land on the board on his words | `bonus.ts` | `BONUS.answers` | `SKEPTIC_AT()`, his `armsAt` keys |
+| → "air"² −0.15 | B5 | the hostess at her lectern, the board behind her: THE AIR! lands on "air", ✓ and the DING; the wrong rows riffle to SOIL: MOSTLY ROCK and LIGHT ISN'T STUFF | `bonus.ts` | `BONUS.answers` | board program in `setup()` |
+| → "a"² +0.1 | B6 | under the crown looking upstage into the sun pouring through the parted curtain and open back door; CO₂ kit models drift in the beam into the leaves (CO₂ FROM THE AIR on "air"); the hero comes apart on "wood": O=O floats away (THE OXYGEN GOES), the carbon dives into the twig (THE CARBON STAYS) | `bonus.ts`, `bonus-co2.ts`, `bonus-tree.ts` | `BONUS.co2/oxygen/carbon` | `SUN`, `DOOR_LEAD`, `MOL_N`, `ATOM` (bonus-co2) |
+| → "on" +0.35 | B7 | looking down onto a slice of the trunk that has slid out on brass rails: the carbons pack into rings, pith outward; the brass label A TREE IS ABOUT HALF WATER… | `bonus.ts`, `bonus-tree.ts`, `bonus-co2.ts` | `BONUS.note` | `CUT`, `CUT_LAG`, `CUT_SLIDE`, `RINGS` |
+| → 121.61 | B8 | THE FLOOR in front, the oak in the sun behind; plaque 4 EVERY TREE slams in on "sun!" (E's row lands it by itself) | `bonus.ts` | `SHARED.plaques` | B8 camera in `camFor` |
+| 121.61 → "Back" +0.9 | br1 O | the set goes black; the spot bangs on (`SPOT_AT`) on the plinth: the hostess beside it sings, the bell jar flies off a newspaper on the turntable; the masthead prints on "Back" | `br1.ts`, `br1-stage.ts` | `BR1.paper.masthead` | `SPOT_AT`, `DOME_OUT`, `HOSTESS_AT`, `BRIDGE_SPOT` (br1-stage) |
+| → "experts" −0.35 | M | down onto the masthead (The Morning Naysayer); the year box prints 2008 on "eight" | `br1.ts`, `br1-paper.ts` | `BR1.paper.folio/year` | `PRINT.top/year` |
+| → "Predict" −0.3 | P | across the live halftone photo: the faceless panel at its desk (EXPERT nameplates, a beige computer) nods as it swears; caption THE PANEL, WHO ASKED NOT TO BE NAMED… | `br1.ts`, `br1-paper.ts`, `br1-world.ts` | `BR1.paper.photoCaption`, `BR1.nameplate` | `PRINT.photo` |
+| → "Never" −0.25 | B | the explainer box: WHAT IS A PROTEIN? prints on "Predict" with the live photo of the bead string (a long chain of building blocks); the body and WHAT SHAPE WILL IT FOLD INTO? print on "shape"; the string curls on "folds" | `br1.ts`, `br1-paper.ts`, `br1-protein.ts` | `BR1.paper.box` | `PRINT.box/boxQ` |
+| → "That's" −0.25 | H | up off the page: PROTEIN FOLDING: "NEVER" slams in on "Never!" (flash, kick) | `br1.ts` | `BR1.paper.head` | `PRINT.head` |
+| → "Far" −0.3 | S | the subhead prints on "thousand" and counts to 1,000 over "thousand years"; down to the lab photo, printed on "lab" | `br1.ts` | `BR1.paper.sub/subFinal/labCaption` | `COUNT_LAG`, `PRINT.sub/lab` |
+| → 137.87 | C | the computer box: FAR TOO HARD FOR ANY COMPUTER over "Far too hard"; the photo and its live caption (PROGRESS SO FAR: 0.0001%) on "computer"; the ticker on "however"; up to the whole front page | `br1.ts` | `BR1.paper.computerHead/computerCaption/ticker` | `PRINT.comp/ticker` |
+| 137.87 → "(A" −0.15 | br2 A | from the whole page down into the explainer box; on "AlphaFold!" the printed chain leaps off the page (its photo keeps only the hook) and snaps into Cherenkov-blue ribbons over the plinth; the ALPHAFOLD · 2018–2022 tag springs up on its rod | `br2.ts`, `br1-protein.ts`, `br2-cards.ts` | `BR2.alpha` | `SNAP_LAG`, `FOLD_AT`, `GLOW_RAMP`, `BLUE_LIGHT`, `TAG_LAG`, `ROD`, `FOLD` (br1-protein) |
+| → "Nobel" −0.15 | N | round the ribbon; the A NARROW AI badge springs up on "narrow" | `br2.ts` | `BR2.narrow` | `ROD` |
+| → "If" −0.1 | M | the laurel medal swings in on its ribbon on "Nobel"; close on its face as 2024 is engraved over "Twenty twenty-four" (a spark rides the cut) | `br2.ts`, `br2-medal.ts` | `BR2.medal` | `MEDAL_PIVOT`, `MEDAL_LEN`, `MEDAL_LEAD`, `swingAt()` |
+| → "Nature's" −0.12 | L | pull back to a two-shot of the cards: PREDICTED (2008) drops on "life", HAPPENED on "mind" (9:16 pans card to card); down to the house view of THE FLOOR, plaque 5 slams in on "more" | `br2.ts`, `br2-cards.ts` | `BR2.predicted/happened` | `CARD_AT`, `HOUSE`, `dropAt()` |
+| → 151.49 | F | onto THE FLOOR (five lit plaques, the header), read-along up top; on "floor!" they flare; then the crane rockets up the fly tower and arrives face to face with THE CEILING: ONLY THE LAWS OF PHYSICS, the tower climbing on above it; E's final cuts in from the house | `br2.ts` | `SHARED.plaques.floor/ceiling` | `CRANE_LAG`, `CRANE_TOP` |
+
+Read-along: every section spreads `VOICES` (hostess serif gold, skeptic sans cream), except br1's page shots, which use `VOICES_ON_PAPER` (dark ink over the newsprint, its own paper scrim). Placement is `low` (16:9) / 0.84–0.86 (9:16) everywhere except br2's F shot, which goes `high` (0.16 in 9:16) to keep clear of THE FLOOR's header.
+
+### Recipes
+- **Change any word on screen** (tote rows, tags, the newspaper's masthead, headline, story, ticker, captions, the medal, the cards): copy.ts `BONUS`, `BR1`, `BR2`. All are drawn into textures at setup (reload the page). The tote board takes 14 characters on its headline and 18 on a row. The newspaper's layout is `PAGE.rects` in `br1-paper.ts` (page coords, top-left origin); its body type is set justified at a size proportional to the column.
+- **A newspaper element prints too early or late:** `revAt()` in `br1.ts` maps each element to its word; `PRINT` sets each roller's duration.
+- **The halftone dots are too coarse / fine:** `PAGE.cell` (the screen's cell size in metres) in `br1-paper.ts`. The photo world's lighting (contrast of the halftone photos): `PhotoWorld` key/rim/pool lights.
+- **The 2008 photos' framing:** `PhotoWorld` cameras (`C.photo/chain/lab/comp`) in `br1-paper.ts`.
+- **The spot in the dark bridge:** `BRIDGE_SPOT` in `br1-stage.ts` (position, aim, cone, power, haze).
+- **The ribbon:** fold geometry in `buildFold()` (`br1-protein.ts`); its colours and glow in `RIB_FRAG`; the snap's wave and per-residue flight in `FOLD`; its size and spin `FOLD_AT` (`br2.ts`).
+- **The tree:** crown size, trunk, leaf size and count in `TREE` (`bonus-tree.ts`); bark colours `uBarkA/uBarkB/uLichen`; the time-lapse curve `growCurve()`; when it grows `GROW_END`, `THICK_TAIL` (`bonus.ts`). The tree is grown once per page (cached in `ctx.shared.qzD_tree`).
+- **The molecules:** sizes `ATOM`, how many `MOL_N`, the hero's split time = "wood"; the others split between "air" and "on" (`planMolecules()` in `bonus.ts`). The rings on the slice: `RINGS`; the slice: `CUT`.
+- **The sun:** `SUN` (lamp, aim, power, haze) and `DOOR_LEAD` in `bonus.ts`.
+- **The crane up the tower:** `CRANE_LAG` (after "floor"), `CRANE_TOP` (arrival height); the 9:16 hold sits farther back so the 11 m sign fits.
+- **Move a camera:** each shot's branch in that section's `camFor()`; `P ?` values are 9:16.
+
+### Re-render (both aspects)
+```bash
+npx tsx render/frames.ts --video quiz-3d --at 106.8,108.6,110.2,111.5,113.1,114.0,115.4,116.9,117.5,119.4,120.3,122.6,124.5,126.0,128.6,130.3,132.2,135.6,137.5,138.6,139.0,140.2,142.9,144.4,145.9,147.0,149.0,150.6,151.45 --out /tmp/qz-d --sheet
+```
+```bash
+npx tsx render/frames.ts --video quiz-3d --w 1080 --h 1920 --at 106.8,108.6,110.2,111.5,113.1,115.4,116.9,117.5,119.4,120.3,122.6,124.5,126.0,128.6,130.3,132.2,135.6,137.5,138.6,139.0,140.2,142.9,144.4,145.9,147.0,149.0,150.6,151.45 --out /tmp/qz-d-p --sheet
+```
+```bash
+npx tsx render/qa-fit.ts --video quiz-3d --from 106 --to 152
+```
+
+### Gotchas
+- The newspaper's photos are rendered from a separate photo world in `prepare()` once per frame: they don't motion-blur (it's print), and they only update when the frame is rendered through the song runtime.
+- The tree's leaves and bark are grown at setup; the slice-out cutaway removes a band of the trunk in the bark shader (`uCut`), so any change to `CUT` moves both the gap and the slice.
+- br1 and br2 each build their own Studio, page and photo world (one per section group); the page's print texture is shared through `ctx.shared.qzD_page`.
+
 ## E · CH2 + FINAL + OUTRO (builder E)
 
 Files:
