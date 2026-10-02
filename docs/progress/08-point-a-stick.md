@@ -50,11 +50,11 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 
 | builder | owns | status |
 |---|---|---|
-| ps-a | intro, v1; heroes `ps-shore.ts` (world, fire, lit circle), `ps-codex.ts` (figures, speech scrolls, unInk, glyphs) | near sign-off (R3; hero fire clamp 84f8bdb; EDIT block 3989d66). Last notes: 9:16 tally framing and key size, 9:16 fleet, the face-like shadow on the board |
+| ps-a | intro, v1; heroes `ps-shore.ts` (world, fire, lit circle), `ps-codex.ts` (figures, speech scrolls, unInk, glyphs) | **SIGNED OFF** (3503ee5, 9d148b4; heroes 84f8bdb, 81221cc; EDIT 3989d66, 43bb362) |
 | ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, StickSet, AllowedCards), `ps-lattice.ts` (line primitive) | **SIGNED OFF** (final cc0c8e7; EDIT block current). The agent has finished. Its own leftover ideas: P1 9:16 ship edge clip, a more anatomical brain fold. Optional |
 | ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | round 2 ed77126; the frost insert and missing rule are great. Last note: match the ending's overhead look to D's final (no bloom dot, faint rulings, dark paper, the camera close enough to read the beach) |
 | ps-d | ch2, final, outro; no heroes (composes A, B, C) | **SIGNED OFF** (be4e70a, copy d829f77, EDIT 44e5607). Seams checked: v2b→ch2 at 133.7, br2→final at 204.9, final→outro black from 227.5 |
-| ps-e | br1, br2; hero `ps-signals.ts` | round 2 a304799 (EDIT block 6dc8c1d); strong. Last notes: 9:16 lyrics over the bright foam, knowledge-map tags at phone size, the transient blob at 193.8 |
+| ps-e | br1, br2; hero `ps-signals.ts` | round 3 polish 02aa1c4 (anatomical brain folds, 9:16 lyrics in the sky band); waiting for its final report |
 
 The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md). To relaunch a builder in a new session, send its brief again and add: "You are resuming builder X. Read your EDIT.md block and `git log -- <your files>` for what's done."
 
