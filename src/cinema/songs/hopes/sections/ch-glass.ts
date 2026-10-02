@@ -22,7 +22,7 @@ export const GLASS = { r: 0.034, handle: 0.085 };
 const VIEWS = [CHORUS.copes[3], CHORUS.copes[10], CHORUS.copes[18], CHORUS.copes[6], CHORUS.lensFind];
 
 function viewTex(txt: string, k: number) {
-  const S = 512;
+  const S = 1024;
   const [cv, c] = canvas(S, S);
   laidPaper(c, S, S, { seed: 70 + k, laid: true });
   const words = txt.split(' ');
@@ -37,14 +37,15 @@ function viewTex(txt: string, k: number) {
   }
   if (cur) lines.push(cur);
   const italic = k === VIEWS.length - 1;
-  const px = italic ? 58 : 84;
+  const px = italic ? 116 : 168;
   lines.forEach((l, i) => {
     inkText(c, italic ? l : l.toUpperCase(), S / 2, S / 2 + (i - (lines.length - 1) / 2) * px * 1.02 + px * 0.35, {
       font: italic ? font('serifItalic', 600, px) : font('display', 900, px),
       color: HC.ink,
       align: 'center',
-      maxW: S - 70,
+      maxW: S - 140,
       seed: k,
+      uneven: 0.15,
     });
   });
   return texture(cv, true);
@@ -100,14 +101,14 @@ export class Magnifier {
     ring.castShadow = true;
     this.group.add(ring);
     // the magnified view on the lens, then the glass's sheen over it
-    this.lensMat = officeMat(cin, { map: this.views[0], color: 0xb8b0a0, roughness: 0.7, env: 0.03, emissive: new THREE.Color(1, 0.95, 0.85), emissiveMap: this.views[0], emissiveIntensity: 0.02 });
+    this.lensMat = officeMat(cin, { map: this.views[0], color: 0xd0c8b8, roughness: 0.8, env: 0.02, emissive: new THREE.Color(1, 0.95, 0.85), emissiveMap: this.views[0], emissiveIntensity: 0.02 });
     const lens = new THREE.Mesh(new THREE.CircleGeometry(GLASS.r, 64), this.lensMat);
     lens.rotation.x = -Math.PI / 2;
     lens.position.y = 0.0005;
     this.group.add(lens);
     const sheen = new THREE.Mesh(
       new THREE.SphereGeometry(GLASS.r * 3.2, 48, 16, 0, Math.PI * 2, 0, 0.32),
-      officeMat(cin, { color: 0xffffff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.08, env: 0.8, depthWrite: false }),
+      officeMat(cin, { color: 0xffffff, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.035, env: 0.6, depthWrite: false }),
     );
     sheen.position.y = 0.0015 - GLASS.r * 3.2 * Math.cos(0.32);
     this.group.add(sheen);

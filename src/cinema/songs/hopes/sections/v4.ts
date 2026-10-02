@@ -9,7 +9,7 @@ import { curtainCurve, THEATRE } from '../../../heroes/hc-theatre.ts';
 import { VOICES, VOICES_ON_PAPER } from '../look.ts';
 import { V4, SHARED } from '../copy.ts';
 import { v4Times, type V4Times } from './v4-time.ts';
-import { getWorld, hideProps, PLACE, verdictCam, type World } from './v4-set.ts';
+import { getWorld, hideProps, PLACE, verdictCam, VERDICT_GRADE, STAGE_SOAK, type World } from './v4-set.ts';
 import { STUDY } from './v4-study.ts';
 import { B_ORBIT_AT } from './v4-orrery.ts';
 import { paperTag, hairline, EDGE, TALLY_TAG } from './v4-hud.ts';
@@ -72,9 +72,21 @@ const B_CAM_P = { a0: 0.25, a1: 0.5, r0: 0.62, r1: 0.52, y0: 0.36, y1: 0.31 };
 const B_PIE_P = { d: 0.2, dx: -0.04 };
 /** B: the pie card's turn toward the camera */
 const B_PIE_YAW = -0.15;
-/** C: how much of the frame width the stage opening fills, close then pulled back [landscape, portrait]
+/** C: how much of the frame width the stage opening fills before the insert [landscape, portrait]
  *  (portrait shows the whole proscenium, header included, rather than cropping its lettering) */
-const C_FILL = { near: [1.15, 0.7], far: [0.64, 0.6] };
+const C_FILL = { near: [1.15, 0.7] };
+/**
+ * C: the SAME SLIVER insert on "hundred": the two pie cards at the foot of the stage, big enough to read.
+ * Positions are [x from the theatre's centre, z]; look = the camera's target [x, y, z]; cam = the camera's
+ * offset from it. 16:9: side by side; 9:16: the planets' pie behind, the money pie in front.
+ * The push starts `lead` s before "hundred" and takes `dur`.
+ */
+const C_INSERT = {
+  lead: 0.3,
+  dur: 0.55,
+  land: { planets: [-0.058, 0.2], money: [0.058, 0.2], look: [0, 0.064, 0.2], cam: [0, 0.03, 0.27], fov: 34 },
+  port: { planets: [0, 0.06], money: [0, 0.3], look: [0, 0.05, 0.17], cam: [0, 0.27, 0.42], fov: 40 },
+};
 /** C: the curtain rises this long after the shot opens */
 const CURTAIN_LAG = 0.05;
 /** C: the planets' pie stands up this long before "hundred"; the money pie on "hundred" */
@@ -84,22 +96,24 @@ const MARCH_LEAD = 0.7;
 const MARCH_DUR = 2.5;
 /** D: the stamp lands this long after "agrees" starts (the stressed "-grees") */
 const STAMP_LAG = 0.06;
-/** D: he starts laughing just before "he" (LAUGH_LEAD), flicks the letter back over his shoulder on "he"
- *  (it flutters down onto the boards in TOSS_DUR, right where the stamp comes down) */
-const LAUGH_LEAD = 0.12;
-const TOSS_DUR = 0.24;
+/** D: he bursts out laughing on "ants" (+ LAUGH_LAG) as the camera rises to him, and flicks the letter up over
+ *  his shoulder on "he" (it sails over his hat and flutters down beside the print in TOSS_DUR) */
+const LAUGH_LAG = 0.05;
+const TOSS_DUR = 0.42;
 /** the toy stage's light in the study shots: low footlights, so the gentleman is a backlit figure */
 const STAGE_LIGHT = { foot: 0.3, glow: 0.22 };
 /** exposure on the candlelit stage (the footlights bloom hard at 1) */
 const STAGE_EXPOSURE = 0.85;
 /** D: the camera in stage space [x, y, z], start → end of the shot; [landscape, portrait] */
 const D_CAM = {
-  from: [[-0.05, 0.17, 0.5], [-0.04, 0.22, 0.66]],
-  to: [[-0.02, 0.14, 0.42], [-0.02, 0.19, 0.58]],
+  from: [[-0.04, 0.16, 0.58], [-0.04, 0.2, 0.72]],
+  to: [[-0.02, 0.15, 0.52], [-0.02, 0.19, 0.66]],
+  /** where it looks (stage space): high enough that his hat and the letter's arc stay in frame */
+  look: [0.0, 0.085, -0.01],
 } as const;
 /** D: the macro track among the ants (stage space): camera offset from the lead ant, how far ahead it
  *  looks, the lens; it leaves the ants this long before "ants" and is wide by "see" */
-const D_MACRO = { off: [0.03, 0.026, 0.1], look: 0.015, fov: 32, leave: 0.25 };
+const D_MACRO = { off: [0.03, 0.03, 0.12], look: 0.015, fov: 34, leave: 0.25 };
 /** D portrait: the macro camera waits ahead of the column (it marches toward -x) and looks back along it */
 const D_MACRO_P = { off: [-0.07, 0.03, 0.07], look: -0.06, fov: 40 };
 /** D: the stamp's hold on the boards and lift (quick, so the print reads before the cut) */
@@ -212,8 +226,8 @@ function stageParams(t: number, T: V4Times, sp: Span, shot: Shot) {
   const curtain = shot === 'C' ? curtainCurve(t, sp.t0 + CURTAIN_LAG, Infinity, 0.75) : 1;
   w.theatre.update({ t, curtain, drops: [1], footlights: STAGE_LIGHT.foot, glow: STAGE_LIGHT.glow });
   const march = shot === 'D' ? clamp01((t - T.build + MARCH_LEAD) / MARCH_DUR) : 0;
-  const laugh = shot === 'D' ? smooth(seg(t, T.he - LAUGH_LEAD, T.he + 0.1)) : 0;
-  const toss = shot === 'D' ? seg(t, T.he, T.he + TOSS_DUR) : 0;
+  const laugh = shot === 'D' ? smooth(seg(t, T.ants + LAUGH_LAG, T.ants + LAUGH_LAG + 0.2)) : 0;
+  const toss = shot === 'D' ? seg(t, T.he - 0.15, T.he - 0.15 + TOSS_DUR) : 0;
   const palace = shot === 'D' ? easeOutBack(clamp01((t - T.palace + 0.05) / 0.35), 2.2) : 0;
   w.study.update({ t, back: 1, laugh, toss, letter: 1, landAt: PLACE.stagePrint.clone().add(LETTER_LAND), march, ants: shot === 'D' ? 1 : 0, palace: shot === 'D' ? Math.max(0.0, palace) : 0, basket: 0.25, paper: 0 });
 }
@@ -222,26 +236,30 @@ function shotC(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   const w = W!;
   const P = ctx.cin.portrait;
   stageParams(t, T, sp, 'C');
-  // the two pies at the foot of the stage
-  const dx = P ? PLACE.pieDx.port : PLACE.pieDx.land;
+  // the two pies at the foot of the stage: side by side (16:9), one behind the other (9:16)
   const th = PLACE.theatre;
-  const pz = P ? PLACE.pieZP : PLACE.pieZ;
-  w.piePlanets.group.position.set(th.x - dx, 0, pz);
-  w.piePlanets.group.rotation.y = P ? 0.12 : 0.18;
-  w.pieMoney.group.position.set(th.x + dx, 0, pz);
-  w.pieMoney.group.rotation.y = P ? -0.12 : -0.18;
+  const ins = P ? C_INSERT.port : C_INSERT.land;
+  w.piePlanets.group.position.set(th.x + ins.planets[0], 0, ins.planets[1]);
+  w.pieMoney.group.position.set(th.x + ins.money[0], 0, ins.money[1]);
+  w.piePlanets.group.rotation.y = 0;
+  w.pieMoney.group.rotation.y = 0;
   // (hidden until they rise: an empty easel on the desk reads as clutter)
   const pieShow = t > T.hundred - PIE_LEAD - 0.05 ? 1 : 0;
-  w.piePlanets.set({ up: easeOutBack(clamp01((t - (T.hundred - PIE_LEAD)) / 0.4), 1.6), glow: 0.4, show: pieShow });
-  w.pieMoney.set({ up: easeOutBack(clamp01((t - T.hundred) / 0.4), 1.6), glow: 0.4 + 0.6 * smooth(seg(t, T.million, T.million + 0.3)), show: pieShow });
-  // camera: from the stalls, close on the stage; pulls back on "hundred" to take in both pies
+  w.piePlanets.set({ up: easeOutBack(clamp01((t - (T.hundred - PIE_LEAD)) / 0.4), 1.6), glow: 0.3, show: pieShow });
+  w.pieMoney.set({ up: easeOutBack(clamp01((t - T.hundred) / 0.4), 1.6), glow: 0.3 + 0.4 * smooth(seg(t, T.million, T.million + 0.3)), show: pieShow });
+  // camera: from the stalls, close on the stage and the gentleman; on "hundred" it pushes down onto the
+  // two pies (the insert), him soft on the stage behind them
   const near = w.theatre.frontShot({ portrait: P, fill: P ? C_FILL.near[1] : C_FILL.near[0], lift: 0.02 });
-  const far = w.theatre.frontShot({ portrait: P, fill: P ? C_FILL.far[1] : C_FILL.far[0], lift: 0.07 });
-  const u = easeInOutCubic(seg(t, T.hundred - 0.5, T.hundred + 0.6));
-  const drift = seg(t, sp.t0, sp.t1);
-  const pos = near.pos.clone().lerp(far.pos, u).add(V(0.01, 0, -0.03).multiplyScalar(drift * (1 - u)));
-  const tgt = near.target.clone().lerp(far.target.clone().add(V(0, -0.045, 0.06)), u);
-  return { pos, tgt, fov: near.fov, focus: pos.distanceTo(stageWorld(STUDY.man)), ap: lerp(0.004, 0.0022, u) };
+  const drift = seg(t, sp.t0, T.hundred);
+  const nPos = near.pos.clone().add(V(0.01, 0, -0.03).multiplyScalar(drift));
+  const iTgt = V(th.x + ins.look[0], ins.look[1], ins.look[2]);
+  const iPos = iTgt.clone().add(V(ins.cam[0], ins.cam[1], ins.cam[2]));
+  const u = easeInOutCubic(seg(t, T.hundred - C_INSERT.lead, T.hundred - C_INSERT.lead + C_INSERT.dur));
+  const creep = seg(t, T.hundred, sp.t1);
+  const pos = nPos.lerp(iPos, u).add(V(0, -0.004, -0.012).multiplyScalar(creep * u));
+  const tgt = near.target.clone().lerp(iTgt, u);
+  const focus = lerp(pos.distanceTo(stageWorld(STUDY.man)), pos.distanceTo(iTgt), u);
+  return { pos, tgt, fov: lerp(near.fov, ins.fov, u), focus, ap: lerp(0.004, 0.0016, u) };
 }
 
 function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
@@ -253,14 +271,16 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   const s = slam(t, tSlam, D_SLAM);
   const pr = w.stagePrint.mesh.getWorldPosition(new THREE.Vector3());
   w.stamp.set({ pos: pr, yaw: Math.PI / 2 + 0.06, ...s });
-  w.stagePrint.set(inkMotion(t, tSlam));
+  const im = inkMotion(t, tSlam);
+  w.stagePrint.set({ amount: im.amount, spread: im.spread * STAGE_SOAK });
   // camera: down among the ants first (a macro track alongside the column, the palace popping
   // up ahead), then up and back over the footlights for him, the laugh and the stamp
   const lead = w.study.leadAnt();
   const dm = P ? D_MACRO_P : D_MACRO;
   const mPos = stageWorld(V(lead.x + dm.off[0], dm.off[1], lead.z + dm.off[2]));
-  const mTgt = stageWorld(V(lead.x - dm.look, 0.012, lead.z - 0.005));
   const rackPal = smooth(seg(t, T.palace + 0.05, T.palace + 0.45));
+  // as focus racks to the palace the lens tilts up to take in its domes
+  const mTgt = stageWorld(V(lead.x - dm.look, lerp(0.012, 0.03, rackPal), lead.z - 0.005));
   const palW = stageWorld(STUDY.palace.clone().add(V(0, 0.03, 0.03)));
   const mFocus = lerp(mPos.distanceTo(stageWorld(lead)), mPos.distanceTo(palW), rackPal);
   const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
@@ -268,7 +288,7 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   const c1 = D_CAM.to[P ? 1 : 0];
   const wPos = stageWorld(V(lerp(c0[0], c1[0], u), lerp(c0[1], c1[1], u), lerp(c0[2], c1[2], u)));
   const fp = stageWorld(V(-0.02, 0.03, 0.03));
-  const wTgt = stageWorld(V(-0.01, 0.045, -0.01));
+  const wTgt = stageWorld(V(D_CAM.look[0], D_CAM.look[1], D_CAM.look[2]));
   const k = easeInOutCubic(seg(t, T.ants - D_MACRO.leave, T.see - 0.05));
   const pos = mPos.lerp(wPos, k);
   const tgt = mTgt.lerp(wTgt, k);
@@ -280,7 +300,7 @@ function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   tgt.lerp(vc.tgt, kv);
   const focusV = lerp(focus, vc.pos.distanceTo(vc.tgt), kv);
   pos.add(shake(t * 1.0, IMPACT_SHAKE * s.impact, 3));
-  return { pos, tgt, fov: lerp(lerp(dm.fov, P ? 50 : 38, k), vc.fov, kv), focus: focusV, ap: lerp(lerp(0.0012, 0.0026, k), 0.0014, kv) };
+  return { pos, tgt, fov: lerp(lerp(dm.fov, P ? 50 : 38, k), vc.fov, kv), focus: focusV, ap: lerp(lerp(0.0012, 0.0026, k), 0.0009, kv) };
 }
 
 // ---------------------------------------------------------------- section
@@ -303,7 +323,8 @@ const section: CinemaSection = {
     const sp = spanAt(t);
     // the letter's flight and the stamp's drop are fast: a short shutter keeps them crisp
     if (sp.shot === 'A' && (t < S.T.then + 0.6 || t > S.T.earth - 0.2)) return 0.25;
-    if (sp.shot === 'D' && t > S.T.agrees) return 0.25;
+    // (from his laugh: short, so his heaving shoulders and the tossed letter stay crisp)
+    if (sp.shot === 'D' && t > S.T.ants) return 0.25;
     return 0.45;
   },
   update(ctx, sub: SubFrame) {
@@ -334,10 +355,13 @@ const section: CinemaSection = {
         w.orrery.group.visible = false;
         cam = shotC(ctx, t, T, sp);
         break;
-      default:
+      default: {
         w.orrery.group.visible = false;
         cam = shotD(ctx, t, T, sp);
-        gradeOffice(cin, { exposure: STAGE_EXPOSURE });
+        // the close look at the print is darker and less bloomy: matte ink, not neon
+        const kv = easeOutExpo(seg(t, T.agrees + STAMP_LAG + VERDICT_PUSH[0], T.agrees + STAMP_LAG + VERDICT_PUSH[1]));
+        gradeOffice(cin, { exposure: lerp(STAGE_EXPOSURE, VERDICT_GRADE.exposure, kv), bloom: lerp(0.32, VERDICT_GRADE.bloom, kv), halation: lerp(0.3, VERDICT_GRADE.halation, kv) });
+      }
     }
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     w.orrery.faceMark(cin.camera);
@@ -373,8 +397,8 @@ const section: CinemaSection = {
       paperTag(c, head.x + (P ? 60 : 250), head.y - (P ? 200 : 120), V4.billionaire.role, V4.billionaire.roleSub, { a: ra, k, anchor: head, W: cin.W, H: cin.H });
       const a = cin.project(w.piePlanets.sliverWorld());
       const b = cin.project(w.pieMoney.sliverWorld());
-      const ha = seg(t, T.million, T.million + 0.15);
-      hairline(c, a, b, V4.sameSliver, { a: ha, draw: seg(t, T.million, T.million + 0.6), k, lift: P ? 70 : 110 });
+      const ha = seg(t, T.million - 0.05, T.million + 0.1);
+      hairline(c, a, b, V4.sameSliver, { a: ha, draw: seg(t, T.million, T.million + 0.45), k: k * 1.2, lift: P ? 40 : 70 });
     }
     if (sp.shot === 'D') {
       // after the stamp: why he said no, and the tally
@@ -402,7 +426,9 @@ const section: CinemaSection = {
     if (!S) return { ...VOICES };
     const sp = spanAt(t);
     const P = ctx.cin.portrait ? 1 : 0;
-    const place = LYRIC[sp.shot][P];
+    let place: number = LYRIC[sp.shot][P];
+    // 9:16, the SAME SLIVER insert: the cards fill the lower frame, so the line goes to the top
+    if (P && sp.shot === 'C' && t > S.T.hundred - C_INSERT.lead) place = 0.075;
     const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.5);
     return { ...(sp.shot === 'A' ? VOICES : VOICES), place, pulse };
   },

@@ -30,7 +30,7 @@ const LOUPE_X = 30;
 type Kind = 'planets' | 'money';
 
 /** canvas px of the pie centre, radius, and the loupe, on the card texture (for HUD hairlines) */
-export const PIE_GEOM = { cw: 1000, ch: 1300, cx: 500, cy: 560, r: 300, lx: 790, ly: 905, lr: 130 };
+export const PIE_GEOM = { cw: 1000, ch: 1300, cx: 500, cy: 455, r: 245, lx: 800, ly: 700, lr: 112 };
 
 function drawPie(c: CanvasRenderingContext2D, kind: Kind) {
   const { cw, ch, cx, cy, r, lx, ly, lr } = PIE_GEOM;
@@ -148,10 +148,17 @@ function drawPie(c: CanvasRenderingContext2D, kind: Kind) {
   c.arc(lx, ly, lr + 13, 0, Math.PI * 2);
   c.stroke();
   // the sliver's caption beside the loupe
-  inkText(c, words.slice, 300, 920, { font: font('display', 900, 78), color: HC.stamp, align: 'center', track: 3 });
-  inkText(c, words.pct, 300, 1010, { font: font('display', 900, 96), color: HC.stamp, align: 'center' });
-  inkText(c, words.rest, cw / 2, 1110, { font: font('serifItalic', 500, 34), color: HC.ink, align: 'center', maxW: cw - 120 });
-  inkText(c, words.line, cw / 2, 1190, { font: font('serif', 600, kind === 'planets' ? 36 : 38), color: HC.ink, align: 'center', maxW: cw - 110 });
+  inkText(c, words.slice, 280, 790, { font: font('display', 900, 84), color: HC.stamp, align: 'center', track: 3 });
+  inkText(c, words.pct, 280, 885, { font: font('display', 900, 104), color: HC.stamp, align: 'center' });
+  inkText(c, words.rest, cw / 2, 975, { font: font('serifItalic', 500, 32), color: HC.ink, align: 'center', maxW: cw - 120 });
+  // the equation, big enough to read on a phone in the insert: split before " of "
+  c.fillStyle = HC.ink;
+  c.fillRect(70, 1005, cw - 140, 3);
+  const cut = words.line.indexOf(' of ');
+  const l1 = cut > 0 ? words.line.slice(0, cut) : words.line;
+  const l2 = cut > 0 ? words.line.slice(cut + 1) : '';
+  inkText(c, l1, cw / 2, 1105, { font: font('display', 900, 86), color: HC.ink, align: 'center', track: 2, maxW: cw - 110 });
+  if (l2) inkText(c, l2, cw / 2, 1200, { font: font('serif', 600, 54), color: HC.ink, align: 'center', maxW: cw - 100 });
 }
 
 export class PieCard {

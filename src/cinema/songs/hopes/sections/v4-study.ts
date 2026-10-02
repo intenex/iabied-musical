@@ -28,6 +28,9 @@ import { V4, CHORUS } from '../copy.ts';
  * Words: copy.ts V4.billionaire / V4.palace / CHORUS.newspaper.
  */
 
+/** how high the tossed letter flies above the line from his hand to where it lands (m, stage scale) */
+const TOSS_ARC = 0.11;
+
 /** the ant clip's walking stretch (s) and its playback rate; an idle stretch for ants at the gate */
 const ANT_WALK = [16, 20];
 const ANT_WALK_RATE = 1.4;
@@ -53,8 +56,8 @@ export const STUDY = {
   hatStand: new THREE.Vector3(0.215, 0, -0.07),
   /** the ants' palace, stage left (audience's left) */
   palace: new THREE.Vector3(-0.17, 0, -0.02),
-  /** the ants' route: from the right wing, across the front of the stage, to the palace gate */
-  antPath: [new THREE.Vector3(0.32, 0, 0.06), new THREE.Vector3(0.12, 0, 0.062), new THREE.Vector3(-0.05, 0, 0.055), new THREE.Vector3(-0.15, 0, 0.03)],
+  /** the ants' route: from the right wing, across the front of the stage, up the red carpet to the palace door */
+  antPath: [new THREE.Vector3(0.32, 0, 0.06), new THREE.Vector3(0.12, 0, 0.07), new THREE.Vector3(-0.04, 0, 0.1), new THREE.Vector3(-0.12, 0, 0.095), new THREE.Vector3(-0.152, 0, 0.03)],
   antLen: 0.021,
   ants: 9,
 };
@@ -209,12 +212,86 @@ export function paintStudy(c: CanvasRenderingContext2D, w: number, h: number) {
 }
 
 // ---------------------------------------------------------------- the palace (procedural maquette)
+/** the palace's colours: warm stucco, gilt, copper-green and lapis roofs, a red carpet for the ants */
+/** a multiplier on the palace's painted stucco (it sits by the footlights: keep it a lamplit prop, not a glow) */
+const PALACE_TONE = '#9a8f80';
+const PALACE = { stucco: '#E6CFA8', stuccoShade: '#B89870', trim: '#F4E6C8', gilt: HC.gilt, roofA: '#3E7A6A', roofB: '#3C5A9A', carpet: '#9E1E1E', glass: '#1A2030' };
+
+/** a stucco facade: rusticated courses, a row of arched windows with gilt frames, an arched door */
+function facadeTex(w: number, h: number, o: { cols: number; door?: boolean; rows?: number; seed?: number }) {
+  const [cv, c] = canvas(w, h);
+  c.fillStyle = PALACE.stucco;
+  c.fillRect(0, 0, w, h);
+  // rustication: horizontal courses on the lower third, fine joints above
+  for (let y = 0; y < h; y += h / 14) {
+    c.fillStyle = y > h * 0.62 ? 'rgba(120,90,55,0.35)' : 'rgba(120,90,55,0.14)';
+    c.fillRect(0, y, w, y > h * 0.62 ? 3 : 1.5);
+  }
+  // a cornice band at the top, a string course
+  c.fillStyle = PALACE.trim;
+  c.fillRect(0, 0, w, h * 0.07);
+  c.fillRect(0, h * 0.58, w, h * 0.035);
+  c.fillStyle = 'rgba(90,60,30,0.45)';
+  c.fillRect(0, h * 0.07, w, 2);
+  c.fillRect(0, h * 0.615, w, 2);
+  const rows = o.rows ?? 2;
+  const arch = (cx: number, top: number, ww: number, hh: number, fill: string) => {
+    c.beginPath();
+    c.moveTo(cx - ww / 2, top + hh);
+    c.lineTo(cx - ww / 2, top + ww / 2);
+    c.arc(cx, top + ww / 2, ww / 2, Math.PI, 0);
+    c.lineTo(cx + ww / 2, top + hh);
+    c.closePath();
+    c.fillStyle = fill;
+    c.fill();
+  };
+  for (let r = 0; r < rows; r++) {
+    const top = r === 0 ? h * 0.16 : h * 0.68;
+    const hh = r === 0 ? h * 0.36 : h * 0.24;
+    for (let k = 0; k < o.cols; k++) {
+      const cx = ((k + 0.5) / o.cols) * w;
+      if (o.door && r === 1 && k === Math.floor(o.cols / 2)) continue;
+      const ww = (w / o.cols) * 0.46;
+      arch(cx, top - 4, ww + 10, hh + 8, PALACE.gilt);
+      arch(cx, top, ww, hh, PALACE.glass);
+      // glazing bars and a warm lamp glow low in the pane
+      c.fillStyle = 'rgba(255,190,110,0.35)';
+      c.fillRect(cx - ww / 2, top + hh * 0.55, ww, hh * 0.45);
+      c.fillStyle = PALACE.gilt;
+      c.fillRect(cx - 1.5, top + ww / 2, 3, hh - ww / 2);
+      c.fillRect(cx - ww / 2, top + hh * 0.6, ww, 3);
+      // a little balustrade under the upper windows
+      if (r === 0) {
+        c.fillStyle = PALACE.trim;
+        c.fillRect(cx - ww / 2 - 6, top + hh + 4, ww + 12, 7);
+      }
+    }
+  }
+  if (o.door) {
+    const cx = w / 2;
+    const ww = (w / o.cols) * 0.62;
+    const top = h * 0.66;
+    arch(cx, top - 6, ww + 14, h - top + 6, PALACE.gilt);
+    arch(cx, top, ww, h - top, '#3A1A10');
+    c.fillStyle = PALACE.gilt;
+    c.fillRect(cx - 1.5, top + ww / 2, 3, h - top - ww / 2);
+  }
+  // pilasters between the bays
+  c.fillStyle = 'rgba(255,245,220,0.55)';
+  for (let k = 0; k <= o.cols; k++) c.fillRect((k / o.cols) * w - 3, h * 0.07, 6, h * 0.51);
+  return texture(cv, true);
+}
+
 function buildPalace(env: THREE.Texture): THREE.Group {
   const g = new THREE.Group();
-  const card = new THREE.MeshStandardMaterial({ color: 0xf2ead8, roughness: 0.75, envMap: env, envMapIntensity: 0.15 });
-  const gilt = new THREE.MeshStandardMaterial({ color: HC.gilt, metalness: 1, roughness: 0.3, envMap: env, envMapIntensity: 0.9 });
-  const roof = new THREE.MeshStandardMaterial({ color: 0x5f7fa0, roughness: 0.5, metalness: 0.2, envMap: env, envMapIntensity: 0.3 });
-  const add = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => {
+  const M = (col: string, o: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color: col, roughness: 0.6, envMap: env, envMapIntensity: 0.15, ...o });
+  const stucco = M(PALACE.stuccoShade, { roughness: 0.75 });
+  const trim = M('#c9b89a', { roughness: 0.7 });
+  const gilt = M(PALACE.gilt, { metalness: 1, roughness: 0.28, envMapIntensity: 0.9 });
+  const roofA = M(PALACE.roofA, { roughness: 0.45, metalness: 0.3 });
+  const roofB = M(PALACE.roofB, { roughness: 0.4, metalness: 0.3 });
+  const carpet = M(PALACE.carpet, { roughness: 0.95 });
+  const add = (geo: THREE.BufferGeometry, m: THREE.Material | THREE.Material[], x: number, y: number, z: number) => {
     const me = new THREE.Mesh(geo, m);
     me.position.set(x, y, z);
     me.castShadow = true;
@@ -222,48 +299,82 @@ function buildPalace(env: THREE.Texture): THREE.Group {
     g.add(me);
     return me;
   };
-  const S = 1; // modelled in metres at stage scale: ~7 cm wide, ~7.5 cm tall
-  // podium and steps
-  add(new THREE.BoxGeometry(0.075 * S, 0.006, 0.05 * S), card, 0, 0.003, 0);
-  for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.026, 0.0015, 0.004), card, 0, 0.0065 + k * 0.0015, 0.027 + 0.004 * (3 - k));
-  // main block with a colonnade
-  add(new THREE.BoxGeometry(0.056, 0.028, 0.034), card, 0, 0.006 + 0.014, -0.004);
-  for (let k = 0; k < 8; k++) add(new THREE.CylinderGeometry(0.0013, 0.0013, 0.024, 8), card, -0.024 + k * (0.048 / 7), 0.006 + 0.012, 0.0145);
-  add(new THREE.BoxGeometry(0.06, 0.003, 0.004), gilt, 0, 0.0315, 0.0145);
-  // pediment
+  // a box whose front face (+z) carries a facade texture, the other faces plain stucco
+  const facadeBox = (w: number, h: number, d: number, tex: THREE.Texture, x: number, y: number, z: number, sideTex?: THREE.Texture) => {
+    const f = M(PALACE_TONE, { map: tex, roughness: 0.75 });
+    const sd = sideTex ? M(PALACE_TONE, { map: sideTex, roughness: 0.75 }) : stucco;
+    return add(new THREE.BoxGeometry(w, h, d), [sd, sd, trim, stucco, f, stucco], x, y, z);
+  };
+  const B = 0.006; // the plinth's height
+  // the podium, its steps and a red carpet running out to the ants' path
+  add(new THREE.BoxGeometry(0.084, B, 0.058), trim, 0, B / 2, 0);
+  add(new THREE.BoxGeometry(0.086, 0.0012, 0.06), gilt, 0, B + 0.0006, 0);
+  for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.022, 0.0015, 0.004), trim, 0, 0.00075 + k * 0.0015, 0.031 + 0.004 * (3 - k));
+  const rug = add(new THREE.BoxGeometry(0.012, 0.0006, 0.07), carpet, 0, 0.0003, 0.068);
+  rug.receiveShadow = true;
+  // the main block: two storeys of arched windows and a gilt-framed door
+  const mainTex = facadeTex(512, 300, { cols: 5, door: true, seed: 1 });
+  const sideTex = facadeTex(320, 300, { cols: 3, seed: 2 });
+  facadeBox(0.06, 0.032, 0.036, mainTex, 0, B + 0.016, -0.004, sideTex);
+  // cornice, balustrade with urns
+  add(new THREE.BoxGeometry(0.064, 0.0025, 0.04), trim, 0, B + 0.0335, -0.004);
+  add(new THREE.BoxGeometry(0.062, 0.0012, 0.038), gilt, 0, B + 0.0352, -0.004);
+  for (let k = 0; k < 7; k++) {
+    const urn = add(new THREE.SphereGeometry(0.0014, 10, 8), gilt, -0.027 + k * 0.009, B + 0.0375, 0.0135);
+    urn.scale.y = 1.3;
+  }
+  // a portico with columns and a pediment over the door
+  for (let k = 0; k < 4; k++) add(new THREE.CylinderGeometry(0.0011, 0.0011, 0.03, 10), trim, -0.0105 + k * 0.007, B + 0.015, 0.0165);
+  add(new THREE.BoxGeometry(0.028, 0.0022, 0.006), trim, 0, B + 0.031, 0.0165);
   const ped = new THREE.Shape();
-  ped.moveTo(-0.02, 0);
-  ped.lineTo(0.02, 0);
-  ped.lineTo(0, 0.009);
+  ped.moveTo(-0.015, 0);
+  ped.lineTo(0.015, 0);
+  ped.lineTo(0, 0.008);
   ped.closePath();
-  const pg = new THREE.ExtrudeGeometry(ped, { depth: 0.003, bevelEnabled: false });
-  add(pg, card, 0, 0.033, 0.0135);
-  // drum and dome
-  add(new THREE.CylinderGeometry(0.012, 0.012, 0.01, 24), card, 0, 0.039, -0.004);
+  add(new THREE.ExtrudeGeometry(ped, { depth: 0.005, bevelEnabled: false }), trim, 0, B + 0.032, 0.0138);
+  add(new THREE.SphereGeometry(0.0013, 10, 8), gilt, 0, B + 0.0412, 0.0165);
+  // drum and the great dome, ribbed in gilt, a lantern and finial
+  add(new THREE.CylinderGeometry(0.0125, 0.0125, 0.009, 32), trim, 0, B + 0.04, -0.006);
   for (let k = 0; k < 12; k++) {
     const a = (k / 12) * Math.PI * 2;
-    add(new THREE.CylinderGeometry(0.0008, 0.0008, 0.01, 6), gilt, Math.cos(a) * 0.0125, 0.039, -0.004 + Math.sin(a) * 0.0125);
+    add(new THREE.CylinderGeometry(0.0008, 0.0008, 0.009, 6), gilt, Math.cos(a) * 0.0128, B + 0.04, -0.006 + Math.sin(a) * 0.0128);
   }
-  const dome = add(new THREE.SphereGeometry(0.013, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), gilt, 0, 0.044, -0.004);
-  dome.scale.y = 1.25;
-  add(new THREE.ConeGeometry(0.0012, 0.012, 8), gilt, 0, 0.066, -0.004);
-  // four corner towers with onion domes and spires
+  const dome = add(new THREE.SphereGeometry(0.0135, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), roofB, 0, B + 0.0445, -0.006);
+  dome.scale.y = 1.3;
+  for (let k = 0; k < 8; k++) {
+    const rib = add(new THREE.TorusGeometry(0.0135, 0.0004, 4, 24, Math.PI / 2), gilt, 0, B + 0.0445, -0.006);
+    rib.rotation.set(0, (k / 8) * Math.PI * 2, Math.PI / 2);
+    rib.scale.set(1.3, 1, 1);
+  }
+  add(new THREE.CylinderGeometry(0.0028, 0.0028, 0.004, 12), gilt, 0, B + 0.0628, -0.006);
+  add(new THREE.ConeGeometry(0.0012, 0.012, 8), gilt, 0, B + 0.0705, -0.006);
+  // four corner towers: stucco shafts with window slits, gilt galleries, onion domes in copper-green, spires
+  const towerTex = facadeTex(128, 400, { cols: 1, rows: 2, seed: 3 });
   for (const sx of [-1, 1])
     for (const sz of [-1, 1]) {
-      const x = sx * 0.031;
-      const z = -0.004 + sz * 0.019;
-      add(new THREE.CylinderGeometry(0.0055, 0.006, 0.04, 16), card, x, 0.006 + 0.02, z);
-      add(new THREE.CylinderGeometry(0.0062, 0.0062, 0.002, 16), gilt, x, 0.046, z);
-      const onion = add(new THREE.SphereGeometry(0.006, 20, 14), roof, x, 0.051, z);
+      const x = sx * 0.033;
+      const z = -0.004 + sz * 0.02;
+      const shaft = add(new THREE.CylinderGeometry(0.0058, 0.0064, 0.044, 20), M(PALACE_TONE, { map: towerTex, roughness: 0.75 }), x, B + 0.022, z);
+      shaft.rotation.y = Math.atan2(x, z + 0.3);
+      add(new THREE.CylinderGeometry(0.0074, 0.0074, 0.0016, 20), gilt, x, B + 0.0446, z);
+      const onion = add(new THREE.SphereGeometry(0.0064, 24, 16), roofA, x, B + 0.0505, z);
       onion.scale.set(1, 1.35, 1);
-      add(new THREE.ConeGeometry(0.0009, 0.012, 6), gilt, x, 0.062, z);
+      add(new THREE.ConeGeometry(0.0022, 0.006, 16), roofA, x, B + 0.0575, z);
+      add(new THREE.ConeGeometry(0.0008, 0.011, 8), gilt, x, B + 0.064, z);
+      add(new THREE.SphereGeometry(0.0009, 8, 6), gilt, x, B + 0.0598, z);
     }
-  // windows: dark slits with gilt sills on the front
-  const winM = new THREE.MeshStandardMaterial({ color: 0x1a1410, roughness: 0.6, emissive: new THREE.Color(1, 0.7, 0.35), emissiveIntensity: 0.6 });
-  for (let k = 0; k < 5; k++) add(new THREE.BoxGeometry(0.004, 0.009, 0.001), winM, -0.016 + k * 0.008, 0.019, 0.0131);
-  // a pennant on the dome
-  const flag = add(new THREE.PlaneGeometry(0.008, 0.005), new THREE.MeshStandardMaterial({ color: HC.curtain, side: THREE.DoubleSide, roughness: 0.6 }), 0.004, 0.07, -0.004);
-  flag.name = 'flag';
+  // pennants: one on the dome, two on the front towers
+  const flagMat = M(HC.curtain, { side: THREE.DoubleSide, roughness: 0.6 });
+  const pole = (x: number, y: number, z: number, name: string) => {
+    add(new THREE.CylinderGeometry(0.0003, 0.0003, 0.012, 4), gilt, x, y + 0.006, z);
+    const fg = new THREE.PlaneGeometry(0.009, 0.005);
+    fg.translate(0.0045, 0, 0);
+    const f = add(fg, flagMat, x, y + 0.0095, z);
+    f.name = name;
+  };
+  pole(0, B + 0.0755, -0.006, 'flag');
+  pole(-0.033, B + 0.069, 0.016, 'flag2');
+  pole(0.033, B + 0.069, 0.016, 'flag3');
   return g;
 }
 
@@ -411,7 +522,7 @@ export class Study {
     this.rainLetters.frustumCulled = false;
     this.group.add(this.rainLetters);
     // the letter in his hand
-    this.letter = new THREE.Mesh(new THREE.PlaneGeometry(0.016, 0.011), new THREE.MeshStandardMaterial({ map: letterTex(9), roughness: 0.8, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.05 }));
+    this.letter = new THREE.Mesh(new THREE.PlaneGeometry(0.026, 0.018), new THREE.MeshStandardMaterial({ map: letterTex(9), roughness: 0.8, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.05 }));
     this.letter.castShadow = true;
     this.group.add(this.letter);
     // newspaper: two leaves in a shallow V
@@ -474,10 +585,12 @@ export class Study {
               float up = smoothstep(0.52, 0.82, transformed.y);
               float head = smoothstep(0.8, 0.9, transformed.y);
               // a belly laugh: the shoulders heave (about 4 a second), the head goes back
-              float shake = abs(sin(uT * 13.0)) * 0.8 + sin(uT * 29.0 + 1.3) * 0.2;
-              transformed.y += uLaugh * up * 0.05 * shake;
-              transformed.x -= uLaugh * (up * 0.11 * (transformed.y - 0.52) * 3.0 + head * 0.06);
-              transformed.z += uLaugh * up * 0.015 * sin(uT * 13.0);
+              // big slow heaves (about 3 a second): shoulders up and back, then down
+              float heave = pow(abs(sin(uT * 9.4)), 0.6);
+              float sway = sin(uT * 4.7);
+              transformed.y += uLaugh * up * 0.14 * heave;
+              transformed.x -= uLaugh * (up * (0.12 + 0.12 * heave) * (transformed.y - 0.52) * 3.0 + head * 0.09);
+              transformed.z += uLaugh * up * 0.03 * sway * (transformed.y - 0.52) * 3.0;
             }`,
           );
         };
@@ -554,16 +667,19 @@ export class Study {
     // the letter: in his hand (at chest height, in front), then tossed back over his shoulder
     const lv = p.letter ?? 1;
     const toss = p.toss ?? 0;
-    const hand = new THREE.Vector3(STUDY.man.x - 0.006, 0.1, STUDY.man.z - 0.02);
+    const hand = new THREE.Vector3(STUDY.man.x + 0.022, 0.135, STUDY.man.z + 0.01);
     if (lv <= 0.001) this.letter.visible = false;
     else {
       this.letter.visible = true;
       const u = clamp01(toss);
       const end = p.landAt ?? new THREE.Vector3(STUDY.man.x, 0, STUDY.man.z + 0.1);
       const pos = hand.clone().lerp(new THREE.Vector3(end.x, 0.0006, end.z), u);
-      pos.y += Math.sin(u * Math.PI) * 0.07;
+      // up over his shoulder (toward us: his back is to the audience), high past his hat, then fluttering down
+      pos.y += Math.sin(u * Math.PI) * TOSS_ARC;
+      pos.x += Math.sin(u * Math.PI) * 0.03;
+      pos.z += Math.sin(u * Math.PI) * 0.03;
       this.letter.position.copy(pos);
-      this.letter.rotation.set(-0.3 - u * 7.5, u * 3, 0.2 + u * 5.2);
+      this.letter.rotation.set(-0.2 + Math.sin(u * 9) * 0.5 - u * 1.2, Math.sin(u * 6) * 0.6, u * 4.5);
       if (u >= 1) this.letter.rotation.set(-Math.PI / 2, 0, 0.5);
     }
     // ants: a column marching along the path, legs from the clip at their own offsets
@@ -595,8 +711,10 @@ export class Study {
     this.palace.visible = pal > 0.001;
     const ps = pal >= 1 ? 1 : smooth(pal) * (1 + 0.08 * Math.sin(pal * Math.PI));
     this.palace.scale.set(1, Math.max(ps, 0.001), 1);
-    const flag = this.palace.getObjectByName('flag');
-    if (flag) flag.rotation.y = Math.sin(t * 3) * 0.4;
+    for (const [k, nm] of ['flag', 'flag2', 'flag3'].entries()) {
+      const f = this.palace.getObjectByName(nm);
+      if (f) f.rotation.y = Math.sin(t * 3 + k * 1.7) * 0.4;
+    }
     // basket letters: fill from the bottom; overflow spills a few round the basket
     const fill = p.basket ?? 0;
     const n = this.basketLetters.count;

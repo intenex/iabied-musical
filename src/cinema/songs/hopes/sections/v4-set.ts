@@ -38,11 +38,6 @@ export const PLACE = {
   orrery: OFFICE.theatre.pos.clone().add(new THREE.Vector3(-0.3, 0, 0.21)),
   /** the planets' pie beside the orrery, back-right of it in shot B's frame (in front of the stage) */
   pieByOrrery: OFFICE.theatre.pos.clone().add(new THREE.Vector3(-0.08, 0, 0.16)),
-  /** the two pies at the foot of the stage (shot C), landscape / portrait offsets from the theatre's x */
-  pieDx: { land: 0.2, port: 0.1 },
-  pieZ: 0.2,
-  /** portrait: nearer the camera (bigger, lower in the tall frame) */
-  pieZP: 0.3,
   card4: OFFICE.slots.card.clone(),
   tally: OFFICE.slots.tally.clone(),
   /** the cabinet behind the door: centred on the doorway, set back in the machine's room */
@@ -55,10 +50,13 @@ export const PLACE = {
   noGap: 0.118,
 };
 
-/** the verdict's ink on the stage boards: a brighter vermilion than on paper, so it reads on dark wood */
-const STAGE_INK = 0xff3a22;
 /** the five NOs' ink: bright, freshly inked */
 const NO_INK = 0xe8261a;
+
+/** the verdict's ink on the stage boards: a deep matte vermilion (it soaks darker still, hc-stamp) */
+const STAGE_INK = 0x7a0e08;
+/** how far the stage print's soak spreads (InkPrint spread, 0..1): kept low so the boards don't get a glowing halo */
+export const STAGE_SOAK = 0.3;
 
 /** the five hopes that get the five NOs (indices into CHORUS.copes) */
 export const NO_COPES = [0, 4, 9, 13, 23];
@@ -215,7 +213,9 @@ export function getWorld(ctx: SectionCtx): Promise<World> {
  * The close look at the verdict on the stage boards (0.2% · DECLINED), shared by v4 D's last beat
  * and the chorus's first, so the cut between the sections is seamless: camera and target in world space.
  */
-export const VERDICT_CAM = { off: [0.0, 0.085, 0.13], offP: [0.0, 0.1, 0.17], fov: 34, fovP: 44 };
+/** the grade on that close look: darker, little bloom, so the ink reads matte, not neon */
+export const VERDICT_GRADE = { exposure: 0.58, bloom: 0.12, halation: 0.1 };
+export const VERDICT_CAM = { off: [0.0, 0.085, 0.13], offP: [0.0, 0.22, 0.15], fov: 34, fovP: 44 };
 export function verdictCam(W: World, portrait: boolean) {
   const o = portrait ? VERDICT_CAM.offP : VERDICT_CAM.off;
   const pr = PLACE.stagePrint;

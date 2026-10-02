@@ -8,7 +8,7 @@ import { slam, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { VOICES } from '../look.ts';
 import { CHORUS, SHARED, V4 } from '../copy.ts';
 import { chTimes, type ChTimes } from './ch-time.ts';
-import { getWorld, hideProps, PLACE, verdictCam, type World } from './v4-set.ts';
+import { getWorld, hideProps, PLACE, verdictCam, VERDICT_GRADE, STAGE_SOAK, type World } from './v4-set.ts';
 import { STUDY } from './v4-study.ts';
 import { paperTag, EDGE, TALLY_TAG } from './v4-hud.ts';
 
@@ -71,16 +71,16 @@ const B_CAM = {
 };
 /** B: he flicks the letter into the basket this long after "billionaire" starts */
 const FLICK_LAG = 0.02;
-/** C: the camera (offset from the theatre [x, y, z]); the glass: [distance along the view, to the left, height
- *  above the letters]; how far the aim leans from him toward the glass; landscape / portrait */
+/** C: the camera (offset from the theatre [x, y, z]); the glass: [distance toward him, to the left, height above
+ *  the letters]; how far the aim leans from him toward the glass; the lens; landscape / portrait */
 const C_CAM = {
-  land: { pos: [0.1, 0.11, 0.46], glass: [0.25, 0.085, 0.085], aim: 0.3 },
-  port: { pos: [0.06, 0.13, 0.62], glass: [0.3, 0.035, 0.1], aim: 0.42 },
+  land: { pos: [0.08, 0.13, 0.48], glass: [0.2, 0.075, 0.075], aim: 0.5, fov: 40 },
+  port: { pos: [0.04, 0.15, 0.6], glass: [0.21, 0.012, 0.08], aim: 0.52, fov: 50 },
 };
-/** C: the glass tips its lens toward the camera (radians from lying flat) */
-const C_GLASS_TILT = 1.05;
+/** C: hops per second of the glass from letter to letter: frantic before "you're", slower (each hope held) after */
+const C_HOPS = [2.4, 1.3];
 /** C: the letters spread under the glass */
-const C_SPREAD = { radius: 0.12 };
+const C_SPREAD = { radius: 0.11 };
 /** C: rack focus from him to the glass starts this long before "you're" and takes RACK_C */
 const RACK_C_LEAD = 0.1;
 const RACK_C = 0.35;
@@ -198,7 +198,7 @@ function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const P = ctx.cin.portrait;
   // the stage keeps v4's verdict; letters rain into the theatre from "Oh"
   stage(t, { rain: t - T.oh, toB: 0.25 });
-  w.stagePrint.set({ amount: 1, spread: 1 });
+  w.stagePrint.set({ amount: 1, spread: STAGE_SOAK });
   avalanche(t, T);
   // the tally spins up to 100+
   const roll = clamp01((t - T.hundred) / Math.max(0.2, T.copes - T.hundred));
@@ -230,7 +230,7 @@ function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const tgt = vc.tgt.clone().lerp(wide[1], k);
   pos.add(shake(t, IMPACT_SHAKE * 0.4 * tubeThunk(t, S!.shots) * k, 5));
   const focus = lerp(pos.distanceTo(vc.tgt), pos.distanceTo(POUR.centre), k);
-  return { pos, tgt, fov: lerp(vc.fov, P ? 46 : 36, k), focus, ap: lerp(0.0014, 0.004, k) };
+  return { pos, tgt, fov: lerp(vc.fov, P ? 46 : 36, k), focus, ap: lerp(0.0009, 0.004, k) };
 }
 
 function shotB(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
@@ -251,12 +251,12 @@ function shotC(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   // on stage: facing us behind his newspaper (raised on "He"), not looking
   stage(t, { yaw: STUDY.faceFront, paper: seg(t, T.he - 0.1, T.he + 0.35), letter: 0, basket: 1, foot: 0.4 });
   const th = PLACE.theatre;
-  // camera: close to the footlights, low; the glass in the left foreground, him beyond it on the right
+  // camera: just above our letters, looking past our glass (low in the frame) to him on the stage (high)
   const cc = pick(P, C_CAM);
   const u = seg(t, sp.t0, sp.t1);
-  const camPos = V(th.x + cc.pos[0], cc.pos[1], th.z + cc.pos[2]).add(V(-0.01, -0.005, -0.03).multiplyScalar(u));
+  const camPos = V(th.x + cc.pos[0], cc.pos[1], th.z + cc.pos[2]).add(V(-0.01, -0.005, -0.025).multiplyScalar(u));
   const man = stageWorld(V(STUDY.man.x, STUDY.manH * 0.72, STUDY.man.z));
-  const fwd = man.clone().sub(camPos).normalize();
+  const fwd = V(man.x - camPos.x, 0, man.z - camPos.z).normalize();
   const left = V(0, 1, 0).cross(fwd).normalize();
   // the letters spread on the desk under the glass
   const spread = camPos.clone().addScaledVector(fwd, cc.glass[0]).addScaledVector(left, cc.glass[1]);
@@ -264,26 +264,29 @@ function shotC(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   w.pile.mesh.visible = true;
   for (let i = 0; i < w.pile.count; i++) w.pile.pose(i, heapSlot(i, spread, { radius: C_SPREAD.radius, thick: 0.0002 }));
   w.pile.commit();
-  // the glass: held up toward us over the letters, hunting frantically (faster once it's "ours")
-  // (darting moves between short pauses, so each hope under the lens can be read)
-  const fr = 1 + 0.4 * seg(t, T.youre, T.youre + 0.5);
-  const tt = t * fr;
-  const hop = Math.floor(tt * 2.2);
-  const hu = smooth(clamp01(((tt * 2.2) % 1) / 0.35));
-  const at = (n: number) => [Math.sin(n * 2.7) * 0.035, Math.cos(n * 1.9) * 0.02] as const;
+  // the glass hops from letter to letter, pausing on each so its magnified hope can be read: frantic before
+  // "you're", then slower, each hope held (C_HOPS: hops per second before / after)
+  const tY = T.youre;
+  const ph = t < tY ? (t - sp.t0) * C_HOPS[0] : (tY - sp.t0) * C_HOPS[0] + (t - tY) * C_HOPS[1];
+  const hop = Math.floor(ph);
+  const hu = smooth(clamp01((ph - hop) / (t < tY ? 0.45 : 0.3)));
+  const at = (n: number) => [Math.sin(n * 2.7) * 0.03, Math.cos(n * 1.9) * 0.018] as const;
   const [ax, az] = at(hop);
   const [bx, bz] = at(hop + 1);
-  const gx = lerp(ax, bx, hu);
-  const gz = lerp(az, bz, hu);
-  const gpos = spread.clone().addScaledVector(left, gx).add(V(0, cc.glass[2] + Math.sin(hu * Math.PI) * 0.01, 0)).addScaledVector(fwd, gz);
-  const view = (hop + 1) % 5;
+  const gpos = spread
+    .clone()
+    .addScaledVector(left, lerp(ax, bx, hu))
+    .addScaledVector(fwd, lerp(az, bz, hu))
+    .add(V(0, cc.glass[2] + Math.sin(hu * Math.PI) * 0.008, 0));
+  const view = (hop + (hu > 0.5 ? 1 : 0)) % 5;
   const yawToCam = Math.atan2(camPos.x - gpos.x, camPos.z - gpos.z);
-  w.glass.set({ pos: gpos, yaw: yawToCam + Math.sin(hop * 1.3) * 0.15, tilt: C_GLASS_TILT + Math.sin(hop * 2.1) * 0.06, view });
-  // focus racks from him to the glass on "you're"
+  const elev = Math.atan2(camPos.y - gpos.y, Math.hypot(camPos.x - gpos.x, camPos.z - gpos.z));
+  w.glass.set({ pos: gpos, yaw: yawToCam + Math.sin(hop * 1.3) * 0.08, tilt: Math.PI / 2 - elev, view });
+  // focus: him while "He isn't hunting", then our glass from "you're"
   const tgt = man.clone().lerp(gpos, cc.aim);
   const rack = smooth(seg(t, T.youre - RACK_C_LEAD, T.youre - RACK_C_LEAD + RACK_C));
   const focus = lerp(camPos.distanceTo(man), camPos.distanceTo(gpos), rack);
-  return { pos: camPos, tgt, fov: P ? 48 : 34, focus, ap: 0.0025 };
+  return { pos: camPos, tgt, fov: cc.fov, focus, ap: 0.0022 };
 }
 
 function shotD(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
@@ -390,7 +393,11 @@ const section: CinemaSection = {
     }
     if (sp.shot !== 'D') w.cabinet.update({ t, glow: 0, lit: 0 });
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
-    gradeOffice(cin, { exposure: EXPOSURE[sp.shot] });
+    if (sp.shot === 'A') {
+      // the opening hold keeps v4's matte verdict grade, then opens up with the crane
+      const k = easeInOutCubic(seg(t, sp.t0 + A_HOLD, sp.t0 + A_HOLD + A_CRANE));
+      gradeOffice(cin, { exposure: lerp(VERDICT_GRADE.exposure, EXPOSURE.A, k), bloom: lerp(VERDICT_GRADE.bloom, 0.32, k), halation: lerp(VERDICT_GRADE.halation, 0.3, k) });
+    } else gradeOffice(cin, { exposure: EXPOSURE[sp.shot] });
   },
   hud(ctx, t) {
     const w = W;
@@ -437,10 +444,12 @@ const section: CinemaSection = {
     if (sp.shot === 'C') {
       const hp = cin.project(stageWorld(V(STUDY.man.x, STUDY.manH * 0.85, STUDY.man.z + 0.03)));
       const a1 = seg(t, T.isnt, T.isnt + 0.25) * (1 - seg(t, T.youre - 0.05, T.youre + 0.2) * 0.65);
-      paperTag(c, hp.x + (P ? 40 : 220), hp.y - (P ? 150 : 90), CHORUS.split.him, undefined, { a: a1, k, anchor: hp, W: cin.W, H: cin.H, tilt: -0.02 });
+      paperTag(c, hp.x + (P ? 40 : 240), hp.y - (P ? 160 : 100), CHORUS.split.him, undefined, { a: a1, k: k * 1.3, anchor: hp, W: cin.W, H: cin.H, tilt: -0.02 });
       const gp = cin.project(w.glass.lensWorld());
       const a2 = seg(t, T.youre, T.youre + 0.25);
-      paperTag(c, gp.x + (P ? -60 : -380), gp.y + (P ? 230 : 150), CHORUS.split.us, undefined, { a: a2, k: k * 1.1, anchor: gp, W: cin.W, H: cin.H, tilt: 0.03 });
+      // the thread ties to the brass rim, not across the magnified words
+      const rim = { x: gp.x + (P ? 0 : 150), y: gp.y + (P ? 170 : 40) };
+      paperTag(c, gp.x + (P ? 60 : 560), gp.y + (P ? 300 : 80), CHORUS.split.us, undefined, { a: a2, k: k * 1.4, anchor: rim, W: cin.W, H: cin.H, tilt: 0.03 });
     }
     void EDGE;
   },
