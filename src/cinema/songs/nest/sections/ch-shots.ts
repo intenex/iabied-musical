@@ -150,14 +150,14 @@ const HERE_CAM = {
 const HERE_CLEAR = [0.32, 0.4];
 /** HERE: the grass height multiplier on the hill (short, so the two birds read above it) */
 export const HERE_GRASS = 0.4;
-/** HERE: where the two birds stand by their nest (offsets from it), their turn and size */
-const HERE_BIRDS = { him: new THREE.Vector3(-0.3, 0, 0.05), her: new THREE.Vector3(0.28, 0, 0.1), himYaw: 0.9, herYaw: -0.7, scale: 1.1 };
+/** HERE: where the two birds stand by their nest (offsets from it), their turn (three-quarter profiles, facing each other over it), size, and where each looks (above the other's feet: at each other, a little up) */
+const HERE_BIRDS = { him: new THREE.Vector3(-0.3, 0, 0.05), her: new THREE.Vector3(0.3, 0, 0.08), himYaw: 1.25, herYaw: -1.2, scale: 1.3, look: new THREE.Vector3(0, 0.3, 0) };
 /** HERE: the comets: azimuth spread (rad), elevation range (rad; portrait reaches higher), length (m), speed, start, tail */
 const HERE_SKY = { az: 0.42, elMin: 0.16, elMax: 0.42, elMaxP: 0.78, len: 220, speed: 0.06, start: 0.3, tail: 0.32 };
 /** HERE: other minds' trails in the sky (ch1, ch2, ch3) */
 const HERE_TRAILS = [6, 11, 0];
 /** HERE: the nest's glow (the warmest point in frame): core and halo size (px at 1080) and strength [close, far], and its warm light on the birds */
-const HERE_GLOW = { core: [16, 26], coreK: [0.9, 2.2], halo: [90, 70], haloK: [0.25, 0.45], light: 0.35 };
+const HERE_GLOW = { core: [16, 26], coreK: [0.9, 2.2], halo: [90, 70], haloK: [0.25, 0.45], light: 0.12 };
 /** the GlowPoints slot used for the nest's halo (slots 1.. are the comets) */
 const HALO_SLOT = 40;
 /** ch3 HERE: the birds' instrument on a stone by their nest (world offset from the nest, its size) and the macro start */
@@ -652,9 +652,16 @@ function poseHere(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number
   const H0 = P ? HERE_CAM.port : HERE_CAM.land;
   // their nest glows (pulses on "Never"); the two of them stand beside it, looking up at the sky
   W.home.update({ t, count: 11, glow: 1, flash: 0.6 * hit(t, T.never8, 0.4) });
-  const sky = home.clone().add(V3(-1.5, 5, -6));
-  W.him.pose({ t, pos: home.clone().add(HERE_BIRDS.him), yaw: HERE_BIRDS.himYaw, action: 'idle', look: sky, scale: HERE_BIRDS.scale });
-  W.her.pose({ t, pos: home.clone().add(HERE_BIRDS.her), yaw: HERE_BIRDS.herYaw, action: 'idle', look: sky, scale: HERE_BIRDS.scale });
+  // they stand on the slope (each on its own ground point) and look at each other over the nest, a little up
+  const ground = (o: THREE.Vector3) => {
+    const p = home.clone().add(o);
+    p.y = groundY(p.x, p.z);
+    return p;
+  };
+  const himAt = ground(HERE_BIRDS.him);
+  const herAt = ground(HERE_BIRDS.her);
+  W.him.pose({ t, pos: himAt, yaw: HERE_BIRDS.himYaw, action: 'idle', look: herAt.clone().add(HERE_BIRDS.look), scale: HERE_BIRDS.scale });
+  W.her.pose({ t, pos: herAt, yaw: HERE_BIRDS.herYaw, action: 'idle', look: himAt.clone().add(HERE_BIRDS.look), scale: HERE_BIRDS.scale });
   // the nest's warmth carries: a soft warm point on the crest as the camera pulls away
   W.heads.mesh.visible = true;
   for (let i = 1; i < W.heads.n; i++) W.heads.hide(i);
