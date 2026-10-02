@@ -52,6 +52,7 @@ import { PS } from '../songs/stick/palette.ts';
  *                                              //   circle shrinks (×0.55 at 1) and dims
  *     sparks?: number, smoke?: number,         // 0..1+ (1, 1)
  *     moon?: number,                           // moonlight multiplier on the sea and sand (1)
+ *     fill?: number,                           // the faint sky fill on everything (1); 0 = only fire and moon light
  *     sky?: number,                            // sky brightness (1); stars?: 0..1 (1)
  *     sea?: number,                            // wave motion amount (1); 0 = still paper
  *     ship?: { pos, color, intensity },        // builder B's ship.lightInfo(): its cold glade on the waves
@@ -141,6 +142,8 @@ export interface ShoreState {
   sparks?: number;
   smoke?: number;
   moon?: number;
+  /** the faint sky fill on everything (HemisphereLight) multiplier (1); 0 = only fire and moon */
+  fill?: number;
   sky?: number;
   stars?: number;
   sea?: number;
@@ -370,6 +373,41 @@ function floorTexture(): THREE.Texture {
   }
   FLOOR = tex(c);
   return FLOOR;
+}
+
+/** the coal bed: charcoal lumps (map) and the cracks between them that glow (emissive map) */
+function emberTexture() {
+  const S = 512;
+  const [c, g] = cv(S, S);
+  const [c2, g2] = cv(S, S);
+  g.fillStyle = '#3A322C';
+  g.fillRect(0, 0, S, S);
+  g2.fillStyle = '#000';
+  g2.fillRect(0, 0, S, S);
+  for (let i = 0; i < 150; i++) {
+    const x = h1(i * 3.7) * S;
+    const y = h1(i * 5.9) * S;
+    const r = 14 + h1(i * 1.1) * 30;
+    g2.fillStyle = `rgba(255,${120 + Math.floor(h1(i * 2.2) * 110)},40,${0.5 + h1(i) * 0.5})`;
+    g2.beginPath();
+    g2.arc(x, y, r * 1.18, 0, Math.PI * 2);
+    g2.fill();
+  }
+  for (let i = 0; i < 150; i++) {
+    const x = h1(i * 3.7) * S;
+    const y = h1(i * 5.9) * S;
+    const r = 14 + h1(i * 1.1) * 30;
+    g.fillStyle = `rgb(${30 + Math.floor(h1(i * 4.4) * 30)},${26 + Math.floor(h1(i * 4.4) * 22)},${24 + Math.floor(h1(i * 4.4) * 18)})`;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+    // the lumps themselves are dark: punch them out of the glow (only the cracks burn)
+    g2.fillStyle = 'rgba(0,0,0,0.85)';
+    g2.beginPath();
+    g2.arc(x, y, r * 0.9, 0, Math.PI * 2);
+    g2.fill();
+  }
+  return { map: tex(c, true, false), glow: tex(c2, true, false) };
 }
 
 /** the brazier's painted band (a stepped fret in cochineal and black on cream), wraps around */
@@ -630,7 +668,7 @@ function waveMaterial(map: THREE.Texture, env: THREE.Texture, U: Record<string, 
           vec3 V = normalize(vWP - cameraPosition);
           vec3 R = reflect(V, vec3(0.0, 1.0, 0.0));
           // the moon's glade: a column of silver on the crests under the moon
-          float mg = pow(max(dot(R, uMoonDir), 0.0), 220.0) * 2.0 + pow(max(dot(R, uMoonDir), 0.0), 26.0) * 0.18;
+          float mg = pow(max(dot(R, uMoonDir), 0.0), 220.0) * 1.6 + pow(max(dot(R, uMoonDir), 0.0), 26.0) * 0.06;
           // thin paper glows when the moon is behind it
           float trans = crest * 0.05;
           totalEmissiveRadiance += uMoonCol * (mg * crest + trans) * uGlade * diffuseColor.rgb * 1.6;
@@ -640,7 +678,7 @@ function waveMaterial(map: THREE.Texture, env: THREE.Texture, U: Record<string, 
           totalEmissiveRadiance += uFireCol * fg * crest * uGlade * 0.6;
           // the ship's cold glade
           vec3 Ls = uShipPos - vWP; float ds = length(Ls);
-          float sg = pow(max(dot(R, Ls / ds), 0.0), 90.0) * 1.4 + pow(max(dot(R, Ls / ds), 0.0), 12.0) * 0.08;
+          float sg = pow(max(dot(R, Ls / ds), 0.0), 90.0) * 1.2 + pow(max(dot(R, Ls / ds), 0.0), 14.0) * 0.015;
           totalEmissiveRadiance += uShipCol * sg * crest * uGlade;
         }`,
       );
@@ -755,7 +793,7 @@ export class PsShore {
       const width = 40 + Math.abs(z) * 2.4;
       const height = 0.55 + Math.abs(z) * 0.012;
       const map = rowMap.clone();
-      const tile = 7 + Math.abs(z) * 0.06;
+      const tile = (7 + Math.abs(z) * 0.06) * (0.75 + 0.5 * h1(i * 5.3));
       map.repeat.set(width / tile, 1);
       map.offset.set(h1(i * 3.3), 0);
       map.needsUpdate = true;
@@ -823,7 +861,8 @@ export class PsShore {
       s.receiveShadow = true;
       this.group.add(s);
     }
-    this.coals = new THREE.Mesh(new THREE.CircleGeometry(0.3, 40), new THREE.MeshStandardMaterial({ color: new THREE.Color('#1A0E08'), roughness: 1, emissive: new THREE.Color(PS.ember), emissiveIntensity: 2 }));
+    const emb = emberTexture();
+    this.coals = new THREE.Mesh(new THREE.CircleGeometry(0.3, 40), new THREE.MeshStandardMaterial({ map: emb.map, color: new THREE.Color('#2A2420'), roughness: 1, emissive: new THREE.Color(PS.ember), emissiveMap: emb.glow, emissiveIntensity: 0, envMap: env, envMapIntensity: 0.01 }));
     this.coals.rotation.x = -Math.PI / 2;
     this.coals.position.y = 0.6;
     this.group.add(this.coals);
@@ -846,8 +885,8 @@ export class PsShore {
           uSeed: { value: f.seed },
           uI: { value: 1 },
           uCore: { value: 1 },
-          uHot: { value: new THREE.Color(1.0, 0.9, 0.62).multiplyScalar(5) },
-          uMid: { value: new THREE.Color(PS.fire).multiplyScalar(2.6) },
+          uHot: { value: new THREE.Color(1.0, 0.9, 0.62).multiplyScalar(3.4) },
+          uMid: { value: new THREE.Color(PS.fire).multiplyScalar(1.8) },
           uEdge: { value: new THREE.Color(PS.ember).multiplyScalar(1.2) },
         },
         vertexShader: FLAME_VERT,
@@ -958,7 +997,7 @@ export class PsShore {
       f.visible = flame > 0.01;
       f.scale.y = lerp(0.35, 1, flame) * (1 + 0.08 * nz(t * 6 + i, 11));
     });
-    this.coals.material.emissiveIntensity = 0.3 + 2.4 * Math.pow(fireAmt, 0.6) * (0.85 + 0.15 * fk);
+    this.coals.material.emissiveIntensity = 4.5 * Math.pow(fireAmt, 0.7) * (0.85 + 0.15 * fk);
     const sp = this.sparks.material.uniforms;
     sp.uTime.value = t;
     sp.uAmt.value = (s.sparks ?? 1) * flame;
@@ -971,7 +1010,7 @@ export class PsShore {
     }
     // ---- moon, hemi
     this.moonLight.intensity = 0.22 * (s.moon ?? 1);
-    this.hemi.intensity = 0.05 * (s.moon ?? 1);
+    this.hemi.intensity = 0.05 * (s.moon ?? 1) * (s.fill ?? 1);
     // ---- waves rock on their own phases
     const sea = s.sea ?? 1;
     for (const r of this.rows) {
@@ -988,7 +1027,7 @@ export class PsShore {
     this.waveU.uFireR.value = R;
     if (s.ship) {
       (this.waveU.uShipPos.value as THREE.Vector3).copy(s.ship.pos);
-      (this.waveU.uShipCol.value as THREE.Color).copy(s.ship.color).multiplyScalar(Math.min(2, s.ship.intensity * 0.02));
+      (this.waveU.uShipCol.value as THREE.Color).copy(s.ship.color).multiplyScalar(Math.min(1.2, s.ship.intensity * 0.0015));
     } else (this.waveU.uShipCol.value as THREE.Color).setRGB(0, 0, 0);
     // ---- the sky follows the camera
     const su = this.sky.material.uniforms;

@@ -2172,7 +2172,9 @@ export class CodexCard {
     this.root.add(this.piece.root);
     this.size = { w: (o.box[2] - o.box[0]) * 0.01, h: (o.box[3] - o.box[1]) * 0.01 };
     (o.layers ?? []).forEach((paint, i) => {
-      const L = new CodexCard(cin, { box: o.box, anchor, res: o.res, thick: 0.02, paint, env: o.env, shadows: false, seed: (o.seed ?? 0) + i + 1 });
+      // an ink-only overlay spans the whole card (its own cut would only cover the ink's islands)
+      const full = rrect(o.box[0] + 1.5, o.box[1] + 1.5, o.box[2] - 1.5, o.box[3] - 1.5, 1);
+      const L = new CodexCard(cin, { box: o.box, anchor, res: o.res, thick: 0.02, paint: (pen) => (pen.cut(full), paint(pen)), env: o.env, shadows: false, seed: (o.seed ?? 0) + i + 1 });
       // ink-only overlay: no paper of its own
       L.piece.mats[0].alphaTest = 0.5;
       L.root.position.z = 0.0012 * (i + 1);
@@ -2378,35 +2380,55 @@ function hill(pen: Pen, cx: number, y0: number, w: number, h: number) {
   for (let i = 0; i < 5; i++) pen.fill(circle(cx - w * 0.4 + i * w * 0.2, y0 + h * 0.08, h * 0.05, 12), CODEX.red, W3);
 }
 
-/** the codex map strip: the lake city (a temple glyph), hills, a footprint trail east to the Gulf coast */
+/** a codex footprint at (x, y) pointing along angle a (a sole and five toes), scale s (cm) */
+function footprint(pen: Pen, x: number, y: number, a: number, s = 1) {
+  const sole = tr(cr([[-3.4, -1.7], [1.2, -2.0], [3.4, -1.5], [3.9, 0], [3.2, 1.6], [0.8, 1.9], [-3.4, 1.5], [-4.2, 0]]), 0, 0, s);
+  pen.blot(tr(sole, x, y, 1, a));
+  for (let i = 0; i < 5; i++) {
+    const ty = (-1.6 + i * 0.8) * s;
+    const tx = (5.2 - Math.abs(i - 1.5) * 0.35) * s;
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    pen.blot(circle(x + tx * c - ty * sn, y + tx * sn + ty * c, (0.62 - i * 0.05) * s, 12));
+  }
+}
+
+/** the codex map strip: the lake city (a temple on its island), hills, a footprint trail east to the Gulf coast */
 export function mapStrip(cin: { envMap: THREE.Texture }) {
-  const pts: P2[] = [];
   return new CodexCard(cin, {
     box: [-110, 0, 110, 52],
-    res: 7,
+    res: 8,
     seed: 21,
     paint(pen) {
       const sheet = rrect(-108, 1, 108, 51, 1.5);
       pen.fill(sheet, CODEX.amateLight);
       pen.ink(sheet, W2, true);
-      // the lake city on the left: water ring and a small temple
-      pen.fill(ellipse(-86, 24, 15, 11), CODEX.blue, W2);
-      pen.fill(rrect(-92, 20, -80, 30, 0.6), CODEX.white, W2);
-      pen.fill(rrect(-89, 30, -83, 35, 0.4), CODEX.red, W2);
+      // the lake city on the left: a lake with reeds, an island, a temple platform and its shrine
+      const lake = ellipse(-84, 26, 18, 15);
+      pen.fill(lake, CODEX.blue, W1);
+      pen.clip(lake);
+      for (let k = 0; k < 4; k++) pen.ink(cr([[-104, 16 + k * 6], [-84, 18 + k * 6], [-64, 16 + k * 6]], false), W3);
+      pen.clip();
+      pen.fill(ellipse(-84, 25, 9, 6.5), CODEX.green, W2);
+      const step = cr([[-91, 25, 1], [-77, 25, 1], [-79, 31, 1], [-89, 31, 1]]);
+      pen.fill(step, CODEX.white, W2);
+      pen.fill(rrect(-87, 31, -81, 37, 0.5), CODEX.white, W2);
+      pen.fill(cr([[-88.4, 37, 1], [-79.6, 37, 1], [-81, 41, 1], [-87, 41, 1]]), CODEX.red, W2);
+      for (const x of [-100, -97, -71, -68]) pen.ink([[x, 12], [x + 0.6, 19]], W2);
       // hills along the way
-      hill(pen, -52, 14, 16, 22);
-      hill(pen, -30, 16, 13, 17);
-      hill(pen, 2, 13, 18, 25);
-      // the footprint trail (left to right, toward the sea)
-      for (let i = 0; i < 12; i++) {
-        const x = -68 + i * 8.6;
-        const y = 9 + (i % 2) * 3.2 + Math.sin(i * 0.6) * 1.4;
-        pts.push([x, y]);
-        pen.blot(tr(cr([[-1.4, 0], [1.4, 0], [1.8, 3], [1.4, 5.2], [-1.4, 5.4], [-1.8, 3]]), x, y, 1, -Math.PI / 2 + 0.05));
+      hill(pen, -46, 25, 16, 20);
+      hill(pen, -24, 27, 12, 15);
+      hill(pen, 6, 25, 15, 21);
+      // the footprint trail: from the lake to the shore, a pair of feet per stride
+      for (let i = 0; i < 11; i++) {
+        const x = -62 + i * 8.6;
+        const y = 12.5 + (i % 2 ? 3.4 : -0.4) + Math.sin(i * 0.7) * 1.2;
+        footprint(pen, x, y, -0.06 + Math.sin(i * 0.9) * 0.08, 0.95);
       }
-      // the Gulf coast: a wavy shoreline and the sea on the right
-      waterBand(pen, 34, 106, 3, 47);
-      pen.ink(cr([[34, 3], [30, 16], [35, 28], [31, 40], [35, 49]], false), W1);
+      // the Gulf coast: a wavy shoreline, then the sea to the right edge
+      waterBand(pen, 36, 106, 3, 47);
+      pen.fill(cr([[30, 3, 1], [38, 3, 1], [35, 16], [39, 28], [35, 40], [38, 49, 1], [30, 49, 1]]), CODEX.yellow);
+      pen.ink(cr([[38, 3], [35, 16], [39, 28], [35, 40], [38, 49]], false), W1);
     },
   });
 }
