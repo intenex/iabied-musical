@@ -30,6 +30,54 @@ export const SHARED = {
 
 // ============================================================== A · INTRO + V1 (builder A)
 
+/** INTRO (0 → v1's first word): the fire, 1519, the coast, YOU, the ship (sections/intro.ts) */
+export const INTRO = {
+  /** I2 "Fifteen-nineteen." (8.0): the tag on the codex date card (src: brief › Facts: the Spanish landed on
+   *  Mexico's Gulf coast in 1519; storyboard: 1 Reed, ce ācatl, really is the Aztec year 1519 fell in) */
+  reed: { label: '1519', sub: 'the year 1 Reed' },
+  /** I3 "The coast of Mexico." (9.7): the tag at the map strip's coast end, and at its lake city */
+  coast: { label: 'THE GULF COAST', sub: 'Mexico' },
+  city: { label: 'TENOCHTITLAN', sub: 'the Aztec capital' },
+  /** I4 "You're an Aztec warrior." (12.8): the sub-line under SHARED.cast.you on the warrior in the middle */
+  youSub: 'an Aztec warrior, 1519',
+  /** I5–I6 "…there's a ship." (16–24): the tag on the lattice ship (src: book Ch. 6 opening, "the first Spanish boats") */
+  ship: { label: 'A SPANISH SHIP', sub: 'the first ever seen on this coast' },
+};
+
+/** V1 (23.98 → 44.08): the ship measured, the skeptic counts (sections/v1.ts) */
+export const V1 = {
+  /** S1 "It's bigger than a war canoe" (24.1): the measuring rule's two readings (honest scale: a big Aztec war
+   *  canoe ~14 m; ps-ship is a real nao, 31 m overall; src: brief › Facts + pitfalls) */
+  canoe: { label: 'WAR CANOE', len: '14 m' },
+  ship: { label: 'THE SHIP', len: '31 m' },
+  /** S2 "bigger than a temple wall" (26.3): a coastal temple platform, longer but never taller than the hull's
+   *  masts would make a pyramid look small (brief pitfall: the ship must not dwarf a pyramid) */
+  temple: { label: 'TEMPLE PLATFORM', len: '26 m' },
+  /** S3 "Bigger than a fleet of ours" (29.3): five canoes laid inside the hull's outline, seen from above */
+  fleet: { label: 'FIVE OF OUR CANOES', sub: 'fit inside it' },
+  /** S4 "how'd they build it at all?" (31.3): small tags on the ship's construction lines (a ruled drawing system) */
+  build: ['VANISHING POINT', 'KEEL LINE', 'FRAMES ×24', 'RIGGING'],
+  /** S5 SKEPTIC "Count the warriors it could carry" (33.7): his tally card (illustrative numbers; the arithmetic is
+   *  right, the game is wrong; src: brief › Readouts) */
+  tally: {
+    title: 'THE COUNT',
+    theirs: 'THEIR WARRIORS',
+    ours: 'OUR WARRIORS',
+    theirsN: '= 100',
+    oursN: '= 1,000',
+    verdict: 'THEIR WARRIORS: 100 · OURS: 1,000 → WE WIN',
+    /** the key to the Aztec numerals (src: storyboard › Recurring devices: dot 1, flag 20, feather 400) */
+    key: { dot: '= 1', flag: '= 20', feather: '= 400' },
+    keyTitle: 'AZTEC NUMBERS',
+    /** "5 flags" and "2 feathers + 10 flags", spelled out under each row */
+    theirsSum: '5 × 20',
+    oursSum: '400 + 400 + 10 × 20',
+  },
+  /** S6 "Sharpen your obsidian" (39.7): tags on the skeptic's sword (src: brief › Facts: the macuahuitl) */
+  sword: { label: 'MACUAHUITL', sub: 'a wooden sword edged with obsidian' },
+  obsidian: { label: 'OBSIDIAN', sub: 'volcanic glass' },
+};
+
 // ============================================================== B · PRE + CH1 (builder B)
 /**
  * Default words of builder B's shared heroes (heroes/ps-stick.ts). Callers

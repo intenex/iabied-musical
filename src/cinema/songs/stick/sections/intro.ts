@@ -1,16 +1,338 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, easeOutBack, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
+import { SHARED, INTRO } from '../copy.ts';
+import { PsShore, SHORE, gradeShore } from '../../../heroes/ps-shore.ts';
+import { codexReady, CodexFigure, CodexCard, FIGURE_POSES, reedCard, mapStrip, type FigureKind } from '../../../heroes/ps-codex.ts';
+import { LatticeShip } from '../../../heroes/ps-ship.ts';
+import { FlintSparks } from './intro-fire.ts';
+import { tag } from './intro-hud.ts';
+import { introTimes, lineWords, LINES_INTRO, type IntroTimes } from './intro-time.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-08.md). */
+/**
+ * INTRO · 0 → v1's first word − 0.12 (≈23.98) · "Fifteen-nineteen. The coast of
+ * Mexico. You're an Aztec warrior. And out on the water, there's a ship.
+ * Bigger than any boat you have ever seen." (THE LOOKOUT, spoken; builder A).
+ * Storyboard: docs/storyboard-08.md (INTRO). Book: Ch. 6's opening parable
+ * (imagine being an Aztec warrior on the coast, watching the first Spanish
+ * boats approach).
+ *
+ * Shots (chosen by frame time):
+ *   I1  0 → I1_END         black; conch and waves. A macro on the cold brazier: three flint strikes throw
+ *                          sparks into the coals (FLINT, the take's snare hits), the coals glow; on the drum
+ *                          (CATCH) the fire catches and THE LIT CIRCLE opens across the sand while the camera
+ *                          pulls back and up: the circle's light finds the warriors standing round it, the
+ *                          paper sea rocks in moonlight beyond
+ *   I2  I1_END → I3        "Fifteen-nineteen.": the codex date card springs up out of the sand and inks
+ *                          itself: the 1 Reed year glyph (a reed and ONE dot in a turquoise year frame);
+ *                          tag 1519 · the year 1 Reed. The lookout speaks beyond it (her turquoise scroll)
+ *   I3  I3 → I4            "The coast of Mexico.": a codex map, a long amate strip on two stakes at the circle's
+ *                          edge, inks itself from the lake city (TENOCHTITLAN) along a footprint trail to the sea
+ *                          (THE GULF COAST); the camera tracks the footprints, then rises over the map's coast to
+ *                          the real one
+ *   I4  I4 → I5            "You're an Aztec warrior.": a push past the flames and the lookout (speaking, her
+ *                          scroll unfurling) to the warrior in the middle of the line: YOU · an Aztec warrior, 1519
+ *   I5  I5 → "Bigger"      "And out on the water, there's a ship.": over the warriors' heads to the horizon,
+ *                          focus racks from YOU to infinity; thin blue-white lines draw themselves in the
+ *                          dark: construction first, then a hull (builder B's LatticeShip)
+ *   I6  "Bigger" → end     "Bigger than any boat you have ever seen.": the galleon completes, its cold light
+ *                          on the paper waves; the lens pushes in; tag A SPANISH SHIP
+ * Words: copy.ts INTRO / SHARED.cast. Word times: intro-time.ts. Tags: intro-hud.ts. Sparks: intro-fire.ts.
+ * Edit map: ../EDIT.md (A · INTRO + V1).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** I1: the flint strikes (s; the take's snare hits before the drum; no words to key to) */
+const FLINT = [3.58, 4.22, 4.87];
+/** I1: the fire catches on the drum (the take's kick at 6.26) and the circle opens over CIRCLE_OPEN s */
+const CATCH = 6.26;
+const CIRCLE_OPEN = 2.4;
+/** I1: the camera starts its pull back this long before the catch */
+const PULL_LEAD = 0.25;
+/** I1: the macro on the cold brazier, then the wide it pulls back to (landscape l / portrait p) */
+const I1_MACRO = { l: { pos: new THREE.Vector3(0.56, 0.8, 0.8), tgt: new THREE.Vector3(0, 0.63, 0), fov: 32 }, p: { pos: new THREE.Vector3(0.5, 0.84, 0.95), tgt: new THREE.Vector3(0, 0.66, 0), fov: 48 } };
+const I1_WIDE = { l: { pos: new THREE.Vector3(1.9, 1.6, 6.4), tgt: new THREE.Vector3(-0.4, 1.0, -3.0), fov: 38 }, p: { pos: new THREE.Vector3(1.4, 1.75, 7.6), tgt: new THREE.Vector3(-0.3, 1.2, -3.0), fov: 58 } };
+/** I1: moonlight before the fire (the paper sea just visible) and the faint sky fill on the figures before it */
+const MOON_DARK = 0.8;
+const FILL_DARK = 0.12;
+/** I2: the date card stands here (on the sea side of the fire, so the fire lights its face); it springs up
+ *  REED_LEAD before "Fifteen" and inks itself over REED_INK s */
+const REED_AT = new THREE.Vector3(0.62, 0, -1.2);
+const REED_YAW = 0.06;
+const REED_LEAD = 0.25;
+const REED_INK = 0.9;
+const I2_CAM = { l: { pos: new THREE.Vector3(1.6, 0.74, 1.1), to: new THREE.Vector3(1.45, 0.72, 0.86), fov: 30 }, p: { pos: new THREE.Vector3(1.55, 0.78, 1.45), to: new THREE.Vector3(1.42, 0.76, 1.2), fov: 46 } };
+/** I3: the codex map, a long strip of amate on two stakes at the circle's edge, facing the fire; read left
+ *  (the lake city) to right (the coast) */
+const BANNER_AT = new THREE.Vector3(2.45, 0, -1.3);
+const BANNER_YAW = -0.35;
+/** the strip's bottom edge above the sand (m) and the stakes' height */
+const BANNER_Y = 0.6;
+const STAKE_H = 1.22;
+/** I3: the camera tracks the footprints along the strip (local x from → to, m; distance in front; height), then
+ *  rises over its coast end to look at the real shore */
+const I3_TRACK = { l: { x0: -0.95, x1: 0.82, dist: 1.15, y: 0.95, fov: 34 }, p: { x0: -0.7, x1: 0.62, dist: 1.6, y: 1.0, fov: 50 } };
+const I3_UP = { pos: new THREE.Vector3(3.2, 2.55, -0.6), tgt: new THREE.Vector3(2.3, 0.1, -8.5) };
+/** the skeptic stands back on the land side in the intro (clear of the map) */
+const SKEPTIC_AT = new THREE.Vector3(-2.7, 0, -0.4);
+/** I3: the map inks over [the − MAP_LEAD, Mexico end + MAP_TAIL] */
+const MAP_LEAD = 0.1;
+const MAP_TAIL = 0.15;
+/** I4: the push past the flames to YOU (start → end) */
+const I4_CAM = {
+  l: { a: new THREE.Vector3(1.55, 1.05, 3.3), b: new THREE.Vector3(0.62, 1.42, -1.3), fov: 34 },
+  p: { a: new THREE.Vector3(1.45, 1.1, 3.7), b: new THREE.Vector3(0.5, 1.42, -1.05), fov: 50 },
+};
+const I4_TGT = { a: new THREE.Vector3(0.25, 0.85, -1.0), b: new THREE.Vector3(0.05, 1.42, -3.1) };
+/** I5/I6: over the warriors' heads to the horizon (start → push), the lens narrows as the ship completes */
+const I5_CAM = {
+  l: { a: new THREE.Vector3(0.35, 2.35, -0.45), b: new THREE.Vector3(0.28, 2.25, -1.55), fov: [30, 24, 14] as const },
+  p: { a: new THREE.Vector3(0.35, 2.5, -0.3), b: new THREE.Vector3(0.28, 2.4, -1.3), fov: [46, 36, 22] as const },
+};
+const I5_TGT = new THREE.Vector3(-14, 2.6, -360);
+/** the ship on the horizon (world, m), its heading (0 = bow toward +x; + turns the bow toward the shore) */
+const SHIP_AT = new THREE.Vector3(-16, 0, -360);
+const SHIP_HEADING = 0.22;
+/** the ship draws itself over [water − SHIP_LEAD, seen end + SHIP_TAIL] */
+const SHIP_LEAD = 0.3;
+const SHIP_TAIL = 0.6;
+/** focus racks from YOU to the horizon over [and, water] */
+const RACK = 0.9;
+/** the line of warriors (left to right) and which way each faces: they look toward YOU in the middle */
+const LINE_KINDS: FigureKind[] = ['w1', 'w2', 'w3', 'you', 'w4', 'w5', 'w2'];
+const LINE_FACE: (1 | -1)[] = [1, 1, 1, 1, -1, -1, -1];
+/** each warrior's small lean and stance, so they don't stand like a row of pegs */
+const LINE_LEAN = [0.03, -0.02, 0.05, 0.0, 0.04, -0.03, 0.02];
+const LINE_YAW = [0.08, -0.05, 0.1, 0.0, -0.08, 0.06, -0.1];
+/** the lookout (the narrator) stands by the fire, turned to the warriors; the camera passes her in I4 */
+const LOOKOUT_AT = new THREE.Vector3(-0.9, 0, -0.95);
+/** grade */
+const GRADE = { exposure: 1.05 };
+
+// ---------------------------------------------------------------- state
+interface State {
+  W: PsShore;
+  line: CodexFigure[];
+  lookout: CodexFigure;
+  skeptic: CodexFigure;
+  reed: CodexCard;
+  map: CodexCard;
+  banner: THREE.Group;
+  ship: LatticeShip;
+  flint: FlintSparks;
+  T: IntroTimes;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
+type Shot = 'I1' | 'I2' | 'I3' | 'I4' | 'I5' | 'I6';
+function shotAt(T: IntroTimes, t: number): Shot {
+  if (t < T.fifteen - 0.35) return 'I1';
+  if (t < T.the - 0.25) return 'I2';
+  if (t < T.youre - 0.3) return 'I3';
+  if (t < T.and - 0.2) return 'I4';
+  if (t < T.bigger) return 'I5';
+  return 'I6';
+}
+
+/** the fire's state over the intro: cold, embers after each strike, then it catches */
+function fireAt(t: number) {
+  let f = 0;
+  FLINT.forEach((s, i) => (f = Math.max(f, t >= s ? 0.05 + i * 0.05 : 0)));
+  f = Math.max(f, lerp(0.16, 1, smooth(seg(t, CATCH, CATCH + 0.9))) * (t >= CATCH ? 1 : 0));
+  return f;
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E3C995';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    await codexReady();
+    const cin = ctx.cin;
+    const W = new PsShore(cin);
+    ctx.group.add(W.group);
+    const line = LINE_KINDS.map((k) => new CodexFigure(cin, k));
+    const lookout = new CodexFigure(cin, 'lookout');
+    const skeptic = new CodexFigure(cin, 'skeptic');
+    for (const f of [...line, lookout, skeptic]) ctx.group.add(f.root);
+    // the lookout narrates every line (her scroll unfurls when she's in frame)
+    for (const text of LINES_INTRO) {
+      const words = lineWords(ctx, 'intro', text);
+      if (words.length) lookout.speak(words[0], (ctx.clock.linesIn('intro').find((l) => l.words[0]?.t0 === words[0])?.t1 ?? words[0] + 1), { words });
+    }
+    const reed = reedCard(cin);
+    const map = mapStrip(cin);
+    // the map hangs on two stakes
+    const banner = new THREE.Group();
+    banner.add(map.root);
+    const stakeM = new THREE.MeshStandardMaterial({ color: new THREE.Color('#6B4A2A'), roughness: 0.9, envMap: cin.envMap, envMapIntensity: 0.02 });
+    for (const x of [-1.13, 1.13]) {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.028, STAKE_H, 0.028), stakeM);
+      st.position.set(x, STAKE_H / 2, -0.01);
+      st.castShadow = true;
+      banner.add(st);
+    }
+    banner.position.copy(BANNER_AT);
+    banner.rotation.y = BANNER_YAW;
+    ctx.group.add(reed.root, banner);
+    const ship = new LatticeShip(cin);
+    ctx.group.add(ship.group);
+    const flint = new FlintSparks(cin, FLINT);
+    ctx.group.add(flint.points);
+    ST.set(ctx, { W, line, lookout, skeptic, reed, map, banner, ship, flint, T: introTimes(ctx) });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const S = ST.get(ctx)!;
+    const T = S.T;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const k = P ? 'p' : 'l';
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+
+    // ---- the fire and the lit circle
+    const fire = fireAt(t);
+    const open = smooth(seg(t, CATCH, CATCH + CIRCLE_OPEN));
+    S.flint.update(t);
+    S.flint.points.visible = shot === 'I1';
+
+    // ---- the people on the sand
+    S.line.forEach((f, i) => {
+      f.pose({ ...FIGURE_POSES.idle, t, pos: SHORE.slots.line[i], face: LINE_FACE[i], lean: LINE_LEAN[i], yaw: LINE_YAW[i], head: i === 3 ? -0.04 : 0 });
+    });
+    S.lookout.pose({ ...FIGURE_POSES.idle, t, pos: LOOKOUT_AT, face: 1, arm: [0.85, 0.35], head: -0.05, lean: 0.03, lift2: 0.04 });
+    S.skeptic.pose({ ...FIGURE_POSES.idle, t, pos: SKEPTIC_AT, face: 1, backArm: [0.1, 0.2], lean: 0.02 });
+
+    // ---- the date card (I2) and the map (I3)
+    const up = easeOutBack(seg(t, T.fifteen - REED_LEAD, T.fifteen + 0.3), 1.4);
+    S.reed.set({ pos: REED_AT, yaw: REED_YAW, tilt: lerp(-Math.PI / 2, 0, clamp01(up)) + (up > 1 ? (up - 1) * -0.4 : 0), draw: smooth(seg(t, T.fifteen, T.fifteen + REED_INK)), show: shot === 'I2' ? 1 : 0 });
+    S.map.set({ pos: { x: 0, y: BANNER_Y, z: 0 }, draw: seg(t, T.the - MAP_LEAD, T.mexicoEnd + MAP_TAIL) });
+    S.banner.visible = shot === 'I3';
+
+    // ---- the ship draws itself on the horizon
+    const draw = seg(t, T.water - SHIP_LEAD, T.seenEnd + SHIP_TAIL);
+    S.ship.update(t, { draw, glow: 1, pos: SHIP_AT, heading: SHIP_HEADING, light: 1 });
+    S.ship.group.visible = draw > 0;
+
+    // ---- camera
+    let focus = 3;
+    if (shot === 'I1') {
+      const a = I1_MACRO[k];
+      const b = I1_WIDE[k];
+      const u = easeInOutCubic(seg(t, CATCH - PULL_LEAD, T.fifteen - 0.35));
+      const pos = a.pos.clone().lerp(b.pos, u).add(shake(t, 0.004, 3));
+      pos.y += hit(t, CATCH, 0.18) * 0.012;
+      const tgt = a.tgt.clone().lerp(b.tgt, u);
+      focus = lerp(pos.distanceTo(a.tgt), 4.2, u);
+      cin.shot(pos, tgt, { fov: lerp(a.fov, b.fov, u), aperture: lerp(0.004, 0.012, u), focus });
+    } else if (shot === 'I2') {
+      const c = I2_CAM[k];
+      const u = easeInOutCubic(seg(t, T.fifteen - 0.35, T.the - 0.25));
+      const pos = c.pos.clone().lerp(c.to, u).add(shake(t, 0.002, 5));
+      const tgt = REED_AT.clone().add(new THREE.Vector3(0, 0.33, 0));
+      focus = pos.distanceTo(tgt);
+      cin.shot(pos, tgt, { fov: c.fov, aperture: 0.006, focus });
+    } else if (shot === 'I3') {
+      const c = I3_TRACK[k];
+      const dir = new THREE.Vector3(Math.cos(BANNER_YAW), 0, -Math.sin(BANNER_YAW));
+      const nrm = new THREE.Vector3(Math.sin(BANNER_YAW), 0, Math.cos(BANNER_YAW));
+      const u = easeInOutCubic(seg(t, T.the - 0.25, T.mexicoEnd));
+      const v = easeInOutCubic(seg(t, T.mexicoEnd + 0.1, T.youre - 0.3));
+      const x = lerp(c.x0, c.x1, u);
+      const along = BANNER_AT.clone().addScaledVector(dir, x);
+      const track = along.clone().addScaledVector(nrm, c.dist).setY(c.y);
+      const look = BANNER_AT.clone().addScaledVector(dir, x + 0.12).setY(BANNER_Y + 0.27);
+      const pos = track.lerp(I3_UP.pos, v).add(shake(t, 0.002, 7));
+      const tgt = look.clone().lerp(I3_UP.tgt, v);
+      focus = lerp(c.dist, 6.5, v);
+      cin.shot(pos, tgt, { fov: c.fov, aperture: lerp(0.004, 0.008, v), focus });
+    } else if (shot === 'I4') {
+      const c = I4_CAM[k];
+      const u = easeInOutCubic(seg(t, T.youre - 0.3, T.warriorEnd + 0.5));
+      const creep = seg(t, T.warriorEnd + 0.5, T.and);
+      const pos = c.a.clone().lerp(c.b, u).add(new THREE.Vector3(0, 0, -0.12 * creep)).add(shake(t, 0.003, 9));
+      const tgt = I4_TGT.a.clone().lerp(I4_TGT.b, u);
+      focus = pos.distanceTo(I4_TGT.b);
+      cin.shot(pos, tgt, { fov: c.fov, aperture: 0.007, focus });
+    } else {
+      const c = I5_CAM[k];
+      const u = easeInOutCubic(seg(t, T.and - 0.2, T.end));
+      const pos = c.a.clone().lerp(c.b, u).add(shake(t, 0.002, 11));
+      const fov = shot === 'I5' ? lerp(c.fov[0], c.fov[1], smooth(seg(t, T.and - 0.2, T.bigger))) : lerp(c.fov[1], c.fov[2], easeInOutCubic(seg(t, T.bigger, T.end)));
+      const you = SHORE.slots.you.clone().add(new THREE.Vector3(0, 1.55, 0));
+      const rack = smooth(seg(t, T.and, T.and + RACK));
+      focus = lerp(pos.distanceTo(you), 360, rack * rack);
+      cin.shot(pos, I5_TGT, { fov, aperture: shot === 'I5' ? 0.006 : 0.004, focus });
+    }
+
+    // ---- the world (after the camera: the sky follows it)
+    S.W.update(cin, {
+      t,
+      fire,
+      radius: lerp(0.9, SHORE.radius, open),
+      moon: lerp(MOON_DARK, 1, open),
+      fill: lerp(FILL_DARK, 1, open),
+      sparks: smooth(seg(t, CATCH, CATCH + 1)),
+      smoke: smooth(seg(t, CATCH + 0.5, CATCH + 3)),
+      ship: draw > 0 ? S.ship.lightInfo() : null,
+    });
+    gradeShore(cin, GRADE);
+    // before the fire there is only the moon: a darker, cooler frame; the catch flares the bloom
+    cin.grade.exposure *= lerp(0.8, 1, smooth(seg(t, CATCH - 0.1, CATCH + 1.2)));
+    cin.grade.bloom += hit(t, CATCH, 0.4) * 0.35;
+    if (shot === 'I5' || shot === 'I6') cin.grade.bloom += 0.06;
+  },
+
+  hud(ctx, t) {
+    const S = ST.get(ctx);
+    if (!S) return;
+    const T = S.T;
+    const cin = ctx.cin;
+    const shot = shotAt(T, t);
+    const P = cin.portrait;
+    if (shot === 'I2') {
+      const a = smooth(seg(t, T.fifteen + 0.35, T.fifteen + 0.7));
+      tag(cin, S.reed.world(24, 60), { label: INTRO.reed.label, sub: INTRO.reed.sub, a, dx: P ? 40 : 90, dy: P ? -120 : -70 });
+    } else if (shot === 'I3') {
+      const v = 1 - smooth(seg(t, T.mexicoEnd + 0.2, T.mexicoEnd + 0.6));
+      tag(cin, S.map.world(-84, 38), { label: INTRO.city.label, sub: INTRO.city.sub, a: smooth(seg(t, T.the, T.the + 0.35)) * (1 - smooth(seg(t, T.mexico - 0.3, T.mexico))), dx: P ? 40 : 60, dy: P ? -120 : -90 });
+      tag(cin, S.map.world(70, 40), { label: INTRO.coast.label, sub: INTRO.coast.sub, a: smooth(seg(t, T.mexico, T.mexico + 0.3)) * v, dx: P ? 40 : 90, dy: P ? -110 : -50 });
+    } else if (shot === 'I4') {
+      const a = smooth(seg(t, T.youre, T.youre + 0.35));
+      const head = S.line[3].world('head', -4, 182);
+      tag(cin, head, { label: SHARED.cast.you, sub: smooth(seg(t, T.warrior, T.warrior + 0.3)) > 0.01 ? INTRO.youSub : undefined, a, dx: P ? 50 : 90, dy: P ? -110 : -70 });
+    } else if (shot === 'I6') {
+      const a = smooth(seg(t, T.boat, T.boat + 0.4));
+      tag(cin, S.ship.anchor('mainTop'), { label: INTRO.ship.label, sub: INTRO.ship.sub, a, dx: P ? 40 : 110, dy: P ? -120 : -60, style: 'lattice' });
+    }
+    // the ship's halo (its lines' glow into the HDR overlay)
+    if (shot === 'I5' || shot === 'I6') S.ship.drawGlow(cin, 1);
+  },
+
+  shutter: (ctx, t) => {
+    const S = ST.get(ctx);
+    if (!S) return 0.5;
+    const s = shotAt(S.T, t);
+    return s === 'I3' ? 0.35 : 0.5;
+  },
+
+  samples: (ctx, t) => {
+    const S = ST.get(ctx);
+    if (!S) return 8;
+    const s = shotAt(S.T, t);
+    return s === 'I1' || s === 'I2' ? 12 : 10;
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const S = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!S) return { ...VOICES };
+    const s = shotAt(S.T, t);
+    // I5/I6: the horizon and the ship hold the middle, the warriors' heads the bottom: the words ride high
+    if (s === 'I5' || s === 'I6') return { ...VOICES, place: P ? 0.2 : 0.15 };
+    if (s === 'I3') return { ...VOICES, place: P ? 0.2 : 0.14 };
+    return { ...VOICES, place: P ? 0.82 : 0.86 };
+  },
 };
 export default section;
