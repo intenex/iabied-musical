@@ -83,6 +83,22 @@ const STEP_LAG = 0.15;
 const STEP_DUR = 0.9;
 /** I6: close on the card (offset from her head, camera side) */
 const I6_CAM = { l: { off: new THREE.Vector3(0.1, -0.02, 1.35), fov: 30 }, p: { off: new THREE.Vector3(0.0, -0.1, 2.1), fov: 44 } };
+/** I3: each light bank snaps on with one of the announcer's words (keys of intro-time.ts); the backlight leads its word */
+const BANK_WORDS = { foh: 'quiz', down: 'show', mid: 'ask', up: 'if', back: 'superintelligent' } as const;
+const BACK_LEAD = 0.25;
+/** before the show: a dim backlight (so the audience's heads read as silhouettes) and a grey work light */
+const PRESHOW_BACK = 0.4;
+const PRESHOW_WORK = 0.25;
+/** I3: DO THAT? finishes spelling this long after "could" */
+const SPELL_TAIL = 0.2;
+/** I3: the plinth rises over PLINTH_UP s from "scary"; it sinks from "always" until YES's end + PLINTH_DOWN */
+const PLINTH_UP = 0.9;
+const PLINTH_DOWN = 0.6;
+/** I4: the YES sign's white-hot flare on "YES!" (0 = none) */
+const YES_FLARE = 1.4;
+/** I5: the curtain parts from "hostess!" over CURTAIN_DUR s; APPLAUSE blinks at APPLAUSE_HZ to the end */
+const CURTAIN_DUR = 1.15;
+const APPLAUSE_HZ = 1.4;
 /** grade */
 const GRADE = { exposure: 1.0 };
 
@@ -159,31 +175,32 @@ const section: CinemaSection = {
 
     // ---- light-up: banks on the announcer's words, the logo spelling itself, the plinth
     const lights = {
-      foh: bankOn(t, T.quiz),
-      down: bankOn(t, T.show),
-      mid: bankOn(t, T.ask),
-      up: bankOn(t, T.if),
-      back: Math.max(t < T.quiz ? 0.4 : 0, bankOn(t, T.superintelligent - 0.25)),
+      foh: bankOn(t, T[BANK_WORDS.foh]),
+      down: bankOn(t, T[BANK_WORDS.down]),
+      mid: bankOn(t, T[BANK_WORDS.mid]),
+      up: bankOn(t, T[BANK_WORDS.up]),
+      back: Math.max(t < T.quiz ? PRESHOW_BACK : 0, bankOn(t, T[BANK_WORDS.back] - BACK_LEAD)),
       spill: 1,
       follow: 0,
-      work: t < T.quiz ? 0.25 : 0.25 * (1 - smooth(seg(t, T.quiz, T.ask))),
+      work: t < T.quiz ? PRESHOW_WORK : PRESHOW_WORK * (1 - smooth(seg(t, T.quiz, T.ask))),
     };
     // spelling: COULD A from "where" to "a", SUPERINTELLIGENCE on "superintelligent", DO THAT? over "AI" … "could"
     const n1 = 6; // C O U L D A
     const n2 = 17;
     const letters =
-      t < T.where ? 0 : t < T.superintelligent ? lerp(0, n1, seg(t, T.where, T.a + 0.1)) : t < T.ai ? n1 + n2 * (t >= T.superintelligent ? 1 : 0) : n1 + n2 + lerp(0, 7, seg(t, T.ai, T.could + 0.2));
+      t < T.where ? 0 : t < T.superintelligent ? lerp(0, n1, seg(t, T.where, T.a + 0.1)) : t < T.ai ? n1 + n2 * (t >= T.superintelligent ? 1 : 0) : n1 + n2 + lerp(0, 7, seg(t, T.ai, T.could + SPELL_TAIL));
     const logoFlare = 0.5 * hit(t, T.superintelligent, 0.25);
-    // the plinth rises out of its trap on "scary", empty, under its dome
-    const plinthRise = smooth(seg(t, T.scary - 0.1, T.scary + 0.9)) * (1 - smooth(seg(t, T.always, T.yesEnd + 0.6)));
+    // the plinth rises out of its trap on "scary", empty, under its dome; it sinks back while the answer is given
+    const plinthRise = smooth(seg(t, T.scary - 0.1, T.scary + PLINTH_UP)) * (1 - smooth(seg(t, T.always, T.yesEnd + PLINTH_DOWN)));
     // YES bangs on at "YES!" and never goes off
     const yes = t < T.yes ? 0 : 1;
-    const yesFlare = hit(t, T.yes, 0.35) * 1.4;
-    // the follow spot on the curtain from "Please", then on the hostess
+    const yesFlare = hit(t, T.yes, 0.35) * YES_FLARE;
+    // the follow spot on the curtain from "Please", then on the hostess; the curtain parts on "hostess!"
     const followOn = smooth(seg(t, T.please - 0.15, T.please + 0.1));
-    const curtain = smooth(seg(t, T.hostess - 0.05, T.hostess + 1.1));
-    const curtainV = (smooth(seg(t + 0.02, T.hostess - 0.05, T.hostess + 1.1)) - smooth(seg(t - 0.02, T.hostess - 0.05, T.hostess + 1.1))) / 0.04;
-    const applause = t >= T.hostess ? (Math.sin((t - T.hostess) * Math.PI * 2 * 1.4) > -0.2 ? 1 : 0.15) : 0;
+    const cu = (x: number) => smooth(seg(x, T.hostess - 0.05, T.hostess + CURTAIN_DUR));
+    const curtain = cu(t);
+    const curtainV = (cu(t + 0.02) - cu(t - 0.02)) / 0.04;
+    const applause = t >= T.hostess ? (Math.sin((t - T.hostess) * Math.PI * 2 * APPLAUSE_HZ) > -0.2 ? 1 : 0.15) : 0;
     const onAir = t >= T.live ? 1 : 0; // the ON AIR box snaps on with the announcer's first word
 
     // ---- the hostess steps through the curtain
