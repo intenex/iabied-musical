@@ -51,8 +51,6 @@ const TURN = [0.55, 1.0] as const;
 const WIDE = 0.14;
 /** A: from the desk into the orbit over this long (s) */
 const GATHER = 1.3;
-/** A: the lamp is low so the letters are lit from behind by the cabinet's blue */
-const LAMP_A = 0.3;
 /** B: letters falling past the plinth, and those that glide onto the shelf around it */
 const FALL_N = 46;
 const SHELF_N = 7;
@@ -268,14 +266,14 @@ const section: CinemaSection = {
     W.office.set(
       {
         t,
-        lamp: s === 'A' ? LAMP_A : 0,
+        lamp: 0,
         door: 1,
         doorOpen: 1,
         behindGlow: 0.2,
         limelight: s === 'A' ? 1 : 0,
         dame: { x: DAME_X, pose: 'mc', time: t },
         jolt: 0.4 * button,
-        show: { tray: false, tube: false, pigeonholes: false },
+        show: { tray: false, tube: false, pigeonholes: false, lamp: false },
       },
       sub,
     );

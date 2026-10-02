@@ -175,6 +175,8 @@ const NO_TILT = -0.1;
 const CRACK_I = 0.15;
 /** H: the crack's light on the desk in the wide (keeps its blade from flaring the foreground) */
 const CRACK_H = 0.35;
+/** C/D: the blade on the desk under the held cards (their glow is their own: trans) */
+const CRACK_CD = 0.45;
 /** grade: the coda's base (on top of builder A's office grade) */
 const GRADE = { exposure: 1.05, vignette: 0.55, saturation: 0.95, contrast: 1.08 };
 
@@ -489,13 +491,14 @@ const section: CinemaSection = {
     const gutter = 0.7 * hit(t, T.NO - 0.03, 0.25);
     const crackOn = smooth(seg(t, T.replaced, T.replaced + 0.6));
     const inLight = s === 'C' || s === 'D';
-    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L - 0.7, 0.72, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? 1 : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
+    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : inLight ? CRACK_CD : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L - 0.7, 0.72, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? 1 : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
     W.lattice.update(t, { glow: LATTICE_GLOW * (0.6 + 0.4 * crackOn), signal: 1 });
     W.theatre.update({ t, curtain: 0, footlights: 0, glow: 0, stageKey: 0 });
     // ---- the young man and his card
     const away = s === 'E' || s === 'F';
     const yp = youthPos(t);
-    W.youth.root.visible = !away;
+    // (the held-card close-ups are their own space: his standee would stand in the camera's way)
+    W.youth.root.visible = !away && s !== 'C' && s !== 'D';
     W.youth.root.position.copy(yp);
     W.youth.root.rotation.y = YOUTH_YAW;
     W.youth.update({ t, fade: 0 });
@@ -643,7 +646,10 @@ const section: CinemaSection = {
         const k = P ? 2.4 : 2.6;
         const left = g.x < cin.cx;
         // portrait: the label sits low, on the dark under the held card; landscape: below the crack
-        const lx = P ? Math.min(cin.W - 64 - 300 * k, g.x + 40) : left ? Math.max(64 + 40, g.x - 90) : Math.min(cin.W - 64 - 260 * k, g.x + 90);
+        c.font = `500 ${Math.round(13 * k)}px "Martian Mono"`;
+        const boxW = Math.max(c.measureText(CODA.response.label).width, c.measureText(CODA.response.value).width * (11 / 13)) + 16 * k;
+        // the box hangs left of its leader in portrait (its left edge 64 px in), right of it in landscape
+        const lx = P ? 64 + 28 + boxW : left ? Math.max(64 + 28 + boxW, g.x - 90) : Math.min(cin.W - 64 - 28 - boxW, g.x + 90);
         const ly = P ? cin.H * 0.8 : Math.min(cin.H - 64 - 40 * k, g.y + 190);
         callout(c, g.x, g.y, 16 * k, lx, ly, CODA.response.label, CODA.response.value, a, '#6FA0FF', k);
       }
