@@ -46,7 +46,7 @@ const CUT_LEAD = 0.1;
 const A2_LEAD = 0.55;
 /** A: the letter leaves the tube this long after the section starts */
 const A_SHOOT = 0.0;
-const A_CAM = { l: [new THREE.Vector3(0.5, 0.25, 0.3), new THREE.Vector3(0.38, 0.27, 0.42)], p: [new THREE.Vector3(0.48, 0.32, 0.36), new THREE.Vector3(0.37, 0.37, 0.46)] };
+const A_CAM = { l: [new THREE.Vector3(0.5, 0.25, 0.3), new THREE.Vector3(0.38, 0.27, 0.42)], p: [new THREE.Vector3(0.56, 0.42, 0.44), new THREE.Vector3(0.4, 0.44, 0.5)] };
 const A_FOV = { l: 34, p: 50 };
 /** stage props (stage-local, theatre units: the stage is ±0.25 wide, z = +0.11 is downstage) */
 const CUSHION_X = -0.05;
@@ -341,7 +341,9 @@ const section: CinemaSection = {
     s.hound.group.visible = (shot === 'B' && t > T.built - 0.2) || shot === 'C';
     s.sold.update(t, T.breed);
     s.sold.group.visible = shot === 'C';
-    // the flown cards
+    // the flown cards (a little nearer the middle in 9:16)
+    s.board.group.position.set(P ? BOARD_AT.x * 0.6 : BOARD_AT.x, BOARD_AT.y, BOARD_AT.z);
+    s.shop.group.position.set(P ? SHOP_AT.x * 0.7 : SHOP_AT.x, SHOP_AT.y, SHOP_AT.z);
     s.board.update(t, shot === 'B' ? easeInOutCubic(seg(t, T.not - 0.15, T.wolf + 0.1)) : 0);
     s.shop.update(t, shot === 'C' ? easeInOutCubic(seg(t, T.couch - 0.1, T.buy)) : 0);
     s.couch.group.visible = cOn;

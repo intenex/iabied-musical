@@ -176,6 +176,9 @@ export class Dial {
     c.fillStyle = '#5a4a30';
     c.textAlign = 'center';
     c.fillText(D.unit, cx, 870);
+    c.font = font('serifItalic', 400, 40);
+    c.fillStyle = '#3a2a14';
+    c.fillText(V2.check, cx, 940, 760);
     const face = new THREE.Mesh(new THREE.CircleGeometry(r, 64), officeMat(cin, { map: texture(cv), roughness: 0.6, env: 0.06 }));
     face.receiveShadow = true;
     // the case: a deep brass drum with a bezel and glass
@@ -294,8 +297,8 @@ export class Balance {
     }
     // the machine's goods: little blue-lit cubes, gems and spheres
     this.goodsN = n;
-    const geo = new RoundedBoxGeometry(0.009, 0.009, 0.009, 2, 0.0012);
-    const gm = new THREE.MeshStandardMaterial({ color: '#0e1830', emissive: new THREE.Color(HC.cherenkov), emissiveIntensity: 1.7, roughness: 0.25, metalness: 0.2, envMap: cin.envMap, envMapIntensity: 0.4 });
+    const geo = new RoundedBoxGeometry(0.011, 0.011, 0.011, 2, 0.0015);
+    const gm = new THREE.MeshStandardMaterial({ color: '#0e1830', emissive: new THREE.Color(HC.cherenkov), emissiveIntensity: 2.4, roughness: 0.25, metalness: 0.2, envMap: cin.envMap, envMapIntensity: 0.4 });
     this.goods = new THREE.InstancedMesh(geo, gm, n);
     this.goods.castShadow = true;
     this.goods.frustumCulled = false;
@@ -317,7 +320,7 @@ export class Balance {
       c.lineWidth = 6;
       c.strokeRect(10, 10, 748, 180);
       inkText(c, str, 384, 128, { font: font('serif', 600, 74), align: 'center', color: blue ? '#1a3a8a' : HC.ink, seed: 61, maxW: 700 });
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.084, 0.0219), officeMat(cin, { map: texture(cv), roughness: 0.7, env: 0.05, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.026), officeMat(cin, { map: texture(cv), roughness: 0.7, env: 0.05, side: THREE.DoubleSide }));
       m.castShadow = true;
       return m;
     };
@@ -363,7 +366,7 @@ export class Balance {
       this.goods.setMatrixAt(i, m);
     }
     this.goods.instanceMatrix.needsUpdate = true;
-    this.goodsLight.intensity = 0.02 * clamp01(goods / 10);
+    this.goodsLight.intensity = 0.05 * clamp01(goods / 10);
   }
 }
 

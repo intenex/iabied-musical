@@ -37,9 +37,9 @@ export const LEDGER = {
   /** the fine print (canvas px baseline, size) */
   fine: { y: 1960, size: 50 },
   /** the magnifier: lens radius (m), magnification, where it rests on the fine print (u along the line 0..1) */
-  lensR: 0.034,
-  mag: 2.1,
-  lensRestU: 0.73,
+  lensR: 0.04,
+  mag: 1.7,
+  lensRestU: 0.72,
 };
 
 const PX = LEDGER.px;

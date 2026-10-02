@@ -146,8 +146,8 @@ export const V2 = {
   },
   /** E · "And you burn a hundred watts nonstop": the brass dial (src: book, "Every human costs a minimum of 100 watts to run") */
   dial: { label: 'ONE HUMAN', value: '100 W', scale: ['0', '50', '100', '150', '200'], unit: 'WATTS' },
-  /** E · the outside check, pencilled on the stage floor card (src: brief, 2,000 kcal a day ≈ 97 W) */
-  check: '2,000 kcal a day \u2248 97 W, all day, every day',
+  /** E · the outside check, on the dial's face under the scale (src: brief, 2,000 kcal a day ≈ 97 W) */
+  check: '(2,000 kcal a day \u2248 97 W)',
   /** E · the bulb's etched rating */
   bulb: '100 W',
   /** F · "It could spend those watts on something better": the balance's tags (src: book, what a superintelligence "could produce with the same 100 watts") */

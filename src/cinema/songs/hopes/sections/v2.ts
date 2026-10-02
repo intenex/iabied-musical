@@ -48,10 +48,10 @@ const CUT_LEAD = 0.1;
 /** A: the letter leaves the tube this long after the section starts (the card slides out: v2-letter.ts SLIDE_AFTER) */
 const A_SHOOT = 0.0;
 /** A: the camera: close on the tube's mouth, following the letter down onto the card */
-const A_CAM = { l: [new THREE.Vector3(0.48, 0.24, 0.3), new THREE.Vector3(0.37, 0.26, 0.4)], p: [new THREE.Vector3(0.46, 0.3, 0.36), new THREE.Vector3(0.36, 0.36, 0.44)] };
+const A_CAM = { l: [new THREE.Vector3(0.48, 0.24, 0.3), new THREE.Vector3(0.37, 0.26, 0.4)], p: [new THREE.Vector3(0.56, 0.42, 0.44), new THREE.Vector3(0.4, 0.44, 0.5)] };
 const A_FOV = { l: 34, p: 50 };
 /** B: the ledger lies on the blotter; the camera drifts from the table (left page) to the verdict (right page) */
-const LEDGER_AT = new THREE.Vector3(SET.cardAt.x - 0.02, 0.0, SET.cardAt.z - 0.02);
+const LEDGER_AT = new THREE.Vector3(SET.cardAt.x - 0.02, SET.cardAt.y, SET.cardAt.z - 0.02);
 const LEDGER_YAW = -0.04;
 const B_DIST = { l: [0.42, 0.3], p: [0.48, 0.4] };
 const B_ELEV = { l: 0.62, p: 0.8 };
@@ -67,9 +67,9 @@ const D_CURTAIN_LEAD = 0.55;
 const D_FILL = { l: [0.6, 0.8], p: [0.9, 1.0] };
 const D_LIFT = 0.035;
 /** E: the stage props (stage-local, theatre units) */
-const E_WOMAN_X = -0.15;
+const E_WOMAN_X = -0.12;
 const E_DIAL_X = 0.0;
-const E_BULB_X = 0.15;
+const E_BULB_X = 0.12;
 const E_WOMAN_H = 0.17;
 const E_BULB_H = 0.12;
 const E_DIAL_R = 0.044;

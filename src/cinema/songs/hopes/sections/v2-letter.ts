@@ -34,6 +34,9 @@ export interface LetterSpec {
 
 /** the card slides out this long after the envelope lands */
 export const SLIDE_AFTER = 0.3;
+/** where the envelope comes to rest: this far behind the card spot, this far above the blotter (the card hides under it) */
+export const ENV_BACK = 0.15;
+export const ENV_LIFT = 0.0025;
 /** the slam: a short hold so the print shows before the cut */
 export const SLAM = { hold: 0.16, lift: 0.3 };
 
@@ -59,8 +62,8 @@ export class LetterRun {
     this.print.mesh.position.copy(spec.printAt);
     this.print.mesh.rotation.z = spec.printYaw;
     group.add(this.card.group, this.env.group, this.tally.group);
-    // the envelope lands behind the card spot, its top edge toward the camera
-    this.envAt = new THREE.Vector3(SET.cardAt.x + 0.01, 0.0, SET.cardAt.z - 0.135);
+    // the envelope lands just behind the card spot, address up and readable, lying a hair above the card
+    this.envAt = new THREE.Vector3(SET.cardAt.x + 0.008, SET.cardAt.y + ENV_LIFT, SET.cardAt.z - ENV_BACK);
   }
 
   update(
@@ -68,18 +71,17 @@ export class LetterRun {
     office: HcOffice,
     o: { shoot: number; slamAt: number; showCard: boolean; showEnv: boolean; showTally: boolean; tally: [number, number][]; showStamp: boolean },
   ) {
-    const f = flight(t, o.shoot, office.tubeMouth(), { pos: this.envAt, yaw: Math.PI + SET.cardYaw });
+    const f = flight(t, o.shoot, office.tubeMouth(), { pos: this.envAt, yaw: SET.cardYaw });
     const landAt = o.shoot + 0.42;
-    const so = slideOut(t, landAt + SLIDE_AFTER, { dur: 0.5 });
+    const so = slideOut(t, landAt + SLIDE_AFTER, { dur: 0.6 });
     this.env.set({ ...f, open: 0 });
     this.env.group.visible = o.showEnv && f.show > 0.001;
-    const slot = this.env.cardSlot(so.out);
-    this.env.group.updateWorldMatrix(true, false);
-    const fromEnv = slot.pos.clone().applyMatrix4(this.env.group.matrixWorld);
-    const settle = smooth(seg(t, landAt + SLIDE_AFTER + 0.45, landAt + SLIDE_AFTER + 0.75));
-    const pos = fromEnv.lerp(SET.cardAt, settle);
+    // the card slides out from under the envelope's near edge, toward the reader, onto its spot
+    const under = this.envAt.clone().add(new THREE.Vector3(0, -0.0012, 0));
+    const pos = under.lerp(SET.cardAt, so.out);
+    pos.y += Math.sin(so.out * Math.PI) * 0.003;
     const sl = slam(t, o.slamAt, SLAM);
-    this.card.set({ pos, yaw: SET.cardYaw, lift: slot.lift * (1 - settle), printed: printedAt(t, this.spec.words), show: o.showCard ? so.show : 0, flex: sl.flex });
+    this.card.set({ pos, yaw: SET.cardYaw, printed: printedAt(t, this.spec.words), show: o.showCard ? so.show : 0, flex: sl.flex });
     this.print.set(inkMotion(t, o.slamAt));
     this.stamp.set({ pos: this.card.faceAnchor.localToWorld(this.spec.printAt.clone()), yaw: SET.cardYaw - this.spec.printYaw, ...sl, show: o.showStamp ? sl.show : 0 });
     this.tally.set({ pos: SET.tallyAt, received: tallyRoll(t, o.tally), granted: 0, show: o.showTally ? 1 : 0 });
