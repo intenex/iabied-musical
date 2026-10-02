@@ -53,7 +53,7 @@ const C3_CAM = {
 };
 /** C4/C5: on the tote board (the DING lamps up top, then down to the rows) */
 /** C4: close on the left DING lamp and the bell (offset from their midpoint along the board's face, m) */
-const C4_CAM = { l: { off: new THREE.Vector3(0.7, -0.45, 2.5), fov: 30 }, p: { off: new THREE.Vector3(0.5, -0.4, 3.0), fov: 44 } };
+const C4_CAM = { l: { off: new THREE.Vector3(0.7, -0.45, 2.5), fov: 30 }, p: { off: new THREE.Vector3(0.3, -0.75, 5.2), fov: 40 } };
 const C5_CAM = {
   l: { a: new THREE.Vector3(-2.7, 2.7, 2.9), b: new THREE.Vector3(-3.3, 2.65, 1.5), fov: 34 },
   p: { a: new THREE.Vector3(-2.8, 2.7, 4.2), b: new THREE.Vector3(-3.4, 2.7, 2.6), fov: 50 },
@@ -175,7 +175,7 @@ const section: CinemaSection = {
     } else if (shot === 'C4') {
       const c = C4_CAM[k];
       const yaw = STUDIO.slots.board.yaw;
-      const mid = S.anchor('dingL').lerp(S.anchor('bell'), 0.55);
+      const mid = S.anchor('dingL').lerp(S.anchor('bell'), P ? 0.5 : 0.55);
       const off = c.off.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
       pos = mid.clone().add(off).add(new THREE.Vector3(0.04, 0.02, -0.12).multiplyScalar(seg(t, T.ding - 0.08, T.if)));
       tgt = mid.clone().add(new THREE.Vector3(0, -0.08, 0));
@@ -243,7 +243,7 @@ const section: CinemaSection = {
     if (s === 'C1') return { ...CHORUS, place: P ? 0.88 : 0.91 };
     if (s === 'C8') return { ...CHORUS, place: P ? 0.84 : 0.86 };
     if (s === 'C5' || s === 'C7') return { ...CHORUS, place: P ? 0.82 : 0.86 };
-    if (s === 'C4') return { ...CHORUS, place: P ? 0.78 : 0.88 };
+    if (s === 'C4') return { ...CHORUS, place: P ? 0.72 : 0.88 };
     return { ...CHORUS, place: P ? 0.8 : 0.85 };
   },
 };
