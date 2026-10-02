@@ -51,7 +51,7 @@ const A_RACK: [number, number] = [0.25, 0.9];
 /** E: the push-in toward the board over the shot (m) */
 const E_PUSH = 0.9;
 /** F: the skeptic flinches back on "(Yes!)": lean (rad), twist away (rad), head tilt (rad) */
-const F_FLINCH = { lean: -0.16, twist: 0.35, tilt: -0.12 };
+const F_FLINCH = { lean: -0.07, twist: 0.3, tilt: -0.1 };
 /** G2: the wink peaks this long after "why" starts and is held this long (s) */
 const WINK = { lag: 0.02, hold: 0.32 };
 /** the shutter (fraction of a frame): shorter for the crane and the cuts */
@@ -76,7 +76,7 @@ const CAM: Record<string, Cam> = {
   dP: { p0: V(-3.0, 3.0, 2.2), p1: V(-3.15, 3.05, 1.95), fov: 48 },
   e: { p0: V(-1.0, 0.55, 5.7), t0: V(-4.6, 2.2, -1.6), fov: 36 },
   eP: { p0: V(-1.6, 0.6, 6.6), t0: V(-4.7, 2.4, -1.6), fov: 56 },
-  f: { p0: V(2.45, 1.55, 3.0), p1: V(2.6, 1.55, 2.75), fov: 26 },
+  f: { p0: V(2.3, 1.5, 3.2), p1: V(2.45, 1.5, 2.95), fov: 32 },
   fP: { p0: V(2.5, 1.45, 3.7), p1: V(2.65, 1.45, 3.45), fov: 46 },
   g1: { p0: V(-3.6, 2.7, 0.9), p1: V(-3.75, 2.72, 0.7), fov: 30 },
   g1P: { p0: V(-3.4, 2.8, 1.8), p1: V(-3.55, 2.82, 1.6), fov: 46 },
@@ -86,8 +86,8 @@ const CAM: Record<string, Cam> = {
 
 /** D and G1 look square at the tote board: distance from the anchor (m) at the shot's start and end, lift (m), side (m) */
 const BOARD_CAM = {
-  d: { d0: 3.2, d1: 2.8, lift: -0.85, side: 0.25 },
-  dP: { d0: 3.6, d1: 3.2, lift: -1.1, side: 0.15 },
+  d: { d0: 4.6, d1: 4.2, lift: 0.35, side: 0.25 },
+  dP: { d0: 6.0, d1: 5.6, lift: 0.3, side: 0.15 },
   g1: { d0: 4.0, d1: 3.6, lift: 0.35, side: -0.2 },
   g1P: { d0: 7.4, d1: 7.0, lift: 0.5, side: 0.0 },
 };
@@ -159,7 +159,7 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof plan>, kick: num
     aperture = lerp(0.006, 0.02, e);
   } else if (s === 'd') {
     // the whole board, its DING lamps along the top
-    tgt = S.studio.anchor('ding').add(new THREE.Vector3(0, -0.35, 0));
+    tgt = S.studio.anchor('ding').add(new THREE.Vector3(0, -0.3, 0));
     pos.copy(boardCam(tgt, ctx.cin.portrait ? BOARD_CAM.dP : BOARD_CAM.d, u)).add(shake(t, 0.012 * kick, 3));
   } else if (s === 'e') {
     tgt = S.world(c.t0!);
@@ -167,7 +167,7 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof plan>, kick: num
     aperture = 0.012;
   } else if (s === 'f') {
     // the skeptic's face, with headroom up toward the YES sign flaring above him
-    tgt = S.skeptic.anchor('head').add(new THREE.Vector3(0.05, 0.08, 0));
+    tgt = S.skeptic.anchor('head').add(new THREE.Vector3(0.05, -0.12, 0));
     focus = pos.distanceTo(S.skeptic.anchor('head'));
   } else if (s === 'g1') {
     tgt = S.studio.anchor('would');
@@ -209,7 +209,7 @@ const section: CinemaSection = {
       brow: 0.6 * flinch,
       eyesOpen: 1 - 0.3 * flinch,
       mouth: flinch > 0.3 ? 'grim' : undefined,
-      look: flinch > 0.2 ? S.studio.anchor('yes') : camW,
+      look: camW,
     };
     const r = S.pose(t, sub.frameT, {
       hostess: { arms: hostessArms, look: camW, lookAmt: 0.6, wink, smile: 0.4 + 0.5 * wink },
