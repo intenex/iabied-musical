@@ -51,10 +51,10 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 | builder | owns | status |
 |---|---|---|
 | ps-a | intro, v1; heroes `ps-shore.ts` (world, fire, lit circle), `ps-codex.ts` (figures, speech scrolls, unInk, glyphs) | APIs landed 925f3cd and relayed; early notes sent (sand reads as orange plastic and must fall off to dark at the rim; ground the figures; a clean horizon for the ship) |
-| ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, StickSet, AllowedCards), `ps-lattice.ts` (line primitive) | APIs landed e9f0881 and relayed; building pre and ch1 |
+| ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, StickSet, AllowedCards), `ps-lattice.ts` (line primitive) | APIs landed e9f0881 and relayed; ch1 first pass c6e5a93. Early notes sent: the ship is blown out at distance (needs LOD), hold the hit before unInk, the backing lyrics band, the ALLOWED? card unreadable when sung, star bokeh |
 | ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | boards API landed 8181aad and relayed to D; building v2a and v2b |
 | ps-d | ch2, final, outro; no heroes (composes A, B, C) | ch2 on C's boards (f749de9); final and outro on B's heroes; switching to A's shore and codex |
-| ps-e | br1, br2; hero `ps-signals.ts` | launched |
+| ps-e | br1, br2; hero `ps-signals.ts` | first pass ecc85b9. Early notes sent: br1 lacks the ship→mind morph and the skeptic on screen; flat orange wall and grey lyric scrim; the ALREADY HAPPENED stamp is illegible; declutter; the knowledge map should be one body |
 
 The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md). To relaunch a builder in a new session, send its brief again and add: "You are resuming builder X. Read your EDIT.md block and `git log -- <your files>` for what's done."
 
