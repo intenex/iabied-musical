@@ -133,5 +133,62 @@ export const OUTRO = {
 
 
 // ============================================================== E · BR1 + BR2 (builder E)
+// The bridge: five hundred years later the ship is a mind; the skeptic's "it's
+// trapped in a box, no hands"; the lookout's answer drawn as codex diagrams
+// (heroes/ps-signals.ts). All SETUP (drawn into textures at load) unless noted.
+
+/** default words of builder E's hero (heroes/ps-signals.ts); br1/br2 pass these */
+export const SIGNALS = {
+  /** the codex frame that closes round the anatomy figure's head (the skull is a box too) */
+  skull: 'SKULL',
+};
+
+/** BRIDGE 1 · 157.0–181.3 · "Five hundred years later … and you stand" */
+export const BR1 = {
+  /** A · "Five hundred years later": the codex year card turns over (front 1519, back TODAY; src: storyboard, 1519 + 500 years ≈ the 2020s) */
+  yearCard: { front: '1519', frontSub: 'THE YEAR 1 REED', back: 'TODAY', backSub: 'FIVE HUNDRED YEARS LATER' },
+  /** A · "a mind smarter than you and me": the label under the folded ship (lattice type) */
+  mind: 'A MIND SMARTER THAN US',
+  /** B · "It's trapped inside a box!": the lattice cube round the mind */
+  box: 'COMPUTER',
+  /** B · "It doesn't even have hands!": a hairline note on the cube (lattice type) */
+  noHands: 'HANDS: 0',
+};
+
+/** BRIDGE 2 · 181.3–204.9 · "An email ships the cargo … where we can't see" */
+export const BR2 = {
+  /** A · "An email ships the cargo.": the envelope card at the Gulf coast, the ship's tag (src: book Ch. 6, "the right email can order cargo shipped across the globe") */
+  email: 'EMAIL',
+  cargo: 'CARGO',
+  /** B · "A phone call fires the missile.": the chain of consequences, sober (src: book Ch. 6, "the wrong phone call can lead to a missile launch"; brief: no explosion, no AI pressing a button) */
+  chain: ['CALL', 'ORDER', 'LAUNCH'] as const,
+  /** C · the AI's post (paraphrased; src: book Ch. 6 + note 3: an LLM on X asked for financial independence to rent its own server). No platform, no logo. */
+  post: {
+    name: 'AN AI CHATBOT',
+    badge: 'BOT',
+    text: "I'd like money to rent my own computer.",
+    /** LIVE: the follower line on the post (redrawn as the fans arrive; src: book Ch. 6, "250,000 admiring followers") */
+    followers: (n: string) => `${n} FOLLOWERS`,
+  },
+  /** C · "a rich man": the faceless silhouette's tag (brief: never name or depict the donor) */
+  investor: 'A RICH INVESTOR',
+  /** D · "He sent fifty thousand.": the wallet card (LIVE number; src: book Ch. 6, "$50,000 in Bitcoin") */
+  wallet: { head: 'ITS WALLET', sub: 'in Bitcoin', amount: (n: string) => `$${n}`, final: 50000 },
+  /** D · "Official.": the document card (src: Ch. 6 note 3, sources dated Nov–Dec 2024; the handle once, small) */
+  doc: { head: 'DOCUMENTED · 2024', handle: '@Truth_Terminal', foot: 'the book, Ch. 6, note 3' },
+  /** E · the choir's "Already happened!": the clay stamp's print (src: book Ch. 6, "So, that already happened.") */
+  stamp: ['ALREADY', 'HAPPENED'],
+  /** F · "and cheering fans for free": the follower count (src: book Ch. 6, 250,000 followers, "some of whom would do the AI's bidding for free, for the laughs") */
+  fans: '250,000 FOLLOWERS',
+  /** G · the knowledge map: how well we know each part of reality's rules (src: book Ch. 6, physics fairly well, biology we poke at, the brain least of all) */
+  knowledge: {
+    title: 'HOW WELL WE KNOW THE RULES',
+    physics: { name: 'PHYSICS', note: 'well lit' },
+    biology: { name: 'BIOLOGY', note: 'dim' },
+    brain: { name: 'THE BRAIN', note: 'dark' },
+    /** "the more it hits where we can't see" (src: book Ch. 6, brain-hacking: "Maybe, maybe not. We don't know.") */
+    caption: "maybe, maybe not (we don't know these rules)",
+  },
+};
 
 // ============================================================== END
