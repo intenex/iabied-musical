@@ -56,7 +56,7 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 | ps-d | ch2, final, outro; no heroes (composes A, B, C) | launched |
 | ps-e | br1, br2; hero `ps-signals.ts` | launched |
 
-The briefs follow `docs/14-builder-brief.md`, with the specifics taken from the storyboard's shot lists. To re-brief a builder in a new session, rebuild its brief from the template plus its storyboard sections, and add: "You are resuming builder X. Read your EDIT.md block and `git log -- <your files>` for what's done."
+The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md). To relaunch a builder in a new session, send its brief again and add: "You are resuming builder X. Read your EDIT.md block and `git log -- <your files>` for what's done."
 
 ## Decisions and notes
 

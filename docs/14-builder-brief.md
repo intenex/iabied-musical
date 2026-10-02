@@ -51,7 +51,7 @@ You also own these SHARED heroes everyone else builds on: <file: what it is, wha
 What you built, every file, the shared heroes' API summaries, what you'd still improve, any shared-file changes you need from the director, and the paths of your final full-size review frames (both aspects).
 ```
 
-Launch all five in one message, as background agents named `<prefix>-a` … `<prefix>-e` (No. 07 used `hc-`; No. 08 uses `ps-`).
+Launch all five in one message, as background agents named `<prefix>-a` … `<prefix>-e` (No. 07 used `hc-`; No. 08 uses `ps-`). Then save the exact brief texts to `docs/progress/NN-slug-briefs.md` and commit them, so a later session can relaunch any builder word for word (see `docs/progress/08-point-a-stick-briefs.md`).
 
 ## While they build
 
