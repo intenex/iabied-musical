@@ -97,7 +97,7 @@ Each builder keeps a committed notes file in `docs/progress/02-and-yet-r2-notes/
 | ay3-masks | 1 god masks | `table-masks.ts`, the mask parts of `godtable.ts`, new `heroes/ay-masks.ts` | `masks.md` |
 | ay3-human | 5, 6 modern human | new `heroes/pieces-human.ts` (or the ape/human parts of `pieces.ts`); the human lines in `ch-one.ts`, `v2-river.ts`, `v2-power.ts` | `human.md` |
 | ay3-motion | 3, 9 + kits | new `kit/motion.ts`, `kit/contact.ts`, `render/qa-contact.ts`; `cards-hand.ts`; the motion parts of `cards.ts`; the hand/card parts of `intro.ts`, `pre.ts`, `ch-three.ts`, `ch-rig.ts`, `ch-one.ts`, `ch-two.ts` | `motion.md` |
-| ay3-wheel | 7 wheel + hand | `v2-hand.ts`, `v2-sdf.ts`, new `heroes/ay-wheel.ts` / `ay-hand.ts` | `wheel.md` |
+| ay3-wheel | 7 wheel + hand | `v2-hand.ts`, `v2-sdf.ts`, new `heroes/ay-wheel.ts` / `ay-hand.ts` | `wheel.md`. **Stopped at b6b18bb:**<br>• Done: new wheel built and in shot 8 (7af2ee3).<br>• Not wired in: new anatomical hand `ay-hand.ts` and its mesher `ay-sdfmesh.ts` compile but aren't in the shot, so the old striped hand still grips. `TUBE` is temporarily 0.047.<br>• Next: wire the hand in (plus cuff and sleeve), fix the wheel's stitch, leather, brass and lacquer, then a natural turn with `kit/motion.ts`.<br>• Needs: a `handState` hook in `v2.ts` |
 | ay3-ai | 10 AI player | `lightplayer.ts`; the AI parts of `outro.ts` and `bridge.ts`; `pieces.ts` `aiLattice`/`buildAI`; new `heroes/ay-aimove.ts` | `ai.md` |
 
 When all five are signed off: run a whole-film director pass in both aspects, `qa-fit` and `qa-contact`, then release **r2** (see Order of work, step 5).
