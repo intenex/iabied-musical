@@ -157,11 +157,11 @@ export class Medal {
     ];
     const lg = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 96);
     lg.rotateX(Math.PI / 2);
-    const goldEdge = physMat(cin, { color: '#E5B64A', metalness: 1, roughness: 0.2, env: 1.0, clearcoat: 0.4 });
+    const goldEdge = physMat(cin, { color: '#D9A93E', metalness: 1, roughness: 0.3, env: 0.55, clearcoat: 0.2 });
     const edge = new THREE.Mesh(lg, goldEdge);
     this.disc.add(edge);
     // the faces: front with the relief (bump) and a patina in the recesses; back plain
-    const faceMat = physMat(cin, { color: '#FFFFFF', map: this.col, bumpMap: this.bump, bumpScale: 3.2, metalness: 1, roughness: 0.26, env: 1.0, clearcoat: 0.25, clearcoatRoughness: 0.2 });
+    const faceMat = physMat(cin, { color: '#E8D4A8', map: this.col, bumpMap: this.bump, bumpScale: 4.5, metalness: 1, roughness: 0.36, env: 0.45, clearcoat: 0.1, clearcoatRoughness: 0.3 });
     const fg = new THREE.CircleGeometry(MEDAL.r * 0.93, 96);
     const front = new THREE.Mesh(fg, faceMat);
     front.position.z = MEDAL.t * 0.43;

@@ -59,7 +59,11 @@ const MEDAL_PIVOT = new THREE.Vector3(0.05, 4.2, 1.42);
 const MEDAL_LEN = 2.4;
 const MEDAL_LEAD = 0.15;
 /** the cards: where they hang (stage-local) */
-const CARD_AT = { predicted: new THREE.Vector3(-1.55, 1.75, 0.6), happened: new THREE.Vector3(1.55, 1.75, 0.6) };
+const CARD_AT = { predicted: new THREE.Vector3(-1.2, 1.78, 0.75), happened: new THREE.Vector3(1.2, 1.78, 0.75) };
+/** the house camera for the floor (clear of A's TV cameras: above their heads, off their axis) */
+const HOUSE = { l: new THREE.Vector3(0.0, 2.2, 7.6), p: new THREE.Vector3(0.0, 2.3, 9.4) };
+/** the crane: up the fly tower to this height (m), arriving face to face with the ceiling sign (A's, at y 74 on the back wall) */
+const CRANE_TOP = 71.5;
 /** the crane up the tower starts this long after "floor" */
 const CRANE_LAG = 0.3;
 /** grade: the future comes back in colour */
@@ -146,29 +150,45 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     return { pos, tgt, fov: P ? 44 : 32, ap: lerp(0.006, 0.004, u), focus: pos.distanceTo(face) };
   }
   if (s === 'L') {
-    // pull back across the evidence to the house: the cards, the ribbon and the medal, THE FLOOR in front
+    // pull back from the medal to a two-shot of the cards (16:9; 9:16 pans card to card), then down to THE FLOOR
     const face = W.medal.face();
-    const u = easeInOutCubic(seg(t, T.if - 0.1, T.more - 0.25));
     const a = { pos: face.clone().add(P ? V(0.1, 0.05, 0.85) : V(0.12, 0.03, 0.7)), tgt: face.clone() };
-    const b = { pos: P ? V(0.25, 1.2, 9.4) : V(0.3, 1.05, 7.6), tgt: P ? V(0, 1.35, 1.2) : V(0, 1.15, 1.3) };
-    const pos = a.pos.lerp(b.pos, u);
-    const tgt = a.tgt.lerp(b.tgt, u);
-    return { pos, tgt, fov: lerp(P ? 44 : 32, P ? 50 : 36, u), ap: lerp(0.004, 0.01, u), focus: pos.distanceTo(V(0, 0.4, STUDIO.slots.floor.pos.z)) };
+    const two = P
+      ? t < T.mind - 0.2
+        ? { pos: V(-0.9, 1.8, 3.9), tgt: CARD_AT.predicted.clone().add(V(0.1, 0, 0)) }
+        : { pos: V(0.9, 1.8, 3.9), tgt: CARD_AT.happened.clone().add(V(-0.1, 0, 0)) }
+      : { pos: V(0, 1.8, 4.3), tgt: V(0, 1.72, 0.75) };
+    const twoB = P ? { pos: V(0.9, 1.8, 3.9), tgt: CARD_AT.happened.clone().add(V(-0.1, 0, 0)) } : two;
+    const floor = { pos: P ? HOUSE.p.clone() : HOUSE.l.clone(), tgt: P ? V(0, 1.05, 1.6) : V(0, 0.75, 2.0) };
+    const u = easeInOutCubic(seg(t, T.if - 0.1, T.life + 0.1));
+    const v = P ? easeInOutCubic(seg(t, T.mind - 0.35, T.mind + 0.1)) : 0;
+    const w = easeInOutCubic(seg(t, T.and - 0.35, T.more - 0.05));
+    const tw = { pos: two.pos.clone().lerp(twoB.pos, v), tgt: two.tgt.clone().lerp(twoB.tgt, v) };
+    const pos = a.pos.lerp(tw.pos, u).lerp(floor.pos, w);
+    const tgt = a.tgt.lerp(tw.tgt, u).lerp(floor.tgt, w);
+    return { pos, tgt, fov: lerp(P ? 44 : 32, P ? 50 : 38, Math.max(u, w)), ap: lerp(0.004, 0.008, w), focus: w > 0.5 ? pos.distanceTo(V(0, 0.4, STUDIO.slots.floor.pos.z)) : pos.distanceTo(V(0, 1.75, 0.75)) };
   }
-  // F: down onto THE FLOOR, then the crane straight up the tower
+  // F: down onto THE FLOOR, then the crane straight up the fly tower to face the ceiling sign far above
   const rowC = W.row.anchor(2);
   const sign = V(0, STUDIO.slots.tower.sign.y, STUDIO.slots.tower.sign.z);
-  const u = easeInOutCubic(seg(t, T.natures - 0.12, T.floor));
-  const w = easeInOutCubic(seg(t, T.floor + CRANE_LAG, T.t1 + 0.02));
-  const a = { pos: P ? V(0.25, 1.2, 9.4) : V(0.3, 1.05, 7.6), tgt: P ? V(0, 1.35, 1.2) : V(0, 1.15, 1.3) };
-  const b = { pos: rowC.clone().add(P ? V(0.05, 0.55, 3.1) : V(0.1, 0.42, 2.25)), tgt: rowC.clone().add(V(0, 0.05, 0)) };
-  const c = { pos: V(0, 3.2 + 6 * w, 4.2), tgt: sign.clone() };
-  const pos = a.pos.lerp(b.pos, u).lerp(c.pos, w);
-  // the look target swings from the plaques up the tower (through a point straight above them, so the tilt is clean)
-  const up = rowC.clone().add(V(0, 12, -2));
-  const tgt = a.tgt.lerp(b.tgt, u).lerp(w < 0.5 ? up : sign, w < 0.5 ? smooth(w * 2) : 1);
-  if (w >= 0.5) tgt.copy(up.lerp(sign, smooth((w - 0.5) * 2)));
-  return { pos, tgt, fov: lerp(P ? 50 : 34, P ? 72 : 52, w), ap: lerp(0.008, 0.0, w), focus: w > 0.2 ? 60 : pos.distanceTo(rowC) };
+  const u = easeInOutCubic(seg(t, T.natures - 0.12, T.just));
+  const w = seg(t, T.floor + CRANE_LAG, T.t1 - 0.12);
+  // the rise: a hard acceleration off the floor, a long deceleration into the hold on the sign
+  const rise = w <= 0 ? 0 : 1 - Math.pow(1 - w, 3);
+  const a = { pos: P ? HOUSE.p.clone() : HOUSE.l.clone(), tgt: P ? V(0, 1.05, 1.6) : V(0, 0.75, 2.0) };
+  const b = { pos: rowC.clone().add(P ? V(0.05, 0.62, 3.2) : V(0.1, 0.5, 2.4)), tgt: rowC.clone().add(V(0, 0.08, 0)) };
+  const high = V(0, CRANE_TOP, 2.3);
+  const pos = a.pos.lerp(b.pos, u);
+  const tgt = a.tgt.lerp(b.tgt, u);
+  if (w > 0) {
+    pos.lerp(high, rise);
+    // tilt off the plaques to the shaft's back wall as it rises (the bulbs streak down past the lens), and
+    // arrive level with the sign: THE CEILING, with the tower still climbing on above it into the dark
+    const look = smooth(seg(w, 0, 0.3));
+    const wall = V(0, pos.y + 7, STUDIO.slots.tower.z0 + 0.2);
+    tgt.lerp(wall, look).lerp(sign, smooth(seg(w, 0.55, 0.95)));
+  }
+  return { pos, tgt, fov: lerp(P ? 50 : 34, P ? 66 : 46, smooth(seg(w, 0, 0.5))), ap: w > 0 ? 0 : 0.008, focus: w > 0.1 ? pos.distanceTo(sign) : pos.distanceTo(rowC) };
 }
 
 // ---------------------------------------------------------------- the section
@@ -278,7 +298,8 @@ const section: CinemaSection = {
       chase: 1,
       ceiling: tower,
       yes: 0.35 + 0.65 * tower,
-      down: s === 'L' || s === 'F' ? 0.25 * smooth(seg(t, T.if, T.more)) : 0,
+      down: s === 'L' || s === 'F' ? 0.55 * smooth(seg(t, T.and - 0.3, T.more)) : 0,
+      foh: s === 'L' || s === 'F' ? 0.35 * smooth(seg(t, T.and - 0.3, T.more)) : 0,
     });
     // ---- grade: colour returns with the blue
     const G = cin.grade;
@@ -288,7 +309,7 @@ const section: CinemaSection = {
     G.bloom = 0.32 + 0.15 * g;
   },
 
-  shutter: (ctx, t) => (shotAt(t) === 'F' && t > T.floor + CRANE_LAG ? 0.3 : shotAt(t) === 'A' && t > snapT() && t < snapT() + 0.7 ? 0.3 : 0.5),
+  shutter: (ctx, t) => (shotAt(t) === 'F' && t > T.floor + CRANE_LAG ? 0.35 : shotAt(t) === 'A' && t > snapT() && t < snapT() + 0.7 ? 0.3 : 0.5),
 
   hud(ctx, t) {
     // the engraving spark on the medal: a hot point with a short glow in the overlay
