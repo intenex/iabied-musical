@@ -187,6 +187,9 @@ const SHADE_TINT = 0x3f9a62;
 const SHADE_GLOW = 0.35;
 /** the gold lettering sits this far below the top of the glass */
 const DOOR_LETTER_DROP = 0.42;
+/** the door leaf's swing (radians) at doorAjar = 1 and doorOpen = 1; exported so light casters can follow it (coda-light.ts) */
+export const LEAF_AJAR = 0.42;
+export const LEAF_OPEN = 1.75;
 /** the limelight: where it hangs (front-left, high, behind the camera) and its cone (narrow: it lights the wall, not the desk) */
 const LIME_POS = new THREE.Vector3(-1.9, 2.2, 3.4);
 const LIME_ANGLE = 0.24;
@@ -1547,7 +1550,7 @@ export class HcOffice {
     // door ajar (swings away from us on its left hinge)
     const ajar = clamp01(s.doorAjar ?? 0);
     const open = clamp01(s.doorOpen ?? 0);
-    this.doorLeaf.rotation.y = Math.max(ajar * 0.42, open * 1.75);
+    this.doorLeaf.rotation.y = Math.max(ajar * LEAF_AJAR, open * LEAF_OPEN);
     const gap = Math.max(ajar, open);
     this.behind.visible = gap > 0.001;
     L.behind.intensity = gap * 6 * doorAmt;
