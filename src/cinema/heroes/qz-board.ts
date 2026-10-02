@@ -174,7 +174,7 @@ export class ToteBoard {
   private rowCells: number[][] = [];
   private lampKeys: LampKey[][] = [];
   private lamps: { yes: THREE.MeshStandardMaterial; no: THREE.MeshStandardMaterial; ring: THREE.Mesh }[] = [];
-  private ding: THREE.MeshStandardMaterial[] = [];
+  private ding: THREE.MeshPhysicalMaterial[] = [];
   private hammer = new THREE.Group();
   private panel = new THREE.Group();
   private panelMats: THREE.MeshStandardMaterial[] = [];
@@ -280,7 +280,7 @@ export class ToteBoard {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.29, 0.12, 32), gold);
       base.position.set(sx * 1.55, topY + 0.06, -0.12);
       this.group.add(base);
-      const m = new THREE.MeshStandardMaterial({ color: lin('#6A4208'), roughness: 0.15, emissive: lin(QZ.goldHot), emissiveIntensity: 0, envMap: env, envMapIntensity: 1.0, flatShading: true });
+      const m = new THREE.MeshPhysicalMaterial({ color: lin('#7A4A08'), roughness: 0.12, emissive: lin(QZ.goldHot), emissiveIntensity: 0, envMap: env, envMapIntensity: 1.2, flatShading: true, clearcoat: 1, transparent: true, opacity: 0.82 });
       const dome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), m);
       dome.position.set(sx * 1.55, topY + 0.12, -0.12);
       this.group.add(dome);
@@ -339,6 +339,8 @@ export class ToteBoard {
     const corners = [new THREE.Vector3(-bwid / 2, cy - bh / 2, 0.02), new THREE.Vector3(bwid / 2, cy - bh / 2, 0.02), new THREE.Vector3(bwid / 2, cy + bh / 2, 0.02), new THREE.Vector3(-bwid / 2, cy + bh / 2, 0.02)];
     const n = toWorldN(new THREE.Vector3(0, 0, 1));
     bulbs.line(corners.map(toWorld), n, BULB.board, 0.16, 0.026, true);
+    // the DING lamps' own big bulbs, inside their amber domes
+    for (const sx of [-1, 1]) bulbs.add(toWorld(new THREE.Vector3(sx * 1.55, -0.06 + TOTE.h / 2 + 0.2, -0.12)), n, BULB.ding, sx > 0 ? 1 : 0, 0.075);
   }
 
   // ---------------------------------------------------------------- programs
@@ -389,6 +391,11 @@ export class ToteBoard {
   lampLocal(row: number) {
     return new THREE.Vector3(BODY_X0 + (TOTE.bodyCols * PITCH * TOTE.bodyS) / 2 + 0.24, ROW_Y[row] ?? 0, 0.05);
   }
+  /** a DING lamp's dome (side -1 left, +1 right) and the bell (board-local) */
+  dingLocal(side: -1 | 0 | 1) {
+    const topY = -0.06 + TOTE.h / 2;
+    return side === 0 ? new THREE.Vector3(0, topY + 0.38, -0.12) : new THREE.Vector3(side * 1.55, topY + 0.2, -0.12);
+  }
   panelLocal() {
     return new THREE.Vector3(0, PANEL_Y, 0.12);
   }
@@ -415,7 +422,7 @@ export class ToteBoard {
       L.no.emissiveIntensity = st === 'no' ? on : 0;
     }
     const d = s.ding ?? 0;
-    for (const m of this.ding) m.emissiveIntensity = 0.12 * lit + 5 * d;
+    for (const m of this.ding) m.emissiveIntensity = 0.1 * lit + 3.2 * d;
     this.hammer.rotation.z = -0.5 * d * Math.sin(t * 60);
     // the WOULD IT? panel: would 0 = front (WOULD IT?), 1 = turned over (NOT TONIGHT'S QUESTION)
     this.panel.rotation.x = -(s.would ?? 0) * Math.PI;

@@ -53,6 +53,13 @@ const I2_CAM = {
   l: { a: new THREE.Vector3(1.2, 1.85, 12.45), b: new THREE.Vector3(0.45, 1.6, 8.3), tgt: new THREE.Vector3(-0.7, 2.0, -1.5), fov: 44 },
   p: { a: new THREE.Vector3(1.2, 1.85, 12.45), b: new THREE.Vector3(0.2, 1.5, 8.6), tgt: new THREE.Vector3(-0.6, 2.9, -1.5), fov: 70 },
 };
+/** I2: it opens looking up at the ON AIR box as it snaps on, then pans down to the stage as the push begins */
+const I2_LOOK0 = { l: new THREE.Vector3(-1.9, 3.1, 3.0), p: new THREE.Vector3(-1.7, 3.4, 3.0) };
+/** I7: in on the skeptic and his nameplate (offsets from the podium slot) */
+const I7_CAM = {
+  l: { a: new THREE.Vector3(-1.0, 1.45, 3.0), b: new THREE.Vector3(-0.75, 1.4, 2.35), tgt: new THREE.Vector3(0.05, 1.12, -0.25), fov: 32 },
+  p: { a: new THREE.Vector3(-0.9, 1.45, 3.4), b: new THREE.Vector3(-0.7, 1.4, 2.7), tgt: new THREE.Vector3(0.05, 1.12, -0.25), fov: 46 },
+};
 /** I3: on over the front rows and up: the lens rises to take in the logo as it spells */
 const I3_CAM = {
   l: { a: new THREE.Vector3(0.45, 1.6, 8.3), b: new THREE.Vector3(0.2, 3.1, 7.2), ta: new THREE.Vector3(-0.7, 2.0, -1.5), tb: new THREE.Vector3(0, 3.7, -2.7), fov: [44, 42] as const },
@@ -224,7 +231,7 @@ const section: CinemaSection = {
       const u = easeInOutCubic(seg(t, T.live - 0.12, T.its - 0.1));
       pos = c.a.clone().lerp(c.b, u);
       pos.y += Math.sin(u * Math.PI) * 0.35;
-      tgt = c.tgt.clone();
+      tgt = I2_LOOK0[k].clone().lerp(c.tgt, easeInOutCubic(seg(t, T.live + 0.45, T.nineEnd + 0.1)));
       fov = c.fov;
       aperture = 0.03;
       focus = 9;
@@ -266,11 +273,12 @@ const section: CinemaSection = {
       focus = pos.distanceTo(card);
     } else {
       const u = easeInOutCubic(seg(t, SKEP_AT, T.end));
-      const c = STUDIO.cams.podium[k];
-      pos = c.pos.clone().add(new THREE.Vector3(0.15, 0, -0.5).multiplyScalar(u));
-      tgt = c.tgt.clone().add(new THREE.Vector3(0, 0.1, 0));
+      const c = I7_CAM[k];
+      const sp = STUDIO.slots.podium;
+      pos = sp.clone().add(c.a.clone().lerp(c.b, u));
+      tgt = sp.clone().add(c.tgt);
       fov = c.fov;
-      aperture = 0.025;
+      aperture = 0.016;
     }
     pos.add(shake(t, 0.006, 3));
     cin.shot(pos, tgt, { fov, aperture, focus });

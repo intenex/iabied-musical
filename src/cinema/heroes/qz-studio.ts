@@ -93,7 +93,7 @@ import { SHARED, STUDIO_WORDS, CHORUS_WORDS } from '../songs/quiz/copy.ts';
  *     deck?: { reflect?, blur? },            // mirror strength (1) and softness (1)
  *   })
  *   S.anchor(name) -> world point for HUD callouts: 'logo' | 'word0'…'word4' | 'yes' | 'applause' | 'oooh' | 'onAir'
- *     | 'board' | 'row0'…'row3' | 'lamp1'…'lamp3' | 'would' | 'ding' | 'plinth' | 'plinthTop' | 'curtain' | 'scrim'
+ *     | 'board' | 'row0'…'row3' | 'lamp1'…'lamp3' | 'would' | 'ding' | 'dingL' | 'dingR' | 'bell' | 'plinth' | 'plinthTop' | 'curtain' | 'scrim'
  *     | 'lectern' | 'podium' | 'mark' | 'floor' | 'ceiling' | 'cam0'…'cam2' (lens) | 'door'
  *   S.cams[i]: TvCam (lensWorld(), tallyWorld(), viewfinder mesh: give its material a map for a live inset)
  *   S.board: the tote board (heroes/qz-board.ts: land/set/riffle/lamp/compile; TOTE sizes)
@@ -1348,6 +1348,7 @@ export class QzStudio {
     setG(BULB.board, s.board?.lit ?? 1, chase, -1, (s.board?.ding ?? 0) * 2);
     setG(BULB.scrim, s.singers?.lit ?? 1, chase, 1);
     setG(BULB.riser, 1, chase, 1);
+    setG(BULB.ding, 0.12 * (s.board?.lit ?? 1) + 1.3 * (s.board?.ding ?? 0), 0, 1, 1.2 * (s.board?.ding ?? 0));
     setG(BULB.tower, s.tower ?? 0.5, 1, -1.5);
     BU.uPhase.value = beat * (s.chaseSpeed ?? 2);
     BU.uKick.value = kick;
@@ -1513,6 +1514,9 @@ export class QzStudio {
     if (name.startsWith('lamp')) return this.boardGroup.localToWorld(this.board.lampLocal(Number(name.slice(4))));
     if (name === 'would') return this.boardGroup.localToWorld(this.board.panelLocal());
     if (name === 'ding') return this.boardGroup.localToWorld(V3(0, TOTE.h / 2 + 0.25, -0.1));
+    if (name === 'dingL') return this.boardGroup.localToWorld(this.board.dingLocal(-1));
+    if (name === 'dingR') return this.boardGroup.localToWorld(this.board.dingLocal(1));
+    if (name === 'bell') return this.boardGroup.localToWorld(this.board.dingLocal(0));
     if (name === 'plinthTop') return this.plinthTop.localToWorld(V3(0, 0, 0));
     if (name === 'plinth') return st(S.plinth);
     if (name === 'curtain') return st(V3(0, 2.0, S.curtain.z));

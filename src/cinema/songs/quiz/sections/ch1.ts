@@ -52,7 +52,8 @@ const C3_CAM = {
   p: { a: new THREE.Vector3(1.2, 1.95, 12.45), b: new THREE.Vector3(-0.3, 4.8, 12.2), tgt: new THREE.Vector3(0, 3.3, -1.6), fov: 64 },
 };
 /** C4/C5: on the tote board (the DING lamps up top, then down to the rows) */
-const C4_CAM = { l: { pos: new THREE.Vector3(-3.7, 3.75, 1.9), fov: 30 }, p: { pos: new THREE.Vector3(-4.3, 3.7, 1.0), fov: 50 } };
+/** C4: close on the left DING lamp and the bell (offset from their midpoint along the board's face, m) */
+const C4_CAM = { l: { off: new THREE.Vector3(0.7, -0.45, 2.5), fov: 30 }, p: { off: new THREE.Vector3(0.5, -0.4, 3.0), fov: 44 } };
 const C5_CAM = {
   l: { a: new THREE.Vector3(-2.7, 2.7, 2.9), b: new THREE.Vector3(-3.3, 2.65, 1.5), fov: 34 },
   p: { a: new THREE.Vector3(-2.8, 2.7, 4.2), b: new THREE.Vector3(-3.4, 2.7, 2.6), fov: 50 },
@@ -173,10 +174,14 @@ const section: CinemaSection = {
       focus = pos.distanceTo(new THREE.Vector3(0, 2, -1));
     } else if (shot === 'C4') {
       const c = C4_CAM[k];
-      pos = c.pos.clone();
-      tgt = S.anchor('ding').lerp(S.anchor('row0'), P ? 0.45 : 0.35);
+      const yaw = STUDIO.slots.board.yaw;
+      const mid = S.anchor('dingL').lerp(S.anchor('bell'), 0.55);
+      const off = c.off.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+      pos = mid.clone().add(off).add(new THREE.Vector3(0.04, 0.02, -0.12).multiplyScalar(seg(t, T.ding - 0.08, T.if)));
+      tgt = mid.clone().add(new THREE.Vector3(0, -0.08, 0));
       fov = c.fov;
-      aperture = 0.02;
+      aperture = 0.012;
+      focus = pos.distanceTo(S.anchor('dingL'));
     } else if (shot === 'C5') {
       const c = C5_CAM[k];
       const u = easeInOutCubic(seg(t, T.if - 0.05, T.couldIt));
@@ -221,7 +226,7 @@ const section: CinemaSection = {
       tower: 0.4,
     });
     gradeStudio(cin, GRADE);
-    cin.grade.bloom += ch.cue.yes * 0.25 + ch.cue.ding * 0.1;
+    cin.grade.bloom += ch.cue.yes * 0.25 + ch.cue.ding * 0.2;
     cin.grade.exposure *= 1 + 0.1 * ch.cue.yes;
     void lerp;
     void hit;
