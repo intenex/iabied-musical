@@ -51,9 +51,9 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 | builder | owns | status |
 |---|---|---|
 | ps-a | intro, v1; heroes `ps-shore.ts` (world, fire, lit circle), `ps-codex.ts` (figures, speech scrolls, unInk, glyphs) | launched; APIs due first |
-| ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, HOW WAS THAT ALLOWED? type) | launched; APIs due first |
-| ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | launched |
-| ps-d | ch2, final, outro; no heroes (composes A, B, C) | launched |
+| ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, StickSet, AllowedCards), `ps-lattice.ts` (line primitive) | APIs landed e9f0881 and relayed; building pre and ch1 |
+| ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | boards API landed 8181aad and relayed to D; building v2a and v2b |
+| ps-d | ch2, final, outro; no heroes (composes A, B, C) | staged on stand-ins and switched to B's heroes (84041aa); waiting for A's codex and shore |
 | ps-e | br1, br2; hero `ps-signals.ts` | launched |
 
 The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md). To relaunch a builder in a new session, send its brief again and add: "You are resuming builder X. Read your EDIT.md block and `git log -- <your files>` for what's done."
