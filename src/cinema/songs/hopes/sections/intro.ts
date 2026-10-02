@@ -68,7 +68,8 @@ const A2_FOV = { l: 42, p: 60 };
 const A2_APERTURE = 0.004;
 /** B: the limelight snaps on this long before "Ladies"; her shadow sweeps from → to (wall x, m) arriving on "gentlemen" */
 const LIME_LEAD = 0.12;
-const DAME_FROM = -2.6;
+/** B: her shadow sweeps in from (wall x, m; landscape / portrait: the 9:16 frame is narrower, so she starts in it) */
+const DAME_FROM = { l: -2.6, p: -1.75 };
 const DAME_TO = { l: -1.15, p: -0.8 };
 /** B: her playbill drops down the wall into the limelight beside her from "gentlemen" + CARD_LAG, over
  *  CARD_SLIDE s (a poster-sized cast card: scale × the little card, on the wall left of her shadow) */
@@ -217,7 +218,7 @@ const section: CinemaSection = {
         door: 1,
         dust: shot === 'A1' ? 0.6 : 1,
         limelight: lime,
-        dame: { x: lerp(DAME_FROM, DAME_TO[P ? 'p' : 'l'], sweep), pose, time: t },
+        dame: { x: lerp(DAME_FROM[P ? 'p' : 'l'], DAME_TO[P ? 'p' : 'l'], sweep), pose, time: t },
         flap: tubeFlap(t, shots),
         jolt: tubeThunk(t, shots) * 0.4,
       },

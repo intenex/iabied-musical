@@ -374,7 +374,9 @@ export class GluePot {
 }
 
 // ---------------------------------------------------------------- the timeline card
+/** the timeline card: landscape lays the three steps left to right; portrait stacks them top to bottom (phone-sized) */
 const TL = { w: 0.2, h: 0.115 };
+const TL_V = { w: 0.13, h: 0.21 };
 
 /** one flip tile: front = before, back = after; hinged on its own vertical centre line, flips about it */
 class Tile {
@@ -430,26 +432,43 @@ function tileCanvas(draw: (c: CanvasRenderingContext2D, w: number, h: number) =>
 export class TimelineCard {
   readonly group = new THREE.Group();
   readonly mesh: THREE.Mesh;
+  readonly vertical: boolean;
   private tiles: Tile[] = [];
   private head: Tile;
-  constructor(cin: Cinema) {
-    const tw = 2000;
-    const th = Math.round((tw * TL.h) / TL.w);
+  /** vertical: stack the steps top to bottom (for 9:16) */
+  constructor(cin: Cinema, o: { vertical?: boolean } = {}) {
+    const V = (this.vertical = !!o.vertical);
+    const S = V ? TL_V : TL;
+    const tw = V ? 1400 : 2000;
+    const th = Math.round((tw * S.h) / S.w);
     const T = V1.timeline;
     const [pc, p] = canvas(tw, th);
     laidPaper(p, tw, th, { seed: 61 });
     ruleBorder(p, tw, th, 40, INK, 1.6);
-    // the step labels under each tile, the arrows between
-    const cols = [0.2, 0.5, 0.8];
-    cols.forEach((u, i) => {
-      inkText(p, T.steps[i], tw * u, th * 0.9, { font: font('display', 800, 74), color: INK, align: 'center', track: 6, seed: 62 + i, maxW: tw * 0.28 });
+    // where each tile sits (card uv, 0..1 from the top-left) and its size (fraction of the card)
+    const tileW = V ? 0.46 : 0.25;
+    const tileH = V ? 0.22 : 0.58;
+    const slots: [number, number][] = V
+      ? [
+          [0.3, 0.27],
+          [0.3, 0.55],
+          [0.3, 0.83],
+        ]
+      : [
+          [0.19, 0.5],
+          [0.5, 0.5],
+          [0.81, 0.5],
+        ];
+    // step labels (beside the tile in portrait, under it in landscape) and the arrows between steps
+    slots.forEach(([u, v], i) => {
+      if (V) inkText(p, T.steps[i], tw * 0.77, th * v + 30, { font: font('display', 800, 92), color: INK, align: 'center', track: 4, seed: 62 + i, maxW: tw * 0.38 });
+      else inkText(p, T.steps[i], tw * u, th * 0.92, { font: font('display', 800, 78), color: INK, align: 'center', track: 6, seed: 62 + i, maxW: tw * 0.29 });
     });
-    for (const u of [0.35, 0.65]) {
-      inkText(p, '→', tw * u, th * 0.6, { font: font('display', 900, 150), color: INK, align: 'center', uneven: 0.3 });
-    }
+    if (V) for (const v of [0.41, 0.69]) inkText(p, '↓', tw * 0.3, th * v + 40, { font: font('display', 900, 120), color: INK, align: 'center', uneven: 0.3 });
+    else for (const u of [0.345, 0.655]) inkText(p, '→', tw * u, th * 0.56, { font: font('display', 900, 150), color: INK, align: 'center', uneven: 0.3 });
     const alpha = texture(deckleMask(tw, th, 16, 61), false);
     const mat = officeMat(cin, { map: texture(pc, true), alphaMap: alpha, alphaTest: 0.5, roughness: 0.82, side: THREE.DoubleSide, env: 0.05 });
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(TL.w, TL.h), mat);
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(S.w, S.h), mat);
     this.mesh.rotation.x = -Math.PI / 2;
     this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: alpha, alphaTest: 0.5 });
@@ -457,8 +476,8 @@ export class TimelineCard {
     // tiles: before / after art
     const blue = '#2B5BD9';
     const fronts = [
-      tileCanvas((c, w, h) => drawHorse(c, w * 0.72, h * 0.8, h * 0.42), T.captionsBefore[0], 63),
-      tileCanvas((c, w, h) => drawMotorcar(c, w * 0.86, h * 0.8, w * 0.72), T.captionsBefore[1], 64),
+      tileCanvas((c, w, h) => drawHorse(c, w * 0.74, h * 0.8, h * 0.44), T.captionsBefore[0], 63),
+      tileCanvas((c, w, h) => drawMotorcar(c, w * 0.88, h * 0.8, w * 0.76), T.captionsBefore[1], 64),
       tileCanvas(
         (c, w, h) => {
           // a horse grazing behind a field fence
@@ -483,26 +502,24 @@ export class TimelineCard {
       ),
     ];
     const backs = [
-      tileCanvas((c, w, h) => drawSilhouette(c, 'man', w * 0.5, h * 0.8, h * 0.6, { figure: 'bust', color: INK }), T.captionsAfter[0], 66),
-      tileCanvas((c, w, h) => drawRobot(c, w * 0.5, h * 0.8, h * 0.55, blue), T.captionsAfter[1], 67),
+      tileCanvas((c, w, h) => drawSilhouette(c, 'man', w * 0.5, h * 0.8, h * 0.62, { figure: 'bust', color: INK }), T.captionsAfter[0], 66),
+      tileCanvas((c, w, h) => drawRobot(c, w * 0.5, h * 0.8, h * 0.6, blue), T.captionsAfter[1], 67),
       tileCanvas(
         (c, w, h) => {
           // where a person used to stand: a faded ghost of the silhouette
           c.save();
           c.globalAlpha = 0.16;
-          drawSilhouette(c, 'man', w * 0.5, h * 0.8, h * 0.6, { figure: 'bust', color: INK });
+          drawSilhouette(c, 'man', w * 0.5, h * 0.8, h * 0.62, { figure: 'bust', color: INK });
           c.restore();
         },
         T.captionsAfter[2],
         68,
       ),
     ];
-    const glow = tileCanvas((c, w, h) => drawRobot(c, w * 0.5, h * 0.8, h * 0.55, '#ffffff'), '', 67, true);
-    const tileW = TL.w * 0.22;
-    const tileH = TL.h * 0.56;
-    cols.forEach((u, i) => {
-      const tile = new Tile(cin, tileW, tileH, fronts[i], backs[i], i === 1 ? glow : undefined);
-      tile.group.position.set((u - 0.5) * TL.w, TL.h * 0.06, 0.0012);
+    const glow = tileCanvas((c, w, h) => drawRobot(c, w * 0.5, h * 0.8, h * 0.6, '#ffffff'), '', 67, true);
+    slots.forEach(([u, v], i) => {
+      const tile = new Tile(cin, S.w * tileW, S.h * tileH, fronts[i], backs[i], i === 1 ? glow : undefined);
+      tile.group.position.set((u - 0.5) * S.w, (0.5 - v) * S.h, 0.0012);
       this.mesh.add(tile.group);
       this.tiles.push(tile);
     });
@@ -513,8 +530,9 @@ export class TimelineCard {
       inkText(c, word, 450, 160, { font: font('display', 900, 170), color: INK, align: 'center', track: 14, seed });
       return cv;
     };
-    this.head = new Tile(cin, TL.w * 0.38, TL.h * 0.15, headCv(T.before, 69), headCv(T.after, 70));
-    this.head.group.position.set(0, TL.h * 0.39, 0.0012);
+    const hw = V ? 0.7 : 0.4;
+    this.head = new Tile(cin, S.w * hw, S.w * hw * (200 / 900), headCv(T.before, 69), headCv(T.after, 70));
+    this.head.group.position.set(0, V ? S.h * 0.5 - S.w * 0.14 : S.h * 0.38, 0.0012);
     this.mesh.add(this.head.group);
   }
   /** flip 0..1 per element: [head, tile1, tile2, tile3] (or one value for all); show slides it in */
@@ -526,8 +544,9 @@ export class TimelineCard {
     this.head.set(f[0] ?? 0);
     this.tiles.forEach((t, i) => t.set(f[i + 1] ?? 0));
   }
-  static get size() {
-    return TL;
+  /** the card's size (m) for this layout */
+  get size() {
+    return this.vertical ? TL_V : TL;
   }
 }
 

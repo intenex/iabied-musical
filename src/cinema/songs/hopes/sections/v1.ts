@@ -69,7 +69,11 @@ const B_FOLLOW_P = 0.85;
 const B_PUSH = 0.06;
 const B_APERTURE = 0.0025;
 /** B: the theatre's hidden stage key (B's hero; 1 = full) */
-const STAGE_KEY = 0.72;
+const STAGE_KEY = 0.55;
+/** B: the candle footlights (B's hero; 1 = full): lower, so the horses' blond manes and feathering keep their texture */
+const FOOTLIGHTS = 0.6;
+/** B: the stage shot's grade (calmer bloom: the candles bloom, the horses don't) */
+const GRADE_STAGE = { exposure: 0.9, bloom: 0.2, halation: 0.16 };
 /** B: the team walks on from offstage left (stage x) and stops on "horses"; stage z of the road */
 const TEAM_FROM = -0.52;
 const TEAM_STOP = 0.12;
@@ -96,17 +100,33 @@ const C_CAM = { l: [new THREE.Vector3(0.14, 0.075, 0.46), new THREE.Vector3(0.08
 const C_TGT = new THREE.Vector3(-0.05, 0.03, 0.2);
 const C_FOV = { l: 30, p: 46 };
 const C_APERTURE = 0.004;
-/** D: the timeline card slides in from the right on "And" and rests here (landscape / portrait) */
-const TL_AT = { l: new THREE.Vector3(0.19, 0.0088, 0.17), p: new THREE.Vector3(0.36, 0.0088, 0.02) };
+/** D1: the timeline card slides in from the right on "And" and rests here (landscape / portrait: in 9:16 it's
+ *  the vertical layout, its foot clear of the paper so the read-along sits on the dark desk below it) */
+const TL_AT = { l: new THREE.Vector3(0.19, 0.0088, 0.17), p: new THREE.Vector3(0.12, 0.0088, 0.1) };
 const TL_SLIDE = 0.5;
+/** D1: the card fills this much of the frame, its centre this far above frame centre (fraction of the frame
+ *  height: leaves a clear band for the read-along), the camera's tilt off vertical (rad), lens, and a slow push */
+const D1_FILL = { l: 0.8, p: 0.88 };
+const D1_RAISE = { l: 0.06, p: 0.07 };
+const D1_TILT = 0.28;
+const D1_FOV = { l: 34, p: 50 };
+const D1_PUSH = 0.06;
+/** D1 → D2: cut to card No. 1 this long before "keeping" (the stamp is already falling into frame) */
+const D2_LEAD = 0.2;
+/** D2: card No. 1 for the stamp: the camera looks at the print spot from this distance and elevation (rad), lens */
+const D2_DIST = { l: 0.25, p: 0.3 };
+const D2_ELEV = { l: 1.0, p: 1.08 };
+const D2_FOV = { l: 40, p: 52 };
+/** D2: the print sits this far above frame centre (fraction of the frame height) */
+const D2_RAISE = { l: 0.04, p: 0.1 };
 /** D: on "robots" the heading flips, then the three tiles, this far apart */
 const FLIP_LEAD = 0.05;
 const FLIP_STAGGER = 0.09;
 const FLIP_DUR = 0.4;
 /** D: the verdict print on card No. 1 (card-face metres from its centre, rotation) and its size */
-const PRINT_AT = new THREE.Vector2(-0.055, -0.03);
-const PRINT_ROT = 0.07;
-const PRINT_SCALE = 1.15;
+const PRINT_AT = new THREE.Vector2(-0.012, -0.027);
+const PRINT_ROT = 0.08;
+const PRINT_SCALE = 1.45;
 /** D → E: cut to the tally this long after the slam; it rolls to 1 TALLY_LAG after the slam */
 const E_CUT = 0.64;
 const TALLY_LAG = 0.72;
@@ -115,17 +135,7 @@ const SLAM_O = { hold: 0.14, lift: 0.22 };
 /** E: the tally insert: camera (relative to the tally), lens */
 const E_CAM = { l: new THREE.Vector3(0.05, 0.13, 0.17), p: new THREE.Vector3(0.0, 0.2, 0.3) };
 const E_FOV = { l: 32, p: 50 };
-/** D: camera (landscape / portrait): the pile with the timeline, card No. 1 and the tally, pushing toward card No. 1 for the slam */
-const D_CAM = {
-  // D1: close on the timeline card (the tally beside it); D2: across to card No. 1 for the stamp
-  l: [new THREE.Vector3(0.15, 0.26, 0.37), new THREE.Vector3(0.36, 0.29, 0.38)],
-  p: [new THREE.Vector3(0.36, 0.33, 0.12), new THREE.Vector3(0.36, 0.38, 0.38)],
-};
-const D_TGT = { l: [new THREE.Vector3(0.15, 0.0, 0.15), new THREE.Vector3(0.38, 0.0, 0.155)], p: [new THREE.Vector3(0.36, 0.0, 0.015), new THREE.Vector3(0.36, 0.0, 0.19)] };
-const D_FOV = { l: 40, p: 58 };
 const D_APERTURE = 0.0014;
-/** D: the push toward card No. 1 starts this long before "keeping" */
-const D_PUSH_LEAD = 0.9;
 /** the desk shots' exposure (the lamp's pool is hot on paper) */
 const GRADE_DESK = { exposure: 0.8 };
 /** camera shake on the slam (m) */
@@ -153,12 +163,13 @@ interface State {
 }
 const ST = new WeakMap<SectionCtx, State>();
 
-type Shot = 'A' | 'B' | 'C' | 'D' | 'E';
+type Shot = 'A' | 'B' | 'C' | 'D1' | 'D2' | 'E';
 function shotAt(T: V1Times, t: number): Shot {
   if (t < T.itll - 0.15) return 'A';
   if (t < T.or - C_LEAD) return 'B';
   if (t < T.and - 0.08) return 'C';
-  if (t < T.keeping + E_CUT) return 'D';
+  if (t < T.keeping - D2_LEAD) return 'D1';
+  if (t < T.keeping + E_CUT) return 'D2';
   return 'E';
 }
 
@@ -196,7 +207,7 @@ const section: CinemaSection = {
     const choCard = new CastCard(cin, SHARED.cast.chorus, SHARED.cast.chorusSub, 83);
     const tally = new Tally(cin);
     ctx.group.add(sheet.group, oldEnv.group, choCard.group, tally.group);
-    const timeline = new TimelineCard(cin);
+    const timeline = new TimelineCard(cin, { vertical: cin.portrait });
     ctx.group.add(timeline.group);
     const glue = new GluePot(cin);
     ctx.group.add(glue.group);
@@ -235,7 +246,8 @@ const section: CinemaSection = {
     const mouth = S.office.tubeMouth();
     const er = ENV1_REST[k];
     const f = flight(t, tShoot, mouth, er, { dur: 0.36, skid: 0.04 });
-    S.env.set({ ...f, show: shot === 'A' || shot === 'D' || shot === 'E' ? f.show : 0 });
+    const desk = shot === 'A' || shot === 'D1' || shot === 'D2' || shot === 'E';
+    S.env.set({ ...f, show: desk ? f.show : 0 });
     const tLand = tShoot + 0.36 + 0.1;
     const slide = smooth(seg(t, tLand + SLIDE_DELAY, tLand + SLIDE_DELAY + SLIDE_DUR));
     const cardRest = CARD_AT[k];
@@ -254,14 +266,14 @@ const section: CinemaSection = {
     S.card.group.updateMatrixWorld(true);
     const stampAt = S.card.faceAnchor.localToWorld(new THREE.Vector3(PRINT_AT.x, PRINT_AT.y, 0));
     const cardYaw = CARD_YAW[k];
-    S.stamp.set({ pos: stampAt, yaw: cardYaw - PRINT_ROT + Math.PI / 2, scale: PRINT_SCALE, ...s1, show: shot === 'D' || shot === 'E' ? s1.show : 0 });
+    S.stamp.set({ pos: stampAt, yaw: cardYaw - PRINT_ROT + Math.PI / 2, scale: PRINT_SCALE, ...s1, show: shot === 'D2' || shot === 'E' ? s1.show : 0 });
     S.print.set(inkMotion(t, T.keeping));
 
     // ---- the timeline card
     const tlIn = easeOutBack(seg(t, T.and - 0.1, T.and - 0.1 + TL_SLIDE), 1.1);
     const tl = TL_AT[k];
     const fl = (i: number) => clamp01((t - (T.robots - FLIP_LEAD + i * FLIP_STAGGER)) / FLIP_DUR);
-    S.timeline.set({ pos: { x: lerp(tl.x + 0.5, tl.x, tlIn), y: tl.y, z: tl.z }, yaw: P ? 0 : -0.05, flip: [fl(0), fl(1), fl(2), fl(3)], lift: Math.sin(clamp01(tlIn) * Math.PI) * 0.01, show: (shot === 'D' || shot === 'E') && tlIn > 0 ? 1 : 0 });
+    S.timeline.set({ pos: { x: lerp(tl.x + 0.5, tl.x, tlIn), y: tl.y, z: tl.z }, yaw: 0, flip: [fl(0), fl(1), fl(2), fl(3)], lift: Math.sin(clamp01(tlIn) * Math.PI) * 0.01, show: (shot === 'D1' || shot === 'D2' || shot === 'E') && tlIn > 0 ? 1 : 0 });
 
     // ---- the glue pot
     S.glue.set({ pos: GLUE_AT, yaw: 0.4, show: shot === 'C' || shot === 'B' ? 1 : 0 });
@@ -269,7 +281,7 @@ const section: CinemaSection = {
     // ---- the theatre and its miniatures (stage-local)
     const th = S.theatre;
     if (th) {
-      th.update({ t, curtain: curtainCurve(t, T.itll - CURTAIN_LEAD), footlights: 1, glow: 0.5, stageKey: STAGE_KEY });
+      th.update({ t, curtain: curtainCurve(t, T.itll - CURTAIN_LEAD), footlights: FOOTLIGHTS, glow: 0.35, stageKey: STAGE_KEY });
     }
     // the team: walks on, stops on "horses", tosses heads on "Not a chance", is unhitched on "horse" and walks off
     const tWalk0 = T.itll - CURTAIN_LEAD + 0.15;
@@ -319,7 +331,7 @@ const section: CinemaSection = {
       // a small jolt as the motorcar arrives
       pos.y += hit(t, T.motorcar + 0.4, 0.15) * 0.002;
       cin.shot(pos, fs.target, { fov: fs.fov, aperture: B_APERTURE, focus: fs.focus * 0.98 });
-      gradeOffice(cin, { exposure: 1.05 });
+      gradeOffice(cin, GRADE_STAGE);
     } else if (shot === 'B') {
       cin.shot({ x: -0.3, y: 0.2, z: 0.8 }, { x: -0.3, y: 0.15, z: 0 }, { fov: 35 });
       gradeOffice(cin);
@@ -336,13 +348,33 @@ const section: CinemaSection = {
       cam.lerp(tgt, smooth(seg(t, T.keeping + E_CUT, T.keeping + E_CUT + 0.6)) * 0.12);
       cin.shot(cam, tgt, { fov: E_FOV[k], aperture: 0.0016, focus: cam.distanceTo(tgt) });
       gradeOffice(cin, GRADE_DESK);
+    } else if (shot === 'D1') {
+      // the timeline card, full frame: NEEDED → SUBSTITUTE FOUND → NOT NEEDED, flipping on "robots"
+      const sz = S.timeline.size;
+      const fovR = THREE.MathUtils.degToRad(D1_FOV[k]);
+      const aspect = P ? 9 / 16 : 16 / 9;
+      const dH = sz.h / D1_FILL[k] / 2 / Math.tan(fovR / 2);
+      const dW = sz.w / D1_FILL[k] / 2 / (Math.tan(fovR / 2) * aspect);
+      const push = 1 + D1_PUSH * (1 - easeInOutCubic(seg(t, T.and, T.keeping)));
+      const d = Math.max(dH, dW) * push;
+      const tl = TL_AT[k];
+      // aim below the card's centre so the card rides high and the read-along has the desk below it
+      const tgt = new THREE.Vector3(tl.x, tl.y, tl.z + 2 * d * Math.tan(fovR / 2) * D1_RAISE[k]);
+      const cam = tgt.clone().add(new THREE.Vector3(0, Math.cos(D1_TILT) * d, Math.sin(D1_TILT) * d)).add(shake(t, 0.0008, 27));
+      cin.shot(cam, tgt, { fov: D1_FOV[k], aperture: D_APERTURE * 0.6, focus: cam.distanceTo(tl) });
+      gradeOffice(cin, GRADE_DESK);
     } else {
-      const u = easeInOutCubic(seg(t, T.keeping - D_PUSH_LEAD, T.keeping - 0.05));
-      const cam = D_CAM[k][0].clone().lerp(D_CAM[k][1], u);
-      const tgt = D_TGT[k][0].clone().lerp(D_TGT[k][1], u);
-      cam.add(shake(t, 0.0012, 27)).add(shake(t * 3, SLAM_SHAKE * s1.impact, 29));
+      // D2: card No. 1, the print spot centred; the stamp drops into frame from the top on "keeping"
+      const fovR = THREE.MathUtils.degToRad(D2_FOV[k]);
+      const d = D2_DIST[k];
+      const el = D2_ELEV[k];
+      const tgt = stampAt.clone();
+      tgt.z += 2 * d * Math.tan(fovR / 2) * D2_RAISE[k];
+      const cam = stampAt.clone().add(new THREE.Vector3(0, Math.sin(el) * d, Math.cos(el) * d));
+      cam.lerp(stampAt, smooth(seg(t, T.keeping, T.keeping + E_CUT)) * 0.06);
+      cam.add(shake(t, 0.0008, 27)).add(shake(t * 3, SLAM_SHAKE * s1.impact, 29));
       cam.y -= s1.impact * 0.004;
-      cin.shot(cam, tgt, { fov: D_FOV[k], aperture: D_APERTURE, focus: cam.distanceTo(cardRest) });
+      cin.shot(cam, tgt, { fov: D2_FOV[k], aperture: D_APERTURE, focus: cam.distanceTo(stampAt) });
       gradeOffice(cin, GRADE_DESK);
       cin.grade.flash = s1.impact * 0.05;
     }
@@ -379,7 +411,8 @@ const section: CinemaSection = {
     if (s === 'B') return { ...VOICES_ON_PAPER, place: P ? 0.3 : 0.15, width: P ? 0.86 : 0.94 };
     if (s === 'C') return { ...VOICES, place: P ? 0.8 : 0.86 };
     if (s === 'E') return { ...VOICES, place: P ? 0.86 : 0.88 };
-    return { ...VOICES, place: P ? 0.9 : 0.9 };
+    if (s === 'D1') return { ...VOICES, place: P ? 0.93 : 0.92 };
+    return { ...VOICES_ON_PAPER, place: P ? 0.9 : 0.9 };
   },
 };
 export default section;

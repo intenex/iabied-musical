@@ -20,7 +20,11 @@ import { canvas, texture, inkText, font } from '../../../heroes/hc-art.ts';
  */
 
 /** the horses' coats, darkened a touch under the stage key (1 = as modelled) */
-const HORSE_TONE = 0.78;
+const HORSE_TONE = 0.72;
+/** the blond manes, tails and leg feathering (they caught the footlights and bloomed white) */
+const HAIR_TONE = 0.42;
+/** a warm varnish over the coach and the motorcar (they read grey-blue under the stage key) */
+const VARNISH = new THREE.Color(1.0, 0.82, 0.62);
 /** miniature scale: real metres → stage metres (horses ≈ 0.13 m tall) */
 export const MINI = 1 / 16;
 
@@ -65,7 +69,13 @@ export class Team {
       inst.root.traverse((o) => {
         const me = o as THREE.Mesh;
         if (!me.isMesh) return;
-        for (const mm of (Array.isArray(me.material) ? me.material : [me.material]) as THREE.MeshStandardMaterial[]) mm.color?.multiplyScalar(HORSE_TONE);
+        for (const mm of (Array.isArray(me.material) ? me.material : [me.material]) as THREE.MeshStandardMaterial[]) {
+          // the hair (mane, tail, feathering: one blond texture) is what blooms: darker, matte, no sheen
+          const hair = /soreny|farok|labszor/i.test(mm.name);
+          mm.color?.multiplyScalar(hair ? HAIR_TONE : HORSE_TONE);
+          mm.roughness = hair ? 1 : Math.max(mm.roughness, 0.7);
+          mm.envMapIntensity = hair ? 0.04 : 0.12;
+        }
       });
       t.group.add(inner);
       inst.bones().forEach((bn, name) => {
@@ -113,7 +123,11 @@ export class Carriage {
       // face +x (shafts forward, toward the team)
       inner.rotation.y = Math.PI;
       c.tilt.add(inner);
-      restyle(inst.root, cin, { env: 0.18, clone: true });
+      restyle(inst.root, cin, { env: 0.12, clone: true });
+      inst.root.traverse((o) => {
+        const me = o as THREE.Mesh;
+        if (me.isMesh) for (const mm of (Array.isArray(me.material) ? me.material : [me.material]) as THREE.MeshStandardMaterial[]) mm.color?.multiply(VARNISH).multiplyScalar(0.9);
+      });
     }
     c.group.add(c.tilt);
     return c;
@@ -161,7 +175,12 @@ export class MotorCar {
       inner.scale.setScalar(s);
       inner.rotation.y = Math.PI; // face +x
       car.body.add(inner);
-      restyle(root, cin, { env: 0.25, clone: true });
+      restyle(root, cin, { env: 0.2, clone: true });
+      root.traverse((o) => {
+        const me = o as THREE.Mesh;
+        if (!me.isMesh) return;
+        for (const mm of (Array.isArray(me.material) ? me.material : [me.material]) as THREE.MeshStandardMaterial[]) if (!/GOLD/i.test(mm.name)) mm.color?.lerp(mm.color.clone().multiply(VARNISH), 0.6);
+      });
       // the headlamps' own glow is too hot in the toy's scale
       root.traverse((o) => {
         const me = o as THREE.Mesh;
