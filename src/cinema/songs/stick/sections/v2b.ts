@@ -11,6 +11,7 @@ import { PS } from '../palette.ts';
 import { readout, rungTitle } from './v2b-hud.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { WorldGrid } from './v2b-world.ts';
+import { codexReady, CodexFigure } from '../../../heroes/ps-codex.ts';
 import { v2bTimes, type V2bTimes } from './v2b-time.ts';
 
 /**
@@ -77,10 +78,22 @@ const WORLD_SQUARE = 11;
 /** E → W: the crane looks down at this pitch (rad from horizontal); its distance before the cut (from the
  *  beach square, m) and after it (from the fire: WORLD_SQUARE / 0.5 × that, so the square matches), then rising */
 const CRANE_PITCH = 1.15;
-const CRANE_D0 = { l: 3.4, p: 4.4 };
-const CRANE_RISE = 2.0;
-/** W: the cool overhead fill on the shore seen from above */
-const SKY_FILL = 0.7;
+const CRANE_D0 = { l: 1.9, p: 1.75 };
+const CRANE_RISE = { l: 1.7, p: 1.45 };
+/** W: as builder D's final overhead: the night-tinted overhead fill, the faint rulings, the board's checker, bloom cut */
+const SKY_FILL = 0.5;
+const BOARD_LINES = 0.42;
+const BOARD_DARK = 0.22;
+const HIGH_BLOOM = 0.12;
+const HIGH_HALATION = 0.08;
+/** W: the people on the beach (seen from above: tiny figures and their long shadows in the lit square) */
+const BEACH_PEOPLE: { kind: 'lookout' | 'skeptic' | 'w1' | 'w2' | 'w3'; at: THREE.Vector3; face: 1 | -1; yaw: number }[] = [
+  { kind: 'skeptic', at: new THREE.Vector3(-0.4, 0, -4.3), face: 1, yaw: 0.3 },
+  { kind: 'lookout', at: new THREE.Vector3(-2.3, 0, -1.9), face: -1, yaw: -0.2 },
+  { kind: 'w1', at: new THREE.Vector3(2.6, 0, -3.6), face: 1, yaw: 0.1 },
+  { kind: 'w2', at: new THREE.Vector3(-3.6, 0, -3.8), face: -1, yaw: 0.2 },
+  { kind: 'w3', at: new THREE.Vector3(3.9, 0, -0.9), face: -1, yaw: -0.3 },
+];
 /** W: the cut lands this long before "world" */
 const W_LEAD = 0.04;
 /** cameras: offset from the rung's world position (landscape / portrait), lens */
@@ -103,6 +116,7 @@ interface State {
   forge: Forge;
   shore: PsShore;
   grid: WorldGrid;
+  people: CodexFigure[];
   T: V2bTimes;
 }
 const ST = new WeakMap<SectionCtx, State>();
@@ -141,12 +155,19 @@ const section: CinemaSection = {
     ctx.group.add(shore.group);
     const grid = new WorldGrid({ square: WORLD_SQUARE });
     ctx.group.add(grid.mesh);
-    // from above, a cool sky fill lets the dark sand and the paper sea read under the board (W only)
-    const skyFill = new THREE.DirectionalLight(PS.moon, 0);
-    skyFill.position.set(-20, 100, 30);
-    shore.group.add(skyFill);
+    // from above, a night-tinted overhead fill lets the dark sand and the paper sea read under the board (W only)
+    const skyFill = new THREE.DirectionalLight(new THREE.Color(PS.moon).lerp(new THREE.Color(PS.night), 0.35), 0);
+    skyFill.position.set(-20, 120, 30);
+    skyFill.target.position.set(0, 0, -20);
+    shore.group.add(skyFill, skyFill.target);
     shore.group.userData.skyFill = skyFill;
-    ST.set(ctx, { ladder, forge, shore, grid, T });
+    await codexReady();
+    const people = BEACH_PEOPLE.map((b) => {
+      const f = new CodexFigure(ctx.cin, b.kind);
+      shore.group.add(f.root);
+      return f;
+    });
+    ST.set(ctx, { ladder, forge, shore, grid, people, T });
   },
 
   update(ctx: SectionCtx, sub: SubFrame) {
@@ -188,7 +209,8 @@ const section: CinemaSection = {
     // the forge diorama (only seen in L): frosted, the smith staring at his hand, the tear glowing on "mind"
     const F = S.forge;
     F.group.visible = shot === 'L';
-    S.grid.set({ a: world ? 0.55 * (1 - 0.4 * smooth(seg(t, T.world + 0.2, T.stageEnd))) : 0, fire: new THREE.Vector3(0, 0, 0) });
+    S.grid.set({ glow: world ? BOARD_LINES : 0, dark: world ? BOARD_DARK : 0, fire: world ? 1 : 0, centre: new THREE.Vector3(0, 0, 0) });
+    if (world) S.people.forEach((f, i) => f.pose({ t, pos: BEACH_PEOPLE[i].at, face: BEACH_PEOPLE[i].face, yaw: BEACH_PEOPLE[i].yaw }));
     if (shot === 'L') {
       const sm = { pos: FORGE.smith.clone().add(new THREE.Vector3(0.1, 0, 0)), lean: 0.02, head: 0.32, tongs: 0, hammer: 0, armF: [0, 0, 0] as [number, number, number], armB: [0, 0, 0] as [number, number, number] };
       F.smith.pose(sm);
@@ -255,7 +277,7 @@ const section: CinemaSection = {
         const d0 = CRANE_D0[k] * (WORLD_SQUARE / 0.5);
         const u = 1 - Math.pow(1 - seg(t, T.world - W_LEAD, T.stageEnd + 0.3), 2);
         const fire = new THREE.Vector3(0, 0, 0);
-        pos = fire.clone().addScaledVector(dir, d0 * lerp(1, CRANE_RISE, u));
+        pos = fire.clone().addScaledVector(dir, d0 * lerp(1, CRANE_RISE[k], u));
         tgt = fire;
         fov = CAM.E2[k].fov;
       } else {
@@ -270,10 +292,11 @@ const section: CinemaSection = {
     Object.assign(cin.grade, GRADE);
     if (world) {
       // from above: the fire swells so its circle fills its square (as builder D's final), the moon lifts the paper sea
-      S.shore.update(cin, { t, fire: 1, intensity: 4, radius: 7.2, sparks: 0.2, smoke: 0.2, moon: 1.6, glade: 0.8 });
+      S.shore.update(cin, { t, fire: 1, intensity: 4, radius: 7.2, sparks: 0, smoke: 0.2, moon: 1.6, glade: 0.6 });
       (S.shore.group.userData.skyFill as THREE.DirectionalLight).intensity = SKY_FILL;
-      gradeShore(cin, { vignette: 0.55, bloom: 0.15 });
-      cin.grade.halation = 0.08;
+      gradeShore(cin, { vignette: 0.55 });
+      cin.grade.bloom = HIGH_BLOOM;
+      cin.grade.halation = HIGH_HALATION;
     }
   },
 
