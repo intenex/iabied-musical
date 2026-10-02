@@ -11,6 +11,8 @@
  * No words live here: every string comes from the caller (copy.ts).
  */
 
+import { fitText as kitFit } from '../kit/fit.ts';
+
 export const ART = { w: 960, h: 1600 };
 
 export type GodKey = 'tiger' | 'redwood' | 'scorpion' | 'whale' | 'bacteria' | 'smallpox' | 'ape' | 'human' | 'ai';
@@ -226,17 +228,34 @@ function ell(x: number, y: number, rx: number, ry: number, rot = 0) {
   return p;
 }
 
-/** fit text to a width: returns the font size used */
+/**
+ * Fit one line of card text to a width and draw it centred on (x, y): returns
+ * the font size used. Sizing goes through the shared kit (kit/fit.ts), which
+ * measures real glyph ink and keeps CARD_TEXT_PAD clear on each side, so card
+ * text never reaches the gold frame. Lines that ran almost to the beaded border
+ * read as touching the frame once the card was seen in perspective
+ * (docs/progress/02-and-yet-r2.md, item 2). An overflow is reported to QA
+ * (render/qa-fit.ts).
+ */
+const CARD_TEXT_PAD = 0.07;
 function fitText(c: C2, s: string, x: number, y: number, maxW: number, size: number, weight = 900, family = 'Big Shoulders Display', track = 0.02) {
-  let sz = size;
-  for (let k = 0; k < 40; k++) {
-    c.font = `${weight} ${sz}px "${family}"`;
-    (c as C2 & { letterSpacing?: string }).letterSpacing = `${track * sz}px`;
-    if (c.measureText(s).width <= maxW) break;
-    sz *= 0.95;
-  }
+  const r = kitFit(c, s, { x: x - maxW / 2, y: y - size, w: maxW, h: size * 1.4 }, {
+    id: `cards-art/${s}`,
+    family,
+    weight,
+    maxSize: size,
+    minSize: Math.max(10, size * 0.3),
+    tracking: track,
+    noWrap: true,
+    maxLines: 1,
+    padding: maxW * CARD_TEXT_PAD,
+  });
+  const sz = r.size;
+  c.font = `${weight} ${sz}px "${family}"`;
+  (c as C2 & { letterSpacing?: string }).letterSpacing = `${track * sz}px`;
   c.textAlign = 'center';
-  c.fillText(s, x, y);
+  // letterSpacing adds trailing space after the last glyph: nudge back so the ink is centred
+  c.fillText(s, x + (track * sz) / 2, y);
   (c as C2 & { letterSpacing?: string }).letterSpacing = '0px';
   return sz;
 }
@@ -788,7 +807,7 @@ function drawTaunt(L: Layers, f: CardFront) {
       (L.ink as C2 & { letterSpacing?: string }).letterSpacing = `${0.02 * sz}px`;
       L.ink.textAlign = 'center';
       L.ink.lineWidth = 3;
-      L.ink.strokeText(s, W / 2, y);
+      L.ink.strokeText(s, W / 2 + (0.02 * sz) / 2, y); // matches fitText's centring nudge
       (L.ink as C2 & { letterSpacing?: string }).letterSpacing = '0px';
       L.ink.restore();
     }

@@ -24,3 +24,4 @@ public/films/*.mp4
 
 # real 3D models (docs/models.md): local only; paid store files may not be redistributed
 assets/models/
+render/.scratch/
