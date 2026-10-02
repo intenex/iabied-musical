@@ -72,8 +72,9 @@ import { COMPASS } from '../songs/nest/copy.ts';
  *   tr.setPoints(pts)                    // any control points (world); resampled smoothly by length
  *   tr.update({ draw, tail?, bright?, width?, head? })
  *       draw   0..1 how much of the path is drawn from its start (the head rides at `draw`)
+ *       (segments behind the camera are clipped at the near plane in the vertex stage)
  *       tail   0..1 erase from the start up to here (a moving comet: tail = draw - 0.4)
- *       bright HDR multiplier (1 = a clear line; 2-4 blooms)   width: px at 1080 (default 5)
+ *       bright HDR multiplier (1 = a clear line; 2-4 blooms)   width: the ribbon's full width, px at 1080 (default 5; the hot core is about half of it)
  *       head   0..1 the comet head's size   taper: 0..1 thinner toward the tail (1; 0 = even width)
  *       defocus: 0..1 how much it follows the lens blur (0.35;
  *       it draws its own smooth, energy-conserving blur, so far trails behind a macro hero stay readable)
@@ -1613,14 +1614,29 @@ const TRAIL_VERT = /* glsl */ `
   uniform float uWidth, uPxH, uDraw, uTail, uHead, uFocus, uCoC, uDefocus, uTaper;
   uniform mat4 uBaseView, uBaseProj;
   varying float vU; varying float vSide; varying float vE;
+  // move a view-space point that is behind the near plane along its segment to the plane
+  vec3 toNear(vec3 a, vec3 b, float zc) { return a + (b - a) * clamp((zc - a.z) / (b.z - a.z), 0.0, 1.0); }
   void main(){
     // the ribbon skips the lens jitter and draws its own (energy-conserving) defocus,
     // so a far trail behind a macro hero stays a smooth, readable line of light
     mat4 vm = uBaseView * modelMatrix;
-    vec4 mv = vm * vec4(position, 1.0);
-    vec4 c = uBaseProj * mv;
-    vec4 p = uBaseProj * (vm * vec4(prev, 1.0));
-    vec4 n = uBaseProj * (vm * vec4(next, 1.0));
+    vec3 vc = (vm * vec4(position, 1.0)).xyz;
+    vec3 vp = (vm * vec4(prev, 1.0)).xyz;
+    vec3 vn = (vm * vec4(next, 1.0)).xyz;
+    // clip to just in front of the near plane: a point behind the camera (w <= 0) would flip
+    // the ribbon's side vector and smear a wedge across the frame
+    float near = uBaseProj[3][2] / (uBaseProj[2][2] - 1.0);
+    float zc = -near * 1.05;
+    if (vc.z > zc) {
+      bool nIn = vn.z < zc; bool pIn = vp.z < zc;
+      if (!nIn && !pIn) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vU = -1.0; vSide = 0.0; vE = 0.0; return; }
+      vc = toNear(vc, nIn ? vn : vp, zc);
+    }
+    if (vp.z > zc) vp = toNear(vp, vc, zc);
+    if (vn.z > zc) vn = toNear(vn, vc, zc);
+    vec4 c = uBaseProj * vec4(vc, 1.0);
+    vec4 p = uBaseProj * vec4(vp, 1.0);
+    vec4 n = uBaseProj * vec4(vn, 1.0);
     float aspect = uBaseProj[1][1] / uBaseProj[0][0];
     vec2 sp = p.xy / max(p.w, 1e-4);
     vec2 sn = n.xy / max(n.w, 1e-4);
@@ -1634,10 +1650,11 @@ const TRAIL_VERT = /* glsl */ `
     float along = clamp((u - uTail) / max(uDraw - uTail, 1e-4), 0.0, 1.0);
     float w = uWidth * k * mix(1.0 - 0.65 * uTaper, 1.0, smoothstep(0.0, 0.85, along));
     w *= 1.0 + uHead * 2.8 * exp(-max(uDraw - u, 0.0) * 90.0) * step(u, uDraw + 0.002);
-    float z = max(0.05, -mv.z);
+    float z = max(0.05, -vc.z);
     float coc = uDefocus * uCoC * abs(1.0 / z - 1.0 / uFocus);
     float wd = sqrt(w * w + coc * coc);
     vE = clamp(w / wd, 0.08, 1.0);
+    // side = +-1 and NDC spans 2 per uPxH pixels: the ribbon is wd pixels wide in all
     vec2 off = nrm * side * wd / uPxH;
     off.x /= aspect;
     c.xy += off * c.w;
@@ -1833,6 +1850,7 @@ const GLOW_VERT = /* glsl */ `
   void main(){
     vec4 mv = uBaseView * modelMatrix * vec4(iPos, 1.0);
     vec4 c = uBaseProj * mv;
+    float near = uBaseProj[3][2] / (uBaseProj[2][2] - 1.0);
     float aspect = uBaseProj[1][1] / uBaseProj[0][0];
     float k = uPxH * min(1.0, aspect) / 1080.0;
     float z = max(0.05, -mv.z);
@@ -1844,7 +1862,7 @@ const GLOW_VERT = /* glsl */ `
     off.x /= aspect;
     c.xy += off * c.w;
     vC = corner; vCol = iCol; vSp = iSize.y;
-    gl_Position = iSize.x <= 0.0 ? vec4(2.0, 2.0, 2.0, 1.0) : c;
+    gl_Position = (iSize.x <= 0.0 || mv.z > -near) ? vec4(2.0, 2.0, 2.0, 1.0) : c;
   }`;
 const GLOW_FRAG = /* glsl */ `
   varying vec2 vC; varying float vE; varying vec3 vCol; varying float vSp;
