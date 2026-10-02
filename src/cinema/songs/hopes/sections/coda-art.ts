@@ -1,7 +1,7 @@
-import { canvas, deckleMask, font, hash2, hatch, inkText, laidPaper, noiseAt } from '../../../heroes/hc-art.ts';
+import { canvas, deckleMask, font, hatch, inkText, laidPaper, noiseAt } from '../../../heroes/hc-art.ts';
 import { drawSilhouette } from '../../../heroes/hc-silhouette.ts';
 import { HC } from '../palette.ts';
-import { CODA, FINAL } from '../copy.ts';
+import { CODA } from '../copy.ts';
 
 /**
  * CODA canvas art (builder E): everything printed, written or engraved on the
@@ -10,13 +10,11 @@ import { CODA, FINAL } from '../copy.ts';
  * silhouettes (drawSilhouette) so the coda is drawn in the film's own hand.
  *
  *   psCard()        the young man's handwritten P.S. (CODA.card)
- *   stampNo()       the NO die's impression (alpha mask; CODA.stamp)
  *   vignette(k)     the engraved cabinet cards held into the light: 'laugh' | 'stars' | 'hands'
  *   locketPortrait() / locketLid()   the two profiles inside the locket; 'yours' engraved in its lid
  *   specSheet()     the patent specification, its drawing blank (CODA.spec)
  *   pencilNote()    the pencil's "(so far)" (alpha mask, revealed left to right as it writes)
  *   bookCover() / bookPage(i)   THE STORY OF US and its engravings (CODA.book)
- *   letterFace(i)   a letter in the final swirl (FINAL.hopes)
  *
  * Every function returns a canvas; sizes are in pixels, aspect = the paper's.
  * Deterministic: hash/noise only, never Math.random.
@@ -197,41 +195,6 @@ export function psCard(W = 1600, H = 1036): HTMLCanvasElement {
   c.restore();
   // deckle along the top (torn from a pad), clean cut elsewhere
   maskWith(cv, alphaFromRed(deckleMask(W, H, W * 0.012, 9, { t: true, r: false, b: false, l: false })));
-  return cv;
-}
-
-/** H · the NO die's impression: a rubber stamp's alpha (white = ink), distressed */
-export function stampNo(W = 1024, H = 640): HTMLCanvasElement {
-  const [cv, c] = canvas(W, H);
-  c.fillStyle = '#000';
-  c.fillRect(0, 0, W, H);
-  c.fillStyle = '#fff';
-  c.strokeStyle = '#fff';
-  // double border
-  c.lineWidth = H * 0.05;
-  c.strokeRect(W * 0.06, H * 0.08, W * 0.88, H * 0.84);
-  c.lineWidth = H * 0.016;
-  c.strokeRect(W * 0.11, H * 0.16, W * 0.78, H * 0.68);
-  c.font = `900 ${Math.round(H * 0.74)}px "Big Shoulders Display"`;
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  (c as Ctx & { letterSpacing?: string }).letterSpacing = `${H * 0.04}px`;
-  c.fillText(CODA.stamp, W / 2, H * 0.535);
-  // rubber: uneven inking, pin-holes, a lighter patch where the die didn't kiss
-  const img = c.getImageData(0, 0, W, H);
-  const d = img.data;
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const i = (y * W + x) * 4;
-      if (d[i] < 8) continue;
-      const n = noiseAt(x, y, 70, 5) * 0.6 + noiseAt(x, y, 14, 9) * 0.4;
-      let k = 1 - 0.55 * Math.max(0, (n - 0.5) / 0.5);
-      if (hash2(x, y, 4) > 0.985) k *= 0.2;
-      if (noiseAt(x, y, 5, 13) > 0.83) k *= 0.45;
-      const v = Math.round(d[i] * k);
-      d[i] = d[i + 1] = d[i + 2] = v;
-    }
-  c.putImageData(img, 0, 0);
   return cv;
 }
 
@@ -1147,31 +1110,5 @@ export function paperHand(kind: 'grip' | 'pinch', W = 600, H = 1100): HTMLCanvas
   c.moveTo(k0[0], k0[1]);
   c.quadraticCurveTo(k1[0], k1[1], k2[0], k2[1]);
   c.stroke();
-  return cv;
-}
-
-// ---------------------------------------------------------------- FINAL: the letters
-
-/** A · a letter's face in the swirl: the address, the proposition number and the hope (envelope, 640 × 400) */
-export function letterFace(i: number, W = 640, H = 400): HTMLCanvasElement {
-  const [cv, c] = canvas(W, H);
-  laidPaper(c, W, H, { seed: 600 + i, base: i % 3 === 0 ? '#F0E7D3' : i % 3 === 1 ? '#EBE0C8' : '#F2EBDA', mottle: 0.8, laid: false });
-  c.save();
-  c.strokeStyle = 'rgba(22,18,14,0.5)';
-  c.lineWidth = 3;
-  c.strokeRect(W * 0.04, H * 0.06, W * 0.92, H * 0.88);
-  c.restore();
-  const hopes = FINAL.hopes;
-  inkText(c, FINAL.number((i % 99) + 1), W / 2, H * 0.3, { font: font('serif', 500, Math.round(H * 0.075)), align: 'center', track: H * 0.012, seed: i });
-  inkText(c, hopes[i % hopes.length], W / 2, H * 0.55, { font: font('display', 800, Math.round(H * 0.17)), align: 'center', track: H * 0.008, seed: i + 1, maxW: W * 0.86 });
-  // a penny stamp and a wax seal
-  c.save();
-  c.fillStyle = '#8E2A1E';
-  c.fillRect(W * 0.8, H * 0.68, W * 0.11, H * 0.2);
-  c.fillStyle = HC.stamp;
-  c.beginPath();
-  c.arc(W * 0.14, H * 0.78, H * 0.07, 0, TAU);
-  c.fill();
-  c.restore();
   return cv;
 }

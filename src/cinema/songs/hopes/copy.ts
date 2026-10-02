@@ -421,35 +421,18 @@ export const INTERLUDE = {
 // things; then the empty HUMANITY plinth in close-up as the letters settle.
 export const FINAL = {
   /**
-   * A · the swirl (SETUP): the subject line on each letter, the film's hopes in
-   * film order (as titled in V1–V4, the chorus avalanche and the patter); the
-   * swirl cycles through them. src: storyboard (propositions), book ("more than
-   * a hundred different hopes and copes")
+   * A · the swirl: the letters carry the film's own hopes (V1–V4's propositions, the
+   * patter's, the chorus avalanche's: imported from those groups in final.ts, so an
+   * edit there shows here too). The tally on the desk as they rise: every hope in,
+   * none granted (src: book, "more than a hundred different hopes and copes").
    */
-  hopes: [
-    'IT WILL NEED US',
-    'IT WILL TRADE WITH US',
-    'IT WILL KEEP US AS PETS',
-    'IT WILL LEAVE US EARTH',
-    'IT WILL LOVE US',
-    'IT WILL BE GRATEFUL',
-    'IT WILL NEED ART',
-    'IT WILL RESPECT ITS MAKERS',
-    'IT WILL GROW MORE MORAL',
-    'IT WILL CHOOSE LOVE',
-    'IT WILL HONOUR THE LAW',
-    'IT WILL FIND US CHARMING',
-  ],
-  /** A · the number line on each letter (SETUP) */
-  number: (n: number) => `PROPOSITION No. ${n}`,
-  /** A · the tally in the corner as the swirl rises: every hope in, none granted (src: book, more than a hundred) */
-  tally: { received: 100, plus: '+' },
+  tally: { received: 100, plus: 1 },
   /**
-   * B · the close-up: the empty plinth's card (stand-in until builder C's cabinet
-   * lands; then C's own label is used). src: book, "We would not be its favorite
-   * things, among all things it could create."
+   * B · the close-up: a hairline note at the empty plinth, the cabinet's own label
+   * restated large enough to read on a phone (HUD; the words are CABINET.empty).
+   * src: book, "We would not be its favorite things, among all things it could create."
    */
-  plinth: { name: 'HUMANITY', note: 'not selected' },
+  note: (name: string, note: string) => `${name} · ${note}`,
 };
 
 // ============================================================== CODA (builder E) · 147.5–184.0

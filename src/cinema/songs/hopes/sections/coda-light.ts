@@ -112,6 +112,36 @@ const BEAM_FRAG = /* glsl */ `
     gl_FragColor = vec4(uCol * uAmt * fall * edge * (haze * 0.35 + motes * 2.5), 1.0);
   }`;
 
+/**
+ * an invisible shadow caster the shape of the back wall with the doorway cut out: lights on either
+ * side of the wall stop at it (only what passes the doorway gets through). Add it to your group.
+ */
+export function wallCaster(): THREE.Mesh {
+  const D = OFFICE.door;
+  const ghost = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+  const wall = new THREE.Shape();
+  const X0 = -OFFICE.wallX - 1,
+    X1 = OFFICE.wallX + 1,
+    Y0 = OFFICE.floorY - 0.5,
+    Y1 = OFFICE.ceilY + 0.5;
+  wall.moveTo(X0, Y0);
+  wall.lineTo(X1, Y0);
+  wall.lineTo(X1, Y1);
+  wall.lineTo(X0, Y1);
+  wall.closePath();
+  const hole = new THREE.Path();
+  hole.moveTo(D.x - D.w / 2, OFFICE.floorY - 0.01);
+  hole.lineTo(D.x - D.w / 2, OFFICE.floorY + D.h);
+  hole.lineTo(D.x + D.w / 2, OFFICE.floorY + D.h);
+  hole.lineTo(D.x + D.w / 2, OFFICE.floorY - 0.01);
+  hole.closePath();
+  wall.holes.push(hole);
+  const wm = new THREE.Mesh(new THREE.ShapeGeometry(wall), ghost);
+  wm.position.z = OFFICE.wallZ - 0.03;
+  wm.castShadow = true;
+  return wm;
+}
+
 export class CodaLight {
   readonly group = new THREE.Group();
   readonly candleSpot: THREE.SpotLight;
@@ -199,25 +229,7 @@ export class CodaLight {
     this.crack.position.set(D.x + D.w * 0.62, 0.15, OFFICE.wallZ - 0.85);
     this.group.add(this.crack, this.crack.target);
     const ghost = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
-    const wall = new THREE.Shape();
-    const X0 = -OFFICE.wallX - 1, X1 = OFFICE.wallX + 1, Y0 = OFFICE.floorY - 0.5, Y1 = OFFICE.ceilY + 0.5;
-    wall.moveTo(X0, Y0);
-    wall.lineTo(X1, Y0);
-    wall.lineTo(X1, Y1);
-    wall.lineTo(X0, Y1);
-    wall.closePath();
-    const hole = new THREE.Path();
-    hole.moveTo(D.x - D.w / 2, OFFICE.floorY - 0.01);
-    hole.lineTo(D.x - D.w / 2, OFFICE.floorY + D.h);
-    hole.lineTo(D.x + D.w / 2, OFFICE.floorY + D.h);
-    hole.lineTo(D.x + D.w / 2, OFFICE.floorY - 0.01);
-    hole.closePath();
-    wall.holes.push(hole);
-    const wm = new THREE.Mesh(new THREE.ShapeGeometry(wall), ghost);
-    wm.position.z = OFFICE.wallZ - 0.03;
-    wm.castShadow = true;
-    // the crack light must not light the office through the wall: keep the caster on the light's layer only
-    this.group.add(wm);
+    this.group.add(wallCaster());
     this.leafPivot.position.set(D.x - D.w / 2, 0, OFFICE.wallZ - 0.01);
     const lm = new THREE.Mesh(new THREE.PlaneGeometry(D.w + 0.01, D.h), ghost);
     lm.position.set(D.w / 2, OFFICE.floorY + D.h / 2, -0.03);
