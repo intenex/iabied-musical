@@ -333,7 +333,43 @@ Read-along: lookout in `VOICES` serif/night, skeptic sans/fire (look.ts), always
 - Lattice pieces (the cube, labels, the avatar, the reach) are B's `LatticeLines`: their halo is drawn in `hud()` (`drawGlow`), so a missing halo means a missing call there.
 
 ## Release (exact commands)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). This film uses **no downloaded models**, so the worktree needs only the `node_modules` symlink.
+
+| what | value |
+|---|---|
+| id | `stick-3d` |
+| audio | `public/audio/point-a-stick.m4a` |
+| slug | `point-a-stick` |
+| release folder | `out/films-site/point-a-stick/r<N>` (r1 is the first release) |
+| phone highlight | starts at 59.5 ("Maybe they point a stick at you", then "A stick!", the whole first chorus, and into the fridge) |
+| catalog | No. 08's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/point-a-stick/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/point-a-stick-720p.mp4` and `/films/point-a-stick-720x1280.mp4`
+- `video: 'stick-3d'`, `score: 'stick-3d'`, and the real `minutes` (4.0)
 
 ## Common edits (song-wide)
+- **Change any on-screen word:** edit `copy.ts`. Each builder block above names the group for every shot. Captions and tags are drawn by the sections and the codex cards from those strings.
+- **Move a hit to another word:** use the section's `*-time.ts`. Each finds its word by line text, then word text. The chorus lookups are shared by ch1, ch2 and the final (`ch2-time.ts` for D's sections, `ch1-time.ts` for B's).
+- **Retime after a new take:** re-run the aligner (docs/06-sync.md), check the sync sheet, then copy `songs/08-point-a-stick/timing.json` to `public/timing/point-a-stick.json`. The two manual anchors are in `songs/08-point-a-stick/anchors.json`.
+- **Move the mind:** edit `MIND` in `sections/final-mind.ts`. The bridge, the final and the outro all read it, so it stays one object in one place (where the intro's ship stood).
+- **The beach layout** (brazier, waterline, slots, framings): `SHORE` in `heroes/ps-shore.ts`. The brazier is at the origin, and the sea lies toward −z.
+- **The two singers' lyric looks:** `look.ts` (lookout serif/night, skeptic sans/fire, choir display). Each figure's speech scroll comes from `fig.speak()` in the section that shows it.
+- **Colours:** `palette.ts`. Lattice blue is reserved for the ship, the stick and the mind.
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video stick-3d --at 67.4,164.5 --out /tmp/ps
+```
+```bash
+npx tsx render/frames.ts --video stick-3d --at 67.4,164.5 --w 1080 --h 1920 --out /tmp/ps-p
+```
 
 ## Gotchas (song-wide)
+- **Paper near the flame:** codex paper and sand use a soft knee on firelight (ps-codex/ps-shore 84f8bdb). If a new card glows white near the brazier, give it the same material path, not more bloom.
+- **Lattice lines:** use `heroes/ps-lattice.ts` (constant pixel width). The ship's lines are max-blended, so overlaps never sum to a white mass; plain `LatticeLines` default to additive (`blend: 'max'` if they bloom).
+- **Far camera clip:** `PsShore.update()` raises `cin.camera.far` to 2600 m for the horizon, and it stays raised for later sections.
+- **Overheads (final, end of v2b):** cut the fire's bloom from above and use the night-tinted fill, or the lit circle turns into a glowing orb. The sand and stars fade their fine detail with distance and defocus.
+- **Canvas text:** codex cards paint on software canvases (deterministic, no `Math.random`).
+- **No credits inside the film** (CLAUDE.md directive 5), and no downloaded models.
