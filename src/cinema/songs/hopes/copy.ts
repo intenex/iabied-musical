@@ -37,6 +37,25 @@ export const SHARED = {
 // the owner's group; callers pass their own.
 
 // ============================================================== INTRO (builder A) · 0–16.6
+/**
+ * Default words of builder A's shared heroes (hc-office.ts, hc-letter.ts,
+ * hc-stamp.ts). Callers pass their own words; these are only what a hero
+ * prints when nobody says otherwise. All SETUP (drawn into textures at load).
+ */
+export const HC_WORDS = {
+  /** the brass maker's plate on the pneumatic tube terminal */
+  tubePlate: 'PNEUMATIC DESPATCH',
+  /** the proposition card's kicker, above the hope (src: storyboard, "a numbered PROPOSITION in letterpress") */
+  kicker: (n: number | string) => `PROPOSITION No. ${n}`,
+  /** the small print at the card's foot */
+  cardFoot: 'Submitted by HUMANITY to THE SUPERINTELLIGENT MACHINE',
+  /** the penny stamp on the envelope */
+  postage: { top: 'POSTAGE', value: 'ONE PENNY' },
+  /** the postmark ring */
+  postmark: { ring: 'HOPES & COPES', mid: 'NIGHT POST' },
+  /** the brass tally's two windows (the numbers come from SHARED.tally) */
+  tally: { received: 'HOPES & COPES RECEIVED', granted: 'GRANTED' },
+};
 
 // ============================================================== V1 (builder A) · 16.6–32.1
 

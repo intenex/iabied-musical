@@ -1,0 +1,895 @@
+import * as THREE from 'three';
+import type { Cinema } from '../cinema.ts';
+import { clamp01, lerp, smooth, seg, easeOutExpo, hash } from '../kit/anim.ts';
+import { HC } from '../songs/hopes/palette.ts';
+import { SHARED, HC_WORDS } from '../songs/hopes/copy.ts';
+import { artReady, canvas, texture, laidPaper, deckleMask, inkText, font, measure, ruleBorder, fleuron, blurAlpha, hash2, noiseAt } from './hc-art.ts';
+import { officeMat } from './hc-office.ts';
+
+/**
+ * THE HOPES (No. 07 "Hopes and Copes"): the letters humanity posts to the
+ * machine. Owner: builder A. Used by every section. Stable API; it only grows.
+ *
+ * ── Units and frames ──────────────────────────────────────────────────────
+ *   Metres, the office frame (hc-office.ts: y = 0 is the desk top).
+ *   Every object's `group` lies FLAT by default: its local +y is the face
+ *   normal, local +z points to the bottom edge of the face (toward a reader
+ *   at +z), local +x to the right. So set({ pos, yaw }) lays it on the desk.
+ *   Sizes: LETTER.env (envelope 0.235 × 0.16), LETTER.card (card 0.21 × 0.15).
+ *
+ * ── Setup (async; fonts) ─────────────────────────────────────────────────
+ *   await letterReady()
+ *
+ * ── PropositionCard: the letterpress card a hope is printed on ──────────
+ *   const card = new PropositionCard(cin, spec)
+ *     spec = { number, hope, kicker?, line?, vignette?, foot?, note?, seed? }
+ *       number   1 → 'PROPOSITION No. 1' (HC_WORDS.kicker; or pass kicker)
+ *       hope     the hope in plain words, big woodtype: 'IT WILL NEED US'
+ *       line     the chorus's sung line: printed word by word as it's sung
+ *                (set({ printed })). Words are split on spaces, as sung.
+ *       vignette (c, w, h) => void: draw an engraved picture in ink on a
+ *                transparent w×h box (use hc-art.ts hatch/hatchRect/inkText)
+ *       foot     small print at the foot (default HC_WORDS.cardFoot; '' for none)
+ *       note     a pencilled footnote (e.g. '(true, for now)'), shown with set({ note })
+ *   card.group                    add to your scene; set() poses it
+ *   card.set(p: CardPose)         every sub-frame:
+ *     pos, yaw, lift (m above pos), tiltX (raise the far edge toward the camera; π/2 stands it up),
+ *     tiltZ (roll), bend (m: the long edges curl up; negative = sag), flex (0..1 impact dent),
+ *     printed (words of `line` printed: 3.5 = three words and half the fourth pressing in),
+ *     note (0..1 the pencil note writes on), dim (0..1 darken), show (0..1; 0 hides), scale
+ *   card.faceAnchor               an Object3D ON the face: local x right, y up the card, z out of
+ *                                 the face, origin at the centre, metres. Put stamp prints here.
+ *   card.wordAt(i) → Vector3      word i of `line` (faceAnchor local), for hits/sparks
+ *   card.noteAt() → Vector3       where the pencil note sits (faceAnchor local)
+ *   printedAt(t, times[], press?) → number   `printed` from the words' sung t0s (each word presses
+ *                                 in over `press` s, default 0.12)
+ *
+ * ── Envelope ─────────────────────────────────────────────────────────────
+ *   const env = new Envelope(cin, { to?, care?, from?, number?, seed? })   (defaults: SHARED.address)
+ *   env.group; env.set({ pos, yaw, lift, tiltX, tiltZ, flip (0 address up .. 1 back up),
+ *                        open (0..1 the flap on the back opens), show, scale })
+ *   env.cardSlot(out) → { pos, lift }  where a card sits relative to the envelope as it slides out
+ *                                      of the top edge (out 0 inside .. 1 clear), envelope-local
+ *
+ * ── Motion (pure functions; each returns a partial pose to spread into set()) ──
+ *   flight(t, tShoot, mouth, rest, o?)     the letter shoots out of the tube at tShoot, flies,
+ *       lands and skids to `rest` = { pos, yaw }. mouth = office.tubeMouth().
+ *       o = { dur (air time, 0.42 s), skid (m, 0.05), spin (flips in the air, 1), arc (m, 0.12) }
+ *       returns { pos, yaw, tiltX, tiltZ, flip, show, landed (0..1), impact (an impulse on landing) }
+ *   flightEnd(tShoot, o?) → time it comes to rest
+ *   slideOut(t, tOpen, o?) → { out, show }   the card slides out of the envelope (0 → 1 over 0.5 s)
+ *
+ * ── Tally: the brass counter ─────────────────────────────────────────────
+ *   const tally = new Tally(cin)           labels from SHARED.tally
+ *   tally.group; tally.set({ pos, yaw, tiltX, received (number; fractional = the wheels rolling),
+ *                            plus (0..1 the '+' lights for 100+), granted (0), show, glow })
+ *   tallyRoll(t, steps: [time, value][]) → number   a rolled value: each step's wheels
+ *                                          turn over in 0.35 s
+ *
+ * ── LetterPile: 100+ letters, instanced (cheap) ──────────────────────────
+ *   const pile = new LetterPile(cin, { count, kind: 'envelope' | 'card', copes?: string[], seed? })
+ *     copes: the hope on each variant (up to 16; letter i shows copes[i % n])
+ *   pile.mesh                    add to your scene (one InstancedMesh, casts shadows)
+ *   pile.pose(i, p)              p = { pos, yaw, tiltX, tiltZ, flip, scale, show }  (world/parent space)
+ *   pile.commit()                after posing every letter this sub-frame
+ *   Layout helpers (pure): heapSlot(i, centre, o?) a messy heap; pour(t, i, t0, rate, mouth, area, o?)
+ *     letter i of a stream from the tube (one every 1/rate s from t0) landing in `area`
+ *     (centre + radius) and stacking up; swirl(t, i, centre, o?) a rising swirl round centre.
+ */
+
+export const LETTER = {
+  env: { w: 0.235, h: 0.16 },
+  card: { w: 0.21, h: 0.15 },
+};
+
+export function letterReady() {
+  return artReady();
+}
+
+// ---------------------------------------------------------------- shared shader bits
+/** bend + flex in the vertex shader of a flat plane (local x across, y along, z out of the face) */
+const BEND_VERT = /* glsl */ `
+  uniform float uBend, uFlex, uHalfW, uHalfH;
+  uniform vec2 uFlexAt;
+`;
+const BEND_APPLY = /* glsl */ `
+  {
+    float u = transformed.x / uHalfW;
+    float v = transformed.y / uHalfH;
+    transformed.z += uBend * (u*u*0.8 + v*v*0.2);
+    // an impact dent: the centre punched down, the edges kick up, then it rings out
+    float r = length((transformed.xy - uFlexAt) / vec2(uHalfW, uHalfH));
+    transformed.z += uFlex * 0.006 * (smoothstep(0.0, 1.4, r) - 0.35);
+  }
+`;
+
+function bendable(mat: THREE.MeshStandardMaterial, w: number, h: number, extra?: (shader: THREE.WebGLProgramParametersWithUniforms) => void) {
+  const u = {
+    uBend: { value: 0 },
+    uFlex: { value: 0 },
+    uHalfW: { value: w / 2 },
+    uHalfH: { value: h / 2 },
+    uFlexAt: { value: new THREE.Vector2() },
+  };
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, u);
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${BEND_VERT}`).replace('#include <begin_vertex>', `#include <begin_vertex>\n${BEND_APPLY}`);
+    extra?.(shader);
+  };
+  return u;
+}
+
+// ---------------------------------------------------------------- the proposition card
+export interface CardSpec {
+  number: number | string;
+  hope: string;
+  kicker?: string;
+  line?: string;
+  vignette?: (c: CanvasRenderingContext2D, w: number, h: number) => void;
+  foot?: string;
+  note?: string;
+  seed?: number;
+}
+export interface CardPose {
+  pos?: THREE.Vector3Like;
+  yaw?: number;
+  lift?: number;
+  tiltX?: number;
+  tiltZ?: number;
+  bend?: number;
+  flex?: number;
+  printed?: number;
+  note?: number;
+  dim?: number;
+  show?: number;
+  scale?: number;
+}
+
+const PX = 10000; // texture px per metre (1 px = 0.1 mm)
+
+export class PropositionCard {
+  readonly group = new THREE.Group();
+  readonly faceAnchor = new THREE.Group();
+  readonly mesh: THREE.Mesh;
+  readonly mat: THREE.MeshStandardMaterial;
+  private u: ReturnType<typeof bendable> & { uPrinted: { value: number }; uWords: { value: THREE.Texture | null }; uNote: { value: number }; uNoteTex: { value: THREE.Texture | null }; uDim: { value: number } };
+  private words: { x: number; y: number; w: number }[] = [];
+  private notePos = new THREE.Vector3();
+  constructor(readonly cin: Cinema, readonly spec: CardSpec) {
+    const W = LETTER.card.w;
+    const H = LETTER.card.h;
+    const tw = Math.round(W * PX * 0.2) * 5; // 2100
+    const th = Math.round(H * PX * 0.2) * 5; // 1500
+    const seed = spec.seed ?? (typeof spec.number === 'number' ? spec.number * 7 + 3 : 5);
+    // ---- paper + static ink
+    const [pc, p] = canvas(tw, th);
+    laidPaper(p, tw, th, { seed });
+    const [ic, ix] = canvas(tw, th); // static ink only (for the deboss height)
+    const INK = HC.ink;
+    ruleBorder(ix, tw, th, 70, INK, 2.2);
+    const kicker = spec.kicker ?? HC_WORDS.kicker(spec.number);
+    // kicker with rules either side
+    const kf = font('display', 700, 92);
+    const kw = measure(ix, kicker, kf, 14);
+    inkText(ix, kicker, tw / 2, 270, { font: kf, color: INK, align: 'center', track: 14, seed: seed + 1 });
+    ix.fillStyle = INK;
+    ix.fillRect(190, 236, tw / 2 - kw / 2 - 240, 5);
+    ix.fillRect(tw / 2 + kw / 2 + 50, 236, tw / 2 - kw / 2 - 240, 5);
+    fleuron(ix, 150, 238, 50, INK);
+    fleuron(ix, tw - 150, 238, 50, INK, Math.PI);
+    // the hope, big woodtype
+    const hf = font('display', 900, 300);
+    inkText(ix, spec.hope.toUpperCase(), tw / 2, 600, { font: hf, color: INK, align: 'center', track: 6, seed: seed + 2, maxW: tw - 360, uneven: 1.2 });
+    ix.fillRect(180, 670, tw - 360, 7);
+    ix.fillRect(180, 690, tw - 360, 2.5);
+    // vignette box (left) and the print band (right)
+    const vx = 190;
+    const vy = 740;
+    const vw = 760;
+    const vh = 560;
+    if (spec.vignette) {
+      const [vc, vxx] = canvas(vw, vh);
+      spec.vignette(vxx, vw, vh);
+      ix.drawImage(vc, vx, vy);
+    }
+    const foot = spec.foot ?? HC_WORDS.cardFoot;
+    if (foot) inkText(ix, foot, tw / 2, th - 150, { font: font('serifItalic', 500, 46), color: INK, align: 'center', seed: seed + 3, uneven: 0.6 });
+    p.drawImage(ic, 0, 0);
+    // ---- the sung line's words (an id texture: R = word index + 1, A = coverage)
+    const [wc, wx] = canvas(tw, th);
+    if (spec.line) {
+      const bx0 = vx + vw + 80;
+      const bx1 = tw - 190;
+      const by0 = vy + 40;
+      const words = spec.line.toUpperCase().split(/\s+/).filter(Boolean);
+      let size = 128;
+      // fit: shrink until the words wrap into the band
+      const lay = (sz: number) => {
+        const f = font('display', 800, sz);
+        const gap = sz * 0.32;
+        const lineH = sz * 1.08;
+        const out: { x: number; y: number; w: number; s: string }[] = [];
+        let x = bx0;
+        let y = by0 + sz;
+        for (const s of words) {
+          const w = measure(wx, s, f, sz * 0.03);
+          if (x + w > bx1 && x > bx0) {
+            x = bx0;
+            y += lineH;
+          }
+          out.push({ x, y, w, s });
+          x += w + gap;
+        }
+        return { out, bottom: y + sz * 0.25, f };
+      };
+      let L = lay(size);
+      while (L.bottom > vy + vh - 20 && size > 40) {
+        size -= 6;
+        L = lay(size);
+      }
+      for (let i = 0; i < L.out.length; i++) {
+        const o = L.out[i];
+        inkText(wx, o.s, o.x, o.y, { font: L.f, color: `rgb(${i + 1},0,0)`, track: size * 0.03, seed: seed + 10 + i, uneven: 0 });
+        this.words.push({ x: o.x + o.w / 2, y: o.y - size * 0.35, w: o.w });
+      }
+    }
+    // uneven ink for the line (an alpha mask multiplied in the shader) comes from the paper's noise; keep it simple
+    // ---- pencil note (separate texture, written on with a wipe)
+    const [nc, nx] = canvas(tw, th);
+    if (spec.note) {
+      nx.save();
+      nx.translate(vx + vw * 0.55, vy + vh + 30);
+      nx.rotate(-0.04);
+      inkText(nx, spec.note, 0, 0, { font: font('serifItalic', 400, 64), color: '#4A4A52', align: 'center', seed: seed + 40, uneven: 1.4 });
+      nx.restore();
+      this.notePos.set(((vx + vw * 0.55) / tw - 0.5) * W, (0.5 - (vy + vh + 10) / th) * H, 0);
+    }
+    // ---- deckle alpha + deboss height
+    const alpha = deckleMask(tw, th, 26, seed);
+    const height = blurAlpha(ic, 3);
+    const map = texture(pc, true);
+    const amap = texture(alpha, false);
+    const bump = texture(height, false);
+    const wtex = texture(wc, false);
+    wtex.generateMipmaps = false;
+    wtex.minFilter = THREE.LinearFilter;
+    wtex.magFilter = THREE.NearestFilter;
+    const ntex = texture(nc, false);
+    this.mat = officeMat(cin, { map, alphaMap: amap, alphaTest: 0.5, bumpMap: bump, bumpScale: -1.6, roughness: 0.82, side: THREE.DoubleSide, env: 0.05 });
+    const extra = {
+      uPrinted: { value: 0 },
+      uWords: { value: wtex as THREE.Texture | null },
+      uNote: { value: 0 },
+      uNoteTex: { value: ntex as THREE.Texture | null },
+      uDim: { value: 0 },
+      uInk: { value: new THREE.Color(HC.ink) },
+    };
+    const bu = bendable(this.mat, W, H, (shader) => {
+      Object.assign(shader.uniforms, extra);
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          uniform float uPrinted, uNote, uDim; uniform sampler2D uWords, uNoteTex; uniform vec3 uInk;`,
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          {
+            vec4 wd = texture2D(uWords, vMapUv);
+            float id = floor(wd.r * 255.0 + 0.5) - 1.0;
+            float cov = wd.a;
+            float pressed = clamp(uPrinted - id, 0.0, 1.0);
+            // the word presses in: grey kiss first, then full black
+            float k = cov * smoothstep(0.0, 0.35, pressed) * (0.55 + 0.45 * smoothstep(0.25, 1.0, pressed));
+            if (id < 0.0) k = 0.0;
+            diffuseColor.rgb = mix(diffuseColor.rgb, uInk, k * 0.94);
+            vec4 nt = texture2D(uNoteTex, vMapUv);
+            float wipe = smoothstep(vMapUv.x - 0.02, vMapUv.x + 0.02, mix(0.32, 0.62, uNote));
+            diffuseColor.rgb = mix(diffuseColor.rgb, nt.rgb, nt.a * wipe * step(0.001, uNote) * 0.85);
+            diffuseColor.rgb *= 1.0 - uDim * 0.7;
+          }`,
+        );
+    });
+    this.u = Object.assign(bu, extra);
+    const geo = new THREE.PlaneGeometry(W, H, 32, 24);
+    this.mesh = new THREE.Mesh(geo, this.mat);
+    this.mesh.rotation.x = -Math.PI / 2;
+    this.mesh.castShadow = true;
+    this.mesh.receiveShadow = true;
+    this.mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: amap, alphaTest: 0.5 });
+    this.mesh.add(this.faceAnchor);
+    this.faceAnchor.position.z = 0.0004;
+    this.group.add(this.mesh);
+  }
+  wordAt(i: number): THREE.Vector3 {
+    const w = this.words[Math.max(0, Math.min(this.words.length - 1, i))];
+    if (!w) return new THREE.Vector3();
+    const tw = Math.round(LETTER.card.w * PX * 0.2) * 5;
+    const th = Math.round(LETTER.card.h * PX * 0.2) * 5;
+    return new THREE.Vector3((w.x / tw - 0.5) * LETTER.card.w, (0.5 - w.y / th) * LETTER.card.h, 0);
+  }
+  noteAt(): THREE.Vector3 {
+    return this.notePos.clone();
+  }
+  get wordCount() {
+    return this.words.length;
+  }
+  set(p: CardPose) {
+    const show = p.show ?? 1;
+    this.group.visible = show > 0.001;
+    if (!this.group.visible) return;
+    const pos = p.pos ?? { x: 0, y: 0, z: 0 };
+    this.group.position.set(pos.x, pos.y + (p.lift ?? 0), pos.z);
+    this.group.rotation.set(p.tiltX ?? 0, p.yaw ?? 0, p.tiltZ ?? 0, 'YXZ');
+    this.group.scale.setScalar((p.scale ?? 1) * (0.6 + 0.4 * show));
+    this.u.uBend.value = p.bend ?? 0;
+    this.u.uFlex.value = p.flex ?? 0;
+    this.u.uPrinted.value = p.printed ?? (this.spec.line ? 0 : 0);
+    this.u.uNote.value = p.note ?? 0;
+    this.u.uDim.value = p.dim ?? 0;
+  }
+}
+
+/** `printed` for a card from its words' sung t0s: each word presses in over `press` s */
+export function printedAt(t: number, times: number[], press = 0.12): number {
+  let n = 0;
+  for (let i = 0; i < times.length; i++) {
+    if (t < times[i]) break;
+    n = i + Math.min(1, (t - times[i]) / press);
+  }
+  return n;
+}
+
+// ---------------------------------------------------------------- the envelope
+export interface EnvSpec {
+  to?: string;
+  care?: string;
+  from?: string;
+  number?: number | string;
+  seed?: number;
+}
+export interface EnvPose {
+  pos?: THREE.Vector3Like;
+  yaw?: number;
+  lift?: number;
+  tiltX?: number;
+  tiltZ?: number;
+  flip?: number;
+  open?: number;
+  show?: number;
+  scale?: number;
+}
+
+function drawPennyStamp(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, seed: number) {
+  c.save();
+  // perforated edge
+  c.fillStyle = '#F4EBD8';
+  c.fillRect(x - 8, y - 8, w + 16, h + 16);
+  c.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i <= 14; i++) {
+    for (const [px, py] of [
+      [x - 8 + ((w + 16) * i) / 14, y - 8],
+      [x - 8 + ((w + 16) * i) / 14, y + h + 8],
+    ])
+      c.beginPath(), c.arc(px, py, 5, 0, Math.PI * 2), c.fill();
+  }
+  for (let i = 0; i <= 18; i++) {
+    for (const [px, py] of [
+      [x - 8, y - 8 + ((h + 16) * i) / 18],
+      [x + w + 8, y - 8 + ((h + 16) * i) / 18],
+    ])
+      c.beginPath(), c.arc(px, py, 5, 0, Math.PI * 2), c.fill();
+  }
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#8E2A22';
+  c.fillRect(x, y, w, h);
+  // an engraved cameo: a lamp (the office's emblem), on fine lines
+  c.strokeStyle = 'rgba(244,235,216,0.55)';
+  c.lineWidth = 1.2;
+  for (let yy = y + 6; yy < y + h - 6; yy += 4) {
+    c.beginPath();
+    c.moveTo(x + 6, yy);
+    c.lineTo(x + w - 6, yy);
+    c.stroke();
+  }
+  c.fillStyle = '#8E2A22';
+  c.beginPath();
+  c.ellipse(x + w / 2, y + h * 0.45, w * 0.32, h * 0.3, 0, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = '#F4EBD8';
+  c.lineWidth = 3;
+  c.stroke();
+  // the lamp inside the oval
+  c.fillStyle = '#F4EBD8';
+  c.beginPath();
+  c.moveTo(x + w * 0.36, y + h * 0.42);
+  c.quadraticCurveTo(x + w * 0.5, y + h * 0.26, x + w * 0.64, y + h * 0.42);
+  c.closePath();
+  c.fill();
+  c.fillRect(x + w * 0.485, y + h * 0.42, w * 0.03, h * 0.2);
+  c.fillRect(x + w * 0.4, y + h * 0.6, w * 0.2, h * 0.035);
+  inkText(c, HC_WORDS.postage.top, x + w / 2, y + 26, { font: font('display', 800, 22), color: '#F4EBD8', align: 'center', track: 3, uneven: 0.3, seed });
+  inkText(c, HC_WORDS.postage.value, x + w / 2, y + h - 12, { font: font('display', 800, 24), color: '#F4EBD8', align: 'center', track: 3, uneven: 0.3, seed: seed + 1 });
+  c.restore();
+}
+
+function drawPostmark(c: CanvasRenderingContext2D, x: number, y: number, r: number, seed: number) {
+  c.save();
+  c.globalAlpha = 0.62;
+  c.strokeStyle = '#1C1A22';
+  c.fillStyle = '#1C1A22';
+  c.lineWidth = 4;
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.stroke();
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(x, y, r * 0.62, 0, Math.PI * 2);
+  c.stroke();
+  // ring text
+  const ring = HC_WORDS.postmark.ring;
+  c.font = font('display', 800, r * 0.22);
+  c.textAlign = 'center';
+  for (let i = 0; i < ring.length; i++) {
+    const a = -Math.PI * 0.85 + (i / (ring.length - 1)) * Math.PI * 0.7;
+    c.save();
+    c.translate(x + Math.cos(a) * r * 0.8, y + Math.sin(a) * r * 0.8);
+    c.rotate(a + Math.PI / 2);
+    c.fillText(ring[i], 0, r * 0.07);
+    c.restore();
+  }
+  c.font = font('display', 800, r * 0.2);
+  c.fillText(HC_WORDS.postmark.mid, x, y + r * 0.07);
+  // wavy cancellation
+  c.lineWidth = 3;
+  for (let k = 0; k < 5; k++) {
+    c.beginPath();
+    for (let i = 0; i <= 40; i++) {
+      const px = x + r * 1.1 + i * 9;
+      const py = y - r * 0.5 + k * r * 0.25 + Math.sin(i * 0.6 + k) * 6;
+      if (i === 0) c.moveTo(px, py);
+      else c.lineTo(px, py);
+    }
+    c.stroke();
+  }
+  c.restore();
+  void seed;
+}
+
+export class Envelope {
+  readonly group = new THREE.Group();
+  private body = new THREE.Group();
+  private flapPivot = new THREE.Group();
+  private front: THREE.Mesh;
+  private back: THREE.Mesh;
+  private seal: THREE.Mesh;
+  constructor(readonly cin: Cinema, spec: EnvSpec = {}) {
+    const W = LETTER.env.w;
+    const H = LETTER.env.h;
+    const tw = 1880;
+    const th = 1280;
+    const seed = spec.seed ?? 11;
+    const A = SHARED.address;
+    // ---- front: buff laid paper, the address in a clerk's copperplate
+    const [fc, f] = canvas(tw, th);
+    laidPaper(f, tw, th, { seed, base: '#E9DCC0' });
+    const INK = '#1E1A26';
+    inkText(f, `From: ${spec.from ?? A.from}`, 120, 170, { font: font('serifItalic', 500, 64), color: INK, seed: seed + 1, uneven: 0.5 });
+    drawPennyStamp(f, tw - 330, 90, 210, 250, seed);
+    drawPostmark(f, tw - 520, 260, 120, seed);
+    inkText(f, (spec.to ?? A.to), tw / 2, th * 0.56, { font: font('serifItalic', 600, 112), color: INK, align: 'center', seed: seed + 2, uneven: 0.4, maxW: tw - 240 });
+    f.fillStyle = INK;
+    f.globalAlpha = 0.7;
+    f.fillRect(tw * 0.2, th * 0.56 + 30, tw * 0.6, 3);
+    f.globalAlpha = 1;
+    inkText(f, spec.care ?? A.care, tw / 2, th * 0.56 + 170, { font: font('serifItalic', 500, 88), color: INK, align: 'center', seed: seed + 3, uneven: 0.4 });
+    if (spec.number !== undefined) inkText(f, `No. ${spec.number}`, 140, th - 120, { font: font('display', 800, 70), color: '#7E1A10', seed: seed + 4, uneven: 0.6, track: 6 });
+    const alpha = deckleMask(tw, th, 10, seed);
+    const fmat = officeMat(cin, { map: texture(fc, true), alphaMap: texture(alpha, false), alphaTest: 0.5, roughness: 0.85, env: 0.05 });
+    this.front = new THREE.Mesh(new THREE.PlaneGeometry(W, H), fmat);
+    this.front.rotation.x = -Math.PI / 2;
+    this.front.position.y = 0.0006;
+    // ---- back: the flap seams
+    const [bc, b] = canvas(tw, th);
+    laidPaper(b, tw, th, { seed: seed + 9, base: '#E2D3B4' });
+    b.strokeStyle = 'rgba(80,60,30,0.35)';
+    b.lineWidth = 5;
+    b.beginPath();
+    b.moveTo(0, th);
+    b.lineTo(tw / 2, th * 0.42);
+    b.lineTo(tw, th);
+    b.stroke();
+    const bmat = officeMat(cin, { map: texture(bc, true), roughness: 0.85, env: 0.05 });
+    this.back = new THREE.Mesh(new THREE.PlaneGeometry(W, H), bmat);
+    this.back.rotation.x = Math.PI / 2;
+    this.back.position.y = -0.0006;
+    this.body.add(this.front, this.back);
+    // ---- the flap (on the back), hinged on the top edge, with the wax seal at its tip
+    this.flapPivot.position.set(0, -0.0008, -H / 2);
+    this.body.add(this.flapPivot);
+    const fs = new THREE.Shape();
+    fs.moveTo(-W / 2, 0);
+    fs.lineTo(W / 2, 0);
+    fs.lineTo(W * 0.04, H * 0.6);
+    fs.quadraticCurveTo(0, H * 0.63, -W * 0.04, H * 0.6);
+    fs.lineTo(-W / 2, 0);
+    const flapGeo = new THREE.ShapeGeometry(fs);
+    // shape is in xy: map to the envelope plane (x, z), facing down (-y)
+    flapGeo.rotateX(Math.PI / 2);
+    const [flc, fl] = canvas(512, 512);
+    laidPaper(fl, 512, 512, { seed: seed + 4, base: '#DCCBA8' });
+    const flap = new THREE.Mesh(flapGeo, officeMat(cin, { map: texture(flc, true), roughness: 0.85, side: THREE.DoubleSide, env: 0.05 }));
+    this.flapPivot.add(flap);
+    // wax seal: a squashed disc of sealing wax with a pressed rim
+    const sealProf = [
+      [0, 0],
+      [0.017, 0],
+      [0.0185, 0.0012],
+      [0.0175, 0.0028],
+      [0.0135, 0.0032],
+      [0.012, 0.0022],
+      [0.0, 0.0024],
+    ].map(([r, y]) => new THREE.Vector2(r, y));
+    const sealMat = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(HC.stampDeep).multiplyScalar(1.1), roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25, envMap: cin.envMap, envMapIntensity: 0.4 });
+    this.seal = new THREE.Mesh(new THREE.LatheGeometry(sealProf, 40), sealMat);
+    this.seal.rotation.x = Math.PI;
+    this.seal.position.set(0, -0.0004, H * 0.58);
+    this.seal.castShadow = true;
+    this.flapPivot.add(this.seal);
+    this.group.add(this.body);
+    this.body.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh) {
+        m.castShadow = true;
+        m.receiveShadow = true;
+      }
+    });
+    const dm = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, alphaMap: fmat.alphaMap, alphaTest: 0.5 });
+    this.front.customDepthMaterial = dm;
+  }
+  set(p: EnvPose) {
+    const show = p.show ?? 1;
+    this.group.visible = show > 0.001;
+    if (!this.group.visible) return;
+    const pos = p.pos ?? { x: 0, y: 0, z: 0 };
+    this.group.position.set(pos.x, pos.y + (p.lift ?? 0) + 0.0008, pos.z);
+    this.group.rotation.set(p.tiltX ?? 0, p.yaw ?? 0, p.tiltZ ?? 0, 'YXZ');
+    this.group.scale.setScalar(p.scale ?? 1);
+    // flip over the long axis (x)
+    this.body.rotation.z = (p.flip ?? 0) * Math.PI;
+    this.flapPivot.rotation.x = -(p.open ?? 0) * Math.PI * 0.95;
+  }
+  /** where a card sits as it slides out of the top edge (envelope-local) */
+  cardSlot(out: number): { pos: THREE.Vector3; lift: number } {
+    const u = clamp01(out);
+    return { pos: new THREE.Vector3(0, 0.0016 + u * 0.002, -u * (LETTER.env.h * 0.9)), lift: Math.sin(u * Math.PI) * 0.01 };
+  }
+}
+
+// ---------------------------------------------------------------- motion
+export interface Rest {
+  pos: THREE.Vector3Like;
+  yaw?: number;
+}
+export interface FlightOpts {
+  dur?: number;
+  skid?: number;
+  spin?: number;
+  arc?: number;
+}
+export function flightEnd(tShoot: number, o: FlightOpts = {}) {
+  return tShoot + (o.dur ?? 0.42) + 0.28;
+}
+export function flight(t: number, tShoot: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, rest: Rest, o: FlightOpts = {}) {
+  const dur = o.dur ?? 0.42;
+  const skidLen = o.skid ?? 0.05;
+  const spin = o.spin ?? 1;
+  const arc = o.arc ?? 0.12;
+  const restP = new THREE.Vector3(rest.pos.x, rest.pos.y, rest.pos.z);
+  const restYaw = rest.yaw ?? 0;
+  const out = { pos: restP.clone(), yaw: restYaw, tiltX: 0, tiltZ: 0, flip: 0, show: 1, landed: 1, impact: 0 };
+  if (t < tShoot - 0.02) {
+    out.show = 0;
+    out.landed = 0;
+    out.pos.copy(mouth.pos);
+    return out;
+  }
+  // skid direction: along the flight's ground track
+  const track = new THREE.Vector3(restP.x - mouth.pos.x, 0, restP.z - mouth.pos.z).normalize();
+  const land = restP.clone().addScaledVector(track, -skidLen);
+  const a = t - tShoot;
+  if (a < dur) {
+    const u = clamp01(a / dur);
+    // a quadratic bezier from the mouth (leaving along its direction) to the landing point
+    const ctrl = mouth.pos.clone().addScaledVector(mouth.dir, 0.25).add(new THREE.Vector3(0, arc, 0));
+    const p0 = mouth.pos;
+    const e = u; // even speed: it's fired, not thrown
+    const q = p0.clone().multiplyScalar((1 - e) * (1 - e)).addScaledVector(ctrl, 2 * (1 - e) * e).addScaledVector(land, e * e);
+    out.pos.copy(q);
+    const travelYaw = Math.atan2(track.x, track.z) + Math.PI;
+    out.yaw = lerp(travelYaw + 0.6, restYaw, smooth(u));
+    out.flip = spin * (1 - smooth(u)) * 2;
+    out.tiltX = Math.sin(u * Math.PI) * 0.35;
+    out.tiltZ = Math.sin(u * Math.PI * 2) * 0.25;
+    out.landed = 0;
+    // emerging: it starts small inside the mouth (no pop)
+    out.show = clamp01((a + 0.02) / 0.05);
+    return out;
+  }
+  // skid to rest, decelerating, with a little hop on contact
+  const b = a - dur;
+  const u = 1 - Math.exp(-b / 0.07);
+  out.pos.copy(land).lerp(restP, Math.min(1, u * 1.02));
+  out.pos.y += Math.max(0, Math.sin(Math.min(1, b / 0.09) * Math.PI)) * 0.006;
+  out.yaw = restYaw + (1 - u) * 0.12;
+  out.impact = Math.exp(-b / 0.08);
+  return out;
+}
+export function slideOut(t: number, tOpen: number, o: { dur?: number } = {}) {
+  const d = o.dur ?? 0.5;
+  const u = smooth(seg(t, tOpen, tOpen + d));
+  return { out: u, show: t >= tOpen - 0.01 ? 1 : 0 };
+}
+
+// ---------------------------------------------------------------- tally
+const labelOf = (s: string) => s.replace(/[:\s]*[\d+]*\s*$/, '');
+
+function digitStrip(): THREE.CanvasTexture {
+  const W = 128;
+  const H = 1280;
+  const [cv, c] = canvas(W, H);
+  c.fillStyle = '#1A140E';
+  c.fillRect(0, 0, W, H);
+  c.fillStyle = '#EFE6D2';
+  c.font = font('display', 800, 108);
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  for (let i = 0; i < 10; i++) c.fillText(String(i), W / 2, H - (i + 0.5) * (H / 10));
+  return texture(cv, true);
+}
+
+export class Tally {
+  readonly group = new THREE.Group();
+  private wheels: THREE.Mesh[] = [];
+  private gWheel: THREE.Mesh;
+  private plusMat: THREE.MeshStandardMaterial;
+  private plateMat: THREE.MeshStandardMaterial;
+  constructor(readonly cin: Cinema) {
+    const W = 0.16;
+    const H = 0.05;
+    const brass = officeMat(cin, { color: HC.brass, metalness: 1, roughness: 0.3, env: 0.75 });
+    this.plateMat = brass;
+    const lab = SHARED.tally('', 0);
+    // the engraved plate face
+    const tw = 1600;
+    const th = 500;
+    const [pc, p] = canvas(tw, th);
+    p.fillStyle = '#C9A45C';
+    p.fillRect(0, 0, tw, th);
+    for (let y = 0; y < th; y += 2) {
+      p.fillStyle = `rgba(90,60,20,${0.04 + hash(y) * 0.05})`;
+      p.fillRect(0, y, tw, 1);
+    }
+    p.strokeStyle = '#3A2810';
+    p.lineWidth = 8;
+    p.strokeRect(22, 22, tw - 44, th - 44);
+    inkText(p, labelOf(lab.received), 70, 205, { font: font('display', 800, 112), color: '#2A1A08', track: 6, uneven: 0.3 });
+    inkText(p, labelOf(lab.granted), 70, 410, { font: font('display', 800, 112), color: '#2A1A08', track: 6, uneven: 0.3 });
+    // windows (dark) where the wheels show
+    p.fillStyle = '#0C0906';
+    p.fillRect(1180, 90, 330, 150);
+    p.fillRect(1180, 300, 110, 150);
+    const plate = new THREE.Mesh(new THREE.BoxGeometry(W, 0.006, H), [brass, brass, officeMat(cin, { map: texture(pc, true), metalness: 0.85, roughness: 0.32, env: 0.7 }), brass, brass, brass]);
+    plate.position.y = 0.003;
+    plate.castShadow = plate.receiveShadow = true;
+    this.group.add(plate);
+    // number wheels behind the windows (axis along x), the visible digit on top
+    const strip = digitStrip();
+    const wheelMat = officeMat(cin, { map: strip, roughness: 0.5, env: 0.1, emissive: new THREE.Color(0xffffff), emissiveMap: strip, emissiveIntensity: 0.05 });
+    const R = 0.0105;
+    const wGeo = new THREE.CylinderGeometry(R, R, 0.0098, 40, 1, true);
+    wGeo.rotateZ(Math.PI / 2);
+    const mk = (x: number, z: number) => {
+      const m = new THREE.Mesh(wGeo, wheelMat);
+      m.position.set(x, 0.006 - R * 0.55, z);
+      this.group.add(m);
+      return m;
+    };
+    const wx = (px: number) => (px / tw - 0.5) * W;
+    const wz = (py: number) => (py / th - 0.5) * H;
+    for (let i = 0; i < 3; i++) this.wheels.push(mk(wx(1180 + 55 + i * 110), wz(165)));
+    this.gWheel = mk(wx(1235), wz(375));
+    this.plusMat = officeMat(cin, { color: 0x2a1a08, emissive: new THREE.Color(HC.stamp), emissiveIntensity: 0, roughness: 0.4 });
+    const plus = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.008), this.plusMat);
+    plus.rotation.x = -Math.PI / 2;
+    plus.position.set(wx(1550), 0.0062, wz(165));
+    this.group.add(plus);
+  }
+  set(p: { pos?: THREE.Vector3Like; yaw?: number; tiltX?: number; received?: number; plus?: number; granted?: number; show?: number; glow?: number }) {
+    const show = p.show ?? 1;
+    this.group.visible = show > 0.001;
+    if (!this.group.visible) return;
+    const pos = p.pos ?? { x: 0, y: 0, z: 0 };
+    this.group.position.set(pos.x, pos.y, pos.z);
+    this.group.rotation.set(p.tiltX ?? 0, p.yaw ?? 0, 0, 'YXZ');
+    this.group.scale.setScalar(0.5 + 0.5 * smooth(show));
+    const v = Math.max(0, p.received ?? 0);
+    // odometer: each wheel shows its digit; a wheel rolls only while every lower wheel passes 9 → 0
+    const digitAngle = (val: number, place: number) => {
+      const unit = Math.pow(10, place);
+      const d = Math.floor(val / unit) % 10;
+      const lower = (val % unit) / unit; // 0..1 progress of the lower wheels
+      const roll = place === 0 ? val - Math.floor(val) : lower > (unit - 1) / unit ? (lower - (unit - 1) / unit) * unit : 0;
+      return d + roll;
+    };
+    for (let i = 0; i < 3; i++) {
+      const place = 2 - i;
+      const a = digitAngle(v, place);
+      this.wheels[i].rotation.x = -(a / 10) * Math.PI * 2 + Math.PI / 2;
+    }
+    this.gWheel.rotation.x = -((p.granted ?? 0) / 10) * Math.PI * 2 + Math.PI / 2;
+    this.plusMat.emissiveIntensity = (p.plus ?? 0) * 3;
+    this.plateMat.emissiveIntensity = 0;
+  }
+}
+/** a rolled tally value from steps [[time, value], ...]: each change turns the wheels over in 0.35 s */
+export function tallyRoll(t: number, steps: [number, number][], dur = 0.35): number {
+  let v = 0;
+  for (const [ts, val] of steps) {
+    if (t < ts) break;
+    const u = easeOutExpo(clamp01((t - ts) / dur));
+    v = v + (val - v) * u;
+  }
+  return v;
+}
+
+// ---------------------------------------------------------------- the pile (instanced)
+export interface PileOpts {
+  count: number;
+  kind?: 'envelope' | 'card';
+  copes?: string[];
+  seed?: number;
+}
+export interface LetterPose {
+  pos: THREE.Vector3Like;
+  yaw?: number;
+  tiltX?: number;
+  tiltZ?: number;
+  flip?: number;
+  scale?: number;
+  show?: number;
+}
+
+export class LetterPile {
+  readonly mesh: THREE.InstancedMesh;
+  readonly count: number;
+  private m = new THREE.Matrix4();
+  private q = new THREE.Quaternion();
+  private e = new THREE.Euler();
+  private s = new THREE.Vector3();
+  private p = new THREE.Vector3();
+  constructor(readonly cin: Cinema, o: PileOpts) {
+    this.count = o.count;
+    const kind = o.kind ?? 'envelope';
+    const copes = (o.copes && o.copes.length ? o.copes : ['']).slice(0, 16);
+    const N = 4; // 4×4 atlas
+    const cw = 470;
+    const ch = 320;
+    const [ac, a] = canvas(cw * N, ch * N);
+    for (let k = 0; k < N * N; k++) {
+      const cx = (k % N) * cw;
+      const cy = Math.floor(k / N) * ch;
+      const cope = copes[k % copes.length];
+      a.save();
+      a.translate(cx, cy);
+      a.beginPath();
+      a.rect(0, 0, cw, ch);
+      a.clip();
+      laidPaper(a, cw, ch, { seed: k + 1, base: kind === 'envelope' ? '#E9DCC0' : '#EFE6D2', laid: false });
+      if (kind === 'card') {
+        ruleBorder(a, cw, ch, 14, HC.ink, 0.55);
+        inkText(a, HC_WORDS.kicker(k + 5), cw / 2, 62, { font: font('display', 700, 24), color: HC.ink, align: 'center', track: 4, uneven: 0.4, seed: k });
+        inkText(a, cope.toUpperCase(), cw / 2, ch * 0.62, { font: font('display', 900, 64), color: HC.ink, align: 'center', maxW: cw - 70, seed: k + 3 });
+      } else {
+        inkText(a, SHARED.address.to, cw / 2, ch * 0.5, { font: font('serifItalic', 600, 26), color: '#1E1A26', align: 'center', maxW: cw - 60, uneven: 0.3, seed: k });
+        if (cope) inkText(a, cope.toUpperCase(), cw / 2, ch * 0.78, { font: font('display', 900, 40), color: '#7E1A10', align: 'center', maxW: cw - 60, uneven: 0.5, seed: k + 2 });
+        a.fillStyle = '#8E2A22';
+        a.fillRect(cw - 70, 18, 46, 56);
+      }
+      a.restore();
+    }
+    const map = texture(ac, true);
+    const W = kind === 'envelope' ? LETTER.env.w : LETTER.card.w;
+    const H = kind === 'envelope' ? LETTER.env.h : LETTER.card.h;
+    const geo = new THREE.PlaneGeometry(W, H);
+    geo.rotateX(-Math.PI / 2);
+    const cell = new Float32Array(o.count * 2);
+    for (let i = 0; i < o.count; i++) {
+      const k = i % (N * N) % Math.max(1, copes.length === 1 ? N * N : copes.length);
+      cell[i * 2] = (k % N) / N;
+      cell[i * 2 + 1] = 1 - (Math.floor(k / N) + 1) / N;
+    }
+    geo.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 2));
+    const mat = officeMat(cin, { map, roughness: 0.85, side: THREE.DoubleSide, env: 0.05 });
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 aCell;')
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = vMapUv * 0.25 + aCell;\n#endif');
+    };
+    this.mesh = new THREE.InstancedMesh(geo, mat, o.count);
+    this.mesh.castShadow = true;
+    this.mesh.receiveShadow = true;
+    this.mesh.frustumCulled = false;
+    const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (let i = 0; i < o.count; i++) this.mesh.setMatrixAt(i, hidden);
+  }
+  pose(i: number, p: LetterPose) {
+    if (i < 0 || i >= this.count) return;
+    const show = p.show ?? 1;
+    const sc = show > 0.001 ? (p.scale ?? 1) * (0.5 + 0.5 * clamp01(show)) : 0;
+    this.e.set(p.tiltX ?? 0, p.yaw ?? 0, (p.tiltZ ?? 0) + (p.flip ?? 0) * Math.PI, 'YXZ');
+    this.q.setFromEuler(this.e);
+    this.p.set(p.pos.x, p.pos.y, p.pos.z);
+    this.s.setScalar(Math.max(sc, 1e-5));
+    this.m.compose(this.p, this.q, this.s);
+    this.mesh.setMatrixAt(i, this.m);
+  }
+  commit() {
+    this.mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
+/** a messy heap around `centre` (letter i; higher i sits higher) */
+export function heapSlot(i: number, centre: THREE.Vector3Like, o: { radius?: number; thick?: number } = {}): LetterPose {
+  const r = (o.radius ?? 0.12) * Math.sqrt(hash(i * 3.7 + 1));
+  const a = hash(i * 9.1 + 2) * Math.PI * 2;
+  return {
+    pos: { x: centre.x + Math.cos(a) * r, y: centre.y + 0.001 + i * (o.thick ?? 0.0011), z: centre.z + Math.sin(a) * r },
+    yaw: (hash(i * 5.3) - 0.5) * 2.4,
+    tiltX: (hash(i * 2.1) - 0.5) * 0.12,
+    tiltZ: (hash(i * 4.4) - 0.5) * 0.12,
+  };
+}
+
+/**
+ * letter i of a stream from the tube: fired at t0 + i / rate, flies along an arc, lands in
+ * `area` (centre, radius) on top of the ones before it. Before its shot it's hidden.
+ */
+export function pour(t: number, i: number, t0: number, rate: number, mouth: { pos: THREE.Vector3; dir: THREE.Vector3 }, area: { centre: THREE.Vector3Like; radius: number }, o: { dur?: number; thick?: number } = {}): LetterPose {
+  const ts = t0 + i / rate + (hash(i * 1.7) - 0.5) * (0.6 / rate);
+  const slot = heapSlot(i, area.centre, { radius: area.radius, thick: o.thick ?? 0.0012 });
+  if (t < ts) return { ...slot, show: 0 };
+  const dur = (o.dur ?? 0.38) * (0.85 + hash(i * 6.1) * 0.3);
+  const u = clamp01((t - ts) / dur);
+  const to = new THREE.Vector3(slot.pos.x, slot.pos.y, slot.pos.z);
+  const ctrl = mouth.pos.clone().addScaledVector(mouth.dir, 0.22 + hash(i) * 0.12).add(new THREE.Vector3(0, 0.1 + hash(i * 2.3) * 0.12, 0));
+  const q = mouth.pos.clone().multiplyScalar((1 - u) * (1 - u)).addScaledVector(ctrl, 2 * (1 - u) * u).addScaledVector(to, u * u);
+  const fl = 1 - smooth(u);
+  return {
+    pos: q,
+    yaw: (slot.yaw ?? 0) + fl * (hash(i * 8.8) - 0.5) * 6,
+    tiltX: (slot.tiltX ?? 0) + fl * Math.sin(u * 9 + i) * 0.6,
+    tiltZ: (slot.tiltZ ?? 0) + fl * Math.cos(u * 7 + i) * 0.6,
+    flip: fl * 2 * (hash(i * 3.3) > 0.5 ? 1 : -1),
+    show: clamp01((t - ts) / 0.04),
+  };
+}
+
+/** a slow rising swirl round `centre` (the final chorus): letter i at time t */
+export function swirl(t: number, i: number, centre: THREE.Vector3Like, o: { radius?: number; height?: number; speed?: number; rise?: number } = {}): LetterPose {
+  const R = (o.radius ?? 0.45) * (0.5 + 0.5 * hash(i * 2.9));
+  const H = o.height ?? 0.8;
+  const sp = (o.speed ?? 0.35) * (0.7 + 0.6 * hash(i * 4.1));
+  const a = hash(i * 7.3) * Math.PI * 2 + t * sp;
+  const y = ((hash(i * 5.7) * H + t * (o.rise ?? 0.05)) % H) + 0.05;
+  return {
+    pos: { x: centre.x + Math.cos(a) * R, y: centre.y + y, z: centre.z + Math.sin(a) * R },
+    yaw: -a + Math.PI / 2,
+    tiltX: 0.9 + Math.sin(t * 1.3 + i) * 0.4,
+    tiltZ: Math.sin(t * 0.9 + i * 1.7) * 0.5,
+  };
+}
+
+void hash2;
+void noiseAt;
