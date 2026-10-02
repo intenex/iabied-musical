@@ -57,6 +57,7 @@ import { COMPASS } from '../songs/nest/copy.ts';
  *                                        //   'smartLabel' (the engraved SMART) | 'dome' (top of the
  *                                        //   glass) | 'crest' (the shackle ring) | 'base'
  *   m.headingDir(out?)                   // world unit vector the needle points along
+ *   m.reading()                          // the card's engraved degrees under the needle (for readouts)
  *   MindInstrument.H, MindInstrument.DIAL_R   // local height (1.0) and card radius
  *
  *   const f = new CompassFlock(n, { variant })   // n small instruments at once (instanced; cheap):
@@ -1275,6 +1276,8 @@ export class MindInstrument {
   private pips: THREE.MeshPhysicalMaterial[] = [];
   private pipLight: THREE.ShaderMaterial[] = [];
   private built = false;
+  private lastBearing = 0;
+  private lastMark = 0;
 
   constructor(o: { variant?: CompassVariant; words?: { smart?: string; wants?: string } } = {}) {
     this.variant = o.variant ?? 'alien';
@@ -1368,6 +1371,8 @@ export class MindInstrument {
     const tw = p.twitch ?? 0;
     if (tw > 0) bearing += tw * (0.35 * noise1(t * 7.0, 3) + 0.12 * noise1(t * 23.0, 5));
     this.needlePivot.rotation.y = bearing;
+    this.lastBearing = bearing;
+    this.lastMark = p.mark ?? 0;
     // the lever: rotates about z through the sweep; a shudder on a kick
     const ang = THR_A0 + (THR_A1 - THR_A0) * smart;
     this.leverPivot.rotation.set(0, THR_YAW, (ang * Math.PI) / 180 + kick * 0.012 * Math.sin(t * 40), 'YZX');
@@ -1413,6 +1418,12 @@ export class MindInstrument {
       default:
         return this.group.localToWorld(out.set(0, 0, 0));
     }
+  }
+
+  /** the card's reading under the needle after the last update (degrees, 0..360, as engraved) */
+  reading() {
+    const d = 180 - ((this.lastBearing - this.lastMark) * 180) / Math.PI;
+    return ((d % 360) + 360) % 360;
   }
 
   headingDir(out = new THREE.Vector3()) {
@@ -1598,8 +1609,8 @@ const TRAIL_FRAG = /* glsl */ `
     if (vU > uDraw + 0.002 || vU < uTail) discard;
     float x = abs(vSide);
     // in focus: a hot core and a soft halo; defocused: a flatter, dimmer band
-    float core = mix(exp(-x * x * 3.0), exp(-x * x * 14.0), vE);
-    float halo = exp(-x * x * 2.5) * 0.28;
+    float core = mix(exp(-x * x * 3.0), exp(-x * x * 7.0), vE);
+    float halo = exp(-x * x * 2.2) * 0.34;
     float along = smoothstep(uTail, uTail + uFade, vU);
     float head = exp(-max(uDraw - vU, 0.0) * 60.0) * uHead;
     float a = (core + halo) * along * (0.45 + 0.55 * smoothstep(uTail, uDraw, vU)) * vE;

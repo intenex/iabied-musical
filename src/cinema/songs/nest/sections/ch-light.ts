@@ -165,22 +165,23 @@ export class LightNest {
     for (let i = 0; i < this.stones.length; i++) {
       const s = this.stones[i];
       const draw = clamp01(p.drawn - i);
-      // swept: each stone goes in a little stagger (the sweep crosses the ring), tumbling and fading
+      // swept aside: each stone slides off in a little stagger (the sweep crosses the ring), tumbles,
+      // cools and dims, but the drawing stays in frame: it knew the answer; it just won't build it
       const order = (s.home.x / this.RX + 1) / 2;
       const w = smooth((sweep - (1 - order) * 0.35) / 0.65);
-      const fly = w * w;
-      s.mesh.position.copy(s.home).addScaledVector(dir, fly * (2.2 + 1.4 * hash(i * 9.1))).add(new THREE.Vector3(0, fly * (hash(i * 2.2) - 0.5) * 1.2, 0));
-      s.mesh.rotation.z = s.rot + fly * (hash(i * 4.4) - 0.5) * 5;
-      s.mesh.scale.setScalar(1 - 0.5 * fly);
+      const fly = 1 - (1 - w) * (1 - w);
+      s.mesh.position.copy(s.home).addScaledVector(dir, fly * (0.9 + 0.6 * hash(i * 9.1))).add(new THREE.Vector3(0, fly * (hash(i * 2.2) - 0.5) * 0.5, 0));
+      s.mesh.rotation.z = s.rot + fly * (hash(i * 4.4) - 0.5) * 2.4;
+      s.mesh.scale.setScalar(1 - 0.22 * fly);
       s.mat.uniforms.uDraw.value = draw >= 1 ? 1.01 : draw;
       // each stone fills with pale light once its outline closes; the nest turns warm on `fill`
       const closed = smooth((p.drawn - i - 1) * 4 + 1);
       s.mat.uniforms.uFill.value = Math.max(0.4 * closed, clamp01(p.fill + (p.flash ?? 0) * 0.8)) * (draw >= 1 ? 1 : 0);
-      s.mat.uniforms.uWarm.value = clamp01(p.fill);
-      s.mat.uniforms.uK.value = k * (1 - w) * (1 + 0.6 * (p.flash ?? 0));
-      s.mesh.visible = draw > 0 && w < 0.999;
+      s.mat.uniforms.uWarm.value = clamp01(p.fill) * (1 - 0.85 * w);
+      s.mat.uniforms.uK.value = k * (1 - 0.68 * w) * (1 + 0.6 * (p.flash ?? 0));
+      s.mesh.visible = draw > 0;
     }
-    const hk = p.fill * (1 - smooth(sweep * 1.6)) * k;
+    const hk = p.fill * (1 - 0.8 * smooth(sweep * 1.6)) * k;
     if (hk > 0.001) this.hearth.set(0, new THREE.Vector3(0, 0, 0), { size: 150 + 60 * (p.flash ?? 0), color: new THREE.Color(CN.ember).multiplyScalar(0.55 * hk * (1 + (p.flash ?? 0))), spikes: 0 });
     else this.hearth.hide(0);
     this.hearth.commit();

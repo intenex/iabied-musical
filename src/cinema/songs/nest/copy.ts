@@ -97,8 +97,14 @@ export const CHORUS = {
   arrows: { same: 'SAME SMART', ours: 'OUR NEST', theirs: 'ELSEWHERE', margin: 'SAME SMART · DIFFERENT WANTS' },
   /** HERE ("Never here"): the ring round the birds' tiny warm hill, far from every trail */
   here: { hill: 'HERE', note: 'the birds’ hill' },
-  /** ch3: the grown mind's instrument (src: brief, "the No. 03 lattice ... not a robot") */
-  grown: { tag: 'A MIND GROWN FROM NUMBERS', smart: 'SMART: MAX', ours: 'THEIR NEST', world: 'HAPPY · FREE · HOME' },
+  /**
+   * ch3: the grown mind (src: brief, "a mind grown from numbers gets an instrument too ... Cherenkov
+   * blue ... not a robot"; "throttle to maximum ... never touches the human constellation"; "the
+   * birds' needle stays on their eleven"). STEER: tag + smart on its throttle; NAME: world + knows
+   * on the human constellation it draws; ARROWS: ours on that constellation; HERE: still on the
+   * birds' needle.
+   */
+  grown: { tag: 'A MIND GROWN FROM NUMBERS', smart: 'SMART: MAX', smartSub: 'as smart as minds can be', world: 'HAPPY · FREE · HOME', knows: 'IT KNOWS ✓', ours: 'YOUR NEST', still: 'STILL ON THEIR ELEVEN' },
   /** ch3: No. 01's verdict chip, once (src: Ch. 5, "an easy call", like the lottery ticket) */
   verdict: { question: 'WILL IT CARE BY DEFAULT?', label: 'EASY CALL: NO' },
 };

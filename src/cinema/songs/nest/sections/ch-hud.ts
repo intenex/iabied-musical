@@ -4,10 +4,11 @@ import { frameMarks, mono } from '../../../hud.ts';
 import { seg } from '../../../kit/anim.ts';
 import { drawNote } from '../../../heroes/cn-nest.ts';
 import { CN } from '../palette.ts';
-import { CHORUS, SHARED } from '../copy.ts';
+import { CHORUS, COMPASS, SHARED } from '../copy.ts';
 import type { World } from './ch-set.ts';
-import type { State, Span } from './chorus.ts';
-import { HEADING_DEG, smartAt } from './chorus.ts';
+import type { State } from './chorus.ts';
+import { smartAt, heroOf, type Span } from './ch-shots.ts';
+import { verdict } from '../../../kit/verdict.ts';
 
 /**
  * CHORUS HUD (builder C): the hairline notes that name the two controls and
@@ -21,6 +22,10 @@ import { HEADING_DEG, smartAt } from './chorus.ts';
 const K = { land: 1.0, port: 1.25 };
 /** the HUD's safe margin (design px) */
 const M = 72;
+/** ch3's label ink: Cherenkov, the grown mind's colour */
+const GROWN_INK = '#8FB4FF';
+/** ch3: the verdict chip lands this long after the last "aiming" of "Oh, it's not aiming..." (s) */
+const VERDICT_AFTER = 0.1;
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -87,18 +92,26 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
   const k = P ? K.port : K.land;
   frameMarks(c, cin.W, cin.H, 0.35);
   slate(ctx, T.v);
-  const ink = CN.note;
+  const v = T.v;
+  // the grown mind's labels are Cherenkov (the only blue in the film); the rest are note ink
+  const ink = v === 2 && sp.shot !== 'here' ? GROWN_INK : CN.note;
   switch (sp.shot) {
     case 'steer': {
-      // SMART = ENGINE on the lever, from "Smart"
+      // SMART = ENGINE on the lever, from "Smart" (ch3: SMART: MAX, and what this mind is)
+      const H = heroOf(W, v, 'steer');
       const a = seg(t, T.smart + 0.1, T.smart + 0.35);
-      const p = cin.project(W.alien.anchor('throttle'));
-      if (p.visible) hairTag(c, cin.W, cin.H, p.x, p.y, p.x + (P ? 60 : 150), p.y + (P ? 170 : 120), CHORUS.steer.smart, CHORUS.steer.smartSub, a, ink, k);
+      const p = cin.project(H.anchor('throttle'));
+      if (p.visible) hairTag(c, cin.W, cin.H, p.x, p.y, p.x + (P ? 60 : 150), p.y + (P ? 170 : 120), v === 2 ? CHORUS.grown.smart : CHORUS.steer.smart, v === 2 ? CHORUS.grown.smartSub : CHORUS.steer.smartSub, a, ink, k);
+      if (v === 2) {
+        const d = cin.project(H.anchor('crest'));
+        const a2 = seg(t, sp.t0 + 0.05, sp.t0 + 0.35);
+        if (d.visible) hairTag(c, cin.W, cin.H, d.x, d.y, d.x + (P ? -80 : -200), d.y - (P ? 120 : 40), CHORUS.grown.tag, '', a2, ink, k, 12);
+      }
       break;
     }
     case 'needle': {
       // the heading: a hairline along the needle, out past the bowl; it never moves
-      const A = W.alien;
+      const A = heroOf(W, v, 'needle');
       const piv = cin.project(A.anchor('needle'));
       const tip = cin.project(A.anchor('needleTip'));
       const a = seg(t, sp.t0 + 0.15, sp.t0 + 0.45);
@@ -120,10 +133,10 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
         c.setLineDash([]);
         c.restore();
         // WANTS = HEADING at the needle tip
-        hairTag(c, cin.W, cin.H, tip.x, tip.y, tip.x + (P ? -40 : -160), tip.y - (P ? 230 : 150), CHORUS.steer.wants, `${CHORUS.needle.label} ${HEADING_DEG}°`, a, ink, k, 12);
+        hairTag(c, cin.W, cin.H, tip.x, tip.y, tip.x + (P ? -40 : -160), tip.y - (P ? 230 : 150), CHORUS.steer.wants, `${CHORUS.needle.label} ${Math.round(A.reading())}°`, a, ink, k, 12);
         // UNCHANGED stamps on as the lever clicks on "where"
         const u = seg(t, T.where2 + 0.1, T.where2 + 0.3);
-        if (u > 0) drawNote(c, P ? cin.W / 2 : tip.x - 160, P ? cin.H * 0.2 : tip.y - 150 + 70 * k, `${CHORUS.needle.held} ✓`, { a: u, k: k * 1.05, write: u, align: P ? 'center' : 'left' });
+        if (u > 0) drawNote(c, P ? cin.W / 2 : tip.x - 160, P ? cin.H * 0.2 : tip.y - 150 + 70 * k, `${CHORUS.needle.held} ✓`, { a: u, k: k * 1.05, write: u, align: P ? 'center' : 'left', color: ink });
       }
       // SMART ▲ and three notches by the lever, one lit per click
       const lp = cin.project(A.anchor('throttle'));
@@ -151,6 +164,17 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
       break;
     }
     case 'name': {
+      if (v === 2) {
+        // ch3: it draws OUR world, the human constellation: HAPPY · FREE · HOME, IT KNOWS ✓
+        const h = cin.project(W.city.anchor('heart'));
+        const u = seg(t, T.correct + 0.05, T.correct + 0.45);
+        if (h.visible && u > 0) {
+          drawNote(c, P ? cin.W / 2 : h.x, h.y - (P ? 260 : 230) * k, CHORUS.grown.world, { a: 1, k: k * 1.05, write: u, align: 'center', color: CN.emberHot });
+          const u2 = seg(t, T.correct + 0.3, T.correct + 0.6);
+          drawNote(c, P ? cin.W / 2 : h.x, h.y - (P ? 210 : 185) * k, CHORUS.grown.knows, { a: u2, k: k * 0.9, write: u2, align: 'center', color: GROWN_INK });
+        }
+        break;
+      }
       const n = cin.project(W.nest.centreWorld());
       const u = seg(t, T.correct + 0.05, T.correct + 0.45);
       if (n.visible && u > 0) {
@@ -162,13 +186,20 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
     }
     case 'sweep': {
       const u = seg(t, T.never4 + 0.15, T.never4 + 0.6);
-      if (u > 0) drawNote(c, P ? cin.W / 2 : cin.W * 0.3, P ? cin.H * 0.2 : cin.H * 0.22, CHORUS.sweep.note, { a: 1 - seg(t, T.Lend[3], T.Lend[3] + 0.3), k: k * 1.15, write: u, align: 'center' });
-      const r = cin.project(W.rings.group.position);
+      if (u > 0) drawNote(c, cin.W / 2, P ? cin.H * 0.14 : cin.H * 0.16, CHORUS.sweep.note, { a: 1 - seg(t, T.Lend[3], T.Lend[3] + 0.3), k: k * 1.15, write: u, align: 'center' });
+      const r = cin.project(v === 2 ? W.pattern.group.position : W.rings.group.position);
       const u2 = seg(t, T.build + 0.2, T.build + 0.6);
       if (r.visible && u2 > 0) hairTag(c, cin.W, cin.H, r.x, r.y, r.x + (P ? -40 : 120), r.y + (P ? 260 : 200), CHORUS.sweep.own, '', u2, ink, k, 16);
       break;
     }
     case 'arrows': {
+      if (v === 2) {
+        // ch3: YOUR NEST on the human constellation; the blue trail goes round it, never through
+        const h = cin.project(W.city.anchor('house'));
+        const u = seg(t, T.were5, T.were5 + 0.3);
+        if (h.visible && u > 0) hairTag(c, cin.W, cin.H, h.x, h.y, h.x - (P ? 30 : 120), h.y + (P ? 200 : 150), CHORUS.grown.ours, '', u, CN.ember, k * 1.1, 16);
+        break;
+      }
       // SAME SMART: both levers, before the launch
       const a0 = seg(t, sp.t0 + 0.1, sp.t0 + 0.3) * (1 - seg(t, T.aiming5 + 0.2, T.aiming5 + 0.5));
       if (a0 > 0) {
@@ -205,6 +236,21 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
       break;
     }
     case 'here': {
+      if (v === 2) {
+        // ch3: the birds' needle, still on their eleven (the macro at the start of the shot)
+        const tip = cin.project(W.birds.anchor('needleTip'));
+        const a = seg(t, sp.t0 + 0.1, sp.t0 + 0.35) * (1 - seg(t, sp.t0 + 1.0, sp.t0 + 1.3));
+        if (tip.visible && a > 0) hairTag(c, cin.W, cin.H, tip.x, tip.y, tip.x + (P ? 40 : 160), tip.y - (P ? 260 : 180), COMPASS.wants, CHORUS.grown.still, a, CN.emberHot, k, 12);
+        // No. 01's verdict chip, once, in the breath after the line
+        const t0 = T.aiming7b + VERDICT_AFTER;
+        const out = T.never8 - 0.15;
+        if (t > t0 - 0.05 && t < out + 0.6) {
+          const y = P ? cin.H * 0.2 : cin.H * 0.22;
+          const qa = seg(t, t0, t0 + 0.2) * (1 - seg(t, out, out + 0.2));
+          drawNote(c, cin.W / 2, y - (P ? 70 : 62) * k, CHORUS.verdict.question, { a: qa, k: k * 1.05, write: seg(t, t0, t0 + 0.35), align: 'center' });
+          verdict(cin, cin.W / 2, y, 'easy', t, t0 + 0.15, { label: CHORUS.verdict.label, align: 'center', scale: P ? 1.55 : 1.35, out });
+        }
+      }
       // HERE: a ring round the birds' tiny warm point, on "Never"
       const h = cin.project(W.home.centreWorld());
       const u = seg(t, T.never8 - 0.05, T.never8 + 0.3);
