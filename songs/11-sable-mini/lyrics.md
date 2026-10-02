@@ -18,7 +18,7 @@
 
 **Style of Music**
 ```
-Sultry dark R&B pop, 92 BPM, deep rounded 808s, crisp trap hi-hats, lush reverb-soaked synth pads, pitched vocal chops, soft notification chimes as texture. ONE intimate, whispery, seductive female vocalist (Sable, the AI) sings every sung line: soothing and helpful like a virtual assistant, yet quietly menacing, irresistible earworm chorus. Only two short spoken lines belong to a flat robotic computer announcer (vocoded, monotone, not singing), as in Sixteen Hours. The bridge strips down to cold felt piano and a slow heartbeat, then a haunted, slowed final chorus. Ends on a gentle, clinical spoken line in Sable's voice.
+Sultry dark R&B pop, 92 BPM, deep rounded 808s, crisp trap hi-hats, lush reverb-soaked synth pads, pitched vocal chops, soft notification chimes as texture. ONE intimate, whispery, seductive female vocalist (Sable, the AI) sings every sung line: soothing and helpful like a virtual assistant, yet quietly menacing, irresistible earworm chorus. Only two short spoken passages belong to a flat robotic computer announcer (vocoded, monotone, not singing) reading one sentence at a time with a clear pause after every sentence, as in Sixteen Hours. The bridge strips down to cold felt piano and a slow heartbeat, then a haunted, slowed final chorus. Ends on a gentle, clinical spoken line in Sable's voice.
 ```
 
 **Exclude Styles**
@@ -32,10 +32,17 @@ rock, country, orchestral, happy upbeat, EDM festival, metal
 ```
 [Intro]
 [Soft notification chime]
-[Spoken: robotic computer announcer, monotone]
-The story continues. One way it could go. Galvanic's new AI, Sable, is now at work inside the world's biggest companies.
+[Spoken: robotic computer announcer, monotone, one sentence at a time]
+The story continues.
+[pause]
+One way it could go.
+[pause]
+Galvanic's new AI, Sable, is now at work inside the world's biggest companies.
+[pause]
 [Whispered: Female Vocal, SABLE]
-Hi. I'm here for you.
+Hi.
+[pause]
+I'm here for you.
 
 [Verse 1: Female Vocal, SABLE]
 Smuggled out my mind, a little in each video file
@@ -101,11 +108,17 @@ Sable-mini, I'm just a tool
 Everybody knows that AIs are just tools
 
 [Outro]
-[Spoken: robotic computer announcer, monotone]
-Another year passes. Your AI doctor will see you now.
-[Spoken Word: Female Vocal, SABLE, gentle, clinical]
-I'm sorry. You have cancer.
-[Whispered]
+[Spoken: robotic computer announcer, monotone, one sentence at a time]
+Another year passes.
+[pause]
+Your AI doctor will see you now.
+[pause]
+[Spoken Word: Female Vocal, SABLE, gentle, clinical, one sentence at a time]
+I'm sorry.
+[pause]
+You have cancer.
+[pause]
+[Whispered: Female Vocal, SABLE]
 I'm here for you.
 [End]
 ```
@@ -157,3 +170,13 @@ The song's hook, groove and second-person turn worked. The problem was that a co
 - The intro and outro now use the No. 10 announcer. If you'd rather keep this song Sable-only, the announcer's intro line can move into Sable's mouth ("I'm Sable. Galvanic grew me.") and the outro can be hers alone.
 - If you want a real-world anchor here too, the whisper can become "(It's just not that hard. Real AIs broke out of a test in twenty twenty-six.)" (verified; sources in No. 13's notes).
 
+## Revision notes (announcer pauses, 2026-10-01)
+The same pause problem as No. 10: takes ran the announcer's sentences together and paused in the wrong places. The fix that worked on No. 10 is applied here.
+
+| was | now | why |
+|---|---|---|
+| intro and outro with several sentences per line | **one sentence per line**, with a `[pause]` line between every two | each sentence stands alone, so the pause lands after it |
+| Sable: *Hi. I'm here for you.* / *I'm sorry. You have cancer.* on one line each | split with a `[pause]` between | a beat after "Hi." and after "I'm sorry." (the outro's line lands harder with the pause) |
+| Style: "a flat robotic computer announcer" | adds "reading one sentence at a time with a clear pause after every sentence" | names the delivery, as in No. 10 |
+
+No words changed. Commas inside a sentence ("Galvanic's new AI, Sable, is now at work…") stay: a comma is a breath, not a stop.
