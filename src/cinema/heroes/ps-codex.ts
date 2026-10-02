@@ -909,10 +909,11 @@ export function codexMats(paint: THREE.Texture, U: InkU, env: THREE.Texture | nu
           // paper is lit, never glowing: a soft knee on the light it receives (close to the fire it saturates gently)
           vec3 dd = reflectedLight.directDiffuse;
           float m = max(max(dd.r, dd.g), dd.b);
-          float knee = 0.5;
-          float mm = m > knee ? knee + (m - knee) / (1.0 + (m - knee) / 0.45) : m;
+          // (white cotton a metre from the flame tops out around 0.6: warmly lit, fully readable, never glowing)
+          float knee = 0.3;
+          float mm = m > knee ? knee + (m - knee) / (1.0 + (m - knee) / 0.32) : m;
           reflectedLight.directDiffuse = dd * (mm / max(m, 1e-5));
-          reflectedLight.directSpecular *= 0.6;
+          reflectedLight.directSpecular *= 0.5 * (mm / max(m, 1e-5));
         }`,
       )
       .replace(

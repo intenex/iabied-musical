@@ -776,7 +776,7 @@ export class PsShore {
             // the sand by the brazier saturates gently instead of burning out
             vec3 dd = reflectedLight.directDiffuse;
             float m = max(max(dd.r, dd.g), dd.b);
-            float mm = m > 0.45 ? 0.45 + (m - 0.45) / (1.0 + (m - 0.45) / 0.5) : m;
+            float mm = m > 0.36 ? 0.36 + (m - 0.36) / (1.0 + (m - 0.36) / 0.4) : m;
             reflectedLight.directDiffuse = dd * (mm / max(m, 1e-5));
           }`,
         );
