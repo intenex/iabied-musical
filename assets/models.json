@@ -78,5 +78,125 @@
     "url": "https://sketchfab.com/3d-models/dove-bird-rigged-6b91be2a28fb4404a2d57d5ca98bd4dc",
     "license": "CC BY 4.0",
     "credit": "“Dove Bird Rigged” by FourthGreen, CC BY 4.0"
+  },
+  "draft-horses": {
+    "file": "draft-horses/scene.gltf",
+    "title": "Draft Horse Walk",
+    "author": "Bazsi1986",
+    "url": "https://sketchfab.com/3d-models/draft-horse-walk-0541f4f11cb44383bf32b906aac5288e",
+    "license": "CC BY 4.0",
+    "credit": "\"Draft Horse Walk\" by Bazsi1986, CC BY 4.0, https://sketchfab.com/3d-models/draft-horse-walk-0541f4f11cb44383bf32b906aac5288e"
+  },
+  "carriage": {
+    "file": "carriage/scene.gltf",
+    "title": "19th Century Carriage",
+    "author": "Digital Goblin (DigitalGoblin)",
+    "url": "https://sketchfab.com/3d-models/19th-century-carriage-db4460e67e164cdcb33b0c3ba31c641d",
+    "license": "CC BY 4.0",
+    "credit": "\"19th Century Carriage\" by Digital Goblin, CC BY 4.0, https://sketchfab.com/3d-models/19th-century-carriage-db4460e67e164cdcb33b0c3ba31c641d"
+  },
+  "model-t": {
+    "file": "model-t/scene.gltf",
+    "title": "Ford Model T by Rob Mikelsons",
+    "author": "Libau Media (robinmikart)",
+    "url": "https://sketchfab.com/3d-models/ford-model-t-by-rob-mikelsons-9a98f2b8b71246b7bdd903e187bee20f",
+    "license": "CC BY 4.0",
+    "credit": "\"Ford Model T by Rob Mikelsons\" by Libau Media, CC BY 4.0, https://sketchfab.com/3d-models/ford-model-t-by-rob-mikelsons-9a98f2b8b71246b7bdd903e187bee20f"
+  },
+  "wolf": {
+    "file": "wolf/scene.gltf",
+    "title": "Grey Wolf Rebuilt",
+    "author": "kenchoo",
+    "url": "https://sketchfab.com/3d-models/grey-wolf-rebuilt-c0fd1738fa31413b906e2914f5a332b9",
+    "license": "CC BY 4.0",
+    "credit": "\"Grey Wolf Rebuilt\" by kenchoo, CC BY 4.0, https://sketchfab.com/3d-models/grey-wolf-rebuilt-c0fd1738fa31413b906e2914f5a332b9"
+  },
+  "labrador": {
+    "file": "labrador/scene.glb",
+    "title": "Labrador Dog",
+    "author": "kenchoo",
+    "url": "https://sketchfab.com/3d-models/labrador-dog-1f56cfbab07e4fe49b5d9e521c82073a",
+    "license": "CC BY 4.0",
+    "credit": "\"Labrador Dog\" by kenchoo, CC BY 4.0, https://sketchfab.com/3d-models/labrador-dog-1f56cfbab07e4fe49b5d9e521c82073a"
+  },
+  "ant": {
+    "file": "ant/scene.gltf",
+    "title": "ANT",
+    "author": "MAXDESIGN-3D (MAXDESIGN)",
+    "url": "https://sketchfab.com/3d-models/ant-dab7080251674ef98fc83b7604be2ffc",
+    "license": "CC BY 4.0",
+    "credit": "\"ANT\" by MAXDESIGN-3D, CC BY 4.0, https://sketchfab.com/3d-models/ant-dab7080251674ef98fc83b7604be2ffc"
+  },
+  "cat": {
+    "file": "cat/scene.glb",
+    "title": "Bicolor Cat",
+    "author": "kenchoo",
+    "url": "https://sketchfab.com/3d-models/bicolor-cat-e623a618ca344a8393d7ba4d63ec23cf",
+    "license": "CC BY 4.0",
+    "credit": "\"Bicolor Cat\" by kenchoo, CC BY 4.0, https://sketchfab.com/3d-models/bicolor-cat-e623a618ca344a8393d7ba4d63ec23cf"
+  },
+  "desk": {
+    "file": "desk/scene.gltf",
+    "title": "Antique Desk",
+    "author": "Matthew Collings (mtcollings)",
+    "url": "https://sketchfab.com/3d-models/antique-desk-c491f647da5947978ba8113951ee2efc",
+    "license": "CC BY 4.0",
+    "credit": "\"Antique Desk\" by Matthew Collings, CC BY 4.0, https://sketchfab.com/3d-models/antique-desk-c491f647da5947978ba8113951ee2efc"
+  },
+  "globe": {
+    "file": "globe/scene.gltf",
+    "title": "Antique Globe",
+    "author": "Matthew Collings (mtcollings)",
+    "url": "https://sketchfab.com/3d-models/antique-globe-78b47132c6be42bcb664545a69b380d9",
+    "license": "CC BY 4.0",
+    "credit": "\"Antique Globe\" by Matthew Collings, CC BY 4.0, https://sketchfab.com/3d-models/antique-globe-78b47132c6be42bcb664545a69b380d9"
+  },
+  "lamp": {
+    "file": "lamp/scene.gltf",
+    "title": "vintage desk lamp",
+    "author": "Noah (Noahouou)",
+    "url": "https://sketchfab.com/3d-models/vintage-desk-lamp-b8e13a49528e4231a0512bb5f18f07e5",
+    "license": "CC BY 4.0",
+    "credit": "\"vintage desk lamp\" by Noah, CC BY 4.0, https://sketchfab.com/3d-models/vintage-desk-lamp-b8e13a49528e4231a0512bb5f18f07e5"
+  },
+  "stamp": {
+    "file": "stamp/scene.gltf",
+    "title": "Old Victorian Rubber Stamp",
+    "author": "Lux87 (lux87)",
+    "url": "https://sketchfab.com/3d-models/old-victorian-rubber-stamp-be402a8d73c74fd6b9ca5acc057a208d",
+    "license": "CC BY 4.0",
+    "credit": "\"Old Victorian Rubber Stamp\" by Lux87, CC BY 4.0, https://sketchfab.com/3d-models/old-victorian-rubber-stamp-be402a8d73c74fd6b9ca5acc057a208d"
+  },
+  "orrery": {
+    "file": "orrery/scene.gltf",
+    "title": "Solar System Model (Orrery)",
+    "author": "Smoggybeard",
+    "url": "https://sketchfab.com/3d-models/solar-system-model-orrery-ca0a6f6971a94fcc8d47421342dc6f40",
+    "license": "CC BY 4.0",
+    "credit": "\"Solar System Model (Orrery)\" by Smoggybeard, CC BY 4.0, https://sketchfab.com/3d-models/solar-system-model-orrery-ca0a6f6971a94fcc8d47421342dc6f40"
+  },
+  "barometer": {
+    "file": "barometer/scene.glb",
+    "title": "1800s Clock Barometer Desk Sets Type B",
+    "author": "Mad_Lobster_Workshop",
+    "url": "https://sketchfab.com/3d-models/1800s-clock-barometer-desk-sets-type-b-cfc3f74c62df47a980b0ffc5f5a5d664",
+    "license": "CC BY 4.0",
+    "credit": "\"1800s Clock Barometer Desk Sets Type B\" by Mad_Lobster_Workshop, CC BY 4.0, https://sketchfab.com/3d-models/1800s-clock-barometer-desk-sets-type-b-cfc3f74c62df47a980b0ffc5f5a5d664"
+  },
+  "top-hat": {
+    "file": "top-hat/scene.gltf",
+    "title": "Top Hat | FREE Download",
+    "author": "Robin Butler (StarTrekGuy)",
+    "url": "https://sketchfab.com/3d-models/top-hat-free-download-4fdf3ad3c88d4bb58ea7aabb9bfcffae",
+    "license": "CC BY 4.0",
+    "credit": "\"Top Hat | FREE Download\" by Robin Butler, CC BY 4.0, https://sketchfab.com/3d-models/top-hat-free-download-4fdf3ad3c88d4bb58ea7aabb9bfcffae"
+  },
+  "gentleman": {
+    "file": "gentleman/scene.glb",
+    "title": "Victorian gentleman 3d model",
+    "author": "abauerenator",
+    "url": "https://sketchfab.com/3d-models/victorian-gentleman-3d-model-d3fd1c10b9cb4113bb1ee7a4ef1fa37f",
+    "license": "CC BY 4.0",
+    "credit": "\"Victorian gentleman 3d model\" by abauerenator, CC BY 4.0, https://sketchfab.com/3d-models/victorian-gentleman-3d-model-d3fd1c10b9cb4113bb1ee7a4ef1fa37f"
   }
 }
