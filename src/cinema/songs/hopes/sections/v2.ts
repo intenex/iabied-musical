@@ -7,7 +7,7 @@ import { gradeOffice, drawSlate, tubeFlap } from '../../../heroes/hc-office.ts';
 import { hatch } from '../../../heroes/hc-art.ts';
 import { curtainCurve, PAINT } from '../../../heroes/hc-theatre.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
-import { VOICES, VOICES_ON_PAPER } from '../look.ts';
+import { VOICES } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { HC } from '../palette.ts';
 import { buildSet, SET, type BSet } from './v2-set.ts';
@@ -64,8 +64,9 @@ const B_WRITE_TAIL = 0.15;
 const C_DIST = { l: [0.27, 0.22], p: [0.36, 0.31] };
 const C_ELEV = 1.05;
 const C_FOV = { l: 30, p: 46 };
-/** D: the curtain rises this long before "Won't" (it's up as she sings "take"); the flood runs "take" → "anyway" end */
-const D_CURTAIN_LEAD = 0.55;
+/** D: the curtain starts rolling up this long after the cut, over D_CURTAIN_DUR (it's up before "take"); the flood runs "take" → "anyway" end */
+const D_CURTAIN_AFTER = 0.12;
+const D_CURTAIN_DUR = 1.0;
 const D_FILL = { l: [0.6, 0.8], p: [0.9, 1.0] };
 const D_LIFT = 0.035;
 /** E: the stage props (stage-local, theatre units) */
@@ -81,7 +82,7 @@ const E_SPRING = 0.5;
 /** F: the balance; the goods drop in from "something" to "would"; the beam tips by "would" */
 const F_SPAN = 0.12;
 const F_HEIGHT = 0.17;
-const F_GOODS = 46;
+const F_GOODS = 30;
 const F_TILT = 0.32;
 /** G: where the stamp lands on the card (card-face metres from its centre) and its yaw */
 const G_PRINT = new THREE.Vector3(-0.035, -0.024, 0);
@@ -301,7 +302,7 @@ const section: CinemaSection = {
     // ---- the theatre (D, E, F)
     const inTheatre = shot === 'D' || shot === 'E' || shot === 'F';
     th.root.visible = true;
-    const curtain = shot === 'D' ? curtainCurve(t, T.wont - D_CURTAIN_LEAD - 0.9 * 0.5, Infinity, 0.9) : 1;
+    const curtain = shot === 'D' ? curtainCurve(t, C.D + D_CURTAIN_AFTER, Infinity, D_CURTAIN_DUR) : 1;
     th.update({ t, curtain, drops: shot === 'D' ? [1, 0, 0] : [0, 1, 0], footlights: 1, stageKey: shot === 'D' ? 0.5 : shot === 'E' ? 0.8 : 0.9, glow: shot === 'D' ? 0.9 : 0.4 });
     s.map.update(shot === 'D' ? easeInOutCubic(seg(t, T.take, T.anywayEnd)) : 0);
     const eOn = shot === 'E';
@@ -351,13 +352,13 @@ const section: CinemaSection = {
     } else if (shot === 'E') {
       // the three of them in a row, the camera easing in toward the dial as it springs to 100
       const u = easeInOutCubic(seg(t, C.E, C.F));
-      const aim = th.stageWorld({ x: lerp(-0.03, 0.0, u), y: (P ? PORTRAIT_LIFT : 0) + 0.075, z: 0.03 });
+      const aim = th.stageWorld({ x: lerp(-0.03, 0.0, u), y: (P ? PORTRAIT_LIFT * 0.5 : 0) + 0.075, z: 0.03 });
       const cam = th.stageWorld({ x: lerp(-0.1, 0.02, u), y: lerp(0.1, 0.09, u), z: P ? lerp(0.95, 0.85, u) : lerp(0.62, 0.5, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(th.stageWorld({ x: 0, y: 0.08, z: E_DIAL_Z })), aperture: 0.0016 });
     } else if (shot === 'F') {
       // the whole balance, slowly closer as the goods pile up and her pan rises
       const u = easeInOutCubic(seg(t, C.F, C.G));
-      const aim = th.stageWorld({ x: 0, y: (P ? PORTRAIT_LIFT : 0) + 0.105, z: 0 });
+      const aim = th.stageWorld({ x: 0, y: (P ? PORTRAIT_LIFT * 0.5 : 0) + 0.105, z: 0 });
       const cam = th.stageWorld({ x: lerp(0.05, -0.02, u), y: lerp(0.11, 0.13, u), z: P ? lerp(0.9, 0.8, u) : lerp(0.56, 0.48, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else {
@@ -369,17 +370,11 @@ const section: CinemaSection = {
     drawSlate(ctx.cin, 1);
   },
 
-  lyrics(ctx, t): LyricLook {
-    const s = st.get(ctx);
-    const P = ctx.cin.portrait;
-    if (!s) return { ...VOICES };
-    const C = s.cuts;
-    if (t < C.B) return { ...VOICES, mode: 'quiet', place: P ? 0.84 : 'low' };
-    if (t < C.C) return { ...VOICES, place: P ? 0.12 : 'high' };
-    if (t < C.D) return { ...VOICES, place: P ? 0.86 : 'low' };
-    if (t < C.G) return { ...VOICES, place: P ? 0.84 : 'low' };
-    return { ...VOICES, place: P ? 0.84 : 'low' };
+  lyrics(ctx): LyricLook {
+    // one placement for the whole verse (low, on the scrim): a line never jumps or changes size between shots
+    return { ...VOICES, place: ctx.cin.portrait ? 0.84 : 'low' };
   },
+
 };
 export default section;
 

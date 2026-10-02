@@ -367,7 +367,7 @@ const section: CinemaSection = {
     } else if (shot === 'A2') {
       // the curtain's roller rises across a close two-shot of the cushion: the cat, curled, on "cats"
       const u = easeInOutCubic(seg(t, C.A2, C.B + 0.4));
-      const aim = th.stageWorld({ x: CUSHION_X + 0.01, y: (P ? PORTRAIT_LIFT : 0) + 0.05, z: 0.02 });
+      const aim = th.stageWorld({ x: CUSHION_X + 0.01, y: P ? -0.02 : 0.015, z: 0.02 }); // the cat sits high in frame, clear of the chorus's big caps
       const cam = th.stageWorld({ x: lerp(CUSHION_X - 0.02, CUSHION_X + 0.0, u), y: 0.12, z: P ? lerp(0.75, 0.7, u) : lerp(0.46, 0.42, u) }).add(shk);
       cin.shot(cam, aim, { fov: P ? 40 : 30, focus: cam.distanceTo(aim), aperture: 0.0016 });
     } else if (shot === 'B') {
@@ -396,14 +396,11 @@ const section: CinemaSection = {
     drawSlate(ctx.cin, 1);
   },
 
-  lyrics(ctx, t): LyricLook {
-    const s = st.get(ctx);
-    const P = ctx.cin.portrait;
-    if (!s) return { ...VOICES };
-    if (t < s.cuts.A2) return { ...VOICES, mode: 'quiet', place: P ? 0.84 : 'low' };
-    if (t < s.cuts.E) return { ...VOICES, place: P ? 0.84 : 0.9 };
-    return { ...VOICES, place: P ? 0.84 : 'low' };
+  lyrics(ctx): LyricLook {
+    // one placement for the whole verse (low, on the scrim): a line never jumps or changes size between shots
+    return { ...VOICES, place: ctx.cin.portrait ? 0.84 : 'low' };
   },
+
 };
 export default section;
 

@@ -297,8 +297,8 @@ export class Balance {
     }
     // the machine's goods: little blue-lit cubes, gems and spheres
     this.goodsN = n;
-    const geo = new RoundedBoxGeometry(0.011, 0.011, 0.011, 2, 0.0015);
-    const gm = new THREE.MeshStandardMaterial({ color: '#0e1830', emissive: new THREE.Color(HC.cherenkov), emissiveIntensity: 2.4, roughness: 0.25, metalness: 0.2, envMap: cin.envMap, envMapIntensity: 0.4 });
+    const geo = new RoundedBoxGeometry(0.013, 0.013, 0.013, 2, 0.0018);
+    const gm = new THREE.MeshStandardMaterial({ color: '#16264a', emissive: new THREE.Color(HC.cherenkov), emissiveIntensity: 1.1, roughness: 0.2, metalness: 0.3, envMap: cin.envMap, envMapIntensity: 0.6 });
     this.goods = new THREE.InstancedMesh(geo, gm, n);
     this.goods.castShadow = true;
     this.goods.frustumCulled = false;
@@ -327,9 +327,10 @@ export class Balance {
     const tl = tagOf(V2.balance.human, false), tr = tagOf(V2.balance.machine, true);
     this.hangers[0].g.add(tl);
     this.hangers[1].g.add(tr);
+    // the tags hang on the rods, above the pans (clear of the read-along below)
     for (const tg of [tl, tr]) {
-      tg.position.set(0, -height * 0.62 + 0.004, 0.047);
-      tg.rotation.x = -0.25;
+      tg.position.set(0, -height * 0.62 * 0.42, 0.024);
+      tg.rotation.x = -0.05;
     }
     this.tags.push(tl, tr);
   }
@@ -348,13 +349,13 @@ export class Balance {
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3();
     const n = this.goodsN;
     for (let i = 0; i < n; i++) {
-      // a pyramid pile: rings of goods stacking up in the pan
-      const ring = i < 7 ? 0 : i < 19 ? 1 : i < 31 ? 2 : 3;
-      const kInRing = ring === 0 ? i : ring === 1 ? i - 7 : ring === 2 ? i - 19 : i - 31;
-      const nRing = ring === 0 ? 7 : 12;
-      const rr = ring === 0 ? 0.012 : ring === 1 ? 0.026 : ring === 2 ? 0.018 : 0.008;
+      // a pyramid pile: rings of goods stacking up in the pan (7, 12, 8, 3, then on top)
+      const ring = i < 7 ? 0 : i < 19 ? 1 : i < 27 ? 2 : 3;
+      const kInRing = ring === 0 ? i : ring === 1 ? i - 7 : ring === 2 ? i - 19 : i - 27;
+      const nRing = [7, 12, 8, 3][ring];
+      const rr = [0.013, 0.03, 0.017, 0.007][ring];
       const a = (kInRing / nRing) * Math.PI * 2 + ring * 0.5;
-      const yy = ring === 0 ? 0.005 : ring === 1 ? 0.005 : ring === 2 ? 0.014 : 0.023;
+      const yy = [0.006, 0.006, 0.019, 0.031][ring];
       const land = clamp01(goods - i);
       const drop = 1 - easeOutBack(land, 1.2);
       p.set(Math.cos(a) * rr + (hash(i) - 0.5) * 0.004, yy + drop * 0.09, Math.sin(a) * rr + (hash(i * 3) - 0.5) * 0.004);

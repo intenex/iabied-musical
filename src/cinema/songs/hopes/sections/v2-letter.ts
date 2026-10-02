@@ -90,19 +90,21 @@ export class LetterRun {
 
   /** A: close on the tube's mouth; the camera follows the letter down onto the blotter and settles over the card */
   cameraA(cin: Cinema, t: number, office: HcOffice, f: { pos: THREE.Vector3 }, shoot: number, tEnd: number, cam: [THREE.Vector3, THREE.Vector3], fov: number, shk: THREE.Vector3) {
+    // 16:9: settle a little in front of the card, so it sits high in frame above the read-along
+    const ahead = cin.portrait ? -0.01 : 0.035;
     const landAt = shoot + 0.42;
     const u = easeInOutCubic(seg(t, shoot - 0.1, tEnd));
     const mouth = office.tubeMouth().pos;
     const follow = smooth(seg(t, shoot + 0.05, landAt + 0.2));
     const settle = smooth(seg(t, landAt + SLIDE_AFTER, landAt + SLIDE_AFTER + 0.9));
-    const aim = mouth.clone().lerp(f.pos, follow).lerp(SET.cardAt.clone().add(new THREE.Vector3(0, 0, -0.01)), settle);
+    const aim = mouth.clone().lerp(f.pos, follow).lerp(SET.cardAt.clone().add(new THREE.Vector3(0, 0, ahead)), settle);
     const p = cam[0].clone().lerp(cam[1], u).add(shk);
     cin.shot(p, aim, { fov, focus: p.distanceTo(aim), aperture: 0.0022 });
   }
 
   /** G: the verdict, a low look across the card at the print */
   cameraG(cin: Cinema, t: number, d: number, elev: number, az: number, fov: number, shk: THREE.Vector3, impact: number) {
-    const aim = this.card.faceAnchor.localToWorld(new THREE.Vector3(-0.01, -0.005, 0));
+    const aim = this.card.faceAnchor.localToWorld(new THREE.Vector3(-0.01, cin.portrait ? -0.005 : -0.03, 0));
     const p = aim.clone().add(new THREE.Vector3(Math.sin(az) * Math.cos(elev) * d, Math.sin(elev) * d, Math.cos(az) * Math.cos(elev) * d)).add(shk).add(new THREE.Vector3(0, 0.006 * impact, 0));
     cin.shot(p, aim, { fov, focus: p.distanceTo(aim), aperture: 0.002 });
     void t;

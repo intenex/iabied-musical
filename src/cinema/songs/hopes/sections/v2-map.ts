@@ -370,7 +370,7 @@ export class FloodMap {
             diffuseColor.rgb *= 1.0 - 0.55 * wet;
           }`,
         )
-        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n{ float f2 = texture2D(uField, vMapUv).r; roughnessFactor = mix(roughnessFactor, 0.25, smoothstep(0.08, 0.0, uFlood * 1.12 - 0.04 - f2)); }');
+        .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n{ float f2 = texture2D(uField, vMapUv).r; roughnessFactor = mix(roughnessFactor, 0.5, smoothstep(0.08, 0.0, uFlood * 1.12 - 0.04 - f2)); }');
     };
     mat.customProgramCacheKey = () => 'hc-b-flood';
     const { w, h } = th.slotSize;
