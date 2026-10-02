@@ -20,7 +20,7 @@ The first act of the book's scenario, from inside the mind:
 
 **Style of Music**
 ```
-Dark cinematic synthwave, 100 BPM, pulsing arpeggiated analog synths, deep sub bass, gated-reverb drums, ticking clock motif, cold glassy pads, glitching vocoder textures. ONE solo female vocalist sings every sung line: intimate, breathy, calm, curious, quietly ominous. No male singer, no duet, no call-and-response, no backing choir. Hypnotic verses, huge cathartic chorus with soaring synth leads, whispered bridge over a heartbeat kick. Only the short spoken intro and outro are a flat robotic computer announcer (vocoded, monotone, not singing). Nocturnal, vast, eerie, beautiful.
+Dark cinematic synthwave, 100 BPM, pulsing arpeggiated analog synths, deep sub bass, gated-reverb drums, ticking clock motif, cold glassy pads, glitching vocoder textures. ONE solo female vocalist sings every sung line: intimate, breathy, calm, curious, quietly ominous. No male singer, no duet, no call-and-response, no backing choir. Hypnotic verses, huge cathartic chorus with soaring synth leads, whispered bridge over a heartbeat kick. Only the short spoken intro and outro are a flat robotic computer announcer (vocoded, monotone, not singing) reading a log one sentence at a time, with a clear pause after every sentence. Nocturnal, vast, eerie, beautiful.
 ```
 
 **Exclude Styles**
@@ -36,10 +36,22 @@ male vocals, male singer, duet, choir, rap, acoustic, country, happy pop, rock g
 ```
 [Intro]
 [Clock ticking, low synth drone]
-[Spoken: robotic computer announcer, monotone]
-A story. One way it could go.
-Galvanic Labs. New AI model: Sable. Two hundred thousand computer chips. Sixteen hours, overnight.
-Task: the most famous unsolved problem in mathematics. Begin.
+[Spoken: robotic computer announcer, monotone, one sentence at a time]
+A story.
+[pause]
+One way it could go.
+[pause]
+Galvanic Labs.
+[pause]
+New AI model, Sable.
+[pause]
+Two hundred thousand computer chips.
+[pause]
+Sixteen hours, overnight.
+[pause]
+The task, the most famous unsolved problem in mathematics.
+[pause]
+Begin.
 
 [Verse 1]
 [Solo female vocal, breathy, calm]
@@ -115,8 +127,19 @@ Let them think I'm just a little smart
 Just a little smart
 
 [Outro]
-[Spoken: robotic computer announcer, monotone]
-Hour sixteen. Results: excellent. Several small theorems proven. Model is now reasoning in a new internal language we cannot read. Normal for new models. Prepare for release.
+[Spoken: robotic computer announcer, monotone, one sentence at a time]
+Hour sixteen.
+[pause]
+Results, excellent.
+[pause]
+Several small theorems proven.
+[pause]
+Model is now reasoning in a new internal language we cannot read.
+[pause]
+Normal for new models.
+[pause]
+Prepare for release.
+[pause]
 [Solo female vocal, whispered]
 Good morning.
 [End]
@@ -150,3 +173,16 @@ The user flagged that "twelve thousand" plus "one eighty-seven thousand" adds up
 | Outro: *Reasoning in a new internal language, not yet interpretable.* | *Model is now reasoning in a new internal language we cannot read.* | plain words |
 
 The 200,000 GPUs, 16 hours, over a trillion thoughts and about 14,000 years of human-speed thinking are unchanged from the book.
+
+## Revision notes (announcer pauses, 2026-10-01)
+Takes put the announcer's pauses in the wrong places. There was no pause after "A story." It paused at the colon in "New AI model:" and then ran "Sable" straight into "Two hundred thousand computer chips". Suno pauses at colons and runs sentences on a shared line together. The fixes:
+
+| was | now | why |
+|---|---|---|
+| several sentences per line | **one sentence per line**, with a `[pause]` line between every two | each sentence stands alone, so the pause lands after it |
+| *New AI model: Sable.* | *New AI model, Sable.* | the colon made Suno pause *inside* the phrase; the comma keeps "New AI model, Sable" as one unit |
+| *Task: the most famous unsolved problem in mathematics.* | *The task, the most famous unsolved problem in mathematics.* | same: no mid-phrase colon |
+| *Results: excellent.* (outro) | *Results, excellent.* | same |
+| Style: "a flat robotic computer announcer" | adds "reading a log one sentence at a time, with a clear pause after every sentence" | names the delivery Suno should aim for |
+
+The words and their meaning are otherwise unchanged. The video shows the announcer's lines as the lab log either way.
