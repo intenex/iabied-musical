@@ -39,6 +39,7 @@ import { CN } from '../songs/nest/palette.ts';
  *                                //   the ground: `done` = rows landed (0..rows, fractional; each row slides in
  *                                //   with a ripple along its columns). Stone i is row floor(i/cols), col i%cols.
  *     gridGap?: number,          // centre-to-centre spacing in the grid (2.5 × stone)
+ *     light?: number,            // multiplier on the warm light it throws (1): lower it when a bird stands at it
  *     gridAt?: Vector3Like,      // the rectangle's centre in the nest's local space (0,0,0): set it beside
  *                                //   the heap so the rows don't land through stones still in it
  *   })
@@ -283,7 +284,7 @@ function strawMaterial(env: THREE.Texture) {
          float bed = (1.0 - smoothstep(0.003, 0.012, vL.y)) * (1.0 - smoothstep(0.2, 0.95, rr));
          float inner = (1.0 - smoothstep(0.75, 1.05, rr)) * smoothstep(0.012, 0.0, vL.y - uR*0.15);
          float ember = smoothstep(0.3, 0.8, vnoise(vL*120.0)) * 0.9 + 0.25 + 0.3*smoothstep(0.6, 0.9, vnoise(vL*31.0 + 4.0));
-         totalEmissiveRadiance += mix(uEmber, uEmber*vec3(1.0, 0.75, 0.5), 1.0 - ember) * (bed*1.5 + inner*0.14) * ember * uGlow * uFlick;`,
+         totalEmissiveRadiance += mix(uEmber, uEmber*vec3(1.0, 0.75, 0.5), 1.0 - ember) * (bed*1.2 + inner*0.12) * ember * uGlow * uFlick;`,
       );
   };
   return m;
@@ -405,7 +406,7 @@ function radiusOf(slots: Slot[], s: number) {
 /** the heap's packing: mound radius (× sqrt(n) × stone) and crown height (× radius) */
 const HEAP = { r: 0.88, crown: 0.9, scale: 1.5 };
 /** the warm light a lit nest throws on the grass and the birds (point light intensity per 10 cm of radius) */
-const LIGHT_K = 0.18;
+const LIGHT_K = 0.15;
 
 export interface NestOpts {
   n: number;
@@ -430,6 +431,8 @@ export interface NestState {
   grid?: { rows: number; cols: number; done: number };
   gridGap?: number;
   gridAt?: THREE.Vector3Like;
+  /** multiplier on the warm light the nest throws on its surroundings (1); lower it when a bird stands right at it */
+  light?: number;
 }
 
 export class Nest {
@@ -517,7 +520,7 @@ export class Nest {
     }
     if (o.light !== false) {
       this.light = new THREE.PointLight(new THREE.Color(CN.ember), 0, Math.max(1.0, this.radius * 7), 2);
-      this.light.position.set(0, layout === 'heap' ? this.heart.y : this.s * 0.9, 0);
+      this.light.position.set(0, layout === 'heap' ? this.heart.y : this.s * 0.35, 0);
       this.group.add(this.light);
     }
     this.ready = Promise.resolve();
@@ -628,7 +631,7 @@ export class Nest {
       this.rim.visible = r > 0.01;
       this.rim.scale.set(1, Math.max(0.01, r), 1);
     }
-    if (this.light) this.light.intensity = g * (LIGHT_K + flash * 0.5) * flick * Math.max(1, this.radius / 0.1);
+    if (this.light) this.light.intensity = g * (LIGHT_K + flash * 0.12) * flick * Math.max(1, this.radius / 0.1) * (st.light ?? 1);
   }
 
   stoneWorld(i: number) {

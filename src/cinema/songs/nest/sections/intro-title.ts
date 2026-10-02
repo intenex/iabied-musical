@@ -13,6 +13,9 @@ import { wetStoneMaterial } from '../../../heroes/cn-nest.ts';
  *   T.update(t, { rise: 0..1, stagger?: s, glow: 0..1, centre: world point the glow comes from })
  *   T.width / T.height                   // the block's size (m) after layout
  */
+/** the letters' stone colour (dark river stone; moonlight and the nests' glow do the rest) */
+const TITLE_STONE = '#4a4640';
+
 export class StoneTitle {
   readonly group = new THREE.Group();
   readonly ready: Promise<void>;
@@ -25,8 +28,8 @@ export class StoneTitle {
   private cap = 0.3;
   private lineW: number[] = [];
   constructor(env: THREE.Texture, text: string) {
-    this.mat = wetStoneMaterial(env, { wet: 0.9 });
-    this.mat.color.set('#3a3632');
+    this.mat = wetStoneMaterial(env, { wet: 0.45 });
+    this.mat.color.set(TITLE_STONE);
     this.lines = text.split(' ');
     const lines = this.lines;
     this.ready = (async () => {

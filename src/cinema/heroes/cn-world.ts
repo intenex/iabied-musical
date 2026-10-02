@@ -116,14 +116,19 @@ export const NIGHT_GRADE = {
 
 // ---------------------------------------------------------------- the hill (JS + GLSL, identical)
 const H_OFF = 0.25 * Math.sin(1.3) * Math.sin(0.4);
+/** the crest is smooth within this radius (m), undulating fully beyond the second */
+const CREST_FLAT = [2.5, 7];
 /** ground height at (x, z): the crest at the origin, a ridge along x, gentle undulations */
 export function groundY(x: number, z: number) {
   const qx = x / 1.8;
   const r2 = qx * qx + z * z;
   let h = 16 * (Math.exp(-r2 / (2 * 40 * 40)) - 1);
-  h += 0.25 * Math.sin(x * 0.21 + 1.3) * Math.sin(z * 0.17 + 0.4) + 0.12 * Math.sin(x * 0.53 + z * 0.31);
-  h += 0.05 * Math.sin(x * 1.7 + 0.5) * Math.sin(z * 1.3 + 1.1);
-  return h - H_OFF - 0.05 * Math.sin(0.5) * Math.sin(1.1);
+  // the crest itself is smooth (a flat-ish hilltop for the birds and the nests); undulations further out
+  const rr = Math.hypot(x, z);
+  const und = rr < CREST_FLAT[0] ? 0 : rr > CREST_FLAT[1] ? 1 : ((rr - CREST_FLAT[0]) / (CREST_FLAT[1] - CREST_FLAT[0])) ** 2 * (3 - 2 * ((rr - CREST_FLAT[0]) / (CREST_FLAT[1] - CREST_FLAT[0])));
+  h += 0.25 * Math.sin(x * 0.21 + 1.3) * Math.sin(z * 0.17 + 0.4);
+  h += und * (0.12 * Math.sin(x * 0.53 + z * 0.31) + 0.05 * Math.sin(x * 1.7 + 0.5) * Math.sin(z * 1.3 + 1.1));
+  return h - H_OFF;
 }
 export function groundNormal(x: number, z: number) {
   const e = 0.05;
@@ -135,9 +140,10 @@ const H_GLSL = /* glsl */ `
 float groundY(vec2 p){
   vec2 q = vec2(p.x/1.8, p.y);
   float h = 16.0*(exp(-dot(q,q)/3200.0) - 1.0);
-  h += 0.25*sin(p.x*0.21+1.3)*sin(p.y*0.17+0.4) + 0.12*sin(p.x*0.53 + p.y*0.31);
-  h += 0.05*sin(p.x*1.7+0.5)*sin(p.y*1.3+1.1);
-  return h - ${(H_OFF + 0.05 * Math.sin(0.5) * Math.sin(1.1)).toFixed(6)};
+  float und = smoothstep(${CREST_FLAT[0].toFixed(2)}, ${CREST_FLAT[1].toFixed(2)}, length(p));
+  h += 0.25*sin(p.x*0.21+1.3)*sin(p.y*0.17+0.4);
+  h += und * (0.12*sin(p.x*0.53 + p.y*0.31) + 0.05*sin(p.x*1.7+0.5)*sin(p.y*1.3+1.1));
+  return h - ${H_OFF.toFixed(6)};
 }
 `;
 
