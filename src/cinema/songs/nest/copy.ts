@@ -38,7 +38,7 @@ export const V1 = {
   /** C · on "right": the double word and its footnotes (src: book, "right" for "2 + 2 = 4" and for saving a child from a burning building) */
   right: {
     word: 'RIGHT',
-    marks: '¹²',
+    marks: '¹,²',
     foot1: { head: '¹ TRUE', text: '2 + 2 = 4' },
     foot2: { head: '² GOOD', text: 'carrying a child out of a fire' },
   },
