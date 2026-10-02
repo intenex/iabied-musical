@@ -21,6 +21,81 @@ Builders fill in their blocks (shot table rows, shared hero API summaries, recip
 
 ## A · INTRO + V1 (builder A)
 
+Files: `sections/intro.ts`, `sections/v1.ts` (the shots; every tweakable constant is named at the top of each, with a comment). Supporting files:
+- `sections/intro-time.ts`: every word time for both sections (`introTimes`, `v1Times`), keyed by line text and then word text, with fallbacks from the aligned take.
+- `sections/intro-hud.ts`: `caption()` (big display title + serif sub on a tracked point, paper or lattice style), `tagAt/tag()` (small chips), `readout()` (a centred stamp or chip).
+- `sections/intro-fire.ts`: the flint-strike sparks.
+- `sections/v1-tally.ts`: the skeptic's tally board (the amate board on stakes, its glyph cards, sums, key and verdict) and `numeralKey()`.
+
+Words are in `copy.ts`: `INTRO` and `V1` (one comment per shot). Cast names come from `SHARED.cast` (YOU). The ship is builder B's (`heroes/ps-ship.ts`); the measuring rule is B's `dimensionLine` in `heroes/ps-lattice.ts`. Shots are chosen by frame time (`shotAt` in each file).
+
+### Shot table
+
+| time (word) | shot | on screen | file | copy | constants |
+|---|---|---|---|---|---|
+| 0 → "Fifteen" −0.35 | I1 FIRE | black, conch, waves: a macro on the cold painted brazier; three flint strikes throw sparks into the coals (the take's snare hits), the coals glow; on the drum the fire catches and the LIT CIRCLE opens on the warriors while the camera pulls back to the wide | intro.ts, intro-fire.ts | — | `FLINT`, `CATCH`, `CIRCLE_OPEN`, `PULL_LEAD`, `I1_MACRO`, `I1_WIDE`, `MOON_DARK`, `FILL_DARK` |
+| "Fifteen-nineteen." 8.02 | I2 DATE | the 1 Reed year card springs up out of the sand on the sea side of the fire and inks itself; caption 1519 · in the Aztec calendar: the year 1 Reed | intro.ts | `INTRO.reed` | `REED_AT`, `REED_YAW`, `REED_LEAD`, `REED_INK`, `I2_CAM` |
+| "The coast of Mexico." 9.72 | I3 MAP | the codex map strip on two stakes inks itself left to right: the lake city (TENOCHTITLAN), hills, a footprint trail, the Gulf coast (THE GULF COAST); the camera tracks it, then rises over its coast end to the real shore | intro.ts | `INTRO.city`, `INTRO.coast` | `BANNER_AT`, `BANNER_YAW`, `BANNER_Y`, `STAKE_H`, `I3_TRACK`, `I3_UP`, `MAP_LEAD`, `MAP_TAIL` |
+| "You're an Aztec warrior." 12.76 | I4 YOU | a push past the flame and the lookout (speaking: turquoise scroll) to the warrior in the middle of the line; caption YOU · an Aztec warrior, 1519 | intro.ts | `SHARED.cast.you`, `INTRO.youSub` | `I4_CAM`, `I4_TGT`, `LOOKOUT_AT`, `LINE_KINDS`, `LINE_FACE`, `LINE_LEAN`, `LINE_YAW` |
+| "And out on the water…" 15.80 | I5 HORIZON | over the warriors' heads to the horizon; focus racks from YOU to infinity; the lattice ship draws itself (construction first) from "water" | intro.ts | — | `I5_CAM`, `I5_TGT`, `RACK`, `SHIP_AT`, `SHIP_HEADING`, `SHIP_LEAD`, `SHIP_TAIL`, `SHIP_DRAW_WIDTH` |
+| "Bigger than any boat…" 18.52 → 23.98 | I6 SHIP | the galleon completes, its light on the paper waves; the lens narrows; caption A SPANISH SHIP · from across the ocean | intro.ts | `INTRO.ship` | `I5_CAM.fov` (3 values) |
+| "It's bigger than a war canoe" 24.10 | S1 CANOE | long lens on the ship broadside; a codex war canoe (14 m, paddlers) springs up in front of the hull, stern to stern; the lattice measuring rule draws on "canoe": WAR CANOE · 14 m, THE SHIP · 24 m hull. The ship's lines dim so the paint reads | v1.ts | `V1.canoe`, `V1.ship` | `SHIP_AT`, `SHIP_HEADING`, `COMPARE_Z`, `COMPARE_Y`, `COMPARE_LIFT`, `COMPARE_GLOW`, `RULE_Y`, `RULE_STEP`, `RULE_TICK`, `S1_CAM`, `S1_AIM`, `CANOE_LEAD`, `RULE_DRAW` |
+| "bigger than a temple wall" 26.30 | S2 TEMPLE | the canoe sinks back; a temple platform (20 m) rises in its place: the hull is longer, only the masts rise above it (TEMPLE PLATFORM · 20 m) | v1.ts | `V1.temple` | `TEMPLE_LEAD`, `TEMPLE_SCALE`, `S2_FOV` |
+| "Bigger than a fleet of ours" 29.32 | S3 FLEET | five everyday canoes (4.6 m, life-size paddlers) spring up end to end along the rule, one per word: FIVE OF OUR CANOES · 23 m, end to end, still shorter | v1.ts | `V1.fleet` | `FLEET_STEP`, `FLEET_WORDS`, `FLEET_EXTRA` |
+| "how'd they build it at all?" 31.30 | S4 BUILD | down to the water by the bow; the ship's construction lines flare: VANISHING POINT, KEEL LINE, FRAMES ×24, RIGGING | v1.ts | `V1.build` | `S4_CAM`, `S4_AIM`, `S4_GLOW` |
+| SKEPTIC "Count the warriors…" 33.68 | S5 TALLY | by the fire, his black-and-red scroll unfurling; on the amate tally board (row 1: he draws the ship as a big canoe) five flags pop up on "warriors it could carry"; on "we have more upon the sand" two feathers and ten flags (the camera widens to the warriors on the sand). Captions THEIR WARRIORS = 100 · 5 flags = 5 × 20, OUR WARRIORS = 1,000 · 2 feathers + 10 flags = 400 + 400 + 200; the AZTEC NUMBERS key; then the stamp THEIR WARRIORS: 100 · OURS: 1,000 → WE WIN | v1.ts, v1-tally.ts | `V1.tally` | `SKEPTIC_AT`, `LOOKOUT_AT`, `BOARD_AT`, `BOARD_YAW`, `S5_CAM`, `TALLY` (layout, `lead`, `pop`) in v1-tally.ts |
+| "Sharpen your obsidian" 39.68 | S6 BLADE | the skeptic holds his macuahuitl out before the fire; a sharp glint travels along the obsidian blades; caption MACUAHUITL · a wooden sword edged with obsidian | v1.ts | `V1.sword` | `S6_POSE`, `S6_CAM`, `GLINT` |
+| "we will meet them where they land" 41.94 → 44.08 | S7 LAND | low at the waterline: he plants his shield in the wet sand (it lands on "land"), inside the circle's rim; the ship glows on the sea beyond | v1.ts | — | `S7_SKEPTIC`, `S7_SHIELD`, `S7_CAM`, `S7_FOV` |
+
+Read-along: `lyrics()` at the bottom of each file spreads `VOICES` (look.ts) and sets `place` per shot (intro: high over the horizon in I5–I6 and over the map in I3; v1: low). Shutter and samples per shot: `shutter` / `samples` in each file.
+
+### Shared hero: THE SHORE (`heroes/ps-shore.ts`, owner A)
+
+Metres, y up. The brazier stands at the origin (`SHORE.fire`), the flame's heart at `SHORE.flameY` 0.95. The sea lies toward −z (`SHORE.seaDir`); the waterline is at z ≈ `SHORE.waterZ` −5.4, inside the default lit circle (`SHORE.radius` 6.5). Sand x ±220, z −14…+160; painted sea floor to z −1600; sky dome r 1800 (it raises `cin.camera.far` to 2600).
+
+```ts
+const W = new PsShore(cin, { shadows?: true, rows?: 26, sparks?: 90 });
+ctx.group.add(W.group);
+// every sub-frame, AFTER cin.shot():
+W.update(cin, { t, fire: 0..1, radius: 6.5, intensity: 1, flicker: 1, gutter: 0..1, sparks: 1, smoke: 1,
+                moon: 1, fill: 1, sky: 1, stars: 1, sea: 1, glade: 1, ship: ship.lightInfo(), shadows: true });
+W.fire / W.moonLight / W.hemi; W.flameHeart(); W.flameTop(); W.waterZ(x)
+SHORE.slots: line[7], you, lookout, skeptic, shield, water, card, cardL, seat, edgeL, edgeR
+SHORE.cams: wide, fireClose, horizon, high      shoreCam(cin, name)      gradeShore(cin, { exposure, warm, vignette, bloom, grain })
+```
+Every material is a MeshStandardMaterial, so any light (the ship's) falls on the sand and waves. `fire: 0` is out (no flame, no light, cold coals). Paper (sand, codex cards) has a soft knee on the firelight, so it saturates instead of glowing. Stars fade to the sky's average as they defocus; the sand's fibres fade to its average tone from far away.
+
+### Shared hero: THE CODEX PEOPLE AND GLYPHS (`heroes/ps-codex.ts`, owner A)
+
+Drawings in centimetres, y up, origin at the feet; figures face +x (`face: -1` mirrors). Every piece is painted on canvas into an atlas (paint + ink with each stroke's draw order + obsidian gloss), traced and extruded into card.
+
+```ts
+await codexReady();
+const fig = new CodexFigure(cin, 'lookout' | 'skeptic' | 'you' | 'w1' | 'w2' | 'w3' | 'w4' | 'w5');
+fig.pose({ t, pos, yaw, face, scale, lean, head, arm: [sh, el], backArm: [sh, el], stride, lift, leap,
+           seat, sharpen, kneel, hold: 'none'|'conch'|'brush'|'stick'|'whetstone', propGrip, grip,
+           armTo, backArmTo, armToWorld, backArmToWorld, bend, shieldPlant, shieldAt,
+           unInk: 0..1, tipDir, draw: 0..1, glint, glintAt, lift2, show });
+fig.speak(t0, t1, { kind: 'say' | 'laugh' | 'whisper', words: [t0s], size });   // the codex speech scroll
+fig.world(part, x, y); fig.mouthWorld(); fig.headWorld(); fig.handWorld('front'|'back'); fig.bladeWorld(u); fig.shieldWorld(); fig.propTipWorld()
+FIGURE_POSES: idle, ready, point, cheer, scan, plant, leap, dodge
+// cards (same ink: draw / unInk)
+reedCard, glyphCard(cin, 'dot'|'flag'|'feather'), numeralRow, footprintCard, mapStrip, sheetCard (layers 'pointer', 'fallen'),
+canoeCard(cin, { paddlers, length }), templeCard, shieldCard;   new CodexCard(cin, { box, anchor, res, paint(pen), layers })
+card.set({ pos, yaw, tilt, roll, scale, draw, unInk, lift2, show }); card.world(x, y); card.layer(i)
+```
+`unInk`: 0–0.58 the strokes rewind (last drawn first), 0.3–0.75 the colour drains to blank paper, 0.75–1 the blank card tips back into the sand. `seat: 1` (skeptic) lays the blade across his knees with a whetstone in his near hand; `sharpen` runs it hilt → tip and the glint follows. Speech scroll colours come from the figure (lookout turquoise, skeptic obsidian with a red edge and a paper margin, warriors maize).
+
+### Recipes (A)
+
+- **Change a caption** (1519, THE GULF COAST, YOU, A SPANISH SHIP, the rule's lengths, the tally): `copy.ts` `INTRO` / `V1`. Captions are drawn each frame (no reload needed).
+- **Move a hit**: the named lead constant in the shot table (e.g. `REED_LEAD`, `CANOE_LEAD`, `TEMPLE_LEAD`, `TALLY.lead`), positive = earlier. The fire's catch is `CATCH` (a drum onset, no word).
+- **Make the fire bigger or smaller in a shot**: pass `radius` / `intensity` / `gutter` to `W.update()`; the intro's opening is `CIRCLE_OPEN`.
+- **Change the honest scale**: the rule measures the ship's own stern-to-stem length; the canoe is `canoeCard(cin)` (14 m), the fleet's canoes `FLEET_STEP` (4.6 m) each, the temple `TEMPLE_SCALE` (× 18 m). Keep the copy lengths in step.
+- **Change the tally numbers**: the glyph counts are in `v1-tally.ts` (`row1` = 5 flags, `row2` = 2 feathers + 10 flags) and the words in `V1.tally`.
+- **Edit a codex drawing**: the figure painters are `figureParts()` / `drawHead()` / `drawShield()` / `drawMacuahuitl()` in `ps-codex.ts`; card painters are the `*Card` factories. Canvas art is built at setup (reload to see it).
+- **Re-render**: `npx tsx render/frames.ts --video stick-3d --at 8.3,13.3,19.5,25,30.5,37,42.5 --out /tmp/a` (add `--w 1080 --h 1920` for 9:16).
+
 ## B · PRE + CH1 (builder B)
 
 Files: `sections/pre.ts` and `sections/ch1.ts` (the shots; every tweakable constant is named at the top). Supporting files:
