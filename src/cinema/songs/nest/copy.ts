@@ -102,3 +102,45 @@ export const CHORUS = {
   /** ch3: No. 01's verdict chip, once (src: Ch. 5, "an easy call", like the lottery ticket) */
   verdict: { question: 'WILL IT CARE BY DEFAULT?', label: 'EASY CALL: NO' },
 };
+
+// ============================================================== BRIDGE (builder E) · 166.4–204.5
+/**
+ * The bridge, "See that little yellow star?" (sections/bridge.ts and its
+ * bridge-* helpers). The boy-bird points at a small yellow star; the camera
+ * flies to it (our Sun) and on to its third planet, Earth; in a datacenter a
+ * mind grows from numbers (No. 03's lattice of weights, Cherenkov blue) and its
+ * SMART throttle climbs; the town's hopes rise and gather into a heart over
+ * the hall; the mind's WANTS needle swings away, unlabelled; back on the hill
+ * the stars re-form into the human nest and the mind's pattern doesn't match;
+ * Earth alone in the dark. src: storyboard (BRIDGE); Ch. 5 (the three
+ * paragraphs after the parable; the chapter's end: a mind could care "if we
+ * carefully crafted it to", "that doesn't come free"); Ch. 2 ("a pile of
+ * billions of gradient-descended numbers"; "a few trillion parameters" as of
+ * early 2025); Ch. 2 and Ch. 11 (nobody knows how to craft one that cares).
+ */
+export const BRIDGE = {
+  /** A (166.4–169.8): the ring on the little yellow star, on "yellow" (the boy's wing points at it) */
+  star: 'A YELLOW STAR',
+  /** B (169.8–174.5): the margin note gains the planet on "three"; the planets are counted as the camera passes them */
+  planet: 'PLANET 3',
+  count: ['1', '2', '3'],
+  /** B (from ~173.6): the callout on the blue pinpoint on Earth's dusk side, just before the cut inside */
+  dc: 'A DATACENTER',
+  dcSub: 'a mind is growing here',
+  /** C (174.5–180.5): the read-out as the mind grows; the count rolls up to NUMBERS (src: Ch. 2, a few trillion numbers) */
+  grown: 'A MIND GROWN FROM NUMBERS',
+  numbersLabel: 'NUMBERS',
+  numbers: 2_000_000_000_000,
+  /** C (on "be"): the hairline note on the instrument's throttle */
+  smartMax: 'SMART: MAX',
+  /** E2 (187.7–193.3): the tag, in two halves: on "hoping", then on "stones" (src: the lyric; Ch. 5) */
+  tag: ['HOPING IT’LL CARE', '≈ HOPING IT’LL COUNT STONES'],
+  /** E2: the heading the needle swings to is left unlabelled on purpose (an empty box at the end of its line) */
+  heading: '',
+  /** F (193.3–198.3): the margin notes on the constellation, and on the blue pattern that overlays it */
+  theirNest: 'THEIR NEST',
+  mindPattern: 'THE MIND’S OWN PATTERN',
+  noMatch: '≠',
+  /** H (200.0–204.5): the closing tag, in two halves: on "If they knew how", then on "But they don't" (src: Ch. 5 end; Ch. 2, Ch. 11) */
+  close: ['IT COULD BE BUILT TO CARE', 'NOBODY KNOWS HOW'],
+};
