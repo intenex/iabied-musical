@@ -68,7 +68,7 @@ void main(){
 export const FINAL_FRAG = /* glsl */ `
 uniform sampler2D tAccum, tBloom, tHud;
 uniform vec2 uRes; uniform float uTime, uSeed;
-uniform float uExposure, uBloom, uHalation, uVignette, uAberr, uGrain, uSat, uContrast, uFlash, uFlashUnder, uFade, uGlitch;
+uniform float uExposure, uBloom, uHalation, uVignette, uAberr, uGrain, uSat, uContrast, uFlash, uFlashUnder, uFade, uGlitch, uCrt, uScan;
 uniform vec3 uLift, uGamma, uGain, uFlashColor;
 varying vec2 vUv;
 
@@ -101,6 +101,24 @@ vec3 toSRGB(vec3 c){ return mix(12.92*c, 1.055*pow(c, vec3(1.0/2.4)) - 0.055, st
 
 void main(){
   vec2 uv = vUv;
+  // CRT tube face: barrel-distort the whole frame (the HUD too) and mask outside a rounded tube
+  float tube = 1.0;
+  vec2 hudUv = vUv;
+  if(uCrt > 0.0){
+    float asp = uRes.x / uRes.y;
+    vec2 c = uv - 0.5;
+    vec2 ca2 = c * vec2(asp, 1.0);
+    float rr = dot(ca2, ca2) / (0.25 * (asp * asp + 1.0));
+    uv = 0.5 + c * (1.0 + 0.24 * uCrt * rr);
+    hudUv = uv;
+    vec2 q = (uv - 0.5) * vec2(asp, 1.0);
+    vec2 half_ = vec2(0.5 * asp, 0.5);
+    float rad = 0.075 * uCrt;
+    float sd = length(max(abs(q) - half_ + rad, 0.0)) - rad;
+    float px = 1.5 / uRes.y;
+    tube = 1.0 - smoothstep(-px, px, sd);
+    tube *= mix(1.0, smoothstep(0.0, 0.09, -sd), uCrt * 0.55);
+  }
   // glitch: horizontal tearing bands
   if(uGlitch > 0.0){
     float band = floor(uv.y * 38.0 + uSeed * 7.0);
@@ -134,8 +152,17 @@ void main(){
   // flash under the HUD (keeps lyrics legible through a whiteout)
   s = mix(s, uFlashColor, clamp(uFlashUnder, 0.0, 1.0));
   // HUD over the image (straight alpha from the canvas)
-  vec4 hud = texture2D(tHud, vUv);
+  vec4 hud = texture2D(tHud, hudUv);
   s = mix(s, hud.rgb, hud.a);
+  // CRT: tube mask, raster lines and a faint phosphor triad
+  s *= tube;
+  if(uScan > 0.0){
+    float line = 0.5 + 0.5 * cos(6.2831853 * gl_FragCoord.y / 3.0);
+    s *= 1.0 - uScan * 0.38 * line;
+    int col3 = int(mod(gl_FragCoord.x, 3.0));
+    vec3 triad = col3 == 0 ? vec3(1.0, 0.82, 0.82) : col3 == 1 ? vec3(0.82, 1.0, 0.82) : vec3(0.82, 0.82, 1.0);
+    s *= mix(vec3(1.0), triad, uScan * 0.5);
+  }
   // flash / fade
   s = mix(s, uFlashColor, clamp(uFlash, 0.0, 1.0));
   s *= 1.0 - clamp(uFade, 0.0, 1.0);

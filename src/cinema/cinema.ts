@@ -49,6 +49,14 @@ export interface Grade {
   fade: number;
   /** 0..1 horizontal glitch tearing */
   glitch: number;
+  /**
+   * 0..1 the picture seen on a CRT tube face: barrel-distorted (the whole frame
+   * bulges), black outside a rounded tube-face mask, a faint edge falloff. The
+   * HUD bends with it (the whole broadcast is on the tube). No. 09's switch-off.
+   */
+  crt: number;
+  /** 0..1 a horizontal raster (about one line per 3 output px) with a faint RGB phosphor-triad tint */
+  scanlines: number;
   /** HDR gain of the emissive overlay (cin.glow) */
   overlayGlow: number;
 }
@@ -71,6 +79,8 @@ export const defaultGrade = (): Grade => ({
   flashColor: [1, 1, 1],
   fade: 0,
   glitch: 0,
+  crt: 0,
+  scanlines: 0,
   overlayGlow: 2.5,
 });
 
@@ -242,6 +252,8 @@ export class Cinema {
           uFlashColor: { value: new THREE.Vector3(1, 1, 1) },
           uFade: { value: 0 },
           uGlitch: { value: 0 },
+          uCrt: { value: 0 },
+          uScan: { value: 0 },
           uSeed: { value: 0 },
         },
         depthTest: false,
@@ -482,6 +494,8 @@ export class Cinema {
     u.uFlashColor.value.set(...G.flashColor);
     u.uFade.value = G.fade;
     u.uGlitch.value = G.glitch;
+    u.uCrt.value = G.crt;
+    u.uScan.value = G.scanlines;
     r.setRenderTarget(null);
     this.finalQuad.render(r);
   }
