@@ -52,7 +52,7 @@ const WIDE = 0.14;
 /** A: from the desk into the orbit over this long (s) */
 const GATHER = 1.3;
 /** A: the lamp is low so the letters are lit from behind by the cabinet's blue */
-const LAMP_A = 0.4;
+const LAMP_A = 0.3;
 /** B: letters falling past the plinth, and those that glide onto the shelf around it */
 const FALL_N = 46;
 const SHELF_N = 7;
@@ -78,7 +78,7 @@ const DAME_X = OFFICE.door.x - OFFICE.door.w / 2 - 0.55;
 /** grade */
 const GRADE = { exposure: 0.92, vignette: 0.45, bloom: 0.36 };
 /** A: the toy stage's footlights */
-const FOOT = 0.65;
+const FOOT = 0.45;
 
 // ---- the film's hopes, on the letters (every letter of the film): copy.ts V2–V4, PATTER, CHORUS
 const HOPES = [V2.card.hope, V3.card.hope, V4.card.hope, PATTER.moral.hope, PATTER.valentine.hope, ...CHORUS.copes].slice(0, 16);
@@ -184,9 +184,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   if (s === 'A') {
     // from the stalls by the toy theatre, low: the company in the footlights, the letters lifting off;
     // the camera cranes up and back with them until the swirl climbs into the blue doorway
-    const k = easeInOutCubic(seg(t, T.t0, T.we2 - B_LEAD + 0.4));
+    const k = easeInOutCubic(seg(t, T.t0 + 0.4, T.favorite + 0.3)) * 0.85 + 0.15 * seg(t, T.favorite + 0.3, T.we2 - B_LEAD);
     const stage = W.theatre.stageWorld(V(0, 0.06, 0));
-    const p0 = P ? V(-0.12, 0.14, 0.92) : V(-0.06, 0.1, 0.78);
+    const p0 = P ? V(-0.1, 0.2, 1.25) : V(-0.06, 0.1, 0.78);
     const p1 = P ? V(0.02, 0.62, 1.9) : V(0.12, 0.62, 1.55);
     const pos = p0.lerp(p1, k);
     const door = V(OFFICE.door.x, 0.55, OFFICE.wallZ);
@@ -197,9 +197,10 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   const plinth = W.cab.emptyWorld();
   const u = easeInOutCubic(seg(t, T.we2 - B_LEAD, T.t1));
   // aimed at the empty air above the plinth, where something would stand; looking a little down on it
-  const tgt = plinth.clone().add(V(0, 0.035, 0));
-  const pos = tgt.clone().add(P ? V(0.05, 0.15, 0.8) : V(0.06, 0.13, 0.62)).add(V(-0.015, -0.03, -0.12).multiplyScalar(u));
-  return { pos, tgt, fov: P ? 42 : 30, focus: pos.distanceTo(plinth), ap: 0.006 };
+  // (portrait: the plinth low in frame, the favourites on the shelf above it in the top)
+  const tgt = plinth.clone().add(V(0, P ? 0.17 : 0.035, 0));
+  const pos = tgt.clone().add(P ? V(0.05, 0.05, 0.98) : V(0.06, 0.13, 0.62)).add(V(-0.015, -0.03, -0.12).multiplyScalar(u));
+  return { pos, tgt, fov: P ? 44 : 30, focus: pos.distanceTo(plinth), ap: 0.006 };
 }
 
 // ---------------------------------------------------------------- the section
@@ -272,12 +273,12 @@ const section: CinemaSection = {
         limelight: s === 'A' ? 1 : 0,
         dame: { x: DAME_X, pose: 'mc', time: t },
         jolt: 0.4 * button,
-        show: { tray: false, tube: false },
+        show: { tray: false, tube: false, pigeonholes: false },
       },
       sub,
     );
     // ---- the theatre: curtain up, footlights blazing, the company singing (a gentle sway on the beat)
-    W.theatre.update({ t, curtain: 1, drops: [1, 0, 0], footlights: FOOT * (1 - 0.8 * sink), glow: 0.3, stageKey: 0.8 });
+    W.theatre.update({ t, curtain: 1, drops: [1, 0, 0], footlights: FOOT * (1 - 0.8 * sink), glow: 0.25, stageKey: 0.55 });
     W.company.forEach((c, i) => c.update({ t, sway: 0.05 * Math.sin(t * 3.76 + i * 0.9) }));
     // ---- the cabinet: lit, doors open, the empty plinth's pale spot; the button flashes it
     W.cab.update({ t, glow: 1 - 0.7 * sink, lit: 1, open: 1, empty: (s === 'B' ? smooth(seg(t, T.we2 - B_LEAD, T.we2 + 0.6)) : 0.3) * EMPTY_SPOT, flash: button, frost: 0.4 });

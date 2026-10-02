@@ -111,7 +111,7 @@ const BLOT_Y = OFFICE.slots.card.y;
 /** the door's left (hinge) edge on the back wall */
 const DOOR_L = OFFICE.door.x - OFFICE.door.w / 2;
 /** the props the quiet coda doesn't have: the lamp is out (the candle stands where it stood) */
-const HIDE = { lamp: false, tube: false, tray: false, rack: false, inkwell: false };
+const HIDE = { lamp: false, tube: false, tray: false, rack: false, inkwell: false, pigeonholes: false };
 /** the candle: where the lamp stood */
 const CANDLE = rel(OFFICE.slots.lamp, 0.03, 0, 0.03);
 /** the young man's standee: where he starts and his card's rest (he slides SLIDE toward it) */
@@ -152,15 +152,21 @@ const DAME_X = DOOR_L - 0.45;
 /** the lattice behind the door: its centre offset from the door's centre, and its size */
 const LATTICE_OFF = V(0.25, 0.25, -0.75);
 const LATTICE_SIZE = V(1.4, 1.5, 1.0);
+/** the lattice's light (× its default) */
+const LATTICE_GLOW = 1.6;
 /** the crack's blue (intensity multiplier) */
 const CRACK = 1.0;
+/** the flat blue of builder A's room behind the door: kept low so the lattice glows against the dark */
+const BEHIND_GLOW = 0.05;
 /** E: the candle's strength and the room's fill over the specification (keeps the near side from burning out) */
-const CANDLE_E = 0.55;
-const FILL_E = 1.1;
+const CANDLE_E = 0.35;
+const FILL_E = 1.35;
 /** I: the NO print's tilt on the card (rad) */
 const NO_TILT = -0.1;
 /** I: the crack's light is held down so the vermilion NO reads in the candle's warm light */
 const CRACK_I = 0.15;
+/** H: the crack's light on the desk in the wide (keeps its blade from flaring the foreground) */
+const CRACK_H = 0.35;
 /** grade: the coda's base (on top of builder A's office grade) */
 const GRADE = { exposure: 1.05, vignette: 0.55, saturation: 0.95, contrast: 1.08 };
 
@@ -284,14 +290,15 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       return { pos, tgt, fov: P ? 46 : 30, focus, ap: 0.005 };
     }
     case 'B': {
-      // low behind his card, looking to the door; focus pulls from the card to the crack as it opens
+      // on his card as the blade of blue falls across it ("replaced"), then a crane up to the crack
+      // itself: the grown lattice glowing in the machine's dark room ("something smarter")
       const door = W.light.gapLine(swingOf(Math.max(0.3 * AJAR, ajar(t))));
-      const crack = door.bottom.clone().lerp(door.top, 0.5);
-      const pos = CARD_REST.clone().add(P ? V(-0.07, 0.08, 0.26) : V(-0.07, 0.055, 0.22)).add(V(0.015, 0.01, -0.07).multiplyScalar(u));
-      const tgt = crack.clone().lerp(CARD_REST, 0.18).add(V(0, P ? 0.06 : 0.03, 0));
-      const pull = smooth(seg(t, a + 0.25, T.replaced + 0.3));
-      const focus = lerp(pos.distanceTo(CARD_REST) * 0.9, pos.distanceTo(crack), pull);
-      return { pos, tgt, fov: P ? 46 : 30, focus, ap: 0.01 };
+      const crack = door.bottom.clone().lerp(door.top, 0.5).setY(0.25);
+      const k = easeInOutCubic(seg(t, T.replaced + 0.1, T.something + 0.25));
+      const pos = rel(CARD_REST, -0.1, 0.2, 0.28).lerp(P ? rel(BLOT, -0.2, 0.3, 0.55) : rel(BLOT, -0.18, 0.25, 0.38), k);
+      const tgt = CARD_REST.clone().lerp(crack, k);
+      const focus = lerp(pos.distanceTo(CARD_REST), pos.distanceTo(crack), smooth(seg(k, 0.2, 0.8)));
+      return { pos, tgt, fov: lerp(P ? 44 : 30, P ? 40 : 26, k), focus, ap: lerp(0.004, 0.008, k) };
     }
     case 'C':
     case 'D': {
@@ -338,10 +345,11 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const book = BOOK_AT.clone().add(V(0.02, 0.02, 0));
       const wall = V(DOOR_L - 0.71, 0.72, OFFICE.wallZ);
       const p0 = book.clone().add(V(0.08, 0.22, 0.3));
-      const p1 = V(DOOR_L - 0.41, 0.62, 0.55).add(V(-0.02, 0.0, -0.08).multiplyScalar(seg(t, a + 1.6, b)));
-      const pos = p0.lerp(p1, k).add(P ? V(0, 0, 0.5 * k) : V(0, 0, 0));
-      const tgt = book.lerp(wall, k);
-      return { pos, tgt, fov: lerp(P ? 50 : 34, P ? 54 : 38, k), focus: pos.distanceTo(tgt), ap: lerp(0.005, 0.01, k) };
+      // (portrait: from left of the theatre, so it stays out of the tall frame)
+      const p1 = (P ? V(DOOR_L - 0.85, 0.8, 0.9) : V(DOOR_L - 0.41, 0.62, 0.55)).add(V(-0.02, 0.0, -0.08).multiplyScalar(seg(t, a + 1.6, b)));
+      const pos = p0.lerp(p1, k);
+      const tgt = book.lerp(P ? wall.clone().setY(0.75) : wall, k);
+      return { pos, tgt, fov: lerp(P ? 50 : 34, P ? 46 : 38, k), focus: pos.distanceTo(tgt), ap: lerp(0.005, 0.01, k) };
     }
     case 'H': {
       // low from the front right: his card and him in the candlelight, the theatre and the wall behind
@@ -461,7 +469,7 @@ const section: CinemaSection = {
         door: 0.55,
         doorBreath: 0.6,
         doorOpen: aj,
-        behindGlow: s === 'B' ? 0.4 : 0.15,
+        behindGlow: BEHIND_GLOW,
         dust: 0,
         limelight: s === 'H' || s === 'I' ? dame : 0,
         dame: { x: DAME_X, pose: 'still', time: t },
@@ -475,8 +483,8 @@ const section: CinemaSection = {
     const gutter = 0.7 * hit(t, T.NO - 0.03, 0.25);
     const crackOn = smooth(seg(t, T.replaced, T.replaced + 0.6));
     const inLight = s === 'C' || s === 'D';
-    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L - 0.7, 0.72, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? 1 : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
-    W.lattice.update(t, { glow: 0.6 + 0.4 * crackOn, signal: 1 });
+    W.light.update(sub, { candle: candleK, flare, gutter, swing: swingOf(aj), crackScale: s === 'I' || s === 'J' ? CRACK_I : s === 'H' ? CRACK_H : 1, wall: s === 'G' ? WALL_WASH : 0, wallAim: V(DOOR_L - 0.7, 0.72, OFFICE.wallZ), crack: CRACK * crackOn, beam: s === 'B' ? 1 : inLight ? 0.6 : 0, aim: inLight ? HOLD.clone().add(V(-0.1, -0.05, 0.4)) : CARD_REST });
+    W.lattice.update(t, { glow: LATTICE_GLOW * (0.6 + 0.4 * crackOn), signal: 1 });
     W.theatre.update({ t, curtain: 0, footlights: 0, glow: 0, stageKey: 0 });
     // ---- the young man and his card
     const away = s === 'E' || s === 'F';
@@ -583,6 +591,7 @@ const section: CinemaSection = {
     const cam = camFor(ctx, s, t);
     const sh = shake(t, 0.006 * sl.impact + 0.0012 * hit(t, T.storyEnd + 0.08 + CLOSE_DUR, 0.15), 11);
     cin.shot(cam.pos.clone().add(sh), cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap, roll: cam.roll ?? 0 });
+    W.light.lensFix(cin);
     // look-dev: ?hccam=x,y,z,tx,ty,tz,fov overrides the camera
     const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('hccam') : null;
     if (dbg) {
@@ -626,8 +635,9 @@ const section: CinemaSection = {
       if (g.visible && a > 0.01) {
         const k = P ? 2.3 : 1.9;
         const left = g.x < cin.cx;
-        const lx = left ? Math.max(64 + 40, g.x - (P ? 40 : 90)) : Math.min(cin.W - 64 - 260 * k, g.x + (P ? 40 : 90));
-        const ly = Math.min(cin.H - 64 - 40 * k, g.y + (P ? 260 : 190));
+        // portrait: the label sits low, on the dark under the held card; landscape: below the crack
+        const lx = P ? Math.min(cin.W - 64 - 300 * k, g.x + 40) : left ? Math.max(64 + 40, g.x - 90) : Math.min(cin.W - 64 - 260 * k, g.x + 90);
+        const ly = P ? cin.H * 0.8 : Math.min(cin.H - 64 - 40 * k, g.y + 190);
         callout(c, g.x, g.y, 16 * k, lx, ly, CODA.response.label, CODA.response.value, a, '#6FA0FF', k);
       }
     }
@@ -683,7 +693,9 @@ const section: CinemaSection = {
     // the young man's question: small, uncertain, low
     if (s === 'A' || s === 'B') return { ...VOICES, voices: { ...VOICES.voices, spoken: { font: 'serif', theme: 'night', scale: 0.78 } }, place: P ? 0.86 : 0.88 };
     if (s === 'C' || s === 'D') return { ...VOICES, place: P ? 0.14 : 'high' };
-    if (s === 'E') return { ...VOICES_ON_PAPER, place: P ? 0.86 : 0.87 };
+    // on the specification: dark ink on the paper; in portrait, above the sheet while the camera is on the
+    // title, below it once the camera reaches the foot (where the pencil writes)
+    if (s === 'E') return P ? { ...(t < T.so - 0.3 ? VOICES : VOICES_ON_PAPER), place: t < T.so - 0.3 ? 0.12 : 0.86 } : { ...VOICES_ON_PAPER, place: 0.87 };
     if (s === 'F') return { ...VOICES, place: P ? 0.14 : 'high' };
     if (s === 'G' || s === 'H') return { ...VOICES, place: P ? 0.86 : 'low' };
     // NO!: the last line, held a little; high over the stamp and the end card

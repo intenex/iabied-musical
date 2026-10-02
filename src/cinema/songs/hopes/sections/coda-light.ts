@@ -85,6 +85,31 @@ const FLAME_FRAG = /* glsl */ `
     gl_FragColor = vec4(c * uAmt, 1.0);
   }`;
 
+// the flame's bokeh: one self-defocusing point (it skips the lens jitter and draws its own smooth disc,
+// energy conserved), so an out-of-focus flame is a soft warm disc instead of 8 sub-sample copies
+const BOKEH_VERT = /* glsl */ `
+  uniform float uFocus, uCoC, uPxH, uAmt;
+  uniform mat4 uBaseView, uBaseProj;
+  varying float vA; varying float vSoft;
+  void main(){
+    vec4 mv = uBaseView * modelMatrix * vec4(position, 1.0);
+    gl_Position = uBaseProj * mv;
+    float z = max(0.05, -mv.z);
+    float core = uPxH * 0.012 / z;
+    float coc = uCoC * abs(1.0/z - 1.0/uFocus);
+    float size = max(core, coc);
+    gl_PointSize = clamp(size, 1.0, 420.0);
+    vA = uAmt * clamp((core*core)/(size*size), 0.004, 1.0);
+    vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
+  }`;
+const BOKEH_FRAG = /* glsl */ `
+  uniform vec3 uColor; varying float vA; varying float vSoft;
+  void main(){
+    vec2 c = gl_PointCoord - 0.5; float r = sqrt(dot(c,c))*2.0; if(r > 1.0) discard;
+    float fall = mix(exp(-r*r*5.0), 0.8 + 0.2*smoothstep(0.65, 0.97, r), vSoft) * (1.0 - smoothstep(0.9, 1.0, r));
+    gl_FragColor = vec4(uColor * vA * fall, 1.0);
+  }`;
+
 const BEAM_VERT = /* glsl */ `
   attribute vec2 aUV;
   varying vec2 vUV; varying vec3 vW;
@@ -151,6 +176,9 @@ export class CodaLight {
   private flame: THREE.Mesh;
   private flameU: Record<string, THREE.IUniform>;
   private beam: THREE.Mesh;
+  private bokeh: THREE.Points;
+  private bokehU: Record<string, THREE.IUniform>;
+  private flameAmt = 1;
   private beamU: Record<string, THREE.IUniform>;
   private leafPivot = new THREE.Group();
   private stick = new THREE.Group();
@@ -162,7 +190,8 @@ export class CodaLight {
     const candleH = o.candleH ?? 0.12;
     // ---- the chamberstick: a brass dish, a socket, a ring handle; a cream wax candle with a drip
     const brass = officeMat(cin, { color: 0xc9a45c, metalness: 1, roughness: 0.32, env: 0.5 });
-    const wax = officeMat(cin, { color: 0xf1e6cc, roughness: 0.55, env: 0.05, emissive: new THREE.Color(1.0, 0.55, 0.2), emissiveIntensity: 0 });
+    // the wax glows from within near the flame (unlit: the flame's own lights sit too close to shade it)
+    const wax = new THREE.MeshBasicMaterial({ vertexColors: true });
     const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.066, 0.008, 48), brass);
     dish.position.y = 0.004;
     const lip = new THREE.Mesh(new THREE.TorusGeometry(0.062, 0.004, 10, 48), brass);
@@ -172,9 +201,20 @@ export class CodaLight {
     socket.position.y = 0.023;
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.0035, 10, 32), brass);
     ring.position.set(0.074, 0.012, 0);
-    const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.0115, 0.012, candleH, 32), wax);
+    const waxGeo = (g: THREE.BufferGeometry, h: number, y0: number) => {
+      const p = g.getAttribute('position') as THREE.BufferAttribute;
+      const col = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) {
+        const k = THREE.MathUtils.clamp((p.getY(i) + y0) / h, 0, 1);
+        const glow = Math.pow(k, 7);
+        col.set([0.075 + 1.4 * glow, 0.058 + 0.85 * glow, 0.04 + 0.38 * glow], i * 3);
+      }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      return g;
+    };
+    const candle = new THREE.Mesh(waxGeo(new THREE.CylinderGeometry(0.0115, 0.012, candleH, 32), candleH, candleH / 2), wax);
     candle.position.y = 0.038 + candleH / 2;
-    const drip = new THREE.Mesh(new THREE.CapsuleGeometry(0.0028, 0.03, 4, 8), wax);
+    const drip = new THREE.Mesh(waxGeo(new THREE.CapsuleGeometry(0.0028, 0.03, 4, 8), candleH, candleH - 0.02), wax);
     drip.position.set(0.0105, 0.038 + candleH - 0.02, 0.004);
     const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.0007, 0.0007, 0.008, 6), new THREE.MeshBasicMaterial({ color: 0x111111 }));
     wick.position.y = 0.038 + candleH + 0.004;
@@ -205,6 +245,12 @@ export class CodaLight {
     this.flame = new THREE.Mesh(fg, new THREE.ShaderMaterial({ vertexShader: FLAME_VERT, fragmentShader: FLAME_FRAG, uniforms: this.flameU }));
     this.flame.position.copy(this.base).add(this.wickTop);
     this.group.add(this.flame);
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3));
+    this.bokehU = { ...(cin.lensUniforms as unknown as Record<string, THREE.IUniform>), uAmt: { value: 0 }, uColor: { value: new THREE.Color(1.0, 0.62, 0.28).multiplyScalar(14) } };
+    this.bokeh = new THREE.Points(bg, new THREE.ShaderMaterial({ vertexShader: BOKEH_VERT, fragmentShader: BOKEH_FRAG, uniforms: this.bokehU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    this.bokeh.frustumCulled = false;
+    this.group.add(this.bokeh);
     // ---- the candle's light
     this.candleSpot = new THREE.SpotLight(0xffb36a, 1, 0, 1.35, 1, 2);
     this.candleSpot.castShadow = true;
@@ -276,6 +322,23 @@ export class CodaLight {
     return out.copy(this.base).add(this.wickTop).add(new THREE.Vector3(0, 0.01, 0));
   }
 
+  /**
+   * call after the camera is posed (cin.shot) each sub-frame: an out-of-focus flame hands over from the
+   * mesh to its smooth bokeh disc (the defocus is worked out from the lens, as the Cinema does)
+   */
+  lensFix(cin: Cinema) {
+    const cam = cin.camera;
+    cam.updateMatrixWorld(true);
+    const f = this.flamePos();
+    const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
+    const z = Math.max(0.05, f.clone().sub(cam.position).dot(fwd));
+    const coc = (2 * cin.lens.aperture * cin.pxH) / (2 * Math.tan(THREE.MathUtils.degToRad(cin.lens.fov) / 2)) * Math.abs(1 / z - 1 / Math.max(0.05, cin.lens.focus));
+    const k = THREE.MathUtils.smoothstep(coc, 6, 26);
+    this.flameU.uAmt.value = this.flameAmt * (1 - k);
+    this.bokeh.position.copy(f).add(new THREE.Vector3(0, 0.006, 0));
+    this.bokehU.uAmt.value = this.flameAmt * k * (this.flame.visible ? 1 : 0);
+  }
+
   /** the gap between the leaf's latch edge and the jamb, with the leaf swung `swing` rad (world points) */
   gapLine(swing: number) {
     const D = OFFICE.door;
@@ -298,7 +361,8 @@ export class CodaLight {
     const amt = candle * Math.max(0.15, flick) * (1 + 0.8 * flare);
     this.flameU.uTime.value = t;
     this.flameU.uGutter.value = gutter;
-    this.flameU.uAmt.value = candle * (0.85 + 0.15 * flick) * (1 + flare);
+    this.flameAmt = candle * (0.85 + 0.15 * flick) * (1 + flare);
+    this.flameU.uAmt.value = this.flameAmt;
     this.flame.visible = candle > 0.01;
     this.flame.scale.setScalar(0.6 + 0.4 * candle + 0.3 * flare);
     // the light jitters over a small disc across the sub-frames: soft shadows
@@ -308,10 +372,10 @@ export class CodaLight {
     const th = k * 2.39996;
     const jx = Math.cos(th) * r + 0.002 * noise1(t * 7, 9);
     const jz = Math.sin(th) * r;
-    this.candleSpot.position.set(f.x + jx, f.y, f.z + jz);
+    this.candleSpot.position.set(f.x + jx, f.y + 0.03, f.z + jz);
     this.candleSpot.target.position.set(f.x + jx * 2, f.y - 1, f.z + jz * 2 + 0.25);
     this.candleSpot.intensity = 1.6 * amt;
-    this.candleGlow.position.set(f.x, f.y + 0.02, f.z);
+    this.candleGlow.position.set(f.x, f.y + 0.05, f.z);
     this.candleGlow.intensity = 0.45 * amt;
     // the wall wash: from the candle toward the portraits
     const ww = clamp01(s.wall ?? 0) * candle;

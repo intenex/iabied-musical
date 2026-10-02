@@ -53,12 +53,12 @@ export class Lattice {
     const s = o.signal ?? 1;
     const u = this.mesh.u;
     u.uTime.value = t;
-    u.uEmit.value = 0.6 * g;
-    u.uSignal.value = 2.2 * s * g;
+    u.uEmit.value = 0.9 * g;
+    u.uSignal.value = 2.6 * s * g;
     u.uSigSpeed.value = 5;
-    u.uDim.value = 0.25 + 0.5 * g;
-    u.uRimAmt.value = 1.6 * g;
-    u.uLineAmt.value = 0.4;
+    u.uDim.value = 0.3 + 0.5 * Math.min(g, 1.2);
+    u.uRimAmt.value = 1.8 * g;
+    u.uLineAmt.value = 0.55;
     const p = this.pts.u;
     p.uTime.value = t;
     p.uFront.value = 1e9;
