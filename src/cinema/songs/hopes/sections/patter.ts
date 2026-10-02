@@ -109,7 +109,7 @@ const NO_ROT = 0.07;
 /** where each verdict lands on its paper (faceAnchor metres: x right, y up the sheet; rot rad) */
 const PRINT_B = { x: 0.0, y: -0.022, rot: 0.12 };
 const PRINT_D = { x: 0.0, y: -0.012, rot: -0.22 };
-const PRINT_F = { x: 0.03, y: 0.012, rot: 0.15 };
+const PRINT_F = { x: 0.03, y: -0.018, rot: 0.15 };
 /** exposure for the close shots on lamp-lit paper (the lamp's pool is hot) */
 const PAPER_EXPOSURE = 0.72;
 /** I: a short shutter so the giant stamp's drop doesn't ghost */

@@ -20,7 +20,9 @@ import { INTERLUDE } from '../copy.ts';
  */
 
 /** token diameter (m) */
-export const ATOM_D = 0.015;
+export const ATOM_D = 0.018;
+/** how much each token tumbles as it drifts (radians; small, so the letters stay readable) */
+export const TUMBLE = 0.22;
 
 export interface AtomPose {
   pos: THREE.Vector3;
@@ -128,7 +130,7 @@ export class AtomDrift {
       }
       // face the camera, with a slow tumble so they read as little coins in the air
       q.copy(cam.quaternion);
-      const tumble = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 1.1 + i) * 0.5, Math.sin(t * 0.8 + i * 2.1) * 0.6, p.spin ?? 0));
+      const tumble = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 1.1 + i) * TUMBLE, Math.sin(t * 0.8 + i * 2.1) * TUMBLE * 1.2, (p.spin ?? 0) * 0.35));
       q.multiply(tumble);
       const k = (p.scale ?? 1) * smooth(clamp01(p.show)) * (1 + 0.2 * Math.sin(clamp01(p.show) * Math.PI));
       s.set(k, k, k);

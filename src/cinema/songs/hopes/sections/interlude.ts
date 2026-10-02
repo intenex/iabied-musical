@@ -103,11 +103,11 @@ const D_SHIFT = { l: -0.045, p: -0.01 };
 const E_FROM = { l: new THREE.Vector3(-0.1, 0.02, 0.55), p: new THREE.Vector3(-0.08, 0.04, 0.8) };
 const E_TO = { l: new THREE.Vector3(-0.38, 0.34, 1.55), p: new THREE.Vector3(-0.3, 0.42, 2.1) };
 /** B: the atoms: how many, when they let go (from "atoms" over B_RELEASE s), how long they drift */
-const N_ATOMS = 110;
-const B_RELEASE = 1.25;
+const N_ATOMS = 80;
+const B_RELEASE = 1.8;
 const B_DRIFT: [number, number] = [2.0, 3.0];
 /** B: she has dissolved by this fraction of B_RELEASE after "atoms" */
-const B_DISSOLVE = 0.9;
+const B_DISSOLVE = 1.0;
 /** B: the camera (pos, aim) at the start and end of the shot; focus pulls from her to the door */
 /** B: the camera at desk level, so she stands black against the door's blue glass (offsets from her feet) */
 const B_CAM = {
@@ -191,7 +191,8 @@ function lampAt(t: number) {
 let SIL_PIECES = 1;
 /** where atom i is at time t (null = still paper) */
 function atomPose(t: number, i: number, sil: Silhouette): AtomPose | null {
-  const start0 = sil.pieceWorld(i % SIL_PIECES);
+  // spread the atoms over all of her (pieces run in rows)
+  const start0 = sil.pieceWorld(Math.floor((i * SIL_PIECES) / N_ATOMS) % SIL_PIECES);
   // top first, like her dissolve (her height runs SIL_AT.y .. SIL_AT.y + SIL_H)
   const order = 0.75 * (1 - clamp01((start0.y - SIL_AT.y) / SIL_H)) + 0.25 * hash(i * 7.77 + 1.3);
   const birth = T.atoms + order * B_RELEASE;
@@ -211,6 +212,18 @@ function atomPose(t: number, i: number, sil: Silhouette): AtomPose | null {
   const show = smooth(seg(t, birth, birth + 0.35)) * (1 - smooth(seg(pos.z, B_GOAL.fadeZ + 0.5, B_GOAL.fadeZ)));
   const blue = smooth(seg(pos.z, -0.2, B_GOAL.fadeZ + 0.3));
   return { pos, show, blue, spin: (t - birth) * (0.6 + hash(i * 4.4)) * (hash(i) > 0.5 ? 1 : -1) };
+}
+/** the middle of the atoms in the air at t (a sample of them), or null before they leave */
+function swarmCentre(t: number) {
+  const c = new THREE.Vector3();
+  let n = 0;
+  for (let i = 0; i < N_ATOMS; i += 4) {
+    const p = atomPose(t, i, W.sil);
+    if (!p || p.show < 0.5) continue;
+    c.add(p.pos);
+    n++;
+  }
+  return n ? c.divideScalar(n) : null;
 }
 function bez4(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, e: THREE.Vector3, u: number) {
   // a smooth Catmull-Rom through five points
@@ -258,10 +271,12 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const k = easeInOutCubic(seg(t, T.atoms - 0.2, T.will + 0.2));
       const pos = C.from.clone().lerp(C.to, k).add(SIL_AT);
       const tgt = C.aimFrom.clone().lerp(C.aimTo, smooth(k)).add(SIL_AT);
+      // focus follows the drift: on her, then on the middle of the swarm of atoms as it travels to the door
       const fNear = pos.distanceTo(SIL_AT.clone().add(V3(0, SIL_H * 0.6, 0)));
-      const fFar = pos.distanceTo(V3(OFFICE.door.x, 0.4, OFFICE.wallZ)) * 0.55;
-      const fk = smooth(seg(t, T.use - 0.3, T.will + 0.2));
-      return { pos, tgt, fov: P ? 44 : 30, focus: lerp(fNear, fFar, fk), ap: 0.0035 };
+      const swarm = swarmCentre(t);
+      const fSwarm = swarm ? pos.distanceTo(swarm) : fNear;
+      const fk = smooth(seg(t, T.atoms, T.atoms + 0.6));
+      return { pos, tgt, fov: P ? 44 : 30, focus: lerp(fNear, fSwarm, fk), ap: 0.0035 };
     }
     case 'C': {
       // close on the globe's face where the first factory stands; a slow push
