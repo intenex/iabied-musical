@@ -1,0 +1,8 @@
+{
+  "note": "Word starts for words neither model placed confidently, read off sync-sheet zooms of the vocal stem, cross-checked with the take's line stamps and the twin choruses. null keeps the model's time.",
+  "lines": [
+    { "section": "intro", "text": "Please welcome your hostess!", "words": [13.93, null, null, null], "why": "'Please' was interpolated at 14.41, half a second into the word. The announcer's new low voiced onset after the crowd noise is at 13.93; CTC's 'welcome' (14.59), 'your' (15.08) and 'hostess' (15.40) follow at a spoken pace" },
+    { "section": "ch2", "text": "Could a superintelligence do that?", "nth": 1, "words": [77.86, 78.1, 78.2, 79.38, null], "why": "onset-fit put 'Could' at 77.53, inside the backing '(Do that!)'. The first chorus sings the same line 0.66 s after '(Do' and 1.64 s before '(Ding'; here the new low band starts at 77.86 (the stamp says 77.87), the 'a' dip at 78.1 and the next band at 78.2. 'do' from the twin's offset (1.18 s after 'super'), just before the bright 'that' onset the model found at 79.51" },
+    { "section": "final", "text": "(Don't ask why!)", "words": [166.13, 167.55, 168.52], "why": "the template placed the twin's quick 'Don't-ask-why' at 166.39. The final chorus slows into a held ending: the voice comes back out of silence at 166.13, 'ask' brightens at 167.55 and 'why' steps up at 168.52 and is held to 170.6 (Whisper heard don't 165.8 / ask 167.5 / whyyy 168.4, with its usual +0.1 s bias)" }
+  ]
+}
