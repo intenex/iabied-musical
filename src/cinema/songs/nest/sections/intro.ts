@@ -51,6 +51,8 @@ const E_LEAD = 0.45;
 /** A: the one star fades in over these seconds; the rest of the sky over [once, once + SKY_IN] */
 const ONE_IN: [number, number] = [0.7, 2.6];
 const SKY_IN = 3.6;
+/** A: how dark the night sky is (× its exposure) while only the one star shows */
+const A_BLACK = 0.3;
 /** A: the camera starts tilting down from the star this long after "faraway" */
 const TILT_LAG = 0.35;
 /** A: where the camera stands (on the slope below the crest, looking toward the big moon) */
@@ -436,7 +438,8 @@ const section: CinemaSection = {
         cloud: A ? 0.75 * Math.sin(Math.PI * seg(t, T.faraway + 0.2, shotEnd('A') + 0.4)) : 0,
         sol: 0.25,
         defocus: s === 'B' ? 0.05 : 0.3,
-        exposure: oneK,
+        // black first: the sky itself stays near black until "Once", the one star bright in it
+        exposure: oneK * (A ? lerp(A_BLACK, 1, skyK) : 1),
       },
       grassHeight: inC || inRow ? CREST_GRASS : 1,
       fireflies: A || s === 'B' ? 0.5 : 1,
@@ -518,6 +521,8 @@ const section: CinemaSection = {
     if (A) {
       Gd.vignette = 0.55;
       Gd.bloom = 0.42;
+      const k0 = smooth(seg(sub.frameT, T.once, T.once + SKY_IN));
+      Gd.lift = [0.006 * k0, 0.008 * k0, 0.014 * k0];
     }
     if (s === 'B') {
       Gd.bloom = 0.38;
