@@ -86,6 +86,8 @@ const ROW_P = [
 const STONE = 0.034;
 /** the crest's grass is shorter where the birds nest (multiplier) */
 const CREST_GRASS = 0.55;
+/** D (9:16): the camera over the two columns of nests ([x, height above ground, z]) */
+const D_CAM_P = { pos: [0.0, 1.85, 1.55], tgt: [0.0, -0.1, -0.12], fov: 40 };
 /** D: the click: how fast a nest lights on its word (s) and the flash decay */
 const LIGHT_IN = 0.16;
 const FLASH_TAU = 0.22;
@@ -267,9 +269,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     }
     case 'D': {
       if (P) {
-        const pos = G(0.04, 1.35, 1.3).add(V3(0.04 * u, -0.08 * u, -0.1 * u));
-        const tgt = G(0, -0.1, -0.02);
-        return { pos, tgt, fov: 42, focus: pos.distanceTo(G(0, -0.08, 0)), ap: 0.005 };
+        const pos = G(D_CAM_P.pos[0], D_CAM_P.pos[2], D_CAM_P.pos[1]).add(V3(0.03 * u, -0.06 * u, -0.08 * u));
+        const tgt = G(D_CAM_P.tgt[0], D_CAM_P.tgt[2], D_CAM_P.tgt[1]);
+        return { pos, tgt, fov: D_CAM_P.fov, focus: pos.distanceTo(G(0, -0.08, 0)), ap: 0.005 };
       }
       const pos = G(-0.12 + 0.24 * u, 1.75, 1.02 - 0.08 * u);
       const tgt = G(-0.03 + 0.06 * u, -0.05, 0.02);
@@ -543,9 +545,20 @@ const section: CinemaSection = {
       const inside = smooth(seg(sp.y, edge, edge + 160)) * smooth(seg(sp.x, edge, edge + 80)) * smooth(seg(cin.W - sp.x, edge, edge + 80));
       const a = smooth(seg(t, T.faraway, T.faraway + 0.3)) * (1 - smooth(seg(t, T.there - 0.2, T.there + 0.3))) * inside;
       if (sp.visible && a > 0.01) {
-        const lx = Math.min(cin.W - edge - 520 * k, Math.max(edge, sp.x + 60 * k));
-        const ly = Math.min(cin.H - edge, Math.max(edge + 40, sp.y + 90 * k));
-        drawNote(c, lx, ly, INTRO.far, { a, k: k * 1.0, write: seg(t, T.faraway, T.faraway + 0.7), leader: { x: sp.x, y: sp.y } });
+        // one line in 16:9; in 9:16 it wraps onto two lines so it never runs off the frame
+        const words = INTRO.far.split(' ');
+        const lines = P ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : [INTRO.far];
+        const kk = k * (P ? 0.95 : 1.0);
+        c.save();
+        c.font = `300 ${24 * kk}px "Martian Mono"`;
+        const wMax = Math.max(...lines.map((l) => c.measureText(l).width));
+        c.restore();
+        const lx = Math.min(cin.W - edge - wMax, Math.max(edge, sp.x + 60 * k));
+        const ly = Math.min(cin.H - edge - 40 * (lines.length - 1) * kk, Math.max(edge + 40, sp.y + 90 * k));
+        const w0 = seg(t, T.faraway, T.faraway + 0.7);
+        lines.forEach((l, i) =>
+          drawNote(c, lx, ly + i * 40 * kk, l, { a, k: kk, write: seg(w0, i / lines.length, (i + 1) / lines.length), leader: i === 0 ? { x: sp.x, y: sp.y } : null }),
+        );
       }
     }
     if (s === 'C') {
