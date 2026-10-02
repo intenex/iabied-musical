@@ -235,6 +235,10 @@ export function plaqueEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
   panel(22, 3, QZ.turquoise, 0.7, [0, -1, -16]);
   // the warm floor bounce in front, and a cool fill card high right
   panel(16, 5, 0x8a5a24, 0.6, [0, -9, 10]);
+  // the house: a broad warm glow behind the cameras (the lit front of the set bouncing back), so a plaque
+  // face turned to the audience reflects warm gold rather than the dark
+  panel(18, 5, 0xffc27a, 1.5, [0, 2.5, 15]);
+  panel(6, 3, 0xffe2b0, 3.0, [-5, 6, 13]);
   panel(4, 6, 0xcfe0ff, 1.2, [14, 5, 4]);
   const pm = new THREE.PMREMGenerator(renderer);
   const tex = pm.fromScene(scene, 0.035).texture;
@@ -383,7 +387,7 @@ function faceTextures(head: string, line: string, id: string, fw: number, fh: nu
     // colour: brass (white multiplies the brass colour), the wax a warm near-black
     const x = (i % W) / W;
     const y = Math.floor(i / W) / H;
-    const tarnish = 0.93 + 0.07 * h1(Math.floor(x * 40) * 3.1 + Math.floor(y * 12) * 17.3);
+    const tarnish = 0.975 + 0.025 * Math.sin(x * 9.0 + Math.sin(y * 5.0) * 1.3) * Math.sin(y * 7.0 + x * 3.0);
     const wax = [26, 20, 14];
     cimg.data[p] = Math.round(255 * tarnish * (1 - cr) + wax[0] * cr);
     cimg.data[p + 1] = Math.round(246 * tarnish * (1 - cr) + wax[1] * cr);
@@ -396,7 +400,7 @@ function faceTextures(head: string, line: string, id: string, fw: number, fh: nu
     // roughness: brushed plate ~0.3, the wax matte 0.75
     const row = Math.floor(i / W);
     const streak = h1(row * 2.3) * 0.6 + h1(Math.floor(row / 4) * 5.9) * 0.4;
-    const rv = (0.22 + 0.14 * streak) * (1 - cr) + 0.75 * cr;
+    const rv = (0.25 + 0.06 * streak) * (1 - cr) + 0.75 * cr;
     rimg.data[p] = rimg.data[p + 1] = rimg.data[p + 2] = Math.round(255 * rv);
     rimg.data[p + 3] = 255;
   }
@@ -554,7 +558,7 @@ export class Plaque {
             float bead = exp(-d * d) * uClickAmt;
             totalEmissiveRadiance += uHot * bead * (fx.g * 9.0 + fx.r * 2.4) * uGlow;
             // lit: the engraving's walls glow warm, the plate takes the slot lamp's uplight
-            totalEmissiveRadiance += uWarm * uLit * uGlow * fx.g * 0.35;
+            totalEmissiveRadiance += uWarm * uLit * uGlow * fx.g * 0.12;
             float up = uLamp * (0.35 + 0.65 * (1.0 - vPlUv.y)) * (1.0 - fx.r * 0.85);
             totalEmissiveRadiance += uWarm * up * 0.05;
           }`,
