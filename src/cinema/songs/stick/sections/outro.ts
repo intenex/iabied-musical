@@ -56,22 +56,23 @@ const MIND_HOLD = 0.7;
 /** C: the end card fades up this long after the fire starts to die, over CARD_FADE s */
 const CARD_LAG = 1.4;
 const CARD_FADE = 1.2;
-/** the end card's right margin in 16:9 (design px) */
-const CARD_RIGHT = 120;
+/** the end card's left margin in 16:9 (design px) */
+const CARD_LEFT = 120;
 /** the cast: the skeptic on his stone left of the fire (facing it, his back to the sea), the lookout at the
  *  waterline looking out to the mind */
-const SKEPTIC_AT = new THREE.Vector3(-1.75, 0, 0.5);
-const LOOKOUT_AT = new THREE.Vector3(-3.0, 0, SHORE.waterZ + 0.55);
+const SKEPTIC_AT = new THREE.Vector3(-1.6, 0, 0.6);
+const LOOKOUT_AT = new THREE.Vector3(-2.4, 0, SHORE.waterZ + 0.55);
 /** his shield rests in the sand behind him (so his hands and the whetstone show) */
-const SHIELD_AT = new THREE.Vector3(-2.6, 0, 0.15);
+const SHIELD_AT = new THREE.Vector3(-2.45, 0, 0.3);
 /** camera: A close on the skeptic, B high over his shoulder on the sea (16:9 / 9:16) */
 const CAM = {
   /** A: from his front-left, turned ~30° toward the sea on his right, so the mind (far left) stays out of frame */
-  a: { pos: new THREE.Vector3(-2.35, 0.8, 2.95), tgt: new THREE.Vector3(-0.75, 0.66, 0.25), fov: 34 },
-  aP: { pos: new THREE.Vector3(-2.6, 0.95, 3.6), tgt: new THREE.Vector3(-0.9, 0.78, 0.0), fov: 50 },
-  /** B: up behind his right shoulder: him in the foreground, her at the waterline, the mind over the sea */
-  b: { pos: new THREE.Vector3(0.2, 1.05, 3.6), tgt: new THREE.Vector3(-5.6, 4.6, -60), fov: 40 },
-  bP: { pos: new THREE.Vector3(1.0, 1.4, 4.8), tgt: new THREE.Vector3(-16, 9, -60), fov: 56 },
+  a: { pos: new THREE.Vector3(-2.25, 0.82, 3.1), tgt: new THREE.Vector3(-0.6, 0.68, 0.35), fov: 34 },
+  aP: { pos: new THREE.Vector3(-2.45, 0.95, 3.75), tgt: new THREE.Vector3(-0.75, 0.8, 0.1), fov: 50 },
+  /** B: up and back to his left: the mind far out over the sea, upper left; the lookout at the waterline looking
+   *  out at it; him by the fire facing it (his back to the mind); the fire at the right */
+  b: { pos: new THREE.Vector3(-3.5, 1.3, 4.8), tgt: new THREE.Vector3(11.0, -0.8, -53.4), fov: 40 },
+  bP: { pos: new THREE.Vector3(-3.0, 1.4, 5.6), tgt: new THREE.Vector3(-0.9, -2.8, -54.4), fov: 60 },
 };
 /** the moon's and the mind's glade on the wave crests (builder A's glade, 1 = default) */
 const GLADE = 0.55;
@@ -111,7 +112,7 @@ function camFor(ctx: SectionCtx, t: number) {
   const pos = aPos.lerp(b.pos, k);
   // arc the crane up and round (no straight line)
   pos.y += Math.sin(Math.PI * k) * 0.45;
-  pos.x += Math.sin(Math.PI * k) * 0.6;
+  pos.z += Math.sin(Math.PI * k) * 0.5;
   const tgt = a.tgt.clone().lerp(b.tgt, smooth(k));
   // C: a last slow drift toward the horizon
   const drift = smooth(seg(t, T.mindEnd, T.end)) * 0.5;
@@ -179,12 +180,13 @@ const section: CinemaSection = {
     const lift = (1 - ca) * 10;
     c.save();
     c.globalAlpha = ca;
-    // 16:9: right-aligned over the dark sand right of the dead fire; 9:16: centred low
-    c.textAlign = P ? 'center' : 'right';
+    // 16:9: left-aligned over the dark sand under the lookout (the skeptic and the dead fire are on the right);
+    // 9:16: centred low
+    c.textAlign = P ? 'center' : 'left';
     c.textBaseline = 'middle';
     const ts = P ? 84 : 80;
     const cy = cin.cy + (P ? 560 : 330);
-    const cx = P ? cin.cx : cin.W - CARD_RIGHT;
+    const cx = P ? cin.cx : CARD_LEFT;
     const title = SHARED.endCard.title;
     c.font = `900 ${ts}px "Big Shoulders Display"`;
     (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${ts * 0.05}px`;

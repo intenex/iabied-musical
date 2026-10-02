@@ -53,7 +53,7 @@ const D_LEAD = 0.1;
 const E_LEAD = 0.25;
 /** E: the swoop back over the lit square takes this long from "You"³; then the camera sinks this fraction of the
  *  way toward it by the last "allowed" */
-const E_SWOOP = 1.9;
+const E_SWOOP = 1.3;
 const E_SINK = 0.35;
 /** the cut to black lands this long after the last "allowed" starts */
 const BLACK_LAG = 0.0;
@@ -103,7 +103,7 @@ const RISE_EARLY = 0.15;
 /** D: the tilt out to the horizon takes this long from "How"¹ */
 const TILT = 1.1;
 /** the lit circle seen from above: a soft warm pool on the sand (radius m, strength) */
-const POOL = { r: 6.9, amt: 0.55 };
+const POOL = { r: 6.9, amt: 0.42 };
 /** the fire swells as we rise, so its circle fills its square seen from above (builder A's intensity / radius) */
 const FIRE_HIGH = { intensity: 2.2, radius: 7.2 };
 /** C: the rise (m above the beach at the top) */
