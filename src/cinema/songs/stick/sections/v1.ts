@@ -242,10 +242,9 @@ const section: CinemaSection = {
     } else S.skeptic.pose({ ...FIGURE_POSES.idle, t, pos: SKEPTIC_AT, face: 1, show: 0 });
     S.board.set(t, T, onBeach && (shot === 'S5' || shot === 'S6' || shot === 'S7'));
     // while he counts, his firelit shadow would fall across the board (a face-like blot): keep the board clean
+    // (only the paper parts: the speech scroll and the contact shadow must never cast)
     const cast = shot !== 'S5';
-    S.skeptic.root.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh) o.castShadow = cast;
-    });
+    for (const m of Object.values(S.skeptic.piece.meshes)) m.castShadow = cast;
 
     // ---- camera
     if (shot === 'S1' || shot === 'S2') {
