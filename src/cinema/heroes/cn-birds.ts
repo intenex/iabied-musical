@@ -1,15 +1,20 @@
 import * as THREE from 'three';
 import { loadModel, eachMaterial, type ModelInstance } from '../kit/models.ts';
 import { SKY } from './cn-world.ts';
+import type { Cinema } from '../cinema.ts';
 
 /**
  * THE TWO BIRD-ALIENS (No. 06 "Correct Nest", builder A). "They looked a bit
  * like birds, thought a bit like humans." A real rigged songbird model
  * (`bird` in assets/models.json: the sparrow; `dove` for variety in flocks),
- * driven by its own clips plus bone posing for the poses it has no clip for
- * (lying back in the grass, sitting, nuzzling, pointing with a wing). Plumage
- * gets a subtle alien sheen: HIS is warmer (gold), HERS cooler (teal-violet),
- * so you can always tell them apart. Never humans, never robots.
+ * driven by its own clips plus bone posing for the poses it has no clip for.
+ * THE HEROES ARE THE BULLFINCH (`dove` in assets/models.json: a clean, real
+ * songbird; black cap, grey back, white rump). Real dimorphism tells them
+ * apart: HE has the male's orange-red breast (warm), SHE the female's soft
+ * grey-buff (cool). The alien touch is only a faint iridescent sheen. Its
+ * single clip is a flight loop, so every grounded pose (perch, sit, lie,
+ * peck, point) is built from bones in perch(). The sparrow (`bird`) remains
+ * available (model: 'bird'). Never humans, never robots.
  *
  * Units: metres. A bird is BIRD.length (0.34 m) from bill tip to tail tip by
  * default: a big, crow-sized songbird next to 5.5 cm river stones.
@@ -18,13 +23,13 @@ import { SKY } from './cn-world.ts';
  * point its back rests on).
  *
  * ---------------------------------------------------------------- API
- *   const him = new Bird('him', { env: cin.envMap })     // 'him' | 'her' | 'elder' | 'flock'
+ *   const him = new Bird('him', { env: cin.envMap })     // 'him' | 'her' | 'elder' | 'flock' (model: 'dove' default)
  *   await him.ready; group.add(him.group)
  *   him.pose({                       // every sub-frame (pure function of time)
  *     t,                             // seconds (breathing, idle clip, flap)
  *     pos, yaw?, pitch?, roll?,      // placement; pitch/roll tilt the whole body (radians)
  *     action?,                       // 'idle' (default: standing, small head turns from the Look clip)
- *                                    // 'peck' (the Bite clip; u = 0..1 through one peck)
+ *                                    // 'peck' (u = 0..1 through one peck: 0.5 = the beak at its lowest)
  *                                    // 'carry' (standing, head low, beak just open: a stone in it)
  *                                    // 'shake' (a feather shake; u 0..1)
  *                                    // 'sit' (settled low on its belly, legs tucked: brooding on a nest)
@@ -50,9 +55,12 @@ import { SKY } from './cn-world.ts';
  *   him.beakWorld()                  // bill tip (world): where a held stone sits (Nest.update({ held }))
  *   him.headWorld() / him.eyeWorld() // for framing, focus and HUD
  *   him.chestWorld()                 // body centre
- *   Bird.TEMPORARY                   // true while a stand-in model is used (false: the real sparrow)
+ *   profileShot(cin, [him, her], { az?, dist?, height?, fov? })  // a tender rim-lit three-quarter two-shot
+ *                                    //   (returns { pos, target, fov, focus, aperture } for cin.shot, plus
+ *                                    //   `clear`: grass partings along the sightline for CnWorld.update)
  *
- *   const flock = new Flock(n, { env, model?: 'bird' | 'dove' | 'mix' })   // cheap clones, varied tints
+ *   const flock = new Flock(n, { env, model?: 'dove' | 'bird' | 'mix' })   // bullfinches by default (half
+ *                                    //   male, half female colouring); 'bird' = sparrows
  *   await flock.ready; group.add(flock.group)
  *   flock.update(t, (i) => BirdPose)  // pose member i
  *   flock.birds[i]                    // each member is a Bird
@@ -65,11 +73,43 @@ export const BIRD = {
   models: ['bird', 'dove'] as const,
 };
 
+const NOFOLD = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnnofold') === '1';
 const DBG_ALBEDO = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnbirddbg') === '1';
 /** plumage correction over the feather texture: pale → buff, red patches → chestnut (0..1), overall gain */
 const PLUMAGE = { buff: 1.0, buffRGB: [0.066, 0.047, 0.03], streakRGB: [0.03, 0.019, 0.012], chestnut: 1.0, gain: 1.0 };
 /** the bill: where it starts along head → tip (0..1), its radius (× length), its horn colour (linear) */
 const BEAK = { start: 0.42, radius: 0.32, horn: [0.075, 0.062, 0.05] };
+/** the dove's (bullfinch's) grounded posture: body tilt (rad, nose up), leg aims, wing fold aims [back/fwd, up, out], hand roll */
+export const DOVE = {
+  tilt: 0.42,
+  sitTilt: 0.3,
+  lieTilt: 0.3,
+  /** 'lie': how far it leans toward the other bird (rad, × wing) */
+  lean: 0.08,
+  thigh: 0.9,
+  shin: 0.55,
+  sitLeg: 1.6,
+  sitSink: 0.0,
+  lieSink: 0.0,
+  hum: [1.0, 0.2, 0.08],
+  fore: [1.0, 0.1, 0.0],
+  hand: [1.0, 0.15, -0.08],
+  rollHum: 1.57,
+  rollFore: 0,
+  roll: 0.6,
+  /** the right wing's roll direction relative to the mirrored left (its bones aren't mirrored) */
+  rSign: 1,
+  rollHumR: -0.8,
+  rollR: 0.6,
+  foreR: [1.0, 0.1, -0.35],
+  handR: [1.0, 0.15, -0.3],
+  peckNeck: 0.9,
+  peckHead: 0.5,
+};
+/** the sparrow's Bite clip: head up / beak lowest / back up (s), for 'peck' u 0 → 0.5 → 1 */
+const PECK_CLIP = { up: 1.3, low: 1.6, end: 1.875 };
+/** the female bullfinch's breast tint (multiplies the texel's luminance) */
+const FEMALE = [1.2, 1.04, 0.92];
 /** the highest a bird's gaze goes (rad above horizontal) */
 const LOOK_MAX_EL = 0.7;
 /** the jaw at rest: an extra close (rad, about the bird's side axis) so the beak never hangs open */
@@ -79,11 +119,14 @@ const TAIL_REST = 0.68;
 /** Loop subdivision levels for the sparrow's body (rounder silhouette in close-ups) */
 const SUBDIV = 1;
 /** the eye: its spot in the feather texture (uv), how far it sits out of the head and its radius (mesh units) */
-const EYE = { uv: [0.711, 0.318], out: -0.12, r: 0.36, catch: 0.2 };
+const EYES = {
+  bird: { uv: [0.711, 0.318], out: -0.12, r: 0.36, catch: 0.2 },
+  dove: { uv: [0.371, 0.254], out: -0.04, r: 0.16, catch: 0.22 },
+};
 const CATCH_GEO = new THREE.SphereGeometry(1, 10, 8);
 const CATCH_MAT = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.55, 1.7) });
 /** the 'lie' pose: chest raised (rad), sunk into the grass / shifted back (× length), legs folded, head tipped back */
-export const LIE = { recline: 0.16, lift: 0.15, back: 0.0, leg: 0.9, knee: 1.2, chin: 0.35 };
+export const LIE = { recline: 0.12, lift: 0.24, back: 0.0, leg: 0.9, knee: 1.2, chin: 0.35, lean: 0.2 };
 /** how a wing folds against the body (tuned by eye against the sparrow) */
 export const FOLD = { back: 0.95, down: 0.65, out: -0.05, roll: 0.9, len: 0.28, elbow: 0.0 };
 
@@ -110,6 +153,7 @@ export interface BirdPose {
 }
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
 const smooth = (x: number) => {
   const u = clamp01(x);
@@ -144,6 +188,13 @@ const RIG = {
     legs: ['l_hip_06', 'r_hip_024'],
     knees: ['l_knee_07', 'l_knee1_025'],
     toes: ['l_ball_09', 'l_ball1_027'],
+    toeEnds: ['l_fingers1_end_011', 'l_fingers2_end_029'],
+    ankles: ['l_ankle_08', 'l_ankle1_026'],
+    neck: '',
+    elbows: ['l_wing1_018', 'r_wing1_021'],
+    wrists: ['l_wing2_019', 'r_wing2_022'],
+    /** which way the model's beak points in its own space (-1: -z) */
+    face: -1,
     clip: { fly: 'AA_Sparrow_Fly', peck: 'Sparrow_Bite', jump: 'Sparrow_Jump', look: 'Sparrow_Look', shake: 'Sparrow_Shake' },
   },
   dove: {
@@ -160,7 +211,14 @@ const RIG = {
     legs: ['Hip_L_00', 'Hip_R_03'],
     knees: ['Knee_L_053', 'Knee_R_04'],
     toes: ['Toes_L_058', 'Toes_R_09'],
-    clip: { fly: 'Take 001', peck: 'Take 001', jump: 'Take 001', look: 'Take 001', shake: 'Take 001' },
+    toeEnds: ['ToesEnd_L_071', 'ToesEnd_R_022'],
+    ankles: ['Ankle_L_054', 'Ankle_R_05'],
+    neck: 'Neck_M_042',
+    elbows: ['Elbow_L_049', 'Elbow_R_038'],
+    wrists: ['Wrist_L_050', 'Wrist_R_039'],
+    face: 1,
+    // one flight loop only: grounded poses start from the bind pose ('') and are posed by bone
+    clip: { fly: 'Take 001', peck: '', jump: '', look: '', shake: '' },
   },
 } as const;
 type RigId = keyof typeof RIG;
@@ -348,6 +406,11 @@ interface Rig {
   legs: THREE.Bone[];
   knees: THREE.Bone[];
   toes: THREE.Bone[];
+  toeEnds: THREE.Bone[];
+  ankles: THREE.Bone[];
+  neck?: THREE.Bone;
+  elbows: THREE.Bone[];
+  wrists: THREE.Bone[];
   rest: Map<THREE.Bone, THREE.Quaternion>;
 }
 
@@ -366,6 +429,8 @@ export class Bird {
   private seed = 1;
   private natLen = 1;
   private restP = new Map<THREE.Bone, THREE.Vector3>();
+  /** wing bone rotations at the flight clip's most open moment */
+  private extQ = new Map<THREE.Bone, THREE.Quaternion>();
   private restS = new Map<THREE.Bone, THREE.Vector3>();
   /** every bone back to its bind pose (bones a clip doesn't animate must not keep last frame's tweaks) */
   private resetBones() {
@@ -379,7 +444,7 @@ export class Bird {
   }
   constructor(who: BirdWho, o: { env: THREE.Texture; model?: RigId; seed?: number; tint?: THREE.ColorRepresentation; sheen?: THREE.ColorRepresentation }) {
     this.who = who;
-    this.rigId = o.model ?? 'bird';
+    this.rigId = o.model ?? 'dove';
     this.seed = o.seed ?? (who === 'him' ? 1 : who === 'her' ? 2 : who === 'elder' ? 3 : 4);
     this.group.add(this.body);
     this.body.add(this.pivot);
@@ -388,8 +453,8 @@ export class Bird {
       const inst = (this.inst = m.instance());
       const R = RIG[this.rigId];
       for (const [k, frag] of Object.entries(R.clip)) {
-        const c = m.clips.find((cl) => cl.name.endsWith(frag)) ?? m.clips[0];
-        this.clipNames[k] = c.name;
+        const c = frag ? (m.clips.find((cl) => cl.name.endsWith(frag)) ?? m.clips[0]) : null;
+        this.clipNames[k] = c ? c.name : '';
       }
       const B = (f: string) => boneLike(inst, f);
       const rest = new Map<THREE.Bone, THREE.Quaternion>();
@@ -416,12 +481,39 @@ export class Bird {
         legs: R.legs.map(B).filter(Boolean) as THREE.Bone[],
         knees: R.knees.map(B).filter(Boolean) as THREE.Bone[],
         toes: R.toes.map(B).filter(Boolean) as THREE.Bone[],
+        toeEnds: R.toeEnds.map(B).filter(Boolean) as THREE.Bone[],
+        ankles: R.ankles.map(B).filter(Boolean) as THREE.Bone[],
+        neck: R.neck ? B(R.neck) : undefined,
+        elbows: R.elbows.map(B).filter(Boolean) as THREE.Bone[],
+        wrists: R.wrists.map(B).filter(Boolean) as THREE.Bone[],
         rest,
       };
       if (!this.rig.head || !this.rig.beak) throw new Error(`bird model "${this.rigId}": head/beak bones not found (${[...inst.bones().keys()].slice(0, 16).join(', ')})`);
       // the model faces -z: turn it so the beak points along +z; measure its length in the standing clip
       this.pivot.add(inst.root);
-      this.pivot.rotation.y = Math.PI;
+      this.pivot.rotation.y = R.face < 0 ? Math.PI : 0;
+      // the most open wing in the flight clip: 'point' unfolds the wing to this, then aims it
+      {
+        const fly = this.clipNames.fly;
+        const clip = m.clips.find((c) => c.name === fly);
+        let best = -1;
+        let bestT = 0;
+        const N = 24;
+        for (let i = 0; i < N; i++) {
+          const tt = ((clip?.duration ?? 1) * i) / N;
+          inst.pose(fly, tt);
+          this.pivot.updateMatrixWorld(true);
+          const a = this.rig.tipL?.getWorldPosition(V(0, 0, 0));
+          const b = this.rig.tipR?.getWorldPosition(V(0, 0, 0));
+          const span = a && b ? Math.hypot(a.x - b.x, a.z - b.z) - Math.abs(a.y - b.y) * 0.0 - Math.abs((a.y + b.y) / 2 - this.rig.hips!.getWorldPosition(V(0, 0, 0)).y) * 0.6 : 0;
+          if (span > best) {
+            best = span;
+            bestT = tt;
+          }
+        }
+        inst.pose(fly, bestT);
+        for (const bn of [...this.rig.wingL, ...this.rig.wingR, ...this.rig.elbows, ...this.rig.wrists]) this.extQ.set(bn, bn.quaternion.clone());
+      }
       inst.pose(this.clipNames.look, 0);
       this.group.updateMatrixWorld(true);
       // measured in the bird group's own space (it may already sit under a moved or scaled parent)
@@ -434,7 +526,7 @@ export class Bird {
       this.group.updateMatrixWorld(true);
       // stand the feet on y = 0
       let minY = Infinity;
-      for (const t of this.rig.toes) minY = Math.min(minY, loc(t).y);
+      for (const t of this.rig.toeEnds.length ? this.rig.toeEnds : this.rig.toes) minY = Math.min(minY, loc(t).y);
       if (!Number.isFinite(minY)) minY = 0;
       this.pivot.position.y = -minY + BIRD.length * 0.012;
       // plumage: the feather texture, smooth normals, a subtle alien sheen and thin-film shimmer
@@ -451,7 +543,7 @@ export class Bird {
           mesh.geometry = g;
           this.addEyes(mesh as THREE.SkinnedMesh, o.env);
           this.markBeak(mesh as THREE.SkinnedMesh);
-        } else smoothSeams(mesh.geometry as THREE.BufferGeometry);
+        } else if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) this.addEyes(mesh as THREE.SkinnedMesh, o.env);
         const pm = new THREE.MeshPhysicalMaterial({
           map: src.map ?? null,
           color: tint,
@@ -473,7 +565,27 @@ export class Bird {
         // natural plumage first: the texture's pale breast becomes a warm buff grey (a sparrow's, not
         // bleached white) and its red-brown patches a soft chestnut; then a gentle per-bird hue shift
         const ds = L.desat;
+        const remap = this.rigId === 'bird';
+        // the shader text is the same for every bird; the values baked into it differ, so each look gets its own program
+        pm.customProgramCacheKey = () => `cn-bird:${this.rigId}:${who}:${who === 'flock' ? this.seed % 2 : 0}:${ds}:${DBG_ALBEDO ? 1 : 0}`;
         pm.onBeforeCompile = (sh) => {
+          if (!remap) {
+            // the bullfinch: he keeps the male's orange-red breast; she has the female's soft grey-buff
+            // breast (real dimorphism: his warmer, hers cooler)
+            const fem = who === 'her' || (who === 'flock' && this.seed % 2 === 1) ? 1 : 0;
+            sh.fragmentShader = sh.fragmentShader.replace(
+              '#include <map_fragment>',
+              `#include <map_fragment>
+               {
+                 vec3 c = diffuseColor.rgb;
+                 float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+                 float orange = smoothstep(0.08, 0.25, c.r - c.b) * smoothstep(0.03, 0.12, c.r - c.g);
+                 c = mix(c, lum * vec3(${FEMALE.join(', ')}), orange * ${fem.toFixed(1)});
+                 diffuseColor.rgb = mix(c, vec3(dot(c, vec3(0.2126, 0.7152, 0.0722))), ${ds.toFixed(3)});
+               }`,
+            );
+            return;
+          }
           sh.vertexShader = sh.vertexShader
             .replace('#include <common>', '#include <common>\nattribute float aBeak; varying float vBeak;')
             .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBeak = aBeak;');
@@ -487,8 +599,8 @@ export class Bird {
                vec3 c = diffuseColor.rgb;
                float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
                float redK = smoothstep(0.012, 0.06, c.r - max(c.g, c.b)) * ${PLUMAGE.chestnut.toFixed(3)};
-               float paleK = smoothstep(0.04, 0.3, lum) * ${PLUMAGE.buff.toFixed(3)} * (1.0 - redK);
-               vec3 buff = vec3(${PLUMAGE.buffRGB.join(', ')}) * (0.75 + 0.5*lum);
+               float paleK = smoothstep(0.015, 0.2, lum) * ${PLUMAGE.buff.toFixed(3)} * (1.0 - redK);
+               vec3 buff = vec3(${PLUMAGE.buffRGB.join(', ')}) * (0.45 + 1.1*sqrt(lum));
                c = mix(c, buff, paleK);
                c = mix(c, vec3(${PLUMAGE.streakRGB.join(', ')}) * (0.8 + 0.6*lum), redK);
                lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -541,6 +653,7 @@ export class Bird {
 
   /** wet eyes: glossy dark spheres set into the sockets (found by the eye's spot in the feather texture) */
   private addEyes(mesh: THREE.SkinnedMesh, env: THREE.Texture) {
+    const EYE = EYES[this.rigId];
     const g = mesh.geometry as THREE.BufferGeometry;
     const pos = g.getAttribute('position') as THREE.BufferAttribute;
     const uv = g.getAttribute('uv') as THREE.BufferAttribute;
@@ -653,12 +766,105 @@ export class Bird {
     this.turn(bones[1], U, sg * FOLD.elbow * k);
     sh.updateMatrixWorld(true);
   }
+  /** unfold one wing from its folded pose to the open flight pose (k), then swing it to point along `aim` */
+  private pointWing(side: 'L' | 'R', k: number, aim?: THREE.Vector3Like) {
+    if (k <= 0) return;
+    const i = side === 'L' ? 0 : 1;
+    const chain = [...(side === 'L' ? this.rig.wingL : this.rig.wingR), this.rig.elbows[i], this.rig.wrists[i]];
+    const seen = new Set<THREE.Bone>();
+    for (const b of chain) {
+      if (!b || seen.has(b)) continue;
+      seen.add(b);
+      const q = this.extQ.get(b);
+      if (q) b.quaternion.slerp(q, k);
+    }
+    this.group.updateMatrixWorld(true);
+    const bones = side === 'L' ? this.rig.wingL : this.rig.wingR;
+    const tip = side === 'L' ? this.rig.tipL : this.rig.tipR;
+    if (aim) this.aimChain(bones[0], bones[0], tip, V(aim.x, aim.y, aim.z), k);
+  }
   private restWing(side: 'L' | 'R', k: number) {
     const bones = side === 'L' ? this.rig.wingL : this.rig.wingR;
     for (const b of bones) {
       const r = this.rig.rest.get(b);
       if (r) b.quaternion.slerp(r, k);
     }
+  }
+
+  /**
+   * the dove (bullfinch) has only a flight clip: every grounded pose is built here from its bind pose.
+   * Body tilted nose-up on bent legs with the toes on the ground, wings folded along the back (humerus
+   * back, forearm forward, hand back), tail closed; 'sit'/'nuzzle'/'lie' settle lower.
+   */
+  private perch(act: BirdAction, p: BirdPose) {
+    const D = DOVE;
+    const low = act === 'sit' || act === 'nuzzle' ? 1 : act === 'lie' ? 1 : 0;
+    const toward = (p.side ?? 'R') === 'L' ? -1 : 1;
+    const tilt = act === 'lie' ? D.lieTilt : low ? D.sitTilt : D.tilt;
+    this.body.rotation.set(-tilt, 0, act === 'lie' ? toward * D.lean * (p.wing ?? 0.6) : 0);
+    this.group.updateMatrixWorld(true);
+    const gq = this.body.getWorldQuaternion(new THREE.Quaternion());
+    const yq = this.group.getWorldQuaternion(new THREE.Quaternion());
+    const Fh = V(0, 0, 1).applyQuaternion(yq); // horizontal forward
+    const Yw = V(0, 1, 0);
+    const Fb = V(0, 0, 1).applyQuaternion(gq);
+    const Ub = V(0, 1, 0).applyQuaternion(gq);
+    const Lb = V(1, 0, 0).applyQuaternion(gq); // the bird's left
+    const legK = low ? D.sitLeg : 1;
+    // legs: thigh down-forward, shin down-back, toes forward along the ground
+    for (let i = 0; i < this.rig.legs.length; i++) {
+      const hip = this.rig.legs[i];
+      const knee = this.rig.knees[i];
+      const ankle = this.rig.ankles[i];
+      const toe = this.rig.toes[i];
+      const end = this.rig.toeEnds[i];
+      const sg = i === 0 ? 1 : -1;
+      const side = Lb.clone().multiplyScalar(sg);
+      this.aimChain(hip, hip, knee, Yw.clone().multiplyScalar(-1).addScaledVector(Fh, D.thigh * legK).addScaledVector(side, 0.12), 1);
+      this.aimChain(knee, knee, ankle, Yw.clone().multiplyScalar(-1).addScaledVector(Fh, -D.shin * legK).addScaledVector(side, 0.05), 1);
+      if (toe && end) this.aimChain(toe, toe, end, Fh.clone().addScaledVector(Yw, -0.12), 1);
+    }
+    // wings folded along the back
+    const fold = (sideKey: 'L' | 'R', k: number) => {
+      if (k <= 0) return;
+      const i = sideKey === 'L' ? 0 : 1;
+      const sg = sideKey === 'L' ? 1 : -1;
+      const out = Lb.clone().multiplyScalar(sg);
+      const bones = sideKey === 'L' ? this.rig.wingL : this.rig.wingR;
+      const tip = sideKey === 'L' ? this.rig.tipL : this.rig.tipR;
+      const sh = bones[0];
+      const el = this.rig.elbows[i];
+      const wr = this.rig.wrists[i];
+      const rollAbout = (b: THREE.Bone | undefined, child: THREE.Object3D | undefined, ang: number) => {
+        if (!b || !child || !ang) return;
+        const a = b.getWorldPosition(V(0, 0, 0));
+        const ax = child.getWorldPosition(V(0, 0, 0)).sub(a).normalize();
+        const pq = b.parent!.getWorldQuaternion(new THREE.Quaternion());
+        const rs = sideKey === 'R' ? D.rSign : 1;
+        const rw = new THREE.Quaternion().setFromAxisAngle(ax, sg * rs * ang * k);
+        b.quaternion.copy(pq.clone().invert().multiply(rw).multiply(pq).multiply(b.quaternion));
+        b.updateMatrixWorld(true);
+      };
+      this.aimChain(sh, sh, el, Fb.clone().multiplyScalar(-D.hum[0]).addScaledVector(Ub, D.hum[1]).addScaledVector(out, D.hum[2]), k);
+      rollAbout(sh, el, sideKey === 'R' ? -D.rollHumR : D.rollHum);
+      const foreA = sideKey === 'R' ? D.foreR : D.fore;
+      this.aimChain(el, el, wr, Fb.clone().multiplyScalar(foreA[0]).addScaledVector(Ub, foreA[1]).addScaledVector(out, foreA[2]), k);
+      rollAbout(el, wr, D.rollFore);
+      const hand = sideKey === 'R' ? D.handR : D.hand;
+      const fore = sideKey === 'R' ? D.foreR : D.fore;
+      void fore;
+      this.aimChain(wr, wr, tip, Fb.clone().multiplyScalar(-hand[0]).addScaledVector(Ub, hand[1]).addScaledVector(out, hand[2]), k);
+      rollAbout(wr, tip, sideKey === 'R' ? -D.rollR : D.roll);
+    };
+    fold('L', 1);
+    fold('R', 1);
+    // ground the toes (or, settled, the belly) on y = 0
+    this.group.updateMatrixWorld(true);
+    let minY = Infinity;
+    for (const e of this.rig.toeEnds) minY = Math.min(minY, this.group.worldToLocal(e.getWorldPosition(V(0, 0, 0))).y);
+    if (Number.isFinite(minY)) this.body.position.y -= minY - BIRD.length * 0.01;
+    if (low) this.body.position.y -= BIRD.length * (act === 'lie' ? D.lieSink : D.sitSink);
+    this.group.updateMatrixWorld(true);
   }
 
   pose(p: BirdPose) {
@@ -675,36 +881,43 @@ export class Bird {
     this.body.rotation.set(0, 0, 0);
     this.body.position.set(0, 0, 0);
     const Lb = BIRD.length;
-    // ---- the clip under the pose
+    // ---- the clip under the pose ('' = no clip: the bind pose)
     this.resetBones();
+    const inst = this.inst;
+    const P0 = (c: string, time: number, o?: { loop?: boolean }) => {
+      if (c) inst.pose(c, time, o);
+    };
     const idleT = t * 0.8 + sd * 1.37;
     switch (act) {
       case 'peck':
-        this.inst.pose(C.peck, p.clipT ?? u * 1.875, { loop: false });
+        // u: 0 head up → 0.5 beak at its lowest → 1 back up (the sparrow's Bite clip; the dove by bone)
+        P0(C.peck, p.clipT ?? (u < 0.5 ? lerp(PECK_CLIP.up, PECK_CLIP.low, smooth(u / 0.5)) : lerp(PECK_CLIP.low, PECK_CLIP.end, (u - 0.5) / 0.5)), { loop: false });
         break;
       case 'shake':
-        this.inst.pose(C.shake, p.clipT ?? u * 0.958, { loop: false });
+        P0(C.shake, p.clipT ?? u * 0.958, { loop: false });
         break;
       case 'fly':
-        this.inst.pose(C.fly, p.clipT ?? t * (p.flap ?? 1) + sd * 0.31);
+        P0(C.fly, p.clipT ?? t * (p.flap ?? 1) + sd * 0.31);
         break;
       case 'glide':
-        this.inst.pose(C.fly, p.clipT ?? 0.18);
+        P0(C.fly, p.clipT ?? 0.18);
         break;
       case 'liftoff': {
         // crouch + jump (first 40%), then wingbeats
-        if (u < 0.4) this.inst.pose(C.jump, (u / 0.4) * 0.625, { loop: false });
-        else this.inst.blend([[C.jump, 0.625, 1 - smooth((u - 0.4) / 0.2)], [C.fly, (u - 0.4) * 2.2 + t * 0.2, smooth((u - 0.4) / 0.2)]]);
+        if (u < 0.4) P0(C.jump, (u / 0.4) * 0.625, { loop: false });
+        else if (C.jump) inst.blend([[C.jump, 0.625, 1 - smooth((u - 0.4) / 0.2)], [C.fly, (u - 0.4) * 2.2 + t * 0.2, smooth((u - 0.4) / 0.2)]]);
+        else P0(C.fly, (u - 0.4) * 2.2 + t * 0.2);
         break;
       }
       case 'land': {
         // braking wingbeats, then folding to the standing idle
-        if (u < 0.65) this.inst.pose(C.fly, p.clipT ?? t * 1.3 + sd);
-        else this.inst.blend([[C.fly, t * 1.3 + sd, 1 - smooth((u - 0.65) / 0.3)], [C.look, idleT, smooth((u - 0.65) / 0.3)]]);
+        if (u < 0.65) P0(C.fly, p.clipT ?? t * 1.3 + sd);
+        else if (C.look) inst.blend([[C.fly, t * 1.3 + sd, 1 - smooth((u - 0.65) / 0.3)], [C.look, idleT, smooth((u - 0.65) / 0.3)]]);
+        else if (u < 0.8) P0(C.fly, t * 1.3 + sd);
         break;
       }
       default:
-        this.inst.pose(C.look, p.clipT ?? idleT);
+        P0(C.look, p.clipT ?? idleT);
     }
     // beaks stay closed unless the bird is pecking or carrying a stone
     if (act !== 'peck' && act !== 'carry') {
@@ -726,10 +939,12 @@ export class Bird {
       const base = this.restS.get(this.rig.tailBase);
       if (base) this.rig.tailBase.scale.copy(base).multiplyScalar(TAIL_REST);
     }
-    if (grounded) {
+    const dove = this.rigId === 'dove';
+    if (dove && grounded && !NOFOLD) this.perch(act, p);
+    else if (grounded && !NOFOLD) {
       const wingK = 1;
-      if (!(act === 'point' && (p.side ?? 'R') === 'L')) this.foldWing('L', wingK);
-      if (!(act === 'point' && (p.side ?? 'R') === 'R')) this.foldWing('R', wingK);
+      this.foldWing('L', wingK);
+      this.foldWing('R', wingK);
     } else if (act === 'land') this.foldWing('L', smooth((u - 0.7) / 0.3)), this.foldWing('R', smooth((u - 0.7) / 0.3));
     else if (act === 'liftoff') this.foldWing('L', 1 - smooth(u / 0.35)), this.foldWing('R', 1 - smooth(u / 0.35));
     else if (act === 'shake') {
@@ -737,8 +952,12 @@ export class Bird {
       this.foldWing('L', k);
       this.foldWing('R', k);
     }
-    // ---- action-specific body + bones
-    if (act === 'sit' || act === 'nuzzle') {
+    // ---- action-specific body + bones (the dove's grounded poses are all in perch())
+    if (dove && grounded && act !== 'point' && act !== 'carry' && act !== 'lie') {
+      // nothing more
+    } else if (dove && act === 'lie') {
+      this.turn(this.rig.head, X, -LIE.chin);
+    } else if (act === 'sit' || act === 'nuzzle') {
       // settled low: legs folded under the belly feathers
       this.body.position.y = -Lb * 0.12;
       for (const l of this.rig.legs) this.turn(l, X, 0.9);
@@ -747,11 +966,15 @@ export class Bird {
     } else if (act === 'lie') {
       // lying in the grass the way a bird lies: settled low on its belly, chest raised, head tipped back to
       // the stars (a songbird on its back reads as dead: never). `look` aims the gaze (default: straight up)
-      this.body.rotation.x = -LIE.recline;
-      this.body.position.set(0, -Lb * LIE.lift, -Lb * LIE.back);
+      // sunk into the grass, leaning a little toward the other bird (the side its reaching wing is on)
+      const toward = (p.side ?? 'R') === 'L' ? -1 : 1;
+      this.body.rotation.set(-LIE.recline, 0, toward * LIE.lean * (p.wing ?? 0.6));
+      this.body.position.set(-toward * Lb * 0.04, -Lb * LIE.lift, -Lb * LIE.back);
       for (const l of this.rig.legs) this.turn(l, X, LIE.leg);
       for (const k of this.rig.knees) this.turn(k, X, -LIE.knee);
       this.turn(this.rig.head, X, -LIE.chin);
+      // a soft head tilt toward the other bird
+      this.turn(this.rig.head, Z, toward * 0.18);
       // the inner wing reaches out a little toward the other bird (wings just touching)
       if (p.wing) {
         const sd2 = p.side ?? 'R';
@@ -762,17 +985,21 @@ export class Bird {
     } else if (act === 'point') {
       const side = p.side ?? 'R';
       const k = smooth(p.wing ?? 1);
-      // stand tall, chest out
-      this.turn(this.rig.hips, X, -0.2 * k);
-      this.restWing(side, k);
-      const bones = side === 'L' ? this.rig.wingL : this.rig.wingR;
-      const tip = side === 'L' ? this.rig.tipL : this.rig.tipR;
-      if (p.aim) this.aimChain(bones[0], bones[0], tip, V(p.aim.x, p.aim.y, p.aim.z), k);
+      // stand tall, chest out, then the wing opens and points
+      this.turn(this.rig.hips, X, -0.12 * k);
+      this.pointWing(side, k, p.aim);
     } else if (act === 'liftoff' || act === 'land') {
       const k = act === 'liftoff' ? smooth((u - 0.3) / 0.4) : 1 - smooth((u - 0.6) / 0.35);
       this.body.rotation.x = -0.35 * k;
     }
     if (jawClose) this.turn(this.rig.jaw, X, jawClose);
+    if (dove && (act === 'peck' || act === 'carry')) {
+      // the dove has no peck clip: neck and head dip (the beak opens a touch at the bottom)
+      const dip = act === 'peck' ? Math.sin(Math.PI * u) : 0.45;
+      this.turn(this.rig.neck, X, DOVE.peckNeck * dip);
+      this.turn(this.rig.head, X, DOVE.peckHead * dip);
+      this.turn(this.rig.jaw, X, 0.18 * dip);
+    }
     // breathing: the chest rises
     this.turn(this.rig.hips, X, 0.012 * breathe);
     // ---- head: look at a point, then extra turns
@@ -794,6 +1021,8 @@ export class Bird {
         want.copy(fw.multiplyScalar(Math.cos(LOOK_MAX_EL))).add(V(0, Math.sin(LOOK_MAX_EL), 0));
       }
       const k = act === 'lie' ? 1 : act === 'nuzzle' ? 0.95 : 0.85;
+      // a bird turns its head on its neck: half the turn in the neck when the rig has one
+      if (this.rig.neck) this.aimChain(this.rig.neck, this.rig.head, this.rig.beak, want, k * 0.5, 0.8);
       this.aimChain(this.rig.head, this.rig.head, this.rig.beak, want, k, act === 'lie' ? 1.7 : 1.4);
     }
     if (act === 'nuzzle') this.turn(this.rig.head, Z, (p.head?.tilt ?? 0) + 0.35);
@@ -830,13 +1059,41 @@ export class Bird {
   }
 }
 
+/**
+ * A tender two-shot that makes the birds read as birds: a mid-distance three-quarter profile from the
+ * side away from the big moon, slightly below eye level, so the moon rims their heads, beaks, wings and
+ * tails against the Milky Way and the grass in front goes soft. Pass the birds (or any points) and get a
+ * camera; nudge with `az` (radians round from the moon's opposite), `dist`, `height`.
+ *   const cam = profileShot(cin, [him, her], { az: 0.45 });  cin.shot(cam.pos, cam.target, cam)
+ */
+export function profileShot(cin: Cinema, birds: (Bird | THREE.Vector3Like)[], o: { az?: number; dist?: number; height?: number; fov?: number } = {}) {
+  const pts = birds.map((b) => (b instanceof Bird ? b.headWorld().lerp(b.chestWorld(), 0.4) : V(b.x, b.y, b.z)));
+  const c = pts.reduce((a, p) => a.add(p), V(0, 0, 0)).multiplyScalar(1 / Math.max(1, pts.length));
+  let spread = 0;
+  for (const p of pts) spread = Math.max(spread, p.distanceTo(c));
+  const P = cin.portrait;
+  const fov = o.fov ?? (P ? 40 : 26);
+  const dist = o.dist ?? Math.max(0.9, (spread + BIRD.length * 0.9) / Math.tan(THREE.MathUtils.degToRad(fov / 2)) * (P ? 0.8 : 0.55));
+  const away = V(-SKY.moonA.x, 0, -SKY.moonA.z).normalize();
+  const az = o.az ?? 0.45;
+  const dir = V(away.x * Math.cos(az) - away.z * Math.sin(az), 0, away.x * Math.sin(az) + away.z * Math.cos(az));
+  const pos = c.clone().addScaledVector(dir, dist);
+  pos.y = c.y + (o.height ?? 0.03);
+  // aim a little above the birds so the sky (and the band) fills the top of frame
+  const target = c.clone().add(V(0, dist * (P ? 0.12 : 0.06), 0));
+  // a parting in the grass along the line of sight (pass to CnWorld.update's `clear`), keeping the
+  // nearest blades as soft foreground
+  const clear = [0.3, 0.5, 0.7, 0.88].map((f) => ({ x: c.x + (pos.x - c.x) * f, z: c.z + (pos.z - c.z) * f, r: 0.1 + 0.12 * f, press: 0.9 }));
+  return { pos, target, fov, focus: pos.distanceTo(c), aperture: P ? 0.004 : 0.005, clear };
+}
+
 export class Flock {
   readonly group = new THREE.Group();
   readonly birds: Bird[] = [];
   readonly ready: Promise<void>;
   constructor(n: number, o: { env: THREE.Texture; model?: 'bird' | 'dove' | 'mix' }) {
     for (let i = 0; i < n; i++) {
-      const model: RigId = o.model === 'dove' ? 'dove' : o.model === 'mix' ? (h1(i * 9.1) < 0.3 ? 'dove' : 'bird') : 'bird';
+      const model: RigId = o.model === 'bird' ? 'bird' : o.model === 'mix' ? (h1(i * 9.1) < 0.3 ? 'bird' : 'dove') : 'dove';
       const b = new Bird('flock', { env: o.env, model, seed: 10 + i });
       this.birds.push(b);
       this.group.add(b.group);

@@ -64,8 +64,6 @@ const FLOCK_D = 55;
 /** C: the nest the bird lays its fifth stone into (world xz) and the bird's heading */
 const C_NEST = { x: 3.4, z: 0.9 };
 const C_YAW = 1.25;
-/** C: the peck: clip times (s into the sparrow's Bite clip) for head up / beak lowest / back up */
-const PECK = { up: 1.3, low: 1.6, end: 1.875 };
 /** C: the head comes down over this long before "right"; the stone settles over SETTLE */
 const PECK_IN = 0.55;
 /** C: the camera (offset from the nest), landscape / portrait */
@@ -297,8 +295,9 @@ const section: CinemaSection = {
     const cNest = new Nest({ n: 5, env, seed: 11, stone: STONE });
     const row = ROW_N.map((n, i) => new Nest({ n, env, seed: 20 + i, stone: STONE }));
     for (const nn of [cNest, ...row]) ctx.group.add(nn.group);
-    const him = new Bird('him', { env });
-    const her = new Bird('her', { env });
+    const labModel = labParams()?.get('cnmodel') === 'bird' ? 'bird' : 'dove';
+    const him = new Bird('him', { env, model: labModel });
+    const her = new Bird('her', { env, model: labModel });
     const flock = new Flock(FLOCK_N, { env, model: 'bird' });
     const title = new StoneTitle(env, INTRO.title);
     await Promise.all([him.ready, her.ready, flock.ready, title.ready]);
@@ -306,7 +305,7 @@ const section: CinemaSection = {
     // C: stand the bird so that at the bottom of its peck its beak is over the fifth slot
     cNest.group.position.copy(G(C_NEST.x, C_NEST.z));
     const slot = cNest.slotWorld(4);
-    him.pose({ t: 0, pos: V3(0, 0, 0), yaw: C_YAW, action: 'peck', clipT: PECK.low });
+    him.pose({ t: 0, pos: V3(0, 0, 0), yaw: C_YAW, action: 'peck', u: 0.5 });
     const beak0 = him.beakWorld();
     const cBird = V3(slot.x - beak0.x, 0, slot.z - beak0.z);
     cBird.y = groundY(cBird.x, cBird.z);
@@ -399,16 +398,12 @@ const section: CinemaSection = {
     // ---- C: the bird lays the fifth stone
     if (inC) {
       const rel = T.right - 0.04;
-      const ct =
-        t < rel - PECK_IN
-          ? lerp(0.5, PECK.up, seg(t, shotStart('C'), rel - PECK_IN))
-          : t < rel
-            ? lerp(PECK.up, PECK.low, easeInOutCubic(seg(t, rel - PECK_IN, rel)))
-            : lerp(PECK.low, PECK.end, seg(t, rel, rel + 0.45));
-      const pose: BirdPose = { t, pos: W.cBird, yaw: C_YAW, action: 'peck', clipT: ct, breathe: 0.6 };
-      if (t > rel + 0.45) Object.assign(pose, { action: 'idle', clipT: undefined, look: W.cNest.centreWorld() });
+      // the peck: carrying the stone (head a little low), the dip to the slot on "right", back up
+      const pu = t < rel ? 0.5 * easeInOutCubic(seg(t, rel - PECK_IN, rel)) : 0.5 + 0.5 * seg(t, rel, rel + 0.45);
+      const pose: BirdPose = t < rel - PECK_IN ? { t, pos: W.cBird, yaw: C_YAW, action: 'carry', breathe: 0.6 } : { t, pos: W.cBird, yaw: C_YAW, action: 'peck', u: pu, breathe: 0.6 };
+      if (t > rel + 0.45) Object.assign(pose, { action: 'idle', u: undefined, look: W.cNest.centreWorld() });
       // the release point: the beak at the bottom of the peck
-      W.him.pose({ ...pose, action: 'peck', clipT: PECK.low, t: rel, look: undefined });
+      W.him.pose({ t: rel, pos: W.cBird, yaw: C_YAW, action: 'peck', u: 0.5 });
       const from = W.him.beakWorld();
       W.him.pose(pose);
       const glow = smooth(seg(t, T.right - 0.02, T.right + 0.3));
