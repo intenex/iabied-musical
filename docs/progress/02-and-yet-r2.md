@@ -55,6 +55,19 @@ Film: `src/cinema/songs/andyet/` (video id `andyet-3d`, edit map `EDIT.md`). Her
     - `heroes/lightplayer.ts` `LightPlayer.arm()`: two-bone IK that stretches up to 4× its length when the target is out of reach. That stretch is the weird look.
     - Callers: `outro.ts` `armAt`, `bridge.ts` s1, `ch-three.ts`. The "lattice cube" is the AI piece, `pieces.ts` `aiLattice` / `buildAI`.
 
+## Builders (launched 2026-10-02)
+Each builder keeps a committed notes file in `docs/progress/02-and-yet-r2-notes/` (what's done, what's next, files, constants). If the session ends, read those notes plus `git log`, then relaunch a builder with the same job and the line "resume from your notes file".
+
+| agent | items | owns | notes file |
+|---|---|---|---|
+| ay3-masks | 1 god masks | `table-masks.ts`, the mask parts of `godtable.ts`, new `heroes/ay-masks.ts` | `masks.md` |
+| ay3-human | 5, 6 modern human | new `heroes/pieces-human.ts` (or the ape/human parts of `pieces.ts`); the human lines in `ch-one.ts`, `v2-river.ts`, `v2-power.ts` | `human.md` |
+| ay3-motion | 3, 9 + kits | new `kit/motion.ts`, `kit/contact.ts`, `render/qa-contact.ts`; `cards-hand.ts`; the motion parts of `cards.ts`; the hand/card parts of `intro.ts`, `pre.ts`, `ch-three.ts`, `ch-rig.ts`, `ch-one.ts`, `ch-two.ts` | `motion.md` |
+| ay3-wheel | 7 wheel + hand | `v2-hand.ts`, `v2-sdf.ts`, new `heroes/ay-wheel.ts` / `ay-hand.ts` | `wheel.md` |
+| ay3-ai | 10 AI player | `lightplayer.ts`; the AI parts of `outro.ts` and `bridge.ts`; `pieces.ts` `aiLattice`/`buildAI`; new `heroes/ay-aimove.ts` | `ai.md` |
+
+When all five are signed off: run a whole-film director pass in both aspects, `qa-fit` and `qa-contact`, then release **r2** (see Order of work, step 5).
+
 ## Order of work (for whoever picks this up)
 
 1. **Quick fixes:** item 8 (finger count) and item 4 (seal layering).
