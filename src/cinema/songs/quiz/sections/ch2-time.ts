@@ -81,10 +81,11 @@ export const CHORUS_LINES = {
   dontAsk: "(Don't ask why!)",
 } as const;
 
-/** every chorus hit, in seconds */
+/** every chorus hit, in seconds (a superset of builder A's qz-chorus ChorusTimes, so it feeds chorusState directly) */
 export interface ChorusFB {
   /** hook 1 "Could a superintelligence do that?" */
   could1: number;
+  a1: number;
   super1: number;
   do1: number;
   that1: number;
@@ -94,17 +95,19 @@ export interface ChorusFB {
   doThatEnd: number;
   /** hook 2 */
   could2: number;
+  a2: number;
   super2: number;
   do2: number;
   that2: number;
   that2End: number;
   /** "(Ding ding!)" */
-  ding1: number;
+  ding: number;
   ding2: number;
   dingEnd: number;
   /** "If the laws of physics let it, and it's smart enough to try" */
   if: number;
   physics: number;
+  and: number;
   smart: number;
   try: number;
   tryEnd: number;
@@ -124,11 +127,11 @@ export type ChorusTimes = ChorusFB & { t0: number; t1: number };
 
 /** chorus 2 (the aligned take, used only if a word goes missing) */
 export const FB_CH2: ChorusFB = {
-  could1: 75.19, super1: 75.57, do1: 76.77, that1: 76.89, that1End: 77.09,
+  could1: 75.19, a1: 75.47, super1: 75.57, do1: 76.77, that1: 76.89, that1End: 77.09,
   doThat: 77.23, doThatEnd: 77.65,
-  could2: 77.86, super2: 78.2, do2: 79.38, that2: 79.51, that2End: 79.64,
-  ding1: 79.87, ding2: 80.23, dingEnd: 80.6,
-  if: 80.54, physics: 81.12, smart: 82.1, try: 82.76, tryEnd: 83.06,
+  could2: 77.86, a2: 78.1, super2: 78.2, do2: 79.38, that2: 79.51, that2End: 79.64,
+  ding: 79.87, ding2: 80.23, dingEnd: 80.6,
+  if: 80.54, physics: 81.12, and: 81.86, smart: 82.1, try: 82.76, tryEnd: 83.06,
   couldIt: 83.44, couldItEnd: 84.19, yes: 83.78, yesEnd: 84.29,
   wouldIt: 84.18, wouldItEnd: 84.58,
   dont: 84.87, ask: 85.17, why: 85.43, whyEnd: 85.77,
@@ -151,6 +154,7 @@ export function chorusTimes(ctx: SectionCtx, id: string, F: ChorusFB): ChorusTim
     t0,
     t1,
     could1: wordT(h1, 'Could', F.could1),
+    a1: wordT(h1, 'a', F.a1),
     super1: wordT(h1, 'superintelligence', F.super1),
     do1: wordT(h1, 'do', F.do1),
     that1: wordT(h1, 'that', F.that1),
@@ -158,15 +162,17 @@ export function chorusTimes(ctx: SectionCtx, id: string, F: ChorusFB): ChorusTim
     doThat: wordT(dt, 'Do', F.doThat),
     doThatEnd: wordEnd(dt, 'that', F.doThatEnd),
     could2: wordT(h2, 'Could', F.could2),
+    a2: wordT(h2, 'a', F.a2),
     super2: wordT(h2, 'superintelligence', F.super2),
     do2: wordT(h2, 'do', F.do2),
     that2: wordT(h2, 'that', F.that2),
     that2End: wordEnd(h2, 'that', F.that2End),
-    ding1: wordT(dg, 'Ding', F.ding1, 0),
+    ding: wordT(dg, 'Ding', F.ding, 0),
     ding2: wordT(dg, 'ding', F.ding2, 1),
     dingEnd: wordEnd(dg, 'ding', F.dingEnd, 1),
     if: wordT(lw, 'If', F.if),
     physics: wordT(lw, 'physics', F.physics),
+    and: wordT(lw, 'and', F.and),
     smart: wordT(lw, 'smart', F.smart),
     try: wordT(lw, 'try', F.try),
     tryEnd: wordEnd(lw, 'try', F.tryEnd),

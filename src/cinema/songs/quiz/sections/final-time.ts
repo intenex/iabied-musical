@@ -11,11 +11,11 @@ import { OUTRO_LINES, FB_OUTRO } from './outro-time.ts';
  *   - "why" is held to about 170.6: `whyHeld` = the outro's "And" minus WHY_GAP.
  */
 export const FB_FINAL: ChorusFB = {
-  could1: 152.1, super1: 152.48, do1: 153.72, that1: 153.86, that1End: 154.09,
+  could1: 152.1, a1: 152.36, super1: 152.48, do1: 153.72, that1: 153.86, that1End: 154.09,
   doThat: 154.18, doThatEnd: 154.65,
-  could2: 154.88, super2: 155.24, do2: 156.44, that2: 156.6, that2End: 156.82,
-  ding1: 156.94, ding2: 157.28, dingEnd: 157.66,
-  if: 157.7, physics: 158.32, smart: 159.3, try: 160.0, tryEnd: 160.3,
+  could2: 154.88, a2: 155.12, super2: 155.24, do2: 156.44, that2: 156.6, that2End: 156.82,
+  ding: 156.94, ding2: 157.28, dingEnd: 157.66,
+  if: 157.7, physics: 158.32, and: 159.04, smart: 159.3, try: 160.0, tryEnd: 160.3,
   couldIt: 163.38, couldItEnd: 163.86, yes: 164.06, yesEnd: 164.51,
   wouldIt: 164.72, wouldItEnd: 165.22,
   dont: 166.13, ask: 167.55, why: 168.52, whyEnd: 168.58,

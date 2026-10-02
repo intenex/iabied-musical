@@ -1,16 +1,232 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, lerp, easeInOutCubic, shake } from '../../../kit/anim.ts';
+import { springKick } from '../../../kit/motion.ts';
 import { CHORUS } from '../look.ts';
+import { chorusProgram, chorusState } from '../../../heroes/qz-chorus.ts';
+import { gradeStudio, STUDIO } from '../../../heroes/qz-studio.ts';
+import { armsAt, type PuppetPose } from '../../../heroes/qz-puppets.ts';
+import { EStage } from './ch2-stage.ts';
+import { ch2Times, type ChorusTimes } from './ch2-time.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-09.md). */
+/**
+ * CH2 · 75.1–85.9 · CHORUS 2: the hook again, with two plaques on THE FLOOR
+ * (builder E). Storyboard: docs/storyboard-09.md › CH2. The ch1 choreography
+ * through builder A's chorus kit (qz-chorus.ts: logo words, the singers' punch,
+ * DING, the two conditions, the YES flare, the WOULD IT? flip), but the camera
+ * works the apron: the two lit plaques (HUMANS · 2023, HUMANS · 2015) in the
+ * foreground, three dark slots waiting. Every angle is new (ch1 was the
+ * hostess to camera and the big crane from the house).
+ *
+ * Shots (keyed to the sung words in ch2-time.ts; each starts LEAD.x before its word):
+ *   A  t0 → "(Do"        THE PIT: low in front of the rail, the two lit plaques big in the left foreground, the
+ *                        three dark slots receding, the hostess singing at her mark beyond; the focus racks from
+ *                        the plaques to her on "superintelligence"; a slow dolly along the rail
+ *                                                   "Could a superintelligence do that?"
+ *   B  → "Could"²        THE SCRIM: the three backing singers punch the air behind the frosted glass
+ *                                                   "(Do that!)"
+ *   C  → "(Ding"         THE CRANE DOWN: from high over the house (the whole set, the audience below) down to
+ *                        the rail, landing on the two lit plaques and the dark slots on "that?"
+ *                                                   "Could a superintelligence do that?"
+ *   D  → "If"            THE DING: the tote board's gold DING lamps and the bell
+ *                                                   "(Ding ding!)"
+ *   E  → "Could it?"     THE CONDITIONS: low past the lit plaques up at the tote board; PHYSICS ALLOWS IT ✓
+ *                        on "physics", SMART ENOUGH ✓ on "smart"; a slow push
+ *                                                   "If the laws of physics let it, and it's smart enough to try"
+ *   F  → "Would"         THE SKEPTIC SQUIRMS at his podium under the YES sign as it flares white-hot
+ *                                                   "Could it? (Yes!)"
+ *   G1 → "(Don't"        THE PANEL: WOULD IT? flips over to NOT TONIGHT'S QUESTION
+ *   G2 → end             THE WINK: the hostess, close, winks on "why"
+ *                                                   "Would it? (Don't ask why!)"
+ * Words: the chorus kit's (A's CHORUS_WORDS) and SHARED.plaques (the row). Edit map: ../EDIT.md (E block).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** each shot starts this long before its word (s) */
+const LEAD = { b: 0.06, c: 0.1, d: 0.08, e: 0.05, f: 0.08, g1: 0.06, g2: 0.1 };
+/** A: the rack from the plaques to the hostess runs between these times after "superintelligence"¹ starts (s) */
+const A_RACK: [number, number] = [0.25, 0.9];
+/** E: the push-in toward the board over the shot (m) */
+const E_PUSH = 0.9;
+/** F: the skeptic flinches back on "(Yes!)": lean (rad), twist away (rad), head tilt (rad) */
+const F_FLINCH = { lean: -0.16, twist: 0.35, tilt: -0.12 };
+/** G2: the wink peaks this long after "why" starts and is held this long (s) */
+const WINK = { lag: 0.02, hold: 0.32 };
+/** the shutter (fraction of a frame): shorter for the crane and the cuts */
+const SHUTTER = 0.4;
+/** cameras (stage-local; 16:9 / 9:16) */
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+interface Cam {
+  p0: THREE.Vector3;
+  p1?: THREE.Vector3;
+  t0?: THREE.Vector3;
+  t1?: THREE.Vector3;
+  fov: number;
+}
+const CAM: Record<string, Cam> = {
+  a: { p0: V(-3.85, 0.78, 5.2), p1: V(-3.05, 0.82, 5.05), t0: V(-1.55, 0.8, 2.85), t1: V(-0.45, 1.25, 0.6), fov: 36 },
+  aP: { p0: V(-3.0, 0.8, 6.3), p1: V(-2.5, 0.84, 6.15), t0: V(-1.9, 0.95, 2.85), t1: V(-0.8, 1.5, 0.4), fov: 56 },
+  b: { p0: V(1.25, 1.75, 0.45), p1: V(1.5, 1.72, 0.2), t0: V(5.25, 2.2, -2.7), t1: V(5.3, 2.25, -2.75), fov: 36 },
+  bP: { p0: V(1.6, 1.75, 0.9), p1: V(1.8, 1.72, 0.7), t0: V(5.25, 2.2, -2.7), t1: V(5.3, 2.25, -2.75), fov: 54 },
+  c: { p0: V(0.6, 9.4, 13.4), p1: V(-0.6, 0.85, 4.75), t0: V(0, 2.0, -0.6), t1: V(-1.6, 0.62, 2.85), fov: 40 },
+  cP: { p0: V(0.5, 10.4, 15.0), p1: V(-0.7, 0.9, 5.4), t0: V(0, 2.6, -0.6), t1: V(-1.6, 0.7, 2.85), fov: 60 },
+  d: { p0: V(-3.2, 2.9, 1.3), p1: V(-3.35, 2.95, 1.05), fov: 30 },
+  dP: { p0: V(-3.0, 3.0, 2.2), p1: V(-3.15, 3.05, 1.95), fov: 48 },
+  e: { p0: V(-1.0, 0.55, 5.7), t0: V(-4.6, 2.2, -1.6), fov: 36 },
+  eP: { p0: V(-1.6, 0.6, 6.6), t0: V(-4.7, 2.4, -1.6), fov: 56 },
+  f: { p0: V(2.45, 1.55, 3.0), p1: V(2.6, 1.55, 2.75), fov: 26 },
+  fP: { p0: V(2.5, 1.45, 3.7), p1: V(2.65, 1.45, 3.45), fov: 46 },
+  g1: { p0: V(-3.6, 2.7, 0.9), p1: V(-3.75, 2.72, 0.7), fov: 30 },
+  g1P: { p0: V(-3.4, 2.8, 1.8), p1: V(-3.55, 2.82, 1.6), fov: 46 },
+  g2: { p0: V(0.55, 1.62, 1.55), p1: V(0.42, 1.64, 1.25), fov: 30 },
+  g2P: { p0: V(0.45, 1.64, 1.9), p1: V(0.35, 1.66, 1.6), fov: 44 },
+};
+
+/** D and G1 look square at the tote board: distance from the anchor (m) at the shot's start and end, lift (m), side (m) */
+const BOARD_CAM = {
+  d: { d0: 3.2, d1: 2.8, lift: -0.85, side: 0.25 },
+  dP: { d0: 3.6, d1: 3.2, lift: -1.1, side: 0.15 },
+  g1: { d0: 4.0, d1: 3.6, lift: 0.35, side: -0.2 },
+  g1P: { d0: 7.4, d1: 7.0, lift: 0.5, side: 0.0 },
+};
+/** a camera square-on to the tote board (A: the board faces +z turned by STUDIO.slots.board.yaw) */
+function boardCam(anchor: THREE.Vector3, o: { d0: number; d1: number; lift: number; side: number }, u: number) {
+  const yaw = STUDIO.slots.board.yaw;
+  const n = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+  const side = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  return anchor.clone().addScaledVector(n, lerp(o.d0, o.d1, easeInOutCubic(u))).addScaledVector(side, o.side).add(new THREE.Vector3(0, o.lift, 0));
+}
+
+type Shot = 'a' | 'b' | 'c' | 'd' | 'e' | 'f' | 'g1' | 'g2';
+
+let S: EStage;
+let T: ChorusTimes;
+
+/** each shot's start (s); a shot runs to the next one's start */
+function starts(): [Shot, number][] {
+  return [
+    ['a', -Infinity],
+    ['b', T.doThat - LEAD.b],
+    ['c', T.could2 - LEAD.c],
+    ['d', T.ding - LEAD.d],
+    ['e', T.if - LEAD.e],
+    ['f', T.couldIt - LEAD.f],
+    ['g1', T.wouldIt - LEAD.g1],
+    ['g2', T.dont - LEAD.g2],
+  ];
+}
+function shotAt(t: number): { s: Shot; a: number; b: number } {
+  const L = starts();
+  let i = 0;
+  for (let k = 0; k < L.length; k++) if (t >= L[k][1]) i = k;
+  const a = i === 0 ? T.t0 : L[i][1];
+  const b = i + 1 < L.length ? L[i + 1][1] : T.t1;
+  return { s: L[i][0], a, b };
+}
+
+/** the camera's position for t (stage-local) and how to find its target once the puppets are posed */
+function plan(ctx: SectionCtx, t: number) {
+  const P = ctx.cin.portrait;
+  const { s, a, b } = shotAt(t);
+  const u = seg(t, a, b);
+  const c = CAM[P ? `${s}P` : s];
+  const e = easeInOutCubic(u);
+  const pos = c.p1 ? new THREE.Vector3().lerpVectors(c.p0, c.p1, s === 'b' || s === 'd' || s === 'g1' ? u : e) : c.p0.clone();
+  if (s === 'c') pos.x += Math.sin(e * Math.PI) * 1.2; // the crane swings out over the house on its way down
+  if (s === 'e') pos.addScaledVector(c.t0!.clone().sub(c.p0).normalize(), E_PUSH * e);
+  return { s, u, e, c, pos };
+}
+
+function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof plan>, kick: number) {
+  const { s, u, e, c } = p;
+  let tgt: THREE.Vector3;
+  let focus: number | undefined;
+  let aperture = 0.02;
+  const pos = S.world(p.pos).add(shake(t, 0.012 * kick, 3));
+  if (s === 'a') {
+    tgt = S.world(new THREE.Vector3().lerpVectors(c.t0!, c.t1!, smooth(seg(t, T.super1 - 0.2, T.do1 + 0.2))));
+    const plaqueD = pos.distanceTo(S.row.anchor(0).lerp(S.row.anchor(1), 0.5));
+    const hostD = pos.distanceTo(S.hostess.anchor('head'));
+    focus = lerp(plaqueD, hostD, smooth(seg(t, T.super1 + A_RACK[0], T.super1 + A_RACK[1])));
+    aperture = 0.03;
+  } else if (s === 'b') {
+    tgt = S.world(new THREE.Vector3().lerpVectors(c.t0!, c.t1!, u));
+    aperture = 0.025;
+  } else if (s === 'c') {
+    tgt = S.world(new THREE.Vector3().lerpVectors(c.t0!, c.t1!, smooth(seg(u, 0.25, 1))));
+    aperture = lerp(0.006, 0.02, e);
+  } else if (s === 'd') {
+    // the whole board, its DING lamps along the top
+    tgt = S.studio.anchor('ding').add(new THREE.Vector3(0, -0.35, 0));
+    pos.copy(boardCam(tgt, ctx.cin.portrait ? BOARD_CAM.dP : BOARD_CAM.d, u)).add(shake(t, 0.012 * kick, 3));
+  } else if (s === 'e') {
+    tgt = S.world(c.t0!);
+    focus = pos.distanceTo(S.studio.anchor('row1'));
+    aperture = 0.012;
+  } else if (s === 'f') {
+    // the skeptic's face, with headroom up toward the YES sign flaring above him
+    tgt = S.skeptic.anchor('head').add(new THREE.Vector3(0.05, 0.08, 0));
+    focus = pos.distanceTo(S.skeptic.anchor('head'));
+  } else if (s === 'g1') {
+    tgt = S.studio.anchor('would');
+    pos.copy(boardCam(tgt, ctx.cin.portrait ? BOARD_CAM.g1P : BOARD_CAM.g1, u));
+  } else {
+    tgt = S.hostess.anchor('head');
+    aperture = 0.025;
+  }
+  ctx.cin.shot(pos, tgt, { fov: c.fov, aperture, focus });
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E8B33A';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    S = await EStage.create(ctx, { lines: 'ch2' });
+    ctx.group.add(S.group);
+    T = ch2Times(ctx);
+    chorusProgram(S.studio.board, T);
   },
-  lyrics: () => ({ ...CHORUS }),
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const c = chorusState(T, t);
+    const p = plan(ctx, t);
+    const camW = S.world(p.pos);
+    // the hostess sings the hook (mic up), opens a hand to the board on "Could it?", winks on "why"
+    const hostessArms = armsAt(t, [
+      [T.t0 - 1, 'mic'],
+      [T.couldIt, 'present'],
+      [T.dont, 'mic'],
+    ]);
+    const wink = smooth(seg(t, T.why - 0.12 + WINK.lag, T.why + WINK.lag)) * (1 - smooth(seg(t, T.why + WINK.lag + WINK.hold, T.why + WINK.lag + WINK.hold + 0.15)));
+    // the skeptic: arms crossed; on "(Yes!)" he flinches back from the sign, twists away and squints
+    const flinch = Math.max(0, Math.min(1.2, springKick(t, T.yes, 4, 0.45)));
+    const skeptic: PuppetPose = {
+      arms: 'crossArms',
+      lean: F_FLINCH.lean * flinch,
+      twist: F_FLINCH.twist * flinch,
+      tilt: F_FLINCH.tilt * flinch,
+      brow: 0.6 * flinch,
+      eyesOpen: 1 - 0.3 * flinch,
+      mouth: flinch > 0.3 ? 'grim' : undefined,
+      look: flinch > 0.2 ? S.studio.anchor('yes') : camW,
+    };
+    const r = S.pose(t, sub.frameT, {
+      hostess: { arms: hostessArms, look: camW, lookAmt: 0.6, wink, smile: 0.4 + 0.5 * wink },
+      skeptic,
+    });
+    const kick = Math.max(c.cue.doThat, c.cue.ding, c.cue.yes * 0.8, c.cue.would * 0.6, r.kick);
+    shoot(ctx, t, p, kick);
+    S.light(t, { ...c, chase: 0.9, tower: 0.5 });
+    gradeStudio(cin);
+    cin.grade.flash = 0.08 * c.cue.yes;
+  },
+  shutter: () => SHUTTER,
+  lyrics(ctx, t): LyricLook {
+    const { s } = shotAt(t);
+    // the words sit high when the hero is low (the pit, the crane's landing), low over the boards and the wink
+    const place: LyricLook['place'] = s === 'g1' || s === 'g2' ? 'low' : 'high';
+    return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
+  },
 };
 export default section;

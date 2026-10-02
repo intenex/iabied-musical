@@ -806,7 +806,7 @@ export class FloorRow {
     const pitch = 0.11;
     const nRow = Math.floor((HW - 0.1) / pitch);
     this.bulbN = nRow * 2;
-    this.bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.013, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), this.bulbN);
+    this.bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0105, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), this.bulbN);
     const m4 = new THREE.Matrix4();
     for (let i = 0; i < this.bulbN; i++) {
       const row = i < nRow ? 0 : 1;
@@ -940,7 +940,7 @@ export class FloorRow {
     this._lastKick = kick;
     // the header and its marquee bulbs chasing on the beat
     const hdr = o.header ?? 1;
-    this.headerMat.color.set(QZ.bulb).multiplyScalar(0.15 + 2.4 * hdr);
+    this.headerMat.color.set(QZ.bulb).multiplyScalar(0.12 + 1.6 * hdr);
     const chase = o.chase ?? 1;
     const beat = this.clock.map.timeToBeat(t);
     const c = new THREE.Color();
@@ -951,7 +951,7 @@ export class FloorRow {
       const ph = ((j + (i < nRow ? 0 : 2)) % 4) / 4;
       const on = ((beat * 2 + ph * 4) % 4) / 4;
       const lit = chase > 0 ? 0.45 + 0.55 * (1 - chase + chase * (on < 0.5 ? 1 : 0.15)) : 0.45;
-      c.copy(base).multiplyScalar((0.05 + 5 * lit) * hdr);
+      c.copy(base).multiplyScalar((0.04 + 2.1 * lit) * hdr);
       this.bulbs.setColorAt(i, c);
     }
     if (this.bulbs.instanceColor) this.bulbs.instanceColor.needsUpdate = true;
