@@ -111,14 +111,18 @@ export function riverStoneGeometries(): THREE.BufferGeometry[] {
     g0.deleteAttribute('uv');
     const g = mergeVertices(g0);
     const p = g.getAttribute('position') as THREE.BufferAttribute;
-    const sy = 0.46 + 0.2 * h1(k * 3.1 + 1);
-    const sz = 0.66 + 0.24 * h1(k * 5.7 + 2);
+    const sy = 0.36 + 0.18 * h1(k * 3.1 + 1);
+    const sz = 0.6 + 0.3 * h1(k * 5.7 + 2);
     const v = new THREE.Vector3();
     for (let i = 0; i < p.count; i++) {
       v.fromBufferAttribute(p, i);
       const n1 = vn3(v.x * 1.1 + k * 3, v.y * 1.1, v.z * 1.1, k) - 0.5;
-      const n2 = vn3(v.x * 3.2, v.y * 3.2 + k, v.z * 3.2, k + 10) - 0.5;
-      const r = 1 + 0.16 * n1 + 0.025 * n2;
+      const n2 = vn3(v.x * 2.6, v.y * 2.6 + k, v.z * 2.6, k + 10) - 0.5;
+      const n3 = vn3(v.x * 7.0, v.y * 7.0, v.z * 7.0 + k, k + 20) - 0.5;
+      // river-worn: lumpy at large scale, a few flat facets, tiny pitting
+      let r = 1 + 0.26 * n1 + 0.07 * n2 + 0.012 * n3;
+      const facet = Math.max(0, v.dot(new THREE.Vector3(h1(k) - 0.5, 0.3, h1(k + 3) - 0.5).normalize()) - 0.55);
+      r -= facet * 0.5;
       v.multiplyScalar(r);
       v.x *= 1.0;
       v.y *= sy;
@@ -138,10 +142,10 @@ export function wetStoneMaterial(env: THREE.Texture, o: { wet?: number; glow?: b
   const wet = o.wet ?? 1;
   const m = new THREE.MeshPhysicalMaterial({
     color: 0xffffff,
-    roughness: THREE.MathUtils.lerp(0.62, 0.3, wet),
+    roughness: THREE.MathUtils.lerp(0.7, 0.42, wet),
     metalness: 0,
-    clearcoat: 0.9 * wet,
-    clearcoatRoughness: 0.12,
+    clearcoat: 0.45 * wet,
+    clearcoatRoughness: 0.22,
     envMap: env,
     envMapIntensity: 0.06,
   });
@@ -185,11 +189,12 @@ export function wetStoneMaterial(env: THREE.Texture, o: { wet?: number; glow?: b
         '#include <color_fragment>',
         `#include <color_fragment>
          vec3 q = vObj * 2.3;
-         float sp = vnoise(q*9.0); float sp2 = vnoise(q*23.0 + 3.0);
-         float mottle = fbm3(q*1.2 + 4.0);
-         vec3 base = diffuseColor.rgb * (0.7 + 0.55*mottle);
-         // speckle: dark and pale grains (granite / basalt)
-         base *= 1.0 - 0.35*smoothstep(0.62, 0.8, sp) + 0.3*smoothstep(0.75, 0.9, sp2);
+         float sp = vnoise(q*6.0); float sp2 = vnoise(q*17.0 + 3.0); float sp3 = vnoise(q*41.0 + 7.0);
+         float mottle = fbm3(q*1.1 + 4.0);
+         vec3 base = diffuseColor.rgb * (0.55 + 0.8*mottle);
+         // speckle: dark and pale grains (granite / basalt), lichen-pale blotches
+         base *= 1.0 - 0.5*smoothstep(0.55, 0.78, sp) + 0.45*smoothstep(0.72, 0.9, sp2) - 0.2*smoothstep(0.6, 0.9, sp3);
+         base = mix(base, base*vec3(1.25, 1.1, 0.85), smoothstep(0.65, 0.85, fbm3(q*2.7 + 9.0))*0.6);
          // quartz veins
          float vein = abs(dot(vObj, normalize(vec3(0.3, 1.0, 0.5))) + 0.12*fbm3(q*2.0) - 0.15);
          base = mix(base, vec3(0.62, 0.6, 0.56), (1.0 - smoothstep(0.012, 0.03, vein)) * step(0.5, fract(diffuseColor.r*31.0)));
@@ -208,8 +213,10 @@ export function wetStoneMaterial(env: THREE.Texture, o: { wet?: number; glow?: b
            float under = smoothstep(0.3, -0.6, vSN.y);
            float near = exp(-dc*dc/0.02);
            float crack = smoothstep(0.55, 0.8, vnoise(vObj*7.0 + uT*0.15));
-           float e = (inward*0.6 + under*0.8) * (0.35 + 0.65*near) * (0.75 + 0.5*crack);
-           totalEmissiveRadiance += mix(uEmber, uHot, crack*0.6) * e * uGlow * uFlick * 1.6;
+           // the tops stay dark wet stone: the glow lives low, in the gaps and on the faces turned inward
+           float low = 1.0 - smoothstep(-0.2, 0.7, vSN.y);
+           float e = (inward*0.45 + under*0.9) * low * (0.3 + 0.7*near) * (0.7 + 0.6*crack);
+           totalEmissiveRadiance += mix(uEmber, uHot, crack*0.5) * e * uGlow * uFlick * 0.75;
          }`,
       );
   };
@@ -219,12 +226,12 @@ export function wetStoneMaterial(env: THREE.Texture, o: { wet?: number; glow?: b
 // ---------------------------------------------------------------- the woven nest
 function wovenGeometry(R: number, seed: number) {
   const parts: THREE.BufferGeometry[] = [];
-  const strands = 46;
+  const strands = 110;
   for (let i = 0; i < strands; i++) {
     const a0 = h1(seed + i * 3.3) * Math.PI * 2;
     const span = 1.6 + 3.2 * h1(seed + i * 5.1);
     const rr = R * (0.86 + 0.32 * h1(seed + i * 7.7));
-    const lift = 0.004 + R * 0.38 * h1(seed + i * 2.9);
+    const lift = 0.003 + R * 0.3 * Math.pow(h1(seed + i * 2.9), 0.9);
     const wob = 0.6 + 1.4 * h1(seed + i * 4.3);
     const pts: THREE.Vector3[] = [];
     const M = 40;
@@ -236,7 +243,7 @@ function wovenGeometry(R: number, seed: number) {
       pts.push(V(Math.cos(a) * r, Math.max(0.002, y), Math.sin(a) * r));
     }
     const curve = new THREE.CatmullRomCurve3(pts);
-    const thick = R * (0.012 + 0.018 * h1(seed + i * 9.9));
+    const thick = R * (0.006 + 0.01 * h1(seed + i * 9.9));
     parts.push(new THREE.TubeGeometry(curve, 60, thick, 4, false));
   }
   // the bowl's floor: a shallow matted disc of grass
@@ -263,7 +270,7 @@ function strawMaterial(env: THREE.Texture) {
         '#include <color_fragment>',
         `#include <color_fragment>
          float g = vnoise(vL*180.0); float g2 = vnoise(vL*40.0 + 2.0);
-         vec3 straw = mix(vec3(0.16, 0.13, 0.07), vec3(0.30, 0.25, 0.14), g) * (0.7 + 0.5*g2);
+         vec3 straw = mix(vec3(0.10, 0.085, 0.05), vec3(0.22, 0.18, 0.10), g) * (0.6 + 0.6*g2);
          float floorK = 1.0 - smoothstep(0.003, 0.012, vL.y);
          diffuseColor.rgb = mix(straw, vec3(0.05, 0.05, 0.025), floorK*0.7);`,
       )
@@ -273,8 +280,8 @@ function strawMaterial(env: THREE.Texture) {
          float rr = length(vL.xz) / uR;
          float bed = (1.0 - smoothstep(0.003, 0.012, vL.y)) * (1.0 - smoothstep(0.2, 0.95, rr));
          float inner = (1.0 - smoothstep(0.75, 1.05, rr)) * smoothstep(0.012, 0.0, vL.y - uR*0.15);
-         float ember = smoothstep(0.35, 0.85, vnoise(vL*90.0)) * 0.8 + 0.4;
-         totalEmissiveRadiance += uEmber * (bed*1.6 + inner*0.35) * ember * uGlow * uFlick;`,
+         float ember = smoothstep(0.3, 0.8, vnoise(vL*120.0)) * 0.9 + 0.25 + 0.3*smoothstep(0.6, 0.9, vnoise(vL*31.0 + 4.0));
+         totalEmissiveRadiance += mix(uEmber, uEmber*vec3(1.0, 0.75, 0.5), 1.0 - ember) * (bed*2.4 + inner*0.18) * ember * uGlow * uFlick;`,
       );
   };
   return m;
@@ -359,6 +366,9 @@ function radiusOf(slots: Slot[], s: number) {
 }
 
 // ---------------------------------------------------------------- the nest
+/** the warm light a lit nest throws on the grass and the birds (point light intensity per 10 cm of radius) */
+const LIGHT_K = 0.22;
+
 export interface NestOpts {
   n: number;
   env: THREE.Texture;
@@ -439,8 +449,8 @@ export class Nest {
       this.group.add(this.rim);
     }
     if (o.light !== false) {
-      this.light = new THREE.PointLight(new THREE.Color(CN.ember), 0, Math.max(1.2, this.radius * 8), 2);
-      this.light.position.set(0, this.s * 1.6, 0);
+      this.light = new THREE.PointLight(new THREE.Color(CN.ember), 0, Math.max(1.0, this.radius * 7), 2);
+      this.light.position.set(0, this.s * 0.9, 0);
       this.group.add(this.light);
     }
     this.ready = Promise.resolve();
@@ -539,7 +549,7 @@ export class Nest {
       this.rim.visible = r > 0.01;
       this.rim.scale.set(1, Math.max(0.01, r), 1);
     }
-    if (this.light) this.light.intensity = g * (0.55 + flash * 1.2) * flick * Math.max(1, this.radius / 0.1);
+    if (this.light) this.light.intensity = g * (LIGHT_K + flash * 0.5) * flick * Math.max(1, this.radius / 0.1);
   }
 
   stoneWorld(i: number) {

@@ -35,6 +35,7 @@ import { riverStoneGeometries, wetStoneMaterial } from './cn-nest.ts';
  *     wind?: number,                             // breeze strength (1 = a soft night breeze; 0 still; 2 windy)
  *     gust?: number,                             // gust waves rolling through the grass (0.6)
  *     windDir?: [x, z],                          // direction the wind blows toward ([0.8, -0.6])
+ *     grassHeight?: number,                      // grass height multiplier (1; ~0.15–0.45 m blades)
  *     grassAt?: {x, z},                          // centre of the dense grass patch (default: under the
  *                                                //   camera's focus point). Keep it still within a shot.
  *     clear?: { x, z, r, press? }[],             // up to 8 circles of pressed/parted grass (nests, birds)
@@ -427,7 +428,7 @@ const GRASS_HEAD = /* glsl */ `
     float fi = uInner > 0.0 ? smoothstep(uInner*0.82, uInner*1.08, dist) : 1.0;
     b.keep = step(gh12(cw + 5.1), fo*fi);
     // clumps: patches of taller and shorter grass; a few bare spots
-    float clump = 0.45 + 0.9*gn(bxz*0.55 + 3.0) + 0.3*gn(bxz*2.3);
+    float clump = 0.62 + 0.62*gn(bxz*0.55 + 3.0) + 0.22*gn(bxz*2.3);
     float H = uHMul * (0.55 + 0.7*seed) * clump;
     vec3 lean = vec3(0.0);
     for(int k=0;k<8;k++){
@@ -435,9 +436,9 @@ const GRASS_HEAD = /* glsl */ `
       vec2 dv = bxz - c.xy; float dd = length(dv);
       float kk = 1.0 - smoothstep(c.z*0.55, c.z*1.3, dd);
       float pr = c.w;
-      H *= mix(1.0, 0.42, kk*pr);
-      lean.xz += normalize(dv + 1e-4) * kk * pr * 1.4;
-      b.keep *= step(0.2, 1.0 - kk*pr*0.75 + 0.2*seed);
+      H *= mix(1.0, 0.18, kk*pr);
+      lean.xz += normalize(dv + 1e-4) * kk * pr * 1.6;
+      b.keep *= step(0.2, 1.0 - kk*pr*0.85 + 0.2*seed);
     }
     b.base = vec3(bxz.x, groundY(bxz) - 0.01, bxz.y);
     b.H = H;
@@ -450,7 +451,7 @@ const GRASS_HEAD = /* glsl */ `
   }
   vec3 bladeAt(Blade b, float v, out vec3 T){
     // a quadratic curve: up, then over (lean + wind)
-    float leanA = 0.18 + 0.55*fract(b.seed*7.31);
+    float leanA = 0.22 + 0.55*fract(b.seed*7.31) + 0.5*smoothstep(0.3, 0.5, b.H);
     vec3 dir = normalize(b.F + vec3(uWindDir.x, 0.0, uWindDir.y)*0.35 + b.lean);
     float ph = dot(b.base.xz, uWindDir);
     float sway = uWind * (0.10*sin(uT*1.6 + ph*0.9 + b.seed*6.0) + 0.05*sin(uT*3.3 + b.seed*20.0));
@@ -511,9 +512,9 @@ function grassMaterial(env: THREE.Texture, o: { cell: number; side: number; radi
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
-         vec3 root = vec3(0.012, 0.022, 0.010);
-         vec3 mid = mix(vec3(0.050, 0.095, 0.035), vec3(0.075, 0.110, 0.040), vSeed);
-         vec3 tip = mix(vec3(0.14, 0.15, 0.065), vec3(0.20, 0.18, 0.09), fract(vSeed*5.3));
+         vec3 root = vec3(0.010, 0.016, 0.010);
+         vec3 mid = mix(vec3(0.045, 0.068, 0.040), vec3(0.062, 0.080, 0.045), vSeed);
+         vec3 tip = mix(vec3(0.115, 0.118, 0.080), vec3(0.150, 0.140, 0.095), fract(vSeed*5.3));
          vec3 gcol = mix(root, mid, smoothstep(0.0, 0.35, vH));
          gcol = mix(gcol, tip, smoothstep(0.55, 1.0, vH) * (0.5 + 0.5*vDry));
          // a pale midrib and slightly darker edges
@@ -534,7 +535,7 @@ function grassMaterial(env: THREE.Texture, o: { cell: number; side: number; radi
              vec3 Ld = directionalLights[0].direction;
              float back = pow(saturate(dot(-geometryViewDir, Ld)), 6.0);
              float wrap = saturate(dot(-normal, Ld)*0.5 + 0.5);
-             vec3 tcol = vec3(0.55, 0.8, 0.3) * diffuseColor.rgb * 2.2;
+             vec3 tcol = vec3(0.5, 0.66, 0.38) * diffuseColor.rgb * 2.4;
              reflectedLight.directDiffuse += directionalLights[0].color * tcol * (back*1.2 + wrap*0.05) * smoothstep(0.15, 0.85, vH) * uTransl;
            }
          #endif`,
@@ -850,6 +851,10 @@ function buildRidges() {
 }
 
 // ---------------------------------------------------------------- the world
+/** base blade height scale (m) of the dense and sparse grass */
+const NEAR_H = 0.27;
+const MID_H = 0.26;
+
 export interface WorldOpts {
   grass?: boolean;
   stones?: number;
@@ -865,6 +870,8 @@ export interface WorldState {
   wind?: number;
   gust?: number;
   windDir?: [number, number];
+  /** grass height multiplier (1) */
+  grassHeight?: number;
   grassAt?: { x: number; z: number };
   clear?: Clearing[];
   moonlight?: number;
@@ -918,10 +925,10 @@ export class CnWorld {
         const midR = o.midR ?? 38;
         const nc = 0.042;
         const nside = Math.ceil((nearR * 2) / nc);
-        this.near = new GrassField(env, { side: nside, cell: nc, radius: nearR, inner: 0, hMul: 0.3, wMul: 0.010, segs: 6 });
+        this.near = new GrassField(env, { side: nside, cell: nc, radius: nearR, inner: 0, hMul: NEAR_H, wMul: 0.010, segs: 6 });
         const mc = 0.13;
         const mside = Math.ceil((midR * 2) / mc);
-        this.mid = new GrassField(env, { side: mside, cell: mc, radius: midR, inner: nearR * 0.9, hMul: 0.28, wMul: 0.026, segs: 3 });
+        this.mid = new GrassField(env, { side: mside, cell: mc, radius: midR, inner: nearR * 0.9, hMul: MID_H, wMul: 0.026, segs: 3 });
         this.group.add(this.near.mesh, this.mid.mesh);
         if ((o.dew ?? 9000) > 0) {
           this.dew = new Dew(cin, o.dew ?? 9000, this.near.u as unknown as Record<string, THREE.IUniform>);
@@ -986,6 +993,7 @@ export class CnWorld {
     if (n > 1) jit.set(((0.5 + k * 0.7548776662) % 1) - 0.5, ((0.5 + k * 0.5698402909) % 1) - 0.5);
     for (const f of [this.near, this.mid]) {
       if (!f) continue;
+      f.u.uHMul.value = (f === this.near ? NEAR_H : MID_H) * (s.grassHeight ?? 1);
       f.u.uCenter.value.set(at.x, at.z);
       f.u.uT.value = t;
       f.u.uWind.value = wind;
