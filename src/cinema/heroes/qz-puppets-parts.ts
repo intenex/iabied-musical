@@ -5,15 +5,22 @@ import { loadCanvasFonts, CF } from './ic-studio.ts';
 import { QZ } from '../songs/quiz/palette.ts';
 import { PUPPETS } from '../songs/quiz/copy.ts';
 import type { PuppetKind, MouthShape, Side } from './qz-puppets.ts';
+import { PIECES, BONES, EYES, SEAM, LENS, MOUTH_SHAPES, SCULPT_KEY, type GeoData, type Kind } from './qz-puppets-sculpt.ts';
+import { puppetMaterial, eyeMaterial, corneaMaterial, type RegionLook } from './qz-puppets-mat.ts';
+import { solidAttrs } from './qz-puppets-mesh.ts';
+import { ANATOMY, NBONES, boneFrames, boneOf, restPose, type HandPose as AyPose } from './ay-hand.ts';
 
 /**
  * THE PUPPETS' PARTS (internal to heroes/qz-puppets.ts, builder B): the rig,
- * the meshes hung on it, the faces (eyes, lids, brows, replacement mouths), the
- * hands and the props (question card, stick mic). Import Puppet from
- * ./qz-puppets.ts, not this.
+ * the sculpted meshes hung on it, the faces (eyes, lids, brows, replacement
+ * mouths), the hands and the props (question card, stick mic). Import Puppet
+ * from ./qz-puppets.ts, not this.
  *
- * FIRST PASS: primitive forms on the final rig, so every builder can block
- * shots now. The sculpted puppets replace the meshes behind the same rig.
+ * The sculpts (qz-puppets-sculpt.ts) are meshed ONCE per page in a pool of Web
+ * Workers (qz-puppets-worker.ts) and shared by every Puppet of that kind.
+ * The hands are No. 02's anatomical hand (heroes/ay-hand.ts), skinned to its
+ * own 17-bone skeleton under each wrist: the hostess's in white satin opera
+ * gloves, the skeptic's in painted resin. Thumb and four fingers each.
  *
  * Figure space: metres, feet at y = 0, facing +Z, +X = the puppet's left.
  */
@@ -37,7 +44,7 @@ export interface RigDef {
   headR: V3;
 }
 
-/** proportions: 1960s stop-motion caricatures (heads a touch large) */
+/** proportions (the sculpts in qz-puppets-sculpt.ts are built on these joints) */
 export const RIG: Record<PuppetKind, RigDef> = {
   hostess: {
     J: { hips: [0, 0.97, 0], spine: [0, 1.07, 0], chest: [0, 1.23, 0], neck: [0, 1.44, -0.012], head: [0, 1.52, -0.004], shoulderL: [0.168, 1.405, -0.016], thighL: [0.082, 0.93, 0] },
@@ -47,7 +54,7 @@ export const RIG: Record<PuppetKind, RigDef> = {
     palmThick: 0.016,
     thigh: 0.44,
     shin: 0.43,
-    crown: 2.02,
+    crown: 1.99,
     headC: [0, 1.625, 0.018],
     headR: [0.088, 0.118, 0.1],
   },
@@ -55,33 +62,50 @@ export const RIG: Record<PuppetKind, RigDef> = {
     J: { hips: [0, 0.87, 0], spine: [0, 0.97, 0], chest: [0, 1.13, 0], neck: [0, 1.335, -0.012], head: [0, 1.41, -0.004], shoulderL: [0.205, 1.29, -0.02], thighL: [0.1, 0.83, 0] },
     upper: 0.26,
     fore: 0.245,
-    hand: 0.18,
+    hand: 0.178,
     palmThick: 0.02,
     thigh: 0.4,
     shin: 0.39,
-    crown: 1.66,
+    crown: 1.665,
     headC: [0, 1.52, 0.02],
     headR: [0.112, 0.135, 0.118],
   },
 };
 
-/** colours and finishes */
-export const LOOK = {
-  skinHostess: 0xf3d6c0,
-  skinSkeptic: 0xe9bfa0,
-  platinum: 0xf2e7cf,
-  gown: QZ.gold,
-  glove: 0xf7f3ea,
-  lips: 0xc81e2e,
-  liner: 0x0c0a0c,
-  tweed: QZ.tweed,
-  trousers: 0x4a3420,
-  shirt: 0xf3efe6,
-  bowtie: QZ.bowtie,
-  hairSkeptic: 0x2a1c12,
-  horn: 0x0b0908,
-  shoe: 0x120c08,
-  iris: { hostess: 0x2f6f8f, skeptic: 0x5a3a1e },
+/** colours and finishes per region (the material's 8 slots; see qz-puppets-sculpt.ts) */
+export const LOOK: Record<PuppetKind, RegionLook[]> = {
+  hostess: [
+    { color: 0xf4d8c4, rough: 0.46, coat: 0.45, sheen: 0.35, cavity: 0xb06850, cavityAmt: 0.45, medium: 'resin' }, // painted resin skin
+    { color: 0xe2ad3c, rough: 0.2, metal: 1, coat: 0.2, cavity: 0x3a2206, cavityAmt: 0.6, medium: 'sequins' }, // the gold sequin gown
+    { color: 0xf6f2ea, rough: 0.5, coat: 0.0, sheen: 1.0, cavity: 0x9a948a, cavityAmt: 0.45, medium: 'satin' }, // white satin gloves
+    { color: 0xf2e2b4, rough: 0.36, coat: 0.5, sheen: 0.8, cavity: 0x7a6030, cavityAmt: 0.6, medium: 'comb' }, // the platinum (champagne) beehive
+    { color: 0xc4182a, rough: 0.2, coat: 0.9, sheen: 0.2, cavity: 0x5a0610, cavityAmt: 0.4, medium: 'gloss' }, // red lips
+    { color: 0x0b090b, rough: 0.28, coat: 0.7, cavity: 0x000000, cavityAmt: 0.2, medium: 'gloss' }, // liner, lashes, the velvet bow
+    { color: 0x3a0a0e, rough: 0.6, coat: 0.3, cavity: 0x080000, cavityAmt: 0.6, medium: 'gloss' }, // inside the mouth
+    { color: 0xf5efe2, rough: 0.25, coat: 0.8, cavity: 0x9a8a70, cavityAmt: 0.3, medium: 'gloss' }, // teeth
+  ],
+  skeptic: [
+    { color: 0xeab89a, rough: 0.48, coat: 0.4, sheen: 0.3, cavity: 0x9a5038, cavityAmt: 0.5, medium: 'resin' }, // ruddy painted resin
+    { color: 0x6e4a2c, rough: 0.86, coat: 0.0, sheen: 0.18, cavity: 0x22140a, cavityAmt: 0.55, medium: 'tweed' }, // brown tweed
+    { color: 0xf2eee4, rough: 0.6, coat: 0.1, sheen: 0.2, cavity: 0x8a8478, cavityAmt: 0.45, medium: 'poplin' }, // white shirt
+    { color: 0x241710, rough: 0.3, coat: 0.85, sheen: 0.5, cavity: 0x050302, cavityAmt: 0.5, medium: 'pomade' }, // oiled hair, horn buttons, brogues
+    { color: 0xa0473e, rough: 0.35, coat: 0.5, cavity: 0x4a1810, cavityAmt: 0.4, medium: 'gloss' }, // thin lips
+    { color: 0xb3202a, rough: 0.32, coat: 0.3, sheen: 0.9, cavity: 0x400408, cavityAmt: 0.5, medium: 'satinTie' }, // the red bow tie
+    { color: 0x3a0c0c, rough: 0.6, coat: 0.3, cavity: 0x080000, cavityAmt: 0.6, medium: 'gloss' },
+    { color: 0xeee6d2, rough: 0.28, coat: 0.7, cavity: 0x9a8a70, cavityAmt: 0.3, medium: 'gloss' },
+  ],
+};
+const HAND_REGION: Record<PuppetKind, number> = { hostess: 2, skeptic: 0 };
+const IRIS: Record<PuppetKind, number> = { hostess: 0x2f78a0, skeptic: 0x6a4424 };
+/** the lids' own palette: skin, eyeshadow, liner */
+const LID_LOOK: Record<PuppetKind, RegionLook[]> = {
+  hostess: [LOOK.hostess[0], { color: 0x3f9db2, rough: 0.34, coat: 0.5, sheen: 0.6, cavity: 0x10404a, cavityAmt: 0.4, medium: 'gloss' }, LOOK.hostess[5]],
+  skeptic: [LOOK.skeptic[0], LOOK.skeptic[0], LOOK.skeptic[0]],
+};
+/** lid angles (rad about the eye's X): [open (rest), closed]; + rotates the edge down */
+export const LIDS: Record<PuppetKind, { up: [number, number]; down: [number, number] }> = {
+  hostess: { up: [-0.34, 0.36], down: [0.42, 0.34] },
+  skeptic: { up: [-0.27, 0.36], down: [0.42, 0.34] },
 };
 
 // ---------------------------------------------------------------- hands
@@ -97,14 +121,28 @@ export interface HandShape {
 }
 
 export const HAND_SHAPES = {
-  relaxed: { curl: [0.25, 0.3, 0.36, 0.42], thumb: 0.25, spread: 0.2, thumbIn: 0.2 },
-  card: { curl: [0.35, 0.62, 0.7, 0.76], thumb: 0.32, spread: 0.05, thumbIn: 0.55 },
-  mic: { curl: [0.72, 0.78, 0.82, 0.86], thumb: 0.6, spread: 0.0, thumbIn: 0.8 },
-  point: { curl: [0.0, 0.9, 0.95, 0.98], thumb: 0.65, spread: 0.0, thumbIn: 0.85 },
+  relaxed: { curl: [0.22, 0.28, 0.34, 0.4], thumb: 0.2, spread: 0.2, thumbIn: 0.15 },
+  card: { curl: [0.42, 0.66, 0.74, 0.8], thumb: 0.35, spread: 0.05, thumbIn: 0.7 },
+  mic: { curl: [0.78, 0.82, 0.85, 0.88], thumb: 0.55, spread: 0.0, thumbIn: 0.85 },
+  point: { curl: [0.0, 0.92, 0.96, 0.98], thumb: 0.6, spread: 0.0, thumbIn: 0.9 },
   present: { curl: [0.08, 0.1, 0.13, 0.16], thumb: 0.05, spread: 0.35, thumbIn: 0.0 },
   flat: { curl: [0.02, 0.02, 0.03, 0.04], thumb: 0.05, spread: 0.12, thumbIn: 0.05 },
   fist: { curl: [0.95, 0.97, 0.98, 1.0], thumb: 0.8, spread: 0.0, thumbIn: 0.9 },
 } satisfies Record<string, HandShape>;
+
+/** our hand shape → the anatomical hand's joint angles */
+function ayPose(h: HandShape): AyPose {
+  const base = restPose();
+  const fan = [0.1, 0.02, -0.06, -0.15];
+  base.fingers.forEach((f, i) => {
+    const c = h.curl[i];
+    f.yaw = fan[i] * (0.4 + h.spread * 1.2) * (1 - c * 0.6);
+    f.flex = [0.05 + c * 1.35, 0.08 + c * 1.6, 0.04 + c * 1.05];
+  });
+  const ti = h.thumbIn ?? 0;
+  base.thumb = { flex0: 0.05 + ti * 0.55, swing: ti * 0.45, roll: ti * 0.35, flex: [0.1 + h.thumb * 0.55, 0.1 + h.thumb * 0.75] };
+  return base;
+}
 
 export interface FaceState {
   eyeYaw: number;
@@ -131,17 +169,175 @@ export interface PuppetParts {
   spheres(): Sphere[];
 }
 
-// ---------------------------------------------------------------- materials
-const lin = (hex: number | string) => new THREE.Color(hex as THREE.ColorRepresentation);
+// ---------------------------------------------------------------- geometry, meshed once per page in workers
+interface Job {
+  kind: Kind | 'hand';
+  piece: string;
+  resolve: (d: GeoData) => void;
+  reject: (e: unknown) => void;
+}
+const queue: Job[] = [];
+const idle: Worker[] = [];
+let alive = 0;
+let nextId = 1;
+let workersBroken = false;
+const pending = new Map<number, Job>();
+let reapTimer: ReturnType<typeof setTimeout> | null = null;
 
-function mat(env: THREE.Texture | undefined, o: THREE.MeshPhysicalMaterialParameters & { envI?: number }) {
-  const { envI, ...rest } = o;
-  const m = new THREE.MeshPhysicalMaterial(rest);
-  if (env) {
-    m.envMap = env;
-    m.envMapIntensity = envI ?? 0.35;
+function poolSize() {
+  const n = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4;
+  return Math.max(2, Math.min(8, n - 2));
+}
+
+function spawn(): Worker | null {
+  if (workersBroken || typeof Worker === 'undefined') return null;
+  try {
+    const w = new Worker(new URL('./qz-puppets-worker.ts', import.meta.url), { type: 'module' });
+    alive++;
+    w.onmessage = (e: MessageEvent<{ id: number; data?: GeoData; error?: string }>) => {
+      const jb = pending.get(e.data.id);
+      pending.delete(e.data.id);
+      if (jb) {
+        if (e.data.data) jb.resolve(e.data.data);
+        else jb.reject(new Error(e.data.error));
+      }
+      idle.push(w);
+      pump();
+    };
+    w.onerror = (e) => {
+      console.warn('[qz-puppets] worker failed, meshing on the main thread', e.message);
+      workersBroken = true;
+      for (const [id, jb] of pending) {
+        pending.delete(id);
+        queue.unshift(jb);
+      }
+      pump();
+    };
+    return w;
+  } catch {
+    workersBroken = true;
+    return null;
   }
-  return m;
+}
+
+async function runLocal(jb: Job) {
+  try {
+    if (jb.kind === 'hand') {
+      const ay = await import('./ay-hand.ts');
+      const P = ay.restPose();
+      const g = ay.buildHandGeometry(P, ay.handField(P), { cell: Number(jb.piece) });
+      const attrs: GeoData['attrs'] = {};
+      for (const k of ['position', 'normal', 'skinIndex', 'skinWeight', 'aAO']) attrs[k === 'aAO' ? 'ao' : k] = { array: g.getAttribute(k).array as Float32Array, itemSize: g.getAttribute(k).itemSize };
+      jb.resolve({ attrs, index: g.getIndex()!.array as Uint32Array, ms: 0 });
+    } else {
+      const { buildPiece } = await import('./qz-puppets-sculpt.ts');
+      jb.resolve(buildPiece(jb.kind, jb.piece));
+    }
+  } catch (e) {
+    jb.reject(e);
+  }
+}
+
+function pump() {
+  while (queue.length) {
+    if (workersBroken) {
+      void runLocal(queue.shift()!);
+      continue;
+    }
+    let w = idle.pop();
+    if (!w && alive < poolSize()) w = spawn() ?? undefined;
+    if (!w) {
+      if (workersBroken) continue;
+      break;
+    }
+    const jb = queue.shift()!;
+    const id = nextId++;
+    pending.set(id, jb);
+    w.postMessage({ id, kind: jb.kind, piece: jb.piece });
+  }
+  // let the workers go once everything is meshed
+  if (!queue.length && !pending.size) {
+    if (reapTimer) clearTimeout(reapTimer);
+    reapTimer = setTimeout(() => {
+      if (queue.length || pending.size) return;
+      for (const w of idle) w.terminate();
+      alive -= idle.length;
+      idle.length = 0;
+    }, 3000);
+  }
+}
+
+function job(kind: Kind | 'hand', piece: string) {
+  return new Promise<GeoData>((resolve, reject) => {
+    queue.push({ kind, piece, resolve, reject });
+    pump();
+  });
+}
+
+function toGeometry(d: GeoData) {
+  const g = new THREE.BufferGeometry();
+  for (const [name, a] of Object.entries(d.attrs)) g.setAttribute(name, new THREE.BufferAttribute(a.array, a.itemSize));
+  g.setIndex(new THREE.BufferAttribute(d.index, 1));
+  g.computeBoundingSphere();
+  return g;
+}
+
+/** mirror a geometry across x (or z): positions, normals, winding */
+function mirrorGeo(g0: THREE.BufferGeometry, axis: 'x' | 'z' = 'x') {
+  const g = g0.clone();
+  for (const name of ['position', 'normal']) {
+    const a = g.getAttribute(name);
+    for (let i = 0; i < a.count; i++) {
+      if (axis === 'x') a.setX(i, -a.getX(i));
+      else a.setZ(i, -a.getZ(i));
+    }
+  }
+  const idx = g.getIndex()!;
+  for (let i = 0; i < idx.count; i += 3) {
+    const b = idx.getX(i + 1);
+    idx.setX(i + 1, idx.getX(i + 2));
+    idx.setX(i + 2, b);
+  }
+  g.computeBoundingSphere();
+  return g;
+}
+
+/**
+ * the page-wide cache (on globalThis, keyed by the sculpt module's URL): every section that builds a
+ * puppet shares one meshing, even when the dev server hands sections separate copies of this module
+ */
+interface PageCache {
+  geo: Map<string, Promise<Record<string, THREE.BufferGeometry>>>;
+  hand?: Promise<THREE.BufferGeometry>;
+}
+const PAGE: PageCache = ((globalThis as unknown as { __qzPuppets?: PageCache }).__qzPuppets ??= { geo: new Map() });
+const geoCache = PAGE.geo;
+/** every sculpted piece of a puppet (meshed once per page; shared) */
+export function puppetGeometry(kind: Kind) {
+  const key = `${kind}|${SCULPT_KEY}`;
+  let p = geoCache.get(key);
+  if (!p) {
+    p = (async () => {
+      const t0 = performance.now();
+      const names = PIECES[kind];
+      const datas = await Promise.all(names.map((n) => job(kind, n)));
+      const out: Record<string, THREE.BufferGeometry> = {};
+      names.forEach((n, i) => (out[n] = toGeometry(datas[i])));
+      const nv = Object.values(out).reduce((a, g) => a + g.getAttribute('position').count, 0);
+      const work = datas.reduce((a, d) => a + d.ms, 0);
+      const slow = names.map((n, i) => [n, datas[i].ms] as const).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([n, ms]) => `${n} ${ms.toFixed(0)}`).join(', ');
+      console.warn(`[qz-puppets] ${kind}: ${names.length} pieces, ${nv} vertices, ${(performance.now() - t0).toFixed(0)} ms wall, ${work.toFixed(0)} ms work (${slow}), pool ${poolSize()} key ${SCULPT_KEY.split("/").pop()}`);
+      return out;
+    })();
+    geoCache.set(key, p);
+  }
+  return p;
+}
+/** the anatomical hand (a right hand, ay-hand's frame), meshed once per page */
+const HAND_CELL = 0.0014;
+export function handGeometry() {
+  if (!PAGE.hand) PAGE.hand = job('hand', String(HAND_CELL)).then(toGeometry);
+  return PAGE.hand;
 }
 
 // ---------------------------------------------------------------- rig
@@ -149,24 +345,8 @@ type BoneName = keyof PuppetParts['bones'];
 
 function makeBones(R: RigDef) {
   const J = R.J;
-  const b = (): THREE.Bone => new THREE.Bone();
-  const bones = {
-    hips: b(),
-    spine: b(),
-    chest: b(),
-    neck: b(),
-    head: b(),
-    upperL: b(),
-    foreL: b(),
-    handL: b(),
-    upperR: b(),
-    foreR: b(),
-    handR: b(),
-    thighL: b(),
-    shinL: b(),
-    thighR: b(),
-    shinR: b(),
-  } as Record<BoneName, THREE.Bone>;
+  const bones = Object.fromEntries(BONES.map((n) => [n, new THREE.Bone()])) as Record<BoneName, THREE.Bone>;
+  for (const n of BONES) bones[n].name = n;
   const rel = (a: V3, p: V3) => new THREE.Vector3(a[0] - p[0], a[1] - p[1], a[2] - p[2]);
   bones.hips.position.set(...J.hips);
   bones.spine.position.copy(rel(J.spine, J.hips));
@@ -206,193 +386,96 @@ function restPos(b: THREE.Object3D) {
   }
   return acc;
 }
-
-/** hang a mesh on a bone, positioned in figure space (rest pose) */
-function hang(b: THREE.Object3D, m: THREE.Object3D, fig: V3) {
+/** hang an object on a bone, positioned in figure space (rest pose) */
+function hang<T extends THREE.Object3D>(b: THREE.Object3D, m: T, fig: V3 = [0, 0, 0]): T {
   m.position.copy(new THREE.Vector3(...fig).sub(restPos(b)));
   b.add(m);
   return m;
 }
-
 function marker(b: THREE.Object3D, fig: V3) {
   return hang(b, new THREE.Object3D(), fig);
 }
 
-/** a capsule between two figure-space points, hung on a bone */
-function limb(b: THREE.Object3D, a: V3, c: V3, r0: number, r1: number, m: THREE.Material) {
-  const A = new THREE.Vector3(...a);
-  const C = new THREE.Vector3(...c);
-  const L = A.distanceTo(C);
-  const g = new THREE.CylinderGeometry(r1, r0, L, 24, 1, false);
-  const mesh = new THREE.Mesh(g, m);
-  const mid = A.clone().add(C).multiplyScalar(0.5);
-  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), C.clone().sub(A).normalize());
-  hang(b, mesh, [mid.x, mid.y, mid.z]);
-  // round caps
-  const s0 = new THREE.Mesh(new THREE.SphereGeometry(r0, 20, 14), m);
-  hang(b, s0, a);
-  const s1 = new THREE.Mesh(new THREE.SphereGeometry(r1, 20, 14), m);
-  hang(b, s1, c);
-  return mesh;
-}
-
-function ellipsoid(b: THREE.Object3D, c: V3, r: V3, m: THREE.Material, seg = 32) {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, seg, Math.round(seg * 0.7)), m);
-  mesh.scale.set(...r);
-  hang(b, mesh, c);
-  return mesh;
-}
-
-// ---------------------------------------------------------------- hand (first pass: jointed capsules)
+// ---------------------------------------------------------------- the anatomical hand on a wrist
 interface HandRig {
-  group: THREE.Group;
-  fingers: THREE.Object3D[][];
-  thumb: THREE.Object3D[];
+  root: THREE.Group;
+  bones: THREE.Bone[];
+  mirror: boolean;
   set(h: HandShape): void;
-  /** sphere centres for the contact probe (hand-local objects) */
-  probes: { o: THREE.Object3D; r: number; part: string }[];
+  /** world point given in a bone's local frame (ay-hand units) */
+  pt(b: number, x: number, y: number, z: number, out?: THREE.Vector3): THREE.Vector3;
+  spheres(side: Side): Sphere[];
 }
+const S_Z = new THREE.Matrix4().makeScale(1, 1, -1);
 
-/**
- * a LEFT hand in its own frame: wrist at the origin, fingers along -Y, the back
- * of the hand +X, the thumb +Z. The right hand is this mirrored (scale.x = -1).
- */
-function buildHand(len: number, m: THREE.Material, mirror: boolean): HandRig {
-  const g = new THREE.Group();
-  const k = len / 0.165;
-  const palmL = 0.085 * k;
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), m);
-  palm.scale.set(0.014 * k, palmL * 0.55, 0.036 * k);
-  palm.position.set(0, -palmL * 0.5, 0);
-  g.add(palm);
-  const fingers: THREE.Object3D[][] = [];
-  const probes: HandRig['probes'] = [];
-  const zs = [0.026, 0.009, -0.008, -0.024];
-  const lens = [0.074, 0.082, 0.077, 0.062];
-  const rs = [0.0082, 0.0085, 0.008, 0.0072];
-  for (let i = 0; i < 4; i++) {
-    const chain: THREE.Object3D[] = [];
-    let parent: THREE.Object3D = g;
-    const base = new THREE.Object3D();
-    base.position.set(0, -palmL * 0.98, zs[i] * k);
-    g.add(base);
-    parent = base;
-    const seg = [0.45, 0.31, 0.24].map((f) => f * lens[i] * k);
-    for (let s = 0; s < 3; s++) {
-      const j = new THREE.Object3D();
-      if (s > 0) j.position.set(0, -seg[s - 1], 0);
-      parent.add(j);
-      const r = rs[i] * k * (1 - s * 0.12);
-      const cyl = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.001, seg[s] - r * 1.2), 6, 14), m);
-      cyl.position.set(0, -seg[s] / 2, 0);
-      j.add(cyl);
-      const pr = new THREE.Object3D();
-      pr.position.set(0, -seg[s] * 0.6, 0);
-      j.add(pr);
-      probes.push({ o: pr, r: r * 0.9, part: `${['index', 'middle', 'ring', 'pinky'][i]}.${s}` });
-      chain.push(j);
-      parent = j;
-    }
-    fingers.push(chain);
-  }
-  // the thumb: from the heel of the palm, forward and down
-  const thumb: THREE.Object3D[] = [];
-  {
-    const base = new THREE.Object3D();
-    base.position.set(-0.004 * k, -0.026 * k, 0.03 * k);
-    base.rotation.set(0.75, 0, 0.0);
-    g.add(base);
-    let parent: THREE.Object3D = base;
-    const seg = [0.034, 0.03, 0.026].map((v) => v * k);
-    for (let s = 0; s < 3; s++) {
-      const j = new THREE.Object3D();
-      if (s > 0) j.position.set(0, -seg[s - 1], 0);
-      parent.add(j);
-      const r = 0.0098 * k * (1 - s * 0.1);
-      const cyl = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.001, seg[s] - r * 1.1), 6, 14), m);
-      cyl.position.set(0, -seg[s] / 2, 0);
-      j.add(cyl);
-      const pr = new THREE.Object3D();
-      pr.position.set(0, -seg[s] * 0.6, 0);
-      j.add(pr);
-      probes.push({ o: pr, r: r * 0.9, part: `thumb.${s}` });
-      thumb.push(j);
-      parent = j;
-    }
-  }
-  if (mirror) g.scale.x = -1;
-  return {
-    group: g,
-    fingers,
-    thumb,
-    probes,
+function buildHandRig(geo: THREE.BufferGeometry, mat: THREE.Material, side: Side, scale: number): HandRig {
+  const mirror = side === 'L';
+  const root = new THREE.Group();
+  // ay-hand's frame (fingers +X, back +Y, thumb −Z: a right hand) → ours (fingers −Y; back +X on the left
+  // hand, −X on the right; thumb +Z). The left hand is the right one mirrored in z.
+  const M = new THREE.Matrix4();
+  if (mirror) M.makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, 1));
+  else M.makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, -1));
+  root.quaternion.setFromRotationMatrix(M);
+  root.scale.setScalar(scale);
+  const g = mirror ? mirrorGeo(geo, 'z') : geo;
+  const bones = Array.from({ length: NBONES }, () => {
+    const b = new THREE.Bone();
+    b.matrixAutoUpdate = false;
+    root.add(b);
+    return b;
+  });
+  const fix = (m: THREE.Matrix4) => (mirror ? S_Z.clone().multiply(m).multiply(S_Z) : m.clone());
+  const bind = boneFrames(restPose());
+  bones.forEach((b, i) => b.matrix.copy(fix(bind[i])));
+  const mesh = new THREE.SkinnedMesh(g, mat);
+  mesh.frustumCulled = false;
+  root.add(mesh);
+  root.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton(bones), mesh.matrixWorld);
+  const tmp = new THREE.Vector3();
+  const rig: HandRig = {
+    root,
+    bones,
+    mirror,
     set(h: HandShape) {
-      for (let i = 0; i < 4; i++) {
-        const c = h.curl[i];
-        const fan = (i - 1.5) * 0.09 * h.spread;
-        fingers[i][0].rotation.set(fan, 0, -c * 1.35);
-        fingers[i][1].rotation.set(0, 0, -c * 1.55);
-        fingers[i][2].rotation.set(0, 0, -c * 1.1);
+      const F = boneFrames(ayPose(h));
+      bones.forEach((b, i) => {
+        b.matrix.copy(fix(F[i]));
+        b.matrixWorldNeedsUpdate = true;
+      });
+    },
+    pt(b, x, y, z, out = new THREE.Vector3()) {
+      return out.set(x, y, mirror ? -z : z).applyMatrix4(bones[b].matrixWorld);
+    },
+    spheres(sd: Side) {
+      const out: Sphere[] = [];
+      const ws = root.getWorldScale(tmp).x;
+      for (let d = 0; d < 5; d++) {
+        const D = ANATOMY.digits[d];
+        for (let k = 0; k < 3; k++) {
+          const b = boneOf(d, k);
+          for (const u of [0.3, 0.75]) out.push({ c: rig.pt(b, D.len[k] * u, 0, 0), r: D.r[k] * 0.85 * ws, part: `${sd}.${['index', 'middle', 'ring', 'pinky', 'thumb'][d]}.${k}` });
+        }
       }
-      const ti = h.thumbIn ?? 0;
-      thumb[0].rotation.set(0.0, 0, -0.25 - ti * 0.6);
-      thumb[1].rotation.set(0, 0, -h.thumb * 0.8);
-      thumb[2].rotation.set(0, 0, -h.thumb * 0.9);
+      for (const [x, z] of [
+        [0.04, -0.01],
+        [0.065, 0.01],
+      ])
+        out.push({ c: rig.pt(1, x, 0, z), r: 0.016 * ws, part: `${sd}.palm` });
+      return out;
     },
   };
-}
-
-// ---------------------------------------------------------------- the eyes
-const eyeVert = /* glsl */ `
-varying vec3 vP;
-varying vec3 vN;
-varying vec3 vW;
-void main(){
-  vP = position;
-  vN = normalize(normalMatrix * normal);
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vW = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
-}`;
-
-function eyeMaterial(iris: number, env?: THREE.Texture) {
-  const m = mat(env, { color: 0xffffff, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03, envI: 0.6 });
-  const ic = lin(iris);
-  m.onBeforeCompile = (sh) => {
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vEyeP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEyeP = position;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vEyeP;\nconst vec3 IRIS = vec3(${ic.r.toFixed(4)}, ${ic.g.toFixed(4)}, ${ic.b.toFixed(4)});`)
-      .replace(
-        '#include <color_fragment>',
-        /* glsl */ `#include <color_fragment>
-        {
-          vec3 p = normalize(vEyeP);
-          float r = length(p.xy) * step(0.0, p.z);
-          float ang = atan(p.y, p.x);
-          vec3 sclera = vec3(0.93, 0.9, 0.86) * (0.92 + 0.08 * p.z);
-          float fib = 0.75 + 0.25 * sin(ang * 46.0 + sin(ang * 13.0) * 2.0);
-          vec3 iris = IRIS * mix(0.55, 1.25, smoothstep(0.08, 0.36, r)) * fib;
-          iris = mix(iris, IRIS * 0.25, smoothstep(0.33, 0.4, r));
-          float inIris = 1.0 - smoothstep(0.39, 0.41, r);
-          float pupil = 1.0 - smoothstep(0.15, 0.17, r);
-          vec3 c = mix(sclera, iris, inIris);
-          c = mix(c, vec3(0.01), pupil);
-          if (p.z < 0.0) c = sclera;
-          diffuseColor.rgb = c;
-        }`,
-      );
-  };
-  return m;
+  return rig;
 }
 
 // ---------------------------------------------------------------- the question card
 const cardTex = new Map<string, THREE.Texture>();
 export const CARD = { w: 0.2, h: 0.27, t: 0.003 };
 
-/** the question card's face for `text` ('QUESTION' over the big number, or 'HEAD\\nBIG'), cached per page */
+/** the question card's face for `text` ('QUESTION' over the big number, or 'HEAD\nBIG'), cached per page */
 export async function cardTexture(text: string) {
-  const key = text;
-  const got = cardTex.get(key);
+  const got = cardTex.get(text);
   if (got) return got;
   await loadCanvasFonts();
   const W = 512;
@@ -401,9 +484,15 @@ export async function cardTexture(text: string) {
   cv.width = W;
   cv.height = H;
   const c = cv.getContext('2d')!;
-  // cream card stock, a gold double rule, the number big
+  // cream card stock with a little tooth, a gold double rule
   c.fillStyle = QZ.cream;
   c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 2400; i++) {
+    const x = Math.abs((Math.sin(i * 12.9898) * 43758.5453) % 1);
+    const y = Math.abs((Math.sin(i * 78.233) * 12345.678) % 1);
+    c.fillStyle = `rgba(120,90,40,${0.03 + (0.03 * ((i * 7) % 5)) / 5})`;
+    c.fillRect(x * W, y * H, 1.5, 1.5);
+  }
   c.strokeStyle = QZ.gold;
   c.lineWidth = 10;
   c.strokeRect(22, 22, W - 44, H - 44);
@@ -411,417 +500,332 @@ export async function cardTexture(text: string) {
   c.strokeRect(40, 40, W - 80, H - 80);
   const [head, big] = text.includes('\n') ? text.split('\n') : [PUPPETS.card.head, text];
   c.fillStyle = '#5a3c10';
-  const rh = fitText(c, head, { x: 60, y: 70, w: W - 120, h: 90 }, { id: 'quiz/puppets/card-head', family: CF.display7, weight: 700, maxSize: 72, upper: true, tracking: 0.08 });
-  drawFitted(c, rh);
-  c.fillStyle = '#B0212B';
+  drawFitted(c, fitText(c, head, { x: 60, y: 70, w: W - 120, h: 90 }, { id: 'quiz/puppets/card-head', family: CF.display7, weight: 700, maxSize: 72, upper: true, tracking: 0.08 }));
+  // the big number, letterpressed in red over a hair of misregistered gold
   const rb = fitText(c, big, { x: 60, y: 170, w: W - 120, h: H - 290 }, { id: 'quiz/puppets/card-number', family: CF.display, weight: 900, maxSize: 420, minSize: 60, upper: true });
+  c.save();
+  c.translate(2.5, 1.5);
+  c.fillStyle = 'rgba(232,179,58,0.55)';
+  drawFitted(c, rb);
+  c.restore();
+  c.fillStyle = '#B0212B';
   drawFitted(c, rb);
   c.fillStyle = '#5a3c10';
-  const rs = fitText(c, PUPPETS.card.show, { x: 60, y: H - 120, w: W - 120, h: 60 }, { id: 'quiz/puppets/card-show', family: CF.display7, weight: 700, maxSize: 40, upper: true, tracking: 0.12 });
-  drawFitted(c, rs);
+  drawFitted(c, fitText(c, PUPPETS.card.show, { x: 60, y: H - 120, w: W - 120, h: 60 }, { id: 'quiz/puppets/card-show', family: CF.display7, weight: 700, maxSize: 40, upper: true, tracking: 0.12 }));
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 8;
-  cardTex.set(key, tex);
+  cardTex.set(text, tex);
   return tex;
 }
 
+/** prepare the card faces a section will show (call in setup so the first frame has them) */
+export async function preloadCards(texts: string[]) {
+  await Promise.all(texts.map((t) => cardTexture(t)));
+}
+
 // ---------------------------------------------------------------- build
+const lin = (hex: string | number) => new THREE.Color(hex as THREE.ColorRepresentation);
+function physical(env: THREE.Texture | undefined, o: THREE.MeshPhysicalMaterialParameters & { envI?: number }) {
+  const { envI, ...rest } = o;
+  const m = new THREE.MeshPhysicalMaterial(rest);
+  if (env) {
+    m.envMap = env;
+    m.envMapIntensity = envI ?? 0.35;
+  }
+  return m;
+}
+
 export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Texture }): Promise<PuppetParts> {
   const R = RIG[kind];
   const env = o.env;
+  const H = kind === 'hostess';
+  const [geo, handGeo] = await Promise.all([puppetGeometry(kind), handGeometry(), H ? preloadCards([1, 2, 3, 4, 5].map((n) => PUPPETS.card.label(n)).concat([PUPPETS.card.bonus])) : Promise.resolve()]);
   const root = new THREE.Group();
   const bones = makeBones(R);
   root.add(bones.hips);
   root.updateMatrixWorld(true);
-  const H = kind === 'hostess';
-  const skin = mat(env, { color: H ? LOOK.skinHostess : LOOK.skinSkeptic, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, sheen: 0.3, sheenColor: 0xffd8c0, envI: 0.25 });
-  const glove = mat(env, { color: LOOK.glove, roughness: 0.38, sheen: 1, sheenColor: 0xffffff, sheenRoughness: 0.35, envI: 0.25 });
-  const gown = mat(env, { color: LOOK.gown, metalness: 0.9, roughness: 0.28, clearcoat: 0.5, envI: 0.8 });
-  const hair = mat(env, { color: H ? LOOK.platinum : LOOK.hairSkeptic, roughness: 0.35, clearcoat: 0.6, sheen: 0.6, sheenColor: 0xffffff, envI: 0.35 });
-  const tweed = mat(env, { color: LOOK.tweed, roughness: 0.85, sheen: 0.6, sheenColor: 0xc89a6a, envI: 0.15 });
-  const trousers = mat(env, { color: LOOK.trousers, roughness: 0.85, sheen: 0.4, envI: 0.15 });
-  const shirt = mat(env, { color: LOOK.shirt, roughness: 0.6, sheen: 0.4, envI: 0.25 });
-  const bow = mat(env, { color: LOOK.bowtie, roughness: 0.35, sheen: 0.8, sheenColor: 0xff8080, clearcoat: 0.3, envI: 0.3 });
-  const horn = mat(env, { color: LOOK.horn, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05, envI: 0.6 });
-  const shoe = mat(env, { color: LOOK.shoe, roughness: 0.2, clearcoat: 1, envI: 0.5 });
-  // the hostess's question cards are drawn up front so the first frame already has them
-  if (kind === 'hostess') await Promise.all([1, 2, 3, 4, 5].map((n) => cardTexture(PUPPETS.card.label(n))).concat([cardTexture(PUPPETS.card.bonus)]));
-  const lipsM = mat(env, { color: H ? LOOK.lips : 0xb06a5a, roughness: 0.22, clearcoat: 0.8, envI: 0.4 });
-  const darkM = mat(env, { color: 0x1a0606, roughness: 0.7, envI: 0.05 });
-  const teethM = mat(env, { color: 0xf4efe4, roughness: 0.3, clearcoat: 0.6, envI: 0.3 });
-  const browM = mat(env, { color: H ? 0x6b5a40 : 0x1e140c, roughness: 0.6, envI: 0.1 });
-  const linerM = mat(env, { color: LOOK.liner, roughness: 0.3, clearcoat: 0.5, envI: 0.2 });
-  const J = R.J;
   const B = bones;
+  const E = EYES[kind];
+  const mat = puppetMaterial({
+    regions: LOOK[kind],
+    env,
+    envI: 0.3,
+    hiveAxis: [0, -0.03],
+    rouge: H ? { at: [[0.046, 1.598, 0.07], [-0.046, 1.598, 0.07]], r: 0.017, color: 0xff6e70, amt: 0.6 } : { at: [[0, 1.48, 0.13], [0.055, 1.5, 0.08], [-0.055, 1.5, 0.08]], r: 0.022, color: 0xff6a5a, amt: 0.28 },
+    seam: { y: SEAM[kind].y, z: SEAM[kind].z, amt: 0.6 },
+    // the hostess's cat-eye liner: painted wings flicked up and out past the outer corners
+    paint: H
+      ? [1, -1].map((s) => ({ a: [s * (E.c[0] + E.r * 0.82), E.c[1] + 0.001, E.c[2] + 0.012] as V3, b: [s * (E.c[0] + E.r * 1.55), E.c[1] + 0.0085, E.c[2] + 0.002] as V3, wa: 0.0013, wb: 0.0002, color: 0x0b090b }))
+      : [],
+  });
+  const lidMat = puppetMaterial({ regions: LID_LOOK[kind], env, envI: 0.3 });
 
-  // ---- torso and legs
-  if (H) {
-    // the gown: a sequin column from the bust to the floor, flaring at the hem
-    const prof: THREE.Vector2[] = [];
-    const pts: [number, number][] = [
-      [0.0, 0.0],
-      [0.25, 0.0],
-      [0.235, 0.05],
-      [0.17, 0.3],
-      [0.135, 0.6],
-      [0.15, 0.9],
-      [0.17, 1.02],
-      [0.13, 1.12],
-      [0.142, 1.24],
-      [0.152, 1.31],
-      [0.12, 1.355],
-      [0.0, 1.36],
-    ];
-    for (const [r, y] of pts) prof.push(new THREE.Vector2(r, y));
-    const gl = new THREE.Mesh(new THREE.LatheGeometry(prof, 48), gown);
-    gl.scale.set(1, 1, 0.72);
-    // the skirt hangs from the hips; the bodice rides the chest
-    hang(B.hips, gl, [0, 0, 0]);
-    ellipsoid(B.chest, [0, 1.3, 0.006], [0.15, 0.08, 0.105], gown);
-    // bare shoulders and neck
-    ellipsoid(B.chest, [0, 1.38, -0.01], [0.14, 0.05, 0.08], skin);
-    limb(B.neck, [0, 1.4, -0.012], [0, 1.53, 0.0], 0.045, 0.04, skin);
-    // shoes peeking at the hem
-    for (const s of [1, -1]) ellipsoid(B.hips, [s * 0.07, 0.03, 0.09], [0.04, 0.03, 0.08], gown);
-  } else {
-    // the tweed suit: jacket over a barrel chest, trousers, shoes
-    ellipsoid(B.chest, [0, 1.17, 0.0], [0.215, 0.2, 0.15], tweed);
-    ellipsoid(B.spine, [0, 0.97, 0.01], [0.2, 0.16, 0.155], tweed);
-    ellipsoid(B.hips, [0, 0.86, 0.0], [0.19, 0.1, 0.14], trousers);
-    // shirt front, collar and the red bow tie
-    ellipsoid(B.chest, [0, 1.25, 0.11], [0.06, 0.08, 0.04], shirt);
-    limb(B.neck, [0, 1.3, -0.012], [0, 1.43, 0.0], 0.065, 0.06, skin);
-    ellipsoid(B.neck, [0, 1.335, 0.035], [0.075, 0.025, 0.06], shirt);
-    const tie = new THREE.Group();
-    for (const s of [1, -1]) {
-      const wing = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.055, 4), bow);
-      wing.rotation.z = (s * Math.PI) / 2;
-      wing.position.x = s * 0.028;
-      wing.scale.set(1, 1, 0.45);
-      tie.add(wing);
-    }
-    tie.add(new THREE.Mesh(new THREE.SphereGeometry(0.012, 12, 8), bow));
-    hang(B.neck, tie, [0, 1.315, 0.1]);
-    for (const s of [1, -1]) {
-      const th = s > 0 ? B.thighL : B.thighR;
-      const sh = s > 0 ? B.shinL : B.shinR;
-      const x = s * J.thighL[0];
-      limb(th, [x, J.thighL[1], 0], [x, J.thighL[1] - R.thigh, 0.005], 0.085, 0.07, trousers);
-      limb(sh, [x, J.thighL[1] - R.thigh, 0.005], [x, 0.08, -0.005], 0.07, 0.06, trousers);
-      ellipsoid(sh, [x, 0.04, 0.05], [0.055, 0.04, 0.12], shoe);
-    }
+  // ---- the body (skinned to the 15 bones)
+  const body = new THREE.SkinnedMesh(geo.body, mat);
+  body.frustumCulled = false;
+  root.add(body);
+  root.updateMatrixWorld(true);
+  const skeleton = new THREE.Skeleton(BONES.map((n) => bones[n]));
+  body.bind(skeleton, body.matrixWorld);
+  if (geo.legs) {
+    const legs = new THREE.SkinnedMesh(geo.legs, mat);
+    legs.frustumCulled = false;
+    root.add(legs);
+    root.updateMatrixWorld(true);
+    legs.bind(skeleton, legs.matrixWorld);
   }
-
-  // ---- arms: the upper arm, the forearm (gloved for the hostess)
-  for (const side of ['L', 'R'] as Side[]) {
-    const s = side === 'L' ? 1 : -1;
-    const up = side === 'L' ? B.upperL : B.upperR;
-    const fo = side === 'L' ? B.foreL : B.foreR;
-    const S: V3 = [s * J.shoulderL[0], J.shoulderL[1], J.shoulderL[2]];
-    const E: V3 = [S[0], S[1] - R.upper, S[2]];
-    const W: V3 = [S[0], E[1] - R.fore, S[2]];
-    if (H) {
-      limb(up, S, [E[0], E[1] + 0.09, E[2]], 0.042, 0.034, skin);
-      limb(up, [E[0], E[1] + 0.1, E[2]], E, 0.036, 0.033, glove);
-      limb(fo, E, W, 0.033, 0.024, glove);
-    } else {
-      limb(up, S, E, 0.068, 0.058, tweed);
-      limb(fo, E, [W[0], W[1] + 0.02, W[2]], 0.058, 0.05, tweed);
-      limb(fo, [W[0], W[1] + 0.03, W[2]], [W[0], W[1] + 0.005, W[2]], 0.04, 0.04, shirt);
-    }
+  // ---- the skirt (hostess): rigid on the hips
+  if (H && geo.skirt) {
+    if (!geo.skirt.getAttribute('regA')) solidAttrs(geo.skirt, 1);
+    hang(B.hips, new THREE.Mesh(geo.skirt, mat)).frustumCulled = false;
   }
-  // ---- hands
-  const handM = H ? glove : skin;
-  const hands = {
-    L: buildHand(R.hand, handM, false),
-    R: buildHand(R.hand, handM, true),
-  };
-  B.handL.add(hands.L.group);
-  B.handR.add(hands.R.group);
-
-  // ---- head
-  const hc = R.headC;
-  const hr = R.headR;
-  const face = new THREE.Group();
-  hang(B.head, face, [0, 0, 0]);
-  face.position.set(0, 0, 0);
-  // the skull and face
-  if (H) {
-    ellipsoid(B.head, hc, hr, skin, 48);
-    ellipsoid(B.head, [0, hc[1] - 0.07, hc[2] + 0.03], [0.055, 0.045, 0.06], skin); // the chin and jaw
-    // the beehive: a tall platinum dome rising from the crown, swept up from the sides
-    ellipsoid(B.head, [0, hc[1] + 0.06, hc[2] - 0.02], [0.098, 0.1, 0.11], hair, 48);
-    ellipsoid(B.head, [0, hc[1] + 0.2, hc[2] - 0.025], [0.09, 0.17, 0.1], hair, 48);
-    ellipsoid(B.head, [0, hc[1] + 0.06, hc[2] + 0.085], [0.07, 0.03, 0.03], hair, 32); // the swept fringe
-  } else {
-    ellipsoid(B.head, hc, hr, skin, 48);
-    ellipsoid(B.head, [0, hc[1] - 0.08, hc[2] + 0.02], [0.1, 0.06, 0.1], skin); // the square jaw
-    // the comb-over: a thin dark cap, the sides short
-    const cap = ellipsoid(B.head, [0, hc[1] + 0.03, hc[2] - 0.012], [hr[0] * 1.02, hr[1] * 0.92, hr[2] * 1.02], hair, 40);
-    cap.scale.y *= 0.9;
-    // ears
-    for (const s of [1, -1]) ellipsoid(B.head, [s * hr[0] * 1.0, hc[1], hc[2] - 0.01], [0.018, 0.035, 0.022], skin);
+  // ---- the head, the hair, the replacement mouths (rigid on the head bone)
+  const headM = hang(B.head, new THREE.Mesh(geo.head, mat));
+  const hairM = hang(B.head, new THREE.Mesh(geo.hair, mat));
+  headM.frustumCulled = hairM.frustumCulled = false;
+  const mouths = new Map<MouthShape, THREE.Mesh>();
+  for (const m of MOUTH_SHAPES) {
+    const mesh = hang(B.head, new THREE.Mesh(geo[`mouth:${m}`], mat));
+    mesh.frustumCulled = false;
+    mesh.visible = false;
+    mouths.set(m as MouthShape, mesh);
   }
-  // nose
-  ellipsoid(B.head, [0, hc[1] - 0.015, hc[2] + hr[2] * 0.98], H ? [0.012, 0.02, 0.016] : [0.022, 0.03, 0.026], skin);
-  // ---- eyes and lids
-  const ex = H ? 0.036 : 0.042;
-  const ey = hc[1] + (H ? 0.018 : 0.02);
-  const ez = hc[2] + hr[2] * 0.8;
-  const er = H ? 0.017 : 0.016;
-  const eyeM = eyeMaterial(H ? LOOK.iris.hostess : LOOK.iris.skeptic, env);
+  // ---- the eyes: glossy balls under a clear cornea; the lids hinge about each eye's centre
+  const eyeM = eyeMaterial(IRIS[kind], env);
+  const corM = corneaMaterial(env);
+  const ballG = new THREE.SphereGeometry(E.r, 48, 32);
+  const corG = new THREE.SphereGeometry(E.r * 0.62, 40, 24, 0, Math.PI * 2, 0, Math.PI * 0.42);
+  corG.rotateX(Math.PI / 2);
+  corG.translate(0, 0, E.r * 0.42);
+  const lidUG = { L: geo.lidU, R: mirrorGeo(geo.lidU) };
+  const lidDG = { L: geo.lidD, R: mirrorGeo(geo.lidD) };
+  const browG = { L: geo.brow, R: mirrorGeo(geo.brow) };
   const eyes: THREE.Object3D[] = [];
   const lidsU: THREE.Object3D[] = [];
   const lidsD: THREE.Object3D[] = [];
-  for (const s of [1, -1]) {
-    const pivot = marker(B.head, [s * ex, ey, ez]);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(er, 32, 24), eyeM);
-    pivot.add(ball);
-    eyes.push(pivot);
-    const lidU = new THREE.Object3D();
-    const lidD = new THREE.Object3D();
-    pivot.parent!.add(lidU, lidD);
-    lidU.position.copy(pivot.position);
-    lidD.position.copy(pivot.position);
-    const shellU = new THREE.Mesh(new THREE.SphereGeometry(er * 1.12, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), skin);
-    shellU.rotation.x = Math.PI / 2; // dome faces +Z; open edge at the eye's equator
-    lidU.add(shellU);
-    const shellD = new THREE.Mesh(new THREE.SphereGeometry(er * 1.1, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), skin);
-    shellD.rotation.x = Math.PI / 2;
-    lidD.add(shellD);
-    if (H) {
-      // cat-eye liner along the upper lid, flicked out at the corner
-      const liner = new THREE.Mesh(new THREE.TorusGeometry(er * 1.13, er * 0.12, 6, 24, Math.PI), linerM);
-      liner.rotation.set(0, 0, 0);
-      lidU.add(liner);
-      const wing = new THREE.Mesh(new THREE.ConeGeometry(er * 0.14, er * 0.9, 6), linerM);
-      wing.position.set(s * er * 1.2, er * 0.25, er * 0.2);
-      wing.rotation.z = s * -1.0;
-      lidU.add(wing);
-    }
-    lidsU.push(lidU);
-    lidsD.push(lidD);
-  }
-  // brows
   const brows: THREE.Object3D[] = [];
-  for (const s of [1, -1]) {
-    const b = marker(B.head, [s * ex, ey + er * 1.9, ez + 0.006]);
-    const bm = new THREE.Mesh(new THREE.CapsuleGeometry(H ? 0.0035 : 0.007, H ? 0.032 : 0.036, 4, 8), browM);
-    bm.rotation.z = Math.PI / 2 + s * (H ? -0.25 : 0.06);
-    b.add(bm);
-    brows.push(b);
+  for (const sd of ['L', 'R'] as Side[]) {
+    const s = sd === 'L' ? 1 : -1;
+    const c: V3 = [s * E.c[0], E.c[1], E.c[2]];
+    const eye = marker(B.head, c);
+    eye.add(new THREE.Mesh(ballG, eyeM));
+    const cor = new THREE.Mesh(corG, corM);
+    cor.renderOrder = 2;
+    eye.add(cor);
+    eyes.push(eye);
+    const lu = marker(B.head, c);
+    lu.add(new THREE.Mesh(lidUG[sd], lidMat));
+    const ld = marker(B.head, c);
+    ld.add(new THREE.Mesh(lidDG[sd], lidMat));
+    lidsU.push(lu);
+    lidsD.push(ld);
+    const br = marker(B.head, [s * E.brow[0], E.brow[1], E.brow[2]]);
+    const bm = new THREE.Mesh(browG[sd], mat);
+    bm.rotation.y = s * 0.28;
+    br.add(bm);
+    br.userData.y0 = br.position.y;
+    brows.push(br);
   }
-  // glasses (the skeptic): thick black horn rims with lenses that catch the light
-  if (!H) {
-    const glasses = new THREE.Group();
-    const lens = mat(env, { color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.02, clearcoat: 1, envI: 1.2, depthWrite: false });
+  // ---- the skeptic's glasses: thick black horn rims, real lenses that catch the light
+  if (!H && geo.glasses) {
+    const horn = physical(env, { color: 0x0e0a08, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.04, sheen: 0.3, envI: 0.7 });
+    hang(B.head, new THREE.Mesh(geo.glasses, horn)).frustumCulled = false;
+    const lensM = physical(env, { color: 0x000000, roughness: 0.02, clearcoat: 1, clearcoatRoughness: 0.01, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, envI: 1.1 });
+    const shape = new THREE.Shape();
+    const w = LENS.w / 2 + 0.0015;
+    const h = LENS.h / 2 + 0.0015;
+    const r = LENS.r;
+    shape.moveTo(-w + r, -h);
+    shape.lineTo(w - r, -h);
+    shape.quadraticCurveTo(w, -h, w, -h + r);
+    shape.lineTo(w, h - r);
+    shape.quadraticCurveTo(w, h, w - r, h);
+    shape.lineTo(-w + r, h);
+    shape.quadraticCurveTo(-w, h, -w, h - r);
+    shape.lineTo(-w, -h + r);
+    shape.quadraticCurveTo(-w, -h, -w + r, -h);
+    const lg = new THREE.ShapeGeometry(shape, 12);
+    // a gentle bulge so the reflection rolls across the lens
+    const pa = lg.getAttribute('position');
+    for (let i = 0; i < pa.count; i++) pa.setZ(i, 0.0035 * (1 - (pa.getX(i) / w) ** 2 - (pa.getY(i) / h) ** 2 * 0.6));
+    lg.computeVertexNormals();
+    for (const s of [1, -1]) hang(B.head, new THREE.Mesh(lg, lensM), [s * LENS.c[0], LENS.c[1], LENS.c[2] - 0.002]).renderOrder = 3;
+  }
+  // ---- the hostess's earrings: gold clips with a pearl drop
+  if (H) {
+    const gold = physical(env, { color: lin(QZ.gold), metalness: 1, roughness: 0.2, envI: 1.0 });
+    const pearl = physical(env, { color: 0xf3ece0, roughness: 0.18, clearcoat: 1, sheen: 1, sheenColor: 0xffe8f0, iridescence: 0.4, envI: 0.8 });
     for (const s of [1, -1]) {
-      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0055, 10, 32), horn);
-      rim.scale.set(1.15, 0.85, 1);
-      rim.position.set(s * 0.045, 0, 0);
-      glasses.add(rim);
-      const ln = new THREE.Mesh(new THREE.CircleGeometry(0.03, 32), lens);
-      ln.scale.set(1.15, 0.85, 1);
-      ln.position.set(s * 0.045, 0, 0.001);
-      glasses.add(ln);
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.008, 0.12), horn);
-      arm.position.set(s * 0.083, 0.008, -0.06);
-      glasses.add(arm);
+      const clip = hang(B.head, new THREE.Mesh(new THREE.TorusGeometry(0.0062, 0.0028, 12, 28), gold), [s * 0.0865, 1.5915, -0.003]);
+      clip.rotation.y = s * (Math.PI / 2 - 0.3);
+      hang(B.head, new THREE.Mesh(new THREE.SphereGeometry(0.0042, 20, 14), gold), [s * 0.0868, 1.5915, -0.003]);
+      hang(B.head, new THREE.Mesh(new THREE.SphereGeometry(0.0065, 24, 16), pearl), [s * 0.087, 1.574, -0.004]).scale.set(1, 1.25, 1);
     }
-    const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.008, 0.008), horn);
-    bridge.position.set(0, 0.012, 0.004);
-    glasses.add(bridge);
-    hang(B.head, glasses, [0, ey, ez + er + 0.008]);
   }
-  // ---- replacement mouths
-  const mouthAt: V3 = [0, hc[1] - (H ? 0.052 : 0.065), hc[2] + hr[2] * (H ? 0.84 : 0.86)];
-  const mouthRoot = marker(B.head, mouthAt);
-  const mouths = new Map<MouthShape, THREE.Group>();
-  const MW = H ? 0.03 : 0.036;
-  const shapes: Record<MouthShape, { w: number; h: number; teeth: number; curve: number }> = {
-    closed: { w: 1, h: 0.0, teeth: 0, curve: 0 },
-    A: { w: 0.95, h: 0.75, teeth: 0.6, curve: 0.1 },
-    E: { w: 1.2, h: 0.35, teeth: 1, curve: 0.2 },
-    O: { w: 0.62, h: 0.62, teeth: 0.2, curve: 0 },
-    F: { w: 1.05, h: 0.18, teeth: 1, curve: 0 },
-    smile: { w: 1.22, h: 0.08, teeth: 0.4, curve: 0.55 },
-    grim: { w: 0.9, h: 0.0, teeth: 0, curve: -0.35 },
-  };
-  for (const [name, sh] of Object.entries(shapes) as [MouthShape, (typeof shapes)['A']][]) {
-    const g = new THREE.Group();
-    const w = MW * sh.w;
-    const h = MW * sh.h;
-    if (h > 0.001) {
-      const cav = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), darkM);
-      cav.scale.set(w, h * 0.55 + 0.002, 0.012);
-      g.add(cav);
-      if (sh.teeth > 0) {
-        const th = new THREE.Mesh(new THREE.BoxGeometry(w * 1.3, Math.min(h * 0.35, 0.008), 0.006), teethM);
-        th.position.set(0, h * 0.42, 0.004);
-        g.add(th);
-      }
-    }
-    // lips: an upper and a lower roll
-    const lipU = new THREE.Mesh(new THREE.TorusGeometry(1, 0.22, 8, 24, Math.PI), lipsM);
-    lipU.scale.set(w, Math.max(0.004, h * 0.55 + 0.004 + sh.curve * 0.004), 0.012);
-    lipU.position.set(0, sh.curve * 0.004, 0.004);
-    g.add(lipU);
-    const lipD = new THREE.Mesh(new THREE.TorusGeometry(1, 0.26, 8, 24, Math.PI), lipsM);
-    lipD.scale.set(w * 0.92, -Math.max(0.005, h * 0.6 + 0.005 - sh.curve * 0.006), 0.012);
-    lipD.position.set(0, sh.curve * 0.004, 0.004);
-    g.add(lipD);
-    g.visible = false;
-    mouthRoot.add(g);
-    mouths.set(name, g);
-  }
+  // ---- hands
+  const handScale = R.hand / 0.19;
+  const hg = handGeo.clone();
+  solidAttrs(hg, HAND_REGION[kind]);
+  hg.setAttribute('ao', handGeo.getAttribute('ao'));
+  const hands = { L: buildHandRig(hg, mat, 'L', handScale), R: buildHandRig(hg, mat, 'R', handScale) };
+  B.handL.add(hands.L.root);
+  B.handR.add(hands.R.root);
 
-  // ---- props: the question card (left grip) and the stick mic (right grip)
-  const gripL = marker(B.handL, [0, 0, 0]);
-  gripL.position.set(0.0, -R.hand * 0.42, 0.02);
-  B.handL.remove(gripL);
-  hands.L.group.add(gripL);
-  const gripR = new THREE.Object3D();
-  gripR.position.set(-0.012, -R.hand * 0.5, 0.0);
-  hands.R.group.add(gripR);
-  // the card: thin cream board; its edge sits in the pinch, the face toward the palm side
-  const cardMat = mat(env, { color: 0xffffff, roughness: 0.6, envI: 0.15 });
-  const card = new THREE.Mesh(new THREE.BoxGeometry(CARD.t, CARD.h, CARD.w), [cardMat, cardMat, cardMat, cardMat, cardMat, cardMat]);
-  const cardHold = new THREE.Object3D();
-  cardHold.position.set(-0.014, -0.02, CARD.w * 0.3);
-  card.position.set(0, -CARD.h * 0.38, 0);
-  cardHold.add(card);
-  gripL.add(cardHold);
-  const cardFace = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w, CARD.h), mat(env, { color: 0xffffff, roughness: 0.55, envI: 0.12 }));
-  cardFace.rotation.y = -Math.PI / 2;
-  cardFace.position.set(-CARD.t / 2 - 0.0004, 0, 0);
-  card.add(cardFace);
+  // ---- props: the question card and the stick mic (their frames come from the fingers every frame)
+  const cardMat = physical(env, { color: lin(QZ.cream), roughness: 0.7, envI: 0.12 });
+  const faceMat = physical(env, { color: 0xffffff, roughness: 0.62, sheen: 0.2, envI: 0.12 });
+  const backMat = physical(env, { color: lin(QZ.turquoise), roughness: 0.6, envI: 0.12 });
+  // the card in the frame of its held edge: +Y its face normal, +Z up the card from the held edge
+  const card = new THREE.Group();
+  const cardBody = new THREE.Mesh(new THREE.BoxGeometry(CARD.w, CARD.t, CARD.h), [cardMat, cardMat, faceMat, backMat, cardMat, cardMat]);
+  cardBody.position.set(0, 0, CARD.h / 2 - 0.012);
+  card.add(cardBody);
   const cardAnchor = new THREE.Object3D();
+  cardAnchor.position.set(0, CARD.t, CARD.h / 2 - 0.012);
   card.add(cardAnchor);
+  root.add(card);
   let cardShown = '';
-  const chrome = mat(env, { color: 0xdedede, metalness: 1, roughness: 0.16, envI: 1.0 });
-  const grille = mat(env, { color: 0x9a9a9a, metalness: 1, roughness: 0.45, envI: 0.8 });
-  const blackM = mat(env, { color: 0x101010, roughness: 0.4, envI: 0.3 });
+  const chrome = physical(env, { color: 0xdedede, metalness: 1, roughness: 0.14, envI: 1.0 });
+  const grille = physical(env, { color: 0x8c8c8c, metalness: 1, roughness: 0.42, envI: 0.8 });
+  const blackM = physical(env, { color: 0x101010, roughness: 0.4, clearcoat: 0.6, envI: 0.3 });
+  // the mic in the frame of the fist: +Y up the handle toward the grille
   const mic = new THREE.Group();
   {
-    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.0085, 0.2, 24), chrome);
-    handle.position.y = 0.03;
+    const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.0105, 0.0082, 0.19, 28), chrome);
+    handle.position.y = 0.015;
     mic.add(handle);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0128, 0.0125, 0.02, 24), blackM);
-    band.position.y = 0.135;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.0124, 0.0121, 0.018, 28), blackM);
+    band.position.y = 0.118;
     mic.add(band);
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.023, 28, 20), grille);
-    ball.position.y = 0.162;
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.0225, 32, 24), grille);
+    ball.position.y = 0.145;
     mic.add(ball);
   }
-  const micHold = new THREE.Object3D();
-  micHold.rotation.x = -Math.PI / 2; // the handle runs through the fist along the thumb axis (+Z), grille up/out
-  micHold.add(mic);
-  gripR.add(micHold);
   const micAnchor = new THREE.Object3D();
-  micAnchor.position.y = 0.162;
+  micAnchor.position.y = 0.145;
   mic.add(micAnchor);
+  root.add(mic);
+  const gripL = new THREE.Object3D();
+  const gripR = new THREE.Object3D();
+  root.add(gripL, gripR);
 
   // ---- anchors
   const anchors: PuppetParts['anchors'] = {
-    head: marker(B.head, hc),
-    eyes: marker(B.head, [0, ey, ez + er]),
-    mouth: marker(B.head, mouthAt),
-    chest: marker(B.chest, [0, J.chest[1] + 0.05, 0.12]),
+    head: marker(B.head, R.headC),
+    eyes: marker(B.head, [0, E.c[1], E.c[2] + E.r]),
+    mouth: marker(B.head, H ? [0, 1.553, 0.098] : [0, 1.437, 0.106]),
+    chest: marker(B.chest, [0, R.J.chest[1] + 0.05, 0.12]),
     top: marker(B.head, [0, R.crown, 0]),
-    handL: (() => {
-      const m = new THREE.Object3D();
-      m.position.set(-0.012, -R.hand * 0.35, 0);
-      hands.L.group.add(m);
-      return m;
-    })(),
-    handR: (() => {
-      const m = new THREE.Object3D();
-      m.position.set(-0.012, -R.hand * 0.35, 0);
-      hands.R.group.add(m);
-      return m;
-    })(),
+    handL: new THREE.Object3D(),
+    handR: new THREE.Object3D(),
     card: cardAnchor,
     mic: micAnchor,
-    feet: (() => {
-      const m = new THREE.Object3D();
-      root.add(m);
-      return m;
-    })(),
+    feet: new THREE.Object3D(),
     gripL,
     gripR,
   };
+  root.add(anchors.handL, anchors.handR, anchors.feet);
   hands.L.set(HAND_SHAPES.relaxed);
   hands.R.set(HAND_SHAPES.relaxed);
 
-  const lidRest = { u: 0.42, d: -0.55 };
+  const inv = new THREE.Matrix4();
+  const tA = new THREE.Vector3();
+  const tB = new THREE.Vector3();
+  const tC = new THREE.Vector3();
+  /** set a root child's local transform from a world frame (basis x, y, z and origin) */
+  const setWorld = (ob: THREE.Object3D, origin: THREE.Vector3, x: THREE.Vector3, y: THREE.Vector3, z: THREE.Vector3) => {
+    inv.copy(root.matrixWorld).invert();
+    const s = root.getWorldScale(new THREE.Vector3()).x;
+    const W = new THREE.Matrix4().makeBasis(x, y, z).scale(new THREE.Vector3(s, s, s)).setPosition(origin);
+    inv.multiply(W).decompose(ob.position, ob.quaternion, ob.scale);
+  };
+  const LD = LIDS[kind];
   return {
     root,
     rig: R,
     bones,
     anchors,
     face(f: FaceState) {
-      eyes.forEach((e) => e.rotation.set(-f.eyePitch, f.eyeYaw, 0));
+      eyes.forEach((e) => e.rotation.set(-f.eyePitch, f.eyeYaw, 0, 'YXZ'));
       lidsU.forEach((l, i) => {
-        const wink = H && i === 0 ? f.wink : 0;
-        const c = Math.max(f.blink, wink);
-        // upper lid: open (rotated back over the eye) → closed (down over the eye)
-        const open = lidRest.u + (1 - f.open) * 0.35;
-        l.rotation.set(-1.25 + open * 0 - (1 - c) * 0.95 + (1 - f.open) * 0.3, 0, 0);
-        l.rotation.x = -Math.PI / 2 + (1 - c) * -0.95 * f.open + c * 0.25;
+        const c = Math.max(f.blink, H && i === 0 ? f.wink : 0);
+        const open = LD.up[0] + (LD.up[1] - LD.up[0]) * (1 - f.open) * 0.7;
+        // the upper lid follows the eye's look up and down a little
+        l.rotation.x = open + (LD.up[1] - open) * c - f.eyePitch * 0.4;
       });
       lidsD.forEach((l, i) => {
-        const wink = H && i === 0 ? f.wink : 0;
-        const c = Math.max(f.blink, wink);
-        l.rotation.x = Math.PI / 2 + (1 - c) * 0.8 + c * -0.18 - f.smile * 0.12;
+        const c = Math.max(f.blink, H && i === 0 ? f.wink : 0);
+        const open = LD.down[0] - f.smile * 0.1;
+        l.rotation.x = open + (LD.down[1] - open) * c - f.eyePitch * 0.15;
       });
       brows.forEach((b, i) => {
-        const v = f.brow + (i === 0 ? f.browL : f.browR);
-        b.position.y = b.userData.y0 ?? (b.userData.y0 = b.position.y);
-        b.position.y = b.userData.y0 + v * 0.009;
-        b.rotation.z = (i === 0 ? -1 : 1) * v * 0.15;
+        const v = f.brow + (i === 0 ? f.browL : f.browR) - (H && i === 0 ? f.wink * 0.5 : 0);
+        b.position.y = b.userData.y0 + v * 0.0065;
+        b.rotation.z = (i === 0 ? 1 : -1) * v * 0.12;
       });
       for (const [name, g] of mouths) g.visible = name === f.mouth;
     },
     props(p) {
-      cardHold.visible = H && p.card > 0;
-      if (cardHold.visible) {
+      root.updateMatrixWorld(true);
+      // ---- the card: pinched between the left thumb's pad and the side of the index finger
+      const hl = hands.L;
+      const thumb = hl.pt(boneOf(4, 2), ANATOMY.digits[4].len[2] * 0.62, -0.003, 0, tA);
+      const index = hl.pt(boneOf(0, 1), ANATOMY.digits[0].len[1] * 0.55, -0.002, -ANATOMY.digits[0].r[1] * 0.9, tB);
+      const palmC = hl.pt(1, 0.05, 0, 0, tC);
+      const P = thumb.clone().add(index).multiplyScalar(0.5);
+      const ny = thumb.clone().sub(index).normalize();
+      const out = P.clone().sub(palmC);
+      out.addScaledVector(ny, -out.dot(ny)).normalize();
+      const nx = new THREE.Vector3().crossVectors(ny, out).normalize();
+      setWorld(gripL, P, nx, ny, out);
+      card.visible = H && p.card > 0;
+      if (card.visible) {
+        card.position.copy(gripL.position);
+        card.quaternion.copy(gripL.quaternion);
+        card.scale.copy(gripL.scale);
         const text = p.cardText ?? PUPPETS.card.label(p.card);
         if (text !== cardShown) {
-          cardShown = text;
-          const m = cardFace.material as THREE.MeshPhysicalMaterial;
           const tx = cardTex.get(text);
           if (tx) {
-            m.map = tx;
-            m.needsUpdate = true;
-          } else void cardTexture(text).then((tex) => {
-            if (cardShown === text) {
-              m.map = tex;
-              m.needsUpdate = true;
-            }
-          });
+            cardShown = text;
+            faceMat.map = tx;
+            faceMat.needsUpdate = true;
+          } else void cardTexture(text);
         }
       }
-      micHold.visible = H && p.mic;
+      // ---- the mic: through the right fist, the grille out of the thumb side
+      const hr = hands.R;
+      const mcpI = hr.pt(boneOf(0, 0), 0, 0, 0, tA);
+      const mcpP = hr.pt(boneOf(3, 0), 0, 0, 0, tB);
+      const c = new THREE.Vector3();
+      for (let d = 0; d < 4; d++) {
+        c.add(hr.pt(boneOf(d, 0), 0, 0, 0));
+        c.add(hr.pt(boneOf(d, 1), 0, 0, 0));
+      }
+      c.multiplyScalar(1 / 8);
+      const ax = mcpI.clone().sub(mcpP).normalize();
+      const back = hr.pt(1, 0.05, 0.01, 0, tC).sub(hr.pt(1, 0.05, 0, 0)).normalize();
+      back.addScaledVector(ax, -back.dot(ax)).normalize();
+      const sideV = new THREE.Vector3().crossVectors(ax, back).normalize();
+      setWorld(gripR, c, sideV, ax, back);
+      mic.visible = H && p.mic;
+      if (mic.visible) {
+        mic.position.copy(gripR.position);
+        mic.quaternion.copy(gripR.quaternion);
+        mic.scale.copy(gripR.scale);
+        mic.translateY(-0.05);
+      }
+      // palm anchors
+      anchors.handL.position.copy(root.worldToLocal(hands.L.pt(1, 0.055, -0.012, 0)));
+      anchors.handR.position.copy(root.worldToLocal(hands.R.pt(1, 0.055, -0.012, 0)));
     },
     setHand(side, h) {
       hands[side].set(h);
     },
     spheres() {
-      const out: Sphere[] = [];
-      for (const side of ['L', 'R'] as Side[]) {
-        for (const pr of hands[side].probes) {
-          const c = pr.o.getWorldPosition(new THREE.Vector3());
-          const s = pr.o.getWorldScale(new THREE.Vector3());
-          out.push({ c, r: pr.r * Math.abs(s.y), part: `${side}.${pr.part}` });
-        }
-      }
-      return out;
+      root.updateMatrixWorld(true);
+      return [...hands.L.spheres('L'), ...hands.R.spheres('R')];
     },
   };
-}
-
-/** prepare the card faces a section will show (call in setup so the first frame has them) */
-export async function preloadCards(texts: string[]) {
-  await Promise.all(texts.map((t) => cardTexture(t)));
 }

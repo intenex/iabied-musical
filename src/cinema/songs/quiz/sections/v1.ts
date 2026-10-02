@@ -5,6 +5,7 @@ import { VOICES } from '../look.ts';
 import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
 import { Podium, Lectern, verdict, drawVerdict, applyVerdictGrade, buzzLamp } from '../../../heroes/qz-podium.ts';
 import { StandInStage, STANDIN_SLOTS } from './v1-stage.ts';
+import { QZDEV, devSetup, devUpdate } from './v1-dev.ts';
 
 /**
  * VERSE 1 · 31.9–54.9 · question one: the power light (builder B).
@@ -21,6 +22,7 @@ const ST = new WeakMap<SectionCtx, State>();
 
 const section: CinemaSection = {
   async setup(ctx) {
+    if (QZDEV) return devSetup(ctx);
     const cin = ctx.cin;
     const stage = new StandInStage(cin);
     const hostess = new Puppet('hostess', { env: cin.envMap });
@@ -35,6 +37,7 @@ const section: CinemaSection = {
     ST.set(ctx, { stage, hostess, skeptic, podium, lectern });
   },
   update(ctx, sub: SubFrame) {
+    if (QZDEV) return devUpdate(ctx, sub);
     const S = ST.get(ctx)!;
     const t = sub.t;
     const cin = ctx.cin;
@@ -49,6 +52,7 @@ const section: CinemaSection = {
     applyVerdictGrade(cin, v);
   },
   hud(ctx, t) {
+    if (QZDEV) return;
     drawVerdict(ctx.cin, t, 46.46, 'buzz');
   },
   lyrics: () => ({ ...VOICES }),
