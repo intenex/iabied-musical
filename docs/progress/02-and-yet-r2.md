@@ -26,7 +26,7 @@ Film: `src/cinema/songs/andyet/` (video id `andyet-3d`, edit map `EDIT.md`). Her
 ## Found while fixing (not in the user's list)
 | # | What | Where | Status |
 |---|---|---|---|
-| 11 | In the pre-chorus the previous backing line ("Said the scorpion-god") stays on screen under the redwood-god's line until its own echo arrives, so the wrong god is named for a beat (62.5 s) | read-along backing windows: `kit/lyrics.ts` `windowOf` (a backing line should leave when the NEXT LEAD line starts), or the pre section's look | open |
+| 11 | In the pre-chorus the previous backing line ("Said the scorpion-god") stays on screen under the redwood-god's line until its own echo arrives, so the wrong god is named for a beat (62.5 s) | read-along backing windows: `kit/lyrics.ts` `windowOf` (a backing line should leave when the NEXT LEAD line starts), or the pre section's look | **done** (`kit/lyrics.ts` `yieldBack`: a backing echo overlapping the next lead line leaves 0.2 s after its last word; applies to every film) |
 
 ## Where the code is (mapped 2026-10-02)
 1. **God masks:**
