@@ -62,14 +62,14 @@ const MATCH_TO = new THREE.Vector3(0.13, 0.19, -0.08);
 /** A1: the match is shaken out this long after the click */
 const MATCH_OUT = 0.25;
 /** A2: the wide (world): camera start → end (a slow push toward the wall), target, lens */
-const A2_CAM = { l: [new THREE.Vector3(0.1, 0.85, 1.75), new THREE.Vector3(0.05, 0.86, 1.5)], p: [new THREE.Vector3(-0.1, 0.9, 2.3), new THREE.Vector3(-0.14, 0.92, 2.05)] };
-const A2_TGT = { l: new THREE.Vector3(-0.38, 0.72, -1.9), p: new THREE.Vector3(-0.6, 0.85, -1.9) };
+const A2_CAM = { l: [new THREE.Vector3(0.1, 0.85, 1.75), new THREE.Vector3(0.05, 0.86, 1.5)], p: [new THREE.Vector3(-0.22, 0.92, 2.3), new THREE.Vector3(-0.25, 0.94, 2.05)] };
+const A2_TGT = { l: new THREE.Vector3(-0.38, 0.72, -1.9), p: new THREE.Vector3(-0.42, 0.78, -1.9) };
 const A2_FOV = { l: 42, p: 60 };
 const A2_APERTURE = 0.004;
 /** B: the limelight snaps on this long before "Ladies"; her shadow sweeps from → to (wall x, m) arriving on "gentlemen" */
 const LIME_LEAD = 0.12;
 const DAME_FROM = -2.6;
-const DAME_TO = -1.15;
+const DAME_TO = { l: -1.15, p: -0.8 };
 /** B: her place card slides along the desk's front edge from "gentlemen" + CARD_LAG, over CARD_SLIDE s */
 const CARD_LAG = 0.25;
 const CARD_SLIDE = 0.45;
@@ -105,12 +105,18 @@ const PRESS = 0.14;
 const FOOT_LAG = 0.05;
 /** E: the chorus card (on "And") and the tally (TALLY_LAG after "copes" ends) slide in */
 const CHO_CARD_AT = { l: new THREE.Vector3(0.04, 0.0052, 0.25), p: new THREE.Vector3(0.17, 0.0052, 0.3) };
-const TALLY_AT = { l: new THREE.Vector3(0.03, 0.0, 0.12), p: new THREE.Vector3(0.24, 0.0, -0.1) };
+const TALLY_AT = { l: new THREE.Vector3(0.0, 0.0, 0.1), p: new THREE.Vector3(0.24, 0.0, -0.1) };
 const TALLY_LAG = 0.25;
 /** grade per shot (spread over OFFICE_GRADE) */
 const GRADE_A1 = { exposure: 1.3, vignette: 0.55, bloom: 0.45 };
 const GRADE_WIDE = { exposure: 1.05 };
 const GRADE_DESK = { exposure: 1.0 };
+
+/** where the intro leaves its pile on the blotter (v1 keeps it there for continuity) */
+export const INTRO_REST = {
+  l: { sheet: SHEET_AT, sheetYaw: SHEET_YAW, env: ENV_REST, choCard: CHO_CARD_AT.l, tally: TALLY_AT.l },
+  p: { sheet: SHEET_AT, sheetYaw: SHEET_YAW, env: ENV_REST, choCard: CHO_CARD_AT.p, tally: TALLY_AT.p },
+};
 
 // ---------------------------------------------------------------- state
 interface State {
@@ -204,7 +210,7 @@ const section: CinemaSection = {
         door: 1,
         dust: shot === 'A1' ? 0.6 : 1,
         limelight: lime,
-        dame: { x: lerp(DAME_FROM, DAME_TO, sweep), pose, time: t },
+        dame: { x: lerp(DAME_FROM, DAME_TO[P ? 'p' : 'l'], sweep), pose, time: t },
         flap: tubeFlap(t, shots),
         jolt: tubeThunk(t, shots) * 0.4,
       },

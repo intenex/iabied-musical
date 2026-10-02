@@ -49,6 +49,8 @@ import { officeMat, restyle } from './hc-office.ts';
  */
 
 export const STAMP = { dieL: 0.09, dieW: 0.038 };
+/** the verdict's ink: a deep vermilion (a little deeper than HC.stamp, so it holds its colour under the lamp) */
+const INK_RED = 0xb01e14;
 
 export interface SlamOpts {
   hover?: number;
@@ -246,7 +248,7 @@ export class InkPrint {
     c.putImageData(img, 0, 0);
     const crisp = texture(cv, false);
     const soft = texture(blurAlpha(cv, 7), false);
-    const mat = officeMat(cin, { color: new THREE.Color(o.color ?? HC.stamp), roughness: 0.55, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, env: 0.06 });
+    const mat = officeMat(cin, { color: new THREE.Color(o.color ?? INK_RED), roughness: 0.55, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, env: 0.06 });
     const u = { uAmt: { value: 0 }, uSpread: { value: 0 }, uCrisp: { value: crisp }, uSoft: { value: soft }, uDeep: { value: new THREE.Color(HC.stampDeep) } };
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
@@ -263,8 +265,8 @@ export class InkPrint {
             float bleed = smoothstep(0.05, 0.6, so) * uSpread * 0.45;
             float a = max(cr * uAmt, bleed * uAmt);
             // wet ink is brighter; as it soaks it darkens toward the deep red
-            diffuseColor.rgb = mix(diffuseColor.rgb, uDeep, 0.25 + 0.45 * uSpread);
-            diffuseColor.a *= clamp(a, 0.0, 1.0) * 0.96;
+            diffuseColor.rgb = mix(diffuseColor.rgb, uDeep, 0.1 + 0.3 * uSpread);
+            diffuseColor.a *= clamp(a * 1.15, 0.0, 1.0);
           }`,
         );
     };

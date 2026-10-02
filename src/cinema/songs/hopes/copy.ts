@@ -80,6 +80,34 @@ export const INTRO = {
 };
 
 // ============================================================== V1 (builder A) · 16.6–32.1
+// Proposition No. 1: IT WILL NEED US. The card prints the chorus's line; the
+// Theatre of Proofs plays the horses and the motorcar; the glue pot; the
+// timeline that swaps horses for people; the stamp: SEE: HORSES.
+export const V1 = {
+  /** A · "Oh, surely…": letter No. 1 (SETUP). src: book, IT WON'T NEED US ("wouldn't a superintelligence need humans to run the power plants") */
+  card: { number: 1, hope: 'IT WILL NEED US' },
+  /** A · on "power plants": the pencilled concession (src: book, "as long as humans are running the power plants" it won't kill them in a way that shuts them down; brief: don't overclaim) */
+  note: '(true, for now)',
+  /** B · the painted backdrop's shop signs (SETUP): a cobbled street at dusk */
+  street: { livery: 'LIVERY STABLE', coach: 'CARRIAGES FOR HIRE' },
+  /** B · on "pasture": the signpost the horses plod off under (src: book, "we stopped keeping horses") */
+  pasture: 'PASTURE →',
+  /** C · on "glue": the pot's label (src: book, "the horse is sent off to the glue factory") */
+  glue: 'GLUE',
+  /** D · "And once it's built its robots": the timeline card (SETUP). The heading and the pictures flip on "robots": horses → people, motorcar → the machine's robots (src: book, "when we developed technological substitutes for horses, we stopped keeping horses"; "a superintelligence would prefer automated infrastructure") */
+  timeline: {
+    before: 'HORSES',
+    after: 'PEOPLE',
+    steps: ['NEEDED', 'SUBSTITUTE FOUND', 'NOT NEEDED'],
+    captionsBefore: ['horses', 'the motorcar', 'pasture'],
+    captionsAfter: ['people', 'its robots', 'not kept'],
+  },
+  /** D · on "keeping you": the verdict stamped on card No. 1 */
+  verdict: ['SEE:', 'HORSES'],
+  /** D · the tally after the stamp */
+  received: 1,
+};
+
 
 // ============================================================== V2 (builder B) · 32.1–52.4
 // Proposition No. 2, IT WILL TRADE WITH US. The card lands; the economists'

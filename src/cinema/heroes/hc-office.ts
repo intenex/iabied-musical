@@ -178,7 +178,7 @@ const BOUNCE_POWER = 0.5;
 /** how far the pull chain drops on the click (m) */
 const CHAIN_DROP = 0.012;
 /** the key light's power (the lamp bulb) */
-const KEY_POWER = 1.8;
+const KEY_POWER = 1.35;
 /** the lamp's green glass: a tint over the model's texture, and how much the bulb glows through it */
 const SHADE_TINT = 0x3f9a62;
 const SHADE_GLOW = 0.35;

@@ -4,7 +4,7 @@ import { clamp01, lerp, smooth, seg, easeOutExpo, hash } from '../kit/anim.ts';
 import { HC } from '../songs/hopes/palette.ts';
 import { SHARED, HC_WORDS } from '../songs/hopes/copy.ts';
 import { artReady, canvas, texture, laidPaper, deckleMask, inkText, font, measure, ruleBorder, fleuron, blurAlpha, hash2, noiseAt } from './hc-art.ts';
-import { officeMat } from './hc-office.ts';
+import { officeMat, brassMat } from './hc-office.ts';
 
 /**
  * THE HOPES (No. 07 "Hopes and Copes"): the letters humanity posts to the
@@ -636,6 +636,8 @@ export function slideOut(t: number, tOpen: number, o: { dur?: number } = {}) {
 
 // ---------------------------------------------------------------- tally
 const labelOf = (s: string) => s.replace(/[:\s]*[\d+]*\s*$/, '');
+/** the tally plate leans back this far on its wedge (radians), toward a reader looking down at it */
+const TALLY_TILT = 0.45;
 
 function digitStrip(): THREE.CanvasTexture {
   const W = 128;
@@ -653,6 +655,8 @@ function digitStrip(): THREE.CanvasTexture {
 
 export class Tally {
   readonly group = new THREE.Group();
+  /** the plate, tilted toward the reader on its brass wedge (like a desk nameplate) */
+  private plate = new THREE.Group();
   private wheels: THREE.Mesh[] = [];
   private gWheel: THREE.Mesh;
   private plusMat: THREE.MeshStandardMaterial;
@@ -660,13 +664,15 @@ export class Tally {
   constructor(readonly cin: Cinema) {
     const W = 0.16;
     const H = 0.05;
-    const brass = officeMat(cin, { color: HC.brass, metalness: 1, roughness: 0.3, env: 0.75 });
+    const T = 0.008;
+    const brass = brassMat(cin, { env: 0.3 });
     this.plateMat = brass;
     const lab = SHARED.tally('', 0);
-    // the engraved plate face
+    // the engraved plate face, with windows cut through it where the number wheels show
     const tw = 1600;
     const th = 500;
     const [pc, p] = canvas(tw, th);
+    const [ac, a] = canvas(tw, th);
     p.fillStyle = '#C9A45C';
     p.fillRect(0, 0, tw, th);
     for (let y = 0; y < th; y += 2) {
@@ -676,37 +682,60 @@ export class Tally {
     p.strokeStyle = '#3A2810';
     p.lineWidth = 8;
     p.strokeRect(22, 22, tw - 44, th - 44);
-    inkText(p, labelOf(lab.received), 70, 205, { font: font('display', 800, 112), color: '#2A1A08', track: 6, uneven: 0.3 });
-    inkText(p, labelOf(lab.granted), 70, 410, { font: font('display', 800, 112), color: '#2A1A08', track: 6, uneven: 0.3 });
-    // windows (dark) where the wheels show
-    p.fillStyle = '#0C0906';
-    p.fillRect(1180, 90, 330, 150);
-    p.fillRect(1180, 300, 110, 150);
-    const plate = new THREE.Mesh(new THREE.BoxGeometry(W, 0.006, H), [brass, brass, officeMat(cin, { map: texture(pc, true), metalness: 0.85, roughness: 0.32, env: 0.7 }), brass, brass, brass]);
-    plate.position.y = 0.003;
-    plate.castShadow = plate.receiveShadow = true;
-    this.group.add(plate);
-    // number wheels behind the windows (axis along x), the visible digit on top
+    inkText(p, labelOf(lab.received), 70, 200, { font: font('display', 800, 108), color: '#2A1A08', track: 6, uneven: 0.3, maxW: 1060 });
+    inkText(p, labelOf(lab.granted), 70, 400, { font: font('display', 800, 108), color: '#2A1A08', track: 6, uneven: 0.3 });
+    const win: [number, number, number, number][] = [
+      [1190, 100, 300, 120],
+      [1190, 300, 100, 120],
+    ];
+    a.fillStyle = '#fff';
+    a.fillRect(0, 0, tw, th);
+    a.fillStyle = '#000';
+    p.strokeStyle = '#2A1A08';
+    p.lineWidth = 10;
+    for (const [x, y, w, h] of win) {
+      a.fillRect(x, y, w, h);
+      p.strokeRect(x - 6, y - 6, w + 12, h + 12);
+    }
+    const face = officeMat(cin, { map: texture(pc, true), alphaMap: texture(ac, false), alphaTest: 0.5, metalness: 0.85, roughness: 0.34, env: 0.3 });
+    const box = new THREE.Mesh(new THREE.BoxGeometry(W, T, H), [brass, brass, face, brass, brass, brass]);
+    box.position.y = -T / 2;
+    box.castShadow = box.receiveShadow = true;
+    this.plate.add(box);
+    // number wheels under the windows (axis along x), the visible digit on top, just under the face
     const strip = digitStrip();
-    const wheelMat = officeMat(cin, { map: strip, roughness: 0.5, env: 0.1, emissive: new THREE.Color(0xffffff), emissiveMap: strip, emissiveIntensity: 0.05 });
-    const R = 0.0105;
-    const wGeo = new THREE.CylinderGeometry(R, R, 0.0098, 40, 1, true);
+    const wheelMat = officeMat(cin, { map: strip, roughness: 0.5, env: 0.1, emissive: new THREE.Color(0xffffff), emissiveMap: strip, emissiveIntensity: 0.08 });
+    const R = 0.014;
+    const wGeo = new THREE.CylinderGeometry(R, R, 0.0088, 48, 1, false);
     wGeo.rotateZ(Math.PI / 2);
     const mk = (x: number, z: number) => {
       const m = new THREE.Mesh(wGeo, wheelMat);
-      m.position.set(x, 0.006 - R * 0.55, z);
-      this.group.add(m);
+      m.position.set(x, -0.0006 - R, z);
+      this.plate.add(m);
       return m;
     };
     const wx = (px: number) => (px / tw - 0.5) * W;
     const wz = (py: number) => (py / th - 0.5) * H;
-    for (let i = 0; i < 3; i++) this.wheels.push(mk(wx(1180 + 55 + i * 110), wz(165)));
-    this.gWheel = mk(wx(1235), wz(375));
+    for (let i = 0; i < 3; i++) this.wheels.push(mk(wx(1190 + 50 + i * 100), wz(160)));
+    this.gWheel = mk(wx(1240), wz(360));
     this.plusMat = officeMat(cin, { color: 0x2a1a08, emissive: new THREE.Color(HC.stamp), emissiveIntensity: 0, roughness: 0.4 });
-    const plus = new THREE.Mesh(new THREE.PlaneGeometry(0.008, 0.008), this.plusMat);
+    const plusTex = canvas(64, 64);
+    plusTex[1].fillStyle = '#fff';
+    plusTex[1].fillRect(26, 6, 12, 52);
+    plusTex[1].fillRect(6, 26, 52, 12);
+    this.plusMat.alphaMap = texture(plusTex[0], false);
+    this.plusMat.alphaTest = 0.5;
+    const plus = new THREE.Mesh(new THREE.PlaneGeometry(0.009, 0.009), this.plusMat);
     plus.rotation.x = -Math.PI / 2;
-    plus.position.set(wx(1550), 0.0062, wz(165));
-    this.group.add(plus);
+    plus.position.set(wx(1545), 0.0003, wz(160));
+    this.plate.add(plus);
+    // the brass wedge it leans on: the plate's front edge on the desk, its back raised, so the face looks up at the reader
+    this.plate.rotation.x = TALLY_TILT;
+    this.plate.position.set(0, Math.sin(TALLY_TILT) * (H / 2) + 0.004, 0);
+    const wedge = new THREE.Mesh(new THREE.BoxGeometry(W * 0.96, Math.sin(TALLY_TILT) * H + 0.004, H * 0.9), brass);
+    wedge.position.y = (Math.sin(TALLY_TILT) * H + 0.004) / 2 - 0.006;
+    wedge.castShadow = wedge.receiveShadow = true;
+    this.group.add(wedge, this.plate);
   }
   set(p: { pos?: THREE.Vector3Like; yaw?: number; tiltX?: number; received?: number; plus?: number; granted?: number; show?: number; glow?: number }) {
     const show = p.show ?? 1;

@@ -1,16 +1,365 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake, hit, clamp01, easeOutBack } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
+import { SHARED, V1 } from '../copy.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap, tubeThunk } from '../../../heroes/hc-office.ts';
+import { PropositionCard, Envelope, Tally, flight, letterReady, printedAt, tallyRoll } from '../../../heroes/hc-letter.ts';
+import { HcStamp, InkPrint, slam, inkMotion, STAMP } from '../../../heroes/hc-stamp.ts';
+import { Theatre, curtainCurve } from '../../../heroes/hc-theatre.ts';
+import { Broadside, CastCard } from './intro-title.ts';
+import { Team, Carriage, MotorCar, Signpost, paintStreet, MINI } from './v1-stage.ts';
+import { drawPowerStation, GluePot, TimelineCard } from './v1-props.ts';
+import { v1Times, type V1Times } from './v1-time.ts';
+import { INTRO_REST } from './intro.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-07.md). */
+/**
+ * VERSE 1 · v1's first word − 0.12 (≈16.74) → v2's downbeat (≈30.9) · Proposition No. 1:
+ * IT WILL NEED US (builder A). Storyboard: docs/storyboard-07.md (VERSE 1). Book: Ch. 5,
+ * IT WON'T NEED US (it needs humans to run the power plants: true for now, but it "will prefer a
+ * world in which machines run the power plants") and WE WON'T BE USEFUL TO IT (we fed horses until
+ * motorcars replaced carriages; "when we developed technological substitutes for horses, we
+ * stopped keeping horses"); the glue factory (the trade section).
+ *
+ * Shots (chosen by frame time):
+ *   A  start → "It'll"    letter No. 1 thunks out of the tube onto the pile; the card slides out:
+ *                         PROPOSITION No. 1 · IT WILL NEED US with an engraved power-house. The chorus's line
+ *                         PRINTS on the card word by word as it's sung; on "power plants" a pencilled
+ *                         footnote: (true, for now)        "Oh, surely it will need us, for we run the power plants!"
+ *   B  "It'll" → B_END    the Theatre of Proofs: the curtain rises on a cobbled street at dusk; two draft
+ *                         horses pull the carriage on; on "Not a chance" they toss their heads. On "motorcar"
+ *                         the Model T putters on (wheels turning, exhaust puffing) and parks; on "horse" the
+ *                         team is unhitched (the carriage's shafts drop) and plods off under PASTURE →
+ *                         "It'll need you like the carriage needed horses! Not a chance!"
+ *                         "When the motorcar arrived, the horse was sent to pasture, …"
+ *   C  B_END → "And"      on "glue": a slow push-in on a stoneware pot labelled GLUE    "… or the glue"
+ *   D  "And" → end        back on the blotter: the timeline card slides in, NEEDED → SUBSTITUTE FOUND → NOT
+ *                         NEEDED; on "robots" its heading and pictures flip (HORSES → PEOPLE, the motorcar →
+ *                         its robots in Cherenkov blue, pasture → not kept). On "keeping" the stamp drops
+ *                         onto card No. 1: SEE: HORSES; the tally rolls to 1
+ *                         "And once it's built its robots, it needn't bother keeping you!"
+ * Words: copy.ts V1 (+ SHARED). Word times: v1-time.ts. Miniatures: v1-stage.ts. Props: v1-props.ts.
+ * Edit map: ../EDIT.md (INTRO + V1).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** A: letter No. 1 leaves the tube this long before "Oh"; its card slides out after it lands */
+const SHOT_LEAD = 0.3;
+const SLIDE_DELAY = 0.08;
+const SLIDE_DUR = 0.45;
+/** A: where the envelope lands and the card comes to rest (landscape / portrait), on top of the intro's pile */
+const ENV1_REST = { l: { pos: new THREE.Vector3(0.45, 0.0068, 0.0), yaw: -0.14 }, p: { pos: new THREE.Vector3(0.38, 0.0068, 0.04), yaw: -0.1 } };
+const CARD_AT = { l: new THREE.Vector3(0.42, 0.0098, 0.155), p: new THREE.Vector3(0.36, 0.0098, 0.2) };
+const CARD_YAW = { l: 0.06, p: 0.03 };
+/** A: each word presses into the card over PRESS s from its sung onset; the pencil note writes on over NOTE_DUR from "power" */
+const PRESS = 0.12;
+const NOTE_DUR = 0.6;
+/** A: camera: from the intro's last frame, pushing in on the card (landscape / portrait) */
+const A_CAM = { l: [new THREE.Vector3(0.3, 0.46, 0.44), new THREE.Vector3(0.425, 0.3, 0.36)], p: [new THREE.Vector3(0.25, 0.58, 0.46), new THREE.Vector3(0.36, 0.4, 0.42)] };
+const A_TGT = { l: [new THREE.Vector3(0.27, 0.0, 0.12), new THREE.Vector3(0.42, 0.0, 0.15)], p: [new THREE.Vector3(0.245, 0.0, 0.12), new THREE.Vector3(0.36, 0.0, 0.2)] };
+const A_FOV = { l: [40, 38], p: [56, 54] };
+const A_APERTURE = 0.0018;
+/** B: the curtain rises this long before "It'll"; the theatre's front shot (fill of the frame) and its slow push */
+const CURTAIN_LEAD = 0.25;
+const B_FILL = { l: 0.98, p: 1.75 };
+/** B (portrait): the camera pans across the stage with the action (stage x it aims at, follow amount) */
+const B_FOLLOW_P = 0.85;
+const B_PUSH = 0.06;
+const B_APERTURE = 0.0025;
+/** B: the team walks on from offstage left (stage x) and stops on "horses"; stage z of the road */
+const TEAM_FROM = -0.52;
+const TEAM_STOP = 0.12;
+const ROAD_Z = 0.02;
+/** B: walking speed (clip seconds per stage metre; the walk cycle's stride at miniature scale) */
+const WALK_RATE = 9.5;
+/** B: the head toss on "Not a chance" (seconds either side) */
+const TOSS_DUR = 0.55;
+/** B: the motorcar putters on from offstage left on "motorcar" and parks here (stage x), taking CAR_DUR s */
+const CAR_FROM = -0.6;
+const CAR_PARK = -0.19;
+const CAR_DUR = 1.0;
+const CAR_Z = -0.04;
+/** B: on "horse" the team is unhitched and walks off right; the shafts drop over DROP_DUR */
+const TEAM_EXIT = 0.62;
+const DROP_DUR = 0.35;
+/** B: the signpost springs up on "pasture" (stage x, z) */
+const SIGN_AT = new THREE.Vector3(0.21, 0, -0.07);
+/** B → C: the cut to the glue pot lands this long before "or" */
+const C_LEAD = 0.12;
+/** C: the pot (world), camera start → end (a slow push), lens */
+const GLUE_AT = OFFICE.slots.glue.clone();
+const C_CAM = { l: [new THREE.Vector3(0.14, 0.075, 0.46), new THREE.Vector3(0.08, 0.06, 0.34)], p: [new THREE.Vector3(0.1, 0.09, 0.5), new THREE.Vector3(0.05, 0.07, 0.37)] };
+const C_TGT = new THREE.Vector3(-0.05, 0.03, 0.2);
+const C_FOV = { l: 30, p: 46 };
+const C_APERTURE = 0.004;
+/** D: the timeline card slides in from the right on "And" and rests here (landscape / portrait) */
+const TL_AT = { l: new THREE.Vector3(0.19, 0.0088, 0.17), p: new THREE.Vector3(0.36, 0.0088, 0.02) };
+const TL_SLIDE = 0.5;
+/** D: on "robots" the heading flips, then the three tiles, this far apart */
+const FLIP_LEAD = 0.05;
+const FLIP_STAGGER = 0.09;
+const FLIP_DUR = 0.4;
+/** D: the verdict print on card No. 1 (card-face metres from its centre, rotation) and its size */
+const PRINT_AT = new THREE.Vector2(-0.046, -0.03);
+const PRINT_ROT = 0.1;
+const PRINT_SCALE = 1.15;
+/** D: the tally rolls to 1 this long after the slam */
+const TALLY_LAG = 0.18;
+/** D: camera (landscape / portrait): the pile with the timeline, card No. 1 and the tally, pushing toward card No. 1 for the slam */
+const D_CAM = {
+  // D1: close on the timeline card (the tally beside it); D2: across to card No. 1 for the stamp
+  l: [new THREE.Vector3(0.15, 0.26, 0.37), new THREE.Vector3(0.36, 0.29, 0.38)],
+  p: [new THREE.Vector3(0.36, 0.34, 0.2), new THREE.Vector3(0.36, 0.38, 0.38)],
+};
+const D_TGT = { l: [new THREE.Vector3(0.15, 0.0, 0.15), new THREE.Vector3(0.38, 0.0, 0.155)], p: [new THREE.Vector3(0.36, 0.0, 0.01), new THREE.Vector3(0.36, 0.0, 0.19)] };
+const D_FOV = { l: 40, p: 56 };
+const D_APERTURE = 0.0014;
+/** D: the push toward card No. 1 starts this long before "keeping" */
+const D_PUSH_LEAD = 0.9;
+/** the desk shots' exposure (the lamp's pool is hot on paper) */
+const GRADE_DESK = { exposure: 0.8 };
+/** camera shake on the slam (m) */
+const SLAM_SHAKE = 0.006;
+
+// ---------------------------------------------------------------- state
+interface State {
+  office: HcOffice;
+  theatre: Theatre | null;
+  team: Team;
+  carriage: Carriage;
+  car: MotorCar;
+  sign: Signpost;
+  env: Envelope;
+  card: PropositionCard;
+  sheet: Broadside;
+  oldEnv: Envelope;
+  choCard: CastCard;
+  tally: Tally;
+  timeline: TimelineCard;
+  glue: GluePot;
+  stamp: HcStamp;
+  print: InkPrint;
+  T: V1Times;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
+type Shot = 'A' | 'B' | 'C' | 'D';
+function shotAt(T: V1Times, t: number): Shot {
+  if (t < T.itll - 0.15) return 'A';
+  if (t < T.or - C_LEAD) return 'B';
+  if (t < T.and - 0.08) return 'C';
+  return 'D';
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#EFE6D2';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    await letterReady();
+    const cin = ctx.cin;
+    const office = await HcOffice.create(cin);
+    ctx.group.add(office.group);
+    let theatre: Theatre | null = null;
+    try {
+      theatre = await Theatre.create({ env: cin.envMap });
+      theatre.root.position.copy(OFFICE.theatre.pos);
+      theatre.root.scale.setScalar(OFFICE.theatre.scale);
+      ctx.group.add(theatre.root);
+      paintStreet(theatre, 0);
+    } catch (e) {
+      console.warn('v1: theatre unavailable', e);
+    }
+    const team = await Team.create(cin);
+    const carriage = await Carriage.create(cin);
+    const car = await MotorCar.create(cin);
+    const sign = new Signpost(cin);
+    if (theatre) theatre.stage.add(team.group, carriage.group, car.group, sign.group);
+    else ctx.group.add(team.group, carriage.group, car.group, sign.group);
+    const T = v1Times(ctx);
+    const lineText = ctx.clock.linesIn('v1')[0]?.text ?? '';
+    const card = new PropositionCard(cin, { number: V1.card.number, hope: V1.card.hope, line: lineText, vignette: drawPowerStation, note: V1.note });
+    ctx.group.add(card.group);
+    const env = new Envelope(cin, { seed: 31, number: V1.card.number });
+    ctx.group.add(env.group);
+    // the intro's pile stays on the blotter: the printed broadside, its envelope, the chorus card, the tally
+    const sheet = new Broadside(cin);
+    const oldEnv = new Envelope(cin, { seed: 11 });
+    const choCard = new CastCard(cin, SHARED.cast.chorus, SHARED.cast.chorusSub, 83);
+    const tally = new Tally(cin);
+    ctx.group.add(sheet.group, oldEnv.group, choCard.group, tally.group);
+    const timeline = new TimelineCard(cin);
+    ctx.group.add(timeline.group);
+    const glue = new GluePot(cin);
+    ctx.group.add(glue.group);
+    const stamp = await HcStamp.create(cin);
+    ctx.group.add(stamp.group);
+    const print = new InkPrint(cin, V1.verdict, { w: STAMP.dieL * PRINT_SCALE, h: STAMP.dieW * PRINT_SCALE, seed: 17 });
+    card.faceAnchor.add(print.mesh);
+    print.mesh.position.set(PRINT_AT.x, PRINT_AT.y, 0.0003);
+    print.mesh.rotation.z = PRINT_ROT;
+    ST.set(ctx, { office, theatre, team, carriage, car, sign, env, card, sheet, oldEnv, choCard, tally, timeline, glue, stamp, print, T });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const S = ST.get(ctx)!;
+    const T = S.T;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const k = P ? 'p' : 'l';
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+
+    // ---- the office
+    const tShoot = T.oh - SHOT_LEAD;
+    const s1 = slam(t, T.keeping);
+    S.office.set({ t, flap: tubeFlap(t, [tShoot]), jolt: Math.max(tubeThunk(t, [tShoot]) * 0.4, s1.jolt), lampRock: s1.impact * 0.02 }, sub);
+
+    // ---- the intro's pile (where it was left)
+    const R = INTRO_REST[k];
+    S.sheet.set({ pos: R.sheet, yaw: R.sheetYaw, press: { issue: 1, kicker: 1, H: 1, O: 1, P: 1, E: 1, S: 1, amp: 1, copes: 1, star: 1, foot: 1 } });
+    S.oldEnv.set({ pos: R.env.pos, yaw: R.env.yaw });
+    // (the chorus card is left out of the later shots: one thing less on the pile)
+    S.choCard.set({ pos: R.choCard, quat: new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, P ? 0 : 0.12, 0, 'YXZ')), show: shot === 'A' ? 1 : 0 });
+    S.tally.set({ pos: R.tally, yaw: P ? 0 : 0.1, received: tallyRoll(t, [[T.keeping + TALLY_LAG, V1.received]]), granted: 0 });
+
+    // ---- letter No. 1 and its card
+    const mouth = S.office.tubeMouth();
+    const er = ENV1_REST[k];
+    const f = flight(t, tShoot, mouth, er, { dur: 0.36, skid: 0.04 });
+    S.env.set({ ...f, show: shot === 'A' || shot === 'D' ? f.show : 0 });
+    const tLand = tShoot + 0.36 + 0.1;
+    const slide = smooth(seg(t, tLand + SLIDE_DELAY, tLand + SLIDE_DELAY + SLIDE_DUR));
+    const cardRest = CARD_AT[k];
+    const cardPos = er.pos.clone().lerp(cardRest, slide);
+    const s1f = s1.flex;
+    S.card.set({
+      pos: cardPos,
+      yaw: lerp(er.yaw, CARD_YAW[k], slide),
+      lift: Math.sin(slide * Math.PI) * 0.015 + (1 - slide) * 0.0012,
+      printed: printedAt(t, T.line0, PRESS),
+      note: smooth(seg(t, T.power, T.power + NOTE_DUR)),
+      flex: s1f,
+      show: t >= tLand + SLIDE_DELAY - 0.02 && shot !== 'B' && shot !== 'C' ? 1 : 0,
+    });
+    // the verdict: the stamp drops onto the card's print spot
+    S.card.group.updateMatrixWorld(true);
+    const stampAt = S.card.faceAnchor.localToWorld(new THREE.Vector3(PRINT_AT.x, PRINT_AT.y, 0));
+    const cardYaw = CARD_YAW[k];
+    S.stamp.set({ pos: stampAt, yaw: cardYaw - PRINT_ROT + Math.PI / 2, scale: PRINT_SCALE, ...s1, show: shot === 'D' ? s1.show : 0 });
+    S.print.set(inkMotion(t, T.keeping));
+
+    // ---- the timeline card
+    const tlIn = easeOutBack(seg(t, T.and - 0.1, T.and - 0.1 + TL_SLIDE), 1.1);
+    const tl = TL_AT[k];
+    const fl = (i: number) => clamp01((t - (T.robots - FLIP_LEAD + i * FLIP_STAGGER)) / FLIP_DUR);
+    S.timeline.set({ pos: { x: lerp(tl.x + 0.5, tl.x, tlIn), y: tl.y, z: tl.z }, yaw: P ? 0 : -0.05, flip: [fl(0), fl(1), fl(2), fl(3)], lift: Math.sin(clamp01(tlIn) * Math.PI) * 0.01, show: shot === 'D' && tlIn > 0 ? 1 : 0 });
+
+    // ---- the glue pot
+    S.glue.set({ pos: GLUE_AT, yaw: 0.4, show: shot === 'C' || shot === 'B' ? 1 : 0 });
+
+    // ---- the theatre and its miniatures (stage-local)
+    const th = S.theatre;
+    if (th) {
+      th.update({ t, curtain: curtainCurve(t, T.itll - CURTAIN_LEAD), footlights: 1, glow: 0.55, stageKey: 1 });
+    }
+    // the team: walks on, stops on "horses", tosses heads on "Not a chance", is unhitched on "horse" and walks off
+    const tWalk0 = T.itll - CURTAIN_LEAD + 0.15;
+    const inDur = Math.max(0.5, T.horses - tWalk0);
+    const uIn = clamp01((t - tWalk0) / inDur);
+    const tOff = T.horse + 0.05;
+    const uOff = clamp01((t - tOff) / (T.glueEnd + 0.4 - tOff));
+    const teamX = lerp(TEAM_FROM, TEAM_STOP, 1 - Math.pow(1 - uIn, 2)) + (TEAM_EXIT - TEAM_STOP) * uOff;
+    // walk-cycle time follows the distance covered (no moonwalking)
+    const walk = (Math.abs(teamX - TEAM_FROM) / MINI) * (WALK_RATE * MINI) * 1.0;
+    const toss = Math.sin(clamp01((t - T.not + 0.05) / TOSS_DUR) * Math.PI);
+    S.team.set({ pos: { x: teamX, y: 0, z: ROAD_Z }, yaw: Math.PI / 2, walk, toss, show: shot === 'B' || shot === 'C' ? 1 : 0 });
+    // the carriage: hitched behind the team until "horse", then left standing, shafts down
+    const hitchX = Math.min(teamX, TEAM_STOP) - Carriage.reach;
+    S.carriage.set({ pos: { x: hitchX, y: 0, z: ROAD_Z }, yaw: 0, drop: smooth(seg(t, tOff, tOff + DROP_DUR)), show: shot === 'B' || shot === 'C' ? 1 : 0 });
+    // the motorcar
+    const uCar = easeInOutCubic(seg(t, T.motorcar - 0.1, T.motorcar - 0.1 + CAR_DUR));
+    const carX = lerp(CAR_FROM, CAR_PARK, uCar);
+    S.car.set({ pos: { x: carX, y: 0, z: CAR_Z }, yaw: 0, roll: carX - CAR_FROM, chug: t > T.motorcar - 0.2 ? 1 : 0, puff: t - (T.motorcar - 0.25), t, show: (shot === 'B' || shot === 'C') && t > T.motorcar - 0.3 ? 1 : 0 });
+    // the signpost springs up on "pasture"
+    const rise = easeOutBack(seg(t, T.pasture - 0.15, T.pasture + 0.2), 2.2);
+    S.sign.set({ pos: SIGN_AT, rise: clamp01(rise) + Math.max(0, rise - 1), sway: Math.sin((t - T.pasture) * 9) * Math.exp(-Math.max(0, t - T.pasture) * 3) * (t > T.pasture ? 1 : 0), show: shot === 'B' || shot === 'C' ? 1 : 0 });
+
+    // ---- camera
+    if (shot === 'A') {
+      const u = easeInOutCubic(seg(t, T.oh, T.need + 0.3));
+      const cam = A_CAM[k][0].clone().lerp(A_CAM[k][1], u);
+      const tgt = A_TGT[k][0].clone().lerp(A_TGT[k][1], u);
+      // a slow creep on through the rest of the line
+      const creep = seg(t, T.need + 0.3, T.itll);
+      cam.lerp(tgt, creep * 0.08);
+      cam.add(shake(t, 0.0012, 21));
+      cam.y -= tubeThunk(t, [tShoot]) * 0.002;
+      cin.shot(cam, tgt, { fov: lerp(A_FOV[k][0], A_FOV[k][1], u), aperture: A_APERTURE, focus: cam.distanceTo(cardPos) });
+      gradeOffice(cin, GRADE_DESK);
+    } else if (shot === 'B' && th) {
+      const fs = th.frontShot({ portrait: P, fill: B_FILL[k], lift: 0.04 });
+      const u = seg(t, T.itll - 0.15, T.or - C_LEAD);
+      if (P) {
+        // portrait: tighter on the action, panning with it (the team coming on, the motorcar, the team going off)
+        const focusX = t < T.motorcar ? Math.max(teamX - 0.04, -0.12) : t < T.horse ? lerp(Math.max(teamX - 0.04, -0.12), (carX + TEAM_STOP) / 2, smooth(seg(t, T.motorcar, T.motorcar + 0.8))) : lerp((carX + TEAM_STOP) / 2, Math.min(teamX, 0.2), smooth(seg(t, T.horse, T.pasture)));
+        const off = th.stageWorld(new THREE.Vector3(focusX * B_FOLLOW_P, 0, 0)).sub(th.stageWorld(new THREE.Vector3(0, 0, 0)));
+        fs.pos.add(off);
+        fs.target.add(off);
+      }
+      const pos = fs.pos.clone().lerp(fs.target, B_PUSH * easeInOutCubic(u)).add(shake(t, 0.0015, 23));
+      // a small jolt as the motorcar arrives
+      pos.y += hit(t, T.motorcar + 0.4, 0.15) * 0.002;
+      cin.shot(pos, fs.target, { fov: fs.fov, aperture: B_APERTURE, focus: fs.focus * 0.98 });
+      gradeOffice(cin, { exposure: 1.05 });
+    } else if (shot === 'B') {
+      cin.shot({ x: -0.3, y: 0.2, z: 0.8 }, { x: -0.3, y: 0.15, z: 0 }, { fov: 35 });
+      gradeOffice(cin);
+    } else if (shot === 'C') {
+      const u = easeInOutCubic(seg(t, T.or - C_LEAD, T.and));
+      const cam = C_CAM[k][0].clone().lerp(C_CAM[k][1], u).add(shake(t, 0.001, 25));
+      cin.shot(cam, C_TGT, { fov: C_FOV[k], aperture: C_APERTURE, focus: cam.distanceTo(GLUE_AT) - 0.01 });
+      gradeOffice(cin);
+    } else {
+      const u = easeInOutCubic(seg(t, T.keeping - D_PUSH_LEAD, T.keeping - 0.05));
+      const cam = D_CAM[k][0].clone().lerp(D_CAM[k][1], u);
+      const tgt = D_TGT[k][0].clone().lerp(D_TGT[k][1], u);
+      cam.add(shake(t, 0.0012, 27)).add(shake(t * 3, SLAM_SHAKE * s1.impact, 29));
+      cam.y -= s1.impact * 0.004;
+      cin.shot(cam, tgt, { fov: D_FOV[k], aperture: D_APERTURE, focus: cam.distanceTo(cardRest) });
+      gradeOffice(cin, GRADE_DESK);
+      cin.grade.flash = s1.impact * 0.05;
+    }
+  },
+
+  hud(ctx) {
+    drawSlate(ctx.cin, 1);
+  },
+
+  shutter: (ctx, t) => {
+    const S = ST.get(ctx);
+    if (!S) return 0.5;
+    // the stamp's drop: a short shutter so it lands crisp
+    if (Math.abs(t - S.T.keeping) < 0.12) return 0.2;
+    return 0.5;
+  },
+
+  samples: (ctx, t) => {
+    const S = ST.get(ctx);
+    if (!S) return 8;
+    const s = shotAt(S.T, t);
+    return s === 'C' ? 14 : s === 'B' ? 10 : 10;
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const S = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!S) return { ...VOICES };
+    const s = shotAt(S.T, t);
+    // A: the chorus's line is printing on the card in the shot: the read-along sits calm beneath it
+    if (s === 'A') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet' };
+    if (s === 'B') return { ...VOICES, place: P ? 0.78 : 0.88, width: P ? 0.86 : 0.8 };
+    if (s === 'C') return { ...VOICES, place: P ? 0.8 : 0.86 };
+    return { ...VOICES, place: P ? 0.9 : 0.9 };
+  },
 };
 export default section;
