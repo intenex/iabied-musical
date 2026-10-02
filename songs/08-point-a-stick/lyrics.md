@@ -32,27 +32,45 @@ pop, electronic, rap, country, lo-fi, comedic
 ```
 [Intro]
 [Conch horn, ocean waves, low drums]
-[Spoken Word, Female, THE LOOKOUT, hushed]
+
+[Spoken Word: Female, THE LOOKOUT alone, hushed]
 Fifteen-nineteen. The coast of Mexico. You're an Aztec warrior.
+
+[Spoken Word: Female, THE LOOKOUT alone, hushed]
 And out on the water, there's a ship. Bigger than any boat you have ever seen.
 
-[Verse 1: Female Vocal, THE LOOKOUT, urgent]
+[Verse 1]
+
+[Female Vocal: THE LOOKOUT alone, urgent]
 It's bigger than a war canoe, bigger than a temple wall
+
+[Female Vocal: THE LOOKOUT alone, urgent]
 Bigger than a fleet of ours, how'd they build it at all?
-[Male Vocal, THE SKEPTIC, confident baritone]
+
+[Male Vocal: THE SKEPTIC alone, confident baritone]
 Count the warriors it could carry, sister, we have more upon the sand
+
+[Male Vocal: THE SKEPTIC alone, confident baritone]
 Sharpen your obsidian, we will meet them where they land
 
-[Pre-Chorus: Female Vocal, THE LOOKOUT]
+[Pre-Chorus]
+
+[Female Vocal: THE LOOKOUT alone, urgent]
 But if their boats are bigger, then their weapons could be too
-What if they have weapons we can't picture? Brother, then what will you do?
-[Male Vocal, THE SKEPTIC]
+
+[Female Vocal: THE LOOKOUT alone, urgent]
+What if they have weapons we can't picture? Tell me then, what will you do?
+
+[Male Vocal: THE SKEPTIC alone, baritone, scoffing]
 Then spell it out! Every detail! Show me how they'd win!
-[Female Vocal, THE LOOKOUT]
+
+[Female Vocal: THE LOOKOUT alone]
 Maybe they point a stick at you
-[Whispered]
+
+[Female Vocal: THE LOOKOUT alone, whispered]
 And you fall over dead
-[Male Vocal, THE SKEPTIC, laughing]
+
+[Male Vocal: THE SKEPTIC alone, baritone, laughing]
 A stick!
 
 [Chorus]
@@ -66,14 +84,30 @@ How was that allowed?
 You can't dodge what you don't understand
 How was that allowed?
 
-[Verse 2: Female Vocal, THE LOOKOUT]
+[Verse 2]
+
+[Female Vocal: THE LOOKOUT alone, urgent]
 Send a fridge a thousand years back, blueprints to the forge
+
+[Female Vocal: THE LOOKOUT alone, urgent]
 Blacksmith hammers every piece and never knows what for
+
+[Female Vocal: THE LOOKOUT alone, urgent]
 Squeeze the air and cool it, let it out, and it runs cold
+
+[Female Vocal: THE LOOKOUT alone, urgent]
 Built it with his own two hands, and still can't tell you how, I'm told
+
+[Female Vocal: THE LOOKOUT alone, urgent]
 That's what it's like to face a mind that knows more rules than you
+
+[Female Vocal: THE LOOKOUT alone, urgent]
 Tic-tac-toe, there's no surprises, you can see the whole game through
+
+[Female Vocal: THE LOOKOUT alone, urgent]
 Chess, you lose, but afterward you understand the cage
+
+[Female Vocal: THE LOOKOUT alone, urgent]
 Hide the pieces, change the rules: now the whole world is the stage
 
 [Chorus]
@@ -88,19 +122,32 @@ You can't dodge what you don't understand
 How was that allowed?
 
 [Bridge]
-[Female Vocal, THE LOOKOUT, to us]
+
+[Female Vocal: THE LOOKOUT alone, to us]
 Five hundred years later, there's a new ship on the sea
+
+[Female Vocal: THE LOOKOUT alone, to us]
 Not made of wood, but made of thought: a mind smarter than you and me
-[Male Vocal, THE SKEPTIC, mocking]
+
+[Male Vocal: THE SKEPTIC alone, baritone, mocking]
 "Oh please. It's just a program! It's trapped inside a box! It doesn't even have hands!"
-[Female Vocal, THE LOOKOUT]
+
+[Female Vocal: THE LOOKOUT alone]
 Are you trapped inside your skull? Signals down your spine, and you stand
+
+[Female Vocal: THE LOOKOUT alone]
 An email ships the cargo. A phone call fires the missile.
+
+[Female Vocal: THE LOOKOUT alone]
 An AI online asked a rich man for its own computer fund. He sent fifty thousand. Official.
+
 [Choir]
 Already happened!
-[Female Vocal, THE LOOKOUT]
+
+[Female Vocal: THE LOOKOUT alone]
 There are hands for hire everywhere, and cheering fans for free
+
+[Female Vocal: THE LOOKOUT alone]
 And the smarter it is than us, the more it hits where we can't see
 
 [Final Chorus]
@@ -116,10 +163,13 @@ How was that allowed?
 
 [Outro]
 [Drums stop, only waves]
-[Spoken Word, Male, THE SKEPTIC, calm, sharpening a blade]
+
+[Spoken Word: Male, THE SKEPTIC alone, calm, sharpening a blade]
 We'll beat them on the beach.
-[Spoken Word, Female, THE LOOKOUT, whispered]
+
+[Spoken Word: Female, THE LOOKOUT alone, whispered]
 This time, the ship is a mind.
+
 [Waves]
 [End]
 ```
@@ -152,3 +202,13 @@ The user said it sounds like one person singing every line. The fix gives the tw
 | Bridge opened on the skeptic's objection | the lookout first says it outright: *there's a new ship on the sea / Not made of wood, but made of thought: a mind smarter than you and me* | the explicit AI mapping |
 | *A bot on the timeline asked for money, got fifty thousand. Official.* | *An AI online asked a rich man for its own computer fund. He sent fifty thousand. Official.* | says what happened, in plain words (the book's @Truth_Terminal case) |
 | Outro: *We'll beat them on the beach.* | adds the lookout's whisper: *This time, the ship is a mind.* | lands the whole song in one line |
+
+## Revision notes (voices, 2026-10-01)
+Takes gave the lookout's pre-chorus line to a man. The word "Brother" in it read as a male cue, and her multi-line blocks drifted to the baritone.
+
+| was | now | why |
+|---|---|---|
+| *What if they have weapons we can't picture? Brother, then what will you do?* | *What if they have weapons we can't picture? Tell me then, what will you do?* | "Brother" is gone, and the rhyme (too/do) and the rhythm ("Brother, then" → "Tell me then") are kept. She still challenges him directly |
+| one voice tag per block | a voice tag above **every** lyric line: `[Female Vocal: THE LOOKOUT alone …]` / `[Male Vocal: THE SKEPTIC alone, baritone …]` | the fix that worked on No. 07: a tag only reliably carries to the next line |
+
+Choir blocks keep a single `[Full choir]` tag, because the whole choir sings every line. No other words changed.
