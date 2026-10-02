@@ -31,6 +31,23 @@ export const SHARED = {
 // ============================================================== A · INTRO + V1 (builder A)
 
 // ============================================================== B · PRE + CH1 (builder B)
+/**
+ * Default words of builder B's shared heroes (heroes/ps-stick.ts). Callers
+ * (ch2, final) pass their own `words` if they want different ones.
+ */
+export const B_STICK = {
+  /** the chorus's question, one codex glyph-card per word (src: lyrics, "How was that allowed?"; book: Ch. 6, the gameboard ladder's last rung) */
+  allowed: ['HOW', 'WAS', 'THAT', 'ALLOWED?'] as const,
+};
+
+/** PRE-CHORUS (43.9–66.2): "Spell it out!" (sections/pre.ts) */
+export const PRE = {
+  /** 44.2 "But if their boats are bigger, then their weapons could be too": the codex extrapolation diagram (src: book, the good guesser's "improved versions of bows and arrows the same way they have improved boats") */
+  diagram: { canoe: 'CANOE', ship: 'SHIP', bow: 'BOW', unknown: '?' },
+};
+
+/** CHORUS 1 (66.2–91.5): "Point a stick (and you fall)" (sections/ch1.ts) */
+export const CH1 = {};
 
 // ============================================================== C · V2A + V2B (builder C)
 
