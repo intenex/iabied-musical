@@ -284,8 +284,6 @@ export const BONUS = {
   oxygenSub: 'back into the air',
   /** the honest note (src: book, "a tree is about half water, by weight … the other half is mostly carbon"; brief › Don't say 100% air) */
   note: 'A TREE IS ABOUT HALF WATER; MOST OF THE REST IS CARBON FROM THE AIR',
-  /** "a factory run on sun": the sunbeam's tag */
-  sun: { name: 'SUNLIGHT', sub: 'the power, not the stuff' },
 };
 
 /** BRIDGE 1 · 121.6–137.9 · 2008: "Never!" The bridge goes back to 2008 as a halftone NEWSPAPER front page lying on the exhibit plinth: it prints itself, element by element, as the hostess sings (src: book Ch. 6, "Is this, too, pure fantasy?"; the 2008 responses; docs/15-style-fidelity.md). An invented paper: no real paper, no real names, no byline (brief › Don'ts). */

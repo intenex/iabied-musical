@@ -25,14 +25,14 @@ import { physMat, stdMat } from './bonus-kit.ts';
 
 export const ATOM = {
   /** ball radii (m: a big exhibit kit, so it reads across the stage) */
-  C: 0.052,
-  O: 0.047,
+  C: 0.068,
+  O: 0.061,
   /** C=O bond, centre to centre (m); O=O */
-  CO: 0.15,
-  OO: 0.13,
+  CO: 0.2,
+  OO: 0.17,
   /** stick radius and the gap between a double bond's two sticks */
-  stick: 0.0055,
-  gap: 0.016,
+  stick: 0.007,
+  gap: 0.021,
 };
 
 export interface MolPlan {
@@ -179,7 +179,7 @@ export class Molecules {
       const sc = P.show;
       const oGone = clamp01((t - m.tSplit - 1.5) / 0.6);
       const oScale = sc * (1 - smooth(oGone));
-      setBall(k * 3, P.C, ATOM.C * sc);
+      setBall(k * 3, P.C, ATOM.C * sc * (1 - 0.3 * P.landed));
       setBall(k * 3 + 1, P.O1, ATOM.O * oScale);
       setBall(k * 3 + 2, P.O2, ATOM.O * oScale);
       // the double bonds: before the split C=O and C=O; after, one O=O (two sticks) and the C bare
@@ -214,15 +214,15 @@ export class Molecules {
 }
 
 /** ring slots on the cut's floor: ring k at radius r0 + k·dr, balls along the wedge's arc (world) */
-export function ringSlots(centre: THREE.Vector3, floorY: number, r0: number, dr: number, rings: number, wedge = 1.6) {
+export function ringSlots(centre: THREE.Vector3, floorY: number, r0: number, dr: number, rings: number, wedge = 1.6, spacing = ATOM.C * 2.15) {
   const out: THREE.Vector3[][] = [];
   for (let k = 0; k < rings; k++) {
     const r = r0 + k * dr;
-    const n = Math.max(2, Math.floor((r * wedge) / (ATOM.C * 2.15)));
+    const n = Math.max(2, Math.floor((r * wedge) / spacing));
     const ring: THREE.Vector3[] = [];
     for (let j = 0; j < n; j++) {
       const a = -wedge / 2 + (wedge * (j + 0.5)) / n;
-      ring.push(new THREE.Vector3(centre.x + Math.sin(a) * r, floorY + ATOM.C * 0.95, centre.z + Math.cos(a) * r));
+      ring.push(new THREE.Vector3(centre.x + Math.sin(a) * r, floorY + ATOM.C * 0.66, centre.z + Math.cos(a) * r));
     }
     out.push(ring);
   }

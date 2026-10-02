@@ -251,18 +251,17 @@ const section: CinemaSection = {
     W.happ.set({ pos: CARD_AT.happened, drop: dropAt(t, T.mind), yaw: -0.28, swing: -0.03 * Math.sin((t - T.mind) * 3) * Math.exp(-(t - T.mind)) });
     // ---- the hostess beside the plinth presents each exhibit
     W.B.hostess.update(t, {
-      pos: V(-0.95, 0, 1.2),
+      pos: V(-1.45, 0, 1.3),
       yaw: 0.5,
       frameT: sub.frameT,
       look: s === 'F' ? null : fc,
       arms: armsAt(t, [
         [T.t0, 'mic'],
-        [T.alpha, 'present'],
-        [T.nobel, 'mic'],
         [T.life, 'present'],
-        [T.mind, 'mic'],
+        [T.mind + 0.3, 'mic'],
       ]),
       smile: 0.6,
+      visible: s === 'L' || s === 'F',
     });
     // ---- camera (with the plaque's slam kick), then the studio
     const rowOut = W.row.update(t, { count: undefined, header: 1, chase: s === 'F' ? 1 : 0.6, lit: (k) => 1 + 0.8 * hit(t, T.floor, 0.35) * (k < 5 ? 1 : 0) });
@@ -311,7 +310,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
     if (s === 'A' && t < snapT()) return { ...VOICES, place: P ? 0.86 : 'low' };
-    if (s === 'F') return { ...VOICES, place: P ? 0.82 : 'low' };
+    // on THE FLOOR the header sign is low in frame: the words go up top, clear of it
+    if (s === 'F') return { ...VOICES, place: P ? 0.16 : 'high' };
     return { ...VOICES, place: P ? 0.84 : 'low' };
   },
 };

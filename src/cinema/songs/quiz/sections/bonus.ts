@@ -18,6 +18,7 @@ import { BigScale, needleAt } from './bonus-scale.ts';
 import { Sirens } from './bonus-lights.ts';
 import { showTag, type ShowTag } from './bonus-tags.ts';
 import { HazeCone } from './br1-world.ts';
+import { Dust } from '../../../dust.ts';
 
 /**
  * BONUS ROUND · 106.2–121.6 · builder D. Storyboard: docs/storyboard-09.md
@@ -57,21 +58,27 @@ const GROW_END = 0.25;
 const THICK_TAIL = 0.6;
 /** the bell jar flies out this long before "tree" */
 const DOME_LEAD = 0.5;
-/** the sirens: on from the section start, fading out by "tree" */
-const SIREN_AT = [new THREE.Vector3(-6.55, 7.0, 0.95), new THREE.Vector3(6.55, 7.0, 0.95)];
+/** the sirens: on the tote board's two top corners (board-local x, from its centre), on from the start, out by "tree" */
+const SIREN_X = [-1.75, 1.75];
+const sirenAt = () => {
+  const B = STUDIO.slots.board;
+  return SIREN_X.map((x) => new THREE.Vector3(B.pos.x + x * Math.cos(B.yaw), B.pos.y + B.h / 2 + 0.02, B.pos.z - x * Math.sin(B.yaw)));
+};
 /** the scale: where it stands (deck) and its heading */
 const SCALE_AT = new THREE.Vector3(1.22, 0, 1.75);
 const SCALE_YAW = -0.42;
 /** the sun through the back door (stage-local): lamp, aim, colour, power; the door rolls up from DOOR_LEAD before "spins" */
-const SUN = { pos: new THREE.Vector3(2.2, 6.2, -12), aim: new THREE.Vector3(0, 4.2, 0.9), color: '#FFF1D2', power: 3.4, angle: 0.36, haze: 0.045 };
+const SUN = { pos: new THREE.Vector3(1.6, 2.7, -13), aim: new THREE.Vector3(0, 3.7, 0.9), color: '#FFF1D2', power: 4.2, angle: 0.3, haze: 0.06 };
 const DOOR_LEAD = 1.3;
-/** the trunk's cutaway: centre height above the turntable, slice height; it opens over CUT_OPEN s from "a"² −0.3 */
-const CUT = { y: 1.25, h: 0.5 };
-const CUT_OPEN = 0.5;
-/** the carbon rings: first ring radius (m from the pith), spacing, how many */
-const RINGS = { r0: 0.1, dr: 0.105, n: 3 };
-/** how many CO₂ models (the hero is molecule 0) */
-const MOL_N = 26;
+/** the trunk's cutaway: a slice (centre height above the turntable, height) slides OUT m toward the audience,
+ *  over CUT_SLIDE s from "wood"² + CUT_LAG */
+const CUT = { y: 1.3, h: 0.26, out: 0.8 };
+const CUT_LAG = 0.15;
+const CUT_SLIDE = 0.7;
+/** the carbon rings on the slice's top: first ring radius (m from the pith), spacing, how many */
+const RINGS = { r0: 0.09, dr: 0.1, n: 3 };
+/** how many CO₂ models (the hero is molecule 0); one carbon each */
+const MOL_N = 30;
 
 // ---------------------------------------------------------------- state
 type Shot = 'B1' | 'B2' | 'B3' | 'B4' | 'B5' | 'B6' | 'B7' | 'B8';
@@ -88,7 +95,8 @@ interface World {
   co2: Molecules;
   row: FloorRow;
   sun: HazeCone;
-  tags: Record<'seed' | 'co2' | 'carbon' | 'oxygen' | 'note' | 'sun', ShowTag>;
+  motes: Dust;
+  tags: Record<'seed' | 'co2' | 'carbon' | 'oxygen' | 'note', ShowTag>;
   /** the hero molecule's leaf (world) */
   heroLeaf: THREE.Vector3;
   top: THREE.Vector3;
@@ -110,6 +118,12 @@ const shotAt = (t: number): Shot =>
   t < T.a - 0.12 ? 'B1' : t < T.so - 0.05 ? 'B2' : t < T.the1 - 0.1 ? 'B3' : t < T.buzz2 + 0.12 ? 'B4' : t < T.air2 - 0.15 ? 'B5' : t < T.a2 + 0.1 ? 'B6' : t < T.on + 0.35 ? 'B7' : 'B8';
 
 const growAt = (t: number) => growCurve(seg(t, T.grows - 0.05, T.tons - GROW_END));
+const slideAt = (t: number) => smooth(seg(t, T.wood2 + CUT_LAG, T.wood2 + CUT_LAG + CUT_SLIDE));
+/** the slice's top-face centre (world) when fully out */
+const sliceTop = () => {
+  const sc = W.tree.stemAt(CUT.y);
+  return W.top.clone().add(V(sc.x, CUT.y + CUT.h / 2, sc.y + CUT.out));
+};
 const thickAt = (t: number) => smooth(seg(t, T.grows, T.tons + THICK_TAIL));
 
 // ---------------------------------------------------------------- the molecules' plan
@@ -117,15 +131,14 @@ function planMolecules(): MolPlan[] {
   const tree = W.tree;
   const top = W.top;
   const toWorld = (p: THREE.Vector3) => p.clone().add(top);
-  const cutCentre = top.clone();
-  const floorY = top.y + CUT.y - CUT.h / 2;
-  const slots = ringSlots(cutCentre, floorY, RINGS.r0, RINGS.dr, RINGS.n);
+  const st = sliceTop();
+  const slots = ringSlots(st.clone().setY(0), st.y, RINGS.r0, RINGS.dr, RINGS.n, Math.PI * 2, ATOM.C * 1.6);
   const flat = slots.flat();
   // tips facing the camera side (+z), mid-height, sorted by how close they are to the hero spot
   const front = tree.tips
     .map((k, idx) => ({ k: idx, p: toWorld(new THREE.Vector3().fromArray(tree.tree.pos, k * 3)) }))
-    .filter((o) => o.p.z > top.z + 0.6 && o.p.y > top.y + 2.6 && o.p.y < top.y + 5.0);
-  const heroSpot = top.clone().add(V(-1.3, 3.3, 2.0));
+    .filter((o) => o.p.z > top.z + 0.5 && o.p.y > top.y + 2.2 && o.p.y < top.y + 5.0);
+  const heroSpot = top.clone().add(V(0.55, 2.55, 1.35));
   front.sort((a, b) => a.p.distanceTo(heroSpot) - b.p.distanceTo(heroSpot));
   const plans: MolPlan[] = [];
   for (let m = 0; m < MOL_N; m++) {
@@ -137,14 +150,20 @@ function planMolecules(): MolPlan[] {
     // the hero splits on "wood"; the rest before and after, so the rings keep filling through "factory run on"
     const tSplit = m === 0 ? T.wood2 : T.air2 - 0.2 + seedH(4) * (T.on - T.air2) * 0.9;
     const t0 = m === 0 ? T.air2 - 1.2 : tSplit - 1.4 - seedH(5) * 0.8;
-    const local = tree.leafPath(pick.k, CUT.y + 0.3);
+    const local = tree.leafPath(pick.k, CUT.y + CUT.h);
     const path = [leaf, ...local.map(toWorld)];
-    // the last leg: into the cut, then the slot
-    const slot = flat[m % flat.length];
-    path.push(top.clone().add(V(0, CUT.y + 0.1, 0)));
+    // the last leg: down the trunk to the gap, out over the slice (its slot is given below, by arrival)
+    const slot = flat[0];
+    path.push(top.clone().add(V(0, CUT.y + CUT.h * 0.7, 0)));
+    path.push(st.clone().add(V(0, 0.18, 0)));
     const away = V(0.3 + seedH(6) * 0.4, 0.8, 0.4 + seedH(7) * 0.5).normalize();
     plans.push({ from, leaf, tSplit, t0, path, down: 0.75 + seedH(8) * 0.4, slot, away, seed: m * 1.7 + 0.3 });
   }
+  // the carbons fill the rings from the pith outward, in the order they arrive (no one lands before the slice is out)
+  const minLand = T.wood2 + CUT_LAG + CUT_SLIDE * 0.8;
+  for (const p of plans) p.down = Math.max(p.down, minLand - p.tSplit - 0.2);
+  const order = plans.map((p, i) => ({ i, land: p.tSplit + 0.2 + p.down })).sort((a, b) => a.land - b.land);
+  order.forEach((o, k) => (plans[o.i].slot = flat[k % flat.length]));
   return plans;
 }
 
@@ -160,10 +179,11 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   const P = ctx.cin.portrait;
   const top = W.top;
   if (s === 'B1') {
+    // the hostess at her lectern with her BONUS card, the tote board and its sirens behind her
     const u = easeInOutCubic(seg(t, T.t0, T.a - 0.12));
-    const pos = (P ? V(2.4, 2.6, 11.5) : V(3.0, 2.3, 9.4)).lerp(P ? V(1.3, 2.3, 9.2) : V(1.6, 2.0, 7.4), u);
-    const tgt = (P ? V(-2.4, 3.0, -0.6) : V(-2.2, 2.6, -0.6)).lerp(V(-2.9, 2.3, -0.4), u);
-    return { pos, tgt, fov: P ? 52 : 38, ap: 0.012 };
+    const pos = (P ? V(-0.9, 1.8, 7.4) : V(-0.4, 1.75, 6.3)).lerp(P ? V(-1.6, 1.8, 6.1) : V(-1.3, 1.75, 4.9), u);
+    const tgt = (P ? V(-4.2, 2.5, -0.6) : V(-4.0, 2.35, -0.5)).lerp(P ? V(-4.0, 2.4, -0.4) : V(-4.1, 2.2, -0.3), u);
+    return { pos, tgt, fov: P ? 50 : 36, ap: 0.01, focus: pos.distanceTo(HOSTESS_AT().setY(1.5)) };
   }
   if (s === 'B2') {
     // macro on the acorn, then the crane up with the growth front
@@ -192,34 +212,35 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   if (s === 'B5') {
     // the hostess at her lectern, the tote board behind her
     const u = smooth(seg(t, T.buzz2 + 0.12, T.air2 - 0.15));
-    const pos = (P ? V(-0.9, 1.9, 7.0) : V(-0.6, 1.9, 6.4)).lerp(P ? V(-1.1, 1.95, 6.6) : V(-0.85, 1.95, 6.0), u);
-    const tgt = P ? V(-4.3, 2.0, -0.6) : V(-4.4, 2.15, -0.9);
-    return { pos, tgt, fov: P ? 46 : 32, ap: 0.008, focus: pos.distanceTo(V(-5.3, 2.6, -2.6)) };
+    const pos = (P ? V(-1.5, 1.85, 5.8) : V(-1.45, 1.8, 4.7)).lerp(P ? V(-1.8, 1.85, 5.4) : V(-1.75, 1.8, 4.35), u);
+    const tgt = P ? V(-4.3, 2.3, -0.6) : V(-4.5, 2.25, -0.7);
+    return { pos, tgt, fov: P ? 48 : 34, ap: 0.008, focus: pos.distanceTo(HOSTESS_AT().setY(1.5)) + 0.6 };
   }
   if (s === 'B6') {
-    // in the canopy, the hero molecule meeting its leaf
+    // under the front of the crown, looking upstage into the sun pouring through the open portal: the
+    // leaves glow, the CO₂ models drift in the beam toward them; the hero meets its leaf, close
     const m = W.co2.plans[0];
     const leaf = m.leaf;
     const u = smooth(seg(t, T.air2 - 0.15, T.a2 + 0.1));
-    const pos = leaf.clone().add(P ? V(0.75, -0.05, 1.45) : V(0.85, -0.1, 1.15)).add(V(-0.2 * u, 0.05 * u, -0.15 * u));
-    const tgt = leaf.clone().add(V(-0.15, -0.05 - 0.35 * smooth(seg(t, T.wood2, T.a2 + 0.1)), -0.1));
-    return { pos, tgt, fov: P ? 52 : 40, ap: 0.006, focus: pos.distanceTo(leaf) };
+    const pos = leaf.clone().add(P ? V(-0.32, -0.3, 1.45) : V(-0.42, -0.24, 1.12)).add(V(0.1 * u, 0.05 * u, -0.18 * u));
+    const tgt = leaf.clone().add(V(0.06, 0.06 - 0.22 * smooth(seg(t, T.wood2 + 0.1, T.a2 + 0.1)), -0.3));
+    return { pos, tgt, fov: P ? 54 : 42, ap: 0.005, focus: pos.distanceTo(leaf) };
   }
   if (s === 'B7') {
-    // down the trunk to the cutaway
-    const u = easeInOutCubic(seg(t, T.a2 + 0.1, T.run));
-    const cut = top.clone().add(V(0, CUT.y, 0));
-    const a = { pos: W.co2.plans[0].leaf.clone().add(V(0.6, -0.4, 1.3)), tgt: cut.clone().add(V(0, 0.8, 0)) };
-    const b = { pos: cut.clone().add(P ? V(0.35, 0.55, 1.5) : V(0.45, 0.42, 1.25)), tgt: cut.clone().add(V(0, -0.08, 0)) };
+    // looking down onto the trunk's slice, out on its rails: the carbon packs into rings, pith outward
+    const u = easeInOutCubic(seg(t, T.a2 + 0.1, T.factory + 0.2));
+    const st = sliceTop();
+    const a = { pos: st.clone().add(P ? V(-0.3, 0.75, 1.7) : V(-0.38, 0.62, 1.38)), tgt: st.clone().add(V(0.06, 0.12, -0.2)) };
+    const b = { pos: st.clone().add(P ? V(-0.12, 1.25, 1.05) : V(-0.2, 1.0, 0.78)), tgt: st.clone().add(V(0.14, -0.06, 0.02)) };
     const pos = a.pos.lerp(b.pos, u);
     const tgt = a.tgt.lerp(b.tgt, u);
-    return { pos, tgt, fov: P ? 50 : 38, ap: 0.006, focus: pos.distanceTo(cut) };
+    return { pos, tgt, fov: P ? 52 : 40, ap: 0.005, focus: pos.distanceTo(st) };
   }
-  // B8: THE FLOOR in front, the oak towering in the sun
+  // B8: THE FLOOR in front (plaque 4's slot low in frame), the oak towering in the sun (between the TV cameras)
   const u = smooth(seg(t, T.on + 0.35, T.t1));
-  const pos = (P ? V(1.6, 0.7, 7.6) : V(1.9, 0.62, 6.0)).lerp(P ? V(1.5, 0.75, 7.2) : V(1.75, 0.66, 5.7), u);
-  const tgt = P ? V(0.6, 2.3, 1.6) : V(0.6, 1.75, 1.8);
-  return { pos, tgt, fov: P ? 62 : 46, ap: 0.01, focus: pos.distanceTo(V(1.42, 0.4, STUDIO.slots.floor.pos.z)) };
+  const pos = (P ? V(2.3, 1.0, 6.9) : V(2.55, 0.95, 5.4)).lerp(P ? V(2.2, 1.05, 6.5) : V(2.4, 1.0, 5.1), u);
+  const tgt = P ? V(1.0, 2.5, 1.5) : V(1.1, 1.55, 1.8);
+  return { pos, tgt, fov: P ? 62 : 48, ap: 0.01, focus: pos.distanceTo(V(1.42, 0.4, STUDIO.slots.floor.pos.z)) };
 }
 
 // ---------------------------------------------------------------- the section
@@ -267,7 +288,7 @@ const section: CinemaSection = {
     scale.group.rotation.y = SCALE_YAW;
     ctx.group.add(scale.group);
     // the sirens on the proscenium
-    const sirens = new Sirens(cin, SIREN_AT);
+    const sirens = new Sirens(cin, sirenAt());
     ctx.group.add(sirens.group);
     // the molecules
     const co2 = new Molecules(cin, { count: MOL_N });
@@ -279,20 +300,22 @@ const section: CinemaSection = {
     // the sunbeam through the open back door, and daylight beyond it
     const sun = new HazeCone();
     ctx.group.add(sun.mesh);
+    // dust in the sunbeam round the canopy (it shows the air is there)
+    const motes = new Dust(cin.lensUniforms, 1400, new THREE.Vector3(4, 3, 3), new THREE.Color(1.0, 0.93, 0.75));
+    ctx.group.add(motes.points);
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(QZ.daylight).multiplyScalar(2.2) }));
     sky.position.set(0, 8, -14);
     S.outside.add(sky);
     // the tags
     const tags = {
       seed: showTag(cin, { name: BONUS.seed.name, sub: BONUS.seed.sub, w: 0.12, h: 0.06, id: 'quiz/bonus/tag-seed' }),
-      co2: showTag(cin, { name: BONUS.co2, sub: BONUS.co2Sub, w: 0.42, h: 0.16, id: 'quiz/bonus/tag-co2' }),
-      carbon: showTag(cin, { name: BONUS.carbon, sub: BONUS.carbonSub, w: 0.42, h: 0.16, id: 'quiz/bonus/tag-carbon' }),
-      oxygen: showTag(cin, { name: BONUS.oxygen, sub: BONUS.oxygenSub, w: 0.42, h: 0.16, id: 'quiz/bonus/tag-oxygen' }),
-      note: showTag(cin, { name: BONUS.note, w: 0.62, h: 0.2, tone: 'brass', id: 'quiz/bonus/tag-note' }),
-      sun: showTag(cin, { name: BONUS.sun.name, sub: BONUS.sun.sub, w: 0.5, h: 0.19, id: 'quiz/bonus/tag-sun' }),
+      co2: showTag(cin, { name: BONUS.co2, sub: BONUS.co2Sub, w: 0.36, h: 0.14, id: 'quiz/bonus/tag-co2' }),
+      carbon: showTag(cin, { name: BONUS.carbon, sub: BONUS.carbonSub, w: 0.36, h: 0.14, id: 'quiz/bonus/tag-carbon' }),
+      oxygen: showTag(cin, { name: BONUS.oxygen, sub: BONUS.oxygenSub, w: 0.36, h: 0.14, id: 'quiz/bonus/tag-oxygen' }),
+      note: showTag(cin, { name: BONUS.note, w: 0.74, h: 0.2, tone: 'brass', id: 'quiz/bonus/tag-note' }),
     };
     for (const k of Object.keys(tags) as (keyof typeof tags)[]) ctx.group.add(tags[k].card.group);
-    W = { S, hostess, skeptic, podium, lectern, tree, scale, sirens, co2, row, sun, tags, heroLeaf: new THREE.Vector3(), top: new THREE.Vector3(0, STUDIO.plinthTopY, STUDIO.slots.plinth.z) };
+    W = { S, hostess, skeptic, podium, lectern, tree, scale, sirens, co2, row, sun, motes, tags, heroLeaf: new THREE.Vector3(), top: new THREE.Vector3(0, STUDIO.plinthTopY, STUDIO.slots.plinth.z) };
     // pose the plinth once (risen) so the world positions below are right
     S.update(cin, { t: T.t0, plinth: { rise: 1, dome: 1 } });
     S.plinthTop.updateMatrixWorld(true);
@@ -308,8 +331,9 @@ const section: CinemaSection = {
     const top = W.top;
     // ---- the tree
     const g = growAt(t);
-    const cutOpen = smooth(seg(t, T.a2 - 0.3, T.a2 - 0.3 + CUT_OPEN));
-    W.tree.update({ t, grow: g, thick: thickAt(t), leaf: smooth(seg(t, T.grows + 0.5, T.tons)), sway: 1, acorn: smooth(seg(t, T.grows - 0.1, T.grows + 0.35)), cut: { y: CUT.y, h: CUT.h, open: cutOpen } });
+    const slide = slideAt(t);
+    const sunOn0 = smooth(seg(t, T.spins - DOOR_LEAD, T.air2 - 0.2));
+    W.tree.update({ t, grow: g, thick: thickAt(t), leaf: smooth(seg(t, T.grows + 0.1, T.tons)), sway: 1, acorn: smooth(seg(t, T.grows - 0.1, T.grows + 0.35)), cut: { y: CUT.y, h: CUT.h, open: t > T.wood2 + CUT_LAG ? 1 : 0, slide, out: CUT.out }, sunDir: SUN.pos.clone().sub(SUN.aim), sunGlow: 1.6 * sunOn0 });
     // ---- the scale, the sirens, the molecules
     W.scale.set({ needle: needleAt(t, T.grows, T.tons) });
     const sirenOn = 1 - smooth(seg(t, T.tree - 0.4, T.tree + 0.3));
@@ -362,34 +386,43 @@ const section: CinemaSection = {
     const kick = shake(t, 0.01 * rowOut.kick + 0.004 * hit(t, T.round, 0.12), 31).add(v.kick ?? V(0, 0, 0));
     cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick), { fov: cam.fov, aperture: cam.ap, focus: cam.focus, roll: v.roll ?? 0 });
     const sunOn = smooth(seg(t, T.spins - DOOR_LEAD, T.air2 - 0.2));
-    const show = 1 - 0.65 * sunOn;
+    const show = 1 - 0.88 * sunOn;
     W.S.update(cin, {
       t,
       ...studioBeat(ctx.clock, t),
-      lights: { foh: show, down: show, mid: show, up: show, back: show, exhibit: s === 'B2' ? 1 : 0, spill: show },
+      lights: { foh: Math.max(show, 0.3 * sunOn), down: show, mid: show, up: show, back: show, exhibit: s === 'B2' ? 1 : 0, spill: show },
       special: sunOn > 0.001 ? { pos: SUN.pos, target: SUN.aim, color: SUN.color, power: SUN.power * sunOn, angle: SUN.angle } : undefined,
       haze: 1 + sunOn,
-      bulbs: 1,
+      bulbs: 1 - 0.6 * sunOn,
       chase: s === 'B1' ? 1 : 0.85,
       chaseSpeed: s === 'B1' ? 4 : 2,
       plinth: { rise: 1, dome: 1 - smooth(seg(t, T.tree - DOME_LEAD, T.tree + 0.2)), glow: s === 'B2' ? 0.8 : 0.3 },
       board: { ding: hit(t, T.ding, 0.35) },
       door: sunOn,
+      curtain: sunOn,
       tower: 0.4,
     });
-    W.sun.set({ from: SUN.pos, to: SUN.aim, angle: SUN.angle * 0.8, color: SUN.color, amt: SUN.haze * sunOn, t, floor: -1 });
+    W.motes.points.position.copy(W.heroLeaf).add(V(0, -0.3, -0.6));
+    W.motes.update(t);
+    (W.motes.mat.uniforms.uAmt as { value: number }).value = 0.7 * sunOn;
+    W.motes.points.visible = sunOn > 0.01;
+    W.sun.set({ from: SUN.pos, to: SUN.aim, angle: SUN.angle * 0.8, color: SUN.color, amt: SUN.haze * sunOn, t, floor: -1, fall: 0.003 });
     gradeStudio(cin);
     applyVerdictGrade(cin, v);
     // ---- the tags (posed after the shot so they face this sub-frame's camera)
     const cp = cin.camera.position;
+    cin.camera.updateMatrixWorld(true);
+    const camR = new THREE.Vector3(1, 0, 0).applyQuaternion(cin.camera.quaternion);
+    const camU = new THREE.Vector3(0, 1, 0).applyQuaternion(cin.camera.quaternion);
+    /** a point beside `p` in the camera's own right/up frame (so a tag lands where it's meant to on screen), pulled toward the lens */
+    const beside = (p: THREE.Vector3, dx: number, dy: number, pull = 0.15) => p.clone().addScaledVector(camR, dx).addScaledVector(camU, dy).add(cp.clone().sub(p).normalize().multiplyScalar(pull));
     const m0 = W.co2.plans[0];
     const P0 = splitPose(t, m0);
     W.tags.seed.pose(t, { at: top.clone().add(V(-0.1, 0.07, 0.06)), cam: cp, t0: T.seed - 0.05, show: s === 'B2' ? 1 - smooth(seg(t, T.seedEnd + 0.25, T.seedEnd + 0.5)) : 0 });
-    W.tags.co2.pose(t, { at: P0.C.clone().add(V(-0.32, 0.22, 0.05)), cam: cp, t0: T.air2 - 0.1, show: s === 'B6' && t < T.wood2 + 0.05 ? 1 : 0 });
-    W.tags.oxygen.pose(t, { at: P0.O1.clone().lerp(P0.O2, 0.5).add(V(0.34, 0.16, 0)), cam: cp, t0: T.wood2 + 0.15, show: s === 'B6' ? 1 : 0 });
-    W.tags.carbon.pose(t, { at: P0.C.clone().add(V(-0.36, -0.12, 0.05)), cam: cp, t0: T.wood2 + 0.3, show: s === 'B6' ? 1 : 0 });
-    W.tags.note.pose(t, { at: top.clone().add(V(-0.05, CUT.y - CUT.h / 2 - 0.22, TREE.rMax + 0.32)), cam: cp, t0: T.factory, show: s === 'B7' ? 1 : 0 });
-    W.tags.sun.pose(t, { at: top.clone().add(V(-0.95, CUT.y + 0.55, 0.45)), cam: cp, t0: T.run, show: s === 'B7' ? 1 : 0 });
+    W.tags.co2.pose(t, { at: beside(m0.leaf, -0.34, 0.18), cam: cp, t0: T.air2 - 0.1, show: s === 'B6' && t < T.wood2 + 0.05 ? 1 : 0 });
+    W.tags.oxygen.pose(t, { at: beside(m0.leaf, 0.3, 0.2), cam: cp, t0: T.wood2 + 0.15, show: s === 'B6' ? 1 : 0 });
+    W.tags.carbon.pose(t, { at: beside(m0.leaf, -0.32, -0.16), cam: cp, t0: T.wood2 + 0.3, show: s === 'B6' ? 1 : 0 });
+    W.tags.note.pose(t, { at: beside(sliceTop(), 0.62, 0.12, 0.1), cam: cp, t0: T.factory, show: s === 'B7' ? 1 : 0 });
   },
 
   shutter: (ctx, t) => (shotAt(t) === 'B2' && t > T.grows ? 0.3 : 0.5),
@@ -405,7 +438,6 @@ const section: CinemaSection = {
       W.tags.oxygen.leader(cin, P0.O1.clone().lerp(P0.O2, 0.5), 0.9 * smooth(seg(t, T.wood2 + 0.2, T.wood2 + 0.5)));
       W.tags.carbon.leader(cin, P0.C, 0.9 * smooth(seg(t, T.wood2 + 0.35, T.wood2 + 0.6)));
     }
-    if (s === 'B7') W.tags.sun.leader(cin, W.top.clone().add(V(-0.3, CUT.y + 1.6, -0.6)), 0.8 * smooth(seg(t, T.run, T.run + 0.3)));
     drawVerdict(cin, t, T.buzz1, 'buzz');
     drawVerdict(cin, t, T.buzz2, 'buzz');
     drawVerdict(cin, t, T.ding, 'ding');

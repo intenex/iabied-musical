@@ -5,6 +5,7 @@ import { colonize, scatter, hashN, type Tree } from '../../../heroes/growth.ts';
 import { clamp01, smooth } from '../../../kit/anim.ts';
 import { QZ } from '../palette.ts';
 import { stdMat, physMat } from './bonus-kit.ts';
+import { NOISE } from '../../../glsl/common.glsl.ts';
 
 /**
  * THE TREE (builder D; bonus): an oak grown from an acorn on the exhibit
@@ -20,9 +21,11 @@ import { stdMat, physMat } from './bonus-kit.ts';
  *     young twigs, opening as the front passes.
  *   - the ROOTS: a second, flat colonization spreading over the turntable.
  *   - the ACORN: nut and scaly cup, splitting as it sprouts.
- *   - the CUTAWAY: a museum cut in the trunk (cut.open): the front wedge of a
- *     slice of trunk removed, showing the growth rings (bonus-co2.ts packs the
- *     carbon into them).
+ *   - the CUTAWAY: a museum sectional model: a slice of the trunk slides out
+ *     toward the audience on brass rails (a brass pillar holds the trunk up),
+ *     its top face showing the growth rings (bonus-co2.ts lands the carbon on
+ *     it, ring by ring).
+ *   tree.sliceTop(cut) → the slice's top-face centre (local) for a given cut pose
  *
  * Units: metres, local to its group (place the group on the plinth's turntable:
  * y = 0 is the turntable surface).
@@ -34,7 +37,7 @@ import { stdMat, physMat } from './bonus-kit.ts';
  *     thick  0..1 how far the trunks have thickened
  *     leaf   0..1 the leaves opening behind the front
  *     acorn  0..1 the acorn splitting (0 whole … 1 split, shell fallen)
- *     cut    { y, h, open } the cutaway slice (centre height, height, 0..1)
+ *     cut    { y, h, open, slide, out } the cutaway: a slice of the trunk slides out like a drawer
  *   tree.trunkR(y)                  the trunk's radius at height y (fully grown)
  *   tree.leafPath(k, yEnd)          polyline (local) from twig tip k down the branches to the trunk at yEnd
  *   tree.tips                       twig-tip node indices
@@ -49,10 +52,10 @@ export const TREE = {
   clear: 2.3,
   /** pipe model: twig radius, trunk cap, exponent */
   rTip: 0.012,
-  rMax: 0.32,
+  rMax: 0.42,
   rExp: 2.25,
   /** leaf size (m) and leaves per tip */
-  leafSize: 0.24,
+  leafSize: 0.3,
   leavesPerTip: 5,
 };
 
@@ -62,6 +65,8 @@ export interface TreeHero {
   tips: number[];
   update(o: TreeParams): void;
   trunkR(y: number): number;
+  /** the main stem's centre (local x, z) at height y */
+  stemAt(y: number): THREE.Vector2;
   leafPath(k: number, yEnd: number): THREE.Vector3[];
   /** world point of a node (after update) */
   nodeWorld(i: number): THREE.Vector3;
@@ -73,9 +78,13 @@ export interface TreeParams {
   leaf?: number;
   sway?: number;
   acorn?: number;
-  cut?: { y: number; h: number; open: number };
-  /** the sun's direction (world, toward the sun) for the leaves' glow when backlit */
+  /** the cutaway: centre height, slice height, open (the gap), slide 0..1 (how far out), out (m at slide 1) */
+  cut?: { y: number; h: number; open: number; slide?: number; out?: number };
+  /** the sun's direction (world, toward the sun) for the leaves' glow when backlit, and how strong */
   sunDir?: THREE.Vector3;
+  sunGlow?: number;
+  /** false: no scale-up (the tree stays full size; the front alone reveals it) */
+  scaleGrow?: boolean;
 }
 
 const BARK_VERT_PARS = /* glsl */ `
@@ -113,69 +122,184 @@ const BARK_BEGIN = /* glsl */ `
 const BARK_FRAG_PARS = /* glsl */ `
   varying vec2 vBark; varying vec3 vLocal; varying float vRand2;
   uniform vec4 uCut; // x centre y, y half-height, z open (0..1), w trunk radius
+  uniform vec2 uCutC; // the stem's centre (x, z) at the cut
   uniform vec3 uBarkA, uBarkB, uLichen;
-  float bh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float bn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
-    return mix(mix(bh(i), bh(i+vec2(1,0)), f.x), mix(bh(i+vec2(0,1)), bh(i+vec2(1,1)), f.x), f.y); }
+  float barkH = 0.0;
+  ${NOISE}
 `;
 const BARK_FRAG = /* glsl */ `
   {
-    // the cutaway: the front wedge (toward +z, ±50°) of a slice of the trunk is removed
-    if(uCut.z > 0.001 && abs(vLocal.y - uCut.x) < uCut.y){
-      float ang = atan(vLocal.x, vLocal.z);
-      if(abs(ang) < 0.87 * uCut.z && length(vLocal.xz) < uCut.w * 1.6) discard;
-    }
-    // oak bark: deep vertical furrows broken into plates, darker in the cracks, grey lichen patches
-    float around = vBark.x * 2.0;
-    float along = vBark.y;
-    float fur = bn(vec2(around * 3.0 + vRand2 * 13.0, along * 2.2)) * 0.6 + bn(vec2(around * 9.0, along * 7.0)) * 0.4;
-    float plates = smoothstep(0.35, 0.75, fur);
-    vec3 bark = mix(uBarkA, uBarkB, plates);
-    float li = smoothstep(0.62, 0.8, bn(vec2(around * 1.3 + 4.0, along * 0.9 + vRand2 * 7.0)));
-    bark = mix(bark, uLichen, li * 0.45);
+    // the cutaway: a slice of the trunk has slid out like a drawer, leaving a gap
+    vec2 rel = vLocal.xz - uCutC;
+    if(uCut.z > 0.5 && abs(vLocal.y - uCut.x) < uCut.y && length(rel) < uCut.w * 1.8) discard;
+    // oak bark: long vertical furrows (noise stretched along the branch), broken into plates, grey lichen
+    vec3 q = vec3(vLocal.x * 9.0, vLocal.y * 1.6, vLocal.z * 9.0);
+    float fur = fbm3(q + vec3(0.0, fbm3(q * 0.5) * 1.5, 0.0));
+    float plates = smoothstep(0.38, 0.62, fur);
+    float crack = 1.0 - smoothstep(0.02, 0.09, abs(fur - 0.47));
+    vec3 bark = mix(uBarkA, uBarkB, plates) * (1.0 - 0.45 * crack);
+    float li = smoothstep(0.6, 0.75, fbm3(vLocal * 2.3 + 11.0));
+    bark = mix(bark, uLichen, li * 0.4);
     diffuseColor.rgb = bark;
+    barkH = plates * 0.6 - crack * 0.8 + fur * 0.3;
+  }
+`;
+const BARK_BUMP = /* glsl */ `
+  #include <normal_fragment_maps>
+  {
+    vec3 sp = -vViewPosition;
+    vec3 sx = dFdx(sp); vec3 sy = dFdy(sp);
+    vec3 R1 = cross(sy, normal); vec3 R2 = cross(normal, sx);
+    float det = dot(sx, R1);
+    float hb = barkH * 0.012;
+    vec3 grad = sign(det) * (dFdx(hb) * R1 + dFdy(hb) * R2);
+    normal = normalize(abs(det) * normal - grad);
   }
 `;
 
 const LEAF_VERT_PARS = /* glsl */ `
   attribute float aLeafS; attribute float aLeafR;
   uniform float uFront, uLeafK, uTime, uSway;
+  varying vec3 vLeafW;
+`;
+const LEAF_FRAG_PARS = /* glsl */ `
+  uniform vec3 uSunDir; uniform float uSunGlow;
+  varying vec3 vLeafW;
+`;
+// backlit leaves glow: light through the blade when the camera looks toward the sun
+const LEAF_EMIT = /* glsl */ `
+  #include <emissivemap_fragment>
+  {
+    vec3 Vd = normalize(cameraPosition - vLeafW);
+    float back = pow(max(dot(-Vd, uSunDir), 0.0), 2.5);
+    totalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 1.08, 0.62) * uSunGlow * (0.015 + 1.1 * back);
+  }
 `;
 const LEAF_BEGIN = /* glsl */ `
   vec3 transformed = vec3(position);
   float open = clamp((uFront - aLeafS - 0.25) / 0.9, 0.0, 1.0);
   open = open * open * (3.0 - 2.0 * open) * uLeafK;
   transformed *= open;
-  // a flutter
+  // each leaf curls its own way; a flutter
+  transformed.z += (aLeafR - 0.5) * 0.5 * position.y * position.y;
+  transformed.x += (fract(aLeafR * 7.31) - 0.5) * 0.25 * position.y * position.y;
   transformed.z += sin(uTime * 4.0 + aLeafR * 40.0) * 0.012 * uSway * position.y;
+  vLeafW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
 `;
 
-/** an oak leaf outline (lobed), pointing along +y from the stalk at the origin */
+/** the oak leaf's half-width at u (0 stalk … 1 tip), as a fraction of its length: rounded lobes, deep sinuses */
+function leafHalf(u: number) {
+  const lobes = 4.5;
+  const base = Math.sin(Math.PI * Math.pow(Math.min(1, Math.max(0, u)), 0.78)) * 0.33 * (1 - 0.2 * u);
+  const lobe = 0.55 + 0.45 * Math.sqrt(0.5 + 0.5 * Math.cos((u - 0.1) * Math.PI * 2 * lobes));
+  return base * lobe;
+}
+
+/**
+ * an oak leaf: a curved card (a grid, folded along the midrib, curling at the tip and the edges) carrying a
+ * painted texture (veins, a paler midrib, darker margins; the lobed outline as its alpha). Points along +y.
+ */
 function oakLeaf(size: number) {
-  const s = new THREE.Shape();
-  const lobes = 5;
-  const pts: THREE.Vector2[] = [];
-  for (let side = 0; side < 2; side++) {
-    const sg = side === 0 ? 1 : -1;
-    const n = 40;
-    for (let k = 0; k <= n; k++) {
-      const u = side === 0 ? k / n : 1 - k / n;
-      const base = Math.sin(Math.PI * Math.pow(u, 0.85)) * 0.32 * (1 - 0.3 * u);
-      const lobe = 0.75 + 0.25 * Math.cos(u * Math.PI * 2 * lobes);
-      pts.push(new THREE.Vector2(sg * base * lobe * size, u * size));
+  const NU = 14;
+  const NV = 8;
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const W = 0.36; // the card's half-width (fraction of length): the lobes are cut by the alpha
+  for (let i = 0; i <= NU; i++) {
+    const u = i / NU;
+    for (let j = 0; j <= NV; j++) {
+      const v = (j / NV) * 2 - 1;
+      const x = v * W * size;
+      const y = u * size;
+      // fold along the midrib, the edges curl down a touch, the tip droops
+      const z = Math.abs(v) * W * size * 0.42 - v * v * size * 0.05 - Math.pow(u, 2.2) * size * 0.16;
+      pos.push(x, y, z);
+      uv.push(j / NV, u);
     }
   }
-  s.setFromPoints(pts);
-  const g = new THREE.ShapeGeometry(s, 2);
-  // a fold along the midrib and a little cup
-  const p = g.attributes.position as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i);
-    const y = p.getY(i);
-    p.setZ(i, Math.abs(x) * 0.35 - Math.pow(y / size - 0.5, 2) * size * 0.12);
-  }
+  for (let i = 0; i < NU; i++)
+    for (let j = 0; j < NV; j++) {
+      const a = i * (NV + 1) + j;
+      const b = a + 1;
+      const c = a + NV + 1;
+      const d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
   g.computeVertexNormals();
   return g;
+}
+
+/** the leaf's painted face: blade colour with paler veins and darker margins; alpha = the lobed outline */
+function leafTexture() {
+  const S = 512;
+  const cv = document.createElement('canvas');
+  cv.width = S;
+  cv.height = S;
+  const c = cv.getContext('2d')!;
+  const W = 0.36;
+  const X = (v: number) => (v / W / 2 + 0.5) * S; // v in fraction-of-length units across → px
+  const Y = (u: number) => (1 - u) * S;
+  // the outline
+  c.beginPath();
+  for (let k = 0; k <= 80; k++) {
+    const u = k / 80;
+    const x = X(leafHalf(u));
+    if (k === 0) c.moveTo(X(0), Y(0));
+    c.lineTo(x, Y(u));
+  }
+  for (let k = 80; k >= 0; k--) c.lineTo(X(-leafHalf(k / 80)), Y(k / 80));
+  c.closePath();
+  c.save();
+  c.clip();
+  const g = c.createLinearGradient(0, 0, S, 0);
+  g.addColorStop(0, '#9AA88A');
+  g.addColorStop(0.5, '#E8EEDC');
+  g.addColorStop(1, '#9AA88A');
+  c.fillStyle = g;
+  c.fillRect(0, 0, S, S);
+  // a mottle
+  for (let i = 0; i < 900; i++) {
+    const h = (n: number) => {
+      const t = Math.sin(i * 12.9898 + n * 78.233) * 43758.5453;
+      return t - Math.floor(t);
+    };
+    c.fillStyle = `rgba(${h(1) > 0.5 ? '40,60,20' : '255,255,230'},${0.03 + 0.04 * h(2)})`;
+    c.beginPath();
+    c.arc(h(3) * S, h(4) * S, 2 + h(5) * 10, 0, Math.PI * 2);
+    c.fill();
+  }
+  // the veins: a pale midrib and lateral veins running out into each lobe
+  c.strokeStyle = 'rgba(250,255,225,0.75)';
+  c.lineCap = 'round';
+  c.lineWidth = S * 0.018;
+  c.beginPath();
+  c.moveTo(X(0), Y(0));
+  c.lineTo(X(0), Y(0.97));
+  c.stroke();
+  c.lineWidth = S * 0.007;
+  for (let k = 0; k < 5; k++) {
+    const u0 = 0.14 + k * 0.17;
+    for (const sg of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(X(0), Y(u0));
+      c.quadraticCurveTo(X(sg * leafHalf(u0 + 0.06) * 0.5), Y(u0 + 0.05), X(sg * leafHalf(u0 + 0.09) * 0.92), Y(u0 + 0.1));
+      c.stroke();
+    }
+  }
+  c.restore();
+  // a darker margin
+  c.strokeStyle = 'rgba(30,45,15,0.35)';
+  c.lineWidth = S * 0.012;
+  c.stroke();
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
 }
 
 interface TreeData {
@@ -216,6 +340,13 @@ function growData(): TreeData {
     rExp: TREE.rExp,
     smooth: 3,
   });
+  // a straight bole: pull the low trunk onto the axis (colonization wanders), easing back to free above it
+  for (let i = 0; i < tree.n; i++) {
+    const y = tree.pos[i * 3 + 1];
+    const k = smooth((y - TREE.clear * 0.45) / (TREE.clear * 0.9));
+    tree.pos[i * 3] *= k;
+    tree.pos[i * 3 + 2] *= k;
+  }
   // roots: a flat colonization over the turntable (radius ~0.45 m), gripping its rim
   const ra = scatter(
     260,
@@ -280,6 +411,7 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
     uTime: { value: 0 },
     uSway: { value: 1 },
     uCut: { value: new THREE.Vector4(0, 0, 0, 0.3) },
+    uCutC: { value: new THREE.Vector2(0, 0) },
     uBarkA: { value: new THREE.Color('#2A1C12') },
     uBarkB: { value: new THREE.Color('#6B5640') },
     uLichen: { value: new THREE.Color('#8C9278') },
@@ -291,22 +423,25 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
       .replace('#include <common>', `#include <common>\n${BARK_VERT_PARS}`)
       .replace('#include <beginnormal_vertex>', BARK_NORMAL)
       .replace('#include <begin_vertex>', BARK_BEGIN);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${BARK_FRAG_PARS}`).replace('#include <map_fragment>', BARK_FRAG);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${BARK_FRAG_PARS}`).replace('#include <map_fragment>', BARK_FRAG).replace('#include <normal_fragment_maps>', BARK_BUMP);
   };
   barkMat.customProgramCacheKey = () => 'qzD-bark';
   const bark = new THREE.Mesh(g, barkMat);
   bark.frustumCulled = false;
-  group.add(bark);
+  const treeRoot = new THREE.Group();
+  group.add(treeRoot);
+  treeRoot.add(bark);
   // ---- the leaves: sprays on the twig tips (and the young twigs just behind them)
   const tips: number[] = [];
   for (let i = 0; i < tree.n; i++) if (tree.nChild[i] === 0 && tree.pos[i * 3 + 1] > TREE.clear) tips.push(i);
   const LN = tips.length * TREE.leavesPerTip;
   const leafG = oakLeaf(TREE.leafSize);
-  const leafMat = physMat(cin, { color: '#ffffff', roughness: 0.55, env: 0.15, side: THREE.DoubleSide, sheen: 0.4, sheenColor: new THREE.Color('#B8E07A') });
-  const lu = { uFront: bu.uFront, uLeafK: { value: 0 }, uTime: bu.uTime, uSway: bu.uSway };
+  const leafMat = physMat(cin, { color: '#ffffff', map: leafTexture(), alphaTest: 0.5, roughness: 0.5, env: 0.2, side: THREE.DoubleSide, sheen: 0.35, sheenColor: new THREE.Color('#D8F0A0') });
+  const lu = { uFront: bu.uFront, uLeafK: { value: 0 }, uTime: bu.uTime, uSway: bu.uSway, uSunDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() }, uSunGlow: { value: 0 } };
   leafMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, lu);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${LEAF_VERT_PARS}`).replace('#include <begin_vertex>', LEAF_BEGIN);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${LEAF_FRAG_PARS}`).replace('#include <emissivemap_fragment>', LEAF_EMIT);
   };
   leafMat.customProgramCacheKey = () => 'qzD-leaf';
   const leaves = new THREE.InstancedMesh(leafG, leafMat, LN);
@@ -316,7 +451,7 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const col = new THREE.Color();
-  const greens = ['#2F6B26', '#3E7F2C', '#4E9A3A', '#5E8F2A', '#2A5A22'];
+  const greens = ['#4A7A30', '#567F2E', '#62903A', '#3E6A2A', '#6E8F3A', '#52782E', '#7A8A36'];
   let li = 0;
   for (const tip of tips) {
     const tp = new THREE.Vector3().fromArray(tree.pos, tip * 3);
@@ -343,87 +478,178 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
   }
   leafG.setAttribute('aLeafS', new THREE.InstancedBufferAttribute(aLeafS, 1));
   leafG.setAttribute('aLeafR', new THREE.InstancedBufferAttribute(aLeafR, 1));
-  group.add(leaves);
-  // ---- the acorn: a glossy nut in its scaly cup (lathe), splitting as it sprouts
+  treeRoot.add(leaves);
+  // ---- the acorn: a glossy nut in its scaly cup (lathe), lying on its side; it splits as it sprouts
   const acorn = new THREE.Group();
-  const nutHalf = (side: number) => {
-    const prof: THREE.Vector2[] = [];
-    for (let i = 0; i <= 20; i++) {
-      const u = i / 20;
-      const y = u * 0.05;
-      const r = 0.017 * Math.sin(Math.PI * Math.pow(u, 0.7)) * (1 - 0.25 * u) + 0.0005;
-      prof.push(new THREE.Vector2(r, y));
-    }
-    const lg = new THREE.LatheGeometry(prof, 20, side < 0 ? 0 : Math.PI, Math.PI);
-    return new THREE.Mesh(lg, physMat(cin, { color: '#8A5A2B', roughness: 0.25, clearcoat: 0.8, env: 0.4, side: THREE.DoubleSide }));
-  };
+  const AC = 1.6; // a show-prop acorn, a little larger than life
+  const nutProf: THREE.Vector2[] = [];
+  for (let i = 0; i <= 24; i++) {
+    const u = i / 24;
+    const y = u * 0.044;
+    const r = 0.0172 * Math.pow(Math.sin(Math.PI * 0.5 * Math.min(1, u / 0.62)), 0.75) * (u > 0.62 ? 1 - 0.12 * ((u - 0.62) / 0.38) : 1) + 0.0004;
+    nutProf.push(new THREE.Vector2(r * AC, y * AC));
+  }
+  const nutMat = physMat(cin, { color: '#9A6230', roughness: 0.22, clearcoat: 0.9, clearcoatRoughness: 0.1, env: 0.5, side: THREE.DoubleSide });
+  const nutHalf = (side: number) => new THREE.Mesh(new THREE.LatheGeometry(nutProf, 24, side < 0 ? 0 : Math.PI, Math.PI), nutMat);
   const nA = nutHalf(-1);
   const nB = nutHalf(1);
-  const cupG = new THREE.SphereGeometry(0.0185, 20, 10, 0, Math.PI * 2, Math.PI * 0.45, Math.PI * 0.55);
-  const cup = new THREE.Mesh(cupG, stdMat(cin, { color: '#6B5A3A', roughness: 0.9 }));
-  cup.rotation.x = Math.PI;
-  cup.position.y = 0.012;
-  acorn.add(nA, nB, cup);
-  acorn.rotation.z = 1.35;
-  acorn.position.set(0.03, 0.017, 0.0);
+  const cupProf = [
+    [0.0, 0.062],
+    [0.0035, 0.062],
+    [0.004, 0.057],
+    [0.0125, 0.0545],
+    [0.0185, 0.049],
+    [0.0195, 0.043],
+    [0.0182, 0.0385],
+    [0.0168, 0.0395],
+    [0.0172, 0.044],
+    [0.0, 0.0475],
+  ].map(([r, y]) => new THREE.Vector2(r * AC, y * AC));
+  const cupG = new THREE.LatheGeometry(cupProf, 28);
+  // the cup's scales: a bumpy jitter on its outside
+  {
+    const p = cupG.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const z = p.getZ(i);
+      const y = p.getY(i);
+      const k = 1 + 0.06 * Math.sin(Math.atan2(z, x) * 14 + y * 900) * Math.sin(y * 1400);
+      p.setXYZ(i, x * k, y, z * k);
+    }
+    cupG.computeVertexNormals();
+  }
+  const cup = new THREE.Mesh(cupG, stdMat(cin, { color: '#7A6440', roughness: 0.85, side: THREE.DoubleSide }));
+  const nut = new THREE.Group();
+  nut.add(nA, nB);
+  acorn.add(nut, cup);
+  // on its side on the velvet: the long axis along x
+  acorn.rotation.z = Math.PI / 2 - 0.12;
+  acorn.position.set(0.05, 0.0172 * AC + 0.001, 0.02);
   group.add(acorn);
-  // ---- the cutaway's faces (two radial walls of end grain) — built per cut size in update
-  const ringsCv = document.createElement('canvas');
-  ringsCv.width = ringsCv.height = 1024;
-  const rc = ringsCv.getContext('2d')!;
-  rc.fillStyle = '#C9A272';
-  rc.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 26; i++) {
-    const rr = (i / 26) * 512;
-    rc.strokeStyle = i % 2 ? 'rgba(110,70,35,0.55)' : 'rgba(150,100,55,0.35)';
-    rc.lineWidth = 6 + hashN(i) * 6;
-    rc.beginPath();
-    rc.arc(0, 512, rr, -Math.PI / 2, Math.PI / 2);
-    rc.stroke();
-  }
-  const ringsTex = new THREE.CanvasTexture(ringsCv);
-  ringsTex.colorSpace = THREE.SRGBColorSpace;
-  const wallMat = stdMat(cin, { map: ringsTex, roughness: 0.8, side: THREE.DoubleSide });
-  const walls = new THREE.Group();
-  for (const sgn of [-1, 1]) {
-    const w = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), wallMat);
-    w.geometry.translate(0.5, 0, 0);
-    w.userData.sgn = sgn;
-    walls.add(w);
-  }
-  // the cut's floor and ceiling: end grain, concentric rings round the pith
+  // its contact shadow on the velvet
+  const shCv = document.createElement('canvas');
+  shCv.width = shCv.height = 128;
+  const shx = shCv.getContext('2d')!;
+  const gr = shx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(0,0,0,0.85)');
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  shx.fillStyle = gr;
+  shx.fillRect(0, 0, 128, 128);
+  const shTex = new THREE.CanvasTexture(shCv);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.12 * AC, 0.06 * AC), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, color: '#000000' }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.set(0.035, 0.0015, 0.02);
+  group.add(shadow);
+  // ---- the cutaway: a slice of the trunk that slides out on brass rails (a museum sectional model)
   const capCv = document.createElement('canvas');
   capCv.width = capCv.height = 1024;
   const cc = capCv.getContext('2d')!;
-  cc.fillStyle = '#C9A272';
-  cc.fillRect(0, 0, 1024, 1024);
-  for (let i = 0; i < 26; i++) {
-    cc.strokeStyle = i % 2 ? 'rgba(110,70,35,0.55)' : 'rgba(150,100,55,0.35)';
-    cc.lineWidth = 6 + hashN(i + 40) * 6;
+  {
+    const g = cc.createRadialGradient(512, 512, 0, 512, 512, 512);
+    g.addColorStop(0, '#B4865A');
+    g.addColorStop(0.85, '#D2AC7C');
+    g.addColorStop(0.93, '#8E6440');
+    g.addColorStop(1, '#4A3020');
+    cc.fillStyle = g;
+    cc.fillRect(0, 0, 1024, 1024);
+    // growth rings: late wood dark, early wood pale, a little wobble; medullary rays
+    for (let i = 1; i < 34; i++) {
+      const rr = (i / 34) * 470;
+      cc.strokeStyle = `rgba(96,60,30,${0.35 + 0.25 * hashN(i)})`;
+      cc.lineWidth = 3 + hashN(i + 9) * 5;
+      cc.beginPath();
+      for (let k = 0; k <= 120; k++) {
+        const a = (k / 120) * Math.PI * 2;
+        const w = 1 + 0.015 * Math.sin(a * 3 + i) + 0.01 * Math.sin(a * 7 + i * 2);
+        const x = 512 + Math.cos(a) * rr * w;
+        const y = 512 + Math.sin(a) * rr * w;
+        if (k === 0) cc.moveTo(x, y);
+        else cc.lineTo(x, y);
+      }
+      cc.stroke();
+    }
+    cc.strokeStyle = 'rgba(120,80,45,0.25)';
+    cc.lineWidth = 2;
+    for (let k = 0; k < 40; k++) {
+      const a = hashN(k * 3.1) * Math.PI * 2;
+      cc.beginPath();
+      cc.moveTo(512 + Math.cos(a) * 60, 512 + Math.sin(a) * 60);
+      cc.lineTo(512 + Math.cos(a) * 460, 512 + Math.sin(a) * 460);
+      cc.stroke();
+    }
+    // the bark ring round the edge
+    cc.strokeStyle = '#2E2016';
+    cc.lineWidth = 26;
     cc.beginPath();
-    cc.arc(512, 512, (i / 26) * 512, 0, Math.PI * 2);
+    cc.arc(512, 512, 499, 0, Math.PI * 2);
     cc.stroke();
   }
   const capTex = new THREE.CanvasTexture(capCv);
   capTex.colorSpace = THREE.SRGBColorSpace;
-  const capMat = stdMat(cin, { map: capTex, roughness: 0.8, side: THREE.DoubleSide });
-  for (const sgn of [-1, 1]) {
-    const cg = new THREE.CircleGeometry(1, 32, -Math.PI / 2 - 0.87, 1.74);
-    cg.rotateX(-Math.PI / 2);
-    const cap = new THREE.Mesh(cg, capMat);
-    cap.userData.cap = sgn;
-    walls.add(cap);
+  capTex.anisotropy = 8;
+  const capMat = stdMat(cin, { map: capTex, roughness: 0.75, env: 0.08 });
+  const sideCv = document.createElement('canvas');
+  sideCv.width = 1024;
+  sideCv.height = 256;
+  const sx = sideCv.getContext('2d')!;
+  sx.fillStyle = '#3A2A1C';
+  sx.fillRect(0, 0, 1024, 256);
+  for (let k = 0; k < 260; k++) {
+    sx.fillStyle = `rgba(${hashN(k) > 0.5 ? '110,90,65' : '20,14,9'},${0.25 + 0.4 * hashN(k + 1)})`;
+    sx.fillRect(hashN(k * 2.3) * 1024, 0, 4 + hashN(k * 5.1) * 18, 256);
   }
-  group.add(walls);
+  const sideTex = new THREE.CanvasTexture(sideCv);
+  sideTex.colorSpace = THREE.SRGBColorSpace;
+  sideTex.wrapS = THREE.RepeatWrapping;
+  const sideMat = stdMat(cin, { map: sideTex, roughness: 0.95, env: 0.05 });
+  const cutGroup = new THREE.Group();
+  const slice = new THREE.Group();
+  const slab = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 64, 1, true), sideMat);
+  slice.add(slab);
+  const sTop = new THREE.Mesh(new THREE.CircleGeometry(1, 64), capMat);
+  sTop.rotation.x = -Math.PI / 2;
+  sTop.position.y = 0.5;
+  slice.add(sTop);
+  const sBot = new THREE.Mesh(new THREE.CircleGeometry(1, 64), capMat);
+  sBot.rotation.x = Math.PI / 2;
+  sBot.position.y = -0.5;
+  slice.add(sBot);
+  cutGroup.add(slice);
+  // the trunk's own cut faces above and below the gap, and brass collars round them
+  const faceAbove = new THREE.Mesh(new THREE.CircleGeometry(1, 64), capMat);
+  faceAbove.rotation.x = Math.PI / 2;
+  const faceBelow = new THREE.Mesh(new THREE.CircleGeometry(1, 64), capMat);
+  faceBelow.rotation.x = -Math.PI / 2;
+  cutGroup.add(faceAbove, faceBelow);
+  const brassM = stdMat(cin, { color: QZ.brass, metalness: 1, roughness: 0.3, env: 0.6 });
+  const collarA = new THREE.Mesh(new THREE.TorusGeometry(1, 0.035, 8, 64), brassM);
+  collarA.rotation.x = Math.PI / 2;
+  const collarB = collarA.clone();
+  cutGroup.add(collarA, collarB);
+  // the rails it slides on, and the brass pillar that holds the upper trunk while the slice is out
+  const rails: THREE.Mesh[] = [];
+  for (const sg of [-1, 1]) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 10), brassM);
+    r.rotation.x = Math.PI / 2;
+    r.userData.sg = sg;
+    rails.push(r);
+    cutGroup.add(r);
+  }
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 16), brassM);
+  cutGroup.add(pillar);
+  cutGroup.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true;
+  });
+  treeRoot.add(cutGroup);
   // pipe-model trunk radius at height y (from the nodes on the main stem)
-  const stem: { y: number; r: number }[] = [];
+  const stem: { y: number; r: number; x: number; z: number }[] = [];
   {
     let i = 0;
     const seen = new Set<number>();
     // walk from the root up the thickest child
     while (i >= 0 && !seen.has(i)) {
       seen.add(i);
-      stem.push({ y: tree.pos[i * 3 + 1], r: tree.r[i] });
+      stem.push({ y: tree.pos[i * 3 + 1], r: tree.r[i], x: tree.pos[i * 3], z: tree.pos[i * 3 + 2] });
       let best = -1;
       let bl = -1;
       for (let j = 0; j < tree.n; j++) if (tree.parent[j] === i && tree.leaves[j] > bl) ((bl = tree.leaves[j]), (best = j));
@@ -431,6 +657,12 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
       if (stem.length > 400) break;
     }
   }
+  /** the main stem's local centre (x, z) at height y */
+  const stemAt = (y: number) => {
+    let best = stem[0];
+    for (const st of stem) if (Math.abs(st.y - y) < Math.abs(best.y - y)) best = st;
+    return new THREE.Vector2(best.x, best.z);
+  };
   const trunkR = (y: number) => {
     let r = stem[0]?.r ?? 0.3;
     for (const s of stem) if (s.y <= y) r = s.r;
@@ -441,6 +673,7 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
     tree,
     tips,
     trunkR,
+    stemAt,
     leafPath(k, yEnd) {
       const out: THREE.Vector3[] = [];
       let i = tips[k % tips.length];
@@ -453,45 +686,65 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
       return out;
     },
     nodeWorld(i) {
-      return group.localToWorld(new THREE.Vector3().fromArray(tree.pos, i * 3));
+      return treeRoot.localToWorld(new THREE.Vector3().fromArray(tree.pos, i * 3));
     },
     update(o) {
-      const front = clamp01(o.grow) * (tree.maxS + 0.6);
-      bu.uFront.value = front;
       bu.uScaleR.value = 0.08 + 0.92 * smooth(o.thick ?? o.grow);
       bu.uTime.value = o.t;
       bu.uSway.value = o.sway ?? 1;
       lu.uLeafK.value = clamp01(o.leaf ?? 1);
+      if (o.sunDir) lu.uSunDir.value.copy(o.sunDir).normalize();
+      lu.uSunGlow.value = o.sunGlow ?? 0;
       leaves.visible = (o.leaf ?? 1) > 0.001;
       bark.visible = o.grow > 0.0005;
       // the acorn: whole, then its two halves fall open and the cup tips off
       const a = clamp01(o.acorn ?? 0);
-      nA.rotation.set(0, 0, a * 0.9);
-      nB.rotation.set(0, 0, -a * 0.9);
-      nA.position.set(0, a * 0.004, -a * 0.012);
-      nB.position.set(0, a * 0.004, a * 0.012);
-      cup.position.set(-a * 0.03, 0.012 - a * 0.008, 0);
-      cup.rotation.set(Math.PI, 0, a * 1.2);
-      acorn.visible = true;
-      // the cutaway
+      nA.rotation.set(-a * 0.5, 0, 0);
+      nB.rotation.set(a * 0.5, 0, 0);
+      cup.position.set(0, a * 0.01, 0);
+      cup.rotation.set(0, 0, -a * 0.9);
+      acorn.position.x = 0.05 + a * 0.02;
+      shadow.visible = true;
+      // the time-lapse: the whole tree scales up from a sapling while its front reaches the new twigs
+      const g = clamp01(o.grow);
+      const sc = o.scaleGrow === false ? 1 : 0.05 + 0.95 * Math.pow(g, 0.85);
+      treeRoot.scale.setScalar(sc);
+      bu.uFront.value = (0.42 + 0.58 * g) * (tree.maxS + 0.6) * (g > 0.0005 ? 1 : 0);
+      // the cutaway: the gap opens, the slice slides out toward the audience on its rails
       const cut = o.cut;
       const open = cut ? clamp01(cut.open) : 0;
+      const slide = cut ? clamp01(cut.slide ?? open) : 0;
       const r = trunkR(cut?.y ?? 1) * bu.uScaleR.value;
-      bu.uCut.value.set(cut?.y ?? 0, (cut?.h ?? 0) / 2, open, r);
-      walls.visible = open > 0.001;
-      if (walls.visible && cut) {
-        walls.children.forEach((w) => {
-          if (w.userData.cap) {
-            w.position.set(0, cut.y + (w.userData.cap as number) * cut.h * 0.5, 0);
-            w.scale.set(r, 1, r);
-            w.visible = open > 0.95;
-            return;
-          }
-          const sgn = w.userData.sgn as number;
-          w.position.set(0, cut.y, 0);
-          w.rotation.set(0, sgn * 0.87 * open - Math.PI / 2, 0);
-          w.scale.set(r, cut.h, 1);
-        });
+      const cc = stemAt(cut?.y ?? 1);
+      bu.uCut.value.set(cut?.y ?? 0, (cut?.h ?? 0) / 2, open > 0.5 ? 1 : 0, r);
+      bu.uCutC.value.copy(cc);
+      cutGroup.visible = open > 0.5 && !!cut;
+      if (cutGroup.visible && cut) {
+        const out = (cut.out ?? 0.75) * slide;
+        slab.scale.set(r, cut.h * 0.98, r);
+        sTop.scale.set(r, r, 1);
+        sBot.scale.set(r, r, 1);
+        sTop.position.y = (cut.h * 0.98) / 2;
+        sBot.position.y = -(cut.h * 0.98) / 2;
+        slice.position.set(cc.x, cut.y, cc.y + out);
+        const yA = cut.y + cut.h / 2;
+        const yB = cut.y - cut.h / 2;
+        faceAbove.position.set(cc.x, yA - 0.002, cc.y);
+        faceBelow.position.set(cc.x, yB + 0.002, cc.y);
+        faceAbove.scale.set(r, r, 1);
+        faceBelow.scale.set(r, r, 1);
+        collarA.position.set(cc.x, yA, cc.y);
+        collarB.position.set(cc.x, yB, cc.y);
+        collarA.scale.set(r * 1.02, r * 1.02, 1);
+        collarB.scale.set(r * 1.02, r * 1.02, 1);
+        for (const rl of rails) {
+          const sg = rl.userData.sg as number;
+          rl.position.set(cc.x + sg * r * 0.55, yB + 0.012, cc.y + out / 2 + 0.02);
+          rl.scale.set(1, out + r * 0.4, 1);
+        }
+        pillar.position.set(cc.x, cut.y, cc.y);
+        pillar.scale.set(1, cut.h, 1);
+        pillar.visible = slide > 0.3;
       }
     },
   };

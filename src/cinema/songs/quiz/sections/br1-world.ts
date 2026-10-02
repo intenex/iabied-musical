@@ -44,7 +44,7 @@ const CONE_VERT = /* glsl */ `
   varying vec3 vW;
   void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const CONE_FRAG = /* glsl */ `
-  uniform vec3 uApex, uDir, uCol; uniform float uCos, uLen, uAmt, uTime, uFloor;
+  uniform vec3 uApex, uDir, uCol; uniform float uCos, uLen, uAmt, uTime, uFloor, uFall;
   varying vec3 vW;
   float h3(vec3 p){ p = fract(p*0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x+p.y)*p.z); }
   float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
@@ -67,7 +67,7 @@ const CONE_FRAG = /* glsl */ `
       float c = along / length(d);
       float edge = smoothstep(uCos, mix(uCos, 1.0, 0.35), c);
       float haze = 0.55 + 0.9 * n3(p * 1.7 + vec3(0.0, -uTime * 0.18, uTime * 0.07)) * n3(p * 0.6 - vec3(uTime*0.05));
-      acc += edge * haze / (1.0 + along * along * 0.02);
+      acc += edge * haze / (1.0 + along * along * uFall);
     }
     acc *= stepL;
     // never fog the lens
@@ -96,6 +96,7 @@ export class HazeCone {
         uAmt: { value: 0.05 },
         uTime: { value: 0 },
         uFloor: { value: 0 },
+        uFall: { value: 0.02 },
       },
       transparent: true,
       depthWrite: false,
@@ -106,7 +107,7 @@ export class HazeCone {
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.frustumCulled = false;
   }
-  set(p: { from: THREE.Vector3; to: THREE.Vector3; angle: number; color?: THREE.ColorRepresentation; amt: number; t: number; floor?: number }) {
+  set(p: { from: THREE.Vector3; to: THREE.Vector3; angle: number; color?: THREE.ColorRepresentation; amt: number; t: number; floor?: number; fall?: number }) {
     const d = p.to.clone().sub(p.from);
     const L = d.length() * 1.25;
     const dir = d.normalize();
@@ -123,6 +124,7 @@ export class HazeCone {
     u.uAmt.value = p.amt;
     u.uTime.value = p.t;
     u.uFloor.value = p.floor ?? 0;
+    u.uFall.value = p.fall ?? 0.02;
     if (p.color !== undefined) u.uCol.value.set(p.color as THREE.ColorRepresentation);
     this.mesh.visible = p.amt > 0.0005;
   }
