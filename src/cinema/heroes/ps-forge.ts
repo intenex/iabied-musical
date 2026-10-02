@@ -6,6 +6,7 @@ import { V2A } from '../songs/stick/copy.ts';
 import { parsePath, strokeOutline, Puppet, armIK, type PartSpec } from './gh-professor.ts';
 import { woodcutMaterial, boardsReady, type WoodcutMaterial } from './ps-boards.ts';
 import { SegBuilder, LatticeLines } from './ps-lattice.ts';
+import { fitWidth } from '../kit/fit.ts';
 
 /**
  * THE FORGE (No. 08 "Point a Stick", v2a; builder C, ps-c). The book's
@@ -1029,12 +1030,8 @@ class Device {
         c.stroke();
       }
       for (const [v, s] of marks) {
-        let fs = 54;
-        c.font = `700 ${fs}px Fraunces`;
-        while (c.measureText(s).width > W * 0.42 && fs > 20) {
-          fs -= 2;
-          c.font = `700 ${fs}px Fraunces`;
-        }
+        // the scale words fit the card's width beside the tube (kit/fit.ts); HOT and ROOM used to run off the narrow card
+        fitWidth(c, s, W - (x + 56) - W * 0.06, { id: `ps-forge/thermo/${s}`, family: 'Fraunces', weight: 700, maxSize: 54, minSize: 14 });
         c.fillText(s, x + 56, H * v);
       }
     }, env, { matte: 0.8 });
@@ -1756,11 +1753,12 @@ export class Forge {
       c.fillStyle = INK;
       c.textAlign = 'left';
       c.textBaseline = 'middle';
-      c.font = `700 ${Math.round(H * 0.08)}px Fraunces`;
+      // title and rules fit the sheet's width (kit/fit.ts); the title used to run off the sheet
+      fitWidth(c, V2A.rulesTitle, W * 0.8, { id: 'ps-forge/rules/title', family: 'Fraunces', weight: 700, maxSize: Math.round(H * 0.08), minSize: 18 });
       c.fillText(V2A.rulesTitle, W * 0.1, H * 0.11);
       c.fillRect(W * 0.1, H * 0.16, W * 0.8, 5);
       V2A.rules.forEach((s, i) => {
-        c.font = `700 ${Math.round(H * 0.075)}px Fraunces`;
+        fitWidth(c, `${i + 1}.  ${s}`, W * 0.8, { id: `ps-forge/rules/${i}`, family: 'Fraunces', weight: 700, maxSize: Math.round(H * 0.075), minSize: 18 });
         c.fillText(`${i + 1}.  ${s}`, W * 0.1, H * (0.27 + i * 0.13));
       });
       c.font = `700 ${Math.round(H * 0.075)}px Fraunces`;
