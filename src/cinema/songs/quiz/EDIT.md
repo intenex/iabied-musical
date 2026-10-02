@@ -29,7 +29,7 @@ Files: `sections/intro.ts` (+ `intro-time.ts` word times, `intro-card.ts` the te
 - `const S = await QzStudio.create(cin, { reflect?, audience?, words?, panel? })`, then `ctx.group.add(S.group)`.
 - Layout (metres, +z toward the audience): deck top y = 0, x −8.2…8.2, z −6.4…+3.4 (apron edge); house floor y = −1.0. `STUDIO.slots`: `lectern` (−3.5, 0, 1.5) yaw 0.3 · `podium` (3.5, 0, 1.5) yaw −0.3 · `mark` (0, 0, −0.6) · `curtain` z −3.15 · `plinth` (0, 0, 0.9), top at y 1.0 when risen · `floor` { pos (0, 0, 2.87), yaw 0, width 7.8 } · `board` · `scrim` · `logo` · `signs` · `portal` · `door` · `cams` · `audience` · `tower`. Named framings `STUDIO.cams` (house, wide, hostess, podium, lectern, plinth, board, floor, tower) via `studioCam(cin, name, o?)`.
 - Groups: `S.stage` rides up with `rise` (parent anything standing on the set to it) · `S.house` (audience, cameras, bridge) · `S.plinthTop` (exhibits; turns and rises) · `S.outside` (beyond the back door; builder C).
-- Every sub-frame after `cin.shot`: `S.update(cin, { t, ...studioBeat(ctx.clock, t), rise, lights: { foh, down, mid, up, back, follow, exhibit, spill, work }, follow: { target, radius }, special, haze, bulbs, chase, logo: { lit, words[5], letters, flare }, signs: { yes, yesFlare, applause, oooh, onAir, ceiling }, curtain, curtainV, board: { lit, ding, would }, plinth: { rise, turn, dome, glow }, singers: { lit, punch, snap, sway }, audience: { lean, hands, clap, house }, cams: [{ tally, turret, pan, tilt, pos, screen }], door, tower, deck: { reflect, blur } })`, then `gradeStudio(cin)`.
+- Every sub-frame after `cin.shot`: `S.update(cin, { t, ...studioBeat(ctx.clock, t), rise, lights: { foh, down, mid, up, back, follow, exhibit, spill, work }, follow: { target, radius }, special, haze, bulbs, chase, logo: { lit, words[5], letters, flare }, signs: { yes, yesFlare, applause, oooh, onAir, ceiling } (yes and onAir default to 1), curtain, curtainV, board: { lit, ding, would }, plinth: { rise, turn, dome, glow }, singers: { lit, punch, snap, sway }, audience: { lean, hands, clap, house }, cams: [{ tally, turret, pan, tilt, pos, screen }], door, tower, deck: { reflect, blur } })`, then `gradeStudio(cin)`.
 - Tote board (setup): `S.board.land(row, T, text).set(row, t, text).riffle(row, t0).lamp(row, t, 'yes'|'no'|'off').compile()`; row 0 = headline (14 cells), rows 1–3 = body (18 cells + a ✓/✕ lamp).
 - `S.anchor(name)` world points for callouts; `S.cams[i]` TvCam (`lensWorld()`, `tallyWorld()`, `viewfinder`); `S.env` the studio reflection map (or `qz-rig.ts` `qzLacquer/qzBrass/qzGold/qzChrome/qzSatin/qzGlass`).
 
@@ -37,7 +37,45 @@ Files: `sections/intro.ts` (+ `intro-time.ts` word times, `intro-card.ts` the te
 - `const T = chorusTimes(ctx, 'ch2')` (every word by lyric text) · `chorusProgram(S.board, T, words?)` in setup · `const c = chorusState(T, t)` then `S.update(cin, { t, ...beat, ...c, ... })`; `c.cue` holds impulses for camera kicks (doThat, ding, yes, would, physics, smart).
 
 ### Shot table
-(first pass; filled in as the shots are refined)
+Times are the aligned take's; every hit is keyed to a word (`intro-time.ts`, `ch1-time.ts` → the chorus kit's `chorusTimes`). The intro hands over to ch1 at ch1's bar (≈20.47, `video.ts sectionAt`), so ch1's C1 already plays the last of the applause.
+
+| time | shot | on screen | file | copy group | constants |
+|---|---|---|---|---|---|
+| 0 → "Live" (1.84) | I1 | the 1960s test card on a monitor hung over the house: STUDIO NINE, a big 9, PLEASE STAND BY | `intro.ts`, `intro-card.ts` | `INTRO.testCard` | `MONITOR_AT`, `I1_CAM` |
+| "Live" → "it's" (3.94) | I2 | from among the audience's heads: looking up at ON AIR as it snaps on, then the pan down and the push over the heads past camera 2 (its rear tally red) | `intro.ts` | `STUDIO_WORDS.signs.onAir` | `I2_CAM`, `I2_LOOK0`, `PRESHOW_BACK`, `PRESHOW_WORK` |
+| "it's" → "and" (9.78) | I3 | the set lights up bank by bank on the announcer's words; the logo spells itself in bulbs (COULD A … SUPERINTELLIGENCE on "superintelligent" … DO THAT?); on "scary" the empty plinth rises under its dome | `intro.ts` | `SHARED.show` | `I3_CAM`, `BANK_WORDS`, `BACK_LEAD`, `SPELL_TAIL`, `PLINTH_UP` |
+| "and" → "Please" (13.58) | I4 | a crane to the YES sign: dark, then it bangs on at "YES!" (flare, camera kick) and stays lit all film; the plinth sinks back | `intro.ts` | `STUDIO_WORDS.signs.yes` | `I4_CAM`, `YES_FLARE`, `PLINTH_DOWN` |
+| "Please" → 16.3 | I5 | the follow spot on the tinsel curtain; on "hostess!" it parts and THE HOSTESS steps through; APPLAUSE blinks from "hostess!" | `intro.ts` | `STUDIO_WORDS.signs.applause` | `I5_CAM`, `HOSTESS_FROM/TO`, `STEP_LAG`, `STEP_DUR`, `CURTAIN_DUR`, `APPLAUSE_HZ` |
+| 16.3 → 18.6 | I6 | she holds the letterpress house-rule card up to camera; super THE HOSTESS · asks the questions | `intro.ts`, `intro-rule.ts`, `intro-hud.ts` | `SHARED.rule`, `SHARED.cast.hostess/hostessSub` | `RULE_AT`, `I6_CAM` |
+| 18.6 → ch1 | I7 | MR. SOBERSKEPTIC at his podium, arms crossed; the split-flap nameplate riffles in; score 0; super THE SKEPTIC · says it can't be done | `intro.ts`, `intro-hud.ts` | `SHARED.cast.skeptic/skepticShort/skepticSub` | `SKEP_AT`, `I7_CAM` |
+| ch1 start → "(Do" (23.06) | C1 | low wide on the hostess at her mark singing with the stick mic; the logo above lights word by word with her words | `ch1.ts` | (logo: `SHARED.show`) | `C1_CAM` |
+| "(Do" → 2nd "Could" (23.74) | C2 | the three backing singers punch the air behind the frosted scrim (staggered, hands on hips) | `ch1.ts` | — | `C2_CAM` |
+| → "(Ding" (25.74) | C3 | the crane wide from among the audience: the whole set, bulbs chasing; the logo lights again with the second line | `ch1.ts` | — | `C3_CAM` |
+| "(Ding" → "If" (26.51) | C4 | close on the tote board's DING lamp and bell: two gold flashes with the bell's hammer | `ch1.ts` | — | `C4_CAM` |
+| "If" → "Could it?" (29.46) | C5 | the tote board lands COULD IT?, then PHYSICS ALLOWS IT? (✓ on "physics") and SMART ENOUGH? (✓ on "smart") | `ch1.ts`, chorus kit | `CHORUS_WORDS.head/physics/smart` | `C5_CAM` |
+| "Could it?" → "Would" (30.14) | C6 | from behind the audience's heads: the YES sign flares white-hot on "(Yes!)", hands go up | `ch1.ts` | — | `C6_CAM` |
+| "Would" → "why" (31.21) | C7 | the WOULD IT? panel slams over on its axle to NOT TONIGHT'S QUESTION · see songs 6–7 | `ch1.ts`, chorus kit | `CHORUS_WORDS.would/notTonight/see` | `C7_CAM` |
+| "why" → end | C8 | close on the hostess: the wink | `ch1.ts` | — | `C8_CAM` |
+
+### Recipes
+- **Change a sign, the rule card, a super, the test card or the tote rows:** edit the strings in copy.ts (`STUDIO_WORDS`, `CHORUS_WORDS`, `INTRO`, `SHARED`). They are drawn at setup, so reload the page before re-rendering. Every one of them is laid out with `kit/fit.ts`; the tote board holds 14 characters on the headline and 18 on a body row (`TOTE` in `heroes/qz-board.ts`).
+- **Move a light-up hit to another word:** change `BANK_WORDS` (bank → a key of `intro-time.ts`) at the top of `intro.ts`.
+- **Retime the YES bang, the curtain or the plinth:** `YES_FLARE`, `CURTAIN_DUR`, `PLINTH_UP` / `PLINTH_DOWN`. The hits themselves follow the words "YES", "hostess" and "scary".
+- **Move a camera:** each shot's `*_CAM` constant. `l` is 16:9 and `p` is 9:16; `a` → `b` is the move, `tgt` is the aim, `fov` is the vertical field of view.
+- **Chorus choreography (all three choruses):** `heroes/qz-chorus.ts` `chorusState` sets logo word pops, the DING flash, the YES flare, the WOULD IT? flip and the singers' punch. `chorusProgram` sets the tote rows and their ✓ lamps. ch2 and the final chorus pick up the change automatically.
+- **Move a set piece:** `STUDIO.slots` in `heroes/qz-studio.ts`. It's shared by every section, so tell the director first.
+- **The studio's look:** lamp powers are in `LAMPS` (`heroes/qz-studio.ts`), the grade in `gradeStudio`, bulb brightness and wear in the `Bulbs` shader (`heroes/qz-rig.ts`), and flap wear in `wearFlaps` (`heroes/qz-board.ts`).
+
+### Re-render (both aspects)
+```bash
+npx tsx render/frames.ts --video quiz-3d --at 1.0,2.5,5.0,6.5,9.0,12.3,14.5,16.0,17.5,20.0,21.6,23.3,24.5,26.0,27.5,28.6,29.9,30.6,31.5 --out /tmp/qz-a --sheet
+```
+```bash
+npx tsx render/frames.ts --video quiz-3d --at 1.0,2.5,5.0,9.0,12.3,16.0,17.5,20.0,21.6,23.3,24.5,26.0,27.5,29.9,30.6,31.5 --w 1080 --h 1920 --out /tmp/qz-a-p --sheet
+```
+```bash
+npx tsx render/qa-fit.ts --video quiz-3d --from 0 --to 32
+```
 
 ## B · V1 (builder B)
 
