@@ -82,6 +82,8 @@ export interface ComputerState {
   seal?: number;
   xray?: number;
   chip?: (i: number) => number;
+  /** 0..1 the little exhibit lamp inside the open case */
+  lamp?: number;
 }
 
 interface Part {
@@ -290,6 +292,7 @@ export class Computer {
   private chipMeshes: THREE.Mesh[] = [];
   private socketGlow!: THREE.MeshBasicMaterial;
   private innerLight!: THREE.PointLight;
+  private caseLight!: THREE.PointLight;
   private panel!: THREE.Group;
   private panelMat!: THREE.MeshPhysicalMaterial;
   private panelSolid: THREE.Material[] = [];
@@ -483,6 +486,10 @@ export class Computer {
     this.innerLight = new THREE.PointLight(new THREE.Color(QZ.cherenkov), 0, 0.9, 1.6);
     this.innerLight.position.set(sx + 0.03, sy - 0.02, sz + 0.07);
     R.add(this.innerLight);
+    // a small exhibit lamp inside the case (as museum cases have), lighting the parts before they go
+    this.caseLight = new THREE.PointLight(0xfff1e0, 0, 0.7, 1.6);
+    this.caseLight.position.set(0.06, h - 0.07, 0.07);
+    R.add(this.caseLight);
     // rubber feet
     for (const [x, z] of [
       [-0.17, -0.08],
@@ -608,7 +615,7 @@ export class Computer {
         g.add(a);
       }
       // the card stands out of the board along +z, its length along x; the antennas point up out of the back
-      mk('wifi', g, V(-d / 2 + 0.075, 0.27 - 0.06, sz + 0.03), Q(0, Math.PI / 2, 0).multiply(Q(0, 0, 0)), V(0.1, 0.25, 1), V(-0.17, yb + 0.03, -0.04), Q(Math.PI / 2, 0, 0.4), V(-0.085, 0.225, sz + 0.002), V(0, 0, 1), V(5, 9, 3));
+      mk('wifi', g, V(-d / 2 + 0.085, 0.27 - 0.07, sz + 0.03), Q(0, 0, 0), V(0.1, 0.25, 1), V(-0.17, yb + 0.03, -0.04), Q(Math.PI / 2, 0, 0.4), V(-0.085, 0.225, sz + 0.002), V(0, 0, 1), V(5, 9, 3));
     }
     // MICROPHONES: two capsules with mesh faces on a tiny board, a lead
     {
@@ -654,9 +661,10 @@ export class Computer {
       mk('spk', g, V(d / 2 - 0.05, h - 0.13, 0.0), Q(0, -Math.PI / 2, 0), V(-0.2, 0.3, 1), V(0.1, yb + 0.03, -0.05), Q(0, -1.2, Math.PI / 2), V(d / 2 - 0.036, h - 0.13, 0.0), V(-1, 0, 0.3), V(4, 6, 8));
     }
     // DRIVES: two 3.5" hard drives; the top one is a museum cut-away (lid off: platter, arm)
+    const driveAlu = new THREE.MeshStandardMaterial({ color: 0xc4c8ce, metalness: 0.55, roughness: 0.34, envMap: env, envMapIntensity: 0.9 });
     const hdd = (cut: boolean) => {
       const g = new THREE.Group();
-      box(0.147, 0.022, 0.102, alu, 0, 0, 0, g);
+      box(0.147, 0.022, 0.102, driveAlu, 0, 0, 0, g);
       if (cut) {
         const p = cyl(0.045, 0.045, 0.002, platter, 48);
         p.position.set(0.02, 0.012, 0);
@@ -675,8 +683,8 @@ export class Computer {
       box(0.04, 0.008, 0.004, new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.5 }), -0.06, -0.006, 0.051, g); // connector
       return g;
     };
-    mk('hdd1', hdd(true), V(d / 2 - 0.1, 0.1, 0.0), Q(0, 0, 0), V(0.2, 0.25, 1), V(0.17, yb + 0.012, 0.03), Q(0, 0.5, 0), V(d / 2 - 0.1, 0.1, -0.04), V(0, 0, 1), V(2, 6, 1.5));
-    mk('hdd2', hdd(false), V(d / 2 - 0.1, 0.062, 0.0), Q(0, 0, 0), V(0.15, 0.2, 1), V(0.2, yb + 0.04, -0.02), Q(0.12, -0.4, 0.08), V(d / 2 - 0.1, 0.062, -0.04), V(0, 0, 1), V(-2, -5, 2));
+    mk('hdd1', hdd(true), V(d / 2 - 0.1, 0.1, 0.03), Q(0, 0, 0), V(0.2, 0.25, 1), V(0.17, yb + 0.012, 0.03), Q(0, 0.5, 0), V(d / 2 - 0.1, 0.1, -0.04), V(0, 0, 1), V(2, 6, 1.5));
+    mk('hdd2', hdd(false), V(d / 2 - 0.1, 0.062, 0.03), Q(0, 0, 0), V(0.15, 0.2, 1), V(0.2, yb + 0.04, -0.02), Q(0.12, -0.4, 0.08), V(d / 2 - 0.1, 0.062, -0.04), V(0, 0, 1), V(-2, -5, 2));
   }
 
   private buildPanel() {
@@ -983,6 +991,8 @@ export class Computer {
     this.boardU.uTime.value = t;
     this.socketGlow.color.set(QZ.cherenkov).multiplyScalar(0.05 + mind * 5 * (0.75 + 0.25 * Math.sin(t * 7)));
     this.innerLight.intensity = mind * 0.16 * caseS.x * caseS.x;
+    this.caseLight.intensity = (s.lamp ?? 0) * 0.12 * caseS.x * caseS.x;
+    this.caseLight.visible = !this.xrayOn;
     this.innerLight.distance = 0.9 * caseS.x;
     for (let i = 0; i < this.chips.length; i++) {
       const base = mind * (0.6 + 0.4 * Math.sin(t * 5 + i * 1.7));

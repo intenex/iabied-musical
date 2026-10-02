@@ -292,7 +292,7 @@ const section: CinemaSection = {
         } else c.pos.lerp(c.tgt, seg(t, T.t0, T.two) * 0.08);
         break;
       case 'B':
-        c = camLerp('B0', 'B1', seg(t, T.wifi - 0.2, T.drive + 0.5), P);
+        c = camLerp('B0', 'B1', seg(t, T.wifi - 0.3, T.speakers + 0.2), P);
         ap = APERTURE.close;
         break;
       case 'C':
@@ -432,7 +432,7 @@ const section: CinemaSection = {
     const seal = smooth(seg(t, T.up - 0.05, T.up - 0.05 + BAND_DUR));
     pc.setXray(xray);
     const flashOn = (tt: number) => S.emits.some((e) => tt >= e && tt < e + 0.1);
-    pc.update({ t, mind, panel, seal, chip: (i) => (chipRhythm(ctx, S, t, i) + (flashOn(t) && t > T.hum ? 0.7 : 0)) * (xray ? 0.4 : 1) });
+    pc.update({ t, mind, panel, seal, lamp: (1 - mind * 0.7) * (1 - smooth(seg(t, T.sealed - 0.1, T.sealed))), chip: (i) => (chipRhythm(ctx, S, t, i) + (flashOn(t) && t > T.hum ? 0.7 : 0)) * (xray ? 0.4 : 1) });
 
     // ---- HELLO? inside the case (shot C only)
     const showHello = shot === 'C' && t > T.mind - 0.05;
