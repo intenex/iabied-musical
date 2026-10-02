@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { loadModel, eachMaterial, type ModelInstance } from '../kit/models.ts';
+import { SKY } from './cn-world.ts';
 
 /**
  * THE TWO BIRD-ALIENS (No. 06 "Correct Nest", builder A). "They looked a bit
@@ -64,16 +65,22 @@ export const BIRD = {
   models: ['bird', 'dove'] as const,
 };
 
+/** plumage correction over the feather texture: pale → buff, red patches → chestnut (0..1), overall gain */
+const PLUMAGE = { buff: 0.6, chestnut: 0.8, gain: 0.86 };
+/** the jaw at rest: an extra close (rad, about the bird's side axis) so the beak never hangs open */
+export const JAW = { close: 0 };
 /** a grounded bird's tail scale (the model's tail is fanned; a resting sparrow's is closed) */
 const TAIL_REST = 0.68;
 /** Loop subdivision levels for the sparrow's body (rounder silhouette in close-ups) */
 const SUBDIV = 1;
 /** the eye: its spot in the feather texture (uv), how far it sits out of the head and its radius (mesh units) */
-const EYE = { uv: [0.711, 0.318], out: -0.12, r: 0.36 };
+const EYE = { uv: [0.711, 0.318], out: -0.12, r: 0.36, catch: 0.2 };
+const CATCH_GEO = new THREE.SphereGeometry(1, 10, 8);
+const CATCH_MAT = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 1.55, 1.7) });
 /** the 'lie' pose: chest raised (rad), sunk into the grass / shifted back (× length), legs folded, head tipped back */
-export const LIE = { recline: 0.38, lift: 0.13, back: 0.0, leg: 0.9, knee: 1.2, chin: 0.5 };
+export const LIE = { recline: 0.16, lift: 0.15, back: 0.0, leg: 0.9, knee: 1.2, chin: 0.35 };
 /** how a wing folds against the body (tuned by eye against the sparrow) */
-export const FOLD = { back: 0.9, down: 0.5, out: 0.0, roll: 0.6, len: 0.35, elbow: 0.0 };
+export const FOLD = { back: 0.95, down: 0.65, out: -0.05, roll: 0.9, len: 0.28, elbow: 0.0 };
 
 export type BirdWho = 'him' | 'her' | 'elder' | 'flock';
 export type BirdAction = 'idle' | 'peck' | 'carry' | 'shake' | 'sit' | 'lie' | 'nuzzle' | 'point' | 'liftoff' | 'fly' | 'glide' | 'land';
@@ -110,8 +117,8 @@ const h1 = (n: number) => {
 
 /** plumage looks: base tint (multiplies the feather texture), sheen colour, iridescence */
 const LOOK: Record<BirdWho, { tint: string; sheen: string; sheenK: number; irid: number; desat: number }> = {
-  him: { tint: '#FFEBD2', sheen: '#FFB45A', sheenK: 0.45, irid: 0.2, desat: 0 },
-  her: { tint: '#E9EEF2', sheen: '#7FC8E0', sheenK: 0.4, irid: 0.3, desat: 0.12 },
+  him: { tint: '#FFF1E0', sheen: '#FFB45A', sheenK: 0.3, irid: 0.1, desat: 0 },
+  her: { tint: '#F0F2F4', sheen: '#7FC8E0', sheenK: 0.3, irid: 0.14, desat: 0.1 },
   elder: { tint: '#D8D4CE', sheen: '#C9D6EE', sheenK: 0.35, irid: 0.1, desat: 0.55 },
   flock: { tint: '#F0EDE8', sheen: '#B8C8E8', sheenK: 0.4, irid: 0.2, desat: 0.1 },
 };
@@ -121,6 +128,7 @@ const RIG = {
   bird: {
     head: 'head_03',
     beak: 'beak_end_05',
+    jaw: 'beak_04',
     hips: 'hips_02',
     tail: 'tail2_end_end_035',
     tailBase: 'tail1_014',
@@ -136,6 +144,7 @@ const RIG = {
   dove: {
     head: 'Head_M_043',
     beak: 'JawEnd_M_045',
+    jaw: 'Jaw_M_044',
     hips: 'Root_M_02',
     tail: 'Tail5_M_030',
     tailBase: 'Tail1_M_023',
@@ -323,6 +332,7 @@ function subdivideSkinned(geo: THREE.BufferGeometry): THREE.BufferGeometry {
 interface Rig {
   head?: THREE.Bone;
   beak?: THREE.Bone;
+  jaw?: THREE.Bone;
   hips?: THREE.Bone;
   tail?: THREE.Bone;
   tailBase?: THREE.Bone;
@@ -390,6 +400,7 @@ export class Bird {
       this.rig = {
         head: B(R.head),
         beak: B(R.beak),
+        jaw: B(R.jaw),
         hips: B(R.hips),
         tail: B(R.tail),
         tailBase: B(R.tailBase),
@@ -452,17 +463,24 @@ export class Bird {
           transparent: false,
           alphaTest: src.transparent ? 0.5 : 0,
         });
-        if (L.desat > 0) {
-          const ds = L.desat;
-          pm.onBeforeCompile = (sh) => {
-            sh.fragmentShader = sh.fragmentShader.replace(
-              '#include <map_fragment>',
-              `#include <map_fragment>
-               float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-               diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), ${ds.toFixed(3)});`,
-            );
-          };
-        }
+        // natural plumage first: the texture's pale breast becomes a warm buff grey (a sparrow's, not
+        // bleached white) and its red-brown patches a soft chestnut; then a gentle per-bird hue shift
+        const ds = L.desat;
+        pm.onBeforeCompile = (sh) => {
+          sh.fragmentShader = sh.fragmentShader.replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+             {
+               vec3 c = diffuseColor.rgb;
+               float lum = dot(c, vec3(0.299, 0.587, 0.114));
+               c = mix(c, lum * vec3(1.0, 0.9, 0.76) * 0.9, smoothstep(0.42, 0.8, lum) * ${PLUMAGE.buff.toFixed(3)});
+               float redK = smoothstep(0.06, 0.22, c.r - max(c.g, c.b));
+               c = mix(c, vec3(lum) * vec3(1.08, 0.94, 0.78), redK * ${PLUMAGE.chestnut.toFixed(3)});
+               lum = dot(c, vec3(0.299, 0.587, 0.114));
+               diffuseColor.rgb = mix(c, vec3(lum), ${ds.toFixed(3)}) * ${PLUMAGE.gain.toFixed(3)};
+             }`,
+          );
+        };
         return pm;
       });
     })();
@@ -499,6 +517,23 @@ export class Bird {
       eye.position.copy(local);
       eye.castShadow = false;
       head.add(eye);
+      // the moon's catch-light: a tiny bright dot exactly where the big moon reflects in the eye
+      // (placed per render from the camera, so the face always feels alive)
+      const dot = new THREE.Mesh(CATCH_GEO, CATCH_MAT);
+      dot.castShadow = false;
+      dot.frustumCulled = false;
+      const c = new THREE.Vector3();
+      const n = new THREE.Vector3();
+      const sc = new THREE.Vector3();
+      dot.onBeforeRender = (_r, _s, cam) => {
+        eye.getWorldPosition(c);
+        eye.matrixWorld.decompose(n, new THREE.Quaternion(), sc);
+        const er = EYE.r * unit * sc.x;
+        n.copy(cam.position).sub(c).normalize().add(SKY.moonA).normalize();
+        c.addScaledVector(n, er * 0.95);
+        dot.matrixWorld.makeScale(er * EYE.catch, er * EYE.catch, er * EYE.catch).setPosition(c);
+      };
+      head.add(dot);
     }
   }
 
@@ -618,6 +653,14 @@ export class Bird {
       default:
         this.inst.pose(C.look, p.clipT ?? idleT);
     }
+    // beaks stay closed unless the bird is pecking or carrying a stone
+    if (act !== 'peck' && act !== 'carry') {
+      for (const b of [this.rig.jaw, this.rig.beak]) {
+        const r = b && this.rig.rest.get(b);
+        if (b && r) b.quaternion.copy(r);
+      }
+    }
+    const jawClose = act !== 'peck' && act !== 'carry' ? JAW.close : 0;
     this.group.updateMatrixWorld(true);
     const X = V(1, 0, 0);
     const Y = V(0, 1, 0);
@@ -631,7 +674,7 @@ export class Bird {
       if (base) this.rig.tailBase.scale.copy(base).multiplyScalar(TAIL_REST);
     }
     if (grounded) {
-      const wingK = act === 'lie' ? 0.75 : 1;
+      const wingK = 1;
       if (!(act === 'point' && (p.side ?? 'R') === 'L')) this.foldWing('L', wingK);
       if (!(act === 'point' && (p.side ?? 'R') === 'R')) this.foldWing('R', wingK);
     } else if (act === 'land') this.foldWing('L', smooth((u - 0.7) / 0.3)), this.foldWing('R', smooth((u - 0.7) / 0.3));
@@ -676,6 +719,7 @@ export class Bird {
       const k = act === 'liftoff' ? smooth((u - 0.3) / 0.4) : 1 - smooth((u - 0.6) / 0.35);
       this.body.rotation.x = -0.35 * k;
     }
+    if (jawClose) this.turn(this.rig.jaw, X, jawClose);
     // breathing: the chest rises
     this.turn(this.rig.hips, X, 0.012 * breathe);
     // ---- head: look at a point, then extra turns

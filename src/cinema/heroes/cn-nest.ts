@@ -216,7 +216,7 @@ export function wetStoneMaterial(env: THREE.Texture, o: { wet?: number; glow?: b
            // the tops stay dark wet stone: the glow lives low, in the gaps and on the faces turned inward
            float low = 1.0 - smoothstep(-0.2, 0.7, vSN.y);
            float e = (inward*0.45 + under*0.9) * low * (0.3 + 0.7*near) * (0.7 + 0.6*crack);
-           totalEmissiveRadiance += mix(uEmber, uHot, crack*0.5) * e * uGlow * uFlick * 0.75;
+           totalEmissiveRadiance += mix(uEmber, uHot, crack*0.5) * e * uGlow * uFlick * 0.5;
          }`,
       );
   };
@@ -281,7 +281,7 @@ function strawMaterial(env: THREE.Texture) {
          float bed = (1.0 - smoothstep(0.003, 0.012, vL.y)) * (1.0 - smoothstep(0.2, 0.95, rr));
          float inner = (1.0 - smoothstep(0.75, 1.05, rr)) * smoothstep(0.012, 0.0, vL.y - uR*0.15);
          float ember = smoothstep(0.3, 0.8, vnoise(vL*120.0)) * 0.9 + 0.25 + 0.3*smoothstep(0.6, 0.9, vnoise(vL*31.0 + 4.0));
-         totalEmissiveRadiance += mix(uEmber, uEmber*vec3(1.0, 0.75, 0.5), 1.0 - ember) * (bed*2.4 + inner*0.18) * ember * uGlow * uFlick;`,
+         totalEmissiveRadiance += mix(uEmber, uEmber*vec3(1.0, 0.75, 0.5), 1.0 - ember) * (bed*1.5 + inner*0.14) * ember * uGlow * uFlick;`,
       );
   };
   return m;
@@ -367,7 +367,7 @@ function radiusOf(slots: Slot[], s: number) {
 
 // ---------------------------------------------------------------- the nest
 /** the warm light a lit nest throws on the grass and the birds (point light intensity per 10 cm of radius) */
-const LIGHT_K = 0.22;
+const LIGHT_K = 0.18;
 
 export interface NestOpts {
   n: number;
@@ -430,7 +430,7 @@ export class Nest {
       for (let i = 0; i < per; i++) {
         im.setMatrixAt(i, zero);
         const k = gi + i * geos.length;
-        col.setHSL(0.07 + 0.06 * h1(k * 1.7 + this.seed), 0.05 + 0.1 * h1(k * 3.9 + this.seed), 0.3 + 0.22 * h1(k * 8.3 + this.seed));
+        col.setHSL(0.07 + 0.06 * h1(k * 1.7 + this.seed), 0.05 + 0.1 * h1(k * 3.9 + this.seed), 0.17 + 0.16 * h1(k * 8.3 + this.seed));
         im.setColorAt(i, col);
       }
       this.meshes.push(im);

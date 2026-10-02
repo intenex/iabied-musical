@@ -416,7 +416,7 @@ const GRASS_HEAD = /* glsl */ `
   float gn(vec2 x){ vec2 i = floor(x), f = fract(x); f = f*f*(3.0-2.0*f);
     return mix(mix(gh12(i), gh12(i+vec2(1,0)), f.x), mix(gh12(i+vec2(0,1)), gh12(i+vec2(1,1)), f.x), f.y); }
   // a blade: its world base, height, facing and wind-bent centreline at parameter v (0 root .. 1 tip)
-  struct Blade { vec3 base; float H; vec3 F; vec3 S; float keep; float seed; vec3 lean; };
+  struct Blade { vec3 base; float H; vec3 F; vec3 S; float keep; float seed; vec3 lean; float flatK; };
   Blade blade(float id){
     Blade b;
     float gi = mod(id, uSide); float gj = floor(id / uSide);
@@ -432,15 +432,18 @@ const GRASS_HEAD = /* glsl */ `
     float clump = 0.62 + 0.62*gn(bxz*0.55 + 3.0) + 0.22*gn(bxz*2.3);
     float H = uHMul * (0.55 + 0.7*seed) * clump;
     vec3 lean = vec3(0.0);
+    float flatK = 0.0;
     for(int k=0;k<8;k++){
       vec4 c = uClear[k]; if(c.z <= 0.0) continue;
       vec2 dv = bxz - c.xy; float dd = length(dv);
       float kk = 1.0 - smoothstep(c.z*0.55, c.z*1.3, dd);
       float pr = c.w;
-      H *= mix(1.0, 0.18, kk*pr);
-      lean.xz += normalize(dv + 1e-4) * kk * pr * 1.6;
-      b.keep *= step(0.2, 1.0 - kk*pr*0.85 + 0.2*seed);
+      // trampled: the blades are laid flat, pointing away from the centre (a nest's hollow, a bird's bed)
+      if(kk*pr > flatK){ flatK = kk*pr; lean = vec3(normalize(dv + 1e-4).x, 0.0, normalize(dv + 1e-4).y); }
+      H *= mix(1.0, 0.7, kk*pr);
+      b.keep *= step(0.2, 1.0 - kk*pr*0.45 + 0.2*seed);
     }
+    b.flatK = flatK;
     b.base = vec3(bxz.x, groundY(bxz) - 0.01, bxz.y);
     b.H = H;
     float ry = gh12(cw + 9.7) * 6.2831;
@@ -452,16 +455,16 @@ const GRASS_HEAD = /* glsl */ `
   }
   vec3 bladeAt(Blade b, float v, out vec3 T){
     // a quadratic curve: up, then over (lean + wind)
-    float leanA = 0.22 + 0.55*fract(b.seed*7.31) + 0.5*smoothstep(0.3, 0.5, b.H);
-    vec3 dir = normalize(b.F + vec3(uWindDir.x, 0.0, uWindDir.y)*0.35 + b.lean);
+    float leanA = mix(0.22 + 0.55*fract(b.seed*7.31) + 0.5*smoothstep(0.3, 0.5, b.H), 1.42 + 0.1*b.seed, b.flatK);
+    vec3 dir = normalize(mix(b.F + vec3(uWindDir.x, 0.0, uWindDir.y)*0.35, b.lean + b.F*0.25, b.flatK));
     float ph = dot(b.base.xz, uWindDir);
     float sway = uWind * (0.10*sin(uT*1.6 + ph*0.9 + b.seed*6.0) + 0.05*sin(uT*3.3 + b.seed*20.0));
     float wave = uGust * smoothstep(0.35, 1.0, sin(ph*0.42 - uT*2.1 + sin(ph*0.13 + uT*0.3)*2.0)*0.5 + 0.5);
     vec3 wd = vec3(uWindDir.x, 0.0, uWindDir.y);
     vec3 p0 = b.base;
-    vec3 p2 = p0 + vec3(0.0, cos(leanA), 0.0)*b.H + dir*sin(leanA)*b.H*1.1 + wd*(sway + wave*0.55)*b.H;
+    vec3 p2 = p0 + vec3(0.0, cos(leanA), 0.0)*b.H + dir*sin(leanA)*b.H*1.1 + wd*(sway + wave*0.55)*b.H*(1.0 - 0.8*b.flatK);
     p2 = p0 + normalize(p2 - p0) * b.H;
-    vec3 p1 = p0 + vec3(0.0, b.H*0.55, 0.0) + (p2 - p0)*vec3(0.25, 0.0, 0.25);
+    vec3 p1 = p0 + vec3(0.0, b.H*mix(0.55, 0.12, b.flatK), 0.0) + (p2 - p0)*vec3(0.25, 0.0, 0.25);
     float iv = 1.0 - v;
     T = normalize(2.0*iv*(p1 - p0) + 2.0*v*(p2 - p1));
     return iv*iv*p0 + 2.0*iv*v*p1 + v*v*p2;
