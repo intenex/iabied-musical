@@ -146,6 +146,8 @@ export interface CardPose {
 }
 
 const PX = 10000; // texture px per metre (1 px = 0.1 mm)
+/** word ids are stored as R = (index + 1) × step (up to 20 words), so edge rounding never lands on a neighbour */
+const WORD_ID_STEP = 12;
 
 export class PropositionCard {
   readonly group = new THREE.Group();
@@ -229,7 +231,7 @@ export class PropositionCard {
       }
       for (let i = 0; i < L.out.length; i++) {
         const o = L.out[i];
-        inkText(wx, o.s, o.x, o.y, { font: L.f, color: `rgb(${i + 1},0,0)`, track: size * 0.03, seed: seed + 10 + i, uneven: 0 });
+        inkText(wx, o.s, o.x, o.y, { font: L.f, color: `rgb(${(i + 1) * WORD_ID_STEP},0,0)`, track: size * 0.03, seed: seed + 10 + i, uneven: 0 });
         this.words.push({ x: o.x + o.w / 2, y: o.y - size * 0.35, w: o.w });
       }
     }
@@ -252,7 +254,7 @@ export class PropositionCard {
     const bump = texture(height, false);
     const wtex = texture(wc, false);
     wtex.generateMipmaps = false;
-    wtex.minFilter = THREE.LinearFilter;
+    wtex.minFilter = THREE.NearestFilter;
     wtex.magFilter = THREE.NearestFilter;
     const ntex = texture(nc, false);
     this.mat = officeMat(cin, { map, alphaMap: amap, alphaTest: 0.5, bumpMap: bump, bumpScale: -1.6, roughness: 0.82, side: THREE.DoubleSide, env: 0.05 });
@@ -277,7 +279,7 @@ export class PropositionCard {
           `#include <map_fragment>
           {
             vec4 wd = texture2D(uWords, vMapUv);
-            float id = floor(wd.r * 255.0 + 0.5) - 1.0;
+            float id = floor(wd.r * 255.0 / ${WORD_ID_STEP.toFixed(1)} + 0.5) - 1.0;
             float cov = wd.a;
             float pressed = clamp(uPrinted - id, 0.0, 1.0);
             // the word presses in: grey kiss first, then full black

@@ -1,65 +1,366 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake, hit, clamp01, easeOutBack } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
-import { HcOffice, OFFICE, gradeOffice, drawSlate } from '../../../heroes/hc-office.ts';
-import { PropositionCard, Envelope, Tally, LetterPile, flight, heapSlot, letterReady } from '../../../heroes/hc-letter.ts';
-import { HcStamp, InkPrint, slam, inkMotion } from '../../../heroes/hc-stamp.ts';
+import { SHARED, INTRO } from '../copy.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap, tubeThunk, damePose, DAME_POSES } from '../../../heroes/hc-office.ts';
+import { Envelope, Tally, flight, letterReady, LETTER } from '../../../heroes/hc-letter.ts';
+import { HcStamp } from '../../../heroes/hc-stamp.ts';
+import { Theatre } from '../../../heroes/hc-theatre.ts';
+import { Broadside, CastCard, Match } from './intro-title.ts';
+import { introTimes, type IntroTimes } from './intro-time.ts';
 
-/** WORK IN PROGRESS (builder A): a smoke test of the shared heroes; the real intro replaces it. */
-interface S {
+/**
+ * INTRO · 0 → v1's first word − 0.12 (≈16.74) · "Ladies and gentlemen! … The
+ * hopes! And the copes!" (builder A). Storyboard: docs/storyboard-07.md (INTRO).
+ * Book: Ch. 5, second half: the authors have heard "more than a hundred
+ * different hopes and copes" for why a superintelligence would keep us around.
+ *
+ * Shots (chosen by frame time):
+ *   A1  0 → A_CUT        black; the far door glows blue out of focus. A match flares (MATCH_STRIKE, the
+ *                        flourish's first chord); its light finds the banker's lamp; on the downbeat
+ *                        (LAMP_CLICK) the pull chain tugs and the lamp clicks on, flooding the macro
+ *   A2  A_CUT → "The"    hard cut on the staccato hit: the Office of Hopes & Copes, wide. The theatre's
+ *                        footlights pop on (FOOT_ON). On "Ladies" a limelight snaps on the wall and HER
+ *                        shadow sweeps in (a grande dame, towering feathered hat); on "gentlemen" her arm is
+ *                        flung out like a music-hall MC; her place card slides along the desk edge:
+ *                        DRAMATIS PERSONAE · THE DEBUNKER · she answers every letter   "Ladies and gentlemen!"
+ *   C   "The" → C_END    low across the blotter: the tube thunks on "The", the first envelope shoots out and
+ *                        skids to a stop, TO THE SUPERINTELLIGENT MACHINE · c/o THE FUTURE, from HUMANITY.
+ *                        On "machine" focus racks to the blue door (THE MACHINE in gold leaf), back on
+ *                        "surely"; on "keep us all around" four more letters thunk into the tray, one a word
+ *                        "The reasons a superintelligent machine would surely keep us all around!"
+ *   D   C_END → "The"    the camera cranes up off the letters and looks down at the blank broadside
+ *   E   "The" → end      the title prints: No. 07 / THE OFFICE OF on "The", HOPES letter by letter on
+ *                        "hopes", & COPES* on "copes", then the dictionary footnote (*cope (n.) a comforting
+ *                        reason we tell ourselves when the truth is hard to swallow). On "And" the chorus's
+ *                        place card slides in (THE CHORUS · humanity, hoping); the brass tally slides in
+ *                        last: HOPES & COPES RECEIVED 000 · GRANTED 0          "The hopes!" "And the copes!"
+ * Words: copy.ts INTRO / SHARED (cast, address, door). Word times: intro-time.ts. Props: intro-title.ts.
+ * Edit map: ../EDIT.md (INTRO + V1).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** A1: the match strikes on the flourish's first chord, the lamp clicks on the second downbeat (s, from the
+ *  take's onsets: public/timing/hopes-and-copes.json; the orchestra has no words to key to) */
+const MATCH_STRIKE = 0.3;
+const LAMP_CLICK = 2.17;
+/** A1 → A2: hard cut on the staccato hit after the click */
+const A_CUT = 2.49;
+/** A2: the theatre's footlights pop on, on the second staccato hit */
+const FOOT_ON = 2.68;
+/** A1: the macro by the lamp (world, m): camera, target, lens */
+const A1_CAM = new THREE.Vector3(0.27, 0.17, 0.5);
+const A1_TGT = new THREE.Vector3(0.08, 0.3, -0.2);
+const A1_FOV = { l: 30, p: 48 };
+const A1_APERTURE = 0.0035;
+/** A1: the match's path: struck low in front of the lamp, then lifted toward the chain */
+const MATCH_FROM = new THREE.Vector3(0.14, 0.08, 0.05);
+const MATCH_TO = new THREE.Vector3(0.13, 0.19, -0.08);
+/** A1: the match is shaken out this long after the click */
+const MATCH_OUT = 0.25;
+/** A2: the wide (world): camera start → end (a slow push toward the wall), target, lens */
+const A2_CAM = { l: [new THREE.Vector3(0.1, 0.85, 1.75), new THREE.Vector3(0.05, 0.86, 1.5)], p: [new THREE.Vector3(-0.1, 0.9, 2.3), new THREE.Vector3(-0.14, 0.92, 2.05)] };
+const A2_TGT = { l: new THREE.Vector3(-0.38, 0.72, -1.9), p: new THREE.Vector3(-0.6, 0.85, -1.9) };
+const A2_FOV = { l: 42, p: 60 };
+const A2_APERTURE = 0.004;
+/** B: the limelight snaps on this long before "Ladies"; her shadow sweeps from → to (wall x, m) arriving on "gentlemen" */
+const LIME_LEAD = 0.12;
+const DAME_FROM = -2.6;
+const DAME_TO = -1.15;
+/** B: her place card slides along the desk's front edge from "gentlemen" + CARD_LAG, over CARD_SLIDE s */
+const CARD_LAG = 0.25;
+const CARD_SLIDE = 0.45;
+const DEB_CARD_AT = { l: new THREE.Vector3(-0.3, 0.036, 0.29), p: new THREE.Vector3(-0.1, 0.036, 0.29) };
+/** C: the low view across the blotter (world): camera, target, lens; the envelope's resting place */
+const C_CAM = { l: new THREE.Vector3(0.32, 0.16, 0.66), p: new THREE.Vector3(0.4, 0.2, 0.78) };
+const C_TGT = { l: new THREE.Vector3(0.5, 0.03, -0.4), p: new THREE.Vector3(0.48, 0.1, -0.4) };
+const C_FOV = { l: 46, p: 62 };
+const C_APERTURE = 0.0032;
+const ENV_REST = { pos: new THREE.Vector3(0.47, 0.0055, 0.22), yaw: -0.25 };
+/** C: the first letter leaves the tube this long after "The" */
+const SHOT_LAG = 0.0;
+/** C: focus racks to the door over RACK s starting on "machine", and back from "surely" */
+const RACK = 0.35;
+/** C: the four follow-up letters (one per word of "keep us all around") land in the tray */
+const TRAY_WORDS = ['keep', 'us', 'all', 'around'] as const;
+/** C → D: the crane up starts this long after "around" ends, and lands on "The" (hopes) */
+const D_LAG = 0.15;
+/** E: the broadside's place on the blotter and the camera above it (start → end: a slow pull back) */
+const SHEET_AT = new THREE.Vector3(0.235, 0.0048, 0.085);
+/** D: the broadside floats down onto the blotter from this high, landing this long before "The" */
+const SHEET_DROP = 0.32;
+const SHEET_LAND = 0.12;
+const SHEET_YAW = -0.05;
+const E_CAM = { l: [new THREE.Vector3(0.29, 0.4, 0.35), new THREE.Vector3(0.3, 0.46, 0.44)], p: [new THREE.Vector3(0.25, 0.5, 0.38), new THREE.Vector3(0.25, 0.58, 0.46)] };
+const E_TGT = { l: new THREE.Vector3(0.27, 0.0, 0.12), p: new THREE.Vector3(0.245, 0.0, 0.12) };
+const E_FOV = { l: 40, p: 56 };
+const E_APERTURE = 0.0016;
+/** E: HOPES presses in letter by letter, this far apart (s); each press takes PRESS s */
+const LETTER_STAGGER = 0.06;
+const PRESS = 0.14;
+/** E: the footnote prints this long after "copes" ends */
+const FOOT_LAG = 0.05;
+/** E: the chorus card (on "And") and the tally (TALLY_LAG after "copes" ends) slide in */
+const CHO_CARD_AT = { l: new THREE.Vector3(0.04, 0.0052, 0.25), p: new THREE.Vector3(0.17, 0.0052, 0.3) };
+const TALLY_AT = { l: new THREE.Vector3(0.03, 0.0, 0.12), p: new THREE.Vector3(0.24, 0.0, -0.1) };
+const TALLY_LAG = 0.25;
+/** grade per shot (spread over OFFICE_GRADE) */
+const GRADE_A1 = { exposure: 1.3, vignette: 0.55, bloom: 0.45 };
+const GRADE_WIDE = { exposure: 1.05 };
+const GRADE_DESK = { exposure: 1.0 };
+
+// ---------------------------------------------------------------- state
+interface State {
   office: HcOffice;
-  card: PropositionCard;
+  theatre: Theatre | null;
+  match: Match;
   env: Envelope;
+  tray: Envelope[];
+  sheet: Broadside;
+  debCard: CastCard;
+  choCard: CastCard;
   tally: Tally;
-  pile: LetterPile;
   stamp: HcStamp;
-  print: InkPrint;
+  T: IntroTimes;
+  trayT: number[];
 }
-const st = new WeakMap<SectionCtx, S>();
+const ST = new WeakMap<SectionCtx, State>();
+
+type Shot = 'A1' | 'A2' | 'C' | 'D' | 'E';
+function shotAt(T: IntroTimes, t: number): Shot {
+  if (t < A_CUT) return 'A1';
+  if (t < T.the - 0.12) return 'A2';
+  if (t < T.aroundEnd + D_LAG) return 'C';
+  if (t < T.the2 - 0.05) return 'D';
+  return 'E';
+}
 
 const section: CinemaSection = {
   async setup(ctx) {
     await letterReady();
-    const office = await HcOffice.create(ctx.cin);
+    const cin = ctx.cin;
+    const office = await HcOffice.create(cin);
     ctx.group.add(office.group);
-    const card = new PropositionCard(ctx.cin, { number: 1, hope: 'It will need us', line: 'Oh, surely it will need us, for we run the power plants!', note: '(true, for now)' });
-    ctx.group.add(card.group);
-    const env = new Envelope(ctx.cin, { number: 1 });
+    let theatre: Theatre | null = null;
+    try {
+      theatre = await Theatre.create({ env: cin.envMap });
+      theatre.root.position.copy(OFFICE.theatre.pos);
+      theatre.root.scale.setScalar(OFFICE.theatre.scale);
+      ctx.group.add(theatre.root);
+    } catch (e) {
+      console.warn('intro: theatre unavailable', e);
+    }
+    const match = new Match(cin);
+    ctx.group.add(match.group);
+    const env = new Envelope(cin, { seed: 11 });
     ctx.group.add(env.group);
-    const tally = new Tally(ctx.cin);
+    const tray: Envelope[] = [];
+    for (let i = 0; i < TRAY_WORDS.length; i++) {
+      const e = new Envelope(cin, { seed: 20 + i });
+      tray.push(e);
+      ctx.group.add(e.group);
+    }
+    const sheet = new Broadside(cin);
+    ctx.group.add(sheet.group);
+    const debCard = new CastCard(cin, SHARED.cast.debunker, INTRO.debunkerSub, 81);
+    const choCard = new CastCard(cin, SHARED.cast.chorus, SHARED.cast.chorusSub, 83);
+    ctx.group.add(debCard.group, choCard.group);
+    const tally = new Tally(cin);
     ctx.group.add(tally.group);
-    const pile = new LetterPile(ctx.cin, { count: 40, kind: 'envelope', copes: ['IT WILL LOVE US', 'IT WILL BE GRATEFUL'] });
-    ctx.group.add(pile.mesh);
-    const stamp = await HcStamp.create(ctx.cin);
+    const stamp = await HcStamp.create(cin);
     ctx.group.add(stamp.group);
-    const print = new InkPrint(ctx.cin, ['SEE:', 'HORSES']);
-    card.faceAnchor.add(print.mesh);
-    print.mesh.position.set(0.04, -0.02, 0);
-    print.mesh.rotation.z = 0.12;
-    st.set(ctx, { office, card, env, tally, pile, stamp, print });
+    const T = introTimes(ctx);
+    const trayT = TRAY_WORDS.map((w) => T[w]);
+    ST.set(ctx, { office, theatre, match, env, tray, sheet, debCard, choCard, tally, stamp, T, trayT });
   },
-  update(ctx, sub: SubFrame) {
-    const s = st.get(ctx)!;
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const S = ST.get(ctx)!;
+    const T = S.T;
+    const cin = ctx.cin;
+    const P = cin.portrait;
     const t = sub.t;
-    s.office.set({ t, limelight: 1, dame: { pose: 'mc', x: -0.6 }, flap: 0 }, sub);
-    s.card.set({ pos: OFFICE.slots.card, yaw: 0.05, printed: (t - 2) * 3, note: 1 });
-    const mouth = s.office.tubeMouth();
-    const f = flight(t, 1.0, mouth, { pos: OFFICE.slots.tray.clone().setY(0.012), yaw: -0.1 });
-    s.env.set(f);
-    s.tally.set({ pos: OFFICE.slots.tally, received: 1 });
-    for (let i = 0; i < s.pile.count; i++) s.pile.pose(i, heapSlot(i, new THREE.Vector3(-0.1, 0, 0.28), { radius: 0.06 }));
-    s.pile.commit();
-    const sl = slam(t, 2.4);
-    s.stamp.set({ pos: new THREE.Vector3(0.16, 0.002, 0.08), yaw: 0.12, ...sl });
-    s.print.set(inkMotion(t, 2.4));
+    const shot = shotAt(T, sub.frameT);
+
+    // ---- the lamp, the door, her shadow
+    const lampOn = t < LAMP_CLICK ? 0 : 1 - Math.exp(-(t - LAMP_CLICK) / 0.035);
+    const chain = t >= LAMP_CLICK - 0.12 ? Math.sin(clamp01((t - LAMP_CLICK + 0.12) / 0.3) * Math.PI) : 0;
+    const limeOn = smooth(seg(t, T.ladies - LIME_LEAD, T.ladies - LIME_LEAD + 0.06));
+    const sweep = easeInOutCubic(seg(t, T.ladies - 0.05, T.gentlemen + 0.05));
+    const fling = smooth(seg(t, T.gentlemen - 0.15, T.gentlemen + 0.12));
+    const settle = smooth(seg(t, T.gentlemenEnd + 0.6, T.gentlemenEnd + 1.4));
+    const pose = damePose(damePose(DAME_POSES.idle, DAME_POSES.mc, fling), DAME_POSES.idle, settle * 0.5);
+    // the limelight fades as the camera leaves the wall (her shadow stays in the room, unseen)
+    const lime = limeOn * (1 - smooth(seg(t, T.the - 0.2, T.the + 0.6)));
+    const shots = [T.the + SHOT_LAG, ...S.trayT.map((x) => x - 0.32)];
+    S.office.set(
+      {
+        t,
+        lamp: lampOn,
+        chain,
+        door: 1,
+        dust: shot === 'A1' ? 0.6 : 1,
+        limelight: lime,
+        dame: { x: lerp(DAME_FROM, DAME_TO, sweep), pose, time: t },
+        flap: tubeFlap(t, shots),
+        jolt: tubeThunk(t, shots) * 0.4,
+      },
+      sub,
+    );
+    S.theatre?.update({ t, curtain: 0, footlights: smooth(seg(t, FOOT_ON - 0.02, FOOT_ON + 0.08)) * (0.85 + 0.15 * smooth(seg(t, A_CUT, A_CUT + 0.05))), glow: 0.4, stageKey: 0 });
+
+    // ---- the match (A1 only)
+    const strike = t - MATCH_STRIKE;
+    const out = t - (LAMP_CLICK + MATCH_OUT);
+    const camPos = new THREE.Vector3();
+    cin.camera.getWorldPosition(camPos);
+    const mu = smooth(seg(t, MATCH_STRIKE + 0.15, LAMP_CLICK - 0.2));
+    const mpos = MATCH_FROM.clone().lerp(MATCH_TO, mu).add(shake(t, 0.004, 7));
+    S.match.set({
+      pos: mpos,
+      tilt: 0.25 - mu * 0.2,
+      amt: strike < 0 ? 0 : clamp01(strike / 0.12) * (out > 0 ? Math.exp(-out / 0.06) : 1),
+      flare: strike < 0 ? 0 : Math.exp(-strike / 0.09),
+      t,
+      camPos: P ? A1_CAM.clone().add(new THREE.Vector3(0.04, 0.03, 0.12)) : A1_CAM,
+      show: shot === 'A1' && strike > -0.02 ? 1 : 0,
+    });
+
+    // ---- the stamp waits upright on the desk, the place cards
+    S.stamp.set({ pos: OFFICE.slots.stampRack, yaw: 0.3, show: 1 });
+    const cardIn = easeOutBack(seg(t, T.gentlemen + CARD_LAG, T.gentlemen + CARD_LAG + CARD_SLIDE), 1.2);
+    const dAt = P ? DEB_CARD_AT.p : DEB_CARD_AT.l;
+    const qStand = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.22, 0.18, 0, 'YXZ'));
+    S.debCard.set({ pos: { x: lerp(dAt.x - 0.5, dAt.x, cardIn), y: dAt.y, z: dAt.z }, quat: qStand, show: shot === 'A2' && cardIn > 0 ? 1 : 0 });
+
+    // ---- the letters: the first one to the blotter, then four into the tray
+    const mouth = S.office.tubeMouth();
+    S.env.set({ ...flight(t, T.the + SHOT_LAG, mouth, ENV_REST, { dur: 0.45, skid: 0.06 }), show: shot === 'C' || shot === 'D' || shot === 'E' ? 1 : 0 });
+    S.tray.forEach((e, i) => {
+      const rest = { pos: OFFICE.slots.tray.clone().add(new THREE.Vector3((i - 1.5) * 0.008, 0.009 + i * 0.0014, (i % 2) * 0.01 - 0.005)), yaw: -0.12 + (i - 1.5) * 0.05 };
+      const f = flight(t, S.trayT[i] - 0.32, mouth, rest, { dur: 0.3, skid: 0.02, spin: 0.5, arc: 0.08 });
+      e.set({ ...f, show: f.show * (shot === 'A1' ? 0 : 1) });
+    });
+
+    // ---- the broadside: each element presses in on its word
+    const pr = (t0: number) => clamp01((t - t0) / PRESS);
+    const press: Record<string, number> = {
+      issue: pr(T.the2 - 0.05),
+      kicker: pr(T.the2 + 0.08),
+      H: pr(T.hopes),
+      O: pr(T.hopes + LETTER_STAGGER),
+      P: pr(T.hopes + LETTER_STAGGER * 2),
+      E: pr(T.hopes + LETTER_STAGGER * 3),
+      S: pr(T.hopes + LETTER_STAGGER * 4),
+      amp: pr(T.copes - 0.06),
+      copes: pr(T.copes),
+      star: pr(T.copesEnd - 0.25),
+      foot: clamp01((t - T.copesEnd - FOOT_LAG) / 0.3),
+    };
+    // the sheet floats down onto the blotter as the camera cranes up (a leaf of paper settling, side to side)
+    const land = T.the2 - SHEET_LAND;
+    const fall = clamp01((land - t) / 0.9);
+    const sway = Math.sin(fall * 7.0) * fall;
+    S.sheet.set({
+      pos: { x: SHEET_AT.x + sway * 0.05, y: SHEET_AT.y + SHEET_DROP * fall * fall, z: SHEET_AT.z - fall * 0.04 },
+      yaw: SHEET_YAW + sway * 0.25,
+      tiltX: Math.cos(fall * 7.0) * 0.25 * fall,
+      tiltZ: sway * 0.3,
+      press,
+      show: shot === 'D' || shot === 'E' ? 1 : 0,
+    });
+    // the chorus card and the tally slide in
+    const choIn = easeOutBack(seg(t, T.and - 0.05, T.and + 0.4), 1.1);
+    const cAt = P ? CHO_CARD_AT.p : CHO_CARD_AT.l;
+    const qFlat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, P ? 0 : 0.12, 0, 'YXZ'));
+    S.choCard.set({ pos: P ? { x: cAt.x, y: cAt.y, z: lerp(cAt.z + 0.25, cAt.z, choIn) } : { x: lerp(cAt.x - 0.3, cAt.x, choIn), y: cAt.y, z: cAt.z }, quat: qFlat, show: shot === 'E' && choIn > 0 ? 1 : 0 });
+    const tIn = easeOutBack(seg(t, T.copesEnd + TALLY_LAG, T.copesEnd + TALLY_LAG + 0.45), 1.3);
+    const tAt = P ? TALLY_AT.p : TALLY_AT.l;
+    S.tally.set({ pos: P ? { x: tAt.x, y: tAt.y, z: lerp(tAt.z - 0.2, tAt.z, tIn) } : { x: lerp(tAt.x - 0.25, tAt.x, tIn), y: tAt.y, z: tAt.z }, yaw: P ? 0 : 0.1, received: 0, granted: 0, show: shot === 'E' ? tIn : 0 });
+
+    // ---- camera
+    const k = P ? 'p' : 'l';
+    if (shot === 'A1') {
+      const cam = (P ? A1_CAM.clone().add(new THREE.Vector3(0.04, 0.03, 0.12)) : A1_CAM.clone()).add(shake(t, 0.002, 3));
+      // the click: a small jolt of light and lens
+      const kick = hit(t, LAMP_CLICK, 0.08) * 0.003;
+      cam.y += kick;
+      const focus = mpos.distanceTo(cam);
+      const tgt = A1_TGT.clone().lerp(mpos, 0.35);
+      cin.shot(cam, tgt, { fov: A1_FOV[k], aperture: A1_APERTURE, focus: lerp(focus, cam.distanceTo(A1_TGT), smooth(seg(t, LAMP_CLICK, LAMP_CLICK + 0.3))) });
+      gradeOffice(cin, GRADE_A1);
+      cin.grade.exposure = GRADE_A1.exposure * (0.6 + 0.4 * lampOn);
+    } else if (shot === 'A2') {
+      const u = easeInOutCubic(seg(t, A_CUT, T.the));
+      const cam = A2_CAM[k][0].clone().lerp(A2_CAM[k][1], u).add(shake(t, 0.004, 5));
+      // the shadow's arrival: a little push and a jolt on "gentlemen"
+      cam.z -= hit(t, T.gentlemen, 0.25) * 0.02;
+      cin.shot(cam, A2_TGT[k], { fov: A2_FOV[k], aperture: A2_APERTURE, focus: cam.distanceTo(new THREE.Vector3(-0.2, 0.6, OFFICE.wallZ)) * 0.75 });
+      gradeOffice(cin, GRADE_WIDE);
+    } else if (shot === 'C') {
+      const cam = C_CAM[k].clone().add(shake(t, 0.0025, 9));
+      cam.x += seg(t, T.the, T.aroundEnd) * 0.05;
+      const thunk = tubeThunk(t, shots);
+      cam.y += thunk * 0.0015;
+      const envD = cam.distanceTo(ENV_REST.pos);
+      const doorD = cam.distanceTo(S.office.doorCentre());
+      const trayD = cam.distanceTo(OFFICE.slots.tray);
+      const toDoor = smooth(seg(t, T.machine - 0.05, T.machine - 0.05 + RACK)) * (1 - smooth(seg(t, T.surely, T.surely + RACK)));
+      const toTray = smooth(seg(t, T.keep - 0.45, T.keep - 0.15));
+      const focus = lerp(lerp(envD, doorD, toDoor), trayD, toTray);
+      cin.shot(cam, C_TGT[k], { fov: C_FOV[k], aperture: C_APERTURE, focus });
+      gradeOffice(cin, GRADE_DESK);
+    } else {
+      const a = T.aroundEnd + D_LAG;
+      const b = T.the2;
+      const u = shot === 'D' ? easeInOutCubic(seg(t, a, b)) : 1;
+      const e0 = E_CAM[k][0];
+      const e1 = E_CAM[k][1];
+      const pull = smooth(seg(t, T.and - 0.3, T.end));
+      const eCam = e0.clone().lerp(e1, pull);
+      const cam = C_CAM[k].clone().lerp(eCam, u);
+      // arc up (not a straight line through the desk clutter)
+      cam.y += Math.sin(u * Math.PI) * 0.12;
+      const tgt = C_TGT[k].clone().lerp(E_TGT[k], u);
+      // a press-in kiss of the lens on each print
+      cam.y -= (hit(t, T.hopes, 0.12) + hit(t, T.copes, 0.12)) * 0.004;
+      cin.shot(cam.add(shake(t, 0.0015, 11)), tgt, { fov: lerp(C_FOV[k], E_FOV[k], u), aperture: lerp(C_APERTURE, E_APERTURE, u), focus: cam.distanceTo(SHEET_AT) });
+      gradeOffice(cin, GRADE_DESK);
+    }
+  },
+
+  hud(ctx, t) {
+    const S = ST.get(ctx);
+    if (!S) return;
+    drawSlate(ctx.cin, smooth(seg(t, A_CUT, A_CUT + 0.6)));
+  },
+
+  shutter: (ctx, t) => {
+    const S = ST.get(ctx);
+    if (!S) return 0.5;
+    const s = shotAt(S.T, t);
+    return s === 'D' ? 0.25 : s === 'C' ? 0.35 : 0.5;
+  },
+
+  samples: (ctx, t) => {
+    const S = ST.get(ctx);
+    if (!S) return 8;
+    const s = shotAt(S.T, t);
+    return s === 'A1' || s === 'C' ? 12 : 10;
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const S = ST.get(ctx);
     const P = ctx.cin.portrait;
-    ctx.cin.shot(P ? { x: 0.1, y: 0.75, z: 1.5 } : { x: 0.05, y: 0.45, z: 1.15 }, { x: 0.05, y: 0.15, z: -0.3 }, { fov: P ? 55 : 42, aperture: 0.004, focus: 1.2 });
-    gradeOffice(ctx.cin);
+    if (!S) return { ...VOICES };
+    const s = shotAt(S.T, t);
+    if (s === 'E' || s === 'D') return { ...VOICES, place: P ? 0.86 : 0.9, mode: 'quiet' };
+    if (s === 'C') return { ...VOICES, place: P ? 0.84 : 0.9, width: P ? 0.86 : 0.94 };
+    return { ...VOICES, place: P ? 0.78 : 0.84 };
   },
-  hud(ctx) {
-    drawSlate(ctx.cin, 1);
-  },
-  lyrics: () => ({ ...VOICES }),
 };
 export default section;
+void LETTER;

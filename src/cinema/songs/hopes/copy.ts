@@ -57,6 +57,28 @@ export const HC_WORDS = {
   tally: { received: 'HOPES & COPES RECEIVED', granted: 'GRANTED' },
 };
 
+// The announcement. A match, the lamp clicks on, the Office of Hopes & Copes;
+// her shadow on the wall; the first letter thunks out of the tube; the title
+// prints onto a broadside; the cast and the tally.
+export const INTRO = {
+  /** B · "Ladies and gentlemen!" (3.3 →): her cast card's small line under SHARED.cast.debunker (src: storyboard, she answers every letter) */
+  debunkerSub: 'she answers every letter',
+  /** B, E · the cast cards' heading (SETUP) */
+  castHead: 'DRAMATIS PERSONAE',
+  /** E · the broadside (SETUP): issue line, the two halves of the title (printed on "hopes" / "copes"), the asterisk on COPES */
+  broadside: {
+    issue: 'No. 07',
+    kicker: 'THE OFFICE OF',
+    hopes: 'HOPES',
+    copes: '& COPES',
+    star: '*',
+  },
+  /** E · after "copes!": the dictionary footnote for laypeople (src: brief, "copes" = comforting reasons we reach for because the truth is hard) */
+  footnote: { head: '*cope', pos: '(n.)', def: 'a comforting reason we tell ourselves when the truth is hard to swallow' },
+  /** E · the book's count, the broadside's foot line (src: book, "more than a hundred different hopes and copes") */
+  count: 'more than a hundred received, so far',
+};
+
 // ============================================================== V1 (builder A) · 16.6–32.1
 
 // ============================================================== V2 (builder B) · 32.1–52.4

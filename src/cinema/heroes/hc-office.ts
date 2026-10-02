@@ -1,10 +1,10 @@
 import * as THREE from 'three';
 import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Cinema, SubFrame } from '../cinema.ts';
 import { tryModel, eachMaterial, type ModelInstance } from '../kit/models.ts';
 import { text3d, type Text3D } from '../kit/text3d.ts';
 import { clamp01, lerp, smooth, hash } from '../kit/anim.ts';
-import { Dust } from '../dust.ts';
 import { HC } from '../songs/hopes/palette.ts';
 import { SHARED, HC_WORDS } from '../songs/hopes/copy.ts';
 import { artReady, canvas, texture, laidPaper, noiseAt, hash2, inkText, font } from './hc-art.ts';
@@ -29,7 +29,7 @@ import { artReady, canvas, texture, laidPaper, noiseAt, hash2, inkText, font } f
  *   const office = await HcOffice.create(ctx.cin, opts?)   // in setup(); loads desk + lamp models
  *   ctx.group.add(office.group)
  *     opts = { props?: { [PropKey]: boolean } (which props to build; default all),
- *              dust?: number (motes, default 900), shadowSize?: number (default 2048) }
+ *              dust?: number (motes, default 700), shadowSize?: number (default 2048) }
  *
  * ── Every sub-frame (pure function of time) ──────────────────────────────
  *   office.set(state: OfficeState, sub)       pass the SubFrame: lights jitter across the
@@ -39,6 +39,7 @@ import { artReady, canvas, texture, laidPaper, noiseAt, hash2, inkText, font } f
  *     lamp        0 off .. 1 on (the banker's lamp, the KEY)    (1)
  *     lampWarm    0 .. 1: the lamp dims toward red-orange       (0)
  *     lampRock    radians: the lamp rocks on its base (jolts)   (0)
+ *     chain       0..1 the lamp's pull chain tugged down (the click)  (0)
  *     fill        warm room bounce multiplier                   (1)
  *     door        the machine's blue glow behind the glass      (1)
  *     doorBreath  breathing amplitude 0..1                      (1)
@@ -49,12 +50,12 @@ import { artReady, canvas, texture, laidPaper, noiseAt, hash2, inkText, font } f
  *     heat        0..1 the interlude: heat-orange tint, haze    (0)
  *     dust        0..1 motes in the lamp beam                   (1)
  *     limelight   0..1 the music-hall spot that throws HER shadow on the wall (0)
- *     dame        DameState: the debunker's shadow (needs limelight > 0 to show)
+ *     dame        DameState: the debunker's shadow (needs limelight > 0 to show); she faces the door (+x)
  *     flap        0 shut .. 1 open: the tube's mouth flap (use tubeFlap())
  *     jolt        0..1 a desk jolt (from a stamp impact): props hop
  *     show        { [PropKey]: boolean } hide props per shot
  *   DameState = { x (wall x of her centre), y (her feet, world y; default the
- *     floor), size (her height in m, default 1.9), pose: DamePose | 'idle' |
+ *     floor), size (her height to the crown in m, default 1.75; the plumes add ~0.5), pose: DamePose | 'idle' |
  *     'mc' | 'still' | 'point', time (s, for the feathers' sway) }
  *   DamePose  = { arm (0 at her side .. 1 flung up and out, MC style), fan (0..1 her other hand's
  *     fan opens), lean (-1..1), nod (-1..1), plume (0..1 feather sway) }
@@ -97,22 +98,22 @@ export const OFFICE = {
   wallZ: -1.9,
   wallX: 2.6,
   /** the door on the back wall: leaf centre x, width, height; the glass panel (world y range) */
-  door: { x: 0.3, w: 0.86, h: 2.06, glassY0: 0.22, glassY1: 1.12, glassW: 0.62 },
+  door: { x: 0.42, w: 0.86, h: 2.06, glassY0: 0.22, glassY1: 1.12, glassW: 0.62 },
   /** builder B's toy theatre (hc-theatre.ts): put th.root here at this scale (0.8 → a 0.45 m opening) */
-  theatre: { pos: new THREE.Vector3(-0.25, 0, -0.04), scale: 0.8 },
+  theatre: { pos: new THREE.Vector3(-0.32, 0, -0.04), scale: 0.8 },
   slots: {
-    lamp: new THREE.Vector3(-0.7, 0, -0.18),
-    blotter: new THREE.Vector3(0.33, 0, 0.13),
-    card: new THREE.Vector3(0.33, 0.004, 0.13),
-    inkwell: new THREE.Vector3(0.62, 0, -0.02),
-    tray: new THREE.Vector3(0.38, 0, -0.16),
-    tube: new THREE.Vector3(0.68, 0, -0.22),
-    stampRack: new THREE.Vector3(0.17, 0, -0.25),
-    theatre: new THREE.Vector3(-0.25, 0, -0.04),
-    tally: new THREE.Vector3(0.66, 0, 0.18),
+    lamp: new THREE.Vector3(0.08, 0, -0.2),
+    blotter: new THREE.Vector3(0.38, 0, 0.12),
+    card: new THREE.Vector3(0.38, 0.0048, 0.12),
+    inkwell: new THREE.Vector3(0.2, 0, -0.19),
+    tray: new THREE.Vector3(0.46, 0, -0.18),
+    tube: new THREE.Vector3(0.7, 0, -0.22),
+    stampRack: new THREE.Vector3(0.71, 0, 0.04),
+    theatre: new THREE.Vector3(-0.32, 0, -0.04),
+    tally: new THREE.Vector3(0.66, 0, 0.24),
     globe: new THREE.Vector3(-0.5, 0, 0.18),
     orrery: new THREE.Vector3(-0.5, 0, 0.18),
-    glue: new THREE.Vector3(-0.02, 0, 0.2),
+    glue: new THREE.Vector3(-0.05, 0, 0.2),
   },
 };
 
@@ -146,6 +147,7 @@ export interface OfficeState {
   lamp?: number;
   lampWarm?: number;
   lampRock?: number;
+  chain?: number;
   fill?: number;
   door?: number;
   doorBreath?: number;
@@ -168,11 +170,25 @@ export interface OfficeOpts {
 }
 
 /** where the lamp points (the left half of the blotter: the card and the theatre's apron both catch it) */
-const LAMP_AIM = new THREE.Vector3(0.12, 0, 0.08);
+const LAMP_AIM = new THREE.Vector3(0.36, 0, 0.12);
 /** the lamp's yaw on the desk (its shade faces the blotter) */
-const LAMP_YAW = 0.75;
-/** layer only her cut-out lives on: invisible to the camera, seen by the limelight's shadow camera */
-const DAME_LAYER = 3;
+const LAMP_YAW = 0.2;
+/** the warm bounce off the lamp's pool (lights the room faintly) */
+const BOUNCE_POWER = 0.5;
+/** how far the pull chain drops on the click (m) */
+const CHAIN_DROP = 0.012;
+/** the key light's power (the lamp bulb) */
+const KEY_POWER = 1.8;
+/** the lamp's green glass: a tint over the model's texture, and how much the bulb glows through it */
+const SHADE_TINT = 0x3f9a62;
+const SHADE_GLOW = 0.35;
+/** the gold lettering sits this far below the top of the glass */
+const DOOR_LETTER_DROP = 0.42;
+/** the limelight: where it hangs (front-left, high, behind the camera) and its cone (narrow: it lights the wall, not the desk) */
+const LIME_POS = new THREE.Vector3(-1.9, 2.2, 3.4);
+const LIME_ANGLE = 0.24;
+/** the limelight's power at full (candela-ish; the wall is ~5 m away) */
+const LIME_POWER = 420;
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
 let areaInit = false;
@@ -189,6 +205,36 @@ export function officeMat(cin: Cinema, o: THREE.MeshStandardMaterialParameters &
   m.envMap = cin.envMap;
   m.envMapIntensity = env ?? 0.08;
   return m;
+}
+
+let brassTex: { map: THREE.CanvasTexture; rough: THREE.CanvasTexture } | null = null;
+/** aged brass: the house brass for the tube, tally, inkwell cap, door knob (env kept low, so it never reads as a glowing streak) */
+export function brassMat(cin: Cinema, o: { rough?: number; env?: number; tint?: THREE.ColorRepresentation } = {}): THREE.MeshStandardMaterial {
+  if (!brassTex) {
+    const S = 256;
+    const [mc, m] = canvas(S, S);
+    const [rc, r] = canvas(S, S);
+    const mi = m.createImageData(S, S);
+    const ri = r.createImageData(S, S);
+    for (let y = 0; y < S; y++)
+      for (let x = 0; x < S; x++) {
+        const n = noiseAt(x, y, 40, 21) * 0.6 + noiseAt(x, y, 7, 22) * 0.4;
+        const brush = noiseAt(x * 0.1, y * 6, 3, 23);
+        const i = (y * S + x) * 4;
+        const k = 0.78 + n * 0.3;
+        mi.data[i] = 255 * k;
+        mi.data[i + 1] = 235 * k;
+        mi.data[i + 2] = 200 * k;
+        mi.data[i + 3] = 255;
+        const rv = 0.75 + 0.35 * n + 0.15 * brush;
+        ri.data[i] = ri.data[i + 1] = ri.data[i + 2] = Math.min(255, rv * 200);
+        ri.data[i + 3] = 255;
+      }
+    m.putImageData(mi, 0, 0);
+    r.putImageData(ri, 0, 0);
+    brassTex = { map: texture(mc, true, true), rough: texture(rc, false, true) };
+  }
+  return officeMat(cin, { color: o.tint ?? 0xb48c4c, map: brassTex.map, roughnessMap: brassTex.rough, metalness: 1, roughness: o.rough ?? 0.42, env: o.env ?? 0.22 });
 }
 
 /** restyle a downloaded model into the office light: env control, roughness floor, shadows */
@@ -215,7 +261,7 @@ let shadowsOn = false;
 function enableShadows(r: THREE.WebGLRenderer) {
   if (shadowsOn && r.shadowMap.enabled) return;
   r.shadowMap.enabled = true;
-  r.shadowMap.type = THREE.PCFSoftShadowMap;
+  r.shadowMap.type = THREE.PCFShadowMap;
   shadowsOn = true;
 }
 
@@ -269,71 +315,70 @@ export function tubeThunk(t: number, shots: number[]) {
 
 // ---------------------------------------------------------------- canvas art for the room
 function damaskTex(): THREE.CanvasTexture {
+  // a tone-on-tone Victorian damask (deep green, a satin motif a shade lighter, a hairline of old gold)
   const S = 1024;
   const [cv, c] = canvas(S, S);
-  c.fillStyle = '#2A3B2C';
+  c.fillStyle = '#22331F';
   c.fillRect(0, 0, S, S);
-  // a soft stripe
-  for (let x = 0; x < S; x += S / 4) {
-    c.fillStyle = 'rgba(0,0,0,0.10)';
-    c.fillRect(x + S / 8 - 3, 0, 6, S);
-  }
-  const motif = (cx: number, cy: number, s: number) => {
+  const palmette = (cx: number, cy: number, s: number, fill: string, line: string) => {
     c.save();
     c.translate(cx, cy);
-    c.fillStyle = '#3A5038';
     for (const sx of [1, -1]) {
       c.save();
       c.scale(sx, 1);
       c.beginPath();
+      // the central flame-shaped leaf
       c.moveTo(0, -s);
-      c.bezierCurveTo(s * 0.5, -s * 0.8, s * 0.65, -s * 0.2, s * 0.25, s * 0.05);
-      c.bezierCurveTo(s * 0.7, s * 0.2, s * 0.6, s * 0.75, 0, s);
+      c.bezierCurveTo(s * 0.18, -s * 0.7, s * 0.34, -s * 0.45, s * 0.2, -s * 0.12);
+      // a scroll out to the side
+      c.bezierCurveTo(s * 0.5, -s * 0.3, s * 0.72, -s * 0.05, s * 0.55, s * 0.18);
+      c.bezierCurveTo(s * 0.45, s * 0.3, s * 0.32, s * 0.2, s * 0.38, s * 0.1);
+      c.bezierCurveTo(s * 0.3, s * 0.32, s * 0.2, s * 0.55, s * 0.08, s * 0.7);
+      c.lineTo(0, s * 0.95);
       c.lineTo(0, -s);
+      c.fillStyle = fill;
       c.fill();
-      // curls
-      c.beginPath();
-      c.arc(s * 0.42, -s * 0.42, s * 0.14, 0, Math.PI * 2);
-      c.arc(s * 0.45, s * 0.5, s * 0.12, 0, Math.PI * 2);
-      c.fill();
+      c.strokeStyle = line;
+      c.lineWidth = s * 0.012;
+      c.stroke();
+      // small leaves along the scroll
+      for (let k = 0; k < 3; k++) {
+        c.beginPath();
+        c.ellipse(s * (0.26 + k * 0.13), -s * (0.55 - k * 0.12), s * 0.05, s * 0.12, 0.6 + k * 0.3, 0, Math.PI * 2);
+        c.fill();
+        c.stroke();
+      }
       c.restore();
     }
-    c.fillStyle = '#2A3B2C';
+    // the stem and a seed pod
+    c.strokeStyle = line;
+    c.lineWidth = s * 0.012;
     c.beginPath();
-    c.ellipse(0, 0, s * 0.12, s * 0.42, 0, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = '#41583F';
-    c.beginPath();
-    c.ellipse(0, 0, s * 0.05, s * 0.3, 0, 0, Math.PI * 2);
-    c.fill();
+    c.ellipse(0, -s * 0.15, s * 0.07, s * 0.28, 0, 0, Math.PI * 2);
+    c.stroke();
     c.restore();
   };
-  for (let j = 0; j < 3; j++)
-    for (let i = 0; i < 3; i++) {
-      motif(i * (S / 2), j * (S / 2), S * 0.16);
-      motif(i * (S / 2) + S / 4, j * (S / 2) + S / 4, S * 0.1);
+  const fill = '#2A3F27';
+  const line = 'rgba(176,140,72,0.45)';
+  for (let j = -1; j <= 2; j++)
+    for (let i = -1; i <= 2; i++) {
+      palmette(i * (S / 2), j * (S / 2), S * 0.2, fill, line);
+      palmette(i * (S / 2) + S / 4, j * (S / 2) + S / 4, S * 0.12, fill, line);
     }
-  // age: mottle and grime
-  const img = c.getImageData(0, 0, S, S);
-  const d = img.data;
-  for (let y = 0; y < S; y += 2)
-    for (let x = 0; x < S; x += 2) {
-      const n = (noiseAt(x, y, 120, 4) - 0.5) * 22 + (noiseAt(x, y, 9, 5) - 0.5) * 8;
-      for (const [ox, oy] of [
-        [0, 0],
-        [1, 0],
-        [0, 1],
-        [1, 1],
-      ]) {
-        const i = ((y + oy) * S + x + ox) * 4;
-        d[i] += n;
-        d[i + 1] += n;
-        d[i + 2] += n * 0.8;
-      }
+  // age: soft mottle (small canvas, scaled up)
+  const n = 64;
+  const [mc, m] = canvas(n, n);
+  const mi = m.createImageData(n, n);
+  for (let y = 0; y < n; y++)
+    for (let x = 0; x < n; x++) {
+      const v = noiseAt(x, y, 9, 4) * 0.7 + noiseAt(x, y, 3, 5) * 0.3;
+      const i = (y * n + x) * 4;
+      mi.data[i] = mi.data[i + 1] = mi.data[i + 2] = v > 0.5 ? 255 : 0;
+      mi.data[i + 3] = Math.abs(v - 0.5) * 2 * 40;
     }
-  c.putImageData(img, 0, 0);
-  const t = texture(cv, true, true);
-  return t;
+  m.putImageData(mi, 0, 0);
+  c.drawImage(mc, 0, 0, S, S);
+  return texture(cv, true, true);
 }
 
 function planksTex(): { map: THREE.CanvasTexture; rough: THREE.CanvasTexture } {
@@ -489,173 +534,267 @@ function glassTex(): { emis: THREE.CanvasTexture; normal: THREE.DataTexture } {
 
 // ---------------------------------------------------------------- the dame's cut-out (shadow caster)
 class DameCutout {
+  // drawn in "dame units" (1 = the crown of her head; her hat rises above), facing +x (toward the door)
   readonly group = new THREE.Group();
-  private body: THREE.Group;
-  private head: THREE.Group;
-  private armU: THREE.Group;
-  private armL: THREE.Group;
-  private fanArm: THREE.Group;
-  private fan: THREE.Mesh;
+  private body = new THREE.Group();
+  private head = new THREE.Group();
+  private armU = new THREE.Group();
+  private armL = new THREE.Group();
+  private hand = new THREE.Group();
   private plumes: THREE.Group[] = [];
   constructor() {
-    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
-    const mesh = (shape: THREE.Shape) => {
-      const m = new THREE.Mesh(new THREE.ShapeGeometry(shape, 24), mat);
+    // never drawn to the camera (no colour, no depth), but it renders into the shadow maps
+    const mat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide, colorWrite: false, depthWrite: false });
+    const smooth = (pts: [number, number][]) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(pts[0][0], pts[0][1]);
+      sh.splineThru(pts.slice(1).concat([pts[0]]).map(([x, y]) => new THREE.Vector2(x, y)));
+      return sh;
+    };
+    const poly = (pts: [number, number][]) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(pts[0][0], pts[0][1]);
+      for (const [x, y] of pts.slice(1)) sh.lineTo(x, y);
+      sh.closePath();
+      return sh;
+    };
+    const mesh = (shape: THREE.Shape, parent: THREE.Object3D) => {
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(shape, 18), mat);
       m.castShadow = true;
-      m.layers.set(DAME_LAYER);
+      m.frustumCulled = false;
+      parent.add(m);
       return m;
     };
-    // the figure is drawn in "dame units": 1 = her height to the crown of the head (hat extra)
-    this.body = new THREE.Group();
     this.group.add(this.body);
-    // skirt with bustle (right side = her back; she faces -x, i.e. screen left)
-    const skirt = new THREE.Shape();
-    skirt.moveTo(-0.2, 0);
-    skirt.bezierCurveTo(-0.17, 0.2, -0.1, 0.42, -0.07, 0.56);
-    skirt.lineTo(0.07, 0.56);
-    skirt.bezierCurveTo(0.12, 0.52, 0.24, 0.5, 0.25, 0.42);
-    skirt.bezierCurveTo(0.27, 0.35, 0.2, 0.3, 0.19, 0.22);
-    skirt.bezierCurveTo(0.2, 0.12, 0.24, 0.05, 0.26, 0);
-    skirt.lineTo(-0.2, 0);
-    this.body.add(mesh(skirt));
-    // bodice (corseted), shoulders
-    const bod = new THREE.Shape();
-    bod.moveTo(-0.07, 0.55);
-    bod.bezierCurveTo(-0.06, 0.62, -0.1, 0.7, -0.095, 0.76);
-    bod.bezierCurveTo(-0.09, 0.8, -0.06, 0.82, -0.03, 0.83);
-    bod.lineTo(0.05, 0.83);
-    bod.bezierCurveTo(0.08, 0.81, 0.08, 0.76, 0.07, 0.72);
-    bod.bezierCurveTo(0.06, 0.66, 0.07, 0.6, 0.07, 0.55);
-    bod.lineTo(-0.07, 0.55);
-    this.body.add(mesh(bod));
-    // head + neck + bun + hat (one group so it can nod)
-    this.head = new THREE.Group();
-    this.head.position.set(0.0, 0.83, 0);
+    // the skirt: falls nearly straight in front, a great bustle behind, a little train
+    mesh(
+      smooth([
+        [0.05, 0.57],
+        [0.1, 0.45],
+        [0.14, 0.25],
+        [0.17, 0.08],
+        [0.19, 0.0],
+        [-0.33, 0.0],
+        [-0.27, 0.04],
+        [-0.24, 0.16],
+        [-0.25, 0.3],
+        [-0.29, 0.43],
+        [-0.27, 0.5],
+        [-0.17, 0.55],
+        [-0.07, 0.57],
+      ]),
+      this.body,
+    );
+    // the bodice: tiny waist, full bust forward, straight back
+    mesh(
+      smooth([
+        [-0.06, 0.56],
+        [0.05, 0.56],
+        [0.07, 0.62],
+        [0.1, 0.7],
+        [0.085, 0.76],
+        [0.045, 0.8],
+        [-0.04, 0.81],
+        [-0.075, 0.76],
+        [-0.065, 0.66],
+      ]),
+      this.body,
+    );
+    // neck
+    mesh(poly([[-0.018, 0.79], [0.022, 0.79], [0.024, 0.86], [-0.016, 0.86]]), this.body);
+    // the head: profile toward +x (brow, nose, lips, chin), a chignon behind
+    this.head.position.set(0, 0.85, 0);
     this.body.add(this.head);
-    const neck = new THREE.Shape();
-    neck.moveTo(-0.02, 0);
-    neck.lineTo(-0.025, 0.05);
-    neck.lineTo(0.025, 0.05);
-    neck.lineTo(0.02, 0);
-    this.head.add(mesh(neck));
-    const face = new THREE.Shape();
-    // profile facing -x: forehead, nose, lips, chin
-    face.moveTo(0.03, 0.04);
-    face.bezierCurveTo(0.05, 0.08, 0.05, 0.14, 0.02, 0.16);
-    face.bezierCurveTo(-0.01, 0.175, -0.04, 0.16, -0.045, 0.14);
-    face.lineTo(-0.05, 0.125);
-    face.lineTo(-0.062, 0.105);
-    face.lineTo(-0.05, 0.1);
-    face.lineTo(-0.052, 0.088);
-    face.lineTo(-0.047, 0.08);
-    face.lineTo(-0.05, 0.068);
-    face.bezierCurveTo(-0.045, 0.05, -0.025, 0.045, -0.015, 0.04);
-    face.lineTo(0.03, 0.04);
-    this.head.add(mesh(face));
-    const bun = new THREE.Shape();
-    bun.absellipse(0.045, 0.12, 0.028, 0.024, 0, Math.PI * 2, false, 0);
-    this.head.add(mesh(bun));
-    // the hat: a wide brim tilted, a crown, and three towering ostrich plumes
-    const brim = new THREE.Shape();
-    brim.moveTo(-0.13, 0.155);
-    brim.bezierCurveTo(-0.08, 0.175, 0.08, 0.2, 0.15, 0.185);
-    brim.bezierCurveTo(0.13, 0.17, 0.0, 0.15, -0.13, 0.155);
-    this.head.add(mesh(brim));
-    const crown = new THREE.Shape();
-    crown.moveTo(-0.05, 0.165);
-    crown.bezierCurveTo(-0.055, 0.22, -0.02, 0.25, 0.02, 0.25);
-    crown.bezierCurveTo(0.06, 0.25, 0.08, 0.22, 0.07, 0.18);
-    crown.lineTo(-0.05, 0.165);
-    this.head.add(mesh(crown));
-    const plume = (len: number, curl: number, wid: number) => {
-      const s = new THREE.Shape();
-      const n = 14;
-      const left: THREE.Vector2[] = [];
-      const right: THREE.Vector2[] = [];
+    mesh(
+      smooth([
+        [-0.04, 0.0],
+        [0.02, 0.0],
+        [0.045, 0.02],
+        [0.052, 0.035],
+        [0.048, 0.045],
+        [0.056, 0.058],
+        [0.068, 0.075],
+        [0.056, 0.082],
+        [0.055, 0.1],
+        [0.045, 0.13],
+        [0.0, 0.15],
+        [-0.045, 0.13],
+        [-0.058, 0.08],
+      ]),
+      this.head,
+    );
+    mesh(smooth([[-0.05, 0.07], [-0.095, 0.085], [-0.1, 0.115], [-0.07, 0.13], [-0.04, 0.12]]), this.head);
+    // the hat: a broad brim cocked up in front, a crown, a bow, three towering ostrich plumes sweeping back
+    mesh(
+      smooth([
+        [-0.17, 0.12],
+        [-0.02, 0.135],
+        [0.14, 0.16],
+        [0.21, 0.19],
+        [0.17, 0.2],
+        [0.02, 0.17],
+        [-0.15, 0.145],
+      ]),
+      this.head,
+    );
+    mesh(smooth([[-0.07, 0.14], [0.08, 0.16], [0.075, 0.22], [0.02, 0.24], [-0.05, 0.22]]), this.head);
+    mesh(smooth([[0.05, 0.2], [0.1, 0.24], [0.08, 0.27], [0.04, 0.23], [0.0, 0.27], [-0.02, 0.24]]), this.head);
+    const plume = (len: number, bend: number, wid: number) => {
+      // a curling feather: a spine bending back, barbs either side, a ragged edge
+      const n = 22;
+      const L: [number, number][] = [];
+      const R: [number, number][] = [];
+      let x = 0;
+      let y = 0;
+      let a = Math.PI / 2;
+      const step = len / n;
       for (let i = 0; i <= n; i++) {
         const u = i / n;
-        const a = u * curl;
-        const x = Math.sin(a) * len * 0.55;
-        const y = (1 - Math.cos(a)) * 0 + u * len;
-        const w = wid * Math.sin(Math.PI * Math.min(1, u * 1.1)) * (0.7 + 0.3 * Math.sin(u * 40));
-        left.push(new THREE.Vector2(x - w * Math.cos(a), y + w * Math.sin(a) * 0.3));
-        right.push(new THREE.Vector2(x + w * Math.cos(a), y - w * Math.sin(a) * 0.3));
+        const w = wid * Math.sin(Math.PI * Math.min(1, u * 1.05 + 0.05)) * (0.82 + 0.18 * Math.sin(i * 2.7));
+        const nx = -Math.sin(a);
+        const ny = Math.cos(a);
+        L.push([x + nx * w, y + ny * w]);
+        R.push([x - nx * w, y - ny * w]);
+        a += (bend / n) * (0.5 + u * 1.4);
+        x += Math.cos(a) * step;
+        y += Math.sin(a) * step;
       }
-      s.moveTo(left[0].x, left[0].y);
-      for (const p of left) s.lineTo(p.x, p.y);
-      for (let i = right.length - 1; i >= 0; i--) s.lineTo(right[i].x, right[i].y);
       const g = new THREE.Group();
-      g.add(mesh(s));
+      mesh(poly([...L, ...R.reverse()]), g);
       return g;
     };
-    for (const [x, len, curl, wid, rot] of [
-      [0.0, 0.34, 1.3, 0.035, 0.1],
-      [0.03, 0.28, 1.7, 0.03, -0.2],
-      [-0.02, 0.24, 0.9, 0.028, 0.45],
+    for (const [px, py, len, bend, wid, rot] of [
+      [0.03, 0.22, 0.42, 2.1, 0.05, -0.05],
+      [0.0, 0.23, 0.36, 2.5, 0.045, 0.2],
+      [0.05, 0.22, 0.3, 1.6, 0.04, -0.35],
     ] as const) {
-      const p = plume(len, curl, wid);
-      p.position.set(x, 0.23, 0);
+      const p = plume(len, bend, wid);
+      p.position.set(px, py, 0);
       p.rotation.z = rot;
       this.head.add(p);
       this.plumes.push(p);
     }
-    // the MC arm (front arm, toward screen-left): shoulder at the front of the bodice
-    this.armU = new THREE.Group();
-    this.armU.position.set(-0.04, 0.79, 0);
+    // the hand on her hip (back arm, akimbo)
+    mesh(poly([[-0.05, 0.79], [-0.12, 0.7], [-0.06, 0.6], [-0.035, 0.62], [-0.08, 0.69], [-0.03, 0.76]]), this.body);
+    // the MC arm: a leg-of-mutton sleeve, a slim forearm, an open gloved hand
+    this.armU.position.set(0.02, 0.785, 0);
     this.body.add(this.armU);
-    const upper = new THREE.Shape();
-    upper.moveTo(-0.02, 0);
-    upper.lineTo(-0.016, -0.17);
-    upper.lineTo(0.016, -0.17);
-    upper.lineTo(0.022, 0);
-    this.armU.add(mesh(upper));
-    this.armL = new THREE.Group();
+    mesh(smooth([[-0.035, 0.0], [-0.05, -0.05], [-0.035, -0.12], [-0.015, -0.17], [0.015, -0.17], [0.035, -0.11], [0.045, -0.04], [0.03, 0.01]]), this.armU);
     this.armL.position.set(0, -0.165, 0);
     this.armU.add(this.armL);
-    const lower = new THREE.Shape();
-    lower.moveTo(-0.016, 0);
-    lower.lineTo(-0.012, -0.15);
-    // a hand, fingers spread a little
-    lower.lineTo(-0.02, -0.18);
-    lower.lineTo(-0.006, -0.2);
-    lower.lineTo(0.0, -0.215);
-    lower.lineTo(0.008, -0.2);
-    lower.lineTo(0.016, -0.19);
-    lower.lineTo(0.012, -0.15);
-    lower.lineTo(0.016, 0);
-    this.armL.add(mesh(lower));
-    // the back arm holds a folding fan
-    this.fanArm = new THREE.Group();
-    this.fanArm.position.set(0.05, 0.78, 0);
-    this.body.add(this.fanArm);
-    const fa = new THREE.Shape();
-    fa.moveTo(-0.015, 0);
-    fa.lineTo(0.05, -0.12);
-    fa.lineTo(0.03, -0.2);
-    fa.lineTo(0.015, -0.2);
-    fa.lineTo(0.03, -0.12);
-    fa.lineTo(-0.02, -0.02);
-    this.fanArm.add(mesh(fa));
-    const fs = new THREE.Shape();
-    fs.moveTo(0, 0);
-    fs.absarc(0, 0, 0.11, Math.PI * 0.25, Math.PI * 0.75, false);
-    fs.lineTo(0, 0);
-    this.fan = mesh(fs);
-    this.fan.position.set(0.022, -0.2, 0);
-    this.fanArm.add(this.fan);
+    mesh(poly([[-0.015, 0.0], [-0.011, -0.15], [0.011, -0.15], [0.016, 0.0]]), this.armL);
+    this.hand.position.set(0, -0.15, 0);
+    this.armL.add(this.hand);
+    mesh(
+      poly([
+        [-0.012, 0.0],
+        [-0.028, -0.025],
+        [-0.016, -0.022],
+        [-0.014, -0.05],
+        [-0.006, -0.05],
+        [-0.004, -0.058],
+        [0.003, -0.057],
+        [0.006, -0.053],
+        [0.012, -0.05],
+        [0.016, -0.02],
+        [0.012, 0.0],
+      ]),
+      this.hand,
+    );
   }
   set(p: DamePose, time: number) {
-    this.body.rotation.z = -p.lean * 0.12;
-    this.head.rotation.z = -p.nod * 0.25;
-    // arm: 0 hangs, 1 flung up and out toward screen-left, elbow nearly straight
-    this.armU.rotation.z = lerp(0.12, -2.25, p.arm);
-    this.armL.rotation.z = lerp(0.35, 0.25, p.arm) + Math.sin(time * 2.1) * 0.04 * p.arm;
-    this.fanArm.rotation.z = lerp(0.1, 0.9, p.fan);
-    this.fan.scale.setScalar(Math.max(0.05, p.fan));
-    this.fan.rotation.z = lerp(0, -0.4, p.fan) + Math.sin(time * 5.0) * 0.12 * p.fan;
+    this.body.rotation.z = p.lean * 0.1;
+    this.head.rotation.z = p.nod * 0.2 + p.arm * 0.08;
+    // the arm: 0 hangs by her side, 1 flung up and out toward +x (presenting the door)
+    this.armU.rotation.z = lerp(0.12, 2.25, p.arm) + Math.sin(time * 2.3) * 0.03 * p.arm;
+    this.armL.rotation.z = lerp(0.18, 0.1, p.arm);
+    this.hand.rotation.z = lerp(0.1, -0.35, p.arm);
     this.plumes.forEach((pl, i) => {
-      pl.rotation.z = [0.1, -0.2, 0.45][i] + Math.sin(time * (1.3 + i * 0.4) + i) * 0.08 * p.plume;
+      pl.rotation.z = [-0.05, 0.2, -0.35][i] + Math.sin(time * (1.4 + i * 0.37) + i * 1.7) * 0.05 * (0.3 + p.plume);
     });
+  }
+}
+
+// ---------------------------------------------------------------- motes in the lamp beam
+/**
+ * Dust motes that only shine where the lamp's cone lights them (and fade
+ * with distance from the bulb), posed in the vertex shader from uTime, with
+ * their own smooth bokeh (like dust.ts, but lit by the key light).
+ */
+class Motes {
+  readonly points: THREE.Points;
+  readonly u: Record<string, THREE.IUniform>;
+  constructor(lens: Record<string, THREE.IUniform>, n: number, box: THREE.Box3) {
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array(n * 3);
+    const seed = new Float32Array(n);
+    const sz = box.getSize(new THREE.Vector3());
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = box.min.x + hash(i * 1.31 + 0.1) * sz.x;
+      pos[i * 3 + 1] = box.min.y + hash(i * 2.17 + 0.2) * sz.y;
+      pos[i * 3 + 2] = box.min.z + hash(i * 3.73 + 0.3) * sz.z;
+      seed[i] = hash(i * 5.91 + 0.4);
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    this.u = {
+      ...lens,
+      uTime: { value: 0 },
+      uAmt: { value: 1 },
+      uColor: { value: new THREE.Color(HC.lampHot) },
+      uLampPos: { value: new THREE.Vector3() },
+      uLampDir: { value: new THREE.Vector3(0, -1, 0) },
+      uCone: { value: new THREE.Vector2(Math.cos(0.95), Math.cos(0.6)) },
+      uBoxMin: { value: box.min.clone() },
+      uBoxSize: { value: sz.clone() },
+    };
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.u,
+      vertexShader: /* glsl */ `
+        attribute float seed;
+        uniform float uTime, uFocus, uCoC, uPxH;
+        uniform mat4 uBaseView, uBaseProj;
+        uniform vec3 uLampPos, uLampDir, uBoxMin, uBoxSize;
+        uniform vec2 uCone;
+        varying float vA; varying float vSoft;
+        void main(){
+          vec3 p = position;
+          // slow Brownian drift, wrapped in the box
+          p.x += sin(uTime*0.21 + seed*40.0)*0.03 + uTime*0.004*(seed-0.5);
+          p.y += sin(uTime*0.17 + seed*23.0)*0.02 + uTime*0.006*(seed-0.3);
+          p.z += cos(uTime*0.19 + seed*31.0)*0.03;
+          p = uBoxMin + mod(p - uBoxMin, uBoxSize);
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          vec3 L = wp.xyz - uLampPos;
+          float d = length(L);
+          float cone = smoothstep(uCone.x, uCone.y, dot(L / max(d, 1e-4), uLampDir));
+          float lit = cone / (1.0 + d*d*6.0);
+          vec4 mv = uBaseView * wp;
+          gl_Position = uBaseProj * mv;
+          float z = max(0.05, -mv.z);
+          float core = (0.6 + 1.4*seed) * uPxH * 0.0009 / z;
+          float coc = uCoC * abs(1.0/z - 1.0/uFocus);
+          float size = max(core, coc);
+          gl_PointSize = clamp(size, 1.0, 120.0);
+          // twinkle: a mote catches the light as it turns
+          float tw = 0.55 + 0.45*sin(uTime*(1.5 + seed*3.0) + seed*60.0);
+          vA = lit * tw * (0.3 + 0.7*fract(seed*7.3)) * clamp((core*core)/(size*size), 0.02, 1.0);
+          vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
+          if (z < 0.08) vA = 0.0;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor; uniform float uAmt; varying float vA; varying float vSoft;
+        void main(){
+          vec2 c = gl_PointCoord - 0.5; float r = length(c)*2.0; if(r>1.0) discard;
+          float fall = mix(1.0 - r*r, 0.85 + 0.15*smoothstep(0.7, 0.98, r), vSoft) * (1.0 - smoothstep(0.92, 1.0, r));
+          gl_FragColor = vec4(uColor * vA * uAmt * fall * 3.0, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.points = new THREE.Points(g, mat);
+    this.points.frustumCulled = false;
   }
 }
 
@@ -671,11 +810,14 @@ export class HcOffice {
     doorFloor: THREE.RectAreaLight;
     lime: THREE.SpotLight;
     behind: THREE.PointLight;
+    bounce: THREE.PointLight;
   };
   private props = new Map<PropKey, THREE.Object3D>();
   private lampRoot = new THREE.Group();
   private lampInst: ModelInstance | null = null;
   private lampEmissive: THREE.MeshStandardMaterial[] = [];
+  private chainParts: { o: THREE.Object3D; p: THREE.Vector3 }[] = [];
+  private lampScale = 1;
   private bulbLocal = new THREE.Vector3(0, 0.33, 0.02);
   private keyTarget = new THREE.Object3D();
   private limeTarget = new THREE.Object3D();
@@ -683,8 +825,7 @@ export class HcOffice {
   private behindMat!: THREE.MeshBasicMaterial;
   private doorLeaf = new THREE.Group();
   private letters: Text3D | null = null;
-  private dust: Dust | null = null;
-  private dustGroup = new THREE.Group();
+  private motes: Motes | null = null;
   private dame = new DameCutout();
   private flapPivot = new THREE.Group();
   private mouthLocal = new THREE.Vector3();
@@ -733,21 +874,24 @@ export class HcOffice {
     doorFloor.position.set(O.door.x, O.floorY + 0.03, O.wallZ + 0.01);
     doorFloor.lookAt(O.door.x, O.floorY + 0.03, 5);
     G.add(doorFloor);
-    const lime = new THREE.SpotLight(0xffd9a8, 0, 12, 0.32, 0.55, 2);
+    const lime = new THREE.SpotLight(0xffd9a8, 0, 14, LIME_ANGLE, 0.5, 2);
     lime.castShadow = true;
     lime.shadow.mapSize.set(2048, 2048);
     lime.shadow.camera.near = 0.5;
     lime.shadow.camera.far = 12;
     lime.shadow.bias = -0.0005;
-    lime.shadow.camera.layers.set(DAME_LAYER);
-    lime.position.set(-1.6, 1.4, 3.2);
+    lime.position.set(LIME_POS.x, LIME_POS.y, LIME_POS.z);
     lime.target = this.limeTarget;
     this.limeTarget.position.set(O.door.x - 0.4, 0.7, O.wallZ);
     G.add(lime, this.limeTarget);
     const behind = new THREE.PointLight(HC.cherenkov, 0, 4, 2);
     behind.position.set(O.door.x, 0.6, O.wallZ - 0.5);
     G.add(behind);
-    this.lights = { key, fill, door, doorFloor, lime, behind };
+    // the lamp's pool bounces off the blotter and paper: a faint warm wash on the walls and the desk's flanks
+    const bounce = new THREE.PointLight(0xffb070, 0, 5, 2);
+    bounce.position.set(LAMP_AIM.x - 0.2, 0.9, LAMP_AIM.z + 0.4);
+    G.add(bounce);
+    this.lights = { key, fill, door, doorFloor, lime, behind, bounce };
 
     // ---------------- room
     if (this.want(opts, 'room')) {
@@ -918,11 +1062,11 @@ export class HcOffice {
         outlineWidth: '6%',
         outlineColor: 0x120c06,
       });
-      tx.position.set(0, gy1 - 0.2, 0.008);
+      tx.position.set(0, gy1 - DOOR_LETTER_DROP, 0.008);
       leaf.add(tx);
       this.letters = tx;
       // brass knob and plate
-      const brass = officeMat(cin, { color: HC.brass, metalness: 1, roughness: 0.28, env: 0.6 });
+      const brass = brassMat(cin);
       const knob = new THREE.Mesh(new THREE.SphereGeometry(0.03, 24, 16), brass);
       knob.position.set(D.w / 2 - 0.08, O.floorY + 0.98, T / 2 + 0.035);
       knob.castShadow = true;
@@ -988,8 +1132,13 @@ export class HcOffice {
         const H = 0.42;
         const s = H / (b.max.y - b.min.y);
         root.scale.multiplyScalar(s);
+        this.lampScale = s;
         const c = b.getCenter(new THREE.Vector3());
         root.position.set(-c.x * s, -b.min.y * s, -c.z * s);
+        // the pull chain's parts (they drop a little on the click)
+        root.traverse((ob) => {
+          if (/chain|Platonic/i.test(ob.name) && !(ob as THREE.Mesh).isMesh) this.chainParts.push({ o: ob, p: ob.position.clone() });
+        });
         // find the shade: the widest mesh near the top; the bulb sits under its middle
         root.updateMatrixWorld(true);
         let shadeBox: THREE.Box3 | null = null;
@@ -1008,12 +1157,45 @@ export class HcOffice {
           const sb = shadeBox as THREE.Box3;
           this.bulbLocal.set((sb.min.x + sb.max.x) / 2, sb.min.y + (sb.max.y - sb.min.y) * 0.25, (sb.min.z + sb.max.z) / 2 + 0.01);
         }
-        eachMaterial(root, (mm) => {
-          const sm = mm.clone() as THREE.MeshStandardMaterial;
-          sm.envMap = cin.envMap;
-          sm.envMapIntensity = 0.5;
-          if (sm.emissiveMap || sm.emissive?.getHex()) this.lampEmissive.push(sm);
-          return sm;
+        // the shade's meshes: everything whose bounds sit inside the shade's box
+        const shadeMeshes = new Set<THREE.Mesh>();
+        if (shadeBox) {
+          const sb = (shadeBox as THREE.Box3).clone().expandByScalar(0.004);
+          root.traverse((ob) => {
+            const me = ob as THREE.Mesh;
+            if (!me.isMesh) return;
+            const bb = new THREE.Box3().setFromObject(me, true);
+            if (sb.containsBox(bb) && bb.max.x - bb.min.x > (sb.max.x - sb.min.x) * 0.5) shadeMeshes.add(me);
+          });
+        }
+        root.traverse((ob) => {
+          const me = ob as THREE.Mesh;
+          if (!me.isMesh) return;
+          const src = me.material as THREE.MeshStandardMaterial;
+          if (shadeMeshes.has(me)) {
+            // cased green glass: deep green outside, a glossy coat, a faint glow of the bulb through it
+            const sm = new THREE.MeshPhysicalMaterial({
+              map: src.map,
+              color: new THREE.Color(SHADE_TINT),
+              roughness: 0.18,
+              metalness: 0,
+              clearcoat: 1,
+              clearcoatRoughness: 0.08,
+              emissive: new THREE.Color(HC.shade),
+              emissiveIntensity: 0,
+              side: THREE.DoubleSide,
+            });
+            sm.envMap = cin.envMap;
+            sm.envMapIntensity = 0.6;
+            this.lampEmissive.push(sm);
+            me.material = sm;
+          } else {
+            const sm = src.clone();
+            sm.envMap = cin.envMap;
+            sm.envMapIntensity = 0.3;
+            sm.roughness = Math.max(sm.roughness, 0.35);
+            me.material = sm;
+          }
         });
         root.traverse((ob) => {
           const me = ob as THREE.Mesh;
@@ -1031,15 +1213,16 @@ export class HcOffice {
     // ---------------- inkwell and pen
     if (this.want(opts, 'inkwell')) {
       const g = new THREE.Group();
-      const glass = new THREE.MeshPhysicalMaterial({ color: 0xbfd0c8, roughness: 0.05, metalness: 0, transmission: 0, transparent: true, opacity: 0.55, envMap: cin.envMap, envMapIntensity: 0.9 });
-      const well = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.06), glass);
+      // thick dark bottle glass (ink shows through as black): opaque, glossy, reflections only
+      const glass = new THREE.MeshPhysicalMaterial({ color: 0x14201b, roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, envMap: cin.envMap, envMapIntensity: 0.6 });
+      const well = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.05, 0.06, 4, 0.008), glass);
       well.position.y = 0.025;
       well.castShadow = true;
       g.add(well);
       const ink = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.05), officeMat(cin, { color: 0x05070a, roughness: 0.1, env: 0.6 }));
       ink.position.y = 0.018;
       g.add(ink);
-      const brass = officeMat(cin, { color: HC.brass, metalness: 1, roughness: 0.3, env: 0.6 });
+      const brass = brassMat(cin);
       const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.016, 24), brass);
       cap.position.y = 0.058;
       cap.castShadow = true;
@@ -1089,7 +1272,7 @@ export class HcOffice {
     // ---------------- the pneumatic tube terminal
     if (this.want(opts, 'tube')) {
       const g = new THREE.Group();
-      const brass = officeMat(cin, { color: HC.brass, metalness: 1, roughness: 0.26, env: 0.7 });
+      const brass = brassMat(cin);
       const dark = officeMat(cin, { color: 0x2a1c10, metalness: 0.6, roughness: 0.4, env: 0.3 });
       // foot
       const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.02, 40), brass);
@@ -1148,9 +1331,9 @@ export class HcOffice {
         new THREE.Vector3(0, 0.19, 0),
         new THREE.Vector3(0, 0.6, 0),
         new THREE.Vector3(0.02, 1.05, -0.12),
-        new THREE.Vector3(0.1, 1.35, -0.8),
-        new THREE.Vector3(0.18, 1.5, OFFICE.wallZ - O.slots.tube.z + 0.06),
-        new THREE.Vector3(0.18, OFFICE.ceilY + 0.1, OFFICE.wallZ - O.slots.tube.z + 0.06),
+        new THREE.Vector3(0.16, 1.35, -0.8),
+        new THREE.Vector3(0.36, 1.5, OFFICE.wallZ - O.slots.tube.z + 0.06),
+        new THREE.Vector3(0.36, OFFICE.ceilY + 0.1, OFFICE.wallZ - O.slots.tube.z + 0.06),
       ]);
       const pipe = new THREE.Mesh(new THREE.TubeGeometry(riser, 120, 0.024, 24, false), brass);
       pipe.castShadow = true;
@@ -1214,16 +1397,12 @@ export class HcOffice {
       this.props.set('tube', g);
     }
 
-    // ---------------- dust motes in the lamp beam
-    if (this.want(opts, 'dust') && (opts.dust ?? 900) > 0) {
-      this.dust = new Dust(cin.lensUniforms, opts.dust ?? 900, new THREE.Vector3(16, 9, 16), new THREE.Color(HC.lampHot));
-      this.dust.mat.uniforms.uScale.value = 0.7;
-      this.dust.mat.uniforms.uRise.value = 0.03;
-      this.dustGroup.add(this.dust.points);
-      this.dustGroup.scale.setScalar(0.075);
-      this.dustGroup.position.set(O.slots.lamp.x + 0.35, 0.3, O.slots.lamp.z + 0.2);
-      G.add(this.dustGroup);
-      this.props.set('dust', this.dustGroup);
+    // ---------------- dust motes in the lamp beam (lit only inside its cone)
+    if (this.want(opts, 'dust') && (opts.dust ?? 700) > 0) {
+      const box = new THREE.Box3(new THREE.Vector3(-0.15, 0.01, -0.3), new THREE.Vector3(0.7, 0.42, 0.34));
+      this.motes = new Motes(cin.lensUniforms, opts.dust ?? 700, box);
+      G.add(this.motes.points);
+      this.props.set('dust', this.motes.points);
     }
 
     // ---------------- her cut-out (only its shadow is ever seen)
@@ -1258,6 +1437,19 @@ export class HcOffice {
     const rock = s.lampRock ?? 0;
     this.lampRoot.rotation.set(rock * 0.6, LAMP_YAW, rock);
     this.lampRoot.updateMatrixWorld(true);
+    // the pull chain (its nodes live in the model's native, pre-scale space; the model is y-up after its root matrix)
+    const ch = clamp01(s.chain ?? 0);
+    for (const c of this.chainParts) c.o.position.copy(c.p);
+    if (ch > 0) {
+      for (const c of this.chainParts) {
+        const p = c.o.parent;
+        if (!p) continue;
+        // world-down in the parent's frame
+        const down = new THREE.Vector3(0, -1, 0).transformDirection(p.matrixWorld.clone().invert());
+        c.o.position.addScaledVector(down, (ch * CHAIN_DROP) / this.lampScale);
+      }
+      this.lampRoot.updateMatrixWorld(true);
+    }
     const bulb = this.bulbLocal.clone().applyMatrix4(this.lampRoot.matrixWorld);
     let jx = 0;
     let jz = 0;
@@ -1274,11 +1466,13 @@ export class HcOffice {
     const flick = 1 + 0.012 * Math.sin(t * 31.0) * Math.sin(t * 7.3);
     const lampCol = new THREE.Color(HC.lamp).lerp(new THREE.Color(HC.heat), warm * 0.85);
     L.key.color.copy(lampCol);
-    L.key.intensity = lamp * 9.0 * flick * (1 - warm * 0.45);
-    for (const m of this.lampEmissive) m.emissiveIntensity = lamp * (1 - warm * 0.5) * 0.9;
+    L.key.intensity = lamp * KEY_POWER * flick * (1 - warm * 0.45);
+    for (const m of this.lampEmissive) m.emissiveIntensity = lamp * (1 - warm * 0.5) * SHADE_GLOW;
 
     // ---- fill: warm bounce off the blotter and desk
     L.fill.intensity = (0.25 + 0.55 * lamp) * (s.fill ?? 1);
+    L.bounce.intensity = lamp * BOUNCE_POWER * (s.fill ?? 1) * (1 - warm * 0.4);
+    L.bounce.color.set(0xffb070).lerp(new THREE.Color(HC.heat), warm * 0.7);
     L.fill.color.set(0x5a4632).lerp(new THREE.Color(HC.heat), heat * 0.4);
 
     // ---- the door: breathing blue
@@ -1286,7 +1480,7 @@ export class HcOffice {
     const breath = 1 + 0.16 * (s.doorBreath ?? 1) * Math.sin((t * Math.PI * 2) / 4.6) + 0.04 * (s.doorBreath ?? 1) * Math.sin(t * 1.7 + 1);
     const dg = doorAmt * breath;
     if (this.glassMat) this.glassMat.emissiveIntensity = 1.6 * dg;
-    L.door.intensity = 3.2 * dg;
+    L.door.intensity = 2.2 * dg;
     L.doorFloor.intensity = 9 * dg;
     // door ajar (swings away from us on its left hinge)
     const ajar = clamp01(s.doorAjar ?? 0);
@@ -1305,22 +1499,26 @@ export class HcOffice {
     // ---- heat: the paper on the walls warms
     for (const m of this.wallMats) m.color.set(0xffffff).lerp(new THREE.Color(1.25, 0.8, 0.55), heat * 0.6);
 
-    // ---- dust
-    if (this.dust) {
-      this.dust.update(t);
-      this.dust.mat.uniforms.uAmt.value = (s.dust ?? 1) * lamp * 0.9;
+    // ---- dust (lit by the key's cone)
+    if (this.motes) {
+      const u = this.motes.u;
+      u.uTime.value = t;
+      u.uAmt.value = (s.dust ?? 1) * lamp * (1 - warm * 0.3);
+      (u.uLampPos.value as THREE.Vector3).copy(bulb);
+      (u.uLampDir.value as THREE.Vector3).subVectors(aim, bulb).normalize();
+      (u.uColor.value as THREE.Color).copy(new THREE.Color(HC.lampHot).lerp(new THREE.Color(HC.heat), warm * 0.7));
     }
 
     // ---- the limelight and her shadow
     const lime = clamp01(s.limelight ?? 0);
-    L.lime.intensity = lime * 60;
+    L.lime.intensity = lime * LIME_POWER;
     if (sub && sub.n > 1) {
       const r = Math.sqrt((sub.k + 0.5) / sub.n) * 0.08;
       const a = sub.k * GOLDEN;
-      L.lime.position.set(-1.6 + Math.cos(a) * r, 1.4 + Math.sin(a) * r, 3.2);
+      L.lime.position.set(LIME_POS.x + Math.cos(a) * r, LIME_POS.y + Math.sin(a) * r, LIME_POS.z);
     }
     const dm = s.dame ?? {};
-    const size = dm.size ?? 1.9;
+    const size = dm.size ?? 1.75;
     const pose = typeof dm.pose === 'string' ? DAME_POSES[dm.pose] : (dm.pose ?? DAME_POSES.idle);
     // the cut-out stands just in front of the wall; the shadow lands where the limelight throws it
     const dx = dm.x ?? O.door.x - 0.7;
@@ -1328,7 +1526,7 @@ export class HcOffice {
     this.dame.group.position.set(dx, dm.y ?? O.floorY + 0.05, O.wallZ + 0.35);
     this.dame.group.scale.setScalar(size);
     this.dame.set(pose, dm.time ?? t);
-    this.limeTarget.position.set(dx + 0.15, (dm.y ?? O.floorY) + size * 0.55, O.wallZ);
+    this.limeTarget.position.set(dx + 0.25, (dm.y ?? O.floorY) + size * 0.62, O.wallZ);
 
     // ---- the tube flap
     this.flapPivot.rotation.x = -0.18 - clamp01(s.flap ?? 0) * 1.5;

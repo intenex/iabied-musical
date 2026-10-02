@@ -22,7 +22,9 @@ export function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderin
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
-  return [cv, cv.getContext('2d')!];
+  // software canvases: the art reads pixels back (getImageData), and GPU canvases under memory pressure
+  // were seen returning another canvas's pixels (garbled glyphs on a card)
+  return [cv, cv.getContext('2d', { willReadFrequently: true })!];
 }
 
 export function texture(cv: HTMLCanvasElement, srgb = true, repeat = false): THREE.CanvasTexture {
@@ -103,7 +105,7 @@ export function laidPaper(c: CanvasRenderingContext2D, w: number, h: number, o: 
         d[i + 1] = 70;
         d[i + 2] = 40;
       }
-      d[i + 3] = Math.round(Math.abs(k) * 255 * 0.09 * m);
+      d[i + 3] = Math.round(Math.abs(k) * 255 * 0.035 * m);
     }
   }
   mx.putImageData(img, 0, 0);
