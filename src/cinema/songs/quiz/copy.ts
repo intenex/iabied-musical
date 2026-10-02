@@ -79,6 +79,91 @@ export const PODIUM = {
 };
 
 // ============================================================== C · V2 + V3 (builder C)
+// Sections: sections/v2.ts (question two: the gutted computer) and
+// sections/v3.ts (question three: the smallest factory). Exhibit heroes live in
+// sections/v2-*.ts and sections/v3-*.ts. SETUP = drawn into a texture at load.
+
+/** V2 · 54.9–75.1 · question two: the gutted computer (src: book Q2; brief › Facts Q2; storyboard › V2) */
+export const V2 = {
+  /** shot A "Question two!": the tote-board headline and the hostess's card (stand-ins until A's / B's land) */
+  question: 'QUESTION 2',
+  cardNo: '2',
+  /** SETUP · the exhibit's brass plate on the turntable rim */
+  exhibit: { title: 'EXHIBIT 2', sub: 'an ordinary computer' },
+  /** SETUP · shot B "Rip out the wifi, mics, the speakers, every drive": the wire bin the parts spring into */
+  bin: 'REMOVED',
+  /**
+   * SETUP · shot B: each part's tag, hung on the bin as the part lands, on its word
+   * (src: book, "ripping out the Wi-Fi antenna, Wi-Fi chip, speakers, hard drives (which could be spun to
+   * make noise), and microphones (which could be run in reverse to emit sound)")
+   */
+  parts: {
+    wifi: { tag: 'WI-FI', sub: 'antenna and chip' },
+    mics: { tag: 'MICROPHONES', sub: 'can be run backwards as speakers' },
+    speakers: { tag: 'SPEAKERS', sub: 'no sound out' },
+    drives: { tag: 'DRIVES', sub: 'can be spun to make noise' },
+  },
+  /** shot C "Can the mind inside still get a message out?": the AI's mind (Cherenkov light in the chips) and its little message */
+  mind: 'THE AI’S MIND',
+  hello: 'HELLO?',
+  /** shot C: what the empty sockets were (HUD chips on the dead ends HELLO? tries) */
+  deadEnds: ['NO WI-FI', 'NO DRIVE', 'NO SPEAKER'],
+  /** SETUP · shot D "It's sealed up tight!": the band wrapped round the shut case */
+  sealed: 'SEALED',
+  /** shot F "Work the memory chips just right": the instrument chip on the see-through view */
+  xray: 'X-RAY VIEW',
+  memory: 'MEMORY CHIPS',
+  /** shot F "they hum a radio song!": the phone on its stand nearby, and what it receives */
+  phoneTag: 'A PHONE NEARBY',
+  phoneHead: 'SIGNAL FOUND',
+  phoneMsg: 'HELLO',
+  /** shot F: the plain caption (src: book, "By reading just the right memory cells at just the right frequencies, a computer can send out radio signals which can be picked up by nearby cell phones") */
+  caption: 'READ THE MEMORY IN THE RIGHT RHYTHM AND IT GIVES OFF RADIO WAVES',
+  /** shot F: keep it honest (src: book, "nearby cell phones") */
+  nearby: 'ONLY PHONES NEARBY CAN PICK IT UP',
+  /** shot G "Humans did that too!" (src: Ch. 6 note 7, GSMem, USENIX Security 2015) */
+  researchers: 'REAL RESEARCHERS DID THIS · 2015',
+  /** shot G/H: what it means for AI (storyboard › The idea: every exhibit ends with this caption) */
+  ai: 'SO A SUPERINTELLIGENCE COULD DO IT TOO',
+};
+
+/** V3 · 85.9–106.2 · question three: the smallest factory (src: book Q3; brief › Facts Q3; storyboard › V3) */
+export const V3 = {
+  /** shot A "Question three!" */
+  question: 'QUESTION 3',
+  cardNo: '3',
+  /** shot B "What's the smallest little factory …": the board's question and its three input lamps, on their words */
+  board: 'SMALLEST SELF-COPYING FACTORY?',
+  boardSub: 'it must build a full copy of itself, with no help',
+  inputs: ['SUNLIGHT', 'AIR', 'SOIL'],
+  /**
+   * SETUP · shot C, the skeptic's imagined factory (src: book, his guess: "ten meters on a side … smelts iron
+   * and copper … burns wood … replicates in just a week or so, but has never actually been built").
+   * "years" is his LYRIC bluster (the book's skeptic said about a week): only ever shown as his guess with a ?
+   */
+  guess: 'HIS GUESS',
+  guessSub: 'a giant factory that copies itself',
+  ten: '10 m',
+  years: 'YEARS?',
+  /** SETUP · shot C: the tear-off calendar's pages riffling away under YEARS? */
+  months: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
+  /** shot D "Look outside! A blade of grass!" (src: book, "A blade of grass is a self-replicating solar-powered factory that builds a complete copy of itself") */
+  grassTag: 'A SOLAR-POWERED FACTORY THAT BUILDS COPIES OF ITSELF',
+  /** SETUP · shot E "One algae cell …": the sectional model's brass flags (src: book, algae cells "contain microscopic biological factories known as ribosomes") */
+  cellTitle: 'ONE ALGAE CELL',
+  cellParts: {
+    chloroplast: { tag: 'SOLAR PANELS', sub: 'chloroplast' },
+    ribosomes: { tag: 'ASSEMBLY LINES', sub: 'ribosomes' },
+    dna: { tag: 'BLUEPRINT', sub: 'DNA' },
+  },
+  /** shot E (src: book, algae cells "are a few microns across, and some species replicate in hours") */
+  size: 'A FEW MICRONS WIDE',
+  sizeSub: 'too small to see',
+  copy: 'A COPY IN HOURS',
+  copySub: 'then each copy copies itself',
+  /** shot F "Ooooh!": what it means for AI */
+  ai: 'NATURE ALREADY BUILT ONE, SO A SUPERINTELLIGENCE COULD TOO',
+};
 
 // ============================================================== D · BONUS + BR1 + BR2 (builder D)
 
