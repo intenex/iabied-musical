@@ -296,7 +296,7 @@ const additive = (m: THREE.ShaderMaterial) => {
 type LensU = Record<string, THREE.IUniform>;
 
 /** an instanced ribbon set for n segments */
-class Ribbons {
+export class Ribbons {
   readonly mesh: THREE.Mesh;
   readonly mat: THREE.ShaderMaterial;
   readonly aA: THREE.InstancedBufferAttribute;
@@ -346,7 +346,7 @@ class Ribbons {
 }
 
 /** lens-aware star sprites */
-class Stars {
+export class Stars {
   readonly points: THREE.Points;
   readonly mat: THREE.ShaderMaterial;
   readonly pos: THREE.BufferAttribute;

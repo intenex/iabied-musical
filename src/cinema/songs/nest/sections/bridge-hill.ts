@@ -1,0 +1,109 @@
+import * as THREE from 'three';
+import type { Cinema, SubFrame } from '../../../cinema.ts';
+import { CnWorld, SKY, groundY, NIGHT_GRADE, type SkyState } from '../../../heroes/cn-world.ts';
+import { Bird, type BirdPose } from '../../../heroes/cn-birds.ts';
+
+/**
+ * THE HILL (bridge shots A, E1, F, G; builder E), on builder A's heroes: the
+ * night hill and its sky (heroes/cn-world.ts) and the two bird-aliens
+ * (heroes/cn-birds.ts, the real sparrow; his sheen warm, hers cool).
+ *
+ *   A  the boy-bird stands on the crest and points a wing at the little
+ *      yellow star (SKY.sol); she sits beside him looking up
+ *   E1 "Oh, love.": she turns her head to him
+ *   F  both lie back in the grass, the camera low behind their heads; the sky
+ *      above them (the constellation is placed there by the section)
+ *   G  "Can't they teach it?": his face, hopeful, looking up
+ *
+ *   const H = new Hill(cin); await H.ready; group.add(H.group)
+ *   H.pose(cin, sub, { shot, t, wing, look, ... })   // birds + world; call AFTER cin.shot()
+ *   H.him / H.her                                    // the birds (headWorld(), eyeWorld() for framing)
+ *   HILL                                              // where the birds are
+ */
+
+/** where the birds are: on the crest, facing -z (toward the big moon and the little yellow star) */
+export const HILL = {
+  him: new THREE.Vector3(0.1, 0, 0.04),
+  her: new THREE.Vector3(-0.22, 0, 0.0),
+  /** facing: the beak toward -z (rad) */
+  yaw: Math.PI,
+};
+for (const p of [HILL.him, HILL.her]) p.y = groundY(p.x, p.z);
+
+export type HillShot = 'A' | 'E1' | 'F' | 'G';
+
+export interface HillPose {
+  shot: HillShot;
+  t: number;
+  /** A: his wing raise 0..1 */
+  wing?: number;
+  /** E1: her head turn toward him 0..1 */
+  turn?: number;
+  /** G: his hopeful look up 0..1 */
+  hope?: number;
+  sky?: SkyState;
+  /** the camera's ground point: the grass there is parted so blades don't fill the lens */
+  camAt?: THREE.Vector3;
+  /** grass height multiplier (A's world; default 0.75 here: the birds stay above it) */
+  grassHeight?: number;
+}
+
+export class Hill {
+  readonly group = new THREE.Group();
+  readonly world: CnWorld;
+  readonly him: Bird;
+  readonly her: Bird;
+  readonly ready: Promise<void>;
+  constructor(cin: Cinema) {
+    this.world = new CnWorld(cin, { fireflies: 120, stones: 30 });
+    this.him = new Bird('him', { env: cin.envMap });
+    this.her = new Bird('her', { env: cin.envMap });
+    this.group.add(this.world.group);
+    this.ready = Promise.all([this.world.ready, this.him.ready, this.her.ready]).then(() => {
+      this.group.add(this.him.group, this.her.group);
+    });
+  }
+  /** the little yellow star's world point (far away along SKY.sol from the camera) */
+  solPoint(cin: Cinema, dist = 300) {
+    return cin.camera.position.clone().addScaledVector(SKY.sol, dist);
+  }
+  pose(cin: Cinema, sub: SubFrame | undefined, P: HillPose) {
+    const t = P.t;
+    const starAt = HILL.him.clone().addScaledVector(SKY.sol, 200);
+    let him: BirdPose;
+    let her: BirdPose;
+    if (P.shot === 'A') {
+      him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: 'point', aim: SKY.sol, side: 'L', wing: P.wing ?? 0, look: starAt };
+      her = { t, pos: HILL.her, yaw: HILL.yaw + 0.15, action: 'sit', look: starAt };
+    } else if (P.shot === 'E1') {
+      him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: 'sit', look: starAt };
+      her = { t, pos: HILL.her, yaw: HILL.yaw + 0.15, action: 'sit', look: (P.turn ?? 0) > 0.5 ? this.him.headWorld() : starAt, head: { tilt: 0.15 * (P.turn ?? 0) } };
+    } else if (P.shot === 'F') {
+      him = { t, pos: HILL.him, yaw: HILL.yaw, action: 'lie', look: starAt };
+      her = { t, pos: HILL.her, yaw: HILL.yaw, action: 'lie', look: starAt };
+    } else {
+      const up = HILL.him.clone().add(new THREE.Vector3(-0.3, 4, -6));
+      him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: 'sit', look: up, head: { pitch: -0.15 * (P.hope ?? 0), tilt: 0.12 * (P.hope ?? 0) } };
+      her = { t, pos: HILL.her, yaw: HILL.yaw + 0.15, action: 'sit', look: this.him.headWorld() };
+    }
+    this.him.pose(him);
+    this.her.pose(her);
+    this.world.update(cin, {
+      t,
+      sub,
+      wind: 0.8,
+      grassAt: { x: -0.05, z: 0.2 },
+      clear: [
+        { x: HILL.him.x, z: HILL.him.z, r: 0.16, press: 0.8 },
+        { x: HILL.her.x, z: HILL.her.z, r: 0.16, press: 0.8 },
+        ...(P.camAt ? [{ x: P.camAt.x, z: P.camAt.z, r: 0.35, press: 1 }] : []),
+      ],
+      shadowAt: { x: -0.05, z: 0.0 },
+      shadowSize: 1.5,
+      sky: { sol: 1, ...P.sky },
+      grassHeight: P.grassHeight ?? 0.75,
+    });
+  }
+}
+
+export { NIGHT_GRADE, SKY };
