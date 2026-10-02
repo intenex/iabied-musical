@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import { HUD, callout, frameMarks, mono } from '../../../hud.ts';
-import { easeInOutCubic, hit, lerp, path, seg, smooth } from '../../../kit/anim.ts';
+import { easeInOutCubic, hit, lerp, seg, smooth } from '../../../kit/anim.ts';
 import {
   CANDLES,
   GODS,
@@ -9,6 +9,7 @@ import {
   SEAT_ANGLE,
   SQ,
   TRACK,
+  TRACK2,
   attachGodTable,
   getGodTable,
   lerpCam,
@@ -22,6 +23,7 @@ import {
 } from '../../../heroes/godtable.ts';
 import { Piece } from '../../../heroes/pieces.ts';
 import { LightPlayer } from '../../../heroes/lightplayer.ts';
+import { RuledLight, boxAt, brackets, flashAt, groundLine, pickPlace, pieceBox, reticle, strike, tethers } from '../../../heroes/ay-aimove.ts';
 import { OUTRO, SHARED } from '../copy.ts';
 
 /**
@@ -34,12 +36,17 @@ import { OUTRO, SHARED } from '../copy.ts';
  * Shots (hits keyed to the aligned words, by text; fallbacks in FB):
  *  1 ember   173.85–~175.6  the ape-god's candle is out: its wick smokes, a last ember; past it the
  *                           dark table, only the board (gone cold blue) and the new player glow
- *  2 move    "It's going to take me a few more moves."  from the side, square to the slide: the new
- *                           player at frame right, its arm of light stretches across the board and slides
- *                           the AI piece off NOW, one square onto the bright spiral (lands on "moves");
- *                           readout MOVE 1
- *  3 bag     "But I think I've got this game in the bag."  low by the pieces on NOW; the hand of
- *                           light taps the board on "bag"; silence
+ *  2 move    "It's going to take me a few more moves."  behind the target square, the new player
+ *                           beyond the board. It has no hands and never lifts a finger: it moves by RULED
+ *                           LIGHT (heroes/ay-aimove.ts). On "It's" brackets select its piece and four ruled
+ *                           tethers run from its brain to them; on "going to take" the route draws itself
+ *                           on the board to the bright spiral's first square; the piece follows it exactly
+ *                           (straight up, across, down) and lands on "moves"; the plan runs on, faint, over
+ *                           the next squares ("a few more moves"); readout MOVE 1
+ *  3 bag     "But I think I've got this game in the bag."  low by the pieces, the figure beyond; from
+ *                           "think" one ruled line rules its way from the brain across the board and taps
+ *                           it beside the piece on "bag" (the ape-god's index tap, as light); the planned
+ *                           squares light; silence
  *  4 peer    184–~194.5  the confused silence, ours now: the human masks beside the old, dark god
  *                           masks (lowered in by the final chorus) lean in one after another and peer; the camera orbits low
  *                           round the AI piece under their gaze; readout WE PEER AT THE BOARD
@@ -52,16 +59,55 @@ import { OUTRO, SHARED } from '../copy.ts';
 
 // ---------------------------------------------------------------- tuning (seconds)
 /** fallbacks, used only if a word is missing from the timing (the aligned take's own values) */
-const FB = { start: 173.854, its: 175.84, take: 176.28, moves: 177.42, but: 178.04, I: 181.48, bag: 183.64, said: 207.44, end: 209.81 };
+const FB = { start: 173.854, its: 175.84, going: 176.0, take: 176.28, moves: 177.42, but: 178.04, I: 181.48, think: 181.6, bag: 183.64, said: 207.44, end: 209.81 };
 /** shot 1 → 2 cut, this long before "It's" */
 const MOVE_CUT_LEAD = 0.3;
-/** the arm reaches for the piece from this long before "take"; it lets go over [moves + a, moves + b] */
-const REACH_LEAD = 0.75;
-const RELEASE = [0.15, 0.9] as const;
+/**
+ * THE AI'S MOVE (no hands: ruled light from its brain; heroes/ay-aimove.ts).
+ * On "It's" + SELECT the brackets snap round the piece; the tethers leave the brain on "It's" + TETHER_LEAD and
+ * take TETHER_DUR to reach them. The route draws over ["going" + ROUTE[0], "take" + ROUTE[1]], the target reticle
+ * round "take". The piece lifts on "take" + MOVE_FROM and lands on "moves" (pick-and-place, LIFT metres up).
+ * The tethers let go RELEASE after "moves" (back into the brain over RELEASE_BACK); the brackets go with them.
+ * "A few more moves": the plan runs on along the bright spiral (a ruled route through its squares) to ghost brackets on
+ * GHOST_SQ, each jump longer than the last (it speeds up). Each leg draws from "moves" + GHOST_AT, GHOST_STEP apart, at
+ * GHOST_ALPHA; the plan stays on the board, fainter (GHOST_PEER), while we peer, and goes in the crane.
+ */
+const SELECT = [0.0, 0.16] as const;
+const TETHER_LEAD = 0.02;
+const TETHER_DUR = 0.3;
+const ROUTE = [0.0, 0.0] as const;
+const MOVE_FROM = 0.04;
+const LIFT = 0.16;
+const RELEASE = 0.14;
+const RELEASE_BACK = 0.45;
+const GHOST_SQ = [3, 6, 10];
+const GHOST_AT = 0.12;
+const GHOST_STEP = 0.16;
+const GHOST_ALPHA = 0.5;
+const GHOST_PEER = 0.16;
+/** line weights (px at 1080): tethers, the route, brackets and reticles (heavy enough to read on a phone) */
+const W_TETHER = 2.0;
+const W_ROUTE = 2.4;
+const W_MARK = 1.9;
+/** the move's camera: behind the target square, the player beyond the board (az = θ round the table, r, height, fov, aperture; aim = metres from the piece toward the player) */
+const MOVE_CAM = { az: 4.75, r: 3.4, y: 1.45, push: 0.25, fov: 44, ap: 0.008, aim: 1.15, aimY: 0.12 };
+const MOVE_CAM_P = { az: 3.62, r: 2.75, y: 2.35, push: 0.1, fov: 58, ap: 0.008, aim: 1.2, aimY: 0.05 };
 /** shot 2 → 3 cut, this long after "moves" */
 const BAG_CUT_AFTER = 1.2;
-/** the tap: the hand rises from "I" and comes down on "bag"; it withdraws over [bag + a, bag + b] */
-const WITHDRAW = [0.5, 1.8] as const;
+/** the tap: one ruled line leaves the brain on "think" + STRIKE_LEAD, rules across the board at constant speed and
+ * taps the END of its plan (bright-spiral square TAP_SQ) on "bag"; it holds STRIKE_HOLD and runs back over STRIKE_BACK.
+ * The planned squares light one after another from "bag", LIGHT_STEP apart. */
+const STRIKE_LEAD = 0.0;
+const STRIKE_HOLD = 0.35;
+const STRIKE_BACK = 0.6;
+const TAP_SQ = GHOST_SQ[GHOST_SQ.length - 1];
+const LIGHT_STEP = 0.11;
+/** in the bag shot the AI piece's own light is held down a little (it sits close to the lens) */
+const AI_LIGHT_BAG = 0.75;
+/** the camera's kick when the tap lands (metres) */
+const BAG_KICK = 0.012;
+/** portrait: how far the bag shot's aim leans toward the tap point (0..1) */
+const BAG_LEAN_P = 0.3;
 /** the confused silence: the human masks (lowered in by the final chorus) lean in one every LEAN_STEP from LEAN_FROM, peer from PEER_AT */
 const LEAN_FROM = 185.6;
 const LEAN_STEP = 1.27;
@@ -106,10 +152,12 @@ function timesFor(ctx: SectionCtx): T {
   return {
     start: start ?? FB.start,
     its: w(l1, "it's", FB.its),
+    going: w(l1, 'going', FB.going),
     take: w(l1, 'take', FB.take),
     moves: w(l1, 'moves', FB.moves),
     but: w(l2, 'but', FB.but),
     I: w(l2, 'i', FB.I),
+    think: w(l2, 'think', FB.think),
     bag: w(l2, 'bag', FB.bag),
     said: w(l3, 'said', FB.said),
     end: end ?? FB.end,
@@ -120,6 +168,7 @@ function timesFor(ctx: SectionCtx): T {
 let gt: GodTable | null = null;
 let TT: T | null = null;
 let lp: LightPlayer | null = null;
+let rl: RuledLight | null = null;
 let ai: Piece | null = null;
 let ape: Piece | null = null;
 const NOW = TRACK[SQ.now].p.clone().setY(GT.tileY);
@@ -133,38 +182,63 @@ function shotAt(T: T, t: number): Shot {
   return 'crane';
 }
 
-/** where the AI piece stands: beside NOW, then slid onto the bright spiral's first square */
+/** where the AI piece stands: beside NOW, then moved (pick-and-place: up, across, down) onto the bright spiral's first square */
 function aiPos(T: T, t: number) {
-  const from = NOW.clone().add(AI_AT);
-  const to = square2Pos(1);
-  const u = easeInOutCubic(seg(t, T.take, T.moves));
-  return from.lerp(to, u);
+  return pickPlace(t, T.take + MOVE_FROM, T.moves, NOW.clone().add(AI_AT), square2Pos(1), LIFT);
 }
+/** the board point under a bright-spiral square (the route and the reticles lie a hair above it) */
+const onSq = (i: number) => square2Pos(i).add(new THREE.Vector3(0, 0.004, 0));
 
-// ---------------------------------------------------------------- the player's arm
-function armAt(T: T, t: number) {
-  const h = (ai?.height ?? 0.62) * AI_SCALE;
-  const piece = aiPos(T, t);
-  const grip = piece.clone().add(new THREE.Vector3(0, h * 0.74, 0));
-  // reach in, pinch, slide, let go
-  const reach = easeInOutCubic(seg(t, T.take - REACH_LEAD, T.take - 0.05));
-  const rel = easeInOutCubic(seg(t, T.moves + RELEASE[0], T.moves + RELEASE[1]));
-  let amt = reach * (1 - rel);
-  let target = grip.clone().add(new THREE.Vector3(0, 0.12 * rel, 0));
-  let gripAmt = 0.2 + 0.5 * reach * (1 - rel);
-  // "...in the bag": the hand rises from "I", taps the board beside the piece on "bag", withdraws
-  const up = smooth(seg(t, T.I - 0.2, T.I + 0.6));
-  if (up > 0) {
-    const tapAt = square2Pos(1).add(new THREE.Vector3(0.2, 0, 0.16)).setY(GT.topY + 0.02);
-    const down = seg(t, T.bag - 0.14, T.bag);
-    const reb = t > T.bag ? 0.05 * Math.exp(-(t - T.bag) / 0.09) * Math.abs(Math.sin((t - T.bag) * 30)) : 0;
-    const hgt = t < T.bag ? 0.22 * (1 - down * down) : reb;
-    const out = easeInOutCubic(seg(t, T.bag + WITHDRAW[0], T.bag + WITHDRAW[1]));
-    target = tapAt.clone().add(new THREE.Vector3(0, hgt, 0));
-    amt = Math.max(amt, up * (1 - out));
-    gripAmt = 0.15;
+// ---------------------------------------------------------------- the AI's move, in ruled light
+/** draw this sub-frame's ruled light (after the player and the piece are posed): the move, then the tap */
+function drawMove(T: T, t: number) {
+  if (!rl || !lp || !ai) return;
+  rl.begin();
+  const brain = lp.head();
+  const from = NOW.clone().add(AI_AT).setY(GT.tileY + 0.004);
+  const to = onSq(1);
+  // 1 select + tether: brackets round the piece, four ruled lines from the brain to their top corners
+  const box = pieceBox(ai.group);
+  const sel = seg(t, T.its + SELECT[0], T.its + SELECT[1]);
+  const letGo = seg(t, T.moves + RELEASE, T.moves + RELEASE + RELEASE_BACK);
+  brackets(rl, box, { draw: sel, alpha: 0.95 * (1 - letGo), width: W_MARK });
+  const arrive = tethers(rl, brain, box.top, { t, t0: T.its + TETHER_LEAD, dur: TETHER_DUR, release: T.moves + RELEASE, back: RELEASE_BACK, width: W_TETHER, signal: T.take + MOVE_FROM - 0.3 });
+  for (const c of box.top) rl.flash(c, 0.45 * flashAt(t, arrive), t - arrive);
+  // 2 plan: the route on the board and the target reticle, drawn before the piece moves
+  const route = seg(t, T.going + ROUTE[0], T.take + ROUTE[1]);
+  // the plan's brightness once the move is made: GHOST_ALPHA, fainter while we peer, gone in the crane
+  const ghostA = lerp(GHOST_ALPHA, GHOST_PEER, seg(t, T.bag + ORBIT_LEAD, T.bag + ORBIT_LEAD + 1.5)) * (1 - seg(t, CRANE_AT, CRANE_AT + 2.5));
+  const fade = lerp(1, ghostA, seg(t, T.moves + 0.3, T.moves + 0.9));
+  groundLine(rl, from, to, { draw: route, alpha: fade, width: W_ROUTE });
+  const tgt = TRACK2[1];
+  reticle(rl, to, tgt.size * 0.92, tgt.tan, { draw: seg(t, T.take - 0.12, T.take + 0.08), alpha: fade, width: W_MARK });
+  // 4 the landing: a flash at the base
+  rl.flash(to, 0.9 * flashAt(t, T.moves), t - T.moves);
+  // 3' "a few more moves": the plan runs on along the spiral to ghost brackets on the squares it means to take next
+  let prev = 1;
+  const R = rl;
+  GHOST_SQ.forEach((sq, k) => {
+    const a0 = T.moves + GHOST_AT + k * GHOST_STEP;
+    const al = ghostA * (1 + 1.1 * squareLit(T, t, k));
+    const pts: THREE.Vector3[] = [];
+    for (let i = prev; i <= sq; i++) pts.push(onSq(i));
+    R.poly(pts, { draw: seg(t, a0, a0 + GHOST_STEP), alpha: al, width: W_ROUTE * 0.8, ticks: 0.05 });
+    brackets(R, boxAt(onSq(sq), ATN + Math.PI, AI_SCALE), { draw: seg(t, a0 + GHOST_STEP * 0.7, a0 + GHOST_STEP * 1.5), alpha: al, width: W_MARK * 0.85 });
+    prev = sq;
+  });
+  // 6 "...in the bag": one ruled line from the brain taps the board beside the piece on the word
+  if (t > T.think + STRIKE_LEAD - 0.01) {
+    const tap = tapPoint();
+    strike(rl, brain, tap, { t, at: T.bag, dur: T.bag - (T.think + STRIKE_LEAD), hold: STRIKE_HOLD, back: STRIKE_BACK, width: W_TETHER });
   }
-  return { target, amt, grip: gripAmt };
+  rl.end();
+}
+/** where the tap lands: the last square of its plan */
+const tapPoint = () => onSq(TAP_SQ);
+/** the planned squares light one after another from "bag" (k = index into GHOST_SQ) */
+function squareLit(T: T, t: number, k: number) {
+  const t0 = T.bag + k * LIGHT_STEP;
+  return t < t0 ? 0 : 0.55 + 0.45 * Math.exp(-(t - t0) / 0.35);
 }
 
 // ---------------------------------------------------------------- masks
@@ -203,12 +277,14 @@ function camera(T: T, t: number, P: boolean): CamPose {
     return pose(pos, tgt, P ? 58 : 46, 0.014, focus);
   }
   if (sh === 'move') {
-    // from the side, square to the slide: the figure of light at frame right, its arm of light stretching
-    // left across the board, the AI piece crossing the frame from NOW onto the bright spiral
+    // behind the target square, the new player beyond the board: its ruled tethers run from its brain down to the
+    // piece (toward us), the route draws itself on the board, and the piece follows it onto the bright spiral
+    const C = P ? MOVE_CAM_P : MOVE_CAM;
     const u = smooth(seg(t, T.its - MOVE_CUT_LEAD, T.moves + BAG_CUT_AFTER));
-    const pos = P ? at(MOVE_AZ - 0.08, 4.4 - 0.3 * u, 1.35 - 0.1 * u) : at(MOVE_AZ, 3.4 - 0.25 * u, 1.0 - 0.08 * u);
-    const tgt = P ? V(0.45, 0.32, 0.55) : V(0.55 - 0.1 * u, 0.3, 0.3);
-    return pose(pos, tgt, P ? 56 : 44, 0.016, pos.distanceTo(aiPos(T, t)));
+    const pos = at(C.az, C.r - C.push * u, C.y - 0.1 * u);
+    const toSeat = seat.clone().sub(NOW).setY(0).normalize();
+    const tgt = NOW.clone().addScaledVector(toSeat, C.aim).setY(C.aimY);
+    return pose(pos, tgt, C.fov, C.ap, pos.distanceTo(aiPos(T, t)));
   }
   if (sh === 'bag') {
     // low by the pieces on NOW, the figure of light beyond them
@@ -217,7 +293,12 @@ function camera(T: T, t: number, P: boolean): CamPose {
     const dir = seat.clone().sub(p).setY(0).normalize();
     const side = V(-dir.z, 0, dir.x);
     const pos = p.clone().addScaledVector(dir, -(P ? 2.2 : 1.85) + 0.12 * u).addScaledVector(side, 0.55 - 0.1 * u).setY(0.5 + 0.04 * u);
-    const tgt = p.clone().addScaledVector(dir, 1.7).setY(0.55);
+    // (portrait leans toward the planned squares, so the tap on "bag" lands in frame)
+    const tgt = p.clone().addScaledVector(dir, 1.7).setY(0.55).lerp(tapPoint().setY(0.4), P ? BAG_LEAN_P : 0);
+    // a tiny camera kick when the ruled tap lands on "bag"
+    const kick = t > T.bag ? BAG_KICK * Math.exp(-(t - T.bag) / 0.09) * Math.cos((t - T.bag) * 40) : 0;
+    pos.y -= kick;
+    tgt.y -= kick * 0.6;
     return pose(pos, tgt, P ? 54 : 40, 0.018, pos.distanceTo(p) + 0.1);
   }
   // the confused silence, ours: a low orbit round the two pieces side by side (the AI piece on the bright
@@ -252,6 +333,8 @@ const section: CinemaSection = {
     lp = new LightPlayer(ctx.cin.lensUniforms);
     lp.group.scale.setScalar(PLAYER_SCALE);
     ctx.group.add(lp.group);
+    rl = new RuledLight(ctx.cin.lensUniforms);
+    ctx.group.add(rl.group);
     ai = new Piece('ai');
     ape = new Piece('ape');
     ai.group.scale.setScalar(AI_SCALE);
@@ -272,19 +355,19 @@ const section: CinemaSection = {
     const s = seatSurface('new');
     lp.group.position.copy(s.pos);
     lp.group.rotation.y = s.yaw;
-    const arm = armAt(T, t);
+    // it has no hands: the arms rest on the table edge while its ruled light moves the piece (drawMove)
     const said = smooth(seg(t, T.said - 0.05, T.said + 0.6));
     lp.update({
       t,
       reveal: 1,
       glow: 1 + 0.25 * said,
-      pulse: 0.9 * hit(t, T.moves, 0.3) + 0.7 * hit(t, T.bag, 0.25) + 0.5 * hit(t, T.said, 0.6),
-      lean: 0.1 + 0.18 * arm.amt,
+      pulse: 0.5 * hit(t, T.its, 0.3) + 0.8 * hit(t, T.moves, 0.3) + 0.4 * smooth(seg(t, T.think, T.bag)) * (t < T.bag ? 1 : 0) + 0.7 * hit(t, T.bag, 0.25) + 0.5 * hit(t, T.said, 0.6),
+      lean: 0.1,
       headPitch: 0.4,
-      look: aiPos(T, t),
+      look: t < T.moves + BAG_CUT_AFTER ? aiPos(T, t) : tapPoint(),
       lookAmt: 0.8,
-      armR: { target: arm.target, amt: arm.amt, wrist: 0.95, grip: arm.grip },
-    } as Parameters<LightPlayer['update']>[0]);
+      armR: { amt: 0 },
+    });
     // ---- the pieces
     ape.group.position.copy(NOW).add(APE_AT).setY(GT.tileY);
     ape.group.rotation.y = Math.PI * 0.85;
@@ -293,8 +376,10 @@ const section: CinemaSection = {
     ai.group.rotation.y = ATN + Math.PI;
     // in the peer and the crane the AI piece's own light is held down so its lattice reads
     const sh = shotAt(T, t);
-    const aiK = sh === 'peer' || sh === 'crane' ? AI_LIGHT_PEER : 1;
+    const aiK = sh === 'peer' || sh === 'crane' ? AI_LIGHT_PEER : sh === 'bag' ? AI_LIGHT_BAG : 1;
     ai.update({ grow: 1, time: t, light: aiK, glow: 0.18 + 0.5 * hit(t, T.moves, 0.5) + 0.3 * hit(t, T.bag, 0.4) });
+    // ---- its ruled light (after the player and the piece are posed)
+    drawMove(T, t);
     // ---- the table: candles out, smoke, the last ember, the board cold, the bright spiral lit
     const head = lp.head();
     const masks: Partial<Record<GodId, MaskPose>> = {};
@@ -313,7 +398,7 @@ const section: CinemaSection = {
       boardCold: 0.85,
       track: 1,
       track2: 1,
-      track2Light: (i) => (i === 1 ? 0.9 * hit(t, T.moves, 0.6) + 0.35 * smooth(seg(t, T.moves, T.moves + 0.3)) + 0.5 * hit(t, T.bag, 0.4) : 0),
+      track2Light: (i) => (i === 1 ? 0.9 * hit(t, T.moves, 0.6) + 0.35 * smooth(seg(t, T.moves, T.moves + 0.3)) + 0.5 * hit(t, T.bag, 0.4) : GHOST_SQ.includes(i) ? 0.6 * squareLit(T, t, GHOST_SQ.indexOf(i)) * (1 - seg(t, CRANE_AT, CRANE_AT + 2.5)) : 0),
       masks,
       humans: humanPoses(T, t),
       plates: { new: said },
@@ -334,7 +419,7 @@ const section: CinemaSection = {
     // ---- grade
     const G = cin.grade;
     G.exposure = GRADE.exposure;
-    G.bloom = (GRADE.bloom + 0.12 * hit(t, T.moves, 0.5)) * (aiK < 1 ? BLOOM_PEER : 1);
+    G.bloom = (GRADE.bloom + 0.12 * hit(t, T.moves, 0.5)) * (sh === 'peer' || sh === 'crane' ? BLOOM_PEER : 1);
     G.halation = GRADE.halation;
     G.vignette = GRADE.vignette;
     G.grain = GRADE.grain;
@@ -355,20 +440,23 @@ const section: CinemaSection = {
     const pad = 64;
     const fadeOut = 1 - seg(t, T.end - FADE[0], T.end - FADE[1]);
     frameMarks(c, cin.W, cin.H, 0.4 * fadeOut);
-    const read = (label: string, sub: string, a: number, col: string) => {
+    // the ruled light's soft halo (so the AI's lines read on a phone)
+    rl?.drawGlow(cin, 0.9 * fadeOut);
+    const read = (label: string, sub: string, a: number, col: string, y0 = pad) => {
       if (a <= 0.01) return;
       c.save();
       c.globalAlpha = a;
       mono(c, P ? 15 : 13, 500);
       c.fillStyle = col;
-      c.fillText(label, pad, pad + 14);
+      c.fillText(label, pad, y0 + 14);
       mono(c, P ? 13 : 12, 400);
       c.fillStyle = HUD.dim;
-      c.fillText(sub, pad, pad + 38);
+      c.fillText(sub, pad, y0 + 38);
       c.restore();
     };
     // MOVE 1 (mirror of the intro's)
-    if (sh === 'move') read(OUTRO.move.label, OUTRO.move.sub, smooth(seg(t, T.moves, T.moves + 0.3)), HUD.blue);
+    // (landscape: bottom left, under the board; the lyric sits high in this shot)
+    if (sh === 'move') read(OUTRO.move.label, OUTRO.move.sub, smooth(seg(t, T.moves, T.moves + 0.3)), HUD.blue, P ? pad : cin.H - pad - 44);
     // the confused silence, ours
     if (sh === 'peer' || sh === 'crane') read(OUTRO.silence.label, OUTRO.silence.sub, smooth(seg(t, LEAN_FROM, LEAN_FROM + 0.9)) * (1 - smooth(seg(t, END_CARD_AT - 1.5, END_CARD_AT - 0.5))), HUD.bone);
     // "(Said the AI)": a callout on the new player as its nameplate lights
@@ -431,6 +519,9 @@ const section: CinemaSection = {
     if (!T) return { font: 'mono', theme: 'blue' };
     // the AI: robot mono in Cherenkov blue; "(Said the AI)": a red whisper above the end card
     if (t > T.said - 1.0) return { font: 'mono', theme: 'red', place: P ? 0.6 : 0.62, scale: 1.0 };
+    // the move plays out on the board (the route and the plan for the next squares): landscape puts the line high,
+    // portrait at the foot of the frame (the player is at the top)
+    if (shotAt(T, t) === 'move') return { font: 'mono', theme: 'blue', place: P ? 0.9 : 'high', scale: 1.08, width: P ? 0.9 : 0.8 };
     return { font: 'mono', theme: 'blue', place: P ? 0.84 : 0.87, scale: 1.08, width: P ? 0.9 : 0.8 };
   },
 };

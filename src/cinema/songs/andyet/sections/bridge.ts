@@ -3,6 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { LightPlayer } from '../../../heroes/lightplayer.ts';
+import { RuledLight, AI_BOX, brackets, flashAt, pieceBox, tethers } from '../../../heroes/ay-aimove.ts';
 import { Piece } from '../../../heroes/pieces.ts';
 import { attachGodTable, getGodTable, GT, GODS, SEAT_ANGLE, TRACK, TRACK2, SQ, seatSurface, newChairAt, square2Pos, maskRest, type GodTable, type TableParams, type GodId, type MaskPose } from '../../../heroes/godtable.ts';
 import { cardsReady, ObjectionCard, Hand, HAND_POSES, mixPose, slapMotion, CARDS_LIGHT } from '../../../heroes/cards.ts';
@@ -28,8 +29,10 @@ import { BRIDGE } from '../copy.ts';
  *
  *  S1  124.0  "Now a new god pulls a chair up, and its piece is AI"
  *             a seed of light, the eighth chair slides in, the figure grows
- *             from its brain down; its arm of light stretches across the
- *             board and sets the AI piece on NOW, beside the little human
+ *             from its brain down. It has no hands to set a piece with: on
+ *             "and" four ruled lines of light run from its BRAIN down onto
+ *             NOW (heroes/ay-aimove.ts, No. 08's lattice) and print the AI
+ *             piece there bottom-up, beside the little human, whole on "AI"
  *  S2  128.6  "No claws, no shell, no body, just a brain. Sound like mine?"
  *             the gods' inventory card slides in by the AI piece: CLAWS 0 ·
  *             SHELL 0 · BODY 0 · BRAIN ✓; beside the ape's own card from
@@ -64,9 +67,20 @@ const SEED_LEAD = -0.1;
 const CHAIR_DUR = 1.1;
 /** S1: the figure grows from its brain down from "chair" over GROW_DUR */
 const GROW_DUR = 1.9;
-/** S1: the piece grows in its hand from "and" over PIECE_GROW; the arm crosses from "piece" and lands PLACE_LEAD before "AI" */
-const PIECE_GROW = 0.45;
-const PLACE_LEAD = 0.04;
+/**
+ * S1: the AI piece, printed by ruled light (it has no hands; heroes/ay-aimove.ts). Four tethers leave the brain on
+ * "and" + TETHER_LEAD and reach the piece's footprint on NOW after TETHER_DUR (a flash at each corner). The piece
+ * prints bottom-up at constant speed from "piece" + PRINT_FROM and is whole on "AI": the tether ends ride up its
+ * corners like a printer's gantry, with a scan square between them. The tethers let go RELEASE after "AI" and run
+ * back into the brain over RELEASE_BACK; the selection brackets go with them. Line weights in px at 1080.
+ */
+const TETHER_LEAD = 0.0;
+const TETHER_DUR = 0.26;
+const PRINT_FROM = 0.0;
+const RELEASE = 0.12;
+const RELEASE_BACK = 0.45;
+const W_TETHER = 2.0;
+const W_MARK = 1.8;
 /** S2: the inventory card's size (card units -> metres) and where it stands */
 const CARD_SCALE = 0.4;
 /** S2: the ape-god's hand size, and how long before "Sound" it wags before it freezes */
@@ -136,6 +150,8 @@ type ShotId = 's1' | 's2' | 's3' | 's6' | 's7' | 's8' | 's8b' | 's9';
 class Bridge {
   gt!: GodTable;
   lp!: LightPlayer;
+  /** the AI's ruled light (S1: it prints its piece onto NOW) */
+  rl!: RuledLight;
   ai!: Piece;
   ape!: Piece;
   T!: BT;
@@ -170,6 +186,8 @@ class Bridge {
     this.lp = new LightPlayer(ctx.cin.lensUniforms);
     this.lp.group.scale.setScalar(PLAYER_SCALE);
     ctx.group.add(this.lp.group);
+    this.rl = new RuledLight(ctx.cin.lensUniforms);
+    ctx.group.add(this.rl.group);
     this.ai = new Piece('ai');
     this.ai.setTag(BRIDGE.pieceTag);
     this.ape = new Piece('ape');
@@ -317,33 +335,47 @@ class Bridge {
     const seed = seg(t, T.god + SEED_LEAD, T.god + SEED_LEAD + 0.25);
     const grow = smooth(seg(t, T.chair, T.chair + GROW_DUR));
     const reveal = Math.max(0.035 * seed, grow);
-    const pg = smooth(seg(t, T.andPiece, T.andPiece + PIECE_GROW));
-    const reach = easeInOutCubic(seg(t, T.piece - 0.1, T.ai - PLACE_LEAD));
     const land = this.now.clone().add(AI_AT);
-    const h = this.ai.height * PIECE_SCALE;
-    const lift = Math.sin(Math.PI * reach) * 0.3;
-    const target = land.clone().setY(GT.tileY + h * 0.74 + lift);
-    const after = seg(t, T.ai + 0.2, T.ai + 1.0);
+    const t0 = T.andPiece + TETHER_LEAD;
+    const arrive = t0 + TETHER_DUR;
+    // the print: bottom-up at constant speed (a machine), whole on "AI"
+    const print = seg(t, T.piece + PRINT_FROM, T.ai);
+    const letGo = seg(t, T.ai + RELEASE, T.ai + RELEASE + RELEASE_BACK);
+    // no arm: it sits still, looks at the spot, and its brain lights as the lines go out and as the piece completes
     this.lp.update({
       t,
       reveal,
       glow: 0.55 + 0.45 * grow,
-      pulse: 0.8 * hit(t, T.ai, 0.25),
-      lean: 0.08 + 0.2 * reach - 0.1 * after,
-      headPitch: 0.35 + 0.1 * reach,
-      armR: { target, amt: reach * (1 - easeInOutCubic(after)), wrist: 0.95, grip: 0.15 + 0.5 * pg * (1 - after) },
+      pulse: 0.5 * hit(t, t0, 0.3) + 0.8 * hit(t, T.ai, 0.25),
+      lean: 0.08 + 0.06 * smooth(seg(t, t0, arrive)) * (1 - letGo),
+      headPitch: 0.4,
+      look: land,
+      lookAmt: 0.7 * smooth(seg(t, t0 - 0.3, t0)),
+      armR: { amt: 0 },
     });
-    // the AI piece: in its hand until it lands, then it stands on NOW
+    // the AI piece: it appears with the tethers' arrival and prints up inside them
     const pz = this.ai.group;
     if (t < T.ai) {
-      const hold = this.lp.grip('R');
-      pz.position.copy(hold).add(V(0, -h * 0.74, 0));
-      pz.visible = pg > 0.001;
+      pz.position.copy(land).setY(GT.tileY);
       pz.rotation.y = this.seatA + Math.PI;
-      this.ai.update({ grow: pg, glow: 0.5, time: t });
+      pz.visible = t >= arrive;
+      this.ai.update({ grow: print, glow: 0.5, time: t });
     }
     this.pieces(t, 0.4);
-    // camera: low across the board at the empty place; push in as it grows; then low on NOW for the placing
+    // its ruled light: brackets round the piece's footprint, tethers from the brain to their top corners (which rise
+    // with the print), a scan square at the print head, a flash at each corner on arrival and on the top on "AI"
+    const rl = this.rl.begin();
+    if (t >= t0 && letGo < 1) {
+      const top = lerp(0.15, AI_BOX.top, print);
+      const box = pieceBox(pz, { top });
+      brackets(rl, box, { draw: seg(t, arrive - 0.05, arrive + 0.12), alpha: 0.95 * (1 - letGo), width: W_MARK });
+      tethers(rl, this.lp.head(), box.top, { t, t0, dur: TETHER_DUR, release: T.ai + RELEASE, back: RELEASE_BACK, width: W_TETHER, signal: T.piece - 0.28 });
+      const scan = print > 0 && print < 1 ? 1 : 0;
+      if (scan) box.top.forEach((c, i) => rl.line(c, box.top[(i + 1) % 4], { alpha: 0.85, width: W_MARK, tip: 0 }));
+      for (const c of box.top) rl.flash(c, 0.45 * flashAt(t, arrive) + 0.35 * flashAt(t, T.ai), t < T.ai ? t - arrive : t - T.ai);
+    }
+    rl.end();
+    // camera: low across the board at the empty place; push in as it grows; then low on NOW for the printing
     const seat = seatSurface('new').pos;
     const look = seat.clone().add(V(0, 1.0, 0));
     const toSeat = seat.clone().setY(0).normalize();
@@ -352,7 +384,7 @@ class Bridge {
     const b: Cam = { pos: this.now.clone().addScaledVector(toSeat, -0.2).addScaledVector(side, 0.15).add(V(0, 0.55, 0)), tgt: look.clone().add(V(0, 0.05, 0)), fov: P ? 48 : 30, ap: 0.025 };
     let cam = mixCam(a, b, easeInOutCubic(seg(t, T.start, T.andPiece)));
     if (this.ft >= T.andPiece - CUT_LEAD) {
-      // the placing: low beside NOW, the arm of light comes at us down the board
+      // the printing: low beside NOW, the ruled light comes at us down the board from the player's brain
       const c: Cam = { pos: land.clone().addScaledVector(toSeat, -0.95).addScaledVector(side, -0.42).add(V(0, 0.26, 0)), tgt: land.clone().addScaledVector(toSeat, 0.5).add(V(0, 0.3, 0)), fov: P ? 54 : 38, ap: 0.012 };
       const focusOn = lerp(1.6, 0.98, smooth(seg(t, T.piece, T.ai)));
       cam = mixCam({ ...c, focus: focusOn }, { ...c, pos: c.pos.clone().addScaledVector(toSeat, 0.12), focus: focusOn }, easeInOutCubic(seg(t, T.andPiece, T.ai + 0.8)));
@@ -665,6 +697,7 @@ class Bridge {
     on(t >= T.andPiece && shot !== 's8', this.ai.group);
     on(shot !== 's8', this.ape.group);
     if (shot !== 's8b') this.mold.update(0, 0, false);
+    if (shot !== 's1') this.rl.begin().end();
     const cam =
       shot === 's1' ? this.s1(ctx, t)
       : shot === 's2' ? this.s2(ctx, t)
