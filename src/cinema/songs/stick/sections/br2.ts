@@ -6,17 +6,21 @@ import { seg, smooth, lerp, clamp01, hash, hit, shake, easeInOutCubic, easeOutBa
 import { setText as setText3d } from '../../../kit/text3d.ts';
 import { Thread, Glints, Hands, Fans, SIG, cargoShip, clayStamp, signalsReady, AnatomyFigure, type Pulse, type PaperPiece } from '../../../heroes/ps-signals.ts';
 import { codexReady, CODEX, type CodexCard } from '../../../heroes/ps-codex.ts';
+import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
+import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { StickSet, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
-import { type LatticeLines, SegBuilder, LatticeLines as LL } from '../../../heroes/ps-lattice.ts';
+import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { slam, InkPrint, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
 import { artReady } from '../../../heroes/hc-art.ts';
-import { VOICES, VOICES_ON_PAPER } from '../look.ts';
+import { VOICES } from '../look.ts';
 import { BR2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { br2Times, type Br2Times } from './br2-time.ts';
 import { DiagramStage, STAGE } from './br1-stage.ts';
-import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCard, followerType, POST } from './br2-cards.ts';
+import { MIND_AT } from './br1-mind.ts';
+import { endCam, SCREEN_LIGHT } from './br1-shots.ts';
+import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCard, followerType, POST, DOC } from './br2-cards.ts';
 
 /**
  * BRIDGE 2 · 181.3–204.9 · builder E. Storyboard: docs/storyboard-08.md (BRIDGE 2).
@@ -25,15 +29,17 @@ import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCa
  * (the email that ships cargo, the phone call), "where it would hit" (biology,
  * the brain, "maybe, maybe not").
  *
- * The lookout's answer, drawn the codex way on the diagram stage (br1-stage.ts):
- * the signal that made the figure stand runs on out of his fingertip and
- * across the world, a warm thread of light (a HUMAN signal is fire-gold; the
- * AI's own reach is lattice blue).
+ * On builder A's night beach (the fire is a screen's cool glow now; the mind
+ * hangs over the sea where the ship was), the lookout's diagrams (br1-stage.ts):
+ * the anatomy figure that just stood up, and the world as a dark codex map
+ * unrolled on the sand. The signal that made him stand runs on out of his
+ * fingertip and across the world: a warm thread of light (a HUMAN signal is
+ * fire-gold; the AI's own reach is lattice blue).
  *
  * Shots (frame time; every hit keyed to a sung word, br2-time.ts):
- *   A  → ships      the standing figure points; the pulse runs down his arm and out of
- *                   his fingertip as a cable across the floor and onto the world map, to
- *                   the ENVELOPE at the Gulf coast, which inks itself on "email"   "An email"
+ *   A  → ships      he points at the map; the pulse runs down his arm and out of his
+ *                   fingertip as a cable over the sand and onto the map, to the ENVELOPE
+ *                   at the Gulf coast, which inks itself on "email"            "An email"
  *   B  → a          the route lights from the Gulf across the Atlantic; the paper cargo
  *                   ship sails it from "cargo"                                    "ships the cargo."
  *   C  → An²        a phone line: CALL → ORDER → LAUNCH cards ink themselves on "phone",
@@ -42,55 +48,64 @@ import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCa
  *                   my own computer."); A RICH INVESTOR (a faceless black-paper silhouette)
  *                   on "rich"; coins arc into ITS WALLET, which counts to $50,000 on "fifty
  *                   thousand"
- *   E  → There      "Official.": the DOCUMENTED · 2024 card (@Truth_Terminal, small); the
- *                   clay stamp lands ALREADY HAPPENED on the choir's "happened"
- *   F  → And²       up over the world: paper hands pop up everywhere, each holding a coin,
- *                   a lattice line from the AI to each; then cheering fans round the post,
- *                   250,000 FOLLOWERS
- *   G  → end        the knowledge map: the figure lit in three bands (PHYSICS bright at
- *                   his feet, BIOLOGY dim, THE BRAIN dark); one ruled line of light goes
- *                   straight into the dark on "hits"; "maybe, maybe not (we don't know
- *                   these rules)"
+ *   E  → hands      "Official.": DOCUMENTED · 2024 (@Truth_Terminal, small) lies back on the
+ *                   map; the clay stamp prints ALREADY HAPPENED on the choir's "happened"
+ *   F  → And²       up over the world (the other cards gone): paper hands pop up
+ *                   everywhere, each holding up a coin, a lattice line from the AI to each;
+ *                   then down to the post as cheering fans pop up, 250,000 FOLLOWERS
+ *   G  → end        the knowledge map, carried by the body: its levers and joints lit
+ *                   (PHYSICS), its heart dim (BIOLOGY), its head dark (THE BRAIN); one ruled
+ *                   line from the mind on the horizon goes straight into the dark head on
+ *                   "hits"; "maybe, maybe not (we don't know these rules)"
  * Words: copy.ts BR2. Edit map: ../EDIT.md (E · BR1 + BR2).
  */
 
 // ---------------------------------------------------------------- tweakables
 /** A: the pulse leaves the fingertip this long before "email"; the cable takes CABLE_DUR to reach the envelope */
-const CABLE_LEAD = 0.3;
-const CABLE_DUR = 0.55;
-/** B: the route draws from "ships" over ROUTE_DUR; the ship sails from "cargo" for SHIP_DUR */
+const CABLE_LEAD = 0.28;
+const CABLE_DUR = 0.5;
+/** B: the route draws from "ships" over ROUTE_DUR; the ship sails from "cargo" for SHIP_DUR, from SHIP_FROM to SHIP_TO along it */
 const ROUTE_DUR = 1.25;
-const SHIP_DUR = 2.6;
-/** B: where along the route the ship starts and stops (0..1) */
-const SHIP_FROM = 0.07;
-const SHIP_TO = 0.6;
-/** C: each chain card inks itself this long after the line reaches it (s) */
+const SHIP_DUR = 2.4;
+const SHIP_FROM = 0.06;
+const SHIP_TO = 0.55;
+/** C: each chain card inks itself over this long from the moment the line reaches it (on its word) */
 const CHAIN_INK = 0.22;
 /** D: the post pops up this long before "AI"; the investor on "rich" + INVESTOR_LAG */
 const POST_LEAD = 0.25;
 const INVESTOR_LAG = 0.0;
 /** D: coins leave the investor from "sent"; the counter rolls from "fifty" to the end of "thousand" */
 const COINS = 14;
-/** E: the stamp lands on "happened" + STAMP_LAG */
+/** E: the stamp lands on "happened" + STAMP_LAG; it holds STAMP_HOLD and lifts away over STAMP_LIFT */
 const STAMP_LAG = 0.0;
-/** F: the hands pop up between "hands" and the end of "everywhere"; fans between "cheering" and "free" */
-const HAND_N = 34;
-/** F: how tall a hand stands (m) */
-const HAND_SIZE = 0.3;
-const FAN_N = 26;
-/** G: the line arrives in the dark on "hits" + LINE_LAG, travelling LINE_DUR */
-const LINE_LAG = 0.05;
-const LINE_DUR = 0.5;
+const STAMP_HOLD = 0.16;
+const STAMP_LIFT = 0.3;
 /** E: the document lies back this much (rad) so the stamp comes down onto it */
-const DOC_TILT = -1.05;
-/** G: region light (paper brightness) for the knowledge map */
-const REGIONS = { body: 0.5, head: 0.14 };
-/** the warm light that travels with the head of the signal (lights the paper it passes) */
-const SIGNAL_LIGHT = 0.3;
+const DOC_TILT = -1.0;
+/** E: the stamp's print, in the document's own metres (width, height) */
+const PRINT = { w: 0.38, h: 0.14 };
+/** F: the hands pop up between "hands" and the end of "everywhere"; how tall one stands (m) */
+const HAND_N = 34;
+const HAND_SIZE = 0.32;
+/** F: the fans round the post */
+const FAN_N = 26;
+/** G: the line from the mind arrives in the dark head on "hits" + LINE_LAG, travelling LINE_DUR */
+const LINE_LAG = 0.05;
+const LINE_DUR = 0.55;
+/** G: paper brightness by region (the body under the knowledge map's light) */
+const REGIONS = { body: 0.62, head: 0.12 };
 /** G: tag size (× the tag's drawing) */
-const K_TAG = 2.7;
-/** grade */
-const GRADE = { exposure: 1.0, vignette: 0.5, bloom: 0.4 };
+const K_TAG = 2.2;
+/** G: how far in front of the figure (toward +x, the way he faces) the region tags stand (m) */
+const TAG_X = 0.66;
+/** the warm light travelling with the head of the signal (it lights the paper it passes) */
+const SIGNAL_LIGHT = 0.28;
+/** the fire stays low (embers); the night is lit by the screen's glow, the moon and our pools */
+const FIRE = 0.12;
+/** the mind on the horizon glows quieter behind the diagrams (full in G) */
+const MIND_GLOW = 0.5;
+/** grade (A's night grade, gradeShore) */
+const GRADE = { exposure: 1.05, vignette: 0.5, bloom: 0.42 };
 
 /** places on the map (lon, lat) */
 const PLACE = {
@@ -99,10 +114,10 @@ const PLACE = {
     [-96.1, 19.2], [-92.5, 22.6], [-86, 24.0], [-81, 24.2], [-79.6, 26.2], [-72, 31.5], [-55, 38.5], [-35, 43.8], [-16, 47.2], [-6, 48.8], [0, 50.0], [2.6, 51.2], [4.1, 51.9],
   ] as [number, number][],
   chain: [[-38, -12], [-24, -12], [-10, -12]] as [number, number][],
-  post: [62, -21] as [number, number],
-  investor: [84, -21.5] as [number, number],
-  wallet: [43, -34] as [number, number],
-  doc: [64, -44] as [number, number],
+  post: [62, -20] as [number, number],
+  investor: [86, -20.5] as [number, number],
+  wallet: [43, -33] as [number, number],
+  doc: [66, -54] as [number, number],
 };
 /** cities where hands pop up ("everywhere"), lon/lat */
 const CITIES: [number, number][] = [
@@ -115,8 +130,11 @@ const CITIES: [number, number][] = [
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
 let T: Br2Times;
 interface World {
+  shore: PsShore;
   st: DiagramStage;
   fig: AnatomyFigure;
+  mind: LatticeShip;
+  screen: THREE.PointLight;
   cable: Thread;
   route: Thread;
   phone: Thread;
@@ -127,7 +145,7 @@ interface World {
   brain: LatticeLines;
   investor: Silhouette;
   investorTag: CodexCard;
-  wallet: { card: CodexCard; amount: ReturnType<typeof walletCard>['amount'] };
+  wallet: ReturnType<typeof walletCard>;
   followers: ReturnType<typeof followerType>;
   doc: CodexCard;
   stamp: THREE.Group;
@@ -143,7 +161,6 @@ interface World {
   kCaption: CodexCard;
   sticks: StickSet;
   pointAt: THREE.Vector3;
-  finger: THREE.Vector3;
   handPos: THREE.Vector3[];
   handT: number[];
   fanPos: THREE.Vector3[];
@@ -153,36 +170,40 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const ll = (p: [number, number], y = 0) => W.st.map.ll(p[0], p[1], y);
 
 const shotAt = (t: number): Shot =>
-  t < T.ships - 0.05 ? 'A' : t < T.a - 0.12 ? 'B' : t < T.an2 - 0.2 ? 'C' : t < T.official - 0.12 ? 'D' : t < T.there - 0.25 ? 'E' : t < T.and2 - 0.12 ? 'F' : 'G';
+  t < T.ships - 0.05 ? 'A' : t < T.a - 0.12 ? 'B' : t < T.an2 - 0.2 ? 'C' : t < T.official - 0.12 ? 'D' : t < T.hands - 0.3 ? 'E' : t < T.and2 - 0.12 ? 'F' : 'G';
 
-/** the arm pulse: it reaches the fingertip at cableT0() */
+/** the arm pulse reaches the fingertip at cableT0() and runs on as the cable */
 const cableT0 = () => T.email - CABLE_LEAD;
-const armPulse = (): Pulse => ({ t0: cableT0() - (AnatomyFigure.fingerTime({ t0: 0, branches: 'arm' }) - 0), branches: 'arm' });
+const armPulses = (): Pulse[] => {
+  const t0 = cableT0() - (AnatomyFigure.fingerTime({ t0: 0, branches: 'arm' }) - 0);
+  return [
+    { t0, branches: 'arm' },
+    { t0: t0 + 0.32, branches: 'arm' },
+  ];
+};
 const cableHead = (t: number) => clamp01((t - cableT0()) / CABLE_DUR);
 const envInkT = () => cableT0() + CABLE_DUR;
 const routeHead = (t: number) => clamp01((t - T.ships) / ROUTE_DUR);
-const shipU = (t: number) => SHIP_FROM + (1 - Math.pow(1 - clamp01((t - T.cargo + 0.15) / SHIP_DUR), 2)) * (SHIP_TO - SHIP_FROM);
-/** the phone line reaches card k at these times (on its word) */
+const shipU = (t: number) => SHIP_FROM + (1 - Math.pow(1 - clamp01((t - T.cargo + 0.1) / SHIP_DUR), 2)) * (SHIP_TO - SHIP_FROM);
+/** the phone line reaches card k on its word: "phone", "fires", "missile" */
 const chainT = (k: number) => [T.phone, T.fires, T.missile][k];
 const phoneHead = (t: number) => {
-  // the line reaches card 0 on "phone", card 1 on "fires", card 2 on "missile" (stops in between)
-  const stops = [0.42, 0.71, 1.0];
-  const t0 = T.a - 0.1;
+  const stops = [0.5, 0.75, 1.0];
+  const t0 = T.a - 0.12;
   if (t < t0) return 0;
   if (t < chainT(0)) return lerp(0, stops[0], smooth((t - t0) / (chainT(0) - t0)));
   if (t < chainT(1)) return lerp(stops[0], stops[1], smooth((t - chainT(0)) / (chainT(1) - chainT(0))));
   if (t < chainT(2)) return lerp(stops[1], stops[2], smooth((t - chainT(1)) / (chainT(2) - chainT(1))));
   return 1;
 };
-const postUp = (t: number) => easeOutBack(clamp01((t - (T.ai - POST_LEAD)) / 0.45), 1.2);
-const investorUp = (t: number) => easeOutBack(clamp01((t - (T.rich + INVESTOR_LAG - 0.15)) / 0.4), 1.4);
-const walletUp = (t: number) => easeOutBack(clamp01((t - (T.he - 0.35)) / 0.4), 1.3);
-const docUp = (t: number) => easeOutBack(clamp01((t - (T.official - 0.25)) / 0.4), 1.2);
+const popUp = (t: number, t0: number, dur = 0.42, k = 1.3) => easeOutBack(clamp01((t - t0) / dur), k);
 const stampT = () => T.happened + STAMP_LAG;
 const amountAt = (t: number) => {
   const u = smooth(clamp01((t - T.fifty) / (T.thousandEnd - T.fifty)));
   return Math.round((u * BR2.wallet.final) / 50) * 50;
 };
+/** the line from the mind into the dark head (the knowledge map) */
+const lineSpec = (): StickSpec => arriveAt({ from: MIND_AT.centre.clone().add(V(0, -6, 0)), to: W.fig.brainWorld(), at: T.hits + LINE_LAG, dur: LINE_DUR, hold: 4, fade: 0.4, glow: 1.2, width: 2.2 });
 
 // ---------------------------------------------------------------- cameras
 interface Cam {
@@ -196,36 +217,37 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   const P = ctx.cin.portrait;
   if (s === 'A') {
     // from br1's last framing (the standing figure) along the cable to the envelope
-    const u = easeInOutCubic(seg(t, T.t0 + 0.1, envInkT() + 0.15));
+    const u = easeInOutCubic(seg(t, T.t0 + 0.12, envInkT() + 0.15));
     const env = ll(PLACE.veracruz, 0.06);
-    const p0 = P ? V(1.25, 1.1, 3.6) : V(1.5, 1.15, 2.7);
-    const t0 = P ? V(0.25, 0.9, 0) : V(0.55, 0.85, 0);
-    const p1 = env.clone().add(P ? V(-0.32, 0.22, 0.62) : V(-0.42, 0.2, 0.5));
-    const tgt = t0.clone().lerp(env, u);
-    const pos = p0.clone().lerp(p1, u);
-    pos.y += Math.sin(Math.PI * u) * 0.25;
-    return { pos, tgt, fov: lerp(P ? 42 : 32, P ? 44 : 34, u), ap: lerp(0.012, 0.006, u) };
+    const c0 = endCam(W.st, P);
+    const p1 = env.clone().add(P ? V(-0.3, 0.26, 0.7) : V(-0.42, 0.22, 0.55));
+    const pos = c0.pos.clone().lerp(p1, u);
+    pos.y += Math.sin(Math.PI * u) * 0.2;
+    return { pos, tgt: c0.tgt.clone().lerp(env, u), fov: lerp(c0.fov, P ? 46 : 34, u), ap: lerp(0.01, 0.005, u) };
   }
   if (s === 'B') {
-    // over the envelope as the route lights, then chasing the ship east, low over the Atlantic
+    // over the envelope as the route lights, then chasing the ship toward the sea
     const u = smooth(seg(t, T.ships - 0.05, T.cargo + 0.6));
     const env = ll(PLACE.veracruz, 0.0);
     const su = Math.max(0.01, shipU(t));
     const ship = W.route.at(su);
     const ahead = W.route.at(Math.min(1, su + 0.3));
     const dir = ahead.clone().sub(ship).setY(0).normalize();
-    const chase = ship.clone().addScaledVector(dir, P ? -0.55 : -0.48).add(V(0.14, P ? 0.3 : 0.22, 0.22));
+    // the side of the route toward the land (+z): the ship is a paper standee, so we see it side-on
+    let side = V(-dir.z, 0, dir.x);
+    if (side.z < 0) side = side.negate();
+    const chase = ship.clone().addScaledVector(side, P ? 0.55 : 0.42).addScaledVector(dir, -0.12).add(V(0, P ? 0.22 : 0.16, 0));
     const pos = env.clone().add(P ? V(-0.4, 0.5, 0.75) : V(-0.38, 0.42, 0.6)).lerp(chase, u);
-    const tgt = env.clone().add(V(0.25, 0, -0.1)).lerp(ship.clone().lerp(ahead, 0.35), u);
+    const tgt = env.clone().add(V(0.25, 0, -0.1)).lerp(ship.clone().add(V(0, 0.03, 0)).lerp(ahead, 0.25), u);
     return { pos, tgt, fov: P ? 50 : 36, ap: 0.0035, focus: pos.distanceTo(ship) };
   }
   if (s === 'C') {
     // a lateral track along CALL → ORDER → LAUNCH (front, a little low)
-    const u = smooth(seg(t, T.a - 0.2, T.missileEnd + 0.2));
+    const u = smooth(seg(t, T.a - 0.2, T.missile + 0.15));
     const a = ll(PLACE.chain[0], 0.09);
     const b = ll(PLACE.chain[2], 0.09);
-    const tgt = a.clone().lerp(b, lerp(0.15, 0.85, u));
-    const pos = tgt.clone().add(P ? V(-0.05, 0.08, 0.7) : V(-0.1, 0.05, 0.5));
+    const tgt = a.clone().lerp(b, lerp(0.05, 0.95, u));
+    const pos = tgt.clone().add(P ? V(-0.05, 0.08, 0.72) : V(-0.1, 0.05, 0.5));
     return { pos, tgt, fov: P ? 50 : 38, ap: 0.006 };
   }
   if (s === 'D') {
@@ -243,35 +265,32 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   if (s === 'E') {
     // looking down onto the document as it lies back; the stamp lands; a small kick
-    const doc = W.doc.world(0, 18);
+    const doc = W.doc.world(DOC.stamp[0], DOC.stamp[1] + 6);
     const nrm = new THREE.Vector3(0, 0, 1).applyQuaternion(W.doc.root.quaternion).normalize();
-    const u = smooth(seg(t, T.official - 0.15, T.there));
-    const pos = doc.clone().addScaledVector(nrm, P ? 0.72 : 0.5).add(V(0, 0.05, 0.12)).addScaledVector(nrm, -0.06 * u);
-    const k = hit(t, stampT(), 0.12);
-    pos.add(shake(t, 0.006 * k, 3));
-    return { pos, tgt: doc.clone().add(V(0, P ? -0.06 : -0.045, 0)), fov: P ? 46 : 36, ap: 0.005 };
+    const u = smooth(seg(t, T.official - 0.15, T.hands));
+    const pos = doc.clone().addScaledVector(nrm, P ? 0.6 : 0.42).add(V(0, P ? -0.06 : -0.04, P ? 0.2 : 0.16)).addScaledVector(nrm, -0.05 * u);
+    pos.add(shake(t, 0.006 * hit(t, stampT(), 0.12), 3));
+    return { pos, tgt: doc.clone().add(V(0, P ? -0.06 : -0.045, 0)), fov: P ? 46 : 37, ap: 0.004 };
   }
   if (s === 'F') {
     // up over the world for "everywhere", then down onto the post and its fans
-    const up = easeInOutCubic(seg(t, T.there - 0.25, T.hire + 0.2));
+    const up = easeInOutCubic(seg(t, T.hands - 0.3, T.hire + 0.3));
     const down = easeInOutCubic(seg(t, T.everywhereEnd - 0.3, T.fans));
-    const centre = W.st.map.centre.clone().add(V(0.2, 0, 0.1));
-    const high = P ? V(centre.x + 0.1, 3.4, centre.z + 3.0) : V(centre.x - 0.2, 2.1, centre.z + 2.35);
-    const doc = W.doc.world(0, 18);
-    const start = camFor(ctx, 'E', T.there - 0.26).pos;
+    const M = STAGE.map;
+    const centre = V(M.x + 0.25, W.st.ground(M.x, M.z), M.z - 0.05);
+    const high = P ? centre.clone().add(V(-0.6, 1.9, 2.6)) : centre.clone().add(V(-1.1, 1.15, 2.1));
+    const start = camFor(ctx, 'E', T.hands - 0.31);
     const post = ll(PLACE.post, 0.18);
     const fansCam = post.clone().add(P ? V(0.05, 0.5, 1.5) : V(0.05, 0.36, 1.1));
-    let pos = start.clone().lerp(high, up);
-    let tgt = doc.clone().lerp(centre, up);
-    pos = pos.lerp(fansCam, down);
-    tgt = tgt.lerp(post, down);
-    return { pos, tgt, fov: lerp(P ? 46 : 36, P ? 52 : 40, up * (1 - down)), ap: lerp(0.005, 0.003, up * (1 - down)) };
+    const pos = start.pos.clone().lerp(high, up).lerp(fansCam, down);
+    const tgt = start.tgt.clone().lerp(centre.clone().add(V(0.5, 0, -0.35)), up).lerp(post, down);
+    return { pos, tgt, fov: lerp(P ? 46 : 36, P ? 52 : 40, up * (1 - down)), ap: lerp(0.004, 0.003, up * (1 - down)) };
   }
-  // G: the knowledge map: the figure and its tags from the front, the page behind; a slow push
+  // G: the knowledge map: the figure from the front, the mind over the sea behind; a slow push
   const u = smooth(seg(t, T.and2 - 0.12, T.t1));
-  const pos = P ? V(0.55, 1.05, 4.4).lerp(V(0.45, 1.15, 3.9), u) : V(0.75, 1.0, 3.5).lerp(V(0.65, 1.1, 3.0), u);
-  const tgt = P ? V(0.1, 1.0, 0).lerp(V(0.1, 1.08, 0), u) : V(0.2, 0.98, 0).lerp(V(0.25, 1.05, 0), u);
-  return { pos, tgt, fov: P ? 46 : 34, ap: 0.008 };
+  const pos = W.st.at(P ? -0.55 : -0.95, P ? 0.95 : 0.9, P ? 3.9 : 3.6).lerp(W.st.at(P ? -0.5 : -0.85, P ? 1.0 : 0.98, P ? 3.4 : 3.1), u);
+  const tgt = W.st.at(P ? -0.05 : -0.45, P ? 1.2 : 1.1, -0.6);
+  return { pos, tgt, fov: P ? 48 : 36, ap: 0.006 };
 }
 
 // ---------------------------------------------------------------- the section
@@ -280,57 +299,54 @@ const section: CinemaSection = {
     T = br2Times(ctx);
     const cin = ctx.cin;
     await Promise.all([signalsReady(), codexReady(), artReady()]);
-    const st = new DiagramStage(cin);
+    const shore = new PsShore(cin, {});
+    ctx.group.add(shore.group);
+    const st = new DiagramStage(cin, shore);
     ctx.group.add(st.group);
-    W = { st } as World;
-    const fig = st.fig;
-    W.fig = fig;
-    // where he points (the floor just short of the map) and his fingertip there
-    W.pointAt = V(1.15, 0.0, 0.32);
-    fig.update({ t: T.email, stand: 1, point: W.pointAt, pointAmt: 1 });
-    W.finger = fig.finger();
-    // ---- A: the cable: fingertip → floor → across the map's Pacific edge → the envelope
+    W = { shore, st } as World;
+    W.fig = st.fig;
+    W.mind = new LatticeShip(cin);
+    ctx.group.add(W.mind.group);
+    W.screen = new THREE.PointLight(SCREEN_LIGHT.color, SCREEN_LIGHT.intensity, 14, 1.4);
+    W.screen.position.set(0, 1.2, 0.1);
+    ctx.group.add(W.screen);
+    // where he points (the map's west edge in front of him) and his fingertip there
+    const F0 = STAGE.figure;
+    W.pointAt = V(STAGE.map.x - STAGE.map.w / 2 + 0.1, st.ground(F0.x + 1, F0.z), F0.z + 0.05);
+    W.fig.update({ t: T.email, stand: 1, point: W.pointAt, pointAmt: 1, seat: false });
+    const f = W.fig.finger();
+    // ---- A: the cable: fingertip → the sand → onto the map → across to the envelope
     const env = ll(PLACE.veracruz, 0.0);
-    const f = W.finger;
-    const cablePts = [
-      f.clone(),
-      f.clone().lerp(W.pointAt, 0.55).add(V(0, -0.05, 0)),
-      W.pointAt.clone().setY(0.004),
-      V(STAGE.map.centre.x - STAGE.map.w / 2 - 0.1, 0.004, 0.36),
-      ll([-120, 22], 0.004),
-      env.clone().add(V(-0.06, 0.004, 0.03)),
-      env.clone().add(V(-0.012, 0.03, 0.005)),
-    ];
+    const g = (x: number, z: number, y = 0.006) => V(x, st.ground(x, z) + y, z);
+    const edge = ll([-175, 4], 0.004);
+    const cablePts = [f.clone(), f.clone().lerp(W.pointAt, 0.5).add(V(0, -0.06, 0)), g(W.pointAt.x - 0.15, W.pointAt.z), edge, ll([-140, 12], 0.004), ll([-112, 18], 0.004), env.clone().add(V(-0.05, 0.004, 0.025)), env.clone().add(V(-0.012, 0.03, 0.006))];
     W.cable = new Thread(cin, cablePts, { radius: 0.0028, color: SIG.gold, intensity: 1.2 });
     ctx.group.add(W.cable.mesh);
     W.envelope = envelopeCard(cin);
     ctx.group.add(W.envelope.root);
     // ---- B: the sea route and the ship
-    W.route = new Thread(cin, W.st.map.route(PLACE.route, 0.0035), { radius: 0.0022, color: SIG.gold, intensity: 1.0, dash: 0.02 });
+    W.route = new Thread(cin, st.map.route(PLACE.route, 0.0035), { radius: 0.0022, color: SIG.gold, intensity: 1.0, dash: 0.02 });
     ctx.group.add(W.route.mesh);
     W.ship = cargoShip(cin, 0.17);
     ctx.group.add(W.ship.root);
     // ---- C: the phone line and its cards
-    const c0 = ll(PLACE.chain[0], 0.0035);
-    const c1 = ll(PLACE.chain[1], 0.0035);
-    const c2 = ll(PLACE.chain[2], 0.0035);
-    W.phone = new Thread(cin, [env.clone().add(V(0.02, 0.0035, 0.02)), ll([-70, 6], 0.0035), ll([-52, -8], 0.0035), c0, c1, c2], { radius: 0.0022, color: SIG.gold, intensity: 1.1, straight: false });
+    W.phone = new Thread(cin, st.map.route([PLACE.veracruz, [-80, 6], [-58, -6], ...PLACE.chain], 0.0035), { radius: 0.0022, color: SIG.gold, intensity: 1.1 });
     ctx.group.add(W.phone.mesh);
     W.chain = [0, 1, 2].map((k) => {
       const c = chainCard(cin, k);
       ctx.group.add(c.root);
       return c;
     });
-    // ---- D: the post, its lattice avatar, the investor, the wallet, the coins
+    // ---- D: the post and its lattice avatar, the investor, the wallet, the coins
     W.post = postCard(cin);
     ctx.group.add(W.post.root);
     W.brain = botBrain(cin, POST.avatarR * 0.01 * 0.78);
     W.post.piece.parts.card.add(W.brain.mesh);
     W.brain.mesh.position.set(POST.avatar[0] * 0.01, POST.avatar[1] * 0.01, 0.006);
     W.followers = followerType();
-    W.followers.position.set(-0.12, 0.31, 0.004);
+    W.followers.position.set(-0.125, 0.313, 0.004);
     W.post.piece.parts.card.add(W.followers);
-    W.investor = new Silhouette({ kind: 'man', figure: 'full', mode: 'standee', height: 0.34, hat: true, facing: -1, env: cin.envMap, seed: 8 });
+    W.investor = new Silhouette({ kind: 'man', figure: 'full', mode: 'standee', height: 0.36, hat: true, facing: -1, env: cin.envMap, seed: 8 });
     ctx.group.add(W.investor.root);
     W.investorTag = tagCard(cin, BR2.investor, { band: CODEX.white, size: 4.6, seed: 261 });
     ctx.group.add(W.investorTag.root);
@@ -343,27 +359,27 @@ const section: CinemaSection = {
     W.coins.castShadow = true;
     W.coins.frustumCulled = false;
     ctx.group.add(W.coins);
-    // ---- E: the document and the stamp
+    // ---- E: the document, the stamp and its print
     W.doc = docCard(cin);
     ctx.group.add(W.doc.root);
-    W.stamp = clayStamp(cin, 0.27, 0.1);
+    W.stamp = clayStamp(cin, PRINT.w * 0.62, PRINT.h * 0.62);
     ctx.group.add(W.stamp);
-    W.print = new InkPrint(cin as never, BR2.stamp, { w: 0.27, h: 0.1, seed: 5, color: 0xb01e14 });
+    W.print = new InkPrint(cin as never, BR2.stamp, { w: PRINT.w, h: PRINT.h, seed: 5, color: 0xb01e14 });
     W.doc.piece.parts.card.add(W.print.mesh);
-    W.print.mesh.position.set(0, 0.17, 0.0045);
-    W.print.mesh.rotation.z = 0.06;
+    W.print.mesh.position.set(DOC.stamp[0] * 0.01, DOC.stamp[1] * 0.01, 0.0045);
+    W.print.mesh.rotation.z = 0.05;
     // ---- F: hands everywhere, the AI's reach to each, the fans
     W.hands = new Hands(cin, HAND_N, HAND_SIZE);
     ctx.group.add(W.hands.group);
-    W.handPos = CITIES.slice(0, HAND_N).map((c) => ll(c, 0.002));
+    W.handPos = CITIES.slice(0, HAND_N).map((c) => ll(c, 0.0));
     W.handT = W.handPos.map((_, i) => lerp(T.hands - 0.1, T.everywhereEnd - 0.25, Math.pow(hash(i * 3.7 + 1), 0.8)));
     const reachB = new SegBuilder();
-    const avatar = () => ll(PLACE.post, 0).add(V(POST.avatar[0] * 0.01 * 0.9, POST.avatar[1] * 0.01 * 0.9, 0.01));
+    const avatar = () => ll(PLACE.post, 0).add(V(POST.avatar[0] * 0.01 * 0.92, POST.avatar[1] * 0.01 * 0.92, 0.01));
     const t0r = T.hands - 0.2;
     const t1r = T.everywhereEnd;
     W.handPos.forEach((p, i) => {
       const a = avatar();
-      const b = p.clone().add(V(0, W.hands.size * 0.95, 0));
+      const b = p.clone().add(V(0, HAND_SIZE * 0.95, 0));
       const mid = a.clone().lerp(b, 0.5).add(V(0, 0.35 + 0.25 * hash(i * 1.3), 0));
       const pts: THREE.Vector3[] = [];
       for (let k = 0; k <= 12; k++) {
@@ -372,22 +388,23 @@ const section: CinemaSection = {
       }
       reachB.poly(pts, { kind: 1, order: clamp01((W.handT[i] - 0.35 - t0r) / (t1r - t0r)), dur: 0.08, bright: 0.7 });
     });
-    W.reach = new LL(cin, reachB, { width: 1.2, intensity: 1.6 });
+    W.reach = new LatticeLines(cin, reachB, { width: 1.2, intensity: 1.6 });
     ctx.group.add(W.reach.mesh);
     W.fans = new Fans(cin, FAN_N);
     ctx.group.add(W.fans.group);
-    const postP = ll(PLACE.post, 0);
     W.fanPos = Array.from({ length: FAN_N }, (_, i) => {
       const a = lerp(-1.25, 1.25, i / (FAN_N - 1)) + (hash(i * 5.1) - 0.5) * 0.08;
       const r = 0.42 + 0.14 * (i % 3) + 0.05 * hash(i * 2.2);
-      return postP.clone().add(V(Math.sin(a) * r, 0.002, Math.cos(a) * r * 0.55 + 0.12));
+      const lo = PLACE.post[0] + (Math.sin(a) * r * 60) / 1;
+      const la = PLACE.post[1] - Math.cos(a) * r * 0.55 * 60 - 7;
+      return ll([lo, la], 0);
     });
     // ---- glints at the heads of the threads, and the travelling signal light
     W.glints = new Glints(cin, 8, { color: SIG.goldHot, size: 0.02 });
     ctx.group.add(W.glints.points);
     W.signal = new THREE.PointLight(0xffb45a, 0, 0.9, 1.6);
     ctx.group.add(W.signal);
-    // ---- G: the knowledge map's tags (on the page beside the figure), the line, the caption
+    // ---- G: the knowledge map: tags at the body's regions, the title, the caption, the line
     const K = BR2.knowledge;
     W.kTags = [
       tagCard(cin, K.physics.name, { band: CODEX.yellow, size: 5.2, seed: 271, sub: K.physics.note }),
@@ -417,61 +434,63 @@ const section: CinemaSection = {
     const s = shotAt(sub.frameT);
     const P = cin.portrait;
     const st = W.st;
-    // ---- the figure: standing, pointing at the map; the arm pulse; the knowledge map's regions
-    const pointAmt = s === 'G' ? 1 - smooth(seg(t, T.and2 - 0.3, T.and2 + 0.4)) : smooth(seg(t, T.t0, T.t0 + 0.45));
+    const map = s !== 'G';
+    // ---- the figure: standing, pointing at the map; the arm pulses; the knowledge map's regions
     const knowledge = s === 'G' ? smooth(seg(t, T.and2 - 0.1, T.smarter + 0.3)) : 0;
+    const pointAmt = s === 'G' ? 1 - smooth(seg(t, T.and2 - 0.3, T.and2 + 0.4)) : smooth(seg(t, T.t0, T.t0 + 0.42));
     W.fig.update({
       t,
       stand: 1,
       point: W.pointAt,
       pointAmt,
-      pulses: [armPulse(), { t0: armPulse().t0 + 0.35, branches: 'arm' }],
-      brain: s === 'A' ? 0.6 : 0.2 * (1 - knowledge),
+      pulses: armPulses(),
+      brain: s === 'A' ? 0.6 : 0.15 * (1 - knowledge),
       nerves: s === 'A' ? 0.5 : 0,
       skullBox: 1 - knowledge,
       seat: false,
       regions: { body: lerp(1, REGIONS.body, knowledge), head: lerp(1, REGIONS.head, knowledge) },
     });
+    // ---- the mind on the horizon (builder B's ship at toMind = 1, where it folded in br1)
+    W.mind.update(t, { toMind: 1, glow: s === 'G' ? 1 : MIND_GLOW, pos: MIND_AT.shipPos(1), scale: MIND_AT.scale, heading: MIND_AT.heading, light: 0.6 });
     // ---- A: the cable and the envelope
     const ch = cableHead(t);
-    W.cable.set({ draw: ch, base: lerp(0.9, 0.35, smooth(seg(t, envInkT(), envInkT() + 1.2))), head: 3, pulses: [], show: s === 'G' ? 0 : 1 });
-    const env = ll(PLACE.veracruz, 0);
-    W.envelope.set({ pos: env, scale: 0.36, draw: smooth(seg(t, envInkT() - 0.05, envInkT() + 0.35)), lift2: 0.04 + 0.22 * hit(t, envInkT(), 0.4), yaw: -0.15, show: s === 'G' ? 0 : 1 });
+    W.cable.set({ draw: ch, base: lerp(0.9, 0.35, smooth(seg(t, envInkT(), envInkT() + 1.2))), head: 3, show: map && s !== 'F' ? 1 : 0 });
+    W.envelope.set({ pos: ll(PLACE.veracruz, 0), scale: 0.36, draw: smooth(seg(t, envInkT() - 0.05, envInkT() + 0.35)), lift2: 0.04 + 0.2 * hit(t, envInkT(), 0.4), yaw: -0.15, show: map && s !== 'F' ? 1 : 0 });
     // ---- B: the route lights; the ship sails
-    W.route.set({ draw: routeHead(t), base: 0.7, head: 3, show: s === 'G' ? 0 : 1 });
+    W.route.set({ draw: routeHead(t), base: 0.7, head: 3, show: map ? 1 : 0 });
     const su = shipU(t);
-    const sp = W.route.at(Math.max(0.0, su));
+    const sp = W.route.at(su);
     const sp2 = W.route.at(Math.min(1, su + 0.01));
-    W.ship.root.position.copy(sp).setY(0.002);
+    W.ship.root.position.copy(sp).add(V(0, -0.0015, 0));
     W.ship.root.rotation.set(0, -Math.atan2(sp2.z - sp.z, sp2.x - sp.x), Math.sin(t * 2.2) * 0.03);
-    W.ship.root.visible = t > T.ships - 0.2 && s !== 'G';
+    W.ship.root.visible = t > T.ships - 0.2 && map;
     // ---- C: the phone line and the chain
     const ph = phoneHead(t);
-    W.phone.set({ draw: ph, base: 0.8, head: 3.5, show: t > T.a - 0.15 && s !== 'G' ? 1 : 0 });
+    W.phone.set({ draw: ph, base: 0.8, head: 3.5, show: t > T.a - 0.15 && map && s !== 'F' ? 1 : 0 });
     W.chain.forEach((c, k) => {
       const tk = chainT(k);
-      const up = easeOutBack(clamp01((t - (T.a - 0.25 + k * 0.08)) / 0.4), 1.3);
-      c.set({ pos: ll(PLACE.chain[k], 0), scale: 0.42 * Math.max(0.001, up), tilt: -(1 - up) * 1.4, draw: smooth(seg(t, tk - 0.08, tk + CHAIN_INK)), lift2: 0.04 + 0.3 * hit(t, tk, 0.5), show: up > 0.001 && s !== 'G' ? 1 : 0 });
+      const up = popUp(t, T.a - 0.25 + k * 0.08);
+      c.set({ pos: ll(PLACE.chain[k], 0), scale: 0.42 * Math.max(0.001, up), tilt: -(1 - Math.min(1, up)) * 1.4, draw: smooth(seg(t, tk - 0.08, tk + CHAIN_INK)), lift2: 0.04 + 0.3 * hit(t, tk, 0.5), show: up > 0.001 && (s === 'C' || s === 'D') ? 1 : 0 });
     });
     // ---- D: the post, the investor, the wallet, the coins
-    const pu = postUp(t);
+    const pu = popUp(t, T.ai - POST_LEAD, 0.45, 1.2);
     const postP = ll(PLACE.post, 0);
-    W.post.set({ pos: postP, scale: 0.92 * Math.max(0.001, pu), tilt: -(1 - Math.min(1, pu)) * 1.5, draw: smooth(seg(t, T.ai, T.computer + 0.4)), lift2: 0.12, show: pu > 0.001 && s !== 'G' ? 1 : 0 });
+    W.post.set({ pos: postP, scale: 0.92 * Math.max(0.001, pu), tilt: -(1 - Math.min(1, pu)) * 1.5, draw: smooth(seg(t, T.ai, T.computer + 0.4)), lift2: 0.1, show: pu > 0.001 && map ? 1 : 0 });
     W.brain.set({ draw: smooth(seg(t, T.ai - 0.1, T.ai + 0.5)), glow: 1 + 0.6 * hit(t, T.ai, 0.4) });
-    const iu = investorUp(t);
+    const iu = popUp(t, T.rich + INVESTOR_LAG - 0.15, 0.4, 1.4);
     const invP = ll(PLACE.investor, 0);
+    const cardsOn = s === 'D' || s === 'E';
     W.investor.root.position.copy(invP);
     W.investor.root.rotation.set(-(1 - Math.min(1, iu)) * 1.5, -0.25, 0);
     W.investor.root.scale.setScalar(Math.max(0.001, iu));
-    W.investor.root.visible = iu > 0.001 && s !== 'G';
+    W.investor.root.visible = iu > 0.001 && cardsOn;
     W.investor.update({ t, glow: 0.7 });
-    W.investorTag.set({ pos: invP.clone().add(V(0.0, 0.36, 0.05)), scale: 0.5 * Math.max(0.001, smooth(seg(t, T.rich + 0.1, T.rich + 0.45))), draw: smooth(seg(t, T.rich + 0.1, T.man + 0.4)), show: iu > 0.5 && s !== 'G' ? 1 : 0, roll: 0.04 });
-    const wu = walletUp(t);
+    W.investorTag.set({ pos: invP.clone().add(V(0.0, 0.38, 0.05)), scale: 0.5 * Math.max(0.001, smooth(seg(t, T.rich + 0.1, T.rich + 0.45))), draw: smooth(seg(t, T.rich + 0.1, T.man + 0.4)), lift2: 0.1, show: iu > 0.5 && cardsOn ? 1 : 0, roll: 0.04 });
+    const wu = popUp(t, T.he - 0.35, 0.4, 1.3);
     const walP = ll(PLACE.wallet, 0);
-    W.wallet.card.set({ pos: walP, scale: 0.6 * Math.max(0.001, wu), tilt: -(1 - Math.min(1, wu)) * 1.5, yaw: 0.2, draw: smooth(seg(t, T.he - 0.2, T.sent + 0.3)), lift2: 0.15 + 0.6 * hit(t, T.thousandEnd, 0.5), show: wu > 0.001 && s !== 'G' ? 1 : 0 });
+    W.wallet.card.set({ pos: walP, scale: 0.6 * Math.max(0.001, wu), tilt: -(1 - Math.min(1, wu)) * 1.5, yaw: 0.2, draw: smooth(seg(t, T.he - 0.2, T.sent + 0.3)), lift2: 0.1 + 0.4 * hit(t, T.thousandEnd, 0.5), show: wu > 0.001 && cardsOn ? 1 : 0 });
     W.wallet.amount.visible = wu > 0.6;
     W.followers.visible = t > T.cheering - 0.2;
-    // coins: from the investor's raised hand, arcing into the wallet
     const from = invP.clone().add(V(-0.08, 0.2, 0.03));
     const to = walP.clone().add(V(0.0, 0.16, 0.02));
     const m4 = new THREE.Matrix4();
@@ -487,35 +506,37 @@ const section: CinemaSection = {
       W.coins.setMatrixAt(i, m4);
     }
     W.coins.instanceMatrix.needsUpdate = true;
-    // ---- E: the document and the stamp
-    const du = docUp(t);
-    const docP = ll(PLACE.doc, 0);
-    W.doc.set({ pos: docP, scale: 0.62 * Math.max(0.001, du), tilt: lerp(-1.5, DOC_TILT, Math.min(1, du)), draw: smooth(seg(t, T.official - 0.1, T.official + 0.5)), lift2: 0.08, show: du > 0.001 && (s === 'D' || s === 'E' || s === 'F') ? 1 : 0 });
+    // ---- E: the document lies back; the stamp comes down along its normal
+    const du = popUp(t, T.official - 0.25, 0.4, 1.2);
+    const fUp = s === 'F' ? smooth(seg(t, T.hands - 0.2, T.hands + 0.4)) : 0;
+    W.doc.set({ pos: ll(PLACE.doc, 0), scale: 0.62 * Math.max(0.001, du * (1 - fUp)), tilt: lerp(-1.5, DOC_TILT, Math.min(1, du)), draw: smooth(seg(t, T.official - 0.1, T.official + 0.5)), lift2: 0.06, show: du > 0.001 && (s === 'D' || s === 'E' || (s === 'F' && fUp < 1)) ? 1 : 0 });
     W.doc.root.updateMatrixWorld(true);
-    const sl = slam(t, stampT(), { hover: 0.5, drop: 0.09, hold: 0.35, lift: 0.45, liftTo: 0.6 });
-    const contact = W.doc.world(0, 17).clone();
+    const sl = slam(t, stampT(), { hover: 0.5, drop: 0.09, hold: STAMP_HOLD, lift: STAMP_LIFT, liftTo: 0.7 });
+    void STAMP_LIFT;
+    const contact = W.doc.world(DOC.stamp[0], DOC.stamp[1]).clone();
     const nrm = new THREE.Vector3(0, 0, 1).applyQuaternion(W.doc.root.quaternion).normalize();
     W.stamp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), nrm);
-    W.stamp.rotateY(0.06);
+    W.stamp.rotateY(0.05);
     W.stamp.rotateX(sl.tilt);
-    W.stamp.position.copy(contact).addScaledVector(nrm, sl.height + 0.003);
+    // it comes down along the card's normal and leaves upward (out of the top of frame, never into the lens)
+    const away = Math.max(0, sl.after - STAMP_HOLD);
+    W.stamp.position.copy(contact).addScaledVector(nrm, (sl.after < 0 ? sl.height : 0) + 0.003).add(V(0, away * 2.6, -away * 1.2));
     W.stamp.scale.set(1 + sl.squash * 0.05, 1 - sl.squash * 0.08, 1 + sl.squash * 0.05);
-    W.stamp.visible = sl.show > 0 && s === 'E';
+    W.stamp.visible = (sl.after < 0 ? sl.show > 0 : sl.after < STAMP_HOLD + STAMP_LIFT) && s === 'E';
     W.print.set({ ...inkMotion(t, stampT()), show: 1 });
-    // ---- F: hands, the reach, the fans
+    // ---- F: hands, the reach, the fans (the other cards are gone: only the post, the AI, remains)
     for (let i = 0; i < HAND_N; i++) {
-      const up = easeOutBack(clamp01((t - W.handT[i]) / 0.35), 1.6);
+      const up = popUp(t, W.handT[i], 0.35, 1.6);
       W.hands.set(i, { pos: W.handPos[i], yaw: 0.1 * (hash(i) - 0.5), up: s === 'F' ? up : 0, scale: 1, sway: 0.06 * Math.sin(t * 3 + i) * clamp01(up) });
     }
     const t0r = T.hands - 0.2;
     const t1r = T.everywhereEnd;
-    W.reach.set({ draw: clamp01((t - t0r) / (t1r - t0r)) + (t > t1r ? 1 : 0), glow: s === 'F' ? 1 - 0.6 * smooth(seg(t, T.cheering, T.free)) : 0 });
+    W.reach.set({ draw: clamp01((t - t0r) / (t1r - t0r)) + (t > t1r ? 1 : 0), glow: s === 'F' ? 1 - 0.7 * smooth(seg(t, T.cheering - 0.3, T.fans)) : 0 });
     for (let i = 0; i < FAN_N; i++) {
       const tu = lerp(T.cheering - 0.15, T.free - 0.2, hash(i * 7.3 + 2));
-      const up = easeOutBack(clamp01((t - tu) / 0.3), 1.8);
+      const up = popUp(t, tu, 0.3, 1.8);
       const cheer = smooth(seg(t, tu + 0.15, tu + 0.5));
-      const p = W.fanPos[i];
-      W.fans.set(i, { pos: p, yaw: Math.atan2(postP.x - p.x, postP.z - p.z) * 0.0 + (hash(i) - 0.5) * 0.3, up: s === 'F' ? up : 0, cheer, t, scale: 1.25 });
+      W.fans.set(i, { pos: W.fanPos[i], yaw: (hash(i) - 0.5) * 0.3, up: s === 'F' ? up : 0, cheer, t, scale: 1.25 });
     }
     // ---- glints and the travelling light at whichever thread is drawing
     W.glints.clear();
@@ -527,48 +548,38 @@ const section: CinemaSection = {
     W.glints.commit();
     W.signal.intensity = lightAt ? SIGNAL_LIGHT : 0;
     if (lightAt) W.signal.position.copy(lightAt).add(V(0, 0.05, 0));
-    // ---- G: the knowledge map: tags on the page, the line, the caption
+    // ---- G: the knowledge map: tags at the body's regions, the title, the caption, the line
     const kIn = (k: number) => smooth(seg(t, T.and2 + 0.1 + k * 0.3, T.and2 + 0.5 + k * 0.3));
-    // tags on the page left of the figure, at the height of what they name: ground, body, head
-    const tagX = P ? -0.5 : -0.75;
-    const tagY = [0.2, 0.95, 1.45];
+    // in front of the figure's front edge, each at the height of what it names: the knee, the heart, the head
+    const tagAt = [st.at(TAG_X, 0.4, 0.1), st.at(TAG_X + 0.04, 1.05, 0.1), st.at(TAG_X + 0.08, 1.5, 0.1)];
     W.kTags.forEach((c, k) => {
       const a = kIn(k);
-      c.set({ pos: V(tagX, tagY[k], STAGE.page.z + 0.02), scale: (P ? 0.85 : 1) * K_TAG * Math.max(0.001, a), draw: smooth(seg(t, T.and2 + 0.15 + k * 0.3, T.and2 + 0.75 + k * 0.3)), lift2: [0.45, 0.35, 0.3][k], show: s === 'G' && a > 0.001 ? 1 : 0, roll: (k - 1) * 0.025 });
+      c.set({ pos: tagAt[k], scale: (P ? 0.8 : 1) * K_TAG * Math.max(0.001, a), draw: smooth(seg(t, T.and2 + 0.15 + k * 0.3, T.and2 + 0.75 + k * 0.3)), lift2: [0.45, 0.3, 0.3][k], show: s === 'G' && a > 0.001 ? 1 : 0, roll: (k - 1) * 0.02, yaw: -0.08 });
     });
     const ti = smooth(seg(t, T.and2 - 0.05, T.and2 + 0.35));
-    W.kTitle.set({ pos: V(P ? -0.25 : -0.45, 1.9, STAGE.page.z + 0.02), scale: (P ? 0.8 : 0.95) * K_TAG * Math.max(0.001, ti), draw: smooth(seg(t, T.and2, T.smarter + 0.3)), lift2: 0.35, show: s === 'G' && ti > 0.001 ? 1 : 0 });
+    W.kTitle.set({ pos: st.at(P ? 0.15 : 0.55, P ? 2.0 : 1.95, -0.15), scale: (P ? 0.72 : 0.85) * K_TAG * Math.max(0.001, ti), draw: smooth(seg(t, T.and2, T.smarter + 0.3)), lift2: 0.35, show: s === 'G' && ti > 0.001 ? 1 : 0, roll: 0.02 });
     const ci = smooth(seg(t, T.where - 0.1, T.where + 0.35));
-    W.kCaption.set({ pos: P ? V(0.5, 1.62, -0.3) : V(0.95, 1.55, -0.3), scale: (P ? 0.7 : 0.85) * K_TAG * Math.max(0.001, ci), draw: smooth(seg(t, T.where, T.see)), lift2: 0.4, show: s === 'G' && ci > 0.001 ? 1 : 0, roll: -0.03 });
-    const brainP = W.fig.brainWorld();
-    const lineSpec: StickSpec = arriveAt({ from: V(2.8, 2.6, 1.4), to: brainP, at: T.hits + LINE_LAG, dur: LINE_DUR, hold: 3, fade: 0.4, glow: 1.2 });
-    W.sticks.update(t, s === 'G' ? [lineSpec] : []);
-    // ---- lights
+    W.kCaption.set({ pos: P ? st.at(-0.45, 1.62, -0.1) : st.at(-0.85, 1.58, -0.2), scale: (P ? 0.62 : 0.75) * K_TAG * Math.max(0.001, ci), draw: smooth(seg(t, T.where, T.see)), lift2: 0.4, show: s === 'G' && ci > 0.001 ? 1 : 0, roll: -0.03 });
+    W.sticks.update(t, s === 'G' ? [lineSpec()] : []);
+    // ---- lights: the world (A's shore), the screen's glow, our pools
+    W.screen.intensity = SCREEN_LIGHT.intensity;
     if (s === 'G') {
-      // the knowledge map: a pool at his feet (physics), a dim band on the body, the head in the dark
-      st.aimKey(V(1.4, 1.2, 1.8), V(0.15, 0.1, 0), lerp(22, 30, knowledge), lerp(0.36, 0.24, knowledge), 0.6);
-      st.rim.intensity = lerp(0.9, 0.25, knowledge);
-      st.fill.intensity = 0.25;
+      // the knowledge map: a pool at his legs (physics), the body dim, the head left in the dark
+      st.aimKey(st.at(1.2, 1.5, 1.7), st.at(0.1, 0.35, 0), lerp(18, 26, knowledge), lerp(0.36, 0.2, knowledge), 0.55);
     } else if (s === 'A') {
       const u = smooth(seg(t, T.t0, envInkT()));
-      st.aimKey(STAGE_KEY.clone().lerp(ll(PLACE.veracruz, 1.6).add(V(-0.5, 0, 1.2)), u), V(0, 0.8, 0).lerp(ll(PLACE.veracruz, 0.05), u), lerp(22, 5, u), lerp(0.36, 0.42, u), 0.85);
-      st.rim.intensity = 0.9;
-      st.fill.intensity = 0.25;
+      st.aimKey(st.at(1.4, 2.3, 2.4).lerp(ll(PLACE.veracruz, 1.6).add(V(-0.5, 0, 1.2)), u), st.at(0.1, 0.8, 0).lerp(ll(PLACE.veracruz, 0.05), u), lerp(20, 5, u), lerp(0.36, 0.42, u), 0.85);
     } else {
-      // over the map: a warm key over the station the camera looks at
+      // over the map: a warm pool on the station the camera looks at
       const focus = camFor(ctx, s, t).tgt;
-      st.aimKey(focus.clone().add(V(-0.6, 1.7, 1.3)), focus, 7, 0.32, 0.85);
-      st.rim.intensity = 0.7;
-      st.fill.intensity = 0.3;
+      st.aimKey(focus.clone().add(V(-0.6, 1.7, 1.3)), focus, s === 'F' ? 5 : 7, s === 'F' ? 0.6 : 0.32, 0.85);
     }
     // ---- camera
     const cam = camFor(ctx, s, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
-    cin.scene.background = new THREE.Color(0x05060a);
-    cin.grade.exposure = GRADE.exposure;
-    cin.grade.vignette = GRADE.vignette;
-    cin.grade.bloom = GRADE.bloom;
-    cin.grade.flash = 0.1 * hit(t, stampT(), 0.1);
+    W.shore.update(cin, { t, fire: FIRE, moon: 1, sparks: 0, smoke: 0.3, ship: W.mind.lightInfo() });
+    gradeShore(cin, { exposure: GRADE.exposure, vignette: GRADE.vignette, bloom: GRADE.bloom });
+    cin.grade.flash = 0.08 * hit(t, stampT(), 0.1);
     cin.grade.flashColor = [1, 0.4, 0.3];
   },
 
@@ -576,22 +587,18 @@ const section: CinemaSection = {
 
   hud(ctx, t) {
     const cin = ctx.cin;
-    W.reach.drawGlow(cin, shotAt(t) === 'F' ? 0.6 : 0);
-    W.brain.drawGlow(cin, shotAt(t) === 'D' ? 0.8 : 0);
-    if (shotAt(t) === 'G') {
-      const brainP = W.fig.brainWorld();
-      const lineSpec: StickSpec = arriveAt({ from: V(2.8, 2.6, 1.4), to: brainP, at: T.hits + LINE_LAG, dur: LINE_DUR, hold: 3, fade: 0.4, glow: 1.2 });
-      W.sticks.drawGlow(cin, t, [lineSpec]);
-    }
+    const s = shotAt(t);
+    W.mind.drawGlow(cin, s === 'G' ? 1 : MIND_GLOW * 0.7);
+    W.reach.drawGlow(cin, s === 'F' ? 0.6 : 0);
+    W.brain.drawGlow(cin, s === 'D' ? 0.8 : 0);
+    if (s === 'G') W.sticks.drawGlow(cin, t, [lineSpec()]);
   },
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    if (s === 'G') return P ? { ...VOICES, place: 0.86 } : { ...VOICES, place: 0.62, x: 0.76, width: 0.4 };
+    if (s === 'G') return P ? { ...VOICES, place: 0.88 } : { ...VOICES, place: 0.86, x: 0.33, width: 0.5 };
     return { ...VOICES, place: P ? 0.84 : 'low', pulse: 0.4 };
   },
 };
-
-const STAGE_KEY = STAGE.key.pos;
 export default section;

@@ -944,7 +944,7 @@ export class AnatomyFigure {
       contour: 0.0025,
       shadows: false,
     });
-    this.tag.root.position.set((fx1 + 9 - J.neck[0]) * SIG.CM, (fy1 - 6 - J.neck[1]) * SIG.CM, 0.022);
+    this.tag.root.position.set((fx1 + 10 - J.neck[0]) * SIG.CM, (fy1 - 20 - J.neck[1]) * SIG.CM, 0.022);
     this.parts.head.add(this.tag.root);
   }
 
@@ -1241,8 +1241,8 @@ function figureParts(): PartDef[] {
       paint: (c, u) => paintTorso(c, u, torsoO),
     },
     { id: 'head', parent: 'torso', pivot: J.neck, z: 0.4, outline: headO, paint: (c, u) => paintHead(c, u, headO) },
-    { id: 'thighF', pivot: J.hip, z: 0.8, outline: thigh, paint: skinPaint(thigh, (c, u) => nerveInk(c, u, 'thighF')) },
-    { id: 'shinF', parent: 'thighF', pivot: J.knee, z: 0.85, outline: shin, paint: skinPaint(shin, (c, u) => (sandalTies(c, u, 0), nerveInk(c, u, 'shinF'))) },
+    { id: 'thighF', pivot: J.hip, z: 0.8, outline: thigh, paint: skinPaint(thigh, (c, u) => (bone(c, u, [1, 80], [3, 50], 1.6), nerveInk(c, u, 'thighF'))) },
+    { id: 'shinF', parent: 'thighF', pivot: J.knee, z: 0.85, outline: shin, paint: skinPaint(shin, (c, u) => (sandalTies(c, u, 0), bone(c, u, [3.4, 43], [2.4, 13], 1.3), hinge(c, u, J.knee, 3.2), nerveInk(c, u, 'shinF'))) },
     { id: 'footF', parent: 'shinF', pivot: J.ankle, z: 0.9, outline: foot, paint: (c, u) => (paintFoot(c, u, foot, 0, false), nerveInk(c, u, 'footF')) },
     { id: 'armF', parent: 'torso', pivot: J.shoulder, z: 2, outline: armU, paint: skinPaint(armU, (c, u) => nerveInk(c, u, 'armF')) },
     { id: 'foreF', parent: 'armF', pivot: J.elbow, z: 2.1, outline: fore, paint: skinPaint(fore, (c, u) => (wristBand(c, u), nerveInk(c, u, 'foreF'))) },
@@ -1261,6 +1261,50 @@ function figureParts(): PartDef[] {
     }
   }
   return order;
+}
+
+/** an x-ray bone (cotton white, inked) from a to b, cm */
+function bone(c: CanvasRenderingContext2D, u: PieceUV, a: Pt, b: Pt, r: number, knob = 1.5) {
+  const o = capsule(a, b, r * knob, r * knob * 0.9);
+  const shaft = capsule(a, b, r, r);
+  c.save();
+  for (const sh of [o, shaft]) {
+    c.beginPath();
+    sh.forEach((p, i) => (i ? c.lineTo(u.x(p.x), u.y(p.y)) : c.moveTo(u.x(p.x), u.y(p.y))));
+    c.closePath();
+    c.fillStyle = '#E9DCC0';
+    c.fill();
+  }
+  c.lineWidth = u.s(0.0028);
+  c.strokeStyle = PS.ink;
+  c.beginPath();
+  shaft.forEach((p, i) => (i ? c.lineTo(u.x(p.x), u.y(p.y)) : c.moveTo(u.x(p.x), u.y(p.y))));
+  c.closePath();
+  c.stroke();
+  for (const e of [a, b]) {
+    c.beginPath();
+    c.arc(u.x(e[0] * SIG.CM), u.y(e[1] * SIG.CM), u.s(r * knob * SIG.CM), 0, Math.PI * 2);
+    c.fillStyle = '#E9DCC0';
+    c.fill();
+    c.stroke();
+  }
+  c.restore();
+}
+/** the knee as a hinge (a codex-drawn pin joint): the body's mechanics, physics we know */
+function hinge(c: CanvasRenderingContext2D, u: PieceUV, p: Pt, r: number) {
+  c.save();
+  c.beginPath();
+  c.arc(u.x(p[0] * SIG.CM), u.y(p[1] * SIG.CM), u.s(r * SIG.CM), 0, Math.PI * 2);
+  c.fillStyle = PS.maize;
+  c.fill();
+  c.lineWidth = u.s(0.003);
+  c.strokeStyle = PS.ink;
+  c.stroke();
+  c.beginPath();
+  c.arc(u.x(p[0] * SIG.CM), u.y(p[1] * SIG.CM), u.s(r * 0.35 * SIG.CM), 0, Math.PI * 2);
+  c.fillStyle = PS.ink;
+  c.fill();
+  c.restore();
 }
 
 /** the nerve lines drawn in cochineal ink on a part (the glowing ribbon runs over them) */
@@ -1368,6 +1412,25 @@ function paintTorso(c: CanvasRenderingContext2D, u: PieceUV, o: THREE.Vector2[])
   }
   // the spinal cord itself (cochineal), over the vertebrae
   for (const s of NERVES) if (s.part === 'torso') inkLine(c, s.pts, u, 0.75, SIG.nerve);
+  // the heart (cochineal) and its vessels, in the chest
+  {
+    const hx = 4.5;
+    const hy = 111;
+    c.save();
+    c.beginPath();
+    c.moveTo(u.x(hx * SIG.CM), u.y((hy - 6) * SIG.CM));
+    c.bezierCurveTo(u.x((hx - 6) * SIG.CM), u.y((hy - 1) * SIG.CM), u.x((hx - 5) * SIG.CM), u.y((hy + 5) * SIG.CM), u.x((hx - 1.5) * SIG.CM), u.y((hy + 4) * SIG.CM));
+    c.bezierCurveTo(u.x(hx * SIG.CM), u.y((hy + 3.6) * SIG.CM), u.x((hx + 0.6) * SIG.CM), u.y((hy + 3) * SIG.CM), u.x((hx + 1.2) * SIG.CM), u.y((hy + 4.4) * SIG.CM));
+    c.bezierCurveTo(u.x((hx + 5) * SIG.CM), u.y((hy + 5.4) * SIG.CM), u.x((hx + 5.6) * SIG.CM), u.y((hy - 1) * SIG.CM), u.x(hx * SIG.CM), u.y((hy - 6) * SIG.CM));
+    c.fillStyle = PS.cochineal;
+    c.fill();
+    c.lineWidth = u.s(0.0035);
+    c.strokeStyle = PS.ink;
+    c.stroke();
+    c.restore();
+    inkLine(c, [P2(hx - 0.8, hy + 4), P2(hx - 2, hy + 8), P2(hx - 4.5, hy + 10)], u, 0.5, SIG.nerve);
+    inkLine(c, [P2(hx + 1, hy + 4.2), P2(hx + 2, hy + 8.4)], u, 0.5, SIG.nerve);
+  }
   // jade necklace
   for (let i = 0; i < 7; i++) {
     const a = i / 6;
@@ -1559,15 +1622,18 @@ function paintSeat(c: CanvasRenderingContext2D, u: PieceUV) {
  * The world as a dark codex map on night amate: sea a deep indigo wash, land a
  * dark bark-brown with fibres, coasts in a pale ink line. Lies flat (y = 0),
  * north toward -z, east toward +x. Coastlines are planet.ts's hand-traced ones.
- *   const map = new SignalMap(cin, { w: 9, centre: new Vector3(5, 0, 0.6) })
- *   map.mesh, map.ll(lon, lat, y?) → world point, map.route([[lon, lat], ...], lift?) → points
+ *   const map = new SignalMap(cin, { w: 9, centre: new Vector3(5, 0, 0.6), earth: earth(), height?: (x, z) => y })
+ *   (height drapes the sheet over uneven ground, e.g. the beach's dunes)
+ *   map.mesh, map.ll(lon, lat, y?) → world point on the sheet, map.route([[lon, lat], ...], lift?) → dense points on it
  */
 export class SignalMap {
   readonly mesh: THREE.Mesh;
   readonly w: number;
   readonly h: number;
   readonly centre: THREE.Vector3;
-  constructor(readonly cin: Cinema, o: { w?: number; centre?: THREE.Vector3; px?: number; earth: { data: Uint8Array }; mapW?: number; mapH?: number } ) {
+  readonly height: (x: number, z: number) => number;
+  constructor(readonly cin: Cinema, o: { w?: number; centre?: THREE.Vector3; px?: number; earth: { data: Uint8Array }; mapW?: number; mapH?: number; height?: (x: number, z: number) => number }) {
+    this.height = o.height ?? (() => 0);
     this.w = o.w ?? 9;
     this.h = this.w / 2;
     this.centre = (o.centre ?? new THREE.Vector3()).clone();
@@ -1645,18 +1711,39 @@ export class SignalMap {
       mat.bumpMap.wrapS = mat.bumpMap.wrapT = THREE.RepeatWrapping;
       mat.bumpMap.needsUpdate = true;
     }
-    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(this.w, this.h), mat);
-    this.mesh.rotation.x = -Math.PI / 2;
-    this.mesh.position.copy(this.centre);
+    const geo = new THREE.PlaneGeometry(this.w, this.h, Math.round(this.w * 28), Math.round(this.h * 28));
+    geo.rotateX(-Math.PI / 2);
+    const gp = geo.getAttribute('position');
+    for (let i = 0; i < gp.count; i++) gp.setY(i, this.height(gp.getX(i) + this.centre.x, gp.getZ(i) + this.centre.z));
+    geo.computeVertexNormals();
+    this.mesh = new THREE.Mesh(geo, mat);
+    this.mesh.position.set(this.centre.x, this.centre.y, this.centre.z);
     this.mesh.receiveShadow = true;
   }
-  /** a lon/lat as a world point on the map (y above it) */
+  /** a lon/lat as a world point on the sheet (y above it) */
   ll(lon: number, lat: number, y = 0, out = new THREE.Vector3()) {
-    return out.set(this.centre.x + (lon / 360) * this.w, this.centre.y + y, this.centre.z - (lat / 180) * this.h);
+    const x = this.centre.x + (lon / 360) * this.w;
+    const z = this.centre.z - (lat / 180) * this.h;
+    return out.set(x, this.centre.y + this.height(x, z) + y, z);
   }
-  /** a smooth sea route through lon/lat waypoints, just above the paper */
-  route(pts: [number, number][], lift = 0.004) {
-    return pts.map(([lo, la]) => this.ll(lo, la, lift));
+  /** a smooth sea route through lon/lat waypoints, resampled densely so it hugs the sheet */
+  route(pts: [number, number][], lift = 0.004, step = 0.6) {
+    const ll2 = pts.map(([lo, la]) => [lo, la] as [number, number]);
+    const dense = catmull(ll2, 1);
+    // resample: about one point per `step` degrees
+    const out: THREE.Vector3[] = [];
+    const fine = catmull(ll2, 24);
+    let acc = 0;
+    out.push(this.ll(fine[0][0], fine[0][1], lift));
+    for (let i = 1; i < fine.length; i++) {
+      acc += Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]);
+      if (acc >= step || i === fine.length - 1) {
+        out.push(this.ll(fine[i][0], fine[i][1], lift));
+        acc = 0;
+      }
+    }
+    void dense;
+    return out;
   }
 }
 

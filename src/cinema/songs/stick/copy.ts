@@ -252,12 +252,12 @@ export const BR2 = {
   stamp: ['ALREADY', 'HAPPENED'],
   /** F · "and cheering fans for free": the follower count (src: book Ch. 6, 250,000 followers, "some of whom would do the AI's bidding for free, for the laughs") */
   fans: '250,000 FOLLOWERS',
-  /** G · the knowledge map: how well we know each part of reality's rules (src: book Ch. 6, physics fairly well, biology we poke at, the brain least of all) */
+  /** G · the knowledge map, carried by the body: its levers and joints (PHYSICS, lit), its heart (BIOLOGY, dim), its brain (dark); src: book Ch. 6, physics fairly well, biology we "mostly only poke at", the brain least of all */
   knowledge: {
     title: 'HOW WELL WE KNOW THE RULES',
-    physics: { name: 'PHYSICS', note: 'well lit' },
-    biology: { name: 'BIOLOGY', note: 'dim' },
-    brain: { name: 'THE BRAIN', note: 'dark' },
+    physics: { name: 'PHYSICS', note: 'we know these rules well' },
+    biology: { name: 'BIOLOGY', note: 'we mostly poke and see' },
+    brain: { name: 'THE BRAIN', note: 'we barely know the rules' },
     /** "the more it hits where we can't see" (src: book Ch. 6, brain-hacking: "Maybe, maybe not. We don't know.") */
     caption: "maybe, maybe not (we don't know these rules)",
   },

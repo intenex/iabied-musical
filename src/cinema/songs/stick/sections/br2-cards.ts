@@ -205,23 +205,22 @@ export function walletCard(cin: Cinema) {
   return { card, amount };
 }
 
-/** the document: DOCUMENTED · 2024, ruled lines of a source, the handle (once, small), the note */
+/** the document: DOCUMENTED · 2024, two ruled source lines, the handle (once, small); a clean field below for the stamp */
+export const DOC = { box: [-24, 0, 24, 44] as [number, number, number, number], stamp: [0, 14] as P2 };
 export function docCard(cin: Cinema) {
   return new CodexCard(cin, {
-    box: [-24, 0, 24, 40],
+    box: DOC.box,
     res: 12,
     seed: 240,
     paint(pen) {
-      const outer = rrect(-22, 1, 22, 38, 1.2);
+      const outer = rrect(-22, 1, 22, 42, 1.2);
       pen.fill(outer, CODEX.white, W1);
-      pen.text(BR2.doc.head, 0, 31.2, 4.6, { font: DISPLAY });
-      pen.ink([[-18, 28.8], [18, 28.8]], W2 * 0.7);
-      for (let i = 0; i < 6; i++) {
-        const y = 25 - i * 2.9;
-        pen.ink([[-18, y], [i === 5 ? 4 : 18 - (i % 2) * 5, y]], W2 * 0.45);
-      }
-      pen.text(BR2.doc.handle, -18, 5.6, 2.9, { font: MONO, align: 'left' });
-      pen.text(BR2.doc.foot, 18, 2.6, 2.2, { font: SERIF_I, align: 'right' });
+      pen.text(BR2.doc.head, 0, 35.4, 4.8, { font: DISPLAY });
+      pen.ink([[-18, 33], [18, 33]], W2 * 0.7);
+      pen.ink([[-18, 30.4], [16, 30.4]], W2 * 0.45);
+      pen.ink([[-18, 28], [9, 28]], W2 * 0.45);
+      pen.text(BR2.doc.handle, -18, 24, 2.9, { font: MONO, align: 'left' });
+      pen.text(BR2.doc.foot, 18, 2.8, 2.2, { font: SERIF_I, align: 'right' });
     },
   });
 }
