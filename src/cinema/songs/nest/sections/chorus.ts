@@ -100,6 +100,8 @@ const section: CinemaSection = {
     const sp = spanAt(S, t);
     // ARROWS pulls back and tilts up with the launch: keep the stars points
     if (sp.shot === 'arrows') return t > S.T.aiming5 - 0.04 - ARROWS_PULL[0] - 0.05 && t < S.T.aiming5 - 0.04 + ARROWS_PULL[1] + 0.05 ? 0.2 : 0.35;
+    // ch3: the constellation's stars fly in while it is drawn: a short shutter keeps them points
+    if (S.T.v === 2 && sp.shot === 'name') return 0.22;
     // the pull-back tilts up: a shorter shutter keeps the stars points, not streaks
     if (sp.shot === 'here' && t < sp.t0 + HERE_PULL + 1) return 0.22;
     return 0.45;

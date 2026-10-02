@@ -45,12 +45,14 @@ const SMART_STEER = 0.62;
 /** NEEDLE: the lever clicks up a notch on "not", "where", "steer" (levels after each click) */
 const NEEDLE_STEPS = [0.78, 0.9, 1.0];
 /** the hero's heading (world direction its needle points and its trail flies): right and away */
-const HEAD = new THREE.Vector3(0.7, 0, -0.72).normalize();
+const HEAD = new THREE.Vector3(0.86, 0, -0.5).normalize();
 /** the trail: length range (m), the arc that lifts it into the sky (per aspect) */
-const TRAIL_LEN = [0.9, 75];
+const TRAIL_LEN = [0.15, 40];
 /** how the trail's length grows with SMART (a power: short and wandering at first, then away) */
-const TRAIL_CURVE = 1.6;
+const TRAIL_CURVE = 2.2;
 const TRAIL_ARC = { land: 0.75, port: 1.7 };
+/** the trail's climb as it leaves the instrument (added to the heading's up component, per aspect) */
+const TRAIL_RISE = { land: 0.1, port: 0.75 };
 /** the trail leaves from just above the dome, this far along the needle and up (instrument units) */
 const TRAIL_FROM = { along: 0.42, up: 0.2, tip: 0.05 };
 /** ch3: the grown mind's trail is longer and hotter */
@@ -58,10 +60,10 @@ const GROWN_TRAIL = { len: 120, bright: 1.8, width: 1.4 };
 /** STEER camera [start pos, end pos, target] per aspect */
 const STEER_CAM = {
   land: [new THREE.Vector3(1.32, 1.25, 2.32), new THREE.Vector3(1.16, 1.17, 2.04), new THREE.Vector3(0.42, 0.58, -0.2)],
-  port: [new THREE.Vector3(1.55, 1.7, 3.1), new THREE.Vector3(1.4, 1.6, 2.8), new THREE.Vector3(0.3, 1.25, -0.25)],
+  port: [new THREE.Vector3(1.38, 1.2, 2.75), new THREE.Vector3(1.22, 1.12, 2.42), new THREE.Vector3(0.1, 0.66, -0.05)],
 };
 /** ch2 STEER: the sky of minds behind the hero (count, depth range m, spread m) */
-const MINDS = { n: 18, near: 5, far: 22, spread: 14 };
+const MINDS = { n: 18, near: 5, far: 22, spread: 14, trail: 40 };
 /**
  * The sky shots are laid out in a STAGE frame: f = the look direction (chosen to face the dark
  * sky beside the Milky Way's pole), r = screen right, u = up; positions are [r, u, f] from the
@@ -98,6 +100,8 @@ const PEN_LEAD = 0.12;
 const STONE_DRAW = 0.8;
 /** ch3 NAME: the human constellation's width (world) per aspect */
 const CITY_SIZE = { land: 4.4, port: 3.1 };
+/** ch3 SWEEP (portrait): its own blue pattern, up and right of the constellation (stage [r, u, f]) */
+const GROWN_PATTERN_P = [1.3, 7.6, 8.6];
 /** ARROWS: the two instruments' half-gap; per aspect: launch point, OUR NEST, the other's structure, climb, bow, camera */
 const PAIR_GAP = 0.62;
 const ARROWS_STAGE = {
@@ -185,8 +189,10 @@ export function tintOf(v: number, shot: Shot) {
 }
 
 /** a mind's trail: from the bezel along the needle, lifted into a long sky-arc */
-function poseTrail(tr: World['steer'], inst: MindInstrument | { dial: THREE.Vector3; dir: THREE.Vector3; s: number }, smart: number, seed: number, arc: number, color: THREE.ColorRepresentation, o: { len?: number; bright?: number; width?: number; defocus?: number } = {}) {
-  const dir = 'dir' in inst ? inst.dir : inst.headingDir();
+function poseTrail(tr: World['steer'], inst: MindInstrument | { dial: THREE.Vector3; dir: THREE.Vector3; s: number }, smart: number, seed: number, arc: number, color: THREE.ColorRepresentation, o: { len?: number; bright?: number; width?: number; defocus?: number; rise?: number } = {}) {
+  const dir = ('dir' in inst ? inst.dir : inst.headingDir()).clone();
+  dir.y += o.rise ?? 0;
+  dir.normalize();
   const s = 'dir' in inst ? inst.s : inst.group.scale.x;
   const dial = 'dir' in inst ? inst.dial : inst.anchor('dial');
   // a hero's beam leaves its needle tip, just under the glass, and flies out along the heading
@@ -195,7 +201,7 @@ function poseTrail(tr: World['steer'], inst: MindInstrument | { dial: THREE.Vect
   const len = lerp(TRAIL_LEN[0] * s, o.len ?? TRAIL_LEN[1], Math.pow(smart, TRAIL_CURVE));
   tr.setPoints(steerPath(from, dir, { length: len, straight: 0.1 + 0.9 * smart, seed, arc }));
   // the head flies out ahead as the engine strengthens; the start stays tethered to the instrument
-  tr.update({ draw: clamp01(0.5 + 0.5 * smart), bright: (1.2 + 3.4 * smart) * (o.bright ?? 1), width: (6 + 10 * smart) * (o.width ?? 1), head: 0.7 + 0.6 * smart, color, fade: 0.05, taper: 0.6, defocus: o.defocus ?? 0.12 });
+  tr.update({ draw: clamp01(0.5 + 0.5 * smart), bright: (0.9 + 4.2 * smart) * (o.bright ?? 1), width: (4 + 13 * smart) * (o.width ?? 1), head: 0.6 + 0.8 * smart, color, fade: 0.05, taper: 0.6, defocus: o.defocus ?? 0.12 });
 }
 
 interface PenPlan {
@@ -269,11 +275,11 @@ export function poseShot(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t:
       H.update(t, { smart, wantsAt: V3(0, 0.5, 0).addScaledVector(HEAD, 100), sway: 0.25 + 0.6 * smart, kick, glow: v === 2 ? 0.85 + 0.3 * smart : 1 });
       rig(W, V3(0, 0.5, 0));
       const arc = P ? TRAIL_ARC.port : TRAIL_ARC.land;
-      poseTrail(W.steer, H, smart, 2, arc, tintOf(v, 'steer'), v === 2 ? GROWN_TRAIL : {});
+      poseTrail(W.steer, H, smart, 2, arc, tintOf(v, 'steer'), { ...(v === 2 ? GROWN_TRAIL : {}), rise: P ? TRAIL_RISE.port : TRAIL_RISE.land });
       if (v === 1) skyOfMinds(W, T, t, P);
       const cam = P ? STEER_CAM.port : STEER_CAM.land;
       const pos = mix3(cam[0], cam[1], e);
-      const c: Cam = { pos, tgt: cam[2], fov: P ? 46 : 30, ap: 0.01 };
+      const c: Cam = { pos, tgt: cam[2], fov: P ? 50 : 30, ap: 0.01 };
       c.focus = pos.distanceTo(V3(0.15, 0.5, 0.05));
       c.pos.add(shake(t, 0.004 * kick + (v === 1 ? 0.003 * ctx.clock.audio.kickP(t) : 0), 1));
       return c;
@@ -334,7 +340,7 @@ function skyOfMinds(W: World, T: ChorusTimes, t: number, P: boolean) {
     // its trail: the needle's bearing in the world
     const dir = V3(Math.sin(yaw + head), 0.12 * (h1(i * 6.6) - 0.3), Math.cos(yaw + head)).normalize();
     const tr = W.skyTrails[i];
-    if (tr) poseTrail(tr, { dial: pos.clone().add(V3(0, 0.48 * sc, 0)), dir, s: sc }, s, i + 7, 0.3, COMPASS_TINT.alien, { len: 55, bright: 0.75, width: 0.4, defocus: 0.3 });
+    if (tr) poseTrail(tr, { dial: pos.clone().add(V3(0, 0.48 * sc, 0)), dir, s: sc }, Math.max(0.45, s), i + 7, 0.3, COMPASS_TINT.alien, { len: MINDS.trail, bright: 0.3, width: 0.2, defocus: 0.3 });
   }
   W.flock.commit();
 }
@@ -375,17 +381,18 @@ function poseNameSweep(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: n
       const ordered = [from.clone(), ...stars];
       W.pen.setPoints(ordered);
       const d = smooth(seg(t, T.they3, T.correct));
-      W.pen.update({ draw: d, tail: Math.max(0, d - 0.18), bright: 2.0 * (1 - seg(t, T.correct + 0.1, T.correct + 0.5)), width: 3.2, head: 1, color: penCol, fade: 0.1 });
+      W.pen.update({ draw: d, tail: Math.max(0, d - 0.05), bright: 2.0 * (1 - seg(t, T.correct + 0.1, T.correct + 0.5)), width: 3.2, head: 1, color: penCol, fade: 0.5 });
     } else {
       // ...and never builds it: it turns to its own blue pattern instead
       const M = W.pattern;
       M.group.visible = true;
-      M.place(ringsAt, cam0[1].clone().sub(ringsAt).normalize(), P ? 2.6 : 3.4);
+      const pat = P ? SN(GROWN_PATTERN_P) : ringsAt;
+      M.place(pat, cam0[1].clone().sub(pat).normalize(), P ? 1.9 : 3.4);
       const marks = [T.build, T.it4, T.for4, T.you4];
       let r = 0;
       for (const m of marks) r += 0.25 * smooth(seg(t, m - 0.02, m + 0.34));
       M.update({ t, reveal: r, vis: 1, spin: (t - T.build) * 0.15 });
-      W.steer.setPoints(arcPath(from, ringsAt, { lift: V3(0, 1.0, 0) }));
+      W.steer.setPoints(arcPath(from, pat, { lift: V3(0, 1.0, 0) }));
       W.steer.update({ draw: smooth(seg(t, sp.t0, T.build + 0.05)), bright: 2.4, width: 5, head: 1, color: COMPASS_TINT.grown, fade: 0.04 });
     }
     const k = sweeping ? easeInOutCubic(seg(t, T.never4, T.Lend[3])) : 0;

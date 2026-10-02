@@ -181,7 +181,7 @@ export class LightNest {
       s.mat.uniforms.uK.value = k * (1 - 0.68 * w) * (1 + 0.6 * (p.flash ?? 0));
       s.mesh.visible = draw > 0;
     }
-    const hk = p.fill * (1 - 0.8 * smooth(sweep * 1.6)) * k;
+    const hk = p.fill * (1 - smooth(sweep * 1.6)) * k;
     if (hk > 0.001) this.hearth.set(0, new THREE.Vector3(0, 0, 0), { size: 150 + 60 * (p.flash ?? 0), color: new THREE.Color(CN.ember).multiplyScalar(0.55 * hk * (1 + (p.flash ?? 0))), spikes: 0 });
     else this.hearth.hide(0);
     this.hearth.commit();

@@ -33,8 +33,8 @@ const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
  * A hairline label: a leader from a tracked point to a mono caption with a
  * thin rule under it and an optional sub-line. Clamped inside the safe frame.
  */
-export function hairTag(c: CanvasRenderingContext2D, W: number, H: number, px: number, py: number, lx: number, ly: number, label: string, sub: string, a: number, color: string, k: number, ring = 10) {
-  if (a <= 0.01) return;
+export function hairTag(c: CanvasRenderingContext2D, W: number, H: number, px: number, py: number, lx: number, ly: number, label: string, sub: string, a: number, color: string, k: number, ring = 10): { x: number; y: number; w: number } | null {
+  if (a <= 0.01) return null;
   c.save();
   c.globalAlpha = a;
   mono(c, Math.round(22 * k), 500);
@@ -70,6 +70,7 @@ export function hairTag(c: CanvasRenderingContext2D, W: number, H: number, px: n
     c.fillText(sub, x0, y0 + 28 * k);
   }
   c.restore();
+  return { x: x0, y: y0, w };
 }
 
 function slate(ctx: SectionCtx, v: number) {
@@ -101,7 +102,7 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
       const H = heroOf(W, v, 'steer');
       const a = seg(t, T.smart + 0.1, T.smart + 0.35);
       const p = cin.project(H.anchor('throttle'));
-      if (p.visible) hairTag(c, cin.W, cin.H, p.x, p.y, p.x + (P ? 60 : 150), p.y + (P ? 170 : 120), v === 2 ? CHORUS.grown.smart : CHORUS.steer.smart, v === 2 ? CHORUS.grown.smartSub : CHORUS.steer.smartSub, a, ink, k);
+      if (p.visible) hairTag(c, cin.W, cin.H, p.x, p.y, p.x + (P ? 40 : 150), p.y + (P ? -230 : 120), v === 2 ? CHORUS.grown.smart : CHORUS.steer.smart, v === 2 ? CHORUS.grown.smartSub : CHORUS.steer.smartSub, a, ink, k);
       if (v === 2) {
         const d = cin.project(H.anchor('crest'));
         const a2 = seg(t, sp.t0 + 0.05, sp.t0 + 0.35);
@@ -133,10 +134,10 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
         c.setLineDash([]);
         c.restore();
         // WANTS = HEADING at the needle tip
-        hairTag(c, cin.W, cin.H, tip.x, tip.y, tip.x + (P ? -40 : -160), tip.y - (P ? 230 : 150), CHORUS.steer.wants, `${CHORUS.needle.label} ${Math.round(A.reading())}°`, a, ink, k, 12);
-        // UNCHANGED stamps on as the lever clicks on "where"
+        const tag = hairTag(c, cin.W, cin.H, tip.x, tip.y, tip.x + (P ? -40 : -160), tip.y - (P ? 230 : 150), CHORUS.steer.wants, `${CHORUS.needle.label} ${Math.round(A.reading())}°`, a, ink, k, 12);
+        // UNCHANGED stamps on under the readout as the lever clicks on "where"
         const u = seg(t, T.where2 + 0.1, T.where2 + 0.3);
-        if (u > 0) drawNote(c, P ? cin.W / 2 : tip.x - 160, P ? cin.H * 0.2 : tip.y - 150 + 70 * k, `${CHORUS.needle.held} ✓`, { a: u, k: k * 1.05, write: u, align: P ? 'center' : 'left', color: ink });
+        if (u > 0 && tag) drawNote(c, tag.x, tag.y + 72 * k, `${CHORUS.needle.held} ✓`, { a: u, k: k * 1.05, write: u, align: 'left', color: ink });
       }
       // SMART ▲ and three notches by the lever, one lit per click
       const lp = cin.project(A.anchor('throttle'));
@@ -189,7 +190,7 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
       if (u > 0) drawNote(c, cin.W / 2, P ? cin.H * 0.14 : cin.H * 0.16, CHORUS.sweep.note, { a: 1 - seg(t, T.Lend[3], T.Lend[3] + 0.3), k: k * 1.15, write: u, align: 'center' });
       const r = cin.project(v === 2 ? W.pattern.group.position : W.rings.group.position);
       const u2 = seg(t, T.build + 0.2, T.build + 0.6);
-      if (r.visible && u2 > 0) hairTag(c, cin.W, cin.H, r.x, r.y, r.x + (P ? -40 : 120), r.y + (P ? 260 : 200), CHORUS.sweep.own, '', u2, ink, k, 16);
+      if (r.visible && u2 > 0) hairTag(c, cin.W, cin.H, r.x, r.y, r.x + (P ? -60 : 120), r.y + (P ? (v === 2 ? -170 : 260) : 200), CHORUS.sweep.own, '', u2, ink, k, 16);
       break;
     }
     case 'arrows': {
