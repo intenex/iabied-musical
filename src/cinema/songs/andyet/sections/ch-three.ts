@@ -2,9 +2,12 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { CARDS_LIGHT, FORECAST_LENS, HAND_POSES, flipMotion, inkMotion, markDecal, mixPose, slamMotion, slapMotion, type CardPose } from '../../../heroes/cards.ts';
+import { CARDS_LIGHT, CARD, FORECAST_LENS, HAND_POSES, cardBox, dealMotion, flipMotion, inkMotion, markDecal, mixPose, nudgePose, slamMotion, type CardPose, type DealState } from '../../../heroes/cards.ts';
+import { tipSurfaceLocal } from '../../../heroes/cards-hand.ts';
 import { GT, SEAT_ANGLE, SQ, seatSurface, squarePos, type GodId } from '../../../heroes/godtable.ts';
 import { clamp01, easeInOutCubic, easeOutExpo, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
+import { easeIO, knocks } from '../../../kit/motion.ts';
+import { boundsBox, contactCheck, handBasis, handForPoint, planeBox, slabSpheres } from '../../../kit/contact.ts';
 import { HUD, callout } from '../../../hud.ts';
 import { CHORUS } from '../copy.ts';
 import { ChorusRig, SCALE, type CardKey } from './ch-rig.ts';
@@ -41,6 +44,26 @@ import { times3, type T3 } from './ch-times.ts';
 const CUT_LEAD = 0.08;
 /** the human slaps land this long before their word ends (on the stressed syllable) */
 const SLAP_AT = 0.0;
+/**
+ * the deal (heroes/cards.ts dealMotion): a human hand swings each card in by its edge (thumb on
+ * the face), lets go FLIGHT s before the slap and the card flies on and slaps down on its word.
+ * CARRY: the swing in (s); DIST/HEIGHT: where it starts (m back toward the human side / up);
+ * DROP: the card's height when let go (m); STAY/LEAVE: the hand lingers, then withdraws (s)
+ */
+const DEAL = { carry: 0.46, dist: 0.7, height: 0.6, flight: 0.12, drop: 0.32, back: 0.1, stay: 0.1, leave: 0.55 };
+/**
+ * which human hand deals each card and from where: hand 0 is a right hand, 1 a left (mirrored); side =
+ * how far the approach swings off the straight line from the human side (sideP units; + is screen
+ * right), so the arm comes in diagonally beside the pieces on NOW instead of over them. The humans
+ * face the camera, so their right hand is on screen left.
+ */
+const DEALER: Record<'chatbot' | 'hands' | 'decades', { hand: number; side: number }> = {
+  chatbot: { hand: 0, side: -0.6 },
+  hands: { hand: 0, side: -0.85 },
+  decades: { hand: 1, side: 0.85 },
+};
+/** the "decades" hand stays after its slap and taps the card on "bubble" and "bet": tap height (m), where on the card (card units toward the hand) */
+const TAP = { lift: 0.045, at: 0.3, fingers: 0.55 };
 /** a blue stamp flips its card this long after it lands */
 const FLIP_AFTER = 0.14;
 /** blue stamps: quick and cold */
@@ -149,24 +172,73 @@ function card(C: Ch3, k: CardKey, extra: Partial<CardPose>) {
   c.set({ offset: { x: 0, y: 0, z: 0 }, flip: 0, lift: 0, tiltX: 0, tiltZ: 0, bend: 0, scale: 1, glow: 0, dim: 0, ink: { amount: 0 }, inkBack: { amount: 0 }, ...extra });
 }
 
-/** the human hand that slaps card k at tSlap, then lifts off (and taps on the extra beats) */
-function humanSlap(C: Ch3, k: 'chatbot' | 'hands' | 'decades', t: number, tSlap: number, which: number, taps: number[] = []) {
+/** the human side: where the hands come from (across the board from the player) */
+const HUMAN_SIDE = toP.clone().negate();
+
+/** the deal of card k (slap at tSlap; `which` hand; `stay` keeps the hand for the taps): one motion for the card and the hand */
+function dealOf(C: Ch3, k: 'chatbot' | 'hands' | 'decades', t: number, tSlap: number, stay = DEAL.stay): DealState {
+  const pos = cardAt(C.now, k).setY(GT.tileY + 0.006);
+  return dealMotion(t, {
+    rest: { pos, yaw: PA + CARD_YAW[k] },
+    tLand: tSlap,
+    from: HUMAN_SIDE.clone().addScaledVector(sideP, DEALER[k].side),
+    cardScale: SCALE.card,
+    handScale: SCALE.hand,
+    groupScaled: true,
+    mirror: DEALER[k].hand === 1,
+    carry: DEAL.carry,
+    dist: DEAL.dist,
+    height: DEAL.height,
+    flight: DEAL.flight,
+    dropH: DEAL.drop,
+    back: DEAL.back,
+    stay,
+    leave: DEAL.leave,
+  });
+}
+
+/**
+ * the human hand that deals card k (the card's pose comes from the same dealOf, so the card sits in
+ * the grip until the fingers open), and on the extra beats taps the card with its index (knocks)
+ */
+function humanSlap(C: Ch3, k: 'chatbot' | 'hands' | 'decades', t: number, d: DealState, taps: number[] = []) {
+  const which = DEALER[k].hand;
   const h = C.rig.humans[which];
-  const at = cardAt(C.now, k);
-  // the hand comes over the table from the far (human) side, palm down, and leaves the same way
-  const inU = easeInOutCubic(seg(t, tSlap - 0.32, tSlap));
-  const outU = easeInOutCubic(seg(t, tSlap + 0.28, tSlap + 0.75));
-  let tapY = 0;
-  for (const tp of taps) if (t > tp - 0.12 && t < tp + 0.2) tapY = Math.max(tapY, Math.sin(Math.PI * seg(t, tp - 0.12, tp + 0.2)) * 0.05);
-  const back = toP.clone().multiplyScalar(-0.9).setY(0.25);
-  const p = at.clone().add(V(0.02 * (which ? -1 : 1), 0.035, -0.1)).addScaledVector(back, 1 - inU + outU);
-  p.y += tapY;
-  h.group.visible = inU > 0.001 && outU < 0.999;
-  h.group.position.copy(p);
-  h.group.rotation.set(0.08, PA + (which ? 0.12 : -0.12), 0);
   h.group.scale.setScalar(SCALE.hand);
-  const pose = taps.length ? mixPose(HAND_POSES.slap, HAND_POSES.tap, clamp01((t - tSlap - 0.2) / 0.3)) : HAND_POSES.slap;
+  let pos = d.hand.pos;
+  let quat = d.hand.quat;
+  let pose = d.pose;
+  if (taps.length) {
+    // after the slap the hand turns palm-down over the card and taps it with the index on each beat
+    const kn = knocks(t, taps, [{ lift: TAP.lift, force: 0.7 }, { lift: TAP.lift * 1.15, force: 1 }]);
+    const w = easeIO(seg(t, d.tRel + 0.12, taps[0] - 0.36), 1.8, 2.4) * (1 - easeIO(seg(t, taps[taps.length - 1] + 0.1, taps[taps.length - 1] + 0.42), 2, 2));
+    if (w > 0) {
+      const cardC = cardAt(C.now, k).setY(GT.tileY + 0.006 + CARD.t * SCALE.card);
+      const contact = cardC.clone().addScaledVector(HUMAN_SIDE, TAP.at * CARD.h * SCALE.card).addScaledVector(sideP, -0.04 * Math.sign(DEALER[k].side));
+      // fingers point across the card along the deal (the arm stays out beside the pieces), angled down;
+      // the wrist cocks with the knock
+      const along = HUMAN_SIDE.clone().addScaledVector(sideP, DEALER[k].side).normalize().negate();
+      const fingers = along.clone().setY(-0.62 - kn.wrist * 0.8);
+      const qT = handBasis(fingers, V(0, 1, 0).addScaledVector(along, 0.35));
+      const tapPose = nudgePose(mixPose(HAND_POSES.tap, HAND_POSES.point, TAP.fingers), [0.1 * kn.squash, kn.trail[1], kn.trail[2], kn.trail[3], 0]);
+      const down = V(0, -1, 0).applyQuaternion(qT.clone().invert());
+      const pT = handForPoint(qT, tipSurfaceLocal(tapPose, 0, down, which === 1), contact.clone().add(V(0, kn.h, 0)), SCALE.hand);
+      pos = pos.clone().lerp(pT, w);
+      quat = quat.clone().slerp(qT, w);
+      pose = mixPose(pose, tapPose, w);
+    }
+  }
+  h.group.position.copy(pos);
+  h.group.quaternion.copy(quat);
   h.set({ pose, time: t });
+  h.group.visible = d.handVisible;
+  const card = C.rig.cards.get(k);
+  if (card && d.handVisible) {
+    contactCheck(`ch3/${k}`, t, () => h.spheres(), () => [cardBox(card), planeBox(GT.topY)], { allow: d.allow });
+    // neither the arm nor the card it carries may pass through the pieces on NOW
+    const pieces = () => (['ape', 'ai'] as const).flatMap((p) => (C.rig.pieces.get(p)?.group.visible ? [boundsBox(C.rig.pieces.get(p)!.group, p, 0.1)] : []));
+    contactCheck(`ch3/${k}-pieces`, t, () => [...h.spheres(2), ...slabSpheres(cardBox(card), 8, 'card')], pieces);
+  }
 }
 
 /** the blue light stamp at a card, held by the player's arm of light */
@@ -247,14 +319,15 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
   // our cards
   const keys: ('chatbot' | 'hands' | 'decades')[] = ['chatbot', 'hands', 'decades'];
   const slapT = [T.chatbot + SLAP_AT, T.hands + SLAP_AT, T.decades + SLAP_AT];
+  const deals: DealState[] = [];
   keys.forEach((kk, i) => {
-    const pos = cardAt(C.now, kk).setY(GT.tileY + 0.006);
-    const rest = { pos, yaw: PA + CARD_YAW[kk] };
-    const visible = t >= slapT[i] - 0.34;
-    if (!visible) return;
-    const fromV = toP.clone().multiplyScalar(-4.5).setY(2.2);
+    const d = dealOf(C, kk, t, slapT[i], kk === 'decades' ? T.bet + 0.12 - slapT[i] : DEAL.stay);
+    deals.push(d);
+    if (!d.cardVisible) return;
     const fcP = kk === 'decades' ? forecastPose(C, t) : {};
-    card(C, kk, { ...fcP, pos, yaw: rest.yaw, ...slapMotion(t, slapT[i], rest, { from: fromV, dur: 0.3, spin: 0.3 }), ...flipMotion(t, flips[i] + FLIP_AFTER, { hop: 0.16 }), ink: { ...inkMotion(t, flips[i]), kind: 'light', uv: [0.5, 0.42] }, glow: t > flips[i] + FLIP_AFTER ? (kk === 'decades' ? FC.glow : 0.5) + 0.8 * Math.exp(-(t - flips[i] - FLIP_AFTER) / 0.5) : 0, dim: sp.id === 'last' ? 0.5 * lean : 0 });
+    const fl = flipMotion(t, flips[i] + FLIP_AFTER, { hop: 0.16 });
+    // the deal places the card (in the hand, in flight, the slap and its skid); the flip takes over its bend once it starts
+    card(C, kk, { ...fcP, ...d.card, ...fl, bend: t > flips[i] + FLIP_AFTER ? fl.bend : d.card.bend, ink: { ...inkMotion(t, flips[i]), kind: 'light', uv: [0.5, 0.42] }, glow: t > flips[i] + FLIP_AFTER ? (kk === 'decades' ? FC.glow : 0.5) + 0.8 * Math.exp(-(t - flips[i] - FLIP_AFTER) / 0.5) : 0, dim: sp.id === 'last' ? 0.5 * lean : 0 });
   });
   // the blue AND YET pressed into the board at the end
   C.decal.visible = t > landT - 0.05;
@@ -292,7 +365,7 @@ export function update3(ctx: SectionCtx, C: Ch3, sub: SubFrame) {
     const active = t < (flips[0] + slapT[1]) / 2 ? 0 : t < (flips[1] + slapT[2]) / 2 ? 1 : 2;
     const kk = keys[active];
     const at = cardAt(C.now, kk).setY(GT.topY + 0.03);
-    humanSlap(C, kk, t, slapT[active], active === 1 ? 1 : 0, active === 2 ? [T.bubble, T.bet] : []);
+    humanSlap(C, kk, t, deals[active], active === 2 ? [T.bubble, T.bet] : []);
     blueStamp(C, at, flips[active], t);
     // the frame drifts toward the card being played (sideways along the spread)
     const sx = (k: number) => CARD_AT[keys[k]][1];

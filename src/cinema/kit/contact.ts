@@ -245,6 +245,40 @@ export function boxOf(obj: THREE.Object3D, size: THREE.Vector3Like, name: string
   return { name, center: V(center.x, center.y, center.z).applyMatrix4(M), axes: [ax.normalize(), ay.normalize(), az.normalize()], half };
 }
 
+/** the world-aligned bounds of an object (and its visible children) as a box: a coarse proxy for a prop or a piece */
+export function boundsBox(obj: THREE.Object3D, name: string, shrink = 0): Box {
+  obj.updateMatrixWorld(true);
+  const b = new THREE.Box3();
+  obj.traverseVisible((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || !m.geometry) return;
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    b.union(m.geometry.boundingBox!.clone().applyMatrix4(m.matrixWorld));
+  });
+  const c = b.getCenter(V(0, 0, 0));
+  const half = b.getSize(V(0, 0, 0)).multiplyScalar(0.5 * (1 - shrink));
+  return { name, center: c, axes: [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)], half };
+}
+
+/** spheres across a thin box's mid-plane (its thinnest axis is the normal): probe a card or a plate against other boxes */
+export function slabSpheres(b: Box, n = 8, part = b.name): Sphere[] {
+  const h = [b.half.x, b.half.y, b.half.z];
+  const thin = h.indexOf(Math.min(...h));
+  const [i, j] = [0, 1, 2].filter((k) => k !== thin);
+  const out: Sphere[] = [];
+  const ni = Math.max(2, Math.round((n * h[i]) / Math.max(h[i], h[j])));
+  const nj = Math.max(2, Math.round((n * h[j]) / Math.max(h[i], h[j])));
+  for (let a = 0; a <= ni; a++)
+    for (let c = 0; c <= nj; c++) {
+      const p = b.center
+        .clone()
+        .addScaledVector(b.axes[i], (2 * a / ni - 1) * h[i])
+        .addScaledVector(b.axes[j], (2 * c / nj - 1) * h[j]);
+      out.push({ c: p, r: h[thin], part });
+    }
+  return out;
+}
+
 /** everything below the plane y = top, over a wide area (a table top) */
 export function planeBox(top: number, name = 'table', reach = 50): Box {
   return { name, center: V(0, top - 1, 0), axes: [V(1, 0, 0), V(0, 1, 0), V(0, 0, 1)], half: V(reach, 1, reach) };

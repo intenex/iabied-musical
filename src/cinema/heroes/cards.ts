@@ -760,7 +760,7 @@ export interface DealState {
   phase: 'before' | 'carry' | 'flight' | 'down' | 'gone';
 }
 
-const DEAL = { carry: 0.5, dist: 0.85, height: 0.42, flight: 0.11, dropH: 0.26, back: 0.1, skid: 0.12, spin: 0.35, droop: 0.2, stay: 0.12, leave: 0.6, deviate: 0.45 };
+const DEAL = { carry: 0.5, dist: 0.85, height: 0.45, flight: 0.12, dropH: 0.3, back: 0.1, skid: 0.12, spin: 0.35, droop: 0.2, stay: 0.12, leave: 0.6, deviate: 0.45 };
 
 /**
  * A card dealt by a hand, all of it one motion (kit/motion.ts + kit/contact.ts):
@@ -802,9 +802,10 @@ export function dealMotion(t: number, o: DealOpts): DealState {
   const restP = new THREE.Vector3(o.rest.pos.x, o.rest.pos.y + (CARD.t / 2) * o.cardScale, o.rest.pos.z);
   const land = restP.clone().addScaledVector(fwd, -skid * o.cardScale);
   const qRest = new THREE.Quaternion().setFromAxisAngle(up, o.rest.yaw);
-  // held by the edge nearest the dealer
+  // held square by the middle of the edge that faces the dealer (the grip was tuned for an edge, not a corner)
   const toHand = from.clone().applyQuaternion(qRest.clone().invert());
-  const off = holdOffset(CARD.w, CARD.h, o.cardScale, new THREE.Vector2(toHand.x, toHand.z), 0.05);
+  const edge = Math.abs(toHand.x) > Math.abs(toHand.z) * 1.6 ? new THREE.Vector2(Math.sign(toHand.x), 0) : new THREE.Vector2(0, Math.sign(toHand.z) || 1);
+  const off = holdOffset(CARD.w, CARD.h, o.cardScale, edge, 0.05);
   const holdPose: HandPose = { ...HAND_POSES.hold, deviate };
   const grip = gripLocal(holdPose, 'card', o.mirror);
   // the carry: a wind-up, an arc that stays up and then dives, moving at release
@@ -849,13 +850,16 @@ export function dealMotion(t: number, o: DealOpts): DealState {
   else {
     const hR = handHeld(tRel);
     const vH = frameVel(handHeld, tRel);
+    const vFlat = vH.clone().setY(0);
     const hk = [
+      // it leaves the release with the card's velocity, but checks at once: the forward swing carries on a
+      // touch while the fall is caught (the hand is tall when rolled thumb-up, the table is near)
       { t: tRel, p: hR.pos, d: vH },
-      // it checks: carries on a touch, sinking, as the card flies on
-      { t: tRel + 0.1, p: hR.pos.clone().addScaledVector(vH, 0.028).addScaledVector(up, -0.006) },
+      { t: tRel + 0.08, p: hR.pos.clone().addScaledVector(vFlat, 0.03).addScaledVector(up, 0.004) },
       // relaxes over the card, a little up and back
-      { t: tLand + stay, p: hR.pos.clone().addScaledVector(vH, 0.03).addScaledVector(up, 0.045).addScaledVector(from, 0.04) },
-      // and leaves on an arc toward the dealer
+      { t: tLand + stay, p: hR.pos.clone().addScaledVector(vFlat, 0.032).addScaledVector(up, 0.05).addScaledVector(from, 0.04) },
+      // and leaves on an arc toward the dealer: up first, then back
+      { t: tLand + stay + leave * 0.4, p: hR.pos.clone().addScaledVector(from, dist * 0.3).addScaledVector(up, height * 0.55) },
       { t: tGone, p: hR.pos.clone().addScaledVector(from, dist * 0.95).addScaledVector(up, height * 0.9) },
     ];
     // the wrist rolls a little toward palm-down as it relaxes, and back as it leaves
