@@ -365,8 +365,40 @@ function faceTextures(head: string, line: string, id: string, fw: number, fh: nu
   b.filter = `blur(${Math.max(1.5, 0.45 * u)}px)`;
   b.drawImage(mcv, 0, 0);
   b.filter = 'none';
+  // the burnish: a wider halo round every cut, where the engraver polished the burr away (shinier, brighter)
+  const [hcv, hc] = mkCanvas(W, H);
+  hc.filter = `blur(${Math.max(3, 1.6 * u)}px)`;
+  hc.drawImage(mcv, 0, 0);
+  hc.filter = 'none';
+  // polishing swirls: faint orbital arcs left by the buffing wheel (roughness only)
+  const [scv, sc] = mkCanvas(W, H);
+  sc.fillStyle = '#808080';
+  sc.fillRect(0, 0, W, H);
+  sc.lineCap = 'round';
+  const seed0 = id.length * 13.7 + line.length * 3.1;
+  for (let k = 0; k < 420; k++) {
+    const cx = h1(seed0 + k * 1.31) * W;
+    const cy = h1(seed0 + k * 2.17) * H;
+    const r = (4 + 22 * h1(seed0 + k * 3.7)) * u;
+    const a0 = h1(seed0 + k * 5.3) * Math.PI * 2;
+    const da = 0.6 + 2.2 * h1(seed0 + k * 7.1);
+    sc.strokeStyle = h1(seed0 + k * 9.9) > 0.5 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.10)';
+    sc.lineWidth = Math.max(1, 0.12 * u);
+    sc.beginPath();
+    sc.arc(cx, cy, r, a0, a0 + da);
+    sc.stroke();
+  }
+  // the screws' patina: tarnish pools round each screw head (12% in from each corner)
+  const screws = [
+    [0.12 * H, 0.12 * H],
+    [W - 0.12 * H, 0.12 * H],
+    [0.12 * H, H - 0.12 * H],
+    [W - 0.12 * H, H - 0.12 * H],
+  ];
   const crisp = m.getImageData(0, 0, W, H).data;
   const soft = b.getImageData(0, 0, W, H).data;
+  const halo = hc.getImageData(0, 0, W, H).data;
+  const swirl = sc.getImageData(0, 0, W, H).data;
   const [fcv, f] = mkCanvas(W, H);
   const fimg = f.createImageData(W, H);
   const [ccv, cc] = mkCanvas(W, H);
@@ -375,33 +407,49 @@ function faceTextures(head: string, line: string, id: string, fw: number, fh: nu
   const kimg = kc.createImageData(W, H);
   const [rcv, rc] = mkCanvas(W, H);
   const rimg = rc.createImageData(W, H);
+  const wax = [24, 18, 13];
   for (let i = 0; i < W * H; i++) {
     const p = i * 4;
     const cr = crisp[p] / 255;
     const so = soft[p] / 255;
+    const hb = halo[p] / 255;
+    const sw = swirl[p] / 255 - 0.5;
     const wall = Math.min(1, Math.max(0, Math.abs(so - cr) * 2.2));
     fimg.data[p] = Math.round(cr * 255);
     fimg.data[p + 1] = Math.round(wall * 255);
     fimg.data[p + 2] = 0;
     fimg.data[p + 3] = 255;
-    // colour: brass (white multiplies the brass colour), the wax a warm near-black
-    const x = (i % W) / W;
-    const y = Math.floor(i / W) / H;
-    const tarnish = 0.975 + 0.025 * Math.sin(x * 9.0 + Math.sin(y * 5.0) * 1.3) * Math.sin(y * 7.0 + x * 3.0);
-    const wax = [26, 20, 14];
-    cimg.data[p] = Math.round(255 * tarnish * (1 - cr) + wax[0] * cr);
-    cimg.data[p + 1] = Math.round(246 * tarnish * (1 - cr) + wax[1] * cr);
-    cimg.data[p + 2] = Math.round(232 * tarnish * (1 - cr) + wax[2] * cr);
+    const px = i % W;
+    const py = Math.floor(i / W);
+    const x = px / W;
+    const y = py / H;
+    // patina: a breath of darker tarnish in the margins and round the screws; brighter where burnished
+    let pat = 0.975 + 0.025 * Math.sin(x * 9.0 + Math.sin(y * 5.0) * 1.3) * Math.sin(y * 7.0 + x * 3.0);
+    const edge = Math.min(x * W, (1 - x) * W, y * H, (1 - y) * H) / (6 * u);
+    pat *= 0.9 + 0.1 * Math.min(1, edge);
+    for (const [sx, sy] of screws) {
+      const d = Math.hypot(px - sx, py - sy) / (4.5 * u);
+      if (d < 1) pat *= 0.86 + 0.14 * d * d;
+    }
+    const burn = Math.max(0, hb - cr) * (1 - cr);
+    pat *= 1 + 0.07 * burn;
+    // the wax: near-black, with a few lighter specks where the fill was sanded flush
+    const speck = h1(px * 0.71 + py * 13.3) > 0.985 ? 1.8 : 1;
+    cimg.data[p] = Math.min(255, Math.round(255 * pat * (1 - cr) + wax[0] * speck * cr));
+    cimg.data[p + 1] = Math.min(255, Math.round(246 * pat * (1 - cr) + wax[1] * speck * cr));
+    cimg.data[p + 2] = Math.min(255, Math.round(232 * pat * (1 - cr) + wax[2] * speck * cr));
     cimg.data[p + 3] = 255;
-    // bump: the engraving is cut in (low), the plate is high
-    const bv = Math.round(255 * (1 - so * 0.9));
+    // bump: the V-cut goes in (low) and the wax sits a hair below the plate with a meniscus at the walls
+    const cut = so * 0.9;
+    const meniscus = cr * (0.25 - 0.25 * Math.min(1, (cr - so * 0.6) * 2.5));
+    const bv = Math.round(255 * Math.max(0, Math.min(1, 1 - cut + 0.55 * cr + meniscus * 0.3)));
     kimg.data[p] = kimg.data[p + 1] = kimg.data[p + 2] = bv;
     kimg.data[p + 3] = 255;
-    // roughness: brushed plate ~0.3, the wax matte 0.75
-    const row = Math.floor(i / W);
-    const streak = h1(row * 2.3) * 0.6 + h1(Math.floor(row / 4) * 5.9) * 0.4;
-    const rv = (0.25 + 0.06 * streak) * (1 - cr) + 0.75 * cr;
-    rimg.data[p] = rimg.data[p + 1] = rimg.data[p + 2] = Math.round(255 * rv);
+    // roughness: horizontal brushing, buffing swirls, burnished (shinier) round the cuts, the wax matte
+    const streak = h1(py * 2.3) * 0.6 + h1(Math.floor(py / 4) * 5.9) * 0.4;
+    const plate = 0.26 + 0.05 * streak + 0.06 * sw - 0.08 * burn;
+    const rv = plate * (1 - cr) + 0.72 * cr;
+    rimg.data[p] = rimg.data[p + 1] = rimg.data[p + 2] = Math.round(255 * Math.max(0.08, Math.min(1, rv)));
     rimg.data[p + 3] = 255;
   }
   f.putImageData(fimg, 0, 0);
