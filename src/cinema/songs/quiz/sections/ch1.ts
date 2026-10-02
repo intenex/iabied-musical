@@ -45,11 +45,11 @@ const C1_CAM = {
   p: { a: new THREE.Vector3(0.5, 0.62, 2.1), b: new THREE.Vector3(0.35, 0.68, 1.6), tgt: new THREE.Vector3(0, 2.9, -1.8), fov: 74 },
 };
 /** C2: the scrim, the singers' punch */
-const C2_CAM = { l: { pos: new THREE.Vector3(2.9, 1.95, 2.3), fov: 34 }, p: { pos: new THREE.Vector3(4.4, 2.3, 2.6), fov: 54 } };
+const C2_CAM = { l: { pos: new THREE.Vector3(3.0, 2.25, 1.7), fov: 38 }, p: { pos: new THREE.Vector3(4.4, 2.3, 2.6), fov: 54 } };
 /** C3: the crane wide (a whip in, then the crane rises) */
 const C3_CAM = {
-  l: { a: new THREE.Vector3(-1.2, 3.2, 12.0), b: new THREE.Vector3(0.6, 6.0, 11.0), tgt: new THREE.Vector3(0, 3.0, -1.6), fov: 40 },
-  p: { a: new THREE.Vector3(-1.0, 3.4, 13.4), b: new THREE.Vector3(0.6, 6.4, 12.6), tgt: new THREE.Vector3(0, 3.6, -1.6), fov: 62 },
+  l: { a: new THREE.Vector3(1.2, 1.95, 12.45), b: new THREE.Vector3(-0.3, 4.6, 11.6), tgt: new THREE.Vector3(0, 2.7, -1.6), fov: 42 },
+  p: { a: new THREE.Vector3(1.2, 1.95, 12.45), b: new THREE.Vector3(-0.3, 4.8, 12.2), tgt: new THREE.Vector3(0, 3.3, -1.6), fov: 64 },
 };
 /** C4/C5: on the tote board (the DING lamps up top, then down to the rows) */
 const C4_CAM = { l: { pos: new THREE.Vector3(-3.7, 3.75, 1.9), fov: 30 }, p: { pos: new THREE.Vector3(-4.3, 3.7, 1.0), fov: 50 } };
@@ -58,7 +58,7 @@ const C5_CAM = {
   p: { a: new THREE.Vector3(-2.8, 2.7, 4.2), b: new THREE.Vector3(-3.4, 2.7, 2.6), fov: 50 },
 };
 /** C6: over the audience to the YES sign */
-const C6_CAM = { l: { pos: new THREE.Vector3(0.0, 1.05, 11.4), tgt: new THREE.Vector3(2.0, 2.6, -2.4), fov: 42 }, p: { pos: new THREE.Vector3(0.0, 1.1, 11.6), tgt: new THREE.Vector3(2.4, 3.3, -2.4), fov: 62 } };
+const C6_CAM = { l: { pos: new THREE.Vector3(1.2, 1.85, 12.45), tgt: new THREE.Vector3(2.4, 2.5, -2.4), fov: 40 }, p: { pos: new THREE.Vector3(1.2, 1.85, 12.45), tgt: new THREE.Vector3(2.6, 3.2, -2.4), fov: 60 } };
 /** C7: the WOULD IT? panel close */
 const C7_CAM = { l: { pos: new THREE.Vector3(-3.2, 1.75, 1.0), fov: 30 }, p: { pos: new THREE.Vector3(-4.6, 3.3, 3.3), fov: 56 } };
 /** C8: the wink (offset from her head toward camera) */
@@ -186,10 +186,10 @@ const section: CinemaSection = {
       aperture = 0.02;
     } else if (shot === 'C6') {
       const c = C6_CAM[k];
-      pos = c.pos.clone().add(new THREE.Vector3(0, 0, -0.4 * seg(t, T.couldIt, T.wouldIt)));
+      pos = c.pos.clone().add(new THREE.Vector3(0, 0.12 * seg(t, T.couldIt, T.wouldIt), -0.15 * seg(t, T.couldIt, T.wouldIt)));
       tgt = c.tgt.clone();
       fov = c.fov;
-      aperture = 0.03;
+      aperture = 0.02;
       focus = pos.distanceTo(STUDIO.slots.signs.yes.pos);
     } else if (shot === 'C7') {
       const c = C7_CAM[k];

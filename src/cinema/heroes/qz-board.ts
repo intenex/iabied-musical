@@ -56,6 +56,38 @@ export interface ToteWords {
 
 const norm = (s: string) => s.toUpperCase().replace(/’/g, "'").replace(/✓|✕/g, ' ');
 
+/**
+ * Years of riffling, patched into No. 01's split-flap shader at runtime (flapboard.ts is not edited): ink
+ * rubbed thin in patches and yellowed with age, fine scratches across the flap faces, a rubbed-pale edge where
+ * the leaves strike, chipped corners, and the odd replacement flap a shade newer than its neighbours.
+ * Export: call wearFlaps(board) on any FlapBoard before its first render (builder B may use it too).
+ */
+export function wearFlaps(board: FlapBoard, amount = 1) {
+  const WEAR = /* glsl */ `
+    float wseed = seed * 7.13 + slot * 0.37;
+    float wn = vnoise(vec3(g * vec2(46.0, 52.0), wseed));
+    float wn2 = vnoise(vec3(g * vec2(9.0, 11.0), wseed + 3.0));
+    ink *= 1.0 - smoothstep(0.66, 0.95, wn * 0.7 + wn2 * 0.5) * 0.45 * ${amount.toFixed(3)};
+    vec3 inkW = mix(inkA, inkA * vec3(1.0, 0.86, 0.64), (0.3 + 0.4 * h11(wseed)) * ${amount.toFixed(3)});
+    float scr = smoothstep(0.9, 1.0, vnoise(vec3(g.x * 3.0 + wseed, g.y * 380.0, 1.0))) * smoothstep(0.35, 0.85, wn2);
+    float rub = smoothstep(0.38, 0.5, abs(g.y));
+    vec2 cq = abs(g) - vec2(uHalfW - 0.05, 0.45);
+    float chip = smoothstep(-0.01, 0.015, min(cq.x, cq.y) + 0.035 * (vnoise(vec3(g * 70.0, wseed)) - 0.5));
+    float fresh = step(0.93, h11(wseed + 5.0));
+    vec3 flapW = flapA * (0.88 + 0.22 * h11(wseed + 1.0)) * (1.0 + 0.25 * fresh);
+    bool pale = st > 0.5 && st < 1.5;
+    vec3 scuffCol = pale ? flapW * 0.72 + vec3(0.01, 0.008, 0.004) : flapW + vec3(0.05, 0.045, 0.038);
+    flapW = mix(flapW, scuffCol, clamp((scr * 0.85 + rub * 0.3 + chip) * ${amount.toFixed(3)}, 0.0, 1.0));
+    vec3 alb = mix(flapW * (0.94 + 0.05 * grain), inkW, ink);
+  `;
+  const hook = 'vec3 alb = mix(flapA * (0.94 + 0.12 * h11(seed) + 0.05 * grain), inkA, ink);';
+  for (const m of board.mats) {
+    if (!m.fragmentShader.includes(hook)) continue;
+    m.fragmentShader = m.fragmentShader.replace(hook, WEAR);
+    m.needsUpdate = true;
+  }
+}
+
 function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   const cv = document.createElement('canvas');
   cv.width = w;
@@ -176,6 +208,7 @@ export class ToteBoard {
       this.rowCells.push(row);
     }
     this.flaps = new FlapBoard(cells, atlas, { aspect: A });
+    wearFlaps(this.flaps);
     this.flaps.group.position.z = 0.02;
     this.group.add(this.flaps.group);
     this.progs = cells.map((_, i) => new CellProg(0, i));

@@ -50,13 +50,13 @@ const MONITOR_AT = new THREE.Vector3(2.6, 4.7, 7.2);
 const I1_CAM = { l: { pos: new THREE.Vector3(2.62, 4.75, 8.15), fov: 34 }, p: { pos: new THREE.Vector3(2.62, 4.75, 8.55), fov: 50 } };
 /** I2: from the back of the house over the heads, past camera 2 */
 const I2_CAM = {
-  l: { a: new THREE.Vector3(0.6, 1.8, 12.8), b: new THREE.Vector3(0.35, 1.35, 8.3), tgt: new THREE.Vector3(-0.7, 2.0, -1.5), fov: 44 },
-  p: { a: new THREE.Vector3(0.0, 1.7, 12.6), b: new THREE.Vector3(0.0, 1.3, 8.6), tgt: new THREE.Vector3(-0.6, 2.9, -1.5), fov: 70 },
+  l: { a: new THREE.Vector3(1.2, 1.85, 12.45), b: new THREE.Vector3(0.45, 1.6, 8.3), tgt: new THREE.Vector3(-0.7, 2.0, -1.5), fov: 44 },
+  p: { a: new THREE.Vector3(1.2, 1.85, 12.45), b: new THREE.Vector3(0.2, 1.5, 8.6), tgt: new THREE.Vector3(-0.6, 2.9, -1.5), fov: 70 },
 };
 /** I3: on over the front rows and up: the lens rises to take in the logo as it spells */
 const I3_CAM = {
-  l: { a: new THREE.Vector3(0.35, 1.35, 8.3), b: new THREE.Vector3(0.2, 3.1, 7.2), ta: new THREE.Vector3(-0.7, 2.0, -1.5), tb: new THREE.Vector3(0, 3.7, -2.7), fov: [44, 42] as const },
-  p: { a: new THREE.Vector3(0.0, 1.3, 8.6), b: new THREE.Vector3(0.1, 3.0, 8.6), ta: new THREE.Vector3(-0.6, 2.9, -1.5), tb: new THREE.Vector3(0, 4.0, -2.7), fov: [70, 66] as const },
+  l: { a: new THREE.Vector3(0.45, 1.6, 8.3), b: new THREE.Vector3(0.2, 3.1, 7.2), ta: new THREE.Vector3(-0.7, 2.0, -1.5), tb: new THREE.Vector3(0, 3.7, -2.7), fov: [44, 42] as const },
+  p: { a: new THREE.Vector3(0.2, 1.5, 8.6), b: new THREE.Vector3(0.1, 3.0, 8.6), ta: new THREE.Vector3(-0.6, 2.9, -1.5), tb: new THREE.Vector3(0, 4.0, -2.7), fov: [70, 66] as const },
 };
 /** I4: a crane across to the YES sign */
 const I4_CAM = {
@@ -65,8 +65,8 @@ const I4_CAM = {
 };
 /** I5: the curtain, low and centred; the lens creeps in as it parts */
 const I5_CAM = {
-  l: { a: new THREE.Vector3(0.5, 1.45, 6.4), b: new THREE.Vector3(0.25, 1.5, 4.4), tgt: new THREE.Vector3(0, 1.75, -2.6), fov: 34 },
-  p: { a: new THREE.Vector3(0.5, 1.5, 7.2), b: new THREE.Vector3(0.25, 1.55, 5.0), tgt: new THREE.Vector3(0, 1.85, -2.6), fov: 52 },
+  l: { a: new THREE.Vector3(0.5, 1.45, 6.4), b: new THREE.Vector3(0.2, 1.35, 3.2), tgt: new THREE.Vector3(0, 1.75, -2.6), fov: 34 },
+  p: { a: new THREE.Vector3(0.5, 1.5, 7.2), b: new THREE.Vector3(0.2, 1.4, 3.9), tgt: new THREE.Vector3(0, 1.85, -2.6), fov: 52 },
 };
 /** I5: the hostess steps through: from behind the curtain to her first mark */
 const HOSTESS_FROM = new THREE.Vector3(0, 0, -3.7);
@@ -177,7 +177,7 @@ const section: CinemaSection = {
     const curtain = smooth(seg(t, T.hostess - 0.05, T.hostess + 1.1));
     const curtainV = (smooth(seg(t + 0.02, T.hostess - 0.05, T.hostess + 1.1)) - smooth(seg(t - 0.02, T.hostess - 0.05, T.hostess + 1.1))) / 0.04;
     const applause = t >= T.hostess ? (Math.sin((t - T.hostess) * Math.PI * 2 * 1.4) > -0.2 ? 1 : 0.15) : 0;
-    const onAir = t >= T.live ? 1 : 0;
+    const onAir = t >= T.live ? 1 : 0; // the ON AIR box snaps on with the announcer's first word
 
     // ---- the hostess steps through the curtain
     const step = easeInOutCubic(seg(t, T.hostess + STEP_LAG, T.hostess + STEP_LAG + STEP_DUR));
@@ -199,7 +199,7 @@ const section: CinemaSection = {
       lean: 0.03,
       visible: t > T.hostess - 0.3,
     });
-    st.rule.update(st.hostess.grip('L'), t > RULE_AT - 0.35 && t < SKEP_AT + 0.2, cin.camera.position.clone(), 1);
+    st.rule.update(st.hostess.grip('L'), t > RULE_AT - 0.02 && t < SKEP_AT + 0.2, cin.camera.position.clone(), 1);
     // ---- the skeptic at his podium, arms crossed
     const spos = behind(STUDIO.slots.podium, STUDIO.slots.podiumYaw);
     st.skeptic.update(t, { pos: spos, yaw: STUDIO.slots.podiumYaw, frameT: sub.frameT, arms: 'crossArms', lean: -0.04, nod: -0.05, browL: 0.4, eyesOpen: 0.85, look: shot === 'I7' ? cin.camera.position : undefined, lookAmt: 0.4 });
@@ -223,6 +223,7 @@ const section: CinemaSection = {
       const c = I2_CAM[k];
       const u = easeInOutCubic(seg(t, T.live - 0.12, T.its - 0.1));
       pos = c.a.clone().lerp(c.b, u);
+      pos.y += Math.sin(u * Math.PI) * 0.35;
       tgt = c.tgt.clone();
       fov = c.fov;
       aperture = 0.03;
@@ -278,7 +279,7 @@ const section: CinemaSection = {
     S.update(cin, {
       t,
       ...studioBeat(ctx.clock, t),
-      lights: { ...lights, follow: followOn },
+      lights: { ...lights, follow: followOn * (t > T.hostess + 0.3 ? 1.5 : 1) },
       follow: { target: t < T.hostess + 0.3 ? new THREE.Vector3(0, 1.4, STUDIO.slots.curtain.z) : hpos.clone().setY(1.0), radius: t < T.hostess + 0.3 ? 1.3 : 1.0 },
       bulbs: t < T.its ? 0 : 1,
       chase: t < T.yes ? 0.2 : 0.85,

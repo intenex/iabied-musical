@@ -200,6 +200,7 @@ export class Tinsel {
 const SCRIM_FRAG = /* glsl */ `
   uniform vec2 uSize; uniform float uBack, uT, uSoft;
   uniform vec4 uPose[3];   // x sway (m), y right-arm lift (0 down .. 1 punch up), z left-arm lift, w snap (forearm bend)
+  uniform vec4 uLook[3];   // x height scale, y hair (0 bouffant flip .. 1 tall beehive), z skirt flare, w hand on hip
   uniform vec3 uBackCol, uBackCol2;
   varying vec2 vUv; varying vec3 vW; varying vec3 vN;
   ${NOISE}
@@ -217,16 +218,19 @@ const SCRIM_FRAG = /* glsl */ `
   float smin2(float a, float b, float k){ float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
   vec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
   // one singer, feet at the origin, metres. lift: 0 arm hanging .. 1 straight up; snap bends the forearm
-  float singer(vec2 p, vec4 pose, float seed){
+  float singer(vec2 p, vec4 pose, vec4 look){
+    p /= look.x;
     p.x -= pose.x;
     p = rot(p, -pose.x * 0.35);
+    float hive = look.y;
     float d = sdEll(p - vec2(0.0, 1.585), vec2(0.088, 0.105));                       // head
-    d = smin2(d, sdEll(p - vec2(0.0, 1.70), vec2(0.13, 0.12)), 0.03);                 // bouffant
-    d = min(d, sdEll(p - vec2(-0.115, 1.53), vec2(0.05, 0.035)));                     // the flip ends
-    d = min(d, sdEll(p - vec2(0.115, 1.53), vec2(0.05, 0.035)));
+    d = smin2(d, sdEll(p - vec2(0.0, 1.70 + 0.06 * hive), vec2(0.13 - 0.02 * hive, 0.12 + 0.09 * hive)), 0.03);   // bouffant / beehive
+    float flip = 1.0 - hive;
+    d = min(d, sdEll(p - vec2(-0.115, 1.53), vec2(0.05, 0.035) * (0.3 + 0.7 * flip)));   // the flip ends
+    d = min(d, sdEll(p - vec2(0.115, 1.53), vec2(0.05, 0.035) * (0.3 + 0.7 * flip)));
     d = smin2(d, sdCap(p, vec2(0.0, 1.47), vec2(0.0, 1.40), 0.03), 0.02);             // neck
     d = smin2(d, sdTrap(p - vec2(0.0, 1.22), 0.105, 0.165, 0.17), 0.03);              // bodice
-    d = smin2(d, sdTrap(p - vec2(0.0, 0.80), 0.27, 0.11, 0.25), 0.02);                // A-line skirt
+    d = smin2(d, sdTrap(p - vec2(0.0, 0.80), 0.17 + 0.12 * look.z, 0.11, 0.25), 0.02);  // the skirt (sheath .. A-line)
     d = min(d, sdCap(p, vec2(-0.06, 0.56), vec2(-0.065, 0.06), 0.034));               // legs
     d = min(d, sdCap(p, vec2(0.06, 0.56), vec2(0.065, 0.06), 0.034));
     d = min(d, sdEll(p - vec2(-0.08, 0.03), vec2(0.06, 0.03)));                       // shoes
@@ -236,10 +240,12 @@ const SCRIM_FRAG = /* glsl */ `
       float sg = s == 0 ? 1.0 : -1.0;
       float lift = s == 0 ? pose.y : pose.z;
       vec2 sh = vec2(0.155 * sg, 1.375);
-      float a1 = mix(0.12, 2.75, lift);                     // up from hanging, outward
+      float hip = s == 1 ? look.w * (1.0 - lift) : 0.0;     // the left hand planted on the hip
+      float a1 = mix(mix(0.12, 0.75, hip), 2.75, lift);    // up from hanging, outward
       vec2 dir1 = vec2(sin(a1) * sg, -cos(a1));
       vec2 el = sh + dir1 * 0.27;
       float a2 = a1 + mix(pose.w * 1.9, 0.12, lift);       // forearm: bent by the snap, straight when punching
+      a2 = mix(a2, -1.05, hip);                             // ... or folded in to the waist (hand on hip)
       vec2 dir2 = vec2(sin(a2) * sg, -cos(a2));
       vec2 wr = el + dir2 * 0.25;
       d = smin2(d, sdCap(p, sh, el, 0.036), 0.02);
@@ -253,7 +259,7 @@ const SCRIM_FRAG = /* glsl */ `
     float sh = 0.0;
     for(int i = 0; i < 3; i++){
       float x = (float(i) - 1.0) * 1.05;
-      float d = singer(p - vec2(x, -0.08), uPose[i], float(i));
+      float d = singer(p - vec2(x, -0.08), uPose[i], uLook[i]);
       sh = max(sh, 1.0 - smoothstep(-uSoft, uSoft, d));
     }
     // the backlight: a warm glow, hottest behind the middle, the frost's fibres
@@ -280,8 +286,9 @@ export class Scrim {
         uSize: { value: new THREE.Vector2(w, h) },
         uBack: { value: 1 },
         uT: { value: 0 },
-        uSoft: { value: 0.025 },
+        uSoft: { value: 0.035 },
         uPose: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
+        uLook: { value: [new THREE.Vector4(0.97, 0.0, 1.0, 1.0), new THREE.Vector4(1.03, 1.0, 0.5, 0.0), new THREE.Vector4(0.95, 0.35, 0.85, 1.0)] },
         uBackCol: { value: new THREE.Color(1.0, 0.62, 0.32).multiplyScalar(2.2) },
         uBackCol2: { value: new THREE.Color(0.9, 0.3, 0.14).multiplyScalar(0.7) },
       },

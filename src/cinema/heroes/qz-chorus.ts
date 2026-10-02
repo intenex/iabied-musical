@@ -221,7 +221,7 @@ export function chorusState(T: ChorusTimes, t: number, o: { base?: number; after
   const punch = smooth((t - (T.doThat - 0.12)) / 0.12) * (1 - smooth((t - (T.doThatEnd + 0.25)) / 0.35));
   const ding = Math.max(hit(t, T.ding, 0.12), hit(t, T.ding2, 0.12)) * (t < T.dingEnd + 1.2 ? 1 : 0);
   const yesFlare = hit(t, T.yes, 0.45) * (t >= T.yes ? 1 : 0);
-  const hands = smooth((t - (T.yes - 0.08)) / 0.25) * (1 - smooth((t - (T.yesEnd + 0.7)) / 0.6));
+  const hands = smooth((t - (T.yes - 0.1)) / 0.14) * (1 - smooth((t - (T.yesEnd + 0.7)) / 0.6));
   const would = t < T.wouldIt ? 0 : t < T.wouldIt + (o.after ?? Infinity) ? flip(t, T.wouldIt, T.wouldIt + 0.42) : 0;
   return {
     logo: { words, flare },

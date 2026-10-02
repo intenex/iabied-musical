@@ -414,7 +414,7 @@ export class TvCam {
     this.headPivot.rotation.y = p.pan ?? 0;
     this.tiltPivot.rotation.x = -(p.tilt ?? 0);
     this.turret.rotation.z = p.turret ?? 0;
-    this.tallyM.emissiveIntensity = 14 * (p.tally ?? 0);
+    this.tallyM.emissiveIntensity = 5 * (p.tally ?? 0);
     this.screenM.emissiveIntensity = 1.6 * (p.screen ?? 0);
   }
   /** the taking lens's front glass (world) */

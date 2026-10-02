@@ -79,7 +79,8 @@ import { SHARED, STUDIO_WORDS, CHORUS_WORDS } from '../songs/quiz/copy.ts';
  *            //  lit: all letters (1); words: each word's light (COULD, A, SUPERINTELLIGENCE, DO, THAT?), overrides lit;
  *            //  letters: how many letters are lit, in reading order (spelling), overrides both; flare: white-hot pop;
  *            //  bulbs: the logo's bulb rings (defaults to the brightest word)
- *     signs?: { yes?, yesFlare?, applause?, oooh?, onAir?, ceiling? },   // 0..1 each. yes defaults to 1 (never off)
+ *     signs?: { yes?, yesFlare?, applause?, oooh?, onAir?, ceiling? },   // 0..1 each. yes and onAir default to 1 (the
+ *                                            //   show is on air and YES is never off); applause/oooh 0
  *     curtain?: number, curtainV?: number,   // 0 closed .. 1 parted; curtainV = d(curtain)/dt (the strands' swing)
  *     board?: { lit?, ding?, would?, hood? },// tote board light (1), DING flash 0..1, WOULD IT? flip 0 (front) .. 1 (back)
  *     plinth?: { rise?, turn?, dome?, glow? },// rise 0 (in the trap, lid shut) .. 1 (up); turn (radians); dome 1 = on
@@ -150,7 +151,7 @@ export const STUDIO = {
       applause: { pos: V3(-5.45, 6.0, -2.5), w: 2.7, h: 0.72 },
       oooh: { pos: V3(-5.45, 5.05, -2.5), w: 1.9, h: 0.62 },
       /** hangs in the house from the lighting bridge, facing the audience (house coordinates) */
-      onAir: { pos: V3(-1.9, 3.45, 7.4), w: 1.7, h: 0.56 },
+      onAir: { pos: V3(-3.0, 4.3, 7.4), w: 1.7, h: 0.56 },
     },
     /** the curtain portal: centre at the deck, opening size */
     portal: { pos: V3(0, 0, -3.0), w: 4.6, h: 4.0 },
@@ -876,8 +877,8 @@ export class QzStudio {
     box('oooh', words.signs.oooh, S.oooh.pos, S.oooh.w, S.oooh.h, '#FF9A52', QZ.tangerine, this.stage, 0.18);
     const onAir = box('onAir', words.signs.onAir, S.onAir.pos, S.onAir.w, S.onAir.h, '#FF3322', '#FF3322', this.house);
     for (const sx of [-1, 1]) {
-      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 5.0, 4), chrome);
-      w.position.set(sx * 0.6, 2.78, -0.1);
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 4.2, 4), chrome);
+      w.position.set(sx * 0.6, 2.38, -0.1);
       onAir.group.add(w);
     }
     // the far-up ceiling sign in the fly tower
@@ -1373,7 +1374,7 @@ export class QzStudio {
     };
     box('applause', sg.applause ?? 0);
     box('oooh', sg.oooh ?? 0);
-    box('onAir', sg.onAir ?? 0, 5);
+    box('onAir', sg.onAir ?? 1, 5);
     this.ceilingSign.face.emissiveIntensity = 2.4 * (sg.ceiling ?? 0.35);
 
     // ---- curtain
@@ -1397,10 +1398,16 @@ export class QzStudio {
     const punch = sgs.punch ?? 0;
     for (let i = 0; i < 3; i++) {
       const ph = beat * Math.PI + i * 0.25;
-      const sway = Math.sin(ph * 0.5) * 0.05 * sw;
+      const sway = Math.sin(ph * 0.5 + i * 0.7) * 0.05 * sw;
       const snap = (sgs.snap ?? 0.6) * Math.pow(Math.max(0, Math.cos(ph)), 6);
-      const p = clamp01(punch * 1.15 - i * 0.07);
-      this.scrim.pose(i, sway * (1 - p), lerp(0.08 + snap * 0.2, 1, p), lerp(0.08 + snap * 0.2, 0.08, p), snap * (1 - p));
+      // the punch: a staggered thrust (middle singer first), a hip pop, a little overshoot
+      const p = clamp01(punch * 1.2 - [0.08, 0, 0.14][i]);
+      const pp = p + 0.08 * Math.sin(p * Math.PI);
+      const hipPop = [0.05, -0.04, 0.06][i] * p;
+      const arm = lerp(0.08 + snap * 0.2, 1, pp);
+      const rest = lerp(0.08 + snap * 0.2, 0.06, p);
+      if (i === 1) this.scrim.pose(i, sway * (1 - p) + hipPop, rest, arm, snap * (1 - p));
+      else this.scrim.pose(i, sway * (1 - p) + hipPop, arm, rest, snap * (1 - p));
     }
 
     // ---- the plinth
