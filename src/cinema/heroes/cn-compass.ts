@@ -333,6 +333,8 @@ function engraved(w: number, h: number, base: (c: CanvasRenderingContext2D) => v
 }
 
 const FONT_SERIF = '"Fraunces"';
+/** where the word sits along the needle (u: 0 tail .. 1 tip), clear of the pivot jewel */
+const NEEDLE_WORD_U = 0.69;
 const FONT_MONO = '"Martian Mono"';
 
 /** the ivory compass card: degree scale, compass rose, a little star chart */
@@ -544,15 +546,24 @@ function quadSet(word: string): EngraveSet {
 }
 
 /** the needle's top face: black lacquer with the word in luminous paint (u: tail -> tip) */
-function needleSet(word: string): EngraveSet {
+/**
+ * The needle's top face. `turned` draws the word turned 180° in place (same spot, the tip
+ * stroke unchanged): the instrument shows that version whenever the needle points left on
+ * screen, so WANTS always reads left to right, never upside down.
+ */
+function needleSet(word: string, turned = false): EngraveSet {
   const W = 1024;
   const H = 192;
   const letters = (c: CanvasRenderingContext2D) => {
-    c.font = `700 ${Math.round(H * 0.5)}px ${FONT_SERIF}`;
+    c.font = `700 ${Math.round(H * 0.46)}px ${FONT_SERIF}`;
     c.textAlign = 'center';
     c.textBaseline = 'middle';
     (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${Math.round(H * 0.04)}px`;
-    c.fillText(word, W * 0.665, H * 0.53);
+    c.save();
+    c.translate(W * NEEDLE_WORD_U, H * 0.5);
+    if (turned) c.rotate(Math.PI);
+    c.fillText(word, 0, H * 0.03 * (turned ? -1 : 1));
+    c.restore();
     // the arrowhead's luminous tip (the right end)
     c.beginPath();
     c.moveTo(W * 0.86, H * 0.5);
@@ -721,9 +732,10 @@ function leverTex(word: string) {
   if (!s) TX!.levers.set(word, (s = leverSet(word)));
   return s;
 }
-function needleTex(word: string) {
-  let s = TX!.needles.get(word);
-  if (!s) TX!.needles.set(word, (s = needleSet(word)));
+function needleTex(word: string, turned = false) {
+  const key = (turned ? '~' : '') + word;
+  let s = TX!.needles.get(key);
+  if (!s) TX!.needles.set(key, (s = needleSet(word, turned)));
   return s;
 }
 
@@ -843,6 +855,8 @@ const BLANK = () => {
 
 interface MatSet {
   m: Record<MatKey, THREE.Material>;
+  /** the needle's two engravings: [reads with the tip to the right, turned for the tip to the left] */
+  needleSets: [EngraveSet, EngraveSet];
   /** materials whose emissive follows glow (paint, pips) */
   lum: THREE.Material[];
   variant: CompassVariant;
@@ -871,7 +885,7 @@ function makeMats(variant: CompassVariant, words: { smart: string; wants: string
       pip: lightMat(null, 0.8, 1.0, 0),
       lacquer: lightMat(null, 0.03, 0.9, 0),
     };
-    return { m, lum: [m.needle, m.pip, m.jewel], variant };
+    return { m, lum: [m.needle, m.pip, m.jewel], variant, needleSets: [nd, needleTex(words.wants, true)] };
   }
   const tint = BRASS[variant];
   const brass = (rough: number, flat = false, dark = 1) => {
@@ -931,7 +945,24 @@ function makeMats(variant: CompassVariant, words: { smart: string; wants: string
       return l;
     })(),
   };
-  return { m, lum: [m.needle, m.jewel], variant };
+  return { m, lum: [m.needle, m.jewel], variant, needleSets: [nd, needleTex(words.wants, true)] };
+}
+
+const _a = new THREE.Vector3();
+const _b = new THREE.Vector3();
+/** point a needle material at one of its two engravings */
+function setNeedleSet(mat: THREE.Material, set: EngraveSet) {
+  const sm = mat as THREE.ShaderMaterial;
+  if (sm.uniforms?.uInk) {
+    sm.uniforms.uInk.value = set.ink;
+    return;
+  }
+  const pm = mat as THREE.MeshPhysicalMaterial;
+  if (pm.map === set.albedo) return;
+  pm.map = set.albedo;
+  pm.roughnessMap = set.rough;
+  pm.bumpMap = set.bump;
+  pm.emissiveMap = set.lum ?? null;
 }
 
 function applyEnv(mats: Iterable<THREE.Material>, env: THREE.Texture, k: number) {
@@ -1318,6 +1349,17 @@ export class MindInstrument {
         mesh.receiveShadow = true;
       }
       if (p.mat === 'glass') mesh.renderOrder = 2;
+      if (p.name === 'needle') {
+        // keep WANTS reading left to right: when the tip points left on screen, show the turned word
+        const sets = this.mats.needleSets;
+        mesh.onBeforeRender = (_r, _s, cam) => {
+          _a.set(0, NEEDLE_Y - BOWL_Y, -0.15).applyMatrix4(this.needlePivot.matrixWorld).project(cam);
+          _b.set(0, NEEDLE_Y - BOWL_Y, 0.2).applyMatrix4(this.needlePivot.matrixWorld).project(cam);
+          const dx = (_b.x - _a.x) * (cam as THREE.PerspectiveCamera).aspect;
+          const len = Math.hypot(dx, _b.y - _a.y) || 1;
+          setNeedleSet(mesh.material as THREE.Material, sets[dx < -0.1 * len ? 1 : 0]);
+        };
+      }
       switch (p.move) {
         case 'gimbal':
           mesh.position.copy(piv).negate();
