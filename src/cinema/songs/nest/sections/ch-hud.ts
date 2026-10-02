@@ -267,7 +267,7 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
         c.arc(h.x, h.y, r * (1.6 - 0.6 * u), 0, Math.PI * 2);
         c.stroke();
         c.restore();
-        drawNote(c, h.x, h.y - r - 22 * k, CHORUS.here.hill, { a: u, k: k * 1.2, write: seg(t, T.here8 - 0.05, T.here8 + 0.25) + 0.001, align: 'center', color: CN.emberHot });
+        drawNote(c, h.x, h.y - r - 22 * k, CHORUS.here.hill, { a: u, k: k * 1.2, write: seg(t, T.here8 - 0.08, T.here8 + 0.1) + 0.001, align: 'center', color: CN.emberHot });
         drawNote(c, h.x, h.y + r + 40 * k, CHORUS.here.note, { a: u * 0.8, k: k * 0.8, write: u, align: 'center' });
       }
       break;

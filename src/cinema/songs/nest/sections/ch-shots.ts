@@ -132,6 +132,9 @@ const HERE_CLEAR = [0.36, 3.4];
 const HERE_TRAILS = [12, 24, 0];
 /** ch3 HERE: the birds' instrument on a stone by their nest (world offset from the nest, its size) and the macro start */
 const BIRDS_INST = { at: new THREE.Vector3(-0.42, 0.0, 0.32), size: 0.3 };
+/** ch3 HERE: the crane's height above the grass [start, end] (m) and the extra tilt up to the sky (m at the target) */
+const HERE3_CLEAR = [1.1, 4.2];
+const HERE3_TILT = 2.2;
 const HERE3_CAM = {
   land: [new THREE.Vector3(-0.1, 0.42, 0.95), new THREE.Vector3(-0.36, 0.17, 0.32)],
   port: [new THREE.Vector3(-0.15, 0.52, 1.15), new THREE.Vector3(-0.36, 0.2, 0.32)],
@@ -632,11 +635,12 @@ function poseHere(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number
     const k0 = easeInOutCubic(seg(t, sp.t0, sp.t0 + 0.9));
     const p0 = home.clone().add(mix3(H3[0], H3[0].clone().multiplyScalar(0.92), k0));
     const t0 = home.clone().add(H3[1]);
+    // from the macro, crane up and back over the two of them, tilting to the sky the blue trail crosses
     const p1 = mix3(H0[0], H0[1], k);
-    p1.y = groundY(p1.x, p1.z) + lerp(HERE_CLEAR[0], HERE_CLEAR[1], Math.sqrt(k));
+    p1.y = groundY(p1.x, p1.z) + lerp(HERE3_CLEAR[0], HERE3_CLEAR[1], Math.sqrt(k));
     const kk = smooth(seg(t, sp.t0 + 0.6, sp.t0 + 1.6));
     const pos = mix3(p0, p1, kk);
-    const tgt = mix3(t0, mix3(H0[2], H0[3], k), kk);
+    const tgt = mix3(t0, mix3(H0[2], H0[3], k).add(V3(0, HERE3_TILT * k, 0)), kk);
     return { pos, tgt, fov: P ? lerp(44, 54, kk) : lerp(34, 38, kk), ap: lerp(0.004, 0.002, k), focus: pos.distanceTo(mix3(t0, home, kk)) };
   }
   // from the two of them by their warm nest, up and back until the hill is a tiny warm point
