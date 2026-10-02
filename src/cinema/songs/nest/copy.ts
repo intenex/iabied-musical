@@ -24,6 +24,27 @@ export const SHARED = {
 // one export per section, with a comment per shot saying when it's on screen.
 // Shared heroes keep their default words in the owner's group; callers pass their own.
 
+// ============================================================== INTRO (builder A) · 0–31.8
+// The storyteller: "Once, around a faraway star…". One faraway star, the drift down
+// to a night world, a flock crossing the big moon, a bird laying the fifth stone,
+// the row of nests lighting 2, 3, 5, 7 (never 4, never 6), the hearth and the title.
+// Margin notes are the human mathematician's hairline notes (the birds never do sums).
+export const INTRO = {
+  /** A · "around a faraway star": the note by the one star (src: book, so far away "that no message we sent into the stars could ever reach them") */
+  far: 'too far for any message from Earth to reach',
+  /** C · "right": the laid nest's count when the fifth stone lands (src: book, 5 is correct) */
+  laid: (n: number) => `${n} ✓`,
+  /** C · "prime": the mathematician's aside (src: book, "A 'correct' number of stones is prime") */
+  primes: '(primes)',
+  /** D · the row: each nest's note as its number is spoken (src: book, 2 3 5 7 correct; 4 6 incorrect) */
+  count: (n: number, ok: boolean) => `${n} ${ok ? '✓' : '✗'}`,
+  /** E · "that wasn't a rule": the mathematician's rule, struck through as it's spoken */
+  rule: 'rule: n must be prime',
+  /** E · "correct": the title, stone letters rising out of the grass (SETUP), and its number (HUD) */
+  title: 'CORRECT NEST',
+  titleNo: 'No. 06',
+};
+
 // ============================================================== V1 (builder B) · 31.8–54.8
 // Verse 1, the boy-bird: "Surely the wisest minds…". The hill, the sky resolving
 // into worlds (each with its mind-instrument), the five warm nests, RIGHT with
