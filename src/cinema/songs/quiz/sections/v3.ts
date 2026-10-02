@@ -1,16 +1,438 @@
-import type { CinemaSection } from '../../../song.ts';
-import { VOICES } from '../look.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, clamp01, lerp, shake, hit, easeInOutCubic } from '../../../kit/anim.ts';
+import { FloorRow, plaqueTimes } from '../../../heroes/qz-plaques.ts';
+import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
+import { Podium, Lectern } from '../../../heroes/qz-podium.ts';
+import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
+import { V3 } from '../copy.ts';
+import { QZ } from '../palette.ts';
+import { v3Times, type V3Times } from './v3-time.ts';
+import { plateFonts } from './v2-props.ts';
+import { caption } from './v2-hud.ts';
+import { BlueprintChart, BP } from './v3-blueprint.ts';
+import { Outside } from './v3-lawn.ts';
+import { TextbookPlate } from './v3-plate.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-09.md). */
-const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E8B33A';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
-  },
-  lyrics: () => ({ ...VOICES }),
+/**
+ * VERSE 3 · ≈85.9 → ≈106.2 · QUESTION THREE: THE SMALLEST FACTORY (builder C).
+ * Storyboard: docs/storyboard-09.md (V3, and Style fidelity: the blueprint and
+ * the textbook plate). Book: Ch. 6, the third question: the smallest
+ * solar-powered factory that builds a full copy of itself from raw materials.
+ * The skeptic guesses a theoretical design ten metres on a side, "never
+ * actually been built" (the book's skeptic says it copies itself in about a
+ * WEEK: the lyric's "years of toil" is his bluster, shown only as YEARS? on HIS
+ * GUESS). The host: look outside: a blade of grass; an algae cell, a few
+ * microns across, solar-powered, full of ribosomes, copies itself in hours.
+ *
+ * Shots (chosen by the frame's time):
+ *   A  start → "What's"     "Question three!": the hostess takes card 3; QUESTION 3 lands on the board
+ *   B1 "What's" → board     "What's the smallest little factory that builds copies of itself …": the
+ *                            hostess reads it from her card; the caption SMALLEST SELF-COPYING FACTORY?
+ *   B2 board → "Self"       "… from sunlight, air and soil?": the tote board: SUNLIGHT, AIR, SOIL land
+ *                            in rows 1–3 on their words, each with its ✓ lamp
+ *   C1 "Self" → "fantasy"   SKEPTIC "Self-copying machines? A fantasy!": close at his podium, scoffing
+ *   C2 "fantasy" → "Look"   MEDIUM SWITCH: HIS GUESS as a BLUEPRINT on a pull-down chart: it unrolls,
+ *                            the factory draws itself (wood furnace, smelter, clay kiln, circuit shop,
+ *                            assembly hall, conveyor, a smoking chimney) with BUILDS A COPY OF ITSELF to a
+ *                            dashed COPY; "Ten meters": the 10 m dimension (AT LEAST); "years of toil":
+ *                            the BUILD TIME calendar's months crossed off, YEARS?; the title block
+ *                            HIS GUESS · SIZE: 10 m · NOT TO SCALE, and NEVER BUILT stamped on "toil"
+ *   D1 "Look" → "blade"     "Look outside!": over the hostess's shoulder as she turns and points: the
+ *                            chart flies, the curtain parts, the back wall rolls up: DAYLIGHT, a lawn,
+ *                            the first sun in the film pouring onto the stage
+ *   D2 "blade" → "algae"    "A blade of grass!": out on the lawn: exhibit 3, one blade under a big brass
+ *                            magnifier (its cells packed with chloroplasts in the lens); the camera dives
+ *                            into the lens; caption A SOLAR-POWERED FACTORY THAT BUILDS COPIES OF ITSELF
+ *   E  "algae" → plaque     MEDIUM SWITCH: PLATE 9 in a 1960s textbook (CMYK halftone, the plate's serif
+ *                            caption): one algae cell; SOLAR PANELS (chloroplast), ASSEMBLY LINES
+ *                            (ribosomes), BLUEPRINT (DNA) on their words; "too small to see": the scale
+ *                            bar A FEW MICRONS WIDE; "copy": the cell pinches into two (fig. a, fig. b);
+ *                            "hours": A COPY IN HOURS
+ *   F  plaque → end         "Ooooh!": the apron in the daylight from the open door: plaque 3 drops and
+ *                            slams (builder E: ALREADY DONE BY: A BLADE OF GRASS); the OOOH! sign; the
+ *                            audience leans in; NATURE ALREADY BUILT ONE, SO A SUPERINTELLIGENCE COULD TOO
+ * Words: copy.ts V3. Word times: v3-time.ts. Exhibits: v3-blueprint.ts, v3-lawn.ts, v3-plate.ts.
+ * Set and cast: builder A's qz-studio.ts, builder B's qz-puppets.ts / qz-podium.ts, builder E's
+ * qz-plaques.ts. Edit map: ../EDIT.md (C · V2 + V3).
+ */
+
+// ---------------------------------------------------------------- tweakables
+const SL = STUDIO.slots;
+/** the blueprint chart's roller (stage-local): centre stage, downstage of the curtain */
+const CHART_AT = new THREE.Vector3(0.3, 3.45, -1.6);
+/** C2: the chart unrolls from this long before "fantasy" over UNROLL s */
+const UNROLL_LEAD = 0.15;
+const UNROLL = 0.45;
+/** C2: the line work draws over LINES_DUR from the unroll's end */
+const LINES_DUR = 0.95;
+/** D1: the chart rolls back up from "Look" over ROLLUP; the door rolls up from DOOR_LEAD after "Look" for DOOR_DUR */
+const ROLLUP = 0.3;
+const DOOR_LEAD = 0.05;
+const DOOR_DUR = 0.9;
+/** D1: the hostess turns to point upstage over TURN s, from this long before "Look" */
+const TURN_LEAD = 0.25;
+const TURN = 0.45;
+/** E: the cell divides from "copy" over DIVIDE_DUR */
+const DIVIDE_DUR = 0.75;
+/** E → F: the cut to the apron this long before plaque 3 lands (we see it fall) */
+const F_LEAD = 0.3;
+/** where the plate's book lies (far off the set, its own little world) */
+const PLATE_AT = new THREE.Vector3(200, 0, 0);
+/** cameras (landscape / portrait): position, target, fov (stage-local; the plate's are relative to PLATE_AT) */
+const CAM = {
+  A: { l: { pos: new THREE.Vector3(-2.35, 1.45, 4.1), tgt: new THREE.Vector3(-4.0, 1.75, 0.2), fov: 30 }, p: { pos: new THREE.Vector3(-2.6, 1.5, 4.6), tgt: new THREE.Vector3(-3.9, 1.85, 0.3), fov: 44 } },
+  B1: { l: { pos: new THREE.Vector3(-2.65, 1.52, 3.15), tgt: new THREE.Vector3(-3.62, 1.5, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(-2.75, 1.52, 3.55), tgt: new THREE.Vector3(-3.62, 1.42, 1.1), fov: 42 } },
+  B2: { l: { pos: new THREE.Vector3(-3.1, 2.5, 2.3), tgt: new THREE.Vector3(-5.2, 2.45, -2.5), fov: 30 }, p: { pos: new THREE.Vector3(-3.0, 2.4, 4.1), tgt: new THREE.Vector3(-5.3, 2.4, -2.6), fov: 58 } },
+  C1: { l: { pos: new THREE.Vector3(4.55, 1.5, 3.2), tgt: new THREE.Vector3(3.62, 1.4, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(4.6, 1.5, 3.6), tgt: new THREE.Vector3(3.62, 1.34, 1.1), fov: 42 } },
+  C2: { l: { pos: new THREE.Vector3(0.42, 1.86, 3.6), tgt: new THREE.Vector3(0.3, 1.8, -1.6), fov: 38 }, p: { pos: new THREE.Vector3(0.3, 2.0, 2.6), tgt: new THREE.Vector3(-0.35, 2.05, -1.6), fov: 56 } },
+  D1: { l: { pos: new THREE.Vector3(0.5, 1.25, 3.4), tgt: new THREE.Vector3(0.0, 2.05, -6.5), fov: 42 }, p: { pos: new THREE.Vector3(0.4, 1.3, 3.0), tgt: new THREE.Vector3(0.0, 2.2, -6.5), fov: 62 } },
+  D2a: { l: { pos: new THREE.Vector3(0.3, 0.3, -7.0), tgt: new THREE.Vector3(-0.02, 0.25, -7.95), fov: 36 }, p: { pos: new THREE.Vector3(0.22, 0.32, -6.85), tgt: new THREE.Vector3(-0.02, 0.27, -7.95), fov: 52 } },
+  D2b: { l: { pos: new THREE.Vector3(-0.005, 0.205, -7.6), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 34 }, p: { pos: new THREE.Vector3(-0.01, 0.205, -7.58), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 50 } },
+  E0: { l: { pos: new THREE.Vector3(0.5, 0.05, 0.42), tgt: new THREE.Vector3(0.5, 0.05, 0), fov: 30 }, p: { pos: new THREE.Vector3(0.5, 0.05, 0.42), tgt: new THREE.Vector3(0.5, 0.05, 0), fov: 44 } },
+  E1: { l: { pos: new THREE.Vector3(0.14, -0.02, 2.1), tgt: new THREE.Vector3(0.14, -0.02, 0), fov: 34 }, p: { pos: new THREE.Vector3(0.5, 0.0, 2.32), tgt: new THREE.Vector3(0.5, 0.0, 0), fov: 44 } },
+  F: { l: { pos: new THREE.Vector3(0.6, 0.5, 5.1), tgt: new THREE.Vector3(0.0, 0.85, 2.87), fov: 32 }, p: { pos: new THREE.Vector3(0.4, 0.55, 5.7), tgt: new THREE.Vector3(0.0, 1.0, 2.87), fov: 46 } },
 };
+const APERTURE = { wide: 0.016, close: 0.006, macro: 0.0012 };
+
+// ---------------------------------------------------------------- state
+type Shot = 'A' | 'B1' | 'B2' | 'C1' | 'C2' | 'D1' | 'D2' | 'E' | 'F';
+interface State {
+  T: V3Times;
+  studio: QzStudio;
+  hostess: Puppet;
+  skeptic: Puppet;
+  podium: Podium;
+  lectern: Lectern;
+  row: FloorRow;
+  plaqueT: number;
+  chart: BlueprintChart;
+  out: Outside;
+  plate: TextbookPlate;
+  plateRoot: THREE.Group;
+  plateLight: THREE.Group;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
+function shotAt(S: State, t: number): Shot {
+  const T = S.T;
+  if (t < T.whats - 0.1) return 'A';
+  if (t < T.sunlight - 0.5) return 'B1';
+  if (t < T.self - 0.1) return 'B2';
+  if (t < T.fantasy - UNROLL_LEAD - 0.12) return 'C1';
+  if (t < T.look - 0.08) return 'C2';
+  if (t < T.blade - 0.15) return 'D1';
+  if (t < T.algae - 0.05) return 'D2';
+  if (t < S.plaqueT - F_LEAD) return 'E';
+  return 'F';
+}
+
+const camOf = (k: keyof typeof CAM, P: boolean) => (P ? CAM[k].p : CAM[k].l);
+function camLerp(a: keyof typeof CAM, b: keyof typeof CAM, u: number, P: boolean, ease = easeInOutCubic) {
+  const A = camOf(a, P);
+  const B = camOf(b, P);
+  const e = ease(clamp01(u));
+  return { pos: A.pos.clone().lerp(B.pos, e), tgt: A.tgt.clone().lerp(B.tgt, e), fov: lerp(A.fov, B.fov, e) };
+}
+function behind(p: THREE.Vector3, yaw: number, d = 0.45) {
+  return p.clone().add(new THREE.Vector3(-Math.sin(yaw) * d, 0, -Math.cos(yaw) * d));
+}
+
+/** the blueprint's drawing state at t (pure) */
+function chartState(T: V3Times, t: number) {
+  const t0 = T.fantasy - UNROLL_LEAD + UNROLL * 0.6;
+  return {
+    lines: clamp01((t - t0) / LINES_DUR),
+    labels: clamp01((t - t0 - LINES_DUR * 0.55) / 0.6),
+    dim: clamp01((t - T.ten + 0.05) / (T.least - T.ten + 0.1)),
+    copy: clamp01((t - T.wide) / 0.55),
+    cal: clamp01((t - T.andYears + 0.05) / (T.toil - T.andYears)) * 12,
+    years: clamp01((t - T.years + 0.02) / 0.25),
+    block: clamp01((t - t0 - 0.2) / 0.6),
+    stamp: clamp01((t - T.toil) / 0.12),
+  };
+}
+
+const section: CinemaSection = {
+  async setup(ctx) {
+    const cin = ctx.cin;
+    cin.renderer.shadowMap.enabled = true;
+    const T = v3Times(ctx);
+    await plateFonts();
+    const studio = await QzStudio.create(cin);
+    ctx.group.add(studio.group);
+    const env = studio.env;
+    // the board: QUESTION 3, then the three inputs, each with its ✓ lamp on its word
+    studio.board
+      .land(0, T.question, V3.question)
+      .land(1, T.sunlight, V3.inputs[0])
+      .lamp(1, T.sunlight + 0.12, 'yes')
+      .land(2, T.air, V3.inputs[1])
+      .lamp(2, T.air + 0.12, 'yes')
+      .land(3, T.soil, V3.inputs[2])
+      .lamp(3, T.soil + 0.12, 'yes')
+      .compile();
+    const hostess = new Puppet('hostess', { env });
+    const skeptic = new Puppet('skeptic', { env });
+    studio.stage.add(hostess.group, skeptic.group);
+    const [podium, lectern, row] = await Promise.all([Podium.create(cin), Lectern.create(cin), FloorRow.create(cin, ctx.clock), hostess.ready, skeptic.ready]);
+    hostess.speak(ctx.clock.linesIn('v3').filter((l) => l.voice === 'lead'));
+    skeptic.speak(ctx.clock.linesIn('v3').filter((l) => l.voice === 'duet'));
+    studio.stage.add(podium.group, lectern.group, row.group);
+    podium.place({ pos: SL.podium, yaw: SL.podiumYaw });
+    lectern.place({ pos: SL.lectern, yaw: SL.lecternYaw });
+    row.place({ pos: SL.floor.pos });
+    const plaqueT = plaqueTimes(ctx.clock)[2];
+    // the blueprint chart, centre stage
+    const chart = new BlueprintChart(env);
+    chart.group.position.copy(CHART_AT);
+    studio.stage.add(chart.group);
+    // the outside: lawn, sky, the sun; the magnifier and the blade
+    const out = new Outside(env);
+    out.buildSign();
+    studio.outside.add(out.group);
+    // the textbook, far off the set with its own light
+    const plateRoot = new THREE.Group();
+    plateRoot.position.copy(PLATE_AT);
+    const plate = new TextbookPlate();
+    plateRoot.add(plate.group);
+    const plateLight = new THREE.Group();
+    plateRoot.add(plateLight);
+    ctx.group.add(plateRoot);
+    ST.set(ctx, { T, studio, hostess, skeptic, podium, lectern, row, plaqueT, chart, out, plate, plateRoot, plateLight });
+  },
+
+  prepare(ctx, t) {
+    const S = ST.get(ctx);
+    if (!S) return;
+    const T = S.T;
+    const shot = shotAt(S, t);
+    if (shot === 'C2' || shot === 'D1') S.chart.draw(chartState(T, t));
+    if (shot === 'E') {
+      S.plate.draw({
+        divide: clamp01((t - T.copy + 0.05) / DIVIDE_DUR),
+        labels: clamp01((t - T.cell) / (T.see - T.cell + 0.2)),
+        scale: clamp01((t - T.small) / 0.4),
+        copy: clamp01((t - T.hours + 0.05) / 0.35),
+        t,
+      });
+    }
+  },
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const S = ST.get(ctx)!;
+    const { T, studio } = S;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const t = sub.t;
+    const shot = shotAt(S, sub.frameT);
+    const onPlate = shot === 'E';
+    cin.scene.background = new THREE.Color(onPlate ? 0x0d0c0a : QZ.black);
+    studio.group.visible = !onPlate;
+    S.plateRoot.visible = onPlate;
+
+    // ---- camera
+    let c: { pos: THREE.Vector3; tgt: THREE.Vector3; fov: number };
+    let ap = APERTURE.wide;
+    switch (shot) {
+      case 'A':
+        c = camLerp('A', 'A', 0, P);
+        c.pos.lerp(c.tgt, seg(t, T.t0, T.whats) * 0.1);
+        break;
+      case 'B1':
+        c = camLerp('B1', 'B1', 0, P);
+        c.pos.lerp(c.tgt, seg(t, T.whats, T.sunlight) * 0.08);
+        ap = APERTURE.close;
+        break;
+      case 'B2':
+        c = camLerp('B2', 'B2', 0, P);
+        c.pos.lerp(c.tgt, seg(t, T.sunlight - 0.5, T.self) * 0.1);
+        break;
+      case 'C1':
+        c = camLerp('C1', 'C1', 0, P);
+        c.pos.lerp(c.tgt, seg(t, T.self, T.fantasy) * 0.07);
+        ap = APERTURE.close;
+        break;
+      case 'C2': {
+        c = camLerp('C2', 'C2', 0, P);
+        c.pos.lerp(c.tgt, seg(t, T.fantasy - 0.3, T.look) * 0.06);
+        if (P) {
+          // portrait: pan along the sheet from the factory to the calendar and the title block
+          const u = smooth(seg(t, T.least - 0.1, T.years - 0.05));
+          c.pos.x += u * 1.45;
+          c.tgt.x += u * 1.45;
+        }
+        break;
+      }
+      case 'D1':
+        c = camLerp('D1', 'D1', 0, P);
+        c.pos.lerp(c.tgt, seg(t, T.look, T.blade) * 0.06);
+        break;
+      case 'D2':
+        c = camLerp('D2a', 'D2b', seg(t, T.blade - 0.15, T.algae), P, (u) => u * u * (3 - 2 * u) * 0.35 + Math.pow(u, 3) * 0.65);
+        ap = APERTURE.macro;
+        break;
+      case 'E': {
+        // out of the lens onto the plate: start on the cell, pull back to the page by "see"
+        const u = seg(t, T.algae - 0.05, T.see + 0.2);
+        c = camLerp('E0', 'E1', u, P, (x) => 1 - Math.pow(1 - x, 2.6));
+        c.pos.add(PLATE_AT);
+        c.tgt.add(PLATE_AT);
+        c.pos.lerp(c.tgt, seg(t, T.makes, S.plaqueT) * 0.08);
+        ap = 0.004;
+        break;
+      }
+      default:
+        c = camLerp('F', 'F', 0, P);
+        c.pos.x -= seg(t, S.plaqueT - F_LEAD, T.t1) * 0.3;
+    }
+    const kick = shot === 'F' ? S.row.kick(t) : 0;
+    const sh = shake(t * 2.0, (shot === 'D2' || shot === 'E' ? 0.0006 : 0.0035) + kick * 0.03, 11);
+    c.pos.add(sh);
+    cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap });
+
+    // ---- the studio: the plinth stays down; the door rolls up on "Look outside!"; daylight
+    const door = smooth(seg(t, T.look + DOOR_LEAD, T.look + DOOR_LEAD + DOOR_DUR));
+    const curtain = smooth(seg(t, T.look - 0.1, T.look + 0.5));
+    const sun = door;
+    const oooh = t >= T.ooh ? 0.75 + 0.25 * hit(t, T.ooh, 0.5) : 0;
+    const chartFocus = shot === 'C2';
+    studio.update(cin, {
+      t,
+      ...studioBeat(ctx.clock, t),
+      lights: { foh: chartFocus ? 0.6 : 0.9, down: lerp(0.85, 0.55, sun), mid: 0.8, up: lerp(0.7, 0.4, sun), back: 1, spill: 0.8 },
+      special: { pos: new THREE.Vector3(-1.5, 7.5, -12), target: new THREE.Vector3(0.4, 0, 1.2), color: QZ.daylight, power: (shot === 'F' ? 350 : 650) * sun, angle: 0.42 },
+      plinth: { rise: 0 },
+      curtain,
+      door,
+      signs: { oooh },
+      audience: { lean: t >= T.ooh ? smooth(seg(t, T.ooh, T.ooh + 0.5)) : 0 },
+      haze: lerp(1, 0.8, sun),
+      chase: 0.85,
+    });
+    gradeStudio(cin, { exposure: 1.02, bloom: 0.32, warmth: lerp(1, 0.6, sun) });
+    S.row.update(t);
+
+    // ---- the chart: unrolls on "fantasy", rolls back up on "Look"
+    const tDown = T.fantasy - UNROLL_LEAD + UNROLL;
+    const unroll = smooth(seg(t, T.fantasy - UNROLL_LEAD, tDown)) * (1 - smooth(seg(t, T.look, T.look + ROLLUP)));
+    S.chart.pose(unroll, t, tDown);
+    S.chart.group.visible = unroll > 0.002;
+
+    // ---- outside
+    S.out.update(t, { sun, wind: 1 });
+
+    // ---- the cast
+    const lift = seg(t, T.t0 + 0.05, T.t0 + 0.5);
+    S.lectern.update(t, { taken: lift >= 1 ? 3 : 2, lift: lift > 0 && lift < 1 ? { n: 3, u: lift } : undefined });
+    const turn = smooth(seg(t, T.look - TURN_LEAD, T.look - TURN_LEAD + TURN));
+    const toDoor = new THREE.Vector3(0, 2.2, -6.5);
+    S.hostess.update(t, {
+      pos: behind(SL.lectern, SL.lecternYaw),
+      yaw: lerp(SL.lecternYaw, 2.62, turn),
+      frameT: sub.frameT,
+      arms: armsAt(t, [
+        [T.t0 - 0.2, 'take'],
+        [T.question, 'cardUp'],
+        [T.smallest, 'cardUp'],
+        [T.look - 0.1, 'point'],
+        [T.blade + 0.6, 'present'],
+      ]),
+      card: lift >= 1 ? 3 : 0,
+      look: shot === 'A' || shot === 'B1' ? c.pos : turn > 0.3 ? toDoor : new THREE.Vector3(3.6, 1.5, 1.1),
+      smile: shot === 'D1' ? 1 : 0.6,
+      brow: shot === 'B1' ? 0.35 : 0.1,
+    });
+    S.skeptic.update(t, {
+      pos: behind(SL.podium, SL.podiumYaw),
+      yaw: SL.podiumYaw,
+      frameT: sub.frameT,
+      arms: armsAt(t, [
+        [T.t0, 'crossArms'],
+        [T.machines - 0.1, 'scoff'],
+        [T.fantasy + 0.4, 'crossArms'],
+      ]),
+      look: shot === 'C1' ? c.pos : new THREE.Vector3(0.3, 2.2, -1.6),
+      brow: shot === 'C1' ? -0.25 : 0,
+      browL: shot === 'C1' ? 0.7 : 0,
+      lean: -0.05,
+    });
+    S.podium.update(t, { score: 0, answer: smooth(seg(t, T.self, T.self + 0.15)) * (1 - smooth(seg(t, T.look, T.look + 0.3))) });
+
+    // ---- the plate's light
+    S.plate.pose(onPlate ? 1.0 : 0);
+
+    // ---- focus per shot
+    let focus: number | undefined;
+    if (shot === 'A') focus = c.pos.distanceTo(S.hostess.anchor('head'));
+    if (shot === 'B1') focus = c.pos.distanceTo(S.hostess.anchor('head'));
+    if (shot === 'C1') focus = c.pos.distanceTo(S.skeptic.anchor('head'));
+    if (shot === 'C2') focus = c.pos.distanceTo(S.chart.uv(0.5, 0.5));
+    if (shot === 'D1') focus = c.pos.distanceTo(S.hostess.anchor('head')) * 1.6;
+    if (shot === 'D2') focus = c.pos.distanceTo(S.out.anchor('lens'));
+    if (shot === 'F') focus = c.pos.distanceTo(S.row.anchor(2));
+    if (shot === 'E') focus = c.pos.distanceTo(S.plate.anchor('page'));
+    if (focus !== undefined) cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap, focus });
+
+    // ---- grade per shot
+    if (shot === 'E') {
+      cin.grade.exposure = 0.95;
+      cin.grade.bloom = 0.12;
+      cin.grade.halation = 0.08;
+      cin.grade.vignette = 0.3;
+      cin.grade.saturation = 1.0;
+      cin.grade.contrast = 1.04;
+      cin.grade.aberration = 0.15;
+      cin.grade.gain = [1, 1, 1];
+    }
+    if (shot === 'D2') {
+      cin.grade.exposure = 1.0;
+      cin.grade.bloom = 0.28;
+      cin.grade.gain = [1.02, 1, 0.97];
+    }
+    if (shot === 'D1' || shot === 'F') {
+      cin.grade.exposure = lerp(1.0, 0.86, sun);
+      cin.grade.bloom = lerp(0.32, 0.24, sun);
+    }
+  },
+
+  hud(ctx, t) {
+    const S = ST.get(ctx);
+    if (!S) return;
+    const { T } = S;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const shot = shotAt(S, t);
+    if (shot === 'B1') {
+      const a = clamp01((t - T.factory) / 0.25);
+      caption(cin, V3.board, { id: 'quiz/v3/board', y: P ? 0.2 : 0.15, a, sub: V3.boardSub, glow: 1 });
+    }
+    if (shot === 'D2') {
+      const a = clamp01((t - T.blade) / 0.2) * (1 - seg(t, T.algae - 0.3, T.algae - 0.05));
+      caption(cin, V3.grassTag, { id: 'quiz/v3/grass', y: P ? 0.2 : 0.14, a, glow: 1 });
+    }
+    if (shot === 'F') {
+      const a = clamp01((t - S.plaqueT - 0.35) / 0.25);
+      caption(cin, V3.ai, { id: 'quiz/v3/ai', y: P ? 0.47 : 0.38, a, glow: 1 });
+    }
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const S = ST.get(ctx);
+    const shot = S ? shotAt(S, t) : 'A';
+    const P = ctx.cin.portrait;
+    // on the plate: landscape over the empty lower half of the left-hand page; portrait on the grass below the page
+    if (shot === 'E') return P ? { ...VOICES, place: 0.95 } : { ...VOICES_ON_PAPER, place: 0.8, x: 0.27, width: 0.4 };
+    if (shot === 'F') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.0 } }, place: P ? 0.3 : 'high' };
+    if (shot === 'C2') return { ...VOICES, place: P ? 0.88 : 0.9 };
+    if (shot === 'D2') return { ...VOICES, place: P ? 0.84 : 'low' };
+    return { ...VOICES, place: P ? 0.84 : 'low' };
+  },
+};
+
 export default section;
+
+void BP;

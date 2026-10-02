@@ -196,10 +196,45 @@ export const V3 = {
   guessSub: 'a giant factory that copies itself',
   ten: '10 m',
   years: 'YEARS?',
-  /** SETUP · shot C: the tear-off calendar's pages riffling away under YEARS? */
+  /**
+   * shot C2: the MEDIUM SWITCH to a BLUEPRINT (storyboard › Style fidelity): his imagined factory drawn up
+   * on a pull-down blueprint chart. The parts are the book's (his design "smelts iron and copper and makes
+   * basic circuits, and picks up wood and burns it for fuel"; he'd make "a kiln just from clay").
+   */
+  blueprint: {
+    title: 'SELF-COPYING FACTORY',
+    parts: ['WOOD FURNACE', 'SMELTER · IRON + COPPER', 'CLAY KILN', 'CIRCUIT SHOP', 'ASSEMBLY HALL'],
+    copy: 'COPY',
+    copyArrow: 'BUILDS A COPY OF ITSELF',
+    atLeast: 'AT LEAST',
+    /** the title block, cell by cell (the coordinator's line: HIS GUESS · 10 m · NEVER BUILT · NOT TO SCALE) */
+    block: { head: 'HIS GUESS', size: 'SIZE: 10 m', time: 'TIME: YEARS?', status: 'NEVER BUILT', scale: 'NOT TO SCALE', drawn: 'DRAWN: MR. S.', rev: 'REV. 0', sheet: 'SHEET 1 OF 1' },
+    /** the drafted calendar whose months get crossed off on "years of toil" */
+    calendar: 'BUILD TIME',
+  },
+  /** shot C2: the months on the drafted calendar */
   months: ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
   /** shot D "Look outside! A blade of grass!" (src: book, "A blade of grass is a self-replicating solar-powered factory that builds a complete copy of itself") */
   grassTag: 'A SOLAR-POWERED FACTORY THAT BUILDS COPIES OF ITSELF',
+  /** SETUP · shot D: the enamel stake sign by the blade on the lawn */
+  lawnSign: { title: 'EXHIBIT 3', sub: 'one blade of grass' },
+  /**
+   * shot E: the MEDIUM SWITCH to a 1960s TEXTBOOK COLOUR PLATE (storyboard › Style fidelity): lithograph
+   * halftone, a plate number, a serif caption. The facing page's text is our own plain summary of the book's
+   * point (algae cells "are solar-powered … contain microscopic biological factories known as ribosomes …
+   * and some species replicate in hours").
+   */
+  plate: {
+    runHead: 'THE LIVING CELL',
+    folio: '117',
+    no: 'PLATE 9',
+    caption: 'PLATE 9 · A SOLAR FACTORY · ACTUAL SIZE: A FEW MICRONS',
+    captionSub: 'One algae cell: it runs on sunlight and builds a copy of itself.',
+    figA: 'fig. a',
+    figB: 'fig. b, a few hours later',
+    chapter: 'CHAPTER 4 · FACTORIES TOO SMALL TO SEE',
+    body: 'Every green leaf is a factory floor. Inside each cell, chloroplasts catch the sunlight, and ribosomes build parts from a written plan, the DNA. Given light, air, water and a little soil, the cell builds a whole new cell just like itself, and then each copy does it again.',
+  },
   /** SETUP · shot E "One algae cell …": the sectional model's brass flags (src: book, algae cells "contain microscopic biological factories known as ribosomes") */
   cellTitle: 'ONE ALGAE CELL',
   cellParts: {
