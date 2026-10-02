@@ -63,6 +63,44 @@ export const V2 = {
   verdict: { knows: 'KNOWS', cares: 'CARES' },
 };
 
+// ============================================================== V3 (builder D) · 100.6–144.3
+// Verse 3, "Wisdom sharpens the answer": the 91 nest and its 7 x 13 grid, the
+// birds' history, two birds parting (river and home), the flock of compasses.
+// Margin notes are the human mathematician's (the birds never do sums).
+export const V3 = {
+  /** A · festival (100.6 → "Till"): the storybook chip, top-left */
+  festival: { kicker: 'LONG AGO', title: 'THE FESTIVAL OF NESTS' },
+  /** A · margin note at the grand nest: on "ninety-one", then "?" on "fooled" (src: book, 91 "the sort of devilish lie that could fool a lot of innocent people") */
+  grand: { count: '91 stones', doubt: '?' },
+  /** B · grid ("Till" → "Every"): row count-off (one per row as it lands), the column count on "thirteen", the sum on "wall to wall" (src: book, "a rectangle of 7 pebbles by 13 pebbles") */
+  grid: {
+    row: (i: number) => String(i),
+    rows: '7 rows',
+    cols: '13 in a row',
+    sum: '91 = 7 × 13',
+    verdict: 'not correct',
+  },
+  /** C · history ("Every" → "Two"): each age's nest, all correct and ever bigger (primes; 3,001 is the boy-bird's own example in the book) */
+  history: {
+    counts: [7, 37, 97, 409, 3001],
+    count: (n: number) => `${n.toLocaleString('en-US')} ✓`,
+    /** the boy-bird's hope, on "won't the wise ones end up here?" */
+    hope: 'wiser minds → here?',
+    /** on the throttle, from "age" */
+    smart: 'SMARTER EACH AGE',
+    /** on the needle, from "wiser" */
+    wants: 'SAME STAR, EVERY AGE',
+  },
+  /** D · same forecast ("Two" → "One"): both birds read the wind the same (src: Ch. 1, smart people agree about traffic) */
+  forecast: { tag: 'SAME FORECAST', card: 'WIND → EAST' },
+  /** E · the parting ("One" → "We"): where each one goes (src: Ch. 1, the park and the theatre) */
+  parting: { river: 'RIVER', home: 'HOME', note: 'same forecast · different destinations' },
+  /** F · the flock ("We" → "Wisdom"): every compass settles on the same star (src: book, shared genes, similar brains, similar emotions) */
+  flock: { tag: 'SAME HEARTS', sub: 'SAME NORTH' },
+  /** G · wisdom and heart ("Wisdom" → 144.3): what each part of the instrument does */
+  wisdom: { blur: '91 = ?', smart: 'SMART → SHARPER ANSWER', heart: 'HEART → WHERE TO STEER' },
+};
+
 // ============================================================== CHORUS (builder C) · ch1 79.2–100.9 · ch2 144.9–166.4 · ch3 205.7–230.9
 /**
  * The mind-instrument's engraving (heroes/cn-compass.ts; SETUP). Every mind in
