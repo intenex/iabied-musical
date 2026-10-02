@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { groundY } from '../../../heroes/cn-world.ts';
 import { Nest } from '../../../heroes/cn-nest.ts';
 import { CN } from '../palette.ts';
-import { Embers, slabGeometry, boulderGeometry, stoneMaterial, V, h1 } from './v3-set.ts';
+import { Embers, slabGeometry, boulderGeometry, BOULDER_CROWN, stoneMaterial, V, h1 } from './v3-set.ts';
 import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
 
 /**
@@ -109,8 +109,8 @@ export class Festival {
       const gyl = groundY(FEST_XZ.x + x, FEST_XZ.z + z) - gy;
       const rock = new THREE.Mesh(boulderGeometry(6.6 + i * 1.7), rockMat);
       const w = 0.42 + 0.08 * h1(i * 2.1);
-      rock.scale.set(w, ROCK_TOP + 0.04, w * 0.82);
-      rock.position.set(x, gyl - 0.04, z);
+      rock.scale.set(w, (ROCK_TOP + 0.04) / BOULDER_CROWN, w * 0.82);
+      rock.position.set(x, gyl + ROCK_TOP - rock.scale.y * BOULDER_CROWN, z);
       rock.rotation.y = h1(i * 5.3) * 6.28;
       rock.castShadow = rock.receiveShadow = true;
       this.rocks.push(rock);
@@ -151,7 +151,7 @@ export class Festival {
     ] as [number, number][]) {
       this.spots.push({ p: V(x, groundY(FEST_XZ.x + x, FEST_XZ.z + z) - gy, z), yaw: Math.atan2(NEST_X - x, -z), seed: 40 + this.spots.length });
     }
-    this.crowd = new Flock(this.spots.length, { env, model: 'bird' });
+    this.crowd = new Flock(this.spots.length, { env });
     // the wise old bird (greyer): walks in from the plinth's right end to beside the heap
     this.old = new Bird('elder', { env, seed: 99 });
     // parent the birds only once they've loaded (cn-birds stands its feet on y = 0 in world space)

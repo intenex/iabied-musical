@@ -131,6 +131,8 @@ export function slabGeometry(r: number, h: number, seed = 1, detail = 5) {
  * a rounded field boulder (radius ~1, its base at y = 0, its top at y ~ 1): lumpy,
  * wider than tall once scaled, with a slightly flattened crown (a nest can sit on it)
  */
+/** a boulderGeometry's crown rises about this far above 1 (scaled by its height): sink it this much more to seat things on its top */
+export const BOULDER_CROWN = 1.12;
 export function boulderGeometry(seed = 1, detail = 4) {
   const g = mergeVertices(new THREE.IcosahedronGeometry(1, detail).deleteAttribute('normal').deleteAttribute('uv'));
   const p = g.attributes.position as THREE.BufferAttribute;

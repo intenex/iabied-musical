@@ -10,7 +10,7 @@ import { V3 } from '../copy.ts';
 import { CN } from '../palette.ts';
 import { v3Times, eighthsFrom, type V3Times } from './v3-time.ts';
 import { tag, bracket, dashed, safeNote, EDGE } from './v3-hud.ts';
-import { slabGeometry, boulderGeometry, stoneMaterial, V, h1 } from './v3-set.ts';
+import { slabGeometry, boulderGeometry, BOULDER_CROWN, stoneMaterial, V, h1 } from './v3-set.ts';
 import { Bird, Flock, type BirdPose } from '../../../heroes/cn-birds.ts';
 import { Festival, GRID, NEST_X, SLAB_TOP, GRID_AT } from './v3-fest.ts';
 import { Parting, PERCH, RIVER_AT, HOME_AT, SPLIT, SPLIT_U, PART_DIR, DEST_AHEAD, flightPos, flightDir, coursePoints, type Who } from './v3-flight.ts';
@@ -131,12 +131,19 @@ const LIFTOFF = 0.55;
 const JUMP_AT = 0.2;
 const FLAP = 1.1;
 /** F: the flock (n birds + compasses), where it sits on the crest, the settle stagger (s) */
-const FLOCK_N = 11;
+const FLOCK_N = 8;
 const FLOCK_AT = { x: 7.2, z: -0.6 };
 const SETTLE_STAGGER = 0.075;
 /** F: the stone ledge the flock stands on (its top above the turf), and how far in front of each bird its compass sits */
 const FLOCK_LEDGE = 0.46;
 const FLOCK_COMPASS_FWD = 0.2;
+/** F: the birds stand side by side along world x (across the camera's view), this far apart, all facing -x
+ * (toward the warm star's side); the camera sits on the +z side, the moon behind them (silhouettes, as in D) */
+const FLOCK_GAP = 0.46;
+const FLOCK_ROW = V(1, 0, 0);
+const FLOCK_FACE = -Math.PI / 2;
+/** F: each compass stands in front of its bird (toward -x) and a little toward the camera (m) */
+const FLOCK_COMPASS_AT = V(-0.2, 0, 0.13);
 /** F: the compasses' size (m tall) */
 const FLOCK_COMPASS = 0.12;
 /** F: the cut from the compasses to the wide under the warm star lands this long before "inside" */
@@ -165,7 +172,7 @@ const FEST_CLEAR = 1.75;
 /** distance haze over the land (cn-world; lower = the far valley stays dark) */
 const HAZE = 0.2;
 /** the camera-side fill per shot (the moon backlights these; 0 = none) */
-const CAM_FILL: Partial<Record<Shot, number>> = { B: 0.5, F: 1.6, D: 0.25, E: 0.9 };
+const CAM_FILL: Partial<Record<Shot, number>> = { B: 0.12, F: 0.15, D: 0.05, E: 0.6 };
 /** grades */
 /** deeper blacks than the world's base grade (the bar's frames sit on true black) */
 const CONTRAST = 1.13;
@@ -247,9 +254,12 @@ function flockLedgeTop() {
 /** F: bird i's spot on the ledge: one row across the star's bearing, a little staggered */
 function flockSpot(i: number) {
   const c = flockLedgeTop();
-  const across = (i - (FLOCK_N - 1) / 2) * 0.27 + (h1(i * 3.7) - 0.5) * 0.05;
-  const back = (i % 2) * 0.1 + (h1(i * 5.1) - 0.5) * 0.06;
-  return c.clone().addScaledVector(HIST_SIDE, across).addScaledVector(HIST_DIR, back + 0.06);
+  const across = (i - (FLOCK_N - 1) / 2) * FLOCK_GAP + (h1(i * 3.7) - 0.5) * 0.06;
+  return c.clone().addScaledVector(FLOCK_ROW, across).add(V(0, 0, (h1(i * 5.1) - 0.5) * 0.08 - 0.04));
+}
+/** F: compass i's place (in front of its bird) */
+function flockCompass(i: number) {
+  return flockSpot(i).add(FLOCK_COMPASS_AT);
 }
 function farStar(cam: THREE.Vector3) {
   return cam.clone().addScaledVector(BIRD_STAR, 1000);
@@ -370,27 +380,23 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       return { pos, tgt, fov: P ? E_FOV.p : E_FOV.l, focus, ap: 0.006 };
     }
     case 'F': {
-      // close over the near end of the row: the compasses recede in a line in front of their birds, their
-      // needles jittering, then settling one by one on "same hearts"
+      // side-on to the row, low, the moon behind it: each bird a moonlit silhouette in profile facing left,
+      // its compass at its feet; the needles jitter, then settle one by one on "same hearts"; a slow truck
+      // along the row; on "inside" a cut to the wide from lower and further back, the warm star up-left
       const c = flockLedgeTop();
-      const L = FLOCK_N * 0.27;
-      // macro on the compasses through "same hearts"; a cut on "inside" to the wide under the warm star
       const wideAt = T.inside - F_CUT_LEAD;
       // (decided on the frame's time, so the cut never blends two framings inside one frame)
       const up = FRAME_T >= wideAt ? 1 : 0;
-      const end = c.clone().addScaledVector(HIST_SIDE, -L / 2).addScaledVector(HIST_DIR, FLOCK_COMPASS_FWD);
-      const p0 = end.clone().addScaledVector(HIST_SIDE, P ? -0.55 : -0.5).addScaledVector(HIST_DIR, P ? 0.42 : 0.36).add(V(0, P ? 0.34 : 0.28, 0));
-      p0.addScaledVector(HIST_SIDE, 0.18 * u);
-      const t0 = end.clone().addScaledVector(HIST_SIDE, P ? 0.55 : 0.7).add(V(0, 0.02, 0));
-      const p1 = c.clone().addScaledVector(HIST_SIDE, -(L / 2 + (P ? 2.2 : 1.9))).addScaledVector(HIST_DIR, P ? -1.4 : -1.2).add(V(0, P ? 0.6 : 0.5, 0));
-      // the end frame: the warm star high in frame, the flock low
-      const t1 = p1.clone().add(BIRD_STAR.clone().multiplyScalar(6)).lerp(c, P ? 0.3 : 0.34);
-      // a slow push in each half
-      const drift = up ? smooth(seg(t, wideAt, b)) : smooth(seg(t, a, wideAt));
-      const pos = up ? p1.clone().lerp(c, 0.12 * drift) : p0;
-      const tgt = up ? t1.clone().add(V(0, -0.3 * drift, 0)) : t0;
-      const fpt = end.clone().addScaledVector(HIST_SIDE, 0.6);
-      return { pos, tgt, fov: P ? lerp(54, 70, up) : lerp(38, 62, up), focus: lerp(pos.distanceTo(fpt), pos.distanceTo(c), up), ap: lerp(0.006, 0.003, up) };
+      const truck = smooth(seg(t, a, wideAt));
+      const p0 = c.clone().add(P ? V(-0.25 + 0.3 * truck, 0.42, 1.75) : V(-0.45 + 0.4 * truck, 0.08, 1.25));
+      const t0 = c.clone().add(P ? V(-0.25 + 0.3 * truck, -0.02, 0) : V(-0.45 + 0.4 * truck, 0.09, 0));
+      const p1 = c.clone().add(P ? V(0.55, -0.12, 2.3) : V(0.75, -0.16, 1.9));
+      // the wide: low under the row, the warm star up-left, the flock across the middle (the lyrics go high)
+      const t1 = p1.clone().add(BIRD_STAR.clone().multiplyScalar(6)).lerp(c, P ? 0.5 : 0.6);
+      const drift = up ? smooth(seg(t, wideAt, b)) : 0;
+      const pos = up ? p1.clone().lerp(c, 0.1 * drift) : p0;
+      const tgt = up ? t1.clone().add(V(0, -0.2 * drift, 0)) : t0;
+      return { pos, tgt, fov: up ? (P ? 70 : 58) : P ? 56 : 36, focus: up ? pos.distanceTo(c) : pos.distanceTo(t0) - 0.05, ap: up ? 0.003 : 0.006 };
     }
     default: {
       // G: over the instrument onto the grey grid; focus racks to the grid on "sharpens" and back on "heart"
@@ -428,7 +434,7 @@ const section: CinemaSection = {
     await fest.ready;
     ctx.group.add(fest.group);
     // D, E: the crest, the river, home
-    const part = new Parting(env, slabGeometry(1, 0.6, 7.7, 4), stoneMaterial(env, '#6a655d', 0.55, 2.2, 1));
+    const part = new Parting(env, boulderGeometry(7.7), stoneMaterial(env, '#5e5952', 0.78, 2.6, 1));
     await part.ready;
     ctx.group.add(part.group);
     // C: history's nests along the ridge, the birds' instrument on a flat stone
@@ -440,8 +446,8 @@ const section: CinemaSection = {
       return nest;
     });
     const histRock = new THREE.Mesh(boulderGeometry(2.2), stoneMaterial(env, '#4a4640', 0.6, 3, 1));
-    histRock.position.copy(histInstPos()).add(V(0, -HIST_ROCK_TOP - 0.01, 0));
-    histRock.scale.set(0.2, HIST_ROCK_TOP + 0.01, 0.18);
+    histRock.scale.set(0.2, (HIST_ROCK_TOP + 0.03) / BOULDER_CROWN, 0.18);
+    histRock.position.copy(histInstPos()).add(V(0, -histRock.scale.y * BOULDER_CROWN, 0));
     histRock.castShadow = histRock.receiveShadow = true;
     ctx.group.add(histRock);
     await compassReady();
@@ -451,17 +457,17 @@ const section: CinemaSection = {
     inst.group.scale.setScalar(INST_H);
     ctx.group.add(inst.group);
     // F: the flock of compasses and their birds
-    const ledge = new THREE.Mesh(slabGeometry(1, 1, 5.3, 5), stoneMaterial(env, '#57534c', 0.6, 2.6, 1));
+    const ledge = new THREE.Mesh(slabGeometry(1, 1, 5.3, 5), stoneMaterial(env, '#57534c', 0.82, 2.6, 1));
     ledge.position.copy(flockLedgeTop()).add(V(0, -FLOCK_LEDGE * 0.5 - 0.01, 0));
-    ledge.scale.set(1.75, FLOCK_LEDGE * 0.5 + 0.02, 0.5);
-    ledge.rotation.y = Math.atan2(HIST_SIDE.x, HIST_SIDE.z) - Math.PI / 2;
+    ledge.scale.set(FLOCK_N * FLOCK_GAP * 0.62 + 0.3, FLOCK_LEDGE * 0.5 + 0.02, 0.5);
+    ledge.rotation.y = 0;
     ledge.castShadow = ledge.receiveShadow = true;
     ctx.group.add(ledge);
     const flock = new CompassFlock(FLOCK_N, { variant: 'birds' });
     await flock.ready;
     flock.setEnv(menv, 1);
     ctx.group.add(flock.group);
-    const flockBirds = new Flock(FLOCK_N, { env, model: 'bird' });
+    const flockBirds = new Flock(FLOCK_N, { env });
     await flockBirds.ready;
     ctx.group.add(flockBirds.group);
     // D, E: the two birds and their trails
@@ -620,17 +626,17 @@ const section: CinemaSection = {
       W.flockBirds.update(t, (i): BirdPose => {
         const p = flockSpot(i);
         const up = smooth(seg(t, T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER, T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER + 0.4));
-        return { t: t + i * 0.53, pos: p, yaw: Math.atan2(HIST_DIR.x, HIST_DIR.z) + (h1(i * 2.2) - 0.5) * 0.6, action: 'idle', look: up > 0.05 ? starLook(p) : null, scale: 0.95 + 0.1 * h1(i) };
+        return { t: t + i * 0.53, pos: p, yaw: FLOCK_FACE + (h1(i * 2.2) - 0.5) * 0.35, action: 'idle', look: up > 0.05 ? starLook(p) : null, scale: 0.95 + 0.1 * h1(i) };
       });
       for (let i = 0; i < FLOCK_N; i++) {
-        const p = flockSpot(i);
-        const cp = p.clone().addScaledVector(HIST_DIR, FLOCK_COMPASS_FWD);
+        const cp = flockCompass(i);
         // the settle order: one by one along the row on "same hearts"
         const order = (i * 7) % FLOCK_N;
         const ts = T.same2 + order * SETTLE_STAGGER;
         const settle = smooth(seg(t, ts, ts + 0.22));
         const jitter = (1 - settle) * (0.9 * Math.sin(t * (5 + h1(i) * 4) + i * 3.1) + 0.6 * Math.sin(t * (11 + h1(i * 3) * 7) + i) + (h1(i * 9.7) - 0.5) * 2.4);
-        const yaw = Math.atan2(HIST_DIR.x, HIST_DIR.z) + Math.PI + (h1(i * 4.4) - 0.5) * 0.6;
+        // the dial's front turned toward the camera (+z), a little varied
+        const yaw = 0.35 + (h1(i * 4.4) - 0.5) * 0.4;
         // the needle's bearing in the compass's own frame: the star's bearing minus the body's yaw
         const bearing = Math.atan2(far.x - cp.x, far.z - cp.z) - yaw;
         W.flock.set(i, { pos: cp, scale: FLOCK_COMPASS, yaw, wants: bearing + jitter, visible: true, smart: 0.3 + 0.4 * h1(i) });
@@ -680,7 +686,7 @@ const section: CinemaSection = {
       shadowSize = s === 'D' ? 1.6 : 9;
     } else if (s === 'F') {
       const c = { x: FLOCK_AT.x, z: FLOCK_AT.z };
-      clear.push({ x: c.x - HIST_DIR.x * 0.9, z: c.z - HIST_DIR.z * 0.9, r: 2.6, press: 0.95 });
+      clear.push({ x: c.x, z: c.z + 1.2, r: 2.4, press: 0.95 });
       grassAt = c;
       shadowAt = c;
       shadowSize = 2.4;
@@ -945,7 +951,7 @@ const section: CinemaSection = {
       for (let i = 0; i < FLOCK_N; i++) {
         const ts = T.same2 + ((i * 7) % FLOCK_N) * SETTLE_STAGGER;
         const g = smooth(seg(t, ts + 0.12, ts + 0.6));
-        const top3 = flockSpot(i).addScaledVector(HIST_DIR, FLOCK_COMPASS_FWD).add(V(0, FLOCK_COMPASS * 0.52, 0));
+        const top3 = flockCompass(i).add(V(0, FLOCK_COMPASS * 0.52, 0));
         starLine(cin, top3, g, k * 0.85, { max: 2, mark: false, dash: false });
       }
       const a = smooth(seg(t, T.hearts + 0.1, T.hearts + 0.4));
@@ -988,8 +994,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = T ? shotAt(t) : 'A';
     if (s === 'B') return { theme: 'night', place: P ? 0.88 : 0.9, scale: P ? 0.95 : 0.92 };
-    // the hero sits low in these (the instrument in the foreground): the words go up in the sky
-    if (s === 'C' || s === 'G') return { theme: 'night', place: P ? 0.13 : 0.12, scale: P ? 0.95 : 1 };
+    // the hero sits low in these (the instrument in the foreground; F's wide under the row): the words go up in the sky
+    if (s === 'C' || s === 'G' || (s === 'F' && t >= T.inside - F_CUT_LEAD)) return { theme: 'night', place: P ? 0.13 : 0.12, scale: P ? 0.95 : 1 };
     return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1 };
   },
 };

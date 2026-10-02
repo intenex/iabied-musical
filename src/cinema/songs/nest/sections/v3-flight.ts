@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { groundY } from '../../../heroes/cn-world.ts';
 import { Nest } from '../../../heroes/cn-nest.ts';
-import { River, Wind, V, boulderGeometry } from './v3-set.ts';
+import { River, Wind, V, boulderGeometry, BOULDER_CROWN } from './v3-set.ts';
 import { CN } from '../palette.ts';
 
 /**
@@ -139,13 +139,13 @@ export class Parting {
     this.home.group.position.copy(HOME_AT);
     this.group.add(this.home.group);
     this.riverRock = new THREE.Mesh(boulderGeometry(5.1), perchMat);
-    this.riverRock.position.copy(RIVER_AT).add(V(0, -RIVER_ROCK - 0.04, 0));
-    this.riverRock.scale.set(0.34, RIVER_ROCK + 0.04, 0.3);
+    this.riverRock.scale.set(0.34, (RIVER_ROCK + 0.04) / BOULDER_CROWN, 0.3);
+    this.riverRock.position.copy(RIVER_AT).add(V(0, -this.riverRock.scale.y * BOULDER_CROWN, 0));
     this.riverRock.castShadow = this.riverRock.receiveShadow = true;
     this.group.add(this.riverRock);
     this.homeRock = new THREE.Mesh(boulderGeometry(3.3), perchMat);
-    this.homeRock.position.copy(HOME_AT).add(V(0, -HOME_ROCK - 0.04, 0));
-    this.homeRock.scale.set(0.36, HOME_ROCK + 0.04, 0.32);
+    this.homeRock.scale.set(0.36, (HOME_ROCK + 0.04) / BOULDER_CROWN, 0.32);
+    this.homeRock.position.copy(HOME_AT).add(V(0, -this.homeRock.scale.y * BOULDER_CROWN, 0));
     this.homeRock.castShadow = this.homeRock.receiveShadow = true;
     this.group.add(this.homeRock);
     // its light on the grass round it (home is a warm place)
@@ -154,8 +154,8 @@ export class Parting {
     this.group.add(this.homeLight);
     // the perch stone on the crest
     this.perch = new THREE.Mesh(perchGeo, perchMat);
-    this.perch.position.copy(PERCH).add(V(0, -0.3, 0));
-    this.perch.scale.set(0.5, 0.5, 0.36);
+    this.perch.scale.set(0.52, (PERCH_TOP + 0.06) / BOULDER_CROWN, 0.4);
+    this.perch.position.copy(PERCH).add(V(0, -this.perch.scale.y * BOULDER_CROWN, 0));
     this.perch.castShadow = true;
     this.perch.receiveShadow = true;
     this.group.add(this.perch);
