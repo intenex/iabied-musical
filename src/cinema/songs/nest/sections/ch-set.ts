@@ -5,7 +5,7 @@ import { CnSky, CnWorld, groundY } from '../../../heroes/cn-world.ts';
 import { Bird } from '../../../heroes/cn-birds.ts';
 import { Nest } from '../../../heroes/cn-nest.ts';
 import { CityConstellation, MindPattern } from './bridge-city.ts';
-import { LightNest, RingWork } from './ch-light.ts';
+import { DrawnNest, Habitat } from './ch-light.ts';
 
 /**
  * THE CHORUS SET (builder C): one world shared by ch1, ch2 and ch3, built once.
@@ -14,7 +14,7 @@ import { LightNest, RingWork } from './ch-light.ts';
  *   heroes   three mind-instruments (alien, birds, grown) from heroes/cn-compass.ts
  *   flock    many small alien instruments (ch2's sky full of minds)
  *   trails   the hero's trail, the pen, the two arrows, a pool of sky trails
- *   drawings the light nest (11 stones) and the alien's RingWork (ch-light.ts)
+ *   drawings the birds' nest drawn in light (DrawnNest) and the minds' own structures (Habitat), ch-light.ts
  *   warm     the birds' warm star (OUR NEST) and E's human constellation (ch3)
  *   lights   a cool moon key (shadows), a cool rim, a warm kicker, a faint fill
  */
@@ -38,12 +38,13 @@ export interface World {
   arrows: [MindTrail, MindTrail];
   skyTrails: MindTrail[];
   heads: GlowPoints;
-  nest: LightNest;
-  rings: RingWork;
-  /** ch2: three minds draw the nest at once and build three structures (index 0 = nest / rings / pen) */
-  nests: LightNest[];
+  /** the hero mind's drawn nest and its own structure (= nests[0], habitats[0]) */
+  nest: DrawnNest;
+  habitat: Habitat;
+  /** ch2: three minds draw the nest at once and build three structures (index 0 = the hero's) */
+  nests: DrawnNest[];
   pens: MindTrail[];
-  ringsAll: RingWork[];
+  habitats: Habitat[];
   /** ch3: the grown mind's own blue pattern (builder E's MindPattern) */
   pattern: MindPattern;
   star: WarmStar;
@@ -96,14 +97,14 @@ export function chorusWorld(cin: Cinema): Promise<World> {
       // the far warm point on the crest must read over the grass tips in front of it
       heads.mat.depthTest = false;
       root.add(steer.mesh, pen.mesh, ...arrows.map((a) => a.mesh), ...skyTrails.map((s) => s.mesh), heads.mesh);
-      const nests = [new LightNest(L), new LightNest(L), new LightNest(L)];
+      const nests = [new DrawnNest(L, 6), new DrawnNest(L, 9), new DrawnNest(L, 12)];
       const nest = nests[0];
       for (const n of nests) root.add(n.group);
       const pens = [pen, new MindTrail(L, { color: '#EEF2FF', width: 3, n: 520, head: 1 }), new MindTrail(L, { color: '#EEF2FF', width: 3, n: 520, head: 1 })];
       root.add(pens[1].mesh, pens[2].mesh);
-      const ringsAll = [new RingWork(L, 5), new RingWork(L, 4), new RingWork(L, 6)];
-      const rings = ringsAll[0];
-      for (const r of ringsAll) root.add(r.group);
+      const habitats = [new Habitat(L, 'ring'), new Habitat(L, 'lattice'), new Habitat(L, 'ring', '#D8E4FF')];
+      const habitat = habitats[0];
+      for (const h of habitats) root.add(h.group);
       const pattern = new MindPattern(L);
       root.add(pattern.group);
       const star = new WarmStar(L);
@@ -133,7 +134,7 @@ export function chorusWorld(cin: Cinema): Promise<World> {
       const warm = new THREE.PointLight(0xffa860, 1.2, 0, 2);
       const fill = new THREE.HemisphereLight(0x22304a, 0x0a0806, 0.25);
       root.add(key, key.target, rim, rim.target, warm, fill);
-      return { root, sky, alien, birds, grown, alien2, flock, steer, pen, arrows, skyTrails, heads, nest, rings, nests, pens, ringsAll, pattern, star, city, hill, him, her, home, key, rim, warm, fill };
+      return { root, sky, alien, birds, grown, alien2, flock, steer, pen, arrows, skyTrails, heads, nest, habitat, nests, pens, habitats, pattern, star, city, hill, him, her, home, key, rim, warm, fill };
     })();
   return built;
 }
@@ -141,7 +142,7 @@ export function chorusWorld(cin: Cinema): Promise<World> {
 /** hide every piece (each shot turns on what it uses) */
 export function hideAll(W: World) {
   for (const o of [W.alien.group, W.birds.group, W.grown.group, W.alien2.group, W.flock.group, W.steer.mesh, W.arrows[0].mesh, W.arrows[1].mesh, W.heads.mesh, W.star.mesh, W.city.group, W.pattern.group, W.hill.group]) o.visible = false;
-  for (const o of [...W.nests.map((n) => n.group), ...W.pens.map((p) => p.mesh), ...W.ringsAll.map((r) => r.group)]) o.visible = false;
+  for (const o of [...W.nests.map((n) => n.group), ...W.pens.map((p) => p.mesh), ...W.habitats.map((h) => h.group)]) o.visible = false;
   W.sky.mesh.visible = true;
   for (const s of W.skyTrails) s.mesh.visible = false;
 }

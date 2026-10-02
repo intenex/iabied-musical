@@ -5,7 +5,7 @@ import { groundY } from '../../../heroes/cn-world.ts';
 import { clamp01, easeInOutCubic, easeOutBack, hit, lerp, seg, shake, smooth } from '../../../kit/anim.ts';
 import type { ChorusTimes } from './ch-time.ts';
 import { HOME, type World } from './ch-set.ts';
-import type { LightNest } from './ch-light.ts';
+import type { DrawnNest, Habitat } from './ch-light.ts';
 import { CN } from '../palette.ts';
 
 /**
@@ -71,27 +71,46 @@ const MINDS = { n: 18, near: 5, far: 22, spread: 14, trail: 40 };
  */
 const NAME_F = new THREE.Vector3(0.92, 0, 0.38).normalize();
 const ARROWS_F = new THREE.Vector3(-0.92, 0, -0.3).normalize();
-/** NAME / SWEEP per aspect: the nest, the rings (its own structure), camera [posA, posB, target NAME, target SWEEP] */
+/**
+ * NAME / SWEEP per aspect, in stage coordinates [right, up, forward] from the hero instrument:
+ * nest = the drawn nest's centre and radius; hab = its own structure's centre and radius;
+ * cam = [NAME pos, NAME target, SWEEP pos, SWEEP target] (the instrument stays whole in frame)
+ */
 const NAME_STAGE = {
-  land: { nest: [-0.6, 3.0, 6.4], rings: [3.6, 2.9, 7.6], cam: [[-0.75, 0.62, -3.1], [-0.62, 0.7, -2.8], [0.25, 1.95, 3.5], [0.9, 2.05, 3.6]] },
-  port: { nest: [-0.1, 4.0, 6.4], rings: [1.5, 6.9, 8.4], cam: [[-0.55, 0.7, -3.9], [-0.45, 0.78, -3.6], [0.15, 2.6, 3.5], [0.4, 2.9, 3.6]] },
+  land: { nest: [-1.45, 1.55, 1.9], nestR: 0.78, hab: [1.6, 1.7, 3.0], habR: 0.95, cam: [[0.5, 0.95, -3.6], [-0.8, 0.72, 1.0], [0.7, 1.0, -4.4], [0.05, 0.88, 1.2]], fov: 40 },
+  port: { nest: [-0.25, 2.75, 1.6], nestR: 0.8, hab: [0.35, 4.4, 2.6], habR: 0.85, cam: [[0.35, 1.2, -4.7], [-0.15, 1.65, 1.0], [0.4, 1.4, -5.6], [0.0, 2.35, 1.2]], fov: 52 },
 };
-/** ch2 NAME / SWEEP: two more minds [instrument, nest, rings] per aspect */
+/** NAME: how far the drawn nest tips toward the camera so we see into the bowl (rad) */
+const NEST_TILT = 0.55;
+/** SWEEP: how the structure is turned (tilt so the ring reads as an ellipse, then a 3/4 yaw) */
+const HAB_TILT = -0.95;
+const HAB_YAW = 0.35;
+/** NAME timing: the pen circles the bowl from "They" (+PEN_LEAD) to "name", lays 11 stones from "name" to just before "correct" */
+const STONES_END = -0.06;
+/**
+ * ch2 NAME / SWEEP: two more minds far off, placed by where they sit in the NAME frame
+ * (NDC x, y of the nest; its distance from the camera, m) so they never cross the hero's
+ * drawing in either aspect (hx, hy: where its own structure sits in the SWEEP frame's end).
+ */
 const MORE_MINDS = {
   land: [
-    { at: [4.6, 1.0, 9.0], nest: [4.4, 4.2, 12.5], rings: [8.6, 4.6, 15] },
-    { at: [-5.2, 2.6, 12], nest: [-5.4, 6.4, 16.5], rings: [-9.5, 6.6, 20] },
+    { x: 0.7, y: 0.42, d: 15, hx: -0.6, hy: 0.3 },
+    { x: -0.74, y: 0.62, d: 19, hx: 0.8, hy: 0.62 },
   ],
   port: [
-    { at: [1.6, 1.6, 9.5], nest: [1.4, 7.0, 13], rings: [2.6, 10.5, 17] },
-    { at: [-1.8, 2.4, 11], nest: [-1.6, 9.6, 16], rings: [-2.8, 13.4, 21] },
+    { x: 0.6, y: 0.84, d: 16, hx: -0.62, hy: 0.04 },
+    { x: -0.6, y: 0.84, d: 19, hx: 0.6, hy: 0.86 },
   ],
 };
-const NEST_SIZE = 1.45;
+/** ch2: the extra minds' instruments sit this far below their nests (NDC) */
+const MORE_INST_DY = 0.17;
 /** NAME / SWEEP: the hero's turn from facing the camera (rad) */
 const HERO_TURN = 0.55;
-const MORE_NEST_SIZE = 1.25;
-const RINGS_SIZE = 1.25;
+const MORE_NEST_R = 0.85;
+/** SWEEP: the nest breaks apart over this long (s) from "never"; the structure turns at this rate (rad/s) */
+const BREAK_DUR = 0.9;
+const HAB_SPIN = 0.45;
+const MORE_HAB_R = 0.95;
 /** ch2: the extra minds start drawing this much later each (s) */
 const PEN_STAGGER = 0.12;
 /** NAME: the pen starts drawing this long after the line's first word (s) */
@@ -124,23 +143,30 @@ const CITY_ARROWS = {
 /** HERE: the pull-back's length (s), camera [pos from, pos to, target from, target to], height above the grass [from, to] */
 export const HERE_PULL = 3.4;
 const HERE_CAM = {
-  land: [new THREE.Vector3(1.25, 0.32, 2.3), new THREE.Vector3(2.2, -3.6, 38), new THREE.Vector3(0.3, 0.42, 0.1), new THREE.Vector3(0.2, 3.6, 0)],
-  port: [new THREE.Vector3(1.1, 0.38, 2.7), new THREE.Vector3(1.8, -3.4, 36), new THREE.Vector3(0.3, 0.5, 0.1), new THREE.Vector3(0.2, 7.2, 0)],
+  land: [new THREE.Vector3(0.95, 0.3, 1.7), new THREE.Vector3(0.75, 0, 4.3), new THREE.Vector3(0.3, 0.16, 0.15), new THREE.Vector3(0.3, 0.78, 0)],
+  port: [new THREE.Vector3(0.85, 0.34, 2.0), new THREE.Vector3(0.62, 0, 4.0), new THREE.Vector3(0.3, 0.2, 0.15), new THREE.Vector3(0.3, 1.25, 0)],
 };
-const HERE_CLEAR = [0.36, 3.4];
+/** HERE: the camera's height above the ground [start, end] (m): it ends low, so the birds stand against the sky */
+const HERE_CLEAR = [0.32, 0.4];
+/** HERE: the grass height multiplier on the hill (short, so the two birds read above it) */
+export const HERE_GRASS = 0.4;
+/** HERE: where the two birds stand by their nest (offsets from it), their turn and size */
+const HERE_BIRDS = { him: new THREE.Vector3(-0.3, 0, 0.05), her: new THREE.Vector3(0.28, 0, 0.1), himYaw: 0.9, herYaw: -0.7, scale: 1.1 };
+/** HERE: the comets: azimuth spread (rad), elevation range (rad; portrait reaches higher), length (m), speed, start, tail */
+const HERE_SKY = { az: 0.42, elMin: 0.16, elMax: 0.42, elMaxP: 0.78, len: 220, speed: 0.06, start: 0.3, tail: 0.32 };
 /** HERE: other minds' trails in the sky (ch1, ch2, ch3) */
-const HERE_TRAILS = [12, 24, 0];
+const HERE_TRAILS = [6, 11, 0];
 /** ch3 HERE: the birds' instrument on a stone by their nest (world offset from the nest, its size) and the macro start */
 const BIRDS_INST = { at: new THREE.Vector3(-0.42, 0.0, 0.32), size: 0.3 };
 /** ch3 HERE: the crane's height above the grass [start, end] (m) and the extra tilt up to the sky (m at the target) */
-const HERE3_CLEAR = [1.1, 4.2];
-const HERE3_TILT = 2.2;
+const HERE3_CLEAR = [0.9, 0.4];
+const HERE3_TILT = 0;
 const HERE3_CAM = {
   land: [new THREE.Vector3(-0.1, 0.42, 0.95), new THREE.Vector3(-0.36, 0.17, 0.32)],
   port: [new THREE.Vector3(-0.15, 0.52, 1.15), new THREE.Vector3(-0.36, 0.2, 0.32)],
 };
-/** ch3: the grown trail across the whole sky over the hill (world points, high and far) */
-const SKY_SWEEP = [new THREE.Vector3(-300, 38, -150), new THREE.Vector3(-120, 82, -180), new THREE.Vector3(60, 92, -175), new THREE.Vector3(240, 68, -120), new THREE.Vector3(360, 30, -20)];
+/** ch3 HERE: the grown trail across the whole sky over the hill: azimuth half-span (rad), distance (m), elevation [ends, peak] (rad) per aspect */
+const SKY_SWEEP = { az: 1.25, d: 260, land: [0.12, 0.27], port: [0.42, 0.62] };
 
 // ---------------------------------------------------------------- the levers over time
 /** the hero's SMART level at t (STEER pushes it up; NEEDLE clicks it up in notches; ch3 goes straight to max) */
@@ -214,25 +240,25 @@ interface PenPlan {
   marks: { t: number; len: number }[];
   total: number;
 }
-/** a light nest's pen: from the mind up to the first stone, then round every stone in turn */
-function penPlan(nest: LightNest, from: THREE.Vector3, t0: number, tName: number, tCorrect: number): PenPlan {
+/** the pen: from the mind up to the bowl, once round the rim (the weave), then to each stone as it is laid */
+function penPlan(nest: DrawnNest, from: THREE.Vector3, t0: number, tWeave: number, tStones: number, tEnd: number): PenPlan {
   const pts: THREE.Vector3[] = [from.clone()];
   const marks: { t: number; len: number }[] = [];
-  const first = nest.outlineWorld(0, 14);
-  pts.push(mix3(from, first[0], 0.5).add(V3(0, 1.1, 0)));
-  const dt = (tCorrect - tName) / 11;
   const lenTo = () => {
     let s = 0;
     for (let i = 1; i < pts.length; i++) s += pts[i].distanceTo(pts[i - 1]);
     return s;
   };
   marks.push({ t: t0, len: 0 });
+  const r0 = nest.rimWorld(0);
+  pts.push(mix3(from, r0, 0.5).add(V3(0, 0.5, 0)), r0);
+  marks.push({ t: tWeave, len: lenTo() });
+  for (let k = 1; k <= 48; k++) pts.push(nest.rimWorld(k / 48));
+  marks.push({ t: tStones, len: lenTo() });
+  const dt = (tEnd - tStones) / 11;
   for (let i = 0; i < 11; i++) {
-    const o = nest.outlineWorld(i, 14);
-    pts.push(o[0]);
-    marks.push({ t: tName + i * dt, len: lenTo() });
-    for (let k = 1; k < o.length; k++) pts.push(o[k]);
-    marks.push({ t: tName + (i + STONE_DRAW) * dt, len: lenTo() });
+    pts.push(nest.stoneWorld(i));
+    marks.push({ t: tStones + (i + 1) * dt, len: lenTo() });
   }
   return { pts, marks, total: lenTo() };
 }
@@ -351,26 +377,57 @@ function skyOfMinds(W: World, T: ChorusTimes, t: number, P: boolean) {
 }
 const O0 = new THREE.Vector3();
 
+/** face a drawn nest to the camera, tipped so we see into the bowl */
+function faceNest(N: DrawnNest, at: THREE.Vector3, r: number, cam: THREE.Vector3) {
+  N.group.visible = true;
+  N.group.position.copy(at);
+  N.group.scale.setScalar(r);
+  N.group.rotation.set(0, 0, 0);
+  N.group.lookAt(cam);
+  N.group.rotateX(NEST_TILT);
+}
+/** face a structure to the camera, tilted so its ring reads as an ellipse */
+function faceHab(H: Habitat, at: THREE.Vector3, r: number, cam: THREE.Vector3) {
+  H.group.visible = true;
+  H.group.position.copy(at);
+  H.group.scale.setScalar(r);
+  H.group.rotation.set(0, 0, 0);
+  H.group.lookAt(cam);
+  H.group.rotateY(HAB_YAW);
+  H.group.rotateX(HAB_TILT);
+}
+/** the structure's build on "build", "it", "for", "you" (stages 1..4), then it keeps turning */
+function buildAt(T: ChorusTimes, t: number, lag = 0) {
+  const marks = [T.build, T.it4, T.for4, T.you4];
+  let b = 0;
+  for (const m of marks) b += smooth(seg(t, m - 0.03 + lag, m + 0.3 + lag));
+  return b;
+}
+
 function poseNameSweep(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number, e: number): Cam {
   const P = ctx.cin.portrait;
   const v = T.v;
   const H = v === 2 ? W.grown : W.alien;
-  // the hero faces us, three-quarters, so its dial and throttle read
-  place(H, O0, Math.atan2(-NAME_F.x, -NAME_F.z) + HERO_TURN);
   const st = P ? NAME_STAGE.port : NAME_STAGE.land;
-  const ringsAt = SN(st.rings);
-  const nestAt = SN(st.nest);
-  H.update(t, { smart: 1, wantsAt: ringsAt, sway: 0.3 });
-  rig(W, V3(0, 0.5, 0));
-  const cam0 = st.cam.map(SN);
-  const from = H.anchor('dial').add(V3(0, 0.12, 0));
+  const cam = st.cam.map(SN);
   const sweeping = sp.shot === 'sweep';
+  // camera: NAME frames the whole instrument low and its drawing beside it; SWEEP eases back to take in its own structure
+  const k = sweeping ? easeInOutCubic(seg(t, T.never4 - 0.1, T.build + 0.6)) : 0;
+  const drift = sweeping ? 1 : e;
+  const camPos = mix3(cam[0], cam[2], k).add(V3(0, 0, 0).addScaledVector(NAME_F, 0.12 * drift));
+  const camTgt = mix3(cam[1], cam[3], k);
+  place(H, O0, Math.atan2(camPos.x, camPos.z) + HERO_TURN);
+  const habAt = SN(st.hab);
+  const nestAt = SN(st.nest);
+  H.update(t, { smart: 1, wantsAt: sweeping ? habAt : nestAt, sway: 0.3 });
+  rig(W, V3(0, 0.5, 0));
+  const from = H.anchor('needleTip').add(V3(0, 0.06, 0));
   const penCol = v === 2 ? '#8FB4FF' : '#EEF2FF';
   if (v === 2) {
     // ch3: it can draw OUR world, the human constellation, and it glows warm on "correct"...
     const C = W.city;
     C.group.visible = true;
-    C.place(nestAt, cam0[1].clone().sub(nestAt).normalize(), P ? CITY_SIZE.port : CITY_SIZE.land);
+    C.place(nestAt.clone().add(V3(0, 0.25, 0)), camPos.clone().sub(nestAt).normalize(), P ? CITY_SIZE.port : CITY_SIZE.land);
     // each part of our world forms on its own word, quickly (the stars fly in, then the lines draw)
     const g = (w: number) => smooth(seg(t, w - 0.04, w - 0.04 + CITY_PART));
     const reveal = t >= T.correct ? 1 : { ground: g(T.they3), family: g(T.name), kite: g(T.nest), heart: g(T.nest + (T.call - T.nest) * 0.5), home: g(T.call) };
@@ -380,95 +437,98 @@ function poseNameSweep(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: n
     const finalStars = C.stars();
     C.update({ t, reveal, glow, vis: sweeping ? lerp(1, 0.7, smooth(seg(t, T.never4, T.Lend[3]))) : 1 });
     if (!sweeping) {
-      // the pen sweeps the stars left to right (screen right = r of the stage), as they light
       const Rn = new THREE.Vector3().crossVectors(NAME_F, V3(0, 1, 0)).normalize();
       const stars = finalStars.sort((a, b) => a.dot(Rn) - b.dot(Rn));
-      const ordered = [from.clone(), ...stars];
-      W.pen.setPoints(ordered);
+      W.pen.setPoints([from.clone(), ...stars]);
       const d = smooth(seg(t, T.they3, T.call + CITY_PART));
       W.pen.update({ draw: d, tail: Math.max(0, d - 0.05), bright: 2.0 * (1 - seg(t, T.correct + 0.1, T.correct + 0.5)), width: 3.2, head: 1, color: penCol, fade: 0.5 });
     } else {
       // ...and never builds it: it turns to its own blue pattern instead
       const M = W.pattern;
       M.group.visible = true;
-      const pat = P ? SN(GROWN_PATTERN_P) : ringsAt;
-      M.place(pat, cam0[1].clone().sub(pat).normalize(), P ? 1.9 : 3.4);
-      const marks = [T.build, T.it4, T.for4, T.you4];
+      M.place(habAt, camPos.clone().sub(habAt).normalize(), P ? 1.9 : 2.6);
       let r = 0;
-      for (const m of marks) r += 0.25 * smooth(seg(t, m - 0.02, m + 0.34));
+      for (const m of [T.build, T.it4, T.for4, T.you4]) r += 0.25 * smooth(seg(t, m - 0.02, m + 0.34));
       M.update({ t, reveal: r, vis: 1, spin: (t - T.build) * 0.15 });
-      W.steer.setPoints(arcPath(from, pat, { lift: V3(0, 1.0, 0) }));
+      W.steer.setPoints(arcPath(from, habAt, { lift: V3(0, 0.8, 0) }));
       W.steer.update({ draw: smooth(seg(t, sp.t0, T.build + 0.05)), bright: 2.4, width: 5, head: 1, color: COMPASS_TINT.grown, fade: 0.04 });
     }
-    const k = sweeping ? easeInOutCubic(seg(t, T.never4, T.Lend[3])) : 0;
-    const pos = mix3(cam0[0], cam0[1], 0.5 * (sweeping ? 1 : e) + 0.5 * k);
-    const c: Cam = { pos, tgt: mix3(cam0[2], cam0[3], k), fov: P ? 56 : 40, ap: 0.008 };
-    c.focus = lerp(pos.distanceTo(V3(0, 0.5, 0)), pos.distanceTo(nestAt), 0.35);
-    return c;
+    return { pos: camPos, tgt: camTgt, fov: st.fov, ap: 0.006, focus: lerp(camPos.distanceTo(V3(0, 0.5, 0)), camPos.distanceTo(nestAt), 0.4) };
   }
   // the minds that draw: the hero, and in ch2 two more far off (small flock instruments)
-  const minds: { from: THREE.Vector3; nest: LightNest; nestAt: THREE.Vector3; size: number; ringsAt: THREE.Vector3; delay: number }[] = [{ from, nest: W.nests[0], nestAt, size: NEST_SIZE, ringsAt, delay: 0 }];
+  const minds: { from: THREE.Vector3; nest: DrawnNest; nestAt: THREE.Vector3; r: number; hab: Habitat; habAt: THREE.Vector3; habR: number; delay: number }[] = [
+    { from, nest: W.nests[0], nestAt, r: st.nestR, hab: W.habitats[0], habAt, habR: st.habR, delay: 0 },
+  ];
   if (v === 1) {
     W.flock.group.visible = true;
     const more = P ? MORE_MINDS.port : MORE_MINDS.land;
+    // placed in the NAME frame (the camera's start), so they hold still through both shots
+    const frame = new THREE.PerspectiveCamera(st.fov, ctx.cin.W / ctx.cin.H, 0.1, 1000);
+    frame.position.copy(cam[0]);
+    frame.lookAt(cam[1]);
+    frame.updateMatrixWorld(true);
+    const at = (x: number, y: number, d: number) => frame.position.clone().add(V3(x, y, 0.5).unproject(frame).sub(frame.position).normalize().multiplyScalar(d));
+    const frameS = frame.clone();
+    frameS.position.copy(cam[2]);
+    frameS.lookAt(cam[3]);
+    frameS.updateMatrixWorld(true);
+    const atS = (x: number, y: number, d: number) => frameS.position.clone().add(V3(x, y, 0.5).unproject(frameS).sub(frameS.position).normalize().multiplyScalar(d));
     more.forEach((m, j) => {
-      const at = SN(m.at);
-      const ra = SN(m.rings);
-      W.flock.set(j, { pos: at, scale: 0.7, yaw: Math.atan2(NAME_F.x, NAME_F.z) + (j ? 0.5 : -0.5), smart: 1, wantsAt: ra });
-      minds.push({ from: at.clone().add(V3(0, 0.6, 0)), nest: W.nests[j + 1], nestAt: SN(m.nest), size: MORE_NEST_SIZE, ringsAt: ra, delay: (j + 1) * PEN_STAGGER });
+      const na = at(m.x, m.y, m.d);
+      const ha = atS(m.hx, m.hy, m.d);
+      const ia = at(m.x, m.y - MORE_INST_DY, m.d * 0.97).add(V3(0, -0.35, 0));
+      W.flock.set(j, { pos: ia, scale: 0.8, yaw: Math.atan2(cam[0].x - ia.x, cam[0].z - ia.z) + (m.x > 0 ? -0.5 : 0.5), smart: 1, wantsAt: na });
+      minds.push({ from: ia.clone().add(V3(0, 0.55, 0)), nest: W.nests[j + 1], nestAt: na, r: MORE_NEST_R, hab: W.habitats[j + 1], habAt: ha, habR: MORE_HAB_R, delay: (j + 1) * PEN_STAGGER });
     });
     for (let i = more.length; i < W.flock.n; i++) W.flock.set(i, { pos: O0, scale: 0, visible: false });
     W.flock.commit();
   }
   minds.forEach((m, j) => {
     const N = m.nest;
-    N.group.visible = true;
-    N.group.position.copy(m.nestAt);
-    N.group.scale.setScalar(m.size);
-    N.group.lookAt(cam0[0]);
-    // the pen starts on the line's first word, so the drawing is under way by "name"
-    const tn = T.they3 + PEN_LEAD + m.delay;
-    const drawn = clamp01((t - tn) / (T.correct - tn)) * 11;
-    const glowOn = smooth(seg(t, T.correct + m.delay * 0.5, T.correct + 0.25 + m.delay * 0.5));
-    const flash = hit(t, T.correct + 0.05 + m.delay * 0.5, 0.3);
-    const sweep = sweeping ? smooth(seg(t, T.never4 - 0.04 + j * 0.06, T.never4 + 0.9 + j * 0.06)) : 0;
-    N.update({ t, drawn: t >= T.correct ? 11 : drawn, fill: glowOn, flash, sweep, sweepDir: V3(-1, 0.5, 0.1), k: j ? 0.9 * (1 - 0.6 * sweep) : 1 });
+    faceNest(N, m.nestAt, m.r, camPos);
+    const tw0 = T.they3 + PEN_LEAD + m.delay;
+    const tw1 = T.name + m.delay * 0.5;
+    const ts1 = T.correct + STONES_END;
+    const weave = smooth(seg(t, tw0, tw1));
+    const stones = clamp01((t - tw1) / (ts1 - tw1)) * 11;
+    const warm = smooth(seg(t, T.correct, T.correct + 0.22));
+    const flash = hit(t, T.correct + 0.04, 0.3);
+    // SWEEP: the pen slashes across on "never" and the nest breaks apart, strands and stones tumbling away
+    const brk = sweeping ? Math.max(0, (t - (T.never4 + 0.02 + j * 0.05)) / BREAK_DUR) : 0;
+    N.update({ t, weave: t >= ts1 ? 1 : weave, stones: t >= ts1 ? 11 : stones, warm, flash, brk, k: j ? 0.85 : 1 });
     const pen = W.pens[j];
     if (!sweeping) {
-      const plan = penPlan(N, m.from, sp.t0 + m.delay, tn, T.correct);
+      const plan = penPlan(N, m.from, sp.t0 + m.delay, tw0 + 0.12, tw1, ts1);
       pen.setPoints(plan.pts);
       const d = penDraw(plan, t);
-      pen.update({ draw: d, tail: Math.max(0, d - 0.1), bright: (j ? 1.4 : 1.8) * (1 - seg(t, T.correct + 0.15, T.correct + 0.5)), width: j ? 2.4 : 3.4, head: 1, fade: 0.1, color: penCol });
+      const penK = 1 - seg(t, T.correct + 0.15, T.correct + 0.5);
+      pen.update({ draw: d, tail: Math.max(0, d - 0.08), bright: (j ? 1.4 : 1.9) * penK, width: j ? 2.4 : 3.6, head: 1.2, fade: 0.6, color: penCol });
+      if (j === 0) {
+        // a fine beam from the needle to the pen's point: the mind is the one drawing it
+        const head = pen.headPoint();
+        W.steer.setPoints([m.from.clone(), mix3(m.from, head, 0.5).add(V3(0, 0.25, 0)), head]);
+        W.steer.update({ draw: 1, tail: 0, bright: 0.9 * penK * smooth(seg(t, sp.t0, sp.t0 + 0.25)), width: 1.6, head: 0, color: penCol, fade: 0.05, taper: 0 });
+      }
     } else {
-      // the pen comes back across the nest, right to left, and flings the stones away
+      // the slash: in from the right, through the nest, out to the left
       const c = N.centreWorld();
-      const R = m.size * 1.5;
-      const toR = m.ringsAt.clone().sub(c).normalize();
-      pen.setPoints([c.clone().addScaledVector(toR, R * 0.9).add(V3(0, -0.4, 0)), c.clone().add(V3(0.2 * R, -0.12, 0.1)), c.clone().add(V3(-0.7 * R, 0.25, 0)), c.clone().add(V3(-1.5 * R, 0.9, -0.4))]);
-      const tt = T.never4 + j * 0.06;
-      const d = smooth(seg(t, tt - 0.14, tt + 0.3));
-      pen.update({ draw: d, tail: Math.max(0, d - 0.5), bright: 2.4 * (1 - seg(t, tt + 0.3, tt + 0.7)), width: j ? 5 : 7, head: 1, color: penCol });
-      // then each builds its own structure, word by word
-      const R2 = W.ringsAll[j];
-      R2.group.visible = true;
-      R2.group.position.copy(m.ringsAt);
-      R2.group.scale.setScalar(RINGS_SIZE * (j ? 1.3 : 1));
-      R2.group.lookAt(cam0[1]);
-      const marks = [T.build, T.it4, T.for4, T.you4, T.Lend[3] + 0.1, T.Lend[3] + 0.3];
-      let built = 0;
-      for (let k = 0; k < marks.length; k++) built += smooth(seg(t, marks[k] - 0.02 + j * 0.05, marks[k] + 0.3 + j * 0.05));
-      R2.update({ t, built, spin: (t - T.build) * 0.5 + j, k: j ? 0.85 : 1 });
+      const R = m.r * 1.6;
+      const right = new THREE.Vector3().crossVectors(camPos.clone().sub(c).normalize(), V3(0, 1, 0)).normalize().negate();
+      pen.setPoints([c.clone().addScaledVector(right, R).add(V3(0, -0.35 * R, 0)), c.clone().addScaledVector(right, 0.3 * R).add(V3(0, -0.08 * R, 0)), c.clone().addScaledVector(right, -0.6 * R).add(V3(0, 0.15 * R, 0)), c.clone().addScaledVector(right, -1.4 * R).add(V3(0, 0.45 * R, 0))]);
+      const tt = T.never4 + j * 0.05;
+      const d = smooth(seg(t, tt - 0.16, tt + 0.16));
+      pen.update({ draw: d, tail: Math.max(0, d - 0.4), bright: 2.6 * (1 - seg(t, tt + 0.2, tt + 0.55)), width: j ? 5 : 8, head: 1.2, color: penCol });
+      // then each builds its own structure, stage by stage on the words, and it starts to turn
+      faceHab(m.hab, m.habAt, m.habR, camPos);
+      m.hab.update({ t, built: buildAt(T, t, j * 0.05), spin: Math.max(0, t - T.build) * HAB_SPIN + j, k: j ? 0.85 : 1 });
     }
   });
   if (sweeping) {
-    W.steer.setPoints(arcPath(from, ringsAt, { lift: V3(0, 1.0, 0) }));
-    W.steer.update({ draw: smooth(seg(t, T.never4 + 0.15, T.build + 0.05)), bright: 2.0, width: 4.5, head: 1, color: COMPASS_TINT.alien, fade: 0.04 });
+    W.steer.setPoints(arcPath(from, habAt, { lift: V3(0, 0.7, 0) }));
+    W.steer.update({ draw: smooth(seg(t, T.never4 + 0.1, T.build + 0.05)), tail: Math.max(0, smooth(seg(t, T.build + 0.2, T.for4)) * 0.9), bright: 2.0, width: 4.5, head: 1, color: COMPASS_TINT.alien, fade: 0.2 });
   }
-  // camera: the instrument low in the foreground, the nest up in the sky; SWEEP eases a little right
-  const k = sweeping ? easeInOutCubic(seg(t, T.never4, T.Lend[3])) : 0;
-  const pos = mix3(cam0[0], cam0[1], 0.5 * (sweeping ? 1 : e) + 0.5 * k);
-  const c: Cam = { pos, tgt: mix3(cam0[2], cam0[3], k), fov: P ? 56 : 40, ap: 0.008 };
-  c.focus = lerp(pos.distanceTo(V3(0, 0.5, 0)), pos.distanceTo(nestAt), 0.35);
+  const c: Cam = { pos: camPos, tgt: camTgt, fov: st.fov, ap: 0.006 };
+  c.focus = lerp(camPos.distanceTo(V3(0, 0.5, 0)), camPos.distanceTo(sweeping ? habAt : nestAt), 0.45);
   if (v === 1) c.pos.add(shake(t, 0.003 * ctx.clock.audio.kickP(t), 4));
   return c;
 }
@@ -494,12 +554,8 @@ function poseArrows(ctx: SectionCtx, W: World, T: ChorusTimes, t: number, e: num
   W.warm.intensity = 0.9;
   const cam = st.cam.map(SA);
   // its own structure, where the other arrow lands
-  const R2 = W.rings;
-  R2.group.visible = true;
-  R2.group.position.copy(other);
-  R2.group.scale.setScalar(st.ringS);
-  R2.group.lookAt(cam[0]);
-  R2.update({ t, built: 5, spin: (t - T.build) * 0.5, k: 0.8 });
+  faceHab(W.habitat, other, st.ringS, cam[0]);
+  W.habitat.update({ t, built: 4, spin: (t - T.build) * HAB_SPIN, k: 0.85 });
   // the arrows: one point, the same climb (identical), then they part on "where"
   const up = V3(0, 1, 0).addScaledVector(ARROWS_F, 0.35).normalize();
   const split = from.clone().addScaledVector(up, st.climb);
@@ -588,38 +644,52 @@ function poseHere(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: number
   const home = V3(HOME.x, groundY(HOME.x, HOME.z), HOME.z);
   const k = easeInOutCubic(seg(t, sp.t0 + (v === 2 ? 0.9 : 0), sp.t0 + HERE_PULL + (v === 2 ? 0.9 : 0)));
   const H0 = P ? HERE_CAM.port : HERE_CAM.land;
+  // their nest glows (pulses on "Never"); the two of them stand beside it, looking up at the sky
   W.home.update({ t, count: 11, glow: 1, flash: 0.6 * hit(t, T.never8, 0.4) });
-  W.him.pose({ t, pos: home.clone().add(V3(-0.32, 0, 0.1)), yaw: 0.5, action: 'lie', look: home.clone().add(V3(0, 4, -6)) });
-  W.her.pose({ t, pos: home.clone().add(V3(0.3, 0, 0.16)), yaw: -0.4, action: 'lie', look: home.clone().add(V3(0, 4, -6)) });
-  // the nest's warmth seen from far off: a tiny warm point on the crest (pulses on "Never")
+  const sky = home.clone().add(V3(-1.5, 5, -6));
+  W.him.pose({ t, pos: home.clone().add(HERE_BIRDS.him), yaw: HERE_BIRDS.himYaw, action: 'idle', look: sky, scale: HERE_BIRDS.scale });
+  W.her.pose({ t, pos: home.clone().add(HERE_BIRDS.her), yaw: HERE_BIRDS.herYaw, action: 'idle', look: sky, scale: HERE_BIRDS.scale });
+  // the nest's warmth carries: a soft warm point on the crest as the camera pulls away
   W.heads.mesh.visible = true;
   for (let i = 1; i < W.heads.n; i++) W.heads.hide(i);
-  W.heads.set(0, home.clone().add(V3(0, 0.22, 0)), { size: lerp(10, 26, k) * (1 + 0.5 * hit(t, T.never8, 0.5)), color: new THREE.Color(CN.ember).multiplyScalar(lerp(0.25, 1.6, k)), spikes: 0.3 * k });
-  W.heads.commit();
-  // other minds' trails, high and far, crossing the sky we see, each on its own heading (ch2: many more)
+  W.heads.set(0, home.clone().add(V3(0, 0.08, 0)), { size: lerp(6, 22, k) * (1 + 0.5 * hit(t, T.never8, 0.5)), color: new THREE.Color(CN.ember).multiplyScalar(lerp(0.15, 0.9, k)), spikes: 0.2 * k });
+  // other minds' trails: slow comets high in the sky, each on its own heading, none near the hill
   const n = v === 1 ? HERE_TRAILS[1] : v === 2 ? HERE_TRAILS[2] : HERE_TRAILS[0];
   const camEnd = H0[1].clone();
   camEnd.y = groundY(camEnd.x, camEnd.z) + HERE_CLEAR[1];
   const F0 = H0[3].clone().sub(camEnd).setY(0).normalize();
   const R0 = new THREE.Vector3().crossVectors(F0, V3(0, 1, 0)).normalize();
+  const elMax = P ? HERE_SKY.elMaxP : HERE_SKY.elMax;
   for (let i = 0; i < n; i++) {
     const tr = W.skyTrails[i];
-    const az = lerp(-0.62, 0.62, h1(i * 3.7 + 1)) * (P ? 0.6 : 1);
-    const el = lerp(0.12, P ? 0.62 : 0.44, h1(i * 5.9 + 2));
-    const D = 170 + 160 * h1(i * 8.3 + 3);
+    const az = lerp(-HERE_SKY.az, HERE_SKY.az, (i + 0.5) / n + (h1(i * 3.7 + 1) - 0.5) / n) * (P ? 0.55 : 1);
+    const el = lerp(HERE_SKY.elMin, elMax, h1(i * 5.9 + 2));
+    const D = 200 + 120 * h1(i * 8.3 + 3);
     const mid = camEnd.clone().addScaledVector(F0, D * Math.cos(el) * Math.cos(az)).addScaledVector(R0, D * Math.cos(el) * Math.sin(az)).add(V3(0, D * Math.sin(el), 0));
-    const tilt = (h1(i * 2.9 + 4) - 0.5) * 0.9;
+    const tilt = (h1(i * 2.9 + 4) - 0.5) * 0.7;
     const sgn = h1(i * 6.1 + 5) > 0.5 ? 1 : -1;
-    const dir = R0.clone().multiplyScalar(Math.cos(tilt) * sgn).add(V3(0, Math.sin(tilt), 0)).addScaledVector(F0, (h1(i * 1.3) - 0.5) * 0.6).normalize();
-    const L = 420;
-    tr.setPoints(steerPath(mid.clone().addScaledVector(dir, -L / 2), dir, { length: L, straight: 0.97, seed: i }));
-    // comets with fading tails, each crossing at its own pace
-    const d = clamp01(0.35 + (t - sp.t0) * 0.09 + h1(i * 4.1) * 0.5);
-    tr.update({ draw: d, tail: Math.max(0, d - 0.5), fade: 0.4, bright: 1.5, width: 3, head: 0.9, color: COMPASS_TINT.alien, defocus: 0, taper: 0.5 });
+    const dir = R0.clone().multiplyScalar(Math.cos(tilt) * sgn).add(V3(0, Math.sin(tilt), 0)).normalize();
+    const L = HERE_SKY.len;
+    // a gentle arc, bowing up
+    tr.setPoints(arcPath(mid.clone().addScaledVector(dir, -L / 2), mid.clone().addScaledVector(dir, L / 2), { lift: V3(0, L * 0.08, 0), n: 24 }));
+    const d = clamp01(HERE_SKY.start + (t - sp.t0) * HERE_SKY.speed * (0.8 + 0.4 * h1(i * 7.1)) + h1(i * 4.1) * 0.35);
+    tr.update({ draw: d, tail: Math.max(0, d - HERE_SKY.tail), fade: 0.9, bright: 1.1, width: 1.6, head: 0.6, color: COMPASS_TINT.alien, defocus: 0, taper: 0.6 });
+    // the comet's soft head
+    W.heads.set(1 + i, tr.headPoint(), { size: 11, color: new THREE.Color(CN.moon).multiplyScalar(1.6), spikes: 0.15 });
   }
+  W.heads.commit();
   if (v === 2) {
     // ch3: the grown mind's trail crosses the whole sky, far above the hill; the birds' needle stays on their eleven
-    W.steer.setPoints(SKY_SWEEP);
+    // an arc across the whole visible sky, edge to edge, high over the hill (never near it)
+    const se = P ? SKY_SWEEP.port : SKY_SWEEP.land;
+    const sweepPts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 8; i++) {
+      const f = i / 8;
+      const az = lerp(-SKY_SWEEP.az, SKY_SWEEP.az, f);
+      const el = se[0] + (se[1] - se[0]) * Math.sin(Math.PI * f);
+      sweepPts.push(camEnd.clone().addScaledVector(F0, SKY_SWEEP.d * Math.cos(el) * Math.cos(az)).addScaledVector(R0, SKY_SWEEP.d * Math.cos(el) * Math.sin(az)).add(V3(0, SKY_SWEEP.d * Math.sin(el), 0)));
+    }
+    W.steer.setPoints(sweepPts);
     W.steer.update({ draw: smooth(seg(t, sp.t0 - 0.4, T.Lend[6] + 0.3)), tail: 0, bright: 3.4, width: 9, head: 1.3, color: COMPASS_TINT.grown, defocus: 0, taper: 0.2 });
     const B = W.birds;
     const at = home.clone().add(BIRDS_INST.at);

@@ -26,6 +26,8 @@ const M = 72;
 const GROWN_INK = '#8FB4FF';
 /** ch3: the verdict chip lands this long after the last "aiming" of "Oh, it's not aiming..." (s) */
 const VERDICT_AFTER = 0.1;
+/** ch3: the verdict chip's height (fraction of the frame), clear of the blue trail across the sky */
+const VERDICT_Y = { land: 0.3, port: 0.34 };
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -188,7 +190,7 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
     case 'sweep': {
       const u = seg(t, T.never4 + 0.15, T.never4 + 0.6);
       if (u > 0) drawNote(c, cin.W / 2, P ? cin.H * 0.14 : cin.H * 0.16, CHORUS.sweep.note, { a: 1 - seg(t, T.Lend[3], T.Lend[3] + 0.3), k: k * 1.15, write: u, align: 'center' });
-      const r = cin.project(v === 2 ? W.pattern.group.position : W.rings.group.position);
+      const r = cin.project(v === 2 ? W.pattern.group.position : W.habitat.centreWorld());
       const u2 = seg(t, T.build + 0.2, T.build + 0.6);
       if (r.visible && u2 > 0) hairTag(c, cin.W, cin.H, r.x, r.y, r.x + (P ? -60 : 120), r.y + (P ? (v === 2 ? -170 : 260) : 200), CHORUS.sweep.own, '', u2, ink, k, 16);
       break;
@@ -246,7 +248,7 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
         const t0 = T.aiming7b + VERDICT_AFTER;
         const out = T.never8 - 0.15;
         if (t > t0 - 0.05 && t < out + 0.6) {
-          const y = P ? cin.H * 0.2 : cin.H * 0.22;
+          const y = P ? cin.H * VERDICT_Y.port : cin.H * VERDICT_Y.land;
           const qa = seg(t, t0, t0 + 0.2) * (1 - seg(t, out, out + 0.2));
           drawNote(c, cin.W / 2, y - (P ? 70 : 62) * k, CHORUS.verdict.question, { a: qa, k: k * 1.05, write: seg(t, t0, t0 + 0.35), align: 'center' });
           verdict(cin, cin.W / 2, y, 'easy', t, t0 + 0.15, { label: CHORUS.verdict.label, align: 'center', scale: P ? 1.55 : 1.35, out });
@@ -267,7 +269,7 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
         c.arc(h.x, h.y, r * (1.6 - 0.6 * u), 0, Math.PI * 2);
         c.stroke();
         c.restore();
-        drawNote(c, h.x, h.y - r - 22 * k, CHORUS.here.hill, { a: u, k: k * 1.2, write: seg(t, T.here8 - 0.08, T.here8 + 0.1) + 0.001, align: 'center', color: CN.emberHot });
+        drawNote(c, h.x, h.y - r - 70 * k, CHORUS.here.hill, { a: u, k: k * 1.2, write: seg(t, T.here8 - 0.08, T.here8 + 0.1) + 0.001, align: 'center', color: CN.emberHot });
         drawNote(c, h.x, h.y + r + 40 * k, CHORUS.here.note, { a: u * 0.8, k: k * 0.8, write: u, align: 'center' });
       }
       break;
