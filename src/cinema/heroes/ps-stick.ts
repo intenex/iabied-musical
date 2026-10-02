@@ -36,6 +36,7 @@ import { B_STICK } from '../songs/stick/copy.ts';
  *     layout: { centre, size?: 1 (card height, world units), yaw?: 0, pose?: 'stand' | 'lie',
  *               lean?: 0.18, gap?: 0.14, stack?: false (two rows, for 9:16), at?: Vector3[] },
  *     show?, hide?,                                 // when the cards stand up / go (default: just before hits[0], never)
+ *     shows?: number[],                             // or per-card rise times (each word of an earlier line)
  *     from?: Vector3 | Vector3[],                   // where the strikes come from (default: out of the dark behind the camera-left)
  *     travel?: 0.22, glow?: 1, surface?: 'sand' | 'board' | 'none',
  *   });
@@ -172,7 +173,7 @@ const BEAM_FRAG = /* glsl */ `
     float d = abs(dpx);
     float hwc = max(vW, 1.0) * 0.5;
     float core = (1.0 - smoothstep(hwc - 0.5, hwc + 0.7, d)) * min(1.0, vW);
-    float halo = exp(-d * d / (2.0 * 9.0 * uPxScale * uPxScale)) * 0.32;
+    float halo = exp(-d * d / (2.0 * 5.0 * uPxScale * uPxScale)) * 0.2;
     // ruler ticks on one side: every step, a long one every fifth; ~1 px thick at any distance
     float ticks = 0.0;
     if (vStep > 0.0) {
@@ -269,7 +270,7 @@ export class StickSet {
     gb.setAttribute('aTo', this.aTo);
     gb.setAttribute('aInfo', this.aInfo);
     gb.setAttribute('aInfo2', this.aInfo2);
-    const I = o.intensity ?? 3;
+    const I = o.intensity ?? 2.2;
     const col = new THREE.Color(o.color ?? PS.lattice).multiplyScalar(I);
     const core = new THREE.Color(o.core ?? PS.latticeCore).multiplyScalar(I);
     const pxScale = { value: 1 };
@@ -328,7 +329,7 @@ export class StickSet {
       this.aTo.setXYZ(i, s.to.x, s.to.y, s.to.z);
       const len = s.from.distanceTo(s.to);
       this.aInfo.setXYZW(i, st.tail, st.head, st.live ? st.alpha : 0, s.ticks ?? len / 28);
-      this.aInfo2.setXY(i, s.width ?? 2.0, st.flash);
+      this.aInfo2.setXY(i, s.width ?? 1.5, st.flash);
       this.aPos.setXYZ(i, s.to.x, s.to.y, s.to.z);
       this.aF.setXY(i, (s.flash ?? 1) > 0 ? st.flash * (s.glow ?? 1) : 0, Math.max(0, st.since));
       out.push({ arrive: st.arrive, progress: st.head, head: s.from.clone().lerp(s.to, st.head), live: st.live });
@@ -350,14 +351,14 @@ export class StickSet {
       const b = cin.project(s.from.clone().lerp(s.to, st.head));
       if (a.z > 1 || b.z > 1) continue;
       g.strokeStyle = PS.latticeCore;
-      g.globalAlpha = Math.min(1, 0.1 * st.alpha * amount);
-      g.lineWidth = 16;
+      g.globalAlpha = Math.min(1, 0.05 * st.alpha * amount);
+      g.lineWidth = 12;
       g.beginPath();
       g.moveTo(a.x, a.y);
       g.lineTo(b.x, b.y);
       g.stroke();
-      g.globalAlpha = Math.min(1, 0.22 * st.alpha * amount);
-      g.lineWidth = 5;
+      g.globalAlpha = Math.min(1, 0.12 * st.alpha * amount);
+      g.lineWidth = 3.5;
       g.stroke();
       if (st.flash > 0.01) {
         const r = 40 + 120 * (1 - Math.exp(-st.since / 0.15));
@@ -406,6 +407,8 @@ export interface AllowedState {
   layout: AllowedLayout;
   /** when the cards rise (default: 0.5 s before hits[0], staggered 60 ms) */
   show?: number;
+  /** per-card rise times (e.g. each word of an earlier sung line), overriding `show` */
+  shows?: number[];
   /** when they go (default: never) */
   hide?: number;
   /** strike origins (world): one for all or one per card (default: far behind and to the left of the row) */
@@ -542,34 +545,31 @@ function drawCard(word: string, W: number, H: number) {
     g.fillText(word, cx + dx, cy + dy);
   g.fillStyle = PS.ink;
   g.fillText(word, cx, cy);
-  // the word mask for the light re-draw (white on black)
+  // the word mask for the light re-draw: the word's outline and ruled hatching inside it, on transparent
   const mk = document.createElement('canvas');
   mk.width = W;
   mk.height = H;
   const mg = mk.getContext('2d')!;
-  mg.fillStyle = '#000';
-  mg.fillRect(0, 0, W, H);
   mg.font = g.font;
   mg.textAlign = 'center';
   mg.textBaseline = 'middle';
-  // outline + hairline fill: the word re-drawn as ruled light
-  mg.strokeStyle = '#fff';
-  mg.lineWidth = Math.max(2, size * 0.035);
-  mg.strokeText(word, cx, cy);
-  mg.fillStyle = 'rgba(255,255,255,0.28)';
+  mg.fillStyle = 'rgba(255,255,255,0.22)';
   mg.fillText(word, cx, cy);
   // hatching inside the letters (ruled, parallel, exact)
   mg.save();
   mg.globalCompositeOperation = 'source-atop';
-  mg.strokeStyle = 'rgba(255,255,255,0.75)';
-  mg.lineWidth = Math.max(1.2, size * 0.012);
-  for (let x = -H; x < W + H; x += Math.max(6, size * 0.055)) {
+  mg.strokeStyle = 'rgba(255,255,255,0.9)';
+  mg.lineWidth = Math.max(1.2, size * 0.014);
+  for (let x = -H; x < W + H; x += Math.max(6, size * 0.06)) {
     mg.beginPath();
     mg.moveTo(x, 0);
     mg.lineTo(x + H * 0.5, H);
     mg.stroke();
   }
   mg.restore();
+  mg.strokeStyle = '#fff';
+  mg.lineWidth = Math.max(2, size * 0.03);
+  mg.strokeText(word, cx, cy);
   return { paper: c, mask: mk, word: { cx: cx / W, cy: cy / H, w: Math.min(tw, inner.w * 0.86) / W, h: size / H } };
 }
 
@@ -664,8 +664,10 @@ export class AllowedCards {
         // stacked rows: standing cards go one row behind the other (raised); lying cards one row further down the page
         const rowOff = L.stack ? (ri - (rows.length - 1) / 2) : 0;
         const p = L.centre.clone().addScaledVector(right, cx);
+        // lying: the first row is further up the page (-fwd); standing: the first row stands behind (-fwd), so a
+        // camera above the front row reads HOW WAS over THAT ALLOWED? without one row hiding the other
         if (lie) p.addScaledVector(fwd, rowOff * size * 1.18);
-        else p.addScaledVector(fwd, -rowOff * size * 0.9).add(new THREE.Vector3(0, ri === 0 && L.stack ? size * 0.0 : 0, 0));
+        else p.addScaledVector(fwd, rowOff * size * 1.5);
         pos[i] = L.at?.[i]?.clone() ?? p;
       });
     });
@@ -681,7 +683,7 @@ export class AllowedCards {
     // 1. pose every card
     this.cards.forEach((c, i) => {
       const hitT = s.hits[i] ?? Infinity;
-      const tShow = show + i * 0.06;
+      const tShow = s.shows?.[i] ?? show + i * 0.06;
       const vis = t >= tShow && (s.hide === undefined || t < s.hide + 0.4);
       c.root.visible = vis;
       if (!vis) return;
@@ -704,7 +706,7 @@ export class AllowedCards {
       const glowM = c.glow.material as THREE.MeshBasicMaterial;
       const lit = t < hitT ? 0 : Math.min(1, (t - hitT) / 0.12);
       const pulse = t < hitT ? 0 : Math.exp(-(t - hitT) / 0.25);
-      glowM.color.set(PS.lattice).multiplyScalar(glowAmt * (lit * 1.3 + pulse * 3.0) * (1 - out));
+      glowM.color.set(PS.lattice).multiplyScalar(glowAmt * (lit * 0.85 + pulse * 2.2) * (1 - out));
       // contact shadow
       const sh = s.surface ?? 'sand';
       c.shadow.visible = sh !== 'none';
@@ -727,12 +729,12 @@ export class AllowedCards {
       const out = outOf(t);
       const target = this.cardCentre(i);
       const from = Array.isArray(s.from) ? s.from[i] ?? s.from[0] : s.from ?? target.clone().add(L.right.clone().multiplyScalar(-14 * L.size)).add(new THREE.Vector3(0, 6 * L.size, 0)).addScaledVector(L.fwd, 10 * L.size);
-      specs.push({ from, to: target, t0: hitT - travel, dur: travel, hold: 0.5, fade: 0.3, glow: glowAmt, width: 2.2, flash: 1 });
+      specs.push({ from, to: target, t0: hitT - travel, dur: travel, hold: 0.5, fade: 0.3, glow: glowAmt, width: 1.6, flash: 1 });
       const wb = c.wordBox;
       const y = 1 - (wb.cy + wb.h * 0.42);
       const a = c.pivot.localToWorld(new THREE.Vector3((wb.cx - 0.5 - wb.w * 0.5) * c.aspect, y, 0.006));
       const b = c.pivot.localToWorld(new THREE.Vector3((wb.cx - 0.5 + wb.w * 0.5) * c.aspect, y, 0.006));
-      rules.push({ from: a, to: b, t0: hitT + 0.02, dur: 0.16, hold: (s.hide ?? 1e6) - hitT, fade: 0.3, glow: glowAmt * 0.8 * (1 - out), width: 1.6, ticks: (wb.w * c.aspect * L.size) / 16, flash: 0 });
+      rules.push({ from: a, to: b, t0: hitT + 0.02, dur: 0.16, hold: (s.hide ?? 1e6) - hitT, fade: 0.3, glow: glowAmt * 0.8 * (1 - out), width: 1.3, ticks: (wb.w * c.aspect * L.size) / 16, flash: 0 });
     });
     this.lastSpecs = specs;
     this.lastRules = rules;

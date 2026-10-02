@@ -1,16 +1,346 @@
+import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, shake, lerp, hit } from '../../../kit/anim.ts';
+import { LatticeShip } from '../../../heroes/ps-ship.ts';
+import { StickSet, AllowedCards, stickArrival, type StickSpec } from '../../../heroes/ps-stick.ts';
+import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
+import { CodexFigure, FIGURE_POSES, codexReady, type FigurePose } from '../../../heroes/ps-codex.ts';
+import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
+import { driftwoodStick } from './pre-props.ts';
 import { VOICES } from '../look.ts';
+import { ch1Times, type Ch1Times } from './ch1-time.ts';
+import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-08.md). */
+/**
+ * CHORUS 1 (builder B) · 66.2–91.4 · "Point a stick (and you fall)".
+ * Book: Ch. 6, the Aztec parable ("Maybe they simply point a long stick at us,
+ * and we fall over dead") and the gameboard ladder's last rung ("taken aback
+ * by developments we didn't know were allowed … 'how was that allowed?' if you
+ * lived long enough to express your shock"). The stick is sober and total: a
+ * ruled line of light from the dark, and a codex figure's ink simply stops
+ * being drawn. No blood, no smoke; the horror is how easy it looks.
+ *
+ * Shots (each cuts at its first word, minus CUT_LEAD):
+ *   S0 MOCK       66.2–67.0  the skeptic still laughing, wagging his driftwood stick ("Point a")
+ *   S1 FIRST      "stick" 66.98: HARD CUT WIDE. From the ship in the dark, one ruled line reaches a
+ *                 warrior at the circle's edge; "(and you fall)": the camera closes on him as his ink
+ *                 un-draws and the blank paper shape tips into the sand
+ *   S2 SECOND     "Point a stick (and you're gone)": a second line from another dark angle (inland, high),
+ *                 another warrior
+ *   S3 THE GAME   "You didn't know it was allowed / the game was on": the skeptic at the waterline, blade
+ *                 raised at the ship, ready for the fight he understands; behind him lines rule themselves
+ *                 silently out of the inland dark and warriors go blank; on "game" a lattice game board
+ *                 rules itself across the sand under everyone's feet
+ *   S4 ALLOWED    "How was that allowed?" ×2: the question on codex glyph-cards (heroes/ps-stick.ts
+ *                 AllowedCards): the cards stand up word by word on the quick line; on the held line a
+ *                 lattice line strikes each word as it is sung
+ *   S5 DODGE      "You can't dodge what you don't understand": a warrior leaps on "dodge"; the line meets him
+ *                 in the air anyway (light doesn't care how fast you jump); his ink un-draws, he falls blank
+ *   S6 SHRINK     "How was that allowed?": crane up; the lit circle shrinks and the fire gutters, blank
+ *                 shapes lie on the sand, the skeptic still faces the sea, the ship glows in the dark
+ *
+ * Words: copy.ts CH1 (+ B_STICK). Times: ch1-time.ts. Places: pre-set.ts. Edit map: ../EDIT.md (B block).
+ */
+
+// ---------------------------------------------------------------- tuning
+/** each shot cuts this long before its first word */
+const CUT_LEAD = 0.1;
+/** S1 cuts this long before "stick" (the downbeat) */
+const S1_LEAD = 0.02;
+/** S1/S2: the line leaves on "stick" and takes this long to cross (s) */
+const LINE_TRAVEL = 0.34;
+/** S1/S2: un-inking starts on "(and" and lasts until this long after the answer's last word */
+const UNINK_TAIL = 0.35;
+/** the warriors this chorus strikes (feet, world): S1's w1 at the circle's edge, S2's w2, S3's three, S5's leaper */
+const W_AT = {
+  w1: new THREE.Vector3(-3.1, 0, -4.3),
+  w2: new THREE.Vector3(2.9, 0, -3.9),
+  w3: new THREE.Vector3(-0.4, 0, -3.7),
+  w4: new THREE.Vector3(1.3, 0, -3.4),
+  w5: new THREE.Vector3(4.4, 0, -2.4),
+};
+/** S2 moves the two nearest warriors out of the shore camera's way */
+const W_AT_S2 = { ...W_AT, w4: new THREE.Vector3(0.6, 0, -2.4), w5: new THREE.Vector3(5.8, 0, 1.6) };
+/** S1/S2: the lookout stands back on the land side of the fire while the warriors face the sea */
+const LOOKOUT_S1 = new THREE.Vector3(-0.9, 0, 1.3);
+/** S1: the wide camera [pos, target] (landscape / portrait), and where it ends after closing on w1 */
+const S1_CAM = {
+  land: { pos: new THREE.Vector3(4.6, 3.1, 8.6), tgt: new THREE.Vector3(1.6, 1.3, -6), fov: 38 },
+  port: { pos: new THREE.Vector3(3.4, 3.6, 9.6), tgt: new THREE.Vector3(0.8, 2.6, -6), fov: 56 },
+};
+/** S1b: "(and you fall)": closer on the struck warrior from the land side, the sea and the line behind him; a slow push */
+const S1B_CAM = {
+  land: { pos: new THREE.Vector3(-1.5, 1.25, -1.0), push: new THREE.Vector3(-0.35, 0.0, -0.5), tgt: new THREE.Vector3(-3.0, 1.05, -4.3), fov: 36 },
+  port: { pos: new THREE.Vector3(-1.4, 1.35, -0.4), push: new THREE.Vector3(-0.35, 0.0, -0.5), tgt: new THREE.Vector3(-3.05, 1.25, -4.3), fov: 50 },
+};
+/** S2: where the second line comes from (another dark angle: inland, high, left), and the camera along the shore */
+const S2_FROM = new THREE.Vector3(-34, 26, 40);
+const S2_CAM = {
+  land: { pos: new THREE.Vector3(7.4, 1.3, -1.4), tgt: new THREE.Vector3(0.6, 1.5, -4.4), fov: 38 },
+  port: { pos: new THREE.Vector3(8.2, 1.45, -1.0), tgt: new THREE.Vector3(2.4, 1.8, -4.2), fov: 52 },
+};
+/** S3: the camera on the shore line (looking -x: the sea is frame right), the warriors behind him, the inland dark */
+const S3_CAM = { land: new THREE.Vector3(5.0, 1.25, -4.2), port: new THREE.Vector3(6.2, 1.35, -3.6) };
+const S3_PLACES = {
+  w3: new THREE.Vector3(-3.6, 0, -1.4),
+  w4: new THREE.Vector3(-7.0, 0, 0.4),
+  w5: new THREE.Vector3(-1.4, 0, -2.6),
+};
+/** S4: the cards' row (beside the fire, lit from the left by it) and the camera */
+const CARDS = { centre: new THREE.Vector3(2.8, 0, -1.6), size: 0.9, sizeP: 0.6, yaw: -0.12, cam: { land: new THREE.Vector3(2.4, 1.05, 3.4), port: new THREE.Vector3(2.75, 3.3, 2.3) } };
+/** S5: the leaper's place, his leap (m), where the line comes from */
+const LEAPER_AT = new THREE.Vector3(2.4, 0, -4.0);
+const LEAP_HEIGHT = 0.75;
+const S5_FROM = new THREE.Vector3(-46, 12, -60);
+/** S6: the gutter by the end, and the crane [from, to] */
+const S6 = { land: { from: new THREE.Vector3(4, 3.5, 10), to: new THREE.Vector3(4, 11, 13), fov: 40 }, port: { from: new THREE.Vector3(3, 5, 12), to: new THREE.Vector3(3, 13, 15), fov: 54 } };
+/** handheld kick on impacts */
+const IMPACT_SHAKE = 0.02;
+/** exposure per shot */
+const EXPOSURE: Record<Shot, number> = { S0: 1.05, S1: 1.05, S1b: 1.05, S2: 1.05, S3: 1.05, S4: 1.0, S5: 1.05, S6: 1.1 };
+/** read-along placement per shot: [landscape, portrait] (fraction of frame height) */
+const LYRIC: Record<Shot, [number, number]> = { S0: [0.84, 0.8], S1: [0.84, 0.82], S1b: [0.84, 0.82], S2: [0.84, 0.82], S3: [0.86, 0.84], S4: [0.15, 0.13], S5: [0.84, 0.82], S6: [0.5, 0.5] };
+/** samples per sub-frame */
+const SAMPLES = 9;
+
+type Shot = 'S0' | 'S1' | 'S1b' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6';
+interface Span {
+  shot: Shot;
+  t0: number;
+  t1: number;
+}
+
+interface State {
+  T: Ch1Times;
+  spans: Span[];
+  W: PsShore;
+  ship: LatticeShip;
+  sticks: StickSet;
+  cards: AllowedCards;
+  board: LatticeLines;
+  skeptic: CodexFigure;
+  lookout: CodexFigure;
+  warriors: Record<string, CodexFigure>;
+  drift: ReturnType<typeof driftwoodStick>;
+  specs: StickSpec[];
+}
+let S: State;
+
+function spans(T: Ch1Times): Span[] {
+  const cut = (x: number) => x - CUT_LEAD;
+  const list: [Shot, number][] = [
+    ['S0', T.t0],
+    ['S1', T.stick1 - S1_LEAD],
+    ['S1b', cut(T.and1)],
+    ['S2', cut(T.point2)],
+    ['S3', cut(T.you1)],
+    ['S4', cut(T.how1)],
+    ['S5', cut(T.you3)],
+    ['S6', cut(T.how3)],
+  ];
+  return list.map(([shot, t0], i) => ({ shot, t0, t1: i + 1 < list.length ? list[i + 1][1] : T.t1 }));
+}
+const shotAt = (t: number) => S.spans.find((s) => t >= s.t0 && t < s.t1) ?? S.spans[S.spans.length - 1];
+
+/** the lattice game board that rules itself over the sand on "the game was on" */
+function buildBoard() {
+  const b = new SegBuilder();
+  const N = 12;
+  const cell = 1.5;
+  const half = (N * cell) / 2;
+  for (let i = 0; i <= N; i++) {
+    const x = -half + i * cell;
+    b.line(new THREE.Vector3(x, 0.03, -half), new THREE.Vector3(x, 0.03, half), { kind: 0, key: Math.abs(i - N / 2) });
+    b.line(new THREE.Vector3(-half, 0.03, x), new THREE.Vector3(half, 0.03, x), { kind: 0, key: Math.abs(i - N / 2) + 0.5 });
+  }
+  b.window(0, 0, 1);
+  return b;
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E3C995';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    await codexReady();
+    const cin = ctx.cin;
+    const T = ch1Times(ctx);
+    const W = new PsShore(cin);
+    const ship = new LatticeShip(cin);
+    const sticks = new StickSet(cin, 12);
+    const cards = new AllowedCards(cin);
+    await cards.ready;
+    const board = new LatticeLines(cin, buildBoard(), { width: 1.2, intensity: 1.5 });
+    board.mesh.position.set(-1, 0, -1);
+    const skeptic = new CodexFigure(cin, 'skeptic');
+    const lookout = new CodexFigure(cin, 'lookout');
+    const warriors: Record<string, CodexFigure> = {};
+    for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) warriors[k] = new CodexFigure(cin, k);
+    const drift = driftwoodStick(cin);
+    skeptic.speak(T.t0 - 0.9, T.t0 + 0.3, { kind: 'laugh' });
+    ctx.group.add(W.group, ship.group, sticks.group, cards.group, board.mesh, skeptic.root, lookout.root, drift.root);
+    for (const w of Object.values(warriors)) ctx.group.add(w.root);
+    S = { T, spans: spans(T), W, ship, sticks, cards, board, skeptic, lookout, warriors, drift, specs: [] };
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx, sub) {
+    const { cin } = ctx;
+    const t = sub.t;
+    const T = S.T;
+    const sp = shotAt(t);
+    const P = cin.portrait;
+    gradeShore(cin, { exposure: EXPOSURE[sp.shot] });
+
+    S.ship.update(t, { draw: 1, pos: SHIP_AT, heading: SHIP_HEADING, light: SHIP_LIGHT, construction: 0.18, glow: SHIP_GLOW * (sp.shot === 'S0' ? 0.5 : 1) });
+
+    const specs: StickSpec[] = [];
+    const Wr = S.warriors;
+    for (const w of Object.values(Wr)) w.pose({ t, show: 0 });
+    S.skeptic.pose({ t, show: 0 });
+    S.lookout.pose({ t, show: 0 });
+    S.drift.set({ show: 0 });
+    S.cards.update(t, { hits: [Infinity, Infinity, Infinity, Infinity], layout: { centre: CARDS.centre }, show: Infinity });
+    S.board.set({ draw: 0 });
+
+    // pose a figure as a cut-out turned to the camera, looking toward `look`
+    const fig = (f: CodexFigure, pos: THREE.Vector3, cam: THREE.Vector3, look: THREE.Vector3, extra: Partial<FigurePose> = {}) =>
+      f.pose({ ...FIGURE_POSES.idle, t, pos, ...turnTo(pos, cam, look), lift2: 0.04, ...extra });
+    const sea = (p: THREE.Vector3) => p.clone().add(new THREE.Vector3(0, 0, -20));
+
+    // the strikes of S1 / S2 (their blanks stay down for the rest of the chorus)
+    const strike1: StickSpec = { from: S.ship.anchor('gunport', 2), to: W_AT.w1.clone().add(new THREE.Vector3(0, 1.2, 0)), t0: T.stick1, dur: LINE_TRAVEL, hold: 1.2, fade: 0.4, ticks: 2.4 };
+    const strike2: StickSpec = { from: S2_FROM, to: W_AT.w2.clone().add(new THREE.Vector3(0, 1.2, 0)), t0: T.stick2, dur: LINE_TRAVEL, hold: 1.2, fade: 0.4, ticks: 1.6 };
+    const un1 = smooth(seg(t, T.and1, T.fallEnd + UNINK_TAIL));
+    const un2 = smooth(seg(t, T.and2, T.goneEnd + UNINK_TAIL));
+    let fire = 1;
+    let gutter = 0;
+    let cam = new THREE.Vector3();
+
+    if (sp.shot === 'S0') {
+      // the skeptic laughing, wagging the driftwood stick at her (same set-up as pre's last shot)
+      const C = P ? MOCK_CAM.port : MOCK_CAM.land;
+      cam = C.pos.clone();
+      cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.03 });
+      const laugh = Math.sin(t * 17) * 0.05;
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [1.25 + laugh, 0.15], backArm: [-0.1, 0.4], head: -0.32 + laugh * 0.6, lean: -0.08 });
+      const hand = S.skeptic.handWorld('front');
+      const tr = turnTo(PLACES.skeptic, cam, PLACES.lookout);
+      S.drift.set({ pos: hand, yaw: tr.yaw, roll: (tr.face > 0 ? 0.2 : Math.PI - 0.2) + laugh * 2, scale: 1 });
+      fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, { head: 0.1 });
+    } else if (sp.shot === 'S1' || sp.shot === 'S1b') {
+      // S1 HARD CUT WIDE: the circle, the warriors at its edge, the ship in the dark; one ruled line.
+      // S1b "(and you fall)": closer on him as his ink stops being drawn
+      const arrive = stickArrival(strike1);
+      if (sp.shot === 'S1') {
+        const C = P ? S1_CAM.port : S1_CAM.land;
+        const drift = easeInOutCubic(seg(t, sp.t0, sp.t1 + 0.5));
+        cam = C.pos.clone().add(new THREE.Vector3(-0.4, -0.2, -0.6).multiplyScalar(drift)).add(shake(t, IMPACT_SHAKE * hit(t, arrive, 0.2), 3));
+        cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.012, focus: cam.distanceTo(W_AT.w1) });
+      } else {
+        const C = P ? S1B_CAM.port : S1B_CAM.land;
+        cam = C.pos.clone().add(C.push.clone().multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
+        cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.03, focus: cam.distanceTo(W_AT.w1) });
+      }
+      for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: k === 'w1' ? un1 : 0, ...(k === 'w5' ? FIGURE_POSES.scan : {}) });
+      fig(S.skeptic, PLACES.skeptic, cam, sea(PLACES.skeptic), { ...FIGURE_POSES.ready });
+      fig(S.lookout, LOOKOUT_S1, cam, sea(LOOKOUT_S1), { ...FIGURE_POSES.point });
+      specs.push(strike1);
+    } else if (sp.shot === 'S2') {
+      // along the shore; the second line drops in from the inland dark, high on the left
+      const C = P ? S2_CAM.port : S2_CAM.land;
+      cam = C.pos.clone().add(new THREE.Vector3(-0.8, 0.1, 0.3).multiplyScalar(seg(t, sp.t0, sp.t1)));
+      cam.add(shake(t, IMPACT_SHAKE * hit(t, stickArrival(strike2), 0.2), 5));
+      cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.025, focus: cam.distanceTo(W_AT_S2.w2) });
+      for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT_S2[k], cam, sea(W_AT_S2[k]), { unInk: k === 'w1' ? 1 : k === 'w2' ? un2 : 0 });
+      fig(S.skeptic, PLACES.skeptic, cam, sea(PLACES.skeptic), { ...FIGURE_POSES.ready });
+      fig(S.lookout, LOOKOUT_S1, cam, sea(LOOKOUT_S1), { ...FIGURE_POSES.point });
+      specs.push(strike2);
+    } else if (sp.shot === 'S3') {
+      // the skeptic at the waterline, blade up at the ship (the sea frame right); behind him, up the beach,
+      // lines rule themselves out of the inland dark and warriors go blank; he never turns
+      const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+      cam = (P ? S3_CAM.port : S3_CAM.land).clone().add(new THREE.Vector3(-0.5, 0.15, 0).multiplyScalar(u));
+      const look = PLACES.water.clone().add(new THREE.Vector3(0, 1.3, P ? 0.9 : 1.6));
+      const rack = smooth(seg(t, T.allowed1 - 0.1, T.allowed1 + 0.5)) * (1 - smooth(seg(t, T.you2, T.you2 + 0.4)));
+      cin.shot(cam, look, { fov: P ? 46 : 34, aperture: 0.05, focus: lerp(cam.distanceTo(PLACES.water), cam.distanceTo(S3_PLACES.w3), rack) });
+      const glintAt = 0.5 + 0.45 * Math.sin(t * 1.3);
+      fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready, glint: 0.8, glintAt });
+      const silent: [keyof typeof S3_PLACES, number, THREE.Vector3][] = [
+        ['w3', T.know1 + 0.05, new THREE.Vector3(-30, 16, 70)],
+        ['w4', T.allowed1 + 0.35, new THREE.Vector3(20, 22, 80)],
+        ['w5', T.know2 - 0.15, new THREE.Vector3(-50, 12, 40)],
+      ];
+      for (const [k, tt, off] of silent) {
+        const pos = S3_PLACES[k];
+        const target = pos.clone().add(new THREE.Vector3(0, 1.2, 0));
+        specs.push({ from: target.clone().add(off), to: target, t0: tt - 0.3, dur: 0.3, hold: 0.8, fade: 0.3, ticks: 1.8, glow: 0.9 });
+        fig(Wr[k], pos, cam, sea(pos), { unInk: smooth(seg(t, tt + 0.1, tt + 1.1)) });
+      }
+      fig(S.lookout, PLACES.lookout, cam, sea(PLACES.lookout), { ...FIGURE_POSES.scan });
+      S.board.set({ draw: smooth(seg(t, T.game - 0.05, T.onEnd + 0.15)), glow: 0.9 });
+    } else if (sp.shot === 'S4') {
+      // HOW WAS THAT ALLOWED? on the cards beside the fire
+      const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+      cam = (P ? CARDS.cam.port : CARDS.cam.land).clone().add(new THREE.Vector3(0, -0.1, -0.5).multiplyScalar(u));
+      cam.add(shake(t, 0.012 * Math.max(hit(t, T.how2, 0.15), hit(t, T.was2, 0.15), hit(t, T.that2, 0.15), hit(t, T.allowedQ2, 0.15)), 7));
+      const look = CARDS.centre.clone().add(new THREE.Vector3(0, P ? 0.15 : 0.55, P ? -0.55 : 0));
+      cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.025 });
+      fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready });
+      for (const k of ['w1', 'w2'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: 1 });
+      S.cards.update(t, {
+        hits: [T.how2, T.was2, T.that2, T.allowedQ2],
+        shows: [T.how1, T.was1, T.that1, T.allowedQ1],
+        layout: { centre: CARDS.centre, size: P ? CARDS.sizeP : CARDS.size, stack: P, yaw: CARDS.yaw },
+        surface: 'sand',
+        travel: 0.24,
+        from: [0, 1, 2, 3].map((i) => CARDS.centre.clone().add(new THREE.Vector3(-9 + i * 5, 16, 5))),
+      });
+    } else if (sp.shot === 'S5') {
+      // the leap: on "dodge" he springs; the line meets him in the air anyway
+      const up = seg(t, T.dodge - 0.05, T.what + 0.05);
+      const arcY = Math.sin(Math.min(1, up) * Math.PI * 0.5) * LEAP_HEIGHT;
+      const strikeAt = T.what;
+      const after = seg(t, strikeAt, T.understand + 0.2);
+      const un = smooth(seg(t, strikeAt + 0.25, T.understand + 0.25));
+      const fall = smooth(seg(t, T.understand - 0.2, T.understand + 0.5));
+      const lift = arcY * (1 - fall) + 0.02 * Math.sin(after * 40) * (1 - after);
+      const base = LEAPER_AT.clone().add(new THREE.Vector3(-1.2 * Math.min(1, up) - 0.2 * after, 0, 0));
+      cam = (P ? new THREE.Vector3(2.2, 1.4, 1.8) : new THREE.Vector3(1.6, 1.3, 0.8)).add(new THREE.Vector3(-0.5, 0.05, 0).multiplyScalar(easeInOutCubic(seg(t, sp.t0, sp.t1))));
+      cam.add(shake(t, IMPACT_SHAKE * hit(t, strikeAt, 0.2), 9));
+      const look = base.clone().add(new THREE.Vector3(0, 1.1 + lift * 0.5, 0));
+      cin.shot(cam, look, { fov: P ? 50 : 38, aperture: 0.03 });
+      fig(Wr.w5, base, cam, base.clone().add(new THREE.Vector3(-5, 0, 0)), { ...(t >= T.dodge - 0.05 ? FIGURE_POSES.dodge : FIGURE_POSES.idle), lift, leap: smooth(up) * (1 - fall), unInk: un });
+      const target = base.clone().add(new THREE.Vector3(0, 1.2 + lift, 0));
+      specs.push({ from: target.clone().add(S5_FROM), to: target, t0: strikeAt - 0.22, dur: 0.22, hold: 1.4, fade: 0.4, ticks: 1.5 });
+      fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready });
+      for (const k of ['w1', 'w2'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: 1 });
+    } else {
+      // S6: crane up; the circle shrinks and the fire gutters
+      const C = P ? S6.port : S6.land;
+      const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+      cam = C.from.clone().lerp(C.to, u);
+      cin.shot(cam, new THREE.Vector3(-0.5, 0, lerp(-3, -8, u)), { fov: C.fov, aperture: 0.008 });
+      gutter = smooth(seg(t, T.how3, T.allowedQ3End + 1.2));
+      fire = lerp(1, 0.55, smooth(seg(t, T.allowedQ3End, T.t1)));
+      fig(S.skeptic, PLACES.water, cam, sea(PLACES.water), { ...FIGURE_POSES.ready });
+      fig(S.lookout, PLACES.lookout, cam, PLACES.water, { head: 0.15 });
+      for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) fig(Wr[k], W_AT[k], cam, sea(W_AT[k]), { unInk: 1 });
+    }
+    S.W.update(cin, { t, fire, gutter, ship: S.ship.lightInfo() });
+    S.specs = specs;
+    S.sticks.update(t, specs);
+  },
+
+  hud(ctx, t) {
+    S.ship.drawGlow(ctx.cin, 0.35);
+    S.sticks.drawGlow(ctx.cin, t, S.specs);
+    S.cards.drawGlow(ctx.cin, t);
+  },
+
+  lyrics(ctx, t) {
+    const sp = shotAt(t);
+    const [l, p] = LYRIC[sp.shot];
+    const quiet = sp.shot === 'S4' && t > S.T.how1 - 0.1 && t < S.T.allowedQ2End + 0.3;
+    return { ...VOICES, place: ctx.cin.portrait ? p : l, mode: quiet ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12) };
+  },
+  samples: SAMPLES,
 };
 export default section;
+void easeOutExpo;
