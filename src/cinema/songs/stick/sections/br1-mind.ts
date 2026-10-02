@@ -41,6 +41,10 @@ export const MIND_AT = {
   },
 };
 
+/** the COMPUTER cube round the mind (× the mind's half-length) and its label's size (m): br1 rules it, br2 keeps it */
+export const BOX_PAD = new THREE.Vector3(1.25, 0.78, 1.25);
+export const BOX_LABEL = { size: 6.4 };
+
 /** the cube round the mind: 12 ruled edges, corner ticks, and a construction diagonal */
 export class MindBox {
   readonly lines: LatticeLines;

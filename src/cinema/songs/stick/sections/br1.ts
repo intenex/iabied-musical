@@ -11,7 +11,7 @@ import { VOICES } from '../look.ts';
 import { BR1 } from '../copy.ts';
 import { br1Times, findLine, BR1_LINES, norm, type Br1Times } from './br1-time.ts';
 import { DiagramStage, STAGE, sandY } from './br1-stage.ts';
-import { MIND_AT, MindBox, LatticeLabel } from './br1-mind.ts';
+import { MIND_AT, MindBox, LatticeLabel, BOX_PAD, BOX_LABEL } from './br1-mind.ts';
 import { endCam, SCREEN_LIGHT } from './br1-shots.ts';
 import { tagCard } from './br2-cards.ts';
 
@@ -54,8 +54,6 @@ const CARD_AT = { x: -1.05, z: 1.75, scale: 0.72 };
 const FOLD_LEAD = 0.15;
 /** M: the label rises under the mind on "mind" + LABEL_LAG */
 const LABEL_LAG = 0.0;
-/** K: the box (× the mind's half-length) rules itself from "trapped" to "box" + 0.25 */
-const BOX_PAD = new THREE.Vector3(1.25, 0.78, 1.25);
 /** C: the figure stands from "stand" - STAND_LEAD over STAND_DUR */
 const STAND_LEAD = 0.3;
 const STAND_DUR = 0.75;
@@ -65,7 +63,7 @@ const PULSE_GAP = 0.32;
 const SKEPTIC_AT = new THREE.Vector3(1.9, 0, -1.5);
 const SHIELD_AT = new THREE.Vector3(0.55, 0, 0.25);
 /** lattice label sizes (m: the mind hangs ~360 m out) */
-const LABEL_SIZE = { mind: 5.2, box: 6.4, hands: 5.6 };
+const LABEL_SIZE = { mind: 5.2, box: BOX_LABEL.size, hands: 5.6 };
 /** the mind's brightness by shot (crisp lines, never a glow-ball): ship glow param and halo amount */
 const MIND_GLOW = { A: 0.35, S: 0.8, M: 0.55, K: 0.5, C: 0.45 };
 const MIND_HALO = { A: 0.4, S: 0.6, M: 0.4, K: 0.35, C: 0.3 };

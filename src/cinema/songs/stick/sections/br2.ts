@@ -5,7 +5,7 @@ import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, clamp01, hash, hit, shake, easeInOutCubic, easeOutBack } from '../../../kit/anim.ts';
 import { setText as setText3d } from '../../../kit/text3d.ts';
 import { Thread, Glints, Hands, Fans, SIG, cargoShip, clayStamp, signalsReady, AnatomyFigure, type Pulse, type PaperPiece } from '../../../heroes/ps-signals.ts';
-import { codexReady, CODEX, type CodexCard } from '../../../heroes/ps-codex.ts';
+import { codexReady, CODEX, CodexFigure, FIGURE_POSES, type CodexCard } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
 import { StickSet, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
@@ -14,11 +14,12 @@ import { slam, InkPrint, inkMotion } from '../../../heroes/hc-stamp.ts';
 import { Silhouette } from '../../../heroes/hc-silhouette.ts';
 import { artReady } from '../../../heroes/hc-art.ts';
 import { VOICES } from '../look.ts';
-import { BR2 } from '../copy.ts';
+import { BR1, BR2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { br2Times, type Br2Times } from './br2-time.ts';
-import { DiagramStage, STAGE } from './br1-stage.ts';
-import { MIND_AT } from './br1-mind.ts';
+import { DiagramStage, STAGE, sandY } from './br1-stage.ts';
+import { MIND_AT, MindBox, LatticeLabel, BOX_PAD, BOX_LABEL } from './br1-mind.ts';
+import { findLine } from './br1-time.ts';
 import { endCam, SCREEN_LIGHT } from './br1-shots.ts';
 import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCard, followerType, POST, DOC } from './br2-cards.ts';
 
@@ -63,7 +64,7 @@ import { envelopeCard, chainCard, postCard, botBrain, walletCard, docCard, tagCa
 
 // ---------------------------------------------------------------- tweakables
 /** A: the pulse leaves the fingertip this long before "email"; the cable takes CABLE_DUR to reach the envelope */
-const CABLE_LEAD = 0.28;
+const CABLE_LEAD = 0.45;
 const CABLE_DUR = 0.5;
 /** B: the route draws from "ships" over ROUTE_DUR; the ship sails from "cargo" for SHIP_DUR, from SHIP_FROM to SHIP_TO along it */
 const ROUTE_DUR = 1.25;
@@ -74,6 +75,8 @@ const SHIP_TO = 0.55;
 const CHAIN_INK = 0.22;
 /** D: the post pops up this long before "AI"; the investor on "rich" + INVESTOR_LAG */
 const POST_LEAD = 0.25;
+/** D: the post's words are fully inked this long before "asked" */
+const POST_INK_BY = 0.1;
 const INVESTOR_LAG = 0.0;
 /** D: coins leave the investor from "sent"; the counter rolls from "fifty" to the end of "thousand" */
 const COINS = 14;
@@ -138,6 +141,9 @@ interface World {
   st: DiagramStage;
   fig: AnatomyFigure;
   mind: LatticeShip;
+  box: MindBox;
+  boxLabel: LatticeLabel;
+  lookout: CodexFigure;
   screen: THREE.PointLight;
   cable: Thread;
   route: Thread;
@@ -263,9 +269,9 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const pos0 = post.clone().add(P ? V(-0.1, 0.03, 0.85) : V(-0.14, 0.03, 0.62));
     const pos1 = post.clone().add(P ? V(0.1, 0.1, 1.9) : V(0.12, 0.08, 1.25));
     const pos2 = post.clone().add(P ? V(0.0, 0.18, 2.1) : V(0.02, 0.14, 1.4));
-    const tgt0 = post.clone().add(V(-0.06, 0.02, 0));
-    const tgt1 = post.clone().add(V(P ? 0.1 : 0.12, -0.02, 0));
-    const tgt2 = post.clone().add(V(P ? 0.02 : 0.03, -0.07, 0.1));
+    const tgt0 = post.clone().add(V(-0.06, -0.06, 0));
+    const tgt1 = post.clone().add(V(P ? 0.1 : 0.12, -0.09, 0));
+    const tgt2 = post.clone().add(V(P ? 0.02 : 0.03, -0.12, 0.1));
     return { pos: pos0.lerp(pos1, u).lerp(pos2, v), tgt: tgt0.lerp(tgt1, u).lerp(tgt2, v), fov: P ? 48 : 34, ap: 0.006 };
   }
   if (s === 'E') {
@@ -313,13 +319,23 @@ const section: CinemaSection = {
     W.fig = st.fig;
     W.mind = new LatticeShip(cin);
     ctx.group.add(W.mind.group);
+    // the same world as br1's last shot: the mind still in its COMPUTER box, the lookout beside her drawing
+    const mc = MIND_AT.shipPos(1).add(V(0, 12.5 * MIND_AT.scale, 0));
+    W.box = new MindBox(cin, mc, BOX_PAD.clone().multiplyScalar(MIND_AT.half));
+    ctx.group.add(W.box.group);
+    W.boxLabel = new LatticeLabel(cin, BR1.box, BOX_LABEL.size);
+    ctx.group.add(W.boxLabel.group);
+    W.lookout = new CodexFigure(cin, 'lookout');
+    ctx.group.add(W.lookout.root);
+    const l1 = findLine(ctx, 'br2', 'An email ships the cargo. A phone call fires the missile.');
+    if (l1) W.lookout.speak(l1.t0, l1.words[3].t1 + 0.1, { words: l1.words.slice(0, 4).map((w) => w.t0) });
     W.screen = new THREE.PointLight(SCREEN_LIGHT.color, SCREEN_LIGHT.intensity, 14, 1.4);
     W.screen.position.set(0, 1.2, 0.1);
     ctx.group.add(W.screen);
     // where he points (the map's west edge in front of him) and his fingertip there
     const F0 = STAGE.figure;
     W.pointAt = V(STAGE.map.x - STAGE.map.w / 2 + 0.1, st.ground(F0.x + 1, F0.z), F0.z + 0.05);
-    W.fig.update({ t: T.email, stand: 1, point: W.pointAt, pointAmt: 1, seat: false });
+    W.fig.update({ t: T.email, stand: 1, point: W.pointAt, pointAmt: 1, seat: true });
     const f = W.fig.finger();
     // ---- A: the cable: fingertip → the sand → onto the map → across to the envelope
     const env = ll(PLACE.veracruz, 0.0);
@@ -457,15 +473,24 @@ const section: CinemaSection = {
       brain: s === 'A' ? 0.6 : 0.15 * (1 - knowledge),
       nerves: s === 'A' ? 0.5 : 0,
       skullBox: 1 - knowledge,
-      seat: false,
+      seat: true,
       regions: { body: lerp(1, REGIONS.body, knowledge), head: lerp(1, REGIONS.head, knowledge) },
     });
     // ---- the mind on the horizon (builder B's ship at toMind = 1, where it folded in br1)
     W.mind.update(t, { toMind: 1, glow: s === 'G' ? 1 : MIND_GLOW, pos: MIND_AT.shipPos(1), scale: MIND_AT.scale, heading: MIND_AT.heading, light: 0.6 });
+    // ---- the boxed mind (as br1 left it) and the lookout beside her drawing
+    const mc = MIND_AT.shipPos(1).add(V(0, 12.5 * MIND_AT.scale, 0));
+    W.box.lines.set({ draw: 1, glow: 0.7 });
+    const cp = camFor(ctx, s, t).pos;
+    W.boxLabel.set({ pos: mc.clone().add(V(0, MIND_AT.half * BOX_PAD.y * 1.12, MIND_AT.half * BOX_PAD.z)), show: 1, face: cp });
+    const L = STAGE.lookout;
+    W.lookout.pose({ ...FIGURE_POSES.point, t, pos: V(L.x, sandY(W.shore, L.x, L.z), L.z), face: 1, arm: [1.05, 0.15], head: 0.05, lift2: 0.1 });
     // ---- A: the cable and the envelope
     const ch = cableHead(t);
     W.cable.set({ draw: ch, base: lerp(0.9, 0.35, smooth(seg(t, envInkT(), envInkT() + 1.2))), head: 3, show: map && s !== 'F' ? 1 : 0 });
-    W.envelope.set({ pos: ll(PLACE.veracruz, 0), scale: 0.36, draw: smooth(seg(t, envInkT() - 0.05, envInkT() + 0.35)), lift2: 0.04 + 0.2 * hit(t, envInkT(), 0.4), yaw: -0.15, show: map && s !== 'F' ? 1 : 0 });
+    // it pops up out of the map as the cable arrives, and inks itself as the cable lands
+    const eu = popUp(t, envInkT() - 0.3, 0.35, 1.5);
+    W.envelope.set({ pos: ll(PLACE.veracruz, 0), scale: 0.36 * Math.max(0.001, eu), tilt: -(1 - Math.min(1, eu)) * 1.4, draw: smooth(seg(t, envInkT() - 0.05, envInkT() + 0.35)), lift2: 0.04 + 0.2 * hit(t, envInkT(), 0.4), yaw: -0.15, show: eu > 0.001 && map && s !== 'F' ? 1 : 0 });
     // ---- B: the route lights; the ship sails
     W.route.set({ draw: routeHead(t), base: 0.7, head: 3, show: map ? 1 : 0 });
     const su = shipU(t);
@@ -485,7 +510,8 @@ const section: CinemaSection = {
     // ---- D: the post, the investor, the wallet, the coins
     const pu = popUp(t, T.ai - POST_LEAD, 0.45, 1.2);
     const postP = ll(PLACE.post, 0);
-    W.post.set({ pos: postP, scale: 0.92 * Math.max(0.001, pu), tilt: -(1 - Math.min(1, pu)) * 1.5, draw: smooth(seg(t, T.ai, T.computer + 0.4)), lift2: 0.1, show: pu > 0.001 && map ? 1 : 0 });
+    // its words are all inked by "asked" (POST_INK_BY before it), so they land as she sings them
+    W.post.set({ pos: postP, scale: 0.92 * Math.max(0.001, pu), tilt: -(1 - Math.min(1, pu)) * 1.5, draw: smooth(seg(t, T.ai - 0.15, T.asked - POST_INK_BY)), lift2: 0.1, show: pu > 0.001 && map ? 1 : 0 });
     W.brain.set({ draw: smooth(seg(t, T.ai - 0.1, T.ai + 0.5)), glow: 1 + 0.6 * hit(t, T.ai, 0.4) });
     const iu = popUp(t, T.rich + INVESTOR_LAG - 0.15, 0.4, 1.4);
     const invP = ll(PLACE.investor, 0);
@@ -606,7 +632,8 @@ const section: CinemaSection = {
   hud(ctx, t) {
     const cin = ctx.cin;
     const s = shotAt(t);
-    W.mind.drawGlow(cin, s === 'G' ? 1 : MIND_GLOW * 0.7);
+    W.mind.drawGlow(cin, s === 'G' ? 0.6 : MIND_GLOW * 0.7);
+    W.box.lines.drawGlow(cin, 0.35);
     W.reach.drawGlow(cin, s === 'F' ? 0.6 : 0);
     W.brain.drawGlow(cin, s === 'D' ? 0.8 : 0);
     if (s === 'G') W.sticks.drawGlow(cin, t, [lineSpec()]);
