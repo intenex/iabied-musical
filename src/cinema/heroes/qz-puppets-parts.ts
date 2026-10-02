@@ -75,7 +75,7 @@ export const RIG: Record<PuppetKind, RigDef> = {
 /** colours and finishes per region (the material's 8 slots; see qz-puppets-sculpt.ts) */
 export const LOOK: Record<PuppetKind, RegionLook[]> = {
   hostess: [
-    { color: 0xf4d8c4, rough: 0.46, coat: 0.45, sheen: 0.35, cavity: 0xb06850, cavityAmt: 0.45, medium: 'resin' }, // painted resin skin
+    { color: 0xf2cdb2, rough: 0.46, coat: 0.45, sheen: 0.35, cavity: 0xa85a40, cavityAmt: 0.45, medium: 'resin' }, // painted resin skin
     { color: 0xe2ad3c, rough: 0.2, metal: 1, coat: 0.2, cavity: 0x3a2206, cavityAmt: 0.6, medium: 'sequins' }, // the gold sequin gown
     { color: 0xf6f2ea, rough: 0.5, coat: 0.0, sheen: 1.0, cavity: 0x9a948a, cavityAmt: 0.45, medium: 'satin' }, // white satin gloves
     { color: 0xf2e2b4, rough: 0.36, coat: 0.5, sheen: 0.8, cavity: 0x7a6030, cavityAmt: 0.6, medium: 'comb' }, // the platinum (champagne) beehive
@@ -96,16 +96,16 @@ export const LOOK: Record<PuppetKind, RegionLook[]> = {
   ],
 };
 const HAND_REGION: Record<PuppetKind, number> = { hostess: 2, skeptic: 0 };
-const IRIS: Record<PuppetKind, number> = { hostess: 0x2f78a0, skeptic: 0x6a4424 };
+const IRIS: Record<PuppetKind, number> = { hostess: 0x3f7f9a, skeptic: 0x6a4424 };
 /** the lids' own palette: skin, eyeshadow, liner */
 const LID_LOOK: Record<PuppetKind, RegionLook[]> = {
-  hostess: [LOOK.hostess[0], { color: 0x3f9db2, rough: 0.34, coat: 0.5, sheen: 0.6, cavity: 0x10404a, cavityAmt: 0.4, medium: 'gloss' }, LOOK.hostess[5]],
+  hostess: [LOOK.hostess[0], { color: 0x9fd4cf, rough: 0.4, coat: 0.45, sheen: 0.5, cavity: 0x4a7a78, cavityAmt: 0.35, medium: 'gloss' }, LOOK.hostess[5]],
   skeptic: [LOOK.skeptic[0], LOOK.skeptic[0], LOOK.skeptic[0]],
 };
 /** lid angles (rad about the eye's X): [open (rest), closed]; + rotates the edge down */
 export const LIDS: Record<PuppetKind, { up: [number, number]; down: [number, number] }> = {
-  hostess: { up: [-0.34, 0.36], down: [0.42, 0.34] },
-  skeptic: { up: [-0.27, 0.36], down: [0.42, 0.34] },
+  hostess: { up: [-0.42, 0.5], down: [0.44, 0.34] },
+  skeptic: { up: [-0.3, 0.52], down: [0.42, 0.34] },
 };
 
 // ---------------------------------------------------------------- hands
@@ -267,10 +267,14 @@ function pump() {
   }
 }
 
+/** rough cost of each piece (the queue runs the longest first, so the pool finishes together) */
+const COST: Record<string, number> = { head: 10, body: 9, hair: 7, legs: 3, glasses: 2, hand: 2, skirt: 0, lidU: 1, lidD: 1, brow: 0 };
+const cost = (kind: string, piece: string) => (kind === 'hand' ? COST.hand : (COST[piece] ?? 5)) + (kind === 'skeptic' ? 0.5 : 0);
 function job(kind: Kind | 'hand', piece: string) {
   return new Promise<GeoData>((resolve, reject) => {
     queue.push({ kind, piece, resolve, reject });
-    pump();
+    queue.sort((a, b) => cost(b.kind, b.piece) - cost(a.kind, a.piece));
+    queueMicrotask(pump);
   });
 }
 
@@ -551,12 +555,13 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
     regions: LOOK[kind],
     env,
     envI: 0.3,
-    hiveAxis: [0, -0.03],
+    hiveAxis: [0, -0.036],
+    hairFlow: H ? 'up' : 'back',
     rouge: H ? { at: [[0.046, 1.598, 0.07], [-0.046, 1.598, 0.07]], r: 0.017, color: 0xff6e70, amt: 0.6 } : { at: [[0, 1.48, 0.13], [0.055, 1.5, 0.08], [-0.055, 1.5, 0.08]], r: 0.022, color: 0xff6a5a, amt: 0.28 },
-    seam: { y: SEAM[kind].y, z: SEAM[kind].z, amt: 0.6 },
+    seam: { y: SEAM[kind].y, z: SEAM[kind].z, amt: 0.32 },
     // the hostess's cat-eye liner: painted wings flicked up and out past the outer corners
     paint: H
-      ? [1, -1].map((s) => ({ a: [s * (E.c[0] + E.r * 0.82), E.c[1] + 0.001, E.c[2] + 0.012] as V3, b: [s * (E.c[0] + E.r * 1.55), E.c[1] + 0.0085, E.c[2] + 0.002] as V3, wa: 0.0013, wb: 0.0002, color: 0x0b090b }))
+      ? [1, -1].map((s) => ({ a: [s * (E.c[0] + E.r * 0.78), E.c[1] + 0.0018, E.c[2] + 0.0118] as V3, b: [s * (E.c[0] + E.r * 1.72), E.c[1] + 0.0108, E.c[2] + 0.0005] as V3, wa: 0.0021, wb: 0.0003, color: 0x0b090b }))
       : [],
   });
   const lidMat = puppetMaterial({ regions: LID_LOOK[kind], env, envI: 0.3 });
@@ -599,8 +604,7 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
   corG.rotateX(Math.PI / 2);
   corG.translate(0, 0, E.r * 0.42);
   const lidUG = { L: geo.lidU, R: mirrorGeo(geo.lidU) };
-  const lidDG = { L: geo.lidD, R: mirrorGeo(geo.lidD) };
-  const browG = { L: geo.brow, R: mirrorGeo(geo.brow) };
+    const browG = { L: geo.brow, R: mirrorGeo(geo.brow) };
   const eyes: THREE.Object3D[] = [];
   const lidsU: THREE.Object3D[] = [];
   const lidsD: THREE.Object3D[] = [];
@@ -617,7 +621,6 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
     const lu = marker(B.head, c);
     lu.add(new THREE.Mesh(lidUG[sd], lidMat));
     const ld = marker(B.head, c);
-    ld.add(new THREE.Mesh(lidDG[sd], lidMat));
     lidsU.push(lu);
     lidsD.push(ld);
     const br = marker(B.head, [s * E.brow[0], E.brow[1], E.brow[2]]);
@@ -714,7 +717,7 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
   const anchors: PuppetParts['anchors'] = {
     head: marker(B.head, R.headC),
     eyes: marker(B.head, [0, E.c[1], E.c[2] + E.r]),
-    mouth: marker(B.head, H ? [0, 1.553, 0.098] : [0, 1.437, 0.106]),
+    mouth: marker(B.head, H ? [0, 1.5585, 0.096] : [0, 1.4425, 0.1035]),
     chest: marker(B.chest, [0, R.J.chest[1] + 0.05, 0.12]),
     top: marker(B.head, [0, R.crown, 0]),
     handL: new THREE.Object3D(),

@@ -51,6 +51,8 @@ export interface PuppetMatOpts {
   skinned?: boolean;
   /** the comb grooves' axis (the beehive's centre line, figure space) */
   hiveAxis?: [number, number];
+  /** hair regions get anisotropic sheen bands along their strands: strand flow 'up' (beehive) or 'back' (combed back) */
+  hairFlow?: 'up' | 'back';
   /** where on the face the rouge sits (figure space centres, radius) and its colour */
   rouge?: { at: [number, number, number][]; r: number; color: number; amt: number };
   /** the replacement face's seam height (figure space y) and the front it shows on (z above) */
@@ -80,7 +82,8 @@ varying vec4 vRegA;
 varying vec4 vRegB;
 varying float vAO;
 varying vec3 vRest;
-varying vec3 vRestN;`;
+varying vec3 vRestN;
+varying vec3 vHairT;`;
   const fpars = /* glsl */ `
 ${NOISE}
 varying vec4 vRegA;
@@ -88,6 +91,7 @@ varying vec4 vRegB;
 varying float vAO;
 varying vec3 vRest;
 varying vec3 vRestN;
+varying vec3 vHairT;
 uniform float uTime;
 const vec3 RCOL[8] = vec3[8](${arr((l) => v3(lin(l.color)))});
 const vec3 RCAV[8] = vec3[8](${arr((l) => v3(lin(l.cavity ?? 0x000000)))});
@@ -166,8 +170,10 @@ float mComb(vec3 p){
   float fs = fineFade(s);
   float gr = ridge(s, 0.22) * fs;
   float fine = ridge(s * 4.0 + 2.0 * fbm3(p * 90.0), 0.3) * fineFade(s * 4.0);
-  pCol *= 1.0 - 0.18 * gr - 0.06 * fine;
-  pCol *= 0.94 + 0.12 * fbm3(p * 14.0);
+  pCol *= 1.0 - 0.26 * gr - 0.08 * fine;
+  pCol *= 0.86 + 0.24 * fbm3(p * 9.0);
+  // the roots at the hairline a shade darker (a 1960s bleach)
+  pCol *= mix(0.82, 1.0, smoothstep(1.6, 1.7, p.y));
   pRough = mix(pRough, pRough + 0.15, gr);
   return -0.8 * gr - 0.25 * fine;
 }
@@ -179,7 +185,7 @@ float mPomade(vec3 p){
   bool top = p.y > 1.596;
   float s = top ? (p.z + 0.012 * sin(p.x * 60.0)) * 900.0 + 2.0 * fbm3(p * 60.0) : (p.y * 0.6 + p.z) * 1100.0 + 2.5 * fbm3(p * 70.0);
   float gr = ridge(s, 0.3) * fineFade(s);
-  float grey = top ? 0.0 : smoothstep(1.56, 1.5, p.y) * smoothstep(-0.02, 0.03, p.z) * 0.75 + 0.25 * step(0.6, vnoise(p * 900.0)) * fineFade(p.x * 900.0);
+  float grey = top ? 0.0 : smoothstep(1.54, 1.5, p.y) * smoothstep(0.005, 0.035, p.z) * 0.3 + 0.32 * step(0.66, vnoise(p * 1500.0)) * fineFade(p.x * 1500.0);
   pCol = mix(pCol, vec3(0.42, 0.4, 0.38), grey);
   pCol *= 1.0 - 0.28 * gr;
   return -0.6 * gr;
@@ -269,7 +275,17 @@ void puppetRegions(){
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\n${vpars}`)
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRegA = regA; vRegB = regB; vAO = ao; vRest = position; vRestN = normal;');
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vRegA = regA; vRegB = regB; vAO = ao; vRest = position; vRestN = normal;
+        {
+          // the hair's strand direction on the surface (up the hive, or combed back), to view space
+          vec3 dir = ${o.hairFlow === 'back' ? 'vec3(0.0, -0.15, -1.0)' : 'vec3(0.0, 1.0, -0.25)'};
+          vec3 tR = normalize(dir - normal * dot(dir, normal) + 1e-4);
+          vHairT = normalMatrix * tR;
+        }`,
+      );
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>\n${fpars}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\npuppetRegions();\ndiffuseColor.rgb = mix(pCol, pCav, (1.0 - vAO) * pCavA);')
@@ -283,9 +299,23 @@ void puppetRegions(){
         '#include <lights_physical_fragment>',
         '#include <lights_physical_fragment>\n#ifdef USE_CLEARCOAT\nmaterial.clearcoat *= pCoat;\n#endif\n#ifdef USE_SHEEN\nmaterial.sheenColor *= pSheen;\n#endif',
       )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        ${o.hairFlow ? `{
+          vec3 tV = normalize(vHairT);
+          vec3 vv = normalize(-vViewPosition);
+          vec3 L = normalize((viewMatrix * vec4(0.3, 0.85, 0.45, 0.0)).xyz);
+          vec3 Hh = normalize(L + vv);
+          float th = dot(tV, Hh) + 0.12 * (vnoise(vRest * 300.0) - 0.5);
+          float kk = pow(sqrt(max(0.0, 1.0 - th * th)), 90.0) * 0.9 + pow(sqrt(max(0.0, 1.0 - (th - 0.18) * (th - 0.18))), 24.0) * 0.25;
+          float lum = dot(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse * 0.3, vec3(0.3, 0.5, 0.2));
+          reflectedLight.directSpecular += rw[3] * kk * lum * vec3(1.0, 0.93, 0.8) * 1.4;
+        }` : ''}`,
+      )
       .replace('#include <aomap_fragment>', '#include <aomap_fragment>\n{ float a = mix(1.0, vAO, 0.85); reflectedLight.indirectDiffuse *= a; reflectedLight.directDiffuse *= mix(1.0, a, 0.5); reflectedLight.indirectSpecular *= a; }');
   };
-  m.customProgramCacheKey = () => `qz-puppet-${o.regions.map((r) => r.medium + r.color).join('-')}-${rouge.amt}-${seam.y}-${(o.paint ?? []).length}`;
+  m.customProgramCacheKey = () => `qz-puppet-${o.regions.map((r) => r.medium + r.color).join('-')}-${rouge.amt}-${seam.y}-${(o.paint ?? []).length}-${o.hairFlow ?? ''}`;
   return Object.assign(m, { qzUniforms: uniforms });
 }
 
@@ -308,12 +338,13 @@ export function eyeMaterial(iris: number, env?: THREE.Texture) {
           vec3 p = normalize(vEyeP);
           float r = length(p.xy) * step(0.0, p.z);
           float ang = atan(p.y, p.x);
-          vec3 sclera = vec3(0.94, 0.91, 0.87) * (0.9 + 0.1 * p.z);
-          sclera = mix(sclera, vec3(0.85, 0.7, 0.66), smoothstep(0.75, 1.0, length(p.xy)) * 0.35);
+          vec3 sclera = vec3(0.93, 0.88, 0.8) * (0.9 + 0.1 * p.z);
+          sclera = mix(sclera, vec3(0.86, 0.68, 0.6), smoothstep(0.7, 1.0, length(p.xy)) * 0.4);
           float fib = 0.8 + 0.2 * sin(ang * 52.0 + sin(ang * 11.0) * 2.5) * sin(ang * 17.0 + 1.3);
           vec3 iris = IRIS * mix(1.5, 0.55, smoothstep(0.1, 0.42, r)) * fib;
           float ring = smoothstep(0.33, 0.42, r);
           iris = mix(iris, IRIS * 0.18, ring);
+          iris = mix(iris, vec3(0.62, 0.42, 0.16), (1.0 - smoothstep(0.17, 0.25, r)) * 0.55);
           float inIris = 1.0 - smoothstep(0.415, 0.435, r);
           float pupil = 1.0 - smoothstep(0.165, 0.18, r);
           vec3 c = mix(sclera, iris, inIris);
@@ -326,12 +357,27 @@ export function eyeMaterial(iris: number, env?: THREE.Texture) {
   return m;
 }
 
-/** the cornea: a clear dome over the iris that only adds its reflection (the catchlight) */
+/** the cornea: a clear dome over the iris that only adds its reflection, plus a crisp catchlight (a key light
+ *  up and left of camera, reflected in the glossy paint) */
 export function corneaMaterial(env?: THREE.Texture) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.01, specularIntensity: 1, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
   if (env) {
     m.envMap = env;
     m.envMapIntensity = 0.9;
   }
+  m.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+      {
+        vec3 vv = normalize(vViewPosition);
+        vec3 L = normalize(vec3(-0.45, 0.55, 1.0));
+        vec3 H = normalize(L - vv);
+        float nh = max(dot(normalize(vNormal), H), 0.0);
+        float spot = smoothstep(0.9965, 0.9985, nh);
+        totalEmissiveRadiance += vec3(1.6, 1.55, 1.45) * spot;
+      }`,
+    );
+  };
   return m;
 }

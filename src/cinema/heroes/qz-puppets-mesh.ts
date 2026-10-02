@@ -26,19 +26,42 @@ import { Sculpt, type SDF, type V3 } from './pieces-sculpt.ts';
 export class Tagged {
   readonly S: Sculpt;
   readonly tags: number[] = [];
-  constructor(min: V3, max: V3) {
+  /** per primitive: added to its distance when baking regions (+ shrinks the region it paints) */
+  readonly bias: number[] = [];
+  /**
+   * painted regions: a designed outline (signed distance, negative inside) that decides where `region`
+   * shows, instead of its primitives' distances (painted lips: a crisp cupid's bow on a soft form)
+   */
+  readonly paints: { region: number; sd: (x: number, y: number, z: number) => number }[] = [];
+  paint(region: number, sd: (x: number, y: number, z: number) => number) {
+    this.paints.push({ region, sd });
+  }
+  /**
+   * margin: grow every primitive's bounding box by this much. The field is exact only within a primitive's
+   * box (+ its blend); a field you OFFSET (hair grown from the head) needs a margin at least the offset.
+   */
+  constructor(min: V3, max: V3, readonly margin = 0) {
     this.S = new Sculpt().bounds(min, max);
   }
+  private grown(f: SDF): SDF {
+    if (!this.margin || !f.bb) return f;
+    const m = this.margin;
+    const g: SDF = (x, y, z) => f(x, y, z);
+    g.bb = [f.bb[0].map((v) => v - m) as V3, f.bb[1].map((v) => v + m) as V3];
+    return g;
+  }
   /** a primitive of `region` (index) on `bone`, smooth-unioned with blend k */
-  add(f: SDF, bone: number, k: number, region: number) {
-    this.S.add(f, bone, k);
+  add(f: SDF, bone: number, k: number, region: number, bias = 0) {
+    this.S.add(this.grown(f), bone, k);
     this.tags.push(region);
+    this.bias.push(bias);
     return f;
   }
   /** a carve (smooth subtraction, blend k) */
   sub(f: SDF, k: number) {
-    this.S.sub(f, k);
+    this.S.sub(this.grown(f), k);
     this.tags.push(-1);
+    this.bias.push(0);
     return f;
   }
   get eval() {
@@ -317,6 +340,8 @@ export function bakeRegions(g: THREE.BufferGeometry, T: Tagged, clampD = 0.02) {
   const Bv = new Float32Array(n * 4);
   const d = new Float64Array(8);
   const prims = T.S.prims;
+  const painted = new Array(8).fill(false);
+  for (const pt of T.paints) painted[pt.region] = true;
   for (let v = 0; v < n; v++) {
     const x = P.getX(v);
     const y = P.getY(v);
@@ -324,10 +349,10 @@ export function bakeRegions(g: THREE.BufferGeometry, T: Tagged, clampD = 0.02) {
     d.fill(1e9);
     for (let i = 0; i < prims.length; i++) {
       const tg = T.tags[i];
-      if (tg < 0) continue;
+      if (tg < 0 || painted[tg]) continue;
       const p = prims[i];
       if (bdist(p.bb, x, y, z) >= Math.min(d[tg], 0.05)) continue;
-      const fv = p.f(x, y, z);
+      const fv = p.f(x, y, z) + (T.bias[i] ?? 0);
       if (fv < d[tg]) d[tg] = fv;
     }
     for (let m = 0; m < 8; m++) {
@@ -335,6 +360,16 @@ export function bakeRegions(g: THREE.BufferGeometry, T: Tagged, clampD = 0.02) {
       for (let q = 0; q < 8; q++) if (q !== m && d[q] < o) o = d[q];
       const phi = Math.max(-clampD, Math.min(clampD, d[m] - o));
       (m < 4 ? A : Bv)[v * 4 + (m & 3)] = d[m] > 1e8 ? clampD : phi;
+    }
+    // painted regions override: inside the outline the painted region wins, crisp along the outline
+    for (const pt of T.paints) {
+      const sd = Math.max(-clampD, Math.min(clampD, pt.sd(x, y, z)));
+      for (let m = 0; m < 8; m++) {
+        const arr = m < 4 ? A : Bv;
+        const k = v * 4 + (m & 3);
+        if (m === pt.region) arr[k] = sd;
+        else arr[k] = Math.max(arr[k], -sd);
+      }
     }
   }
   g.setAttribute('regA', new THREE.BufferAttribute(A, 4));

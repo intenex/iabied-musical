@@ -119,6 +119,42 @@ export const PODIUM = {
   cardText: (n: number) => PUPPETS.card.label(n),
 };
 
+/**
+ * V1 · 31.9–54.9 · question one: the power light (src: book Q1, "using only a video camera pointed at its
+ * power light"; the host: "a phone connected to a USB hub connected to a computer speaker that had a power
+ * light"; footnote i; brief › Facts Q1; storyboard › V1). Shots in sections/v1.ts.
+ */
+export const V1 = {
+  /** S1 "Question one!": the tote board's headline (builder A's board) and her card (PUPPETS.card) */
+  question: 'QUESTION 1',
+  /** SETUP · S2 "A phone is plugged into a speaker with a tiny power light": the exhibit's engraved brass tags, each springing up on its word */
+  tags: {
+    phone: { title: 'PHONE', sub: 'a secret code inside' },
+    speaker: { title: 'SPEAKER', sub: 'plugged into the phone' },
+    light: { title: 'POWER LIGHT', sub: 'a tiny green lamp' },
+  },
+  /** S2: the exhibit's plate on the turntable's rim */
+  exhibit: 'EXHIBIT 1',
+  /** S3 the macro of the power light: what we're looking at (instrument labels) */
+  macro: { title: 'THE POWER LIGHT', sub: '3 mm across', parts: ['GLASS-CLEAR LENS', 'THE GLOWING CHIP'] },
+  /** SETUP · S4 "Film that light and nothing else": the studio camera's green viewfinder */
+  viewfinder: { mark: 'LIGHT ONLY', cam: 'CAM 2' },
+  /** SETUP · S5 "can you steal the phone's secret code tonight?": the phone's lock screen */
+  phone: { label: 'SECRET CODE', locked: 'LOCKED' },
+  /** SETUP · S8 "It flickers with the secret": the oscilloscope (a generic period instrument, no brand) */
+  scope: { plate: 'OSCILLOSCOPE', channel: 'CH 1 · BRIGHTNESS OF THE LIGHT', time: '1 ms / DIV' },
+  /** S8 caption (a period TV super) (src: book, "different steps in that process require slightly different amounts of electrical power"; the brief) */
+  flicker: 'THE LIGHT DIMS A TINY BIT WHEN THE PHONE WORKS WITH ITS CODE',
+  /** SETUP · S9 "and some humans read it with a phone!": the researchers' phone camera on its stand */
+  camPhone: { title: 'A PHONE CAMERA', sub: 'filming only the light' },
+  /** S9: the code decoding on the scope, byte by byte (illustrative bytes, not the real key) */
+  decode: { label: 'SECRET CODE:', bytes: ['3F', '9A', 'C1', '07', 'E4', '5B', 'D2', '88'] },
+  /** S9 (src: Ch. 6 note 6, Nassi et al., "Video-Based Cryptanalysis", 2023; footnote i: a key recovered from a phone this way) */
+  researchers: 'REAL RESEARCHERS DID THIS · 2023',
+  /** S11 after plaque 1 lands: what it means for AI (storyboard › The idea) */
+  ai: 'SO A SUPERINTELLIGENCE COULD DO IT TOO',
+};
+
 // ============================================================== C · V2 + V3 (builder C)
 // Sections: sections/v2.ts (question two: the gutted computer) and
 // sections/v3.ts (question three: the smallest factory). Exhibit heroes live in
