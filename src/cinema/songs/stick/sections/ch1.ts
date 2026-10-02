@@ -6,7 +6,6 @@ import { StickSet, AllowedCards, stickArrival, type StickSpec } from '../../../h
 import { SegBuilder, LatticeLines } from '../../../heroes/ps-lattice.ts';
 import { CodexFigure, FIGURE_POSES, codexReady, type FigurePose } from '../../../heroes/ps-codex.ts';
 import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
-import { driftwoodStick } from './pre-props.ts';
 import { VOICES } from '../look.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
@@ -126,7 +125,6 @@ interface State {
   skeptic: CodexFigure;
   lookout: CodexFigure;
   warriors: Record<string, CodexFigure>;
-  drift: ReturnType<typeof driftwoodStick>;
   specs: StickSpec[];
 }
 let S: State;
@@ -178,11 +176,10 @@ const section: CinemaSection = {
     const lookout = new CodexFigure(cin, 'lookout');
     const warriors: Record<string, CodexFigure> = {};
     for (const k of ['w1', 'w2', 'w3', 'w4', 'w5'] as const) warriors[k] = new CodexFigure(cin, k);
-    const drift = driftwoodStick(cin);
     skeptic.speak(T.t0 - 0.9, T.t0 + 0.3, { kind: 'laugh' });
-    ctx.group.add(W.group, ship.group, sticks.group, cards.group, board.mesh, skeptic.root, lookout.root, drift.root);
+    ctx.group.add(W.group, ship.group, sticks.group, cards.group, board.mesh, skeptic.root, lookout.root);
     for (const w of Object.values(warriors)) ctx.group.add(w.root);
-    S = { T, spans: spans(T), W, ship, sticks, cards, board, skeptic, lookout, warriors, drift, specs: [] };
+    S = { T, spans: spans(T), W, ship, sticks, cards, board, skeptic, lookout, warriors, specs: [] };
   },
 
   update(ctx, sub) {
@@ -200,7 +197,6 @@ const section: CinemaSection = {
     for (const w of Object.values(Wr)) w.pose({ t, show: 0 });
     S.skeptic.pose({ t, show: 0 });
     S.lookout.pose({ t, show: 0 });
-    S.drift.set({ show: 0 });
     S.cards.update(t, { hits: [Infinity, Infinity, Infinity, Infinity], layout: { centre: CARDS.centre }, show: Infinity });
     S.board.set({ draw: 0 });
 
@@ -224,10 +220,7 @@ const section: CinemaSection = {
       cam = C.pos.clone();
       cin.shot(cam, C.tgt, { fov: C.fov, aperture: 0.016 });
       const laugh = Math.sin(t * 17) * 0.05;
-      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [1.25 + laugh, 0.15], backArm: [-0.1, 0.4], head: -0.32 + laugh * 0.6, lean: -0.08 });
-      const hand = S.skeptic.handWorld('front');
-      const tr = turnTo(PLACES.skeptic, cam, PLACES.lookout);
-      S.drift.set({ pos: hand, yaw: tr.yaw, roll: (tr.face > 0 ? 0.2 : Math.PI - 0.2) + laugh * 2, scale: 1 });
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { hold: 'stick', arm: [1.25 + laugh, 0.15], backArm: [-0.1, 0.4], head: -0.32 + laugh * 0.6, lean: -0.08 });
       fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, { head: 0.1 });
     } else if (sp.shot === 'S1' || sp.shot === 'S1b') {
       // S1 HARD CUT WIDE: the circle, the warriors at its edge, the ship in the dark; one ruled line.

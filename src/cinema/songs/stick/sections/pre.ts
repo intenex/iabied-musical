@@ -1,43 +1,350 @@
 import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, shake, lerp, hit, path } from '../../../kit/anim.ts';
 import { LatticeShip } from '../../../heroes/ps-ship.ts';
-import { StickSet, AllowedCards, arriveAt } from '../../../heroes/ps-stick.ts';
+import { CodexFigure, FIGURE_POSES, codexReady, sheetCard, type FigurePose } from '../../../heroes/ps-codex.ts';
+import { PsShore, gradeShore } from '../../../heroes/ps-shore.ts';
+import { CodexStrip, STRIP } from './pre-diagram.ts';
 import { VOICES } from '../look.ts';
+import { preTimes, findLine, type PreTimes } from './pre-time.ts';
+import { PLACES, SHIP_AT, SHIP_HEADING, SHIP_GLOW, SHIP_LIGHT, turnTo, MOCK_CAM } from './pre-set.ts';
 
-/** WORK IN PROGRESS (builder B): a look-dev stage for the shared heroes until the real shots land. */
-let ship: LatticeShip;
-let sticks: StickSet;
-let cards: AllowedCards;
+/**
+ * PRE-CHORUS (builder B) · 44.1–66.2 · "Spell it out!".
+ * Book: Ch. 6's opening parable. The good guesser: "what if they have greatly
+ * improved versions of bows and arrows the same way they have improved boats?
+ * What if they've gone beyond bows and arrows, to weapons we can't dodge…" The
+ * skeptic: "Tell me exactly how they could win against us; spell out all the
+ * details." The guess: "Maybe they simply point a long stick at us, and we
+ * fall over dead." It sounds like cheating in a children's game of pretend.
+ *
+ * Shots (each cuts at its first word, minus CUT_LEAD):
+ *   P1 STRIP   "But if their boats are bigger, then their weapons could be too" / "What if they have
+ *              weapons we can't picture?": the lookout's codex strip unfolded on the sand (pre-diagram.ts).
+ *              She speaks (her turquoise scroll); CANOE draws on "boats", → SHIP on "bigger", BOW on
+ *              "weapons"; on "could be too" the BOW arrow runs the length of the strip and the camera tracks
+ *              it out to the edge of the light, where the last panel is an EMPTY picture cell; on "picture"
+ *              its border is ruled in lattice light (the only ruled lines on her page)
+ *   P3 DUO     "Tell me then, what will you do?": the two across the fire, the circle tightening on them
+ *   P4 SLAM    THE SKEPTIC "Then spell it out!": he slams a blank amate sheet down on "out"
+ *   P5 DETAIL  "Every detail!": over the blank sheet, his finger jabbing at it, nothing on it
+ *   P6 SHOW    "Show me how they'd win!": arms out, daring her
+ *   P7 DRAW    THE LOOKOUT "Maybe they point a stick at you": she draws, in codex ink, a figure pointing a stick
+ *   P8 FALL    "And you fall over dead" (whispered): a second figure, lying down; the fire lower, quiet
+ *   P9 LAUGH   THE SKEPTIC "A stick!": he laughs (a jagged laugh-scroll) and waggles a driftwood stick at her
+ *              (ch1 opens on the same set-up, MOCK_CAM, and cuts on "stick")
+ *
+ * Words: copy.ts PRE. Times: pre-time.ts. Places: pre-set.ts. Edit map: ../EDIT.md (B block).
+ */
+
+// ---------------------------------------------------------------- tuning
+/** each shot cuts this long before its first word */
+const CUT_LEAD = 0.1;
+/** the codex strip on the sand (its centre, world; it runs 6.6 m along x); the lookout kneels at its left end */
+const STRIP_AT = new THREE.Vector3(1.3, 0.004, 1.45);
+const STRIP_LOOKOUT = new THREE.Vector3(-2.3, 0, 1.0);
+/** P1: when each ink layer draws (lead before its word, duration s) */
+const INK = { canoe: [0.05, 0.7], ship: [0.1, 0.9], bow: [0.05, 0.55], arrow: [0.0, 1.55] } as const;
+/** P1: the camera stays on her until this long before "boats", then moves to the first panels */
+const OPEN_HOLD_LEAD = 0.55;
+/** P1: the lattice rule round the empty cell starts this long before "picture" and takes RULE_DUR */
+const RULE_LEAD = 0.05;
+const RULE_DUR = 0.75;
+/** P1 camera keys: [time key, camera pos, look-at] (world); landscape and portrait */
+const P1_CAM = {
+  land: {
+    open: [new THREE.Vector3(-0.75, 1.3, 3.95), new THREE.Vector3(-1.85, 0.62, 1.15)],
+    panels: [new THREE.Vector3(-0.55, 1.3, 2.7), new THREE.Vector3(-0.55, 0.05, 1.42)],
+    cell: [new THREE.Vector3(4.0, 1.4, 3.05), new THREE.Vector3(4.0, 0.02, 1.45)],
+    push: [new THREE.Vector3(4.0, 1.05, 2.6), new THREE.Vector3(4.0, 0.02, 1.4)],
+    fov: 38,
+  },
+  port: {
+    open: [new THREE.Vector3(-1.35, 1.5, 4.4), new THREE.Vector3(-2.15, 0.6, 1.2)],
+    panels: [new THREE.Vector3(-0.5, 4.6, 2.3), new THREE.Vector3(-0.5, 0.0, 1.38)],
+    cell: [new THREE.Vector3(4.0, 2.6, 2.45), new THREE.Vector3(4.0, 0.0, 1.42)],
+    push: [new THREE.Vector3(4.0, 2.05, 2.05), new THREE.Vector3(4.0, 0.0, 1.42)],
+    fov: 52,
+  },
+};
+/** the lit circle tightens on the two speakers (radius at the start, by "Tell me", and in the whisper) */
+const RADIUS = { open: 6.5, tight: 4.9, whisper: 4.2 };
+/** P8: the firelight drops for the whisper */
+const WHISPER_FIRE = 0.72;
+/** P3 duo camera [pos, look] */
+/** (portrait: over his shoulder, across the fire to her) */
+const P3_CAM = { land: [new THREE.Vector3(0.25, 1.3, 4.9), new THREE.Vector3(-0.1, 1.15, -1.3)], port: [new THREE.Vector3(3.6, 1.5, 1.3), new THREE.Vector3(-1.6, 1.25, -1.25)] };
+/** P4: the blank sheet: held at his chest, slammed onto the sand at PLACES.sheet on "out" */
+const SHEET_SCALE = 1.75;
+const SLAM_FALL = 0.16;
+const P4_CAM = { land: [new THREE.Vector3(0.75, 0.55, 1.55), new THREE.Vector3(1.3, 0.72, -1.55)], port: [new THREE.Vector3(0.75, 0.65, 2.3), new THREE.Vector3(1.25, 0.9, -1.55)] };
+/** P5 over the sheet; P6 medium on him */
+/** (from the sea side: the fire glows beyond the blank sheet, he leans in over it) */
+const P5_CAM = { land: [new THREE.Vector3(1.05, 1.75, -4.3), new THREE.Vector3(1.4, 0.62, -1.55)], port: [new THREE.Vector3(1.1, 2.3, -4.5), new THREE.Vector3(1.35, 0.8, -1.55)] };
+const P6_CAM = { land: [new THREE.Vector3(0.05, 1.42, 1.35), new THREE.Vector3(1.75, 1.35, -1.5)], port: [new THREE.Vector3(0.2, 1.5, 2.0), new THREE.Vector3(1.6, 1.3, -1.5)] };
+/** P7/P8: she kneels at the sheet's left; the camera over the sheet */
+const DRAW_LOOKOUT = new THREE.Vector3(0.15, 0, -1.68);
+const P7_CAM = { land: [new THREE.Vector3(1.3, 1.3, 0.0), new THREE.Vector3(0.95, 0.2, -1.6)], port: [new THREE.Vector3(1.1, 2.75, -0.35), new THREE.Vector3(1.08, 0.1, -1.62)] };
+const P8_CAM = { land: [new THREE.Vector3(1.25, 0.95, -0.55), new THREE.Vector3(1.07, 0.05, -1.66)], port: [new THREE.Vector3(1.12, 2.35, -0.75), new THREE.Vector3(1.1, 0.04, -1.66)] };
+/** read-along placement per shot: [landscape, portrait] (fraction of the frame height) */
+const LYRIC: Record<Shot, [number, number]> = { P1: [0.15, 0.13], P3: [0.86, 0.84], P4: [0.17, 0.15], P5: [0.13, 0.12], P6: [0.86, 0.84], P7: [0.13, 0.12], P8: [0.13, 0.12], P9: [0.84, 0.8] };
+/** exposure per shot */
+const EXPOSURE: Record<Shot, number> = { P1: 1.05, P3: 1.05, P4: 1.05, P5: 1.05, P6: 1.05, P7: 1.05, P8: 1.0, P9: 1.05 };
+const IMPACT_SHAKE = 0.012;
+const SAMPLES = 9;
+
+type Shot = 'P1' | 'P3' | 'P4' | 'P5' | 'P6' | 'P7' | 'P8' | 'P9';
+interface Span {
+  shot: Shot;
+  t0: number;
+  t1: number;
+}
+interface State {
+  T: PreTimes;
+  spans: Span[];
+  W: PsShore;
+  ship: LatticeShip;
+  strip: CodexStrip;
+  sheet: ReturnType<typeof sheetCard>;
+  skeptic: CodexFigure;
+  lookout: CodexFigure;
+}
+let S: State;
+
+function spans(T: PreTimes): Span[] {
+  const cut = (x: number) => x - CUT_LEAD;
+  const list: [Shot, number][] = [
+    ['P1', T.t0],
+    ['P3', cut(T.tell)],
+    ['P4', cut(T.then3)],
+    ['P5', cut(T.every)],
+    ['P6', cut(T.show)],
+    ['P7', cut(T.maybe)],
+    ['P8', cut(T.and)],
+    ['P9', cut(T.a)],
+  ];
+  return list.map(([shot, t0], i) => ({ shot, t0, t1: i + 1 < list.length ? list[i + 1][1] : T.t1 }));
+}
+const shotAt = (t: number) => S.spans.find((s) => t >= s.t0 && t < s.t1) ?? S.spans[S.spans.length - 1];
+
+/** where the lookout's brush is on her strip right now (world), or null when nothing is drawing */
+function penPoint(t: number, T: PreTimes) {
+  const st = STRIP;
+  const live = (word: number, k: keyof typeof INK) => {
+    const u = (t - (word - INK[k][0])) / INK[k][1];
+    return u >= 0 && u <= 1 ? u : -1;
+  };
+  let u = live(T.boats, 'canoe');
+  if (u >= 0) return S.strip.at(-300 + 50 * u, st.row1 + 6 * Math.sin(u * 20), 0.02);
+  u = live(T.bigger, 'ship');
+  if (u >= 0) return S.strip.at(-238 + 190 * u, st.row1 + 8 * Math.sin(u * 16), 0.02);
+  u = live(T.weapons, 'bow');
+  if (u >= 0) return S.strip.at(-292 + 34 * u, st.row2 + 10 * Math.sin(u * 14), 0.02);
+  u = live(T.could, 'arrow');
+  if (u >= 0) return S.strip.at(st.arrow2.x0 + (st.arrow2.x1 - st.arrow2.x0) * u, st.row2, 0.02);
+  return null;
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
-    ship = new LatticeShip(ctx.cin);
-    ctx.group.add(ship.group);
-    sticks = new StickSet(ctx.cin, 4);
-    ctx.group.add(sticks.group);
-    cards = new AllowedCards(ctx.cin);
-    await cards.ready;
-    ctx.group.add(cards.group);
-    const l = new THREE.PointLight(0xff8a2a, 30, 0, 2);
-    l.position.set(0, 3, 6);
-    ctx.group.add(l);
+    (globalThis as any).__psbDebugTop = new URLSearchParams(location.search).has('psbtop');
+    await codexReady();
+    const cin = ctx.cin;
+    const T = preTimes(ctx);
+    const W = new PsShore(cin);
+    const ship = new LatticeShip(cin);
+    const strip = new CodexStrip(cin);
+    strip.place(STRIP_AT, 0);
+    const sheet = sheetCard(cin, ['pointer', 'fallen']);
+    const skeptic = new CodexFigure(cin, 'skeptic');
+    const lookout = new CodexFigure(cin, 'lookout');
+    // the speech scrolls: who is singing
+    const words = (text: string) => findLine(ctx, 'pre', text)?.words.map((w) => w.t0);
+    lookout.speak(T.but, T.tooEnd, { words: words('But if their boats are bigger, then their weapons could be too') });
+    lookout.speak(T.what, T.doEnd, { words: words("What if they have weapons we can't picture? Tell me then, what will you do?") });
+    skeptic.speak(T.then3, T.winEnd, { words: words("Then spell it out! Every detail! Show me how they'd win!") });
+    lookout.speak(T.maybe, T.you2End, { words: words('Maybe they point a stick at you') });
+    lookout.speak(T.and, T.deadEnd, { kind: 'whisper', words: words('And you fall over dead') });
+    skeptic.speak(T.a, T.stick2End + 1.2, { kind: 'laugh' });
+    ctx.group.add(W.group, ship.group, strip.card.root, sheet.root, skeptic.root, lookout.root);
+    strip.ruleOnCell(ctx.group);
+    S = { T, spans: spans(T), W, ship, strip, sheet, skeptic, lookout };
   },
+
   update(ctx, sub) {
+    const { cin } = ctx;
     const t = sub.t;
-    const T = t - 44;
-    ctx.cin.scene.background = new THREE.Color(0x05070b);
-    const draw = Math.min(1, T / 8);
-    const toMind = Math.min(1, Math.max(0, (T - 12) / 6));
-    ship.update(t, { draw, toMind, pos: new THREE.Vector3(0, 0, -40), heading: 0.35 });
-    const p = ctx.cin.portrait;
-    ctx.cin.shot(new THREE.Vector3(18, 9, 30), new THREE.Vector3(0, 9, -40), { fov: p ? 50 : 35, aperture: 0.02 });
-    const gp = ship.anchor('gunport', 2);
-    sticks.update(t, [arriveAt({ from: gp, to: new THREE.Vector3(6, 1, 8), at: 47, dur: 0.6 })]);
-    cards.update(t, { hits: [50, 51, 52, 53], layout: { centre: new THREE.Vector3(6, 0, 10), size: 1.2, yaw: -0.4 } });
+    const T = S.T;
+    const sp = shotAt(t);
+    const P = cin.portrait;
+    gradeShore(cin, { exposure: EXPOSURE[sp.shot] });
+    S.ship.update(t, { draw: 1, pos: SHIP_AT, heading: SHIP_HEADING, light: SHIP_LIGHT, construction: 0.18, glow: SHIP_GLOW });
+
+    // the strip's ink (keyed to her words) and the rule round the empty cell
+    const ink = (word: number, k: keyof typeof INK) => seg(t, word - INK[k][0], word - INK[k][0] + INK[k][1]);
+    S.strip.set({
+      layers: [ink(T.boats, 'canoe'), ink(T.bigger, 'ship'), ink(T.weapons, 'bow'), ink(T.could, 'arrow')],
+      rule: seg(t, T.picture - RULE_LEAD, T.picture - RULE_LEAD + RULE_DUR),
+    });
+
+    // the blank sheet: held up by the skeptic, slammed down on "out", then drawn on
+    const slamT = T.out;
+    const sheetDown = t >= slamT;
+    S.sheet.layer(0).set({ draw: seg(t, T.point - 0.05, T.you2End) });
+    S.sheet.layer(1).set({ draw: seg(t, T.fall - 0.05, T.deadEnd + 0.1) });
+
+    // the lit circle tightens
+    let radius = lerp(RADIUS.open, RADIUS.tight, smooth(seg(t, T.t0, T.tell)));
+    radius = lerp(radius, RADIUS.whisper, smooth(seg(t, T.and - 0.4, T.and + 0.4)) * (1 - smooth(seg(t, T.a - 0.2, T.a + 0.1))));
+    const fireI = lerp(1, WHISPER_FIRE, smooth(seg(t, T.and - 0.4, T.and + 0.3)) * (1 - smooth(seg(t, T.a - 0.2, T.a + 0.1))));
+
+    const fig = (f: CodexFigure, pos: THREE.Vector3, cam: THREE.Vector3, look: THREE.Vector3, extra: Partial<FigurePose> = {}) =>
+      f.pose({ ...FIGURE_POSES.idle, t, pos, ...turnTo(pos, cam, look), lift2: 0.04, ...extra });
+    let cam = new THREE.Vector3();
+    let look = new THREE.Vector3();
+    let fov = 38;
+    let aperture = 0.015;
+    let focus: number | undefined;
+
+    if (sp.shot === 'P1') {
+      const C = P ? P1_CAM.port : P1_CAM.land;
+      // keys: open on her → frame the first panels → track the arrow to the empty cell → push in on it
+      const k0 = T.t0;
+      const k1 = T.boats - 0.15;
+      const k2 = T.could;
+      const k3 = T.could + INK.arrow[1] + 0.05;
+      const u1 = easeInOutCubic(seg(t, k1 - OPEN_HOLD_LEAD, k1 + 0.35));
+      const u2 = easeInOutCubic(seg(t, k2 - 0.05, k3));
+      const u3 = easeInOutCubic(seg(t, k3, sp.t1 + 0.4));
+      cam = C.open[0].clone().lerp(C.panels[0], u1).lerp(C.cell[0], u2).lerp(C.push[0], u3);
+      look = C.open[1].clone().lerp(C.panels[1], u1).lerp(C.cell[1], u2).lerp(C.push[1], u3);
+      // while tracking, the camera leads with the arrow's head
+      fov = C.fov;
+      aperture = 0.012;
+      // her brush follows the ink being drawn while it's in reach; after that she points along the arrow
+      const pen = penPoint(t, T);
+      const reach = pen && pen.distanceTo(STRIP_LOOKOUT) < 1.25;
+      fig(S.lookout, STRIP_LOOKOUT, cam, STRIP_AT.clone().add(new THREE.Vector3(3, 0, 0)), {
+        kneel: 1,
+        hold: 'brush',
+        lean: 0.28,
+        head: 0.25,
+        ...(reach ? { armToWorld: pen!, bend: 1 as const } : { arm: [1.25, 0.15] as [number, number] }),
+      });
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [0.3, 1.6], backArm: [0.4, 1.8] });
+      S.sheet.set({ show: 0 });
+    } else if (sp.shot === 'P3') {
+      const C = P ? P3_CAM.port : P3_CAM.land;
+      const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+      cam = C[0].clone().add(new THREE.Vector3(0, -0.05, -0.6).multiplyScalar(u));
+      look = C[1];
+      fov = P ? 50 : 36;
+      aperture = 0.014;
+      fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, { ...FIGURE_POSES.point, arm: [1.15, 0.25] });
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [0.3, 1.6], backArm: [0.4, 1.8], head: -0.05 });
+      S.sheet.set({ show: 0 });
+    } else if (sp.shot === 'P4') {
+      // he slams the blank sheet down
+      const C = P ? P4_CAM.port : P4_CAM.land;
+      cam = C[0].clone().add(shake(t, IMPACT_SHAKE * hit(t, slamT, 0.18), 11));
+      look = C[1];
+      fov = P ? 52 : 40;
+      aperture = 0.014;
+      const raise = smooth(seg(t, sp.t0, T.spell));
+      const down = smooth(seg(t, slamT - SLAM_FALL, slamT));
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [lerp(0.4, 1.9, raise) * (1 - down) + 0.35 * down, 0.3], backArm: [lerp(0.4, 2.1, raise) * (1 - down) + 0.5 * down, 0.4], lean: 0.32 * down, head: 0.15 * down });
+      fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, {});
+      placeSheet(t, slamT, cam);
+    } else if (sp.shot === 'P5') {
+      const C = P ? P5_CAM.port : P5_CAM.land;
+      const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+      cam = C[0].clone().add(new THREE.Vector3(0, -0.12, -0.15).multiplyScalar(u));
+      look = C[1];
+      fov = P ? 50 : 38;
+      aperture = 0.012;
+      // jabs on "Ev-" and "de-tail"
+      const jab = Math.max(hit(t, T.every, 0.12), hit(t, T.detail, 0.12), hit(t, T.detail + 0.32, 0.12));
+      const tap = S.sheet.world(14 - 10 * Math.min(1, (t - T.every) / 1.2), 4 - 6 * Math.min(1, (t - T.every) / 1.2)).add(new THREE.Vector3(0, 0.05 + 0.16 * (1 - jab), 0));
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { backArmToWorld: tap.clone().add(new THREE.Vector3(0, 0.28, 0)), bend: -1, arm: [0.5, 0.9], lean: 0.45, head: 0.32 });
+      fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, {});
+      placeSheet(t, slamT, cam);
+    } else if (sp.shot === 'P6') {
+      const C = P ? P6_CAM.port : P6_CAM.land;
+      const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+      cam = C[0].clone().add(new THREE.Vector3(0.1, 0, -0.25).multiplyScalar(u));
+      look = C[1];
+      fov = P ? 48 : 34;
+      aperture = 0.012;
+      const open = easeOutExpo(seg(t, T.show - 0.1, T.how + 0.2));
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { arm: [lerp(0.5, 1.75, open), 0.25], backArm: [lerp(0.4, 1.95, open), 0.35], lean: -0.06 * open, head: -0.08 * open });
+      fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, {});
+      placeSheet(t, slamT, cam);
+    } else if (sp.shot === 'P7' || sp.shot === 'P8') {
+      const C = sp.shot === 'P7' ? (P ? P7_CAM.port : P7_CAM.land) : P ? P8_CAM.port : P8_CAM.land;
+      const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+      cam = C[0].clone().add(new THREE.Vector3(0, -0.06, -0.12).multiplyScalar(u));
+      look = C[1];
+      fov = P ? 50 : 38;
+      aperture = sp.shot === 'P8' ? 0.01 : 0.012;
+      // she kneels at the sheet and draws (her near hand moves with the ink)
+      const drawing = sp.shot === 'P7' ? seg(t, T.point - 0.05, T.you2End) : seg(t, T.fall - 0.05, T.deadEnd + 0.1);
+      // the brush travels over the drawing as it inks (sheet cm: the pointer on the left half, the fallen figure right)
+      const bx = sp.shot === 'P7' ? lerp(-28, 10, drawing) : lerp(26, -6, drawing);
+      const by = sp.shot === 'P7' ? 22 + 8 * Math.sin(drawing * 18) : -6 + 3 * Math.sin(drawing * 22);
+      const brush = S.sheet.world(bx, by).add(new THREE.Vector3(0, 0.03, 0));
+      fig(S.lookout, DRAW_LOOKOUT, cam, PLACES.sheet, { kneel: 1, hold: 'brush', lean: 0.3, head: 0.3, armToWorld: brush, bend: 1 });
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.sheet, { arm: [0.3, 1.6], backArm: [0.4, 1.8], lean: 0.1, head: 0.15 });
+      placeSheet(t, slamT, cam);
+    } else {
+      // P9: he laughs: "A stick!"
+      const C = P ? MOCK_CAM.port : MOCK_CAM.land;
+      cam = C.pos.clone();
+      look = C.tgt;
+      fov = C.fov;
+      aperture = 0.016;
+      const laugh = Math.sin(t * 17) * 0.05;
+      const up = easeOutExpo(seg(t, T.a - 0.1, T.stick2));
+      fig(S.skeptic, PLACES.skeptic, cam, PLACES.lookout, { hold: 'stick', arm: [lerp(0.3, 1.25, up) + laugh, 0.15], backArm: [-0.1, 0.4], head: -0.32 * up + laugh * 0.6, lean: -0.08 * up });
+      fig(S.lookout, PLACES.lookout, cam, PLACES.skeptic, { head: 0.1 });
+      placeSheet(t, slamT, cam);
+    }
+    void sheetDown;
+    if ((globalThis as any).__psbDebugTop) { cam = new THREE.Vector3(0, 9, 1.5); look = new THREE.Vector3(0, 0, 1.45); fov = 60; aperture = 0; }
+    cin.shot(cam, look, { fov, aperture, focus });
+    S.W.update(cin, { t, radius, intensity: fireI, ship: S.ship.lightInfo() });
+
+    function placeSheet(tt: number, slam: number, camPos: THREE.Vector3) {
+      void camPos;
+      if (tt < slam - SLAM_FALL) {
+        // held at his chest, upright, turned to the camera
+        const hand = S.skeptic.handWorld('front');
+        const tr = turnTo(PLACES.skeptic, cam, PLACES.lookout);
+        S.sheet.set({ pos: hand.clone().add(new THREE.Vector3(0, -0.2, 0.05)), yaw: tr.yaw, tilt: 0, scale: SHEET_SCALE * 0.8 });
+        return;
+      }
+      // falls flat, slaps, a small bounce
+      const f = seg(tt, slam - SLAM_FALL, slam);
+      const bounce = tt > slam ? Math.exp(-(tt - slam) / 0.08) * Math.sin((tt - slam) * 40) * 0.04 : 0;
+      const hand = S.skeptic.handWorld('front');
+      const from = hand.clone().add(new THREE.Vector3(0, -0.2, 0.05));
+      const pos = from.clone().lerp(PLACES.sheet.clone().setY(0.006), f * f);
+      pos.y += Math.abs(bounce) * 0.5;
+      S.sheet.set({ pos, yaw: 0, tilt: lerp(0, -Math.PI / 2, f) + bounce, scale: lerp(SHEET_SCALE * 0.8, SHEET_SCALE, f) });
+    }
+    void path;
+    void STRIP;
   },
-  hud(ctx, t) {
-    ship.drawGlow(ctx.cin, 1);
-    cards.drawGlow(ctx.cin, t);
+
+  hud(ctx) {
+    S.ship.drawGlow(ctx.cin, 0.3);
+    S.strip.rule.drawGlow(ctx.cin, 0.6);
   },
-  lyrics: () => ({ ...VOICES }),
+
+  lyrics(ctx, t) {
+    const sp = shotAt(t);
+    const [l, p] = LYRIC[sp.shot];
+    return { ...VOICES, place: ctx.cin.portrait ? p : l };
+  },
+  samples: SAMPLES,
 };
 export default section;

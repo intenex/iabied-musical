@@ -18,8 +18,8 @@ export const PLACES = {
   skeptic: SHORE.slots.skeptic.clone(),
   /** the waterline in front of the fire (the skeptic waits here in the chorus) */
   water: V(-0.4, 0, -4.9),
-  /** the blank amate sheet on the sand between them, by the fire */
-  sheet: V(0.15, 0, -1.55),
+  /** the blank amate sheet he slams down on the sand, in front of him, toward her */
+  sheet: V(1.1, 0, -1.6),
 };
 
 /** the lattice ship on the night sea in pre and ch1 (waterline centre, world) and its heading */
