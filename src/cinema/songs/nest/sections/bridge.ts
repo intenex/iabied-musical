@@ -94,8 +94,8 @@ const NUM_NEAR = new THREE.Vector3(-0.42, 1.08, -4.35);
 const NUM_OFF = new THREE.Vector3(0.72, 0.05, 0.5);
 /** D: the town at dusk. Camera (start -> end), and the wishes' timing relative to their words */
 const D_CAM = {
-  from: { pos: new THREE.Vector3(-26, 13, 30), tgt: new THREE.Vector3(26, 6, -36) },
-  to: { pos: new THREE.Vector3(-15, 16, 10), tgt: new THREE.Vector3(32, 11, -40) },
+  from: { pos: new THREE.Vector3(-26, 13, 30), tgt: new THREE.Vector3(26, 2.5, -36) },
+  to: { pos: new THREE.Vector3(-15, 16, 10), tgt: new THREE.Vector3(32, 8, -40) },
 };
 /** wishes leave their windows from "hoping" - D_WISH[0] to "enough" + D_WISH[1]; they turn toward the hall on "it's" and form a heart over it on "love" */
 const D_WISH: [number, number] = [0.25, 0.2];
@@ -160,7 +160,6 @@ function shotAt(t: number): Shot {
 function show(name: string) {
   for (const [k, g] of Object.entries(sets)) g.visible = k === name;
 }
-void lerp;
 
 // ---------------------------------------------------------------- shots
 function shotA(ctx: SectionCtx, t: number, sub: SubFrame) {
@@ -499,6 +498,18 @@ const section: CinemaSection = {
           leader(c, q.x + 22 * k, q.y - 22 * k, lx, ly, am, BLUE);
           note(c, lx + 10, ly - 8, BRIDGE.smartMax, am, { size: 26 * k, color: BLUE, weight: 500, write: seg(t, T.be, T.be + 0.4) });
         }
+      }
+    }
+    if (sh === 'D') {
+      // the hall is the datacenter from the last shot (its callout again, briefly)
+      const a = seg(t, starts().D + 0.15, starts().D + 0.5) * (1 - seg(t, T.its - 0.2, T.its + 0.2));
+      const p = proj(TOWN.dc.clone().setY(TOWN.dcSize.y));
+      if (a > 0 && p.visible) {
+        ring(c, p.x, p.y, 26 * k, a, BLUE, 1.8);
+        const lx = Math.min(W - EDGE - 260 * k, p.x + 70 * k);
+        const ly = Math.max(top + 60, p.y - 120 * k);
+        leader(c, p.x + 18 * k, p.y - 18 * k, lx, ly, a, BLUE);
+        note(c, lx + 10, ly - 10, BRIDGE.dc, a, { size: 24 * k, color: BLUE, weight: 500, write: seg(t, starts().D + 0.15, starts().D + 0.6) });
       }
     }
     if (sh === 'E2') {
