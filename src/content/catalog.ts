@@ -203,8 +203,14 @@ export const SONGS: Song[] = [
     claim: "A smarter opponent wins in ways you didn't know were allowed.",
     logline: 'The skeptic on the beach wanted every detail.',
     hook: 'How was that allowed?',
-    genre: 'Epic war drums', engines: ['INK', 'LATTICE'], minutes: 3.25,
-    claims: ['C7'], dependsOn: ['hopes-and-copes'],
+    genre: 'Epic war drums', engines: ['INK', 'LATTICE'], minutes: 4.0,
+    claims: ['C7'], dependsOn: ['hopes-and-copes'], video: 'stick-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/point-a-stick/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/point-a-stick/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/point-a-stick-720p.mp4', portrait: '/films/point-a-stick-720x1280.mp4' },
+      score: 'stick-3d',
+    },
     exits: [
       { label: 'Give me specifics. What could it actually do?', to: 'could-a-superintelligence-do-that' },
       { label: "We'd see it coming and unplug it.", to: 'sable-mini' },
