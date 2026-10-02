@@ -71,8 +71,8 @@ const WARRIORS = {
   w5: new THREE.Vector3(0.9, 0, -5.0),
 } as const;
 type WKey = keyof typeof WARRIORS;
-const A_VICTIM: WKey = 'w5';
-const B_VICTIMS: [WKey, WKey] = ['w1', 'w2'];
+const A_VICTIM: WKey = 'w1';
+const B_VICTIMS: [WKey, WKey] = ['w5', 'w2'];
 /** the skeptic standing at the waterline, blade raised at the sea (the fight he can picture), and the lookout
  *  scanning the dark behind him */
 const SKEPTIC_AT = new THREE.Vector3(-0.4, 0, -4.3);
@@ -90,7 +90,7 @@ const BOARD_MOON = 1.6;
 /** …and a cool light from overhead fills the paper sand and sea seen from above (intensity) */
 const SKY_FILL = 0.9;
 /** the board's lines (× their base brightness): faint rulings over the paper world, not a glowing floor */
-const BOARD_LINES = 0.75;
+const BOARD_LINES = 0.42;
 /** the sea half of the board rides just above the paper wave crests (builder A's rows grow taller with distance:
  *  0.55 m + 1.2 cm per metre out), so it starts at SEA_Y and rises SEA_SLOPE m per metre toward the horizon */
 const SEA_Y = 0.05;
@@ -103,11 +103,14 @@ const RISE_EARLY = 0.15;
 /** D: the tilt out to the horizon takes this long from "How"¹ */
 const TILT = 1.1;
 /** the lit circle seen from above: a soft warm pool on the sand (radius m, strength) */
-const POOL = { r: 6.9, amt: 0.42 };
+const POOL = { r: 6.9, amt: 0.0 };
 /** the fire swells as we rise, so its circle fills its square seen from above (builder A's intensity / radius) */
-const FIRE_HIGH = { intensity: 2.2, radius: 7.2 };
+const FIRE_HIGH = { intensity: 4.0, radius: 7.2 };
+/** from above, the fire's bloom and halo are cut so the pool, the brazier, the tiny figures and their long shadows read */
+const HIGH_BLOOM = 0.12;
+const HIGH_HALATION = 0.08;
 /** C: the rise (m above the beach at the top) */
-const RISE_H = 120;
+const RISE_H = 82;
 /** D: the cards standing on the board like monuments: height (m), where their feet stand (over the sea, between the
  *  circle and the mind), their lean back (rad); the strikes come from the mind behind them */
 const HOW_SIZE = 26;
@@ -124,11 +127,11 @@ const CONVERGE_W = 1.4;
 /** cameras (16:9 / 9:16) */
 const CAM = {
   /** A: the wide beach, low: the warriors at the edge against the dark sea, the mind on the horizon */
-  a: { pos: new THREE.Vector3(1.6, 1.25, 7.8), tgt: new THREE.Vector3(-1.5, 2.2, -20), fov: 40 },
-  aP: { pos: new THREE.Vector3(0.6, 1.4, 9.6), tgt: new THREE.Vector3(-1.5, 3.2, -20), fov: 58 },
+  a: { pos: new THREE.Vector3(1.4, 2.8, 8.6), tgt: new THREE.Vector3(-2.0, 1.6, -20), fov: 40 },
+  aP: { pos: new THREE.Vector3(0.6, 3.0, 10.4), tgt: new THREE.Vector3(-2.2, 2.6, -20), fov: 58 },
   /** B: higher and closer on the two struck together */
-  b: { pos: new THREE.Vector3(1.6, 3.2, 3.4), tgt: new THREE.Vector3(-0.2, 1.0, -4.4), fov: 44 },
-  bP: { pos: new THREE.Vector3(1.4, 3.8, 4.6), tgt: new THREE.Vector3(-0.2, 1.2, -4.4), fov: 62 },
+  b: { pos: new THREE.Vector3(1.4, 2.4, 1.2), tgt: new THREE.Vector3(-0.4, 1.9, -8), fov: 44 },
+  bP: { pos: new THREE.Vector3(1.2, 2.6, 2.2), tgt: new THREE.Vector3(-0.6, 2.4, -8), fov: 62 },
   /** C: the start of the rise, on the skeptic at the waterline, blade raised at the sea */
   c0: { pos: new THREE.Vector3(1.5, 1.35, -0.4), tgt: new THREE.Vector3(-0.7, 1.45, -4.6), fov: 40 },
   c0P: { pos: new THREE.Vector3(1.2, 1.5, 0.4), tgt: new THREE.Vector3(-0.6, 1.6, -4.6), fov: 52 },
@@ -144,6 +147,8 @@ const CAM = {
 };
 /** grade (builder A's night grade) */
 const GRADE = { exposure: 1.05, vignette: 0.5 };
+/** the backing answers' size (as ch1 and ch2) */
+const BACKING_SCALE = 1.8;
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'X';
@@ -257,7 +262,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
   if (s === 'B') {
     const c = P ? CAM.bP : CAM.b;
     const u = smooth(seg(t, T.point2 - B_LEAD, T.you1));
-    const pos = c.pos.clone().add(V(-0.5, 0.25, 0.35).multiplyScalar(u));
+    const pos = c.pos.clone().add(V(-0.3, 0.1, 0.4).multiplyScalar(u));
     const kick = hit(t, T.stick2, 0.18);
     const mid = chestOf(B_VICTIMS[0]).lerp(chestOf(B_VICTIMS[1]), 0.5);
     return { pos: pos.add(shake(t, 0.02 * kick, 5)), tgt: c.tgt, fov: c.fov, focus: pos.distanceTo(mid), ap: 0.01 };
@@ -340,10 +345,11 @@ const section: CinemaSection = {
     pc.width = pc.height = 256;
     const pg = pc.getContext('2d')!;
     const grd = pg.createRadialGradient(128, 128, 0, 128, 128, 128);
-    grd.addColorStop(0, 'rgba(255,200,130,1)');
-    grd.addColorStop(0.55, 'rgba(255,150,70,0.55)');
-    grd.addColorStop(0.88, 'rgba(255,120,40,0.32)');
-    grd.addColorStop(1, 'rgba(255,110,30,0)');
+    // a flat warm wash with a soft rim (the fire's own light makes the hot centre; this only makes the circle legible)
+    grd.addColorStop(0, 'rgba(255,170,95,0.6)');
+    grd.addColorStop(0.75, 'rgba(255,150,75,0.52)');
+    grd.addColorStop(0.93, 'rgba(255,130,55,0.3)');
+    grd.addColorStop(1, 'rgba(255,120,45,0)');
     pg.fillStyle = grd;
     pg.fillRect(0, 0, 256, 256);
     const pool = new THREE.Mesh(
@@ -396,8 +402,12 @@ const section: CinemaSection = {
     W.pool.visible = poolK > 0.002;
     // ---- the world (after cin.shot): the fire full, the mind's glade on the waves
     const hi = boardOn ? smooth(seg(t, T.you1, T.you2)) : 0;
-    W.shore.update(cin, { t, fire: 1, intensity: lerp(1, FIRE_HIGH.intensity, hi), radius: lerp(SHORE.radius, FIRE_HIGH.radius, hi), ship: W.mind.lightInfo(), glade: 0.6, moon: boardOn ? lerp(1, BOARD_MOON, smooth(seg(t, T.you1, T.game))) : 1, shadows: s !== 'D' && s !== 'E' });
+    W.shore.update(cin, { t, fire: 1, intensity: lerp(1, FIRE_HIGH.intensity, hi), radius: lerp(SHORE.radius, FIRE_HIGH.radius, hi), ship: W.mind.lightInfo(), glade: 0.6, moon: boardOn ? lerp(1, BOARD_MOON, smooth(seg(t, T.you1, T.game))) : 1, sparks: 1 - hi, smoke: 1 - 0.8 * hi, shadows: s !== 'D' });
     gradeShore(cin, { exposure: GRADE.exposure, vignette: GRADE.vignette });
+    // overhead: no glow-ball, so the paper and the people read
+    const over = s === 'C' || s === 'E' ? hi : 0;
+    cin.grade.bloom = lerp(cin.grade.bloom, HIGH_BLOOM, over);
+    cin.grade.halation = lerp(cin.grade.halation, HIGH_HALATION, over);
     cin.grade.flash = 0.18 * flare * (s === 'C' ? 1 : 0);
     cin.grade.flashColor = [0.6, 0.75, 1.0];
     // X: black (exposure, so the read-along still finishes over it)
@@ -442,7 +452,9 @@ const section: CinemaSection = {
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    if (s === 'A' || s === 'B') return { ...VOICES, place: P ? 0.84 : 0.86, pulse: 0.8 };
+    // A/B: the read-along in the clean night sky (the fire sits low in frame); the answers at phone size
+    const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
+    if (s === 'A' || s === 'B') return { ...VOICES, voices, place: P ? 0.14 : 0.13, pulse: ctx.clock.audio.kickP(t, 0.12) };
     if (s === 'C') return { ...VOICES, place: P ? 0.86 : 0.88, pulse: 0.7 };
     if (s === 'D') return { ...VOICES, place: P ? 0.88 : 0.9, mode: 'quiet', pulse: 0.6 };
     if (s === 'E') return { ...VOICES, place: P ? 0.86 : 0.88, pulse: 0.8 };

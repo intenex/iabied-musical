@@ -6,11 +6,11 @@ import { SHIP } from '../../../heroes/ps-ship.ts';
  * lattice ship at toMind = 1, far out over the paper sea where the ship first
  * appeared (the intro's SHIP_AT, (-16, 0, -360)), low over the horizon and
  * off to the left of the fire, so it reads as FAR, never as a brain hovering
- * over the camp. Edit `centre` (the brain's centre, world m) and `half` (its
+ * over the camp (about the ship's own size out there). Edit `centre` (the brain's centre, world m) and `half` (its
  * half-length, m) to move or resize it in both sections.
  */
 const centre = new THREE.Vector3(-16, 27, -360);
-const half = 26;
+const half = 17;
 const scale = half / SHIP.brainScale;
 
 export const MIND = {

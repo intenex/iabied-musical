@@ -58,7 +58,7 @@ export class NightBoard {
         uLine: { value: new THREE.Color(PS.lattice) },
         uCore: { value: new THREE.Color(PS.latticeCore) },
         uFireCol: { value: new THREE.Color(PS.fire) },
-        uPx: { value: 1.0 },
+        uPx: { value: 0.85 },
       },
       vertexShader: /* glsl */ `
         varying vec3 vW;

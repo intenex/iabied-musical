@@ -52,6 +52,11 @@ const F_LEAD = 0.3;
 const STICK_RULE = 0.34;
 /** the sticks' core width (px at 1080) */
 const STICK_W = 2.2;
+/** the struck piece starts to un-ink this long before the choir's "(and" (builder C's struck(): ink gone in 0.75 s,
+ *  tips at 0.6 s, down 0.42 s later, so it lands on "fall" / "gone") */
+const INK_EARLY = 0.1;
+/** E: the knight starts to un-ink this long before "understand" (so it tips on the word) */
+const KNIGHT_TIP = 1.0;
 /** one board square in world units (builder C's chess-size rungs) */
 const SQ = RUNG_SCALE;
 /** the chessboard's game in ch2 (FEN; paper = near side): a castled king behind f2 g2 h2, a knight on d4
@@ -77,6 +82,8 @@ const AHEAD_PER = 3;
 const HAND_REACH = 0.9;
 /** C: the grip's height above the square when it closes on the queen's head (squares) */
 const HAND_GRIP_H = 1.02;
+/** C: the hand's depth relative to the queen (world m; negative = behind it) */
+const HAND_Z = -0.07;
 /** D: the cards' height (squares), where they lie on the board, and the squares they cover (their pieces step off) */
 const HOW_SIZE = 1.45;
 const HOW_SIZE_P = 1.05;
@@ -126,7 +133,12 @@ const LYRIC: Record<Shot, [number, number]> = { A: [0.14, 0.12], B: [0.88, 0.86]
 /** the backing answers' size (the kit's echo is 0.66 of a lead line; this brings it to phone size, as ch1) */
 const BACKING_SCALE = 1.8;
 /** grade: the boards' noir (as v2b) */
-const GRADE = { exposure: 1.0, bloom: 0.32, vignette: 0.5 };
+const GRADE = { exposure: 0.95, bloom: 0.24, vignette: 0.55, contrast: 1.12 };
+/** the haze in each pool's beam (builder C's beam, 0..1): low, so the boards keep their blacks */
+const BEAM = 0.22;
+/** D: the shot over the cards sits a little darker, the strikes a little softer, so the words keep their contrast */
+const D_EXPOSURE = 0.85;
+const D_GLOW = 0.7;
 
 // ---------------------------------------------------------------- state
 type Shot = 'A' | 'B' | 'C' | 'D' | 'E' | 'F';
@@ -194,13 +206,15 @@ function howState(P: boolean) {
     from: [V(LADDER.chess.x - 6, 2.6, -5), V(LADDER.chess.x + 6, 3, -6), V(LADDER.chess.x - 6.5, 2, 3), V(LADDER.chess.x + 6.5, 2.4, 4)],
     travel: 0.22,
     surface: 'board' as const,
+    glow: D_GLOW,
   };
 }
 
 /** how each chess piece stands at t (builder C's mod hook) */
 function chessMod(t: number, s: Shot) {
   return (id: string, p: InkPose) => {
-    if (id === A_PIECE) Object.assign(p, struck(t, T.stick1, A_TIP));
+    // (struck pieces hold their full ink with the line touching them until the choir's "(and", then un-draw)
+    if (id === A_PIECE) Object.assign(p, struck(t, T.and1 - INK_EARLY, A_TIP));
     if (id === C_PIECE) Object.assign(p, struck(t, T.allowed1, -1.1));
     // D: the cards take the middle squares; whatever stood there steps off for the shot
     if (s === 'D') {
@@ -209,7 +223,7 @@ function chessMod(t: number, s: Shot) {
     }
     if (id === E_FROM) {
       if (s === 'E' || s === 'F') Object.assign(p, hop(E_FROM, E_TO, easeInOutCubic(hopK(t))));
-      if (t >= landT()) Object.assign(p, struck(t, landT(), 2.2));
+      if (t >= landT()) Object.assign(p, struck(t, Math.max(landT() + 0.2, T.understand - KNIGHT_TIP), 2.2));
       if (s === 'F') p.visible = false;
     }
   };
@@ -331,18 +345,19 @@ const section: CinemaSection = {
     W.ladder.set({
       t,
       sub,
-      ttt: { light: 1, tree: 0, outcomes: 0, placard: 1 },
+      ttt: { light: 1, tree: 0, outcomes: 0, placard: 1, beam: BEAM },
       // (the chess placard steps out of the close shots, where it would fill the foreground)
-      chess: { light: 1 - 0.8 * fClose, mod: chessMod(t, s), placard: s === 'C' && ctx.cin.portrait ? 0 : s === 'E' || s === 'F' ? 0 : 1 },
+      chess: { light: 1 - 0.8 * fClose, mod: chessMod(t, s), placard: s === 'C' || s === 'E' || s === 'F' ? 0 : 1, beam: BEAM },
       fog: {
         fog: 0.5,
         light: 0.7,
+        beam: BEAM,
         placard: 1,
         mod: (id, p) => {
-          if (id === B_PIECE) Object.assign(p, struck(t, T.stick2, B_TIP));
+          if (id === B_PIECE) Object.assign(p, struck(t, T.and2 - INK_EARLY, B_TIP));
         },
       },
-      edge: { light: 1, edge: 1, placard: 1 },
+      edge: { light: 1, edge: 1, placard: 1, beam: BEAM },
     });
     // ---- F: a small pool closing on the empty square
     W.pool.set({ at: onChess(E_TO), light: s === 'F' ? 1 : 0, radius: lerp(F_POOL[0], F_POOL[1], smooth(seg(t, T.how3, T.t1))), height: 5, sub, time: t, beam: 0.4 });
@@ -351,7 +366,8 @@ const section: CinemaSection = {
     const reach = easeOutBack(seg(t, T.you1 - C_LEAD, T.know1 + 0.2), 0.9);
     const recoil = smooth(seg(t, T.allowed1, T.allowed1 + 0.25)) * (1 - 0.4 * smooth(seg(t, T.allowed1 + 0.4, T.game)));
     const grip = onChess(C_PIECE, HAND_GRIP_H);
-    W.hand.group.position.copy(grip).add(V(HAND_REACH * (1 - reach) + 0.12 * recoil, 0.55 * HAND_REACH * (1 - reach) + 0.22 * recoil, 0.16));
+    // (just behind the queen's crown, so the crown shows in the grip between finger and thumb)
+    W.hand.group.position.copy(grip).add(V(HAND_REACH * (1 - reach) + 0.12 * recoil, 0.55 * HAND_REACH * (1 - reach) + 0.22 * recoil, HAND_Z));
     W.hand.group.rotation.set(0, -0.12, 0.12 * (1 - reach) - 0.08 * recoil + 0.02 * Math.sin(t * 2.2));
     W.hand.group.visible = s === 'C';
     // ---- D: the question on the squares
@@ -368,6 +384,7 @@ const section: CinemaSection = {
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     Object.assign(cin.grade, GRADE);
     if (s === 'E') cin.grade.bloom = GRADE.bloom * 0.7;
+    if (s === 'D') cin.grade.exposure = D_EXPOSURE;
   },
 
   // E: a short shutter keeps the knight crisp in the air
