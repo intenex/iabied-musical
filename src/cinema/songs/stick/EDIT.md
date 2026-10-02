@@ -109,6 +109,53 @@ Each card is amate with a cochineal border, step-frets and corner dots, and its 
 
 ## D · CH2 + FINAL + OUTRO (builder D)
 
+Files: `sections/ch2.ts` (chorus 2 on the boards), `sections/final.ts` (the final chorus: the beach, the pull-back, the board of night), `sections/outro.ts` (only waves). Word times: `sections/ch2-time.ts` (the chorus's line + word lookups, `screenSpan()` for when a section is on screen, `FB_CH2`), `sections/final-time.ts` (`FB_FINAL`), `sections/outro-time.ts` (`FB_OUTRO`); every hit is found by the line's text then the word's text, and the `FB_*` seconds are only fallbacks. Helpers: `sections/ch2-hand.ts` (the player's codex hand, an extruded bark-paper cut-out), `sections/final-board.ts` (`NightBoard`: the board ruled in lattice light, screen-space lines, the lit square's firelight border), `sections/final-mind.ts` (`MIND`: where the mind hangs, shared by the final and the outro; builder E's br1 copies it). Words: `copy.ts` `CH2`, `FINAL`, `OUTRO` (+ `SHARED.endCard`). Heroes used (read-only): builder A's `ps-shore.ts` (`PsShore`, `SHORE`, `gradeShore`) and `ps-codex.ts` (`CodexFigure`, `FIGURE_POSES`), builder B's `ps-ship.ts` (`LatticeShip` at `toMind: 1`) and `ps-stick.ts` (`StickSet`, `arriveAt`, `AllowedCards`), builder C's `ps-boards.ts` (`Ladder`, `struck`, `hop`, `PoolLight`). Shots are chosen by the frame's time (`sub.frameT`), so no frame blends two shots across a cut.
+
+### Shot table
+
+| time (word) | shot | on screen | file | copy | constants |
+|---|---|---|---|---|---|
+| ch2 133.7 → "Point"² −0.14 | A | the chessboard of builder C's ladder (the same four boards as v2b): the paper king walled in behind its pawns (tag SAFE); on "stick" a ruled line from the dark beyond its own back edge strikes it from behind; it un-inks and tips onto its pawns on "fall" | ch2.ts | `CH2.safe` | `CHESS_FEN`, `A_PIECE`, `A_FROM`, `A_TIP`, `STICK_RULE`, `STICK_W`, `CAM.a/aP` |
+| → "You"¹ −0.14 | B | the hidden-pieces board: a line out of the fog strikes the paper bishop; it tips on "gone" (tag HIDDEN PIECES) | ch2.ts | `CH2.fog` | `B_LEAD`, `B_PIECE`, `B_FROM`, `B_TIP`, `CAM.b/bP`, fog amount in `update()` |
+| → "How"¹ −0.12 | C | the player's codex hand grips its queen (YOUR MOVE); the line arrives first, from off the board (FROM OFF THE BOARD), the queen tips, the hand jerks back; on "game" the camera lifts over the whole ladder and lines already ruled across the velvet converge on every board | ch2.ts, ch2-hand.ts | `CH2.move`, `CH2.offBoard` | `C_LEAD`, `C_PIECE`, `C_FROM`, `HAND_REACH`, `HAND_GRIP_H`, `HAND_LEN` (ch2-hand), `AHEAD_PER`, `CAM.c/cP/c2/c2P` |
+| → "You"³ −0.22 | D | from above: HOW WAS / THAT ALLOWED? on codex glyph-cards lying across the squares (pieces under them step off for the shot), each struck from off the board on the held line's words | ch2.ts | `CH2.how` | `D_LEAD`, `HOW_SIZE`, `HOW_SIZE_P`, `HOW_RANKS`, `CAM.d/dP` (strike origins in `howState()`) |
+| → "How"³ −0.3 | E | the knight on d4, attacked by two pawns: its planned L (d4 → d6 → e6) dashes itself in firelight (DODGE), e6 is already ruled round in lattice light with a faint construction line aimed at it (ALREADY AIMED HERE); on "dodge" it hops its L and the line meets it as it lands; it un-inks and tips | ch2.ts | `CH2.dodge`, `CH2.aimed` | `E_LEAD`, `E_FROM`, `E_TO`, `E_LINE_FROM`, `HOP`, `AIM_LEAD`, `L_DRAW`, `DASHES`, `E_SHUTTER`, `CAM.e/eP` |
+| → 157.0 | F | from above: the empty square, a small pool of light closing on it, the chessboard's pool dimming | ch2.ts | — | `F_LEAD`, `F_POOL`, `CAM.f/fP` |
+| final 205.0 → "Point"² −0.12 | A | the beach at night (builder A's shore): warriors at the circle's edge with blades raised at the sea, the skeptic at the waterline, the lookout scanning; the lattice mind far out over the sea; on "stick" a ruled line from the mind strikes w5, who un-inks on "fall" | final.ts | — | `WARRIORS`, `A_VICTIM`, `SKEPTIC_AT`, `LOOKOUT_AT`, `STICK_RULE`, `STICK_W`, `UNINK_TAIL`, `CAM.a/aP` |
+| → "You"¹ −0.12 | B | higher and closer: two lines from the mind strike w1 and w2 at once on "stick" | final.ts | — | `B_LEAD`, `B_VICTIMS`, `CAM.b/bP` |
+| → "How"¹ −0.1 | C | THE PULL-BACK: off the skeptic at the waterline, straight up until we look down on the lit circle: one square of firelight (a warm pool, its square bordered in fire) on a board of night, faint lattice rulings over the paper sand and sea drawing themselves outward and flaring on "game"; tags THE LIT CIRCLE / THE BOARD | final.ts, final-board.ts | `FINAL.circle`, `FINAL.board` | `C_LEAD`, `RISE_H`, `RISE_EARLY`, `SQUARE`, `BOARD_R`, `BOARD_LINES`, `BOARD_DARK`, `BOARD_MOON`, `SKY_FILL`, `SEA_Y`, `SEA_SLOPE`, `REVEAL_LAG`, `REVEAL_AT_GAME`, `POOL`, `FIRE_HIGH`, `CAM.c0/c1` |
+| → "You"³ −0.25 | D | the camera tilts out to the horizon: HOW WAS THAT ALLOWED? stands huge on the board as unlit codex cards (a two-line sign in 9:16), each struck by a line from the mind on the held line's words; tag THE NEW SHIP | final.ts | `FINAL.how`, `FINAL.mind` | `D_LEAD`, `TILT`, `HOW_SIZE`, `HOW_SIZE_P`, `HOW_AT`, `HOW_AT_P`, `HOW_LEAN`, `HOW_GLOW`, `MIND_D`, `CAM.d/dP` |
+| → "allowed"³ | E | the camera swoops back over the lit square and sinks toward it while thin ruled lines rule themselves toward it from every side; all arrive on the last "allowed" | final.ts | — | `E_LEAD`, `E_SWOOP`, `E_SINK`, `CONVERGE_N`, `CONVERGE_R`, `CONVERGE_W`, `CAM.e/eP` |
+| → 229.3 | X | black (exposure 0, so the read-along finishes over it) | final.ts | — | `BLACK_LAG` |
+| outro 229.3 → "This" −1.5 | A | out of black: the fire low and guttering; the skeptic seated on his stone, facing the fire, his back to the sea, running the whetstone along the obsidian edge in slow strokes; his calm say-scroll | outro.ts | — | `FADE_IN`, `FIRE_LOW`, `GUTTER`, `STROKE`, `SKEPTIC_AT`, `SHIELD_AT`, `CAM.a/aP`, `AP_A` |
+| → "mind" | B | the crane up and back: the mind far out over the sea at the upper left, the lookout at the waterline looking out at it (thin whisper-scroll), the skeptic facing the fire with his back to it; focus racks to the mind on "ship", it brightens on "mind" | outro.ts, final-mind.ts | — | `CRANE_LEAD`, `CRANE_TAIL`, `RACK`, `MIND_GLOW`, `MIND_HOLD`, `LOOKOUT_AT`, `GLADE`, `CAM.b/bP`, `AP_B` |
+| → 242 | C | hold; the fire gutters out; the end card bottom-left (16:9) / centred low (9:16) over the last waves | outro.ts | `SHARED.endCard` | `FIRE_LAG`, `FIRE_OUT`, `CARD_LAG`, `CARD_FADE`, `CARD_LEFT` |
+
+Lyrics: each section's `lyrics()` spreads `VOICES` (look.ts). ch2 places the read-along per shot on a clean band of velvet or board edge (`LYRIC`), with the choir's answers "(and you fall)" / "(and you're gone)" at phone size (`BACKING_SCALE`, as ch1); the read-along goes `quiet` under the question cards (ch2 D, final D). The outro's two spoken lines sit low over the dark sand. The cast is told by the codex speech scrolls (builder A's `speak()`), the fonts and the colours; no credits anywhere (directive 5).
+
+### Recipes
+
+- **Change a tag or the end card**: `copy.ts` `CH2` / `FINAL` / `SHARED.endCard` (HUD text, live on reload).
+- **Move a hit or a cut**: the shot starts are `shotAt()` in each file (each `X_LEAD` before its word); hits key to `T.<word>` (names in `ch2-time.ts` `ChorusFB`, `outro-time.ts` `FB_OUTRO`). A stick ARRIVES on its word (`arriveAt`, travel `STICK_RULE`).
+- **Strike a different piece / a different warrior**: ch2 `A_PIECE`, `B_PIECE`, `C_PIECE`, `E_FROM`/`E_TO` (square names; the chess position is `CHESS_FEN`); final `A_VICTIM`, `B_VICTIMS` (w1..w5 in `WARRIORS`).
+- **Move the mind** (both the final and the outro): `final-mind.ts` `centre` and `half`. Tell builder E (br1's `MIND_AT` copies it).
+- **The board fainter / brighter / bigger squares**: final.ts `BOARD_LINES`, `BOARD_DARK`, `SQUARE` (one square holds the lit circle); the line look itself is `final-board.ts` (`uPx` width, the `0.34` brightness, distance fade, the firelight border).
+- **The pull-back higher / the lit circle bigger from above**: `RISE_H`, `CAM.c1`; `POOL` (the warm pool's radius and strength), `FIRE_HIGH`.
+- **The question cards**: ch2 `HOW_SIZE`/`HOW_SIZE_P` (lying on the squares, `HOW_RANKS` step off); final `HOW_SIZE`, `HOW_AT`, `HOW_LEAN`, `HOW_GLOW` (standing, unlit; 9:16 is `signAt()`).
+- **More / fewer converging lines**: final `CONVERGE_N`, `CONVERGE_R` (start ring, m), `CONVERGE_W`.
+- **The fire in the outro lower / out sooner**: outro `FIRE_LOW`, `GUTTER`, `FIRE_LAG`, `FIRE_OUT`; the end card follows `CARD_LAG` after the fire starts to die.
+- **The sharpening faster**: outro `STROKE` (s per stroke; builder A's `sharpen` 0→1 runs the stone hilt to tip).
+- **Re-frame a shot**: its `CAM` entry (16:9 / `…P` for 9:16); ch2's are offsets from the shot's subject square.
+- **Re-render** the D sections' key frames (add `--w 1080 --h 1920` for 9:16):
+  `npx tsx render/frames.ts --video stick-3d --at 135.4,136.8,138,139.4,141,143.5,145,147.8,150.5,153,155.8,207.7,209,210.3,212.8,215.5,217.3,219.9,222.7,225,227.3,230,232,234.5,236.8,240 --out /tmp/ps-d --sheet`
+
+### Gotchas
+
+- The grade's `fade` dims the HUD too (the read-along); the final's black and the outro's fade-up use `exposure` instead.
+- The sea half of the board is a sloped plane that rides just over builder A's paper wave crests (they grow 1.2 cm taller per metre out); `SEA_Y`/`SEA_SLOPE` must match the sand half at the waterline or the rulings kink there.
+- Figures are cards: they turn to face the camera (`turnTo`). Once the final's crane leaves the ground they keep the turn they had at the start of the rise, so nobody spins.
+- The mind's brightness adds up at a distance: keep `MIND_GLOW` low (the final dims it further over the cards, `MIND_D`).
+
 ## E · BR1 + BR2 (builder E)
 
 ## Release (exact commands)
