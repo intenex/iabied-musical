@@ -225,6 +225,7 @@ A story inside the story. A title card, `A THOUSAND YEARS AGO`, then a forge dra
 
 - **Don't make the Aztecs fools or props.** The lookout, the wisest voice in the song, is an Aztec warrior, and so is the skeptic. No caricature, no costume clichés, no conquest gore, no conquistadors. Draw the codex style with care.
 - **Don't claim guns alone conquered the Aztecs.** Keep the stick abstract (a line of light). Don't add a history lesson on screen that contradicts the book's note, and don't make claims about the conquest.
+- **Don't call it the first Spanish ship ever seen there.** Expeditions reached that coast in 1517 and 1518. The book's parable is about first sight for *you*, the warrior; captions say `A SPANISH SHIP` or `1519`, never "the first".
 - **Don't let the AI break physics.** "Change the rules" means rules we don't know.
 - **No robots, no laser guns, no red eyes.** The ship and the mind are lattices of light.
 - **Don't show brain-hacking as fact.** Use "maybe, maybe not".
