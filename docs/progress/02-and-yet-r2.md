@@ -6,6 +6,23 @@ The goal is to take No. 02 from "really good" to 10/10, and to fix the *class* o
 
 **This supersedes the old redo plan** in `docs/storyboard-02.md`, which called for real animal models and was paused. The user now says the gods' pieces are fine as they are ("we don't necessarily need to replace with real models"). Only the specific items below change.
 
+## Resume here (handoff, 2026-10-02, the session ended at the usage limit)
+**Done** (all committed and pushed):
+- **The reusable text-fit system** (item 2): `kit/fit.ts`, `render/qa-fit.ts`, the `?qafit=1` audit, and the checklist rules. And Yet's card faces, rows and backs use it.
+- **The `callout()` safe area** in `hud.ts`, for every film.
+- **Read-along:** a backing echo now yields to the next lead line (item 11).
+- **Items 4 and 8.**
+- **The cross-film text sweep** (table below), with its fixes in code.
+
+**In progress** (five builders, stopped mid-work): items 1, 3/9, 5/6, 7 and 10. Each builder's state, next steps and files are in `docs/progress/02-and-yet-r2-notes/<name>.md`. Read those first.
+
+**To resume:**
+1. Read the notes files and run `git log --oneline -40`.
+2. Run `npx tsc --noEmit -p .`.
+3. Relaunch only the unfinished builders, with their row in the Builders table below plus "resume from your notes file". The original brief text is in this session's history. Re-create it from the Builders table, `docs/14-builder-brief.md`, and the item rows above.
+4. When all are done, re-release No. 02 as **r2**.
+5. Re-release Nos. 01, 05 and 08 to pick up the sweep fixes (each per its EDIT.md › Release), batched with any other fixes for those films.
+
 Film: `src/cinema/songs/andyet/` (video id `andyet-3d`, edit map `EDIT.md`). Heroes: `src/cinema/heroes/godtable.ts`, `cards*.ts`, `pieces*.ts`, `lightplayer.ts`. The user's screenshots, one per item: `docs/img/feedback/02-and-yet/`.
 
 ## The ten items (the user's words, then the plan)
