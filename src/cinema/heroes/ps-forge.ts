@@ -1954,6 +1954,11 @@ export class Forge {
   }
 
   anchor(name: 'anvil' | 'nozzle' | 'cylinder' | 'coil' | 'valve' | 'thermo' | 'card' | 'sheet' | 'rip' | 'hearth' | 'head' | 'handF' | 'handB' | 'title' | 'question' | 'bench' | 'trough' | 'titleBlock'): THREE.Vector3 {
+    // fixed places are in the forge's own frame: hand back world points (the forge may be a scaled diorama)
+    const W = (v: THREE.Vector3) => {
+      this.group.updateWorldMatrix(true, false);
+      return this.group.localToWorld(v);
+    };
     switch (name) {
       case 'titleBlock': {
         // the blueprint's empty title block (sheet coords u ≈ W − 0.11, v ≈ 0.055)
@@ -1961,7 +1966,7 @@ export class Forge {
         return this.blueprint.group.localToWorld(V3(BP.w - 0.11 - BP.w / 2, 0.002, -(0.055 - BP.h / 2)));
       }
       case 'anvil':
-        return FORGE.anvil.clone();
+        return W(FORGE.anvil.clone());
       case 'nozzle':
       case 'cylinder':
       case 'coil':
@@ -1972,11 +1977,11 @@ export class Forge {
       case 'card':
         return this.card.group.getWorldPosition(new THREE.Vector3());
       case 'sheet':
-        return FORGE.sheet.clone();
+        return W(FORGE.sheet.clone());
       case 'rip':
-        return FORGE.rip.clone();
+        return W(FORGE.rip.clone());
       case 'hearth':
-        return FORGE.hearth.clone();
+        return W(FORGE.hearth.clone());
       case 'head':
         return this.smith.world('head', 22, 168);
       case 'handF':
@@ -1984,11 +1989,11 @@ export class Forge {
       case 'handB':
         return this.smith.world('handB', 29, 106);
       case 'title':
-        return FORGE.title.clone();
+        return W(FORGE.title.clone());
       case 'question':
         return this.question.getWorldPosition(new THREE.Vector3());
       case 'bench':
-        return FORGE.bench.clone();
+        return W(FORGE.bench.clone());
     }
   }
   /** the lattice halo of the blueprint and the rip (call from hud) */

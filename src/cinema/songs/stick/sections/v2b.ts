@@ -53,6 +53,10 @@ const FORGE_AT = new THREE.Vector3(-5.6, 0, 3.2);
 const FORGE_SCALE = 0.42;
 /** L: the pull-back: from v2a's last framing (forge-local, scaled) to the whole line of pools */
 const L_START = { l: { pos: new THREE.Vector3(-1.75, 1.05, 2.55), tgt: new THREE.Vector3(-1.95, 0.78, -0.5), fov: 44 }, p: { pos: new THREE.Vector3(-2.3, 1.05, 2.6), tgt: new THREE.Vector3(-2.35, 0.8, -0.6), fov: 60 } };
+/** L: the diorama's hearth (a little lower than in v2a: from out here its flames bloom) */
+const L_HEARTH = 0.7;
+/** L, through "mind": the whole forge diorama with its rip glowing above it (forge-local, scaled) */
+const L_MID = { l: { pos: new THREE.Vector3(0.6, 2.2, 6.2), tgt: new THREE.Vector3(0.1, 1.15, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(0.2, 2.4, 8.4), tgt: new THREE.Vector3(0.0, 1.35, -0.6), fov: 58 } };
 const L_END = { l: { pos: new THREE.Vector3(-10.5, 7.5, 12.5), tgt: new THREE.Vector3(5.0, 0.3, -3.2), fov: 40 }, p: { pos: new THREE.Vector3(-7.5, 14, 15), tgt: new THREE.Vector3(6.5, 0.3, -4.2), fov: 60 } };
 /** T: the tic-tac-toe game (X then O, a draw), one move every TTT_STEP s from "Tic-tac-toe" */
 const TTT_GAME = ['b2', 'a1', 'c3', 'a3', 'a2', 'c2', 'b1', 'b3', 'c1'];
@@ -195,7 +199,7 @@ const section: CinemaSection = {
       F.set(cin, {
         t,
         sub,
-        hearth: 1,
+        hearth: L_HEARTH,
         rip: 0.4 + 0.6 * smooth(seg(t, T.mind - 0.3, T.mind + 0.2)),
         drop: 0,
         smith: sm,
@@ -215,13 +219,14 @@ const section: CinemaSection = {
     let fov = 40;
     let focus: number | undefined;
     if (shot === 'L') {
-      // from v2a's last framing (the forge, now on the velvet) back to the whole line of pools
-      const u = easeInOutCubic(seg(t, T.t0 + 0.1, T.tictactoe - 0.35));
-      const sp = L_START[k].pos.clone().multiplyScalar(FORGE_SCALE).add(FORGE_AT);
-      const st = L_START[k].tgt.clone().multiplyScalar(FORGE_SCALE).add(FORGE_AT);
-      pos = sp.lerp(L_END[k].pos, u);
-      tgt = st.lerp(L_END[k].tgt, u);
-      fov = lerp(L_START[k].fov, L_END[k].fov, u);
+      // from v2a's last framing back to the whole forge diorama (its rip glowing on "mind"), then, as the
+      // pools switch on, up and back to the whole line of boards
+      const toW = (v: THREE.Vector3) => v.clone().multiplyScalar(FORGE_SCALE).add(FORGE_AT);
+      const u1 = easeInOutCubic(seg(t, T.t0 + 0.05, T.mind));
+      const u2 = easeInOutCubic(seg(t, T.knows - 0.1, T.tictactoe - 0.35));
+      pos = toW(L_START[k].pos).lerp(toW(L_MID[k].pos), u1).lerp(L_END[k].pos, u2);
+      tgt = toW(L_START[k].tgt).lerp(toW(L_MID[k].tgt), u1).lerp(L_END[k].tgt, u2);
+      fov = lerp(lerp(L_START[k].fov, L_MID[k].fov, u1), L_END[k].fov, u2);
       focus = pos.distanceTo(tgt);
     } else {
       const rung = shot === 'T' ? LADDER.ttt : shot === 'C' ? LADDER.chess : shot === 'F' ? LADDER.fog : LADDER.edge;
@@ -284,7 +289,7 @@ const section: CinemaSection = {
     if (shot === 'L') {
       S.forge.glow(cin, 0.8);
       const m = at(S.forge.anchor('rip'));
-      readout(cin, m.x + (P ? -60 : 50), m.y - (P ? 90 : 20), V2B.mind.label, V2B.mind.value, smooth(seg(t, T.mind - 0.1, T.mind + 0.25)) * (1 - smooth(seg(t, T.knows + 0.2, T.more + 0.2))), { color: '#9EC2FF', align: P ? 'center' : 'left' });
+      readout(cin, P ? cin.W / 2 : m.x + 160, P ? m.y - 360 : m.y - 160, V2B.mind.label, V2B.mind.value, smooth(seg(t, T.mind - 0.1, T.mind + 0.25)) * (1 - smooth(seg(t, T.knows + 0.2, T.more + 0.2))), { color: '#9EC2FF', align: P ? 'center' : 'left', from: { x: m.x, y: m.y }, ring: 22 });
       const a = smooth(seg(t, T.than, T.you1 + 0.2));
       readout(cin, cin.W / 2, P ? 300 : 150, V2B.title, V2B.titleSub, a, { align: 'center', k: 1.15 });
     }

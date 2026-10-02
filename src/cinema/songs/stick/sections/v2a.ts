@@ -78,8 +78,8 @@ const INSERT_TAG = { l: { at: new THREE.Vector3(0.5, 0.2, -0.15), scale: 0.4, ya
 const CARD_LIGHT = 1;
 /** cameras (landscape / portrait): position, target, fov */
 const CAM = {
-  A0: { l: { pos: new THREE.Vector3(0.6, 1.55, 4.6), tgt: new THREE.Vector3(0.25, 1.35, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(-0.1, 1.6, 4.6), tgt: new THREE.Vector3(-0.15, 1.55, -0.6), fov: 58 } },
-  A1: { l: { pos: new THREE.Vector3(0.2, 1.4, 3.3), tgt: new THREE.Vector3(-0.05, 1.1, -0.2), fov: 40 }, p: { pos: new THREE.Vector3(-0.15, 1.45, 3.5), tgt: new THREE.Vector3(-0.2, 1.25, -0.2), fov: 56 } },
+  A0: { l: { pos: new THREE.Vector3(0.6, 1.55, 4.6), tgt: new THREE.Vector3(0.25, 1.35, -0.6), fov: 42 }, p: { pos: new THREE.Vector3(-0.35, 1.6, 4.9), tgt: new THREE.Vector3(-0.35, 1.5, -0.6), fov: 60 } },
+  A1: { l: { pos: new THREE.Vector3(0.2, 1.4, 3.3), tgt: new THREE.Vector3(-0.05, 1.1, -0.2), fov: 40 }, p: { pos: new THREE.Vector3(-0.3, 1.45, 3.7), tgt: new THREE.Vector3(-0.3, 1.25, -0.2), fov: 58 } },
   B: { l: { pos: new THREE.Vector3(-0.22, 1.72, 0.62), tgt: new THREE.Vector3(-0.22, 0.8, 0.06), fov: 36 }, p: { pos: new THREE.Vector3(-0.2, 2.5, 0.42), tgt: new THREE.Vector3(-0.2, 0.8, 0.04), fov: 50 } },
   C: { l: { pos: new THREE.Vector3(0.25, 1.25, 3.2), tgt: new THREE.Vector3(0.15, 0.95, -0.2), fov: 40 }, p: { pos: new THREE.Vector3(-0.2, 1.3, 3.6), tgt: new THREE.Vector3(-0.35, 1.0, -0.1), fov: 60 } },
   D: { l: { pos: new THREE.Vector3(0.05, 1.3, 3.4), tgt: new THREE.Vector3(0.1, 1.1, -0.2), fov: 40 }, p: { pos: new THREE.Vector3(-0.2, 1.35, 4.1), tgt: new THREE.Vector3(-0.3, 1.15, -0.1), fov: 60 } },
