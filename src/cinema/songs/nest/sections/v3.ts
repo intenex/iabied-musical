@@ -152,6 +152,8 @@ const STARLINE_MAX = 0.42;
 const FEST_CLEAR = 1.75;
 /** distance haze over the land (cn-world; lower = the far valley stays dark) */
 const HAZE = 0.2;
+/** the camera-side fill per shot (the moon backlights these; 0 = none) */
+const CAM_FILL: Partial<Record<Shot, number>> = { B: 0.5, F: 1.6, D: 0.25 };
 /** grades */
 /** deeper blacks than the world's base grade (the bar's frames sit on true black) */
 const CONTRAST = 1.13;
@@ -176,6 +178,8 @@ interface World {
   trailHer: MindTrail;
   star: WarmStar;
   ledge: THREE.Mesh;
+  /** a soft cool fill from the camera's side (the moon backlights B and F: without it the birds are black blobs) */
+  camFill: THREE.DirectionalLight;
 }
 let W: World;
 let T: V3Times;
@@ -462,7 +466,9 @@ const section: CinemaSection = {
     ctx.group.add(trailHim.mesh, trailHer.mesh);
     const star = new WarmStar(cin.lensUniforms);
     ctx.group.add(star.mesh);
-    W = { world, fest, part, hist, histRock, inst, flock, flockBirds, him, her, trailHim, trailHer, star, ledge };
+    const camFill = new THREE.DirectionalLight(new THREE.Color(CN.moon), 0);
+    ctx.group.add(camFill, camFill.target);
+    W = { world, fest, part, hist, histRock, inst, flock, flockBirds, him, her, trailHim, trailHer, star, ledge, camFill };
     // look-dev only: ?v3dbg=nobump,nograss hides parts to find artefacts
     const dbgs = typeof location !== 'undefined' ? (new URLSearchParams(location.search).get('v3dbg') ?? '') : '';
     DBG_HIDE = [...dbgs.matchAll(/hide(\d+)/g)].map((m) => Number(m[1]));
@@ -620,6 +626,17 @@ const section: CinemaSection = {
         W.flock.set(i, { pos: cp, scale: FLOCK_COMPASS, yaw, wants: bearing + jitter, visible: true, smart: 0.3 + 0.4 * h1(i) });
       }
       W.flock.commit();
+    }
+
+    // ---- the camera-side fill (a bounce off the sky behind the lens), aimed at the camera's focus
+    const fillK = CAM_FILL[s] ?? 0;
+    W.camFill.intensity = fillK;
+    if (fillK > 0) {
+      const fwd = new THREE.Vector3();
+      cin.camera.getWorldDirection(fwd);
+      const fp = cin.camera.position.clone().addScaledVector(fwd, cam.focus);
+      W.camFill.target.position.copy(fp);
+      W.camFill.position.copy(cin.camera.position).add(V(0, 1.2, 0)).addScaledVector(fwd, -1.5);
     }
 
     // ---- the world: sky, grass, moon rig
