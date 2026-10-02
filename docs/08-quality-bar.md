@@ -2,6 +2,8 @@
 
 "Grown, Not Crafted" (No. 03, Cinema rebuild) is the bar for every video in this musical. **No video ships below it.** Its frames live in [`img/bar/`](img/bar/). Before, after and during every build, compare your frames with them at full size. The earlier references (`ref/study/`, the P(doom) video) are what got us here; ours now sit at or above them.
 
+**The second reference (2026-10-02): style fidelity.** The user asked that every film also match the art-style quality of [this post](https://x.com/cherry_mx_reds/status/2105816670896009224), where each medium (woodblock, X-ray, neon, stained glass, chalk, halftone newspaper, black-figure vase…) is so convincingly rendered that it reads as a real piece made in it. What makes it work, and how we apply it, is in [15-style-fidelity.md](15-style-fidelity.md). Score the **Style** rubric row beside the others.
+
 ## What the bar looks like
 
 Open these side by side with your work:
@@ -81,6 +83,7 @@ Common to all of them:
 - [ ] Every section scores at least 4 on every rubric row at full size, 16:9 and 9:16, including Clarity: a non-reader could explain every line from the picture.
 - [ ] Read-along lyrics: every line readable as sung, integrated, never clashing with the HUD.
 - [ ] Side by side with `img/bar/`, the new frames hold up.
+- [ ] Side by side with the style reference frames (`ref/styles/`, see [15-style-fidelity.md](15-style-fidelity.md)), the film's medium reads as real: its material, details, typography and wit. Style scores 4 or more.
 - [ ] **Text fits everywhere.** Every card, plate, label and sign lays its text out with `src/cinema/kit/fit.ts` (`fitText` / `fillFitted`, with a safe margin inside any printed frame). `npx tsx render/qa-fit.ts --video <id>` passes in both aspects. Then look at the cards in the actual shots too: a line that nearly touches a frame reads as touching it once the card is seen in perspective.
 - [ ] **No interpenetration.** A hand never passes through a card or prop it touches (attach held things to a grip frame), and stacked things layer correctly (a later card covers an earlier card's seal). Scrub every contact moment at 12 fps.
 - [ ] **Count what you draw.** Fingers on hands, legs on creatures, digits in numbers: the picture must match the words exactly (No. 02's "six-finger" hand once had seven).

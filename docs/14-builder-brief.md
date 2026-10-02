@@ -24,7 +24,7 @@ Fill in the `<…>` fields. Keep every rule; each one exists because something w
 You are builder <X> on No. <NN> "<Title>", a code-rendered music video in the IABIED musical repo at /Users/intenex/Dropbox/code/iabied-musical (video id `<id>`, Cinema 3D renderer, three.js). The director (me) owns song-wide files and will review your work at full size. Four other builders (<the other letters>, agent names <names>) work in parallel on other sections in the same working tree.
 
 ## Read first (in full)
-- `CLAUDE.md` (all five standing directives), `docs/08-quality-bar.md` and LOOK at the frames in `docs/img/bar/`, `docs/07-cinema.md`, `docs/09-lyrics.md`, `docs/11-editing.md`, `docs/models.md`.
+- `CLAUDE.md` (all five standing directives), `docs/08-quality-bar.md` and LOOK at the frames in `docs/img/bar/`, `docs/15-style-fidelity.md` and LOOK at its frames in `ref/styles/`, `docs/07-cinema.md`, `docs/09-lyrics.md`, `docs/11-editing.md`, `docs/models.md`.
 - `docs/storyboard-<NN>.md`: the whole thing, especially the idea, the look, recurring devices, ownership, the voices, and YOUR sections' shot lists (<SECTIONS>).
 - The brief `docs/book/<NN-slug>.md` (if its line table maps an older lyric, the take sings `songs/<NN-slug>/lyrics.md` and the score `src/videos/<slug>/score.ts`). Facts, pitfalls and Don'ts all apply.
 - The book chapter(s) `ref/book/chapters/<file>.md` (<which part>). It's copyrighted: never commit it, never paste long quotes on screen; paraphrase.

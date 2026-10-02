@@ -33,6 +33,7 @@ These are the user's standing requirements. They apply to every video, every ses
    - Section builders follow this from the first line they write, and the director checks it before sign-off.
 5. **Art direction you can build in code.** Strongly prefer a music video direction where everything can be drawn and modelled programmatically, extremely slick and in a superb style, with confidence (the user's direction, 2026-10-01).
    - Pick a look that stands without downloaded assets: paper, ink, engraving, type, light, glass, brass, abstraction. Creatures and people don't have to be photoreal in it.
+   - Render that look as a real medium, at the quality of the style reference in [docs/15-style-fidelity.md](docs/15-style-fidelity.md) (the user's direction, 2026-10-02): its material, its details, its typography and its wit, never a tint. The rubric's **Style** row scores it.
    - Real 3D models are always allowed when you strongly think they're the way to go, for example No. 02 And Yet, where realistic animals were the point. Process: [docs/models.md](docs/models.md).
    - **No credits inside the films.** Credits for models and other assets go on a separate credit screen the user will add later. Record them in `docs/models.md` and `assets/models.json`.
 
