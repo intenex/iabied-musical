@@ -37,9 +37,9 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 - [x] Score matched to the take (commit 04c2364)
 - [x] Aligned and QA passed. Every section is anchored; two held-chorus "How"s are anchored in `anchors.json`; the inaudible "(How was that allowed?)" echo is dropped; the sync sheet was checked row by row (commit 355cba2)
 - [x] Handoff docs: `docs/13-handoff.md`, `docs/14-builder-brief.md`, this file
-- [ ] Book brief and Ch. 6 read; `docs/storyboard-08.md` written and committed
-- [ ] Film folder scaffolded (video.ts, palette.ts, look.ts, copy.ts, EDIT.md, placeholder sections), registered in `src/videos/index.ts`
-- [ ] Builders A–E launched (status per builder below)
+- [x] Book brief and Ch. 6 read; `docs/storyboard-08.md` written and committed (a33cc0c)
+- [x] Film folder scaffolded (video.ts, palette.ts, look.ts, copy.ts, EDIT.md, placeholder sections), registered in `src/videos/index.ts`, plus a 'fire' lyric theme in the kit (17f0d3d)
+- [x] Builders A–E launched on 2026-10-02 (status per builder below)
 - [ ] Director round-2 reviews; every rubric row at 4+ in both aspects
 - [ ] Director seams pass; whole-film contact sheet; EDIT.md Release section
 - [ ] Final render from a worktree (both aspects); phone cuts
@@ -50,11 +50,13 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 
 | builder | owns | status |
 |---|---|---|
-| ps-a | | not launched |
-| ps-b | | not launched |
-| ps-c | | not launched |
-| ps-d | | not launched |
-| ps-e | | not launched |
+| ps-a | intro, v1; heroes `ps-shore.ts` (world, fire, lit circle), `ps-codex.ts` (figures, speech scrolls, unInk, glyphs) | launched; APIs due first |
+| ps-b | pre, ch1; heroes `ps-ship.ts` (lattice galleon, `toMind`), `ps-stick.ts` (stick beam, HOW WAS THAT ALLOWED? type) | launched; APIs due first |
+| ps-c | v2a, v2b; heroes `ps-forge.ts`, `ps-boards.ts` (D reuses the boards) | launched |
+| ps-d | ch2, final, outro; no heroes (composes A, B, C) | launched |
+| ps-e | br1, br2; hero `ps-signals.ts` | launched |
+
+The briefs follow `docs/14-builder-brief.md`, with the specifics taken from the storyboard's shot lists. To re-brief a builder in a new session, rebuild its brief from the template plus its storyboard sections, and add: "You are resuming builder X. Read your EDIT.md block and `git log -- <your files>` for what's done."
 
 ## Decisions and notes
 
@@ -63,4 +65,9 @@ The user's request (2026-10-02): "Here's the next song", meaning build it to the
 
 ## Next step
 
-Read `docs/book/08-point-a-stick.md` and the Ch. 6 text in `ref/book/chapters/` in full, then write `docs/storyboard-08.md`. Use `docs/storyboard-07.md` as the structural template, with a code-drawable look (directive 5).
+The builders are building. As director:
+- Relay each shared hero's API to its users when it lands (A's shore and codex go to B, D and E; B's ship and stick go to A, C, D and E; C's boards go to D).
+- Check first frames early.
+- Then do round-2 reviews at full size in both aspects (the format is in `docs/14-builder-brief.md`).
+
+Watch `git log --oneline` for builder commits.
