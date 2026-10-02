@@ -205,7 +205,7 @@ export class Outside {
     const g = this.group;
     // the sky: a big dome, daylight warm at the horizon
     this.skyMat = new THREE.MeshBasicMaterial({ map: skyTexture(), side: THREE.BackSide, fog: false });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 48, 24, Math.PI * 0.5, Math.PI, 0, Math.PI * 0.55), this.skyMat);
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(90, 48, 24, Math.PI * 0.85, Math.PI * 1.3, 0, Math.PI * 0.55), this.skyMat);
     sky.position.set(0, -4, 0);
     g.add(sky);
     // the sun disc (HDR, blooms) low over the far lawn
@@ -389,11 +389,11 @@ export class Outside {
   /** the stake sign by the exhibit (call after plateFonts()) */
   buildSign() {
     const p = plate(this.env, { id: 'quiz/v3/lawn-sign', title: V3.lawnSign.title, sub: V3.lawnSign.sub, w: 0.2, h: 0.09, style: 'enamel', split: 0.55 });
-    p.group.position.set(-0.2, 0.17, LAWN.blade.z + 0.18);
-    p.group.rotation.set(-0.25, 0.25, 0);
+    p.group.position.set(-0.42, 0.17, LAWN.blade.z + 0.06);
+    p.group.rotation.set(-0.25, 0.45, 0);
     this.group.add(p.group);
     const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.13, 8), chrome(this.env));
-    stake.position.set(-0.2, 0.065, LAWN.blade.z + 0.17);
+    stake.position.set(-0.42, 0.065, LAWN.blade.z + 0.05);
     this.group.add(stake);
     this.signPlate = p.group;
   }

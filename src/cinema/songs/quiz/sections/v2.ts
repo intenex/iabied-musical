@@ -120,7 +120,7 @@ const CAM = {
   F1: { l: { pos: new THREE.Vector3(0.0, 1.17, 3.3), tgt: new THREE.Vector3(0.1, 1.17, 0.9), fov: 21 }, p: { pos: new THREE.Vector3(0.0, 1.13, 4.1), tgt: new THREE.Vector3(0.06, 1.13, 0.9), fov: 25 } },
   F2: { l: { pos: new THREE.Vector3(-0.45, 1.1, 2.55), tgt: new THREE.Vector3(-0.52, 1.05, 1.45), fov: 32 }, p: { pos: new THREE.Vector3(-1.1, 1.02, 2.4), tgt: new THREE.Vector3(-0.8, 1.1, 1.82), fov: 44 } },
   G: { l: { pos: new THREE.Vector3(-0.35, 0.5, 5.02), tgt: new THREE.Vector3(-1.42, 0.82, 2.87), fov: 32 }, p: { pos: new THREE.Vector3(-0.8, 0.55, 5.67), tgt: new THREE.Vector3(-1.42, 0.95, 2.87), fov: 44 } },
-  H: { l: { pos: new THREE.Vector3(-2.2, 0.95, 10.4), tgt: new THREE.Vector3(-2.6, 2.9, -2.5), fov: 40 }, p: { pos: new THREE.Vector3(-2.6, 1.0, 11.6), tgt: new THREE.Vector3(-2.8, 3.1, -2.5), fov: 58 } },
+  H: { l: { pos: new THREE.Vector3(-1.2, 2.95, 15.3), tgt: new THREE.Vector3(-2.6, 2.1, -2.5), fov: 46 }, p: { pos: new THREE.Vector3(-2.0, 2.8, 15.4), tgt: new THREE.Vector3(-3.2, 3.4, -2.5), fov: 60 } },
 };
 const APERTURE = { wide: 0.018, close: 0.006 };
 const GRADE = { exposure: 1.05, bloom: 0.4, halation: 0.22, vignette: 0.42, contrast: 1.08, saturation: 1.02 };
@@ -330,8 +330,8 @@ const section: CinemaSection = {
         break;
       default:
         c = camLerp('H', 'H', 0, P);
-        c.pos.y += seg(t, T.ooh - 0.1, T.t1) * 0.35;
-        c.pos.z -= seg(t, T.ooh - 0.1, T.t1) * 0.8;
+        c.pos.y += seg(t, T.ooh - 0.1, T.t1) * 0.15;
+        c.pos.z -= seg(t, T.ooh - 0.1, T.t1) * 1.2;
     }
     const v = verdict(t, T.ding1, 'ding');
     let kk = 0;
@@ -355,7 +355,7 @@ const section: CinemaSection = {
     const domeDown = smooth(seg(t, T.tight - DOME_DROP, T.tight));
     let turn = lerp(-0.4, TURN_B, smooth(seg(t, T.t0, T.rip)));
     if (t > T.its) turn = lerp(turn, 0, smooth(seg(t, T.its, T.ding1)));
-    const oooh = t >= T.ooh ? 0.75 + 0.25 * hit(t, T.ooh, 0.5) : 0;
+    const oooh = t >= T.ooh ? 1 : 0;
     const closeShot = shot === 'B' || shot === 'C' || shot === 'D2';
     studio.update(cin, {
       t,
@@ -364,7 +364,7 @@ const section: CinemaSection = {
       // the special: a small cool spot on the bin's tags while the parts land, then on the phone
       special:
         shot === 'A' || shot === 'B' || shot === 'C' || shot === 'D1' || shot === 'D2'
-          ? { pos: new THREE.Vector3(1.6, 3.0, 4.2), target: LAYOUT.bin[k].clone().setY(0.85), color: 0xfff1dc, power: P ? 5 : 8, angle: 0.26 }
+          ? { pos: new THREE.Vector3(1.6, 3.0, 4.2), target: LAYOUT.bin[k].clone().setY(0.85), color: 0xfff1dc, power: P ? 3 : 4, angle: 0.26 }
           : { pos: new THREE.Vector3(-0.2, 3.2, 3.6), target: LAYOUT.phone.clone().setY(1.0), color: 0xdfe8ff, power: shot === 'F2' ? 30 : 12, angle: 0.22 },
       plinth: { rise, turn, dome: 1 - domeUp * (1 - domeDown), glow: 0.6 },
       signs: { oooh },
@@ -525,7 +525,7 @@ const section: CinemaSection = {
     // F1 (late) and F2: the plain caption; F2 adds NEARBY by the phone
     if ((shot === 'F1' && t > T.right) || shot === 'F2') {
       const a = shot === 'F2' ? 1 : clamp01((t - T.right) / 0.2);
-      caption(cin, V2.caption, { id: 'quiz/v2/caption', y: P ? 0.2 : 0.13, w: P ? 0.84 : 0.46, a, glow: 1 });
+      caption(cin, V2.caption, { id: 'quiz/v2/caption', y: P ? 0.2 : 0.13, x: P ? 0.5 : 0.6, w: P ? 0.84 : 0.42, a, glow: 1 });
     }
     if (shot === 'F2') {
       const p = cin.project(S.phone.topWorld());

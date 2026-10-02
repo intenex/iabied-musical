@@ -501,7 +501,7 @@ export class Computer {
   private buildBin() {
     const env = this.env;
     const R = this.binRoot;
-    const wireMat = chrome(env, { roughness: 0.16 });
+    const wireMat = chrome(env, { roughness: 0.32, env: 0.6 });
     const { w, d, h, standH, wire } = BIN;
     const geos: THREE.BufferGeometry[] = [];
     const rod = (a: THREE.Vector3, b: THREE.Vector3, r = wire) => {
