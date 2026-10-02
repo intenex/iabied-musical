@@ -91,7 +91,9 @@ const P5_CAM = { land: [new THREE.Vector3(1.05, 1.75, -4.3), new THREE.Vector3(1
 const P6_CAM = { land: [new THREE.Vector3(0.05, 1.42, 1.35), new THREE.Vector3(1.75, 1.35, -1.5)], port: [new THREE.Vector3(0.2, 1.5, 2.0), new THREE.Vector3(1.6, 1.3, -1.5)] };
 /** P7/P8: she kneels at the sheet's left; the camera over the sheet */
 const DRAW_LOOKOUT = new THREE.Vector3(0.38, 0, -1.74);
-const P7_CAM = { land: [new THREE.Vector3(1.3, 1.95, 0.25), new THREE.Vector3(0.88, 0.1, -1.66)], port: [new THREE.Vector3(1.1, 2.45, -0.6), new THREE.Vector3(1.08, 0.06, -1.65)] };
+/** P7/P8: the skeptic stands back a little, watching her draw */
+const SKEPTIC_WATCH = new THREE.Vector3(2.35, 0, -1.4);
+const P7_CAM = { land: [new THREE.Vector3(1.5, 2.05, 0.85), new THREE.Vector3(0.85, 0.3, -1.7)], port: [new THREE.Vector3(1.1, 2.45, -0.6), new THREE.Vector3(1.08, 0.06, -1.65)] };
 const P8_CAM = { land: [new THREE.Vector3(1.25, 0.95, -0.55), new THREE.Vector3(1.07, 0.05, -1.66)], port: [new THREE.Vector3(1.12, 2.35, -0.75), new THREE.Vector3(1.1, 0.04, -1.66)] };
 /** read-along placement per shot: [landscape, portrait] (fraction of the frame height) */
 const LYRIC: Record<Shot, [number, number]> = { P1: [0.15, 0.13], P3: [0.86, 0.84], P4: [0.17, 0.15], P5: [0.13, 0.12], P6: [0.86, 0.84], P7: [0.13, 0.12], P8: [0.13, 0.12], P9: [0.84, 0.8] };
@@ -304,7 +306,7 @@ const section: CinemaSection = {
       const by = sp.shot === 'P7' ? 22 + 8 * Math.sin(drawing * 18) : -6 + 3 * Math.sin(drawing * 22);
       const brush = S.sheet.world(bx, by).add(new THREE.Vector3(0, 0.03, 0));
       fig(S.lookout, DRAW_LOOKOUT, cam, PLACES.sheet, { kneel: 1, hold: 'brush', lean: 0.3, head: 0.3, armToWorld: brush, bend: 1 });
-      fig(S.skeptic, PLACES.skeptic, cam, PLACES.sheet, { arm: [0.3, 1.6], backArm: [0.4, 1.8], lean: 0.1, head: 0.15 });
+      fig(S.skeptic, SKEPTIC_WATCH, cam, PLACES.sheet, { arm: [0.3, 1.6], backArm: [0.4, 1.8], lean: 0.1, head: 0.15 });
       placeSheet(t, slamT, cam);
     } else {
       // P9: he laughs: "A stick!"
