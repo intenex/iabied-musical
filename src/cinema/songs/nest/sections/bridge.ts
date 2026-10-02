@@ -331,9 +331,9 @@ function shotE2(ctx: SectionCtx, t: number) {
 }
 
 /** E1: her face. The camera sits in front of her, a little low; she turns to him on "Oh" */
-const E1_CAM = { off: new THREE.Vector3(-0.32, 0.02, -0.55), look: new THREE.Vector3(0.04, 0.0, 0) };
+const E1_CAM = { off: new THREE.Vector3(0.66, 0.02, -0.2), look: new THREE.Vector3(0.0, -0.01, 0), fov: 24, fovP: 38, aperture: 0.008 };
 /** G: his face, hopeful, looking up. Camera in front of him, low, looking up a little */
-const G_CAM = { off: new THREE.Vector3(0.22, -0.02, -0.5), look: new THREE.Vector3(0, 0.02, 0) };
+const G_CAM = { off: new THREE.Vector3(0.4, -0.05, -0.3), look: new THREE.Vector3(-0.02, 0.03, 0), fov: 28, fovP: 42, aperture: 0.006 };
 /** F: the sky shot. Camera low behind the birds' heads; the constellation hangs in the sky ahead */
 const F_CAM = { pos: new THREE.Vector3(0.0, 0.2, 0.62), tgt: new THREE.Vector3(-0.05, 1.05, -1.5) };
 /** the constellation: its direction from the hill (up toward the -z sky), distance, and width (fraction of the frame) */
@@ -355,9 +355,10 @@ function shotE1(ctx: SectionCtx, t: number, sub: SubFrame) {
   const turn = smooth(seg(t, T.oh - 0.15, T.love2 + 0.2));
   hill.pose(cin, sub, { shot: 'E1', t, turn });
   const head = hill.her.headWorld();
-  const pos = head.clone().add(E1_CAM.off).add(new THREE.Vector3(0.03 * seg(t, starts().E1, starts().E2), 0, 0));
+  // over his shoulder (he's soft in the foreground), she turns her face to him: toward us
+  const pos = head.clone().add(E1_CAM.off).add(new THREE.Vector3(-0.04 * seg(t, starts().E1, starts().E2), 0, 0));
   const tgt = head.clone().add(E1_CAM.look);
-  cin.shot(pos, tgt, { fov: cin.portrait ? 46 : 30, aperture: 0.006, focus: pos.distanceTo(hill.her.eyeWorld()) });
+  cin.shot(pos, tgt, { fov: cin.portrait ? E1_CAM.fovP : E1_CAM.fov, aperture: E1_CAM.aperture, focus: pos.distanceTo(hill.her.eyeWorld()) });
   hill.pose(cin, sub, { shot: 'E1', t, turn, camAt: pos });
   hillGrade(ctx);
 }
@@ -368,9 +369,10 @@ function shotG(ctx: SectionCtx, t: number, sub: SubFrame) {
   const hope = smooth(seg(t, T.cant - 0.1, T.teach + 0.2));
   hill.pose(cin, sub, { shot: 'G', t, hope });
   const head = hill.him.headWorld();
-  const pos = head.clone().add(G_CAM.off).add(new THREE.Vector3(0, 0, 0.04 * seg(t, starts().G, starts().H)));
+  // a low three-quarter profile against the sky, a slow push
+  const pos = head.clone().add(G_CAM.off).multiplyScalar(1).add(new THREE.Vector3(-0.04, 0, 0.03).multiplyScalar(seg(t, starts().G, starts().H)));
   const tgt = head.clone().add(G_CAM.look);
-  cin.shot(pos, tgt, { fov: cin.portrait ? 46 : 30, aperture: 0.006, focus: pos.distanceTo(hill.him.eyeWorld()) });
+  cin.shot(pos, tgt, { fov: cin.portrait ? G_CAM.fovP : G_CAM.fov, aperture: G_CAM.aperture, focus: pos.distanceTo(hill.him.eyeWorld()) });
   hill.pose(cin, sub, { shot: 'G', t, hope, camAt: pos });
   hillGrade(ctx);
 }
