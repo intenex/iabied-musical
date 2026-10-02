@@ -263,7 +263,7 @@ const section: CinemaSection = {
     const u = seg(t, a, b);
     const rocket = seg(t, T.try + E_CLIMB.lag, T.tryHeld - E_CLIMB.hold);
     const place: LyricLook['place'] =
-      s === 'g' ? (u > 0.35 ? 0.4 : ctx.cin.portrait ? 0.6 : 'high') : s === 'e' ? (rocket > 0.5 ? 'low' : 'high') : s === 'f2' ? 'low' : s === 'a' ? 'low' : 'high';
+      s === 'g' ? (ctx.cin.portrait ? (u < 0.15 ? 0.36 : 'low') : u > 0.35 ? 0.4 : 'high') : s === 'e' ? (rocket > 0.5 ? 'low' : 'high') : s === 'f2' ? 'low' : s === 'a' ? 'low' : 'high';
     return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
   },
 };
