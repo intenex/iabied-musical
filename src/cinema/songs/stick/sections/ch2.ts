@@ -100,6 +100,8 @@ const L_DRAW = 0.4;
 const DASHES = 5;
 /** E: shutter (fraction of a frame) */
 const E_SHUTTER = 0.15;
+/** C: the lift over the ladder is fast; a shorter shutter keeps it from smearing */
+const LIFT_SHUTTER = 0.22;
 /** F: the small pool closing on the empty square: radius from → to (world) */
 const F_POOL: [number, number] = [0.9, 0.32];
 /** cameras: offsets from each shot's subject (world; 16:9 / 9:16) */
@@ -136,6 +138,8 @@ const BACKING_SCALE = 1.8;
 const GRADE = { exposure: 0.95, bloom: 0.24, vignette: 0.55, contrast: 1.12 };
 /** the haze in each pool's beam (builder C's beam, 0..1): low, so the boards keep their blacks */
 const BEAM = 0.22;
+/** how far the unknown-rules board's edge has dissolved in ch2 (builder C's edge 0..1) */
+const EDGE = 0.35;
 /** D: the shot over the cards sits a little darker, the strikes a little softer, so the words keep their contrast */
 const D_EXPOSURE = 0.85;
 const D_GLOW = 0.7;
@@ -182,7 +186,7 @@ function stickSpecs(s: Shot): StickSpec[] {
   if (s === 'C') {
     st(C_FROM, onChess(C_PIECE, 0.8), T.allowed1, { dur: 0.5, hold: 4 });
     // on "game": lines already ruled across the velvet toward every board
-    for (const a of W.ahead) out.push({ from: a.from, to: a.to, t0: T.game - 0.45 + a.d, dur: 0.22, hold: 6, width: 1.1, glow: 0.55, flash: 0, ticks: 0.25 });
+    for (const a of W.ahead) out.push({ from: a.from, to: a.to, t0: T.game - 0.45 + a.d, dur: 0.22, hold: 6, width: 1.1, glow: 0.55, flash: 0, ticks: 0 });
   }
   if (s === 'E') {
     // the landing square ruled round in lattice light: the opponent already marked it
@@ -309,8 +313,9 @@ const section: CinemaSection = {
       for (let i = 0; i < AHEAD_PER; i++) {
         const a = ((i + 0.5) / AHEAD_PER) * Math.PI * 2 + hash(i * 3.1 + k.length) * 0.5 + (k === 'chess' ? 0.3 : 0);
         const dir = V(Math.cos(a), 0, Math.sin(a));
-        // keep to the open velvet in front of and behind the row of boards
+        // keep to the open velvet behind and beside the row of boards (never from under the lifting camera)
         if (Math.abs(dir.x) > 0.8) dir.set(Math.sign(dir.x) * 0.55, 0, Math.sign(dir.z || 1) * 0.83);
+        if (dir.z > 0.3) dir.set(dir.x, 0, -dir.z);
         ahead.push({ from: at.clone().addScaledVector(dir, 14 + 6 * hash(i * 7.7)).setY(0.02), to: at.clone().addScaledVector(dir, 2.75).setY(0.02), d: 0.03 * ahead.length * 0.4 });
       }
     }
@@ -352,12 +357,14 @@ const section: CinemaSection = {
         fog: 0.5,
         light: 0.7,
         beam: BEAM,
-        placard: 1,
+        // (its placard would stand in front of the lens in B)
+        placard: s === 'B' ? 0 : 1,
         mod: (id, p) => {
           if (id === B_PIECE) Object.assign(p, struck(t, T.and2 - INK_EARLY, B_TIP));
         },
       },
-      edge: { light: 1, edge: 1, placard: 1, beam: BEAM },
+      // (the unknown-rules board only half dissolved here: its endless squares would sheet the whole velvet)
+      edge: { light: 1, edge: EDGE, placard: 1, beam: BEAM },
     });
     // ---- F: a small pool closing on the empty square
     W.pool.set({ at: onChess(E_TO), light: s === 'F' ? 1 : 0, radius: lerp(F_POOL[0], F_POOL[1], smooth(seg(t, T.how3, T.t1))), height: 5, sub, time: t, beam: 0.4 });
@@ -388,7 +395,7 @@ const section: CinemaSection = {
   },
 
   // E: a short shutter keeps the knight crisp in the air
-  shutter: (ctx, t) => (shotAt(t) === 'E' ? E_SHUTTER : 0.5),
+  shutter: (ctx, t) => (shotAt(t) === 'E' ? E_SHUTTER : shotAt(t) === 'C' && t > T.game - 0.35 ? LIFT_SHUTTER : 0.5),
 
   hud(ctx, t) {
     const cin = ctx.cin;
