@@ -64,7 +64,7 @@ const D_WORD: keyof PatterTimes = 'smart2';
 /** F: VALID WHILE NEEDED lands on "needs" */
 const F_WORD: keyof PatterTimes = 'needs';
 /** the lamp's swing after each slam: amplitude (rad), decay (s), frequency (Hz) */
-const SWING = { B: 0.035, D: 0.13, I: 0.16, decay: 0.9, hz: 1.25 };
+const SWING = { B: 0.04, D: 0.2, I: 0.16, decay: 1.1, hz: 1.0 };
 /** camera kick on impacts (m) */
 const KICK = { B: 0.006, D: 0.012, I: 0.02 };
 /** A2: the lever climbs from SMART_FROM to SMART_TO between "grows" and the end of "wise", in steps */
@@ -97,6 +97,9 @@ const I_LEAD = 0.32;
 const J_AT = 0.2;
 /** I: the NO holds this long before the beat of black */
 const NO_HOLD = 0.72;
+/** I: the giant stamp sinks from this height to this one before it drops (hc-stamp units: the world height is
+ *  this × NO_SCALE × 0.6, so 0.12 puts its die at the top of the wide frame) */
+const NO_SINK: [number, number] = [0.13, 0.06];
 /** I: the giant stamp's size (× the real die) */
 const NO_SCALE = 8.5;
 /** I/J: the NO print floats this far over the pile's nominal top (tilted letters poke up) */
@@ -109,6 +112,10 @@ const PRINT_D = { x: 0.0, y: -0.012, rot: -0.22 };
 const PRINT_F = { x: 0.03, y: 0.012, rot: 0.15 };
 /** exposure for the close shots on lamp-lit paper (the lamp's pool is hot) */
 const PAPER_EXPOSURE = 0.72;
+/** I: a short shutter so the giant stamp's drop doesn't ghost */
+const SHUTTER_HIT = 0.22;
+/** B, D, F: a shorter shutter for the slams and lifts */
+const SHUTTER_SLAM = 0.3;
 /** grade per shot (spread over OFFICE_GRADE) */
 const GRADE = { bloom: 0.34, vignette: 0.46, contrast: 1.08 };
 
@@ -189,7 +196,18 @@ const shotEnd = (s: Shot) => {
 const slamB = (t: number) => slam(t, T[B_WORD], { hover: STAMP_HOVER });
 const slamD = (t: number) => slam(t, T[D_WORD], { hover: STAMP_HOVER, drop: 0.05 });
 const slamF = (t: number) => slam(t, T[F_WORD], { hover: STAMP_HOVER, drop: 0.05, hold: 0.16, lift: 0.3 });
-const slamI = (t: number) => slam(t, T.hit, { hover: 1.2, drop: 0.07, hold: 0.12, lift: 0.22, liftTo: 1.6 });
+/**
+ * the giant NO: it sinks slowly into the top of frame through I (the breath before the hit), then
+ * drops; it's still on the paper at the cut to J, where it has gone (the cut hides the lift)
+ */
+function slamI(t: number): SlamState {
+  const s = slam(t, T.hit, { hover: NO_SINK[1], drop: 0.07, hold: 0.5, lift: 0.3, liftTo: 1.6 });
+  if (t < T.hit - 0.07) {
+    const u = seg(t, T.hit - I_LEAD - 0.05, T.hit - 0.07);
+    return { ...s, height: lerp(NO_SINK[0], NO_SINK[1], u * u), show: 1, tilt: -0.04 * u };
+  }
+  return s;
+}
 const floodStart = () => T.neighborhoodEnd + 0.05;
 const floodEnd = () => T.wont4 - 0.2;
 /** when flood letter i leaves the tube (the rate accelerates from FLOOD_RATE[0] to [1]) */
@@ -350,11 +368,11 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     }
     case 'D': {
       // wider, from the front: the whole lamp behind the blotter, so its swing (and every shadow) reads
-      const wide = card.clone().add(P ? V3(-0.08, 0.26, 0.78) : V3(-0.1, 0.18, 0.54));
+      const wide = card.clone().add(P ? V3(-0.1, 0.3, 0.86) : V3(-0.12, 0.22, 0.62));
       const close = card.clone().add(P ? V3(-0.02, 0.3, 0.36) : V3(-0.03, 0.22, 0.26));
       const push = easeInOutCubic(seg(t, T.same2 - 0.2, T.good2End));
       const pos = wide.lerp(close, push);
-      const tgt = card.clone().add(V3(-0.13, 0.12, -0.16)).lerp(card.clone().add(V3(0, 0, -0.01)), push);
+      const tgt = card.clone().add(V3(-0.15, 0.17, -0.18)).lerp(card.clone().add(V3(0, 0, -0.01)), push);
       return { pos, tgt, fov: P ? 46 : 34, focus: pos.distanceTo(card), ap: 0.005 };
     }
     case 'E': {
@@ -390,8 +408,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
       const d = W.office.tubeMouth().dir;
       const side = new THREE.Vector3(-d.z, 0, d.x).normalize();
       // in front of the mouth and above: the letter sticks out toward us, its address up, the dark bore behind
-      const pos = mouth.clone().addScaledVector(d, P ? 0.5 : 0.36).addScaledVector(side, P ? 0.1 : 0.12).add(V3(0, P ? 0.16 : 0.15, 0)).addScaledVector(d, -0.04 * k);
-      const tip = mouth.clone().addScaledVector(d, 0.05).add(V3(0, -0.01, 0)).addScaledVector(side, P ? -0.035 : 0);
+      const pos = mouth.clone().addScaledVector(d, P ? 0.42 : 0.36).addScaledVector(side, P ? 0.2 : 0.12).add(V3(0, P ? 0.17 : 0.15, 0)).addScaledVector(d, -0.04 * k);
+      const tip = mouth.clone().addScaledVector(d, 0.05).add(V3(0, -0.01, 0)).addScaledVector(side, P ? 0.01 : 0);
       return { pos, tgt: tip, fov: P ? 44 : 30, focus: pos.distanceTo(tip), ap: 0.003 };
     }
     case 'I': {
@@ -543,9 +561,11 @@ const section: CinemaSection = {
     else W.stamp.set({ show: 0 });
     // the giant NO
     const noOn = s === 'I' || s === 'J' || s === 'K';
+    const noStampOn = s === 'I';
     if (noOn) {
       const top = pileTop(t) + NO_FLOAT;
-      W.noStamp.set({ pos: V3(PILE.centre.x - 0.02, top, PILE.centre.z), yaw: Math.PI / 2 - NO_ROT, scale: NO_SCALE, ...si });
+      if (noStampOn) W.noStamp.set({ pos: V3(PILE.centre.x - 0.02, top, PILE.centre.z), yaw: Math.PI / 2 - NO_ROT, scale: NO_SCALE, ...si });
+      else W.noStamp.set({ show: 0 });
       W.printNo.mesh.position.set(PILE.centre.x - 0.02, top, PILE.centre.z);
       W.printNo.set(inkMotion(t, T.hit));
     } else {
@@ -631,7 +651,7 @@ const section: CinemaSection = {
 
   shutter: (ctx, t) => {
     const s = shotAt(t);
-    return s === 'G1' || s === 'G2' || s === 'G3' || s === 'I' || s === 'J' ? 0.4 : 0.5;
+    return s === 'I' ? SHUTTER_HIT : s === 'B' || s === 'D' || s === 'F' ? SHUTTER_SLAM : s === 'G1' || s === 'G2' || s === 'G3' || s === 'J' ? 0.4 : 0.5;
   },
 };
 export default section;

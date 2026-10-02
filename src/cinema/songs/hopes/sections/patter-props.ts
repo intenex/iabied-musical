@@ -25,12 +25,13 @@ export const VAL = { w: 0.15, h: 0.19 };
 export const DEED = { w: 0.24, h: 0.165 };
 
 // ---------------------------------------------------------------- shared: a plane that bends and flexes
-function flexMat(mat: THREE.MeshStandardMaterial, w: number, h: number, extraVert = '', extraUniforms: Record<string, THREE.IUniform> = {}) {
+function flexMat(mat: THREE.MeshStandardMaterial, w: number, h: number, extraVert = '', extraUniforms: Record<string, THREE.IUniform> = {}, extraNormal = '') {
   const u = { uBend: { value: 0 }, uFlex: { value: 0 }, uHW: { value: w / 2 }, uHH: { value: h / 2 }, ...extraUniforms };
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>\nuniform float uBend, uFlex, uHW, uHH;\n${Object.keys(extraUniforms).map((k) => `uniform float ${k};`).join('\n')}`)
+      .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${extraNormal}`)
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -352,6 +353,14 @@ export class Deed {
         }
       }`,
       { uUnroll: { value: 1 } },
+      // the rolled part's normals turn with the paper, so the roll is lit like a roll (not a black rod)
+      `{
+        float xf = -uHW + uUnroll * 2.0 * uHW;
+        if (position.x > xf) {
+          float ang = (position.x - xf) / 0.011;
+          objectNormal = vec3(-sin(ang), 0.0, cos(ang));
+        }
+      }`,
     );
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(DEED.w, DEED.h, 160, 8), mat);
     this.mesh.rotation.x = -Math.PI / 2;
