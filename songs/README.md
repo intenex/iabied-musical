@@ -34,6 +34,14 @@ The audience is **laypeople who never read the book** and have no technical back
 6. **Facts and arithmetic are exact.** Rounded numbers must still add up (thirteen thousand + one eighty-seven thousand = two hundred thousand). Outside facts and recent events are verified, with sources in the song's revision notes.
 7. **Recent real events are welcome** when they make a point land harder, e.g. the 2026 OpenAI sandbox breakout in No. 04.
 8. **Every revision is logged** in a `## Revision notes` section at the end of the song file, as old → new with the reason.
+9. **Write for Suno's delivery** (learned from takes):
+   - Put **one sentence per line**, and add `[pause]` after a line that must land on its own. Suno runs spoken sentences together otherwise (No. 14's intro and outro).
+   - **Don't put a colon mid-phrase** if you don't want a stop there, and give a name or label its own line if it needs a beat ("Curse one: speed." rushed "speed").
+   - Write **"AI", not "A.I."** (the dots can read as stops).
+   - Put **a voice tag above every line** in duets (`[Female Vocal: THE LOOKOUT alone …]`). A tag only reliably carries to the next line.
+   - Parentheses are often (not always) sung as backing. Brackets are never sung.
+   - Fast patter and rap make technical lines unintelligible. Prefer sung lines at a tempo where every word is clear (No. 14's rewrite).
+   - The lyrics field takes at most 5000 characters, and Style at most 1000.
 
 ## Send-back checklist (after you pick a take)
 
