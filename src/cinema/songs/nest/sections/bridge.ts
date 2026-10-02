@@ -52,31 +52,33 @@ const CUT_LEAD = 0.06;
 /** A: the camera behind and below the birds (offset from him), how far its look leans from the birds toward the star, fov */
 const A_CAM = {
   /** the camera on his right, low (offset from him; height above the ground) */
-  off: new THREE.Vector3(1.2, 0, -0.1),
-  height: 0.14,
+  off: new THREE.Vector3(0.95, 0, -0.12),
+  height: 0.13,
   /** a slow dolly in (m over the shot) */
   dolly: 0.1,
   /** what the profile frames: a point this high above his feet, this far ahead of him (-z), so the wing has room */
-  ref: 0.26,
-  lead: -0.22,
+  ref: 0.22,
+  lead: -0.2,
   /** 9:16: frame him nearer the centre (less lead room) and a little higher */
   leadP: -0.02,
-  refP: 0.34,
+  refP: 0.2,
   fov: 34,
-  fovP: 52,
+  fovP: 50,
   aperture: 0.01,
   /** the push onto the star (fov multiplier at "star?") */
   pushFov: 0.45,
   grass: 0.32,
 };
 /** A2: the whip-pan up the line of his wing starts this long before "little" and lands this long after "yellow" */
-const A_PAN: [number, number] = [0.3, 0.05];
+const A_PAN: [number, number] = [0.02, 0.1];
+/** A: the sight-line starts this far (m) out from his chest along the aim (about the wingtip) */
+const A_TIP = 0.2;
 /** A2's shutter (fraction of a frame): the whip-pan is fast */
 const A_PAN_SHUTTER = 0.1;
 /** A: the read-along sits in the calm sky between the birds and the star */
 const A_LYRIC_PLACE = 0.2;
 /** A: the wing starts rising this long before "See", fully up this long after */
-const A_WING: [number, number] = [0.45, 0.25];
+const A_WING: [number, number] = [0.5, 0.05];
 /** B/flight shutter (fraction of a frame): short, so the fast flight doesn't smear */
 const FLIGHT_SHUTTER = 0.22;
 /** C: the datacenter. The seed of the mind on the floor, the growth box, the instrument at its heart */
@@ -333,7 +335,7 @@ function shotE2(ctx: SectionCtx, t: number) {
 /** E1: her face. The camera sits in front of her, a little low; she turns to him on "Oh" */
 const E1_CAM = { off: new THREE.Vector3(0.66, 0.02, -0.2), look: new THREE.Vector3(0.0, -0.01, 0), fov: 24, fovP: 38, aperture: 0.008 };
 /** G: his face, hopeful, looking up. Camera in front of him, low, looking up a little */
-const G_CAM = { off: new THREE.Vector3(0.4, -0.05, -0.3), look: new THREE.Vector3(-0.02, 0.03, 0), fov: 28, fovP: 42, aperture: 0.006 };
+const G_CAM = { off: new THREE.Vector3(0.4, -0.04, -0.3), look: new THREE.Vector3(-0.02, -0.035, 0), lookP: new THREE.Vector3(0.01, -0.03, 0.04), fov: 28, fovP: 42, aperture: 0.006 };
 /** F: the sky shot. Camera low behind the birds' heads; the constellation hangs in the sky ahead */
 const F_CAM = { pos: new THREE.Vector3(0.0, 0.2, 0.62), tgt: new THREE.Vector3(-0.05, 1.05, -1.5) };
 /** the constellation: its direction from the hill (up toward the -z sky), distance, and width (fraction of the frame) */
@@ -343,10 +345,12 @@ const CITY_DIR_P = new THREE.Vector3(0.0, 0.42, -0.91).normalize();
 const F_LEAD = 0.35;
 const CITY_DIST = 160;
 
+/** the close-ups' grade (E1, G): a touch brighter than the wides so the faces read */
+const FACE_EXPOSURE = 1.12;
 function hillGrade(ctx: SectionCtx) {
   Object.assign(ctx.cin.grade, NIGHT_GRADE);
-  ctx.cin.grade.saturation = 0.8;
-  ctx.cin.grade.exposure = 0.95;
+  ctx.cin.grade.saturation = 0.85;
+  ctx.cin.grade.exposure = FACE_EXPOSURE;
 }
 
 function shotE1(ctx: SectionCtx, t: number, sub: SubFrame) {
@@ -371,7 +375,7 @@ function shotG(ctx: SectionCtx, t: number, sub: SubFrame) {
   const head = hill.him.headWorld();
   // a low three-quarter profile against the sky, a slow push
   const pos = head.clone().add(G_CAM.off).multiplyScalar(1).add(new THREE.Vector3(-0.04, 0, 0.03).multiplyScalar(seg(t, starts().G, starts().H)));
-  const tgt = head.clone().add(G_CAM.look);
+  const tgt = head.clone().add(cin.portrait ? G_CAM.lookP : G_CAM.look);
   cin.shot(pos, tgt, { fov: cin.portrait ? G_CAM.fovP : G_CAM.fov, aperture: G_CAM.aperture, focus: pos.distanceTo(hill.him.eyeWorld()) });
   hill.pose(cin, sub, { shot: 'G', t, hope, camAt: pos });
   hillGrade(ctx);
@@ -471,6 +475,25 @@ const section: CinemaSection = {
       note(c, EDGE + w, top, ' · ' + BRIDGE.planet, seg(t, T.three - 0.05, T.three + 0.3) * (1 - seg(t, T.threeEnd + 0.4, T.threeEnd + 0.8)), { size: 26 * k, write: seg(t, T.three, T.three + 0.45), color: '#9CC0FF' });
     }
     if (sh === 'A') {
+      // while his wing points, a dashed sight-line runs on from the wingtip along its aim to the frame
+      // edge (the mathematician's pencil line): the camera then follows it up to the star
+      const al = seg(t, T.see - 0.05, T.see + 0.2) * (1 - seg(t, T.little + 0.05, T.little + 0.25));
+      if (al > 0) {
+        const tipW = hill.him.chestWorld().addScaledVector(SKY.sol, A_TIP);
+        const a0 = proj(tipW);
+        const a1 = proj(tipW.clone().addScaledVector(SKY.sol, 3));
+        if (a0.visible) {
+          const dx = a1.x - a0.x;
+          const dy = a1.y - a0.y;
+          const L = Math.hypot(dx, dy) || 1;
+          const ux = dx / L;
+          const uy = dy / L;
+          const tx = ux > 0 ? (W - EDGE - a0.x) / ux : (EDGE - a0.x) / ux;
+          const ty = uy > 0 ? (H - EDGE - a0.y) / uy : (EDGE + 40 - a0.y) / uy;
+          const run = Math.max(0, Math.min(Math.abs(tx), Math.abs(ty)));
+          leader(c, a0.x + ux * 14, a0.y + uy * 14, a0.x + ux * run, a0.y + uy * run, al, WARM, 2, [10, 9]);
+        }
+      }
       // the ring on the little yellow star, on "yellow"
       const sp = proj(hill.solPoint(cin));
       const a = seg(t, T.yellow - 0.15, T.yellow + 0.35);

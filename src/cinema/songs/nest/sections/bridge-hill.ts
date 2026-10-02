@@ -7,7 +7,7 @@ import { Flare } from '../../../heroes/planet.ts';
 /**
  * THE HILL (bridge shots A, E1, F, G; builder E), on builder A's heroes: the
  * night hill and its sky (heroes/cn-world.ts) and the two bird-aliens
- * (heroes/cn-birds.ts, the real sparrow; his sheen warm, hers cool).
+ * (heroes/cn-birds.ts: the real bullfinch model `dove`; his breast orange-red, hers grey-buff).
  *
  *   A  the boy-bird stands on the crest and points a wing at the little
  *      yellow star (SKY.sol); she sits beside him looking up
@@ -33,9 +33,9 @@ for (const p of [HILL.him, HILL.her]) p.y = groundY(p.x, p.z);
 
 export type HillShot = 'A' | 'E1' | 'F' | 'G';
 /** A: added to the wing's aim so the wing (whose chain bends on the way) visibly lines up with the star */
-export const A_AIM_FIX = new THREE.Vector3(0.0, 0.12, 0);
+export const A_AIM_FIX = new THREE.Vector3(0, 0, 0);
 /** G: extra upward tip of his head when hopeful (radians, after the look) */
-export const G_PITCH = 0.22;
+export const G_PITCH = 0;
 
 export interface HillPose {
   shot: HillShot;
@@ -92,8 +92,7 @@ export class Hill {
     let him: BirdPose;
     let her: BirdPose;
     if (P.shot === 'A') {
-      // (until cn-birds' 'point' folds the wing at wing = 0, stand idle until the raise begins)
-      him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: (P.wing ?? 0) > 0.001 ? 'point' : 'idle', aim: SKY.sol.clone().add(A_AIM_FIX).normalize(), side: 'R', wing: P.wing ?? 0, look: starAt };
+      him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: 'point', aim: SKY.sol.clone().add(A_AIM_FIX).normalize(), side: 'R', wing: P.wing ?? 0, look: starAt };
       // (shot A's camera is low on his right: the nearer, right wing points, in profile against the sky)
       her = { t, pos: HILL.her, yaw: HILL.yaw + 0.15, action: 'sit', look: starAt };
     } else if (P.shot === 'E1') {
@@ -105,7 +104,7 @@ export class Hill {
     } else {
       // hopeful: his head tips up toward the sky (the little yellow star is up there), a small hopeful tilt
       const h = P.hope ?? 0;
-      const up = HILL.him.clone().add(new THREE.Vector3(0.6 - 0.75 * h, 1.2 + 2.6 * h, -3));
+      const up = HILL.him.clone().add(new THREE.Vector3(0.6 - 0.75 * h, 0.5 + 1.0 * h, -3));
       him = { t, pos: HILL.him, yaw: HILL.yaw - 0.1, action: 'sit', look: up, head: { pitch: G_PITCH * h, tilt: -0.14 * h } };
       her = { t, pos: HILL.her, yaw: HILL.yaw + 0.15, action: 'sit', look: this.him.headWorld() };
     }
