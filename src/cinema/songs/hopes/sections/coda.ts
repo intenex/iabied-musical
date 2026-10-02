@@ -77,7 +77,9 @@ const EMBER_FADE = 0.9;
 /** J: a short shutter keeps the racing flame line crisp */
 const BURN_SHUTTER = 0.2;
 /** the end card fades up this long after the burn starts */
-const CARD_LAG = 0.55;
+const CARD_LAG = 0.42;
+/** the end card fades up over this long (the take ends at 184.0) */
+const CARD_FADE = 0.4;
 /** A: the card arrives on "meaningful"; the standee slides this far (m) */
 const SLIDE = 0.2;
 /** A: the card rides this far ahead of his origin (against his foot block's front), then skids on CARD_SKID */
@@ -655,7 +657,7 @@ const section: CinemaSection = {
       }
     }
     // J: the end card over the black
-    const ca = smooth(seg(t, bT + CARD_LAG, bT + CARD_LAG + 0.5));
+    const ca = smooth(seg(t, bT + CARD_LAG, bT + CARD_LAG + CARD_FADE));
     if (ca > 0.01) {
       const lift = (1 - ca) * 14;
       c.save();

@@ -76,9 +76,11 @@ const DAME_X = OFFICE.door.x - OFFICE.door.w / 2 - 0.55;
 /** grade */
 const GRADE = { exposure: 0.92, vignette: 0.45, bloom: 0.36 };
 /** A: the toy stage's footlights */
-const FOOT = 0.45;
+const FOOT = 0.32;
 /** A: the stage close-up's exposure (× GRADE.exposure) before the crane opens it up */
 const STAGE_EXPOSURE = 0.72;
+/** A: the stage's own key (builder B's warm spot in the flies): the company read black against the lit backdrop */
+const STAGE_KEY = 0.38;
 
 // ---- the film's hopes, on the letters (every letter of the film): copy.ts V2–V4, PATTER, CHORUS
 const HOPES = [V2.card.hope, V3.card.hope, V4.card.hope, PATTER.moral.hope, PATTER.valentine.hope, ...CHORUS.copes].slice(0, 16);
@@ -278,7 +280,7 @@ const section: CinemaSection = {
       sub,
     );
     // ---- the theatre: curtain up, footlights blazing, the company singing (a gentle sway on the beat)
-    W.theatre.update({ t, curtain: 1, drops: [1, 0, 0], footlights: FOOT * (1 - 0.8 * sink), glow: 0.25, stageKey: 0.55 });
+    W.theatre.update({ t, curtain: 1, drops: [1, 0, 0], footlights: FOOT * (1 - 0.8 * sink), glow: 0.15, stageKey: STAGE_KEY });
     W.company.forEach((c, i) => c.update({ t, sway: 0.05 * Math.sin(t * 3.76 + i * 0.9) }));
     // ---- the cabinet: lit, doors open, the empty plinth's pale spot; the button flashes it
     W.cab.update({ t, glow: 1 - 0.7 * sink, lit: 1, open: 1, empty: (s === 'B' ? smooth(seg(t, T.we2 - B_LEAD, T.we2 + 0.6)) : 0.3) * EMPTY_SPOT, flash: button, frost: 0.4 });
