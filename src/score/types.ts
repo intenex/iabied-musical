@@ -32,7 +32,12 @@ export interface Section {
   halfTime?: boolean;
 }
 
-export type Voice = 'lead' | 'backing' | 'spoken' | 'whisper' | 'robot' | 'chop' | 'choir';
+/**
+ * 'duet' is a second lead singer of a different gender from 'lead' (No. 08's
+ * male SKEPTIC opposite the female LOOKOUT), so a lyric look can tell the two
+ * characters apart. The aligner treats it like 'lead'.
+ */
+export type Voice = 'lead' | 'duet' | 'backing' | 'spoken' | 'whisper' | 'robot' | 'chop' | 'choir';
 
 export interface WordTiming {
   text: string;
