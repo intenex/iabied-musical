@@ -36,4 +36,4 @@
 10. When signed off: flip `MASKS_3D` to default on (or remove the flag), delete the old relief code (`MASK_DEFS`, old `buildMaskGeometry`, `maskMaterial`), move the mid-file imports in table-masks.ts to the top, and ask the director to update `src/cinema/songs/andyet/EDIT.md` lines 55 and 79 (they say the sculpts are height fields).
 
 ## Commits
-- (this handoff commit) first pass of the 3D heads behind `?masks3d=1`.
+- 7774a8c: first pass of the 3D heads behind `?masks3d=1`.
