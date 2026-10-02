@@ -1,16 +1,629 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, easeOutExpo, lerp, clamp01, hash, shake } from '../../../kit/anim.ts';
+import { HcOffice, OFFICE, gradeOffice, drawSlate, tubeFlap, tubeThunk } from '../../../heroes/hc-office.ts';
+import { PropositionCard, Envelope, LetterPile, Tally, flight, pour, printedAt, tallyRoll, letterReady, LETTER } from '../../../heroes/hc-letter.ts';
+import { HcStamp, InkPrint, STAMP, slam, pump, inkMotion, type SlamState } from '../../../heroes/hc-stamp.ts';
+import { MindInstrument, compassReady } from '../../../heroes/cn-compass.ts';
+import { Theatre } from '../../../heroes/hc-theatre.ts';
+import { hatch, inkText, font } from '../../../heroes/hc-art.ts';
 import { VOICES } from '../look.ts';
+import { PATTER } from '../copy.ts';
+import { HC } from '../palette.ts';
+import { Valentine, Deed, flutter, VAL } from './patter-props.ts';
+import { paperTag } from './patter-hud.ts';
+import { patterTimes, LINES_PATTER, type PatterTimes } from './patter-time.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-07.md). */
-const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
+/**
+ * PATTER · 93.82–116.75 · "Smart is not the same as good!" (builder D).
+ * Accelerating: each exchange is shorter and its cuts faster. Storyboard:
+ * docs/storyboard-07.md (PATTER). Book: Ch. 5, "… AND SO ON": "Won't it get
+ * more moral as it gets smarter? (Not any more than it gets more Correct
+ * Nestish…)"; "Won't it choose to install love into itself…?"; "Won't it
+ * respect our laws and property rights…? (Not once it has no need for our
+ * civilization.)"; "The list goes on and on."
+ *
+ * Shots (chosen by frame time; each cuts just before its word):
+ *   A1  t0 → "grows"        the tube thunks; card No. 101 (IT WILL GROW MORE MORAL) flies out and lands
+ *                            on the blotter, printing the chorus's line as it's sung   "Won't it grow more moral as it"
+ *   A2  → "Smart"           the brass instrument beside it: the SMART lever climbs; the GOOD needle never
+ *                            moves (readouts track both)                       "grows more wise?"
+ *   B   → "Won't" (2)       high over the card: the stamp's shadow, then SMART ≠ GOOD slams on "not"
+ *                                                                              "Smart is not the same as good!"
+ *   C   → "Smart" (2)       a lace valentine (To the Machine, with all our love) flutters down through the
+ *                            lamp light onto the card                          "Won't it choose to love because it's nice?"
+ *   D   → "Won't" (3)       wider, the lamp behind: SMART ≠ GOOD again, harder, on "Smart": the desk jumps,
+ *                            the lamp swings and every shadow swings with it    "Smart is not the same as good!"
+ *   E   → "Only"            top-down: a rolled deed shoots out of the tube, lands and unrolls: DEED OF
+ *                            PROPERTY · YOUR NEIGHBOURHOOD, ribbon and wax seal "Won't it honor law and property?"
+ *   F   → after "neighborhood"  close on the deed: VALID WHILE NEEDED on "needs" "Only while it needs your neighborhood!"
+ *   G1–G3 (orchestra)       the flood: letters pour out of the tube faster and faster, burying the blotter;
+ *                            the stamp pumps over them, a blur; the tally rolls past 250
+ *   H   → PATTER_HIT − I_LEAD   the flood stops; one last letter, half out of the tube       "Won't it..."
+ *   I   → + NO_HOLD          the take sings no "NO!": on the orchestra hit (PATTER_HIT, the film's one
+ *                            bare-time hit) the biggest stamp yet comes down on everything: NO
+ *   K   → t1                 a beat of black (the interlude fades up from it)
+ * Words: copy.ts PATTER. Word times: patter-time.ts. Props: patter-props.ts (valentine, deed).
+ * Heroes: builder A's office, letters and stamp (hc-office/hc-letter/hc-stamp); No. 06's brass
+ * mind-instrument (cn-compass.ts, builder C of No. 06) with this film's words. Edit map: ../EDIT.md.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** cuts land this long before their word */
+const CUT_LEAD = 0.1;
+/** A1: the card is fired this long before the section's first frame (it's already in the air at the cut) */
+const A1_SHOOT = -0.15;
+/** the stamp: its size (× the real 9 cm die) and the slam's hover (out of frame above) */
+const STAMP_SCALE = 1.6;
+const STAMP_HOVER = 0.55;
+/** B: SMART ≠ GOOD lands on "not" (the ≠ is "is not the same as"); D lands on "Smart", harder */
+const B_WORD: keyof PatterTimes = 'not1';
+const D_WORD: keyof PatterTimes = 'smart2';
+/** F: VALID WHILE NEEDED lands on "needs" */
+const F_WORD: keyof PatterTimes = 'needs';
+/** the lamp's swing after each slam: amplitude (rad), decay (s), frequency (Hz) */
+const SWING = { B: 0.035, D: 0.13, I: 0.16, decay: 0.9, hz: 1.25 };
+/** camera kick on impacts (m) */
+const KICK = { B: 0.006, D: 0.012, I: 0.02 };
+/** A2: the lever climbs from SMART_FROM to SMART_TO between "grows" and the end of "wise", in steps */
+const SMART_FROM = 0.06;
+const SMART_TO = 0.97;
+/** A2: the multipliers the SMART readout steps through as the lever climbs */
+const SMART_STEPS = ['1', '10', '100', '1,000', '1,000,000'];
+/** A2: the GOOD needle's fixed bearing (rad, in the dial plane) */
+const GOOD_BEARING = 0.55;
+/** C: the valentine falls from this high (m above the card) between "Won't" and "nice" */
+const C_FROM = new THREE.Vector3(-0.05, 0.4, -0.02);
+/** E: the deed is fired at "Won't" + E_SHOOT, unrolls from "law" over E_UNROLL s */
+const E_SHOOT = 0.0;
+const E_UNROLL = 0.9;
+/** G: the flood: letters, start (after "neighborhood"), end, first and last rate (letters/s) */
+const FLOOD_N = 260;
+const FLOOD_RATE: [number, number] = [8, 160];
+/** G: the shots' cut points (s after the flood starts) */
+const G2_AT = 0.85;
+const G3_AT = 1.65;
+/** G: the stamp pumps this many times a second over the pile */
+const PUMP_RATE = 7;
+/** H: the shot before the hit begins this long before "Won't" (4) */
+const I_LEAD = 0.32;
+/** J: the cut from the slam (I, side on) to the NO seen from above, after the hit (s) */
+const J_AT = 0.2;
+/** I: the NO holds this long before the beat of black */
+const NO_HOLD = 0.72;
+/** I: the giant stamp's size (× the real die) */
+const NO_SCALE = 8.5;
+/** I/J: the NO print floats this far over the pile's nominal top (tilted letters poke up) */
+const NO_FLOAT = 0.022;
+/** I/J: the NO's angle on the desk (rad; 0 reads straight to the camera) */
+const NO_ROT = 0.07;
+/** where each verdict lands on its paper (faceAnchor metres: x right, y up the sheet; rot rad) */
+const PRINT_B = { x: 0.004, y: -0.02, rot: 0.17 };
+const PRINT_D = { x: 0.0, y: -0.012, rot: -0.22 };
+const PRINT_F = { x: 0.03, y: 0.012, rot: 0.15 };
+/** exposure for the close shots on lamp-lit paper (the lamp's pool is hot) */
+const PAPER_EXPOSURE = 0.82;
+/** grade per shot (spread over OFFICE_GRADE) */
+const GRADE = { bloom: 0.34, vignette: 0.46, contrast: 1.08 };
+
+// ---------------------------------------------------------------- the set
+const SLOT = OFFICE.slots.card;
+/** the instrument stands left of the card */
+const INSTR_AT = new THREE.Vector3(SLOT.x - 0.25, 0, SLOT.z + 0.01);
+const INSTR_H = 0.17;
+const INSTR_YAW = 0.35;
+/** the instrument's glass and brass reflections (cn-compass setEnv strength) */
+const INSTR_ENV = 0.1;
+const INSTR_GLASS = { clearcoat: 0.25, specular: 0.3 };
+/** where each hope comes to rest on the blotter (they pile up) */
+const REST = {
+  card: { pos: new THREE.Vector3(SLOT.x, SLOT.y, SLOT.z), yaw: 0.06 },
+  val: { pos: new THREE.Vector3(SLOT.x - 0.005, SLOT.y + 0.003, SLOT.z - 0.01), yaw: -0.14 },
+  deed: { pos: new THREE.Vector3(SLOT.x + 0.01, SLOT.y + 0.006, SLOT.z + 0.01), yaw: 0.04 },
+};
+const PILE = { centre: new THREE.Vector3(SLOT.x - 0.01, SLOT.y + 0.008, SLOT.z - 0.02), radius: 0.145 };
+const PILE_THICK = 0.00032;
+
+// ---------------------------------------------------------------- state
+type Shot = 'A1' | 'A2' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G1' | 'G2' | 'G3' | 'H' | 'I' | 'J' | 'K';
+const ORDER: Shot[] = ['A1', 'A2', 'B', 'C', 'D', 'E', 'F', 'G1', 'G2', 'G3', 'H', 'I', 'J', 'K'];
+interface World {
+  office: HcOffice;
+  card: PropositionCard;
+  instr: MindInstrument;
+  stamp: HcStamp;
+  noStamp: HcStamp;
+  printB: InkPrint;
+  printD: InkPrint;
+  printF: InkPrint;
+  printNo: InkPrint;
+  val: Valentine;
+  deed: Deed;
+  pile: LetterPile;
+  last: Envelope;
+  tally: Tally;
+  theatre: Theatre;
+}
+let W: World;
+let T: PatterTimes;
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+function starts(): Record<Shot, number> {
+  const g = T.neighborhoodEnd;
+  return {
+    A1: T.t0,
+    A2: T.grows - CUT_LEAD,
+    B: T.smart1 - CUT_LEAD,
+    C: T.wont2 - CUT_LEAD,
+    D: T.smart2 - CUT_LEAD,
+    E: T.wont3 - CUT_LEAD,
+    F: T.only - CUT_LEAD,
+    G1: g,
+    G2: g + G2_AT,
+    G3: g + G3_AT,
+    H: T.wont4 - CUT_LEAD,
+    I: T.hit - I_LEAD,
+    J: T.hit + J_AT,
+    K: T.hit + NO_HOLD,
+  };
+}
+function shotAt(t: number): Shot {
+  const s = starts();
+  let r: Shot = 'A1';
+  for (const k of ORDER) if (t >= s[k]) r = k;
+  return r;
+}
+const shotStart = (s: Shot) => starts()[s];
+const shotEnd = (s: Shot) => {
+  const i = ORDER.indexOf(s);
+  return i < ORDER.length - 1 ? starts()[ORDER[i + 1]] : T.t1;
+};
+
+// ---------------------------------------------------------------- timing helpers
+const slamB = (t: number) => slam(t, T[B_WORD], { hover: STAMP_HOVER });
+const slamD = (t: number) => slam(t, T[D_WORD], { hover: STAMP_HOVER, drop: 0.05 });
+const slamF = (t: number) => slam(t, T[F_WORD], { hover: STAMP_HOVER, drop: 0.05, hold: 0.16, lift: 0.3 });
+const slamI = (t: number) => slam(t, T.hit, { hover: 1.2, drop: 0.07, hold: 0.12, lift: 0.22, liftTo: 1.6 });
+const floodStart = () => T.neighborhoodEnd + 0.05;
+const floodEnd = () => T.wont4 - 0.2;
+/** when flood letter i leaves the tube (the rate accelerates from FLOOD_RATE[0] to [1]) */
+function floodShot(i: number) {
+  const dur = floodEnd() - floodStart();
+  const [r0, r1] = FLOOD_RATE;
+  const a = (r1 - r0) / dur;
+  const N = r0 * dur + 0.5 * a * dur * dur;
+  const k = (i / Math.max(1, FLOOD_N - 1)) * Math.min(N, FLOOD_N);
+  return floodStart() + (-r0 + Math.sqrt(r0 * r0 + 2 * a * k)) / a;
+}
+/** the lamp's swing (rad) after the slams */
+function lampRock(t: number) {
+  const osc = (t0: number, amp: number) => (t < t0 ? 0 : amp * Math.exp(-(t - t0) / SWING.decay) * Math.sin(2 * Math.PI * SWING.hz * (t - t0)));
+  let r = osc(T[B_WORD], SWING.B) + osc(T[D_WORD], SWING.D) + osc(T[F_WORD], SWING.B) + osc(T.hit, SWING.I);
+  // the flood rattles it
+  r += 0.02 * smooth(seg(t, floodStart(), floodStart() + 0.6)) * (1 - smooth(seg(t, floodEnd(), floodEnd() + 0.3))) * Math.sin(t * 23);
+  return r;
+}
+/** the stamp's state for the frame's shot (null = hidden) */
+function stampState(t: number, s: Shot): { st: SlamState; pos: THREE.Vector3; yaw: number } | null {
+  if (s === 'B' || s === 'A2') return { st: slamB(t), ...printPose(W.printB) };
+  if (s === 'D') return { st: slamD(t), ...printPose(W.printD) };
+  if (s === 'F' || s === 'E') return { st: slamF(t), ...printPose(W.printF) };
+  if (s === 'G1' || s === 'G2' || s === 'G3') {
+    const st = pump(t, floodStart() + 0.25, floodEnd(), PUMP_RATE, { hover: 0.22 });
+    const k = Math.floor((t - floodStart()) * PUMP_RATE);
+    const p = PILE.centre.clone().add(V3((hash(k * 3.1) - 0.5) * 0.14, 0, (hash(k * 5.7) - 0.5) * 0.1));
+    p.y = pileTop(t) + 0.001;
+    return { st, pos: p, yaw: Math.PI / 2 + (hash(k) - 0.5) * 0.6 };
+  }
+  return null;
+}
+/** a print's world centre and the stamp yaw that lays its die along it */
+function printPose(pr: InkPrint) {
+  pr.mesh.updateWorldMatrix(true, false);
+  const pos = new THREE.Vector3().setFromMatrixPosition(pr.mesh.matrixWorld);
+  const ax = new THREE.Vector3(1, 0, 0).transformDirection(pr.mesh.matrixWorld);
+  // the die's long axis is the stamp's local z
+  const yaw = Math.atan2(ax.x, ax.z);
+  return { pos, yaw };
+}
+/** the flood pile's height under the stamp at t */
+function pileTop(t: number) {
+  let n = 0;
+  for (let i = 0; i < FLOOD_N; i++) if (t > floodShot(i) + 0.4) n = i;
+  return PILE.centre.y + 0.001 + n * PILE_THICK;
+}
+
+// ---------------------------------------------------------------- the card's vignette: an owl (wisdom) under a halo (goodness)
+function owlVignette(c: CanvasRenderingContext2D, w: number, h: number) {
+  const cx = w / 2;
+  const cy = h * 0.58;
+  const s = h * 0.36;
+  c.save();
+  c.fillStyle = HC.ink;
+  c.strokeStyle = HC.ink;
+  // body
+  c.beginPath();
+  c.ellipse(cx, cy, s * 0.62, s * 0.85, 0, 0, Math.PI * 2);
+  hatch(c, [cx - s, cy - s, cx + s, cy + s], -0.6, 7, (x, y) => 0.35 + 0.45 * ((x - cx) / s + 0.6));
+  c.lineWidth = 4;
+  c.beginPath();
+  c.ellipse(cx, cy, s * 0.62, s * 0.85, 0, 0, Math.PI * 2);
+  c.stroke();
+  // ear tufts
+  c.beginPath();
+  c.moveTo(cx - s * 0.5, cy - s * 0.62);
+  c.lineTo(cx - s * 0.36, cy - s * 1.0);
+  c.lineTo(cx - s * 0.16, cy - s * 0.72);
+  c.moveTo(cx + s * 0.5, cy - s * 0.62);
+  c.lineTo(cx + s * 0.36, cy - s * 1.0);
+  c.lineTo(cx + s * 0.16, cy - s * 0.72);
+  c.fill();
+  // eyes
+  for (const sx of [-1, 1]) {
     c.fillStyle = '#EFE6D2';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+    c.beginPath();
+    c.arc(cx + sx * s * 0.24, cy - s * 0.38, s * 0.2, 0, Math.PI * 2);
+    c.fill();
+    c.lineWidth = 3;
+    c.stroke();
+    c.fillStyle = HC.ink;
+    c.beginPath();
+    c.arc(cx + sx * s * 0.24, cy - s * 0.36, s * 0.08, 0, Math.PI * 2);
+    c.fill();
+  }
+  // beak
+  c.beginPath();
+  c.moveTo(cx - s * 0.06, cy - s * 0.24);
+  c.lineTo(cx + s * 0.06, cy - s * 0.24);
+  c.lineTo(cx, cy - s * 0.1);
+  c.fill();
+  // a mortarboard, and above it the halo it hasn't got: a dotted ring
+  c.beginPath();
+  c.moveTo(cx - s * 0.55, cy - s * 0.98);
+  c.lineTo(cx, cy - s * 1.18);
+  c.lineTo(cx + s * 0.55, cy - s * 0.98);
+  c.lineTo(cx, cy - s * 0.8);
+  c.closePath();
+  c.fill();
+  c.setLineDash([6, 8]);
+  c.lineWidth = 3;
+  c.beginPath();
+  c.ellipse(cx, cy - s * 1.42, s * 0.45, s * 0.12, 0, 0, Math.PI * 2);
+  c.stroke();
+  c.setLineDash([]);
+  // the perch
+  c.fillRect(cx - s * 0.9, cy + s * 0.86, s * 1.8, 6);
+  c.restore();
+  void inkText;
+  void font;
+}
+
+// ---------------------------------------------------------------- cameras
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  focus?: number;
+  ap: number;
+}
+function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
+  const P = ctx.cin.portrait;
+  const u = seg(t, shotStart(s), shotEnd(s));
+  const k = easeInOutCubic(u);
+  const card = REST.card.pos;
+  const mouth = W.office.tubeMouth().pos;
+  const instr = INSTR_AT.clone().add(V3(0, INSTR_H * 0.5, 0));
+  switch (s) {
+    case 'A1': {
+      // front-left, low: the tube fires from the back right, the card skids onto the blotter beside the
+      // instrument; a slow drift right with it
+      const pos = card.clone().add(P ? V3(-0.06, 0.4, 0.5) : V3(-0.1, 0.3, 0.38)).add(V3(0.03 * k, -0.02 * k, -0.03 * k));
+      const tgt = card.clone().lerp(mouth, lerp(0.32, 0.1, k)).add(V3(-0.02, -0.03, 0.02));
+      return { pos, tgt, fov: P ? 44 : 32, focus: pos.distanceTo(card), ap: 0.004 };
+    }
+    case 'A2': {
+      // the instrument from the front right and above: the dial (the GOOD needle) through the dome, the SMART lever
+      const pos = instr.clone().add((P ? V3(0.12, 0.24, 0.34) : V3(0.16, 0.17, 0.26)).multiplyScalar(lerp(1, 0.88, k)));
+      const tgt = instr.clone().add(V3(P ? 0.01 : 0.03, 0.0, 0));
+      return { pos, tgt, fov: P ? 42 : 30, focus: pos.distanceTo(instr), ap: 0.0025 };
+    }
+    case 'B': {
+      // high over the card: the stamp's shadow, the slam; a slow push after
+      const a = card.clone().add(P ? V3(0.03, 0.48, 0.3) : V3(0.05, 0.33, 0.24));
+      const b2 = card.clone().add(P ? V3(0.02, 0.4, 0.24) : V3(0.04, 0.27, 0.19));
+      const pos = a.lerp(b2, smooth(seg(t, T[B_WORD] + 0.2, shotEnd('B'))));
+      return { pos, tgt: card.clone().add(V3(0, 0, -0.005)), fov: P ? 44 : 32, focus: pos.distanceTo(card), ap: 0.003 };
+    }
+    case 'C': {
+      // low at the blotter's front edge, looking up into the lamp as the lace valentine flutters down
+      // through its light, tilting down with it as it lands
+      const land = smooth(seg(t, T.because - 0.4, T.nice + 0.2));
+      const pos = card.clone().add(P ? V3(0.02, 0.06, 0.42) : V3(0.03, 0.05, 0.32)).add(V3(0, 0.06 * land, -0.05 * land));
+      const tgt = card.clone().add(V3(-0.04 * (1 - land), lerp(0.2, 0.0, land), lerp(-0.12, 0, land)));
+      return { pos, tgt, fov: P ? 46 : 34, focus: pos.distanceTo(W.val.group.position), ap: 0.004 };
+    }
+    case 'D': {
+      // wider, from the front: the whole lamp behind the blotter, so its swing (and every shadow) reads
+      const wide = card.clone().add(P ? V3(-0.08, 0.26, 0.78) : V3(-0.1, 0.18, 0.54));
+      const close = card.clone().add(P ? V3(-0.02, 0.3, 0.36) : V3(-0.03, 0.22, 0.26));
+      const push = easeInOutCubic(seg(t, T.same2 - 0.2, T.good2End));
+      const pos = wide.lerp(close, push);
+      const tgt = card.clone().add(V3(-0.13, 0.12, -0.16)).lerp(card.clone().add(V3(0, 0, -0.01)), push);
+      return { pos, tgt, fov: P ? 46 : 34, focus: pos.distanceTo(card), ap: 0.005 };
+    }
+    case 'E': {
+      // top-down over the blotter: the deed lands and unrolls
+      const pos = card.clone().add(P ? V3(0.0, 0.62, 0.16) : V3(0.02, 0.45, 0.14)).add(V3(0, -0.04 * k, 0));
+      return { pos, tgt: card.clone().add(V3(0, 0, -0.01)), fov: P ? 44 : 34, focus: pos.distanceTo(card), ap: 0.003 };
+    }
+    case 'F': {
+      // close 3/4 on the deed: the seal, the street, the verdict
+      const pos = card.clone().add(P ? V3(-0.08, 0.3, 0.3) : V3(-0.1, 0.22, 0.24)).add(V3(0.03 * k, -0.01 * k, -0.02 * k));
+      return { pos, tgt: card.clone().add(V3(-0.01, 0, 0.0)), fov: P ? 44 : 32, focus: pos.distanceTo(card), ap: 0.003 };
+    }
+    case 'G1': {
+      // wide from the front left: the tube spewing an arc of letters onto the blotter, the stamp pumping
+      const mid = card.clone().lerp(mouth, 0.45);
+      const pos = mid.clone().add(P ? V3(-0.36, 0.42, 1.25) : V3(-0.42, 0.32, 0.92)).add(V3(0.05 * k, 0, -0.05 * k));
+      return { pos, tgt: mid.clone().add(V3(-0.04, 0.02, 0)), fov: P ? 46 : 34, focus: pos.distanceTo(mid), ap: 0.005 };
+    }
+    case 'G2': {
+      // closer: the stamp hammering the rising pile, a blur, letters raining past
+      const c = PILE.centre.clone();
+      const pos = c.clone().add(P ? V3(-0.2, 0.42, 0.8) : V3(-0.24, 0.3, 0.6)).add(V3(0.03 * k, 0, 0));
+      return { pos, tgt: c.clone().add(V3(0.04, 0.05, -0.04)), fov: P ? 42 : 30, focus: pos.distanceTo(c), ap: 0.004 };
+    }
+    case 'G3': {
+      // the brass tally rolling past 250, letters landing behind it
+      const ta = V3(OFFICE.slots.tally.x, OFFICE.slots.tally.y + 0.02, OFFICE.slots.tally.z);
+      const pos = ta.clone().add(P ? V3(0.02, 0.3, 0.2) : V3(0.03, 0.22, 0.16)).add(V3(0, -0.02 * k, -0.01 * k));
+      return { pos, tgt: ta.clone().add(V3(-0.04, 0, -0.05)), fov: P ? 42 : 30, focus: pos.distanceTo(ta), ap: 0.003 };
+    }
+    case 'H': {
+      // the tube's mouth, side on: one last letter, half out
+      const d = W.office.tubeMouth().dir;
+      const side = new THREE.Vector3(-d.z, 0, d.x).normalize();
+      const pos = mouth.clone().addScaledVector(d, P ? 0.28 : 0.24).addScaledVector(side, P ? 0.3 : 0.26).add(V3(0, P ? 0.1 : 0.07, 0));
+      return { pos, tgt: mouth.clone().addScaledVector(d, 0.06).add(V3(0, -0.005, 0)), fov: P ? 40 : 30, focus: pos.distanceTo(mouth), ap: 0.0025 };
+    }
+    case 'I': {
+      // side on and wide: the giant stamp comes down out of the dark onto the whole desk
+      const c = PILE.centre.clone().add(V3(-0.04, 0.18, -0.02));
+      const kick = shake(t * 9, KICK.I * Math.exp(-Math.max(0, t - T.hit) / 0.18) * (t >= T.hit ? 1 : 0), 7);
+      const pos = c.clone().add(P ? V3(-0.3, 0.05, 2.2) : V3(-0.35, 0.02, 1.55)).add(kick);
+      return { pos, tgt: c, fov: P ? 50 : 40, focus: pos.distanceTo(c), ap: 0.004 };
+    }
+    default: {
+      // J (and K): from above: NO, printed over everything
+      const c = PILE.centre.clone().add(V3(-0.02, 0, 0));
+      const kick = shake(t * 9, KICK.I * 0.5 * Math.exp(-Math.max(0, t - T.hit) / 0.25), 9);
+      const pos = c.clone().add(P ? V3(0.0, 1.3, 0.32) : V3(0.0, 0.88, 0.3)).add(kick).add(V3(0, 0.04 * seg(t, T.hit + J_AT, T.hit + NO_HOLD), 0));
+      return { pos, tgt: c, fov: P ? 46 : 38, focus: pos.distanceTo(c), ap: 0.003 };
+    }
+  }
+}
+
+// ---------------------------------------------------------------- the section
+const section: CinemaSection = {
+  async setup(ctx) {
+    T = patterTimes(ctx);
+    const cin = ctx.cin;
+    await letterReady();
+    await compassReady();
+    const office = await HcOffice.create(cin);
+    ctx.group.add(office.group);
+    const card = new PropositionCard(cin, { number: PATTER.moral.number, hope: PATTER.moral.hope, line: LINES_PATTER[0], vignette: owlVignette });
+    ctx.group.add(card.group);
+    const instr = new MindInstrument({ variant: 'alien', words: { smart: PATTER.instrument.smart, wants: PATTER.instrument.good } });
+    await instr.ready;
+    instr.setEnv(cin.envMap, INSTR_ENV);
+    // its additive glass dome catches the lamp hard in this office: soften the dome's speculars (our instance only)
+    instr.group.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial | undefined;
+      if (m && m.blending === THREE.AdditiveBlending && 'clearcoat' in m) {
+        m.clearcoat = INSTR_GLASS.clearcoat;
+        m.specularIntensity = INSTR_GLASS.specular;
+      }
+    });
+    instr.group.position.copy(INSTR_AT);
+    instr.group.scale.setScalar(INSTR_H);
+    instr.group.rotation.y = INSTR_YAW;
+    ctx.group.add(instr.group);
+    const stamp = await HcStamp.create(cin);
+    ctx.group.add(stamp.group);
+    const noStamp = await HcStamp.create(cin);
+    ctx.group.add(noStamp.group);
+    const dw = STAMP.dieL * STAMP_SCALE;
+    const dh = STAMP.dieW * STAMP_SCALE;
+    const printB = new InkPrint(cin, PATTER.verdict, { w: dw, h: dh, seed: 11 });
+    printB.mesh.position.set(PRINT_B.x, PRINT_B.y, 0.0006);
+    printB.mesh.rotation.z = PRINT_B.rot;
+    card.faceAnchor.add(printB.mesh);
+    const val = new Valentine(cin);
+    ctx.group.add(val.group);
+    const printD = new InkPrint(cin, PATTER.verdict, { w: dw, h: dh, seed: 23 });
+    printD.mesh.position.set(PRINT_D.x, PRINT_D.y, 0.0006);
+    printD.mesh.rotation.z = PRINT_D.rot;
+    val.faceAnchor.add(printD.mesh);
+    const deed = new Deed(cin);
+    ctx.group.add(deed.group);
+    const printF = new InkPrint(cin, PATTER.verdictDeed, { w: dw, h: dh * 1.25, seed: 31 });
+    printF.mesh.position.set(PRINT_F.x, PRINT_F.y, 0.0006);
+    printF.mesh.rotation.z = PRINT_F.rot;
+    deed.faceAnchor.add(printF.mesh);
+    const pile = new LetterPile(cin, { count: FLOOD_N, kind: 'envelope', copes: PATTER.flood });
+    ctx.group.add(pile.mesh);
+    const last = new Envelope(cin, { number: PATTER.last.number });
+    ctx.group.add(last.group);
+    const tally = new Tally(cin);
+    ctx.group.add(tally.group);
+    const printNo = new InkPrint(cin, PATTER.no, { w: STAMP.dieL * NO_SCALE, h: STAMP.dieW * NO_SCALE, seed: 41, color: HC.stampDeep });
+    printNo.mesh.rotation.x = -Math.PI / 2;
+    printNo.mesh.rotation.z = NO_ROT;
+    ctx.group.add(printNo.mesh);
+    // builder B's theatre stands on the left of the desk, curtain down, between the acts (continuity)
+    const theatre = await Theatre.create({ env: cin.envMap, lights: 1 });
+    theatre.root.position.copy(OFFICE.theatre.pos);
+    theatre.root.scale.setScalar(OFFICE.theatre.scale);
+    ctx.group.add(theatre.root);
+    W = { office, card, instr, stamp, noStamp, printB, printD, printF, printNo, val, deed, pile, last, tally, theatre };
+    void VAL;
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx, sub: SubFrame) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const s = shotAt(sub.frameT);
+    cin.scene.background = new THREE.Color(0x000000);
+    const sIdx = ORDER.indexOf(s);
+    const mouth = W.office.tubeMouth();
+    // ---- the tube: its shots (the card, the deed, the flood, the last letter)
+    const tCard = T.t0 + A1_SHOOT;
+    const tDeed = T.wont3 + E_SHOOT;
+    const shots = [tCard, tDeed];
+    for (let i = 0; i < FLOOD_N; i += 6) shots.push(floodShot(i));
+    shots.push(T.wont4 - 0.25);
+    // ---- the hopes on the blotter
+    const fc = flight(t, tCard, mouth, REST.card, { dur: 0.42, arc: 0.1 });
+    const sb = slamB(t);
+    const sd = slamD(t);
+    const sf = slamF(t);
+    const si = slamI(t);
+    W.card.set({
+      ...fc,
+      lift: 0,
+      flex: sb.flex + 0.6 * sd.flex + 0.4 * sf.flex,
+      printed: printedAt(t, [T.wont1, T.wont1 + 0.25, T.grow, T.grow + 0.26, T.moral, T.moral + 0.48, T.moral + 0.62, T.grows, T.grows + 0.52, T.wise]),
+      show: sIdx <= ORDER.indexOf('F') ? fc.show : 0,
+    });
+    W.printB.set(inkMotion(t, T[B_WORD]));
+    // the valentine flutters down between "Won't" and "nice"
+    const vf = flutter(t, T.wont2 - 0.15, T.nice + 0.05, REST.val.pos.clone().add(C_FROM), REST.val);
+    W.val.set({ ...vf, flex: sd.flex * 1.2 + 0.4 * sf.flex, show: t >= T.wont2 - 0.15 && sIdx <= ORDER.indexOf('F') ? 1 : 0 });
+    W.printD.set(inkMotion(t, T[D_WORD]));
+    // the deed: fired rolled, lands, unrolls from "law"
+    const fd = flight(t, tDeed, mouth, REST.deed, { dur: 0.4, arc: 0.08, spin: 0 });
+    const unroll = easeOutExpo(seg(t, T.law - 0.05, T.law - 0.05 + E_UNROLL));
+    W.deed.set({ ...fd, unroll, flex: sf.flex, show: sIdx >= ORDER.indexOf('E') && sIdx <= ORDER.indexOf('G3') ? fd.show : 0 });
+    W.printF.set(inkMotion(t, T[F_WORD]));
+    // ---- the flood
+    const flooding = sIdx >= ORDER.indexOf('G1') && sIdx <= ORDER.indexOf('K');
+    W.pile.mesh.visible = flooding;
+    if (flooding) {
+      for (let i = 0; i < FLOOD_N; i++) {
+        const ts = floodShot(i);
+        const p = pour(t, i, ts - i / 10, 10, mouth, PILE, { dur: 0.34, thick: PILE_THICK });
+        W.pile.pose(i, p);
+      }
+      W.pile.commit();
+    }
+    // ---- the last letter: half out of the tube, trembling
+    const lastOn = s === 'H' || s === 'I' || s === 'J';
+    W.last.group.visible = lastOn;
+    if (lastOn) {
+      const out = smooth(seg(t, T.wont4 - 0.25, T.wont4 + 0.15)) * 0.5;
+      const d = mouth.dir;
+      const yaw = Math.atan2(-d.x, -d.z);
+      const tremble = 0.004 * Math.sin(t * 61) * (1 - smooth(seg(t, T.hit - 0.05, T.hit)));
+      const pos = mouth.pos.clone().addScaledVector(d, -LETTER.env.h * 0.5 + out * LETTER.env.h).add(V3(0, tremble, 0));
+      W.last.set({ pos, yaw, tiltX: -0.12, show: 1 });
+    }
+    // ---- the stamp
+    const st = stampState(t, s);
+    if (st) W.stamp.set({ pos: st.pos, yaw: st.yaw, scale: STAMP_SCALE, ...st.st });
+    else W.stamp.set({ show: 0 });
+    // the giant NO
+    const noOn = s === 'I' || s === 'J' || s === 'K';
+    if (noOn) {
+      const top = pileTop(t) + NO_FLOAT;
+      W.noStamp.set({ pos: V3(PILE.centre.x - 0.02, top, PILE.centre.z), yaw: Math.PI / 2 - NO_ROT, scale: NO_SCALE, ...si });
+      W.printNo.mesh.position.set(PILE.centre.x - 0.02, top, PILE.centre.z);
+      W.printNo.set(inkMotion(t, T.hit));
+    } else {
+      W.noStamp.set({ show: 0 });
+      W.printNo.set({ amount: 0 });
+    }
+    // ---- the instrument: the lever climbs in steps as "grows more wise" is sung; the needle never moves
+    const climb = smooth(seg(t, T.grows, T.wiseEnd));
+    const stepped = Math.floor(climb * 4) / 4 + smooth(((climb * 4) % 1) * 3) / 4;
+    const kick = SMART_STEPS.reduce((m, _, i) => Math.max(m, t > T.grows + (i * (T.wiseEnd - T.grows)) / 4 ? Math.exp(-(t - (T.grows + (i * (T.wiseEnd - T.grows)) / 4)) / 0.12) : 0), 0);
+    W.instr.update(t, { smart: lerp(SMART_FROM, SMART_TO, clamp01(stepped)), wants: GOOD_BEARING, twitch: 0, glow: 1, kick, sway: 0 });
+    W.instr.group.visible = sIdx <= ORDER.indexOf('D');
+    // ---- the tally (front right): it rolls past the flood
+    W.tally.set({
+      pos: OFFICE.slots.tally,
+      yaw: -0.35,
+      received: tallyRoll(t, [
+        [T.t0 - 1, PATTER.moral.number],
+        [T.wont2, PATTER.moral.number + 1],
+        [T.wont3, PATTER.moral.number + 2],
+        ...Array.from({ length: 12 }, (_, i) => [floodShot(Math.floor((i / 11) * (FLOOD_N - 1))) + 0.3, Math.round(lerp(PATTER.tally.from + 1, PATTER.tally.to, i / 11))] as [number, number]),
+      ]),
+      plus: 0,
+      granted: 0,
+      show: 1,
+    });
+    W.theatre.update({ t, curtain: 0, footlights: 0.35, stageKey: 0, glow: 0.2 });
+    // ---- the office: the jolts, the swing, the tube's thunks
+    const jolt = Math.max(sb.jolt * 0.6, sd.jolt, sf.jolt * 0.7, si.jolt * 1.4);
+    W.office.set({ t, lamp: 1, lampRock: lampRock(t), jolt, flap: tubeFlap(t, shots), door: 1, show: { tray: false } }, sub);
+    // ---- camera
+    const cam = camFor(ctx, s, t);
+    const imp = s === 'B' ? sb.impact * KICK.B : s === 'D' ? sd.impact * KICK.D : s === 'F' ? sf.impact * KICK.B : s === 'G2' ? (st?.st.impact ?? 0) * 0.003 : 0;
+    const thunk = tubeThunk(t, shots) * (s === 'A1' || s === 'E' || s === 'G1' ? 0.0025 : 0);
+    cam.pos.add(shake(t * 9, imp + thunk, 3));
+    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('dcam') : null;
+    if (dbg) {
+      const v = dbg.split(',').map(Number);
+      cin.shot(V3(v[0], v[1], v[2]), V3(v[3], v[4], v[5]), { fov: v[6] ?? 30, aperture: v[7] ?? 0 });
+    } else cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus ?? cam.pos.distanceTo(cam.tgt), aperture: cam.ap });
+    // ---- grade
+    gradeOffice(cin, GRADE);
+    const G = cin.grade;
+    // a red-white flash on the NO, then the beat of black
+    const flash = t >= T.hit ? Math.exp(-(t - T.hit) / 0.07) : 0;
+    G.flash = 0.55 * flash;
+    G.flashColor = [1, 0.75, 0.68];
+    if (s === 'B' || s === 'C' || s === 'E' || s === 'F') G.exposure = PAPER_EXPOSURE;
+    if (s === 'K') {
+      G.exposure = 0;
+      G.fade = 1;
+    }
+  },
+
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const P = cin.portrait;
+    const s = shotAt(t);
+    if (s === 'K') return;
+    drawSlate(cin, 1);
+    const k = P ? 1.55 : 1.35;
+    if (s === 'A2') {
+      // the readouts: SMART climbing, GOOD unchanged
+      const climb = clamp01((t - T.grows) / (T.wiseEnd - T.grows));
+      const idx = Math.min(SMART_STEPS.length - 1, Math.floor(climb * SMART_STEPS.length));
+      const lever = cin.project(W.instr.anchor('throttle'));
+      const needle = cin.project(W.instr.anchor('needleTip'));
+      const a1 = smooth(seg(t, T.grows - 0.05, T.grows + 0.2));
+      const a2 = smooth(seg(t, T.grows + 0.2, T.grows + 0.45));
+      paperTag(c, lever.x + (P ? 60 : 260), lever.y - (P ? 220 : 120), PATTER.readout.smart, PATTER.readout.smartValue(SMART_STEPS[idx]), { a: a1, k, W: cin.W, H: cin.H, anchor: lever });
+      paperTag(c, needle.x - (P ? 40 : 300), needle.y - (P ? 260 : 150), PATTER.readout.good, PATTER.readout.goodValue, { a: a2, k, W: cin.W, H: cin.H, anchor: needle });
+    }
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const P = ctx.cin.portrait;
+    const s = shotAt(t);
+    if (s === 'I' || s === 'J' || s === 'H') return { ...VOICES, place: P ? 0.8 : 'low', scale: 1.1 };
+    return { ...VOICES, place: P ? 0.84 : 'low' };
+  },
+
+  shutter: (ctx, t) => {
+    const s = shotAt(t);
+    return s === 'G1' || s === 'G2' || s === 'G3' || s === 'I' || s === 'J' ? 0.4 : 0.5;
+  },
 };
 export default section;
