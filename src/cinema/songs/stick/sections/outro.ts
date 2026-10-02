@@ -68,10 +68,10 @@ const SHIELD_AT = new THREE.Vector3(-2.6, 0, 0.15);
 const CAM = {
   /** A: from his front-left, turned ~30° toward the sea on his right, so the mind (far left) stays out of frame */
   a: { pos: new THREE.Vector3(-2.35, 0.8, 2.95), tgt: new THREE.Vector3(-0.75, 0.66, 0.25), fov: 34 },
-  aP: { pos: new THREE.Vector3(-2.6, 0.95, 3.6), tgt: new THREE.Vector3(-1.15, 0.8, 0.25), fov: 46 },
+  aP: { pos: new THREE.Vector3(-2.6, 0.95, 3.6), tgt: new THREE.Vector3(-0.9, 0.78, 0.0), fov: 50 },
   /** B: up behind his right shoulder: him in the foreground, her at the waterline, the mind over the sea */
   b: { pos: new THREE.Vector3(0.2, 1.05, 3.6), tgt: new THREE.Vector3(-5.6, 4.6, -60), fov: 40 },
-  bP: { pos: new THREE.Vector3(-0.9, 1.25, 4.6), tgt: new THREE.Vector3(-7.4, 8.0, -60), fov: 56 },
+  bP: { pos: new THREE.Vector3(1.0, 1.4, 4.8), tgt: new THREE.Vector3(-16, 9, -60), fov: 56 },
 };
 /** the moon's and the mind's glade on the wave crests (builder A's glade, 1 = default) */
 const GLADE = 0.55;

@@ -30,15 +30,16 @@ import { codexReady, CodexFigure, FIGURE_POSES } from '../../../heroes/ps-codex.
  *                                                      "Point a stick (and you fall)"
  *   B  → "You"-C_LEAD            closer and higher: two lines from the dark strike two more at once
  *                                                      "Point a stick (and you're gone)"
- *   C  → "How"¹-D_LEAD           THE PULL-BACK: from the skeptic sharpening by the fire, up and up, until the lit
- *                                circle is one square of firelight on a vast dark board ruled in lattice light (it
- *                                draws itself outward from the fire; it flares on "game": the game was on)
+ *   C  → "How"¹-D_LEAD           THE PULL-BACK: from the skeptic at the waterline, blade raised at the sea (ready
+ *                                for the fight he understands), straight up and up until the lit circle is one
+ *                                square of firelight seen from above on a vast board of night, faint lattice rulings
+ *                                over the paper sand and sea (it draws itself outward; it flares on "game")
  *                                                      "You didn't know it was allowed / … the game was on"
- *   D  → "You"³-E_LEAD           the camera tilts to the horizon: HOW WAS THAT ALLOWED? lies huge across the board,
- *                                the mind behind it; each card struck by a line from the mind
+ *   D  → "You"³-E_LEAD           the camera tilts out to the horizon: HOW WAS THAT ALLOWED? stands huge on the board,
+ *                                the mind far beyond it on the horizon; each card struck by a line from the mind
  *                                                      "How was that allowed?" ×2
- *   E  → "allowed"³ + BLACK_LAG  holding high: thin ruled lines rule themselves toward the circle from every side
- *                                and all arrive on the last "allowed"
+ *   E  → "allowed"³ + BLACK_LAG  the camera swoops back down over the lit square while thin ruled lines rule
+ *                                themselves toward it from every side; all arrive on the last "allowed"
  *                                                      "You can't dodge what you don't understand / How was that allowed?"
  *   X  → end                     black (the read-along finishes on black; the outro fades up out of it)
  * Words: copy.ts FINAL. Word times: final-time.ts (ch2-time.ts helpers). Edit map: ../EDIT.md (D block).
@@ -50,6 +51,10 @@ const B_LEAD = 0.12;
 const C_LEAD = 0.12;
 const D_LEAD = 0.1;
 const E_LEAD = 0.25;
+/** E: the swoop back over the lit square takes this long from "You"³; then the camera sinks this fraction of the
+ *  way toward it by the last "allowed" */
+const E_SWOOP = 1.9;
+const E_SINK = 0.35;
 /** the cut to black lands this long after the last "allowed" starts */
 const BLACK_LAG = 0.0;
 /** a stick takes this long to rule itself from the dark to its target (it ARRIVES on "stick") */
@@ -68,20 +73,24 @@ const WARRIORS = {
 type WKey = keyof typeof WARRIORS;
 const A_VICTIM: WKey = 'w5';
 const B_VICTIMS: [WKey, WKey] = ['w1', 'w2'];
-/** the skeptic on his stone by the fire, sharpening (the outro's place) and the lookout scanning the sea */
-const SKEPTIC_AT = new THREE.Vector3(-1.75, 0, 0.5);
-const LOOKOUT_AT = new THREE.Vector3(-1.4, 0, -2.4);
-/** the sharpening stroke (s) */
-const STROKE = 1.33;
+/** the skeptic standing at the waterline, blade raised at the sea (the fight he can picture), and the lookout
+ *  scanning the dark behind him */
+const SKEPTIC_AT = new THREE.Vector3(-0.4, 0, -4.3);
+const LOOKOUT_AT = new THREE.Vector3(-2.3, 0, -1.9);
 /** the mind's brightness (it brightens as the board appears) */
-const MIND_GLOW: [number, number] = [0.22, 0.3];
+const MIND_GLOW: [number, number] = [0.3, 0.4];
+const MIND_D = 0.55;
 /** the board: one square's side (m; the lit circle, radius 6.5, fits in one square) and how far it runs */
 const SQUARE = 14;
 const BOARD_R = 1500;
 /** how much the alternate squares sink into the dark (the board's checker) */
-const BOARD_DARK = 0.45;
+const BOARD_DARK = 0.22;
 /** the moon lifts a little as we rise, so the dark sand and the paper sea still read under the board */
-const BOARD_MOON = 1.8;
+const BOARD_MOON = 1.6;
+/** …and a cool light from overhead fills the paper sand and sea seen from above (intensity) */
+const SKY_FILL = 0.9;
+/** the board's lines (× their base brightness): faint rulings over the paper world, not a glowing floor */
+const BOARD_LINES = 0.75;
 /** the sea half of the board rides just above the paper wave crests (builder A's rows grow taller with distance:
  *  0.55 m + 1.2 cm per metre out), so it starts at SEA_Y and rises SEA_SLOPE m per metre toward the horizon */
 const SEA_Y = 0.05;
@@ -89,17 +98,29 @@ const SEA_SLOPE = 0.0125;
 /** C: the ruling starts drawing itself this long after "You"¹, reaching REVEAL_AT_GAME of the board by "game", all of it by "on" */
 const REVEAL_LAG = 0.7;
 const REVEAL_AT_GAME = 0.08;
+/** C: the rise lands (looking straight down) this long before "game", so the square holds before the tilt */
+const RISE_EARLY = 0.15;
+/** D: the tilt out to the horizon takes this long from "How"¹ */
+const TILT = 1.1;
+/** the lit circle seen from above: a soft warm pool on the sand (radius m, strength) */
+const POOL = { r: 6.9, amt: 0.55 };
+/** the fire swells as we rise, so its circle fills its square seen from above (builder A's intensity / radius) */
+const FIRE_HIGH = { intensity: 2.2, radius: 7.2 };
 /** C: the rise (m above the beach at the top) */
-const RISE_H = 70;
-/** D: the cards on the board: height (m), where they lie (centre, over the sea), the strikes' origin (the mind) */
-const HOW_SIZE = 30;
-const HOW_SIZE_P = 30;
-const HOW_AT = new THREE.Vector3(-5, SEA_Y + 0.6 + SEA_SLOPE * 82, -82);
-const HOW_AT_P = new THREE.Vector3(-5, SEA_Y + 0.6 + SEA_SLOPE * 72, -72);
+const RISE_H = 120;
+/** D: the cards standing on the board like monuments: height (m), where their feet stand (over the sea, between the
+ *  circle and the mind), their lean back (rad); the strikes come from the mind behind them */
+const HOW_SIZE = 26;
+const HOW_SIZE_P = 20;
+const HOW_AT = new THREE.Vector3(-6, SEA_Y + SEA_SLOPE * 115, -120);
+const HOW_AT_P = new THREE.Vector3(-6, SEA_Y + SEA_SLOPE * 115, -120);
+const HOW_LEAN = 0.32;
+/** the strikes' brightness (the struck words must stay readable) */
+const HOW_GLOW = 0.6;
 /** E: the converging lines: how many, the ring they start from (m), their core width (px at 1080) */
 const CONVERGE_N = 30;
-const CONVERGE_R: [number, number] = [160, 520];
-const CONVERGE_W = 1.2;
+const CONVERGE_R: [number, number] = [34, 95];
+const CONVERGE_W = 1.4;
 /** cameras (16:9 / 9:16) */
 const CAM = {
   /** A: the wide beach, low: the warriors at the edge against the dark sea, the mind on the horizon */
@@ -108,18 +129,18 @@ const CAM = {
   /** B: higher and closer on the two struck together */
   b: { pos: new THREE.Vector3(1.6, 3.2, 3.4), tgt: new THREE.Vector3(-0.2, 1.0, -4.4), fov: 44 },
   bP: { pos: new THREE.Vector3(1.4, 3.8, 4.6), tgt: new THREE.Vector3(-0.2, 1.2, -4.4), fov: 62 },
-  /** C: the start of the rise, on the skeptic by the fire */
-  c0: { pos: new THREE.Vector3(-0.2, 1.3, 3.3), tgt: new THREE.Vector3(-1.2, 0.8, 0.0), fov: 40 },
-  c0P: { pos: new THREE.Vector3(-0.3, 1.6, 4.2), tgt: new THREE.Vector3(-1.3, 0.95, 0.0), fov: 52 },
-  /** the top of the rise: high over the beach, looking out over the board to the mind (the lit square low in frame) */
-  c1: { pos: new THREE.Vector3(0, RISE_H, 112), tgt: new THREE.Vector3(-4, 0, -75), fov: 44 },
-  c1P: { pos: new THREE.Vector3(0, RISE_H * 1.25, 125), tgt: new THREE.Vector3(-4, 0, -62), fov: 62 },
-  /** D: drifting on over the circle toward the cards (between the circle and the mind) */
-  d: { pos: new THREE.Vector3(-1, RISE_H * 0.92, 92), tgt: new THREE.Vector3(-4, 0, -86), fov: 44 },
-  dP: { pos: new THREE.Vector3(-1, RISE_H * 1.15, 105), tgt: new THREE.Vector3(-4, 0, -72), fov: 62 },
-  /** E: down toward the lit square as the lines close in (where the descent lands on the last "allowed") */
-  e: { pos: new THREE.Vector3(0, 44, 30), tgt: new THREE.Vector3(-1, 0, -10), fov: 50 },
-  eP: { pos: new THREE.Vector3(0, 56, 34), tgt: new THREE.Vector3(-1, 0, -10), fov: 64 },
+  /** C: the start of the rise, on the skeptic at the waterline, blade raised at the sea */
+  c0: { pos: new THREE.Vector3(1.5, 1.35, -0.4), tgt: new THREE.Vector3(-0.7, 1.45, -4.6), fov: 40 },
+  c0P: { pos: new THREE.Vector3(1.2, 1.5, 0.4), tgt: new THREE.Vector3(-0.6, 1.6, -4.6), fov: 52 },
+  /** the top of the rise: straight down on the lit square (one square of firelight in the middle of the board) */
+  c1: { pos: new THREE.Vector3(0, RISE_H, 34), tgt: new THREE.Vector3(0, 0, -3), fov: 44 },
+  c1P: { pos: new THREE.Vector3(0, RISE_H * 1.15, 34), tgt: new THREE.Vector3(0, 0, -3), fov: 56 },
+  /** D: tilted out to the horizon over the standing cards, the mind beyond them */
+  d: { pos: new THREE.Vector3(-2, 62, 24), tgt: new THREE.Vector3(-9, 10, -260), fov: 40 },
+  dP: { pos: new THREE.Vector3(-3, 70, 30), tgt: new THREE.Vector3(-9, 14, -260), fov: 58 },
+  /** E: back down over the lit square as the lines close in (where the swoop lands on the last "allowed") */
+  e: { pos: new THREE.Vector3(0, 58, 9), tgt: new THREE.Vector3(0, 0, -1.5), fov: 46 },
+  eP: { pos: new THREE.Vector3(0, 70, 9), tgt: new THREE.Vector3(0, 0, -1.5), fov: 58 },
 };
 /** grade (builder A's night grade) */
 const GRADE = { exposure: 1.05, vignette: 0.5 };
@@ -138,6 +159,8 @@ interface World {
   how: AllowedCards;
   converge: StickSet;
   conv: { from: THREE.Vector3; to: THREE.Vector3; start: number }[];
+  fill: THREE.DirectionalLight;
+  pool: THREE.Mesh;
 }
 let W: World;
 let T: ChorusTimes;
@@ -180,9 +203,9 @@ const convSpecs = (): StickSpec[] =>
     return { from: c.from, to: c.to, t0: st, dur: T.allowedQ3 - st, hold: 2, fade: 0.3, width: CONVERGE_W, flash: 0.7, ticks: 6 };
   });
 /** C: the rise 0..1 (from "You"¹ to just after "on") */
-const riseK = (t: number) => easeInOutCubic(seg(t, T.you1 - C_LEAD, T.onEnd + 0.1));
+const riseK = (t: number) => easeInOutCubic(seg(t, T.you1 - C_LEAD, T.game - RISE_EARLY));
 /** D: the tilt to the horizon 0..1 */
-const tiltK = (t: number) => easeInOutCubic(seg(t, T.how1 - D_LEAD, T.how2 + 0.4));
+const tiltK = (t: number) => easeInOutCubic(seg(t, T.how1 - D_LEAD, T.how1 + TILT));
 const revealK = (t: number) => {
   const a = smooth(seg(t, T.you1 + REVEAL_LAG, T.game)) * REVEAL_AT_GAME;
   const b = smooth(seg(t, T.game, T.on + 0.5));
@@ -192,12 +215,12 @@ function howState(P: boolean) {
   return {
     hits: [T.how2, T.was2, T.that2, T.allowedQ2],
     show: T.how1 - 0.1,
-    hide: T.what,
-    layout: { centre: P ? HOW_AT_P : HOW_AT, size: P ? HOW_SIZE_P : HOW_SIZE, pose: 'lie' as const, stack: P, gap: 0.1 },
+    hide: T.you3 - 0.45,
+    layout: { centre: P ? HOW_AT_P : HOW_AT, size: P ? HOW_SIZE_P : HOW_SIZE, pose: 'stand' as const, lean: HOW_LEAN, stack: P, gap: 0.1 },
     from: [MIND.centre, MIND.centre, MIND.centre, MIND.centre],
-    travel: 0.24,
+    travel: 0.3,
     surface: 'none' as const,
-    glow: 1.3,
+    glow: HOW_GLOW,
   };
 }
 
@@ -220,30 +243,33 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
     const mid = chestOf(B_VICTIMS[0]).lerp(chestOf(B_VICTIMS[1]), 0.5);
     return { pos: pos.add(shake(t, 0.02 * kick, 5)), tgt: c.tgt, fov: c.fov, focus: pos.distanceTo(mid), ap: 0.01 };
   }
-  // C, D, E: one continuous crane: up off the skeptic, up and up, then tilted to the horizon
+  // C, D, E: one continuous crane: straight up off the skeptic until we look down on the lit square, then tilted
+  // out to the horizon over the cards, then swooping back down over the square as the lines close in
   const c0 = P ? CAM.c0P : CAM.c0;
   const c1 = P ? CAM.c1P : CAM.c1;
   const d = P ? CAM.dP : CAM.d;
   const r = riseK(t);
-  // an accelerating climb reads as "up and up"
-  const h = Math.pow(r, 2.4);
-  const pos = c0.pos.clone().lerp(c1.pos, h);
-  pos.x = lerp(c0.pos.x, c1.pos.x, smooth(r));
-  pos.z = lerp(c0.pos.z, c1.pos.z, smooth(seg(r, 0, 0.7)));
-  const tgt = c0.tgt.clone().lerp(c1.tgt, smooth(seg(r, 0.05, 0.6)));
-  let fov = lerp(c0.fov, c1.fov, r);
+  // an accelerating climb reads as "up and up"; the lens pitches down onto the circle as it rises
+  const pos = c0.pos.clone().lerp(c1.pos, Math.pow(r, 2.2));
+  pos.x = lerp(c0.pos.x, c1.pos.x, smooth(seg(r, 0, 0.6)));
+  pos.z = lerp(c0.pos.z, c1.pos.z, smooth(seg(r, 0, 0.6)));
+  const tgt = c0.tgt.clone().lerp(c1.tgt, smooth(seg(r, 0.04, 0.55)));
+  let fov = lerp(c0.fov, c1.fov, smooth(r));
   const k = tiltK(t);
   pos.lerp(d.pos, k);
   tgt.lerp(d.tgt, k);
   fov = lerp(fov, d.fov, k);
-  // E: a slow descent toward the circle as the lines close in
+  // E: swoop back down over the lit square (done by E_SWOOP after "You"), then sink slowly toward it as the
+  //    lines close in
   const ce = P ? CAM.eP : CAM.e;
-  const e = easeInOutCubic(seg(t, T.you3 - E_LEAD, T.allowedQ3));
+  const e = easeInOutCubic(seg(t, T.you3 - E_LEAD, T.you3 + E_SWOOP));
   pos.lerp(ce.pos, e);
   tgt.lerp(ce.tgt, e);
   fov = lerp(fov, ce.fov, e);
-  const focus = r < 0.35 && s === 'C' ? pos.distanceTo(SKEPTIC_AT) : pos.distanceTo(SHORE.fire);
-  return { pos, tgt, fov, focus, ap: s === 'C' && r < 0.3 ? 0.01 : 0.0 };
+  const sink = easeInOutCubic(seg(t, T.you3 + E_SWOOP, T.allowedQ3));
+  pos.lerp(ce.tgt, sink * E_SINK);
+  const focus = r < 0.35 && s === 'C' ? pos.distanceTo(SKEPTIC_AT.clone().add(V(0, 1.3, 0))) : pos.distanceTo(SHORE.fire);
+  return { pos, tgt, fov, focus, ap: s === 'C' && r < 0.3 ? 0.008 : 0.0 };
 }
 
 // ---------------------------------------------------------------- the section
@@ -271,7 +297,8 @@ const section: CinemaSection = {
     const sand = new NightBoard({ square: SQUARE, centre: SHORE.fire, radius: BOARD_R, y: 0.05, zMin: SHORE.waterZ - 0.4 });
     const sea = new NightBoard({ square: SQUARE, centre: SHORE.fire, radius: BOARD_R, y: SEA_Y, zMax: SHORE.waterZ - 0.4, slope: SEA_SLOPE });
     ctx.group.add(sand.mesh, sea.mesh);
-    const how = new AllowedCards(cin, { words: FINAL.how });
+    // unlit cards (out on the dark board, far from the fire, they must still read)
+    const how = new AllowedCards(cin, { words: FINAL.how, lit: false });
     await how.ready;
     ctx.group.add(how.group);
     const converge = new StickSet(cin, CONVERGE_N);
@@ -280,11 +307,34 @@ const section: CinemaSection = {
       const a = (i / CONVERGE_N) * Math.PI * 2 + 0.3 * hash(i * 1.7);
       const R = lerp(CONVERGE_R[0], CONVERGE_R[1], hash(i * 4.1));
       // from the dark all round (low over the board), never from behind the camera's shoulder
-      const from = V(Math.cos(a) * R, 2 + 8 * hash(i * 2.9), Math.min(Math.sin(a) * R, 60));
+      const from = V(Math.cos(a) * R, 1.5 + 4 * hash(i * 2.9), Math.sin(a) * R);
       const to = V(Math.cos(a) * 6.2, 1.1, Math.sin(a) * 6.2);
       return { from, to, start: hash(i * 6.3) };
     });
-    W = { shore, skeptic, lookout, warriors, mind, sticks, sand, sea, how, converge, conv };
+    // the overhead fill for the high shots (the paper world must still read from above)
+    const fill = new THREE.DirectionalLight(PS.moon, 0);
+    fill.position.set(-20, 120, 30);
+    fill.target.position.set(0, 0, -20);
+    ctx.group.add(fill, fill.target);
+    // the lit circle as seen from above: a soft warm pool of light on the sand (the fire's light, made legible)
+    const pc = document.createElement('canvas');
+    pc.width = pc.height = 256;
+    const pg = pc.getContext('2d')!;
+    const grd = pg.createRadialGradient(128, 128, 0, 128, 128, 128);
+    grd.addColorStop(0, 'rgba(255,200,130,1)');
+    grd.addColorStop(0.55, 'rgba(255,150,70,0.55)');
+    grd.addColorStop(0.88, 'rgba(255,120,40,0.32)');
+    grd.addColorStop(1, 'rgba(255,110,30,0)');
+    pg.fillStyle = grd;
+    pg.fillRect(0, 0, 256, 256);
+    const pool = new THREE.Mesh(
+      new THREE.CircleGeometry(POOL.r, 64).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(pc), color: 0x000000, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    pool.position.set(SHORE.fire.x, 0.07, SHORE.fire.z);
+    pool.renderOrder = 3;
+    ctx.group.add(pool);
+    W = { shore, skeptic, lookout, warriors, mind, sticks, sand, sea, how, converge, conv, fill, pool };
   },
 
   update(ctx, sub: SubFrame) {
@@ -295,24 +345,25 @@ const section: CinemaSection = {
     const cam = camFor(ctx, s, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     // ---- the mind where the ship was (builder B's ship at toMind = 1)
-    const mg = lerp(MIND_GLOW[0], MIND_GLOW[1], smooth(seg(t, T.you1, T.how2)));
+    // (the mind is big in frame over the cards: it dims there so its lines read, never a glow-ball)
+    const mg = lerp(MIND_GLOW[0], MIND_GLOW[1], smooth(seg(t, T.you1, T.how2))) * (s === 'D' ? MIND_D : 1);
     W.mind.update(t, { toMind: 1, glow: mg, pos: MIND.shipPos(), scale: MIND.scale, heading: MIND.heading, light: 1 });
-    // ---- the people (cards turn to the camera; their profiles look where they look)
-    const camP = cam.pos;
-    const sea = (p: THREE.Vector3) => p.clone().add(V(0, 0, -20));
+    // ---- the people (cards turn to the camera; their profiles look out to sea, toward the mind); once the crane
+    //      leaves the ground they keep the turn they had, so nobody spins as we rise
+    const camP = s === 'A' || s === 'B' ? cam.pos : (P ? CAM.c0P : CAM.c0).pos;
     for (const k of Object.keys(WARRIORS) as WKey[]) {
       const p = WARRIORS[k];
-      W.warriors[k].pose({ ...FIGURE_POSES.ready, t, pos: p, ...turnTo(p, camP, sea(p)), unInk: unInkOf(t, k), lift2: 0.05 });
+      W.warriors[k].pose({ ...FIGURE_POSES.ready, t, pos: p, ...turnTo(p, camP, MIND.centre), unInk: unInkOf(t, k), lift2: 0.05 });
     }
-    const stroke = ((t - T.t0) / STROKE) % 1;
-    W.skeptic.pose({ t, pos: SKEPTIC_AT, ...turnTo(SKEPTIC_AT, camP, SHORE.fire), seat: 1, sharpen: stroke, glint: Math.pow(Math.sin(Math.PI * stroke), 6), glintAt: stroke, head: 0.12, shieldPlant: 1, shieldAt: SKEPTIC_AT.clone().add(V(-0.85, 0, -0.3)), lift2: 0.04 });
+    // the skeptic: blade raised at the sea, ready for the fight he can picture (a slow breath of a sway)
+    W.skeptic.pose({ ...FIGURE_POSES.ready, t, pos: SKEPTIC_AT, ...turnTo(SKEPTIC_AT, camP, MIND.centre), glint: 0.5 + 0.5 * Math.sin(t * 1.7), lift2: 0.05 });
     W.lookout.pose({ ...FIGURE_POSES.scan, t, pos: LOOKOUT_AT, ...turnTo(LOOKOUT_AT, camP, MIND.centre), lift2: 0.06 });
     // ---- the A/B sticks
     W.sticks.update(t, s === 'A' || s === 'B' ? abSpecs() : []);
     // ---- the board
     const flare = hit(t, T.game, 0.35);
     const boardOn = s === 'C' || s === 'D' || s === 'E';
-    const bs = { reveal: boardOn ? revealK(t) : 0, glow: 1 + 1.4 * flare, dark: boardOn ? BOARD_DARK * smooth(seg(t, T.you1 + 0.5, T.on)) : 0, fire: smooth(seg(t, T.know1, T.game)) };
+    const bs = { reveal: boardOn ? revealK(t) : 0, glow: BOARD_LINES * (1 + 1.4 * flare), dark: boardOn ? BOARD_DARK * smooth(seg(t, T.you1 + 0.5, T.on)) : 0, fire: smooth(seg(t, T.know1, T.game)) };
     W.sand.update(bs);
     W.sea.update(bs);
     // ---- the cards: the quick line drops them onto the board, the held line strikes each on its word
@@ -320,8 +371,13 @@ const section: CinemaSection = {
     if (W.how.group.visible) W.how.update(t, howState(P));
     // ---- E: the converging lines
     W.converge.update(t, s === 'E' ? convSpecs() : []);
+    W.fill.intensity = boardOn ? SKY_FILL * smooth(seg(t, T.you1 + 0.3, T.game)) : 0;
+    const poolK = boardOn ? POOL.amt * smooth(seg(t, T.you1 + 0.6, T.you2 + 0.4)) * (0.94 + 0.06 * Math.sin(t * 9.1) * Math.sin(t * 5.3)) : 0;
+    (W.pool.material as THREE.MeshBasicMaterial).color.setRGB(poolK, poolK, poolK);
+    W.pool.visible = poolK > 0.002;
     // ---- the world (after cin.shot): the fire full, the mind's glade on the waves
-    W.shore.update(cin, { t, fire: 1, ship: W.mind.lightInfo(), glade: 0.6, moon: boardOn ? lerp(1, BOARD_MOON, smooth(seg(t, T.you1, T.game))) : 1, shadows: s !== 'D' && s !== 'E' });
+    const hi = boardOn ? smooth(seg(t, T.you1, T.you2)) : 0;
+    W.shore.update(cin, { t, fire: 1, intensity: lerp(1, FIRE_HIGH.intensity, hi), radius: lerp(SHORE.radius, FIRE_HIGH.radius, hi), ship: W.mind.lightInfo(), glade: 0.6, moon: boardOn ? lerp(1, BOARD_MOON, smooth(seg(t, T.you1, T.game))) : 1, shadows: s !== 'D' && s !== 'E' });
     gradeShore(cin, { exposure: GRADE.exposure, vignette: GRADE.vignette });
     cin.grade.flash = 0.18 * flare * (s === 'C' ? 1 : 0);
     cin.grade.flashColor = [0.6, 0.75, 1.0];
@@ -342,19 +398,19 @@ const section: CinemaSection = {
     if (s === 'X') return;
     const k = P ? 1.6 : 1.35;
     // the lattice halos (builder B's heroes)
-    W.mind.drawGlow(cin, 0.2);
+    W.mind.drawGlow(cin, s === 'D' ? 0.1 : 0.2);
     if (s === 'A' || s === 'B') W.sticks.drawGlow(cin, t, abSpecs());
     if (s === 'D' || s === 'E') W.how.drawGlow(cin, t);
     if (s === 'E') W.converge.drawGlow(cin, t, convSpecs(), 0.3);
     if (s === 'C') {
       // the lit square and the board, named once the rise has made them readable
-      const a = smooth(seg(t, T.game - 0.1, T.game + 0.4));
+      const a = smooth(seg(t, T.you2 + 0.2, T.you2 + 0.6));
       if (a > 0.01) {
         const p = cin.project(SHORE.fire);
         const ring = Math.max(20, Math.abs(cin.project(V(SQUARE / 2, 0, 0)).x - p.x) * 0.92);
         callout(c, p.x, p.y, ring, p.x + (P ? 120 : 330), p.y + (P ? -260 : -190), FINAL.circle.label, FINAL.circle.sub, a, PS.fire, k);
-        const q = cin.project(W.sea.squareAt(P ? -1 : -4, -4));
-        if (q.visible) callout(c, q.x, q.y, 12, q.x - (P ? 20 : 120), q.y - (P ? 160 : 110), FINAL.board.label, FINAL.board.sub, a, PS.lattice, k);
+        const q = cin.project(W.sea.squareAt(P ? -1 : -3, -2));
+        if (q.visible) callout(c, q.x, q.y, 12, q.x - (P ? 20 : 100), q.y - (P ? 140 : 90), FINAL.board.label, FINAL.board.sub, a, PS.lattice, k);
       }
     }
     if (s === 'D') {

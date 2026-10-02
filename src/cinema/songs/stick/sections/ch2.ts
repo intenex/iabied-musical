@@ -79,6 +79,7 @@ const HAND_REACH = 0.9;
 const HAND_GRIP_H = 1.02;
 /** D: the cards' height (squares), where they lie on the board, and the squares they cover (their pieces step off) */
 const HOW_SIZE = 1.45;
+const HOW_SIZE_P = 1.05;
 const HOW_RANKS = [3, 4, 5, 6];
 /** E: the knight, its L (two up, one right) and the line already aimed at the landing square (world) */
 const E_FROM = 'd4';
@@ -87,6 +88,11 @@ const E_LINE_FROM = new THREE.Vector3(LADDER.chess.x - 5.2, 2.2, -2.6);
 /** E: the hop lasts this long from "dodge"; the construction line shows this long before "dodge" */
 const HOP = 0.5;
 const AIM_LEAD = 0.6;
+/** E: the planned L is dashed in from "can't" over L_DRAW s (DASHES per square of its short leg) and fades after the landing */
+const L_DRAW = 0.4;
+const DASHES = 5;
+/** E: shutter (fraction of a frame) */
+const E_SHUTTER = 0.15;
 /** F: the small pool closing on the empty square: radius from → to (world) */
 const F_POOL: [number, number] = [0.9, 0.32];
 /** cameras: offsets from each shot's subject (world; 16:9 / 9:16) */
@@ -96,24 +102,29 @@ const CAM = {
   a: { off: new THREE.Vector3(1.75, -0.02, 0.62), fov: 30 },
   aP: { off: new THREE.Vector3(1.9, 0.05, 0.75), fov: 44 },
   /** B: from the near corner, low, the fog bank behind the piece */
-  b: { off: new THREE.Vector3(1.3, 0.25, 1.75), fov: 32 },
-  bP: { off: new THREE.Vector3(1.3, 0.35, 2.3), fov: 46 },
+  b: { off: new THREE.Vector3(1.35, 0.06, 2.0), fov: 32 },
+  bP: { off: new THREE.Vector3(1.3, 0.12, 2.5), fov: 46 },
   /** C: the hand's side of the board, low; then (after "game") high over the whole ladder */
   c: { off: new THREE.Vector3(-0.95, 0.75, 2.9), fov: 32 },
-  cP: { off: new THREE.Vector3(-0.7, 1.0, 3.6), fov: 46 },
+  cP: { off: new THREE.Vector3(-0.45, 1.55, 2.6), fov: 50 },
   c2: { pos: new THREE.Vector3(9.3, 13.5, 13.5), tgt: new THREE.Vector3(9.3, 0, -0.5), fov: 44 },
   c2P: { pos: new THREE.Vector3(9.3, 22, 15), tgt: new THREE.Vector3(9.3, 0, -1), fov: 60 },
   /** D: above the board */
   d: { off: new THREE.Vector3(0, 3.6, 1.5), fov: 38 },
-  dP: { off: new THREE.Vector3(0, 4.6, 1.0), fov: 50 },
-  /** E: low from the east, the hop crossing the frame, the aimed line coming out of the dark beyond */
-  e: { off: new THREE.Vector3(2.0, 0.42, 1.05), fov: 32 },
-  eP: { off: new THREE.Vector3(2.3, 0.55, 1.4), fov: 46 },
+  dP: { off: new THREE.Vector3(0, 5.2, 0.7), fov: 50 },
+  /** E: from the east and above, so the squares of the L show; the hop crosses the frame, the aimed line comes
+   *  out of the dark beyond */
+  e: { off: new THREE.Vector3(2.5, 0.95, 1.5), fov: 32 },
+  eP: { off: new THREE.Vector3(2.4, 1.35, 1.9), fov: 46 },
   /** F: down onto the empty square */
   f: { off: new THREE.Vector3(-0.5, 2.2, 1.3), fov: 34 },
   fP: { off: new THREE.Vector3(-0.35, 2.8, 1.2), fov: 46 },
 };
 const APERTURE = 0.01;
+/** the read-along's place per shot (16:9, 9:16): always on a clean band of velvet or board edge */
+const LYRIC: Record<Shot, [number, number]> = { A: [0.14, 0.12], B: [0.88, 0.86], C: [0.86, 0.84], D: [0.9, 0.88], E: [0.13, 0.12], F: [0.86, 0.84] };
+/** the backing answers' size (the kit's echo is 0.66 of a lead line; this brings it to phone size, as ch1) */
+const BACKING_SCALE = 1.8;
 /** grade: the boards' noir (as v2b) */
 const GRADE = { exposure: 1.0, bloom: 0.32, vignette: 0.5 };
 
@@ -125,6 +136,8 @@ interface World {
   sticks: StickSet;
   how: AllowedCards;
   pool: PoolLight;
+  /** E: the knight's planned L, dashed on the squares in firelight (our move, the game we know) */
+  dashes: THREE.Mesh[];
   ahead: { from: THREE.Vector3; to: THREE.Vector3; d: number }[];
 }
 let W: World;
@@ -159,6 +172,13 @@ function stickSpecs(s: Shot): StickSpec[] {
     // on "game": lines already ruled across the velvet toward every board
     for (const a of W.ahead) out.push({ from: a.from, to: a.to, t0: T.game - 0.45 + a.d, dur: 0.22, hold: 6, width: 1.1, glow: 0.55, flash: 0, ticks: 0.25 });
   }
+  if (s === 'E') {
+    // the landing square ruled round in lattice light: the opponent already marked it
+    const c = onChess(E_TO, 0.02);
+    const h = SQ * 0.46;
+    const k = [V(-h, 0, -h), V(h, 0, -h), V(h, 0, h), V(-h, 0, h)].map((d) => c.clone().add(d));
+    for (let i = 0; i < 4; i++) out.push({ from: k[i], to: k[(i + 1) % 4], t0: T.dodge - AIM_LEAD + 0.05 * i, dur: 0.12, hold: AIM_LEAD + HOP + 1.5, fade: 0.3, width: 1.6, glow: 0.9, flash: 0, ticks: SQ / 8 });
+  }
   if (s === 'E' || s === 'F') {
     // the faint construction line, already aimed at the landing square before the jump
     out.push({ from: E_LINE_FROM, to: onChess(E_TO, 0.6), t0: T.dodge - AIM_LEAD - 0.3, dur: 0.3, hold: AIM_LEAD + HOP, fade: 0.2, width: 0.9, glow: 0.45, flash: 0, ticks: 0.12 });
@@ -166,11 +186,11 @@ function stickSpecs(s: Shot): StickSpec[] {
   }
   return out;
 }
-function howState() {
+function howState(P: boolean) {
   return {
     hits: [T.how2, T.was2, T.that2, T.allowedQ2],
     show: T.how1 - 0.1,
-    layout: { centre: onChess('d5').add(V(SQ * 0.5, 0.005, SQ * 0.25)), size: HOW_SIZE * SQ, pose: 'lie' as const, stack: true, gap: 0.12 },
+    layout: { centre: onChess('d5').add(V(SQ * 0.5, 0.005, SQ * 0.25)), size: (P ? HOW_SIZE_P : HOW_SIZE) * SQ, pose: 'lie' as const, stack: true, gap: 0.12 },
     from: [V(LADDER.chess.x - 6, 2.6, -5), V(LADDER.chess.x + 6, 3, -6), V(LADDER.chess.x - 6.5, 2, 3), V(LADDER.chess.x + 6.5, 2.4, 4)],
     travel: 0.22,
     surface: 'board' as const,
@@ -238,11 +258,11 @@ function camFor(ctx: SectionCtx, s: Shot, t: number) {
     const a = onChess(E_FROM, 0.6);
     const b = onChess(E_TO, 0.6);
     const follow = smooth(seg(t, T.dodge - 0.1, landT() + 0.2));
-    const tgt = a.clone().lerp(b, 0.25 + 0.6 * follow);
+    const tgt = a.clone().lerp(b, 0.25 + 0.6 * follow).add(V(0, -0.15, 0));
     const kick = hit(t, landT(), 0.18);
     const pos = a.clone().lerp(b, 0.5).add(c.off).add(V(0.1, 0.05, -0.25).multiplyScalar(follow));
     const kn = chess().pieceWorld(E_FROM, 'center');
-    return { pos: pos.add(shake(t, 0.014 * kick, 8)), tgt, fov: c.fov, focus: pos.distanceTo(kn), ap: APERTURE };
+    return { pos: pos.add(shake(t, 0.014 * kick, 8)), tgt, fov: c.fov, focus: pos.distanceTo(kn), ap: APERTURE * 0.5 };
   }
   // F: down onto the empty square
   const c = pick('f');
@@ -280,7 +300,25 @@ const section: CinemaSection = {
         ahead.push({ from: at.clone().addScaledVector(dir, 14 + 6 * hash(i * 7.7)).setY(0.02), to: at.clone().addScaledVector(dir, 2.75).setY(0.02), d: 0.03 * ahead.length * 0.4 });
       }
     }
-    W = { ladder, hand, sticks, how, pool, ahead };
+    // E: the planned L (d4 → d6 → e6) as warm dashes on the squares
+    const dashMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(PS.fireHot).multiplyScalar(2.2), transparent: true, depthWrite: false });
+    const dashes: THREE.Mesh[] = [];
+    W = { ladder, hand, sticks, how, pool, ahead, dashes };
+    const lpts = [onChess(E_FROM), onChess('d6'), onChess(E_TO)].map((p) => p.add(V(0, 0.006, 0)));
+    for (let leg = 0; leg < 2; leg++) {
+      const a = lpts[leg];
+      const b = lpts[leg + 1];
+      const n = leg === 0 ? DASHES * 2 : DASHES;
+      for (let i = 0; i < n; i++) {
+        const u = (i + 0.5) / n;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.004, 0.022), dashMat);
+        m.position.copy(a).lerp(b, u);
+        m.rotation.y = -Math.atan2(b.z - a.z, b.x - a.x);
+        m.userData.k = (leg === 0 ? u * 0.67 : 0.67 + u * 0.33);
+        ctx.group.add(m);
+        dashes.push(m);
+      }
+    }
   },
 
   update(ctx, sub: SubFrame) {
@@ -317,15 +355,22 @@ const section: CinemaSection = {
     W.hand.group.visible = s === 'C';
     // ---- D: the question on the squares
     W.how.group.visible = s === 'D';
-    if (s === 'D') W.how.update(t, howState());
+    if (s === 'D') W.how.update(t, howState(cin.portrait));
+    // ---- E: the planned L dashes itself in, then fades once the knight lands
+    const lDraw = seg(t, T.cant, T.cant + L_DRAW);
+    const lFade = 1 - smooth(seg(t, landT() + 0.2, landT() + 0.8));
+    for (const d of W.dashes) d.visible = s === 'E' && (d.userData.k as number) <= lDraw && lFade > 0.01;
+    (W.dashes[0]?.material as THREE.MeshBasicMaterial | undefined)?.setValues({ opacity: lFade });
     // ---- every stick in this shot (builder B's StickSet)
     W.sticks.update(t, stickSpecs(s));
     const cam = camFor(ctx, s, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     Object.assign(cin.grade, GRADE);
+    if (s === 'E') cin.grade.bloom = GRADE.bloom * 0.7;
   },
 
-  shutter: (ctx, t) => (shotAt(t) === 'E' ? 0.3 : 0.5),
+  // E: a short shutter keeps the knight crisp in the air
+  shutter: (ctx, t) => (shotAt(t) === 'E' ? E_SHUTTER : 0.5),
 
   hud(ctx, t) {
     const cin = ctx.cin;
@@ -345,14 +390,24 @@ const section: CinemaSection = {
       tag(onChess(C_PIECE, 1.3), P ? -60 : -240, P ? -240 : -150, CH2.move, smooth(seg(t, T.you1 + 0.1, T.you1 + 0.4)) * (1 - smooth(seg(t, T.allowed1 - 0.05, T.allowed1 + 0.1))), PS.fireHot);
       tag(onChess(C_PIECE, 0.8).lerp(C_FROM, 0.3), P ? 40 : 60, P ? 200 : 140, CH2.offBoard, smooth(seg(t, T.allowed1 + 0.1, T.allowed1 + 0.4)) * (1 - smooth(seg(t, T.game - 0.45, T.game - 0.2))), PS.lattice);
     }
-    if (s === 'E') tag(onChess(E_TO, 0.15), P ? -60 : -220, P ? -220 : -150, CH2.aimed, smooth(seg(t, T.dodge - AIM_LEAD, T.dodge - AIM_LEAD + 0.25)) * (1 - smooth(seg(t, landT(), landT() + 0.2))), PS.lattice);
+    if (s === 'E') {
+      const kk = P ? 1.9 : 1.6;
+      const lab = (p: THREE.Vector3, lx: number, ly: number, L: { label: string; sub: string }, a: number, col: string) => {
+        const q = cin.project(p);
+        if (q.visible) callout(c, q.x, q.y, 26, q.x + lx, q.y + ly, L.label, L.sub, a, col, kk);
+      };
+      lab(onChess('d6', 0.05), P ? -40 : -200, P ? 170 : 120, CH2.dodge, smooth(seg(t, T.cant + 0.2, T.cant + 0.5)) * (1 - smooth(seg(t, landT() + 0.1, landT() + 0.4))), PS.fireHot);
+      lab(onChess(E_TO, 0.05), P ? 30 : 160, P ? -230 : -160, CH2.aimed, smooth(seg(t, T.dodge - AIM_LEAD, T.dodge - AIM_LEAD + 0.25)) * (1 - smooth(seg(t, landT(), landT() + 0.3))), PS.lattice);
+    }
   },
 
   lyrics(ctx, t): LyricLook {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
-    if (s === 'D') return { ...VOICES, place: P ? 0.86 : 0.88, mode: 'quiet', pulse: 0.6 };
-    return { ...VOICES, place: P ? 0.84 : 0.86, pulse: 0.8 };
+    const [l, p] = LYRIC[s];
+    // the choir's answers "(and you fall)" / "(and you're gone)" are the payoff: phone size (as ch1)
+    const voices = { ...VOICES.voices, backing: { font: 'serif' as const, theme: 'night' as const, scale: BACKING_SCALE } };
+    return { ...VOICES, voices, place: P ? p : l, mode: s === 'D' ? 'quiet' : 'full', pulse: ctx.clock.audio.kickP(t, 0.12) };
   },
 };
 export default section;
