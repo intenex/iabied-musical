@@ -39,8 +39,10 @@ export const PLACE = {
   /** the planets' pie beside the orrery, back-right of it in shot B's frame (in front of the stage) */
   pieByOrrery: OFFICE.theatre.pos.clone().add(new THREE.Vector3(-0.08, 0, 0.16)),
   /** the two pies at the foot of the stage (shot C), landscape / portrait offsets from the theatre's x */
-  pieDx: { land: 0.2, port: 0.105 },
+  pieDx: { land: 0.2, port: 0.1 },
   pieZ: 0.2,
+  /** portrait: nearer the camera (bigger, lower in the tall frame) */
+  pieZP: 0.3,
   card4: OFFICE.slots.card.clone(),
   tally: OFFICE.slots.tally.clone(),
   /** the cabinet behind the door: centred on the doorway, set back in the machine's room */

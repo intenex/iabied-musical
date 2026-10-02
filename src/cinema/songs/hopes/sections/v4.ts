@@ -72,6 +72,9 @@ const B_CAM_P = { a0: 0.25, a1: 0.5, r0: 0.62, r1: 0.52, y0: 0.36, y1: 0.31 };
 const B_PIE_P = { d: 0.2, dx: -0.04 };
 /** B: the pie card's turn toward the camera */
 const B_PIE_YAW = -0.15;
+/** C: how much of the frame width the stage opening fills, close then pulled back [landscape, portrait]
+ *  (portrait shows the whole proscenium, header included, rather than cropping its lettering) */
+const C_FILL = { near: [1.15, 0.7], far: [0.64, 0.6] };
 /** C: the curtain rises this long after the shot opens */
 const CURTAIN_LAG = 0.05;
 /** C: the planets' pie stands up this long before "hundred"; the money pie on "hundred" */
@@ -96,7 +99,7 @@ const D_CAM = {
 } as const;
 /** D: the macro track among the ants (stage space): camera offset from the lead ant, how far ahead it
  *  looks, the lens; it leaves the ants this long before "ants" and is wide by "see" */
-const D_MACRO = { off: [0.05, 0.026, 0.1], look: 0.05, fov: 32, leave: 0.25 };
+const D_MACRO = { off: [0.03, 0.026, 0.1], look: 0.015, fov: 32, leave: 0.25 };
 /** D portrait: the macro camera waits ahead of the column (it marches toward -x) and looks back along it */
 const D_MACRO_P = { off: [-0.07, 0.03, 0.07], look: -0.06, fov: 40 };
 /** D: the stamp's hold on the boards and lift (quick, so the print reads before the cut) */
@@ -222,15 +225,18 @@ function shotC(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
   // the two pies at the foot of the stage
   const dx = P ? PLACE.pieDx.port : PLACE.pieDx.land;
   const th = PLACE.theatre;
-  w.piePlanets.group.position.set(th.x - dx, 0, PLACE.pieZ);
+  const pz = P ? PLACE.pieZP : PLACE.pieZ;
+  w.piePlanets.group.position.set(th.x - dx, 0, pz);
   w.piePlanets.group.rotation.y = P ? 0.12 : 0.18;
-  w.pieMoney.group.position.set(th.x + dx, 0, PLACE.pieZ);
+  w.pieMoney.group.position.set(th.x + dx, 0, pz);
   w.pieMoney.group.rotation.y = P ? -0.12 : -0.18;
-  w.piePlanets.set({ up: easeOutBack(clamp01((t - (T.hundred - PIE_LEAD)) / 0.4), 1.6), glow: 0.4 });
-  w.pieMoney.set({ up: easeOutBack(clamp01((t - T.hundred) / 0.4), 1.6), glow: 0.4 + 0.6 * smooth(seg(t, T.million, T.million + 0.3)) });
+  // (hidden until they rise: an empty easel on the desk reads as clutter)
+  const pieShow = t > T.hundred - PIE_LEAD - 0.05 ? 1 : 0;
+  w.piePlanets.set({ up: easeOutBack(clamp01((t - (T.hundred - PIE_LEAD)) / 0.4), 1.6), glow: 0.4, show: pieShow });
+  w.pieMoney.set({ up: easeOutBack(clamp01((t - T.hundred) / 0.4), 1.6), glow: 0.4 + 0.6 * smooth(seg(t, T.million, T.million + 0.3)), show: pieShow });
   // camera: from the stalls, close on the stage; pulls back on "hundred" to take in both pies
-  const near = w.theatre.frontShot({ portrait: P, fill: P ? 1.05 : 1.15, lift: 0.02 });
-  const far = w.theatre.frontShot({ portrait: P, fill: P ? 0.72 : 0.64, lift: 0.07 });
+  const near = w.theatre.frontShot({ portrait: P, fill: P ? C_FILL.near[1] : C_FILL.near[0], lift: 0.02 });
+  const far = w.theatre.frontShot({ portrait: P, fill: P ? C_FILL.far[1] : C_FILL.far[0], lift: 0.07 });
   const u = easeInOutCubic(seg(t, T.hundred - 0.5, T.hundred + 0.6));
   const drift = seg(t, sp.t0, sp.t1);
   const pos = near.pos.clone().lerp(far.pos, u).add(V(0.01, 0, -0.03).multiplyScalar(drift * (1 - u)));

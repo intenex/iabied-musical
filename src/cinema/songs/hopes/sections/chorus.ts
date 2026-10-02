@@ -121,7 +121,7 @@ const E_ROW = {
     [0.06, 0.13],
     [-0.06, 0.26],
   ],
-  cam: { land: new THREE.Vector3(0, 0.6, 0.5), port: new THREE.Vector3(0, 0.95, 0.3) },
+  cam: { land: new THREE.Vector3(0, 0.6, 0.5), port: new THREE.Vector3(0, 1.05, 0.34) },
 };
 const E_SLAM = { hover: 0.32, drop: 0.06, hold: 0.09, lift: 0.12 };
 /** exposure per shot (the candlelit stage and the paper under the lamp bloom hard at 1) */
@@ -212,13 +212,13 @@ function shotA(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
     const ts = T.hopes + 0.15 + k * 0.32;
     const a = t - ts;
     if (a < 0 || a > 1.6) return h.set({ show: 0 });
-    const along = 0.5 + (k % 3) * 0.1;
+    const along = (P ? 0.6 : 0.5) + (k % 3) * 0.1;
     const side = (k % 2 ? 1 : -1) * (0.12 + (k % 3) * 0.05) * (P ? 0.6 : 1);
     const base = wide[0].clone().addScaledVector(camDir, along).addScaledVector(right, side);
     const pos = base.add(V(0, 0.15 - a * 0.28, 0));
     // face the camera, fluttering
     const yaw = Math.atan2(wide[0].x - pos.x, wide[0].z - pos.z);
-    h.set({ pos, yaw, tiltX: 1.15 + Math.sin(a * 5 + k) * 0.25, tiltZ: Math.sin(a * 3.7 + k * 2) * 0.35, show: smooth(seg(a, 0, 0.12)) * (1 - seg(a, 1.3, 1.6)), scale: 0.72 });
+    h.set({ pos, yaw, tiltX: 1.15 + Math.sin(a * 5 + k) * 0.25, tiltZ: Math.sin(a * 3.7 + k * 2) * 0.35, show: smooth(seg(a, 0, 0.12)) * (1 - seg(a, 1.3, 1.6)), scale: P ? 0.55 : 0.72 });
   });
   // camera: from v4's last framing (close on the verdict, verdictCam), hold, then crane up and back over the desk
   const vc = verdictCam(w, P);
@@ -324,7 +324,7 @@ function shotE(ctx: SectionCtx, t: number, T: ChTimes, sp: Span): Cam {
   const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
   const pos = E_ROW.centre.clone().add(off).add(V(0, -0.06, -0.05).multiplyScalar(u));
   pos.add(shake(t, IMPACT_SHAKE * impact, 9));
-  const tgt = E_ROW.centre.clone().add(V(0, 0, -0.01));
+  const tgt = E_ROW.centre.clone().add(V(0, 0, P ? 0.03 : -0.01));
   return { pos, tgt, fov: P ? 48 : 36, focus: pos.distanceTo(tgt), ap: 0.003 };
 }
 
