@@ -63,7 +63,7 @@ import { SHARED } from '../songs/quiz/copy.ts';
  *   row.slot(k, out?)   → THREE.Vector3   world centre of slot k's mouth on the rail top
  *   row.headerAnchor(out?)             world centre of the header sign
  *   row.normal(out?)                   world unit vector the row faces (toward the audience)
- *   ROW = { spacing, rail: { w, h, d }, tilt, seat }   the row's dimensions (metres)
+ *   ROW = { spacing, rail: { w, h, d }, tilt, seat, slotZ }   the row's dimensions (metres)
  *
  * Every material carries the brass studio env explicitly (plaqueEnv), so
  * envMapIntensity holds (docs/07-cinema.md).
@@ -90,7 +90,10 @@ export const ROW = {
   /** how far each plaque leans back from vertical (rad), toward the camera */
   tilt: 0.16,
   /** how far a seated plaque's bottom edge sinks into its slot (m) */
-  seat: 0.07,
+  seat: 0.05,
+  /** the slots' line on the rail top (m from the rail's centre toward the audience): near the front edge, so a
+   *  low camera sees the whole plate over the cap */
+  slotZ: 0.08,
 };
 
 /** the five landing words: by lyric text, never by bare seconds (fb = aligned take) */
@@ -701,6 +704,7 @@ export class FloorRow {
   readonly plaques: Plaque[] = [];
   private lampMats: THREE.MeshBasicMaterial[] = [];
   private lampGlows: THREE.Mesh[] = [];
+  private lampGlowMats: THREE.MeshBasicMaterial[] = [];
   private bulbs!: THREE.InstancedMesh;
   private bulbN = 0;
   private bulbX: number[] = [];
@@ -752,35 +756,48 @@ export class FloorRow {
     // the slots: black mouths in the cap with brass lips; a lamp cowl in front of each
     const lipGeo = new THREE.BoxGeometry(PLAQUE.w + 0.08, 0.012, 0.018);
     const mouthGeo = new THREE.BoxGeometry(PLAQUE.w + 0.05, 0.004, 0.07);
-    const cowlGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.22, 24, 1, false, 0, Math.PI);
-    const lensGeo = new THREE.PlaneGeometry(0.2, 0.05);
+    // the slot lamps: a pair of small brass bullet lamps at the ends of each slot, angled in at the plaque's face
+    // (at the ends, so from a low camera they never sit in front of the engraving)
+    const bulletGeo = new THREE.CylinderGeometry(0.026, 0.032, 0.085, 20, 1, true);
+    const capGeo = new THREE.CircleGeometry(0.024, 20);
     const glowGeo = new THREE.PlaneGeometry(1, 1);
     const glowTex = radialTex();
+    const SZ = ROW.slotZ;
     for (let k = 0; k < 5; k++) {
       const x = FloorRow.slotX(k);
       const mouth = new THREE.Mesh(mouthGeo, black);
-      mouth.position.set(x, RH + 0.0005, -0.02);
+      mouth.position.set(x, RH + 0.0005, SZ);
       const lipF = new THREE.Mesh(lipGeo, brass);
-      lipF.position.set(x, RH + 0.006, -0.02 + 0.044);
+      lipF.position.set(x, RH + 0.006, SZ + 0.044);
       const lipB = new THREE.Mesh(lipGeo, brass);
-      lipB.position.set(x, RH + 0.006, -0.02 - 0.044);
+      lipB.position.set(x, RH + 0.006, SZ - 0.044);
       this.rig.add(mouth, lipF, lipB);
-      // the lamp: a brass half-cowl on the cap in front of the slot, its lens facing the plaque
-      const cowl = new THREE.Mesh(cowlGeo, brass);
-      cowl.rotation.set(0, 0, Math.PI / 2);
-      cowl.rotation.order = 'ZYX';
-      cowl.position.set(x, RH, RD / 2 - 0.06);
       const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(QZ.bulb), toneMapped: false });
-      const lens = new THREE.Mesh(lensGeo, lampMat);
-      lens.position.set(x, RH + 0.025, RD / 2 - 0.115);
-      lens.rotation.x = -Math.PI * 0.62;
-      lens.rotation.y = Math.PI;
-      const glow = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(QZ.bulb), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-      glow.position.set(x, RH + 0.05, RD / 2 - 0.1);
-      glow.scale.set(0.5, 0.18, 1);
-      this.rig.add(cowl, lens, glow);
+      const glowMat = new THREE.MeshBasicMaterial({ map: glowTex, color: new THREE.Color(QZ.bulb), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+      const glows = new THREE.Group();
+      for (const side of [-1, 1]) {
+        const lamp = new THREE.Group();
+        lamp.position.set(x + side * (PLAQUE.w / 2 + 0.07), RH + 0.035, SZ + 0.1);
+        // aim up, back and in toward the plaque's face
+        lamp.rotation.set(-0.95, side * -0.55, 0, 'YXZ');
+        const body = new THREE.Mesh(bulletGeo, brass);
+        body.rotation.x = Math.PI / 2;
+        const lens = new THREE.Mesh(capGeo, lampMat);
+        lens.position.z = -0.043;
+        lens.rotation.y = Math.PI;
+        lamp.add(body, lens);
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.036, 0.02, 16), brass);
+        foot.position.set(x + side * (PLAQUE.w / 2 + 0.07), RH + 0.01, SZ + 0.1);
+        const glow = new THREE.Mesh(glowGeo, glowMat);
+        glow.position.set(x + side * (PLAQUE.w / 2 + 0.05), RH + 0.06, SZ + 0.06);
+        glow.scale.set(0.16, 0.12, 1);
+        glows.add(glow);
+        this.rig.add(lamp, foot);
+      }
+      this.rig.add(glows);
       this.lampMats.push(lampMat);
-      this.lampGlows.push(glow);
+      this.lampGlows.push(glows as unknown as THREE.Mesh);
+      this.lampGlowMats.push(glowMat);
       // the plaque
       const p = await Plaque.create(cin, { line: SHARED.plaques.lines[k], id: `floor${k + 1}`, env });
       this.plaques.push(p);
@@ -836,9 +853,9 @@ export class FloorRow {
     const lens = cin.lensUniforms;
     this.dustU = { uAge: { value: [-1, -1, -1, -1, -1] }, uSlotX: { value: [0, 1, 2, 3, 4].map(FloorRow.slotX) }, uTime: { value: 0 } };
     const mat = new THREE.ShaderMaterial({
-      uniforms: { ...lens, ...this.dustU, uTop: { value: RH }, uLen: { value: PLAQUE.w }, uLife: { value: DROP.dustLife }, uColor: { value: new THREE.Color(0xc9a77a) } },
+      uniforms: { ...lens, ...this.dustU, uTop: { value: RH }, uLen: { value: PLAQUE.w }, uLife: { value: DROP.dustLife }, uSlotZ: { value: ROW.slotZ }, uColor: { value: new THREE.Color(0xc9a77a) } },
       vertexShader: /* glsl */ `
-        attribute vec4 seed; uniform float uAge[5]; uniform float uSlotX[5]; uniform float uTop, uLen, uLife, uFocus, uCoC, uPxH;
+        attribute vec4 seed; uniform float uAge[5]; uniform float uSlotX[5]; uniform float uTop, uLen, uLife, uFocus, uCoC, uPxH, uSlotZ;
         uniform mat4 uBaseView, uBaseProj; varying float vA; varying float vSoft;
         void main(){
           int k = int(seed.x + 0.5);
@@ -847,7 +864,7 @@ export class FloorRow {
           if(age < 0.0 || age > uLife){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); gl_PointSize = 0.0; return; }
           float sx = seed.y - 0.5, sz = seed.z - 0.5, sp = seed.w;
           // out of the slot's mouth: a burst along the slot and forward/back, slowing in the air, then drifting up in the haze
-          vec3 p = vec3(uSlotX[k] + sx * uLen, uTop + 0.01, -0.02 + sz * 0.05);
+          vec3 p = vec3(uSlotX[k] + sx * uLen, uTop + 0.01, uSlotZ + sz * 0.05);
           vec3 dir = normalize(vec3(sx * 2.6, 0.35 + 0.9 * sp, sz * 3.0 + 0.25));
           float k1 = 1.0 - exp(-age * 7.0);
           p += dir * k1 * (0.12 + 0.34 * sp);
@@ -917,7 +934,7 @@ export class FloorRow {
       const x = FloorRow.slotX(k);
       // seated: bottom edge ROW.seat below the cap; the plate leans back by ROW.tilt about its bottom edge
       const yc = RH - ROW.seat + (PLAQUE.h / 2) * Math.cos(ROW.tilt);
-      const zc = -0.02 - (PLAQUE.h / 2) * Math.sin(ROW.tilt);
+      const zc = ROW.slotZ - (PLAQUE.h / 2) * Math.sin(ROW.tilt);
       this.plaques[k].set({
         pos: { x, y: yc, z: zc },
         pitch: -ROW.tilt,
@@ -933,7 +950,7 @@ export class FloorRow {
       });
       const lampOn = s.lamp * lamps * Math.max(0.25, litK);
       this.lampMats[k].color.set(QZ.bulb).multiplyScalar(0.04 + 5.5 * lampOn);
-      (this.lampGlows[k].material as THREE.MeshBasicMaterial).opacity = 0.9 * lampOn;
+      this.lampGlowMats[k].opacity = 0.9 * lampOn;
       this.lampGlows[k].visible = lampOn > 0.01;
       this.dustU.uAge.value[k] = o.dust === false || count != null ? -1 : s.dustAge;
     }
@@ -964,13 +981,13 @@ export class FloorRow {
   anchor(k: number, out = new THREE.Vector3()) {
     const RH = ROW.rail.h;
     const yc = RH - ROW.seat + (PLAQUE.h / 2) * Math.cos(ROW.tilt);
-    const zc = -0.02 - (PLAQUE.h / 2) * Math.sin(ROW.tilt);
+    const zc = ROW.slotZ - (PLAQUE.h / 2) * Math.sin(ROW.tilt);
     out.set(FloorRow.slotX(k), yc + this.rig.position.y, zc);
     return out.applyMatrix4(this.group.matrixWorld);
   }
   /** world centre of slot k's mouth on the rail top */
   slot(k: number, out = new THREE.Vector3()) {
-    out.set(FloorRow.slotX(k), ROW.rail.h + this.rig.position.y, -0.02);
+    out.set(FloorRow.slotX(k), ROW.rail.h + this.rig.position.y, ROW.slotZ);
     return out.applyMatrix4(this.group.matrixWorld);
   }
   /** world centre of the header sign on the rail's face */
