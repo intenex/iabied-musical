@@ -66,7 +66,18 @@ The exact briefs are in [08-point-a-stick-briefs.md](08-point-a-stick-briefs.md)
 ## Open hero requests
 
 - **B (ps-ship):** close-range exposure control. DONE in 6b4051d (max-blended lines) and relayed.
-- **A (ps-shore):** a sand fibre distance fade for D's overhead pull-back.
+- **A (ps-shore):** a sand fibre distance fade for D's overhead pull-back. DONE in 042e810.
+- **A (ps-codex/ps-shore):** a hero-level clamp so figures near the brazier never blow out (intro ~13.7, final ~213). OPEN.
+
+## Whole-film pass 1 (2026-10-02)
+
+- One frame per sung line (16:9): every section is on real heroes, and every line has a read-along.
+- Open items:
+  - figures blow out near the fire;
+  - D's overhead sand reads as grey speckle;
+  - E's post text appears late, and its knowledge map is still a list;
+  - C's ending needs A's real shore.
+- Still to do: a 9:16 whole-film pass at sign-off.
 
 ## Director's recurring notes (check every section)
 
