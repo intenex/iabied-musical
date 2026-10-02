@@ -1,16 +1,362 @@
-import type { CinemaSection } from '../../../song.ts';
-import { VOICES } from '../look.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import { clamp01, seg, smooth, easeInOutCubic, easeOutBack, spring, hit, shake, lerp } from '../../../kit/anim.ts';
+import { gradeOffice, OFFICE, drawSlate } from '../../../heroes/hc-office.ts';
+import { flight, printedAt } from '../../../heroes/hc-letter.ts';
+import { slam, inkMotion } from '../../../heroes/hc-stamp.ts';
+import { curtainCurve, THEATRE } from '../../../heroes/hc-theatre.ts';
+import { VOICES, VOICES_ON_PAPER } from '../look.ts';
+import { V4, SHARED } from '../copy.ts';
+import { v4Times, type V4Times } from './v4-time.ts';
+import { getWorld, hideProps, PLACE, type World } from './v4-set.ts';
+import { STUDY } from './v4-study.ts';
+import { B_ORBIT_AT } from './v4-orrery.ts';
+import { paperTag, hairline, EDGE } from './v4-hud.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-07.md). */
+/**
+ * VERSE 4 (builder C) · 66.2–79.6 · Proposition No. 4: IT WILL LEAVE US EARTH.
+ * Book: Ch. 5, THEY WON'T LEAVE US ALONE: "Earth is only 0.2 percent of the
+ * mass of the solar system outside of the Sun", the fifty-billionaire asked
+ * for $100M (0.2%) who says no; "Earth is where the AI starts; it's the most
+ * convenient planet to use up first." (The take sings a palace for the ants.)
+ *
+ * Shots (each cuts CUT_LEAD before its line's first word):
+ *   A LETTER  "Then surely it will leave us Earth and take the rest of space!" (chorus)
+ *             letter No. 4 shoots from the tube and lands on the blotter, the line printing on
+ *             it as it's sung (A's card, an engraved solar system); on "space!" focus racks
+ *             across the desk to the brass orrery turning
+ *   B ORRERY  "It's point-two percent of all the planets, but it's the starting place!"
+ *             close on the orrery: on "point-two" every planet resizes to its MASS (Jupiter
+ *             swells, Earth shrinks to a speck); the pie card beside it: EARTH = 0.2% of
+ *             everything orbiting the Sun; on "percent" her pencil joins the sliver to Earth;
+ *             on "starting" a tag on the speck: IT STARTS HERE (and a blue ring: the machine)
+ *   C STUDY   "Go ask a fifty-billionaire for a hundred million, please,"
+ *             the toy theatre's curtain rises on a painted study: a top-hatted gentleman at his
+ *             desk, backlit by the window (no face); on "fifty-billionaire" his tag; on
+ *             "hundred" the money pie stands up at the foot of the stage beside the planets'
+ *             pie: $100,000,000 of $50,000,000,000 = 0.2%; on "million" SAME SLIVER
+ *   D ANTS    "To build a little palace for the ants, and see if he agrees!"
+ *             a column of real ants marches across the stage toward a little ornate palace
+ *             (it pops up on "palace"); on "agrees" he laughs (shoulders shake) and tosses the
+ *             letter over his shoulder; the debunker's stamp slams the stage: 0.2% · DECLINED
+ *
+ * Words: copy.ts V4. Times: v4-time.ts. Set: v4-set.ts (shared with the chorus). Study:
+ * v4-study.ts. Orrery: v4-orrery.ts. Pies: v4-pie.ts. HUD: v4-hud.ts. Edit map: ../EDIT.md.
+ */
+
+// ---------------------------------------------------------------- tuning
+/** each shot cuts this long before its line's first word */
+const CUT_LEAD = 0.14;
+/** A: the letter leaves the tube this long before "Then" */
+const SHOOT_LEAD = 0.05;
+/** A: the card comes to rest turned toward the camera (which looks along -x across it) */
+const A_CARD_YAW = Math.PI / 2;
+/** A: camera offsets from the card [x, y, z]: reading it from above, then low across it toward the orrery; [landscape, portrait] */
+const A_CAM = {
+  read: [[0.36, 0.3, 0.03], [0.42, 0.42, 0.03]],
+  low: [[-0.28, 0.12, 0.1], [-0.2, 0.15, 0.12]],
+} as const;
+/** A: exposure while the paper card fills the frame under the lamp (it blows out at 1) */
+const A_EXPOSURE = 0.72;
+/** A: the rack focus to the orrery starts this long before "space" and takes RACK_DUR */
+const RACK_LEAD = 0.25;
+const RACK_DUR = 0.45;
+/** B: the planets resize over this long from "point-two" (a spring) */
+const RESIZE_FREQ = 1.1;
+/** B: the camera's arc round the orrery (angle from the front, radius, height; start → end) */
+const B_CAM = { a0: 0.3, a1: 0.6, r0: 0.42, r1: 0.33, y0: 0.13, y1: 0.105 };
+/** B: the pie card's turn toward the camera */
+const B_PIE_YAW = -0.15;
+/** C: the curtain rises this long after the shot opens */
+const CURTAIN_LAG = 0.05;
+/** C: the planets' pie stands up this long before "hundred"; the money pie on "hundred" */
+const PIE_LEAD = 0.35;
+/** D: ants enter on "build" and reach the gate MARCH_DUR later */
+const MARCH_DUR = 1.9;
+/** D: the stamp lands this long after "agrees" starts (the stressed "-grees") */
+const STAMP_LAG = 0.16;
+/** D: he starts laughing on "agrees", the letter flies over his shoulder over TOSS_DUR */
+const TOSS_DUR = 0.5;
+/** the toy stage's light in the study shots: low footlights, so the gentleman is a backlit figure */
+const STAGE_LIGHT = { foot: 0.3, glow: 0.22 };
+/** D: the camera in stage space [x, y, z], start → end of the shot; [landscape, portrait] */
+const D_CAM = {
+  from: [[-0.06, 0.2, 0.62], [-0.04, 0.26, 0.78]],
+  to: [[-0.03, 0.17, 0.52], [-0.02, 0.22, 0.68]],
+} as const;
+/** D: the stamp's hold on the boards and lift (quick, so the print reads before the cut) */
+const D_SLAM = { hover: 0.42, hold: 0.14, lift: 0.2 };
+/** camera handheld on the stamp's impact */
+const IMPACT_SHAKE = 0.012;
+/** lyric placement per shot: [landscape, portrait] fraction of frame height */
+const LYRIC = { A: [0.86, 0.84], B: [0.88, 0.86], C: [0.9, 0.88], D: [0.13, 0.14] } as const;
+/** samples per shot (macro shots get more) */
+const SAMPLES = { A: 10, B: 10, C: 9, D: 10 } as const;
+
+type Shot = 'A' | 'B' | 'C' | 'D';
+interface Span {
+  shot: Shot;
+  t0: number;
+  t1: number;
+}
+interface State {
+  T: V4Times;
+  spans: Span[];
+}
+let S: State | null = null;
+let W: World | null = null;
+
+function spanAt(t: number): Span {
+  let s = S!.spans[0];
+  for (const x of S!.spans) if (t >= x.t0) s = x;
+  return s;
+}
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** world point in the theatre's stage space */
+function stageWorld(local: THREE.Vector3Like) {
+  return W!.theatre.stageWorld(new THREE.Vector3(local.x, local.y, local.z));
+}
+
+// ---------------------------------------------------------------- shots
+interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  focus?: number;
+  ap: number;
+}
+
+function shotA(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
+  const w = W!;
+  const P = ctx.cin.portrait;
+  // the letter: out of the tube, flipping, onto the blotter, its face turned to the camera (+x)
+  const rest = { pos: PLACE.card4.clone(), yaw: A_CARD_YAW };
+  const f = flight(t, T.then - SHOOT_LEAD, w.office.tubeMouth(), rest, { dur: 0.45, arc: 0.14, spin: 1 });
+  w.card4.set({ pos: f.pos, yaw: f.yaw, tiltX: f.tiltX, tiltZ: (f.tiltZ ?? 0) + (f.flip ?? 0) * Math.PI, show: f.show, flex: f.impact ?? 0, printed: printedAt(t, T.l1Words) });
+  // the orrery turning in the background
+  w.orrery.update({ t, orbit: B_ORBIT_AT + (t - T.starting), mass: 0, sun: 1 });
+  // camera: over the card while the hope prints, then down and forward across it to the orrery
+  const card = PLACE.card4;
+  const read = A_CAM.read[P ? 1 : 0];
+  const low = A_CAM.low[P ? 1 : 0];
+  const u = easeInOutCubic(seg(t, T.earth - 0.2, T.space + 0.25));
+  const drift = seg(t, sp.t0, T.earth);
+  const pos = V(card.x + read[0], read[1], card.z + read[2]).add(V(-0.02, -0.02, 0).multiplyScalar(drift)).lerp(V(card.x + low[0], low[1], card.z + low[2]), u);
+  const tCard = V(card.x + 0.05, 0.0, card.z);
+  const tOrr = PLACE.orrery.clone().add(V(0, 0.07, 0));
+  const tgt = tCard.clone().lerp(tOrr, u);
+  const rack = smooth(seg(t, T.space - RACK_LEAD, T.space - RACK_LEAD + RACK_DUR));
+  const focus = lerp(pos.distanceTo(tCard), pos.distanceTo(tOrr), rack);
+  return { pos, tgt, fov: P ? 44 : 34, focus, ap: lerp(0.004, 0.006, u) };
+}
+
+function shotB(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
+  const w = W!;
+  const P = ctx.cin.portrait;
+  const m = clamp01(spring(t, T.point, RESIZE_FREQ, 0.42));
+  const start = smooth(seg(t, T.starting, T.starting + 0.3));
+  w.orrery.update({ t, orbit: B_ORBIT_AT + (t - T.starting), mass: m, sun: 1 - 0.65 * smooth(seg(t, T.point, T.point + 0.8)), start });
+  w.piePlanets.group.position.copy(PLACE.pieByOrrery);
+  // turned to face shot B's camera
+  w.piePlanets.group.rotation.y = B_PIE_YAW;
+  w.piePlanets.set({ up: 1, glow: smooth(seg(t, T.percent, T.percent + 0.3)) });
+  // camera: low and close from the front, a slow arc round the orrery; on "starting" it leans in to Earth
+  const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+  const o = PLACE.orrery;
+  const a = lerp(B_CAM.a0, B_CAM.a1, u);
+  const r = lerp(B_CAM.r0, B_CAM.r1, u) * (P ? 1.25 : 1);
+  const pos = V(o.x + Math.sin(a) * r, lerp(B_CAM.y0, B_CAM.y1, u), o.z + Math.cos(a) * r);
+  const tgt = V(o.x + 0.06, 0.07, o.z - 0.02);
+  const earth = w.orrery.planetWorld('earth');
+  const lean = smooth(seg(t, T.starting - 0.2, T.starting + 0.5));
+  pos.lerp(earth.clone().add(V(0.05, 0.05, 0.2)), lean * 0.35);
+  const tg = tgt.lerp(earth, 0.45 * lean);
+  return { pos, tgt: tg, fov: P ? 44 : 34, focus: pos.distanceTo(tg), ap: 0.0045 };
+}
+
+function stageParams(t: number, T: V4Times, sp: Span, shot: Shot) {
+  const w = W!;
+  const curtain = shot === 'C' ? curtainCurve(t, sp.t0 + CURTAIN_LAG, Infinity, 0.75) : 1;
+  w.theatre.update({ t, curtain, drops: [1], footlights: STAGE_LIGHT.foot, glow: STAGE_LIGHT.glow });
+  const march = shot === 'D' ? clamp01((t - T.build) / MARCH_DUR) : 0;
+  const laugh = shot === 'D' ? smooth(seg(t, T.agrees - 0.02, T.agrees + 0.12)) * (1 - 0.3 * seg(t, T.agrees + 0.5, T.agrees + 1.2)) : 0;
+  const toss = shot === 'D' ? easeInOutCubic(seg(t, T.agrees + 0.04, T.agrees + 0.04 + TOSS_DUR)) : 0;
+  const palace = shot === 'D' ? easeOutBack(clamp01((t - T.palace + 0.05) / 0.35), 2.2) : 0;
+  w.study.update({ t, back: 1, laugh, toss, letter: 1, march, ants: shot === 'D' ? 1 : 0, palace: shot === 'D' ? Math.max(0.0, palace) : 0, basket: 0.25, paper: 0 });
+}
+
+function shotC(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
+  const w = W!;
+  const P = ctx.cin.portrait;
+  stageParams(t, T, sp, 'C');
+  // the two pies at the foot of the stage
+  const dx = P ? PLACE.pieDx.port : PLACE.pieDx.land;
+  const th = PLACE.theatre;
+  w.piePlanets.group.position.set(th.x - dx, 0, PLACE.pieZ);
+  w.piePlanets.group.rotation.y = P ? 0.12 : 0.18;
+  w.pieMoney.group.position.set(th.x + dx, 0, PLACE.pieZ);
+  w.pieMoney.group.rotation.y = P ? -0.12 : -0.18;
+  w.piePlanets.set({ up: easeOutBack(clamp01((t - (T.hundred - PIE_LEAD)) / 0.4), 1.6), glow: 0.4 });
+  w.pieMoney.set({ up: easeOutBack(clamp01((t - T.hundred) / 0.4), 1.6), glow: 0.4 + 0.6 * smooth(seg(t, T.million, T.million + 0.3)) });
+  // camera: from the stalls, close on the stage; pulls back on "hundred" to take in both pies
+  const near = w.theatre.frontShot({ portrait: P, fill: P ? 1.05 : 1.15, lift: 0.02 });
+  const far = w.theatre.frontShot({ portrait: P, fill: P ? 0.72 : 0.64, lift: 0.07 });
+  const u = easeInOutCubic(seg(t, T.hundred - 0.5, T.hundred + 0.6));
+  const drift = seg(t, sp.t0, sp.t1);
+  const pos = near.pos.clone().lerp(far.pos, u).add(V(0.01, 0, -0.03).multiplyScalar(drift * (1 - u)));
+  const tgt = near.target.clone().lerp(far.target.clone().add(V(0, -0.045, 0.06)), u);
+  return { pos, tgt, fov: near.fov, focus: pos.distanceTo(stageWorld(STUDY.man)), ap: lerp(0.004, 0.0022, u) };
+}
+
+function shotD(ctx: SectionCtx, t: number, T: V4Times, sp: Span): Cam {
+  const w = W!;
+  const P = ctx.cin.portrait;
+  stageParams(t, T, sp, 'D');
+  // the stamp: giant against the miniature stage, down on the boards in front of him
+  const tSlam = T.agrees + STAMP_LAG;
+  const s = slam(t, tSlam, D_SLAM);
+  const pr = w.stagePrint.mesh.getWorldPosition(new THREE.Vector3());
+  w.stamp.set({ pos: pr, yaw: Math.PI / 2 + 0.06, ...s });
+  w.stagePrint.set(inkMotion(t, tSlam));
+  // camera: from the stalls, over the footlights, down onto the boards (ants, palace, him);
+  // a slow push, then a kick on the impact
+  const u = easeInOutCubic(seg(t, sp.t0, sp.t1));
+  const c0 = D_CAM.from[P ? 1 : 0];
+  const c1 = D_CAM.to[P ? 1 : 0];
+  const pos = stageWorld(V(lerp(c0[0], c1[0], u), lerp(c0[1], c1[1], u), lerp(c0[2], c1[2], u)));
+  const fp = stageWorld(V(-0.02, 0.03, 0.03));
+  const tgt = stageWorld(V(-0.01, 0.045, -0.01));
+  pos.add(shake(t * 1.0, IMPACT_SHAKE * s.impact, 3));
+  return { pos, tgt, fov: P ? 50 : 38, focus: pos.distanceTo(fp), ap: 0.0026 };
+}
+
+// ---------------------------------------------------------------- section
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#EFE6D2';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    W = await getWorld(ctx);
+    const T = v4Times(ctx);
+    const L = T.L;
+    const cuts: { t0: number; shot: Shot }[] = [
+      { t0: T.start, shot: 'A' },
+      { t0: L[1] - CUT_LEAD, shot: 'B' },
+      { t0: L[2] - CUT_LEAD, shot: 'C' },
+      { t0: L[3] - CUT_LEAD, shot: 'D' },
+    ];
+    S = { T, spans: cuts.map((c, i) => ({ shot: c.shot, t0: c.t0, t1: cuts[i + 1]?.t0 ?? T.end })) };
   },
-  lyrics: () => ({ ...VOICES }),
+  samples: (_ctx, t) => (S ? SAMPLES[spanAt(t).shot] : 8),
+  shutter: (_ctx, t) => {
+    if (!S) return 0.5;
+    const sp = spanAt(t);
+    // the letter's flight and the stamp's drop are fast: a short shutter keeps them crisp
+    if (sp.shot === 'A' && (t < S.T.then + 0.6 || t > S.T.earth - 0.2)) return 0.25;
+    if (sp.shot === 'D' && t > S.T.agrees) return 0.25;
+    return 0.45;
+  },
+  update(ctx, sub: SubFrame) {
+    const w = W;
+    if (!w || !S) return;
+    if (w.root.parent !== ctx.group) ctx.group.add(w.root);
+    const t = sub.t;
+    const cin = ctx.cin;
+    const T = S.T;
+    const sp = spanAt(sub.frameT);
+    hideProps(w);
+    w.orrery.group.visible = true;
+    // the office: lamplit; props a shot doesn't want are hidden
+    const stamping = sp.shot === 'D' ? slam(t, T.agrees + STAMP_LAG, D_SLAM).jolt : 0;
+    w.office.set({ t, jolt: stamping, show: { tray: sp.shot !== 'A' } }, sub);
+    let cam: Cam;
+    switch (sp.shot) {
+      case 'A':
+        stageParams(t, T, sp, 'C');
+        cam = shotA(ctx, t, T, sp);
+        gradeOffice(cin, { exposure: A_EXPOSURE });
+        break;
+      case 'B':
+        stageParams(t, T, sp, 'C');
+        cam = shotB(ctx, t, T, sp);
+        break;
+      case 'C':
+        w.orrery.group.visible = false;
+        cam = shotC(ctx, t, T, sp);
+        break;
+      default:
+        w.orrery.group.visible = false;
+        cam = shotD(ctx, t, T, sp);
+    }
+    cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
+    w.orrery.faceMark(cin.camera);
+    if (sp.shot !== 'A') gradeOffice(cin);
+  },
+  hud(ctx, t) {
+    const w = W;
+    if (!w || !S) return;
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const T = S.T;
+    const sp = spanAt(t);
+    const P = cin.portrait;
+    const k = P ? 1.35 : 1.15;
+    drawSlate(cin);
+    if (sp.shot === 'B') {
+      // the resize note on the orrery, then the pencil from the pie's sliver to Earth, then the tag
+      // the note hangs from Jupiter, the one that swells most
+      const j = w.orrery.planetWorld('jupiter');
+      const o = cin.project(j.clone().add(V(0, w.orrery.planetRadius('jupiter') * 0.9, 0)));
+      const a1 = seg(t, T.point + 0.15, T.point + 0.45) * (1 - seg(t, T.planets + 0.3, T.planets + 0.6));
+      paperTag(c, o.x + (P ? -60 : 40), o.y - (P ? 120 : 110), V4.orrery.sized.toUpperCase(), undefined, { a: a1, k: k * 0.85, anchor: { x: o.x, y: o.y }, W: cin.W, H: cin.H });
+      const e = cin.project(w.orrery.planetWorld('earth'));
+      const sl = cin.project(w.piePlanets.sliverWorld());
+      const ha = seg(t, T.percent, T.percent + 0.2);
+      hairline(c, sl, e, V4.planetPie.pct + ' = ' + V4.planetPie.slice, { a: ha * (1 - seg(t, T.starting - 0.2, T.starting)), draw: seg(t, T.percent, T.percent + 0.55), k });
+      const ta = seg(t, T.starting, T.starting + 0.25);
+      paperTag(c, e.x + (P ? -40 : -260), e.y - (P ? 210 : 170), V4.orrery.startsHere, V4.orrery.startsSub, { a: ta, k: k * 1.1, anchor: { x: e.x, y: e.y }, W: cin.W, H: cin.H, tilt: -0.05 });
+    }
+    if (sp.shot === 'C') {
+      const head = cin.project(stageWorld(V(STUDY.man.x, STUDY.manH * 0.62, STUDY.man.z)));
+      const ra = seg(t, T.fifty, T.fifty + 0.25) * (1 - seg(t, T.hundred - 0.5, T.hundred - 0.2));
+      paperTag(c, head.x + (P ? 60 : 250), head.y - (P ? 200 : 120), V4.billionaire.role, V4.billionaire.roleSub, { a: ra, k, anchor: head, W: cin.W, H: cin.H });
+      const a = cin.project(w.piePlanets.sliverWorld());
+      const b = cin.project(w.pieMoney.sliverWorld());
+      const ha = seg(t, T.million, T.million + 0.15);
+      hairline(c, a, b, V4.sameSliver, { a: ha, draw: seg(t, T.million, T.million + 0.6), k, lift: P ? 70 : 110 });
+    }
+    if (sp.shot === 'D') {
+      // after the stamp: why he said no, and the tally
+      const tSlam = T.agrees + STAMP_LAG;
+      const wa = seg(t, tSlam + 0.05, tSlam + 0.25);
+      if (wa > 0.01) {
+        c.save();
+        c.globalAlpha = wa;
+        c.font = `italic 500 ${Math.round(30 * k)}px "Fraunces"`;
+        c.textAlign = 'center';
+        c.fillStyle = 'rgba(8,5,3,0.6)';
+        const tw = c.measureText(V4.why).width;
+        const y = cin.H * (P ? 0.78 : 0.8);
+        c.fillRect(cin.W / 2 - tw / 2 - 20, y - 36 * k, tw + 40, 50 * k);
+        c.fillStyle = '#F2EDE2';
+        c.fillText(V4.why, cin.W / 2, y);
+        c.restore();
+        const tl = SHARED.tally(V4.tally, 0);
+        paperTag(c, cin.W - EDGE - 200 * k, cin.H * (P ? 0.66 : 0.68), tl.received, tl.granted, { a: wa, k: k * 0.8, W: cin.W, H: cin.H, tilt: 0.02 });
+      }
+    }
+  },
+  lyrics(ctx, t) {
+    if (!S) return { ...VOICES };
+    const sp = spanAt(t);
+    const P = ctx.cin.portrait ? 1 : 0;
+    const place = LYRIC[sp.shot][P];
+    const pulse = clamp01(ctx.clock.audio.kickP(t) * 0.5);
+    return { ...(sp.shot === 'A' ? VOICES : VOICES), place, pulse };
+  },
 };
 export default section;
+void VOICES_ON_PAPER;
+void hit;
+void THEATRE;
+void OFFICE;
