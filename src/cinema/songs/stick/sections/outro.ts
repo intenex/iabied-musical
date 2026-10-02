@@ -7,8 +7,9 @@ import { VOICES } from '../look.ts';
 import { SHARED, OUTRO } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { outroTimes, type OutroTimes } from './outro-time.ts';
-// STAND-INS until builder A's ps-shore/ps-codex and builder B's ps-ship land (see final-standin.ts)
-import { StandinShore, StandinFigure, StandinMind, WATERLINE } from './final-standin.ts';
+import { LatticeShip, SHIP } from '../../../heroes/ps-ship.ts';
+// STAND-INS until builder A's ps-shore/ps-codex land (see final-standin.ts)
+import { StandinShore, StandinFigure, WATERLINE } from './final-standin.ts';
 
 /**
  * OUTRO · 229.3–242 · only waves (builder D). Storyboard: docs/storyboard-08.md
@@ -53,9 +54,11 @@ const CARD_FADE = 1.0;
 /** the cast (stand-in world: the fire bowl at the origin, the sea toward -z) */
 const SKEPTIC_AT = new THREE.Vector3(1.05, 0, 0.15);
 const LOOKOUT_AT = new THREE.Vector3(-2.2, 0, WATERLINE + 0.6);
-/** where the mind hangs over the sea (where the ship was), and its size (m) */
+/** where the mind hangs over the sea (builder B's ship at toMind = 1, where the ship was): the brain's
+ *  centre and half-length (m), the same as the final's */
 const MIND_AT = new THREE.Vector3(14, 26, -230);
-const MIND_SCALE = 30;
+const MIND_HALF = 24;
+const MIND_SCALE = MIND_HALF / SHIP.brainScale;
 /** camera: A close on the skeptic, B high over his shoulder on the sea (16:9 / 9:16) */
 const CAM = {
   a: { pos: new THREE.Vector3(2.15, 0.62, 2.1), tgt: new THREE.Vector3(0.75, 0.62, 0.05), fov: 34 },
@@ -74,7 +77,7 @@ interface World {
   shore: StandinShore;
   skeptic: StandinFigure;
   lookout: StandinFigure;
-  mind: StandinMind;
+  mind: LatticeShip;
 }
 let W: World;
 let T: OutroTimes;
@@ -125,9 +128,7 @@ const section: CinemaSection = {
     const lookout = new StandinFigure('lookout', env, 1, 1.68);
     lookout.group.position.copy(LOOKOUT_AT);
     ctx.group.add(lookout.group);
-    const mind = new StandinMind();
-    mind.group.position.copy(MIND_AT);
-    mind.group.scale.setScalar(MIND_SCALE);
+    const mind = new LatticeShip(ctx.cin);
     ctx.group.add(mind.group);
     W = { shore, skeptic, lookout, mind };
   },
@@ -142,7 +143,7 @@ const section: CinemaSection = {
     W.skeptic.group.position.y = 0.004 * Math.sin(stroke * Math.PI * 2);
     // she faces the sea and the mind (toward +x in profile)
     W.lookout.update(t, { facing: 0 });
-    W.mind.update(t, { glow: mindGlow(t) });
+    W.mind.update(t, { toMind: 1, glow: mindGlow(t), pos: MIND_AT.clone().addScaledVector(SHIP.brainCentre, -MIND_SCALE), scale: MIND_SCALE, heading: -0.35, light: 0 });
     const cam = camFor(ctx, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     // grade: out of black; a little darker once the fire is out
@@ -162,6 +163,7 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const c = cin.hud;
     const P = cin.portrait;
+    W.mind.drawGlow(cin, mindGlow(t) * 0.8);
     // C: the end card, quietly, over the last waves
     const cardT = T.mindEnd + FIRE_LAG + FIRE_OUT + CARD_LAG;
     const ca = smooth(seg(t, cardT, cardT + CARD_FADE));

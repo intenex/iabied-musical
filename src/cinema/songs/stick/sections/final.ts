@@ -10,8 +10,10 @@ import { PS } from '../palette.ts';
 import { finalTimes } from './final-time.ts';
 import type { ChorusTimes } from './ch2-time.ts';
 import { NightBoard } from './final-board.ts';
-// STAND-INS until builder A's ps-shore/ps-codex and builder B's ps-ship/ps-stick land (see final-standin.ts)
-import { StandinShore, StandinFigure, StandinMind, StandinStick, StandinHow, WATERLINE } from './final-standin.ts';
+import { LatticeShip, SHIP } from '../../../heroes/ps-ship.ts';
+import { StickSet, AllowedCards, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
+// STAND-INS until builder A's ps-shore/ps-codex land (see final-standin.ts)
+import { StandinShore, StandinFigure, WATERLINE } from './final-standin.ts';
 
 /**
  * FINAL CHORUS · 205.0–229.3 · the whole world is the board (builder D).
@@ -69,9 +71,11 @@ const B_VICTIMS = [2, 3];
 const STICK_FROM = [new THREE.Vector3(9, 5, -95), new THREE.Vector3(-30, 3, -80), new THREE.Vector3(40, 6, -90)];
 /** the skeptic by the fire (the same place as the outro) */
 const SKEPTIC_AT = new THREE.Vector3(1.05, 0, 0.15);
-/** the mind on the horizon (where the ship was) and its size; it brightens through the final */
+/** the mind on the horizon (builder B's ship at toMind = 1, where the ship was): the brain's centre and its
+ *  half-length (m); it brightens through the final */
 const MIND_AT = new THREE.Vector3(14, 26, -230);
-const MIND_SCALE = 30;
+const MIND_HALF = 24;
+const MIND_SCALE = MIND_HALF / SHIP.brainScale;
 /** the board: one square's side (m) (the circle fits in one square) and how far the ruling reaches */
 const SQUARE = 12;
 const BOARD_R = 1600;
@@ -85,10 +89,12 @@ const HOW_SIZE = 24;
 const HOW_SIZE_P = 30;
 const HOW_AT = new THREE.Vector3(0, 0.3, -95);
 const HOW_AT_P = new THREE.Vector3(0, 0.3, -80);
-/** E: the converging lines: how many, the ring they start from (m), and their thickness (m) */
-const CONVERGE_N = 34;
+/** E: the converging lines: how many, the ring they start from (m), and their core width (px at 1080) */
+const CONVERGE_N = 30;
 const CONVERGE_R: [number, number] = [260, 900];
-const CONVERGE_W = 0.35;
+const CONVERGE_W = 1.6;
+/** A/B: the sticks' travel time (s) and core width (px at 1080) */
+const STICK_W = 2.4;
 /** cameras (16:9 / 9:16) */
 const CAM = {
   a: { pos: new THREE.Vector3(-0.6, 1.05, 8.2), tgt: new THREE.Vector3(0.4, 1.5, -12), fov: 40 },
@@ -113,12 +119,11 @@ interface World {
   shore: StandinShore;
   skeptic: StandinFigure;
   warriors: StandinFigure[];
-  mind: StandinMind;
-  sticks: StandinStick[];
+  mind: LatticeShip;
+  sticks: StickSet;
   board: NightBoard;
-  how: StandinHow;
-  howP: StandinHow;
-  converge: StandinStick[];
+  how: AllowedCards;
+  converge: StickSet;
   conv: { from: THREE.Vector3; to: THREE.Vector3; start: number }[];
 }
 let W: World;
@@ -143,6 +148,15 @@ function sticks(): { from: THREE.Vector3; to: THREE.Vector3; t0: number; t1: num
     { from: STICK_FROM[2], to: chestOf(B_VICTIMS[1]), t0: T.stick2 - STICK_RULE + 0.06, t1: T.stick2 + 0.06, victim: B_VICTIMS[1], inkFrom: T.and2 + 0.06, inkTo: T.gone + UNINK_TAIL + 0.06 },
   ];
 }
+/** the A/B sticks as builder B's specs: each ARRIVES on its "stick" */
+const abSpecs = (): StickSpec[] =>
+  sticks().map((st) => arriveAt({ from: st.from, to: st.to, at: st.t1, dur: STICK_RULE, hold: 0.9, fade: 0.5, width: STICK_W }));
+/** E: the converging lines, all arriving on the last "allowed" */
+const convSpecs = (): StickSpec[] =>
+  W.conv.map((c) => {
+    const st = lerp(T.you3 - 0.2, T.dont, c.start);
+    return { from: c.from, to: c.to, t0: st, dur: T.allowedQ3 - st, hold: 2, fade: 0.3, width: CONVERGE_W, flash: 0.8 };
+  });
 const unInkOf = (t: number, i: number) => {
   for (const s of sticks()) if (s.victim === i) return smooth(seg(t, s.inkFrom, s.inkTo));
   return 0;
@@ -156,11 +170,18 @@ const revealK = (t: number) => {
   const b = smooth(seg(t, T.game, T.on + 0.6));
   return a + (1 - REVEAL_AT_GAME) * b;
 };
-/** the struck words: the quick line drops them in dim, the held line lights each on its word */
-function howLit(t: number) {
-  const s1 = [T.how1, T.was1, T.that1, T.allowedQ1];
-  const s2 = [T.how2, T.was2, T.that2, T.allowedQ2];
-  return s2.map((w, i) => 0.18 * smooth(seg(t, s1[i] - 0.05, s1[i] + 0.15)) + 0.82 * smooth(seg(t, w, w + 0.12)) + 0.5 * hit(t, w, 0.25));
+
+function howState(P: boolean) {
+  return {
+    hits: [T.how2, T.was2, T.that2, T.allowedQ2],
+    show: T.how1 - 0.1,
+    hide: T.what,
+    layout: { centre: P ? HOW_AT_P : HOW_AT, size: P ? HOW_SIZE_P : HOW_SIZE, pose: 'lie' as const, stack: P, gap: 0.1 },
+    from: [MIND_AT, MIND_AT, MIND_AT, MIND_AT],
+    travel: 0.24,
+    surface: 'none' as const,
+    glow: 1.2,
+  };
 }
 
 // ---------------------------------------------------------------- cameras
@@ -223,32 +244,17 @@ const section: CinemaSection = {
       ctx.group.add(f.group);
       return f;
     });
-    const mind = new StandinMind();
-    mind.group.position.copy(MIND_AT);
-    mind.group.scale.setScalar(MIND_SCALE);
+    const mind = new LatticeShip(ctx.cin);
     ctx.group.add(mind.group);
-    const sticksM = [0, 1, 2].map(() => {
-      const s = new StandinStick(0.025);
-      ctx.group.add(s.group);
-      return s;
-    });
+    const sticksM = new StickSet(ctx.cin, 3);
+    ctx.group.add(sticksM.group);
     const board = new NightBoard({ square: SQUARE, centre: V(0, 0, 0), radius: BOARD_R, y: 0.06 });
     ctx.group.add(board.mesh);
-    const how = new StandinHow(FINAL.how, HOW_SIZE);
-    how.group.rotation.x = -Math.PI / 2;
-    how.group.position.copy(HOW_AT);
+    const how = new AllowedCards(ctx.cin, { words: FINAL.how });
+    await how.ready;
     ctx.group.add(how.group);
-    // portrait: two rows ("HOW WAS" / "THAT ALLOWED?")
-    const howP = new StandinHow(FINAL.how, HOW_SIZE_P);
-    howP.group.rotation.x = -Math.PI / 2;
-    howP.group.position.copy(HOW_AT_P);
-    ctx.group.add(howP.group);
-    await Promise.all([how.ready, howP.ready]);
-    const converge = Array.from({ length: CONVERGE_N }, () => {
-      const s = new StandinStick(CONVERGE_W);
-      ctx.group.add(s.group);
-      return s;
-    });
+    const converge = new StickSet(ctx.cin, CONVERGE_N);
+    ctx.group.add(converge.group);
     const conv = Array.from({ length: CONVERGE_N }, (_, i) => {
       const a = (i / CONVERGE_N) * Math.PI * 2 + 0.3 * hash(i * 1.7);
       const R = lerp(CONVERGE_R[0], CONVERGE_R[1], hash(i * 4.1));
@@ -256,7 +262,7 @@ const section: CinemaSection = {
       const to = V(Math.cos(a) * CIRCLE_R * 0.9, 1.0, Math.sin(a) * CIRCLE_R * 0.9);
       return { from, to, start: hash(i * 6.3) };
     });
-    W = { shore, skeptic, warriors, mind, sticks: sticksM, board, how, howP, converge, conv };
+    W = { shore, skeptic, warriors, mind, sticks: sticksM, board, how, converge, conv };
   },
 
   update(ctx, sub: SubFrame) {
@@ -267,30 +273,17 @@ const section: CinemaSection = {
     W.shore.update(t, { fire: 1, moon: 1 });
     W.skeptic.update(t, { sit: true, facing: Math.PI });
     W.warriors.forEach((w, i) => w.update(t, { unInk: unInkOf(t, i) }));
-    W.mind.update(t, { glow: 0.7 + 0.5 * smooth(seg(t, T.you1, T.how2)) });
+    W.mind.update(t, { toMind: 1, glow: 0.7 + 0.5 * smooth(seg(t, T.you1, T.how2)), pos: MIND_AT.clone().addScaledVector(SHIP.brainCentre, -MIND_SCALE), scale: MIND_SCALE, heading: -0.35, light: 0 });
     // the A/B sticks
-    sticks().forEach((st, i) => {
-      const fade = 1 - smooth(seg(t, st.t1 + 0.9, st.t1 + 1.6));
-      W.sticks[i].update(t, st.from, st.to, st.t0, st.t1, fade);
-      W.sticks[i].group.visible = (s === 'A' || s === 'B') && fade > 0.01;
-    });
+    W.sticks.update(t, s === 'A' || s === 'B' ? abSpecs() : []);
     // the board
     const flare = hit(t, T.game, 0.35);
     W.board.update({ reveal: s === 'A' || s === 'B' ? 0 : revealK(t), glow: 1 + 1.6 * flare, dark: smooth(seg(t, T.you1 + 0.5, T.on)), fire: smooth(seg(t, T.know1, T.game)) });
-    // the words
-    const lit = howLit(t);
-    const showHow = s === 'D' || s === 'E' ? 1 - smooth(seg(t, T.you3 + 0.4, T.what)) * 0.7 : 0;
-    W.how.update(lit, P ? 0 : showHow);
-    W.howP.update(lit, P ? showHow : 0);
-    W.how.group.visible = !P && showHow > 0.01;
-    W.howP.group.visible = P && showHow > 0.01;
+    // the words: the quick line drops the cards onto the board, the held line strikes each on its word
+    W.how.group.visible = s === 'D' || s === 'E';
+    if (W.how.group.visible) W.how.update(t, howState(P));
     // E: the converging lines (all arrive on the last "allowed")
-    const arrive = T.allowedQ3;
-    W.conv.forEach((c, i) => {
-      const st = lerp(T.you3 - 0.2, T.dont, c.start);
-      W.converge[i].update(t, c.from, c.to, st, arrive, 1);
-      W.converge[i].group.visible = s === 'E';
-    });
+    W.converge.update(t, s === 'E' ? convSpecs() : []);
     const cam = camFor(ctx, s, t);
     cin.shot(cam.pos, cam.tgt, { fov: cam.fov, focus: cam.focus, aperture: cam.ap });
     cin.grade.exposure = GRADE.exposure;
@@ -313,6 +306,11 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const s = shotAt(t);
     const k = P ? 1.7 : 1.45;
+    // the lattice halos (builder B's heroes)
+    W.mind.drawGlow(cin, 0.9);
+    if (s === 'A' || s === 'B') W.sticks.drawGlow(cin, t, abSpecs());
+    if (s === 'D' || s === 'E') W.how.drawGlow(cin, t);
+    if (s === 'E') W.converge.drawGlow(cin, t, convSpecs(), 0.7);
     if (s === 'C' || s === 'D') {
       // the lit square and the board, named once the rise has made them readable
       const a = smooth(seg(t, T.game - 0.2, T.game + 0.4)) * (1 - smooth(seg(t, T.how2 - 0.3, T.how2 + 0.2)));

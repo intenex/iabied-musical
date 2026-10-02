@@ -9,9 +9,9 @@ import { CH2 } from '../copy.ts';
 import { PS } from '../palette.ts';
 import { ch2Times, type ChorusTimes } from './ch2-time.ts';
 import { CodexHand } from './ch2-hand.ts';
-// STAND-INS until builder C's ps-boards.ts and builder B's ps-stick.ts land (see ch2-standin.ts, final-standin.ts)
+import { StickSet, AllowedCards, arriveAt, type StickSpec } from '../../../heroes/ps-stick.ts';
+// STAND-IN until builder C's ps-boards.ts lands (see ch2-standin.ts)
 import { StandinBoard, velvet, sq } from './ch2-standin.ts';
-import { StandinStick, StandinHow } from './final-standin.ts';
 
 /**
  * CHORUS 2 · 133.7–157.0 · the stick on the boards (builder D). Storyboard:
@@ -69,8 +69,12 @@ const C_FROM = new THREE.Vector3(-22, 4.5, 6);
 const C_AHEAD_N = 14;
 /** C: the hand's reach (from off frame to the piece) */
 const HAND_REACH = 1.1;
-/** D: the words' letter height (squares) and where they lie on the board */
-const HOW_SIZE = 1.25;
+/** D: the cards' height (squares) and where they lie on the board (board space); the strikes come from off the board */
+const HOW_SIZE = 1.15;
+const HOW_AT = new THREE.Vector3(0, 0.02, 0.4);
+const HOW_FROM = [new THREE.Vector3(-14, 5, -12), new THREE.Vector3(14, 6, -14), new THREE.Vector3(-15, 4, 6), new THREE.Vector3(16, 5, 8)];
+/** the sticks' core width (px at 1080) and travel time (s) */
+const STICK_W = 2.2;
 /** E: the knight, its L (two up, one right) and the line that was already aimed at the landing square */
 const E_FROM = 'd4';
 const E_TO = 'e6';
@@ -103,15 +107,9 @@ interface World {
   chess: StandinBoard;
   fog: StandinBoard;
   hand: CodexHand;
-  stickA: StandinStick;
-  stickB: StandinStick;
-  stickC: StandinStick;
-  ahead: StandinStick[];
+  sticks: StickSet;
   aheadFrom: THREE.Vector3[];
-  how: StandinHow[];
-  stickD: StandinStick[];
-  stickE: StandinStick;
-  aimE: StandinStick;
+  how: AllowedCards;
 }
 let W: World;
 let T: ChorusTimes;
@@ -141,6 +139,38 @@ function knightPos(t: number) {
   return p;
 }
 const landT = () => T.dodge + HOP;
+
+/** every stick on screen at t, as builder B's specs (each ARRIVES on its word) */
+function stickSpecs(s: Shot): StickSpec[] {
+  const out: StickSpec[] = [];
+  const st = (from: THREE.Vector3, to: THREE.Vector3, at: number, o: Partial<StickSpec> = {}) => out.push(arriveAt({ from, to, at, dur: STICK_RULE, hold: 0.9, fade: 0.45, width: STICK_W, ...o }));
+  if (s === 'A') st(A_FROM, onChess(A_PIECE, 1.05), T.stick1);
+  if (s === 'B') st(FOG_AT.clone().add(B_FROM), onFog(B_PIECE, 0.6), T.stick2, { dur: 0.3 });
+  if (s === 'C') {
+    st(C_FROM, onChess(C_PIECE, 0.8), T.allowed1, { dur: 0.55, hold: 4 });
+    // on "game": lines already ruled across the velvet from every side, converging on this board
+    W.aheadFrom.forEach((f, i) => {
+      const to = f.clone().normalize().multiplyScalar(4.7).setY(0.1);
+      out.push({ from: f, to, t0: T.game - 0.5 - 0.03 * i, dur: 0.25, hold: 6, width: 1.4, glow: 0.7, flash: 0 });
+    });
+  }
+  if (s === 'E' || s === 'F') {
+    // the faint construction line, already aimed at the landing square before the jump
+    out.push({ from: E_LINE_FROM, to: onChess(E_TO, 0.7), t0: T.dodge - AIM_LEAD - 0.3, dur: 0.3, hold: AIM_LEAD + HOP, fade: 0.2, width: 0.9, glow: 0.45, flash: 0, ticks: 0.25 });
+    st(E_LINE_FROM, onChess(E_TO, 0.7), landT(), { dur: 0.28, hold: 1.2 });
+  }
+  return out;
+}
+function howState() {
+  return {
+    hits: [T.how2, T.was2, T.that2, T.allowedQ2],
+    show: T.how1 - 0.1,
+    layout: { centre: HOW_AT, size: HOW_SIZE, pose: 'lie' as const, stack: true, gap: 0.12 },
+    from: HOW_FROM,
+    travel: 0.22,
+    surface: 'board' as const,
+  };
+}
 
 // ---------------------------------------------------------------- cameras
 function camFor(ctx: SectionCtx, s: Shot, t: number) {
@@ -210,41 +240,18 @@ const section: CinemaSection = {
     ctx.group.add(fog.group);
     const hand = new CodexHand(env);
     ctx.group.add(hand.group);
-    const mk = (r = 0.02) => {
-      const s = new StandinStick(r);
-      ctx.group.add(s.group);
-      return s;
-    };
-    const ahead = Array.from({ length: C_AHEAD_N }, () => mk(0.03));
+    const sticks = new StickSet(ctx.cin, 24);
+    ctx.group.add(sticks.group);
     const aheadFrom = Array.from({ length: C_AHEAD_N }, (_, i) => {
       const a = (i / C_AHEAD_N) * Math.PI * 2 + 0.4;
       const R = 18 + 10 * ((i * 7) % 5) / 5;
       return V(Math.cos(a) * R, 0.2, Math.sin(a) * R);
     });
-    // HOW WAS / THAT / ALLOWED? in three rows across the squares
-    const rows = [[CH2.how[0], CH2.how[1]], [CH2.how[2]], [CH2.how[3]]];
-    const how = rows.map((r, i) => {
-      const h = new StandinHow(r, HOW_SIZE);
-      h.group.rotation.x = -Math.PI / 2;
-      h.group.position.set(0, 0.05, -2.3 + i * 2.3);
-      ctx.group.add(h.group);
-      return h;
-    });
-    await Promise.all(how.map((h) => h.ready));
-    W = {
-      chess,
-      fog,
-      hand,
-      stickA: mk(),
-      stickB: mk(),
-      stickC: mk(),
-      ahead,
-      aheadFrom,
-      how,
-      stickD: [0, 1, 2, 3].map(() => mk()),
-      stickE: mk(),
-      aimE: mk(0.008),
-    };
+    // HOW WAS / THAT ALLOWED? on codex glyph-cards lying across the squares (builder B's type)
+    const how = new AllowedCards(ctx.cin, { words: CH2.how });
+    await how.ready;
+    ctx.group.add(how.group);
+    W = { chess, fog, hand, sticks, aheadFrom, how };
   },
 
   update(ctx, sub: SubFrame) {
@@ -256,13 +263,9 @@ const section: CinemaSection = {
     // ---- A: the king
     const inkA = smooth(seg(t, T.and1, T.fall + UNINK_TAIL));
     W.chess.pieces.get(A_PIECE)?.set({ unInk: inkA, tipDir: 0.6, glow: 0.6 * hit(t, T.stick1, 0.25) });
-    W.stickA.update(t, A_FROM, onChess(A_PIECE, 1.05), T.stick1 - STICK_RULE, T.stick1, 1 - smooth(seg(t, T.stick1 + 0.8, T.stick1 + 1.5)));
-    W.stickA.group.visible = s === 'A';
     // ---- B: the fogged board's piece is simply gone
     const inkB = smooth(seg(t, T.and2, T.gone + UNINK_TAIL));
     W.fog.pieces.get(B_PIECE)?.set({ unInk: Math.min(inkB, 0.7), gone: smooth(seg(t, T.gone, T.goneEnd + 0.2)), glow: 0.6 * hit(t, T.stick2, 0.25) });
-    W.stickB.update(t, FOG_AT.clone().add(B_FROM), onFog(B_PIECE, 0.6), T.stick2 - STICK_RULE, T.stick2, 1 - smooth(seg(t, T.stick2 + 0.8, T.stick2 + 1.5)));
-    W.stickB.group.visible = s === 'B';
     // ---- C: the hand reaches for its queen; the line gets there first
     const reach = easeOutBack(seg(t, T.you1 - C_LEAD, T.know1 + 0.2), 0.8);
     const tip = onChess(C_PIECE, 1.25);
@@ -271,37 +274,17 @@ const section: CinemaSection = {
     W.hand.group.visible = s === 'C';
     const inkC = smooth(seg(t, T.allowed1 + 0.15, T.allowed1End + 0.3));
     W.chess.pieces.get(C_PIECE)?.set({ unInk: Math.min(inkC, 0.7) + 0.3 * smooth(seg(t, T.you2, T.game)), tipDir: -1.2, glow: 0.6 * hit(t, T.allowed1, 0.25) });
-    W.stickC.update(t, C_FROM, onChess(C_PIECE, 0.8), T.allowed1 - 0.6, T.allowed1, 1);
-    W.stickC.group.visible = s === 'C';
-    const aheadA = smooth(seg(t, T.game - 0.2, T.on + 0.3));
-    W.ahead.forEach((st, i) => {
-      st.update(t, W.aheadFrom[i], V(0, 0.1, 0).add(W.aheadFrom[i].clone().normalize().multiplyScalar(4.6)), T.game - 0.4 - 0.02 * i, T.game - 0.39 - 0.02 * i, aheadA);
-      st.group.visible = s === 'C' && aheadA > 0.01;
-    });
     // ---- D: the question on the squares
-    const s1 = [T.how1, T.was1, T.that1, T.allowedQ1];
-    const s2 = [T.how2, T.was2, T.that2, T.allowedQ2];
-    const lit = s2.map((w, i) => 0.15 * smooth(seg(t, s1[i] - 0.05, s1[i] + 0.12)) + 0.85 * smooth(seg(t, w, w + 0.1)) + 0.4 * hit(t, w, 0.25));
-    W.how[0].update([lit[0], lit[1]], s === 'D' ? 1 : 0);
-    W.how[1].update([lit[2]], s === 'D' ? 1 : 0);
-    W.how[2].update([lit[3]], s === 'D' ? 1 : 0);
-    W.how.forEach((h) => (h.group.visible = s === 'D'));
-    const froms = [V(-14, 5, -12), V(14, 6, -14), V(-15, 4, 6), V(16, 5, 8)];
-    const wordsAt = [W.how[0].wordAt(0), W.how[0].wordAt(1), W.how[1].wordAt(0), W.how[2].wordAt(0)];
-    W.stickD.forEach((st, i) => {
-      st.update(t, froms[i], wordsAt[i], s2[i] - 0.22, s2[i], 1 - smooth(seg(t, s2[i] + 0.5, s2[i] + 1.0)));
-      st.group.visible = s === 'D';
-    });
+    W.how.group.visible = s === 'D';
+    if (s === 'D') W.how.update(t, howState());
     // ---- E: the knight's dodge
     const kn = W.chess.pieces.get(E_FROM);
     if (kn) {
       kn.group.position.copy(knightPos(t));
       kn.set({ unInk: smooth(seg(t, landT() + 0.15, T.understand + 0.3)), tipDir: 2.4, glow: 0.7 * hit(t, landT(), 0.25), gone: smooth(seg(t, T.how3, T.allowedQ3End)) });
     }
-    W.aimE.update(t, E_LINE_FROM, onChess(E_TO, 0.7), T.dodge - AIM_LEAD - 0.3, T.dodge - AIM_LEAD, 0.35 * (1 - smooth(seg(t, landT(), landT() + 0.3))));
-    W.aimE.group.visible = s === 'E';
-    W.stickE.update(t, E_LINE_FROM, onChess(E_TO, 0.7), landT() - 0.3, landT(), 1 - smooth(seg(t, landT() + 0.9, landT() + 1.6)));
-    W.stickE.group.visible = s === 'E' || s === 'F';
+    // ---- every stick in this shot (builder B's StickSet)
+    W.sticks.update(t, stickSpecs(s));
     // ---- F: the pool of light closes on the empty square
     const close = smooth(seg(t, T.how3, T.t1));
     W.chess.spot.angle = lerp(0.42, 0.12, close);
@@ -324,6 +307,8 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const s = shotAt(t);
     const k = P ? 1.7 : 1.45;
+    W.sticks.drawGlow(cin, t, stickSpecs(s));
+    if (s === 'D') W.how.drawGlow(cin, t);
     const tag = (p: THREE.Vector3, lx: number, ly: number, L: { label: string; sub: string }, a: number, col: string) => {
       const q = cin.project(p);
       if (q.visible) callout(c, q.x, q.y, 26, q.x + lx, q.y + ly, L.label, L.sub, a, col, k);
