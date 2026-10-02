@@ -3,7 +3,7 @@ import type { Cinema } from '../../../cinema.ts';
 import { World, type WorldSpec } from './v1-worlds.ts';
 import { StarNest } from './v1-bignest.ts';
 import { Glints } from './v1-sky.ts';
-import { MindInstrument, MindTrail, compassReady, moonEnv } from '../../../heroes/cn-compass.ts';
+import { MindInstrument, MindTrail, CompassFlock, compassReady, moonEnv } from '../../../heroes/cn-compass.ts';
 import { SKY } from '../../../heroes/cn-world.ts';
 import { CN } from '../palette.ts';
 
@@ -73,7 +73,37 @@ export const FIELD = {
   dialTip: 0.85,
   /** how far a bearing line runs (field units) when it isn't aimed at the nest */
   lineLen: 40,
+  /** the many smaller minds round the warm star (instanced instruments, no world drawn): count, shell radii, sizes */
+  flock: { n: 22, rMin: 20, rMax: 46, sMin: 1.1, sMax: 2.2, seed: 5 },
 };
+
+function hf(i: number, k: number) {
+  const x = Math.sin((i + 1) * 12.9898 + k * 78.233 + FIELD.flock.seed * 7.1) * 43758.5453;
+  return x - Math.floor(x);
+}
+/** the flock's poses (field frame): spread round the warm star, kept off the camera's line of sight */
+export const FLOCK = Array.from({ length: FIELD.flock.n }, (_, i) => {
+  const F = FIELD.flock;
+  // a direction on the sphere, rejected near the +z axis (where the camera looks from)
+  let d = new THREE.Vector3();
+  for (let k = 0; k < 20; k++) {
+    const u = hf(i, 1 + k * 3) * 2 - 1;
+    const ph = hf(i, 2 + k * 3) * Math.PI * 2;
+    const r = Math.sqrt(1 - u * u);
+    d = new THREE.Vector3(r * Math.cos(ph), u * 0.75, r * Math.sin(ph));
+    if (d.z < 0.55 && d.z > -0.6) break;
+  }
+  d.normalize();
+  const rad = F.rMin + (F.rMax - F.rMin) * hf(i, 70);
+  const a = 2.1 + i * 2.39996;
+  return {
+    pos: FIELD.nest.clone().addScaledVector(d, rad).add(new THREE.Vector3(0, 0, 14)),
+    scale: F.sMin + (F.sMax - F.sMin) * hf(i, 71),
+    yaw: (hf(i, 72) - 0.5) * 1.2,
+    tilt: 0.7 + 0.3 * hf(i, 73),
+    own: new THREE.Vector3(Math.cos(a), Math.sin(a) * 0.8, 0.3 * Math.sin(i * 1.3)).normalize(),
+  };
+});
 
 export class Field {
   readonly group = new THREE.Group();
@@ -82,6 +112,8 @@ export class Field {
   readonly lines: MindTrail[] = [];
   readonly nest: StarNest;
   readonly glints: Glints;
+  readonly flock: CompassFlock;
+  readonly flockLines: MindTrail[] = [];
   readonly key: THREE.DirectionalLight;
   readonly warmLight: THREE.PointLight;
   readonly hemi: THREE.HemisphereLight;
@@ -118,6 +150,14 @@ export class Field {
       this.group.add(line.mesh);
       this.lines.push(line);
     });
+    this.flock = new CompassFlock(FLOCK.length, { variant: 'alien' });
+    this.flock.setEnv(env, 0.9);
+    this.group.add(this.flock.group);
+    for (let i = 0; i < FLOCK.length; i++) {
+      const line = new MindTrail(cin.lensUniforms, { color: CN.ember, width: 2.2, head: 0.6, defocus: 0.2 });
+      this.group.add(line.mesh);
+      this.flockLines.push(line);
+    }
     this.glints = new Glints(cin.lensUniforms, FIELD.worlds.length + 1);
     this.group.add(this.glints.points);
     // starlight: a cool key from the upper left (field frame), a warm wash from the nest's star
@@ -135,7 +175,7 @@ export class Field {
   static async build(cin: Cinema) {
     await compassReady();
     const f = new Field(cin);
-    await Promise.all(f.dials.map((d) => d.ready));
+    await Promise.all([...f.dials.map((d) => d.ready), f.flock.ready]);
     return f;
   }
 
@@ -154,7 +194,7 @@ export class Field {
   pose(
     t: number,
     cin: Cinema,
-    o: { warm: number; toward: (i: number) => number; line?: (i: number) => number; lineBright?: number; stones?: number; star?: number; twitch?: (i: number) => number; smart?: number; dials?: number },
+    o: { warm: number; toward: (i: number) => number; line?: (i: number) => number; lineBright?: number; stones?: number; star?: number; twitch?: (i: number) => number; smart?: number; dials?: number; flock?: number; flockToward?: (i: number) => number; flockLine?: (i: number) => number },
   ) {
     this.group.updateMatrixWorld(true);
     const camPos = cin.camera.position;
@@ -192,6 +232,25 @@ export class Field {
       const col = new THREE.Color(w.spec.atmo || '#ffffff').lerp(new THREE.Color('#ffffff'), 0.6);
       this.glints.setPoint(i, w.at, col, g * 2.4, 1.0);
     });
+    // the many smaller minds: needles on the warm star, or each its own way
+    const fv = o.flock ?? 0;
+    this.flock.group.visible = fv > 0.001;
+    FLOCK.forEach((m, i) => {
+      const k = o.flockToward?.(i) ?? 1;
+      const a = FIELD.nest.clone().sub(m.pos).normalize();
+      const ang = a.angleTo(m.own);
+      const axis = new THREE.Vector3().crossVectors(a, m.own).normalize();
+      const dir = a.clone().applyAxisAngle(axis, ang * (1 - k));
+      this.flock.set(i, { pos: m.pos, scale: m.scale * fv, yaw: m.yaw, tilt: m.tilt, smart: o.smart ?? 0.85, wantsAt: m.pos.clone().addScaledVector(dir, 60), visible: fv > 0.001 });
+      const up = new THREE.Vector3(0, 1, 0).applyEuler(new THREE.Euler(m.tilt, m.yaw, 0, 'YXZ'));
+      const tip = m.pos.clone().addScaledVector(up, 0.52 * m.scale);
+      const len = k > 0.999 ? tip.distanceTo(FIELD.nest) - FIELD.nestScale * 1.05 : FIELD.lineLen * 0.8;
+      const end = tip.clone().addScaledVector(dir, len);
+      const ld = (o.flockLine?.(i) ?? 0) * (fv > 0.001 ? 1 : 0);
+      this.flockLines[i].setPoints([tip, tip.clone().lerp(end, 0.5), end]);
+      this.flockLines[i].update({ draw: ld, bright: 1.6 * Math.min(1, ld * 4) * (o.lineBright ?? 1), color: lineCol, head: 0.7 * (1 - ld) + 0.15 });
+    });
+    this.flock.commit();
     const stones = o.stones ?? 1;
     const star = o.star ?? 1;
     this.nest.stones.visible = stones > 0.001;

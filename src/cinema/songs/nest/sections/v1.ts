@@ -71,6 +71,8 @@ const B_LINE_LEN = 0.9;
 const B_LINE_STAGGER = 0.12;
 /** the first FLYBY worlds of the field are the ones B passes; the rest sit round the warm star */
 const FLYBY = 4;
+/** the flock of smaller minds draws its lines one after another this far apart */
+const FLOCK_STAGGER = 0.045;
 /** C: the nest row (field frame, metres): centre, and each nest's stone count and offset */
 const C_AT = new THREE.Vector3(0, 0, 60);
 const C_NESTS: { n: number; at: THREE.Vector3; atP: THREE.Vector3 }[] = [
@@ -287,7 +289,9 @@ const section: CinemaSection = {
       const nb = s === 'B';
       const dl = T[D_LINES_AT as 'up'];
       const lineAt = (i: number) => (s === 'B' ? smooth(seg(t, T.wiser + i * B_LINE_STAGGER, T.wiser + i * B_LINE_STAGGER + B_LINE_LEN)) : s === 'D' && i >= FLYBY ? smooth(seg(t, dl + (i - FLYBY) * B_LINE_STAGGER, dl + (i - FLYBY) * B_LINE_STAGGER + B_LINE_LEN)) : 0);
-      W.field.pose(t, cin, { warm: 1, toward: () => 1, line: lineAt, stones: nb ? 0 : s === 'D' ? 1 : 0, star: s === 'C' ? 0 : 1, dials: s === 'C' ? 0 : 1 });
+      const flockLine = (i: number) =>
+        s === 'B' ? smooth(seg(t, T.minds + i * FLOCK_STAGGER, T.minds + i * FLOCK_STAGGER + B_LINE_LEN)) : s === 'D' ? smooth(seg(t, dl + 0.3 + i * FLOCK_STAGGER, dl + 0.3 + i * FLOCK_STAGGER + B_LINE_LEN)) : 0;
+      W.field.pose(t, cin, { warm: 1, toward: () => 1, line: lineAt, stones: nb ? 0 : s === 'D' ? 1 : 0, star: s === 'C' ? 0 : 1, dials: s === 'C' ? 0 : 1, flock: s === 'C' ? 0 : 1, flockToward: () => 1, flockLine });
       for (const w of W.field.worlds) w.group.visible = s !== 'C';
       W.row.visible = s === 'C';
       Object.assign(G, GRADE_SPACE);
@@ -387,7 +391,7 @@ const section: CinemaSection = {
 
   lyrics(ctx): LyricLook {
     const P = ctx.cin.portrait;
-    return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1 };
+    return { theme: 'night', place: P ? 0.86 : 'low', scale: P ? 0.95 : 1, width: P ? 0.9 : 0.9 };
   },
 };
 export default section;
