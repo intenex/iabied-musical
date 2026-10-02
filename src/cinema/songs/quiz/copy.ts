@@ -50,6 +50,47 @@ export const SHARED = {
 
 // ============================================================== A · INTRO + CH1 (builder A)
 
+/**
+ * STUDIO NINE's own words (heroes/qz-studio.ts defaults; SETUP: reload to see
+ * edits). The logo spells SHARED.show; the far-up tower sign is
+ * SHARED.plaques.ceiling. Callers may pass their own words to the studio.
+ */
+export const STUDIO_WORDS = {
+  /** the light-box signs on the set (YES stays lit all film: src: brief › "a YES sign that's never switched off") */
+  signs: { yes: 'YES', applause: 'APPLAUSE', oooh: 'OOOH!', onAir: 'ON AIR' },
+  /** stencilled on the sides of the three studio cameras (generic, no brand) */
+  camNumbers: ['1', '2', '3'],
+};
+
+/**
+ * THE CHORUS KIT's default words (heroes/qz-chorus.ts; every chorus: ch1 here,
+ * ch2 and final by builder E). The tote board's two conditions are the hook's
+ * two conditions (src: lyric "If the laws of physics let it, and it's smart
+ * enough to try"; book: "if it was smart enough and given a chance", "no
+ * limits but the laws of physics"). WOULD IT? is motive, not capability: not
+ * this song's question (src: brief › "could = this chapter, would = Ch. 5";
+ * storyboard: a small "see songs 6–7" is fine).
+ */
+export const CHORUS_WORDS = {
+  /** tote board headline while the hook plays */
+  head: 'COULD IT?',
+  /** the two condition rows (each gets a ✓ lamp on its word: "physics", "smart") */
+  physics: 'PHYSICS ALLOWS IT?',
+  smart: 'SMART ENOUGH?',
+  /** the flip panel along the board's bottom: front, then back after "Would it?" */
+  would: 'WOULD IT?',
+  notTonight: 'NOT TONIGHT’S QUESTION',
+  see: 'see songs 6–7',
+};
+
+/** INTRO (0–21.0): the test card, the cast tags. */
+export const INTRO = {
+  /** 0–1.9: the colour test card on the studio monitor (an original design, never a network's card) */
+  testCard: { big: '9', top: 'STUDIO NINE', standBy: 'PLEASE STAND BY' },
+  /** 16.3–18.6: the house-rule card the hostess holds up (words: SHARED.rule; src: book, the round's rule) */
+  /** 18.6–21.0: the cast tags (words: SHARED.cast) */
+};
+
 // ============================================================== B · V1 (builder B)
 // The shared puppets (heroes/qz-puppets.ts), the podium and lectern
 // (heroes/qz-podium.ts), and section v1 (sections/v1.ts). Callers of the shared

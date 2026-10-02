@@ -1,16 +1,329 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
+import { SHARED } from '../copy.ts';
+import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
+import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
+import { Podium, Lectern } from '../../../heroes/qz-podium.ts';
+import { introTimes, type IntroTimes } from './intro-time.ts';
+import { Monitor } from './intro-card.ts';
+import { RuleCard } from './intro-rule.ts';
+import { castSuper } from './intro-hud.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-09.md). */
+/**
+ * INTRO · 0 → ch1's first word − 0.12 (≈21.0) · THE ANNOUNCER (spoken): "Live
+ * from Studio Nine, it's the quiz show where we ask if a superintelligent AI
+ * could really pull off the scary stuff, and the answer is always YES! Please
+ * welcome your hostess!" then the applause (builder A).
+ * Storyboard: docs/storyboard-09.md (INTRO). Book: Ch. 6 stages its evidence
+ * as this very quiz show, and ties one hand behind its back first: only tricks
+ * human science already understands (no magic sticks).
+ *
+ * Shots (chosen by frame time):
+ *   I1  0 → "Live"           a 1960s colour test card on a studio monitor hung over the house: PLEASE STAND BY
+ *   I2  "Live" → "it's"      cut to the back of the dark house: the red ON AIR box snaps on, camera 2's tally goes
+ *                            red; the lens pushes over the audience's heads toward the black stage
+ *   I3  "it's" → "and"       the set lights up bank by bank on the announcer's words (foh, down, mid, up, back);
+ *                            the logo spells itself in bulbs (COULD A … SUPERINTELLIGENCE on "superintelligent" …
+ *                            DO THAT?); on "scary" the exhibit plinth rises out of its trap, empty, under its dome
+ *   I4  "and" → "Please"     the giant YES sign: dark until "YES!", then it bangs on (flare, camera kick) and
+ *                            stays lit for the rest of the film
+ *   I5  "Please" → applause  a follow spot hits the gold tinsel curtain; on "hostess!" it parts and THE HOSTESS
+ *                            steps through; APPLAUSE flashes from "hostess!" to the chorus
+ *   I6  RULE_AT → SKEP_AT    she holds the house-rule card up to camera: TONIGHT'S RULE / ONLY TRICKS HUMANS
+ *                            ALREADY UNDERSTAND / NO MAGIC STICKS; the cast super THE HOSTESS
+ *   I7  SKEP_AT → end        MR. SOBERSKEPTIC at his podium, arms crossed; the split-flap nameplate riffles into
+ *                            MR. SOBERSKEPTIC; score 0; the cast super THE SKEPTIC
+ * Words: copy.ts SHARED (rule, cast) and INTRO (test card). Word times: intro-time.ts. Test card: intro-card.ts.
+ * The rule card: intro-rule.ts. Supers: intro-hud.ts. Edit map: ../EDIT.md (A · INTRO + CH1).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** I6/I7: the applause's two beats (s; no words to key to: the applause after "hostess!") */
+const RULE_AT = 16.3;
+const SKEP_AT = 18.6;
+/** I1: the monitor hangs over the house (house coordinates), facing the stage-side camera */
+const MONITOR_AT = new THREE.Vector3(2.6, 4.7, 7.2);
+const I1_CAM = { l: { pos: new THREE.Vector3(2.62, 4.75, 8.15), fov: 34 }, p: { pos: new THREE.Vector3(2.62, 4.75, 8.55), fov: 50 } };
+/** I2: from the back of the house over the heads, past camera 2 */
+const I2_CAM = {
+  l: { a: new THREE.Vector3(0.9, 2.5, 15.6), b: new THREE.Vector3(0.55, 1.7, 9.4), tgt: new THREE.Vector3(0, 1.6, -1.5), fov: 36 },
+  p: { a: new THREE.Vector3(0.9, 2.6, 16.6), b: new THREE.Vector3(0.55, 1.8, 10.0), tgt: new THREE.Vector3(0, 2.0, -1.5), fov: 56 },
+};
+/** I3: on over the front rows and up: the lens rises to take in the logo as it spells */
+const I3_CAM = {
+  l: { a: new THREE.Vector3(0.55, 1.7, 9.4), b: new THREE.Vector3(0.2, 3.3, 7.6), ta: new THREE.Vector3(0, 1.6, -1.5), tb: new THREE.Vector3(0, 3.9, -2.7), fov: [36, 40] as const },
+  p: { a: new THREE.Vector3(0.55, 1.8, 10.0), b: new THREE.Vector3(0.2, 3.4, 8.6), ta: new THREE.Vector3(0, 2.0, -1.5), tb: new THREE.Vector3(0, 4.2, -2.7), fov: [56, 60] as const },
+};
+/** I4: a crane across to the YES sign */
+const I4_CAM = {
+  l: { a: new THREE.Vector3(2.0, 3.6, 5.6), b: new THREE.Vector3(3.2, 4.5, 3.4), fov: 34 },
+  p: { a: new THREE.Vector3(2.4, 3.8, 6.2), b: new THREE.Vector3(3.6, 4.6, 3.8), fov: 52 },
+};
+/** I5: the curtain, low and centred; the lens creeps in as it parts */
+const I5_CAM = {
+  l: { a: new THREE.Vector3(0.5, 1.45, 6.4), b: new THREE.Vector3(0.25, 1.5, 4.4), tgt: new THREE.Vector3(0, 1.75, -2.6), fov: 34 },
+  p: { a: new THREE.Vector3(0.5, 1.5, 7.2), b: new THREE.Vector3(0.25, 1.55, 5.0), tgt: new THREE.Vector3(0, 1.85, -2.6), fov: 52 },
+};
+/** I5: the hostess steps through: from behind the curtain to her first mark */
+const HOSTESS_FROM = new THREE.Vector3(0, 0, -3.7);
+const HOSTESS_TO = new THREE.Vector3(0, 0, -1.6);
+/** she starts her step this long after "hostess!" and takes STEP_DUR s */
+const STEP_LAG = 0.15;
+const STEP_DUR = 0.9;
+/** I6: close on the card (offset from her head, camera side) */
+const I6_CAM = { l: { off: new THREE.Vector3(0.35, -0.05, 1.75), fov: 30 }, p: { off: new THREE.Vector3(0.3, -0.12, 2.25), fov: 44 } };
+/** grade */
+const GRADE = { exposure: 1.0 };
+
+// ---------------------------------------------------------------- state
+interface State {
+  S: QzStudio;
+  hostess: Puppet;
+  skeptic: Puppet;
+  podium: Podium;
+  lectern: Lectern;
+  monitor: Monitor;
+  rule: RuleCard;
+  T: IntroTimes;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
+type Shot = 'I1' | 'I2' | 'I3' | 'I4' | 'I5' | 'I6' | 'I7';
+function shotAt(T: IntroTimes, t: number): Shot {
+  if (t < T.live - 0.12) return 'I1';
+  if (t < T.its - 0.1) return 'I2';
+  if (t < T.and - 0.2) return 'I3';
+  if (t < T.please - 0.35) return 'I4';
+  if (t < RULE_AT) return 'I5';
+  if (t < SKEP_AT) return 'I6';
+  return 'I7';
+}
+
+/** the podium's stand-in point behind it (where the contestant stands) */
+function behind(pos: THREE.Vector3, yaw: number, d = 0.42) {
+  return new THREE.Vector3(pos.x - Math.sin(yaw) * d, 0, pos.z - Math.cos(yaw) * d);
+}
+
+/** bank levels during the light-up (each bank snaps on with a little tungsten warm-up) */
+function bankOn(t: number, t0: number) {
+  if (t < t0) return 0;
+  const u = clamp01((t - t0) / 0.18);
+  return u * u * (1 + 0.35 * Math.exp(-(t - t0) / 0.12));
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E8B33A';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const cin = ctx.cin;
+    const S = await QzStudio.create(cin);
+    ctx.group.add(S.group);
+    const hostess = new Puppet('hostess', { env: S.env });
+    const skeptic = new Puppet('skeptic', { env: S.env });
+    S.stage.add(hostess.group, skeptic.group);
+    const podium = await Podium.create(cin, { name: '' });
+    podium.place({ pos: STUDIO.slots.podium, yaw: STUDIO.slots.podiumYaw });
+    S.stage.add(podium.group);
+    const lectern = await Lectern.create(cin);
+    lectern.place({ pos: STUDIO.slots.lectern, yaw: STUDIO.slots.lecternYaw });
+    S.stage.add(lectern.group);
+    const monitor = await Monitor.create(S.env);
+    monitor.group.position.copy(MONITOR_AT);
+    S.house.add(monitor.group);
+    const rule = await RuleCard.create(S.env);
+    ctx.group.add(rule.group);
+    await Promise.all([hostess.ready, skeptic.ready]);
+    const T = introTimes(ctx);
+    // the tote board idles on the show's studio number
+    S.board.set(0, 0, SHARED.studio).compile();
+    ST.set(ctx, { S, hostess, skeptic, podium, lectern, monitor, rule, T });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { S, T } = st;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const k = P ? 'p' : 'l';
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+
+    // ---- light-up: banks on the announcer's words, the logo spelling itself, the plinth
+    const lights = {
+      foh: bankOn(t, T.quiz),
+      down: bankOn(t, T.show),
+      mid: bankOn(t, T.ask),
+      up: bankOn(t, T.if),
+      back: bankOn(t, T.superintelligent - 0.25),
+      spill: 1,
+      follow: 0,
+      work: t < T.quiz ? 0.25 : 0.25 * (1 - smooth(seg(t, T.quiz, T.ask))),
+    };
+    // spelling: COULD A from "where" to "a", SUPERINTELLIGENCE on "superintelligent", DO THAT? over "AI" … "could"
+    const n1 = 6; // C O U L D A
+    const n2 = 17;
+    const letters =
+      t < T.where ? 0 : t < T.superintelligent ? lerp(0, n1, seg(t, T.where, T.a + 0.1)) : t < T.ai ? n1 + n2 * (t >= T.superintelligent ? 1 : 0) : n1 + n2 + lerp(0, 7, seg(t, T.ai, T.could + 0.2));
+    const logoFlare = 0.5 * hit(t, T.superintelligent, 0.25);
+    // the plinth rises out of its trap on "scary", empty, under its dome
+    const plinthRise = smooth(seg(t, T.scary - 0.1, T.scary + 0.9));
+    // YES bangs on at "YES!" and never goes off
+    const yes = t < T.yes ? 0 : 1;
+    const yesFlare = hit(t, T.yes, 0.35) * 1.4;
+    // the follow spot on the curtain from "Please", then on the hostess
+    const followOn = smooth(seg(t, T.please - 0.15, T.please + 0.1));
+    const curtain = smooth(seg(t, T.hostess - 0.05, T.hostess + 1.1));
+    const curtainV = (smooth(seg(t + 0.02, T.hostess - 0.05, T.hostess + 1.1)) - smooth(seg(t - 0.02, T.hostess - 0.05, T.hostess + 1.1))) / 0.04;
+    const applause = t >= T.hostess ? (Math.sin((t - T.hostess) * Math.PI * 2 * 1.4) > -0.2 ? 1 : 0.15) : 0;
+    const onAir = t >= T.live ? 1 : 0;
+
+    // ---- the hostess steps through the curtain
+    const step = easeInOutCubic(seg(t, T.hostess + STEP_LAG, T.hostess + STEP_LAG + STEP_DUR));
+    const hpos = HOSTESS_FROM.clone().lerp(HOSTESS_TO, step);
+    hpos.y += Math.abs(Math.sin(step * Math.PI * 3)) * 0.02 * (step < 1 ? 1 : 0);
+    const hArms = armsAt(t, [
+      [0, 'rest'],
+      [T.hostess + 0.2, 'wave'],
+      [RULE_AT - 0.1, 'cardUp'],
+    ]);
+    st.hostess.update(t, {
+      pos: hpos,
+      yaw: 0,
+      frameT: sub.frameT,
+      arms: hArms,
+      look: shot === 'I6' ? cin.camera.position : undefined,
+      smile: 0.8,
+      card: 0,
+      lean: 0.03,
+      visible: t > T.hostess - 0.3,
+    });
+    st.rule.update(st.hostess.grip('L'), t > RULE_AT - 0.35 && t < SKEP_AT + 0.2);
+    // ---- the skeptic at his podium, arms crossed
+    const spos = behind(STUDIO.slots.podium, STUDIO.slots.podiumYaw);
+    st.skeptic.update(t, { pos: spos, yaw: STUDIO.slots.podiumYaw, frameT: sub.frameT, arms: 'crossArms', lean: -0.04, nod: -0.05, browL: 0.4, eyesOpen: 0.85, look: shot === 'I7' ? cin.camera.position : undefined, lookAmt: 0.4 });
+    st.podium.update(t, { score: 0, renameAt: { text: SHARED.cast.skeptic, t: SKEP_AT + 0.55 }, lights: 1 });
+    st.lectern.update(t, { taken: 0 });
+    st.monitor.update(t, 1);
+
+    // ---- camera
+    let pos = new THREE.Vector3();
+    let tgt = new THREE.Vector3();
+    let fov = 35;
+    let aperture = 0.02;
+    let focus: number | undefined;
+    if (shot === 'I1') {
+      const c = I1_CAM[k];
+      pos = c.pos.clone().add(new THREE.Vector3(0, 0, -0.2 * seg(t, 0, T.live)));
+      tgt = MONITOR_AT.clone().add(new THREE.Vector3(0, 0.05, 0));
+      fov = c.fov;
+      aperture = 0.006;
+    } else if (shot === 'I2') {
+      const c = I2_CAM[k];
+      const u = easeInOutCubic(seg(t, T.live - 0.12, T.its - 0.1));
+      pos = c.a.clone().lerp(c.b, u);
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      aperture = 0.03;
+      focus = 9;
+    } else if (shot === 'I3') {
+      const c = I3_CAM[k];
+      const u = easeInOutCubic(seg(t, T.its - 0.1, T.and - 0.2));
+      pos = c.a.clone().lerp(c.b, u);
+      tgt = c.ta.clone().lerp(c.tb, u);
+      fov = lerp(c.fov[0], c.fov[1], u);
+      aperture = 0.025;
+      focus = pos.distanceTo(new THREE.Vector3(0, 3.5, -2.7));
+    } else if (shot === 'I4') {
+      const c = I4_CAM[k];
+      const u = easeInOutCubic(seg(t, T.and - 0.2, T.please - 0.35));
+      pos = c.a.clone().lerp(c.b, u);
+      tgt = STUDIO.slots.signs.yes.pos.clone();
+      fov = c.fov;
+      aperture = 0.02;
+      const kick = hit(t, T.yes, 0.12);
+      pos.add(new THREE.Vector3(0, -0.05, 0.08).multiplyScalar(kick));
+    } else if (shot === 'I5') {
+      const c = I5_CAM[k];
+      const u = easeInOutCubic(seg(t, T.please - 0.35, RULE_AT));
+      pos = c.a.clone().lerp(c.b, u);
+      tgt = c.tgt.clone().lerp(hpos.clone().setY(1.6), smooth(seg(t, T.hostess + 0.3, RULE_AT)));
+      fov = c.fov;
+      aperture = 0.03;
+      focus = pos.distanceTo(hpos.clone().setY(1.5));
+    } else if (shot === 'I6') {
+      const c = I6_CAM[k];
+      const head = st.hostess.anchor('head');
+      const card = st.rule.group.children[0].children[0].getWorldPosition(new THREE.Vector3());
+      const mid = head.clone().lerp(card, 0.5);
+      const u = easeInOutCubic(seg(t, RULE_AT, SKEP_AT));
+      pos = mid.clone().add(c.off).add(new THREE.Vector3(0, 0, -0.25 * u));
+      tgt = mid;
+      fov = c.fov;
+      aperture = 0.012;
+      focus = pos.distanceTo(card);
+    } else {
+      const u = easeInOutCubic(seg(t, SKEP_AT, T.end));
+      const c = STUDIO.cams.podium[k];
+      pos = c.pos.clone().add(new THREE.Vector3(0.15, 0, -0.5).multiplyScalar(u));
+      tgt = c.tgt.clone().add(new THREE.Vector3(0, 0.1, 0));
+      fov = c.fov;
+      aperture = 0.025;
+    }
+    pos.add(shake(t, 0.006, 3));
+    cin.shot(pos, tgt, { fov, aperture, focus });
+
+    // ---- the studio
+    S.update(cin, {
+      t,
+      ...studioBeat(ctx.clock, t),
+      lights: { ...lights, follow: followOn },
+      follow: { target: t < T.hostess + 0.3 ? new THREE.Vector3(0, 1.4, STUDIO.slots.curtain.z) : hpos.clone().setY(1.0), radius: t < T.hostess + 0.3 ? 1.3 : 1.0 },
+      bulbs: t < T.its ? 0 : 1,
+      chase: t < T.yes ? 0.2 : 0.85,
+      logo: { letters, flare: logoFlare },
+      signs: { yes, yesFlare, applause, onAir },
+      curtain,
+      curtainV,
+      plinth: { rise: plinthRise, dome: 1, glow: 0.3 },
+      board: { lit: bankOn(t, T.if) },
+      singers: { lit: bankOn(t, T.superintelligent), punch: 0 },
+      audience: { hands: 0, clap: t > T.hostess ? 1 : 0, house: t < T.quiz ? 0.4 : 0 },
+      cams: [{ tally: 0 }, { tally: onAir }, { tally: 0 }],
+      tower: 0.35,
+    });
+    gradeStudio(cin, GRADE);
+    if (shot === 'I1') cin.grade.vignette = 0.55;
+    cin.grade.bloom += hit(t, T.yes, 0.4) * 0.3;
+  },
+
+  hud(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const { T } = st;
+    const cin = ctx.cin;
+    const shot = shotAt(T, t);
+    const P = cin.portrait;
+    if (shot === 'I6') {
+      const a = smooth(seg(t, RULE_AT + 0.25, RULE_AT + 0.6)) * (1 - smooth(seg(t, SKEP_AT - 0.3, SKEP_AT)));
+      castSuper(cin, { name: SHARED.cast.hostess, sub: SHARED.cast.hostessSub, a, side: 'left', y: P ? cin.H * 0.62 : cin.H * 0.64 });
+    } else if (shot === 'I7') {
+      const a = smooth(seg(t, SKEP_AT + 0.7, SKEP_AT + 1.05));
+      castSuper(cin, { name: SHARED.cast.skepticShort, sub: SHARED.cast.skepticSub, a, side: P ? 'left' : 'left', y: P ? cin.H * 0.62 : cin.H * 0.64 });
+    }
+  },
+
+  shutter: 0.45,
+  samples: 8,
+
+  lyrics(ctx, t): LyricLook {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...VOICES };
+    const s = shotAt(st.T, t);
+    if (s === 'I4') return { ...VOICES, place: P ? 0.8 : 0.84, x: 0.42 };
+    return { ...VOICES, place: P ? 0.8 : 0.85 };
+  },
 };
 export default section;

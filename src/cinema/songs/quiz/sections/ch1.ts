@@ -1,16 +1,243 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake, hit } from '../../../kit/anim.ts';
 import { CHORUS } from '../look.ts';
+import { SHARED } from '../copy.ts';
+import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
+import { chorusProgram, chorusState } from '../../../heroes/qz-chorus.ts';
+import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
+import { Podium, Lectern } from '../../../heroes/qz-podium.ts';
+import { ch1Times, type Ch1Times } from './ch1-time.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-09.md). */
+/**
+ * CH1 · ≈21.0 → v1's first word − 0.12 (≈32.1) · THE HOSTESS sings the hook,
+ * the backing singers answer (builder A). "Could a superintelligence do that?
+ * (Do that!) Could a superintelligence do that? (Ding ding!) If the laws of
+ * physics let it, and it's smart enough to try. Could it? (Yes!) Would it?
+ * (Don't ask why!)"
+ * Storyboard: docs/storyboard-09.md (CH1). Book: the show's own title question;
+ * the host's "if it was smart enough and given a chance"; the wrap-up's "no
+ * limits but the laws of physics". Could = this chapter; would = Ch. 5 (Nos. 06–07).
+ * The choreography is the chorus kit (heroes/qz-chorus.ts), which builder E reuses.
+ *
+ * Shots (chosen by frame time):
+ *   C1  start → "(Do"         the hostess at her mark sings to camera from low down, the logo above her lighting
+ *                             word by word with her words (COULD · A · SUPERINTELLIGENCE · DO · THAT?)
+ *   C2  "(Do" → 2nd "Could"   the three backing singers punch the air behind their frosted scrim
+ *   C3  2nd "Could" → "(Ding" a whip to the big crane wide: the whole set, bulbs chasing on the beat, the audience
+ *                             in the foreground; the logo lights again with the second line
+ *   C4  "(Ding" → "If"        the tote board's gold DING lamps flash twice with the bell
+ *   C5  "If" → "Could it?"    the tote board flips its two conditions: PHYSICS ALLOWS IT? ✓ on "physics",
+ *                             SMART ENOUGH? ✓ on "smart"
+ *   C6  "Could it?" → "Would" the YES sign flares white-hot on "(Yes!)"; the audience's hands go up
+ *   C7  "Would" → "why"       the WOULD IT? panel flips over on its axle: NOT TONIGHT'S QUESTION (see songs 6–7)
+ *   C8  "why" → end           the hostess winks
+ * Words: copy.ts CHORUS_WORDS (the board, the panel). Word times: ch1-time.ts (the kit's chorusTimes).
+ * Edit map: ../EDIT.md (A · INTRO + CH1).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** C1: low on the hostess at her mark, the logo above (start → push) */
+const C1_CAM = {
+  l: { a: new THREE.Vector3(1.0, 0.85, 4.9), b: new THREE.Vector3(0.7, 0.95, 3.6), tgt: new THREE.Vector3(0, 2.25, -0.6), fov: 36 },
+  p: { a: new THREE.Vector3(0.8, 0.8, 5.6), b: new THREE.Vector3(0.6, 0.9, 4.3), tgt: new THREE.Vector3(0, 2.55, -0.6), fov: 54 },
+};
+/** C2: the scrim, the singers' punch */
+const C2_CAM = { l: { pos: new THREE.Vector3(2.9, 1.95, 2.3), fov: 34 }, p: { pos: new THREE.Vector3(3.0, 2.0, 3.0), fov: 52 } };
+/** C3: the crane wide (a whip in, then the crane rises) */
+const C3_CAM = {
+  l: { a: new THREE.Vector3(-1.2, 3.2, 12.0), b: new THREE.Vector3(0.6, 6.0, 11.0), tgt: new THREE.Vector3(0, 3.0, -1.6), fov: 40 },
+  p: { a: new THREE.Vector3(-1.0, 3.4, 13.4), b: new THREE.Vector3(0.6, 6.4, 12.6), tgt: new THREE.Vector3(0, 3.6, -1.6), fov: 62 },
+};
+/** C4/C5: on the tote board (the DING lamps up top, then down to the rows) */
+const C4_CAM = { l: { pos: new THREE.Vector3(-3.0, 3.7, 1.6), fov: 32 }, p: { pos: new THREE.Vector3(-3.2, 3.8, 2.6), fov: 46 } };
+const C5_CAM = {
+  l: { a: new THREE.Vector3(-2.7, 2.7, 2.9), b: new THREE.Vector3(-3.3, 2.65, 1.5), fov: 34 },
+  p: { a: new THREE.Vector3(-2.8, 2.7, 4.2), b: new THREE.Vector3(-3.4, 2.7, 2.6), fov: 50 },
+};
+/** C6: over the audience to the YES sign */
+const C6_CAM = { l: { pos: new THREE.Vector3(1.6, 2.6, 10.6), tgt: new THREE.Vector3(3.2, 4.0, -2.4), fov: 34 }, p: { pos: new THREE.Vector3(1.6, 2.8, 11.6), tgt: new THREE.Vector3(3.4, 4.2, -2.4), fov: 54 } };
+/** C7: the WOULD IT? panel close */
+const C7_CAM = { l: { pos: new THREE.Vector3(-3.2, 1.75, 1.0), fov: 30 }, p: { pos: new THREE.Vector3(-3.4, 1.8, 1.9), fov: 46 } };
+/** C8: the wink (offset from her head toward camera) */
+const C8_CAM = { l: { off: new THREE.Vector3(0.2, -0.04, 1.45), fov: 30 }, p: { off: new THREE.Vector3(0.18, -0.08, 1.9), fov: 44 } };
+const GRADE = { exposure: 1.02 };
+
+// ---------------------------------------------------------------- state
+interface State {
+  S: QzStudio;
+  hostess: Puppet;
+  skeptic: Puppet;
+  podium: Podium;
+  lectern: Lectern;
+  T: Ch1Times;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
+type Shot = 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8';
+function shotAt(T: Ch1Times, t: number): Shot {
+  if (t < T.doThat - 0.1) return 'C1';
+  if (t < T.could2 - 0.08) return 'C2';
+  if (t < T.ding - 0.08) return 'C3';
+  if (t < T.if - 0.05) return 'C4';
+  if (t < T.couldIt - 0.08) return 'C5';
+  if (t < T.wouldIt - 0.08) return 'C6';
+  if (t < T.why - 0.25) return 'C7';
+  return 'C8';
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E8B33A';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const cin = ctx.cin;
+    const S = await QzStudio.create(cin);
+    ctx.group.add(S.group);
+    const hostess = new Puppet('hostess', { env: S.env });
+    const skeptic = new Puppet('skeptic', { env: S.env });
+    S.stage.add(hostess.group, skeptic.group);
+    const podium = await Podium.create(cin);
+    podium.place({ pos: STUDIO.slots.podium, yaw: STUDIO.slots.podiumYaw });
+    S.stage.add(podium.group);
+    const lectern = await Lectern.create(cin);
+    lectern.place({ pos: STUDIO.slots.lectern, yaw: STUDIO.slots.lecternYaw });
+    S.stage.add(lectern.group);
+    await Promise.all([hostess.ready, skeptic.ready]);
+    hostess.speak(ctx.clock.linesIn('ch1').filter((l) => l.voice === 'lead'));
+    const T = ch1Times(ctx);
+    S.board.set(0, 0, SHARED.studio);
+    chorusProgram(S.board, T);
+    ST.set(ctx, { S, hostess, skeptic, podium, lectern, T });
   },
-  lyrics: () => ({ ...CHORUS }),
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { S, T } = st;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const k = P ? 'p' : 'l';
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    const ch = chorusState(T, t);
+
+    // ---- the hostess at her mark, singing with the stick mic
+    const mark = STUDIO.slots.mark;
+    st.hostess.update(t, {
+      pos: mark,
+      yaw: 0,
+      frameT: sub.frameT,
+      arms: armsAt(t, [
+        [0, 'mic'],
+        [T.couldIt - 0.2, 'present'],
+        [T.why - 0.3, 'mic'],
+      ]),
+      look: cin.camera.position,
+      smile: 0.6,
+      wink: smooth(seg(t, T.why - 0.05, T.why + 0.12)) * (1 - smooth(seg(t, T.whyEnd + 0.1, T.whyEnd + 0.3))),
+      sway: Math.sin(t * Math.PI * (176.5 / 60) * 0.5) * 0.03,
+    });
+    const sp = STUDIO.slots.podium;
+    const yaw = STUDIO.slots.podiumYaw;
+    st.skeptic.update(t, { pos: new THREE.Vector3(sp.x - Math.sin(yaw) * 0.42, 0, sp.z - Math.cos(yaw) * 0.42), yaw, frameT: sub.frameT, arms: 'crossArms', lean: -0.04, browL: 0.3, eyesOpen: 0.85 });
+    st.podium.update(t, { score: 0 });
+    st.lectern.update(t, { taken: 0 });
+
+    // ---- camera
+    let pos = new THREE.Vector3();
+    let tgt = new THREE.Vector3();
+    let fov = 35;
+    let aperture = 0.02;
+    let focus: number | undefined;
+    const kick = ch.cue.doThat * 0.04 + ch.cue.ding * 0.03 + ch.cue.yes * 0.06 + ch.cue.would * 0.03;
+    if (shot === 'C1') {
+      const c = C1_CAM[k];
+      const u = easeInOutCubic(seg(t, T.could1 - 0.3, T.doThat));
+      pos = c.a.clone().lerp(c.b, u);
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      focus = pos.distanceTo(mark.clone().setY(1.6));
+      aperture = 0.025;
+    } else if (shot === 'C2') {
+      const c = C2_CAM[k];
+      pos = c.pos.clone().add(new THREE.Vector3(0.1, 0, -0.25).multiplyScalar(seg(t, T.doThat - 0.1, T.could2)));
+      tgt = STUDIO.slots.scrim.pos.clone().add(new THREE.Vector3(0, 1.25, 0));
+      fov = c.fov;
+      aperture = 0.02;
+    } else if (shot === 'C3') {
+      const c = C3_CAM[k];
+      const u = easeInOutCubic(seg(t, T.could2 - 0.08, T.ding));
+      pos = c.a.clone().lerp(c.b, u);
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      aperture = 0.03;
+      focus = pos.distanceTo(new THREE.Vector3(0, 2, -1));
+    } else if (shot === 'C4') {
+      const c = C4_CAM[k];
+      pos = c.pos.clone();
+      tgt = S.anchor('ding');
+      fov = c.fov;
+      aperture = 0.02;
+    } else if (shot === 'C5') {
+      const c = C5_CAM[k];
+      const u = easeInOutCubic(seg(t, T.if - 0.05, T.couldIt));
+      pos = c.a.clone().lerp(c.b, u);
+      tgt = S.anchor('row1').lerp(S.anchor('row2'), 0.5);
+      fov = c.fov;
+      aperture = 0.02;
+    } else if (shot === 'C6') {
+      const c = C6_CAM[k];
+      pos = c.pos.clone().add(new THREE.Vector3(0, 0, -0.4 * seg(t, T.couldIt, T.wouldIt)));
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      aperture = 0.03;
+      focus = pos.distanceTo(STUDIO.slots.signs.yes.pos);
+    } else if (shot === 'C7') {
+      const c = C7_CAM[k];
+      pos = c.pos.clone();
+      tgt = S.anchor('would');
+      fov = c.fov;
+      aperture = 0.015;
+    } else {
+      const c = C8_CAM[k];
+      const head = st.hostess.anchor('head');
+      pos = head.clone().add(c.off);
+      tgt = head.clone();
+      fov = c.fov;
+      aperture = 0.01;
+    }
+    pos.add(shake(t, 0.005 + kick, 5));
+    cin.shot(pos, tgt, { fov, aperture, focus });
+
+    // ---- the studio, full showbiz
+    S.update(cin, {
+      t,
+      ...studioBeat(ctx.clock, t),
+      ...ch,
+      lights: { foh: 1, down: 1, mid: 1, up: 1, back: 1, follow: 0.8, spill: 1 },
+      follow: { target: mark.clone().setY(1.0), radius: 0.95 },
+      plinth: { rise: 0 },
+      audience: { ...ch.audience, clap: 0 },
+      cams: [{ tally: 0 }, { tally: shot === 'C1' || shot === 'C8' ? 1 : 0 }, { tally: shot === 'C3' || shot === 'C6' ? 1 : 0 }],
+      tower: 0.4,
+    });
+    gradeStudio(cin, GRADE);
+    cin.grade.bloom += ch.cue.yes * 0.25 + ch.cue.ding * 0.1;
+    cin.grade.exposure *= 1 + 0.1 * ch.cue.yes;
+    void lerp;
+    void hit;
+  },
+
+  shutter: 0.45,
+  samples: 8,
+
+  lyrics(ctx, t): LyricLook {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...CHORUS };
+    const s = shotAt(st.T, t);
+    if (s === 'C1' || s === 'C8') return { ...CHORUS, place: P ? 0.8 : 0.84 };
+    if (s === 'C5' || s === 'C7') return { ...CHORUS, place: P ? 0.82 : 0.86 };
+    return { ...CHORUS, place: P ? 0.8 : 0.85 };
+  },
 };
 export default section;
