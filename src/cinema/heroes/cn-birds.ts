@@ -65,10 +65,13 @@ export const BIRD = {
   models: ['bird', 'dove'] as const,
 };
 
+const DBG_ALBEDO = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cnbirddbg') === '1';
 /** plumage correction over the feather texture: pale → buff, red patches → chestnut (0..1), overall gain */
-const PLUMAGE = { buff: 0.6, chestnut: 0.8, gain: 0.86 };
+const PLUMAGE = { buff: 1.0, buffRGB: [0.066, 0.047, 0.03], streakRGB: [0.03, 0.019, 0.012], chestnut: 1.0, gain: 1.0 };
+/** the highest a bird's gaze goes (rad above horizontal) */
+const LOOK_MAX_EL = 0.85;
 /** the jaw at rest: an extra close (rad, about the bird's side axis) so the beak never hangs open */
-export const JAW = { close: 0 };
+export const JAW = { close: -0.3 };
 /** a grounded bird's tail scale (the model's tail is fanned; a resting sparrow's is closed) */
 const TAIL_REST = 0.68;
 /** Loop subdivision levels for the sparrow's body (rounder silhouette in close-ups) */
@@ -117,10 +120,10 @@ const h1 = (n: number) => {
 
 /** plumage looks: base tint (multiplies the feather texture), sheen colour, iridescence */
 const LOOK: Record<BirdWho, { tint: string; sheen: string; sheenK: number; irid: number; desat: number }> = {
-  him: { tint: '#FFF1E0', sheen: '#FFB45A', sheenK: 0.3, irid: 0.1, desat: 0 },
-  her: { tint: '#F0F2F4', sheen: '#7FC8E0', sheenK: 0.3, irid: 0.14, desat: 0.1 },
-  elder: { tint: '#D8D4CE', sheen: '#C9D6EE', sheenK: 0.35, irid: 0.1, desat: 0.55 },
-  flock: { tint: '#F0EDE8', sheen: '#B8C8E8', sheenK: 0.4, irid: 0.2, desat: 0.1 },
+  him: { tint: '#FFF4E8', sheen: '#FFB45A', sheenK: 0.025, irid: 0.12, desat: 0 },
+  her: { tint: '#F4F4F2', sheen: '#7FC8E0', sheenK: 0.025, irid: 0.16, desat: 0.08 },
+  elder: { tint: '#E0DCD6', sheen: '#C9D6EE', sheenK: 0.02, irid: 0.06, desat: 0.55 },
+  flock: { tint: '#F0EDE8', sheen: '#B8C8E8', sheenK: 0.02, irid: 0.1, desat: 0.1 },
 };
 
 /** the sparrow's rig: bone names, clips (names end with these), facing */
@@ -453,12 +456,13 @@ export class Bird {
           metalness: 0,
           sheen: L.sheenK,
           sheenColor: new THREE.Color(o.sheen ?? L.sheen),
-          sheenRoughness: 0.35,
+          sheenRoughness: 0.3,
           iridescence: L.irid,
           iridescenceIOR: 1.35,
           iridescenceThicknessRange: [180, 520],
           envMap: o.env,
           envMapIntensity: 0.08,
+          specularIntensity: 0.35,
           side: THREE.DoubleSide,
           transparent: false,
           alphaTest: src.transparent ? 0.5 : 0,
@@ -471,15 +475,22 @@ export class Bird {
             '#include <map_fragment>',
             `#include <map_fragment>
              {
+               // the texture is a photo-projected sparrow whose breast is near-white and whose speckles run
+               // red; under moonlight that bleaches and reads as smears. Remap: pale → warm buff at a natural
+               // mid albedo, reddish → dark chestnut-brown streaks; the brown back is kept as is.
                vec3 c = diffuseColor.rgb;
-               float lum = dot(c, vec3(0.299, 0.587, 0.114));
-               c = mix(c, lum * vec3(1.0, 0.9, 0.76) * 0.9, smoothstep(0.42, 0.8, lum) * ${PLUMAGE.buff.toFixed(3)});
-               float redK = smoothstep(0.06, 0.22, c.r - max(c.g, c.b));
-               c = mix(c, vec3(lum) * vec3(1.08, 0.94, 0.78), redK * ${PLUMAGE.chestnut.toFixed(3)});
-               lum = dot(c, vec3(0.299, 0.587, 0.114));
+               float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+               float redK = smoothstep(0.03, 0.12, c.r - max(c.g, c.b)) * ${PLUMAGE.chestnut.toFixed(3)};
+               float paleK = smoothstep(0.04, 0.3, lum) * ${PLUMAGE.buff.toFixed(3)} * (1.0 - redK);
+               vec3 buff = vec3(${PLUMAGE.buffRGB.join(', ')}) * (0.75 + 0.5*lum);
+               c = mix(c, buff, paleK);
+               c = mix(c, vec3(${PLUMAGE.streakRGB.join(', ')}) * (0.8 + 0.6*lum), redK);
+               lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
                diffuseColor.rgb = mix(c, vec3(lum), ${ds.toFixed(3)}) * ${PLUMAGE.gain.toFixed(3)};
              }`,
           );
+          // look-dev only: ?cnbirddbg=1 shows the plumage albedo unlit
+          if (DBG_ALBEDO) sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor = vec4(diffuseColor.rgb * 0.5, 1.0);');
         };
         return pm;
       });
@@ -732,6 +743,14 @@ export class Bird {
     }
     if (lookAt && this.rig.head) {
       const want = V(lookAt.x, lookAt.y, lookAt.z).sub(this.rig.head.getWorldPosition(V(0, 0, 0)));
+      // a bird gazing up tips its head, but never points its beak straight at the zenith (that shows
+      // the underside of the beak and reads as a gaping mouth)
+      const horiz = Math.hypot(want.x, want.z);
+      const el = Math.atan2(want.y, horiz);
+      if (el > LOOK_MAX_EL) {
+        const fw = horiz > 1e-4 ? V(want.x / horiz, 0, want.z / horiz) : V(Math.sin(p.yaw ?? 0), 0, Math.cos(p.yaw ?? 0));
+        want.copy(fw.multiplyScalar(Math.cos(LOOK_MAX_EL))).add(V(0, Math.sin(LOOK_MAX_EL), 0));
+      }
       const k = act === 'lie' ? 1 : act === 'nuzzle' ? 0.95 : 0.85;
       this.aimChain(this.rig.head, this.rig.head, this.rig.beak, want, k, act === 'lie' ? 1.7 : 1.4);
     }
