@@ -84,7 +84,7 @@ const DRAIN_TAIL = 0.15;
 /** B: how far the camera pans right with the stones (m) */
 const B_PAN = 0.32;
 /** B: the heap's glow follows the stones still in it, down to this floor, until "wall to wall" drains the rest */
-const GLOW_FLOOR = 0.12;
+const GLOW_FLOOR = 0;
 /** B: shutter for the sliding stones (fraction of a frame) */
 const B_SHUTTER = 0.35;
 /** C: the history's nests (copy.ts V3.history.counts): distance along the line from the instrument (m) and side offset */
@@ -113,7 +113,11 @@ const CARD_LAG = 0.05;
 /** D: lift-off starts this long before "and" */
 const LIFT_LEAD = 0.15;
 /** D/E: each bird's flight: [start of the shared climb, split, arrival] keyed to words below */
-const FLAP_HZ = 3.2;
+/** D: the lift-off clip's length (s); the wingbeat rate after it (clip seconds per second) */
+const LIFTOFF = 0.55;
+/** D: the feet leave the rock this long after the lift-off starts (the jump in the clip) */
+const JUMP_AT = 0.2;
+const FLAP = 1.1;
 /** F: the flock (n birds + compasses), where it sits on the crest, the settle stagger (s) */
 const FLOCK_N = 11;
 const FLOCK_AT = { x: 7.2, z: -0.6 };
@@ -251,9 +255,14 @@ function flightU(who: Who, t: number) {
   const split = T.one1 + SPLIT_LAG;
   const arrive = who === 'her' ? T.river + 0.45 : T.home + 0.45;
   const US = SPLIT_U[who];
-  if (t < lift) return 0;
-  if (t < split) return US * easeInOutCubic(seg(t, lift, split)) ;
-  return US + (1 - US) * smooth(seg(t, split, arrive));
+  if (t < lift + JUMP_AT) return 0;
+  // off the rock with the jump and climbing at once; still moving at the split; easing into the landing
+  if (t < split) {
+    const x = seg(t, lift + JUMP_AT, split);
+    return US * (0.6 * Math.sin((x * Math.PI) / 2) + 0.4 * x);
+  }
+  const y = seg(t, split, arrive);
+  return US + (1 - US) * (1 - (1 - y) * (1 - y));
 }
 
 // ---------------------------------------------------------------- cameras
@@ -549,16 +558,20 @@ const section: CinemaSection = {
           // reading the wind: heads up into it on "read"
           const look = PERCH.clone().add(V(-3, 0.6 + 1.6 * smooth(seg(t, T.read - 0.25, T.winds + 0.2)), who === 'him' ? -1.2 : -0.6));
           b.pose({ t, pos: p, yaw: into, action: 'idle', look: t > T.clever ? look : null });
-        } else if (t < lift + 0.45) {
-          b.pose({ t, pos: p, yaw: into, action: 'liftoff', u: seg(t, lift, lift + 0.45) });
-        } else if (t < arrive - 0.35) {
-          const d = flightDir(who, uu);
-          const bank = who === 'her' ? -0.35 : 0.35;
-          const turning = smooth(seg(t, T.part, T.part + 0.6)) * (1 - smooth(seg(t, T.part + 0.6, T.part + 1.6)));
-          b.pose({ t, pos: p, yaw: Math.atan2(d.x, d.z), pitch: Math.asin(Math.max(-0.5, Math.min(0.5, d.y))) * 0.5, roll: bank * turning, action: uu > 0.85 ? 'glide' : 'fly', flap: 1.1 });
+        } else if (t < lift + LIFTOFF) {
+          b.pose({ t, pos: p, yaw: into, action: 'liftoff', u: seg(t, lift, lift + LIFTOFF) });
         } else {
+          // the wingbeat clip carries on from where the lift-off left it (no pop at the hand-over)
+          const tEnd = lift + LIFTOFF;
+          const clipT = 1.32 + 0.2 * tEnd + (t - tEnd) * FLAP + (who === 'him' ? 0 : 0.21);
           const d = flightDir(who, Math.min(uu, 0.97));
-          b.pose({ t, pos: p, yaw: Math.atan2(d.x, d.z), action: 'land', u: seg(t, arrive - 0.35, arrive + 0.1) });
+          if (t < arrive - 0.35) {
+            const bank = who === 'her' ? -0.35 : 0.35;
+            const turning = smooth(seg(t, T.one1, T.one1 + 0.6)) * (1 - smooth(seg(t, T.one1 + 0.6, T.one1 + 1.6)));
+            b.pose({ t, pos: p, yaw: Math.atan2(d.x, d.z), pitch: Math.asin(Math.max(-0.5, Math.min(0.5, d.y))) * 0.5, roll: bank * turning, action: 'fly', clipT });
+          } else {
+            b.pose({ t, pos: p, yaw: Math.atan2(d.x, d.z), action: 'land', u: seg(t, arrive - 0.35, arrive + 0.1), clipT: seg(t, arrive - 0.35, arrive + 0.1) < 0.65 ? clipT : undefined });
+          }
         }
       }
       const homeGlow = s === 'E' ? 0.55 + 0.45 * smooth(seg(t, T.home, T.home + 0.3)) : 0.55;
