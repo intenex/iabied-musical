@@ -332,10 +332,21 @@ function shotE2(ctx: SectionCtx, t: number) {
   Object.assign(cin.grade, D_GRADE);
 }
 
-/** E1: her face. The camera sits in front of her, a little low; she turns to him on "Oh" */
-const E1_CAM = { off: new THREE.Vector3(0.66, 0.02, -0.2), look: new THREE.Vector3(0.0, -0.01, 0), fov: 24, fovP: 38, aperture: 0.008 };
-/** G: his face, hopeful, looking up. Camera in front of him, low, looking up a little */
-const G_CAM = { off: new THREE.Vector3(0.4, -0.04, -0.3), look: new THREE.Vector3(-0.02, -0.035, 0), lookP: new THREE.Vector3(0.01, -0.03, 0.04), fov: 28, fovP: 42, aperture: 0.006 };
+/**
+ * E1 and G are medium two-shots (each bird under a third of the frame height), from the birds' front
+ * right, a little below their eyes, so the moon (front left) rims their heads, beaks and breasts and
+ * the two sit side by side: him nearer and screen left, her further and screen right. Shallow focus picks
+ * the one who's speaking. `az` is the bearing round from straight ahead (-z) toward +x; `dist` in m.
+ */
+const E1_CAM = { az: 1.0, dist: 1.4, distP: 1.6, up: 0.07, upP: 0.09, height: -0.01, fov: 26, fovP: 40, aperture: 0.014, push: 0.06 };
+const G_CAM = { az: 0.82, dist: 1.35, distP: 1.55, up: 0.035, upP: 0.08, height: -0.035, fov: 26, fovP: 40, aperture: 0.014, push: 0.06 };
+/** where between the two birds the frame centres (0 = him, 1 = her); each shot's `up` / `upP` is how far above their heads it aims (fraction of dist) */
+const TWO_MIX = 0.5;
+const TWO_MIX_P = 0.4;
+/** 9:16: the camera a touch higher (over the nearest blades) */
+const TWO_HEIGHT_P = 0.035;
+/** E1 / G: the read-along sits high, in the sky over the birds */
+const TWO_LYRIC_PLACE = 0.2;
 /** F: the sky shot. Camera low behind the birds' heads; the constellation hangs in the sky ahead */
 const F_CAM = { pos: new THREE.Vector3(0.0, 0.2, 0.62), tgt: new THREE.Vector3(-0.05, 1.05, -1.5) };
 /** the constellation: its direction from the hill (up toward the -z sky), distance, and width (fraction of the frame) */
@@ -353,31 +364,43 @@ function hillGrade(ctx: SectionCtx) {
   ctx.cin.grade.exposure = FACE_EXPOSURE;
 }
 
+/** a medium two-shot of the birds on the hill, from bearing `az`, pushing in by `push` over the shot */
+function twoShot(ctx: SectionCtx, C: typeof E1_CAM, u: number, focusOn: 'him' | 'her') {
+  const cin = ctx.cin;
+  const hHead = hill.him.headWorld();
+  const sHead = hill.her.headWorld();
+  const c = hHead.clone().lerp(sHead, cin.portrait ? TWO_MIX_P : TWO_MIX);
+  const dir = new THREE.Vector3(Math.sin(C.az), 0, -Math.cos(C.az));
+  const d = (cin.portrait ? C.distP : C.dist) - C.push * u;
+  const pos = c.clone().addScaledVector(dir, d);
+  pos.y = c.y + (cin.portrait ? TWO_HEIGHT_P : C.height);
+  const tgt = c.clone().add(new THREE.Vector3(0, d * (cin.portrait ? C.upP : C.up), 0));
+  const eye = focusOn === 'him' ? hill.him.eyeWorld() : hill.her.eyeWorld();
+  cin.shot(pos, tgt, { fov: cin.portrait ? C.fovP : C.fov, aperture: C.aperture, focus: pos.distanceTo(eye) });
+  // part the grass along the line of sight (the nearest blades stay as soft foreground)
+  const clears = [0.25, 0.45, 0.65, 0.85].map((f) => ({ x: c.x + (pos.x - c.x) * f, z: c.z + (pos.z - c.z) * f, r: 0.08 + 0.1 * f, press: 0.9 }));
+  return { pos, clears };
+}
+
 function shotE1(ctx: SectionCtx, t: number, sub: SubFrame) {
   const cin = ctx.cin;
   show('hill');
+  // she turns from the star to him on "Oh, love."; focus on her, him soft in front
   const turn = smooth(seg(t, T.oh - 0.15, T.love2 + 0.2));
   hill.pose(cin, sub, { shot: 'E1', t, turn });
-  const head = hill.her.headWorld();
-  // over his shoulder (he's soft in the foreground), she turns her face to him: toward us
-  const pos = head.clone().add(E1_CAM.off).add(new THREE.Vector3(-0.04 * seg(t, starts().E1, starts().E2), 0, 0));
-  const tgt = head.clone().add(E1_CAM.look);
-  cin.shot(pos, tgt, { fov: cin.portrait ? E1_CAM.fovP : E1_CAM.fov, aperture: E1_CAM.aperture, focus: pos.distanceTo(hill.her.eyeWorld()) });
-  hill.pose(cin, sub, { shot: 'E1', t, turn, camAt: pos });
+  const { pos, clears } = twoShot(ctx, E1_CAM, seg(t, starts().E1, starts().E2), 'her');
+  hill.pose(cin, sub, { shot: 'E1', t, turn, camAt: pos, clears });
   hillGrade(ctx);
 }
 
 function shotG(ctx: SectionCtx, t: number, sub: SubFrame) {
   const cin = ctx.cin;
   show('hill');
+  // his upturned, hopeful look; focus on him
   const hope = smooth(seg(t, T.cant - 0.1, T.teach + 0.2));
   hill.pose(cin, sub, { shot: 'G', t, hope });
-  const head = hill.him.headWorld();
-  // a low three-quarter profile against the sky, a slow push
-  const pos = head.clone().add(G_CAM.off).multiplyScalar(1).add(new THREE.Vector3(-0.04, 0, 0.03).multiplyScalar(seg(t, starts().G, starts().H)));
-  const tgt = head.clone().add(cin.portrait ? G_CAM.lookP : G_CAM.look);
-  cin.shot(pos, tgt, { fov: cin.portrait ? G_CAM.fovP : G_CAM.fov, aperture: G_CAM.aperture, focus: pos.distanceTo(hill.him.eyeWorld()) });
-  hill.pose(cin, sub, { shot: 'G', t, hope, camAt: pos });
+  const { pos, clears } = twoShot(ctx, G_CAM, seg(t, starts().G, starts().H), 'him');
+  hill.pose(cin, sub, { shot: 'G', t, hope, camAt: pos, clears });
   hillGrade(ctx);
 }
 
@@ -616,7 +639,7 @@ const section: CinemaSection = {
     const sh = shotAt(t);
     if (sh === 'A') return { place: cin.portrait ? A_LYRIC_PLACE + 0.08 : A_LYRIC_PLACE, theme: 'night' };
     if (sh === 'F') return { place: 'low', theme: 'night' };
-    if (sh === 'E1' || sh === 'G') return { place: 'low', theme: 'night', scale: 1.05 };
+    if (sh === 'E1' || sh === 'G') return { place: cin.portrait ? TWO_LYRIC_PLACE + 0.06 : TWO_LYRIC_PLACE, theme: 'night', scale: 1.05 };
     return { place: 'low', theme: 'night' };
   },
   samples(_ctx, t) {

@@ -49,6 +49,8 @@ export interface HillPose {
   sky?: SkyState;
   /** the camera's ground point: the grass there is parted so blades don't fill the lens */
   camAt?: THREE.Vector3;
+  /** more partings in the grass (e.g. along a medium shot's line of sight); A's world takes 8 in all */
+  clears?: { x: number; z: number; r: number; press?: number }[];
   /** the camera-side fill light (candela-ish; 0 = off) */
   fill?: number;
   /** the little yellow star's glint 0..1 (my Flare over A's sky) */
@@ -119,7 +121,8 @@ export class Hill {
         { x: HILL.him.x, z: HILL.him.z, r: 0.22, press: 0.9 },
         { x: HILL.her.x, z: HILL.her.z, r: 0.22, press: 0.9 },
         ...(P.camAt ? [{ x: P.camAt.x, z: P.camAt.z, r: 0.35, press: 1 }] : []),
-      ],
+        ...(P.clears ?? []),
+      ].slice(0, 8),
       shadowAt: { x: -0.05, z: 0.0 },
       shadowSize: 1.5,
       sky: { sol: 1, ...P.sky },
