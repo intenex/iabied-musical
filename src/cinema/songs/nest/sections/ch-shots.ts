@@ -100,6 +100,8 @@ const PEN_LEAD = 0.12;
 const STONE_DRAW = 0.8;
 /** ch3 NAME: the human constellation's width (world) per aspect */
 const CITY_SIZE = { land: 4.4, port: 3.1 };
+/** ch3 NAME: each part of the constellation forms in this long from its word (s): ground "It", family "know", kite "world", heart, home "call" */
+const CITY_PART = 0.5;
 /** ch3 SWEEP (portrait): its own blue pattern, up and right of the constellation (stage [r, u, f]) */
 const GROWN_PATTERN_P = [1.3, 7.6, 8.6];
 /** ARROWS: the two instruments' half-gap; per aspect: launch point, OUR NEST, the other's structure, climb, bow, camera */
@@ -366,9 +368,9 @@ function poseNameSweep(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: n
     const C = W.city;
     C.group.visible = true;
     C.place(nestAt, cam0[1].clone().sub(nestAt).normalize(), P ? CITY_SIZE.port : CITY_SIZE.land);
-    const span = T.correct - T.they3;
-    const g = (k: number) => smooth(seg(t, T.they3 + span * k * 0.2, T.they3 + span * (k * 0.2 + 0.24)));
-    const reveal = t >= T.correct ? 1 : { ground: g(0), family: g(1), kite: g(2), heart: g(3), home: g(4) };
+    // each part of our world forms on its own word, quickly (the stars fly in, then the lines draw)
+    const g = (w: number) => smooth(seg(t, w - 0.04, w - 0.04 + CITY_PART));
+    const reveal = t >= T.correct ? 1 : { ground: g(T.they3), family: g(T.name), kite: g(T.nest), heart: g(T.nest + (T.call - T.nest) * 0.5), home: g(T.call) };
     const glow = smooth(seg(t, T.correct, T.correct + 0.3)) * (sweeping ? lerp(1, 0.35, smooth(seg(t, T.never4, T.Lend[3]))) : 1);
     // the pen's path runs through the stars' FINAL places (they fly in, the pen must not jitter with them)
     C.update({ t, reveal: 1, glow, vis: 1 });
@@ -380,7 +382,7 @@ function poseNameSweep(ctx: SectionCtx, W: World, T: ChorusTimes, sp: Span, t: n
       const stars = finalStars.sort((a, b) => a.dot(Rn) - b.dot(Rn));
       const ordered = [from.clone(), ...stars];
       W.pen.setPoints(ordered);
-      const d = smooth(seg(t, T.they3, T.correct));
+      const d = smooth(seg(t, T.they3, T.call + CITY_PART));
       W.pen.update({ draw: d, tail: Math.max(0, d - 0.05), bright: 2.0 * (1 - seg(t, T.correct + 0.1, T.correct + 0.5)), width: 3.2, head: 1, color: penCol, fade: 0.5 });
     } else {
       // ...and never builds it: it turns to its own blue pattern instead

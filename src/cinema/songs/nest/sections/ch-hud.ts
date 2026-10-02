@@ -233,7 +233,7 @@ export function drawChorusHud(ctx: SectionCtx, W: World, S: State, sp: Span, t: 
       if (st.visible && u > 0) hairTag(c, cin.W, cin.H, st.x, st.y, st.x + (P ? 40 : 90), st.y + (P ? 120 : 80), CHORUS.arrows.ours, '', u, CN.ember, k * 1.1, 18);
       // SAME SMART · DIFFERENT WANTS, from "They were never aiming here"
       const u2 = seg(t, T.L[5] - 0.1, T.L[5] + 0.5);
-      if (u2 > 0) drawNote(c, cin.W / 2, P ? cin.H * 0.72 : cin.H * 0.78, CHORUS.arrows.margin, { a: 1, k: k * 1.1, write: u2, align: 'center' });
+      if (u2 > 0) drawNote(c, cin.W / 2, P ? cin.H * 0.665 : cin.H * 0.78, CHORUS.arrows.margin, { a: 1, k: k * 1.1, write: u2, align: 'center' });
       break;
     }
     case 'here': {

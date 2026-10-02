@@ -56,6 +56,8 @@ const GRADE = { ...NIGHT_GRADE, bloom: 0.36, vignette: 0.45 };
 const GRADE3 = { ...GRADE, bloom: 0.42 };
 /** the space sky (A's CnSky): star field and Milky Way strength */
 const SKY = { stars: 0.85, milky: 0.9 };
+/** portrait lyric placement per shot (fraction of the frame height) */
+const LYRIC_P = { arrows: 0.925, name: 0.62 };
 /** sub-frames per shot (macro shots get more) */
 const SAMPLES: Record<Shot, number> = { steer: 10, needle: 10, name: 8, sweep: 8, arrows: 8, here: 8 };
 
@@ -141,7 +143,12 @@ const section: CinemaSection = {
       case 'needle':
         return { place: P ? 0.88 : 0.9, theme, pulse };
       case 'arrows':
-        return { place: P ? 0.84 : 0.88, theme, pulse };
+        // portrait: under the two instruments' bases (they stand at ~70–87% of the frame)
+        return { place: P ? LYRIC_P.arrows : 0.88, theme, pulse };
+      case 'name':
+      case 'sweep':
+        // portrait: in the clear sky between the drawing (top) and the instrument (bottom)
+        return { place: P ? LYRIC_P.name : 0.88, theme, pulse };
       case 'here':
         return { place: P ? 0.88 : 0.9, theme, pulse };
       default:

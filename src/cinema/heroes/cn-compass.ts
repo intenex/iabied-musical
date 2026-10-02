@@ -1769,9 +1769,13 @@ export class MindTrail {
 
 /**
  * A mind's path: from `from` along `dir`, `length` long. Low `straight`
- * meanders and curls (an engine too weak to hold a course); 1 is a confident
- * straight line. `arc` bends it gently toward `up` (a long sky-arc).
+ * wanders (an engine too weak to hold a course); 1 is a confident straight
+ * line. `arc` bends it toward `up` (a long sky-arc: the lift at distance s is
+ * arc · s² / ARC_REF). The shape depends only on the distance along the path,
+ * never on `length`, so a trail that grows keeps its drawn part still (no
+ * shimmer under motion blur).
  */
+const ARC_REF = 40;
 export function steerPath(from: THREE.Vector3, dir: THREE.Vector3, o: { length: number; straight: number; seed?: number; up?: THREE.Vector3; arc?: number; n?: number }): THREE.Vector3[] {
   const n = o.n ?? 28;
   const seed = o.seed ?? 0;
@@ -1783,12 +1787,11 @@ export function steerPath(from: THREE.Vector3, dir: THREE.Vector3, o: { length: 
   const wob = 1 - Math.max(0, Math.min(1, o.straight));
   const out: THREE.Vector3[] = [];
   for (let i = 0; i <= n; i++) {
-    const f = i / n;
-    const s = f * o.length;
-    // a weak engine wanders off course (more the farther it gets); a strong one holds a line
-    const w1 = wob * o.length * 0.16 * noise1(f * 4.5 + seed * 3.1, seed) * Math.sqrt(f);
-    const w2 = wob * o.length * 0.11 * noise1(f * 3.7 + seed * 1.7 + 9, seed + 1) * Math.sqrt(f);
-    const a = (o.arc ?? 0) * o.length * f * f;
+    const s = (i / n) * o.length;
+    // a weak engine wanders off course, more the farther it gets (noise in metres along the path)
+    const w1 = wob * 0.22 * s * noise1(s * 0.9 + seed * 3.1, seed);
+    const w2 = wob * 0.15 * s * noise1(s * 0.7 + seed * 1.7 + 9, seed + 1);
+    const a = ((o.arc ?? 0) * s * s) / ARC_REF;
     out.push(from.clone().addScaledVector(d, s).addScaledVector(side, w1).addScaledVector(up2, w2 + a));
   }
   return out;
