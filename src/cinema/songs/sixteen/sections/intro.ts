@@ -56,6 +56,8 @@ const FIRST_TILE = 'status' as const;
 const FIRST_TILE_AT = 0.9;
 /** I2: the room's ceiling light stutters on this long after "A" */
 const ROOM_ON_LAG = 0.1;
+/** I2a → I2: cut in close on the banner this long after "story." ends (once its first block rows exist) */
+const I2_CUT = 1.1;
 /** I3/I5: my own print cues follow the spoken line's last word by this much */
 const PRINT_LAG = 0.2;
 /** I6: the banks come on one by one from "Two" to "chips"' end; each takes BANK_STUTTER s to settle */
@@ -89,6 +91,8 @@ const PLATE_AT = V3(-2.55, 0.76, 0.78);
 /** camera framings per shot: l = 16:9, p = 9:16 */
 const CAM = {
   I1: { l: { a: V3(3.0, 1.3, 3.6), b: V3(2.8, 1.25, 3.3), tgt: V3(1.6, 0.95, 1.4), fov: 34 }, p: { a: V3(2.9, 1.35, 3.9), b: V3(2.7, 1.3, 3.6), tgt: V3(1.65, 1.0, 1.4), fov: 52 } },
+  /** I2a: a medium shot of the printer from front-left as the head starts zipping (offsets from the print line) */
+  I2a: { l: { a: V3(-0.42, 0.12, 0.72), b: V3(-0.36, 0.1, 0.62), up: [0.02, 0.03], fov: 32 }, p: { a: V3(-0.36, 0.14, 0.95), b: V3(-0.3, 0.12, 0.82), up: [0.04, 0.05], fov: 48 } },
   /** I2: offsets from the print line (log.anchor('print')), looking at a point PRINT_UP above it */
   I2: { l: { a: V3(0.05, 0.0, 0.34), b: V3(0.02, 0.03, 0.27), up: [-0.005, 0.025], fov: 30 }, p: { a: V3(0.04, 0.01, 0.46), b: V3(0.02, 0.04, 0.38), up: [0.0, 0.035], fov: 44 } },
   I3: { l: { a: V3(0.35, 0.3, 0.9), b: V3(0.7, 0.45, 1.5), up: [0.15, 0.1], fov: 32 }, p: { a: V3(0.3, 0.32, 1.1), b: V3(0.6, 0.5, 1.8), up: [0.22, 0.2], fov: 50 } },
@@ -112,6 +116,7 @@ const CAM = {
 /** where the read-along sits per shot (fraction of the frame height), on the calmest band */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   I1: { l: 0.86, p: 0.82 },
+  I2a: { l: 0.86, p: 0.84 },
   I2: { l: 0.86, p: 0.84 },
   I3: { l: 0.86, p: 0.84 },
   I4: { l: 0.86, p: 0.84 },
@@ -137,9 +142,10 @@ interface State {
 }
 const ST = new WeakMap<SectionCtx, State>();
 
-type Shot = 'I1' | 'I2' | 'I3' | 'I4' | 'I5' | 'I6' | 'I7' | 'I7b' | 'I8' | 'I9' | 'I10a' | 'I10b' | 'I10c';
+type Shot = 'I1' | 'I2a' | 'I2' | 'I3' | 'I4' | 'I5' | 'I6' | 'I7' | 'I7b' | 'I8' | 'I9' | 'I10a' | 'I10b' | 'I10c';
 function shotAt(T: IntroTimes, t: number): Shot {
   if (t < T.a - 0.3) return 'I1';
+  if (t < T.storyEnd + I2_CUT) return 'I2a';
   if (t < T.one - 0.35) return 'I2';
   if (t < T.galvanic - 0.3) return 'I3';
   if (t < T.new - 0.3) return 'I4';
@@ -156,7 +162,8 @@ function shotAt(T: IntroTimes, t: number): Shot {
 function shotStart(T: IntroTimes, s: Shot) {
   const m: Record<Shot, number> = {
     I1: 0,
-    I2: T.a - 0.3,
+    I2a: T.a - 0.3,
+    I2: T.storyEnd + I2_CUT,
     I3: T.one - 0.35,
     I4: T.galvanic - 0.3,
     I5: T.new - 0.3,
@@ -171,7 +178,7 @@ function shotStart(T: IntroTimes, s: Shot) {
   };
   return m[s];
 }
-const SHOTS: Shot[] = ['I1', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7', 'I7b', 'I8', 'I9', 'I10a', 'I10b', 'I10c'];
+const SHOTS: Shot[] = ['I1', 'I2a', 'I2', 'I3', 'I4', 'I5', 'I6', 'I7', 'I7b', 'I8', 'I9', 'I10a', 'I10b', 'I10c'];
 function shotEnd(T: IntroTimes, s: Shot) {
   const i = SHOTS.indexOf(s);
   return i < SHOTS.length - 1 ? shotStart(T, SHOTS[i + 1]) : T.end;
@@ -293,7 +300,7 @@ const section: CinemaSection = {
       tgt = c.tgt.clone();
       fov = c.fov;
       aperture = 0.012;
-    } else if (shot === 'I2' || shot === 'I3') {
+    } else if (shot === 'I2a' || shot === 'I2' || shot === 'I3') {
       const c = CAM[shot][k];
       const pr = log.anchor('print');
       const up = lerp(c.up[0], c.up[1], u);
@@ -369,7 +376,7 @@ const section: CinemaSection = {
     cin.shot(pos, tgt, { fov, aperture, focus });
 
     // ---- grade: the log's world is clean and cool; the exposure gets grain and red halation
-    const logWorld = shot === 'I1' || shot === 'I2' || shot === 'I3' || shot === 'I5';
+    const logWorld = shot === 'I1' || shot === 'I2a' || shot === 'I2' || shot === 'I3' || shot === 'I5';
     if (logWorld) gradeLog(cin, { exposure: shot === 'I1' ? 0.9 : shot === 'I5' ? 0.9 : 0.58 });
     else gradeExposure(cin, { exposure: shot === 'I4' ? 1.1 : 1.0 });
     if (shot === 'I8') {
