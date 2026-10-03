@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
-import { hash } from '../../../kit/anim.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import {
   chorusReady, Copier, ZineSheet, RansomWord, Stamper, StampMark, CassetteDeck, CopyPile,
   notebookArt, zineArt, xerox, contactShadow,
 } from '../../../heroes/ft-chorus.ts';
+import { FtPage } from '../../../heroes/ft-page.ts';
+import { FtCounter } from '../../../heroes/ft-gap.ts';
 import { FT } from '../palette.ts';
 import { SHARED, CHORUS_KIT } from '../copy.ts';
 
@@ -49,91 +50,15 @@ export const PLACE = {
   /** the zine page (the one real copy), after the line */
   zine: new THREE.Vector3(0.3, 0, 0.3),
   /** the TRIES counters: left of the line and right of it, near the zine */
-  counterL: new THREE.Vector3(-0.2, 0, 0.62),
-  counterR: new THREE.Vector3(0.2, 0, 0.62),
+  counterL: new THREE.Vector3(-0.105, 0, 0.6),
+  counterR: new THREE.Vector3(0.105, 0, 0.6),
   /** the under-glass page (S1) sits on the left copier's glass */
 };
 
-// ---------------------------------------------------------------- stand-ins
-/** STAND-IN for A's desk (heroes/ft-page.ts): a dark oak desk top */
-function deskCanvas() {
-  const c = document.createElement('canvas');
-  c.width = 2048;
-  c.height = 1024;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#3A2516';
-  g.fillRect(0, 0, 2048, 1024);
-  for (let i = 0; i < 260; i++) {
-    const y = hash(i * 1.7) * 1024;
-    g.strokeStyle = `rgba(${hash(i) < 0.5 ? '20,10,4' : '90,60,36'},${0.15 + hash(i * 3.1) * 0.25})`;
-    g.lineWidth = 1 + hash(i * 5.3) * 5;
-    g.beginPath();
-    g.moveTo(0, y);
-    for (let x = 0; x <= 2048; x += 64) g.lineTo(x, y + Math.sin(x * 0.004 + i) * 14 + Math.sin(x * 0.019 + i * 2) * 4);
-    g.stroke();
-  }
-  return c;
-}
-
-/** STAND-IN for A's mechanical counter (heroes/ft-gap.ts): a steel box with six black wheels */
-export class CounterStandIn {
-  group = new THREE.Group();
-  private wheels: THREE.Mesh[] = [];
-  private digitTex: THREE.Texture[] = [];
-  static create(cin: Cinema, label: string) {
-    const k = new CounterStandIn();
-    const steel = new THREE.MeshStandardMaterial({ color: FT.steel, roughness: 0.35, metalness: 1 });
-    steel.envMap = cin.envMap;
-    steel.envMapIntensity = 0.7;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.06, 0.07), steel);
-    box.position.y = 0.03;
-    k.group.add(box);
-    for (let d = 0; d < 10; d++) {
-      const c = document.createElement('canvas');
-      c.width = 64;
-      c.height = 96;
-      const g = c.getContext('2d')!;
-      g.fillStyle = '#0B0B0C';
-      g.fillRect(0, 0, 64, 96);
-      g.fillStyle = '#F4F2EC';
-      g.font = '700 70px "Martian Mono"';
-      g.textAlign = 'center';
-      g.fillText(String(d), 32, 74);
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      k.digitTex.push(t);
-    }
-    for (let i = 0; i < 6; i++) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.024, 0.034), new THREE.MeshStandardMaterial({ map: k.digitTex[0], roughness: 0.5 }));
-      m.position.set(-0.07 + i * 0.028, 0.032, 0.0351);
-      k.group.add(m);
-      k.wheels.push(m);
-    }
-    const lc = document.createElement('canvas');
-    lc.width = 512;
-    lc.height = 64;
-    const lg = lc.getContext('2d')!;
-    lg.fillStyle = '#0E0E10';
-    const r = fitText(lg, label, { x: 4, y: 4, w: 504, h: 56 }, { id: 'try/ch/counter-standin', family: 'Martian Mono', weight: 700, maxSize: 44, minSize: 12, upper: true, align: 'center', valign: 'middle' });
-    drawFitted(lg, r);
-    const lt = new THREE.CanvasTexture(lc);
-    lt.colorSpace = THREE.SRGBColorSpace;
-    const lm = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.0225), new THREE.MeshStandardMaterial({ map: lt, transparent: true, roughness: 0.6 }));
-    lm.position.set(0, 0.0605, 0.01);
-    lm.rotation.x = -Math.PI / 2;
-    k.group.add(lm);
-    const sh = contactShadow(0.2, 0.07, 0.4);
-    sh.position.y = 0.0004;
-    k.group.add(sh);
-    return k;
-  }
-  update(value: number) {
-    const s = String(Math.max(0, Math.floor(value)) % 1000000).padStart(6, '0');
-    this.wheels.forEach((w, i) => {
-      (w.material as THREE.MeshStandardMaterial).map = this.digitTex[Number(s[i])];
-    });
-  }
-}
+/** A's heroes are in centimetres; the chorus set is in metres */
+const CM = 0.01;
+/** the TRIES counters on the desk are drawn this much bigger than on the page, so they read at desk distance */
+const COUNTER_SCALE = 2.2;
 
 // ---------------------------------------------------------------- the set
 export class ChorusSet {
@@ -151,8 +76,9 @@ export class ChorusSet {
   hookFt!: RansomWord;
   stamper!: Stamper;
   marks: StampMark[] = [];
-  counterL!: CounterStandIn;
-  counterR!: CounterStandIn;
+  counterL!: FtCounter;
+  counterR!: FtCounter;
+  page!: FtPage;
   lamp!: THREE.SpotLight;
   copierFill!: THREE.PointLight;
   rim!: THREE.DirectionalLight;
@@ -165,17 +91,12 @@ export class ChorusSet {
     const S = new ChorusSet();
     S.cfg = cfg;
     const R = S.root;
-    // STAND-IN desk
-    const deskTex = new THREE.CanvasTexture(deskCanvas());
-    deskTex.colorSpace = THREE.SRGBColorSpace;
-    deskTex.anisotropy = 8;
-    const deskMat = new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.42, metalness: 0 });
-    deskMat.envMap = cin.envMap;
-    deskMat.envMapIntensity = 0.08;
-    const desk = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), deskMat);
-    desk.rotation.x = -Math.PI / 2;
-    R.add(desk);
-    // STAND-IN: THE GAP continued across the desk (a strip of red), BEFORE / AFTER at its far end
+    // A's desk and pad (heroes/ft-page.ts, cm → m): the walnut desk, a fresh page on the pad between the copiers
+    // (the page we copy was torn off it). Its lamp body would stand inside the left copier: hidden; we light the set
+    S.page = await FtPage.create(cin, { lampBody: false, props: false });
+    S.page.group.scale.setScalar(CM);
+    R.add(S.page.group);
+    // THE GAP continued off the pad across the desk (a strip of red), BEFORE / AFTER at its far end
     const line = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 3), new THREE.MeshStandardMaterial({ color: FT.gap, emissive: new THREE.Color(FT.gap), emissiveIntensity: 0.35, roughness: 0.5 }));
     line.rotation.x = -Math.PI / 2;
     line.position.y = 0.0006;
@@ -291,28 +212,54 @@ export class ChorusSet {
     S.pile.group.rotation.y = Math.PI / 2;
     R.add(S.pile.group);
 
-    // STAND-IN counters
-    S.counterL = CounterStandIn.create(cin, SHARED.tries.left);
+    // the TRIES counters (A's heroes/ft-gap.ts): the left rolls every beat (the section schedules it), the right never moves
+    S.counterL = new FtCounter({ digits: 6, plate: SHARED.tries.left, start: 0 });
+    S.counterL.group.scale.setScalar(CM * COUNTER_SCALE);
     S.counterL.group.position.copy(PLACE.counterL);
-    S.counterL.group.rotation.y = 0.1;
-    S.counterR = CounterStandIn.create(cin, SHARED.tries.right);
+    S.counterL.group.rotation.y = 0.12;
+    S.counterR = new FtCounter({ digits: 4, plate: SHARED.tries.right, red: true, reset: false, start: 1 });
+    S.counterR.group.scale.setScalar(CM * COUNTER_SCALE);
     S.counterR.group.position.copy(PLACE.counterR);
-    S.counterR.group.rotation.y = -0.1;
+    S.counterR.group.rotation.y = -0.12;
     R.add(S.counterL.group, S.counterR.group);
+    // their steel has no envMap of its own, so three would give it the room's full reflection (a milky glare in
+    // this dark set): take control of it
+    for (const g of [S.counterL.group, S.counterR.group])
+      g.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (m && 'envMapIntensity' in m && !m.envMap) {
+          m.envMap = cin.envMap;
+          m.envMapIntensity = m.metalness > 0.5 ? 0.35 : 0.06;
+          m.needsUpdate = true;
+        }
+      });
+    for (const c of [S.counterL, S.counterR]) {
+      const sh = contactShadow(0.075 * COUNTER_SCALE, 0.04 * COUNTER_SCALE, 0.5);
+      sh.position.set(c.group.position.x, 0.0003, c.group.position.z);
+      R.add(sh);
+    }
 
     // light: the desk lamp (warm key, upper left), the copiers' cold fill, a cool rim from behind
     S.lamp = new THREE.SpotLight('#FFD8A8', 14, 6, 0.95, 0.6, 1.6);
-    S.lamp.position.set(-0.9, 1.6, 0.9);
+    S.lamp.position.set(-1.0, 1.5, 0.15);
     S.lamp.target.position.set(-0.3, 0, 0.1);
     R.add(S.lamp, S.lamp.target);
     S.copierFill = new THREE.PointLight('#CFFFE6', 0.8, 3, 1.6);
     S.copierFill.position.set(-0.4, 0.7, 0.3);
     R.add(S.copierFill);
-    S.rim = new THREE.DirectionalLight('#BFD0FF', 0.6);
+    S.rim = new THREE.DirectionalLight('#BFD0FF', 0.25);
     S.rim.position.set(0.5, 1.0, -2);
     R.add(S.rim);
     R.add(new THREE.AmbientLight('#FFFFFF', 0.06));
     return S;
+  }
+
+  /** pose A's page and counters at t (A's lamp light is set for cm; scaled to metres its falloff would blaze) */
+  updateHeroes(t: number) {
+    this.page.update(t);
+    this.page.lampLight.intensity *= Math.pow(CM, 1.8);
+    this.counterL.update(t);
+    this.counterR.update(t);
   }
 
   /** a point on the zine page in world space (u, v in −0.5..0.5 across width and height) */

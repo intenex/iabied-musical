@@ -43,6 +43,9 @@ const S4_PUSH = { from: -0.1, to: 0.35 };
 const S5_CAM = { l: { off: V(0.04, 0.24, 0.24), fov: 32, pulls: [1, 1.12, 1.28, 1.45] }, p: { off: V(0.03, 0.36, 0.28), fov: 46, pulls: [1, 1.1, 1.24, 1.4] } };
 /** S5: where the camera aims on the zine page (u, v in −0.5..0.5): the AFTER column, where the stamps land */
 const S5_AIM = { u: 0.16, v: 0.0 };
+/** S5: the reveal after the last stamp: when (s after it), how long, where the camera aims (world: between the zine
+ *  and the counters) and from where (low in front, the counters' windows toward us, the zine behind) */
+const S5_REVEAL = { at: 0.3, dur: 0.6, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   S1: { l: 0.82, p: 0.8 },
@@ -96,7 +99,14 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       const S = await ChorusSet.create(ctx.cin, { seed: cfg.seed, cards: cfg.cards, pileBase: cfg.pileBase, stamps: cfg.stamps });
       ctx.group.add(S.root);
       const leftBase = typeof cfg.leftBase === 'function' ? cfg.leftBase(ctx) : cfg.leftBase;
-      st = { S, T: chorusTimes(ctx, cfg.id), leftBase };
+      const T = chorusTimes(ctx, cfg.id);
+      // the left counter clicks on every beat of the section (the right one never moves)
+      const m = ctx.clock.map;
+      const b0 = Math.ceil(m.timeToBeat(T.start));
+      const b1 = Math.floor(m.timeToBeat(T.end + 0.5));
+      S.counterL.click(T.start - 1, leftBase);
+      for (let b = b0; b <= b1; b++) S.counterL.click(m.beatToTime(b), leftBase + (b - b0) + 1);
+      st = { S, T, leftBase };
     })();
   }
 
@@ -127,8 +137,7 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
     S.echoSheet.update({ t, show: echoIn > 0.001 && shot === 'S2' ? 1 : 0 });
     S.deck.update({ t, play: 1, rewind: c.rewind, sticker: c.sticker });
     S.pile.update({ count: PILE_BASE + c.copies, from: S.copierL.slotWorld() });
-    S.counterL.update(c.left);
-    S.counterR.update(1);
+    S.updateHeroes(t);
     // stamps: each tag's NOBODY slams on its "Nobody"
     S.marks.forEach((m, i) => m.update({ t, at: c.stamps[i] ?? Infinity }));
     const cur = c.stamps.reduce((k, x, i) => (t >= x - 0.4 ? i : k), 0);
@@ -140,7 +149,9 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
     }
     S.stamper.update({ t, at: c.stamps[cur] ?? Infinity });
 
-    // ---- camera + grade per shot
+    // ---- camera + grade per shot (metres: a near plane for macro, a far one for the desk)
+    cin.camera.near = 0.01;
+    cin.camera.far = 400; // the default (other sections inherit it)
     const G = cin.grade;
     G.grain = 0.1;
     G.vignette = 0.45;
@@ -160,7 +171,8 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       S.copierFill.intensity = 0;
     } else {
       cin.scene.background = new THREE.Color('#050505');
-      S.lamp.intensity = 7;
+      S.lamp.intensity = 6;
+      G.exposure = 0.9;
       S.copierFill.intensity = 0.8;
       G.contrast = 1.22;
       G.saturation = 0.85;
@@ -211,12 +223,17 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       const k0 = C.pulls[Math.max(0, nIdx - 1)] ?? 1;
       const k1 = C.pulls[nIdx] ?? k0;
       const k = nIdx === 0 ? 1 : lerp(k0, k1, smooth(seg(t, pullT + 0.15, pullT + 0.9)));
-      const center = S.zineWorld(S5_AIM.u, S5_AIM.v);
-      const pos = center.clone().add(C.off.clone().multiplyScalar(k));
+      // after the last stamp: tilt down and back to the zine with both counters in front of it (TRIES still
+      // ticking, TRY 1 OF 1 still)
+      const lastT = c.stamps[c.stamps.length - 1] ?? T.end;
+      const r = easeInOutCubic(seg(t, lastT + S5_REVEAL.at, lastT + S5_REVEAL.at + S5_REVEAL.dur));
+      const R5 = S5_REVEAL[P];
+      const center = S.zineWorld(S5_AIM.u, S5_AIM.v).lerp(R5.aim, r);
+      const pos = S.zineWorld(S5_AIM.u, S5_AIM.v).add(C.off.clone().multiplyScalar(k)).lerp(R5.pos, r);
       const kick = c.cue.nobody * 0.012 + c.cue.first * 0.004;
       pos.y -= kick;
       pos.x += jit(t, 0.002 + kick * 0.4, 13);
-      cin.shot(pos, center, { fov: C.fov, focus: pos.distanceTo(center), aperture: 0.0025, roll: jit(t + 1, 0.006 * c.cue.nobody, 17) });
+      cin.shot(pos, center, { fov: C.fov, focus: lerp(pos.distanceTo(center), pos.distanceTo(PLACE.counterL) + 0.04, r), aperture: 0.0025, roll: jit(t + 1, 0.006 * c.cue.nobody, 17) });
       G.flash = 0.25 * c.cue.nobody;
       G.flashColor = [1, 0.2, 0.15];
     }
