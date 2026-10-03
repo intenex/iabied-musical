@@ -132,7 +132,7 @@ const TINSEL_VERT = /* glsl */ `
   }`;
 
 const TINSEL_FRAG = /* glsl */ `
-  uniform float uLit, uSpot; uniform vec3 uTint, uSpotP;
+  uniform float uLit, uSpot, uLevel; uniform vec3 uTint, uSpotP;
   varying vec3 vW; varying vec3 vN; varying float vSeed; varying float vY; varying float vU;
   ${NOISE}
   ${RIG_GLSL}
@@ -153,6 +153,7 @@ const TINSEL_FRAG = /* glsl */ `
     col += uTint * uSpot * exp(-dsp * dsp * 1.4) * (0.06 + glint * 0.5 * pow(1.0 - nv, 1.0));
     // edges of each ribbon darker (it's a curled strip)
     col *= 0.6 + 0.4 * (1.0 - abs(vU) * 2.0);
+    col *= uLevel;
     col = qFog(col, vW);
     gl_FragColor = vec4(col, 1.0);
   }`;
@@ -182,6 +183,7 @@ export class Tinsel {
         uT: { value: 0 },
         uLit: { value: 1 },
         uSpot: { value: 0 },
+        uLevel: { value: 1 },
         uSpotP: { value: new THREE.Vector3() },
         uTint: { value: new THREE.Color(1.0, 0.78, 0.42) },
       },

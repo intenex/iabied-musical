@@ -60,10 +60,11 @@ const I7_CAM = {
   l: { a: new THREE.Vector3(-1.0, 1.45, 3.0), b: new THREE.Vector3(-0.75, 1.4, 2.35), tgt: new THREE.Vector3(0.05, 1.12, -0.25), fov: 32 },
   p: { a: new THREE.Vector3(-0.9, 1.45, 3.4), b: new THREE.Vector3(-0.7, 1.4, 2.7), tgt: new THREE.Vector3(0.05, 1.12, -0.25), fov: 46 },
 };
-/** I3: on over the front rows and up: the lens rises to take in the logo as it spells */
+/** I3: a hard cut back to the centre aisle among the audience: the set lighting up above the dark riser and the
+ *  rows of heads (the read-along sits on that dark band); a slow creep in as the logo spells */
 const I3_CAM = {
-  l: { a: new THREE.Vector3(0.45, 1.6, 8.3), b: new THREE.Vector3(0.2, 3.1, 7.2), ta: new THREE.Vector3(-0.7, 2.0, -1.5), tb: new THREE.Vector3(0, 3.7, -2.7), fov: [44, 42] as const },
-  p: { a: new THREE.Vector3(0.2, 1.5, 8.6), b: new THREE.Vector3(0.1, 3.0, 8.6), ta: new THREE.Vector3(-0.6, 2.9, -1.5), tb: new THREE.Vector3(0, 4.0, -2.7), fov: [70, 66] as const },
+  l: { a: new THREE.Vector3(0.0, 2.1, 13.4), b: new THREE.Vector3(0.0, 2.05, 12.9), ta: new THREE.Vector3(0, 1.25, -2.0), tb: new THREE.Vector3(0, 1.5, -2.4), fov: [46, 46] as const },
+  p: { a: new THREE.Vector3(0.32, 2.1, 13.4), b: new THREE.Vector3(0.3, 2.05, 12.9), ta: new THREE.Vector3(0, 2.0, -2.0), tb: new THREE.Vector3(0, 2.3, -2.4), fov: [66, 66] as const },
 };
 /** I4: a crane across to the YES sign */
 const I4_CAM = {
@@ -102,6 +103,16 @@ const APPLAUSE_HZ = 1.4;
 /** I6/I7: where the hostess and the skeptic look (near each shot's lens; stage-local). Never the live camera:
  *  it still holds the previous frame's pose when a sub-frame starts, so frames would depend on render order */
 const I6_LOOK = { l: new THREE.Vector3(0.25, 1.55, -0.25), p: new THREE.Vector3(0.15, 1.5, 0.5) };
+/** where the read-along sits in each shot (fraction of the frame height: its last row's baseline), on a dark band */
+const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
+  I1: { l: 0.85, p: 0.8 },
+  I2: { l: 0.85, p: 0.8 },
+  I3: { l: 0.86, p: 0.88 },
+  I4: { l: 0.84, p: 0.8 },
+  I5: { l: 0.9, p: 0.88 },
+  I6: { l: 0.85, p: 0.8 },
+  I7: { l: 0.85, p: 0.8 },
+};
 /** grade */
 const GRADE = { exposure: 1.0 };
 
@@ -260,8 +271,8 @@ const section: CinemaSection = {
       pos = c.a.clone().lerp(c.b, u);
       tgt = c.ta.clone().lerp(c.tb, u);
       fov = lerp(c.fov[0], c.fov[1], u);
-      aperture = 0.025;
-      focus = pos.distanceTo(new THREE.Vector3(0, 3.5, -2.7));
+      aperture = 0.02;
+      focus = pos.distanceTo(new THREE.Vector3(0, 3.0, -2.0));
     } else if (shot === 'I4') {
       const c = I4_CAM[k];
       const u = easeInOutCubic(seg(t, T.and - 0.2, T.please - 0.35));
@@ -352,8 +363,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!st) return { ...VOICES };
     const s = shotAt(st.T, t);
-    if (s === 'I4') return { ...VOICES, place: P ? 0.8 : 0.84, x: 0.42 };
-    return { ...VOICES, place: P ? 0.8 : 0.85 };
+    // each shot puts the read-along on its calmest, darkest band (LYRIC_PLACE)
+    const lp = LYRIC_PLACE[s];
+    return { ...VOICES, place: P ? lp.p : lp.l, ...(s === 'I4' ? { x: 0.42 } : {}) };
   },
 };
 export default section;

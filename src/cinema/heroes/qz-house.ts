@@ -157,7 +157,7 @@ export class Audience {
     // velvet seat backs in front of every seat (so shoulders sink behind them)
     const seatG = new RoundedBoxGeometry(0.56, 0.72, 0.1, 3, 0.04);
     seatG.translate(0, 0.36 + 0.22, 0);
-    const seatM = qzSatin('#3A0E12', o.env, { roughness: 0.85, env: 0.15 });
+    const seatM = qzSatin('#2E0A0E', o.env, { roughness: 0.92, env: 0.02 });
     const seats = new THREE.InstancedMesh(seatG, seatM, o.rows.length * o.xs.length);
     let k = 0;
     o.rows.forEach((r) => o.xs.forEach((x) => seats.setMatrixAt(k++, this.m4.makeTranslation(x, r.y, r.z + 0.26))));

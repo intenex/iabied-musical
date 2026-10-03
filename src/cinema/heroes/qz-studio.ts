@@ -82,6 +82,7 @@ import { SHARED, STUDIO_WORDS, CHORUS_WORDS } from '../songs/quiz/copy.ts';
  *     signs?: { yes?, yesFlare?, applause?, oooh?, onAir?, ceiling? },   // 0..1 each. yes and onAir default to 1 (the
  *                                            //   show is on air and YES is never off); applause/oooh 0
  *     curtain?: number, curtainV?: number,   // 0 closed .. 1 parted; curtainV = d(curtain)/dt (the strands' swing)
+ *     curtainLevel?: number,                 // the tinsel's brightness (1); ~0.4 = a singer's look, the curtain dim behind her
  *     board?: { lit?, ding?, would?, hood? },// tote board light (1), DING flash 0..1, WOULD IT? flip 0 (front) .. 1 (back)
  *     plinth?: { rise?, turn?, dome?, glow? },// rise 0 (in the trap, lid shut) .. 1 (up); turn (radians); dome 1 = on
  *                                            //   the turntable .. 0 = flown out of the way; glow: a warm uplight ring
@@ -223,6 +224,7 @@ export interface StudioState {
   signs?: { yes?: number; yesFlare?: number; applause?: number; oooh?: number; onAir?: number; ceiling?: number };
   curtain?: number;
   curtainV?: number;
+  curtainLevel?: number;
   board?: { lit?: number; ding?: number; would?: number; hood?: number };
   plinth?: { rise?: number; turn?: number; dome?: number; glow?: number };
   singers?: { lit?: number; punch?: number; snap?: number; sway?: number };
@@ -1383,6 +1385,7 @@ export class QzStudio {
     cu.uOpen.value = s.curtain ?? 0;
     cu.uOpenV.value = s.curtainV ?? 0;
     cu.uT.value = t;
+    cu.uLevel.value = s.curtainLevel ?? 1;
     const fl = this.lamps.get('follow')!.L;
     cu.uSpot.value = fl.power > 0 && Math.abs(fl.target.z - (STUDIO.slots.curtain.z + rise * 0)) < 0.8 ? fl.power * 0.12 : 0;
     cu.uSpotP.value.copy(fl.target);

@@ -45,18 +45,22 @@ const C1_CAM = {
   p: { a: new THREE.Vector3(0.5, 0.62, 2.1), b: new THREE.Vector3(0.35, 0.68, 1.6), tgt: new THREE.Vector3(0, 2.9, -1.8), fov: 74 },
 };
 /** C2: the scrim, the singers' punch */
-const C2_CAM = { l: { pos: new THREE.Vector3(3.0, 2.25, 1.7), fov: 38 }, p: { pos: new THREE.Vector3(4.4, 2.3, 2.6), fov: 54 } };
+const C2_CAM = { l: { pos: new THREE.Vector3(3.0, 1.9, 1.7), fov: 38 }, p: { pos: new THREE.Vector3(4.4, 1.9, 2.8), fov: 54 } };
+/** C2: aim this high on the scrim (m above its foot): low enough that its dark base takes the read-along */
+const C2_AIM = { l: 0.85, p: 0.95 };
 /** C3: the crane wide (a whip in, then the crane rises) */
 const C3_CAM = {
   l: { a: new THREE.Vector3(1.2, 1.95, 12.45), b: new THREE.Vector3(-0.3, 4.6, 11.6), tgt: new THREE.Vector3(0, 2.7, -1.6), fov: 42 },
   p: { a: new THREE.Vector3(1.2, 1.95, 12.45), b: new THREE.Vector3(-0.3, 4.8, 12.2), tgt: new THREE.Vector3(0, 3.3, -1.6), fov: 64 },
 };
-/** C4/C5: on the tote board (the DING lamps up top, then down to the rows) */
+/** C4: on the DING lamp and bell; C5: square on the board's rows (16:9: tight on the rows, the WOULD IT? panel cropped
+ *  out below so the read-along sits on the blank third row; 9:16: the whole board, the read-along in the dark above it).
+ *  C5 a → b: distance from the board's face (m), side: slide along it, lift: aim above the rows' middle */
 /** C4: close on the left DING lamp and the bell (offset from their midpoint along the board's face, m) */
-const C4_CAM = { l: { off: new THREE.Vector3(0.7, -0.45, 2.5), fov: 30 }, p: { off: new THREE.Vector3(0.3, -0.75, 5.2), fov: 40 } };
+const C4_CAM = { l: { off: new THREE.Vector3(0.7, -0.7, 2.9), drop: 0.62, fov: 30 }, p: { off: new THREE.Vector3(0.3, -0.75, 5.2), drop: 0.0, fov: 40 } };
 const C5_CAM = {
-  l: { a: new THREE.Vector3(-2.7, 2.7, 2.9), b: new THREE.Vector3(-3.3, 2.65, 1.5), fov: 34 },
-  p: { a: new THREE.Vector3(-2.8, 2.7, 4.2), b: new THREE.Vector3(-3.4, 2.7, 2.6), fov: 50 },
+  l: { a: 3.15, b: 2.75, side: 0.35, lift: 0.05, fov: 34 },
+  p: { a: 6.6, b: 6.0, side: 0.3, lift: 0.35, fov: 50 },
 };
 /** C6: over the audience to the YES sign */
 const C6_CAM = { l: { pos: new THREE.Vector3(0.0, 2.95, 15.2), tgt: new THREE.Vector3(1.4, 2.15, -2.4), fov: 41 }, p: { pos: new THREE.Vector3(0.0, 3.35, 15.6), tgt: new THREE.Vector3(1.7, 2.6, -2.4), fov: 60 } };
@@ -70,6 +74,24 @@ const C8_EXPOSURE = 0.82;
  *  Never the live camera: it still holds the previous frame's pose when a sub-frame starts */
 const LOOK_MAIN = new THREE.Vector3(0.4, 1.0, 2.0);
 const LOOK_WINK = new THREE.Vector3(0.2, 1.58, 0.85);
+/** C1: the singer's look: the washes on the curtain dip and the follow spot takes her (the read-along sits on the dim curtain) */
+const C1_LIGHTS = { foh: 0.7, down: 0.55, mid: 0.28, up: 0.14, back: 0.5, follow: 1.7, spill: 0.25 };
+/** C1: less haze and a touch less exposure (the logo's bulbs are right overhead) */
+const C1_HAZE = 0.45;
+/** C1: the tinsel curtain dims behind her (1 = the full show) */
+const C1_CURTAIN = 0.42;
+const C1_EXPOSURE = 0.9;
+/** where the read-along sits in each shot (fraction of the frame height: its last row's baseline), on a dark band */
+const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
+  C1: { l: 0.91, p: 0.88 },
+  C2: { l: 0.9, p: 0.88 },
+  C3: { l: 0.91, p: 0.9 },
+  C4: { l: 0.88, p: 0.9 },
+  C5: { l: 0.88, p: 0.2 },
+  C6: { l: 0.85, p: 0.8 },
+  C7: { l: 0.86, p: 0.82 },
+  C8: { l: 0.92, p: 0.9 },
+};
 const GRADE = { exposure: 1.02 };
 
 // ---------------------------------------------------------------- state
@@ -167,7 +189,7 @@ const section: CinemaSection = {
     } else if (shot === 'C2') {
       const c = C2_CAM[k];
       pos = c.pos.clone().add(new THREE.Vector3(0.1, 0, -0.25).multiplyScalar(seg(t, T.doThat - 0.1, T.could2)));
-      tgt = STUDIO.slots.scrim.pos.clone().add(new THREE.Vector3(0, 1.25, 0));
+      tgt = STUDIO.slots.scrim.pos.clone().add(new THREE.Vector3(0, C2_AIM[k], 0));
       fov = c.fov;
       aperture = 0.02;
     } else if (shot === 'C3') {
@@ -184,17 +206,21 @@ const section: CinemaSection = {
       const mid = S.anchor('dingL').lerp(S.anchor('bell'), P ? 0.5 : 0.55);
       const off = c.off.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
       pos = mid.clone().add(off).add(new THREE.Vector3(0.04, 0.02, -0.12).multiplyScalar(seg(t, T.ding - 0.08, T.if)));
-      tgt = mid.clone().add(new THREE.Vector3(0, -0.08, 0));
+      tgt = mid.clone().add(new THREE.Vector3(0, -0.08 - c.drop, 0));
       fov = c.fov;
       aperture = 0.012;
       focus = pos.distanceTo(S.anchor('dingL'));
     } else if (shot === 'C5') {
       const c = C5_CAM[k];
       const u = easeInOutCubic(seg(t, T.if - 0.05, T.couldIt));
-      pos = c.a.clone().lerp(c.b, u);
-      tgt = S.anchor('row1').lerp(S.anchor('row2'), 0.5);
+      const yaw = STUDIO.slots.board.yaw;
+      const nrm = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+      const along = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+      tgt = S.anchor('row1').lerp(S.anchor('row2'), 0.5).add(new THREE.Vector3(0, c.lift, 0));
+      pos = tgt.clone().addScaledVector(nrm, lerp(c.a, c.b, u)).addScaledVector(along, c.side).add(new THREE.Vector3(0, 0.08, 0));
       fov = c.fov;
-      aperture = 0.02;
+      aperture = 0.012;
+      focus = pos.distanceTo(tgt);
     } else if (shot === 'C6') {
       const c = C6_CAM[k];
       pos = c.pos.clone().add(new THREE.Vector3(0, 0.12 * seg(t, T.couldIt, T.wouldIt), -0.15 * seg(t, T.couldIt, T.wouldIt)));
@@ -224,7 +250,9 @@ const section: CinemaSection = {
       t,
       ...studioBeat(ctx.clock, t),
       ...ch,
-      lights: { foh: 1, down: 1, mid: 1, up: 1, back: 1, follow: shot === 'C1' ? 1.3 : shot === 'C8' ? 0.9 : 0.8, spill: 1 },
+      haze: shot === 'C1' ? C1_HAZE : 1,
+      curtainLevel: shot === 'C1' ? C1_CURTAIN : 1,
+      lights: shot === 'C1' ? C1_LIGHTS : { foh: 1, down: 1, mid: 1, up: 1, back: 1, follow: shot === 'C8' ? 0.9 : 0.8, spill: 1 },
       follow: { target: mark.clone().setY(1.0), radius: 0.95 },
       plinth: { rise: 0 },
       audience: { ...ch.audience, clap: 0 },
@@ -235,6 +263,7 @@ const section: CinemaSection = {
     cin.grade.bloom += ch.cue.yes * 0.25 + ch.cue.ding * 0.2;
     cin.grade.exposure *= 1 + 0.1 * ch.cue.yes;
     if (shot === 'C8') cin.grade.exposure *= C8_EXPOSURE;
+    if (shot === 'C1') cin.grade.exposure *= C1_EXPOSURE;
     void lerp;
     void hit;
   },
@@ -247,11 +276,9 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     if (!st) return { ...CHORUS };
     const s = shotAt(st.T, t);
-    if (s === 'C1') return { ...CHORUS, place: P ? 0.88 : 0.91 };
-    if (s === 'C8') return { ...CHORUS, place: P ? 0.9 : 0.92 };
-    if (s === 'C5' || s === 'C7') return { ...CHORUS, place: P ? 0.82 : 0.86 };
-    if (s === 'C4') return { ...CHORUS, place: P ? 0.72 : 0.88 };
-    return { ...CHORUS, place: P ? 0.8 : 0.85 };
+    // each shot puts the read-along on its calmest, darkest band (LYRIC_PLACE)
+    const lp = LYRIC_PLACE[s];
+    return { ...CHORUS, place: P ? lp.p : lp.l };
   },
 };
 export default section;
