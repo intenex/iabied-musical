@@ -19,8 +19,10 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
   - Note (2026-10-02 22:25): the base miniconda install (`~/miniconda3/bin`, the aligner's Python) was removed at 21:45, likely to free disk space (the disk is 97% full). The anchors were applied with the aligner's own `apply_anchors` (scratch script, arena-env Python, no downloads); a full re-run needs the environment back (librosa, demucs). Nos. 11 and 12 can't be aligned until it is
 - [x] Book brief and Ch. 7 read; `docs/storyboard-10.md` (9791c33): one night in two pictures, a sixteen-hour long exposure of the GPU hall cut against Galvanic's green-bar log; the developer is the "last gradients"
 - [x] Scaffold (5910883): video `sixteen-3d`, palette `SH`, looks (Sable in `film` light, the log in `ledger` ink), the night clock `night.ts`, copy.ts SHARED, EDIT.md
-- [~] Builders launched 2026-10-02 ~23:10 (briefs: [10-sixteen-hours-briefs.md](10-sixteen-hours-briefs.md); notes in `10-notes/`)
-- [ ] Reviews, seams, release r1, phone cuts
+- [x] Builders launched 2026-10-02 ~23:10 (briefs: [10-sixteen-hours-briefs.md](10-sixteen-hours-briefs.md); notes in `10-notes/`)
+- [x] Director reviews at full size in both aspects (2026-10-03 03:30–04:00): notes to every builder (A: end card missing, opaque ghosts, blockout exterior and O9, the 9.5 s repeat; B: S1 ghosts and 9:16; E: bridge lyric legibility (a kit fix, f9eb801), the NETWORK lyric, calendar and plug, door; C and D finished their own lists). Seams checked at every boundary in both aspects: clean
+- [~] Release r1: frozen at fc37e08 (the last fix moves the NETWORK flip to 1.1 s); rendered from the worktree `out/wt` (8211 frames per aspect); phone cuts; HLS `out/films-site/sixteen-hours/r1`, 720p fallbacks and the wrangler deploy run in `scratchpad/release10.sh`; then the catalog entry (staged in the working tree, minutes 4.6) and the Vercel deploy
+- [ ] r2: the builders' open lists (EDIT.md › Open for r2); self-scores at r1: intro/outro ~3.5, ch1 S7 and ch2 B0/C7/C8 ~3.5, everything else ~4
 
 ## Builders
 
@@ -34,4 +36,4 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 
 ## Next step
 
-**Paused at the usage limit (2026-10-03 00:00; reset 03:20 PDT).** On resume, SendMessage each builder "RESUME: continue from your note; the window reset". Tell C: A fixed the rail streams so they stop at block ends (76fa264), and C's green log-voice tag is fine. A's two short stints after the first wrap fixed the intro's lens, banner and plate (2845cb3) and the I7 ghost hand (74ff196); A's ghost volume margin is now 0.22 m (B's ghosts inherit it). Then first director notes on each section at full size.
+**r1 release in flight (2026-10-03 04:20).** When `out/release10.log` ends with `[done]` and both master playlists return 200: commit the catalog entry (`src/content/catalog.ts`, already edited), run `bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes` (retry once on "Not authorized"; the build includes untracked work-in-progress of the No. 11 builders, so check it builds), verify live (bundle contains `sixteen-hours/r1`, the film plays at `/?v=1#/song/sixteen-hours/branch`), unlink `out/wt/node_modules` and remove the worktree, send the phone cuts (`out/sixteen-3d_final_*_540p.mp4`, `*_highlight.mp4`). Then r2 when capacity allows.
