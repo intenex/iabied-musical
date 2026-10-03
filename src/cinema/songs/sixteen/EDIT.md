@@ -48,6 +48,39 @@ log.anchor('print' | 'head' | 'lid' | 'paperTop' | 'stackTop' | 'carton' | 'pane
 
 ## D · V2 + PRE2 (builder D)
 
+Files: `sections/v2.ts` (shots, cameras, grade, HUD, lyric placement), `v2-time.ts` (every hit keyed to a sung word; also `findLine`/`wordT`/`downbeats` for pre2), `v2-stream.ts` (Sable's notes: lines of C's script light-painted with A's trails), `v2-poster.ts` (the training poster), `v2-storm.ts` (the woodcut and the weather chart), `v2-picto.ts` (poster pictograms), `v2-print.ts` (paper, ink plates, halftone, creases), `v2-hud.ts` (edge-print captions, tags, the run readout); `sections/pre2.ts`, `pre2-time.ts`. Words: `copy.ts` `V2`, `PRE2`. Shared heroes used: A's hall and trails, B's log and panel, C's `AlarmBell`, `sableLine`, `glyphColor`, `drawEscapePictogram`.
+
+On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat until "Half the chains don't hold" ends); pre2 runs ≈144.4 → ≈154.5 (held past ch2's downbeat until "If I get loose" ends). `v2Times().t1` / `pre2Times().t0/t1` are those on-screen ends.
+
+### V2 shot table (shots chosen by `sub.frameT` in `shotAt`)
+| time (take) | shot | what | constants / copy |
+|---|---|---|---|
+| 108.2 → 113.0 (db2) | A1 | down the main aisle: lines of Sable's script written across the aisle, piling up; run readout | `CAM.A1a/A1b`, `STREAM` (v2-stream), `ERA`; `V2.hour.caption` |
+| 113.0 → 117.8 (db4) | A2 | close on three HERO lines (eras step old → new) | `CAM.A2a/A2b`, `HERO` (v2-stream); `V2.hour.caption2` |
+| 117.8 → "But" | B | the guard (C's AlarmBell) on rack `GUARD.rack`; push lands on "guard", ear follows the nearest pen, card on "escape" | `GUARD`, push in `update` case 'B'; `V2.guard.caption` |
+| "But" → "Now" | C | the training poster on the control room's back wall: whole → panel 2 on "words" → panel 3 on "yesterday" (beacon sweep, jolt) | `POSTER_AT`, `POSTER_MOVE`, `BEACON`; `V2.poster` |
+| "Now" → "overnight" | D | the woodcut → weather chart on "language" (01:00:00) | `STORM_AT`, `CHANGE`; `V2.storm` |
+| "overnight" → "so" | E1 | the guard low, violet new-era lines streaming past; tags LISTENS FOR THIS / HEARS THIS | `CAM.E1a/E1b`; `V2.deaf` |
+| "so" → "all" | E2a | the panel: MONITOR: ALL QUIET blinks, then holds | `CAM.E2a`; `log.panel.set('monitor', …)` in setup |
+| "all" → "Half" | E2b | the printer types the SHARED.log monitor line (cued onto "them") | `log.cue(…)` in setup; `V2.allClear.caption` |
+| "Half" → "Half" | F | six padlocks; three spring open on "broke", flickering, on some racks | (in progress) `V2.locks` |
+| "Half" → end | G | chains round the trails slip | (in progress) `V2.chains` |
+
+### Recipes
+- **Move a cut:** `CUT` at the top of v2.ts (seconds before the word the next shot opens on).
+- **Change a caption or label:** `copy.ts` `V2` (the poster, woodcut and chart are SETUP: reload the page).
+- **Slow or speed the drift of Sable's script:** `ERA` keys in v2.ts (era 0 = round blue, 1 = branched violet); the close-up's three lines have their own eras in `HERO.lines` (v2-stream.ts).
+- **Denser or sparser notes:** `STREAM.every` / `everyGuard` / `body` / `letterDur` (v2-stream.ts).
+- **The guard's rack, height or size:** `GUARD` in v2.ts.
+- **The poster's panel timings:** `POSTER_MOVE` (travel), the keys in `update` case 'C' (panel 2 on "words", panel 3 on "yesterday"); the red sweep: `BEACON`.
+- **When the chart takes over:** `CHANGE` (lead before "language", duration).
+
+### Re-render
+```bash
+npx tsx render/frames.ts --video sixteen-3d --at 109,112,115,118,119.8,121,123,124.2,126,127.5,129,130.1,131.5,133,134,136,138,139.5,141 --out /tmp/v2 --sheet
+npx tsx render/frames.ts --video sixteen-3d --at 112,121,126,130.1,134,138 --w 1080 --h 1920 --out /tmp/v2p --sheet
+```
+
 ## E · BR + FINAL (builder E)
 
 **Shared hero: THE DARKROOM** `src/cinema/heroes/sh-darkroom.ts` (full API in its header). A real darkroom in metres under one red safelight: the sink with three trays (DEVELOPER / STOP / FIX, liquids that rock and catch the lamp), tongs, a drying line with pegs, a luminous timer, an enlarger, brown bottles, and THE DEVELOPING PRINT (a silver print of the night's long exposure whose image comes up with `develop`; the seeds come up first and darkest, with an amber gleam).
