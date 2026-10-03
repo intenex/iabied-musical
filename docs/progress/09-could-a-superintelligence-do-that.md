@@ -51,7 +51,7 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 | builder | owns | status |
 |---|---|---|
 | qz-a | intro, ch1; heroes `qz-studio.ts` (+ qz-rig, qz-fx, qz-house, qz-board, qz-glyph), `qz-chorus.ts` | **SIGNED OFF** (round 2: c6939de, EDIT 68d3b18). Rubric 4+ in both aspects, Style 4. Recheck the hostess shots after B's face work at the seams pass |
-| qz-b | v1; heroes `qz-puppets.ts` (+ parts, mesh, mat), `qz-podium.ts` | **The only builder left.** Puppets approved (ef8d4af). v1 round 4 applied the director's five early notes (33c1aef, note 354ad08). **Remaining:** a full round in both aspects, the contact QA re-run, the rubric scoring, then the director's full-size review and sign-off. Viewfinder workaround in v1 (qz-house's TvCam hood is solid: tidy after release) |
+| qz-b | v1; heroes `qz-puppets.ts` (+ parts, mesh, mat), `qz-podium.ts` | **SIGNED OFF** (2026-10-02 23:20; contact QA clean e1ea723, lectern d1d9390, portrait fixes ad83177, EDIT c56cf95). Rubric 4+ in both aspects, Style 4. Viewfinder workaround in v1 (qz-house's TvCam hood is solid: tidy after release) |
 | qz-c | v2, v3 | **SIGNED OFF** (round 2: f446892). Rubric 4+ in both aspects, Style 5, Idea 5 |
 | qz-d | bonus, br1, br2 (+ br2-tower dressing) | **SIGNED OFF** (round 2: b2a4db4). Rubric 4+ in both aspects; br1 Style 5; the endless-tower thesis climb |
 | qz-e | ch2, final, outro; hero `qz-plaques.ts` (+ final-shaft) | **SIGNED OFF** (round 2: a3f5a94). Rubric 4+ in both aspects, Style 4, Camera 5 |
@@ -88,28 +88,10 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 
 ## Next step
 
-**Paused at the 5-hour usage limit (84%, 2026-10-02 ~19:30 PDT; resets 22:20).** The scheduled task `iabied-resume-no09` fires at 22:25 PDT and resumes automatically.
+**All five builders SIGNED OFF** (2026-10-02 23:20: the director reviewed v1 at full size in both aspects at HEAD; every row 4+, B's rubric table is in `09-notes/qz-b.md`). The EDIT.md Release section is filled in (acad4d6).
 
-State: A, C, D and E are **SIGNED OFF**. Only **B (v1)** remains.
-
-On resume:
-1. Relaunch qz-b from its brief (in `09-could-a-superintelligence-do-that-briefs.md`) plus "resume from docs/progress/09-notes/qz-b.md". It finishes its round, then reports.
-2. Do the director's full-size review of v1 (both aspects, rubric including Style), then sign off.
-3. **Seams pass:**
-   - whole-film contact sheets in both aspects (one frame per sung line);
-   - check every section boundary;
-   - recheck the hostess close-ups in A's intro and ch1 now that B's faces are final;
-   - check `copy.ts` holds every word;
-   - fill in the EDIT.md Release section;
-   - run `npx tsx render/qa-fit.ts --video quiz-3d` (whole film, both aspects).
-4. **Release r1** per docs/11-editing.md "Re-release":
-   - worktree, vite build, preview on :5180;
-   - render both aspects;
-   - `phone.sh` (pick a highlight start, e.g. the final chorus around 151);
-   - `hls.sh` into `out/films-site/could-a-superintelligence-do-that/r1`;
-   - the 720p fallbacks;
-   - wrangler deploy (never `--force`);
-   - the catalog `film` entry plus the real `minutes` (3.2);
-   - the vercel deploy.
-5. Verify live, then send the phone cuts to the user with SendUserFile.
-6. Known issue to tidy after release: the TvCam viewfinder hood in qz-house.ts is a solid box, so the screen can't be seen. B worked around it in v1.
+Remaining:
+1. Seams pass: section-boundary frames in both aspects; `npx tsx render/qa-fit.ts --video quiz-3d` (whole film, both aspects).
+2. **Release r1** per docs/11-editing.md "Re-release": worktree at HEAD, vite build to `out/dist-rc`, preview on :5180, render both aspects (`quiz-3d_final_1920x1080.mp4`, `_1080x1920.mp4`), `phone.sh` at 151.5, `hls.sh` into `out/films-site/could-a-superintelligence-do-that/r1`, the 720p fallbacks, wrangler deploy (never `--force`), the catalog `film` entry with `minutes: 3.2`, the vercel deploy.
+3. Verify live, then send the phone cuts to the user with SendUserFile.
+4. After release: tidy the TvCam viewfinder hood in qz-house.ts (a solid box).
