@@ -92,7 +92,8 @@ const S4 = { sink: [0.35, 1.0] as [number, number] };
 const S5 = { x0: 0.02, l: { a: V(-0.32, 1.66, 0.98), b: V(0.18, 1.7, 0.92), tgt: V(0.02, 1.8, 0.35), fov: 30 }, p: { a: V(-0.2, 1.6, 1.55), b: V(0.1, 1.64, 1.48), tgt: V(0.02, 1.78, 0.35), fov: 50 } };
 /** S6: the critical line (as C places it in ch1: foot over the task cluster, height to the Q.E.D. box) and where the pen stops */
 const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6, stop: 0.72 };
-const S6 = { l: { a: V(1.5, 1.5, -11.0), b: V(1.15, 1.75, -12.0), fov: 44 }, p: { a: V(1.3, 1.45, -12.2), b: V(1.0, 1.7, -13.0), fov: 64 } };
+/** (low, three-quarter, the whole line in frame from its foot to the empty Q.E.D. box, so the stop reads as far short) */
+const S6 = { l: { a: V(1.55, 1.15, -12.2), b: V(1.4, 1.3, -13.0), look: 0.5, fov: 50 }, p: { a: V(1.4, 1.15, -12.6), b: V(1.25, 1.3, -13.3), look: 0.52, fov: 64 } };
 /** the desk lamp left on at the bench (world base, turn) and its level */
 const LAMP_AT = { pos: V(-2.45, 0.765, 1.0), yaw: 0.2, level: 1 };
 /** S7: the calendar on A's bench (world) and the camera close on it (a → b) */
@@ -286,8 +287,8 @@ const section: CinemaSection = {
       gradeDarkroom(cin);
     } else if (shot.id === 's6') {
       const c = P ? S6.p : S6.l;
-      // a fixed look point (never the live camera): the line's middle, a little high
-      const tgt = LINE.pos.clone().add(V(0, LINE.height * 0.52, 0));
+      // a fixed look point (never the live camera): partway up the line
+      const tgt = LINE.pos.clone().add(V(0, LINE.height * c.look, 0));
       const pos = camLerp(c.a, c.b, u);
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.03, focus: pos.distanceTo(tgt) });
       gradeExposure(cin);
