@@ -4,6 +4,7 @@ import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { BR } from '../copy.ts';
 import { SH } from '../palette.ts';
 import { canvasTexture } from './br-paper.ts';
+import { loadCanvasFonts, CF } from '../../../heroes/ic-studio.ts';
 
 /**
  * The bridge's small props (builder E): THE DOOR's red seam (S1), THE PROOFS on
@@ -219,116 +220,137 @@ export class ProofPrints {
 
 // ================================================================ S7 THE CALENDAR
 /**
- * A tear-off desk calendar on its stand (a grey plastic easel, a spiral binding): white pages with a red season band
- * and the day in big type, flipping over the rings one after another to the release day. No year, no date (the
- * storyboard). Origin = its base centre on the desk, +z = its face.
+ * The flip desk calendar: THE SAME OBJECT as the outro's (sections/outro-sheet.ts DeskCalendar, builder A): a
+ * portrait page 0.16 × 0.195 m of off-white paper with a red SPRINGTIME band, the day in big black type and a rule,
+ * spiral holes along the top, the bottom corners curling up, leaning back on a dark stand with a back plate and a
+ * soft shadow. Here the earlier days are still on the pad and flip over the top, one after another, to MONDAY (no
+ * year, ever). Origin = its base centre on the desk, +z = its face. Fonts: ic-studio's canvas fonts (await
+ * DeskCalendar.create).
  */
 export class DeskCalendar {
   readonly group = new THREE.Group();
   private pages: THREE.Group[] = [];
-  private ring: THREE.Vector3;
-  private circle: THREE.Mesh;
   private circleMat: THREE.ShaderMaterial;
-  /** page size (m) and the easel's lean (rad back from vertical) */
+  /** page size (m), the page's lean (rad) and where its top (the binding) sits */
   static readonly W = 0.16;
-  static readonly H = 0.13;
-  static readonly LEAN = 0.32;
-  constructor(env: THREE.Texture) {
+  static readonly H = 0.195;
+  static readonly LEAN = 0.18;
+  static async create(env: THREE.Texture) {
+    await loadCanvasFonts();
+    return new DeskCalendar(env);
+  }
+  private constructor(env: THREE.Texture) {
     const W = DeskCalendar.W;
     const H = DeskCalendar.H;
-    const easel = new THREE.Group();
-    easel.rotation.x = -DeskCalendar.LEAN;
-    this.group.add(easel);
-    const base = new THREE.Mesh(new RoundedBoxGeometry(W + 0.02, 0.012, 0.11, 2, 0.004), std(env, '#3a3d40', 0.5, 0, 0.3));
-    base.position.set(0, 0.006, -0.03);
-    base.rotation.x = DeskCalendar.LEAN;
-    easel.add(base);
-    const back = new THREE.Mesh(new RoundedBoxGeometry(W + 0.02, H + 0.025, 0.006, 2, 0.003), std(env, '#3a3d40', 0.5, 0, 0.3));
-    back.position.set(0, (H + 0.025) / 2, -0.006);
-    easel.add(back);
-    // the spiral rings along the top
-    this.ring = new THREE.Vector3(0, H + 0.008, 0.004);
-    const ringMat = std(env, '#c8c8c8', 0.3, 1, 0.6);
-    for (let k = 0; k < 14; k++) {
-      const r = new THREE.Mesh(new THREE.TorusGeometry(0.0055, 0.0011, 6, 14), ringMat);
-      r.rotation.y = Math.PI / 2;
-      r.position.set(-W / 2 + 0.008 + (k * (W - 0.016)) / 13, this.ring.y, this.ring.z);
-      easel.add(r);
-    }
-    // the pages: the last one (the release day) at the back of the pad, flipping from the front
-    const days = BR.calendar.days;
-    days.forEach((day, i) => {
-      const tex = canvasTexture(640, 520, (c) => {
-        c.fillStyle = '#f4f1ea';
-        c.fillRect(0, 0, 640, 520);
-        c.fillStyle = '#c4302b';
-        c.fillRect(0, 34, 640, 96);
-        c.fillStyle = '#f4f1ea';
-        const s = fitText(c, BR.calendar.season, { x: 30, y: 40, w: 580, h: 84 }, { id: `sixteen/br/cal-season-${i}`, family: 'Big Shoulders Display', weight: 800, maxSize: 76, minSize: 20, upper: true, align: 'center', valign: 'middle', maxLines: 1, tracking: 0.12 });
-        drawFitted(c, s);
-        c.fillStyle = '#1b1b1b';
-        const d = fitText(c, day, { x: 30, y: 160, w: 580, h: 230 }, { id: `sixteen/br/cal-day-${i}`, family: 'Big Shoulders Display', weight: 900, maxSize: 210, minSize: 40, upper: true, align: 'center', valign: 'middle', maxLines: 1 });
-        drawFitted(c, d);
-        // punched holes along the top edge
-        c.fillStyle = '#2a2a2a';
-        for (let k = 0; k < 14; k++) {
-          c.beginPath();
-          c.arc(30 + (k * 580) / 13, 14, 6, 0, Math.PI * 2);
-          c.fill();
+    const paperTex = (day: string, i: number) =>
+      canvasTexture(900, 1100, (c) => {
+        c.fillStyle = '#F4F1EA';
+        c.fillRect(0, 0, 900, 1100);
+        // paper fibre and a faint yellowing toward the edges
+        for (let k = 0; k < 900; k++) {
+          c.fillStyle = `rgba(120,110,90,${0.025 + 0.03 * h1(k * 1.3 + i)})`;
+          c.fillRect(h1(k * 2.7 + i) * 900, h1(k * 4.1 + i) * 1100, 2 + h1(k) * 10, 1);
         }
+        c.fillStyle = '#C8281E';
+        c.fillRect(0, 0, 900, 250);
+        c.fillStyle = '#2a2a2a';
+        for (let k = 0; k < 12; k++) c.fillRect(60 + k * 68, 22, 26, 26);
+        c.fillStyle = '#FFFFFF';
+        let r = fitText(c, BR.calendar.season, { x: 50, y: 70, w: 800, h: 160 }, { id: `sixteen/br/cal-season-${i}`, family: CF.display7, weight: 700, maxSize: 130, minSize: 40, align: 'center', valign: 'middle', maxLines: 1, tracking: 0.08 });
+        drawFitted(c, r);
+        c.fillStyle = '#1A1A1A';
+        r = fitText(c, day, { x: 50, y: 330, w: 800, h: 560 }, { id: `sixteen/br/cal-day-${i}`, family: CF.display, weight: 900, maxSize: 420, minSize: 100, align: 'center', valign: 'middle', maxLines: 1 });
+        drawFitted(c, r);
+        c.strokeStyle = 'rgba(0,0,0,0.12)';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(60, 960);
+        c.lineTo(840, 960);
+        c.stroke();
       });
+    // the page geometry: pivot at the top edge (the binding); the bottom corners curl toward the viewer
+    const pageGeo = () => {
+      const g = new THREE.PlaneGeometry(W, H, 16, 20);
+      const pp = g.attributes.position as THREE.BufferAttribute;
+      for (let k = 0; k < pp.count; k++) {
+        const x = pp.getX(k) / (W / 2);
+        const y = (pp.getY(k) + H / 2) / H; // 0 bottom .. 1 top
+        pp.setZ(k, 0.012 * Math.pow(1 - y, 3) * (0.6 + 0.4 * x * x) + 0.004 * Math.max(0, x) * Math.pow(1 - y, 2));
+      }
+      g.translate(0, -H / 2, 0);
+      g.computeVertexNormals();
+      return g;
+    };
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.012, 0.11), std(env, '#1c1d1f', 0.5, 0, 0.3));
+    stand.position.set(0, 0.006, -0.02);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.2), std(env, '#2a2b2e', 0.6, 0, 0.3));
+    (back.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+    back.position.set(0, 0.1, -0.03);
+    back.rotation.x = 0.25;
+    // the soft contact shadow
+    const scv = document.createElement('canvas');
+    scv.width = scv.height = 128;
+    const sc = scv.getContext('2d')!;
+    const sg = sc.createRadialGradient(64, 64, 4, 64, 64, 64);
+    sg.addColorStop(0, 'rgba(0,0,0,0.55)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    sc.fillStyle = sg;
+    sc.fillRect(0, 0, 128, 128);
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(scv), transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(-0.06, 0.002, 0.03);
+    this.group.add(shadow, stand, back);
+    // the pad: pages hang from the binding at the top of the page (the outro's page centre is at y 0.105)
+    const pad = new THREE.Group();
+    pad.position.set(0, 0.105 + (H / 2) * Math.cos(DeskCalendar.LEAN), 0.012 - (H / 2) * Math.sin(DeskCalendar.LEAN));
+    pad.rotation.x = -DeskCalendar.LEAN;
+    this.group.add(pad);
+    const days = BR.calendar.days;
+    const geo = pageGeo();
+    days.forEach((day, i) => {
       const m = std(env, '#ffffff', 0.85, 0, 0.3);
-      m.map = tex;
-      const back2 = std(env, '#e6e2d8', 0.9, 0, 0.3);
+      m.map = paperTex(day, i);
+      m.side = THREE.FrontSide;
+      const rear = std(env, '#e6e2d8', 0.9, 0, 0.3);
+      rear.side = THREE.BackSide;
       const pg = new THREE.Group();
-      pg.position.copy(this.ring);
-      const geo = new THREE.PlaneGeometry(W, H, 1, 8);
-      geo.translate(0, -H / 2 - 0.004, 0);
-      const front = new THREE.Mesh(geo, m);
-      const rear = new THREE.Mesh(geo, back2);
-      rear.rotation.y = Math.PI;
-      rear.position.z = -0.0002;
-      pg.add(front, rear);
+      pg.add(new THREE.Mesh(geo, m), new THREE.Mesh(geo, rear));
       // stack: earlier days in front
-      const order = days.length - 1 - i;
-      pg.position.z += order * 0.0009 + 0.001;
-      easel.add(pg);
+      pg.position.z = (days.length - 1 - i) * 0.0008;
+      pad.add(pg);
       this.pages.push(pg);
     });
-    // the red marker circle drawn round the release day (and its note), written on
+    // the red marker loop drawn round MONDAY, written on
     this.circleMat = new THREE.ShaderMaterial({
       uniforms: { uU: { value: 0 }, uCol: { value: new THREE.Color('#d0201b') } },
       vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `uniform float uU; uniform vec3 uCol; varying vec2 vUv;
         void main(){
-          vec2 q = (vUv - 0.5) * vec2(2.0, 2.0);
+          vec2 q = (vUv - 0.5) * 2.0;
           float a = atan(q.y, q.x); float s = fract((a + 3.14159) / 6.28318 + 0.15);
-          // an ellipse that overshoots its start (a hand-drawn loop: 1.15 turns)
-          float r = length(q * vec2(1.0, 1.0)) ;
+          float r = length(q);
           float ring = 1.0 - smoothstep(0.035, 0.06, abs(r - 0.86 - 0.04 * sin(a * 2.0 + 1.0)));
-          float drawn = step(s, uU);
-          float m = ring * drawn;
+          float m = ring * step(s, uU);
           if (m < 0.01) discard;
           gl_FragColor = vec4(uCol * 0.6 * m, m * 0.9);
         }`,
       transparent: true,
       depthWrite: false,
     });
-    this.circle = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.95, H * 0.62), this.circleMat);
-    this.circle.position.set(0, this.ring.y - H * 0.6, this.ring.z + 0.0004);
-    easel.add(this.circle);
+    const circle = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.98, H * 0.5), this.circleMat);
+    circle.position.set(0, -H * 0.56, 0.0035);
+    pad.add(circle);
   }
-  /** flips: the time each page flips over the rings (earliest page first); circle: 0..1 the marker loop */
+  /** flips: the time each page flips over the binding (earliest page first); circle: 0..1 the marker loop */
   update(t: number, o: { flips: number[]; circle: number }) {
     const n = this.pages.length;
     this.pages.forEach((pg, i) => {
-      // page i (0 = the first day) flips at flips[i]; the last page never flips
-      const tf = i < n - 1 ? o.flips[i] ?? Infinity : Infinity;
-      const u = clamp01((t - tf) / 0.22);
-      const e = u < 1 ? u * u * (3 - 2 * u) : 1;
-      // over the rings and down the back, with a little flutter
-      pg.rotation.x = -e * (Math.PI * 1.05) + (u > 0 && u < 1 ? Math.sin(u * Math.PI) * 0.12 : 0);
-      pg.visible = true;
+      const tf = i < n - 1 ? (o.flips[i] ?? Infinity) : Infinity;
+      const u = clamp01((t - tf) / 0.24);
+      const e = u * u * (3 - 2 * u);
+      // up and over the binding to hang down the back, a little flutter as it goes
+      pg.rotation.x = -e * (Math.PI * 0.97) + (u > 0 && u < 1 ? Math.sin(u * Math.PI) * 0.1 : 0);
+      pg.visible = u < 1;
     });
     this.circleMat.uniforms.uU.value = clamp01(o.circle) * 1.15;
   }
@@ -442,6 +464,44 @@ export class Uplink {
     const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 48, 0.0042, 10), std(env, '#2a62c9', 0.55, 0, 0.3));
     this.plug.add(housing, latch, boot, cable);
     g.add(this.plug);
+    // every other port is already patched: grey, yellow and white cables run out of the switch toward the camera and
+    // drop off the shelf in loose loops (foreground depth, and the joke: one empty port left, taped THE WORLD)
+    const cableCols = ['#8b8f94', '#c9a227', '#d9d9d4', '#8b8f94', '#4c7a3a', '#8b8f94'];
+    ports.forEach((pt, k) => {
+      if (k === (up >= 0 ? up : 0)) return;
+      if (h1(k * 3.3) < 0.18) return; // a few ports stay empty
+      if (Math.abs(pt.x - ports[up >= 0 ? up : 0].x) < 0.03) return; // the uplink's neighbours stay clear
+      const col = cableCols[k % cableCols.length];
+      const plugM = std(env, '#cfd6da', 0.25, 0, 0.4);
+      const hp = new THREE.Mesh(new RoundedBoxGeometry(0.0135, 0.011, 0.022, 2, 0.0015), plugM);
+      hp.position.set(pt.x - 0.012, pt.y - 0.004, 0.009);
+      g.add(hp);
+      const bootM = std(env, col, 0.55, 0, 0.3);
+      const bt = new THREE.Mesh(new RoundedBoxGeometry(0.015, 0.0125, 0.026, 2, 0.003), bootM);
+      bt.position.set(pt.x - 0.012, pt.y - 0.004, 0.032);
+      g.add(bt);
+      const sx = pt.x - 0.012;
+      const sy = pt.y - 0.004;
+      const fall = 0.12 + 0.2 * h1(k * 5.1);
+      // out of the port, a short arc over the shelf's lip, then down in a loose hang below the switch
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sx, sy, 0.045),
+        new THREE.Vector3(sx + (h1(k) - 0.5) * 0.01, sy - 0.006, 0.075),
+        new THREE.Vector3(sx + (h1(k * 2.1) - 0.5) * 0.03, sy - 0.04, 0.105),
+        new THREE.Vector3(sx + (h1(k * 4.3) - 0.5) * 0.06, sy - fall, 0.11 + 0.01 * h1(k * 8.8)),
+        new THREE.Vector3(sx + (h1(k * 6.1) - 0.5) * 0.1, sy - fall - 0.3, 0.1),
+      ]);
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 32, 0.0032, 8), bootM));
+    });
+    // the raking light: a sodium streetlight through the window, low from the left, grazing the switch's face so
+    // its ports, plugs and the tape catch hard edges; a cool hall-blue rim from the right
+    const rake = new THREE.SpotLight(new THREE.Color(1.0, 0.62, 0.3), 3.2, 3, 0.35, 0.5, 2);
+    rake.position.set(-0.75, 0.12, 0.05);
+    rake.target.position.set(0.05, 0.0, 0.0);
+    const rim = new THREE.SpotLight(new THREE.Color(0.45, 0.55, 1.0), 1.2, 3, 0.5, 0.6, 2);
+    rim.position.set(0.7, 0.25, 0.25);
+    rim.target.position.set(0.05, 0.0, 0.02);
+    g.add(rake, rake.target, rim, rim.target);
     // the shelf it sits on
     const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.02, 0.5), std(env, '#1f1d1b', 0.6, 0, 0.2));
     shelf.position.set(0, -0.032, -0.15);

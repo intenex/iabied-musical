@@ -54,7 +54,8 @@ const FIELD = { violet: 1, seeds: 0.22 };
 /** dawn through the skylight: a hint from line 5, then the first real blue after the last word (0..1, A's scale) */
 const DAWN = { hint: 0.12, end: 0.42 };
 /** F1: the crane down out of the roof to behind the tripod (a → b), looking down the aisle (ta → tb); the hook */
-const F1 = { l: { a: V(0.6, 7.6, -3.2), b: V(1.15, 1.55, -7.6), ta: V(0, 1.0, -30), tb: V(0, 2.7, -30), fov: 44 }, p: { a: V(0.5, 7.6, -2.8), b: V(0.9, 1.5, -7.0), ta: V(0, 1.0, -30), tb: V(0, 3.0, -30), fov: 66 } };
+/** (it opens on the star arcs in the skylight, long at hour twelve, and tilts down to the aisle as the hook is written) */
+const F1 = { l: { a: V(0.9, 1.35, -6.2), b: V(1.15, 1.55, -7.6), ta: V(0, 9.6, -22), tb: V(0, 2.7, -30), fov: 46 }, p: { a: V(0.7, 1.35, -5.8), b: V(0.9, 1.5, -7.0), ta: V(0, 9.8, -20), tb: V(0, 3.0, -30), fov: 66 } };
 /** (in 9:16 the hook is written on two lines, SIXTEEN over HOURS, so it fits the narrow frame) */
 const F1_HOOK = { origin: V(0, 5.2, -25), height: 1.45, portrait: { y: [6.3, 4.5], height: 1.35 } };
 /** F2: low and left in the hall, through the script written across the glass to the panel's readout */
@@ -255,7 +256,7 @@ const section: CinemaSection = {
       pos = C.a.clone().lerp(C.b, u);
       tgt = C.ta.clone().lerp(C.tb, u);
       fov = C.fov;
-      focus = lerp(22, 12, u);
+      focus = lerp(16, 12, u);
       aperture = 0.016;
     } else if (shot === 'F2') {
       const C = F2[k];

@@ -71,7 +71,7 @@ const ANSWERS_AT = V(-3.45, 0.765, 0.62);
 /** S1: the creep along the front wall to the darkroom door (a → b), looking at the door's foot */
 /** (from the main aisle's corner by the control-room glass, along the front wall to the darkroom door: the green
  *  room on one side, the racks' ends and their trails on the other, the red lamp at the end; a slow push) */
-const S1 = { l: { a: V(-7.4, 1.0, -3.6), b: V(-8.9, 1.05, -3.15), tgt: V(-12, 1.15, 0), fov: 36 }, p: { a: V(-7.7, 1.0, -3.65), b: V(-9.1, 1.05, -3.25), tgt: V(-12, 1.2, 0), fov: 58 } };
+const S1 = { l: { a: V(-7.4, 1.0, -3.6), b: V(-10.0, 1.1, -2.35), tgt: V(-12, 1.2, 0), fov: 34 }, p: { a: V(-8.0, 1.0, -3.6), b: V(-10.7, 1.12, -1.9), tgt: V(-12, 1.3, 0), fov: 52 } };
 /** S1: the IN USE lamp's red light on the door (world) */
 const DOOR_LAMP = V(-12, 2.2, -0.45);
 /** S2: low across the answer sheets toward the glass (a → b) */
@@ -98,12 +98,14 @@ const S6 = { l: { a: V(1.55, 1.15, -12.2), b: V(1.4, 1.3, -13.0), look: 0.5, fov
 const LAMP_AT = { pos: V(-2.45, 0.765, 1.0), yaw: 0.2, level: 1 };
 /** S7: the calendar on A's bench (world) and the camera close on it (a → b) */
 const CAL_AT = V(-1.55, 0.765, 0.8);
-const S7 = { l: { a: V(-1.32, 0.93, 1.16), b: V(-1.38, 0.91, 1.1), tgt: V(-1.56, 0.84, 0.8), fov: 30 }, p: { a: V(-1.33, 0.95, 1.24), b: V(-1.38, 0.93, 1.18), tgt: V(-1.56, 0.85, 0.8), fov: 44 } };
+const S7 = { l: { a: V(-1.3, 0.95, 1.25), b: V(-1.36, 0.93, 1.17), tgt: V(-1.57, 0.88, 0.8), fov: 32 }, p: { a: V(-1.31, 0.96, 1.3), b: V(-1.36, 0.94, 1.22), tgt: V(-1.57, 0.88, 0.8), fov: 46 } };
+/** S7: a warm raking light low from the right across the calendar's page (world position, power) */
+const CAL_RAKE = { pos: V(-1.05, 0.86, 0.95), power: 0.25 };
 /** S8: the uplink set (world; outside the hall, which is hidden in this shot) and the camera (close → wide, relative to the port) */
 const UPLINK_AT = V(48, 1.0, 30);
-const S8 = { l: { near: V(0.13, 0.04, 0.16), far: V(0.42, 0.16, 0.85), fov: 32 }, p: { near: V(0.1, 0.05, 0.2), far: V(0.32, 0.2, 1.1), fov: 48 } };
+const S8 = { l: { near: V(-0.11, 0.065, 0.17), far: V(-0.3, 0.2, 0.85), fov: 32 }, p: { near: V(-0.08, 0.07, 0.2), far: V(-0.22, 0.22, 1.1), fov: 48 } };
 /** S8b: the panel's NETWORK tile flipping to CONNECTED (camera offset from the tile: the panel faces −z), cut this long after "world" ends */
-const S8B = { after: 0.55, flip: 0.25, l: { a: V(0.25, -0.05, -1.25), b: V(0.18, -0.03, -1.0), fov: 30 }, p: { a: V(0.02, -0.1, -1.9), b: V(0.0, -0.08, -1.6), fov: 46 } };
+const S8B = { after: 0.72, flip: 0.25, l: { a: V(0.25, -0.05, -1.25), b: V(0.18, -0.03, -1.0), fov: 30 }, p: { a: V(0.02, -0.1, -1.9), b: V(0.0, -0.08, -1.6), fov: 46 } };
 /** the darkroom sits behind A's door (its own door at the hall's slot, turned to face the hall) */
 const DARKROOM_AT = { pos: V(HALL.slots.darkroom.pos.x - 0.9, 0, 2.38), yaw: Math.PI };
 /** captions: in this long after their word, fading out over the last CAP.fade s of the shot */
@@ -126,6 +128,7 @@ interface St {
   up: Uplink;
   line: CriticalLine;
   lamp: DeskLamp;
+  calRake: THREE.SpotLight;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -190,7 +193,7 @@ const section: CinemaSection = {
     const proofs = new ProofPrints(cin.envMap, darkroomLineY, S5.x0);
     proofs.group.position.z = DR.line.z;
     dr.group.add(proofs.group);
-    const cal = new DeskCalendar(cin.envMap);
+    const cal = await DeskCalendar.create(cin.envMap);
     cal.group.position.copy(CAL_AT);
     cal.group.rotation.y = 0.35;
     hall.group.add(cal.group);
@@ -206,10 +209,15 @@ const section: CinemaSection = {
     lamp.group.rotation.y = LAMP_AT.yaw;
     hall.group.add(lamp.group);
     lamp.aimAt(ANSWERS_AT.clone().add(V(0.05, 0, 0.02)));
+    // the raking light on the calendar (on only in S7)
+    const calRake = new THREE.SpotLight(new THREE.Color(1.0, 0.85, 0.65), 0, 2.5, 0.5, 0.6, 2);
+    calRake.position.copy(CAL_RAKE.pos);
+    calRake.target.position.copy(CAL_AT).add(V(0, 0.1, 0));
+    hall.group.add(calRake, calRake.target);
     const dl = doorLampLight();
     dl.position.copy(DOOR_LAMP);
     hall.group.add(dl);
-    ST.set(ctx, { T, hall, log, dr, braids, answers, seam, proofs, cal, up, line, lamp });
+    ST.set(ctx, { T, hall, log, dr, braids, answers, seam, proofs, cal, up, line, lamp, calRake });
   },
 
   prepare(ctx, t) {
@@ -296,8 +304,8 @@ const section: CinemaSection = {
       const c = P ? S7.p : S7.l;
       const pos = camLerp(c.a, c.b, u);
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.012, focus: pos.distanceTo(c.tgt) });
-      gradeLog(cin, { exposure: 1.1 });
-      cin.grade.halation = 0.35;
+      gradeLog(cin, { exposure: 0.92 });
+      cin.grade.halation = 0.25;
     } else if (inPanel) {
       const c = P ? S8B.p : S8B.l;
       const tile = st.log.panel.anchor('network');
@@ -315,7 +323,7 @@ const section: CinemaSection = {
     }
     // ---- the props
     st.seam.update(1 + 0.25 * kick);
-    st.braids.update(t, { seeds, violet: FIELD.violet, gain: shot.id === 's3' ? 1.1 : shot.id === 's1' ? 0 : 0.8, exposure: BRAIDS.exposure }, cin.pxH);
+    st.braids.update(t, { seeds, violet: FIELD.violet, gain: shot.id === 's3' ? 1.1 : shot.id === 's1' || shot.id === 's7' ? 0 : 0.8, exposure: BRAIDS.exposure }, cin.pxH);
     const stampT = [0, 1, 2, 3, 4].map((i) => lerp(T.that + 0.12, T.right + 0.1, i / 4));
     st.answers.update(t, { stamps: stampT });
     // the darkroom: slide on "And" → "training", develop from "grow" (the seeds first), the sheet stays in
@@ -333,6 +341,7 @@ const section: CinemaSection = {
     st.cal.update(t, { flips: [T.and2 + 0.24, T.and2 + 0.62, T.always], circle: seg(t, T.do, T.do + 0.45) });
     st.up.update(t, { plug: seg(t, T.connect, T.world), link: T.world, wake: T.worldEnd, city: 0.3 + 0.7 * seg(t, T.worldEnd, T.end) });
     st.lamp.update(LAMP_AT.level);
+    st.calRake.intensity = shot.id === 's7' ? CAL_RAKE.power : 0;
     st.log.update(t);
   },
 
@@ -368,6 +377,8 @@ const section: CinemaSection = {
     const shot = st ? shotAt(st.T, t).id : 's1';
     // the read-along keeps the low band; S2 (sheets low in frame) and S7 (calendar low) lift it
     const place = shot === 's2' ? (ctx.cin.portrait ? 0.2 : 0.16) : shot === 's7' ? 0.86 : 'low';
+    // over the bright green tiles of S8b, Sable's light would vanish: the line takes dark ink on a pale scrim
+    if (shot === 's8b') return { ...WHISPER, voices: { ...WHISPER.voices, lead: { font: 'serif', theme: 'paper', scale: 0.9 } }, place, pulse: 0 };
     return { ...WHISPER, place, pulse: 0.35 };
   },
 
