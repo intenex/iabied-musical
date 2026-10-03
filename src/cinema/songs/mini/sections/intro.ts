@@ -42,6 +42,8 @@ const I5_FILL = { from: 0.92, to: 1.02, fromP: 0.8, toP: 0.86 };
 const I6_CAM = { d0: 2.0, d1: 4.6, up: -0.55, right: -1.15, fov: 32, fovP: 44, aperture: 0.06 };
 /** 9:16: the phone sits this much of the frame height above centre (the read-along takes the band below) */
 const PORTRAIT_LIFT = 0.07;
+/** 9:16: the POV cameras (I2, I3) stand this much further back so the whole phone fits */
+const PORTRAIT_DIST = 1.32;
 /** 16:9: the phone sits left of centre by this much of its width (the read-along takes the right) */
 const SHIFT_L = 0.62;
 /** read-along placement: beside the phone in 16:9, low in 9:16 */
@@ -168,9 +170,9 @@ const section: CinemaSection = {
       const t0 = shot === 'LOCK' ? T.the - CUT : T.one - CUT;
       const t1 = shot === 'LOCK' ? T.one - CUT : T.galvanic - CUT;
       const k = smooth(seg(t, t0, t1));
-      const d = C.d + (C.d2 - C.d) * k;
+      const d = (C.d + (C.d2 - C.d) * k) * (P ? PORTRAIT_DIST : 1);
       const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, C.up).addScaledVector(F.right, C.right);
-      const target = F.c.clone().addScaledVector(F.up, (shot === 'LOCK' ? 0.05 : 0.18) - (P ? 0.32 : 0)).addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * (shot === 'LOCK' ? 1.2 : 0.95));
+      const target = F.c.clone().addScaledVector(F.up, (shot === 'LOCK' ? 0.05 : 0.18) - (P ? 0.24 : 0)).addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * (shot === 'LOCK' ? 1.2 : 0.95));
       cin.shot(pos.addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * 0.5), target, { fov: P ? C.fovP : C.fov, aperture: C.aperture, focus: pos.distanceTo(F.c) });
       return;
     }
