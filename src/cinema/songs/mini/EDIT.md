@@ -45,7 +45,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 |---|---|---|---|
 | ORB | start → "in" | the huge orb over the phone, breathing; shrinks into the screen on "(mini)" | `ORB_CAM`, `ORB_BIG`, `SCREEN_ORB`, `SHRINK_LEAD/TAIL` |
 | POCKET | "in" → "I'm" | the phone drops into a denim pocket, lands on "pocket", glows through the twill | `POCKET_AT`, `POCKET_X`, `POCKET_DROP`, `POCKET_PROUD`, `POCKET_CAM`; pocket look: `ch1-pocket.ts` |
-| CITY | "I'm" → 2nd "I'm" | the city; windows light one by one | `CROWD_AT`, `CITY_LIT0`, `CITY_CAM`, cfg `lit` |
+| CITY | "I'm" → 2nd "I'm" | the city; windows light one by one | `CROWD_AT`, `CITY_CAM`, cfg `lit0` → `lit` |
 | CITY2 | 2nd "I'm" → "Sable"(2) | closer on the facades breathing together | `CITY2_CAM` |
 | TOOL | "Sable"(2) → "Every" | the orb again; squashes on "(mini)"; the badge snaps on at "tool" | `BADGE` (size, dir, fly) |
 | CHIP | "Every" → "just" | "AI involvement: none" types in; the chip; the thumb taps on "AIs" | `CHIP_CAM`; cfg `news`, `resources` (ch2: C's widget) |
@@ -57,7 +57,7 @@ Grades: `CROWD_GRADE` in the city, A's `ROOM_GRADE` in the room. Read-along plac
 ### Recipes
 - **Change a word:** `copy.ts` › `PRE1` / `CHORUS_KIT` / `CH1` / `CH2`. The badge's words are baked at setup (reload).
 - **Move a hit:** every hit hangs off a sung word in `pre1-time.ts` / `chorusTimes`; nudge the named lead (`TAP_AFTER`, `SHRINK_LEAD`, `DECK_LEAD`, `DRIFT_AFTER`) rather than the word.
-- **More or fewer lit windows:** cfg `lit` in `ch1.ts` / `ch2.ts` (`CITY_LIT0` is where the light-up starts).
+- **More or fewer lit windows:** cfg `lit` in `ch1.ts` / `ch2.ts` (`lit0` is where the light-up starts).
 - **A ripple from somewhere else:** cfg `rippleOrigins` (crowd coords, delay s).
 
 ### Re-render
