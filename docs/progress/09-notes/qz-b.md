@@ -1,6 +1,6 @@
 # qz-b (builder B) resume note: No. 09 v1, and the shared puppets and podium
 
-State at the second usage-limit wrap-up (2026-10-02). Everything below is committed and pushed. Last v1 commit: e2ee0a1.
+State at the second usage-limit wrap-up (2026-10-02). Everything below is committed and pushed. Last v1 commit: 33c1aef (round 4, the director's notes).
 
 ## Done (commits, newest first)
 - **e2ee0a1 v1 round 3:**
@@ -33,7 +33,8 @@ State at the second usage-limit wrap-up (2026-10-02). Everything below is commit
   ```
   The dev server's hot reloads from other builders interrupt long runs, so retry if needed.
 
-## Director's round-4 notes on v1 (from his early look at r3, 16:9)
+## Director's round-4 notes on v1 (from his early look at r3, 16:9): ALL APPLIED in 33c1aef
+Verify at full size in both aspects (frames `…/qz-b/r4c/`). The S1/S5b/S11 lyric band moved to the lower left; the S12 caption fades in right after the slam.
 1. **32.5–33.0:** flip the WOULD IT? panel back to its FRONT for v1 (`board: { would: 0 }`, not 1). The headline must have landed by "one" (it lands at `T.one - 0.3` with stagger 0.022 now; verify).
 2. **Text over text.** Give every lyric a clean dark band, with a per-shot `LYRIC_PLACE` constant as A did in ch1.ts:
    - 43.5 and 45.2: the skeptic's lyric runs across his podium nameplate.
