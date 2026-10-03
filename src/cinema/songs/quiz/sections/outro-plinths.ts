@@ -50,7 +50,7 @@ const DRAPES: Drape[] = [
 /** the cloth: weave thread pitch, crease spacing (m); the hem band and stitch line (m from the edge) */
 const CLOTH = { pitch: 0.0042, crease: 0.46, hem: 0.05, stitch: 0.032 };
 /** the tag's size (m): an oversize manila shipping tag */
-const TAG = { w: 0.15, h: 0.29 };
+const TAG = { w: 0.17, h: 0.33 };
 
 const h1 = (n: number) => {
   const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -476,9 +476,10 @@ export class DarkStudio {
         n++;
       }
     // the work light: one bare bulb in a wire cage on a long cord, hanging over the rows (the only light here)
-    const lx = pitch * 1.3;
-    const lz = -pitch * 0.6;
-    const ly = 3.1;
+    // in front of the first row, high: it lights the tags' faces (the tags hang on the plinths' +z sides)
+    const lx = pitch * 1.05;
+    const lz = 1.1;
+    const ly = 2.3;
     this.lamp = new THREE.PointLight(0xffe0b0, 0, 30, 1.25);
     this.lamp.position.set(lx, ly, lz);
     this.group.add(this.lamp);
@@ -499,7 +500,7 @@ export class DarkStudio {
   update(t: number, o: { light?: number; reveal?: number; lamp?: number } = {}) {
     // the bare bulb: a tired filament with a faint flicker
     const lamp = (o.lamp ?? 0) * (0.92 + 0.08 * Math.sin(t * 23.0) * Math.sin(t * 7.1));
-    this.lamp.intensity = 70 * lamp;
+    this.lamp.intensity = 16 * lamp;
     this.bulbMat.color.setRGB(1, 0.88, 0.69).multiplyScalar(0.05 + 6 * lamp);
     this.fade.uLight.value = o.light ?? 1;
     this.fade.uReveal.value = o.reveal ?? 1;

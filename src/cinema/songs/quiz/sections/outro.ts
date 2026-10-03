@@ -6,6 +6,7 @@ import { seg, smooth, lerp, easeInOutCubic, path } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
 import { OUTRO } from '../copy.ts';
 import { gradeStudio, STUDIO } from '../../../heroes/qz-studio.ts';
+import { QBeam } from '../../../heroes/qz-rig.ts';
 import { armsAt } from '../../../heroes/qz-puppets.ts';
 import { RuleCard } from './intro-rule.ts';
 import { EStage } from './ch2-stage.ts';
@@ -57,7 +58,7 @@ const PLAQUE_ON = 0.22;
 /** B: she lifts the rule card this long before "humans" (s) */
 const CARD_LEAD = 0.35;
 /** C: the plinths come up out of the dark over this long from "Imagine" (s); the whip-pan off the stage takes C_PAN s,
- *  then the camera pushes C_PUSH m on into the storeroom until D1 */
+ *  then the camera pushes down and in (CAM.c p1 → p2, looking t1 → t2) to the nearest `?` tags until D1 */
 const PLINTH_REVEAL = 1.4;
 const C_PAN = 0.7;
 /** C: the whip's way-point, out in front of the podium (stage-local), and its shutter and samples (a whip ghosts in steps
@@ -65,8 +66,11 @@ const C_PAN = 0.7;
 const C_VIA = new THREE.Vector3(5.2, 0.85, 4.9);
 const C_VIA_P = new THREE.Vector3(5.2, 0.9, 5.4);
 const C_WHIP = { shutter: 0.14, samples: 16 };
-const C_PUSH = 0.8;
 const WORK_LIGHT = { power: 4.0, color: '#BFD0E6', angle: 0.9, pos: new THREE.Vector3(9.6, 7.0, 3.0), target: new THREE.Vector3(13.5, -1.0, -6.0) };
+/** D: a hard spot on the empty podium from high in front: a visible pool on the black deck round it (stage-local) */
+const PODIUM_SPOT = { pos: new THREE.Vector3(4.4, 8.5, 6.0), target: new THREE.Vector3(3.5, 0.55, 1.4), color: '#FFE6BE', power: 16, angle: 0.105 };
+/** D: the podium spot's haze density (A's QBeam; the studio's own beams use 0.016 × haze) */
+const PODIUM_BEAM_DENS = 0.03;
 /** E1: the contestant's light turned on the audience (stage-local): from the podium out over the house */
 const AUDIENCE_SPOT = { pos: new THREE.Vector3(3.6, 5.2, 1.0), target: new THREE.Vector3(0.4, 0.4, 10.8), color: '#FFE2B0', power: 5.0, angle: 0.55 };
 /** E1 → E2: the reverse on the audience lasts this long after the buzzer (s); then the wide from the back of the house */
@@ -75,7 +79,7 @@ const E1_LEN = 2.0;
  * the dark studio's placement: the house floor off stage right and upstage, past the stage's edge (x 8.2), beyond
  * the end of A's house wall (x 11.5 from z −2 forward) and clear of the set's back wall (x < 10.5 at z −6.65)
  */
-const DARK_AT = new THREE.Vector3(11.5, STUDIO.floorY, -4.6);
+const DARK_AT = new THREE.Vector3(11.5, STUDIO.floorY, -6.0);
 /** E: the APPLAUSE sign flashes at this rate (Hz) */
 const APPLAUSE_HZ = 2.6;
 /** F: the switch is thrown this long after the laughter starts (s) */
@@ -87,8 +91,8 @@ const CAM = {
   aP: { p0: V(2.0, 1.5, 4.3), p1: V(1.95, 1.52, 3.9), fov: 44 },
   b: { p0: V(-4.1, 0.74, 4.4), p1: V(0.95, 1.2, 3.55), fov: 34 },
   bP: { p0: V(-3.6, 0.76, 5.0), p1: V(1.0, 1.25, 4.1), fov: 50 },
-  c: { p0: V(1.2, 1.15, 3.6), p1: V(10.0, 1.25, -2.2), t1: V(16.0, -0.7, -12.5), fov: 38 },
-  cP: { p0: V(1.2, 1.2, 4.2), p1: V(10.0, 1.35, -1.8), t1: V(15.0, -0.7, -12.5), fov: 54 },
+  c: { p0: V(1.2, 1.15, 3.6), p1: V(10.3, 0.9, -2.4), t1: V(15.6, -0.6, -12.5), p2: V(13.55, -0.02, -3.35), t2: V(14.2, -0.42, -6.8), fov: 40 },
+  cP: { p0: V(1.2, 1.2, 4.2), p1: V(10.3, 0.95, -2.2), t1: V(15.0, -0.6, -12.5), p2: V(13.7, 0.05, -2.75), t2: V(14.15, -0.4, -6.8), fov: 52 },
   d1: { p0: V(2.15, 1.75, 5.6), p1: V(2.35, 1.7, 4.9), fov: 30 },
   d1P: { p0: V(2.15, 1.75, 6.3), p1: V(2.35, 1.7, 5.6), fov: 46 },
   e1: { p0: V(4.9, 1.55, 0.2), p1: V(4.7, 1.5, 0.6), t0: V(0.6, 0.9, 11.0), fov: 38 },
@@ -103,6 +107,8 @@ let S: EStage;
 let T: OutroTimes;
 let dark: DarkStudio;
 let card: RuleCard;
+/** the podium spot's visible cone in the haze (A's QBeam) */
+let podiumBeam: QBeam;
 
 /** frame time t is inside outro C's whip-pan */
 function inWhip(t: number) {
@@ -165,10 +171,13 @@ function shoot(ctx: SectionCtx, t: number, ft: number): Shot {
     const k = easeInOutCubic(seg(t, a, a + C_PAN));
     // the whip swings out in front of the podium (never brushing past it), then on past the edge of the set
     pos = path([c.p0, P ? C_VIA_P : C_VIA, c.p1], k);
-    // then the slow push on into the dark rows
-    pos.addScaledVector(c.t1.clone().sub(c.p1).normalize(), C_PUSH * smooth(seg(t, a + C_PAN, b)));
-    tgt = card.centre().lerp(c.t1, smooth(seg(t, a, a + C_PAN * 0.85)));
-    focus = pos.distanceTo(dark.tagAnchor());
+    // then the slow push down and in to the nearest tags, the rows running off into the dark behind them
+    const kp = smooth(seg(t, a + C_PAN, b));
+    pos.lerp(c.p2, kp);
+    tgt = card.centre().lerp(c.t1, smooth(seg(t, a, a + C_PAN * 0.85))).lerp(c.t2, kp);
+    // focus on the first row's tags along the line of sight
+    const dir = tgt.clone().sub(pos).normalize();
+    focus = Math.min(30, Math.abs((DARK_AT.z + 0.45 - pos.z) / Math.min(-0.05, dir.z)));
     fov = c.fov;
     aperture = 0.018;
   } else if (s === 'd1') {
@@ -212,6 +221,8 @@ const section: CinemaSection = {
     ctx.group.add(dark.group);
     card = await RuleCard.create(S.studio.env);
     S.studio.stage.add(card.group);
+    podiumBeam = new QBeam(11, PODIUM_SPOT.angle);
+    ctx.group.add(podiumBeam.mesh);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const t = sub.t;
@@ -263,9 +274,11 @@ const section: CinemaSection = {
       follow: { target: followTarget, radius: lerp(0.95, 1.1, onPodium) },
       // one extra spot: the cold work light on the plinths (C), then the contestant's light on the audience (E)
       special:
-        t < T.join + 0.5
+        t < T.next + 0.3
           ? { pos: WORK_LIGHT.pos, target: WORK_LIGHT.target, color: WORK_LIGHT.color, power: WORK_LIGHT.power * wl, angle: WORK_LIGHT.angle }
-          : { pos: AUDIENCE_SPOT.pos, target: AUDIENCE_SPOT.target, color: AUDIENCE_SPOT.color, power: AUDIENCE_SPOT.power * audience, angle: AUDIENCE_SPOT.angle },
+          : t < T.all
+            ? { pos: PODIUM_SPOT.pos, target: PODIUM_SPOT.target, color: PODIUM_SPOT.color, power: PODIUM_SPOT.power * smooth(seg(t, T.next + 0.3, T.next + 0.6)), angle: PODIUM_SPOT.angle }
+            : { pos: AUDIENCE_SPOT.pos, target: AUDIENCE_SPOT.target, color: AUDIENCE_SPOT.color, power: AUDIENCE_SPOT.power * audience, angle: AUDIENCE_SPOT.angle },
       singers: { lit: 0.08 * drop, punch: 0, sway: 0.3 },
       bulbs: 0.25 + 0.5 * audience,
       chase: 0.2,
@@ -274,6 +287,9 @@ const section: CinemaSection = {
       signs: { yes: 1, applause, oooh: 0, onAir: 1 },
       audience: { house: 0.15 + 0.85 * audience, clap: t >= T.buzzer ? 1 : 0, hands: 0, rim: 1 },
     });
+    // the podium spot's cone in the haze, so the empty podium sits in a visible shaft of light
+    const pk = t >= T.next + 0.3 && t < T.all + 0.4 ? smooth(seg(t, T.next + 0.3, T.next + 0.6)) * (1 - smooth(seg(t, T.all, T.all + 0.4))) : 0;
+    podiumBeam.pose({ pos: PODIUM_SPOT.pos, target: PODIUM_SPOT.target, color: new THREE.Color(PODIUM_SPOT.color), power: PODIUM_SPOT.power * pk, outer: PODIUM_SPOT.angle, inner: PODIUM_SPOT.angle * 0.5 }, PODIUM_BEAM_DENS, 0, -7);
     gradeStudio(cin, { exposure: 1.0 });
     // the switch-off
     const tv = crtOff(t, T.laugh + OFF_LAG);
