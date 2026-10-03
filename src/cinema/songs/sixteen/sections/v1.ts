@@ -47,20 +47,20 @@ import { caption, tag, ledger, env } from './v1-hud.ts';
 // ---------------------------------------------------------------- tweakables (world metres; l = 16:9, p = 9:16)
 /** the ghosts' walking speed (m/s) and their smear (s of movement in a frame) */
 const GHOST_SPEED = 1.15;
-const GHOST_SMEAR = 0.6;
+const GHOST_SMEAR = 0.32;
 /** the door: opens this long before a ghost reaches it, closes this long after */
 const DOOR_OPEN = 0.9;
 const DOOR_CLOSE = 1.1;
 /** S1: the glass from the hall past the tripod; dolly (m) over the shot */
 const S1_CAM = {
-  l: { pos: new THREE.Vector3(-0.2, 1.62, -5.6), tgt: new THREE.Vector3(-2.0, 1.35, 4.2), fov: 34 },
-  p: { pos: new THREE.Vector3(-1.9, 1.15, -4.6), tgt: new THREE.Vector3(-2.5, 1.85, 4.2), fov: 50 },
+  l: { pos: new THREE.Vector3(1.0, 1.25, -5.4), tgt: new THREE.Vector3(-3.3, 1.72, 4.5), fov: 33 },
+  p: { pos: new THREE.Vector3(-0.2, 1.2, -5.6), tgt: new THREE.Vector3(-3.6, 1.8, 4.5), fov: 52 },
 };
-const S1_DOLLY = 0.9;
+const S1_DOLLY = 0.8;
 /** S2a: the printer from its front (cut on "lights"); S2b: the STAFF tile (cut this long after "on") */
 const S2A_CAM = {
-  l: { s: 30, col: 34, off: new THREE.Vector3(-0.16, 0.16, 0.5), fov: 30 },
-  p: { s: 40, col: 30, off: new THREE.Vector3(-0.1, 0.14, 0.52), fov: 44 },
+  l: { pos: new THREE.Vector3(1.0, 0.98, 3.1), look: new THREE.Vector3(0.05, 0.06, 0), fov: 32 },
+  p: { pos: new THREE.Vector3(1.2, 1.0, 3.3), look: new THREE.Vector3(0.0, 0.1, 0), fov: 50 },
 };
 const S2B_AFTER_ON = 0.62;
 const S2B_CAM = {
@@ -69,8 +69,8 @@ const S2B_CAM = {
 };
 /** S3: the crane (start → end) */
 const S3_CAM = {
-  l: { a: new THREE.Vector3(-5.6, 5.9, -5.2), b: new THREE.Vector3(-6.4, 7.9, -7.4), tgt: new THREE.Vector3(1.5, 1.0, -58), fov: 42 },
-  p: { a: new THREE.Vector3(-3.6, 5.9, -5.2), b: new THREE.Vector3(-4.2, 7.9, -7.4), tgt: new THREE.Vector3(1.0, 0.6, -50), fov: 66 },
+  l: { a: new THREE.Vector3(0.55, 1.75, -3.2), b: new THREE.Vector3(0.45, 2.5, -6.2), tgt: new THREE.Vector3(0, 3.4, -70), fov: 40 },
+  p: { a: new THREE.Vector3(0.4, 1.7, -3.2), b: new THREE.Vector3(0.3, 2.4, -6.2), tgt: new THREE.Vector3(0, 3.8, -70), fov: 64 },
 };
 /** S4: the rail macro: the camera faces the rack square on, this far out and offset from the hero LED; its track (m) */
 const S4_OFF = { l: new THREE.Vector3(-0.27, 0.015, -0.045), p: new THREE.Vector3(-0.3, 0.02, -0.02) };
@@ -85,8 +85,8 @@ const S5_END = {
 };
 /** S6: the sum close-up: lens offset from the newest printed line, and the fov */
 const S6_CAM = {
-  l: { s: 30, col: 22, off: new THREE.Vector3(0.0, 0.05, 0.22), fov: 24 },
-  p: { s: 32, col: 21, off: new THREE.Vector3(0.0, 0.06, 0.27), fov: 44 },
+  l: { line: 3, col: 22, off: new THREE.Vector3(0.0, 0.05, 0.23), fov: 24 },
+  p: { line: 3, col: 21, off: new THREE.Vector3(0.0, 0.06, 0.28), fov: 44 },
 };
 /** the sum's print speed (characters a second) and where it starts (column) */
 const SUM_CPS = 230;
@@ -184,7 +184,7 @@ const section: CinemaSection = {
     // the light
     const st = streams();
     const da = railDashes();
-    const ne = nerves(hall, T.times + 0.3, T.minds + 0.3, 260);
+    const ne = nerves(hall, T.times + 0.2, T.minds + 0.2, 220);
     ctx.group.add(st.mesh, da.mesh, ne.mesh, railBezel(ctx.cin.envMap));
     const banks = Array.from({ length: 10 }, (_, i) => T.set + ((T.light - T.set) * i) / 9);
     ST.set(ctx, {
@@ -223,15 +223,16 @@ const section: CinemaSection = {
       const c = S1_CAM[k];
       const dir = c.tgt.clone().sub(c.pos).normalize();
       const pos = c.pos.clone().addScaledVector(dir, S1_DOLLY * move(t, T.t0, b + 0.5, { pIn: 1.4, pOut: 1.6 }));
-      focus = pos.distanceTo(V(-1, 1.5, 3.5));
+      focus = pos.distanceTo(V(-1.6, 1.5, 4.2));
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.03, focus });
     } else if (s === 'S2a') {
+      // the printer alone on its stand, the hall's blue through the glass behind it
       const c = S2A_CAM[k];
-      const tgt = log.paperPoint(c.s, c.col);
-      const push = 0.08 * move(t, a, b, { pIn: 1.5, pOut: 1.5 });
-      const pos = tgt.clone().add(c.off);
+      const tgt = log.anchor('print').add(c.look);
+      const push = 0.25 * move(t, a, b, { pIn: 1.5, pOut: 1.5 });
+      const pos = c.pos.clone();
       pos.addScaledVector(tgt.clone().sub(pos).normalize(), push);
-      cin.shot(pos, tgt, { fov: c.fov, aperture: 0.004, focus: pos.distanceTo(tgt) });
+      cin.shot(pos, tgt, { fov: c.fov, aperture: 0.012, focus: pos.distanceTo(tgt) });
     } else if (s === 'S2b') {
       const c = S2B_CAM[k];
       const tgt = log.panel.anchor('staff');
@@ -241,7 +242,7 @@ const section: CinemaSection = {
     } else if (s === 'S3') {
       const c = S3_CAM[k];
       const pos = c.a.clone().lerp(c.b, move(t, a - 0.3, b + 0.6, { pIn: 1.6, pOut: 1.4 }));
-      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.02, focus: 26 });
+      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.025, focus: 14 });
     } else if (s === 'S4' || s === 'S5') {
       const R = st.rail;
       const mid = R.a.clone().lerp(R.b, HERO_LED / 7);
@@ -269,14 +270,15 @@ const section: CinemaSection = {
     } else {
       // S6: the sum, close on the newest printed line
       const c = S6_CAM[k];
-      const tgt = log.paperPoint(c.s, c.col);
+      // follow the sum block as the paper feeds and tears off (line `line` of the block, counted from its first line)
+      const tgt = log.linePoint(st.sumJobs.first + c.line, t, c.col);
       const drift = move(t, a, b, { pIn: 1.3, pOut: 1.3 });
       const pos = tgt.clone().add(c.off).add(V(0.01 * drift, -0.01 * drift, -0.025 * drift));
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.0007, focus: pos.distanceTo(tgt) });
     }
 
     // ---- grade
-    if (s === 'S2a' || s === 'S2b' || s === 'S6') gradeLog(cin, { exposure: s === 'S6' ? 0.95 : 1.0 });
+    if (s === 'S2a' || s === 'S2b' || s === 'S6') gradeLog(cin, { exposure: s === 'S2b' ? 1.0 : s === 'S2a' ? 0.72 : 0.85 });
     else gradeExposure(cin);
 
     // ---- the ghosts and the door
@@ -305,7 +307,7 @@ const section: CinemaSection = {
     st.streams.update(t, { exposure: 2.4, open, gain: s === 'S4' ? 0 : 0.5 + 0.9 * dark, tailFade: 0.5 }, cin.pxH);
     st.dashes.update(t, { exposure: 0.42, open, gain: s === 'S4' || s === 'S5' ? 1 : 0, tailFade: 0.2, minPx: 1.2 }, cin.pxH);
     st.dashes.mesh.visible = s === 'S4' || s === 'S5';
-    st.nerves.update(t, { exposure: 0.8, open, gain: s === 'S5' ? 1.1 : 0, tailFade: 0.8 }, cin.pxH);
+    st.nerves.update(t, { exposure: 99, open, gain: s === 'S5' ? 1 : 0, tailFade: 0 }, cin.pxH);
     st.nerves.mesh.visible = s === 'S5' || s === 'S3';
   },
 
@@ -330,7 +332,7 @@ const section: CinemaSection = {
       const total = 1_152_000_000_000;
       const u = smooth(seg(t, T.fourteen - 0.1, st.sumJobs.years));
       const n = Math.round(total * Math.pow(u, 2.2));
-      ledger(cin, [V1.counter, n.toLocaleString('en-US')], { id: 'sixteen/v1/counter', x: P ? 0.5 : 0.82, y: P ? 0.14 : 0.42, a: env(t, T.fourteen, T.t1 + 1), size: P ? 38 : 30 });
+      ledger(cin, [V1.counter, n.toLocaleString('en-US')], { id: 'sixteen/v1/counter', x: P ? 0.5 : 0.84, y: P ? 0.12 : 0.11, a: env(t, T.fourteen, T.t1 + 1), size: P ? 38 : 30 });
     }
   },
 

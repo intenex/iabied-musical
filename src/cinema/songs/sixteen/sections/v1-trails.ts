@@ -114,50 +114,55 @@ export function railDashes() {
 // ---------------------------------------------------------------- nerves across the hall
 const NERVE_GLSL = /* glsl */ `
   vec4 trailPath(float id, float seed, float s, vec4 A, vec4 B){
-    // A = (from xyz, period) · B = (to xyz, born)
-    float P = A.w;
-    float u = fract((s - B.w) / P + seed);
+    // A = (from xyz, travel time) · B = (to xyz, born). One pass from a to b; the exposure keeps the arc.
+    float u = clamp((s - B.w) / A.w, 0.0, 1.0);
     vec3 a = A.xyz; vec3 b = B.xyz;
     float dist = length(b - a);
-    vec3 mid = (a + b) * 0.5 + vec3(0.0, 1.2 + dist * 0.22, 0.0);
-    float e = u;
+    vec3 mid = (a + b) * 0.5 + vec3(0.0, 1.4 + dist * 0.2, 0.0);
+    float e = u * u * (3.0 - 2.0 * u);
     vec3 p = mix(mix(a, mid, e), mix(mid, b, e), e);
-    float lv = smoothstep(0.0, 0.06, u) * (1.0 - smoothstep(0.9, 1.0, u)) * step(B.w, s);
-    return vec4(p, lv);
+    return vec4(p, 1.0);
   }`;
 
-export function nerves(hall: ShHall, born0: number, born1: number, n = 700) {
+/**
+ * THE LINKS: `n` arcs of light between GPUs 8–40 m apart (the near two-thirds of the hall), each drawn once by a
+ * light travelling from one GPU to the other, born between born0 and born1; the long exposure keeps every arc,
+ * so the web builds up as the camera pulls back.
+ */
+export function nerves(hall: ShHall, born0: number, born1: number, n = 220) {
   const tr = new Trails({ count: n, segments: 48, glsl: NERVE_GLSL });
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
-    // the near half of the hall (the camera's view): a GPU, and a partner mostly within ~20 m, some far
     let ia = Math.floor(h1(i * 1.37) * HALL.gpus);
     hall.gpu(ia, a);
-    for (let k = 0; k < 6 && a.z < -60; k++) {
+    for (let k = 0; k < 8 && a.z < -70; k++) {
       ia = (ia + 7919) % HALL.gpus;
       hall.gpu(ia, a);
     }
     let ib = ia;
-    for (let k = 0; k < 12; k++) {
+    for (let k = 0; k < 16; k++) {
       ib = Math.floor(h1(i * 2.71 + k * 0.37) * HALL.gpus);
       hall.gpu(ib, b);
-      const far = h1(i * 4.1) < 0.25;
-      if (ib !== ia && (far || a.distanceTo(b) < 22)) break;
+      const d = a.distanceTo(b);
+      if (ib !== ia && d > 8 && d < 40 && b.z > -80) break;
     }
-    const born = born0 + (born1 - born0) * Math.pow(h1(i * 5.3), 1.6);
-    tr.setData(i, [a.x, a.y, a.z, 1.6 + 2.2 * h1(i * 3.9)], [b.x, b.y, b.z, born], {
+    const born = born0 + (born1 - born0) * Math.pow(h1(i * 5.3), 1.2);
+    const travel = 0.45 + 0.5 * h1(i * 3.9);
+    tr.setData(i, [a.x, a.y, a.z, travel], [b.x, b.y, b.z, born], {
       ...(h1(i * 6.1) < 0.15 ? { color: '#6C7BFF', core: SH.core } : TRAIL.blue),
-      width: 0.03 + 0.03 * h1(i * 8.8),
-      intensity: 1.0 + 0.8 * h1(i * 4.4),
-      speedRef: 30,
-      head: 0.8,
+      width: 0.035 + 0.03 * h1(i * 8.8),
+      intensity: 0.9 + 0.6 * h1(i * 4.4),
+      speedRef: 0,
+      head: 1,
+      keep: true,
+      t0: born,
+      t1: born + travel,
       seed: h1(i * 9.9),
     });
   }
   return tr.build();
 }
-
 /** the macro's hardware: one server's front bezel with its 8 status LEDs (lens domes in chrome rims), on A's rack */
 export function railBezel(env: THREE.Texture) {
   const R = railPoints();

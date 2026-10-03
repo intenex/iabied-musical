@@ -117,6 +117,8 @@ export const PRINTER = {
 };
 
 const MM = 0.001;
+/** the stock's reflectance (real bond paper is ~0.8; keeps the sheet from clipping under the room's troffer) */
+const PAPER_ALBEDO = 0.8;
 /** left edge of column 0, mm from the paper's left edge (inside the tractor strip, centred) */
 const X0 = 12.7 + (PRINTER.paperW - 25.4 - PRINTER.cols * PRINTER.cw) / 2;
 const lin = (hex: string) => new THREE.Color(hex);
@@ -639,7 +641,7 @@ export class ShLog {
       uLineOff: { value: PRINTER.topMargin },
     };
     this.paperU = u;
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.5 });
+    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(PAPER_ALBEDO, PAPER_ALBEDO, PAPER_ALBEDO), roughness: 0.88, metalness: 0, side: THREE.DoubleSide, envMap: env, envMapIntensity: 0.5 });
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, u);
       sh.vertexShader = sh.vertexShader
