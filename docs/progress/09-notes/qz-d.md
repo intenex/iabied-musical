@@ -1,5 +1,13 @@
 # Builder D (qz-d) resume note · No. 09 bonus + br1 + br2
 
+## Director round 2 (bonus + br2): DONE, ready for re-review (br1 signed off)
+Commits db63f2e (the endless shaft: br2-tower.ts; the push-tilt-climb), e90abdd (br2 hostess at stage left with her mic in a warm follow spot, no arm over the cards; bonus canopy calmed; 9:16 skeptic lyric above his head), 3b51703 (the sign stays above the read-along as it settles), e678a27 (EDIT.md). qa-fit passes both aspects (2 s steps).
+1. Thesis shot 149.3–151.45: DONE (ten chase rails racing up, lantern rows every 1.5 m to 360 m, haze building with height, the far end dissolving, an accelerating climb with a hard brake onto the sign). No change to A's qz-studio was needed.
+2. 145.8 blue-ghost hostess / 9:16 arm over PREDICTED at 144.6: DONE.
+3. Bonus canopy 116–118: DONE (other molecules fade within 1.6 m of the lens, one hero with a halo, saturation 0.82).
+4. 9:16 skeptic lyric over the nameplate: DONE (SKEPTIC_LYRIC_P = 0.12).
+Review times: 113.1, 114.0, 116.4, 116.95, 117.4, 117.8, 144.6, 145.8, 147.2, 149.3, 149.7, 150.1, 150.5, 150.9, 151.2, 151.45 (both aspects); 12 fps strip of 149.3–151.4.
+
 ## Update after the reset (round 4–5, ready for the director's full-size review)
 Commits: 7320d08 (haze cones march from the far wall: the sirens' beams and the bridge spot now show; puppets and rod tags posed after the shot; sapling by "seed"; scale stage left with a TONS plate; inlaid carbons), 6e01537/abe6b91 (the deck colour bug found and reported; A fixed it at the source in 367d94b, my workaround removed), aee25b1 (plaque 5 in frame on "more"; "Nature's just the floor!" square on all five plaques with the read-along on the riser under the header; the crane arrives at the sign 0.3 s before E's cut), af310f1 (9:16 page shots fill the frame), fc51bb8 (the hero carbon lingers in its leaf with a halo, then lands in the slice; rings sized to the slice), 44a34e1 (EDIT.md). qa-fit passes in both aspects (quiet server). Final review frames: scratchpad qz-d/final-l and qz-d/final-p (30 times each, with contact sheets).
 Self-scores (both aspects): bonus 4 on every row (Style ~4: period kit models, split-flap board, letterpress tags; the canopy is the weakest image); br1 4–5 (Style 5: the halftone front page); br2 4 (the medal relief could be crisper; the snap moment works).
