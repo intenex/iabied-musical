@@ -19,8 +19,9 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 - [x] Book brief and Ch. 8 read; `docs/storyboard-11.md` on stamp times (the whole film is one phone in your hand at night; the friendly orb is the anchor; the autocomplete chip writes Sable's alibi; medium switches: datamosh, stained glass, banknote intaglio, route map, pharmacy label). **Re-key every sync point to aligned words once aligned**
 - [x] Storyboard re-keyed to the aligned word starts (see `git log -- docs/storyboard-11.md`)
 - [x] Scaffold (2f02a25): video `mini-3d`, palette `MN`, looks (Sable in the new `orb` lyric theme; whispers serif; the AI doctor clinical; THE LOG in ledger ink), copy.ts SHARED (status bar, app names, **the alibi chips**, the chorus chip, framing, end card), EDIT.md
-- [~] Builders launched 2026-10-03 ~05:00 (briefs: [11-sable-mini-briefs.md](11-sable-mini-briefs.md); notes in `11-notes/`)
-- [ ] Reviews, seams, release r1, phone cuts
+- [x] Builders launched 2026-10-03 ~05:00 and all five finished by 09:30 (briefs: [11-sable-mini-briefs.md](11-sable-mini-briefs.md); notes in `11-notes/`)
+- [x] Director reviews in both aspects (rounds 1–2; the hand, the orb, the LOG's printout strip), seams checked (16 frames around the 8 cuts)
+- [~] Release r1: rendering from the worktree at 2bdeff5 (script `release-mini.sh`: both aspects, phone cuts at 50.5, HLS r1, 720p fallbacks)
 
 ## Builders
 
@@ -34,4 +35,4 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 
 ## Next step
 
-**Resumed 2026-10-03 08:21.** mn-c (v2, c38a508), mn-d (br, 158f375) and mn-e (final + outro, 1a59ae2) are **done**: three rounds each in both aspects, self-scored 4+, notes current. Director round 1 sent 08:40 (thumb lamp, orb close-up, v2 overlaps, br placeholder and count, the final's empty frame, the outro's end card). mn-a fixed the light and rebuilt the orb (c02f890); director round 2 to mn-a 09:05: **the finger form** (spheres, no pads or nails; peek 8–15 mm; skin as a material), before intro/v1. THE LOG now prints on a green-bar strip (`printout` lyric theme, df3f8eb). Still running: mn-a (hand form, intro, v1), mn-b (pre1, ch1/ch2 polish, a street-lamp row that pops at 180.07/180.40). Then the director's whole-film pass in both aspects, seams, release r1, phone cuts.
+**Release r1 in progress (2026-10-03 09:30).** The worktree `out/wt` is at 2bdeff5; `out/dist-rc` is served on :5180 (preview `rc-preview`); the render and packaging script writes `out/mini-3d_final_{1920x1080,1080x1920}.mp4`, the phone cuts, `out/films-site/sable-mini/r1` and `public/films/sable-mini-720p.mp4` / `-720x1280.mp4`. Then: `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main`; the catalog `film` entry (`video: 'mini-3d'`, minutes 3.5; see EDIT.md › Release); `bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes`; verify live; remove the worktree (unlink node_modules first); send the phone cuts.
