@@ -85,7 +85,8 @@ const LEAK_LIGHT = { color: '#B79BFF', power: 9, dist: 7, y: 0.05 };
 const DAY = { O1: 1, O3: 1, O4: 0.9, O5: 0.5 };
 /** where the read-along sits per shot (fraction of frame height; x and width fractions of the frame width) */
 const LYRIC: Record<Shot, { l: LyricLook; p: LyricLook }> = {
-  O0: { l: { place: 0.86 }, p: { place: 0.84 } },
+  // (O0 carries THE LOG's first line in from the city: the same place as O1, so it doesn't jump on the cut)
+  O0: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.93 } },
   O1: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.93 } },
   O3: { l: { place: 0.5, x: 0.21, width: 0.32, mode: 'quiet' }, p: { place: 0.3, mode: 'quiet' } },
   O4: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.28 } },

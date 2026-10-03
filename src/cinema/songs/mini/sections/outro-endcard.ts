@@ -41,7 +41,7 @@ const RISE = 1.05;
 /** the light comes up over this long from t0 (s) */
 const FADE = 0.9;
 /** camera: distance (m), tilt from straight down (rad), field of view, slow push (start → end distance factor) */
-const CAM = { l: { d: 0.47, tilt: 0.42, fov: 30, push: [1.05, 0.97] }, p: { d: 0.5, tilt: 0.36, fov: 50, push: [1.05, 0.97] } };
+const CAM = { l: { d: 0.47, tilt: 0.42, fov: 30, push: [1.05, 0.97] }, p: { d: 0.47, tilt: 0.3, fov: 50, push: [1.04, 0.98] } };
 /** the weak pin (row 0..6) that prints a little fainter on every letter */
 const WEAK_PIN = 3;
 /** the lamp's strength */
@@ -60,9 +60,9 @@ function blocks(P: boolean): Block[] {
         { id: 'mini/outro/end-title', text: E.title, y: 0.9, h: 0.55, cap: 0.2, lines: 1 },
         { id: 'mini/outro/end-rule1', text: rule, y: 1.55, h: 0.3, cap: 0.1, lines: 1 },
         { id: 'mini/outro/end-1', text: E.line1, y: 2.0, h: 1.95, cap: 0.5, lines: 2, bold: true },
-        { id: 'mini/outro/end-2', text: bySentence(E.line2), y: 4.2, h: 2.35, cap: 0.26, lines: 4, bold: true },
+        { id: 'mini/outro/end-2', text: bySentence(E.line2), y: 4.2, h: 2.2, cap: 0.22, lines: 3, bold: true },
         { id: 'mini/outro/end-rule2', text: rule, y: 6.8, h: 0.3, cap: 0.1, lines: 1 },
-        { id: 'mini/outro/end-next', text: E.next, y: 7.25, h: 1.3, cap: 0.19, lines: 3 },
+        { id: 'mini/outro/end-next', text: E.next, y: 7.1, h: 1.45, cap: 0.22, lines: 3 },
         { id: 'mini/outro/end-sub', text: E.sub, y: 8.85, h: 0.9, cap: 0.15, lines: 2 },
       ]
     : [
