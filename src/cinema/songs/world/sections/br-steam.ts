@@ -9,7 +9,7 @@ import { fillMaterial, keyMaterial, keyLine, curl, setAlpha, setHeat, type Print
  * Two smaller waves rise farther out. Flat print blocks facing the camera, standing on the sea.
  *
  *   const s = new SteamWave(); ctx.group.add(s.group)   // setup
- *   s.update(t, rise)                                   // rise 0..1 (0 = flat on the sea, 1 = full height)
+ *   s.update(t, rise, heat?, ink?)                      // rise 0..1 (0 = flat on the sea, 1 = full height); ink 0..1 (the black flood takes it)
  */
 
 /** where the waves stand on the sea (world) and their size (height, world units) */
@@ -127,8 +127,8 @@ export class SteamWave {
   }
 
   /** rise 0..1: each wave stands up off the sea (a little after the one before), its curls drawing on */
-  update(t: number, rise: number, heat = 0) {
-    this.group.visible = rise > 0.002;
+  update(t: number, rise: number, heat = 0, ink = 0) {
+    this.group.visible = rise > 0.002 && ink < 0.998;
     if (!this.group.visible) return;
     this.waves.forEach((w) => {
       const r = Math.min(1, Math.max(0, (rise - w.delay) / (1 - w.delay)));
@@ -140,7 +140,7 @@ export class SteamWave {
       w.g.scale.set(h * (flip ? -1 : 1) * (0.7 + 0.3 * e) * breathe, h * e * breathe, 1);
       w.g.rotation.z = (flip ? -1 : 1) * Math.sin(t * 0.5 + seed) * 0.012;
       for (const m of w.mats) setHeat(m, heat * 0.1);
-      for (const m of [...w.mats, ...w.keys]) setAlpha(m, Math.min(1, e * 3));
+      for (const m of [...w.mats, ...w.keys, ...w.curls]) setAlpha(m, Math.min(1, e * 3) * (1 - ink));
       for (const m of w.curls) m.uniforms.uPass.value = Math.min(1, Math.max(0, (e - 0.35) / 0.55));
     });
   }

@@ -82,6 +82,8 @@ const INK = { lead: 0.05, dur: 1.35, stagger: 0.28 };
 /** E: the gutter between sheets and the band above them for the header (design units) */
 const GUTTER = { l: 18, p: 16 };
 const BAND = { l: 92, p: 124 };
+/** E (9:16): the stacked sheets end at this fraction of the frame height, clear of the lyric slip */
+const P_STACK_BOTTOM = 0.755;
 /** E → F: the sheets merge back into one print over this span before "Probes"(1) */
 const MERGE = [0.62, 0.06] as const; // from "Probes"(1) − a to "Probes"(1) − b
 /** F: the camera tilts up into the sky (degrees by 228.0) */
@@ -140,8 +142,8 @@ function swarmState(t: number): ViewParams {
   return viewState(3, { heat: HEAT.start * (1 - 0.4 * d), field: FIELD, sunDim: d, birds: 4, flyOff: seg(t, T.sun + 0.2, T.and6 + 0.3), singing: 0.8 * (1 - d), sun: 0.72, humans: 0 });
 }
 /** the Great Wave of steam (the heat route only) */
-function steamAt(t: number, heat: number) {
-  steam.update(t, minJerk(seg(t, T.boil - WAVE[0], T.machines + WAVE[1])), heat);
+function steamAt(t: number, heat: number, ink = 0) {
+  steam.update(t, minJerk(seg(t, T.boil - WAVE[0], T.machines + WAVE[1])), heat, ink);
 }
 /** black ink over sheet i (0..1) */
 function inkK(i: number, t: number) {
@@ -155,6 +157,14 @@ function nightState(t: number): ViewParams {
 }
 
 // ───────────────────────────────────────────────────────────── cameras
+/** the camera's far clip: the default, and the night's (the 9:16 tilt sees the sky plane > 400 away) */
+const DEFAULT_FAR = 400;
+const NIGHT_FAR = 1400;
+function setFar(cin: Cinema, far: number) {
+  if (cin.camera.far === far) return;
+  cin.camera.far = far;
+  cin.camera.updateProjectionMatrix();
+}
 /** the locked pose for the other aspect (the triptych's sheets are tall in 16:9 and wide in 9:16) */
 function sheetPose(cin: Cinema): Pose {
   return viewPose({ portrait: !cin.portrait } as Cinema);
@@ -190,7 +200,8 @@ function sheetRects(cin: Cinema): Rect[] {
     const w = (R.w - 2 * g) / 3;
     return [0, 1, 2].map((i) => ({ x: R.x + i * (w + g), y: R.y + band, w, h: R.h - band }));
   }
-  const h = (R.h - band - 2 * g) / 3;
+  // 9:16: the stack stops above the lyric slip
+  const h = (cin.H * P_STACK_BOTTOM - R.y - band - 2 * g) / 3;
   return [0, 1, 2].map((i) => ({ x: R.x, y: R.y + band + i * (h + g), w: R.w, h }));
 }
 const full = (cin: Cinema): Rect => ({ x: 0, y: 0, w: cin.W, h: cin.H });
@@ -271,7 +282,7 @@ function poseE(ctx: SectionCtx, sub: SubFrame) {
     sh.quad.visible = visible;
     if (!visible) return;
     view.update(states[i], t);
-    if (i === 0) steamAt(t, states[0].heat);
+    if (i === 0) steamAt(t, states[0].heat, states[0].ink);
     else steam.update(t, 0);
     // the sheet printing on: the key first, then every colour block rubbed on by the baren
     const u = seg(t, printOn[i].a, printOn[i].b);
@@ -302,6 +313,7 @@ function poseF(ctx: SectionCtx, t: number) {
   view.update(nightState(t), t);
   night.setPortrait(cin.portrait);
   night.update(t, { sky: smooth(seg(t, T.probes1 - MERGE[1] - 0.05, T.probes1 + 0.5)), stars: seg(t, T.probes1 - 0.2, T.probes1 + 1.6) });
+  setFar(cin, NIGHT_FAR);
   shoot(cin, nightPose(cin, t));
   cin.scene.background = hdr(WD.ink);
 }
@@ -484,6 +496,7 @@ const section: CinemaSection = {
   update(ctx, sub) {
     setSheet(1);
     const shot = shotAt(sub.frameT);
+    if (shot !== 'F') setFar(ctx.cin, DEFAULT_FAR);
     if (shot === 'A') poseA(ctx, sub.t);
     else if (shot === 'BCD') poseBCD(ctx, sub.t);
     else if (shot === 'E') poseE(ctx, sub);

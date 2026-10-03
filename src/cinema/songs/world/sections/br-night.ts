@@ -27,12 +27,14 @@ export const SKY_Z = -262;
 const X0 = -340;
 const X1 = 340;
 const Y0 = -12;
-const Y1 = 600;
+const Y1 = 1000;
 /** stars printed (count), and the lowest a star sits (above the hills' ridge, about) */
-const STARS = 600;
+const STARS = 720;
 const STAR_Y0 = 25;
 /** stars spread across x ±STAR_X (the locked frames see x ±164 in 16:9, ±93 in 9:16) */
 const STAR_X = 220;
+/** stars reach this far above STAR_Y0 (the 9:16 tilt sees up to y ≈ 700) */
+const STAR_H = 780;
 /** the three launch sites (plane coordinates, behind the far hill) and their burst points, per aspect: the
  *  bursts must sit inside the locked frame (16:9 sees y ≈ 2–111, x ±164; 9:16 sees x ±93, y up to ≈195) */
 const LAUNCH = {
@@ -277,7 +279,7 @@ export class NightSky {
       for (let tries = 0; tries < 40; tries++) {
         x = (R() * 2 - 1) * STAR_X;
         // denser low, where the locked frame looks
-        y = STAR_Y0 + 535 * Math.pow(R(), 1.6);
+        y = STAR_Y0 + STAR_H * Math.pow(R(), 1.6);
         const band = Math.exp(-Math.pow((y - 0.42 * x - 150) / 70, 2));
         const ok = R() < 0.45 + 0.55 * band;
         const far = this.pos.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > 36);
