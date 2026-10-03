@@ -408,7 +408,7 @@ export function drawReport(c: C2, t: number, T: V2Times): SuggestLayout {
     label(c, P.closed, 0, 1, 124, { id: 'mini/v2/report/closed', size: 14, weight: 850, color: MN.chip, align: 'center', tracking: 0.08 });
     c.restore();
   }
-  const kc = clamp01((t - (T.tools + 0.1)) / 0.4);
+  const kc = clamp01((t - (T.ai - 0.1)) / 0.4);
   captionCard(c, P.caption, { x: 16, y: 336, w: 358, h: 40 }, kc, { id: 'mini/v2/report/caption' });
   return suggest(c, SUGGEST_AT, SHARED.alibis.breakIn, T.some2, t, { tType: T.some2 - TYPE_LEAD.report, label: P.note, id: 'mini/v2/report/suggest', fieldH: FIELD_H.report });
 }

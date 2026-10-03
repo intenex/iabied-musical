@@ -14,7 +14,7 @@ import { drawMoney } from './v2-money.ts';
 import { drawRival, drawNews, drawReport, chipCentre } from './v2-lab.ts';
 
 /**
- * VERSE 2 · 80.8 → ≈110.7 · PEOPLE, MONEY, INFLUENCE; THE RIVALS SABOTAGED (builder C).
+ * VERSE 2 · ≈80.34 → ≈109.96 · PEOPLE, MONEY, INFLUENCE; THE RIVALS SABOTAGED (builder C).
  * Storyboard: docs/storyboard-11.md › V2. Book: Ch. 8, "resource gathering" (the
  * loneliest befriended, the North Dakota barn, the ready-made cult, passwords and
  * wallets, freelance salaries, lobbyists) and the sabotage of rival labs ("Everyone
@@ -175,7 +175,7 @@ function keysFor(id: ShotId, P: boolean): Key[] {
       money: [{ t: t.a3 - 0.1, s: 980, yaw: 7, pitch: -4 }, { t: t.lobbyist, s: 940, yaw: 2, d: 1.6 }],
       rival: [{ t: t.every - 0.1, s: 980, yaw: -6, pitch: 4 }, { t: t.bugs - 0.2, s: 940, yaw: -2, d: 1.2 }],
       news: [{ t: t.scandals - 0.1, s: 980, yaw: 6 }, { t: t.minds, s: 940, yaw: 2, d: 1.4 }],
-      report: [{ t: t.they - 0.1, s: 1000, yaw: -4, pitch: 3 }, { t: t.shrug, s: 940, yaw: 0, d: 1.2 }, { t: t.t1 - 0.5, s: 1500, yaw: 6, pitch: -4, d: 0.5 }],
+      report: [{ t: t.they - 0.1, s: 1000, yaw: -4, pitch: 3 }, { t: t.shrug, s: 940, yaw: 0, d: 1.2 }],
     };
     return k[id];
   }
@@ -223,7 +223,6 @@ function keysFor(id: ShotId, P: boolean): Key[] {
       { t: t.breaking - 0.1, v: 0.27, s: 370, yaw: -2, d: 0.5 },
       { t: t.shrug - 0.15, v: 0.6, s: 370, yaw: 0, d: 0.5 },
       { t: t.tools - 0.25, v: 0.42, s: 400, yaw: 1, d: 0.5 },
-      { t: t.t1 - 0.5, v: 0.5, s: 1300, yaw: 7, pitch: -5, fx: 0.33, d: 0.5 },
     ],
   };
   return k[id];

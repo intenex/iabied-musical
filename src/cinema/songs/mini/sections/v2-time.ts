@@ -7,8 +7,9 @@ import type { SectionCtx } from '../../../song.ts';
  * bare timestamp. FB values are the aligned take's own seconds
  * (public/timing/sable-mini.json), used only if the aligner ever loses a word.
  *
- * On screen, v2 runs from its downbeat (≈80.8) until ch2's first word pulls
- * ch2 in (≈110.69, video.ts › sectionAt): `t1` below.
+ * On screen, v2 runs from its downbeat (≈80.34) to ch2's downbeat (≈109.96):
+ * the whispered last line ends (≈109.5) before ch2's bar, so video.ts's
+ * hold-back never applies; ch2's first word comes later (≈110.81). `t1` below.
  */
 
 export const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
@@ -114,7 +115,7 @@ const ENDS = {
 export type V2Times = Record<keyof typeof KEYS | keyof typeof ENDS, number> & {
   /** the section's downbeat */
   t0: number;
-  /** when v2 leaves the screen (ch2's first word pulls ch2 in) */
+  /** when v2 leaves the screen (ch2's downbeat, or the hold-back's end if the last line runs past it) */
   t1: number;
   /** the line starts (t0) and ends (t1), in order */
   lines: { t0: number; t1: number }[];
@@ -125,12 +126,15 @@ export function v2Times(ctx: SectionCtx): V2Times {
   const out: Record<string, number> = {};
   for (const [k, [i, w, n, fb]] of Object.entries(KEYS)) out[k] = wordT(L[i], w, fb, n);
   for (const [k, [i, w, n, fb]] of Object.entries(ENDS)) out[k] = wordEnd(L[i], w, fb, n);
-  const [a] = ctx.clock.range('v2');
+  const [a, b] = ctx.clock.range('v2');
   const ch2First = ctx.clock.linesIn('ch2')[0]?.t0 ?? 110.81;
+  const lastEnd = L[L.length - 1]?.t1 ?? 109.5;
+  // video.ts › sectionAt: v2 keeps the screen past ch2's bar only while its last line is still sung
+  const t1 = lastEnd > b ? Math.min(lastEnd + 0.25, ch2First - 0.12) : b;
   return {
     ...(out as Record<keyof typeof KEYS | keyof typeof ENDS, number>),
     t0: a,
-    t1: ch2First - 0.12,
+    t1,
     lines: L.map((l, i) => ({ t0: l?.t0 ?? [81.06, 85.34, 89.02, 92.66, 96.72, 100.84, 104.64][i], t1: l?.t1 ?? [84.86, 88.82, 92.46, 96.26, 100.2, 104.28, 109.5][i] })),
   };
 }
