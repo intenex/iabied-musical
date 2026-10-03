@@ -21,7 +21,7 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 - [x] Scaffold (2f02a25): video `mini-3d`, palette `MN`, looks (Sable in the new `orb` lyric theme; whispers serif; the AI doctor clinical; THE LOG in ledger ink), copy.ts SHARED (status bar, app names, **the alibi chips**, the chorus chip, framing, end card), EDIT.md
 - [x] Builders launched 2026-10-03 ~05:00 and all five finished by 09:30 (briefs: [11-sable-mini-briefs.md](11-sable-mini-briefs.md); notes in `11-notes/`)
 - [x] Director reviews in both aspects (rounds 1–2; the hand, the orb, the LOG's printout strip), seams checked (16 frames around the 8 cuts)
-- [~] Release r1: rendering from the worktree at 2bdeff5 (script `release-mini.sh`: both aspects, phone cuts at 50.5, HLS r1, 720p fallbacks)
+- [x] **Released r1** 2026-10-03 10:25 from the worktree at 2bdeff5: HLS at `iabied-films.pages.dev/sable-mini/r1` (both playlists 200), 720p fallbacks, catalog `film` entry (ac0c9be), Vercel production; verified playing live (212 s from r1). Phone cuts sent (25 MB each, highlight from 50.5)
 
 ## Builders
 
@@ -35,4 +35,4 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 
 ## Next step
 
-**Release r1 in progress (2026-10-03 09:30).** The worktree `out/wt` is at 2bdeff5; `out/dist-rc` is served on :5180 (preview `rc-preview`); the render and packaging script writes `out/mini-3d_final_{1920x1080,1080x1920}.mp4`, the phone cuts, `out/films-site/sable-mini/r1` and `public/films/sable-mini-720p.mp4` / `-720x1280.mp4`. Then: `npx wrangler pages deploy out/films-site --project-name iabied-films --branch main`; the catalog `film` entry (`video: 'mini-3d'`, minutes 3.5; see EDIT.md › Release); `bash scripts/build-vercel.sh && npx vercel deploy --prebuilt --prod --yes`; verify live; remove the worktree (unlink node_modules first); send the phone cuts.
+**Released (r1).** Open for r2: the list in `src/cinema/songs/mini/EDIT.md` › Open for r2.
