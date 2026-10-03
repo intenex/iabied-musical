@@ -60,16 +60,20 @@ const TRAIL_HOLD = 3.5;
 /** O2: the engineers come back through the door from this long before "Results" */
 const RETURN_LEAD = 1.2;
 const RETURN_DUR = 3.0;
+/** O2: how solid the engineers read (standing still they'd turn solid; keep them ghosts) */
+const GHOST_OPACITY = 0.22;
 /** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end) */
 const DEVELOP_DUR = 3.2;
 const LIFT_AT = 1.6;
 const CLIP_AT = 2.7;
 /** O7 → O8 → O9 → O10 cuts (s after "morning"' end) */
-const O8_AT = 4.6;
-const O9_AT = 9.8;
-const END_CARD_AT = 14.4;
+const O8_AT = 4.2;
+const O9_AT = 8.8;
+const END_CARD_AT = 13.5;
 /** O9: the screens flip over this window (s from O9's start) */
 const FLIP_DUR = 3.6;
+/** O8: the lab at first light (0 night .. 1 full morning) */
+const EXT_DAWN = 0.5;
 
 const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const EXT_AT = V3(0, 0, 3000);
@@ -80,16 +84,16 @@ const SHEET_AT = V3(-2.6, 0.76, 0.8);
 const CAM = {
   O0: { l: { a: V3(1.1, 1.9, -6.8), b: V3(0.8, 1.8, -8.0), tgt: V3(0, 1.6, -60), fov: 40 }, p: { a: V3(0.9, 1.9, -6.4), b: V3(0.7, 1.8, -7.6), tgt: V3(0, 2.2, -60), fov: 64 } },
   /** O1: the lens and the timer below it, three-quarter front (offset from the tripod's feet) */
-  O1: { l: { a: V3(0.62, 1.42, -11.95), b: V3(0.55, 1.38, -11.8), tgt: V3(0.05, 1.3, -11.12), fov: 32 }, p: { a: V3(0.6, 1.4, -12.1), b: V3(0.52, 1.38, -11.95), tgt: V3(0.05, 1.28, -11.12), fov: 48 } },
-  O2: { l: { a: V3(-3.4, 1.55, 5.6), b: V3(-2.9, 1.5, 5.0), tgt: V3(1.4, 1.0, 1.4), fov: 38 }, p: { a: V3(-3.0, 1.55, 5.8), b: V3(-2.6, 1.5, 5.2), tgt: V3(1.3, 1.1, 1.4), fov: 58 } },
+  O1: { l: { a: V3(0.42, 1.56, -11.86), b: V3(0.34, 1.54, -11.74), tgt: V3(0.0, 1.47, -11.22), fov: 30 }, p: { a: V3(0.36, 1.56, -11.96), b: V3(0.3, 1.54, -11.84), tgt: V3(0.0, 1.45, -11.22), fov: 46 } },
+  O2: { l: { a: V3(4.3, 1.6, 4.6), b: V3(3.9, 1.55, 4.1), tgt: V3(1.2, 1.0, 1.9), fov: 38 }, p: { a: V3(4.0, 1.6, 4.9), b: V3(3.7, 1.55, 4.4), tgt: V3(1.3, 1.1, 1.9), fov: 58 } },
   /** O3/O4: over the contact sheet (offset from SHEET_AT) */
   O3: { l: { a: V3(0.05, 0.55, 0.42), b: V3(0.03, 0.46, 0.32), tgt: V3(0.0, 0.0, -0.01), fov: 32 }, p: { a: V3(0.04, 0.62, 0.5), b: V3(0.03, 0.52, 0.38), tgt: V3(0.0, 0.0, 0.0), fov: 48 } },
   O4: { l: { off: V3(0.02, 0.16, 0.07), fov: 30 }, p: { off: V3(0.02, 0.19, 0.08), fov: 44 } },
-  O4b: { l: { off: V3(-0.25, 0.05, -0.85), fov: 26 }, p: { off: V3(-0.2, 0.05, -1.05), fov: 40 } },
-  O5: { l: { a: V3(0.1, 0.12, 0.55), b: V3(0.05, 0.16, 0.44), up: 0.1, fov: 30 }, p: { a: V3(0.08, 0.14, 0.7), b: V3(0.04, 0.18, 0.56), up: 0.14, fov: 46 } },
+  O4b: { l: { off: V3(-0.5, -0.05, -1.9), fov: 26 }, p: { off: V3(-0.35, -0.05, -2.3), fov: 40 } },
+  O5: { l: { a: V3(0.06, 0.02, 0.4), b: V3(0.03, 0.05, 0.32), up: 0.02, fov: 30 }, p: { a: V3(0.05, 0.03, 0.5), b: V3(0.02, 0.06, 0.42), up: 0.035, fov: 44 } },
   O7: { l: { a: V3(1.3, 0.55, -6.4), b: V3(1.0, 0.6, -7.6), tgt: V3(0, 3.2, -40), fov: 44 }, p: { a: V3(1.1, 0.55, -6.2), b: V3(0.8, 0.6, -7.4), tgt: V3(0, 4.0, -40), fov: 66 } },
   /** O9: from inside an office, the calendar on the sill, the tower across the street */
-  O9: { l: { a: V3(0.35, 1.22, 0.95), b: V3(0.28, 1.2, 0.72), tgt: V3(0.0, 1.12, 0.0), fov: 32 }, p: { a: V3(0.3, 1.25, 1.1), b: V3(0.24, 1.22, 0.86), tgt: V3(0.0, 1.16, 0.0), fov: 48 } },
+  O9: { l: { a: V3(0.55, 1.3, 1.25), b: V3(0.45, 1.28, 1.0), tgt: V3(-0.35, 2.4, -8.0), fov: 40 }, p: { a: V3(0.35, 1.3, 1.45), b: V3(0.3, 1.28, 1.2), tgt: V3(-0.1, 2.6, -8.0), fov: 58 } },
 };
 
 type Shot = 'O0' | 'O1' | 'O2' | 'O3' | 'O4' | 'O4b' | 'O5' | 'O6' | 'O7' | 'O8' | 'O9' | 'O10';
@@ -247,11 +251,11 @@ const section: CinemaSection = {
     // ghosts: the engineers by the printer; a hand with a pen ticks the morning's line
     for (const gh of st.ghosts) {
       gh.g.group.visible = shot === 'O2';
-      gh.g.update(t, { at: gh.walk, smear: 0.8, opacity: 0.5, light: 1 });
+      gh.g.update(t, { at: (tt) => { const p = gh.walk(tt); const sd = gh.g.o.seed ?? 0; return { ...p, lean: 0.14 + 0.08 * Math.sin(tt * 1.1 + sd), pos: { x: p.pos.x + 0.06 * Math.sin(tt * 0.8 + sd), y: 0, z: p.pos.z + 0.04 * Math.cos(tt * 0.6 + sd) } }; }, smear: 1.4, opacity: GHOST_OPACITY, light: 0.9 });
     }
     const tick = log.anchor('print');
     const penOn = smooth(seg(t, T.models, T.models + 0.4));
-    st.pen.group.visible = shot === 'O5';
+    st.pen.group.visible = false; // the tick is drawn on the paper (greaseTick); a pen ghost can't reach the print line
     st.pen.update(t, {
       at: () => ({ pos: HALL.slots.printer.clone().add(V3(0.45, 0, 0.8)), yaw: Math.PI * 0.85, gait: 0, arms: 'reach', reach: tick.clone().add(V3(0.12 + Math.sin(t * 9) * 0.01 * penOn, 0.04 + 0.06 * (1 - penOn), 0.06)) }),
       smear: 0.35,
@@ -272,7 +276,7 @@ const section: CinemaSection = {
       roomLight: 0,
       enlarger: 0,
     });
-    st.ext.update({ dawn: 1, carsT: -1, windows: 0.2, sign: 0.6, pxH: cin.pxH });
+    st.ext.update({ dawn: EXT_DAWN, carsT: -1, windows: 0.55, sign: 0.9, pxH: cin.pxH });
     st.sheet.placeLoupe(easeInOutCubic(seg(t, T.model - 0.2, T.model + 0.7)));
     st.wins.update({ flip: smooth(seg(t, starts(T).O9 + 0.6, starts(T).O9 + 0.6 + FLIP_DUR)), dawn: 1 });
 
@@ -369,7 +373,6 @@ const section: CinemaSection = {
     else gradeExposure(cin, { exposure: shot === 'O7' ? 1.05 : 1.0 });
     if (shot === 'O6') cin.grade.halation = 0.5;
     if (shot === 'O1') cin.grade.flash = hit(t, T.hour, 0.08) * 0.35;
-    if (shot === 'O10') cin.grade.fade = 1;
   },
 
   hud(ctx, t) {
@@ -382,13 +385,14 @@ const section: CinemaSection = {
     const [s0, s1] = span(T, shot);
     const capY = P ? 0.12 : 0.13;
     if (shot === 'O1') {
-      const lens = cin.project(st.hall.anchor('timer'));
+      const lens = cin.project(st.hall.anchor('lens'));
       drawTag(cin, OUTRO.closed, lens.x + (P ? 0 : 220), lens.y - (P ? 260 : 170), { id: 'sixteen/outro/tag-closed', t, tIn: T.hour + 0.2, tOut: s1, tx: lens.x, ty: lens.y });
     }
-    if (shot === 'O4') drawCaption(cin, OUTRO.language, { id: 'sixteen/outro/cap-language', y: capY, t, tIn: T.reasoning, tOut: s1, frame: 22 });
-    if (shot === 'O6') drawCaption(cin, OUTRO.payoff, { id: 'sixteen/outro/cap-payoff', y: capY, t, tIn: T.release, tOut: s1, frame: 24 });
+    if (shot === 'O4') drawCaption(cin, OUTRO.language, { id: 'sixteen/outro/cap-language', y: capY, t, tIn: T.reasoning, tOut: s1, frame: 22, w: P ? 0.88 : 0.7 });
+    if (shot === 'O6') drawCaption(cin, OUTRO.payoff, { id: 'sixteen/outro/cap-payoff', y: capY, t, tIn: T.release, tOut: s1, frame: 24, w: P ? 0.88 : 0.7 });
     if (shot === 'O6') drawTag(cin, OUTRO.developer, cin.W * 0.5, cin.H * (P ? 0.24 : 0.27), { id: 'sixteen/outro/tag-developer', t, tIn: T.prepare + 0.3, tOut: T.release + 0.2 });
-    if (shot === 'O9') drawCaption(cin, OUTRO.release, { id: 'sixteen/outro/cap-release', y: capY, t, tIn: s0 + 0.5, tOut: s1, frame: 1 });
+    if (shot === 'O5') greaseTick(cin, cin.project(st.log.anchor('print')), t, T.models + 0.15, P);
+    if (shot === 'O9') drawCaption(cin, OUTRO.release, { id: 'sixteen/outro/cap-release', y: capY, t, tIn: s0 + 0.5, tOut: s1, frame: 1, w: P ? 0.88 : 0.7 });
     if (shot === 'O10') endCard(cin, t, s0);
   },
 
@@ -448,5 +452,38 @@ function endCard(cin: SectionCtx['cin'], t: number, t0: number) {
   draw(E.next, box(0.6, 0.1), P ? 30 : 26, 'sixteen/outro/end-next', 1);
   c.globalAlpha = a * 0.7;
   draw(`${E.title} · ${E.sub}`, box(0.8, 0.12), P ? 22 : 20, 'sixteen/outro/end-title', 2);
+  c.restore();
+}
+
+/** a red grease-pencil check mark, stroked on over 0.35 s from t0, beside the printed line (screen point p) */
+function greaseTick(cin: SectionCtx['cin'], p: { x: number; y: number }, t: number, t0: number, P: boolean) {
+  const u = clamp01((t - t0) / 0.35);
+  if (u <= 0) return;
+  const c = cin.hud;
+  const k = P ? 1.25 : 1;
+  const x0 = p.x + 250 * k;
+  const y0 = p.y - 10;
+  const pts: [number, number][] = [
+    [x0, y0],
+    [x0 + 26 * k, y0 + 30 * k],
+    [x0 + 86 * k, y0 - 52 * k],
+  ];
+  const L1 = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]);
+  const L2 = Math.hypot(pts[2][0] - pts[1][0], pts[2][1] - pts[1][1]);
+  const d = u * (L1 + L2);
+  c.save();
+  c.strokeStyle = 'rgba(205,30,25,0.92)';
+  c.lineWidth = 9 * k;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.beginPath();
+  c.moveTo(pts[0][0], pts[0][1]);
+  if (d <= L1) c.lineTo(pts[0][0] + ((pts[1][0] - pts[0][0]) * d) / L1, pts[0][1] + ((pts[1][1] - pts[0][1]) * d) / L1);
+  else {
+    c.lineTo(pts[1][0], pts[1][1]);
+    const e = (d - L1) / L2;
+    c.lineTo(pts[1][0] + (pts[2][0] - pts[1][0]) * e, pts[1][1] + (pts[2][1] - pts[1][1]) * e);
+  }
+  c.stroke();
   c.restore();
 }

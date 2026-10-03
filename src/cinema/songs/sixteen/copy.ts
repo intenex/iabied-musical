@@ -160,7 +160,7 @@ export const OUTRO = {
   sheetMark: '✓ MODEST — SHIP IT',
   /** O3 · the contact sheet's own edge print and a frame number style come from SHARED.edge */
   /** O4 · the loupe over the violet frames */
-  language: 'SABLE’S NEW WAY OF THINKING: NOBODY CAN READ IT',
+  language: 'SABLE’S NEW WAY OF THINKING. NOBODY CAN READ IT.',
   /** O5 · "Normal for new models.": what the ghost's pen writes beside the printed line */
   tick: '✓ OK',
   /** O6 · "Prepare for release.": the payoff caption in the darkroom (src: book, the last gradients) */

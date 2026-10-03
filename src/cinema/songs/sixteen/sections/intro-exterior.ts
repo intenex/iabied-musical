@@ -30,7 +30,7 @@ export const EXT = {
     /** the push in toward the sign and the door glass */
     door: { l: { pos: new THREE.Vector3(-8, 4.2, 36), tgt: new THREE.Vector3(3, 2.2, 8), fov: 36 }, p: { pos: new THREE.Vector3(-7, 4.4, 38), tgt: new THREE.Vector3(3, 3.4, 8), fov: 56 } },
     /** high and wide in the morning: the whole site, the hall behind, the road out */
-    morning: { l: { pos: new THREE.Vector3(48, 16, 70), tgt: new THREE.Vector3(-4, 5, -20), fov: 40 }, p: { pos: new THREE.Vector3(40, 18, 80), tgt: new THREE.Vector3(-4, 8, -20), fov: 62 } },
+    morning: { l: { pos: new THREE.Vector3(34, 5.5, 50), tgt: new THREE.Vector3(-6, 4.5, -8), fov: 40 }, p: { pos: new THREE.Vector3(30, 6, 56), tgt: new THREE.Vector3(-4, 7, -8), fov: 62 } },
   },
 };
 
@@ -71,7 +71,10 @@ const SKY_FRAG = /* glsl */ `
     vec3 d = normalize(vW - cameraPosition);
     float h = clamp(d.y, -0.1, 1.0);
     vec3 night = mix(vec3(0.030, 0.026, 0.032), vec3(0.004, 0.006, 0.014), smoothstep(0.0, 0.5, h));
-    vec3 dawn = mix(vec3(1.0, 0.72, 0.48), vec3(0.42, 0.6, 0.92), smoothstep(-0.02, 0.45, h));
+    vec3 sunD = normalize(vec3(0.82, 0.22, -0.53));
+    float sd = max(dot(d, sunD), 0.0);
+    vec3 dawn = mix(vec3(0.95, 0.55, 0.32), mix(vec3(0.55, 0.62, 0.78), vec3(0.16, 0.26, 0.48), smoothstep(0.12, 0.6, h)), smoothstep(-0.02, 0.22, h));
+    dawn += vec3(1.0, 0.62, 0.3) * pow(sd, 6.0) * 0.9 + vec3(1.0, 0.85, 0.6) * pow(sd, 120.0) * 6.0;
     vec3 col = mix(night, dawn, uDawn);
     // short star trails (a few minutes' exposure) around a pole up and to the left
     vec3 P = normalize(vec3(-0.4, 0.62, -0.68));
@@ -90,7 +93,7 @@ const SKY_FRAG = /* glsl */ `
       vec3 sc = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.8, 0.6), hash12(vec2(ring, float(k) + 5.0)));
       stars += sc * (1.0 - smoothstep(wid, wid + aaR, rad)) * on * (0.15 + 2.2 * mag);
     }
-    stars *= smoothstep(0.02, 0.15, h) * (1.0 - uDawn);
+    stars *= smoothstep(0.02, 0.15, h) * (1.0 - smoothstep(0.0, 0.3, uDawn));
     // the town's glow low on the horizon
     col += vec3(0.05, 0.03, 0.015) * exp(-max(h, 0.0) * 14.0) * (1.0 - uDawn);
     gl_FragColor = vec4(col + stars * 1.4, 1.0);
@@ -100,34 +103,60 @@ const GROUND_FRAG = /* glsl */ `
   ${NOISE}
   uniform vec4 uPools[10]; // xyz, radius
   uniform float uDawn, uLamp;
+  uniform vec3 uOrigin;
   varying vec3 vW;
   void main(){
-    vec2 q = vW.xz;
+    vec3 P = vW - uOrigin; // the set's own coordinates (it sits far from the hall)
+    vec2 q = P.xz;
     // asphalt: grain, patches, oil stains
     float g = 0.75 + 0.25 * vnoise(vec3(q * 9.0, 1.0)) + 0.15 * (fbm3(vec3(q * 0.12, 3.0)) - 0.5);
     vec3 base = vec3(0.055, 0.056, 0.06) * g;
     // the car park: painted bays (white lines) in rows, and the road's centre line
-    float park = step(0.0, vW.z) * step(vW.z, 40.0) * step(-30.0, vW.x) * step(vW.x, 26.0);
-    float row = mod(vW.z - 4.0, 13.0);
+    float park = step(0.0, P.z) * step(P.z, 40.0) * step(-30.0, P.x) * step(P.x, 26.0);
+    float row = mod(P.z - 4.0, 13.0);
     float inRow = step(0.0, row) * step(row, 5.0) + step(8.0, row) * step(row, 13.0);
-    float bay = abs(fract(vW.x / 2.6) - 0.5) * 2.6;
-    float aa = fwidth(vW.x) * 1.5 + 0.01;
+    float bay = abs(fract(P.x / 2.6) - 0.5) * 2.6;
+    float aa = fwidth(P.x) * 1.5 + 0.01;
     float lines = (1.0 - smoothstep(0.06, 0.06 + aa, bay)) * inRow * park;
     float wear = 0.55 + 0.45 * vnoise(vec3(q * 3.0, 7.0));
     base = mix(base, vec3(0.5, 0.5, 0.47) * wear, lines * 0.8);
     // light: sodium pools under the lamp posts, the moon, dawn
     vec3 lit = vec3(0.015, 0.02, 0.03);
     for (int i = 0; i < 10; i++) {
-      float d = length(vW.xz - uPools[i].xz);
+      float d = length(P.xz - uPools[i].xz);
       lit += vec3(1.0, 0.62, 0.3) * 0.22 * uLamp * exp(-d * d / (uPools[i].w * uPools[i].w));
     }
-    lit += mix(vec3(0.5, 0.62, 0.85), vec3(1.0, 0.85, 0.7), uDawn) * uDawn * 1.6;
+    vec3 sunD = normalize(vec3(0.82, 0.22, -0.53));
+    // walk toward the sun: blocked by the office block (z −14..0, y < 7.4, |x| < 34) or the hall (z −89..−15, y < 11)?
+    float sh = 1.0;
+    // ray toward the sun against the office block and the hall (slab tests)
+    vec3 inv = 1.0 / sunD;
+    vec3 bmin[2]; vec3 bmax[2];
+    bmin[0] = vec3(-34.0, 0.0, -14.0); bmax[0] = vec3(34.0, 7.4, 0.0);
+    bmin[1] = vec3(-71.0, 0.0, -89.0); bmax[1] = vec3(59.0, 11.0, -15.0);
+    for (int k = 0; k < 2; k++) {
+      vec3 ta = (bmin[k] - P) * inv, tb = (bmax[k] - P) * inv;
+      vec3 tn = min(ta, tb), tf = max(ta, tb);
+      float n0 = max(max(tn.x, tn.y), tn.z), f0 = min(min(tf.x, tf.y), tf.z);
+      if (f0 > max(n0, 0.0)) sh = 0.0;
+    }
+    // the lamp posts' long thin shadows
+    for (int i = 0; i < 10; i++) {
+      vec2 rel = P.xz - uPools[i].xz;
+      vec2 dir = -normalize(sunD.xz);
+      float along = dot(rel, dir);
+      float across = abs(rel.x * dir.y - rel.y * dir.x);
+      float len = 8.0 * length(sunD.xz) / sunD.y;
+      if (along > 0.0 && along < len) sh *= mix(1.0, 0.25, (1.0 - smoothstep(0.08, 0.2, across)) * (1.0 - along / len * 0.5));
+    }
+    vec3 sky = mix(vec3(0.3, 0.38, 0.55), vec3(0.55, 0.5, 0.48), 0.3) * 0.55;
+    lit += (sky * 0.7 + vec3(1.0, 0.66, 0.4) * 5.0 * sunD.y * sh) * uDawn;
     vec3 col = base * lit * 3.0;
     // a faint dew sheen toward the lamps
     vec3 V = normalize(cameraPosition - vW);
     col += vec3(1.0, 0.6, 0.3) * pow(1.0 - V.y, 6.0) * 0.02 * uLamp;
     float d = length(vW - cameraPosition);
-    col = mix(col, mix(vec3(0.012, 0.012, 0.018), vec3(0.4, 0.45, 0.55), uDawn), 1.0 - exp(-d * 0.006));
+    col = mix(col, mix(vec3(0.012, 0.012, 0.018), vec3(0.22, 0.24, 0.3), uDawn), 1.0 - exp(-d * 0.005));
     gl_FragColor = vec4(col, 1.0);
   }`;
 
@@ -147,8 +176,11 @@ const FACADE_FRAG = /* glsl */ `
     float span = step(f.y, 0.22);
     float rnd = hash12(id + 13.0);
     // glass reflects the sky (dark blue at night, pale at dawn) with a soft gradient
-    vec3 sky = mix(vec3(0.01, 0.014, 0.03), vec3(0.5, 0.62, 0.8), uDawn);
-    vec3 glass = sky * (0.6 + 0.6 * pow(1.0 - abs(dot(N, V)), 2.0)) * (0.8 + 0.2 * rnd);
+    vec3 R = reflect(-V, N);
+    vec3 skyN = vec3(0.01, 0.014, 0.03);
+    vec3 skyD = mix(vec3(0.75, 0.5, 0.36), vec3(0.2, 0.3, 0.52), smoothstep(-0.05, 0.5, R.y));
+    vec3 sky = mix(skyN, skyD * 0.75, uDawn);
+    vec3 glass = sky * (0.55 + 0.6 * pow(1.0 - abs(dot(N, V)), 2.0)) * (0.8 + 0.2 * rnd);
     // a few offices still lit (warm), and one floor of cool monitors; the control room's green strip
     float lit = step(0.86, rnd) * uWindows * step(0.5, f.y) * (1.0 - span);
     vec3 warm = vec3(1.0, 0.75, 0.45) * (0.8 + 0.4 * hash12(id + 3.0)) * 1.4;
@@ -156,11 +188,15 @@ const FACADE_FRAG = /* glsl */ `
     vec3 col = glass;
     col = mix(col, warm, lit);
     col = mix(col, uGreen * 0.9, green * (1.0 - span) * step(0.3, f.y));
-    col = mix(col, vec3(0.03, 0.032, 0.035) * (1.0 + 2.0 * uDawn), span);
-    col = mix(col, vec3(0.08, 0.085, 0.09) * (1.0 + 3.0 * uDawn), mull);
-    if (N.y > 0.5) col = vec3(0.02, 0.022, 0.025) * (1.0 + 4.0 * uDawn);
+    vec3 sunD = normalize(vec3(0.82, 0.22, -0.53));
+    float sunF = max(dot(N, sunD), 0.0);
+    vec3 conc = vec3(0.05, 0.05, 0.052) * (0.85 + 0.3 * hash12(floor(vW.xy * 3.0)));
+    vec3 amb = vec3(0.25, 0.3, 0.4) * uDawn + 0.05;
+    col = mix(col, conc * (amb * 2.0 + vec3(1.0, 0.7, 0.45) * sunF * 3.0 * uDawn), span);
+    col = mix(col, vec3(0.08, 0.085, 0.09) * (amb * 2.0 + vec3(1.0, 0.7, 0.45) * sunF * 2.0 * uDawn), mull);
+    if (N.y > 0.5) col = conc * (amb * 2.5 + vec3(1.0, 0.7, 0.45) * 3.5 * uDawn * sunD.y);
     float d = length(vW - cameraPosition);
-    col = mix(col, mix(vec3(0.012, 0.012, 0.018), vec3(0.45, 0.5, 0.6), uDawn), 1.0 - exp(-d * 0.006));
+    col = mix(col, mix(vec3(0.012, 0.012, 0.018), vec3(0.22, 0.24, 0.3), uDawn), 1.0 - exp(-d * 0.005));
     gl_FragColor = vec4(col, 1.0);
   }`;
 
@@ -174,9 +210,13 @@ const HALLBOX_FRAG = /* glsl */ `
     float c = abs(N.x) > 0.5 ? vW.z : vW.x;
     float rib = 0.75 + 0.25 * smoothstep(0.2, 0.5, abs(fract(c / 0.3) - 0.5) * 2.0);
     vec3 col = vec3(0.022, 0.025, 0.03) * rib;
-    col *= 1.0 + mix(0.0, 10.0, uDawn) * (0.6 + 0.4 * max(N.y, 0.0) + 0.3 * max(N.x, 0.0));
+    vec3 sunD = normalize(vec3(0.82, 0.22, -0.53));
+    vec3 amb = vec3(0.3, 0.35, 0.45);
+    float roof = step(0.5, N.y);
+    if (roof > 0.5) col = vec3(0.02, 0.021, 0.024) * (0.7 + 0.3 * smoothstep(0.3, 0.5, abs(fract(vW.x / 4.0) - 0.5) * 2.0));
+    col *= 1.0 + uDawn * (amb * mix(4.0, 2.0, roof) + vec3(1.0, 0.7, 0.45) * mix(10.0, 5.0, roof) * max(dot(N, sunD), 0.0));
     float d = length(vW - cameraPosition);
-    col = mix(col, mix(vec3(0.012, 0.012, 0.018), vec3(0.45, 0.5, 0.6), uDawn), 1.0 - exp(-d * 0.006));
+    col = mix(col, mix(vec3(0.012, 0.012, 0.018), vec3(0.22, 0.24, 0.3), uDawn), 1.0 - exp(-d * 0.005));
     gl_FragColor = vec4(col, 1.0);
   }`;
 
@@ -201,6 +241,8 @@ export class Exterior {
   private beaconMat: THREE.MeshBasicMaterial;
   private trails: Trails;
   private sky: THREE.ShaderMaterial;
+  private hemi!: THREE.HemisphereLight;
+  private sun!: THREE.DirectionalLight;
 
   static async create(cin: Cinema) {
     await loadCanvasFonts();
@@ -211,8 +253,8 @@ export class Exterior {
     const G = this.group;
     const uni = () => ({ uDawn: { value: 0 } });
     // sky
-    this.sky = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: SKY_FRAG, uniforms: { ...uni(), uArc: { value: 0.08 } }, side: THREE.BackSide, depthWrite: false });
-    const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 40, 20), this.sky);
+    this.sky = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: SKY_FRAG, uniforms: { ...uni(), uArc: { value: 0.022 } }, side: THREE.BackSide, depthWrite: false });
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(330, 40, 20), this.sky);
     sky.renderOrder = -10;
     sky.frustumCulled = false;
     G.add(sky);
@@ -226,7 +268,7 @@ export class Exterior {
       poles.push(new THREE.Vector3(x, 0, z));
       pools.push(new THREE.Vector4(x, 0, z, 6.5));
     }
-    const ground = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: GROUND_FRAG, uniforms: { ...uni(), uPools: { value: pools }, uLamp: { value: 1 } } });
+    const ground = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: GROUND_FRAG, uniforms: { ...uni(), uPools: { value: pools }, uLamp: { value: 1 }, uOrigin: { value: new THREE.Vector3() } } });
     const gm = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), ground);
     gm.rotation.x = -Math.PI / 2;
     G.add(gm);
@@ -242,6 +284,11 @@ export class Exterior {
     hall.position.set(-6, 5.5, -52);
     G.add(hall);
     this.mats.push(hallMat);
+    // real light for the standard-material props (posts, canopy, plinth, chillers): sky and the low sun
+    this.hemi = new THREE.HemisphereLight('#7f93b8', '#2a2018', 0);
+    this.sun = new THREE.DirectionalLight('#ffb070', 0);
+    this.sun.position.set(82, 22, -53);
+    G.add(this.hemi, this.sun);
     // rooftop chillers with red beacons
     this.beaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(SH.standby).multiplyScalar(5), toneMapped: false });
     const chillerM = new THREE.MeshStandardMaterial({ color: '#1a1d21', roughness: 0.7 });
@@ -306,7 +353,10 @@ export class Exterior {
     G.add(plinth);
     const sign = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 1.5), this.signMat);
     sign.position.set(0, 0.05, 0.31);
-    plinth.add(sign);
+    const signBack = sign.clone();
+    signBack.position.set(0, 0.05, -0.31);
+    signBack.rotation.y = Math.PI;
+    plinth.add(sign, signBack);
     // lamp posts
     this.lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.5, 1.6, 0.8), toneMapped: false });
     const poleM = new THREE.MeshStandardMaterial({ color: '#202326', roughness: 0.6, metalness: 0.4 });
@@ -380,10 +430,15 @@ export class Exterior {
   update(o: { dawn?: number; carsT?: number; windows?: number; sign?: number; pxH?: number }) {
     const d = o.dawn ?? 0;
     for (const m of this.mats) m.uniforms.uDawn.value = d;
+    this.hemi.intensity = 1.2 * d;
+    this.sun.intensity = 2.5 * d;
     const fac = this.mats.find((m) => m.uniforms.uWindows);
     if (fac) fac.uniforms.uWindows.value = o.windows ?? 1;
     const gm = this.mats.find((m) => m.uniforms.uLamp);
-    if (gm) gm.uniforms.uLamp.value = 1 - d;
+    if (gm) {
+      gm.uniforms.uLamp.value = 1 - d;
+      gm.uniforms.uOrigin.value.copy(this.group.position);
+    }
     this.lampMat.color.setRGB(2.5 * (1 - d), 1.6 * (1 - d), 0.8 * (1 - d));
     this.signMat.color.setScalar(2.2 * (o.sign ?? 1) * (1 - 0.6 * d));
     this.beaconMat.color.copy(lin(SH.standby)).multiplyScalar(5 * (1 - 0.7 * d));
