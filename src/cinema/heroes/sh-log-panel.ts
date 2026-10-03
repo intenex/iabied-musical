@@ -5,7 +5,7 @@ import { fitText, drawFitted } from '../kit/fit.ts';
 import { NOISE } from '../glsl/common.glsl.ts';
 import { loadCanvasFonts, CF } from './ic-studio.ts';
 import { SH } from '../songs/sixteen/palette.ts';
-import { SHARED, LOG as LOG_WORDS } from '../songs/sixteen/copy.ts';
+import { SHARED, LOG as LOG_WORDS, BR } from '../songs/sixteen/copy.ts';
 import { interpreted, nightAnchors } from '../songs/sixteen/night.ts';
 
 /**
@@ -39,8 +39,12 @@ import { interpreted, nightAnchors } from '../songs/sixteen/night.ts';
  * "Begin."; RIEMANN: IN PROGRESS blinks; STAFF ON SITE counts the last three
  * engineers out during v1 (3 → 0 on "lab", "on", "tonight": builder B's
  * ghosts leave on those words); CAPABILITY: AS EXPECTED comes on at ch1's
- * "Just a little smart" ("smart"); PREPARE FOR RELEASE at the outro's
- * "Prepare for release." ("release").
+ * "Just a little smart" ("smart"); builder E's: NETWORK: CONNECTED at the end
+ * of the bridge's "world", RIEMANN: NOT SOLVED (on) at the final's "won't",
+ * the morning report on the final's last "Just a little smart" (STATUS →
+ * RESULTS: EXCELLENT on "Just", MONITOR → NORMAL FOR NEW MODELS 0.4 s later,
+ * PREPARE FOR RELEASE warming to 0.25 on "smart"); PREPARE FOR RELEASE fully on
+ * at the outro's "Prepare for release." ("release").
  */
 
 export type TileState = 'on' | 'off' | 'blink' | 'flicker' | number;
@@ -328,6 +332,15 @@ export class ShPanel {
     const L1 = 'They left the lab lights on tonight';
     const out = [wordT(ck, 'v1', L1, 'lab', 49.3), wordT(ck, 'v1', L1, 'on', 50.64), wordT(ck, 'v1', L1, 'tonight', 52.03, 0, true)];
     out.forEach((t, i) => this.relabel('staff', t, LOG_WORDS.staff(2 - i)));
+    // builder E's bridge and final chorus (words in E's copy block and SHARED.morning)
+    const network = (BR as unknown as Record<string, string | undefined>).network;
+    if (network) this.relabel('network', wordT(ck, 'br', 'Connect me to the world', 'world', 200.24, 0, true), network);
+    const wont = wordT(ck, 'final', "Sixteen hours, but I won't", "won't", 216.3);
+    this.relabel('riemann', wont, BR.riemann).set('riemann', wont, 'on');
+    const just = wordT(ck, 'final', 'Just a little smart', 'Just', 219.92);
+    this.relabel('status', just, SHARED.morning.results).set('status', just, 'flicker');
+    this.relabel('monitor', just + 0.4, SHARED.morning.normal).set('monitor', just + 0.4, 'flicker');
+    this.set('release', wordT(ck, 'final', 'Just a little smart', 'smart', 221.0), 0.25);
   }
 
   set(key: TileKey, t: number, s: TileState) {

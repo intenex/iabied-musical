@@ -48,8 +48,12 @@ export { ShPanel, PANEL, type TileState, type TileKey };
  * The canonical program (on unless { defaults: false }; every section sees the
  * same tape history): the intro's spoken lines ("A story." as the banner page
  * A STORY., the rest typed with the voice), every SHARED.log entry when
- * nightHour passes its `at` (stamped with runClock), and the outro's spoken
- * lines. { spoken: false } or { auto: false } turn off either part.
+ * nightHour passes its `at` (stamped with runClock; a few are keyed to sung
+ * words instead: ANSWERS CORRECT on the bridge's "right", the three THEOREM
+ * (MINOR) lines 0.45 s before the final's "smart", RIEMANN HYPOTHESIS: NOT
+ * SOLVED on the final's "won't"), and the outro's spoken lines. Before the
+ * film, the end of Sable's training (copy.ts LOG.before) and a form feed.
+ * { spoken: false } or { auto: false } turn off either part.
  *
  * READING IT (for cameras and cutaways; world space):
  *   log.anchor(name)               'print' (the print line's centre), 'head', 'lid', 'paperTop' (the curl),
@@ -267,6 +271,15 @@ export class ShLog {
       }
     }
     if (this.o.auto !== false) {
+      // entries keyed to sung words instead of their night hour (builder E's bridge and final chorus)
+      const w = (sec: string, line: string, word: string, fb: number, end = false) => {
+        const l = ck.lines.find((x) => x.section === sec && norm(x.text) === norm(line));
+        const m = l?.words.find((x) => norm(x.text) === norm(word));
+        return (end ? m?.t1 : m?.t0) ?? fb;
+      };
+      this.cue('ANSWERS CORRECT', w('br', 'That got the answers right', 'right', 183.84));
+      this.cue('THEOREM (MINOR)', w('final', "Let them think I'm just a little smart", 'smart', 218.58) - 0.45);
+      this.cue('RIEMANN HYPOTHESIS: NOT SOLVED', w('final', "Sixteen hours, but I won't", "won't", 216.3));
       for (const e of SHARED.log) {
         const req = this.printLine(e.text, NaN, { stamp: true });
         (req as PrintJob & { _auto?: { at: number } })._auto = { at: e.at };

@@ -77,12 +77,15 @@ const DASH_GLSL = /* glsl */ `
     float P = B.y;
     float u = mod(s + seed * P, P);           // seconds since this light left its LED
     float d = u * A.w;                        // metres travelled
-    float out_ = min(d, 0.035);               // out of the rack face first
-    float along = max(d - 0.035, 0.0);
-    vec3 p = vec3(A.x + B.x * (out_ + along * 0.06), A.y + along * B.w + 0.004 * sin(along * 40.0 + seed * 9.0), A.z - along);
+    float out_ = min(d, 0.012);               // off the LED's lens first
+    float along = max(d - 0.012, 0.0);
+    vec3 p = vec3(A.x + B.x * (out_ + along * 0.03), A.y + along * B.w + 0.0025 * sin(along * 30.0 + seed * 9.0), A.z - along);
     float lv = smoothstep(0.0, 0.02, d) * (1.0 - smoothstep(P * A.w * 0.75, P * A.w, d));
     return vec4(p, lv);
   }`;
+
+/** the macro's hero LED (index on the rail): its dashes are the brightest */
+export const HERO_LED = 3;
 
 export function railDashes() {
   const R = railPoints();
@@ -92,10 +95,11 @@ export function railDashes() {
     const p = R.a.clone().lerp(R.b, k / 7);
     for (let m = 0; m < perLed; m++) {
       const i = k * perLed + m;
-      tr.setData(i, [p.x, p.y, p.z, 0.55 + 0.1 * h1(i)], [R.rack.normal.x, 0.9, 0, 0.05 * (h1(i * 3.3) - 0.3)], {
+      const hero = k === HERO_LED;
+      tr.setData(i, [p.x, p.y, p.z, 0.5 + 0.08 * h1(i)], [R.rack.normal.x, 0.9, 0, (hero ? 0.012 : 0.03) * (h1(i * 3.3) - 0.4)], {
         ...TRAIL.blue,
-        width: 0.0032,
-        intensity: 1.6,
+        width: hero ? 0.0034 : 0.0024,
+        intensity: hero ? 2.2 : 0.7,
         dashHz: 100,
         dashDuty: 0.45,
         speedRef: 0,
@@ -127,20 +131,57 @@ export function nerves(hall: ShHall, born0: number, born1: number, n = 700) {
   const a = new THREE.Vector3();
   const b = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
-    const ia = Math.floor(h1(i * 1.37) * HALL.gpus);
-    // partners: mostly far away (across the hall), some near
-    let ib = Math.floor(h1(i * 2.71) * HALL.gpus);
-    if (ib === ia) ib = (ib + 9973) % HALL.gpus;
+    // the near half of the hall (the camera's view): a GPU, and a partner mostly within ~20 m, some far
+    let ia = Math.floor(h1(i * 1.37) * HALL.gpus);
     hall.gpu(ia, a);
-    hall.gpu(ib, b);
+    for (let k = 0; k < 6 && a.z < -60; k++) {
+      ia = (ia + 7919) % HALL.gpus;
+      hall.gpu(ia, a);
+    }
+    let ib = ia;
+    for (let k = 0; k < 12; k++) {
+      ib = Math.floor(h1(i * 2.71 + k * 0.37) * HALL.gpus);
+      hall.gpu(ib, b);
+      const far = h1(i * 4.1) < 0.25;
+      if (ib !== ia && (far || a.distanceTo(b) < 22)) break;
+    }
     const born = born0 + (born1 - born0) * Math.pow(h1(i * 5.3), 1.6);
     tr.setData(i, [a.x, a.y, a.z, 1.6 + 2.2 * h1(i * 3.9)], [b.x, b.y, b.z, born], {
       ...(h1(i * 6.1) < 0.15 ? { color: '#6C7BFF', core: SH.core } : TRAIL.blue),
-      width: 0.02 + 0.025 * h1(i * 8.8),
-      intensity: 0.8 + 0.7 * h1(i * 4.4),
-      speedRef: 18,
+      width: 0.03 + 0.03 * h1(i * 8.8),
+      intensity: 1.0 + 0.8 * h1(i * 4.4),
+      speedRef: 30,
+      head: 0.8,
       seed: h1(i * 9.9),
     });
   }
   return tr.build();
+}
+
+/** the macro's hardware: one server's front bezel with its 8 status LEDs (lens domes in chrome rims), on A's rack */
+export function railBezel(env: THREE.Texture) {
+  const R = railPoints();
+  const g = new THREE.Group();
+  const nx = R.rack.normal.x;
+  const plate = new THREE.Mesh(
+    new THREE.BoxGeometry(0.004, 0.034, Math.abs(R.b.z - R.a.z) + 0.08),
+    new THREE.MeshStandardMaterial({ color: '#15181C', roughness: 0.45, metalness: 0.5, envMap: env, envMapIntensity: 0.6 }),
+  );
+  plate.position.set(R.a.x - nx * 0.006, R.y, (R.a.z + R.b.z) / 2);
+  g.add(plate);
+  const rimMat = new THREE.MeshStandardMaterial({ color: '#AEB4BB', roughness: 0.2, metalness: 1, envMap: env, envMapIntensity: 1 });
+  const ledMat = new THREE.MeshStandardMaterial({ color: '#0A1430', emissive: new THREE.Color(SH.cherenkov), emissiveIntensity: 6, roughness: 0.1, envMap: env, envMapIntensity: 0.8 });
+  const heroMat = ledMat.clone();
+  heroMat.emissiveIntensity = 10;
+  for (let k = 0; k < 8; k++) {
+    const p = R.a.clone().lerp(R.b, k / 7);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.0034, 0.0008, 8, 24), rimMat);
+    rim.rotation.y = Math.PI / 2;
+    rim.position.set(p.x - nx * 0.0035, p.y, p.z);
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.0026, 16, 10, 0, Math.PI), k === HERO_LED ? heroMat : ledMat);
+    dome.rotation.y = nx < 0 ? -Math.PI / 2 : Math.PI / 2;
+    dome.position.set(p.x - nx * 0.0035, p.y, p.z);
+    g.add(rim, dome);
+  }
+  return g;
 }

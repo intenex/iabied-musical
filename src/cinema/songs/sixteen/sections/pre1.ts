@@ -1,16 +1,240 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, clamp01 } from '../../../kit/anim.ts';
+import { move, curveV3, type KeyV3 } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
+import { PRE1 } from '../copy.ts';
+import { nightHour, runClock, nightAnchors } from '../night.ts';
+import { HALL, gradeExposure, gradeLog, type ShHall } from '../../../heroes/sh-hall.ts';
+import type { Trails } from '../../../heroes/sh-trails.ts';
+import type { ShLog } from '../../../heroes/sh-log.ts';
+import { buildWorld } from './v1-world.ts';
+import { pre1Times, type Pre1Times } from './v1-time.ts';
+import { streams } from './v1-trails.ts';
+import { maths, curls, WAKE_GLSL, wakeUniforms } from './pre1-trails.ts';
+import { caption, tag, ledger, env } from './v1-hud.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-10.md). */
+/**
+ * PRE-CHORUS 1 · 67.4–81.8 · the split (builder B).
+ * Storyboard: docs/storyboard-10.md › PRE1. Brief: docs/book/10-sixteen-hours.md (the split; "I wonder"). Book:
+ * Ch. 7: only a few hundred lines of attack look promising, so Sable "spends 12,854 brains to pursue those, and
+ * that leaves 187,146 brains to spare"; training left it with tendencies to pursue knowledge and skill, probe
+ * every boundary and never waste a scarce resource, "nor … for the joy of knowledge"; it isn't human inside.
+ *
+ * Shots (chosen by the FRAME's time):
+ *   P1  "Thirteen thousand on the math"   behind the tripod camera, down the aisle: on "Thirteen" the task
+ *                        cluster (exactly 12,854 GPUs, A's hall) flares gold-white and every other GPU dims;
+ *                        gold maths is light-painted off it (the zeta function, its first zeros); tag 12,854 ON
+ *                        THE MATH · A FEW HUNDRED LINES OF ATTACK
+ *   P2  "One eighty-seven thousand free"   the crane pulls back and up to the hall's far corner: a small gold
+ *                        cluster in a vast dim field, 187,146 SPARE; the sum as a strip of the log's paper; on
+ *                        "free" the spare field wakes, a wave spreading out from the cluster
+ *   P2b (the gap)        the printer, deadpan: GPUs ON TASK: 12,854 · SPARE: 187,146 (SHARED.log, cued here)
+ *   P3  "I wonder what I could be"   over the rack tops: the spare field's light curls up in wandering spirals,
+ *                        shapes that aren't equations; the honest caption (not curiosity: trained habits)
+ *   P4  (the build)      the spirals climb; the camera tilts up the aisle to the skylight and the star clock,
+ *                        into chorus 1
+ * Words: copy.ts PRE1. Word times: v1-time.ts (pre1Times). World: v1-world.ts. Light: pre1-trails.ts,
+ * v1-trails.ts (streams). HUD: v1-hud.ts. Edit map: ../EDIT.md (B · PRE1).
+ */
+
+// ---------------------------------------------------------------- tweakables (world metres; l = 16:9, p = 9:16)
+/** the spare field's level while the task runs alone, and the wake's speed (m/s) after "free" */
+const SPARE_DIM = 0.1;
+const WAKE_SPEED = 90;
+/** P1: behind the tripod, down the aisle to the cluster; push (m) */
+const P1_CAM = {
+  l: { pos: new THREE.Vector3(1.05, 1.78, -7.6), tgt: new THREE.Vector3(-0.2, 1.7, -19), fov: 34 },
+  p: { pos: new THREE.Vector3(0.7, 1.75, -7.4), tgt: new THREE.Vector3(-0.1, 1.9, -19), fov: 58 },
+};
+const P1_PUSH = 1.2;
+/** P2: the pull back to the hall's near corner, high */
+const P2_END = {
+  l: { pos: new THREE.Vector3(-21, 8.3, -2.2), tgt: new THREE.Vector3(5, 0.0, -44), fov: 56 },
+  p: { pos: new THREE.Vector3(-18, 8.3, -2.2), tgt: new THREE.Vector3(3, -1.0, -40), fov: 82 },
+};
+/** P2b: the printout (s mm up the paper, centre column, lens offset) */
+const P2B_CAM = {
+  l: { s: 30, col: 25, off: new THREE.Vector3(0.0, 0.05, 0.24), fov: 24 },
+  p: { s: 34, col: 21, off: new THREE.Vector3(0.0, 0.05, 0.24), fov: 44 },
+};
+/** P3: over the rack tops among the spare field */
+const P3_CAM = {
+  l: { pos: new THREE.Vector3(1.4, 3.9, -23), tgt: new THREE.Vector3(-7, 4.4, -47), fov: 46, drift: new THREE.Vector3(-1.2, 0.3, -1.5) },
+  p: { pos: new THREE.Vector3(1.0, 3.9, -23), tgt: new THREE.Vector3(-5, 4.8, -45), fov: 70, drift: new THREE.Vector3(-0.9, 0.3, -1.5) },
+};
+/** P4: the tilt up to the skylight */
+const P4_CAM = {
+  l: { pos: new THREE.Vector3(0.6, 2.2, -27), a: new THREE.Vector3(-1, 3.5, -44), b: new THREE.Vector3(0, 9.6, -37), fov: 50 },
+  p: { pos: new THREE.Vector3(0.5, 2.2, -27), a: new THREE.Vector3(-1, 3.8, -44), b: new THREE.Vector3(0, 9.6, -36), fov: 74 },
+};
+
+// ---------------------------------------------------------------- state
+interface St {
+  T: Pre1Times;
+  hall: ShHall;
+  log: ShLog;
+  wake: ReturnType<typeof wakeUniforms>;
+  streams: Trails;
+  maths: Trails;
+  curls: Trails;
+  begin: number;
+  splitLine: number;
+}
+const ST = new WeakMap<SectionCtx, St>();
+
+type ShotId = 'P1' | 'P2' | 'P2b' | 'P3' | 'P4';
+function shotAt(T: Pre1Times, ft: number): { s: ShotId; a: number; b: number } {
+  const cuts: [ShotId, number][] = [
+    ['P1', -Infinity],
+    ['P2', T.one - 0.1],
+    ['P2b', T.freeEnd + 0.18],
+    ['P3', T.i - 0.12],
+    ['P4', T.beEnd + 0.05],
+  ];
+  let i = 0;
+  while (i + 1 < cuts.length && ft >= cuts[i + 1][1]) i++;
+  return { s: cuts[i][0], a: cuts[i][1], b: cuts[i + 1]?.[1] ?? T.t1 };
+}
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#3D7BFF';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = pre1Times(ctx);
+    const wake = wakeUniforms();
+    const { hall, log } = await buildWorld(ctx, { fieldGlsl: WAKE_GLSL, fieldUniforms: wake });
+    // the log records the split, deadpan, in the gap after "free" (SHARED.log's hour-0.4 entries, cued here)
+    log.cue('LINES OF ATTACK', T.freeEnd + 0.1);
+    log.cue('GPUs ON TASK', T.freeEnd + 0.1);
+    log.feed(2, T.freeEnd + 0.12);
+    log.compile();
+    const split = log.jobs.find((j) => j.text.startsWith('GPUs ON TASK'));
+    const st = streams();
+    const mt = maths(PRE1.maths, HALL.slots.task.clone(), T.thirteen + 0.15, T.freeEnd);
+    const cu = curls(hall, T.i - 0.6, T.be);
+    ctx.group.add(st.mesh, mt.mesh, cu.mesh);
+    ST.set(ctx, { T, hall, log, wake, streams: st, maths: mt, curls: cu, begin: nightAnchors(ctx.clock)[0][0], splitLine: split?.lines[0] ?? -1 });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  prepare(ctx, t) {
+    ST.get(ctx)?.log.prepare(t);
+  },
+
+  update(ctx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { T, hall, log } = st;
+    const cin = ctx.cin;
+    const t = sub.t;
+    const k = cin.portrait ? 'p' : 'l';
+    const { s, a, b } = shotAt(T, sub.frameT);
+    log.update(t);
+
+    // ---- camera
+    if (s === 'P1') {
+      const c = P1_CAM[k];
+      const dir = c.tgt.clone().sub(c.pos).normalize();
+      const pos = c.pos.clone().addScaledVector(dir, P1_PUSH * move(t, T.t0 - 0.3, b + 0.4, { pIn: 1.3, pOut: 1.5 }));
+      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.03, focus: pos.distanceTo(c.tgt) });
+    } else if (s === 'P2') {
+      const E = P2_END[k];
+      const c = P1_CAM[k];
+      const start = c.pos.clone().addScaledVector(c.tgt.clone().sub(c.pos).normalize(), P1_PUSH);
+      const keys: KeyV3[] = [
+        { t: a, p: start, d: V(-0.5, 0.6, 1.0) },
+        { t: a + 1.2, p: V(-6, 5.2, -5.5) },
+        { t: b + 0.8, p: E.pos },
+      ];
+      const pos = curveV3(t, keys);
+      const w = smooth(seg(t, a, a + 1.6));
+      const tgt = c.tgt.clone().lerp(E.tgt, w);
+      const fov = c.fov + (E.fov - c.fov) * w;
+      cin.shot(pos, tgt, { fov, aperture: 0.02, focus: pos.distanceTo(HALL.slots.task) });
+    } else if (s === 'P2b') {
+      const c = P2B_CAM[k];
+      const tgt = log.paperPoint(c.s, c.col);
+      const drift = move(t, a, b, { pIn: 1.3, pOut: 1.3 });
+      const pos = tgt.clone().add(c.off).add(V(-0.01 * drift, 0, -0.02 * drift));
+      cin.shot(pos, tgt, { fov: c.fov, aperture: 0.0007, focus: pos.distanceTo(tgt) });
+    } else if (s === 'P3') {
+      const c = P3_CAM[k];
+      const u = move(t, a, b + 0.5, { pIn: 1.2, pOut: 1.2 });
+      const pos = c.pos.clone().addScaledVector(c.drift, u);
+      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.02, focus: 14 });
+    } else {
+      const c = P4_CAM[k];
+      const u = move(t, a, b - 0.4, { pIn: 1.6, pOut: 1.8 });
+      const tgt = c.a.clone().lerp(c.b, u);
+      const pos = c.pos.clone().add(V(0, 0.6 * u, -1.5 * u));
+      cin.shot(pos, tgt, { fov: c.fov, aperture: 0.015, focus: 12 });
+    }
+
+    // ---- grade
+    if (s === 'P2b') gradeLog(cin, { exposure: 0.95 });
+    else gradeExposure(cin);
+
+    // ---- the field: the task cluster flares gold on "Thirteen", the rest dims; on "free" the wake
+    const split = smooth(seg(t, T.thirteen - 0.05, T.thirteen + 0.35));
+    st.wake.uDim.value = 1 - (1 - SPARE_DIM) * split;
+    st.wake.uWakeR.value = t < T.free ? 0 : (t - T.free) * WAKE_SPEED;
+    const rise = smooth(seg(t, T.beEnd, T.t1));
+    hall.update(cin, {
+      t,
+      field: {
+        run: 1,
+        task: 1 + 0.8 * split,
+        taskGold: split,
+        breath: 0.3 + 0.4 * rise,
+        kick: ctx.clock.audio.kickP(t),
+        gain: 1 + 0.4 * rise,
+      },
+      banks: 0,
+      haze: 1,
+      stars: { hour: nightHour(ctx.clock, t) },
+      room: { light: 1, green: 1, door: 0 },
+      tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
+    });
+
+    // ---- the light
+    const open = st.begin;
+    const woke = t < T.free ? 1 - 0.75 * split : 0.25 + 0.75 * smooth(seg(t, T.free, T.free + 1.2));
+    st.streams.update(t, { exposure: 2.4, open, gain: 1.3 * woke, tailFade: 0.5 }, cin.pxH);
+    st.maths.update(t, { exposure: 99, open, gain: s === 'P1' || s === 'P2' ? 1 : 0, tailFade: 0 }, cin.pxH);
+    st.maths.mesh.visible = s === 'P1' || s === 'P2';
+    (st.curls.mat.uniforms.uRise as { value: number }).value = rise;
+    st.curls.update(t, { exposure: 2.6, open, gain: 1 + 0.6 * rise, tailFade: 0.6 }, cin.pxH);
+    st.curls.mesh.visible = s === 'P3' || s === 'P4';
+  },
+
+  hud(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const { T } = st;
+    const { s, b } = shotAt(T, t);
+    if (s === 'P1' || s === 'P2') {
+      const cl = cin.project(HALL.slots.task.clone().add(V(0, 1.4, 0)));
+      const aT = env(t, T.thirteen + 0.3, s === 'P1' ? b + 1 : T.freeEnd + 0.15);
+      tag(cin, PRE1.task, cl.x + (P ? 0 : 220), cl.y - (P ? 260 : 190), { id: 'sixteen/pre1/task', a: aT, tx: cl.x, ty: cl.y, align: P ? 'center' : 'left' });
+      if (s === 'P1') tag(cin, PRE1.taskSub, cl.x + (P ? 0 : 220), cl.y - (P ? 190 : 130), { id: 'sixteen/pre1/task-sub', a: env(t, T.thousand + 0.2, b), align: P ? 'center' : 'left', size: P ? 26 : 22 });
+    }
+    if (s === 'P2') {
+      const far = cin.project(V(13, 1.2, -52));
+      tag(cin, PRE1.spare, far.x, far.y - (P ? 230 : 160), { id: 'sixteen/pre1/spare', a: env(t, T.eighty, T.freeEnd + 0.15), tx: far.x, ty: far.y });
+      ledger(cin, [PRE1.total], { id: 'sixteen/pre1/total', x: 0.5, y: P ? 0.18 : 0.16, a: env(t, T.thousand2, T.freeEnd + 0.15), size: P ? 38 : 32 });
+    }
+    if (s === 'P3') caption(cin, PRE1.wonder, { id: 'sixteen/pre1/wonder', y: P ? 0.2 : 0.16, a: env(t, T.wonder, b - 0.1), frame: 17 });
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const st = ST.get(ctx);
+    if (!st) return { ...VOICES };
+    const { s } = shotAt(st.T, t);
+    if (s === 'P2b') return { ...VOICES, place: ctx.cin.portrait ? 0.78 : 0.86 };
+    return { ...VOICES, place: 'low' };
+  },
 };
 export default section;

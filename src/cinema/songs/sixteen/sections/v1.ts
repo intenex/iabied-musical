@@ -13,7 +13,7 @@ import { Ghost, walkPath, type GhostPose, type Trails } from '../../../heroes/sh
 import type { ShLog } from '../../../heroes/sh-log.ts';
 import { buildWorld } from './v1-world.ts';
 import { v1Times, type V1Times } from './v1-time.ts';
-import { streams, railDashes, nerves, railPoints } from './v1-trails.ts';
+import { streams, railDashes, nerves, railPoints, railBezel, HERO_LED } from './v1-trails.ts';
 import { caption, tag, ledger, env } from './v1-hud.ts';
 
 /**
@@ -72,11 +72,13 @@ const S3_CAM = {
   l: { a: new THREE.Vector3(-5.6, 5.9, -5.2), b: new THREE.Vector3(-6.4, 7.9, -7.4), tgt: new THREE.Vector3(1.5, 1.0, -58), fov: 42 },
   p: { a: new THREE.Vector3(-3.6, 5.9, -5.2), b: new THREE.Vector3(-4.2, 7.9, -7.4), tgt: new THREE.Vector3(1.0, 0.6, -50), fov: 66 },
 };
-/** S4: the rail macro: the camera's offset from the rail's middle (into the aisle, up, along) and its track */
-const S4_OFF = { l: new THREE.Vector3(-0.2, 0.035, 0.2), p: new THREE.Vector3(-0.24, 0.03, 0.16) };
-const S4_TRACK = 0.2;
-const S4_FOV = { l: 30, p: 44 };
+/** S4: the rail macro: the camera faces the rack square on, this far out and offset from the hero LED; its track (m) */
+const S4_OFF = { l: new THREE.Vector3(-0.27, 0.015, -0.07), p: new THREE.Vector3(-0.3, 0.02, -0.035) };
+const S4_TRACK = 0.06;
+const S4_FOV = { l: 30, p: 46 };
 /** S5: the pull back's end (the whole field) */
+/** S5: seconds from the cut until the camera arrives over the hall (then it drifts) */
+const S5_ARRIVE = 1.8;
 const S5_END = {
   l: { pos: new THREE.Vector3(0.4, 7.2, -4.6), tgt: new THREE.Vector3(0.6, 0.8, -60), fov: 44 },
   p: { pos: new THREE.Vector3(0.3, 7.2, -4.6), tgt: new THREE.Vector3(0.4, 0.4, -50), fov: 68 },
@@ -182,8 +184,8 @@ const section: CinemaSection = {
     // the light
     const st = streams();
     const da = railDashes();
-    const ne = nerves(hall, T.times - 0.1, T.minds + 0.4, 320);
-    ctx.group.add(st.mesh, da.mesh, ne.mesh);
+    const ne = nerves(hall, T.times + 0.3, T.minds + 0.3, 260);
+    ctx.group.add(st.mesh, da.mesh, ne.mesh, railBezel(ctx.cin.envMap));
     const banks = Array.from({ length: 10 }, (_, i) => T.set + ((T.light - T.set) * i) / 9);
     ST.set(ctx, {
       T,
@@ -242,23 +244,24 @@ const section: CinemaSection = {
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.02, focus: 26 });
     } else if (s === 'S4' || s === 'S5') {
       const R = st.rail;
-      const mid = R.a.clone().lerp(R.b, 0.5);
+      const mid = R.a.clone().lerp(R.b, HERO_LED / 7);
       const off = S4_OFF[k];
       const tr = S4_TRACK * move(t, T.a - 0.3, T.times + 0.1, { pIn: 1.2, pOut: 1.2 });
       const p4 = mid.clone().add(off).add(V(0, 0, -tr));
-      const t4 = mid.clone().add(V(0, -0.005, -0.12 - tr));
+      const t4 = mid.clone().add(V(0, off.y * 0.5, off.z - tr));
       if (s === 'S4') {
         cin.shot(p4, t4, { fov: S4_FOV[k], aperture: 0.0025, focus: p4.distanceTo(t4) });
       } else {
         // the pull back: out of the rack face, back into the main aisle and up over the hall
         const E = S5_END[k];
         const keys: KeyV3[] = [
-          { t: a, p: p4, d: V(-0.25, 0.02, 0.1) },
-          { t: a + 0.9, p: V(0.9, 1.7, mid.z + 2.4) },
-          { t: b + 0.2, p: E.pos },
+          { t: a, p: p4, d: V(-0.35, 0.03, 0.05) },
+          { t: a + 0.7, p: V(0.9, 1.8, mid.z + 2.2) },
+          { t: a + S5_ARRIVE, p: E.pos.clone().add(V(0, -0.4, -0.8)) },
+          { t: b + 0.4, p: E.pos },
         ];
         const pos = curveV3(t, keys);
-        const w = smooth(seg(t, a, b - 0.4));
+        const w = smooth(seg(t, a, a + S5_ARRIVE));
         const tgt = t4.clone().lerp(E.tgt, w);
         const fov = S4_FOV[k] + (E.fov - S4_FOV[k]) * smooth(seg(t, a + 0.3, b));
         cin.shot(pos, tgt, { fov, aperture: 0.006 + 0.01 * w, focus: Math.max(0.2, pos.distanceTo(tgt) * (0.12 + 0.6 * w)) });
@@ -289,7 +292,7 @@ const section: CinemaSection = {
     const dark = smooth(seg(t, T.set, T.lightEnd + 0.3));
     hall.update(cin, {
       t,
-      field: { run: 1, gain: 1 + 0.25 * dark, breath: 0.25, kick: ctx.clock.audio.kickP(t) },
+      field: { run: 1, gain: (1 + 0.25 * dark) * (s === 'S5' ? 1.5 : 1), size: s === 'S5' ? 1.5 : 1, breath: s === 'S5' ? 0.5 : 0.25, kick: ctx.clock.audio.kickP(t) },
       banks: (i: number) => bankLv(i),
       haze: 1,
       stars: { hour: nightHour(ctx.clock, t) },
@@ -302,7 +305,7 @@ const section: CinemaSection = {
     st.streams.update(t, { exposure: 2.4, open, gain: s === 'S4' ? 0 : 0.5 + 0.9 * dark, tailFade: 0.5 }, cin.pxH);
     st.dashes.update(t, { exposure: 0.42, open, gain: s === 'S4' || s === 'S5' ? 1 : 0, tailFade: 0.2, minPx: 1.2 }, cin.pxH);
     st.dashes.mesh.visible = s === 'S4' || s === 'S5';
-    st.nerves.update(t, { exposure: 0.9, open, gain: s === 'S5' ? 0.75 : 0, tailFade: 0.7, width: 0.7 }, cin.pxH);
+    st.nerves.update(t, { exposure: 0.8, open, gain: s === 'S5' ? 1.1 : 0, tailFade: 0.8 }, cin.pxH);
     st.nerves.mesh.visible = s === 'S5' || s === 'S3';
   },
 
@@ -316,9 +319,9 @@ const section: CinemaSection = {
     if (s === 'S4') {
       caption(cin, V1.thought, { id: 'sixteen/v1/thought', y: P ? 0.2 : 0.16, a: env(t, T.a + 0.1, T.times - 0.1), frame: 15 });
       const R = st.rail;
-      const led = cin.project(R.a.clone().lerp(R.b, 3 / 7));
+      const led = cin.project(R.a.clone().lerp(R.b, HERO_LED / 7));
       tag(cin, V1.rail, led.x + (P ? 60 : 120), led.y - (P ? 170 : 150), { id: 'sixteen/v1/rail', a: env(t, T.hundred, T.times - 0.1), tx: led.x, ty: led.y, align: 'left' });
-      const dash = cin.project(R.a.clone().lerp(R.b, 3 / 7).add(V(-0.03, 0, -0.16)));
+      const dash = cin.project(R.a.clone().lerp(R.b, HERO_LED / 7).add(V(-0.004, 0, -0.11)));
       tag(cin, V1.dashes, dash.x, dash.y + (P ? 200 : 170), { id: 'sixteen/v1/dashes', a: env(t, T.thoughts, T.times - 0.1), tx: dash.x, ty: dash.y });
     } else if (s === 'S5') {
       caption(cin, V1.minds, { id: 'sixteen/v1/minds', y: P ? 0.2 : 0.16, a: env(t, T.two, T.fourteen - 0.15), frame: 16 });

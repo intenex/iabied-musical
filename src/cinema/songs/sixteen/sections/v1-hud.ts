@@ -2,33 +2,19 @@ import type { Cinema } from '../../../cinema.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { clamp01 } from '../../../kit/anim.ts';
 import { SH } from '../palette.ts';
-import { SHARED } from '../copy.ts';
+import { drawCaption, drawTag, CAPTION } from '../../../heroes/sh-caption.ts';
 
 /**
  * HUD for builder B's sections (v1, pre1). Two voices, each in its medium:
- *   - caption(): THE EXPOSURE explaining itself on its own margin: a strip of developed film base (smoky
- *     amber, translucent) with sprocket holes along both edges and the edge print (the run, a frame number
- *     with its arrow), the words in edge-print yellow. The same strip builder D uses (v2-hud.ts).
+ *   - caption(): the house caption (heroes/sh-caption.ts, builder D): THE EXPOSURE explaining itself on
+ *     its own margin, a strip of developed film base with sprocket holes and edge print.
  *   - ledger(): THE LOG's figures: a torn strip of green-bar paper, the words in ribbon-black mono caps.
- *   - tag(): a small edge-print tag with a leader and a ring on a 3D point.
+ *   - tag(): the house edge-print tag with a leader and a ring on a 3D point.
  * Every word is fitted into its box (kit/fit.ts); everything keeps SAFE design px from every frame edge, in
  * both aspects, and stays out of the lyric band.
  */
 
-export const SAFE = 64;
-const BASE = 'rgba(26,14,6,0.86)';
-const EDGE = '#FFD99A';
-const HOLE = 'rgba(0,0,0,0.55)';
-
-function sprockets(c: CanvasRenderingContext2D, x: number, y: number, w: number, hw: number, hh: number, pitch: number) {
-  c.fillStyle = HOLE;
-  const r = Math.min(hw, hh) * 0.3;
-  for (let px = x + pitch * 0.5; px < x + w - hw; px += pitch) {
-    c.beginPath();
-    c.roundRect(px, y, hw, hh, r);
-    c.fill();
-  }
-}
+export const SAFE = CAPTION.safe;
 
 export interface CaptionO {
   id: string;
@@ -43,55 +29,10 @@ export interface CaptionO {
   lines?: number;
 }
 
-/** a film-edge caption strip (see the header) */
+/** the house film-edge caption strip (heroes/sh-caption.ts) */
 export function caption(cin: Cinema, text: string, o: CaptionO) {
   if (o.a <= 0.01) return;
-  const c = cin.hud;
-  const P = cin.portrait;
-  const W = cin.W;
-  const H = cin.H;
-  const w = Math.min(W - SAFE * 2, W * (o.w ?? (P ? 0.88 : 0.56)));
-  const size = o.size ?? (P ? 44 : 36);
-  const lines = o.lines ?? (P ? 3 : 2);
-  const rail = Math.round(size * 0.52);
-  const textH = size * (1 + (lines - 1) * 1.08) + 10;
-  const h = textH + rail * 2 + 8;
-  let x = (o.x ?? 0.5) * W - w / 2;
-  x = Math.max(SAFE, Math.min(W - SAFE - w, x));
-  let y = o.y * H - h / 2;
-  y = Math.max(SAFE, Math.min(H - SAFE - h, y));
-  const a = clamp01(o.a);
-  const slide = (1 - a) * 24;
-  c.save();
-  c.globalAlpha = a;
-  c.translate(slide, 0);
-  c.fillStyle = BASE;
-  c.fillRect(x, y, w, h);
-  const g = c.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, 'rgba(255,190,120,0.06)');
-  g.addColorStop(0.5, 'rgba(255,190,120,0)');
-  g.addColorStop(1, 'rgba(255,190,120,0.04)');
-  c.fillStyle = g;
-  c.fillRect(x, y, w, h);
-  const hw = Math.round(rail * 0.62);
-  const hh = Math.round(rail * 0.5);
-  sprockets(c, x, y + (rail - hh) / 2, w, hw, hh, hw * 2.3);
-  sprockets(c, x, y + h - rail + (rail - hh) / 2, w, hw, hh, hw * 2.3);
-  c.fillStyle = 'rgba(255,217,154,0.75)';
-  const ef = { family: 'Martian Mono', weight: 600, maxSize: Math.round(rail * 0.62), minSize: 8, maxLines: 1, padding: 1 } as const;
-  drawFitted(c, fitText(c, `${SHARED.edge.frame(o.frame ?? 14)} ▸`, { x: x + w * 0.7, y: y + h - rail, w: w * 0.3 - 10, h: rail }, { ...ef, id: `${o.id}/edge-frame`, align: 'right', valign: 'middle' }));
-  drawFitted(c, fitText(c, SHARED.edge.run, { x: x + 10, y, w: w * 0.6, h: rail }, { ...ef, id: `${o.id}/edge-run`, align: 'left', valign: 'middle' }));
-  c.fillStyle = EDGE;
-  const r = fitText(c, text, { x: x + 18, y: y + rail + 4, w: w - 36, h: textH }, { id: o.id, family: 'Inter Tight', weight: 750, maxSize: size, minSize: 18, upper: true, tracking: 0.02, maxLines: lines, lineHeight: 1.08, padding: 4, align: 'center', valign: 'middle' });
-  drawFitted(c, r);
-  c.restore();
-  const gl = cin.glow;
-  gl.save();
-  gl.globalAlpha = a * 0.22;
-  gl.translate(slide, 0);
-  gl.fillStyle = EDGE;
-  drawFitted(gl, r);
-  gl.restore();
+  drawCaption(cin, text, { id: o.id, y: o.y, x: o.x, w: o.w, a: o.a, frame: o.frame, size: o.size, lines: o.lines });
 }
 
 export interface LedgerO {
@@ -192,40 +133,10 @@ export interface TagO {
   align?: 'left' | 'center' | 'right';
 }
 
-/** a small edge-print tag (amber base, yellow mono caps) at a screen point, optional leader to a target */
+/** the house edge-print tag (heroes/sh-caption.ts) at a screen point, optional leader to a target */
 export function tag(cin: Cinema, text: string, x: number, y: number, o: TagO) {
   if (o.a <= 0.01) return;
-  const c = cin.hud;
-  const size = o.size ?? (cin.portrait ? 32 : 26);
-  c.save();
-  c.globalAlpha = clamp01(o.a);
-  c.font = `600 ${size}px "Martian Mono"`;
-  const maxW = cin.W - SAFE * 2;
-  const w = Math.min(maxW, c.measureText(text.toUpperCase()).width + size * 1.4);
-  const h = size * 1.9;
-  let bx = o.align === 'left' ? x : o.align === 'right' ? x - w : x - w / 2;
-  let by = y - h / 2;
-  bx = Math.max(SAFE, Math.min(cin.W - SAFE - w, bx));
-  by = Math.max(SAFE, Math.min(cin.H - SAFE - h, by));
-  if (o.tx !== undefined && o.ty !== undefined) {
-    c.strokeStyle = o.color ?? EDGE;
-    c.lineWidth = 2;
-    c.beginPath();
-    const sx = Math.max(bx, Math.min(bx + w, o.tx));
-    const sy = o.ty < by ? by : by + h;
-    c.moveTo(sx, sy);
-    c.lineTo(o.tx, o.ty);
-    c.stroke();
-    c.beginPath();
-    c.arc(o.tx, o.ty, 8, 0, Math.PI * 2);
-    c.stroke();
-  }
-  c.fillStyle = BASE;
-  c.fillRect(bx, by, w, h);
-  c.fillStyle = o.color ?? EDGE;
-  const r = fitText(c, text, { x: bx + size * 0.45, y: by, w: w - size * 0.9, h }, { id: o.id, family: 'Martian Mono', weight: 600, maxSize: size, minSize: 14, upper: true, maxLines: 1, padding: 2, align: 'center', valign: 'middle' });
-  drawFitted(c, r);
-  c.restore();
+  drawTag(cin, text, x, y, { id: o.id, a: o.a, tx: o.tx, ty: o.ty, size: o.size, color: o.color, align: o.align });
 }
 
 /** fade a HUD element in over `fi` s from a, out over `fo` s to b */
