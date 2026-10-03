@@ -81,6 +81,8 @@ const S4_FOV = { l: 30, p: 46 };
 /** S5: the pull back's end (the whole field) */
 /** S5: seconds from the cut until the camera arrives over the hall (then it drifts) */
 const S5_ARRIVE = 1.8;
+/** S5: seconds of short shutter at the start of the pull back (the whip out of the rack) */
+const S5_WHIP = 0.45;
 const S5_END = {
   l: { pos: new THREE.Vector3(0.4, 7.2, -4.6), tgt: new THREE.Vector3(0.6, 0.8, -60), fov: 44 },
   p: { pos: new THREE.Vector3(0.3, 7.2, -4.6), tgt: new THREE.Vector3(0.4, 0.4, -50), fov: 68 },
@@ -337,6 +339,14 @@ const section: CinemaSection = {
       const n = Math.round(total * Math.pow(u, 2.2));
       ledger(cin, [V1.counter, n.toLocaleString('en-US')], { id: 'sixteen/v1/counter', x: P ? 0.5 : 0.84, y: P ? 0.12 : 0.11, a: env(t, T.fourteen, T.t1 + 1), size: P ? 38 : 30 });
     }
+  },
+
+  /** a shorter shutter for the whip out of the rack at the start of S5 (it smeared into a blur) */
+  shutter(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return 0.5;
+    const { s, a } = shotAt(st.T, t);
+    return s === 'S5' && t < a + S5_WHIP ? 0.22 : 0.5;
   },
 
   lyrics(ctx, t): LyricLook {
