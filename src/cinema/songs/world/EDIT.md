@@ -24,6 +24,39 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 (builder A)
 
+Files: `sections/intro.ts`, `sections/v1.ts`, `sections/intro-print.ts` (the intro's timeline, shared with v1 so the print finishes seamlessly after the cut at 32.28), `sections/intro-time.ts` (word times for both). Words: `copy.ts` › `A_PRINT`, `A_INTRO`, `A_V1` (and `SHARED` via the frame). Shared heroes: `heroes/wd-view.ts`, `heroes/wd-print.ts` (below).
+
+### Shot table
+| time (word) | file | shot | copy | constants |
+|---|---|---|---|---|
+| 0 → 1.3 | intro-print.ts | blank washi laid on the bench, slides into the kento | — | `SHEET.start`, `LAY` |
+| 1.5 → 9.4 | intro-print.ts | the keyblock proof: wire, poles, two swallows, the rest; margin and cartouche | SHARED.cartouche, edition, A_PRINT.publisher | `KEY_T`, `CART_AT` |
+| "One" → "ending"+1.2 | intro-print.ts | the camera moves in over the sheet; the spoken line as a dedication (read-along) | — | `SHEET.passes`, intro.ts `LYRIC_PLACE` |
+| "prediction" end | intro-print.ts | the red seal stamped | — | `SEAL_LAG` |
+| ≈17.2 → 29.4 | intro-print.ts | five baren passes: ground+sea+hills, factory+folk+poles, sky+clouds, sun, birds | — | `PASSES` (blocks, dur, gap), `PASS_LEAD`, `SOAK`, intro.ts `BAREN_R` |
+| 27.8 → 35.6 | intro.ts / v1.ts | the slip "AFTER NO. 11 …" in the sky | A_INTRO.after, afterSub | `SLIP_T`, intro.ts `SLIP_BOX` |
+| 29.8 → 32.0 | intro-print.ts | the sheet fills the frame: View 1 finished | — | `SETTLE`, `SHEET.full` |
+| "The world doesn't end…" (32.4) | v1.ts S1 | the full print, swallows start singing, slow push | — | `S1_PUSH` |
+| "The birds keep singing" (38.88) | v1.ts S2 | close on the birds; two more swallows land on "birds"; song swells on "singing" | — | `S2_IN`, `LAND` |
+| "the sun still climbs the sky" (42.44) | v1.ts S3 | up to the sun; it climbs on "climbs" | — | `S3_IN`, `SUN` |
+| → "The factories hum" (47.02) | v1.ts S4 | back out, in to the factory; smoke on "hum" | — | `S4_OUT`, `S4_IN` |
+| "the androids work the line" (49.9) | v1.ts S5 | the gate and the androids; on "line" pull back wide, parcels turn to earth | A_V1.staffed, farms, farmsSub | `S5_WIDE`, `FIELD`, `SLIP_STAFF`, `SLIP_FARMS`, `SLIP_HOLD` |
+| "The world doesn't end…" (54.42) → 61.31 | v1.ts S6 | the locked view, held (v2 pushes in from it) | — | — |
+
+### Recipes
+- **Change a caption:** `copy.ts` › `A_V1` / `A_INTRO`; boxes are `SLIP_*` at the top of the section file (fractions of the image area, `l` 16:9, `p` 9:16).
+- **Retime a colour pass:** `intro-print.ts` › `PASSES` (order, blocks printed together, rub duration, pause). Passes start `PASS_LEAD` after "prediction" ends.
+- **Move a hit:** every hit is keyed to a word in `intro-time.ts` (`introTimes`, `v1Times`); change the lead/lag constant named in the table.
+- **Change how much farmland is lost in v1:** v1.ts `FIELD` (the view's `field` param: 1 = all farmed, 0.86 View 1, 0.5 View 2).
+- **Check any print state at the locked view:** `npx tsx render/frames.ts --video world-3d --at 20 --q "&wdview=4" --out /tmp/v4` (the intro's look-dev hook).
+
+### Re-render
+```bash
+npx tsx render/frames.ts --video world-3d --at 8.5,21,31.8,39.1,45,52.5,60 --out /tmp/wd-a
+npx tsx render/frames.ts --video world-3d --at 8.5,21,31.8,39.1,45,52.5,60 --w 1080 --h 1920 --out /tmp/wd-a-p
+npx tsx render/qa-fit.ts --video world-3d --from 0 --to 61.3   # and with --w 1080 --h 1920
+```
+
 ### Shared heroes (builder A): the API every builder uses
 Full API in each file's header comment. In short:
 
@@ -36,17 +69,20 @@ shotOn(ctx.cin, 'birds', k);                      // locked view (k=0) → close
 printGrade(ctx.cin);                              // (wd-print) the clean grade the pigments are made for
 frame(ctx.cin, { view: 3 });                      // (wd-print, in hud()) margin, border, cartouche, seal, edition
 ```
-- `viewState(view, over)`: the canonical print 1–7 (fractions blend), plus overrides. Params: `sun, sunDim, field, glass, factory (0..2), reactor, fusion, machines, androids, humans, heat, steam, birds (0..5), singing, flyOff, smoke, ink, wind`. `VIEW_STATES` holds the seven prints' values.
-- `view.passes({ key, sky, sun, hills, sea, field, road, factory, clouds, birds, poles, androids }, wet?)`: each block 0..1 printed (the intro's colour passes; any section can "print" a block on).
-- Fixed anchors for HUD and look-at: `ANCHOR.wire, birds, pole, farPole, factory, chimney, road, field, sea, hills, horizon, sun`; after `update()`: `view.birdHead(i)`, `view.birdFeet(i)`, `view.sunCenter()`, `view.wireAt(w, u)`.
+- `viewState(view, over)`: the canonical print 1–7 (fractions blend), plus overrides. Params: `sun, sunDim, field (share of parcels still farmed), glass, factory (0..2), reactor, fusion, machines, androids, humans, heat, steam, birds (0..5), singing, flyOff, land (later birds swooping in), windowGlow, clumsy, smoke, ink, inkBirds, wind`. `VIEW_STATES` holds the seven prints' values. Pines are cut as `field` falls; boats and shore crests leave once `heat` > 0.35 or `steam` > 0.2; the grass dries with heat; machine light (window, tokamak bores) ignores the heat.
+- Cameras: `viewCamPose(cin, { push })`, `closePose(cin, at)`, `blendPose(a, b, k)`, `shoot(cin, pose)` build any move between the locked view and the close framings; `viewCam(cin, { fit })` fits the view to a sheet lying on the bench.
+- `view.passes({ key | keyWire | keyPoles | keyBirds | keyLand, sky, sun, hills, sea, field, road, factory, clouds, birds, poles, androids }, wet?)`: each block 0..1 printed (colour blocks rub on along the baren's path, keylines draw along their length).
+- Fixed anchors for HUD and look-at: `ANCHOR.wire, birds, pole, farPole, factory, chimney, road, field, sea, hills, horizon, sun, window, reactor`; `wirePoint(w, u)`; after `update()`: `view.birdHead(i)`, `view.birdFeet(i)`, `view.sunCenter()`.
+- Look-dev: `--q "&wdview=N"` on frames.ts renders print N finished at the locked view (the intro's hook).
 
 **`src/cinema/heroes/wd-print.ts` · THE WOODBLOCK LOOK** (materials + the frame overlay; works on any scene)
 - Colours are display hex and come out exact under `printGrade(cin)` (each material inverts the Cinema's AgX). `hdr(hex, gain)` for plain three.js materials.
 - `fillMaterial({ ink, ink2, bokashi:{axis,from,to}, grain, pattern:'lines'|'rows'|'dots'|'grid', emboss, slip, density, pass, wet, alpha, heat })`; helpers `setInk`, `setAlpha`, `setPass`, `setHeat`, `setOver` (black ink over).
-- `keyMaterial()` + `keyLine(points, { width, taper, pressure, normal })`: the sumi keyblock line with brush pressure; `printShape(points2D, { fill, key, z })`: a flat colour block with its keyline; `outline(mesh, { width })`: the keyline for a real 3D mesh (inverted hull, constant on-screen width).
+- `keyMaterial()` (uniforms `uWide`, `uWobble` for a clumsy cutter's line) + `keyLine(points, { width, taper, pressure, normal })`: the sumi keyblock line with brush pressure; `printShape(points2D, { fill, key, z })`: a flat colour block with its keyline; `outline(mesh, { width })`: the keyline for a real 3D mesh (inverted hull, constant on-screen width).
 - `curl({ r, turns, dir, rise })` (Hokusai curls for waves and steam), `cloudBand(w, h)`, `circle`, `ellipse`, `rect`.
 - GLSL for your own print shaders: `PRINT_VERT` + `PRINT_GLSL` (`wdToHDR`, `wdPaper`, `wdGrain`, `wdLay`, `wdKeyAA`, `wdHeat`, `wdBaren`); bind `uPaperTex: { value: paperTexture() }`. `paperCanvas(w, h)` for washi in 2D canvases.
-- `frame(cin, { view, alpha, parts, night, cartoucheReveal, sealReveal })`, `frameInset(cin)` (the image area inside the margin), `seal(c, x, y, size)`, `cartouche(c, box, [main, sub])`.
+- `frame(cin, { view, alpha, parts, night, cartoucheReveal, sealReveal, sheet })`, `frameInset(cin)` (the image area inside the margin), `seal(c, x, y, size)`, `cartouche(c, box, [main, sub])`.
+- `slip(c, box, text, { id, reveal, sub, size, voice })`: the printed caption slip every caption in this film uses. `baren(c, x, y, r)` + `barenAt(cin, pass)`: the rubbing pad on its path. `bench(cin, sheet)`, `sheetRect`: the sheet on the printer's bench (deckle, shadow, kento).
 - Words: the cartouche and edition come from `SHARED`; the publisher's mark is `A_PRINT.publisher` in `copy.ts`.
 
 ## B · V2 + CH1 (builder B)
