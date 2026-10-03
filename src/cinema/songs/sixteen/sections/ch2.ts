@@ -54,8 +54,8 @@ const B0_LIFT_DUR = 1.2;
  *  body height, the aisle's width they span) */
 const B0_LINES = { z: [-7.5, -10.5, -13.5, -16.5, -19.5, -23, -27, -31], y: [2.5, 2.85, 2.65, 3.0, 2.75, 3.1, 2.85, 3.05], height: 0.3, x0: 5.65, x1: 7.35 };
 /** C1: up through the skylight; the hook under the star arcs (its plane faces the camera) */
-const C1_CAM = { l: { a: V(0.15, 1.35, -12.6), b: V(0.05, 1.5, -13.4), tgt: V(0, 9.4, -25.5), fov: 52 }, p: { a: V(0.1, 1.35, -12.4), b: V(0.0, 1.5, -13.2), tgt: V(0, 9.6, -24.5), fov: 74 } };
-const C1_HOOK = { origin: V(0, 6.4, -21.6), height: 0.78, up: V(0, 0.85, 0.52).normalize() };
+const C1_CAM = { l: { a: V(0.42, 1.12, -9.2), b: V(0.32, 1.22, -9.7), tgt: V(0, 8.6, -25.5), fov: 54 }, p: { a: V(0.34, 1.1, -9.0), b: V(0.26, 1.2, -9.5), tgt: V(0, 9.2, -24.5), fov: 74 } };
+const C1_HOOK = { origin: V(0, 6.0, -21.2), height: 0.78, up: V(0, 0.85, 0.52).normalize() };
 /** C2: low from the side, through the glass at the readout (long lens) */
 const C2_CAM = { l: { a: V(-2.4, 1.22, -3.7), b: V(-2.2, 1.25, -3.4), fov: 22, aim: V(-0.15, 0.0, 0) }, p: { a: V(-2.0, 1.3, -3.9), b: V(-1.8, 1.33, -3.6), fov: 36, aim: V(-0.4, 0.0, 0) } };
 /** C2: the script streaming across in front of the glass (z, heights; written toward −x = left to right on screen) */
@@ -63,7 +63,7 @@ const C2_LINES = { z: [-1.15, -1.35, -1.25, -1.45, -1.3], y: [0.9, 1.08, 1.62, 1
 /** C3: low across the floor down the bell aisle toward side −1 (a → b dolly) */
 const C3_CAM = { l: { a: V(0.6, 1.5, -25.2), b: V(-0.7, 1.56, -25.2), tgt: V(-22, 2.05, -25.2), fov: 32 }, p: { a: V(-0.4, 1.85, -25.2), b: V(-1.3, 1.88, -25.2), tgt: V(-22, 2.0, -25.2), fov: 32 } };
 /** C3/C4: the bells reflect the hall this strongly in the dark aisle */
-const BELL_SHINE = 2.6;
+const BELL_SHINE = 3.4;
 /** C4: beside the card of the first side −1 bell on the near face (offset from the card; look down the aisle) */
 const C4_CAM = { l: { a: V(0.5, 0.06, -1.2), b: V(0.44, 0.05, -1.1), look: V(-0.32, 0.16, 0.0), fov: 36 }, p: { a: V(0.42, 0.06, -1.35), b: V(0.38, 0.05, -1.25), look: V(-0.08, 0.24, 0.0), fov: 54 } };
 /** C4: the new script racing down the bell aisle just in front of the ears, above the cards (heights, z offsets toward
@@ -155,7 +155,7 @@ function config(T: Ch2Times, portrait: boolean): WorldCfg {
     log: { prints: [], cues: [], tiles: [] },
     ambient: { rails: 0, arcs: 0 },
     fills: [
-      { pos: V(-6, 2.9, -25.6), color: '#8A6BFF', power: 5.0, dist: 16 },
+      { pos: V(-6, 2.9, -25.6), color: '#8A6BFF', power: 7.0, dist: 18 },
       { pos: V(-2.2, 2.4, -25.3), color: '#C9BCFF', power: 2.2, dist: 5 },
     ],
   };

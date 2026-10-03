@@ -309,7 +309,8 @@ export class ChorusWorld {
     }
 
     // ---- the hook, light-painted in caps (the single-stroke font)
-    const hookPaths = cfg.hooks.flatMap((hk) => lightWrite(hk.text, { origin: hk.origin, right: hk.right, up: hk.up, height: hk.height, t0: hk.t0, t1: hk.t1, align: hk.align ?? 'center', wobble: 0.006 }).paths);
+    // smooth: false keeps the caps' corners (the font's smoothing rounds N and M into other letters)
+    const hookPaths = cfg.hooks.flatMap((hk) => lightWrite(hk.text, { origin: hk.origin, right: hk.right, up: hk.up, height: hk.height, t0: hk.t0, t1: hk.t1, align: hk.align ?? 'center', wobble: 0.006, smooth: false }).paths);
     self.hooks = new Trails({ count: Math.max(1, hookPaths.length), segments: 64, samples: 160 });
     for (const p of hookPaths) this.hooks.add(p.fn, { t0: p.t0, t1: p.t1, keep: true, ...TRAIL.blue, width: 0.075, intensity: 1.5, speedRef: 0, head: 1 });
     this.hooks.build();
