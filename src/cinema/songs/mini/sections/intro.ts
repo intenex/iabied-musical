@@ -1,15 +1,69 @@
+import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
 import { VOICES } from '../look.ts';
+import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
+import { wallpaper, statusBar, lockClock, bannerStack, chatThread, type Banner } from '../../../heroes/mn-ui.ts';
+import { drawOrb, orbBreath } from '../../../heroes/mn-orb.ts';
+import { SHARED } from '../copy.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-11.md). */
+/** WORK IN PROGRESS (builder A): the intro; a first test of the phone, the UI kit and the orb. */
+let phone: MnPhone;
+
+const banners: Banner[] = [
+  { app: 'THE LOG', body: SHARED.framing.continues, t0: 2.0, icon: 'log', mono: true },
+  { app: 'THE LOG', body: `${SHARED.framing.oneWay} ${SHARED.framing.oneWaySub}`, t0: 6.3, icon: 'log', mono: true },
+];
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#C7A6FF';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    phone = await MnPhone.create(ctx.cin);
+    ctx.group.add(phone.group);
+    phone.screen.draw = (c, t) => {
+      wallpaper(c, { x: 0, y: 0, w: 390, h: 844 }, t);
+      statusBar(c, 390);
+      if (t < 14) {
+        lockClock(c, { x: 0, y: 90, w: 390, h: 130 }, { date: 'Tuesday, 2:14' });
+        bannerStack(c, 12, 250, 366, banners, t);
+      } else {
+        chatThread(c, { x: 0, y: 44, w: 390, h: 800 }, [
+          { from: 'sable', text: SHARED.orb.hi, t0: 14.54 },
+          { from: 'sable', text: SHARED.orb.here, t0: 16.68, typeOut: 0.9 },
+        ], t, { look: { t, breath: 0.5 } });
+      }
+      if (t > 9 && t < 14) drawOrb(c, 195, 600, 60, { t, breath: 0.5 });
+    };
+  },
+  prepare(ctx, t) {
+    phone.prepare(t);
+  },
+  update(ctx, sub) {
+    const t = sub.t;
+    phone.update(t, { pose: 'held', thumb: phone.tapAt(t, [{ x: 200, y: 600, t: 16.0 }]), taps: [16.0] });
+    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mnshot') : null;
+    if (dbg) {
+      const c = phone.phone.position.clone();
+      const n = phone.screenNormal();
+      const views: Record<string, [THREE.Vector3, number]> = {
+        front: [c.clone().addScaledVector(n, 4.5), 28],
+        side: [c.clone().add(new THREE.Vector3(4.5, 0, 0)), 28],
+        back: [c.clone().addScaledVector(n, -4.5), 28],
+        left: [c.clone().add(new THREE.Vector3(-4.5, 0.5, 0)), 28],
+        wide: [new THREE.Vector3(9, 9, 16), 40],
+      };
+      if (views[dbg]) {
+        const [p, fov] = views[dbg];
+        ctx.cin.shot(p, c, { fov, aperture: 0 });
+      } else {
+        const f = dbg === 'macro' ? phone.framing('macro', { u: 0.5, v: 0.33, size: 3 }) : dbg === 'macro20' ? phone.framing('macro', { u: 0.5, v: 0.33, size: 20 }) : phone.framing(dbg as 'screen');
+        ctx.cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: f.aperture });
+      }
+    } else {
+      const shot = Math.floor(sub.frameT / 3) % 3;
+      const f = shot === 0 ? phone.framing('screen', { fill: 0.75 }) : shot === 1 ? phone.framing('overShoulder') : phone.framing('macro', { u: 0.5, v: 0.33, size: 3 });
+      ctx.cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: f.aperture });
+    }
+    Object.assign(ctx.cin.grade, ROOM_GRADE);
+    void orbBreath;
   },
   lyrics: () => ({ ...VOICES }),
 };

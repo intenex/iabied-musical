@@ -6,6 +6,9 @@ import { initOrb } from './mn-orb.ts';
 import { loadUIFonts, UI } from './mn-ui.ts';
 import { MnHand } from './mn-hand.ts';
 
+/** re-exported for convenience: the UI kit's sizes (390 × 844 points) */
+export { UI } from './mn-ui.ts';
+
 /**
  * THE PHONE, THE HAND, THE ROOM (No. 11 "Sable-Mini"; builder A, shared by
  * every builder). The whole film is one phone, in your hand, at night.
@@ -46,6 +49,7 @@ import { MnHand } from './mn-hand.ts';
  *     on:     0..1    display power (0 = black glass)
  *     bright: 0..2    display brightness (1 normal; 0.35 idle-dim)
  *     thumb:  { x, y, lift } | null   the thumb tip over the screen in UI points; lift in mm (0 = touching)
+ *     rest:   { x, y, lift }          where the thumb hovers while `thumb` is null (default 330, 650, 8 mm)
  *     taps:   number[]               tap times: a haptic micro-shake after each
  *     hand:   0..1    the hand's presence (0 hides it; default 1 when pose is 'held', else 0)
  *     room:   0..1    the room's visibility (default 1)
@@ -105,6 +109,8 @@ export interface PhoneState {
   on?: number;
   bright?: number;
   thumb?: ThumbState | null;
+  /** where the thumb hovers when `thumb` is null (UI points, lift mm); default GRIP.rest (330, 650, 8 mm) */
+  rest?: ThumbState;
   taps?: number[];
   hand?: number;
   room?: number;
@@ -245,11 +251,13 @@ void main(){
   vec2 fw = fwidth(p);
   float spp = 1.0 / max(max(fw.x, fw.y), 1e-5);   // screen pixels per display pixel
   float macro = smoothstep(2.2, 7.0, spp);
-  vec3 col = texture2D(tScreen, uvS).rgb;
+  vec2 uvT = vec2(uvS.x, 1.0 - uvS.y);   // the canvas texture is flipY
+  vec3 col = texture2D(tScreen, uvT).rgb;
   if(macro > 0.0){
     vec2 cell = floor(p);
     vec2 f = fract(p);
-    vec3 cc = texture2D(tScreen, (cell + 0.5) / uTex).rgb;
+    vec2 cuv = (cell + 0.5) / uTex;
+    vec3 cc = texture2D(tScreen, vec2(cuv.x, 1.0 - cuv.y)).rgb;
     // RGB stripe subpixels: rounded bars with the black matrix between them
     float aa = clamp(1.5 / spp, 0.01, 0.2);
     vec3 m;
@@ -343,7 +351,7 @@ export class MnPhone {
   readonly bokeh: THREE.Points;
   private bokehMat: THREE.ShaderMaterial;
   private avgCv: HTMLCanvasElement;
-  private state: Required<Omit<PhoneState, 'pose' | 'thumb'>> & { thumb: ThumbState | null } = { flip: 0, on: 1, bright: 1, taps: [], hand: 1, room: 1, lamp: 0, shake: 0.006, thumb: null };
+  private state: Required<Omit<PhoneState, 'pose' | 'thumb' | 'rest'>> & { thumb: ThumbState | null } = { flip: 0, on: 1, bright: 1, taps: [], hand: 1, room: 1, lamp: 0, shake: 0.006, thumb: null };
   private glassZ = PHONE.d / 2 + 0.0005;
 
   private constructor(readonly cin: Cinema, o: { room: boolean; hand: MnHand | null; density: number }) {
@@ -739,7 +747,7 @@ export class MnPhone {
     // the hand
     if (this.hand) {
       this.hand.group.visible = S.hand > 0.001;
-      if (this.hand.group.visible) this.hand.update(t, this, S.thumb, S.hand, glow, lum * (0.5 + 4 * avgL));
+      if (this.hand.group.visible) this.hand.update(t, this, S.thumb, S.hand, glow, lum * (0.5 + 4 * avgL), st.rest);
     }
   }
 
@@ -780,21 +788,27 @@ export class MnPhone {
       const u = o.u ?? 0.5;
       const v = o.v ?? 0.5;
       const target = this.screenPoint(u, v);
-      const fov = o.fov ?? (name === 'macro' ? 6 : 28);
       // visible height in world units
       let visH: number;
-      if (name === 'macro') visH = ((o.size ?? 40) / UI.h) * PHONE.screenH;
-      else {
+      let fov: number;
+      let dist: number;
+      if (name === 'macro') {
+        // a macro lens: a fixed working distance (12 mm, clear of the 5 mm near plane), the fov sets the magnification
+        visH = ((o.size ?? 40) / UI.h) * PHONE.screenH;
+        dist = 0.12;
+        fov = THREE.MathUtils.radToDeg(2 * Math.atan(visH / 2 / dist));
+      } else {
+        fov = o.fov ?? 28;
         const fill = o.fill ?? 0.9;
         const needH = PHONE.h / fill;
         const needW = PHONE.w / fill / aspect;
         visH = Math.max(needH, needW);
+        dist = visH / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2);
       }
-      const dist = visH / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2);
       const pos = target.clone().addScaledVector(n, dist);
       // keep the camera's up = the screen's up (cin.shot uses world up; tilt slightly so lookAt is stable)
       pos.addScaledVector(up, -dist * 0.0001);
-      return { pos, target, fov, focus: dist, aperture: o.aperture ?? (name === 'macro' ? dist * 0.004 : 0.004) };
+      return { pos, target, fov, focus: dist, aperture: o.aperture ?? (name === 'macro' ? 0.0004 : 0.004) };
     }
     const c = this.phone.position.clone();
     if (name === 'overShoulder') {
