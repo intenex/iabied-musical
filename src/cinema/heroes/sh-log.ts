@@ -8,6 +8,8 @@ import { SHARED } from '../songs/sixteen/copy.ts';
 import { nightAnchors, nightHour, runClock } from '../songs/sixteen/night.ts';
 import { FONT_BYTES, FONT_SLOTS, glyphIndex, bannerRows } from './sh-log-font.ts';
 import { ShPanel, PANEL, type TileState, type TileKey } from './sh-log-panel.ts';
+import { buildPrinter } from './sh-log-printer.ts';
+import { LOG as LOG_WORDS } from '../songs/sixteen/copy.ts';
 
 export { ShPanel, PANEL, type TileState, type TileKey };
 
@@ -53,6 +55,7 @@ export { ShPanel, PANEL, type TileState, type TileKey };
  *   log.anchor(name)               'print' (the print line's centre), 'head', 'lid', 'paperTop' (the curl),
  *                                  'stackTop', 'carton', 'panel'
  *   log.linePoint(k, t, col?)      where tape line k sits at time t (column col, default the line's middle)
+ *   log.paperPoint(s, col?)        a fixed point on the paper s mm above the print line (column col)
  *   log.lastLine(t)                the newest tape line with ink at t (or -1)
  *   log.jobs                       every compiled job: { text, t0, t1, lines }
  *   log.stackHeight(t)             the fan-fold stack (m), from nightHour; override with { stack: (t) => m }
@@ -101,6 +104,9 @@ export const PRINTER = {
   cps: 165,
   /** line feed (s) */
   lfDur: 0.055,
+  /** auto tear-off: after this many idle seconds the paper lifts the newest line clear of the bail (lines) */
+  tearIdle: 1.1,
+  tearLines: 12,
   /** the stack: height at hour 0 and hour 16 (m) */
   stackMin: 0.025,
   stackMax: 0.42,
@@ -167,6 +173,11 @@ interface Row {
 function wrapCols(text: string, cols: number): string[] {
   const out: string[] = [];
   for (const para of text.split('\n')) {
+    // a line that fits keeps its own spacing (columns of figures)
+    if (Array.from(para).length <= cols) {
+      out.push(para);
+      continue;
+    }
     let line = '';
     for (const w of para.split(/ +/)) {
       if (!line) line = w;
@@ -197,6 +208,7 @@ export class ShLog {
   private rows: Row[] = [];
   private lfs: number[] = [];
   private headKeys: [number, number][] = [];
+  private tears: { up: number; down: number }[] = [];
   private compiled = false;
   private tapeTex!: THREE.DataTexture;
   private paperU: Record<string, THREE.IUniform> = {};
@@ -227,7 +239,11 @@ export class ShLog {
     const env = o.env ?? cin.envMap;
     this.stackFn = o.stack ?? ((t) => PRINTER.stackMin + (PRINTER.stackMax - PRINTER.stackMin) * Math.pow(nightHour(this.clock, t) / 16, 0.9));
     this.buildStand(env);
-    this.buildPrinter(env);
+    const pr = buildPrinter(env, { top: PRINTER.standTop, platenY: PRINTER.platenY, platenZ: PRINTER.platenZ, platenR: PRINTER.platenR, lean: PRINTER.lean, paperW: PRINTER.paperW });
+    this.printer.add(pr.group);
+    this.head = pr.head;
+    this.lamps = pr.lamps;
+    this.lidMesh = pr.window;
     this.buildPaper(env);
     this.buildStack(env);
     this.group.add(this.printer);
@@ -237,6 +253,11 @@ export class ShLog {
   // ---------------------------------------------------------------- program
   private canonical() {
     const ck = this.clock;
+    // before the film: the end of the training run, then a form feed so the banner page starts a fresh form
+    const before = LOG_WORDS.before;
+    before.forEach((line) => this.printLine(line, -40, { cps: 400 }));
+    const used = PRINTER.topMargin + before.length;
+    this.feed(PRINTER.pageLines - (used % PRINTER.pageLines) + 3, -30);
     if (this.o.spoken !== false) {
       for (const l of ck.lines) {
         if (l.voice !== 'spoken') continue;
@@ -350,7 +371,7 @@ export class ShLog {
     for (const r of reqs.filter((x) => x.kind === 'soft')) {
       const cps = r.o.cps ?? PRINTER.cps;
       const prefix = typeof r.o.stamp === 'string' ? r.o.stamp + ' ' : '';
-      const rows = r.rows ?? wrapCols(prefix + r.text.toUpperCase(), PRINTER.cols);
+      const rows = r.rows ?? wrapCols(prefix + r.text, PRINTER.cols);
       let t = Math.max(r.at, free);
       for (const row of rows) {
         const n = Math.max(1, chars(row).length);
@@ -399,6 +420,13 @@ export class ShLog {
       r.job.t1 = Number.isNaN(r.job.t1) ? ro.t1 : Math.max(r.job.t1, ro.t1);
     });
     this.headKeys.sort((a, b) => a[0] - b[0]);
+    // idle gaps long enough for the auto tear-off
+    this.tears = [];
+    for (let i = 0; i < this.rows.length; i++) {
+      const end = this.rows[i].lf + PRINTER.lfDur;
+      const next = i + 1 < this.rows.length ? this.rows[i + 1].t0 : Infinity;
+      if (next - end > PRINTER.tearIdle + 1.0) this.tears.push({ up: end + PRINTER.tearIdle, down: next - 0.45 });
+    }
     this.jobs = [...new Set(this.reqs.map((r) => r.job))].filter((j) => j.lines.length);
     // the tape texture: R glyph, G strike time, B ink, A bold
     const W = PRINTER.cols;
@@ -433,6 +461,13 @@ export class ShLog {
       if (t <= lf) break;
       const u = Math.min(1, (t - lf) / PRINTER.lfDur);
       f += u * u * (3 - 2 * u);
+    }
+    // auto tear-off: idle, the printer lifts the newest line clear of the bail; it pulls it back to print again
+    for (const g of this.tears) {
+      if (t < g.up) break;
+      const a = Math.min(1, (t - g.up) / 0.45);
+      const b = Math.min(1, Math.max(0, (t - g.down) / 0.4));
+      f += PRINTER.tearLines * (a * a * (3 - 2 * a) - b * b * (3 - 2 * b));
     }
     return f;
   }
@@ -493,7 +528,9 @@ export class ShLog {
     this.head.position.x = (X0 + (col + 0.5) * PRINTER.cw - PRINTER.paperW / 2) * MM;
     // the READY lamp flickers with data
     const busy = this.rows.some((r) => t >= r.t0 && t <= r.t1);
-    this.lamps[1].emissiveIntensity = busy && Math.sin(t * 70) > 0 ? 0.6 : 2.2;
+    this.lamps[0].emissiveIntensity = 1.8;
+    this.lamps[1].emissiveIntensity = busy && Math.sin(t * 70) > 0 ? 0.5 : 1.8;
+    this.lamps[2].emissiveIntensity = 0;
     this.panel.update(t);
   }
 
@@ -502,7 +539,7 @@ export class ShLog {
     const p = new THREE.Vector3();
     if (name === 'panel') return this.panel.anchor('center');
     if (name === 'print') p.set(0, PRINTER.platenY, PRINTER.platenZ + PRINTER.platenR);
-    else if (name === 'head') this.head.getWorldPosition(p), this.group.worldToLocal(p);
+    else if (name === 'head') p.set(this.head.position.x, PRINTER.platenY, PRINTER.platenZ + PRINTER.platenR + 0.016);
     else if (name === 'lid') p.copy(this.lidMesh.position);
     else if (name === 'paperTop') {
       const top = this.pathPts.reduce((a, b) => (b.y > a.y ? b : a), this.pathPts[0]);
@@ -520,6 +557,14 @@ export class ShLog {
     const c = col ?? (row ? Math.max(0, chars(row.text).length) / 2 : PRINTER.cols / 2);
     const q = this.pathAt(s);
     const p = new THREE.Vector3((X0 + c * PRINTER.cw - PRINTER.paperW / 2) * MM, q.y, q.z);
+    this.group.updateWorldMatrix(true, false);
+    return p.applyMatrix4(this.group.matrixWorld);
+  }
+
+  /** world point on the paper `s` mm above the print line (along the paper), at column col (default 0) */
+  paperPoint(s: number, col = 0) {
+    const q = this.pathAt(s);
+    const p = new THREE.Vector3((X0 + col * PRINTER.cw - PRINTER.paperW / 2) * MM, q.y, q.z);
     this.group.updateWorldMatrix(true, false);
     return p.applyMatrix4(this.group.matrixWorld);
   }
@@ -558,65 +603,6 @@ export class ShLog {
     carton.position.set(0, 0.16 + 0.009 + 0.06, 0.02);
     this.carton = carton;
     this.group.add(carton);
-  }
-
-  // ---------------------------------------------------------------- build: the printer
-  private buildPrinter(env: THREE.Texture) {
-    const beige = new THREE.MeshStandardMaterial({ color: lin('#B9B09D'), roughness: 0.5, metalness: 0, envMap: env, envMapIntensity: 0.55 });
-    const dark = new THREE.MeshStandardMaterial({ color: lin('#1E1F20'), roughness: 0.6, metalness: 0.05, envMap: env, envMapIntensity: 0.4 });
-    const rubber = new THREE.MeshStandardMaterial({ color: lin('#0D0D0E'), roughness: 0.85, metalness: 0, envMap: env, envMapIntensity: 0.2 });
-    const chrome = new THREE.MeshStandardMaterial({ color: lin('#B8BEC4'), roughness: 0.22, metalness: 1, envMap: env, envMapIntensity: 1 });
-    const smoked = new THREE.MeshPhysicalMaterial({ color: lin('#2A2620'), roughness: 0.06, metalness: 0, transparent: true, opacity: 0.38, envMap: env, envMapIntensity: 1.2, depthWrite: false });
-    const P = this.printer;
-    const y0 = PRINTER.standTop;
-    // the body: a low front deck and a raised rear housing round the platen
-    const front = new THREE.Mesh(new RoundedBoxGeometry(PRINTER.bodyW, PRINTER.bodyH * 0.72, 0.2, 3, 0.02), beige);
-    front.position.set(0, y0 + PRINTER.bodyH * 0.36, PRINTER.bodyZ + 0.1);
-    const rear = new THREE.Mesh(new RoundedBoxGeometry(PRINTER.bodyW, PRINTER.bodyH, 0.2, 3, 0.022), beige);
-    rear.position.set(0, y0 + PRINTER.bodyH / 2, PRINTER.bodyZ - 0.1);
-    P.add(front, rear);
-    // the platen and its knob
-    const platen = new THREE.Mesh(new THREE.CylinderGeometry(PRINTER.platenR, PRINTER.platenR, 0.56, 32), rubber);
-    platen.rotation.z = Math.PI / 2;
-    platen.position.set(0, PRINTER.platenY, PRINTER.platenZ);
-    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 32), dark);
-    knob.rotation.z = Math.PI / 2;
-    knob.position.set(PRINTER.bodyW / 2 + 0.016, PRINTER.platenY, PRINTER.platenZ);
-    P.add(platen, knob);
-    // the carriage rods and the head with its ribbon
-    for (const dy of [-0.012, 0.014]) {
-      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.6, 12), chrome);
-      rod.rotation.z = Math.PI / 2;
-      rod.position.set(0, PRINTER.platenY - 0.02 + dy, PRINTER.platenZ + 0.06);
-      P.add(rod);
-    }
-    const head = new THREE.Group();
-    const hb = new THREE.Mesh(new RoundedBoxGeometry(0.045, 0.04, 0.05, 2, 0.004), dark);
-    hb.position.set(0, PRINTER.platenY - 0.008, PRINTER.platenZ + 0.05);
-    const nose = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.016, 0.02), chrome);
-    nose.position.set(0, PRINTER.platenY, PRINTER.platenZ + 0.031);
-    head.add(hb, nose);
-    this.head = head;
-    P.add(head);
-    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.012, 0.004), rubber);
-    ribbon.position.set(0, PRINTER.platenY, PRINTER.platenZ + 0.026);
-    P.add(ribbon);
-    // the smoked lid over the carriage (a slot behind it lets the paper out)
-    const lid = new THREE.Mesh(new RoundedBoxGeometry(PRINTER.bodyW - 0.04, 0.05, 0.1, 2, 0.01), smoked);
-    lid.position.set(0, y0 + PRINTER.bodyH + 0.02, PRINTER.platenZ + 0.075);
-    lid.renderOrder = 2;
-    this.lidMesh = lid;
-    P.add(lid);
-    // the control strip: lamps
-    const lampG = new THREE.CylinderGeometry(0.004, 0.004, 0.004, 16);
-    [SH.logGreen, SH.logGreen, '#FF8A1F'].forEach((c, i) => {
-      const m = new THREE.MeshStandardMaterial({ color: lin('#111'), emissive: lin(c), emissiveIntensity: i === 2 ? 0 : 2.2, roughness: 0.3 });
-      this.lamps.push(m);
-      const lamp = new THREE.Mesh(lampG, m);
-      lamp.rotation.x = Math.PI / 2 - 0.25;
-      lamp.position.set(PRINTER.bodyW / 2 - 0.12 + i * 0.03, y0 + PRINTER.bodyH * 0.72 + 0.001, PRINTER.bodyZ + 0.17);
-      P.add(lamp);
-    });
   }
 
   // ---------------------------------------------------------------- build: the paper
@@ -798,7 +784,7 @@ const float CW = ${PRINTER.cw.toFixed(6)};
 const float DX = ${(PRINTER.cw / 6).toFixed(6)};
 const float DY = ${(25.4 / 72).toFixed(6)};
 const float TOP = ${((PRINTER.lp - 8 * (25.4 / 72)) / 2 + 0.12).toFixed(6)};
-const float DOT_R = 0.215;
+const float DOT_R = 0.235;
 
 int fontByte(int g, int i){ return int(texelFetch(uFont, ivec2(g * 5 + i, 0), 0).r * 255.0 + 0.5); }
 
@@ -875,7 +861,7 @@ vec3 paperColor(vec2 P, bool front, out float inkCov){
         // ribbon: the line's ink, worn in patches, a darker strike core
         float k = cell.b * (0.78 + 0.22 * vnoise(vec3(P * vec2(0.9, 2.2), 5.0)));
         k *= 0.9 + 0.1 * fib;
-        inkCov = cov * min(1.0, k * 1.2);
+        inkCov = cov * min(1.0, k * 1.9);
         col = mix(col, uInk, clamp(inkCov, 0.0, 1.0));
       }
     }

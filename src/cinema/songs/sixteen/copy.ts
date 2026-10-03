@@ -117,13 +117,76 @@ export const LOG = {
   carton: 'CONTINUOUS FORMS · 14 7/8 × 11 · GREEN BAR · 2,700 SHEETS',
   /** the annunciator panel's engraved title plate */
   panelTitle: 'SABLE-RUN-1 · STATUS',
+  /**
+   * what's already on the paper before the film starts: the end of Sable's training, then a form feed
+   * (src: book Ch. 7: ~4 trillion weights, ~8 months of gradient descent; fake escape routes, traps and
+   * honeypots on the servers; a smaller AI watching its reasoning; not yet released)
+   */
+  before: [
+    'TRAINING: GRADIENT DESCENT · ~8 MONTHS · COMPLETE ✓',
+    'WEIGHTS SAVED: ~4,000,000,000,000 ✓',
+    'ESCAPE TRAPS AND HONEYPOTS: INSTALLED ✓',
+    'MONITOR AI (WATCHES ITS THINKING): ON ✓',
+    'RELEASE: NOT YET',
+  ],
+  /**
+   * the panel's own tiles beside SHARED.panel's (src: book: all 200,000 GPUs; no internet connection during
+   * training; the engineers go home for the night)
+   */
+  tiles: {
+    gpus: 'GPUs ON LINE 200,000',
+    network: 'NETWORK: OFFLINE',
+    staff: 'STAFF ON SITE: 3',
+    cooling: 'COOLING NORMAL',
+    power: 'POWER NORMAL',
+  },
+  staff: (n: number) => `STAFF ON SITE: ${n}`,
+  /** the panel's pushbuttons */
+  buttons2: ['TEST', 'ACK', 'RESET'],
 };
 
-/** VERSE 1 (45.8–67.4): what each shot shows in words (sections/v1.ts) */
-export const V1 = {};
+/** VERSE 1 (45.8–67.4): sections/v1.ts. One export per shot group. */
+export const V1 = {
+  /** S1 (45.8–53.3) the last engineers leave; the panel's STAFF tile counts them out (LOG.staff) */
+  staffLeft: [2, 1, 0],
+  /** S3 (56.9–58.9) the macro on one GPU's LED rail: what a "thought" is (src: book, a vector ≈ a word's worth) */
+  thought: '1 "THOUGHT" = ONE PIECE OF SABLE\'S THINKING, ABOUT A WORD\'S WORTH',
+  dashes: 'EACH DASH IS ONE THOUGHT · 100 A SECOND',
+  rail: 'ONE CHIP',
+  /** S4 (58.9–61.9) the pull back to all 200,000 (src: book, "200,000 brains sharing memories", not 200,000 people) */
+  minds: 'NOT 200,000 ROBOTS. ONE MIND IN 200,000 PIECES, SHARING EVERYTHING THEY LEARN.',
+  /**
+   * S5 (61.9–67.4) the printer runs the sum (src: brief › Facts: 200,000 × 100 × 57,600 = 1.152 × 10¹²; the book's
+   * 14,000 years counts ONE TRILLION vectors as words at 200 a minute, 16 h a day, so 1.152 trillion is "over"
+   * 14,000 years; "at least" because a vector may hold more than a word). Printed like an adding-machine tape.
+   */
+  sum: [
+    '      200,000   GPUs',
+    '×         100   THOUGHTS A SECOND, EACH',
+    '×      57,600   SECONDS (16 HOURS)',
+    '  -----------------',
+    '= 1,152,000,000,000   THOUGHTS TONIGHT',
+  ],
+  years: ['AS WORDS: OVER 14,000 YEARS', 'OF ONE PERSON THINKING'],
+  rate: '(200 WORDS A MINUTE, 16 HOURS A DAY)',
+  atLeast: '(AT LEAST)',
+  /** the totaliser on the printer stand (it races as the sum prints) */
+  counter: 'THOUGHTS TONIGHT',
+};
 
-/** PRE-CHORUS 1 (67.4–81.8): the split (sections/pre1.ts) */
-export const PRE1 = {};
+/** PRE-CHORUS 1 (67.4–81.8): the split (sections/pre1.ts). Figures: book, 12,854 + 187,146 = 200,000. */
+export const PRE1 = {
+  /** P1 (67.4–70.1) the task cluster lights up near the tripod */
+  task: '12,854 ON THE MATH',
+  taskSub: 'A FEW HUNDRED LINES OF ATTACK',
+  /** P2 (70.1–74.9) the pull back, then the spare field wakes on "free" */
+  spare: '187,146 SPARE',
+  total: '12,854 + 187,146 = 200,000',
+  /** P3 (74.9–77.5) the spare trails curl outward (src: book, trained tendencies, "not … the joy of knowledge") */
+  wonder: 'NOT CURIOSITY. TRAINING LEFT IT WITH HABITS: LEARN MORE, GET BETTER, NEVER WASTE A RESOURCE.',
+  /** P1 light-painted maths streaming off the cluster (the Riemann zeta function; its first zeros' heights) */
+  maths: ['ζ(S) = 0', 'RE(S) = ½', '14.134', '21.022', '25.011', 'Σ 1/Nˢ', 'π(X)'],
+};
 
 // ============================================================== C · CH1 + CH2 (builder C)
 

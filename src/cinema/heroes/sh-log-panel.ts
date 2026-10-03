@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Clock } from '../../motion/video.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
+import { NOISE } from '../glsl/common.glsl.ts';
 import { loadCanvasFonts, CF } from './ic-studio.ts';
 import { SH } from '../songs/sixteen/palette.ts';
 import { SHARED, LOG as LOG_WORDS } from '../songs/sixteen/copy.ts';
@@ -9,63 +10,69 @@ import { interpreted, nightAnchors } from '../songs/sixteen/night.ts';
 
 /**
  * THE ANNUNCIATOR PANEL (part of THE LOG, heroes/sh-log.ts; builder B): a steel
- * cabinet on the control-room wall holding a grid of backlit legend tiles
- * behind frosted acrylic (engraved black legends, incandescent lamps behind,
- * all green) and one seven-segment readout, INTERPRETED, fed by night.ts's
- * interpreted(). Built by `ShLog.create` as `log.panel`, or alone with
- * `ShPanel.create(cin, clock, o)`.
+ * cabinet across the control room's back wall (HALL.slots.panelSize, 4.4 × 1.6
+ * m) holding a grid of backlit legend windows behind frosted acrylic (black
+ * engraved legends, two incandescent lamps behind each, all green), one tall
+ * seven-segment readout, INTERPRETED, fed by night.ts's interpreted(), and the
+ * TEST / ACK / RESET pushbuttons. Built by `ShLog.create` as `log.panel`, or
+ * alone with `ShPanel.create(cin, clock, o)`.
  *
- * Local frame: metres, origin at the centre of the tile face, facing +z, the
- * cabinet's back at z = -PANEL.depth. Hang it at HALL.slots' panel wall.
+ * Local frame: metres, origin at the centre of the tile grid's face, facing
+ * +z; the cabinet's back is at z = -PANEL.depth. Hang it at HALL.slots.panel
+ * with rotation.y = HALL.slots.panelYaw.
  *
  *   panel.set(key, t, state)       a keyframe: from t the tile is 'on' | 'off' | 'blink' | 'flicker' (on, with a
- *                                  warm-up stutter) | a number 0–1. Keys: SHARED.panel's ('loaded', 'alarms',
- *                                  'honeypots', 'monitor', 'status', 'riemann', 'capability', 'release') and
- *                                  'readout' (the INTERPRETED module)
- *   panel.relabel(key, t, text)    from t the tile reads `text` (fitted into the tile; the lamp dips as it changes)
+ *                                  warm-up stutter) | a number 0–1
+ *   panel.relabel(key, t, text)    from t the tile reads `text` (fitted into the window; the lamp dips as it changes)
  *   panel.compile()                after all calls (ShLog.compile calls it)
  *   panel.prepare(t)               once per frame (the readout's digits)
  *   panel.update(t)                once per sub-frame (lamp levels)
- *   panel.anchor(key)              world point of a tile's centre ('readout', 'title', 'center' too)
+ *   panel.anchor(key)              world point of a tile's centre (also 'readout', 'title', 'center')
  *   panel.level(key, t)            a tile's lamp level 0–1 (for spill light, halos)
+ *   PANEL_KEYS                     the tiles, row by row
+ * Keys: SHARED.panel's ('loaded', 'alarms', 'honeypots', 'monitor', 'status', 'riemann', 'capability', 'release'),
+ * copy.ts LOG.tiles' ('gpus', 'network', 'staff', 'cooling', 'power') and 'readout' (the INTERPRETED module).
  *
  * The canonical program (every section sees the same panel unless it says
- * otherwise; pass { defaults: false } to start dark): SABLE LOADED flickers on
- * at the intro's "Sable."; ALARMS 0, HONEYPOTS UNTOUCHED, MONITOR: ALL QUIET,
- * STATUS NOMINAL and the readout come on in a ripple at "Begin."; RIEMANN: IN
- * PROGRESS blinks from "Begin."; CAPABILITY: AS EXPECTED comes on at ch1's
+ * otherwise; { defaults: false } starts dark): SABLE LOADED flickers on at the
+ * intro's "Sable."; the other tiles and the readout come on in a ripple at
+ * "Begin."; RIEMANN: IN PROGRESS blinks; STAFF ON SITE counts the last three
+ * engineers out during v1 (3 → 0 on "lab", "on", "tonight": builder B's
+ * ghosts leave on those words); CAPABILITY: AS EXPECTED comes on at ch1's
  * "Just a little smart" ("smart"); PREPARE FOR RELEASE at the outro's
  * "Prepare for release." ("release").
  */
 
 export type TileState = 'on' | 'off' | 'blink' | 'flicker' | number;
-export type TileKey = keyof typeof SHARED.panel | 'readout' | string;
+export type TileKey = keyof typeof SHARED.panel | keyof typeof LOG_WORDS.tiles | 'readout' | string;
 
 export const PANEL = {
-  /** tile size and gaps (m) */
-  tileW: 0.25,
-  tileH: 0.125,
-  gapX: 0.028,
-  gapY: 0.028,
-  cols: 3,
+  cols: 5,
   rows: 3,
-  /** cabinet margin around the grid and above it (the title plate) */
-  margin: 0.06,
-  titleH: 0.07,
-  depth: 0.12,
-  /** HDR gain of a lit tile */
-  glow: 3.2,
+  /** one window (m) and the gaps between windows */
+  tileW: 0.78,
+  tileH: 0.36,
+  gapX: 0.06,
+  gapY: 0.06,
+  /** cabinet margins round the grid: sides, bottom (buttons), top (title plate) */
+  side: 0.13,
+  bottom: 0.12,
+  top: 0.28,
+  depth: 0.14,
+  /** HDR gain of a lit window */
+  glow: 1.25,
 };
 
-/** the default grid, row by row (the readout takes the last cell) */
-const LAYOUT: TileKey[] = ['loaded', 'alarms', 'honeypots', 'monitor', 'status', 'riemann', 'capability', 'release', 'readout'];
+/** the grid, row by row; 'readout' fills its column's first two rows */
+export const PANEL_KEYS: TileKey[] = ['loaded', 'gpus', 'staff', 'network', 'readout', 'alarms', 'honeypots', 'monitor', 'status', 'readout', 'riemann', 'capability', 'cooling', 'power', 'release'];
 
 const lin = (hex: string) => new THREE.Color(hex);
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 
-function wordT(clock: Clock, section: string, line: string, word: string, fb: number, nth = 0) {
+function wordT(clock: Clock, section: string, line: string, word: string, fb: number, nth = 0, end = false) {
   const l = clock.lines.find((x) => x.section === section && norm(x.text) === norm(line));
-  return l?.words.filter((w) => norm(w.text) === norm(word))[nth]?.t0 ?? fb;
+  const w = l?.words.filter((x) => norm(x.text) === norm(word))[nth];
+  return (end ? w?.t1 : w?.t0) ?? fb;
 }
 
 interface Key {
@@ -73,27 +80,77 @@ interface Key {
   s: TileState;
 }
 
-const SLOT_W = 512;
-const SLOT_H = 256;
+// ---------------------------------------------------------------- the legend atlas (shared across sections)
+const SLOT_W = 768;
+const SLOT_H = 354;
+const ATLAS_COLS = 4;
+const atlasCache = new Map<string, { tex: THREE.DataTexture; slot: Map<string, number>; rows: number }>();
+
+/** every legend, white on black, one channel; cached by the set of texts so sections share one texture */
+function legendAtlas(texts: string[]) {
+  const key = texts.join('\u0001');
+  const hit = atlasCache.get(key);
+  if (hit) return hit;
+  const rows = Math.ceil(texts.length / ATLAS_COLS);
+  const cv = document.createElement('canvas');
+  cv.width = SLOT_W * ATLAS_COLS;
+  cv.height = SLOT_H * rows;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = '#000';
+  c.fillRect(0, 0, cv.width, cv.height);
+  c.fillStyle = '#fff';
+  const slot = new Map<string, number>();
+  texts.forEach((text, i) => {
+    slot.set(text, i);
+    const x = (i % ATLAS_COLS) * SLOT_W;
+    const y = Math.floor(i / ATLAS_COLS) * SLOT_H;
+    const r = fitText(c, text, { x: x + 40, y: y + 34, w: SLOT_W - 80, h: SLOT_H - 68 }, { id: 'sixteen/log/panel-tile', family: CF.display7, weight: 700, maxSize: 132, minSize: 40, upper: true, align: 'center', valign: 'middle', maxLines: 2, tracking: 0.05, lineHeight: 1.02 });
+    drawFitted(c, r);
+  });
+  const img = c.getImageData(0, 0, cv.width, cv.height).data;
+  const r8 = new Uint8Array(cv.width * cv.height);
+  // flip rows so uv (0,0) is the bottom-left, as three expects of a DataTexture
+  for (let yy = 0; yy < cv.height; yy++) {
+    const src = (cv.height - 1 - yy) * cv.width * 4;
+    const dst = yy * cv.width;
+    for (let xx = 0; xx < cv.width; xx++) r8[dst + xx] = img[src + xx * 4];
+  }
+  const tex = new THREE.DataTexture(r8, cv.width, cv.height, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.unpackAlignment = 1;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = 8;
+  tex.needsUpdate = true;
+  const out = { tex, slot, rows };
+  atlasCache.set(key, out);
+  return out;
+}
+
+// the window: frosted acrylic, the legend engraved and filled black, two lamps behind it
+const TILE_GLSL = /* glsl */ `
+  uniform sampler2D uLegend; uniform vec4 uSlot; uniform float uLevel, uGlow, uSeed; uniform vec3 uGreen, uFrost, uInk;
+  varying vec2 vTUv;
+  ${NOISE}
+  float legendAt(vec2 uv){ return texture2D(uLegend, uSlot.xy + uv * uSlot.zw).r; }
+`;
 
 export class ShPanel {
   readonly group = new THREE.Group();
   private keys = new Map<string, Key[]>();
   private labels = new Map<string, { t: number; text: string }[]>();
-  private tiles = new Map<string, { mesh: THREE.Mesh; mat: THREE.MeshStandardMaterial; face: THREE.Texture; glow: THREE.Texture; pos: THREE.Vector3 }>();
+  private tiles = new Map<string, { mesh: THREE.Mesh; u: Record<string, THREE.IUniform>; pos: THREE.Vector3 }>();
   private slotOf = new Map<string, number>();
-  private faceCanvas = document.createElement('canvas');
-  private glowCanvas = document.createElement('canvas');
-  private faceTex!: THREE.CanvasTexture;
-  private glowTex!: THREE.CanvasTexture;
-  private atlasCols = 4;
   private atlasRows = 1;
+  private legendTex: THREE.DataTexture | null = null;
   private readoutCanvas = document.createElement('canvas');
   private readoutTex: THREE.CanvasTexture;
   private readoutMat: THREE.MeshStandardMaterial;
+  private readoutPos = new THREE.Vector3();
   private readoutText = '';
   private compiled = false;
-  private titleMesh!: THREE.Mesh;
+  private titlePos = new THREE.Vector3();
+  private buttonMats: THREE.MeshStandardMaterial[] = [];
 
   static async create(cin: { envMap: THREE.Texture; renderer: THREE.WebGLRenderer }, clock: Clock, o: { env?: THREE.Texture; defaults?: boolean } = {}) {
     await loadCanvasFonts();
@@ -109,63 +166,148 @@ export class ShPanel {
     const P = PANEL;
     const gridW = P.cols * P.tileW + (P.cols - 1) * P.gapX;
     const gridH = P.rows * P.tileH + (P.rows - 1) * P.gapY;
-    const W = gridW + 2 * P.margin;
-    const H = gridH + 2 * P.margin + P.titleH;
-    // the cabinet: grey hammertone steel, a black bezel round the tiles
-    const steel = new THREE.MeshStandardMaterial({ color: lin('#3B4045'), roughness: 0.62, metalness: 0.55, envMap: env, envMapIntensity: 0.6 });
-    const bezel = new THREE.MeshStandardMaterial({ color: lin('#0E1011'), roughness: 0.5, metalness: 0.2, envMap: env, envMapIntensity: 0.5 });
-    const cab = new THREE.Mesh(new RoundedBoxGeometry(W, H, P.depth, 3, 0.012), steel);
-    cab.position.set(0, P.titleH / 2, -P.depth / 2 - 0.004);
-    this.group.add(cab);
+    const W = gridW + 2 * P.side;
+    const H = gridH + P.bottom + P.top;
+    const cy = (P.top - P.bottom) / 2;
+    // the cabinet: grey hammertone steel; a black face plate; the windows' bezels
+    const steel = new THREE.MeshStandardMaterial({ color: lin('#30353A'), roughness: 0.58, metalness: 0.6, envMap: env, envMapIntensity: 0.5 });
+    steel.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvHP = position;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nvarying vec3 vHP;\n${NOISE}`)
+        .replace('#include <map_fragment>', `{ float hn = vnoise(vHP * 160.0) * 0.6 + vnoise(vHP * 40.0) * 0.4; diffuseColor.rgb *= 0.86 + 0.24 * hn; }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor + (vnoise(vHP * 160.0) - 0.5) * 0.25, 0.2, 1.0);`);
+    };
+    const face = new THREE.MeshStandardMaterial({ color: lin('#0C0D0E'), roughness: 0.42, metalness: 0.15, envMap: env, envMapIntensity: 0.45 });
+    const bezel = new THREE.MeshStandardMaterial({ color: lin('#141617'), roughness: 0.35, metalness: 0.3, envMap: env, envMapIntensity: 0.6 });
+    const cab = new THREE.Mesh(new RoundedBoxGeometry(W, H, P.depth, 4, 0.018), steel);
+    cab.position.set(0, cy, -P.depth / 2 - 0.006);
+    const plate = new THREE.Mesh(new RoundedBoxGeometry(W - 0.07, H - 0.07, 0.01, 2, 0.004), face);
+    plate.position.set(0, cy, -0.006);
+    this.group.add(cab, plate);
+    // the windows
     for (let r = 0; r < P.rows; r++)
       for (let c = 0; c < P.cols; c++) {
+        const key = PANEL_KEYS[r * P.cols + c];
         const x = -gridW / 2 + P.tileW / 2 + c * (P.tileW + P.gapX);
         const y = gridH / 2 - P.tileH / 2 - r * (P.tileH + P.gapY);
-        const b = new THREE.Mesh(new RoundedBoxGeometry(P.tileW + 0.016, P.tileH + 0.016, 0.012, 2, 0.004), bezel);
-        b.position.set(x, y, -0.002);
-        this.group.add(b);
-        const key = LAYOUT[r * P.cols + c];
-        const pos = new THREE.Vector3(x, y, 0.0045);
         if (key === 'readout') {
-          this.tiles.set(key, { mesh: null as unknown as THREE.Mesh, mat: null as unknown as THREE.MeshStandardMaterial, face: null as unknown as THREE.Texture, glow: null as unknown as THREE.Texture, pos });
+          if (this.tiles.has('readout')) continue;
+          // spans this row and the next
+          const yy = y - (P.tileH + P.gapY) / 2;
+          const hh = 2 * P.tileH + P.gapY;
+          const b = new THREE.Mesh(new RoundedBoxGeometry(P.tileW + 0.04, hh + 0.04, 0.02, 2, 0.006), bezel);
+          b.position.set(x, yy, 0.002);
+          this.group.add(b);
+          this.readoutPos.set(x, yy, 0.0135);
+          this.tiles.set('readout', { mesh: null as never, u: {}, pos: this.readoutPos.clone() });
           continue;
         }
-        const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.32, metalness: 0, envMap: env, envMapIntensity: 0.35, emissive: 0xffffff, emissiveIntensity: 0 });
-        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(P.tileW, P.tileH), mat);
-        mesh.position.copy(pos);
+        const b = new THREE.Mesh(new RoundedBoxGeometry(P.tileW + 0.04, P.tileH + 0.04, 0.02, 2, 0.006), bezel);
+        b.position.set(x, y, 0.002);
+        this.group.add(b);
+        const u: Record<string, THREE.IUniform> = {
+          uLegend: { value: null },
+          uSlot: { value: new THREE.Vector4(0, 0, 1, 1) },
+          uLevel: { value: 0 },
+          uGlow: { value: P.glow },
+          uSeed: { value: r * 5 + c },
+          uGreen: { value: lin('#22F060') },
+          uFrost: { value: lin('#A9B8AC') },
+          uInk: { value: lin('#0B0F0C') },
+        };
+        const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, metalness: 0, envMap: env, envMapIntensity: 0.35, emissive: 0xffffff });
+        m.onBeforeCompile = (sh) => {
+          Object.assign(sh.uniforms, u);
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vTUv;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvTUv = uv;');
+          sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', `#include <common>\n${TILE_GLSL}`)
+            .replace(
+              '#include <map_fragment>',
+              `float lg = legendAt(vTUv);
+              float frost = 0.93 + 0.07 * vnoise(vec3(vTUv * vec2(260.0, 120.0), uSeed));
+              diffuseColor.rgb = mix(uFrost * frost, uInk, lg * 0.94);`,
+            )
+            .replace(
+              '#include <emissivemap_fragment>',
+              `{
+                // two lamps behind the diffuser, a soft fall-off to the bezel, light leaking round the legend's edges
+                vec2 q = vTUv - 0.5;
+                float lamps = exp(-dot((q - vec2(-0.2, 0.0)) * vec2(2.4, 3.2), (q - vec2(-0.2, 0.0)) * vec2(2.4, 3.2)))
+                            + exp(-dot((q - vec2(0.2, 0.0)) * vec2(2.4, 3.2), (q - vec2(0.2, 0.0)) * vec2(2.4, 3.2)));
+                float edge = smoothstep(0.5, 0.36, abs(q.x)) * smoothstep(0.5, 0.3, abs(q.y));
+                float g = (0.45 + 0.55 * lamps) * (0.55 + 0.45 * edge) * frost;
+                totalEmissiveRadiance = uGreen * g * uLevel * uGlow * (1.0 - smoothstep(0.15, 0.6, lg));
+                diffuseColor.rgb *= 1.0 - 0.75 * uLevel * (1.0 - lg);
+              }`,
+            );
+        };
+        m.customProgramCacheKey = () => 'sh-panel-tile-v2';
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(P.tileW, P.tileH), m);
+        mesh.position.set(x, y, 0.0135);
         this.group.add(mesh);
-        this.tiles.set(key, { mesh, mat, face: null as unknown as THREE.Texture, glow: null as unknown as THREE.Texture, pos });
+        this.tiles.set(key, { mesh, u, pos: mesh.position.clone() });
       }
     // the readout: a smoked window over seven-segment digits
-    this.readoutCanvas.width = SLOT_W;
-    this.readoutCanvas.height = SLOT_H;
+    this.readoutCanvas.width = 768;
+    this.readoutCanvas.height = 768 * ((2 * P.tileH + P.gapY) / P.tileW);
     this.readoutTex = new THREE.CanvasTexture(this.readoutCanvas);
     this.readoutTex.colorSpace = THREE.SRGBColorSpace;
     this.readoutTex.anisotropy = 8;
-    this.readoutMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: this.readoutTex, emissiveMap: this.readoutTex, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.12, metalness: 0, envMap: env, envMapIntensity: 0.9 });
-    const ro = this.tiles.get('readout')!;
-    const rm = new THREE.Mesh(new THREE.PlaneGeometry(P.tileW, P.tileH), this.readoutMat);
-    rm.position.copy(ro.pos);
+    this.readoutMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: this.readoutTex, emissiveMap: this.readoutTex, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.08, metalness: 0, envMap: env, envMapIntensity: 0.9 });
+    const rm = new THREE.Mesh(new THREE.PlaneGeometry(P.tileW, 2 * P.tileH + P.gapY), this.readoutMat);
+    rm.position.copy(this.readoutPos);
     this.group.add(rm);
-    ro.mesh = rm;
-    ro.mat = this.readoutMat;
-    // the title plate: engraved black phenolic, white letters
+    this.tiles.get('readout')!.mesh = rm;
+    // the title plate: engraved black phenolic, white letters, two screws
     const tc = document.createElement('canvas');
-    tc.width = 1024;
-    tc.height = 128;
+    tc.width = 2048;
+    tc.height = 160;
     const c = tc.getContext('2d')!;
-    c.fillStyle = '#121313';
-    c.fillRect(0, 0, 1024, 128);
-    c.fillStyle = '#D9DCD6';
-    drawFitted(c, fitText(c, LOG_WORDS.panelTitle, { x: 24, y: 10, w: 976, h: 108 }, { id: 'sixteen/log/panel-title', family: CF.display7, weight: 700, maxSize: 80, minSize: 20, upper: true, align: 'center', valign: 'middle', tracking: 0.12, maxLines: 1 }));
+    c.fillStyle = '#101111';
+    c.fillRect(0, 0, tc.width, tc.height);
+    c.fillStyle = '#DADDD6';
+    drawFitted(c, fitText(c, LOG_WORDS.panelTitle, { x: 120, y: 16, w: tc.width - 240, h: tc.height - 32 }, { id: 'sixteen/log/panel-title', family: CF.display7, weight: 700, maxSize: 110, minSize: 24, upper: true, align: 'center', valign: 'middle', tracking: 0.22, maxLines: 1 }));
+    c.fillStyle = '#6A6E6A';
+    for (const sx of [56, tc.width - 56]) {
+      c.beginPath();
+      c.arc(sx, tc.height / 2, 22, 0, Math.PI * 2);
+      c.fill();
+    }
     const tt = new THREE.CanvasTexture(tc);
     tt.colorSpace = THREE.SRGBColorSpace;
     tt.anisotropy = 8;
-    this.titleMesh = new THREE.Mesh(new THREE.PlaneGeometry(gridW * 0.62, P.titleH * 0.62), new THREE.MeshStandardMaterial({ map: tt, roughness: 0.4, metalness: 0, envMap: env, envMapIntensity: 0.5 }));
-    this.titleMesh.position.set(0, gridH / 2 + P.margin * 0.4 + P.titleH / 2, 0.002);
-    this.group.add(this.titleMesh);
-    // labels default to SHARED.panel
-    for (const k of LAYOUT) if (k !== 'readout') this.labels.set(k, [{ t: -Infinity, text: (SHARED.panel as Record<string, string>)[k] ?? k }]);
+    const tw = 1.6;
+    const title = new THREE.Mesh(new THREE.BoxGeometry(tw, tw * (tc.height / tc.width), 0.006), [face, face, face, face, new THREE.MeshStandardMaterial({ map: tt, roughness: 0.38, metalness: 0, envMap: env, envMapIntensity: 0.5 }), face]);
+    this.titlePos.set(0, gridH / 2 + P.top * 0.5, 0.002);
+    title.position.copy(this.titlePos);
+    this.group.add(title);
+    // TEST / ACK / RESET: square lit pushbuttons under the grid, right-hand side
+    const btnG = new RoundedBoxGeometry(0.06, 0.06, 0.03, 2, 0.008);
+    LOG_WORDS.buttons2.forEach((label, i) => {
+      const bm = new THREE.MeshStandardMaterial({ color: lin('#D8DCD2'), roughness: 0.35, metalness: 0, emissive: lin(i === 0 ? '#FFFFFF' : SH.logGreen), emissiveIntensity: 0, envMap: env, envMapIntensity: 0.5 });
+      this.buttonMats.push(bm);
+      const btn = new THREE.Mesh(btnG, bm);
+      btn.position.set(gridW / 2 - 0.05 - (2 - i) * 0.13, -gridH / 2 - P.bottom / 2, 0.01);
+      this.group.add(btn);
+      // its engraved label beside it
+      const lc = document.createElement('canvas');
+      lc.width = 256;
+      lc.height = 64;
+      const l = lc.getContext('2d')!;
+      l.fillStyle = '#0C0D0E';
+      l.fillRect(0, 0, 256, 64);
+      l.fillStyle = '#C9CCC4';
+      drawFitted(l, fitText(l, label, { x: 8, y: 6, w: 240, h: 52 }, { id: 'sixteen/log/panel-button', family: CF.display7, weight: 700, maxSize: 44, minSize: 12, upper: true, align: 'center', valign: 'middle', tracking: 0.12, maxLines: 1 }));
+      const lt = new THREE.CanvasTexture(lc);
+      lt.colorSpace = THREE.SRGBColorSpace;
+      const lab = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.025), new THREE.MeshStandardMaterial({ map: lt, roughness: 0.4, envMap: env, envMapIntensity: 0.3 }));
+      lab.position.set(btn.position.x, btn.position.y + 0.05, -0.0005);
+      this.group.add(lab);
+    });
+    // labels default to SHARED.panel and LOG.tiles
+    const defaults: Record<string, string> = { ...SHARED.panel, ...LOG_WORDS.tiles };
+    for (const k of PANEL_KEYS) if (k !== 'readout') this.labels.set(k, [{ t: -Infinity, text: defaults[k] ?? k }]);
     if (o.defaults !== false) this.canonical();
   }
 
@@ -177,10 +319,15 @@ export class ShPanel {
     const smart = wordT(ck, 'ch1', 'Just a little smart', 'smart', 100.86);
     const release = wordT(ck, 'outro', 'Prepare for release.', 'release', 249.24);
     this.set('loaded', sable, 'flicker');
-    ['alarms', 'honeypots', 'monitor', 'status', 'readout'].forEach((k, i) => this.set(k, begin + 0.25 + i * 0.09, 'on'));
-    this.set('riemann', begin + 0.25 + 5 * 0.09, 'blink');
+    const ripple = ['gpus', 'staff', 'network', 'readout', 'alarms', 'honeypots', 'monitor', 'status', 'cooling', 'power'];
+    ripple.forEach((k, i) => this.set(k, begin + 0.25 + i * 0.075, 'on'));
+    this.set('riemann', begin + 0.25 + ripple.length * 0.075, 'blink');
     this.set('capability', smart, 'flicker');
     this.set('release', release, 'flicker');
+    // the last engineers leave in v1 (builder B's ghosts go through the door on these words)
+    const L1 = 'They left the lab lights on tonight';
+    const out = [wordT(ck, 'v1', L1, 'lab', 49.3), wordT(ck, 'v1', L1, 'on', 50.64), wordT(ck, 'v1', L1, 'tonight', 52.03, 0, true)];
+    out.forEach((t, i) => this.relabel('staff', t, LOG_WORDS.staff(2 - i)));
   }
 
   set(key: TileKey, t: number, s: TileState) {
@@ -200,58 +347,18 @@ export class ShPanel {
     return this;
   }
 
-  /** draw every distinct legend into the face (unlit) and glow (lit) atlases */
+  /** build (or fetch the shared) legend atlas for every text any tile shows */
   compile() {
     if (this.compiled) return;
     this.compiled = true;
     const texts = new Set<string>();
     for (const a of this.labels.values()) for (const l of a) texts.add(l.text);
-    const list = [...texts];
-    this.atlasRows = Math.ceil(list.length / this.atlasCols);
-    for (const cv of [this.faceCanvas, this.glowCanvas]) {
-      cv.width = SLOT_W * this.atlasCols;
-      cv.height = SLOT_H * this.atlasRows;
-    }
-    const fc = this.faceCanvas.getContext('2d')!;
-    const gc = this.glowCanvas.getContext('2d')!;
-    list.forEach((text, i) => {
-      this.slotOf.set(text, i);
-      const x = (i % this.atlasCols) * SLOT_W;
-      const y = Math.floor(i / this.atlasCols) * SLOT_H;
-      // unlit: milky frosted acrylic, a hint of green, the legend engraved and filled black
-      let g = fc.createLinearGradient(x, y, x, y + SLOT_H);
-      g.addColorStop(0, '#9FAEA2');
-      g.addColorStop(1, '#8C9C90');
-      fc.fillStyle = g;
-      fc.fillRect(x, y, SLOT_W, SLOT_H);
-      // lit: the lamp's hot centre through the diffuser, cooler corners
-      const rg = gc.createRadialGradient(x + SLOT_W / 2, y + SLOT_H * 0.55, 10, x + SLOT_W / 2, y + SLOT_H / 2, SLOT_W * 0.62);
-      rg.addColorStop(0, '#C8FFD6');
-      rg.addColorStop(0.35, '#6CFF98');
-      rg.addColorStop(1, '#1C9E49');
-      gc.fillStyle = rg;
-      gc.fillRect(x, y, SLOT_W, SLOT_H);
-      const r = fitText(fc, text, { x: x + 26, y: y + 22, w: SLOT_W - 52, h: SLOT_H - 44 }, { id: 'sixteen/log/panel-tile', family: CF.display7, weight: 700, maxSize: 96, minSize: 28, upper: true, align: 'center', valign: 'middle', maxLines: 2, tracking: 0.04, lineHeight: 1.0 });
-      fc.fillStyle = '#121412';
-      drawFitted(fc, r);
-      gc.fillStyle = '#0B140D';
-      drawFitted(gc, r);
-    });
-    this.faceTex = new THREE.CanvasTexture(this.faceCanvas);
-    this.glowTex = new THREE.CanvasTexture(this.glowCanvas);
-    for (const t of [this.faceTex, this.glowTex]) {
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 8;
-    }
-    for (const [k, tile] of this.tiles) {
-      if (k === 'readout') continue;
-      tile.face = this.faceTex.clone();
-      tile.glow = this.glowTex.clone();
-      for (const t of [tile.face, tile.glow]) t.repeat.set(1 / this.atlasCols, 1 / this.atlasRows);
-      tile.mat.map = tile.face;
-      tile.mat.emissiveMap = tile.glow;
-      tile.mat.needsUpdate = true;
-    }
+    const list = [...texts].sort();
+    const at = legendAtlas(list);
+    this.legendTex = at.tex;
+    this.slotOf = at.slot;
+    this.atlasRows = at.rows;
+    for (const [k, tile] of this.tiles) if (k !== 'readout') tile.u.uLegend.value = at.tex;
   }
 
   private labelAt(key: string, t: number) {
@@ -262,7 +369,7 @@ export class ShPanel {
     return { text: cur.text, since: cur.t };
   }
 
-  /** a tile's lamp level at t (0–1), incandescent: ~80 ms up, ~150 ms down */
+  /** a tile's lamp level at t (0–1), incandescent: ~70 ms up, ~140 ms down */
   level(key: TileKey, t: number): number {
     const a = this.keys.get(key);
     if (!a || !a.length || t < a[0].t) return 0;
@@ -277,7 +384,7 @@ export class ShPanel {
     let v = prev + (target - prev) * u;
     // a relabel dips the lamp
     const l = this.labelAt(key, t);
-    if (Number.isFinite(l.since)) v *= 1 - 0.85 * Math.exp(-Math.max(0, t - l.since) / 0.12) * (t >= l.since ? 1 : 0);
+    if (Number.isFinite(l.since) && t >= l.since) v *= 1 - 0.9 * Math.exp(-(t - l.since) / 0.12);
     return v;
   }
 
@@ -285,8 +392,7 @@ export class ShPanel {
     if (typeof s === 'number') return s;
     if (s === 'on') return 1;
     if (s === 'off') return 0;
-    if (s === 'blink') return Math.sin((t - t0) * Math.PI * 2 * 0.9) > -0.35 ? 1 : 0.04;
-    // flicker: a warm-up stutter, then on
+    if (s === 'blink') return Math.sin((t - t0) * Math.PI * 2 * 0.8) > -0.4 ? 1 : 0.05;
     const d = t - t0;
     if (d > 0.62) return 1;
     const pat = [1, 0, 0.8, 0.1, 0, 1, 0.3, 1, 1, 0.6, 1];
@@ -296,8 +402,7 @@ export class ShPanel {
   /** the readout's digits */
   prepare(t: number) {
     this.compile();
-    const pct = interpreted(this.clock, t);
-    const s = SHARED.interpreted(pct);
+    const s = SHARED.interpreted(interpreted(this.clock, t));
     if (s === this.readoutText) return;
     this.readoutText = s;
     drawSevenSeg(this.readoutCanvas, s.replace('%', ''), SHARED.panel.interpreted);
@@ -306,27 +411,30 @@ export class ShPanel {
 
   update(t: number) {
     this.compile();
+    const cols = ATLAS_COLS;
     for (const [k, tile] of this.tiles) {
       const v = this.level(k, t);
       if (k === 'readout') {
-        tile.mat.emissiveIntensity = PANEL.glow * 0.9 * v;
+        this.readoutMat.emissiveIntensity = PANEL.glow * 0.85 * v;
         continue;
       }
       const slot = this.slotOf.get(this.labelAt(k, t).text) ?? 0;
-      const ox = (slot % this.atlasCols) / this.atlasCols;
-      const oy = 1 - (Math.floor(slot / this.atlasCols) + 1) / this.atlasRows;
-      tile.face.offset.set(ox, oy);
-      tile.glow.offset.set(ox, oy);
-      tile.mat.emissiveIntensity = PANEL.glow * v;
-      // a lit tile's face is the glow itself: dim the unlit look under it
-      tile.mat.color.setScalar(0.55 * (1 - 0.8 * v) + 0.05);
+      const sx = 1 / cols;
+      const sy = 1 / this.atlasRows;
+      // rows were flipped: slot row r sits at v = 1 − (r + 1) / rows
+      tile.u.uSlot.value.set((slot % cols) * sx, 1 - (Math.floor(slot / cols) + 1) * sy, sx, sy);
+      tile.u.uLevel.value = v;
     }
+    // the buttons: TEST dark, ACK and RESET lit faintly once the run is on
+    const on = this.level('alarms', t);
+    this.buttonMats[1].emissiveIntensity = 0.25 * on;
+    this.buttonMats[2].emissiveIntensity = 0.25 * on;
   }
 
   anchor(key: TileKey | 'title' | 'center') {
     const p = new THREE.Vector3();
     if (key === 'center') p.set(0, 0, 0);
-    else if (key === 'title') p.copy(this.titleMesh.position);
+    else if (key === 'title') p.copy(this.titlePos);
     else p.copy(this.tiles.get(key)?.pos ?? new THREE.Vector3());
     this.group.updateWorldMatrix(true, false);
     return p.applyMatrix4(this.group.matrixWorld);
@@ -349,70 +457,69 @@ const SEG: Record<string, string> = {
   ' ': '',
 };
 
-/** draws `digits` (e.g. '34', '6', '0.3') right-aligned on 3 positions, the legend above, '%' after */
+/** `digits` (e.g. '34', '6', '0.3') right-aligned on 3 positions; the legend above, '%' after */
 function drawSevenSeg(cv: HTMLCanvasElement, digits: string, legend: string) {
   const c = cv.getContext('2d')!;
   const W = cv.width;
   const H = cv.height;
-  // the smoked window
-  c.fillStyle = '#050806';
+  // the smoked window, a faint reflection band
+  const bg = c.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, '#07100A');
+  bg.addColorStop(0.5, '#040805');
+  bg.addColorStop(1, '#060C08');
+  c.fillStyle = bg;
   c.fillRect(0, 0, W, H);
-  // the legend, screened in pale green above the digits
-  c.fillStyle = '#5FAF79';
-  drawFitted(c, fitText(c, legend, { x: 20, y: 8, w: W - 40, h: 48 }, { id: 'sixteen/log/readout-legend', family: CF.display7, weight: 700, maxSize: 40, minSize: 14, upper: true, align: 'left', valign: 'middle', tracking: 0.16, maxLines: 1 }));
-  // parse into 3 positions with decimal points
+  // the legend, screened in pale green on the window
+  c.fillStyle = '#6FBF89';
+  drawFitted(c, fitText(c, legend, { x: 44, y: 34, w: W - 88, h: 92 }, { id: 'sixteen/log/readout-legend', family: CF.display7, weight: 700, maxSize: 84, minSize: 20, upper: true, align: 'center', valign: 'middle', tracking: 0.2, maxLines: 1 }));
+  c.fillRect(44, 138, W - 88, 4);
   const pos: { ch: string; dp: boolean }[] = [];
   for (const ch of digits) {
     if (ch === '.' && pos.length) pos[pos.length - 1].dp = true;
     else pos.push({ ch, dp: false });
   }
   while (pos.length < 3) pos.unshift({ ch: ' ', dp: false });
-  const dh = 150;
-  const dw = 78;
-  const th = 14;
-  const x0 = 40;
-  const y0 = 70;
-  const sl = 0.12; // slant
+  const dh = H * 0.5;
+  const dw = W * 0.17;
+  const th = dw * 0.2;
+  const gap = W * 0.07;
+  const x0 = W * 0.08;
+  const y0 = H * 0.3;
+  const sl = 0.1;
   const on = SH.logGreen;
-  const off = '#0C1F12';
+  const off = '#0E2314';
   pos.slice(-3).forEach((p, i) => {
-    const ox = x0 + i * (dw + 34);
+    const ox = x0 + i * (dw + gap);
     const segs = SEG[p.ch] ?? '';
+    const sk = (x: number, y: number) => [ox + x + (y0 + dh - y) * sl, y] as const;
     const seg = (name: string, ax: number, ay: number, bx: number, by: number) => {
       c.fillStyle = segs.includes(name) ? on : off;
-      const sk = (x: number, y: number) => [ox + x + (dh - (y - y0)) * sl * 0.5, y] as const;
       const horiz = ay === by;
+      const pts = horiz
+        ? [sk(ax + th / 2, ay), sk(ax + th, ay - th / 2), sk(bx - th, by - th / 2), sk(bx - th / 2, by), sk(bx - th, by + th / 2), sk(ax + th, ay + th / 2)]
+        : [sk(ax, ay + th / 2), sk(ax + th / 2, ay + th), sk(bx + th / 2, by - th), sk(bx, by - th / 2), sk(bx - th / 2, by - th), sk(ax - th / 2, ay + th)];
       c.beginPath();
-      if (horiz) {
-        const pts = [sk(ax + th / 2, ay), sk(ax + th, ay - th / 2), sk(bx - th, by - th / 2), sk(bx - th / 2, by), sk(bx - th, by + th / 2), sk(ax + th, ay + th / 2)];
-        c.moveTo(...pts[0]);
-        for (const q of pts.slice(1)) c.lineTo(...q);
-      } else {
-        const pts = [sk(ax, ay + th / 2), sk(ax + th / 2, ay + th), sk(bx + th / 2, by - th), sk(bx, by - th / 2), sk(bx - th / 2, by - th), sk(ax - th / 2, ay + th)];
-        c.moveTo(...pts[0]);
-        for (const q of pts.slice(1)) c.lineTo(...q);
-      }
+      c.moveTo(...pts[0]);
+      for (const q of pts.slice(1)) c.lineTo(...q);
       c.closePath();
       c.fill();
     };
-    const L = 0;
-    const R = dw;
     const T = y0;
     const M = y0 + dh / 2;
     const B = y0 + dh;
-    seg('a', L, T, R, T);
-    seg('g', L, M, R, M);
-    seg('d', L, B, R, B);
-    seg('f', L, T, L, M);
-    seg('b', R, T, R, M);
-    seg('e', L, M, L, B);
-    seg('c', R, M, R, B);
+    seg('a', 0, T, dw, T);
+    seg('g', 0, M, dw, M);
+    seg('d', 0, B, dw, B);
+    seg('f', 0, T, 0, M);
+    seg('b', dw, T, dw, M);
+    seg('e', 0, M, 0, B);
+    seg('c', dw, M, dw, B);
     c.fillStyle = p.dp ? on : off;
     c.beginPath();
-    c.arc(ox + R + 16, B, 8, 0, Math.PI * 2);
+    c.arc(ox + dw + gap * 0.45, B, th * 0.6, 0, Math.PI * 2);
     c.fill();
   });
-  // '%', screened like the legend
-  c.fillStyle = '#5FAF79';
-  drawFitted(c, fitText(c, '%', { x: x0 + 3 * (dw + 34) + 6, y: y0 + 40, w: W - (x0 + 3 * (dw + 34) + 6) - 12, h: dh - 40 }, { id: 'sixteen/log/readout-pct', family: CF.display7, weight: 700, maxSize: 110, minSize: 20, align: 'left', valign: 'bottom', maxLines: 1 }));
+  c.fillStyle = '#6FBF89';
+  const px = x0 + 3 * (dw + gap) - gap * 0.2;
+  drawFitted(c, fitText(c, '%', { x: px, y: y0 + dh * 0.45, w: W - px - 30, h: dh * 0.55 }, { id: 'sixteen/log/readout-pct', family: CF.display7, weight: 700, maxSize: 200, minSize: 20, align: 'left', valign: 'bottom', maxLines: 1 }));
 }

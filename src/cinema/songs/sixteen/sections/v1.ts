@@ -1,16 +1,343 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, clamp01 } from '../../../kit/anim.ts';
+import { move, curveV3, type KeyV3 } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
+import { V1, SHARED } from '../copy.ts';
+import { SH } from '../palette.ts';
+import { nightHour, runClock, nightAnchors } from '../night.ts';
+import { HALL, gradeExposure, gradeLog, type ShHall } from '../../../heroes/sh-hall.ts';
+import { Ghost, walkPath, type GhostPose, type Trails } from '../../../heroes/sh-trails.ts';
+import type { ShLog } from '../../../heroes/sh-log.ts';
+import { buildWorld } from './v1-world.ts';
+import { v1Times, type V1Times } from './v1-time.ts';
+import { streams, railDashes, nerves, railPoints } from './v1-trails.ts';
+import { caption, tag, ledger, env } from './v1-hud.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-10.md). */
+/**
+ * VERSE 1 · 45.8–67.4 · "They left the lab lights on tonight" (builder B).
+ * Storyboard: docs/storyboard-10.md › V1. Brief: docs/book/10-sixteen-hours.md. Book: Ch. 7, Sable running "in
+ * the nighttime quiet of the Galvanic lab": a hundred vectors a second across 200,000 GPUs for sixteen hours,
+ * over a trillion in all, fourteen thousand years of a person thinking (a lower bound); "not like 200,000
+ * people talking … more like 200,000 brains sharing memories and what they learn".
+ *
+ * Shots (chosen by the FRAME's time, so a cut never blends two shots inside one frame's shutter):
+ *   S1  45.8 → "lights"   THE GLASS from the hall, past the tripod camera: the lit control room in the dark
+ *                         hall; the last three engineers walk out as long-exposure ghosts (coat, mug, papers),
+ *                         one through the door on each of "lab", "on", "tonight"
+ *   S2a "lights" → "on"+  inside: the room's lights stay on; the printer, alone, types ALARMS RUNG: 0 ✓
+ *                         (SHARED.log at hour 0.2), the hall's blue through the glass behind it
+ *   S2b → "Set"           the panel: STAFF ON SITE counts 1 → 0 as the last one goes ("tonight"). Nobody is
+ *                         watching but the log
+ *   S3  "Set" → "A"       THE CRANE over the aisles: the ten overhead banks switch off one by one from "Set" to
+ *                         "light", leaving only the GPUs' own light; the thought-trails thicken
+ *   S4  "A hundred thoughts a second,"   MACRO on one server's LED rail: every LED's light leaves it pulsing
+ *                         100 times a second, a dashed trail; each dash is one "thought" (caption)
+ *   S5  "times two hundred thousand minds"   the pull back and up to the whole field, every GPU pulsing, and
+ *                         trails linking across the hall like nerves (caption: one mind, 200,000 pieces)
+ *   S6  "Fourteen thousand years of thinking in a night"   THE SUM: the printer runs it like an adding-machine
+ *                         tape, the total on "Fourteen", OVER 14,000 YEARS on "years", (AT LEAST) on "night";
+ *                         the thought counter races
+ * Words: copy.ts V1 (and LOG, SHARED). Word times: v1-time.ts. World: v1-world.ts (A's hall, B's log). Trails:
+ * v1-trails.ts. HUD: v1-hud.ts. Edit map: ../EDIT.md (B · V1).
+ */
+
+// ---------------------------------------------------------------- tweakables (world metres; l = 16:9, p = 9:16)
+/** the ghosts' walking speed (m/s) and their smear (s of movement in a frame) */
+const GHOST_SPEED = 1.15;
+const GHOST_SMEAR = 0.6;
+/** the door: opens this long before a ghost reaches it, closes this long after */
+const DOOR_OPEN = 0.9;
+const DOOR_CLOSE = 1.1;
+/** S1: the glass from the hall past the tripod; dolly (m) over the shot */
+const S1_CAM = {
+  l: { pos: new THREE.Vector3(-0.2, 1.62, -5.6), tgt: new THREE.Vector3(-2.0, 1.35, 4.2), fov: 34 },
+  p: { pos: new THREE.Vector3(-1.2, 1.6, -5.2), tgt: new THREE.Vector3(-2.4, 1.4, 4.2), fov: 54 },
+};
+const S1_DOLLY = 0.9;
+/** S2a: the printer from its front (cut on "lights"); S2b: the STAFF tile (cut this long after "on") */
+const S2A_CAM = {
+  l: { s: 30, col: 34, off: new THREE.Vector3(-0.16, 0.16, 0.5), fov: 30 },
+  p: { s: 40, col: 30, off: new THREE.Vector3(-0.1, 0.14, 0.52), fov: 44 },
+};
+const S2B_AFTER_ON = 0.62;
+const S2B_CAM = {
+  l: { pos: new THREE.Vector3(1.25, 1.95, 4.75), fov: 26 },
+  p: { pos: new THREE.Vector3(0.9, 1.95, 4.6), fov: 40 },
+};
+/** S3: the crane (start → end) */
+const S3_CAM = {
+  l: { a: new THREE.Vector3(-5.6, 5.9, -5.2), b: new THREE.Vector3(-6.4, 7.9, -7.4), tgt: new THREE.Vector3(1.5, 1.0, -58), fov: 42 },
+  p: { a: new THREE.Vector3(-3.6, 5.9, -5.2), b: new THREE.Vector3(-4.2, 7.9, -7.4), tgt: new THREE.Vector3(1.0, 0.6, -50), fov: 66 },
+};
+/** S4: the rail macro: the camera's offset from the rail's middle (into the aisle, up, along) and its track */
+const S4_OFF = { l: new THREE.Vector3(-0.2, 0.035, 0.2), p: new THREE.Vector3(-0.24, 0.03, 0.16) };
+const S4_TRACK = 0.2;
+const S4_FOV = { l: 30, p: 44 };
+/** S5: the pull back's end (the whole field) */
+const S5_END = {
+  l: { pos: new THREE.Vector3(0.4, 7.2, -4.6), tgt: new THREE.Vector3(0.6, 0.8, -60), fov: 44 },
+  p: { pos: new THREE.Vector3(0.3, 7.2, -4.6), tgt: new THREE.Vector3(0.4, 0.4, -50), fov: 68 },
+};
+/** S6: the sum close-up: lens offset from the newest printed line, and the fov */
+const S6_CAM = {
+  l: { s: 30, col: 22, off: new THREE.Vector3(0.0, 0.05, 0.22), fov: 24 },
+  p: { s: 34, col: 19, off: new THREE.Vector3(0.0, 0.05, 0.22), fov: 44 },
+};
+/** the sum's print speed (characters a second) and where it starts (column) */
+const SUM_CPS = 230;
+/** blank lines fed after the total and after (AT LEAST), so each clears the ribbon the moment it's printed */
+const SUM_LIFT = 2;
+
+// ---------------------------------------------------------------- state
+interface St {
+  T: V1Times;
+  hall: ShHall;
+  log: ShLog;
+  ghosts: { g: Ghost; walk: (t: number) => GhostPose; door: number }[];
+  streams: Trails;
+  dashes: Trails;
+  nerves: Trails;
+  rail: ReturnType<typeof railPoints>;
+  sumJobs: { total: number; years: number; atLeast: number; first: number };
+  banks: number[];
+  begin: number;
+}
+const ST = new WeakMap<SectionCtx, St>();
+
+type ShotId = 'S1' | 'S2a' | 'S2b' | 'S3' | 'S4' | 'S5' | 'S6';
+function shotAt(T: V1Times, ft: number): { s: ShotId; a: number; b: number } {
+  const cuts: [ShotId, number][] = [
+    ['S1', -Infinity],
+    ['S2a', T.lights - 0.04],
+    ['S2b', T.on + S2B_AFTER_ON],
+    ['S3', T.set - 0.06],
+    ['S4', T.a - 0.1],
+    ['S5', T.times - 0.08],
+    ['S6', T.fourteen - 0.12],
+  ];
+  let i = 0;
+  while (i + 1 < cuts.length && ft >= cuts[i + 1][1]) i++;
+  return { s: cuts[i][0], a: cuts[i][1], b: cuts[i + 1]?.[1] ?? T.t1 };
+}
+
+/** a walk that passes the door (z = room back wall) exactly at tDoor */
+function walkThrough(points: THREE.Vector3[], tDoor: number) {
+  const L: number[] = [0];
+  for (let i = 1; i < points.length; i++) L.push(L[i - 1] + points[i].distanceTo(points[i - 1]));
+  const total = L[L.length - 1];
+  let t0 = tDoor - total * 0.8 / GHOST_SPEED;
+  const dur = total / GHOST_SPEED;
+  // walkPath eases in and out; find where it crosses the door and shift the walk so that happens at tDoor
+  const zDoor = HALL.room.z1;
+  for (let it = 0; it < 3; it++) {
+    const w = walkPath(points, t0, t0 + dur);
+    let lo = t0;
+    let hi = t0 + dur;
+    for (let k = 0; k < 40; k++) {
+      const m = (lo + hi) / 2;
+      if (w(m).pos.z < zDoor) lo = m;
+      else hi = m;
+    }
+    t0 += tDoor - lo;
+  }
+  return walkPath(points, t0, t0 + dur, { arms: 'carry' });
+}
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#3D7BFF';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = v1Times(ctx);
+    const { hall, log } = await buildWorld(ctx);
+    // THE SUM, printed like an adding-machine tape (S6); the counter races beside it
+    const sumAt = T.fourteen + 0.02;
+    const first = log.printLine(V1.sum[0], sumAt, { cps: SUM_CPS, dir: 'ltr' });
+    for (let i = 1; i < V1.sum.length; i++) log.printLine(V1.sum[i], sumAt, { cps: SUM_CPS, dir: 'ltr', bold: i === V1.sum.length - 1 });
+    // lift the total clear of the ribbon so it can be read as the counter lands
+    log.feed(SUM_LIFT, sumAt + 0.05);
+    const years = log.printLine(V1.years[0], T.years, { cps: SUM_CPS, dir: 'ltr', bold: true });
+    log.printLine(V1.years[1], T.years, { cps: SUM_CPS, dir: 'ltr', bold: true });
+    log.printLine(V1.rate, T.thinking2, { cps: SUM_CPS, dir: 'ltr' });
+    const atLeast = log.printLine(V1.atLeast, T.night, { cps: SUM_CPS * 0.7, dir: 'ltr', bold: true });
+    log.feed(SUM_LIFT, T.night + 0.05);
+    log.compile();
+    // the ghosts: the last three engineers, each out through the door on its word
+    const D = HALL.slots.door.pos;
+    const out = [T.lab, T.on, T.tonightEnd];
+    const routes = [
+      [V(-2.6, 0, 1.7), V(-3.7, 0, 3.7), V(D.x, 0, 6.3), V(D.x, 0, 7.2), V(D.x, 0, 9.2)],
+      [V(1.75, 0, 2.5), V(0.1, 0, 3.7), V(-2.9, 0, 5.3), V(D.x, 0, 6.5), V(D.x, 0, 7.2), V(D.x, 0, 9.2)],
+      [V(1.4, 0, 6.05), V(-1.6, 0, 6.25), V(D.x, 0, 6.55), V(D.x, 0, 7.2), V(D.x, 0, 9.2)],
+    ];
+    const carry: ('coat' | 'mug' | 'paper')[] = ['coat', 'mug', 'paper'];
+    const ghosts = routes.map((r, i) => {
+      const g = new Ghost({ carry: carry[i], seed: i * 3.7, height: [1.8, 1.7, 1.75][i], color: '#FFE2C2' });
+      ctx.group.add(g.group);
+      return { g, walk: walkThrough(r, out[i]), door: out[i] };
+    });
+    // the light
+    const st = streams();
+    const da = railDashes();
+    const ne = nerves(hall, T.times - 0.1, T.minds + 0.4, 320);
+    ctx.group.add(st.mesh, da.mesh, ne.mesh);
+    const banks = Array.from({ length: 10 }, (_, i) => T.set + ((T.light - T.set) * i) / 9);
+    ST.set(ctx, {
+      T,
+      hall,
+      log,
+      ghosts,
+      streams: st,
+      dashes: da,
+      nerves: ne,
+      rail: railPoints(),
+      sumJobs: { total: first.t0, years: years.t0, atLeast: atLeast.t0, first: first.lines[0] },
+      banks,
+      begin: nightAnchors(ctx.clock)[0][0],
+    });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  prepare(ctx, t) {
+    ST.get(ctx)?.log.prepare(t);
+  },
+
+  update(ctx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { T, hall, log } = st;
+    const cin = ctx.cin;
+    const t = sub.t;
+    const k = cin.portrait ? 'p' : 'l';
+    const { s, a, b } = shotAt(T, sub.frameT);
+    const u = seg(t, a === -Infinity ? T.t0 : a, b);
+    log.update(t);
+
+    // ---- camera
+    let aperture = 0.012;
+    let focus: number | undefined;
+    if (s === 'S1') {
+      const c = S1_CAM[k];
+      const dir = c.tgt.clone().sub(c.pos).normalize();
+      const pos = c.pos.clone().addScaledVector(dir, S1_DOLLY * move(t, T.t0, b + 0.5, { pIn: 1.4, pOut: 1.6 }));
+      focus = pos.distanceTo(V(-1, 1.5, 3.5));
+      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.03, focus });
+    } else if (s === 'S2a') {
+      const c = S2A_CAM[k];
+      const tgt = log.paperPoint(c.s, c.col);
+      const push = 0.08 * move(t, a, b, { pIn: 1.5, pOut: 1.5 });
+      const pos = tgt.clone().add(c.off);
+      pos.addScaledVector(tgt.clone().sub(pos).normalize(), push);
+      cin.shot(pos, tgt, { fov: c.fov, aperture: 0.004, focus: pos.distanceTo(tgt) });
+    } else if (s === 'S2b') {
+      const c = S2B_CAM[k];
+      const tgt = log.panel.anchor('staff');
+      const dir = tgt.clone().sub(c.pos).normalize();
+      const pos = c.pos.clone().addScaledVector(dir, 0.35 * move(t, a, b + 0.4, { pIn: 1.3, pOut: 1.8 }));
+      cin.shot(pos, tgt, { fov: c.fov, aperture: 0.01, focus: pos.distanceTo(tgt) });
+    } else if (s === 'S3') {
+      const c = S3_CAM[k];
+      const pos = c.a.clone().lerp(c.b, move(t, a - 0.3, b + 0.6, { pIn: 1.6, pOut: 1.4 }));
+      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.02, focus: 26 });
+    } else if (s === 'S4' || s === 'S5') {
+      const R = st.rail;
+      const mid = R.a.clone().lerp(R.b, 0.5);
+      const off = S4_OFF[k];
+      const tr = S4_TRACK * move(t, T.a - 0.3, T.times + 0.1, { pIn: 1.2, pOut: 1.2 });
+      const p4 = mid.clone().add(off).add(V(0, 0, -tr));
+      const t4 = mid.clone().add(V(0, -0.005, -0.12 - tr));
+      if (s === 'S4') {
+        cin.shot(p4, t4, { fov: S4_FOV[k], aperture: 0.0025, focus: p4.distanceTo(t4) });
+      } else {
+        // the pull back: out of the rack face, back into the main aisle and up over the hall
+        const E = S5_END[k];
+        const keys: KeyV3[] = [
+          { t: a, p: p4, d: V(-0.25, 0.02, 0.1) },
+          { t: a + 0.9, p: V(0.9, 1.7, mid.z + 2.4) },
+          { t: b + 0.2, p: E.pos },
+        ];
+        const pos = curveV3(t, keys);
+        const w = smooth(seg(t, a, b - 0.4));
+        const tgt = t4.clone().lerp(E.tgt, w);
+        const fov = S4_FOV[k] + (E.fov - S4_FOV[k]) * smooth(seg(t, a + 0.3, b));
+        cin.shot(pos, tgt, { fov, aperture: 0.006 + 0.01 * w, focus: Math.max(0.2, pos.distanceTo(tgt) * (0.12 + 0.6 * w)) });
+      }
+    } else {
+      // S6: the sum, close on the newest printed line
+      const c = S6_CAM[k];
+      const tgt = log.paperPoint(c.s, c.col);
+      const drift = move(t, a, b, { pIn: 1.3, pOut: 1.3 });
+      const pos = tgt.clone().add(c.off).add(V(0.01 * drift, -0.01 * drift, -0.025 * drift));
+      cin.shot(pos, tgt, { fov: c.fov, aperture: 0.0007, focus: pos.distanceTo(tgt) });
+    }
+
+    // ---- grade
+    if (s === 'S2a' || s === 'S2b' || s === 'S6') gradeLog(cin, { exposure: s === 'S6' ? 0.95 : 1.0 });
+    else gradeExposure(cin);
+
+    // ---- the ghosts and the door
+    let door = 0;
+    for (const gh of st.ghosts) {
+      door = Math.max(door, clamp01((t - (gh.door - DOOR_OPEN)) / 0.5) * clamp01((gh.door + DOOR_CLOSE - t) / 0.6));
+      gh.g.update(t, { at: gh.walk, smear: GHOST_SMEAR, copies: 16, opacity: s === 'S1' ? 0.5 : 0.4, light: 1.0 });
+      gh.g.group.visible = t < gh.door + 1.5;
+    }
+
+    // ---- the hall
+    const bankLv = (i: number) => (t < st.banks[i] ? 1 : Math.max(0, 1 - (t - st.banks[i]) / 0.06) * (0.3 + 0.7 * Math.abs(Math.sin((t - st.banks[i]) * 90))));
+    const dark = smooth(seg(t, T.set, T.lightEnd + 0.3));
+    hall.update(cin, {
+      t,
+      field: { run: 1, gain: 1 + 0.25 * dark, breath: 0.25, kick: ctx.clock.audio.kickP(t) },
+      banks: (i: number) => bankLv(i),
+      haze: 1,
+      stars: { hour: nightHour(ctx.clock, t) },
+      room: { light: 1, green: 1, door },
+      tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
+    });
+
+    // ---- the light
+    const open = st.begin;
+    st.streams.update(t, { exposure: 2.4, open, gain: s === 'S4' ? 0 : 0.5 + 0.9 * dark, tailFade: 0.5 }, cin.pxH);
+    st.dashes.update(t, { exposure: 0.42, open, gain: s === 'S4' || s === 'S5' ? 1 : 0, tailFade: 0.2, minPx: 1.2 }, cin.pxH);
+    st.dashes.mesh.visible = s === 'S4' || s === 'S5';
+    st.nerves.update(t, { exposure: 0.9, open, gain: s === 'S5' ? 0.75 : 0, tailFade: 0.7, width: 0.7 }, cin.pxH);
+    st.nerves.mesh.visible = s === 'S5' || s === 'S3';
+  },
+
+  hud(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const { T } = st;
+    const { s } = shotAt(T, t);
+    if (s === 'S4') {
+      caption(cin, V1.thought, { id: 'sixteen/v1/thought', y: P ? 0.2 : 0.16, a: env(t, T.a + 0.1, T.times - 0.1), frame: 15 });
+      const R = st.rail;
+      const led = cin.project(R.a.clone().lerp(R.b, 3 / 7));
+      tag(cin, V1.rail, led.x + (P ? 60 : 120), led.y - (P ? 170 : 150), { id: 'sixteen/v1/rail', a: env(t, T.hundred, T.times - 0.1), tx: led.x, ty: led.y, align: 'left' });
+      const dash = cin.project(R.a.clone().lerp(R.b, 3 / 7).add(V(-0.03, 0, -0.16)));
+      tag(cin, V1.dashes, dash.x, dash.y + (P ? 200 : 170), { id: 'sixteen/v1/dashes', a: env(t, T.thoughts, T.times - 0.1), tx: dash.x, ty: dash.y });
+    } else if (s === 'S5') {
+      caption(cin, V1.minds, { id: 'sixteen/v1/minds', y: P ? 0.2 : 0.16, a: env(t, T.two, T.fourteen - 0.15), frame: 16 });
+    } else if (s === 'S6') {
+      // the thought counter races as the sum prints, landing on the total
+      const total = 1_152_000_000_000;
+      const u = smooth(seg(t, T.fourteen - 0.1, st.sumJobs.years));
+      const n = Math.round(total * Math.pow(u, 2.2));
+      ledger(cin, [V1.counter, n.toLocaleString('en-US')], { id: 'sixteen/v1/counter', x: P ? 0.5 : 0.82, y: P ? 0.14 : 0.42, a: env(t, T.fourteen, T.t1 + 1), size: P ? 38 : 30 });
+    }
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const st = ST.get(ctx);
+    if (!st) return { ...VOICES };
+    const { s } = shotAt(st.T, t);
+    if (s === 'S6') return { ...VOICES, place: ctx.cin.portrait ? 0.78 : 0.86 };
+    if (s === 'S2b') return { ...VOICES, place: 'low' };
+    return { ...VOICES, place: 'low' };
+  },
 };
 export default section;
