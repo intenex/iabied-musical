@@ -51,9 +51,9 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 | builder | owns | status |
 |---|---|---|
 | qz-a | intro, ch1; heroes `qz-studio.ts` (+ qz-rig, qz-fx, qz-house, qz-board, qz-glyph), `qz-chorus.ts` | **SIGNED OFF** (round 2: c6939de, EDIT 68d3b18). Rubric 4+ in both aspects, Style 4. Recheck the hostess shots after B's face work at the seams pass |
-| qz-b | v1; heroes `qz-puppets.ts` (+ parts, mesh, mat), `qz-podium.ts` | Puppet appeal round 2 **approved** (ef8d4af; plus `cardFace`). Remaining small notes: a crisp bow tie, finer hair grooves. Building v1 in Studio Nine; director review pending |
+| qz-b | v1; heroes `qz-puppets.ts` (+ parts, mesh, mat), `qz-podium.ts` | Puppets approved (ef8d4af). v1 round 3 committed (e2ee0a1, note b8f5f62); the director's early notes for round 4 were sent: the WOULD IT? panel showing NOT TONIGHT'S QUESTION at 32.5; text over text at 43.5, 45.2, 46.5, 49.4 and 51.6; push in on the camera filming the LED; plaque 1 framed whole at 54.4; the bow tie. **The only builder left.** Viewfinder workaround in v1 (qz-house's TvCam hood is solid: tidy after release) |
 | qz-c | v2, v3 | **SIGNED OFF** (round 2: f446892). Rubric 4+ in both aspects, Style 5, Idea 5 |
-| qz-d | bonus, br1, br2 | Round 1 reviewed (e88c33e). **br1 signed off.** Round-2 notes for bonus and br2: the thesis tilt needs scale (an endless shaft); the hostess lit only blue at 145.8; the canopy; the 9:16 lyric over the nameplate |
+| qz-d | bonus, br1, br2 (+ br2-tower dressing) | **SIGNED OFF** (round 2: b2a4db4). Rubric 4+ in both aspects; br1 Style 5; the endless-tower thesis climb |
 | qz-e | ch2, final, outro; hero `qz-plaques.ts` (+ final-shaft) | **SIGNED OFF** (round 2: a3f5a94). Rubric 4+ in both aspects, Style 4, Camera 5 |
 
 ## Decisions and notes
