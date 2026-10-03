@@ -12,9 +12,11 @@ Spans on screen (video.ts): bd 228.14–259.03, outro 259.03–303.2. First sung
 - bd built (`bd.ts`, `bd-atlas.ts`), 3 rounds: atlas plate (aquatint, conic grid, Milky Way, 6 constellations incl. CUSTOS, cartouche, legend, degree scale), ink wall with blue flares, HIC FUERUNT STELLAE, ghost rings, treaty line + rose wash + seals, TERRA, young worlds, slips, the book closing to its gilt cover, lamp out.
 - EDIT.md › E block written.
 
-## Open (bd)
-- More review rounds at full size in both aspects; qa-fit both aspects.
-- Possible polish: a foreground prop on the desk (dividers) for depth; seals larger in 9:16; the wash colours.
+- bd rounds 4–5: TERRA and its gloss moved inside the plate, 9:16 framings (TERRA, young worlds, closed cover). qa-fit clean in both aspects (228.1–303.2).
+- Final review frames: <scratchpad>/wd-e/final-bd, final-bdp, final-outro, final-outrop (session 25e2d3ff).
 
-## Exact next step (resume)
-Render the review sets in EDIT.md › E › Re-render (both aspects), score every rubric row, fix what's under 4, run qa-fit both aspects, then report to main with SubagentHandback.
+## Status
+bd and outro done; self-scored 4+ on every rubric row in both aspects (see the final report). Reported to main.
+
+## If more polish is wanted
+- a foreground prop on the desk (brass dividers) for depth in B1/B5; the seals are small in the wide B5; the 9:16 opening frame is mostly sky (by design: the match on br's night).
