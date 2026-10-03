@@ -165,6 +165,106 @@ export const B_V2 = {
 
 // ============================================================== C · V3 + CH2 (builder C)
 
+/**
+ * V3 (115.73–156.76): the scale of cells, as A PLATE FROM A NATURAL-HISTORY
+ * BOOK (sections/v3*.ts): a chromolithograph after Haeckel's *Art Forms in
+ * Nature*: a black stone ground with the figures left in reserve and printed
+ * in colour stones, numbered figures, Latin names with plain English beside
+ * them, a plate number. Then back to the view for "Fusion power".
+ * src: book Ch. 9 (a week of experiments with ribosomes at 5–10 amino acids a
+ * second, then its own better factories, generation after generation;
+ * diamond-strong machines the size of cells copying once an hour, mostly from
+ * carbon, hydrogen, oxygen and nitrogen, "to cells what airplanes are to
+ * birds"; coils in shapes beyond human ingenuity for hydrogen–boron fusion;
+ * the limit is shedding the heat, not fuel); Ch. 6 (a blade of grass and an
+ * algae cell are self-copying solar factories; algae copy themselves in hours:
+ * No. 09); brief › Facts. Every Latin name is real Latin, glossed in English.
+ */
+export const C_PLATE = {
+  /** SETUP · the plate's top margin: the book (left) and the plate number (right) */
+  book: 'ART FORMS BEYOND NATURE.',
+  plate: 'PLATE XII.',
+  /** SETUP · bottom margin, centre: the plate's title, Latin then English ("fabricae minimae" = the smallest workshops) */
+  title: 'Fabricae minimae.',
+  titleEn: 'THE TINIEST FACTORIES',
+  /** SETUP · bottom margin corners: the draughtsman's and the printer's lines every plate carries (wit, not credits) */
+  drawn: 'Drawn from nature, and past it.',
+  printed: 'Chromolith. at the sign of the wire.',
+};
+
+/** SETUP · the plate's figures, printed beside each one: number, Latin name, plain English */
+export const C_FIGS = {
+  /** the cut onto the plate (≈118.2): the blade of grass the camera dived into (No. 09's "Look outside! A blade of grass!") */
+  grass: { n: 'Fig. 1.', latin: 'Gramen.', en: 'A BLADE OF GRASS' },
+  /** ≈119.5 → "A": one algae cell dividing (No. 09; src: book Ch. 6, algae copy themselves in hours) */
+  alga: { n: 'Fig. 2.', latin: 'Alga viridis, dividing.', en: 'ONE ALGAE CELL, ×2,000' },
+  /** "A week with ribosomes, the tiny factories in cells" (src: book Ch. 9: ribosomes turn RNA into proteins) */
+  ribosome: { n: 'Fig. 3.', latin: 'Ribosoma vulgare.', en: 'THE RIBOSOME: THE TINY FACTORY IN EVERY CELL' },
+  /** the gap after "cells": the week of experiments (src: book Ch. 9, "an entire week"; Latin hebdomas = a week) */
+  week: { n: 'Fig. 4.', latin: 'Hebdomas.', en: 'ONE WEEK OF EXPERIMENTS' },
+  /** "then it never needs them again" → the instrumental (src: book Ch. 9: its own neo-ribosomes, each generation discarded for the next) */
+  tools: { n: 'Fig. 5.', latin: 'Instrumenta nova, gen. I–IV.', en: 'ITS OWN TOOLS, EACH GENERATION REPLACING THE LAST' },
+  /** "Diamond-hard machines the size of cells" (src: book Ch. 9; adamantina = of adamant, diamond-hard; horaria = hourly) */
+  machine: { n: 'Fig. 6.', latin: 'Machina adamantina horaria.', en: 'DIAMOND-HARD, THE SIZE OF A CELL' },
+  /** "the size of cells": the book's analogy as a comparison figure */
+  compare: { n: 'Fig. 7.', latin: 'Comparatio.', en: 'TO CELLS WHAT AIRPLANES ARE TO BIRDS' },
+  /** "Coils in shapes no human mind could ever dream to draw" (src: book Ch. 9, coils woven into toruses beyond human ingenuity; inexcogitabilis = that cannot be thought up) */
+  coils: { n: 'Fig. 8.', latin: 'Torus inexcogitabilis.', en: 'COILS NO HUMAN COULD HAVE DESIGNED' },
+};
+
+/** V3's other words (in shot order) */
+export const C_V3 = {
+  /** Fig. 2 (≈120 → "A"): the plain claim (src: storyboard › V3; book Ch. 6; No. 09) */
+  proof: 'PROOF IT’S POSSIBLE: ALGAE COPY THEMSELVES IN HOURS.',
+  /** Fig. 3 (from "ribosomes"): its pace (src: book Ch. 9, five to ten amino acids per second per ribosome) */
+  rate: '5–10 AMINO ACIDS PER SECOND',
+  /** Fig. 3: the ticking count under it (n = amino acids added so far) */
+  added: (n: number) => `${n} ADDED`,
+  /** Fig. 3's parts (the strand it reads, the chain it builds) */
+  rna: 'RNA IN',
+  protein: 'PROTEIN OUT',
+  /** Fig. 4: one leaf a day, torn off */
+  day: (n: number) => `DAY ${n}`,
+  /** Fig. 3 on "never": the naturalist's dagger (it marks an extinct species) beside the ribosome's name, glossed */
+  dagger: '†',
+  daggerNote: '† NO LONGER NEEDED',
+  /** Fig. 5: the generations' numerals */
+  gen: ['I', 'II', 'III', 'IV'],
+  /** Fig. 6 (from "machines"): the legend of its atoms (src: book Ch. 9, mostly carbon, hydrogen, oxygen and nitrogen) */
+  elements: [
+    { sym: 'C', name: 'CARBON' },
+    { sym: 'H', name: 'HYDROGEN' },
+    { sym: 'O', name: 'OXYGEN' },
+    { sym: 'N', name: 'NITROGEN' },
+  ],
+  elementsNote: 'MOSTLY CARBON, HYDROGEN, OXYGEN, NITROGEN',
+  /** Fig. 7 ("the size of cells"): the four panels, Latin over English */
+  compare: {
+    bird: ['Ala avis.', 'A BIRD’S WING'],
+    plane: ['Ala machinae.', 'AN AIRPLANE’S WING'],
+    cell: ['Cellula.', 'A CELL'],
+    machine: ['Machina.', 'ITS MACHINE'],
+  },
+  /** "a copy every hour": the doubling count printed under the swarm (h = hours, n = machines) */
+  hours: (h: number) => `HOUR ${h}`,
+  machines: (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'MACHINE' : 'MACHINES'}`,
+  /** Fig. 8: the reaction its coils run (src: brief › Facts, outside the book: a proton + boron-11 → three helium-4); sup = superscript */
+  reaction: [{ t: 'p + ' }, { sup: '11' }, { t: 'B → 3 ' }, { sup: '4' }, { t: 'He' }] as { t?: string; sup?: string }[],
+  reactionNote: 'HYDROGEN + BORON → HELIUM, AND HEAT',
+  /** "Fusion power like the sun's, and heat's the only wall": the two gauges printed in the view (src: book Ch. 9, the limit is how fast the heat can be shed, not fuel) */
+  fuel: 'FUEL',
+  fuelNote: 'PLENTY',
+  heat: 'HEAT',
+  /** on "heat's" (src: storyboard › V3) */
+  caption: 'FUEL ISN’T THE LIMIT. GETTING RID OF THE HEAT IS.',
+};
+
+/** CH2 (156.76–185.34, View 3 "Heat haze"): the counters (B's kit) again, faster; words passed to drawCounters */
+export const C_CH2 = {
+  /** the counters' footer once ×2 / HOUR hits the line (replaces B_CHORUS.caption in ch2; src: book Ch. 9, the limit is heat) */
+  caption: 'DAYS OR HOURS: THE SAME WALL, AND THE WALL IS HEAT.',
+};
+
 // ============================================================== D · BR (builder D)
 
 /**

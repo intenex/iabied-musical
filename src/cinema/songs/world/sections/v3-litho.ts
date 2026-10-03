@@ -1,0 +1,493 @@
+import * as THREE from 'three';
+import { PRINT_GLSL, paperTexture, PRINT_SHARED, hexRGB } from '../../../heroes/wd-print.ts';
+
+/**
+ * THE CHROMOLITHOGRAPH LOOK for v3's plate (builder C): a plate from a
+ * natural-history book after Haeckel's *Art Forms in Nature*. How the real
+ * thing was made, and how each mark is simulated:
+ *   - the GROUND: a black stone printed over the whole image area, the figures
+ *     left in RESERVE (bare paper) so they glow out of the black; the black
+ *     stone's crayon grain mottles it and a few paper specks show where the
+ *     stone didn't take (groundGLSL / plateMaterial);
+ *   - the COLOUR STONES: each figure is printed from three stones (a light
+ *     tint, a mid colour, a dark), every stone drawn in litho crayon on grained
+ *     stone, so its tone is a stochastic GRAIN of dots, thicker where darker,
+ *     never a smooth gradient (lgCover); the stones overprint as transparent
+ *     inks and land a hair out of register (uSlip);
+ *   - the KEY: the drawing stone's stipple in the deepest shadows (lgStipple),
+ *     and a fine bright reserve line around each figure where the black stone
+ *     was cut back from it (lithoHull);
+ *   - shading is FIXED ON THE PAPER: the light is a draughtsman's (from the
+ *     upper left) and the viewing direction is the plate's normal, so the
+ *     camera can move over the plate without the drawing changing; only a
+ *     figure's own motion re-draws it (an animated plate);
+ *   - every figure is FLATTENED onto the paper (uFlat), so its 3D form shades it
+ *     but it never floats off the sheet.
+ * Colours are display hex and come out exact under wd-print's printGrade.
+ *
+ *   lithoMaterial(o)   a figure's material (instancing and per-vertex tints supported)
+ *   lithoHull(o)       its reserve line (an inverted hull, constant width on screen)
+ *   plateMaterial(o)   the sheet: cream paper margin, the black stone ground, foxing
+ *   labelMaterial(tex) a printed label (a canvas) on the plate, printing on with the stone grain
+ *   LITHO              the pigments
+ */
+
+export const LITHO = {
+  /** the paper (reserve) */
+  paper: '#EFE6D0',
+  paperEdge: '#E2D3B2',
+  /** the black stone (a blue-black, as Haeckel's printers mixed it) */
+  ground: '#15171D',
+  groundLift: '#262A33',
+  /** colour stones */
+  rose: '#E3A08E',
+  roseDeep: '#B5583F',
+  ochre: '#D9A548',
+  sepia: '#7B5636',
+  umber: '#4A3423',
+  green: '#9CBF6A',
+  greenMid: '#5E8F43',
+  greenDeep: '#2F5A32',
+  ice: '#DCE9EE',
+  iceMid: '#97B7C6',
+  iceDeep: '#4F7487',
+  blue: '#7F9FD0',
+  blueDeep: '#2F4F86',
+  vermilion: '#D4502F',
+  copper: '#D08A4A',
+  copperDeep: '#7E4224',
+  plasma: '#F4C9B5',
+  /** the key's stipple */
+  key: '#1B1612',
+} as const;
+
+const v3 = (hex: string) => new THREE.Vector3(...hexRGB(hex));
+
+/** shared GLSL: the stone grain, stipple, transparent overprint, the ground */
+export const LITHO_GLSL = /* glsl */ `
+uniform vec3 uGroundC, uGroundLiftC, uPaperC;
+uniform float uGrainK;
+// the stone's grain: two octaves of value noise (0..1)
+float lgGrain(vec2 p){ return wdNoise(p) * 0.62 + wdNoise(p * 2.31 + 11.3) * 0.38; }
+// coverage of a stone that wants tone 'want' (0..1): a stochastic grain, anti-aliased, fading to the mean
+// tone when the grain is finer than a couple of pixels
+float lgCover(vec2 p, float want, float seed){
+  if(want <= 0.001) return 0.0;
+  if(want >= 0.999) return 1.0;
+  vec2 q = p * uGrainK;
+  float n = lgGrain(q + seed * 17.13);
+  float th = mix(0.12, 0.88, want);
+  float fw = length(fwidth(q));
+  float w = 0.035 + fw * 0.35;
+  float c = smoothstep(n - w, n + w, th);
+  return mix(c, want, smoothstep(0.6, 1.6, fw));
+}
+// the key stone's stipple: dots on a jittered grid, radius grows with darkness
+float lgStipple(vec2 p, float dark, float seed){
+  if(dark <= 0.001) return 0.0;
+  vec2 q = p * uGrainK * 0.42;
+  vec2 i = floor(q), f = fract(q);
+  vec2 c = vec2(wdHash(i + seed), wdHash(i + seed + 7.7)) * 0.5 + 0.25;
+  float r = sqrt(clamp(dark, 0.0, 1.0)) * 0.46;
+  float fw = length(fwidth(q));
+  float d = length(f - c);
+  float m = 1.0 - smoothstep(r - fw * 0.7, r + fw * 0.7, d);
+  return mix(m, dark * dark * 0.6, smoothstep(0.35, 0.9, fw));
+}
+// a transparent litho ink over what's below
+vec3 lgLay(vec3 below, vec3 ink, float d){
+  vec3 m = below * clamp(ink / max(uPaperC, vec3(0.05)), 0.0, 1.2);
+  return mix(below, m, clamp(d, 0.0, 1.0));
+}
+// the black stone ground at plate point p (with the paper's fibre under it)
+vec3 lgGround(vec2 p){
+  vec3 fib = wdPaper(p * 140.0);
+  float g = lgGrain(p * uGrainK * 0.5 + 3.1);
+  float m = wdFbm(p * 0.6 + 9.0);
+  vec3 c = mix(uGroundC, uGroundLiftC, clamp(g * 0.55 + (m - 0.5) * 0.5, 0.0, 1.0) * 0.55);
+  // specks of paper where the stone didn't take
+  float sp = step(0.992, wdHash(floor(p * uGrainK * 0.7) + 5.0)) * step(0.55, wdNoise(p * 3.0));
+  c = mix(c, uPaperC * 0.8, sp * 0.35);
+  c *= 1.0 + fib.x * 0.05;
+  return c;
+}
+`;
+
+const FIG_VERT = /* glsl */ `
+uniform float uFlat, uPlateZ;
+uniform vec2 uSlip;
+uniform vec4 uWave; // amp, k, speed, time: a flagellum's beat (local x by local y)
+uniform float uUseInst;
+attribute vec3 aTint;
+attribute vec4 aInst;
+varying vec3 vN;
+varying vec3 vWorld;
+varying vec3 vLocal;
+varying vec4 vClip;
+varying vec3 vTint;
+varying vec4 vInst;
+varying float vWdAsp;
+void main(){
+  vec3 pos = position;
+  if(uWave.x > 0.0){
+    float s = max(pos.y, 0.0);
+    pos.x += sin(s * uWave.y - uWave.w * uWave.z) * uWave.x * s;
+  }
+  mat4 M = modelMatrix;
+  #ifdef USE_INSTANCING
+  M = modelMatrix * instanceMatrix;
+  #endif
+  vec4 w = M * vec4(pos, 1.0);
+  vN = normalize(mat3(M) * normal);
+  w.z = uPlateZ + (w.z - uPlateZ) * uFlat;
+  vWorld = w.xyz;
+  vLocal = pos;
+  vTint = aTint;
+  #ifdef USE_INSTANCING_COLOR
+  vTint = instanceColor;
+  #endif
+  vInst = uUseInst > 0.5 ? aInst : vec4(1.0, 0.0, 0.0, 0.0);
+  vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vec4 clip = projectionMatrix * viewMatrix * w;
+  float asp = vWdAsp;
+  vec2 k = vec2(1.0 / max(asp, 1.0), min(asp, 1.0)) / 540.0;
+  clip.xy += uSlip * k * clip.w;
+  vClip = clip;
+  gl_Position = clip;
+}`;
+
+const FIG_FRAG = /* glsl */ `
+uniform vec3 uS1, uS2, uS3, uKeyC, uEdgeC;
+uniform vec3 uLight;
+uniform float uPrint, uGhost, uRim, uSeed, uAlpha, uTintAmt, uToneBias, uLines, uLinesK, uEdge;
+varying vec3 vN;
+varying vec3 vWorld;
+varying vec3 vLocal;
+varying vec4 vClip;
+varying vec3 vTint;
+varying vec4 vInst;
+${PRINT_GLSL}
+${LITHO_GLSL}
+void main(){
+  vec3 N = normalize(vN);
+  if(!gl_FrontFacing) N = -N;
+  vec2 p = vWorld.xy;
+  // the draughtsman's light, fixed on the paper; the eye is the plate's normal
+  float lam = dot(N, normalize(uLight));
+  float facing = clamp(N.z, 0.0, 1.0);
+  float tone = clamp(0.5 + 0.5 * lam + uToneBias, 0.0, 1.0);
+  // the form turns away at its silhouette: a dark edge for solid things, a bright one for glassy things
+  float edge = 1.0 - facing;
+  tone = mix(tone, tone * (1.0 - 0.45 * smoothstep(0.35, 0.95, edge)), 1.0 - uRim);
+  tone = max(tone, uRim * smoothstep(0.45, 0.98, edge));
+  // veins / ridges drawn along the form (grass blades, coil windings)
+  if(uLines > 0.0){
+    float l = abs(fract(vLocal.x * uLinesK) - 0.5) * 2.0;
+    float fw = fwidth(vLocal.x * uLinesK) * 2.0;
+    float ln = 1.0 - smoothstep(0.18 - fw, 0.18 + fw, l);
+    ln *= 1.0 - smoothstep(0.3, 0.8, fw);
+    tone = mix(tone, tone * 0.55, ln * uLines);
+  }
+  float seed = uSeed + vInst.z * 13.0;
+  // the three stones: light everywhere but the scraped highlight, mid below the light, dark in shadow
+  float c1 = lgCover(p, smoothstep(0.985, 0.78, tone), seed + 1.0);
+  float c2 = lgCover(p, smoothstep(0.80, 0.34, tone), seed + 2.0);
+  float c3 = lgCover(p, smoothstep(0.46, 0.06, tone), seed + 3.0);
+  float st = lgStipple(p, smoothstep(0.30, 0.0, tone), seed + 4.0);
+  // printing on: the reserve first, then each stone in turn (each with its own grain)
+  float pr = uPrint * vInst.x;
+  float res = lgCover(p, clamp(pr / 0.35, 0.0, 1.0), seed + 9.0);
+  c1 *= lgCover(p, clamp((pr - 0.25) / 0.3, 0.0, 1.0), seed + 21.0);
+  c2 *= lgCover(p, clamp((pr - 0.4) / 0.3, 0.0, 1.0), seed + 22.0);
+  c3 *= lgCover(p, clamp((pr - 0.55) / 0.3, 0.0, 1.0), seed + 23.0);
+  st *= step(0.8, pr);
+  vec3 s1 = uS1, s2 = uS2, s3 = uS3;
+  if(uTintAmt > 0.0){
+    s1 = mix(s1, mix(uPaperC, vTint, 0.45), uTintAmt);
+    s2 = mix(s2, vTint, uTintAmt);
+    s3 = mix(s3, vTint * 0.55, uTintAmt);
+  }
+  vec3 col = uPaperC * (1.0 + wdPaper(p * 140.0).x * 0.04);
+  col = lgLay(col, s1, c1);
+  col = lgLay(col, s2, c2);
+  col = lgLay(col, s3, c3);
+  col = mix(col, uKeyC, st * 0.85);
+  // a ghost: the colour stones lifted, only a faint reserve of the form left
+  float gh = clamp(uGhost + vInst.y, 0.0, 1.0);
+  vec3 ground = lgGround(p);
+  vec3 ghost = mix(ground, mix(uPaperC, uEdgeC, 0.5) * 0.42, 0.18 + 0.5 * smoothstep(0.5, 0.95, edge));
+  col = mix(col, ghost, gh);
+  col = mix(ground, col, res);
+  gl_FragColor = vec4(wdToHDR(col), uAlpha);
+}`;
+
+export interface LithoOpts {
+  /** the three stones: light, mid, dark (display hex) */
+  s1: string;
+  s2: string;
+  s3: string;
+  /** the key's stipple colour */
+  key?: string;
+  /** glassy (bright silhouette) 0..1, else a solid form darkening at its edge */
+  rim?: number;
+  /** shift the lighting (+ lighter) */
+  toneBias?: number;
+  /** the draughtsman's light (plate space; default from the upper left, a little in front) */
+  light?: [number, number, number];
+  /** per-vertex tints (attribute aTint, display sRGB 0..1) replace the stones' hue by this much */
+  tint?: number;
+  /** stripes along local x (veins): amount and frequency */
+  lines?: number;
+  linesK?: number;
+  /** registration slip of the colour stones (design px) */
+  slip?: [number, number];
+  /** flatten onto the plate: z scale about uPlateZ */
+  flat?: number;
+  plateZ?: number;
+  seed?: number;
+  /** per-instance attribute aInst = (print, ghost, seed, -) */
+  inst?: boolean;
+  transparent?: boolean;
+  alpha?: number;
+  /** the reserve line's colour (also the ghost's) */
+  edge?: string;
+}
+
+export type LithoMaterial = THREE.ShaderMaterial;
+
+const shared = () => ({
+  uPaperTex: { value: paperTexture() },
+  uSheet: PRINT_SHARED.uSheet,
+  uGroundC: { value: v3(LITHO.ground) },
+  uGroundLiftC: { value: v3(LITHO.groundLift) },
+  uPaperC: { value: v3(LITHO.paper) },
+  uGrainK: GRAIN,
+});
+
+/** grain cells per plate unit (shared: the plate's whole print has one stone grain) */
+export const GRAIN = { value: 46 };
+
+export function lithoMaterial(o: LithoOpts): LithoMaterial {
+  const l = o.light ?? [-0.55, 0.62, 0.56];
+  return new THREE.ShaderMaterial({
+    vertexShader: FIG_VERT,
+    fragmentShader: FIG_FRAG,
+    uniforms: {
+      ...shared(),
+      uS1: { value: v3(o.s1) },
+      uS2: { value: v3(o.s2) },
+      uS3: { value: v3(o.s3) },
+      uKeyC: { value: v3(o.key ?? LITHO.key) },
+      uEdgeC: { value: v3(o.edge ?? LITHO.paper) },
+      uLight: { value: new THREE.Vector3(...l).normalize() },
+      uPrint: { value: 1 },
+      uGhost: { value: 0 },
+      uRim: { value: o.rim ?? 0 },
+      uToneBias: { value: o.toneBias ?? 0 },
+      uSeed: { value: o.seed ?? 1 },
+      uAlpha: { value: o.alpha ?? 1 },
+      uTintAmt: { value: o.tint ?? 0 },
+      uLines: { value: o.lines ?? 0 },
+      uLinesK: { value: o.linesK ?? 8 },
+      uSlip: { value: new THREE.Vector2(...(o.slip ?? [1.2, -0.8])) },
+      uFlat: { value: o.flat ?? 0.05 },
+      uPlateZ: { value: o.plateZ ?? 0.3 },
+      uWave: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uUseInst: { value: o.inst ? 1 : 0 },
+    },
+    transparent: !!o.transparent,
+    depthWrite: !o.transparent,
+    side: THREE.FrontSide,
+  });
+}
+
+const HULL_VERT = /* glsl */ `
+uniform float uFlat, uPlateZ, uWidth, uUseInst;
+uniform vec4 uWave;
+attribute vec4 aInst;
+varying vec4 vClip;
+varying vec3 vWorld;
+varying vec4 vInst;
+varying float vWdAsp;
+void main(){
+  vec3 pos = position;
+  if(uWave.x > 0.0){
+    float s = max(pos.y, 0.0);
+    pos.x += sin(s * uWave.y - uWave.w * uWave.z) * uWave.x * s;
+  }
+  mat4 M = modelMatrix;
+  #ifdef USE_INSTANCING
+  M = modelMatrix * instanceMatrix;
+  #endif
+  vec4 w = M * vec4(pos, 1.0);
+  vec3 n = normalize(mat3(M) * normal);
+  w.z = uPlateZ + (w.z - uPlateZ) * uFlat;
+  vWorld = w.xyz;
+  vInst = uUseInst > 0.5 ? aInst : vec4(1.0, 0.0, 0.0, 0.0);
+  vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vec4 clip = projectionMatrix * viewMatrix * w;
+  vec2 nc = (projectionMatrix * viewMatrix * vec4(n, 0.0)).xy;
+  float l = length(nc);
+  nc = l > 1e-5 ? nc / l : vec2(0.0);
+  float asp = vWdAsp;
+  vec2 k = vec2(1.0 / max(asp, 1.0), min(asp, 1.0)) / 540.0;
+  clip.xy += nc * uWidth * k * clip.w;
+  vClip = clip;
+  gl_Position = clip;
+}`;
+
+const HULL_FRAG = /* glsl */ `
+uniform vec3 uEdgeC;
+uniform float uPrint, uGhost, uAlpha, uSeed;
+varying vec4 vClip;
+varying vec3 vWorld;
+varying vec4 vInst;
+${PRINT_GLSL}
+${LITHO_GLSL}
+void main(){
+  vec2 p = vWorld.xy;
+  float pr = uPrint * vInst.x;
+  float c = lgCover(p, clamp(pr / 0.35, 0.0, 1.0), uSeed + 31.0);
+  float gh = clamp(uGhost + vInst.y, 0.0, 1.0);
+  vec3 ground = lgGround(p);
+  vec3 line = uEdgeC * (0.92 + 0.08 * lgGrain(p * uGrainK));
+  vec3 col = mix(ground, mix(line, mix(ground, line * 0.5, 0.45), gh), c);
+  gl_FragColor = vec4(wdToHDR(col), uAlpha);
+}`;
+
+/** the reserve line around a figure: an inverted hull, `width` design px on screen */
+export function lithoHull(o: { width?: number; edge?: string; flat?: number; plateZ?: number; inst?: boolean; seed?: number } = {}) {
+  return new THREE.ShaderMaterial({
+    vertexShader: HULL_VERT,
+    fragmentShader: HULL_FRAG,
+    uniforms: {
+      ...shared(),
+      uEdgeC: { value: v3(o.edge ?? LITHO.paper) },
+      uWidth: { value: o.width ?? 1.6 },
+      uFlat: { value: o.flat ?? 0.05 },
+      uPlateZ: { value: o.plateZ ?? 0.3 },
+      uPrint: { value: 1 },
+      uGhost: { value: 0 },
+      uAlpha: { value: 1 },
+      uSeed: { value: o.seed ?? 1 },
+      uWave: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uUseInst: { value: o.inst ? 1 : 0 },
+    },
+    side: THREE.BackSide,
+  });
+}
+
+/** set a figure's (and its hull's) printing-on and ghost */
+export function setPrint(mats: THREE.ShaderMaterial[], print: number, ghost = 0) {
+  for (const m of mats) {
+    m.uniforms.uPrint.value = print;
+    m.uniforms.uGhost.value = ghost;
+  }
+}
+
+const PLATE_VERT = /* glsl */ `
+varying vec3 vLocal;
+varying vec3 vWorld;
+varying float vWdAsp;
+void main(){
+  vLocal = position;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+const PLATE_FRAG = /* glsl */ `
+uniform vec4 uInset;   // the black stone's rectangle (x0, y0, x1, y1), plate units
+uniform vec2 uSize;    // the sheet (w, h)
+uniform vec3 uEdgeC;
+uniform float uGround; // 0..1 the black stone printed (the reveal)
+varying vec3 vLocal;
+varying vec3 vWorld;
+${PRINT_GLSL}
+${LITHO_GLSL}
+void main(){
+  vec2 p = vLocal.xy;
+  vec3 fib = wdPaper(p * 140.0);
+  // the sheet: cream, toned toward its edges with age, a few foxing spots
+  vec2 e = min(p - (-uSize * 0.5), uSize * 0.5 - p);
+  float edge = min(e.x, e.y);
+  vec3 paper = uPaperC * (1.0 + fib.x * 0.05 + fib.y * 0.015) - fib.z * 0.06;
+  paper = mix(uEdgeC, paper, smoothstep(0.0, 0.9, edge));
+  float fox = smoothstep(0.78, 0.86, wdFbm(p * 1.7 + 4.0)) * smoothstep(0.55, 0.75, wdNoise(p * 9.0));
+  paper = mix(paper, paper * vec3(0.86, 0.76, 0.62), fox * 0.5);
+  // the black stone: a crisp block edge, slightly ragged with the grain
+  vec2 a = p - uInset.xy, b = uInset.zw - p;
+  float d = min(min(a.x, a.y), min(b.x, b.y));
+  float rag = (lgGrain(p * uGrainK * 0.8) - 0.5) * 0.012;
+  float inside = smoothstep(-0.004, 0.004, d + rag);
+  inside *= lgCover(p, uGround, 41.0);
+  vec3 col = mix(paper, lgGround(p), inside);
+  gl_FragColor = vec4(wdToHDR(col), 1.0);
+}`;
+
+/** the plate's sheet: w × h plate units, the black stone inset by `inset` = [left, bottom, right, top] */
+export function plateMaterial(w: number, h: number, inset: [number, number, number, number]) {
+  return new THREE.ShaderMaterial({
+    vertexShader: PLATE_VERT,
+    fragmentShader: PLATE_FRAG,
+    uniforms: {
+      ...shared(),
+      uInset: { value: new THREE.Vector4(-w / 2 + inset[0], -h / 2 + inset[1], w / 2 - inset[2], h / 2 - inset[3]) },
+      uSize: { value: new THREE.Vector2(w, h) },
+      uEdgeC: { value: v3(LITHO.paperEdge) },
+      uGround: { value: 1 },
+    },
+  });
+}
+
+const LABEL_FRAG = /* glsl */ `
+uniform sampler2D uMap;
+uniform float uPrint, uSeed, uAlpha;
+uniform float uOnGround;
+varying vec3 vLocal;
+varying vec3 vWorld;
+varying vec2 vUv;
+${PRINT_GLSL}
+${LITHO_GLSL}
+void main(){
+  vec4 t = texture2D(uMap, vUv);
+  if(t.a < 0.004) discard;
+  vec2 p = vWorld.xy;
+  float c = lgCover(p, clamp(uPrint, 0.0, 1.0), uSeed);
+  // printed type: a little ink squash and the paper's fibre in it
+  float a = t.a * c * uAlpha * (0.94 + 0.06 * lgGrain(p * uGrainK * 1.7));
+  gl_FragColor = vec4(wdToHDR(t.rgb), a);
+}`;
+
+const LABEL_VERT = /* glsl */ `
+varying vec3 vLocal;
+varying vec3 vWorld;
+varying vec2 vUv;
+varying float vWdAsp;
+void main(){
+  vLocal = position;
+  vUv = uv;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+
+/** a printed label on the plate from a canvas texture (sRGB display colours), printing on with uPrint */
+export function labelMaterial(tex: THREE.Texture, seed = 1) {
+  return new THREE.ShaderMaterial({
+    vertexShader: LABEL_VERT,
+    fragmentShader: LABEL_FRAG,
+    uniforms: {
+      ...shared(),
+      uMap: { value: tex },
+      uPrint: { value: 1 },
+      uSeed: { value: seed },
+      uAlpha: { value: 1 },
+      uOnGround: { value: 1 },
+    },
+    transparent: true,
+    depthWrite: false,
+  });
+}

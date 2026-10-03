@@ -1,16 +1,668 @@
-import type { CinemaSection } from '../../../song.ts';
-import { VOICES } from '../look.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { Cinema } from '../../../cinema.ts';
+import { seg, smooth, hit, lerp } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { fitText, drawFitted, type FitBox } from '../../../kit/fit.ts';
+import { loadFonts } from '../../../../motion/fonts.ts';
+import { DAY, NIGHT } from '../look.ts';
+import { C_V3, SHARED } from '../copy.ts';
+import { WD } from '../palette.ts';
+import { View, viewState, viewCam, viewCamPose, closePose, blendPose, shoot, type Pose } from '../../../heroes/wd-view.ts';
+import { printGrade, frame, hdr, slip, paperCanvas } from '../../../heroes/wd-print.ts';
+import { chorusTimes, chorusState, chorusView, drawCounters, countersBox } from '../../../heroes/wd-chorus.ts';
+import { v3Times, downbeatNear, type V3Times } from './v3-time.ts';
+import { Plate, WeekPad, type Rect, type CamKey, type Place } from './v3-plate.ts';
+import { LITHO, setPrint, labelMaterial as labelMat } from './v3-litho.ts';
+import { grassBlade, Alga, Ribosome, machineGeo, MACHINE_STONES, birdWing, planeWing, coilTorus, figMesh, figInstanced, type Fig, type CoilFig, type Mats } from './v3-figs.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-12.md). */
-const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D9472B';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
-  },
-  lyrics: () => ({ ...VOICES }),
+/**
+ * VERSE 3 (builder C), 115.73–156.76 on screen: THE SCALE OF CELLS, as a
+ * plate from a natural-history book. HER sings. Storyboard:
+ * docs/storyboard-12.md › V3. Book: Ch. 9 (a week of experiments with
+ * ribosomes, 5–10 amino acids a second; its own better tools, generation after
+ * generation; diamond-strong machines the size of cells copying once an hour,
+ * mostly carbon, hydrogen, oxygen and nitrogen, "to cells what airplanes are to
+ * birds"; coils beyond human ingenuity for hydrogen–boron fusion; the limit is
+ * shedding heat, not fuel); Ch. 6 (grass and algae: No. 09). Words: copy.ts
+ * C_PLATE, C_FIGS, C_V3. Edit map: ../EDIT.md › C.
+ *
+ * THE MEDIUM SWITCH: from the woodblock view, the camera dives into the
+ * foreground grass; on the downbeat it cuts to the same blade drawn on PLATE
+ * XII of "Art Forms Beyond Nature", a chromolithograph after Haeckel (a black
+ * stone ground, the figures in reserve, colour stones in litho crayon grain:
+ * v3-litho.ts), and pulls back to show the plate. Each figure prints on as it
+ * is sung. On the downbeat before "Fusion" it cuts back to the view.
+ *
+ * Shots (chosen from sub.frameT; motion on sub.t):
+ *  IN    start → cutIn       the view (as ch1 left it), the counters lift off; a push down into the grass
+ *  PLATE cutIn → cutOut      one continuous move over the plate:
+ *        cutIn               close on Fig. 1, the blade of grass; pull back: the plate laid out
+ *        → "A"               Fig. 2, an algae cell, prints and divides 1 → 2 → 4 (PROOF IT'S POSSIBLE …)
+ *        "A week with ribosomes"   Fig. 3, the ribosome, prints; the RNA is read through it and the protein
+ *                                  chain ticks out, 7.5 amino acids a second (5–10 PER SECOND, a running count)
+ *        "the tiny factories in cells"   framed with the cell it works in
+ *        (gap)               Fig. 4, the week: seven leaves torn off, DAY 1 … DAY 7
+ *        "then it never needs them again"   the ribosome's colour lifts off, a dagger by its name
+ *                                  († NO LONGER NEEDED); Fig. 5 gen. I prints
+ *        (instrumental)      gens. II, III, IV, each more crystalline, each discarding the last
+ *        "Diamond-hard machines"   Fig. 6, the diamond machine (C, H, O, N legend on "machines")
+ *        "the size of cells"       Fig. 7: a swallow's wing beside an airliner's, a cell beside its machine:
+ *                                  TO CELLS WHAT AIRPLANES ARE TO BIRDS
+ *        "a copy every hour, and then"   the machine doubles across the whole plate, HOUR 1 … 7, 128 machines
+ *        "Coils in shapes …"       the swarm flies in and weaves Fig. 8, fifty coils round a twisted torus of
+ *                                  plasma (p + ¹¹B → 3 ⁴He); the plate, complete
+ *  OUT   cutOut → end        the view again (View 2.5 → 2.9): four fusion plants rise on the hills, one on
+ *                            each of "Fusion", "power", "like", "sun's"; the camera pulls back to the locked
+ *                            view; a printed inset: FUEL (full: PLENTY) beside HEAT (a thermometer climbing to
+ *                            HEAT LIMIT, stopping on "wall"); FUEL ISN'T THE LIMIT. GETTING RID OF THE HEAT IS.
+ */
+
+// ───────────────────────────────────────────────────────────── tweakables
+/** IN: the push into the grass starts this long after the span start; the tuft it ends on */
+const IN_PUSH_START = 0.3;
+const GRASS_AT = new THREE.Vector3(0.66, 0.62, 8.05);
+const GRASS_FROM = { land: new THREE.Vector3(0.66, 0.72, 9.3), port: new THREE.Vector3(0.66, 0.78, 9.6) };
+const GRASS_FOV = { land: 30, port: 44 };
+/** IN: the cut onto the plate lands on the first downbeat at least this long after the span starts */
+const CUT_IN_MIN = 2.2;
+/** OUT: the cut back lands on the downbeat nearest "Fusion" if it is within this window before it */
+const CUT_OUT_WINDOW = 0.5;
+/** the plate camera: fov per aspect, a slight tilt (the plate recedes a touch; the lens's focus falls off), aperture, and how far the framed figure sits above centre (clear of the low lyric) */
+const PLATE_FOV = { land: 30, port: 42 };
+const TILT = 0.09;
+const APERTURE = 0.01;
+const LIFT = { land: 0.1, port: 0.07 };
+/** Fig. 3: amino acids per second (the book: 5–10) */
+const ACID_RATE = 7.5;
+/** Fig. 4: the first leaf tears this long after "cells" ends, then one every LEAF_GAP */
+const LEAF_START = 0.05;
+const LEAF_GAP = 0.29;
+/** the swarm: doublings (2^n machines), done by "then" + SWARM_END */
+const DOUBLINGS = 7;
+const SWARM_END = 0.15;
+/** the swarm into the coils: each machine's flight (s), the stagger across the swarm (s) */
+const FLY_DUR = 0.9;
+const FLY_STAGGER = 1.1;
+/** OUT: the view's print number across the shot (fractional views blend) and the heat */
+const OUT_VIEW = [2.5, 2.9] as const;
+const OUT_HEAT = { start: 0.18, perPlant: 0.06, wall: 0.5 };
+/** OUT: the thermometer's column (0..1 of its tube): before the plants, per plant, at the wall */
+const MERCURY = { start: 0.12, perPlant: 0.12, wall: 0.86 };
+/** shutter: short on the push into the grass */
+const SHUTTER = { IN: 0.3, other: 0.5 };
+
+// ───────────────────────────────────────────────────────────── state
+let view: View;
+let T: V3Times;
+let cutIn = 118.22;
+let cutOut = 150.09;
+let plate: Plate;
+const plateRoot = new THREE.Group();
+let grass: Fig;
+let alga: Alga;
+let ribo: Ribosome;
+let week: WeekPad;
+const tools: { mesh: THREE.Mesh; mats: Mats }[] = [];
+let machine: { mesh: THREE.Mesh; mats: Mats };
+let bird: Fig;
+let plane: Fig;
+const cellCopy = new THREE.Group();
+let cellMats: Mats = [];
+let cmachine: { mesh: THREE.Mesh; mats: Mats };
+let swarm: ReturnType<typeof figInstanced>;
+let swarmSlots: THREE.Vector2[] = [];
+let coils: CoilFig;
+const coilHolder = new THREE.Group();
+let leader: THREE.Mesh;
+const N_SWARM = 1 << DOUBLINGS;
+
+type Shot = 'IN' | 'PLATE' | 'OUT';
+const shotAt = (t: number): Shot => (t < cutIn ? 'IN' : t < cutOut ? 'PLATE' : 'OUT');
+
+const place = (o: THREE.Object3D, p: Place, z = 0) => {
+  o.position.set(p.x, p.y, z);
+  o.scale.setScalar(p.s);
+  if (p.rot) o.rotation.z = p.rot;
 };
+
+// ───────────────────────────────────────────────────────────── the plate camera
+
+interface CamKeyT {
+  t: number;
+  to: CamKey;
+  dur: number;
+}
+function camKeys(): CamKeyT[] {
+  return [
+    { t: cutIn, to: 'grassClose', dur: 0 },
+    { t: cutIn + 0.25, to: 'full', dur: 1.55 },
+    { t: cutIn + 1.95, to: 'alga', dur: 1.3 },
+    { t: T.a1 - 0.45, to: 'ribo', dur: 1.2 },
+    { t: T.cells1 - 0.75, to: 'inCells', dur: 1.0 },
+    { t: T.cells1End - 0.15, to: 'week', dur: 0.8 },
+    { t: T.then1 - 0.2, to: 'tools', dur: 1.0 },
+    { t: T.diamond - 0.45, to: 'machine', dur: 1.0 },
+    { t: T.size - 0.4, to: 'compare', dur: 0.9 },
+    { t: T.copy - 0.1, to: 'full', dur: 1.3 },
+    { t: T.coils + 0.25, to: 'coils', dur: 1.5 },
+    { t: T.shapes + 0.6, to: 'coilsClose', dur: 2.6 },
+    { t: T.l3End - 0.35, to: 'full', dur: 1.25 },
+  ];
+}
+
+function rectAt(t: number): Rect {
+  const keys = camKeys();
+  const R = plate.L.cam;
+  let cur: Rect = R[keys[0].to];
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (t < k.t) break;
+    const target = R[k.to];
+    const u = k.dur > 0 ? minJerk(seg(t, k.t, k.t + k.dur)) : 1;
+    // zoom in log space so pushes feel even
+    const h = Math.exp(lerp(Math.log(cur.h), Math.log(target.h), u));
+    cur = { x: lerp(cur.x, target.x, u), y: lerp(cur.y, target.y, u), h };
+  }
+  return cur;
+}
+
+function plateCam(cin: Cinema, t: number) {
+  const r = rectAt(t);
+  const fov = cin.portrait ? PLATE_FOV.port : PLATE_FOV.land;
+  const d = r.h / 2 / Math.tan((fov * Math.PI) / 360);
+  const lift = (cin.portrait ? LIFT.port : LIFT.land) * r.h;
+  const target = new THREE.Vector3(r.x, r.y - lift, 0);
+  // a breath of drift, and the tilt
+  const dx = Math.sin(t * 0.23) * r.h * 0.004;
+  const dy = Math.sin(t * 0.19 + 1.1) * r.h * 0.003;
+  const pos = new THREE.Vector3(r.x + dx, r.y - lift - Math.sin(TILT) * d + dy, Math.cos(TILT) * d);
+  cin.shot(pos, target, { fov, aperture: APERTURE * r.h, focus: pos.distanceTo(target) });
+}
+
+// ───────────────────────────────────────────────────────────── the plate's state over time
+
+const sm = (t: number, a: number, b: number) => smooth(seg(t, a, b));
+
+function genTimes() {
+  const d = (T.diamond - 0.25 - T.l1End) / 2.4;
+  return [T.needs, T.l1End, T.l1End + d, T.l1End + 2 * d];
+}
+
+function leafTimes() {
+  return Array.from({ length: 7 }, (_, k) => T.cells1End + LEAF_START + k * LEAF_GAP);
+}
+
+/** the swarm's hours (float) at t */
+const hoursAt = (t: number) => DOUBLINGS * seg(t, T.copy, T.then2 + SWARM_END);
+
+/** the hex slots the swarm fills, nearest the machine first, clipped to the black ground */
+function buildSlots() {
+  const L = plate.L;
+  const sp = L.swarm.spacing;
+  const x0 = -L.W / 2 + L.inset[0] + sp * 0.45;
+  const x1 = L.W / 2 - L.inset[2] - sp * 0.45;
+  const y0 = -L.H / 2 + L.inset[1] + sp * 0.45;
+  const y1 = L.H / 2 - L.inset[3] - sp * 0.45;
+  const pts: THREE.Vector2[] = [];
+  const dy = sp * 0.866;
+  for (let r = 0; ; r++) {
+    const y = y0 + r * dy;
+    if (y > y1) break;
+    for (let x = x0 + (r % 2 ? sp / 2 : 0); x <= x1; x += sp) pts.push(new THREE.Vector2(x, y));
+  }
+  const c = new THREE.Vector2(L.machine.x, L.machine.y);
+  pts.sort((a, b) => a.distanceTo(c) - b.distanceTo(c));
+  return pts.slice(0, N_SWARM);
+}
+
+function poseSwarm(t: number) {
+  const L = plate.L;
+  const h = hoursAt(t);
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const inst = swarm.inst;
+  const flyStart = T.coils + 0.1;
+  const coilW = coils.targets;
+  const holderM = coilHolder.matrixWorld;
+  for (let k = 0; k < N_SWARM; k++) {
+    // born in hour g (copy k comes from copy k - 2^(g-1)), sliding out of its parent to its own slot
+    const g = k === 0 ? 0 : Math.floor(Math.log2(k)) + 1;
+    const born = g === 0 ? 0 : g - 1;
+    const u = k === 0 ? 1 : minJerk(seg(h, born, born + 0.85));
+    const parent = k === 0 ? 0 : k - (1 << (g - 1));
+    const from = swarmSlots[parent];
+    const to = swarmSlots[k];
+    let x = lerp(from.x, to.x, u);
+    let y = lerp(from.y, to.y, u);
+    let z = 0;
+    let s = L.swarm.s * (k === 0 || h >= born ? 0.55 + 0.45 * u : 0);
+    if (k > 0 && h < born) s = 0;
+    // into the coils: each flies to a point on a coil, shrinking as it arrives
+    const fs = flyStart + (k / N_SWARM) * FLY_STAGGER;
+    const fu = seg(t, fs, fs + FLY_DUR);
+    if (fu > 0) {
+      const tgt = coilW[(k * 2) % coilW.length].clone().applyMatrix4(holderM);
+      const f = minJerk(fu);
+      // a curl as they go (a gather, not a straight line)
+      const ang = (1 - f) * 1.6 * (k % 2 ? 1 : -1);
+      const mx = lerp(x, tgt.x, f);
+      const my = lerp(y, tgt.y, f);
+      const cx = L.coils.x;
+      const cy = L.coils.y;
+      const rx = mx - cx;
+      const ry = my - cy;
+      x = cx + rx * Math.cos(ang) - ry * Math.sin(ang);
+      y = cy + rx * Math.sin(ang) + ry * Math.cos(ang);
+      z = f * 0.2;
+      s *= 1 - f * 0.92;
+      if (fu >= 1) s = 0;
+    }
+    e.set(0.4 + t * 0.6 + k * 0.7, t * 0.45 + k * 1.3, k * 0.37);
+    q.setFromEuler(e);
+    m.compose(new THREE.Vector3(x, y, z), q, new THREE.Vector3(s, s, s));
+    swarm.mesh.setMatrixAt(k, m);
+    inst.setX(k, s > 0 ? 1 : 0);
+  }
+  swarm.mesh.instanceMatrix.needsUpdate = true;
+  inst.needsUpdate = true;
+  swarm.mesh.visible = t >= T.copy - 0.05 && t < T.coils + FLY_STAGGER + FLY_DUR + 0.3;
+}
+
+function posePlate(t: number) {
+  const L = plate.L;
+  const lab = (k: string, v: number) => plate.label(k).print(v);
+  // the furniture is printed
+  for (const k of ['book', 'plate', 'drawn', 'printed', 'title']) lab(k, 1);
+  // Fig. 1 and 2
+  setPrint(grass.mats, 1);
+  lab('grass', sm(t, cutIn + 0.45, cutIn + 1.0));
+  const pa = sm(t, cutIn + 0.55, cutIn + 1.6);
+  setPrint(alga.mats, pa);
+  alga.group.visible = pa > 0.001;
+  alga.pose(t, 2 * seg(t, cutIn + 2.5, T.a1 - 0.15));
+  lab('alga', sm(t, cutIn + 1.3, cutIn + 1.8));
+  lab('proof', sm(t, cutIn + 2.7, cutIn + 3.1));
+  // Fig. 3 the ribosome
+  const pr = sm(t, T.a1 - 0.5, T.a1 + 0.6);
+  const gr = 0.88 * sm(t, T.never, T.never + 0.8);
+  setPrint(ribo.mats, pr, gr);
+  ribo.group.visible = pr > 0.001;
+  ribo.pose(t, Math.max(0, Math.min(t, T.never) - T.ribosomes) * ACID_RATE);
+  lab('ribosome', sm(t, T.ribosomes - 0.3, T.ribosomes + 0.2));
+  lab('rate', sm(t, T.tiny - 0.25, T.tiny + 0.15));
+  lab('added', sm(t, T.ribosomes, T.ribosomes + 0.3));
+  lab('rna', sm(t, T.factories - 0.25, T.factories + 0.15));
+  lab('protein', sm(t, T.factories - 0.1, T.factories + 0.3));
+  lab('dagger', sm(t, T.never + 0.15, T.never + 0.5));
+  // the magnified-from leader: a dotted ring on the cell, lines to the ribosome
+  (leader.material as THREE.ShaderMaterial).uniforms.uPrint.value = sm(t, T.cells1 - 0.35, T.cells1 + 0.15) * (1 - sm(t, T.cells1End + 0.4, T.cells1End + 0.9));
+  leader.visible = (leader.material as THREE.ShaderMaterial).uniforms.uPrint.value > 0.001;
+  // Fig. 4 the week
+  week.print(sm(t, T.cells1End - 0.55, T.cells1End - 0.15));
+  week.pose(t, leafTimes());
+  lab('week', sm(t, T.cells1End - 0.4, T.cells1End));
+  // Fig. 5 the tools, generation by generation
+  const gt = genTimes();
+  tools.forEach((g, k) => {
+    const p = sm(t, gt[k] - 0.1, gt[k] + 0.55);
+    const gh = k < 3 ? 0.78 * sm(t, gt[k + 1] + 0.15, gt[k + 1] + 0.7) : 0;
+    setPrint(g.mats, p, gh);
+    g.mesh.visible = p > 0.001;
+    g.mesh.rotation.set(0.35 + Math.sin(t * 0.3 + k) * 0.1, t * (0.3 + k * 0.08) + k, 0);
+    lab(`gen${k}`, p);
+  });
+  lab('tools', sm(t, gt[0] - 0.1, gt[0] + 0.35));
+  // Fig. 6 the machine (it becomes the swarm's first copy on "copy")
+  const pm = sm(t, T.diamond - 0.3, T.diamond + 0.7);
+  setPrint(machine.mats, pm);
+  const shrink = sm(t, T.copy - 0.1, T.copy + 0.3);
+  machine.mesh.visible = pm > 0.001 && shrink < 0.999;
+  place(machine.mesh, { ...L.machine, s: lerp(L.machine.s, L.swarm.s * 0.55, shrink) }, 0);
+  machine.mesh.rotation.set(0.3 + Math.sin(t * 0.21) * 0.12, t * 0.32, 0.1);
+  lab('machine', sm(t, T.diamond, T.diamond + 0.4) * (1 - sm(t, T.copy, T.copy + 0.3)));
+  lab('elements', sm(t, T.machines - 0.1, T.machines + 0.35) * (1 - sm(t, T.copy, T.copy + 0.3)));
+  // Fig. 7 the comparison
+  const pw = sm(t, T.size - 0.55, T.size + 0.25);
+  const pc = sm(t, T.cells2 - 0.6, T.cells2 + 0.15);
+  setPrint(bird.mats, pw);
+  setPrint(plane.mats, pw);
+  setPrint(cellMats, pc);
+  setPrint(cmachine.mats, pc);
+  bird.group.visible = plane.group.visible = pw > 0.001;
+  cellCopy.visible = cmachine.mesh.visible = pc > 0.001;
+  cmachine.mesh.rotation.set(0.3, t * 0.32, 0.1);
+  for (const k of ['cBird', 'cPlane']) lab(k, pw);
+  for (const k of ['cCell', 'cMachine']) lab(k, pc);
+  lab('compare', sm(t, T.size - 0.25, T.size + 0.2));
+  // the swarm
+  poseSwarm(t);
+  lab('swarm', sm(t, T.copy, T.copy + 0.3) * (1 - sm(t, T.coils + 0.5, T.coils + 0.9)));
+  // Fig. 8 the coils
+  coils.group.rotation.set(0, 0.6 + t * 0.16, 0);
+  const pcoil = sm(t, T.coils + 0.45, T.shapes + 1.0);
+  const pplasma = sm(t, T.human - 0.3, T.mind + 0.4);
+  setPrint(coils.coilMats, pcoil);
+  setPrint(coils.plasmaMats, pplasma);
+  coilHolder.visible = pcoil > 0.001 || pplasma > 0.001;
+  lab('coils', sm(t, T.shapes, T.shapes + 0.4));
+  lab('reaction', sm(t, T.dream - 0.3, T.dream + 0.15));
+}
+
+// ───────────────────────────────────────────────────────────── OUT: the view with its fusion plants
+
+/** fusion (0..1): plant k rises to finish on word k ("Fusion", "power", "like", "sun's") */
+function fusionAt(t: number) {
+  const W = [T.fusion, T.power, T.like, T.suns];
+  let f = 0;
+  W.forEach((w, k) => {
+    f += 0.25 * minJerk(seg(t, w - 0.4, w + 0.2));
+  });
+  return f;
+}
+const plantsAt = (t: number) => fusionAt(t) * 4;
+
+function mercuryAt(t: number) {
+  const base = MERCURY.start + MERCURY.perPlant * plantsAt(t);
+  const top = base + (MERCURY.wall - (MERCURY.start + 4 * MERCURY.perPlant)) * minJerk(seg(t, T.heats, T.wall + 0.12));
+  return Math.min(MERCURY.wall, top);
+}
+
+function outCam(cin: Cinema, t: number) {
+  const k = minJerk(seg(t, cutOut + 0.5, T.heats - 0.1));
+  const p = blendPose(closePose(cin, 'hills'), viewCamPose(cin), k);
+  const kick = hit(t, T.wall, 0.18) * 0.01;
+  p.pos.x += Math.sin(t * 57) * kick;
+  p.pos.y += Math.sin(t * 43 + 1) * kick;
+  shoot(cin, p);
+}
+
+/** the printed inset of the two gauges (FUEL beside HEAT) and the caption under them */
+function drawGauges(cin: Cinema, t: number) {
+  const c = cin.hud;
+  const show = sm(t, T.fusion + 0.2, T.fusion + 0.7);
+  if (show <= 0) return;
+  const B = countersBox(cin);
+  const box = cin.portrait ? { x: B.x, y: B.y, w: B.w * 0.62, h: B.h } : { x: B.x + B.w * 0.12, y: B.y, w: B.w * 0.55, h: B.h * 0.92 };
+  c.save();
+  c.globalAlpha = show;
+  // the inset's sheet: washi with a double keyline (a koma-e, as the counters' is)
+  c.fillStyle = '#F3E9D0';
+  c.fillRect(box.x, box.y, box.w, box.h);
+  c.globalAlpha = show * 0.7;
+  c.fillStyle = c.createPattern(paperTex(), 'repeat')!;
+  c.fillRect(box.x, box.y, box.w, box.h);
+  c.globalAlpha = show;
+  const b = Math.max(2, box.h * 0.012);
+  c.strokeStyle = WD.sumi;
+  c.lineWidth = b * 1.6;
+  c.strokeRect(box.x + b * 2, box.y + b * 2, box.w - b * 4, box.h - b * 4);
+  c.lineWidth = b * 0.6;
+  c.strokeRect(box.x + b * 4.5, box.y + b * 4.5, box.w - b * 9, box.h - b * 9);
+  const pad = b * 9;
+  const inner = { x: box.x + pad, y: box.y + pad, w: box.w - pad * 2, h: box.h - pad * 2 };
+  const colW = inner.w / 2;
+  const labH = inner.h * 0.15;
+  const noteH = inner.h * 0.13;
+  const tubeTop = inner.y + labH + inner.h * 0.04;
+  const tubeBot = inner.y + inner.h - noteH - inner.h * 0.04;
+  // FUEL: a tank gauge, full
+  gauge(c, inner.x, colW, tubeTop, tubeBot, 1, WD.prussian, false, t);
+  // HEAT: a thermometer with the limit ruled near its top
+  const lim = tubeBot - (tubeBot - tubeTop) * MERCURY.wall;
+  gauge(c, inner.x + colW, colW, tubeTop, tubeBot, mercuryAt(t), WD.vermilion, true, t);
+  c.strokeStyle = WD.vermilion;
+  c.lineWidth = b * 1.2;
+  c.beginPath();
+  c.moveTo(inner.x + colW * 1.08, lim);
+  c.lineTo(inner.x + colW * 1.92, lim);
+  c.stroke();
+  const hitK = hit(t, T.wall, 0.25);
+  c.fillStyle = WD.vermilion;
+  const rl = fitText(c, SHARED.counters.limit, { x: inner.x + colW * 1.0, y: lim - labH * 0.95, w: colW, h: labH * 0.85 }, { id: 'world/v3/gauge/limit', family: 'Fraunces', weight: 700, maxSize: labH * (0.6 + 0.12 * hitK), minSize: 8, upper: true, tracking: 0.06, align: 'center', valign: 'bottom', maxLines: 1, padding: 1 });
+  drawFitted(c, rl);
+  // labels
+  c.fillStyle = WD.sumi;
+  const lf = (text: string, x: number, id: string) => {
+    const r = fitText(c, text, { x, y: inner.y, w: colW, h: labH }, { id, family: 'Fraunces', weight: 700, maxSize: labH * 0.8, minSize: 8, upper: true, tracking: 0.1, align: 'center', valign: 'middle', maxLines: 1, padding: 1 });
+    drawFitted(c, r);
+  };
+  lf(C_V3.fuel, inner.x, 'world/v3/gauge/fuel');
+  lf(C_V3.heat, inner.x + colW, 'world/v3/gauge/heat');
+  c.fillStyle = WD.prussian;
+  const rn = fitText(c, C_V3.fuelNote, { x: inner.x, y: inner.y + inner.h - noteH, w: colW, h: noteH }, { id: 'world/v3/gauge/plenty', family: 'Fraunces', weight: 600, italic: true, maxSize: noteH * 0.8, minSize: 8, align: 'center', valign: 'middle', maxLines: 1, padding: 1 });
+  drawFitted(c, rn);
+  c.restore();
+  // the caption slip, on "heat's"
+  const cap = sm(t, T.heats - 0.1, T.heats + 0.35);
+  if (cap > 0) {
+    const cb = cin.portrait ? { x: B.x, y: B.y + B.h + 14, w: B.w, h: B.h * 0.36 } : { x: box.x + box.w + 18, y: box.y + box.h * 0.18, w: B.x + B.w - (box.x + box.w + 18), h: box.h * 0.64 };
+    slip(c, cb, C_V3.caption, { id: 'world/v3/caption', reveal: cap, size: cin.portrait ? 40 : 38, maxLines: 4 });
+  }
+}
+
+let PAPER: HTMLCanvasElement | null = null;
+const paperTex = () => (PAPER ??= paperCanvas(512, 512, { base: '#F3E9D0', seed: 77 }));
+
+/** one printed gauge: a glass tube with a bulb (thermometer) or a tank (fuel), filled to `level` */
+function gauge(c: CanvasRenderingContext2D, x: number, w: number, top: number, bot: number, level: number, ink: string, bulb: boolean, t: number) {
+  const cx = x + w / 2;
+  const tw = Math.min(w * (bulb ? 0.2 : 0.42), (bot - top) * 0.2);
+  const bR = tw * 1.15;
+  const tubeBot = bulb ? bot - bR * 1.6 : bot;
+  // the fill (a printed colour block with a little wobble at its edge)
+  const fillTop = tubeBot - (tubeBot - top) * level;
+  c.fillStyle = ink;
+  c.fillRect(cx - tw / 2 + 2, fillTop, tw - 4, tubeBot - fillTop);
+  if (bulb) {
+    c.beginPath();
+    c.arc(cx, bot - bR, bR, 0, Math.PI * 2);
+    c.fill();
+  }
+  // the meniscus shimmers in the heat
+  if (bulb) {
+    c.strokeStyle = 'rgba(255,240,220,0.5)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(cx - tw / 2 + 4, fillTop + 3 + Math.sin(t * 9) * 1.2);
+    c.lineTo(cx + tw / 2 - 4, fillTop + 3 - Math.sin(t * 9) * 1.2);
+    c.stroke();
+  }
+  // the keyline of the glass, and its ticks
+  c.strokeStyle = WD.sumi;
+  c.lineWidth = Math.max(2, tw * 0.09);
+  c.beginPath();
+  c.moveTo(cx - tw / 2, tubeBot);
+  c.lineTo(cx - tw / 2, top + tw / 2);
+  c.arc(cx, top + tw / 2, tw / 2, Math.PI, 0);
+  c.lineTo(cx + tw / 2, tubeBot);
+  if (bulb) {
+    const a = Math.asin(Math.min(1, tw / 2 / bR));
+    c.moveTo(cx + tw / 2, tubeBot);
+    c.arc(cx, bot - bR, bR, -Math.PI / 2 + a, -Math.PI / 2 - a + Math.PI * 2);
+  } else {
+    c.lineTo(cx - tw / 2, tubeBot);
+  }
+  c.stroke();
+  c.lineWidth = Math.max(1.2, tw * 0.05);
+  for (let i = 1; i < 10; i++) {
+    const y = tubeBot - ((tubeBot - top) * i) / 10;
+    c.beginPath();
+    c.moveTo(cx + tw / 2 + 3, y);
+    c.lineTo(cx + tw / 2 + (i % 5 ? 9 : 16), y);
+    c.stroke();
+  }
+}
+
+// ───────────────────────────────────────────────────────────── the section
+
+/** the ch1 state the section opens on (so the cut from ch1 is seamless) */
+let ch1T: ReturnType<typeof chorusTimes>;
+
+const section: CinemaSection = {
+  async setup(ctx) {
+    await loadFonts();
+    T = v3Times(ctx);
+    ch1T = chorusTimes(ctx, 'ch1');
+    cutIn = downbeatNear(ctx, T.start + CUT_IN_MIN + 0.3);
+    if (cutIn < T.start + CUT_IN_MIN) cutIn = downbeatNear(ctx, cutIn + 3.6);
+    const db = downbeatNear(ctx, T.fusion);
+    cutOut = db <= T.fusion && T.fusion - db < CUT_OUT_WINDOW ? db : T.fusion - 0.12;
+    view = new View();
+    ctx.group.add(view.group);
+    // the plate
+    const portrait = ctx.cin.portrait;
+    plate = new Plate(portrait);
+    plateRoot.add(plate.group);
+    const L = plate.L;
+    grass = grassBlade(portrait ? 8.4 : 6.6);
+    grass.group.children[0].position.y = 0;
+    place(grass.group, L.grass);
+    alga = new Alga();
+    place(alga.group, L.alga);
+    ribo = new Ribosome();
+    place(ribo.group, L.ribosome);
+    week = new WeekPad();
+    place(week.group, L.week);
+    [0.12, 0.42, 0.72, 1].forEach((r, k) => {
+      const g = figMesh(machineGeo({ regular: r, detail: 1, seed: 90 + k, atoms: k === 3, spines: true }), { ...MACHINE_STONES, rim: 0.25 + 0.35 * r, seed: 91 + k, s1: k < 2 ? '#F1E3C9' : MACHINE_STONES.s1, s2: k < 2 ? LITHO.ochre : MACHINE_STONES.s2, s3: k < 2 ? LITHO.sepia : MACHINE_STONES.s3 }, { width: 1.0 });
+      place(g.mesh, L.tools[k]);
+      plateRoot.add(g.mesh);
+      tools.push(g);
+    });
+    machine = figMesh(machineGeo({ regular: 1, detail: 2, seed: 7, atoms: true }), MACHINE_STONES, { width: 1.5 });
+    plateRoot.add(machine.mesh);
+    bird = birdWing();
+    place(bird.group, L.bird);
+    plane = planeWing();
+    place(plane.group, L.plane);
+    // the comparison's cell: a second, still algae cell (same model, its own materials)
+    const c2 = new Alga();
+    c2.pose(0, 0);
+    cellCopy.add(c2.group);
+    cellMats = c2.mats;
+    place(cellCopy, L.cell);
+    cmachine = figMesh(machineGeo({ regular: 1, detail: 1, seed: 8, atoms: true }), MACHINE_STONES, { width: 1.1 });
+    place(cmachine.mesh, L.cmachine);
+    // the swarm: the hourly machine, 2^DOUBLINGS of them, drawn in front of everything on the plate
+    swarm = figInstanced(machineGeo({ regular: 1, detail: 1, seed: 9, atoms: true }), N_SWARM, { ...MACHINE_STONES, plateZ: 0.9 }, { width: 1.0 });
+    for (const m of swarm.mats) m.uniforms.uPlateZ.value = 0.9;
+    swarmSlots = buildSlots();
+    // the coils
+    coils = coilTorus();
+    coils.group.rotation.set(0, 0, 0);
+    coilHolder.add(coils.group);
+    coilHolder.rotation.x = 0.55;
+    place(coilHolder, L.coils);
+    coilHolder.rotation.x = 0.55;
+    // the leader from the cell to the ribosome (a dotted ring and two lines, printed in pale ochre)
+    leader = buildLeader(L.alga, L.ribosome);
+    plateRoot.add(grass.group, alga.group, ribo.group, week.group, bird.group, plane.group, cellCopy, cmachine.mesh, swarm.mesh, coilHolder);
+    ctx.group.add(plateRoot);
+  },
+  prepare(ctx, t) {
+    if (shotAt(t) !== 'PLATE') return;
+    const n = Math.floor(Math.max(0, Math.min(t, T.never) - T.ribosomes) * ACID_RATE);
+    plate.setDynamic('added', C_V3.added(n));
+    const h = Math.floor(hoursAt(t) + 1e-6);
+    plate.setDynamic('swarm', C_V3.hours(h), C_V3.machines(1 << h));
+  },
+  update(ctx, sub) {
+    const t = sub.t;
+    const cin = ctx.cin;
+    const shot = shotAt(sub.frameT);
+    view.group.visible = shot !== 'PLATE';
+    plateRoot.visible = shot === 'PLATE';
+    if (shot === 'IN') {
+      // the view as ch1 left it (View 2 with the chorus on top), then the push into the grass
+      const s = chorusState(ch1T, t);
+      view.update(chorusView(s, viewState(2)), t);
+      const from = viewCam(cin, { drift: 1, t });
+      const k = minJerk(seg(t, T.start + IN_PUSH_START, cutIn));
+      const to: Pose = { pos: cin.portrait ? GRASS_FROM.port : GRASS_FROM.land, target: GRASS_AT, fov: cin.portrait ? GRASS_FOV.port : GRASS_FOV.land };
+      shoot(cin, blendPose(from, to, k));
+      printGrade(cin);
+      cin.scene.background = hdr(WD.washi);
+      return;
+    }
+    if (shot === 'PLATE') {
+      plateRoot.updateMatrixWorld(true);
+      posePlate(t);
+      plateCam(cin, t);
+      printGrade(cin);
+      cin.scene.background = hdr(LITHO.ground);
+      return;
+    }
+    // OUT
+    const vn = lerp(OUT_VIEW[0], OUT_VIEW[1], seg(t, cutOut, T.end));
+    const heat = OUT_HEAT.start + OUT_HEAT.perPlant * plantsAt(t) + (OUT_HEAT.wall - OUT_HEAT.start - 4 * OUT_HEAT.perPlant) * minJerk(seg(t, T.heats, T.wall + 0.2));
+    view.update(viewState(vn, { fusion: fusionAt(t), heat: heat + hit(t, T.wall, 0.3) * 0.08 }), t);
+    outCam(cin, t);
+    printGrade(cin);
+    cin.scene.background = hdr(WD.washi);
+  },
+  hud(ctx, t) {
+    const cin = ctx.cin;
+    const shot = shotAt(t);
+    if (shot === 'IN') {
+      const k = seg(t, T.start + IN_PUSH_START, cutIn);
+      frame(cin, { view: 2, alpha: 1 - smooth(seg(k, 0.5, 0.92)) });
+      drawCounters(cin, chorusState(ch1T, t, { hideAt: T.start + 0.02 }));
+      return;
+    }
+    if (shot === 'OUT') {
+      frame(cin, { view: 2, alpha: smooth(seg(t, cutOut, cutOut + 0.35)) });
+      drawGauges(cin, t);
+    }
+  },
+  lyrics: (ctx, t) => (shotAt(t) === 'OUT' ? { ...DAY, place: 'low' } : { ...NIGHT, place: 'low' }),
+  shutter: (ctx, t) => (shotAt(t) === 'IN' ? SHUTTER.IN : SHUTTER.other),
+};
+
+/** the dotted "magnified from" leader: a ring on the cell and two lines to the ribosome */
+function buildLeader(a: Place, b: Place) {
+  const pa = new THREE.Vector2(a.x + 0.12 * a.s, a.y + 0.1 * a.s);
+  const pb = new THREE.Vector2(b.x, b.y);
+  const r0 = 0.09 * a.s;
+  const r1 = 0.95 * b.s;
+  const pts: number[] = [];
+  const dot = (x: number, y: number, s: number) => {
+    // a little quad per dot
+    pts.push(x - s, y - s, 0, x + s, y - s, 0, x + s, y + s, 0, x - s, y - s, 0, x + s, y + s, 0, x - s, y + s, 0);
+  };
+  for (let i = 0; i < 18; i++) {
+    const ang = (i / 18) * Math.PI * 2;
+    dot(pa.x + Math.cos(ang) * r0, pa.y + Math.sin(ang) * r0, 0.012);
+  }
+  const d = pb.clone().sub(pa);
+  const nrm = new THREE.Vector2(-d.y, d.x).normalize();
+  for (const sgn of [-1, 1]) {
+    const s0 = pa.clone().addScaledVector(nrm, sgn * r0);
+    const s1 = pb.clone().addScaledVector(nrm, sgn * r1).addScaledVector(d.clone().normalize(), -r1 * 0.6);
+    const len = s0.distanceTo(s1);
+    const n = Math.floor(len / 0.09);
+    for (let i = 0; i <= n; i++) {
+      const p = s0.clone().lerp(s1, i / n);
+      dot(p.x, p.y, 0.011);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  const c = document.createElement('canvas');
+  c.width = c.height = 4;
+  const cx = c.getContext('2d')!;
+  cx.fillStyle = LITHO.ochre;
+  cx.fillRect(0, 0, 4, 4);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.NoColorSpace;
+  const uv = new Float32Array((pts.length / 3) * 2).fill(0.5);
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  const m = new THREE.Mesh(g, labelMat(tex));
+  m.position.z = 0.006;
+  m.renderOrder = 5;
+  return m;
+}
+
+
 export default section;

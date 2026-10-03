@@ -1,0 +1,504 @@
+import * as THREE from 'three';
+import { fitText, drawFitted, type FitBox } from '../../../kit/fit.ts';
+import { C_PLATE, C_FIGS, C_V3 } from '../copy.ts';
+import { LITHO, plateMaterial, labelMaterial } from './v3-litho.ts';
+
+/**
+ * V3's PLATE (builder C): the sheet of a natural-history book, PLATE XII of
+ * "Art Forms Beyond Nature", laid out for each aspect (a landscape folding
+ * plate in 16:9, an upright plate in 9:16), with its printed furniture (the
+ * book and plate number in the top margin, the plate's title and the
+ * draughtsman's and printer's lines in the bottom one) and every figure's
+ * printed label (number, Latin name, plain English). All words: copy.ts
+ * C_PLATE, C_FIGS, C_V3. Laid out with kit/fit.ts into canvas textures,
+ * printed onto the sheet with the stone grain (v3-litho.ts labelMaterial).
+ *
+ *   const plate = new Plate(portrait); group.add(plate.group)
+ *   plate.L                        the layout (figure places, label boxes, camera rects) in plate units
+ *   plate.label(key).print(v)      print a label on (0..1)
+ *   plate.setDynamic(key, text)    redraw a changing label (in prepare(): the ribosome's count, the swarm's)
+ */
+
+export interface Place {
+  x: number;
+  y: number;
+  s: number;
+  rot?: number;
+}
+export interface Rect {
+  x: number;
+  y: number;
+  /** the framed height (plate units) */
+  h: number;
+}
+
+export interface Layout {
+  W: number;
+  H: number;
+  inset: [number, number, number, number];
+  grass: Place;
+  alga: Place;
+  ribosome: Place;
+  week: Place;
+  tools: Place[];
+  machine: Place;
+  bird: Place;
+  plane: Place;
+  cell: Place;
+  cmachine: Place;
+  coils: Place;
+  /** the swarm's hex spacing and how far it may spread (the ground) */
+  swarm: { spacing: number; s: number };
+  /** label boxes (plate units: x, y = bottom-left) */
+  labels: Record<LabelKey, FitBox>;
+  /** camera rects */
+  cam: Record<CamKey, Rect>;
+}
+
+export type LabelKey =
+  | 'grass' | 'alga' | 'proof' | 'ribosome' | 'rate' | 'added' | 'rna' | 'protein' | 'dagger'
+  | 'week' | 'tools' | 'gen0' | 'gen1' | 'gen2' | 'gen3' | 'machine' | 'elements' | 'compare'
+  | 'cBird' | 'cPlane' | 'cCell' | 'cMachine' | 'swarm' | 'coils' | 'reaction';
+export type CamKey = 'grassClose' | 'full' | 'alga' | 'ribo' | 'inCells' | 'week' | 'tools' | 'machine' | 'compare' | 'coils' | 'coilsClose';
+
+const LAND: Layout = {
+  W: 16,
+  H: 9,
+  inset: [0.42, 0.62, 0.42, 0.62],
+  grass: { x: -6.6, y: -3.3, s: 1, rot: 0.04 },
+  alga: { x: -4.3, y: 1.95, s: 0.82 },
+  ribosome: { x: -1.25, y: 1.75, s: 0.9 },
+  week: { x: -4.3, y: -0.85, s: 1 },
+  tools: [-2.6, -1.67, -0.74, 0.19].map((x) => ({ x, y: -0.95, s: 0.36 })),
+  machine: { x: 2.4, y: 1.0, s: 1.42 },
+  bird: { x: 5.15, y: 2.55, s: 0.55 },
+  plane: { x: 6.75, y: 2.6, s: 0.55 },
+  cell: { x: 5.15, y: 0.55, s: 0.62 },
+  cmachine: { x: 6.75, y: 0.6, s: 0.42 },
+  coils: { x: 2.4, y: 1.0, s: 1.05 },
+  swarm: { spacing: 0.98, s: 0.36 },
+  labels: {
+    grass: { x: -7.5, y: 3.3, w: 1.8, h: 0.5 },
+    alga: { x: -5.65, y: 0.42, w: 2.7, h: 0.62 },
+    proof: { x: -5.65, y: -0.25, w: 2.7, h: 0.6 },
+    ribosome: { x: -2.95, y: 0.42, w: 3.3, h: 0.62 },
+    rate: { x: -0.1, y: 3.1, w: 2.0, h: 0.62 },
+    added: { x: -0.1, y: 2.55, w: 2.0, h: 0.5 },
+    rna: { x: -0.05, y: 1.1, w: 1.0, h: 0.36 },
+    protein: { x: -2.75, y: 3.25, w: 1.25, h: 0.36 },
+    dagger: { x: -2.95, y: -0.02, w: 3.3, h: 0.38 },
+    week: { x: -5.65, y: -1.85, w: 2.7, h: 0.5 },
+    tools: { x: -3.1, y: -1.85, w: 3.7, h: 0.5 },
+    gen0: { x: -2.85, y: -0.45, w: 0.5, h: 0.32 },
+    gen1: { x: -1.92, y: -0.45, w: 0.5, h: 0.32 },
+    gen2: { x: -0.99, y: -0.45, w: 0.5, h: 0.32 },
+    gen3: { x: -0.06, y: -0.45, w: 0.5, h: 0.32 },
+    machine: { x: 0.75, y: -1.75, w: 3.3, h: 0.62 },
+    elements: { x: 0.6, y: 3.25, w: 3.6, h: 0.55 },
+    compare: { x: 4.35, y: -1.05, w: 3.2, h: 0.85 },
+    cBird: { x: 4.35, y: 1.65, w: 1.6, h: 0.42 },
+    cPlane: { x: 5.95, y: 1.65, w: 1.6, h: 0.42 },
+    cCell: { x: 4.35, y: -0.35, w: 1.6, h: 0.42 },
+    cMachine: { x: 5.95, y: -0.35, w: 1.6, h: 0.42 },
+    swarm: { x: -1.5, y: 3.15, w: 3.0, h: 0.58 },
+    coils: { x: 0.75, y: -1.75, w: 3.3, h: 0.62 },
+    reaction: { x: 0.85, y: 2.95, w: 3.1, h: 0.75 },
+  },
+  cam: {
+    grassClose: { x: -6.45, y: 0.2, h: 1.5 },
+    full: { x: 0, y: 0, h: 9 },
+    alga: { x: -4.2, y: 1.15, h: 3.6 },
+    ribo: { x: -1.2, y: 1.85, h: 3.9 },
+    inCells: { x: -2.8, y: 1.6, h: 4.4 },
+    week: { x: -2.9, y: 0.6, h: 5.0 },
+    tools: { x: -1.6, y: 0.45, h: 4.8 },
+    machine: { x: 2.4, y: 0.75, h: 5.0 },
+    compare: { x: 4.6, y: 1.0, h: 5.2 },
+    coils: { x: 2.4, y: 0.7, h: 5.0 },
+    coilsClose: { x: 2.4, y: 0.9, h: 3.6 },
+  },
+};
+
+const PORT: Layout = {
+  W: 9,
+  H: 16,
+  inset: [0.36, 0.6, 0.36, 0.6],
+  grass: { x: -3.5, y: -3.2, s: 1.45, rot: 0.03 },
+  alga: { x: -1.45, y: 5.45, s: 0.8 },
+  ribosome: { x: 1.95, y: 5.3, s: 0.8 },
+  week: { x: -1.45, y: 2.55, s: 0.95 },
+  tools: [0.45, 1.33, 2.21, 3.09].map((x) => ({ x, y: 2.6, s: 0.34 })),
+  machine: { x: 0.45, y: -0.55, s: 1.25 },
+  bird: { x: -2.15, y: -3.15, s: 0.45 },
+  plane: { x: -0.45, y: -3.1, s: 0.45 },
+  cell: { x: 1.45, y: -3.15, s: 0.5 },
+  cmachine: { x: 3.05, y: -3.1, s: 0.34 },
+  coils: { x: 0.45, y: -0.55, s: 0.95 },
+  swarm: { spacing: 0.92, s: 0.34 },
+  labels: {
+    grass: { x: -4.05, y: 6.85, w: 1.6, h: 0.45 },
+    alga: { x: -2.75, y: 3.85, w: 2.6, h: 0.62 },
+    proof: { x: -2.75, y: 3.25, w: 2.6, h: 0.58 },
+    ribosome: { x: 0.25, y: 3.85, w: 3.8, h: 0.62 },
+    rate: { x: 0.25, y: 7.0, w: 2.7, h: 0.36 },
+    added: { x: 2.95, y: 7.0, w: 1.15, h: 0.36 },
+    rna: { x: 3.2, y: 4.6, w: 0.9, h: 0.32 },
+    protein: { x: -0.1, y: 6.5, w: 1.2, h: 0.32 },
+    dagger: { x: 0.25, y: 3.47, w: 3.8, h: 0.36 },
+    week: { x: -2.75, y: 1.3, w: 2.6, h: 0.45 },
+    tools: { x: 0.0, y: 1.3, w: 4.1, h: 0.45 },
+    gen0: { x: 0.2, y: 3.08, w: 0.5, h: 0.3 },
+    gen1: { x: 1.08, y: 3.08, w: 0.5, h: 0.3 },
+    gen2: { x: 1.96, y: 3.08, w: 0.5, h: 0.3 },
+    gen3: { x: 2.84, y: 3.08, w: 0.5, h: 0.3 },
+    machine: { x: -2.6, y: -2.45, w: 3.4, h: 0.55 },
+    elements: { x: 1.0, y: -2.45, w: 3.1, h: 0.55 },
+    compare: { x: -3.0, y: -4.4, w: 7.0, h: 0.6 },
+    cBird: { x: -2.95, y: -3.85, w: 1.6, h: 0.36 },
+    cPlane: { x: -1.25, y: -3.85, w: 1.6, h: 0.36 },
+    cCell: { x: 0.65, y: -3.85, w: 1.6, h: 0.36 },
+    cMachine: { x: 2.3, y: -3.85, w: 1.6, h: 0.36 },
+    swarm: { x: -1.5, y: 6.75, w: 3.0, h: 0.55 },
+    coils: { x: -2.6, y: -2.45, w: 3.4, h: 0.55 },
+    reaction: { x: 1.0, y: -2.5, w: 3.1, h: 0.66 },
+  },
+  cam: {
+    grassClose: { x: -3.45, y: 1.0, h: 2.6 },
+    full: { x: 0, y: 0, h: 16 },
+    alga: { x: -1.1, y: 4.6, h: 6.0 },
+    ribo: { x: 1.8, y: 4.9, h: 6.0 },
+    inCells: { x: 0.3, y: 4.8, h: 6.6 },
+    week: { x: 0.4, y: 3.6, h: 8.4 },
+    tools: { x: 1.0, y: 3.4, h: 7.6 },
+    machine: { x: 0.45, y: -0.9, h: 8.0 },
+    compare: { x: 0.45, y: -2.6, h: 7.6 },
+    coils: { x: 0.45, y: -0.9, h: 8.0 },
+    coilsClose: { x: 0.45, y: -0.5, h: 6.4 },
+  },
+};
+
+/** canvas px per plate unit for labels */
+const PPU = 420;
+
+const SERIF = 'Fraunces';
+const INK_ON_GROUND = '#EFE4C8';
+const INK_SOFT = '#D9C29A';
+const INK_ON_PAPER = '#3A2A1C';
+
+interface Label {
+  mesh: THREE.Mesh;
+  mat: THREE.ShaderMaterial;
+  canvas: HTMLCanvasElement;
+  tex: THREE.CanvasTexture;
+  box: FitBox;
+  last?: string;
+  print(v: number): void;
+}
+
+function canvasFor(box: FitBox) {
+  const c = document.createElement('canvas');
+  c.width = Math.max(8, Math.round(box.w * PPU));
+  c.height = Math.max(8, Math.round(box.h * PPU));
+  return c;
+}
+
+function texOf(c: HTMLCanvasElement) {
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.NoColorSpace;
+  t.anisotropy = 8;
+  t.generateMipmaps = true;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  return t;
+}
+
+/** a figure label: "Fig. n." upright, the Latin name italic, the plain English in small spaced caps under it */
+function drawFigLabel(c: CanvasRenderingContext2D, W: number, H: number, id: string, f: { n: string; latin: string; en: string }, o: { align?: 'left' | 'center' | 'right'; dagger?: boolean } = {}) {
+  const align = o.align ?? 'center';
+  const topH = f.en ? H * 0.5 : H;
+  // number and Latin on one line: fit the pair as one run to get the size, then draw them in two styles
+  const nW = W * 0.24;
+  const r1 = fitText(c, f.n, { x: 0, y: 0, w: nW, h: topH }, { id: `${id}/n`, family: SERIF, weight: 560, maxSize: topH * 0.78, minSize: 8, align: 'right', valign: 'middle', maxLines: 1, padding: topH * 0.06 });
+  const r2 = fitText(c, f.latin, { x: nW, y: 0, w: W - nW, h: topH }, { id: `${id}/latin`, family: SERIF, weight: 460, italic: true, maxSize: Math.min(r1.size * 1.08, topH * 0.8), minSize: 8, align: 'left', valign: 'middle', maxLines: 1, padding: topH * 0.06 });
+  // centre the pair as a unit
+  const used = r1.lines[0] && r2.lines[0] ? r2.lines[0].x + r2.lines[0].w - r1.lines[0].x : W;
+  const shift = align === 'center' ? (W - used) / 2 - r1.lines[0].x : align === 'left' ? -r1.lines[0].x + 2 : W - used - r1.lines[0].x - 2;
+  c.save();
+  c.translate(shift, 0);
+  c.fillStyle = INK_ON_GROUND;
+  drawFitted(c, r1);
+  c.fillStyle = INK_ON_GROUND;
+  drawFitted(c, r2);
+  c.restore();
+  if (f.en) {
+    c.fillStyle = INK_SOFT;
+    const r3 = fitText(c, f.en, { x: 0, y: topH, w: W, h: H - topH }, { id: `${id}/en`, family: SERIF, weight: 560, maxSize: (H - topH) * 0.7, minSize: 8, upper: true, tracking: 0.08, align, valign: 'top', maxLines: 2, padding: (H - topH) * 0.05 });
+    drawFitted(c, r3);
+  }
+}
+
+function drawLine(c: CanvasRenderingContext2D, W: number, H: number, id: string, text: string, o: { italic?: boolean; caps?: boolean; color?: string; weight?: number; align?: 'left' | 'center' | 'right'; maxLines?: number; size?: number } = {}) {
+  c.fillStyle = o.color ?? INK_ON_GROUND;
+  const r = fitText(c, text, { x: 0, y: 0, w: W, h: H }, { id, family: SERIF, weight: o.weight ?? (o.caps ? 560 : 460), italic: o.italic, maxSize: o.size ?? H * 0.8, minSize: 8, upper: o.caps, tracking: o.caps ? 0.07 : 0, align: o.align ?? 'center', valign: 'middle', maxLines: o.maxLines ?? 1, padding: H * 0.06 });
+  drawFitted(c, r);
+  return r;
+}
+
+export class Plate {
+  group = new THREE.Group();
+  L: Layout;
+  sheet: THREE.Mesh;
+  sheetMat: THREE.ShaderMaterial;
+  labels = new Map<LabelKey | string, Label>();
+  constructor(portrait: boolean) {
+    this.L = portrait ? PORT : LAND;
+    const L = this.L;
+    this.sheetMat = plateMaterial(L.W, L.H, L.inset);
+    this.sheet = new THREE.Mesh(new THREE.PlaneGeometry(L.W, L.H), this.sheetMat);
+    this.group.add(this.sheet);
+    this.furniture();
+    this.figureLabels();
+  }
+
+  private addLabel(key: string, box: FitBox, draw: (c: CanvasRenderingContext2D, W: number, H: number) => void, z = 0.004) {
+    const canvas = canvasFor(box);
+    const c = canvas.getContext('2d')!;
+    draw(c, canvas.width, canvas.height);
+    const tex = texOf(canvas);
+    const mat = labelMaterial(tex, this.labels.size * 1.7 + 3);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(box.w, box.h), mat);
+    mesh.position.set(box.x + box.w / 2, box.y + box.h / 2, z);
+    mesh.renderOrder = 5;
+    this.group.add(mesh);
+    const lab: Label = {
+      mesh,
+      mat,
+      canvas,
+      tex,
+      box,
+      print(v: number) {
+        mat.uniforms.uPrint.value = v;
+        mesh.visible = v > 0.001;
+      },
+    };
+    this.labels.set(key, lab);
+    return lab;
+  }
+
+  label(key: LabelKey | string) {
+    return this.labels.get(key)!;
+  }
+
+  /** the margins' printed lines (on the cream paper, in sepia) */
+  private furniture() {
+    const L = this.L;
+    const top = L.H / 2 - L.inset[3];
+    const bot = -L.H / 2;
+    const mH = L.inset[3] * 0.62;
+    const left = -L.W / 2 + L.inset[0];
+    const wide = L.W - L.inset[0] - L.inset[2];
+    const p = (key: string, box: FitBox, text: string, o: Parameters<typeof drawLine>[5]) => this.addLabel(key, box, (c, W, H) => drawLine(c, W, H, `world/v3/plate/${key}`, text, { color: INK_ON_PAPER, ...o }));
+    const ty = top + (L.inset[3] - mH) * 0.5;
+    p('book', { x: left, y: ty, w: wide * 0.5, h: mH }, C_PLATE.book, { caps: true, align: 'left', weight: 600 });
+    p('plate', { x: left + wide * 0.5, y: ty, w: wide * 0.5, h: mH }, C_PLATE.plate, { caps: true, align: 'right', weight: 600 });
+    const bH = L.inset[1] * 0.56;
+    const by = bot + (L.inset[1] - bH) * 0.5;
+    const side = wide * (L.W > L.H ? 0.27 : 0.3);
+    p('drawn', { x: left, y: by, w: side, h: bH * 0.8 }, C_PLATE.drawn, { italic: true, align: 'left' });
+    p('printed', { x: left + wide - side, y: by, w: side, h: bH * 0.8 }, C_PLATE.printed, { italic: true, align: 'right' });
+    // the title: Latin italic, an em dash, the English in caps
+    this.addLabel('title', { x: left + side, y: by, w: wide - side * 2, h: bH }, (c, W, H) => {
+      c.fillStyle = INK_ON_PAPER;
+      const a = fitText(c, C_PLATE.title, { x: 0, y: 0, w: W * 0.48, h: H }, { id: 'world/v3/plate/title', family: SERIF, weight: 520, italic: true, maxSize: H * 0.85, minSize: 8, align: 'right', valign: 'middle', maxLines: 1, padding: H * 0.05 });
+      drawFitted(c, a);
+      const b = fitText(c, `— ${C_PLATE.titleEn}`, { x: W * 0.5, y: 0, w: W * 0.5, h: H }, { id: 'world/v3/plate/titleEn', family: SERIF, weight: 600, maxSize: a.size * 0.82, minSize: 8, upper: true, tracking: 0.08, align: 'left', valign: 'middle', maxLines: 1, padding: H * 0.05 });
+      drawFitted(c, b);
+    });
+  }
+
+  private figureLabels() {
+    const L = this.L;
+    const B = L.labels;
+    const fig = (key: LabelKey, f: { n: string; latin: string; en: string }, align?: 'left' | 'center' | 'right') => this.addLabel(key, B[key], (c, W, H) => drawFigLabel(c, W, H, `world/v3/fig/${key}`, f, { align }));
+    fig('grass', C_FIGS.grass, 'left');
+    fig('alga', C_FIGS.alga);
+    fig('ribosome', C_FIGS.ribosome);
+    fig('week', C_FIGS.week);
+    fig('tools', C_FIGS.tools);
+    fig('machine', C_FIGS.machine);
+    fig('coils', C_FIGS.coils);
+    // Fig. 7: its number + Latin on top, the analogy itself big under it (the point of the figure)
+    this.addLabel('compare', B.compare, (c, W, H) => {
+      const topH = H * 0.36;
+      c.fillStyle = INK_ON_GROUND;
+      const r = fitText(c, `${C_FIGS.compare.n} ${C_FIGS.compare.latin}`, { x: 0, y: 0, w: W, h: topH }, { id: 'world/v3/fig/compare/n', family: SERIF, weight: 480, italic: true, maxSize: topH * 0.8, minSize: 8, align: 'center', valign: 'middle', maxLines: 1, padding: topH * 0.05 });
+      drawFitted(c, r);
+      c.fillStyle = '#F4E7C2';
+      const r2 = fitText(c, C_FIGS.compare.en, { x: 0, y: topH, w: W, h: H - topH }, { id: 'world/v3/fig/compare/en', family: SERIF, weight: 640, maxSize: (H - topH) * 0.6, minSize: 8, upper: true, tracking: 0.06, align: 'center', valign: 'middle', maxLines: 2, padding: (H - topH) * 0.04 });
+      drawFitted(c, r2);
+    });
+    const two = (key: LabelKey, pair: string[]) =>
+      this.addLabel(key, B[key], (c, W, H) => {
+        c.fillStyle = INK_ON_GROUND;
+        const a = fitText(c, pair[0], { x: 0, y: 0, w: W, h: H * 0.5 }, { id: `world/v3/fig/${key}/la`, family: SERIF, weight: 460, italic: true, maxSize: H * 0.42, minSize: 8, align: 'center', valign: 'middle', maxLines: 1, padding: H * 0.03 });
+        drawFitted(c, a);
+        c.fillStyle = INK_SOFT;
+        const b = fitText(c, pair[1], { x: 0, y: H * 0.5, w: W, h: H * 0.5 }, { id: `world/v3/fig/${key}/en`, family: SERIF, weight: 600, maxSize: H * 0.34, minSize: 8, upper: true, tracking: 0.07, align: 'center', valign: 'middle', maxLines: 1, padding: H * 0.03 });
+        drawFitted(c, b);
+      });
+    two('cBird', C_V3.compare.bird);
+    two('cPlane', C_V3.compare.plane);
+    two('cCell', C_V3.compare.cell);
+    two('cMachine', C_V3.compare.machine);
+    const line = (key: LabelKey, text: string, o: Parameters<typeof drawLine>[5] = {}) => this.addLabel(key, B[key], (c, W, H) => drawLine(c, W, H, `world/v3/${key}`, text, o));
+    line('proof', C_V3.proof, { caps: true, maxLines: 2, color: '#F4E7C2', weight: 620 });
+    line('rate', C_V3.rate, { caps: true, color: '#F4E7C2', weight: 620, maxLines: 2 });
+    line('rna', `${C_V3.rna} →`, { caps: true, color: INK_SOFT });
+    line('protein', `↑ ${C_V3.protein}`, { caps: true, color: INK_SOFT });
+    line('dagger', C_V3.daggerNote, { caps: true, color: INK_SOFT });
+    C_V3.gen.forEach((g, i) => line(`gen${i}` as LabelKey, g, { color: INK_SOFT, weight: 600 }));
+    // the atoms' legend: four printed swatches with their letters, then the note
+    this.addLabel('elements', B.elements, (c, W, H) => {
+      const sw = H * 0.5;
+      const cols = [LITHO.ice, LITHO.paper, LITHO.vermilion, LITHO.blue];
+      C_V3.elements.forEach((e, i) => {
+        const x = (W / 4) * i + W / 8;
+        c.fillStyle = cols[i];
+        c.beginPath();
+        c.arc(x - sw * 0.9, sw * 0.55, sw * 0.32, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = INK_ON_GROUND;
+        const r = fitText(c, e.sym, { x: x - sw * 0.5, y: 0, w: sw * 1.2, h: sw * 1.1 }, { id: `world/v3/elements/${e.sym}`, family: SERIF, weight: 640, maxSize: sw * 0.95, minSize: 8, align: 'left', valign: 'middle', maxLines: 1, padding: 1 });
+        drawFitted(c, r);
+      });
+      c.fillStyle = INK_SOFT;
+      const r = fitText(c, C_V3.elementsNote, { x: 0, y: H * 0.55, w: W, h: H * 0.45 }, { id: 'world/v3/elements/note', family: SERIF, weight: 600, maxSize: H * 0.34, minSize: 8, upper: true, tracking: 0.06, align: 'center', valign: 'middle', maxLines: 1, padding: 2 });
+      drawFitted(c, r);
+    });
+    // the reaction, with real superscripts, and its note
+    this.addLabel('reaction', B.reaction, (c, W, H) => {
+      const size = H * 0.42;
+      const parts = C_V3.reaction;
+      const fam = (sz: number, it = false) => `${it ? 'italic ' : ''}500 ${sz}px ${SERIF}`;
+      let w = 0;
+      for (const p of parts) {
+        c.font = p.sup ? fam(size * 0.6) : fam(size);
+        w += c.measureText(p.sup ?? p.t ?? '').width;
+      }
+      const scale = Math.min(1, (W * 0.92) / w);
+      let x = (W - w * scale) / 2;
+      const base = H * 0.44;
+      c.fillStyle = '#F4E7C2';
+      for (const p of parts) {
+        c.font = p.sup ? fam(size * 0.6 * scale) : fam(size * scale);
+        const s = p.sup ?? p.t ?? '';
+        c.fillText(s, x, p.sup ? base - size * 0.42 * scale : base);
+        x += c.measureText(s).width;
+      }
+      c.fillStyle = INK_SOFT;
+      const r = fitText(c, C_V3.reactionNote, { x: 0, y: H * 0.56, w: W, h: H * 0.44 }, { id: 'world/v3/reaction/note', family: SERIF, weight: 600, maxSize: H * 0.3, minSize: 8, upper: true, tracking: 0.06, align: 'center', valign: 'middle', maxLines: 1, padding: 2 });
+      drawFitted(c, r);
+    });
+    // dynamic labels (redrawn in prepare)
+    this.addLabel('added', B.added, () => {});
+    this.addLabel('swarm', B.swarm, () => {}, 0.6);
+  }
+
+  /** redraw a changing label (call from prepare(); only redraws when the text changes) */
+  setDynamic(key: 'added' | 'swarm', text: string, sub?: string) {
+    const lab = this.labels.get(key)!;
+    const k = text + '|' + (sub ?? '');
+    if (lab.last === k) return;
+    lab.last = k;
+    const c = lab.canvas.getContext('2d')!;
+    const W = lab.canvas.width;
+    const H = lab.canvas.height;
+    c.clearRect(0, 0, W, H);
+    if (key === 'swarm') {
+      // a specimen tag pasted on the plate: cream card, a sepia rule, the count
+      c.fillStyle = '#EFE3C4';
+      c.fillRect(0, 0, W, H);
+      c.strokeStyle = INK_ON_PAPER;
+      c.lineWidth = Math.max(2, H * 0.03);
+      c.strokeRect(H * 0.06, H * 0.06, W - H * 0.12, H - H * 0.12);
+      c.fillStyle = INK_ON_PAPER;
+      const r = fitText(c, text, { x: H * 0.12, y: H * 0.08, w: W * 0.38, h: H * 0.84 }, { id: 'world/v3/swarm/h', family: SERIF, weight: 640, maxSize: H * 0.5, minSize: 8, upper: true, tracking: 0.05, align: 'left', valign: 'middle', maxLines: 1, padding: 2 });
+      drawFitted(c, r);
+      if (sub) {
+        const r2 = fitText(c, sub, { x: W * 0.4, y: H * 0.08, w: W * 0.58, h: H * 0.84 }, { id: 'world/v3/swarm/n', family: SERIF, weight: 520, italic: true, maxSize: H * 0.48, minSize: 8, align: 'right', valign: 'middle', maxLines: 1, padding: 2 });
+        drawFitted(c, r2);
+      }
+    } else {
+      drawLine(c, W, H, `world/v3/${key}`, text, { caps: true, color: INK_SOFT, weight: 600 });
+    }
+    lab.tex.needsUpdate = true;
+  }
+}
+
+/**
+ * Fig. 4 · the week: a tear-off pad of seven printed leaves (DAY 1 … DAY 7), each torn off in turn.
+ *   const pad = new WeekPad(); group.add(pad.group); pad.pose(t, tears[]) with tears[k] = the time leaf k goes
+ */
+export class WeekPad {
+  group = new THREE.Group();
+  leaves: { pivot: THREE.Group; mat: THREE.ShaderMaterial }[] = [];
+  mats: THREE.ShaderMaterial[] = [];
+  static W = 1.0;
+  static H = 0.78;
+  constructor() {
+    const W = WeekPad.W;
+    const H = WeekPad.H;
+    // the card the leaves are bound to (shows once the last leaf is gone)
+    for (let k = 7; k >= 0; k--) {
+      const canvas = canvasFor({ x: 0, y: 0, w: W, h: H });
+      const c = canvas.getContext('2d')!;
+      const cw = canvas.width;
+      const ch = canvas.height;
+      c.fillStyle = k === 7 ? '#E2D3B2' : '#F1E6CB';
+      c.fillRect(0, 0, cw, ch);
+      // the binding band and its two holes
+      c.fillStyle = '#B5583F';
+      c.fillRect(0, 0, cw, ch * 0.2);
+      c.fillStyle = '#15171D';
+      for (const x of [0.3, 0.7]) {
+        c.beginPath();
+        c.arc(cw * x, ch * 0.1, ch * 0.045, 0, Math.PI * 2);
+        c.fill();
+      }
+      c.strokeStyle = INK_ON_PAPER;
+      c.lineWidth = ch * 0.012;
+      c.strokeRect(ch * 0.03, ch * 0.03, cw - ch * 0.06, ch - ch * 0.06);
+      if (k < 7) {
+        c.fillStyle = INK_ON_PAPER;
+        const r = fitText(c, C_V3.day(k + 1), { x: cw * 0.06, y: ch * 0.24, w: cw * 0.88, h: ch * 0.7 }, { id: `world/v3/week/${k}`, family: SERIF, weight: 640, maxSize: ch * 0.5, minSize: 8, upper: true, tracking: 0.04, align: 'center', valign: 'middle', maxLines: 1, padding: 2 });
+        drawFitted(c, r);
+      }
+      const mat = labelMaterial(texOf(canvas), 50 + k);
+      mat.depthWrite = true;
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(W, H).translate(0, -H / 2, 0), mat);
+      const pivot = new THREE.Group();
+      pivot.add(mesh);
+      pivot.position.set(0, H / 2, 0.01 + (7 - k) * 0.004);
+      mesh.renderOrder = 6 + (7 - k);
+      this.group.add(pivot);
+      if (k < 7) this.leaves[k] = { pivot, mat };
+      this.mats.push(mat);
+    }
+  }
+  /** tears[k]: when leaf k is torn off (it flips up off its binding and falls away) */
+  pose(t: number, tears: number[]) {
+    this.leaves.forEach((l, k) => {
+      const u = Math.min(1, Math.max(0, (t - tears[k]) / 0.42));
+      const e = u * u;
+      l.pivot.rotation.x = -e * 1.9;
+      l.pivot.rotation.z = (k % 2 ? 1 : -1) * e * 0.5;
+      l.pivot.position.x = (k % 2 ? 1 : -1) * e * 0.6;
+      l.pivot.position.y = WeekPad.H / 2 - e * 1.2;
+      l.mat.uniforms.uAlpha.value = 1 - Math.min(1, Math.max(0, (u - 0.45) / 0.55));
+      l.pivot.visible = u < 1;
+    });
+  }
+  print(v: number) {
+    for (const m of this.mats) m.uniforms.uPrint.value = v;
+    this.group.visible = v > 0.001;
+  }
+}
