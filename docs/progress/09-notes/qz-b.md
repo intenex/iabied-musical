@@ -1,6 +1,6 @@
 # qz-b (builder B) resume note: No. 09 v1, and the shared puppets and podium
 
-State at the second usage-limit wrap-up (2026-10-02). Everything below is committed and pushed. Last v1 commits: 2a642b2 (round 5, the full both-aspect round), d9c4bf9 (the lectern contact fix).
+State after the RESUME steps 1–4 (2026-10-02). Everything below is committed and pushed. **v1 is done and waiting for the director's full-size review.** Last v1 commits: ad83177 (9:16 lyric/label fixes), c56cf95 (EDIT.md), d1d9390 (lectern look), e1ea723 (contact fixes).
 
 ## Done (commits, newest first)
 - **e2ee0a1 v1 round 3:**
@@ -21,68 +21,40 @@ State at the second usage-limit wrap-up (2026-10-02). Everything below is commit
 - **Earlier:** 342f098 (API first pass), 1aa2a81 (sculpted puppets), a000a04 (appeal pass 1).
 - **Director's puppet notes 1–7: all done.** Notes 6–7 (appeal references, framing) are applied in v1: medium and bust shots, no extreme face close-ups.
 
-## v1 state
-- All 14 shots work in both aspects. qa-fit passes in 16:9 and 9:16 (0 overflows).
-- **Latest full-size review frames (round 3):**
-  - 16:9: `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/qz-b/r3/` (18 frames plus `quiz-3d_sheet.jpg`)
-  - 9:16: `…/qz-b/r3/p/`
-- Round 4 fixes (macro, portrait S2 and S12, S1 tilt) were checked on single frames in `…/qz-b/r4/`.
-- **Contact QA:** a background run over 32–55 had produced no output when the session ended, so re-run it:
-  ```bash
-  npx tsx render/qa-contact.ts --video quiz-3d --from 32 --to 55
-  ```
-  The dev server's hot reloads from other builders interrupt long runs, so retry if needed.
+## v1 state (current)
+- All 14 shots work in both aspects. qa-fit passes in 16:9 and 9:16 (0 overflows, after ad83177).
+- **Contact QA is clean** at 12 fps in all four windows (32–38, 38–44, 44–50, 50–55); the lectern fix holds (her glove clears the lectern top by 2.5 mm at 32.1–32.5). Fixes in e1ea723: the lectern top slopes toward her; her rest/take arms re-posed; the card slides forward while it turns; his hands rest flat on the podium, and his left palm is pinned in the world while he leans.
+- **The lectern** (d1d9390): black leatherette top with gold side edges only, black cap on the column (the sloped gold front edge had mirrored the rig's bulbs as a blown bar).
+- **9:16 fixes** (ad83177): "Question one!" sits in the dark beside her (S1), off the lectern's yellow front; the macro's title is a header over the light (its leader crossed the lens label).
+- **Final review frames:**
+  - 16:9: `/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/qz-b/r7/` (18 frames + `quiz-3d_sheet.jpg`)
+  - 9:16: `…/qz-b/r7/p/`, with S1 and S3 re-rendered after ad83177 in `…/qz-b/r8p/` (32.3, 32.5, 33.0, 33.6, 36.7, 37.2)
+- **EDIT.md B block** is complete (shot table, both shared heroes' APIs, recipes, windowed contact QA commands). copy.ts B block holds every on-screen word in v1 (checked: no literals in the section files).
 
-## Director's round-4 notes on v1 (from his early look at r3, 16:9): ALL APPLIED in 33c1aef
-Verify at full size in both aspects (frames `…/qz-b/r4c/`). The S1/S5b/S11 lyric band moved to the lower left; the S12 caption fades in right after the slam.
-1. **32.5–33.0:** flip the WOULD IT? panel back to its FRONT for v1 (`board: { would: 0 }`, not 1). The headline must have landed by "one" (it lands at `T.one - 0.3` with stagger 0.022 now; verify).
-2. **Text over text.** Give every lyric a clean dark band, with a per-shot `LYRIC_PLACE` constant as A did in ch1.ts:
-   - 43.5 and 45.2: the skeptic's lyric runs across his podium nameplate.
-   - 46.5: lyrics sit inside the red ✕.
-   - 49.4: the lyric runs across the scope's knob labels.
-   - 51.6: the lyric runs into the NO lamp.
-3. **38.5–39.4:** push in so the speaker and its tiny LED read beyond camera 2 (THE CAMERA SEES ONLY THE LIGHT).
-4. **54.4:** plaque 1 is cut off on the left and dark. Frame it whole and lit as it lands on "known!", then the caption.
-5. **The bow tie** still reads as a red-and-white blob in close shots (43.5, 51.6). Check the collar points' white against it; maybe simplify the collar points and darken the tie's knot so the butterfly reads.
-
-## Exactly what's left (in this order)
-**Step 1 is DONE:** the full round in both aspects, round 5, fixes in 2a642b2.
-- The lectern's cards lie face down.
-- The scope's readout stays dark until "humans".
-- Per-shot lyric bands.
-- Portrait S2 / S3 / S10 framings.
-- Frames: `…/qz-b/r5/` (16:9), `…/qz-b/r5/p/` (9:16), and checks in `…/qz-b/r5b/`.
-
-**Step 2 is IN PROGRESS:** the contact QA, in short windows.
-- Long runs hang; use 6 s windows. The script is `scratchpad/qa.sh`, which runs windows 32–38, 38–44, 44–50 and 50–55. Or run one window directly:
-  ```bash
-  npx tsx render/qa-contact.ts --video quiz-3d --from 32 --to 38 --fps 12
-  ```
-- In zsh, don't pass a window as one quoted word (`set -- $w` doesn't split).
-- The first test (32–32.5) found her glove 2–3 cm inside the lectern top in the rest and take poses. Fixed in d9c4bf9 (rest card closer to her waist; the take comes down from above). Re-run 32–38 to confirm, then the other three windows.
-- Fix any remaining hits (allowed: L.thumb and L.index on the card).
-
-**Step 3: score the rubric** (every row, including Lyrics, Clarity and Style) at full size in both aspects. Then report to the director for full-size review with the frame paths.
-- Provisional notes from r5: S8 scope Style 4, S12 plaque Clarity 4, S6 skeptic Idea 4.
+## Rubric (full size, both aspects, r7/r8p)
+| shot | Form | Light | Depth | Camera | Type | Sync | Idea | Lyrics | Clarity | Style |
+|---|---|---|---|---|---|---|---|---|---|---|
+| S1 hostess, card 1 | 4 | 4 | 4 | 4 | 4 | 5 | 4 | 4 | 4 | 4 |
+| S2 exhibit under the bell jar | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 5 | 4 |
+| S3 LED macro | 4 | 5 | 5 | 4 | 4 | 4 | 4 | 5 | 4 | 4 |
+| S4 camera 2 viewfinder | 4 | 4 | 5 | 4 | 4 | 4 | 5 | 4 | 4 | 4 |
+| S5a lock screen | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 5 | 4 |
+| S5b/S6/S10 skeptic | 4 | 4 | 4 | 4 | 4 | 5 | 4 | 4 | 4 | 4 |
+| S7 verdict ✕ | 4 | 4 | 4 | 4 | 4 | 5 | 4 | 4 | 4 | 4 |
+| S8/S9b scope | 4 | 4 | 4 | 4 | 5 | 5 | 5 | 4 | 5 | 4 |
+| S9a researchers' phone | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| S11 hostess reveal | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| S12 plaque 1 | 5 | 5 | 4 | 4 | 5 | 5 | 5 | 5 | 5 | 4 |
 - The faces are calm by design: the comedy rides on poses and brows.
 
-## Next, in order (detail)
-1. **Re-run round 4** in both aspects (the review frame list is in EDIT.md › B › Re-render). Check:
-   - **S1:** the take is visible; the headline lands on "one".
-   - **S3:** the macro reads (chip in its cup, wire, lens).
-   - **S4:** the viewfinder is in frame, and the lyrics don't collide with it.
-   - **S12:** her face is under the super (move the super, or reframe).
-2. **Contact QA** over 32–55. Fix any hits:
-   - the 'take' reach into the lectern top;
-   - the card pinch (allowed: L.thumb, L.index);
-   - his scoff and point near the podium top.
-3. **12 fps strips** of S6/S7 (the scoff, NO lamp, buzz and flinch) and S11–S12 (the reveal, wink and plaque slam) for motion and lip-sync.
-4. **Score every rubric row** (including Style) at full size in both aspects. Then report to the director for full-size review, with the frame paths.
-5. **Polish ideas:**
-   - S2: a slow turntable turn (keep `turn` small; the cached exhibit points assume turn 0, so recompute them from `ex.anchor()` after the studio update, or keep turn 0).
-   - S8: a faint phosphor afterglow of the previous sweep position.
-   - S9a: a coiled cable from the tripod phone to the scope.
-   - Meshing time: the skeptic's hair is now 5.7 s of work (`CELL.hairS` 1.1 mm, plus vnoise grooves). Try 1.3 mm if setup time matters.
+## If the director sends notes
+Apply them in v1 (or the shared heroes), re-render the touched times in both aspects, qa-fit, contact QA for any arm change, commit, push, update this note.
+
+## Polish ideas (not required)
+- S2: a slow turntable turn (keep `turn` small; the cached exhibit points assume turn 0, so recompute them from `ex.anchor()` after the studio update, or keep turn 0).
+- S8: a faint phosphor afterglow of the previous sweep position.
+- S9a: a coiled cable from the tripod phone to the scope.
+- Meshing time: the skeptic's hair is 5.9 s of work (`CELL.hairS` 1.1 mm, plus vnoise grooves). Try 1.3 mm if setup time matters.
 
 ## Files (all mine)
 - **Heroes:** `src/cinema/heroes/qz-puppets.ts` (API), `qz-puppets-parts.ts`, `qz-puppets-sculpt.ts`, `qz-puppets-mesh.ts`, `qz-puppets-mat.ts`, `qz-puppets-worker.ts`, `qz-podium.ts`.
