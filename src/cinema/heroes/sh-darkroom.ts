@@ -739,7 +739,7 @@ export class Darkroom {
     g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(1.62, S.rim, -0.7), V(1.62, 1.22, -0.7), V(1.62, 1.3, -0.62), V(1.62, 1.2, -0.5)]), 32, 0.011, 10), tapMat));
     // ---- the trays (developer, stop, fix): plastic shells with ribbed floors and liquid
     const T = DR.tray;
-    const trayCols = ['#e4e2da', '#c23b2c', '#8d9196'];
+    const trayCols = ['#2e3236', '#c23b2c', '#8d9196'];
     const tints = [V(0.95, 0.85, 0.6), V(1.0, 0.9, 0.3), V(0.9, 0.9, 0.9)];
     const trayGeo = trayGeometry(T.w, T.d, T.h);
     T.xs.forEach((x, i) => {

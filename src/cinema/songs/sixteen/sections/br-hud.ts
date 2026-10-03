@@ -1,4 +1,5 @@
 import { fitText, drawFitted } from '../../../kit/fit.ts';
+import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 import { CALLOUT_SAFE } from '../../../hud.ts';
 import type { Cinema } from '../../../cinema.ts';
 import { drawForm, typeLine, FORM } from './br-paper.ts';
@@ -20,7 +21,7 @@ export const INK = {
   green: '#3DFF7A',
 };
 
-const ease = (x: number) => {
+export const ease = (x: number) => {
   x = Math.min(1, Math.max(0, x));
   return x * x * (3 - 2 * x);
 };
@@ -29,42 +30,13 @@ const ease = (x: number) => {
 export type Band = 'top' | 'bottom';
 
 /**
- * A plain caption: mono caps on a dark chip with a hairline rule, up to three lines, centred in a band at the top or
- * bottom. `a` 0..1 fades and lifts it in. Returns the chip's box (for keeping other HUD clear of it).
+ * A plain caption in the film's house look (heroes/sh-caption.ts: a strip of film base with sprocket holes and
+ * edge-print words), centred in a band at the top or bottom. `a` 0..1 fades it. Returns the strip's box.
  */
-export function caption(cin: Cinema, text: string, a: number, band: Band, id: string, o: { width?: number; maxSize?: number; y?: number } = {}) {
-  if (a <= 0.01) return null;
-  const c = cin.hud;
-  const safe = CALLOUT_SAFE * Math.min(cin.W, cin.H);
-  const W = Math.min(cin.W - 2 * safe, (o.width ?? (cin.portrait ? 0.9 : 0.62)) * cin.W);
-  const H = cin.portrait ? 190 : 150;
-  const x = (cin.W - W) / 2;
-  const y = o.y ?? (band === 'top' ? safe + (cin.portrait ? 120 : 30) : cin.H - safe - H - (cin.portrait ? 300 : 0));
-  const r = fitText(c, text, { x: x + 28, y: y + 18, w: W - 56, h: H - 36 }, { id, family: 'Martian Mono', weight: 500, maxSize: o.maxSize ?? (cin.portrait ? 40 : 30), minSize: 15, upper: true, align: 'center', valign: 'middle', maxLines: 3, lineHeight: 1.35, padding: 2 });
-  // shrink the chip to the text
-  const tw = Math.max(...r.lines.map((l) => l.w)) + 56;
-  const th = r.lines.length * r.size * 1.35 + 36;
-  const cx = cin.W / 2;
-  const by = y + (H - th) / 2;
-  const e = ease(a);
-  c.save();
-  c.globalAlpha = e;
-  c.translate(0, (1 - e) * 10);
-  c.fillStyle = INK.chip;
-  c.beginPath();
-  c.roundRect(cx - tw / 2, by, tw, th, 6);
-  c.fill();
-  c.strokeStyle = INK.rule;
-  c.lineWidth = 1.2;
-  c.beginPath();
-  c.moveTo(cx - tw / 2 + 14, by + 8);
-  c.lineTo(cx + tw / 2 - 14, by + 8);
-  c.stroke();
-  c.fillStyle = INK.bone;
-  // the chip shares the text box's centre, so the laid-out lines sit in it as they are
-  drawFitted(c, r);
-  c.restore();
-  return { x: cx - tw / 2, y: by, w: tw, h: th };
+export function caption(cin: Cinema, text: string, a: number, band: Band, id: string, o: { y?: number; w?: number; frame?: number } = {}) {
+  const P = cin.portrait;
+  const y = o.y ?? (band === 'top' ? (P ? 0.15 : 0.13) : P ? 0.7 : 0.84);
+  return drawCaption(cin, text, { id, y, a, w: o.w, frame: o.frame ?? 22 });
 }
 
 /** the night clock: a small chip at the top-left (RUN 08:00:00) */
@@ -88,38 +60,12 @@ export function clockChip(cin: Cinema, text: string, a: number, id: string) {
   c.restore();
 }
 
-/** a tag on a tracked 3D point: a ring, a leader and a chip; `side` picks where the chip goes */
-export function tag(cin: Cinema, p: { x: number; y: number; visible: boolean }, text: string, a: number, id: string, color = INK.seed, side: 1 | -1 = 1) {
+/** a tag on a tracked 3D point (the house look's drawTag), its chip placed up and to one side with a leader */
+export function tag(cin: Cinema, p: { x: number; y: number; visible: boolean }, text: string, a: number, id: string, color: string = INK.seed, side: 1 | -1 = 1) {
   if (a <= 0.01 || !p.visible) return;
-  const c = cin.hud;
-  const safe = CALLOUT_SAFE * Math.min(cin.W, cin.H);
-  const e = ease(a);
-  const w = cin.portrait ? 420 : 380;
-  const h = cin.portrait ? 64 : 54;
-  let lx = p.x + side * (cin.portrait ? 60 : 110);
-  let ly = p.y - (cin.portrait ? 150 : 120);
-  lx = Math.min(cin.W - safe - (side > 0 ? w : 0), Math.max(safe + (side < 0 ? w : 0), lx));
-  ly = Math.min(cin.H - safe - h, Math.max(safe, ly));
-  c.save();
-  c.globalAlpha = e;
-  c.strokeStyle = color;
-  c.lineWidth = 1.6;
-  c.beginPath();
-  c.arc(p.x, p.y, 16 + (1 - e) * 20, 0, Math.PI * 2);
-  c.stroke();
-  c.beginPath();
-  c.moveTo(p.x + side * 12, p.y - 12);
-  c.lineTo(lx, ly + h / 2);
-  c.stroke();
-  const bx = side > 0 ? lx : lx - w;
-  c.fillStyle = INK.chip;
-  c.beginPath();
-  c.roundRect(bx, ly, w, h, 4);
-  c.fill();
-  c.fillStyle = color;
-  const r = fitText(c, text, { x: bx + 12, y: ly + 6, w: w - 24, h: h - 12 }, { id, family: 'Martian Mono', weight: 600, maxSize: cin.portrait ? 24 : 21, minSize: 10, upper: true, align: 'left', valign: 'middle', maxLines: 2, padding: 1 });
-  drawFitted(c, r);
-  c.restore();
+  const dx = side * (cin.portrait ? 80 : 140);
+  const dy = -(cin.portrait ? 150 : 120);
+  drawTag(cin, text, p.x + dx, p.y + dy, { id, a, tx: p.x, ty: p.y, color, align: side > 0 ? 'left' : 'right' });
 }
 
 const stripCache = new Map<string, HTMLCanvasElement>();

@@ -428,7 +428,7 @@ export class Uplink {
           float core = (0.8 + 1.6 * seed) * uPxH * 0.06 / z;
           float coc = uCoC * abs(1.0 / z - 1.0 / uFocus);
           float size = max(core, coc);
-          gl_PointSize = clamp(size, 1.0, 140.0);
+          gl_PointSize = clamp(size, 1.0, 70.0);
           float tw = 0.85 + 0.15 * sin(uT * (1.0 + seed * 3.0) + seed * 40.0);
           vA = (0.3 + 0.7 * fract(seed * 7.3)) * tw * clamp((core * core) / (size * size), 0.02, 1.0);
           vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
@@ -472,4 +472,61 @@ export class Uplink {
     this.cityMat.uniforms.uT.value = t;
     this.cityMat.uniforms.uAmt.value = o.city ?? 1;
   }
+}
+
+// ================================================================ the desk lamp (S2, S7)
+/**
+ * A swing-arm desk lamp left on at the end of the bench (the lab lights they left on): a weighted base, two arms,
+ * a conical shade with a warm bulb, and the real light it throws (a spot down onto the bench). Origin = its base on
+ * the desk; the shade reaches toward −x / +z by default (turn the group to aim it).
+ */
+export class DeskLamp {
+  readonly group = new THREE.Group();
+  readonly light: THREE.SpotLight;
+  private bulb: THREE.MeshBasicMaterial;
+  constructor(env: THREE.Texture, reach = new THREE.Vector3(-0.42, 0.42, 0.05)) {
+    const metal = std(env, '#202326', 0.35, 0.8, 0.6);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.025, 28), metal);
+    base.position.y = 0.0125;
+    this.group.add(base);
+    const elbow = new THREE.Vector3(0.02, 0.36, -0.05);
+    const head = reach.clone();
+    const rod = (a: THREE.Vector3, b: THREE.Vector3) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.007, a.distanceTo(b), 10), metal);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      this.group.add(m);
+    };
+    rod(new THREE.Vector3(0, 0.025, 0), elbow);
+    rod(elbow, head);
+    for (const p of [elbow, head]) {
+      const j = new THREE.Mesh(new THREE.SphereGeometry(0.013, 12, 8), metal);
+      j.position.copy(p);
+      this.group.add(j);
+    }
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.085, 0.13, 28, 1, true), std(env, '#1d3a2e', 0.4, 0.3, 0.6));
+    shade.material.side = THREE.DoubleSide;
+    shade.position.copy(head).add(new THREE.Vector3(-0.03, -0.05, 0));
+    shade.rotation.z = -0.35;
+    this.group.add(shade);
+    this.bulb = new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 4.8, 3.2) });
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.026, 14, 10), this.bulb);
+    b.position.copy(shade.position).add(new THREE.Vector3(-0.012, -0.035, 0));
+    this.group.add(b);
+    this.light = new THREE.SpotLight(new THREE.Color(1.0, 0.82, 0.62), 2.2, 4, 0.95, 0.6, 2);
+    this.light.position.copy(b.position);
+    this.light.target.position.copy(b.position).add(new THREE.Vector3(-0.35, -1, 0.05));
+    this.group.add(this.light, this.light.target);
+  }
+  update(level: number) {
+    this.light.intensity = 2.2 * level;
+    this.bulb.color.setRGB(6 * level, 4.8 * level, 3.2 * level);
+  }
+}
+
+// ================================================================ the door lamp's glow (S1)
+/** the red IN USE lamp over the darkroom door actually lights the door and its sign (a dim red point light) */
+export function doorLampLight() {
+  const l = new THREE.PointLight(new THREE.Color(SH.safelight), 0.9, 6, 2);
+  return l;
 }

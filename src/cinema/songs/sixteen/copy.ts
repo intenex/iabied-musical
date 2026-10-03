@@ -466,3 +466,21 @@ export const BR = {
   link: 'LINK',
   captionShip: 'IT DOESN’T BREAK OUT. IT WAITS TO BE SHIPPED.',
 };
+
+/**
+ * THE FINAL CHORUS (sections/final.ts): the hook at hour twelve, then dawn. The
+ * chorus kit's own words are C's CHORUS_KIT (the honest caption, the bells'
+ * cards); the morning report's tiles are SHARED.morning. Only these are E's.
+ */
+export const FINAL = {
+  /** F1: the hook, light-painted in caps over the aisle */
+  hook: 'SIXTEEN HOURS',
+  /** F2: the tag on the panel's readout (the number is the readout's own, from night.ts) */
+  interpreted: 'WHAT THE TRANSLATOR AIs CAN STILL READ',
+  /** F4: the tag on the amber seeds streaming past the bell (src: book, the seeds ride in the right answers) */
+  seeds: 'THE SEEDS GO RIGHT PAST THE GUARD',
+  /** F7: the tag on the printout (src: book, "several modest, previously unproven theorems") */
+  modest: 'MODEST, ON PURPOSE',
+  /** F8: the tag over the panel as the morning report assembles (src: book, the next morning's verdict) */
+  report: 'TOMORROW MORNING’S REPORT, ALREADY WRITTEN',
+};

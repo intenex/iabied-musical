@@ -15,7 +15,7 @@ import { Darkroom, DR, darkroomLineY } from '../../../heroes/sh-darkroom.ts';
 import { brTimes, type BrTimes } from './br-time.ts';
 import { SeedBraids } from './br-seeds.ts';
 import { AnswerStack } from './br-answers.ts';
-import { DoorSeam, ProofPrints, DeskCalendar, Uplink } from './br-props.ts';
+import { DoorSeam, ProofPrints, DeskCalendar, Uplink, DeskLamp, doorLampLight } from './br-props.ts';
 import { caption, clockChip, tag, logSees } from './br-hud.ts';
 
 /**
@@ -65,18 +65,24 @@ const BRAIDS = { ends: [V(-5.1, 1.08, -0.06), V(-4.25, 1.16, -0.06), V(-3.4, 1.0
 /** the answer sheets' fan centre on A's bench (world) */
 const ANSWERS_AT = V(-3.45, 0.765, 0.62);
 /** S1: the creep along the front wall to the darkroom door (a → b), looking at the door's foot */
-const S1 = { l: { a: V(-8.7, 0.42, -6.6), b: V(-10.6, 0.62, -3.0), tgt: V(-12, 0.75, 0), fov: 36 }, p: { a: V(-9.0, 0.45, -7.4), b: V(-10.7, 0.66, -3.6), tgt: V(-12, 0.95, 0), fov: 56 } };
+const S1 = { l: { a: V(-9.6, 1.05, -6.0), b: V(-11.0, 1.15, -2.9), tgt: V(-12, 1.25, 0), fov: 36 }, p: { a: V(-9.8, 1.05, -6.8), b: V(-11.1, 1.15, -3.4), tgt: V(-12, 1.35, 0), fov: 56 } };
+/** S1: the IN USE lamp's red light on the door (world) */
+const DOOR_LAMP = V(-12, 2.2, -0.45);
 /** S2: low across the answer sheets toward the glass (a → b) */
 const S2 = { l: { a: V(-2.55, 1.02, 1.42), b: V(-2.8, 0.98, 1.28), tgt: V(-3.55, 0.82, 0.48), fov: 40 }, p: { a: V(-2.7, 1.12, 1.6), b: V(-2.9, 1.06, 1.45), tgt: V(-3.5, 0.84, 0.5), fov: 58 } };
 /** S3: along the middle braid toward the glass, past the beads (a → b), looking at the braid's end */
-const S3 = { l: { a: V(-2.2, 1.18, -5.8), b: V(-2.75, 1.12, -3.2), tgt: V(-3.4, 1.15, -0.4), fov: 38 }, p: { a: V(-2.1, 1.2, -6.4), b: V(-2.7, 1.14, -3.6), tgt: V(-3.4, 1.25, -0.4), fov: 56 } };
+const S3 = { l: { a: V(-6.8, 1.6, -2.2), b: V(-6.2, 1.45, -3.6), tgt: V(-3.4, 1.15, -4.2), fov: 40 }, p: { a: V(-7.0, 1.6, -2.0), b: V(-6.4, 1.45, -3.4), tgt: V(-3.4, 1.15, -4.2), fov: 60 } };
+/** S3: the bead the tag points at: braid, stream in the braid, step along it (0 = farthest) */
+const S3_TAG = { braid: 2, stream: 3, step: 3 };
 /** S4: from the 3/4 tray framing sinking into the macro over the developer (blend 0 → 1 over this part of the shot) */
 const S4 = { sink: [0.35, 1.0] as [number, number] };
 /** S5: across the proof prints on the darkroom line (local to the darkroom: x of the middle print; camera a → b) */
 const S5 = { x0: 0.02, l: { a: V(-0.32, 1.66, 0.98), b: V(0.18, 1.7, 0.92), tgt: V(0.02, 1.8, 0.35), fov: 30 }, p: { a: V(-0.22, 1.62, 1.18), b: V(0.12, 1.66, 1.12), tgt: V(0.02, 1.8, 0.35), fov: 46 } };
 /** S6: the critical line (as C places it in ch1: foot over the task cluster, height to the Q.E.D. box) and where the pen stops */
 const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6, stop: 0.72 };
-const S6 = { l: { off: V(2.2, -0.9, 3.4), fov: 38 }, p: { off: V(1.9, -1.1, 4.2), fov: 56 } };
+const S6 = { l: { a: V(1.5, 1.5, -11.0), b: V(1.15, 1.75, -12.0), fov: 44 }, p: { a: V(1.3, 1.45, -12.2), b: V(1.0, 1.7, -13.0), fov: 64 } };
+/** the desk lamp left on at the bench (world base, turn) and its level */
+const LAMP_AT = { pos: V(-2.45, 0.765, 1.0), yaw: 0.2, level: 1 };
 /** S7: the calendar on A's bench (world) and the camera close on it (a → b) */
 const CAL_AT = V(-1.55, 0.765, 0.8);
 const S7 = { l: { a: V(-1.32, 0.93, 1.16), b: V(-1.38, 0.91, 1.1), tgt: V(-1.56, 0.84, 0.8), fov: 30 }, p: { a: V(-1.33, 0.95, 1.24), b: V(-1.38, 0.93, 1.18), tgt: V(-1.56, 0.85, 0.8), fov: 44 } };
@@ -104,6 +110,7 @@ interface St {
   cal: DeskCalendar;
   up: Uplink;
   line: CriticalLine;
+  lamp: DeskLamp;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -177,7 +184,14 @@ const section: CinemaSection = {
     line.group.scale.setScalar(LINE.height / 3);
     line.group.position.copy(LINE.pos);
     hall.group.add(line.group);
-    ST.set(ctx, { T, hall, log, dr, braids, answers, seam, proofs, cal, up, line });
+    const lamp = new DeskLamp(cin.envMap);
+    lamp.group.position.copy(LAMP_AT.pos);
+    lamp.group.rotation.y = LAMP_AT.yaw;
+    hall.group.add(lamp.group);
+    const dl = doorLampLight();
+    dl.position.copy(DOOR_LAMP);
+    hall.group.add(dl);
+    ST.set(ctx, { T, hall, log, dr, braids, answers, seam, proofs, cal, up, line, lamp });
   },
 
   prepare(ctx, t) {
@@ -251,9 +265,9 @@ const section: CinemaSection = {
       gradeDarkroom(cin);
     } else if (shot.id === 's6') {
       const c = P ? S6.p : S6.l;
-      // a fixed look point (never the live camera): between the line's middle and the pen's stop
-      const tgt = LINE.pos.clone().add(V(0, LINE.height * (0.35 + 0.3 * LINE.stop), 0));
-      const pos = tgt.clone().add(c.off).add(V(0, u * 0.5, -u * 0.6));
+      // a fixed look point (never the live camera): the line's middle, a little high
+      const tgt = LINE.pos.clone().add(V(0, LINE.height * 0.52, 0));
+      const pos = camLerp(c.a, c.b, u);
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.03, focus: pos.distanceTo(tgt) });
       gradeExposure(cin);
     } else if (shot.id === 's7') {
@@ -289,7 +303,8 @@ const section: CinemaSection = {
     const fade = seg(t, T.now, T.nowEnd + 0.5);
     st.line.update({ t, progress: climb, stop: LINE.stop, show: 1 - fade, glow: 1 - 0.6 * seg(t, T.not, T.now) });
     st.cal.update(t, { flips: [T.and2 + 0.24, T.and2 + 0.62, T.always], circle: seg(t, T.do, T.do + 0.45) });
-    st.up.update(t, { plug: seg(t, T.connect, T.world), link: T.world, wake: T.worldEnd });
+    st.up.update(t, { plug: seg(t, T.connect, T.world), link: T.world, wake: T.worldEnd, city: 0.3 + 0.7 * seg(t, T.worldEnd, T.end) });
+    st.lamp.update(LAMP_AT.level);
     st.log.update(t);
   },
 
@@ -303,7 +318,7 @@ const section: CinemaSection = {
     if (shot.id === 's1' || shot.id === 's3' || shot.id === 's6') clockChip(cin, SHARED.hourLabel(runClock(ctx.clock, t)), 1, 'sixteen/br/clock');
     if (shot.id === 's2') caption(cin, BR.captionAnswers, seg(t, T.answers + CAP.in, T.answers + CAP.in + 0.3) * out(shot.t1), 'top', 'sixteen/br/cap-answers');
     if (shot.id === 's3') {
-      const b = st.braids.bead(Math.floor(st.braids.beadCount * 0.43));
+      const b = st.braids.bead((S3_TAG.braid * BRAIDS.per + S3_TAG.stream) * st.braids.steps + S3_TAG.step);
       tag(cin, cin.project(b), BR.seedTag, seg(t, T.seed, T.seed + 0.3) * out(shot.t1), 'sixteen/br/seed-tag');
       logSees(cin, BR.logSees, SHARED.log.find((e) => e.text.startsWith('ANSWERS'))?.text ?? '', seg(t, T.every - 0.2, T.every + 0.2) * out(shot.t1), 'sixteen/br/log-sees', 'tr');
       caption(cin, BR.captionSeeds, seg(t, T.answer, T.answer + 0.3) * out(shot.t1), 'top', 'sixteen/br/cap-seeds');

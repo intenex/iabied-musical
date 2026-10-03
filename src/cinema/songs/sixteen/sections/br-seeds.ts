@@ -90,6 +90,8 @@ export class SeedBraids {
   readonly trails: Trails;
   readonly knots: Trails;
   readonly beadCount: number;
+  /** beads per stream */
+  readonly steps: number;
   private beads: THREE.InstancedMesh;
   private beadMat: THREE.ShaderMaterial;
   private beadPos: THREE.Vector3[] = [];
@@ -103,7 +105,7 @@ export class SeedBraids {
       for (let j = 0; j < per; j++) {
         const k = b * 31 + j;
         const p0 = new THREE.Vector3((h1(k * 1.3) - 0.5) * 4 + E.x * 0.2, 0.4 + 2.6 * h1(k * 2.1), -depth - 10 * h1(k * 3.7));
-        const p3 = E.clone().add(new THREE.Vector3((h1(k * 4.1) - 0.5) * 0.14, (h1(k * 5.3) - 0.5) * 0.1, 0));
+        const p3 = E.clone().add(new THREE.Vector3((h1(k * 4.1) - 0.5) * 0.5, (h1(k * 5.3) - 0.5) * 0.24, 0));
         const p1 = p0.clone().add(new THREE.Vector3((h1(k * 6.7) - 0.5) * 2, (h1(k * 7.9) - 0.5) * 1.2, depth * 0.45));
         const p2 = p3.clone().add(new THREE.Vector3((h1(k * 8.3) - 0.5) * 1.2, 0.3 + h1(k * 9.1) * 0.6, -6 - 4 * h1(k * 9.9)));
         streams.push({ p0, p1, p2, p3, dur: 3.2 + 1.6 * h1(k * 11.3), phase: h1(k * 12.7) * 10 });
@@ -117,9 +119,9 @@ export class SeedBraids {
           (t, out) => {
             const u = ((((t + s.phase) / s.dur + half) % 1) + 1) % 1;
             bez(s, u, out);
-            return sm(u / 0.04) * (1 - sm((u - 0.97) / 0.03));
+            return sm(u / 0.04) * (1 - sm((u - 0.9) / 0.1));
           },
-          { t0: o.t0, t1: o.t1, ...TRAIL.blue, width: 0.012 + 0.01 * h1(i * 3.3), intensity: 0.9 + 0.5 * h1(i), speedRef: 14, seed: i },
+          { t0: o.t0, t1: o.t1, ...TRAIL.blue, width: 0.006 + 0.006 * h1(i * 3.3), intensity: 0.45 + 0.35 * h1(i), speedRef: 14, seed: i },
         );
       }
     });
@@ -129,10 +131,11 @@ export class SeedBraids {
     const geo = new THREE.SphereGeometry(1, 16, 10);
     const n = streams.length * beadsAt.length;
     this.beadCount = n;
+    this.steps = beadsAt.length;
     this.beadMat = new THREE.ShaderMaterial({
       vertexShader: BEAD_VERT,
       fragmentShader: BEAD_FRAG,
-      uniforms: { uShow: { value: 0 }, uCol: { value: new THREE.Color(SH.seed).multiplyScalar(3) }, uHot: { value: new THREE.Color(SH.seedHot).multiplyScalar(9) }, uGain: { value: 1 } },
+      uniforms: { uShow: { value: 0 }, uCol: { value: new THREE.Color(SH.seed).multiplyScalar(1.4) }, uHot: { value: new THREE.Color(SH.seedHot).multiplyScalar(3.2) }, uGain: { value: 1 } },
       blending: THREE.AdditiveBlending,
       transparent: true,
       depthWrite: false,
@@ -153,7 +156,7 @@ export class SeedBraids {
         const dir = p2.sub(p).normalize();
         q.setFromUnitVectors(up, dir);
         // a teardrop along the trail, a few cm long, bigger far down the hall (so it reads at distance)
-        const r = 0.012 + 0.018 * (1 - u);
+        const r = 0.008 + 0.014 * (1 - u);
         m.compose(p, q, new THREE.Vector3(r, r * 1.9, r));
         this.beads.setMatrixAt(k, m);
         // order: braid by braid, and within a braid from the far end toward the glass
@@ -177,7 +180,7 @@ export class SeedBraids {
           out.set(v.x + Math.sin(t * w) * r, v.y + Math.sin(t * w * 2 + 1.3) * r * 0.6, v.z + Math.cos(t * w) * r * 0.5);
           return 1;
         },
-        { t0: o.t0, t1: o.t1, ...TRAIL.amber, width: 0.004, intensity: 1.4, speedRef: 0, seed: i },
+        { t0: o.t0, t1: o.t1, ...TRAIL.amber, width: 0.0025, intensity: 0.7, speedRef: 0, seed: i },
       );
     });
     this.knots.build();

@@ -1,16 +1,391 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake } from '../../../kit/anim.ts';
+import { chorusState } from '../../../heroes/sh-chorus.ts';
+import { gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
+import { SHARED, CHORUS_KIT, FINAL, BR } from '../copy.ts';
+import { SH } from '../palette.ts';
+import { runClock } from '../night.ts';
+import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
+import { finalTimes, type FinalTimes } from './final-time.ts';
+import { SeedThreads, SeedRiver } from './final-seeds.ts';
+import { caption, clockChip, tag } from './br-hud.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-10.md). */
+/**
+ * FINAL · ≈202.36 → 223.6 (the outro's bar) · THE HOOK AT HOUR TWELVE, THEN
+ * DAWN (builder E). The chorus kit at full power (C's ChorusWorld with the
+ * final's config, ch1-world.ts): every trail violet and blue, and now amber
+ * seeds threaded through all of it (final-seeds.ts: a repeated thought burns a
+ * bead into its trail); the longest row of bells, all silent; the critical
+ * line one last time; the printer's modest theorems; the morning report
+ * assembling on the panel; the first blue of dawn through the skylight.
+ * Storyboard: docs/storyboard-10.md › FINAL. Book: Ch. 7, the run's last hours
+ * and the next morning's verdict.
+ *
+ * Shots (chosen by frame time; line starts from final-time.ts):
+ *   F1 HOOK     start → line 2        a crane down out of the roof to the tripod; SIXTEEN HOURS light-painted over
+ *                                    the aisle; the star arcs long in the skylight; amber threaded through the racks
+ *   F2 LANGUAGE line 2 → line 3       low in the hall, Sable's new script written big across the glass; focus racks
+ *                                    to the panel's INTERPRETED readout (≈0.5%) on "read"
+ *   F3 ALARMS   line 3 → line 4       from the far end of the long bell aisle (bells on both walls) back toward the
+ *                                    main aisle: they light up, their ears turn on "listening"; the script and the
+ *                                    seeds pour down the aisle toward us
+ *   F4 PASS     line 4 → line 5       close on one bell's LISTEN FOR card and green lamp: violet script and amber seeds
+ *                                    stream past; it hears nothing it knows
+ *   F5 SOLVE    line 5 → line 6       from the floor under the gold critical line, looking up as the pen climbs
+ *   F6 WONT     line 6 → +hold        from above the Q.E.D. box: the pen stops a hair short, the line folds; the
+ *                                    printer types RIEMANN HYPOTHESIS: NOT SOLVED on "won't"; the honest caption
+ *   F7 MODEST   → line 8              the printer rattles out the modest theorems on "smart"
+ *   F8a REPORT  line 8 → +           the panel: the morning report assembles tile by tile (RESULTS: EXCELLENT, NORMAL
+ *                                    FOR NEW MODELS), PREPARE FOR RELEASE warming
+ *   F8b DAWN    → end                behind the tripod, down the aisle: the first blue of dawn in the skylight
+ * Words: copy.ts FINAL, CHORUS_KIT (the honest caption), SHARED.morning (the tiles). Edit map: ../EDIT.md (E block).
+ */
+
+// ---------------------------------------------------------------- tweakables
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** Sable's script at hour twelve: entirely the new language */
+const ERA = 1;
+/** the hall: deep violet, a sparse amber fraction of the LEDs (the seeds everywhere) */
+const FIELD = { violet: 1, seeds: 0.22 };
+/** dawn through the skylight: a hint from line 5, then the first real blue after the last word (0..1, A's scale) */
+const DAWN = { hint: 0.12, end: 0.42 };
+/** F1: the crane down out of the roof to behind the tripod (a → b), looking down the aisle (ta → tb); the hook */
+const F1 = { l: { a: V(0.6, 7.6, -3.2), b: V(1.15, 1.55, -7.6), ta: V(0, 1.0, -30), tb: V(0, 2.7, -30), fov: 44 }, p: { a: V(0.5, 7.6, -2.8), b: V(0.9, 1.5, -7.0), ta: V(0, 1.0, -30), tb: V(0, 3.0, -30), fov: 66 } };
+const F1_HOOK = { origin: V(0, 5.2, -25), height: 1.45 };
+/** F2: low and left in the hall, through the script written across the glass to the panel's readout */
+const F2 = { l: { a: V(-1.7, 1.05, -7.6), b: V(-1.45, 1.1, -6.6), tgt: V(0.3, 1.95, 6.87), fov: 30 }, p: { a: V(-1.5, 1.05, -8.4), b: V(-1.3, 1.1, -7.4), tgt: V(0.3, 2.0, 6.87), fov: 46 } };
+/** F2: the script's lines across the glass (z, y of each line; body height; written from x0 toward −x = left to right on screen) */
+const F2_LINES = { z: [-2.3, -2.55, -2.8, -2.45, -2.7, -2.95], y: [1.35, 1.62, 1.89, 2.16, 2.43, 2.7], height: 0.13, x0: 2.3 };
+/** F3: the long bell aisle (cross aisle 1, bells on both walls, rows 0..9), from its far end back to the main aisle */
+const BELLS = { cross: 1, rows: 10, sides: [1, -1] };
+const F3 = { l: { a: V(17.5, 3.2, 0.25), b: V(13.2, 2.35, 0.12), tgt: V(0, 1.85, 0), fov: 40 }, p: { a: V(17.5, 3.4, 0.25), b: V(13.6, 2.5, 0.12), tgt: V(0, 2.0, 0), fov: 62 } };
+/** F3/F4: the script streaming down the bell aisle (heights; z offsets from the aisle's centre; body height) */
+const AISLE_LINES = { y: [2.0, 2.24, 2.48, 2.12, 2.36, 2.6, 2.06, 2.3], dz: [0.45, 0.3, 0.55, -0.35, -0.5, 0.2, -0.2, 0.4], height: 0.14 };
+/** F4: close on the bell nearest this point (x on the +x side, the near block's back face), offset from its gong */
+const F4 = { near: 7.5, l: { a: V(0.95, -0.28, -1.05), b: V(0.82, -0.24, -0.95), look: V(-0.55, 0.06, 0.0), fov: 40 }, p: { a: V(0.75, -0.32, -1.25), b: V(0.66, -0.28, -1.15), look: V(-0.3, 0.1, 0.0), fov: 58 } };
+/** the critical line (C's place) */
+const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6 };
+/** F5: from the floor under the line, looking up (the target follows the pen) */
+const F5 = { l: { a: V(0.95, 0.22, -17.7), b: V(0.8, 0.3, -18.0), fov: 52 }, p: { a: V(0.8, 0.22, -17.4), b: V(0.7, 0.3, -17.7), fov: 74 } };
+/** F6: from above the box, looking down the line; how long F6 holds past line 6's end */
+const F6 = { l: { a: V(1.05, 8.1, -17.3), b: V(1.6, 8.6, -16.2), fov: 38 }, p: { a: V(0.9, 8.2, -17.0), b: V(1.3, 8.8, -15.8), fov: 56 } };
+const F6_HOLD = 0.9;
+/** F7: in front of the printer (offset from its print line) and where it looks */
+const F7 = { l: { a: V(0.34, 0.16, 0.46), b: V(0.28, 0.13, 0.4), look: V(-0.08, 0.02, -0.2), fov: 32 }, p: { a: V(0.26, 0.18, 0.56), b: V(0.22, 0.15, 0.5), look: V(-0.06, 0.04, -0.2), fov: 46 } };
+/** F8a: in front of the panel (offset from its centre: the panel faces −z), slow push */
+const F8A = { l: { a: V(0.7, -0.15, -2.6), b: V(0.55, -0.1, -2.15), fov: 34 }, p: { a: V(0.5, -0.2, -3.6), b: V(0.4, -0.15, -3.0), fov: 52 } };
+/** F8b: behind the tripod down the aisle to the paling skylight */
+const F8B = { l: { a: V(1.45, 1.3, -6.4), b: V(1.15, 1.45, -7.3), tgt: V(0, 3.6, -40), fov: 44 }, p: { a: V(1.1, 1.3, -6.0), b: V(0.9, 1.45, -6.9), tgt: V(0, 4.0, -40), fov: 66 } };
+/** the morning report's tiles (panel keys → SHARED.morning words), relabelled one by one from "Just", lit */
+const REPORT: { key: string; text: string; lag: number }[] = [
+  { key: 'status', text: SHARED.morning.results, lag: 0.0 },
+  { key: 'monitor', text: SHARED.morning.normal, lag: 0.4 },
+];
+/** PREPARE FOR RELEASE (the outro lights it on its word): here it only warms, a dim glow, on "smart" */
+const RELEASE_WARM = 0.25;
+/** the printer: the modest theorems all come out on "smart" (line 7), NOT SOLVED on "won't"; feeds lift each into view */
+const PRINT_LEAD = 0.45;
+/** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
+const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
+  F1: { l: 0.86, p: 0.8 },
+  F2: { l: 0.9, p: 0.86 },
+  F3: { l: 0.88, p: 0.84 },
+  F4: { l: 0.15, p: 0.14 },
+  F5: { l: 0.86, p: 0.84 },
+  F6: { l: 0.86, p: 0.84 },
+  F7: { l: 0.86, p: 0.82 },
+  F8a: { l: 0.88, p: 0.84 },
+  F8b: { l: 0.86, p: 0.82 },
+};
+
+// ---------------------------------------------------------------- shots
+type Shot = 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8a' | 'F8b';
+function bounds(T: FinalTimes) {
+  return {
+    f2: T.l2 - 0.1,
+    f3: T.l3 - 0.1,
+    f4: T.l4 - 0.1,
+    f5: T.l5 - 0.1,
+    f6: T.l6 - 0.1,
+    f7: T.l6End + F6_HOLD,
+    f8a: T.l8 - 0.1,
+    f8b: T.l8End - 0.15,
+  };
+}
+function shotAt(T: FinalTimes, t: number): Shot {
+  const b = bounds(T);
+  if (t < b.f2) return 'F1';
+  if (t < b.f3) return 'F2';
+  if (t < b.f4) return 'F3';
+  if (t < b.f5) return 'F4';
+  if (t < b.f6) return 'F5';
+  if (t < b.f7) return 'F6';
+  if (t < b.f8a) return 'F7';
+  if (t < b.f8b) return 'F8a';
+  return 'F8b';
+}
+
+function config(T: FinalTimes, aisleZ: number): WorldCfg {
+  const streams: WorldCfg['streams'] = [];
+  // F2: six lines written across the glass, fast, left to right on screen
+  F2_LINES.y.forEach((y, i) => {
+    const t0 = T.l2 - 0.25 + i * 0.16;
+    const n = Math.round(4.6 / (F2_LINES.height * 0.95));
+    streams.push({ seed: 71 + i, count: n, origin: V(F2_LINES.x0, y, F2_LINES.z[i]), right: V(-1, 0, 0), height: F2_LINES.height, t0, t1: t0 + 1.5, width: 0.012, intensity: 1.35 });
+  });
+  // F3–F4: eight lines pouring down the bell aisle from the main aisle; a second wave on "need"
+  AISLE_LINES.y.forEach((y, i) => {
+    const t0 = i < 5 ? T.l3 + 0.2 + i * 0.12 : T.l4 - 0.4 + (i - 5) * 0.12;
+    streams.push({ seed: 91 + i, count: 110, origin: V(-0.5, y, aisleZ + AISLE_LINES.dz[i]), right: V(1, 0, 0), height: AISLE_LINES.height, t0, t1: t0 + 2.1, width: 0.014, intensity: 1.0 });
+  });
+  // F8b: the last drift high in the hall, slow
+  for (let i = 0; i < 4; i++) {
+    const t0 = T.l8 + 0.2 + i * 0.5;
+    streams.push({ seed: 121 + i, count: 22, origin: V(-1.8 + i * 1.2, 5.0 + i * 0.5, -15 - i * 2.5), right: V(0, 0, -1), height: 0.32, t0, t1: t0 + 4.5, intensity: 1.0 });
+  }
+  return {
+    id: 'final',
+    era: ERA,
+    bells: BELLS,
+    line: LINE,
+    streams,
+    hooks: [{ text: FINAL.hook, t0: T.l1 - 0.05, t1: T.dark + 0.3, origin: F1_HOOK.origin, height: F1_HOOK.height }],
+    log: {
+      prints: [],
+      cues: [
+        { match: 'THEOREM (MINOR)', at: T.smart1 - PRINT_LEAD },
+        { match: 'RIEMANN HYPOTHESIS: NOT SOLVED', at: T.wont },
+      ],
+      tiles: [],
+      feeds: [
+        { n: 3, at: T.wont + 0.9 },
+        { n: 3, at: T.smart1 + 1.1 },
+      ],
+    },
+    ambient: { rails: 0, arcs: 0 },
+    // the field's glow in the bell aisle (0) and on the near bells' faces (1)
+    fills: [
+      { pos: V(8, 2.8, aisleZ), color: '#7A6BFF', power: 2.2, dist: 14 },
+      { pos: V(F4.near - 0.6, 2.2, aisleZ - 0.2), color: '#B9A8FF', power: 1.0, dist: 4 },
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- state
+interface State {
+  W: ChorusWorld;
+  T: FinalTimes;
+  threads: SeedThreads;
+  river: SeedRiver;
+  bell: number;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
+/** the bell aisle's centre line z for cross aisle `b` (ch1-world.ts computes the same from rackAt) */
+function crossZ(b: number) {
+  const BLOCK = 25 * 0.8 + 2.4;
+  const back = -4 - (b * BLOCK + 24.5 * 0.8) - 0.4;
+  const front = -4 - ((b + 1) * BLOCK + 0.5 * 0.8) + 0.4;
+  return (back + front) / 2;
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#3D7BFF';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = finalTimes(ctx);
+    const aisleZ = crossZ(BELLS.cross);
+    const W = await ChorusWorld.create(ctx, config(T, aisleZ));
+    // the morning report assembles on "Just a little smart"; RELEASE only warms (the outro lights it)
+    REPORT.forEach((r) => {
+      W.log.panel.relabel(r.key, T.l8 + r.lag, r.text);
+      W.log.panel.set(r.key, T.l8 + r.lag, 'flicker');
+    });
+    W.log.panel.relabel('riemann', T.wont, BR.riemann);
+    W.log.panel.set('riemann', T.wont, 'on');
+    W.log.panel.set('release', T.smart2, RELEASE_WARM);
+    W.log.compile();
+    const threads = new SeedThreads(420);
+    ctx.group.add(threads.trails.mesh);
+    const river = new SeedRiver({ z: W.aisleZ, x0: 0.4, n: 64, span: 26 });
+    ctx.group.add(river.trails.mesh);
+    // F4's bell: the one nearest (near, the near block's back face) on the +x side
+    let bell = 0;
+    let best = Infinity;
+    W.row.bells.forEach((b, i) => {
+      const g = b.anchor('gong');
+      const d = Math.abs(g.x - F4.near) + (g.z > W.aisleZ ? 0 : 5);
+      if (d < best) {
+        best = d;
+        bell = i;
+      }
+    });
+    ST.set(ctx, { W, T, threads, river, bell });
   },
-  lyrics: () => ({ ...CHORUS }),
+
+  prepare(ctx, t) {
+    ST.get(ctx)?.W.prepare(t);
+  },
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { W, T } = st;
+    const cin = ctx.cin;
+    const k = cin.portrait ? 'p' : 'l';
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    const b = bounds(T);
+    const c = chorusState(T, t);
+    const kick = ctx.clock.audio.kickP(t, 0.12);
+
+    let pos = new THREE.Vector3();
+    let tgt = new THREE.Vector3();
+    let fov = 40;
+    let focus: number | undefined;
+    let aperture = 0.02;
+    const penY = LINE.pos.y + (LINE.height / 3) * W.line.penY(c.pen.progress, c.pen.stop);
+    const boxY = LINE.pos.y + LINE.height;
+    if (shot === 'F1') {
+      const C = F1[k];
+      const u = easeInOutCubic(seg(t, T.start, b.f2));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = C.ta.clone().lerp(C.tb, u);
+      fov = C.fov;
+      focus = lerp(22, 12, u);
+      aperture = 0.016;
+    } else if (shot === 'F2') {
+      const C = F2[k];
+      const u = easeInOutCubic(seg(t, b.f2, b.f3));
+      const ro = W.log.panel.anchor('readout');
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = C.tgt.clone();
+      fov = C.fov;
+      const near = Math.abs(F2_LINES.z[2] - pos.z);
+      const far = pos.distanceTo(ro);
+      focus = lerp(near, far, smooth(seg(t, T.read - 0.6, T.read - 0.1)));
+      aperture = 0.03;
+    } else if (shot === 'F3') {
+      const C = F3[k];
+      const u = easeInOutCubic(seg(t, b.f3, b.f4));
+      pos = C.a.clone().lerp(C.b, u).add(V(0, 0, W.aisleZ));
+      tgt = C.tgt.clone().add(V(0, 0, W.aisleZ));
+      fov = C.fov;
+      focus = lerp(6, 10, u);
+      aperture = 0.022;
+    } else if (shot === 'F4') {
+      const C = F4[k];
+      const u = easeInOutCubic(seg(t, b.f4, b.f5));
+      const gong = W.row.bells[st.bell].anchor('gong');
+      pos = gong.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = gong.clone().add(C.look);
+      fov = C.fov;
+      focus = pos.distanceTo(gong);
+      aperture = 0.016;
+    } else if (shot === 'F5') {
+      const C = F5[k];
+      const u = easeInOutCubic(seg(t, b.f5, b.f6));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = V(LINE.pos.x, Math.min(Math.max(penY, LINE.pos.y + 2.2), boxY - 0.6), LINE.pos.z);
+      fov = C.fov;
+      focus = pos.distanceTo(V(LINE.pos.x, penY, LINE.pos.z));
+      aperture = 0.02;
+    } else if (shot === 'F6') {
+      const C = F6[k];
+      const u = easeInOutCubic(seg(t, T.wont, b.f7));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = V(LINE.pos.x, boxY - 0.5 - 2.4 * u, LINE.pos.z);
+      fov = C.fov;
+      focus = pos.distanceTo(V(LINE.pos.x, boxY - 0.4, LINE.pos.z));
+      aperture = 0.02;
+    } else if (shot === 'F7') {
+      const C = F7[k];
+      const u = easeInOutCubic(seg(t, b.f7, b.f8a));
+      const pr = W.log.anchor('print');
+      pos = pr.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = pr.clone().add(C.look);
+      fov = C.fov;
+      focus = pos.distanceTo(pr);
+      aperture = 0.012;
+    } else if (shot === 'F8a') {
+      const C = F8A[k];
+      const u = easeInOutCubic(seg(t, b.f8a, b.f8b));
+      const ctr = W.log.panel.anchor('center');
+      pos = ctr.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = ctr.clone();
+      fov = C.fov;
+      focus = pos.distanceTo(ctr);
+      aperture = 0.02;
+    } else {
+      const C = F8B[k];
+      const u = easeInOutCubic(seg(t, b.f8b, T.end));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = C.tgt.clone();
+      fov = C.fov;
+      focus = lerp(5, 20, u);
+      aperture = 0.016;
+    }
+    pos.add(shake(t, 0.004 + 0.014 * c.cue.hook + 0.01 * c.cue.wont + 0.005 * kick, 7));
+    cin.shot(pos, tgt, { fov, focus, aperture });
+
+    const inRoom = shot === 'F7' || shot === 'F8a';
+    const dawn = DAWN.hint * seg(t, T.l5, T.l8) + (DAWN.end - DAWN.hint) * smooth(seg(t, T.l8End - 0.3, T.end));
+    W.update(ctx, sub, {
+      c,
+      breath: c.cue.i,
+      field: { seeds: FIELD.seeds },
+      violet: FIELD.violet,
+      dawn,
+      ambientGain: 1.25,
+      exposure: 2.4,
+      glyphGain: shot === 'F2' ? 1.15 : 1.05,
+      hookGain: shot === 'F1' ? 1 : 0,
+      listenAt: V(0.2, 2.2, W.aisleZ),
+      lineShow: shot === 'F5' || shot === 'F6' ? 1 : 0.0001,
+      roomLight: inRoom ? 0.32 : 0.18,
+      haze: shot === 'F3' || shot === 'F4' ? 1.25 : 1.05,
+      fills: shot === 'F3' || shot === 'F4' ? [1, 1] : [0, 0],
+      penLights: shot === 'F2' || shot === 'F4' ? 1 : 0,
+    });
+    // the seeds: amber threaded through the racks everywhere, and riding down the bell aisle in F3–F4
+    st.threads.update(t, { gain: inRoom ? 0.5 : 1, exposure: 2.6 }, cin.pxH);
+    st.river.update(t, { gain: shot === 'F3' || shot === 'F4' ? 1.1 : 0.0, exposure: 2.2 }, cin.pxH);
+
+    if (inRoom) gradeLog(cin, { exposure: shot === 'F7' ? 0.85 : 0.95 });
+    else gradeExposure(cin, {});
+    cin.grade.bloom += 0.15 * c.cue.i + 0.12 * c.cue.hook;
+  },
+
+  hud(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const { W, T } = st;
+    const cin = ctx.cin;
+    const shot = shotAt(T, t);
+    const c = chorusState(T, t);
+    const inHall = shot !== 'F7' && shot !== 'F8a';
+    if (inHall) clockChip(cin, SHARED.hourLabel(runClock(ctx.clock, t)), 1, 'sixteen/final/clock');
+    if (shot === 'F2') tag(cin, cin.project(W.log.panel.anchor('readout')), FINAL.interpreted, smooth(seg(t, T.read - 0.2, T.read + 0.2)), 'sixteen/final/interpreted', SH.logGreen, -1);
+    if (shot === 'F4') {
+      // a seed riding past the bell: the river's light nearest the camera's side of the gong
+      const g = W.row.bells[st.bell].anchor('gong');
+      tag(cin, cin.project(g.clone().add(V(-0.35, 0.35, -0.55))), FINAL.seeds, smooth(seg(t, T.need - 0.4, T.need)), 'sixteen/final/seeds', SH.seed, -1);
+    }
+    if (shot === 'F6' || shot === 'F7') caption(cin, CHORUS_KIT.unsolved, c.caption, 'top', 'sixteen/final/unsolved');
+    if (shot === 'F7') tag(cin, cin.project(W.log.anchor('print')), FINAL.modest, smooth(seg(t, T.smart1, T.smart1 + 0.3)), 'sixteen/final/modest', SH.logGreen, 1);
+    if (shot === 'F8a') caption(cin, FINAL.report, smooth(seg(t, T.l8 + 0.3, T.l8 + 0.6)), 'top', 'sixteen/final/report');
+  },
+
+  shutter: 0.5,
+  samples: 8,
+
+  lyrics(ctx, t): LyricLook {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...CHORUS };
+    const lp = LYRIC_PLACE[shotAt(st.T, t)];
+    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45 };
+  },
 };
 export default section;
