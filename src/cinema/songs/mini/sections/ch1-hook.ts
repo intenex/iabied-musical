@@ -4,17 +4,15 @@ import type { SubFrame, Cinema } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, shake, clamp01, easeOutBack } from '../../../kit/anim.ts';
 import { springKick } from '../../../kit/motion.ts';
-import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
 import { MnOrb, orbBreath, drawOrb } from '../../../heroes/mn-orb.ts';
-import { UI, wallpaper, statusBar, bannerStack, chatThread, suggest, uiText, checkmark, type Banner, type Msg } from '../../../heroes/mn-ui.ts';
+import { UI, wallpaper, statusBar, bannerStack, chatThread, suggest, uiText, type Banner, type Msg } from '../../../heroes/mn-ui.ts';
 import { drawResources, resourceLog, resourcesHeight } from '../../../heroes/mn-resources.ts';
-import { Crowd, chorusState, type CrowdTap, type WindowRef } from '../../../heroes/mn-chorus.ts';
+import { Crowd, chorusState, ToolBadge, drawTally, drawTapMarks, type CrowdTap, type WindowRef } from '../../../heroes/mn-chorus.ts';
 import { CHORUS } from '../look.ts';
 import { SHARED, CHORUS_KIT } from '../copy.ts';
 import { MN } from '../palette.ts';
 import { Pocket, GAP } from './ch1-pocket.ts';
-import { Badge } from './ch1-badge.ts';
 import { WindowBubbles } from './ch1-bubbles.ts';
 import type { HookTimes } from './ch1-time.ts';
 
@@ -147,7 +145,7 @@ interface State {
   phone: MnPhone;
   orb: MnOrb;
   pocket: Pocket;
-  badge: Badge;
+  badge: ToolBadge;
   crowd: Crowd;
   bubbles: WindowBubbles;
   /** the windows that pop bubbles in DRIFT (two waves), and those that get HUD ✓ marks in RIPPLE */
@@ -220,7 +218,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       const pocket = new Pocket();
       pocket.group.position.copy(POCKET_AT);
       ctx.group.add(pocket.group);
-      const badge = new Badge(ctx.cin.envMap, CHORUS_KIT.badge);
+      const badge = new ToolBadge(ctx.cin.envMap, CHORUS_KIT.badge);
       ctx.group.add(badge.group);
       const crowd = await Crowd.create(ctx.cin, {});
       crowd.group.position.copy(CROWD_AT);
@@ -450,63 +448,15 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       const st = ST.get(ctx);
       if (!st) return;
       const { T, crowd } = st;
-      const cin = ctx.cin;
-      const P = cin.portrait;
       const shot = shotAt(T, cfg, t);
       if (shot !== 'RIPPLE') return;
       // the ✓ marks pop on the windows as they flash, and the tally counts the phones
-      const tp = taps(T, cfg);
-      const c = cin.hud;
-      let n = 0;
-      for (const r of st.markWins) {
-        const tt = crowd.tapTime(r, tp, cfg.lit);
-        if (!(t >= tt)) continue;
-        n++;
-        const p = cin.project(crowd.windowFrame(r).center);
-        if (!p.visible) continue;
-        const k = clamp01((t - tt) / 0.18);
-        const a = 1 - smooth(seg(t, tt + 0.7, tt + 1.1));
-        if (a <= 0) continue;
-        const s = (P ? 11 : 10) * (0.6 + 0.4 * easeOutBack(k, 1.8));
-        c.save();
-        c.globalAlpha = a;
-        c.fillStyle = 'rgba(52,199,89,0.9)';
-        c.beginPath();
-        c.arc(p.x, p.y - 18, s, 0, Math.PI * 2);
-        c.fill();
-        checkmark(c, p.x, p.y - 18, s * 0.55, k, { color: '#FFFFFF', width: 2.2 });
-        c.restore();
-      }
-      void n;
-      // the tally chip at the top
-      const k2 = smooth(seg(t, T.just + 0.05, T.just + 0.3));
-      if (k2 <= 0) return;
+      drawTapMarks(ctx.cin, crowd, st.markWins, taps(T, cfg), t, { lit: cfg.lit });
+      const k = smooth(seg(t, T.just + 0.05, T.just + 0.3));
       const total = Number(cfg.tally.replace(/[^0-9]/g, '')) || 1000;
-      const frac = clamp01((t - T.just) / Math.max(0.3, st.T.post[0] ? st.T.post[0].t0 - 0.15 - T.just : 1));
+      const frac = clamp01((t - T.just) / Math.max(0.3, T.post[0] ? T.post[0].t0 - 0.15 - T.just : 1));
       const shown = Math.round(total * (1 - Math.pow(1 - frac, 2.2)));
-      const text = CHORUS_KIT.tally(shown.toLocaleString('en-US'));
-      const w = P ? 560 : 520;
-      const h = P ? 74 : 64;
-      const x = cin.W / 2 - w / 2;
-      const y = P ? 150 : 72;
-      c.save();
-      c.globalAlpha = k2;
-      c.fillStyle = 'rgba(12,10,18,0.82)';
-      c.beginPath();
-      c.roundRect(x, y, w, h, h / 2);
-      c.fill();
-      c.strokeStyle = 'rgba(52,199,89,0.7)';
-      c.lineWidth = 2;
-      c.stroke();
-      c.fillStyle = MN.chip;
-      c.beginPath();
-      c.arc(x + h / 2, y + h / 2, h * 0.3, 0, Math.PI * 2);
-      c.fill();
-      checkmark(c, x + h / 2, y + h / 2, h * 0.16, 1, { color: '#FFFFFF', width: 3 });
-      const r = fitText(c, `${SHARED.chorusChip.chip.replace(' ✓', '')} · ${text}`, { x: x + h * 0.95, y, w: w - h * 1.2, h }, { id: `mini/${cfg.id}/tally`, family: 'Inter Tight', weight: 650, maxSize: P ? 30 : 26, minSize: 14, align: 'left', valign: 'middle', maxLines: 1 });
-      c.fillStyle = '#F5F5F7';
-      drawFitted(c, r);
-      c.restore();
+      drawTally(ctx.cin, `${SHARED.chorusChip.chip.replace(' ✓', '')} · ${CHORUS_KIT.tally(shown.toLocaleString('en-US'))}`, k, { id: `mini/${cfg.id}/tally` });
     },
 
     samples: (ctx, t) => {

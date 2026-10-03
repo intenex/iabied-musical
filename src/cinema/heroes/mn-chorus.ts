@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import type { SectionCtx } from '../song.ts';
-import { clamp01, seg, smooth } from '../kit/anim.ts';
+import { clamp01, seg, smooth, easeOutBack } from '../kit/anim.ts';
+import { fitText, drawFitted } from '../kit/fit.ts';
 import { MN } from '../songs/mini/palette.ts';
+import { CHORUS_KIT } from '../songs/mini/copy.ts';
 
 /**
  * THE CHORUS KIT and THE CROWD OF PHONES (No. 11 "Sable-Mini", builder B; used
@@ -76,8 +78,24 @@ import { MN } from '../songs/mini/palette.ts';
  *   chorusChip(T)                         → { typed, chip, tTap }  the chorus chip for A's suggest() (SHARED
  *                                           words), tapped on "AIs"
  *
- * Words: the crowd draws no text itself. Callers draw HUD marks (✓) at
- * crowd.windows() points; the tally words live in copy.ts › CHORUS_KIT.
+ *   THE "TOOL" DISGUISE (the same object in 2D and 3D, so every chorus matches):
+ *   toolBadge(c2d, x, y, r, k, words?)    the round enamel lapel badge (lilac enamel, gold rim, a white wrench,
+ *                                           JUST A TOOL in raised gold when r ≥ 24 canvas units) drawn into ANY 2D
+ *                                           canvas at centre (x, y), radius r; k 0..1 snaps it on (scale overshoot,
+ *                                           fade). Words default to copy.ts CHORUS_KIT.badge
+ *   const b = new ToolBadge(cin.envMap, words?)   the same badge as a 3D object (domed enamel face, torus rim,
+ *                                           metal back); radius 1 at scale 1, face = local +z; place b.group
+ *
+ *   THE HUD (drawn on cin.hud, design units, so ch1, ch2 and the final match):
+ *   drawTally(cin, text, k, o?)           the green-ringed tally pill (a ✓ coin + text), centred at the top;
+ *                                           o = { y?: design px from the top, w?, h?, id? }; text is yours (e.g.
+ *                                           `AIs are just tools · ${CHORUS_KIT.tally(n)}`)
+ *   drawTapMarks(cin, crowd, wins, taps, t, o?) → number   a green ✓ coin pops over each window in `wins` as it
+ *                                           flashes (crowd.tapTime), fading after `hold` s; returns how many have
+ *                                           tapped so far. o = { lit?, size?, hold?, lift? (px above the window) }
+ *
+ * Words: the crowd draws no text itself; the badge and tally words live in
+ * copy.ts › CHORUS_KIT (callers may pass their own).
  */
 
 // ================================================================ integer hash (identical in JS and GLSL)
@@ -1094,6 +1112,252 @@ export function chorusState(T: ChorusTimes, t: number) {
 /** the chorus chip for A's suggest(): SHARED words, tapped on "AIs" */
 export function chorusChip(T: ChorusTimes, words: { label: string; chip: string }) {
   return { typed: words.label, chip: words.chip, tTap: T.ais };
+}
+
+
+// ================================================================ the "tool" disguise
+/**
+ * The JUST A TOOL badge in any 2D canvas: centre (x, y), radius r (that
+ * canvas's units), k 0..1 the snap-on (scale overshoot and fade). The same
+ * drawing is the 3D badge's face texture (ToolBadge).
+ */
+export function toolBadge(c: CanvasRenderingContext2D, x: number, y: number, r: number, k = 1, words: string = CHORUS_KIT.badge) {
+  const kk = clamp01(k);
+  if (kk <= 0 || r <= 0.5) return;
+  const s = kk < 1 ? Math.max(0.01, easeOutBack(kk, 2.0)) : 1;
+  const R = r * s;
+  c.save();
+  c.globalAlpha *= clamp01(kk * 2.5);
+  // a soft drop shadow (it sits on the orb's glass)
+  c.shadowColor = 'rgba(20,8,40,0.45)';
+  c.shadowBlur = R * 0.35;
+  c.shadowOffsetY = R * 0.08;
+  // the metal back and gold rim
+  const rim = c.createLinearGradient(x - R, y - R, x + R, y + R);
+  rim.addColorStop(0, '#FFF0C2');
+  rim.addColorStop(0.45, '#C9923A');
+  rim.addColorStop(0.7, '#FFE4A0');
+  rim.addColorStop(1, '#9C6B25');
+  c.beginPath();
+  c.arc(x, y, R, 0, Math.PI * 2);
+  c.fillStyle = rim;
+  c.fill();
+  c.shadowColor = 'transparent';
+  // the enamel: lilac with a radial lift
+  const e = c.createRadialGradient(x - R * 0.25, y - R * 0.3, R * 0.05, x, y, R * 0.9);
+  e.addColorStop(0, '#E9DCFF');
+  e.addColorStop(0.7, '#C4A6FA');
+  e.addColorStop(1, '#A887E8');
+  c.beginPath();
+  c.arc(x, y, R * 0.88, 0, Math.PI * 2);
+  c.fillStyle = e;
+  c.fill();
+  // an inner gold cloisonné ring
+  c.strokeStyle = rim;
+  c.lineWidth = Math.max(0.6, R * 0.035);
+  c.beginPath();
+  c.arc(x, y, R * 0.76, 0, Math.PI * 2);
+  c.stroke();
+  const big = r >= 24;
+  // the wrench: an open-end spanner at 45°, white enamel in a gold outline
+  c.save();
+  c.translate(x, y - (big ? R * 0.14 : 0));
+  c.rotate(-Math.PI / 4);
+  const sc = big ? 0.78 : 1.05;
+  const hw = R * 0.1 * sc;
+  const len = R * 0.82 * sc;
+  const jawR = R * 0.22 * sc;
+  const path = new Path2D();
+  path.roundRect(-hw, -len * 0.22, hw * 2, len * 0.72, hw);
+  path.arc(0, -len * 0.3, jawR, 0, Math.PI * 2);
+  c.fillStyle = '#FFFFFF';
+  c.fill(path);
+  c.strokeStyle = '#D9A441';
+  c.lineWidth = Math.max(0.5, R * 0.03);
+  c.stroke(path);
+  // the jaw's notch, cut back to enamel
+  c.fillStyle = '#C9B0FA';
+  c.beginPath();
+  c.roundRect(-jawR * 0.42, -len * 0.3 - jawR * 1.25, jawR * 0.84, jawR * 1.1, jawR * 0.18);
+  c.fill();
+  c.stroke();
+  c.restore();
+  // the words in raised gold (only where they can be read)
+  if (big && words) {
+    const fr = fitText(c, words, { x: x - R * 0.62, y: y + R * 0.2, w: R * 1.24, h: R * 0.36 }, {
+      id: 'mini/chorus/badge',
+      family: 'Inter Tight',
+      weight: 850,
+      maxSize: R * 0.24,
+      minSize: 2,
+      upper: true,
+      align: 'center',
+      valign: 'middle',
+      tracking: 0.04,
+      maxLines: 1,
+      padding: 0,
+    });
+    c.fillStyle = 'rgba(60,30,90,0.45)';
+    c.save();
+    c.translate(0, R * 0.012);
+    drawFitted(c, fr);
+    c.restore();
+    c.fillStyle = rim;
+    drawFitted(c, fr);
+  }
+  // a glint on the enamel
+  const gl = c.createRadialGradient(x - R * 0.35, y - R * 0.45, 0, x - R * 0.35, y - R * 0.45, R * 0.45);
+  gl.addColorStop(0, 'rgba(255,255,255,0.55)');
+  gl.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = gl;
+  c.beginPath();
+  c.arc(x, y, R * 0.88, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
+/** the JUST A TOOL badge as a 3D object (radius 1 at scale 1, face = local +z): the same drawing as toolBadge() */
+export class ToolBadge {
+  readonly group = new THREE.Group();
+
+  constructor(env: THREE.Texture, words: string = CHORUS_KIT.badge) {
+    const S = 1024;
+    const cv = document.createElement('canvas');
+    cv.width = S;
+    cv.height = S;
+    const c = cv.getContext('2d')!;
+    c.fillStyle = '#C4A6FA';
+    c.fillRect(0, 0, S, S);
+    toolBadge(c, S / 2, S / 2, S / 2, 1, words);
+    const tex = new THREE.CanvasTexture(cv);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    const geo = new THREE.CircleGeometry(1, 96);
+    const pos = geo.getAttribute('position');
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i);
+      pos.setZ(i, 0.06 * (1 - (x * x + y * y)));
+    }
+    geo.computeVertexNormals();
+    const face = new THREE.Mesh(
+      geo,
+      new THREE.MeshPhysicalMaterial({ map: tex, emissive: new THREE.Color(1, 1, 1), emissiveMap: tex, emissiveIntensity: 0.22, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 0.9 }),
+    );
+    face.position.z = 0.05;
+    const rim = new THREE.Mesh(
+      new THREE.TorusGeometry(1.0, 0.06, 24, 120),
+      new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#E0B060'), metalness: 1, roughness: 0.18, envMap: env, envMapIntensity: 1.4, emissive: new THREE.Color(MN.glassGold), emissiveIntensity: 0.05 }),
+    );
+    rim.position.z = 0.05;
+    const back = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, 0.06, 96), new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#8C6A30'), metalness: 1, roughness: 0.4, envMap: env, envMapIntensity: 0.6 }));
+    back.rotation.x = Math.PI / 2;
+    this.group.add(back, face, rim);
+  }
+}
+
+// ================================================================ the HUD: the tally and the ✓ marks
+/** the green ✓ coin (HUD units) */
+function checkCoin(c: CanvasRenderingContext2D, x: number, y: number, s: number, k: number) {
+  c.fillStyle = 'rgba(52,199,89,0.92)';
+  c.beginPath();
+  c.arc(x, y, s, 0, Math.PI * 2);
+  c.fill();
+  const kk = clamp01(k);
+  if (kk <= 0) return;
+  c.save();
+  c.strokeStyle = '#FFFFFF';
+  c.lineWidth = Math.max(1.5, s * 0.2);
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  const a = [x - s * 0.45, y + s * 0.02];
+  const b = [x - s * 0.1, y + s * 0.36];
+  const d = [x + s * 0.5, y - s * 0.34];
+  const l1 = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const l2 = Math.hypot(d[0] - b[0], d[1] - b[1]);
+  const L = (l1 + l2) * kk;
+  c.beginPath();
+  c.moveTo(a[0], a[1]);
+  if (L <= l1) c.lineTo(a[0] + ((b[0] - a[0]) * L) / l1, a[1] + ((b[1] - a[1]) * L) / l1);
+  else {
+    c.lineTo(b[0], b[1]);
+    const u = (L - l1) / l2;
+    c.lineTo(b[0] + (d[0] - b[0]) * u, b[1] + (d[1] - b[1]) * u);
+  }
+  c.stroke();
+  c.restore();
+}
+
+/** the tally pill at the top of the frame (cin.hud, design units); k 0..1 */
+export function drawTally(cin: Cinema, text: string, k: number, o: { y?: number; w?: number; h?: number; id?: string } = {}) {
+  const kk = smooth(clamp01(k));
+  if (kk <= 0) return;
+  const P = cin.portrait;
+  const c = cin.hud;
+  const w = o.w ?? (P ? 820 : 760);
+  const h = o.h ?? (P ? 96 : 84);
+  const x = cin.W / 2 - w / 2;
+  const y = (o.y ?? (P ? 170 : 80)) - (1 - kk) * 16;
+  c.save();
+  c.globalAlpha = kk;
+  c.shadowColor = 'rgba(52,199,89,0.35)';
+  c.shadowBlur = 24;
+  c.fillStyle = 'rgba(14,12,20,0.86)';
+  c.beginPath();
+  c.roundRect(x, y, w, h, h / 2);
+  c.fill();
+  c.shadowColor = 'transparent';
+  c.strokeStyle = 'rgba(52,199,89,0.8)';
+  c.lineWidth = 2.5;
+  c.stroke();
+  checkCoin(c, x + h / 2, y + h / 2, h * 0.3, 1);
+  const r = fitText(c, text, { x: x + h * 0.95, y, w: w - h * 1.25, h }, { id: o.id ?? 'mini/chorus/tally', family: 'Inter Tight', weight: 650, maxSize: P ? 40 : 36, minSize: 16, align: 'left', valign: 'middle', maxLines: 1, padding: 0 });
+  c.fillStyle = '#F5F5F7';
+  drawFitted(c, r);
+  c.restore();
+  // the same pill's ring in the glow layer, so it blooms a little like a screen
+  const g = cin.glow;
+  g.save();
+  g.globalAlpha = kk * 0.5;
+  g.strokeStyle = 'rgba(52,199,89,0.9)';
+  g.lineWidth = 3;
+  g.beginPath();
+  g.roundRect(x, y, w, h, h / 2);
+  g.stroke();
+  g.restore();
+}
+
+/** green ✓ coins popping over windows as they flash; returns how many of `wins` have tapped by t */
+export function drawTapMarks(cin: Cinema, crowd: Crowd, wins: WindowRef[], taps: CrowdTap[], t: number, o: { lit?: number; size?: number; hold?: number; lift?: number } = {}) {
+  const c = cin.hud;
+  const P = cin.portrait;
+  const size = o.size ?? (P ? 13 : 12);
+  const hold = o.hold ?? 0.8;
+  const lift = o.lift ?? 20;
+  let n = 0;
+  for (const r of wins) {
+    const tt = crowd.tapTime(r, taps, o.lit ?? 0.55);
+    if (!(t >= tt)) continue;
+    n++;
+    const a = 1 - smooth(seg(t, tt + hold, tt + hold + 0.4));
+    if (a <= 0) continue;
+    const p = cin.project(crowd.windowFrame(r).center);
+    if (!p.visible || p.x < 40 || p.x > cin.W - 40 || p.y < 40 || p.y > cin.H - 40) continue;
+    const k = clamp01((t - tt) / 0.2);
+    const s = size * (0.55 + 0.45 * easeOutBack(k, 1.8));
+    c.save();
+    c.globalAlpha = a;
+    // a hairline from the window up to the coin
+    c.strokeStyle = 'rgba(52,199,89,0.6)';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(p.x, p.y);
+    c.lineTo(p.x, p.y - lift + s);
+    c.stroke();
+    checkCoin(c, p.x, p.y - lift, s, (t - tt) / 0.25);
+    c.restore();
+  }
+  return n;
 }
 
 export { clamp01 };
