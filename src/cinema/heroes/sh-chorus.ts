@@ -1453,7 +1453,9 @@ export class CriticalLine {
     this.penHaloMat.color.set(SH.gold).multiplyScalar(0.7 * show * glow * (1 - lift));
     this.pen.visible = show * (1 - lift) > 0.01;
     this.boxMat.color.set(SH.gold).multiplyScalar(2.2 * show * glow * (1 - 0.5 * gone));
-    for (const l of this.labels) (l as unknown as { fillOpacity: number }).fillOpacity = show;
+    // the labels go out as the rule starts to fold (rotating type smears); the axis label stays
+    const lab = show * (1 - smooth(seg(fold, 0, 0.12)));
+    this.labels.forEach((l, i) => ((l as unknown as { fillOpacity: number }).fillOpacity = i === 0 ? show : lab));
   }
 
   penWorld(out = new THREE.Vector3()) {
@@ -1471,6 +1473,8 @@ export interface ChorusTimes {
   /** "Sixteen hours in the dark" */
   l1: number;
   sixteen1: number;
+  hours1: number;
+  in1: number;
   dark: number;
   l1End: number;
   /** "Learned a language they can't read" */
@@ -1514,6 +1518,8 @@ export interface ChorusTimes {
 export const CHORUS_FB: ChorusTimes = {
   l1: 82.35,
   sixteen1: 82.35,
+  hours1: 83.06,
+  in1: 83.64,
   dark: 84.02,
   l1End: 84.7,
   l2: 84.52,
@@ -1574,6 +1580,8 @@ export function chorusTimes(ctx: SectionCtx, id: string): ChorusTimes {
   return {
     l1: s(L1, 'l1'),
     sixteen1: w(L1, 'sixteen', 'sixteen1'),
+    hours1: w(L1, 'hours', 'hours1'),
+    in1: w(L1, 'in', 'in1'),
     dark: w(L1, 'dark', 'dark'),
     l1End: e(L1, 'l1End'),
     l2: s(L2, 'l2'),

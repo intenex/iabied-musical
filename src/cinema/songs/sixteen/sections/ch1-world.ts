@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import { ShHall, HALL, rackAt, type HallField, type HallState, type HallStreams } from '../../../heroes/sh-hall.ts';
-import { Trails, lightWrite, TRAIL } from '../../../heroes/sh-trails.ts';
+import { Trails, lightWrite, strokeText, TRAIL } from '../../../heroes/sh-trails.ts';
 import { ShLog } from '../../../heroes/sh-log.ts';
 import { BellRow, CriticalLine, chorusEnv, sableLine, sableWrite, glyphColor, type ChorusState } from '../../../heroes/sh-chorus.ts';
 import { clamp01, hash } from '../../../kit/anim.ts';
@@ -49,8 +49,36 @@ export interface HookWrite {
   t1: number;
   origin: THREE.Vector3;
   right?: THREE.Vector3;
+  up?: THREE.Vector3;
   height: number;
   align?: 'left' | 'center' | 'right';
+}
+
+/**
+ * The hook written in light WORD BY WORD in step with the singing: word i is written over times[i] = [t0, t1]
+ * (its sung word's onset to the next word's). In a line centred on `origin` (16:9), or stacked one word per row
+ * (9:16), the first word on top. Returns HookWrite[] for WorldCfg.hooks.
+ */
+export function hookLine(text: string, times: [number, number][], o: { origin: THREE.Vector3; right?: THREE.Vector3; up?: THREE.Vector3; height: number; stacked?: boolean; lead?: number }): HookWrite[] {
+  const words = text.split(' ');
+  const R = (o.right ?? new THREE.Vector3(1, 0, 0)).clone();
+  const U = (o.up ?? new THREE.Vector3(0, 1, 0)).clone();
+  const k = o.height / 6;
+  const lead = o.lead ?? 0.04;
+  const widths = words.map((w) => strokeText(w).width * k);
+  const space = 4.8 * k;
+  const total = widths.reduce((a, b) => a + b, 0) + space * (words.length - 1);
+  let x = -total / 2;
+  return words.map((w, i) => {
+    const [t0, t1] = times[Math.min(i, times.length - 1)];
+    let origin: THREE.Vector3;
+    if (o.stacked) origin = o.origin.clone().addScaledVector(U, (words.length - 1 - i) * o.height * 1.5 - ((words.length - 1) * o.height * 1.5) / 2);
+    else {
+      origin = o.origin.clone().addScaledVector(R, x + widths[i] / 2);
+      x += widths[i] + space;
+    }
+    return { text: w, t0: t0 - lead, t1: Math.max(t0 + 0.1, t1 - lead), origin, right: R, up: U, height: o.height, align: 'center' as const };
+  });
 }
 export interface WorldCfg {
   /** 'ch1' | 'ch2' | 'final' (seeds the ambient trails so each chorus differs) */
@@ -146,6 +174,7 @@ export interface WorldUpdate {
 /**
  * STABLE API (builder E's final chorus imports it too; it may only grow):
  *   ChorusWorld.create(ctx, cfg) · prepare(t) · update(ctx, sub, WorldUpdate) · firstBell() · jobLine(match)
+ *   hookLine(text, times, { origin, right?, up?, height, stacked? }) → HookWrite[] (the hook written word by word)
  *   readonly hall (ShHall), log (ShLog), row (BellRow), line (CriticalLine), glyphs / hooks (Trails),
  *   ambient (Trails | null), aisleZ, pens, cfg
  */
@@ -280,7 +309,7 @@ export class ChorusWorld {
     }
 
     // ---- the hook, light-painted in caps (the single-stroke font)
-    const hookPaths = cfg.hooks.flatMap((hk) => lightWrite(hk.text, { origin: hk.origin, right: hk.right, height: hk.height, t0: hk.t0, t1: hk.t1, align: hk.align ?? 'center', wobble: 0.006 }).paths);
+    const hookPaths = cfg.hooks.flatMap((hk) => lightWrite(hk.text, { origin: hk.origin, right: hk.right, up: hk.up, height: hk.height, t0: hk.t0, t1: hk.t1, align: hk.align ?? 'center', wobble: 0.006 }).paths);
     self.hooks = new Trails({ count: Math.max(1, hookPaths.length), segments: 64, samples: 160 });
     for (const p of hookPaths) this.hooks.add(p.fn, { t0: p.t0, t1: p.t1, keep: true, ...TRAIL.blue, width: 0.075, intensity: 1.5, speedRef: 0, head: 1 });
     this.hooks.build();

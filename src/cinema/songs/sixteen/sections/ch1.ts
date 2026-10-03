@@ -8,7 +8,7 @@ import { HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
 import { CHORUS_KIT, CH1 } from '../copy.ts';
 import { SH } from '../palette.ts';
-import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
+import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
 import { logTag } from './ch1-hud.ts';
 import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
@@ -54,7 +54,9 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const ERA = 0.18;
 /** S1: behind the tripod, down the aisle (a → b push); the hook's place and size over the aisle */
 const S1_CAM = { l: { a: V(1.35, 1.2, -7.4), b: V(1.0, 1.32, -8.5), tgt: V(-0.2, 2.9, -30), fov: 42 }, p: { a: V(1.0, 1.15, -6.8), b: V(0.75, 1.3, -7.9), tgt: V(-0.1, 3.2, -30), fov: 66 } };
-const S1_HOOK = { origin: V(0, 4.3, -27), height: 1.25 };
+/** the hook stacks in two rows (SIXTEEN over HOURS) so it fits inside the main aisle's 4 m (wider, the racks'
+ *  trays and the light banks cut it off) */
+const S1_HOOK = { origin: V(0, 3.55, -20), height: 0.62 };
 /** S2: a long lens from the main aisle through the glass at the panel (a → b creep in); the script is written in
  *  the hall between us and the glass, framing the green INTERPRETED readout; focus racks from the writing
  *  ("language") to the readout ("they can't read"). tgt is aimed between the panel's centre and its readout */
@@ -88,7 +90,7 @@ const S6_PULL = 1.1;
 /** S6 runs this long past "won't"'s line end (the fold) before S7 */
 const S6_HOLD = 1.25;
 /** S7: in the control room in front of the printer (offset from its print line), the glass and the hall behind */
-const S7_CAM = { l: { a: V(0.75, 0.32, 1.35), b: V(0.6, 0.28, 1.15), look: V(-0.25, 0.1, -2.0), fov: 38 }, p: { a: V(0.55, 0.36, 1.55), b: V(0.45, 0.3, 1.35), look: V(-0.15, 0.2, -2.0), fov: 56 } };
+const S7_CAM = { l: { a: V(0.5, 0.24, 0.82), b: V(0.4, 0.2, 0.66), look: V(-0.12, 0.06, 0), fov: 34 }, p: { a: V(0.36, 0.26, 0.98), b: V(0.3, 0.22, 0.82), look: V(-0.05, 0.1, 0), fov: 50 } };
 /** S8a: above the paper looking down at the newest lines; S8b: on the panel's CAPABILITY tile */
 const S8A_CAM = { l: { off: V(0.05, 0.1, 0.21), fov: 28 }, p: { off: V(0.04, 0.12, 0.26), fov: 40 } };
 const S8B_CAM = { l: { off: V(-0.35, -0.15, -1.9), fov: 30 }, p: { off: V(-0.25, -0.2, -2.5), fov: 44 } };
@@ -168,9 +170,8 @@ function config(T: Ch1Times, portrait: boolean): WorldCfg {
     line: LINE,
     streams,
     // the hook in light: one line in 16:9; stacked in two (word by word) in 9:16 so it fits the frame
-    hooks: portrait
-      ? CH1.hook.split(' ').map((w, i, a) => ({ text: w, t0: lerp(T.l1 - 0.05, T.dark + 0.25, i / a.length), t1: lerp(T.l1 - 0.05, T.dark + 0.25, (i + 1) / a.length), origin: S1_HOOK.origin.clone().add(V(0, (a.length - 1 - i) * S1_HOOK.height * 1.5 - 0.4, 0)), height: S1_HOOK.height * 0.9 }))
-      : [{ text: CH1.hook, t0: T.l1 - 0.05, t1: T.dark + 0.25, origin: S1_HOOK.origin, height: S1_HOOK.height }],
+    // the hook written word by word with the singing: SIXTEEN on "Sixteen", HOURS on "hours", stacked
+    hooks: hookLine(CH1.hook, [[T.sixteen1, T.hours1], [T.hours1, T.in1]], { origin: S1_HOOK.origin, height: S1_HOOK.height, stacked: true }),
     // SHARED.log already prints RESULT: MODEST ✓ (0.676 h, on "smart") and A LITTLE SMART ✓ (0.696 h); we light
     // the tile on the second "smart" and feed each printed line up into view
     log: {
@@ -298,7 +299,7 @@ const section: CinemaSection = {
       tgt = pr.clone().add(C.look);
       fov = C.fov;
       focus = pos.distanceTo(pr);
-      aperture = 0.02;
+      aperture = 0.012;
       st.modestLine = st.modestLine ?? W.jobLine(CHORUS_KIT.print.modest.split(' ✓')[0]);
     } else if (shot === 'S8a') {
       const C = S8A_CAM[k];

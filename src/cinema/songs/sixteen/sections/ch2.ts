@@ -8,7 +8,7 @@ import { HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 import { CHORUS } from '../look.ts';
 import { CHORUS_KIT, CH2 } from '../copy.ts';
-import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
+import { ChorusWorld, hookLine, type WorldCfg } from './ch1-world.ts';
 import { ch2Times, type Ch2Times } from './ch2-time.ts';
 
 /**
@@ -52,14 +52,14 @@ const B0_LIFT = 1.4;
 const B0_LIFT_DUR = 1.2;
 /** B0: lines of script written ACROSS the cold aisle overhead, one after another deeper down it (depths, heights,
  *  body height, the aisle's width they span) */
-const B0_LINES = { z: [-9, -12.5, -16, -19.5, -23, -27, -31, -35], y: [2.7, 3.05, 2.85, 3.2, 2.95, 3.3, 3.0, 3.25], height: 0.2, x0: 5.65, x1: 7.35 };
+const B0_LINES = { z: [-7.5, -10.5, -13.5, -16.5, -19.5, -23, -27, -31], y: [2.5, 2.85, 2.65, 3.0, 2.75, 3.1, 2.85, 3.05], height: 0.3, x0: 5.65, x1: 7.35 };
 /** C1: up through the skylight; the hook under the star arcs (its plane faces the camera) */
 const C1_CAM = { l: { a: V(0.15, 1.35, -12.6), b: V(0.05, 1.5, -13.4), tgt: V(0, 9.4, -25.5), fov: 52 }, p: { a: V(0.1, 1.35, -12.4), b: V(0.0, 1.5, -13.2), tgt: V(0, 9.6, -24.5), fov: 74 } };
 const C1_HOOK = { origin: V(0, 6.4, -21.6), height: 0.78, up: V(0, 0.85, 0.52).normalize() };
 /** C2: low from the side, through the glass at the readout (long lens) */
-const C2_CAM = { l: { a: V(3.7, 0.95, -3.4), b: V(3.4, 1.0, -3.1), fov: 22, aim: V(0.9, -0.25, 0) }, p: { a: V(3.2, 1.75, -3.6), b: V(2.9, 1.8, -3.3), fov: 34, aim: V(0.5, -0.05, 0) } };
+const C2_CAM = { l: { a: V(-2.4, 1.22, -3.7), b: V(-2.2, 1.25, -3.4), fov: 22, aim: V(-0.15, 0.0, 0) }, p: { a: V(-2.0, 1.3, -3.9), b: V(-1.8, 1.33, -3.6), fov: 36, aim: V(-0.4, 0.0, 0) } };
 /** C2: the script streaming across in front of the glass (z, heights; written toward −x = left to right on screen) */
-const C2_LINES = { z: [-1.1, -1.4, -1.25, -1.6, -1.35], y: [1.02, 1.3, 2.36, 2.62, 2.88], height: 0.14, x0: 5.5, x1: -4.5 };
+const C2_LINES = { z: [-1.15, -1.35, -1.25, -1.45, -1.3], y: [0.9, 1.08, 1.62, 1.8, 1.98], height: 0.1, x0: 3.0, x1: -5.0 };
 /** C3: low across the floor down the bell aisle toward side −1 (a → b dolly) */
 const C3_CAM = { l: { a: V(0.6, 1.5, -25.2), b: V(-0.7, 1.56, -25.2), tgt: V(-22, 2.05, -25.2), fov: 32 }, p: { a: V(-0.4, 1.85, -25.2), b: V(-1.3, 1.88, -25.2), tgt: V(-22, 2.0, -25.2), fov: 32 } };
 /** C3/C4: the bells reflect the hall this strongly in the dark aisle */
@@ -150,9 +150,8 @@ function config(T: Ch2Times, portrait: boolean): WorldCfg {
     bells: { cross: 0, rows: 10, sides: [1, -1] },
     line: LINE,
     streams,
-    hooks: portrait
-      ? hook.split(' ').map((w, i, a) => ({ text: w, t0: lerp(T.l1 - 0.05, T.dark + 0.25, i / a.length), t1: lerp(T.l1 - 0.05, T.dark + 0.25, (i + 1) / a.length), origin: C1_HOOK.origin.clone().addScaledVector(C1_HOOK.up, (a.length - 1 - i) * C1_HOOK.height * 1.5 - 0.5), right: V(1, 0, 0), up: C1_HOOK.up, height: C1_HOOK.height * 0.9 }))
-      : [{ text: hook, t0: T.l1 - 0.05, t1: T.dark + 0.25, origin: C1_HOOK.origin, right: V(1, 0, 0), up: C1_HOOK.up, height: C1_HOOK.height }],
+    // the hook written word by word with the singing: SIXTEEN on "Sixteen", HOURS on "hours" (stacked in 9:16)
+    hooks: hookLine(hook, [[T.sixteen1, T.hours1], [T.hours1, T.in1]], { origin: C1_HOOK.origin, height: portrait ? C1_HOOK.height * 0.9 : C1_HOOK.height, up: C1_HOOK.up, stacked: portrait }),
     log: { prints: [], cues: [], tiles: [] },
     ambient: { rails: 0, arcs: 0 },
     fills: [
@@ -227,10 +226,10 @@ const section: CinemaSection = {
       const ro = W.log.panel.anchor('readout');
       tgt = ro.clone().add(C.aim);
       fov = C.fov;
-      const near = pos.distanceTo(V(1.0, 1.4, C2_LINES.z[1]));
+      const near = pos.distanceTo(V(-1.0, 1.4, C2_LINES.z[1]));
       const far = pos.distanceTo(ro);
       focus = lerp(near, far, smooth(seg(t, T.read - 0.6, T.read - 0.1)));
-      aperture = 0.026;
+      aperture = 0.014;
     } else if (shot === 'C3') {
       const C = C3_CAM[k];
       const u = easeInOutCubic(seg(t, b.c3, b.c4));
