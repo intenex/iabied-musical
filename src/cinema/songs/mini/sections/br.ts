@@ -104,12 +104,12 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
   },
   report: {
     l: [
-      { u: 0.5, v: 0.42, size: 640, off: [0.25, 0], tilt: [-0.06, 0.18], fov: 32 },
-      { u: 0.62, v: 0.3, size: 500, off: [0.22, 0.04], tilt: [-0.05, 0.16], fov: 32 },
+      { u: 0.5, v: 0.5, size: 800, off: [0.26, 0], tilt: [-0.05, 0.16], fov: 32 },
+      { u: 0.52, v: 0.47, size: 720, off: [0.25, 0.01], tilt: [-0.04, 0.14], fov: 32 },
     ],
     p: [
-      { u: 0.5, v: 0.48, size: 860, off: [0, 0.06], tilt: [-0.04, 0.18], fov: 40 },
-      { u: 0.55, v: 0.36, size: 640, off: [0, 0.1], tilt: [-0.03, 0.16], fov: 40 },
+      { u: 0.5, v: 0.5, size: 960, off: [0, 0.04], tilt: [-0.04, 0.16], fov: 40 },
+      { u: 0.52, v: 0.48, size: 880, off: [0, 0.05], tilt: [-0.03, 0.14], fov: 40 },
     ],
   },
   health: {
@@ -548,6 +548,8 @@ const section: CinemaSection = {
     // portrait: the phone fills the frame and the words sit low
     // in the macro push on the footnote, the words drop below it
     if (!P && st && shot === 'scan' && t > st.T.it - SCAN_PUSH.lead) return { ...VOICES, place: 0.8, x: 0.5, width: 0.7, pulse: 0.3 };
+    // in the push to the orb on "I made it", the whisper sits low, under the cards
+    if (!P && st && shot === 'report' && t > st.T.i - REPORT_PUSH.lead - 0.4) return { ...VOICES, place: 0.86, x: 0.27, width: 0.4, pulse: 0.3 };
     if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.62, x: 0.27, width: 0.4, pulse: 0.3 };
     // the cure: the words sit under the orb, right of the labels
     if (!P && shot === 'cure') return { ...VOICES, place: 0.86, x: 0.7, width: 0.5, pulse: 0.3 };
