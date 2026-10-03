@@ -5,7 +5,7 @@
 | order | film | take | state |
 |---|---|---|---|
 | 1 | No. 09 Could a Superintelligence Do That? | `songs/09-could-a-superintelligence-do-that/audio/take1.m4a` | builders A, C, D, E signed off; B (v1) finishing; then seams, release r1, live check, phone cuts. See [09-could-a-superintelligence-do-that.md](09-could-a-superintelligence-do-that.md) |
-| 2 | No. 10 Sixteen Hours | `songs/10-sixteen-hours/audio/take1.m4a` (4:34, saved, stamps read) | next: score, align, storyboard, scaffold, builders, release |
+| 2 | No. 10 Sixteen Hours | `songs/10-sixteen-hours/audio/take1.m4a` (4:34) | score written, first alignment pass done (67cd51a); next: alignment QA, then storyboard. See [10-sixteen-hours.md](10-sixteen-hours.md) |
 | 3 | No. 11 Sable-Mini | `songs/11-sable-mini/audio/take1.m4a` (3:32, saved, stamps read) | after No. 10 |
 | 4 | No. 12 The World Doesn't End When You Die | `songs/12-the-world-doesnt-end-when-you-die/audio/take1.m4a` (5:03, saved, stamps read) | after No. 11 |
 
@@ -30,3 +30,7 @@
 1. Read CLAUDE.md, [../13-handoff.md](../13-handoff.md), this file, the in-progress film's progress file, and its builder notes in `docs/progress/NN-notes/`.
 2. Relaunch every unfinished builder from its briefs file with "You are resuming builder X; read <note>". Use this session's scratchpad paths.
 3. Carry on with the queue, following the usage protocol above.
+
+## Log
+
+- **2026-10-02 20:20 PDT:** first overnight pause at 93% (the reset is at 22:20). The director session sleeps across the reset and resumes builder B with SendMessage. The backstop task `iabied-resume-no09` is armed for 22:35.
