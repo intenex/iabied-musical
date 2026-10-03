@@ -76,7 +76,7 @@ const THERMO_BOX = { l: { x: 0.03, y: 0.12, w: 0.13, h: 0.62 }, p: { x: 0.04, y:
 const CAP_BOX = { l: { x: 0.2, y: 0.05, w: 0.44, h: 0.13 }, p: { x: 0.04, y: 0.045, w: 0.76, h: 0.09 } };
 /** E: the shrink of the print into sheet 1, the sheets printing on, the ink over all three (per-sheet stagger) */
 const SHRINK = 0.8;
-const S2_PRINT = [0.3, 0.55] as const; // from "Solar" + a to "panels" + b
+const S2_PRINT = [0.78, 1.0] as const; // from "Solar" + a (once sheet 1 has shrunk) to "panels" + b
 const S3_PRINT = [-0.1, 0.65] as const; // around "Until"
 const INK = { lead: 0.05, dur: 1.35, stagger: 0.28 };
 /** E: the gutter between sheets and the band above them for the header (design units) */
@@ -414,7 +414,7 @@ function hudE(ctx: SectionCtx, t: number) {
     // the route's slip, top left
     const [main, sub] = D_BR.triptych.routes[i];
     const rb = cin.portrait ? { x: r.x + 14, y: r.y + 14, w: r.w * 0.36, h: 92 } : { x: r.x + 14, y: r.y + 14, w: r.w * 0.6, h: 100 };
-    slip(c, rb, main, { id: `world/br/tri/route${i}`, reveal: smooth(seg(t, i === 0 ? T.solar + 0.3 : i === 1 ? T.panels : T.until + 0.4, (i === 0 ? T.solar + 0.3 : i === 1 ? T.panels : T.until + 0.4) + 0.4)), sub, size: cin.portrait ? 34 : 34, voice: 'title' });
+    slip(c, rb, main, { id: `world/br/tri/route${i}`, reveal: smooth(seg(t, i === 0 ? T.solar + 0.3 : i === 1 ? T.solar + S2_PRINT[0] + 0.2 : T.until + 0.4, (i === 0 ? T.solar + 0.3 : i === 1 ? T.solar + S2_PRINT[0] + 0.2 : T.until + 0.4) + 0.4)), sub, size: cin.portrait ? 34 : 34, voice: 'title' });
     c.restore();
   });
   // the band over the sheets: the header, then (on "and the sky") the verdict
