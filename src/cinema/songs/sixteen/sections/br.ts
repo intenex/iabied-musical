@@ -66,11 +66,12 @@ const BRAIDS = { ends: [V(-5.1, 1.08, -0.06), V(-4.25, 1.16, -0.06), V(-3.4, 1.0
 /** the answer sheets' fan centre on A's bench (world) */
 const ANSWERS_AT = V(-3.45, 0.765, 0.62);
 /** S1: the creep along the front wall to the darkroom door (a → b), looking at the door's foot */
-const S1 = { l: { a: V(-9.6, 1.05, -6.0), b: V(-11.0, 1.15, -2.9), tgt: V(-12, 1.25, 0), fov: 36 }, p: { a: V(-9.8, 1.05, -6.8), b: V(-11.1, 1.15, -3.4), tgt: V(-12, 1.35, 0), fov: 56 } };
+/** (the racks start at z = −4: the creep stays in the open strip between them and the front wall) */
+const S1 = { l: { a: V(-7.2, 0.95, -3.45), b: V(-10.3, 1.12, -2.7), tgt: V(-12, 1.3, 0), fov: 38 }, p: { a: V(-7.8, 0.95, -3.5), b: V(-10.6, 1.12, -2.9), tgt: V(-12, 1.4, 0), fov: 58 } };
 /** S1: the IN USE lamp's red light on the door (world) */
 const DOOR_LAMP = V(-12, 2.2, -0.45);
 /** S2: low across the answer sheets toward the glass (a → b) */
-const S2 = { l: { a: V(-2.55, 1.02, 1.42), b: V(-2.8, 0.98, 1.28), tgt: V(-3.55, 0.82, 0.48), fov: 40 }, p: { a: V(-2.7, 1.12, 1.6), b: V(-2.9, 1.06, 1.45), tgt: V(-3.5, 0.84, 0.5), fov: 58 } };
+const S2 = { l: { a: V(-2.85, 1.42, 1.3), b: V(-2.98, 1.36, 1.2), tgt: V(-3.5, 0.78, 0.5), fov: 38 }, p: { a: V(-3.0, 1.5, 1.45), b: V(-3.1, 1.44, 1.35), tgt: V(-3.48, 0.78, 0.55), fov: 54 } };
 /** S3: along the middle braid toward the glass, past the beads (a → b), looking at the braid's end */
 const S3 = { l: { a: V(-6.8, 1.6, -2.2), b: V(-6.2, 1.45, -3.6), tgt: V(-3.4, 1.15, -4.2), fov: 40 }, p: { a: V(-7.0, 1.6, -2.0), b: V(-6.4, 1.45, -3.4), tgt: V(-3.4, 1.15, -4.2), fov: 60 } };
 /** S3: the bead the tag points at: braid, stream in the braid, step along it (0 = farthest) */
@@ -78,7 +79,7 @@ const S3_TAG = { braid: 2, stream: 3, step: 3 };
 /** S4: from the 3/4 tray framing sinking into the macro over the developer (blend 0 → 1 over this part of the shot) */
 const S4 = { sink: [0.35, 1.0] as [number, number] };
 /** S5: across the proof prints on the darkroom line (local to the darkroom: x of the middle print; camera a → b) */
-const S5 = { x0: 0.02, l: { a: V(-0.32, 1.66, 0.98), b: V(0.18, 1.7, 0.92), tgt: V(0.02, 1.8, 0.35), fov: 30 }, p: { a: V(-0.22, 1.62, 1.18), b: V(0.12, 1.66, 1.12), tgt: V(0.02, 1.8, 0.35), fov: 46 } };
+const S5 = { x0: 0.02, l: { a: V(-0.32, 1.66, 0.98), b: V(0.18, 1.7, 0.92), tgt: V(0.02, 1.8, 0.35), fov: 30 }, p: { a: V(-0.2, 1.6, 1.55), b: V(0.1, 1.64, 1.48), tgt: V(0.02, 1.78, 0.35), fov: 50 } };
 /** S6: the critical line (as C places it in ch1: foot over the task cluster, height to the Q.E.D. box) and where the pen stops */
 const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6, stop: 0.72 };
 const S6 = { l: { a: V(1.5, 1.5, -11.0), b: V(1.15, 1.75, -12.0), fov: 44 }, p: { a: V(1.3, 1.45, -12.2), b: V(1.0, 1.7, -13.0), fov: 64 } };

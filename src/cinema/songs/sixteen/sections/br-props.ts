@@ -527,6 +527,6 @@ export class DeskLamp {
 // ================================================================ the door lamp's glow (S1)
 /** the red IN USE lamp over the darkroom door actually lights the door and its sign (a dim red point light) */
 export function doorLampLight() {
-  const l = new THREE.PointLight(new THREE.Color(SH.safelight), 0.9, 6, 2);
+  const l = new THREE.PointLight(new THREE.Color(SH.safelight), 2.6, 7, 2);
   return l;
 }
