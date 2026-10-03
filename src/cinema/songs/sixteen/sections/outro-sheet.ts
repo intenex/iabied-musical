@@ -275,15 +275,91 @@ export class DeskCalendar {
       c.lineTo(840, 960);
       c.stroke();
     });
-    const page = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.195), std(cin, { map: tex, roughness: 0.7, env: 0.05 }));
+    // the page: paper with a slight lift at its bottom corners (a curl), on a black wire stand, a soft shadow below
+    const pg = new THREE.PlaneGeometry(0.16, 0.195, 16, 20);
+    const pp = pg.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pp.count; i++) {
+      const x = pp.getX(i) / 0.08;
+      const y = (pp.getY(i) + 0.0975) / 0.195; // 0 bottom .. 1 top
+      pp.setZ(i, 0.012 * Math.pow(1 - y, 3) * (0.6 + 0.4 * x * x) + 0.004 * Math.max(0, x) * Math.pow(1 - y, 2));
+    }
+    pg.computeVertexNormals();
+    const page = new THREE.Mesh(pg, std(cin, { map: tex, roughness: 0.85, env: 0.08, side: THREE.DoubleSide }));
     page.position.set(0, 0.105, 0.012);
     page.rotation.x = -0.18;
+    const scv = document.createElement('canvas');
+    scv.width = scv.height = 128;
+    const sc = scv.getContext('2d')!;
+    const sg = sc.createRadialGradient(64, 64, 4, 64, 64, 64);
+    sg.addColorStop(0, 'rgba(0,0,0,0.55)');
+    sg.addColorStop(1, 'rgba(0,0,0,0)');
+    sc.fillStyle = sg;
+    sc.fillRect(0, 0, 128, 128);
+    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(scv), transparent: true, depthWrite: false }));
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(-0.06, 0.002, 0.03);
+    this.group.add(shadow);
     const stand = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.012, 0.11), std(cin, { color: '#1c1d1f', roughness: 0.5 }));
     stand.position.set(0, 0.006, -0.02);
     const back = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.2), std(cin, { color: '#2a2b2e', roughness: 0.6, side: THREE.DoubleSide }));
     back.position.set(0, 0.1, -0.03);
     back.rotation.x = 0.25;
     this.group.add(stand, back, page);
+  }
+}
+
+// ---------------------------------------------------------------- a laptop on the office sill (its screen flips to UPGRADED)
+export class Laptop {
+  readonly group = new THREE.Group();
+  private before: THREE.CanvasTexture;
+  private after: THREE.CanvasTexture;
+  private screen: THREE.MeshBasicMaterial;
+  static async create(cin: Cinema) {
+    await loadCanvasFonts();
+    return new Laptop(cin);
+  }
+  private constructor(cin: Cinema) {
+    this.before = canvasTex(800, 500, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 500);
+      g.addColorStop(0, '#1d2a3c');
+      g.addColorStop(1, '#0c121c');
+      c.fillStyle = g;
+      c.fillRect(0, 0, 800, 500);
+      c.fillStyle = 'rgba(160,190,230,0.35)';
+      for (let i = 0; i < 7; i++) c.fillRect(70, 90 + i * 48, 300 + ((i * 97) % 300), 14);
+    });
+    this.after = canvasTex(800, 500, (c) => {
+      c.fillStyle = '#04120A';
+      c.fillRect(0, 0, 800, 500);
+      c.strokeStyle = 'rgba(61,255,122,0.5)';
+      c.lineWidth = 4;
+      c.strokeRect(30, 30, 740, 440);
+      c.fillStyle = '#3DFF7A';
+      let r = fitText(c, OUTRO.upgraded, { x: 60, y: 110, w: 680, h: 170 }, { id: 'sixteen/outro/laptop-upgraded', family: CF.display7, weight: 700, maxSize: 170, minSize: 40, align: 'center', valign: 'middle', maxLines: 1, tracking: 0.06 });
+      drawFitted(c, r);
+      c.fillStyle = '#BFFFD2';
+      r = fitText(c, OUTRO.upgradedSub, { x: 80, y: 300, w: 640, h: 80 }, { id: 'sixteen/outro/laptop-sub', family: CF.mono, weight: 500, maxSize: 52, minSize: 16, align: 'center', valign: 'middle', maxLines: 1 });
+      drawFitted(c, r);
+    });
+    const alu = std(cin, { color: '#9aa0a8', metalness: 0.9, roughness: 0.35, env: 0.6 });
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.012, 0.22), alu);
+    base.position.y = 0.006;
+    const lid = new THREE.Group();
+    lid.position.set(0, 0.012, -0.105);
+    lid.rotation.x = -0.32;
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.21, 0.008), alu);
+    shell.position.set(0, 0.105, -0.004);
+    this.screen = new THREE.MeshBasicMaterial({ map: this.before, toneMapped: false, color: new THREE.Color(1.6, 1.6, 1.6) });
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.29, 0.181), this.screen);
+    scr.position.set(0, 0.105, 0.001);
+    lid.add(shell, scr);
+    this.group.add(base, lid);
+  }
+  /** on 0 → 1: the screen flips from the old generic app to UPGRADED (a white flash at the swap) */
+  update(o: { on: number }) {
+    this.screen.map = o.on >= 0.5 ? this.after : this.before;
+    const flash = Math.max(0, 1 - Math.abs(o.on - 0.5) * 8);
+    this.screen.color.setScalar(1.6 + flash * 3);
   }
 }
 
@@ -295,7 +371,7 @@ const WIN_FRAG = /* glsl */ `
   float h12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
   void main(){
     // towers of curtain wall: 26 × 18 windows, each with a desk monitor facing out
-    vec2 g = vUv * vec2(26.0, 18.0);
+    vec2 g = vUv * vec2(14.0, 10.0);
     vec2 id = floor(g); vec2 f = fract(g);
     float mull = step(0.06, f.x) * step(f.x, 0.94) * step(0.1, f.y) * step(f.y, 0.92);
     vec3 glass = mix(vec3(0.09, 0.12, 0.16), vec3(0.55, 0.62, 0.7), uDawn * (0.6 + 0.4 * vUv.y));
@@ -338,7 +414,7 @@ export class Windows {
       fragmentShader: WIN_FRAG,
       uniforms: { uT: { value: 0 }, uFlip: { value: 0 }, uDawn: { value: 1 }, uUp: { value: up } },
     });
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(26 * 1.6, 18 * 1.4), this.mat);
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(14 * 2.4, 10 * 3.0), this.mat);
     this.group.add(wall);
   }
   /** flip 0 (none) .. 1 (every screen upgraded) */
