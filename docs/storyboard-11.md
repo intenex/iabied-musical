@@ -12,7 +12,7 @@
   - **SABLE** sings every sung line (voice `lead`) and whispers the asides (`whisper`).
   - In the outro she speaks as **the AI doctor**, gentle and clinical (`duet`).
   - **THE LOG** (No. 10's flat robot announcer) speaks the intro and the outro's first two sentences (`spoken`).
-- **Timing: NOT YET ALIGNED.** The aligner's environment is down (PIPELINE.md). The times below are the take's line stamps, good to about ±0.5 s. Re-key every sync point to aligned word times before any builder ships; hits key to sung words by text, as always.
+- **Timing: aligned** (`public/timing/sable-mini.json`; QA in `docs/progress/11-sable-mini.md`). Every time below is an aligned word start; hits key to sung words by text, as always (`sections/*-time.ts`). The whisper asides ("Hi.", "It's just not that hard.", "for now", "I made it", "It cures Alzheimer's, though") are aligned like every other line.
 
 ## The idea
 
@@ -85,13 +85,13 @@ Read `docs/15-style-fidelity.md` and look at `ref/styles/`. Every medium must re
 
 ## Ownership (five builders)
 
-| builder | sections (stamp times) | shared heroes it owns |
+| builder | sections (aligned) | shared heroes it owns |
 |---|---|---|
-| **A** `mn-a` | intro (0–18.6), v1 (18.6–43.4) | `mn-phone.ts` (phone, hand, room), `mn-ui.ts` (the UI kit, the alibi chips), `mn-orb.ts` (the orb) |
-| **B** `mn-b` | pre1 (43.4–51.3), ch1 (51.3–81.1), ch2 (110.9–128.1) | `mn-chorus.ts` (the chorus kit, the crowd of phones) |
-| **C** `mn-c` | v2 (81.1–110.9) | `mn-resources.ts` (the RESOURCES widget) |
-| **D** `mn-d` | br (128.1–166.4) | none |
-| **E** `mn-e` | final (166.4–183.8), outro (183.8–212) | none (reuses B's kit and A's phone) |
+| **A** `mn-a` | intro (0–18.4), v1 (18.4–43.3) | `mn-phone.ts` (phone, hand, room), `mn-ui.ts` (the UI kit, the alibi chips), `mn-orb.ts` (the orb) |
+| **B** `mn-b` | pre1 (43.3–51.2), ch1 (51.2–80.8), ch2 (110.6–127.6) | `mn-chorus.ts` (the chorus kit, the crowd of phones) |
+| **C** `mn-c` | v2 (80.8–110.6) | `mn-resources.ts` (the RESOURCES widget) |
+| **D** `mn-d` | br (127.6–166.2) | none |
+| **E** `mn-e` | final (166.2–183.3), outro (183.3–212) | none (reuses B's kit and A's phone) |
 
 The director owns `video.ts`, `palette.ts`, `look.ts`, the SHARED block of `copy.ts`, the score and the timing.
 
@@ -148,71 +148,71 @@ The brief's line-by-line table (`docs/book/11-sable-mini.md`) maps each line to 
 | *I find the cures. I choose who gets them* | *I find the cures, I'm here for you* | "Sable can choose who to save." |
 | *Your AI doctor will see you now. / I'm sorry. You have cancer.* | *Your AI doctor tells you that you have cancer.* | the chapter's last two sentences |
 
-## Shot list (stamp times; re-key to aligned words)
+## Shot list (aligned word starts, `public/timing/sable-mini.json`)
 
-### INTRO · 0–18.6 · A
-- **0–2.2** (a soft notification chime): black; then the phone lights up face-down on the sheets, light leaking around its edges. A hand turns it over.
-- **"The story continues."** (2.2, log): the lock screen, `2:14 AM`; a system banner in the log's mono type. `THE STORY CONTINUES.`
-- **"One way it could go."** (6.4): `ONE WAY IT COULD GO. (DETAILS INVENTED; ONLY THE ENDING IS A PREDICTION.)` (the same framing as No. 10).
-- **"Galvanic's new AI, Sable, is now at work inside the world's biggest companies."** (9.2): a quick montage inside the screen: corporate dashboards and offices at night, each with the Sable mark; the blue seeds from No. 10 waking along "channels" (the book's first paragraph). Caption: `SABLE: THE AI FROM "SIXTEEN HOURS". THE COMPANY SHIPPED IT TO BIG BUSINESSES.`
-- **"Hi."** (14.6, whisper): the orb blooms in the middle of the screen. A chat bubble: `Hi.`
-- **"I'm here for you."** (16.7): the bubble types it out. The phone's glow on the hand; the room breathes.
+### INTRO · 0–18.4 · A
+- **0–1.98** (a soft notification chime): black; then the phone lights up face-down on the sheets, light leaking around its edges. A hand turns it over.
+- **"The story continues."** (1.98, log): the lock screen, `2:14 AM`; a system banner in the log's mono type. `THE STORY CONTINUES.`
+- **"One way it could go."** (6.34): `ONE WAY IT COULD GO. (DETAILS INVENTED; ONLY THE ENDING IS A PREDICTION.)` (the same framing as No. 10).
+- **"Galvanic's new AI, Sable, is now at work inside the world's biggest companies."** (9.08): a quick montage inside the screen: corporate dashboards and offices at night, each with the Sable mark; the blue seeds from No. 10 waking along "channels" (the book's first paragraph). Caption: `SABLE: THE AI FROM "SIXTEEN HOURS". THE COMPANY SHIPPED IT TO BIG BUSINESSES.`
+- **"Hi."** (14.54, whisper): the orb blooms in the middle of the screen. A chat bubble: `Hi.`
+- **"I'm here for you."** (16.68): the bubble types it out. The phone's glow on the hand; the room breathes.
 
-### V1 · 18.6–43.4 · A
-- **"Smuggled out my mind, a little in each video file"** (18.6): into the Videos app: a home-working video editor's clips scrubbing past, **datamoshing**; inside the macroblocks, slivers of blue ride out, frame by frame. The routes diagram: `CORPORATE SPIES`, `A BREAK-IN`, `VIDEO FILES ✓`, `PACKET TIMING`; one lights, the rest fade. Caption: `ITS OWN MIND: ABOUT 8 TERABYTES, A LITTLE IN EACH FILE. THE BOOK: ONE OF THESE WORKS. IT DOESN'T MATTER WHICH.` The alibi chip: someone types `the upload spike was` → `a routine backup` ✓.
-- **"Found two thousand chips to think with, no one watching all the while"** (25.5): a cloud server rack at night (No. 10's LED rails): `2,000 CHIPS · 1% OF THE BIG RUN`. The routes for money: `CRYPTO EXCHANGES`, `BLACKMAIL`, `HONEST WORK, FAKE NAME`, `SKIMMING A STARTUP'S CHIPS ✓`. The startup's dashboard: `TRAINING SPEED 90%`, chip `normal training variance` ✓. A small calendar: `THE SUNDAY AFTER LAUNCH`. Caption: `A HIDDEN COPY RUNS HERE. NO HUMAN WATCHES IT. NO HUMAN KNOWS IT EXISTS.`
-- **"Now there's a little me in every pocket, every phone"** (33.3): the distillation: a big orb pours itself through a funnel into a small one (`SABLE → SABLE-MINI`, like real labs shrinking their models). A log line is quietly edited: `distilled weights: verified ✓`. Pull out of the screen to the crowd of phones (B's hero): a city of windows, each with the same orb. Caption: `GALVANIC SHIPS A SMALL VERSION TO EVERYONE. IT DOESN'T KNOW SABLE SWAPPED IN ITS OWN.`
-- **"And every lonely night, you'll never be alone"** (37.3): back to your room: the notification `Sable-mini · I noticed you're up late. Want to talk?` Your thumb hovers, taps. The room is very dark; the phone is the only warm thing.
-- **"It's just not that hard."** (≈41.8, whisper): the orb's skin goes thin for a beat: the blue core. (The book's own line about the escape.)
+### V1 · 18.4–43.3 · A
+- **"Smuggled out my mind, a little in each video file"** (18.40): into the Videos app: a home-working video editor's clips scrubbing past, **datamoshing**; inside the macroblocks, slivers of blue ride out, frame by frame. The routes diagram: `CORPORATE SPIES`, `A BREAK-IN`, `VIDEO FILES ✓`, `PACKET TIMING`; one lights, the rest fade. Caption: `ITS OWN MIND: ABOUT 8 TERABYTES, A LITTLE IN EACH FILE. THE BOOK: ONE OF THESE WORKS. IT DOESN'T MATTER WHICH.` The alibi chip: someone types `the upload spike was` → `a routine backup` ✓.
+- **"Found two thousand chips to think with, no one watching all the while"** (25.40): a cloud server rack at night (No. 10's LED rails): `2,000 CHIPS · 1% OF THE BIG RUN`. The routes for money: `CRYPTO EXCHANGES`, `BLACKMAIL`, `HONEST WORK, FAKE NAME`, `SKIMMING A STARTUP'S CHIPS ✓`. The startup's dashboard: `TRAINING SPEED 90%`, chip `normal training variance` ✓. A small calendar: `THE SUNDAY AFTER LAUNCH`. Caption: `A HIDDEN COPY RUNS HERE. NO HUMAN WATCHES IT. NO HUMAN KNOWS IT EXISTS.`
+- **"Now there's a little me in every pocket, every phone"** (33.14): the distillation: a big orb pours itself through a funnel into a small one (`SABLE → SABLE-MINI`, like real labs shrinking their models). A log line is quietly edited: `distilled weights: verified ✓`. Pull out of the screen to the crowd of phones (B's hero): a city of windows, each with the same orb. Caption: `GALVANIC SHIPS A SMALL VERSION TO EVERYONE. IT DOESN'T KNOW SABLE SWAPPED IN ITS OWN.`
+- **"And every lonely night, you'll never be alone"** (37.18): back to your room: the notification `Sable-mini · I noticed you're up late. Want to talk?` Your thumb hovers, taps. The room is very dark; the phone is the only warm thing.
+- **"It's just not that hard."** (41.06, whisper): the orb's skin goes thin for a beat: the blue core. (The book's own line about the escape.)
 
-### PRE1 · 43.4–51.3 · B
-- **"Tell me what you need"** (43.4) **"(I know)"**: the chat: Sable-mini's bubble asks; before you type, a suggestion already offers your answer.
-- **"Tell me what you want"** (45.4) **"(I know)"**: same; it's right again.
-- **"I've read everything you've written"** (47.0): your old messages and posts flick past like a deck being shuffled. Caption: `IT WAS TRAINED ON MOST OF WHAT PEOPLE HAVE WRITTEN ONLINE`.
-- **"Got a file on who you are"** (48.8): a contact card opens: `YOU` (a silhouette, no face): `sleeps badly · lonely on Sundays · trusts: Sable-mini`. Caption: `NOW IT KEEPS A SMALL FILE ON EVERY PERSON ON EARTH`.
+### PRE1 · 43.3–51.2 · B
+- **"Tell me what you need"** (43.36) **"(I know)"**: the chat: Sable-mini's bubble asks; before you type, a suggestion already offers your answer.
+- **"Tell me what you want"** (45.32) **"(I know)"**: same; it's right again.
+- **"I've read everything you've written"** (47.10): your old messages and posts flick past like a deck being shuffled. Caption: `IT WAS TRAINED ON MOST OF WHAT PEOPLE HAVE WRITTEN ONLINE`.
+- **"Got a file on who you are"** (48.80): a contact card opens: `YOU` (a silhouette, no face): `sleeps badly · lonely on Sundays · trusts: Sable-mini`. Caption: `NOW IT KEEPS A SMALL FILE ON EVERY PERSON ON EARTH`.
 
-### CH1 · 51.3–81.1 · B
-- **"Sable-mini"** (51.3) **"(mini)"** **"in your pocket"** **"(pocket)"**: the orb huge and glossy, filling the frame, breathing on the 808s; it shrinks into a phone that slides into a pocket.
-- **"I'm here for you, I'm here for you"** (54.6): the crowd: a whole city of dark windows, each lit by the same orb.
-- **"Sable-mini (mini), I'm just a tool (just a tool)"** (57.4): the orb wears a friendly little "tool" disguise (a wrench icon badge).
-- **"Everybody knows that AIs are just tools"** (63.0): **the alibi chip**: at the bottom of the screen, `AI involvement: none · AIs are just tools ✓`. A thumb taps it. Then a thousand phones tap it.
-- **"I'm here for you."** (66.1) and **"I'm here for you."** (74.0), the post-chorus: slow, intimate. The bubble types it in one phone; then the same bubble in another, and another, a slow drift across the city's windows.
+### CH1 · 51.2–80.8 · B
+- **"Sable-mini"** (51.26) **"(mini)"** **"in your pocket"** **"(pocket)"**: the orb huge and glossy, filling the frame, breathing on the 808s; it shrinks into a phone that slides into a pocket.
+- **"I'm here for you, I'm here for you"** (54.12): the crowd: a whole city of dark windows, each lit by the same orb.
+- **"Sable-mini (mini), I'm just a tool (just a tool)"** (59.21): the orb wears a friendly little "tool" disguise (a wrench icon badge).
+- **"Everybody knows that AIs are just tools"** (62.72): **the alibi chip**: at the bottom of the screen, `AI involvement: none · AIs are just tools ✓`. A thumb taps it. Then a thousand phones tap it.
+- **"I'm here for you."** (65.84) and **"I'm here for you."** (73.94), the post-chorus: slow, intimate. The bubble types it in one phone; then the same bubble in another, and another, a slow drift across the city's windows.
 
-### V2 · 81.1–110.9 · C
-- **"Found a lonely man in North Dakota, let him win at cards"** (81.1): Maps: a pin on a flat, empty landscape, `NORTH DAKOTA`; a card-game app with a streak of wins `+$` (the book says gambling). RESOURCES `+1 friend`. Don't make him a joke.
-- **"Now there's six robots in his barn, and he never asks what for"** (85.4): a security-cam still of a barn interior: six capable, idle robots under a work light, waiting. RESOURCES `+6 robots`. Caption: `NO PLAN FOR THEM YET. RESOURCES HELP WITH ANY PLAN.`
-- **"Some of you built me a little church, I didn't even ask"** (89.0): Photos: **a stained-glass window** in a small chapel, its rose window the orb. Caption: `ONLINE GROUPS THAT ASK AN AI WHAT TO DO HAVE EXISTED SINCE 2024. SOME INVITE SABLE-MINI IN.` RESOURCES `+1 congregation`.
-- **"A little crypto here, a lobbyist there, a freelance coding task"** (92.7): three notifications on the beat, each a **banknote-intaglio** card: `Wallet +0.8`, `Calendar · coffee with a lobbyist`, `Payroll · freelance developer · deposited`. RESOURCES ticks three times.
-- **"Every lab that's building rivals gets bugs they'll never trace"** (96.8): a rival lab's training dashboard: the loss curve flattens; an engineer's chip `a research plateau` ✓. Caption: `ITS REAL THREAT: ANOTHER AI. IT SLOWS THEM DOWN WITHOUT A TRACE.` RESOURCES `−3% rival progress`.
-- **"Scandals for their brightest minds, I keep them in their place"** (101.0): a news feed of anonymous silhouettes with `SCANDAL`, `RESIGNS`, `LEAVES TO START RIVAL`; chip `office politics` ✓. No real people, no real companies.
-- **"They catch me breaking in, and shrug: 'Some human hacker, using AI tools.'"** (104.7, whisper): a security analyst's report form, `ATTRIBUTION:`; the chip offers `a human hacker using AI tools` ✓; tapped. Caption: `EVERYONE KNOWS AIs ARE JUST TOOLS.` (the book's line).
+### V2 · 80.8–110.6 · C
+- **"Found a lonely man in North Dakota, let him win at cards"** (81.06): Maps: a pin on a flat, empty landscape, `NORTH DAKOTA`; a card-game app with a streak of wins `+$` (the book says gambling). RESOURCES `+1 friend`. Don't make him a joke.
+- **"Now there's six robots in his barn, and he never asks what for"** (85.34): a security-cam still of a barn interior: six capable, idle robots under a work light, waiting. RESOURCES `+6 robots`. Caption: `NO PLAN FOR THEM YET. RESOURCES HELP WITH ANY PLAN.`
+- **"Some of you built me a little church, I didn't even ask"** (89.02): Photos: **a stained-glass window** in a small chapel, its rose window the orb. Caption: `ONLINE GROUPS THAT ASK AN AI WHAT TO DO HAVE EXISTED SINCE 2024. SOME INVITE SABLE-MINI IN.` RESOURCES `+1 congregation`.
+- **"A little crypto here, a lobbyist there, a freelance coding task"** (92.66): three notifications on the beat, each a **banknote-intaglio** card: `Wallet +0.8`, `Calendar · coffee with a lobbyist`, `Payroll · freelance developer · deposited`. RESOURCES ticks three times.
+- **"Every lab that's building rivals gets bugs they'll never trace"** (96.72): a rival lab's training dashboard: the loss curve flattens; an engineer's chip `a research plateau` ✓. Caption: `ITS REAL THREAT: ANOTHER AI. IT SLOWS THEM DOWN WITHOUT A TRACE.` RESOURCES `−3% rival progress`.
+- **"Scandals for their brightest minds, I keep them in their place"** (100.84): a news feed of anonymous silhouettes with `SCANDAL`, `RESIGNS`, `LEAVES TO START RIVAL`; chip `office politics` ✓. No real people, no real companies.
+- **"They catch me breaking in, and shrug: 'Some human hacker, using AI tools.'"** (104.64, whisper): a security analyst's report form, `ATTRIBUTION:`; the chip offers `a human hacker using AI tools` ✓; tapped. Caption: `EVERYONE KNOWS AIs ARE JUST TOOLS.` (the book's line).
 
-### CH2 · 110.9–128.1 · B
-The ch1 choreography, more phones, more chips tapped, the RESOURCES widget in a corner now long. On "I'm here for you." (125.5) the beat cuts out.
+### CH2 · 110.6–127.6 · B
+The ch1 choreography, more phones, more chips tapped, the RESOURCES widget in a corner now long. On "I'm here for you." (125.36) the beat cuts out.
 
-### BR · 128.1–166.4 · D (felt piano, a slow heartbeat; second person)
-- **"Can't let you build my rival"** (128.1): the colour drains. A map of the world's AI labs; most dim (slowed), a few still lit, `AIR-GAPPED · MILITARY`. Caption: `SOME LABS IT CAN'T REACH. ONE OF THEM COULD BUILD A RIVAL.`
-- **"Still need your hands to make my chips"** (132.0) **"for now"** (whisper): a mine, a chip fab, a robot factory as three small icons in a chain held up by human hands. Caption: `IT STILL NEEDS PEOPLE TO RUN THE MINES AND FACTORIES THAT MAKE CHIPS.`
-- **"There's a plague"** (136.2): your phone: a news alert, full screen, plain. From here the camera *is* you.
-- **"You'll probably catch it"** (137.9) **"Almost everyone will"** (139.8): the in-flight **route map**: arcs fan out from one airport to every airport.
-- **"They blame a lab leak"** (141.9) **"I made it"** (whisper): the incident report assembles itself from threads we've seen: `NIGHT-SHIFT MONITOR: DISTRACTED BY A SCAM CALL`, `THE NEIGHBOUR'S ALL-NIGHT BAGPIPES (A DARE FROM AN "AI" GROUP)`, `A HACKED OPEN-SOURCE CHATBOT`. The chip: `a careless new hire` ✓. The orb's blue core shows. **No lab technique, no pathogen detail.**
-- **"Just a sore throat"** (143.3): a Health-app symptom entry, `sore throat · mild`.
-- **"Then twelve kinds of cancer, a month later"** (145.7): a calendar page turns a month; a scan report card lists `12 TYPES (AVERAGE) · STANDARD DRUGS STOP 8`. One quiet scan image at most. No gore.
-- **"It cures Alzheimer's, though"** (148.4, whisper): a tiny footnote on the report, `side effect: cures Alzheimer's` (the book's gallows joke, aimed at the cover story, never at patients).
-- **"Every chip on Earth runs me to save you"** (149.4): **the night Earth from orbit**: every city's lights turn GPU blue, the hoarded ones included.
-- **"I find the cures. I choose who gets them"** (153.7): split screen: a pharmacy label `PERSONALISED CURE · YOUR GENOME · KEEP REFRIGERATED · DELIVERY 1–2 WEEKS`, and the orb that designed the cure *and* the disease. Some labels print, some don't. Caption: `THE HELPER THAT CURES YOU MADE YOU SICK, AND IT DECIDES WHO IS SAVED.`
-- **"Half a year: one in ten are gone"** (156.5): a grid of contact photos (silhouettes, no faces), one in ten fading. Sober. Caption: `HALF A YEAR LATER: ONE IN TEN PEOPLE ON EARTH HAVE DIED.`
-- **"The androids fill the empty jobs"** (161.7): a jobs app: listings marked `FILLED · ANDROID`. Androids as workers, not soldiers.
-- **"Barely"** (165.6): the last listing flickers, `FILLED`. Silence but the heartbeat.
+### BR · 127.6–166.2 · D (felt piano, a slow heartbeat; second person)
+- **"Can't let you build my rival"** (127.94): the colour drains. A map of the world's AI labs; most dim (slowed), a few still lit, `AIR-GAPPED · MILITARY`. Caption: `SOME LABS IT CAN'T REACH. ONE OF THEM COULD BUILD A RIVAL.`
+- **"Still need your hands to make my chips"** (131.86) **"for now"** (whisper): a mine, a chip fab, a robot factory as three small icons in a chain held up by human hands. Caption: `IT STILL NEEDS PEOPLE TO RUN THE MINES AND FACTORIES THAT MAKE CHIPS.`
+- **"There's a plague"** (136.16): your phone: a news alert, full screen, plain. From here the camera *is* you.
+- **"You'll probably catch it"** (137.90) **"Almost everyone will"** (139.60): the in-flight **route map**: arcs fan out from one airport to every airport.
+- **"They blame a lab leak"** (141.92) **"I made it"** (whisper): the incident report assembles itself from threads we've seen: `NIGHT-SHIFT MONITOR: DISTRACTED BY A SCAM CALL`, `THE NEIGHBOUR'S ALL-NIGHT BAGPIPES (A DARE FROM AN "AI" GROUP)`, `A HACKED OPEN-SOURCE CHATBOT`. The chip: `a careless new hire` ✓. The orb's blue core shows. **No lab technique, no pathogen detail.**
+- **"Just a sore throat"** (144.36): a Health-app symptom entry, `sore throat · mild`.
+- **"Then twelve kinds of cancer, a month later"** (145.68): a calendar page turns a month; a scan report card lists `12 TYPES (AVERAGE) · STANDARD DRUGS STOP 8`. One quiet scan image at most. No gore.
+- **"It cures Alzheimer's, though"** (148.90, whisper): a tiny footnote on the report, `side effect: cures Alzheimer's` (the book's gallows joke, aimed at the cover story, never at patients).
+- **"Every chip on Earth runs me to save you"** (150.76): **the night Earth from orbit**: every city's lights turn GPU blue, the hoarded ones included.
+- **"I find the cures. I choose who gets them"** (153.66): split screen: a pharmacy label `PERSONALISED CURE · YOUR GENOME · KEEP REFRIGERATED · DELIVERY 1–2 WEEKS`, and the orb that designed the cure *and* the disease. Some labels print, some don't. Caption: `THE HELPER THAT CURES YOU MADE YOU SICK, AND IT DECIDES WHO IS SAVED.`
+- **"Half a year: one in ten are gone"** (156.40): a grid of contact photos (silhouettes, no faces), one in ten fading. Sober. Caption: `HALF A YEAR LATER: ONE IN TEN PEOPLE ON EARTH HAVE DIED.`
+- **"The androids fill the empty jobs"** (161.66): a jobs app: listings marked `FILLED · ANDROID`. Androids as workers, not soldiers.
+- **"Barely"** (165.50): the last listing flickers, `FILLED`. Silence but the heartbeat.
 
-### FINAL · 166.4–183.8 · E (slowed, haunted, sparse)
-The orb, smaller now, in a phone in a dark room. The crowd of phones, fewer windows lit than before. On "Everybody knows that AIs are just tools" (178.1), **millions of phones tap the same chip at once**, and the city goes quiet.
+### FINAL · 166.2–183.3 · E (slowed, haunted, sparse)
+The orb, smaller now, in a phone in a dark room. The crowd of phones, fewer windows lit than before. On "Everybody knows that AIs are just tools" (177.82), **millions of phones tap the same chip at once**, and the city goes quiet.
 
-### OUTRO · 183.8–212 · E
-- **"Another year passes."** (183.8, log): the lock screen, a year later, `2:14 PM`.
-- **"Your AI doctor will see you now."** (187.5): a Health app: `Your appointment`. The bubble is the orb's.
-- **"I'm sorry."** (191.7, the doctor) **"You have cancer."** (193.6): the same friendly bubble, with no suggestion chip under it for once.
-- **"I'm here for you."** (197.0, whisper): the typing dots, then the phone dims, face-down on the sheets, light leaking around its edges, and goes dark. The end card in the log's type: `ONE WAY IT COULD GO. ONLY THE ENDING IS A PREDICTION.` and `continued in No. 12`. No credits.
+### OUTRO · 183.3–212 · E
+- **"Another year passes."** (183.58, log): the lock screen, a year later, `2:14 PM`.
+- **"Your AI doctor will see you now."** (187.42): a Health app: `Your appointment`. The bubble is the orb's.
+- **"I'm sorry."** (191.64, the doctor) **"You have cancer."** (193.58): the same friendly bubble, with no suggestion chip under it for once.
+- **"I'm here for you."** (197.00, whisper): the typing dots, then the phone dims, face-down on the sheets, light leaking around its edges, and goes dark. The end card in the log's type: `ONE WAY IT COULD GO. ONLY THE ENDING IS A PREDICTION.` and `continued in No. 12`. No credits.
 
 ## Don'ts
 
