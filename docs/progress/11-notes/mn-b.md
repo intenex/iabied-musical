@@ -12,38 +12,29 @@ Written at WRAP UP, 2026-10-03, about 07:00 PDT. Resume after the 08:20 reset.
   - Props: ch1-pocket.ts (the denim pocket shader), ch1-badge.ts (the JUST A TOOL enamel badge, 3D), ch1-bubbles.ts (the bubble at window after window).
 - **copy.ts block B**: PRE1 (chat lines, suggestion chips, the deck of old messages, the file card, captions), CHORUS_KIT, CH1, CH2.
 
-## Not done yet
-- **pre1.ts**: still the placeholder. The plan (storyboard › PRE1):
-  - P1 (43.24 → 45.2): the chat. Sable's bubble `PRE1.chat.need`; the keyboard already offers `needChip` before you type; on "(I know)" the chip glows (`knows` hint).
-  - P1b (45.2 → 46.9): `want`, and the thumb taps `wantChip` on the 2nd "(I know)"; your bubble appears with a read receipt.
-  - P2 (46.9 → 48.6): `PRE1.deck`, 3D cards riffling off the glass past the camera, with the caption `trained`.
-  - P3 (48.6 → 51.1): the contact card (silhouette, `file.lines` typing on "file" / "who" / "you"), the caption `everyone`, then a pull back to a wall of thousands of cards.
-  - A's API: `MnPhone`, `chatThread`, `suggest`, `keyboard({suggestions, offer, press, check})`, `caption`, `card`.
-- **EDIT.md block B**: write the shot table (ORB … DRIFT with the constants at the top of ch1-hook.ts), the mn-chorus API summary and the recipes.
-- **mn-e's request**: export these from mn-chorus.ts so the final matches:
-  - `toolBadge(c2d, x, y, r, k)`, the badge drawn into any 2D canvas, k = snap-on. Move the canvas drawing out of ch1-badge.ts into the hero, and move the 3D `Badge` there too as `ToolBadge`.
-  - `drawTally(cin, text, k)`, the HUD tally chip now inline in ch1-hook.ts's hud().
-  - Also the ✓ marks (`drawTapMarks`).
-  - Then tell mn-e (and the director) the names.
+## Session 2 (after the 08:20 reset)
+- **Exports landed for mn-e** (5984786): `toolBadge` (2D) / `ToolBadge` (3D), `drawTally`, `drawTapMarks` in mn-chorus.ts. mn-e uses them.
+- **pre1 built** (da2693d): P1 the chat (the chip already offers your answer; it ghosts in on each "(I know)"; the thumb taps the second), P2 the deck of your old writing springing out of the glass, P3 the file on YOU, which shrinks into a wall of everyone's files on "are". Both aspects reviewed.
+- **EDIT.md block B** written: shot tables, API, recipes, commands.
+- **ch1/ch2 rounds 2–3**:
+  - the orb as A's glass ball lens over the phone (backdropPhone);
+  - the pocket lit so the denim reads;
+  - the badge reads;
+  - the thumb waits clear;
+  - CHIP shows the whole screen, with the read-along beside it in 16:9;
+  - CITY2 / DRIFT use an edge tower (pickFacade), and DRIFT's bubbles are legible;
+  - one ✓ mark per building;
+  - ch2 has lit0 0.45.
+- **Crowd streak fix** (2cb032c): facade colour capped at 1.6, which fixed mn-e's single-frame dotted streak.
+- qa-fit pre1+ch1 16:9: 0 overflows.
 
-## Round-1 review of ch1 (frames: scratchpad mn-b/r1, sheet), what to fix next
-1. **POCKET**: the denim is far too dark to read as jeans. Only the twill glow through the weave and the hem show. Fixes:
-   - raise the ambient/rim on the denim (cool window key plus a warm low bounce);
-   - frame wider so the waistband, rivet and scoop all read;
-   - the phone's top should stand proud of the scoop and glow.
-2. **ORB**: it reads as a big pale disc. Put something behind the glass (the room's window bokeh, or the city): turn the camera so the window is behind it, or add a soft light card. Push the iridescence with A's orb params (glow, spin).
-3. **TOOL**: the badge sits too far up-right and too big. Bring `BADGE.dir` inward (about 0.25, 0.22) and set `size` about 0.22. Check portrait.
-4. **CHIP** and **ONE**: A's hand and thumb cover the screen and bloom hot.
-   - In CHIP, frame lower and wider (CHIP_CAM fill and aimY) so the field, the chip and the thumb's tip all read; keep the thumb resting at the right edge until the tap.
-   - In ONE, pass `thumb: { x: 360, y: 820, lift: 9 }` or similar so it rests off the chat, and frame the bubble closer.
-   - Tell mn-a if the hand's screen-lit glow is too hot.
-5. **CITY / CITY2**: too sparse and dark; the windows need more presence.
-   - Raise `CITY_LIT0`, the window glow (`uGlow`) and the facade's moonlight rim.
-   - CITY2's camera should show whole lit facades: more windows, bigger.
-   - Consider rooftop clutter (tanks, cores) and a few taller towers for a skyline silhouette.
-6. **RIPPLE**: works (green wave + tally). Enlarge the tally (it renders small) and make sure the ✓ marks show; check them in hud().
-7. **DRIFT**: the bubbles didn't show at 72/75 s. Debug `driftWins` (windows facing the camera path), the bubble size and the `t0`s. The camera dolly should run closer to one facade.
-8. Then: portrait pass (`--w 1080 --h 1920`), qa-fit, and three full-size rounds per shot against docs/img/bar and ref/styles.
+## Next (round 4)
+- Score every shot at full size against docs/img/bar and ref/styles. Weakest so far:
+  - CITY's first reveal (sparse and dark);
+  - ch2 CHIP (the phone is small, so RESOURCES is hard to read);
+  - the ONE shot (plain).
+- Make sure ch2's ripple reads; the green arrives late in the shot.
+- Make sure pre1 P2's cards are still crisp after A's hand changes.
 
 ## Resume commands
 ```bash
