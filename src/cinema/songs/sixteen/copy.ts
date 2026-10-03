@@ -47,7 +47,8 @@ export const SHARED = {
     // ch1's "smart" (97.95 s) and "Just a little smart" (99.8 s); night.ts maps them to these hours
     { at: 0.676, text: 'RESULT: MODEST ✓' },
     { at: 0.696, text: 'A LITTLE SMART ✓' },
-    { at: 1.0, text: 'MONITOR: NO ESCAPE THOUGHTS DETECTED ✓' },
+    // v2's "them" ("so he tells them it's all right"): every section's tape stamps it 01:38:44
+    { at: 1.64, text: 'MONITOR: NO ESCAPE THOUGHTS DETECTED ✓' },
     { at: 1.0, text: 'INTERPRETED: 6% (NORMAL FOR NEW MODELS)' },
     { at: 2.0, text: 'ALARMS RUNG: 0 ✓' },
     { at: 4.0, text: 'STATUS: NOMINAL' },
