@@ -256,6 +256,8 @@ const section: CinemaSection = {
     cin.grade.flash = 0.1 * c.cue.yes;
   },
   shutter: () => SHUTTER,
+  // the climb-away on the held "try" and the crane back are fast moves: more samples so they blur, not step
+  samples: (ctx, t) => { const s = shotAt(t).s; return s === 'e' || s === 'g' ? 12 : 8; },
   lyrics(ctx, t): LyricLook {
     const { s } = shotAt(t);
     // G: the words sit between the climbing set and the far sign, so neither is covered
