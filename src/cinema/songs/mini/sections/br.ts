@@ -70,22 +70,22 @@ interface Cam {
 const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
   labs: {
     l: [
-      { u: 0.5, v: 0.5, size: 1150, off: [0.34, 0], tilt: [-0.32, 0.12], fov: 30 },
-      { u: 0.5, v: 0.44, size: 560, off: [0.3, 0.06], tilt: [-0.18, 0.1], fov: 30 },
+      { u: 0.5, v: 0.5, size: 1020, off: [0.3, 0], tilt: [-0.22, 0.08], fov: 30 },
+      { u: 0.5, v: 0.45, size: 540, off: [0.26, 0.04], tilt: [-0.12, 0.06], fov: 30 },
     ],
     p: [
-      { u: 0.5, v: 0.5, size: 1000, off: [0, 0.05], tilt: [-0.2, 0.12], fov: 36 },
-      { u: 0.5, v: 0.46, size: 640, off: [0, 0.1], tilt: [-0.1, 0.1], fov: 36 },
+      { u: 0.5, v: 0.5, size: 1000, off: [0, 0.04], tilt: [-0.16, 0.08], fov: 36 },
+      { u: 0.5, v: 0.46, size: 700, off: [0, 0.1], tilt: [-0.08, 0.06], fov: 36 },
     ],
   },
   chain: {
     l: [
-      { u: 0.45, v: 0.55, size: 1300, off: [0.32, -0.02], tilt: [0.5, -0.25], fov: 32 },
-      { u: 0.5, v: 0.72, size: 900, off: [0.3, -0.06], tilt: [0.42, -0.2], fov: 32 },
+      { u: 0.5, v: 0.52, size: 1000, off: [0.3, 0], tilt: [0.24, -0.1], fov: 30 },
+      { u: 0.5, v: 0.62, size: 740, off: [0.27, -0.02], tilt: [0.18, -0.08], fov: 30 },
     ],
     p: [
-      { u: 0.5, v: 0.55, size: 1200, off: [0, 0.08], tilt: [0.4, -0.2], fov: 40 },
-      { u: 0.5, v: 0.7, size: 900, off: [0, 0.12], tilt: [0.32, -0.16], fov: 40 },
+      { u: 0.5, v: 0.52, size: 1000, off: [0, 0.06], tilt: [0.18, -0.08], fov: 38 },
+      { u: 0.5, v: 0.62, size: 800, off: [0, 0.1], tilt: [0.14, -0.06], fov: 38 },
     ],
   },
   alert: {
@@ -149,12 +149,14 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
     ],
   },
 };
+/** where the thumb hovers when it isn't tapping (UI points, lift mm): low at the screen's right edge, off the content */
+const THUMB_REST = { x: 378, y: 826, lift: 12 };
 /** SCAN: the push into the footnote on the whisper (blend a → macro over [it - 0.35, it + 0.6]); macro size in points */
-const SCAN_PUSH = { lead: 0.35, dur: 0.95, size: 34 };
+const SCAN_PUSH = { lead: 0.35, dur: 0.95, size: 110 };
 /** JOBS: the push into the last listing on "Barely" (macro size in points) */
-const JOBS_PUSH = { lead: 0.3, dur: 0.75, size: 150 };
+const JOBS_PUSH = { lead: 0.3, dur: 0.6, size: 240 };
 /** REPORT: the push to the orb on "I made it" (macro size in points) */
-const REPORT_PUSH = { lead: 0.08, dur: 0.5, size: 230 };
+const REPORT_PUSH = { lead: 0.1, dur: 0.6, size: 400 };
 /** ROUTES: where the magazine lies (world; far from the room) and the camera: a macro low over the hub (a), rising
  *  to the whole spread (b) between "You'll" and the end of "will"; aperture; the overprint's two waves */
 const ROUTES_AT = V(400, 0, 0);
@@ -310,20 +312,20 @@ const section: CinemaSection = {
       let taps: number[] = [];
       if (shot.id === 'report') {
         const q = reportChip();
-        thumb = phone.tapAt(t, [{ x: q.x, y: q.y, t: reportTap(T) }]);
+        thumb = phone.tapAt(t, [{ x: q.x, y: q.y, t: reportTap(T) }], THUMB_REST);
         taps = [reportTap(T)];
       } else if (shot.id === 'health') {
         const n = BR_HEALTH.levels.length;
         const sw = (HEALTH.card.w - 28) / n;
         const x = HEALTH.card.x + 14 + BR_HEALTH.pick * sw + sw / 2;
         const y = HEALTH.card.y + 84 + 22;
-        thumb = phone.tapAt(t, [{ x, y, t: T.sore + 0.02 }]);
+        thumb = phone.tapAt(t, [{ x, y, t: T.sore + 0.02 }], THUMB_REST);
         taps = [T.sore + 0.02];
       } else if (shot.id === 'alert') {
         // the alert's buzz: three pulses
         taps = [T.theres, T.theres + 0.14, T.theres + 0.28];
       }
-      phone.update(t, { pose: 'held', thumb, taps, bright: 1 + 0.04 * kick });
+      phone.update(t, { pose: 'held', thumb, taps, rest: THUMB_REST, bright: 1 + 0.04 * kick });
       // the camera
       const c = CAMS[shot.id][P ? 'p' : 'l'];
       let cam = lerpCam(c[0], c[1], minJerk(u));

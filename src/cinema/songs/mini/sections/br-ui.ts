@@ -217,9 +217,9 @@ export const LABS: { lon: number; lat: number; gap?: boolean }[] = [
   { lon: -46.6, lat: -23.5 },
   { lon: 28.0, lat: -26.2 },
   { lon: 55.3, lat: 25.2 },
-  { lon: -104.0, lat: 41.0, gap: true },
-  { lon: 16.0, lat: 63.0, gap: true },
-  { lon: 24.0, lat: -21.0, gap: true },
+  { lon: -100.0, lat: 50.0, gap: true },
+  { lon: 20.0, lat: 5.0, gap: true },
+  { lon: -60.0, lat: -8.0, gap: true },
 ];
 /** the globe's centre over the shot (lon drifts east), radius (points), centre y (fraction of the screen height) */
 export const LABS_GLOBE = { lon0: -48, lon1: -28, lat: 24, r: 170, cy: 0.46 };
@@ -263,13 +263,13 @@ function drawLabs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
     c.fillRect(sx, sy, 0.9, 0.9);
   }
   // the atmosphere's rim
-  const atm = c.createRadialGradient(cx, cy, R * 0.92, cx, cy, R * 1.16);
+  const atm = c.createRadialGradient(cx, cy, R * 0.97, cx, cy, R * 1.07);
   atm.addColorStop(0, tone('#3D7BFF', 0));
-  atm.addColorStop(0.45, tone('#4F8BFF', 0.28));
+  atm.addColorStop(0.35, tone('#6F9BFF', 0.3));
   atm.addColorStop(1, tone('#3D7BFF', 0));
   c.fillStyle = atm;
   c.beginPath();
-  c.arc(cx, cy, R * 1.16, 0, Math.PI * 2);
+  c.arc(cx, cy, R * 1.07, 0, Math.PI * 2);
   c.fill();
   // the ocean disc, lit from the upper left
   const oc = c.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
@@ -351,7 +351,7 @@ function drawLabs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
     // the dimming flickers once (a run stalling)
     const fl = !L.gap && dim > 0 && dim < 1 ? 0.5 + 0.5 * Math.sin((t - labDimT(i, T)) * 70) : 1;
     pin(c, p.x, p.y, a, dim, fl, !!L.gap, gapPulse, t + i);
-    if (!L.gap && dim > 0.5 && [3, 0, 5, 9].includes(i)) {
+    if (!L.gap && dim > 0.5 && [3, 1, 9, 8].includes(i)) {
       const ta = seg(t, labDimT(i, T) + 0.15, labDimT(i, T) + 0.4) * a;
       c.fillStyle = tone('#0A0D14', 0.85 * ta);
       rr(c, p.x - 25, p.y + 7, 50, 14, 4);
