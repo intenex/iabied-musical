@@ -95,7 +95,7 @@ const CAM = {
   /** I5: toward the panel on the back wall */
   I5: { l: { a: V3(1.6, 1.55, 4.3), b: V3(1.25, 1.6, 4.9), fov: 30 }, p: { a: V3(1.3, 1.55, 4.0), b: V3(1.0, 1.6, 4.6), fov: 46 } },
   /** I6: from the glass, low, craning up and forward over the main aisle */
-  I6: { l: { a: V3(0.6, 0.7, -1.6), b: V3(-1.2, 6.6, -9.0), ta: V3(0, 1.2, -40), tb: V3(0.5, 1.0, -70), fov: 44 }, p: { a: V3(0.5, 0.8, -1.6), b: V3(-1.0, 7.2, -8.0), ta: V3(0, 1.6, -40), tb: V3(0.4, 1.0, -60), fov: 66 } },
+  I6: { l: { a: V3(0.6, 0.7, -1.6), b: V3(-0.9, 4.3, -8.5), ta: V3(0, 1.2, -40), tb: V3(0.3, 1.1, -70), fov: 44 }, p: { a: V3(0.5, 0.8, -1.6), b: V3(-0.8, 4.6, -8.0), ta: V3(0, 1.6, -40), tb: V3(0.3, 1.2, -60), fov: 66 } },
   /** I7: close on the timer (offset from hall.anchor('timer')) */
   I7: { l: { off: V3(0.2, 0.08, -0.34), fov: 30 }, p: { off: V3(0.18, 0.08, -0.4), fov: 44 } },
   /** I7b: low behind the tripod, looking up at the skylight */
@@ -263,7 +263,7 @@ const section: CinemaSection = {
       stars: { hour: nightHour(ctx.clock, t), open: begun },
       room: { light: roomLight, green: 1 },
       tripod: { shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
-      streams: { level: begun ? 1 : 0, open: T.begin, exposure: 2.4, rail: 1, arc: 0.55, rise: 0.12, width: 1.1 },
+      streams: { level: begun ? 1 : 0, open: T.begin, exposure: 2.4, rail: 1, arc: 0.22, rise: 0.08, width: 1.1 },
     });
     if (hall.streams) hall.streams.mat.uniforms.uGain.value = STREAM_GAIN * smooth(seg(sinceBegin, 0, 2.5));
     log.update(t);
@@ -370,7 +370,7 @@ const section: CinemaSection = {
 
     // ---- grade: the log's world is clean and cool; the exposure gets grain and red halation
     const logWorld = shot === 'I1' || shot === 'I2' || shot === 'I3' || shot === 'I5';
-    if (logWorld) gradeLog(cin, { exposure: shot === 'I1' ? 0.9 : shot === 'I5' ? 0.9 : 0.72 });
+    if (logWorld) gradeLog(cin, { exposure: shot === 'I1' ? 0.9 : shot === 'I5' ? 0.9 : 0.58 });
     else gradeExposure(cin, { exposure: shot === 'I4' ? 1.1 : 1.0 });
     if (shot === 'I8') {
       cin.grade.grain = 0.06;

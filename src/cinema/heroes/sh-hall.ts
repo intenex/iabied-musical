@@ -363,7 +363,11 @@ const RACK_FRAG = /* glsl */ `
       col = mix(col, vec3(0.16, 0.17, 0.17), lab);
       if (face < 0.0) col *= 0.75;
     } else if (N.y > 0.5) {
-      col = uSteel * 0.6;
+      // the rack top: dark steel with a vented grille and a cable cut-out, darker than the doors
+      vec2 tq = vec2(vL.x, vL.z);
+      float grille = smoothstep(0.35, 0.5, abs(fract(tq.x / 0.02) - 0.5) * 2.0) * step(abs(tq.x), 0.45) * step(abs(tq.y), 0.3);
+      float cut = step(abs(tq.x + 0.42), 0.08) * step(abs(tq.y), 0.25);
+      col = uSteel * (0.4 - 0.18 * grille) * (1.0 - 0.8 * cut);
     } else {
       // side panels: brushed steel with a seam
       col = uSteel * (0.9 + 0.1 * vnoise(vec3(vW.z * 3.0, y * 40.0, 1.0)));
