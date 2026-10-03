@@ -187,7 +187,7 @@ export class ChorusSet {
 
     // NOBODY stamps slammed diagonally across the right half of the zine page (the AFTER column), each bigger;
     // the last one is so big it crosses the red line
-    const STAMP_AT: [number, number, number][] = [[0.052, 0.0, 0.42], [0.05, 0.05, 0.22], [0.045, 0.022, 0.5]];
+    const STAMP_AT: [number, number, number][] = [[0.052, 0.022, 0.42], [0.05, 0.058, 0.22], [0.045, 0.036, 0.5]];
     for (let i = 0; i < cfg.stamps.length; i++) {
       const [x, z, rot] = STAMP_AT[i % 3];
       const m = await StampMark.create(cin, CHORUS_KIT.stamp, { width: cfg.stamps[i], seed: cfg.seed * 10 + i, rot });

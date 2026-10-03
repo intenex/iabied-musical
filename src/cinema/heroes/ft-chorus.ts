@@ -488,7 +488,7 @@ export function notebookArt(o: { w?: number; h?: number; seed?: number; cards?: 
   // the right side's emptiness: one sentence in pencil
   g.fillStyle = FT.pencil;
   g.font = `italic 300 34px "Fraunces"`;
-  g.fillText('( nothing to write here yet )', gx + 70, 700);
+  g.fillText('( nothing to write here yet )', gx + 70, 1000);
   if (o.cards) {
     // v2's failure cards pinned on the left (typed), for ch2's zine
     const P = SHARED.probes;
@@ -655,11 +655,11 @@ export function zineArt(src: HTMLCanvasElement, o: { seed?: number; marker?: boo
     // marker scrawl in the AFTER column (felt tip, a slanted hand)
     CHORUS_KIT.marker.forEach((word, i) => {
       g.save();
-      g.translate(W * 0.75, H * (0.3 + i * 0.09));
+      g.translate(W * 0.75, H * (0.36 + i * 0.055));
       g.rotate(-0.08 + i * 0.06);
       g.fillStyle = FT.gap;
       g.globalAlpha = 0.9;
-      const r = fitText(g, word, { x: -W * 0.21, y: -H * 0.035, w: W * 0.42, h: H * 0.07 }, { id: `try/chorus/marker-${i}`, family: 'Big Shoulders Display', weight: 700, maxSize: 120, minSize: 20, upper: true, align: 'center', valign: 'middle', padding: 2 });
+      const r = fitText(g, word, { x: -W * 0.2, y: -H * 0.026, w: W * 0.4, h: H * 0.052 }, { id: `try/chorus/marker-${i}`, family: 'Big Shoulders Display', weight: 700, maxSize: 120, minSize: 20, upper: true, align: 'center', valign: 'middle', padding: 2 });
       drawFitted(g, r);
       g.globalAlpha = 0.3;
       g.translate(2, 1.5);

@@ -28,7 +28,8 @@ const jit = (t: number, amp: number, seed = 0) => (noise1(t * 1.3, seed) + 0.5 *
 // ---------------------------------------------------------------- shared tweakables (both choruses)
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** S1: under the glass, looking up at the page (a → b drift with the bar); 16:9 / 9:16 */
-const S1_CAM = { l: { dist: 0.26, fov: 56, roll: 0, drift: 0.015, tilt: 0.012 }, p: { dist: 0.3, fov: 62, roll: 0, drift: 0.015, tilt: 0.012 } };
+// (tilt must stay larger than drift: the camera must never pass under the page's centre, or lookAt flips the view)
+const S1_CAM = { l: { dist: 0.26, fov: 56, roll: 0, drift: 0.01, tilt: 0.03 }, p: { dist: 0.3, fov: 62, roll: 0, drift: 0.01, tilt: 0.03 } };
 /** S2: over the zine page (a → b creep), kicked by each letter */
 const S2_CAM = { l: { a: V(0.3, 0.36, 0.62), b: V(0.31, 0.3, 0.55), tgt: V(0.3, 0, 0.26), fov: 34 }, p: { a: V(0.3, 0.5, 0.62), b: V(0.31, 0.44, 0.56), tgt: V(0.3, 0, 0.28), fov: 46 } };
 /** S3: the deck: wide on its front for the sticker, then a push into the taped REW key */
@@ -40,12 +41,12 @@ const S4_CAM = { l: { x0: -1.1, x1: 0.4, y: 0.85, z: 0.72, ty: 0.06, tz: -0.12, 
 /** S4: the push into the right copier's COPIES: 1 starts on "other" and lands by the line's end */
 const S4_PUSH = { from: -0.1, to: 0.35 };
 /** S5: on the zine page: close, then a pull-back per stamp (distance multipliers) */
-const S5_CAM = { l: { off: V(0.04, 0.24, 0.24), fov: 32, pulls: [1, 1.12, 1.28, 1.45] }, p: { off: V(0.03, 0.36, 0.28), fov: 46, pulls: [1, 1.1, 1.24, 1.4] } };
+const S5_CAM = { l: { off: V(0.04, 0.24, 0.24), fov: 32, pulls: [1, 1.12, 1.28, 1.45] }, p: { off: V(0.03, 0.46, 0.36), fov: 46, pulls: [1, 1.1, 1.24, 1.4] } };
 /** S5: where the camera aims on the zine page (u, v in −0.5..0.5): the AFTER column, where the stamps land */
-const S5_AIM = { u: 0.16, v: 0.0 };
-/** S5: the reveal after the last stamp: when (s after it), how long, where the camera aims (world: between the zine
+const S5_AIM = { l: { u: 0.16, v: 0.0 }, p: { u: 0.04, v: 0.02 } };
+/** S5: the reveal after the last stamp: when (s after it), how long at most (it shortens to fit the section), where the camera aims (world: between the zine
  *  and the counters) and from where (low in front, the counters' windows toward us, the zine behind) */
-const S5_REVEAL = { at: 0.3, dur: 0.6, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
+const S5_REVEAL = { at: 0.3, dur: 1.2, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   S1: { l: 0.82, p: 0.8 },
@@ -226,10 +227,11 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       // after the last stamp: tilt down and back to the zine with both counters in front of it (TRIES still
       // ticking, TRY 1 OF 1 still)
       const lastT = c.stamps[c.stamps.length - 1] ?? T.end;
-      const r = easeInOutCubic(seg(t, lastT + S5_REVEAL.at, lastT + S5_REVEAL.at + S5_REVEAL.dur));
+      const revDur = Math.min(S5_REVEAL.dur, Math.max(0.35, (T.end - lastT - S5_REVEAL.at) * 0.6));
+        const r = easeInOutCubic(seg(t, lastT + S5_REVEAL.at, lastT + S5_REVEAL.at + revDur));
       const R5 = S5_REVEAL[P];
-      const center = S.zineWorld(S5_AIM.u, S5_AIM.v).lerp(R5.aim, r);
-      const pos = S.zineWorld(S5_AIM.u, S5_AIM.v).add(C.off.clone().multiplyScalar(k)).lerp(R5.pos, r);
+      const center = S.zineWorld(S5_AIM[P].u, S5_AIM[P].v).lerp(R5.aim, r);
+      const pos = S.zineWorld(S5_AIM[P].u, S5_AIM[P].v).add(C.off.clone().multiplyScalar(k)).lerp(R5.pos, r);
       const kick = c.cue.nobody * 0.012 + c.cue.first * 0.004;
       pos.y -= kick;
       pos.x += jit(t, 0.002 + kick * 0.4, 13);
