@@ -5,7 +5,7 @@
 ## What it has to land
 Chernobyl blew up because of four "curses" in its design, and AI has all four, worse. The song says so in its second line and checks the curses off against AI in verse 3.
 1. **Speed.** A chain reaction: each split atom fires neutrons that split more atoms, in microseconds. Only the 0.65% of neutrons that arrive late ("delayed neutrons") slow it enough for humans to steer.
-2. **Narrow margins.** Count it in percent: 100% means each neutron makes exactly one more (steady). 100.06% is Fermi's safe first reactor. Past 100.65%, the fast neutrons keep it growing on their own: that's "prompt critical", and it detonates. (SL-1 hit 102.4%: doubling every 2.5 ms.)
+2. **Narrow margins.** Count it in percent: 100% means each neutron makes exactly one more (steady). 100.06% is Fermi's safe first reactor. Past 100.65%, the fast neutrons keep it growing on their own: that's "prompt critical", and it detonates. (SL-1 hit 102.4%: doubling every 2.5 ms.) **Sung as whole sparks, never decimals:** of every ten thousand sparks, sixty-five are slow (0.65%); ten thousand making ten thousand and six is Fermi's safe 100.06%, ten thousand making ten thousand sixty-five is the 100.65% line, where the fast sparks alone are enough.
 3. **Self-amplification.** In Chernobyl's design, the cooling water acted as a brake on the reaction, so when heat boiled the water off, the reaction sped up and boiled off more.
 4. **Complications.** The brake rods (control rods) had graphite "gas-pedal" tips, so pressing the emergency stop first pushed *more reaction* into the hottest part of the core.
 - The night: the test had been called off three times, the brake rods were pulled to 8 (rules said 15), the choking xenon gas burned off, the emergency stop was pressed, and the reactor exploded.
@@ -14,7 +14,7 @@ Chernobyl blew up because of four "curses" in its design, and AI has all four, w
 - "As safe as a teakettle."
 
 ## Hook
-> *One hundred point oh six. Safe. / One hundred point six five. Gone. / … / Less than one percent between them. / For a reactor, you can do the math ahead of time. / But nobody knows the line for an AI mind.*
+> *Ten thousand sparks make ten thousand and six. / Safe. / Ten thousand sparks make ten thousand sixty-five. / Gone. / … / A hair between safe and gone. / For a reactor, the math tells you where that line is. / But nobody knows the line for an AI mind.*
 
 ## Suno
 
@@ -55,6 +55,8 @@ It blew up anyway.
 [pause]
 Four curses did it.
 [pause]
+Four things that make a machine hard to control.
+[pause]
 AI has all four.
 [pause]
 Worse.
@@ -68,12 +70,12 @@ and every spark can split another,
 a millionth of a second, then again, again,
 one after another after another.
 So how does anybody steer it?
-One spark in a hundred and fifty is slow.
-It hangs back for seconds before it flies,
+Out of every ten thousand sparks, sixty-five are slow.
+They hang back for seconds before they fly,
 and that little wait is all the time we're owed.
-One spark makes one more, it's steady, a hundred percent.
-Nudge it a hair, it creeps up slow, still waiting on the late ones.
-Nudge it a little further, it doesn't need them.
+Ten thousand sparks make ten thousand more: it's steady, it holds.
+Make it six more than that, it creeps up slow. It has to wait for the slow ones.
+Make it sixty-five more, and the fast ones are enough on their own.
 Now it doubles, and doubles, faster than a blink.
 
 [Spoken Word: Male Vocal, THE ENGINEER, one sentence at a time]
@@ -90,37 +92,40 @@ Narrow margins.
 How close is safe to gone?
 
 [Hook: Female Vocal, THE GAUGE, hypnotic chant, every number slow and clear]
-One hundred point oh six.
+Ten thousand sparks make ten thousand and six.
 Safe.
-One hundred point six five.
+Ten thousand sparks make ten thousand sixty-five.
 Gone.
 Prompt critical, prompt critical.
-Less than one percent between them.
-For a reactor, you can do the math ahead of time.
+A hair between safe and gone.
+For a reactor, the math tells you where that line is.
 But nobody knows the line for an AI mind.
 
 [Verse 2: Male Vocal, THE ENGINEER, sung, unhurried and clear, each curse name slow and stressed, then a pause]
 Curse three.
 It feeds itself.
 [pause]
-In this reactor, the water was the brake.
+In this reactor, the cooling water was a brake.
 Run too hot, the water boils away.
 The brake is gone, so it runs hotter still,
 like a fire that switches off the sprinklers.
 Curse four.
 Complications.
 [pause]
-The brake rods had a gas pedal on the tip.
-Clever on paper. A neat little trick.
-But push the brake rods in to make it stop,
-and the first thing in is the gas. Real slick.
+To stop it, you lower rods that swallow sparks.
+Brake rods. Push them in, and it goes dark.
+But each rod had a tip on the end that speeds it up.
+Clever on paper: once they're all the way down, they brake even harder.
+But slam them down fast to make it stop,
+and the first thing down is the speed-up tip.
 
 [Build: Male Vocal, THE ENGINEER, spoken, faster, tension rising, snares accelerating]
 That night, a safety test.
 The reactor's stalling.
 The test has failed three times. Nobody wants a fourth.
-The rules say fifteen brake rods stay in.
-They pull out all but eight.
+So they pull out brake rods to get it going.
+The rules say keep fifteen in.
+They leave eight.
 The power's climbing.
 Climbing.
 Climbing.
@@ -128,8 +133,9 @@ Press the emergency stop!
 [Female Vocal, THE GAUGE]
 Stop!
 [Male Vocal, THE ENGINEER, spoken]
-The rods take eighteen seconds to come down.
-And the gas-pedal tips go in first.
+The brake rods take eighteen seconds to come down.
+And the speed-up tips go down first, right where it's hottest.
+A brake that hits the gas.
 
 [Drop]
 [Massive distorted drop, alarms]
@@ -141,7 +147,7 @@ never told the crew that everything was fine.
 An AI could do both. So check it for curses.
 Speed?
 [pause]
-Its chips switch faster than a chain reaction grows.
+It runs on chips even faster than a chain reaction.
 Margins?
 [pause]
 For millions of years, apes got by.
@@ -152,22 +158,23 @@ From handy helper to a mind that takes off on its own
 might be that small a step. Nobody knows where it lies.
 Feeds itself?
 [pause]
-A smart enough AI could build a smarter one.
+A smart enough AI could build a smarter one,
+and that one, a smarter one still.
 Complications?
 [pause]
-Nobody wrote it. It was grown,
+Nobody built it piece by piece. It was grown,
 billions of numbers nobody can read.
 So when it starts acting strange,
 don't pull the brake rods out. Shut it down.
 
 [Final Hook: Female Vocal, THE GAUGE, hypnotic chant, every number slow and clear]
-One hundred point oh six.
+Ten thousand sparks make ten thousand and six.
 Safe.
-One hundred point six five.
+Ten thousand sparks make ten thousand sixty-five.
 Gone.
 Prompt critical, prompt critical.
-Less than one percent between them.
-For a reactor, you can do the math ahead of time.
+A hair between safe and gone.
+For a reactor, the math tells you where that line is.
 But nobody knows the line for an AI mind.
 
 [Outro]
@@ -183,10 +190,10 @@ The reactor's top science adviser said it was as safe as a teakettle.
 ## Visual treatment
 - **SIGNAL, Soviet control room.** Bakelite panels, analog needles, nixie tubes, the RBMK's circular rod-position mimic board (hundreds of little dials in a grid, each a control rod). Everything is drawn in precise line art with a phosphor-green → Cherenkov-blue shift as the song goes.
 - **Intro:** on "A.I. has all four," a second, identical panel labeled `A.I.` slides in beside the reactor's four curse lamps, dark for now. It lights in verse 3.
-- **Hook:** a giant neutron multiplication gauge. The needle creeps `100.00 → 100.06` (a calm `SAFE` label), and on "(gone)" it slams to `100.65` and the frame whites out for 2 frames. On "For reactors, physics draws the line," a red line is painted onto the dial at `100.65`, with a slide rule beside it.
-- **Verse 1:** a fission chain as a LATTICE branching tree of neutrons, with the rare delayed neutrons as slow, lazy blue sparks among the instant white ones. On "a hundred percent, it's holding steady," the tree goes level: one spark in, one spark out. On "push it point six five past steady," the blue sparks are plucked away and the white tree keeps branching by itself.
-- **Verse 2:** "the water was the brake": a brake-pedal icon made of water boils into steam and vanishes. "Gas-pedal tips": each control rod is drawn as a brake with a little gas pedal (the graphite tip, in red) on the end.
-- **Build:** the mimic board, rods pulled one by one until 8 remain (count them on screen), a clipboard `MIN RODS: 15` scribbled over, and a xenon map that's grey at the **top** of the core with the glow pooled at the bottom. On "Press Scram," all rods drop and the red gas-pedal tips enter first.
+- **Hook:** a giant spark counter (an odometer of nixie tubes) under the words `PER 10,000 SPARKS`. It ticks `10,000 → 10,006` (a calm `SAFE` label), and on "Gone" it slams to `10,065` and the frame whites out for 2 frames. On "the math tells you where that line is," a red line is painted onto the counter's dial at `10,065`, with a slide rule beside it. Show the sung numbers, not percentages.
+- **Verse 1:** a fission chain as a LATTICE branching tree of neutrons, with the rare delayed neutrons as slow, lazy blue sparks among the instant white ones. On "Ten thousand sparks make ten thousand more," the tree goes level: one spark in, one spark out. On "six more," it grows only when a blue spark lands; on "sixty-five more," the blue sparks are plucked away and the white tree keeps branching by itself.
+- **Verse 2:** "the water was the brake": a brake-pedal icon made of water boils into steam and vanishes. "Brake rods": rods drop into the core and the sparks around them go dark. "A tip on the end that speeds it up": each rod's tip is drawn in red, and on "the first thing down" the red tip arrives first and the sparks around it flare.
+- **Build:** the mimic board, rods pulled one by one until 8 remain (count them on screen), a clipboard `MIN RODS: 15` scribbled over, and a xenon map that's grey at the **top** of the core with the glow pooled at the bottom. On "Press the emergency stop!" all rods drop and the red speed-up tips reach the hot bottom first. "A brake that hits the gas": a brake pedal and a gas pedal, side by side, and the brake press moves the gas needle.
 - **Drop:** the core diagram becomes a white-hot fractal, then the lid (the massive "Elena" upper plate) flips in 3D. No mushroom cloud.
 - **Verse 3:** the `A.I.` panel lights its four lamps one per line (SPEED · MARGINS · FEEDS ITSELF · COMPLICATIONS), each tagged `WORSE`. On "Shut it down," the operator's hand goes past the rod levers to a single switch labeled `OFF`.
 - **Final hook:** the camera pulls back from the reactor gauge to a second gauge labeled `A.I. MIND`. Same needle, same creep, but **no red line anywhere on the dial**.
@@ -305,3 +312,25 @@ The user found this the hardest song to follow. The fast rap ran dense technical
 - **AI:** transistors switch faster than neutrons multiply; hominids wandered for millions of years, then agriculture led to writing led to science led to spacecraft; office worker versus explosive development is a narrow target; reactors don't redesign themselves or fool their operators; hundreds of billions of weights.
 
 No outside facts added. The video isn't built yet, so nothing downstream changes until a new take arrives.
+
+## Revision notes (clarity pass, 2026-10-03)
+
+The user found the numbers and the brake-rod tips hard to follow ("make everything really understandable"). The music, structure and styles are unchanged; the words now explain each idea before using it.
+
+| was | now | why |
+|---|---|---|
+| *One spark in a hundred and fifty is slow.* | *Out of every ten thousand sparks, sixty-five are slow.* | the same fact (0.65%) on the scale the hook uses, so the hook's sixty-five is visibly the slow sparks |
+| *One spark makes one more, it's steady, a hundred percent. / Nudge it a hair… / Nudge it a little further, it doesn't need them.* | *Ten thousand sparks make ten thousand more: it's steady, it holds. / Make it six more than that, it creeps up slow. It has to wait for the slow ones. / Make it sixty-five more, and the fast ones are enough on their own.* | whole numbers instead of a percent, and the reason it runs away: once the extra sparks cover the slow ones, the fast ones alone keep it growing |
+| hook: *One hundred point oh six. / Safe. / One hundred point six five. / Gone.* | *Ten thousand sparks make ten thousand and six. / Safe. / Ten thousand sparks make ten thousand sixty-five. / Gone.* | **the numbers the user couldn't parse.** 100.06% and 100.65% are these counts: no decimals, and each line says what's being counted |
+| *Less than one percent between them.* | *A hair between safe and gone.* | the percent scale is gone from the song; six versus sixty-five in ten thousand shows the hair |
+| *For a reactor, you can do the math ahead of time.* | *For a reactor, the math tells you where that line is.* | "that line" is the sixty-five, and it sets up "nobody knows the line for an AI mind" |
+| (intro) *Four curses did it.* | adds *Four things that make a machine hard to control.* | says what the book means by a curse |
+| *In this reactor, the water was the brake.* | *…the cooling water was a brake.* | which water |
+| *The brake rods had a gas pedal on the tip. / Clever on paper. A neat little trick. / But push the brake rods in to make it stop, / and the first thing in is the gas. Real slick.* | *To stop it, you lower rods that swallow sparks. / Brake rods. Push them in, and it goes dark. / But each rod had a tip on the end that speeds it up. / Clever on paper: once they're all the way down, they brake even harder. / But slam them down fast to make it stop, / and the first thing down is the speed-up tip.* | **the rods the user couldn't parse.** The brake rods were never introduced, and "a gas pedal on the tip" mixed two metaphors. Now: what the rods do, what the tip does, why it looked clever (the book: on paper it made the rods more effective), and what went wrong |
+| build: *The rules say fifteen brake rods stay in. / They pull out all but eight.* | *So they pull out brake rods to get it going. / The rules say keep fifteen in. / They leave eight.* | why they pulled them: to get the stalling reactor going |
+| build: *And the gas-pedal tips go in first.* | *And the speed-up tips go down first, right where it's hottest. / A brake that hits the gas.* | the book's detail (the reaction was hottest at the bottom), and the car image lands once, at the end, as a summary |
+| *Its chips switch faster than a chain reaction grows.* | *It runs on chips even faster than a chain reaction.* | plainer |
+| *A smart enough AI could build a smarter one.* | adds *and that one, a smarter one still.* | shows the loop, as the boiling water did |
+| *Nobody wrote it. It was grown,* | *Nobody built it piece by piece. It was grown,* | "grown" against "built piece by piece" says what grown means |
+
+**Facts checked against Ch. 10:** delayed neutrons are 0.65% (65 in 10,000); Fermi's 100.06% (10,006 per 10,000) needed them (99.41% without), so power crept up; at 100.65% "the cascade no longer depends on delayed neutrons, and goes out of control" (10,065 minus the 65 slow ones leaves 10,000: the fast sparks alone sustain it). The control rods "ended with rods of graphite that enhanced the reaction"; "on paper, this made the control rods even more effective"; lowering them first enhanced the reaction at the bottom, "where it was already running hottest". The operators raised all but eight rods, against a minimum of fifteen, when the reactor was stalling. No outside facts added. The video isn't built yet, so nothing downstream changes until a new take arrives.

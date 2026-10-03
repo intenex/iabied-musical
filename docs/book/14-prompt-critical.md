@@ -1,6 +1,8 @@
 # Book brief · No. 14 "Prompt Critical"
 
 > **Lyrics rewritten 2026-10-01 (layperson pass 2).** The rap is gone: the engineer sings slowly and speaks the definitions. Neutrons are "sparks", 0.65% is "one in a hundred and fifty", prompt critical is defined ("Prompt, as in right now. Critical, as in it won't stop."), the hook adds "Less than one percent between them", and verse 3's margin line tells the book's ape-to-spacecraft analogy. This line table maps the older lyric; the take will sing `songs/14-prompt-critical/lyrics.md` (see its revision notes).
+>
+> **Clarity pass 2026-10-03.** The numbers are whole sparks now: "Out of every ten thousand sparks, sixty-five are slow", and the hook sings "Ten thousand sparks make ten thousand and six. Safe. / Ten thousand sparks make ten thousand sixty-five. Gone." (the same 100.06% and 100.65%). The brake rods are introduced before their speed-up tips, and the build ends "A brake that hits the gas." Storyboard from the lyrics file, not this table.
 
 **Read in full before storyboarding:** `ref/book/chapters/10-a-cursed-problem.md`, the whole **NUCLEAR REACTORS** section and its footnotes i–v. The passages that matter most:
 - the four curses (speed, narrow margins, self-amplification, complications)
