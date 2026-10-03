@@ -88,7 +88,7 @@ function glassField(g: C2, x0: number, y0: number, w: number, h: number, cell: n
         // uneven density: a gradient across the piece, darker at one edge
         const ang = hash(s + 2) * Math.PI * 2;
         const gr = g.createLinearGradient(cx - Math.cos(ang) * cell, cy - Math.sin(ang) * cell, cx + Math.cos(ang) * cell, cy + Math.sin(ang) * cell);
-        const lum = 0.75 + hash(s + 4) * 0.45;
+        const lum = 0.62 + hash(s + 4) * 0.4;
         const f = (m: number) => `rgb(${Math.min(255, col[0] * lum * m)},${Math.min(255, col[1] * lum * m)},${Math.min(255, col[2] * lum * m)})`;
         gr.addColorStop(0, f(1.25));
         gr.addColorStop(1, f(0.7));
@@ -228,8 +228,8 @@ function roseWindow(g: C2, x: number, y: number, R: number) {
     g.beginPath();
     g.ellipse(px, py, R * 0.22, R * 0.14, a, 0, Math.PI * 2);
     const gr = g.createRadialGradient(px, py, 1, px, py, R * 0.22);
-    gr.addColorStop(0, i % 2 ? '#FFD3DC' : '#E7D8FF');
-    gr.addColorStop(1, i % 2 ? '#E0607A' : '#9A74DA');
+    gr.addColorStop(0, i % 2 ? '#FF8FA3' : '#C7A6FF');
+    gr.addColorStop(1, i % 2 ? '#B8324E' : '#6A3FC4');
     g.fillStyle = gr;
     g.fill();
     g.strokeStyle = '#141210';
@@ -272,9 +272,9 @@ function paintPhoto() {
   const g = cv.getContext('2d')!;
   // the whitewashed wall at dusk: warm where the glow reaches, cool in the corners
   const wall = g.createRadialGradient(W * 0.5, H * 0.36, W * 0.1, W * 0.5, H * 0.45, W * 0.95);
-  wall.addColorStop(0, '#6A5F58');
-  wall.addColorStop(0.5, '#3A3438');
-  wall.addColorStop(1, '#141218');
+  wall.addColorStop(0, '#4E4542');
+  wall.addColorStop(0.5, '#2A2529');
+  wall.addColorStop(1, '#0E0C10');
   g.fillStyle = wall;
   g.fillRect(0, 0, W, H);
   // limewash texture: blotches and a few cracks
@@ -326,7 +326,7 @@ function paintPhoto() {
     g.save();
     lancet(g, x, lancTop, bot - W * 0.01, lw);
     g.clip();
-    glassField(g, x - lw / 2 - 10, lancTop - 10, lw + 20, bot - lancTop + 20, lw * 0.21, 11 + i * 97);
+    glassField(g, x - lw / 2 - 10, lancTop - 10, lw + 20, bot - lancTop + 20, lw * 0.155, 11 + i * 97);
     // a border of narrow pale strips just inside the stone (as real lancets have)
     g.restore();
     g.save();
@@ -345,13 +345,13 @@ function paintPhoto() {
   g.save();
   g.globalCompositeOperation = 'lighter';
   const bloom = g.createRadialGradient(cx, roseY, roseR * 0.2, cx, roseY, roseR * 2.6);
-  bloom.addColorStop(0, 'rgba(255,230,245,0.35)');
+  bloom.addColorStop(0, 'rgba(255,200,230,0.1)');
   bloom.addColorStop(1, 'rgba(255,230,245,0)');
   g.fillStyle = bloom;
   g.fillRect(0, 0, W, H);
   for (const x of xs) {
     const b2 = g.createRadialGradient(x, (lancTop + bot) / 2, lw * 0.2, x, (lancTop + bot) / 2, lw * 1.6);
-    b2.addColorStop(0, 'rgba(120,120,255,0.16)');
+    b2.addColorStop(0, 'rgba(90,90,255,0.08)');
     b2.addColorStop(1, 'rgba(120,120,255,0)');
     g.fillStyle = b2;
     g.fillRect(0, 0, W, H);

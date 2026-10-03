@@ -123,6 +123,9 @@ function robot(g: C2, r: (typeof ROBOTS)[number], i: number) {
     g.lineTo(s * 11 * u - 6 * u, -48 * u);
     g.closePath();
     g.fill();
+    g.strokeStyle = 'rgba(0,0,0,0.55)';
+    g.lineWidth = Math.max(0.6, u * 1.3);
+    g.stroke();
     // knee joint and foot
     g.fillStyle = tone(110);
     g.beginPath();
@@ -151,6 +154,14 @@ function robot(g: C2, r: (typeof ROBOTS)[number], i: number) {
   g.bezierCurveTo(tx + 24 * u, -125 * u, tx + 25 * u, -142 * u, tx + 21 * u, -150 * u);
   g.lineTo(tx - 21 * u, -150 * u);
   g.bezierCurveTo(tx - 25 * u, -142 * u, tx - 24 * u, -125 * u, tx - 15 * u, -104 * u);
+  g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.55)';
+  g.lineWidth = Math.max(0.6, u * 1.4);
+  g.stroke();
+  // the work light from above: a hot sheen across the shoulders' top
+  g.fillStyle = 'rgba(255,255,255,0.35)';
+  g.beginPath();
+  g.ellipse(tx + 4 * u, -146 * u, 14 * u, 3 * u, 0, 0, Math.PI * 2);
   g.fill();
   // chest panel seam and status LED (IR shows LEDs as hot dots; slow blink, each its own phase)
   g.strokeStyle = 'rgba(0,0,0,0.35)';
@@ -203,6 +214,13 @@ function robot(g: C2, r: (typeof ROBOTS)[number], i: number) {
   hg.addColorStop(1, tone(120));
   g.fillStyle = hg;
   rrectG(g, hx - 11 * u, hy - 26 * u, 22 * u, 24 * u, 8 * u);
+  g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.6)';
+  g.lineWidth = Math.max(0.6, u * 1.3);
+  g.stroke();
+  g.fillStyle = 'rgba(255,255,255,0.5)';
+  g.beginPath();
+  g.ellipse(hx + 2 * u, hy - 24 * u, 6 * u, 2 * u, 0, 0, Math.PI * 2);
   g.fill();
   // the visor band (tilted by the bow)
   g.save();
@@ -293,12 +311,16 @@ function drawBarn(g: C2) {
   poly(g, [[-6, 2.75, 11], [6, 2.75, 11], [6, 3.0, 11], [-6, 3.0, 11]], '#6A6A6A');
   // bales in the loft and stacked on the left
   const bale = (x: number, y: number, z: number, i: number) => {
-    const v = 120 + Math.round(hash(i * 9.1) * 50);
+    const v = 78 + Math.round(hash(i * 9.1) * 34);
     poly(g, [[x, y, z], [x + 1.1, y, z], [x + 1.1, y + 0.45, z], [x, y + 0.45, z]], `rgb(${v},${v},${v})`);
     poly(g, [[x + 1.1, y, z], [x + 1.1, y, z + 0.5], [x + 1.1, y + 0.45, z + 0.5], [x + 1.1, y + 0.45, z]], `rgb(${v - 40},${v - 40},${v - 40})`);
     poly(g, [[x, y + 0.45, z], [x + 1.1, y + 0.45, z], [x + 1.1, y + 0.45, z + 0.5], [x, y + 0.45, z + 0.5]], `rgb(${v + 30},${v + 30},${v + 30})`);
     line(g, [x + 0.35, y, z], [x + 0.35, y + 0.45, z], 0.8, 'rgba(0,0,0,0.4)');
     line(g, [x + 0.75, y, z], [x + 0.75, y + 0.45, z], 0.8, 'rgba(0,0,0,0.4)');
+    for (let q = 0; q < 9; q++) {
+      const yy = y + 0.04 + hash(i * 3.3 + q) * 0.38;
+      line(g, [x + 0.03, yy, z], [x + 0.2 + hash(q + i) * 0.85, yy + (hash(q * 2.1) - 0.5) * 0.05, z], 0.6, `rgba(${hash(q) > 0.5 ? '200,200,200' : '20,20,20'},0.25)`);
+    }
   };
   let bi = 0;
   for (let row = 0; row < 3; row++) for (let k = 0; k < 4 - row; k++) bale(-5.8 + k * 1.12 + row * 0.5, row * 0.45, 4.5 + (row % 2) * 0.1, bi++);
@@ -449,7 +471,7 @@ export function drawCam(c: C2, t: number, T: V2Times) {
   // sensor noise, crawling every frame (low light: strong)
   f.save();
   f.globalCompositeOperation = 'overlay';
-  f.globalAlpha = 0.55;
+  f.globalAlpha = 0.42;
   const tile = noiseTile();
   const ox = Math.floor(hash(frame * 1.31) * 256);
   const oy = Math.floor(hash(frame * 2.17 + 4) * 256);
