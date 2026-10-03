@@ -348,13 +348,13 @@ export class PlanMap {
     for (const tp of this.tapes) tp.scale.set(1, 1, Math.max(0.12, 1 - thin));
     // the goal box
     const g = o.goal ?? 0;
-    const sz = lerp(0.05, 0.7, smooth(g));
+    const sz = lerp(0.14, 0.7, smooth(g));
     this.goalBox.visible = g > 0.01;
     this.goalBox.scale.setScalar(sz);
     this.goalBox.position.set(this.o.goalAt.x, sz / 2 + 0.01, this.o.goalAt.z);
     this.goalBox.rotation.y = g * 0.6;
     this.goalMat.color.set(SH.violetHot).multiplyScalar(1.6 + 1.6 * g);
-    this.goalMat.opacity = clamp01(g * 3);
+    this.goalMat.opacity = clamp01(g * 6);
     void hash;
   }
 

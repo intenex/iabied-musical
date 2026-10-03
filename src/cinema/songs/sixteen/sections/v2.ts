@@ -460,7 +460,7 @@ const section: CinemaSection = {
     else if (shot === 'E2b') {
       // darker below the line, so the read-along sits on the printer's shadowed body
       gradeLog(cin);
-      Object.assign(cin.grade, { exposure: 0.88, vignette: 0.65 });
+      Object.assign(cin.grade, { exposure: 0.74, vignette: 0.7 });
     }
     else gradeExposure(cin);
   },

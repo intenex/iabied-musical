@@ -172,7 +172,8 @@ const section: CinemaSection = {
     // the map: endpoints flare on "fact"; the goal swells from "more"; the tape thins on each beat of the last line
     let thin = 0;
     for (const b of S.beats) thin += THIN_STEP * smooth(seg(t, b - 0.02, b + 0.12));
-    const goal = smooth(seg(t, T.get1, T.what));
+    // the goal box starts to swell as the shot opens on "I", full just after "more"
+    const goal = smooth(seg(t, T.i - CUT.P3, T.more + 0.2));
     S.map.update(t, cin.pxH, {
       flare: hit(t, T.fact, 0.35),
       goal,
