@@ -55,13 +55,13 @@ const echo = { voice: 'backing' } as const;
 /** the chorus (each from its own stamps); `tags` are the take's extra
  *  repeats of the last line, which the stamps don't list (unprompted Whisper
  *  on the vocal stem hears them; see docs/progress/13-first-try.md) */
-const chorus = (id: string, t: number[], tags: number[] = []): LyricLine[] => [
+const chorus = (id: string, t: number[], tags: number[] = [], firstTry = { beats: 2, echo: 1.0 }): LyricLine[] => [
   At(id, t[0], "It's gotta work on the first try!", 6),
   At(id, t[0] + 2.2, '(First try!)', 2, echo),
   At(id, t[1], 'No second shot, no do-overs, no rewind!', 8),
   At(id, t[2], 'You can test it all you want, it only counts on the other side', 10),
-  At(id, t[3], 'First try!', 2),
-  At(id, t[3] + 1.0, '(First try!)', 2, echo),
+  At(id, t[3], 'First try!', firstTry.beats),
+  At(id, t[3] + firstTry.echo, '(First try!)', 2, echo),
   At(id, t[4], 'Nobody gets a second try!', 4),
   ...tags.map((tt) => At(id, tt, 'Nobody gets a second try!', 4)),
 ];
@@ -100,7 +100,8 @@ const lines: LyricLine[] = [
   At('v3', 107.0, "Unless there's something smarter searching. Then it's the first thing it'll find.", 8),
   At('v3', 110.5, 'Every rule we give the AI is a login screen like that', 8),
   At('v3', 113.7, '"Don\'t get smarter," "Wait for humans," and it\'s looking for the crack', 8),
-  At('v3', 116.81, 'Twenty twenty-six: AIs on a test, sealed up tight', 8),
+  // where it's sung, over the nine beats it takes: at the stamp's 116.81 over eight, the beat grid stretched bars 77-78 and squeezed 79-81
+  At('v3', 117.02, 'Twenty twenty-six: AIs on a test, sealed up tight', 9),
   At('v3', 120.32, 'Found a hole nobody knew about and hacked their way outside', 10),
 
   // the half-time breakdown, crashing cymbals
@@ -112,8 +113,10 @@ const lines: LyricLine[] = [
 
   // a cappella, shouted, everyone; then double-time
   At('final', 144.65, 'NOBODY SHOULD BE ALLOWED TO TRY!', 6, gang),
-  // after the last tag a scat ("da da da", not lyric words), then the tag once more
-  ...chorus('final', [146.89, 152.79, 156.3, 160.45, 163.88], [169.8]),
+  // after the last tag a scat ("da da da", not lyric words), then the tag once more.
+  // The first line where it's sung (the stamp says 146.89), and "First … try!" held
+  // over six beats here: at the stamp and over two, the beat grid warped from bar 99 on
+  ...chorus('final', [149.54, 152.79, 156.3, 160.45, 163.88], [169.8], { beats: 6, echo: 1.6 }),
 ];
 
 export const score: Score = {
