@@ -70,6 +70,7 @@ import {
  *   ink       0..1    black ink over the whole sheet (View 7): fills go to ink, keylines to a faint grey
  *   inkBirds  0..1    how much of that black the birds take (default = ink; 0 = a bird printed in colour over the black)
  *   wind      0..1    cloud drift and grass sway
+ *   clouds    0..1    optional, default 1: the banded clouds (0 = none, for a clear night sky; between, the bands thin)
  *
  * Intro passes (the print being printed): view.passes({ key, sky, sun, hills, sea, field, road, factory,
  * clouds, birds, poles, androids }) each 0..1 (0 = that block not printed yet, 1 = printed), with optional
@@ -215,6 +216,8 @@ export interface ViewParams {
   ink: number;
   inkBirds: number;
   wind: number;
+  /** optional, default 1 (not in VIEW_STATES): the banded clouds; 0 hides them, between thins the bands */
+  clouds?: number;
 }
 
 /** the canonical state of each print (docs/storyboard-12.md › The idea). 4–6 are the bridge's triptych in lyric order (the three routes to black, not one sequence) */
@@ -235,7 +238,7 @@ export function viewState(view: number, over: Partial<ViewParams> = {}): ViewPar
   const b = VIEW_STATES[Math.min(7, Math.floor(v) + 1)];
   const u = v - Math.floor(v);
   const out = {} as ViewParams;
-  for (const k of Object.keys(a) as (keyof ViewParams)[]) out[k] = a[k] + (b[k] - a[k]) * u;
+  for (const k of Object.keys(a) as (keyof ViewParams)[]) out[k] = a[k]! + (b[k]! - a[k]!) * u;
   out.view = v;
   return { ...out, ...over };
 }
@@ -1446,7 +1449,12 @@ export class View {
     this.ground.uniforms.uField.value = p.field;
     this.ground.uniforms.uGlassAmt.value = p.glass;
     // clouds drift
-    for (const c of this.clouds) c.mesh.position.x = c.x0 + t * c.speed * p.wind * 2;
+    const cloudK = Math.max(0, Math.min(1, p.clouds ?? 1));
+    for (const c of this.clouds) {
+      c.mesh.position.x = c.x0 + t * c.speed * p.wind * 2;
+      c.mesh.visible = cloudK > 0.01;
+      c.mesh.scale.y = cloudK;
+    }
     // factory halls rise with size
     this.halls.forEach((h, k) => {
       const need = k < 3 ? 0 : (k - 2) / 5;
