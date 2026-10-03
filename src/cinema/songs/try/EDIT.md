@@ -24,7 +24,39 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 + PRE (builder A)
 
-Sections: `sections/intro.ts`, `v1.ts`, `pre.ts`; word times: `sections/a-time.ts` (every hit keyed by line text + word). Words: `copy.ts` › A block (`FT_PAGE`, `FT_GAP`, and the sections' own exports). Shot tables and recipes: coming with the sections.
+Sections: `sections/intro.ts`, `v1.ts`, `pre.ts`. Word times: `sections/a-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks). Art (clipping, cyanotype, slips, checklists, pen drawings, book, glow): `sections/a-art.ts`. Camera helpers (`region` frames a page area above the lyric band in either aspect): `sections/a-cam.ts`. Words: `copy.ts` › A block (`FT_PAGE`, `FT_GAP`, `INTRO`, `V1`, `PRE`). Each section builds its own page (the header is pre-written in v1/pre) and replays the TRIES history so the counter agrees across cuts: 1 → 2 on "four", 3 on "fell", 4 on "floor", spin to 4,000 from "learn" to just after "try". **ch1 inherits left = 4,000, right = 1.**
+
+### Shot table
+| time | file | shot | copy | constants |
+|---|---|---|---|---|
+| 0–0.52 | intro.ts | S0 black, lamp off | – | `PageOpts.lampOn` = "One!" |
+| "One!" | intro.ts | S1 lamp snaps on: the top of the page, both counters, BEFORE \| AFTER | SHARED.gap, SHARED.tries | – |
+| "One," → +1.85 s | intro.ts | S2 left counter clicks TRY 2 on "four"; the slip lands | SHARED.tries.countIn, INTRO.countInNote | `SLIP`, `SLIP_AFTER_FOUR`, `S2_LEN` |
+| → 4.05 | intro.ts | S3 whip right: TRY 1 OF 1, NO RESET | FT_GAP.noReset | – |
+| 4.05–7.2 | intro.ts | S4 the header writes itself; camera tracks it | SHARED.header, FT_PAGE | `HEADER_T0/T1` |
+| 7.35–10.7 | intro.ts | S5 ride down THE GAP | – | `LINE_T0`, `RIDE` |
+| L1 | v1.ts | S1 row 1: clipping lands on "bridge", STIFFER DECK drawn from "some", TRIES 3 on "fell" | V1.bridge | `CLIP`, `REDRAW`, `SLIP1` |
+| L2 | v1.ts | S2 row 2: cyanotype on "plane", wing re-tried, the 1903 flyer, TRIES 4 on "floor" | V1.glider | `CYAN`, `WING`, `FLYER`, `SLIP2` |
+| L3 | v1.ts | S3 BREAK / FIX / TRY stamps on their words round the LESSONS book (it fattens) | V1.loop | `LOOP`, `BOOK` |
+| "try"+0.3 → "But"+0.38 | v1.ts | S3b left counter close: TRIES lands on 4,000 | – | `SPIN_TO` |
+| L4 | v1.ts | S4 across the line: BREAK on "breaks", the pen with no hand, a blank book, the slip on "no" | V1.after | `RBREAK`, `PEN`, `RBOOK`, `SLIP3` |
+| P1 | pre.ts | S1 the rack drawn, small glow on "AI's", WEAK · CONTAINED · FIXABLE on "weak" | PRE.before | `RACK`, `SMALL_GLOW`, `BEFORE_STAMP`, `TUBES`, `WRENCH`, `DIM_SMALL` |
+| P2 | pre.ts | S2 the vast glow from "After", SMARTER THAN US on "smarter", the reach with the wrench (lets go on "change") | PRE.after | `BIG_GLOW`, `DIM_BIG`, `REACH`, `S2_CAM`, `AFTER_STAMP` |
+| P3 | pre.ts | S3 checklists land on "Every / safety / test / run", ticked; PASSED on "before"; pan right on "side", the slip | PRE.checklist, PRE.slip | `CHECKS`, `CHECK_W/H`, `SLIP` |
+| P4 | pre.ts | S4 push into TRY 1 OF 1, jolt on "counts" | – | – |
+
+### Recipes
+- **Change any word:** `copy.ts` › A block (or SHARED via the director). Reload.
+- **Move a clipping, slip or stamp:** its constant at the top of the section file (page cm: x right, y up the page; THE GAP is x = 0).
+- **Retime a hit:** it's keyed to a word in `a-time.ts`; change which word (e.g. `T.fell` → `T.before`), not seconds.
+- **Change the TRIES history:** the `gap.left.click/spin` lines in each section's setup (keep the three sections in step, and tell B the final value).
+- **A shot too tight/loose:** the `region(page, cin, cx, cy, w, h, { tilt, yaw, low })` call in its shot branch (w × h = the page area to fit; `low` = share of the frame kept for the lyrics).
+- **The lamp:** `LAMP_INTENSITY` / `LAMP_COLOR` in `heroes/ft-page.ts`; the grade: `deskGrade`.
+
+### Commands
+- Frames: `npx tsx render/frames.ts --video try-3d --at 0.6,1.5,2.6,4.0,6.0,8.5,10.4,10.9,12.5,14.3,15.8,17.2,18.8,20.5,22.0,23.5,25.0,26.8,28.5,30.4,32.0,34.1,35.3 --out <dir> --sheet` (add `--w 1080 --h 1920`)
+- Fit QA: `npx tsx render/qa-fit.ts --video try-3d --from 0 --to 35.7` (and `--w 1080 --h 1920`)
+- Commit: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/try/copy.ts "// ============================================================== A · INTRO + V1 + PRE (builder A)" "\n// =+ B · " <files>`
 
 ### Shared hero: THE PAGE (`heroes/ft-page.ts`)
 Centimetres. World: desk top y = 0, the pad centred at the origin, its top edge toward −z. **Page-local** (`page.sheet`; every page call uses it): origin at the sheet's centre, x right, y up the page, z out of the paper; 30 × 38 cm; THE GAP is x = 0. Anchors: `PAGE.left/right/lineTop/header/counterL/counterR/content`.
