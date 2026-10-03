@@ -239,3 +239,61 @@ export const V2 = {
 // ============================================================== D · BR (builder D)
 
 // ============================================================== E · FINAL + OUTRO (builder E)
+//
+// FINAL (≈166.2 → ≈181.8, the outro's bar) and OUTRO (≈181.8 → 212). The
+// sung words are the read-along; these are the UI's, the captions' and the end
+// card's. Sections: sections/final.ts, sections/outro.ts (+ outro-screens.ts,
+// outro-endcard.ts). Edit map: EDIT.md › E.
+
+/** FINAL: the hook slowed and haunted; millions of phones tap the same chip at once */
+export const FINAL = {
+  /**
+   * F1 (from "Sable-mini" to "I'm here for you"): your phone on the dark sheets, the orb small on its
+   * screen; its idle line under the orb
+   */
+  idle: "I'm here for you.",
+  /**
+   * F4 ("Everybody knows that AIs are just tools"): the toast every phone shows after the tap on "tools"
+   * (the same chip on every screen: SHARED.chorusChip). Plainly playful: roughly everyone left on Earth
+   * after the bridge's "one in ten are gone" (src: book Ch. 8, ten percent dead).
+   */
+  together: (n: string) => `You and ${n} others chose this`,
+  /** (the count rolls up to this on "tools") */
+  togetherN: '7,214,000,000',
+};
+
+/** OUTRO: another year passes; your AI doctor will see you now */
+export const OUTRO = {
+  /** O1 ("Another year passes."): the lock screen a year later (time: SHARED.status.yearLater) */
+  lock: {
+    /** the system banner, in the log's type (as the intro's "THE STORY CONTINUES.") */
+    banner: 'ANOTHER YEAR PASSES.',
+    /** the grouped notification: a message from Sable-mini every day for a year (the count rolls 1 → days) */
+    app: 'Sable-mini',
+    count: (n: number) => `${n} ${n === 1 ? 'message' : 'messages'}`,
+    days: 365,
+    preview: "Good morning! I'm here for you.",
+  },
+  /** O2 ("Your AI doctor will see you now."): the Health app's appointment card (src: book Ch. 8, the last two sentences) */
+  health: {
+    banner: 'Your appointment is ready.',
+    title: 'Appointment',
+    who: 'AI doctor',
+    /** the doctor is the same orb (clarity: the helper that made the plague is your doctor) */
+    by: 'Your doctor: Sable-mini',
+    when: 'Today · 2:15 PM',
+    waiting: 'Waiting room · you are next',
+    ready: 'The doctor will see you now',
+    join: 'Join',
+  },
+  /** O3 ("I'm sorry." "You have cancer."): the chat, in the same friendly bubble as every other line of the film */
+  chat: {
+    title: 'AI doctor',
+    sub: 'Sable-mini · Health',
+    sorry: "I'm sorry.",
+    cancer: 'You have cancer.',
+    /** for once the keyboard has no alibi to offer (the suggestion strip where every chip of the film appeared) */
+    noSuggestions: 'No suggestions',
+    placeholder: 'Message',
+  },
+};
