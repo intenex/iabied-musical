@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
-import { seg, smooth, lerp, easeInOutCubic } from '../../../kit/anim.ts';
+import { seg, smooth, lerp, easeInOutCubic, path } from '../../../kit/anim.ts';
 import { VOICES } from '../look.ts';
 import { OUTRO } from '../copy.ts';
 import { gradeStudio, STUDIO } from '../../../heroes/qz-studio.ts';
@@ -60,7 +60,12 @@ const CARD_LEAD = 0.35;
  *  then the camera pushes C_PUSH m on into the storeroom until D1 */
 const PLINTH_REVEAL = 1.4;
 const C_PAN = 0.7;
-const C_PUSH = 1.1;
+/** C: the whip's way-point, out in front of the podium (stage-local), and its shutter and samples (a whip ghosts in steps
+ *  under a long shutter, so the shutter is short and the samples doubled while it moves) */
+const C_VIA = new THREE.Vector3(5.2, 0.85, 4.9);
+const C_VIA_P = new THREE.Vector3(5.2, 0.9, 5.4);
+const C_WHIP = { shutter: 0.14, samples: 16 };
+const C_PUSH = 0.8;
 const WORK_LIGHT = { power: 4.0, color: '#BFD0E6', angle: 0.9, pos: new THREE.Vector3(9.6, 7.0, 3.0), target: new THREE.Vector3(13.5, -1.0, -6.0) };
 /** E1: the contestant's light turned on the audience (stage-local): from the podium out over the house */
 const AUDIENCE_SPOT = { pos: new THREE.Vector3(3.6, 5.2, 1.0), target: new THREE.Vector3(0.4, 0.4, 10.8), color: '#FFE2B0', power: 5.0, angle: 0.55 };
@@ -70,7 +75,7 @@ const E1_LEN = 2.0;
  * the dark studio's placement: the house floor off stage right and upstage, past the stage's edge (x 8.2), beyond
  * the end of A's house wall (x 11.5 from z −2 forward) and clear of the set's back wall (x < 10.5 at z −6.65)
  */
-const DARK_AT = new THREE.Vector3(10.9, STUDIO.floorY, -2.8);
+const DARK_AT = new THREE.Vector3(11.5, STUDIO.floorY, -4.6);
 /** E: the APPLAUSE sign flashes at this rate (Hz) */
 const APPLAUSE_HZ = 2.6;
 /** F: the switch is thrown this long after the laughter starts (s) */
@@ -82,8 +87,8 @@ const CAM = {
   aP: { p0: V(2.0, 1.5, 4.3), p1: V(1.95, 1.52, 3.9), fov: 44 },
   b: { p0: V(-4.1, 0.74, 4.4), p1: V(0.95, 1.2, 3.55), fov: 34 },
   bP: { p0: V(-3.6, 0.76, 5.0), p1: V(1.0, 1.25, 4.1), fov: 50 },
-  c: { p0: V(1.2, 1.15, 3.6), p1: V(9.4, 0.4, 2.6), t1: V(13.0, -0.35, -8.0), fov: 40 },
-  cP: { p0: V(1.2, 1.2, 4.2), p1: V(9.6, 0.15, 1.4), t1: V(12.4, -0.35, -6.5), fov: 54 },
+  c: { p0: V(1.2, 1.15, 3.6), p1: V(10.0, 1.25, -2.2), t1: V(16.0, -0.7, -12.5), fov: 38 },
+  cP: { p0: V(1.2, 1.2, 4.2), p1: V(10.0, 1.35, -1.8), t1: V(15.0, -0.7, -12.5), fov: 54 },
   d1: { p0: V(2.15, 1.75, 5.6), p1: V(2.35, 1.7, 4.9), fov: 30 },
   d1P: { p0: V(2.15, 1.75, 6.3), p1: V(2.35, 1.7, 5.6), fov: 46 },
   e1: { p0: V(4.9, 1.55, 0.2), p1: V(4.7, 1.5, 0.6), t0: V(0.6, 0.9, 11.0), fov: 38 },
@@ -98,6 +103,13 @@ let S: EStage;
 let T: OutroTimes;
 let dark: DarkStudio;
 let card: RuleCard;
+
+/** frame time t is inside outro C's whip-pan */
+function inWhip(t: number) {
+  if (!T) return false;
+  const a = T.imagine - LEAD.c;
+  return t >= a - 0.02 && t <= a + C_PAN;
+}
 
 function starts(): [Shot, number][] {
   return [
@@ -151,13 +163,14 @@ function shoot(ctx: SectionCtx, t: number, ft: number): Shot {
   } else if (s === 'c') {
     const c = P ? CAM.cP : CAM.c;
     const k = easeInOutCubic(seg(t, a, a + C_PAN));
-    pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, k);
+    // the whip swings out in front of the podium (never brushing past it), then on past the edge of the set
+    pos = path([c.p0, P ? C_VIA_P : C_VIA, c.p1], k);
     // then the slow push on into the dark rows
     pos.addScaledVector(c.t1.clone().sub(c.p1).normalize(), C_PUSH * smooth(seg(t, a + C_PAN, b)));
     tgt = card.centre().lerp(c.t1, smooth(seg(t, a, a + C_PAN * 0.85)));
     focus = pos.distanceTo(dark.tagAnchor());
     fov = c.fov;
-    aperture = 0.03;
+    aperture = 0.018;
   } else if (s === 'd1') {
     const c = P ? CAM.d1P : CAM.d1;
     pos = new THREE.Vector3().lerpVectors(c.p0, c.p1, e);
@@ -272,11 +285,12 @@ const section: CinemaSection = {
     restoreCamera(cin);
     drawCrt(cin, crtOff(t, T.laugh + OFF_LAG));
   },
-  shutter: () => 0.4,
+  shutter: (ctx, t) => (inWhip(t) ? C_WHIP.shutter : 0.4),
+  samples: (ctx, t) => (inWhip(t) ? C_WHIP.samples : shotAt(t).s === 'c' ? 12 : 8),
   lyrics(ctx, t): LyricLook {
     const { s } = shotAt(t);
     // engraved type (the plaques in the foreground of B and D1) never sits under the read-along
-    const place: LyricLook['place'] = s === 'b' || s === 'd1' ? 'high' : 'low';
+    const place: LyricLook['place'] = s === 'b' || s === 'd1' || s === 'c' ? 'high' : 'low';
     return { ...VOICES, place };
   },
 };
