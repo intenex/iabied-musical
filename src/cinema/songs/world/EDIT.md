@@ -224,4 +224,45 @@ npx tsx render/qa-fit.ts --video world-3d --from 185.3 --to 228.2           # an
 
 ## E · BD + OUTRO (builder E)
 
+No shared hero. bd is its own medium (the star atlas, `bd-atlas.ts`); the outro uses A's view (`wd-view.ts`) and woodblock look (`wd-print.ts`), and No. 01's watershed (`heroes/terrain.ts`, read-only). Words: `copy.ts` › `E_BD`, `E_OUTRO` (+ `SHARED.coda`, `SHARED.endCard`, `SHARED.series`). Word times: `sections/bd-time.ts` (`bdTimes`, `outroTimes`: every word found by its line's text and then its own; the outro's SWELL and DROP are found in the recording's loudness envelope).
+
+Files: `sections/bd.ts` (shots, camera keys, slips), `bd-atlas.ts` (`Atlas`: the plate drawn in Canvas2D at load, the page shader with the ink wall, the book, the desk, the lamp), `outro.ts` (View 7 and the bird; picks the shot), `outro-coda.ts` (`Coda`: the watershed, the roads of light, the Coda's lines), `outro-colophon.ts` (the end card).
+
+### Shot table
+Spans on screen: bd 228.14–259.03, outro 259.03–303.2. bd is one continuous camera through word-keyed poses (`camKeys()` in `bd.ts`); the outro picks its shot from `sub.frameT` (`shotAt()` in `outro.ts`).
+
+| time | shot | what's on screen | lyric | file · function | copy group | constants |
+|---|---|---|---|---|---|---|
+| 228.14–235.0 | B1 THEIR SKY | close on the atlas's aquatint night (a match on br's sky), up off the page to the plate: COELUM ALTERUM, their constellations; on "AI right" CUSTOS (a lantern on a crook = their AI) floods gold; slip ALIENS WHO SOLVED THE PROBLEM WE DIDN'T. | Somewhere far, some aliens who got their AI right | `bd.ts` `camKeys` (first 4 keys), `slips`; `bd-atlas.ts` `drawCustos`, `drawCustosWash` | `E_BD.title…keeperSub`, `slipAliens` | `CUSTOS`, `FOV`, `APERTURE`; `AT.custos`, `AT.title` |
+| 235.0–242.0 | B2 THE WALL | across the gutter; from "wall" blue-black ink spreads from the plate's right edge, each star flaring machine blue as it's reached, then out; HIC FUERUNT STELLAE / here there were stars engraved in the ink on "stars"; on "night" the treaty line LINEA PACIS draws along the ink's edge with its rose wash, and the two seals stamp (theirs vermilion with the lantern, ours blue with a ring); slips THE WALL… then THEIR AI AND OURS MEET HERE, AND MAKE PEACE. | Will find a wall of eaten stars across their night | `camKeys` (keys 5–7); page shader `PAGE_FRAG` (the wall); `drawOverlays` | `E_BD.wall`, `wallSub`, `treaty`, `treatySub`, `sealTheirs/Ours`, `slipWall`, `slipPeace` | `INK`, `FRONT_END`, `LETTER`, `TREATY`, `SEALS`, `SEAL_DUR`; `WALL`, `wallR()`, `TREATY_TH`, `AT.hic`, `AT.sealTh`, `AT.treatyLabelTh`, `SEAL_SIZE` |
+| 242.0–245.3 | B3 TERRA | push in to the wall's far end: TERRA ⊕, Earth: where the wall began | They'll know we didn't mean to | `camKeys`; `drawOverlays` (TERRA layer) | `E_BD.earth`, `earthSub` | `TERRA`; `AT.terra` |
+| 245.3–251.4 | B4 YOUNG WORLDS | drift across the ink as the young worlds surface in it (MUNDI NOVI); slip ALSO LOST: YOUNG WORLDS… | That we never meant to waste it all | `camKeys`; `drawOverlays` (young layer) | `E_BD.young`, `youngSub`, `slipYoung` | `YOUNG`; `AT.young` |
+| 251.4–259.03 | B5 CLOSED | back to the whole book; on "been" the pages relax and the right half swings over; the gilt cover COELUM ALTERUM; the lamp goes out | But they'll wish we'd never been at all | `camKeys` (last keys); `Atlas.update` (close), `coverCanvas` | `E_BD.cover` | `CLOSE`, `LAMP` |
+| 259.03–270.1 | O1–O2 VIEW 7 | the locked view, all black; one swallow printed back in colour on "world", sings, slow push; the black takes it on "longer" | The world doesn't end when you die / It just doesn't last much longer | `outro.ts` `update` (shot 'view') | — | `BIRD_KEY`, `BIRD_COLOUR`, `SING`, `INKED`, `PUSH`, `BIRD_CAM` |
+| 270.1–296.1 | O3 THE CODA | the swell: No. 01's watershed in light; one road (THE STORY YOU JUST HEARD), then every road, crane down behind the story's source; the sea flares (THE ENDING); the light drains back to the spark at the source (NOT YET BEGUN); SHARED.coda engraved line by line | (instrumental swell) | `outro-coda.ts` `Coda` | `SHARED.coda`, `E_OUTRO` | `LINE_BARS`, `LINE1_LAG`, `ENGRAVE`, `STORY_RUN`, `ALL_RUN`, `RIVULET_LAG`, `DRAIN`, `CAM` (top/low/clamp/crane), `TYPE`, `STORY_MIN_R`, `STORY_MAX_XZ` |
+| 296.1–303.2 | O4 END CARD | the series' colophon on washi on the bench, the seal, the edition note | (piano decay) | `outro-colophon.ts` `drawColophon` | `SHARED.endCard`, `SHARED.series`, `E_OUTRO.colophon` | `SCALE`, `FADE`, `SEAL_AT`, `BOX` |
+
+### Notes
+- The atlas's plate and overlays are drawn into textures ONCE, on the first bd frame (`prepare` → `atlas.build()`, ≈0.3 s); reload the page to see edits to anything drawn there (every `E_BD` word but the slips). The watershed is likewise built on the first Coda frame.
+- The wall's border is one function, `wallR(θ)` in `bd-atlas.ts`, used by the shader (the ink stops there), the treaty line, the seals and which stars flare. Change its shape there only (and keep `wallR` in `PAGE_FRAG` identical).
+- Plate coordinates: P.x 0..1.6 (gutter at 0.8), P.y 0..1 bottom to top. `atlas.at(px, py)` gives the world point on the open page.
+- bd and the outro pin `cin.camera.far = 400` every sub-frame (br raises it for its night).
+
+### Recipes
+- **Change any word**: `copy.ts` › `E_BD` / `E_OUTRO`. Coda lines and end card: `SHARED` (director).
+- **Move a hit**: the reveals are constants at the top of `bd.ts`, each relative to a word in `bdTimes`; camera poses are `camKeys()` (each key is a word time, a target on the page, and an offset).
+- **Move a constellation or label**: `AT` in `bd-atlas.ts` (P coordinates); each figure's drawing is in `FIGURES` (unit coords, y up) and CUSTOS in `crookPath`/`lanternPath`/`drawCustos`.
+- **The ink's look**: `uInk`, `uInkWet`, `uPale` in `Atlas.build`; flare colour/strength in `PAGE_FRAG` (`uCher`, the `flare` line) and `uFlareW`; bloom `GLOW` in `bd.ts`.
+- **The lamp**: `LIGHT_U` (position, colour, ambient) and `lampLight()` in `bd-atlas.ts`.
+- **The Coda's camera**: `CAM.low` (along, h, fov, aim, side) per aspect; the story's road is chosen by `STORY_MIN_R` / `STORY_MAX_XZ`.
+
+### Re-render and QA
+```bash
+S=/tmp/wd-e
+npx tsx render/frames.ts --video world-3d --at 228.5,231,233.5,235.2,238,240.5,242.2,244,245.5,248,251.6,254.5,257.5 --out $S/bd --sheet
+npx tsx render/frames.ts --video world-3d --at 228.5,231,233.5,235.2,238,240.5,242.2,244,245.5,248,251.6,254.5,257.5 --w 1080 --h 1920 --out $S/bdp --sheet
+npx tsx render/frames.ts --video world-3d --at 259.8,262.5,265,266.2,268,272,277,283,290,297,302.5 --out $S/outro --sheet   # and --w 1080 --h 1920
+npx tsx render/qa-fit.ts --video world-3d --from 228.1 --to 303.2           # and --w 1080 --h 1920
+```
+
 ## Release (director)
