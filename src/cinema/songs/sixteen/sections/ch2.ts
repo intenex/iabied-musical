@@ -57,7 +57,8 @@ const B0_LINES = { z: [-7.5, -10.5, -13.5, -16.5, -19.5, -23, -27, -31], y: [2.5
 const C1_CAM = { l: { a: V(0.42, 1.12, -9.2), b: V(0.32, 1.22, -9.7), tgt: V(0, 8.6, -25.5), fov: 54 }, p: { a: V(0.34, 1.1, -9.0), b: V(0.26, 1.2, -9.5), tgt: V(0, 9.2, -24.5), fov: 74 } };
 const C1_HOOK = { origin: V(0, 6.0, -21.2), height: 0.78, up: V(0, 0.85, 0.52).normalize() };
 /** C2: low from the side, through the glass at the readout (long lens) */
-const C2_CAM = { l: { a: V(-2.4, 1.22, -3.7), b: V(-2.2, 1.25, -3.4), fov: 22, aim: V(-0.15, 0.0, 0) }, p: { a: V(-2.0, 1.3, -3.9), b: V(-1.8, 1.33, -3.6), fov: 36, aim: V(-0.4, 0.0, 0) } };
+const C2_CAM = { l: { a: V(-1.7, 1.22, -3.7), b: V(-1.5, 1.25, -3.4), fov: 22, aim: V(1.0, 0.0, 0) }, p: { a: V(-1.5, 1.3, -3.9), b: V(-1.3, 1.33, -3.6), fov: 36, aim: V(1.0, 0.0, 0) } };
+/** (the window's mullions stand at x = ±2: from these camera positions every line of sight to the panel passes between them) */
 /** C2: the script streaming across in front of the glass (z, heights; written toward −x = left to right on screen) */
 const C2_LINES = { z: [-1.15, -1.35, -1.25, -1.45, -1.3], y: [0.9, 1.08, 1.62, 1.8, 1.98], height: 0.1, x0: 3.0, x1: -5.0 };
 /** C3: low across the floor down the bell aisle toward side −1 (a → b dolly) */

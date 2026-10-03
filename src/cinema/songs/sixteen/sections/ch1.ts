@@ -348,7 +348,8 @@ const section: CinemaSection = {
       breath: c.cue.i,
       ambientGain: shot === 'S9' ? lerp(1, 0.7, seg(t, b.s9, T.end)) : 1,
       exposure: shot === 'S9' ? lerp(1.6, 3.5, seg(t, b.s9, T.end)) : 1.6,
-      glyphGain: shot === 'S2' ? 1.1 : 1,
+      // the bell aisle's script would show far behind the critical line's foot: out while the line has the frame
+      glyphGain: shot === 'S2' ? 1.1 : shot === 'S5' || shot === 'S6' ? 0 : 1,
       hookGain: shot === 'S1' ? 1 : 0,
       listenAt: V(0.2, 2.2, W.aisleZ),
       lineShow: shot === 'S5' || shot === 'S6' || shot === 'S7' ? 1 : 0.0001,
