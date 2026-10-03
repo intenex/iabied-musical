@@ -194,7 +194,7 @@ export const ARM_DEFS: Record<PuppetKind, Record<ArmPose, PoseDef>> = {
       R: { w: [0.12, 1.36, 0.24], fing: [-0.3, 0.75, 0.55], palm: [-1, 0, 0.1], pole: [0.8, -0.6, -0.1], hand: 'mic' },
     },
     mic: {
-      L: { w: [0.17, 1.0, 0.2], fing: [-0.25, 0.1, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
+      L: { w: [0.17, 1.03, 0.12], fing: [-0.25, 0.15, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
       R: { w: [0.07, 1.42, 0.22], fing: [-0.4, 0.75, 0.5], palm: [-1, 0, 0.1], pole: [0.8, -0.6, -0.1], hand: 'mic' },
     },
     point: {
@@ -206,15 +206,15 @@ export const ARM_DEFS: Record<PuppetKind, Record<ArmPose, PoseDef>> = {
       R: { w: [-0.1, 1.17, 0.24], fing: [-1, 0.1, -0.15], palm: [0, -0.2, -1], pole: [0.6, -0.6, 0.2], hand: 'mic' },
     },
     scoff: {
-      L: { w: [0.17, 1.0, 0.2], fing: [-0.25, 0.1, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
+      L: { w: [0.17, 1.03, 0.12], fing: [-0.25, 0.15, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
       R: { w: [0.36, 1.3, 0.3], fing: [0.4, 0.8, 0.3], palm: [0.2, 0.0, 1], pole: [0.6, -0.8, 0], hand: 'mic' },
     },
     protest: {
-      L: { w: [0.17, 1.0, 0.2], fing: [-0.25, 0.1, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
+      L: { w: [0.17, 1.03, 0.12], fing: [-0.25, 0.15, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
       R: { w: [0.22, 1.5, 0.22], fing: [0, 1, 0.1], palm: [-0.2, 0, 1], pole: [0.5, -0.8, -0.2], hand: 'mic' },
     },
     slam: {
-      L: { w: [0.17, 1.0, 0.2], fing: [-0.25, 0.1, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
+      L: { w: [0.17, 1.03, 0.12], fing: [-0.25, 0.15, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
       R: { w: [0.3, 1.7, 0.2], fing: [0, 0.6, 0.8], palm: [0, -1, 0], pole: [0.8, -0.4, -0.3], hand: 'mic' },
     },
     shrug: {
@@ -222,16 +222,17 @@ export const ARM_DEFS: Record<PuppetKind, Record<ArmPose, PoseDef>> = {
       R: { w: [0.38, 1.08, 0.24], fing: [0.6, 0.15, 0.8], palm: [0.1, 1, 0.2], pole: [0.4, -0.8, -0.4], hand: 'mic', shrug: 0.12 },
     },
     podium: {
-      L: { w: [0.2, 1.04, 0.3], fing: [-0.2, -0.3, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'card' },
-      R: { w: [0.2, 1.04, 0.3], fing: [-0.2, -0.3, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'mic' },
+      // (hands resting on a lectern/podium top ~1.02 m high: the palms just on it)
+      L: { w: [0.2, 1.09, 0.3], fing: [-0.2, -0.3, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'card' },
+      R: { w: [0.2, 1.09, 0.3], fing: [-0.2, -0.3, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'mic' },
     },
     take: {
       // the glove over a lectern's card stack (0.42 m in front of her, top ~1.07 m): fingertips down to the top card
-      L: { w: [0.09, 1.16, 0.3], fing: [-0.1, -0.75, 0.65], palm: [0, -1, 0.25], pole: [0.6, -0.4, -0.6], hand: 'card' },
+      L: { w: [0.09, 1.175, 0.3], fing: [-0.1, -0.75, 0.65], palm: [0, -1, 0.25], pole: [0.6, -0.4, -0.6], hand: 'card' },
       R: { w: [0.2, 1.04, 0.1], fing: [-0.55, 0.25, 0.8], palm: [-0.9, 0, 0.3], pole: [0.7, -0.5, -0.4], hand: 'mic' },
     },
     wave: {
-      L: { w: [0.17, 1.0, 0.2], fing: [-0.25, 0.1, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
+      L: { w: [0.17, 1.03, 0.12], fing: [-0.25, 0.15, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
       R: { w: [0.34, 1.62, 0.16], fing: [0.1, 1, 0.1], palm: [0, 0, 1], pole: [0.8, -0.5, -0.2], hand: 'present' },
     },
   },
@@ -249,11 +250,12 @@ export const ARM_DEFS: Record<PuppetKind, Record<ArmPose, PoseDef>> = {
       R: { w: [0.26, 0.82, 0.04], fing: [0.05, -1, 0.15], palm: [-1, 0, 0.1], pole: [0.2, 0, -1], hand: 'relaxed' },
     },
     mic: {
-      L: { w: [0.2, 0.98, 0.34], fing: [-0.15, -0.35, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'relaxed' },
-      R: { w: [0.2, 0.98, 0.34], fing: [-0.15, -0.35, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'relaxed' },
+      L: { w: [0.2, 1.065, 0.33], fing: [-0.15, 0.06, 1], palm: [0, -1, 0.06], pole: [0.5, -0.6, -0.6], hand: 'flat' },
+      R: { w: [0.2, 1.065, 0.33], fing: [-0.15, 0.06, 1], palm: [0, -1, 0.06], pole: [0.5, -0.6, -0.6], hand: 'flat' },
     },
     point: {
-      L: { w: [0.26, 0.82, 0.04], fing: [0.05, -1, 0.15], palm: [-1, 0, 0.1], pole: [0.2, 0, -1], hand: 'relaxed' },
+      // (the free hand stays resting on the podium: dropping it to his side would swing it through the top)
+      L: { w: [0.2, 1.065, 0.33], fing: [-0.15, 0.06, 1], palm: [0, -1, 0.06], pole: [0.5, -0.6, -0.6], hand: 'flat' },
       R: { w: [0.3, 1.22, 0.48], fing: [0.1, 0.1, 1], palm: [-0.3, -0.7, 0.2], pole: [0.4, -0.8, -0.3], hand: 'point' },
     },
     crossArms: {
@@ -262,15 +264,15 @@ export const ARM_DEFS: Record<PuppetKind, Record<ArmPose, PoseDef>> = {
       R: { w: [-0.085, 1.115, 0.235], fing: [-0.9, 0.15, -0.35], palm: [0.1, -0.2, -1], pole: [0.8, -0.55, 0.15], hand: 'relaxed' },
     },
     scoff: {
-      L: { w: [0.2, 0.98, 0.34], fing: [-0.15, -0.35, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'relaxed' },
+      L: { w: [0.2, 1.065, 0.33], fing: [-0.15, 0.06, 1], palm: [0, -1, 0.06], pole: [0.5, -0.6, -0.6], hand: 'flat' },
       R: { w: [0.42, 1.2, 0.34], fing: [0.55, 0.7, 0.3], palm: [0.3, 0.0, 1], pole: [0.6, -0.8, 0], hand: 'present' },
     },
     protest: {
-      L: { w: [0.2, 0.98, 0.34], fing: [-0.15, -0.35, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'relaxed' },
+      L: { w: [0.2, 1.065, 0.33], fing: [-0.15, 0.06, 1], palm: [0, -1, 0.06], pole: [0.5, -0.6, -0.6], hand: 'flat' },
       R: { w: [0.24, 1.42, 0.24], fing: [-0.05, 1, 0.1], palm: [-0.3, 0, 1], pole: [0.5, -0.8, -0.2], hand: 'point' },
     },
     slam: {
-      L: { w: [0.2, 0.98, 0.34], fing: [-0.15, -0.35, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'relaxed' },
+      L: { w: [0.2, 1.065, 0.33], fing: [-0.15, 0.06, 1], palm: [0, -1, 0.06], pole: [0.5, -0.6, -0.6], hand: 'flat' },
       R: { w: [0.26, 1.5, 0.3], fing: [0, 0.4, 1], palm: [0, -1, 0.2], pole: [0.8, -0.4, -0.3], hand: 'flat' },
     },
     shrug: {
@@ -278,12 +280,12 @@ export const ARM_DEFS: Record<PuppetKind, Record<ArmPose, PoseDef>> = {
       R: { w: [0.42, 0.98, 0.26], fing: [0.6, 0.1, 0.8], palm: [0.1, 1, 0.2], pole: [0.4, -0.8, -0.4], hand: 'present', shrug: 0.14 },
     },
     podium: {
-      L: { w: [0.2, 0.98, 0.34], fing: [-0.15, -0.35, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'relaxed' },
-      R: { w: [0.2, 0.98, 0.34], fing: [-0.15, -0.35, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'relaxed' },
+      L: { w: [0.2, 1.065, 0.33], fing: [-0.15, 0.06, 1], palm: [0, -1, 0.06], pole: [0.5, -0.6, -0.6], hand: 'flat' },
+      R: { w: [0.2, 1.065, 0.33], fing: [-0.15, 0.06, 1], palm: [0, -1, 0.06], pole: [0.5, -0.6, -0.6], hand: 'flat' },
     },
     take: {
-      L: { w: [0.2, 0.98, 0.34], fing: [-0.15, -0.35, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'relaxed' },
-      R: { w: [0.2, 0.98, 0.34], fing: [-0.15, -0.35, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'relaxed' },
+      L: { w: [0.2, 1.065, 0.33], fing: [-0.15, 0.06, 1], palm: [0, -1, 0.06], pole: [0.5, -0.6, -0.6], hand: 'flat' },
+      R: { w: [0.2, 1.065, 0.33], fing: [-0.15, 0.06, 1], palm: [0, -1, 0.06], pole: [0.5, -0.6, -0.6], hand: 'flat' },
     },
     wave: {
       L: { w: [0.26, 0.82, 0.04], fing: [0.05, -1, 0.15], palm: [-1, 0, 0.1], pole: [0.2, 0, -1], hand: 'relaxed' },

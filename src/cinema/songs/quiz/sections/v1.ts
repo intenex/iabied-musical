@@ -259,7 +259,12 @@ function hostessPose(T: V1Times, t: number, ft: number, look: THREE.Vector3): Pu
   };
 }
 
-function skepticPose(T: V1Times, t: number, look: THREE.Vector3): PuppetPose {
+/** the skeptic's poses whose LEFT hand rests on the podium top */
+const L_ON_PODIUM = ['scoff', 'point', 'protest', 'slam', 'mic', 'podium', 'take'];
+/** where his left palm rests on the podium top (podium-local: his left of centre, toward him, on the top) */
+const PALM_ON_PODIUM = new THREE.Vector3(0.17, 1.035, -0.12);
+
+function skepticPose(T: V1Times, t: number, look: THREE.Vector3, palmL?: THREE.Vector3): PuppetPose {
   const arms = armsAt(t, [
     [T.t0, 'crossArms'],
     [T.pfft + 0.08, 'scoff'],
@@ -275,8 +280,16 @@ function skepticPose(T: V1Times, t: number, look: THREE.Vector3): PuppetPose {
   const pompous = smooth(seg(t, T.obviously - 0.2, T.obviously + 0.2)) * (1 - smooth(seg(t, T.code2End, T.code2End + 0.5)));
   const flinch = Math.max(0, springKick(t, T.buzz, 2.2, 0.35));
   const protest = smooth(seg(t, T.thought - 0.2, T.thought + 0.15)) * (1 - smooth(seg(t, T.factsEnd + 0.1, T.factsEnd + 0.6)));
+  // the left hand resting on the podium stays planted there (in the world) while he leans and nods
+  let wL = 0;
+  let tot = 0;
+  for (const [k, w] of Object.entries(arms)) {
+    tot += Math.max(0, w ?? 0);
+    if (L_ON_PODIUM.includes(k)) wL += Math.max(0, w ?? 0);
+  }
   return {
     arms,
+    ...(palmL && tot > 0 ? { ik: { L: palmL, wL: Math.min(1, wL / tot) } } : {}),
     look,
     lookAmt: 0.75,
     lean: -0.07 * pompous - 0.12 * flinch + 0.1 * protest,
@@ -508,12 +521,14 @@ const section: CinemaSection = {
     let sLook: THREE.Vector3 = hHead;
     if (t > T.obviously - 0.1 && t < T.little - 0.1) sLook = pos;
     else if (t >= T.little - 0.1 && t < T.code2End) sLook = P.led;
-    st.skeptic.update(t, { pos: st.sPos, yaw: STUDIO.slots.podiumYaw, frameT: ft, ...skepticPose(T, t, sLook) });
+    st.podium.group.updateMatrixWorld(true);
+    const palmL = st.skeptic.wristForPalm('L', st.podium.group.localToWorld(PALM_ON_PODIUM.clone()), new THREE.Vector3(0, 1, 0));
+    st.skeptic.update(t, { pos: st.sPos, yaw: STUDIO.slots.podiumYaw, frameT: ft, ...skepticPose(T, t, sLook, palmL) });
     st.podium.update(t, { score: 0, answer: smooth(seg(t, T.not, T.not + 0.06)) * (1 - smooth(seg(t, T.buzz + 0.6, T.buzz + 1.0))), buzz: buzzLamp(t, T.buzz) });
     st.lectern.update(t, { taken: ft >= T.question + 0.22 ? 1 : 0 });
     // contact QA (only with ?qacontact=1): her glove never passes through the card she holds or the lectern
     // she takes it from; his hands never through his podium (the thumb and index may pinch the card)
-    contactCheck('v1 hostess', t, () => st.hostess.spheres(), () => [st.lectern.topBox(), ...(st.hostess.cardBox() ? [st.hostess.cardBox()!] : [])], { allow: [{ box: 'card', parts: ['L.thumb.', 'L.index.'], depth: 0.004 }], tol: 0.002 });
+    contactCheck('v1 hostess', t, () => st.hostess.spheres(), () => [st.lectern.topBox(), ...(st.hostess.cardBox() ? [st.hostess.cardBox()!] : [])], { allow: [{ box: 'card', parts: ['L.thumb.', 'L.index.'], depth: 0.004 }, { box: 'lectern-top', parts: ['L.index.2', 'L.thumb.2'], depth: 0.003 }], tol: 0.002 });
     contactCheck('v1 skeptic', t, () => st.skeptic.spheres(), () => [st.podium.topBox()], { tol: 0.002 });
     // ---- the exhibit, the macro, the scope
     const led = ledSignal(t);

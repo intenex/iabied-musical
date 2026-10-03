@@ -116,7 +116,7 @@ export interface HandShape {
   thumb: number;
   /** finger fan 0..1 */
   spread: number;
-  /** thumb across the palm 0..1 */
+  /** thumb across the palm 0..1 (negative lifts it toward the back of the hand: a hand laid flat) */
   thumbIn?: number;
 }
 
@@ -126,7 +126,8 @@ export const HAND_SHAPES = {
   mic: { curl: [0.78, 0.82, 0.85, 0.88], thumb: 0.55, spread: 0.0, thumbIn: 0.85 },
   point: { curl: [0.0, 0.92, 0.96, 0.98], thumb: 0.6, spread: 0.0, thumbIn: 0.9 },
   present: { curl: [0.08, 0.1, 0.13, 0.16], thumb: 0.05, spread: 0.35, thumbIn: 0.0 },
-  flat: { curl: [0.02, 0.02, 0.03, 0.04], thumb: 0.05, spread: 0.12, thumbIn: 0.05 },
+  /** a hand laid flat on a surface (the thumb lifted alongside the index, not hanging below the palm) */
+  flat: { curl: [0.02, 0.02, 0.03, 0.04], thumb: 0.05, spread: 0.12, thumbIn: -0.6 },
   fist: { curl: [0.95, 0.97, 0.98, 1.0], thumb: 0.8, spread: 0.0, thumbIn: 0.9 },
 } satisfies Record<string, HandShape>;
 
@@ -806,6 +807,8 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
         const towardHer = nW.dot(headW.sub(P)) > 0;
         const turn = (towardHer ? 0 : Math.PI) + Math.PI * (p.cardOut ?? 0);
         card.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), turn));
+        // while it turns the card slides out of the pinch a little (so it never sweeps through the curled fingers)
+        card.translateZ(0.045 * Math.sin(Math.PI * Math.min(1, Math.max(0, p.cardOut ?? 0))));
         const text = p.cardText ?? PUPPETS.card.label(p.card);
         if (text !== cardShown) {
           const tx = cardTex.get(text);

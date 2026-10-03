@@ -605,7 +605,8 @@ export class Lectern {
     // the slanted top (tilted toward her, at the back) with a card tray
     const top = new THREE.Group();
     top.position.set(0, S.h - 0.04, 0);
-    top.rotation.x = S.slope;
+    // the reading slope: down toward her (her side, -z, is the low edge; the lip there stops the cards)
+    top.rotation.x = -S.slope;
     this.topMesh = box(S.w, 0.03, S.d, gold, 0, 0, 0);
     top.add(this.topMesh);
     top.add(box(S.w * 0.86, 0.006, S.d * 0.8, black, 0, 0.017, 0));
