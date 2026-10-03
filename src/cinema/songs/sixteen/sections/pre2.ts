@@ -56,8 +56,9 @@ const CAM = {
   P1b: { l: { pos: V(0.45, 5.9, -6.2), tgt: V(-0.8, 0, -1.85), fov: 46 }, p: { pos: V(0.2, 7.2, -5.9), tgt: V(-0.9, 0, -1.75), fov: 66 } },
   P2a: { l: { pos: V(-0.85, 2.75, -5.0), tgt: V(-2.55, 0, -1.8), fov: 42 }, p: { pos: V(-0.9, 3.4, -5.4), tgt: V(-2.5, 0, -1.8), fov: 60 } },
   P2b: { l: { pos: V(-1.2, 2.55, -4.8), tgt: V(-3.05, 0, -1.85), fov: 40 }, p: { pos: V(-1.2, 3.2, -5.2), tgt: V(-2.9, 0, -1.85), fov: 58 } },
-  P3a: { l: { pos: V(-4.3, 1.35, -4.9), tgt: V(-6.4, 0.45, -2.15), fov: 38 }, p: { pos: V(-4.5, 1.4, -5.2), tgt: V(-6.4, 0.5, -2.15), fov: 54 } },
-  P3b: { l: { pos: V(-4.75, 1.1, -4.2), tgt: V(-6.4, 0.5, -2.15), fov: 36 }, p: { pos: V(-4.95, 1.15, -4.5), tgt: V(-6.4, 0.52, -2.15), fov: 52 } },
+  // along the open strip in front of the glass (z > −3.8: the racks start at −4), looking left at the goal
+  P3a: { l: { pos: V(-2.9, 1.25, -3.05), tgt: V(-6.4, 0.45, -2.15), fov: 38 }, p: { pos: V(-2.7, 1.35, -3.1), tgt: V(-6.4, 0.5, -2.15), fov: 54 } },
+  P3b: { l: { pos: V(-3.85, 0.95, -3.25), tgt: V(-6.4, 0.5, -2.15), fov: 36 }, p: { pos: V(-3.7, 1.05, -3.3), tgt: V(-6.4, 0.52, -2.15), fov: 52 } },
   P4a: { l: { pos: V(-1.9, 3.8, -7.4), tgt: V(-2.2, 0.2, -1.8), fov: 46 }, p: { pos: V(-1.9, 4.8, -7.8), tgt: V(-2.2, 0.3, -1.8), fov: 66 } },
   P4b: { l: { pos: V(0.2, 7.6, -9.4), tgt: V(-1.5, 0.9, -1.4), fov: 50 }, p: { pos: V(0.1, 9.0, -9.6), tgt: V(-1.5, 1.2, -1.4), fov: 70 } },
 };
@@ -101,6 +102,11 @@ const section: CinemaSection = {
     log.panel.group.position.copy(HALL.slots.panel);
     log.panel.group.rotation.y = HALL.slots.panelYaw;
     ctx.group.add(log.group, log.panel.group);
+    // the control room's light spills out through the glass onto the floor where the map is drawn
+    const spill = new THREE.SpotLight(0xdfeee6, 34, 16, 0.85, 0.85, 1.1);
+    spill.position.set(-0.6, 2.7, 1.2);
+    spill.target.position.set(-1.6, 0, -2.6);
+    ctx.group.add(spill, spill.target);
     const map = new PlanMap(chorusEnv(cin.renderer), { origin: ORIGIN, start: T.its1 - PATH_LEAD, every: PATH_EVERY, goalAt: GOAL });
     map.writeGoal(T.want - MARK.lead, T.want - MARK.lead + MARK.dur, camOf('P3b', false).pos, 0.9);
     ctx.group.add(map.group);
@@ -176,6 +182,7 @@ const section: CinemaSection = {
       room: { light: 1, green: 1, door: 0 },
       tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
       floor: { reflect: 0.7 },
+      darkroom: { lamp: 0.25 },
     });
     S.log.update(t);
     gradeExposure(cin);

@@ -208,7 +208,7 @@ export class PlanMap {
           // outside paths brighten as they go (more of whatever it wants); inside ones stay dim
           return p.out ? 0.35 + 0.65 * Math.pow(u, 1.4) * p.end : 0.3;
         },
-        { t0: p.t0, t1: p.t1, keep: true, width: p.out ? 0.03 : 0.022, intensity: p.out ? 1.5 : 0.9, color: p.out ? SH.violet : SH.cherenkov, core: p.out ? SH.violetHot : SH.core, head: 1, speedRef: 0 },
+        { t0: p.t0, t1: p.t1, keep: true, width: p.out ? 0.032 : 0.02, intensity: p.out ? 1.6 : 0.6, color: p.out ? SH.violet : SH.cherenkov, core: p.out ? SH.violetHot : '#9FB8FF', head: 1, speedRef: 0 },
       );
     }
     this.trails.build();

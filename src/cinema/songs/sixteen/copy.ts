@@ -392,7 +392,7 @@ export const V2 = {
     /** HUD labels on each picture (the mapping, plain) */
     old: 'THE OLD WAY TO SAY IT: A GOD THROWS LIGHTNING',
     new: 'THE NEW WAY: ELECTRICITY AND AIR PRESSURE',
-    caption: 'SAME STORM, NEW LANGUAGE',
+    caption: 'SAME STORM, NEW LANGUAGE. SABLE’S THINKING CHANGED LIKE THIS.',
   },
   /**
    * E1 · "He hears nothing he was trained on" (132.85–136.55): the new violet shapes stream past the

@@ -106,16 +106,16 @@ const APERTURE = { wide: 0.012, close: 0.006, macro: 0.0018 };
 /** cameras (world, metres): l = 16:9, p = 9:16 */
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const CAM = {
-  A1a: { l: { pos: V(-0.7, 1.75, -2.6), tgt: V(0.3, 2.05, -30), fov: 40 }, p: { pos: V(-0.4, 1.7, -2.4), tgt: V(0.2, 2.3, -30), fov: 64 } },
-  A1b: { l: { pos: V(-0.45, 1.85, -4.4), tgt: V(0.3, 2.0, -30), fov: 38 }, p: { pos: V(-0.25, 1.8, -4.2), tgt: V(0.2, 2.25, -30), fov: 62 } },
-  A2a: { l: { pos: V(-1.45, 1.92, -4.75), tgt: V(-0.75, 1.86, -7.0), fov: 36 }, p: { pos: V(-1.35, 1.9, -4.6), tgt: V(-1.0, 1.86, -7.0), fov: 50 } },
-  A2b: { l: { pos: V(-0.55, 1.9, -4.95), tgt: V(0.05, 1.82, -7.0), fov: 36 }, p: { pos: V(-0.2, 1.88, -4.8), tgt: V(0.25, 1.82, -7.0), fov: 50 } },
+  A1a: { l: { pos: V(-0.8, 2.7, -2.8), tgt: V(0.3, 2.0, -26), fov: 40 }, p: { pos: V(-0.5, 2.6, -2.6), tgt: V(0.2, 2.3, -26), fov: 64 } },
+  A1b: { l: { pos: V(-0.45, 1.95, -5.2), tgt: V(0.3, 2.1, -26), fov: 38 }, p: { pos: V(-0.25, 1.9, -5.0), tgt: V(0.2, 2.3, -26), fov: 62 } },
+  A2a: { l: { pos: V(-1.45, 1.9, -4.6), tgt: V(-0.75, 1.98, -7.0), fov: 38 }, p: { pos: V(-1.35, 1.88, -4.4), tgt: V(-1.0, 1.98, -7.0), fov: 52 } },
+  A2b: { l: { pos: V(-0.55, 1.88, -4.8), tgt: V(0.05, 1.95, -7.0), fov: 38 }, p: { pos: V(-0.2, 1.86, -4.6), tgt: V(0.25, 1.95, -7.0), fov: 52 } },
   E1a: { l: { pos: V(1.1, 1.72, -7.12), tgt: V(1.8, 2.16, -8.5), fov: 36 }, p: { pos: V(1.2, 1.7, -7.05), tgt: V(1.8, 2.12, -8.5), fov: 52 } },
   E1b: { l: { pos: V(1.22, 1.8, -7.42), tgt: V(1.8, 2.16, -8.5), fov: 34 }, p: { pos: V(1.3, 1.78, -7.35), tgt: V(1.8, 2.12, -8.5), fov: 50 } },
   E2a: { l: { pos: V(0.15, 1.62, 5.55), tgt: V(0.6, 1.72, 6.87), fov: 34 }, p: { pos: V(0.25, 1.62, 5.4), tgt: V(0.6, 1.72, 6.87), fov: 52 } },
   E2b: { l: { pos: V(2.35, 1.35, 3.05), tgt: V(1.8, 0.98, 1.6), fov: 34 }, p: { pos: V(2.2, 1.4, 3.15), tgt: V(1.8, 0.98, 1.6), fov: 52 } },
-  Fa: { l: { pos: V(-1.3, 1.38, -7.42), tgt: V(-1.99, 1.27, -7.6), fov: 34 }, p: { pos: V(-1.02, 1.4, -7.45), tgt: V(-1.99, 1.24, -7.6), fov: 48 } },
-  Fb: { l: { pos: V(-1.22, 1.42, -7.3), tgt: V(-1.97, 1.27, -7.95), fov: 36 }, p: { pos: V(-0.95, 1.44, -7.3), tgt: V(-1.97, 1.24, -8.0), fov: 50 } },
+  Fa: { l: { pos: V(-1.3, 1.38, -7.42), tgt: V(-1.99, 1.27, -7.6), fov: 34 }, p: { pos: V(-0.62, 1.42, -7.4), tgt: V(-1.99, 1.22, -7.6), fov: 50 } },
+  Fb: { l: { pos: V(-1.22, 1.42, -7.3), tgt: V(-1.97, 1.27, -7.95), fov: 36 }, p: { pos: V(-0.55, 1.45, -7.25), tgt: V(-1.97, 1.22, -7.95), fov: 52 } },
   Ga: { l: { pos: V(1.62, 2.66, -10.95), tgt: V(0.05, 2.95, -11.15), fov: 34 }, p: { pos: V(1.9, 2.62, -11.0), tgt: V(0.05, 2.95, -11.15), fov: 50 } },
   Gb: { l: { pos: V(1.48, 2.7, -11.1), tgt: V(0.05, 2.95, -11.2), fov: 33 }, p: { pos: V(1.75, 2.66, -11.15), tgt: V(0.05, 2.95, -11.2), fov: 49 } },
 };
@@ -425,7 +425,7 @@ const section: CinemaSection = {
     // ---- the guard: still, its lamp green; the ear follows the nearest pen
     const g0 = bellGong();
     const pen = S.stream.nearestPen(t, g0);
-    S.bell.update({ t, listen: shot === 'B' ? smooth(seg(t, T.listen - 0.3, T.listen + 0.2)) * 0.9 + 0.1 : 0.7, lamp: 1, earAt: pen ?? undefined });
+    S.bell.update({ t, listen: shot === 'B' ? smooth(seg(t, T.listen - 0.3, T.listen + 0.2)) * 0.9 + 0.1 : 0.7, lamp: guardShot ? 1 : 0.35, earAt: pen ?? undefined });
 
     // ---- the hall, the log, the stream
     const era = eraAt(S.era, t);
@@ -470,7 +470,12 @@ const section: CinemaSection = {
     const inHall = shot === 'A1' || shot === 'A2' || shot === 'E1';
     // portrait: the run readout sits at the top centre, so captions drop below it
     const capY = P ? (inHall ? 0.2 : 0.13) : 0.12;
-    if (shot === 'A1') caption(cin, V2.hour.caption, { id: 'sixteen/v2/cap-hour', y: capY, a: seg(t, T.t0 + 0.6, T.t0 + 1.0), frame: 15 });
+    if (shot === 'A1') {
+      caption(cin, V2.hour.caption, { id: 'sixteen/v2/cap-hour', y: capY, a: seg(t, T.t0 + 0.6, T.t0 + 1.0), frame: 15 });
+      // for viewers landing here: the lines of light are Sable's thinking
+      const lp = cin.project(V(-0.6, 2.2, -16));
+      if (lp.visible) tag(cin, V2.hour.stream, lp.x - (P ? 0 : 260), lp.y + (P ? 260 : 190), { id: 'sixteen/v2/tag-stream-a1', a: seg(t, T.t0 + 1.6, T.t0 + 2.0), tx: lp.x, ty: lp.y, align: P ? 'center' : 'right' });
+    }
     if (shot === 'A2') caption(cin, V2.hour.caption2, { id: 'sixteen/v2/cap-hour2', y: capY, a: seg(t, T.db[2] + 0.3, T.db[2] + 0.7), frame: 15 });
     if (shot === 'B') caption(cin, V2.guard.caption, { id: 'sixteen/v2/cap-guard', y: capY, a: seg(t, T.guard, T.guard + 0.3), frame: 16 });
     if (shot === 'C') caption(cin, V2.poster.caption, { id: 'sixteen/v2/cap-poster', y: P ? 0.1 : 0.1, a: seg(t, T.yesterday + 0.1, T.yesterday + 0.4), frame: 17 });
@@ -478,7 +483,7 @@ const section: CinemaSection = {
       const old = 1 - seg(t, T.language - 0.1, T.language + 0.2);
       const nu = seg(t, T.language + 0.25, T.language + 0.55);
       tag(cin, V2.storm.old, cin.W * 0.5, cin.H * (P ? 0.12 : 0.11), { id: 'sixteen/v2/tag-old', a: old * seg(t, T.now, T.now + 0.3), size: P ? 30 : 26 });
-      caption(cin, V2.storm.caption, { id: 'sixteen/v2/cap-storm', y: P ? 0.11 : 0.1, w: P ? 0.7 : 0.4, a: seg(t, T.language + 0.2, T.language + 0.5), frame: 18 });
+      caption(cin, V2.storm.caption, { id: 'sixteen/v2/cap-storm', y: P ? 0.11 : 0.1, w: P ? 0.8 : 0.5, a: seg(t, T.language + 0.2, T.language + 0.5), frame: 18 });
       tag(cin, V2.storm.new, cin.W * 0.5, cin.H * (P ? 0.2 : 0.205), { id: 'sixteen/v2/tag-new', a: nu, size: P ? 30 : 26, color: '#D9C9FF' });
     }
     if (shot === 'E1') {

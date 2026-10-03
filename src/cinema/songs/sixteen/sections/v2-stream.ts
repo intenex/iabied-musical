@@ -14,7 +14,7 @@ import { SH } from '../palette.ts';
  * and Cherenkov blue, the newest branched and violet.
  *
  * Three families, all lines across the aisle (written left to right, +x):
- *   NOTES   down the aisle beyond the tripod (z −12 … −46), at head height and above: the hall filling
+ *   NOTES   down the aisle beyond the guard (z −9.6 … −46), at head height and above: the hall filling
  *           with script; kept (the exposure keeps every line)
  *   HERO    three lines close to the near end (z = HERO.z) for the first hour's close-up, written with
  *           eras that step from old to new so the drift reads at a glance; kept
@@ -39,7 +39,7 @@ export const STREAM = {
   every: 0.32,
   everyGuard: 0.42,
   /** NOTES depth range (m, z) and heights */
-  z: [-12, -46] as [number, number],
+  z: [-9.6, -46] as [number, number],
   y: [1.05, 3.2] as [number, number],
   /** ribbon width (m) and intensity */
   width: 0.0105,
