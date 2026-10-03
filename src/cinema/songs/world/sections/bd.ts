@@ -82,10 +82,10 @@ function camKeys(portrait: boolean): { t: number; tgt: THREE.Vector3; off: THREE
     { t: T.night, tgt: a(1.22, 0.47), off: v(P ? -0.3 : -0.8, 8.2, 6.0), f: 1 },
     // B3: in to TERRA
     { t: T.night + 1.6, tgt: a(P ? 1.12 : 1.18, 0.42), off: v(P ? -0.3 : -0.8, 8.6, 6.4), f: 1 },
-    { t: T.know + 1.4, tgt: P ? a(1.47, 0.35) : a(1.44, 0.35), off: v(P ? -0.2 : -0.5, 2.9, 2.6), f: 1 },
+    { t: T.know + 1.4, tgt: P ? a(1.39, 0.34) : a(1.42, 0.35), off: P ? v(-0.1, 4.1, 3.0) : v(-0.5, 2.9, 2.6), f: 1 },
     // B4: across the ink, the young worlds
-    { t: T.never + 0.6, tgt: P ? a(1.4, 0.36) : a(1.36, 0.36), off: v(P ? -0.2 : -0.6, 4.1, 3.4), f: 1 },
-    { t: T.allEnd + 1.6, tgt: P ? a(1.36, 0.4) : a(1.3, 0.42), off: v(P ? -0.3 : -0.8, 5.8, 4.6), f: 1 },
+    { t: T.never + 0.6, tgt: P ? a(1.42, 0.33) : a(1.36, 0.36), off: P ? v(-0.1, 5.0, 3.8) : v(-0.6, 4.1, 3.4), f: 1 },
+    { t: T.allEnd + 1.6, tgt: P ? a(1.38, 0.38) : a(1.3, 0.42), off: P ? v(-0.2, 6.8, 5.0) : v(-0.8, 5.8, 4.6), f: 1 },
     // B5: back to the whole book, then down onto its closed cover
     { t: T.been, tgt: v(0, 0.6, 0.2), off: v(0, P ? 26 : 15.5, P ? 13 : 10), f: 1 },
     { t: T.all2End + 0.8, tgt: v(-1.6, 0.9, 0.2), off: v(0, P ? 22 : 13.5, P ? 11 : 8.5), f: 1 },

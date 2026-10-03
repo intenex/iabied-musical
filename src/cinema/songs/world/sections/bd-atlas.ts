@@ -62,7 +62,7 @@ export const AT = {
   legend: { x: 0.085, y: 0.105, w: 0.2, h: 0.11 },
   /** the wall's lettering (a gentle arc, inside the ink) */
   hic: { x: 1.33, y: 0.53, w: 0.36 },
-  terra: { x: 1.47, y: 0.37 },
+  terra: { x: 1.43, y: 0.37 },
   treatyLabelTh: Math.PI * 0.63,
   sealTh: Math.PI * 1.13,
   young: [
@@ -1089,7 +1089,7 @@ function drawOverlays(stars: Star[]) {
     te.stroke();
   }
   drawFitted(te, fitText(te, E_BD.earth, { x: tx - 0.07 * K, y: ty + tR * 3.0, w: 0.14 * K, h: 0.03 * K }, { id: 'world/bd/terra', family: 'Fraunces', weight: 640, italic: true, maxSize: 70, minSize: 14, tracking: 0.25, upper: true, align: 'center', valign: 'middle', padding: 2 }));
-  drawFitted(te, fitText(te, E_BD.earthSub, { x: tx - 0.11 * K, y: ty + tR * 3.0 + 0.036 * K, w: 0.2 * K, h: 0.024 * K }, { id: 'world/bd/terra-sub', family: 'Fraunces', weight: 420, italic: true, maxSize: 48, minSize: 12, align: 'center', valign: 'middle', padding: 1, maxLines: 1 }));
+  drawFitted(te, fitText(te, E_BD.earthSub, { x: tx - 0.09 * K, y: ty + tR * 3.0 + 0.036 * K, w: 0.18 * K, h: 0.024 * K }, { id: 'world/bd/terra-sub', family: 'Fraunces', weight: 420, italic: true, maxSize: 48, minSize: 12, align: 'center', valign: 'middle', padding: 1, maxLines: 1 }));
   const aux2 = packed(o2);
   // free the scratch canvas
   SCRATCH = null;
