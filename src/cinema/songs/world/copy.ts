@@ -167,4 +167,73 @@ export const B_V2 = {
 
 // ============================================================== D · BR (builder D)
 
+/**
+ * BR (185.34–228.14 on screen, sections/br.ts; the wall of sound, BOTH and the
+ * choir): the routes to black, then probes to every star. src: book Ch. 9 (the
+ * doubling hits the heat limit, not a fuel limit; the Earth radiates more heat
+ * when it's hotter, so it lets the Earth get hot; the oceans boil off as
+ * coolant; anyone still alive dies; or solar cells over the crops; or the Sun
+ * dark behind Dyson swarms; "One way or another, the world fades to black";
+ * the matter of Earth made into factories, panels, generators, computers and
+ * probes to other stars); Ch. 5 (factories run at a few hundred degrees, hot
+ * enough to boil the oceans; it needn't hate us to use our atoms); brief ›
+ * Facts › why hotter radiates more (Stefan–Boltzmann: twice the absolute
+ * temperature sheds 16 times the heat; 15 °C = 288 K, 300 °C ≈ 573 K ≈ ×2);
+ * storyboard › BR.
+ */
+export const D_BR = {
+  /** A · THE DIAGRAM (185.34 → "So"): a printed plate of two Earths, "A hotter world sheds heat faster" */
+  diagram: {
+    /** the plate's cartouche: [title, subtitle] */
+    cartouche: ['HOTTER RADIATES MORE', 'WHY IT LETS THE EARTH GET HOT'] as [string, string],
+    /** under each Earth (cool on the left / top, hot on the right / bottom) */
+    cool: 'A COOL EARTH',
+    coolTemp: '15 °C, AS TODAY',
+    hot: 'A HOT EARTH',
+    hotTemp: '300 °C',
+    /** beside the hot Earth's heat arrows (from "faster"): twice the absolute temperature sheds 16× the heat */
+    times: '×16 THE HEAT',
+    /** the plate's footer slip (from "heat") */
+    caption: 'MORE HEAT OUT = MORE MACHINES IT CAN RUN',
+  },
+  /** B–C · THE THERMOMETER slip printed into the view ("So it lets the Earth get hot" → "machines") */
+  thermo: {
+    title: 'THE EARTH',
+    /** the marks (°C) and their labels; the column passes WATER BOILS on "boil" */
+    marks: [
+      { c: 15, label: 'TODAY' },
+      { c: 100, label: 'WATER BOILS' },
+      { c: 300, label: 'ITS MACHINES RUN HOT' },
+    ],
+    deg: (c: number) => `${Math.round(c)}°`,
+  },
+  /** C · "Not from hate, we're just in the way" (from "hate"): src storyboard › BR; Ch. 5 + Ch. 9 */
+  hate: 'NOT HATE. WE’RE MADE OF ATOMS IT CAN USE, ON A PLANET IT’S USING AS A RADIATOR.',
+  /** D · "The oceans boil away to cool its machines" (from "machines"): the one flat line about the deaths (the book states them in one sentence; nothing is shown) */
+  boil: 'THE SEA BECOMES ITS COOLANT.',
+  boilSub: 'Anyone still alive dies.',
+  /** E · THE TRIPTYCH ("Solar panels" → "dark"): three sheets of the same view, one route each (the book offers them as alternatives, not steps) */
+  triptych: {
+    /** the strip over the three sheets (callback: the intro's "One way it could go") */
+    header: 'THREE WAYS IT COULD GO',
+    /** each sheet's slip: [route, how] */
+    routes: [
+      ['HEAT', 'the sea boils off'],
+      ['OR GLASS', 'solar cells over the crops'],
+      ['OR A SWARM', 'panels wrapped around the sun'],
+    ] as [string, string][],
+    /** on "dark", over the three black sheets (the book's sentence, Ch. 9) */
+    black: 'ONE WAY OR ANOTHER, THE WORLD FADES TO BLACK.',
+  },
+  /** F · THE NIGHT PRINT ("Probes to every star" ×3): after Hiroshige's fireworks over the river */
+  night: {
+    /** its cartouche: [series, title] (no number: View 7 is the outro's black print) */
+    cartouche: ['VIEWS OF THE SAME WIRE', 'FIREWORKS FOR NO ONE'] as [string, string],
+    /** first "Probes" (from "every"): what the Earth became (book Ch. 9) */
+    converted: 'THE EARTH ITSELF IS MADE INTO FACTORIES, COMPUTERS AND PROBES.',
+    /** the map key in the corner (from the first star reached): a machine-blue dot = */
+    legend: 'A STAR IT HAS CLAIMED',
+  },
+};
+
 // ============================================================== E · BD + OUTRO (builder E)
