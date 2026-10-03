@@ -14,7 +14,7 @@ Status after the short resume stint (2026-10-03). Everything below is committed 
 ## Resume stint (2026-10-03) done
 - sh-c's ask: hall rail/aisle streams now wrap inside their own block and fade at the ends (76fa264), no bars across cross aisles.
 - Intro fixes (2845cb3): leaf shutter blades now visible (in front of the housing cap) and swing open about their pivots on 'Begin.'; soft flash sprite; lens framed frontally; banner framed at the print line (block letters legible, could be closer still); plate closer, lamp dimmer (legible gold line and zeros); timer moved up the leg; rising streams gentler.
-- STILL BROKEN: the ghost's hand on the timer (I7) does not appear. Suspects: the camera (0.4 m from the dial) sits inside the ghost's bounding box (margin 0.32 m) and the inside/back-face path in Ghost.onBeforeRender may not draw; or the reach clamps short (shoulder 1.47 m, dial ~1.08 m, ghost 0.55 m away, arm 0.59 m). Debug: render 20.9 with opacity 1, smear 0; try a smaller box margin or move the ghost so the camera is outside its box; if needed a dedicated hand mesh.
+- FIXED (second stint): the I7 ghost hand. Cause: the arm stopped short of the dial (shoulder too far and too high) and from the close-up the hand landed outside the frame. Now the ghost stands within reach on the close-up's frame-right side (`GHOST_FROM_DIAL`), fainter (`GHOST_OPACITY` 0.3) so the dial reads through it; Ghost box margin 0.32 → 0.22 m. Frame: scratchpad sh-a/g6 (20.9 s). Next polish: the ghost body still fills frame right; a slightly tighter framing or a lower shoulder (crouch) would show more hand and less torso.
 
 ## Rubric state (honest, landscape; portrait not yet reviewed)
 - Intro: I6 reveal / I10 trails ≈ 3 (racks too plain at mid distance, lit hall flat); I8 plate ≈ 3 (lamp was blown out, fixed but unreviewed); I4 exterior ≈ 2–3 (reframed, unreviewed); I1–I3 printer shots ≈ 3 (paper exposure lowered, unreviewed); I7 timer ≈ 3+ (the ghost hand still not visible in frame: check reach target / camera); I9 lens ≈ 2–3 (new tripod model, unreviewed).
@@ -22,7 +22,7 @@ Status after the short resume stint (2026-10-03). Everything below is committed 
 - Style: the medium reads (trails, halation, ghosts), but needs more detail and wit per shot.
 
 ## Next, in order
-1. Fix the I7 ghost hand (see above). Then render intro review times in both aspects; I4 exterior (halation flare on the right is large; sign small), I2 banner closer, I9 check the open iris clears fully (blade swing 1.9 rad).
+1. Render intro review times in both aspects; I4 exterior (halation flare on the right is large; sign small), I2 banner closer, I9 check the open iris clears fully (blade swing 1.9 rad).
 2. Outro review round 1 (times in the brief): check E's darkroom framings, the ghosts at the printer, loupe magnification, windows wall, end card legibility; continuity at 223.6 with E's final (E's end state is in FROM_FINAL).
 3. Hall polish for everyone: rack detail at mid distance (door perforation reads as flat), lit-hall contrast, LED variety; stars denser; fixture glow.
 4. qa-fit both aspects: `npx tsx render/qa-fit.ts --video sixteen-3d --from 0 --to 46` and `--from 223 --to 274` (+ `--w 1080 --h 1920`).
