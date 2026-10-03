@@ -22,32 +22,18 @@ Spans on screen (video.ts screenSpan): v3 115.73–156.76 (first sung word 122.7
   - OUT: the view, fusion plants rising on Fusion/power/like/sun's, the FUEL/HEAT gauges inset, the caption on "heat's".
   - tsc clean. It renders: frames exist for 117–129 (r0).
 
-## Known problems from the first frames (r0, 124.0): fix first
-1. The plate camera frames too tight. The ribosome fills half the frame and the labels overlap the figures. Either raise every `cam` rect's `h` in v3-plate.ts (about ×1.6) or scale the figures down.
-2. The `added` label is far too big. Make its box smaller, or set a maxSize relative to the rate label.
-3. The RNA strand runs across the alga. Clip it to about ±1.6 local (currently ±2.9) in `Ribosome.pose`.
-4. The lumpy subunits read as faceted crystals. Lower the `lumpy()` amplitude and wave frequency so they read as soft blobs, and add a small noise displacement.
-5. Not yet looked at:
-   - 117 (the push) and 118.3 (the cut)
-   - the full plate at 119.5
-   - the week, tools, machine, compare, swarm and coils
-   - OUT at 151–156
-   - portrait
-
-## Next
-- Look at r0 in full. Fix 1–4, then review rounds at the brief's v3 times in both aspects.
-- Write ch2.ts. Plan agreed with wd-b; the kit has the opt-in `drawCounters(cin, s, { heat })` and `words: { caption: C_CH2.caption }`.
-  - Start View 2.9 → 3, with the cartouche reprinting as No. 3.
-  - `chorusState(T, t, { dayArrive: T.l5 (171.34), hourArrive: T.hour (170.50) })`.
-  - `chorusView(s, viewState(3), { grow: 0.35, fieldLoss: 0.25, heatKick: 0.25 })`.
-  - Own camera: drift toward 'hills' on the echoes, push to the birds on l5 (reuse s.push).
-  - Possibly one bird flies off on "longer". Tell wd-d and the director about the end state first, since br starts from View 3.
-  - Lift the inset off (hideAt) in the 181.9–185.3 tail.
-- EDIT.md › C block (shot table, recipes, commands). qa-fit in both aspects.
+## Session 2 (2026-10-03)
+- v3 known problems 1–4 fixed (commits "relaid the plate", "OUT: HEAT LIMIT…", "portrait: upright plate relaid in rows"):
+  figures scaled into columns (LAND) / rows (PORT), the plate camera clamps to the sheet and drops its lift on the full plate,
+  the read-along on the plate sits in the bottom fifth (PLATE_LYRIC), soft ribosome lobes (welded icosphere), RNA tapered at ±1.6,
+  the protein folds into a ball, a new spread swallow's wing, smooth stellarator coils, OUT caption a full-width slip under the gauges.
+- ch2.ts written (View 2.9 → 3, cartouche No. 3; counters with hourArrive 'hour', dayArrive 'l5', hideAt l6End; small lean to the
+  hills on the echoes; push to the birds on l5; heat to 0.6 by the end; all four birds on the wire at the end, per the director).
+- Remaining: v3/ch2 review round 3 in both aspects, qa-fit both aspects, EDIT.md › C, final report.
 
 ## Exact next step (resume)
 ```bash
-S=/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/3977edae-7df7-43dd-a0db-bbbc85ed4d10/scratchpad/wd-c
-npx tsx render/frames.ts --video world-3d --at 117.0,118.3,119.5,121.0,124.0,126.0,129.0,131.5,134.5,137.0,139.5,141.8,144.5,147.5,149.6,151.5,155.6 --out $S/r1 --sheet
+S=<scratchpad>/wd-c
+npx tsx render/frames.ts --video world-3d --at 115.5,118.0,121.0,123.0,126.0,129.0,132.0,134.5,136.3,139.0,141.5,143.8,146.5,148.5,150.4,153.0,155.5 --out $S/r6 --sheet
+npx tsx render/qa-fit.ts --video world-3d --from 115.73 --to 185.34   # and with --w 1080 --h 1920
 ```
-Then fix the framing (item 1) in `sections/v3-plate.ts` LAND/PORT `cam` rects.
