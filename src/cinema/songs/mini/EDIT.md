@@ -165,7 +165,7 @@ On screen: final ≈166.22 (0.12 s before "Sable-mini"; the bridge's "Barely" ho
 | shot | when (word-keyed) | what | file · constants |
 |---|---|---|---|
 | F1 ALONE | start → "I'm here for you" − `LEAD.f2` | your phone face up on the dark sheets in its own pool of light (`SPILL`), a crane up and in to over the orb (small now) and its idle line | `final.ts` `F1`, `F1_BRIGHT`, `SPILL`; screen `final-screens.ts` `idleScreen`, `IDLE`; words `FINAL.idle` |
-| F2 CITY | → 2nd "Sable-mini" − `LEAD.f3` | B's crowd from the rooftops, fewer windows lit (`LIT` 0.48 vs ch1/ch2's 0.55) | `final-city.ts` `F2`, `LIT` |
+| F2 CITY | → 2nd "Sable-mini" − `LEAD.f3` | B's crowd from the rooftops, fewer windows lit (`LIT` 0.54: one in ten fewer than ch1/ch2) | `final-city.ts` `F2`, `LIT` |
 | F3 TOOL | → "Everybody" − `LEAD.f4` | the phone in hand, close on the orb; on "tool" B's JUST A TOOL badge snaps on | `final.ts` `F3`; `final-screens.ts` `toolScreen`, `TOOL` |
 | F4 CHIP | → "AIs" − `LEAD.f5` | close on the field and the chorus chip: "AI involvement: none" types in, the chip offers "AIs are just tools ✓", the thumb comes to it | `final.ts` `F4`; `final-screens.ts` `chipScreen`, `CHIP_CPS` |
 | F5 TAP | → end (carried on in O0) | high over the city: on "tools" every lit window taps AT ONCE (`TAP`), ✓ coins on `MARKS` windows, the tally pill "You and 7,214,000,000 others chose this"; then the lights go out (`QUIET`) | `final-city.ts` `F5`, `TAP`, `QUIET`, `TOAST`, `MARKS`; words `FINAL.together`, `FINAL.togetherN` |
