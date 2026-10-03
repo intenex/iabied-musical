@@ -71,6 +71,8 @@ const S2_CAM = {
  *  it drifts after the wrench (cm), and how long it holds after "change" (s) */
 const INSERT = { off: [-2.0, -12.0, 2.6], ahead: 5.0, fovL: 26, fovP: 38, lead: 3.0 };
 const INSERT_LEN = 0.62;
+/** S4: where the hard push ends (the right counter, framed above the lyrics) */
+const PUSH = { cx: 7.25, cy: 10.4, w: 8.0, pw: 7.0, h: 8.4, tilt: 1.12, z: 1.7, low: 0.36 };
 /** the kick's crash zoom (share of the distance) */
 const KICK_PUNCH = 0.04;
 /** checklists: centres and tilts; they land on P3's words in order */
@@ -82,7 +84,9 @@ const CHECKS = [
 ];
 const CHECK_W = 8.2;
 const CHECK_H = 6.4;
-const SLIP = { x: 7.2, y: -6.0, w: 12.2, h: 2.4, rot: -0.01 };
+/** the caption slip on the blank right side: high up, so it stays in frame into S4's push; it lands mid-pan */
+const SLIP = { x: 7.2, y: 4.4, w: 12.4, h: 2.7, rot: -0.01 };
+const SLIP_AFTER_BEFORE = 0.45;
 
 interface St {
   T: PreTimes;
@@ -149,7 +153,7 @@ export function prePage(page: FtPage, T: PreTimes) {
     });
   });
   stamps.push(page.stamp(PRE.checklist.pass, { x: CHECKS[3].x + 1.6, y: CHECKS[3].y - 1.4, w: 3.8, h: 1.5, rot: -0.12, t: T.before, tool: true, seed: 13, hover: 6 }));
-  page.paper(slipDraw(PRE.slip, 'try/pre/slip'), { ...SLIP, t: T.side, tape: 'top', curl: 0.02, drop: 0.3 });
+  page.paper(slipDraw(PRE.slip, 'try/pre/slip'), { ...SLIP, t: T.before + SLIP_AFTER_BEFORE, tape: 'none', curl: 0.02, drop: 0.3 });
   return stamps;
 }
 
@@ -291,12 +295,13 @@ const section: CinemaSection = {
       }
     } else if (sh.s === 'S3') {
       const a = region(page, cin, -7.4, -6.4, 13.6, 12.4, { tilt: 0.4, fovL: 32, fovP: 52 });
-      const b = region(page, cin, 7.2, -6.2, 13.6, 12.4, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 });
+      const b = region(page, cin, 7.2, cin.portrait ? -1.6 : 0.4, 13.6, cin.portrait ? 13.2 : 12.4, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 });
       v = blend(a, b, t, T.before - 0.1, T.side + 0.1);
     } else {
       // the hard push into the right counter
-      const f = page.framing('counterR', cin.portrait);
-      const wide = region(page, cin, 7.25, 8.6, 12, 9, { tilt: 0.9, fovL: 32, fovP: 52, z: 1.2, low: 0.28 });
+      // the counter close, held above the lyric band
+      const f = region(page, cin, PUSH.cx, PUSH.cy, cin.portrait ? PUSH.pw : PUSH.w, PUSH.h, { tilt: PUSH.tilt, z: PUSH.z, low: PUSH.low, fovL: 28, fovP: 42 });
+      const wide = region(page, cin, 7.25, 7.4, 13, 10.6, { tilt: 0.8, fovL: 32, fovP: 52, z: 1.0, low: 0.28 });
       const u = minJerk(seg(t, sh.a, T.counts));
       v = { pos: wide.pos.clone().lerp(f.pos, u), target: wide.target.clone().lerp(f.target, u), fov: wide.fov + (f.fov - wide.fov) * u };
       v.pos.lerp(v.target, 0.12 * seg(t, T.counts, sh.b));

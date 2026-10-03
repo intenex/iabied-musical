@@ -62,7 +62,8 @@ const LAND = 0.0;
 const STAMP_HOVER = 6;
 
 // ---------------------------------------------------------------- camera (page cm: cx, cy, w × h framed above the lyrics)
-type Cam = [number, number, number, number, Parameters<typeof region>[6]?];
+/** [cx, cy, w, h, options]; options.pw = the width framed in 9:16 when it should differ */
+type Cam = [number, number, number, number, (Parameters<typeof region>[6] & { pw?: number })?];
 /** S1: wide on row 1 + TRIES; the pen's redraw with the slip; TRIES close (its click on "fell") */
 const CAM1: Record<string, Cam> = {
   wide: [-7.0, 4.6, 14, 12.5, { tilt: 0.6, yaw: 0.08 }],
@@ -83,7 +84,7 @@ const CAM3: Record<string, Cam> = {
   try: [-5.4, -15.6, 10.4, 6.4, { tilt: 0.38, yaw: 0.03, low: 0.32, fovL: 34, fovP: 54 }],
 };
 /** S3b: TRIES spinning to SPIN_TO */
-const CAM_SPIN: Cam = [-7.25, 10.4, 7.8, 4.4, { tilt: 1.12, z: 1.6, low: 0.3, fovL: 28, fovP: 42 }];
+const CAM_SPIN: Cam = [-7.25, 10.4, 8.4, 8.6, { tilt: 1.12, z: 1.7, low: 0.36, fovL: 28, fovP: 42, pw: 7.2 }];
 /** S4: the punch in on "no": the pen with no hand, the blank book, slip 3 */
 const CAM4: Record<string, Cam> = { after: [7.0, -13.2, 11.6, 8.2, { tilt: 0.5, yaw: -0.08, low: 0.32, fovL: 34, fovP: 54 }] };
 /** a whip's length (s); how long the TRIES close holds after "fell"; the kick's crash zoom (share of distance) */
@@ -197,7 +198,7 @@ const section: CinemaSection = {
     const kick = ctx.clock.audio.kickP(t) ?? 0;
     const impact = s.stamps.reduce((m, st) => Math.max(m, st.impact(t)), 0);
     let v: View;
-    const R = (cx: number, cy: number, w: number, h: number, o: Parameters<typeof region>[6] = {}) => () => region(page, cin, cx, cy, w, h, { fovL: 32, fovP: 52, ...o });
+    const R = (cx: number, cy: number, w: number, h: number, o: Cam[4] = {}) => () => region(page, cin, cx, cy, cin.portrait && o.pw ? o.pw : w, h, { fovL: 32, fovP: 52, ...o });
     if (sh.s === 'S1') {
       // wide on row 1 (the clipping lands on "bridge", the slip on "standing"); crash zoom onto the pen's redraw
       // on "some"; a whip up to TRIES for its click on "fell"; back to the row for STIFFER DECK

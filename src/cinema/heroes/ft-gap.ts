@@ -232,7 +232,7 @@ export class FtCounter {
     this.idBase = `try/counter/${this.red ? 'right' : 'left'}`;
     const C = COUNTER;
     const B = brushed();
-    const steel = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: B.map, roughnessMap: B.rough, metalness: 0.92, roughness: 0.52, clearcoat: 0.0 });
+    const steel = new THREE.MeshPhysicalMaterial({ color: 0xdedede, map: B.map, roughnessMap: B.rough, metalness: 0.92, roughness: 0.7, clearcoat: 0.0 }); // × the brushed roughnessMap (≈0.42) ≈ 0.36: satin, never a hot white top
     steel.envMapIntensity = 0.5;
     const dark = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.6 });
     // the housing (a rounded box sitting on a slightly wider foot)
