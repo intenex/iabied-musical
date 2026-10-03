@@ -340,3 +340,43 @@ npx tsx render/qa-fit.ts --video quiz-3d --from 151.5 --to 191.6
 Run both qa-fit commands with `--w 1080 --h 1920` too.
 
 ## Release (director)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). This film uses **no downloaded models**, so the worktree needs only the `node_modules` symlink.
+
+| what | value |
+|---|---|
+| id | `quiz-3d` |
+| audio | `public/audio/could-a-superintelligence-do-that.m4a` |
+| slug | `could-a-superintelligence-do-that` |
+| release folder | `out/films-site/could-a-superintelligence-do-that/r<N>` (r1 is the first release) |
+| phone highlight | starts at 151.5 (the key change: the set rises on the five-plaque floor through the final chorus, into "Imagine the ones we don't!") |
+| catalog | No. 09's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/could-a-superintelligence-do-that/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/could-a-superintelligence-do-that-720p.mp4` and `/films/could-a-superintelligence-do-that-720x1280.mp4`
+- `video: 'quiz-3d'`, `score: 'quiz-3d'`, and the real `minutes` (3.2)
+
+## Common edits (song-wide)
+- **Change any on-screen word:** edit `copy.ts`. Each builder block above names the group for every shot. The SHARED block holds the show's name, the cast labels, the house rule, the five plaque lines and the end card.
+- **Move a hit to another word:** use the section's `*-time.ts`. Each finds its word by line text, then word text (the k-th repeat when a word repeats). The chorus kit takes its word times from the caller (`ch1-time.ts`, `ch2-time.ts`, `final-time.ts`).
+- **Retime after a new take:** re-run the aligner (docs/06-sync.md), check the sync sheet, then copy `songs/09-could-a-superintelligence-do-that/timing.json` to `public/timing/could-a-superintelligence-do-that.json`. The three manual anchors are in `songs/09-could-a-superintelligence-do-that/anchors.json`.
+- **The set's layout** (lectern, podium, plinth, the plaque row, tote board, signs, cameras, audience, scrim, back door, fly tower): `STUDIO.slots` in `heroes/qz-studio.ts`. Builders place everything at those slots.
+- **The puppets' poses, mouths and materials:** `heroes/qz-puppets.ts` (API in its header; sculpts in `qz-puppets-sculpt.ts`, paint in `qz-puppets-mat.ts`).
+- **How many plaques are down at time t:** `plaquesDown(t)` in `heroes/qz-plaques.ts`, keyed to the five landing words.
+- **The singers' lyric looks:** `look.ts` (hostess serif gold, chorus display gold, skeptic sans cream, announcer display cream).
+- **Colours:** `palette.ts`. Cherenkov blue is reserved for intelligence; buzzer red for WRONG.
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video quiz-3d --at 29.9,54.3,149.6 --out /tmp/qz
+```
+```bash
+npx tsx render/frames.ts --video quiz-3d --at 29.9,54.3,149.6 --w 1080 --h 1920 --out /tmp/qz-p
+```
+
+## Gotchas (song-wide)
+- **Shots and cuts:** choose a shot from `sub.frameT` and move within it on `sub.t`; otherwise the sub-frames of a cut frame blend two shots (a double exposure).
+- **Look-at targets:** never read the live `cin.camera` (it holds the previous frame's pose); use fixed points.
+- **The mirror deck** is three's Reflector; its colour uniform must be passed explicitly (`qz-fx.ts`), or the deck renders grey.
+- **The TV camera's viewfinder hood** (`qz-house.ts` TvCam) is a solid box, so its screen can't be seen from behind; v1 draws its own viewfinder inset. Tidy after r1.
+- **No credits inside the film** (CLAUDE.md directive 5), and no downloaded models.
