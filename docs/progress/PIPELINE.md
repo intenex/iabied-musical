@@ -5,7 +5,7 @@
 | order | film | take | state |
 |---|---|---|---|
 | 1 | No. 09 Could a Superintelligence Do That? | `songs/09-could-a-superintelligence-do-that/audio/take1.m4a` | builders A, C, D, E signed off; B (v1) finishing; then seams, release r1, live check, phone cuts. See [09-could-a-superintelligence-do-that.md](09-could-a-superintelligence-do-that.md) |
-| 2 | No. 10 Sixteen Hours | `songs/10-sixteen-hours/audio/take1.m4a` (4:34) | score written, first alignment pass done (67cd51a); next: alignment QA, then storyboard. See [10-sixteen-hours.md](10-sixteen-hours.md) |
+| 2 | No. 10 Sixteen Hours | `songs/10-sixteen-hours/audio/take1.m4a` (4:34) | aligned, QA'd and published (3a5afe6); next: book brief, storyboard, builders. See [10-sixteen-hours.md](10-sixteen-hours.md) |
 | 3 | No. 11 Sable-Mini | `songs/11-sable-mini/audio/take1.m4a` (3:32, saved, stamps read) | after No. 10 |
 | 4 | No. 12 The World Doesn't End When You Die | `songs/12-the-world-doesnt-end-when-you-die/audio/take1.m4a` (5:03, saved, stamps read) | after No. 11 |
 
@@ -13,6 +13,10 @@
 - Each film follows the playbook in [../13-handoff.md](../13-handoff.md), all five standing directives in CLAUDE.md, and the style reference [../15-style-fidelity.md](../15-style-fidelity.md). Each gets its own progress file `docs/progress/NN-slug.md` and briefs file.
 - **Overlap is fine.** While one film's builders are in review rounds, the director may align and storyboard the next film. Keep at most about five builders running at once.
 - Send each finished film's phone cuts to the user with SendUserFile as it ships (they'll see them in the morning).
+
+## For the user (needs a yes)
+
+- **The aligner's Python is gone.** `~/miniconda3/bin` (the base install with librosa, demucs, soundfile) was removed at 21:45 on 2026-10-02, likely to free disk space (the disk is 97% full, 55 GB free). Nothing in the pip or uv caches can rebuild it offline. No. 10 was already aligned (the QA anchors were applied with the aligner's own code on arena-env's Python). **Nos. 11 and 12 can't be aligned until a Python with librosa + demucs + torchaudio + transformers is back** (for example `python3 -m venv .venv-align && .venv-align/bin/pip install librosa demucs soundfile torch torchaudio transformers matplotlib`, about 2 GB). Downloading packages needs the user's yes, so the director waits for it. Model weights (Whisper, HTDemucs, MMS_FA) are still cached in `~/.cache`.
 
 ## The usage protocol (every session, every film)
 
@@ -34,3 +38,4 @@
 ## Log
 
 - **2026-10-02 20:20 PDT:** first overnight pause at 93% (the reset is at 22:20). The director session sleeps across the reset and resumes builder B with SendMessage. The backstop task `iabied-resume-no09` is armed for 22:35.
+- **2026-10-02 22:21 PDT:** resumed after the reset (0%). qz-b resumed; No. 10's alignment QA'd and published. Found the aligner's Python removed (see above).
