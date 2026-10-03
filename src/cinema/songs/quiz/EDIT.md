@@ -147,8 +147,8 @@ Every hit is keyed to a sung word by its text (`bonus-time.ts`, `br1-time.ts`, `
 | → "The"¹ −0.1 | B3 | low from the house: the oak in the flies; the big scale's needle slams to TONS on "tons"; the tote board's three answer rows riffle face down | `bonus.ts`, `bonus-scale.ts` | `BONUS.dial` | `SCALE_AT`, `SCALE_YAW`, `needleAt()` |
 | → buzz² +0.12 | B4 | the skeptic at his podium: "The soil!" and "The sunlight!", each met by B's verdict flash ✕ (buzzer lamp, NO lamp); SOIL / SUNLIGHT land on the board on his words | `bonus.ts` | `BONUS.answers` | `SKEPTIC_AT()`, his `armsAt` keys |
 | → "air"² −0.15 | B5 | the hostess at her lectern, the board behind her: THE AIR! lands on "air", ✓ and the DING; the wrong rows riffle to SOIL: MOSTLY ROCK and LIGHT ISN'T STUFF | `bonus.ts` | `BONUS.answers` | board program in `setup()` |
-| → "a"² +0.1 | B6 | under the crown looking upstage into the sun pouring through the parted curtain and open back door; CO₂ kit models drift in the beam into the leaves (CO₂ FROM THE AIR on "air"); the hero comes apart on "wood": O=O floats away (THE OXYGEN GOES), the carbon dives into the twig (THE CARBON STAYS) | `bonus.ts`, `bonus-co2.ts`, `bonus-tree.ts` | `BONUS.co2/oxygen/carbon` | `SUN`, `DOOR_LEAD`, `MOL_N`, `ATOM` (bonus-co2) |
-| → "on" +0.35 | B7 | looking down onto a slice of the trunk that has slid out on brass rails: the carbons pack into rings, pith outward; the brass label A TREE IS ABOUT HALF WATER… | `bonus.ts`, `bonus-tree.ts`, `bonus-co2.ts` | `BONUS.note` | `CUT`, `CUT_LAG`, `CUT_SLIDE`, `RINGS` |
+| → "a"² +0.1 | B6 | under the crown looking upstage into the sun pouring through the parted curtain and open back door; CO₂ kit models drift in the beam into the leaves (CO₂ FROM THE AIR on "air"); the hero comes apart on "wood": O=O floats away upstage (THE OXYGEN GOES), the carbon sits in its leaf with a soft halo (THE CARBON STAYS), then runs down the branches | `bonus.ts`, `bonus-co2.ts`, `bonus-tree.ts` | `BONUS.co2/oxygen/carbon` | `SUN`, `DOOR_LEAD`, `MOL_N`, `HERO_HOLD`, `HERO_DOWN`, `ATOM` (bonus-co2) |
+| → "on" +0.35 | B7 | looking down onto a slice of the trunk that has slid out on brass rails: the carbons (the hero among them) land and set into rings as small inlays, pith outward; the brass label A TREE IS ABOUT HALF WATER… | `bonus.ts`, `bonus-tree.ts`, `bonus-co2.ts` | `BONUS.note` | `CUT`, `CUT_LAG`, `CUT_SLIDE`, `RINGS` (capped to the slice's radius) |
 | → 121.61 | B8 | THE FLOOR in front, the oak in the sun behind; plaque 4 EVERY TREE slams in on "sun!" (E's row lands it by itself) | `bonus.ts` | `SHARED.plaques` | B8 camera in `camFor` |
 | 121.61 → "Back" +0.9 | br1 O | the set goes black; the spot bangs on (`SPOT_AT`) on the plinth: the hostess beside it sings, the bell jar flies off a newspaper on the turntable; the masthead prints on "Back" | `br1.ts`, `br1-stage.ts` | `BR1.paper.masthead` | `SPOT_AT`, `DOME_OUT`, `HOSTESS_AT`, `BRIDGE_SPOT` (br1-stage) |
 | → "experts" −0.35 | M | down onto the masthead (The Morning Naysayer); the year box prints 2008 on "eight" | `br1.ts`, `br1-paper.ts` | `BR1.paper.folio/year` | `PRINT.top/year` |
@@ -160,10 +160,10 @@ Every hit is keyed to a sung word by its text (`bonus-time.ts`, `br1-time.ts`, `
 | 137.87 → "(A" −0.15 | br2 A | from the whole page down into the explainer box; on "AlphaFold!" the printed chain leaps off the page (its photo keeps only the hook) and snaps into Cherenkov-blue ribbons over the plinth; the ALPHAFOLD · 2018–2022 tag springs up on its rod | `br2.ts`, `br1-protein.ts`, `br2-cards.ts` | `BR2.alpha` | `SNAP_LAG`, `FOLD_AT`, `GLOW_RAMP`, `BLUE_LIGHT`, `TAG_LAG`, `ROD`, `FOLD` (br1-protein) |
 | → "Nobel" −0.15 | N | round the ribbon; the A NARROW AI badge springs up on "narrow" | `br2.ts` | `BR2.narrow` | `ROD` |
 | → "If" −0.1 | M | the laurel medal swings in on its ribbon on "Nobel"; close on its face as 2024 is engraved over "Twenty twenty-four" (a spark rides the cut) | `br2.ts`, `br2-medal.ts` | `BR2.medal` | `MEDAL_PIVOT`, `MEDAL_LEN`, `MEDAL_LEAD`, `swingAt()` |
-| → "Nature's" −0.12 | L | pull back to a two-shot of the cards: PREDICTED (2008) drops on "life", HAPPENED on "mind" (9:16 pans card to card); down to the house view of THE FLOOR, plaque 5 slams in on "more" | `br2.ts`, `br2-cards.ts` | `BR2.predicted/happened` | `CARD_AT`, `HOUSE`, `dropAt()` |
-| → 151.49 | F | onto THE FLOOR (five lit plaques, the header), read-along up top; on "floor!" they flare; then the crane rockets up the fly tower and arrives face to face with THE CEILING: ONLY THE LAWS OF PHYSICS, the tower climbing on above it; E's final cuts in from the house | `br2.ts` | `SHARED.plaques.floor/ceiling` | `CRANE_LAG`, `CRANE_TOP` |
+| → "Nature's" −0.12 | L | pull back to a two-shot of the cards: PREDICTED (2008) drops on "life", HAPPENED on "mind" (9:16 pans card to card); down to the house view of THE FLOOR favouring slot 5, plaque 5 slams in on "more" | `br2.ts`, `br2-cards.ts` | `BR2.predicted/happened` | `CARD_AT`, `HOUSE`, `dropAt()` |
+| → 151.49 | F | square on THE FLOOR (all five lit plaques under the header, the read-along on the dark riser below it); on "floor!" they flare; then the crane rockets up the fly tower and arrives face to face with THE CEILING: ONLY THE LAWS OF PHYSICS 0.3 s before E's final cuts in to its low frontal view of the plaque floor | `br2.ts` | `SHARED.plaques.floor/ceiling` | `CRANE_LAG`, `CRANE_TOP` |
 
-Read-along: every section spreads `VOICES` (hostess serif gold, skeptic sans cream), except br1's page shots, which use `VOICES_ON_PAPER` (dark ink over the newsprint, its own paper scrim). Placement is `low` (16:9) / 0.84–0.86 (9:16) everywhere except br2's F shot, which goes `high` (0.16 in 9:16) to keep clear of THE FLOOR's header.
+Read-along: every section spreads `VOICES` (hostess serif gold, skeptic sans cream), except br1's page shots, which use `VOICES_ON_PAPER` (dark ink over the newsprint, its own paper scrim). Placement is `low` (16:9) / 0.84–0.86 (9:16) everywhere; on THE FLOOR (br2 F) the header is framed above the lyric band, so the words sit on the dark riser.
 
 ### Recipes
 - **Change any word on screen** (tote rows, tags, the newspaper's masthead, headline, story, ticker, captions, the medal, the cards): copy.ts `BONUS`, `BR1`, `BR2`. All are drawn into textures at setup (reload the page). The tote board takes 14 characters on its headline and 18 on a row. The newspaper's layout is `PAGE.rects` in `br1-paper.ts` (page coords, top-left origin); its body type is set justified at a size proportional to the column.
@@ -176,7 +176,7 @@ Read-along: every section spreads `VOICES` (hostess serif gold, skeptic sans cre
 - **The molecules:** sizes `ATOM`, how many `MOL_N`, the hero's split time = "wood"; the others split between "air" and "on" (`planMolecules()` in `bonus.ts`). The rings on the slice: `RINGS`; the slice: `CUT`.
 - **The sun:** `SUN` (lamp, aim, power, haze) and `DOOR_LEAD` in `bonus.ts`.
 - **The crane up the tower:** `CRANE_LAG` (after "floor"), `CRANE_TOP` (arrival height); the 9:16 hold sits farther back so the 11 m sign fits.
-- **Move a camera:** each shot's branch in that section's `camFor()`; `P ?` values are 9:16.
+- **Move a camera:** each shot's branch in that section's `camFor()`; `P ?` values are 9:16. br1's page shots all go through `overPage()`; 9:16 looks more steeply down (`PORTRAIT_STEEP`).
 
 ### Re-render (both aspects)
 ```bash
@@ -193,6 +193,8 @@ npx tsx render/qa-fit.ts --video quiz-3d --from 106 --to 152
 - The newspaper's photos are rendered from a separate photo world in `prepare()` once per frame: they don't motion-blur (it's print), and they only update when the frame is rendered through the song runtime.
 - The tree's leaves and bark are grown at setup; the slice-out cutaway removes a band of the trunk in the bark shader (`uCut`), so any change to `CUT` moves both the gap and the slice.
 - br1 and br2 each build their own Studio, page and photo world (one per section group); the page's print texture is shared through `ctx.shared.qzD_page`.
+- Puppets and the rod tags read the camera position, so they are posed AFTER `cin.shot` in update() (the camera otherwise still holds the previous sub-frame's pose). Shots are chosen from `sub.frameT`.
+- The haze cones (`HazeCone`, br1-world.ts) march from the cone's far wall back toward the lens, so they work with the camera inside the beam; `fall` sets how fast the beam fades along its length.
 
 ## E · CH2 + FINAL + OUTRO (builder E)
 
