@@ -69,7 +69,7 @@ export { UI } from './mn-ui.ts';
  *                                           resolves the subpixels), 'overShoulder', 'handOnSheets', 'window',
  *                                           'faceDown'. Pass the result to cin.shot(pos, target, {fov, focus, aperture}).
  *   phone.tapAt(t, taps, rest?)             helper: a thumb path for a list of taps
- *                                           [{ x, y, t, hold? }] → { x, y, lift }: from the rest on the glass's
+ *                                           [{ x, y, t, hold?, approach? (s, default 0.6) }] → { x, y, lift }: from the rest
  *                                           right edge (default 430, 490, lift -2: off the glass) it travels in, lands exactly on each
  *                                           t, holds, lifts, and goes back to the rest after the last tap
  *   PHONE                                   dimensions (world units) and screen size (px, pt)
@@ -831,9 +831,9 @@ export class MnPhone {
     const down = new THREE.Vector3(0, 0, 1).applyQuaternion(this.phone.quaternion).y < -0.5 ? 1 : 0;
     this.leakLight.position.copy(this.phone.position).add(new THREE.Vector3(0, -0.02, 0));
     this.leakLight.color.copy(glow).multiplyScalar(1 / Math.max(0.02, Math.max(glow.r, glow.g, glow.b)));
-    this.leakLight.intensity = down * lum * (0.4 + 4 * avgL);
+    this.leakLight.intensity = down * lum * (1.0 + 10 * avgL);
     this.lampLight.intensity = S.lamp * 120;
-    this.windowLight.intensity = 0.05 * S.room;
+    this.windowLight.intensity = 0.16 * S.room;
     this.room.visible = S.room > 0.001;
     this.bokehMat.uniforms.uTime.value = t;
     this.bokehMat.uniforms.uAmt.value = S.room;
@@ -933,7 +933,7 @@ export class MnPhone {
    * A thumb path for a list of taps (UI points): hovers 6 mm up between taps,
    * eases down to land exactly on each tap's t, holds `hold` s, lifts.
    */
-  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number }[], rest: { x: number; y: number; lift?: number } = { x: 430, y: 490, lift: -2 }): ThumbState {
+  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number; approach?: number }[], rest: { x: number; y: number; lift?: number } = { x: 430, y: 490, lift: -2 }): ThumbState {
     const restLift = rest.lift ?? -2;
     if (!taps.length) return { x: rest.x, y: rest.y, lift: restLift };
     const DOWN = 0.16;
@@ -944,7 +944,7 @@ export class MnPhone {
       const hold = k.hold ?? 0.12;
       if (t < k.t + hold) {
         // travelling from prev to k
-        const tStart = Math.max(prev.t + (prev.hold ?? 0.12), k.t - 0.6);
+        const tStart = Math.max(prev.t + (prev.hold ?? 0.12), k.t - (k.approach ?? 0.6));
         const u = smooth((t - tStart) / Math.max(0.05, k.t - tStart));
         const x = prev.x + (k.x - prev.x) * u;
         const y = prev.y + (k.y - prev.y) * u;

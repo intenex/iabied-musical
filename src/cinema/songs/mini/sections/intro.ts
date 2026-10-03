@@ -136,12 +136,13 @@ const section: CinemaSection = {
       // face-down on the sheets; it wakes; it's picked up and turned over
       const u = smooth(seg(t, FLIP0, FLIP1));
       const base = phone.poseOf('sheets');
-      const pos = base.pos.clone().add(new THREE.Vector3(0.12 * u, Math.sin(Math.PI * u) * 0.45 + u * 0.1, 0.25 * u));
+      const pos = base.pos.clone().add(new THREE.Vector3(0.1 * u, Math.sin(Math.PI * u) * 0.32 + u * 0.06, 0.2 * u));
       const quat = base.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.35 * u));
       phone.update(t, { pose: { pos, quat }, flip: 1 - u, on: smooth(seg(t, WAKE_T, WAKE_T + 0.25)), hand: 0, shake: 0 });
       const push = smooth(seg(t, 0, T.the));
       const cam = I1_CAM.pos.clone().lerp(I1_CAM.pos2, push);
-      const tgt = I1_CAM.target.clone().add(new THREE.Vector3(0.05 * u, 0.2 * u, 0.12 * u));
+      // the camera follows the phone up as it's picked up and turned over
+      const tgt = I1_CAM.target.clone().lerp(pos, 0.85 * Math.sin(Math.PI * Math.min(1, u * 1.1)) + 0.15 * u);
       cin.shot(cam, tgt, { fov: P ? I1_CAM.fovP : I1_CAM.fov, aperture: I1_CAM.aperture, focus: cam.distanceTo(tgt) });
       cin.grade.exposure = 1.15;
       return;

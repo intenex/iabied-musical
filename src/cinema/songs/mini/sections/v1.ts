@@ -42,6 +42,8 @@ const PUSH_DUR = 0.5;
 const IT_TAP_LEAD = 0.28;
 /** S6: typing starts this long after the shot opens; the tap is on "watching" */
 const DASH_TYPE_AFTER = 0.05;
+/** the thumb arrives this long before an alibi tap (so the chip reads first) */
+const THUMB_APPROACH = 0.32;
 /** the phone's pose in the phone shots */
 const POSE: PoseName = 'lying';
 /** soft city bokeh behind the phone (phone backdrop) */
@@ -202,11 +204,11 @@ const section: CinemaSection = {
       const taps: number[] = [];
       if (shot === 'ALIBI1' || shot === 'PUSH') {
         const ch = itLayout().chip;
-        thumb = phone.tapAt(t, [{ x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapIT }]);
+        thumb = phone.tapAt(t, [{ x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapIT, approach: THUMB_APPROACH, hold: 0.1 }]);
         taps.push(st.tapIT);
       } else if (shot === 'DASH') {
         const ch = dashLayout().chip;
-        thumb = phone.tapAt(t, [{ x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapDash }]);
+        thumb = phone.tapAt(t, [{ x: ch.x + ch.w * 0.55, y: ch.y + ch.h / 2, t: st.tapDash, approach: THUMB_APPROACH, hold: 0.1 }]);
         taps.push(st.tapDash);
       } else if (shot === 'LATE') {
         thumb = phone.tapAt(t, [{ x: UI.w * 0.55, y: LATE_BANNER.y + 46, t: T.alone, hold: 0.18 }]);
@@ -316,7 +318,7 @@ const section: CinemaSection = {
       put(x, y, () => {
         caption(c, { x: 0, y: 0, w, h: 74 }, V1.hiddenCaption, { k, id: 'mini/v1/hidden-caption' });
         c.globalAlpha = ease(seg(t, T.all + 0.3, T.all + 0.8));
-        card(c, { x: 0, y: 84, w: 190, h: 64 }, { kicker: V1.calendarMonth, title: V1.calendarNote, accent: '#C7A6FF', id: 'mini/v1/calendar' });
+        card(c, { x: 0, y: 84, w: 230, h: 76 }, { kicker: V1.calendarMonth, title: V1.calendarNote, accent: '#C7A6FF', id: 'mini/v1/calendar' });
       });
       return;
     }

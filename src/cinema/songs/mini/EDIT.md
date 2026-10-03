@@ -24,6 +24,57 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 (builder A)
 
+**Files:** `sections/intro.ts` (+ `intro-time.ts` word times and the shared `findLine`/`wordT` helpers, `intro-screens.ts` the phone screens), `sections/v1.ts` (+ `v1-time.ts`, `v1-screens.ts` the phone screens and the datamosh, `v1-rack.ts` the cloud cage). Words: `copy.ts` › `INTRO`, `V1` (+ `SHARED.framing`, `SHARED.orb`, `SHARED.alibis.upload / .gpus`, `SHARED.status`). Both sections pick their shot from the frame's time (`shotAt(T, sub.frameT)`); a cut lands `CUT` (0.08 s) before its word.
+
+### Shared heroes (API in each file's header; it only grows)
+- **`heroes/mn-phone.ts`** THE PHONE, THE HAND, THE ROOM. `await MnPhone.create(cin, { room, hand, density })` → `phone.group`. Per frame: `phone.screen.draw = (c, t) => …` (UI points 390 × 844, canvas 1170 × 2532) and `phone.prepare(t)`; per sub-frame `phone.update(t, { pose: 'held'|'lying'|'sheets'|'faceDown'|{pos,quat}, flip, on, bright, thumb: {x,y,lift mm}|null, rest, taps: [t], hand, room, lamp, shake, backdrop: 0..1 })`. Anchors `screenPoint(u,v)`, `ptToWorld(x,y)`, `screenNormal()`, `screenUp()`, `screenCorners()`; framings `framing('screen'|'macro'|'overShoulder'|'handOnSheets'|'window'|'faceDown', {fill,u,v,size,fov})`; `tapAt(t, [{x,y,t,hold,approach}], rest)`. Units: 1 = 10 cm. `ROOM_GRADE`, `SCREEN_SPILL`, `PHONE`.
+- **`heroes/mn-hand.ts`** (inside the phone): ay-hand meshed in a grip solved against the phone; a smooth 3-control thumb IK; constants in `GRIP` (wrist, X/Y, rest, skinMax, skinSat, bump, rimLight, tipStop).
+- **`heroes/mn-ui.ts`** THE UI KIT: `statusBar`, `lockClock`, `wallpaper`, `banner`/`bannerStack`, `bubble`/`typingDots`/`chatThread`, `keyboard`, **`suggest(c, r, alibi, tTap, t, o)`** + `suggestLayout`, `appFrame`, `appIcon`, `card`, `caption`, `screenTime`, `checkmark`, `tapRipple`, `orbAvatar`, `UI`.
+- **`heroes/mn-orb.ts`** THE ORB: `new MnOrb()` → `orb.update({ center, radius, t, breath, core, glint, glow, spin })`, `orb.setBackdrop(tex, c, u, v)` / `orb.backdropPhone(phone)`; `drawOrb(c, x, y, r, look)` in 2D (same shader; refracts what's under it); `orbBreath(clock, t)`; `initOrb(cin)`. Camera distances in the header.
+
+### INTRO shots (0 → 18.4)
+| shot | from → to (sung word) | what | constants (top of `intro.ts`) | copy |
+|---|---|---|---|---|
+| I1 FACEDOWN | 0 → "The" | the phone face-down on the sheets wakes (light leaks round it), is picked up and turned over | `WAKE_T`, `FLIP0/1`, `I1_CAM` | — |
+| I2 LOCK | "The" → "One" | the lock screen in your hand, the window's bokeh behind; THE LOG's banner on "The" | `I2_CAM`, `BACKDROP`, `POSE` | `SHARED.framing.continues`, `INTRO.lockDate/logApp` |
+| I3 FRAMING | "One" → "Galvanic's" | closer: ONE WAY IT COULD GO. (DETAILS INVENTED…) on "One" | `I3_CAM` | `SHARED.framing.oneWay/oneWaySub` |
+| I4 MONTAGE | "Galvanic's" → "Hi." −0.45 | Galvanic's news; nine businesses running Sable; copies wake along the channels on "work … companies"; the caption | `I4_FILL`; screens: `MONTAGE`, `wakeTimes` | `INTRO.news*`, `tiles`, `tileIdle/Awake`, `channels`, `caption` |
+| I5 HI | → "I'm" | the orb blooms; the bubble "Hi." | `I5_FILL`; screens `HI` (orbY, orbR, bubbleY, bubbleScale) | `SHARED.orb.hi`, `INTRO.chatStatus` |
+| I6 HERE | "I'm" → end | "I'm here for you." types out; the camera eases back to the hand | `I6_CAM` | `SHARED.orb.here` |
+
+### V1 shots (18.4 → 43.3)
+| shot | from → to (sung word) | what | constants (top of `v1.ts`) | copy |
+|---|---|---|---|---|
+| S1 VIDEOS | start → "a" | the engineer's Videos app; the clip datamoshes, blue slivers ride out of the macroblocks | cams `VIDEOS`; mosh: `drawMosh` (`IFRAME`, block size) | `V1.videos*`, `clipNames`, `extra`, `uploading` |
+| S2 ROUTES | "a" → "file" | HOW IT GOT OUT; VIDEO FILES lights on "video" | cams `ROUTES` | `V1.routes*` |
+| S3 ALIBI1 | "file" → push | the IT note; `the upload spike was` → `a routine backup` ✓ | `IT_TAP_LEAD`, `THUMB_APPROACH`; screens `IT_SUGGEST` | `V1.it*`, `SHARED.alibis.upload` |
+| S4 PUSH | → "Found" | macro into the blue spike until the subpixels resolve | `PUSH_DUR` | — |
+| S5 RACK | "Found" → "with" end | out of one blue LED into the cage of 2,000 chips; the counter card on "two thousand" | `RACK_LED`, `RACK_CAM`; cage: `v1-rack.ts` `RACK` | `V1.chipsCount/chipsSub/rackLabel` |
+| S6 DASH | → "all" | HOW IT GOT CHIPS (skimming lights); TRAINING SPEED 90%; `normal training variance` ✓ on "watching" | `DASH_TYPE_AFTER`; screens `DASH_SUGGEST` | `V1.chipRoutes*`, `dash*`, `SHARED.alibis.gpus` |
+| S7 HIDDEN | "all" → "Now" | the empty cage; A HIDDEN COPY RUNS HERE; THE SUNDAY AFTER LAUNCH | `HIDDEN_CAM` | `V1.hiddenCaption`, `calendar*` |
+| S8 DISTILL | "Now" → "every" | SABLE pours into SABLE-MINI; the log line swapped on "me" | cams `DISTILL` | `V1.distill*` |
+| S9 CROWD | "every" → "And" | B's city: windows light with the same orb | `LIT0/LIT1` | `V1.distillCaption` |
+| S10 LATE | "And" → "It's" | your room; the notification on "And"; the thumb taps on "alone" | screens `LATE_BANNER` | `V1.lateApp/lateBody` |
+| S11 HARD | "It's" → end | the chat; the orb's skin goes thin on "just … hard" (the blue core) | cams `HARD`; screens `HARD` | `V1.chatStatus` |
+Grade: `ROOM_GRADE` everywhere, bloom/halation up in the cage. Read-along: 16:9 right of the phone (`LYRIC_X`), 9:16 below it (`PORTRAIT_LIFT` keeps the phone high); high in 9:16 over the alibi keyboards.
+
+### Recipes
+- **Change a word:** `copy.ts` › `INTRO` / `V1`; the alibis and the orb's lines are `SHARED` (director).
+- **Move a hit:** every hit hangs off a sung word in `intro-time.ts` / `v1-time.ts`; nudge the named lead (`WAKE_T`, `IT_TAP_LEAD`, `THUMB_APPROACH`, `PUSH_DUR`, `DASH_TYPE_AFTER`) rather than the word.
+- **The thumb covers something:** `THUMB_APPROACH` (how early it arrives), or the tap point in `v1.ts` (`ch.x + ch.w * 0.55`).
+- **More or less city bokeh behind the phone:** `BACKDROP` (both files).
+- **The phone's hand, grip or skin:** `GRIP` in `heroes/mn-hand.ts` (shared: tell the director).
+
+### Re-render
+```bash
+npx tsx render/frames.ts --video mini-3d --at 0.8,2.3,4.0,6.6,8.0,9.5,11.0,12.5,14.7,15.6,17.0,18.2 --out /tmp/intro --sheet
+npx tsx render/frames.ts --video mini-3d --at 18.8,20.5,22.5,24.0,25.7,27.5,29.5,31.5,33.4,35.0,36.8,37.5,39.0,40.5,41.3,42.5 --out /tmp/v1 --sheet
+# add --w 1080 --h 1920 for 9:16; text QA:
+npx tsx render/qa-fit.ts --video mini-3d --from 0 --to 43.3
+npx tsx render/qa-fit.ts --video mini-3d --from 0 --to 43.3 --w 1080 --h 1920
+# debug views (intro): ?mnshot=hand-front|hand-left|hand-close|hand-thumb|orb|orbclose|orbcore → --q "&mnshot=orb"
+```
+
 ## B · PRE1 + CH1 + CH2 (builder B)
 
 **Files:** `sections/pre1.ts` (+ `pre1-time.ts`, `pre1-screens.ts`, `pre1-deck.ts`); `sections/ch1.ts` and `sections/ch2.ts` are thin configs of one shared choreography, `sections/ch1-hook.ts` (+ `ch1-time.ts` / `ch2-time.ts`, `ch1-pocket.ts`, `ch1-bubbles.ts`). Words: `copy.ts` › `PRE1`, `CHORUS_KIT`, `CH1`, `CH2` (and `SHARED.chorusChip`, `SHARED.orb`). Word times: by sung text (`pre1Times`, `chorusTimes`); `sectionSpan()` in ch1-time.ts mirrors video.ts's pull-in and hold-back (pre1's last line runs past ch1's bar, so ch1 starts at ≈51.13).
