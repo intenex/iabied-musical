@@ -29,7 +29,7 @@ const FAN = [
 /** the gap between stacked sheets (m) */
 const STACK = 0.003;
 /** the stamp's place on a sheet (fraction of its width, height from the top) and size (m) */
-const STAMP = { u: 0.74, v: 0.3, w: 0.12, h: 0.045, rot: -0.12 };
+const STAMP = { u: 0.64, v: 0.33, w: 0.12, h: 0.045, rot: -0.12 };
 /** the thump: how long the stamp's fall takes before it lands (s), and its squash */
 const THUMP = { fall: 0.08, squash: 0.18 };
 

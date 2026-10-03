@@ -77,7 +77,7 @@ const DOOR_LAMP = V(-12, 2.2, -0.45);
 /** S2: low across the answer sheets toward the glass (a → b) */
 /** (a macro over the fan: the camera hangs `up` m above a point on the sheets (`back` m toward the room) and slides
  *  from sheet `from` to sheet `to` (fractional; it looks at each sheet's answer block and stamp), fov) */
-const S2 = { l: { from: 0.4, to: 3.4, up: 0.3, back: 0.2, fov: 38, u: 0.42 }, p: { from: 0.6, to: 3.2, up: 0.4, back: 0.24, fov: 46, u: 0.56 } };
+const S2 = { l: { from: 0.4, to: 3.4, up: 0.3, back: 0.2, fov: 38, u: 0.42 }, p: { from: 0.6, to: 3.2, up: 0.46, back: 0.3, fov: 46, u: 0.4 } };
 /** S2: the hall's control-room light is dimmed so the desk lamp's pool carries the sheets */
 const ROOM_S2 = 0.12;
 /** S3: along the middle braid toward the glass, past the beads (a → b), looking at the braid's end */
@@ -89,7 +89,7 @@ const S3_TAG = { braid: 2, stream: 3, step: 3 };
 /** S4: from the 3/4 tray framing sinking into the macro over the developer (blend 0 → 1 over this part of the shot) */
 const S4 = { sink: [0.35, 1.0] as [number, number] };
 /** S5: across the proof prints on the darkroom line (local to the darkroom: x of the middle print; camera a → b) */
-const S5 = { x0: 0.02, l: { a: V(-0.32, 1.66, 0.98), b: V(0.18, 1.7, 0.92), tgt: V(0.02, 1.8, 0.35), fov: 30 }, p: { a: V(-0.2, 1.6, 1.55), b: V(0.1, 1.64, 1.48), tgt: V(0.02, 1.78, 0.35), fov: 50 } };
+const S5 = { x0: 0.02, l: { a: V(-0.32, 1.66, 0.98), b: V(0.18, 1.7, 0.92), tgt: V(0.02, 1.8, 0.35), fov: 30 }, p: { a: V(-0.16, 1.6, 1.32), b: V(0.08, 1.63, 1.26), tgt: V(0.02, 1.73, 0.35), fov: 56 } };
 /** S6: the critical line (as C places it in ch1: foot over the task cluster, height to the Q.E.D. box) and where the pen stops */
 const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6, stop: 0.72 };
 /** (low, three-quarter, the whole line in frame from its foot to the empty Q.E.D. box, so the stop reads as far short) */
@@ -103,7 +103,7 @@ const S7 = { l: { a: V(-1.32, 0.93, 1.16), b: V(-1.38, 0.91, 1.1), tgt: V(-1.56,
 const UPLINK_AT = V(48, 1.0, 30);
 const S8 = { l: { near: V(0.13, 0.04, 0.16), far: V(0.42, 0.16, 0.85), fov: 32 }, p: { near: V(0.1, 0.05, 0.2), far: V(0.32, 0.2, 1.1), fov: 48 } };
 /** S8b: the panel's NETWORK tile flipping to CONNECTED (camera offset from the tile: the panel faces −z), cut this long after "world" ends */
-const S8B = { after: 0.55, flip: 0.25, l: { a: V(0.25, -0.05, -1.25), b: V(0.18, -0.03, -1.0), fov: 30 }, p: { a: V(0.15, -0.1, -1.9), b: V(0.1, -0.08, -1.6), fov: 46 } };
+const S8B = { after: 0.55, flip: 0.25, l: { a: V(0.25, -0.05, -1.25), b: V(0.18, -0.03, -1.0), fov: 30 }, p: { a: V(0.02, -0.1, -1.9), b: V(0.0, -0.08, -1.6), fov: 46 } };
 /** the darkroom sits behind A's door (its own door at the hall's slot, turned to face the hall) */
 const DARKROOM_AT = { pos: V(HALL.slots.darkroom.pos.x - 0.9, 0, 2.38), yaw: Math.PI };
 /** captions: in this long after their word, fading out over the last CAP.fade s of the shot */
