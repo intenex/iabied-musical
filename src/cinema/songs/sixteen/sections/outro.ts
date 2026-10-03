@@ -61,9 +61,9 @@ const TRAIL_HOLD = 3.5;
 const RETURN_LEAD = 1.2;
 const RETURN_DUR = 3.0;
 /** O2: how solid the engineers read (standing still they'd turn solid; keep them ghosts) */
-const GHOST_OPACITY = 0.32;
+const GHOST_OPACITY = 0.24;
 /** O2: brightness of the engineers' walk streaks */
-const WALK_GAIN = 0.16;
+const WALK_GAIN = 0.24;
 /** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end) */
 const DEVELOP_DUR = 3.2;
 const LIFT_AT = 1.6;
@@ -249,7 +249,8 @@ const section: CinemaSection = {
         [0.45, 0.26, 0.35],
       ];
       for (const [y, w, k] of bands) {
-        walkTrails.add((tt, out) => { const p = gh.walk(tt); out.set(p.pos.x, y * ((gh.g.o.height ?? 1.75) / 1.75), p.pos.z); return 1; }, { t0: gh.t0, t1: gh.t0 + RETURN_DUR + 12, keep: true, width: w, intensity: k * WALK_GAIN });
+        // only while walking (a still point would collapse the ribbon; the ghost body carries the standing part)
+        walkTrails.add((tt, out) => { const p = gh.walk(tt); out.set(p.pos.x, y * ((gh.g.o.height ?? 1.75) / 1.75), p.pos.z); return p.gait ?? 0; }, { t0: gh.t0, t1: gh.t0 + RETURN_DUR + 12, keep: true, width: w, intensity: k * WALK_GAIN });
       }
     }
     walkTrails.build();
@@ -301,8 +302,10 @@ const section: CinemaSection = {
       st.walkTrails.mesh.visible = shot === 'O2';
       // a true long exposure of their whole walk in: the smear spans from the door to now, so the path is a faint
       // streak and where they stand reading the printout builds up brightest (time spent there)
-      const sm = 0.9;
-      gh.g.update(t, { at: (tt) => { const p = gh.walk(tt); const sd = gh.g.o.seed ?? 0; return { ...p, lean: 0.14 + 0.08 * Math.sin(tt * 1.1 + sd), pos: { x: p.pos.x + 0.05 * Math.sin(tt * 0.8 + sd), y: 0, z: p.pos.z + 0.03 * Math.cos(tt * 0.6 + sd) } }; }, smear: sm, opacity: GHOST_OPACITY, light: 0.9 });
+      const sm = 2.2;
+      // they never stand still: lean in to read, straighten, shift their weight, turn to each other (so even at the
+      // printer they smear, and the exposure keeps them see-through)
+      gh.g.update(t, { at: (tt) => { const p = gh.walk(tt); const sd = gh.g.o.seed ?? 0; return { ...p, yaw: p.yaw + 0.35 * Math.sin(tt * 0.9 + sd), lean: 0.16 + 0.2 * Math.sin(tt * 1.3 + sd), pos: { x: p.pos.x + 0.16 * Math.sin(tt * 0.7 + sd), y: 0, z: p.pos.z + 0.12 * Math.cos(tt * 0.55 + sd) } }; }, smear: sm, opacity: GHOST_OPACITY, light: 0.85 });
     }
     const tick = log.anchor('print');
     const penOn = smooth(seg(t, T.models, T.models + 0.4));
