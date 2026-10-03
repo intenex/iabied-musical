@@ -138,6 +138,43 @@ npx tsx render/qa-fit.ts --video world-3d --from 61.3 --to 115.7            # an
 
 ## D · BR (builder D)
 
+No shared hero. Uses A's view (`wd-view.ts`) and woodblock look (`wd-print.ts`). Words: `copy.ts` › `D_BR` (+ `SHARED.views`, `SHARED.cartouche`). Section file `sections/br.ts`; helpers `br-time.ts` (every word found by its lyric text), `br-diagram.ts` (the two-Earths plate), `br-thermo.ts` (the thermometer slip), `br-steam.ts` (the Great Wave of steam), `br-panels.ts` (`Sheet`: the triptych's render-to-texture sheets), `br-print.ts` (a radial-bokashi disc material), `br-night.ts` (the night print's sky, stars and probes).
+
+### Shot table
+Times are aligned word starts (`public/timing/the-world-doesnt-end-when-you-die.json`), found by text in `brTimes` (`sections/br-time.ts`). Span on screen: 185.34–228.14. Shots are chosen from `sub.frameT` in `shotAt()`, and motion within them runs on `sub.t`.
+
+| time | shot | what's on screen | lyric | file · function | copy group | constants |
+|---|---|---|---|---|---|---|
+| 185.34–190.18 | A DIAGRAM | a printed plate of two Earths, A COOL EARTH and A HOT EARTH; the second heats on "hotter world" and throws off extra heat arrows (×16) on "sheds heat faster"; its machines multiply; the caption MORE HEAT OUT = MORE MACHINES IT CAN RUN | A hotter world sheds heat faster | `br.ts` `poseA`/`hudA`; `br-diagram.ts` `Diagram` | `D_BR.diagram` | `A_PRINT`, `A_HEAT_LEAD`, `A_MORE_TAIL`, `A_PUSH`, `CUT_AB` |
+| 190.18–192.84 | B HEAT | the locked view (View 3); the blue bleaches to white and ochre; the thermometer slip prints on and climbs from 15° | So it lets the Earth get hot | `poseBCD`, `hudBCD`, `heatState`; `br-thermo.ts` | `D_BR.thermo` | `HEAT`, `FIELD`, `THERMO`, `THERMO_BOX` |
+| 192.84–197.00 | C HATE | a push to the swallows on the wire; the caption NOT HATE. WE'RE MADE OF ATOMS IT CAN USE… | Not from hate, we're just in the way | `viewShotCam` | `D_BR.hate` | `PUSH_BIRDS`, `CAP_BOX` |
+| 197.00–201.52 | D BOIL | back to the view; the thermometer passes WATER BOILS on "boil"; the Great Wave of steam rises off the sea; the swallows leave (the wire empties: View 4); the cartouche reprints No. 4 · THE WIRE, EMPTY; THE SEA BECOMES ITS COOLANT. | The oceans boil away to cool its machines | `steamAt`; `br-steam.ts` `SteamWave` | `D_BR.boil`, `boilSub` | `STEAM`, `STEAM_PUFFS`, `WAVE`, `FLY` |
+| 201.52–210.23 | E TRIPTYCH | the print shrinks into sheet 1 of a triptych (stacked in 9:16, ending above the lyric); sheet 2 prints on once sheet 1 has shrunk, the wheat turning to solar glass (No. 5); sheet 3 prints on "Until", the swarm wrapping the sun (No. 6); THREE WAYS IT COULD GO; on "and the sky goes dark", black ink floods all three and the verdict ONE WAY OR ANOTHER, THE WORLD FADES TO BLACK. replaces the header; the middle sheet opens back to the full frame | Solar panels where the wheat once grew / Until it wraps the sun and the sky goes dark | `poseE`, `hudE`, `verdict`, `rectsAt`, `sheetLens`, `glassState`, `swarmState`, `inkK`; `br-panels.ts` | `D_BR.triptych` | `SHRINK`, `S2_PRINT`, `S3_PRINT`, `INK`, `GUTTER`, `BAND`, `P_STACK_BOTTOM`, `MERGE` |
+| 210.23–228.14 | F NIGHT | the woodblock night print FIREWORKS FOR NO ONE (the sun below the hills, no clouds): three launches burst like Hiroshige's fireworks on the first "Probes" and fan out to the nearest stars; on the second, every claimed star sends probes to its neighbours; on the third, the front spreads until every star is machine blue; the caption THE EARTH ITSELF IS MADE INTO FACTORIES, COMPUTERS AND PROBES.; the map key A STAR IT HAS CLAIMED; the camera tilts up so the sky fills the frame by about 228.0 (bd opens on a sky) | Probes to every star ×3 | `poseF`, `hudF`, `nightState`, `nightPose`; `br-night.ts` `NightSky` | `D_BR.night` | `TILT`, `NIGHT_GLOW`, `NIGHT_FAR`, `LEGEND`; in `br-night.ts`: `LAUNCH`, `BURST` (per aspect), `W1_FAN`, `W2_PER`, `W2_RADIUS`, `STARS`, `STAR_X`, `STAR_H` |
+
+### Notes
+- The night uses `sun: -0.6` (the sun below the horizon). That is outside wd-view's documented 0..1, with the director's OK. It also uses `clouds: 0`.
+- Shot F raises `cin.camera.far` to 1400 (`NIGHT_FAR`), because the 9:16 tilt sees the sky plane more than 400 away. br's other shots reset it to 400; bd sets its own if it needs to.
+- The probes' schedule is built from word times in `setup` (`night.schedule`), and rebuilt if the aspect changes (`night.setPortrait`), because the wave-1 bursts are placed per aspect.
+- The hand-off to bd (wd-e): br's last frame shows the night sky filling the frame, claimed stars `WD.cherenkov` #3D7BFF. If the last frame changes, tell wd-e.
+
+### Recipes
+- **Change any word**: `copy.ts` › `D_BR`. View titles and cartouches are `SHARED.views` / `SHARED.cartouche` (director).
+- **Move a hit**: every hit is a word in `brTimes` (`br-time.ts`). The shot cuts are in `shotAt()`; the per-shot timings are the constants at the top of `br.ts`.
+- **The thermometer**: `THERMO` (°C at each word), its box `THERMO_BOX` (per aspect), and its marks and labels in `D_BR.thermo`.
+- **The steam wave**: its placement and size are `WAVES` in `br-steam.ts`, its colour `STEAM_SHADE`/`FLOW_INK`, its shape `outline()`. The view's own billows behind it: `STEAM_PUFFS`.
+- **The triptych layout**: `sheetRects()` (with `GUTTER`, `BAND`, `P_STACK_BOTTOM`); the timing is `SHRINK`, `S2_PRINT`, `S3_PRINT`; the black ink is `INK` (lead, duration, per-sheet stagger); the merge into the night is `MERGE`.
+- **Each route's look**: `heatState`, `glassState`, `swarmState` in `br.ts` (wd-view params).
+- **The night sky**: the colours are the `uTop/uMid/uLow/uEmber` uniforms in `NightSky`; the burst points are `BURST.l`/`BURST.p` (they must stay inside the locked frame: 16:9 sees plane y ≈ 2–111, x ±164; 9:16 sees x ±93); the tilt is `TILT`.
+
+### Re-render and QA
+```bash
+S=/tmp/wd-d
+npx tsx render/frames.ts --video world-3d --at 186.3,188.5,190.4,193.0,197.2,200.5,201.7,203.5,205.0,207.5,208.6,210.5,213.0,216.0,221.5,225.7,227.9 --out $S/br --sheet
+npx tsx render/frames.ts --video world-3d --at 188.5,193.0,200.5,203.5,207.5,213.0,221.5,227.9 --w 1080 --h 1920 --out $S/brp --sheet
+npx tsx render/qa-fit.ts --video world-3d --from 185.3 --to 228.2           # and --w 1080 --h 1920
+```
+
 ## E · BD + OUTRO (builder E)
 
 ## Release (director)
