@@ -418,7 +418,8 @@ export function notebookArt(o: { w?: number; h?: number; seed?: number; cards?: 
   g.textAlign = 'left';
   g.fillText(SHARED.gap.after, gx + 24, 220);
   g.textAlign = 'left';
-  // technical-pen sketches on the left: a bridge deck (stiffened), a glider, the loop
+  // technical-pen sketches on the left: a bridge deck (stiffened), a glider, the loop (ch2's page has the cards there)
+  if (!o.cards) {
   g.strokeStyle = FT.ink;
   g.lineWidth = 3;
   const bx = 70, by = 420;
@@ -465,6 +466,7 @@ export function notebookArt(o: { w?: number; h?: number; seed?: number; cards?: 
   g.fillText('BREAK', 240, 900 + 0);
   g.fillText('FIX', 470, 1140);
   g.fillText('TRY', 90, 1140);
+  }
   // the counters, drawn as boxes with digits
   const counter = (x: number, y: number, label: string, digits: string) => {
     g.lineWidth = 4;

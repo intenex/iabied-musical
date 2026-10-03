@@ -42,8 +42,8 @@ export const PLACE = {
   copierL: new THREE.Vector3(-0.62, 0, -0.12),
   /** the right copier (after the line); it is turned round so its slot faces the line */
   copierR: new THREE.Vector3(0.78, 0, -0.12),
-  /** the pile of copies, left of the left copier's slot */
-  pile: new THREE.Vector3(-1.08, 0, -0.12),
+  /** the pile of copies on the desk past the end of the left copier's (overflowing) output tray */
+  pile: new THREE.Vector3(-1.36, 0, 0.02),
   /** the cassette deck, before the line */
   deck: new THREE.Vector3(-0.32, 0, 0.36),
   /** the zine page (the one real copy), after the line */
@@ -286,7 +286,7 @@ export class ChorusSet {
     dsh.position.set(PLACE.deck.x, 0.0003, PLACE.deck.z);
     dsh.rotation.z = 0.18;
     R.add(dsh);
-    S.pile = await CopyPile.create(cin, { max: 260, art: S.zineCanvas, seed: cfg.seed });
+    S.pile = await CopyPile.create(cin, { max: 320, art: S.zineCanvas, seed: cfg.seed });
     S.pile.group.position.copy(PLACE.pile);
     S.pile.group.rotation.y = Math.PI / 2;
     R.add(S.pile.group);
@@ -301,9 +301,9 @@ export class ChorusSet {
     R.add(S.counterL.group, S.counterR.group);
 
     // light: the desk lamp (warm key, upper left), the copiers' cold fill, a cool rim from behind
-    S.lamp = new THREE.SpotLight('#FFD8A8', 14, 6, 0.75, 0.6, 1.6);
+    S.lamp = new THREE.SpotLight('#FFD8A8', 14, 6, 0.95, 0.6, 1.6);
     S.lamp.position.set(-0.9, 1.6, 0.9);
-    S.lamp.target.position.set(0.0, 0, 0.1);
+    S.lamp.target.position.set(-0.3, 0, 0.1);
     R.add(S.lamp, S.lamp.target);
     S.copierFill = new THREE.PointLight('#CFFFE6', 0.8, 3, 1.6);
     S.copierFill.position.set(-0.4, 0.7, 0.3);

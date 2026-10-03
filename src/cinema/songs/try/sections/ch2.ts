@@ -1,16 +1,42 @@
-import type { CinemaSection } from '../../../song.ts';
-import { VOICES } from '../look.ts';
+import type { SectionCtx } from '../../../song.ts';
+import { chorusSection } from './ch1-shots.ts';
+import { CH1_LEFT_BASE } from './ch1.ts';
+import { CH2 } from '../copy.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-13.md). */
-const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E0262B';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
-  },
-  lyrics: () => ({ ...VOICES }),
+/**
+ * CH2 · 82.2–96.9 · THE SAME CHOREOGRAPHY, HIGHER STAKES (builder B).
+ * "It's gotta work on the first try! (First try!) / No second shot, no
+ * do-overs, no rewind! / You can test it all you want, it only counts on the
+ * other side / First try! (First try!) / Nobody gets a second try!"
+ * Storyboard: docs/storyboard-13.md (CH2: the ch1 choreography, more copies,
+ * the left counter higher, the zine pages now carrying the probe cards; one
+ * stamp). Book: Ch. 10, the opening and SPACE PROBES (Viking's antenna was the
+ * clever scheme for a second shot, and it got one shot).
+ * Shots: the same five as ch1 (ch1-shots.ts): S1 SCAN (the page under the glass now carries v2's four failure
+ * cards), S2 HOOK, S3 TAPE (the caption ties the joke to Viking), S4 PILE (a bigger pile, faster), S5 GANG (one
+ * NOBODY, the biggest).
+ * Words: copy.ts CH2 and CHORUS_KIT (+ SHARED.copier, SHARED.probes). Edit map: ../EDIT.md (B · CH1 + CH2).
+ */
+
+// ---------------------------------------------------------------- tweakables (ch2)
+/** copies on the pile when ch2 starts (ch1 left ~110), and the copier's speed (sheets per beat) */
+const PILE_BASE = 160;
+const COPIES_PER_BEAT = 10;
+/** the one NOBODY stamp's width (m) */
+const STAMPS = [0.18];
+/** the left counter keeps ticking every beat from ch1's downbeat (so it is higher here) */
+const leftBase = (ctx: SectionCtx) => {
+  const m = ctx.clock.map;
+  return CH1_LEFT_BASE + Math.floor(m.timeToBeat(ctx.clock.range('ch2')[0]) - m.timeToBeat(ctx.clock.range('ch1')[0]));
 };
-export default section;
+
+export default chorusSection({
+  id: 'ch2',
+  seed: 2,
+  cards: true,
+  leftBase,
+  pileBase: PILE_BASE,
+  copiesPerBeat: COPIES_PER_BEAT,
+  stamps: STAMPS,
+  caps: { tape: CH2.tapeCap, pile: CH2.pileCap },
+});
