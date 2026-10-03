@@ -50,7 +50,7 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 
 | builder | owns | status |
 |---|---|---|
-| qz-a | intro, ch1; heroes `qz-studio.ts` (+ qz-rig, qz-fx, qz-house, qz-board, qz-glyph), `qz-chorus.ts` | **finished its own rounds** (API cf5b49b, last section commit f9c7f34, EDIT 747ca4f; self-scored 4+ in both aspects; qa-fit passes 0–32). **Director full-size review still pending.** Its frames: scratchpad `qz-a/final/16x9` and `9x16` (an old session's scratchpad: re-render instead). It reports a faint translucent offset copy of the hostess's silhouette in close-ups at about 17.5 s and 31.5 s (puppet material, relayed to B) |
+| qz-a | intro, ch1; heroes `qz-studio.ts` (+ qz-rig, qz-fx, qz-house, qz-board, qz-glyph), `qz-chorus.ts` | **SIGNED OFF** (round 2: c6939de, EDIT 68d3b18). Rubric 4+ in both aspects, Style 4. Recheck the hostess shots after B's face work at the seams pass |
 | qz-b | v1; heroes `qz-puppets.ts` (+ parts, mesh, mat), `qz-podium.ts` | building. Sculpted puppets landed in 1aa2a81. **Director's appeal notes 1–7** (sent 2026-10-02) cover: the beehive shape, mouths sculpted into the lower face, the cat-eye wing, the skeptic's square jaw and hair, the hostess's neck. v1 is moving into Studio Nine. Resume note: `docs/progress/09-notes/qz-b.md` |
 | qz-c | v2, v3 | building. v2 on the studio with the X-ray film of the sealed box (9aecc2b). Resume note: `docs/progress/09-notes/qz-c.md` |
 | qz-d | bonus, br1, br2 | building. First passes: bonus 99b7292, br1 newspaper page 9585cb9, br2 04b8604. Open notes: the lyric over the FLOOR header at 149.5, a stray glove at 139, the tree leaves, the br2→final seam. Resume note: `docs/progress/09-notes/qz-d.md` |
