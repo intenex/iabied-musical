@@ -51,6 +51,18 @@ frame(ctx.cin, { view: 3 });                      // (wd-print, in hud()) margin
 
 ## B · V2 + CH1 (builder B)
 
+### Shared hero (builder B): THE DOUBLING COUNTERS and the chorus kit
+`src/cinema/heroes/wd-chorus.ts` (full API in its header). A printed inset (a koma-e) with one log chart: machines up (×2 per step; ticks 1 · a thousand · a million · a billion), days across. `×2 / DAY` climbs a staircase (a step a day), `×2 / HOUR` the same 30 steps in 30 hours (a cliff); both stop at the vermilion `HEAT LIMIT`. Words: `copy.ts` › `B_CHORUS` (+ `SHARED.counters`).
+```ts
+const T = chorusTimes(ctx, 'ch2');            // every hook word by line text (ch1's seconds as shifted fallbacks)
+const s = chorusState(T, sub.t, { dayArrive, hourArrive, … });   // pure choreography (defaults: day starts on
+                                              // "doubling" (echo 1), arrives on "longer"; hour starts on "doubling"
+                                              // (echo 2), arrives at the end of "hour")
+view.update(chorusView(s, viewState(3)), sub.t);  // the hook in the view (machines/factory grow, field shrinks, heat kick)
+chorusCam(ctx.cin, s, sub.t);                 // locked view + push to the birds on "The world doesn't end when you die"
+drawCounters(ctx.cin, chorusState(T, t), { box? });   // in hud(): the printed inset (default box: countersBox(cin))
+```
+
 ## C · V3 + CH2 (builder C)
 
 ## D · BR (builder D)
