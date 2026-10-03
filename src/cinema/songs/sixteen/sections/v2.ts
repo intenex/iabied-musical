@@ -17,7 +17,7 @@ import { StormSheet, STORM } from './v2-storm.ts';
 import { GlyphStream } from './v2-stream.ts';
 import { LockRows, ChainedCables } from './v2-locks.ts';
 import { chorusEnv } from '../../../heroes/sh-chorus.ts';
-import { caption, tag, readout } from './v2-hud.ts';
+import { caption, tag, readout, gradND } from './v2-hud.ts';
 
 /**
  * VERSE 2 · 108.2 → ≈144.4 · THE GUARD, AND THE CHANGE OF LANGUAGE (builder D).
@@ -344,7 +344,7 @@ const section: CinemaSection = {
         const u3 = easeInOutCubic(seg(t, k3, k3 + POSTER_MOVE));
         const c = whole.clone().lerp(p2, u2).lerp(p3, u3);
         // distance: the whole poster, then a panel with its caption above the lyric line
-        const dWhole = P ? 1.95 : 1.42;
+        const dWhole = P ? 2.6 : 1.42;
         const dPanel = P ? 0.82 : 0.85;
         const d = lerp(dWhole, dPanel, u2);
         tgt = c.clone();
@@ -365,9 +365,10 @@ const section: CinemaSection = {
         const change = seg(t, T.language - CHANGE.lead, T.language - CHANGE.lead + CHANGE.dur);
         S.storm.update({ change, t });
         const low = S.storm.point(STORM.low.u, STORM.low.v);
-        const mid = S.storm.point(P ? 0.36 : 0.5, P ? 0.44 : 0.5);
+        // framed on the god and his bolt (and, after the change, the low and its front)
+        const mid = S.storm.point(P ? 0.34 : 0.44, P ? 0.44 : 0.46);
         const push = smooth(seg(t, T.now - CUT.D, T.overnight));
-        const aim = mid.clone().lerp(low, 0.18 * push);
+        const aim = mid.clone().lerp(low, 0.22 * push);
         pos = aim.clone().add(P ? V(0.02, 0.62 - push * 0.08, 0.3) : V(0.03, 0.5 - push * 0.07, 0.36 - push * 0.04));
         tgt = aim;
         fov = P ? 48 : 38;
@@ -452,7 +453,7 @@ const section: CinemaSection = {
       gradeLog(cin);
       Object.assign(cin.grade, { exposure: 1.05, bloom: 0.3, halation: 0.3, vignette: 0.5, grain: 0.09, contrast: 1.06 });
     } else if (shot === 'D') {
-      Object.assign(cin.grade, { exposure: 1.0, bloom: 0.35, halation: 0.28, vignette: 0.55, grain: 0.08, contrast: 1.05 });
+      Object.assign(cin.grade, { exposure: 1.12, bloom: 0.35, halation: 0.28, vignette: 0.5, grain: 0.08, contrast: 1.05 });
     } else if (shot === 'E2a') gradeLog(cin);
     else if (shot === 'E2b') {
       // darker below the line, so the read-along sits on the printer's shadowed body
@@ -469,6 +470,9 @@ const section: CinemaSection = {
     const cin = ctx.cin;
     const P = cin.portrait;
     const shot = shotAt(T, t);
+    // bright paper under the lyric line (the poster, the woodcut and chart, the printout): a grad filter
+    // (the poster's own lettering sits under the lyric line, so its grad is heavier)
+    if (shot === 'C' || shot === 'D' || shot === 'E2b') gradND(cin, { from: shot === 'C' ? (P ? 0.7 : 0.66) : P ? 0.66 : 0.58, alpha: shot === 'C' ? 0.8 : shot === 'E2b' ? 0.62 : 0.55 });
     const inHall = shot === 'A1' || shot === 'A2' || shot === 'E1';
     // portrait: the run readout sits at the top centre, so captions drop below it
     const capY = P ? (inHall ? 0.2 : 0.13) : 0.12;

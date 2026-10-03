@@ -118,100 +118,202 @@ function woodKey(r: () => number): HTMLCanvasElement {
         k.stroke();
       }
     }
-    // ---- the god of thunder: a wind-head in the cloud, scowling, beard streaming
+    // ---- the god of thunder: a bearded head in profile, glaring right at the town, hair and beard streaming
+    // back on the gale (cut the way a block cutter cuts a face: a firm contour, white gouges in the black
+    // locks, a few hatched lines for the planes of the cheek and brow)
     const fx = STORM.low.u * W;
     const fy = STORM.low.v * H;
     const R = 150;
-    // hair: wild locks streaming up and back (black flames with gouged highlights)
-    for (let i = 0; i < 15; i++) {
-      const a = Math.PI * (0.95 + (i / 14) * 0.9);
-      const len = 120 + r() * 120;
-      const x0 = fx + Math.cos(a) * R * 0.9;
-      const y0 = fy + Math.sin(a) * R * 0.85;
-      const x1 = fx + Math.cos(a - 0.5) * (R + len);
-      const y1 = fy + Math.sin(a - 0.5) * (R + len) * 0.85;
+    const HS = 380; // head height (px)
+    const Q = (u: number, v: number): [number, number] => [fx + (u - 0.45) * HS, fy + (v - 0.45) * HS];
+    const poly = (pts: [number, number][], close = true) => {
       k.beginPath();
-      k.moveTo(x0 - 20, y0);
-      k.quadraticCurveTo((x0 + x1) / 2 + 40, (y0 + y1) / 2 - 30, x1, y1);
-      k.quadraticCurveTo((x0 + x1) / 2 - 10, (y0 + y1) / 2 + 20, x0 + 22, y0 + 6);
-      k.closePath();
+      pts.forEach((p, i) => (i ? k.lineTo(...Q(p[0], p[1])) : k.moveTo(...Q(p[0], p[1]))));
+      if (close) k.closePath();
+    };
+    /** a tapered lock along a quadratic (u,v) curve: width w0 at the root, a point at the tip; a white gouge down its middle */
+    const lock = (a: [number, number], c: [number, number], e: [number, number], w0: number, gouge = true) => {
+      const N = 14;
+      const L: [number, number][] = [];
+      const Rr: [number, number][] = [];
+      const mid: [number, number][] = [];
+      for (let i = 0; i <= N; i++) {
+        const u = i / N;
+        const x = (1 - u) * (1 - u) * a[0] + 2 * (1 - u) * u * c[0] + u * u * e[0];
+        const y = (1 - u) * (1 - u) * a[1] + 2 * (1 - u) * u * c[1] + u * u * e[1];
+        const dx = 2 * (1 - u) * (c[0] - a[0]) + 2 * u * (e[0] - c[0]);
+        const dy = 2 * (1 - u) * (c[1] - a[1]) + 2 * u * (e[1] - c[1]);
+        const l = Math.hypot(dx, dy) || 1;
+        const w = w0 * (1 - u) * (0.6 + 0.4 * Math.sin(u * Math.PI + 0.3)) * 0.5;
+        L.push([x - (dy / l) * w, y + (dx / l) * w]);
+        Rr.push([x + (dy / l) * w, y - (dx / l) * w]);
+        mid.push([x, y]);
+      }
+      poly([...L, ...Rr.reverse()]);
       k.fill();
+      if (gouge) {
+        k.save();
+        k.globalCompositeOperation = 'destination-out';
+        k.lineWidth = 2.6;
+        k.beginPath();
+        mid.slice(1, N - 3).forEach((p, i) => (i ? k.lineTo(...Q(p[0], p[1])) : k.moveTo(...Q(p[0], p[1]))));
+        k.stroke();
+        k.restore();
+      }
+    };
+    // the hair: locks streaming back and up from the crown and the back of the skull
+    // first a solid mass behind the skull, then the locks over it
+    k.beginPath();
+    k.ellipse(...Q(0.36, 0.36), HS * 0.3, HS * 0.36, -0.3, 0, Math.PI * 2);
+    k.fill();
+    for (let i = 0; i < 10; i++) {
+      const ang = Math.PI * (0.9 + (i / 9) * 0.8); // from lower back round to the crown
+      const ru = 0.42 + Math.cos(ang) * 0.28;
+      const rv = 0.38 + Math.sin(ang) * 0.32;
+      const len = 0.5 + r() * 0.32;
+      const dir = ang - 0.4;
+      const e: [number, number] = [ru + Math.cos(dir) * len - 0.14, rv + Math.sin(dir) * len * 0.8 - 0.05];
+      const c: [number, number] = [(ru + e[0]) / 2 + 0.07 * Math.sin(i * 1.3), (rv + e[1]) / 2 - 0.1];
+      lock([ru, rv], c, e, 0.2 + r() * 0.06);
     }
-    // the face: knocked out, then outlined
+    // the face, knocked out of the cloud and the hair, its contour cut firm
+    const face: [number, number][] = [
+      [0.46, 0.02],
+      [0.6, 0.05],
+      [0.68, 0.14],
+      [0.71, 0.24],
+      [0.735, 0.3],
+      [0.705, 0.345],
+      [0.725, 0.4],
+      [0.79, 0.49],
+      [0.855, 0.565],
+      [0.79, 0.6],
+      [0.765, 0.62],
+      [0.775, 0.655],
+      [0.8, 0.675],
+      [0.72, 0.695],
+      [0.785, 0.735],
+      [0.735, 0.785],
+      [0.56, 0.8],
+      [0.42, 0.7],
+      [0.36, 0.5],
+      [0.38, 0.26],
+    ];
     k.save();
     k.globalCompositeOperation = 'destination-out';
-    k.beginPath();
-    k.ellipse(fx, fy, R, R * 1.08, 0, 0, Math.PI * 2);
+    poly(face);
     k.fill();
     k.restore();
-    k.lineWidth = 9;
-    k.beginPath();
-    k.ellipse(fx, fy, R, R * 1.08, 0, 0, Math.PI * 2);
+    k.lineWidth = 8;
+    poly(face.slice(0, 16), false);
     k.stroke();
-    // shading: hatching on the left (the side away from the bolt's light)
-    k.lineWidth = 3;
-    for (let j = 0; j < 9; j++) {
-      const yy = fy - R * 0.7 + j * 30;
-      const half = Math.sqrt(Math.max(0, 1 - Math.pow((yy - fy) / (R * 1.08), 2))) * R;
-      k.beginPath();
-      k.moveTo(fx - half + 8, yy);
-      k.quadraticCurveTo(fx - half * 0.7, yy + 6, fx - half * 0.45, yy + 10);
-      k.stroke();
-    }
-    // brows: heavy, angry wedges
-    for (const s of [-1, 1]) {
-      k.beginPath();
-      k.moveTo(fx + s * 18, fy - 38);
-      k.lineTo(fx + s * 105, fy - 78);
-      k.lineTo(fx + s * 110, fy - 58);
-      k.lineTo(fx + s * 22, fy - 20);
-      k.closePath();
-      k.fill();
-    }
-    // eyes: almonds, pupils glaring down toward the town
-    for (const s of [-1, 1]) {
-      k.lineWidth = 5;
-      k.beginPath();
-      k.ellipse(fx + s * 60, fy - 22, 34, 17, s * 0.15, 0, Math.PI * 2);
-      k.stroke();
-      k.beginPath();
-      k.arc(fx + s * 60 + 12, fy - 18, 10, 0, Math.PI * 2);
-      k.fill();
-    }
-    // nose: a hooked line
-    k.lineWidth = 6;
-    k.beginPath();
-    k.moveTo(fx + 4, fy - 20);
-    k.quadraticCurveTo(fx + 26, fy + 30, fx - 6, fy + 40);
-    k.stroke();
-    // puffed cheeks
-    for (const s of [-1, 1]) {
-      k.lineWidth = 4;
-      k.beginPath();
-      k.arc(fx + s * 82, fy + 38, 34, s < 0 ? Math.PI * 0.2 : Math.PI * 0.0, s < 0 ? Math.PI * 1.0 : Math.PI * 0.8);
-      k.stroke();
-    }
-    // the mouth: roaring
-    k.beginPath();
-    k.ellipse(fx + 8, fy + 82, 38, 26, 0.1, 0, Math.PI * 2);
+    // the brow: a heavy scowl over the eye; forehead furrows
+    poly([
+      [0.52, 0.305],
+      [0.6, 0.262],
+      [0.735, 0.298],
+      [0.715, 0.335],
+      [0.6, 0.31],
+      [0.54, 0.335],
+    ]);
     k.fill();
-    // the beard: wavy locks flowing down into the cloud
-    for (let i = 0; i < 11; i++) {
-      const x0 = fx - 110 + i * 22;
-      const y0 = fy + 70 + Math.abs(i - 5) * -6;
-      k.lineWidth = 9 - Math.abs(i - 5) * 0.5;
+    k.lineWidth = 3.5;
+    for (let j = 0; j < 3; j++) {
       k.beginPath();
-      k.moveTo(x0, y0 + 40);
-      k.bezierCurveTo(x0 - 30, y0 + 100, x0 + 30, y0 + 140, x0 - 10 + (i - 5) * 6, y0 + 210 - Math.abs(i - 5) * 14);
+      k.moveTo(...Q(0.55 + j * 0.02, 0.13 + j * 0.045));
+      k.quadraticCurveTo(...Q(0.6 + j * 0.02, 0.11 + j * 0.045), ...Q(0.66 + j * 0.01, 0.135 + j * 0.045));
       k.stroke();
+    }
+    // the eye: an almond under the brow, the pupil glaring ahead and down
+    k.lineWidth = 4.5;
+    k.beginPath();
+    k.moveTo(...Q(0.585, 0.375));
+    k.quadraticCurveTo(...Q(0.63, 0.345), ...Q(0.69, 0.372));
+    k.quadraticCurveTo(...Q(0.635, 0.405), ...Q(0.585, 0.375));
+    k.stroke();
+    k.beginPath();
+    k.arc(...Q(0.655, 0.378), HS * 0.016, 0, Math.PI * 2);
+    k.fill();
+    // a crow's foot and the bag under the eye
+    k.lineWidth = 2.6;
+    for (let j = 0; j < 3; j++) {
+      k.beginPath();
+      k.moveTo(...Q(0.575, 0.37 + j * 0.016));
+      k.lineTo(...Q(0.545, 0.36 + j * 0.03));
+      k.stroke();
+    }
+    k.beginPath();
+    k.moveTo(...Q(0.6, 0.415));
+    k.quadraticCurveTo(...Q(0.64, 0.435), ...Q(0.69, 0.41));
+    k.stroke();
+    // the cheek's plane: hatching that follows the bone, heavier toward the back
+    for (let j = 0; j < 7; j++) {
+      k.lineWidth = 2.2 + (6 - j) * 0.35;
+      k.beginPath();
+      k.moveTo(...Q(0.46 + j * 0.022, 0.46 + j * 0.006));
+      k.quadraticCurveTo(...Q(0.49 + j * 0.022, 0.55), ...Q(0.47 + j * 0.02, 0.64 - j * 0.004));
+      k.stroke();
+    }
+    // the nostril
+    k.lineWidth = 3.5;
+    k.beginPath();
+    k.arc(...Q(0.775, 0.575), HS * 0.022, Math.PI * 0.6, Math.PI * 1.7);
+    k.stroke();
+    // the roaring mouth (a black wedge) and the moustache sweeping back over it
+    poly([
+      [0.8, 0.675],
+      [0.72, 0.695],
+      [0.785, 0.735],
+      [0.7, 0.722],
+    ]);
+    k.fill();
+    lock([0.77, 0.625], [0.7, 0.62], [0.58, 0.7], 0.07, true);
+    lock([0.77, 0.63], [0.72, 0.66], [0.66, 0.74], 0.05, false);
+    // the ear, half under the hair
+    k.lineWidth = 5;
+    k.beginPath();
+    k.arc(...Q(0.43, 0.47), HS * 0.045, -Math.PI * 0.5, Math.PI * 0.6);
+    k.stroke();
+    // the beard: long locks from the jaw and chin, flowing down and back on the wind
+    for (let i = 0; i < 12; i++) {
+      const u0 = 0.4 + (i / 11) * 0.36;
+      const v0 = 0.7 + Math.sin((i / 11) * Math.PI) * 0.09;
+      const len = 0.38 + Math.sin((i / 11) * Math.PI) * 0.32 + r() * 0.08;
+      const e: [number, number] = [u0 - 0.2 - len * 0.35, v0 + len];
+      const c: [number, number] = [u0 + 0.04 + 0.04 * Math.sin(i * 1.7), v0 + len * 0.5];
+      lock([u0, v0], c, e, 0.13 + r() * 0.04);
+    }
+    // the cloud closes round his shoulders: a few billows over the beard's tips and the arm's root
+    for (const [bu, bv, br] of [
+      [0.28, 1.28, 0.16],
+      [0.5, 1.33, 0.18],
+      [0.74, 1.24, 0.15],
+      [0.95, 1.12, 0.14],
+    ] as [number, number, number][]) {
+      k.save();
+      k.globalCompositeOperation = 'destination-out';
+      k.beginPath();
+      k.arc(...Q(bu, bv), br * HS, 0, Math.PI * 2);
+      k.fill();
+      k.restore();
+      k.lineWidth = 7;
+      k.beginPath();
+      k.arc(...Q(bu, bv), br * HS, Math.PI * 1.05, Math.PI * 1.95);
+      k.stroke();
+      for (let j = 1; j <= 2; j++) {
+        k.lineWidth = 3 - j * 0.6;
+        k.beginPath();
+        k.arc(...Q(bu, bv - br * 0.1), br * HS * (1 - j * 0.18), Math.PI * 0.15, Math.PI * 0.85);
+        k.stroke();
+      }
     }
     // ---- the arm: out of the cloud below his cheek, raised, the bolt in his fist (an outlined tube)
     const ex = STORM.fist.u * W;
     const ey = STORM.fist.v * H;
     const arm: number[][] = [
-      [fx + R * 0.7, fy + R * 1.05],
-      [fx + R * 1.55, fy + R * 0.95],
-      [fx + R * 2.35, fy + R * 0.55],
+      [fx + R * 1.25, fy + R * 1.45],
+      [fx + R * 1.85, fy + R * 1.1],
+      [fx + R * 2.45, fy + R * 0.6],
       [ex - 30, ey + 40],
     ];
     const tube = (pts: number[][], w0: number, w1: number) => {
@@ -299,7 +401,7 @@ function woodKey(r: () => number): HTMLCanvasElement {
       [56, -2],
       [-60, 24],
       [-46, -10],
-    ];
+    ].map(([x, y]) => [x * 1.55, y * 1.7]);
     k.save();
     k.translate(ex, ey);
     k.rotate(ang);
@@ -315,12 +417,12 @@ function woodKey(r: () => number): HTMLCanvasElement {
     // its inner gouges
     k.lineWidth = 2.5;
     k.beginPath();
-    k.moveTo(-90, -14);
-    k.lineTo(-36, -24);
-    k.moveTo(10, -12);
-    k.lineTo(60, -16);
-    k.moveTo(90, 0);
-    k.lineTo(150, -4);
+    k.moveTo(-140, -24);
+    k.lineTo(-56, -40);
+    k.moveTo(16, -20);
+    k.lineTo(93, -27);
+    k.moveTo(140, 0);
+    k.lineTo(232, -7);
     k.stroke();
     k.restore();
     // the fist re-drawn over the bolt (he grips it)
@@ -335,7 +437,7 @@ function woodKey(r: () => number): HTMLCanvasElement {
     k.arc(ex + 4, ey + 2, 34, Math.PI * 0.9, Math.PI * 2.1);
     k.stroke();
     // the strike: a jagged white path from the bolt's tip to the spire, with forks
-    const tip = [ex + Math.cos(ang) * 190, ey + Math.sin(ang) * 190];
+    const tip = [ex + Math.cos(ang) * 295, ey + Math.sin(ang) * 295];
     const strike: number[][] = [tip];
     const n = 14;
     for (let i = 1; i <= n; i++) {
@@ -931,7 +1033,7 @@ const SHEET_FRAG = /* glsl */ `
     float lb = dot(texture2D(uA, vUv + vec2(0.0, uTexel.y)).rgb, vec3(0.33)) - dot(texture2D(uA, vUv - vec2(0.0, uTexel.y)).rgb, vec3(0.33));
     vec3 n = normalize(vN + (1.0 - m) * vec3(la, 0.0, -lb) * 0.6);
     vec3 L = uLamp - vW; float dist = length(L); L /= dist;
-    float pool = smoothstep(1.25, 0.15, dist);
+    float pool = smoothstep(0.95, 0.2, dist);
     float dif = max(dot(n, L), 0.0);
     vec3 lit = col * (uAmb + uLampCol * dif * pool);
     // the edge of the new language: a violet line of light with a hot core
@@ -945,7 +1047,7 @@ export class StormSheet {
   readonly sheet: THREE.Mesh;
   private mat: THREE.ShaderMaterial;
   /** the lamp's position (local to the group), warm, low and raking from the upper left */
-  readonly lamp = new THREE.Vector3(-0.42, 0.42, -0.18);
+  readonly lamp = new THREE.Vector3(-0.36, 0.36, -0.34);
 
   constructor(envMap: THREE.Texture) {
     const a = tex(paintWoodcut());
@@ -959,7 +1061,7 @@ export class StormSheet {
         uLow: { value: new THREE.Vector2(STORM.low.u, 1 - STORM.low.v) },
         uLamp: { value: new THREE.Vector3() },
         uLampCol: { value: new THREE.Color(1.0, 0.86, 0.66).multiplyScalar(1.25) },
-        uAmb: { value: new THREE.Color(0.05, 0.055, 0.07) },
+        uAmb: { value: new THREE.Color(0.035, 0.038, 0.05) },
         uEdge: { value: new THREE.Color(SH.violet).multiplyScalar(2.2) },
         uTexel: { value: new THREE.Vector2(1.5 / PX.w, 1.5 / PX.h) },
       },

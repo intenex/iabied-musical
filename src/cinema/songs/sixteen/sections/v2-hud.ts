@@ -83,3 +83,23 @@ export function readout(cin: Cinema, o: { hms: string; pct: number; a: number; l
     g.restore();
   }
 }
+
+/**
+ * A graduated filter over the bottom of the frame (as a cinematographer's grad ND): bright paper below
+ * the lyric line goes darker, so the read-along (and its dim read-ahead words) stays legible. Draw it
+ * first in hud(), before captions.
+ */
+export function gradND(cin: Cinema, o: { from?: number; alpha?: number; a?: number } = {}) {
+  const a = clamp01(o.a ?? 1) * (o.alpha ?? 0.55);
+  if (a <= 0.01) return;
+  const c = cin.hud;
+  const y0 = cin.H * (o.from ?? 0.6);
+  const g = c.createLinearGradient(0, y0, 0, cin.H);
+  g.addColorStop(0, 'rgba(4,3,2,0)');
+  g.addColorStop(0.45, `rgba(4,3,2,${a * 0.75})`);
+  g.addColorStop(1, `rgba(4,3,2,${a})`);
+  c.save();
+  c.fillStyle = g;
+  c.fillRect(0, y0, cin.W, cin.H - y0);
+  c.restore();
+}
