@@ -39,28 +39,35 @@ import { caption, tag } from './v2-hud.ts';
 
 // ---------------------------------------------------------------- tweakables
 /** the map's origin (Sable's point) on the floor strip in front of the glass, and the goal (the ? box) */
-const ORIGIN = new THREE.Vector3(0, 0, -2.0);
-const GOAL = new THREE.Vector3(-6.4, 0, -2.15);
+const ORIGIN = new THREE.Vector3(0.4, 0, -2.0);
+const GOAL = new THREE.Vector3(-4.3, 0, -2.25);
 /** paths start this long before "It's" and one every PATH_EVERY s */
 const PATH_LEAD = 0.05;
-const PATH_EVERY = 0.052;
+const PATH_EVERY = 0.075;
 /** cut leads (s before the word the next shot opens on) */
 const CUT = { P2: 0.1, P3: 0.12, P4: 0.08 };
-/** the ? is written over this window after "want" starts; the goal box swells from "more" */
-const MARK = { lead: 0.15, dur: 0.55 };
+/** the ? is written from "what" over MARK.dur; the goal box swells from "more" to "what" */
+const MARK = { lead: 0, dur: 0.6 };
 /** the tape thins this much on each beat of "If I get loose, if I get loose" */
 const THIN_STEP = 0.18;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** cameras: high portrait cameras stay in front of the first overhead fixture (x = 0, y = 6.4, z −4.35 … −7.65): above
+ *  or behind it, its dark housing crosses the frame */
 const CAM = {
-  P1a: { l: { pos: V(0.7, 6.5, -6.9), tgt: V(-0.7, 0, -1.8), fov: 46 }, p: { pos: V(0.3, 7.8, -6.4), tgt: V(-0.8, 0, -1.7), fov: 66 } },
-  P1b: { l: { pos: V(0.45, 5.9, -6.2), tgt: V(-0.8, 0, -1.85), fov: 46 }, p: { pos: V(0.2, 7.2, -5.9), tgt: V(-0.9, 0, -1.75), fov: 66 } },
-  P2a: { l: { pos: V(-0.85, 2.75, -5.0), tgt: V(-2.55, 0, -1.8), fov: 42 }, p: { pos: V(-0.9, 3.4, -5.4), tgt: V(-2.5, 0, -1.8), fov: 60 } },
-  P2b: { l: { pos: V(-1.2, 2.55, -4.8), tgt: V(-3.05, 0, -1.85), fov: 40 }, p: { pos: V(-1.2, 3.2, -5.2), tgt: V(-2.9, 0, -1.85), fov: 58 } },
-  // along the open strip in front of the glass (z > −3.8: the racks start at −4), looking left at the goal
-  P3a: { l: { pos: V(-2.9, 1.25, -3.05), tgt: V(-6.4, 0.45, -2.15), fov: 38 }, p: { pos: V(-2.7, 1.35, -3.1), tgt: V(-6.4, 0.5, -2.15), fov: 54 } },
-  P3b: { l: { pos: V(-3.85, 0.95, -3.25), tgt: V(-6.4, 0.5, -2.15), fov: 36 }, p: { pos: V(-3.7, 1.05, -3.3), tgt: V(-6.4, 0.52, -2.15), fov: 52 } },
-  P4a: { l: { pos: V(-1.9, 3.8, -7.4), tgt: V(-2.2, 0.2, -1.8), fov: 46 }, p: { pos: V(-1.9, 4.8, -7.8), tgt: V(-2.2, 0.3, -1.8), fov: 66 } },
-  P4b: { l: { pos: V(0.2, 7.6, -9.4), tgt: V(-1.5, 0.9, -1.4), fov: 50 }, p: { pos: V(0.1, 9.0, -9.6), tgt: V(-1.5, 1.2, -1.4), fov: 70 } },
+  // P1: high over the strip in front of the glass (landscape: from down the aisle; portrait: along the strip)
+  P1a: { l: { pos: V(0.3, 6.9, -6.7), tgt: V(-0.05, 0, -1.75), fov: 42 }, p: { pos: V(0.3, 7.7, -4.15), tgt: V(0.15, 0, -1.3), fov: 62 } },
+  P1b: { l: { pos: V(0.2, 6.2, -6.2), tgt: V(-0.1, 0, -1.75), fov: 42 }, p: { pos: V(0.25, 7.3, -4.12), tgt: V(0.1, 0, -1.35), fov: 62 } },
+  // P2: over the box's left edge: inside (right, dim) against outside (left, bright)
+  // high in the aisle over the box's left edge, looking down toward the glass: the tape runs up the middle of
+  // the frame, inside (dim) to its left, outside (bright) to its right
+  P2a: { l: { pos: V(-1.25, 3.9, -4.9), tgt: V(-1.35, 0, -1.3), fov: 46 }, p: { pos: V(-1.35, 4.4, -5.0), tgt: V(-1.4, 0, -1.45), fov: 62 } },
+  P2b: { l: { pos: V(-1.45, 3.6, -4.7), tgt: V(-1.5, 0, -1.35), fov: 45 }, p: { pos: V(-1.5, 4.1, -4.8), tgt: V(-1.55, 0, -1.5), fov: 61 } },
+  // P3: along the strip at the goal (keep z > −3.8: the racks start at −4)
+  P3a: { l: { pos: V(-1.5, 1.2, -3.3), tgt: V(-4.3, 0.45, -2.25), fov: 38 }, p: { pos: V(-1.4, 1.3, -3.35), tgt: V(-4.3, 0.5, -2.25), fov: 54 } },
+  P3b: { l: { pos: V(-2.35, 0.95, -3.35), tgt: V(-4.3, 0.5, -2.25), fov: 36 }, p: { pos: V(-2.25, 1.05, -3.4), tgt: V(-4.3, 0.52, -2.25), fov: 52 } },
+  // P4: up and back over the whole map, the hall breathing beyond
+  P4a: { l: { pos: V(-0.6, 3.4, -6.0), tgt: V(-0.8, 0.2, -2.0), fov: 46 }, p: { pos: V(-0.6, 5.2, -4.4), tgt: V(-0.8, 0.2, -1.6), fov: 64 } },
+  P4b: { l: { pos: V(0.1, 5.9, -7.0), tgt: V(-0.7, 0.6, -1.7), fov: 50 }, p: { pos: V(-0.2, 7.6, -4.15), tgt: V(-0.5, 0.4, -1.2), fov: 72 } },
 };
 type CamKey = keyof typeof CAM;
 
@@ -108,7 +115,7 @@ const section: CinemaSection = {
     spill.target.position.set(-1.6, 0, -2.6);
     ctx.group.add(spill, spill.target);
     const map = new PlanMap(chorusEnv(cin.renderer), { origin: ORIGIN, start: T.its1 - PATH_LEAD, every: PATH_EVERY, goalAt: GOAL });
-    map.writeGoal(T.want - MARK.lead, T.want - MARK.lead + MARK.dur, camOf('P3b', false).pos, 0.9);
+    map.writeGoal(T.what - MARK.lead, T.what - MARK.lead + MARK.dur, camOf('P3b', false).pos, 0.72);
     ctx.group.add(map.group);
     // the beats of "If I get loose, if I get loose" (the tape thins on each)
     const b0 = Math.ceil(ctx.clock.map.timeToBeat(T.if1 - 0.05));
@@ -165,7 +172,7 @@ const section: CinemaSection = {
     // the map: endpoints flare on "fact"; the goal swells from "more"; the tape thins on each beat of the last line
     let thin = 0;
     for (const b of S.beats) thin += THIN_STEP * smooth(seg(t, b - 0.02, b + 0.12));
-    const goal = smooth(seg(t, T.more - 0.1, T.want + 0.2));
+    const goal = smooth(seg(t, T.get1, T.what));
     S.map.update(t, cin.pxH, {
       flare: hit(t, T.fact, 0.35),
       goal,
@@ -199,12 +206,16 @@ const section: CinemaSection = {
       const a = seg(t, T.its1 + 0.2, T.its1 + 0.5);
       tag(cin, PRE2.plans, cin.W * 0.5, cin.H * (P ? 0.12 : 0.1), { id: 'sixteen/pre2/tag-plans', a, size: P ? 34 : 30 });
       tag(cin, PRE2.plansSub, cin.W * 0.5, cin.H * (P ? 0.17 : 0.17), { id: 'sixteen/pre2/tag-plans-sub', a: seg(t, T.flaw, T.flaw + 0.3), size: P ? 24 : 20 });
-      const op = cin.project(S.map.originWorld());
-      if (op.visible) tag(cin, PRE2.box, op.x + (P ? 0 : 260), op.y + (P ? 220 : 120), { id: 'sixteen/pre2/tag-box', a: seg(t, T.how, T.how + 0.3), tx: op.x + (P ? 0 : 160), ty: op.y + 40, size: P ? 26 : 22 });
     }
     if (shot === 'P2') {
       caption(cin, PRE2.caption, { id: 'sixteen/pre2/cap-fact', y: P ? 0.13 : 0.12, a: seg(t, T.fact, T.fact + 0.3), frame: 22 });
       tag(cin, PRE2.legend, cin.W * 0.5, cin.H * (P ? 0.24 : 0.25), { id: 'sixteen/pre2/tag-legend', a: seg(t, T.its2 + 0.1, T.its2 + 0.4), size: P ? 26 : 22, color: '#D9C9FF' });
+      // one inside endpoint and one outside endpoint, said plainly
+      const ip = cin.project(S.map.sample(false));
+      const op = cin.project(S.map.sample(true));
+      const ta = seg(t, T.just, T.just + 0.25);
+      if (ip.visible) tag(cin, PRE2.inTag, ip.x - (P ? 20 : 80), ip.y - (P ? 170 : 120), { id: 'sixteen/pre2/tag-in', a: ta, tx: ip.x, ty: ip.y, align: 'right', size: P ? 24 : 21, color: '#AFC2F0' });
+      if (op.visible) tag(cin, PRE2.outTag, op.x + (P ? 20 : 80), op.y - (P ? 170 : 120), { id: 'sixteen/pre2/tag-out', a: ta, tx: op.x, ty: op.y, align: 'left', size: P ? 24 : 21, color: '#E9DDFF' });
     }
     if (shot === 'P3') caption(cin, PRE2.goalCaption, { id: 'sixteen/pre2/cap-goal', y: P ? 0.13 : 0.12, a: seg(t, T.what, T.what + 0.3), frame: 23 });
   },

@@ -27,10 +27,10 @@ import { canvas, tex, rng } from './v2-print.ts';
 
 export const MAP = {
   /** the box (floor tape), centred on the origin: half sizes (m) */
-  box: { hx: 1.7, hz: 1.45 },
+  box: { hx: 1.8, hz: 1.12 },
   /** path counts */
-  inside: 26,
-  outside: 30,
+  inside: 13,
+  outside: 15,
   /** the pen's speed along a path (m/s) */
   speed: 3.2,
   /** tape width (m) */
@@ -133,51 +133,79 @@ export class PlanMap {
     const O = o.origin;
     const { hx, hz } = MAP.box;
     const inBox = (p: THREE.Vector3) => Math.abs(p.x - O.x) < hx - 0.1 && Math.abs(p.z - O.z) < hz - 0.1;
-    // ---- plan the paths: the inside ones wander and stay; the outside ones head out and keep going
+    // ---- plan the paths: a burst of routes from Sable's point. INSIDE routes run out toward the tape and
+    // stop short of it, curling back (they stay in the box, and end dim); OUTSIDE routes cross the tape and keep
+    // going, brightening as they go (and end bright). Outside routes take the directions with floor beyond the
+    // box (left and right along the strip); inside routes take every direction.
+    const floorOk = (q: THREE.Vector3) => (q.z < -0.3 && q.z > -3.85 && q.x > -6.5 && q.x < 4.8) || (Math.abs(q.x) < 1.85 && q.z <= -3.85 && q.z > -7.5);
+    const edgeDist = (a: number) => {
+      const dx = Math.cos(a);
+      const dz = Math.sin(a);
+      return Math.min(Math.abs(dx) > 1e-4 ? hx / Math.abs(dx) : 1e9, Math.abs(dz) > 1e-4 ? hz / Math.abs(dz) : 1e9);
+    };
     const n = MAP.inside + MAP.outside;
+    const outAngles: number[] = [];
+    const inAngles: number[] = [];
+    for (let i = 0; i < MAP.outside; i++) {
+      // sectors: right (around 0) and left (around π), along the open strip; none toward the cameras
+      const sec = i % 2;
+      const c0 = sec === 0 ? 0 : Math.PI;
+      const spread = 0.62;
+      outAngles.push(c0 + (r() - 0.5) * 2 * spread);
+    }
+    for (let i = 0; i < MAP.inside; i++) inAngles.push((i / MAP.inside) * Math.PI * 2 + (r() - 0.5) * 0.3);
     let goalBest = Infinity;
-    for (let i = 0; i < n; i++) {
-      const out = i % 2 === 1 || i >= MAP.inside * 2;
+    const order: { out: boolean; a: number }[] = [];
+    for (let i = 0; i < Math.max(MAP.inside, MAP.outside); i++) {
+      if (i < MAP.inside) order.push({ out: false, a: inAngles[i] });
+      if (i < MAP.outside) order.push({ out: true, a: outAngles[i] });
+    }
+    order.forEach(({ out, a }, i) => {
       const pts: THREE.Vector3[] = [O.clone()];
-      let a = (i / n) * Math.PI * 2 + (r() - 0.5) * 0.4;
+      const d = edgeDist(a);
+      const bend = (r() - 0.5) * 0.5;
+      const step = 0.12;
       let p = O.clone();
-      const step = 0.22;
+      let ang = a;
       let total = 0;
-      const maxLen = out ? 5.5 + r() * 7 : 1.4 + r() * 1.6;
-      while (total < maxLen) {
-        a += (r() - 0.5) * (out ? 0.35 : 0.9);
-        let q = p.clone().add(new THREE.Vector3(Math.cos(a) * step, 0, Math.sin(a) * step));
-        if (!out && !inBox(q)) {
-          // turn back from the tape
-          a += Math.PI * (0.6 + r() * 0.5);
-          q = p.clone().add(new THREE.Vector3(Math.cos(a) * step, 0, Math.sin(a) * step));
-          if (!inBox(q)) break;
+      if (!out) {
+        // run out to 70–90% of the way to the tape, then curl back (the turn tightens)
+        const run = d * (0.68 + r() * 0.2);
+        const side = r() < 0.5 ? 1 : -1;
+        while (total < run + 0.6) {
+          const over = Math.max(0, total - run);
+          ang += bend * 0.02 + side * over * 0.55;
+          const q = p.clone().add(new THREE.Vector3(Math.cos(ang) * step, 0, Math.sin(ang) * step));
+          if (Math.abs(q.x - O.x) > hx - 0.12 || Math.abs(q.z - O.z) > hz - 0.12) break;
+          p = q;
+          pts.push(p.clone());
+          total += step;
         }
-        if (out) {
-          // the floor here: the strip in front of the glass (z −3.8 … −0.25) and the main aisle (x −1.9 … 1.9)
-          const inStrip = q.z < -0.25 && q.z > -3.8;
-          const inAisle = Math.abs(q.x) < 1.9 && q.z <= -3.8 && q.z > -16;
-          if (!inStrip && !inAisle) {
-            a += (r() < 0.5 ? 1 : -1) * 0.9;
-            continue;
-          }
+      } else {
+        const maxLen = d + 1.3 + r() * 2.2;
+        while (total < maxLen) {
+          ang += bend * 0.03;
+          const q = p.clone().add(new THREE.Vector3(Math.cos(ang) * step, 0, Math.sin(ang) * step));
+          if (!floorOk(q)) break;
+          p = q;
+          pts.push(p.clone());
+          total += step;
         }
-        p = q;
-        pts.push(p.clone());
-        total += step;
       }
-      const tStart = o.start + i * o.every * (0.7 + r() * 0.6);
-      const len = total;
-      const pth: Path = { pts, len, t0: tStart, t1: tStart + len / MAP.speed, out, end: out ? clamp01(0.55 + len / 14) : 0.18 };
+      if (pts.length < 3) pts.push(O.clone().add(new THREE.Vector3(Math.cos(a) * 0.3, 0, Math.sin(a) * 0.3)));
+      const tStart = o.start + i * o.every * (0.8 + r() * 0.4);
+      const len = Math.max(total, 0.3);
+      const crossed = out && total > d;
+      const pth: Path = { pts, len, t0: tStart, t1: tStart + len / MAP.speed, out: crossed, end: crossed ? clamp01(0.55 + (total - d) / 4) : 0.15 };
       this.paths.push(pth);
-      if (out) {
-        const d = pts[pts.length - 1].distanceTo(o.goalAt);
-        if (d < goalBest) {
-          goalBest = d;
+      if (crossed) {
+        const dd = pts[pts.length - 1].distanceTo(o.goalAt);
+        if (dd < goalBest) {
+          goalBest = dd;
           this.goalIdx = i;
         }
       }
-    }
+    });
     // the goal path: a direct, gently curving route out through the tape to goalAt, the brightest of all
     {
       const g = this.paths[this.goalIdx];
@@ -186,15 +214,16 @@ export class PlanMap {
       for (let k = 0; k <= N; k++) {
         const u = k / N;
         const p = O.clone().lerp(o.goalAt, u);
-        p.z += Math.sin(u * Math.PI) * 0.7;
+        p.z += Math.sin(u * Math.PI) * 0.35;
         pts.push(p);
       }
       g.pts = pts;
-      g.len = O.distanceTo(o.goalAt) * 1.05;
+      g.len = O.distanceTo(o.goalAt) * 1.03;
       // it sets out early, so the longest, brightest route is on the map before the fact is sung
       g.t0 = o.start + 0.35;
       g.t1 = g.t0 + g.len / MAP.speed;
       g.end = 1;
+      g.out = true;
     }
     // ---- the light paths (kept: the long exposure keeps every route)
     this.trails = new Trails({ count: n, segments: 160, samples: 384 });
@@ -205,10 +234,10 @@ export class PlanMap {
           const u = clamp01((t - p.t0) / (p.t1 - p.t0));
           out.copy(curve.getPointAt(u));
           out.y = 0.012;
-          // outside paths brighten as they go (more of whatever it wants); inside ones stay dim
-          return p.out ? 0.35 + 0.65 * Math.pow(u, 1.4) * p.end : 0.3;
+          // outside paths brighten as they go (more of whatever it wants); inside ones fade as they turn back
+          return p.out ? 0.22 + 0.9 * Math.pow(u, 1.6) * p.end : 0.42 * (1 - 0.6 * u);
         },
-        { t0: p.t0, t1: p.t1, keep: true, width: p.out ? 0.032 : 0.02, intensity: p.out ? 1.6 : 0.6, color: p.out ? SH.violet : SH.cherenkov, core: p.out ? SH.violetHot : '#9FB8FF', head: 1, speedRef: 0 },
+        { t0: p.t0, t1: p.t1, keep: true, width: p.out ? 0.034 : 0.022, intensity: p.out ? 1.7 : 0.85, color: p.out ? SH.violet : '#3355C0', core: p.out ? SH.violetHot : '#9DB2EC', head: p.out ? 1 : 0.4, speedRef: 0 },
       );
     }
     this.trails.build();
@@ -304,11 +333,11 @@ export class PlanMap {
         end.add(d.multiplyScalar(0.25 * lean));
       }
       const goalSwell = i === this.goalIdx ? (o.goal ?? 0) : 0;
-      const s = (p.out ? 0.03 + 0.045 * p.end : 0.02) * (o.size ?? 1) * done * (1 + flare * (p.out ? 0.6 : 0.2)) * (1 - goalSwell * 0.6);
+      const s = (p.out ? 0.03 + 0.045 * p.end : 0.026) * (o.size ?? 1) * done * (1 + flare * (p.out ? 0.6 : 0.2)) * (1 - goalSwell * 0.6);
       this.m4.makeScale(s, s * 0.6, s);
       this.m4.setPosition(end.x, 0.02 + s * 0.4, end.z);
       this.ends.setMatrixAt(i, this.m4);
-      const k = p.out ? (1.1 + 2.6 * p.end) * (1 + flare * 1.2) : 0.5 * (1 + flare * 0.3);
+      const k = p.out ? (1.1 + 2.6 * p.end) * (1 + flare * 1.2) : 0.9 * (1 + flare * 0.3);
       this.c.set(p.out ? SH.violetHot : SH.cherenkov).multiplyScalar(k);
       this.ends.setColorAt(i, this.c);
     });
@@ -319,14 +348,46 @@ export class PlanMap {
     for (const tp of this.tapes) tp.scale.set(1, 1, Math.max(0.12, 1 - thin));
     // the goal box
     const g = o.goal ?? 0;
-    const sz = lerp(0.05, 0.9, smooth(g));
+    const sz = lerp(0.05, 0.7, smooth(g));
     this.goalBox.visible = g > 0.01;
     this.goalBox.scale.setScalar(sz);
     this.goalBox.position.set(this.o.goalAt.x, sz / 2 + 0.01, this.o.goalAt.z);
     this.goalBox.rotation.y = g * 0.6;
-    this.goalMat.color.set(SH.violetHot).multiplyScalar(2.2 + 2.5 * g);
+    this.goalMat.color.set(SH.violetHot).multiplyScalar(1.6 + 1.6 * g);
     this.goalMat.opacity = clamp01(g * 3);
     void hash;
+  }
+
+  /** a representative endpoint for the HUD: inside (nearest the box's left edge) or outside (the brightest on the left, not the goal) */
+  sample(outside: boolean, out = new THREE.Vector3()) {
+    let best = -1;
+    let bv = -Infinity;
+    this.paths.forEach((p, i) => {
+      if (p.out !== outside || i === this.goalIdx) return;
+      const e = p.pts[p.pts.length - 1];
+      const v = outside ? -e.x + p.end * 2 + (e.z > -3.85 ? 1 : -5) : -Math.abs(e.x - (this.o.origin.x - MAP.box.hx)) - Math.abs(e.z - this.o.origin.z) * 0.5;
+      if (v > bv) {
+        bv = v;
+        best = i;
+      }
+    });
+    const p = this.paths[Math.max(0, best)];
+    return out.copy(p.pts[p.pts.length - 1]).setY(0.03);
+  }
+  /** when that endpoint lands (its path's end time) */
+  sampleT(outside: boolean) {
+    let best = -1;
+    let bv = -Infinity;
+    this.paths.forEach((p, i) => {
+      if (p.out !== outside || i === this.goalIdx) return;
+      const e = p.pts[p.pts.length - 1];
+      const v = outside ? -e.x + p.end * 2 + (e.z > -3.85 ? 1 : -5) : -Math.abs(e.x - (this.o.origin.x - MAP.box.hx)) - Math.abs(e.z - this.o.origin.z) * 0.5;
+      if (v > bv) {
+        bv = v;
+        best = i;
+      }
+    });
+    return this.paths[Math.max(0, best)].t1;
   }
 
   goalWorld(out = new THREE.Vector3()) {

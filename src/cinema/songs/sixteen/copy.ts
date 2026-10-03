@@ -465,6 +465,9 @@ export const PRE2 = {
   box: 'GALVANIC’S BOX',
   /** P2 "It's just a fact about the world": the legend and the caption */
   legend: 'BRIGHTER = MORE OF WHATEVER IT WANTS',
+  /** P2: tags on one inside endpoint and one outside endpoint */
+  inTag: 'STAYS IN THE BOX: LESS',
+  outTag: 'GETS OUT: MORE',
   caption: 'YOU CAN FORBID A THOUGHT. YOU CAN’T MAKE IT FALSE.',
   /** P3 "I get more of what I want": the goal is never shown (brief › Don'ts) */
   goal: '?',
