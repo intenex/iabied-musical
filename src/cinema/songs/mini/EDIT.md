@@ -48,7 +48,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 | CITY | "I'm" → 2nd "I'm" | the city; windows light one by one | `CROWD_AT`, `CITY_CAM`, cfg `lit0` → `lit` |
 | CITY2 | 2nd "I'm" → "Sable"(2) | closer on the facades breathing together | `CITY2_CAM` |
 | TOOL | "Sable"(2) → "Every" | the orb again; squashes on "(mini)"; the badge snaps on at "tool" | `BADGE` (size, dir, fly) |
-| CHIP | "Every" → "just" | "AI involvement: none" types in; the chip; the thumb taps on "AIs" | `CHIP_CAM`; cfg `news`, `resources` (ch2: C's widget) |
+| CHIP | "Every" → "just" | "AI involvement: none" types in; the chip; the thumb taps on "AIs" (ch2 opens close on C's RESOURCES widget and the news, then tilts down) | `CHIP_CAM` (fill, aimY, shift), `CHIP_RES` (ch2), `THUMB_REST`, `LYRIC_X`; cfg `news`, `resources` |
 | RIPPLE | "just" → post line | the chip's ✓ ripples over the city; ✓ marks; the tally | `RIPPLE_SPEED`, `RIPPLE_CAM`; cfg `rippleOrigins`, `tally` |
 | ONE | post line → (ch1) +`DRIFT_AFTER` / (ch2) end | one phone, the bubble types "I'm here for you."; ch2: the screen dims as the beat cuts | `DRIFT_AFTER` |
 | DRIFT (ch1) | → end | the same bubble at window after window; crane out | `DRIFT_CAM`, `DRIFT_CRANE`, `N_BUBBLES` |
