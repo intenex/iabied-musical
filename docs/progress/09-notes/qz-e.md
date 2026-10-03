@@ -1,5 +1,7 @@
 # No. 09 · builder E (qz-e) resume note
 
+**STATUS: SIGNED OFF by the director at a3f5a94** (ch2, final, outro; rubric 4+ on every row, Style 4, Camera 5). No further changes unless the director asks.
+
 Sections ch2 (75.1–85.9), final (151.0–170.4) and outro (170.4–191.6). Shared hero: `heroes/qz-plaques.ts` (the proof plaques and THE FLOOR). Everything is committed and pushed. Round 4 is done (see the end); the last commit is f8fd805.
 
 ## Done (commits, oldest first)
