@@ -66,6 +66,10 @@ const C7_CAM = { l: { pos: new THREE.Vector3(-3.2, 1.75, 1.0), fov: 30 }, p: { p
 const C8_CAM = { l: { off: new THREE.Vector3(0.2, -0.04, 1.45), fov: 30 }, p: { off: new THREE.Vector3(0.18, -0.08, 1.9), fov: 44 } };
 /** C8: the close-up on her face sits a touch darker (the spot is right on her) */
 const C8_EXPOSURE = 0.82;
+/** where the hostess looks while she sings (stage-local): the main camera's lens (C1), then close for the wink (C8).
+ *  Never the live camera: it still holds the previous frame's pose when a sub-frame starts */
+const LOOK_MAIN = new THREE.Vector3(0.4, 1.0, 2.0);
+const LOOK_WINK = new THREE.Vector3(0.2, 1.58, 0.85);
 const GRADE = { exposure: 1.02 };
 
 // ---------------------------------------------------------------- state
@@ -134,7 +138,7 @@ const section: CinemaSection = {
         [T.couldIt - 0.2, 'present'],
         [T.wouldIt + 0.1, 'mic'],
       ]),
-      look: cin.camera.position,
+      look: shot === 'C8' ? LOOK_WINK : LOOK_MAIN,
       smile: 0.6,
       wink: smooth(seg(t, T.why - 0.05, T.why + 0.12)) * (1 - smooth(seg(t, T.whyEnd + 0.1, T.whyEnd + 0.3))),
       sway: Math.sin(t * Math.PI * (176.5 / 60) * 0.5) * 0.03,

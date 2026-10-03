@@ -99,6 +99,9 @@ const YES_FLARE = 1.4;
 /** I5: the curtain parts from "hostess!" over CURTAIN_DUR s; APPLAUSE blinks at APPLAUSE_HZ to the end */
 const CURTAIN_DUR = 1.15;
 const APPLAUSE_HZ = 1.4;
+/** I6/I7: where the hostess and the skeptic look (near each shot's lens; stage-local). Never the live camera:
+ *  it still holds the previous frame's pose when a sub-frame starts, so frames would depend on render order */
+const I6_LOOK = { l: new THREE.Vector3(0.25, 1.55, -0.25), p: new THREE.Vector3(0.15, 1.5, 0.5) };
 /** grade */
 const GRADE = { exposure: 1.0 };
 
@@ -217,16 +220,15 @@ const section: CinemaSection = {
       yaw: 0,
       frameT: sub.frameT,
       arms: hArms,
-      look: shot === 'I6' ? cin.camera.position : undefined,
+      look: shot === 'I6' ? I6_LOOK[k] : undefined,
       smile: 0.8,
       card: 0,
       lean: 0.03,
       visible: t > T.hostess - 0.3,
     });
-    st.rule.update(st.hostess.grip('L'), t > RULE_AT - 0.02 && t < SKEP_AT + 0.2, cin.camera.position.clone(), 1);
     // ---- the skeptic at his podium, arms crossed
     const spos = behind(STUDIO.slots.podium, STUDIO.slots.podiumYaw);
-    st.skeptic.update(t, { pos: spos, yaw: STUDIO.slots.podiumYaw, frameT: sub.frameT, arms: 'crossArms', lean: -0.04, nod: -0.05, browL: 0.4, eyesOpen: 0.85, look: shot === 'I7' ? cin.camera.position : undefined, lookAmt: 0.4 });
+    st.skeptic.update(t, { pos: spos, yaw: STUDIO.slots.podiumYaw, frameT: sub.frameT, arms: 'crossArms', lean: -0.04, nod: -0.05, browL: 0.4, eyesOpen: 0.85, look: shot === 'I7' ? STUDIO.slots.podium.clone().add(I7_CAM[k].b) : undefined, lookAmt: 0.4 });
     st.podium.update(t, { score: 0, renameAt: { text: SHARED.cast.skeptic, t: SKEP_AT + 0.55 }, lights: 1 });
     st.lectern.update(t, { taken: 0 });
     st.monitor.update(t, 1);
@@ -280,7 +282,7 @@ const section: CinemaSection = {
     } else if (shot === 'I6') {
       const c = I6_CAM[k];
       const head = st.hostess.anchor('head');
-      const card = st.rule.centre();
+      const card = st.hostess.grip('L').pos.clone().add(new THREE.Vector3(0.15, 0.12, 0));
       const mid = head.clone().lerp(card, 0.5);
       const u = easeInOutCubic(seg(t, RULE_AT, SKEP_AT));
       pos = mid.clone().add(c.off).add(new THREE.Vector3(0, 0, -0.25 * u));
@@ -299,6 +301,7 @@ const section: CinemaSection = {
     }
     pos.add(shake(t, 0.006, 3));
     cin.shot(pos, tgt, { fov, aperture, focus });
+    st.rule.update(st.hostess.grip('L'), shot === 'I6', pos.clone(), 1);
 
     // ---- the studio
     S.update(cin, {
