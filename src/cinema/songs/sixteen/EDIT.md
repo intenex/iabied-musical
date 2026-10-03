@@ -48,6 +48,39 @@ log.anchor('print' | 'head' | 'lid' | 'paperTop' | 'stackTop' | 'carton' | 'pane
 
 ## C · CH1 + CH2 (builder C)
 
+Files: `sections/ch1.ts` (shots, cameras, grade, HUD, lyric places), `ch1-time.ts` (word times), `ch1-world.ts` (THE CHORUS WORLD, shared by ch1, ch2 and E's final chorus), `ch1-hud.ts` (captions and tags in the film's edge-print style), `ch2.ts` / `ch2-time.ts`; the hero `heroes/sh-chorus.ts`. Words: `copy.ts` CHORUS_KIT (the kit's defaults), CH1, CH2.
+
+### The chorus kit (`heroes/sh-chorus.ts`, API in its header; it only grows)
+- `AlarmBell.create(cin, { env?, words?, scale?, card? })` → `.group` (origin = the wall mount, +z out of the wall), `.update({ t, ring?, strikes?, lamp?, alarm?, earYaw?, earPitch?, earAt?, listen?, card?, flutter? })`, `.anchor('gong'|'lamp'|'ear'|'mouth'|'card'|'plate')`. Card words: CHORUS_KIT.bellCard; plate: CHORUS_KIT.bellPlate. `drawEscapePictogram(c, x, y, size, ink)`.
+- `BellRow.create(cin, { mounts, env?, words?, scale? })` → `.update({ t, show, listen, listenAt, ring, lamp, flutter })`.
+- `sableGlyph(id, era)`, `sableLine(seed, count, era)` → `{ strokes, w, glyphs }` (body height 1, y up; era 0 round blue → 1 branched violet, continuous), `sableWrite(line, { origin, right, up, height, t0, t1 })` → `{ paths, penAt }` for A's Trails (keep: true or a short exposure), `glyphColor(era)`.
+- `CriticalLine.create(cin, { height, zeros, width, words, labels })` → `.update({ t, progress, stop, fold, show, glow })`, `.penY(progress, stop)`, `.penWorld()`, `.boxWorld()`. Words: CHORUS_KIT.line.
+- `chorusTimes(ctx, id)` (every hook word by LINE text; ch1's seconds as fallbacks), `chorusState(T, t)` → `{ glyphs, bells{show,listen,pass}, pen{show,progress,stop,fold}, caption, print{modest,smart,tile}, cue{hook,language,alarm,listening,need,solve,wont,smart1,smart2,i} }`, `chorusPrints(T)`.
+
+### The chorus world (`sections/ch1-world.ts`; STABLE: E's final chorus imports it)
+`ChorusWorld.create(ctx, cfg)` · `prepare(t)` · `update(ctx, sub, { c, field?, breath?, ambientGain?, exposure?, glyphGain?, glyphExposure?, violet?, hookGain?, listenAt?, lineShow?, haze?, reflect?, roomLight?, tripod?, fills?, penLights?, streams?, dawn?, hall? })` (after `cin.shot`) · `firstBell()` · `jobLine(match)`; readonly `hall`, `log`, `row`, `line`, `glyphs`, `hooks`, `ambient`, `pens`, `aisleZ`, `cfg`. `cfg` (`WorldCfg`): `id`, `era`, `bells { cross, rows, sides }`, `line { pos, height, zeros }`, `streams` (Sable's script written in light: seed, count, origin, right, height, t0, t1), `hooks` (caps light-painted with A's stroke font), `log { prints, cues, tiles, feeds }`, `ambient`, `fills`.
+
+### CH1 shot table (81.8 → 108.2; shots chosen by frame time, boundaries in `bounds()`)
+| shot | from → to (word) | what | copy | constants |
+|---|---|---|---|---|
+| S1 HOOK | start → "Learned" −0.1 | behind the tripod down the aisle; SIXTEEN HOURS light-painted over it | CH1.hook | S1_CAM, S1_HOOK |
+| S2 LANGUAGE | "Learned" → "Every" | long lens through the glass at the panel's INTERPRETED; the script written above it; focus racks on "they can't read" | CH1.interpreted | S2_CAM, S2_LINES |
+| S3 ALARMS | "Every" → "That" | down the bell aisle (cross aisle 0); bells light up outward; ears swivel on "listening" | CH1.alarms | S3_CAM |
+| S4 PASS | "That" → line 5 | the first bell close; the script streams past its ear; lamp green; ALARMS RUNG: 0 ✓ | CH1.rung | S4_CAM, S4_LINES |
+| S5 SOLVE | line 5 → line 6 | the gold critical line over the task cluster; the crane follows the pen | CH1.riemann | LINE, S5_CAM |
+| S6 WONT | line 6 → line 6's end + S6_HOLD | the gap under the Q.E.D. box; stop on "won't"; the fold | CHORUS_KIT.unsolved | S6_CAM, S6_HOLD |
+| S7 MODEST | → line 8 | the printer types RESULT: MODEST ✓ (re-timed onto "smart") | SHARED.log entry | S7_CAM, PRINT_MODEST_LEAD, PRINT_FEED |
+| S8a SMART | line 8 → "smart" −0.12 | close on the paper: A LITTLE SMART ✓ | CHORUS_KIT.print.smart | S8A_CAM |
+| S8b TILE | "smart" → line 8 end +0.35 | the panel's CAPABILITY: AS EXPECTED tile lights | SHARED.panel.capability | S8B_CAM |
+| S9 AFTER | → end | the after-glow: crane from the tripod up to the skylight's star arcs; the script drifts high | — | S9_CAM |
+
+### Recipes
+- Move a cut: edit `bounds()` in ch1.ts (each boundary is a word time ± a named lead).
+- Change what a bell's card says: CHORUS_KIT.bellCard (copy.ts). It's drawn at setup: reload.
+- The pen stops too far / too close to the box: `chorusState` → `pen.stop` (0.985 default) in heroes/sh-chorus.ts, or pass your own `stop` to `CriticalLine.update`.
+- Re-time a printout: `PRINT_MODEST_LEAD`, or the `log.prints` / `log.cues` in `config()`.
+- Re-render ch1: `npx tsx render/frames.ts --video sixteen-3d --at 82.5,83.5,84.7,85.4,86.2,87.3,88.5,90.5,91.2,92.1,93.6,94.4,96.2,97.2,98.5,99.9,100.9,103,106 --out /tmp/ch1 --sheet` (add `--w 1080 --h 1920` for 9:16).
+
 ## D · V2 + PRE2 (builder D)
 
 Files: `sections/v2.ts` (shots, cameras, grade, HUD, lyric placement), `v2-time.ts` (every hit keyed to a sung word; also `findLine`/`wordT`/`downbeats` for pre2), `v2-stream.ts` (Sable's notes: lines of C's script light-painted with A's trails), `v2-poster.ts` (the training poster), `v2-storm.ts` (the woodcut and the weather chart), `v2-picto.ts` (poster pictograms), `v2-print.ts` (paper, ink plates, halftone, creases), `v2-hud.ts` (edge-print captions, tags, the run readout); `sections/pre2.ts`, `pre2-time.ts`. Words: `copy.ts` `V2`, `PRE2`. Shared heroes used: A's hall and trails, B's log and panel, C's `AlarmBell`, `sableLine`, `glyphColor`, `drawEscapePictogram`.
