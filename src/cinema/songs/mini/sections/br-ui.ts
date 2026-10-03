@@ -989,6 +989,10 @@ function drawScan(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
   for (let d = Math.floor(day) - 4; d <= Math.floor(day) + 4; d++) {
     if (d < 1) continue;
     const x = W / 2 + (d - day) * (pw + 6) - pw / 2;
+    // only pills wholly on the screen are drawn; they fade as they near its edges
+    if (x < 2 || x + pw > W - 2) continue;
+    const edge = clamp01(Math.min(x, W - x - pw) / 30);
+    c.globalAlpha = edge;
     const cur = Math.abs(d - day) < 0.5;
     c.fillStyle = tone(cur ? '#3A3A42' : UI.card);
     rr(c, x, sy, pw, 40, 12);
@@ -996,6 +1000,7 @@ function drawScan(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
     c.fillStyle = tone(UI.text, cur ? 1 : 0.5);
     txt(c, BR_SCAN.dayLabel(d), { x: x + 3, y: sy + 2, w: pw - 6, h: 36 }, 'scan-day', { weight: cur ? 700 : 520, maxSize: 12.5, minSize: 7, maxLines: 1 });
   }
+  c.globalAlpha = 1;
   c.restore();
   // "A month later" stamps beside the card title on "a month later"
   const ml = seg(t, T.month - 0.12, T.month + 0.12);
