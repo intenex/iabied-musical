@@ -79,6 +79,8 @@ export const AT = {
 /** spread size and the book's build (covers, page blocks) */
 const BOOK = { w: 16, h: 10, cover: 0.1, block: 0.5, overhang: 0.25 };
 const BASE = BOOK.cover + BOOK.block;
+/** the treaty seals' size on the page (world units) */
+const SEAL_SIZE = 1.0;
 /** the page's rise from the gutter (world units, d = distance from the gutter) */
 const CURVE_GLSL = /* glsl */ `
 float pageC(float d){ return 0.6 * (1.0 - exp(-d / 1.1)) - 0.025 * d; }
@@ -154,7 +156,7 @@ vec3 lampLight(vec3 p, vec3 n){
   float dist = length(l);
   l /= dist;
   float dif = max(dot(n, l), 0.0);
-  float pool = 1.0 / (1.0 + pow(dist / 24.0, 2.0)) * 1.45;
+  float pool = 1.0 / (1.0 + pow(dist / 24.0, 2.0)) * 1.2;
   float edge = smoothstep(34.0, 12.0, length(p.xz - vec2(-2.0, -1.0)));
   return uAmbCol * (0.35 + 0.65 * edge) * uLampI + uLampCol * dif * pool * (0.55 + 0.45 * edge) * uLampI;
 }`;
@@ -236,7 +238,7 @@ void main(){
   float spec = pow(max(dot(reflect(-l, n), v), 0.0), 60.0);
   outc += uLampCol * spec * inked * 0.05 * uLampI;
   // machine light: each star flares blue as the ink reaches it, then goes out under it
-  float flare = smoothstep(aw - uFlareW, aw, uFront) * exp(-max(0.0, uFront - aw) / 0.05);
+  float flare = smoothstep(aw - uFlareW, aw, uFront) * exp(-max(0.0, uFront - aw) / 0.04) * (1.0 - smoothstep(1.08, 1.16, uFront));
   float halo = texture2D(uAux1, auv, 5.0).r;
   outc += uCher * (a1.r * 3.5 + halo * 2.5) * flare * uGlow * border;
   gl_FragColor = vec4(outc, 1.0);
@@ -738,10 +740,10 @@ function drawPlate(stars: Star[]) {
   });
   // ---- the margins: SEPTENTRIO above, MERIDIES below, the plate number top right
   const marg = (s: string, y: number, id: string, x0 = 0.5, w = 0.6) =>
-    drawFitted(c, fitText(c, s, { x: X(x0), y: Y(y), w: w * K, h: 0.04 * K }, { id, family: 'Fraunces', weight: 560, maxSize: 64, minSize: 14, tracking: 0.5, upper: true, align: 'center', valign: 'middle', padding: 2 }));
-  marg(E_BD.north, 0.985, 'world/bd/plate-north');
+    drawFitted(c, fitText(c, s, { x: X(x0), y: Y(y), w: w * K, h: 0.03 * K }, { id, family: 'Fraunces', weight: 560, maxSize: 64, minSize: 14, tracking: 0.5, upper: true, align: 'center', valign: 'middle', padding: 2 }));
+  marg(E_BD.north, 0.998, 'world/bd/plate-north');
   marg(E_BD.south, 0.06, 'world/bd/plate-south');
-  marg(E_BD.plate, 0.985, 'world/bd/plate-number', 1.3, 0.22);
+  marg(E_BD.plate, 0.998, 'world/bd/plate-number', 1.3, 0.22);
   // ---- the title cartouche and the legend
   cartouche(c, AT.title);
   const T = AT.title;
@@ -1066,7 +1068,7 @@ function drawOverlays(stars: Star[]) {
     te.stroke();
   }
   drawFitted(te, fitText(te, E_BD.earth, { x: tx - 0.07 * K, y: ty + tR * 3.0, w: 0.14 * K, h: 0.03 * K }, { id: 'world/bd/terra', family: 'Fraunces', weight: 640, italic: true, maxSize: 70, minSize: 14, tracking: 0.25, upper: true, align: 'center', valign: 'middle', padding: 2 }));
-  drawFitted(te, fitText(te, E_BD.earthSub, { x: tx - 0.11 * K, y: ty + tR * 3.0 + 0.03 * K, w: 0.2 * K, h: 0.024 * K }, { id: 'world/bd/terra-sub', family: 'Fraunces', weight: 420, italic: true, maxSize: 48, minSize: 12, align: 'center', valign: 'middle', padding: 1, maxLines: 1 }));
+  drawFitted(te, fitText(te, E_BD.earthSub, { x: tx - 0.11 * K, y: ty + tR * 3.0 + 0.036 * K, w: 0.2 * K, h: 0.024 * K }, { id: 'world/bd/terra-sub', family: 'Fraunces', weight: 420, italic: true, maxSize: 48, minSize: 12, align: 'center', valign: 'middle', padding: 1, maxLines: 1 }));
   const aux2 = packed(o2);
   // free the scratch canvas
   SCRATCH = null;
@@ -1268,7 +1270,7 @@ export class Atlas {
       const R = wallR(th) * a;
       const p = { x: WALL.o.x + Math.cos(th) * R, y: WALL.o.y + Math.sin(th) * R };
       const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(0.62, 0.62),
+        new THREE.PlaneGeometry(SEAL_SIZE, SEAL_SIZE),
         litMaterial(
           /* glsl */ `
           uniform sampler2D uMap; uniform float uReveal;
