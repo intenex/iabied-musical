@@ -18,6 +18,7 @@ import { SeedBraids } from './br-seeds.ts';
 import { AnswerStack } from './br-answers.ts';
 import { DoorSeam, ProofPrints, DeskCalendar, Uplink, DeskLamp, doorLampLight } from './br-props.ts';
 import { caption, clockChip, tag, logSees } from './br-hud.ts';
+import { drawCaption } from '../../../heroes/sh-caption.ts';
 
 /**
  * BRIDGE · ≈178.65–202.36 · THE SEEDS (builder E). Whispered, over a heartbeat
@@ -61,19 +62,28 @@ const LEAD = { s2: 0.14, s3: 0.12, s4: 0.12, s5: 0.12, s6: 0.12, s7: 0.12, s8: 0
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** the hall at hour 8: the field dim (close and dark), deep in the new violet, a heartbeat on the kick */
 const FIELD = { run: 0.42, violet: 0.85, breath: 0.85, seedsFrom: 0.0, seedsTo: 0.18 };
+/** A's hall streams (Sable's thinking along the rails), dimmed for the whispered bridge */
+const STREAMS = { level: 0.6, exposure: 2.6 };
 /** the braids: where each ends on the control-room glass (world), streams per braid, exposure (s) */
 const BRAIDS = { ends: [V(-5.1, 1.08, -0.06), V(-4.25, 1.16, -0.06), V(-3.4, 1.04, -0.06), V(-2.55, 1.14, -0.06), V(-1.7, 1.06, -0.06)], per: 7, exposure: 3.4 };
 /** the answer sheets' fan centre on A's bench (world) */
 const ANSWERS_AT = V(-3.45, 0.765, 0.62);
 /** S1: the creep along the front wall to the darkroom door (a → b), looking at the door's foot */
-/** (the racks start at z = −4: the creep stays in the open strip between them and the front wall) */
-const S1 = { l: { a: V(-7.2, 0.95, -3.45), b: V(-10.3, 1.12, -2.7), tgt: V(-12, 1.3, 0), fov: 38 }, p: { a: V(-7.8, 0.95, -3.5), b: V(-10.6, 1.12, -2.9), tgt: V(-12, 1.4, 0), fov: 58 } };
+/** (from the main aisle's corner by the control-room glass, along the front wall to the darkroom door: the green
+ *  room on one side, the racks' ends and their trails on the other, the red lamp at the end; a slow push) */
+const S1 = { l: { a: V(-7.4, 1.0, -3.6), b: V(-8.9, 1.05, -3.15), tgt: V(-12, 1.15, 0), fov: 36 }, p: { a: V(-7.7, 1.0, -3.65), b: V(-9.1, 1.05, -3.25), tgt: V(-12, 1.2, 0), fov: 58 } };
 /** S1: the IN USE lamp's red light on the door (world) */
 const DOOR_LAMP = V(-12, 2.2, -0.45);
 /** S2: low across the answer sheets toward the glass (a → b) */
-const S2 = { l: { a: V(-2.85, 1.42, 1.3), b: V(-2.98, 1.36, 1.2), tgt: V(-3.5, 0.78, 0.5), fov: 38 }, p: { a: V(-3.0, 1.5, 1.45), b: V(-3.1, 1.44, 1.35), tgt: V(-3.48, 0.78, 0.55), fov: 54 } };
+/** (a macro over the fan: the camera hangs `up` m above a point on the sheets (`back` m toward the room) and slides
+ *  from sheet `from` to sheet `to` (fractional; it looks at each sheet's answer block and stamp), fov) */
+const S2 = { l: { from: 0.4, to: 3.4, up: 0.3, back: 0.2, fov: 38, u: 0.42 }, p: { from: 0.6, to: 3.2, up: 0.4, back: 0.24, fov: 46, u: 0.56 } };
+/** S2: the hall's control-room light is dimmed so the desk lamp's pool carries the sheets */
+const ROOM_S2 = 0.12;
 /** S3: along the middle braid toward the glass, past the beads (a → b), looking at the braid's end */
-const S3 = { l: { a: V(-6.8, 1.6, -2.2), b: V(-6.2, 1.45, -3.6), tgt: V(-3.4, 1.15, -4.2), fov: 40 }, p: { a: V(-7.0, 1.6, -2.0), b: V(-6.4, 1.45, -3.4), tgt: V(-3.4, 1.15, -4.2), fov: 60 } };
+/** (beside the middle braid in the hall: it streams from the deep hall (frame right) into the glass (frame left);
+ *  a slow drift toward the glass, focus on the nearest beads) */
+const S3 = { l: { a: V(-0.7, 1.62, -3.3), b: V(-0.95, 1.58, -2.9), tgt: V(-3.6, 1.3, -1.3), fov: 36, focus: 2.6 }, p: { a: V(-0.55, 1.62, -3.5), b: V(-0.8, 1.58, -3.1), tgt: V(-3.6, 1.36, -1.4), fov: 54, focus: 2.8 } };
 /** S3: the bead the tag points at: braid, stream in the braid, step along it (0 = farthest) */
 const S3_TAG = { braid: 2, stream: 3, step: 3 };
 /** S4: from the 3/4 tray framing sinking into the macro over the developer (blend 0 → 1 over this part of the shot) */
@@ -167,12 +177,12 @@ const section: CinemaSection = {
     dr.group.position.copy(DARKROOM_AT.pos);
     dr.group.rotation.y = DARKROOM_AT.yaw;
     ctx.group.add(dr.group);
-    const braids = new SeedBraids({ ends: BRAIDS.ends, per: BRAIDS.per, t0: T.start - 4, t1: T.end + 1 });
+    const braids = new SeedBraids({ ends: BRAIDS.ends, per: BRAIDS.per, t0: T.start - 4, t1: T.end + 1, appear: (ord) => lerp(T.hide, T.answerEnd, ord / 1.03) });
     hall.group.add(braids.group);
     const answers = new AnswerStack(cin.envMap);
     answers.group.position.copy(ANSWERS_AT);
     hall.group.add(answers.group);
-    const seam = new DoorSeam(HALL.slots.darkroom.w - 0.1);
+    const seam = new DoorSeam(HALL.slots.darkroom.w - 0.1, cin.envMap, HALL.slots.darkroom.h);
     seam.group.position.copy(HALL.slots.darkroom.pos).add(V(0, 0, -0.07));
     seam.group.rotation.y = Math.PI;
     hall.group.add(seam.group);
@@ -194,6 +204,7 @@ const section: CinemaSection = {
     lamp.group.position.copy(LAMP_AT.pos);
     lamp.group.rotation.y = LAMP_AT.yaw;
     hall.group.add(lamp.group);
+    lamp.aimAt(ANSWERS_AT.clone().add(V(0.05, 0, 0.02)));
     const dl = doorLampLight();
     dl.position.copy(DOOR_LAMP);
     hall.group.add(dl);
@@ -232,7 +243,8 @@ const section: CinemaSection = {
         stars: { hour, open: true },
         tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
         darkroom: { lamp: 1 },
-        room: { light: 0.55, green: 1 },
+        room: { light: shot.id === 's2' ? ROOM_S2 : 0.55, green: 1 },
+        streams: { level: STREAMS.level, exposure: STREAMS.exposure, violet: FIELD.violet, rail: 1, arc: 0.5 },
       });
     }
     // ---- the camera and the grade, per shot
@@ -244,15 +256,17 @@ const section: CinemaSection = {
       gradeExposure(cin, { exposure: 0.95 });
     } else if (shot.id === 's2') {
       const c = P ? S2.p : S2.l;
-      const pos = camLerp(c.a, c.b, u);
-      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.018, focus: pos.distanceTo(st.answers.sheetWorld(2)) });
-      gradeLog(cin, { exposure: 1.05 });
-      cin.grade.halation = 0.35;
+      const k = c.from + (c.to - c.from) * minJerk(Math.min(1, Math.max(0, u)));
+      const tgt = st.answers.focusPoint(k, new THREE.Vector3(), c.u);
+      const pos = tgt.clone().add(V(0.02, c.up, c.back));
+      cin.shot(pos, tgt, { fov: c.fov, aperture: 0.006, focus: pos.distanceTo(tgt) });
+      gradeLog(cin, { exposure: 1.0 });
+      cin.grade.halation = 0.3;
       cin.grade.grain = 0.06;
     } else if (shot.id === 's3') {
       const c = P ? S3.p : S3.l;
       const pos = camLerp(c.a, c.b, u);
-      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.03, focus: 2.2 });
+      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.035, focus: c.focus });
       gradeExposure(cin);
     } else if (shot.id === 's4') {
       const a = st.dr.framing('tray', P);
@@ -300,7 +314,7 @@ const section: CinemaSection = {
     }
     // ---- the props
     st.seam.update(1 + 0.25 * kick);
-    st.braids.update(t, { seeds, violet: FIELD.violet, gain: shot.id === 's3' ? 1.15 : 0.8, exposure: BRAIDS.exposure }, cin.pxH);
+    st.braids.update(t, { seeds, violet: FIELD.violet, gain: shot.id === 's3' ? 1.1 : shot.id === 's1' ? 0 : 0.8, exposure: BRAIDS.exposure }, cin.pxH);
     const stampT = [0, 1, 2, 3, 4].map((i) => lerp(T.that + 0.12, T.right + 0.1, i / 4));
     st.answers.update(t, { stamps: stampT });
     // the darkroom: slide on "And" → "training", develop from "grow" (the seeds first), the sheet stays in
@@ -329,12 +343,14 @@ const section: CinemaSection = {
     const out = (t1: number) => 1 - seg(t, t1 - CAP.fade, t1);
     // the night clock, in the hall shots
     if (shot.id === 's1' || shot.id === 's3' || shot.id === 's6') clockChip(cin, SHARED.hourLabel(runClock(ctx.clock, t)), 1, 'sixteen/br/clock');
-    if (shot.id === 's2') caption(cin, BR.captionAnswers, seg(t, T.answers + CAP.in, T.answers + CAP.in + 0.3) * out(shot.t1), 'top', 'sixteen/br/cap-answers');
+    if (shot.id === 's2') caption(cin, BR.captionAnswers, seg(t, T.answers + CAP.in, T.answers + CAP.in + 0.3) * out(shot.t1), 'bottom', 'sixteen/br/cap-answers');
     if (shot.id === 's3') {
       const b = st.braids.bead((S3_TAG.braid * BRAIDS.per + S3_TAG.stream) * st.braids.steps + S3_TAG.step);
       tag(cin, cin.project(b), BR.seedTag, seg(t, T.seed, T.seed + 0.3) * out(shot.t1), 'sixteen/br/seed-tag');
-      logSees(cin, BR.logSees, SHARED.log.find((e) => e.text.startsWith('ANSWERS'))?.text ?? '', seg(t, T.every - 0.2, T.every + 0.2) * out(shot.t1), 'sixteen/br/log-sees', 'tr');
-      caption(cin, BR.captionSeeds, seg(t, T.answer, T.answer + 0.3) * out(shot.t1), 'top', 'sixteen/br/cap-seeds');
+      // THE LOG SEES at the top right; the caption beside it (16:9) or under it (9:16), never over it
+      const P = cin.portrait;
+      logSees(cin, BR.logSees, SHARED.log.find((e) => e.text.startsWith('ANSWERS'))?.text ?? '', seg(t, T.every - 0.2, T.every + 0.2) * out(shot.t1), 'sixteen/br/log-sees', 'tr', { w: P ? 600 : 420, y: P ? 0.1 : undefined });
+      drawCaption(cin, BR.captionSeeds, { id: 'sixteen/br/cap-seeds', a: seg(t, T.answer, T.answer + 0.3) * out(shot.t1), x: P ? 0.5 : 0.4, y: P ? 0.22 : 0.13, w: P ? 0.88 : 0.5, frame: 22 });
     }
     if (shot.id === 's4') caption(cin, BR.captionGrow, seg(t, T.grow + CAP.in, T.grow + CAP.in + 0.3) * out(shot.t1), 'top', 'sixteen/br/cap-grow');
     if (shot.id === 's5') caption(cin, BR.captionProofs, seg(t, T.proud - 0.2, T.proud + 0.1) * out(shot.t1), 'top', 'sixteen/br/cap-proofs');
@@ -350,12 +366,16 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     const shot = st ? shotAt(st.T, t).id : 's1';
     // the read-along keeps the low band; S2 (sheets low in frame) and S7 (calendar low) lift it
-    const place = shot === 's2' ? 0.8 : shot === 's7' ? 0.86 : 'low';
+    const place = shot === 's2' ? (ctx.cin.portrait ? 0.2 : 0.16) : shot === 's7' ? 0.86 : 'low';
     return { ...WHISPER, place, pulse: 0.35 };
   },
 
   samples: 8,
-  shutter: SHUTTER,
+  // the answer-sheet macro slides close over the paper: a shorter shutter keeps the type crisp
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    return st && shotAt(st.T, t).id === 's2' ? 0.22 : SHUTTER;
+  },
 };
 
 export default section;

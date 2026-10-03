@@ -29,8 +29,10 @@ export interface BraidOpts {
   t1: number;
   /** how far down the hall the braids start (m, negative z) */
   depth?: number;
-  /** seeds along each stream, as fractions of its length (toward the answer) */
-  beadsAt?: number[];
+  /** seeds along each stream: distances (m) back from its answer end */
+  beadSteps?: number[];
+  /** a bead's order (0..1: braid by braid, far to near) → the song time its knot lights */
+  appear?: (order: number) => number;
 }
 
 const h1 = (n: number) => {
@@ -62,6 +64,10 @@ function bez(s: Stream, u: number, out: THREE.Vector3) {
     a * s.p0.z + b * s.p1.z + c * s.p2.z + d * s.p3.z,
   );
 }
+
+/** the seeds' steps back from each answer (m), the bead's radius and its knot's loop radius (m) */
+const BEAD_STEPS = [0.5, 1.1, 1.7, 2.3, 2.9, 3.5];
+const BEAD = { r: 0.008, knot: 0.05 };
 
 const BEAD_VERT = /* glsl */ `
   attribute float aOrder;
@@ -99,7 +105,6 @@ export class SeedBraids {
   constructor(o: BraidOpts) {
     const per = o.per ?? 7;
     const depth = o.depth ?? 42;
-    const beadsAt = o.beadsAt ?? [0.42, 0.56, 0.7, 0.84, 0.95];
     const streams: Stream[] = [];
     o.ends.forEach((E, b) => {
       for (let j = 0; j < per; j++) {
@@ -127,15 +132,17 @@ export class SeedBraids {
     });
     this.trails.build();
     this.group.add(this.trails.mesh);
-    // the beads: where each stream's light lingers (a repeated thought), at the same steps on every stream
+    // the beads: where each stream's light lingers (a repeated thought), at the same arc-length steps from the
+    // answer on every stream (so they read as a deliberate, regular pattern: a watermark)
     const geo = new THREE.SphereGeometry(1, 16, 10);
-    const n = streams.length * beadsAt.length;
+    const steps = o.beadSteps ?? BEAD_STEPS;
+    const n = streams.length * steps.length;
     this.beadCount = n;
-    this.steps = beadsAt.length;
+    this.steps = steps.length;
     this.beadMat = new THREE.ShaderMaterial({
       vertexShader: BEAD_VERT,
       fragmentShader: BEAD_FRAG,
-      uniforms: { uShow: { value: 0 }, uCol: { value: new THREE.Color(SH.seed).multiplyScalar(1.4) }, uHot: { value: new THREE.Color(SH.seedHot).multiplyScalar(3.2) }, uGain: { value: 1 } },
+      uniforms: { uShow: { value: 0 }, uCol: { value: new THREE.Color(SH.seed).multiplyScalar(1.0) }, uHot: { value: new THREE.Color(SH.seedHot).multiplyScalar(2.4) }, uGain: { value: 1 } },
       blending: THREE.AdditiveBlending,
       transparent: true,
       depthWrite: false,
@@ -144,24 +151,31 @@ export class SeedBraids {
     const order = new Float32Array(n);
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
-    const p = new THREE.Vector3();
-    const p2 = new THREE.Vector3();
     const up = new THREE.Vector3(0, 1, 0);
+    const knotAt: { v: THREE.Vector3; dir: THREE.Vector3; i: number; ord: number }[] = [];
     let k = 0;
     streams.forEach((s, i) => {
       const b = Math.floor(i / per);
-      beadsAt.forEach((u, j) => {
-        bez(s, u, p);
-        bez(s, Math.min(1, u + 0.01), p2);
-        const dir = p2.sub(p).normalize();
+      // arc length from the answer end back along the stream
+      const N = 400;
+      const pts: THREE.Vector3[] = [];
+      for (let j = 0; j <= N; j++) pts.push(bez(s, 1 - j / N, new THREE.Vector3()));
+      const acc = [0];
+      for (let j = 1; j <= N; j++) acc.push(acc[j - 1] + pts[j].distanceTo(pts[j - 1]));
+      steps.forEach((d, j) => {
+        let jj = acc.findIndex((x) => x >= d);
+        if (jj < 1) jj = 1;
+        const p = pts[jj].clone();
+        const dir = pts[jj - 1].clone().sub(pts[jj]).normalize();
         q.setFromUnitVectors(up, dir);
-        // a teardrop along the trail, a few cm long, bigger far down the hall (so it reads at distance)
-        const r = 0.008 + 0.014 * (1 - u);
-        m.compose(p, q, new THREE.Vector3(r, r * 1.9, r));
+        const r = BEAD.r;
+        m.compose(p, q, new THREE.Vector3(r, r * 1.8, r));
         this.beads.setMatrixAt(k, m);
         // order: braid by braid, and within a braid from the far end toward the glass
-        order[k] = (b + (j + h1(i * 5.5) * 0.8) / beadsAt.length) / o.ends.length;
-        this.beadPos.push(p.clone());
+        const ord = (b + (steps.length - 1 - j + h1(i * 5.5) * 0.8) / steps.length) / o.ends.length;
+        order[k] = ord;
+        this.beadPos.push(p);
+        knotAt.push({ v: p, dir, i: k, ord });
         k++;
       });
     });
@@ -169,25 +183,33 @@ export class SeedBraids {
     this.beads.frustumCulled = false;
     this.beads.renderOrder = 11;
     this.group.add(this.beads);
-    // knots: around the nearest beads, the repeated thought's light circling the same spot (a tiny lissajous)
-    const near = this.beadPos.map((v, i) => ({ v, i })).sort((a, b) => b.v.z - a.v.z).slice(0, 24);
-    this.knots = new Trails({ count: near.length, segments: 64, samples: 1024 });
-    near.forEach(({ v, i }) => {
-      const r = 0.02 + 0.015 * h1(i * 2.9);
-      const w = 9 + 5 * h1(i * 4.4);
+    // knots: on every bead, the repeated thought's light looping over the same spot (a figure-eight across the
+    // stream), lit from its bead's moment on (o.appear maps a bead's order 0..1 to song time)
+    const appear = o.appear ?? (() => -1e9);
+    this.knots = new Trails({ count: knotAt.length, segments: 64, samples: 1024 });
+    const side = new THREE.Vector3();
+    const lift = new THREE.Vector3();
+    knotAt.forEach(({ v, dir, i, ord }) => {
+      const r = BEAD.knot * (0.85 + 0.3 * h1(i * 2.9));
+      const w = 6 + 3 * h1(i * 4.4);
+      const tOn = appear(ord);
+      side.crossVectors(dir, up).normalize();
+      lift.crossVectors(side, dir).normalize();
+      const sx = side.clone();
+      const ly = lift.clone();
       this.knots.add(
         (t, out) => {
-          out.set(v.x + Math.sin(t * w) * r, v.y + Math.sin(t * w * 2 + 1.3) * r * 0.6, v.z + Math.cos(t * w) * r * 0.5);
-          return 1;
+          const a = t * w + i;
+          out.copy(v).addScaledVector(sx, Math.sin(a) * r).addScaledVector(ly, Math.sin(2 * a) * r * 0.55);
+          return t >= tOn ? 1 : 0;
         },
-        { t0: o.t0, t1: o.t1, ...TRAIL.amber, width: 0.0025, intensity: 0.7, speedRef: 0, seed: i },
+        { t0: o.t0, t1: o.t1, ...TRAIL.amber, width: 0.0045, intensity: 1.5, speedRef: 0, seed: i },
       );
     });
     this.knots.build();
-    this.knotOrder = near.map(({ i }) => order[i]);
     this.group.add(this.knots.mesh);
   }
-  private knotOrder: number[];
+
 
   update(t: number, o: { gain?: number; seeds?: number; violet?: number; exposure?: number; beadGain?: number }, pxH: number) {
     const violet = o.violet ?? 0.6;
@@ -195,9 +217,7 @@ export class SeedBraids {
     const seeds = o.seeds ?? 0;
     this.beadMat.uniforms.uShow.value = seeds * 1.03;
     this.beadMat.uniforms.uGain.value = (o.beadGain ?? 1) * (o.gain ?? 1);
-    // knots show once their bead is in (the gain of the whole knot set follows the nearest beads' order)
-    const kOn = this.knotOrder.length ? sm((seeds * 1.03 - Math.min(...this.knotOrder)) / 0.1) : 0;
-    this.knots.update(t, { exposure: 1.2, gain: kOn * (o.beadGain ?? 1) * (o.gain ?? 1), tailFade: 0.2 }, pxH);
+    this.knots.update(t, { exposure: 1.0, gain: (o.beadGain ?? 1) * (o.gain ?? 1), tailFade: 0.2 }, pxH);
   }
 
   bead(i: number, out = new THREE.Vector3()) {

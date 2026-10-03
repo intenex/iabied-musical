@@ -17,17 +17,26 @@ import { seg } from '../../../kit/anim.ts';
  */
 
 /** the fan: each sheet's offset (m), turn (rad) and stack order */
+/** a cascade: each sheet sits a little nearer the room (+z) and on top, so every sheet's top band (the answer and
+ *  its stamp) stays in view, like a fanned deck */
 const FAN = [
-  { x: -0.34, z: 0.04, yaw: 0.16 },
-  { x: -0.17, z: -0.02, yaw: 0.05 },
-  { x: 0.0, z: 0.03, yaw: -0.06 },
-  { x: 0.17, z: -0.03, yaw: 0.09 },
-  { x: 0.33, z: 0.05, yaw: -0.12 },
+  { x: -0.07, z: -0.16, yaw: 0.06 },
+  { x: -0.03, z: -0.08, yaw: -0.03 },
+  { x: 0.01, z: 0.0, yaw: 0.04 },
+  { x: 0.05, z: 0.08, yaw: -0.05 },
+  { x: 0.08, z: 0.16, yaw: 0.02 },
 ];
+/** the gap between stacked sheets (m) */
+const STACK = 0.003;
 /** the stamp's place on a sheet (fraction of its width, height from the top) and size (m) */
-const STAMP = { u: 0.66, v: 0.22, w: 0.12, h: 0.045, rot: -0.12 };
+const STAMP = { u: 0.74, v: 0.3, w: 0.12, h: 0.045, rot: -0.12 };
 /** the thump: how long the stamp's fall takes before it lands (s), and its squash */
 const THUMP = { fall: 0.08, squash: 0.18 };
+
+/** the paper's fold memory: a gentle arch across, the bottom edge lifting a touch (local z, m) */
+function curlZ(x: number, y: number) {
+  return 0.003 * Math.cos((x / W) * Math.PI) + 0.002 * Math.max(0, -y / H - 0.3) ** 2;
+}
 
 const W = FORM.w / 1000;
 const H = (FORM.h / 1000) * 0.62; // torn off below the answer (about 41 lines)
@@ -39,14 +48,17 @@ export class AnswerStack {
   private stampMats: THREE.MeshStandardMaterial[] = [];
 
   constructor(env: THREE.Texture) {
-    const ppm = 4;
+    const ppm = 6;
     BR.answers.forEach((a, i) => {
       const f = FAN[i % FAN.length];
       const tex = canvasTexture(Math.round(FORM.w * ppm), Math.round(FORM.h * 0.62 * ppm), (c) => {
         drawForm(c, { ppm, h: FORM.h * 0.62, tornTop: i % 2 === 1 });
+        // the head, the problem, the ANSWER in the printer's expanded (double width and height) mode, the proof
         typeLine(c, ppm, a.head, FORM.top, 0, { bold: true, seed: i });
-        a.lines.forEach((l, k) => typeLine(c, ppm, l, FORM.top + 2 + k, 0, { seed: i * 7 + k }));
-        typeLine(c, ppm, '-'.repeat(40), FORM.top + 6, 0, { ink: 0.6, seed: i });
+        typeLine(c, ppm, a.lines[0], FORM.top + 2, 0, { seed: i * 7 });
+        typeLine(c, ppm, a.lines[1], FORM.top + 4, 0, { seed: i * 7 + 1, wide: true, tall: true, ink: 1 });
+        typeLine(c, ppm, a.lines[2], FORM.top + 7, 0, { seed: i * 7 + 2 });
+        typeLine(c, ppm, '-'.repeat(40), FORM.top + 9, 0, { ink: 0.6, seed: i });
       });
       const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85 });
       m.envMap = env;
@@ -57,13 +69,13 @@ export class AnswerStack {
       for (let k = 0; k < p.count; k++) {
         const x = p.getX(k);
         const y = p.getY(k);
-        p.setZ(k, 0.004 * Math.cos((x / W) * Math.PI) + 0.006 * Math.max(0, -y / H - 0.3) ** 2);
+        p.setZ(k, curlZ(x, y));
       }
       g.computeVertexNormals();
       const s = new THREE.Mesh(g, m);
       s.rotation.x = -Math.PI / 2;
       s.rotation.z = f.yaw;
-      s.position.set(f.x, 0.002 + i * 0.0012, f.z);
+      s.position.set(f.x, 0.002 + i * STACK, f.z);
       this.group.add(s);
       this.sheets.push(s);
       // the stamp: its own decal so it can land on its word
@@ -72,7 +84,9 @@ export class AnswerStack {
       sm.envMap = env;
       sm.envMapIntensity = 0.04;
       const d = new THREE.Mesh(new THREE.PlaneGeometry(STAMP.w, STAMP.h), sm);
-      d.position.set((STAMP.u - 0.5) * W, H / 2 - STAMP.v * H, 0.0105);
+      const sx = (STAMP.u - 0.5) * W;
+      const sy = H / 2 - STAMP.v * H;
+      d.position.set(sx, sy, curlZ(sx, sy) + 0.0008);
       d.rotation.z = STAMP.rot + (i % 2 ? 0.08 : -0.05);
       s.add(d);
       this.stamps.push(d);
@@ -93,6 +107,22 @@ export class AnswerStack {
       this.stampMats[i].opacity = land ? 1 : 0.0;
       d.visible = t >= t0 - THUMP.fall;
     });
+  }
+
+  /**
+   * where the macro looks at fractional sheet k: between sheets floor(k) and ceil(k), on each sheet the point between
+   * its answer block (left) and its stamp (right)
+   */
+  focusPoint(k: number, out = new THREE.Vector3(), u = 0.42) {
+    const n = this.sheets.length - 1;
+    const i0 = Math.max(0, Math.min(n, Math.floor(k)));
+    const i1 = Math.min(n, i0 + 1);
+    const f = Math.min(1, Math.max(0, k - i0));
+    const p = (i: number) => {
+      this.sheets[i].updateMatrixWorld(true);
+      return new THREE.Vector3(-W / 2 + W * u, H / 2 - H * 0.24, 0).applyMatrix4(this.sheets[i].matrixWorld);
+    };
+    return out.copy(p(i0)).lerp(p(i1), f);
   }
 
   sheetWorld(i: number, out = new THREE.Vector3()) {

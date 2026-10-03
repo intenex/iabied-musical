@@ -87,14 +87,15 @@ export function drawForm(c: CanvasRenderingContext2D, o: FormOpts) {
  * Types `text` in the 9-pin draft font at column `col`, tape line `line` (0 = the form's first line). Dots are
  * soft round ink marks; the ribbon's ink varies along the line (`ink` 0..1 overall).
  */
-export function typeLine(c: CanvasRenderingContext2D, ppm: number, text: string, line: number, col = 0, o: { ink?: number; bold?: boolean; seed?: number } = {}) {
+export function typeLine(c: CanvasRenderingContext2D, ppm: number, text: string, line: number, col = 0, o: { ink?: number; bold?: boolean; seed?: number; wide?: boolean; tall?: boolean } = {}) {
   const p = ppm;
-  const cw = FORM.cw * p;
+  // the printer's expanded modes: double width (each column fired twice) and double height (two passes)
+  const cw = FORM.cw * p * (o.wide ? 2 : 1);
   const dx = cw / 6;
-  const dy = (25.4 / 72) * p;
+  const dy = (25.4 / 72) * p * (o.tall ? 2 : 1);
   const x0 = (FORM.strip + 2.5) * p + col * cw;
-  const y0 = (line + 0.5) * FORM.lp * p - 3.5 * dy;
-  const r = Math.max(0.55, 0.19 * p);
+  const y0 = (line + (o.tall ? 1 : 0.5)) * FORM.lp * p - 3.5 * dy;
+  const r = Math.max(0.55, 0.19 * p) * (o.tall ? 1.35 : 1);
   const ink = o.ink ?? 0.9;
   const seed = o.seed ?? 0;
   const wob = (h1(line * 3.7 + seed) - 0.5) * 0.25 * p;
@@ -113,10 +114,20 @@ export function typeLine(c: CanvasRenderingContext2D, ppm: number, text: string,
         c.beginPath();
         c.arc(x, y, r, 0, Math.PI * 2);
         c.fill();
-        if (o.bold) {
+        if (o.bold || o.wide) {
           c.beginPath();
           c.arc(x + dx * 0.5, y, r, 0, Math.PI * 2);
           c.fill();
+        }
+        if (o.tall) {
+          c.beginPath();
+          c.arc(x, y + dy * 0.5, r, 0, Math.PI * 2);
+          c.fill();
+          if (o.wide) {
+            c.beginPath();
+            c.arc(x + dx * 0.5, y + dy * 0.5, r, 0, Math.PI * 2);
+            c.fill();
+          }
         }
       }
     }

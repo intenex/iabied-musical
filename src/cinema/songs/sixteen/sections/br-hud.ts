@@ -73,7 +73,7 @@ const stripCache = new Map<string, HTMLCanvasElement>();
  * THE LOG SEES: a torn scrap of green-bar printout with one typed line, and a label over it, in a corner. `a` 0..1
  * slides it in. The scrap is drawn once per text (cached).
  */
-export function logSees(cin: Cinema, label: string, line: string, a: number, id: string, corner: 'tl' | 'tr' | 'bl' | 'br' = 'tr') {
+export function logSees(cin: Cinema, label: string, line: string, a: number, id: string, corner: 'tl' | 'tr' | 'bl' | 'br' = 'tr', o: { y?: number; w?: number } = {}) {
   if (a <= 0.01) return;
   const c = cin.hud;
   const safe = CALLOUT_SAFE * Math.min(cin.W, cin.H);
@@ -93,13 +93,13 @@ export function logSees(cin: Cinema, label: string, line: string, a: number, id:
     k.restore();
     stripCache.set(line, cv);
   }
-  const w = cin.portrait ? 640 : 560;
+  const w = o.w ?? (cin.portrait ? 640 : 560);
   const h = (w * cv.height) / cv.width;
   const e = ease(a);
   const right = corner.endsWith('r');
   const bottom = corner.startsWith('b');
   const x = right ? cin.W - safe - w + (1 - e) * 40 : safe - (1 - e) * 40;
-  const y = bottom ? cin.H - safe - h : safe + 58;
+  const y = o.y !== undefined ? o.y * cin.H : bottom ? cin.H - safe - h : safe + 58;
   c.save();
   c.globalAlpha = e;
   c.fillStyle = INK.bone;

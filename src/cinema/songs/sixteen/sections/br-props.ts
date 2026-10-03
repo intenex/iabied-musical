@@ -37,7 +37,8 @@ export class DoorSeam {
   readonly group = new THREE.Group();
   private line: THREE.MeshBasicMaterial;
   private pool: THREE.ShaderMaterial;
-  constructor(w = 0.9) {
+  private haze: THREE.ShaderMaterial;
+  constructor(w = 0.9, env?: THREE.Texture, h = 2.1) {
     this.line = new THREE.MeshBasicMaterial({ color: new THREE.Color(SH.safelight).multiplyScalar(6) });
     const l = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.008), this.line);
     l.position.set(0, 0.006, 0.0);
@@ -56,10 +57,57 @@ export class DoorSeam {
     p.rotation.x = -Math.PI / 2;
     p.position.set(0, 0.002, 0.7);
     this.group.add(p);
+    // the door's dressing (it faces +z here): a steel frame, a kick plate and a push bar that catch the red lamp
+    if (env) {
+      const steel = std(env, '#3a3b3d', 0.35, 0.9, 0.6);
+      const dark = std(env, '#141414', 0.6, 0.2, 0.3);
+      for (const [bw, bh, x, y] of [
+        [0.07, h + 0.07, -w / 2 - 0.035, (h + 0.07) / 2],
+        [0.07, h + 0.07, w / 2 + 0.035, (h + 0.07) / 2],
+        [w + 0.14, 0.07, 0, h + 0.035],
+      ] as const) {
+        const f = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.06), steel);
+        f.position.set(x, y, 0.03);
+        this.group.add(f);
+      }
+      const kick = new THREE.Mesh(new THREE.BoxGeometry(w - 0.06, 0.25, 0.004), steel);
+      kick.position.set(0, 0.14, 0.012);
+      this.group.add(kick);
+      const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, w * 0.7, 12), steel);
+      bar.rotation.z = Math.PI / 2;
+      bar.position.set(0, 1.02, 0.07);
+      this.group.add(bar);
+      for (const x of [-w * 0.33, w * 0.33]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.06, 0.06), dark);
+        post.position.set(x, 1.02, 0.04);
+        this.group.add(post);
+      }
+      // a light-tight brush seal along the bottom (the red leaks under it)
+      const brush = new THREE.Mesh(new THREE.BoxGeometry(w, 0.02, 0.012), dark);
+      brush.position.set(0, 0.018, 0.012);
+      this.group.add(brush);
+    }
+    // haze under the IN USE lamp: a soft red cone of lit air (a billboard that faces the camera about y)
+    this.haze = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(SH.safelight) }, uK: { value: 1 } },
+      vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */ `uniform vec3 uCol; uniform float uK; varying vec2 vUv;
+        void main(){ float y = vUv.y; float halfW = mix(0.5, 0.12, y); float x = abs(vUv.x - 0.5);
+          float a = (1.0 - smoothstep(halfW * 0.4, halfW, x)) * smoothstep(0.0, 0.35, y) * (0.35 + 0.65 * y);
+          gl_FragColor = vec4(uCol * a * 0.045 * uK, 1.0); }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+    });
+    const hz = new THREE.Mesh(new THREE.PlaneGeometry(1.6, h + 0.2), this.haze);
+    hz.position.set(0, (h + 0.2) / 2, 0.45);
+    this.group.add(hz);
   }
   update(level: number) {
     this.line.color.copy(new THREE.Color(SH.safelight)).multiplyScalar(6 * level);
     this.pool.uniforms.uK.value = level;
+    this.haze.uniforms.uK.value = level;
   }
 }
 
@@ -518,6 +566,12 @@ export class DeskLamp {
     this.light.target.position.copy(b.position).add(new THREE.Vector3(-0.35, -1, 0.05));
     this.group.add(this.light, this.light.target);
   }
+  /** point the shade's light at a world point (call after the group is placed) */
+  aimAt(world: THREE.Vector3) {
+    this.group.updateMatrixWorld(true);
+    this.light.target.position.copy(this.group.worldToLocal(world.clone()));
+    this.light.target.updateMatrixWorld(true);
+  }
   update(level: number) {
     this.light.intensity = 2.2 * level;
     this.bulb.color.setRGB(6 * level, 4.8 * level, 3.2 * level);
@@ -527,6 +581,6 @@ export class DeskLamp {
 // ================================================================ the door lamp's glow (S1)
 /** the red IN USE lamp over the darkroom door actually lights the door and its sign (a dim red point light) */
 export function doorLampLight() {
-  const l = new THREE.PointLight(new THREE.Color(SH.safelight), 2.6, 7, 2);
+  const l = new THREE.PointLight(new THREE.Color(SH.safelight), 4.0, 8, 2);
   return l;
 }
