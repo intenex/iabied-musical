@@ -370,8 +370,20 @@ const RACK_FRAG = /* glsl */ `
       float cut = step(abs(tq.x + 0.42), 0.08) * step(abs(tq.y), 0.25);
       col = uSteel * (0.4 - 0.18 * grille) * (1.0 - 0.8 * cut);
     } else {
-      // side panels: brushed steel with a seam
-      col = uSteel * (0.9 + 0.1 * vnoise(vec3(vW.z * 3.0, y * 40.0, 1.0)));
+      // side panels (seen at the row ends): brushed steel, a vertical seam, a cable-tray cut-out at the top, a
+      // perforated vent strip, a row label plate, bolt heads
+      float u = vL.x; // across the side (−0.6 back .. +0.6 front)
+      col = uSteel * (0.85 + 0.15 * vnoise(vec3(u * 3.0, y * 40.0, 1.0)));
+      float seam = 1.0 - aaStep(0.006, abs(u));
+      col *= 1.0 - 0.5 * seam;
+      vec2 vq = vec2(u - 0.38, y - 1.2) / 0.012;
+      vec2 vf = fract(vq) - 0.5;
+      float vent = step(abs(u - 0.38), 0.08) * step(abs(y - 1.2), 0.9) * (1.0 - smoothstep(0.25, 0.35, length(vf)));
+      col = mix(col, vec3(0.004), vent * 0.8);
+      float plate = step(abs(u + 0.25), 0.16) * step(abs(y - 2.05), 0.07);
+      col = mix(col, vec3(0.55, 0.56, 0.52) * (0.8 + 0.2 * step(0.5, fract(u * 30.0))), plate);
+      float bolt = (1.0 - smoothstep(0.008, 0.012, length(vec2(abs(u) - 0.55, mod(y, 0.6) - 0.3))));
+      col += vec3(0.08) * bolt;
     }
     col *= 0.92 + 0.16 * rackSeed;
     // light: the banks overhead (cool fluorescent), the LEDs' own spill on the fronts, dawn from the skylight
