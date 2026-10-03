@@ -452,6 +452,8 @@ export const FINAL = {
 
 /** OUTRO: another year passes; your AI doctor will see you now */
 export const OUTRO = {
+  /** THE LOG's banners on the phone (as the intro's) */
+  logApp: 'THE LOG',
   /** O1 ("Another year passes."): the lock screen a year later (time: SHARED.status.yearLater) */
   lock: {
     /** the system banner, in the log's type (as the intro's "THE STORY CONTINUES.") */
@@ -461,6 +463,8 @@ export const OUTRO = {
     count: (n: number) => `${n} ${n === 1 ? 'message' : 'messages'}`,
     days: 365,
     preview: "Good morning! I'm here for you.",
+    /** the grouped notification's time label */
+    when: 'daily',
   },
   /** O2 ("Your AI doctor will see you now."): the Health app's appointment card (src: book Ch. 8, the last two sentences) */
   health: {
