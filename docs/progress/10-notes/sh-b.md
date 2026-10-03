@@ -40,7 +40,7 @@ Rows: Form / Light / Depth / Camera / Type / Sync / Idea / Lyrics / Clarity / St
 | S2a printer | 4/4/4/4/–/4/4/4/4/4 | |
 | S2b tile | 4/4/4/4/4/4/4/4/4/4 | |
 | S3 banks | 4/4/4/4/–/4/4/4/4/4 | |
-| S4 macro | 4/4/4/3/4/4/4/4/4/4 | camera nearly static |
+| S4 macro | 4/4/4/4/4/4/4/4/4/4 | tracks along the rail |
 | S5 web | 4/4/4/4/4/4/4/4/4/4 | |
 | S6 sum | 4/4/4/4/5/4/5/4/5/5 | |
 | P1 cluster | 4/4/4/4/4/4/4/4/4/4 | |
@@ -49,8 +49,10 @@ Rows: Form / Light / Depth / Camera / Type / Sync / Idea / Lyrics / Clarity / St
 | P3 curls | 4/4/4/4/4/4/4/4/4/4 | |
 | P4 rise | 4/4/4/4/–/4/4/4/4/4 | |
 
+## After round 3
+- S4 tracks along the rail and pushes in (Camera row now 4). S5 has a 0.22 shutter for its first 0.45 s (the whip out of the rack). Motion strips checked: the S5 pull back (58.84–60.1) and the P2 wake on "free" (72.0–72.9).
+
 ## Next, if time allows
-- S4: a slow lateral track along the rail. The macro could also show the server's front bezel tag.
 - THE LOG polish: the fan-fold stack's top page; the ribbon re-ink cycle; the window's tint at a raking angle.
 - Refresh after other builders' hall/trail changes.
 
