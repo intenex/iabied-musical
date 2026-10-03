@@ -59,7 +59,8 @@ Each standing rule came from a specific reaction. Knowing the reason helps you a
 | 07 | hopes-and-copes | `hopes-3d` → `songs/hopes` | released r1 (2026-10-02) |
 | 08 | point-a-stick | `stick-3d` → `songs/stick` | released r1 (2026-10-02); build log in [`docs/progress/08-point-a-stick.md`](progress/08-point-a-stick.md) |
 | 09 | could-a-superintelligence-do-that | `quiz-3d` → `songs/quiz` | released r1 (2026-10-03); build log in [`docs/progress/09-could-a-superintelligence-do-that.md`](progress/09-could-a-superintelligence-do-that.md) |
-| 10–13 | sixteen-hours, sable-mini, the-world-doesnt-end-when-you-die, first-try | | takes in, all four aligned and published; No. 10 in build (`sixteen-3d`), Nos. 11–12 storyboarded. See [`docs/progress/PIPELINE.md`](progress/PIPELINE.md) |
+| 10 | sixteen-hours | `sixteen-3d` | **released r1** 2026-10-03 (HLS `sixteen-hours/r1`, 720p fallbacks; phone cuts sent). r2 list in its EDIT.md. See [`docs/progress/10-sixteen-hours.md`](progress/10-sixteen-hours.md) |
+| 11–13 | sable-mini, the-world-doesnt-end-when-you-die, first-try | `mini-3d`, `world-3d`, `try-3d` | all aligned; No. 11 in build (first cuts), Nos. 12–13 scaffolded and briefed. See [`docs/progress/PIPELINE.md`](progress/PIPELINE.md) |
 | 15–19 | | | lyrics written (`songs/NN-*/lyrics.md`); waiting for the user's Suno takes |
 | 14 | prompt-critical | | lyrics rewritten for lay listeners on 2026-10-02 (three styles offered); waiting for the user's new take |
 
