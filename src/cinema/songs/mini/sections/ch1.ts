@@ -16,7 +16,7 @@ export default hookSection({
   id: 'ch1',
   times: ch1Times,
   /** share of the city's windows lit by the orb once she's sung "I'm here for you" */
-  lit: 0.5,
+  lit: 0.6,
   /** extra ✓ ripples after the first (crowd coords, delay s) */
   rippleOrigins: [],
   tally: CH1.tally,

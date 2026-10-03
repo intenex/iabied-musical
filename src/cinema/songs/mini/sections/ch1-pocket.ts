@@ -195,8 +195,9 @@ void main(){
   // ---------------- light
   // the room: almost nothing (a cool window fill from the left, a warmer bounce from below)
   vec3 Nn = normalize(vN);
-  float key = 0.012 * uAmb * (0.5 + 0.5 * dot(Nn, normalize(vec3(-0.6, 0.4, 0.7))));
-  vec3 amb = vec3(0.45, 0.55, 0.85) * key + vec3(0.04, 0.03, 0.05) * 0.01 * uAmb;
+  // a cool window key from the upper left (it rakes across the twill), a faint warm bounce from below
+  float key = 0.32 * uAmb * (0.3 + 0.7 * max(0.0, dot(Nn, normalize(vec3(-0.7, 0.45, 0.55)))));
+  vec3 amb = vec3(0.42, 0.55, 0.9) * key + vec3(0.06, 0.04, 0.05) * 0.04 * uAmb;
   // the phone's screen faces +z: below the mouth it lights the front panel from inside, so the light comes
   // THROUGH the weave (more where the threads part)
   float box = phoneBox(p);

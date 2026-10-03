@@ -6,7 +6,7 @@ import { seg, smooth, lerp, shake, clamp01, easeOutBack } from '../../../kit/ani
 import { springKick } from '../../../kit/motion.ts';
 import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
 import { MnOrb, orbBreath, drawOrb } from '../../../heroes/mn-orb.ts';
-import { UI, wallpaper, statusBar, bannerStack, chatThread, suggest, uiText, type Banner, type Msg } from '../../../heroes/mn-ui.ts';
+import { UI, wallpaper, statusBar, bannerStack, chatThread, suggest, suggestLayout, uiText, type Banner, type Msg } from '../../../heroes/mn-ui.ts';
 import { drawResources, resourceLog, resourcesHeight } from '../../../heroes/mn-resources.ts';
 import { Crowd, chorusState, ToolBadge, drawTally, drawTapMarks, type CrowdTap, type WindowRef } from '../../../heroes/mn-chorus.ts';
 import { CHORUS } from '../look.ts';
@@ -50,7 +50,10 @@ const POCKET_AT = V(2000, 0, 0);
 const CROWD_AT = V(-8000, 0, 0);
 /** ORB: camera distance from the screen (units); the big orb's height above the glass and radius; the screen
  *  orb's centre (UI points) and radius it shrinks into */
-const ORB_CAM = { l: 4.4, p: 5.6 };
+const ORB_CAM = { l: 5.0, p: 6.2 };
+/** ORB/TOOL: while big, the camera looks at the orb from low and in front, so the room's window (its city
+ *  bokeh) is behind the glass; as it shrinks, the camera swings round onto the screen's normal */
+const ORB_BEHIND = V(-7, 11, -30);
 const ORB_BIG = { k: 1.55, r: 1.05 };
 const SCREEN_ORB = { x: 195, y: 372, r: 74 };
 /** ORB: the shrink starts this long before "(mini)" and ends this long after "in" */
@@ -61,24 +64,35 @@ const SHRINK_TAIL = 0.06;
 const POCKET_X = 0.1;
 const POCKET_DROP = 3.4;
 const POCKET_PROUD = 0.2;
-const POCKET_CAM = { l: { pos: V(1.9, -0.25, 4.9), look: V(0.15, 0.25, 0), fov: 30 }, p: { pos: V(1.5, -0.4, 6.6), look: V(0.1, 0.1, 0), fov: 44 } };
+const POCKET_CAM = { l: { pos: V(2.3, -0.4, 6.6), look: V(0.0, 0.35, 0), fov: 32 }, p: { pos: V(1.6, -0.6, 8.6), look: V(0.0, 0.2, 0), fov: 46 } };
 /** CITY: the share of windows lit as she starts singing, and how it grows; the camera (crowd coords) */
 const CITY_LIT0 = 0.12;
 const CITY_CAM = { l: { a: V(-70, 74, 150), b: V(-62, 70, 128), look: V(10, 30, -20), fov: 30 }, p: { a: V(-70, 78, 150), b: V(-62, 74, 128), look: V(5, 36, -20), fov: 48 } };
-const CITY2_CAM = { l: { a: V(-14, 46, 92), b: V(-4, 48, 86), look: V(26, 40, 20), fov: 34 }, p: { a: V(-14, 46, 96), b: V(-6, 48, 90), look: V(22, 42, 20), fov: 52 } };
+/** CITY2: low at the corner of an edge tower, looking up its face (offsets from the facade's right end, metres) */
+const CITY2_CAM = { l: { a: V(5, 2.2, 15), b: V(3, 3.4, 13), lookX: -0.45, lookY: 0.62, fov: 50 }, p: { a: V(4, 2.2, 17), b: V(2, 3.4, 15), lookX: -0.4, lookY: 0.66, fov: 64 } };
 /** TOOL: the badge's size relative to the orb, where it sits (camera-space direction), its fly-in */
-const BADGE = { size: 0.3, dir: V(0.42, 0.36, 0.84), fly: 0.38 };
+const BADGE = { size: 0.28, dir: V(0.32, 0.22, 0.92), fly: 0.38 };
 /** CHIP: camera (screen framing fill and aim, UI points) */
-const CHIP_CAM = { fill: { l: 1.25, p: 1.05 }, aimY: { l: 640, p: 600 } };
+const CHIP_CAM = { fill: { l: 1.15, p: 0.92 }, aimY: { l: 560, p: 520 } };
+/** where the thumb waits (UI points, lift mm) until it reaches for a chip */
+const THUMB_REST = { x: 374, y: 828, lift: 12 };
+/** ONE: the thumb waits high on the right, clear of the bubble */
+const THUMB_REST_ONE = { x: 380, y: 520, lift: 14 };
 /** RIPPLE: the ripple's speed (m/s) and the camera */
 const RIPPLE_SPEED = 230;
 const RIPPLE_CAM = { l: { a: V(-90, 130, 130), b: V(-84, 124, 118), look: V(0, 10, -10), fov: 38 }, p: { a: V(-90, 140, 140), b: V(-84, 134, 128), look: V(0, 14, -10), fov: 56 } };
 /** ch1 ONE → DRIFT: the cut to the facades this long after the first post line ends */
 const DRIFT_AFTER = 2.0;
 /** DRIFT: dolly along a facade (crowd coords), bubbles per wave */
-const DRIFT_CAM = { l: { a: V(-46, 31, 70), b: V(-14, 38, 66), look: V(-10, 30, 0), fov: 34 }, p: { a: V(-46, 31, 76), b: V(-18, 38, 72), look: V(-14, 32, 0), fov: 52 } };
-const DRIFT_CRANE = { l: V(-30, 120, 150), p: V(-30, 130, 160) };
-const N_BUBBLES = 28;
+/** DRIFT: a dolly along an edge tower's face (offsets from its left end: x along the face, y up, z out), looking a
+ *  little ahead; then a crane up and back over the whole city */
+const DRIFT_CAM = { l: { a: V(-2, 17, 15), b: V(13, 22, 14), ahead: 5, fov: 40 }, p: { a: V(0, 17, 18), b: V(10, 23, 17), ahead: 4, fov: 58 } };
+const DRIFT_CRANE = { l: V(-30, 120, 260), p: V(-30, 130, 270) };
+const N_BUBBLES = 18;
+/** DRIFT: bubbles go on windows between these heights (m), the dolly's band */
+const BUBBLE_BAND = [9, 34];
+/** DRIFT: the bubble's width (m) and brightness */
+const BUBBLE = { w: 3.8, glow: 1.0 };
 /** the crowd's look in this section */
 const CROWD_GRADE = { grain: 0.1, halation: 0.4, bloom: 0.55, vignette: 0.45, aberration: 0.5, contrast: 1.12, exposure: 1.15 };
 /** read-along placement per shot (fraction of frame height; 16:9 / 9:16) */
@@ -150,6 +164,8 @@ interface State {
   bubbles: WindowBubbles;
   /** the windows that pop bubbles in DRIFT (two waves), and those that get HUD ✓ marks in RIPPLE */
   driftWins: WindowRef[];
+  /** the edge tower the city shots get close to: its +z face (crowd coords) */
+  facade: { b: number; x0: number; x1: number; z: number; h: number };
   markWins: WindowRef[];
   resources: ReturnType<typeof resourceLog> | null;
 }
@@ -178,6 +194,24 @@ function drawOrbScreen(c: CanvasRenderingContext2D, t: number, breath: number, h
   c.restore();
 }
 
+/** the chip screen's field + keyboard area (UI points) */
+const CHIP_RECT = { x: 0, y: 300, w: 390, h: 844 - 306 };
+
+/** the tallest tower on the city's +z edge near the middle: its +z face is what CITY2 and DRIFT get close to */
+function pickFacade(crowd: Crowd) {
+  let best = crowd.buildings[0];
+  let score = -Infinity;
+  for (const b of crowd.buildings) {
+    if (b.z + b.d / 2 < crowd.half - crowd.pitch * 0.7) continue;
+    const sc = b.h - Math.abs(b.x) * 0.35 + b.w * 0.4;
+    if (sc > score) {
+      score = sc;
+      best = b;
+    }
+  }
+  return { b: best.i, x0: best.x - best.w / 2, x1: best.x + best.w / 2, z: best.z + best.d / 2, h: best.h };
+}
+
 function drawChipScreen(c: CanvasRenderingContext2D, t: number, T: HookTimes, cfg: HookCfg, st: State) {
   wallpaper(c, { x: 0, y: 0, w: UI.w, h: UI.h }, t, { glow: 0.5, dim: 0.35 });
   statusBar(c, UI.w, {});
@@ -189,7 +223,7 @@ function drawChipScreen(c: CanvasRenderingContext2D, t: number, T: HookTimes, cf
     drawResources(c, { x: 12, y, w, h }, t, st.resources, { maxRows: 9 });
     bannerStack(c, 12 + w + 8, y, UI.w - w - 32, b, t);
   } else bannerStack(c, 12, y, UI.w - 24, b, t);
-  suggest(c, { x: 0, y: 300, w: UI.w, h: UI.h - 300 - 6 }, { typed: SHARED.chorusChip.label, chip: SHARED.chorusChip.chip }, T.ais, t, {
+  suggest(c, CHIP_RECT, { typed: SHARED.chorusChip.label, chip: SHARED.chorusChip.chip }, T.ais, t, {
     label: CHORUS_KIT.fieldLabel,
     tType: T.l6 - 0.05,
     cps: 17,
@@ -223,17 +257,28 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       const crowd = await Crowd.create(ctx.cin, {});
       crowd.group.position.copy(CROWD_AT);
       ctx.group.add(crowd.group);
-      const bubbles = new WindowBubbles(SHARED.orb.here, N_BUBBLES);
+      const bubbles = new WindowBubbles(SHARED.orb.here, N_BUBBLES, BUBBLE.w);
       ctx.group.add(bubbles.group);
       // windows for the drift's bubbles (facing the drift camera, nearest its path first) and the ripple's ✓ marks
       const portrait = ctx.cin.portrait;
-      const dc = DRIFT_CAM[portrait ? 'p' : 'l'];
       const W = (v: THREE.Vector3) => v.clone().add(CROWD_AT);
-      const mid = dc.a.clone().lerp(dc.b, 0.5);
-      const driftWins = crowd.windows({ lit: cfg.lit, facing: W(mid), near: W(mid.clone().add(V(10, -4, -50))), max: N_BUBBLES, minFloor: 2 });
+      const facade = pickFacade(crowd);
+      const dc = DRIFT_CAM[portrait ? 'p' : 'l'];
+      const mid = V(facade.x0, 0, facade.z).add(dc.a.clone().lerp(dc.b, 0.5));
+      // the bubbles: lit windows on the faces the dolly passes, in the order it passes them
+      const driftWins = crowd
+        .windows({ lit: cfg.lit, facing: W(mid), near: W(V(mid.x + 6, mid.y, facade.z)), radius: 40, max: 200, minFloor: 2 })
+        .filter((r) => r.face === 2 && Math.abs(crowd.windowFrame(r).city.z - facade.z) < 1.5)
+        .filter((r) => {
+          const y = crowd.windowFrame(r).city.y;
+          return y > BUBBLE_BAND[0] && y < BUBBLE_BAND[1];
+        })
+        .sort((a, b2) => crowd.windowFrame(a).city.x - crowd.windowFrame(b2).city.x)
+        .filter((_, i, all) => i % Math.max(1, Math.floor(all.length / N_BUBBLES)) === 0)
+        .slice(0, N_BUBBLES);
       const rc = RIPPLE_CAM[portrait ? 'p' : 'l'];
       const markWins = crowd.windows({ lit: cfg.lit, facing: W(rc.a), near: W(V(-40, 20, 40)), max: 90, minFloor: 1 }).filter((_, i) => i % 2 === 0);
-      ST.set(ctx, { T, phone, orb, pocket, badge, crowd, bubbles, driftWins, markWins, resources: cfg.resources ? resourceLog(ctx.clock) : null });
+      ST.set(ctx, { T, phone, orb, pocket, badge, crowd, bubbles, driftWins, facade, markWins, resources: cfg.resources ? resourceLog(ctx.clock) : null });
     },
 
     prepare(ctx, t) {
@@ -306,11 +351,15 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         orb.update({ center: C, radius: R, t, breath, spin: t * 0.25, opacity: 1 - smooth(seg(s, 0.86, 1)), glow: 1 + 0.25 * kick });
         // camera: along the screen's normal, looking down at the orb; a slow push, then out as it shrinks
         const D = ORB_CAM[k] * (shot === 'ORB' ? lerp(0.95, 1.08, smooth(s)) - 0.05 * smooth(seg(t, b.pocket - 2.2, b.pocket)) * (1 - s) : 0.96 - 0.04 * smooth(seg(t, b.tool, b.chip)));
-        pos = S.clone().addScaledVector(n, D).addScaledVector(up, -0.15).addScaledVector(right, 0.12);
-        tgt = S.clone().addScaledVector(n, kk * 0.5);
+        const behind = C.clone().sub(ORB_BEHIND).normalize();
+        const dir = behind.clone().lerp(n, smooth(s)).normalize();
+        pos = C.clone().addScaledVector(dir, D);
+        tgt = C.clone().lerp(S, smooth(s));
+        void right;
+        void up;
         fov = P ? 38 : 28;
         focus = pos.distanceTo(C) - R * 0.6;
-        aperture = 0.035;
+        aperture = 0.05;
         // TOOL: the badge flies in and snaps onto the glass on "tool"
         if (shot === 'TOOL') {
           const camDir = pos.clone().sub(C).normalize();
@@ -355,9 +404,9 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         aperture = 0.05;
         pos.add(shake(t, 0.006 + 0.03 * c.cue.pocket, 9));
       } else if (shot === 'CHIP') {
-        const L = { chipX: UI.w / 2, chipY: 300 + (UI.h - 306) - 286 + 4 + 5 + 18 };
-        const thumb = phone.tapAt(t, [{ x: L.chipX + 20, y: L.chipY, t: T.ais }], { x: 330, y: 760 });
-        phone.update(t, { pose: 'held', thumb, taps: [T.ais], shake: 0.004 });
+        const L = suggestLayout(CHIP_RECT).chip;
+        const thumb = t > T.ais - 0.65 ? phone.tapAt(t, [{ x: L.x + L.w * 0.62, y: L.y + L.h / 2, t: T.ais }], THUMB_REST) : null;
+        phone.update(t, { pose: 'held', thumb, taps: [T.ais], rest: THUMB_REST, shake: 0.004, bright: 0.85 });
         const F = phone.framing('screen', { fill: CHIP_CAM.fill[k], v: CHIP_CAM.aimY[k] / UI.h, fov: P ? 34 : 26 });
         const u = smooth(seg(t, b.chip, b.ripple));
         const n = phone.screenNormal();
@@ -371,9 +420,9 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const p0 = T.post[0];
         const tEnd = cfg.drift ? b.drift : T.end;
         const beatCut = !cfg.drift && p0 ? smooth(seg(t, p0.t1 + 0.1, T.end - 0.15)) : 0;
-        phone.update(t, { pose: 'held', bright: 1 - 0.75 * beatCut, shake: 0.004 });
-        const u = smooth(seg(t, b.one, tEnd));
-        const F0 = phone.framing('screen', { fill: P ? 0.95 : 1.15, v: 0.78, fov: P ? 34 : 26 });
+        phone.update(t, { pose: 'held', bright: 0.85 * (1 - 0.8 * beatCut), rest: THUMB_REST_ONE, shake: 0.004 });
+        const u = smooth(seg(t, b.one + 1.2, tEnd));
+        const F0 = phone.framing('screen', { fill: P ? 1.35 : 1.9, v: 0.84, fov: P ? 34 : 26 });
         const F1 = phone.framing('overShoulder');
         pos = F0.pos.clone().lerp(F1.pos, u * 0.85);
         tgt = F0.target.clone().lerp(F1.target, u * 0.85);
@@ -393,11 +442,13 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         } else if (shot === 'CITY2') {
           const C = CITY2_CAM[k];
           const u = smooth(seg(t, b.city2, b.tool));
-          pos = W(C.a.clone().lerp(C.b, u));
-          tgt = W(C.look);
+          const F = V(st.facade.x1, 0, st.facade.z);
+          pos = W(F.clone().add(C.a.clone().lerp(C.b, u)));
+          const wF = st.facade.x1 - st.facade.x0;
+          tgt = W(V(st.facade.x1 + C.lookX * wF * 2, st.facade.h * C.lookY, st.facade.z));
           fov = C.fov;
-          focus = pos.distanceTo(tgt) * 0.8;
-          aperture = 0.25;
+          focus = 22;
+          aperture = 0.08;
         } else if (shot === 'RIPPLE') {
           const C = RIPPLE_CAM[k];
           const u = smooth(seg(t, b.ripple, b.one));
@@ -408,14 +459,16 @@ export function hookSection(cfg: HookCfg): CinemaSection {
           pos.add(shake(t, 0.25 * c.cue.tap + 0.15, 4));
         } else {
           const C = DRIFT_CAM[k];
+          const F = V(st.facade.x0, 0, st.facade.z);
           const u = smooth(seg(t, b.drift, T.end));
-          const d = smooth(seg(u, 0, 0.62));
-          const cr = smooth(seg(u, 0.55, 1));
-          pos = W(C.a.clone().lerp(C.b, d)).lerp(W(DRIFT_CRANE[k]), cr);
-          tgt = W(C.look.clone().add(V(8 * d, 0, 0))).lerp(W(V(0, 10, -30)), cr);
-          fov = lerp(C.fov, C.fov + 8, cr);
-          focus = lerp(pos.distanceTo(W(V(-12, 32, 2))), 160, cr);
-          aperture = lerp(0.18, 0.0, cr);
+          const d = smooth(seg(u, 0, 0.66));
+          const cr = smooth(seg(u, 0.6, 1));
+          const dolly = F.clone().add(C.a.clone().lerp(C.b, d));
+          pos = W(dolly).lerp(W(DRIFT_CRANE[k]), cr);
+          tgt = W(V(dolly.x + C.ahead, dolly.y + 1.5, F.z)).lerp(W(V(0, 18, 0)), cr);
+          fov = lerp(C.fov, C.fov - 6, cr);
+          focus = lerp(dolly.z - F.z + 1, 200, cr);
+          aperture = lerp(0.08, 0.0, cr);
           // the bubbles: wave one pops window by window from the first post line's end; wave two all at once on
           // the second "I'm here for you."
           const p1 = T.post[1];
@@ -423,8 +476,8 @@ export function hookSection(cfg: HookCfg): CinemaSection {
             const f = crowd.windowFrame(r);
             const t0 = i < N_BUBBLES / 2 ? b.drift + 0.25 + i * 0.32 : (p1 ? p1.t0 : b.drift + 4) + (i - N_BUBBLES / 2) * 0.07;
             const kk = smooth(seg(t, t0, t0 + 0.32)) * (1 - smooth(seg(t, T.end - 1.2, T.end - 0.2)));
-            const at = f.center.clone().addScaledVector(f.normal, 0.35).addScaledVector(f.up, f.size.h * 0.5 + 0.9);
-            bubbles.update(i, { pos: at, normal: f.normal, right: f.right, up: f.up }, kk, 1.5);
+            const at = f.center.clone().addScaledVector(f.normal, 0.8).addScaledVector(f.up, f.size.h * 0.5 + 0.2);
+            bubbles.update(i, { pos: at, normal: f.normal, right: f.right, up: f.up }, kk, BUBBLE.glow);
           });
         }
         crowd.update(cin, { t, lit, breath, taps: taps(T, cfg), exposure: 1 });

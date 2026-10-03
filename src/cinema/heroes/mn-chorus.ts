@@ -1242,12 +1242,12 @@ export class ToolBadge {
     geo.computeVertexNormals();
     const face = new THREE.Mesh(
       geo,
-      new THREE.MeshPhysicalMaterial({ map: tex, emissive: new THREE.Color(1, 1, 1), emissiveMap: tex, emissiveIntensity: 0.22, roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, envMap: env, envMapIntensity: 0.9 }),
+      new THREE.MeshPhysicalMaterial({ map: tex, emissive: new THREE.Color(1, 1, 1), emissiveMap: tex, emissiveIntensity: 0.55, roughness: 0.35, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.12, envMap: env, envMapIntensity: 0.18 }),
     );
     face.position.z = 0.05;
     const rim = new THREE.Mesh(
       new THREE.TorusGeometry(1.0, 0.06, 24, 120),
-      new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#E0B060'), metalness: 1, roughness: 0.18, envMap: env, envMapIntensity: 1.4, emissive: new THREE.Color(MN.glassGold), emissiveIntensity: 0.05 }),
+      new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#E0B060'), metalness: 1, roughness: 0.22, envMap: env, envMapIntensity: 0.45, emissive: new THREE.Color(MN.glassGold), emissiveIntensity: 0.08 }),
     );
     rim.position.z = 0.05;
     const back = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, 0.06, 96), new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#8C6A30'), metalness: 1, roughness: 0.4, envMap: env, envMapIntensity: 0.6 }));
