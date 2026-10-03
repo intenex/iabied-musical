@@ -26,9 +26,9 @@ Resumed after the reset; everything below is committed and pushed; tsc is clean.
 | final 9:16 | 4 | 4 | 3–4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
 Weakest: S7 calendar and S8 plug are plain props (4 at best); F1's crane is dark at its start; F7's paper is pale under the troffer.
 
-## Next
-1. Director review notes, if any.
-2. Polish: F1 start (more light in the roof), F4 background, S4's resting tongs (a plank look), the darkroom print image for A's payoff.
+## Director review notes (51e1e1f, frozen for r1)
+- Done: (1) "Connect me to the world" reads whole over the dark uplink shot; S8b (the green panel) is cut 0.72 s after "world" ends, after the line has left, and sets dark ink if a line is ever over it. (2) The calendar is now the outro's object (portrait paper page, curl, red band, stand, shadow) flipping to MONDAY; the uplink has a sodium rake, a cool rim, patched ports and hanging cables, seen from the left. (3) The door shot pushes closer (both aspects). (4) F1 opens on the star arcs and tilts down.
+- Open for r2: ask sh-b to move the 'network' tile flip from "world" end + 0.8 s to + 1.1 s (S8b now cuts at + 0.72, so OFFLINE shows for only 0.08 s); the 9:16 Depth items (S2 macro, F4 background); the darkroom print polish for A's payoff; S4's resting tongs.
 
 ## Commands
 - Bridge frames: `npx tsx render/frames.ts --video sixteen-3d --at 180.5,183.9,186.2,188.2,189.6,191.8,194.6,197.7,199.8,201.6 --out <scratch>/sh-e/bN --sheet` (+ `--w 1080 --h 1920`).
