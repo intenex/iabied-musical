@@ -153,7 +153,7 @@ export function drawRival(c: C2, t: number, T: V2Times): SuggestLayout {
   label(c, done ? R.trace : 'trace: —', 30, 396, 330, { id: 'mini/v2/rival/trace', size: 13, weight: 600, color: done ? MN.chip : MN.uiGrey, family: MONO });
   if (done) checkmark(c, 352, 396, 6, smooth((t - T.trace - 0.2) / 0.3), { color: MN.chip });
   // the caption, top of the chart, on "rivals"
-  const kc = clamp01((t - (T.rivals - 0.15)) / 0.4);
+  const kc = clamp01((t - (T.lab + 0.1)) / 0.4);
   captionCard(c, R.caption, { x: 60, y: 112, w: 306, h: 52 }, kc, { id: 'mini/v2/rival/caption' });
   return suggest(c, SUGGEST_AT, SHARED.alibis.rival, T.trace, t, { tType: T.trace - TYPE_LEAD.rival, label: R.note, id: 'mini/v2/rival/suggest', fieldH: FIELD_H.rival });
 }

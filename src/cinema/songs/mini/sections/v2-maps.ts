@@ -33,7 +33,7 @@ const FARM_SCREEN = { x: 195, y: 330 };
 const PLACE = { y: 392, h: 104 };
 const SCALE_Y = 640;
 /** the cards screen's rows (pt): the caption top-left beside the RESOURCES widget, the fanned hand, YOU WIN, the streak, the balance, Sable-mini's bubble */
-const CL = { caption: 104, cards: 300, win: 430, streak: 516, balance: 572, bubble: 634 };
+const CL = { caption: 112, cards: 304, win: 432, streak: 516, balance: 572, bubble: 634 };
 /** the card flips (s between cards) */
 const FLIP_GAP = 0.07;
 
@@ -165,59 +165,88 @@ export function drawMaps(c: C2, t: number, T: V2Times) {
       c.setLineDash([]);
     }
   }
-  // the farmstead: a shelterbelt (L of tree rows), the house, the barn, grain bins, a driveway
+  // the farmstead as a map draws it: a shelterbelt (an L of woodland), building footprints in map grey
+  // (house, barn, machine shed), round grain-bin footprints, a gravel drive out to the section road
   if (s > 30) {
     const a = smooth((s - 30) / 40);
     c.globalAlpha = a;
     const [fx, fy] = mapToScreen(FARM.x, FARM.y, s, cx, cy);
     const u = s / 100; // 1 u = 0.01 mile ≈ 16 m
-    // driveway to the section road (the road at x = 0 mile)
     const [rx] = mapToScreen(0, 0, s, cx, cy);
-    c.strokeStyle = ROAD;
-    c.lineWidth = Math.max(0.6, 1.2 * u);
+    // the drive
+    c.strokeStyle = '#3F423E';
+    c.lineWidth = Math.max(0.8, 1.3 * u);
+    c.lineCap = 'round';
     c.beginPath();
-    c.moveTo(rx, fy + 2 * u);
-    c.lineTo(fx - 4 * u, fy + 2 * u);
+    c.moveTo(rx, fy + 2.2 * u);
+    c.lineTo(fx - 3 * u, fy + 2.2 * u);
     c.stroke();
-    // shelterbelt: rows of dark dots north and west of the yard
-    c.fillStyle = TREES;
-    for (let i = 0; i < 18; i++) {
-      for (let row = 0; row < 3; row++) {
-        c.beginPath();
-        c.arc(fx - 9 * u + i * 1.4 * u, fy - 9 * u - row * 1.3 * u, 0.75 * u, 0, Math.PI * 2);
-        c.fill();
-        c.beginPath();
-        c.arc(fx - 9 * u - row * 1.3 * u, fy - 9 * u + i * 1.0 * u, 0.75 * u, 0, Math.PI * 2);
-        c.fill();
-      }
-    }
-    // yard
-    c.fillStyle = '#262A24';
-    c.fillRect(fx - 7 * u, fy - 7 * u, 16 * u, 13 * u);
-    // house (with a lit window: someone's up)
-    c.fillStyle = '#5E5A55';
-    c.fillRect(fx - 5 * u, fy - 1 * u, 3.6 * u, 2.6 * u);
-    c.fillStyle = MN.amber;
-    c.globalAlpha = a * 0.9;
-    c.fillRect(fx - 4.3 * u, fy - 0.3 * u, 0.7 * u, 0.6 * u);
-    c.globalAlpha = a;
-    // barn (bigger, roof ridge line)
-    c.fillStyle = '#6B5A50';
-    c.fillRect(fx + 1 * u, fy - 5 * u, 5 * u, 7.5 * u);
-    c.strokeStyle = 'rgba(0,0,0,0.35)';
-    c.lineWidth = 0.25 * u;
-    c.beginPath();
-    c.moveTo(fx + 3.5 * u, fy - 5 * u);
-    c.lineTo(fx + 3.5 * u, fy + 2.5 * u);
-    c.stroke();
-    // grain bins
-    c.fillStyle = '#8A8C88';
-    for (let i = 0; i < 3; i++) {
+    // the shelterbelt: a soft-edged woodland L (map green), with a darker inner line of trees
+    c.fillStyle = '#1F3A26';
+    rrect(c, fx - 11 * u, fy - 12 * u, 24 * u, 4.2 * u, 1.6 * u);
+    c.fill();
+    rrect(c, fx - 11 * u, fy - 12 * u, 4.2 * u, 22 * u, 1.6 * u);
+    c.fill();
+    c.fillStyle = '#25472E';
+    for (let k = 0; k < 14; k++) {
       c.beginPath();
-      c.arc(fx + 2 * u + i * 2.1 * u, fy + 4.3 * u, 0.9 * u, 0, Math.PI * 2);
+      c.arc(fx - 9.5 * u + k * 1.65 * u, fy - 9.9 * u, 0.85 * u, 0, Math.PI * 2);
+      c.arc(fx - 8.9 * u, fy - 9.9 * u + k * 1.4 * u, 0.85 * u, 0, Math.PI * 2);
       c.fill();
     }
+    // the yard (a lighter mowed patch)
+    c.fillStyle = '#232822';
+    rrect(c, fx - 6.5 * u, fy - 7 * u, 17 * u, 13.5 * u, 1.2 * u);
+    c.fill();
+    // footprints: map grey with a hairline edge; house small, barn long, machine shed wide
+    const foot = (x: number, y: number, w: number, h: number) => {
+      c.fillStyle = '#4C504B';
+      c.fillRect(fx + x * u, fy + y * u, w * u, h * u);
+      c.strokeStyle = 'rgba(0,0,0,0.45)';
+      c.lineWidth = Math.max(0.4, 0.18 * u);
+      c.strokeRect(fx + x * u, fy + y * u, w * u, h * u);
+    };
+    foot(-5, -1.2, 3.4, 2.8);
+    foot(1, -5.5, 4.6, 7.8);
+    foot(-4.6, 3.2, 5.6, 2.4);
+    // the house's lit window: someone's up (the only warm pixel on the map)
+    c.fillStyle = MN.amber;
+    c.globalAlpha = a * 0.85;
+    c.fillRect(fx - 4.2 * u, fy - 0.5 * u, 0.7 * u, 0.6 * u);
+    c.globalAlpha = a;
+    // grain bins: three round footprints
+    for (let k = 0; k < 3; k++) {
+      c.fillStyle = '#5A5E59';
+      c.beginPath();
+      c.arc(fx + 7.2 * u, fy - 4.2 * u + k * 2.3 * u, 0.95 * u, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = 'rgba(0,0,0,0.45)';
+      c.lineWidth = Math.max(0.4, 0.18 * u);
+      c.stroke();
+    }
     c.globalAlpha = 1;
+  }
+  // road labels along the section roads (as a map prints them, small grey type riding the line)
+  if (s > 60) {
+    const a = smooth((s - 60) / 80);
+    c.save();
+    c.globalAlpha = a * 0.8;
+    const [rx] = mapToScreen(0, 0, s, cx, cy);
+    const [, ry] = mapToScreen(0, 0, s, cx, cy);
+    c.font = `600 10.5px "${SANS}"`;
+    c.fillStyle = '#9EA39A';
+    c.textBaseline = 'middle';
+    c.save();
+    c.translate(rx - 7, Math.max(150, Math.min(ry - 50, FARM_SCREEN.y - 60)));
+    c.rotate(-Math.PI / 2);
+    c.textAlign = 'center';
+    c.fillText(V2.maps.roadV, 0, 0);
+    c.restore();
+    if (ry > 120 && ry < ph - 60) {
+      c.textAlign = 'center';
+      c.fillText(V2.maps.roadH, PT_W * 0.78, ry - 8);
+    }
+    c.restore();
   }
   // the state label (fades as we zoom in), spaced caps like a printed map
   {

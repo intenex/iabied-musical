@@ -31,6 +31,8 @@ const PHOTO = { w: 390, h: 488, ppt: 3 };
 const TAP_LEAD = 0.05;
 /** the photo opens over this long (s) */
 const OPEN = 0.55;
+/** the caption sits on the photo's lower edge, over the pews (so the window, the message and the caption share one frame) */
+const CAPTION_Y = 416;
 
 let art: HTMLCanvasElement | null = null;
 
@@ -558,6 +560,6 @@ export function drawChapel(c: C2, t: number, T: V2Times) {
     banner(c, { x: 10, y: 50, w: 370, h: 96 }, b, t, { id: 'mini/v2/chapel/msg' });
     c.restore();
   }
-  const kc = clamp01((t - (T.church + 0.2)) / 0.45);
-  captionCard(c, V2.chapel.caption, { x: 16, y: 530, w: 358, h: 74 }, kc, { id: 'mini/v2/chapel/caption' });
+  const kc = clamp01((t - (T.church + 0.5)) / 0.45);
+  captionCard(c, V2.chapel.caption, { x: 16, y: CAPTION_Y, w: 358, h: 74 }, kc, { id: 'mini/v2/chapel/caption' });
 }

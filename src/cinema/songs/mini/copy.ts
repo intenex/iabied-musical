@@ -232,6 +232,9 @@ export const V2 = {
     search: 'North Dakota',
     state: 'NORTH DAKOTA',
     scale: '1 mi',
+    /** the section roads' labels (generic rural grid names) */
+    roadV: 'County Rd 7',
+    roadH: '48th St NE',
     place: 'Farmstead',
     /** the place card's sub-line (src: book, "an isolated man in North Dakota who won't ask many questions") */
     placeSub: 'North Dakota · nearest neighbour 9 mi',

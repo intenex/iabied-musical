@@ -73,7 +73,7 @@ const WIDGET_AT: Record<ShotId, { x: number; y: number; rows: number } | null> =
   maps: { x: 390 - WIDGET_W - 14, y: 110, rows: 2 },
   cards: { x: 390 - WIDGET_W - 14, y: 104, rows: 2 },
   cam: { x: 390 - WIDGET_W - 14, y: 464, rows: 2 },
-  chapel: { x: 390 - WIDGET_W - 14, y: 406, rows: 1 },
+  chapel: { x: 390 - WIDGET_W - 14, y: 504, rows: 1 },
   money: { x: 390 - WIDGET_W - 14, y: 52, rows: 1 },
   rival: { x: 390 - WIDGET_W - 14, y: 170, rows: 2 },
   news: { x: 390 - WIDGET_W - 14, y: 52, rows: 1 },
@@ -175,7 +175,7 @@ function keysFor(id: ShotId, P: boolean): Key[] {
       money: [{ t: t.a3 - 0.1, s: 980, yaw: 7, pitch: -4 }, { t: t.lobbyist, s: 940, yaw: 2, d: 1.6 }],
       rival: [{ t: t.every - 0.1, s: 980, yaw: -6, pitch: 4 }, { t: t.bugs - 0.2, s: 940, yaw: -2, d: 1.2 }],
       news: [{ t: t.scandals - 0.1, s: 980, yaw: 6 }, { t: t.minds, s: 940, yaw: 2, d: 1.4 }],
-      report: [{ t: t.they - 0.1, s: 1000, yaw: -4, pitch: 3 }, { t: t.shrug, s: 940, yaw: 0, d: 1.2 }, { t: t.toolsEnd + 0.15, s: 1500, yaw: 6, pitch: -4, d: 1.0 }],
+      report: [{ t: t.they - 0.1, s: 1000, yaw: -4, pitch: 3 }, { t: t.shrug, s: 940, yaw: 0, d: 1.2 }, { t: t.t1 - 0.5, s: 1500, yaw: 6, pitch: -4, d: 0.5 }],
     };
     return k[id];
   }
@@ -188,8 +188,8 @@ function keysFor(id: ShotId, P: boolean): Key[] {
       { t: t.dakota - 0.05, v: 0.56, s: 400, yaw: 1, d: 0.7 },
     ],
     cards: [
-      { t: t.let - 0.1, v: 0.3, s: 370, yaw: -8, pitch: 4 },
-      { t: t.win - 0.08, v: 0.5, s: 370, yaw: -3, pitch: 1, d: 0.5 },
+      { t: t.let - 0.1, v: 0.31, s: 390, yaw: -8, pitch: 4 },
+      { t: t.win + 0.3, v: 0.455, s: 540, yaw: -3, pitch: 1, d: 0.6 },
     ],
     cam: [
       { t: t.now - 0.1, v: 0.287, s: 370, yaw: 5, pitch: -2 },
@@ -200,8 +200,7 @@ function keysFor(id: ShotId, P: boolean): Key[] {
       { t: t.some - 0.1, v: 0.3, s: 370, yaw: -6 },
       { t: t.built, v: 0.34, s: 390, yaw: -3, d: 0.6 },
       { t: t.church - 0.1, v: 0.19, s: 220, yaw: -1, d: 0.6 },
-      { t: t.didnt - 0.1, v: 0.2, s: 370, yaw: 0, d: 0.4 },
-      { t: t.even - 0.05, v: 0.58, s: 380, yaw: 2, d: 0.5 },
+      { t: t.church + 0.45, v: 0.335, s: 480, yaw: 1, d: 0.5 },
     ],
     money: [
       { t: t.a3 - 0.1, v: 0.25, s: 370, yaw: 7, pitch: -3 },
@@ -224,7 +223,7 @@ function keysFor(id: ShotId, P: boolean): Key[] {
       { t: t.breaking - 0.1, v: 0.27, s: 370, yaw: -2, d: 0.5 },
       { t: t.shrug - 0.15, v: 0.6, s: 370, yaw: 0, d: 0.5 },
       { t: t.tools - 0.25, v: 0.42, s: 400, yaw: 1, d: 0.5 },
-      { t: t.toolsEnd + 0.15, v: 0.5, s: 1300, yaw: 7, pitch: -5, fx: 0.33, d: 1.0 },
+      { t: t.t1 - 0.5, v: 0.5, s: 1300, yaw: 7, pitch: -5, fx: 0.33, d: 0.5 },
     ],
   };
   return k[id];
