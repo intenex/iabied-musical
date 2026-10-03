@@ -68,10 +68,12 @@ const FLY = [0.25, 0.3] as const;
 const STEAM_PUFFS = 0.2;
 /** D: the Great Wave of steam rises off the sea from "boil" − a to "machines" + b */
 const WAVE = [0.2, 0.2] as const;
+/** D (9:16 only): the wave slides this far left (world x) so the narrow frame holds its crest */
+const WAVE_SHIFT_P = -16;
 /** the thermometer (°C) at each word: "So", end of line 2, "The"(4), "boil", end of line 4 */
 const THERMO = { so: 15, l2: 58, the4: 92, boil: 100, end: 300 };
 /** the thermometer slip's box as fractions of the image area (l = 16:9, p = 9:16) */
-const THERMO_BOX = { l: { x: 0.03, y: 0.12, w: 0.13, h: 0.62 }, p: { x: 0.04, y: 0.2, w: 0.25, h: 0.38 } };
+const THERMO_BOX = { l: { x: 0.03, y: 0.12, w: 0.13, h: 0.62 }, p: { x: 0.04, y: 0.165, w: 0.21, h: 0.31 } };
 /** caption slips (C, D): box as fractions of the image area */
 const CAP_BOX = { l: { x: 0.2, y: 0.05, w: 0.44, h: 0.13 }, p: { x: 0.04, y: 0.045, w: 0.76, h: 0.09 } };
 /** E: the shrink of the print into sheet 1, the sheets printing on, the ink over all three (per-sheet stagger) */
@@ -258,6 +260,7 @@ function poseA(ctx: SectionCtx, t: number) {
 function poseBCD(ctx: SectionCtx, t: number) {
   show({ view: true });
   view.update(heatState(t), t);
+  steam.group.position.x = ctx.cin.portrait ? WAVE_SHIFT_P : 0;
   steamAt(t, heatState(t).heat);
   viewShotCam(ctx.cin, t);
   ctx.cin.scene.background = hdr(WD.washi);
@@ -274,6 +277,7 @@ function poseE(ctx: SectionCtx, sub: SubFrame) {
     { a: T.until + S3_PRINT[0], b: T.until + S3_PRINT[1] },
   ];
   show({ view: true });
+  steam.group.position.x = 0;
   cin.scene.background = hdr(WD.washi);
   const px = cin.scale;
   sheets.forEach((sh, i) => {
