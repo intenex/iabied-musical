@@ -1,0 +1,1344 @@
+import * as THREE from 'three';
+import { WD } from '../songs/world/palette.ts';
+import { SHARED, A_PRINT } from '../songs/world/copy.ts';
+import { fitText, drawFitted, fontString } from '../kit/fit.ts';
+import type { Cinema } from '../cinema.ts';
+
+/**
+ * THE WOODBLOCK LOOK (No. 12 "The World Doesn't End When You Die"; builder A
+ * owns it, every builder's woodblock shots use it). The 3D world renders as a
+ * real ukiyo-e print: a sumi KEYBLOCK line with brush-pressure width, FLAT
+ * pigment fills with the block's WOOD GRAIN printed into them, BOKASHI (the
+ * printer's wiped gradient), REGISTRATION SLIP between colour blocks, WASHI
+ * fibre showing through the ink, KARAZURI (blind emboss), and the print's
+ * frame: the paper margin, the vertical title CARTOUCHE, the red SEAL, the
+ * publisher's mark and the edition note `ONE OF ONE · NO REPRINTS`.
+ * Storyboard: docs/storyboard-12.md › The look. Edit map: src/cinema/songs/world/EDIT.md › A.
+ *
+ * ─── API (published; it may only grow) ────────────────────────────────────
+ *
+ * COLOUR. Pigments are given as DISPLAY colours (hex, e.g. WD.prussian) and
+ * come out on screen exactly as written, because every print material runs
+ * its colour through the inverse of the Cinema's AgX curve. For that to hold,
+ * call `printGrade(cin)` in update() on every print shot (clean grade: no
+ * bloom, no halation, no vignette, no lens fringe, a whisper of grain).
+ *   printGrade(cin, o?)            the clean print grade; o.night for night prints (a touch of grain), o.glow
+ *                                  (0..1) to let machine light bloom (the probes, the mind)
+ *   hdr(hex, gain?)                → THREE.Color in the HDR space that displays as `hex` under printGrade
+ *                                  (for a MeshBasicMaterial; gain > 1 = emissive machine light)
+ *   PIGMENT                        the woodblock pigments by name (= WD, plus a few mixes)
+ *
+ * MATERIALS (THREE.ShaderMaterial; uniforms are live, animate them per sub-frame):
+ *   fillMaterial(o: FillOpts)      a flat colour block. o.ink (hex); o.ink2 + o.bokashi for the wiped gradient;
+ *                                  o.grain (0..1 wood grain), o.grainScale, o.grainAngle; o.pattern
+ *                                  ('lines' | 'rows' | 'dots' | 'grid' | 'none') with o.patternInk / Scale / Angle /
+ *                                  Amt; o.emboss (karazuri, 0..1); o.slip ([dx, dy] design px of registration slip);
+ *                                  o.density (ink load 0..1); o.pass (0..1, the block printing as a baren pass);
+ *                                  o.wet (0..1, fresh pigment soaking in); o.alpha; o.paper (the sheet colour under
+ *                                  the ink, default WD.washi); o.side (THREE.FrontSide default).
+ *     uniforms: uInk, uInk2 (vec3 display colours: set with setInk(m, hex, hex2?)), uDensity, uPass, uWet,
+ *               uAlpha (use setAlpha(m, a), which also toggles transparency), uBokA, uBokB, uSlip, uSeed
+ *   keyMaterial(o?: KeyOpts)       the sumi keyblock line for ribbons (keyLine): ink, roughness, voids,
+ *                                  o.pass (the key printing), o.alpha
+ *   setInk(m, ink, ink2?)  setAlpha(m, a)  setPass(m, pass, wet?)   helpers for any print material
+ *
+ * GEOMETRY:
+ *   keyLine(pts, o: LineOpts)      a keyblock line as a ribbon mesh: brush-pressure width along the stroke
+ *                                  (o.width world units, o.taper [in, out] fractions, o.pressure 0..1 wobble,
+ *                                  o.seed), lying in the plane facing o.normal (default +z, toward a camera on
+ *                                  +z). Points are smoothed (Catmull-Rom) unless o.smooth === false.
+ *   printShape(pts, o: ShapeOpts)  a closed flat shape: a fill (fillMaterial(o.fill)) and its keyline
+ *                                  (o.key, false = none), in the plane z = o.z. → THREE.Group with .fill .key
+ *   outline(mesh, o?)              the keyline for a real 3D mesh: an inverted hull in sumi, o.width in design
+ *                                  px (constant on screen), o.pressure wobble. Added as a child; returned.
+ *   curl(o)                        a Hokusai curl (wave claw / steam): spiral points for keyLine (taper it)
+ *   cloudBand(w, h, o?)            a banded woodblock cloud outline (a long rounded band with a scalloped edge)
+ *   circle(r, n?)  rect(w, h)  ellipse(rx, ry, n?)   small 2D point helpers (THREE.Vector2[])
+ *
+ * GLSL (for your own print shaders: sky, sea, ground, glass, …):
+ *   PRINT_GLSL                     chunk: wdHash, wdNoise, wdFbm, wdToHDR (display → HDR), wdPaper(designPx)
+ *                                  (washi fibre sample), wdGrain(p, scale, angle) (wood grain), wdLay(paper,
+ *                                  ink, density) (pigment over paper), wdKeyAA(sdf, widthPx) (an anti-aliased
+ *                                  constant-width keyline from any SDF), wdDesignPx(clip) (design px from clip).
+ *                                  Needs `uniform sampler2D uPaperTex;` bound to paperTexture() (fillMaterial
+ *                                  does it; for your own shader add `uPaperTex: { value: paperTexture() }`),
+ *                                  and your vertex shader must write `varying float vWdAsp` =
+ *                                  projectionMatrix[1][1] / projectionMatrix[0][0] and `vClip` (PRINT_VERT does both).
+ *   PRINT_VERT                     a vertex shader that fills vLocal, vWorld, vClip, vUv for PRINT_GLSL users
+ *   paperTexture()                 the shared washi fibre texture (screen-space, generated once, seeded)
+ *   paperCanvas(w, h, o?)          a 2D canvas of washi (fibre, mottling) for slips, cards and HUD paper
+ *
+ * THE FRAME (Canvas2D on ctx.cin.hud; call in hud()):
+ *   frame(cin, o: FrameOpts)       the print's margin of washi, the black border, the vertical cartouche
+ *                                  (SHARED.cartouche for o.view; o.title overrides), the red seal, the
+ *                                  publisher's mark and SHARED.edition in the margin. o.alpha fades it all,
+ *                                  o.parts picks pieces ({margin, border, cartouche, seal, edition, publisher}),
+ *                                  o.night = an ink-dark sheet (View 7 / night prints), o.cartoucheReveal and
+ *                                  o.sealReveal (0..1) print them on.
+ *   frameInset(cin, o?)            → {x, y, w, h} the image area inside the margin (design units) so you can
+ *                                  keep text and HUD inside the print
+ *   seal(c, x, y, size, o?)        the red seal alone (any 2D canvas)
+ *   cartouche(c, box, lines, o?)   a vertical title slip alone (any 2D canvas)
+ *
+ * Everything is a pure function of its inputs (seeded noise only), so frames
+ * render in parallel and out of order.
+ */
+
+// ───────────────────────────────────────────────────────────── colour
+
+/** the woodblock pigments (display colours) */
+export const PIGMENT = {
+  ...WD,
+  /** a pale Prussian for the bokashi's light end */
+  sky: '#C9D5E2',
+  /** dawn horizon */
+  dawn: '#F2C9A8',
+  /** leaf green, light (the field's sunlit rows) */
+  leafPale: '#9DB46A',
+  /** distant hills (blue-green) */
+  hill: '#6F8F86',
+  /** earth (bare field, the road) */
+  earth: '#B8935A',
+  road: '#D9C59A',
+  /** a warm grey for the factory walls */
+  stone: '#A99C86',
+} as const;
+
+const fromS = (c: number) => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+const contrastPoly = (x: number) => {
+  const x2 = x * x;
+  const x4 = x2 * x2;
+  return 15.5 * x4 * x2 - 40.14 * x4 * x + 31.96 * x4 - 6.868 * x2 * x + 0.4298 * x2 + 0.1191 * x - 0.00232;
+};
+const contrastD = (x: number) => {
+  const x2 = x * x;
+  const x4 = x2 * x2;
+  return 93 * x4 * x - 200.7 * x4 + 127.84 * x2 * x - 20.604 * x2 + 0.8596 * x + 0.1191;
+};
+// column-major (as GLSL): the AgX matrices; inM⁻¹ = outM and outM⁻¹ = inM
+const IN_M = [0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104];
+const OUT_M = [1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116];
+const mul3 = (m: number[], v: number[]) => [m[0] * v[0] + m[3] * v[1] + m[6] * v[2], m[1] * v[0] + m[4] * v[1] + m[7] * v[2], m[2] * v[0] + m[5] * v[1] + m[8] * v[2]];
+
+/** display sRGB (0..1) → the HDR linear value that the Cinema's AgX + printGrade shows as that colour */
+export function unAgx(rgb: [number, number, number]): [number, number, number] {
+  const d = rgb.map((c) => Math.pow(fromS(Math.min(1, Math.max(0, c))), 1 / 2.2));
+  const p = mul3(IN_M, d);
+  const x = p.map((pp) => {
+    let t = 0.5;
+    for (let k = 0; k < 24; k++) {
+      t -= (contrastPoly(t) - pp) / contrastD(t);
+      t = Math.min(1, Math.max(0, t));
+    }
+    return t;
+  });
+  const l = x.map((t) => Math.pow(2, t * 16.49999 - 12.47393));
+  const o = mul3(OUT_M, l);
+  return [Math.max(0, o[0]), Math.max(0, o[1]), Math.max(0, o[2])];
+}
+
+export function hexRGB(hex: string): [number, number, number] {
+  const c = new THREE.Color(hex);
+  // THREE.Color(hex) converts sRGB → linear under ColorManagement; take the sRGB values back
+  const s = c.clone().convertLinearToSRGB();
+  return [s.r, s.g, s.b];
+}
+
+/** a THREE.Color in HDR linear that displays as `hex` under printGrade (gain > 1: brighter, glows) */
+export function hdr(hex: string, gain = 1) {
+  const [r, g, b] = unAgx(hexRGB(hex));
+  return new THREE.Color().setRGB(r * gain, g * gain, b * gain, THREE.LinearSRGBColorSpace);
+}
+
+/** display colour as a vec3 uniform value (sRGB 0..1) */
+export const disp = (hex: string) => new THREE.Vector3(...hexRGB(hex));
+
+// ───────────────────────────────────────────────────────────── the grade
+
+export interface PrintGradeOpts {
+  /** a night print: a touch more grain */
+  night?: boolean;
+  /** 0..1 allow machine light to bloom (the probes, the mind); prints themselves never bloom */
+  glow?: number;
+  /** extra fade to black (0..1) */
+  fade?: number;
+}
+
+/** the clean print grade: set it in update() on every print shot (the colours are exact under it) */
+export function printGrade(cin: Cinema, o: PrintGradeOpts = {}) {
+  const g = cin.grade;
+  g.exposure = 1;
+  g.bloom = 0.0 + (o.glow ?? 0) * 0.5;
+  g.bloomRadius = 0.8;
+  g.halation = 0;
+  g.vignette = 0;
+  g.aberration = 0;
+  g.grain = o.night ? 0.02 : 0.012;
+  g.lift = [0, 0, 0];
+  g.gamma = [1, 1, 1];
+  g.gain = [1, 1, 1];
+  g.saturation = 1;
+  g.contrast = 1;
+  g.fade = o.fade ?? 0;
+}
+
+// ───────────────────────────────────────────────────────────── seeded random
+
+export function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** smooth 1D value noise in -1..1 */
+export function noise1(x: number, seed = 0) {
+  const h = (n: number) => {
+    const s = Math.sin(n * 127.1 + seed * 311.7) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const i = Math.floor(x);
+  const f = x - i;
+  const u = f * f * (3 - 2 * f);
+  return (h(i) * (1 - u) + h(i + 1) * u) * 2 - 1;
+}
+
+// ───────────────────────────────────────────────────────────── the washi
+
+let PAPER_TEX: THREE.Texture | null = null;
+const PAPER_N = 1024;
+
+/**
+ * The shared washi texture, sampled in SCREEN space by every print material
+ * (each frame is a print: the paper belongs to the sheet, not the world).
+ *   R = fibre lightness (0.5 neutral; kozo fibres are long, pale, wispy)
+ *   G = ink take (0.5 neutral; mottling where the sheet drinks more or less pigment)
+ *   B = inclusions (0 none; bark specks and darker fibres)
+ * Generated once with a seeded random, tiling.
+ */
+export function paperTexture(): THREE.Texture {
+  if (PAPER_TEX) return PAPER_TEX;
+  const N = PAPER_N;
+  const mk = () => {
+    const cv = document.createElement('canvas');
+    cv.width = N;
+    cv.height = N;
+    return { cv, c: cv.getContext('2d')! };
+  };
+  const wrapDraw = (fn: (ox: number, oy: number) => void, x: number, y: number, r: number) => {
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) if (x + ox > -r && x + ox < N + r && y + oy > -r && y + oy < N + r) fn(ox, oy);
+  };
+  const R = rng(1201);
+  // R: fibres
+  const fr = mk();
+  fr.c.fillStyle = 'rgb(128,128,128)';
+  fr.c.fillRect(0, 0, N, N);
+  fr.c.lineCap = 'round';
+  for (let i = 0; i < 2600; i++) {
+    const x = R() * N;
+    const y = R() * N;
+    const len = 14 + Math.pow(R(), 2) * 120;
+    const a = R() * Math.PI * 2;
+    const bend = (R() - 0.5) * 1.6;
+    const light = R() < 0.82;
+    const w = 0.35 + R() * (light ? 1.1 : 0.6);
+    const al = light ? 0.05 + R() * 0.16 : 0.04 + R() * 0.1;
+    wrapDraw(
+      (ox, oy) => {
+        const c = fr.c;
+        c.strokeStyle = light ? `rgba(255,255,255,${al})` : `rgba(0,0,0,${al})`;
+        c.lineWidth = w;
+        c.beginPath();
+        const x0 = x + ox;
+        const y0 = y + oy;
+        const x1 = x0 + Math.cos(a) * len;
+        const y1 = y0 + Math.sin(a) * len;
+        const mx = (x0 + x1) / 2 + Math.cos(a + Math.PI / 2) * len * bend * 0.3;
+        const my = (y0 + y1) / 2 + Math.sin(a + Math.PI / 2) * len * bend * 0.3;
+        c.moveTo(x0, y0);
+        c.quadraticCurveTo(mx, my, x1, y1);
+        c.stroke();
+      },
+      x,
+      y,
+      len + 4,
+    );
+  }
+  // fine short fibres (the felted body of the sheet)
+  for (let i = 0; i < 9000; i++) {
+    const x = R() * N;
+    const y = R() * N;
+    const len = 2 + R() * 9;
+    const a = R() * Math.PI * 2;
+    const light = R() < 0.6;
+    fr.c.strokeStyle = light ? `rgba(255,255,255,${0.04 + R() * 0.08})` : `rgba(0,0,0,${0.03 + R() * 0.06})`;
+    fr.c.lineWidth = 0.4 + R() * 0.6;
+    fr.c.beginPath();
+    fr.c.moveTo(x, y);
+    fr.c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+    fr.c.stroke();
+  }
+  // G: ink take (mottling)
+  const gm = mk();
+  gm.c.fillStyle = 'rgb(128,128,128)';
+  gm.c.fillRect(0, 0, N, N);
+  for (let i = 0; i < 420; i++) {
+    const x = R() * N;
+    const y = R() * N;
+    const rad = 10 + Math.pow(R(), 1.5) * 150;
+    const dark = R() < 0.5;
+    const al = 0.05 + R() * 0.09;
+    wrapDraw(
+      (ox, oy) => {
+        const g = gm.c.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, rad);
+        g.addColorStop(0, dark ? `rgba(0,0,0,${al})` : `rgba(255,255,255,${al})`);
+        g.addColorStop(1, 'rgba(128,128,128,0)');
+        gm.c.fillStyle = g;
+        gm.c.fillRect(x + ox - rad, y + oy - rad, rad * 2, rad * 2);
+      },
+      x,
+      y,
+      rad,
+    );
+  }
+  // B: inclusions
+  const bi = mk();
+  bi.c.fillStyle = 'rgb(0,0,0)';
+  bi.c.fillRect(0, 0, N, N);
+  for (let i = 0; i < 160; i++) {
+    const x = R() * N;
+    const y = R() * N;
+    const len = 1 + R() * (R() < 0.15 ? 16 : 4);
+    const a = R() * Math.PI * 2;
+    bi.c.strokeStyle = `rgba(255,255,255,${0.35 + R() * 0.5})`;
+    bi.c.lineWidth = 0.6 + R() * 1.1;
+    bi.c.lineCap = 'round';
+    bi.c.beginPath();
+    bi.c.moveTo(x, y);
+    bi.c.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+    bi.c.stroke();
+  }
+  const out = mk();
+  const A = fr.c.getImageData(0, 0, N, N).data;
+  const B = gm.c.getImageData(0, 0, N, N).data;
+  const C = bi.c.getImageData(0, 0, N, N).data;
+  const img = out.c.createImageData(N, N);
+  for (let i = 0; i < N * N * 4; i += 4) {
+    img.data[i] = A[i];
+    img.data[i + 1] = B[i];
+    img.data[i + 2] = C[i];
+    img.data[i + 3] = 255;
+  }
+  out.c.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(out.cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.NoColorSpace;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  PAPER_TEX = tex;
+  return tex;
+}
+
+/**
+ * A 2D canvas of washi for slips, cards and HUD paper: base colour, kozo fibres,
+ * mottling and a few inclusions. Seeded; tile it with createPattern if you like.
+ */
+export function paperCanvas(w: number, h: number, o: { base?: string; seed?: number; fibres?: number; mottle?: number } = {}) {
+  const cv = document.createElement('canvas');
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext('2d')!;
+  const R = rng(o.seed ?? 77);
+  c.fillStyle = o.base ?? WD.washi;
+  c.fillRect(0, 0, w, h);
+  const mot = o.mottle ?? 1;
+  for (let i = 0; i < 60; i++) {
+    const x = R() * w;
+    const y = R() * h;
+    const rad = (0.04 + R() * 0.18) * Math.max(w, h);
+    const g = c.createRadialGradient(x, y, 0, x, y, rad);
+    const dark = R() < 0.5;
+    g.addColorStop(0, dark ? `rgba(120,96,60,${0.04 * mot})` : `rgba(255,252,240,${0.05 * mot})`);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  const n = Math.round(((o.fibres ?? 1500) * w * h) / 1e6);
+  c.lineCap = 'round';
+  for (let i = 0; i < n; i++) {
+    const x = R() * w;
+    const y = R() * h;
+    const len = 6 + Math.pow(R(), 2) * 70;
+    const a = R() * Math.PI * 2;
+    const light = R() < 0.8;
+    c.strokeStyle = light ? `rgba(255,253,245,${0.12 + R() * 0.22})` : `rgba(110,88,58,${0.06 + R() * 0.1})`;
+    c.lineWidth = 0.4 + R() * 1.0;
+    c.beginPath();
+    c.moveTo(x, y);
+    const b = (R() - 0.5) * len * 0.5;
+    c.quadraticCurveTo(x + Math.cos(a) * len * 0.5 - Math.sin(a) * b, y + Math.sin(a) * len * 0.5 + Math.cos(a) * b, x + Math.cos(a) * len, y + Math.sin(a) * len);
+    c.stroke();
+  }
+  for (let i = 0; i < (w * h) / 40000; i++) {
+    c.fillStyle = `rgba(70,52,30,${0.2 + R() * 0.35})`;
+    c.beginPath();
+    c.arc(R() * w, R() * h, 0.4 + R() * 0.9, 0, Math.PI * 2);
+    c.fill();
+  }
+  return cv;
+}
+
+// ───────────────────────────────────────────────────────────── GLSL
+
+/** a vertex shader for print shaders: vLocal (object space), vWorld, vClip, vUv; slip in design px */
+export const PRINT_VERT = /* glsl */ `
+uniform vec2 uSlip;
+varying vec3 vLocal;
+varying vec3 vWorld;
+varying vec4 vClip;
+varying vec2 vUv;
+varying float vWdAsp;
+void main(){
+  vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vLocal = position;
+  vUv = uv;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  vec4 clip = projectionMatrix * viewMatrix * w;
+  // registration slip: the block lands a hair off the key, in design px (short side = 1080)
+  float asp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vec2 k = vec2(1.0 / max(asp, 1.0), min(asp, 1.0)) / 540.0;
+  clip.xy += uSlip * k * clip.w;
+  vClip = clip;
+  gl_Position = clip;
+}`;
+
+export const PRINT_GLSL = /* glsl */ `
+uniform sampler2D uPaperTex;
+varying float vWdAsp;
+float wdHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float wdNoise(vec2 p){
+  vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(wdHash(i), wdHash(i + vec2(1, 0)), u.x), mix(wdHash(i + vec2(0, 1)), wdHash(i + vec2(1, 1)), u.x), u.y);
+}
+float wdFbm(vec2 p){ float a = 0.5, s = 0.0; for(int i = 0; i < 4; i++){ s += a * wdNoise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
+// display sRGB -> HDR linear that the Cinema's AgX shows as that colour (under printGrade)
+vec3 wdAgxC(vec3 x){ vec3 x2 = x*x, x4 = x2*x2; return 15.5*x4*x2 - 40.14*x4*x + 31.96*x4 - 6.868*x2*x + 0.4298*x2 + 0.1191*x - 0.00232; }
+vec3 wdAgxD(vec3 x){ vec3 x2 = x*x, x4 = x2*x2; return 93.0*x4*x - 200.7*x4 + 127.84*x2*x - 20.604*x2 + 0.8596*x + 0.1191; }
+vec3 wdToHDR(vec3 s){
+  s = clamp(s, 0.0, 1.0);
+  vec3 lin = mix(s / 12.92, pow((s + 0.055) / 1.055, vec3(2.4)), step(0.04045, s));
+  vec3 d = pow(lin, vec3(1.0 / 2.2));
+  const mat3 inM = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051,
+                        0.0784335999999992, 0.878468636469772, 0.0784336,
+                        0.0792237451477643, 0.0791661274605434, 0.879142973793104);
+  const mat3 outM = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438,
+                         -0.0980208811401368, 1.15190312990417, -0.0980434501171241,
+                         -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
+  vec3 p = inM * d;
+  // the curve is monotonic on 0..1 but S-shaped (Newton alone oscillates): bisect, then polish with Newton
+  vec3 lo = vec3(0.0), hi = vec3(1.0);
+  for(int i = 0; i < 14; i++){ vec3 mid = (lo + hi) * 0.5; vec3 above = step(p, wdAgxC(mid)); hi = mix(hi, mid, above); lo = mix(mid, lo, above); }
+  vec3 x = (lo + hi) * 0.5;
+  for(int i = 0; i < 2; i++){ x -= (wdAgxC(x) - p) / wdAgxD(x); x = clamp(x, lo - 1e-4, hi + 1e-4); }
+  vec3 l = exp2(x * 16.49999 - 12.47393);
+  return max(outM * l, 0.0);
+}
+// design px (short side 1080) of this fragment, from its clip position (stable under the lens jitter)
+vec2 wdDesignPx(vec4 clip){
+  vec2 ndc = clip.xy / clip.w;
+  float asp = vWdAsp;
+  return ndc * vec2(max(asp, 1.0), max(1.0 / asp, 1.0)) * 540.0;
+}
+// the washi under this fragment: x = fibre (-1..1, + = pale fibre), y = ink take (-1..1), z = inclusion (0..1)
+vec3 wdPaper(vec2 px){
+  vec3 a = texture2D(uPaperTex, px / 1024.0).rgb;
+  vec3 b = texture2D(uPaperTex, px / 1610.0 + vec2(0.37, 0.71)).rgb;
+  return vec3((a.r - 0.5) * 2.0 * 0.75 + (b.r - 0.5) * 0.5, (a.g - 0.5) * 2.0 * 0.6 + (b.g - 0.5) * 0.8, max(a.b, b.b * 0.6));
+}
+// wood grain: the cherry block's long, wavy, slightly knotted lines (returns -1..1)
+float wdGrain(vec2 p, float scale, float ang){
+  float c = cos(ang), s = sin(ang);
+  vec2 q = vec2(c * p.x - s * p.y, s * p.x + c * p.y) * scale;
+  float warp = wdFbm(q * vec2(0.15, 0.6)) * 3.2 + wdNoise(q * vec2(0.05, 0.2)) * 4.0;
+  float lines = sin((q.y * 3.1 + warp) * 3.14159);
+  float fine = sin((q.y * 11.0 + warp * 2.3) * 3.14159) * 0.35;
+  return clamp(lines * 0.75 + fine, -1.0, 1.0);
+}
+// pigment laid on paper: water-based ink, a little transparent, multiplied into the sheet
+vec3 wdLay(vec3 paper, vec3 ink, float d){
+  d = clamp(d, 0.0, 1.0);
+  vec3 m = paper * clamp(ink / max(paper, vec3(0.05)), 0.0, 1.0);
+  // light pigments on light paper: mix; darker ones multiply
+  vec3 o = mix(paper, mix(ink, m, 0.35), d);
+  return o;
+}
+// heat: the blue bleached toward white and ochre (docs/storyboard-12.md › Colour and light)
+vec3 wdHeat(vec3 c, float h){
+  if(h <= 0.0) return c;
+  float l = dot(c, vec3(0.299, 0.587, 0.114));
+  vec3 bleached = mix(vec3(l), vec3(0.96, 0.93, 0.86), 0.45) + vec3(0.05, 0.03, -0.04);
+  // blues lose the most (the sky and the sea go first)
+  float blue = clamp((c.b - max(c.r, c.g)) * 3.0, 0.0, 1.0);
+  return mix(c, bleached, clamp(h * (0.55 + 0.45 * blue), 0.0, 1.0));
+}
+// an anti-aliased keyline of constant screen width from a signed distance (any units): 1 on the line
+float wdKeyAA(float sdf, float widthPx){
+  float fw = max(fwidth(sdf), 1e-6);
+  float dpx = abs(sdf) / fw;
+  return 1.0 - smoothstep(widthPx * 0.5 - 0.75, widthPx * 0.5 + 0.75, dpx);
+}
+// the baren's rub: pigment arriving in overlapping circular rubbing strokes (returns 0..1 coverage)
+float wdBaren(vec2 p, float pass, float seed){
+  if(pass >= 0.999) return 1.0;
+  if(pass <= 0.001) return 0.0;
+  float r = 0.0;
+  vec2 q = p * 0.012;
+  float n = wdFbm(q * 3.0 + seed) * 0.55 + wdNoise(q * 9.0 + seed * 3.1) * 0.25;
+  // circular swirls of the rubbing pad
+  vec2 cell = floor(q * 2.0); vec2 f = fract(q * 2.0) - 0.5;
+  float sw = sin(length(f + (wdHash(cell + seed) - 0.5) * 0.4) * 40.0) * 0.08;
+  r = n + sw + q.x * 0.05;
+  return smoothstep(r - 0.08, r + 0.08, pass * 1.25 - 0.05);
+}
+`;
+
+// ───────────────────────────────────────────────────────────── fill material
+
+export type BokashiAxis = 'x' | 'y' | 'z' | 'worldY' | 'worldZ' | 'screenY';
+
+export interface FillOpts {
+  ink: string;
+  /** the bokashi's other colour (default: the paper, i.e. the pigment wiped off to nothing) */
+  ink2?: string;
+  /** the wiped gradient: along `axis`, from `from` (all ink2) to `to` (all ink); wobble = hand-wiped irregularity */
+  bokashi?: { axis: BokashiAxis; from: number; to: number; wobble?: number; pow?: number };
+  /** 0..1 wood grain strength (default 0.35) */
+  grain?: number;
+  /** grain lines per world unit (default 1.4) */
+  grainScale?: number;
+  /** radians (default 0: horizontal grain) */
+  grainAngle?: number;
+  pattern?: 'none' | 'lines' | 'rows' | 'dots' | 'grid';
+  patternInk?: string;
+  /** pattern cells per world unit */
+  patternScale?: number;
+  patternAngle?: number;
+  /** 0..1 */
+  patternAmt?: number;
+  /** pattern line width as a fraction of a cell (default 0.18) */
+  patternWidth?: number;
+  /** karazuri: blind-embossed relief (0..1), light from the upper left */
+  emboss?: number;
+  /** registration slip in design px */
+  slip?: [number, number];
+  density?: number;
+  pass?: number;
+  wet?: number;
+  alpha?: number;
+  /** the sheet under the ink */
+  paper?: string;
+  side?: THREE.Side;
+  seed?: number;
+  /** extra depth bias for coplanar layers (polygonOffset units) */
+  layer?: number;
+  /** 0..1 heat: the pigment bleached toward white and ochre (uniform uHeat) */
+  heat?: number;
+}
+
+export type PrintMaterial = THREE.ShaderMaterial & { isPrint: true };
+
+const AXIS: Record<BokashiAxis, number> = { x: 0, y: 1, z: 2, worldY: 3, worldZ: 4, screenY: 5 };
+const PATTERN = { none: 0, lines: 1, rows: 2, dots: 3, grid: 4 } as const;
+
+const FILL_FRAG = /* glsl */ `
+uniform vec3 uInk, uInk2, uPatInk, uPaperCol;
+uniform float uDensity, uPass, uWet, uAlpha, uGrainAmt, uGrainScale, uGrainAng;
+uniform float uBokAxis, uBokA, uBokB, uBokWob, uBokPow, uHasBok;
+uniform float uPat, uPatScale, uPatAng, uPatAmt, uPatW, uEmboss, uSeed, uHeat;
+uniform vec4 uOver;
+varying vec3 vLocal;
+varying vec3 vWorld;
+varying vec4 vClip;
+varying vec2 vUv;
+${PRINT_GLSL}
+void main(){
+  vec2 px = wdDesignPx(vClip);
+  vec3 paper = wdPaper(px);
+  vec3 sheet = uPaperCol * (1.0 + paper.x * 0.035) - paper.z * 0.08;
+  // bokashi: the printer wipes the block so the pigment fades along an axis
+  vec3 ink = uInk;
+  if(uHasBok > 0.5){
+    float a = uBokAxis < 0.5 ? vLocal.x : uBokAxis < 1.5 ? vLocal.y : uBokAxis < 2.5 ? vLocal.z : uBokAxis < 3.5 ? vWorld.y : uBokAxis < 4.5 ? vWorld.z : px.y;
+    a += (wdFbm(vLocal.xy * 0.9 + uSeed) - 0.5) * uBokWob;
+    float b = clamp((a - uBokA) / (uBokB - uBokA), 0.0, 1.0);
+    b = pow(b, uBokPow);
+    ink = mix(uInk2, uInk, b);
+  }
+  // wood grain: density rides the block's grain, plus the sheet's ink take
+  vec2 gp = vLocal.xy + vec2(vLocal.z * 0.7, 0.0);
+  float grain = wdGrain(gp + uSeed * 13.0, uGrainScale, uGrainAng);
+  float dens = uDensity * (1.0 + grain * 0.07 * uGrainAmt + paper.y * 0.06 - paper.x * 0.05);
+  // pattern (a second, finer block printed over the first)
+  if(uPat > 0.5){
+    float c = cos(uPatAng), s = sin(uPatAng);
+    vec2 q = vec2(c * gp.x - s * gp.y, s * gp.x + c * gp.y) * uPatScale;
+    float m = 0.0;
+    float hw = uPatW * 0.5;
+    if(uPat < 1.5){
+      // lines along x (waves, rain, heat shimmer), a hand-cut wobble per line
+      float w = (wdNoise(vec2(q.x * 0.35, floor(q.y)) + uSeed) - 0.5) * 0.14;
+      float d = abs(fract(q.y + w) - 0.5);
+      float fw = fwidth(q.y);
+      m = 1.0 - smoothstep(hw - fw, hw + fw, d);
+      m *= 1.0 - smoothstep(0.25, 0.5, fw); // fade to tone before it aliases
+    } else if(uPat < 2.5){
+      float d = abs(fract(q.x) - 0.5);
+      float fw = fwidth(q.x);
+      m = 1.0 - smoothstep(hw - fw, hw + fw, d);
+      m *= 1.0 - smoothstep(0.25, 0.5, fw);
+    } else if(uPat < 3.5){
+      vec2 f = fract(q) - 0.5;
+      float fw = fwidth(q.x);
+      m = 1.0 - smoothstep(hw - fw, hw + fw, length(f));
+    } else {
+      vec2 f = abs(fract(q) - 0.5);
+      float d = 0.5 - max(f.x, f.y);
+      float fw = fwidth(q.x) + fwidth(q.y);
+      m = 1.0 - smoothstep(hw, hw + fw, d);
+    }
+    ink = mix(ink, uPatInk, m * uPatAmt);
+  }
+  // the baren pass and fresh pigment
+  float cover = wdBaren(px + uSeed * 97.0, uPass, uSeed);
+  dens *= cover;
+  dens *= 1.0 + uWet * (0.18 + 0.25 * (wdFbm(px * 0.02 + uSeed) - 0.5));
+  vec3 col = wdLay(sheet, ink, clamp(dens, 0.0, 1.06));
+  // pigment pools a little darker in the fibre valleys
+  col *= 1.0 - 0.025 * clamp(-paper.x, 0.0, 1.0) * dens;
+  // karazuri: the block pressed without ink, relief caught by the light
+  if(uEmboss > 0.0){
+    float h = wdFbm(vLocal.xy * vec2(0.7, 2.6) + uSeed);
+    float e = dFdx(h) * 0.6 - dFdy(h) * 0.6;
+    col *= 1.0 + clamp(e * 60.0, -1.0, 1.0) * 0.05 * uEmboss;
+  }
+  col = wdHeat(col, uHeat);
+  col = mix(col, uOver.rgb * (1.0 + paper.x * 0.05), uOver.a);
+  gl_FragColor = vec4(wdToHDR(col), uAlpha);
+}`;
+
+export function fillMaterial(o: FillOpts): PrintMaterial {
+  const R = rng((o.seed ?? 1) * 7919 + 13);
+  const bok = o.bokashi;
+  const m = new THREE.ShaderMaterial({
+    vertexShader: PRINT_VERT,
+    fragmentShader: FILL_FRAG,
+    uniforms: {
+      uPaperTex: { value: paperTexture() },
+      uInk: { value: disp(o.ink) },
+      uInk2: { value: disp(o.ink2 ?? o.paper ?? WD.washi) },
+      uPatInk: { value: disp(o.patternInk ?? WD.sumi) },
+      uPaperCol: { value: disp(o.paper ?? WD.washi) },
+      uDensity: { value: o.density ?? 1 },
+      uPass: { value: o.pass ?? 1 },
+      uWet: { value: o.wet ?? 0 },
+      uAlpha: { value: o.alpha ?? 1 },
+      uGrainAmt: { value: o.grain ?? 0.35 },
+      uGrainScale: { value: o.grainScale ?? 1.4 },
+      uGrainAng: { value: o.grainAngle ?? 0 },
+      uHasBok: { value: bok ? 1 : 0 },
+      uBokAxis: { value: bok ? AXIS[bok.axis] : 1 },
+      uBokA: { value: bok?.from ?? 0 },
+      uBokB: { value: bok?.to ?? 1 },
+      uBokWob: { value: bok?.wobble ?? 0.08 },
+      uBokPow: { value: bok?.pow ?? 1 },
+      uPat: { value: PATTERN[o.pattern ?? 'none'] },
+      uPatScale: { value: o.patternScale ?? 4 },
+      uPatAng: { value: o.patternAngle ?? 0 },
+      uPatAmt: { value: o.patternAmt ?? 1 },
+      uPatW: { value: o.patternWidth ?? 0.18 },
+      uEmboss: { value: o.emboss ?? 0 },
+      uSlip: { value: new THREE.Vector2(...(o.slip ?? [(R() - 0.5) * 2.4, (R() - 0.5) * 2.4])) },
+      uSeed: { value: (o.seed ?? 1) * 0.618 },
+      uHeat: { value: o.heat ?? 0 },
+      uOver: { value: new THREE.Vector4(0, 0, 0, 0) },
+    },
+    side: o.side ?? THREE.FrontSide,
+    transparent: (o.alpha ?? 1) < 1,
+    depthWrite: (o.alpha ?? 1) >= 1,
+    extensions: { derivatives: true } as never,
+  }) as PrintMaterial;
+  if (o.layer) {
+    m.polygonOffset = true;
+    m.polygonOffsetFactor = -o.layer;
+    m.polygonOffsetUnits = -o.layer * 4;
+  }
+  m.isPrint = true;
+  return m;
+}
+
+/** set a print material's pigment (display hex) and optionally its bokashi partner */
+export function setInk(m: THREE.ShaderMaterial, ink: string, ink2?: string) {
+  m.uniforms.uInk?.value.copy(disp(ink));
+  if (ink2 && m.uniforms.uInk2) m.uniforms.uInk2.value.copy(disp(ink2));
+}
+
+/** fade a print material (also flips transparency so it sorts and blends) */
+export function setAlpha(m: THREE.ShaderMaterial, a: number) {
+  if (!m.uniforms.uAlpha) return;
+  m.uniforms.uAlpha.value = a;
+  const tr = a < 0.999;
+  if (m.transparent !== tr) {
+    m.transparent = tr;
+    m.depthWrite = !tr;
+  }
+}
+
+/** heat (0..1) and an overprint colour (hex, amount 0..1: e.g. black ink over the sheet) on any print material */
+export function setHeat(m: THREE.ShaderMaterial, heat: number) {
+  if (m.uniforms.uHeat) m.uniforms.uHeat.value = heat;
+}
+export function setOver(m: THREE.ShaderMaterial, hex: string, amt: number) {
+  const u = m.uniforms.uOver;
+  if (!u) return;
+  const [r, g, b] = hexRGB(hex);
+  u.value.set(r, g, b, amt);
+}
+
+/** the block printing as a baren pass (0 = not yet, 1 = printed) and its fresh-pigment wetness */
+export function setPass(m: THREE.ShaderMaterial, pass: number, wet = 0) {
+  if (m.uniforms.uPass) m.uniforms.uPass.value = pass;
+  if (m.uniforms.uWet) m.uniforms.uWet.value = wet;
+}
+
+// ───────────────────────────────────────────────────────────── key material + lines
+
+export interface KeyOpts {
+  ink?: string;
+  /** 0..1 ragged edge (default 0.35) */
+  rough?: number;
+  /** 0..1 voids where the ink didn't take (default 0.3) */
+  voids?: number;
+  pass?: number;
+  alpha?: number;
+  seed?: number;
+  /** the sheet colour (for voids) */
+  paper?: string;
+  side?: THREE.Side;
+  layer?: number;
+}
+
+const KEY_VERT = /* glsl */ `
+attribute float aU;
+attribute float aV;
+attribute float aLen;
+varying float vU;
+varying float vV;
+varying float vLen;
+varying vec4 vClip;
+varying vec3 vLocal;
+varying float vWdAsp;
+void main(){
+  vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vU = aU; vV = aV; vLen = aLen; vLocal = position;
+  vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vClip = clip;
+  gl_Position = clip;
+}`;
+
+const KEY_FRAG = /* glsl */ `
+uniform vec3 uInk, uPaperCol;
+uniform float uRough, uVoids, uPass, uAlpha, uSeed, uHeat;
+uniform vec4 uOver;
+varying float vU;
+varying float vV;
+varying float vLen;
+varying vec4 vClip;
+varying vec3 vLocal;
+${PRINT_GLSL}
+void main(){
+  vec2 px = wdDesignPx(vClip);
+  // ragged edge: the cut wood and the paper's tooth
+  float e = abs(vV - 0.5) * 2.0;
+  float rag = (wdNoise(vec2(vU * 9.0 + uSeed, 0.0)) - 0.5) * 0.5 + (wdNoise(px * 0.35) - 0.5) * 0.6;
+  float edge = 1.0 - uRough * 0.22 + rag * uRough * 0.25;
+  float fw = max(fwidth(e), 1e-4);
+  float a = 1.0 - smoothstep(edge - fw, edge + fw, e);
+  // the key prints along its length during a pass
+  a *= smoothstep(vU - 0.02, vU, uPass * 1.02);
+  if(a < 0.01) discard;
+  vec3 paper = wdPaper(px);
+  // voids: paper showing through where the ink didn't take (on fibre ridges)
+  float v = smoothstep(0.55, 0.95, paper.x * 0.7 + wdNoise(px * 0.6 + uSeed) * 0.5) * uVoids;
+  // ink squash: a hair darker at the line's edges
+  vec3 ink = uInk * (1.0 - 0.15 * smoothstep(0.5, 0.95, e));
+  vec3 col = mix(ink, uPaperCol, v * 0.55);
+  col = wdHeat(col, uHeat * 0.4);
+  col = mix(col, uOver.rgb, uOver.a);
+  gl_FragColor = vec4(wdToHDR(col), a * uAlpha);
+}`;
+
+export function keyMaterial(o: KeyOpts = {}): PrintMaterial {
+  const m = new THREE.ShaderMaterial({
+    vertexShader: KEY_VERT,
+    fragmentShader: KEY_FRAG,
+    uniforms: {
+      uPaperTex: { value: paperTexture() },
+      uInk: { value: disp(o.ink ?? WD.sumi) },
+      uPaperCol: { value: disp(o.paper ?? WD.washi) },
+      uRough: { value: o.rough ?? 0.35 },
+      uVoids: { value: o.voids ?? 0.3 },
+      uPass: { value: o.pass ?? 1 },
+      uAlpha: { value: o.alpha ?? 1 },
+      uSeed: { value: (o.seed ?? 3) * 0.731 },
+      uHeat: { value: 0 },
+      uOver: { value: new THREE.Vector4(0, 0, 0, 0) },
+    },
+    side: o.side ?? THREE.DoubleSide,
+    // ragged edges are alpha: blend them, but keep depth so lines occlude properly
+    transparent: true,
+    depthWrite: true,
+    extensions: { derivatives: true } as never,
+  }) as PrintMaterial;
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -(o.layer ?? 2);
+  m.polygonOffsetUnits = -(o.layer ?? 2) * 4;
+  m.isPrint = true;
+  return m;
+}
+
+export interface LineOpts extends KeyOpts {
+  /** line width in world units */
+  width: number;
+  /** [in, out] taper lengths as fractions of the stroke (default [0.08, 0.12]) */
+  taper?: [number, number];
+  /** 0..1 brush-pressure wobble along the stroke (default 0.35) */
+  pressure?: number;
+  /** the plane's normal (default +z) */
+  normal?: THREE.Vector3;
+  closed?: boolean;
+  /** resample with Catmull-Rom (default true) */
+  smooth?: boolean;
+  /** samples per world unit after smoothing (default: auto) */
+  density?: number;
+  /** min width as a fraction at the taper tips (default 0.15) */
+  tip?: number;
+  /** share an existing key material */
+  material?: THREE.Material;
+  /** width profile override: (u 0..1) → multiplier */
+  profile?: (u: number) => number;
+}
+
+export type V2 = THREE.Vector2;
+export type V3 = THREE.Vector3;
+
+const toV3 = (p: THREE.Vector2 | THREE.Vector3, z = 0) => (p instanceof THREE.Vector3 ? p.clone() : new THREE.Vector3(p.x, p.y, z));
+
+/** resample a polyline smoothly (Catmull-Rom), about `n` points */
+export function resample(pts: THREE.Vector3[], n: number, closed = false, smooth = true) {
+  if (pts.length < 2) return pts.map((p) => p.clone());
+  if (!smooth) {
+    // linear resample by arc length
+    const L: number[] = [0];
+    const P = closed ? [...pts, pts[0]] : pts;
+    for (let i = 1; i < P.length; i++) L.push(L[i - 1] + P[i].distanceTo(P[i - 1]));
+    const tot = L[L.length - 1];
+    const out: THREE.Vector3[] = [];
+    let j = 1;
+    for (let k = 0; k < n; k++) {
+      const s = (k / (n - 1)) * tot;
+      while (j < L.length - 1 && L[j] < s) j++;
+      const u = (s - L[j - 1]) / Math.max(1e-9, L[j] - L[j - 1]);
+      out.push(P[j - 1].clone().lerp(P[j], Math.min(1, Math.max(0, u))));
+    }
+    return out;
+  }
+  const curve = new THREE.CatmullRomCurve3(pts, closed, 'centripetal');
+  return curve.getSpacedPoints(Math.max(2, n - 1));
+}
+
+/** a keyblock line: a ribbon mesh whose width follows the brush's pressure */
+export function keyLine(ptsIn: (THREE.Vector2 | THREE.Vector3)[], o: LineOpts): THREE.Mesh {
+  const N = o.normal ?? new THREE.Vector3(0, 0, 1);
+  const pts0 = ptsIn.map((p) => toV3(p));
+  let len0 = 0;
+  for (let i = 1; i < pts0.length; i++) len0 += pts0[i].distanceTo(pts0[i - 1]);
+  if (o.closed) len0 += pts0[0].distanceTo(pts0[pts0.length - 1]);
+  const n = Math.max(8, Math.min(1200, Math.round(len0 * (o.density ?? Math.max(6, 40 / Math.max(o.width, 0.002) / 8)))));
+  const pts = resample(pts0, n, !!o.closed, o.smooth !== false);
+  if (o.closed) pts.push(pts[0].clone());
+  const M = pts.length;
+  const cum: number[] = [0];
+  for (let i = 1; i < M; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
+  const L = cum[M - 1] || 1;
+  const [ti, to] = o.closed ? [0, 0] : (o.taper ?? [0.08, 0.12]);
+  const tip = o.tip ?? 0.15;
+  const pr = o.pressure ?? 0.35;
+  const seed = o.seed ?? 1;
+  const pos = new Float32Array(M * 2 * 3);
+  const aU = new Float32Array(M * 2);
+  const aV = new Float32Array(M * 2);
+  const aLen = new Float32Array(M * 2);
+  const T = new THREE.Vector3();
+  const S = new THREE.Vector3();
+  for (let i = 0; i < M; i++) {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(M - 1, i + 1)];
+    T.subVectors(b, a).normalize();
+    S.crossVectors(N, T).normalize();
+    const u = cum[i] / L;
+    let w = 1;
+    if (ti > 0) w *= tip + (1 - tip) * Math.sin(Math.min(1, u / ti) * Math.PI * 0.5);
+    if (to > 0) w *= tip + (1 - tip) * Math.sin(Math.min(1, (1 - u) / to) * Math.PI * 0.5);
+    w *= 1 + pr * (0.55 * noise1(cum[i] * 1.7 / Math.max(o.width * 12, 0.05), seed) + 0.25 * noise1(cum[i] * 5.3 / Math.max(o.width * 12, 0.05), seed + 9));
+    if (o.profile) w *= o.profile(u);
+    const hw = (o.width * Math.max(0.05, w)) / 2;
+    const p = pts[i];
+    pos.set([p.x + S.x * hw, p.y + S.y * hw, p.z + S.z * hw], i * 6);
+    pos.set([p.x - S.x * hw, p.y - S.y * hw, p.z - S.z * hw], i * 6 + 3);
+    aU[i * 2] = aU[i * 2 + 1] = u;
+    aV[i * 2] = 0;
+    aV[i * 2 + 1] = 1;
+    aLen[i * 2] = aLen[i * 2 + 1] = cum[i];
+  }
+  const idx: number[] = [];
+  for (let i = 0; i < M - 1; i++) {
+    const a = i * 2;
+    idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('aU', new THREE.BufferAttribute(aU, 1));
+  g.setAttribute('aV', new THREE.BufferAttribute(aV, 1));
+  g.setAttribute('aLen', new THREE.BufferAttribute(aLen, 1));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  const mesh = new THREE.Mesh(g, o.material ?? keyMaterial(o));
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+export interface ShapeOpts {
+  /** the fill (false = key only) */
+  fill: FillOpts | false;
+  /** the keyline (false = none) */
+  key?: LineOpts | false;
+  /** z of the shape's plane (default 0) */
+  z?: number;
+  holes?: THREE.Vector2[][];
+  /** share materials */
+  fillMaterial?: THREE.Material;
+  keyMaterial?: THREE.Material;
+}
+
+export type PrintShape = THREE.Group & { fill?: THREE.Mesh; key?: THREE.Mesh };
+
+/** a closed flat print shape: a colour block and its keyline */
+export function printShape(pts: THREE.Vector2[], o: ShapeOpts): PrintShape {
+  const g = new THREE.Group() as PrintShape;
+  const z = o.z ?? 0;
+  if (o.fill !== false) {
+    const sh = new THREE.Shape(pts);
+    for (const h of o.holes ?? []) sh.holes.push(new THREE.Path(h));
+    const geo = new THREE.ShapeGeometry(sh, 24);
+    geo.translate(0, 0, z);
+    const m = new THREE.Mesh(geo, o.fillMaterial ?? fillMaterial(o.fill));
+    g.add(m);
+    g.fill = m;
+  }
+  if (o.key) {
+    const k = keyLine(
+      pts.map((p) => new THREE.Vector3(p.x, p.y, z + 0.0005)),
+      { closed: true, ...o.key, material: o.keyMaterial ?? o.key.material },
+    );
+    g.add(k);
+    g.key = k;
+  }
+  return g;
+}
+
+// ───────────────────────────────────────────────────────────── inverted-hull outline
+
+const HULL_VERT = /* glsl */ `
+uniform float uWidth, uPressure, uSeed;
+varying vec4 vClip;
+varying float vWdAsp;
+float h1(float n){ return fract(sin(n * 127.1 + uSeed) * 43758.5453); }
+float n1(float x){ float i = floor(x), f = fract(x); float u = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), u) * 2.0 - 1.0; }
+void main(){
+  vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec3 nv = normalize(normalMatrix * normal);
+  vec2 nc = (projectionMatrix * vec4(nv, 0.0)).xy;
+  float l = length(nc);
+  nc = l > 1e-5 ? nc / l : vec2(0.0);
+  float asp = projectionMatrix[1][1] / projectionMatrix[0][0];
+  vec2 k = vec2(1.0 / max(asp, 1.0), min(asp, 1.0)) / 540.0;
+  float w = uWidth * (1.0 + uPressure * (0.6 * n1(dot(position, vec3(3.1, 2.3, 1.7))) + 0.3 * n1(dot(position, vec3(9.7, 7.1, 5.3)))));
+  clip.xy += nc * w * k * clip.w;
+  vClip = clip;
+  gl_Position = clip;
+}`;
+
+const HULL_FRAG = /* glsl */ `
+uniform vec3 uInk;
+uniform float uAlpha;
+varying vec4 vClip;
+${PRINT_GLSL}
+void main(){
+  vec3 paper = wdPaper(wdDesignPx(vClip));
+  vec3 col = uInk * (1.0 + max(paper.x, 0.0) * 0.4);
+  gl_FragColor = vec4(wdToHDR(col), uAlpha);
+}`;
+
+/** the keyline for a real 3D mesh: an inverted hull in sumi, `width` design px on screen */
+export function outline(mesh: THREE.Mesh, o: { width?: number; pressure?: number; ink?: string; seed?: number } = {}) {
+  const m = new THREE.ShaderMaterial({
+    vertexShader: HULL_VERT,
+    fragmentShader: HULL_FRAG,
+    uniforms: {
+      uPaperTex: { value: paperTexture() },
+      uWidth: { value: o.width ?? 2.2 },
+      uPressure: { value: o.pressure ?? 0.4 },
+      uSeed: { value: o.seed ?? 1 },
+      uInk: { value: disp(o.ink ?? WD.sumi) },
+      uAlpha: { value: 1 },
+    },
+    side: THREE.BackSide,
+  });
+  const hull = new THREE.Mesh(mesh.geometry, m);
+  hull.name = 'outline';
+  mesh.add(hull);
+  return hull;
+}
+
+// ───────────────────────────────────────────────────────────── 2D shape helpers
+
+export const circle = (r: number, n = 64, cx = 0, cy = 0) => Array.from({ length: n }, (_, i) => new THREE.Vector2(cx + Math.cos((i / n) * Math.PI * 2) * r, cy + Math.sin((i / n) * Math.PI * 2) * r));
+export const ellipse = (rx: number, ry: number, n = 64, cx = 0, cy = 0) => Array.from({ length: n }, (_, i) => new THREE.Vector2(cx + Math.cos((i / n) * Math.PI * 2) * rx, cy + Math.sin((i / n) * Math.PI * 2) * ry));
+export const rect = (w: number, h: number, cx = 0, cy = 0) => [new THREE.Vector2(cx - w / 2, cy - h / 2), new THREE.Vector2(cx + w / 2, cy - h / 2), new THREE.Vector2(cx + w / 2, cy + h / 2), new THREE.Vector2(cx - w / 2, cy + h / 2)];
+
+/**
+ * A Hokusai curl: a spiral that tightens into a claw (waves) or rises and
+ * curls over (steam). Returns points for keyLine (taper the end: [0.02, 0.5]).
+ *   o.r = outer radius, o.turns (default 1.25), o.dir (+1 ccw, -1 cw), o.rise (a lead-in tail, world units,
+ *   rising from below), o.tight (0..1, how fast it tightens; default 0.75)
+ */
+export function curl(o: { x?: number; y?: number; r: number; turns?: number; dir?: number; rise?: number; tight?: number; start?: number; n?: number }) {
+  const turns = o.turns ?? 1.25;
+  const dir = o.dir ?? 1;
+  const n = o.n ?? 60;
+  const tight = o.tight ?? 0.75;
+  const a0 = o.start ?? -Math.PI / 2;
+  const cx = o.x ?? 0;
+  const cy = o.y ?? 0;
+  const pts: THREE.Vector2[] = [];
+  const rise = o.rise ?? 0;
+  if (rise > 0) {
+    // the tail rises into the curl from below, tangent to the spiral's first point
+    const sx = cx + Math.cos(a0) * o.r;
+    for (let i = 0; i < 8; i++) pts.push(new THREE.Vector2(sx - dir * Math.sin((i / 8) * 1.2) * o.r * 0.12, cy + Math.sin(a0) * o.r - rise * (1 - i / 8)));
+  }
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const a = a0 + dir * u * turns * Math.PI * 2;
+    const r = o.r * (1 - tight * u);
+    pts.push(new THREE.Vector2(cx + Math.cos(a) * r, cy + Math.sin(a) * r));
+  }
+  return pts;
+}
+
+/**
+ * A banded woodblock cloud: a long rounded band (the classic flat cloud bar),
+ * with a gently scalloped top edge. Centred on 0; w × h world units.
+ */
+export function cloudBand(w: number, h: number, o: { scallops?: number; seed?: number; n?: number } = {}) {
+  const pts: THREE.Vector2[] = [];
+  const r = h / 2;
+  const sc = o.scallops ?? Math.max(2, Math.round(w / (h * 2.2)));
+  const seed = o.seed ?? 1;
+  const n = o.n ?? 120;
+  const straight = w - h;
+  // bottom edge, left → right (straight)
+  for (let i = 0; i <= n / 4; i++) pts.push(new THREE.Vector2(-straight / 2 + (i / (n / 4)) * straight, -r));
+  // right cap
+  for (let i = 1; i < n / 8; i++) {
+    const a = -Math.PI / 2 + (i / (n / 8)) * Math.PI;
+    pts.push(new THREE.Vector2(straight / 2 + Math.cos(a) * r, Math.sin(a) * r));
+  }
+  // top edge, right → left, scalloped
+  const m = Math.round(n / 2);
+  for (let i = 0; i <= m; i++) {
+    const u = i / m;
+    const x = straight / 2 - u * straight;
+    const bump = Math.abs(Math.sin(u * Math.PI * sc + seed)) * h * 0.22 * Math.sin(u * Math.PI);
+    pts.push(new THREE.Vector2(x, r + bump));
+  }
+  // left cap
+  for (let i = 1; i < n / 8; i++) {
+    const a = Math.PI / 2 + (i / (n / 8)) * Math.PI;
+    pts.push(new THREE.Vector2(-straight / 2 + Math.cos(a) * r, Math.sin(a) * r));
+  }
+  return pts;
+}
+
+// ───────────────────────────────────────────────────────────── the frame (HUD)
+
+export interface FrameOpts {
+  /** the view number (1–7) for the cartouche */
+  view?: number;
+  /** override the cartouche's two columns: [series, number + title] */
+  title?: [string, string];
+  /** 0..1 everything */
+  alpha?: number;
+  parts?: Partial<Record<'margin' | 'border' | 'cartouche' | 'seal' | 'edition' | 'publisher', boolean>>;
+  /** an ink-dark sheet (View 7) */
+  night?: boolean;
+  /** 0..1 the cartouche printing on */
+  cartoucheReveal?: number;
+  /** 0..1 the seal stamped */
+  sealReveal?: number;
+  /** margin width override (design units) */
+  margin?: number;
+  /** which corner the cartouche sits in (default 'right') */
+  side?: 'left' | 'right';
+}
+
+/** the margin width (design units) */
+export function frameMargin(cin: Cinema, o: { margin?: number } = {}) {
+  return o.margin ?? (cin.portrait ? 34 : 40);
+}
+
+/** the image area inside the print's margin (design units) */
+export function frameInset(cin: Cinema, o: { margin?: number } = {}) {
+  const m = frameMargin(cin, o);
+  return { x: m, y: m, w: cin.W - 2 * m, h: cin.H - 2 * m };
+}
+
+const PAPER2D = new Map<string, HTMLCanvasElement>();
+function paperPattern(c: CanvasRenderingContext2D, base: string) {
+  let cv = PAPER2D.get(base);
+  if (!cv) {
+    cv = paperCanvas(1024, 1024, { base, seed: 91 });
+    PAPER2D.set(base, cv);
+  }
+  return c.createPattern(cv, 'repeat')!;
+}
+
+/** the red seal: a square hanko with an original mark (a wire with one bird), stamped unevenly */
+export function seal(c: CanvasRenderingContext2D, x: number, y: number, size: number, o: { reveal?: number; alpha?: number; ink?: string; seed?: number } = {}) {
+  const rv = o.reveal ?? 1;
+  if (rv <= 0) return;
+  const R = rng(o.seed ?? 12);
+  const s = size;
+  c.save();
+  c.globalAlpha *= (o.alpha ?? 1) * Math.min(1, rv * 1.6);
+  c.translate(x, y);
+  c.rotate(-0.02);
+  const sc = 1 + (1 - Math.min(1, rv)) * 0.25;
+  c.scale(sc, sc);
+  // the cinnabar paste: a rounded square, slightly uneven
+  c.fillStyle = o.ink ?? WD.vermilion;
+  c.beginPath();
+  const pts = 28;
+  for (let i = 0; i <= pts; i++) {
+    const u = i / pts;
+    const side = Math.floor(u * 4);
+    const f = (u * 4) % 1;
+    const j = (R() - 0.5) * s * 0.025;
+    let px = 0;
+    let py = 0;
+    if (side === 0) [px, py] = [-s / 2 + f * s, -s / 2 + j];
+    else if (side === 1) [px, py] = [s / 2 + j, -s / 2 + f * s];
+    else if (side === 2) [px, py] = [s / 2 - f * s, s / 2 + j];
+    else [px, py] = [-s / 2 + j, s / 2 - f * s];
+    if (i === 0) c.moveTo(px, py);
+    else c.lineTo(px, py);
+  }
+  c.closePath();
+  c.fill();
+  // the carved mark, cut out to paper: a frame, the wire, and one bird on it
+  c.globalCompositeOperation = 'destination-out';
+  c.strokeStyle = '#000';
+  c.lineCap = 'round';
+  c.lineWidth = s * 0.06;
+  c.strokeRect(-s * 0.36, -s * 0.36, s * 0.72, s * 0.72);
+  c.lineWidth = s * 0.05;
+  c.beginPath();
+  c.moveTo(-s * 0.36, s * 0.04);
+  c.quadraticCurveTo(0, s * 0.16, s * 0.36, s * 0.02);
+  c.stroke();
+  // the bird: a teardrop body, a tail, a head
+  c.fillStyle = '#000';
+  c.beginPath();
+  c.ellipse(s * 0.02, -s * 0.05, s * 0.11, s * 0.075, -0.25, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.arc(s * 0.12, -s * 0.13, s * 0.05, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.moveTo(-s * 0.06, -s * 0.03);
+  c.lineTo(-s * 0.2, s * 0.03);
+  c.lineTo(-s * 0.16, -s * 0.06);
+  c.closePath();
+  c.fill();
+  // the paste's texture: tiny voids where the stamp didn't take
+  for (let i = 0; i < 70; i++) {
+    c.globalAlpha = 0.25 + R() * 0.5;
+    c.beginPath();
+    c.arc((R() - 0.5) * s * 0.98, (R() - 0.5) * s * 0.98, s * (0.004 + R() * 0.012), 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+/**
+ * A vertical title slip (cartouche): a tall pale slip with a double border,
+ * two columns of upright-rotated English text (the main title on the right,
+ * the subtitle on the left), laid out with kit/fit.ts.
+ */
+export function cartouche(c: CanvasRenderingContext2D, box: { x: number; y: number; w: number; h: number }, lines: [string, string], o: { reveal?: number; alpha?: number; id?: string; night?: boolean } = {}) {
+  const rv = o.reveal ?? 1;
+  if (rv <= 0) return;
+  const { x, y, w, h } = box;
+  c.save();
+  c.globalAlpha *= (o.alpha ?? 1) * Math.min(1, rv * 1.5);
+  // slip (printed in a pale yellow block, like the classic title slips)
+  c.fillStyle = o.night ? '#2A2622' : '#F3E3B3';
+  c.fillRect(x, y, w, h);
+  c.fillStyle = paperPattern(c, o.night ? '#2A2622' : '#F3E3B3');
+  c.globalAlpha *= 0.85;
+  c.fillRect(x, y, w, h);
+  c.globalAlpha /= 0.85;
+  // the double keyline border
+  const ink = o.night ? '#CFC4AE' : WD.sumi;
+  c.strokeStyle = ink;
+  c.lineWidth = Math.max(1.5, w * 0.035);
+  c.strokeRect(x + w * 0.04, y + w * 0.04, w - w * 0.08, h - w * 0.08);
+  c.lineWidth = Math.max(0.8, w * 0.012);
+  c.strokeRect(x + w * 0.12, y + w * 0.12, w - w * 0.24, h - w * 0.24);
+  // two columns of text, each rotated to read top-to-bottom
+  const innerX = x + w * 0.16;
+  const innerW = w - w * 0.32;
+  const innerY = y + w * 0.18;
+  const innerH = h - w * 0.36;
+  const colMain = innerW * 0.58;
+  const colSub = innerW * 0.38;
+  const reveal = Math.min(1, rv);
+  const drawCol = (text: string, cx: number, cw: number, size: number, weight: number, id: string) => {
+    c.save();
+    c.translate(cx, innerY);
+    c.rotate(Math.PI / 2);
+    // in rotated space: x runs down the slip, y runs to the left
+    const r = fitText(c, text, { x: 0, y: -cw / 2, w: innerH * reveal + 1e-3, h: cw }, { id, family: 'Fraunces', weight, maxSize: size, minSize: 8, align: 'left', valign: 'middle', maxLines: 1, upper: true, tracking: 0.06, padding: 1 });
+    c.fillStyle = ink;
+    drawFitted(c, r);
+    c.restore();
+  };
+  // main title column on the right, subtitle on the left
+  drawCol(lines[0], innerX + innerW - colMain / 2, colMain, colMain * 0.95, 760, (o.id ?? 'world/print/cartouche') + '/main');
+  if (lines[1]) drawCol(lines[1], innerX + colSub / 2, colSub, colSub * 0.95, 600, (o.id ?? 'world/print/cartouche') + '/sub');
+  c.restore();
+}
+
+/** the print's frame: margin, border, cartouche, seal, publisher's mark and edition note */
+export function frame(cin: Cinema, o: FrameOpts = {}) {
+  const c = cin.hud;
+  const a = o.alpha ?? 1;
+  if (a <= 0) return;
+  const P = { margin: true, border: true, cartouche: true, seal: true, edition: true, publisher: true, ...(o.parts ?? {}) };
+  const m = frameMargin(cin, o);
+  const W = cin.W;
+  const H = cin.H;
+  const ink = o.night ? '#CFC4AE' : WD.sumi;
+  const sheet = o.night ? WD.ink : WD.washi;
+  c.save();
+  c.globalAlpha = a;
+  if (P.margin) {
+    c.beginPath();
+    c.rect(0, 0, W, H);
+    c.rect(m, H - m, W - 2 * m, -(H - 2 * m));
+    c.fillStyle = sheet;
+    c.fill('evenodd');
+    c.fillStyle = paperPattern(c, sheet);
+    c.fill('evenodd');
+  }
+  if (P.border) {
+    // the keyblock's border: one firm line, a hair uneven
+    c.strokeStyle = ink;
+    c.lineWidth = cin.portrait ? 3.2 : 3.6;
+    c.lineJoin = 'miter';
+    c.strokeRect(m, m, W - 2 * m, H - 2 * m);
+    c.lineWidth = 1;
+    c.globalAlpha = a * 0.5;
+    c.strokeRect(m - 7, m - 7, W - 2 * m + 14, H - 2 * m + 14);
+    c.globalAlpha = a;
+  }
+  // the cartouche: top right inside the image (vertical slip), the seal under it
+  const vw = SHARED.views.find((v) => v.n === o.view);
+  const full = o.title ?? (vw ? splitCartouche(SHARED.cartouche(vw.n, vw.title)) : null);
+  const cw = cin.portrait ? 74 : 70;
+  const chh = cin.portrait ? 470 : 430;
+  const right = o.side !== 'left';
+  const cxp = right ? W - m - 26 - cw : m + 26;
+  const cyp = m + 26;
+  if (P.cartouche && full) cartouche(c, { x: cxp, y: cyp, w: cw, h: chh }, full, { reveal: o.cartoucheReveal ?? 1, night: o.night, id: `world/print/cartouche-${o.view ?? 'x'}` });
+  if (P.seal) seal(c, cxp + cw / 2, cyp + chh + 24 + cw * 0.3, cw * 0.6, { reveal: o.sealReveal ?? 1 });
+  // the margin: the publisher's mark (bottom left) and the edition note (bottom right)
+  const by = H - m / 2;
+  if (P.edition) {
+    c.fillStyle = ink;
+    c.globalAlpha = a * 0.85;
+    c.textBaseline = 'middle';
+    const size = fitSize(c, SHARED.edition, W * 0.4, { family: 'Fraunces', weight: 600, maxSize: m * 0.36, minSize: 9, tracking: 0.14, id: 'world/print/edition' });
+    c.font = fontString({ family: 'Fraunces', weight: 600 }, size);
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${size * 0.14}px`;
+    c.textAlign = 'right';
+    c.fillText(SHARED.edition, W - m - 4, by);
+    c.textAlign = 'left';
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
+    c.globalAlpha = a;
+  }
+  if (P.publisher) {
+    // a small round publisher's mark and its line
+    const r = m * 0.3;
+    const px = m + r + 2;
+    c.strokeStyle = ink;
+    c.globalAlpha = a * 0.85;
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.arc(px, by, r, 0, Math.PI * 2);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(px - r * 0.6, by + r * 0.1);
+    c.quadraticCurveTo(px, by + r * 0.45, px + r * 0.6, by + r * 0.05);
+    c.stroke();
+    c.beginPath();
+    c.arc(px + r * 0.1, by - r * 0.12, r * 0.18, 0, Math.PI * 2);
+    c.fillStyle = ink;
+    c.fill();
+    c.textBaseline = 'middle';
+    const size = fitSize(c, A_PRINT.publisher, W * 0.36, { family: 'Fraunces', weight: 500, maxSize: m * 0.34, minSize: 9, tracking: 0.12, id: 'world/print/publisher', italic: true });
+    c.font = fontString({ family: 'Fraunces', weight: 500, italic: true }, size);
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${size * 0.12}px`;
+    c.fillText(A_PRINT.publisher, px + r + 10, by);
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
+  }
+  c.restore();
+}
+
+function splitCartouche(s: string): [string, string] {
+  const i = s.indexOf(' · ');
+  return i < 0 ? [s, ''] : [s.slice(0, i), s.slice(i + 3)];
+}
+
+function fitSize(c: CanvasRenderingContext2D, s: string, maxW: number, o: { family: string; weight: number; maxSize: number; minSize: number; tracking: number; id: string; italic?: boolean }) {
+  const r = fitText(c, s, { x: 0, y: 0, w: maxW, h: o.maxSize * 1.6 }, { id: o.id, family: o.family, weight: o.weight, italic: o.italic, maxSize: o.maxSize, minSize: o.minSize, maxLines: 1, tracking: o.tracking, padding: 0 });
+  return r.size;
+}

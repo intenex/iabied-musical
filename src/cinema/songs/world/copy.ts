@@ -58,6 +58,12 @@ export const SHARED = {
 
 // ============================================================== A · INTRO + V1 (builder A)
 
+/** THE WOODBLOCK LOOK's frame (heroes/wd-print.ts): words printed in every print's margin */
+export const A_PRINT = {
+  /** the publisher's mark, bottom-left margin of every print (an old printer's "at the sign of" mark; ours is the wire) */
+  publisher: 'Printed at the sign of the wire',
+};
+
 // ============================================================== B · V2 + CH1 (builder B)
 
 // ============================================================== C · V3 + CH2 (builder C)

@@ -1,16 +1,25 @@
 import type { CinemaSection } from '../../../song.ts';
-import { VOICES } from '../look.ts';
+import { DAY } from '../look.ts';
+import { View, viewState, viewCam } from '../../../heroes/wd-view.ts';
+import { printGrade, frame, hdr } from '../../../heroes/wd-print.ts';
+import { WD } from '../palette.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-12.md). */
+/** INTRO (builder A): first cut: the finished View 1 (the API test). */
+let view: View;
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D9472B';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  setup(ctx) {
+    view = new View();
+    ctx.group.add(view.group);
   },
-  lyrics: () => ({ ...VOICES }),
+  update(ctx, sub) {
+    view.update(viewState(1), sub.t);
+    viewCam(ctx.cin);
+    printGrade(ctx.cin);
+    ctx.cin.scene.background = hdr(WD.washi);
+  },
+  hud(ctx) {
+    frame(ctx.cin, { view: 1 });
+  },
+  lyrics: () => ({ ...DAY, place: 'low' }),
 };
 export default section;
