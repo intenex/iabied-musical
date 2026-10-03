@@ -360,6 +360,12 @@ export class Sorts {
     this.commit();
   }
 
+  /** tint sort i's metal (e.g. the AI's sorts, cast in a blued steel) */
+  tint(i: number, r: number, g: number, b: number) {
+    this.bodies.setColorAt(i, new THREE.Color(r, g, b));
+    if (this.bodies.instanceColor) this.bodies.instanceColor.needsUpdate = true;
+  }
+
   hide(i: number) {
     this.m.makeScale(0, 0, 0);
     this.bodies.setMatrixAt(i, this.m);
@@ -457,12 +463,12 @@ export function cardCanvas(head: string, label: string, id: string, o: { w?: num
     c.fillRect(h2(k, 4) * W, h2(k, 5) * H, 1 + 4 * h2(k, 6), 1.5);
   }
   c.fillStyle = 'rgba(200,60,60,0.45)';
-  c.fillRect(W * 0.04, H * 0.36, W * 0.92, Math.max(2, H * 0.012));
+  c.fillRect(W * 0.04, H * 0.42, W * 0.92, Math.max(2, H * 0.012));
   const padX = W * 0.07;
-  let r = fitText(c, head, { x: padX, y: H * 0.1, w: W - 2 * padX, h: H * 0.24 }, { id: `${id}-head`, family: 'Martian Mono', weight: 400, maxSize: H * 0.2, minSize: 8, tracking: 0.16, align: 'center', valign: 'middle', upper: true, padding: 2 });
-  c.fillStyle = '#5A5650';
+  let r = fitText(c, head, { x: padX, y: H * 0.06, w: W - 2 * padX, h: H * 0.34 }, { id: `${id}-head`, family: 'Martian Mono', weight: 500, maxSize: H * 0.3, minSize: 8, tracking: 0.14, align: 'center', valign: 'middle', upper: true, padding: 2 });
+  c.fillStyle = '#4A4640';
   drawFitted(c, r);
-  r = fitText(c, label, { x: padX, y: H * 0.42, w: W - 2 * padX, h: H * 0.46 }, { id: `${id}-label`, family: 'Martian Mono', weight: 600, maxSize: H * 0.4, minSize: 8, tracking: 0.03, align: 'center', valign: 'middle', upper: true, padding: 3 });
+  r = fitText(c, label, { x: padX, y: H * 0.47, w: W - 2 * padX, h: H * 0.46 }, { id: `${id}-label`, family: 'Martian Mono', weight: 600, maxSize: H * 0.4, minSize: 8, tracking: 0.03, align: 'center', valign: 'middle', upper: true, padding: 3 });
   c.fillStyle = o.blue ? '#1F3E8C' : '#18171B';
   drawFitted(c, r);
   return cv;

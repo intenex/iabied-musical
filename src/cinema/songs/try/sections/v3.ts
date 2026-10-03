@@ -12,7 +12,7 @@ import { slipDraw, glowSprite, glowMaterial } from './a-art.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
 import { TYPE, TypeTray, Sorts, glyphAtlas, dropPose, tumblePose, cardCanvas, type GlyphAtlas } from './v3-type.ts';
 import { Odometer, ODO } from './v3-odometer.ts';
-import { clipping2026Draw, washCanvas, squareRow, rectStroke, boxWithSkip, braceStrokes, arrowStrokes, escapeStrokes } from './v3-art.ts';
+import { clipping2026Draw, washCanvas, squareRow, rectStroke, boxWithSkip, braceStrokes, arrowStrokes, searchPath, exitPath, along } from './v3-art.ts';
 
 /**
  * VERSE 3 · 96.9–125.8 · THE LOGIN SCREEN (builder D).
@@ -78,24 +78,30 @@ const ESCAPE_END: [number, number] = [-0.22, -11.7];
 /** the typed slips: S1 (right of the line, cleared before the rule trays land), S4, S6 */
 const SLIP1 = { x: 7.0, y: -2.6, w: 12.0, h: 2.3, rot: -0.012 };
 const SLIP4 = { x: 7.0, y: -15.2, w: 12.0, h: 2.3, rot: 0.01 };
-const SLIP6 = { x: 7.0, y: -12.6, w: 12.4, h: 2.6, rot: -0.008 };
+const SLIP6 = { x: 7.7, y: -11.9, w: 12.0, h: 2.5, rot: -0.008 };
 /** stamps */
-const HIJACK_STAMP = { x: -4.6, y: -6.0, w: 4.4, h: 1.3, rot: -0.07 };
+const HIJACK_STAMP = { x: -4.0, y: -6.4, w: 4.2, h: 1.25, rot: -0.07 };
 const CRASH_STAMPS = [
   { x: -11.2, y: -8.9, rot: -0.12 },
   { x: -8.0, y: -9.7, rot: 0.08 },
   { x: -10.6, y: -10.8, rot: -0.03 },
 ];
-const FOUND_STAMP = { x: -4.4, y: -6.0, w: 5.0, h: 1.35, rot: 0.05 };
+const FOUND_STAMP = { x: -4.1, y: -6.4, w: 4.6, h: 1.3, rot: 0.05 };
 /** the low raking key across the type (warm, from the left, casting real shadows); a soft fill on the odometer's face */
 const RAKE = { pos: [-44, 9, 9], aim: [-6, -1, 0], color: 0xffe4c4, intensity: 6500 };
 const ODO_FILL = { pos: [-18, -30, 10], color: 0xffe9d0, intensity: 900 };
-/** the lamp's dimmer during v3 (so the raking light reads) */
+/** the lamp's dimmer during v3 (so the raking light reads), and how far the room darkens when the AI's light is the key */
 const LAMP_DIM = 0.5;
+const DIM_SEARCH = 0.3;
+const DIM_RULES = 0.62;
 /** the searcher: where it rises (right of the line) */
 const SEARCH_FROM = new THREE.Vector3(7.5, -9.5, 3.2);
+/** ghost glows behind the searcher while it travels (its trail) */
+const TRAIL = 8;
 /** the AI's glow over the rule trays */
 const AI_GLOW = new THREE.Vector3(7.25, 0.4, 6.5);
+/** the blued steel the AI's sorts are cast in (instance tint on the type metal) */
+const BLUED = [0.42, 0.55, 1.15];
 /** where the left TRIES counter was when ch2 ended (ch1 started it at 4,012 and ch2 counted on every beat) */
 const CH1_LEFT_BASE = 4012;
 
@@ -111,6 +117,7 @@ interface St {
   odo: Odometer;
   rules: TypeTray[];
   ruleSorts: Sorts;
+  ruleLights: THREE.PointLight[];
   ruleFill: { t0: number; dur: number; spill: number }[];
   ruleSpillTo: THREE.Vector3[][];
   wash: THREE.Mesh;
@@ -121,8 +128,11 @@ interface St {
   aiGlow: THREE.Group;
   aiLight: THREE.PointLight;
   dot: THREE.Mesh;
-  escape: Ink;
+  inside: [number, number][];
+  out: [number, number][];
+  trail: { mesh: THREE.Mesh; u: { value: number } };
   rake: THREE.SpotLight;
+  dim: (t: number) => number;
   crashT: number[];
   weird: number[];
   payload: number[];
@@ -198,7 +208,12 @@ const UP = new THREE.Quaternion();
 const section: CinemaSection = {
   async setup(ctx) {
     const T = v3Times(ctx);
-    const page = await FtPage.create(ctx.cin, { dim: () => LAMP_DIM });
+    // the room darkens while the smarter searcher crosses (S4) and a little while the AI's glow hangs over the rules
+    const dim = (t: number) =>
+      LAMP_DIM *
+      (1 - (1 - DIM_SEARCH) * seg(t, T.l4 - 0.1, T.smarter) * (1 - seg(t, T.find + 0.3, T.l5 + 0.2))) *
+      (1 - (1 - DIM_RULES) * seg(t, T.l5, T.rule + 0.3) * (1 - seg(t, T.l7 - 0.1, T.l7 + 0.2)));
+    const page = await FtPage.create(ctx.cin, { dim });
     page.writeHeader(-20, -10);
     const gap = await FtGap.create(ctx.cin);
     gap.placeOn(page);
@@ -224,6 +239,8 @@ const section: CinemaSection = {
     const N = SHARED.overflow.typed, SLOTS = SHARED.overflow.slots, HIJ = SHARED.overflow.hijack;
     const main = new Sorts(N, atlas, { seed: 2 });
     sheet.add(main.group);
+    // the attacker's 8 weird letters are cast in blued steel (machine blue = the attacker, the AI)
+    for (let i = N - HIJ; i < N; i++) main.tint(i, BLUED[0], BLUED[1], BLUED[2]);
 
     // landing times: the first four on the first four words, then a flood that fills the case by "two-fifty-six"
     const land: number[] = [T.hacker, T.types, T.types + 0.3, T.name];
@@ -280,9 +297,9 @@ const section: CinemaSection = {
     page.ink(String(SHARED.overflow.spill), { x: -14.82, y: (rowAy + rowBy) / 2 - 0.15, size: 0.3, t0: T.spill + 0.2, t1: T.over, weight: 0.04 });
     const dimX = TRAY.x - tray.gridW / 2 - TYPE.rim - 0.42;
     const dy0 = TRAY.y - tray.gridH / 2, dy1 = TRAY.y + tray.gridH / 2;
-    const dim = page.ink([[[dimX, dy0], [dimX, dy1]], ...arrowStrokes([dimX, dy0 + 1], [dimX, dy0], 0.22).slice(1), ...arrowStrokes([dimX, dy1 - 1], [dimX, dy1], 0.22).slice(1)], { t0: T.planned - 0.1, t1: T.twoFiftySix + 0.12, weight: 0.03 });
+    const dimLine = page.ink([[[dimX, dy0], [dimX, dy1]], ...arrowStrokes([dimX, dy0 + 1], [dimX, dy0], 0.22).slice(1), ...arrowStrokes([dimX, dy1 - 1], [dimX, dy1], 0.22).slice(1)], { t0: T.planned - 0.1, t1: T.twoFiftySix + 0.12, weight: 0.03 });
     const dimTxt = page.ink(V3.dimSlots, { x: dimX - 0.12, y: (dy0 + dy1) / 2, size: 0.28, rot: Math.PI / 2, align: 'center', t0: T.twoFiftySix + 0.12, t1: T.twoFiftySix + 0.6, weight: 0.035 });
-    page.penFollow(dim, { lead: 0.2, tail: 0.05 });
+    page.penFollow(dimLine, { lead: 0.2, tail: 0.05 });
     page.penFollow(dimTxt, { lead: 0.05, tail: 0.3 });
 
     // the hijacked NEXT box floods blue
@@ -315,6 +332,17 @@ const section: CinemaSection = {
     const RS = 64 + 8;
     const ruleSorts = new Sorts(4 * RS, atlas, { seed: 5 });
     sheet.add(ruleSorts.group);
+    for (let i = 0; i < 4 * RS; i++) {
+      const k = 0.85 + 0.3 * h2s(i, 11);
+      ruleSorts.tint(i, BLUED[0] * k, BLUED[1] * k, BLUED[2] * k);
+    }
+    // each rule tray's own blue light while the AI floods it
+    const ruleLights = RULES.map((r) => {
+      const l = new THREE.PointLight(0x3d7bff, 0, 7, 2);
+      l.position.set(r.x, r.y - 1.0, 2.6);
+      sheet.add(l);
+      return l;
+    });
     // tray 1 on "smarter", tray 3 on "humans", trays 2 and 4 on "crack"
     const ruleFill = [
       { t0: T.l6 + 0.02, dur: 0.34, spill: T.smarter6 + 0.05 },
@@ -332,9 +360,8 @@ const section: CinemaSection = {
 
     // ------------------------------------------------ the AI: the searcher's light, the glow over the rules
     const orb = new THREE.Group();
-    for (let k = 0; k < 3; k++) {
-      const sp = glowSprite([1.6, 0.55, 0.22][k]);
-      sp.scale.setScalar([0.9, 2.2, 4.6][k]);
+    for (let k = 0; k < 4 + TRAIL; k++) {
+      const sp = glowSprite(k < 4 ? [1.8, 0.9, 0.35, 0.12][k] : 0.9);
       orb.add(sp);
     }
     sheet.add(orb);
@@ -355,21 +382,29 @@ const section: CinemaSection = {
 
     // ------------------------------------------------ the slips
     page.paper(slipDraw(V3.slip1, 'try/v3/slip1'), { ...SLIP1, t: T.letters, until: T.l5 - 0.1, tape: 'corners', curl: 0.02, drop: 0.3 });
-    page.paper(slipDraw(V3.slip4, 'try/v3/slip4'), { ...SLIP4, t: T.smarter, until: T.l7, tape: 'corners', curl: 0.02, drop: 0.3 });
+    page.paper(slipDraw(V3.slip4, 'try/v3/slip4'), { ...SLIP4, t: T.smarter, until: T.l5 + 0.5, tape: 'corners', curl: 0.02, drop: 0.3 });
     page.paper(slipDraw(V3.slip6, 'try/v3/slip6'), { ...SLIP6, t: T.looking, tape: 'corners', curl: 0.02, drop: 0.3 });
 
     // ------------------------------------------------ 2026: the clipping, the sealed box, the skip, the escape
-    page.paper(clipping2026Draw(V3.clip), { ...CLIP, t: T.l7 + 0.05, tape: 'corners', stock: 'newsprint', px: 90, curl: 0.12, drop: 0.32 });
+    page.paper(clipping2026Draw(V3.clip), { ...CLIP, t: T.twentySix, tape: 'corners', stock: 'newsprint', px: 90, curl: 0.12, drop: 0.32 });
     const box = page.ink(boxWithSkip(BOX.x0, BOX.y0, BOX.x1, BOX.y1, BOX.skipY, 0.09), { t0: T.ais, t1: T.test + 0.3, weight: 0.05 });
     page.penFollow(box, { lead: 0.25, tail: 0.1 });
     const boxLbl = page.ink(V3.box, { x: (BOX.x0 + BOX.x1) / 2, y: BOX.y1 + 0.35, size: 0.34, align: 'center', t0: T.sealed, t1: T.tight + 0.25, weight: 0.045 });
     page.penFollow(boxLbl, { lead: 0.1, tail: 0.3 });
-    const noteY = BOX.y0 - 0.95;
-    const note = page.ink(V3.hole, { x: (BOX.x0 + BOX.x1) / 2 + 0.6, y: noteY, size: 0.28, align: 'center', t0: T.nobody, t1: T.knew + 0.3, weight: 0.04, color: 'red' });
-    page.ink(arrowStrokes([BOX.x1 - 0.2, noteY + 0.42], [BOX.x1 + 0.05, BOX.skipY - 0.22], 0.2), { t0: T.knew + 0.3, t1: T.knew + 0.55, weight: 0.035, color: 'red' });
-    page.penFollow(note, { lead: 0.15, tail: 0.35 });
-    const start: [number, number] = [(BOX.x0 + BOX.x1) / 2, (BOX.y0 + BOX.y1) / 2 - 0.3];
-    const escape = page.ink(escapeStrokes(start, [BOX.x1, BOX.skipY], ESCAPE_END, BOX), { t0: T.l8 - 0.1, t1: T.outsideEnd, weight: 0.05, color: FT.machine, liftCost: 0 });
+    // the note under the way out, an arrow up to the skip
+    const nx = BOX.x1 + 0.25, ny = BOX.skipY - 0.95;
+    page.ink(V3.hole, { x: nx, y: ny, size: 0.24, t0: T.nobody, t1: T.knew + 0.3, weight: 0.038, color: 'red' });
+    page.ink(arrowStrokes([nx + 0.5, ny + 0.38], [BOX.x1 + 0.12, BOX.skipY - 0.12], 0.18), { t0: T.knew + 0.3, t1: T.knew + 0.5, weight: 0.032, color: 'red' });
+    // the AIs: a blue point in the box from "AIs"; it feels along the walls from "sealed" and finds the skip on
+    // "hole"; on "hacked" it goes out through it and a blue line runs to the red line
+    const start: [number, number] = [(BOX.x0 + BOX.x1) / 2, (BOX.y0 + BOX.y1) / 2 - 0.2];
+    const skip: [number, number] = [BOX.x1, BOX.skipY];
+    const inside = searchPath(start, skip, BOX);
+    const out = exitPath(skip, ESCAPE_END);
+    page.ink([out], { t0: T.hacked, t1: T.outside + 0.45, weight: 0.045, color: FT.machine, liftCost: 0 });
+    const trail = lightTrail(out, 0.3);
+    trail.mesh.position.z = 0.02;
+    sheet.add(trail.mesh);
     const dot = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), glowMaterial(2.6));
     dot.renderOrder = 8;
     sheet.add(dot);
@@ -400,7 +435,7 @@ const section: CinemaSection = {
     });
     for (const g of [odo.group]) g.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o.castShadow = true), (o.receiveShadow = true)) : 0));
 
-    ST.set(ctx, { T, page, gap, atlas, tray, main, land, spill, odo, rules, ruleSorts, ruleFill, ruleSpillTo, wash, nextLight, stamps, orb, orbLight, aiGlow, aiLight, dot, escape, rake, crashT, weird, payload, fill, lockT });
+    ST.set(ctx, { T, page, gap, atlas, tray, main, land, spill, odo, rules, ruleSorts, ruleLights, ruleFill, ruleSpillTo, wash, nextLight, stamps, orb, orbLight, aiGlow, aiLight, dot, inside, out, trail, rake, dim, crashT, weird, payload, fill, lockT });
   },
 
   update(ctx, sub: SubFrame) {
@@ -414,7 +449,7 @@ const section: CinemaSection = {
     cin.scene.background = new THREE.Color(0x020203);
     page.update(t);
     s.gap.update(t);
-    s.rake.intensity = RAKE.intensity * page.lamp(t);
+    s.rake.intensity = (RAKE.intensity * page.lamp(t) * s.dim(t)) / LAMP_DIM;
 
     poseMain(s, t);
     poseOdometer(s, t);
@@ -428,18 +463,21 @@ const section: CinemaSection = {
     const L = 0.3;
     let v: View;
     let ap = 0.1;
+    const corner = (): View => frame(cin, [TRAY.x - s.tray.gridW / 2 + 1.2, TRAY.y + s.tray.y0 + 0.2, 0.7], 6.4, 3.4, [0.3, -0.8, 0.5], { fovL: 30, fovP: 40, low: L });
     if (sh.s === 'S1') {
-      // macro on the first slots and the card, then crane up and back as the flood fills the case
-      const a = frame(cin, [TRAY.x - 3.6, TRAY.y + 4.6, 0.9], 6.5, 4.2, [0.18, -0.75, 0.62], { fovL: 30, fovP: 40, low: L });
+      // macro on the card and the first slots (the TRIES counter behind); crane up and back as the flood fills the
+      // case; on "two-fifty-six" push into the front-left corner, where the 257th sort lands on the rim and teeters
+      const a = frame(cin, [TRAY.x - 1.6, TRAY.y + s.tray.gridH / 2 + 0.35, 0.8], 9.2, 3.7, [0.06, -0.72, 0.69], { fovL: 30, fovP: 40, low: L });
       const b = frame(cin, [TRAY.x + 2.4, TRAY.y - 2.2, 0.4], 20, 15.5, [0.05, -0.62, 0.8], { fovL: 32, fovP: 46, low: L });
-      const u = minJerk(seg(t, T.twoEighty - 0.3, T.twoFiftySix - 0.1));
-      v = mix(a, b, u);
+      const u = minJerk(seg(t, T.twoEighty - 0.25, T.planned + 0.05));
+      v = mix(mix(a, b, u), corner(), minJerk(seg(t, T.twoFiftySix - 0.05, T.twoFiftySix + 0.6)));
       ap = 0.11 - 0.05 * u;
     } else if (sh.s === 'S2') {
-      // low along the front rim: the spill tumbles toward us; then up over NEXT for "eight" and "hijack"
-      const a = frame(cin, [TRAY.x + 0.5, TRAY.y + s.tray.y0 - 0.9, 0.5], 13, 6.5, [0.32, -0.8, 0.42], { fovL: 32, fovP: 46, low: L });
-      const b = frame(cin, [TRAY.x - 1.4, TRAY.y + s.tray.y0 - 2.2, 0.4], 12.5, 5.6, [0.08, -0.52, 0.85], { fovL: 32, fovP: 46, low: L });
-      v = mix(a, b, minJerk(seg(t, T.over - 0.1, T.eight + 0.2)));
+      // from the corner: low along the front rim as the spill tumbles toward us; then up over NEXT for "eight" and
+      // "hijack" (the stamp in frame)
+      const a = frame(cin, [TRAY.x + 0.2, TRAY.y + s.tray.y0 - 0.9, 0.5], 13, 6.5, [0.32, -0.8, 0.42], { fovL: 32, fovP: 46, low: L });
+      const b = frame(cin, [TRAY.x - 0.9, TRAY.y + s.tray.y0 - 2.2, 0.4], 13.4, 5.8, [0.08, -0.52, 0.85], { fovL: 32, fovP: 46, low: L });
+      v = mix(mix(corner(), a, minJerk(seg(t, sh.a, T.spill + 0.1))), b, minJerk(seg(t, T.over - 0.1, T.eight + 0.2)));
       ap = 0.08;
     } else if (sh.s === 'S3') {
       if (sub.frameT < T.never - 0.14) {
@@ -457,17 +495,17 @@ const section: CinemaSection = {
     } else if (sh.s === 'S4') {
       if (sub.frameT < T.searching - 0.04) {
         // right of the line: the light rises (the slip lands on "smarter")
-        const a = frame(cin, [5.6, -11.0, 1.2], 15, 9, [-0.18, -0.78, 0.6], { fovL: 32, fovP: 48, low: L });
-        const b = frame(cin, [5.2, -11.4, 1.4], 13.6, 8.2, [-0.16, -0.76, 0.62], { fovL: 32, fovP: 48, low: L });
+        const a = frame(cin, [4.6, -10.6, 2.2], 15, 9, [-0.2, -0.85, 0.48], { fovL: 32, fovP: 48, low: L });
+        const b = frame(cin, [4.4, -10.4, 2.4], 13.4, 8.0, [-0.18, -0.85, 0.5], { fovL: 32, fovP: 48, low: L });
         v = mix(a, b, seg(t, sh.a, T.searching));
       } else if (sub.frameT < T.then - 0.04) {
         // cut wide and high: it goes straight across the line, over the page, to the odometer
         v = frame(cin, [-12.5, -6.5, 0.5], 46, 15, [0.0, -0.55, 0.84], { fovL: 34, fovP: 54, low: L });
       } else if (sub.frameT < T.find - 0.04) {
-        // cut close: ride along the wheels as they lock, left to right
-        const a = frame(cin, [ODO_AT.x - 5.2, ODO_FACE_Y, ODO_WIN_Z + 0.5], 9.5, 3.8, [0.12, -1, 0.3], { fovL: 30, fovP: 40, low: L });
-        const b = frame(cin, [ODO_AT.x + 5.2, ODO_FACE_Y, ODO_WIN_Z + 0.5], 9.5, 3.8, [-0.08, -1, 0.3], { fovL: 30, fovP: 40, low: L });
-        v = mix(a, b, minJerk(seg(t, T.then, T.find)));
+        // cut: the whole odometer: the wheels lock left to right under the light, a slow push
+        const a = frame(cin, [ODO_AT.x, ODO_FACE_Y, ODO_MID_Z - 0.3], 19, 6.6, [0.04, -1, 0.34], { fovL: 30, fovP: 40, low: L });
+        const b = frame(cin, [ODO_AT.x + 0.4, ODO_FACE_Y, ODO_MID_Z - 0.4], 17.4, 6.0, [0.0, -1, 0.3], { fovL: 30, fovP: 40, low: L });
+        v = mix(a, b, seg(t, T.then - 0.04, T.find));
       } else {
         // FOUND: the locked number, NEXT blue again, the stamp
         const a = frame(cin, [-15.0, -6.6, 0.8], 24, 9.5, [0.16, -0.84, 0.6], { fovL: 32, fovP: 50, low: L });
@@ -484,7 +522,7 @@ const section: CinemaSection = {
       const r1 = RULES[0], r3 = RULES[2];
       const a = frame(cin, [r1.x, r1.y - 1.2, 0.6], 9, 8.5, [0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
       const b = frame(cin, [r3.x, r3.y - 1.2, 0.6], 9, 8.5, [0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
-      const c = frame(cin, [7.2, -1.8, 0.5], 18, 19, [0.0, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
+      const c = frame(cin, [7.0, -2.6, 0.5], 18, 22.6, [0.0, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
       const u1 = minJerk(seg(t, T.smarter6 + 0.25, T.wait + 0.1));
       const u2 = minJerk(seg(t, T.humans + 0.4, T.looking + 0.3));
       v = mix(mix(a, b, u1), c, u2);
@@ -494,14 +532,16 @@ const section: CinemaSection = {
       const b = frame(cin, [-6.4, -12.6, 0.3], 13.5, 9.6, [0.04, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
       v = mix(a, b, minJerk(seg(t, sh.a, sh.b)));
     } else {
-      // push into the skip; the escape; pull back over the whole page for the tail
-      const a = frame(cin, [BOX.x1 - 0.6, BOX.skipY + 0.2, 0.1], 4.6, 3.0, [0.25, -0.62, 0.74], { fovL: 30, fovP: 40, low: L });
-      const b = frame(cin, [(BOX.x1 + ESCAPE_END[0]) / 2 - 1.2, -12.6, 0.2], 9, 6, [0.1, -0.62, 0.78], { fovL: 30, fovP: 44, low: L });
-      const c = frame(cin, [-8, -3, 0.5], 42, 30, [0.05, -0.55, 0.84], { fovL: 34, fovP: 52, low: L });
-      const u1 = minJerk(seg(t, sh.a, T.hole + 0.1));
-      const u2 = minJerk(seg(t, T.hacked - 0.2, T.outside + 0.1));
-      const u3 = minJerk(seg(t, T.outsideEnd + 0.1, T.end - 0.1));
-      v = mix(mix(mix(frame(cin, [-6.4, -12.6, 0.3], 13.5, 9.6, [0.04, -0.6, 0.8], { fovL: 32, fovP: 50, low: L }), a, u1), b, u2), c, u3);
+      // push into the skip (the note beside it); pull back as it gets out and runs to the red line; then back over
+      // the whole page for the tail
+      const s7 = frame(cin, [-6.4, -12.6, 0.3], 13.5, 9.6, [0.04, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
+      const a = frame(cin, [BOX.x1 + 0.5, BOX.skipY - 0.35, 0.1], 5.4, 3.3, [0.14, -0.6, 0.79], { fovL: 30, fovP: 40, low: L });
+      const b = frame(cin, [-2.4, -12.5, 0.2], 9.2, 5.4, [0.06, -0.6, 0.8], { fovL: 30, fovP: 44, low: L });
+      const c = frame(cin, [-6.5, -2.6, 0.5], 37, 26, [0.04, -0.55, 0.84], { fovL: 34, fovP: 52, low: L });
+      const u1 = minJerk(seg(t, sh.a, T.hole + 0.15));
+      const u2 = minJerk(seg(t, T.hacked - 0.15, T.hacked + 0.55));
+      const u3 = minJerk(seg(t, T.outsideEnd + 0.15, T.end - 0.15));
+      v = mix(mix(mix(s7, a, u1), b, u2), c, u3);
       ap = 0.1 - 0.05 * u3;
     }
     void searcher;
@@ -516,13 +556,69 @@ const section: CinemaSection = {
   },
 
   lyrics: (ctx) => {
-    const T = ST.get(ctx)?.T;
-    const ft = ctx.clock.t;
-    const dark = T ? ['S3', 'S4'].includes(shotAt(T, ft).s) : false;
+    const st = ST.get(ctx);
+    const dark = st ? darkAt(st.T, ctx.clock.t) : false;
     return { ...(dark ? SPACE : VOICES), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
   },
 };
 export default section;
+
+/** the shots over the dark desk (the odometer, the wide crossing) take light lyrics; the page shots take ink */
+function darkAt(T: V3Times, ft: number) {
+  const sh = shotAt(T, ft).s;
+  if (sh === 'S3') return true;
+  if (sh === 'S4') return ft >= T.searching - 0.04;
+  return false;
+}
+
+/**
+ * A line of the AI's light along a polyline on the page (page cm): a flat additive ribbon revealed from its start
+ * as u.value goes 0 → 1, a hot core with a soft edge.
+ */
+function lightTrail(pts: [number, number][], width: number) {
+  const L: number[] = [0];
+  for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const tot = L[L.length - 1];
+  const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+  pts.forEach((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    let nx = -(b[1] - a[1]), ny = b[0] - a[0];
+    const n = Math.hypot(nx, ny) || 1;
+    nx /= n;
+    ny /= n;
+    for (const sd of [-1, 1]) {
+      pos.push(p[0] + nx * sd * width / 2, p[1] + ny * sd * width / 2, warpZ(p[0], p[1]));
+      uv.push(L[i] / tot, sd < 0 ? 0 : 1);
+    }
+    if (i > 0) {
+      const k = i * 2;
+      idx.push(k - 2, k - 1, k, k - 1, k + 1, k);
+    }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  const u = { value: 0 };
+  const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 1.6, 5.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uReveal = u;
+    sh.vertexShader = 'varying vec2 vTrailUv;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\nvTrailUv = uv;');
+    sh.fragmentShader = 'uniform float uReveal;\nvarying vec2 vTrailUv;\n' + sh.fragmentShader.replace(
+      '#include <map_fragment>',
+      `#include <map_fragment>
+      if (vTrailUv.x > uReveal) discard;
+      float e = 1.0 - abs(vTrailUv.y * 2.0 - 1.0);
+      float head = smoothstep(uReveal - 0.08, uReveal, vTrailUv.x);
+      diffuseColor.a *= pow(e, 1.6) * (0.55 + 1.2 * head);`,
+    );
+  };
+  m.customProgramCacheKey = () => 'v3-light-trail';
+  const mesh = new THREE.Mesh(g, m);
+  mesh.renderOrder = 7;
+  mesh.frustumCulled = false;
+  return { mesh, u };
+}
 
 // ---------------------------------------------------------------- posing
 function h2s(a: number, b: number) {
@@ -647,7 +743,7 @@ function poseOdometer(s: St, t: number) {
 
 /** the rule trays land on "rule / give / AI / login"; the AI's blue sorts flood them and spill */
 function poseRules(s: St, t: number) {
-  const { T, rules, ruleSorts, ruleFill, ruleSpillTo, atlas, weird } = s;
+  const { T, rules, ruleSorts, ruleLights, ruleFill, ruleSpillTo, atlas, weird } = s;
   const landT = [T.rule, T.give, T.ai, T.login];
   rules.forEach((tr, j) => {
     const r = RULES[j];
@@ -692,67 +788,98 @@ function poseRules(s: St, t: number) {
     }
   });
   ruleSorts.commit();
-  ruleSorts.uBlueGlow.value = 0.45;
+  ruleSorts.uBlueGlow.value = 0.7;
+  s.ruleLights.forEach((l, j) => {
+    const f = ruleFill[j];
+    l.intensity = 9 * seg(t, f.t0, f.t0 + f.dur) * (1 - 0.4 * seg(t, f.spill + 0.4, f.spill + 1.2));
+  });
 }
 function r0(tr: TypeTray, k: number) {
   return tr.group.position.x - tr.gridW / 2 + (k + 0.5) * TYPE.pitch;
 }
 
 /** the AI: the searcher's light (S4), the glow over the rules (S5–S6), the edge search, the point in the box (S7–S8) */
-function poseAI(s: St, t: number) {
-  const { T, orb, orbLight, aiGlow, aiLight, odo, dot, escape } = s;
+/** the searcher's position and strength at t (S4: rise, cross, sweep; S6: along the rule trays' edges) */
+function orbAt(s: St, t: number): { p: THREE.Vector3 | null; k: number; size: number } {
+  const { T, odo } = s;
   const odoL = new THREE.Vector3(ODO_AT.x + odo.wheelX(0), ODO_FACE_Y - 0.7, ODO_WIN_Z + 0.1);
   const odoR = new THREE.Vector3(ODO_AT.x + odo.wheelX(ODO.n - 1), odoL.y, odoL.z);
-  let p: THREE.Vector3 | null = null;
-  let k = 0;
   if (t > T.l4 - 0.2 && t < T.l5 + 0.4) {
-    // rise right of the line, then straight to the odometer's first wheel, then along the wheels as they lock
+    // rise right of the line as a wide glow, gather to a point, go straight to the odometer's first wheel, sweep
     const rise = seg(t, T.l4 - 0.2, T.smarter);
-    k = rise * (1 - seg(t, T.l5, T.l5 + 0.4));
+    const k = rise * (1 - seg(t, T.l5, T.l5 + 0.4));
+    const size = 1 + 1.4 * (1 - seg(t, T.searching - 0.3, T.searching));
     const hover = SEARCH_FROM.clone().add(new THREE.Vector3(0.4 * Math.sin(t * 3.1), 0.3 * Math.sin(t * 2.3), 0.6 * (1 - rise)));
+    let p: THREE.Vector3;
     if (t < T.searching) p = hover;
     else if (t < s.lockT[0]) p = hover.lerp(odoL, minJerk(seg(t, T.searching, s.lockT[0])));
-    else if (t < s.lockT[ODO.n - 1]) {
-      const u = seg(t, s.lockT[0], s.lockT[ODO.n - 1]);
-      p = odoL.clone().lerp(odoR, u);
-    } else p = odoR.clone().add(new THREE.Vector3(0, -0.4, 0.8 * seg(t, T.find, T.l5)));
-  } else if (t >= T.looking - 0.1 && t < T.crack + 0.3) {
+    else if (t < s.lockT[ODO.n - 1]) p = odoL.clone().lerp(odoR, seg(t, s.lockT[0], s.lockT[ODO.n - 1]));
+    else p = odoR.clone().add(new THREE.Vector3(0, -0.4, 0.8 * seg(t, T.find, T.l5)));
+    return { p, k, size };
+  }
+  if (t >= T.looking - 0.1 && t < T.crack + 0.3) {
     // feeling along the edges of trays 2 and 4 for the crack
     const u = seg(t, T.looking - 0.1, T.crack);
     const r2 = RULES[1], r4 = RULES[3];
     const pts = [
-      new THREE.Vector3(r2.x - 3.3, r2.y + 3.9, 1.0),
-      new THREE.Vector3(r2.x + 3.3, r2.y + 3.9, 1.0),
+      new THREE.Vector3(r2.x - 3.3, r2.y + 4.4, 1.0),
+      new THREE.Vector3(r2.x + 3.3, r2.y + 4.4, 1.0),
       new THREE.Vector3(r2.x + 3.3, r2.y - 3.2, 1.0),
-      new THREE.Vector3(r4.x + 3.3, r4.y + 3.9, 1.0),
+      new THREE.Vector3(r4.x + 3.3, r4.y + 4.4, 1.0),
       new THREE.Vector3(r4.x + 3.3, r4.y - 3.2, 1.0),
       new THREE.Vector3(r4.x - 3.3, r4.y - 3.2, 1.0),
     ];
     const f = u * (pts.length - 1);
     const i = Math.min(pts.length - 2, Math.floor(f));
-    p = pts[i].clone().lerp(pts[i + 1], f - i);
-    k = 0.8 * seg(t, T.looking - 0.1, T.looking + 0.1) * (1 - seg(t, T.crack + 0.1, T.crack + 0.3));
+    return { p: pts[i].clone().lerp(pts[i + 1], f - i), k: 0.8 * seg(t, T.looking - 0.1, T.looking + 0.1) * (1 - seg(t, T.crack + 0.1, T.crack + 0.3)), size: 1 };
   }
+  return { p: null, k: 0, size: 1 };
+}
+
+/** the AI: the searcher's light and its trail, the glow over the rules, the point in the sealed box */
+function poseAI(s: St, t: number) {
+  const { T, orb, orbLight, aiGlow, aiLight, dot } = s;
+  const { p, k, size } = orbAt(s, t);
   orb.visible = !!p && k > 0.001;
   if (p) {
     orb.position.copy(p);
     orbLight.position.copy(p);
   }
-  orb.children.forEach((c) => (((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = k * (0.9 + 0.1 * Math.sin(t * 17))));
-  orbLight.intensity = 40 * k;
+  const SIZES = [0.9, 2.4, 5.6, 12];
+  orb.children.forEach((c, i) => {
+    const sp = c as THREE.Sprite;
+    if (i < 4) {
+      sp.scale.setScalar(SIZES[i] * (i === 0 ? 0.6 + 0.4 * size : size));
+      (sp.material as THREE.SpriteMaterial).opacity = k * (0.9 + 0.1 * Math.sin(t * 17));
+    } else if (p) {
+      // the trail: where it was a moment ago (only while it travels)
+      const back = orbAt(s, t - (i - 3) * 0.035);
+      const show = back.p && t > T.searching && t < s.lockT[ODO.n - 1] ? 1 : 0;
+      if (back.p) sp.position.copy(back.p.clone().sub(p));
+      sp.scale.setScalar(1.3 * (1 - (i - 4) / TRAIL));
+      (sp.material as THREE.SpriteMaterial).opacity = show * k * 0.7 * (1 - (i - 4) / TRAIL);
+    }
+  });
+  orbLight.intensity = 22 * k;
   // the glow over the rules
   const g = seg(t, T.l5 - 0.2, T.rule + 0.2) * (1 - seg(t, T.l7 - 0.1, T.l7 + 0.2));
   aiGlow.visible = g > 0.001;
   aiGlow.children.forEach((c, i) => (((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = g * (0.8 + 0.2 * Math.sin(t * 2.7 + i))));
   aiLight.intensity = 160 * g;
-  // the AIs in the sealed box: a blue point that rides the escape's pen tip
+  // the AIs in the sealed box: a blue point; the search along the walls; the skip; the way out
   const shown = t > T.ais - 0.1;
   dot.visible = shown;
+  let dp: [number, number] = s.inside[0];
+  if (t >= T.sealed && t < T.hacked) dp = along(s.inside, minJerk(seg(t, T.sealed, T.hole)));
+  else if (t >= T.hacked) dp = along(s.out, seg(t, T.hacked, T.outside + 0.45));
+  s.trail.u.value = seg(t, T.hacked, T.outside + 0.45);
   if (shown) {
-    const pe = escape.penAt(Math.max(t, escape.t0));
-    dot.position.set(pe.x, pe.y, warpZ(pe.x, pe.y) + 0.03);
+    dot.position.set(dp[0], dp[1], warpZ(dp[0], dp[1]) + 0.03);
     const a = seg(t, T.ais - 0.1, T.ais + 0.15);
-    dot.scale.setScalar((0.55 + 0.45 * a) * (1 + 0.08 * Math.sin(t * 9)));
+    // it pulses at the skip while "nobody knew about" is sung
+    const atSkip = t > T.hole && t < T.hacked ? 0.18 * (0.5 + 0.5 * Math.sin((t - T.hole) * 14)) : 0;
+    const small = t > T.hole - 0.1 && t < T.hacked ? 0.35 : 0;
+    dot.scale.setScalar((0.55 + 0.45 * a + atSkip - small) * (1 + 0.06 * Math.sin(t * 9)));
     (dot.material as THREE.MeshBasicMaterial).opacity = a;
   }
   return p;

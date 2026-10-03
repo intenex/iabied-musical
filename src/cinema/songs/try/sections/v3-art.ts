@@ -40,13 +40,13 @@ function halftone(src: HTMLCanvasElement, cell: number, paper: string, ink: stri
 /** the photo: a datacenter aisle, racks receding, status lights, a bright end door (greyscale) */
 function aislePhoto(W: number, H: number) {
   const [cv, c] = mkCanvas(W, H);
-  c.fillStyle = '#2A2A2A';
+  c.fillStyle = '#6A6A6A';
   c.fillRect(0, 0, W, H);
   const vx = W * 0.56, vy = H * 0.46;
   // ceiling and floor planes
   const ceil = c.createLinearGradient(0, 0, 0, vy);
-  ceil.addColorStop(0, '#5A5A5A');
-  ceil.addColorStop(1, '#9A9A9A');
+  ceil.addColorStop(0, '#8A8A8A');
+  ceil.addColorStop(1, '#D0D0D0');
   c.fillStyle = ceil;
   c.beginPath();
   c.moveTo(0, 0);
@@ -55,8 +55,8 @@ function aislePhoto(W: number, H: number) {
   c.lineTo(vx - W * 0.05, vy - H * 0.06);
   c.fill();
   const floor = c.createLinearGradient(0, vy, 0, H);
-  floor.addColorStop(0, '#8A8A8A');
-  floor.addColorStop(1, '#3A3A3A');
+  floor.addColorStop(0, '#C8C8C8');
+  floor.addColorStop(1, '#707070');
   c.fillStyle = floor;
   c.beginPath();
   c.moveTo(0, H);
@@ -80,7 +80,7 @@ function aislePhoto(W: number, H: number) {
       const xa = xNear + (xFar - xNear) * p(u0), xb = xNear + (xFar - xNear) * p(u1);
       const ta = H * 0.04 + (vy - H * 0.06 - H * 0.04) * p(u0), tb = H * 0.04 + (vy - H * 0.06 - H * 0.04) * p(u1);
       const ba = H * 0.96 - (H * 0.96 - vy - H * 0.06) * p(u0), bb = H * 0.96 - (H * 0.96 - vy - H * 0.06) * p(u1);
-      c.fillStyle = k % 2 ? '#1C1C1C' : '#242424';
+      c.fillStyle = k % 2 ? '#3A3A3A' : '#4A4A4A';
       c.beginPath();
       c.moveTo(xa, ta);
       c.lineTo(xb, tb);
@@ -252,37 +252,52 @@ export function arrowStrokes(a: [number, number], b: [number, number], head = 0.
 }
 
 /**
- * The escape: from inside the box, a searching wiggle along the inner walls, then out through the skip and on
- * toward the red line (ends at `end`), as one polyline (the blue ink draws itself along it).
+ * The search inside the sealed box: from `start`, feeling along the bottom, the left wall, the top and down the
+ * right wall to the skip (a polyline, page cm).
  */
-export function escapeStrokes(start: [number, number], skip: [number, number], end: [number, number], box: { x0: number; y0: number; x1: number; y1: number }): Strokes {
-  const inset = 0.32;
-  const p: [number, number][] = [start];
-  // feel along the bottom and the left wall, then the top, then down the right wall to the skip
+export function searchPath(start: [number, number], skip: [number, number], box: { x0: number; y0: number; x1: number; y1: number }, inset = 0.32): [number, number][] {
   const { x0, y0, x1, y1 } = box;
-  const wob = (k: number) => (h2(k, 7) - 0.5) * 0.08;
+  const wob = (k: number) => (h2(k, 7) - 0.5) * 0.06;
   const legs: [number, number][] = [
     [x0 + inset, y0 + inset],
     [x0 + inset, y1 - inset],
     [x1 - inset, y1 - inset],
     [x1 - inset, skip[1]],
+    [skip[0] - 0.05, skip[1]],
   ];
+  const p: [number, number][] = [start];
   let k = 0;
   let prev = start;
   for (const q of legs) {
     for (let s = 1; s <= 10; s++) {
       const u = s / 10;
-      p.push([prev[0] + (q[0] - prev[0]) * u + wob(k++), prev[1] + (q[1] - prev[1]) * u + wob(k++)]);
+      p.push([prev[0] + (q[0] - prev[0]) * u + (s < 10 ? wob(k++) : 0), prev[1] + (q[1] - prev[1]) * u + (s < 10 ? wob(k++) : 0)]);
     }
     prev = q;
   }
-  // through the gap and out
-  p.push([skip[0], skip[1]]);
-  const out: [number, number] = [skip[0] + 0.5, skip[1]];
-  p.push(out);
-  for (let s = 1; s <= 16; s++) {
-    const u = s / 16;
-    p.push([out[0] + (end[0] - out[0]) * u, out[1] + (end[1] - out[1]) * (u * u)]);
+  return p;
+}
+
+/** the way out: from just inside the skip, through it, and on to `end` (a polyline, page cm) */
+export function exitPath(skip: [number, number], end: [number, number]): [number, number][] {
+  const p: [number, number][] = [[skip[0] - 0.05, skip[1]], [skip[0] + 0.35, skip[1]]];
+  const o = p[1];
+  for (let s = 1; s <= 20; s++) {
+    const u = s / 20;
+    p.push([o[0] + (end[0] - o[0]) * u, o[1] + (end[1] - o[1]) * (u * u * (3 - 2 * u))]);
   }
-  return [p];
+  return p;
+}
+
+/** a point at arc-length fraction u along a polyline */
+export function along(p: [number, number][], u: number): [number, number] {
+  const seg: number[] = [0];
+  for (let i = 1; i < p.length; i++) seg.push(seg[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  const L = seg[seg.length - 1] * Math.min(1, Math.max(0, u));
+  for (let i = 1; i < p.length; i++)
+    if (seg[i] >= L) {
+      const f = (L - seg[i - 1]) / Math.max(1e-6, seg[i] - seg[i - 1]);
+      return [p[i - 1][0] + (p[i][0] - p[i - 1][0]) * f, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * f];
+    }
+  return p[p.length - 1];
 }
