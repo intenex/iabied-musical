@@ -110,21 +110,38 @@ Files: `sections/ch1.ts` (shots, cameras, grade, HUD, lyric places), `ch1-time.t
 |---|---|---|---|---|
 | S1 HOOK | start → "Learned" −0.1 | behind the tripod down the aisle; SIXTEEN HOURS light-painted over it | CH1.hook | S1_CAM, S1_HOOK |
 | S2 LANGUAGE | "Learned" → "Every" | long lens through the glass at the panel's INTERPRETED; the script written above it; focus racks on "they can't read" | CH1.interpreted | S2_CAM, S2_LINES |
-| S3 ALARMS | "Every" → "That" | down the bell aisle (cross aisle 0); bells light up outward; ears swivel on "listening" | CH1.alarms | S3_CAM |
+| S3 ALARMS | "Every" → "That" | straight down the bell aisle (cross aisle 0): a corridor of bells on both faces lighting up outward; on "listening" every ear trumpet swivels to camera | CH1.alarms | S3_CAM, BELL_SHINE |
 | S4 PASS | "That" → line 5 | the first bell close; the script streams past its ear; lamp green; ALARMS RUNG: 0 ✓ | CH1.rung | S4_CAM, S4_LINES |
 | S5 SOLVE | line 5 → line 6 | the gold critical line over the task cluster; the crane follows the pen | CH1.riemann | LINE, S5_CAM |
-| S6 WONT | line 6 → line 6's end + S6_HOLD | the gap under the Q.E.D. box; stop on "won't"; the fold | CHORUS_KIT.unsolved | S6_CAM, S6_HOLD |
+| S6 WONT | line 6 → line 6's end + S6_HOLD | level with the gap under the Q.E.D. box: the pen stops a hair short on "won't"; the pull back follows the rule folding down | CHORUS_KIT.unsolved | S6_CAM, S6_GLOW, S6_PULL_AT, S6_PULL, S6_HOLD |
 | S7 MODEST | → line 8 | the printer types RESULT: MODEST ✓ (re-timed onto "smart") | SHARED.log entry | S7_CAM, PRINT_MODEST_LEAD, PRINT_FEED |
 | S8a SMART | line 8 → "smart" −0.12 | close on the paper: A LITTLE SMART ✓ | CHORUS_KIT.print.smart | S8A_CAM |
 | S8b TILE | "smart" → line 8 end +0.35 | the panel's CAPABILITY: AS EXPECTED tile lights | SHARED.panel.capability | S8B_CAM |
-| S9 AFTER | → end | the after-glow: crane from the tripod up to the skylight's star arcs; the script drifts high | — | S9_CAM |
+| S9 AFTER | → end | the after-glow: the tripod timer's run hand close, then a crane up past the camera to the skylight's star arcs | — | S9_CAM, S9_HOLD |
+
+### CH2 shot table (pre2's hold ends ≈154.2 → its last line ends +0.25 ≈178.6; ch2-time.ts; boundaries in `bounds()`)
+Same world as ch1 (`config()` in ch2.ts): ERA 0.95 (the new violet script), VIOLET 0.7 on the field and streams, bells on rows 0–9 both sides (40), the line with ten zeros, turned to face the glass (`LINE.yaw`).
+| shot | from → to (word) | what | copy | constants |
+|---|---|---|---|---|
+| B0 BUILD | start → line 1 | low in a cold aisle; lines of script written across it, deeper and deeper; the camera lifts into the hook | — | B0_CAM, B0_LIFT, B0_LINES |
+| C1 HOOK | line 1 → line 2 | up through the skylight's star arcs; SIXTEEN HOURS light-painted under them (stacked in 9:16) | CH2.hook | C1_CAM, C1_HOOK |
+| C2 LANGUAGE | line 2 → line 3 | from the side through the glass at INTERPRETED (≈2%), the script across in front; focus racks on "they can't read" | CH2.interpreted | C2_CAM, C2_LINES |
+| C3 ALARMS | line 3 → line 4 | the bell corridor toward side −1, forty ears turning to camera | — | C3_CAM, BELL_SHINE |
+| C4 PASS | line 4 → line 5 | one bell's LISTEN FOR card close, the violet script racing past its ear | CH2.listensFor, CH2.hears | C4_CAM, C4_LINES, C4_HEARS |
+| C5 SOLVE | line 5 → line 6 | the ten-zero line from behind, toward the green window; the crane rises with the pen | — | LINE, C5_CAM |
+| C6 WONT | line 6 → line 6's end + C6_HOLD | over the empty box: the stop a hair short, the fold | CHORUS_KIT.unsolved | C6_CAM, C6_GLOW, C6_HOLD |
+| C7 MODEST | → line 8 | from the hall at the glass: the green room, the printer, the tall stack | (SHARED.log) | C7_CAM |
+| C8 SMART | line 8 → end | the crane back: one small green window in a hall full of violet writing | — | C8_CAM |
 
 ### Recipes
-- Move a cut: edit `bounds()` in ch1.ts (each boundary is a word time ± a named lead).
+- Move a cut: edit `bounds()` in ch1.ts / ch2.ts (each boundary is a word time ± a named lead).
 - Change what a bell's card says: CHORUS_KIT.bellCard (copy.ts). It's drawn at setup: reload.
 - The pen stops too far / too close to the box: `chorusState` → `pen.stop` (0.985 default) in heroes/sh-chorus.ts, or pass your own `stop` to `CriticalLine.update`.
 - Re-time a printout: `PRINT_MODEST_LEAD`, or the `log.prints` / `log.cues` in `config()`.
+- The bells too dark / too hot in the aisle: `BELL_SHINE` (ch1.ts, ch2.ts) and the aisle `fills` in `config()`.
 - Re-render ch1: `npx tsx render/frames.ts --video sixteen-3d --at 82.5,83.5,84.7,85.4,86.2,87.3,88.5,90.5,91.2,92.1,93.6,94.4,96.2,97.2,98.5,99.9,100.9,103,106 --out /tmp/ch1 --sheet` (add `--w 1080 --h 1920` for 9:16).
+- Re-render ch2: `npx tsx render/frames.ts --video sixteen-3d --at 155,158,159.3,160.5,161.7,162.6,163.9,165.2,167.4,168.1,168.9,170.3,171.3,172.5,174.0,175.2,176.7,177.6 --out /tmp/ch2 --sheet` (add `--w 1080 --h 1920`).
+- Text fit: `npx tsx render/qa-fit.ts --video sixteen-3d --from 81.8 --to 108.2 --step 0.5` and `--from 154 --to 178.7` (each also with `--w 1080 --h 1920`); clean as of 2c4f406.
 
 ## D · V2 + PRE2 (builder D)
 
