@@ -10,7 +10,8 @@ import { CHORUS_KIT, CH1 } from '../copy.ts';
 import { SH } from '../palette.ts';
 import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
 import { ch1Times, type Ch1Times } from './ch1-time.ts';
-import { caption, tag, LOG_TAG } from './ch1-hud.ts';
+import { logTag } from './ch1-hud.ts';
+import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 
 /**
  * CH1 · ≈81.8 → 108.2 (v2's bar) · THE HOOK, hour ≈ 0.5 (builder C). Sable
@@ -61,8 +62,9 @@ const S2_CAM = { l: { a: V(-0.35, 1.7, -8.6), b: V(-0.35, 1.72, -8.1), tgt: V(-0
 /** S2: where the script is written in the hall (z of each line; heights above and below the panel's band; body
  *  height; x from → to, written right to left in world x = left to right on screen) */
 const S2_LINES = { z: [-2.5, -2.8, -2.65, -2.95], y: [2.18, 2.42, 2.66, 2.9], height: 0.12, x0: 2.0, x1: -2.6 };
-/** S3: down the bell aisle (a → b dolly along +x, starting just short of the first bell) */
-const S3_CAM = { l: { a: V(0.35, 1.78, -25.55), b: V(1.25, 1.86, -25.5), tgt: V(22, 1.95, -24.9), fov: 40 }, p: { a: V(0.3, 1.75, -25.6), b: V(1.0, 1.82, -25.55), tgt: V(22, 2.1, -24.9), fov: 60 } };
+/** S3: down the bell aisle along the near block's back face (a → b dolly along +x): the bells on the right recede in a
+ *  row, the far face's bells on the left; their ears swivel toward us (the main aisle) on "listening" */
+const S3_CAM = { l: { a: V(0.2, 1.62, -24.85), b: V(0.95, 1.7, -24.8), tgt: V(10, 2.05, -24.25), fov: 38 }, p: { a: V(0.2, 1.6, -24.9), b: V(0.85, 1.66, -24.85), tgt: V(10, 2.15, -24.3), fov: 58 } };
 /** S4: the first bell in profile (offset from its gong, a → b drift); the script streams past its ear */
 const S4_CAM = { l: { a: V(-1.05, -0.38, -1.12), b: V(-0.92, -0.34, -1.02), look: V(0.75, 0.08, 0.05), fov: 40 }, p: { a: V(-0.85, -0.42, -1.3), b: V(-0.75, -0.38, -1.2), look: V(0.35, 0.12, 0.05), fov: 58 } };
 /** S4: the script streams down the bell aisle past the ears (heights, z offsets from the aisle's centre toward the
@@ -72,10 +74,12 @@ const S4_LINES = { y: [2.02, 2.26, 2.5, 2.14, 2.38, 2.08, 2.32], dz: [0.5, 0.42,
 const AISLE_Z = -25.2;
 /** the critical line: its foot (over the task cluster), height to the Q.E.D. box, zeros drawn */
 const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6 };
-/** S5: the crane beside the line (offset from the pen; rises with it) */
-const S5_CAM = { l: { off: V(2.3, -0.5, 3.2), fov: 40 }, p: { off: V(2.0, -0.7, 3.9), fov: 60 } };
+/** S5: low and wide, the whole line from its foot to the empty Q.E.D. box (a → b crane up as the pen climbs) */
+const S5_CAM = { l: { a: V(1.55, 0.8, -12.4), b: V(1.3, 2.2, -13.2), aim: [0.42, 0.62], fov: 50 }, p: { a: V(1.3, 0.8, -12.0), b: V(1.1, 2.1, -12.8), aim: [0.45, 0.6], fov: 72 } };
 /** S6: close on the gap under the box, pulling back as the line folds */
-const S6_CAM = { l: { near: V(0.95, -0.25, 1.55), far: V(2.6, -1.6, 6.8), fov: 32 }, p: { near: V(0.8, -0.35, 1.9), far: V(2.2, -1.9, 8.0), fov: 50 } };
+const S6_CAM = { l: { near: V(0.95, -0.3, 1.7), far: V(3.4, -3.0, 9.4), fov: 32 }, p: { near: V(0.8, -0.4, 2.1), far: V(2.9, -3.2, 10.6), fov: 50 } };
+/** S6: the gold dims a little this close (the frame and pen would bloom out) */
+const S6_GLOW = 0.55;
 /** S6 runs this long past "won't"'s line end (the fold) before S7 */
 const S6_HOLD = 1.25;
 /** S7: in the control room in front of the printer (offset from its print line), the glass and the hall behind */
@@ -84,9 +88,7 @@ const S7_CAM = { l: { a: V(0.75, 0.32, 1.35), b: V(0.6, 0.28, 1.15), look: V(-0.
 const S8A_CAM = { l: { off: V(0.05, 0.1, 0.21), fov: 28 }, p: { off: V(0.04, 0.12, 0.26), fov: 40 } };
 const S8B_CAM = { l: { off: V(-0.35, -0.15, -1.9), fov: 30 }, p: { off: V(-0.25, -0.2, -2.5), fov: 44 } };
 /** S9: the after-glow crane (start → end), from the tripod up to the skylight */
-const S9_CAM = { l: { a: V(1.4, 1.5, -8.6), b: V(0.6, 3.4, -12.5), ta: V(0, 1.45, -11.2), tb: V(0, 9.4, -30), fov: 44 }, p: { a: V(1.1, 1.5, -8.2), b: V(0.4, 3.4, -12.5), ta: V(0, 1.45, -11.2), tb: V(0, 9.6, -28), fov: 66 } };
-/** where the printer types the two lines (lead before the word, s) */
-const PRINT_MODEST_LEAD = 0.5;
+const S9_CAM = { l: { a: V(1.4, 1.5, -8.6), b: V(-3.6, 7.4, -5.5), ta: V(0, 1.45, -11.2), tb: V(1.5, 1.2, -55), fov: 44 }, p: { a: V(1.1, 1.5, -8.2), b: V(-3.0, 7.4, -5.0), ta: V(0, 1.45, -11.2), tb: V(1.0, 0.6, -45), fov: 66 } };
 /** blank lines fed after each, so the printed line rises out of the printer into view */
 const PRINT_FEED = 3;
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
@@ -132,7 +134,7 @@ function shotAt(T: Ch1Times, t: number): Shot {
   return 'S9';
 }
 
-function config(T: Ch1Times): WorldCfg {
+function config(T: Ch1Times, portrait: boolean): WorldCfg {
   const streams: WorldCfg['streams'] = [];
   // S2: four lines written across the glass, right to left in world x (left to right on screen)
   S2_LINES.y.forEach((y, i) => {
@@ -156,10 +158,15 @@ function config(T: Ch1Times): WorldCfg {
     bells: { cross: 0, rows: 7, sides: [1] },
     line: LINE,
     streams,
-    hooks: [{ text: CH1.hook, t0: T.l1 - 0.05, t1: T.dark + 0.25, origin: S1_HOOK.origin, height: S1_HOOK.height }],
+    // the hook in light: one line in 16:9; stacked in two (word by word) in 9:16 so it fits the frame
+    hooks: portrait
+      ? CH1.hook.split(' ').map((w, i, a) => ({ text: w, t0: lerp(T.l1 - 0.05, T.dark + 0.25, i / a.length), t1: lerp(T.l1 - 0.05, T.dark + 0.25, (i + 1) / a.length), origin: S1_HOOK.origin.clone().add(V(0, (a.length - 1 - i) * S1_HOOK.height * 1.5 - 0.4, 0)), height: S1_HOOK.height * 0.9 }))
+      : [{ text: CH1.hook, t0: T.l1 - 0.05, t1: T.dark + 0.25, origin: S1_HOOK.origin, height: S1_HOOK.height }],
+    // SHARED.log already prints RESULT: MODEST ✓ (0.676 h, on "smart") and A LITTLE SMART ✓ (0.696 h); we light
+    // the tile on the second "smart" and feed each printed line up into view
     log: {
-      prints: [{ text: CHORUS_KIT.print.smart, at: T.l8 }],
-      cues: [{ match: 'RESULT: MODEST', at: T.smart1 - PRINT_MODEST_LEAD }],
+      prints: [],
+      cues: [],
       tiles: [{ key: CHORUS_KIT.tile, at: T.smart2 }],
       feeds: [
         { n: PRINT_FEED, at: T.smart1 + 0.2 },
@@ -188,7 +195,7 @@ const ST = new WeakMap<SectionCtx, State>();
 const section: CinemaSection = {
   async setup(ctx) {
     const T = ch1Times(ctx);
-    const W = await ChorusWorld.create(ctx, config(T));
+    const W = await ChorusWorld.create(ctx, config(T, ctx.cin.portrait));
     ST.set(ctx, { W, T });
   },
 
@@ -254,11 +261,12 @@ const section: CinemaSection = {
       aperture = 0.016;
     } else if (shot === 'S5') {
       const C = S5_CAM[k];
-      const pen = V(LINE.pos.x, Math.max(penY, LINE.pos.y + 1.2), LINE.pos.z);
-      pos = pen.clone().add(C.off);
-      tgt = pen.clone().add(V(0, 0.35, 0));
+      const u = easeInOutCubic(seg(t, b.s5, b.s6));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = V(LINE.pos.x, LINE.pos.y + LINE.height * lerp(C.aim[0], C.aim[1], u), LINE.pos.z);
       fov = C.fov;
-      aperture = 0.025;
+      focus = pos.distanceTo(tgt);
+      aperture = 0.02;
     } else if (shot === 'S6') {
       const C = S6_CAM[k];
       const box = V(LINE.pos.x, lineTop, LINE.pos.z);
@@ -320,6 +328,8 @@ const section: CinemaSection = {
       hookGain: shot === 'S1' ? 1 : 0,
       listenAt: V(0.2, 2.2, W.aisleZ),
       lineShow: shot === 'S5' || shot === 'S6' || shot === 'S7' ? 1 : 0.0001,
+      lineGlow: shot === 'S6' ? S6_GLOW : 1,
+      streams: shot === 'S3' || shot === 'S4' ? { rail: 0.35 } : undefined,
       roomLight: inRoom ? 0.35 : 0.2,
       haze: shot === 'S4' || shot === 'S3' ? 1.2 : 1,
       fills: shot === 'S3' || shot === 'S4' ? [1, 1] : [0, 0],
@@ -343,21 +353,20 @@ const section: CinemaSection = {
     const c = chorusState(T, t);
     if (shot === 'S2') {
       const r = cin.project(W.log.panel.anchor('readout'));
-      const a = smooth(seg(t, T.language, T.language + 0.3));
-      tag(cin, CH1.interpreted, r.x + (P ? 0 : 40), r.y + (P ? 150 : 120), { id: 'sixteen/ch1/interpreted', a, tx: r.x, ty: r.y + 30, ink: LOG_TAG.ink, base: LOG_TAG.base, lines: 2, maxW: P ? 0.8 : 0.36, size: P ? 28 : 22 });
+      drawTag(cin, CH1.interpreted, r.x, r.y + (P ? 170 : 130), { id: 'sixteen/ch1/interpreted', t, tIn: T.language, tx: r.x, ty: r.y + 40, size: P ? 26 : 22 });
     }
-    if (shot === 'S3') caption(cin, CH1.alarms, { id: 'sixteen/ch1/alarms', y: P ? 0.14 : 0.13, a: smooth(seg(t, T.alarm, T.alarm + 0.35)), frame: 31 });
+    if (shot === 'S3') drawCaption(cin, CH1.alarms, { id: 'sixteen/ch1/alarms', y: P ? 0.14 : 0.13, t, tIn: T.alarm, frame: 31 });
     if (shot === 'S4') {
       // the log's verdict, pointing at the bell's green lamp
       const p = cin.project(W.firstBell().anchor('lamp'));
-      tag(cin, CH1.rung, p.x + (P ? 60 : 260), p.y + (P ? 220 : 120), { id: 'sixteen/ch1/rung', a: smooth(seg(t, T.need - 0.35, T.need)), tx: p.x, ty: p.y, ink: LOG_TAG.ink, base: LOG_TAG.base, size: P ? 32 : 26 });
+      logTag(cin, CH1.rung, p.x + (P ? 60 : 260), p.y + (P ? 220 : 120), { id: 'sixteen/ch1/rung', a: smooth(seg(t, T.need - 0.35, T.need)), tx: p.x, ty: p.y, size: P ? 32 : 26 });
     }
     if (shot === 'S5') {
       const foot = cin.project(V(LINE.pos.x, LINE.pos.y + 0.6, LINE.pos.z));
-      tag(cin, CH1.riemann, P ? cin.W / 2 : cin.W * 0.3, P ? cin.H * 0.14 : cin.H * 0.13, { id: 'sixteen/ch1/riemann', a: smooth(seg(t, T.l5, T.l5 + 0.3)), size: P ? 30 : 24 });
+      drawTag(cin, CH1.riemann, P ? cin.W / 2 : cin.W * 0.3, P ? cin.H * 0.14 : cin.H * 0.13, { id: 'sixteen/ch1/riemann', t, tIn: T.l5, size: P ? 30 : 24 });
       void foot;
     }
-    if (shot === 'S6' || shot === 'S7') caption(cin, CHORUS_KIT.unsolved, { id: 'sixteen/ch1/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 33, w: P ? 0.86 : 0.5 });
+    if (shot === 'S6' || shot === 'S7') drawCaption(cin, CHORUS_KIT.unsolved, { id: 'sixteen/ch1/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 33, w: P ? 0.86 : 0.5 });
   },
 
   shutter: 0.5,

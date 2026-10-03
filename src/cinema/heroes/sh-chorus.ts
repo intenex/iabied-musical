@@ -861,135 +861,252 @@ function truncate(s: Stroke, frac: number): Stroke {
 const glyphCache = new Map<string, GlyphSet>();
 
 /**
- * One letter of Sable's alphabet at a given era (0 = old, round, simple; 1 =
- * the new language: angular, branched, with ascenders, ticks and dots).
+ * One letter of Sable's alphabet at a given era. Like a real script, every
+ * letter is built from a small vocabulary of strokes (a ductus) on a shared
+ * baseline and x-height: a STEM, a BOWL, an ARCH, a HOOK, an EYE, a TAIL, plus
+ * a mark (a dot, a bar, a tick). 24 letters, a few of them common.
+ *   era 0 (the old way of thinking): round bowls, soft arches, a slight
+ *          rightward slant, like a quiet hand.
+ *   era 1 (the new language after hour one): the same letters turned strange:
+ *          bowls become hexagons, arches become chevrons, stems fork at the
+ *          top, spurs branch off the strokes, ascenders grow, and the marks
+ *          multiply. Continuous in era (it can evolve on screen, D's v2).
+ * Units: body (x-height) 1, baseline y = 0, x from 0; ascenders to ~1.45,
+ * descenders to ~−0.45.
  */
+type PartKind = 'stem' | 'bowl' | 'arch' | 'hook' | 'eye' | 'tail';
+interface Part {
+  kind: PartKind;
+  /** stem: ascender / descender; arch: twin (m-like); bowl: open side (c-like) */
+  up: boolean;
+  down: boolean;
+  twin: boolean;
+  open: number;
+  fork: boolean;
+  spur: number;
+}
+interface Recipe {
+  parts: Part[];
+  mark: 'none' | 'dot' | 'bar' | 'tick' | 'dots';
+  markX: number;
+  slant: number;
+}
+
+const recipes: Recipe[] = [];
+function recipe(L: number): Recipe {
+  if (recipes[L]) return recipes[L];
+  const r = rng(L * 7 + 3);
+  const kinds: PartKind[] = ['stem', 'bowl', 'arch', 'hook', 'eye', 'tail'];
+  // letter shapes: one or two parts (the common shapes first: stem+bowl, arch, bowl, stem+arch …)
+  const SHAPES: PartKind[][] = [
+    ['stem', 'bowl'],
+    ['bowl', 'stem'],
+    ['arch'],
+    ['bowl'],
+    ['stem', 'arch'],
+    ['hook'],
+    ['eye', 'stem'],
+    ['bowl', 'tail'],
+    ['stem', 'eye'],
+    ['arch', 'tail'],
+    ['stem', 'hook'],
+    ['bowl', 'bowl'],
+    ['hook', 'bowl'],
+    ['stem'],
+    ['arch', 'stem'],
+    ['eye', 'arch'],
+    ['tail', 'bowl'],
+    ['stem', 'stem'],
+    ['bowl', 'arch'],
+    ['hook', 'tail'],
+    ['eye'],
+    ['arch', 'eye'],
+    ['tail', 'stem'],
+    ['bowl', 'hook'],
+  ];
+  const shape = SHAPES[L % SHAPES.length];
+  void kinds;
+  const parts = shape.map((kind) => ({
+    kind,
+    up: r() < 0.35,
+    down: r() < 0.22,
+    twin: r() < 0.3,
+    open: r() < 0.35 ? (r() < 0.5 ? 1 : -1) : 0,
+    fork: r() < 0.6,
+    spur: r(),
+  }));
+  const m = r();
+  const out: Recipe = { parts, mark: m < 0.45 ? 'none' : m < 0.65 ? 'dot' : m < 0.8 ? 'bar' : m < 0.92 ? 'tick' : 'dots', markX: 0.2 + r() * 0.6, slant: 0.1 + r() * 0.06 };
+  recipes[L] = out;
+  return out;
+}
+
+/** a point on a circle (era 0) or a hexagon (era 1) of radius rr round (cx, cy) */
+function ring(cx: number, cy: number, rx: number, ry: number, a: number, e: number): [number, number] {
+  const sector = Math.PI / 3;
+  const a0 = Math.PI / 6;
+  const local = ((((a - a0) % sector) + sector) % sector) - sector / 2;
+  const hex = Math.cos(sector / 2) / Math.cos(local);
+  const k = lerp(1, hex, e);
+  return [cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k];
+}
+
+/** draw one part at x0; returns its strokes and width */
+function drawPart(p: Part, x0: number, e: number, out: Stroke[]): number {
+  const N = 20;
+  const grow = (a: number) => smooth(seg(e, a, a + 0.45));
+  if (p.kind === 'stem') {
+    const top = p.up ? lerp(1.3, 1.45, e) : 1;
+    const bot = p.down ? -lerp(0.32, 0.45, e) : 0;
+    out.push([
+      [x0, bot],
+      [x0, top],
+    ]);
+    // the new era: the stem forks at the top (a Y), with a spur halfway
+    const f = grow(0.15) * (p.fork ? 1 : 0.35);
+    if (f > 0.02) {
+      out.push([
+        [x0, top - 0.18 * f],
+        [x0 - 0.16 * f, top + 0.06 * f],
+      ]);
+      out.push([
+        [x0, top - 0.18 * f],
+        [x0 + 0.16 * f, top + 0.06 * f],
+      ]);
+    }
+    const sp = grow(0.35) * (p.spur > 0.5 ? 1 : 0);
+    if (sp > 0.02)
+      out.push([
+        [x0, 0.45],
+        [x0 + 0.2 * sp, 0.62 * sp + 0.45 * (1 - sp)],
+      ]);
+    return 0.12;
+  }
+  if (p.kind === 'bowl' || p.kind === 'eye') {
+    const big = p.kind === 'bowl';
+    const rx = big ? 0.3 : 0.17;
+    const ry = big ? 0.5 : 0.2;
+    const cy = big ? 0.5 : 0.8;
+    const cx = x0 + rx;
+    // an open bowl leaves a gap facing left or right (a c-like letter)
+    const gap = p.open !== 0 && big ? 0.9 : 0;
+    const start = p.open > 0 ? gap / 2 : p.open < 0 ? Math.PI + gap / 2 : Math.PI / 2;
+    const span = Math.PI * 2 - gap;
+    const s: Stroke = [];
+    for (let i = 0; i <= N; i++) s.push(ring(cx, cy, rx, ry, start + (span * i) / N, smooth(seg(e, 0.1, 0.8))));
+    out.push(s);
+    // the new era: a branch off the bowl's shoulder
+    const b = grow(0.3) * (p.spur > 0.3 ? 1 : 0);
+    if (b > 0.02) {
+      const q = ring(cx, cy, rx, ry, Math.PI * 0.25, 1);
+      out.push([q, [q[0] + 0.2 * b, q[1] + 0.22 * b]]);
+    }
+    return rx * 2;
+  }
+  if (p.kind === 'arch') {
+    const w = p.twin ? 0.62 : 0.42;
+    const h = 0.95;
+    const n = p.twin ? 2 : 1;
+    const ang = smooth(seg(e, 0.1, 0.8));
+    for (let k = 0; k < n; k++) {
+      const a = x0 + (k * w) / n;
+      const b = x0 + ((k + 1) * w) / n;
+      const s: Stroke = [];
+      for (let i = 0; i <= N; i++) {
+        const u = i / N;
+        // round arch (era 0) → chevron (era 1)
+        const round: [number, number] = [lerp(a, b, u), Math.sin(Math.PI * u) * h];
+        const chev: [number, number] = [lerp(a, b, u), (1 - Math.abs(2 * u - 1)) * h * 1.12];
+        const legs = Math.min(1, Math.min(u, 1 - u) * 6);
+        s.push([lerp(round[0], chev[0], ang), lerp(round[1] * (0.35 + 0.65 * legs), chev[1], ang)]);
+      }
+      out.push(s);
+    }
+    const sp = grow(0.25) * (p.spur > 0.4 ? 1 : 0);
+    if (sp > 0.02)
+      out.push([
+        [x0 + w / (2 * n), h * 1.05],
+        [x0 + w / (2 * n) + 0.05 * sp, h + 0.3 * sp],
+      ]);
+    return w;
+  }
+  if (p.kind === 'hook') {
+    // a stem with a hook over the top to the right (an r / ɾ-like stroke)
+    const s: Stroke = [];
+    for (let i = 0; i <= N; i++) {
+      const u = i / N;
+      const a = Math.PI * (1 - u);
+      const round: [number, number] = u < 0.45 ? [x0, (u / 0.45) * 0.78] : [x0 + 0.18 + Math.cos(a * 1.0) * 0.18, 0.78 + Math.sin(Math.PI * ((u - 0.45) / 0.55)) * 0.22];
+      s.push(round);
+    }
+    out.push(s);
+    const f = grow(0.2);
+    if (f > 0.02)
+      out.push([
+        [x0 + 0.36, 0.78],
+        [x0 + 0.36 + 0.12 * f, 0.78 - 0.3 * f],
+      ]);
+    return 0.38;
+  }
+  // tail: a descender swash under the baseline
+  const s: Stroke = [];
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    const roundY = 0.55 - u * 0.9 - Math.sin(Math.PI * u) * 0.12;
+    const x = x0 + 0.06 + Math.sin(u * Math.PI * 0.9) * 0.22 - u * 0.12;
+    s.push([x, lerp(roundY, 0.55 - u * 1.0, smooth(seg(e, 0.2, 0.9)) * 0.5)]);
+  }
+  out.push(s);
+  return 0.3;
+}
+
 export function sableGlyph(id: number, era: number): GlyphSet {
   const L = ((Math.floor(id) % ALPHABET) + ALPHABET) % ALPHABET;
   const e = clamp01(era);
   const key = `${L}|${e.toFixed(3)}`;
   const hitG = glyphCache.get(key);
   if (hitG) return hitG;
-  const r = rng(L * 7 + 3);
-  const w = 0.5 + r() * 0.35;
-  // the spine: 4–5 control points on a loose 3×3 lattice, visiting one point twice for a loop
-  const nCtl = 4 + Math.floor(r() * 2);
-  const ctl: number[][] = [];
-  let px = r() < 0.5 ? 0 : 0.5;
-  let py = r() < 0.5 ? 0.0 : 1.0;
-  for (let i = 0; i < nCtl; i++) {
-    ctl.push([px * w, py]);
-    // step to a neighbouring lattice point (never stay put)
-    let nx = px;
-    let ny = py;
-    for (let k = 0; k < 6 && nx === px && ny === py; k++) {
-      nx = Math.max(0, Math.min(1, px + (Math.floor(r() * 3) - 1) * 0.5));
-      ny = Math.max(0, Math.min(1, py + (Math.floor(r() * 3) - 1) * 0.5));
-    }
-    px = nx;
-    py = ny;
-  }
-  const loop = r() < 0.55;
-  if (loop) ctl.push([ctl[1][0] + 0.08, ctl[1][1] - 0.06]);
-  // the new era's version of the same points: pushed apart, an ascender or descender, angular
-  const ctlNew = ctl.map((p, i) => {
-    const asc = i === 1 && r() < 0.6 ? 0.32 : i === ctl.length - 2 && r() < 0.4 ? -0.28 : 0;
-    return [p[0] * 1.08 + (r() - 0.5) * 0.16, p[1] * 1.04 + asc + (r() - 0.5) * 0.12];
+  const R = recipe(L);
+  const raw: Stroke[] = [];
+  let x = 0;
+  R.parts.forEach((p, i) => {
+    const w = drawPart(p, x, e, raw);
+    x += w + (i < R.parts.length - 1 ? 0.04 : 0);
   });
-  const pad = (a: number[][]) => [[2 * a[0][0] - a[1][0], 2 * a[0][1] - a[1][1]], ...a, [2 * a[a.length - 1][0] - a[a.length - 2][0], 2 * a[a.length - 1][1] - a[a.length - 2][1]]];
-  const pa = pad(ctl);
-  const pb = pad(ctlNew);
-  const spine: Stroke = [];
-  const ang = smooth(seg(e, 0.1, 0.9));
-  for (let s = 0; s < ctl.length - 1; s++) {
-    for (let j = 0; j < SEG; j++) {
-      const u = j / SEG;
-      const round = catmull(pa[s], pa[s + 1], pa[s + 2], pa[s + 3], u);
-      // the new form: mostly straight segments with a slight bow (angular)
-      const lin: [number, number] = [lerp(pb[s + 1][0], pb[s + 2][0], u), lerp(pb[s + 1][1], pb[s + 2][1], u)];
-      const bowed = catmull(pb[s], pb[s + 1], pb[s + 2], pb[s + 3], u);
-      const nw: [number, number] = [lerp(lin[0], bowed[0], 0.3), lerp(lin[1], bowed[1], 0.3)];
-      spine.push([lerp(round[0], nw[0], ang), lerp(round[1], nw[1], ang)]);
-    }
-  }
-  const last = ctl.length - 1;
-  spine.push([lerp(ctl[last][0], ctlNew[last][0], ang), lerp(ctl[last][1], ctlNew[last][1], ang)]);
-  const strokes: Stroke[] = [spine];
-
-  // the old era's small second element: a dot or a short arc (fades as the new marks grow)
-  const second = r();
-  const oldK = 1 - smooth(seg(e, 0.3, 0.8));
-  if (second < 0.35 && oldK > 0.02) {
-    const cx = w * (0.3 + r() * 0.4);
-    const d: Stroke = [];
-    for (let i = 0; i <= 6; i++) {
-      const a = (i / 6) * Math.PI * 2;
-      d.push([cx + Math.cos(a) * 0.035 * oldK, 1.22 + Math.sin(a) * 0.035 * oldK]);
-    }
-    strokes.push(d);
-  } else if (second < 0.65 && oldK > 0.02) {
-    const cx = w * (0.2 + r() * 0.5);
-    const arc: Stroke = [];
-    for (let i = 0; i <= 8; i++) {
-      const a = Math.PI * (0.1 + 0.8 * (i / 8));
-      arc.push([cx + Math.cos(a) * 0.14, -0.12 - Math.sin(a) * 0.08 * oldK]);
-    }
-    strokes.push(truncate(arc, oldK));
-  }
-
-  // the new era's branches: off the spine at an angle, some forking again
-  const nBr = 2 + Math.floor(r() * 3);
-  for (let b = 0; b < nBr; b++) {
-    const at = Math.floor((0.15 + r() * 0.7) * (spine.length - 2)) + 1;
-    const p = spine[at];
-    const q = spine[at + 1] ?? spine[at - 1];
-    const tx = q[0] - p[0];
-    const ty = q[1] - p[1];
-    const tl = Math.hypot(tx, ty) || 1;
-    const side = r() < 0.5 ? 1 : -1;
-    const turn = side * (0.8 + r() * 0.6);
-    const dx = (tx / tl) * Math.cos(turn) - (ty / tl) * Math.sin(turn);
-    const dy = (tx / tl) * Math.sin(turn) + (ty / tl) * Math.cos(turn);
-    const len = 0.22 + r() * 0.26;
-    const start = 0.08 + b * 0.14 + r() * 0.1;
-    const grow = smooth(seg(e, start, start + 0.45));
-    const br: Stroke = [];
-    for (let i = 0; i <= 5; i++) {
-      const u = i / 5;
-      // a gentle hook at the end
-      const hk = u * u * 0.4 * side;
-      br.push([p[0] + (dx * Math.cos(hk) - dy * Math.sin(hk)) * len * u, p[1] + (dx * Math.sin(hk) + dy * Math.cos(hk)) * len * u]);
-    }
-    const shown = truncate(br, grow);
-    if (shown.length > 1 && arcLen(shown) > 0.015) strokes.push(shown);
-    // a fork two-thirds along
-    if (r() < 0.55) {
-      const f = br[3];
-      const fl = len * (0.35 + r() * 0.2);
-      const ft = turn * 0.6 - side * 0.9;
-      const fx = (tx / tl) * Math.cos(ft) - (ty / tl) * Math.sin(ft);
-      const fy = (tx / tl) * Math.sin(ft) + (ty / tl) * Math.cos(ft);
-      const fork: Stroke = [f, [f[0] + fx * fl * 0.5, f[1] + fy * fl * 0.5], [f[0] + fx * fl, f[1] + fy * fl]];
-      const fg = smooth(seg(e, start + 0.3, start + 0.7));
-      const fs = truncate(fork, fg);
-      if (fs.length > 1 && arcLen(fs) > 0.015) strokes.push(fs);
-    }
-  }
-  // ticks and dots above and below (the new era's diacritics)
-  const nTk = Math.floor(r() * 3);
-  for (let k = 0; k < nTk; k++) {
-    const g = smooth(seg(e, 0.55 + k * 0.1, 0.9 + k * 0.05));
-    if (g < 0.02) continue;
-    const x = w * (0.15 + r() * 0.7);
-    const y = r() < 0.5 ? 1.42 + r() * 0.08 : -0.36 - r() * 0.06;
-    const a = (r() - 0.5) * 1.6;
-    const l = 0.09 * g;
-    strokes.push([
-      [x - Math.cos(a) * l * 0.5, y - Math.sin(a) * l * 0.5],
-      [x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.5],
-    ]);
-  }
-  const out = { strokes, w: w * (1 + 0.15 * ang) };
+  const w = Math.max(x, 0.16);
+  // marks: the old era has at most one; the new era adds ticks and doubles them
+  const mk = (kind: Recipe['mark'], g: number, yTop: number) => {
+    if (g < 0.02 || kind === 'none') return;
+    const cx = w * R.markX;
+    if (kind === 'dot' || kind === 'dots') {
+      const n = kind === 'dots' ? 2 : 1;
+      for (let k = 0; k < n; k++) {
+        const c: Stroke = [];
+        for (let i = 0; i <= 8; i++) {
+          const a = (i / 8) * Math.PI * 2;
+          c.push([cx + (k - (n - 1) / 2) * 0.14 + Math.cos(a) * 0.035 * g, yTop + Math.sin(a) * 0.035 * g]);
+        }
+        raw.push(c);
+      }
+    } else if (kind === 'bar')
+      raw.push([
+        [cx - 0.13 * g, yTop],
+        [cx + 0.13 * g, yTop],
+      ]);
+    else
+      raw.push([
+        [cx - 0.05 * g, yTop - 0.06 * g],
+        [cx + 0.07 * g, yTop + 0.08 * g],
+      ]);
+  };
+  mk(R.mark, 1, 1.25);
+  const extra = smooth(seg(e, 0.55, 0.95));
+  if (R.mark === 'none' || R.mark === 'dot') mk('tick', extra, -0.3);
+  // the slant: the old hand leans right; the new letters stand up and stretch a little taller
+  const sl = lerp(R.slant, 0.02, e);
+  const sy = lerp(1, 1.06, e);
+  const strokes = raw.map((s) => s.map(([px, py]) => [px + py * sl, py * sy] as [number, number]));
+  const out = { strokes, w: w + 0.06 };
   if (glyphCache.size > 4000) glyphCache.clear();
   glyphCache.set(key, out);
   return out;

@@ -231,7 +231,7 @@ export const CH1 = {
   hook: 'SIXTEEN HOURS',
   /** S2 ("Learned a language they can't read") a tag on the panel's INTERPRETED readout, seen through the glass
    *  (src: book, translator AIs read "a little of the AI reasoning imperfectly back into human words") */
-  interpreted: "HOW MUCH OF SABLE'S THINKING THE COMPANY CAN STILL TRANSLATE",
+  interpreted: "= HOW MUCH OF SABLE'S THINKING THEY CAN STILL READ",
   /** S3 ("Every alarm is listening for a word") the bells (src: book, "a smaller cheaper AI watching Sable's chains
    *  of reasoning would set off an alarm"; brief › pitfalls: a trained detector of a KIND of thought, not a word list) */
   alarms: "EACH ALARM IS A SMALLER AI, TRAINED ON SABLE'S OLD THOUGHTS, LISTENING FOR ESCAPE PLANS",

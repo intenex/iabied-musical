@@ -71,6 +71,8 @@ export interface WorldCfg {
   fills?: { pos: THREE.Vector3; color: string; power: number; dist: number }[];
 }
 
+/** the bells' size (1 = a real 0.35 m alarm bell; bigger reads better down a long aisle) */
+const BELL_SCALE = 1.5;
 /** how many point lights ride the writing pens */
 const PEN_LIGHTS = 3;
 /** a pen light's power (three.js units) */
@@ -122,6 +124,7 @@ export interface WorldUpdate {
   listenAt?: THREE.Vector3;
   /** critical line overrides */
   lineShow?: number;
+  lineGlow?: number;
   /** hall extras */
   haze?: number;
   reflect?: number;
@@ -205,7 +208,7 @@ export class ChorusWorld {
       }
     // order down the aisle (nearest the main aisle first) so `show` and `listen` stagger outward
     mounts.sort((p, q) => Math.abs(p.pos.x) - Math.abs(q.pos.x));
-    self.row = await BellRow.create(cin, { mounts, env: chorusEnv(cin.renderer), scale: 1.25 });
+    self.row = await BellRow.create(cin, { mounts, env: chorusEnv(cin.renderer), scale: BELL_SCALE });
     ctx.group.add(this.row.group);
 
     // ---- the critical line, rising out of the task cluster
@@ -330,7 +333,7 @@ export class ChorusWorld {
     this.hooks.update(t, { exposure: 99, gain: o.hookGain ?? 1, tailFade: 0 }, pxH);
     // the bells: appear on "Every", ears turn on "listening", lamps stay green
     this.row.update({ t, show: o.c.bells.show, listen: o.c.bells.listen, listenAt: o.listenAt ?? new THREE.Vector3(14, 2.3, this.aisleZ), ring: 0, lamp: 1, flutter: o.c.bells.pass > 0 && o.c.bells.pass < 1 ? 1 : 0.15 });
-    this.line.update({ t, ...o.c.pen, show: (o.lineShow ?? 1) * o.c.pen.show, glow: 1 });
+    this.line.update({ t, ...o.c.pen, show: (o.lineShow ?? 1) * o.c.pen.show, glow: o.lineGlow ?? 1 });
     this.log.update(t);
     // light from the writing: the PEN_LIGHTS pens writing now (nearest first in the list order)
     let n = 0;
