@@ -1,5 +1,10 @@
 # Builder D (qz-d) resume note · No. 09 bonus + br1 + br2
 
+## Update after the reset (round 4–5, ready for the director's full-size review)
+Commits: 7320d08 (haze cones march from the far wall: the sirens' beams and the bridge spot now show; puppets and rod tags posed after the shot; sapling by "seed"; scale stage left with a TONS plate; inlaid carbons), 6e01537/abe6b91 (the deck colour bug found and reported; A fixed it at the source in 367d94b, my workaround removed), aee25b1 (plaque 5 in frame on "more"; "Nature's just the floor!" square on all five plaques with the read-along on the riser under the header; the crane arrives at the sign 0.3 s before E's cut), af310f1 (9:16 page shots fill the frame), fc51bb8 (the hero carbon lingers in its leaf with a halo, then lands in the slice; rings sized to the slice), 44a34e1 (EDIT.md). qa-fit passes in both aspects (quiet server). Final review frames: scratchpad qz-d/final-l and qz-d/final-p (30 times each, with contact sheets).
+Self-scores (both aspects): bonus 4 on every row (Style ~4: period kit models, split-flap board, letterpress tags; the canopy is the weakest image); br1 4–5 (Style 5: the halftone front page); br2 4 (the medal relief could be crisper; the snap moment works).
+Still open if the director wants more: a calmer canopy (fewer molecules near the lens), leaf normal maps, the medal's relief contrast, the 9:16 hostess arm crossing the PREDICTED card at 144.6.
+
 State at 52ddfab (2026-10-02). All three sections run end to end on the real shared heroes (A's studio, B's puppets/podium/verdict, E's floor row). `npx tsc` is clean on my files; `render/qa-fit.ts --from 106 --to 152` passed in both aspects at f455089. EDIT.md block `## D · BONUS + BR1 + BR2` is written (shot table, recipes, commands, gotchas). copy.ts block `D · BONUS + BR1 + BR2` holds every word (BONUS, BR1, BR2).
 
 ## Commits so far
