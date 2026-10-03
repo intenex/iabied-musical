@@ -62,6 +62,30 @@ export const SHARED = {
 
 // ============================================================== A · INTRO + V1 + PRE (builder A)
 
+/**
+ * THE PAGE (heroes/ft-page.ts; every section that shows the pad). SETUP.
+ * The pad's own printed words (blue, small) and the values inked into its
+ * header; PROJECT and WITNESSED BY come from SHARED.header.
+ */
+export const FT_PAGE = {
+  print: { date: 'DATE', page: 'PAGE', brand: "ENGINEER'S COMPUTATION PAD · 5 MM SQUARES" },
+  /** inked after DATE (no real dates: storyboard › Don'ts) */
+  date: 'DAY ONE',
+  /** inked after PAGE */
+  pageNo: '1 OF 1',
+};
+
+/**
+ * THE COUNTERS (heroes/ft-gap.ts; every section that shows them). SETUP.
+ * Plates come from SHARED.tries; these are the small words stamped in the steel.
+ */
+export const FT_GAP = {
+  /** under the reset knob of the left counter */
+  reset: 'RESET',
+  /** where the right counter's reset knob should be (it has none) */
+  noReset: 'NO RESET',
+};
+
 // ============================================================== B · CH1 + CH2 (builder B)
 /**
  * THE CHORUS KIT's words (heroes/ft-chorus.ts; ch1 and ch2 here, the final

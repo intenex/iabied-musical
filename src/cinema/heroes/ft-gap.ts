@@ -1,0 +1,708 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import type { Cinema } from '../cinema.ts';
+import { fitText, drawFitted } from '../kit/fit.ts';
+import { seg, clamp01 } from '../kit/anim.ts';
+import { minJerk } from '../kit/motion.ts';
+import { NBONES, boneFrames, buildHandGeometry, clonePose, handField, restPose, skinMaterial, type HandPose } from './ay-hand.ts';
+import { SHARED, FT_GAP } from '../songs/try/copy.ts';
+import { FtPage, PAGE, mkCanvas, mkTexture, h2, vnoise2, pageFontsReady } from './ft-page.ts';
+
+/**
+ * THE TRIES COUNTERS AND THE REACHING HAND (No. 13 "First Try", builder A;
+ * docs/storyboard-13.md › Recurring devices 2). The film's deadpan anchor: two
+ * mechanical counters, one each side of THE GAP. Stamped satin-steel housings,
+ * black number wheels with white digits behind a small glazed window, a front
+ * plate with the label pressed into it, a plunger on top that dips with every
+ * click. The left one (`TRIES`) rolls on every retry and can spin freely; the
+ * right one (`TRY 1 OF 1`, red plate) never moves and has no reset knob
+ * (a capped hole stamped `NO RESET`). Plus THE REACHING HAND: No. 02's
+ * anatomical hand (heroes/ay-hand.ts) that reaches across the line, optionally
+ * holding a chrome wrench, and comes back empty.
+ *
+ *   import { FtGap, FtCounter, FtHand, buildWrench } from '../../../heroes/ft-gap.ts';
+ *   const gap = await FtGap.create(ctx.cin);               // in setup(): both counters (+ gap.hand if { hand: true })
+ *   gap.placeOn(page);                                      // sits them on the page at PAGE.counterL / counterR
+ *   ctx.group.add(gap.group);                               // (placeOn parents them to page.sheet instead)
+ *   gap.left.click(T.four, 2);                              // TRY 1 → TRY 2 on "four"
+ *   gap.left.spin(T.break, T.try, 412, 4000);               // runs freely from 412 to 4,000
+ *   update(ctx, sub) → gap.update(sub.t)
+ *
+ * FtCounter (a single counter; gap.left, gap.right):
+ *   new FtCounter({ digits (6 left, 4 right), plate (label text), red (false), reset (true), start (1) })
+ *   counter.group                         local frame (cm): origin on its base at the centre, +y up, +z the
+ *                                         window side (face it at the camera), x right. Size: COUNTER.w × h × d
+ *   counter.click(t, value?)              steps to `value` (default +1) at t: the plunger dips, the units wheel
+ *                                         rolls one digit with a little overshoot (carries roll the wheels above)
+ *   counter.spin(t0, t1, from, to, ease?) rolls continuously from `from` at t0 to `to` at t1 (default ease:
+ *                                         fast in the middle, minJerk); the plunger chatters
+ *   counter.relabel(t, text)              the plate reads `text` from t (e.g. SHARED.tries.rightFinal)
+ *   counter.value(t) → number             the reading at t (fractional while rolling)
+ *   counter.anchor(name) → local point    'window' (the digits' centre), 'plate', 'plunger', 'top'
+ *   counter.update(t)
+ * FtGap: { group, left, right, hand?, placeOn(page, o?), update(t) }. placeOn uses PAGE.counterL/R and
+ *   o = { yawL, yawR (rad, default facing the page's bottom edge), scale (1) }.
+ *
+ * FtHand (the reaching hand; skinned, meshed once at setup, ~1 s):
+ *   const hand = await FtHand.create(ctx.cin, { scale: 100 })   // metres → world units (100 = cm)
+ *   ctx.group.add(hand.group)   (or page.sheet.add(hand.group) and give page-local points)
+ *   hand.plan({ from, to, t0, t1, t2, t3, prop?: 'wrench', release?, lose?, palm? })
+ *       the wrist travels from → to (world/parent space) between t0 and t1 (minJerk, a slight arc up), holds
+ *       to t2, and goes back to `from` by t3. With prop 'wrench' the hand holds a chrome wrench; at `release`
+ *       the wrench is let go (it stays where it was let go, unless `lose` = true: it slips out of reach and
+ *       fades: the wrench can't fix anything over there). From release the fingers close on nothing.
+ *       `palm` = 'down' (default) | 'side'. Pose names: 'open' (reaching), 'grip' (round the wrench), 'empty'.
+ *   hand.update(t)    every sub-frame
+ *   hand.tip(t) → THREE.Vector3   the middle fingertip (parent space), for cameras and contact checks
+ *   buildWrench() → THREE.Group   a 15 cm chrome combination wrench (cm; long axis +x, centre at origin)
+ *
+ * Words: SHARED.tries (the plates), FT_GAP (the small stamped words; builder A's copy.ts block).
+ * Owner: builder A. Stable API; it only grows.
+ */
+
+// ---------------------------------------------------------------- dimensions (cm)
+export const COUNTER = {
+  w: 6.4,
+  h: 3.3,
+  d: 3.0,
+  /** a wheel's radius and width (cm) */
+  wheelR: 0.62,
+  wheelW: 0.62,
+  /** window glazing height (cm) */
+  winH: 0.9,
+  /** the plate (above the window) */
+  plateH: 0.95,
+};
+
+const DIGITS_PX = 128;
+
+/** the wheel strip: 10 digits around a cylinder (see the UV notes in wheelTexture) */
+let wheelTexP: THREE.CanvasTexture | null = null;
+function wheelTexture() {
+  if (wheelTexP) return wheelTexP;
+  // canvas x ↔ around the wheel (CylinderGeometry u), canvas y ↔ across the wheel
+  const W = DIGITS_PX * 10, H = DIGITS_PX;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = '#0d0d0f';
+  c.fillRect(0, 0, W, H);
+  // a faint machined ring at both edges
+  c.fillStyle = 'rgba(255,255,255,0.06)';
+  c.fillRect(0, 0, W, 5);
+  c.fillRect(0, H - 5, W, 5);
+  for (let d = 0; d < 10; d++) {
+    c.save();
+    c.translate((d + 0.5) * DIGITS_PX, H / 2);
+    c.rotate(-Math.PI / 2);
+    c.fillStyle = '#F4F1E8';
+    c.font = `700 ${Math.round(DIGITS_PX * 0.78)}px "Big Shoulders Display"`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(String(d), 0, DIGITS_PX * 0.04);
+    c.restore();
+  }
+  // worn paint specks
+  for (let k = 0; k < 400; k++) {
+    c.fillStyle = `rgba(0,0,0,${0.3 * h2(k, 101)})`;
+    c.fillRect(h2(k, 102) * W, h2(k, 103) * H, 1 + 2 * h2(k, 104), 1);
+  }
+  wheelTexP = mkTexture(cv);
+  return wheelTexP;
+}
+
+/** brushed steel: fine horizontal grain (roughness + colour variation) */
+let brushP: { map: THREE.CanvasTexture; rough: THREE.CanvasTexture } | null = null;
+function brushed() {
+  if (brushP) return brushP;
+  const W = 512, H = 512;
+  const [cv, c] = mkCanvas(W, H);
+  const [rv, r] = mkCanvas(W, H);
+  c.fillStyle = '#b8bcc0';
+  c.fillRect(0, 0, W, H);
+  r.fillStyle = '#6a6a6a';
+  r.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y++) {
+    const k = vnoise2(0, y / 3, 111) * 0.6 + h2(0, y, 112) * 0.4;
+    c.fillStyle = `rgba(${k > 0.5 ? '255,255,255' : '0,0,0'},${Math.abs(k - 0.5) * 0.25})`;
+    c.fillRect(0, y, W, 1);
+    r.fillStyle = `rgba(${k > 0.5 ? '255,255,255' : '0,0,0'},${Math.abs(k - 0.5) * 0.35})`;
+    r.fillRect(0, y, W, 1);
+  }
+  // handling marks
+  for (let k = 0; k < 60; k++) {
+    c.fillStyle = `rgba(60,55,50,${0.05 + 0.08 * h2(k, 113)})`;
+    c.beginPath();
+    c.ellipse(h2(k, 114) * W, h2(k, 115) * H, 6 + 20 * h2(k, 116), 4 + 10 * h2(k, 117), h2(k, 118) * 3, 0, 6.28);
+    c.fill();
+  }
+  brushP = { map: mkTexture(cv, true, true), rough: mkTexture(rv, false, true) };
+  return brushP;
+}
+
+/** the front plate: label pressed into steel, paint-filled (black on steel, or white on red enamel) */
+function plateCanvas(text: string, red: boolean, id: string) {
+  const W = 1024, H = Math.round((1024 * COUNTER.plateH) / (COUNTER.w - 0.5));
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = red ? '#B5161B' : '#C3C7CB';
+  c.fillRect(0, 0, W, H);
+  // enamel / satin texture
+  for (let k = 0; k < 2000; k++) {
+    c.fillStyle = `rgba(${h2(k, 121) > 0.5 ? '255,255,255' : '0,0,0'},${0.04 * h2(k, 122)})`;
+    c.fillRect(h2(k, 123) * W, h2(k, 124) * H, 2, 1);
+  }
+  // a pressed border line
+  c.strokeStyle = red ? 'rgba(255,230,220,0.55)' : 'rgba(30,30,32,0.55)';
+  c.lineWidth = 5;
+  c.strokeRect(14, 12, W - 28, H - 24);
+  const r = fitText(c, text, { x: 40, y: 18, w: W - 80, h: H - 36 }, { id, family: 'Big Shoulders Display', weight: 900, maxSize: H * 0.78, minSize: 20, tracking: 0.14, align: 'center', valign: 'middle', upper: true, padding: 2 });
+  // the pressed letters: a highlight below-right, a shadow above-left, then the fill
+  c.fillStyle = red ? 'rgba(80,0,0,0.6)' : 'rgba(255,255,255,0.7)';
+  c.save();
+  c.translate(2, 3);
+  drawFitted(c, r);
+  c.restore();
+  c.fillStyle = red ? '#F6EFE6' : '#141416';
+  drawFitted(c, r);
+  // rivets
+  for (const x of [26, W - 26]) {
+    const g = c.createRadialGradient(x - 3, H / 2 - 3, 1, x, H / 2, 10);
+    g.addColorStop(0, '#eeeeee');
+    g.addColorStop(1, '#55585c');
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(x, H / 2, 9, 0, 6.28);
+    c.fill();
+  }
+  return cv;
+}
+
+function smallLabel(text: string, id: string) {
+  const [cv, c] = mkCanvas(512, 128);
+  const r = fitText(c, text, { x: 0, y: 0, w: 512, h: 128 }, { id, family: 'Martian Mono', weight: 500, maxSize: 80, minSize: 12, tracking: 0.16, align: 'center', valign: 'middle', upper: true, padding: 4 });
+  c.fillStyle = 'rgba(20,20,22,0.85)';
+  drawFitted(c, r);
+  return mkTexture(cv);
+}
+
+interface Key {
+  t0: number;
+  t1: number;
+  from: number;
+  to: number;
+  kind: 'click' | 'spin';
+  ease?: (u: number) => number;
+}
+
+export interface CounterOpts {
+  digits?: number;
+  plate?: string;
+  red?: boolean;
+  reset?: boolean;
+  start?: number;
+}
+
+export class FtCounter {
+  readonly group = new THREE.Group();
+  readonly digits: number;
+  private keys: Key[] = [];
+  private wheels: THREE.Mesh[] = [];
+  private plunger: THREE.Group;
+  private plates: { t: number; mat: THREE.MeshStandardMaterial }[] = [];
+  private plateMesh: THREE.Mesh;
+  private start: number;
+  private red: boolean;
+  private idBase: string;
+
+  constructor(o: CounterOpts = {}) {
+    this.digits = o.digits ?? 6;
+    this.start = o.start ?? 1;
+    this.red = !!o.red;
+    this.idBase = `try/counter/${this.red ? 'right' : 'left'}`;
+    const C = COUNTER;
+    const B = brushed();
+    const steel = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: B.map, roughnessMap: B.rough, metalness: 0.92, roughness: 0.42, clearcoat: 0.15 });
+    steel.envMapIntensity = 0.5;
+    const dark = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.6 });
+    // the housing (a rounded box sitting on a slightly wider foot)
+    const body = new THREE.Mesh(new RoundedBoxGeometry(C.w, C.h, C.d, 4, 0.28), steel);
+    body.position.y = C.h / 2 + 0.15;
+    const foot = new THREE.Mesh(new RoundedBoxGeometry(C.w + 0.5, 0.3, C.d + 0.4, 3, 0.1), steel);
+    foot.position.y = 0.15;
+    this.group.add(body, foot);
+    // screws in the foot
+    for (const sx of [-1, 1]) {
+      const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.06, 16), steel);
+      sc.position.set(sx * (C.w / 2 + 0.05), 0.31, C.d / 2 + 0.05);
+      this.group.add(sc);
+    }
+    // the window: a dark recess with the wheels inside, glazed
+    const winW = this.digits * (C.wheelW + 0.08) + 0.2;
+    const winY = 0.15 + C.h * 0.36;
+    // the window's dark surround (the wheels stand just proud of the housing's face, behind the glass)
+    const recess = new THREE.Mesh(new THREE.PlaneGeometry(winW + 0.16, C.winH + 0.16), dark);
+    recess.position.set(0, winY, C.d / 2 + 0.003);
+    this.group.add(recess);
+    const wtex = wheelTexture();
+    const wheelMat = new THREE.MeshStandardMaterial({ map: wtex, roughness: 0.55, metalness: 0.0 });
+    wheelMat.envMapIntensity = 0.3;
+    const wheelGeo = new THREE.CylinderGeometry(C.wheelR, C.wheelR, C.wheelW, 40, 1, false);
+    for (let i = 0; i < this.digits; i++) {
+      const w = new THREE.Mesh(wheelGeo, wheelMat);
+      w.rotation.z = -Math.PI / 2; // axis along +x
+      const pivot = new THREE.Group();
+      // wheel 0 (units) is rightmost
+      pivot.position.set(winW / 2 - 0.1 - (C.wheelW + 0.08) * (i + 0.5), winY, C.d / 2 - C.wheelR + 0.07);
+      pivot.add(w);
+      this.group.add(pivot);
+      this.wheels.push(pivot as unknown as THREE.Mesh);
+    }
+    // the glazing: a thin pane with a faint reflection
+    const glass = new THREE.Mesh(
+      new THREE.PlaneGeometry(winW + 0.1, C.winH + 0.1),
+      new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0, clearcoat: 1, depthWrite: false }),
+    );
+    glass.position.set(0, winY, C.d / 2 + 0.09);
+    this.group.add(glass);
+    // a bezel round the window
+    const bezelShape = new THREE.Shape();
+    const bw = winW / 2 + 0.22, bh = C.winH / 2 + 0.22;
+    bezelShape.moveTo(-bw, -bh);
+    bezelShape.lineTo(bw, -bh);
+    bezelShape.lineTo(bw, bh);
+    bezelShape.lineTo(-bw, bh);
+    const hole = new THREE.Path();
+    hole.moveTo(-winW / 2 - 0.04, -C.winH / 2 - 0.04);
+    hole.lineTo(-winW / 2 - 0.04, C.winH / 2 + 0.04);
+    hole.lineTo(winW / 2 + 0.04, C.winH / 2 + 0.04);
+    hole.lineTo(winW / 2 + 0.04, -C.winH / 2 - 0.04);
+    bezelShape.holes.push(hole);
+    const bezel = new THREE.Mesh(new THREE.ExtrudeGeometry(bezelShape, { depth: 0.08, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), steel);
+    bezel.position.set(0, winY, C.d / 2 + 0.02);
+    this.group.add(bezel);
+    // the plate above the window
+    const plateY = 0.15 + C.h * 0.76;
+    this.plateMesh = new THREE.Mesh(new THREE.BoxGeometry(C.w - 0.5, C.plateH, 0.06), steel);
+    this.plateMesh.position.set(0, plateY, C.d / 2 + 0.02);
+    this.group.add(this.plateMesh);
+    this.relabel(-1e9, o.plate ?? (this.red ? SHARED.tries.right : SHARED.tries.left));
+    // the plunger on top (it dips on each click)
+    this.plunger = new THREE.Group();
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.7, 24), steel);
+    stem.position.y = 0.35;
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.5, 0.28, 32), new THREE.MeshPhysicalMaterial({ color: this.red ? 0x8f1015 : 0x161618, roughness: 0.35, clearcoat: 0.8 }));
+    cap.position.y = 0.78;
+    this.plunger.add(stem, cap);
+    this.plunger.position.set(C.w * 0.28, 0.15 + C.h, 0);
+    this.group.add(this.plunger);
+    // the reset knob (right side), or its capped hole with NO RESET
+    const side = new THREE.Group();
+    side.position.set(C.w / 2 + 0.02, 0.15 + C.h * 0.45, 0.2);
+    if (o.reset ?? !this.red) {
+      const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.5, 24), new THREE.MeshPhysicalMaterial({ color: 0x161618, roughness: 0.4, clearcoat: 0.6 }));
+      knob.rotation.z = Math.PI / 2;
+      knob.position.x = 0.25;
+      side.add(knob);
+      const lab = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.4), new THREE.MeshStandardMaterial({ map: smallLabel(FT_GAP.reset, `${this.idBase}/reset`), transparent: true, roughness: 0.6 }));
+      lab.rotation.y = Math.PI / 2;
+      lab.position.set(0.02, -0.75, 0);
+      side.add(lab);
+    } else {
+      const plug = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.06, 24), new THREE.MeshStandardMaterial({ color: 0x8f1015, roughness: 0.5 }));
+      plug.rotation.z = Math.PI / 2;
+      side.add(plug);
+      const lab = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 0.45), new THREE.MeshStandardMaterial({ map: smallLabel(FT_GAP.noReset, `${this.idBase}/noreset`), transparent: true, roughness: 0.6 }));
+      lab.rotation.y = Math.PI / 2;
+      lab.position.set(0.02, -0.75, 0);
+      side.add(lab);
+    }
+    this.group.add(side);
+    // a little stamped "NO RESET" also on the front for the right counter (so it reads in a front view)
+    if (this.red) {
+      const lab = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.42), new THREE.MeshStandardMaterial({ map: smallLabel(FT_GAP.noReset, `${this.idBase}/noreset-front`), transparent: true, roughness: 0.6 }));
+      lab.position.set(0, 0.15 + C.h * 0.1, C.d / 2 + 0.005);
+      this.group.add(lab);
+    }
+  }
+
+  relabel(t: number, text: string) {
+    const tex = mkTexture(plateCanvas(text, this.red, `${this.idBase}/plate`));
+    const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: this.red ? 0.35 : 0.45, metalness: this.red ? 0.1 : 0.85 });
+    mat.envMapIntensity = 0.5;
+    this.plates.push({ t, mat });
+    this.plates.sort((a, b) => a.t - b.t);
+    return this;
+  }
+
+  click(t: number, value?: number) {
+    const from = this.keys.length ? this.keys[this.keys.length - 1].to : this.start;
+    this.keys.push({ t0: t, t1: t + 0.09, from, to: value ?? from + 1, kind: 'click' });
+    this.keys.sort((a, b) => a.t0 - b.t0);
+    return this;
+  }
+
+  spin(t0: number, t1: number, from: number, to: number, ease?: (u: number) => number) {
+    this.keys.push({ t0, t1, from, to, kind: 'spin', ease });
+    this.keys.sort((a, b) => a.t0 - b.t0);
+    return this;
+  }
+
+  value(t: number) {
+    let v = this.start;
+    for (const k of this.keys) {
+      if (t < k.t0) break;
+      if (t >= k.t1) {
+        v = k.to;
+        continue;
+      }
+      const u = (t - k.t0) / (k.t1 - k.t0);
+      if (k.kind === 'click') {
+        // a click: snap with a little overshoot
+        const e = 1 - Math.pow(1 - u, 3) + Math.sin(u * Math.PI) * 0.12;
+        v = k.from + (k.to - k.from) * e;
+      } else v = k.from + (k.to - k.from) * (k.ease ?? minJerk)(u);
+      break;
+    }
+    return v;
+  }
+
+  /** plunger depression 0..1 */
+  private press(t: number) {
+    let p = 0;
+    for (const k of this.keys) {
+      if (k.kind === 'click') {
+        const a = t - k.t0 + 0.04;
+        if (a > 0 && a < 0.22) p = Math.max(p, a < 0.05 ? a / 0.05 : Math.exp(-(a - 0.05) / 0.05));
+      } else if (t >= k.t0 && t < k.t1) p = Math.max(p, 0.5 + 0.5 * Math.sin((t - k.t0) * 70));
+    }
+    return p;
+  }
+
+  anchor(name: 'window' | 'plate' | 'plunger' | 'top') {
+    const C = COUNTER;
+    if (name === 'window') return new THREE.Vector3(0, 0.15 + C.h * 0.36, C.d / 2 + 0.1);
+    if (name === 'plate') return new THREE.Vector3(0, 0.15 + C.h * 0.76, C.d / 2 + 0.06);
+    if (name === 'plunger') return new THREE.Vector3(C.w * 0.28, 0.15 + C.h + 0.9, 0);
+    return new THREE.Vector3(0, 0.15 + C.h, 0);
+  }
+
+  update(t: number) {
+    const v = Math.max(0, this.value(t));
+    for (let i = 0; i < this.digits; i++) {
+      const p = Math.pow(10, i);
+      const below = v % p; // the part shown by lower wheels
+      let pos = Math.floor(v / p) % 10;
+      // a carry: this wheel turns during the last unit of the lower wheels' range
+      if (i > 0) pos += clamp01(below - (p - 1));
+      else pos = v % 10;
+      // turn the wheel so digit `pos` faces the window (next digit rolls up from below)
+      (this.wheels[i] as unknown as THREE.Group).rotation.x = -((pos + 0.5) / 10) * Math.PI * 2;
+    }
+    let cur = this.plates[0];
+    for (const pl of this.plates) if (t >= pl.t) cur = pl;
+    this.plateMesh.material = this.plateFaces(cur.mat);
+    this.plunger.position.y = 0.15 + COUNTER.h - 0.32 * this.press(t);
+  }
+
+  private faceCache = new Map<THREE.Material, THREE.Material[]>();
+  private plateFaces(front: THREE.Material) {
+    let f = this.faceCache.get(front);
+    if (!f) {
+      const side = (this.group.children[0] as THREE.Mesh).material as THREE.Material;
+      // BoxGeometry groups: +x, -x, +y, -y, +z (front), -z
+      f = [side, side, side, side, front, side];
+      this.faceCache.set(front, f);
+    }
+    return f;
+  }
+}
+
+// ---------------------------------------------------------------- the wrench
+/** a 15 cm chrome combination wrench (cm): long axis +x, centred, flat in the x-y plane... lying flat: thickness along z */
+export function buildWrench() {
+  const g = new THREE.Group();
+  const chrome = new THREE.MeshPhysicalMaterial({ color: 0xe6e8ec, metalness: 1, roughness: 0.12, clearcoat: 0.3 });
+  chrome.envMapIntensity = 1.0;
+  // the shank: a tapered, slightly dished bar
+  const sh = new THREE.Shape();
+  sh.moveTo(-5.2, -0.55);
+  sh.lineTo(5.0, -0.42);
+  sh.lineTo(5.0, 0.42);
+  sh.lineTo(-5.2, 0.55);
+  sh.closePath();
+  const shank = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.38, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.1, bevelSegments: 3 }), chrome);
+  shank.position.z = -0.19;
+  g.add(shank);
+  // the open end (left): a jaw at 15°
+  const open = new THREE.Shape();
+  open.absarc(0, 0, 1.45, 0, Math.PI * 2, false);
+  const jaw = new THREE.Path();
+  jaw.moveTo(-1.6, -0.55);
+  jaw.lineTo(0.15, -0.55);
+  jaw.absarc(0.15, 0, 0.55, -Math.PI / 2, Math.PI / 2, false);
+  jaw.lineTo(-1.6, 0.55);
+  jaw.closePath();
+  open.holes.push(jaw);
+  const openM = new THREE.Mesh(new THREE.ExtrudeGeometry(open, { depth: 0.5, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.08, bevelSegments: 3, curveSegments: 32 }), chrome);
+  openM.position.set(-6.1, 0, -0.25);
+  openM.rotation.z = 0.26;
+  g.add(openM);
+  // the ring end (right): a 12-point box ring
+  const ring = new THREE.Shape();
+  ring.absarc(0, 0, 1.25, 0, Math.PI * 2, false);
+  const pts = new THREE.Path();
+  for (let k = 0; k <= 24; k++) {
+    const a = (k / 24) * Math.PI * 2;
+    const r = k % 2 ? 0.62 : 0.72;
+    if (k === 0) pts.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else pts.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ring.holes.push(pts);
+  const ringM = new THREE.Mesh(new THREE.ExtrudeGeometry(ring, { depth: 0.6, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.08, bevelSegments: 3, curveSegments: 32 }), chrome);
+  ringM.position.set(5.9, 0, -0.3);
+  g.add(ringM);
+  return g;
+}
+
+// ---------------------------------------------------------------- the hand
+const POSES: Record<'open' | 'grip' | 'empty', HandPose> = (() => {
+  const open = restPose();
+  open.fingers.forEach((f, i) => {
+    f.flex = [0.08 + 0.03 * i, 0.12 + 0.03 * i, 0.06];
+  });
+  open.thumb = { flex0: 0.05, swing: 0.15, roll: 0, flex: [0.1, 0.1] };
+  const grip = clonePose(open);
+  grip.fingers.forEach((f) => {
+    f.flex = [0.95, 1.25, 0.7];
+  });
+  grip.thumb = { flex0: 0.55, swing: 0.25, roll: -0.4, flex: [0.4, 0.45] };
+  const empty = clonePose(open);
+  empty.fingers.forEach((f, i) => {
+    f.flex = [0.85 + 0.05 * i, 1.45, 0.95];
+  });
+  empty.thumb = { flex0: 0.6, swing: 0.2, roll: -0.5, flex: [0.5, 0.6] };
+  return { open, grip, empty };
+})();
+
+function mixPose(a: HandPose, b: HandPose, k: number): HandPose {
+  const P = clonePose(a);
+  P.fingers.forEach((f, i) => {
+    f.yaw = a.fingers[i].yaw + (b.fingers[i].yaw - a.fingers[i].yaw) * k;
+    f.roll = a.fingers[i].roll + (b.fingers[i].roll - a.fingers[i].roll) * k;
+    f.flex = f.flex.map((x, j) => x + (b.fingers[i].flex[j] - x) * k) as [number, number, number];
+  });
+  const ta = a.thumb, tb = b.thumb;
+  P.thumb = { flex0: ta.flex0 + (tb.flex0 - ta.flex0) * k, swing: ta.swing + (tb.swing - ta.swing) * k, roll: ta.roll + (tb.roll - ta.roll) * k, flex: [ta.flex[0] + (tb.flex[0] - ta.flex[0]) * k, ta.flex[1] + (tb.flex[1] - ta.flex[1]) * k] };
+  return P;
+}
+
+let handGeoP: Promise<THREE.BufferGeometry> | null = null;
+function handGeometry() {
+  handGeoP ??= (async () => {
+    const field = handField(POSES.open);
+    const geo = buildHandGeometry(POSES.open, field, { cell: 0.0011 });
+    geo.computeBoundingSphere();
+    return geo;
+  })();
+  return handGeoP;
+}
+
+export interface HandPlan {
+  from: THREE.Vector3;
+  to: THREE.Vector3;
+  t0: number;
+  t1: number;
+  t2: number;
+  t3: number;
+  prop?: 'wrench';
+  release?: number;
+  lose?: boolean;
+  palm?: 'down' | 'side';
+}
+
+export class FtHand {
+  readonly group = new THREE.Group();
+  readonly root = new THREE.Group();
+  readonly bones: THREE.Bone[];
+  readonly mesh: THREE.SkinnedMesh;
+  readonly mat: THREE.MeshPhysicalMaterial;
+  readonly wrench: THREE.Group;
+  private plans: HandPlan[] = [];
+  private scale: number;
+
+  private constructor(cin: Cinema, geo: THREE.BufferGeometry, scale: number) {
+    this.scale = scale;
+    this.mat = skinMaterial({ color: 0xc89a7e });
+    this.mat.envMap = cin.envMap;
+    this.mat.envMapIntensity = 0.08;
+    // the skin's relief is authored in metres: scale its bump to the world
+    const inner = this.mat.onBeforeCompile;
+    this.mat.onBeforeCompile = (sh, r) => {
+      inner.call(this.mat, sh, r);
+      sh.fragmentShader = sh.fragmentShader.replace('normal = bumpN(normal, -vViewPosition, gH);', `normal = bumpN(normal, -vViewPosition, gH * ${scale.toFixed(1)});`);
+    };
+    this.mat.customProgramCacheKey = () => `ft-skin-${scale}`;
+    this.group.add(this.root);
+    this.root.scale.setScalar(scale);
+    this.bones = Array.from({ length: NBONES }, () => {
+      const b = new THREE.Bone();
+      b.matrixAutoUpdate = false;
+      this.root.add(b);
+      return b;
+    });
+    const bind = boneFrames(POSES.open);
+    this.bones.forEach((b, i) => b.matrix.copy(bind[i]));
+    this.mesh = new THREE.SkinnedMesh(geo, this.mat);
+    this.mesh.frustumCulled = false;
+    this.root.add(this.mesh);
+    this.root.updateMatrixWorld(true);
+    this.mesh.bind(new THREE.Skeleton(this.bones), this.mesh.matrixWorld);
+    this.wrench = buildWrench();
+    this.wrench.visible = false;
+    this.group.add(this.wrench);
+    this.group.visible = false;
+  }
+
+  static async create(cin: Cinema, o: { scale?: number } = {}) {
+    const geo = await handGeometry();
+    return new FtHand(cin, geo, o.scale ?? 100);
+  }
+
+  plan(p: HandPlan) {
+    this.plans.push(p);
+    return this;
+  }
+
+  private active(t: number) {
+    return this.plans.find((p) => t >= p.t0 - 0.05 && t <= p.t3 + 0.05);
+  }
+
+  /** the wrist position (parent space) at t for plan p */
+  private wristAt(p: HandPlan, t: number) {
+    const out = new THREE.Vector3();
+    let u: number;
+    if (t < p.t1) u = minJerk(seg(t, p.t0, p.t1));
+    else if (t < p.t2) u = 1;
+    else u = 1 - minJerk(seg(t, p.t2, p.t3));
+    out.lerpVectors(p.from, p.to, u);
+    // a slight arc up out of the paper on the way
+    out.y += Math.sin(u * Math.PI) * 0.06 * p.from.distanceTo(p.to) * (t < p.t2 ? 1 : 0.5);
+    return out;
+  }
+
+  tip(t: number) {
+    const p = this.active(t);
+    if (!p) return new THREE.Vector3();
+    this.update(t);
+    const v = new THREE.Vector3(0.19, 0, 0);
+    return this.root.localToWorld(v);
+  }
+
+  update(t: number) {
+    const p = this.active(t);
+    this.group.visible = !!p;
+    if (!p) return;
+    const w = this.wristAt(p, t);
+    // orientation: fingers along the reach (from → to), back of the hand up (palm down) or to the side
+    const dir = p.to.clone().sub(p.from).normalize();
+    const up = new THREE.Vector3(0, 1, 0);
+    const z = new THREE.Vector3().crossVectors(dir, up).normalize();
+    const y = new THREE.Vector3().crossVectors(z, dir).normalize();
+    const m = new THREE.Matrix4().makeBasis(dir, y, z);
+    if (p.palm === 'side') m.multiply(new THREE.Matrix4().makeRotationX(-Math.PI / 2));
+    // a slight downward pitch toward the page while reaching
+    m.multiply(new THREE.Matrix4().makeRotationZ(-0.12));
+    this.root.position.copy(w);
+    this.root.quaternion.setFromRotationMatrix(m);
+    this.root.scale.setScalar(this.scale);
+    // pose
+    const holding = p.prop === 'wrench' && (p.release === undefined || t < p.release);
+    let P: HandPose;
+    if (holding) P = POSES.grip;
+    else if (p.release !== undefined && t >= p.release) P = mixPose(POSES.open, POSES.empty, minJerk(seg(t, p.release + 0.15, p.release + 0.6)));
+    else P = mixPose(POSES.open, POSES.empty, t > p.t2 ? minJerk(seg(t, p.t2, p.t2 + 0.4)) : 0);
+    const F = boneFrames(P);
+    this.bones.forEach((b, i) => {
+      b.matrix.copy(F[i]);
+      b.matrixWorldNeedsUpdate = true;
+    });
+    this.root.updateMatrixWorld(true);
+    // the wrench: in the grip (across the palm), or let go
+    if (p.prop === 'wrench') {
+      this.wrench.visible = true;
+      const inHand = (tt: number) => {
+        const wp = this.wristAt(p, tt);
+        const q = new THREE.Quaternion().setFromRotationMatrix(m);
+        // the grip point: under the palm, across the fingers (hand frame metres → world)
+        const off = new THREE.Vector3(0.085, -0.03, 0.0).multiplyScalar(this.scale).applyQuaternion(q);
+        const rq = q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, Math.PI / 2)));
+        return { pos: wp.add(off), quat: rq };
+      };
+      if (holding) {
+        const h = inHand(t);
+        this.wrench.position.copy(h.pos);
+        this.wrench.quaternion.copy(h.quat);
+        this.wrench.scale.setScalar(1);
+      } else {
+        const h = inHand(p.release!);
+        const a = t - p.release!;
+        if (p.lose) {
+          // it slips away (out of reach) and fades
+          this.wrench.position.copy(h.pos).addScaledVector(dir, a * 6).add(new THREE.Vector3(0, -a * 2, 0));
+          this.wrench.quaternion.copy(h.quat).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(a * 2, a * 1.3, 0)));
+          this.wrench.scale.setScalar(Math.max(0.001, 1 - seg(a, 0.4, 1.2)));
+        } else {
+          this.wrench.position.copy(h.pos);
+          this.wrench.position.y = Math.max(0.3, h.pos.y - a * a * 400);
+          this.wrench.quaternion.copy(h.quat);
+        }
+      }
+    } else this.wrench.visible = false;
+  }
+}
+
+// ---------------------------------------------------------------- the pair
+export class FtGap {
+  readonly group = new THREE.Group();
+  readonly left: FtCounter;
+  readonly right: FtCounter;
+  hand?: FtHand;
+  private constructor() {
+    this.left = new FtCounter({ digits: 6, plate: SHARED.tries.left, start: 1 });
+    this.right = new FtCounter({ digits: 4, plate: SHARED.tries.right, red: true, reset: false, start: 1 });
+    this.left.group.position.set(PAGE.counterL.x, 0, -PAGE.counterL.y);
+    this.right.group.position.set(PAGE.counterR.x, 0, -PAGE.counterR.y);
+    this.group.add(this.left.group, this.right.group);
+  }
+
+  static async create(cin: Cinema, o: { hand?: boolean; handScale?: number } = {}) {
+    await pageFontsReady();
+    const g = new FtGap();
+    if (o.hand) {
+      g.hand = await FtHand.create(cin, { scale: o.handScale ?? 100 });
+      g.group.add(g.hand.group);
+    }
+    return g;
+  }
+
+  /** sit both counters on the page (parents them to page.sheet: page-local) */
+  placeOn(page: FtPage, o: { yawL?: number; yawR?: number; scale?: number } = {}) {
+    const s = o.scale ?? 1;
+    for (const [c, a, yaw] of [
+      [this.left, PAGE.counterL, o.yawL ?? 0.06],
+      [this.right, PAGE.counterR, o.yawR ?? -0.06],
+    ] as const) {
+      page.sheet.add(c.group);
+      // counter local +y = page +z (up out of the paper); counter +z (window) = page -y (toward the reader)
+      c.group.position.set(a.x, a.y, 0.02);
+      c.group.rotation.set(Math.PI / 2, yaw, 0);
+      c.group.scale.setScalar(s);
+    }
+    return this;
+  }
+
+  update(t: number) {
+    this.left.update(t);
+    this.right.update(t);
+    this.hand?.update(t);
+  }
+}
+
