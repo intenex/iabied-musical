@@ -63,7 +63,9 @@ const F2 = { l: { a: V(-1.7, 1.05, -7.6), b: V(-1.45, 1.1, -6.6), tgt: V(0.3, 1.
 const F2_LINES = { z: [-2.3, -2.55, -2.8, -2.45, -2.7, -2.95], y: [1.35, 1.62, 1.89, 2.16, 2.43, 2.7], height: 0.13, x0: 2.3 };
 /** F3: the long bell aisle (cross aisle 1, bells on both walls, rows 0..9), from its far end back to the main aisle */
 const BELLS = { cross: 1, rows: 10, sides: [1, -1] };
-const F3 = { l: { a: V(17.5, 3.2, 0.25), b: V(13.2, 2.35, 0.12), tgt: V(0, 1.85, 0), fov: 40 }, p: { a: V(17.5, 3.4, 0.25), b: V(13.6, 2.5, 0.12), tgt: V(0, 2.0, 0), fov: 62 } };
+/** (inside the bell aisle near its main-aisle end, looking down it: the bells on both walls recede, big and close,
+ *  ears turning back toward us on "listening"; z is relative to the aisle's centre line) */
+const F3 = { l: { a: V(2.3, 1.62, 0.28), b: V(4.0, 1.7, 0.16), tgt: V(22, 1.86, 0), fov: 42 }, p: { a: V(2.3, 1.6, 0.25), b: V(3.8, 1.68, 0.14), tgt: V(22, 1.95, 0), fov: 64 } };
 /** F3/F4: the script streaming down the bell aisle (heights; z offsets from the aisle's centre; body height) */
 const AISLE_LINES = { y: [2.0, 2.24, 2.48, 2.12, 2.36, 2.6, 2.06, 2.3], dz: [0.45, 0.3, 0.55, -0.35, -0.5, 0.2, -0.2, 0.4], height: 0.14 };
 /** F4: close on the bell nearest this point (x on the +x side, the near block's back face), offset from its gong */
@@ -76,7 +78,11 @@ const F5 = { l: { a: V(0.95, 0.22, -17.7), b: V(0.8, 0.3, -18.0), fov: 52 }, p: 
 const F6 = { l: { a: V(1.05, 8.1, -17.3), b: V(1.6, 8.6, -16.2), fov: 38 }, p: { a: V(0.9, 8.2, -17.0), b: V(1.3, 8.8, -15.8), fov: 56 } };
 const F6_HOLD = 0.9;
 /** F7: in front of the printer (offset from its print line) and where it looks */
-const F7 = { l: { a: V(0.34, 0.16, 0.46), b: V(0.28, 0.13, 0.4), look: V(-0.08, 0.02, -0.2), fov: 32 }, p: { a: V(0.26, 0.18, 0.56), b: V(0.22, 0.15, 0.5), look: V(-0.06, 0.04, -0.2), fov: 46 } };
+/** (close on the paper over the printer: the camera follows the first THEOREM line as it rises out of the platen;
+ *  offset from that line's point, and how far the look leads it) */
+const F7 = { l: { a: V(0.1, 0.12, 0.3), b: V(0.08, 0.1, 0.25), look: V(0, 0.015, 0), fov: 30 }, p: { a: V(0.08, 0.14, 0.36), b: V(0.06, 0.12, 0.3), look: V(0, 0.02, 0), fov: 44 } };
+/** the printed job F7 follows (B's canonical program prints it on line 7's "smart") */
+const F7_MATCH = 'THEOREM (MINOR)';
 /** F8a: in front of the panel (offset from its centre: the panel faces −z), slow push */
 const F8A = { l: { a: V(0.7, -0.5, -3.0), b: V(0.55, -0.45, -2.6), drop: 0.42, fov: 34 }, p: { a: V(0.5, -0.6, -4.0), b: V(0.4, -0.55, -3.5), drop: 0.55, fov: 52 } };
 /** F8b: behind the tripod down the aisle to the paling skylight */
@@ -184,6 +190,8 @@ interface State {
   threads: SeedThreads;
   river: SeedRiver;
   bell: number;
+  /** the tape line of the first THEOREM print (found once the log is compiled) */
+  theorem?: number;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -296,12 +304,13 @@ const section: CinemaSection = {
     } else if (shot === 'F7') {
       const C = F7[k];
       const u = easeInOutCubic(seg(t, b.f7, b.f8a));
-      const pr = W.log.anchor('print');
-      pos = pr.clone().add(C.a.clone().lerp(C.b, u));
-      tgt = pr.clone().add(C.look);
+      st.theorem = st.theorem ?? W.jobLine(F7_MATCH);
+      const ln = st.theorem >= 0 ? W.log.linePoint(st.theorem, t) : W.log.anchor('print');
+      pos = ln.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = ln.clone().add(C.look);
       fov = C.fov;
-      focus = pos.distanceTo(pr);
-      aperture = 0.012;
+      focus = pos.distanceTo(ln);
+      aperture = 0.006;
     } else if (shot === 'F8a') {
       const C = F8A[k];
       const u = easeInOutCubic(seg(t, b.f8a, b.f8b));
