@@ -95,6 +95,8 @@ const OUT_HEAT = { start: 0.18, perPlant: 0.06, wall: 0.5 };
 const MERCURY = { start: 0.12, perPlant: 0.12, wall: 0.86 };
 /** OUT: where the thermometer stands in its column (0..1; the HEAT LIMIT label sits right of it) */
 const THERMO_X = 0.32;
+/** OUT: the gauges and caption lift off over this long before the section ends */
+const GAUGES_OUT = 0.45;
 /** shutter: short on the push into the grass */
 const SHUTTER = { IN: 0.3, other: 0.5 };
 
@@ -398,7 +400,8 @@ function outCam(cin: Cinema, t: number) {
 /** the printed inset of the two gauges (FUEL beside HEAT) and the caption under them */
 function drawGauges(cin: Cinema, t: number) {
   const c = cin.hud;
-  const show = sm(t, T.fusion + 0.2, T.fusion + 0.7);
+  // prints on after "Fusion"; lifts off in the last GAUGES_OUT s (ch2 opens on the bare view)
+  const show = sm(t, T.fusion + 0.2, T.fusion + 0.7) * (1 - sm(t, T.end - GAUGES_OUT, T.end));
   if (show <= 0) return;
   const B = countersBox(cin);
   const box = cin.portrait ? { x: B.x, y: B.y, w: B.w * 0.62, h: B.h } : { x: B.x + B.w * 0.12, y: B.y, w: B.w * 0.62, h: B.h * 0.74 };
@@ -454,7 +457,7 @@ function drawGauges(cin: Cinema, t: number) {
   drawFitted(c, rn);
   c.restore();
   // the caption slip, on "heat's"
-  const cap = sm(t, T.heats - 0.1, T.heats + 0.35);
+  const cap = sm(t, T.heats - 0.1, T.heats + 0.35) * (1 - sm(t, T.end - GAUGES_OUT, T.end));
   if (cap > 0) {
     const cb = cin.portrait ? { x: B.x, y: B.y + B.h + 14, w: B.w, h: B.h * 0.36 } : { x: box.x, y: box.y + box.h + 12, w: box.w, h: box.h * 0.36 };
     slip(c, cb, C_V3.caption, { id: 'world/v3/caption', reveal: cap, size: cin.portrait ? 44 : 40, maxLines: 2 });
