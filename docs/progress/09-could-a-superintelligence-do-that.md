@@ -51,10 +51,10 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 | builder | owns | status |
 |---|---|---|
 | qz-a | intro, ch1; heroes `qz-studio.ts` (+ qz-rig, qz-fx, qz-house, qz-board, qz-glyph), `qz-chorus.ts` | **SIGNED OFF** (round 2: c6939de, EDIT 68d3b18). Rubric 4+ in both aspects, Style 4. Recheck the hostess shots after B's face work at the seams pass |
-| qz-b | v1; heroes `qz-puppets.ts` (+ parts, mesh, mat), `qz-podium.ts` | building. Sculpted puppets landed in 1aa2a81. **Director's appeal notes 1–7** (sent 2026-10-02) cover: the beehive shape, mouths sculpted into the lower face, the cat-eye wing, the skeptic's square jaw and hair, the hostess's neck. v1 is moving into Studio Nine. Resume note: `docs/progress/09-notes/qz-b.md` |
-| qz-c | v2, v3 | building. v2 on the studio with the X-ray film of the sealed box (9aecc2b). Resume note: `docs/progress/09-notes/qz-c.md` |
-| qz-d | bonus, br1, br2 | building. First passes: bonus 99b7292, br1 newspaper page 9585cb9, br2 04b8604. Open notes: the lyric over the FLOOR header at 149.5, a stray glove at 139, the tree leaves, the br2→final seam. Resume note: `docs/progress/09-notes/qz-d.md` |
-| qz-e | ch2, final, outro; hero `qz-plaques.ts` | building. First passes of all three are in (7ddacd9, 21c9976). Open: the held "try" must escalate (the set rising) without repeating D's ceiling shot; CRT strength report; portrait, qa-fit, review rounds, EDIT.md. Resume note: `docs/progress/09-notes/qz-e.md` |
+| qz-b | v1; heroes `qz-puppets.ts` (+ parts, mesh, mat), `qz-podium.ts` | Puppet appeal round 2 **approved** (ef8d4af; plus `cardFace`). Remaining small notes: a crisp bow tie, finer hair grooves. Building v1 in Studio Nine; director review pending |
+| qz-c | v2, v3 | **SIGNED OFF** (round 2: f446892). Rubric 4+ in both aspects, Style 5, Idea 5 |
+| qz-d | bonus, br1, br2 | Round 1 reviewed (e88c33e). **br1 signed off.** Round-2 notes for bonus and br2: the thesis tilt needs scale (an endless shaft); the hostess lit only blue at 145.8; the canopy; the 9:16 lyric over the nameplate |
+| qz-e | ch2, final, outro; hero `qz-plaques.ts` | Round 1 reviewed (25a63ed). Round-2 notes: the final repeats earlier compositions (make the rise visible); the near-black crane back; the storeroom `?` tags; the podium spot; vary ch2's echoes |
 
 ## Decisions and notes
 
