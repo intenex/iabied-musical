@@ -27,8 +27,8 @@ import type { FinalTimes } from './final-time.ts';
 
 // ---------------------------------------------------------------- tweakables
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-/** share of windows lit in the final (ch1/ch2 use the crowd's 0.55) */
-export const LIT = 0.48;
+/** share of windows lit in the final: one in ten fewer than ch1/ch2 (B lights 0.6 there; the book: ten percent dead) */
+export const LIT = 0.54;
 /** after the tap the lights go out over this window (s from the line's end; reaches QUIET_LIT) */
 export const QUIET = { from: 0.15, to: 2.9, lit: 0.0 };
 /** the tap: a lead before "tools" (s), the ripple's speed (m/s; huge = at once), per-window jitter (s) */
