@@ -75,3 +75,22 @@ Run both qa-fit commands again with `--w 1080 --h 1920`. In zsh, pass these flag
   - CRT switch-off (188.7–189.4)
 - qa-fit passes in both aspects. Round-4 frames: `scratchpad/qz-e/r4l` and `r4p`.
 - CRT strengths need no change: the tube curvature, scanlines, squeeze to a line, dot and afterglow all read.
+
+## Director round 2 (done)
+- **691ee86** · the final shows the rise in every shot:
+  - `final-shaft.ts`: chasing marquee bulbs on the fly tower's side walls, fixed to the tower; riding shots open the shutter, `RIDE_SHUTTER`
+  - the scrim from below against the streaking shaft
+  - the conditions with the shaft behind the board
+  - YES from below as the apron and the skeptic rise past the lens (`F1_HANG`)
+  - the WOULD IT? flip in a wide of the whole set in the shaft (`F2_WIDE`)
+  - the crane back to the set at about half the frame in the blazing shaft, the ceiling sign at the top (`G_END`)
+  - `RISE.max` 52 (the set's top stays under the sign)
+- **8af30e3** · outro:
+  - the storeroom push ends close on the first row's readable `?` tags (`DARK_AT` z −6, bulb in front, bigger tags, focus on the tags)
+  - the podium in a hard spot with a visible haze cone (`PODIUM_SPOT`, `PODIUM_BEAM_DENS`)
+- **8307a1f** · ch2:
+  - the scrim on a long lens past plaque 2
+  - the skeptic from low under YES
+  - the WOULD IT? flip from the audience past the TV camera (`G1_AIM`)
+- **24ea6c9** · EDIT.md.
+- qa-fit passes in both aspects. Round-5 frames: `scratchpad/qz-e/r5l` and `r5p`.
