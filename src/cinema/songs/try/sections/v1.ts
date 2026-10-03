@@ -25,14 +25,17 @@ import { aTries, SPIN_TO } from './a-tries.ts';
  *   RIGHT, row 3     the loop crosses the line: BREAK lands, and nothing else. The pen lies with no hand, the book
  *                    open and blank; slip 3: WITH THIS ONE, "NO ONE LEFT" MEANS EVERYONE.
  *
- * Shots (chosen by the FRAME's time):
- *   S1  → "Every"(L2)    ROW 1 and the left counter behind it; clipping lands on "bridge", redraw from "some",
- *                        TRIES 2 → 3 on "fell"
- *   S2  → "That's"       ROW 2; cyanotype lands on "plane", wing retry from "flying", flyer + BUILT ON THEIR NOTES
- *                        from "wings", TRIES 3 → 4 on "floor"
- *   S3  → TRIES insert   ROW 3 from above; BREAK on "break", FIX on "fix", TRY on "try"; the book fattens
- *   S3b → "But"          the left counter close: TRIES spins to 4,000 and lands
- *   S4  → end            from the loop, the camera crosses the line to the right: BREAK on "breaks", then nothing
+ * Shots (chosen by the FRAME's time; inside each, cut on the beat with whips and crash zooms, see CAM*):
+ *  S1  → "Every"(L2)    ROW 1 wide with TRIES (clipping lands on "bridge", slip 1 on "standing"); a crash zoom
+ *                       onto the pen's redraw on "some"; a whip up to TRIES for its click (3) on "fell"; back
+ *                       to the row for STIFFER DECK
+ *  S2  → "That's"       ROW 2 wide (cyanotype on "plane", the wing re-tried from "flying"); a crash zoom onto
+ *                       the 1903 flyer, BUILT ON THEIR NOTES and slip 2 on "wings"; a whip to TRIES (4) on "floor"
+ *  S3  → TRIES insert   ROW 3: the loop wide, then a whip onto each stamp as it slams (BREAK, FIX, TRY + the
+ *                       LESSONS book, which fattens as TRIES spins)
+ *  S3b → "But"          TRIES close: it spins to 4,000 and lands
+ *  S4  → end            from the loop, across the line to the right: BREAK on "breaks", then on "no" a punch in
+ *                       to the pen with no hand, the blank book and slip 3
  * Words: copy.ts V1. Word times: a-time.ts. Art: a-art.ts. Camera: a-cam.ts. Edit map: ../EDIT.md (A · V1).
  */
 
@@ -62,8 +65,8 @@ const LAND = 0.0;
 const STAMP_HOVER = 6;
 
 // ---------------------------------------------------------------- camera (page cm: cx, cy, w × h framed above the lyrics)
-/** [cx, cy, w, h, options]; options.pw = the width framed in 9:16 when it should differ */
-type Cam = [number, number, number, number, (Parameters<typeof region>[6] & { pw?: number })?];
+/** [cx, cy, w, h, options]; in 9:16, options.pw replaces w and options.pdy shifts cy */
+type Cam = [number, number, number, number, (Parameters<typeof region>[6] & { pw?: number; pdy?: number })?];
 /** S1: wide on row 1 + TRIES; the pen's redraw with the slip; TRIES close (its click on "fell") */
 const CAM1: Record<string, Cam> = {
   wide: [-7.0, 4.6, 14, 12.5, { tilt: 0.6, yaw: 0.08 }],
@@ -198,7 +201,7 @@ const section: CinemaSection = {
     const kick = ctx.clock.audio.kickP(t) ?? 0;
     const impact = s.stamps.reduce((m, st) => Math.max(m, st.impact(t)), 0);
     let v: View;
-    const R = (cx: number, cy: number, w: number, h: number, o: Cam[4] = {}) => () => region(page, cin, cx, cy, cin.portrait && o.pw ? o.pw : w, h, { fovL: 32, fovP: 52, ...o });
+    const R = (cx: number, cy: number, w: number, h: number, o: Cam[4] = {}) => () => region(page, cin, cx, cy + (cin.portrait ? o.pdy ?? 0 : 0), cin.portrait && o.pw ? o.pw : w, h, { fovL: 32, fovP: 52, ...o });
     if (sh.s === 'S1') {
       // wide on row 1 (the clipping lands on "bridge", the slip on "standing"); crash zoom onto the pen's redraw
       // on "some"; a whip up to TRIES for its click on "fell"; back to the row for STIFFER DECK
