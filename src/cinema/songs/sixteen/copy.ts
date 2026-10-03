@@ -108,3 +108,25 @@ export const SHARED = {
 // ============================================================== D · V2 + PRE2 (builder D)
 
 // ============================================================== E · BR + FINAL (builder E)
+
+/**
+ * THE DARKROOM (heroes/sh-darkroom.ts): its default words. Callers (A's outro)
+ * may pass their own. Masking tape and grease pencil on the trays, the bottle
+ * labels, the timer's face and the drying line's test strip.
+ */
+export const DARKROOM = {
+  /** masking-tape labels on the wall above each tray (marker), with a grease-pencil gloss under DEV (the mapping, said out loud) */
+  trays: [
+    { label: 'DEVELOPER', gloss: '= TOMORROW’S TRAINING' },
+    { label: 'STOP', gloss: '' },
+    { label: 'FIX', gloss: '' },
+  ],
+  /** the brown bottles on the shelf above the sink */
+  bottles: ['PAPER DEVELOPER', 'STOP BATH', 'FIXER', 'HYPO CLEAR'],
+  /** the sign over the door, inside (the darkroom's own idiom) */
+  sign: 'SAFELIGHT ONLY · PAPER OUT',
+  /** the luminous timer's face */
+  timer: 'MINUTES',
+  /** the print's back, pencilled in the corner (seen when it hangs on the line) */
+  printBack: 'RUN 1 · 16H · f/16',
+};
