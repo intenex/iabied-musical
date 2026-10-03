@@ -267,7 +267,7 @@ const HALL_GLSL = /* glsl */ `
   vec3 hazeCol(){
     vec3 night = vec3(0.003, 0.008, 0.011);
     vec3 led = uSpillCol * 0.008 * uSpill;
-    vec3 dawn = mix(vec3(0.16, 0.2, 0.28), vec3(0.32, 0.27, 0.22), uDawn) * uDawn;
+    vec3 dawn = mix(vec3(0.07, 0.09, 0.12), vec3(0.13, 0.11, 0.09), uDawn) * uDawn;
     return night + led + dawn + vec3(0.05, 0.058, 0.064) * bankAt(-30.0);
   }
   vec3 applyHaze(vec3 c, vec3 w){
@@ -379,7 +379,8 @@ const RACK_FRAG = /* glsl */ `
     float spillF = (face > 0.5 ? 1.0 : 0.25) * uSpill;
     vec3 spill = uSpillCol * spillF * 0.12 * (0.6 + 0.4 * sin(vW.z * 1.3 + uT * 2.0 + y * 3.0) * 0.5 + 0.2);
     float mainAisle = 1.0 - smoothstep(3.5, 9.0, abs(vW.x));
-    vec3 dawn = mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.82, 0.62), uDawn) * uDawn * (0.25 + 0.75 * mainAisle) * (0.4 + 0.6 * smoothstep(0.0, 2.4, y)) * 1.2;
+    // dawn falls from the skylight: it lights tops strongly, the fronts only a little (keeps the racks' shading)
+    vec3 dawn = mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.82, 0.62), uDawn) * uDawn * (0.25 + 0.75 * mainAisle) * (0.4 + 0.6 * smoothstep(0.0, 2.4, y)) * (0.3 + 0.9 * top) * 0.8;
     vec3 H = normalize(V + vec3(0.0, 1.0, 0.0));
     float sp = pow(max(dot(Nw, H), 0.0), 40.0) * bank * 0.25;
     vec3 c = col * (fluor + spill + dawn + vec3(0.006, 0.012, 0.016)) + sp * vec3(0.8, 0.9, 1.0) + emisC;
@@ -1152,7 +1153,7 @@ export class ShHall {
           uDawnCol: { value: lin(SH.sunrise) },
           uLedHaze: { value: 0.007 },
           uFixHaze: { value: 0.01 },
-          uShaft: { value: 0.05 },
+          uShaft: { value: 0.022 },
         },
         side: THREE.BackSide,
         transparent: true,

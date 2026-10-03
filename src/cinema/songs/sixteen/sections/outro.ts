@@ -9,7 +9,7 @@ import { SHARED, OUTRO } from '../copy.ts';
 import { SH } from '../palette.ts';
 import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { ShLog } from '../../../heroes/sh-log.ts';
-import { Ghost, walkPath, type GhostPose } from '../../../heroes/sh-trails.ts';
+import { Ghost, walkPath, Trails, type GhostPose } from '../../../heroes/sh-trails.ts';
 import { Darkroom } from '../../../heroes/sh-darkroom.ts';
 import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 import { nightHour, runClock } from '../night.ts';
@@ -61,7 +61,9 @@ const TRAIL_HOLD = 3.5;
 const RETURN_LEAD = 1.2;
 const RETURN_DUR = 3.0;
 /** O2: how solid the engineers read (standing still they'd turn solid; keep them ghosts) */
-const GHOST_OPACITY = 0.22;
+const GHOST_OPACITY = 0.32;
+/** O2: brightness of the engineers' walk streaks */
+const WALK_GAIN = 0.16;
 /** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end) */
 const DEVELOP_DUR = 3.2;
 const LIFT_AT = 1.6;
@@ -153,8 +155,9 @@ interface State {
   wins: Windows;
   laptop: Laptop;
   office: THREE.Group;
-  ghosts: { g: Ghost; walk: (t: number) => GhostPose }[];
+  ghosts: { g: Ghost; walk: (t: number) => GhostPose; t0: number }[];
   pen: Ghost;
+  walkTrails: Trails;
   T: OutroTimes;
 }
 const ST = new WeakMap<SectionCtx, State>();
@@ -231,11 +234,27 @@ const section: CinemaSection = {
       pts[pts.length - 1] = HALL.slots.printer.clone().add(V3(-0.35 + i * 0.75, 0, 0.75));
       const g = new Ghost({ carry: 'mug', seed: 11 + i * 5, height: i ? 1.68 : 1.8, color: '#FFE6CC' });
       ctx.group.add(g.group);
-      return { g, walk: walkPath(pts, t0 + i * 0.4, t0 + i * 0.4 + RETURN_DUR, { arms: 'carry' }) };
+      return { g, walk: walkPath(pts, t0 + i * 0.4, t0 + i * 0.4 + RETURN_DUR, { arms: 'carry' }), t0: t0 + i * 0.4 };
     });
     const pen = new Ghost({ carry: 'none', seed: 31, color: '#FFE6CC' });
     ctx.group.add(pen.group);
-    ST.set(ctx, { hall, log, dr, ext, sheet, cal, wins, laptop, office, ghosts, pen, T });
+    // the engineers' walk in, as a long exposure sees it: soft warm bands at head, shoulder, hip and knee height,
+    // kept from the moment each set off (the path is faint, where they stood is brighter)
+    const walkTrails = new Trails({ count: 8, segments: 96, samples: 256, style: { color: '#C9A88A', core: '#FFE9D2', speedRef: 0.8 } });
+    for (const gh of ghosts) {
+      const bands: [number, number, number][] = [
+        [1.62, 0.2, 0.5],
+        [1.35, 0.42, 0.55],
+        [0.95, 0.36, 0.45],
+        [0.45, 0.26, 0.35],
+      ];
+      for (const [y, w, k] of bands) {
+        walkTrails.add((tt, out) => { const p = gh.walk(tt); out.set(p.pos.x, y * ((gh.g.o.height ?? 1.75) / 1.75), p.pos.z); return 1; }, { t0: gh.t0, t1: gh.t0 + RETURN_DUR + 12, keep: true, width: w, intensity: k * WALK_GAIN });
+      }
+    }
+    walkTrails.build();
+    ctx.group.add(walkTrails.mesh);
+    ST.set(ctx, { hall, log, dr, ext, sheet, cal, wins, laptop, office, ghosts, pen, walkTrails, T });
   },
 
   prepare(ctx, t) {
@@ -275,10 +294,15 @@ const section: CinemaSection = {
       streams: { level: 1, open: 0, close: T.hour, exposure: TRAIL_HOLD, rail: 1, arc: 0.6, rise: 0.5, curl: 0.4, violet: 1, width: 1.1 },
     });
     log.update(t);
+    st.walkTrails.update(t, { exposure: 99, tailFade: 0 }, cin.pxH);
     // ghosts: the engineers by the printer; a hand with a pen ticks the morning's line
     for (const gh of st.ghosts) {
       gh.g.group.visible = shot === 'O2';
-      gh.g.update(t, { at: (tt) => { const p = gh.walk(tt); const sd = gh.g.o.seed ?? 0; return { ...p, lean: 0.14 + 0.08 * Math.sin(tt * 1.1 + sd), pos: { x: p.pos.x + 0.06 * Math.sin(tt * 0.8 + sd), y: 0, z: p.pos.z + 0.04 * Math.cos(tt * 0.6 + sd) } }; }, smear: 1.4, opacity: GHOST_OPACITY, light: 0.9 });
+      st.walkTrails.mesh.visible = shot === 'O2';
+      // a true long exposure of their whole walk in: the smear spans from the door to now, so the path is a faint
+      // streak and where they stand reading the printout builds up brightest (time spent there)
+      const sm = 0.9;
+      gh.g.update(t, { at: (tt) => { const p = gh.walk(tt); const sd = gh.g.o.seed ?? 0; return { ...p, lean: 0.14 + 0.08 * Math.sin(tt * 1.1 + sd), pos: { x: p.pos.x + 0.05 * Math.sin(tt * 0.8 + sd), y: 0, z: p.pos.z + 0.03 * Math.cos(tt * 0.6 + sd) } }; }, smear: sm, opacity: GHOST_OPACITY, light: 0.9 });
     }
     const tick = log.anchor('print');
     const penOn = smooth(seg(t, T.models, T.models + 0.4));

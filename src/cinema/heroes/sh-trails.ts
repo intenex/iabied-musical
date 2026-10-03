@@ -810,7 +810,7 @@ const GHOST_FRAG = /* glsl */ `
       float u = h13(vec3(gl_FragCoord.xy * 0.37 + float(i) * 13.1, uFrame + float(i))) * float(uK - 1);
       int c0 = int(floor(u)); int c1 = min(c0 + 1, uK - 1); float f = u - float(c0);
       float d = figure(p, c0, c1, f);
-      float den = 1.0 - smoothstep(-0.012 * uScale, 0.018 * uScale, d);
+      float den = 1.0 - smoothstep(-0.03 * uScale, 0.035 * uScale, d);
       if (!got && den > 0.5) {
         // the body's normal where the ray first enters it (tetrahedral gradient)
         const vec2 k = vec2(1.0, -1.0);
