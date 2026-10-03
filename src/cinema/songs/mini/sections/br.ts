@@ -13,6 +13,7 @@ import { brTimes, type BrTimes } from './br-time.ts';
 import { drawBrScreen, screenAnchor, reportTap, reportChip, HEALTH, type ScreenId } from './br-ui.ts';
 import { BR_HEALTH } from '../copy.ts';
 import { RouteMap, SPREAD } from './br-route.ts';
+import { NightEarth, type EarthView } from './br-earth.ts';
 
 /**
  * BRIDGE · ≈127.2–166.2 · THE PLAGUE, THE CURE, THE CHOICE (builder D). Felt
@@ -166,6 +167,19 @@ const ROUTES_CAM = {
   aperture: 0.03,
   grade: { sat: 0.72, exposure: 1.05 },
 };
+/** EARTH: from low over the eastern seaboard (a) out to the whole night disc (b); the lights turn blue from "Every"
+ *  to the end of "you" (eased), the hoarded sites ignite from "chip" */
+const EARTH_CAM: { l: [EarthView, EarthView]; p: [EarthView, EarthView] } = {
+  l: [
+    { lon: -80, lat: 28, d: 1.95, ox: 0, oy: 0.42, fov: 42, roll: 0.06 },
+    { lon: -24, lat: 30, d: 4.15, ox: 0, oy: -0.08, fov: 30, roll: 0 },
+  ],
+  p: [
+    { lon: -80, lat: 26, d: 2.3, ox: 0, oy: 0.36, fov: 56, roll: 0.04 },
+    { lon: -28, lat: 28, d: 4.3, ox: 0, oy: -0.3, fov: 46, roll: 0 },
+  ],
+};
+const EARTH_GRADE = { sat: 1.0, exposure: 1.08 };
 /** the aperture as a fraction of the camera distance (shallow phone-camera focus) */
 const APERTURE = 0.006;
 /** captions: in this long after their word, out over the last fade s of the shot */
@@ -181,6 +195,7 @@ interface St {
   T: BrTimes;
   phone: MnPhone;
   routes: RouteMap;
+  earth: NightEarth;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -208,6 +223,21 @@ function shotAt(T: BrTimes, ft: number): { id: Shot; t0: number; t1: number } {
 function screenFor(id: Shot, t: number, T: BrTimes): ScreenId {
   if (id === 'alert') return t < T.theres - 0.02 ? 'lock' : 'alert';
   return (PHONE_SHOTS.includes(id) ? id : 'lock') as ScreenId;
+}
+
+/** the Earth shot's orbit view at t (log-eased distance) */
+function earthView(T: BrTimes, t: number, P: boolean): EarthView {
+  const [a, b] = EARTH_CAM[P ? 'p' : 'l'];
+  const k = minJerk(seg(t, T.every - LEAD, T.youEnd + 0.6));
+  return {
+    lon: lerp(a.lon, b.lon, k),
+    lat: lerp(a.lat, b.lat, k),
+    d: Math.exp(lerp(Math.log(a.d), Math.log(b.d), k)),
+    ox: lerp(a.ox, b.ox, k),
+    oy: lerp(a.oy, b.oy, k),
+    fov: lerp(a.fov, b.fov, k),
+    roll: lerp(a.roll ?? 0, b.roll ?? 0, k),
+  };
 }
 
 /** the overprint's two waves: the direct routes on "You'll probably catch it", the connections on "Almost everyone will" */
@@ -264,6 +294,25 @@ function gradeRoom(ctx: SectionCtx, sat: number, exposure = 1) {
   g.exposure = exposure;
 }
 
+/** a small label with a leader to a point in the frame (the phone's caption voice: mono caps on a dark chip) */
+function tag(c: CanvasRenderingContext2D, W: number, x: number, y: number, text: string, a: number, portrait: boolean) {
+  const bw = portrait ? 420 : 380;
+  // the label box keeps 64 px clear of the frame's edges
+  const lx = Math.max(74, Math.min(W - 64 - bw + 10, x + (portrait ? -40 : 70)));
+  const ly = y - (portrait ? 150 : 110);
+  c.save();
+  c.globalAlpha = a;
+  c.strokeStyle = 'rgba(199,166,255,0.8)';
+  c.lineWidth = 1.5;
+  c.beginPath();
+  c.arc(x, y, 14, 0, Math.PI * 2);
+  c.moveTo(x + 10, y - 10);
+  c.lineTo(lx, ly + 30);
+  c.stroke();
+  c.restore();
+  uiCaption(c, { x: lx - 10, y: ly - 16, w: bw, h: 48 }, text, { k: a, id: 'mini/br/earth-tag' });
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
     const cin = ctx.cin;
@@ -283,7 +332,9 @@ const section: CinemaSection = {
     routes.group.position.copy(ROUTES_AT);
     routes.group.updateMatrixWorld(true);
     ctx.group.add(routes.group);
-    ST.set(ctx, { T, phone, routes });
+    const earth = new NightEarth(cin);
+    ctx.group.add(earth.group);
+    ST.set(ctx, { T, phone, routes, earth });
   },
 
   prepare(ctx, t) {
@@ -305,6 +356,7 @@ const section: CinemaSection = {
     const isPhone = PHONE_SHOTS.includes(shot.id);
     phone.group.visible = isPhone;
     st.routes.group.visible = shot.id === 'routes';
+    st.earth.group.visible = shot.id === 'earth';
     cin.scene.background = new THREE.Color(0x000000);
     if (isPhone) {
       // the thumb: taps the alibi chip (REPORT) and "Mild" (HEALTH); rests otherwise
@@ -364,6 +416,15 @@ const section: CinemaSection = {
       gradeRoom(ctx, ROUTES_CAM.grade.sat, ROUTES_CAM.grade.exposure);
       cin.grade.grain = 0.06;
       cin.grade.vignette = 0.45;
+    } else if (shot.id === 'earth') {
+      const v = earthView(T, t, P);
+      st.earth.update(t, v, { blue: minJerk(seg(t, T.every - 0.1, T.youEnd)), sites: t - T.chip });
+      const cam = st.earth.camera(v);
+      cin.shot(cam.pos, cam.tgt, { fov: v.fov, roll: v.roll, aperture: 0.004, focus: cam.pos.distanceTo(cam.tgt) * 0.98 });
+      gradeRoom(ctx, EARTH_GRADE.sat, EARTH_GRADE.exposure);
+      cin.grade.grain = 0.06;
+      cin.grade.halation = 0.28;
+      cin.grade.vignette = 0.5;
     } else {
       // PLACEHOLDERS (the medium switches land next): a black frame
       cin.shot(V(0, 0, 10), V(0, 0, 0), { fov: 30, focus: 10, aperture: 0 });
@@ -395,7 +456,18 @@ const section: CinemaSection = {
     if (shot.id === 'cure') cap(BR_CURE.caption, T.choose, 'cap-cure');
     if (shot.id === 'contacts') cap(BR_CONTACTS.caption, T.goneEnd, 'cap-contacts');
     if (shot.id === 'jobs') cap(BR_JOBS.caption, T.fill + 0.6, 'cap-jobs');
-    if (shot.id === 'earth' || shot.id === 'cure') {
+    if (shot.id === 'earth') {
+      const e = st.earth;
+      const v = earthView(T, t, P);
+      const cam = e.camera(v);
+      const w = e.siteWorld(e.hoardSite);
+      const ta = seg(t, T.earth, T.earth + 0.3) * out;
+      if (ta > 0 && e.siteFacing(e.hoardSite, cam.pos) > 0.15) {
+        const q = cin.project(w);
+        tag(c, cin.W, q.x, q.y, BR_EARTH.hoard, ta, P);
+      }
+    }
+    if (shot.id === 'cure') {
       c.fillStyle = 'rgba(199,166,255,0.6)';
       c.font = '600 28px "Inter Tight"';
       c.fillText(`br · ${shot.id} (building)`, 64, cin.H - 200);

@@ -1057,9 +1057,9 @@ function drawScan(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
   // the findings
   const fx = Th.x + Th.w + 20;
   const fw = C.x + C.w - fx - 16;
-  const n12 = Math.min(12, Math.floor(1 + 11 * seg(t, T.twelve, T.cancerEnd)));
+  // the number is 12 as soon as the card lands on "twelve" (it never contradicts the lyric)
   c.fillStyle = tone(UI.text);
-  txt(c, String(n12), { x: fx, y: Th.y - 6, w: fw, h: 96 }, 'scan-12', { family: SANS, weight: 800, maxSize: 92, minSize: 40, maxLines: 1, align: 'left' });
+  txt(c, BR_SCAN.count, { x: fx, y: Th.y - 6, w: fw, h: 96 }, 'scan-12', { family: SANS, weight: 800, maxSize: 92, minSize: 40, maxLines: 1, align: 'left' });
   txt(c, BR_SCAN.found, { x: fx, y: Th.y + 92, w: fw, h: 52 }, 'scan-found', { weight: 720, maxSize: 20, minSize: 10, maxLines: 2, align: 'left', lineHeight: 1.08 });
   c.fillStyle = tone(UI.text2);
   txt(c, BR_SCAN.avg, { x: fx, y: Th.y + 146, w: fw, h: 22 }, 'scan-avg', { weight: 500, maxSize: 14, minSize: 8, maxLines: 1, align: 'left' });

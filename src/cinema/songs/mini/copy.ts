@@ -463,6 +463,8 @@ export const BR_SCAN = {
   later: 'A month later',
   card: 'Scan report',
   /** (src: book Ch. 8, "on average, twelve different kinds of cancer a month later"; "these drugs only stop eight of the twelve") */
+  /** the big number on the card */
+  count: '12',
   found: '12 types of cancer',
   avg: '(average)',
   drugs: 'Standard drugs stop 8',
