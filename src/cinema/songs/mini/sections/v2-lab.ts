@@ -159,81 +159,157 @@ export function drawRival(c: C2, t: number, T: V2Times): SuggestLayout {
 }
 
 // ---------------------------------------------------------------- M7 the news feed
-/** a press photo of an anonymous figure (no face): painted small, grainy, backlit */
+/** a press photo of an anonymous figure (no face): a night photo, soft focus, grain, the subject backlit */
 function pressPhoto(c: C2, x: number, y: number, w: number, h: number, kind: number) {
   c.save();
   rrect(c, x, y, w, h, 8);
   c.clip();
-  const bg = c.createLinearGradient(x, y, x + w, y + h);
-  const sets = [
-    ['#8E9AA6', '#3A4048'],
-    ['#4A3A36', '#16120F'],
-    ['#C7C2B8', '#55575C'],
-  ];
-  bg.addColorStop(0, sets[kind][0]);
-  bg.addColorStop(1, sets[kind][1]);
-  c.fillStyle = bg;
-  c.fillRect(x, y, w, h);
-  c.fillStyle = 'rgba(10,10,12,0.92)';
+  const soft = (px: number, fn: () => void) => {
+    c.save();
+    c.filter = `blur(${px}px)`;
+    fn();
+    c.restore();
+  };
   if (kind === 0) {
-    // leaving a glass building, carrying a box: the doorway's glow behind
-    c.fillStyle = 'rgba(255,255,255,0.25)';
-    for (let k = 0; k < 6; k++) c.fillRect(x + k * (w / 6), y, 1, h);
-    c.fillStyle = 'rgba(10,10,12,0.94)';
-    const fx = x + w * 0.55;
-    const fy = y + h;
-    c.beginPath();
-    c.ellipse(fx, fy - h * 0.72, w * 0.07, h * 0.1, 0, 0, Math.PI * 2);
-    c.fill();
-    c.beginPath();
-    c.moveTo(fx - w * 0.13, fy);
-    c.lineTo(fx - w * 0.1, fy - h * 0.58);
-    c.quadraticCurveTo(fx, fy - h * 0.64, fx + w * 0.1, fy - h * 0.58);
-    c.lineTo(fx + w * 0.13, fy);
-    c.fill();
-    c.fillStyle = 'rgba(70,60,50,0.95)';
-    c.fillRect(fx - w * 0.15, fy - h * 0.42, w * 0.3, h * 0.2);
-  } else if (kind === 1) {
-    // at a podium under a spotlight, head bowed
-    const sp = c.createRadialGradient(x + w * 0.5, y, 2, x + w * 0.5, y + h * 0.4, w * 0.6);
-    sp.addColorStop(0, 'rgba(255,240,220,0.35)');
-    sp.addColorStop(1, 'rgba(255,240,220,0)');
-    c.fillStyle = sp;
+    // leaving a glass office at night with a box: the lit lobby behind, a grid of windows, street-light bokeh
+    const bg = c.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0, '#1B2230');
+    bg.addColorStop(1, '#0B0E14');
+    c.fillStyle = bg;
     c.fillRect(x, y, w, h);
-    c.fillStyle = 'rgba(8,8,10,0.95)';
-    c.beginPath();
-    c.ellipse(x + w * 0.5, y + h * 0.36, w * 0.075, h * 0.12, 0.15, 0, Math.PI * 2);
-    c.fill();
-    c.beginPath();
-    c.moveTo(x + w * 0.3, y + h);
-    c.quadraticCurveTo(x + w * 0.32, y + h * 0.5, x + w * 0.5, y + h * 0.5);
-    c.quadraticCurveTo(x + w * 0.68, y + h * 0.5, x + w * 0.7, y + h);
-    c.fill();
-    c.fillStyle = 'rgba(40,36,34,0.98)';
-    c.beginPath();
-    c.moveTo(x + w * 0.32, y + h);
-    c.lineTo(x + w * 0.36, y + h * 0.66);
-    c.lineTo(x + w * 0.64, y + h * 0.66);
-    c.lineTo(x + w * 0.68, y + h);
-    c.fill();
-  } else {
-    // two figures turned away from each other in a corridor
-    for (const [fx, d] of [
-      [0.3, -1],
-      [0.7, 1],
-    ] as [number, number][]) {
-      const X0 = x + w * fx;
+    soft(0.6, () => {
+      for (let r = 0; r < 5; r++)
+        for (let k = 0; k < 9; k++) {
+          const lit = hash(r * 9.1 + k * 3.3) > 0.45;
+          c.fillStyle = lit ? `rgba(${hash(k + r) > 0.5 ? '255,214,160' : '190,220,255'},${0.35 + hash(k * r) * 0.4})` : 'rgba(40,50,60,0.6)';
+          c.fillRect(x + 4 + k * (w / 9.2), y + 4 + r * (h * 0.11), w / 12, h * 0.07);
+        }
+      // the lobby doors, glowing
+      const lg = c.createRadialGradient(x + w * 0.55, y + h * 0.72, 2, x + w * 0.55, y + h * 0.72, w * 0.4);
+      lg.addColorStop(0, 'rgba(255,236,200,0.95)');
+      lg.addColorStop(1, 'rgba(255,236,200,0)');
+      c.fillStyle = lg;
+      c.fillRect(x, y + h * 0.45, w, h * 0.55);
+    });
+    soft(0.8, () => {
+      const fx = x + w * 0.55;
+      const fy = y + h;
+      c.fillStyle = 'rgba(8,8,10,0.97)';
       c.beginPath();
-      c.ellipse(X0 + d * w * 0.01, y + h * 0.4, w * 0.06, h * 0.1, 0, 0, Math.PI * 2);
+      c.ellipse(fx, fy - h * 0.6, w * 0.055, h * 0.085, 0, 0, Math.PI * 2);
       c.fill();
       c.beginPath();
-      c.moveTo(X0 - w * 0.11, y + h);
-      c.quadraticCurveTo(X0 - w * 0.1, y + h * 0.52, X0, y + h * 0.52);
-      c.quadraticCurveTo(X0 + w * 0.1, y + h * 0.52, X0 + w * 0.11, y + h);
+      c.moveTo(fx - w * 0.12, fy);
+      c.lineTo(fx - w * 0.095, fy - h * 0.48);
+      c.quadraticCurveTo(fx, fy - h * 0.54, fx + w * 0.095, fy - h * 0.48);
+      c.lineTo(fx + w * 0.12, fy);
+      c.fill();
+      c.fillStyle = 'rgba(52,44,36,0.98)';
+      c.fillRect(fx - w * 0.14, fy - h * 0.34, w * 0.28, h * 0.17);
+    });
+    for (let k = 0; k < 4; k++) {
+      c.fillStyle = 'rgba(255,190,120,0.25)';
+      c.beginPath();
+      c.arc(x + w * (0.08 + k * 0.28), y + h * 0.9, 5 + k, 0, Math.PI * 2);
       c.fill();
     }
+  } else if (kind === 1) {
+    // at a podium under a spotlight, head bowed; two microphones; a dark curtain
+    c.fillStyle = '#120E0D';
+    c.fillRect(x, y, w, h);
+    for (let k = 0; k < 10; k++) {
+      c.fillStyle = `rgba(60,30,30,${0.25 + hash(k) * 0.25})`;
+      c.fillRect(x + k * (w / 10), y, w / 20, h);
+    }
+    const sp = c.createRadialGradient(x + w * 0.5, y + h * 0.3, 2, x + w * 0.5, y + h * 0.45, w * 0.55);
+    sp.addColorStop(0, 'rgba(255,240,215,0.55)');
+    sp.addColorStop(1, 'rgba(255,240,215,0)');
+    c.fillStyle = sp;
+    c.fillRect(x, y, w, h);
+    soft(0.7, () => {
+      c.fillStyle = 'rgba(10,8,8,0.96)';
+      c.beginPath();
+      c.ellipse(x + w * 0.5, y + h * 0.36, w * 0.065, h * 0.1, 0.18, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(x + w * 0.3, y + h);
+      c.quadraticCurveTo(x + w * 0.31, y + h * 0.5, x + w * 0.5, y + h * 0.48);
+      c.quadraticCurveTo(x + w * 0.69, y + h * 0.5, x + w * 0.7, y + h);
+      c.fill();
+      // rim light on the shoulders
+      c.strokeStyle = 'rgba(255,230,200,0.5)';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(x + w * 0.36, y + h * 0.56);
+      c.quadraticCurveTo(x + w * 0.5, y + h * 0.47, x + w * 0.64, y + h * 0.56);
+      c.stroke();
+      c.fillStyle = 'rgba(46,38,34,0.98)';
+      c.beginPath();
+      c.moveTo(x + w * 0.3, y + h);
+      c.lineTo(x + w * 0.35, y + h * 0.66);
+      c.lineTo(x + w * 0.65, y + h * 0.66);
+      c.lineTo(x + w * 0.7, y + h);
+      c.fill();
+      c.strokeStyle = 'rgba(20,20,20,0.95)';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(x + w * 0.45, y + h * 0.66);
+      c.lineTo(x + w * 0.47, y + h * 0.5);
+      c.moveTo(x + w * 0.55, y + h * 0.66);
+      c.lineTo(x + w * 0.53, y + h * 0.5);
+      c.stroke();
+    });
+  } else {
+    // two figures turned away from each other in a corridor (ceiling lights receding)
+    const bg = c.createLinearGradient(x, y, x, y + h);
+    bg.addColorStop(0, '#B9B6AE');
+    bg.addColorStop(1, '#4A4A4E');
+    c.fillStyle = bg;
+    c.fillRect(x, y, w, h);
+    c.fillStyle = 'rgba(0,0,0,0.25)';
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + w * 0.42, y + h * 0.42);
+    c.lineTo(x + w * 0.42, y + h * 0.62);
+    c.lineTo(x, y + h);
+    c.fill();
+    c.beginPath();
+    c.moveTo(x + w, y);
+    c.lineTo(x + w * 0.58, y + h * 0.42);
+    c.lineTo(x + w * 0.58, y + h * 0.62);
+    c.lineTo(x + w, y + h);
+    c.fill();
+    for (let k = 0; k < 5; k++) {
+      const yy = y + h * 0.05 + k * h * 0.08;
+      const ww = w * (0.3 - k * 0.05);
+      c.fillStyle = 'rgba(255,255,250,0.85)';
+      c.fillRect(x + w / 2 - ww / 2, yy, ww, 2.2 - k * 0.3);
+    }
+    soft(0.9, () => {
+      c.fillStyle = 'rgba(14,14,16,0.95)';
+      for (const [fx, d] of [
+        [0.32, -1],
+        [0.68, 1],
+      ] as [number, number][]) {
+        const X0 = x + w * fx;
+        c.beginPath();
+        c.ellipse(X0 + d * w * 0.01, y + h * 0.4, w * 0.055, h * 0.09, 0, 0, Math.PI * 2);
+        c.fill();
+        c.beginPath();
+        c.moveTo(X0 - w * 0.1, y + h);
+        c.quadraticCurveTo(X0 - w * 0.09, y + h * 0.52, X0, y + h * 0.51);
+        c.quadraticCurveTo(X0 + w * 0.09, y + h * 0.52, X0 + w * 0.1, y + h);
+        c.fill();
+      }
+    });
   }
-  grainRect(c, x, y, w, h, 0.35, kind * 13 + 3, 0.5);
+  // the press camera: a vignette and high-ISO grain
+  const vg = c.createRadialGradient(x + w / 2, y + h / 2, w * 0.2, x + w / 2, y + h / 2, w * 0.7);
+  vg.addColorStop(0, 'rgba(0,0,0,0)');
+  vg.addColorStop(1, 'rgba(0,0,0,0.5)');
+  c.fillStyle = vg;
+  c.fillRect(x, y, w, h);
+  grainRect(c, x, y, w, h, 0.4, kind * 13 + 3, 0.5);
   c.restore();
 }
 export function drawNews(c: C2, t: number, T: V2Times): SuggestLayout {

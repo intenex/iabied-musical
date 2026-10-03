@@ -33,7 +33,7 @@ const FARM_SCREEN = { x: 195, y: 330 };
 const PLACE = { y: 392, h: 104 };
 const SCALE_Y = 640;
 /** the cards screen's rows (pt): the caption top-left beside the RESOURCES widget, the fanned hand, YOU WIN, the streak, the balance, Sable-mini's bubble */
-const CL = { caption: 104, cards: 300, win: 438, streak: 498, balance: 552, bubble: 616 };
+const CL = { caption: 104, cards: 300, win: 430, streak: 516, balance: 572, bubble: 634 };
 /** the card flips (s between cards) */
 const FLIP_GAP = 0.07;
 

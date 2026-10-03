@@ -40,6 +40,8 @@ const WIDGET_W = 150;
 /** the read-along: 9:16 in the band below the phone; 16:9 in the room to the right of the phone */
 const LYRIC_P = { place: 0.915 };
 const LYRIC_L = { place: 0.44, x: 0.81, width: 0.33, align: 'center' as const };
+/** the shutter (fraction of a frame): moves over screen text read better short */
+const SHUTTER = 0.3;
 /** bloom on the shots with paper-white surfaces (the banknotes, the playing cards) */
 const GRADE_PAPER_BLOOM = 0.26;
 
@@ -93,7 +95,9 @@ function drawScreen(c: CanvasRenderingContext2D, t: number) {
     c.fillRect(0, 0, 390, 844);
   }
   const w = WIDGET_AT[s.id];
-  if (w) drawResources(c, { x: w.x, y: w.y, w: WIDGET_W, h: resourcesHeight(WIDGET_W, w.rows) }, t, log, { maxRows: w.rows });
+  // the widget appears with its first tick (an empty widget reads as a glitch)
+  const shown = smooth((t - (log[0].t - 0.35)) / 0.3);
+  if (w && shown > 0) drawResources(c, { x: w.x, y: w.y, w: WIDGET_W, h: resourcesHeight(WIDGET_W, w.rows) }, t, log, { maxRows: w.rows, alpha: shown });
 }
 
 // ---------------------------------------------------------------- the camera
@@ -288,6 +292,8 @@ function thumbAt(t: number) {
 }
 
 const section: CinemaSection = {
+  // a shorter shutter than the film's: the camera travels over text, which must stay readable mid-move
+  shutter: SHUTTER,
   async setup(ctx: SectionCtx) {
     T = v2Times(ctx);
     log = resourceLog(ctx.clock);
