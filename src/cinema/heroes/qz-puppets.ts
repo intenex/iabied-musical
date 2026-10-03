@@ -181,8 +181,9 @@ export const ARM_DEFS: Record<PuppetKind, Record<ArmPose, PoseDef>> = {
   hostess: {
     // the card held at her waist in the left glove, the mic held low in the right
     rest: {
-      L: { w: [0.17, 1.0, 0.2], fing: [-0.25, 0.1, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
-      R: { w: [0.2, 1.02, 0.16], fing: [-0.55, 0.2, 0.8], palm: [-0.9, 0, 0.3], pole: [0.7, -0.5, -0.4], hand: 'mic' },
+      // (the card close in front of her waist: clear of a lectern's near edge 0.21 m in front of her)
+      L: { w: [0.17, 1.03, 0.12], fing: [-0.25, 0.15, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
+      R: { w: [0.2, 1.04, 0.1], fing: [-0.55, 0.25, 0.8], palm: [-0.9, 0, 0.3], pole: [0.7, -0.5, -0.4], hand: 'mic' },
     },
     present: {
       L: { w: [0.62, 1.3, 0.24], fing: [0.85, 0.1, 0.5], palm: [0.1, 1, 0.1], pole: [0.2, -1, -0.3], hand: 'present' },
@@ -225,8 +226,9 @@ export const ARM_DEFS: Record<PuppetKind, Record<ArmPose, PoseDef>> = {
       R: { w: [0.2, 1.04, 0.3], fing: [-0.2, -0.3, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'mic' },
     },
     take: {
-      L: { w: [0.1, 1.04, 0.38], fing: [-0.1, -0.5, 1], palm: [0, -1, 0.2], pole: [0.6, -0.4, -0.6], hand: 'card' },
-      R: { w: [0.2, 1.02, 0.16], fing: [-0.55, 0.2, 0.8], palm: [-0.9, 0, 0.3], pole: [0.7, -0.5, -0.4], hand: 'mic' },
+      // the glove over a lectern's card stack (0.42 m in front of her, top ~1.07 m): fingertips down to the top card
+      L: { w: [0.09, 1.16, 0.3], fing: [-0.1, -0.75, 0.65], palm: [0, -1, 0.25], pole: [0.6, -0.4, -0.6], hand: 'card' },
+      R: { w: [0.2, 1.04, 0.1], fing: [-0.55, 0.25, 0.8], palm: [-0.9, 0, 0.3], pole: [0.7, -0.5, -0.4], hand: 'mic' },
     },
     wave: {
       L: { w: [0.17, 1.0, 0.2], fing: [-0.25, 0.1, 1], palm: [-0.6, 0.6, 0.1], pole: [0.6, -0.4, -0.6], hand: 'card' },
