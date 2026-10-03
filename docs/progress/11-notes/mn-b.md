@@ -28,7 +28,20 @@ Written at WRAP UP, 2026-10-03, about 07:00 PDT. Resume after the 08:20 reset.
 - **Crowd streak fix** (2cb032c): facade colour capped at 1.6, which fixed mn-e's single-frame dotted streak.
 - qa-fit pre1+ch1 16:9: 0 overflows.
 
-## Next (round 4)
+## Round 4 (done)
+- Crowd: night light on the walls and a glowing horizon. CITY now runs across the rooftops with the towers against the sky.
+- ch2 CHIP opens close on RESOURCES and the news, then tilts to the chip.
+- qa-fit: 0 overflows for pre1+ch1 and ch2, in both aspects.
+
+## Self-scores (16:9 / 9:16), round 4
+| section | Form | Light | Depth | Camera | Type | Sync | Idea | Lyrics | Clarity | Style |
+|---|---|---|---|---|---|---|---|---|---|---|
+| pre1 | 4/4 | 4/4 | 4/4 | 3.5/3.5 | 4/4 | 4.5/4.5 | 4.5/4.5 | 4/4 | 4.5/4.5 | 4/4 |
+| ch1 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4.5/4.5 | 4.5/4.5 | 4/4 | 4.5/4.5 | 4/4 |
+| ch2 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4.5/4.5 | 4.5/4 | 4/4 | 4.5/4.5 | 4/4 |
+Form is limited by A's hand: the fingers read as soft blobs up close, and A is fixing that.
+
+## Next (round 5)
 - Score every shot at full size against docs/img/bar and ref/styles. Weakest so far:
   - CITY's first reveal (sparse and dark);
   - ch2 CHIP (the phone is small, so RESOURCES is hard to read);
