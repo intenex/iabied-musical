@@ -49,7 +49,7 @@ const RIDE = { y0: 12.0, y1: -15.5, tilt: 1.05 };
  */
 const MACRO = { w: 5.6, wP: 3.3, h: 2.2, tilt: 0.95, yaw: 1.0, fovL: 26, fovP: 38, whip: 0.13 };
 /** the read framing (portrait crops to the values: EVERYTHING · NOBODY, IF IT GOES WRONG · DAY ONE) */
-const READ = { cx: 0, cy: 15.0, w: 28.5, h: 6.4, tilt: 0.6, pcx: -0.6, pw: 19.5 };
+const READ = { cx: 0, cy: 15.0, w: 28.5, h: 6.4, tilt: 0.6, pcx: -0.6, pcy: 10.5, pw: 19.5, ptilt: 0.42 };
 /** the order the header's fields are written in (writeHeader's order) */
 const FIELDS = ['project', 'date', 'witnessed', 'page'] as const;
 /** the crash zoom on each kick in S5 (share of the distance) */
@@ -141,7 +141,8 @@ const section: CinemaSection = {
       ap = 0.22;
       if (t > HEADER_READ - 0.05) {
         // pull back: the whole header reads, the counters below it
-        const r = region(page, cin, cin.portrait ? READ.pcx : READ.cx, READ.cy, cin.portrait ? READ.pw : READ.w, READ.h, { tilt: READ.tilt, fovL: 30, fovP: 46, low: 0.06, z: 0.8 });
+        const P = cin.portrait;
+        const r = region(page, cin, P ? READ.pcx : READ.cx, P ? READ.pcy : READ.cy, P ? READ.pw : READ.w, READ.h, { tilt: P ? READ.ptilt : READ.tilt, fovL: 30, fovP: 46, low: 0.06, z: 0.8 });
         v = blend(v, push(r, t, HEADER_READ + 0.3, LINE_T0, 0.06), t, HEADER_READ - 0.05, HEADER_READ + 0.3);
         ap = 0.22 - 0.14 * seg(t, HEADER_READ - 0.05, HEADER_READ + 0.3);
       }
