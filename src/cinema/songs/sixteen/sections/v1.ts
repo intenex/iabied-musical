@@ -74,7 +74,9 @@ const S3_CAM = {
 };
 /** S4: the rail macro: the camera faces the rack square on, this far out and offset from the hero LED; its track (m) */
 const S4_OFF = { l: new THREE.Vector3(-0.27, 0.015, -0.045), p: new THREE.Vector3(-0.3, 0.02, -0.02) };
-const S4_TRACK = 0.06;
+const S4_TRACK = 0.13;
+/** S4: the push toward the rack face (m) over the shot */
+const S4_PUSH = 0.06;
 const S4_FOV = { l: 30, p: 46 };
 /** S5: the pull back's end (the whole field) */
 /** S5: seconds from the cut until the camera arrives over the hall (then it drifts) */
@@ -248,8 +250,9 @@ const section: CinemaSection = {
       const mid = R.a.clone().lerp(R.b, HERO_LED / 7);
       const off = S4_OFF[k];
       const tr = S4_TRACK * move(t, T.a - 0.3, T.times + 0.1, { pIn: 1.2, pOut: 1.2 });
-      const p4 = mid.clone().add(off).add(V(0, 0, -tr));
-      const t4 = mid.clone().add(V(0, off.y * 0.5, off.z - tr));
+      const push = S4_PUSH * move(t, T.a - 0.3, T.times + 0.1, { pIn: 1.4, pOut: 1.4 });
+      const p4 = mid.clone().add(off).add(V(push * Math.sign(-off.x), 0, -tr));
+      const t4 = mid.clone().add(V(0, off.y * 0.5, off.z - tr * 0.6));
       if (s === 'S4') {
         cin.shot(p4, t4, { fov: S4_FOV[k], aperture: 0.0025, focus: p4.distanceTo(t4) });
       } else {
