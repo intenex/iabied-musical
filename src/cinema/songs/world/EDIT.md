@@ -266,3 +266,32 @@ npx tsx render/qa-fit.ts --video world-3d --from 228.1 --to 303.2           # an
 ```
 
 ## Release (director)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). This film uses **no downloaded models**, so the worktree needs only the `node_modules` symlink.
+
+| what | value |
+|---|---|
+| id | `world-3d` |
+| audio | `public/audio/the-world-doesnt-end-when-you-die.m4a` (303.2 s) |
+| slug | `the-world-doesnt-end-when-you-die` |
+| release folder | `out/films-site/the-world-doesnt-end-when-you-die/r<N>` (r1 is the first release) |
+| phone highlight | starts at 87.0 (ch1: the doubling counters on the wire, the title line, then v3's push into the grass and the plate) |
+| catalog | No. 12's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/the-world-doesnt-end-when-you-die/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/the-world-doesnt-end-when-you-die-720p.mp4` and `/films/the-world-doesnt-end-when-you-die-720x1280.mp4`
+- `video: 'world-3d'`, `score: 'world-3d'`, and the real `minutes` (5.1)
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video world-3d --at 22.0,98.0,137.0,205.0,246.0 --out /tmp/wd
+```
+```bash
+npx tsx render/frames.ts --video world-3d --at 22.0,98.0,137.0,205.0,246.0 --w 1080 --h 1920 --out /tmp/wd-p
+```
+
+## Open for r2 (from the builders' notes, `docs/progress/12-notes/`, and the director)
+- v3: the Fig. 7 bird wing's trailing edge still reads a little comb-like (C).
+- br: the triptych's merge (209.8–210.2) shows ghosted sheet borders for a frame or two; the ink reads as a dimming rather than a visible flood (D).
+- bd: a foreground prop on the desk (brass dividers) for depth in B1/B5; the seals are small in the wide B5 (E).
+- v2: the label IN THERE: THE AI THAT ESCAPED ITS LAB breaks with LAB alone on its second line (62.5).
