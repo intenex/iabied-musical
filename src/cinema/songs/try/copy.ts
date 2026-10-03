@@ -211,3 +211,38 @@ export const CH2 = {
 // ============================================================== D · V3 (builder D)
 
 // ============================================================== E · BR + FINAL (builder E)
+
+/**
+ * BR · 125.8–144.2 · THE TRAILER (sections/br.ts, br-world.ts, br-hud.ts). SETUP except the HUD cards.
+ * The bridge is a trailer for Nos. 14 and 15, printed as a white-line woodcut floating in space; every
+ * shot is one of the book's curses, each on the AFTER side of THE GAP (src: book Ch. 10, the synthesis:
+ * "like a space probe … like a nuclear reactor … like a computer security problem … AI is grown, not crafted").
+ */
+export const BR = {
+  /** S1 PROBE ("AI's a probe you can't call back"): the tag on Viking's cut antenna cord (callback to v2) */
+  probe: { tag: 'LINE HOME (CUT)' },
+  /** S2 GAUGE ("A reactor that can think"): the gauge's cut lettering; the red block's zone (No. 14's title) */
+  gauge: { title: 'REACTOR POWER', unit: '%', zone: 'PROMPT CRITICAL' },
+  /** S3 LOCK ("A lock that's picked…"): the banderole under the lock (the pins' tags are SHARED.rules); the AI's
+   *  blue stamp on each rule's tag as its pin is beaten */
+  lock: { plate: 'OUR RULES FOR THE AI', picked: 'PICKED' },
+  /** S4 GROWN ("And we don't even know how it works, it's grown"): the meter (No. 03's) */
+  grown: { meter: 'UNDERSTOOD', value: '0.000%' },
+  /** S5 ALCH ("We're alchemists…"): the banderoles: "in the year 1100" and "on the first try", in the medium's Latin */
+  alch: { anno: 'ANNO MC', primo: 'PRIMO CONATU' },
+  /** HUD: the typed card on the BEFORE side, one curse per line as it's sung (S1–S4) */
+  curses: {
+    head: 'WHY THE BOOK CALLS AI A CURSED PROBLEM',
+    items: [
+      'A SPACE PROBE: ONCE IT’S GONE, NOBODY CAN REACH IT TO FIX IT.',
+      'A REACTOR: IT RUNS AWAY FASTER THAN WE CAN REACT. AND THIS ONE THINKS.',
+      'A LOCK: OUR RULES FOR IT, PICKED BY SOMETHING SMARTER THAN US.',
+      'AND NOBODY KNOWS HOW IT WORKS: IT’S GROWN, NOT BUILT.',
+    ],
+  },
+  /** HUD: S5's typed caption (src: book Ch. 10, the closing comparison) */
+  alchCap: 'THE BOOK: LIKE ALCHEMISTS FROM THE YEAR 1100 BUILDING A NUCLEAR REACTOR, IN SPACE, ON THE FIRST TRY.',
+  /** HUD: the trailer's coming-next slates (the next two songs) */
+  next14: { kicker: 'NEXT', title: 'No. 14 · PROMPT CRITICAL' },
+  next15: { kicker: 'THEN', title: 'No. 15 · LEAD INTO GOLD' },
+};

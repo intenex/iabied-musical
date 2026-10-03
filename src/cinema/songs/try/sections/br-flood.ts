@@ -1,0 +1,116 @@
+import * as THREE from 'three';
+import type { Cinema } from '../../../cinema.ts';
+import { seg, smooth, noise1 } from '../../../kit/anim.ts';
+import { FtPage, PAGE, deskGrade, warpZ, FT_CAM } from '../../../heroes/ft-page.ts';
+import { FtGap } from '../../../heroes/ft-gap.ts';
+import { NOISE } from '../../../glsl/common.glsl.ts';
+import { FT } from '../palette.ts';
+import { region, blend, apply } from './a-cam.ts';
+
+/**
+ * THE FLOOD (builder E; the end of the bridge, ≈141.9–144.2): back on the
+ * notebook page under the lamp, both counters at its top, and THE GAP's red
+ * ink bleeds out of the line into the paper's fibre, both ways, faster and
+ * faster, until the whole frame is red: the book is about to shout. The red
+ * sits IN the paper (the grid prints through it darker); its front is fibrous
+ * and wet (a darker rim that dries behind). The camera pushes down toward the
+ * line so the last frame is all page, all red (the final's poster takes over).
+ *
+ *   const F = await BrFlood.create(cin, { t0, t1, leftBase, T })   t0 → t1: the cut-in and the flood's end
+ *   F.update(cin, t, frameT)    poses page, flood and camera (and the grade)
+ */
+
+/** the flood's front: page cm from the line at u (0..1 of the flood's time); it accelerates */
+const FRONT_MAX = 26;
+const frontAt = (u: number) => FRONT_MAX * Math.pow(u, 1.7);
+/** the camera: from the page's middle third down to a frame wholly inside the page */
+const CAM = { a: { cx: 0, cy: -3.5, w: 30, h: 26, tilt: 0.3 }, b: { cx: 0, cy: -4.5, w: 19, h: 12, tilt: 0.12 } };
+
+export class BrFlood {
+  group = new THREE.Group();
+  page!: FtPage;
+  gap!: FtGap;
+  mat!: THREE.MeshStandardMaterial;
+  u!: { uFront: { value: number }; uTime: { value: number } };
+  t0 = 0;
+  t1 = 1;
+
+  static async create(cin: Cinema, o: { t0: number; t1: number; leftBase: number; T: { start: number; end: number } }) {
+    const F = new BrFlood();
+    F.t0 = o.t0;
+    F.t1 = o.t1;
+    F.page = await FtPage.create(cin, {});
+    F.page.writeHeader(-20, -10);
+    F.group.add(F.page.group);
+    F.gap = await FtGap.create(cin);
+    F.gap.placeOn(F.page);
+    F.gap.left.click(o.T.start - 1, o.leftBase);
+    // the overlay: the page's own print, multiplied by red ink where the flood has reached
+    const art = F.page.artTexture(o.t0, { skip: ['counters'] });
+    const geo = new THREE.PlaneGeometry(PAGE.w, PAGE.h, 150, 190);
+    const p = geo.getAttribute('position') as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) p.setZ(i, warpZ(p.getX(i), p.getY(i)) + 0.012);
+    geo.computeVertexNormals();
+    const mat = new THREE.MeshStandardMaterial({ map: art, roughness: 0.85, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+    mat.envMap = cin.envMap;
+    mat.envMapIntensity = 0.03;
+    const u = { uFront: { value: 0 }, uTime: { value: 0 }, uRed: { value: new THREE.Color(FT.gap) }, uWet: { value: new THREE.Color(FT.gapDeep) } };
+    mat.onBeforeCompile = (sh) => {
+      Object.assign(sh.uniforms, u);
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', `#include <common>\nuniform float uFront, uTime; uniform vec3 uRed, uWet;\n${NOISE}`)
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          {
+            vec2 pc = vec2((vMapUv.x - 0.5) * ${PAGE.w.toFixed(1)}, (vMapUv.y - 0.5) * ${PAGE.h.toFixed(1)});
+            // capillary feathering: big lobes, fibre streaks, a fine fringe
+            float lob = fbm3(vec3(pc * 0.18, 1.3)) - 0.5;
+            float fib = vnoise(vec3(pc.x * 2.4, pc.y * 0.35, 4.0)) - 0.5;
+            float fr = vnoise(vec3(pc * 7.0, 9.0)) - 0.5;
+            float reach = uFront * (1.0 + 0.35 * lob) + 1.4 * fib + 0.35 * fr;
+            float d = abs(pc.x);
+            float m = 1.0 - smoothstep(reach - 0.25, reach + 0.08, d);
+            m *= step(0.001, uFront);
+            // the wet rim: darker just inside the front, drying behind it
+            float rim = smoothstep(reach - 1.6, reach - 0.1, d) * m;
+            vec3 ink = mix(uRed, uWet, 0.55 * rim);
+            // ink in the fibre: deeper where the fibres drank more
+            ink *= 0.92 + 0.16 * vnoise(vec3(pc.x * 9.0, pc.y * 1.3, 2.0));
+            diffuseColor.rgb *= mix(vec3(1.0), ink * 1.08, m);
+            diffuseColor.a = m;
+          }`,
+        );
+    };
+    F.mat = mat;
+    F.u = u;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.renderOrder = 3;
+    F.page.sheet.add(mesh);
+    return F;
+  }
+
+  update(cin: Cinema, t: number, frameT: number) {
+    void frameT;
+    cin.camera.near = FT_CAM.near;
+    cin.camera.far = FT_CAM.far;
+    cin.scene.background = new THREE.Color(0x020203);
+    this.page.update(t);
+    this.gap.update(t);
+    const u = seg(t, this.t0, this.t1);
+    this.u.uFront.value = frontAt(u);
+    this.u.uTime.value = t;
+    const a = region(this.page, cin, CAM.a.cx, CAM.a.cy, CAM.a.w, CAM.a.h, { tilt: CAM.a.tilt, low: 0.2, fovL: 30, fovP: 46 });
+    const b = region(this.page, cin, CAM.b.cx, CAM.b.cy, CAM.b.w, CAM.b.h, { tilt: CAM.b.tilt, low: 0, fovL: 30, fovP: 46 });
+    const v = blend(a, b, t, this.t0, this.t1 + 0.2);
+    // a slow handheld breath
+    v.pos.x += noise1(t * 0.8, 2) * 0.12;
+    v.pos.y += noise1(t * 0.7, 4) * 0.12;
+    apply(cin, v, { aperture: 0.08 });
+    deskGrade(cin.grade, 1);
+    // as the red takes the frame, the grade leans into it (the poster's red follows)
+    const k = smooth(seg(u, 0.5, 1));
+    cin.grade.saturation = 1 + 0.15 * k;
+    cin.grade.vignette = 0.4 + 0.15 * k;
+  }
+}
