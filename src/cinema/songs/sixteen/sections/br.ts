@@ -1,35 +1,35 @@
 import type { CinemaSection } from '../../../song.ts';
 import { WHISPER } from '../look.ts';
-import { Darkroom } from '../../../heroes/sh-darkroom.ts';
-import { seg } from '../../../kit/anim.ts';
+import { Darkroom, type DarkroomParams, type DarkroomShot } from '../../../heroes/sh-darkroom.ts';
 
 /** WORK IN PROGRESS (builder E): darkroom look-dev; the real bridge replaces this. */
 let dr: Darkroom;
+const TESTS: [DarkroomShot, DarkroomParams][] = [
+  ['wide', { develop: 0.5 }], ['wide', { develop: 0.5 }],
+  ['tray', { slide: 0.45, develop: 0 }],
+  ['trayMacro', { develop: 0.14 }],
+  ['trayMacro', { develop: 0.45 }],
+  ['trayMacro', { develop: 1 }],
+  ['tray', { lift: 0.6, develop: 1 }],
+  ['line', { clip: 1, develop: 1 }],
+  ['line', { clip: 1, develop: 1, roomLight: 1, safelight: 0.3 }],
+  ['safelight', { develop: 0.6 }],
+  ['timer', {}],
+];
 const section: CinemaSection = {
   setup(ctx) {
-    dr = new Darkroom(ctx.cin.envMap);
+    dr = new Darkroom(ctx.cin);
     ctx.group.add(dr.group);
   },
   update(ctx, sub) {
-    const t = sub.t;
-    const ft = sub.frameT;
-    const k = Math.floor((ft - 178) / 3) % 7;
-    const names = ['wide', 'tray', 'trayMacro', 'line', 'timer', 'enlarger', 'safelight'] as const;
-    const name = names[Math.max(0, k)];
-    const u = seg(ft, 178, 199);
-    dr.update(t, {
-      develop: u,
-      slide: name === 'line' ? 1 : 1,
-      lift: name === 'line' ? 1 : 0,
-      clip: name === 'line' ? 1 : 0,
-      rock: 0.6,
-    });
+    const k = Math.max(0, Math.min(TESTS.length - 1, Math.floor(sub.frameT - 178)));
+    const [name, p] = TESTS[k];
+    dr.update(sub.t, { rock: 0.6, ...p });
     const f = dr.framing(name, ctx.cin.portrait);
-    ctx.cin.shot(f.pos, f.target, { fov: f.fov, aperture: 0.004 });
+    ctx.cin.shot(f.pos, f.target, { fov: f.fov, aperture: 0.003 });
     const g = ctx.cin.grade;
     g.grain = 0.08;
     g.halation = 0.5;
-    g.exposure = 1.0;
   },
   lyrics: () => ({ ...WHISPER }),
 };

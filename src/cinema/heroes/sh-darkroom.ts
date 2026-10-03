@@ -23,7 +23,7 @@ import { DARKROOM } from '../songs/sixteen/copy.ts';
  * API (everything is a pure function of the params you pass each sub-frame):
  *
  *   import { Darkroom } from '../../../heroes/sh-darkroom.ts';
- *   const dr = new Darkroom(ctx.cin.envMap);          // setup(); words default to copy.ts › DARKROOM
+ *   const dr = new Darkroom(ctx.cin);                 // setup(); its own red reflection map; words: copy.ts › DARKROOM
  *   dr.group.position.set(40, 0, 0);                  // put the room anywhere (it is closed: walls, ceiling, door)
  *   ctx.group.add(dr.group);
  *
@@ -65,6 +65,8 @@ export const DR = {
   tray: { w: 0.42, d: 0.33, h: 0.07, floor: 0.815, z: -0.4, xs: [0.3, 0.82, 1.34] as const, liquid: 0.035 },
   print: { w: 0.356, h: 0.279, border: 0.014 },
   safelight: new THREE.Vector3(0.82, 2.05, -0.66),
+  /** a second safelight, hung from the ceiling in front of the drying line (lights prints on the line) */
+  safelight2: new THREE.Vector3(0.2, 2.25, 1.15),
   room_light: new THREE.Vector3(0.0, 2.42, 0.8),
   line: { z: 0.35, y: 1.95, x0: -1.75, x1: 1.75, sag: 0.05, printX: 0.6 },
   timer: new THREE.Vector3(-0.55, 1.35, -0.72),
@@ -117,9 +119,11 @@ const lin = (hex: string) => new THREE.Color(hex);
 const SAFE_COL = lin(SH.safelight);
 const ROOM_COL = new THREE.Color(1.0, 0.93, 0.84);
 /** HDR power of the safelight (candela-ish, three's physical point light) and of the lamp face */
-const SAFE_POWER = 1.6;
+const SAFE_POWER = 2.4;
 const SAFE_FACE = 9;
-const ROOM_POWER = 14;
+const ROOM_POWER = 6;
+/** the ceiling safelight's share of the main one's power */
+const SAFE2_K = 0.55;
 
 // ---------------------------------------------------------------- THE PRINT IMAGE (the night's long exposure)
 /**
@@ -132,150 +136,196 @@ export function drawNightExposure(img: CanvasRenderingContext2D, seed: CanvasRen
   c.fillRect(0, 0, W, H);
   seed.fillStyle = '#000';
   seed.fillRect(0, 0, W, H);
-  const vp = { x: W * 0.5, y: H * 0.47 };
-  // the skylight: a long trapezoid of slightly lighter sky, star arcs round a pole above the frame
+  // the camera: eye height 1.5 m in the middle of the main aisle, looking down it (one-point perspective)
+  const f = W * 0.62;
+  const vp = { x: W * 0.5, y: H * 0.5 };
+  const EYE = 1.5;
+  const P = (X: number, Y: number, Z: number) => ({ x: vp.x + (X * f) / Z, y: vp.y - ((Y - EYE) * f) / Z });
+  const AISLE = 1.6; // half-width of the aisle (m)
+  const RACK_H = 2.4;
+  const CEIL = 4.2;
+  // ---- the skylight: a long glazed strip down the ceiling, the sky in it drawn by sixteen hours of star arcs
+  const sky = [P(-1.2, CEIL, 1.4), P(1.2, CEIL, 1.4), P(1.2, CEIL, 80), P(-1.2, CEIL, 80)];
   c.save();
   c.beginPath();
-  c.moveTo(W * 0.18, 0);
-  c.lineTo(W * 0.82, 0);
-  c.lineTo(W * 0.56, H * 0.3);
-  c.lineTo(W * 0.44, H * 0.3);
+  sky.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
   c.closePath();
-  c.fillStyle = '#16181c';
+  const sg = c.createLinearGradient(0, 0, 0, vp.y);
+  sg.addColorStop(0, '#2a2c30');
+  sg.addColorStop(1, '#0c0d0f');
+  c.fillStyle = sg;
   c.fill();
   c.clip();
-  const pole = { x: W * 0.6, y: -H * 0.22 };
-  for (let i = 0; i < 260; i++) {
-    const r = H * (0.12 + 0.75 * Math.sqrt(h1(i * 3.1)));
+  const pole = { x: W * 0.56, y: -H * 0.35 };
+  for (let i = 0; i < 340; i++) {
+    const r = H * (0.38 + 0.6 * h1(i * 3.1));
     const a0 = h1(i * 7.7) * Math.PI * 2;
     const len = (240 / 180) * Math.PI;
-    const b = 0.25 + 0.75 * Math.pow(h1(i * 1.3), 3);
-    c.strokeStyle = `rgba(255,255,255,${0.35 + 0.65 * b})`;
-    c.lineWidth = 0.6 + 1.6 * b;
+    const b = 0.2 + 0.8 * Math.pow(h1(i * 1.3), 4);
+    c.strokeStyle = `rgba(255,255,255,${0.3 + 0.7 * b})`;
+    c.lineWidth = 0.7 + 2.2 * b;
     c.beginPath();
     c.arc(pole.x, pole.y, r, a0, a0 + len);
     c.stroke();
   }
   c.restore();
-  // the skylight's frame bars
-  c.strokeStyle = '#050505';
-  c.lineWidth = 5;
-  for (let k = 1; k < 6; k++) {
-    const u = k / 6;
+  // the skylight's glazing bars (cross bars every 3 m)
+  c.strokeStyle = '#030303';
+  for (let z = 1.5; z < 80; z += 3) {
+    const a = P(-1.2, CEIL, z);
+    const b = P(1.2, CEIL, z);
+    c.lineWidth = Math.max(1, 60 / z);
     c.beginPath();
-    c.moveTo(W * (0.18 + 0.64 * u), 0);
-    c.lineTo(W * (0.44 + 0.12 * u), H * 0.3);
+    c.moveTo(a.x, a.y);
+    c.lineTo(b.x, b.y);
     c.stroke();
   }
-  // racks: two banks of dark slabs receding to the vanishing point, LED rails as bright dots
-  const rackSide = (side: -1 | 1) => {
-    for (let r = 0; r < 14; r++) {
-      const z0 = 1 + r * 0.9;
-      const z1 = z0 + 0.7;
-      const xEdge = (z: number) => vp.x + (side * W * 0.62) / z;
-      const yTop = (z: number) => vp.y - (H * 0.5) / z;
-      const yBot = (z: number) => vp.y + (H * 0.55) / z;
+  // ---- the racks on both sides: dark faces lit faintly by their own LEDs, rails of LED dots, cable trays above
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 40; k++) {
+      const z0 = 1.2 + k * 1.25;
+      const z1 = z0 + 1.15;
+      const q = [P(side * AISLE, 0, z0), P(side * AISLE, RACK_H, z0), P(side * AISLE, RACK_H, z1), P(side * AISLE, 0, z1)];
       c.beginPath();
-      c.moveTo(xEdge(z0), yTop(z0));
-      c.lineTo(xEdge(z1), yTop(z1));
-      c.lineTo(xEdge(z1), yBot(z1));
-      c.lineTo(xEdge(z0), yBot(z0));
+      q.forEach((p, i) => (i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
       c.closePath();
-      c.fillStyle = r % 2 ? '#0b0c0d' : '#101113';
+      const v = 14 + Math.floor(h1(k * 3 + side) * 8);
+      c.fillStyle = `rgb(${v},${v},${v + 1})`;
       c.fill();
-      // LED rails: rows of points; long exposure makes the blinking ones short dashes
-      for (let row = 0; row < 9; row++) {
-        const v = 0.1 + row * 0.1;
-        for (let k = 0; k < 10; k++) {
-          const z = z0 + (k / 10) * 0.7;
-          const x = xEdge(z);
-          const y = yTop(z) + (yBot(z) - yTop(z)) * v;
-          const s = Math.max(0.6, 3.2 / z);
-          const b = h1(r * 131 + row * 17 + k * 3 + (side > 0 ? 7 : 0));
-          c.fillStyle = `rgba(255,255,255,${0.35 + 0.65 * b})`;
-          c.fillRect(x - s * 0.5, y - s * 0.5, s * (b > 0.7 ? 2.6 : 1), s);
+      // perforated door: a faint grid
+      if (z0 < 10) {
+        c.strokeStyle = 'rgba(255,255,255,0.035)';
+        c.lineWidth = 1;
+        for (let y = 0.1; y < RACK_H; y += 0.08) {
+          const a = P(side * AISLE, y, z0);
+          const b = P(side * AISLE, y, z1);
+          c.beginPath();
+          c.moveTo(a.x, a.y);
+          c.lineTo(b.x, b.y);
+          c.stroke();
+        }
+      }
+      // LED rails: 8 rows of status lights per rack; the blinking ones are short streaks in sixteen hours
+      for (let row = 0; row < 8; row++) {
+        const y = 0.3 + row * 0.26;
+        for (let j = 0; j < 6; j++) {
+          const z = z0 + 0.1 + j * 0.17;
+          const p = P(side * (AISLE - 0.01), y, z);
+          const s = Math.max(0.7, 9 / z);
+          const b = h1(k * 131 + row * 17 + j * 3 + (side > 0 ? 7 : 0));
+          c.fillStyle = `rgba(255,255,255,${0.25 + 0.75 * b})`;
+          c.beginPath();
+          c.arc(p.x, p.y, s * (b > 0.85 ? 0.9 : 0.55), 0, Math.PI * 2);
+          c.fill();
         }
       }
     }
-  };
-  rackSide(-1);
-  rackSide(1);
-  // the floor's half-mirror: a faint sheen toward the vanishing point
-  const fg = c.createLinearGradient(0, vp.y, 0, H);
-  fg.addColorStop(0, 'rgba(60,60,60,0.5)');
-  fg.addColorStop(1, 'rgba(10,10,10,0.0)');
-  c.fillStyle = fg;
-  c.beginPath();
-  c.moveTo(vp.x - W * 0.04, vp.y + H * 0.02);
-  c.lineTo(vp.x + W * 0.04, vp.y + H * 0.02);
-  c.lineTo(W * 0.92, H);
-  c.lineTo(W * 0.08, H);
-  c.closePath();
-  c.fill();
-  // the trails: ribbons of light streaming down the aisle and rising toward the skylight; each feeds an "answer"
-  // at the vanishing point. Seeds sit along them at intervals.
-  c.globalCompositeOperation = 'lighter';
-  const trails: { pts: [number, number][]; w: number; b: number }[] = [];
-  for (let i = 0; i < 46; i++) {
-    const side = h1(i * 5.3) - 0.5;
-    const x0 = W * (0.5 + side * 1.6);
-    const y0 = H * (0.62 + 0.4 * h1(i * 9.1));
-    const rise = h1(i * 2.9);
-    const x3 = vp.x + (h1(i * 4.4) - 0.5) * W * 0.08;
-    const y3 = vp.y - rise * H * 0.42;
-    const x1 = x0 + (vp.x - x0) * 0.3 + (h1(i * 6.6) - 0.5) * W * 0.25;
-    const y1 = y0 - H * (0.05 + 0.25 * h1(i * 8.8));
-    const x2 = x3 + (h1(i * 3.7) - 0.5) * W * 0.3;
-    const y2 = y3 + H * 0.12;
-    const pts: [number, number][] = [];
-    for (let k = 0; k <= 40; k++) {
-      const u = k / 40;
-      const a = (1 - u) ** 3, bq = 3 * (1 - u) ** 2 * u, cq = 3 * (1 - u) * u * u, d = u ** 3;
-      pts.push([a * x0 + bq * x1 + cq * x2 + d * x3, a * y0 + bq * y1 + cq * y2 + d * y3]);
-    }
-    trails.push({ pts, w: 1.5 + 5 * h1(i * 1.9), b: 0.4 + 0.6 * h1(i * 2.2) });
-  }
-  for (const tr of trails) {
-    for (const [lw, al] of [
-      [tr.w * 4, 0.06],
-      [tr.w * 2, 0.15],
-      [tr.w, 0.55 * tr.b + 0.3],
-      [Math.max(0.8, tr.w * 0.35), 0.9],
-    ] as const) {
-      c.strokeStyle = `rgba(255,255,255,${al})`;
-      c.lineWidth = lw;
-      c.lineCap = 'round';
-      c.beginPath();
-      tr.pts.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y)));
-      c.stroke();
-    }
-  }
-  // the floor reflections of the trails (mirrored about the floor line, faint)
-  c.save();
-  c.globalAlpha = 0.18;
-  c.translate(0, vp.y * 2 + H * 0.12);
-  c.scale(1, -1);
-  for (const tr of trails.slice(0, 20)) {
-    c.strokeStyle = 'rgba(255,255,255,0.5)';
-    c.lineWidth = tr.w;
+    // the cable tray along the top of each rack row
+    const a = P(side * AISLE, RACK_H + 0.35, 1.2);
+    const b = P(side * AISLE, RACK_H + 0.35, 90);
+    c.strokeStyle = '#1a1a1a';
+    c.lineWidth = 18;
     c.beginPath();
-    tr.pts.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.moveTo(a.x, a.y);
+    c.lineTo(b.x, b.y);
     c.stroke();
   }
+  // ---- the floor: cold-aisle tiles with vents, half-mirror
+  c.strokeStyle = 'rgba(255,255,255,0.05)';
+  c.lineWidth = 1;
+  for (let z = 1.2; z < 60; z += 0.6) {
+    const a = P(-AISLE, 0, z);
+    const b = P(AISLE, 0, z);
+    c.beginPath();
+    c.moveTo(a.x, a.y);
+    c.lineTo(b.x, b.y);
+    c.stroke();
+  }
+  // ---- THE TRAILS: Sable's thinking, sixteen hours of it. Streams flow down the aisle at many heights (like a night
+  // highway in a long exposure), braid, and some rise toward the skylight (the spare thinking). Each stream is a
+  // world-space curve projected through the camera.
+  type Stream = { pts: { x: number; y: number }[]; refl: { x: number; y: number }[]; w: number; b: number; seeds: boolean };
+  const streams: Stream[] = [];
+  const N = 30;
+  for (let i = 0; i < N; i++) {
+    const lane = (h1(i * 5.3) - 0.5) * 2 * (AISLE - 0.25);
+    const y0 = 0.25 + 3.2 * Math.pow(h1(i * 9.1), 1.3);
+    const weave = 0.08 + 0.25 * h1(i * 2.7);
+    const wl = 2.5 + 6 * h1(i * 6.1);
+    const ph = h1(i * 4.4) * 6.28;
+    const rises = h1(i * 3.3) > 0.72;
+    const pts: { x: number; y: number }[] = [];
+    const refl: { x: number; y: number }[] = [];
+    for (let k = 0; k <= 160; k++) {
+      const z = 1.0 * Math.pow(70, k / 160);
+      let X = lane + Math.sin(z / wl + ph) * weave;
+      let Y = y0 + Math.cos(z / (wl * 0.7) + ph) * weave * 0.6;
+      if (rises && z > 4) {
+        const u = Math.min(1, (z - 4) / 10);
+        Y += u * u * (CEIL - 0.2 - y0);
+        X *= 1 - 0.6 * u;
+      }
+      pts.push(P(X, Math.min(Y, CEIL - 0.1), z));
+      refl.push(P(X, -Math.min(Y, CEIL - 0.1), z));
+    }
+    streams.push({ pts, refl, w: 1.2 + 4.5 * h1(i * 1.9), b: 0.45 + 0.55 * h1(i * 2.2), seeds: h1(i * 8.3) < 0.62 });
+  }
+  const strokeStream = (s: Stream, scaleW = 1, alphaK = 1) => {
+    for (const [lw, al] of [
+      [s.w * 5, 0.05],
+      [s.w * 2.2, 0.14],
+      [s.w, 0.5 * s.b + 0.3],
+      [Math.max(0.8, s.w * 0.35), 0.95],
+    ] as const) {
+      c.strokeStyle = `rgba(255,255,255,${al * alphaK})`;
+      c.lineWidth = lw * scaleW;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.beginPath();
+      s.pts.forEach((p, k) => (k ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)));
+      c.stroke();
+    }
+  };
+  c.globalCompositeOperation = 'lighter';
+  // the floor's half-mirror: each stream reflected (mirrored about its floor point), faint
+  c.save();
+  c.beginPath();
+  c.rect(0, vp.y, W, H - vp.y);
+  c.clip();
+  for (const s of streams) strokeStream({ ...s, pts: s.refl }, 1.4, 0.13);
   c.restore();
+  for (const s of streams) strokeStream(s);
+  // two ghosts far down the aisle (the engineers leaving at the start of the night): faint, translucent
+  for (const [X, Z, a] of [
+    [-0.5, 14, 0.16],
+    [0.35, 17, 0.12],
+  ] as const) {
+    const foot = P(X, 0, Z);
+    const head = P(X, 1.75, Z);
+    const hgt = foot.y - head.y;
+    c.fillStyle = `rgba(255,255,255,${a})`;
+    c.beginPath();
+    c.ellipse(foot.x, head.y + hgt * 0.07, hgt * 0.06, hgt * 0.07, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillRect(foot.x - hgt * 0.1, head.y + hgt * 0.16, hgt * 0.2, hgt * 0.42);
+    c.fillRect(foot.x - hgt * 0.08, head.y + hgt * 0.58, hgt * 0.07, hgt * 0.42);
+    c.fillRect(foot.x + hgt * 0.01, head.y + hgt * 0.58, hgt * 0.07, hgt * 0.42);
+  }
   c.globalCompositeOperation = 'source-over';
-  // the seeds: small teardrops pressed into the trails at regular steps (repeated, like watermarks)
+  // ---- THE SEEDS: small teardrops pressed into the streams at a regular step, repeated like watermarks
   const path = new Path2D(SEED_PATH);
-  for (let i = 0; i < trails.length; i++) {
-    const tr = trails[i];
-    for (let k = 6 + (i % 5); k < tr.pts.length - 2; k += 7) {
-      const [x, y] = tr.pts[k];
-      const [x2, y2] = tr.pts[k + 1];
-      const s = Math.max(7, tr.w * 3.2) * (0.8 + 0.4 * (1 - k / tr.pts.length));
+  for (let i = 0; i < streams.length; i++) {
+    const s = streams[i];
+    if (!s.seeds) continue;
+    for (let k = 10 + (i % 7) * 3; k < s.pts.length - 4; k += 16) {
+      const p = s.pts[k];
+      const q = s.pts[k + 2];
+      const size = Math.max(9, Math.hypot(q.x - p.x, q.y - p.y) * 0.9) * 1.25;
+      if (size > 46) continue;
       seed.save();
-      seed.translate(x, y);
-      seed.rotate(Math.atan2(y2 - y, x2 - x) + Math.PI / 2);
-      seed.scale(s, s * 1.3);
+      seed.translate(p.x, p.y);
+      seed.rotate(Math.atan2(q.y - p.y, q.x - p.x) + Math.PI / 2);
+      seed.scale(size, size * 1.35);
       seed.translate(-0.5, -0.5);
       seed.fillStyle = '#fff';
       seed.fill(path);
@@ -304,8 +354,8 @@ const PRINT_FRAG_BODY = /* glsl */ `
   uniform sampler2D tImg, tSeed;
   uniform float uDev, uSeeds, uSeedGlow, uWet, uSub, uTime, uBorder;
   uniform vec2 uSize; // print w, h (m)
-  uniform vec3 uSafePos, uSafeCol, uRoomPos, uRoomCol, uSeedCol;
-  uniform float uSafe, uRoom;
+  uniform vec3 uSafePos, uSafe2Pos, uSafeCol, uRoomPos, uRoomCol, uSeedCol;
+  uniform float uSafe, uSafe2K, uRoom;
   varying vec2 vUv; varying vec3 vW; varying vec3 vN;
   ${NOISE}
   const float PI = 3.14159265;
@@ -344,7 +394,9 @@ const PRINT_FRAG_BODY = /* glsl */ `
     vec3 Lr = uRoomPos - vW; float dr = length(Lr); Lr /= dr;
     vec3 Es = uSafeCol * uSafe * max(dot(N, Ls), 0.0) / (ds * ds);
     vec3 Er = uRoomCol * uRoom * max(dot(N, Lr), 0.0) / (dr * dr);
-    col += alb * (Es + Er) / PI;
+    vec3 L2 = uSafe2Pos - vW; float d2 = length(L2); L2 /= d2;
+    vec3 E2 = uSafeCol * uSafe * uSafe2K * max(dot(N, L2), 0.0) / (d2 * d2);
+    col += alb * (Es + Er + E2) / PI;
     col += alb * vec3(0.0022, 0.0009, 0.0006); // the room's red bounce
     // wet sheen: the safelight's highlight on the wet emulsion
     vec3 H = normalize(Ls + V);
@@ -352,25 +404,31 @@ const PRINT_FRAG_BODY = /* glsl */ `
     col += uSafeCol * uSafe * sp * 0.6 / (ds * ds);
     vec3 Hr = normalize(Lr + V);
     col += uRoomCol * uRoom * pow(max(dot(N, Hr), 0.0), 90.0) * uWet * 0.4 / (dr * dr);
+    vec3 H2 = normalize(L2 + V);
+    col += uSafeCol * uSafe * uSafe2K * pow(max(dot(N, H2), 0.0), 90.0) * uWet * 0.6 / (d2 * d2);
     // the seeds' amber gleam (the film's colour for seeds)
-    col += uSeedCol * dS * inImg * front * uSeedGlow * 0.05;
+    col += uSeedCol * dS * inImg * front * uSeedGlow * 0.22;
     gl_FragColor = vec4(col, 1.0);
   }`;
+
 
 // ---------------------------------------------------------------- liquid surface (developer, stop, fix)
 const LIQ_VERT = /* glsl */ `
   varying vec3 vW; varying vec2 vUv;
   void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const LIQ_FRAG = /* glsl */ `
-  uniform float uTime, uRock, uSafe, uRoom, uSeed;
+  uniform float uTime, uRock, uSafe, uRoom, uSeed, uStir;
   uniform vec3 uSafePos, uSafeCol, uRoomPos, uRoomCol, uTint;
+  uniform vec2 uHalf; // tray half-size (m)
   varying vec3 vW; varying vec2 vUv;
   void main(){
-    // rocking: a slow standing slosh across the tray plus small ripples
-    vec2 q = vUv;
-    float ph = uTime * 2.1 + uSeed * 6.0;
-    vec2 g = vec2(cos(q.x * 3.14159 * 1.0) * sin(ph) * 0.06, cos(q.y * 3.14159) * sin(ph * 0.83 + 1.0) * 0.03) * uRock;
-    g += vec2(sin(q.x * 40.0 + uTime * 3.1 + uSeed) , sin(q.y * 34.0 - uTime * 2.7)) * 0.012 * (0.3 + uRock);
+    // rocking: a slow standing slosh across the tray, a travelling wave, and fine ripples; uStir = a disturbance
+    vec2 q = vUv * 2.0 - 1.0;
+    float ph = uTime * 2.2 + uSeed * 6.0;
+    vec2 g = vec2(-sin(q.x * 1.5708) * cos(ph) * 0.05, -sin(q.y * 1.5708) * cos(ph * 0.83 + 1.0) * 0.025) * uRock;
+    float tw = sin((q.x * uHalf.x + q.y * uHalf.y * 0.4) * 38.0 - uTime * 5.0 + uSeed);
+    g += vec2(cos((q.x * uHalf.x) * 38.0 - uTime * 5.0 + uSeed), 0.4) * 0.018 * uRock * (0.5 + 0.5 * tw);
+    g += vec2(sin(q.x * 61.0 + uTime * 3.1 + uSeed * 3.0) + sin(q.y * 47.0 + q.x * 13.0 - uTime * 2.3), sin(q.y * 53.0 - uTime * 2.7) + cos(q.x * 29.0 + uTime * 1.9)) * 0.006 * (0.25 + uRock + uStir * 3.0);
     vec3 N = normalize(vec3(-g.x, 1.0, -g.y));
     vec3 V = normalize(cameraPosition - vW);
     float F = 0.02 + 0.98 * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 5.0);
@@ -378,15 +436,150 @@ const LIQ_FRAG = /* glsl */ `
     vec3 Ls = normalize(uSafePos - vW);
     vec3 Lr = normalize(uRoomPos - vW);
     float ds = length(uSafePos - vW), dr = length(uRoomPos - vW);
-    // the lamp seen in the surface: a sharp highlight smeared by the ripples
-    float hs = pow(max(dot(R, Ls), 0.0), 900.0) * 40.0 + pow(max(dot(R, Ls), 0.0), 60.0) * 0.6;
-    float hr = pow(max(dot(R, Lr), 0.0), 900.0) * 40.0 + pow(max(dot(R, Lr), 0.0), 60.0) * 0.6;
-    vec3 col = uSafeCol * uSafe * hs * 1.6 / (ds * ds) + uRoomCol * uRoom * hr / (dr * dr);
-    // the dark room reflected, and the liquid's own tint (a thin layer: mostly transparent)
-    col += vec3(0.0015, 0.0006, 0.0005) * F;
-    float a = clamp(0.18 + F * 0.7, 0.0, 1.0);
-    col += uTint * (uSafeCol * uSafe / (ds * ds) + uRoomCol * uRoom / (dr * dr)) * 0.03;
+    // the lamps seen in the surface (the safelight's filter is a soft-edged rectangle, so a broad and a sharp lobe)
+    float hs = pow(max(dot(R, Ls), 0.0), 700.0) * 30.0 + pow(max(dot(R, Ls), 0.0), 40.0) * 0.9;
+    float hr = pow(max(dot(R, Lr), 0.0), 900.0) * 40.0 + pow(max(dot(R, Lr), 0.0), 50.0) * 0.6;
+    vec3 col = uSafeCol * uSafe * hs / (ds * ds) + uRoomCol * uRoom * hr / (dr * dr);
+    // the dark red room reflected: brighter where the reflection looks up toward the lamp's wall
+    float up = clamp(R.y, 0.0, 1.0);
+    col += (uSafeCol * uSafe * (0.004 + 0.012 * up * up) + uRoomCol * uRoom * 0.002 * up) * F * 3.0;
+    // the meniscus: a thin bright line where the liquid climbs the tray wall
+    vec2 e = (1.0 - abs(q)) * uHalf;
+    float men = exp(-min(e.x, e.y) / 0.0025);
+    col += (uSafeCol * uSafe / (ds * ds) + uRoomCol * uRoom / (dr * dr)) * men * 0.05;
+    float a = clamp(0.12 + F * 0.8 + men * 0.5, 0.0, 1.0);
+    col += uTint * (uSafeCol * uSafe / (ds * ds) + uRoomCol * uRoom / (dr * dr)) * 0.02;
     gl_FragColor = vec4(col, a);
+  }`;
+
+// ---------------------------------------------------------------- the room's reflection map
+const envCache = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
+/** what glossy things in the darkroom reflect: black, the safelight's glowing filter up on the back wall, a faint red room */
+export function darkroomEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
+  const hit = envCache.get(renderer);
+  if (hit) return hit;
+  const scene = new THREE.Scene();
+  scene.add(
+    new THREE.Mesh(
+      new THREE.SphereGeometry(20, 32, 16),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        vertexShader: /* glsl */ `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: /* glsl */ `varying vec3 vP; void main(){ vec3 d = normalize(vP);
+          vec3 c = vec3(0.05, 0.008, 0.003) * smoothstep(-0.3, 0.9, d.y) + vec3(0.002, 0.0005, 0.0003);
+          gl_FragColor = vec4(c, 1.0); }`,
+      }),
+    ),
+  );
+  const lamp = new THREE.Mesh(new THREE.PlaneGeometry(5, 3.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(SH.safelight).multiplyScalar(6), side: THREE.DoubleSide }));
+  lamp.position.set(0, 9, -12);
+  lamp.lookAt(0, 0, 0);
+  scene.add(lamp);
+  const pm = new THREE.PMREMGenerator(renderer);
+  const tex = pm.fromScene(scene, 0.02).texture;
+  pm.dispose();
+  envCache.set(renderer, tex);
+  return tex;
+}
+
+// ---------------------------------------------------------------- geometry helpers
+/** a rounded rectangle (half sizes hx, hz, corner radius r) as n points, CCW seen from above */
+function roundRect(hx: number, hz: number, r: number, n = 40): [number, number][] {
+  const pts: [number, number][] = [];
+  const per = Math.max(2, Math.floor(n / 4));
+  const cs: [number, number, number][] = [
+    [hx - r, hz - r, 0],
+    [-(hx - r), hz - r, Math.PI / 2],
+    [-(hx - r), -(hz - r), Math.PI],
+    [hx - r, -(hz - r), (3 * Math.PI) / 2],
+  ];
+  for (const [cx, cz, a0] of cs)
+    for (let i = 0; i <= per; i++) {
+      const a = a0 + (i / per) * (Math.PI / 2);
+      pts.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]);
+    }
+  return pts;
+}
+
+/** a darkroom tray: a lofted shell (floor, flared walls, a rolled rim), open at the top */
+function trayGeometry(w: number, d: number, h: number) {
+  const rings: { hx: number; hz: number; y: number; r: number }[] = [
+    { hx: 0.0005, hz: 0.0005, y: 0, r: 0.0002 },
+    { hx: w / 2 - 0.03, hz: d / 2 - 0.03, y: 0, r: 0.02 },
+    { hx: w / 2 - 0.022, hz: d / 2 - 0.022, y: 0.003, r: 0.022 },
+    { hx: w / 2 - 0.008, hz: d / 2 - 0.008, y: h * 0.9, r: 0.03 },
+    { hx: w / 2, hz: d / 2, y: h, r: 0.034 },
+    { hx: w / 2 + 0.008, hz: d / 2 + 0.008, y: h + 0.002, r: 0.04 },
+    { hx: w / 2 + 0.012, hz: d / 2 + 0.012, y: h - 0.006, r: 0.042 },
+  ];
+  const n = 48;
+  const ringPts = rings.map((r) => roundRect(r.hx, r.hz, r.r, n).map(([x, z]) => new THREE.Vector3(x, r.y, z)));
+  const m = ringPts[0].length;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  ringPts.forEach((ring) => ring.forEach((p) => pos.push(p.x, p.y, p.z)));
+  for (let k = 0; k < ringPts.length - 1; k++)
+    for (let i = 0; i < m; i++) {
+      const a = k * m + i;
+      const b = k * m + ((i + 1) % m);
+      const c = (k + 1) * m + i;
+      const dd = (k + 1) * m + ((i + 1) % m);
+      idx.push(a, c, b, b, c, dd);
+    }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** a flat rounded rectangle (for liquid surfaces), uv 0..1 across it */
+function roundRectGeometry(hx: number, hz: number, r: number) {
+  const shape = new THREE.Shape();
+  roundRect(hx, hz, r, 48).forEach(([x, z], i) => (i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)));
+  const g = new THREE.ShapeGeometry(shape, 8);
+  g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  const uv = g.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + hx) / (2 * hx), (p.getZ(i) + hz) / (2 * hz));
+  return g;
+}
+
+/** one bamboo tong slat: tapered, slightly bowed, extruded */
+function slatGeometry(len: number, w0: number, w1: number, t: number, bow: number) {
+  const shape = new THREE.Shape();
+  const n = 16;
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const w = w0 + (w1 - w0) * u;
+    pts.push([u * len, Math.sin(u * Math.PI) * bow + w / 2]);
+  }
+  for (let i = n; i >= 0; i--) {
+    const u = i / n;
+    const w = w0 + (w1 - w0) * u;
+    pts.push([u * len, Math.sin(u * Math.PI) * bow - w / 2]);
+  }
+  pts.forEach(([x, y], i) => (i ? shape.lineTo(x, y) : shape.moveTo(x, y)));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: true, bevelThickness: t * 0.25, bevelSize: t * 0.25, bevelSegments: 2, curveSegments: 4 });
+  g.translate(0, 0, -t / 2);
+  // length along +z, width along x, thickness along y
+  g.rotateY(-Math.PI / 2);
+  g.rotateZ(Math.PI / 2);
+  return g;
+}
+
+// ---------------------------------------------------------------- the ghost hand (a person in a long exposure)
+const GHOST_VERT = /* glsl */ `
+  varying vec3 vN; varying vec3 vW;
+  void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`;
+const GHOST_FRAG = /* glsl */ `
+  uniform vec3 uCol; uniform float uA;
+  varying vec3 vN; varying vec3 vW;
+  void main(){
+    vec3 V = normalize(cameraPosition - vW);
+    float rim = pow(1.0 - abs(dot(normalize(vN), V)), 1.6);
+    gl_FragColor = vec4(uCol * (0.25 + 0.9 * rim) * uA, 1.0);
   }`;
 
 // ---------------------------------------------------------------- canvas helpers
@@ -429,39 +622,65 @@ function tapeLabel(label: string, gloss: string, id: string) {
 // ---------------------------------------------------------------- the darkroom
 export class Darkroom {
   readonly group = new THREE.Group();
-  readonly light: { safelight: THREE.PointLight; room: THREE.PointLight };
+  readonly light: { safelight: THREE.PointLight; safelight2: THREE.PointLight; room: THREE.PointLight };
+  /** the print and its tongs (and the ghost hand on them) */
   private printMesh: THREE.Mesh;
   private printMat: THREE.ShaderMaterial;
   private liquids: THREE.ShaderMaterial[] = [];
   private tongs: THREE.Group;
+  private tongArms: THREE.Object3D[] = [];
+  private hand: THREE.Group;
+  private handMat: THREE.ShaderMaterial;
   private pegs: THREE.Group[] = [];
   private safeFace: THREE.MeshBasicMaterial;
   private roomFace: THREE.MeshBasicMaterial;
   private enlargerGlow: THREE.MeshBasicMaterial;
   private timerHand: THREE.Object3D;
   private timerSweep: THREE.Object3D;
+  private fill: THREE.HemisphereLight;
+  private envMats: THREE.MeshStandardMaterial[] = [];
   private words: DarkroomWords;
 
-  constructor(env: THREE.Texture, words: Partial<DarkroomWords> = {}) {
+  /**
+   * @param src the Cinema (preferred: the room builds its own red reflection map) or any env texture
+   * @param words override copy.ts › DARKROOM
+   */
+  constructor(src: THREE.Texture | { renderer: THREE.WebGLRenderer }, words: Partial<DarkroomWords> = {}) {
     this.words = { ...DARKROOM, ...words };
+    const env = 'renderer' in src ? darkroomEnv(src.renderer) : src;
+    const ownEnv = 'renderer' in src;
     const g = this.group;
     g.name = 'darkroom';
-    const std = (color: string | THREE.Color, rough = 0.8, metal = 0, envI = 0.015) => {
+    const std = (color: string | THREE.Color, rough = 0.8, metal = 0, envI = 1) => {
       const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
       m.envMap = env;
-      m.envMapIntensity = envI;
+      m.envMapIntensity = ownEnv ? envI : envI * 0.01;
+      m.userData.envI = m.envMapIntensity;
+      this.envMats.push(m);
       return m;
     };
     const R = DR.room;
-    // ---- the room: matte black walls, a dark lino floor, a ceiling
-    const wallMat = std('#1a1918', 0.95);
-    const floorMat = std('#141312', 0.7);
     const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
       mesh.position.set(x, y, z);
       g.add(mesh);
       return mesh;
     };
+    // ---- the room: matte black walls (a faint roller texture), a dark lino floor, a ceiling
+    const wallTex = canvasTex(512, 512, (c) => {
+      c.fillStyle = '#4a4a4a';
+      c.fillRect(0, 0, 512, 512);
+      for (let i = 0; i < 4000; i++) {
+        const v = 60 + Math.floor(h1(i * 1.7) * 30);
+        c.fillStyle = `rgba(${v},${v},${v},0.25)`;
+        c.fillRect(h1(i * 3.3) * 512, h1(i * 5.1) * 512, 2 + h1(i) * 3, 1 + h1(i * 2.2) * 2);
+      }
+    });
+    wallTex.wrapS = wallTex.wrapT = THREE.RepeatWrapping;
+    wallTex.repeat.set(3, 2);
+    const wallMat = std('#2a2826', 0.92, 0, 0.4);
+    wallMat.map = wallTex;
+    const floorMat = std('#1c1a18', 0.55, 0, 0.6);
     const W = R.x1 - R.x0;
     const D = R.z1 - R.z0;
     box(W, 0.02, D, floorMat, 0, -0.01, (R.z0 + R.z1) / 2);
@@ -470,26 +689,33 @@ export class Darkroom {
     box(W, R.h, 0.02, wallMat, 0, R.h / 2, R.z1 + 0.01);
     box(0.02, R.h, D, wallMat, R.x0 - 0.01, R.h / 2, (R.z0 + R.z1) / 2);
     box(0.02, R.h, D, wallMat, R.x1 + 0.01, R.h / 2, (R.z0 + R.z1) / 2);
-    // ---- white tiles behind the sink (grout lines in a canvas texture)
+    // ---- white glazed tiles behind the sink (grout lines in a canvas texture)
     const tileTex = canvasTex(512, 256, (c) => {
-      c.fillStyle = '#8a8a86';
+      c.fillStyle = '#6d6d69';
       c.fillRect(0, 0, 512, 256);
       for (let y = 0; y < 4; y++)
         for (let x = 0; x < 8; x++) {
-          const v = 228 + Math.floor(h1(x * 13 + y * 7) * 14);
-          c.fillStyle = `rgb(${v},${v},${v - 4})`;
-          c.fillRect(x * 64 + 2, y * 64 + 2, 60, 60);
+          const v = 222 + Math.floor(h1(x * 13 + y * 7) * 18);
+          c.fillStyle = `rgb(${v},${v},${v - 6})`;
+          c.fillRect(x * 64 + 2.5, y * 64 + 2.5, 59, 59);
+          // a stain or two from years of splashes
+          if (h1(x * 7 + y * 31) > 0.8) {
+            c.fillStyle = 'rgba(120,90,40,0.12)';
+            c.beginPath();
+            c.ellipse(x * 64 + 20 + h1(x) * 20, y * 64 + 40, 14, 8, 0, 0, Math.PI * 2);
+            c.fill();
+          }
         }
     });
     tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping;
-    const tileW = DR.sink.x1 - DR.sink.x0;
-    tileTex.repeat.set(tileW / (0.15 * 8), 0.62 / (0.15 * 4));
-    const tileMat = std('#ffffff', 0.25, 0, 0.03);
-    tileMat.map = tileTex;
-    box(tileW, 0.62, 0.01, tileMat, (DR.sink.x0 + DR.sink.x1) / 2, DR.sink.rim + 0.31, R.z0 + 0.006);
-    // ---- the sink: a long grey fibreglass trough
     const S = DR.sink;
-    const sinkMat = std('#3b3d3e', 0.45, 0, 0.03);
+    const tileW = S.x1 - S.x0;
+    tileTex.repeat.set(tileW / (0.15 * 8), 0.62 / (0.15 * 4));
+    const tileMat = std('#ffffff', 0.18, 0, 1.2);
+    tileMat.map = tileTex;
+    box(tileW, 0.62, 0.01, tileMat, (S.x0 + S.x1) / 2, S.rim + 0.31, R.z0 + 0.006);
+    // ---- the sink: a long grey fibreglass trough on a black cabinet
+    const sinkMat = std('#3b3d3e', 0.35, 0, 1.0);
     const sw = S.x1 - S.x0;
     const sd = S.z1 - S.z0;
     const sc = (S.x0 + S.x1) / 2;
@@ -498,32 +724,28 @@ export class Darkroom {
     box(sw, S.rim - S.floor, 0.03, sinkMat, sc, (S.rim + S.floor) / 2, S.z1 - 0.015);
     box(0.03, S.rim - S.floor, sd, sinkMat, S.x0 + 0.015, (S.rim + S.floor) / 2, szc);
     box(0.03, S.rim - S.floor, sd, sinkMat, S.x1 - 0.015, (S.rim + S.floor) / 2, szc);
-    // the cabinet under it
-    box(sw, S.floor - 0.02, sd - 0.04, std('#121212', 0.8), sc, (S.floor - 0.02) / 2, szc - 0.02);
-    // a tap (gooseneck) at the far end
-    const tapMat = std('#9a9a9a', 0.3, 1, 0.08);
-    const tap = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(1.62, S.rim, -0.68), V(1.62, 1.22, -0.68), V(1.62, 1.28, -0.6), V(1.62, 1.18, -0.5)]), 24, 0.012, 8), tapMat);
-    g.add(tap);
+    box(sw + 0.04, 0.025, 0.06, sinkMat, sc, S.rim + 0.012, S.z1 - 0.02);
+    box(sw, S.floor - 0.02, sd - 0.04, std('#121212', 0.8, 0, 0.3), sc, (S.floor - 0.02) / 2, szc - 0.02);
+    // a gooseneck tap at the far end, a drip of water standing on its lip
+    const tapMat = std('#b0b0b0', 0.25, 1, 1.5);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(1.62, S.rim, -0.7), V(1.62, 1.22, -0.7), V(1.62, 1.3, -0.62), V(1.62, 1.2, -0.5)]), 32, 0.011, 10), tapMat));
     // ---- the trays (developer, stop, fix): plastic shells with ribbed floors and liquid
     const T = DR.tray;
-    const trayCols = ['#d8d6cf', '#b23a2e', '#8d9196'];
-    const tints = [V(0.9, 0.8, 0.5), V(1.0, 0.85, 0.2), V(0.9, 0.9, 0.9)];
+    const trayCols = ['#e4e2da', '#c23b2c', '#8d9196'];
+    const tints = [V(0.95, 0.85, 0.6), V(1.0, 0.9, 0.3), V(0.9, 0.9, 0.9)];
+    const trayGeo = trayGeometry(T.w, T.d, T.h);
     T.xs.forEach((x, i) => {
-      const m = std(trayCols[i], 0.4, 0, 0.03);
+      const m = std(trayCols[i], 0.35, 0, 0.9);
+      m.side = THREE.DoubleSide;
       const tg = new THREE.Group();
       tg.position.set(x, T.floor, T.z);
-      const wall = (w: number, h: number, d: number, px: number, py: number, pz: number) => {
-        const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.45), m);
-        mesh.position.set(px, py, pz);
-        tg.add(mesh);
-      };
-      wall(T.w, 0.006, T.d, 0, -0.003, 0);
-      wall(T.w, T.h, 0.008, 0, T.h / 2, T.d / 2);
-      wall(T.w, T.h, 0.008, 0, T.h / 2, -T.d / 2);
-      wall(0.008, T.h, T.d, T.w / 2, T.h / 2, 0);
-      wall(0.008, T.h, T.d, -T.w / 2, T.h / 2, 0);
-      // the pouring spout corner and ribs on the floor
-      for (let r = -3; r <= 3; r++) wall(T.w * 0.85, 0.004, 0.006, 0, 0.002, r * 0.04);
+      tg.add(new THREE.Mesh(trayGeo, m));
+      // ribs on the floor (they keep the print off the bottom)
+      for (let r = -3; r <= 3; r++) {
+        const rib = new THREE.Mesh(new THREE.BoxGeometry(T.w * 0.78, 0.003, 0.005), m);
+        rib.position.set(0, 0.0015, r * 0.04);
+        tg.add(rib);
+      }
       // the liquid
       const lm = new THREE.ShaderMaterial({
         vertexShader: LIQ_VERT,
@@ -531,9 +753,11 @@ export class Darkroom {
         uniforms: {
           uTime: { value: 0 },
           uRock: { value: 0.5 },
+          uStir: { value: 0 },
           uSafe: { value: 1 },
           uRoom: { value: 0 },
           uSeed: { value: i * 1.7 },
+          uHalf: { value: new THREE.Vector2(T.w / 2 - 0.006, T.d / 2 - 0.006) },
           uSafePos: { value: new THREE.Vector3() },
           uRoomPos: { value: new THREE.Vector3() },
           uSafeCol: { value: SAFE_COL.clone().multiplyScalar(SAFE_POWER) },
@@ -544,34 +768,67 @@ export class Darkroom {
         depthWrite: false,
       });
       this.liquids.push(lm);
-      const liq = new THREE.Mesh(new THREE.PlaneGeometry(T.w - 0.012, T.d - 0.012, 1, 1), lm);
-      liq.rotation.x = -Math.PI / 2;
+      const liq = new THREE.Mesh(roundRectGeometry(T.w / 2 - 0.006, T.d / 2 - 0.006, 0.028), lm);
       liq.position.y = T.liquid;
       liq.renderOrder = 2;
       tg.add(liq);
       g.add(tg);
       // the masking-tape label on the tiles above
       const lab = this.words.trays[i];
-      const tape = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.0625), std('#ffffff', 0.85));
+      const tape = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.069), std('#ffffff', 0.85, 0, 0.3));
       (tape.material as THREE.MeshStandardMaterial).map = tapeLabel(lab.label, lab.gloss, `sixteen/darkroom/tray-${i}`);
-      tape.position.set(x, S.rim + 0.2, R.z0 + 0.013);
+      tape.position.set(x, S.rim + 0.17, R.z0 + 0.013);
       tape.rotation.z = (h1(i * 4.1) - 0.5) * 0.06;
       g.add(tape);
     });
-    // ---- the safelight: a wall lamp with an orange-red filter, angled down at the trays
+    // a thermometer clipped in the developer
+    const thermo = new THREE.Group();
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.0035, 0.0035, 0.16, 10), std('#d8d8d8', 0.1, 0, 2));
+    const bulbT = new THREE.Mesh(new THREE.SphereGeometry(0.005, 10, 8), std('#c0392b', 0.2, 0, 1));
+    bulbT.position.y = -0.08;
+    const clipT = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.02, 0.012), std('#9a9a9a', 0.3, 1, 1));
+    clipT.position.y = 0.035;
+    thermo.add(stem, bulbT, clipT);
+    thermo.position.set(T.xs[0] - T.w / 2 + 0.025, T.floor + 0.06, T.z - T.d / 2 + 0.02);
+    thermo.rotation.set(-0.2, 0, 0.12);
+    g.add(thermo);
+    // ---- the safelight: a wall lamp with an orange-red filter, angled down at the trays, on its cord
     const sl = new THREE.Group();
     sl.position.copy(DR.safelight);
-    const housing = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.2, 0.12, 3, 0.015), std('#2a2a2a', 0.5, 0.6, 0.05));
+    const housing = new THREE.Mesh(new RoundedBoxGeometry(0.27, 0.21, 0.12, 3, 0.015), std('#2a2a2a', 0.45, 0.6, 1.0));
     sl.add(housing);
     this.safeFace = new THREE.MeshBasicMaterial({ color: SAFE_COL.clone().multiplyScalar(SAFE_FACE) });
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.15), this.safeFace);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.155), this.safeFace);
     face.position.z = 0.061;
     sl.add(face);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.006, 6, 4), std('#151515', 0.4, 0.6, 1));
+    bezel.rotation.z = Math.PI / 4;
+    bezel.scale.set(1.0, 0.72, 1);
+    bezel.position.z = 0.062;
+    sl.add(bezel);
     sl.rotation.x = -0.45;
     g.add(sl);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([DR.safelight.clone().add(V(0.13, 0, -0.03)), V(1.05, 1.7, -0.73), V(1.08, 1.3, -0.735), V(1.12, 1.25, -0.735)]), 24, 0.004, 6), std('#0e0e0e', 0.6, 0, 0.5)));
     const safe = new THREE.PointLight(SAFE_COL, SAFE_POWER, 0, 2);
     safe.position.copy(DR.safelight).add(V(0, -0.06, 0.12));
     g.add(safe);
+    // the second safelight: a ceiling pendant in front of the line (prints hanging there face it)
+    const s2 = new THREE.Group();
+    s2.position.copy(DR.safelight2);
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.13, 0.12, 24, 1, true), std('#202020', 0.5, 0.5, 1.0));
+    shade.material.side = THREE.DoubleSide;
+    const s2Face = new THREE.Mesh(new THREE.CircleGeometry(0.12, 24), this.safeFace);
+    s2Face.rotation.x = Math.PI / 2;
+    s2Face.position.y = -0.055;
+    s2.add(shade, s2Face);
+    g.add(s2);
+    g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, DR.room.h - DR.safelight2.y, 6), std('#101010', 0.6, 0, 0.3)).translateX(DR.safelight2.x).translateY((DR.room.h + DR.safelight2.y) / 2).translateZ(DR.safelight2.z));
+    const safe2 = new THREE.PointLight(SAFE_COL, SAFE_POWER * SAFE2_K, 0, 2);
+    safe2.position.copy(DR.safelight2).add(V(0, -0.1, 0));
+    g.add(safe2);
+    // a dim red fill: the room's own bounce, so the dark still has shape
+    this.fill = new THREE.HemisphereLight(new THREE.Color(SH.safelight), new THREE.Color(0x000000), 0.05);
+    g.add(this.fill);
     // ---- the room light (white; off until the payoff wants it)
     this.roomFace = new THREE.MeshBasicMaterial({ color: new THREE.Color(0, 0, 0) });
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), this.roomFace);
@@ -580,68 +837,81 @@ export class Darkroom {
     const room = new THREE.PointLight(ROOM_COL, 0, 0, 2);
     room.position.copy(DR.room_light).add(V(0, -0.08, 0));
     g.add(room);
-    this.light = { safelight: safe, room };
+    this.light = { safelight: safe, safelight2: safe2, room };
     // ---- the shelf with brown bottles
-    const shelfMat = std('#2b2622', 0.8);
+    const shelfMat = std('#2b2622', 0.8, 0, 0.4);
     box(sw, 0.025, DR.shelf.d, shelfMat, sc, DR.shelf.y, R.z0 + DR.shelf.d / 2);
-    const glass = new THREE.MeshPhysicalMaterial({ color: '#3a1d08', roughness: 0.15, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.1 });
+    const glass = new THREE.MeshPhysicalMaterial({ color: '#4a2408', roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08 });
     glass.envMap = env;
-    glass.envMapIntensity = 0.05;
+    glass.envMapIntensity = ownEnv ? 2.0 : 0.05;
     this.words.bottles.forEach((name, i) => {
       const bx = S.x0 + 0.25 + i * 0.42;
       const bt = new THREE.Group();
       bt.position.set(bx, DR.shelf.y + 0.0125, R.z0 + 0.1);
-      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 24), glass);
+      const body = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.2, 28), glass);
       body.position.y = 0.1;
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.05, 0.05, 24), glass);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.05, 0.05, 28), glass);
       neck.position.y = 0.225;
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.025, 16), std('#101010', 0.5));
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.025, 16), std('#101010', 0.5, 0, 0.6));
       cap.position.y = 0.262;
-      const label = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0505, 0.0505, 0.09, 24, 1, true, -0.9, 1.8),
-        std('#ffffff', 0.9),
-      );
+      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0505, 0.0505, 0.09, 28, 1, true, -0.9, 1.8), std('#ffffff', 0.9, 0, 0.3));
       (label.material as THREE.MeshStandardMaterial).map = canvasTex(256, 128, (c) => {
         c.fillStyle = '#e8e2d0';
         c.fillRect(0, 0, 256, 128);
+        c.strokeStyle = '#1a1a1a';
+        c.lineWidth = 3;
+        c.strokeRect(6, 6, 244, 116);
         c.fillStyle = '#1a1a1a';
-        const r = fitText(c, name, { x: 12, y: 10, w: 232, h: 108 }, { id: `sixteen/darkroom/bottle-${i}`, family: 'Martian Mono', weight: 600, maxSize: 34, minSize: 12, upper: true, align: 'center', valign: 'middle', maxLines: 2 });
+        const r = fitText(c, name, { x: 14, y: 12, w: 228, h: 104 }, { id: `sixteen/darkroom/bottle-${i}`, family: 'Martian Mono', weight: 600, maxSize: 34, minSize: 12, upper: true, align: 'center', valign: 'middle', maxLines: 2 });
         drawFitted(c, r);
       });
       label.position.y = 0.1;
-      label.rotation.y = Math.PI / 2 - 0.9 + 0.9;
+      label.rotation.y = 0;
       bt.add(body, neck, cap, label);
       g.add(bt);
     });
     // ---- the dry bench and the enlarger
     const B = DR.bench;
-    box(B.x1 - B.x0, 0.04, 0.7, std('#25211d', 0.7), (B.x0 + B.x1) / 2, B.top - 0.02, -0.4);
-    box(B.x1 - B.x0, B.top - 0.04, 0.66, std('#121212', 0.8), (B.x0 + B.x1) / 2, (B.top - 0.04) / 2, -0.42);
+    box(B.x1 - B.x0, 0.04, 0.7, std('#25211d', 0.6, 0, 0.6), (B.x0 + B.x1) / 2, B.top - 0.02, -0.4);
+    box(B.x1 - B.x0, B.top - 0.04, 0.66, std('#121212', 0.8, 0, 0.3), (B.x0 + B.x1) / 2, (B.top - 0.04) / 2, -0.42);
     const en = new THREE.Group();
     en.position.copy(DR.enlarger);
-    const enMetal = std('#3a3a3a', 0.45, 0.7, 0.05);
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.025, 0.55), std('#1d1d1d', 0.6));
+    const enMetal = std('#3a3a3a', 0.4, 0.7, 1.2);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.025, 0.55), std('#1d1d1d', 0.5, 0, 0.6));
     base.position.y = 0.0125;
     const col = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.0, 16), enMetal);
     col.position.set(0, 0.5, -0.22);
-    const head = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.16, 0.24, 3, 0.02), std('#2c2c2c', 0.5, 0.3, 0.05));
-    head.position.set(0, 0.78, -0.08);
-    const bellows = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.14), std('#0c0c0c', 0.9));
-    bellows.position.set(0, 0.65, -0.06);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 0.16), enMetal);
+    arm.position.set(0, 0.8, -0.15);
+    const head = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.16, 0.24, 3, 0.02), std('#2c2c2c', 0.45, 0.3, 1.0));
+    head.position.set(0, 0.82, -0.04);
+    const bellows = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 4, 6, false, Math.PI / 4), std('#0c0c0c', 0.9, 0, 0.2));
+    bellows.position.set(0, 0.69, -0.04);
     const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.05, 20), enMetal);
-    lens.position.set(0, 0.58, -0.06);
+    lens.position.set(0, 0.615, -0.04);
     this.enlargerGlow = new THREE.MeshBasicMaterial({ color: 0x000000 });
     const lensGlass = new THREE.Mesh(new THREE.CircleGeometry(0.022, 20), this.enlargerGlow);
     lensGlass.rotation.x = Math.PI / 2;
-    lensGlass.position.set(0, 0.554, -0.06);
-    const easel = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.012, 0.28), std('#d8d8d0', 0.7));
+    lensGlass.position.set(0, 0.589, -0.04);
+    const easel = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.012, 0.28), std('#d8d8d0', 0.7, 0, 0.5));
     easel.position.set(0, 0.031, 0.02);
-    en.add(base, col, head, bellows, lens, lensGlass, easel);
+    const blades = std('#e8e6df', 0.4, 0.3, 0.8);
+    for (const [bw, bd, bx, bz] of [
+      [0.34, 0.02, 0, -0.11],
+      [0.02, 0.24, -0.16, 0.02],
+    ] as const) {
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.006, bd), blades);
+      b2.position.set(bx, 0.04, bz);
+      en.add(b2);
+    }
+    en.add(base, col, arm, head, bellows, lens, lensGlass, easel);
     g.add(en);
+    // a box of paper on the bench
+    box(0.32, 0.05, 0.38, std('#1a1a1a', 0.6, 0, 0.4), -0.62, B.top + 0.025, -0.3);
     // ---- the luminous timer (a round dial on the wall): face, minute hand, sweep second hand
     const tm = new THREE.Group();
     tm.position.copy(DR.timer);
-    const caseM = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.115, 0.06, 40), std('#1b1b1b', 0.45, 0.2, 0.05));
+    const caseM = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.115, 0.06, 40), std('#1b1b1b', 0.4, 0.2, 1.0));
     caseM.rotation.x = Math.PI / 2;
     const faceTex = canvasTex(512, 512, (c) => {
       c.fillStyle = '#0a0a0a';
@@ -684,23 +954,26 @@ export class Darkroom {
     sm2.position.y = 0.04;
     this.timerSweep.add(sm2);
     this.timerSweep.position.z = 0.034;
-    tm.add(caseM, faceM, this.timerHand, this.timerSweep);
+    const glassFace = new THREE.Mesh(new THREE.CircleGeometry(0.104, 48), new THREE.MeshPhysicalMaterial({ color: 0x000000, roughness: 0.05, transparent: true, opacity: 0.25, envMap: env, envMapIntensity: ownEnv ? 2 : 0.05 }));
+    glassFace.position.z = 0.036;
+    tm.add(caseM, faceM, this.timerHand, this.timerSweep, glassFace);
     g.add(tm);
     // ---- the drying line (a sagging cord) with wooden pegs
     const Ln = DR.line;
+    const lineY = (x: number) => {
+      const u = (x - Ln.x0) / (Ln.x1 - Ln.x0);
+      return Ln.y - Ln.sag * 4 * u * (1 - u);
+    };
     const cordPts: THREE.Vector3[] = [];
-    for (let k = 0; k <= 32; k++) {
-      const u = k / 32;
-      cordPts.push(V(Ln.x0 + (Ln.x1 - Ln.x0) * u, Ln.y - Ln.sag * 4 * u * (1 - u), Ln.z));
-    }
-    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 64, 0.0025, 6), std('#bdb6a8', 0.9)));
-    const pegMat = std('#a8865a', 0.75);
-    const springMat = std('#8a8a8a', 0.3, 1, 0.08);
+    for (let k = 0; k <= 32; k++) cordPts.push(V(Ln.x0 + ((Ln.x1 - Ln.x0) * k) / 32, lineY(Ln.x0 + ((Ln.x1 - Ln.x0) * k) / 32), Ln.z));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 64, 0.0022, 6), std('#bdb6a8', 0.9, 0, 0.3)));
+    const pegMat = std('#b08c5c', 0.7, 0, 0.5);
+    const springMat = std('#9a9a9a', 0.3, 1, 1.2);
     const mkPeg = () => {
       const pg = new THREE.Group();
       for (const s of [-1, 1]) {
-        const half = new THREE.Mesh(new RoundedBoxGeometry(0.011, 0.075, 0.007, 2, 0.003), pegMat);
-        half.position.set(0, -0.025, s * 0.0045);
+        const half = new THREE.Mesh(new RoundedBoxGeometry(0.011, 0.075, 0.0065, 2, 0.003), pegMat);
+        half.position.set(0, -0.026, s * 0.0042);
         pg.add(half);
       }
       const spring = new THREE.Mesh(new THREE.TorusGeometry(0.006, 0.0012, 6, 16), springMat);
@@ -709,15 +982,12 @@ export class Darkroom {
       pg.add(spring);
       return pg;
     };
-    const lineY = (x: number) => {
-      const u = (x - Ln.x0) / (Ln.x1 - Ln.x0);
-      return Ln.y - Ln.sag * 4 * u * (1 - u);
-    };
     for (let i = 0; i < 9; i++) {
       const x = Ln.x0 + 0.25 + i * 0.38;
-      if (Math.abs(x - Ln.printX) < 0.25) continue;
+      if (Math.abs(x - Ln.printX) < 0.3) continue;
       const pg = mkPeg();
       pg.position.set(x, lineY(x), Ln.z);
+      pg.rotation.z = (h1(i * 9.1) - 0.5) * 0.2;
       g.add(pg);
     }
     for (let i = 0; i < 2; i++) {
@@ -725,35 +995,87 @@ export class Darkroom {
       this.pegs.push(pg);
       g.add(pg);
     }
-    // a test strip already hanging (yesterday's)
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 0.2), std('#3a3936', 0.6));
-    strip.position.set(-1.0, lineY(-1.0) - 0.12, Ln.z);
-    g.add(strip);
+    // yesterday's test strips, still hanging (stepped exposures: bands from pale to black)
+    [-1.15, -0.85].forEach((x, i) => {
+      const strip = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.07, 0.22),
+        std('#ffffff', 0.5, 0, 0.6),
+      );
+      (strip.material as THREE.MeshStandardMaterial).map = canvasTex(64, 256, (c) => {
+        for (let k = 0; k < 6; k++) {
+          const v = Math.round(235 - k * 42 - i * 6);
+          c.fillStyle = `rgb(${v},${v},${v - 3})`;
+          c.fillRect(0, k * 42, 64, 43);
+        }
+        c.fillStyle = '#eee';
+        c.fillRect(0, 0, 64, 6);
+      });
+      strip.material.side = THREE.DoubleSide;
+      strip.position.set(x, lineY(x) - 0.13, Ln.z);
+      strip.rotation.y = (h1(i * 2.3) - 0.5) * 0.3;
+      g.add(strip);
+      const pg = mkPeg();
+      pg.position.set(x, lineY(x), Ln.z);
+      g.add(pg);
+    });
     // ---- tongs (bamboo with rubber tips): one pair works the print, two rest on the other trays
-    const bamboo = std('#b89a64', 0.6);
-    const rubber = std('#d8d8d0', 0.6);
-    const mkTongs = (tip: THREE.Material) => {
+    const bamboo = std('#c2a26a', 0.55, 0, 0.6);
+    const mkTongs = (tip: THREE.Material, arms?: THREE.Object3D[]) => {
+      // origin = the pinch point at the tips; the tongs run back along +z (toward the hand), local y = the hinge axis
       const tg = new THREE.Group();
+      const L = 0.23;
       for (const s of [-1, 1]) {
-        const slat = new THREE.Mesh(new RoundedBoxGeometry(0.018, 0.004, 0.22, 2, 0.0018), bamboo);
-        slat.position.set(s * 0.006, 0, -0.11);
-        slat.rotation.y = s * 0.04;
-        const tipM = new THREE.Mesh(new RoundedBoxGeometry(0.02, 0.008, 0.035, 2, 0.003), tip);
-        tipM.position.set(s * 0.0045, 0, -0.215);
-        tg.add(slat, tipM);
+        const armG = new THREE.Group();
+        const slat = new THREE.Mesh(slatGeometry(L, 0.016, 0.012, 0.0035, 0.004 * s), bamboo);
+        slat.position.set(0, s * 0.0028, 0);
+        const tipM = new THREE.Mesh(new RoundedBoxGeometry(0.018, 0.006, 0.035, 2, 0.0025), tip);
+        tipM.position.set(0, s * 0.003, 0.016);
+        armG.add(slat, tipM);
+        armG.userData.s = s;
+        tg.add(armG);
+        arms?.push(armG);
       }
+      // the rivet at the hinge end
+      const rivet = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.016, 8), springMat);
+      rivet.position.set(0, 0, L - 0.012);
+      tg.add(rivet);
       return tg;
     };
-    this.tongs = mkTongs(rubber);
+    this.tongs = mkTongs(std('#e8e6e0', 0.6, 0, 0.4), this.tongArms);
     g.add(this.tongs);
     [1, 2].forEach((i) => {
-      const t2 = mkTongs(std(i === 1 ? '#b23a2e' : '#7e8790', 0.6));
-      t2.position.set(T.xs[i] + 0.12, T.floor + T.h + 0.004, T.z + T.d / 2 + 0.06);
-      t2.rotation.y = 0.35;
+      const t2 = mkTongs(std(i === 1 ? '#c23b2c' : '#7e8790', 0.6, 0, 0.4));
+      // resting across the tray's front corner: tips in the tray, the hinge on the sink rim
+      t2.position.set(T.xs[i] - 0.06, T.floor + T.liquid + 0.004, T.z + 0.06);
+      t2.rotation.set(-0.22, -0.5, 0);
       g.add(t2);
     });
+    // ---- the ghost hand that works the tongs (a person in a long exposure: translucent, lit at its edges)
+    this.handMat = new THREE.ShaderMaterial({
+      vertexShader: GHOST_VERT,
+      fragmentShader: GHOST_FRAG,
+      uniforms: { uCol: { value: new THREE.Color(0.5, 0.12, 0.06) }, uA: { value: 0 } },
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.hand = new THREE.Group();
+    const cap = (r: number, len: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => {
+      const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 4, 10), this.handMat);
+      m.position.set(x, y, z);
+      m.rotation.set(rx, ry, rz);
+      this.hand.add(m);
+    };
+    // palm around the tongs' hinge end (local frame = the tongs': +z back toward the person)
+    cap(0.028, 0.05, 0, 0.012, 0.215, Math.PI / 2, 0, 0);
+    for (let f = 0; f < 4; f++) cap(0.009, 0.045, -0.024 + f * 0.016, -0.02, 0.2 + f * 0.004, 0.35, 0, 0);
+    cap(0.01, 0.04, 0.03, 0.0, 0.18, Math.PI / 2, 0.6, 0);
+    // the forearm runs back and up toward the camera side
+    cap(0.035, 0.24, 0, 0.06, 0.39, Math.PI / 2 - 0.35, 0, 0);
+    this.hand.renderOrder = 3;
+    this.tongs.add(this.hand);
     // ---- the print
-    const PW = 1280;
+    const PW = 1600;
     const PH = Math.round((PW * (DR.print.h - 2 * DR.print.border)) / (DR.print.w - 2 * DR.print.border));
     const cvI = document.createElement('canvas');
     cvI.width = PW;
@@ -765,7 +1087,6 @@ export class Darkroom {
     const texI = new THREE.CanvasTexture(cvI);
     texI.colorSpace = THREE.NoColorSpace;
     texI.anisotropy = 8;
-    texI.flipY = true;
     const texS = new THREE.CanvasTexture(cvS);
     texS.colorSpace = THREE.NoColorSpace;
     texS.anisotropy = 8;
@@ -787,6 +1108,8 @@ export class Darkroom {
         uBorder: { value: DR.print.border },
         uSize: { value: new THREE.Vector2(DR.print.w, DR.print.h) },
         uSafePos: { value: new THREE.Vector3() },
+        uSafe2Pos: { value: new THREE.Vector3() },
+        uSafe2K: { value: SAFE2_K },
         uRoomPos: { value: new THREE.Vector3() },
         uSafeCol: { value: SAFE_COL.clone().multiplyScalar(SAFE_POWER) },
         uRoomCol: { value: ROOM_COL.clone().multiplyScalar(ROOM_POWER) },
@@ -802,7 +1125,7 @@ export class Darkroom {
     this.printMesh.renderOrder = 1;
     g.add(this.printMesh);
     // the sign over the door (inside)
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.12), std('#ffffff', 0.8));
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.12), std('#ffffff', 0.8, 0, 0.3));
     (sign.material as THREE.MeshStandardMaterial).map = canvasTex(1024, 246, (c) => {
       c.fillStyle = '#1b1b1b';
       c.fillRect(0, 0, 1024, 246);
@@ -813,6 +1136,8 @@ export class Darkroom {
     sign.position.set(DR.door.x, 2.25, R.z1 - 0.005);
     sign.rotation.y = Math.PI;
     g.add(sign);
+    // the door itself (inside face), light-tight with a black curtain
+    box(0.9, 2.05, 0.04, std('#1e1e1e', 0.7, 0, 0.4), DR.door.x, 1.025, R.z1 - 0.02);
   }
 
   /** world point of a named anchor */
@@ -843,13 +1168,13 @@ export class Darkroom {
     const T = DR.tray;
     const dx = T.xs[0];
     const F: Record<DarkroomShot, { p: THREE.Vector3; t: THREE.Vector3; fov: number; pP?: THREE.Vector3; fovP?: number }> = {
-      wide: { p: V(-0.55, 1.6, 2.15), t: V(0.55, 1.15, -0.4), fov: 52, pP: V(-0.4, 1.55, 2.3), fovP: 72 },
-      tray: { p: V(dx - 0.22, 1.42, 0.38), t: V(dx, T.floor + 0.03, T.z), fov: 36, pP: V(dx - 0.18, 1.5, 0.45), fovP: 52 },
-      trayMacro: { p: V(dx - 0.04, 1.2, 0.02), t: V(dx, T.floor, T.z - 0.01), fov: 34, pP: V(dx - 0.02, 1.28, 0.04), fovP: 46 },
-      line: { p: V(DR.line.printX - 0.35, 1.62, 1.35), t: V(DR.line.printX, 1.76, DR.line.z), fov: 34, fovP: 50 },
+      wide: { p: V(-0.7, 1.55, 2.2), t: V(0.55, 1.2, -0.45), fov: 50, pP: V(-0.5, 1.5, 2.3), fovP: 76 },
+      tray: { p: V(dx - 0.05, 1.3, 0.3), t: V(dx + 0.05, T.floor + 0.03, T.z - 0.02), fov: 40, pP: V(dx - 0.02, 1.42, 0.28), fovP: 58 },
+      trayMacro: { p: V(dx, 1.34, -0.2), t: V(dx, T.floor, T.z - 0.03), fov: 30, pP: V(dx, 1.42, -0.24), fovP: 46 },
+      line: { p: V(DR.line.printX - 0.3, 1.66, 1.25), t: V(DR.line.printX, 1.76, DR.line.z), fov: 34, fovP: 52 },
       timer: { p: V(DR.timer.x + 0.12, DR.timer.y - 0.05, DR.timer.z + 0.55), t: DR.timer.clone(), fov: 30, fovP: 44 },
       enlarger: { p: V(DR.enlarger.x + 0.55, 1.45, 0.7), t: V(DR.enlarger.x, 1.1, DR.enlarger.z), fov: 40, fovP: 58 },
-      safelight: { p: V(0.55, 0.98, 0.25), t: V(DR.safelight.x, DR.safelight.y - 0.2, DR.safelight.z), fov: 44, fovP: 62 },
+      safelight: { p: V(0.45, 0.98, 0.35), t: V(DR.safelight.x, DR.safelight.y - 0.25, DR.safelight.z), fov: 46, fovP: 64 },
     };
     const f = F[name];
     this.group.updateMatrixWorld(true);
@@ -874,15 +1199,73 @@ export class Darkroom {
     const roomL = clamp01(p.roomLight ?? 0);
     const enl = clamp01(p.enlarger ?? 0);
     this.group.updateMatrixWorld(true);
-    const M = this.group.matrixWorld;
     const safeW = this.light.safelight.getWorldPosition(new THREE.Vector3());
     const roomW = this.light.room.getWorldPosition(new THREE.Vector3());
     // lights
     this.light.safelight.intensity = SAFE_POWER * safe;
+    this.light.safelight2.intensity = SAFE_POWER * SAFE2_K * safe;
     this.light.room.intensity = ROOM_POWER * roomL;
+    this.fill.intensity = 0.05 * safe + 0.4 * roomL;
+    this.fill.color.copy(SAFE_COL).lerp(ROOM_COL, roomL);
     this.safeFace.color.copy(SAFE_COL).multiplyScalar(SAFE_FACE * (0.04 + 0.96 * safe));
     this.roomFace.color.copy(ROOM_COL).multiplyScalar(30 * roomL);
     this.enlargerGlow.color.setRGB(6 * enl, 5.4 * enl, 4.4 * enl);
+    for (const m of this.envMats) m.envMapIntensity = m.userData.envI * (0.05 + 0.95 * safe) + m.userData.envI * roomL * 0.6;
+    // ---- the print's pose: held above the dev tray → slides in flat → lifted, hanging from the tongs → pegged up
+    const T = DR.tray;
+    const pm = this.printMesh;
+    const q = new THREE.Quaternion();
+    const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
+    // the pivot is the sheet's top edge: when flat in the tray it lies along the tray's back
+    const inTray = V(T.xs[0], T.floor + 0.006, T.z - DR.print.h / 2);
+    const aboveTray = V(T.xs[0], T.floor + 0.36, T.z - 0.03);
+    const held = new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.0, 0, 0));
+    const hang = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.04, 0, 0));
+    const lineY = (x: number) => {
+      const u = (x - DR.line.x0) / (DR.line.x1 - DR.line.x0);
+      return DR.line.y - DR.line.sag * 4 * u * (1 - u);
+    };
+    const onLine = V(DR.line.printX, lineY(DR.line.printX) - 0.032, DR.line.z);
+    let pos = new THREE.Vector3();
+    let sub = 0;
+    let curl = 0.3;
+    let hangAmt = 0;
+    let stir = 0;
+    let inUse = true;
+    if (clip > 0) {
+      // from above the tray to the line along an arc (ease in and out)
+      const u = sm(clip);
+      const mid = aboveTray.clone().lerp(onLine, 0.5).add(V(0, 0.22, 0.45));
+      const a = aboveTray.clone().lerp(mid, u);
+      const b = mid.clone().lerp(onLine, u);
+      pos = a.lerp(b, u);
+      q.copy(hang);
+      hangAmt = 1 - u * 0.8;
+      curl = 0.6;
+      inUse = clip < 1;
+    } else if (lift > 0) {
+      const u = sm(lift);
+      // the tongs pinch the back edge and draw it up; the sheet peels off the tray floor and swings to hanging
+      pos = inTray.clone().lerp(aboveTray, u);
+      pos.z += Math.sin(u * Math.PI) * 0.06;
+      q.copy(flat).slerp(hang, sm(u * 1.3));
+      sub = 1 - sm(u * 2.5);
+      hangAmt = u;
+      curl = 0.3 + 0.3 * u;
+      stir = 1 - u;
+    } else {
+      // the slide: held above the tray at an angle, then laid in and pushed under
+      const u = sm(slide);
+      const start = aboveTray.clone();
+      pos = start.lerp(inTray, u);
+      q.copy(held).slerp(flat, sm(u * 1.1));
+      sub = sm((u - 0.7) / 0.3);
+      curl = 0.5 * (1 - u) + 0.12;
+      stir = Math.sin(clamp01(slide) * Math.PI) * 1.0 + sm((slide - 0.85) / 0.15) * 0.4;
+      inUse = slide < 1;
+    }
+    pm.position.copy(pos);
+    pm.quaternion.copy(q);
     for (const lm of this.liquids) {
       const u = lm.uniforms;
       u.uTime.value = t;
@@ -891,69 +1274,14 @@ export class Darkroom {
       u.uRoom.value = roomL;
       u.uSafePos.value.copy(safeW);
       u.uRoomPos.value.copy(roomW);
+      u.uStir.value = 0;
     }
-    // the timer: minute hand and sweep second hand
-    const secs = p.timer ?? t;
-    this.timerSweep.rotation.z = -((secs % 60) / 60) * Math.PI * 2;
-    this.timerHand.rotation.z = -((secs / 3600) % 1) * Math.PI * 2 - (secs / 60 / 60) * Math.PI * 2 * 0;
-    // ---- the print's pose: held above the dev tray → slides in flat → lifted, hanging from the tongs → pegged up
-    const T = DR.tray;
-    const dev = V(T.xs[0], T.floor, T.z);
-    const pm = this.printMesh;
-    const q = new THREE.Quaternion();
-    const flat = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
-    // top edge (pivot) positions; the sheet's top edge faces the back wall when flat
-    const inTray = dev.clone().add(V(0, 0.004, -DR.print.h / 2 + 0.0));
-    inTray.z = T.z - DR.print.h / 2;
-    const aboveTray = V(dev.x, T.floor + 0.2, T.z - 0.02);
-    const held = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.55, 0, 0));
-    const hang = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, 0, 0));
-    const lineY = (x: number) => {
-      const u = (x - DR.line.x0) / (DR.line.x1 - DR.line.x0);
-      return DR.line.y - DR.line.sag * 4 * u * (1 - u);
-    };
-    const onLine = V(DR.line.printX, lineY(DR.line.printX) - 0.03, DR.line.z);
-    let pos = new THREE.Vector3();
-    let sub = 0;
-    let curl = 0.3;
-    let hangAmt = 0;
-    let wet = 1;
-    if (clip > 0) {
-      // from above the tray to the line along an arc
-      const u = sm(clip);
-      const mid = aboveTray.clone().lerp(onLine, 0.5).add(V(0, 0.35, 0.35));
-      const a = aboveTray.clone().lerp(mid, u);
-      const b = mid.clone().lerp(onLine, u);
-      pos = a.lerp(b, u);
-      q.copy(hang);
-      hangAmt = 1 - u * 0.7;
-      curl = 0.6;
-      wet = 1;
-    } else if (lift > 0) {
-      const u = sm(lift);
-      // the tongs pinch the top edge and draw it up and out; the sheet swings from flat to hanging
-      pos = inTray.clone().lerp(aboveTray, u);
-      pos.y += Math.sin(u * Math.PI) * 0.05;
-      q.copy(flat).slerp(hang, sm(u * 1.4));
-      sub = 1 - sm(u * 3);
-      hangAmt = u;
-      curl = 0.3 + 0.3 * u;
-    } else {
-      // the slide: held above the tray at an angle, then laid in and pushed under
-      const u = sm(slide);
-      const start = aboveTray.clone().add(V(0, 0.02, 0.05));
-      pos = start.lerp(inTray, u);
-      q.copy(held).slerp(flat, sm(u * 1.15));
-      sub = sm((u - 0.6) / 0.4);
-      curl = 0.5 * (1 - u) + 0.15;
-    }
-    pm.position.copy(pos);
-    pm.quaternion.copy(q);
+    this.liquids[0].uniforms.uStir.value = stir;
     const pu = this.printMat.uniforms;
     pu.uDev.value = develop;
     pu.uSeeds.value = seeds;
     pu.uSeedGlow.value = seedGlow;
-    pu.uWet.value = wet;
+    pu.uWet.value = 1;
     pu.uSub.value = sub;
     pu.uTime.value = t;
     pu.uCurl.value = curl;
@@ -961,31 +1289,39 @@ export class Darkroom {
     pu.uSafe.value = safe;
     pu.uRoom.value = roomL;
     pu.uSafePos.value.copy(safeW);
+    this.light.safelight2.getWorldPosition(pu.uSafe2Pos.value);
     pu.uRoomPos.value.copy(roomW);
-    // the tongs: holding the print's top edge while it is held, lifted or carried; else resting across the tray
+    // the timer: minute hand and sweep second hand
+    const secs = p.timer ?? t;
+    this.timerSweep.rotation.z = -((secs % 60) / 60) * Math.PI * 2;
+    this.timerHand.rotation.z = -((secs / 3600) % 1) * Math.PI * 2;
+    // ---- the tongs: pinching the print's top edge (centre) while it is worked; else resting on the dev tray
     const tg = this.tongs;
-    if (slide < 1 || lift > 0 || clip > 0) {
-      const edge = pos.clone();
-      tg.position.copy(edge).add(V(0, 0.01, 0.0));
-      // the tongs come from the camera side, angled down onto the edge
-      tg.rotation.set(-0.7, 0.15, 0);
-      if (clip >= 1) {
-        tg.position.copy(V(T.xs[0] + 0.1, T.floor + T.h + 0.004, T.z + T.d / 2 + 0.06));
-        tg.rotation.set(0, -0.3, 0);
-      }
+    const open = inUse ? 0.0 : 0.14;
+    this.tongArms.forEach((a) => (a.rotation.x = a.userData.s * open * 0.5));
+    if (inUse) {
+      // the pinch point is the top edge's centre, the tongs come from the front and above (toward the person)
+      tg.position.copy(pos);
+      const along = new THREE.Vector3(0, 0.75, 1).normalize(); // tips → hinge direction (local +z), world
+      const m = new THREE.Matrix4().lookAt(new THREE.Vector3(0, 0, 0), along.clone().negate(), new THREE.Vector3(1, 0, 0));
+      tg.quaternion.setFromRotationMatrix(m);
+      tg.rotateZ(Math.PI / 2);
+      this.handMat.uniforms.uA.value = 0.55;
+      this.hand.visible = true;
     } else {
-      tg.position.copy(V(T.xs[0] + 0.12, T.floor + T.h + 0.004, T.z + T.d / 2 + 0.06));
-      tg.rotation.set(0, -0.35, 0);
+      tg.position.set(T.xs[0] + T.w / 2 - 0.05, T.floor + T.liquid + 0.004, T.z - 0.06);
+      tg.rotation.set(-0.2, 0.25, 0);
+      this.handMat.uniforms.uA.value = 0;
+      this.hand.visible = false;
     }
-    // the pegs: on the line at the print's top corners once clipped, else waiting on the line nearby
+    // ---- the pegs: on the line at the print's top corners once clipped, else waiting on the line nearby
     const pc = sm((clip - 0.85) / 0.15);
     this.pegs.forEach((pg, i) => {
       const s = i ? 1 : -1;
       const x = DR.line.printX + s * (DR.print.w / 2 - 0.03);
-      const waitX = DR.line.printX + s * 0.22;
+      const waitX = DR.line.printX + s * 0.24;
       const px = waitX + (x - waitX) * pc;
       pg.position.set(px, lineY(px), DR.line.z);
     });
-    void M;
   }
 }
