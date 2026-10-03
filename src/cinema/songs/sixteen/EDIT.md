@@ -33,4 +33,16 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## E · BR + FINAL (builder E)
 
+**Shared hero: THE DARKROOM** `src/cinema/heroes/sh-darkroom.ts` (full API in its header). A real darkroom in metres under one red safelight: the sink with three trays (DEVELOPER / STOP / FIX, liquids that rock and catch the lamp), tongs, a drying line with pegs, a luminous timer, an enlarger, brown bottles, and THE DEVELOPING PRINT (a silver print of the night's long exposure whose image comes up with `develop`; the seeds come up first and darkest, with an amber gleam).
+
+```ts
+const dr = new Darkroom(ctx.cin.envMap);          // words: copy.ts › DARKROOM (or pass your own)
+dr.group.position.set(40, 0, 0); ctx.group.add(dr.group);
+dr.update(sub.t, { develop, seeds, seedGlow, slide, lift, clip, rock, safelight, roomLight, enlarger, timer });
+const f = dr.framing('trayMacro', ctx.cin.portrait); ctx.cin.shot(f.pos, f.target, { fov: f.fov });
+// framings: wide · tray · trayMacro · line · timer · enlarger · safelight;  dr.printCenter(), dr.anchor('dev' | 'line' | …)
+```
+
+Words: `copy.ts` › `DARKROOM` (tray tape labels with the grease-pencil gloss `= TOMORROW'S TRAINING`, bottle labels, the door sign, the timer face, the print's back).
+
 ## Release (director)
