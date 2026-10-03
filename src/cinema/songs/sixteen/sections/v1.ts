@@ -54,7 +54,7 @@ const DOOR_CLOSE = 1.1;
 /** S1: the glass from the hall past the tripod; dolly (m) over the shot */
 const S1_CAM = {
   l: { pos: new THREE.Vector3(-0.2, 1.62, -5.6), tgt: new THREE.Vector3(-2.0, 1.35, 4.2), fov: 34 },
-  p: { pos: new THREE.Vector3(-1.2, 1.6, -5.2), tgt: new THREE.Vector3(-2.4, 1.4, 4.2), fov: 54 },
+  p: { pos: new THREE.Vector3(-1.9, 1.15, -4.6), tgt: new THREE.Vector3(-2.5, 1.85, 4.2), fov: 50 },
 };
 const S1_DOLLY = 0.9;
 /** S2a: the printer from its front (cut on "lights"); S2b: the STAFF tile (cut this long after "on") */
@@ -73,7 +73,7 @@ const S3_CAM = {
   p: { a: new THREE.Vector3(-3.6, 5.9, -5.2), b: new THREE.Vector3(-4.2, 7.9, -7.4), tgt: new THREE.Vector3(1.0, 0.6, -50), fov: 66 },
 };
 /** S4: the rail macro: the camera faces the rack square on, this far out and offset from the hero LED; its track (m) */
-const S4_OFF = { l: new THREE.Vector3(-0.27, 0.015, -0.07), p: new THREE.Vector3(-0.3, 0.02, -0.035) };
+const S4_OFF = { l: new THREE.Vector3(-0.27, 0.015, -0.045), p: new THREE.Vector3(-0.3, 0.02, -0.02) };
 const S4_TRACK = 0.06;
 const S4_FOV = { l: 30, p: 46 };
 /** S5: the pull back's end (the whole field) */
@@ -86,7 +86,7 @@ const S5_END = {
 /** S6: the sum close-up: lens offset from the newest printed line, and the fov */
 const S6_CAM = {
   l: { s: 30, col: 22, off: new THREE.Vector3(0.0, 0.05, 0.22), fov: 24 },
-  p: { s: 34, col: 19, off: new THREE.Vector3(0.0, 0.05, 0.22), fov: 44 },
+  p: { s: 32, col: 21, off: new THREE.Vector3(0.0, 0.06, 0.27), fov: 44 },
 };
 /** the sum's print speed (characters a second) and where it starts (column) */
 const SUM_CPS = 230;

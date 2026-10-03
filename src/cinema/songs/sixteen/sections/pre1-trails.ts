@@ -72,10 +72,10 @@ const CURL_GLSL = /* glsl */ `
     float P = 5.0;
     float u = mod(age + B.z * P, P);
     float climb = B.w * (1.0 + 2.6 * uRise);
-    float r = B.x * (0.25 + 0.75 * smoothstep(0.0, 3.0, u)) * (1.0 + 0.6 * sin(u * 0.9 + seed * 6.0));
+    float r = B.x * (0.25 + 0.75 * smoothstep(0.0, 3.0, u)) * (1.0 + 0.25 * sin(u * 0.7 + seed * 6.0));
     float th = u * B.y * 6.2832 + seed * 6.2832;
     // wander: the axis leans and drifts
-    vec3 lean = vec3(sin(seed * 9.0 + u * 0.5), 0.0, cos(seed * 7.0 + u * 0.4)) * u * 0.35;
+    vec3 lean = vec3(sin(seed * 9.0 + u * 0.3), 0.0, cos(seed * 7.0 + u * 0.25)) * u * 0.22;
     vec3 p = vec3(A.x, A.y + u * climb, A.z) + lean + vec3(cos(th) * r, 0.0, sin(th) * r);
     p.y = min(p.y, 8.8);
     float lv = step(0.0, age) * smoothstep(0.0, 0.6, u) * (1.0 - smoothstep(P - 0.8, P, u));

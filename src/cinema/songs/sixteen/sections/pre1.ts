@@ -3,7 +3,7 @@ import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, clamp01 } from '../../../kit/anim.ts';
-import { move, curveV3, type KeyV3 } from '../../../kit/motion.ts';
+import { move } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
 import { PRE1 } from '../copy.ts';
 import { nightHour, runClock, nightAnchors } from '../night.ts';
@@ -14,6 +14,7 @@ import { buildWorld } from './v1-world.ts';
 import { pre1Times, type Pre1Times } from './v1-time.ts';
 import { streams } from './v1-trails.ts';
 import { maths, curls, WAKE_GLSL, wakeUniforms } from './pre1-trails.ts';
+import { HazeGlow } from './pre1-haze.ts';
 import { caption, tag, ledger, env } from './v1-hud.ts';
 
 /**
@@ -42,23 +43,24 @@ import { caption, tag, ledger, env } from './v1-hud.ts';
 
 // ---------------------------------------------------------------- tweakables (world metres; l = 16:9, p = 9:16)
 /** the spare field's level while the task runs alone, and the wake's speed (m/s) after "free" */
-const SPARE_DIM = 0.1;
+const SPARE_DIM = 0.06;
 const WAKE_SPEED = 90;
 /** P1: behind the tripod, down the aisle to the cluster; push (m) */
 const P1_CAM = {
-  l: { pos: new THREE.Vector3(1.05, 1.78, -7.6), tgt: new THREE.Vector3(-0.2, 1.7, -19), fov: 34 },
-  p: { pos: new THREE.Vector3(0.7, 1.75, -7.4), tgt: new THREE.Vector3(-0.1, 1.9, -19), fov: 58 },
+  l: { pos: new THREE.Vector3(1.55, 2.05, -6.6), tgt: new THREE.Vector3(-0.4, 1.6, -19), fov: 36 },
+  p: { pos: new THREE.Vector3(1.2, 2.0, -6.4), tgt: new THREE.Vector3(-0.2, 1.9, -19), fov: 60 },
 };
 const P1_PUSH = 1.2;
-/** P2: the pull back to the hall's near corner, high */
-const P2_END = {
-  l: { pos: new THREE.Vector3(-21, 8.3, -2.2), tgt: new THREE.Vector3(5, 0.0, -44), fov: 56 },
-  p: { pos: new THREE.Vector3(-18, 8.3, -2.2), tgt: new THREE.Vector3(3, -1.0, -40), fov: 82 },
+/** P2: the reverse angle from high over the far end, back toward the control room: the gold cluster small near
+ *  the glass, the vast dim field all round the lens; it rises and pulls back (a → b) */
+const P2_CAM = {
+  l: { a: new THREE.Vector3(24, 7.6, -108), b: new THREE.Vector3(27, 8.5, -114), tgt: new THREE.Vector3(-5, 0, -42), fov: 46 },
+  p: { a: new THREE.Vector3(22, 7.6, -108), b: new THREE.Vector3(25, 8.5, -114), tgt: new THREE.Vector3(-3, -2, -42), fov: 72 },
 };
 /** P2b: the printout (s mm up the paper, centre column, lens offset) */
 const P2B_CAM = {
   l: { s: 30, col: 25, off: new THREE.Vector3(0.0, 0.05, 0.24), fov: 24 },
-  p: { s: 34, col: 21, off: new THREE.Vector3(0.0, 0.05, 0.24), fov: 44 },
+  p: { s: 30, col: 24, off: new THREE.Vector3(0.0, 0.06, 0.29), fov: 44 },
 };
 /** P3: over the rack tops among the spare field */
 const P3_CAM = {
@@ -80,6 +82,7 @@ interface St {
   streams: Trails;
   maths: Trails;
   curls: Trails;
+  haze: HazeGlow;
   begin: number;
   splitLine: number;
 }
@@ -114,9 +117,10 @@ const section: CinemaSection = {
     const split = log.jobs.find((j) => j.text.startsWith('GPUs ON TASK'));
     const st = streams();
     const mt = maths(PRE1.maths, HALL.slots.task.clone(), T.thirteen + 0.15, T.freeEnd);
-    const cu = curls(hall, T.i - 0.6, T.be);
-    ctx.group.add(st.mesh, mt.mesh, cu.mesh);
-    ST.set(ctx, { T, hall, log, wake, streams: st, maths: mt, curls: cu, begin: nightAnchors(ctx.clock)[0][0], splitLine: split?.lines[0] ?? -1 });
+    const cu = curls(hall, T.i - 0.6, T.be, 420);
+    const haze = new HazeGlow();
+    ctx.group.add(st.mesh, mt.mesh, cu.mesh, haze.group);
+    ST.set(ctx, { T, hall, log, wake, streams: st, maths: mt, curls: cu, haze, begin: nightAnchors(ctx.clock)[0][0], splitLine: split?.lines[0] ?? -1 });
   },
 
   prepare(ctx, t) {
@@ -139,19 +143,9 @@ const section: CinemaSection = {
       const pos = c.pos.clone().addScaledVector(dir, P1_PUSH * move(t, T.t0 - 0.3, b + 0.4, { pIn: 1.3, pOut: 1.5 }));
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.03, focus: pos.distanceTo(c.tgt) });
     } else if (s === 'P2') {
-      const E = P2_END[k];
-      const c = P1_CAM[k];
-      const start = c.pos.clone().addScaledVector(c.tgt.clone().sub(c.pos).normalize(), P1_PUSH);
-      const keys: KeyV3[] = [
-        { t: a, p: start, d: V(-0.5, 0.6, 1.0) },
-        { t: a + 1.2, p: V(-6, 5.2, -5.5) },
-        { t: b + 0.8, p: E.pos },
-      ];
-      const pos = curveV3(t, keys);
-      const w = smooth(seg(t, a, a + 1.6));
-      const tgt = c.tgt.clone().lerp(E.tgt, w);
-      const fov = c.fov + (E.fov - c.fov) * w;
-      cin.shot(pos, tgt, { fov, aperture: 0.02, focus: pos.distanceTo(HALL.slots.task) });
+      const c = P2_CAM[k];
+      const pos = c.a.clone().lerp(c.b, move(t, a - 0.2, b + 0.6, { pIn: 1.4, pOut: 1.2 }));
+      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.02, focus: pos.distanceTo(HALL.slots.task) });
     } else if (s === 'P2b') {
       const c = P2B_CAM[k];
       const tgt = log.paperPoint(c.s, c.col);
@@ -180,11 +174,12 @@ const section: CinemaSection = {
     st.wake.uDim.value = 1 - (1 - SPARE_DIM) * split;
     st.wake.uWakeR.value = t < T.free ? 0 : (t - T.free) * WAKE_SPEED;
     const rise = smooth(seg(t, T.beEnd, T.t1));
+    st.haze.update({ gold: split, dim: st.wake.uDim.value, wakeR: st.wake.uWakeR.value, gain: s === 'P2' ? 1.3 : 0.45 });
     hall.update(cin, {
       t,
       field: {
         run: 1,
-        task: 1 + 0.8 * split,
+        task: 1 + 2.2 * split,
         taskGold: split,
         breath: 0.3 + 0.4 * rise,
         kick: ctx.clock.audio.kickP(t),
@@ -222,7 +217,7 @@ const section: CinemaSection = {
       if (s === 'P1') tag(cin, PRE1.taskSub, cl.x + (P ? 0 : 220), cl.y - (P ? 190 : 130), { id: 'sixteen/pre1/task-sub', a: env(t, T.thousand + 0.2, b), align: P ? 'center' : 'left', size: P ? 26 : 22 });
     }
     if (s === 'P2') {
-      const far = cin.project(V(13, 1.2, -52));
+      const far = cin.project(V(-9, 1.2, -78));
       tag(cin, PRE1.spare, far.x, far.y - (P ? 230 : 160), { id: 'sixteen/pre1/spare', a: env(t, T.eighty, T.freeEnd + 0.15), tx: far.x, ty: far.y });
       ledger(cin, [PRE1.total], { id: 'sixteen/pre1/total', x: 0.5, y: P ? 0.18 : 0.16, a: env(t, T.thousand2, T.freeEnd + 0.15), size: P ? 38 : 32 });
     }
