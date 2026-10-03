@@ -17,7 +17,10 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 - [x] Score matched to the take's stamps: 68.0 BPM (onset autocorrelation, as the Style asks), bar grid on the chorus kick (LEAD_IN 2.0). The echo lines that carry the story ("Machines doubling every day", "Then doubling every hour") are `choir`, not optional backing
 - [x] Aligned and QA'd: **323/323 words from audio.** Three score stamp fixes (the stem is silent 17–32.4 s: v1 starts at 32.4; v2's first line at 61.8; ch1's at 89.2), then 10 lines anchored in `anchors.json` from the stem's band energies, checked against Whisper (+0.12 s bias). `check-timing` ok. Published to `public/timing/the-world-doesnt-end-when-you-die.json` and `public/audio/…m4a`. The intro is now 0–32.4 s (piano + the spoken line at 9.9): re-key the storyboard
 - [x] Book brief, Ch. 9 and the Coda read; `docs/storyboard-12.md` on stamp times: "Views of the Same Wire", a woodblock print series of one view (birds on a wire, field, factory, sun) as the world ends behind it; v2 in No. 03's medium, v3 as a natural-history chromolithograph plate, the aliens' celestial atlas (`HIC FUERUNT STELLAE`), the Coda plate. **Re-key sync points once aligned**
-- [ ] Scaffold, builders, reviews, seams, release r1, phone cuts
+- [x] Storyboard re-keyed to the aligned word starts (ac4edfd): the intro runs to 32.4
+- [x] Scaffold (542c491): video `world-3d`, palette `WD`, looks `DAY`/`NIGHT`, copy.ts SHARED (the series, the seven views' cartouches, `ONE OF ONE · NO REPRINTS`, the counters, the Coda, end card), EDIT.md
+- [x] Builder briefs: [12-the-world-doesnt-end-when-you-die-briefs.md](12-the-world-doesnt-end-when-you-die-briefs.md) (wd-a … wd-e)
+- [ ] Builders, reviews, seams, release r1, phone cuts
 
 ## Next step
 
