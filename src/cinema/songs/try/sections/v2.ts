@@ -1,16 +1,452 @@
-import type { CinemaSection } from '../../../song.ts';
-import { VOICES } from '../look.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import { seg, clamp01, hit } from '../../../kit/anim.ts';
+import { minJerk, springStep } from '../../../kit/motion.ts';
+import { VOICES, SPACE } from '../look.ts';
+import { SHARED, V2 } from '../copy.ts';
+import { FT } from '../palette.ts';
+import { FtPage, deskGrade, FT_CAM, slam, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
+import { FtGap } from '../../../heroes/ft-gap.ts';
+import { drawZineCaption } from '../../../heroes/ft-chorus.ts';
+import { callout, HUD } from '../../../hud.ts';
+import { CH1_LEFT_BASE } from './ch1.ts';
+import { v2Times, type V2Times } from './v2-time.ts';
+import { frame, blend, handheld, apply, type View } from './v2-cam.ts';
+import { CARD, cardFront, cardBack, lostArt, slipDraw, type ReportWords } from './v2-art.ts';
+import { ProbeCard, cardStamp, buildStampTool, HINGE_GAP } from './v2-card.ts';
+import { patchArt, DESIGNS, PATCH_R } from './v2-patch.ts';
+import { probeSketches, VIKING_DISH, type ProbeKey } from './v2-sketch.ts';
+import { SpaceSet, SPACE_SET } from './v2-space.ts';
+import { LineHome, PaperDish } from './v2-cord.ts';
+import { UnderstoodMeter } from './v2-meter.ts';
+import { buildTangle, type Tangle } from './v2-grown.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-13.md). */
+/**
+ * VERSE 2 · 56.6–82.2 · THE PROBES (builder C).
+ * Storyboard: docs/storyboard-13.md › V2. Brief: docs/book/13-first-try.md. Book: Ch. 10, SPACE PROBES: once
+ * launched, a probe is out of reach ("you can't just run out and fix it"); four lost to tiny mistakes despite the
+ * best teams, even the antenna meant to fix things from Earth; and probes are crafted, not grown.
+ *
+ * The device: four archive cards hinged on THE GAP. Each front (left, BEFORE: the mission on the ground) carries
+ * its embroidered mission patch and a blue GROUND TESTS PASSED; at launch the card flips over the line and lands
+ * face down on the right (AFTER), showing its typed failure report. Nothing that crosses comes back.
+ *
+ * Shots (chosen by the FRAME's time):
+ *   S1 SPACE    → "Mars"       out in space: the red line hanging in the dark, Earth left of it; a probe crosses it
+ *                              on "launched" and is gone; a chrome wrench tumbles past on the right ("Nobody's up
+ *                              there with a wrench!"). Caption V2.spaceCap
+ *   S2 OBSERVER → "Climate"    the page: the Observer patch close; the card flips over the line on "eight"; the red
+ *                              price stamp on "million"; the valve sketch leaks on "leaky little valve"; RUPTURE on "boom"
+ *   S3 CLIMATE  → "Polar"      patch; flip on "pounds"; the red and blue paths; BURNED UP? / SKIPPED OFF?
+ *   S4 POLAR    → "Viking"     patch; flip on "legs"; it shakes, thinks LANDED!, ENGINE OFF in midair, falls on "ground"
+ *   S5 VIKING   → "Crafted"    patch; flip on "got": the twine pulls taut from Earth across the line (LINE HOME); the
+ *                              battery update rides up it; the paper antenna turns away on "turned … round"; the gang's
+ *                              "There goes the line home!": the twine slips off and falls slack
+ *   S6 CRAFTED  → "And"        the whole page: the UNDERSTOOD meter lands on the left and swings to 100%; a blue
+ *                              UNDERSTOOD: 100% stamp on each card in turn
+ *   S7 FELL     → "AI"         four wooden stamps come down at once on "fell": LOST, with each probe's date
+ *   S8 GROWN    → end          a tangle of blue light grows over the AFTER side ("grown"); the meter swings to 0; the
+ *                              red UNDERSTOOD: 0.000% stamp on "knows"; the caption slip
+ * Words: copy.ts V2 (+ SHARED.probes, SHARED.tries). Word times: v2-time.ts. Edit map: ../EDIT.md (C · V2).
+ */
+
+// ---------------------------------------------------------------- tweakables (page cm; seconds)
+/** the card rows' centres (page y): Observer, Climate, Polar, Viking */
+export const ROWS = [5.3, -1.2, -7.7, -14.2];
+const KEYS: ProbeKey[] = ['observer', 'climate', 'polar', 'viking'];
+/** each card flips over the line on this word (+ FLIP_LEAD s) */
+const flipT = (T: V2Times) => [T.eight, T.pounds, T.legs, T.got].map((t) => t + FLIP_LEAD);
+const FLIP_LEAD = 0.0;
+/** the red price stamp on each back lands on this word */
+const priceT = (T: V2Times) => [T.million, T.not, T.shaky, T.battery + 0.1];
+/** stamps on each back: centre (card cm from the hinge, y down), size, tilt */
+const PRICE = { x: 1.95, y: 5.25, w: 3.0, h: 1.2, rot: -0.06 };
+/** S6: the blue UNDERSTOOD stamp on each back, one per word */
+const UNDERSTOOD = { x: 5.15, y: 5.25, w: 3.0, h: 1.2, rot: 0.04 };
+const understoodT = (T: V2Times) => [T.best, T.had, T.knew, T.bolt6];
+/** S7: the red LOST stamp across each back, its date under the word; all four on "fell" */
+const LOST = { x: 3.7, y: 2.85, w: 6.2, h: 2.6, rot: -0.12 };
+/** the front's blue stamp (already there: the mission passed its tests on the ground) */
+const TESTS = { x: 9.85, y: 3.9, w: 4.6, h: 1.7, rot: -0.05 };
+/** the patch thread colours of each card's merrowed edge */
+const EDGE = [FT.threadGold, FT.threadOrange, FT.threadWhite, FT.threadNavy];
+/** S1: the wrench's size (× ft-gap's 15 cm wrench, in space metres) and its drift, entering on "Nobody's" */
+const WRENCH = { scale: 0.056, from: new THREE.Vector3(3.7, 0.6, 5.1), to: new THREE.Vector3(2.15, -0.05, 4.85), spin: new THREE.Vector3(0.7, 0.2, 0.95) };
+/** S1: the camera (space metres): from a wide on Earth and the line, drifting right after the probe */
+const S1_CAM = {
+  l: { pos0: new THREE.Vector3(-2.5, 0.6, 8.5), pos1: new THREE.Vector3(1.2, 0.3, 7.6), tgt0: new THREE.Vector3(-6, -3.5, -30), tgt1: new THREE.Vector3(3.5, -1.5, -30), fov: 36 },
+  p: { pos0: new THREE.Vector3(-3.0, 0.6, 9.5), pos1: new THREE.Vector3(0.8, 0.4, 8.4), tgt0: new THREE.Vector3(-5, -2.5, -30), tgt1: new THREE.Vector3(1.6, -1.0, -30), fov: 56 },
+};
+/** S5: Earth drawn on the BEFORE side of Viking's row (under the card until it flips), the pin at its centre */
+const EARTH = { x: -7.2, y: -15.0, r: 1.85 };
+/** S5: the paper antenna turns away from Earth by this much (rad) on "turned … antenna" */
+const DISH_TURN = 2.5;
+/** S6–S8: the meter stands on the BEFORE side, its face to the reader; it drops in this long before "Crafted" lands */
+const METER = { x: -7.0, y: -3.6, drop: 0.32 };
+/** the meter's reading: up to 100 this long after "Crafted", down to 0 from "grown" (it swings, overshoots, settles) */
+const METER_UP = 0.1;
+/** S8: the tangle's mound over the AFTER side (page cm), grown from "grown" to "Nobody" + GROW_TAIL */
+const TANGLE = { x0: 0.6, x1: 13.8, y0: -17.6, y1: 8.2, h: 5.2 };
+const GROW_TAIL = 0.5;
+/** S8: the red 0.000% stamp (page cm) on "knows", and the caption slip on "single" */
+const ZERO = { x: -7.0, y: -9.0, w: 9.6, h: 1.9, rot: -0.04 };
+const SLIP = { x: -7.0, y: -12.6, w: 12.6, h: 3.4, rot: 0.012 };
+/** S8: the pen's label for the tangle (page cm, right-aligned at the line) */
+const TANGLE_LABEL = { x: -0.6, y: 7.35, size: 0.62 };
+
+interface St {
+  T: V2Times;
+  space: SpaceSet;
+  page: FtPage;
+  gap: FtGap;
+  cards: ProbeCard[];
+  impacts: ((t: number) => number)[];
+  dish: PaperDish;
+  line: LineHome;
+  meter: UnderstoodMeter;
+  tangle: Tangle;
+  tools: THREE.Group[];
+  zero: Stamp;
+}
+const ST = new WeakMap<SectionCtx, St>();
+
+type ShotId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8';
+function shotAt(T: V2Times, ft: number): { s: ShotId; a: number; b: number } {
+  const cuts: [ShotId, number][] = [
+    ['S1', T.l1 - 0.2],
+    ['S2', T.l2 - 0.06],
+    ['S3', T.l3 - 0.06],
+    ['S4', T.l4 - 0.06],
+    ['S5', T.l5 - 0.06],
+    ['S6', T.l6 - 0.06],
+    ['S7', T.g2 - 0.04],
+    ['S8', T.l7 - 0.06],
+  ];
+  let i = 0;
+  while (i + 1 < cuts.length && ft >= cuts[i + 1][1]) i++;
+  return { s: cuts[i][0], a: cuts[i][1], b: cuts[i + 1]?.[1] ?? T.end };
+}
+
+function report(k: ProbeKey, i: number): ReportWords {
+  const p = SHARED.probes[k];
+  const m = p.cause.match(/^((?:PROBABLE )?CAUSE:)\s*(.*)$/);
+  return {
+    head: V2.report.head,
+    no: V2.report.no(i),
+    mission: V2.report.mission,
+    name: p.name,
+    year: p.year,
+    causePre: m ? m[1] : V2.report.cause,
+    cause: m ? m[2] : p.cause,
+    status: V2.report.status[k],
+    costLabel: V2.report.cost,
+    cost: p.cost,
+  };
+}
+
+/** the meter's reading at t */
+function meterValue(T: V2Times, t: number) {
+  const up = springStep(t, T.l6 + METER_UP, 3.2, 0.42);
+  const down = springStep(t, T.grown, 1.6, 0.5);
+  const v = 100 * up * (1 - down);
+  // the needle's tremor (a live instrument)
+  return v + 0.4 * Math.sin(t * 23) * up * (1 - down);
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E0262B';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = v2Times(ctx);
+    const { cin } = ctx;
+    const space = await SpaceSet.create(cin);
+    space.wrench.scale.setScalar(WRENCH.scale);
+    ctx.group.add(space.group);
+    // the page: the lamp dims a little as the tangle's light takes over
+    const tangleOn = (t: number) => seg(t, T.grown - 0.1, T.nobody);
+    const page = await FtPage.create(cin, { dim: (t) => 1 - 0.35 * tangleOn(t) });
+    page.writeHeader(-20, -10);
+    const gap = await FtGap.create(cin);
+    gap.placeOn(page);
+    // the left counter keeps ticking every beat, counted from ch1's downbeat (as ch1 and ch2 do)
+    const m = ctx.clock.map;
+    const b0 = Math.ceil(m.timeToBeat(ctx.clock.range('ch1')[0]));
+    const bs = Math.ceil(m.timeToBeat(T.start - 0.5)), be = Math.floor(m.timeToBeat(T.end + 0.3));
+    gap.left.click(T.start - 1, CH1_LEFT_BASE + (bs - 1 - b0) + 1);
+    for (let b = bs; b <= be; b++) gap.left.click(m.beatToTime(b), CH1_LEFT_BASE + (b - b0) + 1);
+    ctx.group.add(page.group);
+
+    // Earth on Viking's row, BEFORE side (pen), hidden under the card until it flips
+    const circ = (r: number, n = 64) => Array.from({ length: n + 1 }, (_, i) => [EARTH.x + Math.cos((i / n) * 6.283) * r, EARTH.y + Math.sin((i / n) * 6.283) * r] as [number, number]);
+    const blob = (cx: number, cy: number, rx: number, ry: number, sd: number) => Array.from({ length: 33 }, (_, i) => {
+      const a = (i / 32) * 6.283;
+      const w = 1 + 0.22 * Math.sin(a * 3 + sd) + 0.12 * Math.sin(a * 5 + sd * 2);
+      return [EARTH.x + cx + Math.cos(a) * rx * w, EARTH.y + cy + Math.sin(a) * ry * w] as [number, number];
+    });
+    page.ink([circ(EARTH.r), blob(-0.55, 0.45, 0.6, 0.75, 1), blob(0.6, -0.35, 0.55, 0.65, 3), blob(0.25, 0.95, 0.3, 0.22, 5)], { t0: -20, t1: -19, weight: 0.045, color: 'blue' });
+    page.ink(V2.viking.earth, { x: EARTH.x, y: EARTH.y - EARTH.r - 0.75, size: 0.42, align: 'center', t0: -20, t1: -19, color: 'blue' });
+
+    const cards: ProbeCard[] = [];
+    const impacts: ((t: number) => number)[] = [];
+    const fl = flipT(T), pr = priceT(T), ut = understoodT(T);
+    KEYS.forEach((k, i) => {
+      const p = SHARED.probes[k];
+      const art = patchArt(DESIGNS[k]({ name: p.name, year: p.year }), { edge: EDGE[i], seed: i + 1 });
+      const ringX = CARD.w - 0.35 - PATCH_R;
+      const back = cardBack(report(k, i), { seed: i + 1, id: `try/v2/card${i + 1}`, ring: { x: ringX, y: CARD.h / 2, r: PATCH_R - 0.1 }, threads: [EDGE[i], FT.threadNavy] });
+      const front = cardFront({ seed: i + 7, print: V2.front.print, no: V2.report.no(i), id: `try/v2/front${i + 1}` });
+      const card = new ProbeCard({ front, back, patch: art, sketches: probeSketches(k, T), seed: i + 1, envMap: cin.envMap });
+      card.group.position.set(0, ROWS[i], 0.012);
+      card.flipAt(fl[i]);
+      page.sheet.add(card.group);
+      card.stampFront(cardStamp(V2.front.tests, TESTS.w, TESTS.h, '#2348A8', 40 + i), { ...TESTS, t: -1e9 });
+      impacts.push(card.stampBack(cardStamp(p.cost, PRICE.w, PRICE.h, '#C4161C', 20 + i), { ...PRICE, t: pr[i] }).impact);
+      impacts.push(card.stampBack(cardStamp(V2.stamp.understood, UNDERSTOOD.w, UNDERSTOOD.h, '#2348A8', 30 + i), { ...UNDERSTOOD, t: ut[i] }).impact);
+      impacts.push(card.stampBack(cardStamp(lostArt(V2.stamp.lost, V2.stamp.dates[k], `try/v2/lost${i + 1}`), LOST.w, LOST.h, '#C4161C', 50 + i), { ...LOST, t: T.fell }).impact);
+      cards.push(card);
+    });
+
+    // Viking's paper antenna on its brass pin, and the line home
+    const vk = cards[3];
+    const dish = new PaperDish(cin.envMap);
+    dish.group.position.set(-(HINGE_GAP + VIKING_DISH.x), CARD.h / 2 - VIKING_DISH.y, -0.012);
+    dish.group.rotation.y = Math.PI;
+    vk.pivot.add(dish.group);
+    const line = new LineHome({ pin: new THREE.Vector2(EARTH.x, EARTH.y), line: [V2.viking.line, V2.viking.lineSub], update: [V2.viking.update], envMap: cin.envMap, idBase: 'try/v2/line' });
+    page.sheet.add(line.group);
+
+    // S6–S8: the meter, the stamps' tools, the tangle, the 0.000% stamp, the slip, the label
+    const meter = new UnderstoodMeter({ ...V2.meter, envMap: cin.envMap, id: 'try/v2/meter' });
+    page.sheet.add(meter.group);
+    const tools = cards.map(() => {
+      const tl = buildStampTool(LOST.w, LOST.h);
+      page.sheet.add(tl);
+      return tl;
+    });
+    const tangle = buildTangle(cin, TANGLE);
+    page.sheet.add(tangle.group);
+    const zero = page.stamp(V2.stamp.grown, { ...ZERO, t: T.knows, tool: true, seed: 77 });
+    page.paper(slipDraw(V2.grownCap, 'try/v2/grown-slip'), { ...SLIP, t: T.single, tape: 'top', curl: 0.02, drop: 0.3 });
+    page.ink(V2.tangle, { x: TANGLE_LABEL.x, y: TANGLE_LABEL.y, size: TANGLE_LABEL.size, align: 'right', t0: T.built, t1: T.nobody + 0.25, weight: 0.05, color: 'blue' });
+    page.ink(
+      [
+        [[TANGLE_LABEL.x + 0.3, TANGLE_LABEL.y + 0.25], [2.6, TANGLE_LABEL.y + 0.25]],
+        [[2.1, TANGLE_LABEL.y + 0.6], [2.6, TANGLE_LABEL.y + 0.25], [2.1, TANGLE_LABEL.y - 0.1]],
+      ],
+      { t0: T.nobody + 0.25, t1: T.nobody + 0.45, weight: 0.05, color: 'blue' },
+    );
+    ST.set(ctx, { T, space, page, gap, cards, impacts, dish, line, meter, tangle, tools, zero });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  prepare(ctx, t) {
+    const s = ST.get(ctx);
+    if (!s) return;
+    for (const c of s.cards) c.prepare(t);
+  },
+
+  update(ctx, sub: SubFrame) {
+    const s = ST.get(ctx)!;
+    const { cin } = ctx;
+    const { T, page } = s;
+    const t = sub.t;
+    const sh = shotAt(T, sub.frameT);
+    s.space.group.visible = sh.s === 'S1';
+    page.group.visible = sh.s !== 'S1';
+    if (sh.s === 'S1') {
+      spaceShot(ctx, s, t, sh.a);
+      return;
+    }
+    cin.camera.near = FT_CAM.near;
+    cin.camera.far = FT_CAM.far;
+    cin.scene.background = new THREE.Color(0x020203);
+    page.update(t);
+    s.gap.update(t);
+    for (const c of s.cards) c.update(t);
+    poseViking(s, t);
+    poseEnd(s, t);
+    const kick = ctx.clock.audio.kickP(t) ?? 0;
+    const impact = Math.max(s.impacts.reduce((m, f) => Math.max(m, f(t)), 0), s.zero.impact(t));
+    let v: View;
+    let ap = 0.09;
+    if (sh.s === 'S2' || sh.s === 'S3' || sh.s === 'S4' || sh.s === 'S5') v = rowCam(ctx, s, t, ['S2', 'S3', 'S4', 'S5'].indexOf(sh.s));
+    else {
+      v = endCam(ctx, s, t, sh.s);
+      ap = 0.06;
+    }
+    v = handheld(v, t, 0.05 + 0.12 * impact, kick * 0.03 + impact * 0.1, 7);
+    apply(cin, v, { aperture: ap });
+    deskGrade(cin.grade, 1);
+    // the tangle cools the grade
+    const cool = seg(t, T.grown, T.nobody);
+    cin.grade.gain = [cin.grade.gain[0] - 0.08 * cool, cin.grade.gain[1], cin.grade.gain[2] + 0.1 * cool];
+    // the four LOST stamps: a red flash on the slam
+    if (sh.s === 'S7') {
+      cin.grade.flash = 0.18 * hit(t, T.fell, 0.12);
+      cin.grade.flashColor = [1, 0.25, 0.2];
+    }
+  },
+
+  hud(ctx, t) {
+    const s = ST.get(ctx);
+    if (!s) return;
+    const { cin } = ctx;
+    const { T } = s;
+    const sh = shotAt(T, t);
+    if (sh.s === 'S1') {
+      // the caption, typed on a strip at the top; callouts on Earth and the probe
+      const a = seg(t, T.l1 + 0.1, T.l1 + 0.4) * (1 - seg(t, T.l2 - 0.2, T.l2 - 0.06));
+      drawZineCaption(cin, V2.spaceCap, { id: 'try/v2/space-cap', y: cin.portrait ? 0.14 : 0.13, a });
+      const k = cin.portrait ? 1.7 : 1.45;
+      const e = cin.project(SPACE_SET.earth.clone().add(new THREE.Vector3(SPACE_SET.earthR * 0.5, SPACE_SET.earthR * 0.55, 0)));
+      callout(cin.hud, e.x, e.y, 10, e.x - (cin.portrait ? 40 : 90), e.y - 70, V2.space.earth, '', seg(t, T.l1, T.l1 + 0.3) * (1 - seg(t, T.nobodys, T.nobodys + 0.3)), HUD.blue, k);
+      const pp = cin.project(s.space.probe.position);
+      callout(cin.hud, pp.x, pp.y, 12, pp.x + 70, pp.y - 80, V2.space.probe, '', seg(t, T.probes - 0.1, T.probes + 0.2) * (1 - seg(t, T.gone + 0.1, T.gone + 0.4)), HUD.blue, k);
+    }
+  },
+
+  lyrics: (ctx, t) => {
+    const s = ST.get(ctx);
+    const sh = s ? shotAt(s.T, t).s : 'S1';
+    return sh === 'S1' ? { ...SPACE, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 } : { ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
+  },
+
+  // flips and slams move fast: a shorter shutter there
+  shutter: (ctx, t) => {
+    const s = ST.get(ctx);
+    if (!s) return 0.4;
+    const fl = flipT(s.T);
+    const near = fl.some((f) => t > f - 0.15 && t < f + 0.5) || Math.abs(t - s.T.fell) < 0.25;
+    return near ? 0.22 : 0.4;
+  },
 };
 export default section;
+
+// ---------------------------------------------------------------- posing
+/** S5: the antenna turns, the twine follows the card over, the update rides up, the twine slips off */
+function poseViking(s: St, t: number) {
+  const { T, cards, dish, line, page } = s;
+  const vk = cards[3];
+  const turnU = springStep(t, T.turned, 2.4, 0.55);
+  const a = DISH_TURN * turnU;
+  dish.turn(a);
+  page.group.updateMatrixWorld(true);
+  const wfeed = dish.group.localToWorld(dish.feedAt(a));
+  const feed = page.sheet.worldToLocal(wfeed);
+  const th = vk.theta(t);
+  const out = clamp01((th - 0.15) / (Math.PI - 0.3));
+  const slack = seg(t, T.round + 0.05, T.home + 0.15);
+  const update = t < T.battery ? -1 : t < T.turned ? seg(t, T.battery, T.turned - 0.05) : t < T.turned + 0.16 ? 1 + 0.2 * seg(t, T.turned, T.turned + 0.15) : 2;
+  line.update(t, { feed, out, slack, update });
+}
+
+/** S6–S8: the meter lands and reads, the stamp tools, the tangle */
+function poseEnd(s: St, t: number) {
+  const { T, meter, tools, cards, tangle } = s;
+  // the meter drops onto the page on "Crafted"
+  const dt = t - (T.l6 - METER.drop * 0.5);
+  meter.group.visible = dt > -METER.drop;
+  const fall = dt < 0 ? 1 - Math.pow(1 - clamp01(-dt / METER.drop), 2) : 0;
+  const bounce = dt > 0 ? Math.exp(-dt / 0.07) * Math.abs(Math.sin(dt * 32)) * 0.35 : 0;
+  meter.group.position.set(METER.x, METER.y, warpZ(METER.x, METER.y) + fall * 9 + bounce);
+  meter.group.rotation.set(fall * 0.25, 0, 0.05 - fall * 0.2);
+  meter.set(meterValue(T, t));
+  // four stamps come down together on "fell"
+  cards.forEach((c, i) => {
+    const tl = tools[i];
+    const sl = slam(t, T.fell, { hover: 9, drop: 0.07, hold: 0.14, lift: 0.3 });
+    tl.visible = sl.show > 0;
+    if (!tl.visible) return;
+    const p = c.backPoint(LOST.x, LOST.y, 0, Math.PI - c.rest).add(c.group.position);
+    tl.position.set(p.x, p.y, p.z + 0.01 + sl.height - 0.05 * sl.squash);
+    tl.rotation.set(0.2 * clamp01(sl.height / 9), 0, LOST.rot + (i % 2 ? 0.03 : -0.02));
+  });
+  // the tangle grows from "grown" to past "Nobody"
+  const grow = minJerk(seg(t, T.grown - 0.05, T.nobody + GROW_TAIL));
+  tangle.update(t, grow, seg(t, T.grown - 0.05, T.grown + 0.4));
+}
+
+// ---------------------------------------------------------------- cameras
+/** S2–S5: close on the patch (left), out wide as the card goes over the line, in on the report (right) */
+function rowCam(ctx: SectionCtx, s: St, t: number, i: number): View {
+  const { cin } = ctx;
+  const { page, T } = s;
+  const y = ROWS[i];
+  const f = flipT(T)[i];
+  const P = cin.portrait;
+  const o = { fovL: 32, fovP: 48, low: 0.3 };
+  const patch = frame(page, cin, -9.0, y, P ? 9 : 14.5, 7.2, { ...o, tilt: 0.42, yaw: 0.1 });
+  const patch2 = frame(page, cin, -8.4, y, P ? 8.6 : 14, 7, { ...o, tilt: 0.4, yaw: 0.06 });
+  const wide = frame(page, cin, 0, y + 0.4, P ? 22 : 30, 9, { ...o, tilt: 0.62 });
+  const viking = i === 3;
+  const back = viking ? frame(page, cin, P ? 2.5 : -0.5, y + 0.3, P ? 18 : 27.5, 8, { ...o, tilt: 0.5 }) : frame(page, cin, 6.9, y, P ? 13.6 : 15.5, 7.2, { ...o, tilt: 0.45, yaw: -0.05 });
+  // drift a little on the patch, then breathe out over the flip and in on the back
+  const drift = blend(patch, patch2, t, f - 1.0, f);
+  const v1 = blend(drift, wide, t, f - 0.12, f + 0.2);
+  const v2 = blend(v1, back, t, f + 0.24, f + 0.68);
+  if (viking) {
+    // "There goes the line home!": ease back to see the twine fall across the page
+    const home = frame(page, cin, P ? -1 : -1.2, y - 0.3, P ? 20 : 30, 9.5, { ...o, tilt: 0.55 });
+    return blend(v2, home, t, T.round, T.home + 0.2);
+  }
+  return v2;
+}
+
+/** S6–S8: the whole page; the meter; the swing to the tangle */
+function endCam(ctx: SectionCtx, s: St, t: number, shot: ShotId): View {
+  const { cin } = ctx;
+  const { page, T } = s;
+  const P = cin.portrait;
+  const o = { fovL: 34, fovP: 52, low: 0.26 };
+  const wide = frame(page, cin, 0, -4.8, P ? 30 : 31, 27, { ...o, tilt: 0.5 });
+  if (shot === 'S6') {
+    const near = frame(page, cin, -2.5, -2.5, P ? 26 : 25, 20, { ...o, tilt: 0.62, yaw: 0.08 });
+    return blend(near, wide, t, T.l6, T.bolt6 + 0.2);
+  }
+  const push = frame(page, cin, 0, -4.4, P ? 28 : 29, 25, { ...o, tilt: 0.52 });
+  if (shot === 'S7') return blend(wide, push, t, T.g2, T.fell + 0.05);
+  // S8: down low beside the meter, the tangle growing over the AFTER side behind the line; then back out to see it all
+  const low = frame(page, cin, -2.5, -4.0, P ? 24 : 26, 18, { ...o, tilt: 0.95, yaw: -0.18, z: 1.5 });
+  const all = frame(page, cin, -0.5, -4.6, P ? 30 : 31, 27, { ...o, tilt: 0.55, yaw: -0.04 });
+  const v1 = blend(push, low, t, T.l7 - 0.05, T.built);
+  return blend(v1, all, t, T.knows - 0.3, T.single + 0.3);
+}
+
+// ---------------------------------------------------------------- S1
+/** S1 SPACE: the probe crosses the red line on "launched" and is gone; the wrench tumbles past on the right */
+function spaceShot(ctx: SectionCtx, s: St, t: number, a0: number) {
+  const { cin } = ctx;
+  const { T, space } = s;
+  cin.scene.background = new THREE.Color(0x000000);
+  cin.camera.near = 0.05;
+  cin.camera.far = 600;
+  // the probe: near Earth → across the line (u ≈ 0.3) just after "launched" → a speck by "wrench"
+  const u = t < T.launched + 0.12 ? 0.3 * minJerk(seg(t, a0 - 0.3, T.launched + 0.12)) : t < T.gone + 0.2 ? 0.3 + 0.3 * seg(t, T.launched + 0.12, T.gone + 0.2) : 0.6 + 0.399 * seg(t, T.gone + 0.2, T.wrench);
+  // the wrench: drifts into the right foreground from "Nobody's", tumbling, receding
+  const w = seg(t, T.nobodys - 0.35, T.l2 + 0.2);
+  const wpos = WRENCH.from.clone().lerp(WRENCH.to, 1 - Math.pow(1 - w, 1.6));
+  // it spins in its own plane and rocks its flat face toward the light (so the chrome reads)
+  const rot = new THREE.Euler(0.35 + 0.3 * Math.sin(t * WRENCH.spin.x), 0.25 * Math.sin(t * 0.5) + WRENCH.spin.y * t, WRENCH.spin.z * t + 1.1);
+  space.update(t, { probe: u, wrench: { pos: wpos, rot, show: t > T.nobodys - 0.4 } });
+  const C = cin.portrait ? S1_CAM.p : S1_CAM.l;
+  const k = minJerk(seg(t, a0, T.l2));
+  const pos = C.pos0.clone().lerp(C.pos1, k);
+  const tgt = C.tgt0.clone().lerp(C.tgt1, minJerk(seg(t, T.launched - 0.2, T.wrench)));
+  // focus: the probe and the line far off, then pulled to the wrench as it passes
+  const fw = seg(t, T.nobodys - 0.1, T.nobodys + 0.5);
+  const focus = (1 - fw) * pos.distanceTo(space.probe.position) + fw * pos.distanceTo(wpos);
+  pos.x += 0.012 * Math.sin(t * 1.3);
+  pos.y += 0.01 * Math.sin(t * 1.7 + 1);
+  cin.shot(pos, tgt, { fov: C.fov, focus, aperture: 0.025 });
+  const G = cin.grade;
+  G.exposure = 1;
+  G.lift = [0, 0, 0];
+  G.gamma = [1, 1, 1];
+  G.gain = [1, 1, 1.02];
+  G.bloom = 0.22;
+  G.bloomRadius = 0.7;
+  G.halation = 0.12;
+  G.vignette = 0.35;
+  G.aberration = 0.35;
+  G.grain = 0.045;
+  G.contrast = 1.08;
+  G.saturation = 1;
+}

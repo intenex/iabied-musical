@@ -208,6 +208,81 @@ export const CH2 = {
 
 // ============================================================== C · V2 (builder C)
 
+/**
+ * V2 · 56.6–82.2 (sections/v2.ts). SETUP (drawn into textures at load: reload
+ * to see edits). The probes: a chrome wrench tumbling in space right of the red
+ * line; then four archive cards hinged on THE GAP, each with its mission's
+ * embroidered patch sewn to the front (BEFORE: built and tested on the ground),
+ * flipping across the line at launch to show its typed failure report (AFTER);
+ * Viking's line home; UNDERSTOOD: 100% on every card; four LOST stamps at once;
+ * the meter swinging to the grown tangle, 0.000%. The probes' facts are
+ * SHARED.probes (src: book Ch. 10, SPACE PROBES; brief › Facts); the dates on
+ * the LOST stamps are the brief's checked outside facts (history, not countdowns).
+ */
+export const V2 = {
+  /** S1 SPACE ("Once a probe's launched…"): the typed caption (src: storyboard › V2; book: "you can't just run out and fix it") */
+  spaceCap: 'ONCE A SPACE PROBE IS LAUNCHED, NO ONE CAN REACH IT TO FIX IT.',
+  /** S1: the callouts on Earth and on the probe crossing the line */
+  space: { earth: 'EARTH', probe: 'SPACE PROBE', wrench: 'NOBODY’S WRENCH' },
+  /** S2–S5: each card's front (BEFORE): the archive's print, and the blue stamp it already carries (src: book: probes are tested on the ground; space is never exactly like the tests) */
+  front: { print: 'MISSION PATCH · ARCHIVE', tests: 'GROUND TESTS\nPASSED' },
+  /**
+   * S2–S5: each card's back is a ruled index card, typed (carbon). The mission,
+   * year, cost and cause are SHARED.probes; `status` is one typed line under the
+   * cause (src: book Ch. 10; brief › Facts).
+   */
+  report: {
+    head: 'FAILURE REPORT',
+    no: (i: number) => `No. ${i + 1} OF 4`,
+    mission: 'MISSION',
+    cost: 'COST',
+    /** printed before a cause that doesn't carry its own prefix (Viking's) */
+    cause: 'CAUSE:',
+    status: {
+      observer: 'LOST SHORTLY BEFORE MARS',
+      climate: 'LOST AT MARS',
+      polar: 'CRASHED ON MARS',
+      /** src: brief › Facts: touched down July 1976, worked about six years before the fatal update (Nov 1982) */
+      viking: 'IT HAD WORKED FOR 6 YEARS',
+    },
+  },
+  /** the pen's sketch on each card back (hand lettering: the page's single-stroke capitals) */
+  sketch: {
+    /** S2 "a leaky little valve, boom" (src: book: a valve slowly leaked fuel, then a rupture on relight) */
+    observer: { line: 'FUEL LINE', valve: 'VALVE', leak: 'LEAK', burst: 'RUPTURE' },
+    /** S3 "pounds, not metric, burned or bounced" (src: book: pound-seconds vs newton-seconds; brief › Facts: 1 lbf·s ≈ 4.45 N·s; it burned up in or skipped off the atmosphere) */
+    climate: { mars: 'MARS', pounds: 'POUNDS', metric: 'METRIC', factor: '×4.45 OFF', burned: 'BURNED UP?', skipped: 'SKIPPED OFF?' },
+    /** S4 "legs got shaky, thought it touched the ground" (src: book: leg vibration made it conclude it had touched down; it shut off its engine) */
+    polar: { thought: 'LANDED!', engine: 'ENGINE OFF', air: 'STILL IN THE AIR', ground: 'MARS' },
+  },
+  /** S5 VIKING: the line home (src: book: an antenna to send fixes from Earth; the battery upload overwrote its pointing) */
+  viking: {
+    earth: 'EARTH',
+    /** the tag hanging on the cord where it crosses THE GAP */
+    line: 'LINE HOME',
+    lineSub: '(THE SECOND CHANCE)',
+    /** the tag that travels up the cord */
+    update: 'BATTERY UPDATE',
+    dish: 'ANTENNA',
+  },
+  /** stamps (S6, S7, S8) */
+  stamp: {
+    /** S6 "Crafted by the best…": blue, one per card (src: book: engineers who understand all the governing principles) */
+    understood: 'UNDERSTOOD: 100%',
+    /** S7 "And they still fell!": red, four at once */
+    lost: 'LOST',
+    /** the date under each LOST (src: brief › Facts, outside the book: contact lost / lost) */
+    dates: { observer: '21 AUG 1993', climate: '23 SEP 1999', polar: '3 DEC 1999', viking: 'NOV 1982' },
+    /** S8: red, beside the grown tangle (src: storyboard; No. 03's meter) */
+    grown: 'UNDERSTOOD: 0.000%',
+  },
+  /** THE UNDERSTOOD METER (S6–S8): the dial's printing */
+  meter: { label: 'UNDERSTOOD', sub: 'BY THE PEOPLE WHO MADE IT', unit: '%', maker: 'MODEL 13 · CLASS 0.5' },
+  /** S8 GROWN: the pen's label by the tangle, and the typed caption (src: book Ch. 10, "crafted, not grown"; Ch. 2) */
+  tangle: 'AI: GROWN, NOT BUILT',
+  grownCap: 'PROBES ARE BUILT BY PEOPLE WHO KNOW EVERY PART. AI IS GROWN; NOBODY KNOWS ITS PARTS.',
+};
+
 // ============================================================== D · V3 (builder D)
 
 /**
