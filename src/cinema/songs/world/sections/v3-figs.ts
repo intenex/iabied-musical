@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { rng, hexRGB } from '../../../heroes/wd-print.ts';
 import { LITHO, lithoMaterial, lithoHull, type LithoOpts } from './v3-litho.ts';
 
@@ -248,16 +248,23 @@ function patchRimOnly(m: THREE.ShaderMaterial) {
 // ───────────────────────────────────────────────────────────── Fig. 3 · the ribosome
 
 function lumpy(r: number, detail: number, seed: number, amp = 0.18) {
-  const g = new THREE.IcosahedronGeometry(r, detail);
+  // welded first, so the normals are smooth (an icosphere arrives unwelded: flat facets)
+  const base = new THREE.IcosahedronGeometry(r, detail);
+  base.deleteAttribute('normal');
+  base.deleteAttribute('uv');
+  const g = mergeVertices(base, 1e-4);
   const p = g.getAttribute('position');
   const v = new THREE.Vector3();
   const R = rng(seed);
-  const waves = Array.from({ length: 7 }, () => ({ d: new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize(), f: 1.5 + R() * 3.5, ph: R() * 6.28, a: (0.4 + R()) * amp }));
+  // a few broad, low swells (soft lobes, as a ribosome is drawn), then a fine grain of bumps
+  const waves = Array.from({ length: 6 }, () => ({ d: new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize(), f: 1.2 + R() * 1.6, ph: R() * 6.28, a: (0.5 + R()) * amp }));
+  const bumps = Array.from({ length: 5 }, () => ({ d: new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize(), f: 6 + R() * 4, ph: R() * 6.28 }));
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     const n = v.clone().normalize();
     let k = 1;
-    for (const w of waves) k += Math.sin(n.dot(w.d) * w.f * 3 + w.ph) * w.a * 0.35;
+    for (const w of waves) k += Math.sin(n.dot(w.d) * w.f * 2 + w.ph) * w.a * 0.3;
+    for (const b of bumps) k += Math.sin(n.dot(b.d) * b.f * 2 + b.ph) * 0.012;
     v.copy(n).multiplyScalar(r * k);
     p.setXYZ(i, v.x, v.y, v.z);
   }
@@ -277,6 +284,8 @@ export class Ribosome implements Fig {
   private path: THREE.Vector3[] = [];
   static MAX = 72;
   static RNA = 54;
+  /** how far the RNA strand is drawn either side of the ribosome (local units) */
+  static RNA_HALF = 1.6;
   /** where the chain leaves the large subunit, and the strand's line (local) */
   exit = new THREE.Vector3(0.28, 0.78, 0.2);
   rnaY = -0.42;
@@ -306,14 +315,19 @@ export class Ribosome implements Fig {
     this.group.add(this.chain);
     this.mats.push(...cb.mats);
     // the chain's path out of the exit: up, then folding back and forth as a protein does
+    // a short stalk up out of the exit, then it folds into a compact ball (a protein folds as it is made)
     const P = rng(53);
     let p = this.exit.clone();
-    let dir = new THREE.Vector3(0.35, 1, 0).normalize();
+    let dir = new THREE.Vector3(0.3, 1, 0).normalize();
+    const ball = this.exit.clone().add(new THREE.Vector3(0.45, 1.05, 0));
     for (let i = 0; i < Ribosome.MAX + 4; i++) {
       this.path.push(p.clone());
-      const turn = new THREE.Vector3(Math.sin(i * 0.55) * 0.9 + (P() - 0.5) * 0.8, 0.55 + (P() - 0.5) * 0.4, (P() - 0.5) * 0.6);
-      dir.lerp(turn.normalize(), 0.35).normalize();
-      p = p.clone().addScaledVector(dir, 0.2);
+      const wander = new THREE.Vector3(Math.sin(i * 0.9) + (P() - 0.5) * 1.4, Math.cos(i * 0.7) + (P() - 0.5) * 1.4, (P() - 0.5) * 1.2).normalize();
+      const home = ball.clone().sub(p);
+      const pull = i < 4 ? 0 : Math.min(1, Math.max(0, (home.length() - 0.35) / 0.4));
+      const want = i < 4 ? new THREE.Vector3(0.3, 1, 0).normalize() : wander.lerp(home.normalize(), pull).normalize();
+      dir.lerp(want, 0.5).normalize();
+      p = p.clone().addScaledVector(dir, 0.19);
     }
     // the instance colours for the hulls are unused; the hulls share the matrices
     if (this.rnaHull) this.rnaHull.instanceMatrix = this.rna.instanceMatrix;
@@ -352,7 +366,8 @@ export class Ribosome implements Fig {
       let x = 2.6 - i * 0.15 - (shift % (Ribosome.RNA * 0.15));
       if (x < -5.5) x += Ribosome.RNA * 0.15;
       const y = this.rnaY + Math.sin(x * 2.2 + 0.6) * 0.06;
-      const vis = x > -2.9 && x < 2.9 ? 1 : 0;
+      // the strand is drawn only near the ribosome (it tapers off at RNA_HALF, as a figure's detail does)
+      const vis = Math.max(0, Math.min(1, (Ribosome.RNA_HALF - Math.abs(x)) / 0.35));
       m.compose(new THREE.Vector3(x, y, 0.35), new THREE.Quaternion(), new THREE.Vector3(vis, vis, vis));
       this.rna.setMatrixAt(i, m);
     }
@@ -501,16 +516,38 @@ export function birdWing(): Fig {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang), new THREE.Vector3(1, 1, 1));
     parts.push(prep(g, tint(col), m));
   };
-  // primaries: long, swept back (a swallow's wing is a scythe)
-  for (let i = 0; i < 9; i++) feather(2.2 - i * 0.12, 0.13, -1.25 + i * 0.09, 0.0 + i * 0.06, 0.0 - i * 0.02, 0.02 * i, i % 2 ? LITHO.blueDeep : '#3A5C93');
-  // secondaries
-  for (let i = 0; i < 8; i++) feather(0.95, 0.12, -0.55 + i * 0.12, -0.35 - i * 0.16, 0.12 + i * 0.01, 0.2 + 0.01 * i, LITHO.blueDeep);
-  // coverts, two rows
-  for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) feather(0.55 - r * 0.15, 0.09, -0.6 + i * 0.1, -0.25 - i * 0.16, 0.3 + r * 0.14, 0.35 + r * 0.05, r ? '#30496F' : LITHO.blue);
+  // the wing seen from above, spread: shoulder at the origin, the arm running out along +x.
+  // A feather leaving base (x, y) in direction θ (0 = straight out along the arm, π/2 = straight back):
+  const fan = (len: number, w: number, th: number, x: number, y: number, z: number, col: string) => feather(len, w, -(Math.PI / 2 + th), x, y, z, col);
+  const L = (a: number[], b: number[], u: number) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+  // secondaries along the forearm, straight back (the inner trailing edge)
+  for (let i = 0; i < 10; i++) {
+    const u = i / 9;
+    const [x, y] = L([0.08, 0.0], [0.86, 0.08], u);
+    fan(0.66 - 0.06 * u, 0.19, 1.62 - 0.3 * u, x, y, 0.02 + 0.004 * i, i % 2 ? LITHO.blueDeep : '#2F4C7E');
+  }
+  // primaries along the hand, sweeping round from back to straight out: a swallow's wing is a scythe
+  for (let i = 0; i < 9; i++) {
+    const u = i / 8;
+    const [x, y] = L([0.86, 0.08], [1.34, 0.14], u);
+    fan(0.78 + 1.12 * Math.pow(u, 0.8), 0.19 - 0.04 * u, 1.2 - 1.05 * u, x, y, 0.06 - 0.005 * i, i % 2 ? '#3A5C93' : LITHO.blueDeep);
+  }
+  // greater coverts over the bases, then the lesser coverts along the leading edge
+  for (let i = 0; i < 12; i++) {
+    const u = i / 11;
+    const [x, y] = L([0.06, 0.06], [1.3, 0.18], u);
+    fan(0.36 - 0.08 * u, 0.15, 1.5 - 0.75 * u, x, y, 0.12 + 0.003 * i, LITHO.blue);
+  }
+  for (let i = 0; i < 11; i++) {
+    const u = i / 10;
+    const [x, y] = L([0.02, 0.13], [1.2, 0.24], u);
+    fan(0.2, 0.12, 1.35 - 0.5 * u, x, y, 0.18 + 0.003 * i, '#30496F');
+  }
+  // the leading edge (the patagium over the arm)
+  feather(1.36, 0.075, -(Math.PI / 2) + 0.08, 0.0, 0.16, 0.22, '#25395E');
   const g = mergeGeometries(parts, false)!;
   const { mesh, mats } = figMesh(g, { s1: '#C9D7EC', s2: LITHO.blue, s3: LITHO.blueDeep, tint: 0.6, seed: 71, edge: '#E4ECF6' }, { width: 1.2 });
-  mesh.rotation.z = 0.35;
-  mesh.position.set(0.9, -0.4, 0);
+  mesh.rotation.z = 0.22;
   group.add(mesh);
   return { group, mats };
 }
@@ -624,18 +661,22 @@ export function coilTorus(): CoilFig {
   const NC = 50;
   for (let k = 0; k < NC; k++) {
     const phi0 = (k / NC) * Math.PI * 2;
-    const h1 = 0.05 + R() * 0.05;
-    const h2 = R() * 0.04;
-    const ph = R() * 6.28;
+    // each coil's warp is smooth (a few low harmonics, set once per coil) and follows the field period, so the
+    // fifty read as one designed family, every one different (as a stellarator's are)
+    const u = (k % (NC / NP)) / (NC / NP);
+    const h1 = 0.06 + 0.05 * Math.sin(u * Math.PI * 2) + R() * 0.015;
+    const h2 = 0.03 * Math.cos(u * Math.PI * 2) + R() * 0.01;
+    const ph = u * Math.PI * 2;
+    const sw = 0.1 + 0.06 * Math.sin(u * Math.PI * 4 + 1.0);
     const pts: THREE.Vector3[] = [];
-    for (let j = 0; j < 48; j++) {
-      const th = (j / 48) * Math.PI * 2;
-      const phi = phi0 + h1 * Math.sin(2 * th + NP * phi0 + ph) + h2 * Math.sin(3 * th - ph);
-      const swell = 1 + 0.18 * Math.sin(th * 2 + ph) * R();
-      pts.push(surf(phi, th, 0.62 * swell, 0.4 * swell));
+    for (let j = 0; j < 64; j++) {
+      const th = (j / 64) * Math.PI * 2;
+      const phi = phi0 + h1 * Math.sin(th + ph) + h2 * Math.sin(2 * th - ph);
+      const swell = 1 + sw * Math.sin(th * 2 + ph);
+      pts.push(surf(phi, th, 0.62 * swell, 0.42 * swell));
     }
     const curve = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
-    const tg = new THREE.TubeGeometry(curve, 96, 0.026, 6, true);
+    const tg = new THREE.TubeGeometry(curve, 128, 0.032, 8, true);
     const col = k % 2 ? LITHO.copper : '#C27A3C';
     coils.push(prep(tg, tint(col)));
     for (let s = 0; s < 6; s++) targets.push(curve.getPoint(s / 6));

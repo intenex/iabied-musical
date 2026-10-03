@@ -73,6 +73,10 @@ const PLATE_FOV = { land: 30, port: 42 };
 const TILT = 0.09;
 const APERTURE = 0.01;
 const LIFT = { land: 0.1, port: 0.07 };
+/** on the plate the read-along sits in the bottom fifth (the plate's camera rects keep their figures and labels above it) */
+const PLATE_LYRIC = { land: 0.92, port: 0.9 };
+/** how much of the table past the plate's edge a frame may show (plate units) */
+const EDGE_MARGIN = 0.2;
 /** Fig. 3: amino acids per second (the book: 5–10) */
 const ACID_RATE = 7.5;
 /** Fig. 4: the first leaf tears this long after "cells" ends, then one every LEAF_GAP */
@@ -171,12 +175,23 @@ function plateCam(cin: Cinema, t: number) {
   const r = rectAt(t);
   const fov = cin.portrait ? PLATE_FOV.port : PLATE_FOV.land;
   const d = r.h / 2 / Math.tan((fov * Math.PI) / 360);
-  const lift = (cin.portrait ? LIFT.port : LIFT.land) * r.h;
-  const target = new THREE.Vector3(r.x, r.y - lift, 0);
+  const L = plate.L;
+  // the framed figure sits LIFT above centre (clear of the low lyric); the lift fades out as the frame opens to the whole plate
+  const lift = (cin.portrait ? LIFT.port : LIFT.land) * r.h * (1 - smooth(seg(r.h, L.H * 0.6, L.H)));
+  // keep the frame on the sheet (it may show EDGE_MARGIN of the table past the plate's edge)
+  const hw = (r.h * cin.aspect) / 2;
+  const hh = r.h / 2;
+  const clampC = (c: number, half: number, size: number) => {
+    const lim = size / 2 + EDGE_MARGIN - half;
+    return lim > 0 ? Math.max(-lim, Math.min(lim, c)) : 0;
+  };
+  const cx = clampC(r.x, hw, L.W);
+  const cy = clampC(r.y - lift, hh, L.H);
+  const target = new THREE.Vector3(cx, cy, 0);
   // a breath of drift, and the tilt
   const dx = Math.sin(t * 0.23) * r.h * 0.004;
   const dy = Math.sin(t * 0.19 + 1.1) * r.h * 0.003;
-  const pos = new THREE.Vector3(r.x + dx, r.y - lift - Math.sin(TILT) * d + dy, Math.cos(TILT) * d);
+  const pos = new THREE.Vector3(cx + dx, cy - Math.sin(TILT) * d + dy, Math.cos(TILT) * d);
   cin.shot(pos, target, { fov, aperture: APERTURE * r.h, focus: pos.distanceTo(target) });
 }
 
@@ -534,8 +549,10 @@ const section: CinemaSection = {
     machine = figMesh(machineGeo({ regular: 1, detail: 2, seed: 7, atoms: true }), MACHINE_STONES, { width: 1.5 });
     plateRoot.add(machine.mesh);
     bird = birdWing();
+    centreFig(bird.group);
     place(bird.group, L.bird);
     plane = planeWing();
+    centreFig(plane.group);
     place(plane.group, L.plane);
     // the comparison's cell: a second, still algae cell (same model, its own materials)
     const c2 = new Alga();
@@ -616,9 +633,16 @@ const section: CinemaSection = {
       drawGauges(cin, t);
     }
   },
-  lyrics: (ctx, t) => (shotAt(t) === 'OUT' ? { ...DAY, place: 'low' } : { ...NIGHT, place: 'low' }),
+  lyrics: (ctx, t) => (shotAt(t) === 'OUT' ? { ...DAY, place: 'low' } : { ...NIGHT, place: ctx.cin.portrait ? PLATE_LYRIC.port : PLATE_LYRIC.land }),
   shutter: (ctx, t) => (shotAt(t) === 'IN' ? SHUTTER.IN : SHUTTER.other),
 };
+
+/** move a figure's children so its bounding box is centred on the group's origin (so a Place is the figure's centre) */
+function centreFig(g: THREE.Group) {
+  g.updateMatrixWorld(true);
+  const c = new THREE.Box3().setFromObject(g).getCenter(new THREE.Vector3());
+  for (const ch of g.children) ch.position.sub(new THREE.Vector3(c.x, c.y, 0));
+}
 
 /** the dotted "magnified from" leader: a ring on the cell and two lines to the ribosome */
 function buildLeader(a: Place, b: Place) {
