@@ -103,6 +103,76 @@ export const SHARED = {
 
 // ============================================================== A · INTRO + OUTRO (builder A)
 
+/**
+ * THE HALL's and THE TRAILS' own words (heroes/sh-hall.ts, sh-trails.ts): the hall prints only
+ * SHARED.darkroomDoor (the sign on the darkroom door) and the tripod timer's readout (night.ts).
+ */
+
+/** INTRO (0–45.8): THE LOG reads the set-up, one sentence at a time (sections/intro.ts) */
+export const INTRO = {
+  /** I4 · "Galvanic Labs.": the monument sign by the car park (src: book; Galvanic is made up) */
+  sign: 'GALVANIC LABS',
+  /** I3 · "One way it could go.": printed under the banner after the spoken line (src: book Ch. 7 footnote i) */
+  framing: '(DETAILS INVENTED. ONLY THE ENDING IS A PREDICTION.)',
+  /** I4 · caption under the building */
+  galvanic: 'GALVANIC: AN AI COMPANY, MADE UP FOR THIS STORY',
+  /** I5 · "New AI model, Sable.": printed after the spoken line (src: book, ~4 trillion weights, before release) */
+  modelLine: 'MODEL: SABLE · ~4,000,000,000,000 WEIGHTS · NOT YET RELEASED',
+  /** I5 · caption at the panel's SABLE LOADED tile */
+  sable: 'SABLE: THE COMPANY’S NEW AI. NOT RELEASED YET.',
+  /** I6 · "Two hundred thousand computer chips.": caption over the hall (src: book, 200,000 GPUs) */
+  chips: '200,000 COMPUTER CHIPS. EACH ONE RUNS A PIECE OF SABLE.',
+  /** I7 · "Sixteen hours, overnight.": the medium, explained (the camera on its tripod) */
+  shutter: 'A CAMERA WITH ITS SHUTTER OPEN ALL NIGHT. ANYTHING THAT MOVES LEAVES A LINE OF LIGHT.',
+  /** I7 · the tripod timer is set to the run's limit (src: book, sixteen hours) */
+  timerSet: '16:00:00',
+  /** I8 · "The task, …": the plain caption under the plate (src: brief › Facts: Riemann, 1859, unproven) */
+  riemann: 'THE RIEMANN HYPOTHESIS: A QUESTION ABOUT PRIME NUMBERS, ASKED IN 1859. NOBODY HAS EVER PROVED IT.',
+  /** I8 · the job ticket clipped to the journal (src: book, "even more hype and venture capital") */
+  ticket: { job: 'JOB SABLE-RUN-1', task: 'TASK: OPEN MATH PROBLEMS, INCLUDING THIS ONE', priority: 'PRIORITY: HYPE' },
+  /**
+   * I8 · the engraved plate, as a page of an 1859 journal (Riemann's paper appeared in the Berlin Academy's
+   * monthly reports, November 1859; the zeros are the first five, to four places, German decimal commas)
+   */
+  plate: {
+    journal: 'MONATSBERICHTE DER KÖNIGLICH PREUSSISCHEN AKADEMIE DER WISSENSCHAFTEN · NOVEMBER 1859',
+    title: 'Ueber die Anzahl der Primzahlen unter einer gegebenen Grösse.',
+    author: 'B. RIEMANN',
+    plateNo: 'Taf. I.',
+    caption: 'Die Wurzeln der Gleichung ξ(t) = 0 liegen auf der Geraden σ = ½ ?',
+    re: 'σ',
+    im: 't',
+    half: '½',
+    zeros: ['14,1347', '21,0220', '25,0109', '30,4249', '32,9351'],
+  },
+  /** I10 · after "Begin.": what the picture means from here on */
+  light: 'FROM NOW ON, EVERY LINE OF LIGHT IS SABLE THINKING',
+};
+
+/** OUTRO (223.6–273.7): the morning after (sections/outro.ts) */
+export const OUTRO = {
+  /** O1 · "Hour sixteen.": the shutter closes */
+  closed: 'SHUTTER CLOSED · 16:00:00',
+  /** O3 · "Several small theorems proven.": the contact sheet's grease pencil (src: storyboard › Style fidelity) */
+  sheetMark: '✓ MODEST — SHIP IT',
+  /** O3 · the contact sheet's own edge print and a frame number style come from SHARED.edge */
+  /** O4 · the loupe over the violet frames */
+  language: 'SABLE’S NEW WAY OF THINKING: NOBODY CAN READ IT',
+  /** O5 · "Normal for new models.": what the ghost's pen writes beside the printed line */
+  tick: '✓ OK',
+  /** O6 · "Prepare for release.": the payoff caption in the darkroom (src: book, the last gradients) */
+  payoff: 'THE LAST TRAINING GREW EXACTLY WHAT SABLE PLANTED',
+  /** O6 · what the developer is (E's tray tape says the same) */
+  developer: 'DEVELOPER = TOMORROW’S TRAINING',
+  /** O8 · the desk calendar (src: book, "a springtime Monday morning"; no year, ever) */
+  calendar: { day: 'MONDAY', season: 'SPRINGTIME' },
+  /** O8 · hundreds of company screens flip to this (src: book, accounts "seamlessly upgraded") */
+  upgraded: 'UPGRADED',
+  upgradedSub: 'NOW RUNNING: SABLE',
+  /** O8 · the caption over the windows */
+  release: 'A FEW DAYS LATER: HUNDREDS OF COMPANIES GET SABLE',
+};
+
 // ============================================================== B · V1 + PRE1 (builder B)
 /**
  * THE LOG's own words (heroes/sh-log.ts): the printer's badge, lamps and
