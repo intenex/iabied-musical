@@ -624,28 +624,35 @@ const STREAM_GLSL = /* glsl */ `
     float f = u / L - cyc;
     float hc = sh12(vec2(id, cyc));
     vec3 p = A.xyz;
-    // each cycle starts a little further on, so the pattern never repeats visibly
-    p.z -= hc * 2.4 * B.x;
+    // which block the light lives in: rail and aisle lights stay inside it (never across a cross aisle)
+    float bIdx = floor((-A.z - 4.0) / ${BLOCK_LEN.toFixed(2)});
+    float zNear = -4.0 - bIdx * ${BLOCK_LEN.toFixed(2)};
+    float RL = ${(PER_BLOCK * RACK.w).toFixed(2)};
+    float local0 = -A.z - 4.0 - bIdx * ${BLOCK_LEN.toFixed(2)};
     float lvl = 1.0;
     if (type < 0.5) {
-      p.z -= B.x * f * L;
+      float loc = mod(local0 + B.x * (hc * 2.4 + f * L) + RL * 4.0, RL);
+      p.z = zNear - loc;
       p.y += (hc - 0.5) * 0.04;
-      lvl = uLv.x;
+      lvl = uLv.x * smoothstep(0.0, 0.5, loc) * smoothstep(RL, RL - 0.5, loc);
     } else if (type < 1.5) {
       float hops = u / 2.6;
       float hf = fract(hops);
       float side = mod(floor(hops), 2.0);
       float k = side < 0.5 ? hf : 1.0 - hf;
+      float loc = mod(local0 + B.x * (hc * 2.4 + f * L) + RL * 4.0, RL);
+      p.z = zNear - loc;
       p.x += B.w * k;
       p.y += sin(hf * 3.14159) * (0.5 + 0.6 * hc);
-      p.z -= B.x * f * L;
-      lvl = uLv.y;
+      lvl = uLv.y * smoothstep(0.0, 0.5, loc) * smoothstep(RL, RL - 0.5, loc);
     } else if (type < 2.5) {
+      p.z -= hc * 2.4 * B.x;
       float a = f * 6.2831 * (1.0 + hc) + seed * 6.2831;
       float r = 0.3 + 0.9 * f;
       p += vec3(cos(a) * r * 0.5 + sign(B.w) * f * 1.2, f * uRiseH, sin(a) * r * 0.5 - B.x * f * 3.0);
       lvl = uLv.z * (1.0 - f * 0.6);
     } else {
+      p.z -= hc * 2.4 * B.x;
       float a = f * 6.2831 * (1.3 + hc) + seed * 6.2831;
       float r = (0.15 + f * 2.2) * uCurlAmt;
       p += vec3(sign(B.w) * (0.2 + r * 0.7) * (0.6 + 0.4 * cos(a)), sin(a * 0.8) * r * 0.45 + f * 0.9, sin(a) * r - B.x * f * 1.5);
