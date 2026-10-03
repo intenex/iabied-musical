@@ -292,7 +292,7 @@ export const D_BR = {
     hot: 'A HOT EARTH',
     hotTemp: '300 °C',
     /** beside the hot Earth's heat arrows (from "faster"): twice the absolute temperature sheds 16× the heat */
-    times: '×16 THE HEAT',
+    times: '16× THE HEAT OUT',
     /** the plate's footer slip (from "heat") */
     caption: 'MORE HEAT OUT = MORE MACHINES IT CAN RUN',
   },
