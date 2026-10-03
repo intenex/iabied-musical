@@ -242,8 +242,8 @@ Words:
 | "(Don't ask why!)" → 170.4 | final G, crane back | from the rail out of the tower into the house air: the set climbing the endless tower, battens stacked above, the ceiling sign small at the top | `final.ts` | — | `CAM.g/gP`, `G_END`, `WHY_GAP` |
 | 170.4 → "every" | outro A | the house lights fall away to one follow spot on the hostess, close | `outro.ts` | — | `CAM.a/aP`, `MARK`, `LIGHTS_DROP` |
 | "every trick…" | outro B, the track | along the rail in the dark, each plaque lighting on every/trick/tonight/that/humans; ends on her holding up A's rule card | `outro.ts` | SHARED.rule | `CAM.b/bP`, `PLAQUE_WORDS`, `PLAQUE_ON`, `CARD_LEAD` |
-| "Imagine the ones we don't!" | outro C | the turn past the edge of the set: dust-sheeted plinths with `?` tags under one bare bulb, fading into the dark | `outro.ts`, `outro-plinths.ts` | OUTRO.plinthTag/plinthSub | `CAM.c/cP`, `DARK_AT`, `PLINTH_REVEAL`, `WORK_LIGHT` |
-| "Join us next week…" | outro D1 | the empty podium in its spot; the score goes blank on "contestant" | `outro.ts` | SHARED.cast.skeptic | `CAM.d1/d1P` |
+| "Imagine the ones we don't!" → "next" | outro C | a whip-pan off the set, out in front of the podium, then a slow push over rows of dust-sheeted plinths with `?` tags under one bare bulb, upstage beyond A's house wall | `outro.ts`, `outro-plinths.ts` | OUTRO.plinthTag/plinthSub | `CAM.c/cP`, `C_VIA`, `C_PAN`, `C_PUSH`, `C_WHIP` (short shutter, 16 samples), `DARK_AT`, `PLINTH_REVEAL`, `WORK_LIGHT` |
+| "next week…" | outro D1 | the empty podium in its spot; the score goes blank on "contestant" | `outro.ts` | SHARED.cast.skeptic | `CAM.d1/d1P` |
 | "…is all of humanity!" | outro D2 | the nameplate riffles to HUMANITY on "humanity" | `outro.ts` | OUTRO.contestant | `LEAD.d2` |
 | 184.1 → +2 s | outro E1 | the reverse: the audience lit as the contestant, clapping | `outro.ts` | — | `CAM.e1/e1P`, `AUDIENCE_SPOT`, `E1_LEN` |
 | → 188.5 | outro E | from the back of the house: APPLAUSE flashing, YES on | `outro.ts` | A's | `CAM.e/eP`, `APPLAUSE_HZ` |
@@ -260,6 +260,7 @@ Words:
 
   The rams extend themselves (`final-lift.ts`, `STAGES.reach`).
 - **The lyric clashes with engraved type:** change `lyrics()` placement in that section. The rule: high whenever plaques or a board sit low.
+- **Cuts:** every section picks its shot from `sub.frameT`, never `sub.t`; otherwise a cut frame blends two shots inside its shutter. Fast moves get a per-shot `samples` / `shutter` override (ch2 A 14 samples; final E/G 12; outro C's whip 16 samples at a 0.14 shutter).
 - **The outro's plinths:**
   - `DarkStudio.create(cin, { rows, cols, pitch })` and `DARK_AT` in `outro.ts`. Keep them beyond A's house wall (x 11.5, from z −2 forward) and the set's back wall (x < 10.5 at z −6.65).
   - The bulb: `lamp` in `dark.update`; its position is in `outro-plinths.ts`.
