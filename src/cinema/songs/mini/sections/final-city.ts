@@ -2,11 +2,9 @@ import * as THREE from 'three';
 import type { Cinema } from '../../../cinema.ts';
 import type { Clock } from '../../../../motion/video.ts';
 import { seg, smooth, easeInOutCubic, lerp } from '../../../kit/anim.ts';
-import type { Crowd, CrowdTap, WindowRef } from '../../../heroes/mn-chorus.ts';
-import { checkmark } from '../../../heroes/mn-ui.ts';
+import { drawTally, drawTapMarks, type Crowd, type CrowdTap, type WindowRef } from '../../../heroes/mn-chorus.ts';
 import { FINAL } from '../copy.ts';
 import type { FinalTimes } from './final-time.ts';
-import { togetherToast } from './final-screens.ts';
 
 /**
  * THE CITY GOES QUIET (builder E): the final chorus's payoff and the outro's
@@ -22,8 +20,9 @@ import { togetherToast } from './final-screens.ts';
  *   F2 / F5 below                    the two city shots' cameras (16:9 / 9:16), city coordinates (metres)
  *   f5Span(T)                        F5's camera move: from its cut (before "AIs") to just before the outro's
  *                                    first word (the outro's O0 carries it on)
- *   cityMarks / drawCityHud          the HUD: a ✓ over a few windows (one per building) as they flash, and the
- *                                    toast every phone shows ("You and 7,214,000,000 others chose this")
+ *   cityMarks / drawCityHud          the HUD in B's chorus style (mn-chorus drawTapMarks / drawTally): a ✓ coin
+ *                                    over a few windows (one per building) as they flash, and the tally pill, now
+ *                                    "You and 7,214,000,000 others chose this" (ch1 said 1,000, ch2 1,000,000)
  */
 
 // ---------------------------------------------------------------- tweakables
@@ -51,8 +50,8 @@ export const F5 = {
 /** F5 cuts in this long before "AIs" (s); its camera move ends this long after the final's end (≈ the outro's O0 end) */
 export const F5_LEAD = 0.1;
 export const F5_TAIL = 1.7;
-/** the toast: in this long after "tools" (s), its count rolls up over ROLL s; it leaves with the city shot */
-export const TOAST = { in: 0.2, roll: 0.6, y: { l: 0.2, p: 0.22 }, scale: { l: 1.9, p: 2.2 } };
+/** the tally: in this long after "tools" (s), its count rolls up over ROLL s; it leaves with the city shot */
+export const TOAST = { in: 0.2, roll: 0.6 };
 /** how many windows get a HUD ✓ */
 export const MARKS = 7;
 
@@ -120,28 +119,11 @@ export function cityMarks(crowd: Crowd, T: FinalTimes, portrait: boolean): Windo
 
 /** the city's HUD while F5 / O0 is on screen (frame time t; the shot ends at tEnd) */
 export function drawCityHud(cin: Cinema, crowd: Crowd, marks: WindowRef[], T: FinalTimes, t: number, tEnd: number) {
-  const c = cin.hud;
-  const taps = cityTaps(T);
-  const lit = cityLit(T, T.tools);
-  for (const r of marks) {
-    const tt = crowd.tapTime(r, taps, lit);
-    if (!Number.isFinite(tt)) continue;
-    const k = smooth(seg(t, tt, tt + 0.25)) * (1 - smooth(seg(t, tt + 1.2, tt + 1.8)));
-    if (k <= 0) continue;
-    const p = cin.project(crowd.windowFrame(r).center);
-    if (!p.visible) continue;
-    c.save();
-    c.globalAlpha = k;
-    c.shadowColor = 'rgba(52,199,89,0.8)';
-    c.shadowBlur = 10;
-    checkmark(c, p.x, p.y - 24, 10, smooth(seg(t, tt, tt + 0.22)), { width: 3 });
-    c.restore();
-  }
+  drawTapMarks(cin, crowd, marks, cityTaps(T), t, { lit: cityLit(T, T.tools) });
   const k = smooth(seg(t, T.tools + TOAST.in, T.tools + TOAST.in + 0.3)) * (1 - smooth(seg(t, tEnd - 0.45, tEnd - 0.05)));
   if (k > 0) {
     const roll = smooth(seg(t, T.tools + TOAST.in, T.tools + TOAST.in + TOAST.roll));
     const n = Math.round(Number(FINAL.togetherN.replace(/,/g, '')) * roll);
-    const P = cin.portrait;
-    togetherToast(c, cin.W / 2, cin.H * (P ? TOAST.y.p : TOAST.y.l), P ? TOAST.scale.p : TOAST.scale.l, FINAL.together(n.toLocaleString('en-US')), k);
+    drawTally(cin, FINAL.together(n.toLocaleString('en-US')), k, { id: 'mini/final/tally' });
   }
 }

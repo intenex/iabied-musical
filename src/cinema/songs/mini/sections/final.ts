@@ -11,6 +11,7 @@ import type { SuggestLayout } from '../../../heroes/mn-ui.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 import { cityShotF2, cityShotF5, cityUpdate, cityMarks, drawCityHud, f5Span, F5_LEAD } from './final-city.ts';
 import { idleScreen, toolScreen, chipScreen } from './final-screens.ts';
+import { phoneShot } from './final-lens.ts';
 
 /**
  * FINAL · ≈166.22 → ≈181.78 (the outro's bar) · THE HOOK, SLOWED AND HAUNTED (builder E). After the bridge's
@@ -35,20 +36,30 @@ import { idleScreen, toolScreen, chipScreen } from './final-screens.ts';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** cuts: each shot starts this long before its line's first word (s) */
 const LEAD = { f2: 0.12, f3: 0.33, f4: 0.2, f5: F5_LEAD };
-/** F1: from above the sheets, pushing down toward the phone (offsets from the phone's centre, world units = 10 cm) */
-const F1 = { l: { a: V(1.2, 8.4, 3.0), b: V(0.7, 5.4, 1.9), fov: 32 }, p: { a: V(1.0, 10.5, 3.4), b: V(0.6, 6.8, 2.2), fov: 44 } };
-/** F3: the phone in your hand, front-on (framing fill, start → end) */
-const F3 = { l: { fill: [0.6, 0.7] }, p: { fill: [0.62, 0.72] } };
-/** F4: close on the chip (visible screen height in pt, start → end; the screen point it centres) */
-const F4 = { l: { size: [420, 330], v: 0.79 }, p: { size: [560, 440], v: 0.76 } };
+/**
+ * F1: a crane up and in, from low across the sheets (the phone face up in its own pool of light on the fabric) to
+ * over the screen (the orb, small now, and its idle line) (camera a → b, aim ta → tb; world units = 10 cm)
+ */
+const F1 = {
+  l: { a: V(2.1, 0.62, 3.3), b: V(0.75, 1.62, 1.95), ta: V(-0.25, 0.2, -0.7), tb: V(0, 0, 0.52), fov: 34 },
+  p: { a: V(1.9, 0.8, 3.9), b: V(0.7, 2.2, 2.45), ta: V(-0.2, 0.25, -0.8), tb: V(0, 0, 0.42), fov: 50 },
+};
+/** F1: the screen's brightness (the light that spills on the sheets) */
+const F1_BRIGHT = 1.6;
+/** F1: the screen's light spilling onto the sheets (a lilac point just above the glass): colour, strength, reach */
+const SPILL = { color: '#B79BFF', power: 7, dist: 9, lift: 0.35 };
+/** F3: the phone in your hand, close on the orb (visible screen height in pt start → end; the screen point it centres) */
+const F3 = { l: { size: [700, 560], v: 0.47 }, p: { size: [820, 700], v: 0.47 } };
+/** F4: close on the field and the chip (visible screen height in pt start → end; the screen point it centres) */
+const F4 = { l: { size: [380, 300], v: 0.6 }, p: { size: [800, 720], v: 0.6 } };
 /** desaturation carried from the bridge (1 = full colour), per shot */
 const SAT = { F1: 0.55, F2: 0.62, F3: 0.7, F4: 0.75, F5: 0.7 };
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
-  F1: { l: 0.86, p: 0.84 },
+  F1: { l: 0.9, p: 0.84 },
   F2: { l: 0.86, p: 0.84 },
   F3: { l: 0.9, p: 0.9 },
-  F4: { l: 0.15, p: 0.13 },
+  F4: { l: 0.13, p: 0.12 },
   F5: { l: 0.86, p: 0.84 },
 };
 
@@ -75,6 +86,8 @@ interface State {
   marks: WindowRef[];
   /** the chip's layout from the last F4 screen draw (the thumb aims at it) */
   chip?: SuggestLayout;
+  /** F1: the screen's spill on the sheets */
+  spill: THREE.PointLight;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -88,7 +101,9 @@ const section: CinemaSection = {
     const phone = await MnPhone.create(ctx.cin, { room: true, hand: true });
     ctx.group.add(phone.group);
     const marks = cityMarks(crowd, T, ctx.cin.portrait);
-    const st: State = { T, crowd, phone, marks };
+    const spill = new THREE.PointLight(SPILL.color, 0, SPILL.dist, 2);
+    ctx.group.add(spill);
+    const st: State = { T, crowd, phone, marks, spill };
     phone.screen.draw = (c, t) => {
       const s = shotAt(T, t);
       if (s === 'F1') idleScreen(c, t, look(ctx, t));
@@ -117,6 +132,7 @@ const section: CinemaSection = {
     const inCity = shot === 'F2' || shot === 'F5';
     crowd.group.visible = inCity;
     phone.group.visible = !inCity;
+    st.spill.intensity = shot === 'F1' ? SPILL.power : 0;
     const g = cin.grade;
 
     if (inCity) {
@@ -134,30 +150,36 @@ const section: CinemaSection = {
       g.bloom += 0.35 * flash;
     } else {
       if (shot === 'F1') {
-        phone.update(t, { pose: 'sheets', on: 1, bright: 0.85, hand: 0 });
+        phone.update(t, { pose: 'sheets', on: 1, bright: F1_BRIGHT, hand: 0 });
         const C = F1[k];
         const u = easeInOutCubic(seg(t, T.start, b.f2));
-        const c0 = phone.screenPoint(0.5, 0.5);
-        const pos = c0.clone().add(C.a.clone().lerp(C.b, u));
-        cin.shot(pos, c0, { fov: C.fov, focus: pos.distanceTo(c0), aperture: 0.05 });
+        const pos = C.a.clone().lerp(C.b, u);
+        const tgt = C.ta.clone().lerp(C.tb, u);
+        const ph = phone.screenPoint(0.5, 0.5);
+        st.spill.position.copy(phone.screenPoint(0.5, 0.45)).addScaledVector(phone.screenNormal(), SPILL.lift);
+        const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mnef1') : null;
+        if (dbg) {
+          const q = dbg.split(',').map(Number);
+          pos.set(q[0], q[1], q[2]);
+          tgt.set(q[3], q[4], q[5]);
+        }
+        cin.shot(pos.add(shake(t, 0.008, 2)), tgt, { fov: dbg ? Number(dbg.split(',')[6]) : C.fov, focus: pos.distanceTo(ph), aperture: 0.06 });
       } else if (shot === 'F3') {
-        phone.update(t, { pose: 'held', thumb: { x: 330, y: 700, lift: 9 } });
+        phone.update(t, { pose: 'held', rest: { x: 330, y: 720, lift: 9 } });
         const C = F3[k];
         const u = easeInOutCubic(seg(t, b.f3, b.f4));
-        const f = phone.framing('screen', { fill: lerp(C.fill[0], C.fill[1], u) });
-        cin.shot(f.pos.clone().add(shake(t, 0.01, 3)), f.target, { fov: f.fov, focus: f.focus, aperture: 0.02 });
+        phoneShot(cin, phone, { v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 30, align: 0.8, shake: 0.008, t, seed: 3 });
       } else {
         // F4: the thumb comes to the chip and hovers (the tap is on "tools", in F5)
         const L = st.chip;
         const cx = L ? L.chip.x + L.chip.w / 2 : 195;
-        const cy = L ? L.chip.y + L.chip.h / 2 : 600;
-        const arrive = smooth(seg(t, b.f4 + 0.25, b.f5 - 0.1));
-        const thumb = { x: lerp(330, cx + 30, arrive), y: lerp(760, cy + 6, arrive), lift: lerp(10, 4, arrive) };
+        const cy = L ? L.chip.y + L.chip.h / 2 : 555;
+        const arrive = smooth(seg(t, b.f5 - 0.55, b.f5 - 0.05));
+        const thumb = { x: lerp(370, cx + 40, arrive), y: lerp(800, cy + 8, arrive), lift: lerp(12, 4, arrive) };
         phone.update(t, { pose: 'held', thumb });
         const C = F4[k];
         const u = easeInOutCubic(seg(t, b.f4, b.f5));
-        const f = phone.framing('macro', { u: 0.5, v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 18 });
-        cin.shot(f.pos.clone().add(shake(t, 0.004, 5)), f.target, { fov: f.fov, focus: f.focus, aperture: f.focus * 0.006 });
+        phoneShot(cin, phone, { v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 28, align: 0.9, shake: 0.004, t, seed: 5 });
       }
       cin.scene.background = new THREE.Color('#030205');
       Object.assign(g, { ...ROOM_GRADE, lift: [...ROOM_GRADE.lift] as [number, number, number] });
