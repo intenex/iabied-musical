@@ -85,6 +85,8 @@ const BADGE = { size: 0.28, dir: V(0.32, 0.22, 0.92), fly: 0.38 };
 const CHIP_CAM = { fill: { l: 0.92, p: 0.8 }, aimY: { l: 410, p: 380 }, shift: { l: 0.42, p: 0 } };
 /** the read-along's x in 16:9 for the phone shots with the phone shifted right */
 const LYRIC_X = 0.27;
+/** ch2 CHIP opens close on the RESOURCES widget and the news (fill, aim in UI points), then tilts to CHIP_CAM */
+const CHIP_RES = { fill: { l: 1.9, p: 1.02 }, aimY: { l: 190, p: 250 } };
 /** where the thumb waits (UI points, lift mm) until it reaches for a chip */
 const THUMB_REST = { x: 374, y: 828, lift: 12 };
 /** ONE: the thumb waits high on the right, clear of the bubble */
@@ -434,14 +436,19 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const thumb = t > T.ais - 0.65 ? phone.tapAt(t, [{ x: L.x + L.w * 0.62, y: L.y + L.h / 2, t: T.ais }], THUMB_REST) : null;
         phone.update(t, { pose: 'held', thumb, taps: [T.ais], rest: THUMB_REST, shake: 0.004, bright: 0.85 });
         const fovC = P ? 34 : 26;
-        const F = phone.framing('screen', { fill: CHIP_CAM.fill[k], v: CHIP_CAM.aimY[k] / UI.h, fov: fovC });
         const u = smooth(seg(t, b.chip, b.ripple));
+        // ch2: start close on the RESOURCES widget and the news (it has grown all through v2), tilt down to the
+        // chip as "AI involvement: none" types in
+        const tilt = cfg.resources ? smooth(seg(t, b.chip + 0.2, T.ais - 0.3)) : 1;
+        const fill = cfg.resources ? lerp(CHIP_RES.fill[k], CHIP_CAM.fill[k], tilt) : CHIP_CAM.fill[k];
+        const aimY = cfg.resources ? lerp(CHIP_RES.aimY[k], CHIP_CAM.aimY[k], tilt) : CHIP_CAM.aimY[k];
+        const F = phone.framing('screen', { fill, v: aimY / UI.h, fov: fovC });
         const n = phone.screenNormal();
         const upv = phone.screenUp();
         const rgt = new THREE.Vector3().crossVectors(upv, n).normalize();
         const dd = F.pos.distanceTo(F.target);
         const sh = rgt.multiplyScalar(-CHIP_CAM.shift[k] * dd * Math.tan(THREE.MathUtils.degToRad(fovC / 2)) * (cin.W / cin.H));
-        pos = F.pos.clone().addScaledVector(n, -0.2 * dd * u).add(sh);
+        pos = F.pos.clone().addScaledVector(n, -0.2 * dd * u * (cfg.resources ? 0 : 1)).add(sh);
         tgt = F.target.clone().add(sh);
         fov = F.fov;
         focus = pos.distanceTo(F.target);
