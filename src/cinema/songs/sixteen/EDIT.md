@@ -25,6 +25,51 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + OUTRO (builder A)
 
+### Shared heroes (builder A)
+- **THE HALL** `heroes/sh-hall.ts` (+ `sh-hall-tripod.ts`). Full API in its header.
+  - `const hall = await ShHall.create(cin, { reflect?, streams?, fieldGlsl?, fieldUniforms? })`, then each sub-frame `hall.update(cin, { t, field, banks, haze, dawn, stars, room, tripod, darkroom, floor, streams })`.
+  - Layout: `HALL.slots` (tripod, lens, task, glass, printer/printerYaw, bench, panel/panelYaw, stack, door, exitPath, darkroom, aisle, skylight); `HALL.cams` + `hallCam(cin, name)`; `rackAt(side, row, block, j)` / `railAt(rack, server)`; `hall.anchor(name)`, `hall.gpu(i)`, `hall.isTask(i)` (12,854 task, 187,146 spare).
+  - Grades: `gradeExposure(cin)`, `gradeLog(cin)`.
+  - Tweak: rack/floor/haze shading constants in the GLSL at the top (`RACK_FRAG`, `FLOOR_SHADER`, `HAZE_FRAG` `uLedHaze`/`uFixHaze`/`uShaft`); star trails in `SKY_FRAG` (`dr` ring spacing, star width); the streams' mix in the constructor (`type` weights, speeds, widths).
+- **THE TRAILS** `heroes/sh-trails.ts`:
+  - `Trails` (baked JS paths via `add(fn, style)` or a GLSL family via `glsl` + `setData`; `build()`; `update(t, { exposure, open, close, gain, shift, tailFade }, cin.pxH)`)
+  - `lightWrite` / `strokeText` / `STROKE_FONT` (light-painted words)
+  - `Ghost` + `walkPath` (raymarched long-exposure people: `update(t, { at, smear, opacity, light })`)
+
+### Shot table
+| time | shot | file | copy | constants |
+|---|---|---|---|---|
+| 0 → "A" | I1 dark room, one tile | `sections/intro.ts` | — | `FIRST_TILE`, `FIRST_TILE_AT`, `CAM.I1` |
+| "A" → "One" | I2 banner page (B's canonical) | intro.ts | — | `ROOM_ON_LAG`, `CAM.I2` |
+| "One" → "Galvanic" | I3 framing line | intro.ts | `INTRO.framing` | `PRINT_LAG`, `CAM.I3` |
+| "Galvanic" → "New" | I4 the lab, car trails | `intro-exterior.ts` | `INTRO.sign`, `INTRO.galvanic` | `EXT.cams.park/door`, `EXT_AT` |
+| "New" → "Two" | I5 SABLE LOADED | intro.ts | `INTRO.modelLine`, `INTRO.sable` | `CAM.I5` |
+| "Two" → "Sixteen" | I6 hall reveal, banks on | intro.ts | `INTRO.chips` | `BANK_STUTTER`, `CAM.I6` |
+| "Sixteen" → +0.55 | I7 timer set by a ghost hand | intro.ts | `INTRO.shutter` | `HAND_IN`, `CAM.I7` |
+| → "The" | I7b stars through the skylight | intro.ts | `INTRO.shutter` | `SKY_CUT_LAG`, `CAM.I7b` |
+| "The" → "Begin" − 1.7 | I8 the 1859 plate | `intro-plate.ts` | `INTRO.riemann`, `INTRO.plate`, `INTRO.ticket` | `PLATE_SLIDE`, `PLATE_AT`, `CAM.I8` |
+| "Begin" ± | I9 the shutter opens | intro.ts | — | `BEGIN_LEAD`, `BEGIN_HOLD`, `CAM.I9` |
+| → 45.8 | I10a–c the blue wave, streams | intro.ts | `INTRO.light`, `SHARED.hourLabel` | `WAVE_SPEED`, `I10B_AT`, `I10C_AT`, `STREAM_GAIN` |
+| 223.6 → "Hour" | O0 the final's hall carried on | `sections/outro.ts` | — | `FROM_FINAL`, `CAM.O0` |
+| "Hour" → "Results" | O1 shutter shuts, 16:00:00 | outro.ts | `OUTRO.closed` | `SHUT_DUR`, `TRAIL_HOLD`, `CAM.O1` |
+| "Results" → "Several" | O2 engineers back (ghosts) | outro.ts | `OUTRO.staff` | `RETURN_LEAD`, `RETURN_DUR`, `CAM.O2` |
+| "Several" → "Model" | O3 contact sheet | `outro-sheet.ts` | `OUTRO.sheetMark` | `SHEET_AT`, `CAM.O3` |
+| "Model" → "cannot" | O4 loupe on the violet frame | outro-sheet.ts | `OUTRO.language` | `CAM.O4` |
+| "cannot" → "Normal" | O4b INTERPRETED 0.3% | outro.ts | — | `CAM.O4b` |
+| "Normal" → "Prepare" | O5 the tick | outro.ts | — | `CAM.O5` |
+| "Prepare" → "Good" | O6 darkroom payoff (E's hero) | outro.ts | `OUTRO.payoff`, `OUTRO.developer` | `DEVELOP_DUR`, `LIFT_AT`, `CLIP_AT`, `DARK_AT` |
+| "Good" → +4.6 | O7 sunrise in the hall | outro.ts | — | `CAM.O7` |
+| → +9.8 | O8 the lab in the morning | intro-exterior.ts | — | `O8_AT`, `EXT.cams.morning` |
+| → +14.4 | O9 SPRINGTIME MONDAY, UPGRADED | outro-sheet.ts | `OUTRO.calendar`, `OUTRO.upgraded`, `OUTRO.release` | `O9_AT`, `FLIP_DUR`, `CAM.O9` |
+| → end | O10 end card | outro.ts `endCard()` | `SHARED.endCard` | `END_CARD_AT` |
+
+Word times: `sections/intro-time.ts` (`introTimes`, `outroTimes`; every hit keyed by line + word text).
+
+### Recipes
+- Move a cut: change the shot's start in `shotAt`/`shotStart` (intro) or `starts()` (outro); they key to words from intro-time.ts.
+- Change a caption: copy.ts `INTRO` / `OUTRO`. Captions use the house look (`heroes/sh-caption.ts`).
+- Re-render: `npx tsx render/frames.ts --video sixteen-3d --at 3.4,11,17,20.5,27,31.2,35 --out /tmp/a` (add `--w 1080 --h 1920`).
+
 ## B · V1 + PRE1 (builder B)
 
 ### THE LOG: shared hero API (`heroes/sh-log.ts`, with `sh-log-font.ts` and `sh-log-panel.ts`)
