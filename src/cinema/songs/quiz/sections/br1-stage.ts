@@ -30,9 +30,21 @@ export const BRIDGE_SPOT = {
   color: '#FFF0DA',
   /** A's lamp power (irradiance at the lit point) */
   power: 2.2,
-  /** the haze cone's brightness */
-  haze: 0.05,
+  /** the haze cone's brightness (the camera is often inside the beam: keep it a veil, not a fog) */
+  haze: 0.03,
 };
+
+/**
+ * Work-around (reported to the director for builder A): three's Reflector overwrites the deck shader's
+ * `color` uniform with its own default (0x7F7F7F), so the black lacquer deck shades as mid-grey wherever
+ * a lamp touches it. Put the deck's intended black (DECK_SHADER's 0x0B0C10) back.
+ */
+export function deckBlack(S: QzStudio) {
+  S.group.traverse((m) => {
+    const u = ((m as THREE.Mesh).material as THREE.ShaderMaterial | undefined)?.uniforms;
+    if (u?.uRefl && u.color) (u.color.value as THREE.Color).set(0x0b0c10);
+  });
+}
 
 export interface BridgeStage {
   S: QzStudio;
@@ -71,6 +83,7 @@ export async function bridgeStage(ctx: SectionCtx): Promise<BridgeStage> {
   await kitReady();
   const S = await QzStudio.create(cin, { reflect: true, audience: true });
   ctx.group.add(S.group);
+  deckBlack(S);
   const page = await newsPage(ctx);
   S.plinthTop.add(page.mesh);
   page.place(new THREE.Vector3(0, 0.001, 0), 0.06);
@@ -97,7 +110,7 @@ export async function bridgeStage(ctx: SectionCtx): Promise<BridgeStage> {
         lights: { foh: o.foh ?? 0, down: o.down ?? 0, mid: 0, up: 0, back: 0, spill: 0, work: 0, exhibit: 0, follow: o.follow?.level ?? 0 },
         follow: o.follow ? { target: o.follow.target, radius: o.follow.radius } : undefined,
         special: o.spot > 0.001 ? { pos: sp.pos, target: sp.aim, color: sp.color, power: sp.power * o.spot, angle: sp.angle } : undefined,
-        haze: o.haze ?? 0.3,
+        haze: 0.3 * (o.haze ?? 1),
         bulbs: o.bulbs ?? 0,
         chase: o.chase ?? 0.85,
         tower: o.tower ?? 0,

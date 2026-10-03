@@ -161,8 +161,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   // C: the computer box, then up to the whole front page
   const u = smooth(seg(t, T.far - 0.3, T.computer + 0.4));
   const v = easeInOutCubic(seg(t, T.however - 0.1, T.t1));
-  const a = overPage(0.81, 0.7, 0.2, 0.17, -0.02);
-  const b = overPage(0.81, 0.78, 0.2, 0.15, 0.01);
+  const a = overPage(0.81, 0.74, P ? 0.5 : 0.2, P ? 0.42 : 0.17, -0.02);
+  const b = overPage(0.81, 0.82, P ? 0.48 : 0.2, P ? 0.4 : 0.15, 0.01);
   const c = overPage(0.5, 0.5, P ? 1.25 : 0.62, P ? 0.7 : 0.55);
   const pos = a.pos.lerp(b.pos, u).lerp(c.pos, v);
   const tgt = a.tgt.lerp(b.tgt, u).lerp(c.tgt, v);
