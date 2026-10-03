@@ -64,6 +64,8 @@ const PUSH_BIRDS = 0.72;
 /** D: the steam rises from "boil" − a to "machines" + b; the swallows leave from "cool" − a to the line's end + b */
 const STEAM = [0.15, 0.4] as const;
 const FLY = [0.25, 0.3] as const;
+/** D: how much of the view's own steam billows (0..1) rise with the wave (kept low so the wave's body reads) */
+const STEAM_PUFFS = 0.2;
 /** D: the Great Wave of steam rises off the sea from "boil" − a to "machines" + b */
 const WAVE = [0.2, 0.2] as const;
 /** the thermometer (°C) at each word: "So", end of line 2, "The"(4), "boil", end of line 4 */
@@ -84,6 +86,8 @@ const BAND = { l: 92, p: 124 };
 const MERGE = [0.62, 0.06] as const; // from "Probes"(1) − a to "Probes"(1) − b
 /** F: the camera tilts up into the sky (degrees by 228.0) */
 const TILT = { l: 16, p: 27 };
+/** F: the map key's box (design units) */
+const LEGEND = { w: 300, h: 56 };
 /** F: the night's grade lets machine light bloom this much */
 const NIGHT_GLOW = 0.55;
 
@@ -110,7 +114,7 @@ function shotAt(ft: number): Shot {
 /** the heat route (shots B–D, then sheet 1): the sky bleaches, the sea boils, the swallows leave */
 function heatState(t: number): ViewParams {
   const heat = lerp(HEAT.start, HEAT.way, minJerk(seg(t, T.so, T.way))) + (HEAT.end - HEAT.way) * seg(t, T.way, T.machines);
-  const steam = smooth(seg(t, T.boil - STEAM[0], T.machines + STEAM[1]));
+  const steam = STEAM_PUFFS * smooth(seg(t, T.boil - STEAM[0], T.machines + STEAM[1]));
   const flyOff = seg(t, T.cool - FLY[0], T.l4End + FLY[1]);
   return viewState(3, {
     heat,
@@ -296,6 +300,7 @@ function poseF(ctx: SectionCtx, t: number) {
   const cin = ctx.cin;
   show({ view: true, night: true });
   view.update(nightState(t), t);
+  night.setPortrait(cin.portrait);
   night.update(t, { sky: smooth(seg(t, T.probes1 - MERGE[1] - 0.05, T.probes1 + 0.5)), stars: seg(t, T.probes1 - 0.2, T.probes1 + 1.6) });
   shoot(cin, nightPose(cin, t));
   cin.scene.background = hdr(WD.ink);
@@ -432,26 +437,26 @@ function hudF(ctx: SectionCtx, t: number) {
   const n = night.claimed(t);
   const aK = n > 0 ? seg(t, T.every1 - 0.3, T.every1 + 0.2) : 0;
   if (aK > 0) {
-    const kb = cin.portrait ? { x: R.x + 18, y: R.y + R.h * 0.15, w: 360, h: 66 } : { x: R.x + 18, y: R.y + R.h - 90, w: 380, h: 66 };
+    const kb = cin.portrait ? { x: R.x + 18, y: R.y + R.h * 0.15, ...LEGEND } : { x: R.x + 18, y: R.y + R.h - LEGEND.h - 22, ...LEGEND };
     c.save();
     c.globalAlpha = aK;
-    slip(c, { x: kb.x + 54, y: kb.y, w: kb.w - 54, h: kb.h }, D_BR.night.legend, { id: 'world/br/night/legend', size: 26, paper: '#2A2622', ink: '#EFE6D2', align: 'left' });
+    slip(c, { x: kb.x + 46, y: kb.y, w: kb.w - 46, h: kb.h }, D_BR.night.legend, { id: 'world/br/night/legend', size: 22, paper: '#2A2622', ink: '#EFE6D2', align: 'left' });
     c.fillStyle = '#2A2622';
-    c.fillRect(kb.x, kb.y, 50, kb.h);
+    c.fillRect(kb.x, kb.y, 42, kb.h);
     c.fillStyle = WD.cherenkov;
     c.beginPath();
-    c.arc(kb.x + 25, kb.y + kb.h / 2, 9, 0, Math.PI * 2);
+    c.arc(kb.x + 21, kb.y + kb.h / 2, 7, 0, Math.PI * 2);
     c.fill();
     c.strokeStyle = WD.cherenkov;
     c.lineWidth = 2;
     c.beginPath();
-    c.arc(kb.x + 25, kb.y + kb.h / 2, 15, 0, Math.PI * 2);
+    c.arc(kb.x + 21, kb.y + kb.h / 2, 12, 0, Math.PI * 2);
     c.stroke();
     // the glow version, so the key's dot is the same light as the stars
     cin.glow.fillStyle = WD.cherenkov;
     cin.glow.globalAlpha = aK * 0.6;
     cin.glow.beginPath();
-    cin.glow.arc(kb.x + 25, kb.y + kb.h / 2, 9, 0, Math.PI * 2);
+    cin.glow.arc(kb.x + 21, kb.y + kb.h / 2, 7, 0, Math.PI * 2);
     cin.glow.fill();
     cin.glow.globalAlpha = 1;
     c.restore();
@@ -468,7 +473,7 @@ const section: CinemaSection = {
     ctx.group.add(steam.group);
     diagram = new Diagram();
     ctx.group.add(diagram.group);
-    night = new NightSky();
+    night = new NightSky(ctx.cin.portrait);
     night.schedule({ w1: T.probes1, w1Burst: T.probes1 + 1.15, w1Arrive: T.star1 + 0.25, w2: T.probes2, w2Arrive: T.p2End + 0.15, w3: T.probes3, w3Arrive: T.p3End - 0.05 });
     ctx.group.add(night.group);
     cards = new THREE.Group();

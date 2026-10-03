@@ -19,6 +19,10 @@ const WAVES = [
   { at: new THREE.Vector3(26, 0, -86), h: 14, flip: true, delay: 0.3, seed: 3 },
 ];
 
+/** the body's shade at the sea (wiped up to white at the crest, so the wave reads against a pale sky) and its flow lines' ink */
+const STEAM_SHADE = '#5E7898';
+const FLOW_INK = '#2E3F57';
+
 /** the wave's outline in unit height (x right, y up), overhanging to the left (toward the land) */
 function outline(): THREE.Vector2[] {
   const pts: THREE.Vector2[] = [];
@@ -30,12 +34,12 @@ function outline(): THREE.Vector2[] {
     }
   };
   // base right → up the back (convex) → over the crest → the overhanging lip → the claw tip → under the lip → down the face (concave) → base left
-  bez([0.62, 0], [0.5, 0.42], [0.36, 0.86], [0.08, 0.98], 18);
-  bez([0.08, 0.98], [-0.14, 1.06], [-0.4, 0.98], [-0.52, 0.8], 14);
-  bez([-0.52, 0.8], [-0.6, 0.68], [-0.62, 0.6], [-0.58, 0.52], 8);
-  // the lip curls back under itself
-  bez([-0.58, 0.52], [-0.5, 0.58], [-0.4, 0.62], [-0.34, 0.56], 8);
-  bez([-0.34, 0.56], [-0.3, 0.42], [-0.42, 0.22], [-0.6, 0], 14);
+  bez([0.62, 0], [0.5, 0.5], [0.3, 0.95], [0.0, 1.0], 18);
+  bez([0.0, 1.0], [-0.35, 1.05], [-0.7, 0.95], [-0.82, 0.72], 16);
+  bez([-0.82, 0.72], [-0.88, 0.6], [-0.8, 0.52], [-0.7, 0.56], 8);
+  // the lip curls back under itself, then the hollow face drops to the sea
+  bez([-0.7, 0.56], [-0.6, 0.62], [-0.5, 0.6], [-0.42, 0.5], 8);
+  bez([-0.42, 0.5], [-0.36, 0.34], [-0.46, 0.14], [-0.6, 0], 14);
   return pts;
 }
 
@@ -59,7 +63,7 @@ export class SteamWave {
       const keys: PrintMaterial[] = [];
       const curls: PrintMaterial[] = [];
       // the body: steam white, wiped grey toward the sea
-      const fill = fillMaterial({ ink: '#FAF6EC', ink2: '#B9B2A4', bokashi: { axis: 'y', from: 0.02, to: 0.42, wobble: 0.06, pow: 0.8 }, grain: 0.25, grainScale: 6, emboss: 0.6, embossScale: 9, seed: 300 + wi });
+      const fill = fillMaterial({ ink: '#F8F3E7', ink2: STEAM_SHADE, bokashi: { axis: 'y', from: 0.05, to: 1.0, wobble: 0.08, pow: 1.6 }, grain: 0.25, grainScale: 6, emboss: 0.6, embossScale: 9, seed: 300 + wi });
       const fm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(body), 24), fill);
       g.add(fm);
       mats.push(fill);
@@ -67,7 +71,7 @@ export class SteamWave {
       g.add(keyLine(body.map((p) => new THREE.Vector3(p.x, p.y, 0.002)), { width: 0.016, closed: false, taper: [0.02, 0.02], pressure: 0.4, material: key }));
       keys.push(key);
       // the face's flow lines: the body's front and back, offset inward (the wave's lines in the print)
-      const flow = keyMaterial({ seed: 320 + wi, rough: 0.35, voids: 0.4, ink: '#6E675C' });
+      const flow = keyMaterial({ seed: 320 + wi, rough: 0.35, voids: 0.4, ink: FLOW_INK });
       for (let k = 1; k <= 4; k++) {
         const s = 1 - k * 0.16;
         const pts: THREE.Vector3[] = [];
@@ -82,15 +86,15 @@ export class SteamWave {
       }
       // the crest's spiral (it curls on as the wave rises)
       const cm = keyMaterial({ seed: 330 + wi, rough: 0.3 });
-      g.add(keyLine(curl({ x: -0.22, y: 0.8, r: 0.16, turns: 1.4, dir: 1, start: 0.6, tight: 0.8 }).map((p) => new THREE.Vector3(p.x, p.y, 0.004)), { width: 0.014, taper: [0.04, 0.6], pressure: 0.4, material: cm }));
+      g.add(keyLine(curl({ x: -0.55, y: 0.76, r: 0.13, turns: 1.4, dir: 1, start: 0.6, tight: 0.8 }).map((p) => new THREE.Vector3(p.x, p.y, 0.004)), { width: 0.014, taper: [0.04, 0.6], pressure: 0.4, material: cm }));
       curls.push(cm);
       // the claws at the lip: small curls hooking down toward the land
       const claws = [
-        { x: -0.56, y: 0.6, r: 0.045 },
-        { x: -0.47, y: 0.74, r: 0.04 },
-        { x: -0.36, y: 0.86, r: 0.04 },
-        { x: -0.22, y: 0.95, r: 0.035 },
-        { x: -0.08, y: 0.99, r: 0.03 },
+        { x: -0.84, y: 0.66, r: 0.05 },
+        { x: -0.76, y: 0.83, r: 0.045 },
+        { x: -0.62, y: 0.94, r: 0.04 },
+        { x: -0.46, y: 1.0, r: 0.035 },
+        { x: -0.3, y: 1.03, r: 0.03 },
       ];
       claws.forEach((c, ci) => {
         const m = keyMaterial({ seed: 340 + wi * 10 + ci, rough: 0.3 });
@@ -135,7 +139,7 @@ export class SteamWave {
       const breathe = 1 + Math.sin(t * 0.9 + seed * 2) * 0.015;
       w.g.scale.set(h * (flip ? -1 : 1) * (0.7 + 0.3 * e) * breathe, h * e * breathe, 1);
       w.g.rotation.z = (flip ? -1 : 1) * Math.sin(t * 0.5 + seed) * 0.012;
-      for (const m of w.mats) setHeat(m, heat * 0.3);
+      for (const m of w.mats) setHeat(m, heat * 0.1);
       for (const m of [...w.mats, ...w.keys]) setAlpha(m, Math.min(1, e * 3));
       for (const m of w.curls) m.uniforms.uPass.value = Math.min(1, Math.max(0, (e - 0.35) / 0.55));
     });

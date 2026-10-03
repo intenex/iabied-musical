@@ -16,6 +16,7 @@ import { PRINT_GLSL, PRINT_VERT, PRINT_SHARED, paperTexture, disp, rng, hdr } fr
  *
  *   const n = new NightSky(); ctx.group.add(n.group)     // setup (seeded; no randomness at runtime)
  *   n.schedule({ w1, w1Burst, w1Arrive, w2, w2Arrive, w3, w3Arrive })   // word times (seconds), once
+ *   n.setPortrait(cin.portrait)                        // per frame: the bursts are placed per aspect
  *   n.update(t, { sky, stars })                          // sky: 0..1 printed on; stars: 0..1 pricked in
  *   n.claimed(t) → how many stars are blue (0..N)
  */
@@ -26,13 +27,22 @@ export const SKY_Z = -262;
 const X0 = -340;
 const X1 = 340;
 const Y0 = -12;
-const Y1 = 360;
+const Y1 = 600;
 /** stars printed (count), and the lowest a star sits (above the hills' ridge, about) */
-const STARS = 560;
-const STAR_Y0 = 30;
-/** the three launch sites (plane coordinates, behind the far hill) and their burst points */
-const LAUNCH = [new THREE.Vector2(-74, 8), new THREE.Vector2(6, 6), new THREE.Vector2(82, 8)];
-const BURST = [new THREE.Vector2(-96, 118), new THREE.Vector2(10, 150), new THREE.Vector2(108, 122)];
+const STARS = 600;
+const STAR_Y0 = 25;
+/** stars spread across x ±STAR_X (the locked frames see x ±164 in 16:9, ±93 in 9:16) */
+const STAR_X = 220;
+/** the three launch sites (plane coordinates, behind the far hill) and their burst points, per aspect: the
+ *  bursts must sit inside the locked frame (16:9 sees y ≈ 2–111, x ±164; 9:16 sees x ±93, y up to ≈195) */
+const LAUNCH = {
+  l: [new THREE.Vector2(-74, 6), new THREE.Vector2(6, 5), new THREE.Vector2(82, 6)],
+  p: [new THREE.Vector2(-44, 6), new THREE.Vector2(4, 5), new THREE.Vector2(48, 6)],
+};
+const BURST = {
+  l: [new THREE.Vector2(-100, 62), new THREE.Vector2(8, 88), new THREE.Vector2(105, 70)],
+  p: [new THREE.Vector2(-55, 70), new THREE.Vector2(5, 110), new THREE.Vector2(60, 80)],
+};
 /** how many stars each burst reaches in wave 1, and neighbours per claimed star in wave 2 */
 const W1_FAN = 9;
 const W2_PER = 4;
@@ -58,11 +68,11 @@ void main(){
   col = mix(col, uEmber, (1.0 - smoothstep(4.0, 34.0, y + wob * 0.6)) * 0.55);
   // the block's grain, long and horizontal, and the paper's take
   float g = wdGrain(vWorld.xy * vec2(0.012, 0.04), 1.0, 0.015);
-  float dens = wdTake(px, paper, g, 1.1);
+  float dens = wdTake(px, paper, g, 0.35);
   col = wdLay(sheet, col, clamp(dens * 1.02, 0.0, 1.06));
   // a faint wiped band across the sky (the printer's second, thinner pass of Prussian)
   float band = exp(-pow((vWorld.y - 0.42 * vWorld.x - 150.0) / 60.0, 2.0));
-  col = mix(col, col * vec3(1.12, 1.16, 1.25) + vec3(0.01, 0.015, 0.03), band * 0.45 * (0.6 + 0.4 * wdFbm(vWorld.xy * 0.02)));
+  col = mix(col, col * vec3(1.12, 1.16, 1.25) + vec3(0.01, 0.015, 0.03), band * 0.22 * (0.6 + 0.4 * wdFbm(vWorld.xy * 0.02)));
   gl_FragColor = vec4(wdToHDR(col), uAlpha);
 }`;
 
@@ -191,7 +201,7 @@ void main(){
   float hot = exp(-behind * (vKind < 0.5 ? 0.25 : 0.6));
   // after it arrives the line fades to a faint trace (the sky must not clutter)
   float age = uTime - vT1;
-  float keep = age > 0.0 ? mix(1.0, vKind < 0.5 ? 0.0 : 0.22, smoothstep(0.0, vKind < 0.5 ? 1.4 : 3.5, age)) : 1.0;
+  float keep = age > 0.0 ? mix(1.0, vKind < 0.5 ? 0.0 : 0.12, smoothstep(0.0, vKind < 0.5 ? 1.4 : 3.5, age)) : 1.0;
   // rockets fade out entirely once they have burst
   a *= keep * mix(0.55, 1.0, hot);
   vec3 col = mix(wdToHDR(uLine), uHot * uGain, hot * (head < 1.0 ? 1.0 : 0.0));
@@ -230,7 +240,11 @@ export class NightSky {
   private reachAttr!: THREE.InstancedBufferAttribute;
   private sorted: number[] = [];
 
-  constructor() {
+  private portrait: boolean;
+  private times: NightTimes | null = null;
+
+  constructor(portrait = false) {
+    this.portrait = portrait;
     const R = rng(4242);
     // the sky plane
     this.sky = new THREE.ShaderMaterial({
@@ -261,8 +275,9 @@ export class NightSky {
       let x = 0;
       let y = 0;
       for (let tries = 0; tries < 40; tries++) {
-        x = X0 + 20 + R() * (X1 - X0 - 40);
-        y = STAR_Y0 + Math.pow(R(), 0.85) * (Y1 - STAR_Y0 - 20);
+        x = (R() * 2 - 1) * STAR_X;
+        // denser low, where the locked frame looks
+        y = STAR_Y0 + 535 * Math.pow(R(), 1.6);
         const band = Math.exp(-Math.pow((y - 0.42 * x - 150) / 70, 2));
         const ok = R() < 0.45 + 0.55 * band;
         const far = this.pos.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > 36);
@@ -336,7 +351,13 @@ export class NightSky {
 
   /** build the probes' schedule from the word times (call once, after setup) */
   schedule(T: NightTimes) {
-    if (this.trails) return;
+    this.times = T;
+    if (this.trails) {
+      this.group.remove(this.trails);
+      this.trails.geometry.dispose();
+      this.trails = null;
+    }
+    this.reach.fill(1e6);
     const R = rng(777);
     const trails: Trail[] = [];
     const claimed: number[] = [];
@@ -344,8 +365,9 @@ export class NightSky {
     const reach = this.reach;
     const d2 = (a: THREE.Vector2, b: THREE.Vector2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
     // wave 1: rockets rise and burst; each burst fans to its nearest unclaimed stars
-    LAUNCH.forEach((L, j) => {
-      const B = BURST[j];
+    const asp = this.portrait ? 'p' : 'l';
+    LAUNCH[asp].forEach((L, j) => {
+      const B = BURST[asp][j];
       const t0 = T.w1 + j * 0.22;
       const tb = T.w1Burst + j * 0.18;
       const mid = new THREE.Vector2(L.x + (B.x - L.x) * 0.15 + (j - 1) * 6, (L.y + B.y) * 0.55);
@@ -440,6 +462,13 @@ export class NightSky {
   firstClaimed() {
     const i = this.sorted[0] ?? 0;
     return new THREE.Vector3(this.pos[i].x, this.pos[i].y, SKY_Z);
+  }
+
+  /** the bursts are placed per aspect: rebuild the schedule if the aspect changed since setup */
+  setPortrait(portrait: boolean) {
+    if (portrait === this.portrait) return;
+    this.portrait = portrait;
+    if (this.times) this.schedule(this.times);
   }
 
   update(t: number, k: { sky: number; stars: number }) {
