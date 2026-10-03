@@ -23,6 +23,8 @@ import {
   setHeat,
   setOver,
   hexRGB,
+  PRINT_SHARED,
+  setSheet,
   type PrintMaterial,
   type FillOpts,
 } from './wd-print.ts';
@@ -61,6 +63,9 @@ import {
  *   birds     0..5    birds on the wire (fractional = the last one fading in)
  *   singing   0..1    the birds singing (beaks open, tiny printed notes)
  *   flyOff    0..1    the birds leaving the wire, one by one
+ *   land      0..1    the birds past the first two swooping in to their perches (1 = perched; v1's arrival)
+ *   windowGlow 0..1   one factory window (ANCHOR.window) lit from inside in machine blue (v2's way in)
+ *   clumsy    0..1    the factory's and reactor's keylines cut heavy and shaky (v2: "sees inelegance")
  *   smoke     0..1    chimney smoke
  *   ink       0..1    black ink over the whole sheet (View 7): fills go to ink, keylines to a faint grey
  *   wind      0..1    cloud drift and grass sway
@@ -77,10 +82,13 @@ import {
  *
  * Cameras:
  *   viewCam(cin, o?)          the locked view; o.push (0..1, a slow dolly toward the birds), o.drift (0..1, a
- *                             near-imperceptible breathing), o.t (time for the drift). Returns the pose.
+ *                             near-imperceptible breathing), o.t (time for the drift), o.fit (the sheet's scale
+ *                             when it lies on the bench: frame(cin, { sheet: { scale } })). Returns the pose.
  *   viewPose(cin)             { pos, target, fov } of the locked view for this aspect (to build your own moves)
  *   shotOn(cin, at, k, o?)    from the locked view (k = 0) to a close framing of an anchor (k = 1):
  *                             at = 'birds' | 'sun' | 'factory' | 'road' | 'field' | 'sea' | 'hills'
+ *   viewCamPose(cin, {push}) / closePose(cin, at) / blendPose(a, b, k) / shoot(cin, pose, o?)
+ *                             the same poses without shooting, so you can blend any two and shoot the result
  *
  * Everything is a pure function of (params, t): no state carries between frames.
  */
@@ -93,28 +101,77 @@ const EYE = new THREE.Vector3(0, 2.4, 14);
 const SKY_Z = -270;
 const HORIZON_Y = EYE.y; // eye level
 /** the near pole (left), the far pole (right) */
-const POLE_A = new THREE.Vector3(-3.15, 0, 9.4);
+const POLE_A = new THREE.Vector3(-2.05, 0, 9.0);
 const POLE_B = new THREE.Vector3(8.6, 0, 2.2);
 const POLE_A_H = 4.55;
 const POLE_B_H = 5.4;
 /** the line of smaller poles along the road, receding to the factory */
-const ROW_POLES = [-6, -22, -38, -54];
+const ROW_POLES = [-4, -20, -36];
 /** the factory complex: the road's end */
 const FACTORY = new THREE.Vector3(7.5, 0, -74);
 const ROAD = { x0: 1.6, z0: 16, x1: FACTORY.x - 0.6, z1: FACTORY.z + 4, w: 1.5 };
 /** the shore: the sea fills the right side beyond this line (x > SHORE.x + SHORE.k * (z - SHORE.z)) */
 const SHORE = { x: 15, z: -36, k: -0.3 };
+/** the first hall's height, and the x (in the hall) of the window that glows (window index 3) */
+const HALL0_H = 3.2;
+const WINDOW_I_X = 0.7 + 3 * 1.1;
 /** birds and androids built (the params scale how many show) */
 export const BIRDS = 5;
 /** the swallows are drawn larger than life, as a print's foreground subject is */
-const BIRD_SCALE = 1.9;
-/** which wire the birds sit on (0 upper-near, 1 upper-far, 2 lower-near, 3 lower-far) */
+const BIRD_SCALE = 1.45;
+/** which wire the birds sit on (0 the top pin, 1 the upper bracket, 2 the lower bracket) */
 const BIRD_WIRE = 2;
+/** the brackets: [height below the pole top, arm length] (the pin on top carries wire 0) */
+const ARMS = [
+  [0.5, 0.8],
+  [1.25, 0.62],
+] as const;
+/** the poles' scale (the far pole is a little stouter, so it reads at its distance) */
+const POLE_S = [1, 1.25];
+/** the insulators of pole A and pole B (world), wire by wire: computed once, the same for every View */
+const INSULATORS: THREE.Vector3[][] = [
+  [POLE_A, POLE_A_H, POLE_S[0], 1],
+  [POLE_B, POLE_B_H, POLE_S[1], -1],
+].map(([P, H, s, dir]) => {
+  const p = P as THREE.Vector3;
+  const h = H as number;
+  const k = s as number;
+  const d = dir as number;
+  const ins = [new THREE.Vector3(p.x, h + 0.16 * k, p.z)];
+  for (const [dy, aw] of ARMS) ins.push(new THREE.Vector3(p.x + d * (aw * k - 0.14), h - dy + 0.2 * k, p.z));
+  return ins;
+});
+/** the wires' catenaries (world points), wire 0..2 */
+const WIRE_N = 80;
+const WIRES: THREE.Vector3[][] = [0, 1, 2].map((i) => {
+  const a = INSULATORS[0][i];
+  const b = INSULATORS[1][i];
+  const sag = 0.85 + i * 0.07;
+  const pts: THREE.Vector3[] = [];
+  for (let k = 0; k <= WIRE_N; k++) {
+    const u = k / WIRE_N;
+    const q = a.clone().lerp(b, u);
+    q.y -= sag * 4 * u * (1 - u) * (1 + 0.15 * (u - 0.5));
+    pts.push(q);
+  }
+  return pts;
+});
+/** a point on wire w at u (0..1) */
+export function wirePoint(w: number, u: number) {
+  const pts = WIRES[Math.min(2, Math.max(0, w))];
+  const f = Math.min(1, Math.max(0, u)) * WIRE_N;
+  const i = Math.floor(f);
+  return pts[i].clone().lerp(pts[Math.min(WIRE_N, i + 1)], f - i);
+}
+/** where each swallow perches (u along the bird wire) and which way it faces (+1 right) */
+const BIRD_U = [0.33, 0.385, 0.44, 0.5, 0.555];
+const BIRD_FACE = [1, -1, 1, 1, -1];
 export const ANDROIDS = 14;
 
 export const ANCHOR = {
-  wire: new THREE.Vector3(0.4, 3.1, 7.0),
-  birds: new THREE.Vector3(0.6, 3.2, 6.9),
+  wire: wirePoint(BIRD_WIRE, 0.44),
+  /** the middle of the swallows on the wire (about a bird's height above the wire) */
+  birds: wirePoint(BIRD_WIRE, 0.44).add(new THREE.Vector3(0, 0.18, 0)),
   pole: new THREE.Vector3(POLE_A.x, 4.6, POLE_A.z),
   farPole: new THREE.Vector3(POLE_B.x, 6.4, POLE_B.z),
   factory: new THREE.Vector3(FACTORY.x, 4, FACTORY.z),
@@ -125,6 +182,10 @@ export const ANCHOR = {
   hills: new THREE.Vector3(-50, 12, -200),
   horizon: new THREE.Vector3(0, HORIZON_Y, SKY_Z),
   sun: new THREE.Vector3(-42, 46, SKY_Z + 10),
+  /** the centre of one window of the first factory hall, facing the camera (v2 pushes into it) */
+  window: new THREE.Vector3(FACTORY.x - 4 + WINDOW_I_X, HALL0_H * 0.55, FACTORY.z + 0.02),
+  /** the reactor dome's centre */
+  reactor: new THREE.Vector3(FACTORY.x + 16, 5.6, FACTORY.z - 6),
 };
 
 // ───────────────────────────────────────────────────────────── params
@@ -146,6 +207,9 @@ export interface ViewParams {
   birds: number;
   singing: number;
   flyOff: number;
+  land: number;
+  windowGlow: number;
+  clumsy: number;
   smoke: number;
   ink: number;
   wind: number;
@@ -153,13 +217,13 @@ export interface ViewParams {
 
 /** the canonical state of each print (docs/storyboard-12.md › The idea) */
 export const VIEW_STATES: Record<number, ViewParams> = {
-  1: { view: 1, sun: 0.35, sunDim: 0, field: 0.86, glass: 0, factory: 1, reactor: 0, fusion: 0, machines: 0, androids: 0.6, humans: 1, heat: 0, steam: 0, birds: 4, singing: 1, flyOff: 0, smoke: 0.7, ink: 0, wind: 0.5 },
-  2: { view: 2, sun: 0.55, sunDim: 0, field: 0.5, glass: 0, factory: 1.7, reactor: 1, fusion: 0, machines: 0.15, androids: 1, humans: 0.5, heat: 0.1, steam: 0, birds: 4, singing: 1, flyOff: 0, smoke: 1, ink: 0, wind: 0.5 },
-  3: { view: 3, sun: 0.7, sunDim: 0, field: 0.3, glass: 0, factory: 2, reactor: 1, fusion: 1, machines: 0.8, androids: 1, humans: 0, heat: 0.55, steam: 0, birds: 4, singing: 1, flyOff: 0, smoke: 1, ink: 0, wind: 0.3 },
-  4: { view: 4, sun: 0.8, sunDim: 0, field: 0.05, glass: 0.9, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.6, humans: 0, heat: 0.85, steam: 0.6, birds: 3, singing: 0.6, flyOff: 0, smoke: 1, ink: 0, wind: 0.2 },
-  5: { view: 5, sun: 0.82, sunDim: 0.85, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.3, humans: 0, heat: 0.9, steam: 0.8, birds: 0, singing: 0, flyOff: 1, smoke: 1, ink: 0, wind: 0.2 },
-  6: { view: 6, sun: 0.8, sunDim: 0.3, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0, humans: 0, heat: 1, steam: 1, birds: 0, singing: 0, flyOff: 1, smoke: 1, ink: 0, wind: 0.2 },
-  7: { view: 7, sun: 0.8, sunDim: 1, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0, humans: 0, heat: 1, steam: 0, birds: 0, singing: 0, flyOff: 0, smoke: 0, ink: 1, wind: 0 },
+  1: { view: 1, sun: 0.35, sunDim: 0, field: 0.86, glass: 0, factory: 1, reactor: 0, fusion: 0, machines: 0, androids: 0.6, humans: 1, heat: 0, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 0.7, ink: 0, wind: 0.5 },
+  2: { view: 2, sun: 0.55, sunDim: 0, field: 0.5, glass: 0, factory: 1.7, reactor: 1, fusion: 0, machines: 0.15, androids: 1, humans: 0.5, heat: 0.1, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, wind: 0.5 },
+  3: { view: 3, sun: 0.7, sunDim: 0, field: 0.3, glass: 0, factory: 2, reactor: 1, fusion: 1, machines: 0.8, androids: 1, humans: 0, heat: 0.55, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, wind: 0.3 },
+  4: { view: 4, sun: 0.8, sunDim: 0, field: 0.05, glass: 0.9, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.6, humans: 0, heat: 0.85, steam: 0.6, birds: 3, singing: 0.6, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, wind: 0.2 },
+  5: { view: 5, sun: 0.82, sunDim: 0.85, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.3, humans: 0, heat: 0.9, steam: 0.8, birds: 0, singing: 0, flyOff: 1, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, wind: 0.2 },
+  6: { view: 6, sun: 0.8, sunDim: 0.3, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0, humans: 0, heat: 1, steam: 1, birds: 0, singing: 0, flyOff: 1, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, wind: 0.2 },
+  7: { view: 7, sun: 0.8, sunDim: 1, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0, humans: 0, heat: 1, steam: 0, birds: 0, singing: 0, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 0, ink: 1, wind: 0 },
 };
 
 /** the state of print `view` (1–7, fractional blends), with `over` on top */
@@ -196,8 +260,11 @@ const ss = (x: number) => {
 };
 
 /** THE LOCKED CAMERA: the exact framing of every print (o.push: a slow dolly toward the birds) */
-export function viewCam(cin: Cinema, o: { push?: number; drift?: number; t?: number; aperture?: number } = {}) {
+export function viewCam(cin: Cinema, o: { push?: number; drift?: number; t?: number; aperture?: number; fit?: number } = {}) {
   const p = viewPose(cin);
+  // fit: the same composition scaled into a sheet of this scale lying on the bench (frame's o.sheet)
+  if (o.fit && o.fit < 0.9995) p.fov = (2 * Math.atan(Math.tan((p.fov * Math.PI) / 360) / o.fit) * 180) / Math.PI;
+  setSheet(o.fit ?? 1);
   const push = o.push ?? 0;
   const dir = ANCHOR.birds.clone().sub(p.pos);
   const pos = p.pos.clone().addScaledVector(dir, push * 0.38);
@@ -213,7 +280,7 @@ export function viewCam(cin: Cinema, o: { push?: number; drift?: number; t?: num
 
 /** close framings of the anchors, for both aspects */
 const CLOSE: Record<string, { at: THREE.Vector3; from: THREE.Vector3; fov: number; pfov: number }> = {
-  birds: { at: ANCHOR.birds.clone().add(new THREE.Vector3(0, 0.05, 0)), from: new THREE.Vector3(0.6, 3.3, 8.6), fov: 34, pfov: 54 },
+  birds: { at: ANCHOR.birds.clone().add(new THREE.Vector3(0.05, -0.04, 0)), from: ANCHOR.birds.clone().add(new THREE.Vector3(-0.55, 0.1, 3.3)), fov: 32, pfov: 50 },
   sun: { at: ANCHOR.sun, from: EYE.clone(), fov: 16, pfov: 26 },
   factory: { at: ANCHOR.factory.clone().add(new THREE.Vector3(0.5, 2, 0)), from: new THREE.Vector3(4.2, 2.6, 2), fov: 22, pfov: 36 },
   road: { at: ANCHOR.road, from: new THREE.Vector3(2.4, 2.2, 4), fov: 30, pfov: 48 },
@@ -222,9 +289,35 @@ const CLOSE: Record<string, { at: THREE.Vector3; from: THREE.Vector3; fov: numbe
   hills: { at: ANCHOR.hills, from: EYE.clone(), fov: 16, pfov: 26 },
 };
 
+/** the locked view's pose with a push (pure: nothing is shot) */
+export function viewCamPose(cin: Cinema, o: { push?: number } = {}): Pose {
+  const p = viewPose(cin);
+  const push = o.push ?? 0;
+  const dir = ANCHOR.birds.clone().sub(p.pos);
+  return { pos: p.pos.clone().addScaledVector(dir, push * 0.38), target: p.target.clone().lerp(ANCHOR.birds, push * 0.25), fov: p.fov };
+}
+
+/** the close framing of an anchor (pure) */
+export function closePose(cin: Cinema, at: keyof typeof CLOSE): Pose {
+  const c = CLOSE[at];
+  return { pos: c.from.clone(), target: c.at.clone(), fov: cin.portrait ? c.pfov : c.fov };
+}
+
+/** blend two poses (k 0..1; ease it yourself): position, target and fov */
+export function blendPose(a: Pose, b: Pose, k: number): Pose {
+  return { pos: a.pos.clone().lerp(b.pos, k), target: a.target.clone().lerp(b.target, k), fov: a.fov + (b.fov - a.fov) * k };
+}
+
+/** shoot a pose (sets the shared sheet scale back to 1; focus on the target unless given) */
+export function shoot(cin: Cinema, p: Pose, o: { aperture?: number; focus?: number; roll?: number } = {}) {
+  setSheet(1);
+  cin.shot(p.pos, p.target, { fov: p.fov, aperture: o.aperture ?? 0, focus: o.focus ?? p.pos.distanceTo(p.target), roll: o.roll });
+}
+
 /** from the locked view (k = 0) to a close framing of an anchor (k = 1), eased by the caller */
 export function shotOn(cin: Cinema, at: keyof typeof CLOSE, k: number, o: { aperture?: number; focus?: number } = {}) {
   const p = viewPose(cin);
+  setSheet(1);
   const c = CLOSE[at];
   const pos = p.pos.clone().lerp(c.from, k);
   const target = p.target.clone().lerp(c.at, k);
@@ -237,6 +330,7 @@ export function shotOn(cin: Cinema, at: keyof typeof CLOSE, k: number, o: { aper
 
 const COMMON_UNIFORMS = () => ({
   uPaperTex: { value: paperTexture() },
+  uSheet: PRINT_SHARED.uSheet,
   uSlip: { value: new THREE.Vector2(0, 0) },
   uPass: { value: 1 },
   uWet: { value: 0 },
@@ -257,7 +351,7 @@ varying vec2 vUv;
 ${PRINT_GLSL}
 // finish: the sheet under everything, the pass (baren), heat, black ink over all
 vec3 wdFinish(vec3 col, vec3 sheet, vec2 px, float seed){
-  float cover = wdBaren(px + seed * 97.0, uPass, seed);
+  float cover = wdBaren(px, uPass, seed);
   col = mix(sheet, col, cover);
   col = wdHeat(col, uHeat);
   vec3 inkc = vec3(0.055, 0.047, 0.04) * (1.0 + wdPaper(px).x * 0.25);
@@ -265,7 +359,7 @@ vec3 wdFinish(vec3 col, vec3 sheet, vec2 px, float seed){
   float over = smoothstep(0.0, 0.08, uInkOver * 1.3 - (0.5 - vClip.y / vClip.w * 0.5) * 0.3 + (wdFbm(px * 0.01) - 0.5) * 0.08);
   return mix(col, inkc, clamp(over, 0.0, 1.0) * step(0.001, uInkOver));
 }
-vec3 wdSheet(vec2 px){ vec3 p = wdPaper(px); return uPaperCol * (1.0 + p.x * 0.035) - p.z * 0.08; }
+vec3 wdSheet(vec2 px){ vec3 p = wdPaper(px); return uPaperCol * (1.0 + p.x * 0.06 + p.y * 0.015) - p.z * 0.1; }
 `;
 
 const SKY_FRAG = /* glsl */ `
@@ -277,15 +371,14 @@ void main(){
   vec3 sheet = wdSheet(px);
   vec3 paper = wdPaper(px);
   float e = (vWorld.y - uHorizonY) / (uTopY - uHorizonY);
-  float wob = (wdFbm(vec2(vWorld.x * 0.006, vWorld.y * 0.02)) - 0.5) * 0.06;
+  float wob = (wdFbm(vec2(vWorld.x * 0.006, vWorld.y * 0.02)) - 0.5) * 0.06 + (wdNoise(vec2(px.x * 0.015, px.y * 0.5)) - 0.5) * 0.02;
   // dawn at the horizon, pale sky, then the Prussian band wiped down from the top (ichimonji bokashi)
   vec3 col = mix(uHorizon, uLow, smoothstep(0.0, 0.12, e + wob * 0.5));
   col = mix(col, uMid, smoothstep(0.08, 0.5, e + wob));
   col = mix(col, uTop, smoothstep(0.55, 0.98, e + wob * 1.4));
   // the block's grain, faint, horizontal
-  float g = wdGrain(vWorld.xy * vec2(0.012, 0.03), 1.0, 0.0);
-  float dens = 1.0 + g * 0.035 + paper.y * 0.05 - paper.x * 0.04;
-  col = wdLay(sheet, col, dens);
+  float g = wdGrain(vWorld.xy * vec2(0.02, 0.05), 1.0, 0.02);
+  col = wdLay(sheet, col, wdTake(px, paper, g, 0.9));
   // heat shimmer: printed wavy lines low in a hot sky
   if(uHeat > 0.05){
     float hy = e * 34.0 + sin(vWorld.x * 0.05 + uTime * 0.6 + floor(e * 34.0) * 1.7) * 0.25;
@@ -310,14 +403,20 @@ void main(){
   float r = length(p);
   float fw = fwidth(r);
   // the bokashi halo: a ring of pigment wiped out to nothing
-  float halo = smoothstep(1.75, 1.02, r) * 0.55;
+  float ang = atan(p.y, p.x);
+  float wob = (wdNoise(vec2(ang * 3.0, 1.0)) - 0.5) * 0.05;
+  // the halo: a printed ring of rose, wiped toward its outer edge, with the wipe's streaks
+  float k = clamp((r - 1.0) / (0.34 + wob), 0.0, 1.0);
+  float streak = wdNoise(vec2(ang * 40.0, r * 3.0)) - 0.5;
+  float halo = (1.0 - smoothstep(0.55, 1.0, k + streak * 0.25)) * 0.5 * step(1.0 - fw, r);
+  halo *= 1.0 - smoothstep(1.0 - fw, 1.0 + fw, k);
   float disc = 1.0 - smoothstep(1.0 - fw, 1.0 + fw, r);
   vec3 paper = wdPaper(px);
   vec3 col = uHalo;
   float a = halo * (1.0 + paper.y * 0.1);
   // flat disc with grain
   float g = wdGrain(vLocal.xy * 0.08, 1.0, 0.3);
-  vec3 sun = uSun * (1.0 + g * 0.025 + paper.y * 0.04 - paper.x * 0.03);
+  vec3 sun = mix(wdSheet(px), uSun, clamp(wdTake(px, paper, g, 0.8), 0.0, 1.0));
   col = mix(col, sun, disc);
   a = max(a, disc);
   // the swarm: rings of orbiting panels printed as dots, covering the disc
@@ -341,10 +440,13 @@ void main(){
 
 const HILL_FRAG = /* glsl */ `
 uniform vec3 uRidge, uBase, uKey, uMach;
-uniform float uSeed, uAmp, uBaseY, uMachines, uMist;
+uniform float uSeed, uAmp, uBaseY, uMachines, uMist, uX0, uX1;
 ${COMMON_FRAG_HEAD}
 float ridge(float x){
-  return uBaseY + uAmp * (0.55 + 0.3 * sin(x * 0.018 + uSeed) + 0.18 * sin(x * 0.047 + uSeed * 2.1) + 0.07 * sin(x * 0.13 + uSeed * 3.7)) ;
+  float r = uBaseY + uAmp * (0.55 + 0.3 * sin(x * 0.018 + uSeed) + 0.18 * sin(x * 0.047 + uSeed * 2.1) + 0.07 * sin(x * 0.13 + uSeed * 3.7));
+  // the range slopes down into the sea at its ends
+  float tap = smoothstep(uX1, uX1 - uAmp * 2.2, x) * smoothstep(uX0, uX0 + uAmp * 1.5, x);
+  return mix(-6.0, r, sqrt(tap));
 }
 void main(){
   vec2 px = wdDesignPx(vClip);
@@ -358,8 +460,8 @@ void main(){
   float k = clamp((h - vWorld.y) / (uAmp * 0.9), 0.0, 1.0);
   vec3 col = mix(uRidge, uBase, smoothstep(0.0, 1.0, pow(k, 0.7)));
   col = mix(col, uPaperCol, smoothstep(0.55, 1.0, k) * uMist);
-  float g = wdGrain(vWorld.xy * vec2(0.03, 0.06), 1.0, -0.15);
-  col = wdLay(sheet, col, 1.0 + g * 0.05 + paper.y * 0.06);
+  float g = wdGrain(vWorld.xy * vec2(0.05, 0.1), 1.0, -0.15);
+  col = wdLay(sheet, col, wdTake(px, paper, g, 0.8));
   // machines tiling the hills: a crystalline hex lattice spreading from the right
   if(uMachines > 0.0){
     vec2 q = vec2(vWorld.x * 0.5, vWorld.y * 0.58);
@@ -411,14 +513,15 @@ void main(){
   float h = hash2(cell);
   // parcels nearest the factory are converted first
   float toFact = length((w - vec2(uFactX, uFactZ)) * vec2(0.6, 1.0));
-  float keepF = smoothstep(0.0, 1.0, (toFact / 110.0) * 0.9 + h * 0.35 - (1.0 - uField) * 1.25);
-  float isFarm = step(0.5, keepF);
+  // a parcel stays farmed while its score (far from the factory, plus a little luck) beats the threshold
+  float score = toFact / 120.0 + h * 0.3;
+  float isFarm = step((1.0 - uField) * 1.15, score);
   float isGlass = step(0.5, smoothstep(0.0, 1.0, uGlassAmt * 1.3 - h * 0.3 - (1.0 - toFact / 160.0) * 0.0)) * (1.0 - isFarm);
   // rows in each parcel: a parcel-specific direction (along or across)
   float along = step(0.5, hash2(cell + 7.0));
-  float rowCoord = along > 0.5 ? (w.x + h * 3.0) * 1.6 : (w.y + h * 5.0) * 1.1;
+  float rowCoord = along > 0.5 ? (w.x + h * 3.0) * 3.2 : (w.y + h * 5.0) * 2.2;
   float rfw = fwidth(rowCoord);
-  float rows = 1.0 - smoothstep(0.22 - rfw, 0.22 + rfw, abs(fract(rowCoord) - 0.5));
+  float rows = 1.0 - smoothstep(0.1 - rfw, 0.1 + rfw, abs(fract(rowCoord) - 0.5));
   rows *= 1.0 - smoothstep(0.3, 0.6, rfw);
   vec3 farm = mix(uLeaf, uLeafPale, 0.25 + 0.2 * h);
   farm = mix(farm, uLeaf * 0.82, rows * 0.55);
@@ -442,7 +545,7 @@ void main(){
   // dikes between parcels (keylines, thin, fading with distance)
   vec2 ef = min(f, 1.0 - f) * cellSize;
   float ed = min(ef.x, ef.y);
-  float dike = wdKeyAA(ed, 1.6) * (1.0 - far * 0.85) * step(0.001, uKeyPass);
+  float dike = wdKeyAA(ed, 1.6) * (1.0 - smoothstep(0.1, 0.45, far)) * step(0.001, uKeyPass);
   // road
   vec3 road = uRoad * (1.0 + paper.y * 0.05);
   float onRoad = 1.0 - smoothstep(-fwidth(roadD), fwidth(roadD), roadD);
@@ -458,10 +561,12 @@ void main(){
   sea = mix(sea, mix(uSea, vec3(0.92, 0.9, 0.84), 0.55), waves * 0.6);
   col = mix(col, sea, onSea);
   float shoreKey = wdKeyAA(seaD, 2.2) * step(w.y, uShoreZ + 30.0);
-  // distance: lighter, softer
+  // distance: the far fields flatten into one pale printed tone, then into the paper
+  vec3 flatFar = mix(mix(uLeaf, uEarth, 0.45 + 0.25 * (1.0 - uField)), uPaperCol, 0.25);
+  col = mix(col, flatFar, smoothstep(0.25, 0.7, far) * (1.0 - onSea) * (1.0 - onRoad));
   col = mix(col, mix(col, uPaperCol, 0.35), far * (1.0 - onSea * 0.6));
-  float g = wdGrain(w * vec2(0.08, 0.05), 1.0, 0.0);
-  col = wdLay(sheet, col, 1.0 + g * 0.04 + paper.y * 0.06 - paper.x * 0.04);
+  float g = wdGrain(w * vec2(0.12, 0.08), 1.0, 0.0);
+  col = wdLay(sheet, col, wdTake(px, paper, g, 0.7));
   vec3 outc = wdFinish(col, sheet, px, 7.0);
   float key = max(max(dike * (1.0 - onRoad) * (1.0 - onSea), roadKey), shoreKey) * step(0.001, uKeyPass);
   outc = mix(outc, mix(uKey, vec3(0.2, 0.18, 0.16), uInkOver), key * (1.0 - far * 0.4));
@@ -483,7 +588,7 @@ function shaderMat(frag: string, extra: Record<string, THREE.IUniform>, o: { tra
 // ───────────────────────────────────────────────────────────── the swallow
 
 /** a barn swallow in profile, facing +x, standing on its perch point (0, 0); about 0.3 long, 0.2 tall */
-function buildBird(seed: number, mats: { back: THREE.Material; throat: THREE.Material; belly: THREE.Material; key: THREE.Material; eye: THREE.Material }) {
+function buildBird(seed: number, mats: { back: THREE.Material; throat: THREE.Material; belly: THREE.Material; key: THREE.Material; eye: THREE.Material; ink: THREE.Material }) {
   const g = new THREE.Group();
   const V = (x: number, y: number) => new THREE.Vector2(x, y);
   const key = { width: 0.0075, pressure: 0.3, taper: [0, 0] as [number, number], material: mats.key, seed };
@@ -518,11 +623,11 @@ function buildBird(seed: number, mats: { back: THREE.Material; throat: THREE.Mat
   const eye = new THREE.Mesh(new THREE.CircleGeometry(0.0085, 12), mats.eye);
   eye.position.set(0.03, 0.03, 0.003);
   // beak: upper fixed, lower hinged
-  const upper = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([V(0.055, 0.025), V(0.1, 0.017), V(0.058, 0.012)]), 1), mats.key);
+  const upper = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([V(0.055, 0.025), V(0.1, 0.017), V(0.058, 0.012)]), 1), mats.ink);
   upper.position.z = 0.002;
   const lowerG = new THREE.Group();
   lowerG.position.set(0.056, 0.013, 0.002);
-  const lower = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([V(0, 0), V(0.038, 0.002), V(0.002, -0.008)]), 1), mats.key);
+  const lower = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([V(0, 0), V(0.038, 0.002), V(0.002, -0.008)]), 1), mats.ink);
   lowerG.add(lower);
   head.add(hf, throat, hk, eye, upper, lowerG);
   g.add(head);
@@ -580,7 +685,7 @@ function buildAndroid(mats: { body: THREE.Material; key: THREE.Material; visor: 
 }
 
 /** a human traveller in a straw hat (kasa) and a Prussian coat, walking */
-function buildHuman(mats: { coat: THREE.Material; hat: THREE.Material; key: THREE.Material; skin: THREE.Material }, seed: number) {
+function buildHuman(mats: { coat: THREE.Material; hat: THREE.Material; key: THREE.Material; skin: THREE.Material; ink: THREE.Material }, seed: number) {
   const g = new THREE.Group();
   const V = (x: number, y: number) => new THREE.Vector2(x, y);
   const key = { width: 0.035, pressure: 0.3, taper: [0, 0] as [number, number], material: mats.key, seed };
@@ -598,7 +703,7 @@ function buildHuman(mats: { coat: THREE.Material; hat: THREE.Material; key: THRE
     const lg = new THREE.Group();
     lg.position.set(s * 0.08, 0.4, -0.001);
     const leg = [V(-0.045, 0), V(0.045, 0), V(0.04, -0.4), V(-0.04, -0.4)];
-    lg.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(leg), 1), mats.key));
+    lg.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(leg), 1), mats.ink));
     g.add(lg);
     legs.push(lg);
   }
@@ -608,6 +713,8 @@ function buildHuman(mats: { coat: THREE.Material; hat: THREE.Material; key: THRE
 // ───────────────────────────────────────────────────────────── the View
 
 type Block = 'key' | 'sky' | 'sun' | 'hills' | 'sea' | 'field' | 'road' | 'factory' | 'clouds' | 'birds' | 'poles' | 'androids';
+/** the key block's parts, printed separately in the intro: keyWire, keyPoles, keyBirds, keyLand (the rest) */
+export type PassBlock = Block | 'keyWire' | 'keyPoles' | 'keyBirds' | 'keyLand';
 
 export class View {
   readonly group = new THREE.Group();
@@ -621,6 +728,7 @@ export class View {
   private blocks: Record<Block, THREE.ShaderMaterial[]> = { key: [], sky: [], sun: [], hills: [], sea: [], field: [], road: [], factory: [], clouds: [], birds: [], poles: [], androids: [] };
   private all: THREE.ShaderMaterial[] = [];
   private keys: THREE.ShaderMaterial[] = [];
+  private keyParts: Record<'keyWire' | 'keyPoles' | 'keyBirds' | 'keyLand', THREE.ShaderMaterial[]> = { keyWire: [], keyPoles: [], keyBirds: [], keyLand: [] };
   private wireCurves: THREE.Vector3[][] = [];
   private birds: { group: THREE.Group; head: THREE.Group; lower: THREE.Group; wing: THREE.Group; tail: THREE.Group[]; u: number; facing: number }[] = [];
   private notes: THREE.Group[][] = [];
@@ -629,6 +737,9 @@ export class View {
   private humans: { group: THREE.Group; legs: THREE.Group[] }[] = [];
   private halls: THREE.Group[] = [];
   private reactor: THREE.Group;
+  private facKey!: THREE.ShaderMaterial;
+  private glowWin!: THREE.Mesh;
+  private glowMat!: THREE.ShaderMaterial;
   private fusions: THREE.Group[] = [];
   private smoke: { mesh: THREE.Group; mats: THREE.ShaderMaterial[]; chimney: THREE.Vector3; phase: number }[] = [];
   private clouds: { mesh: THREE.Group; x0: number; speed: number }[] = [];
@@ -643,8 +754,13 @@ export class View {
       this.keys.push(m);
       this.blocks.key.push(m);
       this.all.push(m);
-      void block;
+      this.keyParts[block === 'key' ? 'keyWire' : block === 'birds' ? 'keyBirds' : 'keyLand'].push(m);
       return m;
+    };
+    const hull = (mesh: THREE.Mesh, o: Parameters<typeof outline>[1]) => {
+      const h = outline(mesh, o);
+      this.keyParts.keyPoles.push(h.material as THREE.ShaderMaterial);
+      return h;
     };
     const fill = (block: Block, o: FillOpts) => {
       const m = fillMaterial(o);
@@ -668,7 +784,7 @@ export class View {
         uHorizon: { value: disp(PIGMENT.dawn) },
         uDim: { value: 0 },
         uHorizonY: { value: HORIZON_Y },
-        uTopY: { value: 190 },
+        uTopY: { value: 118 },
       }),
     );
     const skyM = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700), this.sky);
@@ -695,7 +811,7 @@ export class View {
     ];
     CL.forEach((c, i) => {
       const pts = cloudBand(c.w, c.h, { seed: i * 1.7 + 0.3 });
-      const m = fill('clouds', { ink: '#FBF6EA', ink2: PIGMENT.dawn, bokashi: { axis: 'y', from: -c.h * 0.5, to: c.h * 0.1, wobble: 0.6 }, grain: 0.2, emboss: 0.8, seed: 40 + i });
+      const m = fill('clouds', { ink: '#F8F1E2', ink2: '#E9C3AE', bokashi: { axis: 'y', from: -c.h * 0.55, to: -c.h * 0.05, wobble: 0.5, pow: 0.8 }, grain: 0.15, emboss: 1, embossScale: 3 / c.h, seed: 40 + i });
       const s = printShape(pts, { fill: false, fillMaterial: m, key: { width: c.h * 0.05, pressure: 0.3, taper: [0, 0], material: cloudKey, seed: i } });
       const fm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 12), m);
       s.add(fm);
@@ -706,8 +822,8 @@ export class View {
 
     // ── hills: far (blue) and near (blue-green), with bokashi down from the ridge
     const HL = [
-      { z: -250, seed: 1.3, amp: 36, base: -5, ridge: '#4E6F8F', baseC: '#B9C6CF', mist: 0.8, x: -110, w: 420 },
-      { z: -175, seed: 4.1, amp: 24, base: -3, ridge: '#3F6B5A', baseC: '#9FB49A', mist: 0.6, x: -95, w: 300 },
+      { z: -250, seed: 1.3, amp: 36, base: -5, ridge: '#4E6F8F', baseC: '#B9C6CF', mist: 0.8, x: -100, w: 380 },
+      { z: -175, seed: 4.1, amp: 24, base: -3, ridge: '#3F6B5A', baseC: '#9FB49A', mist: 0.6, x: -110, w: 260 },
     ];
     HL.forEach((h) => {
       const m = reg(
@@ -722,6 +838,8 @@ export class View {
           uBaseY: { value: h.base },
           uMachines: { value: 0 },
           uMist: { value: h.mist },
+          uX0: { value: h.x - h.w / 2 },
+          uX1: { value: h.x + h.w / 2 },
         }),
       );
       this.hills.push(m);
@@ -765,6 +883,7 @@ export class View {
 
     // ── the factory: sawtooth halls, chimneys, smoke (flat blocks on the horizon)
     const facKey = keyMat('factory', { rough: 0.3 });
+    this.facKey = facKey;
     const wall = fill('factory', { ink: PIGMENT.stone, ink2: '#8E8371', bokashi: { axis: 'y', from: 0, to: 6 }, grain: 0.4, seed: 60 });
     const roof = fill('factory', { ink: '#5B5A66', grain: 0.5, seed: 61 });
     const win = fill('factory', { ink: '#2B2A2E', grain: 0.1, seed: 62 });
@@ -782,7 +901,7 @@ export class View {
         const x0 = ((i - 1) / teeth) * w;
         pts.push(V(x1 - 0.15 * w / teeth, hh + 1.3), V(x0, hh));
       }
-      const body = printShape(pts, { fill: false, key: { width: 0.09, pressure: 0.25, taper: [0, 0], material: facKey, seed: k } });
+      const body = printShape(pts, { fill: false, key: { width: 0.15, pressure: 0.25, taper: [0, 0], material: facKey, seed: k } });
       body.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 2), wall));
       // roof faces (the sloped tooth faces) in slate
       for (let i = 0; i < teeth; i++) {
@@ -808,13 +927,19 @@ export class View {
       this.group.add(hg);
       this.halls.push(hg);
     }
+    // the window that glows (v2): a machine-blue pane over window 3 of the first hall
+    this.glowMat = fill('factory', { ink: WD.cherenkov, ink2: '#BFD3FF', bokashi: { axis: 'y', from: -0.45, to: 0.45 }, grain: 0.1, alpha: 0, seed: 65 });
+    this.glowWin = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.9), this.glowMat);
+    this.glowWin.position.copy(ANCHOR.window);
+    this.glowWin.position.z += 0.01;
+    this.group.add(this.glowWin);
     // chimneys
     const chimneys: THREE.Vector3[] = [];
     for (let k = 0; k < 3; k++) {
       const cx = FACTORY.x - 1 + k * 3.4;
       const ch = 9 + k * 1.6;
       const pts = [V(-0.45, 0), V(0.45, 0), V(0.3, ch), V(-0.3, ch)];
-      const c = printShape(pts, { fill: false, key: { width: 0.08, pressure: 0.2, taper: [0, 0], material: facKey, seed: 20 + k } });
+      const c = printShape(pts, { fill: false, key: { width: 0.14, pressure: 0.2, taper: [0, 0], material: facKey, seed: 20 + k } });
       c.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 1), wall));
       // a vermilion band near the top
       const band = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([V(-0.33, ch - 1.4), V(0.33, ch - 1.4), V(0.31, ch - 0.9), V(-0.31, ch - 0.9)]), 1), fill('factory', { ink: WD.vermilion, grain: 0.3, seed: 63 + k }));
@@ -824,19 +949,31 @@ export class View {
       this.group.add(c);
       chimneys.push(new THREE.Vector3(cx, ch, FACTORY.z - 3.5));
     }
-    // smoke: banded puffs drifting off each chimney (pale, keyed)
+    // smoke: one long wavy band streaming off each chimney, widening and fading (pale, keyed)
     const smokeKey = keyMat('factory', { rough: 0.3, voids: 0.2 });
     chimneys.forEach((ch, ci) => {
-      for (let j = 0; j < 4; j++) {
-        const pts = cloudBand(4.2, 1.1, { seed: ci * 4 + j });
-        const m = fill('factory', { ink: '#E9E2D2', ink2: '#B8B0A0', bokashi: { axis: 'y', from: -0.6, to: 0.4 }, grain: 0.2, emboss: 0.5, seed: 70 + ci * 4 + j });
-        const s = printShape(pts, { fill: false, key: { width: 0.07, pressure: 0.3, taper: [0, 0], material: smokeKey, seed: ci * 4 + j } });
-        const fm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 8), m);
-        fm.position.z = -0.01;
-        s.add(fm);
-        this.group.add(s);
-        this.smoke.push({ mesh: s, mats: [m], chimney: ch, phase: j / 4 + ci * 0.13 });
+      const len = 16 + ci * 3;
+      const top: THREE.Vector2[] = [];
+      const bot: THREE.Vector2[] = [];
+      const N = 40;
+      for (let i = 0; i <= N; i++) {
+        const u = i / N;
+        const x = u * len;
+        const y = u * 3.2 + Math.sin(u * Math.PI * 2.2 + ci) * 0.7 * u;
+        const hw = 0.35 + u * 1.3;
+        top.push(new THREE.Vector2(x, y + hw));
+        bot.push(new THREE.Vector2(x, y - hw * 0.8));
       }
+      const pts = [...bot, ...top.reverse()];
+      const m = fill('factory', { ink: '#DCD5C6', ink2: WD.washi, bokashi: { axis: 'x', from: len * 0.95, to: len * 0.15, wobble: 0.8 }, grain: 0.2, emboss: 0.6, embossScale: 1.2, seed: 70 + ci });
+      const sg = new THREE.Group();
+      const fm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 8), m);
+      sg.add(fm);
+      sg.add(keyLine(top.slice().reverse().slice(0, Math.round(N * 0.7)).map((p) => new THREE.Vector3(p.x, p.y, 0.01)), { width: 0.12, taper: [0.05, 0.6], pressure: 0.3, material: smokeKey, seed: 80 + ci }));
+      sg.add(keyLine(bot.slice(0, Math.round(N * 0.6)).map((p) => new THREE.Vector3(p.x, p.y, 0.01)), { width: 0.1, taper: [0.05, 0.7], pressure: 0.3, material: smokeKey, seed: 90 + ci }));
+      sg.position.set(ch.x, ch.y + 0.1, ch.z - 0.3);
+      this.group.add(sg);
+      this.smoke.push({ mesh: sg, mats: [m], chimney: ch, phase: ci * 0.37 });
     });
     // the reactor: a clumsy, over-thick dome and its stack (v2: "inelegance")
     this.reactor = new THREE.Group();
@@ -868,57 +1005,46 @@ export class View {
     // ── poles (real 3D: tapered cylinders with crossarms and insulators, outlined)
     const wood = fill('poles', { ink: '#7A5A3A', ink2: '#4A3424', bokashi: { axis: 'x', from: 0.1, to: -0.12 }, grain: 0.8, grainScale: 6, grainAngle: Math.PI / 2, seed: 100 });
     const glassIns = fill('poles', { ink: '#8FB3A6', ink2: '#4F7A6C', bokashi: { axis: 'x', from: 0.04, to: -0.04 }, grain: 0, seed: 101 });
-    const insulators: THREE.Vector3[][] = [];
-    for (const [P, H, s] of [
-      [POLE_A, POLE_A_H, 1],
-      [POLE_B, POLE_B_H, 1.25],
+    for (const [P, H, s, dir] of [
+      [POLE_A, POLE_A_H, POLE_S[0], 1],
+      [POLE_B, POLE_B_H, POLE_S[1], -1],
     ] as const) {
       const pg = new THREE.Group();
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.1 * s * 0.8, 0.14 * s * 0.8, H, 20, 1), wood);
       pole.position.y = H / 2;
-      outline(pole, { width: 2.6, pressure: 0.3 });
+      hull(pole, { width: 2.6, pressure: 0.3 });
       pg.add(pole);
-      const ins: THREE.Vector3[] = [];
-      for (const [ay, aw] of [
-        [H - 0.55, 1.7],
-        [H - 1.35, 1.25],
-      ] as const) {
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(aw * s * 0.8, 0.12 * s * 0.6, 0.12 * s * 0.6), wood);
-        arm.position.y = ay;
-        outline(arm, { width: 2.2, pressure: 0.3 });
+      // brackets toward the line (parallel to the picture plane), an insulator at each end, and a pin on top:
+      // three wires at three heights, so they read as three clean lines across the sky (INSULATORS)
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * s, 0.06 * s, 0.16 * s, 12), glassIns);
+      top.position.set(0, H + 0.08 * s, 0);
+      hull(top, { width: 1.8, pressure: 0.2 });
+      pg.add(top);
+      for (const [dy, aw] of ARMS) {
+        const ay = H - dy;
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(aw * s, 0.075 * s, 0.075 * s), wood);
+        arm.position.set((dir * aw * s) / 2 - dir * 0.08, ay, 0);
+        hull(arm, { width: 2.2, pressure: 0.3 });
         pg.add(arm);
-        for (const sx of [-1, 1]) {
-          const iz = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * s, 0.06 * s, 0.16 * s, 12), glassIns);
-          iz.position.set(sx * aw * s * 0.36, ay + 0.12 * s, 0);
-          outline(iz, { width: 1.8, pressure: 0.2 });
-          pg.add(iz);
-          ins.push(new THREE.Vector3(P.x + sx * aw * s * 0.36, ay + 0.2 * s, P.z));
-        }
+        // a diagonal brace under the arm
+        const brace = new THREE.Mesh(new THREE.BoxGeometry(0.035 * s, aw * s * 0.7, 0.035 * s), wood);
+        brace.position.set(dir * aw * s * 0.32, ay - aw * s * 0.24, 0);
+        brace.rotation.z = dir * 0.85;
+        hull(brace, { width: 1.6, pressure: 0.3 });
+        pg.add(brace);
+        const iz = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * s, 0.06 * s, 0.16 * s, 12), glassIns);
+        iz.position.set(dir * (aw * s - 0.14), ay + 0.12 * s, 0);
+        hull(iz, { width: 1.8, pressure: 0.2 });
+        pg.add(iz);
       }
       pg.position.copy(P);
-      // the poles face the line between them
-      pg.rotation.y = Math.atan2(POLE_B.x - POLE_A.x, POLE_B.z - POLE_A.z) + Math.PI / 2;
       this.group.add(pg);
-      // insulator world positions after the rotation
-      const rot = new THREE.Matrix4().makeRotationY(pg.rotation.y);
-      insulators.push(ins.map((v) => v.clone().sub(P).applyMatrix4(rot).add(P)));
     }
-    // ── the wires: catenaries between the insulators; the birds sit on wire 2
+    // ── the wires: the catenaries between the insulators (WIRES); the birds sit on BIRD_WIRE
     const wireKey = keyMat('key', { rough: 0.15, voids: 0.15 });
-    for (let i = 0; i < 4; i++) {
-      const a = insulators[0][i];
-      const b = insulators[1][i];
-      const pts: THREE.Vector3[] = [];
-      const N = 80;
-      const sag = 0.9 + i * 0.05;
-      for (let k = 0; k <= N; k++) {
-        const u = k / N;
-        const p = a.clone().lerp(b, u);
-        p.y -= sag * 4 * u * (1 - u) * (1 + 0.15 * (u - 0.5));
-        pts.push(p);
-      }
+    WIRES.forEach((pts, i) => {
       this.wireCurves.push(pts);
-      const mid = pts[Math.floor(N * 0.4)];
+      const mid = pts[Math.floor(WIRE_N * 0.4)];
       const nrm = EYE.clone().sub(mid).normalize();
       const line = keyLine(pts, {
         width: 0.02,
@@ -928,49 +1054,10 @@ export class View {
         smooth: false,
         material: wireKey,
         seed: 50 + i,
-        profile: (u) => {
-          const p = pts[Math.min(N, Math.round(u * N))];
-          return p.distanceTo(EYE) / 6.5;
-        },
+        profile: (u) => pts[Math.min(WIRE_N, Math.round(u * WIRE_N))].distanceTo(EYE) / 6.5,
       });
       this.group.add(line);
-    }
-
-    // ── a line of smaller poles along the road, receding toward the factory (depth, and the line goes on)
-    {
-      const prev: THREE.Vector3[] = [];
-      ROW_POLES.forEach((z, k) => {
-        const rt = (z - ROAD.z0) / (ROAD.z1 - ROAD.z0);
-        const x = ROAD.x0 + (ROAD.x1 - ROAD.x0) * rt - 2.4;
-        const H = 5.2;
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, H, 10, 1), wood);
-        pole.position.set(x, H / 2, z);
-        outline(pole, { width: 1.6, pressure: 0.3, seed: 300 + k });
-        this.group.add(pole);
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.1, 0.1), wood);
-        arm.position.set(x, H - 0.5, z);
-        outline(arm, { width: 1.4, pressure: 0.3, seed: 310 + k });
-        this.group.add(arm);
-        const tips = [new THREE.Vector3(x - 0.5, H - 0.35, z), new THREE.Vector3(x + 0.5, H - 0.35, z)];
-        if (prev.length) {
-          for (let w = 0; w < 2; w++) {
-            const a = prev[w];
-            const b = tips[w];
-            const pts: THREE.Vector3[] = [];
-            for (let i = 0; i <= 24; i++) {
-              const u = i / 24;
-              const q = a.clone().lerp(b, u);
-              q.y -= 0.5 * 4 * u * (1 - u);
-              pts.push(q);
-            }
-            const nrm = EYE.clone().sub(pts[12]).normalize();
-            this.group.add(keyLine(pts, { width: 0.05, taper: [0, 0], pressure: 0.1, normal: nrm, smooth: false, material: wireKey, seed: 400 + k * 2 + w, profile: (u) => pts[Math.round(u * 24)].distanceTo(EYE) / 20 }));
-          }
-        }
-        prev.length = 0;
-        prev.push(...tips);
-      });
-    }
+    });
 
     // ── the birds: swallows on wire 3 (the lower right one), facing both ways
     const bmats = {
@@ -979,22 +1066,21 @@ export class View {
       belly: fill('birds', { ink: '#F3EBDA', ink2: '#E5C9A8', bokashi: { axis: 'y', from: 0.03, to: 0.09 }, grain: 0.1, seed: 112 }),
       key: keyMat('birds', { rough: 0.2, voids: 0.1 }),
       eye: fill('birds', { ink: '#0E0C0A', grain: 0, seed: 113 }),
+      ink: fill('birds', { ink: WD.sumi, grain: 0.1, seed: 114 }),
     };
-    const BU = [0.3, 0.38, 0.45, 0.53, 0.6];
-    const BF = [1, -1, 1, 1, -1];
     for (let i = 0; i < BIRDS; i++) {
       const b = buildBird(i + 1, bmats);
       this.group.add(b.group);
-      this.birds.push({ ...b, u: BU[i], facing: BF[i] });
+      this.birds.push({ ...b, u: BIRD_U[i], facing: BIRD_FACE[i] });
       const notes: THREE.Group[] = [];
       for (let k = 0; k < 3; k++) {
-        const n = buildNote(bmats.key);
+        const n = buildNote(bmats.ink);
         this.group.add(n);
         notes.push(n);
       }
       this.notes.push(notes);
     }
-    this.noteMat = bmats.key as PrintMaterial;
+    this.noteMat = bmats.ink as PrintMaterial;
 
     // ── androids on the road (identical), and a human or two
     const amats = {
@@ -1012,6 +1098,7 @@ export class View {
       hat: fill('androids', { ink: '#D8B86A', ink2: '#B08F45', bokashi: { axis: 'y', from: 1.6, to: 1.86 }, grain: 0.6, seed: 123 }),
       key: amats.key,
       skin: fill('androids', { ink: '#E9C9A6', grain: 0, seed: 124 }),
+      ink: fill('androids', { ink: WD.sumi, grain: 0.1, seed: 125 }),
     };
     for (let i = 0; i < 2; i++) {
       const h = buildHuman(hmats, i);
@@ -1052,20 +1139,29 @@ export class View {
 
   /** a point on wire `w` (0..3) at u (0..1) */
   wireAt(w: number, u: number) {
-    const pts = this.wireCurves[w];
-    const f = Math.min(1, Math.max(0, u)) * (pts.length - 1);
-    const i = Math.floor(f);
-    return pts[i].clone().lerp(pts[Math.min(pts.length - 1, i + 1)], f - i);
+    return wirePoint(w, u);
   }
 
-  /** the intro's passes: each block 0..1 printed, with optional wetness */
-  passes(p: Partial<Record<Block, number>>, wet: Partial<Record<Block, number>> = {}) {
-    for (const k of Object.keys(p) as Block[]) {
+  /**
+   * The intro's passes: each block 0..1 printed, with optional wetness. Colour blocks are rubbed on along the
+   * baren's path (wd-print barenAt); key lines draw along their length; the poles' outlines fade in.
+   * 'key' sets all four key parts (keyWire, keyPoles, keyBirds, keyLand).
+   */
+  passes(p: Partial<Record<PassBlock, number>>, wet: Partial<Record<PassBlock, number>> = {}) {
+    for (const k of Object.keys(p) as PassBlock[]) {
       const v = p[k] ?? 1;
       const wv = wet[k] ?? 0;
       if (k === 'key') {
-        for (const m of this.keys) setPass(m, v, wv);
-        for (const m of [this.sky, this.ground, ...this.hills, this.sunMat]) m.uniforms.uKeyPass.value = v;
+        this.passes({ keyWire: v, keyPoles: v, keyBirds: v, keyLand: v });
+        continue;
+      }
+      if (k === 'keyPoles') {
+        for (const m of this.keyParts.keyPoles) setAlpha(m, v);
+        continue;
+      }
+      if (k === 'keyWire' || k === 'keyBirds' || k === 'keyLand') {
+        for (const m of this.keyParts[k]) setPass(m, v, wv);
+        if (k === 'keyLand') for (const m of [this.sky, this.ground, ...this.hills, this.sunMat]) m.uniforms.uKeyPass.value = v;
         continue;
       }
       for (const m of this.blocks[k]) {
@@ -1086,7 +1182,7 @@ export class View {
     }
     // sky + sun
     this.sky.uniforms.uDim.value = p.sunDim;
-    this.sky.uniforms.uTopY.value = 190;
+    this.sky.uniforms.uTopY.value = 118;
     const sx = -50 + p.sun * 14;
     const sy = 10 + p.sun * 74;
     this.sun.position.set(sx, sy, SKY_Z + 12);
@@ -1107,6 +1203,10 @@ export class View {
       h.visible = vis > 0.002;
       h.scale.set(1, Math.max(0.002, vis), 1);
     });
+    setAlpha(this.glowMat, p.windowGlow);
+    this.glowWin.visible = p.windowGlow > 0.002;
+    this.facKey.uniforms.uWide.value = 1 + p.clumsy * 1.6;
+    this.facKey.uniforms.uWobble.value = p.clumsy * 0.5;
     this.reactor.visible = p.reactor > 0.002;
     this.reactor.scale.set(1, Math.max(0.002, ss(p.reactor)), 1);
     this.fusions.forEach((f, k) => {
@@ -1114,14 +1214,11 @@ export class View {
       f.visible = s > 0.002;
       f.scale.setScalar(Math.max(0.002, s));
     });
-    // smoke: puffs rise and drift right, fading out
-    for (const s of this.smoke) {
-      const u = (((t * 0.07 + s.phase) % 1) + 1) % 1;
-      const a = Math.min(1, u * 5) * (1 - ss((u - 0.6) / 0.4)) * p.smoke;
-      s.mesh.visible = a > 0.01;
-      s.mesh.position.set(s.chimney.x + 0.6 + u * 14, s.chimney.y + 0.7 + u * 3.2, s.chimney.z - 0.2);
-      s.mesh.scale.setScalar(0.6 + u * 1.4);
-      for (const m of s.mats) setAlpha(m, a);
+    // smoke: the bands sway and breathe
+    for (const sm of this.smoke) {
+      sm.mesh.visible = p.smoke > 0.01;
+      sm.mesh.scale.set(Math.max(0.01, p.smoke) * (1 + Math.sin(t * 0.4 + sm.phase * 6) * 0.05), Math.max(0.01, p.smoke), 1);
+      sm.mesh.rotation.z = Math.sin(t * 0.3 + sm.phase * 4) * 0.03;
     }
     // steam
     for (const s of this.steams) {
@@ -1143,12 +1240,19 @@ export class View {
       // idle: a bob, a tail flick, a head turn
       const bob = Math.sin(t * 2.1 + seed) * 0.004;
       const sing = p.singing * (0.5 + 0.5 * Math.sin(t * 5.3 + seed * 2)) * (0.6 + 0.4 * Math.sin(t * 0.9 + seed));
-      const fly = leave;
+      // arriving (land < 1): the later birds swoop in from the upper right, flare, and settle
+      const arrive = i >= 2 ? ss(p.land * 1.7 - (i - 2) * 0.45) : 1;
+      const fly = Math.max(leave, 1 - arrive);
       const pos = perch.clone();
-      if (fly > 0) {
-        pos.x += fly * fly * 9 * b.facing;
-        pos.y += fly * fly * 5 + Math.sin(fly * 3) * 0.2;
-        pos.z -= fly * 8;
+      if (leave > 0) {
+        pos.x += leave * leave * 9 * b.facing;
+        pos.y += leave * leave * 5 + Math.sin(leave * 3) * 0.2;
+        pos.z -= leave * 8;
+      } else if (arrive < 1) {
+        const q = 1 - arrive;
+        pos.x += q * q * 7 + q * 0.6;
+        pos.y += q * 2.6 - Math.sin(arrive * Math.PI) * 0.25;
+        pos.z -= q * q * 4;
       }
       b.group.position.set(pos.x, pos.y + bob, pos.z);
       b.group.scale.set(b.facing * BIRD_SCALE, BIRD_SCALE, BIRD_SCALE);
@@ -1172,8 +1276,8 @@ export class View {
         n.visible = on;
         if (!on) return;
         const ux = (age / 1.6);
-        n.position.set(this.headW[i].x + b.facing * (0.08 + ux * 0.2) * BIRD_SCALE + Math.sin(age * 4 + s) * 0.03, this.headW[i].y + (0.05 + ux * 0.5) * BIRD_SCALE, pos.z + 0.01);
-        const sc = BIRD_SCALE * Math.min(1, age * 6) * (1 - ss((ux - 0.6) / 0.4));
+        n.position.set(this.headW[i].x + b.facing * (0.07 + ux * 0.14) * BIRD_SCALE + Math.sin(age * 4 + s) * 0.02, this.headW[i].y + (0.04 + ux * 0.26) * BIRD_SCALE, pos.z + 0.01);
+        const sc = BIRD_SCALE * 0.55 * Math.min(1, age * 6) * (1 - ss((ux - 0.6) / 0.4));
         n.scale.setScalar(Math.max(0.001, sc));
         n.rotation.z = Math.sin(age * 3 + s) * 0.3;
       });
@@ -1185,8 +1289,8 @@ export class View {
       a.group.visible = vis;
       if (!vis) return;
       const L = ROAD.z0 - 4 - ROAD.z1;
-      const u = (((t * 0.035 + i / ANDROIDS) % 1) + 1) % 1;
-      const z = ROAD.z0 - 8 - u * (L - 6);
+      const u = (((t * 0.035 + i / Math.max(1, na)) % 1) + 1) % 1;
+      const z = -1 - u * (L - 20);
       const rt = (z - ROAD.z0) / (ROAD.z1 - ROAD.z0);
       const x = ROAD.x0 + (ROAD.x1 - ROAD.x0) * rt + 0.25;
       a.group.position.set(x, 0, z);
@@ -1194,7 +1298,7 @@ export class View {
       a.legs[0].rotation.z = Math.sin(ph) * 0.25;
       a.legs[1].rotation.z = -Math.sin(ph) * 0.25;
       a.group.position.y = Math.abs(Math.cos(ph)) * 0.03;
-      a.group.scale.setScalar(0.9);
+      a.group.scale.setScalar(0.8);
     });
     // humans: walking the other way (toward us), fewer as the views go on
     this.humans.forEach((h, i) => {

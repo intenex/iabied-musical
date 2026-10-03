@@ -64,6 +64,22 @@ export const A_PRINT = {
   publisher: 'Printed at the sign of the wire',
 };
 
+/** INTRO (0–32.3 s, the print being printed; it settles into v1) */
+export const A_INTRO = {
+  /** the slip after the last colour pass (≈27.6 s to v1's first word): who "you" is (src: brief › line by line, row 1; No. 11's last line) */
+  after: 'AFTER NO. 11: “YOU” HAVE DIED OF THE CANCER.',
+  afterSub: 'This is the world after.',
+};
+
+/** V1 (32.3–61.3 s, View 1 "Morning, after you"): the caption slips, printed into the sky */
+export const A_V1 = {
+  /** "the androids work the line" (≈50.1 s →): who runs the factories (src: book Ch. 9 opening, staffed by the dwindling humans and by androids; machines run by smaller copies of the AI) */
+  staffed: 'STAFFED BY FEWER HUMANS, AND BY ANDROIDS RUN BY THE AI.',
+  /** on "line" (≈51.6 s →) as the field's parcels turn to bare earth (src: book Ch. 9 opening, more chips, more power generation, more mines, more factories, fewer farms) */
+  farms: 'MORE FACTORIES. FEWER FARMS.',
+  farmsSub: 'More chips, more power, more mines.',
+};
+
 // ============================================================== B · V2 + CH1 (builder B)
 
 /**

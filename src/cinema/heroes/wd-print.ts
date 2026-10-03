@@ -39,7 +39,8 @@ import type { Cinema } from '../cinema.ts';
  *     uniforms: uInk, uInk2 (vec3 display colours: set with setInk(m, hex, hex2?)), uDensity, uPass, uWet,
  *               uAlpha (use setAlpha(m, a), which also toggles transparency), uBokA, uBokB, uSlip, uSeed
  *   keyMaterial(o?: KeyOpts)       the sumi keyblock line for ribbons (keyLine): ink, roughness, voids,
- *                                  o.pass (the key printing), o.alpha
+ *                                  o.pass (the key printing), o.alpha; uniforms uWide (1 = as cut, 2.5 = a heavy,
+ *                                  clumsy line) and uWobble (0..1 a shaky hand) for "clumsy" shapes
  *   setInk(m, ink, ink2?)  setAlpha(m, a)  setPass(m, pass, wet?)   helpers for any print material
  *
  * GEOMETRY:
@@ -63,7 +64,8 @@ import type { Cinema } from '../cinema.ts';
  *                                  Needs `uniform sampler2D uPaperTex;` bound to paperTexture() (fillMaterial
  *                                  does it; for your own shader add `uPaperTex: { value: paperTexture() }`),
  *                                  and your vertex shader must write `varying float vWdAsp` =
- *                                  projectionMatrix[1][1] / projectionMatrix[0][0] and `vClip` (PRINT_VERT does both).
+ *                                  projectionMatrix[1][1] / projectionMatrix[0][0] and `vClip` (PRINT_VERT does both);
+ *                                  also bind `uSheet: PRINT_SHARED.uSheet` (the sheet's scale for the baren).
  *   PRINT_VERT                     a vertex shader that fills vLocal, vWorld, vClip, vUv for PRINT_GLSL users
  *   paperTexture()                 the shared washi fibre texture (screen-space, generated once, seeded)
  *   paperCanvas(w, h, o?)          a 2D canvas of washi (fibre, mottling) for slips, cards and HUD paper
@@ -77,6 +79,14 @@ import type { Cinema } from '../cinema.ts';
  *                                  o.sealReveal (0..1) print them on.
  *   frameInset(cin, o?)            → {x, y, w, h} the image area inside the margin (design units) so you can
  *                                  keep text and HUD inside the print
+ *                                  o.sheet ({ scale, shift, kento }) lays the whole sheet on the printer's
+ *                                  bench (deckle edge, shadow, the kento registration notches); fit the view
+ *                                  to it with viewCam(cin, { fit: scale }).
+ *   slip(c, box, text, o)          a printed caption slip (pale block, double keyline, fitted caps): the way
+ *                                  every caption in the film is set. o.voice 'caption' | 'title' | 'note', o.sub
+ *   baren(c, x, y, r, o?)          the printer's rubbing pad; barenAt(cin, pass) = where it is during a pass
+ *                                  (the same zigzag path the materials' uPass rubs the pigment on along)
+ *   bench(cin, sheet)  sheetRect(cin, sheet)   the bench alone, and the sheet's rectangle
  *   seal(c, x, y, size, o?)        the red seal alone (any 2D canvas)
  *   cartouche(c, box, lines, o?)   a vertical title slip alone (any 2D canvas)
  *
@@ -396,6 +406,19 @@ export function paperCanvas(w: number, h: number, o: { base?: string; seed?: num
 
 // ───────────────────────────────────────────────────────────── GLSL
 
+/** the baren's zigzag rows over the frame during a pass (shader coverage and barenAt() agree) */
+export const BAREN_ROWS = 5;
+
+/**
+ * Uniforms shared by every print material (one object, set once per sub-frame): uSheet = (scale, shift x, shift
+ * y in NDC) of the sheet when it lies on the bench smaller than the frame (wd-view's viewCam sets it from
+ * o.fit, and resets it to 1 otherwise), so the baren's coverage follows the pad on the sheet.
+ */
+export const PRINT_SHARED = { uSheet: { value: new THREE.Vector3(1, 0, 0) } };
+export function setSheet(scale = 1, shiftX = 0, shiftY = 0) {
+  PRINT_SHARED.uSheet.value.set(scale, shiftX, shiftY);
+}
+
 /** a vertex shader for print shaders: vLocal (object space), vWorld, vClip, vUv; slip in design px */
 export const PRINT_VERT = /* glsl */ `
 uniform vec2 uSlip;
@@ -421,6 +444,7 @@ void main(){
 
 export const PRINT_GLSL = /* glsl */ `
 uniform sampler2D uPaperTex;
+uniform vec3 uSheet;
 varying float vWdAsp;
 float wdHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float wdNoise(vec2 p){
@@ -462,6 +486,17 @@ vec3 wdPaper(vec2 px){
   vec3 b = texture2D(uPaperTex, px / 1610.0 + vec2(0.37, 0.71)).rgb;
   return vec3((a.r - 0.5) * 2.0 * 0.75 + (b.r - 0.5) * 0.5, (a.g - 0.5) * 2.0 * 0.6 + (b.g - 0.5) * 0.8, max(a.b, b.b * 0.6));
 }
+// the paper's tooth and the baren's uneven pressure (goma-zuri speckle): -1..1, a few px across
+float wdTooth(vec2 px){
+  float a = wdNoise(px * 0.55) - 0.5;
+  float b = wdNoise(px * 1.3 + 7.1) - 0.5;
+  float c = wdNoise(px * 0.08 + 3.3) - 0.5;
+  return clamp(a * 1.1 + b * 0.7 + c * 0.9, -1.0, 1.0);
+}
+// a whole print block's ink take at this fragment: grain, fibre, mottle, tooth (multiply the density by it)
+float wdTake(vec2 px, vec3 paper, float grain, float grainAmt){
+  return 1.0 + grain * 0.16 * grainAmt + paper.y * 0.11 - max(paper.x, 0.0) * 0.22 + wdTooth(px) * 0.07;
+}
 // wood grain: the cherry block's long, wavy, slightly knotted lines (returns -1..1)
 float wdGrain(vec2 p, float scale, float ang){
   float c = cos(ang), s = sin(ang);
@@ -498,14 +533,26 @@ float wdKeyAA(float sdf, float widthPx){
 float wdBaren(vec2 p, float pass, float seed){
   if(pass >= 0.999) return 1.0;
   if(pass <= 0.001) return 0.0;
-  float r = 0.0;
-  vec2 q = p * 0.012;
-  float n = wdFbm(q * 3.0 + seed) * 0.55 + wdNoise(q * 9.0 + seed * 3.1) * 0.25;
-  // circular swirls of the rubbing pad
-  vec2 cell = floor(q * 2.0); vec2 f = fract(q * 2.0) - 0.5;
-  float sw = sin(length(f + (wdHash(cell + seed) - 0.5) * 0.4) * 40.0) * 0.08;
-  r = n + sw + q.x * 0.05;
-  return smoothstep(r - 0.08, r + 0.08, pass * 1.25 - 0.05);
+  // the baren travels in BAREN_ROWS zigzag rows over the frame, top to bottom (barenPath() in JS draws it on the
+  // same path): everything above its row is rubbed, and its row is rubbed up to where the pad is now
+  float K = ${BAREN_ROWS.toFixed(1)};
+  vec2 n = p / (540.0 * vec2(max(vWdAsp, 1.0), max(1.0 / vWdAsp, 1.0)));
+  n = (n - uSheet.yz) / max(uSheet.x, 0.05);
+  float u = pass * K;
+  float row = floor(u);
+  float f = u - row;
+  float jit = (wdFbm(p * 0.012 + seed) - 0.5) * 0.22 + (wdNoise(p * 0.08 + seed) - 0.5) * 0.05;
+  float rowP = (1.0 - n.y) * 0.5 * K + jit * 0.8;
+  float rp = floor(rowP);
+  float dir = mod(row, 2.0) < 0.5 ? 1.0 : -1.0;
+  float x = -1.25 + 2.5 * f;
+  float along = dir > 0.0 ? x - n.x : n.x + x;
+  float cur = smoothstep(-0.08, 0.08, along + jit);
+  // the pad is round: the row's lower and upper edges are rubbed a little behind the centre
+  float edge = abs(fract(rowP) - 0.5) * 2.0;
+  cur *= smoothstep(-0.25, 0.1, along + jit - edge * edge * 0.18);
+  float c = rp < row ? 1.0 : (rp > row ? 0.0 : cur);
+  return clamp(c, 0.0, 1.0);
 }
 `;
 
@@ -534,8 +581,10 @@ export interface FillOpts {
   patternAmt?: number;
   /** pattern line width as a fraction of a cell (default 0.18) */
   patternWidth?: number;
-  /** karazuri: blind-embossed relief (0..1), light from the upper left */
+  /** karazuri: blind-embossed relief (0..1), light from above: raised bands along local x */
   emboss?: number;
+  /** emboss bands per world unit (default 0.5) */
+  embossScale?: number;
   /** registration slip in design px */
   slip?: [number, number];
   density?: number;
@@ -561,7 +610,7 @@ const FILL_FRAG = /* glsl */ `
 uniform vec3 uInk, uInk2, uPatInk, uPaperCol;
 uniform float uDensity, uPass, uWet, uAlpha, uGrainAmt, uGrainScale, uGrainAng;
 uniform float uBokAxis, uBokA, uBokB, uBokWob, uBokPow, uHasBok;
-uniform float uPat, uPatScale, uPatAng, uPatAmt, uPatW, uEmboss, uSeed, uHeat;
+uniform float uPat, uPatScale, uPatAng, uPatAmt, uPatW, uEmboss, uEmbScale, uSeed, uHeat;
 uniform vec4 uOver;
 varying vec3 vLocal;
 varying vec3 vWorld;
@@ -571,12 +620,14 @@ ${PRINT_GLSL}
 void main(){
   vec2 px = wdDesignPx(vClip);
   vec3 paper = wdPaper(px);
-  vec3 sheet = uPaperCol * (1.0 + paper.x * 0.035) - paper.z * 0.08;
+  vec3 sheet = uPaperCol * (1.0 + paper.x * 0.06 + paper.y * 0.015) - paper.z * 0.1;
   // bokashi: the printer wipes the block so the pigment fades along an axis
   vec3 ink = uInk;
   if(uHasBok > 0.5){
     float a = uBokAxis < 0.5 ? vLocal.x : uBokAxis < 1.5 ? vLocal.y : uBokAxis < 2.5 ? vLocal.z : uBokAxis < 3.5 ? vWorld.y : uBokAxis < 4.5 ? vWorld.z : px.y;
     a += (wdFbm(vLocal.xy * 0.9 + uSeed) - 0.5) * uBokWob;
+    // the wiped pigment streaks along the wipe
+    a += (wdNoise(vec2(px.x * 0.02, px.y * 0.6) + uSeed) - 0.5) * abs(uBokB - uBokA) * 0.06;
     float b = clamp((a - uBokA) / (uBokB - uBokA), 0.0, 1.0);
     b = pow(b, uBokPow);
     ink = mix(uInk2, uInk, b);
@@ -584,7 +635,7 @@ void main(){
   // wood grain: density rides the block's grain, plus the sheet's ink take
   vec2 gp = vLocal.xy + vec2(vLocal.z * 0.7, 0.0);
   float grain = wdGrain(gp + uSeed * 13.0, uGrainScale, uGrainAng);
-  float dens = uDensity * (1.0 + grain * 0.07 * uGrainAmt + paper.y * 0.06 - paper.x * 0.05);
+  float dens = uDensity * wdTake(px, paper, grain, uGrainAmt);
   // pattern (a second, finer block printed over the first)
   if(uPat > 0.5){
     float c = cos(uPatAng), s = sin(uPatAng);
@@ -616,7 +667,7 @@ void main(){
     ink = mix(ink, uPatInk, m * uPatAmt);
   }
   // the baren pass and fresh pigment
-  float cover = wdBaren(px + uSeed * 97.0, uPass, uSeed);
+  float cover = wdBaren(px, uPass, uSeed);
   dens *= cover;
   dens *= 1.0 + uWet * (0.18 + 0.25 * (wdFbm(px * 0.02 + uSeed) - 0.5));
   vec3 col = wdLay(sheet, ink, clamp(dens, 0.0, 1.06));
@@ -624,9 +675,15 @@ void main(){
   col *= 1.0 - 0.025 * clamp(-paper.x, 0.0, 1.0) * dens;
   // karazuri: the block pressed without ink, relief caught by the light
   if(uEmboss > 0.0){
-    float h = wdFbm(vLocal.xy * vec2(0.7, 2.6) + uSeed);
-    float e = dFdx(h) * 0.6 - dFdy(h) * 0.6;
-    col *= 1.0 + clamp(e * 60.0, -1.0, 1.0) * 0.05 * uEmboss;
+    // raised bands (the cloud's banding, the wave's lines): a lit upper lip, a shaded lower one
+    float q = (vLocal.y + sin(vLocal.x * 0.9 * uEmbScale + uSeed) * 0.16 / uEmbScale) * uEmbScale;
+    float d = fract(q) - 0.5;
+    float fw = max(fwidth(q), 1e-4);
+    float w = max(0.1, fw * 1.5);
+    float hi = (1.0 - smoothstep(0.0, w, abs(d - w * 0.5))) * step(0.0, d);
+    float lo = (1.0 - smoothstep(0.0, w, abs(d + w * 0.5))) * step(d, 0.0);
+    float fade = 1.0 - smoothstep(0.15, 0.35, fw);
+    col *= 1.0 + (hi * 0.07 - lo * 0.09) * uEmboss * fade;
   }
   col = wdHeat(col, uHeat);
   col = mix(col, uOver.rgb * (1.0 + paper.x * 0.05), uOver.a);
@@ -641,6 +698,7 @@ export function fillMaterial(o: FillOpts): PrintMaterial {
     fragmentShader: FILL_FRAG,
     uniforms: {
       uPaperTex: { value: paperTexture() },
+      uSheet: PRINT_SHARED.uSheet,
       uInk: { value: disp(o.ink) },
       uInk2: { value: disp(o.ink2 ?? o.paper ?? WD.washi) },
       uPatInk: { value: disp(o.patternInk ?? WD.sumi) },
@@ -664,6 +722,7 @@ export function fillMaterial(o: FillOpts): PrintMaterial {
       uPatAmt: { value: o.patternAmt ?? 1 },
       uPatW: { value: o.patternWidth ?? 0.18 },
       uEmboss: { value: o.emboss ?? 0 },
+      uEmbScale: { value: o.embossScale ?? 0.5 },
       uSlip: { value: new THREE.Vector2(...(o.slip ?? [(R() - 0.5) * 2.4, (R() - 0.5) * 2.4])) },
       uSeed: { value: (o.seed ?? 1) * 0.618 },
       uHeat: { value: o.heat ?? 0 },
@@ -738,6 +797,8 @@ const KEY_VERT = /* glsl */ `
 attribute float aU;
 attribute float aV;
 attribute float aLen;
+attribute vec3 aSide;
+uniform float uWide, uWobble;
 varying float vU;
 varying float vV;
 varying float vLen;
@@ -747,7 +808,10 @@ varying float vWdAsp;
 void main(){
   vWdAsp = projectionMatrix[1][1] / projectionMatrix[0][0];
   vU = aU; vV = aV; vLen = aLen; vLocal = position;
-  vec4 clip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  // a heavier, wobblier hand (uWide > 1 thickens, uWobble shakes the stroke): a clumsy cutter's line
+  float wob = uWobble * (sin(aLen * 5.3) * 0.6 + sin(aLen * 13.1 + 1.7) * 0.4);
+  vec3 pos = position + aSide * ((uWide - 1.0) + wob * 2.0);
+  vec4 clip = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   vClip = clip;
   gl_Position = clip;
 }`;
@@ -790,9 +854,12 @@ export function keyMaterial(o: KeyOpts = {}): PrintMaterial {
     fragmentShader: KEY_FRAG,
     uniforms: {
       uPaperTex: { value: paperTexture() },
+      uSheet: PRINT_SHARED.uSheet,
       uInk: { value: disp(o.ink ?? WD.sumi) },
       uPaperCol: { value: disp(o.paper ?? WD.washi) },
       uRough: { value: o.rough ?? 0.35 },
+      uWide: { value: 1 },
+      uWobble: { value: 0 },
       uVoids: { value: o.voids ?? 0.3 },
       uPass: { value: o.pass ?? 1 },
       uAlpha: { value: o.alpha ?? 1 },
@@ -885,6 +952,7 @@ export function keyLine(ptsIn: (THREE.Vector2 | THREE.Vector3)[], o: LineOpts): 
   const aU = new Float32Array(M * 2);
   const aV = new Float32Array(M * 2);
   const aLen = new Float32Array(M * 2);
+  const aSide = new Float32Array(M * 2 * 3);
   const T = new THREE.Vector3();
   const S = new THREE.Vector3();
   for (let i = 0; i < M; i++) {
@@ -902,6 +970,7 @@ export function keyLine(ptsIn: (THREE.Vector2 | THREE.Vector3)[], o: LineOpts): 
     const p = pts[i];
     pos.set([p.x + S.x * hw, p.y + S.y * hw, p.z + S.z * hw], i * 6);
     pos.set([p.x - S.x * hw, p.y - S.y * hw, p.z - S.z * hw], i * 6 + 3);
+    aSide.set([S.x * hw, S.y * hw, S.z * hw, -S.x * hw, -S.y * hw, -S.z * hw], i * 6);
     aU[i * 2] = aU[i * 2 + 1] = u;
     aV[i * 2] = 0;
     aV[i * 2 + 1] = 1;
@@ -917,6 +986,7 @@ export function keyLine(ptsIn: (THREE.Vector2 | THREE.Vector3)[], o: LineOpts): 
   g.setAttribute('aU', new THREE.BufferAttribute(aU, 1));
   g.setAttribute('aV', new THREE.BufferAttribute(aV, 1));
   g.setAttribute('aLen', new THREE.BufferAttribute(aLen, 1));
+  g.setAttribute('aSide', new THREE.BufferAttribute(aSide, 3));
   g.setIndex(idx);
   g.computeBoundingSphere();
   const mesh = new THREE.Mesh(g, o.material ?? keyMaterial(o));
@@ -955,7 +1025,7 @@ export function printShape(pts: THREE.Vector2[], o: ShapeOpts): PrintShape {
   if (o.key) {
     const k = keyLine(
       pts.map((p) => new THREE.Vector3(p.x, p.y, z + 0.0005)),
-      { closed: true, ...o.key, material: o.keyMaterial ?? o.key.material },
+      { closed: true, smooth: false, ...o.key, material: o.keyMaterial ?? o.key.material },
     );
     g.add(k);
     g.key = k;
@@ -1004,6 +1074,7 @@ export function outline(mesh: THREE.Mesh, o: { width?: number; pressure?: number
     fragmentShader: HULL_FRAG,
     uniforms: {
       uPaperTex: { value: paperTexture() },
+      uSheet: PRINT_SHARED.uSheet,
       uWidth: { value: o.width ?? 2.2 },
       uPressure: { value: o.pressure ?? 0.4 },
       uSeed: { value: o.seed ?? 1 },
@@ -1108,6 +1179,8 @@ export interface FrameOpts {
   margin?: number;
   /** which corner the cartouche sits in (default 'right') */
   side?: 'left' | 'right';
+  /** the sheet lying on the bench, smaller than the frame (fit the view with viewCam(cin, { fit: scale })) */
+  sheet?: SheetOpts;
 }
 
 /** the margin width (design units) */
@@ -1260,6 +1333,12 @@ export function frame(cin: Cinema, o: FrameOpts = {}) {
   const sheet = o.night ? WD.ink : WD.washi;
   c.save();
   c.globalAlpha = a;
+  if (o.sheet && o.sheet.scale < 0.9995) {
+    // the whole sheet, smaller, lying on the bench: draw the frame into its rectangle
+    const r = sheetRect(cin, o.sheet);
+    c.translate(r.x, r.y);
+    c.scale(o.sheet.scale, o.sheet.scale);
+  }
   if (P.margin) {
     c.beginPath();
     c.rect(0, 0, W, H);
@@ -1331,6 +1410,7 @@ export function frame(cin: Cinema, o: FrameOpts = {}) {
     (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
   }
   c.restore();
+  if (o.sheet && o.sheet.scale < 0.9995) bench(cin, o.sheet);
 }
 
 function splitCartouche(s: string): [string, string] {
@@ -1341,4 +1421,321 @@ function splitCartouche(s: string): [string, string] {
 function fitSize(c: CanvasRenderingContext2D, s: string, maxW: number, o: { family: string; weight: number; maxSize: number; minSize: number; tracking: number; id: string; italic?: boolean }) {
   const r = fitText(c, s, { x: 0, y: 0, w: maxW, h: o.maxSize * 1.6 }, { id: o.id, family: o.family, weight: o.weight, italic: o.italic, maxSize: o.maxSize, minSize: o.minSize, maxLines: 1, tracking: o.tracking, padding: 0 });
   return r.size;
+}
+
+// ───────────────────────────────────────────────────────────── the printing: baren, bench, sheet, slips
+
+/** where the baren's pad is (design units) at pass progress `pass` (0..1): the same path the shader rubs */
+export function barenAt(cin: Cinema, pass: number) {
+  const K = BAREN_ROWS;
+  const u = Math.min(0.99999, Math.max(0, pass)) * K;
+  const row = Math.floor(u);
+  const f = u - row;
+  const x = -1.25 + 2.5 * f;
+  const nx = row % 2 === 0 ? x : -x;
+  const ny = 1 - ((row + 0.5) * 2) / K;
+  return { x: cin.cx + (nx * cin.W) / 2, y: cin.cy - (ny * cin.H) / 2, row, dir: row % 2 === 0 ? 1 : -1 };
+}
+
+/**
+ * The baren: the printer's round rubbing pad (a coil of cord under a bamboo-sheath wrap, its ends twisted
+ * into a knot for the hand). Drawn on any 2D canvas at (x, y), radius r, turned `rot` radians.
+ */
+export function baren(c: CanvasRenderingContext2D, x: number, y: number, r: number, o: { rot?: number; alpha?: number; lift?: number } = {}) {
+  const a = o.alpha ?? 1;
+  if (a <= 0) return;
+  const lift = o.lift ?? 0;
+  c.save();
+  c.globalAlpha *= a;
+  // shadow on the sheet (larger as it lifts)
+  const sh = c.createRadialGradient(x + r * 0.12 + lift * r * 0.2, y + r * 0.18 + lift * r * 0.3, r * 0.6, x + r * 0.12, y + r * 0.18, r * (1.25 + lift * 0.4));
+  sh.addColorStop(0, `rgba(40,28,16,${0.35 - lift * 0.15})`);
+  sh.addColorStop(1, 'rgba(40,28,16,0)');
+  c.fillStyle = sh;
+  c.beginPath();
+  c.arc(x + r * 0.12, y + r * 0.18, r * 1.3, 0, Math.PI * 2);
+  c.fill();
+  c.translate(x, y - lift * r * 0.15);
+  c.rotate(o.rot ?? 0);
+  // the sheath: a warm bamboo-leaf disc with fibre running across it
+  const g = c.createRadialGradient(-r * 0.3, -r * 0.35, r * 0.1, 0, 0, r);
+  g.addColorStop(0, '#C9A46A');
+  g.addColorStop(0.7, '#A57F48');
+  g.addColorStop(1, '#6E5230');
+  c.fillStyle = g;
+  c.beginPath();
+  c.arc(0, 0, r, 0, Math.PI * 2);
+  c.fill();
+  c.save();
+  c.clip();
+  c.strokeStyle = 'rgba(70,48,24,0.35)';
+  c.lineWidth = Math.max(0.6, r * 0.012);
+  const R = rng(5);
+  for (let i = -24; i <= 24; i++) {
+    const yy = (i / 24) * r;
+    c.beginPath();
+    c.moveTo(-r, yy + (R() - 0.5) * r * 0.02);
+    c.bezierCurveTo(-r * 0.3, yy + (R() - 0.5) * r * 0.05, r * 0.3, yy + (R() - 0.5) * r * 0.05, r, yy);
+    c.stroke();
+  }
+  c.strokeStyle = 'rgba(255,236,190,0.18)';
+  for (let i = -12; i <= 12; i++) {
+    const yy = (i / 12) * r + r * 0.03;
+    c.beginPath();
+    c.moveTo(-r, yy);
+    c.lineTo(r, yy + (R() - 0.5) * r * 0.04);
+    c.stroke();
+  }
+  c.restore();
+  // the twisted ends: a band across the top, gathered into a knot
+  c.fillStyle = '#7A5A33';
+  c.beginPath();
+  c.ellipse(0, 0, r * 0.95, r * 0.16, 0, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = 'rgba(40,26,12,0.55)';
+  c.lineWidth = Math.max(0.8, r * 0.02);
+  for (let i = -6; i <= 6; i++) {
+    c.beginPath();
+    c.moveTo((i / 6) * r * 0.9 - r * 0.05, -r * 0.14);
+    c.lineTo((i / 6) * r * 0.9 + r * 0.05, r * 0.14);
+    c.stroke();
+  }
+  c.fillStyle = '#5E4426';
+  c.beginPath();
+  c.ellipse(r * 0.05, 0, r * 0.24, r * 0.2, 0.3, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = 'rgba(30,20,10,0.6)';
+  c.lineWidth = Math.max(1, r * 0.025);
+  c.beginPath();
+  c.arc(r * 0.05, 0, r * 0.2, 0, Math.PI * 2);
+  c.stroke();
+  // rim
+  c.strokeStyle = 'rgba(40,26,12,0.7)';
+  c.lineWidth = Math.max(1, r * 0.03);
+  c.beginPath();
+  c.arc(0, 0, r * 0.985, 0, Math.PI * 2);
+  c.stroke();
+  c.restore();
+}
+
+let BENCH: HTMLCanvasElement | null = null;
+function benchCanvas() {
+  if (BENCH) return BENCH;
+  const W = 1024;
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = W;
+  const c = cv.getContext('2d')!;
+  // the printer's bench: an old cherry board, dark with use, long grain running across
+  c.fillStyle = '#4A3122';
+  c.fillRect(0, 0, W, W);
+  const R = rng(321);
+  for (let i = 0; i < 260; i++) {
+    const y = R() * W;
+    const amp = 2 + R() * 9;
+    const f = 0.002 + R() * 0.006;
+    const ph = R() * 10;
+    const light = R() < 0.45;
+    c.strokeStyle = light ? `rgba(150,96,62,${0.05 + R() * 0.12})` : `rgba(20,10,6,${0.08 + R() * 0.18})`;
+    c.lineWidth = 0.6 + R() * 2.4;
+    c.beginPath();
+    for (let x = -10; x <= W + 10; x += 8) {
+      const yy = y + Math.sin(x * f + ph) * amp + Math.sin(x * f * 3.1 + ph * 2) * amp * 0.3;
+      if (x === -10) c.moveTo(x, yy);
+      else c.lineTo(x, yy);
+    }
+    c.stroke();
+  }
+  // ink stains from years of printing
+  for (let i = 0; i < 26; i++) {
+    const x = R() * W;
+    const y = R() * W;
+    const rad = 10 + R() * 70;
+    const g = c.createRadialGradient(x, y, 0, x, y, rad);
+    const col = R() < 0.5 ? '20,24,40' : R() < 0.5 ? '120,40,24' : '12,10,8';
+    g.addColorStop(0, `rgba(${col},${0.12 + R() * 0.2})`);
+    g.addColorStop(1, `rgba(${col},0)`);
+    c.fillStyle = g;
+    c.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+  }
+  BENCH = cv;
+  return cv;
+}
+
+export interface SheetOpts {
+  /** the sheet's scale on screen (1 = it fills the frame; < 1 = it lies on the bench) */
+  scale: number;
+  /** a registration nudge (design units) as the sheet is laid against the marks */
+  shift?: [number, number];
+  /** 0..1 the registration marks (kento) cut in the block's margin, beside the sheet's corner */
+  kento?: number;
+  alpha?: number;
+}
+
+/** the rectangle (design units) of a sheet at this scale, centred */
+export function sheetRect(cin: Cinema, o: SheetOpts) {
+  const s = o.scale;
+  const w = cin.W * s;
+  const h = cin.H * s;
+  return { x: cin.cx - w / 2 + (o.shift?.[0] ?? 0), y: cin.cy - h / 2 + (o.shift?.[1] ?? 0), w, h };
+}
+
+/**
+ * The bench around a sheet smaller than the frame: dark cherry wood, the sheet's soft shadow, its deckle
+ * edge, and the kento (the L-shaped and straight registration notches) at its lower corner. Draw it first
+ * in hud(); then frame(cin, { ..., sheet }) draws the margin inside the sheet. The 3D view must be fitted to
+ * the sheet: viewCam(cin, { fit: scale }).
+ */
+export function bench(cin: Cinema, o: SheetOpts) {
+  if (o.scale >= 0.9995) return;
+  const c = cin.hud;
+  const r = sheetRect(cin, o);
+  c.save();
+  c.globalAlpha = o.alpha ?? 1;
+  // the bench everywhere outside the sheet
+  c.beginPath();
+  c.rect(0, 0, cin.W, cin.H);
+  deckle(c, r, 1);
+  c.fillStyle = c.createPattern(benchCanvas(), 'repeat')!;
+  c.fill('evenodd');
+  // the sheet's shadow on the bench
+  c.save();
+  c.beginPath();
+  c.rect(0, 0, cin.W, cin.H);
+  deckle(c, r, 1);
+  c.clip('evenodd');
+  c.shadowColor = 'rgba(0,0,0,0.5)';
+  c.shadowBlur = 24;
+  c.shadowOffsetX = 6;
+  c.shadowOffsetY = 9;
+  c.fillStyle = '#000';
+  c.beginPath();
+  deckle(c, r, 1);
+  c.fill();
+  c.restore();
+  // the kento: cut into the block's margin at the sheet's lower right (kagi) and along the bottom (hikitsuke)
+  const k = o.kento ?? 1;
+  if (k > 0) {
+    const nominal = sheetRect(cin, { scale: o.scale });
+    const x = nominal.x + nominal.w;
+    const y = nominal.y + nominal.h;
+    const L = Math.min(cin.W, cin.H) * 0.05;
+    c.globalAlpha = (o.alpha ?? 1) * k;
+    c.strokeStyle = 'rgba(210,180,140,0.55)';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(x + 4, y - L);
+    c.lineTo(x + 4, y + 4);
+    c.lineTo(x - L, y + 4);
+    c.stroke();
+    c.strokeStyle = 'rgba(20,10,6,0.7)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(x + 7, y - L);
+    c.lineTo(x + 7, y + 7);
+    c.lineTo(x - L, y + 7);
+    c.stroke();
+    const hx = nominal.x + nominal.w * 0.3;
+    c.strokeStyle = 'rgba(210,180,140,0.55)';
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(hx - L * 1.4, y + 4);
+    c.lineTo(hx + L * 1.4, y + 4);
+    c.stroke();
+    c.strokeStyle = 'rgba(20,10,6,0.7)';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(hx - L * 1.4, y + 7);
+    c.lineTo(hx + L * 1.4, y + 7);
+    c.stroke();
+  }
+  c.restore();
+}
+
+/** a deckled rectangle path (washi's soft, fibrous, uneven edge) */
+function deckle(c: CanvasRenderingContext2D, r: { x: number; y: number; w: number; h: number }, amp: number) {
+  const pts: [number, number][] = [];
+  const step = 6;
+  const j = (u: number, side: number) => (noise1(u * 0.08, side * 7.1) * 2.2 + noise1(u * 0.5, side * 3.3) * 0.9) * amp;
+  for (let x = 0; x <= r.w; x += step) pts.push([r.x + x, r.y + j(x, 1)]);
+  for (let y = 0; y <= r.h; y += step) pts.push([r.x + r.w + j(y, 2), r.y + y]);
+  for (let x = r.w; x >= 0; x -= step) pts.push([r.x + x, r.y + r.h + j(x, 3)]);
+  for (let y = r.h; y >= 0; y -= step) pts.push([r.x + j(y, 4), r.y + y]);
+  c.moveTo(pts[0][0], pts[0][1]);
+  for (const p of pts) c.lineTo(p[0], p[1]);
+  c.closePath();
+}
+
+export interface SlipOpts {
+  /** a stable id for the text audit */
+  id: string;
+  /** 0..1 printed on */
+  reveal?: number;
+  alpha?: number;
+  align?: 'left' | 'center' | 'right';
+  /** max type size (design px) */
+  size?: number;
+  /** 'caption' (the plain sans-serif caps of a caption slip) or 'title' (serif caps) */
+  voice?: 'caption' | 'title' | 'note';
+  /** the slip's paper (default a pale yellow title-slip block) and ink */
+  paper?: string;
+  ink?: string;
+  /** a second, smaller line under the main text */
+  sub?: string;
+  maxLines?: number;
+}
+
+/**
+ * A printed caption slip, in the print's own idiom: a pale slip block with a double keyline, the words
+ * fitted inside it (kit/fit.ts). The way every caption in this film is set (it's printed on the print, so
+ * no drop shadow). Returns the fitted result.
+ */
+export function slip(c: CanvasRenderingContext2D, box: { x: number; y: number; w: number; h: number }, text: string, o: SlipOpts) {
+  const rv = o.reveal ?? 1;
+  if (rv <= 0) return null;
+  const { x, y, w, h } = box;
+  c.save();
+  c.globalAlpha *= (o.alpha ?? 1) * Math.min(1, rv * 1.4);
+  const paper = o.paper ?? '#F3E6BF';
+  const ink = o.ink ?? WD.sumi;
+  c.fillStyle = paper;
+  c.fillRect(x, y, w, h);
+  c.globalAlpha *= 0.8;
+  c.fillStyle = paperPattern(c, paper);
+  c.fillRect(x, y, w, h);
+  c.globalAlpha /= 0.8;
+  const b = Math.max(1.4, Math.min(w, h) * 0.035);
+  c.strokeStyle = ink;
+  c.lineWidth = b;
+  c.strokeRect(x + b * 1.6, y + b * 1.6, w - b * 3.2, h - b * 3.2);
+  c.lineWidth = b * 0.4;
+  c.strokeRect(x + b * 3.4, y + b * 3.4, w - b * 6.8, h - b * 6.8);
+  const pad = b * 6;
+  const voice = o.voice ?? 'caption';
+  const fam = voice === 'caption' ? 'Inter Tight' : 'Fraunces';
+  const weight = voice === 'caption' ? 700 : voice === 'title' ? 680 : 520;
+  const subH = o.sub ? (h - pad * 2) * 0.28 : 0;
+  c.fillStyle = ink;
+  const r = fitText(c, text, { x: x + pad, y: y + pad, w: w - pad * 2, h: h - pad * 2 - subH }, {
+    id: o.id,
+    family: fam,
+    weight,
+    italic: voice === 'note',
+    maxSize: o.size ?? 40,
+    minSize: 12,
+    upper: voice !== 'note',
+    tracking: voice === 'caption' ? 0.04 : 0.05,
+    align: o.align ?? 'center',
+    valign: 'middle',
+    maxLines: o.maxLines,
+    padding: 1,
+  });
+  drawFitted(c, r);
+  if (o.sub) {
+    const r2 = fitText(c, o.sub, { x: x + pad, y: y + h - pad - subH, w: w - pad * 2, h: subH }, { id: o.id + '/sub', family: 'Fraunces', weight: 460, italic: true, maxSize: (o.size ?? 40) * 0.6, minSize: 10, align: o.align ?? 'center', valign: 'middle', maxLines: 1, padding: 1 });
+    c.globalAlpha *= 0.85;
+    drawFitted(c, r2);
+  }
+  c.restore();
+  return r;
 }
