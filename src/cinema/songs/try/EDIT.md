@@ -24,7 +24,7 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 + PRE (builder A)
 
-Sections: `sections/intro.ts`, `v1.ts`, `pre.ts`. Word times: `sections/a-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks). Art (clipping, cyanotype, slips, checklists, pen drawings, book, glow): `sections/a-art.ts`. Camera helpers (`region` frames a page area above the lyric band in either aspect): `sections/a-cam.ts`. Words: `copy.ts` › A block (`FT_PAGE`, `FT_GAP`, `INTRO`, `V1`, `PRE`). Each section builds its own page (the header is pre-written in v1/pre) and replays the TRIES history so the counter agrees across cuts: 1 → 2 on "four", 3 on "fell", 4 on "floor", spin to 4,000 from "learn" to just after "try". **ch1 inherits left = 4,000, right = 1.**
+Sections: `sections/intro.ts`, `v1.ts`, `pre.ts`. Word times: `sections/a-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks). Art (clipping, cyanotype, slips, checklists, pen drawings, book, glow, haze): `sections/a-art.ts`. Camera helpers: `sections/a-cam.ts` (`region` frames a page area above the lyric band in either aspect; `blend`, `push`, `punch` = a crash zoom on the kick, `whips` = cut-on-the-beat views keyed by start times). The TRIES history: `sections/a-tries.ts` (`aTries`, `SPIN_TO`). The page as an image for the photocopier: `sections/a-pages.ts` (`aPageArt`). Words: `copy.ts` › A block (`FT_PAGE`, `FT_GAP`, `INTRO`, `V1`, `PRE`). Each section builds its own page (the header is pre-written in v1/pre) and replays the TRIES history (`aTries`) so the counter agrees across cuts: 1 → 2 on "four", 3 on "fell", 4 on "floor", spin to 4,000 from "learn" to just after "try". **ch1 inherits left = 4,000, right = 1.** v1's and pre's page content is in `v1Page(page, T)` / `prePage(page, T)` (exported, so `aPageArt` rebuilds the same page).
 
 ### Shot table
 | time | file | shot | copy | constants |
@@ -33,24 +33,31 @@ Sections: `sections/intro.ts`, `v1.ts`, `pre.ts`. Word times: `sections/a-time.t
 | "One!" | intro.ts | S1 lamp snaps on: the top of the page, both counters, BEFORE \| AFTER | SHARED.gap, SHARED.tries | – |
 | "One," → +1.85 s | intro.ts | S2 left counter clicks TRY 2 on "four"; the slip lands | SHARED.tries.countIn, INTRO.countInNote | `SLIP`, `SLIP_AFTER_FOUR`, `S2_LEN` |
 | → 4.05 | intro.ts | S3 whip right: TRY 1 OF 1, NO RESET | FT_GAP.noReset | – |
-| 4.05–7.2 | intro.ts | S4 the header writes itself; camera tracks it | SHARED.header, FT_PAGE | `HEADER_T0/T1` |
-| 7.35–10.7 | intro.ts | S5 ride down THE GAP | – | `LINE_T0`, `RIDE` |
-| L1 | v1.ts | S1 row 1: clipping lands on "bridge", STIFFER DECK drawn from "some", TRIES 3 on "fell" | V1.bridge | `CLIP`, `REDRAW`, `SLIP1` |
-| L2 | v1.ts | S2 row 2: cyanotype on "plane", wing re-tried, the 1903 flyer, TRIES 4 on "floor" | V1.glider | `CYAN`, `WING`, `FLYER`, `SLIP2` |
-| L3 | v1.ts | S3 BREAK / FIX / TRY stamps on their words round the LESSONS book (it fattens) | V1.loop | `LOOP`, `BOOK` |
-| "try"+0.3 → "But"+0.38 | v1.ts | S3b left counter close: TRIES lands on 4,000 | – | `SPIN_TO` |
-| L4 | v1.ts | S4 across the line: BREAK on "breaks", the pen with no hand, a blank book, the slip on "no" | V1.after | `RBREAK`, `PEN`, `RBOOK`, `SLIP3` |
+| 4.05–7.05 | intro.ts | S4 macro on the nib laying each header value, raking along its rule from the field's side; a whip to each next field | SHARED.header, FT_PAGE | `HEADER_T0/T1`, `MACRO` (w, wP, tilt, yaw, whip), `FIELDS` |
+| 7.05–8.0 | intro.ts | S4 pull back: the whole header held to read, the counters below | – | `HEADER_READ`, `READ` (9:16 crops to the values) |
+| 8.0–10.7 | intro.ts | S5 ride down THE GAP, kick punches | – | `LINE_T0`, `RIDE`, `KICK_PUNCH` |
+| L1 | v1.ts | S1 wide row 1 (clipping on "bridge", slip on "standing") → crash zoom onto the pen's redraw on "some" → whip up to TRIES for "fell" → back for STIFFER DECK | V1.bridge | `CLIP`, `REDRAW`, `SLIP1`, `CAM1`, `CAM_COUNTER_HOLD` |
+| L2 | v1.ts | S2 wide row 2 (cyanotype on "plane") → crash zoom to the 1903 flyer + slip 2 on "wings" → whip to TRIES for "floor" | V1.glider | `CYAN`, `WING`, `FLYER`, `SLIP2`, `CAM2` |
+| L3 | v1.ts | S3 the loop wide → a whip onto each stamp as it slams (BREAK, FIX, TRY + the LESSONS book, which fattens) | V1.loop | `LOOP`, `BOOK`, `STAMP_HOVER`, `CAM3` |
+| "try"+0.3 → "But"+0.38 | v1.ts | S3b TRIES lands on 4,000 (above the lyric band), pushing in | – | `CAM_SPIN`, `SPIN_TO` (a-tries.ts) |
+| L4 | v1.ts | S4 across the line: BREAK on "breaks"; on "no" a punch in to the pen with no hand, the blank book, slip 3 | V1.after | `RBREAK`, `PEN`, `RBOOK`, `SLIP3`, `CAM4` |
+| all of v1 | v1.ts | kicks crash-zoom the lens; stamps hit harder | – | `CAM_WHIP`, `KICK_PUNCH` |
 | P1 | pre.ts | S1 the rack drawn, small glow on "AI's", WEAK · CONTAINED · FIXABLE on "weak" | PRE.before | `RACK`, `SMALL_GLOW`, `BEFORE_STAMP`, `TUBES`, `WRENCH`, `DIM_SMALL` |
-| P2 | pre.ts | S2 the vast glow from "After", SMARTER THAN US on "smarter", the reach with the wrench (lets go on "change") | PRE.after | `BIG_GLOW`, `DIM_BIG`, `REACH`, `S2_CAM`, `AFTER_STAMP` |
-| P3 | pre.ts | S3 checklists land on "Every / safety / test / run", ticked; PASSED on "before"; pan right on "side", the slip | PRE.checklist, PRE.slip | `CHECKS`, `CHECK_W/H`, `SLIP` |
-| P4 | pre.ts | S4 push into TRY 1 OF 1, jolt on "counts" | – | – |
+| "After" → "all" | pre.ts | S2a the same rack, vast, inked across the right half, the glow standing behind it + a pool of blue; crash zoom onto SMARTER THAN US · CAN'T BE CORRECTED on "smarter" | PRE.after | `BIG_RACK`, `BIG_GLOW`, `DIM_BIG`, `AFTER_STAMP`, `LABEL_CAM`, `S2_CAM.vast` |
+| "all" → "change" | pre.ts | S2b the reach, lit warm from the lamp's side, the wrench held like a pointer | – | `REACH`, `HAND_LIGHT`, `S2_CAM.reach` |
+| "change" +0.62 s | pre.ts | S2c insert: the wrench slips out of the fingers into the blue (tinted, gone) | – | `INSERT`, `INSERT_LEN` |
+| → "Every" | pre.ts | S2d the camera follows the empty hand back across the line | – | `S2_CAM.reach` |
+| P3 | pre.ts | S3 checklists land on "Every / safety / test / run", ticked; PASSED on "before"; pan right; the slip lands mid-pan high on the blank side | PRE.checklist, PRE.slip | `CHECKS`, `CHECK_W/H`, `SLIP`, `SLIP_AFTER_BEFORE` |
+| P4 | pre.ts | S4 push into TRY 1 OF 1 (the slip still in frame as it starts), jolt on "counts" | – | `PUSH` |
 
 ### Recipes
 - **Change any word:** `copy.ts` › A block (or SHARED via the director). Reload.
 - **Move a clipping, slip or stamp:** its constant at the top of the section file (page cm: x right, y up the page; THE GAP is x = 0).
 - **Retime a hit:** it's keyed to a word in `a-time.ts`; change which word (e.g. `T.fell` → `T.before`), not seconds.
-- **Change the TRIES history:** the `gap.left.click/spin` lines in each section's setup (keep the three sections in step, and tell B the final value).
-- **A shot too tight/loose:** the `region(page, cin, cx, cy, w, h, { tilt, yaw, low })` call in its shot branch (w × h = the page area to fit; `low` = share of the frame kept for the lyrics).
+- **Change the TRIES history:** `a-tries.ts` (one place; every section and `aPageArt` replay it). Tell B the final value.
+- **A shot too tight/loose:** its named camera at the top of the section (`CAM1…CAM4`, `CAM_SPIN` in v1; `S2_CAM`, `LABEL_CAM`, `INSERT`, `PUSH` in pre; `MACRO`, `READ` in intro): `[cx, cy, w, h, { tilt, yaw, low, pw }]` = the page area framed (cm), the lens angle, the share kept for the lyrics, the 9:16 width.
+- **Retime a whip/crash zoom:** the start times in that shot's `whips([...], [times])` call (keyed to words); its length `CAM_WHIP`; the kick's punch `KICK_PUNCH`.
+- **The vast glow:** `BIG_GLOW` (size, gain, layers, `back` = how far behind the rack it stands, `pool` = the blue on the paper); the lamp's dimmer `DIM_BIG`; the hand's light `HAND_LIGHT`.
 - **The lamp:** `LAMP_INTENSITY` / `LAMP_COLOR` in `heroes/ft-page.ts`; the grade: `deskGrade`.
 
 ### Commands
@@ -63,17 +70,17 @@ Centimetres. World: desk top y = 0, the pad centred at the origin, its top edge 
 - `const page = await FtPage.create(cin, { lampOn })`; `ctx.group.add(page.group)`; `page.update(t)` every sub-frame; `deskGrade(cin.grade)`.
 - `page.framing('page'|'left'|'right'|'line'|'lineDown'|'header'|'top'|'counterL'|'counterR', portrait)` → `{ pos, target, fov }`.
 - `page.point(x, y, z?)` → world point on the cockled sheet.
-- `page.ink(text | strokes, { x, y, size, t0, t1, color, weight, align, rot, until })` → the pen draws it (block capitals in the single-stroke font, or your own `[x, y][][]` polylines in page cm). `ink.penAt(t)`; `page.penFollow(ink)`; `page.penRest(x, y, rot, t)`.
-- `page.stamp(text | canvas, { x, y, w, h, t, rot, color, tool, until })` → a rubber-stamp impression landing at `t` (`tool: true` brings the wooden stamp down); `stamp.impact(t)` for camera shake.
+- `page.ink(text | strokes, { x, y, size, t0, t1, color, weight, align, rot, until })` → the pen draws it (block capitals in the single-stroke font, or your own `[x, y][][]` polylines in page cm). `ink.penAt(t)`; `page.penFollow(ink)`; `page.penRest(x, y, rot, t, until?)` (the pen lying, with its shadow).
+- `page.stamp(text | canvas, { x, y, w, h, t, rot, color, tool, hover, until })` → a rubber-stamp impression landing at `t` (`tool: true` brings the wooden stamp down; `hover` = its height before/after, 10 cm); `stamp.impact(t)` for camera shake.
 - `page.paper(canvas | draw(c, w, h), { x, y, w, h, rot, t, until, tape, stock })` → a clipping/card dropping onto the page and taped down; `paper.tex.needsUpdate = true` after redrawing.
-- `page.tape({ x, y, len, rot, t })`, `page.writeHeader(t0, t1)`, `page.turn(t0, dur)`, `page.lamp(t)`.
+- `page.tape({ x, y, len, rot, t })`, `page.writeHeader(t0, t1)` (→ the four Inks), `page.turn(t0, dur)`, `page.lamp(t)`.
+- **The page as an image:** `page.art(t, { px?, holes?, skip?, canvas? })` → a flat canvas of the page at song time t (print, ink up to t, stamps, papers + tape, pen, counters' faces, art layers), 30:38, header at the top; `page.artTexture(t, o)`; `page.artLayer(draw(c, S, t), { t?, until?, tag? })` adds 2D art for your 3D props. A's real page: `await aPageArt(ctx, 'v1' | 'pre', o?)` (`sections/a-pages.ts`).
 - `ftRedLine({ height, width, labels, glow })` → the red line hanging in the world, BEFORE/AFTER at its top (its own units).
 
 ### Shared hero: THE COUNTERS AND THE HAND (`heroes/ft-gap.ts`)
-- `const gap = await FtGap.create(cin, { hand? })`; `gap.placeOn(page)` (sits them at `PAGE.counterL/R`); `gap.update(t)`.
-- `gap.left` / `gap.right` are `FtCounter`s: `click(t, value?)`, `spin(t0, t1, from, to, ease?)`, `relabel(t, text)`, `value(t)`, `anchor('window'|'plate'|'plunger'|'top')`. Local frame cm, +y up, +z the window side. Right counter: red plate, 4 wheels, no reset knob (`NO RESET`).
-- `FtHand.create(cin, { scale: 100 })`: `hand.plan({ from, to, t0, t1, t2, t3, prop: 'wrench', release, lose })`, `hand.update(t)`, `hand.tip(t)`. `buildWrench()` → a 15 cm chrome wrench.
-
+- `const gap = await FtGap.create(cin, { hand? })`; `gap.placeOn(page)` (sits them at `PAGE.counterL/R` and puts their faces on `page.art`, tag `'counters'`); `gap.update(t)`.
+- `gap.left` / `gap.right` are `FtCounter`s: `click(t, value?)`, `spin(t0, t1, from, to, ease?)`, `relabel(t, text)`, `value(t)`, `anchor('window'|'plate'|'plunger'|'top')`, `drawFace(c, cx, cy, wPx, t)` (2D, for prints). Local frame cm, +y up, +z the window side. Right counter: red plate, 4 wheels, no reset knob (`NO RESET`).
+- `FtHand.create(cin, { scale: 100 })`: `hand.plan({ from, to, t0, t1, t2, t3, prop: 'wrench', release, lose, up })`, `hand.update(t)`, `hand.tip(t)`, `hand.wrench`. `buildWrench()` → a 15 cm chrome combination wrench.
 
 ## B · CH1 + CH2 (builder B)
 
