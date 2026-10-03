@@ -44,12 +44,14 @@ export interface MindState {
   focusRegion?: number;
   /** 0..1 the whole thing dissolving into unreadable filament (the last redraw) */
   strange?: number;
+  /** the crafted diagram keeps branches carrying at least this many leaves (higher = cleaner; default 5) */
+  keep?: number;
 }
 
 const VERT = /* glsl */ `
   attribute vec3 aA; attribute vec3 aB; attribute vec3 aA2; attribute vec3 aB2;
   attribute vec2 aR; attribute vec2 aS; attribute vec3 aInfo; attribute float aLeaves;
-  uniform float uFront, uTime, uMorph, uScaleR, uStrange;
+  uniform float uFront, uTime, uMorph, uScaleR, uStrange, uKeep;
   uniform float uUnd[${REGIONS}];
   varying vec3 vW; varying vec3 vN; varying float vS; varying float vRand; varying float vThick; varying float vUnd; varying float vFront; varying float vReg; varying float vM;
   float h11(float n){ return fract(sin(n*127.1 + 311.7)*43758.5453); }
@@ -88,7 +90,7 @@ const VERT = /* glsl */ `
     float r0 = mix(aR.x, aR.y, y);
     // crafted lines are even and fine (drafted), grown ones taper; the crafted diagram drops the twigs
     float cm = smoothstep(0.3, 1.0, uMorph);
-    float keep = smoothstep(1.5, 5.0, aLeaves);
+    float keep = smoothstep(uKeep * 0.45, uKeep, aLeaves);
     float r = mix(r0, (0.0032 + 0.22 * r0) * keep, cm) * uScaleR;
     if(r < 1e-5){ gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
     vec3 n = bx * position.x - by * position.z;
@@ -310,6 +312,7 @@ export class Mind {
         uMorph: { value: 0 },
         uScaleR: { value: 1 },
         uStrange: { value: 0 },
+        uKeep: { value: 5 },
         uUnd: { value: new Array(REGIONS).fill(0) },
         uRings: { value: 60 },
         uGlow: { value: 1 },
@@ -351,32 +354,70 @@ export class Mind {
   }
 
   update(s: MindState, copies = 0) {
-    const u = this.mat.uniforms;
-    u.uTime.value = s.t;
-    u.uMorph.value = s.morph;
-    u.uFront.value = this.maxS * s.grown + 1e-3;
-    for (let b = 0; b < REGIONS; b++) u.uUnd.value[b] = s.und[b] ?? 0;
-    u.uGlow.value = s.glow;
-    u.uScaleR.value = s.thin;
-    u.uFocus.value = s.focus ?? 0;
-    u.uFocusReg.value = s.focusRegion ?? 4;
-    u.uStrange.value = s.strange ?? 0;
+    applyState(this.mat, s, this.maxS);
     const pu = this.pts.u;
     pu.uTime.value = s.t;
     pu.uAct.value = s.act;
     pu.uTips.value = 0;
     pu.uFront.value = this.maxS * s.grown + 1e-3;
     this.pts.visible = s.act > 0.002;
-    // k copies, evenly rotated (k = 0: the one diagram)
-    const k = Math.max(0, Math.min(this.copies.length, Math.round(copies)));
-    const total = k + 1;
-    this.mesh.rotation.z = 0;
-    this.copies.forEach((m, i) => {
-      m.visible = i < k;
-      m.rotation.z = ((i + 1) / total) * Math.PI * 2;
-    });
+    setCopies(this.mesh, this.copies, copies);
     this.group.updateMatrixWorld(true);
   }
+
+  /** a ghost of the diagram (its own uniforms, drawn additively): the previous self, receding behind a rewrite */
+  makeGhost() {
+    const mat = this.mat.clone();
+    mat.transparent = true;
+    mat.depthWrite = false;
+    mat.blending = THREE.AdditiveBlending;
+    const group = new THREE.Group();
+    const main = new THREE.Mesh(this.mesh.geometry, mat);
+    main.frustumCulled = false;
+    group.add(main);
+    const copies: THREE.Mesh[] = [];
+    for (let k = 0; k < this.copies.length; k++) {
+      const m = new THREE.Mesh(this.mesh.geometry, mat);
+      m.frustumCulled = false;
+      copies.push(m);
+      group.add(m);
+    }
+    const maxS = this.maxS;
+    return {
+      group,
+      update(s: MindState, copiesN: number, opacity: number) {
+        applyState(mat, s, maxS);
+        mat.uniforms.uOpacity.value = opacity;
+        group.visible = opacity > 0.003;
+        setCopies(main, copies, copiesN);
+      },
+    };
+  }
+}
+
+function applyState(mat: THREE.ShaderMaterial, s: MindState, maxS: number) {
+  const u = mat.uniforms;
+  u.uTime.value = s.t;
+  u.uMorph.value = s.morph;
+  u.uFront.value = maxS * s.grown + 1e-3;
+  for (let b = 0; b < REGIONS; b++) u.uUnd.value[b] = s.und[b] ?? 0;
+  u.uGlow.value = s.glow;
+  u.uScaleR.value = s.thin;
+  u.uFocus.value = s.focus ?? 0;
+  u.uFocusReg.value = s.focusRegion ?? 4;
+  u.uStrange.value = s.strange ?? 0;
+  u.uKeep.value = s.keep ?? 5;
+}
+
+/** k copies, evenly rotated (k = 0: the one diagram) */
+function setCopies(main: THREE.Mesh, copies: THREE.Mesh[], n: number) {
+  const k = Math.max(0, Math.min(copies.length, Math.round(n)));
+  const total = k + 1;
+  main.rotation.z = 0;
+  copies.forEach((m, i) => {
+    m.visible = i < k;
+    m.rotation.z = ((i + 1) / total) * Math.PI * 2;
+  });
 }
 
 // ───────────────────────────────────────────────────────────── the orb (No. 11's Sable, as we last saw it)

@@ -11,6 +11,7 @@ import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { seg, smooth, hit, lerp } from '../../../kit/anim.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
 import { Mind, Orb, REGIONS } from './v2-mind.ts';
+import { Dust } from '../../../dust.ts';
 
 /**
  * V2 (builder B), 61.31–86.93 on screen: inside the AI's mind. HIM sings.
@@ -53,10 +54,14 @@ const MIND = { near: 8.6, far: 11.8, pnear: 11.2, pfar: 13.2, fov: 38, pfov: 50,
 const MORPH_DUR = 1.5;
 /** D: the three rewrites: scale, copies (k-fold), glow, tube thinness */
 const REWRITES = [
-  { scale: 0.76, copies: 1, glow: 1.25, thin: 0.85 },
-  { scale: 0.58, copies: 3, glow: 1.55, thin: 0.68 },
-  { scale: 0.44, copies: 7, glow: 1.95, thin: 0.52 },
+  { scale: 0.8, copies: 1, glow: 1.3, thin: 0.9, keep: 12 },
+  { scale: 0.64, copies: 3, glow: 1.6, thin: 0.8, keep: 30 },
+  { scale: 0.5, copies: 7, glow: 2.0, thin: 0.7, keep: 70 },
 ];
+/** C: the crafted diagram (and the smarter self written on "writes") before the rewrites */
+const SELF = { scale: 1, copies: 0, glow: 1.12, thin: 0.92, keep: 5 };
+/** D: the previous self receding behind each rewrite: how far back, how long, how bright at first */
+const GHOST = { depth: 1.5, grow: 0.7, dur: 1.4, alpha: 0.6 };
 /** E: framing of the factory, the reactor and its sketch (landscape / portrait) */
 const E_CAM = {
   land: { pos: new THREE.Vector3(15.5, 3.8, -49), target: new THREE.Vector3(21.5, 5.4, -79), fov: 36 },
@@ -71,6 +76,8 @@ const SKETCH_SCALE = 1.2;
 let view: View;
 let mind: Mind;
 let orb: Orb;
+let dust: Dust;
+let ghost: ReturnType<Mind['makeGhost']>;
 const mindRoot = new THREE.Group();
 const sketch = { land: new THREE.Group(), port: new THREE.Group() };
 const sketchMats: { land: THREE.ShaderMaterial[]; port: THREE.ShaderMaterial[] } = { land: [], port: [] };
@@ -167,7 +174,9 @@ const section: CinemaSection = {
     ctx.group.add(view.group);
     mind = new Mind(ctx.cin.lensUniforms as unknown as Record<string, THREE.IUniform>);
     orb = new Orb(3.7);
-    mindRoot.add(mind.group, orb.mesh);
+    ghost = mind.makeGhost();
+    dust = new Dust(ctx.cin.lensUniforms as unknown as Record<string, THREE.IUniform>, 700, new THREE.Vector3(30, 18, 26), new THREE.Color(0.25, 0.42, 1.0));
+    mindRoot.add(mind.group, ghost.group, orb.mesh, dust.points);
     ctx.group.add(mindRoot);
     buildSketch(sketch.land, sketchMats.land, SKETCH_AT.land);
     buildSketch(sketch.port, sketchMats.port, SKETCH_AT.port);
@@ -243,12 +252,13 @@ const section: CinemaSection = {
     const redrawAt = [T.writes, ...rw.at];
     for (const r0 of redrawAt) if (t >= r0 && t < r0 + 0.7) grown = 0.04 + 0.96 * smooth(seg(t, r0, r0 + 0.6));
     const R = rw.g ? REWRITES[rw.g - 1] : null;
-    const Rp = rw.g > 1 ? REWRITES[rw.g - 2] : { scale: 1, copies: 0, glow: 1.12, thin: 0.92 };
+    const Rp = rw.g > 1 ? REWRITES[rw.g - 2] : SELF;
     const kk = rw.g ? smooth(seg(rw.since, 0, 0.45)) : 0;
     const scale = R ? lerp(Rp.scale, R.scale, kk) + 0.03 * Math.sin(rw.since * 18) * Math.exp(-rw.since * 5) : 1;
     const selfGlow = t >= T.writes ? 1.12 : 1;
     const glowV = R ? lerp(Rp.glow, R.glow, kk) : selfGlow;
-    const thin = R ? lerp(Rp.thin, R.thin, kk) : t >= T.writes ? 0.92 : 1;
+    const thin = R ? lerp(Rp.thin, R.thin, kk) : t >= T.writes ? SELF.thin : 1;
+    const keep = R ? R.keep : SELF.keep;
     const strange = smooth(seg(t, T.again2 + 0.6, T.it4 - 0.05));
     mind.group.scale.setScalar(scale * (1 - strange * 0.25));
     mind.update(
@@ -263,10 +273,21 @@ const section: CinemaSection = {
         focus: smooth(seg(t, T.refined - 0.1, T.refined + 0.4)) * (1 - smooth(seg(t, T.smarter3, T.smarter3 + 0.5))),
         focusRegion: 4,
         strange,
+        keep,
       },
       R ? R.copies : 0,
     );
     orb.update(t, (1 - smooth(seg(t, T.ai + 0.3, T.mind))) * 0.9);
+    // the previous self recedes behind each rewrite (smaller and brighter in front, the old one dimming back)
+    if (rw.g > 0) {
+      const P = rw.g > 1 ? REWRITES[rw.g - 2] : SELF;
+      const back = 1 - Math.pow(1 - seg(rw.since, 0, GHOST.dur), 2);
+      ghost.group.position.z = -GHOST.depth * back;
+      ghost.group.scale.setScalar(P.scale * (1 + back * GHOST.grow));
+      ghost.update({ t, morph: 1, und: [1, 1, 1, 1, 1], glow: P.glow, thin: P.thin, act: 0, grown: 1, keep: P.keep }, P.copies, GHOST.alpha * Math.pow(1 - back, 1.5));
+    } else ghost.update({ t, morph: 1, und: [1, 1, 1, 1, 1], glow: 1, thin: 1, act: 0, grown: 1 }, 0, 0);
+    dust.mat.uniforms.uTime.value = t;
+    dust.mat.uniforms.uAmt.value = 0.5;
     // camera: push through the orb's light, orbit while the regions are read, settle front-on for the diagram
     const pr = cin.portrait;
     const near = pr ? MIND.pnear : MIND.near;

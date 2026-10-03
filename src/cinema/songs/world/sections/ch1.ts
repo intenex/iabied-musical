@@ -30,7 +30,7 @@ const FROM_VIEW = 1.45;
 const CHANGE_DUR = 2.6;
 /** shot 1: the cartouche re-prints over this long after the cut */
 const CARTOUCHE_DUR = 0.9;
-const CARTOUCHE_REPRINT = false;
+const CARTOUCHE_REPRINT = true;
 /** the counters: when ×2 / DAY reaches the line (default: on "longer") — override here if needed */
 const DAY_ARRIVE: keyof ChorusTimes = 'longer';
 
@@ -65,7 +65,6 @@ const section: CinemaSection = {
   },
   hud(ctx, t) {
     const t0 = start(ctx);
-    // (cartoucheReveal is off until wd-print's cartouche clips its reveal instead of re-fitting into it)
     frame(ctx.cin, { view: 2, cartoucheReveal: CARTOUCHE_REPRINT ? seg(t, t0 + 0.1, t0 + 0.1 + CARTOUCHE_DUR) : 1 });
     drawCounters(ctx.cin, state(ctx, t).s);
   },
