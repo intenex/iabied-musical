@@ -136,6 +136,53 @@ npx tsx render/qa-fit.ts --video world-3d --from 61.3 --to 115.7            # an
 
 ## C · V3 + CH2 (builder C)
 
+No shared hero. v3 is a natural-history chromolithograph plate (after Haeckel) built in its own files; ch2 reuses B's counters kit (`heroes/wd-chorus.ts`) and A's view. Spans on screen (`video.ts` `screenSpan`): v3 115.73–156.76, ch2 156.76–185.34.
+
+### Files
+- `sections/v3.ts`: the timeline (IN · PLATE · OUT), the plate camera (`camKeys`, `rectAt`, `plateCam`), every figure's print-on (`posePlate`), the swarm (`poseSwarm`), the fusion plants and the gauges (`fusionAt`, `mercuryAt`, `drawGauges`). Tweakables at the top.
+- `sections/v3-time.ts`: every v3 word by its line's text (`v3Times`; fallbacks `FB`), `downbeatNear()` (the cuts land on downbeats).
+- `sections/v3-plate.ts`: the sheet and its layouts, `LAND` (a folding plate, 16 × 9: columns) and `PORT` (upright, 9 × 16: rows). Each layout has the figure places (`x, y, s`), every label box and the camera rects (`cam`: centre `x, y` and framed height `h`, in plate units). Also the printed furniture, the figure labels and `WeekPad`.
+- `sections/v3-figs.ts`: the figures, modelled in code: grass blade, `Alga` (divides 1 → 2 → 4), `Ribosome` (RNA read through it, the protein folding out; `RNA_HALF`), `machineGeo` (the geodesic diamond machine; `regular` 0..1 for the tool generations), `birdWing`, `planeWing`, `coilTorus` (a five-period stellarator: twisted plasma, fifty coils).
+- `sections/v3-litho.ts`: the chromolithograph look (black stone ground, figures in reserve, three colour stones in crayon grain, stipple; plate sheet; label printing).
+- `sections/ch2.ts`: the chorus in View 3.
+
+### Shot table
+Times are aligned word starts; every hit is found by its lyric text.
+
+| time | shot | what's on screen | lyric | file · function | copy group | constants |
+|---|---|---|---|---|---|---|
+| 115.73–118.2 | v3 IN | ch1's View 2; the counters lift off; a push down into the foreground grass | (ch1's last line) | `v3.ts` · `update` (IN), `hud` | – | `IN_PUSH_START`, `GRASS_AT`, `GRASS_FROM`, `GRASS_FOV`, `CUT_IN_MIN` |
+| cut (downbeat ≈118.2) → 122.74 | PLATE 1–2 | the same blade drawn as Fig. 1; pull back to the whole plate; Fig. 2, an algae cell, prints and divides 1 → 2 → 4; PROOF IT'S POSSIBLE | (instrumental) | `v3.ts` · `camKeys`, `posePlate` | `C_PLATE`, `C_FIGS.grass/alga`, `C_V3.proof` | `PLATE_FOV`, `TILT`, `LIFT`, `EDGE_MARGIN`; LAND/PORT `cam.full/alga` |
+| 122.74–127.86 | PLATE 3 | Fig. 3, the ribosome: RNA read through it, a protein folding out at 7.5 acids/s with a running count; framed with the cell it works in | A week with ribosomes, the tiny factories in cells | `posePlate`; `Ribosome.pose` | `C_FIGS.ribosome`, `C_V3.rate/added/rna/protein` | `ACID_RATE`; `cam.ribo/inCells` |
+| 127.86–130.8 | PLATE 4 | Fig. 4, the week: seven leaves torn off, DAY 1 … DAY 7 | (gap) | `WeekPad.pose`, `leafTimes` | `C_FIGS.week`, `C_V3.day` | `LEAF_START`, `LEAF_GAP`; `cam.week` |
+| 130.8–136.06 | PLATE 5 | the ribosome's colour lifts off († NO LONGER NEEDED); Fig. 5, gens. I–IV of its own tools, each more crystalline, each greying the last | then it never needs them again / (instrumental) | `posePlate`, `genTimes` | `C_FIGS.tools`, `C_V3.daggerNote/gen` | `cam.tools` |
+| 136.06–140.46 | PLATE 6–7 | Fig. 6, the diamond machine; the C/H/O/N legend on "machines"; Fig. 7 on "size": a swallow's wing beside an airliner's, a cell beside its machine: TO CELLS WHAT AIRPLANES ARE TO BIRDS | Diamond-hard machines the size of cells | `posePlate` | `C_FIGS.machine/compare`, `C_V3.elements/compare` | `cam.machine/compare` |
+| 140.46–143.58 | PLATE swarm | the whole plate; the machine doubles every "hour" across it, HOUR 1 … 7, 128 machines | a copy every hour, and then | `poseSwarm`, `hoursAt` | `C_V3.hours/machines` | `DOUBLINGS`, `SWARM_END`; `swarm` in the layout |
+| 143.58–150.1 | PLATE 8 | the swarm flies in and becomes Fig. 8, fifty coils round a twisted plasma; p + ¹¹B → 3 ⁴He on "dream"; close on the coils; the whole plate again | Coils in shapes no human mind could ever dream to draw | `poseSwarm`, `posePlate`, `coilTorus` | `C_FIGS.coils`, `C_V3.reaction/reactionNote` | `FLY_DUR`, `FLY_STAGGER`; `cam.coils/coilsClose` |
+| downbeat before "Fusion" → 156.76 | v3 OUT | the view (View 2.5 → 2.9): four fusion plants rise, one per word on Fusion/power/like/sun's; the pull back to the locked view; the FUEL/HEAT inset, the thermometer stopping at HEAT LIMIT on "wall"; the caption slip on "heat's"; the inset lifts off before the cut | Fusion power like the sun's, and heat's the only wall | `v3.ts` · `outCam`, `drawGauges`, `gauge` | `C_V3.fuel/fuelNote/heat/caption`, `SHARED.counters.limit` | `CUT_OUT_WINDOW`, `OUT_VIEW`, `OUT_HEAT`, `MERCURY`, `THERMO_X`, `GAUGES_OUT` |
+| 156.76–156.88 → | ch2 1 | View 2.9 → 3 (*Heat haze*); the cartouche re-prints as No. 3 | (into) And the world goes on without you… | `ch2.ts` · `update`, `hud` | `SHARED.views` | `FROM_VIEW`, `CHANGE_DUR`, `CARTOUCHE_DELAY`, `CARTOUCHE_DUR`, `HEAT` |
+| 161.92–169.18 | ch2 3–4 | the counters print; ×2 / DAY climbs; a small lean toward the hills (the machines spreading), easing back | Machines doubling every day / The world goes on without you… | `ch2.ts` · `hillsAt`, `camAt`; kit | `B_CHORUS`, `SHARED.counters` | `HILLS.day`, `HOOK` |
+| 169.18–171.34 | ch2 5 | ×2 / HOUR races up and hits HEAT LIMIT on "hour"; the lean again; heat kick; DAYS OR HOURS: THE SAME WALL, AND THE WALL IS HEAT. | Then doubling every hour | kit `chorusState`; `ch2.ts` | `C_CH2.caption` | `HOUR_ARRIVE`, `HILLS.hour`, `INSET_HEAT`, `KICK` |
+| 171.34–178.02 | ch2 6 | ×2 / DAY hits the line on "The"; the push to the still-singing swallows | The world doesn't end when you die | kit `push`; `ch2.ts` · `camAt` | – | `DAY_ARRIVE`, `PUSH_BIRDS` |
+| 178.02–185.34 | ch2 7 | back to the locked view; the inset lifts off after the line; the heat haze thickens; all four swallows still on the wire (br empties it) | But it doesn't last much longer anyway | `ch2.ts` | – | `HIDE_AFTER`, `HEAT.end` |
+
+### Recipes
+- **Change any word**: `copy.ts` › `C_PLATE` (the sheet's margins), `C_FIGS` (figure labels), `C_V3` (notes, counts, the gauges and caption), `C_CH2` (ch2's counters caption).
+- **Move a figure or a label on the plate**: its place or label box in `LAND` / `PORT` (`v3-plate.ts`). Keep each figure's labels under it and the framed figure inside its camera rect.
+- **Reframe a plate shot**: the matching `cam` rect (`x, y` centre, `h` framed height). Keep labels above the bottom fifth of the frame (the read-along sits there: `PLATE_LYRIC` in `v3.ts`). When a shot happens is set in `camKeys()` (keyed to words in `T`).
+- **Move a hit**: the word fields of `v3Times` (`v3-time.ts`) used in `posePlate` / `camKeys`; ch2's counters: `HOUR_ARRIVE`, `DAY_ARRIVE`, `HIDE_AFTER` in `ch2.ts`.
+- **The ribosome's speed**: `ACID_RATE` (the book: 5–10 a second). **The swarm**: `DOUBLINGS` (2^n machines).
+- **The heat**: v3's `OUT_HEAT` and `MERCURY`; ch2's `HEAT` (br opens at 0.55) and `INSET_HEAT`.
+- **The cuts**: `CUT_IN_MIN` (the first downbeat after it) and `CUT_OUT_WINDOW` (the downbeat before "Fusion").
+
+### Re-render and QA
+```bash
+npx tsx render/frames.ts --video world-3d --at 115.5,118.0,121.0,123.0,126.0,129.0,132.0,134.5,136.3,139.0,141.5,143.8,146.5,148.5,150.4,153.0,155.5 --out /tmp/wd-c/v3 --sheet
+npx tsx render/frames.ts --video world-3d --at 157.1,159.5,162.1,164.3,166.5,169.4,171.5,174.0,176.5,178.2,181.0,184.0 --out /tmp/wd-c/ch2 --sheet
+# portrait: add --w 1080 --h 1920
+npx tsx render/qa-fit.ts --video world-3d --from 115.73 --to 185.34            # and --w 1080 --h 1920
+```
+
 ## D · BR (builder D)
 
 No shared hero. Uses A's view (`wd-view.ts`) and woodblock look (`wd-print.ts`). Words: `copy.ts` › `D_BR` (+ `SHARED.views`, `SHARED.cartouche`). Section file `sections/br.ts`; helpers `br-time.ts` (every word found by its lyric text), `br-diagram.ts` (the two-Earths plate), `br-thermo.ts` (the thermometer slip), `br-steam.ts` (the Great Wave of steam), `br-panels.ts` (`Sheet`: the triptych's render-to-texture sheets), `br-print.ts` (a radial-bokashi disc material), `br-night.ts` (the night print's sky, stars and probes).
