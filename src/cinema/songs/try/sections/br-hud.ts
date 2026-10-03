@@ -179,3 +179,59 @@ export function meter(cin: Cinema, px: number, py: number, label: string, value:
   drawFitted(c, fitText(c, value, { x: bx + 18, y: ly - 14, w: w - 36, h: 60 }, { id: `${o.id}/v`, family: 'Martian Mono', weight: 600, maxSize: 52, minSize: 20, align: 'left', valign: 'middle', padding: 1 }));
   c.restore();
 }
+
+/**
+ * The print's margin: the trailer is a woodblock print, so the frame is the sheet it's printed on: a narrow
+ * margin of laid paper round the block, the block's edge printed as a slightly wavering black line (the
+ * edge of the wood takes the ink unevenly). Drawn first in hud() so every panel sits on top. m = margin px.
+ */
+let marginCache: { key: string; cv: HTMLCanvasElement } | null = null;
+export function printMargin(cin: Cinema, a = 1, m = 22) {
+  if (a <= 0.001) return;
+  const W = cin.W, H = cin.H;
+  const key = `${W}x${H}x${m}`;
+  if (!marginCache || marginCache.key !== key) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(W);
+    cv.height = Math.round(H);
+    const c = cv.getContext('2d')!;
+    // the paper, only in the margin
+    c.fillStyle = '#E6DCC4';
+    c.fillRect(0, 0, W, H);
+    // laid lines and fibre
+    c.globalAlpha = 0.06;
+    c.fillStyle = '#5A4A2E';
+    for (let y = 0; y < H; y += 3) c.fillRect(0, y, W, 1);
+    let seed = 7;
+    const r = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    c.globalAlpha = 0.18;
+    for (let i = 0; i < 1400; i++) {
+      const x = r() * W, y = r() * H;
+      c.fillRect(x, y, 1 + r() * 4, 0.8);
+    }
+    c.globalAlpha = 1;
+    // cut the block's window out (transparent), its edge wavering
+    c.globalCompositeOperation = 'destination-out';
+    c.beginPath();
+    const pts: [number, number][] = [];
+    const wob = (k: number) => Math.sin(k * 0.031) * 1.2 + Math.sin(k * 0.17 + 1.3) * 0.6;
+    for (let x = m; x <= W - m; x += 12) pts.push([x, m + wob(x)]);
+    for (let y = m; y <= H - m; y += 12) pts.push([W - m + wob(y + 99), y]);
+    for (let x = W - m; x >= m; x -= 12) pts.push([x, H - m + wob(x + 51)]);
+    for (let y = H - m; y >= m; y -= 12) pts.push([m + wob(y + 7), y]);
+    pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.closePath();
+    c.fill();
+    c.globalCompositeOperation = 'source-over';
+    // the block's inked edge
+    c.strokeStyle = '#0E0C0A';
+    c.lineWidth = 3.2;
+    c.stroke();
+    marginCache = { key, cv };
+  }
+  const c = cin.hud;
+  c.save();
+  c.globalAlpha = a;
+  c.drawImage(marginCache.cv, 0, 0, W, H);
+  c.restore();
+}

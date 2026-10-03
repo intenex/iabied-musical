@@ -66,7 +66,10 @@ const REWIND_PAGES = 8;
 /** F4: the AI's x along its path, keyed to the words (crosses x = 0 on "other") */
 const AI_X = { l3: -0.95, want: -0.55, counts: -0.24, other: 0.0, side: 0.12, ft: 0.17 };
 /** F4: the camera rides behind and in front of the AI: lag (s of the path), offset from the AI, look-ahead */
-const F4_CAM = { l: { lag: 0.1, off: V(-0.06, 0.06, 0.26), ahead: V(0.12, -0.012, -0.1), fov: 42 }, p: { lag: 0.1, off: V(-0.04, 0.09, 0.36), ahead: V(0.08, 0.0, -0.1), fov: 58 } };
+const F4_CAM = { l: { lag: 0.1, off: V(-0.06, 0.1, 0.3), ahead: V(0.12, -0.02, -0.12), fov: 40 }, p: { lag: 0.1, off: V(-0.04, 0.09, 0.36), ahead: V(0.08, 0.0, -0.1), fov: 58 } };
+/** F4: it opens wide and high over the BEFORE side (the pile of copies, COPIES: ∞, the deck, TRIES), then cranes
+ *  down behind the AI by "counts" */
+const F4_WIDE = { l: { pos: V(-0.82, 0.38, 1.6), tgt: V(-0.72, -0.02, 0.5), fov: 42 }, p: { pos: V(-0.8, 0.55, 1.85), tgt: V(-0.75, -0.04, 0.58), fov: 58 } };
 /** F5: the right counter and the hook in front of it */
 const F5_CAM = { l: { a: V(0.15, 0.22, 1.08), b: V(0.15, 0.19, 1.0), tgt: V(0.14, 0.02, 0.69), fov: 32 }, p: { a: V(0.14, 0.32, 1.2), b: V(0.14, 0.29, 1.12), tgt: V(0.13, 0.02, 0.7), fov: 46 } };
 /** F6: high over the photocopy on the AFTER side, the stamp coming down */
@@ -78,6 +81,8 @@ const SPIN_IN = 0.15;
 const SPIN_STOP = 0.55;
 /** F8/END: the pad, top-down (page cm): the region framed, from → to */
 const END_CAM = { l: { a: { cx: 0, cy: -0.6, w: 58, h: 33 }, b: { cx: 0, cy: -1.0, w: 55, h: 31.5 } }, p: { a: { cx: 0, cy: 0, w: 30, h: 44 }, b: { cx: 0, cy: 0, w: 28, h: 41 } } };
+/** F8/END: the camera's angle off straight down (toward the reader), so the counters' faces read */
+const END_TILT = 0.42;
 /** END: the slips land this long after the last tag ends */
 const END_LAND = 0.35;
 /** where the read-along sits per shot (fraction of frame height; 16:9 / 9:16) */
@@ -301,10 +306,14 @@ const section: CinemaSection = {
       const ai = V(axLag, FPLACE.aiFrom.y, azLag);
       const pos = ai.clone().add(C.off);
       const tgt = ai.clone().add(C.ahead);
+      const Wd = F4_WIDE[P];
+      const crane = 1 - easeInOutCubic(seg(t, T.want - 0.2, T.counts));
+      pos.lerp(Wd.pos, crane);
+      tgt.lerp(Wd.tgt, crane);
       // the crossing: a jolt as the camera passes through THE GAP
       const cross = hit(t, T.other, 0.12);
       pos.y += jit(0.003, 41) - 0.006 * cross;
-      cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(F.ai.position), aperture: 0.004, roll: jit(0.006, 43) + 0.02 * cross });
+      cin.shot(pos, tgt, { fov: lerp(C.fov, Wd.fov, crane), focus: pos.distanceTo(F.ai.position), aperture: 0.004, roll: jit(0.006, 43) + 0.02 * cross });
       // past the line the lamp falls away: it's cold and dark over there
       const after = smooth(seg(t, T.other - 0.05, T.side));
       S.lamp.intensity = lerp(6, 2.2, after);
@@ -350,18 +359,18 @@ const section: CinemaSection = {
       const vf = THREE.MathUtils.degToRad(fov);
       const aspect = cin.W / cin.H;
       const d = Math.max(r.h / 2 / Math.tan(vf / 2), r.w / 2 / (Math.tan(vf / 2) * aspect));
-      const tilt = 0.18;
+      const tilt = END_TILT;
       const tgt = page.point(r.cx, r.cy, 0);
       const pos = page.point(r.cx, r.cy - Math.sin(tilt) * d, Math.cos(tilt) * d);
       const imp = s.lastStamp.impact(t);
       pos.y += -0.003 * imp + noise1(t * 0.7, 81) * 0.0015;
       cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.004, roll: noise1(t * 0.5, 83) * 0.004 });
-      S.lamp.intensity = 3.2;
-      G.exposure = 0.82;
-      G.contrast = 1.14;
-      G.saturation = 0.95;
-      G.lift = [0, 0, 0.002];
-      G.vignette = 0.42;
+      S.lamp.intensity = 3.0;
+      G.exposure = 0.78;
+      G.contrast = 1.22;
+      G.saturation = 0.98;
+      G.lift = [-0.006, -0.006, -0.004];
+      G.vignette = 0.58;
       G.flash = 0.18 * imp;
       G.flashColor = [1, 0.25, 0.2];
     }

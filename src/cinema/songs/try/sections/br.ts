@@ -9,7 +9,7 @@ import { BR } from '../copy.ts';
 import { brTimes, type BrTimes } from './e-time.ts';
 import { BrWorld, SET } from './br-world.ts';
 import { BrFlood } from './br-flood.ts';
-import { curseCard, printCaption, slate, meter } from './br-hud.ts';
+import { curseCard, printCaption, slate, meter, printMargin } from './br-hud.ts';
 import { CH1_LEFT_BASE } from './ch1.ts';
 
 /**
@@ -43,6 +43,8 @@ import { CH1_LEFT_BASE } from './ch1.ts';
 
 // ---------------------------------------------------------------- tweakables
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** the print's paper margin round the trailer shots (design px) */
+const PRINT_MARGIN = 22;
 /** cuts land this long before each line's first word (the crash) */
 const CUT_LEAD = 0.08;
 /** S6: the flood cuts in this long after "alone" ends, and is complete this long before the section ends */
@@ -52,7 +54,12 @@ const FLOOD_DONE = 0.25;
 const CAM = {
   S1: { l: { a: V(0.2, 0.55, 3.4), b: V(0.4, 0.45, 2.8), tgt: V(0.95, 0.12, -1.2), fov: 34 }, p: { a: V(0.5, 0.75, 4.4), b: V(0.6, 0.6, 3.8), tgt: V(0.8, 0.25, -1.0), fov: 52 } },
   S2: { l: { a: V(0.5, 0.2, 2.5), b: V(0.68, 0.12, 1.95), tgt: V(0.85, 0.0, 0), fov: 32 }, p: { a: V(0.7, 0.35, 3.6), b: V(0.75, 0.25, 3.1), tgt: V(0.72, -0.05, 0), fov: 46 } },
-  S3: { l: { a: V(0.85, 0.3, 3.7), b: V(0.9, 0.25, 3.25), tgt: V(0.85, 0.2, 0), fov: 34 }, p: { a: V(1.1, 0.3, 4.4), b: V(1.12, 0.26, 4.0), tgt: V(1.12, 0.18, 0), fov: 46 } },
+  // S3 is close on the body and the rule tags while the pins are picked (a → b), then pulls up and back on
+  // "locksmith" to show the shackle spring (c, aimed at tgtC)
+  S3: {
+    l: { a: V(1.05, -0.12, 3.0), b: V(1.05, -0.15, 2.8), tgt: V(1.05, -0.2, 0), fov: 34, c: V(0.95, 0.55, 5.4), tgtC: V(0.97, 0.46, 0) },
+    p: { a: V(1.12, -0.2, 3.6), b: V(1.12, -0.22, 3.35), tgt: V(1.12, -0.28, 0), fov: 46, c: V(1.12, 0.5, 6.4), tgtC: V(1.12, 0.4, 0) },
+  },
   S4: { l: { a: V(0.3, 0.3, 3.1), b: V(0.75, 0.15, 1.9), tgt: V(1.15, 0.0, -0.2), fov: 34 }, p: { a: V(0.55, 0.35, 4.0), b: V(0.9, 0.2, 2.6), tgt: V(1.15, 0.05, -0.2), fov: 50 } },
 };
 /** S5's camera path, keyed to the words (set-local): close on him → the reactor → space → the counters → alone */
@@ -165,6 +172,12 @@ const section: CinemaSection = {
       pos = C.a.clone().lerp(C.b, u).add(O);
       tgt = C.tgt.clone().add(O);
       fov = C.fov;
+      if (shot === 'S3') {
+        const C3 = CAM.S3[P];
+        const k = smooth(seg(t, T.locksmith - 0.25, T.b4 - 0.1));
+        pos.lerp(C3.c.clone().add(O), k);
+        tgt.lerp(C3.tgtC.clone().add(O), k);
+      }
     }
     // half-time handheld: a slow float, a jolt on each crash
     const amp = 0.006 + 0.012 * crash;
@@ -180,6 +193,8 @@ const section: CinemaSection = {
     const { cin } = ctx;
     const { T, W } = s;
     const shot = shotAt(T, t);
+    // the woodcut is a print: its paper margin round every trailer shot
+    if (shot !== 'S6') printMargin(cin, 1, PRINT_MARGIN);
     // the curses card, on the BEFORE side, one curse per line as it's sung (it leaves with S4)
     if (shot === 'S1' || shot === 'S2' || shot === 'S3' || shot === 'S4') {
       const shown = 0.001 + seg(t, T.probe - 0.1, T.probe + 0.25) + seg(t, T.reactor - 0.1, T.reactor + 0.25) + seg(t, T.lock - 0.1, T.lock + 0.25) + seg(t, T.dont - 0.1, T.dont + 0.25);

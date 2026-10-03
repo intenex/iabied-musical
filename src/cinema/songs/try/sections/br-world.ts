@@ -590,16 +590,16 @@ export class BrWorld {
       sc.c.strokeRect(12, 12, 376, 126);
       drawFitted(sc.c, fitText(sc.c, BR.lock.picked, { x: 24, y: 20, w: 352, h: 110 }, { id: 'try/br/lock-picked', family: 'Big Shoulders Display', weight: 900, maxSize: 110, minSize: 30, upper: true, tracking: 0.08, align: 'center', valign: 'middle', maxLines: 1 }));
       roughen(sc.cv, { seed: 70 + i, alpha: true, edge: 0.2, voids: 1 });
-      const stamp = new THREE.Mesh(new THREE.PlaneGeometry(K.tagW * 0.8, K.tagW * 0.3), new THREE.MeshBasicMaterial({ map: texOf(sc.cv), transparent: true, depthWrite: false, color: new THREE.Color(1.6, 1.6, 1.6) }));
-      stamp.position.set(x + 0.02, tag.position.y - K.tagW * 0.02, 0.05);
-      stamp.rotation.z = -0.3 + 0.12 * (i % 2);
+      const stamp = new THREE.Mesh(new THREE.PlaneGeometry(K.tagW * 0.62, K.tagW * 0.23), new THREE.MeshBasicMaterial({ map: texOf(sc.cv), transparent: true, depthWrite: false, color: new THREE.Color(1.6, 1.6, 1.6) }));
+      stamp.position.set(x + K.tagW * 0.16, tag.position.y - K.tagW * 0.3, 0.05);
+      stamp.rotation.z = -0.14 + 0.1 * (i % 2);
       stamp.renderOrder = 7;
       Lk.add(stamp);
       this.pins.push({ key, driver, spring, tag, stamp, x, len: kl });
     }
     // OUR RULES FOR THE AI: the banderole under the lock
     const band = banderoleMesh(BR.lock.plate, 'try/br/lock-plate', 1.1, 41);
-    band.position.set(0, K.H / 2 + 0.55, 0.05);
+    band.position.set(0, K.H / 2 + 0.95, 0.05);
     Lk.add(band);
     // the pick: the AI, a thin blue light entering the keyway from the AFTER side
     const pickM = new THREE.MeshBasicMaterial({ color: WOOD.blue.clone().multiplyScalar(5) });
@@ -610,7 +610,7 @@ export class BrWorld {
     const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.011, 0.045, 8), pickM);
     tip.position.set(0, 0.02, 0);
     this.pick.add(tip);
-    this.pickGlow = glowSprite(FT.machine, 0.3, 2.5);
+    this.pickGlow = glowSprite(FT.machine, 0.16, 2.5);
     this.pick.add(this.pickGlow);
     Lk.add(this.pick);
     Lk.position.copy(K.pos);
