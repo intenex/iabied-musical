@@ -77,22 +77,36 @@ Centimetres. World: desk top y = 0, the pad centred at the origin, its top edge 
 
 ## B · CH1 + CH2 (builder B)
 
-**The chorus kit** `src/cinema/heroes/ft-chorus.ts` (shared; E reuses it in the final). Full API in the file header; summary:
-- `chorusTimes(ctx, id)` finds every hook word by LINE text in that section (`T.l1 … T.tags[]`, the echoes told apart by their brackets); `chorusState(T, t, { leftBase, copiesPerBeat })` returns the choreography (scan, hook slam times, echo copy, sticker, rewind strain, copies, cross, stamp times, left counter, cues).
-- Props: `Copier` (glass, light bar, lid, LCD, output slot), `ZineSheet` (a paper sheet with a copier-light band), `notebookArt` (STAND-IN page art) → `xerox` → `zineArt`, `RansomWord` (cut letters that slam), `StampMark` + `Stamper` (NOBODY), `CassetteDeck` (taped REW, the SECOND-CHANCE PLAN sticker), `CopyPile`, `drawZineCaption` (typed strip, HUD), `contactShadow`, `beatTicks`.
-- Words: `copy.ts` › `CHORUS_KIT`; the LCD words are `SHARED.copier`.
+**Files.** `sections/ch1.ts` and `sections/ch2.ts` are each one `chorusSection(cfg)` call with their own tweakables at the top (counter base, pile, copier speed, stamp widths, captions). The five shots, cameras and lyric places are shared in `sections/ch1-shots.ts`; the desk set in `sections/ch1-set.ts` (`ChorusSet`, `PLACE`: where every prop sits; A's desk/pad and counters are scaled from cm). The kit is `heroes/ft-chorus.ts`.
 
-**The set** `sections/ch1-set.ts` (`ChorusSet`, `PLACE`): desk, the red line across it, a copier each side of the line, pile, deck, the zine page, counters. The desk, the line and the counters are STAND-INs for A's `ft-page.ts` / `ft-gap.ts`.
+**The chorus kit** `heroes/ft-chorus.ts` (shared; E reuses it in the final). Full API in the file header; summary:
+- `chorusTimes(ctx, id)` finds every hook word by LINE text in that section (`T.l1 … T.tags[]`, the echoes told apart by their brackets); `chorusState(T, t, { leftBase, copiesPerBeat })` returns the choreography (scan, hook slam times, echo copy, sticker, rewind strain, copies, cross, stamp times, cues).
+- Props: `Copier` (platen glass, light bar, lid, LCD, output slot; `glass` opacity for the under-glass view), `ZineSheet` (paper with a copier-light band), `notebookArt` → `xerox` → `zineArt` (the photocopy: non-repro blue drops out, toner spread, mottle, speckle, drum streak, black lid surround; red marker, gaffer tape, colophon), `RansomWord` (cut letters that slam), `StampMark` + `Stamper` (NOBODY), `CassetteDeck` (taped REW, the SECOND-CHANCE PLAN sticker), `CopyPile`, `drawZineCaption` (typed strip, HUD), `contactShadow`, `beatTicks`.
+- Words: `copy.ts` › `CHORUS_KIT` (hook, copier badge, cassette, sticker, stamp, marker, colophon); the LCD words are `SHARED.copier`; the counters' plates `SHARED.tries`.
 
 | time | shot | file | copy | constants |
 |---|---|---|---|---|
-| 35.7 → "first" | S1 SCAN: under the glass, the bar sweeps the page | `ch1.ts` | — | `S1_CAM` |
-| "first" → "No" | S2 HOOK: FIRST TRY! slams; echo copy slides in | `ch1.ts` | `CHORUS_KIT.hook` | `S2_CAM` |
-| "No" → "You" | S3 TAPE: sticker on "second", push into taped REW, strain on "rewind" | `ch1.ts` | `CHORUS_KIT.cassette/sticker`, `CH1.tapeCap` | `S3_CAM`, `S3_PUSH_LEAD` |
-| "You" → "First" | S4 PILE: copies pile left, truck across the line to COPIES: 1 | `ch1.ts` | `SHARED.copier`, `CH1.pileCap` | `S4_CAM`, `PILE_BASE` |
-| "First" → 56.6 | S5 GANG: hook again, three NOBODY stamps, pull-backs | `ch1.ts` | `CHORUS_KIT.stamp`, `CH1.nobodyCap` | `S5_CAM`, `STAMPS`, `LEFT_BASE` |
+| ch1 35.7 / ch2 82.2 → "first" | S1 SCAN: under the glass, the bar sweeps the face-down page (ch2: the probe cards on it) | `ch1-shots.ts` | `SHARED.header`, `SHARED.probes` (ch2) | `S1_CAM` |
+| "first" → "No" | S2 HOOK: FIRST on "first", TRY! on "try!"; a copy of the copy slides in on "(First try!)" | `ch1-shots.ts` | `CHORUS_KIT.hook`, `.marker` | `S2_CAM` |
+| "No" → "You" | S3 TAPE: sticker on "second", push into taped REW on "do-overs", strain on "rewind!", caption | `ch1-shots.ts` | `CHORUS_KIT.cassette/sticker`, `CH1.tapeCap` / `CH2.tapeCap` | `S3_CAM`, `S3_PUSH_LEAD` |
+| "You" → "First" | S4 PILE: close on COPIES: ∞, pull back over the pile, truck across the red line, push into COPIES: 1 | `ch1-shots.ts` | `SHARED.copier`, `CH1.pileCap` / `CH2.pileCap` | `S4_CAM`, `S4_PUSH`; pile `PILE_BASE`, `COPIES_PER_BEAT` (ch1.ts / ch2.ts) |
+| "First" → end | S5 GANG: the hook slams again; a NOBODY per "Nobody" (ch1 3, ch2 1), then down in front of both counters | `ch1-shots.ts` | `CHORUS_KIT.stamp`, `CH1.nobodyCap` | `S5_CAM`, `S5_AIM`, `S5_REVEAL`; `STAMPS` (ch1.ts / ch2.ts); stamp spots `STAMP_AT` (ch1-set.ts) |
 
-Re-render: `npx tsx render/frames.ts --video try-3d --at 36.2,37.5,40,43.5,45.8,48.6,52.3,55.6 --out /tmp/ch1 --sheet` (add `--w 1080 --h 1920`).
+Shot cuts are chosen from frame time in `shotAt()` (ch1-shots.ts), each keyed to its line's first word. The left counter clicks on every beat from `CH1_LEFT_BASE` (ch1.ts; ch2 counts on from it).
+
+**Recipes.**
+- Change a caption, the hook or the stamp word: `copy.ts` › `CH1` / `CH2` / `CHORUS_KIT` (canvas words refresh on reload).
+- Move a stamp on the zine page: `STAMP_AT` in `ch1-set.ts` (page-local metres x, z and rotation); widths are `STAMPS` in ch1.ts / ch2.ts.
+- More or fewer copies: `PILE_BASE`, `COPIES_PER_BEAT` in ch1.ts / ch2.ts.
+- A camera: the named `S*_CAM` constant in `ch1-shots.ts` (16:9 `l`, 9:16 `p`).
+- The zine's photocopy look: `xerox()` in `heroes/ft-chorus.ts` (`lo`/`hi` threshold = how fat and dark the toner goes; speckle and streak rates beside them).
+
+**Re-render** (dev server at 127.0.0.1:5178):
+```bash
+npx tsx render/frames.ts --video try-3d --at 35.9,37.0,38.6,39.3,41.0,42.8,44.5,46.0,46.9,47.8,48.6,50.3,52.2,53.8,55.4,56.3 --out /tmp/ch1 --sheet
+npx tsx render/frames.ts --video try-3d --at 82.4,83.6,85.0,85.7,87.3,89.2,91.0,93.3,94.2,95.0,96.3 --out /tmp/ch2 --sheet
+```
+Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-3d --from 35.6 --to 56.6` (and `--from 82.1 --to 97`, both aspects).
 
 ## C · V2 (builder C)
 
