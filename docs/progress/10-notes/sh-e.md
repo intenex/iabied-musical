@@ -1,6 +1,6 @@
 # sh-e (builder E) · No. 10 br + final + THE DARKROOM: working note
 
-Paused at the director's WRAP UP (usage window, resets 03:20 PDT). Everything below is committed and pushed (last code commit 8c2f399); tsc is clean.
+Resumed after the reset; everything below is committed and pushed; tsc is clean.
 
 ## Done
 - **THE DARKROOM** `src/cinema/heroes/sh-darkroom.ts` (shared; API in its header and EDIT.md E block): room, trays (dark developer tray so the white sheet shows) + rocking liquids, tongs + ghost hand, drying line + test strips, luminous timer, enlarger, two safelights (`light.safelight`, `light.safelight2`), its own red env map (`new Darkroom(ctx.cin)`), THE DEVELOPING PRINT (composed one-point long exposure of the hall; darkest tones first, seeds first of all, amber gleam). `DR`, `darkroomLineY`, `SEED_PATH`, `drawNightExposure` exported. A uses it in the outro payoff.
@@ -11,21 +11,24 @@ Paused at the director's WRAP UP (usage window, resets 03:20 PDT). Everything be
 - A has the final's end state (dawn 0.42, violet 1, seeds 0.22, shutter open, star hour ≈15.8).
 - qa-fit, 16:9, 178–223.5: 0 overflows. (9:16 not run yet.)
 
-## Rubric (self, current; three rounds 16:9, two in 9:16)
+## Round after the reset (commits c0b672b, e7c9de2, b362629, 4c5f650 and the darkroom seed glow)
+- Bridge: S1 a 3/4 push onto the dressed darkroom door (frame, kick plate, push bar, seal, red haze); the hall's streams run in the bridge (were off); S2 a macro down a cascade of answer sheets (ANSWER lines in the printer's expanded mode, stamps beside them, short shutter); S3 knots of amber light at regular steps back from each answer (the repeated thought); S6 the whole critical line against the star-arc skylight from beside the tripod (the camera had been inside a rack); seeds glow amber in the print; portrait framings for S2, S5, S8b.
+- Final: F3 inside the bell aisle (bells big on both walls); F7 follows the first THEOREM line out of the printer.
+- Lyrics over black: the director's kit fix (film.dim 0.5, exit blur capped, glow fades with the line) makes previews and exits readable; verified at 182.45.
+- qa-fit 178–223.5: 0 overflows in 16:9 and 9:16.
+
+## Rubric (self, after this round)
 | | Form | Light | Depth | Camera | Type | Sync | Idea | Lyrics | Clarity | Style |
 |---|---|---|---|---|---|---|---|---|---|---|
-| br 16:9 | 3 | 3 (darkroom 4) | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 3 (darkroom, proofs, calendar, panel 4; hall shots 3) |
-| br 9:16 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 3 |
-| final 16:9 | 3 | 4 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 3–4 |
-| final 9:16 | 3 | 4 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 3–4 |
-Not yet 4+ everywhere. The hall shots also rise as A refines sh-hall.
+| br 16:9 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| br 9:16 | 4 | 4 | 3–4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| final 16:9 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| final 9:16 | 4 | 4 | 3–4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+Weakest: S7 calendar and S8 plug are plain props (4 at best); F1's crane is dark at its start; F7's paper is pale under the troffer.
 
-## Next, in order
-1. Bridge: S2 still flat (light the sheets with the desk lamp's pool, warmer key; dot-matrix legible at full size); S3 beads bigger/brighter, more knots near camera, the braid composition more striking; S1 a foreground stream or rim so the hall reads around the door; S6 framing check in 9:16.
-2. Final: F3 bells small (camera into the aisle nearer one wall, or a longer lens); F7 printer still washed (frame the THEOREM lines as they print; check feed timing now that B's program feeds); F8b dawn could use the tripod in silhouette against the paling skylight.
-3. Darkroom polish (shared, for A's payoff): the print image (more designed trails, clearer amber seeds at develop 1), the hanging print's curl, the ghost hand's look.
-4. Full round in both aspects at full size beside docs/img/bar and ref/styles; score; repeat until 4+.
-5. qa-fit in 9:16; final report to the director (files, API summary, scores, frame paths).
+## Next
+1. Director review notes, if any.
+2. Polish: F1 start (more light in the roof), F4 background, S4's resting tongs (a plank look), the darkroom print image for A's payoff.
 
 ## Commands
 - Bridge frames: `npx tsx render/frames.ts --video sixteen-3d --at 180.5,183.9,186.2,188.2,189.6,191.8,194.6,197.7,199.8,201.6 --out <scratch>/sh-e/bN --sheet` (+ `--w 1080 --h 1920`).
