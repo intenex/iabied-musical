@@ -58,6 +58,8 @@ const FIRST_TILE_AT = 0.9;
 const ROOM_ON_LAG = 0.1;
 /** I2a → I2: cut in close on the banner this long after "story." ends (once its first block rows exist) */
 const I2_CUT = 1.1;
+/** I5 (landscape): the read-along's centre x (fraction of the frame width), on the wall left of the panel */
+const I5_LYRIC_X = 0.22;
 /** I3/I5: my own print cues follow the spoken line's last word by this much */
 const PRINT_LAG = 0.2;
 /** I6: the banks come on one by one from "Two" to "chips"' end; each takes BANK_STUTTER s to settle */
@@ -97,7 +99,7 @@ const CAM = {
   I2: { l: { a: V3(0.05, 0.0, 0.34), b: V3(0.02, 0.03, 0.27), up: [-0.005, 0.025], fov: 30 }, p: { a: V3(0.04, 0.01, 0.46), b: V3(0.02, 0.04, 0.38), up: [0.0, 0.035], fov: 44 } },
   I3: { l: { a: V3(0.35, 0.3, 0.9), b: V3(0.7, 0.45, 1.5), up: [0.15, 0.1], fov: 32 }, p: { a: V3(0.3, 0.32, 1.1), b: V3(0.6, 0.5, 1.8), up: [0.22, 0.2], fov: 50 } },
   /** I5: toward the panel on the back wall */
-  I5: { l: { a: V3(1.6, 1.55, 4.3), b: V3(1.25, 1.6, 4.9), fov: 30 }, p: { a: V3(1.3, 1.55, 4.0), b: V3(1.0, 1.6, 4.6), fov: 46 } },
+  I5: { l: { a: V3(1.6, 1.55, 4.3), b: V3(1.25, 1.6, 4.9), fov: 30 }, p: { a: V3(1.3, 1.4, 3.6), b: V3(1.0, 1.42, 4.2), fov: 46 } },
   /** I6: from the glass, low, craning up and forward over the main aisle */
   I6: { l: { a: V3(0.6, 0.7, -1.6), b: V3(-0.9, 4.3, -8.5), ta: V3(0, 1.2, -40), tb: V3(0.3, 1.1, -70), fov: 44 }, p: { a: V3(0.5, 0.8, -1.6), b: V3(-0.8, 4.6, -8.0), ta: V3(0, 1.6, -40), tb: V3(0.3, 1.2, -60), fov: 66 } },
   /** I7: close on the timer (offset from hall.anchor('timer')) */
@@ -321,7 +323,8 @@ const section: CinemaSection = {
     } else if (shot === 'I5') {
       const c = CAM.I5[k];
       pos = c.a.clone().lerp(c.b, u);
-      tgt = log.panel.anchor('loaded');
+      // aim a little below the SABLE LOADED tile so the panel sits in the upper frame, clear of the read-along
+      tgt = log.panel.anchor('loaded').add(V3(0, P ? -0.42 : -0.12, 0));
       fov = c.fov;
       aperture = 0.01;
     } else if (shot === 'I6') {
@@ -418,6 +421,8 @@ const section: CinemaSection = {
     if (!st) return { ...VOICES };
     const s = shotAt(st.T, t);
     const lp = LYRIC_PLACE[s];
+    // I5 (landscape): the panel fills the right of frame; the read-along sits on the dark wall at its left
+    if (s === 'I5' && !P) return { ...VOICES, place: 0.62, x: I5_LYRIC_X, align: 'center' };
     return { ...VOICES, place: P ? lp.p : lp.l };
   },
 };
