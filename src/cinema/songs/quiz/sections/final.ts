@@ -50,7 +50,7 @@ const LEAD = { b: 0.06, c: 0.1, d: 0.08, e: 0.05, f1: 0.08, f2: 0.06, g: 0.1 };
  * (power > 1 accelerates); a jolt as the rams take the weight. RISE.max stays low until builder A's tower
  * clears its battens above the rising set (requested); then ~44.
  */
-const RISE = { max: 44, start: -0.05, power: 1.5, jolt: 0.05 };
+const RISE = { max: 44, start: -0.05, power: 1.35, jolt: 0.11 };
 /** E: the crane up on the held "try": metres above the riding camera at the top, and when it starts (s after "try") */
 /**
  * E: on the held "try" the camera lets the set go: it drops back out of the tower into the house air and looks up
