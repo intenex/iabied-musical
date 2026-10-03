@@ -52,7 +52,12 @@ Rows: Form / Light / Depth / Camera / Type / Sync / Idea / Lyrics / Clarity / St
 ## After round 3
 - S4 tracks along the rail and pushes in (Camera row now 4). S5 has a 0.22 shutter for its first 0.45 s (the whip out of the rack). Motion strips checked: the S5 pull back (58.84–60.1) and the P2 wake on "free" (72.0–72.9).
 
+## Director review (approved) and the last fixes before the r1 freeze
+- S1: the engineers are long-exposure smears (2.2 s smear, opacity 0.24, never still before they go, walk bands as A's outro); the 9:16 framing is tight so the window fills the frame (6ce8f07).
+- P2b: I tried tracking the lens with the head across the split line, but it blurred the print mid-pan; not committed. The static framing stays.
+
 ## Next, if time allows
+- P2b: a slower camera move that keeps the print sharp (pan only after the line is printed, then push in).
 - THE LOG polish: the fan-fold stack's top page; the ribbon re-ink cycle; the window's tint at a raking angle.
 - Refresh after other builders' hall/trail changes.
 
