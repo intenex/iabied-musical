@@ -23,13 +23,19 @@ export const GRIP = {
   X: new THREE.Vector3(-0.879, 0.477, -0.015),
   Y: new THREE.Vector3(0.009, -0.014, -1.0),
   /** the wrist joint (hand origin) in the phone's frame */
-  wrist: new THREE.Vector3(0.0688, -0.0688, -0.0228),
-  /** the thumb's rest: where it hovers when no thumb target is given (UI points, lift mm) */
-  rest: { x: 330, y: 650, lift: 8 },
+  wrist: new THREE.Vector3(0.0718, -0.0838, -0.0228),
+  /** the thumb's rest when no thumb target is given (UI points, lift mm): on the glass's right border, off the display */
+  rest: { x: 398, y: 520, lift: 0.8 },
+  /** the thumb's roll follows the IK's swing and flexion: roll = r0 + kb·swing + ka·flex (turns the pad toward the glass) */
+  roll: [-0.6, -0.8, -0.3],
+  /** the brightest the skin may get (linear), before bloom: a lit thumb never outshines the screen's mid-greys */
+  skinMax: 0.11,
+  /** the cool rim light's intensity (window side) */
+  rimLight: 0.6,
   /** the IK's natural thumb (flex0, swing, roll, MCP, IP) and its limits */
   q0: [0.5, 0.05, -0.6, 0.8, 0.7],
-  lo: [-0.3, -0.9, -1.5, -0.3, -0.2],
-  hi: [1.2, 1.2, 1.2, 1.25, 1.45],
+  lo: [-0.5, -1.1, -1.6, -0.4, -0.35],
+  hi: [1.3, 1.3, 1.3, 1.35, 1.5],
   skin: 0xc99a82,
 };
 
@@ -152,54 +158,61 @@ function solveLin(A: number[][], b: number[]) {
 }
 
 /**
- * The thumb's angles so its pad lands on T (phone frame, metres; H maps hand
- * -> phone) with the pad turned toward the glass (soft) near the natural pose
- * (soft). Deterministic: always starts from GRIP.q0.
+ * The thumb IK: three coupled controls, so every reachable target has one
+ * smooth answer (no pops between solutions): the CMC's flexion `a` (sweeps
+ * across the screen), its swing `b` (toward / away from the glass) and a
+ * bend `c` (MCP = c, IP = 0.8 c). The roll follows a and b (GRIP.roll) so the
+ * pad turns toward the glass. Levenberg-Marquardt from GRIP.q0, a pure
+ * function of the target. T in the phone's frame (metres); H maps hand -> phone.
  */
+const fullQ = (p3: number[]) => [p3[0], p3[1], GRIP.roll[0] + GRIP.roll[1] * p3[1] + GRIP.roll[2] * p3[0], p3[2], 0.8 * p3[2]];
 export function solveThumbIK(T: THREE.Vector3, H: THREE.Matrix4, screenN = new THREE.Vector3(0, 0, 1)) {
-  const q = [...GRIP.q0];
+  const q0 = [GRIP.q0[0], GRIP.q0[1], GRIP.q0[3]];
+  const lo = [-0.6, -1.2, -0.4];
+  const hi = [1.4, 1.4, 1.4];
+  const q = [...q0];
   const p = new THREE.Vector3();
   const n = new THREE.Vector3();
   const res = (qq: number[]) => {
-    padOf(qq, H, p, n);
-    const r = [(p.x - T.x) * 1000, (p.y - T.y) * 1000, (p.z - T.z) * 1000, 6 * (n.dot(screenN) + 1)];
-    for (let i = 0; i < 5; i++) r.push(1.2 * (qq[i] - GRIP.q0[i]));
-    return r;
+    padOf(fullQ(qq), H, p, n);
+    return [(p.x - T.x) * 1000, (p.y - T.y) * 1000, (p.z - T.z) * 1000, 0.3 * (qq[0] - q0[0]), 0.3 * (qq[1] - q0[1]), 0.3 * (qq[2] - q0[2])];
   };
-  for (let it = 0; it < 12; it++) {
-    const r0 = res(q);
-    const J: number[][] = [];
-    const h = 1e-4;
-    for (let j = 0; j < 5; j++) {
+  const sq = (r: number[]) => r.reduce((acc, v) => acc + v * v, 0);
+  let r0 = res(q);
+  let c0 = sq(r0);
+  let mu = 1;
+  for (let it = 0; it < 60; it++) {
+    const J = [0, 1, 2].map((j) => {
       const qq = [...q];
-      qq[j] += h;
-      const r1 = res(qq);
-      J.push(r1.map((v, i) => (v - r0[i]) / h));
+      qq[j] += 1e-4;
+      return res(qq).map((v, i) => (v - r0[i]) / 1e-4);
+    });
+    const A = [0, 1, 2].map((i) => [0, 1, 2].map((c) => J[i].reduce((acc, v, k) => acc + v * J[c][k], 0) * (i === c ? 1 + mu : 1) + (i === c ? 1e-9 : 0)));
+    const bvec = J.map((Ji) => -Ji.reduce((acc, v, k) => acc + v * r0[k], 0));
+    const d = solveLin(A, bvec);
+    const qn = q.map((v, j) => Math.min(hi[j], Math.max(lo[j], v + d[j])));
+    const rn = res(qn);
+    const cn = sq(rn);
+    if (cn < c0) {
+      const gain = c0 - cn;
+      for (let j = 0; j < 3; j++) q[j] = qn[j];
+      r0 = rn;
+      c0 = cn;
+      mu = Math.max(1e-4, mu * 0.3);
+      if (gain < 1e-7) break;
+    } else {
+      mu *= 4;
+      if (mu > 1e6) break;
     }
-    const A: number[][] = [];
-    const b: number[] = [];
-    for (let a = 0; a < 5; a++) {
-      A.push([]);
-      let s = 0;
-      for (let k = 0; k < r0.length; k++) s += J[a][k] * r0[k];
-      b.push(-s);
-      for (let c = 0; c < 5; c++) {
-        let t = 0;
-        for (let k = 0; k < r0.length; k++) t += J[a][k] * J[c][k];
-        A[a].push(t + (a === c ? 0.05 : 0));
-      }
-    }
-    const d = solveLin(A, b);
-    let moved = 0;
-    for (let j = 0; j < 5; j++) {
-      const nv = Math.min(GRIP.hi[j], Math.max(GRIP.lo[j], q[j] + d[j]));
-      moved += Math.abs(nv - q[j]);
-      q[j] = nv;
-    }
-    if (moved < 1e-5) break;
   }
-  padOf(q, H, p, n);
-  return { q, err: p.distanceTo(T), facing: -n.dot(screenN) };
+  const qf = fullQ(q);
+  padOf(qf, H, p, n);
+  return { q: qf, err: p.distanceTo(T), facing: -n.dot(screenN) };
+}
+
+/** the IK for a thumb at UI point (x, y), lift in mm */
+export function thumbIK(H: THREE.Matrix4, x: number, y: number, lift: number) {
+  return solveThumbIK(new THREE.Vector3((x / 390 - 0.5) * 0.0664, (0.5 - y / 844) * 0.14369, 0.00395 + 0.0005 + Math.max(0, lift) / 1000), H);
 }
 
 const _v = new THREE.Vector3();
@@ -214,6 +227,8 @@ export class MnHand {
   readonly pose: HandPose;
   private readonly local = handBasis();
   private readonly fill: THREE.PointLight;
+  /** a thin cool rim from the window side, behind and above the phone: outlines the knuckles, the nail and the thumb */
+  readonly rim: THREE.DirectionalLight;
   /** the last solve's residual (m) and pad facing (1 = flat on the glass), for QA */
   lastErr = 0;
   lastFacing = 1;
@@ -222,7 +237,19 @@ export class MnHand {
     this.pose = pose;
     this.mat = skinMaterial({ color: GRIP.skin });
     this.mat.envMap = cin.envMap;
-    this.mat.envMapIntensity = 0.04;
+    this.mat.envMapIntensity = 0.03;
+    this.mat.sheen = 0.12;
+    // clamp the skin's brightness before bloom (a defocused thumb in front of the glass must never glow)
+    const inner = this.mat.onBeforeCompile;
+    const skinMax = { value: GRIP.skinMax };
+    this.mat.onBeforeCompile = (sh, r) => {
+      inner.call(this.mat, sh, r);
+      sh.uniforms.uSkinMax = skinMax;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uSkinMax;')
+        .replace('#include <opaque_fragment>', `{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= min(1.0, uSkinMax / max(lm, 1e-5)); }\n#include <opaque_fragment>`);
+    };
+    this.mat.customProgramCacheKey = () => 'mn-skin-1';
     this.group.add(this.root);
     this.bones = Array.from({ length: NBONES }, () => {
       const b = new THREE.Bone();
@@ -240,6 +267,8 @@ export class MnHand {
     // the screen's light on the thumb and fingertips: a soft point just in front of the glass
     this.fill = new THREE.PointLight(0xffffff, 0, 6, 2);
     this.group.add(this.fill);
+    this.rim = new THREE.DirectionalLight(new THREE.Color(0.55, 0.68, 0.85), 0);
+    this.group.add(this.rim, this.rim.target);
   }
 
   static async create(cin: Cinema) {
@@ -255,11 +284,9 @@ export class MnHand {
     this.root.matrixWorldNeedsUpdate = true;
     this.root.updateMatrixWorld(true);
     const th = thumb ?? rest ?? GRIP.rest;
-    // the target in the phone's frame (metres): the glass point + the normal × lift
-    const T = new THREE.Vector3((th.x / 390 - 0.5) * 0.0664, (0.5 - th.y / 844) * 0.14369, 0.00395 + 0.0005 + Math.max(0, th.lift) / 1000);
     const P = clonePose(this.pose);
     if (!(typeof location !== 'undefined' && location.search.includes('mnthumb=off'))) {
-      const s = solveThumbIK(T, this.local);
+      const s = thumbIK(this.local, th.x, th.y, th.lift);
       this.lastErr = s.err;
       this.lastFacing = s.facing;
       P.thumb = { flex0: s.q[0], swing: s.q[1], roll: s.q[2], flex: [s.q[3], s.q[4]] };
@@ -278,5 +305,11 @@ export class MnHand {
     this.fill.position.copy(phone.screenPoint(0.5, 0.6)).addScaledVector(n, 0.5);
     this.fill.color.copy(light);
     this.fill.intensity = lum * 0.5;
+    // the rim: from behind the phone and above it (in the phone's frame), grazing the hand's edges
+    const up = phone.screenUp(new THREE.Vector3());
+    const c = phone.screenPoint(0.5, 0.5);
+    this.rim.target.position.copy(c);
+    this.rim.position.copy(c).addScaledVector(n, -3.0).addScaledVector(up, 1.1).add(new THREE.Vector3(1.0, 0, 0));
+    this.rim.intensity = GRIP.rimLight * presence;
   }
 }

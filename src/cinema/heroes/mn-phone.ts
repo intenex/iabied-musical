@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RectAreaLightUniformsLib } from 'three/examples/jsm/lights/RectAreaLightUniformsLib.js';
 import type { Cinema } from '../cinema.ts';
 import { MN } from '../songs/mini/palette.ts';
 import { NOISE } from '../glsl/common.glsl.ts';
@@ -49,7 +50,7 @@ export { UI } from './mn-ui.ts';
  *     on:     0..1    display power (0 = black glass)
  *     bright: 0..2    display brightness (1 normal; 0.35 idle-dim)
  *     thumb:  { x, y, lift } | null   the thumb tip over the screen in UI points; lift in mm (0 = touching)
- *     rest:   { x, y, lift }          where the thumb hovers while `thumb` is null (default 330, 650, 8 mm)
+ *     rest:   { x, y, lift }          where the thumb hovers while `thumb` is null (default 398, 520, 0.8 mm: on the glass's right border)
  *     taps:   number[]               tap times: a haptic micro-shake after each
  *     hand:   0..1    the hand's presence (0 hides it; default 1 when pose is 'held', else 0)
  *     room:   0..1    the room's visibility (default 1)
@@ -65,8 +66,10 @@ export { UI } from './mn-ui.ts';
  *                                           'macro' (o.u, o.v, o.size = visible height in UI points; down to ~1 pt
  *                                           resolves the subpixels), 'overShoulder', 'handOnSheets', 'window',
  *                                           'faceDown'. Pass the result to cin.shot(pos, target, {fov, focus, aperture}).
- *   phone.tapAt(t, taps)                    helper: a thumb path for a list of taps
- *                                           [{ x, y, t, hold? }] → { x, y, lift } (hovers between taps, lands on t)
+ *   phone.tapAt(t, taps, rest?)             helper: a thumb path for a list of taps
+ *                                           [{ x, y, t, hold? }] → { x, y, lift }: from the rest on the glass's
+ *                                           right border (default 398, 520) it travels in, lands exactly on each
+ *                                           t, holds, lifts, and goes back to the rest after the last tap
  *   PHONE                                   dimensions (world units) and screen size (px, pt)
  *
  * Grade: the room wants a low-light phone-camera feel (deep blacks, grain
@@ -90,6 +93,9 @@ export const PHONE = {
   pt: [UI.w, UI.h] as [number, number],
   ppt: 3,
 };
+
+/** how much brighter than physical the screen's spill is (1 = the display's true radiance; a touch more reads on camera) */
+export const SCREEN_SPILL = 1.8;
 
 /** a starting grade for the room shots */
 export const ROOM_GRADE = { grain: 0.1, halation: 0.35, bloom: 0.42, vignette: 0.5, aberration: 0.5, contrast: 1.1, lift: [0.002, 0.002, 0.006] as [number, number, number] };
@@ -300,7 +306,7 @@ void main(){
   vec3 env = roomEnv(R);
   // the edge highlight: a thin bright line where the curve catches the window and ceiling
   float rim = e * (1.0 - e) * 4.0;
-  vec3 hi = (vec3(0.05, 0.05, 0.065) + uRoomTint*0.1) * rim * uRoom;
+  vec3 hi = (vec3(0.035, 0.035, 0.042) + uRoomTint*0.012) * rim * uRoom;
   // hairline scratch: a long faint arc
   float sc = abs(q.y - 0.18 - 0.35*q.x - 0.4*q.x*q.x);
   float scratch = smoothstep(0.0012, 0.0, sc) * step(-0.26, q.x) * step(q.x, 0.12);
@@ -344,7 +350,8 @@ export class MnPhone {
   readonly hand: MnHand | null;
   readonly room = new THREE.Group();
   readonly glassMat: THREE.ShaderMaterial;
-  readonly screenLight: THREE.SpotLight;
+  /** the screen as an area light (its average colour): bounded near the glass, so a thumb on it is lit, never blown out */
+  readonly screenLight: THREE.RectAreaLight;
   readonly leakLight: THREE.PointLight;
   readonly lampLight: THREE.PointLight;
   readonly windowLight: THREE.DirectionalLight;
@@ -456,10 +463,11 @@ export class MnPhone {
     this.group.add(this.phone);
 
     // ---- lights: the screen's light (its average colour), the leak when face-down, a lamp, the window's cool spill
-    this.screenLight = new THREE.SpotLight(0xffffff, 0, 30, Math.PI * 0.42, 0.9, 2);
-    this.screenLight.position.set(0, 0, this.glassZ + 0.02);
-    this.screenLight.target.position.set(0, 0, 4);
-    this.phone.add(this.screenLight, this.screenLight.target);
+    this.screenLight = new THREE.RectAreaLight(0xffffff, 0, PHONE.screenW, PHONE.screenH);
+    // a RectAreaLight emits toward its local -Z: turn it to face out of the glass
+    this.screenLight.position.set(0, 0, this.glassZ + 0.003);
+    this.screenLight.rotation.y = Math.PI;
+    this.phone.add(this.screenLight);
     this.leakLight = new THREE.PointLight(0xffffff, 0, 6, 2);
     this.group.add(this.leakLight);
     this.lampLight = new THREE.PointLight(lin(MN.amber), 0, 40, 2);
@@ -539,6 +547,7 @@ export class MnPhone {
 
   static async create(cin: Cinema, o: { room?: boolean; hand?: boolean; density?: number } = {}) {
     await loadUIFonts();
+    RectAreaLightUniformsLib.init();
     initOrb(cin);
     const hand = o.hand === false ? null : await MnHand.create(cin);
     return new MnPhone(cin, { room: o.room ?? true, hand, density: o.density ?? 1 });
@@ -730,15 +739,16 @@ export class MnPhone {
     // lights from the screen
     const lum = S.on * S.bright;
     const avg = this.screen.avg;
-    const glow = new THREE.Color(avg.r + 0.02, avg.g + 0.02, avg.b + 0.03);
-    this.screenLight.color.copy(glow).multiplyScalar(1 / Math.max(0.05, Math.max(glow.r, glow.g, glow.b)));
+    const glow = new THREE.Color(avg.r + 0.004, avg.g + 0.004, avg.b + 0.006);
     const avgL = avg.r * 0.3 + avg.g * 0.5 + avg.b * 0.2;
-    this.screenLight.intensity = lum * (6 + 70 * avgL) * (1 - S.flip * 0.9);
+    // radiance = the display's own (its average × the display gain), times SCREEN_SPILL
+    this.screenLight.color.copy(glow);
+    this.screenLight.intensity = lum * this.glassMat.uniforms.uGain.value * SCREEN_SPILL;
     // face-down: the light leaks out round the edges onto the sheets
     const down = new THREE.Vector3(0, 0, 1).applyQuaternion(this.phone.quaternion).y < -0.5 ? 1 : 0;
     this.leakLight.position.copy(this.phone.position).add(new THREE.Vector3(0, -0.02, 0));
-    this.leakLight.color.copy(this.screenLight.color);
-    this.leakLight.intensity = down * lum * (0.6 + 6 * avgL);
+    this.leakLight.color.copy(glow).multiplyScalar(1 / Math.max(0.02, Math.max(glow.r, glow.g, glow.b)));
+    this.leakLight.intensity = down * lum * (0.4 + 4 * avgL);
     this.lampLight.intensity = S.lamp * 120;
     this.windowLight.intensity = 0.05 * S.room;
     this.room.visible = S.room > 0.001;
@@ -747,7 +757,7 @@ export class MnPhone {
     // the hand
     if (this.hand) {
       this.hand.group.visible = S.hand > 0.001;
-      if (this.hand.group.visible) this.hand.update(t, this, S.thumb, S.hand, glow, lum * (0.5 + 4 * avgL), st.rest);
+      if (this.hand.group.visible) this.hand.update(t, this, S.thumb, S.hand, glow, 0, st.rest);
     }
   }
 
@@ -837,8 +847,8 @@ export class MnPhone {
    * A thumb path for a list of taps (UI points): hovers 6 mm up between taps,
    * eases down to land exactly on each tap's t, holds `hold` s, lifts.
    */
-  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number }[], rest: { x: number; y: number } = { x: 300, y: 700 }): ThumbState {
-    if (!taps.length) return { x: rest.x, y: rest.y, lift: 9 };
+  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number }[], rest: { x: number; y: number } = { x: 398, y: 520 }): ThumbState {
+    if (!taps.length) return { x: rest.x, y: rest.y, lift: 0.8 };
     const DOWN = 0.16;
     const sorted = [...taps].sort((a, b) => a.t - b.t);
     let prev = { x: rest.x, y: rest.y, t: -1e9, hold: 0 };
@@ -857,7 +867,8 @@ export class MnPhone {
       }
       prev = { x: k.x, y: k.y, t: k.t, hold };
     }
-    const u = smooth((t - (prev.t + prev.hold)) / 0.25);
-    return { x: prev.x, y: prev.y, lift: 6 * u + 0 };
+    // back to the rest on the glass's edge after the last tap
+    const u = smooth((t - (prev.t + prev.hold)) / 0.55);
+    return { x: prev.x + (rest.x - prev.x) * u, y: prev.y + (rest.y - prev.y) * u, lift: 0.8 * u + 6 * Math.sin(Math.PI * u) };
   }
 }
