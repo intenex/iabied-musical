@@ -1,5 +1,7 @@
 # Builder D (qz-d) resume note · No. 09 bonus + br1 + br2
 
+**STATUS: SIGNED OFF by the director at b2a4db4 (bonus, br1, br2; rubric 4+ in both aspects, br1 Style 5). No further changes unless the director asks.**
+
 ## Director round 2 (bonus + br2): DONE, ready for re-review (br1 signed off)
 Commits db63f2e (the endless shaft: br2-tower.ts; the push-tilt-climb), e90abdd (br2 hostess at stage left with her mic in a warm follow spot, no arm over the cards; bonus canopy calmed; 9:16 skeptic lyric above his head), 3b51703 (the sign stays above the read-along as it settles), e678a27 (EDIT.md). qa-fit passes both aspects (2 s steps).
 1. Thesis shot 149.3–151.45: DONE (ten chase rails racing up, lantern rows every 1.5 m to 360 m, haze building with height, the far end dissolving, an accelerating climb with a hard brake onto the sign). No change to A's qz-studio was needed.
