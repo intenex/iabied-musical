@@ -5,6 +5,7 @@ import { NOISE } from '../glsl/common.glsl.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { SH } from '../songs/sixteen/palette.ts';
 import { SHARED } from '../songs/sixteen/copy.ts';
+import { Trails } from './sh-trails.ts';
 
 /**
  * THE HALL: Galvanic's GPU hall at night, the main set of No. 10 "Sixteen
@@ -232,14 +233,19 @@ export interface HallState {
   tripod?: { shutter?: number; timer?: string; press?: number; flash?: number; visible?: boolean };
   darkroom?: { lamp?: number };
   floor?: { reflect?: number };
+  /** THE STREAMS: Sable's thinking as light trails through the racks (see HallStreams) */
+  streams?: HallStreams;
 }
 export interface HallOpts {
   reflect?: boolean;
+  /** how many stream trails (2400); 0 = none */
+  streams?: number;
   fieldGlsl?: string;
   fieldUniforms?: Record<string, THREE.IUniform>;
 }
 
 const N_BANKS = 10;
+const HALL_ROOF = 9;
 const lin = (h: string) => new THREE.Color(h);
 
 // ---------------------------------------------------------------- shared GLSL: banks, haze, LED spill
@@ -256,15 +262,38 @@ const HALL_GLSL = /* glsl */ `
     return mix(a, b, smoothstep(0.0, 1.0, u));
   }
   vec3 hazeCol(){
-    vec3 night = vec3(0.004, 0.012, 0.016);
-    vec3 led = uSpillCol * 0.02 * uSpill;
-    vec3 dawn = vec3(0.10, 0.12, 0.16) * uDawn;
-    return night + led + dawn + vec3(0.025, 0.03, 0.032) * bankAt(-40.0);
+    vec3 night = vec3(0.003, 0.008, 0.011);
+    vec3 led = uSpillCol * 0.008 * uSpill;
+    vec3 dawn = mix(vec3(0.16, 0.2, 0.28), vec3(0.32, 0.27, 0.22), uDawn) * uDawn;
+    return night + led + dawn + vec3(0.05, 0.058, 0.064) * bankAt(-30.0);
   }
   vec3 applyHaze(vec3 c, vec3 w){
     float d = length(w - cameraPosition);
-    float f = 1.0 - exp(-d * 0.018 * uHaze);
+    float f = 1.0 - exp(-d * 0.016 * uHaze);
     return mix(c, hazeCol(), f);
+  }
+  // distance (m) from p to the nearest rack front facing a cold aisle (or the main aisle), and whether p is
+  // in cold-aisle air (fronts on both sides) or hot-aisle air
+  float ledGlow(vec3 p){
+    float ax = abs(p.x) - 2.0;
+    float inZ = step(-113.6, p.z) * step(p.z, -4.0);
+    // within a block (cross aisles have no racks)
+    float bz = mod(-p.z - 4.0, ${BLOCK_LEN.toFixed(2)});
+    inZ *= smoothstep(${(PER_BLOCK * RACK.w + 0.6).toFixed(2)}, ${(PER_BLOCK * RACK.w - 0.4).toFixed(2)}, bz) * smoothstep(-0.6, 0.4, bz);
+    float d;
+    if (ax < 0.0) d = -ax; // the main aisle: fronts at |x| = 2 on both sides
+    else { float q = mod(ax, 5.4); d = q > 3.6 ? min(q - 3.6, 5.4 - q) : 9.0; }
+    float band = smoothstep(0.1, 0.4, p.y) * (1.0 - smoothstep(2.1, 2.9, p.y));
+    float g = exp(-d * 1.8) * 0.85 + exp(-d * 0.5) * 0.15;
+    return g * band * inZ;
+  }
+  float fixtureCone(vec3 p){
+    float ax = abs(p.x);
+    float dxa = ax < 3.0 ? ax : abs(mod(ax - 6.5 + 2.7, 5.4) - 2.7);
+    float below = 6.4 - p.y;
+    if (below < 0.0) return exp(-dxa * dxa * 18.0) * exp(below * 6.0) * 0.6;
+    float w = 0.25 + below * 0.42;
+    return exp(-dxa * dxa / (w * w)) * (1.2 / (1.0 + below * 0.45));
   }
 `;
 
@@ -343,9 +372,9 @@ const RACK_FRAG = /* glsl */ `
     vec3 Nw = normalize(vec3(N.x * (vRack.w > 0.5 ? -vRack.x : vRack.x), N.y, N.z));
     float top = max(0.0, Nw.y);
     float diffuse = 0.18 + 0.82 * (0.35 + 0.65 * top) * smoothstep(0.0, 2.4, y + 0.6);
-    vec3 fluor = vec3(0.85, 0.93, 1.0) * bank * diffuse * 1.6;
+    vec3 fluor = vec3(0.85, 0.93, 1.0) * bank * diffuse * 5.0;
     float spillF = (face > 0.5 ? 1.0 : 0.25) * uSpill;
-    vec3 spill = uSpillCol * spillF * 0.35 * (0.6 + 0.4 * sin(vW.z * 1.3 + uT * 2.0 + y * 3.0) * 0.5 + 0.2);
+    vec3 spill = uSpillCol * spillF * 0.28 * (0.6 + 0.4 * sin(vW.z * 1.3 + uT * 2.0 + y * 3.0) * 0.5 + 0.2);
     float mainAisle = 1.0 - smoothstep(3.5, 9.0, abs(vW.x));
     vec3 dawn = mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.82, 0.62), uDawn) * uDawn * (0.25 + 0.75 * mainAisle) * (0.4 + 0.6 * smoothstep(0.0, 2.4, y)) * 1.2;
     vec3 H = normalize(V + vec3(0.0, 1.0, 0.0));
@@ -370,7 +399,7 @@ const FIELD_VERT = (custom: string) => /* glsl */ `
     vec4 w = modelMatrix * vec4(position, 1.0);
     // standby: a sparse few red LEDs, steady, a slow blink on some
     float sb = step(fract(seed * 7.13), 0.11) * (0.7 + 0.3 * step(0.5, fract(uT * 0.4 + seed * 13.0)));
-    vec3 c = uRed * sb * uStandby * 0.9;
+    vec3 c = uRed * sb * uStandby * 4.0;
     // running: every LED flickers with its own rhythm (activity), Cherenkov blue with a hot core
     float act = 0.35 + 0.65 * vnoise(vec3(uT * (2.5 + 6.0 * seed), seed * 91.0, id * 0.0007));
     act *= 0.8 + 0.4 * step(0.985, fract(seed * 53.0 + floor(uT * 9.0) * 0.137));
@@ -378,7 +407,7 @@ const FIELD_VERT = (custom: string) => /* glsl */ `
     if (uWave.w > 0.0) lvl *= 1.0 - smoothstep(uWave.w - uWaveW, uWave.w, length(w.xyz - uWave.xyz));
     lvl *= 1.0 + uBreath * uKick;
     vec3 blue = mix(uBlue, uVio, uViolet);
-    vec3 run = mix(blue, uCore, 0.18 + 0.3 * act) * act * 1.6;
+    vec3 run = mix(blue, uCore, 0.18 + 0.3 * act) * act * 3.0;
     run = mix(run, mix(uGold, vec3(1.0, 0.97, 0.9), 0.5) * (1.2 + act), uTaskGold * grp);
     run = mix(run, uAmber * 1.4 * act, uSeeds * step(fract(seed * 19.7), 0.03));
     c += run * lvl;
@@ -449,7 +478,7 @@ const FLOOR_SHADER = {
       float bank = bankAt(vW.z);
       float dFront = ax < 0.0 ? -ax : min(abs(qx - 3.6), 5.4 - qx);
       float pool = exp(-dFront * 1.6) * cold * inRacks;
-      vec3 lit = vec3(0.85, 0.93, 1.0) * bank * 0.9 + uSpillCol * uSpill * pool * 0.5;
+      vec3 lit = vec3(0.85, 0.93, 1.0) * bank * 2.6 + uSpillCol * uSpill * pool * 0.45;
       float mainAisle = 1.0 - smoothstep(2.5, 6.0, abs(vW.x));
       lit += mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.82, 0.62), uDawn) * uDawn * mainAisle * 0.9;
       vec3 col = base * (lit + vec3(0.01, 0.014, 0.018));
@@ -491,18 +520,18 @@ const SKY_FRAG = /* glsl */ `
     vec3 dawnC = mix(vec3(1.0, 0.80, 0.58), vec3(0.45, 0.62, 0.95), pow(h, 0.45));
     vec3 col = mix(night, dawnC * 0.9, uDawn * uDawn);
     // star trails: thin rings around the pole, a few stars per ring, each an arc of uArc radians
-    float dr = 0.0045;
+    float dr = 0.0018;
     float ring = floor(r / dr);
     float rr = (ring + 0.5) * dr;
     float rad = abs(r - rr);
     float aaR = fwidth(r) + 1e-5;
     vec3 stars = vec3(0.0);
-    for (int k = 0; k < 3; k++) {
+    for (int k = 0; k < 4; k++) {
       float hk = hash12(vec2(ring, float(k) * 17.3));
-      if (hk > 0.42) continue;
+      if (hk > 0.36) continue;
       float th0 = hash12(vec2(ring * 1.7, float(k) + 3.1)) * 6.2831853;
       float mag = pow(hash12(vec2(ring * 0.31, float(k) * 5.7)), 3.0);
-      float wid = (0.00035 + 0.0007 * mag);
+      float wid = (0.00018 + 0.00045 * mag);
       float across = 1.0 - smoothstep(wid, wid + aaR, rad);
       float dth = mod(th - th0, 6.2831853);
       float s = sin(max(r, 0.002));
@@ -514,11 +543,142 @@ const SKY_FRAG = /* glsl */ `
       float speed = 1.0 / (1.0 + 2.2 * s * step(0.001, arcLen));
       float temp = hash12(vec2(ring, float(k) + 9.0));
       vec3 sc = mix(vec3(0.75, 0.85, 1.0), vec3(1.0, 0.82, 0.62), temp * temp);
-      stars += sc * across * onArc * (0.4 + 3.5 * mag) * mix(1.0, speed, 0.7);
+      stars += sc * across * onArc * (0.12 + 2.6 * mag) * mix(1.0, speed, 0.6);
     }
     stars *= (1.0 - smoothstep(0.0, 0.7, uDawn)) * uStarGain * smoothstep(-0.05, 0.12, d.y);
-    gl_FragColor = vec4(col + stars * 2.2, 1.0);
+    gl_FragColor = vec4(col + stars * 1.6, 1.0);
   }`;
+
+// ---------------------------------------------------------------- haze (analytic volumes: aisle air, upper air)
+const HAZE_VERT = /* glsl */ `
+  attribute vec3 aMin; attribute vec3 aMax; attribute float aDen;
+  varying vec3 vW; varying vec3 vMin; varying vec3 vMax; varying float vDen;
+  void main(){
+    vec3 p = mix(aMin, aMax, position + 0.5);
+    vMin = aMin; vMax = aMax; vDen = aDen;
+    vec4 w = modelMatrix * vec4(p, 1.0);
+    vW = w.xyz;
+    gl_Position = projectionMatrix * viewMatrix * w;
+  }`;
+const HAZE_FRAG = /* glsl */ `
+  ${NOISE}
+  ${HALL_GLSL}
+  uniform vec3 uSunDir; uniform vec3 uDawnCol; uniform float uLedHaze, uFixHaze, uShaft;
+  varying vec3 vW; varying vec3 vMin; varying vec3 vMax; varying float vDen;
+  float shaft(vec3 p){
+    // trace toward the sun to the roof: lit if the ray passes through the skylight strip between mullions
+    float k = (${HALL_ROOF.toFixed(1)} - p.y) / max(uSunDir.y, 0.05);
+    vec3 r = p + uSunDir * k;
+    float inX = smoothstep(-3.0, -2.85, r.x) * (1.0 - smoothstep(2.85, 3.0, r.x));
+    float inZ = step(-113.6, r.z) * step(r.z, -4.0);
+    float mull = smoothstep(0.03, 0.09, abs(fract(r.z / 2.0) - 0.5) * 2.0 * 1.0);
+    float n = 0.65 + 0.35 * vnoise(vec3(r.xz * 0.6, uT * 0.05));
+    return inX * inZ * mull * n;
+  }
+  vec3 hazeLight(vec3 p){
+    vec3 L = mix(uSpillCol, vec3(0.45, 0.55, 0.75), 0.35) * uSpill * ledGlow(p) * uLedHaze;
+    L += vec3(0.85, 0.93, 1.0) * bankAt(p.z) * fixtureCone(p) * uFixHaze;
+    L += uDawnCol * uDawn * shaft(p) * uShaft;
+    return L;
+  }
+  void main(){
+    vec3 ro = cameraPosition;
+    vec3 rd = normalize(vW - ro);
+    vec3 inv = 1.0 / rd;
+    vec3 t0s = (vMin - ro) * inv, t1s = (vMax - ro) * inv;
+    vec3 tmin = min(t0s, t1s), tmax = max(t0s, t1s);
+    float a = max(max(max(tmin.x, tmin.y), tmin.z), 0.0);
+    float b = length(vW - ro);
+    if (b <= a) discard;
+    float seg = b - a;
+    const int N = 12;
+    float dt = seg / float(N);
+    float j = hash12(gl_FragCoord.xy + uT * 37.0);
+    vec3 acc = vec3(0.0);
+    for (int i = 0; i < N; i++) {
+      vec3 p = ro + rd * (a + (float(i) + j) * dt);
+      float den = vDen * (0.75 + 0.5 * vnoise(vec3(p.x * 0.35, p.y * 0.6, p.z * 0.35 + uT * 0.04)));
+      acc += hazeLight(p) * den * dt;
+    }
+    gl_FragColor = vec4(acc * uHaze, 1.0);
+  }`;
+
+// ---------------------------------------------------------------- THE STREAMS: Sable thinking, as light trails in the racks
+/** per trail: A = start (x, y, z on a rack front, just into the aisle) + phase; B = (dir along −z, speed m/s,
+ *  type + 10 × group, signed aisle width toward the opposite front) */
+const STREAM_GLSL = /* glsl */ `
+  uniform vec4 uLv;        // levels: rail, arc, rise, curl
+  uniform vec2 uGrpLv;     // levels: task, spare
+  uniform float uSpd, uCurlAmt, uRiseH;
+  float sh12(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+  vec4 trailPath(float id, float seed, float s, vec4 A, vec4 B){
+    float grp = floor(B.z / 10.0);
+    float type = B.z - grp * 10.0;
+    float sp = B.y * uSpd;
+    float L = type > 1.5 ? 6.0 : 18.0;
+    float u = s * sp + A.w * L;
+    float cyc = floor(u / L);
+    float f = u / L - cyc;
+    float hc = sh12(vec2(id, cyc));
+    vec3 p = A.xyz;
+    // each cycle starts a little further on, so the pattern never repeats visibly
+    p.z -= hc * 2.4 * B.x;
+    float lvl = 1.0;
+    if (type < 0.5) {
+      p.z -= B.x * f * L;
+      p.y += (hc - 0.5) * 0.04;
+      lvl = uLv.x;
+    } else if (type < 1.5) {
+      float hops = u / 2.6;
+      float hf = fract(hops);
+      float side = mod(floor(hops), 2.0);
+      float k = side < 0.5 ? hf : 1.0 - hf;
+      p.x += B.w * k;
+      p.y += sin(hf * 3.14159) * (0.5 + 0.6 * hc);
+      p.z -= B.x * f * L;
+      lvl = uLv.y;
+    } else if (type < 2.5) {
+      float a = f * 6.2831 * (1.0 + hc) + seed * 6.2831;
+      float r = 0.3 + 0.9 * f;
+      p += vec3(cos(a) * r * 0.5 + sign(B.w) * f * 1.2, f * uRiseH, sin(a) * r * 0.5 - B.x * f * 3.0);
+      lvl = uLv.z * (1.0 - f * 0.6);
+    } else {
+      float a = f * 6.2831 * (1.3 + hc) + seed * 6.2831;
+      float r = (0.15 + f * 2.2) * uCurlAmt;
+      p += vec3(sign(B.w) * (0.2 + r * 0.7) * (0.6 + 0.4 * cos(a)), sin(a * 0.8) * r * 0.45 + f * 0.9, sin(a) * r - B.x * f * 1.5);
+      lvl = uLv.w;
+    }
+    lvl *= mix(uGrpLv.y, uGrpLv.x, grp);
+    lvl *= smoothstep(0.0, 0.08, f) * smoothstep(1.0, 0.9, f);
+    return vec4(p, lvl);
+  }`;
+
+export interface HallStreams {
+  /** overall level (0 = off) */
+  level?: number;
+  /** seconds of path exposed (2.2) */
+  exposure?: number;
+  /** the shutter: nothing exposes before open or after close */
+  open?: number;
+  close?: number;
+  /** per kind: lights running along the LED rails, hopping across the aisles, rising toward the skylight,
+   *  curling outward (the spare field exploring). Defaults 1, 0.6, 0, 0 */
+  rail?: number;
+  arc?: number;
+  rise?: number;
+  curl?: number;
+  /** per group (the 12,854 on the math, the 187,146 spare). Defaults 1, 1 */
+  task?: number;
+  spare?: number;
+  /** speed multiplier (1), curl size (1), rise height (m, 6) */
+  speed?: number;
+  curlSize?: number;
+  riseHeight?: number;
+  /** blue → violet (the new language) */
+  violet?: number;
+  /** width multiplier (1) */
+  width?: number;
+}
 
 // ---------------------------------------------------------------- shared assets (built once)
 interface Assets {
@@ -828,6 +988,9 @@ export class ShHall {
   private door: THREE.Group;
   private lampMat: THREE.MeshBasicMaterial;
   private tripod: TripodCam;
+  private hazeMat: THREE.ShaderMaterial;
+  /** THE STREAMS (a Trails with the hall's GLSL path family); drive it with update({ streams }) */
+  readonly streams: Trails | null = null;
   private A!: Assets;
   private cin: Cinema;
 
@@ -1006,7 +1169,10 @@ export class ShHall {
       }
     }
     this.fixtureMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
-    this.fixtures = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 0.05, 3.2), this.fixtureMat, fx.length);
+    const diffuser = new THREE.PlaneGeometry(0.12, 3.2);
+    diffuser.rotateX(Math.PI / 2);
+    diffuser.translate(0, -0.026, 0);
+    this.fixtures = new THREE.InstancedMesh(diffuser, this.fixtureMat, fx.length);
     fx.forEach((m, i) => this.fixtures.setMatrixAt(i, m));
     this.fixtures.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(fx.length * 3), 3);
     this.group.add(this.fixtures);
@@ -1138,6 +1304,107 @@ export class ShHall {
     const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.06), this.lampMat);
     lamp.position.set(DR.pos.x, DR.h + 0.2, -0.05);
     this.group.add(drDoor, sign, lamp);
+    // ---- haze: analytic volumes for the aisle air (lit by the LEDs and the fixtures) and the air above the racks
+    {
+      const boxes: [number, number, number, number, number, number, number][] = [];
+      const z0 = -116.5;
+      const z1 = -0.3;
+      boxes.push([-1.98, 0.02, z0, 1.98, 2.45, z1, 1]);
+      for (let k = 0; k < 5; k++) {
+        const a = 2 + 3.6 + 5.4 * k + 0.02;
+        const b = Math.min(2 + 5.4 + 5.4 * k - 0.02, 29.9);
+        boxes.push([a, 0.02, z0, b, 2.45, z1, 1], [-b, 0.02, z0, -a, 2.45, z1, 1]);
+      }
+      boxes.push([-29.9, 2.47, -116.8, 29.9, 8.5, z1, 0.55]);
+      const bg = new THREE.InstancedBufferGeometry().copy(new THREE.BoxGeometry(1, 1, 1) as unknown as THREE.InstancedBufferGeometry);
+      const mn = new Float32Array(boxes.length * 3);
+      const mx = new Float32Array(boxes.length * 3);
+      const dn = new Float32Array(boxes.length);
+      boxes.forEach((b, i) => {
+        mn.set([b[0], b[1], b[2]], i * 3);
+        mx.set([b[3], b[4], b[5]], i * 3);
+        dn[i] = b[6];
+      });
+      bg.setAttribute('aMin', new THREE.InstancedBufferAttribute(mn, 3));
+      bg.setAttribute('aMax', new THREE.InstancedBufferAttribute(mx, 3));
+      bg.setAttribute('aDen', new THREE.InstancedBufferAttribute(dn, 1));
+      bg.instanceCount = boxes.length;
+      this.hazeMat = new THREE.ShaderMaterial({
+        vertexShader: HAZE_VERT,
+        fragmentShader: HAZE_FRAG,
+        uniforms: {
+          ...U,
+          uSunDir: { value: V3(0.35, 0.8, -0.48).normalize() },
+          uDawnCol: { value: lin(SH.sunrise) },
+          uLedHaze: { value: 0.007 },
+          uFixHaze: { value: 0.01 },
+          uShaft: { value: 0.05 },
+        },
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      });
+      const haze = new THREE.Mesh(bg, this.hazeMat);
+      haze.frustumCulled = false;
+      haze.renderOrder = 4;
+      this.group.add(haze);
+    }
+    // ---- the streams
+    const nS = o.streams ?? 2400;
+    if (nS > 0) {
+      const tr = new Trails({
+        count: nS,
+        segments: 40,
+        glsl: STREAM_GLSL,
+        uniforms: {
+          uLv: { value: new THREE.Vector4(1, 0.6, 0, 0) },
+          uGrpLv: { value: new THREE.Vector2(1, 1) },
+          uSpd: { value: 1 },
+          uCurlAmt: { value: 1 },
+          uRiseH: { value: 6 },
+        },
+      });
+      let seed = 1;
+      const rnd = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
+      const task = HALL.slots.task;
+      for (let i = 0; i < nS; i++) {
+        const side = rnd() < 0.5 ? -1 : 1;
+        // denser near the glass end (where the cameras live), thinning toward the horizon
+        const block = Math.min(BLOCKS - 1, Math.floor(Math.pow(rnd(), 1.6) * BLOCKS));
+        // fronts facing cold aisles: row 0 (main aisle) or rows 1..9
+        const row = Math.floor(rnd() * ROWS);
+        const j = Math.floor(rnd() * PER_BLOCK);
+        const r = rackAt(side, row, block, j);
+        const server = Math.floor(rnd() * RACK.servers);
+        const y = RACK.serverY0 + server * RACK.serverPitch + 0.06;
+        const x = r.pos.x + r.normal.x * 0.04;
+        const aisleW = (row === 0 ? 3.9 : 1.72) * r.normal.x;
+        const u = rnd();
+        let type = u < 0.56 ? 0 : u < 0.8 ? 1 : u < 0.88 ? 2 : 3;
+        if ((row === 9 || row === 0) && type === 1) type = 0; // the outer aisle has no opposite front; the main aisle is the cameras'
+        const ys = type === 2 ? RACK.h + 0.1 : y;
+        const grp = Math.hypot(x - task.x, r.z - task.z) < 9 ? 1 : 0;
+        const dir = rnd() < 0.5 ? 1 : -1;
+        const speed = type === 0 ? 3 + rnd() * 9 : type === 1 ? 2.2 + rnd() * 3 : 0.5 + rnd() * 0.8;
+        const hot = rnd() < 0.12;
+        tr.setData(i, [x, ys, r.z, rnd()], [dir, speed, type + grp * 10, aisleW], {
+          color: hot ? '#9DB8FF' : SH.cherenkov,
+          core: SH.core,
+          width: type === 0 ? 0.006 + rnd() * 0.008 : 0.006 + rnd() * 0.008,
+          intensity: hot ? 1.1 : 0.45 + rnd() * 0.45,
+          speedRef: 7,
+          seed: rnd(),
+        });
+      }
+      tr.build();
+      tr.mesh.renderOrder = 9;
+      this.group.add(tr.mesh);
+      (this as { streams: Trails | null }).streams = tr;
+    }
     // ---- the tripod camera
     this.tripod = new TripodCam(cin);
     this.tripod.group.position.copy(HALL.slots.tripod);
@@ -1193,7 +1460,7 @@ export class ShHall {
     this.skyMat.uniforms.uOpen.value = st.open === false ? 0 : 1;
     this.skyMat.uniforms.uStarGain.value = st.gain ?? 1;
     // real lights
-    this.hemi.intensity = meanBank * 0.9 + (s.dawn ?? 0) * 1.2 + U.uSpill.value * 0.15;
+    this.hemi.intensity = meanBank * 0.9 + (s.dawn ?? 0) * 1.2 + U.uSpill.value * 0.05;
     this.hemi.color.copy(lin('#cfe0ff')).lerp(lin(SH.cherenkov), Math.min(1, U.uSpill.value * 0.5) * (1 - meanBank));
     this.dawnLight.intensity = (s.dawn ?? 0) * 2.2;
     this.dawnLight.color.copy(lin(SH.dawn)).lerp(lin(SH.sunrise), s.dawn ?? 0);
@@ -1209,7 +1476,25 @@ export class ShHall {
     this.floorMat.uniforms.uRefl.value = s.floor?.reflect ?? 0.55;
     // tripod
     this.tripod.update(s.tripod ?? {});
-    void cin;
+    // haze
+    this.hazeMat.uniforms.uDawnCol.value.copy(lin(SH.dawn)).lerp(lin(SH.sunrise), s.dawn ?? 0);
+    // the streams
+    if (this.streams) {
+      const S = s.streams ?? {};
+      const lv = S.level ?? 0;
+      this.streams.mesh.visible = lv > 0;
+      const u = this.streams.mat.uniforms;
+      u.uLv.value.set((S.rail ?? 1) * lv, (S.arc ?? 0.6) * lv, (S.rise ?? 0) * lv, (S.curl ?? 0) * lv);
+      u.uGrpLv.value.set(S.task ?? 1, S.spare ?? 1);
+      u.uSpd.value = S.speed ?? 1;
+      u.uCurlAmt.value = S.curlSize ?? 1;
+      u.uRiseH.value = S.riseHeight ?? 6;
+      this.streams.update(
+        s.t,
+        { exposure: S.exposure ?? 2.2, open: S.open, close: S.close, width: S.width ?? 1, shift: S.violet ? { color: SH.violet, amount: S.violet } : undefined, tailFade: 0.5 },
+        cin.pxH,
+      );
+    }
   }
 
   /** world point of a named thing (HUD callouts, look-at targets) */
@@ -1273,7 +1558,7 @@ export function gradeExposure(cin: Cinema, o: { exposure?: number; grain?: numbe
   g.bloomRadius = 0.85;
   g.vignette = 0.45;
   g.aberration = 0.5;
-  g.lift = [0.002, 0.008, 0.012];
+  g.lift = [0.0, 0.002, 0.004];
   g.gamma = [1.02, 1.0, 0.97];
   g.gain = [1.04, 1.0, 0.95];
   g.saturation = 1.05;
