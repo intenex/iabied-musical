@@ -24,7 +24,7 @@ const SCALE = { l: 0.8, p: 0.84 };
 const FADE = 1.1;
 const SEAL_AT = 1.5;
 /** the colophon box inside the sheet, as fractions of the sheet (l 16:9, p 9:16) */
-const BOX = { l: { x: 0.2, y: 0.17, w: 0.6, h: 0.66 }, p: { x: 0.1, y: 0.2, w: 0.8, h: 0.6 } };
+const BOX = { l: { x: 0.2, y: 0.17, w: 0.6, h: 0.66 }, p: { x: 0.1, y: 0.18, w: 0.8, h: 0.64 } };
 
 let PAPER: HTMLCanvasElement | null = null;
 
@@ -39,7 +39,8 @@ export function drawColophon(cin: Cinema, t: number, t0: number, end: number) {
   c.save();
   c.globalAlpha = a;
   // the sheet: washi, with its fibre
-  PAPER ??= paperCanvas(1024, 1024, { base: WD.washi, seed: 412 });
+  // tall enough that the sheet never shows the tile's seam (9:16 sheets are ~1750 px tall)
+  PAPER ??= paperCanvas(1400, 2000, { base: WD.washi, seed: 412 });
   c.fillStyle = WD.washi;
   c.fillRect(r.x, r.y, r.w, r.h);
   c.fillStyle = c.createPattern(PAPER, 'repeat')!;
@@ -65,13 +66,15 @@ export function drawColophon(cin: Cinema, t: number, t0: number, end: number) {
   const iw = bw - pad * 2;
   let y = by + pad;
   const ih = bh - pad * 2;
+  // in 9:16 the two-part lines break at their middle dot (never "No." | "13")
+  const brk = (str: string) => (P ? str.replace(' · ', '\n') : str).replace(/No\. /g, 'No.\u00A0');
   const rows: [string, number, { family: string; weight: number; italic?: boolean; upper?: boolean; tracking?: number; maxLines?: number }, string][] = [
-    [`${SHARED.series} · ${E_OUTRO.colophon}`, 0.1, { family: 'Fraunces', weight: 600, tracking: 0.16, maxLines: P ? 2 : 1 }, 'series'],
+    [brk(`${SHARED.series} · ${E_OUTRO.colophon}`), 0.1, { family: 'Fraunces', weight: 600, tracking: 0.16, maxLines: P ? 2 : 1 }, 'series'],
     ['—', 0.05, { family: 'Fraunces', weight: 400 }, 'rule1'],
-    [SHARED.endCard.title, 0.34, { family: 'Fraunces', weight: 720, tracking: 0.04, maxLines: 2 }, 'title'],
+    [SHARED.endCard.title.replace(/No\. /g, 'No.\u00A0'), 0.34, { family: 'Fraunces', weight: 720, tracking: 0.04, maxLines: 2 }, 'title'],
     [SHARED.endCard.sub, 0.12, { family: 'Fraunces', weight: 560, tracking: 0.1, maxLines: P ? 2 : 1 }, 'sub'],
     ['—', 0.05, { family: 'Fraunces', weight: 400 }, 'rule2'],
-    [SHARED.endCard.next, 0.18, { family: 'Fraunces', weight: 480, italic: true, maxLines: P ? 2 : 1 }, 'next'],
+    [brk(SHARED.endCard.next), 0.18, { family: 'Fraunces', weight: 480, italic: true, maxLines: P ? 2 : 1 }, 'next'],
   ];
   const total = rows.reduce((s, row) => s + row[1], 0);
   c.fillStyle = WD.sumi;
@@ -96,7 +99,7 @@ export function drawColophon(cin: Cinema, t: number, t0: number, end: number) {
   const sk = smooth(seg(t, t0 + SEAL_AT, t0 + SEAL_AT + 0.25));
   if (sk > 0) {
     const sz = Math.min(bw, bh) * (P ? 0.16 : 0.14);
-    seal(c, bx + bw - sz * 0.3, by + bh - sz * 0.35, sz * (1 + 0.15 * (1 - sk)), { reveal: sk, seed: 12 });
+    seal(c, bx + bw - sz * (P ? 0.1 : 0.3), by + bh + sz * (P ? 0.15 : -0.35), sz * (1 + 0.15 * (1 - sk)), { reveal: sk, seed: 12 });
   }
   c.restore();
   // the sheet's own margin: the publisher's mark and the edition note, as on every print in the series

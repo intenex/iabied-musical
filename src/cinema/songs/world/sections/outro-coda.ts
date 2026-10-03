@@ -58,6 +58,8 @@ const ENGRAVE = 1.1;
 const STORY_RUN = 2.6;
 /** all the other roads light over this long from line 2 (s) */
 const ALL_RUN = 4.2;
+/** the rivulets (the small tributaries) start lighting this long after the rivers (s) */
+const RIVULET_LAG = 1.4;
 /** the light drains back up the roads over this long from line 4 (s) */
 const DRAIN = 4.5;
 /**
@@ -68,7 +70,9 @@ const DRAIN = 4.5;
  */
 const CAM = {
   top: { l: { h: 2.1, fov: 40, f: 0.5 }, p: { h: 1.45, fov: 58, f: 0.35 } },
-  low: { l: { along: 0.88, h: 34, fov: 42, aim: 4, side: 20 }, p: { along: 0.95, h: 40, fov: 62, aim: 2, side: 12 } },
+  low: { l: { along: 1.4, h: 30, fov: 46, aim: 0.42, side: 6 }, p: { along: 1.45, h: 36, fov: 64, aim: 0.45, side: 4 } },
+  /** the camera may stand this far out (the land is ±90; keep it over land so the rim never shows) */
+  clamp: 84,
   /** the crane runs from the swell + a to line 3 + b (s) */
   crane: [1.4, 0.6],
 };
@@ -78,8 +82,10 @@ const LIFT: [number, number, number] = [0.0008, 0.001, 0.0018];
 /** the Coda's type: bone caps, the heading a little smaller; box as fractions of the frame (l 16:9, p 9:16) */
 const TYPE = { l: { x: 0.12, y: 0.07, w: 0.76, h: 0.3 }, p: { x: 0.08, y: 0.07, w: 0.84, h: 0.34 } };
 const BONE = '#ECE6D8';
-/** the story's road: the longest river of all whose source lies at least this far from the sea's centre */
-const STORY_MIN_R = 55;
+/** the story's road: the longest river whose source lies at least this far from the sea's centre */
+const STORY_MIN_R = 45;
+/** …and inside this square (|x|, |z|), so the low camera can stand behind it over land (the land is ±90) */
+const STORY_MAX_XZ = 60;
 
 const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
@@ -148,7 +154,7 @@ export class Coda {
     const kids = new Uint8Array(ws.nodes.length);
     for (const n of ws.nodes) if (n.parent >= 0) kids[n.parent] = 1;
     const leaves = ws.nodes.map((n, i) => ({ n, i })).filter(({ n, i }) => n.parent >= 0 && !kids[i]);
-    const far = leaves.filter(({ n }) => Math.hypot(n.x - SEA_C.x, n.z - SEA_C.z) > STORY_MIN_R);
+    const far = leaves.filter(({ n }) => Math.hypot(n.x - SEA_C.x, n.z - SEA_C.z) > STORY_MIN_R && Math.max(Math.abs(n.x), Math.abs(n.z)) < STORY_MAX_XZ);
     far.sort((a, b) => b.n.fd - a.n.fd);
     const leaf = (far[0] ?? leaves.sort((a, b) => b.n.fd - a.n.fd)[0]).i;
     const rp = ws.riverPath(ws.chainToSea(leaf), 0.25, 6);
@@ -222,17 +228,23 @@ export class Coda {
       m.uniforms.uFrontAmt.value = 0;
     }
     // every road lights from its source downhill (the head runs down each line), then drains back up
+    // the rivers first, the rivulets (their thousands of tributaries) RIVULET_LAG s behind them, with no
+    // glowing heads (thousands of glowing heads read as a field of specks, not roads). As the light drains, the
+    // heads glow briefly and then go out entirely: only the story's spark is left at the end.
     const all = easeInOutCubic(seg(t, l2, l2 + ALL_RUN));
-    const head = this.maxRiver * all * (1 - drain) + 0.25;
-    for (const m of [rm, lm]) {
-      m.uniforms.uHead.value = t < l2 ? -1 : head;
-      m.uniforms.uHeadGlow.value = (m === rm ? 1 : 0.15) * (0.9 * (1 - seg(t, l2 + ALL_RUN, l2 + ALL_RUN + 1)) + 1.2 * drain);
-    }
+    const allL = easeInOutCubic(seg(t, l2 + RIVULET_LAG, l2 + ALL_RUN + RIVULET_LAG));
+    const out = 1 - smooth(seg(t, l4 + DRAIN * 0.55, l4 + DRAIN));
+    rm.uniforms.uHead.value = t < l2 ? -1 : (this.maxRiver * all * (1 - drain) + 0.25) * (out > 0.01 ? 1 : -1);
+    lm.uniforms.uHead.value = t < l2 + RIVULET_LAG ? -1 : (this.maxRiver * allL * (1 - drain) + 0.25) * (out > 0.01 ? 1 : -1);
+    rm.uniforms.uHeadGlow.value = (0.25 * (1 - seg(t, l2 + ALL_RUN, l2 + ALL_RUN + 1)) + 1.2 * drain) * out;
+    lm.uniforms.uHeadGlow.value = 0;
+    rm.uniforms.uAmt.value = 1.6 * out;
+    // the rivulets' sparse vertices float as straight streaks over the ridges once the camera is low: they only
+    // show while it looks straight down
+    lm.uniforms.uAmt.value = 1.0 * out * (1 - smooth(seg(kcOf(t, C), 0.15, 0.5)));
     rm.uniforms.uWidth.value = 0.032;
-    rm.uniforms.uAmt.value = 2.2;
     rm.uniforms.uLift.value = 0.04;
     lm.uniforms.uWidth.value = 0.02;
-    lm.uniforms.uAmt.value = 1.3;
     lm.uniforms.uLift.value = 0.03;
     // the story's road: first, alone, white-hot; it drains last, to its spark at the source
     const sRun = easeInOutCubic(seg(t, C.swell, C.swell + STORY_RUN));
@@ -240,7 +252,7 @@ export class Coda {
     sm.uniforms.uHead.value = this.pathLen * sRun * (1 - sDrain) + 0.35;
     sm.uniforms.uHeadGlow.value = 1.4 * (1 - seg(t, C.swell + STORY_RUN, C.swell + STORY_RUN + 0.8)) + 1.6 * sDrain;
     sm.uniforms.uWidth.value = lerp(0.42, 0.1, kcOf(t, C));
-    sm.uniforms.uAmt.value = 3.4 * (1 - 0.35 * all * (1 - drain));
+    sm.uniforms.uAmt.value = 3.4 * (1 - 0.15 * all * (1 - drain));
     sm.uniforms.uLift.value = 0.06;
     (sm.uniforms.uHot.value as THREE.Color).setRGB(1.0, 0.97, 0.9);
     // ---- the sea: dark until the light arrives; flares for the ending; dims as it drains
@@ -270,9 +282,9 @@ export class Coda {
     // the oblique view: above the road near its source, a little to the side, looking down it to the sea
     const along = L * (low.along - 0.05 * drift);
     const lowPos = v3(sea.x + dir.x * along + side.x * low.side, low.h - 3 * drift, sea.z + dir.y * along + side.y * low.side);
-    lowPos.x = Math.max(-80, Math.min(80, lowPos.x));
-    lowPos.z = Math.max(-80, Math.min(80, lowPos.z));
-    const lowTgt = v3(sea.x - dir.x * low.aim, 1.5, sea.z - dir.y * low.aim);
+    lowPos.x = Math.max(-CAM.clamp, Math.min(CAM.clamp, lowPos.x));
+    lowPos.z = Math.max(-CAM.clamp, Math.min(CAM.clamp, lowPos.z));
+    const lowTgt = v3(sea.x + dir.x * L * low.aim, 1.5, sea.z + dir.y * L * low.aim);
     const pos = topPos.clone().lerp(lowPos, kc);
     pos.y = lerp(topPos.y, lowPos.y, Math.pow(kc, 0.7));
     const tgt = topTgt.clone().lerp(lowTgt, kc);
