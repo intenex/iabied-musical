@@ -511,42 +511,48 @@ export const MACHINE_STONES: LithoOpts = { s1: '#EEF5F6', s2: LITHO.iceMid, s3: 
 export function birdWing(): Fig {
   const group = new THREE.Group();
   const parts: THREE.BufferGeometry[] = [];
-  const feather = (len: number, w: number, ang: number, x: number, y: number, z: number, col: string) => {
-    const g = bladeGeo({ len, width: (u) => w * Math.sin(Math.min(1, u * 1.15 + 0.05) * Math.PI * 0.92) * (1 - 0.35 * u) + 0.003, bend: (u) => -0.12 * u * u * len, fold: 0.25, n: 20, across: 3 });
+  /** a flight feather: a broad vane, full width to near its end, then a rounded tip (pointed when `point`) */
+  const feather = (len: number, w: number, ang: number, x: number, y: number, z: number, col: string, point = 0) => {
+    const width = (u: number) => {
+      const base = 0.55 + 0.45 * Math.min(1, u / 0.18);
+      const tip = u < 0.78 ? 1 : Math.sqrt(Math.max(0, 1 - Math.pow((u - 0.78) / 0.22, 2 - point)));
+      return w * base * tip * (1 - 0.18 * u) + 0.002;
+    };
+    const g = bladeGeo({ len, width, bend: (u) => -0.08 * u * u * len, fold: 0.18, n: 22, across: 3 });
     const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang), new THREE.Vector3(1, 1, 1));
     parts.push(prep(g, tint(col), m));
   };
   // the wing seen from above, spread: shoulder at the origin, the arm running out along +x.
   // A feather leaving base (x, y) in direction θ (0 = straight out along the arm, π/2 = straight back):
-  const fan = (len: number, w: number, th: number, x: number, y: number, z: number, col: string) => feather(len, w, -(Math.PI / 2 + th), x, y, z, col);
+  const fan = (len: number, w: number, th: number, x: number, y: number, z: number, col: string, point = 0) => feather(len, w, -(Math.PI / 2 + th), x, y, z, col, point);
   const L = (a: number[], b: number[], u: number) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-  // secondaries along the forearm, straight back (the inner trailing edge)
+  // secondaries along the forearm, nearly parallel and overlapping (a scalloped trailing edge, not a comb)
+  for (let i = 0; i < 13; i++) {
+    const u = i / 12;
+    const [x, y] = L([0.06, 0.0], [0.86, 0.08], u);
+    fan(0.62 - 0.04 * u, 0.13, 1.55 - 0.12 * u, x, y, 0.02 + 0.004 * i, i % 2 ? LITHO.blueDeep : '#2F4C7E');
+  }
+  // primaries along the hand, sweeping round from back to straight out, the outer ones long and pointed: a scythe
   for (let i = 0; i < 10; i++) {
     const u = i / 9;
-    const [x, y] = L([0.08, 0.0], [0.86, 0.08], u);
-    fan(0.66 - 0.06 * u, 0.19, 1.62 - 0.3 * u, x, y, 0.02 + 0.004 * i, i % 2 ? LITHO.blueDeep : '#2F4C7E');
-  }
-  // primaries along the hand, sweeping round from back to straight out: a swallow's wing is a scythe
-  for (let i = 0; i < 9; i++) {
-    const u = i / 8;
     const [x, y] = L([0.86, 0.08], [1.34, 0.14], u);
-    fan(0.78 + 1.12 * Math.pow(u, 0.8), 0.19 - 0.04 * u, 1.2 - 1.05 * u, x, y, 0.06 - 0.005 * i, i % 2 ? '#3A5C93' : LITHO.blueDeep);
+    fan(0.72 + 1.15 * Math.pow(u, 0.85), 0.12 - 0.03 * u, 1.38 - 1.2 * u, x, y, 0.07 - 0.005 * i, i % 2 ? '#3A5C93' : LITHO.blueDeep, Math.min(1, u * 1.4));
   }
   // greater coverts over the bases, then the lesser coverts along the leading edge
+  for (let i = 0; i < 14; i++) {
+    const u = i / 13;
+    const [x, y] = L([0.06, 0.06], [1.3, 0.18], u);
+    fan(0.34 - 0.08 * u, 0.1, 1.5 - 0.7 * u, x, y, 0.12 + 0.003 * i, LITHO.blue);
+  }
   for (let i = 0; i < 12; i++) {
     const u = i / 11;
-    const [x, y] = L([0.06, 0.06], [1.3, 0.18], u);
-    fan(0.36 - 0.08 * u, 0.15, 1.5 - 0.75 * u, x, y, 0.12 + 0.003 * i, LITHO.blue);
-  }
-  for (let i = 0; i < 11; i++) {
-    const u = i / 10;
     const [x, y] = L([0.02, 0.13], [1.2, 0.24], u);
-    fan(0.2, 0.12, 1.35 - 0.5 * u, x, y, 0.18 + 0.003 * i, '#30496F');
+    fan(0.2, 0.09, 1.35 - 0.5 * u, x, y, 0.18 + 0.003 * i, '#30496F');
   }
   // the leading edge (the patagium over the arm)
   feather(1.36, 0.075, -(Math.PI / 2) + 0.08, 0.0, 0.16, 0.22, '#25395E');
   const g = mergeGeometries(parts, false)!;
-  const { mesh, mats } = figMesh(g, { s1: '#C9D7EC', s2: LITHO.blue, s3: LITHO.blueDeep, tint: 0.6, seed: 71, edge: '#E4ECF6' }, { width: 1.2 });
+  const { mesh, mats } = figMesh(g, { s1: '#C9D7EC', s2: LITHO.blue, s3: LITHO.blueDeep, tint: 0.6, toneBias: -0.28, seed: 71, edge: '#E4ECF6' }, { width: 1.2 });
   mesh.rotation.z = 0.22;
   group.add(mesh);
   return { group, mats };
@@ -595,13 +601,13 @@ export function planeWing(): Fig {
   parts.push(prep(nac, tint(LITHO.iceMid), new THREE.Matrix4().compose(new THREE.Vector3(span * 0.34, -span * 0.34 * sweep + 0.15, -0.16), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1))));
   // the flap track fairings
   for (const s of [0.18, 0.52, 0.78]) {
-    const f = new THREE.ConeGeometry(0.04, 0.32, 8);
+    const f = new THREE.ConeGeometry(0.035, 0.2, 8);
     parts.push(prep(f, tint(LITHO.iceMid), new THREE.Matrix4().compose(new THREE.Vector3(s * span, -(s * span * sweep + (rootC + (tipC - rootC) * s)) - 0.1, -0.04), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI), new THREE.Vector3(1, 1, 1))));
   }
   const g = mergeGeometries(parts, false)!;
   const { mesh, mats } = figMesh(g, { s1: '#F0F3F2', s2: LITHO.iceMid, s3: LITHO.iceDeep, tint: 0.3, seed: 75, edge: '#F4F6F4' }, { width: 1.3 });
   // seen from above and a little in front, swept back like the swallow's
-  mesh.rotation.set(-0.5, 0.1, 0.25);
+  mesh.rotation.set(0.42, -0.12, 0.3);
   mesh.position.set(-1.0, 0.8, 0);
   group.add(mesh);
   return { group, mats };

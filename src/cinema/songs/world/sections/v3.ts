@@ -12,7 +12,7 @@ import { View, viewState, viewCam, viewCamPose, closePose, blendPose, shoot, typ
 import { printGrade, frame, hdr, slip, paperCanvas } from '../../../heroes/wd-print.ts';
 import { chorusTimes, chorusState, chorusView, drawCounters, countersBox } from '../../../heroes/wd-chorus.ts';
 import { v3Times, downbeatNear, type V3Times } from './v3-time.ts';
-import { Plate, WeekPad, type Rect, type CamKey, type Place } from './v3-plate.ts';
+import { Plate, WeekPad, type Rect, type Place, type LabelKey } from './v3-plate.ts';
 import { LITHO, setPrint, labelMaterial as labelMat } from './v3-litho.ts';
 import { grassBlade, Alga, Ribosome, machineGeo, MACHINE_STONES, birdWing, planeWing, coilTorus, figMesh, figInstanced, type Fig, type CoilFig, type Mats } from './v3-figs.ts';
 
@@ -36,7 +36,9 @@ import { grassBlade, Alga, Ribosome, machineGeo, MACHINE_STONES, birdWing, plane
  *
  * Shots (chosen from sub.frameT; motion on sub.t):
  *  IN    start → cutIn       the view (as ch1 left it), the counters lift off; a push down into the grass
- *  PLATE cutIn → cutOut      one continuous move over the plate:
+ *  PLATE cutIn → cutOut      a rostrum over the plate (plateKeys): it holds still on each framing while its labels
+ *                            print and are read, and whips between framings (a short shutter); every framing is
+ *                            solved from the layout (solveFrame): labels whole, none in the lyric band:
  *        cutIn               close on Fig. 1, the blade of grass; pull back: the plate laid out
  *        → "A"               Fig. 2, an algae cell, prints and divides 1 → 2 → 4 (PROOF IT'S POSSIBLE …)
  *        "A week with ribosomes"   Fig. 3, the ribosome, prints; the RNA is read through it and the protein
@@ -68,20 +70,30 @@ const GRASS_FOV = { land: 30, port: 44 };
 const CUT_IN_MIN = 2.2;
 /** OUT: the cut back lands on the downbeat nearest "Fusion" if it is within this window before it */
 const CUT_OUT_WINDOW = 0.5;
-/** the plate camera: fov per aspect, a slight tilt (the plate recedes a touch; the lens's focus falls off), aperture, and how far the framed figure sits above centre (clear of the low lyric) */
+/** the plate camera: fov per aspect; tilt 0 = square to the plate, as a rostrum camera is (the solved framings assume it); aperture */
 const PLATE_FOV = { land: 30, port: 42 };
-const TILT = 0.09;
+const TILT = 0;
 const APERTURE = 0.01;
-const LIFT = { land: 0.1, port: 0.07 };
-/** on the plate the read-along sits in the bottom fifth (the plate's camera rects keep their figures and labels above it) */
+/** on the plate the read-along sits low (its baseline at this fraction of the frame) … */
 const PLATE_LYRIC = { land: 0.92, port: 0.9 };
-/** how much of the table past the plate's edge a frame may show (plate units) */
-const EDGE_MARGIN = 0.2;
+/** … and every camera framing keeps the bottom PLATE_BAND of the frame free of labels for it (fraction of the frame) */
+const PLATE_BAND = { land: 0.21, port: 0.2 };
+/** the framings' safe area: side and top margins (fractions of the frame height) and the room around the content (plate units) */
+const SAFE = { side: 0.035, top: 0.04, pad: 0.1, table: 0.5 };
+/** the lyric band's sides: the band spans the frame's width less this fraction each side (labels may sit whole in the bottom corners) */
+const PLATE_BAND_X = { land: 0.13, port: 0.05 };
+let cin_portrait = false;
+/** the plate camera's moves (s): the reveal of the whole plate, a quick move between figures, a move to or from the whole plate */
+const MOVE = { reveal: 1.3, whip: 0.8, wide: 1.0 };
+/** the coils: arrive with this much room around them (plate units), then push in slowly over PUSH.dur */
+const PUSH = { pad: 0.42, dur: 2.6 };
+/** the week's close-up: room around the pad (plate units) */
+const WEEK_PAD = 0.45;
 /** Fig. 3: amino acids per second (the book: 5–10) */
 const ACID_RATE = 7.5;
-/** Fig. 4: the first leaf tears this long after "cells" ends, then one every LEAF_GAP */
-const LEAF_START = 0.05;
-const LEAF_GAP = 0.29;
+/** Fig. 4: the first leaf tears this long after the camera arrives on the week, then one every LEAF_GAP */
+const LEAF_START = 0.12;
+const LEAF_GAP = 0.25;
 /** the swarm: doublings (2^n machines), done by "then" + SWARM_END */
 const DOUBLINGS = 7;
 const SWARM_END = 0.15;
@@ -98,7 +110,7 @@ const THERMO_X = 0.32;
 /** OUT: the gauges and caption lift off over this long before the section ends */
 const GAUGES_OUT = 0.45;
 /** shutter: short on the push into the grass */
-const SHUTTER = { IN: 0.3, other: 0.5 };
+const SHUTTER = { IN: 0.3, whip: 0.18, other: 0.5 };
 
 // ───────────────────────────────────────────────────────────── state
 let view: View;
@@ -136,37 +148,212 @@ const place = (o: THREE.Object3D, p: Place, z = 0) => {
 
 // ───────────────────────────────────────────────────────────── the plate camera
 
-interface CamKeyT {
-  t: number;
-  to: CamKey;
-  dur: number;
+/**
+ * The plate camera is a ROSTRUM: it holds still on each framing while its labels print and are read, and makes
+ * quick eased moves between framings (with a short shutter, so the move is a clean whip, never a smear of type).
+ * Each framing is SOLVED at setup from what it must show (frameFor): its figures and labels whole, every label
+ * above the lyric band (PLATE_BAND), and any other printed label either wholly in the frame or wholly out of it.
+ * So the framing follows the layout: move a figure or a label in v3-plate.ts and the cameras re-frame themselves.
+ */
+interface Spec {
+  /** frame the whole sheet */
+  sheet?: boolean;
+  figs?: THREE.Object3D[];
+  labels?: LabelKey[];
+  /** extra room around the content (plate units) */
+  pad?: number;
+  /** no lyric on screen during this hold: no band */
+  noBand?: boolean;
 }
-function camKeys(): CamKeyT[] {
+interface PlateKey {
+  /** a name (labels print once the camera arrives: arrive(id)) */
+  id: string;
+  /** the move starts */
+  t: number;
+  /** the move's length (0 = a cut) */
+  dur: number;
+  /** a slow push (no short shutter) */
+  slow?: boolean;
+  rect?: Rect;
+  spec?: Spec;
+}
+let KEYS: PlateKey[] = [];
+let RECTS: Rect[] = [];
+
+function plateKeys(portrait: boolean): PlateKey[] {
+  const L = plate.L;
   return [
-    { t: cutIn, to: 'grassClose', dur: 0 },
-    { t: cutIn + 0.25, to: 'full', dur: 1.55 },
-    { t: cutIn + 1.95, to: 'alga', dur: 1.3 },
-    { t: T.a1 - 0.45, to: 'ribo', dur: 1.2 },
-    { t: T.cells1 - 0.75, to: 'inCells', dur: 1.0 },
-    { t: T.cells1End - 0.15, to: 'week', dur: 0.8 },
-    { t: T.then1 - 0.2, to: 'tools', dur: 1.0 },
-    { t: T.diamond - 0.45, to: 'machine', dur: 1.0 },
-    { t: T.size - 0.4, to: 'compare', dur: 0.9 },
-    { t: T.copy - 0.1, to: 'full', dur: 1.3 },
-    { t: T.coils + 0.25, to: 'coils', dur: 1.5 },
-    { t: T.shapes + 0.6, to: 'coilsClose', dur: 2.6 },
-    { t: T.l3End - 0.35, to: 'full', dur: 1.25 },
+    // the cut from the grass in the view onto the same blade on the plate
+    { id: 'grass', t: cutIn, dur: 0, rect: L.cam.grassClose },
+    // pull back: the plate laid out (instrumental: no lyric band)
+    { id: 'full', t: cutIn + 0.2, dur: MOVE.reveal, spec: { sheet: true, noBand: true } },
+    // Fig. 2, the algae cell dividing
+    { id: 'alga', t: cutIn + 2.3, dur: MOVE.whip, spec: { figs: [alga.group], labels: ['alga', 'proof'] } },
+    // "A week with ribosomes, the tiny factories in cells": the ribosome beside the cell it works in (9:16: the
+    // ribosome alone: the upright plate's row is too wide to hold both close; its label says where it works)
+    ...(portrait
+      ? [
+          { id: 'ribo', t: T.a1 - 0.45, dur: MOVE.whip, spec: { figs: [ribo.group], labels: ['ribosome', 'rate', 'added', 'rna', 'protein'] as LabelKey[] } },
+        ]
+      : [{ id: 'pair', t: T.a1 - 0.45, dur: MOVE.whip, spec: { figs: [alga.group, ribo.group], labels: ['alga', 'proof', 'ribosome', 'rate', 'added', 'rna', 'protein'] as LabelKey[] } }]),
+    // the week
+    { id: 'week', t: T.cells1End - 0.35, dur: MOVE.whip, spec: { figs: [week.group], labels: ['week'], pad: WEEK_PAD } },
+    // "then it never needs them again": the ribosome struck off beside its own tools, generation after generation
+    { id: 'never', t: T.then1 - 0.2, dur: MOVE.whip, spec: { figs: [ribo.group, ...tools.map((g) => g.mesh)], labels: ['ribosome', 'dagger', 'tools', 'gen0', 'gen1', 'gen2', 'gen3'] } },
+    // Fig. 6, the diamond machine
+    { id: 'machine', t: T.diamond - 0.45, dur: MOVE.whip, spec: { figs: [machine.mesh], labels: ['machine', 'elements'] } },
+    // Fig. 7, "the size of cells"
+    { id: 'compare', t: T.size - 0.4, dur: MOVE.whip, spec: { figs: [bird.group, plane.group, cellCopy, cmachine.mesh], labels: ['compare', 'cBird', 'cPlane', 'cCell', 'cMachine'] } },
+    // "a copy every hour": the whole plate fills
+    { id: 'swarm', t: T.copy - 0.1, dur: MOVE.wide, spec: { sheet: true } },
+    // Fig. 8, the coils: arrive with room, then a slow push in
+    { id: 'coils', t: T.coils + 0.25, dur: MOVE.wide, spec: { figs: [coilHolder], labels: ['coils', 'reaction'], pad: PUSH.pad } },
+    { id: 'push', t: T.coils + 0.25 + MOVE.wide + 0.1, dur: PUSH.dur, slow: true, spec: { figs: [coilHolder], labels: ['coils', 'reaction'] } },
+    // the plate, complete
+    { id: 'end', t: T.draw + 0.1, dur: MOVE.wide, spec: { sheet: true } },
   ];
 }
 
+/** the frame (plate units) a rect shows, its safe area, and the lyric band (the bottom of the frame, across the lyric's width) */
+function frameOf(r: Rect, aspect: number, band: number, bandX = 0) {
+  const w = r.h * aspect;
+  const f = { x0: r.x - w / 2, x1: r.x + w / 2, y0: r.y - r.h / 2, y1: r.y + r.h / 2 };
+  const s = { x0: f.x0 + SAFE.side * r.h, x1: f.x1 - SAFE.side * r.h, y0: f.y0 + SAFE.top * r.h, y1: f.y1 - SAFE.top * r.h };
+  const b = { x0: f.x0 + bandX * w, x1: f.x1 - bandX * w, y0: f.y0, y1: f.y0 + band * r.h };
+  return { f, s, b };
+}
+
+type Box = { x0: number; y0: number; x1: number; y1: number };
+const boxOfLabel = (k: string): Box => {
+  const b = plate.label(k).ink;
+  return { x0: b.x, y0: b.y, x1: b.x + b.w, y1: b.y + b.h };
+};
+function boxOfObj(o: THREE.Object3D, into: Box) {
+  o.updateMatrixWorld(true);
+  const v = new THREE.Vector3();
+  o.traverseVisible((m) => {
+    const mesh = m as THREE.Mesh;
+    if (!mesh.isMesh || (m as THREE.InstancedMesh).isInstancedMesh || m.name === 'outline') return;
+    const g = mesh.geometry;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const bb = g.boundingBox!;
+    for (let i = 0; i < 8; i++) {
+      v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(m.matrixWorld);
+      into.x0 = Math.min(into.x0, v.x);
+      into.x1 = Math.max(into.x1, v.x);
+      into.y0 = Math.min(into.y0, v.y);
+      into.y1 = Math.max(into.y1, v.y);
+    }
+  });
+}
+const union = (a: Box, b: Box): Box => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) });
+const overlaps = (a: Box, b: Box) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+const inside = (a: Box, s: Box) => a.x0 >= s.x0 && a.x1 <= s.x1 && a.y0 >= s.y0 && a.y1 <= s.y1;
+
+/**
+ * Solve one framing: the smallest frame (then the one most centred on its content) whose safe area holds the
+ * content whole, with every other printed label either wholly in the safe area or wholly out of the frame. A
+ * brute-force search over size and position (cheap, at setup); if nothing fits, the frame grows to take in the
+ * labels it would cut.
+ */
+function solveFrame(spec: Spec, visible: Set<string>, aspect: number, bandIn: number): Rect {
+  const L = plate.L;
+  const band = spec.noBand ? SAFE.top : bandIn;
+  const pad = spec.pad ?? SAFE.pad;
+  let B: Box = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+  if (spec.sheet) B = { x0: -L.W / 2, y0: -L.H / 2, x1: L.W / 2, y1: L.H / 2 };
+  for (const o of spec.figs ?? []) boxOfObj(o, B);
+  for (const k of spec.labels ?? []) B = union(B, boxOfLabel(k));
+  const grow = (b: Box, p: number): Box => ({ x0: b.x0 - p, y0: b.y0 - p, x1: b.x1 + p, y1: b.y1 + p });
+  let C = grow(B, pad);
+  const own = new Set<string>(spec.labels ?? []);
+  const others = [...visible].filter((k) => !own.has(k)).map(boxOfLabel);
+  const bandX = spec.noBand ? 0 : cin_portrait ? PLATE_BAND_X.port : PLATE_BAND_X.land;
+  const ok = (r: Rect) => {
+    const { f, s, b } = frameOf(r, aspect, band, bandX);
+    // the frame stays on the sheet (a little of the table may show), unless it is bigger than the sheet
+    const w = r.h * aspect;
+    if (w < L.W && (f.x0 < -L.W / 2 - SAFE.table || f.x1 > L.W / 2 + SAFE.table)) return false;
+    if (r.h < L.H && (f.y0 < -L.H / 2 - SAFE.table || f.y1 > L.H / 2 + SAFE.table)) return false;
+    // every other printed label: wholly out of the frame, or whole in its safe area and clear of the lyric
+    return others.every((lb) => !overlaps(lb, f) || (inside(lb, s) && !overlaps(lb, b)));
+  };
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const hmin = Math.max((C.y1 - C.y0) / (1 - band - SAFE.top), (C.x1 - C.x0) / (aspect - 2 * SAFE.side));
+    const cxC = (C.x0 + C.x1) / 2;
+    const cyC = (C.y0 + C.y1) / 2;
+    for (let hs = 0; hs <= 30; hs++) {
+      const h = hmin * (1 + hs * 0.025);
+      const w = h * aspect;
+      // the centre x and the frame's bottom that keep C inside the safe area
+      const xLo = C.x1 + SAFE.side * h - w / 2;
+      const xHi = C.x0 - SAFE.side * h + w / 2;
+      const bLo = C.y1 + SAFE.top * h - h;
+      const bHi = C.y0 - band * h;
+      let best: Rect | null = null;
+      let bestCost = Infinity;
+      const N = 24;
+      for (let i = 0; i <= N; i++) {
+        for (let j = 0; j <= N; j++) {
+          const cx = lerp(xLo, xHi, i / N);
+          const fb = lerp(bLo, bHi, j / N);
+          const r = { x: cx, y: fb + h / 2, h };
+          if (!ok(r)) continue;
+          // prefer the content centred in the safe area
+          const safeCy = fb + band * h + (h * (1 - band - SAFE.top)) / 2;
+          // and as little of the table past the sheet's edge as possible
+          const table = w < L.W ? Math.max(0, -L.W / 2 - (cx - w / 2)) + Math.max(0, cx + w / 2 - L.W / 2) : 0;
+          const cost = Math.abs(cx - cxC) + Math.abs(safeCy - cyC) + table * 3;
+          if (cost < bestCost) {
+            bestCost = cost;
+            best = r;
+          }
+        }
+      }
+      if (best) return best;
+    }
+    // nothing fits: take in the labels the tightest frame would cut, and try again
+    const h = hmin;
+    const r = { x: cxC, y: C.y0 - band * h + h / 2, h };
+    const { f, s, b } = frameOf(r, aspect, band, bandX);
+    for (const [i, lb] of others.entries()) if (overlaps(lb, f) && (!inside(lb, s) || overlaps(lb, b))) {
+      C = union(C, grow(lb, SAFE.pad * 0.5));
+      if (typeof location !== 'undefined' && location.search.includes('wdcdebug')) console.warn('[wd-c] grow for', [...visible].filter((k) => !own.has(k))[i], JSON.stringify(B));
+    }
+  }
+  const h = Math.max((C.y1 - C.y0) / (1 - band - SAFE.top), (C.x1 - C.x0) / (aspect - 2 * SAFE.side));
+  return { x: (C.x0 + C.x1) / 2, y: C.y0 - band * h + h / 2, h };
+}
+
+/** solve every key (at setup): the labels printed during each hold decide what may not be cut */
+function solveKeys(cin: Cinema) {
+  cin_portrait = cin.portrait;
+  KEYS = plateKeys(cin.portrait);
+  const band = cin.portrait ? PLATE_BAND.port : PLATE_BAND.land;
+  plateRoot.updateMatrixWorld(true);
+  RECTS = KEYS.map((k, i) => {
+    if (k.rect) return k.rect;
+    const a = k.slow ? k.t : k.t + k.dur;
+    const b = i + 1 < KEYS.length ? KEYS[i + 1].t : cutOut;
+    const visible = new Set<string>();
+    // what each sample shows; the figures' boxes are taken at the hold's end (the algae cell has divided by then)
+    for (const u of [0, 0.5, 1]) {
+      posePlate(lerp(a, Math.max(a, b - 0.02), u));
+      plateRoot.updateMatrixWorld(true);
+      for (const [key, lab] of plate.labels) if (lab.mesh.visible && lab.mat.uniforms.uPrint.value > 0.04) visible.add(key as string);
+    }
+    return solveFrame(k.spec!, visible, cin.aspect, band);
+  });
+  if (typeof location !== 'undefined' && location.search.includes('wdcdebug')) console.warn('[wd-c] ink', JSON.stringify([...plate.labels].map(([k, l]) => [k, +l.ink.x.toFixed(2), +(l.ink.x + l.ink.w).toFixed(2), +l.ink.y.toFixed(2), +(l.ink.y + l.ink.h).toFixed(2)])));
+  if (typeof location !== 'undefined' && location.search.includes('wdcdebug')) console.warn('[wd-c] plate keys', JSON.stringify(KEYS.map((k, i) => [k.id, +k.t.toFixed(2), +(k.t + k.dur).toFixed(2), RECTS[i].x.toFixed(2), RECTS[i].y.toFixed(2), RECTS[i].h.toFixed(2)])));
+}
+
 function rectAt(t: number): Rect {
-  const keys = camKeys();
-  const R = plate.L.cam;
-  let cur: Rect = R[keys[0].to];
-  for (let i = 0; i < keys.length; i++) {
-    const k = keys[i];
+  let cur = RECTS[0];
+  for (let i = 0; i < KEYS.length; i++) {
+    const k = KEYS[i];
     if (t < k.t) break;
-    const target = R[k.to];
+    const target = RECTS[i];
     const u = k.dur > 0 ? minJerk(seg(t, k.t, k.t + k.dur)) : 1;
     // zoom in log space so pushes feel even
     const h = Math.exp(lerp(Math.log(cur.h), Math.log(target.h), u));
@@ -175,33 +362,31 @@ function rectAt(t: number): Rect {
   return cur;
 }
 
+/** is the camera making a quick move at t (the shutter shortens) */
+function whipping(t: number) {
+  return KEYS.some((k) => !k.slow && k.dur > 0 && t > k.t + 0.02 && t < k.t + k.dur - 0.02);
+}
+
 function plateCam(cin: Cinema, t: number) {
   const r = rectAt(t);
   const fov = cin.portrait ? PLATE_FOV.port : PLATE_FOV.land;
   const d = r.h / 2 / Math.tan((fov * Math.PI) / 360);
-  const L = plate.L;
-  // the framed figure sits LIFT above centre (clear of the low lyric); the lift fades out as the frame opens to the whole plate
-  const lift = (cin.portrait ? LIFT.port : LIFT.land) * r.h * (1 - smooth(seg(r.h, L.H * 0.6, L.H)));
-  // keep the frame on the sheet (it may show EDGE_MARGIN of the table past the plate's edge)
-  const hw = (r.h * cin.aspect) / 2;
-  const hh = r.h / 2;
-  const clampC = (c: number, half: number, size: number) => {
-    const lim = size / 2 + EDGE_MARGIN - half;
-    return lim > 0 ? Math.max(-lim, Math.min(lim, c)) : 0;
-  };
-  const cx = clampC(r.x, hw, L.W);
-  const cy = clampC(r.y - lift, hh, L.H);
-  const target = new THREE.Vector3(cx, cy, 0);
-  // a breath of drift, and the tilt
-  const dx = Math.sin(t * 0.23) * r.h * 0.004;
-  const dy = Math.sin(t * 0.19 + 1.1) * r.h * 0.003;
-  const pos = new THREE.Vector3(cx + dx, cy - Math.sin(TILT) * d + dy, Math.cos(TILT) * d);
+  const target = new THREE.Vector3(r.x, r.y, 0);
+  // the faintest breath of drift (well under a pixel a frame), and the tilt
+  const dx = Math.sin(t * 0.23) * r.h * 0.0025;
+  const dy = Math.sin(t * 0.19 + 1.1) * r.h * 0.002;
+  const pos = new THREE.Vector3(r.x + dx, r.y - Math.sin(TILT) * d + dy, Math.cos(TILT) * d);
   cin.shot(pos, target, { fov, aperture: APERTURE * r.h, focus: pos.distanceTo(target) });
 }
 
 // ───────────────────────────────────────────────────────────── the plate's state over time
 
 const sm = (t: number, a: number, b: number) => smooth(seg(t, a, b));
+/** when the plate camera arrives at key i (its labels print once it holds still) */
+const arrive = (id: string) => {
+  const k = KEYS.find((x) => x.id === id);
+  return k ? k.t + k.dur : cutIn;
+};
 
 function genTimes() {
   const d = (T.diamond - 0.25 - T.l1End) / 2.4;
@@ -209,7 +394,7 @@ function genTimes() {
 }
 
 function leafTimes() {
-  return Array.from({ length: 7 }, (_, k) => T.cells1End + LEAF_START + k * LEAF_GAP);
+  return Array.from({ length: 7 }, (_, k) => arrive('week') + LEAF_START + k * LEAF_GAP);
 }
 
 /** the swarm's hours (float) at t */
@@ -296,13 +481,13 @@ function posePlate(t: number) {
   for (const k of ['book', 'plate', 'drawn', 'printed', 'title']) lab(k, 1);
   // Fig. 1 and 2
   setPrint(grass.mats, 1);
-  lab('grass', sm(t, cutIn + 0.45, cutIn + 1.0));
+  lab('grass', sm(t, arrive('full'), arrive('full') + 0.4));
   const pa = sm(t, cutIn + 0.55, cutIn + 1.6);
   setPrint(alga.mats, pa);
   alga.group.visible = pa > 0.001;
   alga.pose(t, 2 * seg(t, cutIn + 2.5, T.a1 - 0.15));
-  lab('alga', sm(t, cutIn + 1.3, cutIn + 1.8));
-  lab('proof', sm(t, cutIn + 2.7, cutIn + 3.1));
+  lab('alga', sm(t, arrive('full') + 0.1, arrive('full') + 0.5));
+  lab('proof', sm(t, arrive('alga'), arrive('alga') + 0.4));
   // Fig. 3 the ribosome
   const pr = sm(t, T.a1 - 0.5, T.a1 + 0.6);
   const gr = 0.88 * sm(t, T.never, T.never + 0.8);
@@ -310,18 +495,18 @@ function posePlate(t: number) {
   ribo.group.visible = pr > 0.001;
   ribo.pose(t, Math.max(0, Math.min(t, T.never) - T.ribosomes) * ACID_RATE);
   lab('ribosome', sm(t, T.ribosomes - 0.3, T.ribosomes + 0.2));
-  lab('rate', sm(t, T.tiny - 0.25, T.tiny + 0.15));
+  lab('rate', sm(t, T.ribosomes + 0.1, T.ribosomes + 0.5));
   lab('added', sm(t, T.ribosomes, T.ribosomes + 0.3));
   lab('rna', sm(t, T.factories - 0.25, T.factories + 0.15));
   lab('protein', sm(t, T.factories - 0.1, T.factories + 0.3));
   lab('dagger', sm(t, T.never + 0.15, T.never + 0.5));
   // the magnified-from leader: a dotted ring on the cell, lines to the ribosome
-  (leader.material as THREE.ShaderMaterial).uniforms.uPrint.value = sm(t, T.cells1 - 0.35, T.cells1 + 0.15) * (1 - sm(t, T.cells1End + 0.4, T.cells1End + 0.9));
-  leader.visible = (leader.material as THREE.ShaderMaterial).uniforms.uPrint.value > 0.001;
+  (leader.material as THREE.ShaderMaterial).uniforms.uPrint.value = sm(t, T.cells1 - 0.15, T.cells1 + 0.3) * (1 - sm(t, T.cells1End + 0.4, T.cells1End + 0.9));
+  leader.visible = !plate.portrait && (leader.material as THREE.ShaderMaterial).uniforms.uPrint.value > 0.001;
   // Fig. 4 the week
-  week.print(sm(t, T.cells1End - 0.55, T.cells1End - 0.15));
+  week.print(sm(t, arrive('week') - 0.45, arrive('week')));
   week.pose(t, leafTimes());
-  lab('week', sm(t, T.cells1End - 0.4, T.cells1End));
+  lab('week', sm(t, arrive('week'), arrive('week') + 0.35));
   // Fig. 5 the tools, generation by generation
   const gt = genTimes();
   tools.forEach((g, k) => {
@@ -340,7 +525,7 @@ function posePlate(t: number) {
   machine.mesh.visible = pm > 0.001 && shrink < 0.999;
   place(machine.mesh, { ...L.machine, s: lerp(L.machine.s, L.swarm.s * 0.55, shrink) }, 0);
   machine.mesh.rotation.set(0.3 + Math.sin(t * 0.21) * 0.12, t * 0.32, 0.1);
-  lab('machine', sm(t, T.diamond, T.diamond + 0.4) * (1 - sm(t, T.copy, T.copy + 0.3)));
+  lab('machine', sm(t, arrive('machine'), arrive('machine') + 0.4) * (1 - sm(t, T.copy, T.copy + 0.3)));
   lab('elements', sm(t, T.machines - 0.1, T.machines + 0.35) * (1 - sm(t, T.copy, T.copy + 0.3)));
   // Fig. 7 the comparison
   const pw = sm(t, T.size - 0.55, T.size + 0.25);
@@ -352,12 +537,12 @@ function posePlate(t: number) {
   bird.group.visible = plane.group.visible = pw > 0.001;
   cellCopy.visible = cmachine.mesh.visible = pc > 0.001;
   cmachine.mesh.rotation.set(0.3, t * 0.32, 0.1);
-  for (const k of ['cBird', 'cPlane']) lab(k, pw);
-  for (const k of ['cCell', 'cMachine']) lab(k, pc);
-  lab('compare', sm(t, T.size - 0.25, T.size + 0.2));
+  for (const k of ['cBird', 'cPlane']) lab(k, sm(t, arrive('compare'), arrive('compare') + 0.35));
+  for (const k of ['cCell', 'cMachine']) lab(k, pc * sm(t, arrive('compare'), arrive('compare') + 0.35));
+  lab('compare', sm(t, arrive('compare') + 0.1, arrive('compare') + 0.5));
   // the swarm
   poseSwarm(t);
-  lab('swarm', sm(t, T.copy, T.copy + 0.3) * (1 - sm(t, T.coils + 0.5, T.coils + 0.9)));
+  lab('swarm', sm(t, arrive('swarm') - 0.2, arrive('swarm') + 0.15) * (1 - sm(t, T.coils + 0.5, T.coils + 0.9)));
   // Fig. 8 the coils
   coils.group.rotation.set(0, 0.6 + t * 0.16, 0);
   const pcoil = sm(t, T.coils + 0.45, T.shapes + 1.0);
@@ -365,7 +550,7 @@ function posePlate(t: number) {
   setPrint(coils.coilMats, pcoil);
   setPrint(coils.plasmaMats, pplasma);
   coilHolder.visible = pcoil > 0.001 || pplasma > 0.001;
-  lab('coils', sm(t, T.shapes, T.shapes + 0.4));
+  lab('coils', sm(t, arrive('coils'), arrive('coils') + 0.4));
   lab('reaction', sm(t, T.dream - 0.3, T.dream + 0.15));
 }
 
@@ -584,6 +769,8 @@ const section: CinemaSection = {
     leader = buildLeader(L.alga, L.ribosome);
     plateRoot.add(grass.group, alga.group, ribo.group, week.group, bird.group, plane.group, cellCopy, cmachine.mesh, swarm.mesh, coilHolder);
     ctx.group.add(plateRoot);
+    // solve the plate camera's framings from the layout (whole labels, the lyric band clear)
+    solveKeys(ctx.cin);
   },
   prepare(ctx, t) {
     if (shotAt(t) !== 'PLATE') return;
@@ -641,7 +828,7 @@ const section: CinemaSection = {
     }
   },
   lyrics: (ctx, t) => (shotAt(t) === 'OUT' ? { ...DAY, place: 'low' } : { ...NIGHT, place: ctx.cin.portrait ? PLATE_LYRIC.port : PLATE_LYRIC.land }),
-  shutter: (ctx, t) => (shotAt(t) === 'IN' ? SHUTTER.IN : SHUTTER.other),
+  shutter: (ctx, t) => (shotAt(t) === 'IN' ? SHUTTER.IN : shotAt(t) === 'PLATE' && whipping(t) ? SHUTTER.whip : SHUTTER.other),
 };
 
 /** move a figure's children so its bounding box is centred on the group's origin (so a Place is the figure's centre) */

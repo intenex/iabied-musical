@@ -51,15 +51,15 @@ export interface Layout {
   swarm: { spacing: number; s: number };
   /** label boxes (plate units: x, y = bottom-left) */
   labels: Record<LabelKey, FitBox>;
-  /** camera rects */
-  cam: Record<CamKey, Rect>;
+  /** the one hand-set camera rect: the cut onto the plate, close on the blade of grass (every other framing is
+   *  solved from the layout by v3.ts solveFrame: move a figure or a label and the cameras re-frame themselves) */
+  cam: { grassClose: Rect };
 }
 
 export type LabelKey =
   | 'grass' | 'alga' | 'proof' | 'ribosome' | 'rate' | 'added' | 'rna' | 'protein' | 'dagger'
   | 'week' | 'tools' | 'gen0' | 'gen1' | 'gen2' | 'gen3' | 'machine' | 'elements' | 'compare'
   | 'cBird' | 'cPlane' | 'cCell' | 'cMachine' | 'swarm' | 'coils' | 'reaction';
-export type CamKey = 'grassClose' | 'full' | 'alga' | 'ribo' | 'inCells' | 'week' | 'tools' | 'machine' | 'compare' | 'coils' | 'coilsClose';
 
 const LAND: Layout = {
   W: 16,
@@ -67,9 +67,9 @@ const LAND: Layout = {
   inset: [0.42, 0.62, 0.42, 0.62],
   // columns: grass (x < -5.9) · algae over week (≈ -4.4) · ribosome over tools (≈ -1.2) · machine / coils (2.4) · Fig. 7 (≈ 6)
   grass: { x: -6.6, y: -3.3, s: 1, rot: 0.04 },
-  alga: { x: -4.4, y: 2.2, s: 0.58 },
+  alga: { x: -4.6, y: 2.2, s: 0.58 },
   ribosome: { x: -1.3, y: 1.95, s: 0.56 },
-  week: { x: -4.4, y: -0.95, s: 1 },
+  week: { x: -4.6, y: -0.95, s: 1 },
   tools: [-2.55, -1.65, -0.75, 0.15].map((x) => ({ x, y: -0.9, s: 0.25 })),
   machine: { x: 2.4, y: 0.95, s: 0.82 },
   bird: { x: 5.1, y: 2.45, s: 0.48 },
@@ -80,43 +80,33 @@ const LAND: Layout = {
   swarm: { spacing: 0.98, s: 0.25 },
   labels: {
     grass: { x: -7.5, y: 3.35, w: 1.8, h: 0.45 },
-    alga: { x: -5.75, y: 0.55, w: 2.7, h: 0.6 },
-    proof: { x: -5.75, y: -0.08, w: 2.7, h: 0.56 },
+    alga: { x: -5.85, y: 0.55, w: 2.5, h: 0.6 },
+    proof: { x: -5.85, y: -0.08, w: 2.5, h: 0.56 },
     ribosome: { x: -2.95, y: 0.55, w: 3.3, h: 0.6 },
-    rate: { x: -0.6, y: 2.6, w: 1.3, h: 0.66 },
-    added: { x: -0.6, y: 2.2, w: 1.3, h: 0.36 },
+    rate: { x: -0.75, y: 2.6, w: 1.15, h: 0.66 },
+    added: { x: -0.75, y: 2.2, w: 1.15, h: 0.36 },
     rna: { x: -3.05, y: 1.82, w: 0.95, h: 0.28 },
     protein: { x: -1.75, y: 3.42, w: 1.25, h: 0.3 },
     dagger: { x: -2.95, y: 0.16, w: 3.3, h: 0.34 },
-    week: { x: -5.75, y: -2.1, w: 2.7, h: 0.5 },
+    week: { x: -5.85, y: -2.1, w: 2.5, h: 0.5 },
     tools: { x: -3.05, y: -2.1, w: 3.7, h: 0.5 },
     gen0: { x: -2.8, y: -0.36, w: 0.5, h: 0.28 },
     gen1: { x: -1.9, y: -0.36, w: 0.5, h: 0.28 },
     gen2: { x: -1.0, y: -0.36, w: 0.5, h: 0.28 },
     gen3: { x: -0.1, y: -0.36, w: 0.5, h: 0.28 },
-    machine: { x: 0.75, y: -1.55, w: 3.3, h: 0.6 },
-    elements: { x: 0.6, y: 2.78, w: 3.6, h: 0.5 },
+    machine: { x: 0.85, y: -1.55, w: 3.1, h: 0.6 },
+    elements: { x: 0.9, y: 2.78, w: 3.0, h: 0.5 },
     compare: { x: 4.3, y: -1.55, w: 3.15, h: 0.85 },
     cBird: { x: 4.3, y: 1.5, w: 1.6, h: 0.4 },
     cPlane: { x: 5.9, y: 1.5, w: 1.6, h: 0.4 },
     cCell: { x: 4.3, y: -0.62, w: 1.6, h: 0.4 },
     cMachine: { x: 5.9, y: -0.62, w: 1.6, h: 0.4 },
     swarm: { x: -1.5, y: 3.2, w: 3.0, h: 0.55 },
-    coils: { x: 0.75, y: -1.55, w: 3.3, h: 0.6 },
+    coils: { x: 0.85, y: -1.55, w: 3.1, h: 0.6 },
     reaction: { x: 0.85, y: 2.68, w: 3.1, h: 0.66 },
   },
   cam: {
     grassClose: { x: -6.45, y: 0.2, h: 1.5 },
-    full: { x: 0, y: 0, h: 9.9 },
-    alga: { x: -4.4, y: 1.6, h: 4.6 },
-    ribo: { x: -1.25, y: 2.05, h: 4.3 },
-    inCells: { x: -2.6, y: 1.85, h: 4.9 },
-    week: { x: -2.6, y: -0.3, h: 5.0 },
-    tools: { x: -1.3, y: -0.3, h: 4.6 },
-    machine: { x: 2.4, y: 1.0, h: 6.4 },
-    compare: { x: 5.2, y: 0.85, h: 6.0 },
-    coils: { x: 2.4, y: 1.05, h: 6.4 },
-    coilsClose: { x: 2.4, y: 1.7, h: 4.1 },
   },
 };
 
@@ -141,7 +131,7 @@ const PORT: Layout = {
   labels: {
     grass: { x: -4.05, y: 6.85, w: 1.6, h: 0.45 },
     alga: { x: -3.05, y: 4.5, w: 3.1, h: 0.6 },
-    proof: { x: -3.05, y: 3.95, w: 3.1, h: 0.5 },
+    proof: { x: -3.05, y: 3.95, w: 2.8, h: 0.5 },
     ribosome: { x: 0.35, y: 4.5, w: 3.75, h: 0.6 },
     rate: { x: 3.0, y: 6.3, w: 1.1, h: 0.6 },
     added: { x: 3.0, y: 5.95, w: 1.1, h: 0.32 },
@@ -167,16 +157,6 @@ const PORT: Layout = {
   },
   cam: {
     grassClose: { x: -3.45, y: 1.0, h: 2.6 },
-    full: { x: 0, y: 0, h: 16.9 },
-    alga: { x: -1.5, y: 5.7, h: 6.4 },
-    ribo: { x: 2.2, y: 5.7, h: 6.6 },
-    inCells: { x: 0.5, y: 5.0, h: 11.5 },
-    week: { x: -1.4, y: 3.0, h: 6.0 },
-    tools: { x: 2.2, y: 3.1, h: 6.8 },
-    machine: { x: 0.5, y: -0.6, h: 12.4 },
-    compare: { x: 0.5, y: -3.6, h: 12.4 },
-    coils: { x: 0.5, y: -0.6, h: 12.4 },
-    coilsClose: { x: 0.5, y: 1.0, h: 9.6 },
   },
 };
 
@@ -194,8 +174,32 @@ interface Label {
   canvas: HTMLCanvasElement;
   tex: THREE.CanvasTexture;
   box: FitBox;
+  /** the printed ink's own extent (plate units): what a camera framing must not cut (dynamic labels: the whole box) */
+  ink: FitBox;
   last?: string;
   print(v: number): void;
+}
+
+/** the extent of the drawn pixels of a label canvas, in plate units (null if blank) */
+function inkBox(canvas: HTMLCanvasElement, box: FitBox): FitBox | null {
+  const W = canvas.width;
+  const H = canvas.height;
+  const d = canvas.getContext('2d')!.getImageData(0, 0, W, H).data;
+  let x0 = W, x1 = -1, y0 = H, y1 = -1;
+  for (let y = 0; y < H; y += 2) {
+    for (let x = 0; x < W; x += 2) {
+      if (d[(y * W + x) * 4 + 3] > 24) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return null;
+  const sx = box.w / W;
+  const sy = box.h / H;
+  return { x: box.x + (x0 - 2) * sx, y: box.y + (H - y1 - 3) * sy, w: (x1 - x0 + 5) * sx, h: (y1 - y0 + 5) * sy };
 }
 
 function canvasFor(box: FitBox) {
@@ -252,7 +256,9 @@ export class Plate {
   sheet: THREE.Mesh;
   sheetMat: THREE.ShaderMaterial;
   labels = new Map<LabelKey | string, Label>();
+  portrait: boolean;
   constructor(portrait: boolean) {
+    this.portrait = portrait;
     this.L = portrait ? PORT : LAND;
     const L = this.L;
     this.sheetMat = plateMaterial(L.W, L.H, L.inset);
@@ -278,6 +284,7 @@ export class Plate {
       canvas,
       tex,
       box,
+      ink: inkBox(canvas, box) ?? box,
       print(v: number) {
         mat.uniforms.uPrint.value = v;
         mesh.visible = v > 0.001;
