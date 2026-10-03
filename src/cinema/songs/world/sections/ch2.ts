@@ -27,12 +27,11 @@ import { screenSpan } from '../video.ts';
  *  1  156.76 → "And"     the print changes as the chorus lands: View 2.9 → 3 (the sky bleaches, the
  *                        machines spread), the cartouche re-prints as No. 3 · HEAT HAZE
  *  2  "And the world goes on without you for a while"   the locked view, the swallows singing
- *  3  "Machines doubling every day"   the counters' inset prints on, ×2 / DAY climbs; the camera leans
- *                        toward the hills, where the machines are spreading
- *  4  "The world goes on without you, just a little while"   it eases back
+ *  3  "Machines doubling every day"   the counters' inset prints on, ×2 / DAY climbs; the machines spread
+ *                        over the hills as it climbs (chorusView)
+ *  4  "The world goes on without you, just a little while"
  *  5  "Then doubling every hour"   ×2 / HOUR races up and hits HEAT LIMIT on "hour" (faster than ch1, where
- *                        it hit at the end of the word); the lean to the hills again, harder; a printed
- *                        heat shimmer kicks; DAYS OR HOURS: THE SAME WALL, AND THE WALL IS HEAT.
+ *                        it hit at the end of the word); a printed heat shimmer kicks; DAYS OR HOURS: THE SAME WALL, AND THE WALL IS HEAT.
  *  6  "The world doesn't end when you die"   ×2 / DAY hits the line on "The" (in ch1 it took until
  *                        "longer"); the push to the swallows, still singing
  *  7  "But it doesn't last much longer anyway"   back to the locked view; the inset lifts off after the line;
@@ -57,8 +56,9 @@ const INSET_HEAT = { start: 0.45, end: 1 };
 const HOOK = { grow: 0.35, fieldLoss: 0.03, heatKick: 0.25 };
 /** the view's heat: at the start (v3 left it ≈ 0.5), as View 3 lands, and by the section's end (br opens at 0.55) */
 const HEAT = { start: 0.5, view3: 0.55, end: 0.6 };
-/** the lean toward the hills on the echo lines (0 = the locked view, 1 = the close framing of the hills) */
-const HILLS = { day: 0.1, hour: 0.14 };
+/** a lean toward the hills on the echo lines (0 = off, the locked view; 1 = the close framing of the hills). Off: even
+ *  0.1 swings the frame off the swallows (the hills' close pose looks far past them); the counters carry the echoes */
+const HILLS = { day: 0, hour: 0 };
 /** the push to the birds on l5 (0..1 of the close framing) */
 const PUSH_BIRDS = 0.5;
 /** a small camera kick when a counter hits the line */
