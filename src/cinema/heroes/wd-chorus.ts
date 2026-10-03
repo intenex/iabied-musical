@@ -263,7 +263,7 @@ export function countersBox(cin: Cinema): FitBox {
   const m = frameMargin(cin);
   if (cin.portrait) {
     // the Prussian sky above the wires, left of the cartouche (x ≥ W - m - 100)
-    return { x: m + 30, y: m + 40, w: cin.W - 2 * m - 30 - 150, h: Math.round(cin.H * 0.205) };
+    return { x: m + 30, y: m + 40, w: cin.W - 2 * m - 30 - 150, h: Math.round(cin.H * 0.235) };
   }
   // right of the sun, left of the cartouche, above the birds
   return { x: Math.round(cin.W * 0.405), y: m + 26, w: Math.round(cin.W * 0.43), h: Math.round(cin.H * 0.335) };
@@ -415,30 +415,35 @@ export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alp
   const ins = S * 0.022;
   c.strokeRect(x + ins, y + ins, w - 2 * ins, h - 2 * ins);
 
-  // ── layout
+  // ── layout: title band · [plot | the two counters' readouts] · footer caption
   const pad = S * 0.05;
-  const titleH = h * 0.13;
-  const capH = h * (pr ? 0.14 : 0.13);
-  const yLabW = w * (pr ? 0.17 : 0.15);
-  const xLabH = h * 0.1;
-  const limitGap = h * 0.1;
+  const titleH = h * 0.12;
+  const capH = h * 0.12;
+  const bodyY = y + band + titleH;
+  const bodyH = h - band - titleH - capH - pad * 0.4;
+  const plotW = w * (pr ? 0.6 : 0.62);
+  const readX = x + plotW + pad * 0.4;
+  const readW = x + w - pad - readX;
+  const yLabW = plotW * 0.24;
+  const xLabH = bodyH * 0.13;
+  const limitGap = bodyH * 0.14;
   const cx0 = x + pad + yLabW;
-  const cx1 = x + w - pad * 1.1;
-  const cyTop = y + band + titleH + limitGap;
-  const cyBot = y + h - pad * 0.6 - capH - xLabH;
+  const cx1 = x + plotW - pad * 0.4;
+  const cyTop = bodyY + limitGap;
+  const cyBot = bodyY + bodyH - xLabH;
   const N = s.N;
-  const DAYS = N * 1.12;
+  const DAYS = N * 1.08;
   const X = (days: number) => cx0 + (days / DAYS) * (cx1 - cx0);
   const Y = (dbl: number) => cyBot - (dbl / N) * (cyBot - cyTop);
 
-  // ── title band (white on the Prussian band's light end): title left, how-to-read right
+  // ── title band: title left, how-to-read right
   c.globalAlpha = (o.alpha ?? 1) * pKey;
   c.fillStyle = INK.key;
-  const tBox = { x: x + pad, y: y + band * 0.9, w: w * 0.5, h: titleH };
+  const tBox = { x: x + pad, y: y + band * 0.9, w: w * 0.55, h: titleH };
   drawFitted(c, fitText(c, W.title, tBox, { id: 'world/chorus/title', family: 'Fraunces', weight: 760, maxSize: titleH * 0.62, minSize: 10, maxLines: 1, upper: true, tracking: 0.06, valign: 'middle', padding: 1 }));
   c.fillStyle = 'rgba(26,23,20,0.78)';
-  const kBox = { x: x + w * 0.52, y: y + band * 0.9, w: w * 0.48 - pad, h: titleH };
-  drawFitted(c, fitText(c, W.key, kBox, { id: 'world/chorus/key', family: 'Fraunces', weight: 560, italic: true, maxSize: titleH * 0.46, minSize: 9, maxLines: 1, align: 'right', valign: 'middle', padding: 1 }));
+  const kBox = { x: x + w * 0.56, y: y + band * 0.9, w: w * 0.44 - pad, h: titleH };
+  drawFitted(c, fitText(c, W.key, kBox, { id: 'world/chorus/key', family: 'Fraunces', weight: 560, italic: true, maxSize: titleH * 0.5, minSize: 9, maxLines: 1, align: 'right', valign: 'middle', padding: 1 }));
 
   // ── the grid (printed pale Prussian): a rule every ten doublings, a tick every ten days
   c.globalAlpha = (o.alpha ?? 1) * pCol;
@@ -459,134 +464,137 @@ export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alp
   }
   // ── the axes (key)
   c.globalAlpha = (o.alpha ?? 1) * pKey;
-  brush(c, [[cx0, cyTop - limitGap * 0.4], [cx0, cyBot]], Math.max(1.6, S * 0.006), INK.key, 3, { taper: 0.05 });
+  brush(c, [[cx0, cyTop - limitGap * 0.3], [cx0, cyBot]], Math.max(1.6, S * 0.006), INK.key, 3, { taper: 0.05 });
   brush(c, [[cx0, cyBot], [cx1, cyBot]], Math.max(1.6, S * 0.006), INK.key, 4, { taper: 0.05 });
-  // y tick labels
   c.fillStyle = INK.key;
+  const tickH = Math.min(h * 0.06, (cyBot - cyTop) / 4);
   for (let k = 0; k < W.yTicks.length; k++) {
     const yy = Y((k * N) / (W.yTicks.length - 1));
-    const lb = { x: x + pad * 0.6, y: yy - h * 0.045, w: yLabW - pad * 0.5, h: h * 0.09 };
-    drawFitted(c, fitText(c, W.yTicks[k], lb, { id: `world/chorus/ytick-${k}`, family: 'Fraunces', weight: 600, maxSize: h * 0.05, minSize: 8, maxLines: 1, upper: true, align: 'right', valign: 'middle', tracking: 0.03, padding: 1 }));
+    const lb = { x: x + pad * 0.6, y: yy - tickH * 0.6, w: yLabW - pad * 0.3, h: tickH * 1.2 };
+    drawFitted(c, fitText(c, W.yTicks[k], lb, { id: `world/chorus/ytick-${k}`, family: 'Fraunces', weight: 650, maxSize: tickH * 0.85, minSize: 8, maxLines: 1, upper: true, align: 'right', valign: 'middle', tracking: 0.02, padding: 1 }));
   }
-  // x ticks + label
+  const tw = X(4) - X(0);
   for (let d = 0; d <= N; d += 10) {
-    const lb = { x: X(d) - w * 0.05, y: cyBot + h * 0.005, w: w * 0.1, h: xLabH };
-    drawFitted(c, fitText(c, String(d), lb, { id: `world/chorus/xtick-${d}`, family: 'Fraunces', weight: 600, maxSize: h * 0.05, minSize: 8, maxLines: 1, align: 'center', valign: 'middle', padding: 1 }));
+    const lb = { x: X(d) - tw / 2, y: cyBot + 2, w: tw, h: xLabH };
+    drawFitted(c, fitText(c, String(d), lb, { id: `world/chorus/xtick-${d}`, family: 'Fraunces', weight: 650, maxSize: xLabH * 0.75, minSize: 8, maxLines: 1, align: 'center', valign: 'middle', padding: 1 }));
   }
-  const xl = { x: X(N) + w * 0.03, y: cyBot + h * 0.005, w: cx1 - X(N) - w * 0.02 + pad, h: xLabH };
-  drawFitted(c, fitText(c, W.xLabel, xl, { id: 'world/chorus/xlabel', family: 'Fraunces', weight: 700, maxSize: h * 0.05, minSize: 8, maxLines: 1, upper: true, tracking: 0.08, align: 'left', valign: 'middle', padding: 1 }));
+  const xl = { x: X(N * 0.74), y: cyBot + 2, w: X(N * 0.186) - X(0), h: xLabH };
+  drawFitted(c, fitText(c, W.xLabel, xl, { id: 'world/chorus/xlabel', family: 'Fraunces', weight: 700, maxSize: xLabH * 0.7, minSize: 8, maxLines: 1, upper: true, tracking: 0.12, align: 'center', valign: 'middle', padding: 1 }));
 
   // ── HEAT LIMIT: the ruled vermilion line at N doublings, a bokashi of heat wiped down under it
   const ly = Y(N);
   c.globalAlpha = (o.alpha ?? 1) * pCol;
-  const gh = c.createLinearGradient(0, ly, 0, ly + (cyBot - cyTop) * 0.35);
-  gh.addColorStop(0, `rgba(217,71,43,${0.28 + s.flash * 0.3})`);
+  const hz = (cyBot - cyTop) * 0.3;
+  const gh = c.createLinearGradient(0, ly, 0, ly + hz);
+  gh.addColorStop(0, `rgba(217,71,43,${0.26 + s.flash * 0.3})`);
   gh.addColorStop(1, 'rgba(217,71,43,0)');
   c.fillStyle = gh;
-  c.fillRect(cx0 + 1, ly, cx1 - cx0 - 1, (cyBot - cyTop) * 0.35);
+  c.fillRect(cx0 + 1, ly, cx1 - cx0 - 1, hz);
   c.globalAlpha = (o.alpha ?? 1) * pKey;
-  const lw = Math.max(2.4, S * (0.012 + s.flash * 0.008));
-  brush(c, [[cx0 - pad * 0.3, ly + 0.8], [cx1, ly - 0.6]], lw, INK.limit, 9, { taper: 0.03, wobble: 0.6 });
-  // its label above the line, right; the note under it
+  const lw = Math.max(2.6, S * (0.013 + s.flash * 0.01));
+  brush(c, [[cx0 - pad * 0.3, ly + 0.8], [cx1 + pad * 0.2, ly - 0.6]], lw, INK.limit, 9, { taper: 0.03, wobble: 0.6 });
   c.fillStyle = INK.limit;
-  const limBox = { x: x + w * 0.42, y: ly - limitGap * 1.02, w: cx1 - (x + w * 0.42), h: limitGap * 0.95 };
-  drawFitted(c, fitText(c, W.limit, limBox, { id: 'world/chorus/limit', family: 'Fraunces', weight: 800, maxSize: limitGap * 0.82, minSize: 9, maxLines: 1, upper: true, tracking: 0.08, align: 'right', valign: 'bottom', padding: 1 }));
-  c.fillStyle = 'rgba(160,48,28,0.9)';
-  const noteBox = { x: x + w * 0.38, y: ly + 2, w: cx1 - (x + w * 0.38), h: h * 0.07 };
-  drawFitted(c, fitText(c, W.limitNote, noteBox, { id: 'world/chorus/limit-note', family: 'Fraunces', weight: 500, italic: true, maxSize: h * 0.045, minSize: 8, maxLines: 1, align: 'right', valign: 'top', padding: 1 }));
+  const limBox = { x: cx0 + (cx1 - cx0) * 0.3, y: ly - limitGap * 1.05, w: (cx1 - cx0) * 0.7 + pad * 0.2, h: limitGap };
+  drawFitted(c, fitText(c, W.limit, limBox, { id: 'world/chorus/limit', family: 'Fraunces', weight: 800, maxSize: limitGap * 0.85, minSize: 9, maxLines: 1, upper: true, tracking: 0.08, align: 'right', valign: 'bottom', padding: 1 }));
+  c.fillStyle = 'rgba(160,48,28,0.92)';
+  const noteBox = { x: cx0 + (cx1 - cx0) * 0.12, y: ly + 3, w: (cx1 - cx0) * 0.88, h: tickH * 1.1 };
+  drawFitted(c, fitText(c, W.limitNote, noteBox, { id: 'world/chorus/limit-note', family: 'Fraunces', weight: 520, italic: true, maxSize: tickH * 0.8, minSize: 8, maxLines: 1, align: 'right', valign: 'top', padding: 1 }));
 
-  // ── the two counters' lines
-  // ×2 / DAY: a staircase, one step per day (a doubling at each day's end), Prussian, its fill wiped under it
+  // ── ×2 / DAY: a staircase, one step per day (a doubling at each day's end), Prussian, its fill wiped under it
   const dSteps = s.day.steps;
-  const dWhole = Math.floor(dSteps + 1e-6);
+  const dWhole = Math.min(N, Math.floor(dSteps + 1e-6));
   const dayPts: [number, number][] = [[X(0), Y(0)]];
-  for (let k = 0; k < Math.min(dWhole, N); k++) {
-    dayPts.push([X(k + 1), Y(k)], [X(k + 1), Y(k + 1)]);
-  }
-  const dHeadX = dWhole >= N ? X(N) : X(dWhole + (dSteps - dWhole));
-  const dHeadY = Y(Math.min(N, dWhole));
-  if (dWhole < N) dayPts.push([dHeadX, dHeadY]);
+  for (let k = 0; k < dWhole; k++) dayPts.push([X(k + 1), Y(k)], [X(k + 1), Y(k + 1)]);
+  if (dWhole < N) dayPts.push([X(dSteps), Y(dWhole)]);
+  const dHead = dayPts[dayPts.length - 1];
   if (s.day.show > 0.01 && dayPts.length > 1) {
-    // the fill under the staircase (registration slipped a hair from the key)
     c.globalAlpha = (o.alpha ?? 1) * pCol * s.day.show * 0.9;
     c.save();
     c.translate(1.4, -1.0);
     c.beginPath();
     c.moveTo(dayPts[0][0], cyBot);
     for (const p of dayPts) c.lineTo(p[0], p[1]);
-    c.lineTo(dayPts[dayPts.length - 1][0], cyBot);
+    c.lineTo(dHead[0], cyBot);
     c.closePath();
     const gf = c.createLinearGradient(0, cyTop, 0, cyBot);
-    gf.addColorStop(0, 'rgba(31,58,104,0.62)');
-    gf.addColorStop(1, 'rgba(31,58,104,0.12)');
+    gf.addColorStop(0, 'rgba(31,58,104,0.66)');
+    gf.addColorStop(1, 'rgba(31,58,104,0.16)');
     c.fillStyle = gf;
     c.fill();
     c.fillStyle = grainFill(c);
     c.fill();
     c.restore();
     c.globalAlpha = (o.alpha ?? 1) * pKey * s.day.show;
-    brush(c, dayPts, Math.max(2, S * 0.008), INK.day, 21, { taper: 0.02, wobble: 0.3 });
+    brush(c, dayPts, Math.max(2.2, S * 0.009), INK.day, 21, { taper: 0.02, wobble: 0.3 });
   }
-  // ×2 / HOUR: the same 30 steps in 30 hours (1¼ days): a cliff hard by the axis, in sumi
+  // ── ×2 / HOUR: the same 30 steps in 30 hours (1¼ days): a cliff hard by the axis, in sumi
   const hSteps = s.hour.steps;
-  const hWhole = Math.floor(hSteps + 1e-6);
+  const hWhole = Math.min(N, Math.floor(hSteps + 1e-6));
   const hourPts: [number, number][] = [[X(0), Y(0)]];
-  for (let k = 0; k < Math.min(hWhole, N); k++) hourPts.push([X((k + 1) / 24), Y(k)], [X((k + 1) / 24), Y(k + 1)]);
-  if (hWhole < N) hourPts.push([X((hSteps) / 24), Y(hWhole)]);
-  const hHeadX = hourPts[hourPts.length - 1][0];
-  const hHeadY = hourPts[hourPts.length - 1][1];
+  for (let k = 0; k < hWhole; k++) hourPts.push([X((k + 1) / 24), Y(k)], [X((k + 1) / 24), Y(k + 1)]);
+  if (hWhole < N) hourPts.push([X(hSteps / 24), Y(hWhole)]);
+  const hHead = hourPts[hourPts.length - 1];
   if (s.hour.show > 0.01 && hourPts.length > 1) {
     c.globalAlpha = (o.alpha ?? 1) * pKey * s.hour.show;
-    brush(c, hourPts, Math.max(2.4, S * 0.01), INK.hour, 33, { taper: 0.02, wobble: 0.2 });
+    brush(c, hourPts, Math.max(2.6, S * 0.011), INK.hour, 33, { taper: 0.02, wobble: 0.2 });
   }
-
-  // ── the counters' tags (printed slips riding the heads)
-  const tagH = h * (pr ? 0.2 : 0.19);
-  const tagW = w * (pr ? 0.34 : 0.3);
-  const drawTag = (hx: number, hy: number, side: 'right' | 'left', ink: string, name: string, clock: string, note: string, count: number, show: number, hitAmt: number, id: string) => {
+  // the heads: printed dots (a pop when each reaches the line)
+  const dot = (p: [number, number], ink: string, show: number, hitAmt: number) => {
     if (show <= 0.01) return;
-    // the head: a printed dot
     c.globalAlpha = (o.alpha ?? 1) * show;
     c.fillStyle = ink;
     c.beginPath();
-    c.arc(hx, hy, Math.max(3, S * 0.016) * (1 + hitAmt * 0.6), 0, Math.PI * 2);
+    c.arc(p[0], p[1], Math.max(3.5, S * 0.017) * (1 + hitAmt * 0.7), 0, Math.PI * 2);
     c.fill();
-    // the slip, kept inside the chart and under the line
-    let tx = side === 'right' ? hx + S * 0.03 : hx - S * 0.03 - tagW;
-    tx = Math.max(cx0 + 4, Math.min(cx1 - tagW, tx));
-    let ty = hy - tagH * 0.5;
-    ty = Math.max(ly + h * 0.075, Math.min(cyBot - tagH - 3, ty));
+    c.strokeStyle = INK.sheet;
+    c.lineWidth = 1.5;
+    c.stroke();
+  };
+  dot(dHead, INK.day, s.day.show, s.day.hit);
+  dot(hHead, INK.hour, s.hour.show, s.hour.hit);
+
+  // ── the readouts: one printed slip per counter in the right column (hour on top, day under it)
+  const gap = bodyH * 0.06;
+  const slipH = (bodyH - gap) / 2;
+  const readout = (yy: number, ink: string, name: string, clock: string, note: string, count: number, show: number, hitAmt: number, id: string) => {
+    if (show <= 0.01) return;
     c.globalAlpha = (o.alpha ?? 1) * show;
     c.fillStyle = '#FBF5E6';
-    c.fillRect(tx, ty, tagW, tagH);
+    c.fillRect(readX, yy, readW, slipH);
     c.fillStyle = paperFill(c, '#FBF5E6');
-    c.fillRect(tx, ty, tagW, tagH);
+    c.fillRect(readX, yy, readW, slipH);
     c.strokeStyle = ink;
-    c.lineWidth = Math.max(1.4, S * 0.005);
-    c.strokeRect(tx, ty, tagW, tagH);
-    // a colour bar on the slip's left edge (its line's pigment)
+    c.lineWidth = Math.max(1.4, S * 0.005) * (1 + hitAmt);
+    c.strokeRect(readX, yy, readW, slipH);
     c.fillStyle = ink;
-    c.fillRect(tx, ty, Math.max(3, tagW * 0.035), tagH);
-    const ix = tx + tagW * 0.07;
-    const iw = tagW * 0.89;
-    // row 1: the counter's name (left) and its clock (right)
+    c.fillRect(readX, yy, Math.max(4, readW * 0.045), slipH);
+    const ix = readX + readW * 0.09;
+    const iw = readW * 0.86;
+    // the counter's name as a printed chip (sheet-coloured letters on its pigment)
+    const nr = fitText(c, name, { x: ix + slipH * 0.05, y: yy + slipH * 0.07, w: iw * 0.5, h: slipH * 0.27 }, { id: `${id}/name`, family: 'Fraunces', weight: 800, maxSize: slipH * 0.22, minSize: 8, maxLines: 1, upper: true, valign: 'middle', padding: 1 });
+    const nw = (nr.lines[0]?.w ?? iw * 0.4) + slipH * 0.12;
     c.fillStyle = ink;
-    drawFitted(c, fitText(c, name, { x: ix, y: ty + tagH * 0.04, w: iw * 0.5, h: tagH * 0.34 }, { id: `${id}/name`, family: 'Fraunces', weight: 800, maxSize: tagH * 0.3, minSize: 8, maxLines: 1, upper: true, valign: 'middle', padding: 1 }));
+    c.fillRect(ix - slipH * 0.02, yy + slipH * 0.07, nw, slipH * 0.27);
+    c.fillStyle = '#FBF5E6';
+    drawFitted(c, nr);
     c.fillStyle = WD.sumi;
-    drawFitted(c, fitText(c, clock, { x: ix + iw * 0.5, y: ty + tagH * 0.04, w: iw * 0.5, h: tagH * 0.34 }, { id: `${id}/clock`, family: 'Fraunces', weight: 700, maxSize: tagH * 0.28, minSize: 8, maxLines: 1, upper: true, align: 'right', valign: 'middle', tracking: 0.04, padding: 1 }));
-    // row 2: the count, big
-    drawFitted(c, fitText(c, commas(count), { x: ix, y: ty + tagH * 0.36, w: iw, h: tagH * 0.38 }, { id: `${id}/count`, family: 'Fraunces', weight: 700, maxSize: tagH * 0.36, minSize: 8, maxLines: 1, valign: 'middle', padding: 1 }));
-    // row 3: the unit (and the hour counter's note once it stops)
+    const cx = ix - slipH * 0.02 + nw + slipH * 0.14;
+    drawFitted(c, fitText(c, clock, { x: cx, y: yy + slipH * 0.05, w: Math.max(10, ix + iw - cx), h: slipH * 0.3 }, { id: `${id}/clock`, family: 'Fraunces', weight: 700, maxSize: slipH * 0.24, minSize: 8, maxLines: 1, upper: true, align: 'right', valign: 'middle', tracking: 0.04, padding: 1 }));
+    drawFitted(c, fitText(c, commas(count), { x: ix, y: yy + slipH * 0.34, w: iw, h: slipH * 0.38 }, { id: `${id}/count`, family: 'Fraunces', weight: 700, maxSize: slipH * 0.34, minSize: 8, maxLines: 1, valign: 'middle', padding: 1 }));
     c.fillStyle = 'rgba(26,23,20,0.72)';
-    drawFitted(c, fitText(c, note ? `${W.unit}  ${note}` : W.unit, { x: ix, y: ty + tagH * 0.72, w: iw, h: tagH * 0.24 }, { id: `${id}/unit`, family: 'Fraunces', weight: 600, maxSize: tagH * 0.18, minSize: 7, maxLines: 1, upper: true, tracking: 0.08, valign: 'middle', padding: 1 }));
+    drawFitted(c, fitText(c, W.unit, { x: ix, y: yy + slipH * 0.72, w: iw * 0.5, h: slipH * 0.24 }, { id: `${id}/unit`, family: 'Fraunces', weight: 600, maxSize: slipH * 0.17, minSize: 7, maxLines: 1, upper: true, tracking: 0.06, valign: 'middle', padding: 1 }));
+    if (note) {
+      c.fillStyle = WD.sumi;
+      drawFitted(c, fitText(c, note, { x: ix + iw * 0.5, y: yy + slipH * 0.7, w: iw * 0.5, h: slipH * 0.26 }, { id: `${id}/note`, family: 'Fraunces', weight: 700, italic: true, maxSize: slipH * 0.2, minSize: 7, maxLines: 1, align: 'right', valign: 'middle', padding: 1 }));
+    }
   };
-  drawTag(dHeadX, dHeadY, dHeadX > cx0 + (cx1 - cx0) * 0.6 ? 'left' : 'right', INK.day, W.day, W.dayClock(Math.min(N, dWhole)), '', Math.pow(2, Math.min(N, dWhole)), s.day.show, s.day.hit, 'world/chorus/tag-day');
-  drawTag(hHeadX, hHeadY, 'right', INK.hour, W.hour, W.hourClock(Math.min(N, hWhole)), s.hour.done ? W.hourNote : '', Math.pow(2, Math.min(N, hWhole)), s.hour.show, s.hour.hit, 'world/chorus/tag-hour');
+  readout(bodyY, INK.hour, W.hour, W.hourClock(hWhole), s.hour.done ? W.hourNote : '', Math.pow(2, hWhole), s.hour.show, s.hour.hit, 'world/chorus/tag-hour');
+  readout(bodyY + slipH + gap, INK.day, W.day, W.dayClock(dWhole), '', Math.pow(2, dWhole), s.day.show, s.day.hit, 'world/chorus/tag-day');
 
   // ── the footer caption: printed in once the hour counter hits the line
   if (s.caption > 0.01) {
     c.globalAlpha = (o.alpha ?? 1) * s.caption;
-    const fy = y + h - pad * 0.5 - capH;
+    const fy = y + h - pad * 0.4 - capH;
     c.strokeStyle = 'rgba(26,23,20,0.5)';
     c.lineWidth = 1;
     c.beginPath();
@@ -594,7 +602,7 @@ export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alp
     c.lineTo(x + w - pad, fy);
     c.stroke();
     c.fillStyle = WD.sumi;
-    drawFitted(c, fitText(c, W.caption, { x: x + pad, y: fy + 2, w: w - 2 * pad, h: capH - 2 }, { id: 'world/chorus/caption', family: 'Fraunces', weight: 700, maxSize: capH * 0.55, minSize: 9, maxLines: 1, upper: true, tracking: 0.05, align: 'center', valign: 'middle', padding: 2 }));
+    drawFitted(c, fitText(c, W.caption, { x: x + pad, y: fy + 2, w: w - 2 * pad, h: capH - 2 }, { id: 'world/chorus/caption', family: 'Fraunces', weight: 700, maxSize: capH * 0.6, minSize: 9, maxLines: 1, upper: true, tracking: 0.05, align: 'center', valign: 'middle', padding: 2 }));
   }
   c.restore();
 }

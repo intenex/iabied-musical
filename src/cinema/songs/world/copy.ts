@@ -106,9 +106,9 @@ export const B_CHORUS = {
   /** the time axis */
   xLabel: 'DAYS',
   /** the counters' clocks (n = doublings so far) */
-  dayClock: (n: number) => `DAY ${n}`,
-  hourClock: (n: number) => `HOUR ${n}`,
-  /** under the hour counter's clock once it stops: thirty hours */
+  dayClock: (n: number) => `${n} ${n === 1 ? 'DAY' : 'DAYS'}`,
+  hourClock: (n: number) => `${n} ${n === 1 ? 'HOUR' : 'HOURS'}`,
+  /** beside the hour counter's unit once it stops: thirty hours */
   hourNote: '= 1¼ DAYS',
   /** the counters' unit */
   unit: 'MACHINES',
