@@ -66,12 +66,18 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 - The take sings "Work the memory chips just right" (the lyric sheet's wording), so the score matches.
 - The final "try" is held from 160.0 to about 162.6, but its word ends at 160.3 in the timing. The line stays on screen until "Could it?" at 163.4.
 
+## Director reviews
+
+- **A (intro, ch1), round 1 (2026-10-02 evening, both aspects).** Strong; 4+ on most rows, Style 4. Round-2 notes sent: the lyric over the WOULD IT? panel at 28.6; lyric bands over busy bulbs and the portal in the wides (5.0, 9.0, 21.6, 26.0, and 9:16 5.0–9.0). A's last uncommitted edit (the puppets looking at fixed points, not the live camera) was committed as cb97eb7.
+- **C (v2, v3), round 1 (both aspects).** Excellent; Style 5, Idea 5 (X-ray film, blueprint, PLATE 9). Round-2 notes sent:
+  - three stacked type layers at 71.0;
+  - the lyric over WOULD IT? at 88.3 and 90.5;
+  - bin-tag legibility;
+  - the OOOH! sign too small at 73.5;
+  - the daylight reveal at 97.3 must read as sun;
+  - the blown background at 105.0.
+- **B:** the puppets' card shows its green back to camera; asked for the face to present by default.
+
 ## Next step
 
-**Paused at the 5-hour usage limit (2026-10-02, 98% used, resets 17:20 PDT).** A one-time scheduled task, `iabied-resume-no09` (17:25 PDT), resumes automatically.
-
-To resume (that task, or any new session):
-1. Read CLAUDE.md, docs/13-handoff.md, this file, and the builder notes in `docs/progress/09-notes/`.
-2. Relaunch qz-b, qz-c, qz-d and qz-e from [09-could-a-superintelligence-do-that-briefs.md](09-could-a-superintelligence-do-that-briefs.md), with "You are resuming builder X; read docs/progress/09-notes/qz-x.md …".
-3. Do the director's full-size review of A's intro and ch1 (both aspects, rubric including Style). Then send round-2 notes to every builder as each reports.
-4. New house rule (docs/07-cinema.md): pick shots from `sub.frameT`, move on `sub.t`. All builders have been told.
+Builders A–E were resumed after the usage reset (2026-10-02 17:25). The director waits for reports, reviews D, E and B at full size in both aspects (rubric including Style), and sends round-2 notes. Check usage every 30–45 minutes (docs/13-handoff.md, "Usage limits").
