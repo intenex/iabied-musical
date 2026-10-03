@@ -70,8 +70,8 @@ const CAM: Record<string, Cam> = {
   aP: { p0: V(-3.0, 0.8, 6.3), p1: V(-2.5, 0.84, 6.15), t0: V(-1.9, 0.95, 2.85), t1: V(-0.8, 1.5, 0.4), fov: 56 },
   b: { p0: V(1.25, 1.75, 0.45), p1: V(1.5, 1.72, 0.2), t0: V(5.25, 2.2, -2.7), t1: V(5.3, 2.25, -2.75), fov: 36 },
   bP: { p0: V(1.6, 1.75, 0.9), p1: V(1.8, 1.72, 0.7), t0: V(5.25, 2.2, -2.7), t1: V(5.3, 2.25, -2.75), fov: 54 },
-  c: { p0: V(0.6, 9.4, 13.4), p1: V(-0.6, 0.85, 4.75), t0: V(0, 2.0, -0.6), t1: V(-1.6, 0.62, 2.85), fov: 40 },
-  cP: { p0: V(0.5, 10.4, 15.0), p1: V(-0.7, 0.9, 5.4), t0: V(0, 2.6, -0.6), t1: V(-1.6, 0.7, 2.85), fov: 60 },
+  c: { p0: V(0.6, 9.4, 13.4), p1: V(-0.6, 0.85, 4.75), t0: V(0, 0.2, 1.0), t1: V(-1.6, 0.62, 2.85), fov: 40 },
+  cP: { p0: V(0.5, 10.4, 15.0), p1: V(-0.7, 0.9, 5.4), t0: V(0, 0.6, 0.6), t1: V(-1.6, 0.7, 2.85), fov: 60 },
   d: { p0: V(-3.2, 2.9, 1.3), p1: V(-3.35, 2.95, 1.05), fov: 30 },
   dP: { p0: V(-3.0, 3.0, 2.2), p1: V(-3.15, 3.05, 1.95), fov: 48 },
   e: { p0: V(-1.0, 0.55, 5.7), t0: V(-4.6, 2.2, -1.6), fov: 36 },
@@ -226,9 +226,11 @@ const section: CinemaSection = {
   },
   shutter: () => SHUTTER,
   lyrics(ctx, t): LyricLook {
-    const { s } = shotAt(t);
-    // the words sit high when the hero is low (the pit, the crane's landing), low over the boards and the wink
-    const place: LyricLook['place'] = s === 'g1' || s === 'g2' ? 'low' : 'high';
+    const { s, a, b } = shotAt(t);
+    // the words sit high when the hero is low (the pit, the crane's landing), low over the boards and the wink;
+    // in 9:16 the crane's high start has the logo up top, so the words ride low over the audience until it lands
+    const craneHigh = s === 'c' && ctx.cin.portrait && seg(t, a, b) < 0.75;
+    const place: LyricLook['place'] = s === 'g1' || s === 'g2' || craneHigh ? 'low' : 'high';
     return { ...CHORUS, place, pulse: ctx.clock.audio.kickP(t) };
   },
 };
