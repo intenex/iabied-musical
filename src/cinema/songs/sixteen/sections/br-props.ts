@@ -1,0 +1,475 @@
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { fitText, drawFitted } from '../../../kit/fit.ts';
+import { BR } from '../copy.ts';
+import { SH } from '../palette.ts';
+import { canvasTexture } from './br-paper.ts';
+
+/**
+ * The bridge's small props (builder E): THE DOOR's red seam (S1), THE PROOFS on
+ * the darkroom line (S5), THE CALENDAR (S7), THE PLUG and its city (S8). Each
+ * is a pure function of the times passed to update(). Words: copy.ts BR.
+ */
+
+const h1 = (n: number) => {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+};
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const sm = (x: number) => {
+  x = clamp01(x);
+  return x * x * (3 - 2 * x);
+};
+const std = (env: THREE.Texture, color: THREE.ColorRepresentation, rough = 0.7, metal = 0, envI = 0.05) => {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+  m.envMap = env;
+  m.envMapIntensity = envI;
+  return m;
+};
+
+// ================================================================ S1 THE DOOR's seam
+/**
+ * The darkroom's safelight leaking under its door into the dark hall: a thin hot red line at the threshold and a
+ * soft red pool on the floor. Origin = the door's centre at floor level (world: HALL.slots.darkroom.pos), +z = out
+ * into the hall (−z world: rotate the group by π).
+ */
+export class DoorSeam {
+  readonly group = new THREE.Group();
+  private line: THREE.MeshBasicMaterial;
+  private pool: THREE.ShaderMaterial;
+  constructor(w = 0.9) {
+    this.line = new THREE.MeshBasicMaterial({ color: new THREE.Color(SH.safelight).multiplyScalar(6) });
+    const l = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.008), this.line);
+    l.position.set(0, 0.006, 0.0);
+    this.group.add(l);
+    this.pool = new THREE.ShaderMaterial({
+      uniforms: { uCol: { value: new THREE.Color(SH.safelight) }, uK: { value: 1 } },
+      vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */ `uniform vec3 uCol; uniform float uK; varying vec2 vUv;
+        void main(){ vec2 q = vec2((vUv.x - 0.5) * 2.0, vUv.y); float a = exp(-q.y * 5.0) * (1.0 - smoothstep(0.55, 1.0, abs(q.x))) * (0.6 + 0.4 * exp(-q.y * 30.0));
+          gl_FragColor = vec4(uCol * a * 0.12 * uK, 1.0); }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.5, 1.4), this.pool);
+    p.rotation.x = -Math.PI / 2;
+    p.position.set(0, 0.002, 0.7);
+    this.group.add(p);
+  }
+  update(level: number) {
+    this.line.color.copy(new THREE.Color(SH.safelight)).multiplyScalar(6 * level);
+    this.pool.uniforms.uK.value = level;
+  }
+}
+
+// ================================================================ S5 THE PROOFS
+/**
+ * Three small proof prints pegged on the darkroom's drying line, each a photograph of one modest theorem (white
+ * on the print's black, a white border), and under each a grease-pencil note THEOREM (MINOR) ✓ that writes itself
+ * on its word. Origin = the line's point above the middle print (local to the darkroom group: put the group inside
+ * dr.group), +z toward the room's front.
+ */
+export class ProofPrints {
+  readonly group = new THREE.Group();
+  private ticks: { mesh: THREE.Mesh; mat: THREE.ShaderMaterial }[] = [];
+  private prints: THREE.Group[] = [];
+  /** the prints' spacing along the line (m) and size */
+  static readonly STEP = 0.2;
+  static readonly W = 0.11;
+  static readonly H = 0.14;
+  constructor(env: THREE.Texture, lineY: (x: number) => number, x0: number) {
+    BR.proofs.forEach((pf, i) => {
+      const g = new THREE.Group();
+      const x = x0 + (i - 1) * ProofPrints.STEP;
+      g.position.set(x, lineY(x) - 0.03, 0);
+      g.rotation.z = (h1(i * 3.1) - 0.5) * 0.05;
+      g.rotation.y = (h1(i * 5.3) - 0.5) * 0.2;
+      // the print: fibre paper, white border, the theorem as a photograph (white on black, a little glow)
+      const tex = canvasTexture(440, 560, (c) => {
+        c.fillStyle = '#ece8df';
+        c.fillRect(0, 0, 440, 560);
+        c.fillStyle = '#0b0b0b';
+        c.fillRect(28, 28, 384, 384);
+        const gr = c.createRadialGradient(220, 220, 20, 220, 220, 260);
+        gr.addColorStop(0, 'rgba(60,60,60,0.5)');
+        gr.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = gr;
+        c.fillRect(28, 28, 384, 384);
+        c.fillStyle = '#f2f2ee';
+        const r = fitText(c, pf.formula, { x: 44, y: 120, w: 352, h: 130 }, { id: `sixteen/br/proof-${i}`, family: 'Fraunces', weight: 600, italic: true, maxSize: 90, minSize: 24, align: 'center', valign: 'middle', maxLines: 1 });
+        drawFitted(c, r);
+        c.fillStyle = 'rgba(242,242,238,0.75)';
+        const n = fitText(c, pf.note, { x: 44, y: 260, w: 352, h: 60 }, { id: `sixteen/br/proof-note-${i}`, family: 'Fraunces', weight: 400, italic: true, maxSize: 44, minSize: 14, align: 'center', valign: 'middle', maxLines: 1 });
+        drawFitted(c, n);
+        c.fillStyle = '#2a2a2a';
+        const tg = fitText(c, BR.proofTag, { x: 30, y: 430, w: 380, h: 100 }, { id: `sixteen/br/proof-tag-${i}`, family: 'Martian Mono', weight: 600, maxSize: 40, minSize: 12, upper: true, align: 'center', valign: 'middle', maxLines: 1 });
+        drawFitted(c, tg);
+      });
+      const m = std(env, '#ffffff', 0.6, 0, 0.6);
+      m.map = tex;
+      m.side = THREE.DoubleSide;
+      const pm = new THREE.Mesh(new THREE.PlaneGeometry(ProofPrints.W, ProofPrints.H), m);
+      pm.position.y = -ProofPrints.H / 2;
+      g.add(pm);
+      // its peg
+      const peg = new THREE.Mesh(new RoundedBoxGeometry(0.011, 0.07, 0.013, 2, 0.003), std(env, '#b08c5c', 0.7, 0, 0.5));
+      peg.position.set(0, 0.0, 0.002);
+      g.add(peg);
+      // the grease-pencil tick (a waxy white stroke on the border), revealed along its length by a shader
+      const tickMat = new THREE.ShaderMaterial({
+        uniforms: { uU: { value: 0 }, uCol: { value: new THREE.Color(0.9, 0.9, 0.85) } },
+        vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: /* glsl */ `uniform float uU; uniform vec3 uCol; varying vec2 vUv;
+          float seg(vec2 p, vec2 a, vec2 b, out float h){ vec2 pa = p - a, ba = b - a; h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+          void main(){
+            vec2 p = vUv;
+            vec2 A = vec2(0.12, 0.5), B = vec2(0.38, 0.15), C = vec2(0.9, 0.9);
+            float h1, h2;
+            float d1 = seg(p, A, B, h1), d2 = seg(p, B, C, h2);
+            float L1 = length(B - A), L2 = length(C - B);
+            float s1 = h1 * L1 / (L1 + L2), s2 = (L1 + h2 * L2) / (L1 + L2);
+            float w = 0.07;
+            float m1 = (1.0 - smoothstep(w * 0.6, w, d1)) * step(s1, uU);
+            float m2 = (1.0 - smoothstep(w * 0.6, w, d2)) * step(s2, uU);
+            float m = max(m1, m2);
+            // wax: broken where the pencil skipped over the paper's tooth
+            float tooth = fract(sin(dot(floor(p * 90.0), vec2(12.9898, 78.233))) * 43758.5453);
+            m *= 0.65 + 0.35 * step(0.25, tooth);
+            if (m < 0.01) discard;
+            gl_FragColor = vec4(uCol * m * 0.02, m);
+          }`,
+        transparent: true,
+        depthWrite: false,
+      });
+      const tick = new THREE.Mesh(new THREE.PlaneGeometry(0.035, 0.035), tickMat);
+      tick.position.set(ProofPrints.W * 0.3, -ProofPrints.H + 0.022, 0.0012);
+      g.add(tick);
+      this.ticks.push({ mesh: tick, mat: tickMat });
+      this.prints.push(g);
+      this.group.add(g);
+    });
+  }
+  /** show: each print's arrival on the line (0..1, it swings up into place); ticks: each tick's 0..1 */
+  update(t: number, o: { show: number[]; ticks: number[] }) {
+    this.prints.forEach((g, i) => {
+      const s = clamp01(o.show[i] ?? 1);
+      g.visible = s > 0.001;
+      g.scale.setScalar(0.85 + 0.15 * sm(s));
+      // a little swing as the peg lets go
+      g.children[0].rotation.x = (1 - sm(s)) * 0.6 + Math.sin(t * 5 + i) * 0.03 * Math.exp(-Math.max(0, s - 0.99) * 4);
+      this.ticks[i].mat.uniforms.uU.value = clamp01(o.ticks[i] ?? 0);
+    });
+  }
+  /** a print's centre in world space */
+  printWorld(i: number, out = new THREE.Vector3()) {
+    const g = this.prints[i];
+    g.updateMatrixWorld(true);
+    return out.set(0, -ProofPrints.H / 2, 0).applyMatrix4(g.matrixWorld);
+  }
+}
+
+// ================================================================ S7 THE CALENDAR
+/**
+ * A tear-off desk calendar on its stand (a grey plastic easel, a spiral binding): white pages with a red season band
+ * and the day in big type, flipping over the rings one after another to the release day. No year, no date (the
+ * storyboard). Origin = its base centre on the desk, +z = its face.
+ */
+export class DeskCalendar {
+  readonly group = new THREE.Group();
+  private pages: THREE.Group[] = [];
+  private ring: THREE.Vector3;
+  private circle: THREE.Mesh;
+  private circleMat: THREE.ShaderMaterial;
+  /** page size (m) and the easel's lean (rad back from vertical) */
+  static readonly W = 0.16;
+  static readonly H = 0.13;
+  static readonly LEAN = 0.32;
+  constructor(env: THREE.Texture) {
+    const W = DeskCalendar.W;
+    const H = DeskCalendar.H;
+    const easel = new THREE.Group();
+    easel.rotation.x = -DeskCalendar.LEAN;
+    this.group.add(easel);
+    const base = new THREE.Mesh(new RoundedBoxGeometry(W + 0.02, 0.012, 0.11, 2, 0.004), std(env, '#3a3d40', 0.5, 0, 0.3));
+    base.position.set(0, 0.006, -0.03);
+    base.rotation.x = DeskCalendar.LEAN;
+    easel.add(base);
+    const back = new THREE.Mesh(new RoundedBoxGeometry(W + 0.02, H + 0.025, 0.006, 2, 0.003), std(env, '#3a3d40', 0.5, 0, 0.3));
+    back.position.set(0, (H + 0.025) / 2, -0.006);
+    easel.add(back);
+    // the spiral rings along the top
+    this.ring = new THREE.Vector3(0, H + 0.008, 0.004);
+    const ringMat = std(env, '#c8c8c8', 0.3, 1, 0.6);
+    for (let k = 0; k < 14; k++) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.0055, 0.0011, 6, 14), ringMat);
+      r.rotation.y = Math.PI / 2;
+      r.position.set(-W / 2 + 0.008 + (k * (W - 0.016)) / 13, this.ring.y, this.ring.z);
+      easel.add(r);
+    }
+    // the pages: the last one (the release day) at the back of the pad, flipping from the front
+    const days = BR.calendar.days;
+    days.forEach((day, i) => {
+      const tex = canvasTexture(640, 520, (c) => {
+        c.fillStyle = '#f4f1ea';
+        c.fillRect(0, 0, 640, 520);
+        c.fillStyle = '#c4302b';
+        c.fillRect(0, 34, 640, 96);
+        c.fillStyle = '#f4f1ea';
+        const s = fitText(c, BR.calendar.season, { x: 30, y: 40, w: 580, h: 84 }, { id: `sixteen/br/cal-season-${i}`, family: 'Big Shoulders Display', weight: 800, maxSize: 76, minSize: 20, upper: true, align: 'center', valign: 'middle', maxLines: 1, tracking: 0.12 });
+        drawFitted(c, s);
+        c.fillStyle = '#1b1b1b';
+        const d = fitText(c, day, { x: 30, y: 160, w: 580, h: 230 }, { id: `sixteen/br/cal-day-${i}`, family: 'Big Shoulders Display', weight: 900, maxSize: 210, minSize: 40, upper: true, align: 'center', valign: 'middle', maxLines: 1 });
+        drawFitted(c, d);
+        // punched holes along the top edge
+        c.fillStyle = '#2a2a2a';
+        for (let k = 0; k < 14; k++) {
+          c.beginPath();
+          c.arc(30 + (k * 580) / 13, 14, 6, 0, Math.PI * 2);
+          c.fill();
+        }
+      });
+      const m = std(env, '#ffffff', 0.85, 0, 0.3);
+      m.map = tex;
+      const back2 = std(env, '#e6e2d8', 0.9, 0, 0.3);
+      const pg = new THREE.Group();
+      pg.position.copy(this.ring);
+      const geo = new THREE.PlaneGeometry(W, H, 1, 8);
+      geo.translate(0, -H / 2 - 0.004, 0);
+      const front = new THREE.Mesh(geo, m);
+      const rear = new THREE.Mesh(geo, back2);
+      rear.rotation.y = Math.PI;
+      rear.position.z = -0.0002;
+      pg.add(front, rear);
+      // stack: earlier days in front
+      const order = days.length - 1 - i;
+      pg.position.z += order * 0.0009 + 0.001;
+      easel.add(pg);
+      this.pages.push(pg);
+    });
+    // the red marker circle drawn round the release day (and its note), written on
+    this.circleMat = new THREE.ShaderMaterial({
+      uniforms: { uU: { value: 0 }, uCol: { value: new THREE.Color('#d0201b') } },
+      vertexShader: /* glsl */ `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */ `uniform float uU; uniform vec3 uCol; varying vec2 vUv;
+        void main(){
+          vec2 q = (vUv - 0.5) * vec2(2.0, 2.0);
+          float a = atan(q.y, q.x); float s = fract((a + 3.14159) / 6.28318 + 0.15);
+          // an ellipse that overshoots its start (a hand-drawn loop: 1.15 turns)
+          float r = length(q * vec2(1.0, 1.0)) ;
+          float ring = 1.0 - smoothstep(0.035, 0.06, abs(r - 0.86 - 0.04 * sin(a * 2.0 + 1.0)));
+          float drawn = step(s, uU);
+          float m = ring * drawn;
+          if (m < 0.01) discard;
+          gl_FragColor = vec4(uCol * 0.6 * m, m * 0.9);
+        }`,
+      transparent: true,
+      depthWrite: false,
+    });
+    this.circle = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.95, H * 0.62), this.circleMat);
+    this.circle.position.set(0, this.ring.y - H * 0.6, this.ring.z + 0.0004);
+    easel.add(this.circle);
+  }
+  /** flips: the time each page flips over the rings (earliest page first); circle: 0..1 the marker loop */
+  update(t: number, o: { flips: number[]; circle: number }) {
+    const n = this.pages.length;
+    this.pages.forEach((pg, i) => {
+      // page i (0 = the first day) flips at flips[i]; the last page never flips
+      const tf = i < n - 1 ? o.flips[i] ?? Infinity : Infinity;
+      const u = clamp01((t - tf) / 0.22);
+      const e = u < 1 ? u * u * (3 - 2 * u) : 1;
+      // over the rings and down the back, with a little flutter
+      pg.rotation.x = -e * (Math.PI * 1.05) + (u > 0 && u < 1 ? Math.sin(u * Math.PI) * 0.12 : 0);
+      pg.visible = true;
+    });
+    this.circleMat.uniforms.uU.value = clamp01(o.circle) * 1.15;
+  }
+}
+
+// ================================================================ S8 THE PLUG
+/**
+ * A network switch on a shelf by a window at night: a row of ports with link lights, one taped UPLINK · THE WORLD.
+ * A fat cable's plug slides in, clicks, and its link light comes on green; then every port's light wakes (the
+ * world on the other end). Beyond the glass, the city's lights out of focus. Origin = the switch's front-centre,
+ * +z = out of its face (toward the camera), +y up.
+ */
+export class Uplink {
+  readonly group = new THREE.Group();
+  private plug: THREE.Group;
+  private leds: THREE.InstancedMesh;
+  private ledMat: THREE.ShaderMaterial;
+  private city: THREE.Points;
+  private cityMat: THREE.ShaderMaterial;
+  /** the port the plug goes into (local) */
+  static readonly PORT = new THREE.Vector3(0.06, 0.012, 0);
+  constructor(env: THREE.Texture, lens: Record<string, THREE.IUniform>) {
+    const g = this.group;
+    // the switch: a 1U steel box with a port field
+    const body = new THREE.Mesh(new RoundedBoxGeometry(0.44, 0.044, 0.25, 2, 0.003), std(env, '#2b2e31', 0.45, 0.6, 0.5));
+    body.position.set(0, 0, -0.125);
+    g.add(body);
+    const faceTex = canvasTexture(1760, 176, (c) => {
+      c.fillStyle = '#1c1e20';
+      c.fillRect(0, 0, 1760, 176);
+      // 24 ports in two rows (sockets drawn as dark rectangles with gold contacts)
+      for (let k = 0; k < 24; k++) {
+        const col = Math.floor(k / 2);
+        const row = k % 2;
+        const x = 240 + col * 100;
+        const y = 22 + row * 76;
+        c.fillStyle = '#050505';
+        c.fillRect(x, y, 70, 56);
+        c.fillStyle = '#7a6a3a';
+        for (let p = 0; p < 8; p++) c.fillRect(x + 8 + p * 7, y + 6, 4, 12);
+      }
+      c.fillStyle = '#9aa0a6';
+      const r = fitText(c, 'SWITCH 24', { x: 20, y: 60, w: 190, h: 56 }, { id: 'sixteen/br/switch-name', family: 'Martian Mono', weight: 600, maxSize: 30, minSize: 10, upper: true, align: 'left', valign: 'middle', maxLines: 1 });
+      drawFitted(c, r);
+    });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.44, 0.044), std(env, '#ffffff', 0.5, 0.2, 0.3));
+    (face.material as THREE.MeshStandardMaterial).map = faceTex;
+    face.position.z = 0.0002;
+    g.add(face);
+    // the UPLINK tape label above the port
+    const tape = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.016), std(env, '#ffffff', 0.85, 0, 0.2));
+    (tape.material as THREE.MeshStandardMaterial).map = canvasTexture(600, 128, (c) => {
+      c.fillStyle = '#e9e2c8';
+      c.fillRect(0, 0, 600, 128);
+      c.fillStyle = '#141414';
+      const r = fitText(c, BR.jack, { x: 16, y: 10, w: 568, h: 108 }, { id: 'sixteen/br/jack', family: 'Martian Mono', weight: 700, maxSize: 64, minSize: 14, upper: true, align: 'center', valign: 'middle', maxLines: 1 });
+      drawFitted(c, r);
+    });
+    tape.position.set(Uplink.PORT.x, 0.034, 0.003);
+    tape.rotation.z = -0.03;
+    g.add(tape);
+    // the link lights: one beside each port (instanced), lit in the shader by a per-port wake time
+    const ledGeo = new THREE.BoxGeometry(0.004, 0.003, 0.002);
+    this.ledMat = new THREE.ShaderMaterial({
+      uniforms: { uT: { value: 0 }, uWake: { value: 1e9 }, uLink: { value: 1e9 }, uCascade: { value: 0.06 } },
+      vertexShader: /* glsl */ `attribute float aK; varying float vK; void main(){ vK = aK; gl_Position = projectionMatrix * viewMatrix * modelMatrix * instanceMatrix * vec4(position, 1.0); }`,
+      fragmentShader: /* glsl */ `uniform float uT, uWake, uLink, uCascade; varying float vK;
+        float hsh(float n){ return fract(sin(n * 91.7) * 43758.5); }
+        void main(){
+          // the uplink (k = 0) comes on at uLink; the others cascade on from uWake, then flicker with traffic
+          float on = vK < 0.5 ? step(uLink, uT) : step(uWake + vK * uCascade, uT);
+          float act = step(0.35, hsh(floor(uT * 18.0) + vK * 13.0));
+          vec3 green = vec3(0.25, 2.6, 0.7);
+          vec3 amber = vec3(2.2, 1.1, 0.15);
+          vec3 c = mix(vec3(0.004), green * (0.55 + 0.45 * act), on);
+          if (vK < 0.5 && uT > uLink + 0.35) c += amber * act * 0.5;
+          gl_FragColor = vec4(c, 1.0);
+        }`,
+    });
+    this.leds = new THREE.InstancedMesh(ledGeo, this.ledMat, 24);
+    const aK = new Float32Array(24);
+    const m = new THREE.Matrix4();
+    // index 0 = the uplink port's light; the rest cascade outward from it
+    const ports: THREE.Vector3[] = [];
+    for (let k = 0; k < 24; k++) {
+      const col = Math.floor(k / 2);
+      const row = k % 2;
+      ports.push(new THREE.Vector3(-0.22 + (240 + col * 100 + 82) / 4000, 0.022 - (22 + row * 76 + 10) / 4000, 0.001));
+    }
+    const up = ports.findIndex((p) => Math.abs(p.x - Uplink.PORT.x) < 0.02 && p.y > 0);
+    const orderIdx = ports.map((p, k) => ({ k, d: p.distanceTo(ports[up >= 0 ? up : 0]) })).sort((a, b) => a.d - b.d);
+    orderIdx.forEach(({ k }, rank) => {
+      m.makeTranslation(ports[k].x, ports[k].y, ports[k].z);
+      this.leds.setMatrixAt(rank, m);
+      aK[rank] = rank;
+    });
+    const uplinkPort = ports[up >= 0 ? up : 0];
+    Uplink.PORT.set(uplinkPort.x - 0.012, uplinkPort.y - 0.004, 0);
+    this.leds.geometry.setAttribute('aK', new THREE.InstancedBufferAttribute(aK, 1));
+    g.add(this.leds);
+    // the plug and its fat cable (the cable curves back and away toward the window)
+    this.plug = new THREE.Group();
+    const housing = new THREE.Mesh(new RoundedBoxGeometry(0.0135, 0.011, 0.024, 2, 0.0015), new THREE.MeshPhysicalMaterial({ color: '#cfe0e8', roughness: 0.15, transmission: 0.6, thickness: 0.01, envMap: env, envMapIntensity: 0.6 }));
+    housing.position.z = 0.012;
+    const latch = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.002, 0.018), housing.material);
+    latch.position.set(0, 0.0065, 0.016);
+    latch.rotation.x = -0.15;
+    const boot = new THREE.Mesh(new RoundedBoxGeometry(0.016, 0.0135, 0.03, 2, 0.003), std(env, '#2a62c9', 0.5, 0, 0.3));
+    boot.position.z = 0.037;
+    const cablePts = [new THREE.Vector3(0, 0, 0.05), new THREE.Vector3(0, -0.004, 0.12), new THREE.Vector3(0.05, -0.05, 0.28), new THREE.Vector3(0.2, -0.16, 0.42), new THREE.Vector3(0.45, -0.3, 0.5)];
+    const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cablePts), 48, 0.0042, 10), std(env, '#2a62c9', 0.55, 0, 0.3));
+    this.plug.add(housing, latch, boot, cable);
+    g.add(this.plug);
+    // the shelf it sits on
+    const shelf = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.02, 0.5), std(env, '#1f1d1b', 0.6, 0, 0.2));
+    shelf.position.set(0, -0.032, -0.15);
+    g.add(shelf);
+    // the city beyond the window (points that defocus themselves, as dust.ts): warm windows, cool streetlights
+    const N = 1400;
+    const pos = new Float32Array(N * 3);
+    const col = new Float32Array(N * 3);
+    const seed = new Float32Array(N);
+    for (let i = 0; i < N; i++) {
+      const d = 30 + 220 * h1(i * 1.7) ** 1.5;
+      const ax = (h1(i * 2.3) - 0.5) * 1.6;
+      pos.set([Math.sin(ax) * d, -2 + (h1(i * 3.1) ** 3) * 18 * (60 / d) - 0.02 * d, -Math.cos(ax) * d], i * 3);
+      const warm = h1(i * 4.7) > 0.35;
+      const c = warm ? [1.0, 0.72, 0.38] : [0.62, 0.78, 1.0];
+      col.set(c, i * 3);
+      seed[i] = h1(i * 5.9);
+    }
+    const cg = new THREE.BufferGeometry();
+    cg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    cg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    cg.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    this.cityMat = new THREE.ShaderMaterial({
+      uniforms: { ...lens, uT: { value: 0 }, uAmt: { value: 1 } },
+      vertexShader: /* glsl */ `
+        attribute float seed; attribute vec3 color; uniform float uFocus, uCoC, uPxH, uT;
+        uniform mat4 uBaseView, uBaseProj; varying float vA; varying float vSoft; varying vec3 vC;
+        void main(){
+          vec4 mv = uBaseView * modelMatrix * vec4(position, 1.0);
+          gl_Position = uBaseProj * mv;
+          float z = max(0.2, -mv.z);
+          float core = (0.8 + 1.6 * seed) * uPxH * 0.06 / z;
+          float coc = uCoC * abs(1.0 / z - 1.0 / uFocus);
+          float size = max(core, coc);
+          gl_PointSize = clamp(size, 1.0, 140.0);
+          float tw = 0.85 + 0.15 * sin(uT * (1.0 + seed * 3.0) + seed * 40.0);
+          vA = (0.3 + 0.7 * fract(seed * 7.3)) * tw * clamp((core * core) / (size * size), 0.02, 1.0);
+          vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
+          vC = color;
+        }`,
+      fragmentShader: /* glsl */ `uniform float uAmt; varying float vA; varying float vSoft; varying vec3 vC;
+        void main(){
+          vec2 c = gl_PointCoord - 0.5; float r = sqrt(dot(c, c)) * 2.0; if (r > 1.0) discard;
+          float fall = mix(1.0 - r * r, 0.85 + 0.15 * smoothstep(0.7, 0.98, r), vSoft) * (1.0 - smoothstep(0.92, 1.0, r));
+          gl_FragColor = vec4(vC * vA * uAmt * fall * 1.6, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.city = new THREE.Points(cg, this.cityMat);
+    this.city.frustumCulled = false;
+    this.city.position.set(0, 0, -2.5);
+    g.add(this.city);
+    // the window frame between (a dark mullion, so the city reads as through glass)
+    const mull = std(env, '#0c0c0c', 0.5, 0.3, 0.3);
+    for (const [w, h, x, y] of [
+      [0.05, 3, -0.7, 0.8],
+      [0.05, 3, 0.9, 0.8],
+      [3, 0.05, 0, 0.35],
+    ] as const) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), mull);
+      b.position.set(x, y, -1.2);
+      g.add(b);
+    }
+  }
+  /** plug 0..1 (0 = held 6 cm out, 1 = clicked home); link = when its light comes on; wake = when the rest cascade on */
+  update(t: number, o: { plug: number; link: number; wake: number; city?: number }) {
+    const u = clamp01(o.plug);
+    // a slide with a firm last millimetre (the latch clicking)
+    const d = 0.06 * (1 - sm(u)) + (u > 0.97 ? -0.0006 * Math.exp(-(t - o.link) * 30) : 0);
+    this.plug.position.set(Uplink.PORT.x, Uplink.PORT.y, d - 0.008);
+    this.ledMat.uniforms.uT.value = t;
+    this.ledMat.uniforms.uLink.value = o.link;
+    this.ledMat.uniforms.uWake.value = o.wake;
+    this.cityMat.uniforms.uT.value = t;
+    this.cityMat.uniforms.uAmt.value = o.city ?? 1;
+  }
+}

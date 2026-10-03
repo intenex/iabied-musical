@@ -50,6 +50,7 @@ import { DARKROOM } from '../songs/sixteen/copy.ts';
  *   dr.anchor(name, out?)  world point: 'dev' | 'stop' | 'fix' | 'line' | 'timer' | 'enlarger' | 'safelight' | 'door'
  *   dr.light               { safelight: THREE.PointLight, room: THREE.PointLight } (posed by update)
  *   SEED_PATH              the seed motif as a 2D path in a unit box (for anyone drawing seeds elsewhere)
+ *   DR, darkroomLineY(x)   the room's local layout, and the drying line's height at local x (to peg your own prints)
  *
  * Local layout (metres; +y up, the back wall at z = -0.75, the door in the front wall at z = 2.4): the sink along
  * the back wall x ∈ [-0.15, 1.75] (trays at x = 0.30, 0.82, 1.34, z = -0.40, floor y ≈ 0.82); the dry bench
@@ -74,6 +75,13 @@ export const DR = {
   door: new THREE.Vector3(-0.9, 1.0, 2.4),
   shelf: { y: 1.58, d: 0.2 },
 };
+
+/** the drying line's height at local x (it sags in the middle): for anything you peg on it */
+export function darkroomLineY(x: number) {
+  const L = DR.line;
+  const u = (x - L.x0) / (L.x1 - L.x0);
+  return L.y - L.sag * 4 * u * (1 - u);
+}
 
 /** the seed motif: a teardrop with a seam, in a unit box (0..1), drawn with Path2D or traced as a light path */
 export const SEED_PATH = 'M0.5 0.02 C0.78 0.22 0.9 0.5 0.84 0.72 C0.78 0.92 0.62 0.99 0.5 0.99 C0.38 0.99 0.22 0.92 0.16 0.72 C0.1 0.5 0.22 0.22 0.5 0.02 Z';

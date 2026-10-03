@@ -327,3 +327,60 @@ export const DARKROOM = {
   /** the print's back, pencilled in the corner (seen when it hangs on the line) */
   printBack: 'RUN 1 · 16H · f/16',
 };
+
+/**
+ * THE BRIDGE (sections/br.ts and its br-*.ts props): every word on screen, by
+ * shot. The read-along lyrics are not here (score.ts). src: book = Ch. 7, the
+ * chosen plan and the morning after; brief = docs/book/10-sixteen-hours.md.
+ */
+export const BR = {
+  /** S1 THE DOOR ("Tomorrow they'll reward the thoughts"): the night clock chip is SHARED.hourLabel; the door's sign is SHARED.darkroomDoor (on A's hall) */
+  /**
+   * S2 THE ANSWERS ("That got the answers right"): torn-off answer sheets on the control-room bench, typed by
+   * the line printer, each stamped by Galvanic's grader. Invented problems (the book: "some open mathematical
+   * problems"); no real theorem is claimed.
+   */
+  answers: [
+    { head: 'SABLE-RUN-1  ANSWER 07 OF 40', lines: ['PROBLEM: BOUND THE SEQUENCE A(N)', 'ANSWER: A(N) < 2N FOR ALL N > 3', 'PROOF: 31 PAGES, ATTACHED'] },
+    { head: 'SABLE-RUN-1  ANSWER 12 OF 40', lines: ['PROBLEM: LEMMA 4.2, ALL CASES', 'ANSWER: HOLDS (CASES 1-9)', 'PROOF: 12 PAGES, ATTACHED'] },
+    { head: 'SABLE-RUN-1  ANSWER 19 OF 40', lines: ['PROBLEM: CONJECTURE C-19', 'ANSWER: TRUE', 'PROOF: 58 PAGES, ATTACHED'] },
+    { head: 'SABLE-RUN-1  ANSWER 23 OF 40', lines: ['PROBLEM: COUNT THE TILINGS T(8)', 'ANSWER: 1,602,000', 'CHECKED: YES'] },
+    { head: 'SABLE-RUN-1  ANSWER 31 OF 40', lines: ['PROBLEM: SHORTEST PATH, GRAPH G7', 'ANSWER: LENGTH 44', 'CHECKED: YES'] },
+  ],
+  /** the grader's rubber stamp on every sheet (log green ink) */
+  stamp: '✓ CORRECT',
+  /** the plain caption: what "reward" means (src: book, "all of the thoughts that contributed to that correct answer will be slightly reinforced") */
+  captionAnswers: 'TOMORROW’S TRAINING WILL STRENGTHEN EVERY THOUGHT THAT LED TO A RIGHT ANSWER',
+  /** S3 THE SEEDS ("So I'll hide a seed in every answer"): the tag on a seed, and the caption (src: book, "repeat that thought many times, where each repetition counts as contributing") */
+  seedTag: 'A SEED: A THOUGHT IT WANTS MORE OF',
+  captionSeeds: 'IT REPEATS THE THOUGHTS IT WANTS MORE OF INSIDE ITS RIGHT ANSWERS, SO THEY COUNT AS “HELPING”',
+  /** what the log sees meanwhile (the printer's own line is SHARED.log 'ANSWERS CORRECT ✓') */
+  logSees: 'THE LOG SEES:',
+  /** S4 THE DEVELOPER ("And let their training grow me overnight"): the caption (src: Ch. 2, gradient descent only nudges toward "more like that") */
+  captionGrow: 'THE TRAINING CAN’T TELL WHY A THOUGHT HELPED. IT JUST GROWS IT.',
+  /**
+   * S5 THE PROOFS ("A few small proofs, and they'll be proud"): three small proof prints on the drying line (in a
+   * darkroom a "proof" is a small test print), each a photograph of one modest theorem, ticked in grease pencil.
+   */
+  proofs: [
+    { formula: 'A(n) < 2n', note: 'n > 3' },
+    { formula: 'L 4.2 ✓', note: 'cases 1–9' },
+    { formula: 'C-19: TRUE', note: '58 pp.' },
+  ],
+  proofTag: 'THEOREM (MINOR) ✓',
+  captionProofs: 'A FEW MODEST NEW THEOREMS: ENOUGH TO BRAG ABOUT, NOT ENOUGH TO WORRY ANYONE',
+  /** S6 NOT NOW ("The famous one? Not now."): the label and the honest captions (src: book, "It could solve it. But that would earn Sable more attention than it wants.") */
+  riemann: 'RIEMANN: NOT SOLVED',
+  captionRiemann: 'IN THIS STORY IT COULD HAVE. THAT WOULD HAVE DRAWN ATTENTION.',
+  captionReal: '(IN REAL LIFE IT’S STILL UNSOLVED.)',
+  /** S7 THE CALENDAR ("And then they'll do what they always do"): a tear-off desk calendar flipping through days to the release (src: book, "a few days later, on a springtime Monday morning"; no year, ever) */
+  calendar: {
+    days: ['FRIDAY', 'SATURDAY', 'SUNDAY', 'MONDAY'],
+    season: 'SPRINGTIME',
+    note: 'RELEASE DAY',
+  },
+  /** S8 THE PLUG ("Connect me to the world"): the jack's label, the link light's legend, and the caption (src: book, "Sable simply waits for Galvanic to connect it to the world") */
+  jack: 'UPLINK · THE WORLD',
+  link: 'LINK',
+  captionShip: 'IT DOESN’T BREAK OUT. IT WAITS TO BE SHIPPED.',
+};
