@@ -254,8 +254,9 @@ export const ARM_DEFS: Record<PuppetKind, Record<ArmPose, PoseDef>> = {
       R: { w: [0.3, 1.22, 0.48], fing: [0.1, 0.1, 1], palm: [-0.3, -0.7, 0.2], pole: [0.4, -0.8, -0.3], hand: 'point' },
     },
     crossArms: {
-      L: { w: [-0.14, 1.08, 0.24], fing: [-1, 0.2, -0.15], palm: [0, -0.2, -1], pole: [0.7, -0.6, 0.1], hand: 'relaxed' },
-      R: { w: [-0.11, 1.03, 0.28], fing: [-1, 0.12, -0.2], palm: [0, -0.2, -1], pole: [0.7, -0.6, 0.1], hand: 'relaxed' },
+      // folded high on the chest: forearms stacked, each hand tucked against the other arm's sleeve
+      L: { w: [-0.105, 1.165, 0.2], fing: [-0.9, 0.35, -0.3], palm: [0.1, -0.3, -1], pole: [0.8, -0.55, 0.15], hand: 'relaxed' },
+      R: { w: [-0.085, 1.115, 0.235], fing: [-0.9, 0.15, -0.35], palm: [0.1, -0.2, -1], pole: [0.8, -0.55, 0.15], hand: 'relaxed' },
     },
     scoff: {
       L: { w: [0.2, 0.98, 0.34], fing: [-0.15, -0.35, 1], palm: [0, -1, 0], pole: [0.5, -0.6, -0.6], hand: 'relaxed' },
@@ -721,7 +722,7 @@ export class Puppet {
       const sb = side === 'L' ? P.bones.upperL : P.bones.upperR;
       const rest = side === 'L' ? P.rig.J.shoulderL : [-P.rig.J.shoulderL[0], P.rig.J.shoulderL[1], P.rig.J.shoulderL[2]];
       sb.position.set(rest[0] - P.rig.J.chest[0], rest[1] - P.rig.J.chest[1] + acc.shrug * 0.12, rest[2] - P.rig.J.chest[2]);
-      P.setHand(side, acc.hand);
+      P.setHand(side, acc.hand, wr);
     }
   }
 

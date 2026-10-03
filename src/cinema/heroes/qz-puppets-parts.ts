@@ -165,7 +165,8 @@ export interface PuppetParts {
   anchors: Record<'head' | 'eyes' | 'mouth' | 'chest' | 'top' | 'handL' | 'handR' | 'card' | 'mic' | 'feet' | 'gripL' | 'gripR', THREE.Object3D>;
   face(f: FaceState): void;
   props(p: { card: number; cardText?: string; cardOut?: number; mic: boolean; t: number }): void;
-  setHand(side: Side, h: HandShape): void;
+  /** finger shape; wrist = the hand bone's local rotation (keeps the hand's forearm stub along the forearm) */
+  setHand(side: Side, h: HandShape, wrist?: THREE.Quaternion): void;
   spheres(): Sphere[];
 }
 
@@ -405,7 +406,7 @@ interface HandRig {
   root: THREE.Group;
   bones: THREE.Bone[];
   mirror: boolean;
-  set(h: HandShape): void;
+  set(h: HandShape, wrist?: THREE.Quaternion): void;
   /** world point given in a bone's local frame (ay-hand units) */
   pt(b: number, x: number, y: number, z: number, out?: THREE.Vector3): THREE.Vector3;
   spheres(side: Side): Sphere[];
@@ -442,12 +443,19 @@ function buildHandRig(geo: THREE.BufferGeometry, mat: THREE.Material, side: Side
     root,
     bones,
     mirror,
-    set(h: HandShape) {
+    set(h: HandShape, wrist?: THREE.Quaternion) {
       const F = boneFrames(ayPose(h));
       bones.forEach((b, i) => {
         b.matrix.copy(fix(F[i]));
         b.matrixWorldNeedsUpdate = true;
       });
+      // the forearm stub (bone 0) stays along the puppet's forearm whatever the wrist does:
+      // R = M⁻¹ · wrist⁻¹ · M in the hand root's frame (M = the root's fixed orientation)
+      if (wrist) {
+        const M = root.quaternion;
+        const R = M.clone().invert().multiply(wrist.clone().invert()).multiply(M);
+        bones[0].matrix.premultiply(new THREE.Matrix4().makeRotationFromQuaternion(R));
+      }
     },
     pt(b, x, y, z, out = new THREE.Vector3()) {
       return out.set(x, y, mirror ? -z : z).applyMatrix4(bones[b].matrixWorld);
@@ -832,8 +840,8 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
       anchors.handL.position.copy(root.worldToLocal(hands.L.pt(1, 0.055, -0.012, 0)));
       anchors.handR.position.copy(root.worldToLocal(hands.R.pt(1, 0.055, -0.012, 0)));
     },
-    setHand(side, h) {
-      hands[side].set(h);
+    setHand(side, h, wrist) {
+      hands[side].set(h, wrist);
     },
     spheres() {
       root.updateMatrixWorld(true);

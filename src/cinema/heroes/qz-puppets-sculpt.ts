@@ -681,11 +681,38 @@ function skepticBody(T: Tagged, part: 'upper' | 'legs' = 'upper') {
   // ---- the shirt collar, and the red bow tie
   T.add(placed(torus([0, 0, 0], 0.061, 0.0105), [0, 1.348, -0.012], new THREE.Euler(0.42, 0, 0)), BI.neck, 0.004, SH);
   for (const s of [1, -1]) T.add(cone([s * 0.02, 1.345, 0.062], [s * 0.044, 1.312, 0.083], 0.007, 0.004), BI.chest, 0.003, SH); // collar points
-  const tie: V3 = [0, 1.329, 0.084];
-  T.add(ellipsoid(tie, [0.0115, 0.0125, 0.0095]), BI.neck, 0.002, SR.bowtie); // the knot
+  // THE BOW TIE: a crisp butterfly in deep red silk: two wings pinched into a knot, each wing flaring out to
+  // a notched end with a fold across it (two lobes), the wings tipped back a touch round the collar
+  const tie: V3 = [0, 1.329, 0.0855];
+  T.add(box(tie, [0.0068, 0.0085, 0.0055], 0.0035), BI.neck, 0.0015, SR.bowtie); // the knot
   for (const s of [1, -1]) {
-    T.add(placed(ellipsoid([0, 0, 0], [0.025, 0.0175, 0.0085]), [tie[0] + s * 0.032, tie[1] + 0.001, tie[2] - 0.003], new THREE.Euler(0, s * 0.22, s * 0.08)), BI.neck, 0.005, SR.bowtie);
-    T.sub(placed(ellipsoid([0, 0, 0], [0.004, 0.013, 0.004]), [s * 0.016, tie[1], tie[2] + 0.004], new THREE.Euler(0, 0, s * 0.2)), 0.003); // the pinch beside the knot
+    const wing2 = poly2([
+      [0.004, -0.0062],
+      [0.017, -0.0105],
+      [0.031, -0.0168],
+      [0.0375, -0.0158],
+      [0.0345, -0.0045],
+      [0.0322, 0.0],
+      [0.0345, 0.0045],
+      [0.0375, 0.0158],
+      [0.031, 0.0168],
+      [0.017, 0.0105],
+      [0.004, 0.0062],
+    ]);
+    const wing = sdf((x, y, z) => {
+      const lx = s * (x - tie[0]);
+      const ly = y - tie[1];
+      // thicker toward the outer end, the fold dips across the middle of each wing
+      const th = 0.0022 + 0.0016 * Math.min(1, lx / 0.03) - 0.0012 * Math.exp(-((ly / 0.0022) ** 2)) * Math.min(1, lx / 0.012);
+      const zc = tie[2] - 0.0035 - 0.07 * Math.max(0, lx - 0.005) ** 2 * 40;
+      const d2 = wing2(lx, ly) + 0.0009;
+      const dz = Math.abs(z - zc) - th + 0.0009;
+      return Math.min(Math.max(d2, dz), 0) + Math.hypot(Math.max(d2, 0), Math.max(dz, 0)) - 0.0009;
+    }, [
+      [s > 0 ? tie[0] : tie[0] - 0.04, tie[1] - 0.02, tie[2] - 0.02],
+      [s > 0 ? tie[0] + 0.04 : tie[0], tie[1] + 0.02, tie[2] + 0.008],
+    ]);
+    T.add(wing, BI.neck, 0.0016, SR.bowtie);
   }
 }
 

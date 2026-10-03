@@ -163,19 +163,20 @@ float mSatin(vec3 p){
   return 0.25 * k + 0.1 * c;
 }
 float mComb(vec3 p){
-  // comb grooves swept up the hive in a slow spiral, warped like real combed hair
+  // set hair: fine, dense comb grooves wrapping round the hive in a slow upward spiral (the way a beehive is
+  // wound), gently warped; finer strands inside each groove; an even lacquered tone (no wood grain)
   vec2 c = p.xz - vec2(${f1(hive[0])}, ${f1(hive[1])});
   float th = atan(c.x, c.y);
-  float s = th * (52.0 / 6.28318) + p.y * 9.0 + 1.6 * fbm3(p * 28.0);
+  float s = th * (120.0 / 6.28318) + p.y * 38.0 + 0.55 * fbm3(p * 40.0);
   float fs = fineFade(s);
-  float gr = ridge(s, 0.22) * fs;
-  float fine = ridge(s * 4.0 + 2.0 * fbm3(p * 90.0), 0.3) * fineFade(s * 4.0);
-  pCol *= 1.0 - 0.26 * gr - 0.08 * fine;
-  pCol *= 0.86 + 0.24 * fbm3(p * 9.0);
+  float gr = ridge(s, 0.28) * fs;
+  float fine = ridge(s * 3.0 + 0.8 * fbm3(p * 160.0), 0.35) * fineFade(s * 3.0);
+  pCol *= 1.0 - 0.2 * gr - 0.07 * fine;
+  pCol *= 0.95 + 0.07 * fbm3(p * 22.0);
   // the roots at the hairline a shade darker (a 1960s bleach)
-  pCol *= mix(0.82, 1.0, smoothstep(1.6, 1.7, p.y));
-  pRough = mix(pRough, pRough + 0.15, gr);
-  return -0.8 * gr - 0.25 * fine;
+  pCol *= mix(0.84, 1.0, smoothstep(1.6, 1.7, p.y));
+  pRough = mix(pRough * 0.8, pRough + 0.12, gr);
+  return -0.6 * gr - 0.2 * fine;
 }
 float mPomade(vec3 p){
   // only the head is hair (the same dark glossy paint does his horn buttons and brogues)
