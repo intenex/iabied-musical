@@ -68,6 +68,7 @@ import {
  *   clumsy    0..1    the factory's and reactor's keylines cut heavy and shaky (v2: "sees inelegance")
  *   smoke     0..1    chimney smoke
  *   ink       0..1    black ink over the whole sheet (View 7): fills go to ink, keylines to a faint grey
+ *   inkBirds  0..1    how much of that black the birds take (default = ink; 0 = a bird printed in colour over the black)
  *   wind      0..1    cloud drift and grass sway
  *
  * Intro passes (the print being printed): view.passes({ key, sky, sun, hills, sea, field, road, factory,
@@ -212,18 +213,19 @@ export interface ViewParams {
   clumsy: number;
   smoke: number;
   ink: number;
+  inkBirds: number;
   wind: number;
 }
 
 /** the canonical state of each print (docs/storyboard-12.md › The idea) */
 export const VIEW_STATES: Record<number, ViewParams> = {
-  1: { view: 1, sun: 0.35, sunDim: 0, field: 0.86, glass: 0, factory: 1, reactor: 0, fusion: 0, machines: 0, androids: 0.6, humans: 1, heat: 0, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 0.7, ink: 0, wind: 0.5 },
-  2: { view: 2, sun: 0.55, sunDim: 0, field: 0.5, glass: 0, factory: 1.7, reactor: 1, fusion: 0, machines: 0.15, androids: 1, humans: 0.5, heat: 0.1, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, wind: 0.5 },
-  3: { view: 3, sun: 0.7, sunDim: 0, field: 0.3, glass: 0, factory: 2, reactor: 1, fusion: 1, machines: 0.8, androids: 1, humans: 0, heat: 0.55, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, wind: 0.3 },
-  4: { view: 4, sun: 0.8, sunDim: 0, field: 0.05, glass: 0.9, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.6, humans: 0, heat: 0.85, steam: 0.6, birds: 3, singing: 0.6, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, wind: 0.2 },
-  5: { view: 5, sun: 0.82, sunDim: 0.85, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.3, humans: 0, heat: 0.9, steam: 0.8, birds: 0, singing: 0, flyOff: 1, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, wind: 0.2 },
-  6: { view: 6, sun: 0.8, sunDim: 0.3, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0, humans: 0, heat: 1, steam: 1, birds: 0, singing: 0, flyOff: 1, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, wind: 0.2 },
-  7: { view: 7, sun: 0.8, sunDim: 1, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0, humans: 0, heat: 1, steam: 0, birds: 0, singing: 0, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 0, ink: 1, wind: 0 },
+  1: { view: 1, sun: 0.35, sunDim: 0, field: 0.86, glass: 0, factory: 1, reactor: 0, fusion: 0, machines: 0, androids: 0.6, humans: 1, heat: 0, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 0.7, ink: 0, inkBirds: 0, wind: 0.5 },
+  2: { view: 2, sun: 0.55, sunDim: 0, field: 0.5, glass: 0, factory: 1.7, reactor: 1, fusion: 0, machines: 0.15, androids: 1, humans: 0.5, heat: 0.1, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.5 },
+  3: { view: 3, sun: 0.7, sunDim: 0, field: 0.3, glass: 0, factory: 2, reactor: 1, fusion: 1, machines: 0.8, androids: 1, humans: 0, heat: 0.55, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.3 },
+  4: { view: 4, sun: 0.8, sunDim: 0, field: 0.05, glass: 0.9, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.6, humans: 0, heat: 0.85, steam: 0.6, birds: 3, singing: 0.6, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.2 },
+  5: { view: 5, sun: 0.82, sunDim: 0.85, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.3, humans: 0, heat: 0.9, steam: 0.8, birds: 0, singing: 0, flyOff: 1, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.2 },
+  6: { view: 6, sun: 0.8, sunDim: 0.3, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0, humans: 0, heat: 1, steam: 1, birds: 0, singing: 0, flyOff: 1, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.2 },
+  7: { view: 7, sun: 0.8, sunDim: 1, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0, humans: 0, heat: 1, steam: 0, birds: 0, singing: 0, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 0, ink: 1, inkBirds: 1, wind: 0 },
 };
 
 /** the state of print `view` (1–7, fractional blends), with `over` on top */
@@ -350,15 +352,16 @@ varying vec4 vClip;
 varying vec2 vUv;
 ${PRINT_GLSL}
 // finish: the sheet under everything, the pass (baren), heat, black ink over all
-vec3 wdFinish(vec3 col, vec3 sheet, vec2 px, float seed){
+vec3 wdFinishH(vec3 col, vec3 sheet, vec2 px, float seed, float heatK){
   float cover = wdBaren(px, uPass, seed);
   col = mix(sheet, col, cover);
-  col = wdHeat(col, uHeat);
+  col = wdHeat(col, uHeat * heatK);
   vec3 inkc = vec3(0.055, 0.047, 0.04) * (1.0 + wdPaper(px).x * 0.25);
   // black ink rolls over the sheet from the top, a wiped edge
   float over = smoothstep(0.0, 0.08, uInkOver * 1.3 - (0.5 - vClip.y / vClip.w * 0.5) * 0.3 + (wdFbm(px * 0.01) - 0.5) * 0.08);
   return mix(col, inkc, clamp(over, 0.0, 1.0) * step(0.001, uInkOver));
 }
+vec3 wdFinish(vec3 col, vec3 sheet, vec2 px, float seed){ return wdFinishH(col, sheet, px, seed, 1.0); }
 vec3 wdSheet(vec2 px){ vec3 p = wdPaper(px); return uPaperCol * (1.0 + p.x * 0.06 + p.y * 0.015) - p.z * 0.1; }
 `;
 
@@ -533,13 +536,19 @@ void main(){
   // near the factory: paved lots
   earth = mix(earth, uLot, smoothstep(70.0, 30.0, toFact) * 0.8);
   // solar glass: panels in a grid, a pale glint
-  vec2 gq = w * vec2(1.4, 0.9);
-  vec2 gf = abs(fract(gq) - 0.5);
+  // solar glass: rows of panels tilted to the sun, each printed with a wiped bokashi (pale at its top edge,
+  // as a sheet of glass catches the sky), sumi frames, and a diagonal glint wiped across the rows
+  vec2 gq = w * vec2(0.9, 0.55);
+  vec2 gc = fract(gq);
+  vec2 gf = abs(gc - 0.5);
   float gfw = fwidth(gq.x) + fwidth(gq.y);
-  float gline = 1.0 - smoothstep(0.42, 0.42 + gfw, 0.5 - max(gf.x, gf.y) + 0.42);
-  gline *= 1.0 - smoothstep(0.4, 0.8, gfw);
-  vec3 glass = mix(uGlass, uGlassPale, smoothstep(0.2, 0.9, fract(gq.x * 0.25 + gq.y * 0.5)) * 0.35);
-  glass = mix(glass, uKey, gline * 0.75);
+  float gd = 0.5 - max(gf.x, gf.y);
+  float gline = 1.0 - smoothstep(0.035, 0.035 + gfw, gd);
+  gline *= 1.0 - smoothstep(0.35, 0.7, gfw);
+  vec3 glass = mix(uGlass, uGlassPale, smoothstep(0.15, 1.0, gc.y) * 0.75);
+  float glint = smoothstep(0.9, 0.99, sin((w.x * 0.09 - w.y * 0.05) * 6.2831 + 1.3) * 0.5 + 0.5);
+  glass = mix(glass, vec3(0.95, 0.94, 0.9), glint * 0.55 * (1.0 - smoothstep(0.3, 0.7, gfw)));
+  glass = mix(glass, uKey, gline * 0.8);
   vec3 col = mix(earth, farm, isFarm);
   col = mix(col, glass, isGlass);
   // dikes between parcels (keylines, thin, fading with distance)
@@ -567,7 +576,8 @@ void main(){
   col = mix(col, mix(col, uPaperCol, 0.35), far * (1.0 - onSea * 0.6));
   float g = wdGrain(w * vec2(0.12, 0.08), 1.0, 0.0);
   col = wdLay(sheet, col, wdTake(px, paper, g, 0.7));
-  vec3 outc = wdFinish(col, sheet, px, 7.0);
+  // the heat bleaches the land and sea, but the glass keeps its blue (it is the new thing)
+  vec3 outc = mix(wdFinish(col, sheet, px, 7.0), wdFinishH(col, sheet, px, 7.0, 0.25), isGlass * (1.0 - onRoad) * (1.0 - onSea));
   float key = max(max(dike * (1.0 - onRoad) * (1.0 - onSea), roadKey), shoreKey) * step(0.001, uKeyPass);
   outc = mix(outc, mix(uKey, vec3(0.2, 0.18, 0.16), uInkOver), key * (1.0 - far * 0.4));
   gl_FragColor = vec4(wdToHDR(outc), 1.0);
@@ -854,6 +864,9 @@ export class View {
   private clouds: { mesh: THREE.Group; x0: number; speed: number }[] = [];
   private steams: { mesh: THREE.Group; mats: THREE.ShaderMaterial[]; x: number; z: number; phase: number }[] = [];
   private pines: { mesh: THREE.Group; cut: number }[] = [];
+  private grassMat?: THREE.ShaderMaterial;
+  /** machine light (the bores, the lit window): the heat never bleaches it */
+  private machineLight: THREE.ShaderMaterial[] = [];
   private boats: { mesh: THREE.Group; x: number; z: number; phase: number }[] = [];
   private tufts: { mesh: THREE.Group; phase: number }[] = [];
   private crests: { mesh: THREE.Mesh; phase: number; x: number; z: number }[] = [];
@@ -979,8 +992,8 @@ export class View {
         uSea: { value: disp('#2E5584') },
         uSeaDeep: { value: disp(WD.prussian) },
         uKey: { value: disp(WD.sumi) },
-        uGlass: { value: disp('#2F4A6E') },
-        uGlassPale: { value: disp('#9FB4CC') },
+        uGlass: { value: disp('#1E3558') },
+        uGlassPale: { value: disp('#8FA8C8') },
         uLot: { value: disp('#B9AE98') },
         uField: { value: 0.86 },
         uGlassAmt: { value: 0 },
@@ -1049,6 +1062,7 @@ export class View {
     }
     // the window that glows (v2): a machine-blue pane over window 3 of the first hall
     this.glowMat = fill('factory', { ink: WD.cherenkov, ink2: '#BFD3FF', bokashi: { axis: 'y', from: -0.45, to: 0.45 }, grain: 0.1, alpha: 0, seed: 65 });
+    this.machineLight.push(this.glowMat);
     this.glowWin = new THREE.Mesh(new THREE.PlaneGeometry(0.45, 0.9), this.glowMat);
     this.glowWin.position.copy(ANCHOR.window);
     this.glowWin.position.z += 0.01;
@@ -1106,21 +1120,52 @@ export class View {
       this.reactor.position.set(FACTORY.x + 16, 0, FACTORY.z - 6);
       this.group.add(this.reactor);
     }
-    // fusion plants on the hills: tori seen edge-on with a small machine-blue ring
-    for (let k = 0; k < 4; k++) {
+    // fusion plants on the near hills: squat tokamaks (a torus on a plinth), each seated on the ridge, with a
+    // machine-blue ring in its bore
+    const NEAR_HILL = { seed: 4.1, amp: 24, base: -3, x0: -110 - 130, x1: -110 + 130, z: -175 };
+    const FAR_HILL = { seed: 1.3, amp: 36, base: -5, x0: -100 - 190, x1: -100 + 190, z: -250 };
+    const ridgeAt = (x: number, h = NEAR_HILL) => {
+      const r = h.base + h.amp * (0.55 + 0.3 * Math.sin(x * 0.018 + h.seed) + 0.18 * Math.sin(x * 0.047 + h.seed * 2.1) + 0.07 * Math.sin(x * 0.13 + h.seed * 3.7));
+      const sm = (a: number, b: number, v: number) => {
+        const u = Math.min(1, Math.max(0, (v - a) / (b - a)));
+        return u * u * (3 - 2 * u);
+      };
+      const tap = sm(h.x1, h.x1 - h.amp * 2.2, x) * sm(h.x0, h.x0 + h.amp * 1.5, x);
+      return -6 + (r + 6) * Math.sqrt(tap);
+    };
+    const torusMat = fill('factory', { ink: '#D9DDE2', ink2: '#8E9AA8', bokashi: { axis: 'y', from: -1.4, to: 1.6 }, grain: 0.25, pattern: 'rows', patternInk: '#59626E', patternScale: 0.85, patternWidth: 0.34, patternAmt: 0.85, seed: 82 });
+    const plinthMat = fill('factory', { ink: '#B3AA98', ink2: '#8E8473', bokashi: { axis: 'x', from: 3, to: -3 }, grain: 0.4, seed: 83 });
+    const boreMat = fill('factory', { ink: WD.cherenkov, ink2: '#A9C3FF', bokashi: { axis: 'y', from: -0.4, to: 0.5 }, grain: 0.1, seed: 84 });
+    this.machineLight.push(boreMat);
+    // [x, which hill, scale]: two on the near hill's flank, two up the far mountain behind the factory
+    ([
+      [-66, NEAR_HILL, 2.0],
+      [-46, NEAR_HILL, 1.7],
+      [-38, FAR_HILL, 2.6],
+      [6, FAR_HILL, 2.3],
+    ] as const).forEach(([x, hill, sc], k) => {
       const fg = new THREE.Group();
-      const ring = ellipse(4, 1.6, 40);
-      const s = printShape(ring, { fill: false, key: { width: 0.2, pressure: 0.2, taper: [0, 0], material: facKey, seed: 40 + k } });
-      s.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(ring), 6), fill('factory', { ink: '#D8DCE0', ink2: '#9AA6B4', bokashi: { axis: 'y', from: -1.6, to: 1.6 }, grain: 0.2, seed: 80 + k })));
-      const core = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(ellipse(1.6, 0.55, 24)), 2), fill('factory', { ink: WD.cherenkov, grain: 0.1, seed: 90 + k }));
-      core.position.z = 0.02;
-      s.add(core);
-      s.position.set(-120 + k * 28, 17 + (k % 2) * 4, -170);
-      s.scale.setScalar(1.6);
-      fg.add(s);
+      const outer = ellipse(5, 2.2, 48);
+      const hole = ellipse(2.4, 0.75, 32, 0, 0.35);
+      const torus = new THREE.Shape(outer);
+      torus.holes.push(new THREE.Path(hole.slice().reverse()));
+      const tm = new THREE.Mesh(new THREE.ShapeGeometry(torus, 8), torusMat);
+      tm.position.set(0, 3.2, 0.02);
+      const ring = new THREE.Shape(ellipse(3.0, 1.05, 32, 0, 0.3));
+      ring.holes.push(new THREE.Path(hole.slice().reverse()));
+      const rm = new THREE.Mesh(new THREE.ShapeGeometry(ring, 6), boreMat);
+      rm.position.set(0, 3.2, 0.03);
+      const plinth = [new THREE.Vector2(-3.6, -2), new THREE.Vector2(3.6, -2), new THREE.Vector2(2.6, 1.6), new THREE.Vector2(-2.6, 1.6)];
+      const pm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(plinth), 1), plinthMat);
+      fg.add(pm, tm, rm);
+      fg.add(keyLine(plinth.map((q) => new THREE.Vector3(q.x, q.y, 0.01)), { width: 0.2, taper: [0, 0], pressure: 0.2, closed: true, smooth: false, material: facKey, seed: 40 + k }));
+      fg.add(keyLine(outer.map((q) => new THREE.Vector3(q.x, q.y + 3.2, 0.04)), { width: 0.2, taper: [0, 0], pressure: 0.25, closed: true, material: facKey, seed: 44 + k }));
+      fg.add(keyLine(hole.map((q) => new THREE.Vector3(q.x, q.y + 3.2, 0.04)), { width: 0.16, taper: [0, 0], pressure: 0.25, closed: true, material: facKey, seed: 48 + k }));
+      fg.position.set(x, ridgeAt(x, hill) - 1.4 * sc, hill.z + 1);
+      fg.scale.setScalar(sc);
       this.group.add(fg);
       this.fusions.push(fg);
-    }
+    });
 
     // ── poles (real 3D: tapered cylinders with crossarms and insulators, outlined)
     const wood = fill('poles', { ink: '#7A5A3A', ink2: '#4A3424', bokashi: { axis: 'x', from: 0.1, to: -0.12 }, grain: 0.8, grainScale: 6, grainAngle: Math.PI / 2, seed: 100 });
@@ -1279,6 +1324,7 @@ export class View {
     }
     // ── the foreground: tufts of grass along the bank we stand on
     const grassKey = colourLine('field', { ink: '#3B5A2C', rough: 0.25, voids: 0.12 });
+    this.grassMat = grassKey;
     // (near enough that in 16:9 only their tops rise past the frame's lower edge; in 9:16 they fringe the bottom)
     for (let k = 0; k < 30; k++) {
       const tf = buildTuft(1.0 + R() * 0.55, k, grassKey);
@@ -1287,21 +1333,39 @@ export class View {
       this.tufts.push({ mesh: tf, phase: R() * 6 });
     }
 
-    // ── steam off the sea (Hokusai curls), hidden until steam > 0
-    const steamKey = keyMat('sea', { rough: 0.3, voids: 0.25 });
-    for (let k = 0; k < 9; k++) {
-      const x = 40 + k * 26 + (R() - 0.5) * 12;
-      const z = -70 - R() * 120;
-      const sg = new THREE.Group();
-      const r = 3 + R() * 3;
-      const c1 = curl({ r, turns: 1.1, dir: k % 2 ? 1 : -1, rise: r * 2.2, tight: 0.7 });
-      const ln = keyLine(c1, { width: r * 0.16, taper: [0.05, 0.55], pressure: 0.3, material: steamKey, seed: 200 + k });
-      const c2 = curl({ x: r * 0.9, y: r * 1.6, r: r * 0.6, turns: 1.0, dir: k % 2 ? -1 : 1, rise: r, tight: 0.7 });
-      const ln2 = keyLine(c2, { width: r * 0.12, taper: [0.05, 0.6], pressure: 0.3, material: steamKey, seed: 210 + k });
-      sg.add(ln, ln2);
-      sg.position.set(x, 0, z);
-      this.group.add(sg);
-      this.steams.push({ mesh: sg, mats: [], x, z, phase: R() });
+    // ── steam off the sea: Hokusai billows, columns of round puffs each with a curl inside, rising, growing and
+    // thinning away (one shared fill and key: the puffs dissolve by shrinking, as printed steam does)
+    const steamFill = fillMaterial({ ink: '#F1ECE0', ink2: '#CFC7B6', bokashi: { axis: 'y', from: -1, to: 0.6 }, grain: 0.15, emboss: 0.5, embossScale: 1.4, seed: 600 });
+    const steamKey = keyMaterial({ rough: 0.3, voids: 0.2, seed: 610 });
+    this.blocks.sea.push(steamFill);
+    this.all.push(steamFill, steamKey);
+    this.keys.push(steamKey);
+    this.keyParts.keyLand.push(steamKey);
+    const disc = circle(1, 40);
+    const discGeo = new THREE.ShapeGeometry(new THREE.Shape(disc), 4);
+    for (let k = 0; k < 10; k++) {
+      // two rows across the bay: near and far, spread from the shore toward the right edge
+      const z = -46 - Math.floor(k / 5) * 46 - R() * 10;
+      const shoreX = SHORE.x + SHORE.k * (z - SHORE.z) + Math.sin(z * 0.05) * 3;
+      const x = shoreX + 4 + (k % 5) * (8 + Math.floor(k / 5) * 9) + R() * 5;
+      const col = new THREE.Group();
+      const puffs: THREE.Group[] = [];
+      for (let i = 0; i < 5; i++) {
+        const pg = new THREE.Group();
+        const fm = new THREE.Mesh(discGeo, steamFill);
+        pg.add(fm);
+        pg.add(keyLine(disc.map((q) => new THREE.Vector3(q.x, q.y, 0.01)), { width: 0.07, taper: [0, 0], pressure: 0.35, closed: true, material: steamKey, seed: 620 + k * 5 + i }));
+        const dir = (k + i) % 2 ? 1 : -1;
+        const sp = curl({ r: 0.62, turns: 1.15, dir, start: dir > 0 ? -Math.PI * 0.75 : -Math.PI * 0.25, tight: 0.75, n: 30 });
+        pg.add(keyLine(sp.map((q) => new THREE.Vector3(q.x, q.y + 0.05, 0.02)), { width: 0.075, taper: [0.05, 0.6], pressure: 0.3, material: steamKey, seed: 700 + k * 5 + i }));
+        pg.position.z = -i * 0.05;
+        col.add(pg);
+        puffs.push(pg);
+      }
+      col.position.set(x, 0, z);
+      col.userData.puffs = puffs;
+      this.group.add(col);
+      this.steams.push({ mesh: col, mats: [], x, z, phase: R() });
     }
   }
 
@@ -1358,8 +1422,14 @@ export class View {
     for (const m of this.all) {
       if (m.uniforms.uTime) m.uniforms.uTime.value = t;
       if (m.uniforms.uInkOver) m.uniforms.uInkOver.value = ink;
-      setHeat(m, p.heat);
-      if (m.uniforms.uOver && !(m.uniforms.uInkOver)) setOver(m, this.keys.includes(m) ? '#3A342C' : WD.ink, ink);
+      setHeat(m, this.machineLight.includes(m) ? 0 : p.heat);
+      const k = this.blocks.birds.includes(m) || this.keyParts.keyBirds.includes(m) ? p.inkBirds : ink;
+      if (m.uniforms.uOver && !(m.uniforms.uInkOver)) setOver(m, this.keys.includes(m) ? '#3A342C' : WD.ink, k);
+    }
+    // the foreground grass dries in the heat
+    if (this.grassMat) {
+      const dry = Math.min(1, p.heat * 1.25);
+      this.grassMat.uniforms.uInk.value.copy(disp('#3B5A2C')).lerp(disp('#8C6B3C'), dry);
     }
     // sky + sun
     this.sky.uniforms.uDim.value = p.sunDim;
@@ -1393,7 +1463,8 @@ export class View {
     this.fusions.forEach((f, k) => {
       const s = ss(p.fusion * 4 - k);
       f.visible = s > 0.002;
-      f.scale.setScalar(Math.max(0.002, s));
+      const base = (f.userData.base ??= f.scale.x) as number;
+      f.scale.set(base, base * Math.max(0.002, s), base);
     });
     // smoke: the bands sway and breathe
     for (const sm of this.smoke) {
@@ -1416,13 +1487,21 @@ export class View {
     }
     for (const tf of this.tufts) tf.mesh.rotation.z = Math.sin(t * 1.3 + tf.phase) * 0.06 * (0.4 + p.wind);
     // steam
-    for (const s of this.steams) {
-      const u = (((t * 0.11 + s.phase) % 1) + 1) % 1;
-      const a = p.steam * Math.min(1, u * 4) * (1 - ss((u - 0.7) / 0.3));
-      s.mesh.visible = a > 0.02;
-      s.mesh.position.set(s.x, u * 9, s.z);
-      s.mesh.scale.setScalar(0.5 + a * 0.8);
-    }
+    // steam: in each column, five puffs rise one after another, growing, then shrink away at the top
+    this.steams.forEach((sc, k) => {
+      const on = ss((p.steam - (k / this.steams.length) * 0.6) * 4);
+      sc.mesh.visible = on > 0.01;
+      if (!sc.mesh.visible) return;
+      const puffs = sc.mesh.userData.puffs as THREE.Group[];
+      const H = 14 + (k % 3) * 4;
+      puffs.forEach((pf, i) => {
+        const u = (((t * 0.07 + sc.phase + i / puffs.length) % 1) + 1) % 1;
+        const r = (1.4 + u * 3.4) * on * Math.min(1, u * 6) * (1 - ss((u - 0.72) / 0.28));
+        pf.visible = r > 0.05;
+        pf.position.set(Math.sin(u * 4 + sc.phase * 6 + t * 0.15) * 1.6 * u, u * H, -i * 0.05);
+        pf.scale.set(r, r * 0.86, 1);
+      });
+    });
     // birds
     const nb = Math.round(Math.max(0, Math.min(BIRDS, p.birds)) * 1000) / 1000;
     this.birds.forEach((b, i) => {

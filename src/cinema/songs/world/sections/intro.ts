@@ -36,6 +36,8 @@ const LYRIC_PLACE = 0.8;
 
 let view: View;
 let T: IntroTimes;
+/** LOOK-DEV ONLY: `?wdview=N` (render with frames.ts --q "&wdview=3") shows print N, finished, at the locked view */
+const LOOKDEV = typeof location !== 'undefined' ? Number(new URLSearchParams(location.search).get('wdview') ?? 0) : 0;
 
 const section: CinemaSection = {
   setup(ctx) {
@@ -44,6 +46,13 @@ const section: CinemaSection = {
     T = introTimes(ctx);
   },
   update(ctx, sub) {
+    if (LOOKDEV) {
+      view.update(viewState(LOOKDEV), sub.t);
+      view.passes({ key: 1, sky: 1, sun: 1, hills: 1, sea: 1, field: 1, road: 1, factory: 1, clouds: 1, birds: 1, poles: 1, androids: 1 });
+      viewCam(ctx.cin);
+      printGrade(ctx.cin);
+      return;
+    }
     const s = introState(T, sub.t);
     view.update(viewState(1, { birds: 2, land: 0, singing: 0, androids: 0.6, sun: 0.3 }), sub.t);
     view.passes(s.passes, s.wet);
@@ -52,6 +61,7 @@ const section: CinemaSection = {
     ctx.cin.scene.background = hdr(WD.washi);
   },
   hud(ctx, t) {
+    if (LOOKDEV) return frame(ctx.cin, { view: Math.round(LOOKDEV), night: LOOKDEV >= 7 });
     hudIntro(ctx.cin, T, t);
   },
   lyrics: () => ({ ...DAY, place: LYRIC_PLACE }),

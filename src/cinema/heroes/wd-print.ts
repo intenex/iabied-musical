@@ -1308,8 +1308,12 @@ export function cartouche(c: CanvasRenderingContext2D, box: { x: number; y: numb
     c.save();
     c.translate(cx, innerY);
     c.rotate(Math.PI / 2);
-    // in rotated space: x runs down the slip, y runs to the left
-    const r = fitText(c, text, { x: 0, y: -cw / 2, w: innerH * reveal + 1e-3, h: cw }, { id, family: 'Fraunces', weight, maxSize: size, minSize: 8, align: 'left', valign: 'middle', maxLines: 1, upper: true, tracking: 0.06, padding: 1 });
+    // in rotated space: x runs down the slip, y runs to the left. Fit at the full height; the reveal only
+    // clips (the words print down the slip, they never shrink)
+    const r = fitText(c, text, { x: 0, y: -cw / 2, w: innerH, h: cw }, { id, family: 'Fraunces', weight, maxSize: size, minSize: 8, align: 'left', valign: 'middle', maxLines: 1, upper: true, tracking: 0.06, padding: 1 });
+    c.beginPath();
+    c.rect(-2, -cw, innerH * reveal + 2, cw * 2);
+    c.clip();
     c.fillStyle = ink;
     drawFitted(c, r);
     c.restore();
