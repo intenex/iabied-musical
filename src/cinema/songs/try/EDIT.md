@@ -26,6 +26,23 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## B · CH1 + CH2 (builder B)
 
+**The chorus kit** `src/cinema/heroes/ft-chorus.ts` (shared; E reuses it in the final). Full API in the file header; summary:
+- `chorusTimes(ctx, id)` finds every hook word by LINE text in that section (`T.l1 … T.tags[]`, the echoes told apart by their brackets); `chorusState(T, t, { leftBase, copiesPerBeat })` returns the choreography (scan, hook slam times, echo copy, sticker, rewind strain, copies, cross, stamp times, left counter, cues).
+- Props: `Copier` (glass, light bar, lid, LCD, output slot), `ZineSheet` (a paper sheet with a copier-light band), `notebookArt` (STAND-IN page art) → `xerox` → `zineArt`, `RansomWord` (cut letters that slam), `StampMark` + `Stamper` (NOBODY), `CassetteDeck` (taped REW, the SECOND-CHANCE PLAN sticker), `CopyPile`, `drawZineCaption` (typed strip, HUD), `contactShadow`, `beatTicks`.
+- Words: `copy.ts` › `CHORUS_KIT`; the LCD words are `SHARED.copier`.
+
+**The set** `sections/ch1-set.ts` (`ChorusSet`, `PLACE`): desk, the red line across it, a copier each side of the line, pile, deck, the zine page, counters. The desk, the line and the counters are STAND-INs for A's `ft-page.ts` / `ft-gap.ts`.
+
+| time | shot | file | copy | constants |
+|---|---|---|---|---|
+| 35.7 → "first" | S1 SCAN: under the glass, the bar sweeps the page | `ch1.ts` | — | `S1_CAM` |
+| "first" → "No" | S2 HOOK: FIRST TRY! slams; echo copy slides in | `ch1.ts` | `CHORUS_KIT.hook` | `S2_CAM` |
+| "No" → "You" | S3 TAPE: sticker on "second", push into taped REW, strain on "rewind" | `ch1.ts` | `CHORUS_KIT.cassette/sticker`, `CH1.tapeCap` | `S3_CAM`, `S3_PUSH_LEAD` |
+| "You" → "First" | S4 PILE: copies pile left, truck across the line to COPIES: 1 | `ch1.ts` | `SHARED.copier`, `CH1.pileCap` | `S4_CAM`, `PILE_BASE` |
+| "First" → 56.6 | S5 GANG: hook again, three NOBODY stamps, pull-backs | `ch1.ts` | `CHORUS_KIT.stamp`, `CH1.nobodyCap` | `S5_CAM`, `STAMPS`, `LEFT_BASE` |
+
+Re-render: `npx tsx render/frames.ts --video try-3d --at 36.2,37.5,40,43.5,45.8,48.6,52.3,55.6 --out /tmp/ch1 --sheet` (add `--w 1080 --h 1920`).
+
 ## C · V2 (builder C)
 
 ## D · V3 (builder D)
