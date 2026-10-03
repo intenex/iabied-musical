@@ -27,6 +27,23 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## B · V1 + PRE1 (builder B)
 
+### THE LOG: shared hero API (`heroes/sh-log.ts`, with `sh-log-font.ts` and `sh-log-panel.ts`)
+A wide-carriage dot-matrix printer on a steel stand, green-bar paper rising out of it and falling into a fan-fold stack behind (height from `nightHour`), and the annunciator panel. Pure functions of song time. The paper's type is a shader (a real 9-pin font drawn dot by dot from a tape texture), so it stays sharp at any close-up.
+
+```ts
+const log = await ShLog.create(ctx.cin, ctx.clock /*, { defaults, spoken, auto, panelDefaults, stack, env } */);
+ctx.group.add(log.group, log.panel.group);           // place both at HALL.slots (printer bench, panel wall)
+log.printLine('RESULT: MODEST ✓', T.smart, { stamp: true });   // your cue, keyed to a sung word
+log.printSpoken(line) · log.banner('A STORY.', t) · log.feed(n, t) · log.cue('RESULT: MODEST', t)
+log.panel.set('capability', t, 'on' | 'off' | 'blink' | 'flicker' | 0..1) · log.panel.relabel(key, t, text)
+log.compile();                                         // after all calls
+prepare: log.prepare(t)  ·  update: log.update(sub.t)
+log.anchor('print' | 'head' | 'lid' | 'paperTop' | 'stackTop' | 'carton' | 'panel') · log.linePoint(k, t) · log.jobs
+```
+- **Canonical program** (every section's tape and panel share it): the intro's spoken lines ("A story." as the banner page), every `SHARED.log` entry when the night reaches its hour (stamped `HH:MM:SS`), the outro's spoken lines; panel tiles light on the intro's "Sable", "Begin.", ch1's "smart", the outro's "release". Turn off with `{ defaults: false }` (or `spoken: false`, `auto: false`).
+- **Timing:** spoken lines keep their exact word times (each word's characters strike across its aligned time); every other job queues around them, ~165 characters a second, a line feed after each line.
+- **Tweak:** physical sizes, speeds, stack heights in `PRINTER` (top of `sh-log.ts`); tile sizes and lamp gain in `PANEL` (`sh-log-panel.ts`); the font in `sh-log-font.ts`; the printer badge and panel title in copy.ts `LOG`.
+
 ## C · CH1 + CH2 (builder C)
 
 ## D · V2 + PRE2 (builder D)
