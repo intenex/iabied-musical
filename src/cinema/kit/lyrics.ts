@@ -26,7 +26,7 @@ import { withoutTextAudit } from './fit.ts';
  * 'fire' = warm firelight (No. 08's skeptic, who trusts only the fire's circle);
  * 'gold' = showbiz gold (No. 09's hostess, the bulbs and every YES)
  */
-export type LyricTheme = 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb';
+export type LyricTheme = 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout';
 export type LyricFont = 'serif' | 'display' | 'mono' | 'sans';
 
 export interface LyricLook {
@@ -83,6 +83,8 @@ const PAL: Record<LyricTheme, Palette> = {
   // a friendly assistant's glass orb: pearl core, lilac glow, coral and Cherenkov-blue fringes (No. 11's Sable-mini: the blue core shows at the edges)
   orb: { hot: '#FFFFFF', deep: '#2A1640', lit: '#FFF3F7', dim: 'rgba(255,236,246,0.48)', accent: '#C7A6FF', glow: '#C7A6FF', scrim: 'rgba(7,6,11,0.62)', fringeA: '#FF8FA3', fringeB: '#3D7BFF' },
   ledger: { hot: '#0E6B32', deep: 'rgba(16,24,18,0.16)', lit: '#151A16', dim: 'rgba(21,26,22,0.30)', accent: '#1E7A3E', glow: '#3DFF7A', scrim: 'rgba(226,238,222,0.86)', fringeA: '#C23A2B', fringeB: '#1E7A3E' },
+  // the ledger's ink on its own torn-off strip of green-bar paper, for a dot-matrix voice over a dark scene (No. 11's THE LOG)
+  printout: { hot: '#0E6B32', deep: 'rgba(16,24,18,0.16)', lit: '#151A16', dim: 'rgba(21,26,22,0.34)', accent: '#1E7A3E', glow: '#3DFF7A', scrim: 'rgba(233,238,224,1)', fringeA: '#C23A2B', fringeB: '#1E7A3E' },
 };
 
 const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean; upper: boolean; track: number }> = {
@@ -286,7 +288,10 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   if (vis > 0) {
     const totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH;
     const cy = look.place === 'high' ? anchorY - rise + totalH / 2 - 20 : anchorY - totalH / 2 + 10;
-    scrim(cin, anchorX, align, cy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
+    if (pal0 === PAL.printout) {
+      const textW = Math.max(...[...drawn, ...backLays].flatMap((d) => d.lay.rows.map((r) => r.width)));
+      printoutSlip(cin, anchorX, align, cy, textW, totalH, vis);
+    } else scrim(cin, anchorX, align, cy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
   }
   for (const d of drawn) drawLine(cin, t, d.lay, d.w, anchorX, place(d), align, look.pulse ?? 0);
   const y = look.place === 'high' ? anchorY + (newest ? blockH(newest.lay) + 12 : 0) : anchorY;
@@ -297,6 +302,70 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
     drawLine(cin, t, b.lay, b.w, anchorX, by, align, 0);
     by += blockH(b.lay) + 6;
   }
+}
+
+/** dark ink on a light ground: no additive fringes, no black drop shadow */
+const inky = (p: Palette) => p === PAL.paper || p === PAL.printout;
+
+/**
+ * The printout theme's ground: a torn-off strip of continuous green-bar paper
+ * behind the words (cream stock, pale green bands, tractor-feed holes in both
+ * margins, perforated top and bottom edges, a soft shadow on the scene).
+ */
+function printoutSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number) {
+  const c = cin.hud;
+  const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
+  const margin = 34 * k;
+  const pw = textW + 2 * margin + 56 * k;
+  const ph = h + 30 * k;
+  const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
+  const x0 = cx - pw / 2;
+  const y0 = cy - ph / 2;
+  const tooth = 7 * k;
+  c.save();
+  c.globalAlpha = a;
+  c.beginPath();
+  c.moveTo(x0, y0);
+  for (let px = x0; px < x0 + pw; px += tooth) c.lineTo(Math.min(px + tooth / 2, x0 + pw), y0 + (Math.floor((px - x0) / tooth) % 2 ? 0 : 2.2 * k));
+  c.lineTo(x0 + pw, y0);
+  c.lineTo(x0 + pw, y0 + ph);
+  for (let px = x0 + pw; px > x0; px -= tooth) c.lineTo(Math.max(px - tooth / 2, x0), y0 + ph - (Math.floor((x0 + pw - px) / tooth) % 2 ? 0 : 2.2 * k));
+  c.lineTo(x0, y0 + ph);
+  c.closePath();
+  c.shadowColor = 'rgba(0,0,0,0.6)';
+  c.shadowBlur = 26 * k;
+  c.shadowOffsetY = 9 * k;
+  const paper = c.createLinearGradient(0, y0, 0, y0 + ph);
+  paper.addColorStop(0, '#EEF2E6');
+  paper.addColorStop(1, '#DDE4D2');
+  c.fillStyle = paper;
+  c.fill();
+  c.shadowColor = 'rgba(0,0,0,0)';
+  c.clip();
+  // green bars, one band per printed line pitch
+  const band = 24 * k;
+  c.fillStyle = 'rgba(150,196,140,0.32)';
+  for (let by = y0 + band * 0.4; by < y0 + ph; by += band * 2) c.fillRect(x0 + margin, by, pw - 2 * margin, band);
+  // margin perforations and tractor-feed holes
+  c.strokeStyle = 'rgba(90,110,84,0.35)';
+  c.lineWidth = Math.max(1, k);
+  c.setLineDash([3 * k, 3 * k]);
+  for (const mx of [x0 + margin, x0 + pw - margin]) {
+    c.beginPath();
+    c.moveTo(mx, y0);
+    c.lineTo(mx, y0 + ph);
+    c.stroke();
+  }
+  c.setLineDash([]);
+  c.fillStyle = 'rgba(12,12,14,0.92)';
+  const pitch = 22 * k;
+  for (const hx of [x0 + margin / 2, x0 + pw - margin / 2])
+    for (let hy = y0 + pitch / 2; hy < y0 + ph; hy += pitch) {
+      c.beginPath();
+      c.arc(hx, hy, 4.2 * k, 0, Math.PI * 2);
+      c.fill();
+    }
+  c.restore();
 }
 
 function scrim(cin: Cinema, x: number, align: string, cy: number, w: number, h: number, pal: Palette, a: number) {
@@ -384,7 +453,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       // chromatic split converging on the onset
       if (pop > 0.05 && !quiet) {
         const d = pop * size * 0.09;
-        c.globalCompositeOperation = cin.portrait || pal === PAL.paper ? 'source-over' : 'lighter';
+        c.globalCompositeOperation = cin.portrait || inky(pal) ? 'source-over' : 'lighter';
         c.globalAlpha = alphaIn * pop * 0.8;
         c.fillStyle = pal.fringeA;
         c.fillText(rw.text, x - d, ry);
@@ -413,7 +482,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         c.rect(x - size, ry - size * 1.3, fw + size, size * 1.9);
         c.clip();
         if (!deep) {
-          c.shadowColor = pal === PAL.paper ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.6)';
+          c.shadowColor = inky(pal) ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.6)';
           c.shadowBlur = size * 0.22;
           c.shadowOffsetY = size * 0.04;
         }
@@ -430,7 +499,7 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
           const bx = x + fw;
           const bg = c.createLinearGradient(0, ry - size * 0.95, 0, ry + size * 0.2);
           bg.addColorStop(0, 'rgba(255,255,255,0)');
-          bg.addColorStop(0.5, pal === PAL.paper ? pal.accent : '#FFFFFF');
+          bg.addColorStop(0.5, inky(pal) ? pal.accent : '#FFFFFF');
           bg.addColorStop(1, 'rgba(255,255,255,0)');
           c.fillStyle = bg;
           c.globalAlpha = alphaIn * 0.9;

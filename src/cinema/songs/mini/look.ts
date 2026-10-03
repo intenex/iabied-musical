@@ -14,7 +14,7 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  *   - SABLE whispering (`whisper`): the serif italic, smaller and closer, in
  *     the same theme: the voice behind the product.
  *   - THE AI DOCTOR (`duet`): the sans in a cool clinical white (`night`).
- *   - THE LOG (`spoken`): mono caps in the `ledger` theme, as in No. 10, so
+ *   - THE LOG (`spoken`): mono caps in the `printout` theme (No. 10's ledger ink on a torn-off strip of green-bar paper, since it plays over dark scenes here), so
  *     the two films' narrators match.
  *   - echoes (`backing`, "(mini)", "(I know)", "(just a tool)"): the small
  *     serif echo, `orb`.
@@ -24,7 +24,7 @@ export const VOICES: LyricLook = {
     lead: { font: 'sans', theme: 'orb' },
     whisper: { font: 'serif', theme: 'orb', scale: 0.88 },
     duet: { font: 'sans', theme: 'night' },
-    spoken: { font: 'mono', theme: 'ledger', scale: 1.1 },
+    spoken: { font: 'mono', theme: 'printout', scale: 1.1 },
     backing: { theme: 'orb' },
   },
 };
