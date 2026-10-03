@@ -124,57 +124,59 @@ const PORT: Layout = {
   W: 9,
   H: 16,
   inset: [0.36, 0.6, 0.36, 0.6],
-  grass: { x: -3.5, y: -3.2, s: 1.45, rot: 0.03 },
-  alga: { x: -1.45, y: 5.45, s: 0.8 },
-  ribosome: { x: 1.95, y: 5.3, s: 0.8 },
-  week: { x: -1.45, y: 2.55, s: 0.95 },
-  tools: [0.45, 1.33, 2.21, 3.09].map((x) => ({ x, y: 2.6, s: 0.34 })),
-  machine: { x: 0.45, y: -0.55, s: 1.25 },
-  bird: { x: -2.15, y: -3.15, s: 0.45 },
-  plane: { x: -0.45, y: -3.1, s: 0.45 },
-  cell: { x: 1.45, y: -3.15, s: 0.5 },
-  cmachine: { x: 3.05, y: -3.1, s: 0.34 },
-  coils: { x: 0.45, y: -0.55, s: 0.95 },
-  swarm: { spacing: 0.92, s: 0.34 },
+  // rows: algae + ribosome (y ≈ 6) · week + tools (≈ 2.9) · machine / coils (≈ 0) · Fig. 7 (≈ -3.8); the grass up the left edge;
+  // the band under y ≈ -5.8 is left clear for the read-along
+  grass: { x: -3.62, y: -6.3, s: 1.5, rot: 0.02 },
+  alga: { x: -1.5, y: 5.9, s: 0.5 },
+  ribosome: { x: 2.2, y: 5.6, s: 0.5 },
+  week: { x: -1.6, y: 2.85, s: 0.95 },
+  tools: [0.75, 1.6, 2.45, 3.3].map((x) => ({ x, y: 2.85, s: 0.23 })),
+  machine: { x: -0.6, y: -0.1, s: 0.8 },
+  bird: { x: -2.3, y: -3.6, s: 0.4 },
+  plane: { x: -0.55, y: -3.6, s: 0.35 },
+  cell: { x: 1.3, y: -4.05, s: 0.42 },
+  cmachine: { x: 3.15, y: -3.75, s: 0.28 },
+  coils: { x: -0.6, y: -0.1, s: 0.6 },
+  swarm: { spacing: 0.92, s: 0.24 },
   labels: {
     grass: { x: -4.05, y: 6.85, w: 1.6, h: 0.45 },
-    alga: { x: -2.75, y: 3.85, w: 2.6, h: 0.62 },
-    proof: { x: -2.75, y: 3.25, w: 2.6, h: 0.58 },
-    ribosome: { x: 0.25, y: 3.85, w: 3.8, h: 0.62 },
-    rate: { x: 0.25, y: 7.0, w: 2.7, h: 0.36 },
-    added: { x: 2.95, y: 7.0, w: 1.15, h: 0.36 },
-    rna: { x: 3.2, y: 4.6, w: 0.9, h: 0.32 },
-    protein: { x: -0.1, y: 6.5, w: 1.2, h: 0.32 },
-    dagger: { x: 0.25, y: 3.47, w: 3.8, h: 0.36 },
-    week: { x: -2.75, y: 1.3, w: 2.6, h: 0.45 },
-    tools: { x: 0.0, y: 1.3, w: 4.1, h: 0.45 },
-    gen0: { x: 0.2, y: 3.08, w: 0.5, h: 0.3 },
-    gen1: { x: 1.08, y: 3.08, w: 0.5, h: 0.3 },
-    gen2: { x: 1.96, y: 3.08, w: 0.5, h: 0.3 },
-    gen3: { x: 2.84, y: 3.08, w: 0.5, h: 0.3 },
-    machine: { x: -2.6, y: -2.45, w: 3.4, h: 0.55 },
-    elements: { x: 1.0, y: -2.45, w: 3.1, h: 0.55 },
-    compare: { x: -3.0, y: -4.4, w: 7.0, h: 0.6 },
-    cBird: { x: -2.95, y: -3.85, w: 1.6, h: 0.36 },
-    cPlane: { x: -1.25, y: -3.85, w: 1.6, h: 0.36 },
-    cCell: { x: 0.65, y: -3.85, w: 1.6, h: 0.36 },
-    cMachine: { x: 2.3, y: -3.85, w: 1.6, h: 0.36 },
-    swarm: { x: -1.5, y: 6.75, w: 3.0, h: 0.55 },
-    coils: { x: -2.6, y: -2.45, w: 3.4, h: 0.55 },
-    reaction: { x: 1.0, y: -2.5, w: 3.1, h: 0.66 },
+    alga: { x: -3.05, y: 4.5, w: 3.1, h: 0.6 },
+    proof: { x: -3.05, y: 3.95, w: 3.1, h: 0.5 },
+    ribosome: { x: 0.35, y: 4.5, w: 3.75, h: 0.6 },
+    rate: { x: 3.0, y: 6.3, w: 1.1, h: 0.6 },
+    added: { x: 3.0, y: 5.95, w: 1.1, h: 0.32 },
+    rna: { x: 0.35, y: 5.5, w: 1.0, h: 0.28 },
+    protein: { x: 1.15, y: 6.85, w: 1.3, h: 0.3 },
+    dagger: { x: 0.35, y: 4.12, w: 3.75, h: 0.33 },
+    week: { x: -3.05, y: 1.75, w: 3.1, h: 0.45 },
+    tools: { x: 0.35, y: 1.75, w: 3.75, h: 0.45 },
+    gen0: { x: 0.5, y: 3.4, w: 0.5, h: 0.28 },
+    gen1: { x: 1.35, y: 3.4, w: 0.5, h: 0.28 },
+    gen2: { x: 2.2, y: 3.4, w: 0.5, h: 0.28 },
+    gen3: { x: 3.05, y: 3.4, w: 0.5, h: 0.28 },
+    machine: { x: -3.0, y: -2.7, w: 4.6, h: 0.55 },
+    elements: { x: 1.15, y: -0.1, w: 2.9, h: 0.95 },
+    compare: { x: -3.05, y: -5.75, w: 7.1, h: 0.75 },
+    cBird: { x: -3.1, y: -4.85, w: 1.6, h: 0.4 },
+    cPlane: { x: -1.35, y: -4.85, w: 1.6, h: 0.4 },
+    cCell: { x: 0.5, y: -4.85, w: 1.6, h: 0.4 },
+    cMachine: { x: 2.35, y: -4.85, w: 1.6, h: 0.4 },
+    swarm: { x: -2.2, y: 6.75, w: 3.0, h: 0.55 },
+    coils: { x: -3.0, y: -2.7, w: 4.6, h: 0.55 },
+    reaction: { x: 0.95, y: 0.1, w: 2.7, h: 0.85 },
   },
   cam: {
     grassClose: { x: -3.45, y: 1.0, h: 2.6 },
-    full: { x: 0, y: 0, h: 16 },
-    alga: { x: -1.1, y: 4.6, h: 6.0 },
-    ribo: { x: 1.8, y: 4.9, h: 6.0 },
-    inCells: { x: 0.3, y: 4.8, h: 6.6 },
-    week: { x: 0.4, y: 3.6, h: 8.4 },
-    tools: { x: 1.0, y: 3.4, h: 7.6 },
-    machine: { x: 0.45, y: -0.9, h: 8.0 },
-    compare: { x: 0.45, y: -2.6, h: 7.6 },
-    coils: { x: 0.45, y: -0.9, h: 8.0 },
-    coilsClose: { x: 0.45, y: -0.5, h: 6.4 },
+    full: { x: 0, y: 0, h: 16.9 },
+    alga: { x: -1.5, y: 5.7, h: 6.4 },
+    ribo: { x: 2.2, y: 5.7, h: 6.6 },
+    inCells: { x: 0.5, y: 5.0, h: 11.5 },
+    week: { x: -1.4, y: 3.0, h: 6.0 },
+    tools: { x: 2.2, y: 3.1, h: 6.8 },
+    machine: { x: 0.5, y: -0.6, h: 12.4 },
+    compare: { x: 0.5, y: -3.6, h: 12.4 },
+    coils: { x: 0.5, y: -0.6, h: 12.4 },
+    coilsClose: { x: 0.5, y: -0.4, h: 11.0 },
   },
 };
 
@@ -359,7 +361,7 @@ export class Plate {
     C_V3.gen.forEach((g, i) => line(`gen${i}` as LabelKey, g, { color: INK_SOFT, weight: 600 }));
     // the atoms' legend: four printed swatches with their letters, then the note
     this.addLabel('elements', B.elements, (c, W, H) => {
-      const sw = H * 0.5;
+      const sw = Math.min(H * 0.5, W * 0.11);
       const cols = [LITHO.ice, LITHO.paper, LITHO.vermilion, LITHO.blue];
       C_V3.elements.forEach((e, i) => {
         const x = (W / 4) * i + W / 8;
@@ -372,7 +374,7 @@ export class Plate {
         drawFitted(c, r);
       });
       c.fillStyle = INK_SOFT;
-      const r = fitText(c, C_V3.elementsNote, { x: 0, y: H * 0.55, w: W, h: H * 0.45 }, { id: 'world/v3/elements/note', family: SERIF, weight: 600, maxSize: H * 0.34, minSize: 8, upper: true, tracking: 0.06, align: 'center', valign: 'middle', maxLines: 1, padding: 2 });
+      const r = fitText(c, C_V3.elementsNote, { x: 0, y: sw * 1.15, w: W, h: H - sw * 1.15 }, { id: 'world/v3/elements/note', family: SERIF, weight: 600, maxSize: sw * 0.62, minSize: 8, upper: true, tracking: 0.06, align: 'center', valign: 'middle', maxLines: 2, padding: 2 });
       drawFitted(c, r);
     });
     // the reaction, with real superscripts, and its note
@@ -396,7 +398,7 @@ export class Plate {
         x += c.measureText(s).width;
       }
       c.fillStyle = INK_SOFT;
-      const r = fitText(c, C_V3.reactionNote, { x: 0, y: H * 0.56, w: W, h: H * 0.44 }, { id: 'world/v3/reaction/note', family: SERIF, weight: 600, maxSize: H * 0.3, minSize: 8, upper: true, tracking: 0.06, align: 'center', valign: 'middle', maxLines: 1, padding: 2 });
+      const r = fitText(c, C_V3.reactionNote, { x: 0, y: H * 0.56, w: W, h: H * 0.44 }, { id: 'world/v3/reaction/note', family: SERIF, weight: 600, maxSize: Math.min(H * 0.3, W * 0.05), minSize: 8, upper: true, tracking: 0.06, align: 'center', valign: 'middle', maxLines: 2, padding: 2 });
       drawFitted(c, r);
     });
     // dynamic labels (redrawn in prepare)
