@@ -18,7 +18,6 @@ import { BigScale, needleAt } from './bonus-scale.ts';
 import { Sirens } from './bonus-lights.ts';
 import { showTag, type ShowTag } from './bonus-tags.ts';
 import { HazeCone } from './br1-world.ts';
-import { deckBlack } from './br1-stage.ts';
 import { Dust } from '../../../dust.ts';
 
 /**
@@ -260,7 +259,6 @@ const section: CinemaSection = {
     await kitReady();
     const S = await QzStudio.create(cin, { reflect: true, audience: true });
     ctx.group.add(S.group);
-    deckBlack(S);
     // the tote board: BONUS ROUND, the rows face down (riffling) from "tons", the answers land on their words
     const A = BONUS.answers;
     S.board
