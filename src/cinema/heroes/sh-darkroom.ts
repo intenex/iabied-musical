@@ -415,7 +415,7 @@ const PRINT_FRAG_BODY = /* glsl */ `
     vec3 H2 = normalize(L2 + V);
     col += uSafeCol * uSafe * uSafe2K * pow(max(dot(N, H2), 0.0), 90.0) * uWet * 0.6 / (d2 * d2);
     // the seeds' amber gleam (the film's colour for seeds)
-    col += uSeedCol * dS * inImg * front * uSeedGlow * 0.22;
+    col += uSeedCol * uSeedCol * dS * inImg * front * uSeedGlow * 0.5;
     gl_FragColor = vec4(col, 1.0);
   }`;
 
