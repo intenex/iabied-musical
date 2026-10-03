@@ -472,7 +472,10 @@ void main(){
       alb *= mix(0.8 + 0.4 * vhash(vec2(floor(u / 0.23 + 0.5 * mod(row, 2.0)), row)), 1.25, clamp(mortar, 0.0, 1.0));
     }
     alb *= grime * (1.0 - 0.35 * seam);
-    vec3 light = uTeal * 0.012 * uSky + uAmber * 0.05 * streetUp + ledge * (uAmber * 0.03 * streetUp + uTeal * 0.01 * uSky);
+    // the night's light on a wall: the sky's glow (more on faces turned to the brighter horizon), sodium light
+    // bouncing up from the street, and the slab ledges catching both
+    float skyFace = 0.75 + 0.25 * dot(n, normalize(vec3(0.35, 0.0, -0.94)));
+    vec3 light = uTeal * 0.03 * uSky * skyFace + uAmber * 0.09 * streetUp + ledge * (uAmber * 0.05 * streetUp + uTeal * 0.025 * uSky);
     col = alb * light;
     if (v < gH){
       // the ground floor: shutters, and here and there a lit lobby
@@ -592,13 +595,15 @@ float vhash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 void main(){
   vec3 d = normalize(vDir);
   float y = d.y;
-  vec3 c = mix(uHazeLow, uHaze, smoothstep(-0.02, 0.12, y));
-  c = mix(c, vec3(0.0015, 0.002, 0.0045), smoothstep(0.1, 0.6, y));
+  // the city's light pollution: the horizon glows brighter than the haze in front of the far blocks, so
+  // distant towers stand as dark shapes against it
+  vec3 c = mix(uHazeLow * 1.8, uHaze * 1.2, smoothstep(-0.02, 0.16, y));
+  c = mix(c, vec3(0.0015, 0.002, 0.0045), smoothstep(0.12, 0.65, y));
   // the far city: a dark band of rooftops with tiny lit windows along the horizon
   float az = atan(d.z, d.x) * 180.0;
   float roof = 0.012 + 0.018 * vhash(vec2(floor(az * 0.8), 3.0)) * step(0.3, vhash(vec2(floor(az * 0.25), 7.0)));
   if (y < roof && y > -0.02){
-    c *= 0.55;
+    c *= 0.72;
     vec2 cell = vec2(floor(az * 9.0), floor(y * 900.0));
     float lit = step(0.93, vhash(cell));
     c += lit * mix(vec3(0.8, 0.6, 1.0), vec3(1.0, 0.65, 0.4), vhash(cell + 3.1)) * 0.05;
@@ -698,8 +703,8 @@ export class Crowd {
       uSky: { value: 1 },
       uStreet: { value: 1 },
       uFog: { value: 0.0032 },
-      uHaze: { value: lin('#16202c').multiplyScalar(0.32) },
-      uHazeLow: { value: lin('#2a3036').multiplyScalar(0.34) },
+      uHaze: { value: lin('#1c2733').multiplyScalar(0.42) },
+      uHazeLow: { value: lin('#3a3438').multiplyScalar(0.5) },
       uAmber: { value: lin(MN.amber) },
       uTeal: { value: lin(MN.teal) },
     };

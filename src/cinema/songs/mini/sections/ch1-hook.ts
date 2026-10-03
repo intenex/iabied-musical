@@ -73,7 +73,8 @@ const POCKET_DROP = 3.4;
 const POCKET_PROUD = 0.2;
 const POCKET_CAM = { l: { pos: V(2.3, -0.4, 6.6), look: V(0.0, 0.35, 0), fov: 32 }, p: { pos: V(1.6, -0.6, 8.6), look: V(0.0, 0.2, 0), fov: 46 } };
 /** CITY: the camera (crowd coords); the lit share grows from cfg.lit0 to cfg.lit */
-const CITY_CAM = { l: { a: V(-70, 74, 150), b: V(-62, 70, 128), look: V(10, 30, -20), fov: 30 }, p: { a: V(-70, 78, 150), b: V(-62, 74, 128), look: V(5, 36, -20), fov: 48 } };
+/** CITY: across the rooftops from just above them, the towers against the city's hazy sky (a slow push) */
+const CITY_CAM = { l: { a: V(-60, 46, 190), b: V(-52, 44, 168), look: V(12, 34, -60), fov: 30 }, p: { a: V(-60, 50, 195), b: V(-52, 48, 172), look: V(8, 40, -60), fov: 50 } };
 /** CITY2: low at the corner of an edge tower, looking up its face (offsets from the facade's right end, metres) */
 const CITY2_CAM = { l: { a: V(5, 2.2, 15), b: V(3, 3.4, 13), lookX: -0.45, lookY: 0.62, fov: 50 }, p: { a: V(4, 2.2, 17), b: V(2, 3.4, 15), lookX: -0.4, lookY: 0.66, fov: 64 } };
 /** TOOL: the badge's size relative to the orb, where it sits (camera-space direction), its fly-in */
