@@ -554,7 +554,7 @@ const section: CinemaSection = {
       t,
       ...studioBeat(ctx.clock, t),
       lights: { ...lights, follow: herShot || hisShot || s === 'S12' ? 0.9 : 0 },
-      follow: { target: s === 'S12' ? st.row.anchor(0) : herShot ? hHead.clone().add(new THREE.Vector3(0, -0.35, 0)) : sHead.clone().add(new THREE.Vector3(0, -0.3, 0)), radius: s === 'S12' ? 1.0 : 0.8 },
+      follow: { target: s === 'S12' ? st.row.anchor(0) : herShot ? hHead.clone().add(new THREE.Vector3(0, -0.18, 0)) : sHead.clone().add(new THREE.Vector3(0, -0.3, 0)), radius: s === 'S12' ? 1.0 : herShot ? 0.6 : 0.8 },
       plinth: { rise, turn: 0, dome, glow: 0.4 },
       // the WOULD IT? panel shows its front again in v1 (one answer on the board at a time)
       board: { would: 0 },

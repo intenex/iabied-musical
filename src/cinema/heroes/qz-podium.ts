@@ -592,9 +592,11 @@ export class Lectern {
     const black = mat(env, { color: 0x0a0a0c, roughness: 0.3, clearcoat: 0.8, envI: 0.3 });
     const g = this.group;
     g.add(box(S.w * 0.95, 0.05, S.d * 0.95, black, 0, 0.025, 0));
-    const col = new THREE.Mesh(taper(S.w * 0.62, S.d * 0.62, S.w * 0.9, S.d * 0.86, S.h - 0.11), gold);
+    const col = new THREE.Mesh(taper(S.w * 0.62, S.d * 0.62, S.w * 0.9, S.d * 0.86, S.h - 0.11), mat(env, { color: lin(QZ.gold), metalness: 0.9, roughness: 0.34, clearcoat: 0.5, envI: 0.8 }));
     col.position.y = 0.05;
     g.add(col);
+    // a black cap on the column under the sloping top (a bare gold cap faces the overhead lights: a blown bar)
+    g.add(box(S.w * 0.9 + 0.004, 0.014, S.d * 0.86 + 0.004, black, 0, S.h - 0.06 + 0.007, 0));
     // a turquoise inset down the front with a gold starburst
     g.add(box(S.w * 0.4, 0.56, 0.01, lacquer, 0, 0.55, S.d * 0.38));
     for (let i = 0; i < 8; i++) {
@@ -607,11 +609,16 @@ export class Lectern {
     top.position.set(0, S.h - 0.04, 0);
     // the reading slope: down toward her (her side, -z, is the low edge; the lip there stops the cards)
     top.rotation.x = -S.slope;
-    this.topMesh = box(S.w, 0.03, S.d, gold, 0, 0, 0);
+    // the top: black leatherette in a thin gold frame (a gold slab, seen edge-on under the overhead lights, read
+    // as a blown bar of light across the shot)
+    const satinGold = mat(env, { color: lin(QZ.gold), metalness: 0.85, roughness: 0.45, clearcoat: 0.2, envI: 0.6 });
+    const leather = mat(env, { color: 0x101012, roughness: 0.62, clearcoat: 0.25, envI: 0.2 });
+    this.topMesh = box(S.w, 0.03, S.d, leather, 0, 0, 0);
     top.add(this.topMesh);
-    top.add(box(S.w * 0.86, 0.006, S.d * 0.8, black, 0, 0.017, 0));
+    // gold only on the side edges: the front edge faces up into the rig's bulbs once the top slopes toward her
+    for (const sx of [-1, 1]) top.add(box(0.008, 0.034, S.d + 0.008, satinGold, (sx * S.w) / 2, 0, 0));
     // the lip that stops the cards sliding off toward her
-    top.add(box(S.w * 0.86, 0.02, 0.012, gold, 0, 0.025, -S.d * 0.42));
+    top.add(box(S.w * 0.86, 0.02, 0.012, satinGold, 0, 0.025, -S.d * 0.42));
     g.add(top);
     // the card stack: numbered question cards, face up toward her
     this.stack.position.set(0, 0.022, -0.02);
