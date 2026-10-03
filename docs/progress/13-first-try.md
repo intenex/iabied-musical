@@ -25,6 +25,13 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)); the user added it o
 
 ## Next step
 
+**Paused 2026-10-03 16:45 at the usage limit (window reset 19:00 PDT; weekly reset 2026-10-05 03:00).**
+- ft-a **done** (intro, v1, pre; page-art API; 4+ both aspects; note `13-notes/ft-a.md`). ft-b **done** (ch1, ch2, kit).
+- ft-c (v2) wrapped after round 1: all shots render; next (note): `v2PageArt(ctx, o?)` for ch2's scan (cards on the right), round 2 (wrench, patches, tangle, S6's empty left, Viking 9:16), EDIT.md › C, rubric.
+- ft-d (v3) wrapped after ~4 rounds 16:9 / 2 in 9:16: next (note): S6 slip under the lyric, S4a glow, 9:16 pass, motion strips, report.
+- ft-e (br + final) wrapped, all built: next (note): round-3 checks, poster TRY bigger, alchemist's face, woodcut lines less regular, counter blow-out; **plus** qa-fit's 0/50/100 overflow is E's reactor gauge (`br-art.ts:249`, fitText id `<id>/num`).
+- **On resume:** SendMessage ft-c, ft-d, ft-e "RESUME: continue from your note; the window reset" (+ the overflow to ft-e). Director: swap ch1/ch2's S1 stand-in to `aPageArt(ctx, 'pre')` (and ch2 to `v2PageArt` when C lands it), then the director review, seams, release r1.
+
 **2026-10-03 15:25 (main director):** ft-b done (both choruses and the kit; note `13-notes/ft-b.md`). ft-c (v2), ft-d (v3) and ft-e (br + final) launched; ft-a resumed for polish and to expose the page's art for B's scan and E's final (landed aba93fc: `page.art(t, o?)` / `artTexture`, and `aPageArt(ctx, 'v1'|'pre')` in `sections/a-pages.ts`; relayed to ft-e. **Still to do:** ch1/ch2's S1 scan still uses the `notebookArt` stand-in; ft-b is finished, so swap it to `aPageArt(ctx, 'pre')` during the director's polish pass or a short ft-b resume). Then reviews, seams, release r1, phone cuts.
 
 **2026-10-03 14:05:** ft-a and ft-b launched (briefs as written; this session's scratchpad). ft-c, ft-d, ft-e launch as No. 12's builders finish.
