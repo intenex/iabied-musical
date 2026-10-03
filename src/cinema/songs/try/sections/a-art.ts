@@ -365,7 +365,7 @@ export function checklistDraw(title: string, items: string[], idBase: string) {
       c.stroke();
     }
     const m = W * 0.07;
-    let r = fitText(c, title, { x: m, y: H * 0.04, w: W - 2 * m, h: H * 0.2 }, { id: `${idBase}-title`, family: 'Martian Mono', weight: 500, maxSize: H * 0.13, minSize: 8, tracking: 0.04, align: 'left', valign: 'middle', upper: true });
+    let r = fitText(c, title, { x: m, y: H * 0.04, w: W - 2 * m, h: H * 0.2 }, { id: `${idBase}-title`, family: 'Martian Mono', weight: 500, maxSize: H * 0.13, minSize: 8, tracking: 0.04, align: 'left', valign: 'middle', upper: true, maxLines: 1 });
     c.fillStyle = '#1C1B1F';
     drawFitted(c, r);
     items.forEach((it, i) => {
@@ -373,7 +373,7 @@ export function checklistDraw(title: string, items: string[], idBase: string) {
       c.strokeStyle = '#1C1B1F';
       c.lineWidth = 2;
       c.strokeRect(m, y + H * 0.03, H * 0.1, H * 0.1);
-      r = fitText(c, it, { x: m + H * 0.16, y: y + H * 0.01, w: W - 2 * m - H * 0.16, h: H * 0.14 }, { id: `${idBase}-item${i}`, family: 'Martian Mono', weight: 300, maxSize: H * 0.085, minSize: 6, tracking: 0.02, align: 'left', valign: 'middle', upper: true });
+      r = fitText(c, it, { x: m + H * 0.16, y: y + H * 0.01, w: W - 2 * m - H * 0.16, h: H * 0.14 }, { id: `${idBase}-item${i}`, family: 'Martian Mono', weight: 300, maxSize: H * 0.085, minSize: 6, tracking: 0.02, align: 'left', valign: 'middle', upper: true, maxLines: 1 });
       c.fillStyle = '#2A292E';
       drawFitted(c, r);
     });

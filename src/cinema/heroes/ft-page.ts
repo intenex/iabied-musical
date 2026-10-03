@@ -1140,6 +1140,7 @@ export class FtPage {
   private penPlan: ((t: number) => { pos: THREE.Vector3; yaw: number; tilt: number; show: boolean } | null)[] = [];
   private order = 0;
   private set!: PrintSet;
+  private penShadow!: THREE.Mesh;
   /** everything on the page, for art(): each item draws itself in 2D (page cm → px) */
   private artItems: ArtItem[] = [];
   private artSeq = 0;
@@ -1265,9 +1266,13 @@ export class FtPage {
       this.group.add(rule, pencil);
     }
 
-    // the pen (hidden unless planned)
+    // the pen (hidden unless planned), and the soft shadow it lays on the paper when it lies there
     this.pen.visible = false;
     this.sheet.add(this.pen);
+    this.penShadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: softShadow(), transparent: true, opacity: 0.5, depthWrite: false, color: 0x000000 }));
+    this.penShadow.renderOrder = 1;
+    this.penShadow.visible = false;
+    this.sheet.add(this.penShadow);
   }
 
   /** the page turn: the top sheet curls up round a moving axis from its bottom-right corner */
@@ -1716,11 +1721,17 @@ export class FtPage {
       if (pose) break;
     }
     this.pen.visible = !!pose;
+    this.penShadow.visible = !!pose && pose.tilt < 0;
     if (pose) {
       this.pen.position.copy(pose.pos);
       if (pose.tilt < 0) {
         // lying flat: barrel along the page, rolled onto its clip side
         this.pen.rotation.set(0, Math.PI / 2, pose.yaw, 'ZYX');
+        // its shadow: a soft bar under the barrel, nudged away from the lamp (it stands behind-left)
+        const c = Math.cos(pose.yaw), sn = Math.sin(pose.yaw);
+        this.penShadow.position.set(pose.pos.x + c * 6.8 + 0.25, pose.pos.y + sn * 6.8 - 0.35, warpZ(pose.pos.x + c * 6.8, pose.pos.y + sn * 6.8) + 0.004);
+        this.penShadow.rotation.set(0, 0, pose.yaw);
+        this.penShadow.scale.set(17, 2.4, 1);
       } else {
         this.pen.rotation.set(0, 0, 0);
         this.pen.rotateZ(pose.yaw);

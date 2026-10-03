@@ -495,16 +495,16 @@ export function buildWrench() {
   const shank = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.38, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.1, bevelSegments: 3 }), chrome);
   shank.position.z = -0.19;
   g.add(shank);
-  // the open end (left): a jaw at 15°
+  // the open end (left): a C-shaped head, its jaw opening to the left (cut into the outline: a hole that
+  // crosses the outline fails to triangulate and the head reads as a solid disc)
+  const R = 1.45, J = 0.55, lip = Math.sqrt(R * R - J * J), a = Math.atan2(J, lip);
   const open = new THREE.Shape();
-  open.absarc(0, 0, 1.45, 0, Math.PI * 2, false);
-  const jaw = new THREE.Path();
-  jaw.moveTo(-1.6, -0.55);
-  jaw.lineTo(0.15, -0.55);
-  jaw.absarc(0.15, 0, 0.55, -Math.PI / 2, Math.PI / 2, false);
-  jaw.lineTo(-1.6, 0.55);
-  jaw.closePath();
-  open.holes.push(jaw);
+  open.moveTo(-lip, J);
+  open.lineTo(0.15, J);
+  open.absarc(0.15, 0, J, Math.PI / 2, -Math.PI / 2, true);
+  open.lineTo(-lip, -J);
+  open.absarc(0, 0, R, -Math.PI + a, Math.PI - a, false);
+  open.closePath();
   const openM = new THREE.Mesh(new THREE.ExtrudeGeometry(open, { depth: 0.5, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.08, bevelSegments: 3, curveSegments: 32 }), chrome);
   openM.position.set(-6.1, 0, -0.25);
   openM.rotation.z = 0.26;
