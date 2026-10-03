@@ -24,14 +24,14 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 
 ## Builders
 
-| builder | sections | shared heroes | status |
+| builder | sections | shared heroes | status (2026-10-03 00:00, paused at the usage limit) |
 |---|---|---|---|
-| sh-a | intro, outro | sh-hall.ts, sh-trails.ts | briefed |
-| sh-b | v1, pre1 | sh-log.ts | briefed |
-| sh-c | ch1, ch2 | sh-chorus.ts (AlarmBell, sableGlyphs) | briefed |
-| sh-d | v2, pre2 | none | briefed |
-| sh-e | br, final | sh-darkroom.ts | briefed |
+| sh-a | intro, outro | sh-hall.ts (+ sh-hall-tripod.ts), sh-trails.ts | heroes landed (e099f02 … 59da931; ghosts rebuilt as continuous smears). Intro first full pass (13 shots, ~3 after two look-dev rounds); outro built (12 shots incl. E's darkroom payoff and the end card), smoke-tested only. Note `10-notes/sh-a.md` (9169e55) |
+| sh-b | v1, pre1 | sh-log.ts (+ font, printer, panel) | log pass 2 landed (01a047d, f942320) with E's canonical retimings. v1 and pre1 fully blocked, round 2 in both aspects; S1/S3/S5/P1/P3 below 4; EDIT shot table and qa-fit to do. Note `10-notes/sh-b.md` (e33459a) |
+| sh-c | ch1, ch2 | sh-chorus.ts (AlarmBell, sableGlyphs, CriticalLine), ChorusWorld (sections/ch1-world.ts, shared with E) | ch1 3 rounds (S1, S2, S5 ≈4; S3, S6, S9 weak); ch2 blocked in 9 shots, no portrait pass yet. Note `10-notes/sh-c.md` (25a815d). Open: A's rail streams should stop at block ends; C's green log-voice tag is approved |
+| sh-d | v2, pre2 | sh-caption.ts (the house caption) | v2 and pre2 built end to end; qa-fit passes both aspects; pre2 map shots, the chains, the woodcut god's face and lyrics over bright paper below 4. Note `10-notes/sh-d.md` (efcdfc3) |
+| sh-e | br, final | sh-darkroom.ts | bridge (9 shots) and final (9 shots, on ChorusWorld 'final') built; hall shots ~3, darkroom/proofs/calendar/panel 4 on Style. Note `10-notes/sh-e.md` (43c2fea) |
 
 ## Next step
 
-Builders are working. Relay hero APIs as they land; first-pass notes on each builder's first frames; round-2 reviews; then seams and release.
+**Paused at the usage limit (2026-10-03 00:00; reset 03:20 PDT).** On resume, SendMessage each builder "RESUME: continue from your note; the window reset", relay C's open ask to A (rail streams stop at block ends) and tell C its green log-voice tag is fine. Then first director notes on each section at full size.
