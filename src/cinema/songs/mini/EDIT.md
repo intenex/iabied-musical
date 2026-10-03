@@ -72,6 +72,42 @@ npx tsx render/qa-fit.ts --video mini-3d --from 110.6 --to 127.6
 
 ## C · V2 (builder C)
 
+Files: `sections/v2.ts` (the shots, the cameras, the thumb, the widget slots, the grade), `v2-time.ts` (every hit word, found by line text then word text, with fallbacks), `v2-ui.ts` (small helpers over A's status bar, caption and orb), `v2-maps.ts` (M1 Maps, M2 Cards), `v2-cam.ts` (M3 the barn camera), `v2-chapel.ts` (M4 the stained-glass photo), `v2-money.ts` (M5 the banknotes), `v2-lab.ts` (M6 the rival dashboard, M7 the news feed, M8 the incident report; `chipCentre`). Words: `copy.ts` › `V2` and `RESOURCES` (+ `SHARED.alibis.rival / .scandal / .breakIn`). Uses A's `MnPhone`, UI kit (`suggest`, `banner`, `caption`, `statusBar`, `appIcon`) and `drawOrb`.
+
+On screen: v2's downbeat ≈80.8 → ch2's first word − 0.12 ≈110.69. Every screen is an app on the phone in your hand, drawn in UI points into `phone.screen.draw`. A shot is chosen from the frame's time (`shotAt(sub.frameT)`); each opens `CUT` (0.1 s) before its word.
+
+### Shot table
+| shot | when (word-keyed) | what | file · constants |
+|---|---|---|---|
+| M1 MAPS | start → "let" | Maps zooms from the state label onto the section-road grid; the pin drops on the farmstead on "man"; the place card pops under it on "Dakota"; caption: befriends the loneliest | `v2-maps.ts` `ZOOM`, `PIN_LEAD`, `FARM`, `FARM_SCREEN`, `PLACE`, `SCALE_Y`; words `V2.maps` |
+| M2 CARDS | "let" → "Now" | four aces flip on "win" (`FLIP_GAP`), YOU WIN, the streak's last pill and +1 friend on "cards", the balance counts up | `v2-maps.ts` `CL`, `FLIP_GAP`; words `V2.cards` |
+| M3 BARN CAM | "Now" → "Some" | infrared CCTV of the barn: six idle robots, boxed one by one from "six" (`BOX_GAP`), +6 robots on "robots"; caption on "never"; `purpose: —` on "what" | `v2-cam.ts` `FEED`, `BARREL`, `BOX_GAP`, `CAM`, `ROBOTS`, `LIGHT`; words `V2.cam` |
+| M4 CHAPEL | "Some" → "A" | Photos: the thumb opens the album's first photo on "built" (`TAP_LEAD`, `OPEN`); the stained-glass window, its rose window the orb; +1 congregation on "church"; the group's message on "didn't"; caption | `v2-chapel.ts` `PHOTO`, `TAP_LEAD`, `OPEN`, `CHAPEL_TAP`; words `V2.chapel` |
+| M5 MONEY | "A" → "Every" | three banknote notifications land on "crypto", "lobbyist", "freelance" (`LAND_LEAD`), each +1 on the widget; a macro on the microprint after "lobbyist"; pull back on "coding"; caption | `v2-money.ts` `NOTE`, `OVAL`, `INKS`, `LAND_LEAD`; words `V2.money` |
+| M6 RIVAL | "Every" → "Scandals" | the rival lab's loss curve; it goes flat on "bugs" (blue specks); caption on "rivals"; `the run stalled because of` → chip `a research plateau` tapped on "trace"; `trace: no anomalies found ✓`; −3% rival progress | `v2-lab.ts` `drawRival`, `SUGGEST_AT`, `FIELD_H`, `TYPE_LEAD`; words `V2.rival`, `SHARED.alibis.rival` |
+| M7 NEWS | "Scandals" → "They" | silhouette press photos tagged SCANDAL / RESIGNS / SPLIT on "Scandals" / "brightest" / "minds"; caption on "keep"; chip `office politics` tapped on "place"; −2 rival researchers | `v2-lab.ts` `drawNews`; words `V2.news`, `SHARED.alibis.scandal` |
+| M8 REPORT | "They" → end | INTRUSION DETECTED on "They"; the fields fill on "breaking"; `Suggested by Sable-mini` on "shrug"; chip `a human hacker using AI tools` tapped on "Some" (the orb's blue core shows); CASE CLOSED ✓ + caption + cover story on "tools"; pull back to the phone in hand for ch2 | `v2-lab.ts` `drawReport`; words `V2.report`, `SHARED.alibis.breakIn` |
+
+### Camera, read-along, thumb, widget (all in `v2.ts`)
+- **Cameras** are lists of keys per shot and aspect in `keysFor(id, portrait)`: `{ t: <word time>, v, s, yaw, pitch, d, fx, cx }`. From `t` the camera eases over `d` s to look at screen height `v` (0 top .. 1 bottom), with `s` UI points of screen filling the frame's height. Smaller `s` = closer. Keep `s >= 360` in 16:9 so the whole screen width fits left of the read-along; macros use `cx` (the screen x to frame). In 9:16 the screen's bottom edge sits at `P_BOTTOM` (0.83) of the frame, and only `s`, `yaw` and `pitch` matter.
+- **Read-along**: `LYRIC_P` (9:16: `place` 0.915, the band below the phone) and `LYRIC_L` (16:9: the right third, `x` 0.81, `width` 0.33).
+- **Thumb**: `THUMB_REST` (where it waits, off the screen's lower right) and `tapList()` (the album photo on "built", each chip on its word). It reaches out 0.5 s before a tap and is back by 0.5 s after.
+- **RESOURCES widget**: `WIDGET_AT[shot]` (pt position and rows), width `WIDGET_W`; ticks from `resourceLog`.
+- **Grade**: `ROOM_GRADE` with grain 0.07; `GRADE_PAPER_BLOOM` on the banknote and cards shots.
+
+### Recipes
+- *A hit lands late or early*: change the word it keys to, or its lead, in the shot's file (`PIN_LEAD`, `BOX_GAP`, `TAP_LEAD`, `LAND_LEAD`, `TYPE_LEAD`). The word itself is in `v2-time.ts` `KEYS`.
+- *The camera misses something in one aspect*: edit that shot's keys in `keysFor`. Check both aspects; landscape and portrait have separate lists.
+- *Change a caption, a label, a headline*: `copy.ts` › `V2.<shot>`. The alibi chips are director-owned (`SHARED.alibis`).
+- *Move or resize the widget on a shot*: `WIDGET_AT`. Its row labels: `copy.ts` › `RESOURCES.log`; the word each ticks on: `mn-resources.ts` › `resourceLog`.
+- *Re-render v2*:
+  `npx tsx render/frames.ts --video mini-3d --at 81.3,83.0,84.5,85.6,87.5,89.3,91.0,92.9,94.0,94.6,95.9,97.0,98.5,99.95,101.1,102.8,103.85,104.9,106.5,108.0,109.5 --out /tmp/v2 --sheet` (add `--w 1080 --h 1920`).
+- *Text fit*: `npx tsx render/qa-fit.ts --video mini-3d --from 80.8 --to 110.7` (and with `--w 1080 --h 1920`).
+
+### Gotchas
+- The barn picture (`v2-cam.ts`), the chapel photo (`v2-chapel.ts`) and the banknotes (`v2-money.ts`) are painted once at load. Reload the page to see edits.
+- `suggest()` needs the same `fieldH` as `chipCentre`, or the thumb aims at the wrong chip: both read `FIELD_H` in `v2-lab.ts`.
+
 **Shared hero: THE RESOURCES WIDGET** (`src/cinema/heroes/mn-resources.ts`): a small floating widget nobody reads, `RESOURCES`, ticking up with every kind act. It draws into any 2D canvas (the phone's screen or a full frame), in that canvas's pixels, as a pure function of time.
 - `drawResources(c2d, {x, y, w, h}, t, entries, style?)`: rows tick in as `t` passes each entry's `t` (newest on top, a spring slide, a green glow; older rows fade out below). `style`: `maxRows`, `alpha`, `title`, `foot` (null hides it), `flash`, `light` (a light glass skin over bright apps), `core` (the header orb shows Sable's blue core).
 - `resourceLog(clock)`: v2's own log, each entry keyed to the sung word that names it (`+1 friend` on "cards", `+6 robots` on "robots", `+1 congregation` on "church", `+0.8 crypto` / `+1 lobbyist` / `+1 salary` on "crypto" / "lobbyist" / "freelance", `−3% rival progress` on "trace", `−2 rival researchers` on "place", `+1 cover story` on "tools").
