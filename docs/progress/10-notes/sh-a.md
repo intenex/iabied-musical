@@ -22,6 +22,8 @@ Status after the short resume stint (2026-10-03). Everything below is committed 
 - Portrait pass on key frames of both sections; O9 and O4 portrait framings fixed.
 - qa-fit: intro and outro pass in both aspects (2c14f9c).
 
+- Then (same session): O2 engineers as smears (never still, 2.2 s smear, fainter, walk streaks only while walking); intro I2 split (medium shot of the printer, then the banner close-up); I5 panel framing (portrait) and the read-along on the wall (landscape); 'Begin.' blades cover when closed and tuck under the rim when open; the blue wave runs at 22 m/s with a flaring front (hall wave.glow). Word-end re-alignment (7be62ec) checked: my t1-keyed hits move by ≤ 0.01 s.
+
 ## Rubric state (honest, landscape; portrait not yet reviewed)
 - Intro: I6 reveal / I10 trails ≈ 3 (racks too plain at mid distance, lit hall flat); I8 plate ≈ 3 (lamp was blown out, fixed but unreviewed); I4 exterior ≈ 2–3 (reframed, unreviewed); I1–I3 printer shots ≈ 3 (paper exposure lowered, unreviewed); I7 timer ≈ 3+ (the ghost hand still not visible in frame: check reach target / camera); I9 lens ≈ 2–3 (new tripod model, unreviewed).
 - Outro: unreviewed (expect 2–3 everywhere).
