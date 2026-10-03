@@ -24,14 +24,14 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 
 ## Builders
 
-| builder | sections | shared heroes | status |
+| builder | sections | shared heroes | status (2026-10-03 04:30, wrapped at the usage limit) |
 |---|---|---|---|
-| mn-a | intro, v1 | mn-phone.ts (phone, hand, room), mn-ui.ts (UI kit, alibi chips), mn-orb.ts | launched |
-| mn-b | pre1, ch1, ch2 | mn-chorus.ts (chorus kit, crowd of phones) | launched |
-| mn-c | v2 | mn-resources.ts | launched |
-| mn-d | br | none | launched |
-| mn-e | final, outro | none | launched |
+| mn-a | intro, v1 | mn-phone.ts (+ mn-hand.ts), mn-ui.ts, mn-orb.ts | heroes landed (2b2642c) + grip fix (b75d06a: fingertips on the band, `rest` thumb, screen flip, macro to ~3 pt). Intro is a test scene, v1 the placeholder. First on resume: the hand's fill too hot, chat bubbles tiny, overShoulder room too dark, the orb unreviewed, macro subpixels flat. Note `11-notes/mn-a.md` (1c000b0) |
+| mn-b | pre1, ch1, ch2 | mn-chorus.ts (Crowd, chorusTimes/State/Chip) | kit landed (faafaf6); ch1 + ch2 first pass (026430f, shared `ch1-hook.ts`); pre1 placeholder. Owes mn-e exports (toolBadge, drawTally, ✓ marks) first on resume. Note `11-notes/mn-b.md` (e42a20d) |
+| mn-c | v2 | mn-resources.ts | widget landed (d3c77fc); v2 first cut, all eight app shots (6661a37); camera moves for M4–M8, chip taps, widget/caption overlaps, lyric zone, medium polish, QA to do. Note `11-notes/mn-c.md` (d528744) |
+| mn-d | br | none | first cut, 9 of 11 shots (ec06760), route map (17a8fa3); the night Earth and the pharmacy label still placeholders. Note `11-notes/mn-d.md` (53e0161) |
+| mn-e | final, outro | none | end card done (dot-matrix on green-bar under a lamp); final first cut; outro screens built but outro.ts shows only the end card. Note `11-notes/mn-e.md` |
 
 ## Next step
 
-Builders running. Director: full-size reviews in both aspects once each reports, then seams, release r1 (same flow as No. 09), phone cuts. On a session restart, relaunch each builder with the prompt at the top of the briefs file plus its resume line.
+**Paused at the usage limit (2026-10-03 04:30; reset 08:20 PDT).** On resume, SendMessage each builder "RESUME: continue from your note; the window reset". Relays owed in those messages: to mn-b, mn-c, mn-d and mn-e, that mn-a's grip fix landed (b75d06a: the fingertips rest on the aluminium band; `phone.update(t, { rest: {x, y, lift} })` sets the thumb's hover point while `thumb` is null; `UI` is re-exported from mn-phone; the screen texture was upside down and macro clipped, both fixed); to mn-e, that mn-b's toolBadge/drawTally/✓ exports land first thing (keep the stand-in until then). Then first director notes on each section at full size, both aspects.
