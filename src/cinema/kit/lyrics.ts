@@ -26,7 +26,7 @@ import { withoutTextAudit } from './fit.ts';
  * 'fire' = warm firelight (No. 08's skeptic, who trusts only the fire's circle);
  * 'gold' = showbiz gold (No. 09's hostess, the bulbs and every YES)
  */
-export type LyricTheme = 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold';
+export type LyricTheme = 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger';
 export type LyricFont = 'serif' | 'display' | 'mono' | 'sans';
 
 export interface LyricLook {
@@ -77,6 +77,10 @@ const PAL: Record<LyricTheme, Palette> = {
   paper: { hot: '#1F3F99', deep: 'rgba(21,17,13,0.18)', lit: '#15110D', dim: 'rgba(21,17,13,0.28)', accent: '#1F3F99', glow: '#3D7BFF', scrim: 'rgba(236,230,216,0.72)', fringeA: '#C23A2B', fringeB: '#1F3F99' },
   fire: { hot: '#FFF3DC', deep: '#3A1405', lit: '#FFE9C9', dim: 'rgba(255,206,150,0.32)', accent: '#FF8A2A', glow: '#FF7A1F', scrim: 'rgba(12,5,2,0.66)', fringeA: '#FFC24A', fringeB: '#FF3D1F' },
   gold: { hot: '#FFF8E2', deep: '#3A2604', lit: '#FFE7B0', dim: 'rgba(255,214,140,0.34)', accent: '#F2B630', glow: '#FFB21F', scrim: 'rgba(10,6,1,0.66)', fringeA: '#FF4A3D', fringeB: '#FFD36B' },
+  // light written into a long exposure: a white-hot core, a Cherenkov-blue glow, a red halation fringe (No. 10's Sable)
+  film: { hot: '#FFFFFF', deep: '#0A1640', lit: '#EEF3FF', dim: 'rgba(160,190,255,0.30)', accent: '#7FA8FF', glow: '#3D7BFF', scrim: 'rgba(2,4,12,0.60)', fringeA: '#FF4A2A', fringeB: '#8E7BFF' },
+  // ribbon ink on a strip of green-bar printout (No. 10's run log)
+  ledger: { hot: '#0E6B32', deep: 'rgba(16,24,18,0.16)', lit: '#151A16', dim: 'rgba(21,26,22,0.30)', accent: '#1E7A3E', glow: '#3DFF7A', scrim: 'rgba(226,238,222,0.86)', fringeA: '#C23A2B', fringeB: '#1E7A3E' },
 };
 
 const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean; upper: boolean; track: number }> = {

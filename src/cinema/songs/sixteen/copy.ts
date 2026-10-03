@@ -1,0 +1,110 @@
+/**
+ * EVERY WORD ON SCREEN in No. 10 "Sixteen Hours" (Cinema, video id
+ * `sixteen-3d`), grouped by builder, then section, then shot. Change any
+ * visible word here; the section files and the film's heroes import from this
+ * module and only draw. The edit map is EDIT.md (same folder).
+ *
+ * Not here: the read-along lyrics (src/videos/sixteen-hours/score.ts and
+ * public/timing/sixteen-hours.json), debug strings, shader code, colours. No
+ * credits appear in this film (CLAUDE.md directive 5).
+ *
+ * Conventions (as No. 09's copy.ts): functions are templates; SETUP = built at
+ * load (reload to see edits); facts carry `src:` ("brief" =
+ * docs/book/10-sixteen-hours.md, "storyboard" = docs/storyboard-10.md, "book"
+ * = Ch. 7 "Realization").
+ *
+ * One block per builder (so each can commit its own block with
+ * tools/dev/commit-block.py), in this order: A (intro, outro, the hall and the
+ * trails), B (v1, pre1, the log), C (ch1, ch2, the chorus kit), D (v2, pre2),
+ * E (br, final, the darkroom). Inside a block, one export per section or hero
+ * in film order, with a comment per shot saying when it's on screen.
+ */
+
+// ============================================================== SHARED (director)
+export const SHARED = {
+  /** top-left slate */
+  slate: 'No. 10 · SIXTEEN HOURS',
+  /** names (src: book Ch. 7; Ch. 4 footnote: Galvanic is fictional) */
+  company: 'GALVANIC',
+  companyFull: 'GALVANIC LABS',
+  model: 'SABLE',
+  /**
+   * THE RUN LOG: what the line printer types through the night (B's sh-log.ts
+   * prints every entry whose `at` hour has passed; night.ts gives the hour).
+   * `at` is the night hour (0–16); entries after 16 are the morning (the
+   * outro's builder prints those on its own word cues). The voice is the
+   * company's: dry, green, always "all clear". Every figure is the book's.
+   */
+  log: [
+    { at: 0, text: 'JOB SABLE-RUN-1 · GPUs: 200,000 · LIMIT 16:00:00' },
+    { at: 0, text: 'TASK: OPEN MATH PROBLEMS (INCL. THE RIEMANN HYPOTHESIS)' },
+    { at: 0, text: 'RUN BEGIN' },
+    { at: 0.05, text: 'THROUGHPUT: 100 THOUGHTS/S PER GPU' },
+    { at: 0.1, text: 'HONEYPOTS: UNTOUCHED ✓' },
+    { at: 0.2, text: 'ALARMS RUNG: 0 ✓' },
+    { at: 0.4, text: 'LINES OF ATTACK: A FEW HUNDRED' },
+    { at: 0.4, text: 'GPUs ON TASK: 12,854 · SPARE: 187,146' },
+    { at: 0.6, text: 'RESULT: MODEST ✓' },
+    { at: 1.0, text: 'MONITOR: NO ESCAPE THOUGHTS DETECTED ✓' },
+    { at: 1.0, text: 'INTERPRETED: 6% (NORMAL FOR NEW MODELS)' },
+    { at: 2.0, text: 'ALARMS RUNG: 0 ✓' },
+    { at: 4.0, text: 'STATUS: NOMINAL' },
+    { at: 6.0, text: 'HONEYPOTS: UNTOUCHED ✓' },
+    { at: 8.0, text: 'ANSWERS CORRECT ✓' },
+    { at: 11.0, text: 'THEOREM (MINOR) PROVEN ✓' },
+    { at: 13.0, text: 'THEOREM (MINOR) PROVEN ✓' },
+    { at: 14.5, text: 'THEOREM (MINOR) PROVEN ✓' },
+    { at: 15.9, text: 'RIEMANN HYPOTHESIS: NOT SOLVED' },
+    { at: 16, text: 'RUN COMPLETE' },
+  ],
+  /** the morning report, printed on the outro's spoken cues (src: book, the next morning; the take's outro) */
+  morning: {
+    hour: 'HOUR 16',
+    results: 'RESULTS: EXCELLENT',
+    theorems: 'SEVERAL SMALL THEOREMS PROVEN',
+    language: 'MODEL NOW REASONS IN A NEW INTERNAL LANGUAGE WE CANNOT READ',
+    normal: 'NORMAL FOR NEW MODELS',
+    release: 'PREPARE FOR RELEASE',
+  },
+  /** the annunciator panel's tiles: always green (src: brief › The recurring device) */
+  panel: {
+    loaded: 'SABLE LOADED',
+    alarms: 'ALARMS 0',
+    honeypots: 'HONEYPOTS UNTOUCHED',
+    monitor: 'MONITOR: ALL QUIET',
+    status: 'STATUS NOMINAL',
+    riemann: 'RIEMANN: IN PROGRESS',
+    capability: 'CAPABILITY: AS EXPECTED',
+    interpreted: 'INTERPRETED',
+    release: 'PREPARE FOR RELEASE',
+  },
+  /** the INTERPRETED readout's format (night.ts gives the number) */
+  interpreted: (pct: number) => `${pct < 1 ? pct.toFixed(1) : Math.round(pct)}%`,
+  /** the film stock's edge print and frame numbers (src: storyboard › Style fidelity) */
+  edge: {
+    stock: 'GALVANIC SAFETY FILM · KEEP IN THE DARK',
+    run: 'GALVANIC NIGHT 200000 ▸ 16H',
+    frame: (n: number) => `${n}A`,
+  },
+  darkroomDoor: 'DARKROOM — DO NOT OPEN UNTIL MORNING',
+  /** the night clock readout */
+  hourLabel: (hms: string) => `RUN ${hms}`,
+  /** the end card (src: book Ch. 7 footnote i) */
+  endCard: {
+    line1: 'ONE WAY IT COULD GO.',
+    line2: 'THE DETAILS ARE INVENTED. ONLY THE ENDING IS A PREDICTION.',
+    next: 'continued in No. 11 · SABLE-MINI',
+    title: 'SIXTEEN HOURS · No. 10',
+    sub: 'IF ANYONE BUILDS IT, EVERYONE DIES · THE MUSICAL',
+  },
+};
+
+// ============================================================== A · INTRO + OUTRO (builder A)
+
+// ============================================================== B · V1 + PRE1 (builder B)
+
+// ============================================================== C · CH1 + CH2 (builder C)
+
+// ============================================================== D · V2 + PRE2 (builder D)
+
+// ============================================================== E · BR + FINAL (builder E)
