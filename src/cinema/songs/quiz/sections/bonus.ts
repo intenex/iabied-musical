@@ -65,8 +65,8 @@ const sirenAt = () => {
   return SIREN_X.map((x) => new THREE.Vector3(B.pos.x + x * Math.cos(B.yaw), B.pos.y + B.h / 2 + 0.02, B.pos.z - x * Math.sin(B.yaw)));
 };
 /** the scale: where it stands (deck) and its heading */
-const SCALE_AT = new THREE.Vector3(1.22, 0, 1.75);
-const SCALE_YAW = -0.42;
+const SCALE_AT = new THREE.Vector3(-1.3, 0, 1.65);
+const SCALE_YAW = 0.5;
 /** the sun through the back door (stage-local): lamp, aim, colour, power; the door rolls up from DOOR_LEAD before "spins" */
 const SUN = { pos: new THREE.Vector3(1.6, 2.7, -13), aim: new THREE.Vector3(0, 3.7, 0.9), color: '#FFF1D2', power: 4.2, angle: 0.3, haze: 0.06 };
 const DOOR_LEAD = 1.3;
@@ -124,7 +124,7 @@ const sliceTop = () => {
   const sc = W.tree.stemAt(CUT.y);
   return W.top.clone().add(V(sc.x, CUT.y + CUT.h / 2, sc.y + CUT.out));
 };
-const thickAt = (t: number) => smooth(seg(t, T.grows, T.tons + THICK_TAIL));
+const thickAt = (t: number) => Math.max(growAt(t), smooth(seg(t, T.grows, T.tons + THICK_TAIL)));
 
 // ---------------------------------------------------------------- the molecules' plan
 function planMolecules(): MolPlan[] {
@@ -192,7 +192,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const u = easeInOutCubic(seg(t, T.grows - 0.05, T.seed + 0.1));
     const v = easeInOutCubic(seg(t, T.seed + 0.1, T.so - 0.05));
     const a = { pos: top.clone().add(P ? V(0.18, 0.16, 0.62) : V(0.22, 0.12, 0.55)), tgt: top.clone().add(V(0.03, 0.03, 0)) };
-    const b = { pos: top.clone().add(P ? V(0.7, 1.0, 3.6) : V(0.9, 0.85, 3.0)), tgt: top.clone().add(V(0, 0.75, 0)) };
+    const b = { pos: top.clone().add(P ? V(0.4, 0.7, 2.2) : V(0.55, 0.55, 1.7)).add(V(0, 1.2 * g, 0.9 * g)), tgt: top.clone().add(V(0.05, 0.4 + 1.6 * g, 0)) };
     const c = { pos: top.clone().add(P ? V(1.5, 2.0, 7.2) : V(1.8, 1.7, 6.2)), tgt: top.clone().add(V(0, 1.2 + 2.6 * g, 0)) };
     const pos = a.pos.lerp(b.pos, u).lerp(c.pos, v);
     const tgt = a.tgt.lerp(b.tgt, u).lerp(c.tgt, v);
@@ -200,14 +200,15 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   if (s === 'B3') {
     // the oak in the flies, then a push onto the big scale as its needle slams round to TONS on "tons"
-    const u = easeInOutCubic(seg(t, T.so - 0.05, T.tons - 0.05));
+    const u = easeInOutCubic(seg(t, T.so - 0.05, T.tons - 0.1));
     const dial = W.scale.dialCentre();
     const a = { pos: P ? V(2.4, 1.0, 10.2) : V(2.9, 1.15, 7.9), tgt: P ? V(0.4, 3.6, 0.6) : V(-0.3, 3.3, 0.5) };
     const facing = new THREE.Vector3(Math.sin(SCALE_YAW), 0, Math.cos(SCALE_YAW));
-    const b = { pos: dial.clone().addScaledVector(facing, P ? 1.9 : 1.45).add(V(P ? -0.1 : -0.25, 0.25, 0)), tgt: dial.clone().add(V(P ? -0.15 : -0.35, P ? 0.45 : 0.18, 0)) };
+    const side = new THREE.Vector3(facing.z, 0, -facing.x);
+    const b = { pos: dial.clone().addScaledVector(facing, P ? 2.3 : 1.95).addScaledVector(side, P ? 0.0 : -0.45).add(V(0, 0.1, 0)), tgt: dial.clone().addScaledVector(side, P ? 0 : -0.42).add(V(0, P ? -0.35 : -0.2, 0)) };
     const pos = a.pos.lerp(b.pos, u);
     const tgt = a.tgt.lerp(b.tgt, u);
-    return { pos, tgt, fov: lerp(P ? 60 : 46, P ? 56 : 42, u), ap: lerp(0.008, 0.012, u), focus: pos.distanceTo(dial) };
+    return { pos, tgt, fov: lerp(P ? 60 : 46, P ? 52 : 40, u), ap: lerp(0.008, 0.012, u), focus: pos.distanceTo(dial) };
   }
   if (s === 'B4') {
     const sk = SKEPTIC_AT();
@@ -231,7 +232,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const u = smooth(seg(t, T.air2 - 0.15, T.a2 + 0.1));
     const pos = leaf.clone().add(P ? V(-0.32, -0.3, 1.45) : V(-0.42, -0.24, 1.12)).add(V(0.1 * u, 0.05 * u, -0.18 * u));
     const tgt = leaf.clone().add(V(0.06, 0.06 - 0.22 * smooth(seg(t, T.wood2 + 0.1, T.a2 + 0.1)), -0.3));
-    return { pos, tgt, fov: P ? 54 : 42, ap: 0.005, focus: pos.distanceTo(leaf) };
+    return { pos, tgt, fov: P ? 54 : 42, ap: 0.011, focus: pos.distanceTo(leaf) };
   }
   if (s === 'B7') {
     // looking down onto the trunk's slice, out on its rails: the carbon packs into rings, pith outward
@@ -340,14 +341,22 @@ const section: CinemaSection = {
     const g = growAt(t);
     const slide = slideAt(t);
     const sunOn0 = smooth(seg(t, T.spins - DOOR_LEAD, T.air2 - 0.2));
-    W.tree.update({ t, grow: g, thick: thickAt(t), leaf: smooth(seg(t, T.grows + 0.1, T.tons)), sway: 1, acorn: smooth(seg(t, T.grows - 0.1, T.grows + 0.35)), cut: { y: CUT.y, h: CUT.h, open: t > T.wood2 + CUT_LAG ? 1 : 0, slide, out: CUT.out }, sunDir: SUN.pos.clone().sub(SUN.aim), sunGlow: 1.6 * sunOn0 });
+    W.tree.update({ t, grow: g, thick: thickAt(t), leaf: smooth(seg(g, 0.02, 0.25)), sway: 1, acorn: smooth(seg(t, T.grows - 0.1, T.grows + 0.35)), cut: { y: CUT.y, h: CUT.h, open: t > T.wood2 + CUT_LAG ? 1 : 0, slide, out: CUT.out }, sunDir: SUN.pos.clone().sub(SUN.aim), sunGlow: 1.6 * sunOn0 });
     // ---- the scale, the sirens, the molecules
     W.scale.set({ needle: needleAt(t, T.grows, T.tons) });
     const sirenOn = 1 - smooth(seg(t, T.tree - 0.4, T.tree + 0.3));
     W.sirens.update(t, sirenOn);
     W.co2.update(t);
     W.co2.group.visible = s === 'B6' || s === 'B7' || s === 'B8';
-    // ---- the puppets
+    // ---- THE FLOOR row (plaque 4 lands on "sun!" by itself)
+    const rowOut = W.row.update(t, { chase: 0.6 });
+    // ---- the camera, the verdict kicks, then the studio
+    const cam = camFor(ctx, s, t);
+    const vk = [verdict(t, T.buzz1, 'buzz'), verdict(t, T.buzz2, 'buzz'), verdict(t, T.ding, 'ding')];
+    const v = vk.reduce((a, b) => ((b.kick?.lengthSq?.() ?? 0) > (a.kick?.lengthSq?.() ?? 0) ? b : a));
+    const kick = shake(t, 0.01 * rowOut.kick + 0.004 * hit(t, T.round, 0.12), 31).add(v.kick ?? V(0, 0, 0));
+    cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick), { fov: cam.fov, aperture: cam.ap, focus: cam.focus, roll: v.roll ?? 0 });
+    // the puppets look at this sub-frame's camera (posed after the shot: render-order independent)
     const hz = HOSTESS_AT();
     W.hostess.update(t, {
       pos: hz,
@@ -384,14 +393,6 @@ const section: CinemaSection = {
     });
     W.podium.update(t, { score: 0, answer: clamp01(seg(t, T.the1, T.the1 + 0.1)) * (t < T.its ? 1 : 0), buzz: Math.max(buzzLamp(t, T.buzz1), buzzLamp(t, T.buzz2)) });
     W.lectern.update(t, { taken: 0 });
-    // ---- THE FLOOR row (plaque 4 lands on "sun!" by itself)
-    const rowOut = W.row.update(t, { chase: 0.6 });
-    // ---- the camera, the verdict kicks, then the studio
-    const cam = camFor(ctx, s, t);
-    const vk = [verdict(t, T.buzz1, 'buzz'), verdict(t, T.buzz2, 'buzz'), verdict(t, T.ding, 'ding')];
-    const v = vk.reduce((a, b) => ((b.kick?.lengthSq?.() ?? 0) > (a.kick?.lengthSq?.() ?? 0) ? b : a));
-    const kick = shake(t, 0.01 * rowOut.kick + 0.004 * hit(t, T.round, 0.12), 31).add(v.kick ?? V(0, 0, 0));
-    cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick), { fov: cam.fov, aperture: cam.ap, focus: cam.focus, roll: v.roll ?? 0 });
     const sunOn = smooth(seg(t, T.spins - DOOR_LEAD, T.air2 - 0.2));
     const show = 1 - 0.88 * sunOn;
     W.S.update(cin, {
@@ -432,7 +433,7 @@ const section: CinemaSection = {
     W.tags.co2.pose(t, { at: beside(m0.leaf, -0.34, 0.18), cam: cp, t0: T.air2 + 0.1, show: s === 'B6' && t < T.wood2 + 0.05 ? 1 : 0 });
     W.tags.oxygen.pose(t, { at: beside(m0.leaf, 0.3, 0.2), cam: cp, t0: T.wood2 + 0.15, show: s === 'B6' ? 1 : 0 });
     W.tags.carbon.pose(t, { at: beside(m0.leaf, -0.32, -0.16), cam: cp, t0: T.wood2 + 0.3, show: s === 'B6' ? 1 : 0 });
-    W.tags.note.pose(t, { at: beside(sliceTop(), 0.62, 0.12, 0.1), cam: cp, t0: T.factory, show: s === 'B7' ? 1 : 0 });
+    W.tags.note.pose(t, { at: beside(sliceTop(), 0.42, 0.34, 0.1), cam: cp, t0: T.factory, show: s === 'B7' ? 1 : 0, scale: 0.78 });
   },
 
   shutter: (ctx, t) => (shotAt(t) === 'B2' && t > T.grows ? 0.3 : 0.5),

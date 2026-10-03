@@ -102,7 +102,7 @@ export class BigScale {
     // the linkage to the plinth: a brass rod at the column's foot
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.1, 12), M.brass);
     rod.rotation.z = Math.PI / 2;
-    rod.position.set(-0.6, 0.05, 0);
+    rod.position.set(0.6, 0.05, 0);
     this.group.add(rod);
     this.group.traverse((o) => {
       if ((o as THREE.Mesh).isMesh) (o as THREE.Mesh).castShadow = true;
@@ -137,17 +137,22 @@ export class BigScale {
     marks.forEach((m, i) => {
       const u = i / (marks.length - 1);
       const a = SCALE.a0 + (SCALE.a1 - SCALE.a0) * u - Math.PI / 2;
-      const r = cx * 0.55;
+      const last = i === marks.length - 1;
+      const r = cx * (last ? 0.5 : 0.56);
       const x = cx + Math.cos(a) * r;
       const y = cx + Math.sin(a) * r;
-      const bw = S * 0.26;
-      const bh = S * 0.09;
-      if (i === marks.length - 1) {
-        c.fillStyle = '#16120E';
+      const bw = S * (last ? 0.34 : 0.26);
+      const bh = S * (last ? 0.13 : 0.09);
+      if (last) {
+        // TONS: a black enamel plate with a gold rule and gold letters
+        c.fillStyle = '#121010';
         c.fillRect(x - bw / 2, y - bh / 2, bw, bh);
+        c.strokeStyle = QZ.gold;
+        c.lineWidth = S * 0.008;
+        c.strokeRect(x - bw / 2 + S * 0.008, y - bh / 2 + S * 0.008, bw - S * 0.016, bh - S * 0.016);
         c.fillStyle = QZ.goldHot;
       } else c.fillStyle = '#16120E';
-      drawFitted(c, fitText(c, m, { x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }, { minSize: 8, id: 'quiz/bonus/dial-mark', family: 'Big Shoulders Display', weight: 900, maxSize: 160, upper: true }));
+      drawFitted(c, fitText(c, m, { x: x - bw / 2, y: y - bh / 2, w: bw, h: bh }, { minSize: 8, id: 'quiz/bonus/dial-mark', family: 'Big Shoulders Display', weight: 900, maxSize: 220, upper: true, padding: Math.round(bh * 0.16) }));
     });
     c.fillStyle = '#16120E';
     drawFitted(c, fitText(c, BONUS.dial.head, { x: cx - S * 0.18, y: cx + S * 0.18, w: S * 0.36, h: S * 0.08 }, { minSize: 8, id: 'quiz/bonus/dial-head', family: 'Martian Mono', weight: 500, maxSize: 90, upper: true, tracking: 0.2 }));

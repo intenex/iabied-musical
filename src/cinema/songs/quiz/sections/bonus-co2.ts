@@ -130,7 +130,7 @@ export class Molecules {
     this.nMax = o.count;
     // glossy painted wood (a lacquer clearcoat over colour) and polished steel
     const ballG = new THREE.SphereGeometry(1, 28, 20);
-    const ballM = physMat(cin, { color: '#ffffff', roughness: 0.38, clearcoat: 1, clearcoatRoughness: 0.12, env: 0.55 });
+    const ballM = physMat(cin, { color: '#ffffff', roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.22, env: 0.22 });
     this.balls = new THREE.InstancedMesh(ballG, ballM, o.count * 3);
     this.balls.frustumCulled = false;
     const stickG = new THREE.CylinderGeometry(1, 1, 1, 10);
@@ -179,7 +179,7 @@ export class Molecules {
       const sc = P.show;
       const oGone = clamp01((t - m.tSplit - 1.5) / 0.6);
       const oScale = sc * (1 - smooth(oGone));
-      setBall(k * 3, P.C, ATOM.C * sc * (1 - 0.3 * P.landed));
+      setBall(k * 3, P.C, ATOM.C * sc * (1 - 0.5 * P.landed));
       setBall(k * 3 + 1, P.O1, ATOM.O * oScale);
       setBall(k * 3 + 2, P.O2, ATOM.O * oScale);
       // the double bonds: before the split C=O and C=O; after, one O=O (two sticks) and the C bare
@@ -222,7 +222,7 @@ export function ringSlots(centre: THREE.Vector3, floorY: number, r0: number, dr:
     const ring: THREE.Vector3[] = [];
     for (let j = 0; j < n; j++) {
       const a = -wedge / 2 + (wedge * (j + 0.5)) / n;
-      ring.push(new THREE.Vector3(centre.x + Math.sin(a) * r, floorY + ATOM.C * 0.66, centre.z + Math.cos(a) * r));
+      ring.push(new THREE.Vector3(centre.x + Math.sin(a) * r, floorY + ATOM.C * 0.25, centre.z + Math.cos(a) * r));
     }
     out.push(ring);
   }

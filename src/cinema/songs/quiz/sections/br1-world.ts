@@ -52,14 +52,15 @@ const CONE_FRAG = /* glsl */ `
                mix(mix(h3(i+vec3(0,0,1)), h3(i+vec3(1,0,1)), f.x), mix(h3(i+vec3(0,1,1)), h3(i+vec3(1,1,1)), f.x), f.y), f.z); }
   void main(){
     vec3 ro = cameraPosition; vec3 rd = normalize(vW - ro);
-    // march the view ray through the cone from where it enters this face, 28 steps over the cone's width
-    float tEnter = length(vW - ro);
-    float span = uLen * 0.9;
+    // this fragment is the cone's far wall (BackSide): march from it back toward the camera, 28 steps over the
+    // part of the ray that can lie inside the cone (works with the camera inside the beam, too)
+    float tExit = length(vW - ro);
+    float span = min(tExit - 0.2, uLen * 1.2);
     float acc = 0.0;
-    float stepL = span / 28.0;
+    float stepL = max(span, 0.01) / 28.0;
     float jit = h3(vec3(gl_FragCoord.xy, uTime * 60.0));
     for(int i = 0; i < 28; i++){
-      float s = tEnter + (float(i) + jit) * stepL;
+      float s = tExit - (float(i) + jit) * stepL;
       vec3 p = ro + rd * s;
       vec3 d = p - uApex; float along = dot(d, uDir);
       if(along <= 0.0 || along > uLen) continue;
@@ -67,12 +68,12 @@ const CONE_FRAG = /* glsl */ `
       float c = along / length(d);
       float edge = smoothstep(uCos, mix(uCos, 1.0, 0.35), c);
       float haze = 0.55 + 0.9 * n3(p * 1.7 + vec3(0.0, -uTime * 0.18, uTime * 0.07)) * n3(p * 0.6 - vec3(uTime*0.05));
-      acc += edge * haze / (1.0 + along * along * uFall);
+      // never fog the lens
+      float near = smoothstep(0.4, 1.6, s);
+      acc += edge * haze * near / (1.0 + along * along * uFall);
     }
     acc *= stepL;
-    // never fog the lens
-    float near = smoothstep(0.6, 2.5, tEnter);
-    gl_FragColor = vec4(uCol * acc * uAmt * near, 1.0);
+    gl_FragColor = vec4(uCol * acc * uAmt, 1.0);
   }`;
 
 export class HazeCone {

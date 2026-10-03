@@ -256,11 +256,6 @@ const section: CinemaSection = {
     W.protein.group.visible = t > snapT() - 0.05;
     W.blue.position.copy(fc);
     W.blue.intensity = BLUE_LIGHT * g;
-    // ---- the tags on their rods
-    const up = (t0: number) => (t < t0 ? 0 : easeOutBack(clamp01((t - t0) / 0.45), 1.6));
-    const camP = cin.camera.position;
-    W.alpha.set({ base: W.B.top.clone().add(V(ROD.alpha.x, 0, ROD.alpha.z)), up: up(snapT() + TAG_LAG), height: ROD.alpha.h, face: camP });
-    W.narrow.set({ base: W.B.top.clone().add(V(ROD.narrow.x, 0, ROD.narrow.z)), up: up(T.narrow - 0.1), height: ROD.narrow.h, face: camP });
     // ---- the medal swings in on its ribbon
     const sw = swingAt(t, T.nobel - MEDAL_LEAD);
     W.medal.set({ pivot: MEDAL_PIVOT, len: MEDAL_LEN, swing: sw.swing, twist: sw.twist, show: t > T.nobel - MEDAL_LEAD - 0.4 ? 1 : 0 });
@@ -286,6 +281,11 @@ const section: CinemaSection = {
     const cam = camFor(ctx, s, t);
     const kick = shake(t, 0.012 * rowOut.kick + 0.004 * hit(t, snapT() + 0.4, 0.15), 23);
     cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick), { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
+    // ---- the tags on their rods (after the shot: they face this sub-frame's camera)
+    const up = (t0: number) => (t < t0 ? 0 : easeOutBack(clamp01((t - t0) / 0.45), 1.6));
+    const camP = cin.camera.position;
+    W.alpha.set({ base: W.B.top.clone().add(V(ROD.alpha.x, 0, ROD.alpha.z)), up: up(snapT() + TAG_LAG), height: ROD.alpha.h, face: camP });
+    W.narrow.set({ base: W.B.top.clone().add(V(ROD.narrow.x, 0, ROD.narrow.z)), up: up(T.narrow - 0.1), height: ROD.narrow.h, face: camP });
     const tower = s === 'F' ? smooth(seg(t, T.floor, T.floor + 0.8)) : 0;
     W.B.light(cin, t, {
       spot: s === 'F' ? 1 - 0.6 * tower : 1,

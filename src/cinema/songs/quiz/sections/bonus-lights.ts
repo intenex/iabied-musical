@@ -21,9 +21,9 @@ export const SIREN = {
   rps: 1.6,
   /** the beam's half-angle and length (m) */
   angle: 0.12,
-  reach: 16,
+  reach: 11,
   /** haze brightness of a beam, and the amber light it throws on the set */
-  haze: 0.16,
+  haze: 0.7,
   light: 14,
 };
 
@@ -69,8 +69,8 @@ export class Sirens {
       const a = (t * SIREN.rps + u.phase) * Math.PI * 2;
       u.refl.rotation.y = a;
       const dir = new THREE.Vector3(Math.sin(a), -0.12, Math.cos(a)).normalize();
-      const from = u.root.localToWorld(new THREE.Vector3(0, 0.26, 0));
-      u.root.updateMatrixWorld(true);
+      // (the root is a direct child of the section group, which sits at the origin)
+      const from = u.root.position.clone().add(new THREE.Vector3(0, 0.26, 0));
       u.cone.set({ from, to: from.clone().addScaledVector(dir, SIREN.reach), angle: SIREN.angle, color: '#FFB347', amt: SIREN.haze * on, t, floor: -1, fall: 0.008 });
       u.lamp.position.set(0, 0.26, 0);
       u.lamp.target.position.set(dir.x * 5, 0.26 + dir.y * 5, dir.z * 5);

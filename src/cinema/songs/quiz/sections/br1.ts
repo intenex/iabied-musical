@@ -209,6 +209,11 @@ const section: CinemaSection = {
     W.page.update(t, { rev: revAt(t) });
     // the spot: a hard switch with a filament flare
     const on = t < T.t0 + SPOT_AT ? 0 : clamp01((t - T.t0 - SPOT_AT) / 0.04) * (1 + 0.3 * Math.exp(-(t - T.t0 - SPOT_AT) / 0.1));
+    // the camera; a kick when the headline slams and when the year stamps
+    const cam = camFor(ctx, s, t);
+    const k = 0.006 * hit(t, T.never, 0.12) + 0.002 * hit(t, T.eight, 0.1);
+    const kick = shake(t, k, 11);
+    cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick.multiplyScalar(0.5)), { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     // the hostess beside the plinth (the opening only), singing into her mic
     W.hostess.update(t, {
       pos: HOSTESS_AT,
@@ -221,11 +226,6 @@ const section: CinemaSection = {
       ]),
       visible: s === 'O',
     });
-    // the camera; a kick when the headline slams and when the year stamps
-    const cam = camFor(ctx, s, t);
-    const k = 0.006 * hit(t, T.never, 0.12) + 0.002 * hit(t, T.eight, 0.1);
-    const kick = shake(t, k, 11);
-    cin.shot(cam.pos.clone().add(kick), cam.tgt.clone().add(kick.multiplyScalar(0.5)), { fov: cam.fov, aperture: cam.ap, focus: cam.focus });
     // the studio, dark but for the one spot (A's special lamp)
     W.light(cin, t, { spot: on, dome: 1 - smooth(seg(t, T.t0 + DOME_OUT[0], T.t0 + DOME_OUT[1])), haze: 1 });
     // grade (after A's studio grade): 2008 is desaturated and warm

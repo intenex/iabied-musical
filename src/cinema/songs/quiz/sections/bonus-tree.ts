@@ -193,6 +193,11 @@ const LEAF_BEGIN = /* glsl */ `
   vec3 ip = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
   vec3 dq = (ip - uCrownC) / uCrownR;
   vAO = smoothstep(0.25, 0.95, length(dq));
+  // leaves right in front of the lens are cleared (no cardboard smears across the frame)
+  vec3 iw = (modelMatrix * vec4(ip, 1.0)).xyz;
+  float clear = smoothstep(0.45, 0.85, length(iw - cameraPosition));
+  transformed *= clear;
+  vLeafW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
   vTint = fract(aLeafR * 13.7);
 `;
 
@@ -460,7 +465,7 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const col = new THREE.Color();
-  const greens = ['#4A7A30', '#567F2E', '#62903A', '#3E6A2A', '#6E8F3A', '#52782E', '#7A8A36'];
+  const greens = ['#3E5F2A', '#4A6B2C', '#557535', '#36552A', '#5F7A34', '#46682E', '#6A7A32'];
   let li = 0;
   for (const tip of tips) {
     const tp = new THREE.Vector3().fromArray(tree.pos, tip * 3);
@@ -716,7 +721,7 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
       shadow.visible = true;
       // the time-lapse: the whole tree scales up from a sapling while its front reaches the new twigs
       const g = clamp01(o.grow);
-      const sc = o.scaleGrow === false ? 1 : 0.05 + 0.95 * Math.pow(g, 0.85);
+      const sc = o.scaleGrow === false ? 1 : 0.04 + 0.96 * g;
       treeRoot.scale.setScalar(sc);
       bu.uFront.value = (0.42 + 0.58 * g) * (tree.maxS + 0.6) * (g > 0.0005 ? 1 : 0);
       // the cutaway: the gap opens, the slice slides out toward the audience on its rails
@@ -763,7 +768,8 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
 /** a tree-shaped growth timeline: slow start (the sprout), a surge, and easing out as it fills the crown */
 export function growCurve(u: number) {
   const x = clamp01(u);
-  return x < 0.12 ? 0.04 * (x / 0.12) : 0.04 + 0.96 * smooth((x - 0.12) / 0.88);
+  // the sprout, a sapling by "seed", then the surge into the full crown
+  return Math.pow(x, 1.7);
 }
 
 void QZ;
