@@ -545,7 +545,21 @@ def place_undetected(lines: list[dict], score_map, lyr: dict, spb: float) -> Non
 
 
 def finish_word_ends(lines: list[dict], vocal_db: np.ndarray | None, fps: float, spb: float, duration: float) -> None:
-    """t1: extend to where the vocal energy decays (or the next word starts)."""
+    """t1: extend to where the vocal energy decays (or the next word starts).
+    A line's last word also stops before the next line starts (backing lines
+    only yield to the next backing line: echoes overlap the lead by design)."""
+    order = sorted(lines, key=lambda l: l['index'])
+
+    def next_line_start(l: dict, t: float) -> float | None:
+        back = l.get('voice') == 'backing'
+        for m in order:
+            if m['index'] <= l['index'] or (m.get('voice') == 'backing') != back:
+                continue
+            t0 = next((w['t0'] for w in m['words'] if w['t0'] is not None), None)
+            if t0 is not None and t0 > t:
+                return t0
+        return None
+
     for l in lines:
         ws = l['words']
         for i, w in enumerate(ws):
@@ -553,6 +567,9 @@ def finish_word_ends(lines: list[dict], vocal_db: np.ndarray | None, fps: float,
                 continue
             nxt = ws[i + 1]['t0'] if i + 1 < len(ws) and ws[i + 1]['t0'] is not None else None
             limit = nxt - 0.01 if nxt is not None else min(duration, w['t0'] + max(0.3, w['beats'] * spb * 1.5))
+            if nxt is None and i == len(ws) - 1:
+                nl = next_line_start(l, w['t0'] + 0.06)
+                limit = min(limit, nl - 0.01) if nl is not None else limit
             lo = w['t0'] + 0.06
             if w.get('t1') is not None and w['method'] in ('ctc', 'asr', 'gapctc', 'template'):
                 lo = max(lo, min(w['t1'], limit))
@@ -561,10 +578,17 @@ def finish_word_ends(lines: list[dict], vocal_db: np.ndarray | None, fps: float,
                 a, b = int(w['t0'] * fps), int(limit * fps)
                 seg = vocal_db[a:b + 1]
                 if len(seg) > 2:
-                    peak = seg.max()
-                    below = np.where(seg[int((lo - w['t0']) * fps):] < peak - 15)[0]
+                    # look for the decay after the word's peak: a word placed on its
+                    # onset (anchors, onsets) is still quiet at t0 and would end at once
+                    # and for a drop that lasts (0.08 s), not a consonant's closure
+                    p = int(np.argmax(seg))
+                    s = max(int((lo - w['t0']) * fps), p)
+                    quiet = seg[s:] < seg[p] - 15
+                    k = max(1, int(0.08 * fps))
+                    run = np.convolve(quiet.astype(int), np.ones(k, dtype=int), 'valid')
+                    below = np.where(run == k)[0]
                     if len(below):
-                        end = min(limit, lo + below[0] / fps)
+                        end = min(limit, w['t0'] + (s + below[0]) / fps)
             w['t1'] = float(max(w['t0'] + 0.05, min(end, limit if nxt is not None else end)))
 
 

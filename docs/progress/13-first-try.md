@@ -16,6 +16,7 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)); the user added it o
 - [x] Take saved (c124c04), stamps read
 - [x] Score matched to the take's stamps: 165.4 BPM by onset autocorrelation (the Style asked 172; the choruses sit exactly 32 bars apart), bar grid on the chorus downbeats (LEAD_IN 0.83)
 - [x] Aligned and QA'd: **424/424 words from audio** (3 lines anchored in `anchors.json` from the stem's band energies, checked against Whisper). `check-timing` ok. Published to `public/timing/first-try.json` and `public/audio/first-try.m4a`
+  - Re-aligned 2026-10-03 04:40: the take sings the chorus tag "Nobody gets a second try!" three times at the end of ch1 (48.5, 52.1, 55.3) and twice in the final (163.7, 170.3), but the stamps list it once per chorus. Unprompted Whisper on the vocal stem hears every repeat; the score now has them (`chorus(id, t, tags)`), and v2 starts at 56.6 ("Once", not the stamp's 50.35). 7 lines anchored now (the new tags, "Once a", and the final tag's "try", which forced alignment had put inside the scat). The scat after the final tag ("da da da") isn't lyric words and isn't shown
 - [ ] Book brief and Ch. 10 read; `docs/storyboard-13.md`. Check the verse-3 line "Twenty twenty-six: AIs on a test, sealed up tight" against the brief (the book's own precedent is the 2024 container escape)
 - [ ] Scaffold, builders, reviews, seams, release r1, phone cuts
 

@@ -29,7 +29,7 @@ const SECTION_STARTS: [string, Section['kind'], string, number, number][] = [
   ['v1', 'verse', 'Verse 1 (every bridge, every plane)', 10.69, 0.7],
   ['pre', 'pre', 'Pre-Chorus (before and after)', 23.38, 0.8],
   ['ch1', 'chorus', 'Chorus', 35.66, 1.0],
-  ['v2', 'verse', 'Verse 2 (the space probes)', 50.35, 0.75],
+  ['v2', 'verse', 'Verse 2 (the space probes)', 56.7, 0.75],
   ['ch2', 'chorus', 'Chorus 2', 82.1, 1.0],
   ['v3', 'verse', 'Verse 3 (the 280-letter name; every rule is a login screen)', 96.86, 0.8],
   ['br', 'bridge', 'Bridge (half-time: a probe you can\'t call back)', 125.82, 0.6],
@@ -52,8 +52,10 @@ const At = (section: string, t: number, text: string, beats = 6, extra: Partial<
 const gang = { voice: 'choir' } as const;
 const echo = { voice: 'backing' } as const;
 
-/** the chorus (each from its own stamps) */
-const chorus = (id: string, t: number[]): LyricLine[] => [
+/** the chorus (each from its own stamps); `tags` are the take's extra
+ *  repeats of the last line, which the stamps don't list (unprompted Whisper
+ *  on the vocal stem hears them; see docs/progress/13-first-try.md) */
+const chorus = (id: string, t: number[], tags: number[] = []): LyricLine[] => [
   At(id, t[0], "It's gotta work on the first try!", 6),
   At(id, t[0] + 2.2, '(First try!)', 2, echo),
   At(id, t[1], 'No second shot, no do-overs, no rewind!', 8),
@@ -61,6 +63,7 @@ const chorus = (id: string, t: number[]): LyricLine[] => [
   At(id, t[3], 'First try!', 2),
   At(id, t[3] + 1.0, '(First try!)', 2, echo),
   At(id, t[4], 'Nobody gets a second try!', 4),
+  ...tags.map((tt) => At(id, tt, 'Nobody gets a second try!', 4)),
 ];
 
 const lines: LyricLine[] = [
@@ -76,9 +79,10 @@ const lines: LyricLine[] = [
   At('pre', 30.24, "Every safety test you'll run is on the before side", 8),
   At('pre', 33.91, 'Only after counts, so', 4),
 
-  ...chorus('ch1', [35.66, 39.1, 42.61, 46.76, 48.67]),
+  // the take sings the tag three times here; v2's first line starts at 56.7, not the stamp's 50.35
+  ...chorus('ch1', [35.66, 39.1, 42.61, 46.76, 48.67], [51.0, 54.9]),
 
-  At('v2', 50.35, "Once a probe's launched, it's gone. Nobody's up there with a wrench!", 12),
+  At('v2', 56.7, "Once a probe's launched, it's gone. Nobody's up there with a wrench!", 12),
   At('v2', 60.0, 'Mars Observer, eight hundred-plus million, a leaky little valve, boom', 8),
   At('v2', 63.35, 'Climate Orbiter: pounds, not metric, burned or bounced into the gloom', 8),
   At('v2', 67.02, "Polar Lander's legs got shaky, thought it touched the ground", 8),
@@ -108,7 +112,8 @@ const lines: LyricLine[] = [
 
   // a cappella, shouted, everyone; then double-time
   At('final', 144.65, 'NOBODY SHOULD BE ALLOWED TO TRY!', 6, gang),
-  ...chorus('final', [146.89, 152.79, 156.3, 160.45, 163.88]),
+  // after the last tag a scat ("da da da", not lyric words), then the tag once more
+  ...chorus('final', [146.89, 152.79, 156.3, 160.45, 163.88], [169.8]),
 ];
 
 export const score: Score = {
