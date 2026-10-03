@@ -59,10 +59,13 @@ import { SH } from '../songs/sixteen/palette.ts';
  *   const g = new Ghost({ carry?: 'mug' | 'coat' | 'paper' | 'none', height?: 1.75, seed?: 0, color?: '#FFE6CC', env? });
  *   group.add(g.group);
  *   const walk = walkPath([p0, p1, p2], t0, t1, { stand?: [tStill...] });  // constant-speed walk along a polyline
- *   g.update(t, { at: walk, smear?: 0.7, copies?: 9, opacity?: 0.55, light?: 1, reach?: (t) => Vector3 | null });
+ *   g.update(t, { at: walk, smear?: 0.7, opacity?: 0.55, light?: 1 });   (copies is accepted and ignored)
  *       //  at(t) -> GhostPose { pos, yaw (0 faces −z), gait (0 still .. 1 walking), phase (stride phase, radians),
  *       //                      arms?: 'swing' | 'carry' | 'reach', reach?: Vector3 (right hand target, world) }
- *       //  the figure is drawn `copies` times over [t − smear, t]: moving parts smear and thin, still parts stack sharp
+ *       //  the figure is a soft SDF body raymarched in a box around its whole smear; every march step samples it
+ *       //  at a random instant in [t − smear, t], so the frame integrates it over time per pixel: still parts
+ *       //  stack into a sharp, nearly solid body (hiding what's behind), moving parts spread into a thin
+ *       //  translucent streak. Lit from above with a rim; trousers darker than the shirt; `color` tints it.
  */
 
 // ---------------------------------------------------------------- presets
@@ -654,21 +657,8 @@ export function walkPath(points: THREE.Vector3Like[], t0: number, t1: number, o:
 
 // a figure as capsule "bones": [joint a, joint b, radius]; joints from a pose
 type Joint = 'head' | 'neck' | 'chest' | 'hip' | 'shL' | 'elL' | 'haL' | 'shR' | 'elR' | 'haR' | 'hiL' | 'knL' | 'ftL' | 'hiR' | 'knR' | 'ftR';
-const BONES: [Joint, Joint, number][] = [
-  ['neck', 'chest', 0.15],
-  ['chest', 'hip', 0.16],
-  ['shL', 'elL', 0.055],
-  ['elL', 'haL', 0.045],
-  ['shR', 'elR', 0.055],
-  ['elR', 'haR', 0.045],
-  ['hiL', 'knL', 0.075],
-  ['knL', 'ftL', 0.06],
-  ['hiR', 'knR', 0.075],
-  ['knR', 'ftR', 0.06],
-  ['shL', 'shR', 0.07],
-];
 
-function poseJoints(p: GhostPose, h: number, t: number, seed: number) {
+function poseJoints(p: GhostPose, h: number, t: number, seed: number, local?: THREE.Vector3) {
   const s = h / 1.75;
   const gait = p.gait ?? 0;
   const ph = p.phase ?? 0;
@@ -709,141 +699,225 @@ function poseJoints(p: GhostPose, h: number, t: number, seed: number) {
     const ha = el.clone().add(v(side * 0.01, -0.26 * Math.cos(a * 1.3), 0.26 * Math.sin(a * 1.3) + 0.04));
     return [el, ha];
   };
-  const leftMode = p.arms === 'carry' ? 'swing' : 'swing';
   const rightMode = p.arms === 'carry' ? 'carry' : 'swing';
-  [J.elL, J.haL] = arm(-1, -sw, leftMode);
+  [J.elL, J.haL] = arm(-1, -sw, 'swing');
   [J.elR, J.haR] = arm(1, sw, rightMode);
+  if (p.arms === 'reach' && p.reach && local) {
+    // two-bone IK: the right hand to the target (given in the figure's local frame)
+    const sh = J.shR;
+    const tgt = local.clone();
+    const L1 = 0.29 * s;
+    const L2 = 0.3 * s;
+    const d = tgt.clone().sub(sh);
+    const dist = Math.min(d.length(), (L1 + L2) * 0.999);
+    const dir = d.normalize();
+    const a = Math.acos(Math.min(1, Math.max(-1, (L1 * L1 + dist * dist - L2 * L2) / (2 * L1 * dist))));
+    // bend the elbow outward and down
+    const pole = new THREE.Vector3(1, -0.6, -0.2).normalize();
+    const n = pole.clone().sub(dir.clone().multiplyScalar(pole.dot(dir))).normalize();
+    J.elR = sh.clone().addScaledVector(dir, Math.cos(a) * L1).addScaledVector(n, Math.sin(a) * L1);
+    J.haR = sh.clone().addScaledVector(dir, dist);
+  }
   return J;
 }
 
-const GHOST_VERT = /* glsl */ `
-  attribute float aW;
-  varying vec3 vN; varying vec3 vW; varying float vA;
-  void main(){
-    vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0);
-    vW = w.xyz;
-    vN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
-    vA = aW;
-    gl_Position = projectionMatrix * viewMatrix * w;
-  }`;
-const GHOST_FRAG = /* glsl */ `
-  uniform vec3 uColor; uniform float uLight;
-  varying vec3 vN; varying vec3 vW; varying float vA;
-  void main(){
-    vec3 V = normalize(cameraPosition - vW);
-    vec3 N = normalize(vN);
-    float nv = abs(dot(N, V));
-    // a lit, soft body: brighter at the silhouette (the exposure builds where it overlaps least) and on top
-    float key = 0.35 + 0.65 * max(0.0, N.y * 0.6 + 0.4);
-    float rim = pow(1.0 - nv, 1.6);
-    vec3 c = uColor * (key * 0.55 + rim * 0.9) * uLight;
-    gl_FragColor = vec4(c * vA, 1.0);
-  }`;
-
-const _m = new THREE.Matrix4();
-const _q = new THREE.Quaternion();
-const _s = new THREE.Vector3();
+const JOINTS: Joint[] = ['head', 'neck', 'chest', 'hip', 'shL', 'elL', 'haL', 'shR', 'elR', 'haR', 'hiL', 'knL', 'ftL', 'hiR', 'knR', 'ftR'];
+const MAXK = 10;
 const _up = new THREE.Vector3(0, 1, 0);
+
+const GHOST_VERT = /* glsl */ `
+  varying vec3 vW;
+  void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+
+/**
+ * A long-exposure person as a soft emissive DENSITY, raymarched in a box around the whole smear. Each march step
+ * samples the figure at a random instant inside [t − smear, t] (interpolating between MAXK baked poses), so over
+ * the frame's sub-samples the figure is integrated across time per pixel: still parts stack into a dense, sharp
+ * body, moving parts spread into a thin continuous streak. No overlapping-capsule hot spots: the body is one
+ * smooth-unioned SDF.
+ */
+const GHOST_FRAG = /* glsl */ `
+  uniform vec3 uJ[${MAXK * 16}];
+  uniform vec4 uProp[${MAXK}];
+  uniform int uK;
+  uniform float uDen, uLight, uScale, uSeed, uFrame;
+  uniform vec3 uColor, uBMin, uBMax;
+  varying vec3 vW;
+  float h13(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+  float smin(float a, float b, float k){ float h = max(k - abs(a - b), 0.0) / k; return min(a, b) - h * h * k * 0.25; }
+  float cone(vec3 p, vec3 a, vec3 b, float ra, float rb){
+    vec3 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0);
+    return length(pa - ba * h) - mix(ra, rb, h);
+  }
+  vec3 J(int c0, int c1, float f, int j){ return mix(uJ[c0 * 16 + j], uJ[c1 * 16 + j], f); }
+  float figure(vec3 p, int c0, int c1, float f){
+    float s = uScale;
+    vec3 head = J(c0, c1, f, 0), neck = J(c0, c1, f, 1), chest = J(c0, c1, f, 2), hip = J(c0, c1, f, 3);
+    float d = cone(p, hip, chest, 0.135 * s, 0.155 * s);
+    d = smin(d, cone(p, J(c0, c1, f, 4), J(c0, c1, f, 7), 0.06 * s, 0.06 * s), 0.06 * s);
+    d = smin(d, cone(p, chest, head, 0.055 * s, 0.045 * s), 0.04 * s);
+    d = smin(d, length((p - head) * vec3(1.0, 0.88, 1.0)) - 0.098 * s, 0.03 * s);
+    // arms
+    d = smin(d, cone(p, J(c0, c1, f, 4), J(c0, c1, f, 5), 0.05 * s, 0.042 * s), 0.03 * s);
+    d = smin(d, cone(p, J(c0, c1, f, 5), J(c0, c1, f, 6), 0.042 * s, 0.032 * s), 0.02 * s);
+    d = smin(d, length(p - J(c0, c1, f, 6)) - 0.04 * s, 0.02 * s);
+    d = smin(d, cone(p, J(c0, c1, f, 7), J(c0, c1, f, 8), 0.05 * s, 0.042 * s), 0.03 * s);
+    d = smin(d, cone(p, J(c0, c1, f, 8), J(c0, c1, f, 9), 0.042 * s, 0.032 * s), 0.02 * s);
+    d = smin(d, length(p - J(c0, c1, f, 9)) - 0.04 * s, 0.02 * s);
+    // legs and feet
+    vec3 rt = J(c0, c1, f, 7) - J(c0, c1, f, 4);
+    vec3 fw = normalize(vec3(-rt.z, 0.0, rt.x) + vec3(1e-4, 0.0, 0.0));
+    d = smin(d, cone(p, J(c0, c1, f, 10), J(c0, c1, f, 11), 0.08 * s, 0.056 * s), 0.05 * s);
+    d = smin(d, cone(p, J(c0, c1, f, 11), J(c0, c1, f, 12), 0.054 * s, 0.04 * s), 0.02 * s);
+    vec3 fl = J(c0, c1, f, 12) + vec3(0.0, -0.03 * s, 0.0);
+    d = smin(d, cone(p, fl - fw * 0.04 * s, fl + fw * 0.16 * s, 0.04 * s, 0.035 * s), 0.02 * s);
+    d = smin(d, cone(p, J(c0, c1, f, 13), J(c0, c1, f, 14), 0.08 * s, 0.056 * s), 0.05 * s);
+    d = smin(d, cone(p, J(c0, c1, f, 14), J(c0, c1, f, 15), 0.054 * s, 0.04 * s), 0.02 * s);
+    vec3 fr = J(c0, c1, f, 15) + vec3(0.0, -0.03 * s, 0.0);
+    d = smin(d, cone(p, fr - fw * 0.04 * s, fr + fw * 0.16 * s, 0.04 * s, 0.035 * s), 0.02 * s);
+    // what it carries (at the right hand)
+    vec4 pr = mix(uProp[c0], uProp[c1], f);
+    if (uProp[c0].w > 0.5) {
+      vec3 q = p - pr.xyz;
+      float ty = uProp[c0].w;
+      float dp;
+      if (ty < 1.5) dp = max(length(q.xz) - 0.04, abs(q.y) - 0.05);                              // a mug
+      else if (ty < 2.5) { vec3 qq = q - vec3(0.0, -0.25, 0.0); dp = length(max(abs(qq) - vec3(0.17, 0.3, 0.05), 0.0)) - 0.02; } // a coat over the arm
+      else dp = length(max(abs(q) - vec3(0.11, 0.15, 0.008), 0.0)) - 0.003;                        // papers
+      d = min(d, dp);
+    }
+    return d;
+  }
+  void main(){
+    vec3 ro = cameraPosition;
+    vec3 rd = normalize(vW - ro);
+    vec3 inv = 1.0 / rd;
+    vec3 t0s = (uBMin - ro) * inv, t1s = (uBMax - ro) * inv;
+    vec3 tmin = min(t0s, t1s), tmax = max(t0s, t1s);
+    float a = max(max(max(tmin.x, tmin.y), tmin.z), 0.0);
+    float b = min(min(tmax.x, tmax.y), tmax.z);
+    if (b <= a) discard;
+    const int N = 40;
+    float dt = (b - a) / float(N);
+    float jit = h13(vec3(gl_FragCoord.xy, uFrame));
+    float acc = 0.0;
+    vec3 nrm = vec3(0.0, 1.0, 0.0);
+    float hitY = 0.0;
+    bool got = false;
+    for (int i = 0; i < N; i++) {
+      vec3 p = ro + rd * (a + (float(i) + jit) * dt);
+      // a random instant in the smear for this sample (continuous time, integrated over the frame's sub-samples)
+      float u = h13(vec3(gl_FragCoord.xy * 0.37 + float(i) * 13.1, uFrame + float(i))) * float(uK - 1);
+      int c0 = int(floor(u)); int c1 = min(c0 + 1, uK - 1); float f = u - float(c0);
+      float d = figure(p, c0, c1, f);
+      float den = 1.0 - smoothstep(-0.012 * uScale, 0.018 * uScale, d);
+      if (!got && den > 0.5) {
+        // the body's normal where the ray first enters it (tetrahedral gradient)
+        const vec2 k = vec2(1.0, -1.0);
+        float e = 0.012;
+        nrm = normalize(k.xyy * figure(p + k.xyy * e, c0, c1, f) + k.yyx * figure(p + k.yyx * e, c0, c1, f) + k.yxy * figure(p + k.yxy * e, c0, c1, f) + k.xxx * figure(p + k.xxx * e, c0, c1, f));
+        hitY = p.y - uBMin.y;
+        got = true;
+      }
+      acc += den * dt;
+    }
+    if (acc <= 0.0) discard;
+    // lit from the hall's overhead banks (a key from above), a rim where the body turns away, darker trousers
+    vec3 L = normalize(vec3(0.3, 1.0, 0.35));
+    float key = 0.3 + 0.7 * max(dot(nrm, L), 0.0);
+    float rim = pow(1.0 - abs(dot(nrm, -rd)), 2.5);
+    float cloth = mix(0.45, 1.0, smoothstep(0.75, 1.05, hitY / uScale));
+    float cover = 1.0 - exp(-acc * uDen);
+    vec3 col = uColor * uLight * (key * cloth * 0.85 + rim * 0.6) * cover;
+    // premultiplied: a body that stood still hides what's behind it; a streak barely does
+    gl_FragColor = vec4(col, cover * 0.85);
+  }`;
 
 /** a person in a long exposure (see the file header) */
 export class Ghost {
   readonly group = new THREE.Group();
-  private bones: THREE.InstancedMesh;
-  private heads: THREE.InstancedMesh;
-  private prop: THREE.InstancedMesh | null = null;
-  private w: THREE.InstancedBufferAttribute;
-  private wh: THREE.InstancedBufferAttribute;
-  private wp: THREE.InstancedBufferAttribute | null = null;
+  private mesh: THREE.Mesh;
   private mat: THREE.ShaderMaterial;
-  private maxCopies = 16;
   constructor(readonly o: GhostOpts = {}) {
-    const C = this.maxCopies;
+    const carry = o.carry ?? 'none';
     this.mat = new THREE.ShaderMaterial({
       vertexShader: GHOST_VERT,
       fragmentShader: GHOST_FRAG,
-      uniforms: { uColor: { value: new THREE.Color(o.color ?? '#FFE6CC') }, uLight: { value: 1 } },
+      uniforms: {
+        uJ: { value: Array.from({ length: MAXK * 16 }, () => new THREE.Vector3()) },
+        uProp: { value: Array.from({ length: MAXK }, () => new THREE.Vector4(0, 0, 0, carry === 'mug' ? 1 : carry === 'coat' ? 2 : carry === 'paper' ? 3 : 0)) },
+        uK: { value: MAXK },
+        uDen: { value: 3 },
+        uLight: { value: 1 },
+        uScale: { value: (o.height ?? 1.75) / 1.75 },
+        uSeed: { value: o.seed ?? 0 },
+        uFrame: { value: 0 },
+        uColor: { value: new THREE.Color(o.color ?? '#FFE6CC') },
+        uBMin: { value: new THREE.Vector3() },
+        uBMax: { value: new THREE.Vector3() },
+      },
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor,
+      side: THREE.FrontSide,
     });
-    const cap = new THREE.CapsuleGeometry(1, 1, 4, 10);
-    this.w = new THREE.InstancedBufferAttribute(new Float32Array(BONES.length * C), 1);
-    cap.setAttribute('aW', this.w);
-    this.bones = new THREE.InstancedMesh(cap, this.mat, BONES.length * C);
-    const head = new THREE.SphereGeometry(1, 16, 12);
-    this.wh = new THREE.InstancedBufferAttribute(new Float32Array(C), 1);
-    head.setAttribute('aW', this.wh);
-    this.heads = new THREE.InstancedMesh(head, this.mat, C);
-    for (const m of [this.bones, this.heads]) {
-      m.frustumCulled = false;
-      this.group.add(m);
-    }
-    const carry = o.carry ?? 'none';
-    if (carry !== 'none') {
-      const g =
-        carry === 'mug' ? new THREE.CylinderGeometry(0.042, 0.038, 0.1, 14) : carry === 'coat' ? new THREE.BoxGeometry(0.34, 0.62, 0.08) : new THREE.BoxGeometry(0.22, 0.3, 0.01);
-      this.wp = new THREE.InstancedBufferAttribute(new Float32Array(C), 1);
-      g.setAttribute('aW', this.wp);
-      this.prop = new THREE.InstancedMesh(g, this.mat, C);
-      this.prop.frustumCulled = false;
-      this.group.add(this.prop);
-    }
+    this.mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), this.mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 8;
+    // the camera may be inside the box (close-ups): then draw the back faces without the depth test
+    this.mesh.onBeforeRender = (_r, _s, cam) => {
+      const U = this.mat.uniforms;
+      const c = cam.position;
+      const inside = c.x > U.uBMin.value.x && c.x < U.uBMax.value.x && c.y > U.uBMin.value.y && c.y < U.uBMax.value.y && c.z > U.uBMin.value.z && c.z < U.uBMax.value.z;
+      this.mat.side = inside ? THREE.BackSide : THREE.FrontSide;
+      this.mat.depthTest = !inside;
+    };
+    this.group.add(this.mesh);
   }
 
   update(t: number, u: GhostUpdate) {
-    const C = Math.min(this.maxCopies, Math.max(1, u.copies ?? 9));
+    const K = MAXK;
     const smear = u.smear ?? 0.7;
-    const op = u.opacity ?? 0.55;
     const h = this.o.height ?? 1.75;
     const seed = this.o.seed ?? 0;
-    this.mat.uniforms.uLight.value = u.light ?? 1;
-    let n = 0;
-    for (let c = 0; c < this.maxCopies; c++) {
-      const on = c < C;
-      const tc = t - (smear * c) / Math.max(1, C - 1);
-      const wgt = on ? op / C : 0;
+    const U = this.mat.uniforms;
+    const carry = this.o.carry ?? 'none';
+    // a still body (all copies stacked) reaches about `opacity`
+    U.uDen.value = (u.opacity ?? 0.55) * 14.0;
+    U.uLight.value = u.light ?? 1;
+    U.uFrame.value = (t * 997.13) % 1000;
+    const bmin = new THREE.Vector3(Infinity, Infinity, Infinity);
+    const bmax = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
+    for (let c = 0; c < K; c++) {
+      const tc = t - (smear * c) / (K - 1);
       const p = u.at(tc);
-      const J = poseJoints(p, h, tc, seed);
       const base = new THREE.Vector3(p.pos.x, p.pos.y, p.pos.z);
       const rot = new THREE.Quaternion().setFromAxisAngle(_up, (p.yaw ?? 0) + Math.PI);
-      const W = (v: THREE.Vector3) => v.clone().applyQuaternion(rot).add(base);
-      for (let b = 0; b < BONES.length; b++) {
-        const [ja, jb, r] = BONES[b];
-        const A = W(J[ja]);
-        const B = W(J[jb]);
-        const mid = A.clone().add(B).multiplyScalar(0.5);
-        const d = B.clone().sub(A);
-        const len = d.length();
-        _q.setFromUnitVectors(_up, d.normalize());
-        const rr = r * (h / 1.75);
-        _s.set(rr, Math.max(len - 2 * rr, 0.001) / 1, rr);
-        // CapsuleGeometry(1, 1): radius 1, body length 1 -> scale y by body length, x/z by radius; the caps scale with y too,
-        // so compensate: body length = len - 2r, caps of radius r
-        _m.compose(mid, _q, new THREE.Vector3(rr, Math.max(len, 2 * rr) / 3, rr));
-        this.bones.setMatrixAt(n, _m);
-        this.w.array[n] = wgt;
-        n++;
-      }
-      const hd = W(J.head);
-      _m.compose(hd, rot, new THREE.Vector3(0.1, 0.12, 0.11).multiplyScalar(h / 1.75));
-      this.heads.setMatrixAt(c, _m);
-      this.wh.array[c] = wgt;
-      if (this.prop && this.wp) {
-        const hand = W(J.haR);
-        const carry = this.o.carry;
-        const off = carry === 'coat' ? new THREE.Vector3(0, -0.22, 0.02).applyQuaternion(rot) : new THREE.Vector3(0, 0.03, 0).applyQuaternion(rot);
-        _m.compose(hand.add(off), rot, new THREE.Vector3(1, 1, 1));
-        this.prop.setMatrixAt(c, _m);
-        this.wp.array[c] = wgt;
+      const local = p.reach ? new THREE.Vector3(p.reach.x, p.reach.y, p.reach.z).sub(base).applyQuaternion(rot.clone().invert()) : undefined;
+      const Jt = poseJoints(p, h, tc, seed, local);
+      JOINTS.forEach((j, k) => {
+        const w = Jt[j].clone().applyQuaternion(rot).add(base);
+        U.uJ.value[c * 16 + k].copy(w);
+        bmin.min(w);
+        bmax.max(w);
+      });
+      if (carry !== 'none') {
+        const hand = Jt.haR.clone().applyQuaternion(rot).add(base);
+        const off = carry === 'mug' ? new THREE.Vector3(0, 0.03, 0) : new THREE.Vector3(0, 0, 0);
+        U.uProp.value[c].set(hand.x + off.x, hand.y + off.y, hand.z + off.z, U.uProp.value[c].w);
       }
     }
-    this.bones.instanceMatrix.needsUpdate = true;
-    this.heads.instanceMatrix.needsUpdate = true;
-    this.w.needsUpdate = true;
-    this.wh.needsUpdate = true;
-    if (this.prop && this.wp) {
-      this.prop.instanceMatrix.needsUpdate = true;
-      this.wp.needsUpdate = true;
-    }
+    const m = 0.32 * (h / 1.75);
+    bmin.subScalar(m);
+    bmax.addScalar(m);
+    bmin.y = Math.max(bmin.y, -0.02);
+    U.uBMin.value.copy(bmin);
+    U.uBMax.value.copy(bmax);
+    this.mesh.position.copy(bmin).add(bmax).multiplyScalar(0.5);
+    this.mesh.scale.copy(bmax).sub(bmin);
   }
 }

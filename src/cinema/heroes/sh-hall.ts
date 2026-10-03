@@ -6,6 +6,7 @@ import { fitText, drawFitted } from '../kit/fit.ts';
 import { SH } from '../songs/sixteen/palette.ts';
 import { SHARED } from '../songs/sixteen/copy.ts';
 import { Trails } from './sh-trails.ts';
+import { TripodCam } from './sh-hall-tripod.ts';
 
 /**
  * THE HALL: Galvanic's GPU hall at night, the main set of No. 10 "Sixteen
@@ -68,9 +69,11 @@ import { Trails } from './sh-trails.ts';
  *                                          //   (the shutter is closed, before "Begin."); default hour 0, open true
  *     room?: { light?: number, green?: number, door?: number },  // the control room: ceiling light 0..1 (1),
  *                                          //   the panel's green glow on the room (1), door swing 0 shut .. 1 open
- *     tripod?: { shutter?: number, timer?: string, press?: number, flash?: number, visible?: boolean },
+ *     tripod?: { shutter?: number, timer?: string, limit?: number, press?: number, flash?: number, visible?: boolean },
  *                                          // THE TRIPOD CAMERA: shutter 0 closed .. 1 open; timer = the dial's
- *                                          //   readout ('16:00:00' or runClock(...)); press 0..1 the cable
+ *                                          //   readout ('16:00:00' or runClock(...)); limit = the red set index on
+ *                                          //   the 16-hour dial, in hours (16); hand = the run hand (hours; default
+ *                                          //   the readout's); press 0..1 the cable
  *                                          //   release's plunger; flash 0..1 a white pop at the lens
  *     darkroom?: { lamp?: number },        // the red IN USE lamp over the darkroom door (1)
  *     floor?: { reflect?: number },        // mirror strength (0.55)
@@ -132,7 +135,7 @@ export const HALL = {
     tripod: V3(0, 0, -11),
     tripodYaw: 0,
     /** the lens centre (where the shutter is) */
-    lens: V3(0, 1.52, -11.18),
+    lens: V3(0, 1.52, -11.265),
     /** the task cluster's centre (the 12,854 GPUs nearest this point are the math) */
     task: V3(0, 1.2, -19),
     /** the control-room glass: centre of the window, its normal points into the hall (−z) */
@@ -230,7 +233,7 @@ export interface HallState {
   dawn?: number;
   stars?: { hour: number; open?: boolean; gain?: number };
   room?: { light?: number; green?: number; door?: number };
-  tripod?: { shutter?: number; timer?: string; press?: number; flash?: number; visible?: boolean };
+  tripod?: { shutter?: number; timer?: string; limit?: number; hand?: number; press?: number; flash?: number; visible?: boolean };
   darkroom?: { lamp?: number };
   floor?: { reflect?: number };
   /** THE STREAMS: Sable's thinking as light trails through the racks (see HallStreams) */
@@ -329,8 +332,7 @@ const RACK_FRAG = /* glsl */ `
     vec3 col = uSteel;
     float face = 0.0; // 1 front, −1 back
     if (N.x > 0.5) face = 1.0; else if (N.x < -0.5) face = -1.0;
-    float emis = 0.0;
-    vec3 spec = vec3(0.0);
+    vec3 emisC = vec3(0.0);
     float y = vL.y, z = vL.z;
     float rackSeed = hash12(vec2(vRack.y * 31.0 + vRack.x * 7.0, floor(vW.z / 0.8)));
     if (abs(face) > 0.5) {
@@ -349,7 +351,8 @@ const RACK_FRAG = /* glsl */ `
       // the servers behind: 10 slabs with dark gaps; a faint blue from their own LEDs
       float sy = (y - 0.3) / 0.19;
       float slab = step(0.0, sy) * step(sy, 10.0) * smoothstep(0.03, 0.12, fract(sy)) * smoothstep(0.97, 0.88, fract(sy));
-      vec3 inside = vec3(0.012, 0.014, 0.018) * (0.6 + 0.6 * slab) + uSpillCol * uSpill * 0.06 * slab * step(0.5, face);
+      vec3 inside = vec3(0.006, 0.007, 0.009) * (0.6 + 0.6 * slab);
+      emisC = uSpillCol * uSpill * 0.018 * slab * step(0.5, face) * hole * (1.0 - frame) * (0.6 + 0.8 * vnoise(vec3(vW.z * 4.0, y * 6.0, uT * 3.0)));
       col = mix(uSteel * 1.05, inside, hole * (1.0 - frame));
       // the handle: a vertical bar near the hinge-free edge
       float hz = abs(z - 0.33), hy = abs(y - 1.25);
@@ -372,14 +375,14 @@ const RACK_FRAG = /* glsl */ `
     vec3 Nw = normalize(vec3(N.x * (vRack.w > 0.5 ? -vRack.x : vRack.x), N.y, N.z));
     float top = max(0.0, Nw.y);
     float diffuse = 0.18 + 0.82 * (0.35 + 0.65 * top) * smoothstep(0.0, 2.4, y + 0.6);
-    vec3 fluor = vec3(0.85, 0.93, 1.0) * bank * diffuse * 5.0;
+    vec3 fluor = vec3(0.9, 0.95, 1.0) * bank * diffuse * 3.6;
     float spillF = (face > 0.5 ? 1.0 : 0.25) * uSpill;
-    vec3 spill = uSpillCol * spillF * 0.28 * (0.6 + 0.4 * sin(vW.z * 1.3 + uT * 2.0 + y * 3.0) * 0.5 + 0.2);
+    vec3 spill = uSpillCol * spillF * 0.12 * (0.6 + 0.4 * sin(vW.z * 1.3 + uT * 2.0 + y * 3.0) * 0.5 + 0.2);
     float mainAisle = 1.0 - smoothstep(3.5, 9.0, abs(vW.x));
     vec3 dawn = mix(vec3(0.55, 0.7, 1.0), vec3(1.0, 0.82, 0.62), uDawn) * uDawn * (0.25 + 0.75 * mainAisle) * (0.4 + 0.6 * smoothstep(0.0, 2.4, y)) * 1.2;
     vec3 H = normalize(V + vec3(0.0, 1.0, 0.0));
     float sp = pow(max(dot(Nw, H), 0.0), 40.0) * bank * 0.25;
-    vec3 c = col * (fluor + spill + dawn + vec3(0.006, 0.012, 0.016)) + sp * vec3(0.8, 0.9, 1.0);
+    vec3 c = col * (fluor + spill + dawn + vec3(0.006, 0.012, 0.016)) + sp * vec3(0.8, 0.9, 1.0) + emisC;
     c = applyHaze(c, vW);
     gl_FragColor = vec4(c, 1.0);
   }`;
@@ -770,202 +773,6 @@ function std(cin: Cinema, o: THREE.MeshStandardMaterialParameters & { env?: numb
   return m;
 }
 
-// ---------------------------------------------------------------- the tripod camera
-class TripodCam {
-  readonly group = new THREE.Group();
-  readonly lensWorld = new THREE.Vector3();
-  readonly timerWorld = new THREE.Vector3();
-  private blades: THREE.Mesh[] = [];
-  private plunger: THREE.Mesh;
-  private flashMat: THREE.MeshBasicMaterial;
-  private timerCv: HTMLCanvasElement;
-  private timerTex: THREE.CanvasTexture;
-  private timerStr = '';
-  private glassMat: THREE.MeshStandardMaterial;
-  constructor(cin: Cinema) {
-    const wood = std(cin, { color: '#5A2E18', roughness: 0.45, env: 0.06 });
-    const brass = std(cin, { color: '#C9A15A', metalness: 1, roughness: 0.3, env: 0.5 });
-    const black = std(cin, { color: '#0B0B0C', roughness: 0.5, env: 0.05 });
-    const bellowsM = std(cin, { color: '#3A0E10', roughness: 0.8, env: 0.02 });
-    const G = this.group;
-    // the tripod: three wooden legs from the head (1.32 m) to the floor, brass clamps
-    const head = V3(0, 1.32, 0);
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2 + Math.PI / 6;
-      const foot = V3(Math.sin(a) * 0.55, 0, Math.cos(a) * 0.55);
-      const dir = foot.clone().sub(head);
-      const len = dir.length();
-      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.035, len, 0.022), wood);
-      leg.position.copy(head.clone().add(foot).multiplyScalar(0.5));
-      leg.quaternion.setFromUnitVectors(V3(0, 1, 0), dir.clone().normalize());
-      G.add(leg);
-      const clamp = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.03, 0.03), brass);
-      clamp.position.copy(head.clone().lerp(foot, 0.45));
-      clamp.quaternion.copy(leg.quaternion);
-      G.add(clamp);
-      const shoe = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.018, 0.04, 8), brass);
-      shoe.position.copy(foot).add(V3(0, 0.02, 0));
-      G.add(shoe);
-    }
-    const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.1, 0.05, 24), wood);
-    plate.position.set(0, 1.34, 0);
-    G.add(plate);
-    // the field camera: baseboard, front and rear standards, red bellows, brass lens with a leaf shutter (faces −z)
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.025, 0.34), wood);
-    base.position.set(0, 1.38, -0.04);
-    G.add(base);
-    const rear = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.04), wood);
-    rear.position.set(0, 1.52, 0.1);
-    G.add(rear);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.19), std(cin, { color: '#1A1E22', roughness: 0.2, env: 0.2 }));
-    ground.position.set(0, 1.52, 0.121);
-    G.add(ground);
-    const front = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.19, 0.025), wood);
-    front.position.set(0, 1.52, -0.1);
-    G.add(front);
-    // bellows: alternating square rings (folds) tapering from the rear to the front
-    const folds = 9;
-    for (let i = 0; i < folds; i++) {
-      const u = i / (folds - 1);
-      const s = 0.2 - 0.06 * u + (i % 2 ? -0.012 : 0);
-      const ring = new THREE.Mesh(new THREE.BoxGeometry(s, s, 0.02), bellowsM);
-      ring.position.set(0, 1.52, 0.075 - u * 0.16);
-      G.add(ring);
-    }
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.046, 0.07, 32), brass);
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0, 1.52, -0.145);
-    G.add(barrel);
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(0.04, 0.005, 10, 40), brass);
-    rim.position.set(0, 1.52, -0.181);
-    G.add(rim);
-    // the glass behind the shutter (glints when the blades open)
-    this.glassMat = std(cin, { color: '#0A1220', roughness: 0.05, metalness: 0.2, env: 0.9, emissive: '#000000' });
-    const glass = new THREE.Mesh(new THREE.CircleGeometry(0.036, 32), this.glassMat);
-    glass.position.set(0, 1.52, -0.178);
-    glass.rotation.y = Math.PI;
-    G.add(glass);
-    // five leaf-shutter blades over the glass
-    const bladeM = std(cin, { color: '#151517', metalness: 0.7, roughness: 0.35, env: 0.4 });
-    for (let i = 0; i < 5; i++) {
-      const sh = new THREE.Shape();
-      sh.moveTo(0, 0);
-      sh.absarc(0, 0, 0.038, -0.2, 1.2, false);
-      sh.lineTo(0, 0);
-      const bl = new THREE.Mesh(new THREE.ShapeGeometry(sh, 8), bladeM);
-      bl.position.set(0, 1.52, -0.18 - i * 0.0004);
-      bl.rotation.y = Math.PI;
-      bl.userData.a0 = (i / 5) * Math.PI * 2;
-      G.add(bl);
-      this.blades.push(bl);
-    }
-    this.flashMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-    const flash = new THREE.Mesh(new THREE.CircleGeometry(0.06, 24), this.flashMat);
-    flash.position.set(0, 1.52, -0.19);
-    flash.rotation.y = Math.PI;
-    G.add(flash);
-    this.lensWorld.set(0, 1.52, -0.18);
-    // the cable release: a cloth cable from the shutter, hanging in a loop, ending in a plunger
-    const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 24; i++) {
-      const u = i / 24;
-      pts.push(V3(0.05 + 0.12 * u, 1.5 - 0.42 * Math.sin(u * Math.PI * 0.9) - 0.1 * u, -0.17 + 0.18 * u));
-    }
-    const cable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.004, 6), black);
-    G.add(cable);
-    this.plunger = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 12), brass);
-    this.plunger.position.copy(pts[pts.length - 1]).add(V3(0, -0.02, 0));
-    G.add(this.plunger);
-    // the timer: a black box clamped to a leg, a luminous dial and a HH:MM:SS window
-    this.timerCv = document.createElement('canvas');
-    this.timerCv.width = 512;
-    this.timerCv.height = 512;
-    this.timerTex = new THREE.CanvasTexture(this.timerCv);
-    this.timerTex.colorSpace = THREE.SRGBColorSpace;
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.045), black);
-    const timerPos = V3(0.2, 1.06, -0.13);
-    box.position.copy(timerPos);
-    box.rotation.y = -0.5;
-    G.add(box);
-    const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(0.095, 0.095),
-      new THREE.MeshBasicMaterial({ map: this.timerTex, toneMapped: false }),
-    );
-    face.position.copy(timerPos).add(V3(-0.0115, 0, -0.0205).applyAxisAngle(V3(0, 1, 0), 0));
-    face.rotation.y = -0.5 + Math.PI;
-    G.add(face);
-    this.timerWorld.copy(timerPos);
-    this.drawTimer('00:00:00');
-  }
-  private drawTimer(s: string) {
-    if (s === this.timerStr) return;
-    this.timerStr = s;
-    const c = this.timerCv.getContext('2d')!;
-    const W = 512;
-    c.fillStyle = '#060708';
-    c.fillRect(0, 0, W, W);
-    // a 16-hour dial: ticks and numerals in luminous paint, the hand at the run's hour
-    const [hh, mm, ss] = s.split(':').map(Number);
-    const hours = hh + mm / 60 + ss / 3600;
-    c.save();
-    c.translate(W / 2, W / 2 - 20);
-    for (let i = 0; i < 64; i++) {
-      const a = (i / 64) * Math.PI * 2;
-      const major = i % 4 === 0;
-      c.strokeStyle = major ? '#CFE8C8' : '#5E7A5E';
-      c.lineWidth = major ? 7 : 3;
-      c.beginPath();
-      c.moveTo(Math.sin(a) * 200, -Math.cos(a) * 200);
-      c.lineTo(Math.sin(a) * (major ? 168 : 184), -Math.cos(a) * (major ? 168 : 184));
-      c.stroke();
-    }
-    c.fillStyle = '#CFE8C8';
-    c.font = '600 34px "Martian Mono"';
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    for (let i = 0; i < 16; i += 2) {
-      const a = (i / 16) * Math.PI * 2;
-      c.fillText(String(i === 0 ? 16 : i), Math.sin(a) * 136, -Math.cos(a) * 136);
-    }
-    const a = (hours / 16) * Math.PI * 2;
-    c.strokeStyle = '#FF7A3A';
-    c.lineWidth = 9;
-    c.lineCap = 'round';
-    c.beginPath();
-    c.moveTo(0, 0);
-    c.lineTo(Math.sin(a) * 175, -Math.cos(a) * 175);
-    c.stroke();
-    c.fillStyle = '#FF7A3A';
-    c.beginPath();
-    c.arc(0, 0, 14, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
-    // the readout window
-    const r = fitText(c, s, { x: 106, y: 410, w: 300, h: 80 }, { id: 'sixteen/hall/timer', family: 'Martian Mono', weight: 600, maxSize: 60, minSize: 24, align: 'center', valign: 'middle', padding: 8 });
-    c.fillStyle = '#0B1A10';
-    c.fillRect(106, 410, 300, 80);
-    c.fillStyle = '#7DFFA0';
-    drawFitted(c, r);
-    this.timerTex.needsUpdate = true;
-  }
-  update(o: NonNullable<HallState['tripod']>) {
-    this.group.visible = o.visible ?? true;
-    const open = THREE.MathUtils.clamp(o.shutter ?? 1, 0, 1);
-    for (const b of this.blades) {
-      // closed: blades overlap across the glass; open: each swings out about its own pivot
-      b.rotation.z = (b.userData.a0 as number) + open * 1.1;
-      b.position.x = Math.cos(b.userData.a0 as number) * 0.034 * open;
-      b.position.y = 1.52 + Math.sin(b.userData.a0 as number) * 0.034 * open;
-      b.scale.setScalar(1 - 0.55 * open);
-    }
-    this.glassMat.emissive.setRGB(0.02 * open, 0.04 * open, 0.09 * open);
-    this.plunger.position.y = 1.5 - 0.42 * Math.sin(Math.PI * 0.9) - 0.1 - 0.02 - (o.press ?? 0) * 0.012;
-    this.flashMat.opacity = Math.min(1, o.flash ?? 0);
-    this.flashMat.color.setScalar(4 * (o.flash ?? 0));
-    this.drawTimer(o.timer ?? '00:00:00');
-  }
-}
-
 // ---------------------------------------------------------------- the hall
 export class ShHall {
   readonly group = new THREE.Group();
@@ -1008,7 +815,7 @@ export class ShHall {
     this.rackMat = new THREE.ShaderMaterial({
       vertexShader: RACK_VERT,
       fragmentShader: RACK_FRAG,
-      uniforms: { ...U, uSteel: { value: lin(SH.steel).multiplyScalar(0.9) } },
+      uniforms: { ...U, uSteel: { value: lin('#14181D') } },
     });
     const geo = A.rackGeo.clone();
     geo.setAttribute('aRack', new THREE.InstancedBufferAttribute(A.rackData, 4));
@@ -1428,7 +1235,7 @@ export class ShHall {
     U.uBanks.value = banks;
     const meanBank = banks.reduce((a, b) => a + b, 0) / N_BANKS;
     for (let i = 0; i < this.fixtureBank.length; i++) {
-      const v = banks[this.fixtureBank[i]] * 6;
+      const v = banks[this.fixtureBank[i]] * 3.2;
       this.fixtures.instanceColor!.setXYZ(i, v * 0.9, v * 0.96, v);
     }
     this.fixtures.instanceColor!.needsUpdate = true;
@@ -1504,7 +1311,7 @@ export class ShHall {
       case 'tripod':
         return S.tripod.clone().add(V3(0, 1.4, 0));
       case 'lens':
-        return S.lens.clone();
+        return this.tripod.lensWorld.clone().add(S.tripod);
       case 'timer':
         return this.tripod.timerWorld.clone().add(S.tripod);
       case 'glass':
