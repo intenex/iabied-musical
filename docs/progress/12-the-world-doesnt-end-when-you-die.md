@@ -24,4 +24,4 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 
 ## Next step
 
-Launch wd-a … wd-e from the briefs file at the next usage reset (No. 11's builders are running). Then reviews, seams, release r1, phone cuts.
+wd-a launched 2026-10-03 08:25 (intro, v1 and the two shared heroes `wd-view.ts`/`wd-print.ts`; note `12-notes/wd-a.md`). Launch wd-b … wd-e from the briefs file as No. 11's builders finish, once wd-a's hero APIs are committed; relay those APIs to each. Then reviews, seams, release r1, phone cuts.

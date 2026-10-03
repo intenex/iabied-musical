@@ -34,4 +34,4 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 
 ## Next step
 
-**Paused at the usage limit (2026-10-03 04:30; reset 08:20 PDT).** On resume, SendMessage each builder "RESUME: continue from your note; the window reset". Relays owed in those messages: to mn-b, mn-c, mn-d and mn-e, that mn-a's grip fix landed (b75d06a: the fingertips rest on the aluminium band; `phone.update(t, { rest: {x, y, lift} })` sets the thumb's hover point while `thumb` is null; `UI` is re-exported from mn-phone; the screen texture was upside down and macro clipped, both fixed); to mn-e, that mn-b's toolBadge/drawTally/✓ exports land first thing (keep the stand-in until then). Then first director notes on each section at full size, both aspects.
+**Resumed 2026-10-03 08:21** (all five builders, relays sent: the grip fix to mn-b … mn-e; mn-b's toolBadge/drawTally/✓ exports to mn-e first). Director: first full-size notes on each section in both aspects once each builder's first commits of the window land (about 30–40 minutes in), then round-2 notes until every rubric row is 4+, seams, release r1, phone cuts.
