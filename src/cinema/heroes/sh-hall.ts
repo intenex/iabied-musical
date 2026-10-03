@@ -76,8 +76,8 @@ import { SHARED } from '../songs/sixteen/copy.ts';
  *   });
  *   hall.anchor(name) -> world point for HUD callouts / look-at targets: 'tripod' | 'lens' | 'timer' | 'glass' |
  *     'printer' | 'panel' | 'door' | 'skylight' | 'pole' | 'darkroom' | 'task' | 'horizon'
- *   hall.room (Group): the control room's anchors, in world coordinates (it never moves): put B's printer at
- *     HALL.slots.printer, the panel at HALL.slots.panel.
+ *   hall.room (Group): the control room (it never moves). Put B's printer (ShLog.group) at HALL.slots.printer
+ *     with rotation.y = printerYaw, and its panel (log.panel.group) at HALL.slots.panel with rotation.y = panelYaw.
  *   hall.gpu(i, out?) -> world position of GPU i's LED (0..199,999); hall.isTask(i) -> boolean
  *   hall.taskCount (12,854), hall.spareCount (187,146)
  *   rackAt(side, row, block, j) -> { pos (front-face centre at y = 1.2), normal (out of the front), yaw, z }
@@ -136,20 +136,24 @@ export const HALL = {
     task: V3(0, 1.2, -19),
     /** the control-room glass: centre of the window, its normal points into the hall (−z) */
     glass: V3(0, 1.9, 0),
-    /** B's printer: the bench top under the window, inside the room; the printer faces +z (the operator's seat) */
-    printer: V3(1.6, 0.76, 0.75),
+    /** B's printer: its steel stand's centre ON THE FLOOR (ShLog's origin) and heading. The front faces +z (the
+     *  operator, inside the room); the paper rises, curls over and falls behind it (−z) onto the fan-fold stack,
+     *  between the printer and the glass, so from the hall you see the stack grow against the window */
+    printer: V3(1.8, 0, 1.75),
     printerYaw: 0,
-    /** the bench (a long desk under the window, inside): top centre and size */
-    bench: { pos: V3(0, 0.76, 0.7), w: 9.0, d: 0.9 },
-    /** B's annunciator panel: centre of the panel wall area on the room's back wall, facing the glass (−z) */
-    panel: V3(0, 1.75, 6.95),
+    /** a long desk under the left half of the window (phones, a monitor, the run binder): top centre and size */
+    bench: { pos: V3(-3.4, 0.76, 0.75), w: 4.6, d: 0.85 },
+    /** B's annunciator panel: ShPanel's origin (the tile face's centre) on the room's back wall, facing the glass;
+     *  the cabinet (0.12 m deep) sits flush on the wall. Rotate the panel group by panelYaw */
+    panel: V3(0.6, 1.75, 6.87),
+    panelYaw: Math.PI,
     panelSize: { w: 4.4, h: 1.6 },
-    /** the fan-fold stack's floor spot behind the printer (the paper falls behind the bench toward the glass side) */
-    stack: V3(1.6, 0, 1.45),
+    /** where the fan-fold stack lands (floor), for cameras */
+    stack: V3(1.8, 0, 1.15),
     /** the room's door (back wall, hinge side x = −5.4); ghosts leave through it toward +z */
     door: { pos: V3(-4.95, 0, 7), w: 0.9, h: 2.1 },
     /** a walk from the bench to the door (ghost paths) */
-    exitPath: [V3(1.2, 0, 1.6), V3(-2.0, 0, 3.6), V3(-4.95, 0, 6.6), V3(-4.95, 0, 8.4)],
+    exitPath: [V3(0.4, 0, 2.6), V3(-2.0, 0, 3.9), V3(-4.95, 0, 6.6), V3(-4.95, 0, 8.4)],
     /** the darkroom door in the front wall (facing the hall), its sign and lamp; E's room may sit behind it (z > 0) */
     darkroom: { pos: V3(-12, 0, -0.02), w: 1.0, h: 2.1 },
     /** the main aisle's centre line at floor level, near and far */
@@ -1221,7 +1225,7 @@ export class ShHall {
       case 'glass':
         return S.glass.clone();
       case 'printer':
-        return S.printer.clone();
+        return S.printer.clone().add(V3(0, 0.95, 0));
       case 'panel':
         return S.panel.clone();
       case 'door':
