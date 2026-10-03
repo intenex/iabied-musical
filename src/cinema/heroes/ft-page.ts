@@ -836,7 +836,7 @@ export function slam(t: number, tSlam: number, o: { hover?: number; drop?: numbe
 
 function buildStampTool(w: number, h: number) {
   const g = new THREE.Group();
-  const k = Math.min(1, h / 1.6);
+  const k = Math.min(1, h / 1.6) * 0.6;
   const rubber = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.25), new THREE.MeshStandardMaterial({ color: 0x3a1512, roughness: 0.8 }));
   rubber.position.z = 0.125;
   const foam = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, h * 1.02, 0.25), new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.95 }));

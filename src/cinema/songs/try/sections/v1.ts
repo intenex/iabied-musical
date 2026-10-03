@@ -50,8 +50,8 @@ const LOOP = { break: { x: -11.6, y: -12.6 }, fix: { x: -6.2, y: -12.6 }, try: {
 const BOOK = { x: -2.6, y: -15.6, rot: 0.12, thick0: 0.2, thick1: 1.4, w: 4.2, h: 5.4 };
 /** right, row 3 */
 const RBREAK = { x: 4.4, y: -12.6 };
-const PEN = { x: 10.2, y: -13.2, rot: 2.4 };
-const RBOOK = { x: 9.0, y: -15.8, rot: -0.08, w: 3.6, h: 4.8 };
+const PEN = { x: 1.6, y: -17.3, rot: 0.16 };
+const RBOOK = { x: 10.6, y: -13.2, rot: -0.08, w: 3.6, h: 4.8 };
 const SLIP3 = { x: 7.0, y: -9.9, w: 12.6, h: 1.35, rot: 0.012 };
 /** TRIES: 2 at the start of v1, +1 on "fell" and "floor", then the free spin through L3 to 4,000 */
 const SPIN_TO = 4000;
@@ -74,8 +74,8 @@ function shotAt(T: V1Times, ft: number): { s: ShotId; a: number; b: number } {
     ['S1', T.l1 - 0.35],
     ['S2', T.l2 - 0.1],
     ['S3', T.l3 - 0.06],
-    ['S3b', T.try + 0.32],
-    ['S4', T.l4 - 0.1],
+    ['S3b', T.try + 0.3],
+    ['S4', T.l4 + 0.38],
   ];
   let i = 0;
   while (i + 1 < cuts.length && ft >= cuts[i + 1][1]) i++;
