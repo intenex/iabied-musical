@@ -74,6 +74,8 @@ const CRANE_FOOT = new THREE.Vector3(0, 2.8, 2.2);
 const CRANE_END = { l: new THREE.Vector3(0, 73.2, 3.2), p: new THREE.Vector3(0, 73.4, 8.6) };
 /** the hold frames the sign low in frame (aim this far above it), the shaft climbing on above it */
 const SIGN_AIM_UP = 0.6;
+/** the camera's aim finds the sign over this part of the climb (it stays above the read-along as it settles) */
+const SIGN_FIND = [0.45, 0.9];
 /** the push in and tilt up starts TILT_LEAD before "floor" and takes TILT_DUR */
 const TILT_LEAD = 0.2;
 const TILT_DUR = 0.5;
@@ -205,7 +207,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   tgt.lerp(upAim(pos), v);
   if (w > 0) {
     pos.lerp(high, rise);
-    tgt.copy(upAim(pos)).lerp(sign.clone().add(V(0, SIGN_AIM_UP, 0)), smooth(seg(w, 0.62, 0.97)));
+    tgt.copy(upAim(pos)).lerp(sign.clone().add(V(0, SIGN_AIM_UP, 0)), smooth(seg(w, SIGN_FIND[0], SIGN_FIND[1])));
   }
   const fov = lerp(lerp(P ? 50 : 42, P ? 62 : 48, u), P ? 72 : 54, v);
   return { pos, tgt, fov: lerp(fov, P ? 66 : 46, smooth(seg(w, 0.6, 1))), ap: v > 0.2 ? 0 : 0.008, focus: v > 0.2 ? 40 : pos.distanceTo(rowC) };
