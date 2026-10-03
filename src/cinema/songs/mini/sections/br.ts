@@ -12,6 +12,7 @@ import { caption as uiCaption, UI as KIT } from '../../../heroes/mn-ui.ts';
 import { brTimes, type BrTimes } from './br-time.ts';
 import { drawBrScreen, screenAnchor, reportTap, reportChip, HEALTH, type ScreenId } from './br-ui.ts';
 import { BR_HEALTH } from '../copy.ts';
+import { RouteMap, SPREAD } from './br-route.ts';
 
 /**
  * BRIDGE · ≈127.2–166.2 · THE PLAGUE, THE CURE, THE CHOICE (builder D). Felt
@@ -48,6 +49,7 @@ import { BR_HEALTH } from '../copy.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 /** each shot starts this long before its line's first word (s) */
 const LEAD = 0.12;
 /** the colour drains over the first line (grayscale 0 → 1), and the room's saturation with it */
@@ -153,6 +155,15 @@ const SCAN_PUSH = { lead: 0.35, dur: 0.95, size: 34 };
 const JOBS_PUSH = { lead: 0.3, dur: 0.75, size: 150 };
 /** REPORT: the push to the orb on "I made it" (macro size in points) */
 const REPORT_PUSH = { lead: 0.08, dur: 0.5, size: 230 };
+/** ROUTES: where the magazine lies (world; far from the room) and the camera: a macro low over the hub (a), rising
+ *  to the whole spread (b) between "You'll" and the end of "will"; aperture; the overprint's two waves */
+const ROUTES_AT = V(400, 0, 0);
+const ROUTES_CAM = {
+  l: { a: { off: V(0.55, 0.42, 0.75), look: V(0.55, 0, -0.05), fov: 30 }, b: { off: V(0.1, 4.9, 2.2), look: V(0.1, 0, 0.12), fov: 34 } },
+  p: { a: { off: V(0.35, 0.5, 0.8), look: V(0.25, 0, -0.05), fov: 38 }, b: { off: V(0.2, 5.4, 1.6), look: V(0.25, 0, 0.1), fov: 40 } },
+  aperture: 0.03,
+  grade: { sat: 0.72, exposure: 1.05 },
+};
 /** the aperture as a fraction of the camera distance (shallow phone-camera focus) */
 const APERTURE = 0.006;
 /** captions: in this long after their word, out over the last fade s of the shot */
@@ -161,11 +172,13 @@ const CAP = { in: 0.2, fade: 0.3 };
 const SHUTTER = 0.5;
 
 type Shot = 'labs' | 'chain' | 'alert' | 'routes' | 'report' | 'health' | 'scan' | 'earth' | 'cure' | 'contacts' | 'jobs';
+void SPREAD;
 const PHONE_SHOTS: Shot[] = ['labs', 'chain', 'alert', 'report', 'health', 'scan', 'contacts', 'jobs'];
 
 interface St {
   T: BrTimes;
   phone: MnPhone;
+  routes: RouteMap;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -195,7 +208,10 @@ function screenFor(id: Shot, t: number, T: BrTimes): ScreenId {
   return (PHONE_SHOTS.includes(id) ? id : 'lock') as ScreenId;
 }
 
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** the overprint's two waves: the direct routes on "You'll probably catch it", the connections on "Almost everyone will" */
+function routeWaves(T: BrTimes, t: number) {
+  return { direct: seg(t, T.youll - 0.05, T.catchEnd + 0.35), connect: seg(t, T.almost - 0.15, T.willEnd + 0.25) };
+}
 
 /** the held phone's resting frame (no handheld drift): the camera frames this, so the phone's tremor shows */
 function baseFrame(phone: MnPhone) {
@@ -261,12 +277,18 @@ const section: CinemaSection = {
       const core = Math.max(seg(t, T.for - 0.05, T.for + 0.15) * (1 - seg(t, T.nowEnd + 0.3, T.nowEnd + 0.9)), seg(t, T.i - 0.05, T.made) * (1 - seg(t, T.madeEnd + 0.4, T.madeEnd + 1.0)));
       drawBrScreen(id, c, t, T, { gray, core, breath: orbBreath(ctx.clock, t) });
     };
-    ST.set(ctx, { T, phone });
+    const routes = new RouteMap(cin);
+    routes.group.position.copy(ROUTES_AT);
+    routes.group.updateMatrixWorld(true);
+    ctx.group.add(routes.group);
+    ST.set(ctx, { T, phone, routes });
   },
 
   prepare(ctx, t) {
     const st = ST.get(ctx)!;
-    if (PHONE_SHOTS.includes(shotAt(st.T, t).id)) st.phone.prepare(t);
+    const id = shotAt(st.T, t).id;
+    if (PHONE_SHOTS.includes(id)) st.phone.prepare(t);
+    if (id === 'routes') st.routes.prepare(t, routeWaves(st.T, t));
   },
 
   update(ctx, sub: SubFrame) {
@@ -280,6 +302,7 @@ const section: CinemaSection = {
     const kick = ctx.clock.audio.kickP(t);
     const isPhone = PHONE_SHOTS.includes(shot.id);
     phone.group.visible = isPhone;
+    st.routes.group.visible = shot.id === 'routes';
     cin.scene.background = new THREE.Color(0x000000);
     if (isPhone) {
       // the thumb: taps the alibi chip (REPORT) and "Mild" (HEALTH); rests otherwise
@@ -320,6 +343,25 @@ const section: CinemaSection = {
       phoneShot(ctx, phone, cam);
       const drain = minJerk(seg(t, T[DRAIN.from], T[DRAIN.to]));
       gradeRoom(ctx, shot.id === 'labs' ? lerp(1, DRAIN.roomSat, drain) : DRAIN.roomSat, 1 + 0.05 * kick);
+    } else if (shot.id === 'routes') {
+      const c = P ? ROUTES_CAM.p : ROUTES_CAM.l;
+      const k = minJerk(seg(t, T.youll - 0.1, T.willEnd + 0.1));
+      const hub = st.routes.hubWorld();
+      const ctr = st.routes.pageWorld(0.5, 0.56);
+      const aPos = hub.clone().add(c.a.off);
+      const aLook = hub.clone().add(c.a.look);
+      const bPos = ctr.clone().add(c.b.off);
+      const bLook = ctr.clone().add(c.b.look);
+      // rise along an arc (up first, then back), so the page opens out under the lens
+      const pos = aPos.clone().lerp(bPos, k);
+      pos.y += Math.sin(Math.PI * k) * 0.6;
+      const look = aLook.clone().lerp(bLook, minJerk(seg(k, 0, 0.9)));
+      const fov = lerp(c.a.fov, c.b.fov, k);
+      cin.shot(pos, look, { fov, focus: pos.distanceTo(look), aperture: ROUTES_CAM.aperture * (1 - 0.7 * k) });
+      st.routes.update(t);
+      gradeRoom(ctx, ROUTES_CAM.grade.sat, ROUTES_CAM.grade.exposure);
+      cin.grade.grain = 0.06;
+      cin.grade.vignette = 0.45;
     } else {
       // PLACEHOLDERS (the medium switches land next): a black frame
       cin.shot(V(0, 0, 10), V(0, 0, 0), { fov: 30, focus: 10, aperture: 0 });
@@ -351,7 +393,7 @@ const section: CinemaSection = {
     if (shot.id === 'cure') cap(BR_CURE.caption, T.choose, 'cap-cure');
     if (shot.id === 'contacts') cap(BR_CONTACTS.caption, T.goneEnd, 'cap-contacts');
     if (shot.id === 'jobs') cap(BR_JOBS.caption, T.fill + 0.6, 'cap-jobs');
-    if (!PHONE_SHOTS.includes(shot.id)) {
+    if (shot.id === 'earth' || shot.id === 'cure') {
       c.fillStyle = 'rgba(199,166,255,0.6)';
       c.font = '600 28px "Inter Tight"';
       c.fillText(`br · ${shot.id} (building)`, 64, cin.H - 200);
