@@ -508,7 +508,10 @@ function thumb(c: C2, x: number, y: number, s: number, i: number) {
 }
 
 /** the tap target (pt) on the album's first photo, for the thumb */
-export const CHAPEL_TAP = { x: 72, y: 214 };
+/** the album grid's cell that holds the window photo (row-major, 0..8: the middle cell, within the thumb's reach) */
+const WINDOW_CELL = 4;
+/** the tap target (pt) on that cell, for the thumb */
+export const CHAPEL_TAP = { x: 4 + 1 * 128 + 63, y: 110 + 1 * 128 + 63 };
 
 export function drawChapel(c: C2, t: number, T: V2Times) {
   art ??= paintPhoto();
@@ -527,10 +530,10 @@ export function drawChapel(c: C2, t: number, T: V2Times) {
   const s = (PT_W - gx * 2 - 4) / 3;
   c.save();
   c.globalAlpha = 1 - open * 0.85;
-  for (let i = 1; i < 9; i++) thumb(c, gx + (i % 3) * (s + 2), gy + Math.floor(i / 3) * (s + 2), s, i);
+  for (let i = 0; i < 9; i++) if (i !== WINDOW_CELL) thumb(c, gx + (i % 3) * (s + 2), gy + Math.floor(i / 3) * (s + 2), s, i + 1);
   c.restore();
   // the window photo: from its grid cell to full width, under the header
-  const from = { x: gx, y: gy, w: s, h: s };
+  const from = { x: gx + (WINDOW_CELL % 3) * (s + 2), y: gy + Math.floor(WINDOW_CELL / 3) * (s + 2), w: s, h: s };
   const to = { x: 0, y: 108, w: PHOTO.w, h: PHOTO.w };
   const r = { x: lerp(from.x, to.x, open), y: lerp(from.y, to.y, open), w: lerp(from.w, to.w, open), h: lerp(from.h, to.h, open) };
   c.save();
