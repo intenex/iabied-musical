@@ -55,7 +55,8 @@ const FIELD = { violet: 1, seeds: 0.22 };
 const DAWN = { hint: 0.12, end: 0.42 };
 /** F1: the crane down out of the roof to behind the tripod (a → b), looking down the aisle (ta → tb); the hook */
 const F1 = { l: { a: V(0.6, 7.6, -3.2), b: V(1.15, 1.55, -7.6), ta: V(0, 1.0, -30), tb: V(0, 2.7, -30), fov: 44 }, p: { a: V(0.5, 7.6, -2.8), b: V(0.9, 1.5, -7.0), ta: V(0, 1.0, -30), tb: V(0, 3.0, -30), fov: 66 } };
-const F1_HOOK = { origin: V(0, 5.2, -25), height: 1.45 };
+/** (in 9:16 the hook is written on two lines, SIXTEEN over HOURS, so it fits the narrow frame) */
+const F1_HOOK = { origin: V(0, 5.2, -25), height: 1.45, portrait: { y: [6.3, 4.5], height: 1.35 } };
 /** F2: low and left in the hall, through the script written across the glass to the panel's readout */
 const F2 = { l: { a: V(-1.7, 1.05, -7.6), b: V(-1.45, 1.1, -6.6), tgt: V(0.3, 1.95, 6.87), fov: 30 }, p: { a: V(-1.5, 1.05, -8.4), b: V(-1.3, 1.1, -7.4), tgt: V(0.3, 2.0, 6.87), fov: 46 } };
 /** F2: the script's lines across the glass (z, y of each line; body height; written from x0 toward −x = left to right on screen) */
@@ -66,7 +67,7 @@ const F3 = { l: { a: V(17.5, 3.2, 0.25), b: V(13.2, 2.35, 0.12), tgt: V(0, 1.85,
 /** F3/F4: the script streaming down the bell aisle (heights; z offsets from the aisle's centre; body height) */
 const AISLE_LINES = { y: [2.0, 2.24, 2.48, 2.12, 2.36, 2.6, 2.06, 2.3], dz: [0.45, 0.3, 0.55, -0.35, -0.5, 0.2, -0.2, 0.4], height: 0.14 };
 /** F4: close on the bell nearest this point (x on the +x side, the near block's back face), offset from its gong */
-const F4 = { near: 7.5, l: { a: V(0.78, -0.26, -1.12), b: V(0.68, -0.23, -1.02), look: V(-0.7, 0.04, -0.22), fov: 40 }, p: { a: V(0.6, -0.3, -1.3), b: V(0.52, -0.27, -1.2), look: V(-0.4, 0.08, -0.18), fov: 58 } };
+const F4 = { near: 7.5, l: { a: V(0.78, -0.26, -1.12), b: V(0.68, -0.23, -1.02), look: V(-0.7, 0.04, -0.22), fov: 40 }, p: { a: V(0.5, -0.3, -1.4), b: V(0.44, -0.27, -1.3), look: V(-0.12, 0.08, -0.1), fov: 58 } };
 /** the critical line (C's place) */
 const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6 };
 /** F5: from the floor under the line, looking up (the target follows the pen) */
@@ -125,7 +126,7 @@ function shotAt(T: FinalTimes, t: number): Shot {
   return 'F8b';
 }
 
-function config(T: FinalTimes, aisleZ: number): WorldCfg {
+function config(T: FinalTimes, aisleZ: number, portrait: boolean): WorldCfg {
   const streams: WorldCfg['streams'] = [];
   // F2: six lines written across the glass, fast, left to right on screen
   F2_LINES.y.forEach((y, i) => {
@@ -149,7 +150,13 @@ function config(T: FinalTimes, aisleZ: number): WorldCfg {
     bells: BELLS,
     line: LINE,
     streams,
-    hooks: [{ text: FINAL.hook, t0: T.l1 - 0.05, t1: T.dark + 0.3, origin: F1_HOOK.origin, height: F1_HOOK.height }],
+    hooks: portrait
+      ? FINAL.hook.split(' ').map((w, i, all) => {
+          const span = T.dark + 0.3 - (T.l1 - 0.05);
+          const t0 = T.l1 - 0.05 + (span * i) / all.length;
+          return { text: w, t0, t1: t0 + span / all.length, origin: V(F1_HOOK.origin.x, F1_HOOK.portrait.y[i] ?? F1_HOOK.origin.y, F1_HOOK.origin.z), height: F1_HOOK.portrait.height };
+        })
+      : [{ text: FINAL.hook, t0: T.l1 - 0.05, t1: T.dark + 0.3, origin: F1_HOOK.origin, height: F1_HOOK.height }],
     log: {
       // THE LOG's canonical program (sh-log.ts, be77c5f) already prints the modest theorems on line 7's "smart"
       // (− PRINT_LEAD) and RIEMANN HYPOTHESIS: NOT SOLVED on "won't", and assembles the morning report's tiles
@@ -192,7 +199,7 @@ const section: CinemaSection = {
   async setup(ctx) {
     const T = finalTimes(ctx);
     const aisleZ = crossZ(BELLS.cross);
-    const W = await ChorusWorld.create(ctx, config(T, aisleZ));
+    const W = await ChorusWorld.create(ctx, config(T, aisleZ, ctx.cin.portrait));
     W.log.compile();
     const threads = new SeedThreads(420);
     ctx.group.add(threads.trails.mesh);
