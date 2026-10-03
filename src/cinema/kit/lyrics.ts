@@ -78,7 +78,7 @@ const PAL: Record<LyricTheme, Palette> = {
   fire: { hot: '#FFF3DC', deep: '#3A1405', lit: '#FFE9C9', dim: 'rgba(255,206,150,0.32)', accent: '#FF8A2A', glow: '#FF7A1F', scrim: 'rgba(12,5,2,0.66)', fringeA: '#FFC24A', fringeB: '#FF3D1F' },
   gold: { hot: '#FFF8E2', deep: '#3A2604', lit: '#FFE7B0', dim: 'rgba(255,214,140,0.34)', accent: '#F2B630', glow: '#FFB21F', scrim: 'rgba(10,6,1,0.66)', fringeA: '#FF4A3D', fringeB: '#FFD36B' },
   // light written into a long exposure: a white-hot core, a Cherenkov-blue glow, a red halation fringe (No. 10's Sable)
-  film: { hot: '#FFFFFF', deep: '#0A1640', lit: '#EEF3FF', dim: 'rgba(160,190,255,0.30)', accent: '#7FA8FF', glow: '#3D7BFF', scrim: 'rgba(2,4,12,0.60)', fringeA: '#FF4A2A', fringeB: '#8E7BFF' },
+  film: { hot: '#FFFFFF', deep: '#0A1640', lit: '#EEF3FF', dim: 'rgba(200,215,255,0.50)', accent: '#7FA8FF', glow: '#3D7BFF', scrim: 'rgba(2,4,12,0.60)', fringeA: '#FF4A2A', fringeB: '#8E7BFF' },
   // ribbon ink on a strip of green-bar printout (No. 10's run log)
   ledger: { hot: '#0E6B32', deep: 'rgba(16,24,18,0.16)', lit: '#151A16', dim: 'rgba(21,26,22,0.30)', accent: '#1E7A3E', glow: '#3DFF7A', scrim: 'rgba(226,238,222,0.86)', fringeA: '#C23A2B', fringeB: '#1E7A3E' },
 };
@@ -369,8 +369,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
       const age = t - w.t0;
       const pop = started ? Math.exp(-Math.max(0, age) / 0.09) : 0;
       const isCur = rw.i === cur;
-      // entrance blur, per word
-      const blur = (1 - stagger) * 6 + outP * 8;
+      // entrance blur, per word; the exit blur stays light (outP²) so a line reads until it goes
+      const blur = (1 - stagger) * 6 + outP * outP * 3;
       c.save();
       c.globalAlpha = alphaIn;
       if (blur > 0.3) c.filter = `blur(${blur.toFixed(1)}px)`;
@@ -442,6 +442,8 @@ function drawLine(cin: Cinema, t: number, lay: Laid, win: ReturnType<typeof wind
         const glowA = (isCur ? 0.32 + 0.3 * pulse : 0) + pop * 0.7;
         g.save();
         g.globalAlpha = Math.min(1, glowA) * alphaIn * (quiet ? 0.5 : 1);
+        // the bloom leaves with the line (blurred and faded alike), never as a lone crisp word
+        if (outP > 0) g.filter = `blur(${(outP * outP * 3).toFixed(1)}px)`;
         g.beginPath();
         g.rect(x - size, ry - size * 1.3, (rw.w + size * 0.1) * fill + size, size * 1.9);
         g.clip();
