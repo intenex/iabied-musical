@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { sphere, ellipsoid, cone, chain, box, torus, xform, smin, smax, type SDF, type V3 } from './pieces-sculpt.ts';
+import { sphere, ellipsoid, cone, chain, box, torus, xform, smin, smax, vnoise3, type SDF, type V3 } from './pieces-sculpt.ts';
 import { Tagged, meshSparse, bakeAO, bakeRegions, bakeSkin } from './qz-puppets-mesh.ts';
 
 /**
@@ -67,6 +67,8 @@ export const MOUTH_BOX: Record<Kind, { x: number; y: number; z: number }> = {
   hostess: { x: 0.075, y: 1.5805, z: 0.012 },
   skeptic: { x: 0.098, y: 1.47, z: 0.02 },
 };
+/** how far beyond the lip chains' surface the lip paint reaches (m) */
+const PAINT_REACH = 0.0011;
 /** how far inside the mouth box the field fades from the rest head to the mouth (m) */
 const MOUTH_FADE = 0.012;
 /** where the visible replacement-face seam runs (figure y), and how far forward it shows */
@@ -77,8 +79,8 @@ export const SEAM: Record<Kind, { y: number; z: number }> = {
 
 /** eyes: centre (left eye; the right mirrors), eyeball radius; lid radii; brow centre */
 export const EYES: Record<Kind, { c: V3; r: number; lid: number; brow: V3; jawHinge: V3 }> = {
-  hostess: { c: [0.0335, 1.6262, 0.0742], r: 0.0163, lid: 0.0182, brow: [0.0345, 1.6555, 0.0895], jawHinge: [0, 1.592, -0.012] },
-  skeptic: { c: [0.0395, 1.5352, 0.0855], r: 0.0152, lid: 0.017, brow: [0.041, 1.5775, 0.1035], jawHinge: [0, 1.5, -0.015] },
+  hostess: { c: [0.0335, 1.6262, 0.0742], r: 0.0163, lid: 0.0182, brow: [0.0345, 1.6555, 0.0915], jawHinge: [0, 1.592, -0.012] },
+  skeptic: { c: [0.0395, 1.5352, 0.0855], r: 0.0152, lid: 0.017, brow: [0.041, 1.5765, 0.0995], jawHinge: [0, 1.5, -0.015] },
 };
 
 // ====================================================================== SDF helpers
@@ -231,11 +233,11 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, R: { lips: number; inner: n
     const yu = F.my + 0.0024 + m.open * 0.0032 * (1 - u * u) + m.smile * 0.0038 * u * u + bow;
     const rU = F.ru * (0.25 + 0.75 * taper) + 0.0004;
     // each lip swells OUT of the surface (its centre sits behind it), so it reads as part of the face
-    up.push([x, yu, zs - rU * 0.84]);
+    up.push([x, yu, zs - rU * 0.74]);
     ru.push(rU);
     const yl = F.my - 0.0026 - m.open * 0.0072 * Math.pow(1 - u * u, 0.7) + m.smile * 0.0036 * u * u + m.tuck * 0.0028;
     const rL = F.rl * (0.25 + 0.75 * taper) + 0.0004;
-    v.set(x, yl, zs - rL * 0.8 - m.tuck * 0.004).applyMatrix4(jawM);
+    v.set(x, yl, zs - rL * 0.68 - m.tuck * 0.004).applyMatrix4(jawM);
     lo.push([v.x, v.y, v.z]);
     rl.push(rL);
   }
@@ -247,33 +249,34 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, R: { lips: number; inner: n
     const ry = Math.max(0.001, (yu0 - yl0) / 2 - 0.0016);
     T.sub(ellipsoid([0, cy, F.mz - 0.006], [hw * 0.72, ry, 0.022]), 0.0032);
     T.add(ellipsoid([0, cy - 0.001, F.mz - 0.019], [hw * 0.78, Math.max(ry * 1.35, 0.005), 0.008]), head, 0.005, R.inner);
-    if (m.teethU > 0) T.add(ellipsoid([0, yu0 - 0.0026, F.mz - 0.0082], [hw * 0.56, 0.0017 * m.teethU, 0.0042]), head, 0.0016, R.teeth);
+    // (never a very flat ellipsoid: its distance bound collapses far away and would claim the cheeks' paint)
+    if (m.teethU > 0) T.add(ellipsoid([0, yu0 - 0.0026, F.mz - 0.0082], [hw * 0.56, 0.0012 + 0.0007 * m.teethU, 0.0042]), head, 0.0016, R.teeth);
   } else {
     // closed: the parting line between the lips
     T.sub(ellipsoid([0, cy, F.mz - 0.002], [hw * 0.9, 0.0005, 0.007]), 0.0012);
   }
-  T.add(chain(up, ru, 0.002), head, 0.0058, R.lips);
-  T.add(chain(lo, rl, 0.002), head, 0.0058, R.lips);
-  // THE PAINT: the lips' red is a designed outline (a cupid's bow on top, a full lower lip, corners tapering
-  // to a point), not the forms' blend, so it sits crisply on the soft sculpted lips like brushed paint
-  const N1 = N - 1;
-  const at = (arr: V3[], rr: number[], x: number, sign: number) => {
-    const f = Math.max(0, Math.min(N1 - 1e-6, ((x / hw + 1) / 2) * N1));
-    const i = Math.floor(f);
-    const t = f - i;
-    const y = arr[i][1] + (arr[i + 1][1] - arr[i][1]) * t;
-    const r = rr[i] + (rr[i + 1] - rr[i]) * t;
-    return y + sign * r * 0.92;
-  };
+  const lipU = chain(up, ru, 0.002);
+  const lipL = chain(lo, rl, 0.002);
+  T.add(lipU, head, 0.0058, R.lips);
+  T.add(lipL, head, 0.0058, R.lips);
+  // the lip border: a fine sculpted ridge along the top of the upper lip (the cupid's bow), so the paint edge
+  // has a form edge to sit on, as on a real painted resin face
+  {
+    const ridge: V3[] = [];
+    for (let i = 1; i < N - 1; i++) {
+      const [x, y, z] = up[i];
+      ridge.push([x, y + ru[i] * 0.86, z + ru[i] * 0.55]);
+    }
+    T.add(chain(ridge, ridge.map((_, i) => 0.00055 * (0.4 + 0.6 * Math.sin((Math.PI * (i + 1)) / (N - 1)))), 0.0012), head, 0.0016, 0);
+  }
+  // THE PAINT: the red covers each sculpted lip roll and the top of its fillet (the lip chains' own distance,
+  // out to PAINT_REACH, narrowing toward the corners), so it sits on the form like brushed paint on resin,
+  // crisp at the edge, and paints the inner (wet) side of an open lip too
   T.paint(R.lips, (x, y, z) => {
-    if (z < F.mz - 0.016) return 0.01;
-    const u = x / (hw * 1.02);
-    const side = (Math.abs(u) - 1) * hw;
-    if (side > 0) return side;
-    const top = at(up, ru, x, 1);
-    const bot = at(lo, rl, x, -1);
-    return Math.max(y - top, bot - y, side);
-  });
+    const u = Math.min(1, Math.abs(x) / (hw * 1.05));
+    const reach = PAINT_REACH * (0.35 + 0.65 * Math.sqrt(1 - u * u));
+    return Math.min(lipU(x, y, z), lipL(x, y, z)) - reach;
+  }, 0);
 }
 
 // ====================================================================== THE HOSTESS
@@ -291,22 +294,22 @@ function hostessFace(T: Tagged, mouth: MouthP | null) {
   T.add(ellipsoid([0, 1.604, 0.03], [0.0625, 0.0765, 0.069]), h, 0.025, S);
   T.add(ellipsoid([0, 1.668, 0.033], [0.065, 0.05, 0.06]), h, 0.025, S);
   for (const s of [1, -1]) {
-    T.add(sphere([s * 0.0385, 1.596, 0.0665], 0.0222), h, 0.03, S); // the cheek apple
-    T.add(cone([s * 0.057, 1.587, -0.006], [s * 0.042, 1.547, 0.036], 0.0152, 0.0134), h, 0.034, S); // the back of the jaw (static)
+    T.add(sphere([s * 0.0375, 1.6, 0.066], 0.0218), h, 0.03, S); // the cheek apple, high and round
+    T.add(cone([s * 0.053, 1.59, -0.008], [s * 0.035, 1.553, 0.034], 0.0142, 0.0118), h, 0.034, S); // the back of the jaw (static), narrow: a heart-shaped face
   }
   T.add(ellipsoid([0, 1.567, 0.077], [0.025, 0.015, 0.018]), h, 0.018, S); // over the upper lip
   const jawPrims = (jaw: THREE.Matrix4, half: THREE.Matrix4) => {
-    for (const s of [1, -1]) T.add(xform(cone([s * 0.034, 1.537, 0.056], [s * 0.0105, 1.5205, 0.069], 0.0132, 0.0124), jaw), h, 0.024, S); // the front of the jaw
-    T.add(xform(ellipsoid([0, 1.522, 0.0715], [0.0165, 0.0145, 0.0145]), jaw), h, 0.016, S); // a small round chin
-    T.add(xform(ellipsoid([0, 1.52, 0.051], [0.025, 0.0112, 0.019]), jaw), h, 0.022, S); // under the chin
-    T.add(xform(ellipsoid([0, 1.518, 0.031], [0.028, 0.013, 0.02]), half), h, 0.026, S); // under the jaw toward the throat
-    T.add(xform(ellipsoid([0, 1.5455, 0.0805], [0.019, 0.0102, 0.0112]), jaw), h, 0.016, S); // below the lower lip
+    for (const s of [1, -1]) T.add(xform(cone([s * 0.029, 1.541, 0.056], [s * 0.009, 1.5265, 0.069], 0.0124, 0.0118), jaw), h, 0.024, S); // the front of the jaw
+    T.add(xform(ellipsoid([0, 1.5275, 0.0712], [0.0152, 0.0135, 0.0142]), jaw), h, 0.016, S); // a small round chin
+    T.add(xform(ellipsoid([0, 1.5255, 0.051], [0.022, 0.0105, 0.019]), jaw), h, 0.022, S); // under the chin
+    T.add(xform(ellipsoid([0, 1.523, 0.031], [0.025, 0.012, 0.02]), half), h, 0.026, S); // under the jaw toward the throat
+    T.add(xform(ellipsoid([0, 1.547, 0.0805], [0.017, 0.0095, 0.0112]), jaw), h, 0.016, S); // below the lower lip
   };
   // ---- the eyes: almond openings (the outer corner lifted) for the separate eyeballs and lids; a soft brow
   for (const s of [1, -1]) {
     T.sub(placed(ellipsoid([0, 0, 0], [0.0196, 0.0124, 0.0182]), [s * E.c[0], E.c[1] + 0.0021, E.c[2] + 0.0122], new THREE.Euler(0, s * 0.15, s * 0.14)), 0.0045);
     T.add(placed(ellipsoid([0, 0, 0], [0.0145, 0.0026, 0.004]), [s * (E.c[0] + 0.001), E.c[1] - 0.0128, E.c[2] + 0.0132], new THREE.Euler(0, s * 0.2, s * 0.1)), h, 0.004, S); // the soft lower lid rim
-    T.add(ellipsoid([s * 0.034, 1.6515, 0.08], [0.0235, 0.0062, 0.0102]), h, 0.012, S);
+    T.add(ellipsoid([s * 0.034, 1.652, 0.077], [0.022, 0.005, 0.0085]), h, 0.012, S); // a soft brow
   }
   // ---- a small upturned button nose
   T.add(cone([0, 1.633, 0.0875], [0, 1.598, 0.1008], 0.0048, 0.0061), h, 0.008, S);
@@ -322,7 +325,7 @@ function hostessFace(T: Tagged, mouth: MouthP | null) {
     T.add(sphere([s * 0.079, 1.5925, -0.0045], 0.0062), h, 0.004, S);
   }
   T.add(cone([0, 1.505, -0.018], [0, 1.565, -0.012], 0.028, 0.031), h, 0.02, S); // the neck stub (inside the body's neck)
-  if (mouth) addMouth(T, { my: 1.5585, mz: 0.0952, hw: 0.0166, curve: 0.031, ru: 0.0027, rl: 0.0035, hinge: E.jawHinge }, mouth, { lips: HR.lips, inner: HR.inner, teeth: HR.teeth }, h, jawPrims);
+  if (mouth) addMouth(T, { my: 1.5585, mz: 0.0975, hw: 0.0166, curve: 0.037, ru: 0.0028, rl: 0.0039, hinge: E.jawHinge }, mouth, { lips: HR.lips, inner: HR.inner, teeth: HR.teeth }, h, jawPrims);
   else jawPrims(M4(), M4());
 }
 
@@ -355,7 +358,7 @@ function hostessHair(T: Tagged, head: SDF = hostessSkull()) {
     [-0.1, 1.55, -0.12],
     [0.1, 1.77, 0.12],
   ]);
-  T.add(cap, h, 0.08, H);
+  T.add(cap, h, 0.006, H);
   // ---- swept up from the temples into the hive
   for (const s of [1, -1]) T.add(placed(ellipsoid([0, 0, 0], [0.025, 0.05, 0.062]), [s * 0.066, 1.69, -0.012], new THREE.Euler(0.1, 0, -s * 0.26)), h, 0.05, H);
   // ---- THE BEEHIVE: one back-combed onion of hair swelling out of the crown, widest a third of the way up,
@@ -385,7 +388,7 @@ function hostessBody(T: Tagged) {
   // ---- the neck: slim and elegant, the two neck muscles framing the throat
   T.add(cone([0, 1.4, -0.012], [0, 1.475, -0.01], 0.0385, 0.0345), BI.neck, 0.01, S);
   T.add(cone([0, 1.475, -0.01], [0, 1.548, -0.007], 0.0345, 0.032), BI.head, 0.012, S); // the top of the neck turns with the head
-  for (const s of [1, -1]) T.add(cone([s * 0.025, 1.528, -0.006], [s * 0.0072, 1.419, 0.027], 0.006, 0.0056), BI.neck, 0.01, S);
+  for (const s of [1, -1]) T.add(cone([s * 0.024, 1.52, -0.008], [s * 0.0075, 1.425, 0.022], 0.0068, 0.0062), BI.neck, 0.022, S); // the neck muscles, soft
   // ---- the shoulders: a slim slope to defined caps; collarbones; the notch between them
   for (const s of [1, -1]) {
     T.add(cone([0, 1.448, -0.018], [s * 0.138, 1.418, -0.017], 0.0185, 0.0215), BI.chest, 0.02, S); // trapezius
@@ -408,6 +411,13 @@ function hostessBody(T: Tagged) {
   T.add(ellipsoid([0, 1.13, 0.0], [0.094, 0.085, 0.071]), BI.spine, 0.045, G); // the cinched waist
   T.add(ellipsoid([0, 0.99, -0.006], [0.141, 0.12, 0.104]), BI.hips, 0.045, G); // the hips
   for (const s of [1, -1]) T.add(sphere([s * 0.058, 0.97, -0.048], 0.068), BI.hips, 0.03, G); // the seat
+}
+
+/** the skirt: a sequin column from the hips to the floor, a soft mermaid flare and flutes at the hem (a lathe) */
+/** the hostess's arms: their own piece, so a hanging arm is never sculpted into her hips */
+function hostessArms(T: Tagged) {
+  const S = HR.skin;
+  const GL = HR.glove;
   // ---- the arms: bare upper arms, long white opera gloves from just above the elbow (a turned cuff)
   for (const s of [1, -1]) {
     const up = s > 0 ? BI.upperL : BI.upperR;
@@ -423,7 +433,6 @@ function hostessBody(T: Tagged) {
   }
 }
 
-/** the skirt: a sequin column from the hips to the floor, a soft mermaid flare and flutes at the hem (a lathe) */
 export function hostessSkirt() {
   const knots: [number, number][] = [
     [0.13, 1.04],
@@ -522,7 +531,7 @@ function skepticFace(T: Tagged, mouth: MouthP | null) {
     T.sub(sphere([s * 0.105, 1.522, -0.007], 0.011), 0.005);
   }
   T.add(cone([0, 1.38, -0.026], [0, 1.455, -0.016], 0.046, 0.05), h, 0.02, S); // the neck stub
-  if (mouth) addMouth(T, { my: 1.4425, mz: 0.1035, hw: 0.0158, curve: 0.036, ru: 0.0021, rl: 0.0027, hinge: E.jawHinge }, mouth, { lips: SR.lips, inner: SR.inner, teeth: SR.teeth }, h, jawPrims);
+  if (mouth) addMouth(T, { my: 1.4425, mz: 0.1074, hw: 0.0158, curve: 0.05, ru: 0.0021, rl: 0.0027, hinge: E.jawHinge }, mouth, { lips: SR.lips, inner: SR.inner, teeth: SR.teeth }, h, jawPrims);
   else jawPrims(M4(), M4());
 }
 
@@ -536,40 +545,62 @@ const scalpY = (x: number, z: number) => {
 function skepticHair(T: Tagged, head: SDF = skepticSkull()) {
   const h = BI.head;
   const H = SR.hair;
-  // ---- the sides and back: neat, full, combed back (the head grown ~9 mm, rounded over the ears, thinning
-  //      to the hairline); the crown bald; the temples receding; the ears clear
-  const earL = ellipsoid([0.098, 1.522, -0.01], [0.022, 0.04, 0.03]);
-  const earR = ellipsoid([-0.098, 1.522, -0.01], [0.022, 0.04, 0.03]);
+  const TAU = Math.PI * 2;
+  // ---- the fringe: a shell of hair over the skull round the sides and back (the bald crown above it),
+  //      combed back: real grooves run front to back sweeping down to the nape, the top edge breaks into
+  //      lock tips, it is thickest over the back of the head and feathers out at the temples and sideburns
+  const earL = ellipsoid([0.098, 1.522, -0.01], [0.021, 0.038, 0.029]);
+  const earR = ellipsoid([-0.098, 1.522, -0.01], [0.021, 0.038, 0.029]);
   const fringe = sdf((x, y, z) => {
-    const top = 1.606 - (0.028 * Math.max(0, -z)) / 0.1;
-    // thickest round the back and over the ears, thin at its upper edge and at the sideburns
-    const vol = 0.0035 + 0.0055 * Math.max(0, Math.min(1, (top - y) / 0.03)) * Math.max(0, Math.min(1, (y - 1.49) / 0.025));
-    let d = head(x, y, z) - vol;
-    d = smax(d, y - top, 0.004); // below the bald crown
-    d = smax(d, 1.488 - y, 0.004); // above the sideburns' ends
-    d = smax(d, -Math.max(0.026 - z, Math.abs(x) - 0.08), 0.006); // the forehead is clear; only the temples carry hair
+    const sk = head(x, y, z);
+    if (sk > 0.03) return sk - 0.014;
+    const ang = Math.atan2(x, -z);
+    const top = 1.604 - (0.03 * Math.max(0, z + 0.02)) / 0.1 + 0.0035 * Math.sin(ang * 11 + 0.6) * Math.min(1, Math.abs(ang) * 2);
+    const up = Math.max(0, Math.min(1, (top - y) / 0.03));
+    const low = Math.max(0, Math.min(1, (y - 1.488) / 0.026));
+    const back = 0.55 + 0.45 * Math.max(0, Math.min(1, -z / 0.08));
+    // grooves of uneven depth and spacing (a comb through oiled hair, not a lathe)
+    const nz = vnoise3(x * 90, y * 40, z * 90);
+    const ph = ((y - 1.5) * 0.8 - 0.35 * Math.abs(x) + 0.25 * z) * (TAU / 0.0046) + 2.2 * nz;
+    const groove = 0.00055 * (0.45 + 0.75 * vnoise3(x * 160 + 7, y * 60, z * 160)) * (Math.sin(ph) + 0.35 * Math.sin(ph * 2.3 + 1.1));
+    const vol = 0.0012 + 0.0098 * Math.sqrt(up) * low * back + groove * Math.min(1, up * 3) * low;
+    let d = sk - vol;
+    d = smax(d, y - top, 0.005); // up to the lock tips under the bald crown
+    d = smax(d, 1.488 - y, 0.004); // down to the sideburns' ends
+    d = smax(d, -Math.max(0.03 - z, Math.abs(x) - 0.079), 0.006); // the forehead is clear; only the temples carry hair
     d = smax(d, -earL(x, y, z), 0.004);
     d = smax(d, -earR(x, y, z), 0.004);
     return d;
   }, [
     [-0.12, 1.47, -0.13],
-    [0.12, 1.63, 0.06],
+    [0.12, 1.63, 0.07],
   ]);
   T.add(fringe, h, 0.004, H);
-  // ---- THE COMB-OVER: seven oiled strands from a low part on his left, combed flat over the bald top
-  for (let k = 0; k < 7; k++) {
-    const z0 = 0.06 - k * 0.0152;
-    const pts: V3[] = [];
-    const rr: number[] = [];
-    for (let i = 0; i <= 9; i++) {
-      const u = i / 9;
-      const x = 0.082 - u * 0.166;
-      const z = z0 + 0.006 * Math.sin(u * 3 + k) - 0.012 * u * u;
-      pts.push([x, scalpY(x, z) + 0.0022, z]);
-      rr.push(0.0034 * (0.75 + 0.25 * Math.sin(Math.PI * u)) * (k === 0 ? 1.2 : 1));
+  // ---- THE COMB-OVER: seven flat strands lying ON the bald top, combed across from a low part on his left,
+  //      each tapering to a point (a shell 1.6 mm over the skull, cut into strands)
+  const comb = sdf((x, y, z) => {
+    const sk = head(x, y, z);
+    if (sk > 0.02) return sk - 0.004;
+    const u = (0.082 - x) / 0.164;
+    if (u < -0.04 || u > 1.04) return Math.max(Math.abs(sk - 0.0016) - 0.0013, (Math.abs(u - 0.5) - 0.54) * 0.164);
+    let dz = 1e9;
+    let w = 0;
+    for (let k = 0; k < 7; k++) {
+      const zk = 0.056 - k * 0.0142 + 0.0045 * Math.sin(u * 3 + k * 1.3) - 0.014 * u * u;
+      const e = Math.abs(z - zk);
+      if (e < dz) {
+        dz = e;
+        // wide flat strands that thin toward their ends but stay blunt
+        w = (0.0056 + (k === 0 ? 0.0014 : 0)) * (0.35 + 0.65 * Math.pow(Math.max(0, Math.sin(Math.PI * Math.min(1, Math.max(0, u * 1.03)))), 0.6));
+      }
     }
-    T.add(chain(pts, rr, 0.003), h, 0.0025, H);
-  }
+    const shell = Math.abs(sk - 0.0015) - 0.0011;
+    return smax(shell, dz - w, 0.0012);
+  }, [
+    [-0.1, 1.6, -0.1],
+    [0.1, 1.67, 0.08],
+  ]);
+  T.add(comb, h, 0.0015, H);
 }
 
 /** the skeptic's body: the tweed suit (jacket, lapels, trousers), the shirt, the bow tie, the shoes */
@@ -656,6 +687,12 @@ function skepticBody(T: Tagged, part: 'upper' | 'legs' = 'upper') {
     T.add(placed(ellipsoid([0, 0, 0], [0.025, 0.0175, 0.0085]), [tie[0] + s * 0.032, tie[1] + 0.001, tie[2] - 0.003], new THREE.Euler(0, s * 0.22, s * 0.08)), BI.neck, 0.005, SR.bowtie);
     T.sub(placed(ellipsoid([0, 0, 0], [0.004, 0.013, 0.004]), [s * 0.016, tie[1], tie[2] + 0.004], new THREE.Euler(0, 0, s * 0.2)), 0.003); // the pinch beside the knot
   }
+}
+
+/** the skeptic's sleeves and cuffs: their own piece (crossed arms never weld to his jacket) */
+function skepticArms(T: Tagged) {
+  const TW = SR.tweed;
+  const SH = SR.shirt;
   // ---- the sleeves, the shirt cuffs
   for (const s of [1, -1]) {
     const up = s > 0 ? BI.upperL : BI.upperR;
@@ -751,8 +788,8 @@ function browSculpt(T: Tagged, kind: Kind) {
     for (let i = 0; i <= 10; i++) {
       const u = i / 10;
       const x = -0.02 + u * 0.042;
-      pts.push([x, 0.0015 * Math.sin(Math.PI * u) - 0.0018 * u, -0.007 * u * u]);
-      rr.push(0.0034 * (1 - 0.35 * u));
+      pts.push([x, 0.0016 * Math.sin(Math.PI * u) - 0.0022 * u, -0.0075 * u * u]);
+      rr.push(0.0042 * (1 - 0.3 * u));
     }
     T.add(chain(pts, rr, 0.002), BI.head, 0.002, reg);
   }
@@ -800,12 +837,12 @@ export interface GeoData {
 }
 
 export const PIECES: Record<Kind, string[]> = {
-  hostess: ['body', 'head', 'hair', 'skirt', 'lidU', 'lidD', 'brow', ...MOUTH_SHAPES.map((m) => `mouth:${m}`)],
-  skeptic: ['body', 'legs', 'head', 'hair', 'glasses', 'lidU', 'lidD', 'brow', ...MOUTH_SHAPES.map((m) => `mouth:${m}`)],
+  hostess: ['body', 'arms', 'head', 'hair', 'skirt', 'lidU', 'lidD', 'brow', ...MOUTH_SHAPES.map((m) => `mouth:${m}`)],
+  skeptic: ['body', 'arms', 'legs', 'head', 'hair', 'glasses', 'lidU', 'lidD', 'brow', ...MOUTH_SHAPES.map((m) => `mouth:${m}`)],
 };
 
 /** mesh cell sizes (m) per piece kind: finer where the camera gets close */
-export const CELL = { body: 0.0029, legs: 0.0042, head: 0.00105, hair: 0.002, lid: 0.0005, brow: 0.00045, glasses: 0.0007 };
+export const CELL = { body: 0.0029, legs: 0.0042, head: 0.00105, hair: 0.002, hairS: 0.0011, lid: 0.0005, brow: 0.00045, glasses: 0.0007 };
 /** this module's URL (it changes when the sculpts are edited): the page-wide geometry cache keys on it */
 export const SCULPT_KEY = import.meta.url;
 
@@ -814,7 +851,7 @@ export const SCULPT_KEY = import.meta.url;
  * least the largest blend radius used AFTER it (pieces-sculpt culls a primitive by its own blend only, so a
  * later wide blend would otherwise see it drop out at a bin boundary: a ridge in the surface)
  */
-function tagged(min: V3, max: V3, bin = 0.011, margin = 0.03) {
+function tagged(min: V3, max: V3, bin = 0.011, margin = 0) {
   const T = new Tagged(min, max, margin);
   (T.S as unknown as { binS: number }).binS = bin;
   return T;
@@ -824,6 +861,24 @@ function toData(g: THREE.BufferGeometry, ms: number): GeoData {
   const attrs: GeoData['attrs'] = {};
   for (const [name, a] of Object.entries(g.attributes)) attrs[name] = { array: a.array as Float32Array, itemSize: a.itemSize };
   return { attrs, index: g.getIndex()!.array as Uint32Array, ms };
+}
+
+/** (dev/test) a piece's raw field with a given culling margin: { f, min, max } (not the mouth cross-fade) */
+export function fieldFor(kind: Kind, piece: string, margin: number) {
+  const H = kind === 'hostess';
+  let T: Tagged;
+  if (piece === 'head' || piece.startsWith('mouth:')) {
+    T = tagged(H ? [-0.105, 1.47, -0.13] : [-0.13, 1.35, -0.16], H ? [0.105, 1.77, 0.13] : [0.13, 1.68, 0.15], 0.011, margin);
+    (H ? hostessFace : skepticFace)(T, piece === 'head' ? null : MOUTHS[kind][piece.slice(6) as MouthName]);
+  } else if (piece === 'hair') {
+    T = tagged(H ? [-0.145, 1.55, -0.18] : [-0.13, 1.47, -0.14], H ? [0.145, 2.02, 0.13] : [0.13, 1.68, 0.1], 0.015, margin);
+    (H ? hostessHair : skepticHair)(T);
+  } else {
+    T = tagged(H ? [-0.24, 0.84, -0.14] : [-0.3, 0.74, -0.2], H ? [0.24, 1.56, 0.13] : [0.3, 1.46, 0.22], 0.03, margin);
+    if (H) hostessBody(T);
+    else skepticBody(T, 'upper');
+  }
+  return { f: T.eval, exact: (x: number, y: number, z: number) => T.exact(x, y, z), min: T.S.min, max: T.S.max };
 }
 
 /** build one piece (pure; runs in a worker) */
@@ -875,7 +930,7 @@ export function buildPiece(kind: Kind, piece: string): GeoData {
       });
     } else {
       // the cranium under the hair is never seen: don't mesh it
-      const hair = tagged(T.S.min, T.S.max, 0.015, 0.085);
+      const hair = tagged(T.S.min, T.S.max, 0.015);
       (H ? hostessHair : skepticHair)(hair);
       const fh = hair.eval;
       g = meshSparse(f, T.S.min, T.S.max, CELL.head, {
@@ -893,24 +948,33 @@ export function buildPiece(kind: Kind, piece: string): GeoData {
     const head = tagged(H ? [-0.105, 1.47, -0.13] : [-0.13, 1.35, -0.16], H ? [0.105, 1.77, 0.13] : [0.13, 1.68, 0.15]);
     face(head, null);
     const fh = head.eval;
-    const T = tagged(H ? [-0.145, 1.55, -0.18] : [-0.13, 1.47, -0.14], H ? [0.145, 2.02, 0.13] : [0.13, 1.68, 0.1], 0.015, 0.085);
+    const T = tagged(H ? [-0.145, 1.55, -0.18] : [-0.13, 1.47, -0.14], H ? [0.145, 2.02, 0.13] : [0.13, 1.68, 0.1], 0.015);
     (H ? hostessHair : skepticHair)(T);
-    const g = meshSparse(T.eval, T.S.min, T.S.max, CELL.hair, { keepTri: (x, y, z) => fh(x, y, z) > -0.001 });
+    const g = meshSparse(T.eval, T.S.min, T.S.max, H ? CELL.hair : CELL.hairS, { keepTri: (x, y, z) => fh(x, y, z) > -0.001 });
     // occlusion against the head too (the hair darkens where it meets the skin)
     const fa = T.eval;
     bakeAO(g, (x, y, z) => Math.min(fa(x, y, z), fh(x, y, z)), 0.0018, 0.28, 0.3);
     bakeRegions(g, T, 0.004);
     return toData(g, performance.now() - t0);
   }
+  if (piece === 'arms') {
+    const T = tagged(H ? [-0.215, 0.85, -0.06] : [-0.27, 0.78, -0.08], H ? [0.215, 1.44, 0.03] : [0.27, 1.35, 0.04], 0.03);
+    (H ? hostessArms : skepticArms)(T);
+    const g = meshSparse(T.eval, T.S.min, T.S.max, CELL.body);
+    bakeAO(g, T.eval, 0.003, 0.32, 0.25);
+    bakeRegions(g, T, 0.01);
+    bakeSkin(g, T, BONES.length, 0.006);
+    return toData(g, performance.now() - t0);
+  }
   if (piece === 'body' || piece === 'legs') {
     const legs = piece === 'legs';
-    const T = tagged(H ? [-0.24, 0.84, -0.14] : legs ? [-0.2, -0.01, -0.16] : [-0.3, 0.74, -0.2], H ? [0.24, 1.56, 0.13] : legs ? [0.2, 0.97, 0.22] : [0.3, 1.46, 0.22], 0.03, 0.06);
+    const T = tagged(H ? [-0.24, 0.84, -0.14] : legs ? [-0.2, -0.01, -0.16] : [-0.3, 0.74, -0.2], H ? [0.24, 1.56, 0.13] : legs ? [0.2, 0.97, 0.22] : [0.3, 1.46, 0.22], 0.03);
     if (H) hostessBody(T);
     else skepticBody(T, legs ? 'legs' : 'upper');
     const g = meshSparse(T.eval, T.S.min, T.S.max, legs ? CELL.legs : CELL.body);
     bakeAO(g, T.eval, 0.003, 0.32, 0.25);
     bakeRegions(g, T, 0.01);
-    bakeSkin(g, T, BONES.length, 0.012);
+    bakeSkin(g, T, BONES.length, legs || !H ? 0.012 : 0.006);
     return toData(g, performance.now() - t0);
   }
   if (piece === 'lidU' || piece === 'lidD') {

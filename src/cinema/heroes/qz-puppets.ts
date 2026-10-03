@@ -56,6 +56,10 @@ import { buildPuppetParts, type PuppetParts, type HandShape, HAND_SHAPES } from 
  *     talk                            0..1 how much the speak() track drives the mouth (default 1)
  *     card                            hostess: question card number in her LEFT glove (0 = none)
  *     cardText                        override the card's face text (default PUPPETS.card(n))
+ *     cardFace                        'camera' (the printed face turned away from her, to the audience) |
+ *                                     'her' (she reads it) | 0..1 (the turn between). Default: follows the
+ *                                     gesture: held up (cardUp, present, point) it turns face-out; at rest
+ *                                     she reads it
  *     mic                             hostess: the stick mic in her RIGHT glove (default true)
  *     breathe                         idle breathing and weight shift (default 1)
  *     visible                         false hides it
@@ -140,6 +144,7 @@ export interface PuppetPose {
   talk?: number;
   card?: number;
   cardText?: string;
+  cardFace?: 'camera' | 'her' | number;
   mic?: boolean;
   breathe?: number;
   visible?: boolean;
@@ -573,7 +578,24 @@ export class Puppet {
       t,
     });
     // ---- props
-    P.props({ card: pose.card ?? 0, cardText: pose.cardText, mic: pose.mic ?? this.kind === 'hostess', t });
+    // the card turns face-out as the arm lifts it to show (a smooth turn about its long axis)
+    let out = 0;
+    if (typeof pose.cardFace === 'number') out = pose.cardFace;
+    else if (pose.cardFace === 'camera') out = 1;
+    else if (pose.cardFace === 'her') out = 0;
+    else {
+      let tot = 0;
+      let up = 0;
+      for (const [k, w] of Object.entries(mix) as [ArmPose, number][]) {
+        tot += Math.max(0, w);
+        if (k === 'cardUp' || k === 'present') up += Math.max(0, w);
+        if (k === 'point') up += 0.6 * Math.max(0, w);
+      }
+      const u = tot > 0 ? up / tot : 0;
+      const x = Math.min(1, Math.max(0, (u - 0.3) / 0.4));
+      out = x * x * (3 - 2 * x);
+    }
+    P.props({ card: pose.card ?? 0, cardText: pose.cardText, cardOut: out, mic: pose.mic ?? this.kind === 'hostess', t });
   }
 
   private solveArm(def: ArmDef, side: Side): ArmSolve {

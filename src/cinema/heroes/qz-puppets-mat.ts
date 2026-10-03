@@ -183,9 +183,10 @@ float mPomade(vec3 p){
   // oiled strands combed across the top (left to right), a little wavy; the short sides combed back and down,
   // going grey at the temples (salt and pepper)
   bool top = p.y > 1.596;
-  float s = top ? (p.z + 0.012 * sin(p.x * 60.0)) * 900.0 + 2.0 * fbm3(p * 60.0) : (p.y * 0.6 + p.z) * 1100.0 + 2.5 * fbm3(p * 70.0);
+  // the sides combed back: grooves running front to back, sweeping down a little toward the nape
+  float s = top ? (p.z + 0.012 * sin(p.x * 60.0)) * 900.0 + 2.0 * fbm3(p * 60.0) : (p.y - 0.25 * p.z) * 1500.0 + 2.5 * fbm3(p * 70.0);
   float gr = ridge(s, 0.3) * fineFade(s);
-  float grey = top ? 0.0 : smoothstep(1.54, 1.5, p.y) * smoothstep(0.005, 0.035, p.z) * 0.3 + 0.32 * step(0.66, vnoise(p * 1500.0)) * fineFade(p.x * 1500.0);
+  float grey = top ? 0.0 : 0.18 + smoothstep(1.55, 1.5, p.y) * smoothstep(0.0, 0.035, p.z) * 0.35 + 0.3 * step(0.6, vnoise(vec3(p.x * 300.0, p.y * 2500.0, p.z * 300.0))) * fineFade(p.y * 2500.0);
   pCol = mix(pCol, vec3(0.42, 0.4, 0.38), grey);
   pCol *= 1.0 - 0.28 * gr;
   return -0.6 * gr;

@@ -164,7 +164,7 @@ export interface PuppetParts {
   bones: Record<'hips' | 'spine' | 'chest' | 'neck' | 'head' | 'upperL' | 'foreL' | 'handL' | 'upperR' | 'foreR' | 'handR' | 'thighL' | 'shinL' | 'thighR' | 'shinR', THREE.Bone>;
   anchors: Record<'head' | 'eyes' | 'mouth' | 'chest' | 'top' | 'handL' | 'handR' | 'card' | 'mic' | 'feet' | 'gripL' | 'gripR', THREE.Object3D>;
   face(f: FaceState): void;
-  props(p: { card: number; cardText?: string; mic: boolean; t: number }): void;
+  props(p: { card: number; cardText?: string; cardOut?: number; mic: boolean; t: number }): void;
   setHand(side: Side, h: HandShape): void;
   spheres(): Sphere[];
 }
@@ -268,7 +268,7 @@ function pump() {
 }
 
 /** rough cost of each piece (the queue runs the longest first, so the pool finishes together) */
-const COST: Record<string, number> = { head: 10, body: 9, hair: 7, legs: 3, glasses: 2, hand: 2, skirt: 0, lidU: 1, lidD: 1, brow: 0 };
+const COST: Record<string, number> = { head: 10, body: 9, hair: 7, legs: 3, arms: 3, glasses: 2, hand: 2, skirt: 0, lidU: 1, lidD: 1, brow: 0 };
 const cost = (kind: string, piece: string) => (kind === 'hand' ? COST.hand : (COST[piece] ?? 5)) + (kind === 'skeptic' ? 0.5 : 0);
 function job(kind: Kind | 'hand', piece: string) {
   return new Promise<GeoData>((resolve, reject) => {
@@ -573,12 +573,13 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
   root.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(BONES.map((n) => bones[n]));
   body.bind(skeleton, body.matrixWorld);
-  if (geo.legs) {
-    const legs = new THREE.SkinnedMesh(geo.legs, mat);
-    legs.frustumCulled = false;
-    root.add(legs);
+  for (const part of [geo.legs, geo.arms]) {
+    if (!part) continue;
+    const m = new THREE.SkinnedMesh(part, mat);
+    m.frustumCulled = false;
+    root.add(m);
     root.updateMatrixWorld(true);
-    legs.bind(skeleton, legs.matrixWorld);
+    m.bind(skeleton, m.matrixWorld);
   }
   // ---- the skirt (hostess): rigid on the hips
   if (H && geo.skirt) {
@@ -683,6 +684,7 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
   const card = new THREE.Group();
   const cardBody = new THREE.Mesh(new THREE.BoxGeometry(CARD.w, CARD.t, CARD.h), [cardMat, cardMat, faceMat, backMat, cardMat, cardMat]);
   cardBody.position.set(0, 0, CARD.h / 2 - 0.012);
+  cardBody.rotation.y = Math.PI; // the printed face reads upright with its top at the far end from her grip
   card.add(cardBody);
   const cardAnchor = new THREE.Object3D();
   cardAnchor.position.set(0, CARD.t, CARD.h / 2 - 0.012);
@@ -787,6 +789,13 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
         card.position.copy(gripL.position);
         card.quaternion.copy(gripL.quaternion);
         card.scale.copy(gripL.scale);
+        // which way the printed face (+Y) points: toward her head ('her', 0) or away from it (1), turning
+        // about the card's long axis (+Z) between
+        const headW = anchors.head.getWorldPosition(new THREE.Vector3());
+        const nW = ny.clone();
+        const towardHer = nW.dot(headW.sub(P)) > 0;
+        const turn = (towardHer ? 0 : Math.PI) + Math.PI * (p.cardOut ?? 0);
+        card.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), turn));
         const text = p.cardText ?? PUPPETS.card.label(p.card);
         if (text !== cardShown) {
           const tx = cardTex.get(text);

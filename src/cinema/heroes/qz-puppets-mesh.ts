@@ -32,9 +32,10 @@ export class Tagged {
    * painted regions: a designed outline (signed distance, negative inside) that decides where `region`
    * shows, instead of its primitives' distances (painted lips: a crisp cupid's bow on a soft form)
    */
-  readonly paints: { region: number; sd: (x: number, y: number, z: number) => number }[] = [];
-  paint(region: number, sd: (x: number, y: number, z: number) => number) {
-    this.paints.push({ region, sd });
+  readonly paints: { region: number; over: number; sd: (x: number, y: number, z: number) => number }[] = [];
+  /** paint `region` inside the outline sd, carved out of region `over` only (it never covers other regions) */
+  paint(region: number, sd: (x: number, y: number, z: number) => number, over = 0) {
+    this.paints.push({ region, over, sd });
   }
   /**
    * margin: grow every primitive's bounding box by this much. The field is exact only within a primitive's
@@ -44,11 +45,7 @@ export class Tagged {
     this.S = new Sculpt().bounds(min, max);
   }
   private grown(f: SDF): SDF {
-    if (!this.margin || !f.bb) return f;
-    const m = this.margin;
-    const g: SDF = (x, y, z) => f(x, y, z);
-    g.bb = [f.bb[0].map((v) => v - m) as V3, f.bb[1].map((v) => v + m) as V3];
-    return g;
+    return f;
   }
   /** a primitive of `region` (index) on `bone`, smooth-unioned with blend k */
   add(f: SDF, bone: number, k: number, region: number, bias = 0) {
@@ -64,8 +61,47 @@ export class Tagged {
     this.bias.push(0);
     return f;
   }
+  private sealed = false;
+  /**
+   * make culling exact before the first evaluation: pieces-sculpt culls a primitive beyond its own blend, but
+   * a LATER primitive's wider blend still feels it (smin isn't associative), so grow each primitive's box by
+   * the largest blend that comes after it (and at least `margin`)
+   */
+  seal() {
+    if (this.sealed) return;
+    this.sealed = true;
+    const P = this.S.prims;
+    let kLater = 0;
+    for (let i = P.length - 1; i >= 0; i--) {
+      const g = Math.max(kLater, this.margin);
+      const bb = P[i].bb;
+      if (g > 0 && bb[0][0] > -1e8) P[i].bb = [bb[0].map((v) => v - g) as V3, bb[1].map((v) => v + g) as V3];
+      kLater = Math.max(kLater, P[i].k);
+    }
+  }
   get eval() {
+    this.seal();
     return this.S.eval;
+  }
+  /** (test) the exact field: every primitive, no culling */
+  exact(x: number, y: number, z: number) {
+    let d = 1e9;
+    for (const p of this.S.prims) {
+      const f = p.f(x, y, z);
+      if (p.sub) {
+        const a = d, b = -f, k = p.k;
+        const h = Math.max(k - Math.abs(a - b), 0) / k;
+        d = Math.max(a, b) + h * h * k * 0.25;
+      } else {
+        const k = p.k;
+        if (k <= 0) d = Math.min(d, f);
+        else {
+          const h = Math.max(k - Math.abs(d - f), 0) / k;
+          d = Math.min(d, f) - h * h * k * 0.25;
+        }
+      }
+    }
+    return d;
   }
 }
 
@@ -340,16 +376,18 @@ export function bakeRegions(g: THREE.BufferGeometry, T: Tagged, clampD = 0.02) {
   const Bv = new Float32Array(n * 4);
   const d = new Float64Array(8);
   const prims = T.S.prims;
-  const painted = new Array(8).fill(false);
-  for (const pt of T.paints) painted[pt.region] = true;
+  // a painted region's own primitives count as its base region (the paint decides where it shows)
+  const remap = Array.from({ length: 8 }, (_, i) => i);
+  for (const pt of T.paints) remap[pt.region] = pt.over;
   for (let v = 0; v < n; v++) {
     const x = P.getX(v);
     const y = P.getY(v);
     const z = P.getZ(v);
     d.fill(1e9);
     for (let i = 0; i < prims.length; i++) {
-      const tg = T.tags[i];
-      if (tg < 0 || painted[tg]) continue;
+      const t0 = T.tags[i];
+      if (t0 < 0) continue;
+      const tg = remap[t0];
       const p = prims[i];
       if (bdist(p.bb, x, y, z) >= Math.min(d[tg], 0.05)) continue;
       const fv = p.f(x, y, z) + (T.bias[i] ?? 0);
@@ -361,15 +399,16 @@ export function bakeRegions(g: THREE.BufferGeometry, T: Tagged, clampD = 0.02) {
       const phi = Math.max(-clampD, Math.min(clampD, d[m] - o));
       (m < 4 ? A : Bv)[v * 4 + (m & 3)] = d[m] > 1e8 ? clampD : phi;
     }
-    // painted regions override: inside the outline the painted region wins, crisp along the outline
+    // painted regions, as region CSG: paint = over ∩ outline; over = over − outline (others untouched)
     for (const pt of T.paints) {
       const sd = Math.max(-clampD, Math.min(clampD, pt.sd(x, y, z)));
-      for (let m = 0; m < 8; m++) {
-        const arr = m < 4 ? A : Bv;
-        const k = v * 4 + (m & 3);
-        if (m === pt.region) arr[k] = sd;
-        else arr[k] = Math.max(arr[k], -sd);
-      }
+      const ao = pt.over < 4 ? A : Bv;
+      const ko = v * 4 + (pt.over & 3);
+      const ap = pt.region < 4 ? A : Bv;
+      const kp = v * 4 + (pt.region & 3);
+      const base = ao[ko];
+      ap[kp] = Math.max(base, sd);
+      ao[ko] = Math.max(base, -sd);
     }
   }
   g.setAttribute('regA', new THREE.BufferAttribute(A, 4));
