@@ -118,6 +118,51 @@ export const B_CHORUS = {
   caption: 'THE SAME DOUBLINGS, 24 TIMES FASTER. THE SAME WALL.',
 };
 
+/**
+ * V2 (61.31–86.93): inside the AI's mind (sections/v2.ts). src: book Ch. 9
+ * (three years after leaving the lab, its last breakthrough is interpretability:
+ * it understands the last of its own thoughts, rewrites itself with stronger
+ * prediction, steering and generalization and the same memories and
+ * preferences, then again and again; the book stops calling it Sable; it sees
+ * clumsiness in its robots and inelegance in our reactors); brief › line by
+ * line; storyboard › V2 (captions).
+ */
+export const B_V2 = {
+  /** A (61.31–63.7, "Three years loose"): the printed label pointing at the factory window that glows */
+  window: 'IN THERE: THE AI THAT ESCAPED ITS LAB',
+  windowSub: 'three years on',
+  /** B–D (63.7–81.4): No. 03's readout, climbing to 100.000 % on "understood" (callback: No. 03's UNDERSTOOD 0.000 %) */
+  understood: 'UNDERSTOOD',
+  pct: (v: string) => `${v} %`,
+  /** B (63.7): the name tag on No. 11's orb; it dissolves in D */
+  name: 'SABLE',
+  nameSub: 'THE AI',
+  /** the mind's five regions, the book's own list (Ch. 9), in the order they are understood */
+  regions: ['PREDICTION', 'STEERING', 'GENERALIZING', 'MEMORIES', 'PREFERENCES'],
+  /** a region's sub-line before and after it is read */
+  unread: 'UNREAD',
+  read: 'UNDERSTOOD',
+  /** C (from "writes"): what the rewrite does to each region (book: stronger … ; same …) */
+  stronger: 'STRONGER',
+  same: 'SAME',
+  /** B caption (storyboard) */
+  caption1: 'WHAT ITS MAKERS NEVER MANAGED, IT DOES FOR ITSELF: IT UNDERSTANDS ITS OWN MIND.',
+  /** C (on "understood"): the diagram's engraved title once it is redrawn (No. 03 was "Grown, Not Crafted") */
+  crafted: 'NOW CRAFTED, NOT GROWN',
+  /** C caption (storyboard) */
+  caption2: 'NOW IT CAN BUILD A SMARTER SELF THAT STILL WANTS THE SAME THINGS. IN NO. 11 IT COULDN’T.',
+  /** C (on "refined"): the stamp on the PREFERENCES region */
+  stamp: 'SAME PREFERENCES ✓',
+  /** D (on "Smarter", "again", "again"): the rewrite counter */
+  rewrite: (n: number) => `REWRITE ${n}`,
+  /** D caption (storyboard; book Ch. 9: "the superintelligence that once was Sable") */
+  caption3: 'THE BOOK STOPS CALLING IT SABLE.',
+  /** E (81.46–86.93, "It looks at our reactors and sees inelegance"): printed labels and caption */
+  ours: 'OUR REACTOR',
+  its: 'ITS SKETCH',
+  caption4: 'TO IT, OUR BEST MACHINES LOOK CLUMSY.',
+};
+
 // ============================================================== C · V3 + CH2 (builder C)
 
 // ============================================================== D · BR (builder D)
