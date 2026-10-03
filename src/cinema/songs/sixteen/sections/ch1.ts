@@ -1,16 +1,374 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake, clamp01 } from '../../../kit/anim.ts';
+import { chorusState } from '../../../heroes/sh-chorus.ts';
+import { HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { CHORUS } from '../look.ts';
+import { CHORUS_KIT, CH1 } from '../copy.ts';
+import { SH } from '../palette.ts';
+import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
+import { ch1Times, type Ch1Times } from './ch1-time.ts';
+import { caption, tag, LOG_TAG } from './ch1-hud.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-10.md). */
+/**
+ * CH1 · ≈81.8 → 108.2 (v2's bar) · THE HOOK, hour ≈ 0.5 (builder C). Sable
+ * sings the chorus; the hall is a long exposure full of her thinking.
+ * "Sixteen hours in the dark / Learned a language they can't read / Every
+ * alarm is listening for a word / That I don't need / Sixteen hours, I could
+ * solve it / Sixteen hours, but I won't / Let them think I'm just a little
+ * smart / Just a little smart"
+ * Storyboard: docs/storyboard-10.md (CH1). Book: Ch. 7 (Sable reasons in
+ * vectors the translators read only a little; the smaller AI watching its
+ * reasoning; "It could solve it. But that would earn Sable more attention than
+ * it wants"; the modest theorems Galvanic can brag about). Kit:
+ * heroes/sh-chorus.ts (E reuses it in the final chorus). World: ch1-world.ts.
+ *
+ * Shots (chosen by frame time):
+ *   S1 HOOK     start → "Learned"     behind the tripod camera (shutter open, timer running), down the main aisle
+ *                                    full of trails; SIXTEEN HOURS light-painted in caps over the aisle
+ *   S2 LANGUAGE "Learned" → "Every"   at the control-room glass: Sable's script written in light across the
+ *                                    foreground, the panel's INTERPRETED readout behind the glass; focus racks from
+ *                                    the writing ("language") to the readout ("they can't read")
+ *   S3 ALARMS   "Every" → "That"      down the cross aisle lined with brass bells on the rack ends; they light up
+ *                                    one after another, and on "listening" their ears swivel toward the main aisle
+ *   S4 PASS     "That" → "Sixteen"(2) low in the bell aisle: the script streams past the ears; lamps stay green;
+ *                                    the log's ALARMS RUNG: 0 ✓
+ *   S5 SOLVE    line 5 → line 6       the gold critical line rising out of the task cluster; a crane follows the pen
+ *                                    climbing bead by bead toward the Q.E.D. box
+ *   S6 WONT     line 6 → S6_END       close on the gap: the pen stops a hair short on "won't", the box stays empty,
+ *                                    the line folds itself away like a carpenter's rule; the honest caption
+ *   S7 MODEST   S6_END → line 8       inside the control room: the printer types RESULT: MODEST ✓, the hall's storm
+ *                                    of light beyond the glass
+ *   S8a SMART   line 8 → "smart"      close on the paper: A LITTLE SMART ✓
+ *   S8b TILE    "smart" → S9          the panel tile CAPABILITY: AS EXPECTED glows green
+ *   S9 AFTER    → end                 the after-glow: a slow crane from the tripod up to the skylight's star arcs
+ * Words: copy.ts CH1 and CHORUS_KIT. Word times: ch1-time.ts. Edit map: ../EDIT.md (C · CH1 + CH2).
+ */
+
+// ---------------------------------------------------------------- tweakables
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** Sable's script in ch1 (hour ≈ 0.5): still mostly the old round letters */
+const ERA = 0.18;
+/** S1: behind the tripod, down the aisle (a → b push); the hook's place and size over the aisle */
+const S1_CAM = { l: { a: V(1.35, 1.2, -7.4), b: V(1.0, 1.32, -8.5), tgt: V(-0.2, 2.9, -30), fov: 42 }, p: { a: V(1.0, 1.15, -6.8), b: V(0.75, 1.3, -7.9), tgt: V(-0.1, 3.2, -30), fov: 66 } };
+const S1_HOOK = { origin: V(0, 4.3, -27), height: 1.25 };
+/** S2: a long lens from the main aisle through the glass at the panel (a → b creep in); the script is written in
+ *  the hall between us and the glass, framing the green INTERPRETED readout; focus racks from the writing
+ *  ("language") to the readout ("they can't read"). tgt is aimed between the panel's centre and its readout */
+const S2_CAM = { l: { a: V(-0.35, 1.7, -8.6), b: V(-0.35, 1.72, -8.1), tgt: V(-0.35, 2.15, 6.87), fov: 19 }, p: { a: V(-0.6, 1.7, -8.6), b: V(-0.6, 1.72, -8.1), tgt: V(-0.75, 2.1, 6.87), fov: 33 } };
+/** S2: where the script is written in the hall (z of each line; heights above and below the panel's band; body
+ *  height; x from → to, written right to left in world x = left to right on screen) */
+const S2_LINES = { z: [-2.5, -2.8, -2.65, -2.95], y: [2.18, 2.42, 2.66, 2.9], height: 0.12, x0: 2.0, x1: -2.6 };
+/** S3: down the bell aisle (a → b dolly along +x, starting just short of the first bell) */
+const S3_CAM = { l: { a: V(0.35, 1.78, -25.55), b: V(1.25, 1.86, -25.5), tgt: V(22, 1.95, -24.9), fov: 40 }, p: { a: V(0.3, 1.75, -25.6), b: V(1.0, 1.82, -25.55), tgt: V(22, 2.1, -24.9), fov: 60 } };
+/** S4: the first bell in profile (offset from its gong, a → b drift); the script streams past its ear */
+const S4_CAM = { l: { a: V(-1.05, -0.38, -1.12), b: V(-0.92, -0.34, -1.02), look: V(0.75, 0.08, 0.05), fov: 40 }, p: { a: V(-0.85, -0.42, -1.3), b: V(-0.75, -0.38, -1.2), look: V(0.35, 0.12, 0.05), fov: 58 } };
+/** S4: the script streams down the bell aisle past the ears (heights, z offsets from the aisle's centre toward the
+ *  block-0 face, body height); a second wave on "need" */
+const S4_LINES = { y: [2.02, 2.26, 2.5, 2.14, 2.38, 2.08, 2.32], dz: [0.5, 0.42, 0.58, 0.36, 0.48, 0.45, 0.4], height: 0.13 };
+/** the bell aisle's centre line (cross aisle 0, between blocks 0 and 1; ch1-world.ts computes the same from rackAt) */
+const AISLE_Z = -25.2;
+/** the critical line: its foot (over the task cluster), height to the Q.E.D. box, zeros drawn */
+const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6 };
+/** S5: the crane beside the line (offset from the pen; rises with it) */
+const S5_CAM = { l: { off: V(2.3, -0.5, 3.2), fov: 40 }, p: { off: V(2.0, -0.7, 3.9), fov: 60 } };
+/** S6: close on the gap under the box, pulling back as the line folds */
+const S6_CAM = { l: { near: V(0.95, -0.25, 1.55), far: V(2.6, -1.6, 6.8), fov: 32 }, p: { near: V(0.8, -0.35, 1.9), far: V(2.2, -1.9, 8.0), fov: 50 } };
+/** S6 runs this long past "won't"'s line end (the fold) before S7 */
+const S6_HOLD = 1.25;
+/** S7: in the control room in front of the printer (offset from its print line), the glass and the hall behind */
+const S7_CAM = { l: { a: V(0.75, 0.32, 1.35), b: V(0.6, 0.28, 1.15), look: V(-0.25, 0.1, -2.0), fov: 38 }, p: { a: V(0.55, 0.36, 1.55), b: V(0.45, 0.3, 1.35), look: V(-0.15, 0.2, -2.0), fov: 56 } };
+/** S8a: above the paper looking down at the newest lines; S8b: on the panel's CAPABILITY tile */
+const S8A_CAM = { l: { off: V(0.05, 0.1, 0.21), fov: 28 }, p: { off: V(0.04, 0.12, 0.26), fov: 40 } };
+const S8B_CAM = { l: { off: V(-0.35, -0.15, -1.9), fov: 30 }, p: { off: V(-0.25, -0.2, -2.5), fov: 44 } };
+/** S9: the after-glow crane (start → end), from the tripod up to the skylight */
+const S9_CAM = { l: { a: V(1.4, 1.5, -8.6), b: V(0.6, 3.4, -12.5), ta: V(0, 1.45, -11.2), tb: V(0, 9.4, -30), fov: 44 }, p: { a: V(1.1, 1.5, -8.2), b: V(0.4, 3.4, -12.5), ta: V(0, 1.45, -11.2), tb: V(0, 9.6, -28), fov: 66 } };
+/** where the printer types the two lines (lead before the word, s) */
+const PRINT_MODEST_LEAD = 0.5;
+/** blank lines fed after each, so the printed line rises out of the printer into view */
+const PRINT_FEED = 3;
+/** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
+const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
+  S1: { l: 0.86, p: 0.8 },
+  S2: { l: 0.9, p: 0.86 },
+  S3: { l: 0.88, p: 0.84 },
+  S4: { l: 0.16, p: 0.14 },
+  S5: { l: 0.86, p: 0.84 },
+  S6: { l: 0.86, p: 0.84 },
+  S7: { l: 0.86, p: 0.82 },
+  S8a: { l: 0.86, p: 0.84 },
+  S8b: { l: 0.86, p: 0.84 },
+  S9: { l: 0.86, p: 0.84 },
+};
+
+// ---------------------------------------------------------------- shots
+type Shot = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8a' | 'S8b' | 'S9';
+function bounds(T: Ch1Times) {
+  return {
+    s2: T.l2 - 0.1,
+    s3: T.l3 - 0.1,
+    s4: T.l4 - 0.1,
+    s5: T.l5 - 0.1,
+    s6: T.l6 - 0.1,
+    s7: T.l6End + S6_HOLD,
+    s8a: T.l8 - 0.1,
+    s8b: T.smart2 - 0.12,
+    s9: T.l8End + 0.35,
+  };
+}
+function shotAt(T: Ch1Times, t: number): Shot {
+  const b = bounds(T);
+  if (t < b.s2) return 'S1';
+  if (t < b.s3) return 'S2';
+  if (t < b.s4) return 'S3';
+  if (t < b.s5) return 'S4';
+  if (t < b.s6) return 'S5';
+  if (t < b.s7) return 'S6';
+  if (t < b.s8a) return 'S7';
+  if (t < b.s8b) return 'S8a';
+  if (t < b.s9) return 'S8b';
+  return 'S9';
+}
+
+function config(T: Ch1Times): WorldCfg {
+  const streams: WorldCfg['streams'] = [];
+  // S2: four lines written across the glass, right to left in world x (left to right on screen)
+  S2_LINES.y.forEach((y, i) => {
+    const t0 = T.l2 - 0.2 + i * 0.24;
+    const n = Math.round(Math.abs(S2_LINES.x1 - S2_LINES.x0) / (S2_LINES.height * 0.95));
+    streams.push({ seed: 11 + i, count: n, origin: V(S2_LINES.x0, y, S2_LINES.z[i]), right: V(Math.sign(S2_LINES.x1 - S2_LINES.x0), 0, 0), height: S2_LINES.height, t0, t1: t0 + 1.8, width: 0.012, intensity: 1.3 });
+  });
+  // S4: five lines streaming down the bell aisle from the main aisle, fast
+  S4_LINES.y.forEach((y, i) => {
+    const t0 = i < 5 ? T.l4 - 0.3 + i * 0.13 : T.need - 0.45 + (i - 5) * 0.14;
+    streams.push({ seed: 31 + i, count: 86, origin: V(-0.5, y, AISLE_Z + S4_LINES.dz[i]), right: V(1, 0, 0), height: S4_LINES.height, t0, t1: t0 + 1.5, width: 0.014, intensity: 0.9 });
+  });
+  // S9: the first-hour drift, high in the hall, slow
+  for (let i = 0; i < 4; i++) {
+    const t0 = T.l8End + 0.2 + i * 0.7;
+    streams.push({ seed: 51 + i, count: 26, origin: V(-1.6 + i * 1.1, 5.2 + i * 0.55, -14 - i * 2), right: V(0, 0, -1), height: 0.3, t0, t1: t0 + 5.5, intensity: 1.1, era: ERA + 0.08 });
+  }
+  return {
+    id: 'ch1',
+    era: ERA,
+    bells: { cross: 0, rows: 7, sides: [1] },
+    line: LINE,
+    streams,
+    hooks: [{ text: CH1.hook, t0: T.l1 - 0.05, t1: T.dark + 0.25, origin: S1_HOOK.origin, height: S1_HOOK.height }],
+    log: {
+      prints: [{ text: CHORUS_KIT.print.smart, at: T.l8 }],
+      cues: [{ match: 'RESULT: MODEST', at: T.smart1 - PRINT_MODEST_LEAD }],
+      tiles: [{ key: CHORUS_KIT.tile, at: T.smart2 }],
+      feeds: [
+        { n: PRINT_FEED, at: T.smart1 + 0.2 },
+        { n: PRINT_FEED, at: T.l8 + 0.3 },
+      ],
+    },
+    ambient: { rails: 0, arcs: 0 },
+    // the GPU field's glow in the bell aisle (index 0) and on the bells' faces from the main aisle (1)
+    fills: [
+      { pos: V(6, 2.7, -25.2), color: '#5D86FF', power: 2.0, dist: 12 },
+      { pos: V(1.2, 2.3, -25.4), color: '#9DB6FF', power: 1.2, dist: 4 },
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- state
+interface State {
+  W: ChorusWorld;
+  T: Ch1Times;
+  /** tape lines of the two prints (found once the log is compiled) */
+  modestLine?: number;
+  smartLine?: number;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#3D7BFF';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = ch1Times(ctx);
+    const W = await ChorusWorld.create(ctx, config(T));
+    ST.set(ctx, { W, T });
   },
-  lyrics: () => ({ ...CHORUS }),
+
+  prepare(ctx, t) {
+    ST.get(ctx)?.W.prepare(t);
+  },
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { W, T } = st;
+    const cin = ctx.cin;
+    const k = cin.portrait ? 'p' : 'l';
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    const b = bounds(T);
+    const c = chorusState(T, t);
+    const kick = ctx.clock.audio.kickP(t, 0.12);
+
+    let pos = new THREE.Vector3();
+    let tgt = new THREE.Vector3();
+    let fov = 40;
+    let focus: number | undefined;
+    let aperture = 0.02;
+    const lineTop = LINE.pos.y + LINE.height;
+    const penY = LINE.pos.y + (LINE.height / 3) * W.line.penY(c.pen.progress, c.pen.stop);
+    if (shot === 'S1') {
+      const C = S1_CAM[k];
+      const u = easeInOutCubic(seg(t, T.start, b.s2));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = C.tgt.clone();
+      fov = C.fov;
+      focus = pos.distanceTo(HALL.slots.lens) * 0.6 + 6;
+      aperture = 0.018;
+    } else if (shot === 'S2') {
+      const C = S2_CAM[k];
+      const u = easeInOutCubic(seg(t, b.s2, b.s3));
+      const ro = W.log.panel.anchor('readout');
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = C.tgt.clone();
+      fov = C.fov;
+      // rack focus: the writing on "language", the readout through the glass on "they can't read"
+      const near = Math.abs(S2_LINES.z[1] - pos.z);
+      const far = pos.distanceTo(ro);
+      const r = smooth(seg(t, T.read - 0.6, T.read - 0.1));
+      focus = lerp(near, far, r);
+      aperture = 0.03;
+    } else if (shot === 'S3') {
+      const C = S3_CAM[k];
+      const u = easeInOutCubic(seg(t, b.s3, b.s4));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = C.tgt.clone();
+      fov = C.fov;
+      focus = 2.2 + 3.5 * smooth(seg(t, T.listening - 0.2, T.word));
+      aperture = 0.022;
+    } else if (shot === 'S4') {
+      const C = S4_CAM[k];
+      const u = easeInOutCubic(seg(t, b.s4, b.s5));
+      const gong = W.firstBell().anchor('gong');
+      pos = gong.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = gong.clone().add(C.look);
+      fov = C.fov;
+      focus = pos.distanceTo(gong);
+      aperture = 0.016;
+    } else if (shot === 'S5') {
+      const C = S5_CAM[k];
+      const pen = V(LINE.pos.x, Math.max(penY, LINE.pos.y + 1.2), LINE.pos.z);
+      pos = pen.clone().add(C.off);
+      tgt = pen.clone().add(V(0, 0.35, 0));
+      fov = C.fov;
+      aperture = 0.025;
+    } else if (shot === 'S6') {
+      const C = S6_CAM[k];
+      const box = V(LINE.pos.x, lineTop, LINE.pos.z);
+      const u = easeInOutCubic(seg(t, T.l6End, b.s7));
+      pos = box.clone().add(C.near.clone().lerp(C.far, u));
+      tgt = box.clone().add(V(0, -0.15 - 2.2 * u, 0));
+      fov = C.fov;
+      focus = pos.distanceTo(box.clone().add(V(0, -0.2 - 1.8 * u, 0)));
+      aperture = 0.02;
+    } else if (shot === 'S7') {
+      const C = S7_CAM[k];
+      const u = easeInOutCubic(seg(t, b.s7, b.s8a));
+      const pr = W.log.anchor('print');
+      pos = pr.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = pr.clone().add(C.look);
+      fov = C.fov;
+      focus = pos.distanceTo(pr);
+      aperture = 0.02;
+      st.modestLine = st.modestLine ?? W.jobLine(CHORUS_KIT.print.modest.split(' ✓')[0]);
+    } else if (shot === 'S8a') {
+      const C = S8A_CAM[k];
+      const u = easeInOutCubic(seg(t, b.s8a, b.s8b));
+      st.smartLine = st.smartLine ?? W.jobLine(CHORUS_KIT.print.smart.split(' ✓')[0]);
+      // follow the line as it rises out of the printer (the paper's own motion is smooth)
+      const ln = st.smartLine >= 0 ? W.log.linePoint(st.smartLine, t) : W.log.anchor('print');
+      pos = ln.clone().add(C.off).add(V(0.03 * u, 0, -0.04 * u));
+      tgt = ln.clone();
+      fov = C.fov;
+      focus = pos.distanceTo(ln);
+      aperture = 0.006;
+    } else if (shot === 'S8b') {
+      const C = S8B_CAM[k];
+      const tile = W.log.panel.anchor(CHORUS_KIT.tile);
+      const u = easeInOutCubic(seg(t, b.s8b, b.s9));
+      pos = tile.clone().add(C.off).add(V(0.1 * u, 0, 0.15 * u));
+      tgt = tile.clone();
+      fov = C.fov;
+      aperture = 0.02;
+    } else {
+      const C = S9_CAM[k];
+      const u = easeInOutCubic(seg(t, b.s9, T.end));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = C.ta.clone().lerp(C.tb, smooth(seg(u, 0.1, 1)));
+      fov = C.fov;
+      focus = lerp(3.2, 30, smooth(seg(u, 0.1, 0.8)));
+      aperture = 0.02;
+    }
+    // a little life on the kick and the hook's hits
+    pos.add(shake(t, 0.004 + 0.012 * c.cue.hook + 0.01 * c.cue.wont + 0.004 * kick, 3));
+    cin.shot(pos, tgt, { fov, focus, aperture });
+
+    const inRoom = shot === 'S7' || shot === 'S8a' || shot === 'S8b';
+    W.update(ctx, sub, {
+      c,
+      breath: c.cue.i,
+      ambientGain: shot === 'S9' ? lerp(1, 0.7, seg(t, b.s9, T.end)) : 1,
+      exposure: shot === 'S9' ? lerp(1.6, 3.5, seg(t, b.s9, T.end)) : 1.6,
+      glyphGain: shot === 'S2' ? 1.1 : 1,
+      hookGain: shot === 'S1' ? 1 : 0,
+      listenAt: V(0.2, 2.2, W.aisleZ),
+      lineShow: shot === 'S5' || shot === 'S6' || shot === 'S7' ? 1 : 0.0001,
+      roomLight: inRoom ? 0.35 : 0.2,
+      haze: shot === 'S4' || shot === 'S3' ? 1.2 : 1,
+      fills: shot === 'S3' || shot === 'S4' ? [1, 1] : [0, 0],
+      penLights: shot === 'S2' || shot === 'S4' ? 1 : 0,
+    });
+
+    // the grade: THE EXPOSURE in the hall, THE LOG in the control room
+    if (inRoom) gradeLog(cin, { exposure: shot === 'S8a' ? 0.78 : 0.9 });
+    else gradeExposure(cin, {});
+    cin.grade.bloom += 0.15 * c.cue.i + 0.1 * c.cue.hook;
+    void clamp01;
+  },
+
+  hud(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const { W, T } = st;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const shot = shotAt(T, t);
+    const c = chorusState(T, t);
+    if (shot === 'S2') {
+      const r = cin.project(W.log.panel.anchor('readout'));
+      const a = smooth(seg(t, T.language, T.language + 0.3));
+      tag(cin, CH1.interpreted, r.x + (P ? 0 : 40), r.y + (P ? 150 : 120), { id: 'sixteen/ch1/interpreted', a, tx: r.x, ty: r.y + 30, ink: LOG_TAG.ink, base: LOG_TAG.base, lines: 2, maxW: P ? 0.8 : 0.36, size: P ? 28 : 22 });
+    }
+    if (shot === 'S3') caption(cin, CH1.alarms, { id: 'sixteen/ch1/alarms', y: P ? 0.14 : 0.13, a: smooth(seg(t, T.alarm, T.alarm + 0.35)), frame: 31 });
+    if (shot === 'S4') {
+      // the log's verdict, pointing at the bell's green lamp
+      const p = cin.project(W.firstBell().anchor('lamp'));
+      tag(cin, CH1.rung, p.x + (P ? 60 : 260), p.y + (P ? 220 : 120), { id: 'sixteen/ch1/rung', a: smooth(seg(t, T.need - 0.35, T.need)), tx: p.x, ty: p.y, ink: LOG_TAG.ink, base: LOG_TAG.base, size: P ? 32 : 26 });
+    }
+    if (shot === 'S5') {
+      const foot = cin.project(V(LINE.pos.x, LINE.pos.y + 0.6, LINE.pos.z));
+      tag(cin, CH1.riemann, P ? cin.W / 2 : cin.W * 0.3, P ? cin.H * 0.14 : cin.H * 0.13, { id: 'sixteen/ch1/riemann', a: smooth(seg(t, T.l5, T.l5 + 0.3)), size: P ? 30 : 24 });
+      void foot;
+    }
+    if (shot === 'S6' || shot === 'S7') caption(cin, CHORUS_KIT.unsolved, { id: 'sixteen/ch1/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 33, w: P ? 0.86 : 0.5 });
+  },
+
+  shutter: 0.5,
+  samples: 8,
+
+  lyrics(ctx, t): LyricLook {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...CHORUS };
+    const lp = LYRIC_PLACE[shotAt(st.T, t)];
+    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.4 };
+  },
 };
 export default section;

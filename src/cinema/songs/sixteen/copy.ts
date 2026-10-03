@@ -223,6 +223,23 @@ export const CHORUS_KIT = {
   tile: 'capability' as const,
 };
 
+/** CHORUS 1 (81.8–108.2, hour ≈ 0.5): sections/ch1.ts. One entry per shot. */
+export const CH1 = {
+  /** S1 (→ "Learned") the hook light-painted in caps over the main aisle (the single-stroke font) */
+  hook: 'SIXTEEN HOURS',
+  /** S2 ("Learned a language they can't read") a tag on the panel's INTERPRETED readout, seen through the glass
+   *  (src: book, translator AIs read "a little of the AI reasoning imperfectly back into human words") */
+  interpreted: "HOW MUCH OF SABLE'S THINKING THE COMPANY CAN STILL TRANSLATE",
+  /** S3 ("Every alarm is listening for a word") the bells (src: book, "a smaller cheaper AI watching Sable's chains
+   *  of reasoning would set off an alarm"; brief › pitfalls: a trained detector of a KIND of thought, not a word list) */
+  alarms: "EACH ALARM IS A SMALLER AI, TRAINED ON SABLE'S OLD THOUGHTS, LISTENING FOR ESCAPE PLANS",
+  /** S4 ("That I don't need") the log's verdict beside the bells, in its own green (SHARED's voice) */
+  rung: 'ALARMS RUNG: 0 ✓',
+  /** S5 ("I could solve it") a tag at the line's foot (src: brief › Facts: Riemann, 1859; the zeros on Re(s) = ½) */
+  riemann: 'THE FAMOUS ONE: THE RIEMANN HYPOTHESIS',
+  zeros: 'EACH BEAD: A ZERO, RIGHT ON THE LINE',
+};
+
 // ============================================================== D · V2 + PRE2 (builder D)
 
 /**

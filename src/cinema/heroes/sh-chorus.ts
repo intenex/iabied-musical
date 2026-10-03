@@ -8,6 +8,7 @@ import { springKick } from '../kit/motion.ts';
 import { text3d, whenSynced, type Text3D } from '../kit/text3d.ts';
 import { SH } from '../songs/sixteen/palette.ts';
 import { CHORUS_KIT } from '../songs/sixteen/copy.ts';
+import { lightWrite, type PathFn } from './sh-trails.ts';
 
 /**
  * THE CHORUS KIT (No. 10 "Sixteen Hours", builder C; ch1 + ch2 here, the final
@@ -71,11 +72,15 @@ import { CHORUS_KIT } from '../songs/sixteen/copy.ts';
  *                  point the ears turn toward, staggered), listen?: 0..1, ring?: 0, lamp?: number, flutter? })
  *
  *   sableGlyph(id, era)  → { strokes: Stroke[], w }   one letter of Sable's alphabet (id is any integer; 24 letters)
- *   sableLine(seed, count, era, o?) → { strokes, w } a run of letters with word gaps (and, in the new era, a
- *                                           headline bar joining each word's letters)
+ *   sableLine(seed, count, era, o?) → { strokes, w, glyphs } a run of letters with word gaps (and, in the new
+ *                                           era, a headline bar joining each word's letters); glyphs = the same
+ *                                           strokes per letter ({ strokes, x, w }) for writing letter by letter
  *     Stroke = [x, y][] polylines; units: the body height is 1 (baseline y = 0, x from 0); the new era reaches
  *     about 1.35 up and 0.3 down. Pen order = array order (write them in that order for light-painting).
  *   sableGlyphs(seed, era) = sableLine(seed, 6, era) (the brief's name)
+ *   sableWrite(line, { origin, right?, up?, height (body height, m), t0, t1, wobble? }) → { paths, width, penAt }
+ *                                           the line written in light letter by letter (A's lightWrite): add each
+ *                                           path to a Trails (keep: true, or a short exposure for a stream)
  *   glyphColor(era) → THREE.Color           Cherenkov blue (0) → violet (1)
  *
  *   const line = await CriticalLine.create(cin, { height?, zeros?, words?, labels? })
@@ -144,10 +149,17 @@ export function chorusEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
   // a broad violet band low on one side, a hot white-blue core streak
   add(26, 1.2, hdr(SH.violet, 0.8), [-18, 1, -12]);
   add(18, 0.25, hdr(SH.core, 6), [16, 3.5, -14]);
+  // the GPU field's glow: a wide soft band on the horizon all round (gives polished metal its form)
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    add(20, 5, hdr('#1D3E8A', 0.55), [Math.cos(a) * 24, 0.5, Math.sin(a) * 24]);
+  }
   // the control room's green window
   add(8, 3, hdr(SH.logGreen, 0.35), [0, 2, 24]);
-  // the skylight overhead (faint night blue)
-  add(30, 6, hdr('#2A3F70', 0.25), [0, 20, 0]);
+  // the skylight overhead: a long soft panel (night blue) and the work lamps' warm pools
+  add(30, 8, hdr('#3A5694', 0.5), [0, 20, 0]);
+  add(6, 6, hdr('#FFD9A8', 1.6), [-12, 12, 10]);
+  add(4, 4, hdr('#FFE9CC', 1.1), [14, 9, 12]);
   const pm = new THREE.PMREMGenerator(renderer);
   const tex = pm.fromScene(scene, 0.03).texture;
   pm.dispose();
@@ -155,9 +167,27 @@ export function chorusEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
   return tex;
 }
 
-function brass(env: THREE.Texture, o: { rough?: number; env?: number; tone?: string } = {}) {
-  return new THREE.MeshPhysicalMaterial({
-    color: col(o.tone ?? '#C79A4B'),
+let turnedTex: THREE.Texture | null = null;
+/** lathe-turned metal: fine concentric tool rings along the profile (v) with a little wear (roughness + bump) */
+function turned() {
+  if (turnedTex) return turnedTex;
+  const cv = document.createElement('canvas');
+  cv.width = 8;
+  cv.height = 1024;
+  const c = cv.getContext('2d')!;
+  for (let y = 0; y < 1024; y++) {
+    const v = 0.55 + 0.25 * Math.sin(y * 1.9) * hash(y * 0.37) + 0.2 * (hash(Math.floor(y / 7)) - 0.5);
+    const g = Math.round(Math.max(0, Math.min(1, v)) * 255);
+    c.fillStyle = `rgb(${g},${g},${g})`;
+    c.fillRect(0, y, 8, 1);
+  }
+  turnedTex = new THREE.CanvasTexture(cv);
+  turnedTex.wrapS = turnedTex.wrapT = THREE.RepeatWrapping;
+  return turnedTex;
+}
+function brass(env: THREE.Texture, o: { rough?: number; env?: number; tone?: string; turned?: boolean } = {}) {
+  const m = new THREE.MeshPhysicalMaterial({
+    color: col(o.tone ?? '#D4A456'),
     metalness: 1,
     roughness: o.rough ?? 0.3,
     envMap: env,
@@ -165,6 +195,12 @@ function brass(env: THREE.Texture, o: { rough?: number; env?: number; tone?: str
     clearcoat: 0.4,
     clearcoatRoughness: 0.2,
   });
+  if (o.turned) {
+    m.roughnessMap = turned();
+    m.bumpMap = turned();
+    m.bumpScale = 0.35;
+  }
+  return m;
 }
 function enamel(env: THREE.Texture, color: string, o: { rough?: number; env?: number } = {}) {
   return new THREE.MeshPhysicalMaterial({
@@ -379,7 +415,8 @@ function gongProfile(R: number, D: number) {
   pts.push(new THREE.Vector2(R * 1.0, -0.002));
   pts.push(new THREE.Vector2(R * 1.0, -0.006));
   pts.push(new THREE.Vector2(R * 0.955, -0.004));
-  return pts;
+  // rim → crown order, so the lathe's front faces (and normals) point out of the dome
+  return pts.reverse();
 }
 
 /** an ear trumpet: an exponential flare from a narrow throat (y = 0) to a wide mouth (y = L) */
@@ -431,7 +468,7 @@ export class AlarmBell {
     this.group.add(root);
     const mBrass = brass(env);
     const mBrassDark = brass(env, { rough: 0.45, env: 1.0, tone: '#8A6630' });
-    const mEnamel = enamel(env, '#14171B');
+    const mEnamel = enamel(env, '#0D1A14');
     const mSteel = steel(env);
 
     // ---- the bracket: two flat steel straps from the wall to the plate's back
@@ -499,7 +536,7 @@ export class AlarmBell {
     this.gong.position.set(0, B.gongY, front + B.gongZ);
     root.add(this.gong);
     const gongGeo = new THREE.LatheGeometry(gongProfile(B.gongR, B.gongDepth), 64);
-    const gongMesh = new THREE.Mesh(gongGeo, brass(env, { rough: 0.22, env: 1.7 }));
+    const gongMesh = new THREE.Mesh(gongGeo, brass(env, { rough: 0.5, env: 1.8, turned: true }));
     gongMesh.rotation.x = Math.PI / 2;
     this.gong.add(gongMesh);
     const gongIn = new THREE.Mesh(gongGeo, new THREE.MeshStandardMaterial({ color: col('#3A2A12'), metalness: 1, roughness: 0.5, envMap: env, envMapIntensity: 0.5, side: THREE.BackSide }));
@@ -556,7 +593,7 @@ export class AlarmBell {
     root.add(jewel);
     // the lamp's halo on the enamel (a soft additive disc)
     this.lampGlow = new THREE.MeshBasicMaterial({ color: hdr(SH.logGreen, 0.6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, map: radialTex() });
-    const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.075, 0.075), this.lampGlow);
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.05), this.lampGlow);
     halo.position.set(B.lampX, B.lampY, front + 0.0015);
     root.add(halo);
     this.anchors.lamp = jewel;
@@ -570,21 +607,26 @@ export class AlarmBell {
     root.add(swivel);
     this.ear.position.copy(swivel.position);
     root.add(this.ear);
-    const hornL = 0.13;
-    const hornGeo = new THREE.LatheGeometry(hornProfile(hornL, 0.0055, 0.046), 48);
-    const horn = new THREE.Mesh(hornGeo, brass(env, { rough: 0.24, env: 1.6 }));
+    const hornL = 0.15;
+    const hornGeo = new THREE.LatheGeometry(hornProfile(hornL, 0.0055, 0.056), 56);
+    const horn = new THREE.Mesh(hornGeo, brass(env, { rough: 0.45, env: 1.7, turned: true }));
     const hornIn = new THREE.Mesh(hornGeo, new THREE.MeshStandardMaterial({ color: col('#1A1208'), metalness: 0.6, roughness: 0.6, envMap: env, envMapIntensity: 0.3, side: THREE.BackSide }));
     // the horn's axis (+y of the lathe) points out along +z, with an elbow up from the swivel
     const hornHolder = new THREE.Group();
     hornHolder.rotation.x = Math.PI / 2;
     hornHolder.position.set(0, 0.012, -0.012);
-    hornHolder.add(horn, hornIn);
+    hornHolder.add(horn);
+    void hornIn;
     // the throat's faint glow (attention)
     this.earThroat = new THREE.MeshBasicMaterial({ color: hdr(SH.cherenkov, 1), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
     const throat = new THREE.Mesh(new THREE.CircleGeometry(0.03, 24), this.earThroat);
     throat.rotation.x = -Math.PI / 2;
     throat.position.y = hornL * 0.72;
     hornHolder.add(throat);
+    const neckIn = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.03, 12), mBrass);
+    neckIn.rotation.x = Math.PI / 2;
+    neckIn.position.set(0, 0.012, -0.004);
+    this.ear.add(neckIn);
     const elbow = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.0055, 10, 16, Math.PI / 2), mBrass);
     elbow.rotation.y = Math.PI / 2;
     elbow.position.set(0, 0.0, -0.012);
@@ -596,9 +638,17 @@ export class AlarmBell {
     this.anchors.mouth = mouth;
 
     // ---- the reference card on a bulldog clip at the plate's right edge
-    this.cardPivot.position.set(w + 0.006, 0.07, front + 0.004);
+    this.cardPivot.position.set(w + 0.024, 0.07, front + 0.004);
     root.add(this.cardPivot);
     if (o.card !== false) {
+      // a short steel arm from the plate's edge out to the clip (the card hangs clear of the gong)
+      const armRod = new THREE.Mesh(new THREE.CylinderGeometry(0.0022, 0.0022, 0.05, 8), mSteel);
+      armRod.rotation.z = Math.PI / 2;
+      armRod.position.set(w + 0.022, 0.07, front + 0.004);
+      root.add(armRod);
+      const armFoot = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.016, 0.006), mSteel);
+      armFoot.position.set(w - 0.002, 0.07, front + 0.002);
+      root.add(armFoot);
       const clipBody = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.016, 0.009), new THREE.MeshPhysicalMaterial({ color: col('#0C0D0F'), roughness: 0.3, clearcoat: 1, envMap: env, envMapIntensity: 0.8 }));
       clipBody.position.set(0.024, 0, 0.0);
       this.cardPivot.add(clipBody);
@@ -641,8 +691,8 @@ export class AlarmBell {
     const flick = alarm > 0.5 ? 0.75 + 0.25 * Math.sign(Math.sin(t * Math.PI * 2 * 4)) : 1;
     const k = (s.lamp ?? 1) * flick;
     this.lampMat.emissive.copy(c);
-    this.lampMat.emissiveIntensity = 3.2 * k;
-    this.lampGlow.color.copy(c).multiplyScalar(0.55 * k);
+    this.lampMat.emissiveIntensity = 2.4 * k;
+    this.lampGlow.color.copy(c).multiplyScalar(0.35 * k);
     // the ear
     const listen = clamp01(s.listen ?? 0);
     let yaw = s.earYaw ?? 0;
@@ -757,6 +807,9 @@ export type Stroke = [number, number][];
 export interface GlyphSet {
   strokes: Stroke[];
   w: number;
+  /** sableLine only: the same strokes grouped per letter in pen order (x = the letter's left edge; a word's
+   *  headline bar rides with its last letter), for writing one letter at a time */
+  glyphs?: { strokes: Stroke[]; x: number; w: number }[];
 }
 
 /** a small deterministic RNG */
@@ -957,6 +1010,7 @@ export function sableLine(seed: number, count: number, era: number, o: { letterG
   const lg = o.letterGap ?? 0.14 + 0.04 * e;
   const wg = o.wordGap ?? 0.48;
   const strokes: Stroke[] = [];
+  const glyphs: { strokes: Stroke[]; x: number; w: number }[] = [];
   let x = 0;
   let wordStart = 0;
   let wordLen = 2 + Math.floor(hash(seed * 3.3) * 4);
@@ -969,11 +1023,18 @@ export function sableLine(seed: number, count: number, era: number, o: { letterG
         [lerp(wordStart, x1 + 0.04, head), 1.08],
       ];
       strokes.push(bar);
+      glyphs[glyphs.length - 1]?.strokes.push(bar);
     }
   };
   for (let i = 0; i < count; i++) {
     const g = sableGlyph(letterAt(seed, i), e);
-    for (const s of g.strokes) strokes.push(s.map(([a, b]) => [a + x, b] as [number, number]));
+    const mine: Stroke[] = [];
+    for (const s of g.strokes) {
+      const moved = s.map(([a, b]) => [a + x, b] as [number, number]);
+      strokes.push(moved);
+      mine.push(moved);
+    }
+    glyphs.push({ strokes: mine, x, w: g.w });
     x += g.w;
     inWord++;
     if (inWord >= wordLen && i < count - 1) {
@@ -985,7 +1046,42 @@ export function sableLine(seed: number, count: number, era: number, o: { letterG
     } else x += lg;
   }
   closeWord(x);
-  return { strokes, w: x };
+  return { strokes, w: x, glyphs };
+}
+
+/**
+ * Write a line of Sable's script in light (A's lightWrite, one path per letter, the pen moving on at an even
+ * speed between letters). `height` is the letters' body height (m). Add each path to a Trails with keep: true
+ * (a permanent light-painting) or a short exposure (a stream of writing whose tail fades).
+ */
+export function sableWrite(line: GlyphSet, o: { origin: THREE.Vector3Like; right?: THREE.Vector3Like; up?: THREE.Vector3Like; height: number; t0: number; t1: number; wobble?: number }) {
+  const R = new THREE.Vector3().copy((o.right as THREE.Vector3) ?? new THREE.Vector3(1, 0, 0));
+  const U = new THREE.Vector3().copy((o.up as THREE.Vector3) ?? new THREE.Vector3(0, 1, 0));
+  const O = new THREE.Vector3().copy(o.origin as THREE.Vector3);
+  const glyphs = line.glyphs ?? [{ strokes: line.strokes, x: 0, w: line.w }];
+  const W = Math.max(line.w, 1e-3);
+  const dur = o.t1 - o.t0;
+  const paths: { fn: PathFn; t0: number; t1: number }[] = [];
+  for (const g of glyphs) {
+    const a = o.t0 + (g.x / W) * dur;
+    const b = o.t0 + (Math.min(W, g.x + g.w) / W) * dur;
+    const strokes = g.strokes.map((st) => st.map(([x, y]) => [(x - g.x) * 6, y * 6] as [number, number]));
+    const w = lightWrite(strokes, { origin: O.clone().addScaledVector(R, g.x * o.height), right: R, up: U, height: o.height, t0: a, t1: Math.max(a + 0.02, b), smooth: false, wobble: o.wobble });
+    paths.push(...w.paths);
+  }
+  /** where the pen is at t (between letters it is on its way to the next one; on = 1 while it writes) */
+  const penAt = (t: number, out = new THREE.Vector3()) => {
+    let best = paths[0];
+    for (const p of paths) {
+      if (t >= p.t0) best = p;
+      else break;
+    }
+    if (!best) return { pos: out.copy(O), on: 0 };
+    const tt = Math.min(Math.max(t, best.t0), best.t1);
+    const lv = best.fn(tt, out);
+    return { pos: out, on: t >= o.t0 && t <= o.t1 ? (lv === undefined ? 1 : lv) : 0 };
+  };
+  return { paths, width: W * o.height, penAt };
 }
 
 /** the brief's name: six letters of Sable's script */
@@ -1133,7 +1229,7 @@ export class CriticalLine {
     // the pen: a white-hot point with a gold halo
     this.penMat = new THREE.MeshBasicMaterial({ color: hdr('#FFF4D6', 14), transparent: true, depthWrite: false });
     this.pen = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 10), this.penMat);
-    const penHalo = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({ color: hdr(gold, 1.2), map: radialTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const penHalo = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ color: hdr(gold, 0.7), map: radialTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     this.pen.add(penHalo);
     this.group.add(this.pen);
     // the Q.E.D. box: a gold frame, empty inside; its letters only a faint outline
@@ -1221,7 +1317,7 @@ export class CriticalLine {
     // the pen rides the tip; during the fold it lifts away and goes out
     const lift = smooth(seg(fold, 0, 0.35));
     this.pen.position.set(0.05 * lift, py + 0.25 * lift, 0.05 * lift);
-    this.penMat.color.set('#FFF4D6').multiplyScalar(14 * show * (1 - lift) * (s.progress > 0 ? 1 : 0.2));
+    this.penMat.color.set('#FFF4D6').multiplyScalar(7 * show * (1 - lift) * (s.progress > 0 ? 1 : 0.2));
     this.pen.visible = show * (1 - lift) > 0.01;
     this.boxMat.color.set(SH.gold).multiplyScalar(2.2 * show * glow * (1 - 0.5 * gone));
     for (const l of this.labels) (l as unknown as { fillOpacity: number }).fillOpacity = show;
