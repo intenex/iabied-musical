@@ -8,7 +8,7 @@ import { V1 } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { v1Times, introTimes, type V1Times } from './a-time.ts';
-import { region, blend, handheld, apply, type View } from './a-cam.ts';
+import { region, blend, handheld, apply, punch, push, whips, type View } from './a-cam.ts';
 import { slipDraw, clippingDraw, cyanotypeDraw, bridgeStrokes, wingStrokes, flyerStrokes, arrowStrokes, buildBook, drawBookArt } from './a-art.ts';
 import { aTries, SPIN_TO } from './a-tries.ts';
 
@@ -42,7 +42,8 @@ const CLIP = { x: -10.4, y: 3.9, w: 6.0, h: 8.0, rot: -0.035 };
 const REDRAW = { x: -6.7, y: 3.2, w: 5.4, label: { x: -4.0, y: 1.7, size: 0.42 } };
 const SLIP1 = { x: -6.9, y: -1.0, w: 12.6, h: 1.35, rot: 0.01 };
 /** row 2 */
-const CYAN = { x: -10.5, y: -4.6, w: 5.8, h: 5.4, rot: 0.03 };
+/** the cyanotype is taped across its top edge (corner tape would reach up over slip 1) */
+const CYAN = { x: -10.5, y: -5.0, w: 5.8, h: 5.4, rot: 0.03 };
 const WING = { x: -4.2, y: -3.2, w: 4.2, label: { x: -4.2, y: -4.3, size: 0.38 } };
 const FLYER = { x: -4.2, y: -6.6, w: 4.4, label: { x: -4.2, y: -8.25, size: 0.25 } };
 const SLIP2 = { x: -6.9, y: -9.9, w: 12.6, h: 1.35, rot: -0.008 };
@@ -57,6 +58,38 @@ const SLIP3 = { x: 7.0, y: -9.9, w: 12.6, h: 1.35, rot: 0.012 };
 /** TRIES: 2 at the start of v1, +1 on "fell" and "floor", then the free spin through L3 to SPIN_TO (a-tries.ts) */
 /** seconds before a lyric word a paper object starts falling (it lands ON the word) */
 const LAND = 0.0;
+/** how high the wooden stamp hovers before and after each slam (cm; low keeps it out of the low shots) */
+const STAMP_HOVER = 6;
+
+// ---------------------------------------------------------------- camera (page cm: cx, cy, w × h framed above the lyrics)
+type Cam = [number, number, number, number, Parameters<typeof region>[6]?];
+/** S1: wide on row 1 + TRIES; the pen's redraw with the slip; TRIES close (its click on "fell") */
+const CAM1: Record<string, Cam> = {
+  wide: [-7.0, 4.6, 14, 12.5, { tilt: 0.6, yaw: 0.08 }],
+  pen: [-6.6, 1.9, 13.0, 6.6, { tilt: 0.5, yaw: -0.05 }],
+  counter: [-7.25, 9.6, 8.6, 5.2, { tilt: 0.95, z: 1.3, low: 0.3, fovL: 30, fovP: 46 }],
+};
+/** S2: wide on row 2; the flyer + BUILT ON THEIR NOTES + slip 2; TRIES close (its click on "floor") */
+const CAM2: Record<string, Cam> = {
+  wide: [-7.0, -5.0, 13.5, 10.5, { tilt: 0.42, yaw: -0.1 }],
+  flyer: [-5.6, -7.6, 11.5, 6.6, { tilt: 0.5, yaw: 0.06 }],
+  counter: [-7.25, 9.6, 8.6, 5.2, { tilt: 0.95, z: 1.3, low: 0.3, fovL: 30, fovP: 46 }],
+};
+/** S3: the loop wide, then onto BREAK, FIX, TRY (+ the LESSONS book) */
+const CAM3: Record<string, Cam> = {
+  wide: [-7.3, -14.4, 13.4, 8.4, { tilt: 0.3, yaw: 0.04, low: 0.32, fovL: 34, fovP: 54 }],
+  break: [-9.4, -13.2, 8.6, 5.0, { tilt: 0.34, yaw: 0.06, low: 0.32, fovL: 34, fovP: 54 }],
+  fix: [-7.2, -14.4, 8.6, 5.4, { tilt: 0.34, yaw: -0.05, low: 0.32, fovL: 34, fovP: 54 }],
+  try: [-5.4, -15.6, 10.4, 6.4, { tilt: 0.38, yaw: 0.03, low: 0.32, fovL: 34, fovP: 54 }],
+};
+/** S3b: TRIES spinning to SPIN_TO */
+const CAM_SPIN: Cam = [-7.25, 10.4, 7.8, 4.4, { tilt: 1.12, z: 1.6, low: 0.3, fovL: 28, fovP: 42 }];
+/** S4: the punch in on "no": the pen with no hand, the blank book, slip 3 */
+const CAM4: Record<string, Cam> = { after: [7.0, -13.2, 11.6, 8.2, { tilt: 0.5, yaw: -0.08, low: 0.32, fovL: 34, fovP: 54 }] };
+/** a whip's length (s); how long the TRIES close holds after "fell"; the kick's crash zoom (share of distance) */
+const CAM_WHIP = 0.14;
+const CAM_COUNTER_HOLD = 0.5;
+const KICK_PUNCH = 0.045;
 
 interface St {
   T: V1Times;
@@ -96,7 +129,7 @@ export function v1Page(page: FtPage, T: V1Times) {
   page.paper(slipDraw(V1.bridge.slip, 'try/v1/slip1'), { ...SLIP1, t: T.standing, tape: 'none', curl: 0.03, drop: 0.3 });
 
   // ROW 2
-  page.paper(cyanotypeDraw(V1.glider), { ...CYAN, t: T.plane + LAND, px: 80, stock: 'none', tape: 'corners', curl: 0.1 });
+  page.paper(cyanotypeDraw(V1.glider), { ...CYAN, t: T.plane + LAND, px: 80, stock: 'none', tape: 'top', curl: 0.1 });
   const wing = wingStrokes(WING.w).map((s) => s.map(([x, y]) => [x + WING.x, y + WING.y] as [number, number]));
   page.ink(wing, { t0: T.flying - 0.05, t1: T.wings - 0.05, weight: 0.045 });
   page.ink(V1.glider.retry, { x: WING.label.x, y: WING.label.y, size: WING.label.size, align: 'center', t0: T.wings - 0.05, t1: T.hit, color: 'red', weight: 0.05 });
@@ -107,11 +140,11 @@ export function v1Page(page: FtPage, T: V1Times) {
 
   // ROW 3: the loop
   const stamps: Stamp[] = [];
-  stamps.push(page.stamp(V1.loop.break, { ...LOOP.break, w: LOOP.w, h: LOOP.h, t: T.break, rot: -0.05, tool: true }));
+  stamps.push(page.stamp(V1.loop.break, { ...LOOP.break, w: LOOP.w, h: LOOP.h, t: T.break, rot: -0.05, tool: true, hover: STAMP_HOVER }));
   page.ink(arrowStrokes([LOOP.break.x + 1.9, LOOP.break.y + 0.5], [LOOP.fix.x - 1.9, LOOP.fix.y + 0.5], 0.7), { t0: T.break + 0.2, t1: T.fix - 0.05, weight: 0.04 });
-  stamps.push(page.stamp(V1.loop.fix, { ...LOOP.fix, w: LOOP.w, h: LOOP.h, t: T.fix, rot: 0.04, tool: true, seed: 11 }));
+  stamps.push(page.stamp(V1.loop.fix, { ...LOOP.fix, w: LOOP.w, h: LOOP.h, t: T.fix, rot: 0.04, tool: true, seed: 11, hover: STAMP_HOVER }));
   page.ink(arrowStrokes([LOOP.fix.x, LOOP.fix.y - 0.9], [LOOP.try.x + 1.9, LOOP.try.y + 0.3], 0.7), { t0: T.fix + 0.2, t1: T.try - 0.05, weight: 0.04 });
-  stamps.push(page.stamp(V1.loop.try, { ...LOOP.try, w: LOOP.w, h: LOOP.h, t: T.try, rot: -0.03, tool: true, seed: 17 }));
+  stamps.push(page.stamp(V1.loop.try, { ...LOOP.try, w: LOOP.w, h: LOOP.h, t: T.try, rot: -0.03, tool: true, seed: 17, hover: STAMP_HOVER }));
   page.ink(arrowStrokes([LOOP.try.x - 1.9, LOOP.try.y + 0.3], [LOOP.break.x, LOOP.break.y - 0.9], 0.7), { t0: T.try + 0.2, t1: T.l3End + 0.1, weight: 0.04 });
   const book = buildBook(V1.loop.book, 'try/v1/book', { w: BOOK.w, h: BOOK.h });
   page.sheet.add(book);
@@ -119,7 +152,7 @@ export function v1Page(page: FtPage, T: V1Times) {
   book.rotation.set(Math.PI / 2, BOOK.rot, 0);
 
   // RIGHT, row 3: it breaks, and nobody writes it down
-  stamps.push(page.stamp(V1.loop.break, { ...RBREAK, w: LOOP.w, h: LOOP.h, t: T.breaks, rot: 0.06, tool: true, seed: 23 }));
+  stamps.push(page.stamp(V1.loop.break, { ...RBREAK, w: LOOP.w, h: LOOP.h, t: T.breaks, rot: 0.06, tool: true, seed: 23, hover: STAMP_HOVER }));
   page.penRest(PEN.x, PEN.y, PEN.rot, -1e9);
   const rbook = buildBook(V1.after.book, 'try/v1/rbook', { open: true, w: RBOOK.w, h: RBOOK.h });
   page.sheet.add(rbook);
@@ -164,29 +197,32 @@ const section: CinemaSection = {
     const kick = ctx.clock.audio.kickP(t) ?? 0;
     const impact = s.stamps.reduce((m, st) => Math.max(m, st.impact(t)), 0);
     let v: View;
+    const R = (cx: number, cy: number, w: number, h: number, o: Parameters<typeof region>[6] = {}) => () => region(page, cin, cx, cy, w, h, { fovL: 32, fovP: 52, ...o });
     if (sh.s === 'S1') {
-      const a = region(page, cin, -7.2, 6.2, 14, 13.5, { tilt: 0.62, yaw: 0.08, fovL: 32, fovP: 52 });
-      const b = region(page, cin, -7.6, 4.2, 11.5, 9.5, { tilt: 0.5, yaw: -0.05, fovL: 32, fovP: 52 });
-      v = blend(a, b, t, sh.a + 0.1, sh.b);
+      // wide on row 1 (the clipping lands on "bridge", the slip on "standing"); crash zoom onto the pen's redraw
+      // on "some"; a whip up to TRIES for its click on "fell"; back to the row for STIFFER DECK
+      v = whips([CAM1.wide, CAM1.pen, CAM1.counter, CAM1.pen].map((c) => R(...c)), [sh.a, T.some - 0.05, T.fell - 0.12, T.fell + CAM_COUNTER_HOLD], t, CAM_WHIP);
     } else if (sh.s === 'S2') {
-      const a = region(page, cin, -7.0, -5.0, 13.5, 10.5, { tilt: 0.42, yaw: -0.1, fovL: 32, fovP: 52 });
-      const b = region(page, cin, -6.4, -5.6, 11, 8.6, { tilt: 0.5, yaw: 0.06, fovL: 32, fovP: 52 });
-      v = blend(a, b, t, sh.a, sh.b);
+      // wide on row 2 (the cyanotype lands on "plane"); crash zoom to the 1903 flyer and its slip on "wings";
+      // a whip up to TRIES for its click on "floor"
+      v = whips([CAM2.wide, CAM2.flyer, CAM2.counter].map((c) => R(...c)), [sh.a, T.wings - 0.05, T.hit], t, CAM_WHIP);
     } else if (sh.s === 'S3') {
-      const a = region(page, cin, -7.3, -14.4, 13.4, 8.4, { tilt: 0.3, yaw: 0.04, fovL: 34, fovP: 54, low: 0.32 });
-      const b = region(page, cin, -7.0, -14.6, 12.4, 7.6, { tilt: 0.36, yaw: -0.04, fovL: 34, fovP: 54, low: 0.32 });
-      v = blend(a, b, t, sh.a, sh.b);
+      // round the loop: a whip onto each stamp as it slams on its word
+      v = whips([CAM3.wide, CAM3.break, CAM3.fix, CAM3.try].map((c) => R(...c)), [sh.a, T.break - 0.1, T.fix - 0.1, T.try - 0.1], t, CAM_WHIP);
     } else if (sh.s === 'S3b') {
-      const f = page.framing('counterL', cin.portrait);
-      v = { pos: f.pos.clone().lerp(f.target, 0.15 * seg(t, sh.a, sh.b)), target: f.target, fov: f.fov };
+      // TRIES lands on 4,000 (framed above the lyric band), pushing in
+      v = push(R(...CAM_SPIN)(), t, sh.a, sh.b, 0.14);
     } else {
-      // across the line: from the loop to the right side
+      // across the line: from the loop to the right side; BREAK lands; on "no" a punch in to the pen with no hand
       const a = region(page, cin, -6.0, -14.2, 13, 8.4, { tilt: 0.4, fovL: 34, fovP: 54, low: 0.32 });
       const b = region(page, cin, 6.9, -13.6, 13, 9.2, { tilt: 0.45, yaw: -0.06, fovL: 34, fovP: 54, low: 0.32 });
       v = blend(a, b, t, sh.a + 0.15, T.breaks - 0.1);
+      v = blend(v, R(...CAM4.after)(), t, T.no - 0.06, T.no + CAM_WHIP);
       // a slow push on the empty side while it sinks in
-      v = { ...v, pos: v.pos.clone().lerp(v.target, 0.12 * minJerk(seg(t, T.breaks, sh.b))) };
+      v = push(v, t, T.no + CAM_WHIP, sh.b, 0.1);
     }
+    // the kicks crash-zoom the lens; the stamps hit harder
+    v = punch(v, Math.max(kick, impact * 1.6), KICK_PUNCH);
     v = handheld(v, t, 0.06 + 0.15 * impact, kick * 0.6, 3);
     apply(cin, v, { aperture: sh.s === 'S3b' ? 0.05 : 0.11 });
     deskGrade(cin.grade, 1);

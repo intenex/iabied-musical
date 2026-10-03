@@ -68,3 +68,22 @@ export function handheld(v: View, t: number, amp: number, kick = 0, seed = 0): V
 export function apply(cin: Cinema, v: View, o: { aperture?: number; roll?: number; focus?: number } = {}) {
   cin.shot(v.pos, v.target, { fov: v.fov, aperture: o.aperture ?? 0.12, roll: o.roll, focus: o.focus });
 }
+
+/**
+ * A crash zoom on the beat: the lens punches toward the target by `amount` of the distance (and narrows
+ * the fov a touch) as `k` (0..1, e.g. the kick's pulse or a stamp's impact) fires, then springs back.
+ */
+export function punch(v: View, k: number, amount = 0.06): View {
+  if (k <= 0) return v;
+  return { pos: v.pos.clone().lerp(v.target, amount * k), target: v.target.clone(), fov: v.fov * (1 - 0.35 * amount * k) };
+}
+
+/** cut-on-the-beat camera: the view at index i of `views` keyed by start times `at` (ascending), each
+ *  arriving with a fast whip (`whip` s, minJerk) from the one before */
+export function whips(views: (() => View)[], at: number[], t: number, whip = 0.14): View {
+  let i = 0;
+  while (i + 1 < at.length && t >= at[i + 1]) i++;
+  const cur = views[i]();
+  if (i === 0) return cur;
+  return blend(views[i - 1](), cur, t, at[i], at[i] + whip);
+}

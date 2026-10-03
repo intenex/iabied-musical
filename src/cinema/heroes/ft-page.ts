@@ -60,7 +60,8 @@ import { SHARED, FT_PAGE } from '../songs/try/copy.ts';
  *       Ink = { t0, t1, penAt(t) → { x, y, down, active } (page cm), width (cm, text), mesh }
  *   page.stamp(content, o) → Stamp       a rubber stamp impression that lands at o.t.
  *       content: string ('\n' for lines) or a canvas you drew. o = { x, y, w, h, t, rot, color ('red' | 'ink' | 'blue'
- *       | '#hex'), border (true), tool (false: true brings the wooden stamp down onto it), until, seed }
+ *       | '#hex'), border (true), tool (false: true brings the wooden stamp down onto it), hover (10 cm: the tool's
+ *       height before/after), until, seed }
  *       Stamp = { impact(t) → 0..1 landing impulse (feed it to camera shake), mesh, tool? }
  *   page.tape(o) → THREE.Mesh            masking tape: { x, y, len (cm), w (1.9), rot, t (appears; default always), until }
  *   page.paper(src, o) → Paper           any canvas as a paper object on the page (clipping, card, photo).
@@ -530,6 +531,36 @@ function drawPadEdge() {
   return cv;
 }
 
+/** the steel rule's face: satin steel with an etched mm / cm scale and numbers along one edge (2.6 × 31 cm) */
+function drawRule() {
+  const k = 48; // px per cm
+  const W = Math.round(2.6 * k), H = Math.round(31 * k);
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = '#C9CDD2';
+  c.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 2) {
+    c.fillStyle = `rgba(${h2(0, y, 141) > 0.5 ? '255,255,255' : '0,0,0'},${0.04 + 0.05 * h2(1, y, 142)})`;
+    c.fillRect(0, y, W, 1);
+  }
+  c.fillStyle = '#1B1C1F';
+  c.font = `500 ${Math.round(k * 0.34)}px "Martian Mono"`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  for (let mm = 0; mm <= 300; mm++) {
+    const y = H - (0.5 + mm / 10) * k;
+    const len = mm % 10 === 0 ? 0.62 : mm % 5 === 0 ? 0.42 : 0.26;
+    c.fillRect(0, y - 0.6, len * k, mm % 10 === 0 ? 1.6 : 1.1);
+    if (mm % 10 === 0 && mm > 0) {
+      c.save();
+      c.translate(0.95 * k, y);
+      c.rotate(-Math.PI / 2);
+      c.fillText(String(mm / 10), 0, 0);
+      c.restore();
+    }
+  }
+  return cv;
+}
+
 /** masking tape: crepe texture, cream, torn ends (alpha) */
 function drawTape() {
   const W = 512, H = 128;
@@ -767,6 +798,8 @@ export interface StampOpts {
   seed?: number;
   /** font weight family for string content: 'display' (default) or 'mono' */
   face?: 'display' | 'mono';
+  /** with tool: how high (cm) the wooden stamp hovers before and after the slam (10; lower keeps it out of low shots) */
+  hover?: number;
 }
 export interface Stamp {
   mesh: THREE.Mesh;
@@ -1222,7 +1255,7 @@ export class FtPage {
 
     // desk props: a steel rule and a pencil, right of the pad
     if (this.opts.props !== false) {
-      const rule = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 31), new THREE.MeshStandardMaterial({ color: 0xc9cdd2, metalness: 1, roughness: 0.32 }));
+      const rule = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 31), new THREE.MeshStandardMaterial({ map: mkTexture(drawRule()), color: 0xffffff, metalness: 1, roughness: 0.34 }));
       rule.position.set(PAGE.w / 2 + 4.2, 0.04, 2);
       rule.rotation.y = 0.06;
       const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 17.5, 6), this.envMat(new THREE.MeshStandardMaterial({ color: 0x2f3a2f, roughness: 0.5 })));
@@ -1423,7 +1456,7 @@ export class FtPage {
         // the ink lands with the press: a quick soak to full
         mat.opacity = on ? 0.55 + 0.45 * seg(t, o.t, o.t + 0.08) : 0;
         if (tool) {
-          const s = slam(t, o.t);
+          const s = slam(t, o.t, { hover: o.hover });
           tool.visible = s.show > 0;
           tool.position.set(o.x, o.y, warpZ(o.x, o.y) + 0.01 + s.height - 0.06 * s.squash);
           tool.rotation.set(0.25 * clamp01(s.height / 10), 0, rot);

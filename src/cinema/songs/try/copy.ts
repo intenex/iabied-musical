@@ -104,7 +104,8 @@ export const INTRO = {
 export const V1 = {
   /** "Every bridge…": the 1940 newspaper clipping (halftone), pinned left of the line */
   bridge: {
-    masthead: 'THE EVENING STANDARD',
+    /** a made-up paper (no real masthead) */
+    masthead: 'THE NARROWS DAILY LEDGER',
     date: 'NOVEMBER 7, 1940',
     headline: 'NEW BRIDGE TWISTS, FALLS IN GALE',
     caption: 'NO ONE WAS KILLED · ENGINEERS LEARNED FROM IT',

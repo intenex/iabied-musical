@@ -107,7 +107,7 @@ export function prePage(page: FtPage, T: PreTimes) {
     const st = tubeStrokes(tb.h).map((s) => s.map(([x, y]) => [x + tb.x, y + tb.y] as [number, number]));
     page.ink(st, { t0: T.small + i * 0.12, t1: T.small + 0.35 + i * 0.12, weight: 0.035, color: 'blue' });
   });
-  stamps.push(page.stamp(PRE.before.label, { ...BEFORE_STAMP, t: T.weak, tool: true, seed: 5 }));
+  stamps.push(page.stamp(PRE.before.label, { ...BEFORE_STAMP, t: T.weak, tool: true, seed: 5, hover: 6 }));
   // S2: the vast glow's label (the glow itself is 3D)
   stamps.push(page.stamp(PRE.after.label, { ...AFTER_STAMP, t: T.smarter, seed: 9, until: T.p3 - 0.08 }));
 
@@ -123,7 +123,7 @@ export function prePage(page: FtPage, T: PreTimes) {
       page.ink(st, { t0: landT[i] + 0.05 + k * 0.05, t1: landT[i] + 0.1 + k * 0.05, z: card.lift + 0.01, color: 'red', weight: 0.06, until: i < 3 ? landT[i + 1] : undefined });
     });
   });
-  stamps.push(page.stamp(PRE.checklist.pass, { x: CHECKS[3].x + 1.6, y: CHECKS[3].y - 1.4, w: 3.8, h: 1.5, rot: -0.12, t: T.before, tool: true, seed: 13 }));
+  stamps.push(page.stamp(PRE.checklist.pass, { x: CHECKS[3].x + 1.6, y: CHECKS[3].y - 1.4, w: 3.8, h: 1.5, rot: -0.12, t: T.before, tool: true, seed: 13, hover: 6 }));
   page.paper(slipDraw(PRE.slip, 'try/pre/slip'), { ...SLIP, t: T.side, tape: 'top', curl: 0.02, drop: 0.3 });
   return stamps;
 }

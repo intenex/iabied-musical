@@ -131,8 +131,8 @@ function brushed() {
     r.fillRect(0, y, W, 1);
   }
   // handling marks
-  for (let k = 0; k < 60; k++) {
-    c.fillStyle = `rgba(60,55,50,${0.05 + 0.08 * h2(k, 113)})`;
+  for (let k = 0; k < 22; k++) {
+    c.fillStyle = `rgba(60,55,50,${0.03 + 0.05 * h2(k, 113)})`;
     c.beginPath();
     c.ellipse(h2(k, 114) * W, h2(k, 115) * H, 6 + 20 * h2(k, 116), 4 + 10 * h2(k, 117), h2(k, 118) * 3, 0, 6.28);
     c.fill();
@@ -232,7 +232,7 @@ export class FtCounter {
     this.idBase = `try/counter/${this.red ? 'right' : 'left'}`;
     const C = COUNTER;
     const B = brushed();
-    const steel = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: B.map, roughnessMap: B.rough, metalness: 0.92, roughness: 0.42, clearcoat: 0.15 });
+    const steel = new THREE.MeshPhysicalMaterial({ color: 0xffffff, map: B.map, roughnessMap: B.rough, metalness: 0.92, roughness: 0.52, clearcoat: 0.0 });
     steel.envMapIntensity = 0.5;
     const dark = new THREE.MeshStandardMaterial({ color: 0x0b0b0c, roughness: 0.6 });
     // the housing (a rounded box sitting on a slightly wider foot)
@@ -255,8 +255,10 @@ export class FtCounter {
     recess.position.set(0, winY, C.d / 2 + 0.003);
     this.group.add(recess);
     const wtex = wheelTexture();
-    const wheelMat = new THREE.MeshStandardMaterial({ map: wtex, roughness: 0.55, metalness: 0.0 });
-    wheelMat.envMapIntensity = 0.3;
+    // matte black wheels (white digits): a satin paint that never washes grey under the lamp
+    const wheelMat = new THREE.MeshStandardMaterial({ map: wtex, roughness: 0.82, metalness: 0.0 });
+    // the room's bounce off the page lights the digits (the window faces away from the lamp)
+    wheelMat.envMapIntensity = 1.1;
     const wheelGeo = new THREE.CylinderGeometry(C.wheelR, C.wheelR, C.wheelW, 40, 1, false);
     for (let i = 0; i < this.digits; i++) {
       const w = new THREE.Mesh(wheelGeo, wheelMat);
@@ -271,7 +273,8 @@ export class FtCounter {
     // the glazing: a thin pane with a faint reflection
     const glass = new THREE.Mesh(
       new THREE.PlaneGeometry(winW + 0.1, C.winH + 0.1),
-      new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, roughness: 0.05, metalness: 0, clearcoat: 1, depthWrite: false }),
+      // dark glazing: reflections only (a white pane milks the black wheels to grey under the lamp)
+      new THREE.MeshPhysicalMaterial({ color: 0x000000, transparent: true, opacity: 0.18, roughness: 0.04, metalness: 0, clearcoat: 1, depthWrite: false }),
     );
     glass.position.set(0, winY, C.d / 2 + 0.09);
     this.group.add(glass);

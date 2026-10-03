@@ -167,11 +167,18 @@ function bridgePhoto(W: number, H: number) {
 }
 
 /** the 1940 clipping: masthead strip, date, headline, the halftone photo, its caption, column rules and body */
+/** the clipping's blank top margin (share of its height): the tape across its top edge sits there, clear of the masthead */
+const CLIP_TOP = 0.085;
 export function clippingDraw(w: { masthead: string; date: string; headline: string; caption: string }) {
-  return (c: CanvasRenderingContext2D, W: number, H: number) => {
+  return (c: CanvasRenderingContext2D, W: number, Hfull: number) => {
     c.fillStyle = '#E9E0C8';
-    c.fillRect(0, 0, W, H);
+    c.fillRect(0, 0, W, Hfull);
     const m = W * 0.05;
+    // a blank margin of newsprint above the masthead (where the tape goes), the layout below it
+    const TOP = Hfull * CLIP_TOP;
+    const H = Hfull - TOP;
+    c.save();
+    c.translate(0, TOP);
     // masthead strip (the clipping took the bottom of the masthead)
     let r = fitText(c, w.masthead, { x: m, y: H * 0.01, w: W - 2 * m, h: H * 0.08 }, { id: 'try/v1/clip-masthead', family: 'Fraunces', weight: 800, maxSize: H * 0.07, minSize: 10, tracking: 0.04, align: 'center', valign: 'middle', upper: true, padding: 1 });
     c.fillStyle = '#1A1816';
@@ -212,17 +219,18 @@ export function clippingDraw(w: { masthead: string; date: string; headline: stri
       }
       if (col === 0) c.fillRect(x0 + colW + W * 0.02, H * 0.8, 1, H * 0.19);
     }
+    c.restore();
     // aged newsprint: blotches, a fold line
     for (let k = 0; k < 40; k++) {
       c.fillStyle = `rgba(170,130,60,${0.03 + 0.05 * h2(k, 31)})`;
       c.beginPath();
-      c.ellipse(h2(k, 32) * W, h2(k, 33) * H, 20 + 60 * h2(k, 34), 10 + 30 * h2(k, 35), h2(k, 36) * 3, 0, 6.28);
+      c.ellipse(h2(k, 32) * W, h2(k, 33) * Hfull, 20 + 60 * h2(k, 34), 10 + 30 * h2(k, 35), h2(k, 36) * 3, 0, 6.28);
       c.fill();
     }
     c.fillStyle = 'rgba(255,255,255,0.18)';
-    c.fillRect(0, H * 0.52, W, 2);
+    c.fillRect(0, Hfull * 0.52, W, 2);
     c.fillStyle = 'rgba(0,0,0,0.08)';
-    c.fillRect(0, H * 0.52 + 2, W, 2);
+    c.fillRect(0, Hfull * 0.52 + 2, W, 2);
   };
 }
 
