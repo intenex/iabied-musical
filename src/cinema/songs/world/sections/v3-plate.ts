@@ -176,7 +176,7 @@ const PORT: Layout = {
     machine: { x: 0.5, y: -0.6, h: 12.4 },
     compare: { x: 0.5, y: -3.6, h: 12.4 },
     coils: { x: 0.5, y: -0.6, h: 12.4 },
-    coilsClose: { x: 0.5, y: -0.4, h: 11.0 },
+    coilsClose: { x: 0.5, y: 1.0, h: 9.6 },
   },
 };
 
