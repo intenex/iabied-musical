@@ -273,17 +273,27 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   let maxWidth = 0;
   let span = 0;
   let rise = 0;
-  for (const d of drawn) {
-    maxWidth = Math.max(maxWidth, ...d.lay.rows.map((r) => r.width));
-    span = Math.max(span, d.off + blockH(d.lay));
-    rise = Math.max(rise, d.off);
+  // a line on its way out (its successor already in) gives up its room on the
+  // scrim as it fades, so the scrim eases back to one line instead of snapping
+  // (No. 12's chorus hand-offs: the poem slip jumped from two lines to one)
+  const newest = drawn[drawn.length - 1];
+  const keep = (d: (typeof all2)[number]) => {
+    if (d === newest) return 1;
+    // (a hand-off can cut the window short of the line's end: keep the fade inside it)
+    const x = seg(t, Math.min(Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish - 0.12), d.w.vanish);
+    return 1 - x * x * x; // late, so the paper stays under the words while they're still visible
+  };
+  for (const d of [...drawn].reverse()) {
+    const k = keep(d);
+    maxWidth += Math.max(0, Math.max(...d.lay.rows.map((r) => r.width)) - maxWidth) * k;
+    span += Math.max(0, d.off + blockH(d.lay) - span) * k;
+    rise += Math.max(0, d.off - rise) * k;
   }
   let backH = 0;
   for (const b of backLays) {
     maxWidth = Math.max(maxWidth, ...b.lay.rows.map((r) => r.width));
     backH += blockH(b.lay) + 10;
   }
-  const newest = drawn[drawn.length - 1];
   const vis = Math.max(
     ...drawn.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, Math.max(d.w.vanish - 0.25, d.w.end), d.w.vanish))),
     ...backLays.map((d) => seg(t, d.w.appear, d.w.appear + 0.25) * (1 - seg(t, d.w.vanish - 0.25, d.w.vanish))),
@@ -292,9 +302,8 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   if (vis > 0) {
     const totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH;
     const cy = look.place === 'high' ? anchorY - rise + totalH / 2 - 20 : anchorY - totalH / 2 + 10;
-    const textW = () => Math.max(...[...drawn, ...backLays].flatMap((d) => d.lay.rows.map((r) => r.width)));
-    if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, textW(), totalH, vis);
-    else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, textW(), totalH, vis, pal0 === PAL.washiNight);
+    if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, maxWidth, totalH, vis);
+    else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, maxWidth, totalH, vis, pal0 === PAL.washiNight);
     else scrim(cin, anchorX, align, cy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
   }
   for (const d of drawn) drawLine(cin, t, d.lay, d.w, anchorX, place(d), align, look.pulse ?? 0);
