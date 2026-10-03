@@ -402,13 +402,14 @@ vec3 room(vec3 ro, vec3 rd, float W, float H, uint key, Phone ph, bool lamp, out
     vec3 L = Lp - P; float d2 = dot(L, L); vec3 Ld = L * inversesqrt(d2);
     vec3 sN = normalize(vec3(side * 0.35, 1.0, 0.1));
     float lobe = 0.2 + 0.8 * max(0.0, dot(-Ld, sN));
-    float E = ph.I * lobe * max(0.0, dot(N, Ld)) / (d2 + 0.08);
+    // a soft falloff (the screen is a panel, not a point): no surface next to it blows out
+    float E = ph.I * lobe * max(0.0, dot(N, Ld)) / (d2 + 0.5);
     // the bed shades the floor and the lower walls
     if (P.y < 0.5){ vec3 sn; float ts = boxHit(P + N * 0.01, Ld, bmin, bmax, sn); if (ts > 0.0 && ts * ts < d2) E *= 0.08; }
-    col += alb * ph.col * E * 0.55;
+    col += alb * ph.col * E * 1.1;
     // the screen itself: a hot point where the line of sight passes near it
     float s = dot(Lp - ro, rd);
-    if (s > 0.0 && s < t){ float dd = length(ro + rd * s - Lp); col += ph.col * min(ph.I * (0.0016 / (dd * dd + 0.0025)), 6.0) * (0.5 + ph.flash); }
+    if (s > 0.0 && s < t){ float dd = length(ro + rd * s - Lp); col += ph.col * min(ph.I * (0.0016 / (dd * dd + 0.0025)), 3.0) * (0.5 + ph.flash); }
     glowAvg = ph.I * 0.05;
   }
   if (lamp){
@@ -520,11 +521,13 @@ void main(){
             float slat = smoothstep(0.62, 0.7, fract(wy / 0.085));
             inside = mix(lc * gAvg * 0.18 + vec3(0.004), inside, slat);
           }
-          // glass: a faint reflection of the sky
+          // glass: a faint reflection of the sky; seen edge-on, the glass is all reflection (and a face seen
+          // edge-on must not line up its rooms' phone glows into a streak)
           float cosT = clamp(dot(-vd, n), 0.0, 1.0);
           float F = 0.04 + 0.96 * pow(1.0 - cosT, 5.0);
           vec3 refl = skyRefl(reflect(vd, n)) * uSky;
-          col = inside * (1.0 - F) + refl * F * 1.4;
+          float graze = smoothstep(0.12, 0.4, cosT);
+          col = min(inside, vec3(2.5)) * (1.0 - F) * graze + refl * F * 1.4;
         }
       } else {
         // the wall around the window: a little of the room's light on the sill and reveal
@@ -532,10 +535,14 @@ void main(){
         float dr = length(vec2(dxw, dyw));
         float spill = exp(-dr * 9.0) * (wy < 0.0 ? 1.0 : 0.4);
         vec3 lc = lamp ? vec3(1.0, 0.62, 0.32) * 0.3 : ph.col * ph.I;
-        col += alb * lc * spill * 0.03;
+        // (the sill catches it from the room; seen edge-on there's nothing to see)
+        col += alb * lc * spill * 0.03 * smoothstep(0.05, 0.3, clamp(dot(-vd, n), 0.0, 1.0));
       }
     }
   }
+  // nothing on a facade outshines a phone screen at night (a cap that keeps thin slivers of lit windows, seen
+  // through gaps between buildings, from blooming into streaks)
+  col = min(col, vec3(1.6));
   // haze: the city's own light in the air
   float f = 1.0 - exp(-distW * uFog);
   vec3 haze = mix(uHazeLow, uHaze, smoothstep(0.0, 140.0, vWorld.y)) * uSky;
