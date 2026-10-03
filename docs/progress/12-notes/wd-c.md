@@ -34,4 +34,22 @@ Spans on screen (video.ts screenSpan): v3 115.73–156.76 (first sung word 122.7
 - Open (for the director): the lyric kit's hand-over between two choir lines briefly grows the poem slip to two stacked
   lines (ch1 and ch2 alike: kit/lyrics.ts). The Fig. 7 bird wing still reads a little comb-like at the trailing edge.
 
-## Status: complete (final report sent). Next work only on the director's notes.
+## Session 3 (2026-10-03): the director's v3 notes (6431776, 73f6334)
+- GHOSTING: the plate camera is a rostrum. `plateKeys()` holds still on each framing while its labels print and are read
+  (labels print on `arrive(id)`), and whips between framings in `MOVE.whip` 0.8 s with `SHUTTER.whip` 0.18.
+- LYRIC BAND and CUT LABELS: every framing is solved at setup by `solveFrame`:
+  - its figures and labels are whole;
+  - every other printed label is wholly in the safe area or wholly out of the frame, measured on its ink (`Label.ink`);
+  - nothing sits in the bottom `PLATE_BAND` (0.21 in 16:9, 0.2 in 9:16) across the lyric's width (`PLATE_BAND_X`);
+  - the frame stays on the sheet (`SAFE.table` 0.5);
+  - `TILT` is 0 (square to the plate, so the solve is exact).
+  - Debug: `--q "&wdcdebug=1"` prints the solved rects.
+- Layout gutters widened (16:9: col A labels to x ≤ -3.35, rate/added narrowed, elements/machine/coils boxes narrowed; 9:16: proof narrowed).
+  The hand-set `cam` rects are gone except `grassClose`.
+- 9:16 holds the ribosome alone (no pair framing, no leader); the rate label prints with the ribosome's name.
+- Optional done: the swallow's wing is scalloped (overlapping, round-tipped feathers) and blue (toneBias); the airliner's wing posed in plan.
+- 16:9 framings for Figs. 6–8 come out near the whole plate (h ≈ 9 of 10), since the layout's columns are tall and frames
+  are wide. Closer framings there would need a relayout of the plate into rows.
+- qa-fit clean 115.73–156.76 in both aspects. Final frames: scratchpad/wd-c/final-L and final-P (117–156.6).
+
+## Status: director's notes done; waiting for review.
