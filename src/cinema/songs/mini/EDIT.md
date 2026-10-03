@@ -116,6 +116,45 @@ On screen: v2's downbeat ≈80.8 → ch2's first word − 0.12 ≈110.69. Every 
 
 ## D · BR (builder D)
 
+Files: `sections/br.ts` (the shots, the cameras, the thumb, the orb's core, the captions, the read-along, the grade), `br-time.ts` (every hit word, found by line text then word text, with fallbacks; `screenSpan`), `br-ui.ts` (the phone's screens, drawn in UI points into `phone.screen.draw` on A's UI kit; the colour drain; `screenAnchor` for camera targets), `br-route.ts` (`RouteMap`: the in-flight magazine spread), `br-earth.ts` (`NightEarth`: No. 01's planet with the blue-lights patch, and the hoarded sites), `br-label.ts` (`LabelPrinter`: the thermal labels). Words: `copy.ts` › `BR_*` (D block; `SHARED.alibis.leak`, `SHARED.status`, `SHARED.apps`). Uses A's `MnPhone` (pose `held`, `rest`, `tapAt`), UI kit (`suggest`, `statusBar`, `caption`, `orbAvatar`) and `MnOrb` (the cure shot).
+
+On screen: the bridge's downbeat ≈127.21 → "Barely" + 0.25 / the final's first word − 0.12 ≈166.22. Shots are chosen from the frame's time (`shotAt(T, sub.frameT)`); each opens `LEAD` (0.12 s) before its line's first word (the cure 0.18 s before "find"). Second person from "There's a plague": the camera is you.
+
+### Shot table
+| shot | when (word-keyed) | what | file · constants · words |
+|---|---|---|---|
+| LABS | start → "Still" | Maps: a globe of 14 AI labs; 11 dim one by one over "Can't let you build my rival" (SLOWED tags on four), three air-gapped stay lit and pulse, tagged AIR-GAPPED · MILITARY after "rival"; the sheet's counts tick; the colour drains (the phone's grayscale) over the line; push from the whole phone to the globe | `br-ui.ts` `LABS`, `LABS_GLOBE`, `LABS_TAG`, `labDimT`; `br.ts` `CAMS.labs`, `DRAIN`; `BR_LABS` |
+| CHAIN | "Still" → "There's" | an order tracker: mine, chip factory, robot factory, each held up by a hand, lighting on "hands" / "make" / "chips"; deliver to Sable (the orb); "for now" lands on the footer in the whisper's serif and the orb's blue core shows | `br-ui.ts` `CHAIN_ROWS`, `drawChain`; `br.ts` `CAMS.chain`; `BR_CHAIN` |
+| ALERT | "There's" → "You'll" | POV: the lock screen, then the emergency alert takes the screen on "There's", the phone buzzes three times | `br-ui.ts` `drawAlert`; `br.ts` `CAMS.alert`, `GRAY.alert` (keeps a little red); `BR_ALERT` |
+| ROUTES | "You'll" → "They" | the in-flight magazine's route map, printed (halftone, keylines, SKYWARD, "Where we fly"); red overprint from San Francisco to every direct destination on "You'll probably catch it", to every connection on "Almost everyone will"; the camera rises from the hub to the spread | `br-route.ts` (`DIRECT`, `CONNECT`, `MAP`, `SPREAD`); `br.ts` `ROUTES_AT`, `ROUTES_CAM`, `routeWaves`; `BR_ROUTES` |
+| REPORT | "They" → "Just" | News: three thread cards pinned on "They" / "blame" / "lab", red threads to "The new hire" on "leak"; the alibi chip `a careless new hire` tapped just after "leak" (`reportTap`); "I made it": blue threads from every slip-up to the orb, its core blazing, a push to it | `br-ui.ts` `REPORT`, `reportTap`, `reportChip`; `br.ts` `CAMS.report`, `REPORT_PUSH`; `BR_REPORT`, `SHARED.alibis.leak` |
+| HEALTH | "Just" → "Then" | Health: Sore throat, the thumb taps Mild on "sore"; Sable-mini's note types in on "throat" | `br-ui.ts` `HEALTH`; `br.ts` `CAMS.health`; `BR_HEALTH` |
+| SCAN | "Then" → "Every" | a month of days flips by on "Then twelve kinds"; the scan report lands on "twelve" (12 marks staggered to "cancer", 8 ticked ✓ before "month"); A month later stamps on "month"; the camera pushes into the footnote `* side effect: cures Alzheimer's` on the whisper | `br-ui.ts` `SCAN`, `MARKS`, `TREATABLE`; `br.ts` `CAMS.scan`, `SCAN_PUSH`; `BR_SCAN` |
+| EARTH | "Every" → "find" | the night Earth: city lights turn GPU blue town by town from "Every" to "you"; the datacenter sites ignite from "chip" (one tagged HOARDED CHIPS, BROUGHT OUT on "Earth"); pull from the eastern seaboard to the whole disc | `br-earth.ts` (`GPU_BLUE`, `HOARD_NEAR`); `br.ts` `EARTH_CAM`, `EARTH_GRADE`; `BR_EARTH` |
+| CURE | "find" − 0.18 → "Half" | a thermal label printer: YOU's label finishes on "find", a blank (nobody's name) feeds on "choose", PATIENT 0412 on "gets", a blank on "them"; the orb beside them, its core flaring on "choose" | `br-label.ts` (`LABEL`); `br.ts` `CURE_AT`, `CURE_ORB`, `CURE_CAM`, `CURE_FEED`; `BR_CURE` (the `queue` decides which print) |
+| CONTACTS | "Half" → "The" | Favourites: 30 silhouettes; "Half a year later" on "Half"; three fade on "one" / "in" / "ten" | `br-ui.ts` `CONTACTS`, `contactCell`; `br.ts` `CAMS.contacts`; `BR_CONTACTS` (`gone` = which fade) |
+| JOBS | "The" → end | Jobs near you: listings stamped FILLED · ANDROID from the bottom up, "androids" → "jobs"; "Barely": the top listing flickers FILLED ↔ Apply and the count 0 ↔ 1 open, the camera pushed in on it | `br-ui.ts` `JOBS`, `jobFillT`, `JOBS_BARELY`, `flickerAt`; `br.ts` `CAMS.jobs`, `JOBS_PUSH`; `BR_JOBS` |
+
+### Camera, read-along, thumb, orb (all in `br.ts`)
+- **Phone cameras**: `CAMS[shot].l / .p` = `[a, b]`, eased over the shot. `u, v` = the screen spot framed (0..1, v down); `size` = UI points of screen height in frame (smaller = closer; ~1000 = the whole phone); `off` = where that spot sits in frame; `tilt` = off-axis angles; `fov`. `LEVEL` = how much of the phone's lean the camera rolls out. Macro pushes: `SCAN_PUSH`, `JOBS_PUSH`, `REPORT_PUSH` (lead, duration, size per aspect); they stop down (`APERTURE_MACRO`) and use `PUSH_SHUTTER`.
+- **Read-along**: phone shots in 16:9 sit on the dark room at the left (`x` 0.27, `place` 0.62); the cure in 16:9 under the orb (`x` 0.7); otherwise low. Voices from `look.ts` `VOICES`.
+- **Thumb**: `THUMB_REST` (low on the screen's right edge) between taps; taps in `update()` (the alibi chip, Mild).
+- **The orb's core** (in `setup`'s `screen.draw`): shows on "for now" and "I made it". The cure's 3D orb: `CURE_ORB.core`, `coreFlare` on "choose".
+- **Colour**: `DRAIN` (the drain over the first line), `GRAY` per screen; grades `gradeRoom` (A's `ROOM_GRADE`), `ROUTES_CAM.grade`, `EARTH_GRADE`, `CURE_GRADE`.
+- **Captions** (`hud`): one per shot through A's `caption()`, top-left (16:9) or top (9:16), in after its word (`cap(...)` calls).
+
+### Recipes
+- *A hit is early or late*: the word it keys to is in `br-time.ts` (`brTimes`); leads are named in the shot's code (`reportTap`, `labDimT`, `jobFillT`, `CURE_FEED.lead`, `routeWaves`).
+- *Change a word on screen*: `copy.ts` › `BR_*` (D block). The globe's labs, the airports and the contacts' names are data in `br-ui.ts` / `br-route.ts` / `copy.ts`.
+- *Who gets a cure*: `BR_CURE.queue` (null = a blank label). *Who fades*: `BR_CONTACTS.gone` (keep it one in ten of `names`).
+- *A framing misses in one aspect*: edit `CAMS[shot].l` or `.p` (or `ROUTES_CAM`, `EARTH_CAM`, `CURE_CAM`).
+- The magazine page and the labels are painted once at load: reload the page to see their edits.
+
+### Re-render and check
+- `npx tsx render/frames.ts --video mini-3d --at 128.2,129.5,131.0,132.1,133.4,134.1,135.0,136.4,138.1,139.8,140.8,142.1,143.5,144.5,145.9,147.3,149.1,150.9,152.0,153.9,155.0,156.6,158.5,160.5,161.9,163.5,165.0,165.7 --out /tmp/br --sheet` (and `--w 1080 --h 1920`)
+- `npx tsx render/qa-fit.ts --video mini-3d --from 127.2 --to 166.3` (and `--w 1080 --h 1920`)
+- `npx tsx render/qa-contact.ts --video mini-3d --from 142.6 --to 143.4` (the alibi tap) and `--from 144.4 --to 145.1` (Mild)
+
 ## E · FINAL + OUTRO (builder E)
 
 Files: `sections/final.ts`, `final-time.ts` (word times + the shared `findLine`/`wordT`/`screenSpan` helpers), `final-city.ts` (the city shots and their HUD, shared by final F2/F5 and outro O0), `final-screens.ts` (the final's phone screens), `final-lens.ts` (`phoneShot`: a normal lens on the phone's screen, with roll squaring and a sideways offset for the read-along), `sections/outro.ts`, `outro-time.ts`, `outro-screens.ts` (`outroScreen`: lock → health → chat), `outro-day.ts` (`Afternoon`: the drawn curtain and grey daylight), `outro-endcard.ts` (`EndCard`). Words: `copy.ts` › `FINAL`, `OUTRO` (+ `SHARED.chorusChip`, `SHARED.status.yearLater`, `SHARED.endCard`). Uses A's `MnPhone`/UI kit/orb, B's `Crowd`, `toolBadge`, `drawTally`, `drawTapMarks`.
