@@ -158,6 +158,9 @@ interface Key {
 }
 /** the banknote's microprint line on the top note (screen v), for the macro on "lobbyist" */
 const MICRO_V = (150 + 49) / 844;
+/** 16:9, the chip taps: the camera looks down the screen from above-left, so the thumb (coming from the lower
+ * right) hides what's below and right of its pad, not the field it's filling */
+const TAP_ANGLE = { yaw: -10, pitch: 14 };
 /** where the screen's bottom edge sits in a 9:16 frame (the lyrics take the band below it) */
 const P_BOTTOM = 0.83;
 /** 16:9: the screen's centre in the frame (the read-along takes the right side) */
@@ -211,17 +214,17 @@ function keysFor(id: ShotId, P: boolean): Key[] {
     rival: [
       { t: t.every - 0.1, v: 0.3, s: 380, yaw: -6, pitch: 3 },
       { t: t.bugs - 0.12, v: 0.37, s: 240, cx: 249, yaw: -2, d: 0.45 },
-      { t: t.never2 - 0.25, v: 0.62, s: 420, yaw: 0, d: 0.45 },
+      { t: t.never2 - 0.25, v: 0.62, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 0.45 },
     ],
     news: [
       { t: t.scandals - 0.1, v: 0.27, s: 370, yaw: 6 },
       { t: t.minds - 0.15, v: 0.4, s: 380, yaw: 3, d: 0.5 },
-      { t: t.keep - 0.15, v: 0.6, s: 420, yaw: 0, d: 0.5 },
+      { t: t.keep - 0.15, v: 0.6, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 0.5 },
     ],
     report: [
       { t: t.they - 0.1, v: 0.29, s: 370, yaw: -4, pitch: 2 },
       { t: t.breaking - 0.1, v: 0.27, s: 370, yaw: -2, d: 0.5 },
-      { t: t.shrug - 0.15, v: 0.6, s: 420, yaw: 0, d: 0.5 },
+      { t: t.shrug - 0.15, v: 0.6, s: 420, yaw: TAP_ANGLE.yaw, pitch: TAP_ANGLE.pitch, d: 0.5 },
       { t: t.tools - 0.25, v: 0.42, s: 400, yaw: 1, d: 0.5 },
     ],
   };
@@ -265,7 +268,7 @@ function camera(ctx: SectionCtx, id: ShotId, t: number): Aim {
 /** where the thumb waits, off the screen's lower right (pt, lift mm) */
 const THUMB_REST = { x: 450, y: 990, lift: 30 };
 /** the thumb leaves its rest this long before a tap (s): it arrives late, so it covers the chip only briefly */
-const THUMB_REACH = 0.36;
+const THUMB_REACH = 0.32;
 /** the taps (pt, s): the album's first photo on "built", each alibi chip on its word */
 function tapList() {
   return [
@@ -278,9 +281,9 @@ function tapList() {
 /** the thumb path: from rest it reaches each tap (landing exactly on its t), presses, and returns */
 function thumbAt(t: number) {
   for (const k of tapList()) {
-    if (t < k.t - THUMB_REACH || t > k.t + 0.45) continue;
+    if (t < k.t - THUMB_REACH || t > k.t + 0.36) continue;
     const go = smooth((t - (k.t - THUMB_REACH)) / (THUMB_REACH - 0.08));
-    const back = smooth((t - (k.t + 0.1)) / 0.32);
+    const back = smooth((t - (k.t + 0.08)) / 0.26);
     const u = go * (1 - back);
     const x = lerp(THUMB_REST.x, k.x, u);
     const y = lerp(THUMB_REST.y, k.y, u);
