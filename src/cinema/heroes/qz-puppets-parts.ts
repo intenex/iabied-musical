@@ -86,7 +86,7 @@ export const LOOK: Record<PuppetKind, RegionLook[]> = {
   ],
   skeptic: [
     { color: 0xeab89a, rough: 0.48, coat: 0.4, sheen: 0.3, cavity: 0x9a5038, cavityAmt: 0.5, medium: 'resin' }, // ruddy painted resin
-    { color: 0x6e4a2c, rough: 0.86, coat: 0.0, sheen: 0.18, cavity: 0x22140a, cavityAmt: 0.55, medium: 'tweed' }, // brown tweed
+    { color: 0x7a5232, rough: 0.88, coat: 0.0, sheen: 0.55, cavity: 0x22140a, cavityAmt: 0.55, medium: 'tweed' }, // brown tweed (a fuzzy sheen)
     { color: 0xf2eee4, rough: 0.6, coat: 0.1, sheen: 0.2, cavity: 0x8a8478, cavityAmt: 0.45, medium: 'poplin' }, // white shirt
     { color: 0x241710, rough: 0.3, coat: 0.85, sheen: 0.5, cavity: 0x050302, cavityAmt: 0.5, medium: 'pomade' }, // oiled hair, horn buttons, brogues
     { color: 0xa0473e, rough: 0.35, coat: 0.5, cavity: 0x4a1810, cavityAmt: 0.4, medium: 'gloss' }, // thin lips

@@ -193,21 +193,24 @@ float mPomade(vec3 p){
   return -0.6 * gr;
 }
 float mTweed(vec3 p, vec3 n){
-  // herringbone twill: columns of diagonal ribs alternating direction, with coloured flecks and a fuzz
+  // brown tweed, readable at a medium shot: a herringbone twill (columns of diagonal ribs alternating
+  // direction), heathered yarn (the colour drifts from warm to cool brown), coloured flecks of rust, moss and
+  // cream, and a soft fuzz that catches the light
   float u = abs(n.x) > 0.75 ? p.z : (atan(p.x, p.z) * 0.18);
   float v = p.y;
-  float w = 0.0085;
+  float w = 0.014;
   float col = floor(u / w);
   float dir = mod(col, 2.0) * 2.0 - 1.0;
-  float d = (v + dir * mod(u, w)) * 1300.0;
-  float rib = ridge(d, 0.45) * fineFade(d);
-  float edge = ridge(u / w, 0.06) * fineFade(u / w);
-  float fl = hsh(floor(p.xy * 2600.0) + floor(p.z * 2600.0));
-  vec3 fleck = fl > 0.985 ? vec3(0.9, 0.55, 0.3) : fl > 0.97 ? vec3(0.35, 0.45, 0.28) : fl > 0.955 ? vec3(1.15, 1.05, 0.9) : vec3(1.0);
-  float big = fbm3(p * 40.0);
-  pCol *= (0.86 + 0.24 * rib) * (0.9 + 0.2 * big) * (1.0 - 0.18 * edge);
-  pCol *= mix(vec3(1.0), fleck, fineFade(p.x * 2600.0));
-  return 0.6 * rib - 0.4 * edge + 0.3 * vnoise(p * 1800.0) * fineFade(p.x * 1800.0);
+  float d = (v + dir * mod(u, w)) * 620.0;
+  float rib = ridge(d, 0.5) * fineFade(d);
+  float edge = ridge(u / w, 0.07) * fineFade(u / w);
+  float heather = fbm3(p * 55.0);
+  float fl = hsh(floor(p.xy * 900.0) + floor(p.z * 900.0) * 7.0);
+  vec3 fleck = fl > 0.975 ? vec3(1.25, 0.62, 0.32) : fl > 0.955 ? vec3(0.55, 0.72, 0.42) : fl > 0.94 ? vec3(1.35, 1.22, 1.0) : vec3(1.0);
+  pCol *= (0.8 + 0.3 * rib) * (0.86 + 0.26 * heather) * (1.0 - 0.2 * edge);
+  pCol *= mix(vec3(1.0), fleck, fineFade(p.x * 900.0));
+  pCol *= mix(vec3(1.0), vec3(0.92, 0.97, 1.05), smoothstep(0.55, 0.8, heather));
+  return 0.8 * rib - 0.5 * edge + 0.35 * vnoise(p * 1400.0) * fineFade(p.x * 1400.0);
 }
 float mPoplin(vec3 p){
   float a = ridge(p.y * 2200.0, 0.5) * fineFade(p.y * 2200.0);

@@ -127,6 +127,8 @@ export const PODIUM = {
 export const V1 = {
   /** S1 "Question one!": the tote board's headline (builder A's board) and her card (PUPPETS.card) */
   question: 'QUESTION 1',
+  /** SETUP · the tote board's question rows under the headline (14–18 cells each), landing on "nothing" and "code" */
+  board: ['FILM THE LIGHT', 'STEAL THE CODE?'],
   /** SETUP · S2 "A phone is plugged into a speaker with a tiny power light": the exhibit's engraved brass tags, each springing up on its word */
   tags: {
     phone: { title: 'PHONE', sub: 'a secret code inside' },
@@ -137,12 +139,21 @@ export const V1 = {
   exhibit: 'EXHIBIT 1',
   /** S3 the macro of the power light: what we're looking at (instrument labels) */
   macro: { title: 'THE POWER LIGHT', sub: '3 mm across', parts: ['GLASS-CLEAR LENS', 'THE GLOWING CHIP'] },
+  /** S4: the shot's super (the studio camera films the speaker's light, not the phone: the brief's pitfall) */
+  filmIt: { title: 'THE CAMERA SEES ONLY THE LIGHT', sub: 'not the phone' },
   /** SETUP · S4 "Film that light and nothing else": the studio camera's green viewfinder */
   viewfinder: { mark: 'LIGHT ONLY', cam: 'CAM 2' },
   /** SETUP · S5 "can you steal the phone's secret code tonight?": the phone's lock screen */
   phone: { label: 'SECRET CODE', locked: 'LOCKED' },
   /** SETUP · S8 "It flickers with the secret": the oscilloscope (a generic period instrument, no brand) */
-  scope: { plate: 'OSCILLOSCOPE', channel: 'CH 1 · BRIGHTNESS OF THE LIGHT', time: '1 ms / DIV' },
+  scope: {
+    plate: 'OSCILLOSCOPE',
+    /** the panel's engraved channel labels (CH 1 is the light, magnified; CH 2 the bits read off its dips) */
+    channel: 'CH 1 · THE LIGHT',
+    zoom: 'MAGNIFIED ×1000',
+    ch2: 'CH 2 · BITS READ',
+    time: '1 ms / DIV',
+  },
   /** S8 caption (a period TV super) (src: book, "different steps in that process require slightly different amounts of electrical power"; the brief) */
   flicker: 'THE LIGHT DIMS A TINY BIT WHEN THE PHONE WORKS WITH ITS CODE',
   /** SETUP · S9 "and some humans read it with a phone!": the researchers' phone camera on its stand */

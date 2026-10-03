@@ -1,60 +1,574 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, lerp, shake, hit } from '../../../kit/anim.ts';
+import { move, springKick } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
-import { Puppet, armsAt } from '../../../heroes/qz-puppets.ts';
+import { V1 } from '../copy.ts';
+import { QzStudio, STUDIO, studioBeat, gradeStudio, type StudioState } from '../../../heroes/qz-studio.ts';
+import { FloorRow, plaqueTimes } from '../../../heroes/qz-plaques.ts';
+import { Puppet, armsAt, type PuppetPose } from '../../../heroes/qz-puppets.ts';
 import { Podium, Lectern, verdict, drawVerdict, applyVerdictGrade, buzzLamp } from '../../../heroes/qz-podium.ts';
-import { StandInStage, STANDIN_SLOTS } from './v1-stage.ts';
+import { v1Times, v1Lines, type V1Times } from './v1-time.ts';
+import { Exhibit, ledSignal } from './v1-exhibit.ts';
+import { LedMacro, MACRO_AT } from './v1-led.ts';
+import { Scope, SCOPE } from './v1-scope.ts';
+import { superCard, partLabel } from './v1-hud.ts';
+import { canvas, tex } from './v1-props.ts';
 import { QZDEV, devSetup, devUpdate } from './v1-dev.ts';
 
 /**
  * VERSE 1 · 31.9–54.9 · question one: the power light (builder B).
- * BLOCKING PASS: the shared puppets and podium on a stand-in stage.
+ * Storyboard: docs/storyboard-09.md › V1. Brief: docs/book/09-could-a-superintelligence-do-that.md (Q1).
+ * Book: Ch. 6, the quiz show's first question: a secret key stolen using only a video camera pointed at a
+ * power light, done by "merely human computer security researchers" to "a phone connected to a USB hub
+ * connected to a computer speaker that had a power light" (footnote i; note 6: Nassi et al. 2023). The
+ * camera films the SPEAKER's light, never the phone: the phone's work shows up in the light because they
+ * share the cable.
+ *
+ * Shots (chosen by the FRAME's time, so a cut never blends two shots inside one frame's shutter):
+ *   S1  "Question one!"                    the hostess at her lectern takes card 1 and holds it up on "one";
+ *                                          the tote board lands QUESTION 1 behind her; the plinth rises
+ *   S2  "A phone is plugged into a speaker with a tiny…"   the exhibit under the bell jar: the phone on its
+ *                                          easel, the cable, the hub, the desk speaker; brass tags spring up
+ *                                          on "phone" and "speaker"; on "tiny" the lens pushes at the light
+ *   S3  "…power light"                      MACRO: the 3 mm LED in its bezel (lens, cup, glowing chip, bond
+ *                                          wire), labelled in the instrument's voice
+ *   S4  "Film that light and nothing else:"  the show's camera 2 rolls in on its pedestal, its turret turns
+ *                                          on "light"; over its shoulder its green viewfinder shows only the
+ *                                          light (the focus racks to it on "nothing else")
+ *   S5a "can you steal the phone's secret…"  the phone's lock screen: padlock, SECRET CODE ••••••••
+ *   S5b "…code tonight?"                    the hostess turns the question to the skeptic, card face-out
+ *   S6  SKEPTIC "Pfft! Obviously not! A little light can't spill a code!"  at his podium: the scoff, the
+ *                                          raised brow, chin up; his NO lamp lights on "not"
+ *   S7  "Buzz!"                             the verdict flash (red ✕, camera kick), his buzzer lamp; he flinches
+ *   S8  "It flickers with the secret,"      the oscilloscope fills the frame: the light's brightness dips with
+ *                                          the phone's work (the medium switch); the caption says what it means
+ *   S9a "and some humans…"                  the researchers' phone pops up on its tripod and films the light
+ *   S9b "…read it with a phone!"            the scope again: the bits read off the dips (CH 2) and the readout
+ *                                          spelling the code; REAL RESEARCHERS DID THIS · 2023
+ *   S10 SKEPTIC "I thought this show stuck to the facts!"   the protest finger, closer and lower
+ *   S11 "That's the fact!"                  the hostess's delighted reveal
+ *   S12 "It's already known!"               low on the apron: plaque 1 (builder E's FLOOR row) slams in on
+ *                                          "known"; SO A SUPERINTELLIGENCE COULD DO IT TOO
+ * Words: copy.ts V1. Word times: v1-time.ts. Exhibit: v1-exhibit.ts. Macro: v1-led.ts. Scope: v1-scope.ts.
+ * Supers and labels: v1-hud.ts. Edit map: ../EDIT.md (B · V1).
  */
+
+// ---------------------------------------------------------------- tweakables (stage-local metres; l = 16:9, p = 9:16)
+/** where the puppets stand: behind their lectern / podium (0.42 m behind the prop's footprint centre) */
+const BEHIND = 0.42;
+/** the plinth's top (risen) and the time it takes to rise (it starts on "Question") */
+const PLINTH_TOP = new THREE.Vector3(0, STUDIO.plinthTopY, STUDIO.slots.plinth.z);
+const PLINTH_RISE = 1.2;
+/** the bell jar flies off from "Film" over this long (so the camera sees the light itself) */
+const DOME_OFF = 0.7;
+/** S1: on the hostess at her lectern, the tote board behind her */
+const S1_CAM = { l: { pos: new THREE.Vector3(-2.55, 1.52, 3.35), tgt: new THREE.Vector3(-3.78, 1.84, 0.7), fov: 34 }, p: { pos: new THREE.Vector3(-2.6, 1.55, 3.95), tgt: new THREE.Vector3(-3.72, 1.9, 0.75), fov: 52 } };
+const S1_PUSH = 0.35;
+/** S2: the exhibit; on "tiny" the lens pushes toward the light (PUSH_TINY of the way) */
+const S2_CAM = { l: { pos: new THREE.Vector3(0.42, 1.4, 2.0), fov: 30 }, p: { pos: new THREE.Vector3(0.38, 1.45, 2.3), fov: 44 } };
+const PUSH_TINY = 0.62;
+/** S3: the macro camera, relative to the LED (start → end), its lens */
+const S3_CAM = { l: { a: new THREE.Vector3(0.14, 0.065, 0.24), b: new THREE.Vector3(0.095, 0.05, 0.205), fov: 30 }, p: { a: new THREE.Vector3(0.12, 0.07, 0.3), b: new THREE.Vector3(0.08, 0.055, 0.26), fov: 42 } };
+const S3_APERTURE = 0.0022;
+/** S4: camera 2's roll-in (house floor), and our camera over its right shoulder */
+const CAM2_FROM = new THREE.Vector3(0.4, -1.0, 5.9);
+const CAM2_TO = new THREE.Vector3(0.18, -1.0, 4.25);
+/** our camera behind camera 2's viewfinder: back along its normal, to the right, up (metres), and the lens */
+const S4_OVER = { l: { back: 0.95, right: 0.58, up: 0.17, fov: 30 }, p: { back: 1.15, right: 0.34, up: 0.2, fov: 46 } };
+/** S5a: on the phone's lock screen (distance from the screen) */
+const S5A_DIST = { l: 0.36, p: 0.44 };
+const S5A_FOV = { l: 30, p: 40 };
+/** S5b, S11: the hostess (camera, aim) */
+const S5B_CAM = { l: { pos: new THREE.Vector3(-2.3, 1.48, 3.1), fov: 32 }, p: { pos: new THREE.Vector3(-2.45, 1.52, 3.75), fov: 50 } };
+const S11_CAM = { l: { pos: new THREE.Vector3(-2.75, 1.42, 2.75), fov: 30 }, p: { pos: new THREE.Vector3(-2.85, 1.45, 3.3), fov: 48 } };
+/** S6, S7, S10: the skeptic at his podium */
+const S6_CAM = { l: { pos: new THREE.Vector3(2.15, 1.42, 3.3), fov: 30 }, p: { pos: new THREE.Vector3(2.15, 1.5, 3.95), fov: 48 } };
+const S7_CAM = { l: { pos: new THREE.Vector3(1.75, 1.3, 4.1), fov: 36 }, p: { pos: new THREE.Vector3(1.8, 1.4, 4.9), fov: 54 } };
+const S10_CAM = { l: { pos: new THREE.Vector3(2.95, 1.3, 2.75), fov: 28 }, p: { pos: new THREE.Vector3(2.95, 1.35, 3.2), fov: 44 } };
+/** S8 / S9b: on the scope's screen (distance from the screen: start → end), its lens */
+const S8_DIST = { l: [0.95, 0.27], p: [1.2, 0.36] };
+const S9B_DIST = { l: 0.46, p: 0.6 };
+const SCOPE_FOV = { l: 30, p: 44 };
+/** S9a: the researchers' phone and the light */
+const S9A_CAM = { l: { pos: new THREE.Vector3(-0.42, 1.3, 2.05), fov: 30 }, p: { pos: new THREE.Vector3(-0.4, 1.36, 2.35), fov: 44 } };
+/** S12: low on the apron, plaque 1 (offset from its face: right, up, out) */
+const S12_OFF = { l: new THREE.Vector3(0.75, -0.08, 1.75), p: new THREE.Vector3(0.45, -0.05, 2.2) };
+const S12_FOV = { l: 30, p: 46 };
+/** how far ahead of the next line a cut lands (s), and the decode's pace (bytes over the phrase) */
+const CUT = 0.12;
+/** the exhibit's lighting (the other banks down, the cool spot on the plinth) */
+const EXHIBIT_LIGHTS = { foh: 0.55, down: 0.45, mid: 0.45, up: 0.55, back: 1, exhibit: 1.35, spill: 0.6 };
+const SCOPE_LIGHTS = { foh: 0.35, down: 0.3, mid: 0.35, up: 0.45, back: 0.9, exhibit: 0.9, spill: 0.4 };
+
+type Shot = 'S1' | 'S2' | 'S3' | 'S4' | 'S5a' | 'S5b' | 'S6' | 'S7' | 'S8' | 'S9a' | 'S9b' | 'S10' | 'S11' | 'S12';
+
+function shots(T: V1Times): [Shot, number][] {
+  return [
+    ['S1', -Infinity],
+    ['S2', T.a - CUT],
+    ['S3', T.power - 0.08],
+    ['S4', T.film - CUT],
+    ['S5a', T.can - CUT],
+    ['S5b', T.code - 0.1],
+    ['S6', T.pfft - 0.2],
+    ['S7', T.buzz - 0.1],
+    ['S8', T.flickers - 0.15],
+    ['S9a', T.and - 0.1],
+    ['S9b', T.read - 0.1],
+    ['S10', T.thought - 0.18],
+    ['S11', T.thats - 0.1],
+    ['S12', T.already - 0.1],
+  ];
+}
+function shotAt(T: V1Times, ft: number): { s: Shot; a: number; b: number } {
+  const L = shots(T);
+  let i = 0;
+  while (i < L.length - 1 && ft >= L[i + 1][1]) i++;
+  return { s: L[i][0], a: L[i][1], b: L[i + 1]?.[1] ?? T.t1 };
+}
+
+// ---------------------------------------------------------------- state
 interface State {
-  stage: StandInStage;
+  T: V1Times;
+  S: QzStudio;
+  row: FloorRow;
+  plaque1: number;
   hostess: Puppet;
   skeptic: Puppet;
   podium: Podium;
   lectern: Lectern;
+  ex: Exhibit;
+  macro: LedMacro;
+  scope: Scope;
+  hPos: THREE.Vector3;
+  sPos: THREE.Vector3;
+  /** exhibit and scope points (world; the plinth risen, the turntable still) */
+  P: Record<string, THREE.Vector3>;
+  scopeN: THREE.Vector3;
+  vfTex: THREE.Texture;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
+const behind = (slot: THREE.Vector3, yaw: number) => slot.clone().add(new THREE.Vector3(-Math.sin(yaw) * BEHIND, 0, -Math.cos(yaw) * BEHIND));
+
+/** camera 2's viewfinder: a green phosphor picture of nothing but the light (CAM 2, LIGHT ONLY) */
+function viewfinderTexture() {
+  const W = 640;
+  const H = 480;
+  const [cv, c] = canvas(W, H);
+  c.fillStyle = '#020a05';
+  c.fillRect(0, 0, W, H);
+  for (let y = 0; y < H; y += 3) {
+    c.fillStyle = 'rgba(93,255,154,0.035)';
+    c.fillRect(0, y, W, 1);
+  }
+  const g = c.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, 90);
+  g.addColorStop(0, 'rgba(220,255,230,1)');
+  g.addColorStop(0.15, 'rgba(93,255,154,0.95)');
+  g.addColorStop(0.5, 'rgba(40,140,80,0.25)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(93,255,154,0.75)';
+  c.lineWidth = 3;
+  c.beginPath();
+  c.moveTo(W / 2 - 60, H / 2);
+  c.lineTo(W / 2 - 22, H / 2);
+  c.moveTo(W / 2 + 22, H / 2);
+  c.lineTo(W / 2 + 60, H / 2);
+  c.moveTo(W / 2, H / 2 - 60);
+  c.lineTo(W / 2, H / 2 - 22);
+  c.moveTo(W / 2, H / 2 + 22);
+  c.lineTo(W / 2, H / 2 + 60);
+  c.stroke();
+  c.fillStyle = 'rgba(93,255,154,0.9)';
+  c.font = '500 30px "Martian Mono", monospace';
+  c.fillText(V1.viewfinder.cam, 28, 50);
+  c.textAlign = 'right';
+  c.fillText(V1.viewfinder.mark, W - 28, H - 30);
+  return tex(cv);
+}
+
+/** camera 2's pose at t: it rolls in from its mark on "Film", turns its turret on "light", tally lit */
+function cam2At(T: V1Times, t: number, led: THREE.Vector3) {
+  const pos = CAM2_FROM.clone().lerp(CAM2_TO, move(t, T.film - 0.2, T.light2 + 0.1, { pIn: 2, pOut: 2.6, over: 0.02, settle: 0.4 }));
+  const aim = led.clone().sub(pos.clone().add(new THREE.Vector3(0, 1.38, 0)));
+  return {
+    pos,
+    yaw: Math.atan2(-aim.x, -aim.z),
+    tilt: Math.atan2(aim.y, Math.hypot(aim.x, aim.z)),
+    tally: t > T.film - 0.3 ? 1 : 0,
+    turret: (Math.PI / 2) * move(t, T.light2 - 0.25, T.light2 + 0.05, { over: 0.06, settle: 0.3 }),
+    screen: smooth(seg(t, T.film - 0.3, T.film + 0.2)),
+  };
+}
+
+// ---------------------------------------------------------------- the puppets' performance (pure functions of t)
+function hostessPose(T: V1Times, t: number, ft: number, look: THREE.Vector3): PuppetPose {
+  const grab = T.question + 0.22;
+  const arms = armsAt(t, [
+    [T.t0, 'rest'],
+    [grab, 'take'],
+    [T.one, 'cardUp'],
+    [T.one + 0.9, 'mic'],
+    [T.code + 0.05, 'mic'],
+    [T.tonight, 'present'],
+    [T.tonightEnd + 0.6, 'mic'],
+    [T.thats + 0.05, 'mic'],
+    [T.fact, 'present'],
+    [T.knownEnd + 0.4, 'cardUp'],
+  ], { lead: 0.34 });
+  return {
+    arms,
+    look,
+    lookAmt: 0.8,
+    card: ft >= grab ? 1 : 0,
+    smile: 0.75 + 0.25 * smooth(seg(t, T.thats - 0.2, T.fact)),
+    // the delighted reveal: a lean in, a little tilt, a wink on "known"
+    lean: 0.06 * smooth(seg(t, T.fact - 0.3, T.fact + 0.2)) + 0.03 * Math.sin(t * 3.1),
+    tilt: 0.06 * Math.sin(t * 1.7) + 0.08 * smooth(seg(t, T.thats, T.fact)),
+    wink: Math.max(0, Math.sin(Math.PI * seg(t, T.known - 0.05, T.known + 0.4))),
+    brow: 0.25 + 0.35 * smooth(seg(t, T.tonight - 0.3, T.tonight)) - 0.35 * smooth(seg(t, T.tonightEnd, T.tonightEnd + 0.4)) + 0.4 * smooth(seg(t, T.thats - 0.2, T.fact)),
+    nod: -0.04 * springKick(t, T.one, 3, 0.4) + 0.05 * springKick(t, T.fact, 2.6, 0.4),
+  };
+}
+
+function skepticPose(T: V1Times, t: number, look: THREE.Vector3): PuppetPose {
+  const arms = armsAt(t, [
+    [T.t0, 'crossArms'],
+    [T.pfft + 0.08, 'scoff'],
+    [T.obviously + 0.25, 'crossArms'],
+    [T.little, 'point'],
+    [T.spill + 0.05, 'scoff'],
+    [T.code2End + 0.3, 'crossArms'],
+    [T.thought, 'protest'],
+    [T.factsEnd + 0.45, 'crossArms'],
+  ], { lead: 0.3 });
+  // the comedy is in the pose and the brow: chin up and a raised brow on "Obviously not!", a flinch at the buzz,
+  // a lean in to protest
+  const pompous = smooth(seg(t, T.obviously - 0.2, T.obviously + 0.2)) * (1 - smooth(seg(t, T.code2End, T.code2End + 0.5)));
+  const flinch = Math.max(0, springKick(t, T.buzz, 2.2, 0.35));
+  const protest = smooth(seg(t, T.thought - 0.2, T.thought + 0.15)) * (1 - smooth(seg(t, T.factsEnd + 0.1, T.factsEnd + 0.6)));
+  return {
+    arms,
+    look,
+    lookAmt: 0.75,
+    lean: -0.07 * pompous - 0.12 * flinch + 0.1 * protest,
+    nod: -0.13 * pompous + 0.08 * protest,
+    tilt: 0.05 * pompous,
+    browL: 0.9 * smooth(seg(t, T.pfft - 0.15, T.pfft + 0.05)) * (1 - smooth(seg(t, T.code2End, T.code2End + 0.4))),
+    brow: 0.35 * pompous + 0.55 * protest - 0.4 * flinch,
+    eyesOpen: 1 - 0.25 * pompous + 0.2 * flinch,
+  };
+}
+
+// ---------------------------------------------------------------- the section
 const section: CinemaSection = {
   async setup(ctx) {
     if (QZDEV) return devSetup(ctx);
     const cin = ctx.cin;
-    const stage = new StandInStage(cin);
-    const hostess = new Puppet('hostess', { env: cin.envMap });
-    const skeptic = new Puppet('skeptic', { env: cin.envMap });
-    const [podium, lectern] = await Promise.all([Podium.create(cin), Lectern.create(cin), hostess.ready, skeptic.ready]);
-    ctx.group.add(stage.group, hostess.group, skeptic.group, podium.group, lectern.group);
-    const lines = ctx.clock.linesIn('v1');
-    hostess.speak(lines.filter((l) => l.voice === 'lead'));
-    skeptic.speak(lines.filter((l) => l.voice === 'duet'));
-    podium.place({ pos: STANDIN_SLOTS.contestant.clone().add(new THREE.Vector3(0, 0, 0.45)), yaw: -0.25 });
-    lectern.place({ pos: STANDIN_SLOTS.hostess.clone().add(new THREE.Vector3(0, 0, 0.45)), yaw: 0.25 });
-    ST.set(ctx, { stage, hostess, skeptic, podium, lectern });
+    const T = v1Times(ctx);
+    const S = await QzStudio.create(cin);
+    ctx.group.add(S.group);
+    const env = S.env;
+    // the tote board: the headline on "one", the question's two conditions as it's sung
+    S.board.land(0, T.one - 0.3, V1.question, { from: T.question - 0.15, stagger: 0.022 }).land(1, T.nothing, V1.board[0]).land(2, T.code, V1.board[1]).compile();
+    // THE FLOOR row (builder E) on the apron; plaque 1 lands on "known" by itself
+    const row = await FloorRow.create(cin, ctx.clock, { env });
+    row.place({ pos: STUDIO.slots.floor.pos, yaw: STUDIO.slots.floor.yaw });
+    S.stage.add(row.group);
+    // the puppets, the podium, the lectern
+    const hostess = new Puppet('hostess', { env });
+    const skeptic = new Puppet('skeptic', { env });
+    const [podium, lectern, ex, scope] = await Promise.all([Podium.create(cin), Lectern.create(cin), Exhibit.create(env), Scope.create(env), hostess.ready, skeptic.ready]);
+    S.stage.add(hostess.group, skeptic.group, podium.group, lectern.group);
+    const L = v1Lines(ctx);
+    hostess.speak(L.hostess);
+    skeptic.speak(L.skeptic);
+    podium.place({ pos: STUDIO.slots.podium, yaw: STUDIO.slots.podiumYaw });
+    lectern.place({ pos: STUDIO.slots.lectern, yaw: STUDIO.slots.lecternYaw });
+    // the exhibit on the turntable; the scope on its cart beside the plinth; the macro set below the deck
+    S.plinthTop.add(ex.group);
+    scope.group.position.copy(SCOPE.at);
+    scope.group.rotation.y = SCOPE.yaw;
+    S.stage.add(scope.group);
+    const macro = new LedMacro(env);
+    macro.group.position.copy(MACRO_AT);
+    ctx.group.add(macro.group);
+    // camera 2's viewfinder shows only the light
+    const vfTex = viewfinderTexture();
+    const vf = S.cams[1].viewfinder.material as THREE.MeshStandardMaterial;
+    vf.emissiveMap = vfTex;
+    vf.emissive.set(0xffffff);
+    vf.needsUpdate = true;
+    // WORKAROUND (reported to the director): the TvCam's hood is a solid box that encloses its viewfinder
+    // screen, so the screen can't be seen from behind; hang our own viewfinder face on the hood's back
+    const vfFace = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.21), new THREE.MeshBasicMaterial({ map: vfTex, toneMapped: false }));
+    vfFace.rotation.y = Math.PI;
+    vfFace.position.set(0, 0.63, -0.5015);
+    S.cams[1].tiltPivot.add(vfFace);
+    // exhibit and scope points with the plinth risen and still
+    cin.shot(S1_CAM.l.pos, S1_CAM.l.tgt, { fov: 36 });
+    S.update(cin, { t: T.film, plinth: { rise: 1, turn: 0, dome: 1 } });
+    const P: Record<string, THREE.Vector3> = {};
+    for (const k of ['led', 'phone', 'phoneScreen', 'speaker', 'hub', 'rig', 'rigScreen', 'rigLens', 'tag0', 'tag1', 'tag2']) P[k] = ex.anchor(k);
+    for (const k of ['screen', 'readout', 'plate']) P[`scope_${k}`] = scope.anchor(k);
+    const scopeN = new THREE.Vector3(Math.sin(SCOPE.yaw), 0, Math.cos(SCOPE.yaw));
+    ST.set(ctx, {
+      T,
+      S,
+      row,
+      plaque1: plaqueTimes(ctx.clock)[0],
+      hostess,
+      skeptic,
+      podium,
+      lectern,
+      ex,
+      macro,
+      scope,
+      hPos: behind(STUDIO.slots.lectern, STUDIO.slots.lecternYaw),
+      sPos: behind(STUDIO.slots.podium, STUDIO.slots.podiumYaw),
+      P,
+      scopeN,
+      vfTex,
+    });
   },
+
+  prepare(ctx, t) {
+    if (QZDEV) return;
+    const S = ST.get(ctx);
+    if (!S) return;
+    const T = S.T;
+    // the scope: the beam on; CH 2 builds once it's read; the readout spells a byte at a time
+    const decoded = 8 * seg(t, T.read, T.phone2End);
+    const ch2 = seg(t, T.humans + 0.3, T.read + 0.5);
+    S.scope.draw(t, { decoded, ch2, trace: 1 });
+  },
+
   update(ctx, sub: SubFrame) {
     if (QZDEV) return devUpdate(ctx, sub);
-    const S = ST.get(ctx)!;
-    const t = sub.t;
+    const st = ST.get(ctx)!;
+    const { T, S, P } = st;
     const cin = ctx.cin;
-    const cam = new THREE.Vector3(0, 1.6, 7.5);
-    S.hostess.update(t, { pos: STANDIN_SLOTS.hostess, yaw: 0.25, frameT: sub.frameT, look: cam, card: 1, arms: armsAt(t, [[32, 'rest'], [33, 'cardUp'], [35, 'present'], [38, 'mic']]) });
-    S.skeptic.update(t, { pos: STANDIN_SLOTS.contestant, yaw: -0.25, frameT: sub.frameT, look: cam, arms: armsAt(t, [[32, 'crossArms'], [43.5, 'scoff'], [45.5, 'crossArms'], [51.2, 'protest']]), brow: 0.4 });
-    S.podium.update(t, { answer: t > 43.5 && t < 46.5 ? 1 : 0, buzz: buzzLamp(t, 46.46) });
-    S.lectern.update(t, { taken: 1 });
-    const v = verdict(t, 46.46, 'buzz');
-    cin.shot(cam.clone().add(v.kick), new THREE.Vector3(0, 1.3, 0).add(v.kick), { fov: 34, aperture: 0.01, roll: v.roll });
-    cin.scene.background = new THREE.Color(0x05060a);
+    const t = sub.t;
+    const ft = sub.frameT;
+    const k = cin.portrait ? 'p' : 'l';
+    const { s, a, b } = shotAt(T, ft);
+    const u = seg(t, a === -Infinity ? T.t0 : a, b);
+    const hHead = st.hPos.clone().add(new THREE.Vector3(0, 1.64, 0.02));
+    const sHead = st.sPos.clone().add(new THREE.Vector3(0, 1.52, 0.03));
+
+    // ---- the camera for the shot (computed first: the puppets look at it, never at cin.camera)
+    let pos = new THREE.Vector3();
+    let tgt = new THREE.Vector3();
+    let fov = 32;
+    let aperture = 0.008;
+    let focus: number | undefined;
+    const v = verdict(t, T.buzz, 'buzz');
+    // camera 2 rolls in on its pedestal (posed here too, so our camera can frame its viewfinder)
+    const cam2Pose = cam2At(T, t, P.led);
+    if (s === 'S1') {
+      const c = S1_CAM[k];
+      pos = c.pos.clone().addScaledVector(c.tgt.clone().sub(c.pos).normalize(), S1_PUSH * move(t, T.t0, T.oneEnd + 0.3, { pIn: 1.6, pOut: 2.4 }));
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      aperture = 0.01;
+      focus = pos.distanceTo(hHead);
+    } else if (s === 'S2') {
+      const c = S2_CAM[k];
+      const center = PLINTH_TOP.clone().add(new THREE.Vector3(0.0, 0.08, 0.0));
+      const push = move(t, T.tiny - 0.05, T.power - 0.05, { pIn: 2.2, pOut: 1.4 }) * PUSH_TINY;
+      tgt = center.clone().lerp(P.led, smooth(seg(t, T.tiny - 0.1, T.power - 0.1)));
+      pos = c.pos.clone().lerp(P.led, push);
+      pos.x += 0.06 * Math.sin(u * 2);
+      fov = c.fov;
+      aperture = 0.004;
+      focus = pos.distanceTo(tgt);
+    } else if (s === 'S3') {
+      const c = S3_CAM[k];
+      const led = MACRO_AT.clone().add(new THREE.Vector3(0, 0, 0.012));
+      const m = smooth(u);
+      pos = MACRO_AT.clone().add(c.a.clone().lerp(c.b, m));
+      tgt = led.clone().add(new THREE.Vector3(0.004, 0, 0));
+      fov = c.fov;
+      aperture = S3_APERTURE;
+      focus = pos.distanceTo(st.macro.anchor('chip'));
+    } else if (s === 'S4') {
+      const c = S4_OVER[k];
+      const tv = S.cams[1];
+      tv.pose(cam2Pose);
+      tv.root.updateMatrixWorld(true);
+      const vf = tv.tiltPivot.localToWorld(new THREE.Vector3(0, 0.63, -0.502));
+      const n = tv.tiltPivot.localToWorld(new THREE.Vector3(0, 0.63, -1.502)).sub(vf).normalize();
+      const right = new THREE.Vector3().crossVectors(n.clone().negate(), new THREE.Vector3(0, 1, 0)).normalize();
+      pos = vf.clone().addScaledVector(n, c.back).addScaledVector(right, c.right).add(new THREE.Vector3(0, c.up, 0));
+      tgt = P.led.clone().lerp(vf, 0.3);
+      fov = c.fov;
+      aperture = 0.007;
+      // the focus racks from the exhibit to camera 2's viewfinder on "nothing else"
+      focus = lerp(pos.distanceTo(P.led), pos.distanceTo(vf), smooth(seg(t, T.nothing - 0.12, T.else + 0.1)));
+    } else if (s === 'S5a') {
+      const n = P.phoneScreen.clone().sub(P.phone).normalize();
+      const scr = P.phoneScreen.clone().add(new THREE.Vector3(0, -0.006, 0));
+      pos = scr.clone().addScaledVector(n, S5A_DIST[k] * (1 - 0.18 * move(t, T.steal - 0.2, T.secret + 0.2))).add(new THREE.Vector3(0.02, 0.03, 0));
+      tgt = scr;
+      fov = S5A_FOV[k];
+      aperture = 0.003;
+      focus = pos.distanceTo(scr);
+    } else if (s === 'S5b' || s === 'S11') {
+      const c = s === 'S5b' ? S5B_CAM[k] : S11_CAM[k];
+      pos = c.pos.clone().add(new THREE.Vector3(0, 0, -0.25 * smooth(u)));
+      tgt = hHead.clone().add(new THREE.Vector3(0.12, -0.12, 0));
+      fov = c.fov;
+      aperture = 0.008;
+      focus = pos.distanceTo(hHead);
+    } else if (s === 'S6' || s === 'S10') {
+      const c = s === 'S6' ? S6_CAM[k] : S10_CAM[k];
+      pos = c.pos.clone().add(new THREE.Vector3(0.1 * smooth(u), 0, -0.3 * smooth(u)));
+      tgt = sHead.clone().add(new THREE.Vector3(-0.1, -0.16, 0));
+      fov = c.fov;
+      aperture = 0.008;
+      focus = pos.distanceTo(sHead);
+    } else if (s === 'S7') {
+      const c = S7_CAM[k];
+      pos = c.pos.clone();
+      tgt = st.sPos.clone().add(new THREE.Vector3(-0.2, 1.2, 0.3));
+      fov = c.fov;
+      aperture = 0.006;
+    } else if (s === 'S8') {
+      const d = S8_DIST[k];
+      const dist = lerp(d[0], d[1], move(t, a, T.secret2End + 0.2, { pIn: 1.4, pOut: 2.6 }));
+      tgt = P.scope_screen.clone().add(new THREE.Vector3(0, -0.006, 0));
+      pos = tgt.clone().addScaledVector(st.scopeN, dist).add(new THREE.Vector3(0, 0.012, 0));
+      fov = SCOPE_FOV[k];
+      aperture = 0.003;
+      focus = dist;
+    } else if (s === 'S9a') {
+      const c = S9A_CAM[k];
+      pos = c.pos.clone().add(new THREE.Vector3(0.05 * u, 0, -0.08 * u));
+      tgt = P.rigScreen.clone().lerp(P.led, 0.45);
+      fov = c.fov;
+      aperture = 0.004;
+      focus = pos.distanceTo(P.rigScreen);
+    } else if (s === 'S9b') {
+      tgt = P.scope_screen.clone().lerp(P.scope_readout, 0.62);
+      pos = tgt.clone().addScaledVector(st.scopeN, S9B_DIST[k] * (1 - 0.1 * u)).add(new THREE.Vector3(0, 0.02, 0));
+      fov = SCOPE_FOV[k];
+      aperture = 0.003;
+      focus = pos.distanceTo(tgt);
+    } else {
+      // S12: low on the apron, plaque 1 slams in on "known"
+      const face = st.row.anchor(0);
+      const o = S12_OFF[k];
+      pos = face.clone().add(new THREE.Vector3(o.x - 0.15 * u, o.y, o.z - 0.25 * u));
+      tgt = face.clone().add(new THREE.Vector3(0, 0.12, 0));
+      fov = S12_FOV[k];
+      aperture = 0.008;
+      focus = pos.distanceTo(face);
+    }
+
+    // ---- the set: the plinth rises on "Question", the jar flies off on "Film"
+    const rise = smooth(seg(t, T.question, T.question + PLINTH_RISE));
+    const dome = 1 - smooth(seg(t, T.film, T.film + DOME_OFF));
+    // ---- the puppets
+    const hLook = s === 'S5b' && t > T.tonight - 0.25 ? sHead : pos;
+    st.hostess.update(t, { pos: st.hPos, yaw: STUDIO.slots.lecternYaw, frameT: ft, ...hostessPose(T, t, ft, hLook) });
+    let sLook: THREE.Vector3 = hHead;
+    if (t > T.obviously - 0.1 && t < T.little - 0.1) sLook = pos;
+    else if (t >= T.little - 0.1 && t < T.code2End) sLook = P.led;
+    st.skeptic.update(t, { pos: st.sPos, yaw: STUDIO.slots.podiumYaw, frameT: ft, ...skepticPose(T, t, sLook) });
+    st.podium.update(t, { score: 0, answer: smooth(seg(t, T.not, T.not + 0.06)) * (1 - smooth(seg(t, T.buzz + 0.6, T.buzz + 1.0))), buzz: buzzLamp(t, T.buzz) });
+    st.lectern.update(t, { taken: ft >= T.question + 0.22 ? 1 : 0 });
+    // ---- the exhibit, the macro, the scope
+    const led = ledSignal(t);
+    st.ex.update(t, { tags: [T.phone, T.speaker, T.power], led, screen: 1, rigAt: T.humans - 0.12, rigScreen: 1 });
+    st.macro.update({ show: s === 'S3', glow: led });
+    st.scope.group.visible = true;
+    // ---- THE FLOOR row (plaque 1 lands by itself on "known")
+    const r = st.row.update(t, {});
+
+    // ---- shoot: the verdict's kick and the plaque's slam shake the camera
+    const kick = v.kick.clone();
+    if (s === 'S12') kick.add(shake(t, 0.012 * r.kick + 0.002, 5));
+    else kick.add(shake(t, 0.0025, 3));
+    cin.shot(pos.clone().add(kick), tgt.clone().add(kick), { fov, aperture, focus, roll: v.roll });
+
+    // ---- light the studio for the shot
+    const exhibitShot = s === 'S2' || s === 'S4' || s === 'S5a' || s === 'S9a';
+    const scopeShot = s === 'S8' || s === 'S9b';
+    const lights = exhibitShot ? EXHIBIT_LIGHTS : scopeShot ? SCOPE_LIGHTS : { exhibit: 0.6 };
+    const herShot = s === 'S1' || s === 'S5b' || s === 'S11';
+    const hisShot = s === 'S6' || s === 'S7' || s === 'S10';
+    const state: StudioState = {
+      t,
+      ...studioBeat(ctx.clock, t),
+      lights: { ...lights, follow: herShot || hisShot ? 0.9 : 0 },
+      follow: { target: herShot ? hHead.clone().add(new THREE.Vector3(0, -0.35, 0)) : sHead.clone().add(new THREE.Vector3(0, -0.3, 0)), radius: 0.8 },
+      plinth: { rise, turn: 0, dome, glow: 0.4 },
+      // the WOULD IT? panel stays face down since chorus 1 ("Would it? (Don't ask why!)")
+      board: { would: 1 },
+      cams: [undefined, cam2Pose, undefined],
+      chase: scopeShot || s === 'S3' ? 0.3 : 0.8,
+    };
+    S.update(cin, state);
+    gradeStudio(cin);
+    if (s === 'S3') {
+      // the macro: a black void round the light, the chip blooming
+      cin.scene.background = new THREE.Color(0x020203);
+      cin.grade.bloom = 0.34;
+      cin.grade.vignette = 0.55;
+    }
+    if (scopeShot) cin.grade.bloom = 0.32;
     applyVerdictGrade(cin, v);
   },
+
   hud(ctx, t) {
     if (QZDEV) return;
-    drawVerdict(ctx.cin, t, 46.46, 'buzz');
+    const st = ST.get(ctx);
+    if (!st) return;
+    const { T, P } = st;
+    const cin = ctx.cin;
+    const P9 = cin.portrait;
+    const { s } = shotAt(T, t);
+    const fade = (t0: number, t1?: number) => smooth(seg(t, t0, t0 + 0.22)) * (t1 === undefined ? 1 : 1 - smooth(seg(t, t1 - 0.2, t1)));
+    if (s === 'S3') {
+      partLabel(cin, st.macro.anchor('tip'), V1.macro.title, { id: 'quiz/v1/macro-title', a: fade(T.power + 0.05), side: -1, dy: -150, sub: V1.macro.sub, size: P9 ? 38 : 34 });
+      partLabel(cin, st.macro.anchor('dome'), V1.macro.parts[0], { id: 'quiz/v1/macro-lens', a: fade(T.light), side: 1, dy: -40 });
+      partLabel(cin, st.macro.anchor('chip'), V1.macro.parts[1], { id: 'quiz/v1/macro-chip', a: fade(T.light + 0.22), side: 1, dy: 110 });
+    }
+    if (s === 'S4') superCard(cin, V1.filmIt.title, { id: 'quiz/v1/film-it', y: 0.14, a: fade(T.light2 + 0.15), sub: V1.filmIt.sub });
+    if (s === 'S8') superCard(cin, V1.flicker, { id: 'quiz/v1/flicker', y: 0.13, a: fade(T.flickers + 0.12), w: P9 ? 0.9 : 0.74, size: P9 ? 40 : 38 });
+    if (s === 'S9a') partLabel(cin, P.rigScreen, V1.camPhone.title, { id: 'quiz/v1/cam-phone', a: fade(T.humans + 0.15), side: -1, dy: -130, sub: V1.camPhone.sub });
+    if (s === 'S9b') superCard(cin, V1.researchers, { id: 'quiz/v1/researchers', y: 0.13, a: fade(T.phone2 - 0.05) });
+    if (s === 'S12') superCard(cin, V1.ai, { id: 'quiz/v1/ai', y: 0.14, a: fade(st.plaque1 + 0.3), w: P9 ? 0.9 : 0.66 });
+    drawVerdict(cin, t, T.buzz, 'buzz');
   },
-  lyrics: () => ({ ...VOICES }),
+
+  samples: (ctx, t) => {
+    const st = ST.get(ctx);
+    if (!st) return 8;
+    const s = shotAt(st.T, t).s;
+    return s === 'S3' ? 14 : s === 'S12' || s === 'S4' ? 10 : 8;
+  },
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    if (!st) return 0.5;
+    const s = shotAt(st.T, t).s;
+    return s === 'S7' || s === 'S12' ? 0.3 : 0.5;
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const st = ST.get(ctx);
+    const P9 = ctx.cin.portrait;
+    if (!st) return { ...VOICES };
+    const s = shotAt(st.T, t).s;
+    if (s === 'S8' || s === 'S9b') return { ...VOICES, place: P9 ? 0.86 : 0.9, scale: 0.92 };
+    if (s === 'S12') return { ...VOICES, place: P9 ? 0.82 : 0.86 };
+    return { ...VOICES, place: P9 ? 0.84 : 0.86 };
+  },
 };
 export default section;
+void hit;
