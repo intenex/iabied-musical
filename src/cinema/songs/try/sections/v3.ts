@@ -54,6 +54,9 @@ const TRAY = { x: -7.3, y: 1.6 };
 /** the rows of squares past the tray's front edge: A (16, the spill) and B (8, NEXT), their gaps below the rim */
 const ROW_A_DROP = 0.62;
 const ROW_B_DROP = 1.89;
+/** the 257th sort's rocking on the rim (rad) and its period (s: two beats at 165 BPM) */
+const TEETER = 0.22;
+const TEETER_PERIOD = 0.727;
 /** the brass odometer on the desk, left of the pad (its window faces the reader) */
 const ODO_AT = { x: -25.4, y: -6.4 };
 /** the odometer's front face (y) and the heights of its window and of its middle (page cm; the desk is z = -PAGE.padT) */
@@ -560,15 +563,15 @@ function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: num
   if (sh === 'S5') {
     // across the line: from the hijacked login screen to the right half, the four rule trays landing
     const a = frame(cin, [-2.5, 0.5, 0.5], 22, 16, [0.05, -0.7, 0.72], { fovL: 32, fovP: 50, low: L });
-    const b = frame(cin, [7.2, 1.2, 0.5], 18, 17, [0.0, -0.62, 0.8], { fovL: 32, fovP: 50, low: L });
-    return { v: drift(a, b, T.l5 - 0.06, T.ai), ap: 0.08 };
+    const b = P ? frame(cin, [7.2, 0.4, 0.5], 15.5, 19, [0.0, -0.62, 0.8], { fovP: 50, low: L }) : frame(cin, [7.2, 0.2, 0.5], 15, 12.5, [0.0, -0.76, 0.65], { fovL: 32, low: L });
+    return { v: drift(a, b, T.l5 - 0.06, T.login), ap: 0.07 };
   }
   if (sh === 'S6') {
     const close = (r: { x: number; y: number }, k: number) => frame(cin, [r.x - (P ? 0 : 0.2), r.y + 0.3, 0.6], 9.4 - k, 10 - k, [P ? 0 : 0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
     if (ft < T.wait - 0.04) return { v: drift(close(RULES[0], 0), close(RULES[0], 0.6), T.l6, T.wait), ap: 0.09 };
     if (ft < T.looking - 0.04) return { v: drift(close(RULES[2], 0), close(RULES[2], 0.6), T.wait, T.looking), ap: 0.09 };
-    const a = frame(cin, [7.0, -2.6, 0.5], 18, 22.6, [0.0, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
-    const b = frame(cin, [7.0, -2.8, 0.5], 17, 21.6, [0.0, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
+    const a = P ? frame(cin, [7.0, -2.6, 0.5], 16, 22.6, [0.0, -0.6, 0.8], { fovP: 50, low: L }) : frame(cin, [7.0, -2.9, 0.5], 15.8, 15.2, [0.0, -0.74, 0.67], { fovL: 32, low: L });
+    const b = P ? frame(cin, [7.0, -2.8, 0.5], 15.4, 21.6, [0.0, -0.6, 0.8], { fovP: 50, low: L }) : frame(cin, [7.0, -3.0, 0.5], 15, 14.6, [0.0, -0.74, 0.67], { fovL: 32, low: L });
     return { v: drift(a, b, T.looking, T.l7), ap: 0.07 };
   }
   if (sh === 'S7') {
@@ -681,10 +684,12 @@ function poseMain(s: St, t: number) {
       pose = dropPose(t, sp.rim, sp.from, { seed: i, h: 2.6, fall: 0.13 });
       if (pose && k === 0 && t > sp.rim + 0.15) {
         // the 257th teeters: rocking on the rim's edge, over the drop
-        const a = t - sp.rim;
-        _e.set(-0.18 - 0.12 * Math.sin(a * 9) * Math.exp(-a * 0.4), 0, 0.03);
+        // it rocks over the drop on every other beat, nowhere to go
+        const a = t - sp.rim - 0.15;
+        _e.set(-0.2 - TEETER * Math.sin((a * Math.PI * 2) / TEETER_PERIOD) * Math.min(1, a * 4), 0, 0.04);
         pose.q = new THREE.Quaternion().setFromEuler(_e);
-        pose.pos.y -= 0.12;
+        pose.pos.y -= 0.16;
+        pose.pos.z += 0.06 * Math.abs(Math.sin((a * Math.PI * 2) / TEETER_PERIOD));
       }
     } else pose = tumblePose(t, sp.t0, sp.t1, sp.from, sp.to, { seed: i, arc: 0.9 });
     if (!pose) {
@@ -896,7 +901,7 @@ function poseAI(s: St, t: number) {
   const g = seg(t, T.l5 - 0.2, T.rule + 0.2) * (1 - seg(t, T.l7 - 0.1, T.l7 + 0.2));
   aiGlow.visible = g > 0.001;
   aiGlow.children.forEach((c, i) => (((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = g * (0.8 + 0.2 * Math.sin(t * 2.7 + i))));
-  aiLight.intensity = 160 * g;
+  aiLight.intensity = 95 * g;
   // the AIs in the sealed box: a blue point; the search along the walls; the skip; the way out
   const shown = t > T.ais - 0.1;
   dot.visible = shown;
