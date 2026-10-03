@@ -45,6 +45,8 @@ import { caption, tag, ledger, env } from './v1-hud.ts';
 /** the spare field's level while the task runs alone, and the wake's speed (m/s) after "free" */
 const SPARE_DIM = 0.06;
 const WAKE_SPEED = 90;
+/** seconds of each curl's path the exposure shows (its period is 5 s, so ~a whole spiral) */
+const CURL_EXPOSURE = 4.6;
 /** P1: behind the tripod, down the aisle to the cluster; push (m) */
 const P1_CAM = {
   l: { pos: new THREE.Vector3(1.55, 2.05, -6.6), tgt: new THREE.Vector3(-0.4, 1.6, -19), fov: 36 },
@@ -62,11 +64,8 @@ const P2B_CAM = {
   l: { s: 30, col: 25, off: new THREE.Vector3(0.0, 0.05, 0.24), fov: 24 },
   p: { s: 30, col: 24, off: new THREE.Vector3(0.0, 0.06, 0.29), fov: 44 },
 };
-/** P3: over the rack tops among the spare field */
-const P3_CAM = {
-  l: { pos: new THREE.Vector3(1.4, 3.9, -23), tgt: new THREE.Vector3(-7, 4.4, -47), fov: 46, drift: new THREE.Vector3(-1.2, 0.3, -1.5) },
-  p: { pos: new THREE.Vector3(1.0, 3.9, -23), tgt: new THREE.Vector3(-5, 4.8, -45), fov: 70, drift: new THREE.Vector3(-0.9, 0.3, -1.5) },
-};
+/** P3: the push (m) down the main aisle into P4's start, as the spare field's curls rise */
+const P3_PUSH = 1.6;
 /** P4: the tilt up to the skylight */
 const P4_CAM = {
   l: { pos: new THREE.Vector3(0.6, 2.2, -27), a: new THREE.Vector3(-1, 3.5, -44), b: new THREE.Vector3(0, 9.6, -37), fov: 50 },
@@ -117,7 +116,7 @@ const section: CinemaSection = {
     const split = log.jobs.find((j) => j.text.startsWith('GPUs ON TASK'));
     const st = streams();
     const mt = maths(PRE1.maths, HALL.slots.task.clone(), T.thirteen + 0.15, T.freeEnd);
-    const cu = curls(hall, T.i - 0.6, T.be, 420);
+    const cu = curls(hall, T.i - 1.2, T.be, 200);
     const haze = new HazeGlow();
     ctx.group.add(st.mesh, mt.mesh, cu.mesh, haze.group);
     ST.set(ctx, { T, hall, log, wake, streams: st, maths: mt, curls: cu, haze, begin: nightAnchors(ctx.clock)[0][0], splitLine: split?.lines[0] ?? -1 });
@@ -153,13 +152,14 @@ const section: CinemaSection = {
       const pos = tgt.clone().add(c.off).add(V(-0.01 * drift, 0, -0.02 * drift));
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.0007, focus: pos.distanceTo(tgt) });
     } else if (s === 'P3') {
-      const c = P3_CAM[k];
-      const u = move(t, a, b + 0.5, { pIn: 1.2, pOut: 1.2 });
-      const pos = c.pos.clone().addScaledVector(c.drift, u);
-      cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.02, focus: 14 });
+      // low in the main aisle among the waking racks, pushing in as the curls rise (P4 continues the move)
+      const c = P4_CAM[k];
+      const u = move(t, a - 0.2, b, { pIn: 1.3, pOut: 1 });
+      const pos = c.pos.clone().add(V(0, 0, P3_PUSH * (1 - u)));
+      cin.shot(pos, c.a, { fov: c.fov, aperture: 0.015, focus: 12 });
     } else {
       const c = P4_CAM[k];
-      const u = move(t, a, b - 0.4, { pIn: 1.6, pOut: 1.8 });
+      const u = move(t, a, b - 0.4, { pIn: 1, pOut: 1.8 });
       const tgt = c.a.clone().lerp(c.b, u);
       const pos = c.pos.clone().add(V(0, 0.6 * u, -1.5 * u));
       cin.shot(pos, tgt, { fov: c.fov, aperture: 0.015, focus: 12 });
@@ -172,9 +172,12 @@ const section: CinemaSection = {
     // ---- the field: the task cluster flares gold on "Thirteen", the rest dims; on "free" the wake
     const split = smooth(seg(t, T.thirteen - 0.05, T.thirteen + 0.35));
     st.wake.uDim.value = 1 - (1 - SPARE_DIM) * split;
+    st.wake.uGoldTint.value = split;
     st.wake.uWakeR.value = t < T.free ? 0 : (t - T.free) * WAKE_SPEED;
     const rise = smooth(seg(t, T.beEnd, T.t1));
-    st.haze.update({ gold: split, dim: st.wake.uDim.value, wakeR: st.wake.uWakeR.value, gain: s === 'P2' ? 1.3 : 0.45 });
+    // the haze glow is seen from above only (P2); from below its sheets would read as a ceiling
+    st.haze.update({ gold: split, dim: st.wake.uDim.value, wakeR: st.wake.uWakeR.value, gain: s === 'P3' ? 0.28 : 1.3 });
+    st.haze.group.visible = s === 'P2';
     hall.update(cin, {
       t,
       field: {
@@ -199,7 +202,7 @@ const section: CinemaSection = {
     st.maths.update(t, { exposure: 99, open, gain: s === 'P1' || s === 'P2' ? 1 : 0, tailFade: 0 }, cin.pxH);
     st.maths.mesh.visible = s === 'P1' || s === 'P2';
     (st.curls.mat.uniforms.uRise as { value: number }).value = rise;
-    st.curls.update(t, { exposure: 2.6, open, gain: 1 + 0.6 * rise, tailFade: 0.6 }, cin.pxH);
+    st.curls.update(t, { exposure: CURL_EXPOSURE, open, gain: 1 + 0.6 * rise, tailFade: 0.5 }, cin.pxH);
     st.curls.mesh.visible = s === 'P3' || s === 'P4';
   },
 

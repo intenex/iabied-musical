@@ -72,10 +72,10 @@ const CURL_GLSL = /* glsl */ `
     float P = 5.0;
     float u = mod(age + B.z * P, P);
     float climb = B.w * (1.0 + 2.6 * uRise);
-    float r = B.x * (0.25 + 0.75 * smoothstep(0.0, 3.0, u)) * (1.0 + 0.25 * sin(u * 0.7 + seed * 6.0));
-    float th = u * B.y * 6.2832 + seed * 6.2832;
+    float r = B.x * (0.15 + 0.85 * smoothstep(0.0, 4.5, u));
+    float th = u * (0.35 + B.y) * 6.2832 + seed * 6.2832;
     // wander: the axis leans and drifts
-    vec3 lean = vec3(sin(seed * 9.0 + u * 0.3), 0.0, cos(seed * 7.0 + u * 0.25)) * u * 0.22;
+    vec3 lean = vec3(sin(seed * 9.0), 0.0, cos(seed * 7.0)) * u * 0.12;
     vec3 p = vec3(A.x, A.y + u * climb, A.z) + lean + vec3(cos(th) * r, 0.0, sin(th) * r);
     p.y = min(p.y, 8.8);
     float lv = step(0.0, age) * smoothstep(0.0, 0.6, u) * (1.0 - smoothstep(P - 0.8, P, u));
@@ -83,7 +83,7 @@ const CURL_GLSL = /* glsl */ `
   }`;
 
 export function curls(hall: ShHall, born0: number, born1: number, n = 650) {
-  const tr = new Trails({ count: n, segments: 72, glsl: CURL_GLSL, uniforms: { uRise: { value: 0 } } });
+  const tr = new Trails({ count: n, segments: 140, glsl: CURL_GLSL, uniforms: { uRise: { value: 0 } } });
   const a = new THREE.Vector3();
   const task = HALL.slots.task;
   for (let i = 0; i < n; i++) {
@@ -96,11 +96,12 @@ export function curls(hall: ShHall, born0: number, born1: number, n = 650) {
     }
     const born = born0 + (born1 - born0) * Math.pow(h1(i * 3.7), 1.3);
     const violet = h1(i * 5.5) < 0.18;
-    tr.setData(i, [a.x, 2.45, a.z, born], [0.25 + 0.5 * h1(i * 2.2), 0.12 + 0.25 * h1(i * 6.6), h1(i * 8.8), 0.35 + 0.4 * h1(i * 4.4)], {
+    tr.setData(i, [a.x, 2.45, a.z, born], [0.45 + 0.7 * h1(i * 2.2), 0.1 + 0.16 * h1(i * 6.6), h1(i * 8.8), 0.3 + 0.35 * h1(i * 4.4)], {
       ...(violet ? TRAIL.violet : TRAIL.blue),
-      width: 0.02 + 0.02 * h1(i * 9.1),
-      intensity: 0.8 + 0.6 * h1(i * 7.3),
-      speedRef: 4,
+      width: 0.03 + 0.025 * h1(i * 9.1),
+      intensity: 1.0 + 0.6 * h1(i * 7.3),
+      speedRef: 6,
+      head: 0.8,
       seed: h1(i * 12.7),
     });
   }
@@ -109,9 +110,9 @@ export function curls(hall: ShHall, born0: number, born1: number, n = 650) {
 
 /** the field's colouring for the split (see the header); uniforms: uWakeC (vec3), uWakeR, uDim */
 export const WAKE_GLSL = /* glsl */ `
-  uniform vec3 uWakeC; uniform float uWakeR; uniform float uDim;
+  uniform vec3 uWakeC; uniform float uWakeR; uniform float uDim; uniform float uGoldTint;
   vec3 fieldColor(vec3 p, float id, float grp, float seed, float t, vec3 c){
-    if (grp > 0.5) return c;
+    if (grp > 0.5) return c * mix(vec3(1.0), vec3(1.25, 0.95, 0.5), uGoldTint);
     float d = distance(p.xz, uWakeC.xz);
     float lit = 1.0 - smoothstep(uWakeR - 4.0, uWakeR, d);
     // the wave front itself flares as it passes
@@ -123,6 +124,7 @@ export const wakeUniforms = () => ({
   uWakeC: { value: HALL.slots.task.clone() },
   uWakeR: { value: 0 },
   uDim: { value: 1 },
+  uGoldTint: { value: 0 },
 });
 
 export { SH };
