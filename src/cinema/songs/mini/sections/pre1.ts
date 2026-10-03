@@ -62,6 +62,10 @@ const CAPTION = { l: { y: 64, w: 760, h: 92, k: 2.0, x: 0.5 }, p: { y: 196, w: 9
 const LYRIC_X = 0.27;
 /** the screen's brightness in these close shots (a white bubble at full brightness blooms out) */
 const BRIGHT = 0.78;
+/** where the thumb waits (A's default: beside the right edge, off the glass) */
+const THUMB_REST = { x: 430, y: 490, lift: -2 };
+/** A's soft city bokeh behind the phone, for depth in the close shots */
+const BACKDROP = 0.7;
 
 type Shot = 'P1' | 'P2' | 'P3';
 function bounds(T: Pre1Times) {
@@ -111,8 +115,8 @@ const section: CinemaSection = {
     cin.scene.background = new THREE.Color(0, 0, 0);
     const tTap = T.know2 + TAP_AFTER;
     const chip = chipCentre();
-    const thumb = shot === 'P1' && t > tTap - 0.7 ? phone.tapAt(t, [{ x: chip.x, y: chip.y, t: tTap }], { x: 372, y: 826 }) : null;
-    phone.update(t, { pose: 'held', thumb, taps: [tTap], rest: { x: 372, y: 826, lift: 12 }, shake: 0.004, bright: BRIGHT });
+    const thumb = shot === 'P1' && t > tTap - 0.7 ? phone.tapAt(t, [{ x: chip.x, y: chip.y, t: tTap }], THUMB_REST) : null;
+    phone.update(t, { pose: 'held', thumb, taps: [tTap], rest: THUMB_REST, shake: 0.004, bright: BRIGHT, backdrop: shot === 'P2' ? 0.4 : BACKDROP });
 
     let pos: THREE.Vector3;
     let tgt: THREE.Vector3;

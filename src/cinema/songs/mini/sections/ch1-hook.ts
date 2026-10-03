@@ -88,9 +88,9 @@ const LYRIC_X = 0.27;
 /** ch2 CHIP opens close on the RESOURCES widget and the news (fill, aim in UI points), then tilts to CHIP_CAM */
 const CHIP_RES = { fill: { l: 1.9, p: 1.02 }, aimY: { l: 190, p: 250 } };
 /** where the thumb waits (UI points, lift mm) until it reaches for a chip */
-const THUMB_REST = { x: 374, y: 828, lift: 12 };
-/** ONE: the thumb waits high on the right, clear of the bubble */
-const THUMB_REST_ONE = { x: 380, y: 520, lift: 14 };
+const THUMB_REST = { x: 430, y: 490, lift: -2 };
+/** close room shots: A's soft city bokeh behind the phone (depth where the room is black) */
+const BACKDROP = 0.7;
 /** RIPPLE: the ripple's speed (m/s) and the camera */
 const RIPPLE_SPEED = 230;
 const RIPPLE_CAM = { l: { a: V(-90, 130, 130), b: V(-84, 124, 118), look: V(0, 10, -10), fov: 38 }, p: { a: V(-90, 140, 140), b: V(-84, 134, 128), look: V(0, 14, -10), fov: 56 } };
@@ -434,7 +434,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
       } else if (shot === 'CHIP') {
         const L = suggestLayout(CHIP_RECT).chip;
         const thumb = t > T.ais - 0.65 ? phone.tapAt(t, [{ x: L.x + L.w * 0.62, y: L.y + L.h / 2, t: T.ais }], THUMB_REST) : null;
-        phone.update(t, { pose: 'held', thumb, taps: [T.ais], rest: THUMB_REST, shake: 0.004, bright: 0.85 });
+        phone.update(t, { pose: 'held', thumb, taps: [T.ais], rest: THUMB_REST, shake: 0.004, bright: 0.85, backdrop: BACKDROP });
         const fovC = P ? 34 : 26;
         const u = smooth(seg(t, b.chip, b.ripple));
         // ch2: start close on the RESOURCES widget and the news (it has grown all through v2), tilt down to the
@@ -458,7 +458,7 @@ export function hookSection(cfg: HookCfg): CinemaSection {
         const p0 = T.post[0];
         const tEnd = cfg.drift ? b.drift : T.end;
         const beatCut = !cfg.drift && p0 ? smooth(seg(t, p0.t1 + 0.1, T.end - 0.15)) : 0;
-        phone.update(t, { pose: 'held', bright: 0.85 * (1 - 0.8 * beatCut), rest: THUMB_REST_ONE, shake: 0.004 });
+        phone.update(t, { pose: 'held', bright: 0.85 * (1 - 0.8 * beatCut), rest: THUMB_REST, shake: 0.004, backdrop: BACKDROP * (1 - beatCut) });
         const u = smooth(seg(t, b.one + 1.2, tEnd));
         const F0 = phone.framing('screen', { fill: P ? 1.35 : 1.9, v: 0.84, fov: P ? 34 : 26 });
         const F1 = phone.framing('overShoulder');
