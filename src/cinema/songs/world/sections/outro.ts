@@ -45,6 +45,8 @@ const PUSH = 0.68;
 const BIRD_CAM = { off: new THREE.Vector3(-0.35, 0.12, 3.4), fov: 30, pfov: 46 };
 /** the end card fades up this long after the drop */
 const CARD_LAG = 1.0;
+/** the camera's far clip (the film's default; br raises it for its night) */
+const FAR = 400;
 
 let view: View;
 let coda: Coda;
@@ -77,6 +79,8 @@ const section: CinemaSection = {
     const t = sub.t;
     const cin = ctx.cin;
     const shot = shotAt(sub.frameT);
+    // br raises the far clip for its night sky; frames render out of order, so pin ours every sub-frame
+    cin.camera.far = FAR;
     view.group.visible = shot === 'view';
     if (shot === 'view') {
       coda.root.visible = false;
