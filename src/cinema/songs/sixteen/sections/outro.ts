@@ -403,7 +403,8 @@ const section: CinemaSection = {
       aperture = 0.004;
     } else if (shot === 'O8') {
       const c = EXT.cams.morning[k];
-      pos = c.pos.clone().add(V3(0, -2, -14).multiplyScalar(1 - u)).add(EXT_AT);
+      // a slow push in across the car park
+      pos = c.pos.clone().add(c.pos.clone().sub(c.tgt).normalize().multiplyScalar(5 * (1 - u))).add(EXT_AT);
       tgt = c.tgt.clone().add(EXT_AT);
       fov = c.fov;
       aperture = 0.02;

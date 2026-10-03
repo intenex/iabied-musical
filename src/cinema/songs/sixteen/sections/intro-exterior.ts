@@ -4,6 +4,7 @@ import { NOISE } from '../../../glsl/common.glsl.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { loadCanvasFonts, CF } from '../../../heroes/ic-studio.ts';
 import { Trails } from '../../../heroes/sh-trails.ts';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { SH } from '../palette.ts';
 import { INTRO } from '../copy.ts';
 
@@ -30,7 +31,7 @@ export const EXT = {
     /** the push in toward the sign and the door glass */
     door: { l: { pos: new THREE.Vector3(-8, 4.2, 36), tgt: new THREE.Vector3(3, 2.2, 8), fov: 36 }, p: { pos: new THREE.Vector3(-7, 4.4, 38), tgt: new THREE.Vector3(3, 3.4, 8), fov: 56 } },
     /** high and wide in the morning: the whole site, the hall behind, the road out */
-    morning: { l: { pos: new THREE.Vector3(34, 5.5, 50), tgt: new THREE.Vector3(-6, 4.5, -8), fov: 40 }, p: { pos: new THREE.Vector3(30, 6, 56), tgt: new THREE.Vector3(-4, 7, -8), fov: 62 } },
+    morning: { l: { pos: new THREE.Vector3(-12, 1.8, 42), tgt: new THREE.Vector3(8.5, 3.0, 10), fov: 40 }, p: { pos: new THREE.Vector3(-8, 1.8, 44), tgt: new THREE.Vector3(5, 4.6, 14), fov: 62 } },
   },
 };
 
@@ -151,7 +152,22 @@ const GROUND_FRAG = /* glsl */ `
     }
     vec3 sky = mix(vec3(0.3, 0.38, 0.55), vec3(0.55, 0.5, 0.48), 0.3) * 0.55;
     lit += (sky * 0.7 + vec3(1.0, 0.66, 0.4) * 5.0 * sunD.y * sh) * uDawn;
+    // asphalt detail: sealed crack lines (tar snakes) and patched rectangles
+    float crack = 1.0 - smoothstep(0.0, 0.035, abs(fbm3(vec3(q * 0.35, 9.0)) - 0.5) * 2.0 * 3.0);
+    base *= 1.0 - 0.45 * crack * step(0.3, vnoise(vec3(q * 0.2, 4.0)));
+    vec2 pc = floor(q / vec2(7.0, 4.0));
+    float patchA = step(0.86, hash12(pc)) * step(0.15, fract(q.x / 7.0)) * step(fract(q.x / 7.0), 0.75) * step(0.2, fract(q.y / 4.0)) * step(fract(q.y / 4.0), 0.8);
+    base *= 1.0 - 0.25 * patchA;
     vec3 col = base * lit * 3.0;
+    // morning dew and a few puddles: the low sun glints off the wet asphalt toward the camera
+    vec3 Vd = normalize(cameraPosition - vW);
+    vec3 Rd = reflect(-Vd, vec3(0.0, 1.0, 0.0));
+    float puddle = smoothstep(0.62, 0.68, fbm3(vec3(q * 0.18, 2.0)));
+    float wet = 0.1 + 0.9 * puddle;
+    float glint = pow(max(dot(Rd, normalize(vec3(0.82, 0.22, -0.53))), 0.0), mix(60.0, 400.0, puddle));
+    vec3 skyR = mix(vec3(0.75, 0.55, 0.4), vec3(0.3, 0.38, 0.55), smoothstep(0.0, 0.5, Rd.y));
+    col = mix(col, skyR * 0.35 * uDawn, puddle * 0.7 * uDawn);
+    col += vec3(1.0, 0.75, 0.5) * glint * wet * uDawn * mix(0.15, 2.0, puddle);
     // a faint dew sheen toward the lamps
     vec3 V = normalize(cameraPosition - vW);
     col += vec3(1.0, 0.6, 0.3) * pow(1.0 - V.y, 6.0) * 0.02 * uLamp;
@@ -182,6 +198,13 @@ const FACADE_FRAG = /* glsl */ `
     vec3 sky = mix(skyN, skyD * 0.75, uDawn);
     vec3 glass = sky * (0.55 + 0.6 * pow(1.0 - abs(dot(N, V)), 2.0)) * (0.8 + 0.2 * rnd);
     // a few offices still lit (warm), and one floor of cool monitors; the control room's green strip
+    // office blinds: some panes half or fully down (light slatted bands), the rest show the dim office behind
+    float blind = step(0.55, hash12(id + 31.0)) * (0.35 + 0.65 * hash12(id + 47.0));
+    float slats = 0.85 + 0.15 * step(0.5, fract(f.y * 22.0));
+    vec3 blindC = mix(vec3(0.02, 0.02, 0.022), vec3(0.42, 0.38, 0.32) * (0.4 + 0.8 * uDawn), 1.0) * slats;
+    float inBlind = step(1.0 - blind, 1.0 - f.y) * step(0.22, f.y);
+    vec3 office = vec3(0.02, 0.022, 0.024) + vec3(0.18, 0.2, 0.22) * step(0.82, f.y) * step(0.3, fract(f.x * 3.0)) * uDawn * 0.4;
+    glass = mix(glass + office * 0.6, blindC, inBlind * 0.9);
     float lit = step(0.86, rnd) * uWindows * step(0.5, f.y) * (1.0 - span);
     vec3 warm = vec3(1.0, 0.75, 0.45) * (0.8 + 0.4 * hash12(id + 3.0)) * 1.4;
     float green = step(-6.0, vW.x) * step(vW.x, 6.0) * step(1.0, id.y) * step(id.y, 1.0) * uWindows;
@@ -242,6 +265,7 @@ export class Exterior {
   private trails: Trails;
   private sky: THREE.ShaderMaterial;
   private hemi!: THREE.HemisphereLight;
+  private cars!: THREE.Group;
   private sun!: THREE.DirectionalLight;
 
   static async create(cin: Cinema) {
@@ -263,8 +287,9 @@ export class Exterior {
     const pools: THREE.Vector4[] = [];
     const poles: THREE.Vector3[] = [];
     for (let i = 0; i < 10; i++) {
-      const x = -26 + (i % 5) * 12.5;
-      const z = i < 5 ? 10 : 30;
+      // along the building front (z 4) and down the exit road's inside edge (x 24): the car park's middle stays open
+      const x = i < 6 ? -27 + i * 10 : 24;
+      const z = i < 6 ? 4 : 10 + (i - 6) * 10;
       poles.push(new THREE.Vector3(x, 0, z));
       pools.push(new THREE.Vector4(x, 0, z, 6.5));
     }
@@ -371,6 +396,29 @@ export class Exterior {
       head.position.set(p.x + 0.85, 7.92, p.z);
       G.add(pole, arm, head);
     }
+    // three cars parked by the entrance: the first engineers are back in the morning (hidden at night)
+    this.cars = new THREE.Group();
+    const paint = ['#5a1f1c', '#22313f', '#8c8f93'];
+    for (let i = 0; i < 3; i++) {
+      const car = new THREE.Group();
+      const body = std2(cin, paint[i], 0.35, 0.6);
+      const glassM = std2(cin, '#0d1014', 0.08, 0.2, 0.9);
+      const lower = new THREE.Mesh(new RoundedBoxGeometry(1.8, 0.62, 4.4, 4, 0.18), body);
+      lower.position.y = 0.58;
+      const cabin = new THREE.Mesh(new RoundedBoxGeometry(1.62, 0.55, 2.3, 4, 0.2), glassM);
+      cabin.position.set(0, 1.12, -0.2);
+      car.add(lower, cabin);
+      for (const [x, z] of [[-0.82, 1.4], [0.82, 1.4], [-0.82, -1.4], [0.82, -1.4]]) {
+        const w = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 18), std2(cin, '#0b0b0b', 0.7, 0.1));
+        w.rotation.z = Math.PI / 2;
+        w.position.set(x, 0.33, z);
+        car.add(w);
+      }
+      car.position.set(-9.1 + i * 2.6, 0, 11 + (i % 2) * 0.3);
+      car.rotation.y = (i - 1) * 0.04;
+      this.cars.add(car);
+    }
+    G.add(this.cars);
     // a tree line behind the site (silhouettes)
     const treeM = new THREE.MeshBasicMaterial({ color: '#030405' });
     for (let i = 0; i < 70; i++) {
@@ -431,20 +479,30 @@ export class Exterior {
     const d = o.dawn ?? 0;
     for (const m of this.mats) m.uniforms.uDawn.value = d;
     this.hemi.intensity = 1.2 * d;
+    this.cars.visible = d > 0.2;
     this.sun.intensity = 2.5 * d;
     const fac = this.mats.find((m) => m.uniforms.uWindows);
     if (fac) fac.uniforms.uWindows.value = o.windows ?? 1;
     const gm = this.mats.find((m) => m.uniforms.uLamp);
+    // the lamps' photocells switch them off as the sky brightens
+    const lampOn = Math.max(0, 1 - d * 2.2);
     if (gm) {
-      gm.uniforms.uLamp.value = 1 - d;
+      gm.uniforms.uLamp.value = lampOn;
       gm.uniforms.uOrigin.value.copy(this.group.position);
     }
-    this.lampMat.color.setRGB(2.5 * (1 - d), 1.6 * (1 - d), 0.8 * (1 - d));
+    this.lampMat.color.setRGB(2.5 * lampOn + 0.05, 1.6 * lampOn + 0.05, 0.8 * lampOn + 0.05);
     this.signMat.color.setScalar(2.2 * (o.sign ?? 1) * (1 - 0.6 * d));
     this.beaconMat.color.copy(lin(SH.standby)).multiplyScalar(5 * (1 - 0.7 * d));
     this.trails.mesh.visible = (o.carsT ?? -1) >= 0;
     this.trails.update(o.carsT ?? 0, { exposure: 999, tailFade: 0, gain: 1 - d }, o.pxH);
   }
+}
+
+function std2(cin: Cinema, color: string, rough: number, metal: number, env = 0.5) {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal });
+  m.envMap = cin.envMap;
+  m.envMapIntensity = env;
+  return m;
 }
 
 function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
