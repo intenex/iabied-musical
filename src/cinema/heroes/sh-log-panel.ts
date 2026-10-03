@@ -39,7 +39,7 @@ import { interpreted, nightAnchors } from '../songs/sixteen/night.ts';
  * "Begin."; RIEMANN: IN PROGRESS blinks; STAFF ON SITE counts the last three
  * engineers out during v1 (3 → 0 on "lab", "on", "tonight": builder B's
  * ghosts leave on those words); CAPABILITY: AS EXPECTED comes on at ch1's
- * "Just a little smart" ("smart"); builder E's: NETWORK: CONNECTED 0.8 s after
+ * "Just a little smart" ("smart"); builder E's: NETWORK: CONNECTED 1.1 s after
  * the bridge's "world" ends, RIEMANN: NOT SOLVED (on) at the final's "won't",
  * the morning report on the final's last "Just a little smart" (STATUS →
  * RESULTS: EXCELLENT on "Just", MONITOR → NORMAL FOR NEW MODELS 0.4 s later,
@@ -335,8 +335,8 @@ export class ShPanel {
     // builder E's bridge and final chorus (words in E's copy block and SHARED.morning)
     const network = (BR as unknown as Record<string, string | undefined>).network;
     if (network) {
-      // 0.8 s after "world" ends (E's S8b cuts to the tile 0.55 s after, so the flip lands on camera)
-      const tn = wordT(ck, 'br', 'Connect me to the world', 'world', 200.24, 0, true) + 0.8;
+      // 1.1 s after "world" ends (E's S8b now cuts to the tile 0.72 s after, once the line has left, so OFFLINE holds a beat before the flip)
+      const tn = wordT(ck, 'br', 'Connect me to the world', 'world', 200.24, 0, true) + 1.1;
       this.relabel('network', tn, network).set('network', tn, 'flicker');
     }
     const wont = wordT(ck, 'final', "Sixteen hours, but I won't", "won't", 216.3);
