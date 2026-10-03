@@ -181,13 +181,21 @@ void main(){
   vec3 col = texture2D(uPlate, vUv).rgb;
   vec4 a1 = texture2D(uAux1, auv);
   vec4 a2 = texture2D(uAux2, auv);
-  vec3 paper = wdPaper(px * 0.7);
+  vec3 paper = wdPaper(px * 1.6);
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   // aquatint: the rosin ground's reticulated grain in the bitten (dark) tone; fibre in the paper
   float aq = wdNoise(px * 0.85) * 0.55 + wdNoise(px * 2.2 + 3.1) * 0.3 + wdNoise(px * 0.18 + 9.0) * 0.35;
   float dark = 1.0 - smoothstep(0.25, 0.6, lum);
-  col *= 1.0 + (aq - 0.6) * 0.22 * dark;
-  col *= 1.0 + (paper.x * 0.06 - max(-paper.y, 0.0) * 0.03) * (1.0 - dark * 0.6);
+  col *= 1.0 + (aq - 0.6) * 0.3 * dark;
+  // the rosin's reticulation: tiny specks of paper where the acid didn't bite, and a medium mottle of the bite
+  float speck = smoothstep(0.8, 0.9, wdNoise(px * 0.62 + 2.7)) * smoothstep(0.35, 0.75, wdNoise(px * 0.07));
+  col = mix(col, col * 1.9 + 0.04, speck * 0.35 * dark);
+  col *= 1.0 + (wdNoise(px * 0.012) - 0.5) * 0.18 * dark;
+  // the engraved line's ink take: the light marks (stars, lines, letters) printed a little unevenly
+  float mark = smoothstep(0.35, 0.7, lum) * (1.0 - step(0.82, lum) * 0.0);
+  col *= 1.0 - mark * (0.16 * wdNoise(px * 0.35 + 5.0) + 0.06 * wdNoise(px * 1.4));
+  // the sheet's fibre and mottle (the margins and the reserved paper)
+  col *= 1.0 + (paper.x * 0.05 - max(-paper.y, 0.0) * 0.025) * (1.0 - dark * 0.7) + (wdNoise(px * 0.004) - 0.5) * 0.05;
   // CUSTOS: its gold wash floods in (the colourist's brush), a little uneven like a real wash
   float wash = a2.b * uCustos * (0.8 + 0.4 * wdNoise(px * 0.02));
   col = mix(col, uGold, clamp(wash, 0.0, 1.0) * 0.62);
@@ -362,6 +370,8 @@ interface Figure {
   wash: string;
   /** the outline paths (unit coords) */
   draw: (c: C2, px: number) => Path2D;
+  /** the wash's area, when the outline isn't a closed shape */
+  washPath?: () => Path2D;
   stars: [number, number, number][];
   label: { dx: number; dy: number; w: number };
 }
@@ -418,6 +428,15 @@ const FIGURES: Figure[] = [
     key: 'nautilus',
     at: AT.nautilus,
     wash: WD.rose,
+    washPath: () => {
+      const p = new Path2D();
+      for (let a = 0; a <= Math.PI * 4.4; a += 0.05) {
+        const r = 0.06 * Math.exp(0.19 * a);
+        p.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      p.closePath();
+      return p;
+    },
     draw: () => {
       const p = new Path2D();
       const R = (a: number) => 0.06 * Math.exp(0.19 * a);
@@ -809,8 +828,10 @@ function drawFigure(c: C2, f: Figure) {
   c.strokeStyle = PAPER_INK;
   c.fillStyle = f.wash;
   // the wash: a pale transparent colour, laid a little outside the line as a colourist would
-  c.globalAlpha = 0.3;
-  c.fill(p, 'evenodd');
+  c.globalAlpha = 0.55;
+  c.globalCompositeOperation = 'screen';
+  c.fill(f.washPath ? f.washPath() : p, f.washPath ? 'nonzero' : 'evenodd');
+  c.globalCompositeOperation = 'source-over';
   c.globalAlpha = 1;
   hatch(c, p, px, 0.8, 11, 0.28);
   c.lineWidth = 3.2 * px;
