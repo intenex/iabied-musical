@@ -15,6 +15,8 @@ export default hookSection({
   id: 'ch2',
   times: ch2Times,
   lit: 0.78,
+  /** as she starts singing (the windows light up one by one from here) */
+  lit0: 0.45,
   rippleOrigins: [
     { x: 120, z: -110, delay: 0.18 },
     { x: -130, z: -120, delay: 0.32 },

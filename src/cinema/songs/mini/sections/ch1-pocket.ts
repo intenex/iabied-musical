@@ -171,7 +171,7 @@ void main(){
   for (int i = 0; i < 3; i++){
     float fi = float(i);
     float yy = -1.6 - fi * 0.35 + 0.25 * p.x;
-    whisk += exp(-pow((p.y - yy) / 0.07, 2.0)) * smoothstep(1.6, -0.6, p.x) * 0.6;
+    whisk += exp(-pow((p.y - yy) / 0.09, 2.0)) * smoothstep(1.6, -0.6, p.x) * 0.3 * (0.6 + 0.4 * vn(p * 4.0 + fi));
   }
   float wear = clamp(0.25 * mott + whisk + (front ? 0.55 * exp(-edgeD / 0.09) : 0.0), 0.0, 1.0);
   float gap;
