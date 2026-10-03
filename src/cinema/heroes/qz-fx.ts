@@ -84,7 +84,9 @@ export class Deck {
       const tw = Math.round(size.w * 0.5);
       const th = Math.round(size.h * 0.5);
       const shader = { ...DECK_SHADER, uniforms: { ...THREE.UniformsUtils.clone(DECK_SHADER.uniforms), ...RIG } };
-      const r = new Reflector(g, { textureWidth: tw, textureHeight: th, clipBias: 0.002, shader: shader as never, multisample: 0 });
+      // pass the deck colour: three's Reflector otherwise overwrites the shader's `color` uniform with
+      // its own default grey (0x7F7F7F), about 60x too bright (found by No. 09's builder D)
+      const r = new Reflector(g, { textureWidth: tw, textureHeight: th, clipBias: 0.002, shader: shader as never, multisample: 0, color: DECK_SHADER.uniforms.color.value.getHex() });
       this.reflector = r;
       this.mat = r.material as THREE.ShaderMaterial;
       this.mat.uniforms.uTexel.value.set(1 / tw, 1 / th);
