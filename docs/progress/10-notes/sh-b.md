@@ -1,6 +1,6 @@
 # sh-b (builder B) · No. 10 v1 + pre1 + THE LOG · notes
 
-Last updated at the WRAP UP before the 03:20 PDT usage reset. Everything below is committed and pushed (HEAD 345100f or later); `npx tsc --noEmit -p .` is clean.
+Last updated after round 3 (post-reset). Everything below is committed and pushed (HEAD 345100f or later); `npx tsc --noEmit -p .` is clean.
 
 ## Done
 - **THE LOG** `src/cinema/heroes/sh-log.ts` (API in the file header and in EDIT.md › B), plus:
@@ -26,28 +26,33 @@ Last updated at the WRAP UP before the 03:20 PDT usage reset. Everything below i
   - P4: the rise to the skylight and the star arcs
 - Captions and tags use the house kit `heroes/sh-caption.ts` (through v1-hud.ts `caption()`/`tag()`). `ledger()` (the green-bar strip) is mine.
 
-## Rubric state (self, after round 2; not yet 4+ everywhere)
+## Round 3 (after the reset): done
+- v1: S1 reframed across the window (three ghosts and the door, shorter smear); S2a the printer alone on its stand; S3 low in the main aisle, banks out near to far; S5 a persistent web of arcs, GPU to GPU; S6 tracks the sum block; paper albedo 0.8.
+- pre1: the gold-tinted task cluster in P1; the haze glow only seen from above (P2); P3 a push down the main aisle with whole-spiral curls into P4; portrait framings for S1 and P2.
+- qa-fit is clean over 45.7–81.8 in both aspects. The EDIT.md block B shot table and recipes are committed (f472a14).
+
+## Rubric state (self, after round 3, full size, both aspects)
 Rows: Form / Light / Depth / Camera / Type / Sync / Idea / Lyrics / Clarity / Style.
 
 | shot | scores | note |
 |---|---|---|
-| v1 S6 sum | 4 / 3 / 4 / 3 / 4 / 4 / 4 / 4 / 4 / **4** | the strongest shot: a real printout |
-| v1 S4 macro | 3 / 4 / 4 / 3 / 4 / 4 / 4 / 4 / 4 / 3 | |
-| v1 S2b tile | 4 / 4 / 3 / 3 / 4 / 4 / 4 / 4 / 4 / 4 | |
-| v1 S1 ghosts | 3 / 3 / 3 / 3 / – / 4 / 3 / 4 / 3 / 3 | A rebuilt the ghosts (59da931); re-check |
-| v1 S3 banks | 3 / 3 / 3 / 3 / – / 4 / 3 / 4 / 3 / 3 | |
-| v1 S5 nerves | 3 / 3 / 3 / 3 / – / 4 / 3 / 4 / 4 / 3 | the arcs still read as scratches |
-| pre1 P2 | 3 / 4 / 3 / 3 / 3 / 4 / 4 / 4 / 4 / 3 | now reads: small gold cluster vs vast field, the wake at the lens |
-| pre1 P1, P3, P4 | about 3 | |
+| S1 ghosts | 4/4/4/4/–/4/4/4/4/4 | |
+| S2a printer | 4/4/4/4/–/4/4/4/4/4 | |
+| S2b tile | 4/4/4/4/4/4/4/4/4/4 | |
+| S3 banks | 4/4/4/4/–/4/4/4/4/4 | |
+| S4 macro | 4/4/4/3/4/4/4/4/4/4 | camera nearly static |
+| S5 web | 4/4/4/4/4/4/4/4/4/4 | |
+| S6 sum | 4/4/4/4/5/4/5/4/5/5 | |
+| P1 cluster | 4/4/4/4/4/4/4/4/4/4 | |
+| P2 split | 4/4/4/4/4/4/5/4/5/4 | |
+| P2b printout | 4/4/4/3/5/4/4/4/4/5 | |
+| P3 curls | 4/4/4/4/4/4/4/4/4/4 | |
+| P4 rise | 4/4/4/4/–/4/4/4/4/4 | |
 
-## Next, in order
-1. Re-render v1 + pre1 in both aspects after A's ghost/tripod rebuild (59da931) and C/E/A's latest. Check S1 portrait (the new framing) and S6/P2b portrait (wider, centre column 21/24).
-2. P1: make the gold cluster read harder. Maybe a lower, wider angle with the haze glow; the tripod is now a mahogany field camera, so keep it in frame as the anchor.
-3. S5: rebuild the nerves as fewer, brighter, thicker arcs with heads, settling on a clear wide image by "minds". S3: richer crane, banks clunking off with a visible flicker.
-4. P3: the curls are still busy; fewer, more elegant spirals; maybe a lower camera among the racks.
-5. S6: consider an in-world mechanical counter (a Veeder-Root totaliser on the printer stand) in place of the HUD ledger.
-6. THE LOG polish: paper lighting (warmer, a key from the troffer), ribbon re-ink cycle, the fan-fold stack's top page; and the panel up close. The window's tint needs a check at a raking angle.
-7. EDIT.md B block: a shot table for v1/pre1 (times, files, copy keys, constants) and recipes. Then `qa-fit` in both aspects; three full review rounds against docs/img/bar and ref/styles.
+## Next, if time allows
+- S4: a slow lateral track along the rail. The macro could also show the server's front bezel tag.
+- THE LOG polish: the fan-fold stack's top page; the ribbon re-ink cycle; the window's tint at a raking angle.
+- Refresh after other builders' hall/trail changes.
 
 ## Resume (commands)
 ```
