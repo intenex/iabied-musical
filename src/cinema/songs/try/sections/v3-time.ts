@@ -94,6 +94,8 @@ export function v3Times(ctx: SectionCtx) {
     billion2: wordT(L3, 'billion', 105.12, 1),
     never: wordT(L3, 'never', 105.62),
     stumble: wordT(L3, 'stumble', 105.9),
+    on: wordT(L3, 'on', 106.48),
+    it: wordT(L3, 'it', 106.64),
     blind: wordT(L3, 'blind', 106.76),
     l3End: L3?.t1 ?? 107.06,
     l4: L4?.t0 ?? 107.18,

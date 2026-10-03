@@ -6,7 +6,7 @@ import { minJerk } from '../../../kit/motion.ts';
 import { VOICES, SPACE } from '../look.ts';
 import { SHARED, V3 } from '../copy.ts';
 import { FT } from '../palette.ts';
-import { FtPage, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, type Stamp, type Ink } from '../../../heroes/ft-page.ts';
+import { FtPage, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { slipDraw, glowSprite, glowMaterial } from './a-art.ts';
 import { v3Times, type V3Times } from './v3-time.ts';
@@ -85,6 +85,8 @@ const CRASH_STAMPS = [
   { x: -11.2, y: -8.9, rot: -0.12 },
   { x: -8.0, y: -9.7, rot: 0.08 },
   { x: -10.6, y: -10.8, rot: -0.03 },
+  { x: -8.4, y: -11.8, rot: 0.14 },
+  { x: -11.6, y: -12.4, rot: -0.2 },
 ];
 const FOUND_STAMP = { x: -4.1, y: -6.4, w: 4.6, h: 1.3, rot: 0.05 };
 /** the low raking key across the type (warm, from the left, casting real shadows); a soft fill on the odometer's face */
@@ -211,7 +213,7 @@ const section: CinemaSection = {
     // the room darkens while the smarter searcher crosses (S4) and a little while the AI's glow hangs over the rules
     const dim = (t: number) =>
       LAMP_DIM *
-      (1 - (1 - DIM_SEARCH) * seg(t, T.l4 - 0.1, T.smarter) * (1 - seg(t, T.find + 0.3, T.l5 + 0.2))) *
+      (1 - (1 - DIM_SEARCH) * seg(t, T.l4 - 0.1, T.l4 + 0.35) * (1 - seg(t, T.find + 0.3, T.l5 + 0.2))) *
       (1 - (1 - DIM_RULES) * seg(t, T.l5, T.rule + 0.3) * (1 - seg(t, T.l7 - 0.1, T.l7 + 0.2)));
     const page = await FtPage.create(ctx.cin, { dim });
     page.writeHeader(-20, -10);
@@ -311,8 +313,8 @@ const section: CinemaSection = {
 
     const stamps: Stamp[] = [];
     stamps.push(page.stamp(V3.hijacked, { ...HIJACK_STAMP, t: T.hijack, seed: 21, until: T.l3 - 0.06 }));
-    const crashT = [T.never, T.stumble, T.blind];
-    CRASH_STAMPS.forEach((c, i) => stamps.push(page.stamp(V3.crash, { x: c.x, y: c.y, w: 3.6, h: 1.25, rot: c.rot, t: crashT[i], seed: 31 + i, until: T.l7 + 0.2 })));
+    const crashT = [T.never, T.stumble, T.on, T.it, T.blind];
+    CRASH_STAMPS.forEach((c, i) => stamps.push(page.stamp(V3.crash, { x: c.x, y: c.y, w: 3.6, h: 1.25, rot: c.rot, t: crashT[i], seed: 31 + i })));
     stamps.push(page.stamp(V3.found, { ...FOUND_STAMP, t: T.find, tool: true, color: FT.machine, seed: 41 }));
 
     // ------------------------------------------------ the odometer (on the desk, left of the pad)
@@ -382,7 +384,7 @@ const section: CinemaSection = {
 
     // ------------------------------------------------ the slips
     page.paper(slipDraw(V3.slip1, 'try/v3/slip1'), { ...SLIP1, t: T.letters, until: T.l5 - 0.1, tape: 'corners', curl: 0.02, drop: 0.3 });
-    page.paper(slipDraw(V3.slip4, 'try/v3/slip4'), { ...SLIP4, t: T.smarter, until: T.l5 + 0.5, tape: 'corners', curl: 0.02, drop: 0.3 });
+    page.paper(slipDraw(V3.slip4, 'try/v3/slip4'), { ...SLIP4, t: T.l4 + 0.05, until: T.l5 + 0.5, tape: 'corners', curl: 0.02, drop: 0.3 });
     page.paper(slipDraw(V3.slip6, 'try/v3/slip6'), { ...SLIP6, t: T.looking, tape: 'corners', curl: 0.02, drop: 0.3 });
 
     // ------------------------------------------------ 2026: the clipping, the sealed box, the skip, the escape
@@ -392,9 +394,12 @@ const section: CinemaSection = {
     const boxLbl = page.ink(V3.box, { x: (BOX.x0 + BOX.x1) / 2, y: BOX.y1 + 0.35, size: 0.34, align: 'center', t0: T.sealed, t1: T.tight + 0.25, weight: 0.045 });
     page.penFollow(boxLbl, { lead: 0.1, tail: 0.3 });
     // the note under the way out, an arrow up to the skip
-    const nx = BOX.x1 + 0.25, ny = BOX.skipY - 0.95;
-    page.ink(V3.hole, { x: nx, y: ny, size: 0.24, t0: T.nobody, t1: T.knew + 0.3, weight: 0.038, color: 'red' });
-    page.ink(arrowStrokes([nx + 0.5, ny + 0.38], [BOX.x1 + 0.12, BOX.skipY - 0.12], 0.18), { t0: T.knew + 0.3, t1: T.knew + 0.5, weight: 0.032, color: 'red' });
+    // (two short lines between the box and THE GAP, under the way out; they never cross the red line)
+    const nx = BOX.x1 + 0.3, ny = BOX.skipY - 0.85;
+    const [n1, n2] = V3.hole;
+    page.ink(n1, { x: nx, y: ny, size: 0.24, t0: T.nobody, t1: T.nobody + 0.3, weight: 0.038, color: 'red' });
+    page.ink(n2, { x: nx, y: ny - 0.42, size: 0.24, t0: T.nobody + 0.3, t1: T.knew + 0.3, weight: 0.038, color: 'red' });
+    page.ink(arrowStrokes([nx + 0.15, ny + 0.36], [BOX.x1 + 0.08, BOX.skipY - 0.1], 0.16), { t0: T.knew + 0.3, t1: T.knew + 0.5, weight: 0.032, color: 'red' });
     // the AIs: a blue point in the box from "AIs"; it feels along the walls from "sealed" and finds the skip on
     // "hole"; on "hacked" it goes out through it and a blue line runs to the red line
     const start: [number, number] = [(BOX.x0 + BOX.x1) / 2, (BOX.y0 + BOX.y1) / 2 - 0.2];
@@ -441,7 +446,7 @@ const section: CinemaSection = {
   update(ctx, sub: SubFrame) {
     const s = ST.get(ctx)!;
     const { cin } = ctx;
-    const { T, page } = s;
+    const { page } = s;
     const t = sub.t;
     cin.camera.near = FT_CAM.near;
     cin.camera.far = FT_CAM.far;
@@ -454,103 +459,17 @@ const section: CinemaSection = {
     poseMain(s, t);
     poseOdometer(s, t);
     poseRules(s, t);
-    const searcher = poseAI(s, t);
+    poseAI(s, t);
 
-    // ------------------------------------------------ camera
-    const sh = shotAt(T, sub.frameT);
+    // ------------------------------------------------ camera (cut on words; each sub-shot drifts slowly within itself)
     const kick = ctx.clock.audio.kickP(t) ?? 0;
     const impact = s.stamps.reduce((m, st) => Math.max(m, st.impact(t)), 0);
-    const L = 0.3;
-    let v: View;
-    let ap = 0.1;
-    const corner = (): View => frame(cin, [TRAY.x - s.tray.gridW / 2 + 1.2, TRAY.y + s.tray.y0 + 0.2, 0.7], 6.4, 3.4, [0.3, -0.8, 0.5], { fovL: 30, fovP: 40, low: L });
-    if (sh.s === 'S1') {
-      // macro on the card and the first slots (the TRIES counter behind); crane up and back as the flood fills the
-      // case; on "two-fifty-six" push into the front-left corner, where the 257th sort lands on the rim and teeters
-      const a = frame(cin, [TRAY.x - 1.6, TRAY.y + s.tray.gridH / 2 + 0.35, 0.8], 9.2, 3.7, [0.06, -0.72, 0.69], { fovL: 30, fovP: 40, low: L });
-      const b = frame(cin, [TRAY.x + 2.4, TRAY.y - 2.2, 0.4], 20, 15.5, [0.05, -0.62, 0.8], { fovL: 32, fovP: 46, low: L });
-      const u = minJerk(seg(t, T.twoEighty - 0.25, T.planned + 0.05));
-      v = mix(mix(a, b, u), corner(), minJerk(seg(t, T.twoFiftySix - 0.05, T.twoFiftySix + 0.6)));
-      ap = 0.11 - 0.05 * u;
-    } else if (sh.s === 'S2') {
-      // from the corner: low along the front rim as the spill tumbles toward us; then up over NEXT for "eight" and
-      // "hijack" (the stamp in frame)
-      const a = frame(cin, [TRAY.x + 0.2, TRAY.y + s.tray.y0 - 0.9, 0.5], 13, 6.5, [0.32, -0.8, 0.42], { fovL: 32, fovP: 46, low: L });
-      const b = frame(cin, [TRAY.x - 0.9, TRAY.y + s.tray.y0 - 2.2, 0.4], 13.4, 5.8, [0.08, -0.52, 0.85], { fovL: 32, fovP: 46, low: L });
-      v = mix(mix(corner(), a, minJerk(seg(t, sh.a, T.spill + 0.1))), b, minJerk(seg(t, T.over - 0.1, T.eight + 0.2)));
-      ap = 0.08;
-    } else if (sh.s === 'S3') {
-      if (sub.frameT < T.never - 0.14) {
-        // the whole odometer, its plaque reading the odds as they're sung (a slow push in)
-        const a = frame(cin, [ODO_AT.x, ODO_FACE_Y, ODO_MID_Z], 19.5, 7.4, [0.06, -1, 0.4], { fovL: 30, fovP: 40, low: L });
-        const b = frame(cin, [ODO_AT.x + 0.5, ODO_FACE_Y, ODO_MID_Z], 17.8, 6.8, [0.02, -1, 0.36], { fovL: 30, fovP: 40, low: L });
-        v = mix(a, b, seg(t, sh.a, T.never));
-      } else {
-        // cut: the odometer's end and the page beside it, where each random guess crashes
-        const a = frame(cin, [-17.5, -7.8, 0.8], 24, 10, [0.25, -0.82, 0.62], { fovL: 32, fovP: 50, low: L });
-        const b = frame(cin, [-16.5, -7.9, 0.8], 22, 9.2, [0.22, -0.82, 0.64], { fovL: 32, fovP: 50, low: L });
-        v = mix(a, b, seg(t, T.never - 0.14, sh.b));
-      }
-      ap = 0.07;
-    } else if (sh.s === 'S4') {
-      if (sub.frameT < T.searching - 0.04) {
-        // right of the line: the light rises (the slip lands on "smarter")
-        const a = frame(cin, [4.6, -10.6, 2.2], 15, 9, [-0.2, -0.85, 0.48], { fovL: 32, fovP: 48, low: L });
-        const b = frame(cin, [4.4, -10.4, 2.4], 13.4, 8.0, [-0.18, -0.85, 0.5], { fovL: 32, fovP: 48, low: L });
-        v = mix(a, b, seg(t, sh.a, T.searching));
-      } else if (sub.frameT < T.then - 0.04) {
-        // cut wide and high: it goes straight across the line, over the page, to the odometer
-        v = frame(cin, [-12.5, -6.5, 0.5], 46, 15, [0.0, -0.55, 0.84], { fovL: 34, fovP: 54, low: L });
-      } else if (sub.frameT < T.find - 0.04) {
-        // cut: the whole odometer: the wheels lock left to right under the light, a slow push
-        const a = frame(cin, [ODO_AT.x, ODO_FACE_Y, ODO_MID_Z - 0.3], 19, 6.6, [0.04, -1, 0.34], { fovL: 30, fovP: 40, low: L });
-        const b = frame(cin, [ODO_AT.x + 0.4, ODO_FACE_Y, ODO_MID_Z - 0.4], 17.4, 6.0, [0.0, -1, 0.3], { fovL: 30, fovP: 40, low: L });
-        v = mix(a, b, seg(t, T.then - 0.04, T.find));
-      } else {
-        // FOUND: the locked number, NEXT blue again, the stamp
-        const a = frame(cin, [-15.0, -6.6, 0.8], 24, 9.5, [0.16, -0.84, 0.6], { fovL: 32, fovP: 50, low: L });
-        const b = frame(cin, [-14.4, -6.6, 0.8], 22.5, 9, [0.14, -0.84, 0.62], { fovL: 32, fovP: 50, low: L });
-        v = mix(a, b, seg(t, T.find - 0.04, sh.b));
-      }
-      ap = 0.07;
-    } else if (sh.s === 'S5') {
-      // across the line: the right half, the four rule trays landing
-      const a = frame(cin, [-2.5, 0.5, 0.5], 22, 16, [0.05, -0.7, 0.72], { fovL: 32, fovP: 50, low: L });
-      const b = frame(cin, [7.2, 1.2, 0.5], 18, 17, [0.0, -0.62, 0.8], { fovL: 32, fovP: 50, low: L });
-      v = mix(a, b, minJerk(seg(t, sh.a, T.give)));
-    } else if (sh.s === 'S6') {
-      const r1 = RULES[0], r3 = RULES[2];
-      const a = frame(cin, [r1.x, r1.y - 1.2, 0.6], 9, 8.5, [0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
-      const b = frame(cin, [r3.x, r3.y - 1.2, 0.6], 9, 8.5, [0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
-      const c = frame(cin, [7.0, -2.6, 0.5], 18, 22.6, [0.0, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
-      const u1 = minJerk(seg(t, T.smarter6 + 0.25, T.wait + 0.1));
-      const u2 = minJerk(seg(t, T.humans + 0.4, T.looking + 0.3));
-      v = mix(mix(a, b, u1), c, u2);
-    } else if (sh.s === 'S7') {
-      // whip back left: the clipping and the sealed box beside it
-      const a = frame(cin, [-7.8, -12.6, 0.3], 15.5, 11, [0.08, -0.65, 0.76], { fovL: 32, fovP: 50, low: L });
-      const b = frame(cin, [-6.4, -12.6, 0.3], 13.5, 9.6, [0.04, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
-      v = mix(a, b, minJerk(seg(t, sh.a, sh.b)));
-    } else {
-      // push into the skip (the note beside it); pull back as it gets out and runs to the red line; then back over
-      // the whole page for the tail
-      const s7 = frame(cin, [-6.4, -12.6, 0.3], 13.5, 9.6, [0.04, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
-      const a = frame(cin, [BOX.x1 + 0.5, BOX.skipY - 0.35, 0.1], 5.4, 3.3, [0.14, -0.6, 0.79], { fovL: 30, fovP: 40, low: L });
-      const b = frame(cin, [-2.4, -12.5, 0.2], 9.2, 5.4, [0.06, -0.6, 0.8], { fovL: 30, fovP: 44, low: L });
-      const c = frame(cin, [-6.5, -2.6, 0.5], 37, 26, [0.04, -0.55, 0.84], { fovL: 34, fovP: 52, low: L });
-      const u1 = minJerk(seg(t, sh.a, T.hole + 0.15));
-      const u2 = minJerk(seg(t, T.hacked - 0.15, T.hacked + 0.55));
-      const u3 = minJerk(seg(t, T.outsideEnd + 0.15, T.end - 0.15));
-      v = mix(mix(mix(s7, a, u1), b, u2), c, u3);
-      ap = 0.1 - 0.05 * u3;
-    }
-    void searcher;
-    v = shake(v, t, 0.03 + 0.12 * impact, 13);
+    const cam = cameraAt(s, cin, sub.frameT, t);
+    let v = shake(cam.v, t, 0.025 + 0.12 * impact, 13);
     v.pos.addScaledVector(new THREE.Vector3(0, 0, -1), kick * 0.04);
     const pos = page.sheet.localToWorld(v.pos.clone());
     const tgt = page.sheet.localToWorld(v.target.clone());
-    cin.shot(pos, tgt, { fov: v.fov, aperture: ap });
-
+    cin.shot(pos, tgt, { fov: v.fov, aperture: cam.ap });
     deskGrade(cin.grade, 1);
     cin.grade.contrast = 1.16;
   },
@@ -562,6 +481,118 @@ const section: CinemaSection = {
   },
 };
 export default section;
+
+/**
+ * The camera at frame time ft (sub-shot chosen from ft so a cut never straddles a frame), moving within its
+ * sub-shot on the sub-frame time t. Every framing is a page-cm region above the lyric band (frame()).
+ */
+function cameraAt(s: St, cin: Cinema, ft: number, t: number): { v: View; ap: number } {
+  const { T, tray } = s;
+  const L = 0.3;
+  const P = cin.portrait;
+  const sh = shotAt(T, ft).s;
+  const drift = (a: View, b: View, t0: number, t1: number) => mix(a, b, minJerk(seg(t, t0, t1)));
+  const corner = (k = 0) => frame(cin, [TRAY.x - tray.gridW / 2 + 1.2, TRAY.y + tray.y0 + 0.2, 0.7], 6.4 - k, 3.4 - k * 0.5, [0.3, -0.8, 0.5], { fovL: 30, fovP: 40, low: L });
+  const odoWhole = (k = 0) =>
+    P
+      ? frame(cin, [ODO_AT.x + 0.3 * k, ODO_FACE_Y + 0.4, ODO_MID_Z - 0.3], 16.8 - 0.6 * k, 9, [0.04 - 0.03 * k, -1, 0.62], { fovP: 44, low: 0.06 })
+      : frame(cin, [ODO_AT.x + 0.4 * k, ODO_FACE_Y, ODO_MID_Z - 0.2 * k], 19.5 - 1.6 * k, 7.2 - 0.6 * k, [0.05 - 0.04 * k, -1, 0.4 - 0.05 * k], { fovL: 30, low: L });
+  if (sh === 'S1') {
+    if (ft < T.twoEighty - 0.04) {
+      // the card and the first slots (the TRIES counter behind them): LOGIN SCREEN · NAME (256 LETTERS)
+      const a = P
+        ? frame(cin, [TRAY.x - 2.4, TRAY.y + tray.gridH / 2 + 0.2, 0.8], 11.4, 4.2, [0.06, -0.72, 0.69], { fovP: 44, low: L })
+        : frame(cin, [TRAY.x - 1.6, TRAY.y + tray.gridH / 2 + 0.35, 0.8], 9.2, 3.7, [0.06, -0.72, 0.69], { fovL: 30, low: L });
+      const b = P
+        ? frame(cin, [TRAY.x - 2.6, TRAY.y + tray.gridH / 2 + 0.1, 0.8], 10.6, 3.9, [0.08, -0.72, 0.69], { fovP: 44, low: L })
+        : frame(cin, [TRAY.x - 1.9, TRAY.y + tray.gridH / 2 + 0.25, 0.8], 8.4, 3.4, [0.08, -0.72, 0.69], { fovL: 30, low: L });
+      return { v: drift(a, b, T.start, T.twoEighty), ap: 0.11 };
+    }
+    if (ft < T.twoFiftySix - 0.04) {
+      // cut wide: the whole case filling, row after row; the slip lands right of the line
+      const a = frame(cin, [TRAY.x + 2.4, TRAY.y - 2.0, 0.4], 20.5, 15.8, [0.05, -0.62, 0.8], { fovL: 32, fovP: 46, low: L });
+      const b = frame(cin, [TRAY.x + 2.2, TRAY.y - 2.2, 0.4], 19.2, 15.0, [0.05, -0.6, 0.8], { fovL: 32, fovP: 46, low: L });
+      return { v: drift(a, b, T.twoEighty, T.twoFiftySix), ap: 0.06 };
+    }
+    // cut: the front-left corner, where the 257th sort lands on the rim and teeters
+    return { v: drift(corner(0), corner(0.5), T.twoFiftySix, T.l2 + 0.6), ap: 0.09 };
+  }
+  if (sh === 'S2') {
+    if (ft < T.spill - 0.04) return { v: drift(corner(0), corner(0.5), T.twoFiftySix, T.l2 + 0.6), ap: 0.09 };
+    if (ft < T.eight - 0.04) {
+      // cut: low along the front rim; the spill tumbles toward us into the squares
+      const a = frame(cin, [TRAY.x + 0.2, TRAY.y + tray.y0 - 0.9, 0.5], 13, 6.5, [0.32, -0.8, 0.42], { fovL: 32, fovP: 46, low: L });
+      const b = frame(cin, [TRAY.x - 0.4, TRAY.y + tray.y0 - 1.1, 0.5], 12, 6.0, [0.3, -0.8, 0.44], { fovL: 32, fovP: 46, low: L });
+      return { v: drift(a, b, T.spill, T.eight), ap: 0.08 };
+    }
+    // cut: over NEXT for "eight" and "hijack" (the stamp in frame)
+    const a = frame(cin, [TRAY.x - 0.9, TRAY.y + tray.y0 - 2.2, 0.4], 13.4, 5.8, [0.08, -0.52, 0.85], { fovL: 32, fovP: 46, low: L });
+    const b = frame(cin, [TRAY.x - 1.1, TRAY.y + tray.y0 - 2.3, 0.4], 12.4, 5.4, [0.08, -0.5, 0.86], { fovL: 32, fovP: 46, low: L });
+    return { v: drift(a, b, T.eight, T.l3), ap: 0.08 };
+  }
+  if (sh === 'S3') {
+    // the whole odometer, its plaque reading the odds as they're sung; then the page beside it, where each guess crashes
+    if (ft < T.never - 0.14) return { v: drift(odoWhole(0), odoWhole(1), T.l3, T.never), ap: 0.07 };
+    const a = frame(cin, [-17.5, -7.8, 0.8], 24, 10, [0.25, -0.82, 0.62], { fovL: 32, fovP: 50, low: L });
+    const b = frame(cin, [-16.5, -7.9, 0.8], 22, 9.2, [0.22, -0.82, 0.64], { fovL: 32, fovP: 50, low: L });
+    return { v: drift(a, b, T.never - 0.14, T.l4), ap: 0.07 };
+  }
+  if (sh === 'S4') {
+    if (ft < T.searching - 0.04) {
+      // from behind our login screen, across the line: the light rises on the far side (the slip lands)
+      const a = frame(cin, [1.5, -7.6, 2.0], P ? 16 : 24, 11, [-0.62, -0.62, 0.48], { fovL: 32, fovP: 48, low: L });
+      const b = frame(cin, [1.8, -7.8, 2.2], P ? 15 : 22, 10, [-0.6, -0.64, 0.48], { fovL: 32, fovP: 48, low: L });
+      return { v: drift(a, b, T.l4, T.searching), ap: 0.07 };
+    }
+    if (ft < T.then - 0.04) {
+      // cut wide and high: it goes straight across the line, over the page, to the odometer
+      // (9:16: from behind the odometer, low along its path: the light comes at it from beyond the line)
+      if (P) return { v: frame(cin, [-10, -7.6, 1.4], 14, 12, [-0.82, -0.42, 0.4], { fovP: 50, low: L }), ap: 0.05 };
+      return { v: frame(cin, [-12.5, -6.5, 0.5], 46, 15, [0.0, -0.55, 0.84], { fovL: 34, low: L }), ap: 0.05 };
+    }
+    // cut: the whole odometer; the wheels lock left to right under the light
+    if (ft < T.find - 0.04) return { v: drift(odoWhole(0.2), odoWhole(1), T.then, T.find), ap: 0.07 };
+    // FOUND: the locked number, NEXT blue again, the stamp
+    const a = frame(cin, [-15.0, -6.6, 0.8], 24, 9.5, [0.16, -0.84, 0.6], { fovL: 32, fovP: 50, low: L });
+    const b = frame(cin, [-14.4, -6.6, 0.8], 22.5, 9, [0.14, -0.84, 0.62], { fovL: 32, fovP: 50, low: L });
+    return { v: drift(a, b, T.find - 0.04, T.l5), ap: 0.07 };
+  }
+  if (sh === 'S5') {
+    // across the line: from the hijacked login screen to the right half, the four rule trays landing
+    const a = frame(cin, [-2.5, 0.5, 0.5], 22, 16, [0.05, -0.7, 0.72], { fovL: 32, fovP: 50, low: L });
+    const b = frame(cin, [7.2, 1.2, 0.5], 18, 17, [0.0, -0.62, 0.8], { fovL: 32, fovP: 50, low: L });
+    return { v: drift(a, b, T.l5 - 0.06, T.ai), ap: 0.08 };
+  }
+  if (sh === 'S6') {
+    const close = (r: { x: number; y: number }, k: number) => frame(cin, [r.x - (P ? 0 : 0.2), r.y + 0.3, 0.6], 9.4 - k, 10 - k, [P ? 0 : 0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
+    if (ft < T.wait - 0.04) return { v: drift(close(RULES[0], 0), close(RULES[0], 0.6), T.l6, T.wait), ap: 0.09 };
+    if (ft < T.looking - 0.04) return { v: drift(close(RULES[2], 0), close(RULES[2], 0.6), T.wait, T.looking), ap: 0.09 };
+    const a = frame(cin, [7.0, -2.6, 0.5], 18, 22.6, [0.0, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
+    const b = frame(cin, [7.0, -2.8, 0.5], 17, 21.6, [0.0, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
+    return { v: drift(a, b, T.looking, T.l7), ap: 0.07 };
+  }
+  if (sh === 'S7') {
+    // back left: the clipping slaps down; the pen draws the sealed box beside it
+    const a = frame(cin, [-7.8, -12.6, 0.3], 15.5, 11, [0.08, -0.65, 0.76], { fovL: 32, fovP: 50, low: L });
+    const b = frame(cin, [-6.6, -12.6, 0.3], 13.6, 9.7, [0.04, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
+    return { v: drift(a, b, T.l7, T.l8), ap: 0.08 };
+  }
+  if (ft < T.hacked - 0.04) {
+    // cut close: the right side of the box, the skip in the pen line, the point of light at it, the note
+    const k = (q: number) => frame(cin, [BOX.x1 + (P ? 0.95 : 0.5), BOX.skipY - 0.35, 0.1], (P ? 6.6 : 5.4) - q, 3.3 - q * 0.4, [0.14, -0.6, 0.79], { fovL: 30, fovP: 40, low: L });
+    return { v: drift(k(0), k(0.6), T.l8, T.hacked), ap: 0.1 };
+  }
+  if (ft < T.outsideEnd + 0.15) {
+    // cut: out through the skip, the blue line running to the red line
+    const a = frame(cin, [-2.4, -12.5, 0.2], 9.2, 5.4, [0.06, -0.6, 0.8], { fovL: 30, fovP: 44, low: L });
+    const b = frame(cin, [-2.2, -12.4, 0.2], 8.4, 5.0, [0.05, -0.6, 0.8], { fovL: 30, fovP: 44, low: L });
+    return { v: drift(a, b, T.hacked, T.outsideEnd), ap: 0.1 };
+  }
+  // cut wide for the tail: everything on the page, the line down the middle; a slow pull back
+  const a = frame(cin, [-6.0, -3.2, 0.5], 33, 24, [0.04, -0.55, 0.84], { fovL: 34, fovP: 52, low: L });
+  const b = frame(cin, [-6.5, -2.8, 0.5], 37, 27, [0.04, -0.55, 0.84], { fovL: 34, fovP: 52, low: L });
+  return { v: drift(a, b, T.outsideEnd + 0.15, T.end), ap: 0.05 };
+}
 
 /** the shots over the dark desk (the odometer, the wide crossing) take light lyrics; the page shots take ink */
 function darkAt(T: V3Times, ft: number) {
@@ -743,7 +774,7 @@ function poseOdometer(s: St, t: number) {
 
 /** the rule trays land on "rule / give / AI / login"; the AI's blue sorts flood them and spill */
 function poseRules(s: St, t: number) {
-  const { T, rules, ruleSorts, ruleLights, ruleFill, ruleSpillTo, atlas, weird } = s;
+  const { T, rules, ruleSorts, ruleFill, ruleSpillTo, atlas, weird } = s;
   const landT = [T.rule, T.give, T.ai, T.login];
   rules.forEach((tr, j) => {
     const r = RULES[j];

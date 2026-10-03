@@ -273,9 +273,8 @@ function bodyTexture() {
   return bodyTexC;
 }
 
-/** blue machine ink and black ink (linear) */
+/** black ink (linear); the blue is mixed in the face shader */
 const INK_BLACK = new THREE.Color('#050506');
-const INK_BLUE = new THREE.Color('#3D7BFF');
 
 export class Sorts {
   readonly group = new THREE.Group();

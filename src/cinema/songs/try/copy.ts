@@ -340,8 +340,8 @@ export const V3 = {
   },
   /** S7: the pen's label on the box it draws beside the clipping */
   box: 'SEALED TEST',
-  /** S8 HOLE ("Found a hole nobody knew about…"): the pen's note at the skip in the box's line */
-  hole: 'A GAP NOBODY SAW',
+  /** S8 HOLE ("Found a hole nobody knew about…"): the pen's note at the skip in the box's line, two short lines (it sits between the box and THE GAP) */
+  hole: ['A GAP', 'NOBODY SAW'] as [string, string],
 };
 
 // ============================================================== E · BR + FINAL (builder E)
