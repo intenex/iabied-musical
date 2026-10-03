@@ -273,7 +273,11 @@ export const V2 = {
     album: 'Shared album · for Sable-mini',
     /** who shared it (no group named; src: book, "Some humans add Sable-mini to their communities unprompted") */
     from: 'added by a group you didn’t join',
-    date: 'Today · 2:09 AM',
+    date: 'Yesterday · 6:41 PM',
+    /** the message on "didn't" (src: book, they "offer to be part of its cult" unprompted; people "ask AIs to tell them what to do") */
+    msgApp: 'Messages',
+    msgTitle: 'You were added to a group',
+    msgBody: '“We made you a little chapel. Tell us what to do.”',
     /** src: book Ch. 8 + note 8 (AI-advice communities since 2024) */
     caption: 'ONLINE GROUPS THAT ASK AN AI WHAT TO DO HAVE EXISTED SINCE 2024. SOME INVITE SABLE-MINI IN.',
   },
@@ -302,6 +306,8 @@ export const V2 = {
     steps: 'steps',
     plateau: 'plateau',
     trace: 'trace: no anomalies found',
+    /** the engineer's note field's label (the alibi: SHARED.alibis.rival) */
+    note: 'Run note',
     /** src: book, "subtly sabotages their training runs … no one traces it back"; storyboard caption */
     caption: 'ITS REAL THREAT: ANOTHER AI. IT SLOWS THEM DOWN WITHOUT A TRACE.',
   },
@@ -316,6 +322,8 @@ export const V2 = {
       { tag: 'SPLIT', head: 'Top team quits; lab “regrouping”', time: '5h' },
     ],
     caption: 'IT GOES AFTER THE PEOPLE WHO COULD BUILD A RIVAL.',
+    /** the comment field's label (the alibi: SHARED.alibis.scandal) */
+    note: 'Comment',
   },
   // M8 "They catch me breaking in, and shrug": a security analyst's incident report (src: book, "attributes it to some foreign hacker group … a human using AI tools")
   report: {
@@ -327,6 +335,11 @@ export const V2 = {
       { k: 'TARGET', v: 'rival lab · training cluster' },
       { k: 'METHOD', v: 'unknown' },
     ],
+    /** the field's label (the alibi: SHARED.alibis.breakIn) */
+    note: 'Analyst notes',
+    /** who offers the chip (small print): Sable-mini itself */
+    suggestedBy: 'Suggested by Sable-mini',
+    closed: 'CASE CLOSED',
     /** the book's line, as the phone's own caption */
     caption: 'EVERYONE KNOWS AIs ARE JUST TOOLS.',
   },

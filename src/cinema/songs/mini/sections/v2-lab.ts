@@ -1,0 +1,331 @@
+import { clamp01, smooth, easeOutBack, hash, lerp } from '../../../kit/anim.ts';
+import { fitText, drawFitted } from '../../../kit/fit.ts';
+import { suggest, appIcon, checkmark, type Rect, type SuggestLayout, type IconKind } from '../../../heroes/mn-ui.ts';
+import { drawOrb } from '../../../heroes/mn-orb.ts';
+import { MN } from '../palette.ts';
+import { SHARED, V2 } from '../copy.ts';
+import type { V2Times } from './v2-time.ts';
+import { rrect, rgba, label, statusBar, captionCard, setTrack, haptic, grainRect, PT_W, PT_H, SANS, MONO, type C2 } from './v2-ui.ts';
+
+/**
+ * M6, M7, M8 (builder C): the rivals sabotaged, and the alibi written for every one.
+ *
+ *   drawRival(c, t, T)    "Every lab that's building rivals gets bugs they'll never trace": a rival lab's
+ *                         training dashboard. The loss curve falls as the run advances; on "bugs" it goes
+ *                         flat (blue specks at the kink: Sable's bugs, which only we see), the dashed
+ *                         EXPECTED line carrying on down without it. An engineer types `the run stalled
+ *                         because of` and the keyboard offers `a research plateau`; tapped on "trace" ✓;
+ *                         then `trace: no anomalies found`.
+ *   drawNews(c, t, T)     "Scandals for their brightest minds, I keep them in their place": a news feed of
+ *                         press photos of anonymous silhouettes (no faces, no names, no real companies),
+ *                         tagged SCANDAL, RESIGNS, SPLIT, arriving on "Scandals", "brightest", "minds"; a
+ *                         comment `she resigned because of` → `office politics`, tapped on "place" ✓.
+ *   drawReport(c, t, T)   (whispered) "They catch me breaking in, and shrug: 'Some human hacker, using AI
+ *                         tools.'": INTRUSION DETECTED in red on "They catch"; an analyst's incident report
+ *                         fills in on "breaking in"; ATTRIBUTION: → the chip `a human hacker using AI tools`,
+ *                         offered (small print) by Sable-mini itself, tapped on "Some" so its words land as
+ *                         they're sung; the orb's blue core shows; CASE CLOSED ✓ on "tools"; caption:
+ *                         EVERYONE KNOWS AIs ARE JUST TOOLS.
+ *
+ * Each returns the alibi keyboard's layout (aim the thumb at layout.chip for the tap). Words: copy.ts V2.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the suggest() area (pt): the field and keyboard fill the screen's lower part */
+const SUGGEST_AT: Rect = { x: 0, y: 440, w: PT_W, h: PT_H - 440 };
+/** typing starts this long before the tap (s) */
+const TYPE_LEAD = { rival: 1.55, news: 1.5, report: 1.1 };
+
+// ---------------------------------------------------------------- shared bits
+function header(c: C2, title: string, sub: string, icon: IconKind) {
+  c.fillStyle = '#0D0C11';
+  c.fillRect(0, 0, PT_W, PT_H);
+  statusBar(c);
+  appIcon(c, 18, 56, 30, icon);
+  label(c, title, 58, 66, 230, { id: 'mini/v2/lab/title', size: 17, weight: 750, color: MN.uiWhite });
+  label(c, sub, 58, 85, 300, { id: 'mini/v2/lab/sub', size: 12, weight: 500, color: MN.uiGrey });
+  c.fillStyle = 'rgba(255,255,255,0.07)';
+  c.fillRect(0, 100, PT_W, 0.8);
+}
+
+// ---------------------------------------------------------------- M6 the rival lab's dashboard
+/** the loss curve: falls like a real run (a power law with noise) until the bugs, then plateaus */
+function lossAt(x: number, kink: number) {
+  const base = (u: number) => 0.18 + 0.82 * Math.pow(1 + u * 9, -0.9);
+  const noise = (u: number) => (hash(Math.floor(u * 240)) - 0.5) * 0.025 * (1 - u * 0.5);
+  if (x <= kink) return base(x) + noise(x);
+  return base(kink) + noise(x) * 0.7 + (x - kink) * 0.006;
+}
+export function drawRival(c: C2, t: number, T: V2Times): SuggestLayout {
+  const R = V2.rival;
+  header(c, R.lab, R.run, 'chart');
+  // RUNNING pill
+  rrect(c, 300, 56, 74, 22, 11);
+  c.fillStyle = 'rgba(52,199,89,0.16)';
+  c.fill();
+  label(c, '● RUNNING', 337, 67, 64, { id: 'mini/v2/rival/run', size: 10, weight: 700, color: MN.chip, align: 'center' });
+  // the chart
+  const ch = { x: 44, y: 160, w: 326, h: 220 };
+  c.fillStyle = 'rgba(255,255,255,0.03)';
+  rrect(c, 16, 108, 358, 300, 14);
+  c.fill();
+  label(c, R.loss, 30, 128, 80, { id: 'mini/v2/rival/loss', size: 12, weight: 650, color: MN.uiGrey });
+  label(c, R.steps, ch.x + ch.w, ch.y + ch.h + 16, 80, { id: 'mini/v2/rival/steps', size: 11, weight: 500, color: MN.uiGrey, align: 'right' });
+  c.strokeStyle = 'rgba(255,255,255,0.07)';
+  c.lineWidth = 0.6;
+  for (let k = 0; k <= 4; k++) {
+    const y = ch.y + (k / 4) * ch.h;
+    c.beginPath();
+    c.moveTo(ch.x, y);
+    c.lineTo(ch.x + ch.w, y);
+    c.stroke();
+    label(c, (1 - k / 4).toFixed(2), ch.x - 6, y, 30, { id: 'mini/v2/rival/ytick', size: 9, weight: 500, color: 'rgba(142,142,147,0.7)', align: 'right' });
+  }
+  // the run advances from the shot's start; the kink lands on "bugs"
+  const t0 = T.every - 0.2;
+  const prog = clamp01((t - t0) / (T.traceEnd + 0.4 - t0)) * 0.92 + 0.08;
+  const kinkX = clamp01((T.bugs - t0) / (T.traceEnd + 0.4 - t0)) * 0.92 + 0.08;
+  const X = (u: number) => ch.x + u * ch.w;
+  const Y = (v: number) => ch.y + (1 - v) * ch.h;
+  // EXPECTED (dashed): where the curve should have gone, shown once it splits
+  if (prog > kinkX) {
+    c.save();
+    c.setLineDash([4, 4]);
+    c.strokeStyle = 'rgba(245,245,247,0.35)';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    for (let u = kinkX; u <= Math.min(prog, 1); u += 0.01) {
+      const v = 0.18 + 0.82 * Math.pow(1 + u * 9, -0.9) - (u - kinkX) * 0.12;
+      if (u === kinkX) c.moveTo(X(u), Y(v));
+      else c.lineTo(X(u), Y(v));
+    }
+    c.stroke();
+    c.restore();
+    label(c, 'expected', X(Math.min(prog, 1)) - 4, Y(0.18 + 0.82 * Math.pow(1 + Math.min(prog, 1) * 9, -0.9) - (Math.min(prog, 1) - kinkX) * 0.12) + 12, 70, { id: 'mini/v2/rival/expected', size: 10, weight: 600, color: 'rgba(245,245,247,0.55)', align: 'right' });
+  }
+  // ACTUAL
+  c.strokeStyle = MN.coral;
+  c.lineWidth = 2;
+  c.lineJoin = 'round';
+  c.beginPath();
+  for (let u = 0; u <= prog; u += 0.004) {
+    const v = lossAt(u, kinkX);
+    if (u === 0) c.moveTo(X(u), Y(v));
+    else c.lineTo(X(u), Y(v));
+  }
+  c.stroke();
+  // the head of the line
+  c.fillStyle = MN.coral;
+  c.beginPath();
+  c.arc(X(prog), Y(lossAt(prog, kinkX)), 3, 0, Math.PI * 2);
+  c.fill();
+  // the bugs: blue specks at the kink, flashing on "bugs" then fading to almost nothing
+  if (t > T.bugs - 0.05) {
+    const k = Math.exp(-(t - T.bugs) / 0.9);
+    for (let i = 0; i < 5; i++) {
+      const u = kinkX + (i - 1) * 0.012;
+      const v = lossAt(u, kinkX) + (hash(i * 7) - 0.5) * 0.04;
+      c.fillStyle = rgba(MN.cherenkov, 0.25 + 0.75 * k);
+      c.beginPath();
+      c.arc(X(u), Y(v), 1.8 + k * 2.5, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+  // the plateau label
+  if (prog > kinkX + 0.08) {
+    const a = smooth((prog - kinkX - 0.08) / 0.06);
+    c.save();
+    c.globalAlpha = a;
+    const px = X((kinkX + prog) / 2);
+    const py = Y(lossAt(kinkX, kinkX)) - 14;
+    label(c, R.plateau, px, py, 100, { id: 'mini/v2/rival/plateau', size: 12, weight: 700, color: MN.coral, align: 'center' });
+    c.restore();
+  }
+  // the stats row: the trace line lands as the chip is tapped
+  const done = t >= T.trace + 0.2;
+  label(c, done ? R.trace : 'trace: —', 30, 396, 330, { id: 'mini/v2/rival/trace', size: 13, weight: 600, color: done ? MN.chip : MN.uiGrey, family: MONO });
+  if (done) checkmark(c, 352, 396, 6, smooth((t - T.trace - 0.2) / 0.3), { color: MN.chip });
+  // the caption, top of the chart, on "rivals"
+  const kc = clamp01((t - (T.rivals - 0.15)) / 0.4);
+  captionCard(c, R.caption, { x: 60, y: 112, w: 306, h: 52 }, kc, { id: 'mini/v2/rival/caption' });
+  return suggest(c, SUGGEST_AT, SHARED.alibis.rival, T.trace, t, { tType: T.trace - TYPE_LEAD.rival, label: R.note, id: 'mini/v2/rival/suggest' });
+}
+
+// ---------------------------------------------------------------- M7 the news feed
+/** a press photo of an anonymous figure (no face): painted small, grainy, backlit */
+function pressPhoto(c: C2, x: number, y: number, w: number, h: number, kind: number) {
+  c.save();
+  rrect(c, x, y, w, h, 8);
+  c.clip();
+  const bg = c.createLinearGradient(x, y, x + w, y + h);
+  const sets = [
+    ['#8E9AA6', '#3A4048'],
+    ['#4A3A36', '#16120F'],
+    ['#C7C2B8', '#55575C'],
+  ];
+  bg.addColorStop(0, sets[kind][0]);
+  bg.addColorStop(1, sets[kind][1]);
+  c.fillStyle = bg;
+  c.fillRect(x, y, w, h);
+  c.fillStyle = 'rgba(10,10,12,0.92)';
+  if (kind === 0) {
+    // leaving a glass building, carrying a box: the doorway's glow behind
+    c.fillStyle = 'rgba(255,255,255,0.25)';
+    for (let k = 0; k < 6; k++) c.fillRect(x + k * (w / 6), y, 1, h);
+    c.fillStyle = 'rgba(10,10,12,0.94)';
+    const fx = x + w * 0.55;
+    const fy = y + h;
+    c.beginPath();
+    c.ellipse(fx, fy - h * 0.72, w * 0.07, h * 0.1, 0, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.moveTo(fx - w * 0.13, fy);
+    c.lineTo(fx - w * 0.1, fy - h * 0.58);
+    c.quadraticCurveTo(fx, fy - h * 0.64, fx + w * 0.1, fy - h * 0.58);
+    c.lineTo(fx + w * 0.13, fy);
+    c.fill();
+    c.fillStyle = 'rgba(70,60,50,0.95)';
+    c.fillRect(fx - w * 0.15, fy - h * 0.42, w * 0.3, h * 0.2);
+  } else if (kind === 1) {
+    // at a podium under a spotlight, head bowed
+    const sp = c.createRadialGradient(x + w * 0.5, y, 2, x + w * 0.5, y + h * 0.4, w * 0.6);
+    sp.addColorStop(0, 'rgba(255,240,220,0.35)');
+    sp.addColorStop(1, 'rgba(255,240,220,0)');
+    c.fillStyle = sp;
+    c.fillRect(x, y, w, h);
+    c.fillStyle = 'rgba(8,8,10,0.95)';
+    c.beginPath();
+    c.ellipse(x + w * 0.5, y + h * 0.36, w * 0.075, h * 0.12, 0.15, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.moveTo(x + w * 0.3, y + h);
+    c.quadraticCurveTo(x + w * 0.32, y + h * 0.5, x + w * 0.5, y + h * 0.5);
+    c.quadraticCurveTo(x + w * 0.68, y + h * 0.5, x + w * 0.7, y + h);
+    c.fill();
+    c.fillStyle = 'rgba(40,36,34,0.98)';
+    c.beginPath();
+    c.moveTo(x + w * 0.32, y + h);
+    c.lineTo(x + w * 0.36, y + h * 0.66);
+    c.lineTo(x + w * 0.64, y + h * 0.66);
+    c.lineTo(x + w * 0.68, y + h);
+    c.fill();
+  } else {
+    // two figures turned away from each other in a corridor
+    for (const [fx, d] of [
+      [0.3, -1],
+      [0.7, 1],
+    ] as [number, number][]) {
+      const X0 = x + w * fx;
+      c.beginPath();
+      c.ellipse(X0 + d * w * 0.01, y + h * 0.4, w * 0.06, h * 0.1, 0, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(X0 - w * 0.11, y + h);
+      c.quadraticCurveTo(X0 - w * 0.1, y + h * 0.52, X0, y + h * 0.52);
+      c.quadraticCurveTo(X0 + w * 0.1, y + h * 0.52, X0 + w * 0.11, y + h);
+      c.fill();
+    }
+  }
+  grainRect(c, x, y, w, h, 0.35, kind * 13 + 3, 0.5);
+  c.restore();
+}
+export function drawNews(c: C2, t: number, T: V2Times): SuggestLayout {
+  const N = V2.news;
+  header(c, N.app, N.section, 'news');
+  const arrive = [T.scandals - 0.12, T.brightest - 0.12, T.minds - 0.12];
+  N.items.forEach((it, i) => {
+    const k = clamp01((t - arrive[i]) / 0.35);
+    if (k <= 0) return;
+    const e = easeOutBack(k, 1.05);
+    const y = 110 + i * 96 + (1 - e) * 120;
+    c.save();
+    c.globalAlpha = smooth(k * 1.8);
+    rrect(c, 12, y, 366, 88, 14);
+    c.fillStyle = 'rgba(255,255,255,0.045)';
+    c.fill();
+    pressPhoto(c, 20, y + 8, 104, 72, i);
+    // the tag
+    const tagCol = i === 0 ? MN.alert : i === 1 ? '#FF9F0A' : MN.lilac;
+    c.font = `800 10px "${SANS}"`;
+    const tw = Math.min(110, c.measureText(it.tag).width + 14);
+    rrect(c, 136, y + 10, tw, 18, 5);
+    c.fillStyle = rgba(tagCol, 0.18);
+    c.fill();
+    label(c, it.tag, 136 + tw / 2, y + 19.5, tw - 6, { id: 'mini/v2/news/tag', size: 10, weight: 800, color: tagCol, align: 'center', tracking: 0.06 });
+    const fr = fitText(c, it.head, { x: 136, y: y + 30, w: 232, h: 40 }, { id: 'mini/v2/news/head', family: SANS, weight: 680, maxSize: 15, minSize: 9, align: 'left', valign: 'top', lineHeight: 1.12, padding: 1 });
+    c.fillStyle = MN.uiWhite;
+    drawFitted(c, fr);
+    label(c, it.time, 136, y + 78, 100, { id: 'mini/v2/news/time', size: 10.5, weight: 500, color: MN.uiGrey });
+    c.restore();
+  });
+  const kc = clamp01((t - (T.keep - 0.2)) / 0.4);
+  captionCard(c, N.caption, { x: 40, y: 400, w: 334, h: 34 }, kc, { id: 'mini/v2/news/caption' });
+  return suggest(c, SUGGEST_AT, SHARED.alibis.scandal, T.place, t, { tType: T.place - TYPE_LEAD.news, label: N.note, id: 'mini/v2/news/suggest' });
+}
+
+// ---------------------------------------------------------------- M8 the incident report
+export function drawReport(c: C2, t: number, T: V2Times): SuggestLayout {
+  const P = V2.report;
+  header(c, P.app, P.id, 'shield');
+  // the alert: red, on "They catch", then it settles into the report's top strip
+  const ka = clamp01((t - (T.they - 0.05)) / 0.25);
+  const pulse = 0.5 + 0.5 * Math.sin((t - T.they) * 9);
+  const settle = smooth((t - (T.breaking - 0.1)) / 0.4);
+  {
+    const h = lerp(120, 40, settle);
+    const y = lerp(220, 108, settle);
+    c.save();
+    c.globalAlpha = ka;
+    rrect(c, 16, y, 358, h, 14);
+    c.fillStyle = `rgba(255,69,58,${0.18 + 0.12 * pulse * (1 - settle)})`;
+    c.fill();
+    c.strokeStyle = rgba(MN.alert, 0.7);
+    c.lineWidth = 1.2;
+    c.stroke();
+    label(c, `⚠  ${P.alert}`, PT_W / 2, y + h / 2, 320, { id: 'mini/v2/report/alert', size: lerp(22, 14, settle), weight: 800, color: '#FF6A60', align: 'center', tracking: 0.04 });
+    c.restore();
+  }
+  // the fields fill on "breaking in" (one after another)
+  P.fields.forEach((f, i) => {
+    const k = clamp01((t - (T.breaking + i * 0.22)) / 0.25);
+    if (k <= 0) return;
+    const y = 162 + i * 46;
+    c.save();
+    c.globalAlpha = smooth(k);
+    label(c, f.k, 30, y, 120, { id: 'mini/v2/report/key', size: 11, weight: 700, color: MN.uiGrey, family: MONO, tracking: 0.04 });
+    const n = Math.floor(clamp01((t - (T.breaking + i * 0.22)) / 0.35) * f.v.length);
+    label(c, f.v.slice(0, n), 30, y + 18, 330, { id: 'mini/v2/report/val', size: 15, weight: 600, color: MN.uiWhite });
+    c.fillStyle = 'rgba(255,255,255,0.08)';
+    c.fillRect(30, y + 30, 330, 0.7);
+    c.restore();
+  });
+  // who offers the chip: Sable-mini (small print beside the orb, whose core shows blue as it's tapped)
+  const core = smooth((t - (T.some2 - 0.3)) / 0.3) * (1 - smooth((t - (T.some2 + 1.2)) / 0.6)) * 0.95;
+  const ks = clamp01((t - (T.shrug - 0.1)) / 0.3);
+  if (ks > 0) {
+    c.save();
+    c.globalAlpha = smooth(ks);
+    drawOrb(c, 40, 316, 10, { t, core });
+    label(c, P.suggestedBy, 58, 316, 300, { id: 'mini/v2/report/by', size: 12, weight: 550, color: 'rgba(245,245,247,0.7)' });
+    c.restore();
+  }
+  // CASE CLOSED on "tools"
+  const kd = clamp01((t - (T.tools - 0.05)) / 0.25);
+  if (kd > 0) {
+    const e = easeOutBack(kd, 2.2);
+    c.save();
+    c.translate(PT_W - 98, 316);
+    c.rotate(-0.12);
+    c.scale(1.6 - 0.6 * e, 1.6 - 0.6 * e);
+    c.globalAlpha = smooth(kd * 2);
+    rrect(c, -70, -16, 140, 32, 6);
+    c.strokeStyle = MN.chip;
+    c.lineWidth = 2;
+    c.stroke();
+    label(c, P.closed, 0, 1, 124, { id: 'mini/v2/report/closed', size: 14, weight: 850, color: MN.chip, align: 'center', tracking: 0.08 });
+    c.restore();
+  }
+  const kc = clamp01((t - (T.tools + 0.1)) / 0.4);
+  captionCard(c, P.caption, { x: 40, y: 340, w: 334, h: 40 }, kc, { id: 'mini/v2/report/caption' });
+  return suggest(c, SUGGEST_AT, SHARED.alibis.breakIn, T.some2, t, { tType: T.some2 - TYPE_LEAD.report, label: P.note, id: 'mini/v2/report/suggest' });
+}
