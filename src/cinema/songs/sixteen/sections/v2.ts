@@ -60,8 +60,8 @@ import { caption, tag, readout, gradND } from './v2-hud.ts';
  */
 
 // ---------------------------------------------------------------- tweakables
-/** cut leads (s before the word the next shot opens on) */
-const CUT = { C: 0.08, D: 0.1, E1: 0.03, E2: 0.11, E2b: 0.12, F: 0.1, G: 0.15 };
+/** cut leads (s before the word the next shot opens on; G cuts 0.3 s AFTER the second "Half", so the open locks hold) */
+const CUT = { C: 0.08, D: 0.1, E1: 0.03, E2: 0.11, E2b: 0.12, F: 0.1, G: -0.3 };
 /** the guard: which rack it hangs on (side, row, block, j), how high, how big */
 const GUARD = { rack: [1, 0, 0, 5] as const, y: 2.2, scale: 1.35 };
 /** the poster on the control room's back wall (left of the panel, right of the door), facing the glass */
@@ -114,8 +114,9 @@ const CAM = {
   E1b: { l: { pos: V(1.22, 1.8, -7.42), tgt: V(1.8, 2.16, -8.5), fov: 34 }, p: { pos: V(1.3, 1.78, -7.35), tgt: V(1.8, 2.12, -8.5), fov: 50 } },
   E2a: { l: { pos: V(0.15, 1.62, 5.55), tgt: V(0.6, 1.72, 6.87), fov: 34 }, p: { pos: V(0.25, 1.62, 5.4), tgt: V(0.6, 1.72, 6.87), fov: 52 } },
   E2b: { l: { pos: V(2.35, 1.35, 3.05), tgt: V(1.8, 0.98, 1.6), fov: 34 }, p: { pos: V(2.2, 1.4, 3.15), tgt: V(1.8, 0.98, 1.6), fov: 52 } },
-  Fa: { l: { pos: V(-1.3, 1.38, -7.42), tgt: V(-1.99, 1.27, -7.6), fov: 34 }, p: { pos: V(-0.62, 1.42, -7.4), tgt: V(-1.99, 1.22, -7.6), fov: 50 } },
-  Fb: { l: { pos: V(-1.22, 1.42, -7.3), tgt: V(-1.97, 1.27, -7.95), fov: 36 }, p: { pos: V(-0.55, 1.45, -7.25), tgt: V(-1.97, 1.22, -7.95), fov: 52 } },
+  // portrait: off-axis along the rack face, so the row recedes and the three that break (3–5) are big
+  Fa: { l: { pos: V(-1.3, 1.4, -7.42), tgt: V(-1.99, 1.28, -7.6), fov: 34 }, p: { pos: V(-1.2, 1.38, -7.2), tgt: V(-1.98, 1.24, -7.72), fov: 48 } },
+  Fb: { l: { pos: V(-1.24, 1.42, -7.35), tgt: V(-1.98, 1.28, -7.85), fov: 35 }, p: { pos: V(-1.12, 1.42, -7.1), tgt: V(-1.97, 1.24, -7.95), fov: 50 } },
   // three-quarter along the hero cable, a touch below it: the cuffs recede (0 near, slips on "chains"; 1 holds;
   // 2 far, slips on "hold"), the cable running diagonally through the frame
   Ga: { l: { pos: V(1.55, 2.45, -9.15), tgt: V(0.05, 2.95, -11.0), fov: 36 }, p: { pos: V(1.4, 2.4, -8.85), tgt: V(0.05, 2.95, -11.05), fov: 52 } },
@@ -444,7 +445,8 @@ const section: CinemaSection = {
       });
       S.log.update(t);
       S.stream.update(t, cin.pxH, { gain: shot === 'C' || shot === 'E2a' || shot === 'E2b' ? 0.8 : shot === 'F' ? 0.55 : shot === 'G' ? 0.2 : 1 });
-      if (shot === 'F' || shot === 'G') S.locks.update(t, { broke: T.broke });
+      // the hero rack's three break on "just", between, and "broke"; the others' racks follow after "broke"
+      if (shot === 'F' || shot === 'G') S.locks.update(t, { broke: T.broke, starts: [T.just, (T.just + T.broke) / 2, T.broke] });
       if (shot === 'G') S.cables.update(t, cin.pxH);
     }
 
@@ -527,6 +529,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const shot = S ? shotAt(S.T, t) : 'A1';
     if (shot === 'D') return { ...VOICES, place: P ? 0.86 : 0.88 };
+    // F: below the hanging tags
+    if (shot === 'F') return { ...VOICES, place: P ? 0.84 : 0.91, x: P ? 0.5 : 0.62 };
     return { ...VOICES, place: P ? 0.84 : 'low' };
   },
 };

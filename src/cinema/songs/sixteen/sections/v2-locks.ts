@@ -119,9 +119,10 @@ class Padlock {
   }
   /** open 0..1: the shackle lifts out of the body and swings back round its left leg */
   pose(open: number, sway: number) {
-    const lift = Math.min(1, open * 1.6) * 0.018;
+    const lift = Math.min(1, open * 1.6) * 0.03;
     this.shackle.position.y = lift;
-    this.shackle.rotation.y = -Math.max(0, open - 0.35) / 0.65 * 2.4;
+    // swing out toward the aisle about the left leg (it ends sticking out, plainly open)
+    this.shackle.rotation.y = (Math.max(0, open - 0.3) / 0.7) * 1.7;
     this.tag.rotation.z = sway;
   }
 }
@@ -200,19 +201,19 @@ export class LockRows {
     });
   }
 
-  /** broke: the time of "broke"; locks spring open just after it (staggered), then flicker */
-  update(t: number, o: { broke: number }) {
+  /** broke: the time of "broke"; starts: the hero rack's three spring times (default: staggered from broke); then they flicker */
+  update(t: number, o: { broke: number; starts?: number[] }) {
     this.rows.forEach((row, ri) => {
       row.locks.forEach((lk, k) => {
         const oi = row.open.indexOf(k);
         let open = 0;
         let sway = Math.sin(t * 1.3 + k * 2.1 + ri) * 0.03;
         if (oi >= 0) {
-          const t0 = o.broke + oi * 0.11 + (ri > 0 ? 0.15 + hash(ri + k) * 0.5 : 0);
+          const t0 = ri === 0 && o.starts ? o.starts[oi] : o.broke + oi * 0.11 + (ri > 0 ? 0.15 + hash(ri + k) * 0.5 : 0);
           open = clamp01(springStep(t, t0, 5, 0.45));
           // flicker: some sub-frames shut, some open (a double exposure: open some of the time)
           if (t > t0 + 0.12) {
-            const duty = 0.72 + 0.2 * Math.sin(t * 2.3 + k * 1.7 + ri * 3.1);
+            const duty = 0.82 + 0.12 * Math.sin(t * 2.3 + k * 1.7 + ri * 3.1);
             const on = hash(Math.floor(t * 240) * 1.37 + k * 31 + ri * 97) < duty ? 1 : 0;
             open = on ? open : 0;
           }
