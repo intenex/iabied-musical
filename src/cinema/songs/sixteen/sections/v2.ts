@@ -15,6 +15,8 @@ import { v2Times, type V2Times } from './v2-time.ts';
 import { TrainingPoster } from './v2-poster.ts';
 import { StormSheet, STORM } from './v2-storm.ts';
 import { GlyphStream } from './v2-stream.ts';
+import { LockRows, ChainedCables } from './v2-locks.ts';
+import { chorusEnv } from '../../../heroes/sh-chorus.ts';
 import { caption, tag, readout } from './v2-hud.ts';
 
 /**
@@ -66,6 +68,27 @@ const GUARD = { rack: [1, 0, 0, 5] as const, y: 2.2, scale: 1.35 };
 const POSTER_AT = { pos: new THREE.Vector3(-2.95, 1.62, 6.975), yaw: Math.PI };
 /** the storm's table stands apart from the hall (the hall is hidden in shot D) */
 const STORM_AT = new THREE.Vector3(300, 0.9, 0);
+/** F: the racks that carry the six locks (side, row, block, j): the first is the hero; the hasp's height */
+const LOCK_RACKS: [number, number, number, number][] = [
+  [-1, 0, 0, 4],
+  [-1, 0, 0, 7],
+  [-1, 0, 0, 10],
+  [1, 0, 0, 9],
+  [-1, 0, 0, 14],
+  [1, 0, 0, 13],
+  [-1, 0, 1, 2],
+];
+const LOCK_Y = 1.34;
+/** G: the cables of thought overhead (x of each, height, run), and their cuffs: [cable, z, slips on: 'chains' | 'hold' | null] */
+const CABLES = { xs: [0.05, -1.25], y: 2.95, z0: -6.5, z1: -30 };
+const CUFFS: [number, number, 'chains' | 'hold' | null][] = [
+  [0, -10.45, 'chains'],
+  [0, -11.15, null],
+  [0, -11.85, 'hold'],
+  [0, -12.6, null],
+  [1, -10.8, 'hold'],
+  [1, -11.9, null],
+];
 /** C: camera travel time between panels */
 const POSTER_MOVE = 0.42;
 /** C: the beacon sweeps this many passes over this long from "yesterday" */
@@ -85,12 +108,16 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const CAM = {
   A1a: { l: { pos: V(-0.7, 1.75, -2.6), tgt: V(0.3, 2.05, -30), fov: 40 }, p: { pos: V(-0.4, 1.7, -2.4), tgt: V(0.2, 2.3, -30), fov: 64 } },
   A1b: { l: { pos: V(-0.45, 1.85, -4.4), tgt: V(0.3, 2.0, -30), fov: 38 }, p: { pos: V(-0.25, 1.8, -4.2), tgt: V(0.2, 2.25, -30), fov: 62 } },
-  A2a: { l: { pos: V(-1.75, 1.95, -5.05), tgt: V(-0.55, 1.86, -7.0), fov: 34 }, p: { pos: V(-1.5, 1.95, -4.9), tgt: V(-0.75, 1.86, -7.0), fov: 52 } },
-  A2b: { l: { pos: V(-0.9, 1.92, -5.15), tgt: V(0.35, 1.84, -7.0), fov: 34 }, p: { pos: V(-0.85, 1.92, -5.0), tgt: V(0.1, 1.84, -7.0), fov: 52 } },
-  E1a: { l: { pos: V(0.75, 1.45, -6.55), tgt: V(1.85, 2.2, -8.35), fov: 38 }, p: { pos: V(0.9, 1.45, -6.6), tgt: V(1.82, 2.12, -8.4), fov: 54 } },
-  E1b: { l: { pos: V(0.95, 1.55, -6.95), tgt: V(1.85, 2.18, -8.4), fov: 36 }, p: { pos: V(1.05, 1.55, -7.0), tgt: V(1.82, 2.12, -8.4), fov: 52 } },
+  A2a: { l: { pos: V(-1.45, 1.92, -4.75), tgt: V(-0.75, 1.86, -7.0), fov: 36 }, p: { pos: V(-1.35, 1.9, -4.6), tgt: V(-1.0, 1.86, -7.0), fov: 50 } },
+  A2b: { l: { pos: V(-0.55, 1.9, -4.95), tgt: V(0.05, 1.82, -7.0), fov: 36 }, p: { pos: V(-0.2, 1.88, -4.8), tgt: V(0.25, 1.82, -7.0), fov: 50 } },
+  E1a: { l: { pos: V(1.1, 1.72, -7.12), tgt: V(1.8, 2.16, -8.5), fov: 36 }, p: { pos: V(1.2, 1.7, -7.05), tgt: V(1.8, 2.12, -8.5), fov: 52 } },
+  E1b: { l: { pos: V(1.22, 1.8, -7.42), tgt: V(1.8, 2.16, -8.5), fov: 34 }, p: { pos: V(1.3, 1.78, -7.35), tgt: V(1.8, 2.12, -8.5), fov: 50 } },
   E2a: { l: { pos: V(0.15, 1.62, 5.55), tgt: V(0.6, 1.72, 6.87), fov: 34 }, p: { pos: V(0.25, 1.62, 5.4), tgt: V(0.6, 1.72, 6.87), fov: 52 } },
   E2b: { l: { pos: V(2.35, 1.35, 3.05), tgt: V(1.8, 0.98, 1.6), fov: 34 }, p: { pos: V(2.2, 1.4, 3.15), tgt: V(1.8, 0.98, 1.6), fov: 52 } },
+  Fa: { l: { pos: V(-1.3, 1.38, -7.42), tgt: V(-1.99, 1.27, -7.6), fov: 34 }, p: { pos: V(-1.02, 1.4, -7.45), tgt: V(-1.99, 1.24, -7.6), fov: 48 } },
+  Fb: { l: { pos: V(-1.22, 1.42, -7.3), tgt: V(-1.97, 1.27, -7.95), fov: 36 }, p: { pos: V(-0.95, 1.44, -7.3), tgt: V(-1.97, 1.24, -8.0), fov: 50 } },
+  Ga: { l: { pos: V(1.62, 2.66, -10.95), tgt: V(0.05, 2.95, -11.15), fov: 34 }, p: { pos: V(1.9, 2.62, -11.0), tgt: V(0.05, 2.95, -11.15), fov: 50 } },
+  Gb: { l: { pos: V(1.48, 2.7, -11.1), tgt: V(0.05, 2.95, -11.2), fov: 33 }, p: { pos: V(1.75, 2.66, -11.15), tgt: V(0.05, 2.95, -11.2), fov: 49 } },
 };
 type CamKey = keyof typeof CAM;
 
@@ -108,6 +135,10 @@ interface State {
   era: [number, number][];
   glow: THREE.PointLight;
   key: THREE.SpotLight;
+  locks: LockRows;
+  cables: ChainedCables;
+  /** the tape line of the monitor's all-clear */
+  monK: number;
 }
 const ST = new WeakMap<SectionCtx, State>();
 
@@ -151,9 +182,13 @@ const section: CinemaSection = {
     // the log: the hour-one monitor line is cued onto "them" (it prints as the guard says all's well)
     const log = await ShLog.create(cin, ctx.clock);
     log.cue('MONITOR: NO ESCAPE THOUGHTS DETECTED', T.them - 0.25);
+    // feed it up clear of the ribbon so the close-up can read it the moment it's typed
+    log.feed(2, T.them + 0.35);
     log.panel.set('monitor', T.tells - 0.05, 'blink');
     log.panel.set('monitor', T.all, 'on');
     log.compile();
+    const monJob = log.jobs.find((j) => j.text.includes('MONITOR: NO ESCAPE'));
+    const monK = monJob?.lines[0] ?? -1;
     log.group.position.copy(HALL.slots.printer);
     log.group.rotation.y = HALL.slots.printerYaw;
     log.panel.group.position.copy(HALL.slots.panel);
@@ -186,7 +221,21 @@ const section: CinemaSection = {
     const storm = new StormSheet(cin.envMap);
     stormSet.add(storm.group);
     ctx.group.add(stormSet);
-    ST.set(ctx, { T, hall, log, bell, stream, poster, storm, stormSet, era, glow, key });
+    // F: the six locks on a rack beside the aisle, and on racks further down
+    const env = chorusEnv(cin.renderer);
+    const locks = new LockRows(
+      env,
+      LOCK_RACKS.map((k) => {
+        const rk = rackAt(...k);
+        return { pos: new THREE.Vector3(rk.pos.x + rk.normal.x * 0.012, LOCK_Y, rk.z), normal: rk.normal };
+      }),
+    );
+    ctx.group.add(locks.group);
+    // G: cables of thought overhead, cinched by chain cuffs; half slip
+    const slipT = (w: 'chains' | 'hold' | null) => (w === 'chains' ? T.chains + 0.05 : w === 'hold' ? T.hold + 0.05 : null);
+    const cables = new ChainedCables(env, { ...CABLES, t0: T.half2 - CUT.G - 0.8, t1: T.t1 + 0.3, cuffs: CUFFS.map(([c, z, w]) => [c, z, slipT(w)] as [number, number, number | null]) });
+    ctx.group.add(cables.group);
+    ST.set(ctx, { T, hall, log, bell, stream, poster, storm, stormSet, era, glow, key, locks, cables, monK });
   },
 
   prepare(ctx, t) {
@@ -205,14 +254,38 @@ const section: CinemaSection = {
     S.log.group.visible = !inStorm;
     S.log.panel.group.visible = !inStorm;
     S.bell.group.visible = !inStorm;
-    S.stream.trails.mesh.visible = !inStorm;
+    S.stream.trails.mesh.visible = !inStorm && shot !== 'G';
     S.stream.passing.mesh.visible = !inStorm;
     S.stream.hero.mesh.visible = shot === 'A2';
     const guardShot = shot === 'B' || shot === 'E1';
     S.glow.intensity = guardShot ? 2.2 : 0;
     S.glow.color.set(eraAt(S.era, t) > 0.8 ? SH.violet : SH.cherenkov);
     S.key.intensity = guardShot ? 14 : 0;
+    if (shot === 'F') {
+      // a cool work light from the aisle onto the locks and their tags
+      S.key.intensity = 10;
+      S.key.position.set(-0.6, 2.6, -6.9);
+      S.key.target.position.copy(S.locks.anchor(0, 2));
+    } else if (shot === 'G') {
+      S.key.intensity = 6;
+      S.key.position.set(1.0, 3.8, -10.2);
+      S.key.target.position.set(0.05, 2.95, -11.2);
+    } else {
+      const r = rackAt(...GUARD.rack);
+      S.key.position.set(0.5, 3.6, r.z + 1.6);
+      S.key.target.position.set(r.pos.x, GUARD.y, r.z);
+    }
+    S.glow.intensity = guardShot ? 2.2 : shot === 'G' ? 3.0 : 0;
+    if (shot === 'G') {
+      S.glow.position.set(0.25, 3.05, -11.2);
+      S.glow.color.set(SH.violet);
+    } else {
+      const r = rackAt(...GUARD.rack);
+      S.glow.position.set(r.pos.x - 0.45, GUARD.y + 0.25, r.z - 0.75);
+    }
     S.poster.group.visible = shot === 'C';
+    S.locks.group.visible = shot === 'F' || shot === 'G';
+    S.cables.group.visible = shot === 'G';
     S.stormSet.visible = inStorm;
     cin.scene.background = new THREE.Color(0x020306);
 
@@ -260,16 +333,16 @@ const section: CinemaSection = {
         // the whole poster on "But he only knows", panel 2 on "words", panel 3 on "yesterday"
         const k2 = T.words - POSTER_MOVE * 0.7;
         const k3 = T.yesterday - POSTER_MOVE;
-        const whole = S.poster.panelCentre(1).add(V(0, 0.03, 0));
+        const whole = S.poster.panelCentre(1).add(V(0, -0.011, 0));
         // a panel close-up sits high in frame, its caption clear of the lyric line
-        const drop = V(0, P ? -0.07 : -0.05, 0);
+        const drop = V(0, P ? -0.045 : -0.065, 0);
         const p2 = S.poster.panelCentre(1).add(drop);
         const p3 = S.poster.panelCentre(2).add(drop);
         const u2 = easeInOutCubic(seg(t, k2, k2 + POSTER_MOVE));
         const u3 = easeInOutCubic(seg(t, k3, k3 + POSTER_MOVE));
         const c = whole.clone().lerp(p2, u2).lerp(p3, u3);
         // distance: the whole poster, then a panel with its caption above the lyric line
-        const dWhole = P ? 1.95 : 1.25;
+        const dWhole = P ? 1.95 : 1.42;
         const dPanel = P ? 0.82 : 0.85;
         const d = lerp(dWhole, dPanel, u2);
         tgt = c.clone();
@@ -318,24 +391,32 @@ const section: CinemaSection = {
         break;
       }
       case 'E2b': {
-        const pr = S.log.anchor('print');
-        tgt = pr.clone().add(V(0, 0.03, 0));
-        pos = pr.clone().add(P ? V(0.2, 0.2, 0.5) : V(0.24, 0.17, 0.44));
-        pos.lerp(pr, seg(t, T.all - CUT.E2b, T.half1) * 0.12);
-        fov = P ? 50 : 34;
+        // close on the all-clear line as it's typed and fed up (it follows the paper)
+        const pr = S.monK >= 0 ? S.log.linePoint(S.monK, t, 24) : S.log.anchor('print');
+        tgt = pr.clone();
+        tgt.y -= P ? 0.02 : 0.025;
+        pos = pr.clone().add(P ? V(0.03, 0.03, 0.3) : V(0.05, 0.02, 0.24));
+        pos.lerp(pr, seg(t, T.all - CUT.E2b, T.half1) * 0.1);
+        fov = P ? 44 : 30;
         ap = APERTURE.close;
         focus = pos.distanceTo(pr);
         break;
       }
-      case 'F':
-      case 'G': {
-        // placeholder framing until the locks and chains land
-        const r = rackAt(-1, 0, 0, 4);
-        tgt = r.pos.clone().add(V(0, 0.1, 0));
-        pos = tgt.clone().add(V(1.6, 0.3, 0.9));
-        fov = P ? 50 : 34;
+      case 'F': {
+        // close on the hero rack's six locks; after "broke", ease back to show the next racks' locks
+        // a slow drift that reveals the next racks' locks behind the hero row
+        const c = camLerp('Fa', 'Fb', seg(t, T.half1 - CUT.F, T.half2), P);
+        ({ pos, tgt, fov } = c);
+        pos.add(shake(t * 3, 0.0015 * hit(t, T.broke, 0.2), 5));
         ap = APERTURE.close;
-        focus = pos.distanceTo(tgt);
+        focus = pos.distanceTo(S.locks.anchor(0, 3));
+        break;
+      }
+      case 'G': {
+        const c = camLerp('Ga', 'Gb', seg(t, T.half2 - CUT.G, T.t1), P);
+        ({ pos, tgt, fov } = c);
+        ap = APERTURE.close;
+        focus = pos.distanceTo(S.cables.cuffWorld(0));
         break;
       }
     }
@@ -359,7 +440,9 @@ const section: CinemaSection = {
         tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
       });
       S.log.update(t);
-      S.stream.update(t, cin.pxH, { gain: shot === 'C' || shot === 'E2a' || shot === 'E2b' ? 0.8 : 1 });
+      S.stream.update(t, cin.pxH, { gain: shot === 'C' || shot === 'E2a' || shot === 'E2b' ? 0.8 : shot === 'F' ? 0.55 : shot === 'G' ? 0.2 : 1 });
+      if (shot === 'F' || shot === 'G') S.locks.update(t, { broke: T.broke });
+      if (shot === 'G') S.cables.update(t, cin.pxH);
     }
 
     // ---- grade: THE EXPOSURE in the hall; THE LOG's in the control room; the prints their own
@@ -368,7 +451,12 @@ const section: CinemaSection = {
       Object.assign(cin.grade, { exposure: 1.05, bloom: 0.3, halation: 0.3, vignette: 0.5, grain: 0.09, contrast: 1.06 });
     } else if (shot === 'D') {
       Object.assign(cin.grade, { exposure: 1.0, bloom: 0.35, halation: 0.28, vignette: 0.55, grain: 0.08, contrast: 1.05 });
-    } else if (shot === 'E2a' || shot === 'E2b') gradeLog(cin);
+    } else if (shot === 'E2a') gradeLog(cin);
+    else if (shot === 'E2b') {
+      // darker below the line, so the read-along sits on the printer's shadowed body
+      gradeLog(cin);
+      Object.assign(cin.grade, { exposure: 0.88, vignette: 0.65 });
+    }
     else gradeExposure(cin);
   },
 
@@ -399,14 +487,17 @@ const section: CinemaSection = {
       const cp = cin.project(S.bell.anchor('card'));
       const ta = seg(t, T.hears - 0.1, T.hears + 0.2);
       if (cp.visible) tag(cin, V2.deaf.card, cp.x + (P ? 60 : 150), cp.y + (P ? 260 : 190), { id: 'sixteen/v2/tag-card', a: ta, tx: cp.x, ty: cp.y, align: 'left' });
-      const pen = S.stream.nearestPen(t, S.bell.anchor('gong'));
-      if (pen) {
-        const pp = cin.project(pen);
-        if (pp.visible) tag(cin, V2.deaf.stream, pp.x - (P ? 40 : 160), pp.y - (P ? 200 : 150), { id: 'sixteen/v2/tag-stream', a: ta, tx: pp.x, ty: pp.y, align: 'right', color: '#D9C9FF' });
-      }
+      // the stream behind the bell: a fixed point in the passing run (left of and behind the bell)
+      const sp = cin.project(S.bell.anchor('gong').add(V(-0.75, 0.1, -0.8)));
+      if (sp.visible) tag(cin, V2.deaf.stream, sp.x - (P ? 20 : 60), sp.y - (P ? 220 : 170), { id: 'sixteen/v2/tag-stream', a: ta, tx: sp.x, ty: sp.y, align: 'right', color: '#D9C9FF' });
     }
     if (shot === 'E2b') caption(cin, V2.allClear.caption, { id: 'sixteen/v2/cap-clear', y: capY, a: seg(t, T.all, T.all + 0.3), frame: 20 });
-    if (shot === 'G') caption(cin, V2.chains.caption, { id: 'sixteen/v2/cap-chains', y: capY, a: seg(t, T.chains, T.chains + 0.3), frame: 21 });
+    if (shot === 'F') tag(cin, V2.locks.head, cin.W * 0.5, cin.H * (P ? 0.12 : 0.1), { id: 'sixteen/v2/tag-locks', a: seg(t, T.half1 - 0.1, T.half1 + 0.2), size: P ? 32 : 28 });
+    if (shot === 'G') {
+      caption(cin, V2.chains.caption, { id: 'sixteen/v2/cap-chains', y: capY, a: seg(t, T.chains, T.chains + 0.3), frame: 21 });
+      const cp = cin.project(S.cables.cuffWorld(1));
+      if (cp.visible) tag(cin, V2.chains.tag, cp.x + (P ? -40 : 120), cp.y + (P ? 170 : 130), { id: 'sixteen/v2/tag-chain', a: seg(t, T.half2, T.half2 + 0.25), tx: cp.x, ty: cp.y, align: P ? 'center' : 'left' });
+    }
     if (inHall) readout(cin, { hms: runClock(ctx.clock, t), pct: interpreted(ctx.clock, t), a: 1, label: V2.readout.interpreted, flash: hit(t, T.language, 0.5) });
   },
 

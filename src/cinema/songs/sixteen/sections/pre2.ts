@@ -1,16 +1,214 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, clamp01, lerp, hit, easeInOutCubic, shake } from '../../../kit/anim.ts';
+import { loadFonts } from '../../../../motion/fonts.ts';
+import { ShHall, gradeExposure } from '../../../heroes/sh-hall.ts';
+import { ShLog } from '../../../heroes/sh-log.ts';
+import { HALL } from '../../../heroes/sh-hall.ts';
+import { chorusEnv } from '../../../heroes/sh-chorus.ts';
 import { VOICES } from '../look.ts';
+import { PRE2 } from '../copy.ts';
+import { nightHour, runClock } from '../night.ts';
+import { pre2Times, type Pre2Times } from './pre2-time.ts';
+import { PlanMap } from './pre2-map.ts';
+import { caption, tag } from './v2-hud.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-10.md). */
-const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#3D7BFF';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
-  },
-  lyrics: () => ({ ...VOICES }),
+/**
+ * PRE-CHORUS 2 · ≈144.4 → ≈154.5 · A FACT ABOUT THE WORLD (builder D).
+ * Storyboard: docs/storyboard-10.md › PRE2. Book: Ch. 7, "That Sable could get
+ * more of what it wanted, if it broke loose of its present situation, was not
+ * an artifact of a particular way of thinking; it was a physical fact about the
+ * universe, about which plans had which consequences." Nobody knows what Sable
+ * wants (its preferences "are not labeled inside Sable's four trillion weights").
+ *
+ * Shots (chosen by the frame's time):
+ *   P1 start → "It's"(2)   "It's not a flaw in how I think": high over the floor in front of the control
+ *                           room's glass, Sable's possible plans fan out from one point as light-paths;
+ *                           Galvanic's box is floor tape; tag SABLE'S POSSIBLE PLANS
+ *   P2 → "I"               "It's just a fact about the world": low across the tape where the paths cross it:
+ *                           inside paths end dim, outside paths brighten and end bright; the endpoints flare on
+ *                           "fact"; the legend and the caption (forbid a thought / can't make it false)
+ *   P3 → "If"              "I get more of what I want": the brightest endpoint swells into a box of light, a `?`
+ *                           light-painted on it ("want"); the caption: nobody knows; it helps with almost any goal
+ *   P4 → end               "If I get loose, if I get loose": up and back over the whole map: the tape thins on
+ *                           each beat, the inside paths lean toward the edge; the build into chorus 2
+ * Words: copy.ts PRE2. Word times: pre2-time.ts. The map: pre2-map.ts. Edit map: ../EDIT.md (D · V2 + PRE2).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the map's origin (Sable's point) on the floor strip in front of the glass, and the goal (the ? box) */
+const ORIGIN = new THREE.Vector3(0, 0, -2.0);
+const GOAL = new THREE.Vector3(-6.4, 0, -2.15);
+/** paths start this long before "It's" and one every PATH_EVERY s */
+const PATH_LEAD = 0.05;
+const PATH_EVERY = 0.052;
+/** cut leads (s before the word the next shot opens on) */
+const CUT = { P2: 0.1, P3: 0.12, P4: 0.08 };
+/** the ? is written over this window after "want" starts; the goal box swells from "more" */
+const MARK = { lead: 0.15, dur: 0.55 };
+/** the tape thins this much on each beat of "If I get loose, if I get loose" */
+const THIN_STEP = 0.18;
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const CAM = {
+  P1a: { l: { pos: V(0.7, 6.5, -6.9), tgt: V(-0.7, 0, -1.8), fov: 46 }, p: { pos: V(0.3, 7.8, -6.4), tgt: V(-0.8, 0, -1.7), fov: 66 } },
+  P1b: { l: { pos: V(0.45, 5.9, -6.2), tgt: V(-0.8, 0, -1.85), fov: 46 }, p: { pos: V(0.2, 7.2, -5.9), tgt: V(-0.9, 0, -1.75), fov: 66 } },
+  P2a: { l: { pos: V(-0.85, 2.75, -5.0), tgt: V(-2.55, 0, -1.8), fov: 42 }, p: { pos: V(-0.9, 3.4, -5.4), tgt: V(-2.5, 0, -1.8), fov: 60 } },
+  P2b: { l: { pos: V(-1.2, 2.55, -4.8), tgt: V(-3.05, 0, -1.85), fov: 40 }, p: { pos: V(-1.2, 3.2, -5.2), tgt: V(-2.9, 0, -1.85), fov: 58 } },
+  P3a: { l: { pos: V(-4.3, 1.35, -4.9), tgt: V(-6.4, 0.45, -2.15), fov: 38 }, p: { pos: V(-4.5, 1.4, -5.2), tgt: V(-6.4, 0.5, -2.15), fov: 54 } },
+  P3b: { l: { pos: V(-4.75, 1.1, -4.2), tgt: V(-6.4, 0.5, -2.15), fov: 36 }, p: { pos: V(-4.95, 1.15, -4.5), tgt: V(-6.4, 0.52, -2.15), fov: 52 } },
+  P4a: { l: { pos: V(-1.9, 3.8, -7.4), tgt: V(-2.2, 0.2, -1.8), fov: 46 }, p: { pos: V(-1.9, 4.8, -7.8), tgt: V(-2.2, 0.3, -1.8), fov: 66 } },
+  P4b: { l: { pos: V(0.2, 7.6, -9.4), tgt: V(-1.5, 0.9, -1.4), fov: 50 }, p: { pos: V(0.1, 9.0, -9.6), tgt: V(-1.5, 1.2, -1.4), fov: 70 } },
 };
+type CamKey = keyof typeof CAM;
+
+type Shot = 'P1' | 'P2' | 'P3' | 'P4';
+interface State {
+  T: Pre2Times;
+  hall: ShHall;
+  log: ShLog;
+  map: PlanMap;
+  beats: number[];
+}
+const ST = new WeakMap<SectionCtx, State>();
+
+function shotAt(T: Pre2Times, t: number): Shot {
+  if (t < T.its2 - CUT.P2) return 'P1';
+  if (t < T.i - CUT.P3) return 'P2';
+  if (t < T.if1 - CUT.P4) return 'P3';
+  return 'P4';
+}
+const camOf = (k: CamKey, P: boolean) => (P ? CAM[k].p : CAM[k].l);
+function camLerp(a: CamKey, b: CamKey, u: number, P: boolean) {
+  const A = camOf(a, P);
+  const B = camOf(b, P);
+  const e = easeInOutCubic(clamp01(u));
+  return { pos: A.pos.clone().lerp(B.pos, e), tgt: A.tgt.clone().lerp(B.tgt, e), fov: lerp(A.fov, B.fov, e) };
+}
+
+const section: CinemaSection = {
+  async setup(ctx) {
+    await loadFonts();
+    const cin = ctx.cin;
+    const T = pre2Times(ctx);
+    const hall = await ShHall.create(cin, { reflect: true });
+    ctx.group.add(hall.group);
+    const log = await ShLog.create(cin, ctx.clock);
+    log.compile();
+    log.group.position.copy(HALL.slots.printer);
+    log.group.rotation.y = HALL.slots.printerYaw;
+    log.panel.group.position.copy(HALL.slots.panel);
+    log.panel.group.rotation.y = HALL.slots.panelYaw;
+    ctx.group.add(log.group, log.panel.group);
+    const map = new PlanMap(chorusEnv(cin.renderer), { origin: ORIGIN, start: T.its1 - PATH_LEAD, every: PATH_EVERY, goalAt: GOAL });
+    map.writeGoal(T.want - MARK.lead, T.want - MARK.lead + MARK.dur, camOf('P3b', false).pos, 0.9);
+    ctx.group.add(map.group);
+    // the beats of "If I get loose, if I get loose" (the tape thins on each)
+    const b0 = Math.ceil(ctx.clock.map.timeToBeat(T.if1 - 0.05));
+    const beats: number[] = [];
+    for (let b = b0; ; b++) {
+      const tt = ctx.clock.map.beatToTime(b);
+      if (tt > T.t1) break;
+      beats.push(tt);
+    }
+    ST.set(ctx, { T, hall, log, map, beats });
+  },
+
+  prepare(ctx, t) {
+    ST.get(ctx)?.log.prepare(t);
+  },
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const S = ST.get(ctx)!;
+    const { T } = S;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    cin.scene.background = new THREE.Color(0x020306);
+    let c: { pos: THREE.Vector3; tgt: THREE.Vector3; fov: number };
+    let focus: number;
+    let ap = 0.01;
+    switch (shot) {
+      case 'P1':
+        c = camLerp('P1a', 'P1b', seg(t, T.t0, T.its2), P);
+        focus = c.pos.distanceTo(ORIGIN);
+        ap = 0.02;
+        break;
+      case 'P2':
+        c = camLerp('P2a', 'P2b', seg(t, T.its2 - CUT.P2, T.i), P);
+        focus = c.pos.distanceTo(S.map.edgeWorld());
+        ap = 0.006;
+        break;
+      case 'P3':
+        c = camLerp('P3a', 'P3b', seg(t, T.i - CUT.P3, T.if1), P);
+        focus = c.pos.distanceTo(S.map.goalWorld());
+        ap = 0.008;
+        break;
+      default:
+        c = camLerp('P4a', 'P4b', seg(t, T.if1 - CUT.P4, T.t1), P);
+        focus = c.pos.distanceTo(ORIGIN);
+        ap = 0.02;
+    }
+    // a kick on each "loose"
+    const kk = hit(t, T.loose1, 0.15) + hit(t, T.loose2, 0.15);
+    c.pos.add(shake(t * 2, 0.004 + 0.02 * kk, 11));
+    cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap, focus });
+
+    // the map: endpoints flare on "fact"; the goal swells from "more"; the tape thins on each beat of the last line
+    let thin = 0;
+    for (const b of S.beats) thin += THIN_STEP * smooth(seg(t, b - 0.02, b + 0.12));
+    const goal = smooth(seg(t, T.more - 0.1, T.want + 0.2));
+    S.map.update(t, cin.pxH, {
+      flare: hit(t, T.fact, 0.35),
+      goal,
+      thin: Math.min(0.85, thin),
+      lean: smooth(seg(t, T.if1, T.t1)),
+      gain: 1 + 0.25 * smooth(seg(t, T.if1, T.t1)),
+    });
+    S.hall.update(cin, {
+      t,
+      field: { run: 1, violet: 1, gain: 0.6 + 0.5 * smooth(seg(t, T.if1, T.t1)), breath: 0.4, kick: ctx.clock.audio.kickP(t) },
+      banks: 0,
+      haze: 1,
+      stars: { hour: nightHour(ctx.clock, t) },
+      room: { light: 1, green: 1, door: 0 },
+      tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
+      floor: { reflect: 0.7 },
+    });
+    S.log.update(t);
+    gradeExposure(cin);
+  },
+
+  hud(ctx, t) {
+    const S = ST.get(ctx);
+    if (!S) return;
+    const { T } = S;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const shot = shotAt(T, t);
+    if (shot === 'P1') {
+      const a = seg(t, T.its1 + 0.2, T.its1 + 0.5);
+      tag(cin, PRE2.plans, cin.W * 0.5, cin.H * (P ? 0.12 : 0.1), { id: 'sixteen/pre2/tag-plans', a, size: P ? 34 : 30 });
+      tag(cin, PRE2.plansSub, cin.W * 0.5, cin.H * (P ? 0.17 : 0.17), { id: 'sixteen/pre2/tag-plans-sub', a: seg(t, T.flaw, T.flaw + 0.3), size: P ? 24 : 20 });
+      const op = cin.project(S.map.originWorld());
+      if (op.visible) tag(cin, PRE2.box, op.x + (P ? 0 : 260), op.y + (P ? 220 : 120), { id: 'sixteen/pre2/tag-box', a: seg(t, T.how, T.how + 0.3), tx: op.x + (P ? 0 : 160), ty: op.y + 40, size: P ? 26 : 22 });
+    }
+    if (shot === 'P2') {
+      caption(cin, PRE2.caption, { id: 'sixteen/pre2/cap-fact', y: P ? 0.13 : 0.12, a: seg(t, T.fact, T.fact + 0.3), frame: 22 });
+      tag(cin, PRE2.legend, cin.W * 0.5, cin.H * (P ? 0.24 : 0.25), { id: 'sixteen/pre2/tag-legend', a: seg(t, T.its2 + 0.1, T.its2 + 0.4), size: P ? 26 : 22, color: '#D9C9FF' });
+    }
+    if (shot === 'P3') caption(cin, PRE2.goalCaption, { id: 'sixteen/pre2/cap-goal', y: P ? 0.13 : 0.12, a: seg(t, T.what, T.what + 0.3), frame: 23 });
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const P = ctx.cin.portrait;
+    const S = ST.get(ctx);
+    const shot = S ? shotAt(S.T, t) : 'P1';
+    const pulse = shot === 'P4' ? ctx.clock.audio.kickP(t) : 0;
+    return { ...VOICES, place: P ? 0.84 : 'low', pulse };
+  },
+};
+
 export default section;

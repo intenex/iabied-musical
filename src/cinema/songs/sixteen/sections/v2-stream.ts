@@ -42,8 +42,8 @@ export const STREAM = {
   z: [-12, -46] as [number, number],
   y: [1.05, 3.2] as [number, number],
   /** ribbon width (m) and intensity */
-  width: 0.0075,
-  intensity: 1.25,
+  width: 0.0105,
+  intensity: 1.15,
   /** the guard's passing stream: seconds of each pen's path still exposed */
   passExposure: 2.4,
 };
