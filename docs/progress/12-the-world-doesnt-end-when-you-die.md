@@ -24,6 +24,8 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 
 ## Next step
 
+**2026-10-03 16:03:** wd-c's plate fixes signed off in both aspects (6431776: a solved rostrum camera, holds while labels print, every label whole and clear of the lyric band; the swallow wing). **r1 rendering** from the worktree at 20a0b31 (`release-world.sh`, log in the scratchpad); then wrangler, catalog, Vercel, verify, phone cuts.
+
 **2026-10-03 15:50 (main director):** all five sections built. Director review in both aspects (43 frames each) and the seams (12 frames around the cuts) pass, except v3's plate: label ghosting during camera moves (137), the read-along over plate labels (128, 147, 154) and labels cut at the frame edge. Sent to wd-c, who is fixing them now. Kit fix 6ea0555: the poem slip eases from two lines to one at chorus hand-offs. EDIT.md › Release written (f5a4387). **When wd-c reports:** check 117–157 in both aspects, then release r1 with the scratchpad's `release-world.sh` (worktree at HEAD, rc-preview on 5180), phone cuts (highlight 87.0), catalog `film` + `video: 'world-3d'` + `minutes: 5.1`, Vercel, verify live.
 
 **Resumed 2026-10-03 14:03 (backstop director):** wd-c, wd-d, wd-e relaunched fresh from their notes. Decision for wd-c ↔ wd-d: no swallow leaves the wire in ch2; br starts from View 3 with every bird and empties the wire in View 4. Then the director's notes, seams, release r1, phone cuts.
