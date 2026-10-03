@@ -246,3 +246,34 @@ npx tsx render/qa-fit.ts --video mini-3d --from 166 --to 212            # and wi
 ```
 
 ## Release (director)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). This film uses **no downloaded models**, so the worktree needs only the `node_modules` symlink.
+
+| what | value |
+|---|---|
+| id | `mini-3d` |
+| audio | `public/audio/sable-mini.m4a` |
+| slug | `sable-mini` |
+| release folder | `out/films-site/sable-mini/r<N>` (r1 is the first release) |
+| phone highlight | starts at 50.5 (the first chorus: the glass orb, the pocket, the city of phones, the JUST A TOOL badge, then v2's farmstead) |
+| catalog | No. 11's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/sable-mini/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/sable-mini-720p.mp4` and `/films/sable-mini-720x1280.mp4`
+- `video: 'mini-3d'`, `score: 'mini-3d'`, and the real `minutes` (3.5)
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video mini-3d --at 52.0,91.0,152.0,194.5 --out /tmp/mn
+```
+```bash
+npx tsx render/frames.ts --video mini-3d --at 52.0,91.0,152.0,194.5 --w 1080 --h 1920 --out /tmp/mn-p
+```
+
+## Open for r2 (from the builders' notes, `docs/progress/11-notes/`)
+- A: the intro's camera (mostly static push-ins); the rented cage reads as dotted rails on black in 9:16; the montage and routes screens are near-static; the IT-note tap still covers the field for 0.3 s; extreme close-ups of the left fingertips are smooth forms.
+- B: pre1's static screen framings; ch1's single-phone post-chorus shot; ch2's ripple reaching the windows late.
+- C: the barn's robots, bales and tyre; crisper banknote numerals; thumb coverage at tap moments in 16:9 close-ups.
+- D: a touch of room light behind the phone shots (A's `backdrop` option now exists).
+- E: the sheets in F1 read as velvet (A's room folds near the phone).
+- Director: the kit's active-word pop (scale + chromatic split) briefly overlaps a short word's neighbour for ~0.1 s; br's "Barely" and the final's "SABLE-MINI" overlap for ~0.2 s at the 166.3 seam.
