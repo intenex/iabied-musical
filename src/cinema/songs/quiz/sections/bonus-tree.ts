@@ -450,7 +450,7 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
   for (let i = 0; i < tree.n; i++) if (tree.nChild[i] === 0 && tree.pos[i * 3 + 1] > TREE.clear) tips.push(i);
   const LN = tips.length * TREE.leavesPerTip;
   const leafG = oakLeaf(TREE.leafSize);
-  const leafMat = physMat(cin, { color: '#ffffff', map: leafTexture(), alphaTest: 0.5, roughness: 0.5, env: 0.2, side: THREE.DoubleSide, sheen: 0.35, sheenColor: new THREE.Color('#D8F0A0') });
+  const leafMat = physMat(cin, { color: '#ffffff', map: leafTexture(), alphaTest: 0.5, roughness: 0.62, specularIntensity: 0.35, env: 0.15, side: THREE.DoubleSide, sheen: 0.25, sheenColor: new THREE.Color('#B8D890') });
   const lu = { uFront: bu.uFront, uLeafK: { value: 0 }, uTime: bu.uTime, uSway: bu.uSway, uSunDir: { value: new THREE.Vector3(0, 0.3, -1).normalize() }, uSunGlow: { value: 0 }, uCrownC: { value: TREE.crownC.clone() }, uCrownR: { value: TREE.crownR.clone() } };
   leafMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, lu);

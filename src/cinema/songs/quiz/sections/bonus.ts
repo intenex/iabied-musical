@@ -77,6 +77,9 @@ const CUT_LAG = 0.15;
 const CUT_SLIDE = 0.7;
 /** the carbon rings on the slice's top: first ring radius (m from the pith), spacing, how many */
 const RINGS = { r0: 0.09, dr: 0.1, n: 3 };
+/** the hero carbon sits in its leaf HERO_HOLD s after the split, then takes HERO_DOWN s down to the slice */
+const HERO_HOLD = 0.45;
+const HERO_DOWN = 1.3;
 /** how many CO₂ models (the hero is molecule 0); one carbon each */
 const MOL_N = 22;
 
@@ -96,6 +99,7 @@ interface World {
   row: FloorRow;
   sun: HazeCone;
   motes: Dust;
+  halo: THREE.Sprite;
   tags: Record<'seed' | 'co2' | 'carbon' | 'oxygen' | 'note', ShowTag>;
   /** the hero molecule's leaf (world) */
   heroLeaf: THREE.Vector3;
@@ -132,7 +136,11 @@ function planMolecules(): MolPlan[] {
   const top = W.top;
   const toWorld = (p: THREE.Vector3) => p.clone().add(top);
   const st = sliceTop();
-  const slots = ringSlots(st.clone().setY(0), st.y, RINGS.r0, RINGS.dr, RINGS.n, Math.PI * 2, ATOM.C * 1.6);
+  // the rings sit inside the slice's real radius (pith to just inside the bark)
+  const sr = tree.trunkR(CUT.y);
+  const r0 = Math.min(RINGS.r0, sr * 0.3);
+  const dr = Math.min(RINGS.dr, (sr * 0.82 - r0) / Math.max(1, RINGS.n - 1));
+  const slots = ringSlots(st.clone().setY(0), st.y, r0, dr, RINGS.n, Math.PI * 2, ATOM.C * 0.95);
   const flat = slots.flat();
   // tips facing the camera side (+z), mid-height, sorted by how close they are to the hero spot
   const front = tree.tips
@@ -156,13 +164,17 @@ function planMolecules(): MolPlan[] {
     const slot = flat[0];
     path.push(top.clone().add(V(0, CUT.y + CUT.h * 0.7, 0)));
     path.push(st.clone().add(V(0, 0.18, 0)));
-    const away = V(0.3 + seedH(6) * 0.4, 0.8, 0.4 + seedH(7) * 0.5).normalize();
+    // the O₂ floats up and away upstage (never into the lens)
+    const away = V(0.35 + seedH(6) * 0.3, 0.85, -0.25 - seedH(7) * 0.3).normalize();
     plans.push({ from, leaf, tSplit, t0, path, down: 0.75 + seedH(8) * 0.4, slot, away, seed: m * 1.7 + 0.3 });
   }
   // the carbons fill the rings from the pith outward, in the order they arrive (no one lands before the slice is out)
   const minLand = T.wood2 + CUT_LAG + CUT_SLIDE * 0.8;
   for (const p of plans) p.down = Math.max(p.down, minLand - p.tSplit - 0.2);
-  const order = plans.map((p, i) => ({ i, land: p.tSplit + 0.2 + p.down })).sort((a, b) => a.land - b.land);
+  // the hero lingers in its leaf (THE CARBON STAYS), then runs down the branches and lands in the slice during B7
+  plans[0].hold = HERO_HOLD;
+  plans[0].down = HERO_DOWN;
+  const order = plans.map((p, i) => ({ i, land: p.tSplit + 0.2 + (p.hold ?? 0) + p.down })).sort((a, b) => a.land - b.land);
   order.forEach((o, k) => (plans[o.i].slot = flat[k % flat.length]));
   return plans;
 }
@@ -311,6 +323,18 @@ const section: CinemaSection = {
     // dust in the sunbeam round the canopy (it shows the air is there)
     const motes = new Dust(cin.lensUniforms, 1400, new THREE.Vector3(4, 3, 3), new THREE.Color(1.0, 0.93, 0.75));
     ctx.group.add(motes.points);
+    // a soft cream halo that rides the hero carbon down the branches (so the eye can follow one atom)
+    const hc = document.createElement('canvas');
+    hc.width = hc.height = 128;
+    const hx = hc.getContext('2d')!;
+    const hg = hx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    hg.addColorStop(0, 'rgba(255,240,210,0.9)');
+    hg.addColorStop(0.35, 'rgba(255,220,160,0.35)');
+    hg.addColorStop(1, 'rgba(255,200,120,0)');
+    hx.fillStyle = hg;
+    hx.fillRect(0, 0, 128, 128);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(hc), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+    ctx.group.add(halo);
     const sky = new THREE.Mesh(new THREE.PlaneGeometry(40, 20), new THREE.MeshBasicMaterial({ color: new THREE.Color(QZ.daylight).multiplyScalar(2.2) }));
     sky.position.set(0, 8, -14);
     S.outside.add(sky);
@@ -320,10 +344,10 @@ const section: CinemaSection = {
       co2: showTag(cin, { name: BONUS.co2, sub: BONUS.co2Sub, w: 0.36, h: 0.14, id: 'quiz/bonus/tag-co2' }),
       carbon: showTag(cin, { name: BONUS.carbon, sub: BONUS.carbonSub, w: 0.36, h: 0.14, id: 'quiz/bonus/tag-carbon' }),
       oxygen: showTag(cin, { name: BONUS.oxygen, sub: BONUS.oxygenSub, w: 0.36, h: 0.14, id: 'quiz/bonus/tag-oxygen' }),
-      note: showTag(cin, { name: BONUS.note, w: 0.74, h: 0.2, tone: 'brass', id: 'quiz/bonus/tag-note' }),
+      note: showTag(cin, { name: BONUS.note, w: 0.9, h: 0.2, tone: 'brass', id: 'quiz/bonus/tag-note' }),
     };
     for (const k of Object.keys(tags) as (keyof typeof tags)[]) ctx.group.add(tags[k].card.group);
-    W = { S, hostess, skeptic, podium, lectern, tree, scale, sirens, co2, row, sun, motes, tags, heroLeaf: new THREE.Vector3(), top: new THREE.Vector3(0, STUDIO.plinthTopY, STUDIO.slots.plinth.z) };
+    W = { S, hostess, skeptic, podium, lectern, tree, scale, sirens, co2, row, sun, motes, halo, tags, heroLeaf: new THREE.Vector3(), top: new THREE.Vector3(0, STUDIO.plinthTopY, STUDIO.slots.plinth.z) };
     // pose the plinth once (risen) so the world positions below are right
     S.update(cin, { t: T.t0, plinth: { rise: 1, dome: 1 } });
     S.plinthTop.updateMatrixWorld(true);
@@ -429,6 +453,12 @@ const section: CinemaSection = {
     const beside = (p: THREE.Vector3, dx: number, dy: number, pull = 0.15) => p.clone().addScaledVector(camR, dx * PX).addScaledVector(camU, dy * PY).add(cp.clone().sub(p).normalize().multiplyScalar(pull));
     const m0 = W.co2.plans[0];
     const P0 = splitPose(t, m0);
+    const heroLand = m0.tSplit + 0.2 + HERO_HOLD + HERO_DOWN + 0.25;
+    const hk = smooth(seg(t, T.wood2 + 0.1, T.wood2 + 0.35)) * (1 - smooth(seg(t, heroLand + 0.2, heroLand + 0.7)));
+    W.halo.visible = hk > 0.01;
+    W.halo.position.copy(P0.C);
+    W.halo.scale.setScalar(0.22);
+    (W.halo.material as THREE.SpriteMaterial).opacity = 0.55 * hk;
     W.tags.seed.pose(t, { at: top.clone().add(V(-0.1, 0.07, 0.06)), cam: cp, t0: T.seed - 0.05, show: s === 'B2' ? 1 - smooth(seg(t, T.seedEnd + 0.25, T.seedEnd + 0.5)) : 0 });
     W.tags.co2.pose(t, { at: beside(m0.leaf, -0.34, 0.18), cam: cp, t0: T.air2 + 0.1, show: s === 'B6' && t < T.wood2 + 0.05 ? 1 : 0 });
     W.tags.oxygen.pose(t, { at: beside(m0.leaf, 0.3, 0.2), cam: cp, t0: T.wood2 + 0.15, show: s === 'B6' ? 1 : 0 });

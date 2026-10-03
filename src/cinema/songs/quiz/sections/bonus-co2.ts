@@ -47,6 +47,8 @@ export interface MolPlan {
   /** the carbon's way down the branches into the trunk (world polyline), and how long it takes */
   path: THREE.Vector3[];
   down: number;
+  /** how long the carbon sits in its leaf before it runs down (s; the hero lingers so the eye can find it) */
+  hold?: number;
   /** its slot in a growth ring (world), and when it lands there */
   slot: THREE.Vector3;
   /** the O₂'s drift direction (world, unit) */
@@ -77,6 +79,8 @@ export interface AtomPose {
   show: number;
   /** the carbon has reached its ring (0..1) */
   landed: number;
+  /** the last leg onto its ring slot (0..1) */
+  landing: number;
 }
 
 /** molecule m's atoms at time t (pure) */
@@ -108,16 +112,18 @@ export function splitPose(t: number, m: MolPlan): AtomPose {
     O1.lerp(oc.clone().addScaledVector(oa, -ATOM.OO / 2), split);
     O2.lerp(oc.clone().addScaledVector(oa, ATOM.OO / 2), split);
     // the carbon dips into the leaf, then runs down the branches to its ring slot
-    const du = clamp01((t - m.tSplit - 0.2) / m.down);
+    const hold = m.hold ?? 0;
+    const du = clamp01((t - m.tSplit - 0.2 - hold) / m.down);
     const pathPt = along(m.path, smooth(du));
     C.lerp(pathPt, smooth(clamp01((t - m.tSplit) / 0.25)));
-    const land = clamp01((t - m.tSplit - 0.2 - m.down) / 0.25);
+    const land = clamp01((t - m.tSplit - 0.2 - hold - m.down) / 0.25);
     if (land > 0) C.copy(m.path[m.path.length - 1]).lerp(m.slot, smooth(land));
   }
-  const landed = clamp01((t - m.tSplit - 0.2 - m.down - 0.25) / 0.1);
+  const landed = clamp01((t - m.tSplit - 0.2 - (m.hold ?? 0) - m.down - 0.25) / 0.1);
+  const landing = clamp01((t - m.tSplit - 0.2 - (m.hold ?? 0) - m.down) / 0.25);
   // the O₂ fades as it leaves the light
   const oShow = show * (1 - smooth((t - m.tSplit - 1.6) / 0.6));
-  return { C, O1, O2, split, show: Math.min(show, oShow > 0 ? 1 : 1), landed };
+  return { C, O1, O2, split, show: Math.min(show, oShow > 0 ? 1 : 1), landed, landing };
 }
 
 export class Molecules {
@@ -130,7 +136,7 @@ export class Molecules {
     this.nMax = o.count;
     // glossy painted wood (a lacquer clearcoat over colour) and polished steel
     const ballG = new THREE.SphereGeometry(1, 28, 20);
-    const ballM = physMat(cin, { color: '#ffffff', roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.22, env: 0.22 });
+    const ballM = physMat(cin, { color: '#ffffff', roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.15, env: 0.45 });
     this.balls = new THREE.InstancedMesh(ballG, ballM, o.count * 3);
     this.balls.frustumCulled = false;
     const stickG = new THREE.CylinderGeometry(1, 1, 1, 10);
@@ -153,8 +159,8 @@ export class Molecules {
     const q = new THREE.Quaternion();
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
     const Y = new THREE.Vector3(0, 1, 0);
-    const setBall = (i: number, p: THREE.Vector3, r: number) => {
-      m4.compose(p, q.identity(), new THREE.Vector3(r, r, r));
+    const setBall = (i: number, p: THREE.Vector3, r: number, squash = 1) => {
+      m4.compose(p, q.identity(), new THREE.Vector3(r, r * squash, r));
       this.balls.setMatrixAt(i, m4);
     };
     const setStick = (i: number, a: THREE.Vector3, b: THREE.Vector3, off: THREE.Vector3) => {
@@ -179,7 +185,8 @@ export class Molecules {
       const sc = P.show;
       const oGone = clamp01((t - m.tSplit - 1.5) / 0.6);
       const oScale = sc * (1 - smooth(oGone));
-      setBall(k * 3, P.C, ATOM.C * sc * (1 - 0.5 * P.landed));
+      // on its ring the carbon becomes a small black inlay set into the wood
+      setBall(k * 3, P.C, ATOM.C * sc * (1 - 0.6 * smooth(P.landing)), 1 - 0.6 * P.landed);
       setBall(k * 3 + 1, P.O1, ATOM.O * oScale);
       setBall(k * 3 + 2, P.O2, ATOM.O * oScale);
       // the double bonds: before the split C=O and C=O; after, one O=O (two sticks) and the C bare
@@ -222,7 +229,7 @@ export function ringSlots(centre: THREE.Vector3, floorY: number, r0: number, dr:
     const ring: THREE.Vector3[] = [];
     for (let j = 0; j < n; j++) {
       const a = -wedge / 2 + (wedge * (j + 0.5)) / n;
-      ring.push(new THREE.Vector3(centre.x + Math.sin(a) * r, floorY + ATOM.C * 0.25, centre.z + Math.cos(a) * r));
+      ring.push(new THREE.Vector3(centre.x + Math.sin(a) * r, floorY + ATOM.C * 0.08, centre.z + Math.cos(a) * r));
     }
     out.push(ring);
   }
