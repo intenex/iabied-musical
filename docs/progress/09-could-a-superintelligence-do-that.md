@@ -77,6 +77,14 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
   - the daylight reveal at 97.3 must read as sun;
   - the blown background at 105.0.
 - **B:** the puppets' card shows its green back to camera; asked for the face to present by default.
+- **A: signed off** after round 2 (lyric bands on dark areas).
+- **Shared fix 367d94b:** three's Reflector overwrote the studio deck's colour with grey (found by D). The deck is now deep black everywhere, and all builders were told.
+- **E (ch2, final, outro), round 1 (both aspects).** The outro is strong. Round-2 notes sent:
+  - the final repeats earlier choruses' compositions, so make the rise visible in every shot;
+  - the crane back at 168.8–170.2 is near-black;
+  - the storeroom's `?` tags are invisible;
+  - the podium spot pool;
+  - vary ch2's echo shots.
 
 ## Next step
 
