@@ -8,8 +8,9 @@
 | 2 | No. 10 Sixteen Hours | `songs/10-sixteen-hours/audio/take1.m4a` (4:34) | aligned, QA'd and published (3a5afe6); next: book brief, storyboard, builders. See [10-sixteen-hours.md](10-sixteen-hours.md) |
 | 3 | No. 11 Sable-Mini | `songs/11-sable-mini/audio/take1.m4a` (3:32, saved, stamps read) | after No. 10 |
 | 4 | No. 12 The World Doesn't End When You Die | `songs/12-the-world-doesnt-end-when-you-die/audio/take1.m4a` (5:03, saved, stamps read) | after No. 11 |
+| 5 | No. 13 First Try | `songs/13-first-try/audio/take1.m4a` (3:00, saved) | after No. 12 (the user added it 2026-10-02 22:40: "keep going ... resuming until they're all done without ever pausing") |
 
-- No. 13 First Try's take is also in `/Users/intenex/Desktop/IABIED Musical Songs/`, but the user hasn't asked for it yet. Don't start it unasked.
+- Nothing after No. 13 is queued; don't start No. 14+ unasked.
 - Each film follows the playbook in [../13-handoff.md](../13-handoff.md), all five standing directives in CLAUDE.md, and the style reference [../15-style-fidelity.md](../15-style-fidelity.md). Each gets its own progress file `docs/progress/NN-slug.md` and briefs file.
 - **Overlap is fine.** While one film's builders are in review rounds, the director may align and storyboard the next film. Keep at most about five builders running at once.
 - Send each finished film's phone cuts to the user with SendUserFile as it ships (they'll see them in the morning).
