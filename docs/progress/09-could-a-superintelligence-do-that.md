@@ -54,7 +54,7 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 | qz-b | v1; heroes `qz-puppets.ts` (+ parts, mesh, mat), `qz-podium.ts` | Puppet appeal round 2 **approved** (ef8d4af; plus `cardFace`). Remaining small notes: a crisp bow tie, finer hair grooves. Building v1 in Studio Nine; director review pending |
 | qz-c | v2, v3 | **SIGNED OFF** (round 2: f446892). Rubric 4+ in both aspects, Style 5, Idea 5 |
 | qz-d | bonus, br1, br2 | Round 1 reviewed (e88c33e). **br1 signed off.** Round-2 notes for bonus and br2: the thesis tilt needs scale (an endless shaft); the hostess lit only blue at 145.8; the canopy; the 9:16 lyric over the nameplate |
-| qz-e | ch2, final, outro; hero `qz-plaques.ts` | Round 1 reviewed (25a63ed). Round-2 notes: the final repeats earlier compositions (make the rise visible); the near-black crane back; the storeroom `?` tags; the podium spot; vary ch2's echoes |
+| qz-e | ch2, final, outro; hero `qz-plaques.ts` (+ final-shaft) | **SIGNED OFF** (round 2: a3f5a94). Rubric 4+ in both aspects, Style 4, Camera 5 |
 
 ## Decisions and notes
 
