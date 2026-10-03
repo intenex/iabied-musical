@@ -86,6 +86,71 @@ export const FT_GAP = {
   noReset: 'NO RESET',
 };
 
+/**
+ * INTRO · 0–10.7 (sections/intro.ts). SETUP.
+ * The count-in: the left counter clicks TRY 1 → TRY 2 on "four", and a typed
+ * slip under it says so (SHARED.tries.countIn). Then the header fills itself in
+ * (SHARED.header, FT_PAGE) and the camera rides down THE GAP.
+ */
+export const INTRO = {
+  /** the slip's small second line, under SHARED.tries.countIn */
+  countInNote: 'THE BAND STARTED OVER. ENJOY IT.',
+};
+
+/**
+ * V1 · 10.7–23.3 (sections/v1.ts). SETUP. Everything here sits LEFT of the line
+ * (before) until the last line crosses it.
+ */
+export const V1 = {
+  /** "Every bridge…": the 1940 newspaper clipping (halftone), pinned left of the line */
+  bridge: {
+    masthead: 'THE EVENING STANDARD',
+    date: 'NOVEMBER 7, 1940',
+    headline: 'NEW BRIDGE TWISTS, FALLS IN GALE',
+    caption: 'NO ONE WAS KILLED · ENGINEERS LEARNED FROM IT',
+    /** inked beside it, over the pen's redrawn deck */
+    redraw: 'STIFFER DECK',
+    /** the typed slip under the clipping */
+    slip: 'BRIDGES GET SAFE BY FALLING DOWN FIRST, AND BEING REBUILT BETTER.',
+  },
+  /** "Every plane…": a cyanotype patent drawing of a hilltop jumper's glider (1896) */
+  glider: {
+    title: 'GLIDING APPARATUS',
+    sub: 'FIG. 1 · ONE PILOT, ON HIS OWN HILL, AT HIS OWN RISK',
+    year: '1896',
+    sheet: 'SHEET 1 OF 1',
+    /** inked in the margin: the wing re-tried */
+    retry: 'WING, TRY 2',
+    /** inked under the sketched first powered flight */
+    wright: 'BUILT ON THEIR NOTES · 1903',
+    slip: 'EARLY FLIERS CRASHED, ALONE. THE NEXT ONES READ THEIR NOTES.',
+  },
+  /** "That's how we learn…": the stamped loop, filling a book */
+  loop: { break: 'BREAK', fix: 'FIX', try: 'TRY', book: 'LESSONS' },
+  /** "But what if…": the loop on the right of the line: it breaks, and nobody writes it down */
+  after: {
+    slip: 'WITH THIS ONE, "NO ONE LEFT" MEANS EVERYONE.',
+    /** the blank book's label on the right */
+    book: 'LESSONS',
+  },
+};
+
+/** PRE · 23.3–35.7 (sections/pre.ts). SETUP. */
+export const PRE = {
+  /** "Before…": a datacenter rack drawn in pen, a small blue glow inside */
+  before: { label: 'WEAK · CONTAINED · FIXABLE', rack: 'AI (IN A DATACENTER)' },
+  /** "After…": the same glow, vast */
+  after: { label: "SMARTER THAN US · CAN'T BE CORRECTED" },
+  /** "Every safety test…": checklists stack up on the left, every box ticked */
+  checklist: {
+    title: (n: number) => `SAFETY TEST No. ${n}`,
+    items: ['STAYS IN ITS BOX', 'FOLLOWS THE RULES', 'ANSWERS HONESTLY', 'STOPS WHEN TOLD'],
+    pass: 'PASSED',
+  },
+  /** the typed slip on the blank right side */
+  slip: "TESTS CAN'T SETTLE HOW IT ACTS ONCE IT'S STRONG ENOUGH TO WIN.",
+};
+
 // ============================================================== B · CH1 + CH2 (builder B)
 /**
  * THE CHORUS KIT's words (heroes/ft-chorus.ts; ch1 and ch2 here, the final

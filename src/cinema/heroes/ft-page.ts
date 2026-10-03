@@ -56,7 +56,7 @@ import { SHARED, FT_PAGE } from '../songs/try/copy.ts';
  *       o = { x, y (left baseline for text, offset for strokes), size (cap height cm, 0.6), t0, t1,
  *             color ('ink' | 'red' | 'blue' | 'pencil' | '#hex'), weight (line width cm, 0.035),
  *             align ('left' | 'center' | 'right'), rot (rad), slant (0.12), jitter (0.04 hand wobble, cap units),
- *             until (ink vanishes at this time), liftCost (0.35), order (stacking) }
+ *             until (ink vanishes at this time), liftCost (0.35), order (stacking), z (extra lift: ink on a card) }
  *       Ink = { t0, t1, penAt(t) → { x, y, down, active } (page cm), width (cm, text), mesh }
  *   page.stamp(content, o) → Stamp       a rubber stamp impression that lands at o.t.
  *       content: string ('\n' for lines) or a canvas you drew. o = { x, y, w, h, t, rot, color ('red' | 'ink' | 'blue'
@@ -105,10 +105,10 @@ export const PAGE = {
   right: new THREE.Vector2(7.25, -3.5),
   lineTop: new THREE.Vector2(0, 13.9),
   header: new THREE.Vector2(0, 16.3),
-  counterL: new THREE.Vector2(-7.25, 11.6),
-  counterR: new THREE.Vector2(7.25, 11.6),
+  counterL: new THREE.Vector2(-7.25, 10.3),
+  counterR: new THREE.Vector2(7.25, 10.3),
   /** the content box (below the counters) */
-  content: { x0: -14, x1: 14, y0: -18, y1: 9.6 },
+  content: { x0: -14, x1: 14, y0: -18, y1: 8.2 },
   /** the grid box */
   gridBox: { x0: -14, x1: 14, y0: -18.2, y1: 15.2 },
   /** the binding holes' row (y) */
@@ -120,12 +120,12 @@ export const FT_CAM = { near: 0.05, far: 400 };
 const PX = 96;
 /** lamp colour (a warm 2900 K bulb) and the room's moonlight */
 const LAMP_COLOR = 0xffd2a1;
-const LAMP_INTENSITY = 2400;
+const LAMP_INTENSITY = 1500;
 const ROOM_AMBIENT = 0.05;
 
 export type Strokes = [number, number][][];
 type InkColor = 'ink' | 'red' | 'blue' | 'pencil' | string;
-const INK_HEX: Record<string, string> = { ink: FT.ink, red: FT.gapDeep, blue: '#1F3E8C', pencil: FT.pencil };
+const INK_HEX: Record<string, string> = { ink: '#0B0C10', red: FT.gapDeep, blue: '#1F3E8C', pencil: FT.pencil };
 const inkHex = (c: InkColor | undefined) => INK_HEX[c ?? 'ink'] ?? c ?? FT.ink;
 
 // ---------------------------------------------------------------- deterministic helpers
@@ -571,7 +571,7 @@ ${NOISE}
 `;
 
 function inkMaterial(color: string, uTime: { value: number }, until = 1e9) {
-  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.72, metalness: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.72, metalness: 0, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   m.envMapIntensity = 0.12;
   const uUntil = { value: until };
   m.onBeforeCompile = (sh) => {
@@ -621,6 +621,8 @@ export interface InkOpts {
   liftCost?: number;
   order?: number;
   tracking?: number;
+  /** extra lift above the sheet (cm): ink on a card that lies on the page (a card's top is at about its paper lift) */
+  z?: number;
 }
 export interface Ink {
   t0: number;
@@ -793,7 +795,7 @@ export function stampCanvas(content: string | HTMLCanvasElement, wcm: number, hc
       const m = vnoise2(x / 26, y / 26, seed) * 0.55 + vnoise2(x / 7, y / 7, seed + 1) * 0.3 + vnoise2(x / 2.2, y / 2.2, seed + 2) * 0.15;
       // a pressure gradient across the stamp (one side inks heavier)
       const press = 0.75 + 0.35 * (x / W) * (1 - 0.4 * (y / H)) + 0.12 * Math.sin(seed + y / H * 3);
-      let k = clamp01((m * press - 0.18) * 2.2);
+      let k = clamp01((m * press - 0.08) * 3.2);
       if (h2(x, y, seed + 3) > 0.985) k *= 0.2; // pinholes where the rubber missed
       d[i + 3] = Math.round(d[i + 3] * k);
     }
@@ -869,6 +871,10 @@ export interface Paper {
   mesh: THREE.Mesh;
   tex: THREE.CanvasTexture;
   canvas: HTMLCanvasElement;
+  /** its resting height above the sheet at its centre (cm): pass z: paper.lift + 0.003 to ink on it (use curl: 0) */
+  lift: number;
+  /** page-local point at card-local (u, v) in cm from its centre (its rotation applied) */
+  at(u: number, v: number): [number, number];
 }
 
 /** a soft contact shadow texture (one, shared) */
@@ -983,7 +989,7 @@ export class FtPage {
   private constructor(readonly cin: Cinema, readonly opts: PageOpts) {
     this.lampOnT = opts.lampOn ?? -1e9;
     this.pen = buildPen();
-    this.lampLight = new THREE.SpotLight(LAMP_COLOR, 0, 0, 0.62, 0.75, 1.8);
+    this.lampLight = new THREE.SpotLight(LAMP_COLOR, 0, 0, 0.55, 0.95, 1.8);
     this.ambient = new THREE.HemisphereLight(0x8aa0c8, 0x1a120c, ROOM_AMBIENT);
   }
 
@@ -1008,7 +1014,7 @@ export class FtPage {
     S.woodBump.repeat.set(5, 5);
     const desk = new THREE.Mesh(
       new THREE.PlaneGeometry(300, 300),
-      this.envMat(new THREE.MeshPhysicalMaterial({ map: S.wood, bumpMap: S.woodBump, bumpScale: 0.6, roughness: 0.48, clearcoat: 0.45, clearcoatRoughness: 0.35 }), 0.05),
+      this.envMat(new THREE.MeshPhysicalMaterial({ map: S.wood, bumpMap: S.woodBump, bumpScale: 0.6, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.4 }), 0.02),
     );
     desk.rotation.x = -Math.PI / 2;
     this.group.add(desk);
@@ -1149,9 +1155,9 @@ export class FtPage {
       line: { tgt: [0, 2, 0], off: [0, -28, 9], fov: 34, pOff: [0, -30, 12], pFov: 50 },
       lineDown: { tgt: [0, -4, 0], off: [0, -6, 22], fov: 40, pOff: [0, -8, 30], pFov: 56 },
       header: { tgt: [-2, 16.2, 0], off: [0, -9, 12], fov: 36, pOff: [0, -12, 18], pFov: 50 },
-      top: { tgt: [0, 12.6, 1.5], off: [0, -16, 15], fov: 38, pOff: [0, -20, 22], pFov: 52 },
-      counterL: { tgt: [-7.25, 11.6, 1.6], off: [0, -11, 6], fov: 30, pOff: [0, -12, 8], pFov: 44 },
-      counterR: { tgt: [7.25, 11.6, 1.6], off: [0, -11, 6], fov: 30, pOff: [0, -12, 8], pFov: 44 },
+      top: { tgt: [0, 11.8, 1.5], off: [0, -16, 15], fov: 38, pOff: [0, -20, 22], pFov: 52 },
+      counterL: { tgt: [-7.25, 10.3, 1.6], off: [0, -11, 6], fov: 30, pOff: [0, -12, 8], pFov: 44 },
+      counterR: { tgt: [7.25, 10.3, 1.6], off: [0, -11, 6], fov: 30, pOff: [0, -12, 8], pFov: 44 },
     };
     const f = F[name];
     const o = portrait && f.pOff ? f.pOff : f.off;
@@ -1176,8 +1182,8 @@ export class FtPage {
     const ox = o.x ?? 0, oy = o.y ?? 0;
     strokes = strokes.map((s) => resample(s.map(([x, y]) => [ox + x * cr - y * sr, oy + x * sr + y * cr] as [number, number]), 0.04));
     const timed = timeStrokes(strokes, o.t0, o.t1, o.liftCost ?? 0.35);
-    const weight = o.weight ?? 0.035;
-    const zl = 0.004 + 0.0004 * (o.order ?? this.order++);
+    const weight = o.weight ?? 0.045;
+    const zl = 0.004 + (o.z ?? 0) + 0.0004 * (o.order ?? this.order++);
     const geo = ribbonGeometry(timed, weight, zl);
     const mat = inkMaterial(inkHex(o.color), this.uTime, o.until);
     const mesh = new THREE.Mesh(geo, mat);
@@ -1368,7 +1374,8 @@ export class FtPage {
         sh.scale.setScalar(1 + fall * 0.6);
       },
     });
-    return { group, mesh, tex, canvas: cv };
+    const cr = Math.cos(rot), sr = Math.sin(rot);
+    return { group, mesh, tex, canvas: cv, lift, at: (u: number, v: number) => [o.x + u * cr - v * sr, o.y + u * sr + v * cr] as [number, number] };
   }
 
   /** the pen rides an Ink while it draws */
@@ -1517,13 +1524,16 @@ export function ftRedLine(o: { height?: number; width?: number; labels?: boolean
 // ---------------------------------------------------------------- grade
 /** the warm desk-lamp grade (k = 0..1) */
 export function deskGrade(g: Cinema['grade'], k = 1) {
-  g.exposure = 1 + 0.05 * k;
-  g.lift = [0.012 * k + 0.004, 0.008 * k + 0.004, 0.004 * k + 0.008];
-  g.gain = [1 + 0.06 * k, 1 + 0.01 * k, 1 - 0.07 * k];
-  g.grain = 0.06 + 0.03 * k;
-  g.vignette = 0.42;
-  g.bloom = 0.12;
-  g.halation = 0.16;
-  g.contrast = 1.06;
-  g.saturation = 0.95;
+  g.exposure = 1;
+  g.lift = [0.0, 0.0, 0.002];
+  g.gamma = [1, 1, 1];
+  g.gain = [1 + 0.05 * k, 1 + 0.005 * k, 1 - 0.06 * k];
+  g.grain = 0.05;
+  g.vignette = 0.5;
+  g.bloom = 0.05;
+  g.bloomRadius = 0.5;
+  g.halation = 0.08;
+  g.aberration = 0.4;
+  g.contrast = 1.12;
+  g.saturation = 1.0;
 }

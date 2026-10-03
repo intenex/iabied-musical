@@ -1,0 +1,584 @@
+import * as THREE from 'three';
+import { fitText, drawFitted } from '../../../kit/fit.ts';
+import { h2, vnoise2, mkCanvas, mkTexture, type Strokes } from '../../../heroes/ft-page.ts';
+import { FT } from '../palette.ts';
+
+/**
+ * Builder A's art for intro, v1 and pre: the canvases pinned to the page (the
+ * 1940 halftone clipping, the cyanotype glider, typed slips, checklists), the
+ * pen drawings as stroke lists (page cm), the LESSONS book and the AI's glow.
+ * Deterministic (hash, never Math.random). Words come from the callers (copy.ts).
+ */
+
+// ---------------------------------------------------------------- typed slips (captions)
+/**
+ * A typed slip: a strip of cream bond with the caption typewritten on it
+ * (Martian Mono, a little uneven ink). w × h in cm at `px` px/cm.
+ */
+export function slipDraw(text: string, id: string, o: { sub?: string; red?: boolean } = {}) {
+  return (c: CanvasRenderingContext2D, W: number, H: number) => {
+    c.fillStyle = '#F7F2E2';
+    c.fillRect(0, 0, W, H);
+    // a torn bottom edge feel: slight darkening
+    const g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(120,100,60,0.08)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, W, H);
+    const pad = H * 0.12;
+    const mainH = o.sub ? H * 0.62 : H;
+    const r = fitText(c, text, { x: pad, y: pad * 0.6, w: W - 2 * pad, h: mainH - pad * 0.9 }, { id, family: 'Martian Mono', weight: 500, maxSize: H * 0.4, minSize: 10, tracking: 0.02, align: 'left', valign: 'middle', upper: true, lineHeight: 1.18 });
+    typeInk(c, r, o.red ? '#A3141A' : '#1C1B1F');
+    if (o.sub) {
+      const r2 = fitText(c, o.sub, { x: pad, y: mainH, w: W - 2 * pad, h: H - mainH - pad * 0.5 }, { id: `${id}-sub`, family: 'Martian Mono', weight: 300, maxSize: H * 0.2, minSize: 8, tracking: 0.04, align: 'left', valign: 'middle', upper: true });
+      typeInk(c, r2, '#55525A');
+    }
+  };
+}
+
+/** draw fitted text as typewriter ink: each letter a touch heavier or lighter, a hair off the baseline */
+function typeInk(c: CanvasRenderingContext2D, r: ReturnType<typeof fitText>, color: string) {
+  c.save();
+  c.font = r.font;
+  (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${r.tracking}px`;
+  c.fillStyle = color;
+  r.lines.forEach((ln, li) => {
+    let x = ln.x;
+    for (let i = 0; i < ln.text.length; i++) {
+      const ch = ln.text[i];
+      c.globalAlpha = 0.72 + 0.28 * h2(i, li, 7);
+      c.fillText(ch, x, ln.y + (h2(i, li, 8) - 0.5) * r.size * 0.05);
+      x += c.measureText(ch).width + r.tracking;
+    }
+  });
+  c.restore();
+}
+
+// ---------------------------------------------------------------- halftone
+/** screen a greyscale canvas into round halftone dots (ink black) on paper; angle 45°, `cell` px */
+export function halftone(src: HTMLCanvasElement, cell: number, paper = '#E9E0C8', ink = '#1A1816') {
+  const W = src.width, H = src.height;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = paper;
+  c.fillRect(0, 0, W, H);
+  const d = src.getContext('2d')!.getImageData(0, 0, W, H).data;
+  c.fillStyle = ink;
+  const a = Math.PI / 4, ca = Math.cos(a), sa = Math.sin(a);
+  const R = Math.hypot(W, H);
+  for (let v = -R; v < R; v += cell)
+    for (let u = -R; u < R; u += cell) {
+      const x = W / 2 + u * ca - v * sa, y = H / 2 + u * sa + v * ca;
+      if (x < -cell || y < -cell || x > W + cell || y > H + cell) continue;
+      const xi = Math.min(W - 1, Math.max(0, x | 0)), yi = Math.min(H - 1, Math.max(0, y | 0));
+      const lum = d[(yi * W + xi) * 4] / 255;
+      const r = (cell / 2) * Math.sqrt(1 - lum) * 1.18;
+      if (r < 0.3) continue;
+      c.beginPath();
+      c.arc(x, y, r, 0, 6.2832);
+      c.fill();
+    }
+  return cv;
+}
+
+/** the photo: the Tacoma Narrows bridge twisting in the gale, as a soft greyscale "photograph" */
+function bridgePhoto(W: number, H: number) {
+  const [cv, c] = mkCanvas(W, H);
+  // overcast sky, darker water
+  const sky = c.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#CFCFCF');
+  sky.addColorStop(0.55, '#E2E2E2');
+  sky.addColorStop(0.56, '#6A6A6A');
+  sky.addColorStop(1, '#3A3A3A');
+  c.fillStyle = sky;
+  c.fillRect(0, 0, W, H);
+  // far hills
+  c.fillStyle = '#9A9A9A';
+  c.beginPath();
+  c.moveTo(0, H * 0.56);
+  for (let x = 0; x <= W; x += 8) c.lineTo(x, H * (0.46 + 0.05 * vnoise2(x / 90, 0, 3)));
+  c.lineTo(W, H * 0.56);
+  c.fill();
+  // water ripples
+  for (let k = 0; k < 120; k++) {
+    c.fillStyle = `rgba(255,255,255,${0.05 + 0.1 * h2(k, 1)})`;
+    c.fillRect(h2(k, 2) * W, H * (0.58 + 0.42 * h2(k, 3)), 10 + 40 * h2(k, 4), 2);
+  }
+  // towers
+  const tY = H * 0.18, base = H * 0.6;
+  const tx = [W * 0.2, W * 0.8];
+  c.fillStyle = '#2A2A2A';
+  for (const x of tx) {
+    c.fillRect(x - W * 0.012, tY, W * 0.024, base - tY);
+    c.fillRect(x - W * 0.03, tY + H * 0.05, W * 0.06, H * 0.012);
+  }
+  // main cables
+  c.strokeStyle = '#222';
+  c.lineWidth = 2;
+  for (const off of [0, 3]) {
+    c.beginPath();
+    c.moveTo(0, H * 0.34 + off);
+    c.quadraticCurveTo(tx[0] - W * 0.05, H * 0.2, tx[0], tY + off);
+    c.quadraticCurveTo(W / 2, H * 0.5, tx[1], tY + off);
+    c.quadraticCurveTo(tx[1] + W * 0.05, H * 0.2, W, H * 0.34 + off);
+    c.stroke();
+  }
+  // the deck, twisting: a ribbon whose near edge and far edge swap (torsion), in the middle span
+  const deckY = (x: number) => H * 0.46 + 0.0 * x;
+  const tw = (x: number) => {
+    const u = (x - tx[0]) / (tx[1] - tx[0]);
+    return u < 0 || u > 1 ? 0.15 : Math.sin(u * Math.PI * 2) * 1.0;
+  };
+  c.fillStyle = '#1E1E1E';
+  c.beginPath();
+  for (let x = 0; x <= W; x += 4) c.lineTo(x, deckY(x) - 7 * tw(x) - 4);
+  for (let x = W; x >= 0; x -= 4) c.lineTo(x, deckY(x) + 7 * tw(x) + 4 + 6 * Math.abs(tw(x)));
+  c.closePath();
+  c.fill();
+  // the lit side of the deck where it tilts toward the sky
+  c.fillStyle = '#8A8A8A';
+  c.beginPath();
+  for (let x = 0; x <= W; x += 4) c.lineTo(x, deckY(x) - 7 * tw(x) - 4);
+  for (let x = W; x >= 0; x -= 4) c.lineTo(x, deckY(x) - 7 * tw(x) - 1 + Math.max(0, tw(x)) * 5);
+  c.closePath();
+  c.fill();
+  // suspenders
+  c.strokeStyle = 'rgba(30,30,30,0.7)';
+  c.lineWidth = 1;
+  for (let x = tx[0] + 10; x < tx[1]; x += 12) {
+    const u = (x - tx[0]) / (tx[1] - tx[0]);
+    const cy = tY + (H * 0.5 - tY) * 4 * u * (1 - u) * 0.62;
+    c.beginPath();
+    c.moveTo(x, cy);
+    c.lineTo(x, deckY(x) - 7 * tw(x) - 4);
+    c.stroke();
+  }
+  // soft photographic blur and grain
+  const [bv, b] = mkCanvas(W, H);
+  b.filter = 'blur(1.2px)';
+  b.drawImage(cv, 0, 0);
+  b.filter = 'none';
+  const img = b.getImageData(0, 0, W, H);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (h2(i, 9) - 0.5) * 18;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.max(0, Math.min(255, img.data[i] + n));
+  }
+  b.putImageData(img, 0, 0);
+  return bv;
+}
+
+/** the 1940 clipping: masthead strip, date, headline, the halftone photo, its caption, column rules and body */
+export function clippingDraw(w: { masthead: string; date: string; headline: string; caption: string }) {
+  return (c: CanvasRenderingContext2D, W: number, H: number) => {
+    c.fillStyle = '#E9E0C8';
+    c.fillRect(0, 0, W, H);
+    const m = W * 0.05;
+    // masthead strip (the clipping took the bottom of the masthead)
+    let r = fitText(c, w.masthead, { x: m, y: H * 0.01, w: W - 2 * m, h: H * 0.08 }, { id: 'try/v1/clip-masthead', family: 'Fraunces', weight: 800, maxSize: H * 0.07, minSize: 10, tracking: 0.04, align: 'center', valign: 'middle', upper: true, padding: 1 });
+    c.fillStyle = '#1A1816';
+    drawFitted(c, r);
+    c.fillRect(m, H * 0.095, W - 2 * m, 3);
+    c.fillRect(m, H * 0.105, W - 2 * m, 1);
+    r = fitText(c, w.date, { x: m, y: H * 0.108, w: W - 2 * m, h: H * 0.04 }, { id: 'try/v1/clip-date', family: 'Fraunces', weight: 500, maxSize: H * 0.03, minSize: 8, tracking: 0.1, align: 'center', valign: 'middle', upper: true, padding: 1 });
+    drawFitted(c, r);
+    c.fillRect(m, H * 0.152, W - 2 * m, 1);
+    // the headline
+    r = fitText(c, w.headline, { x: m, y: H * 0.16, w: W - 2 * m, h: H * 0.15 }, { id: 'try/v1/clip-headline', family: 'Fraunces', weight: 900, maxSize: H * 0.075, minSize: 10, align: 'center', valign: 'middle', upper: true, lineHeight: 0.98, padding: 1 });
+    drawFitted(c, r);
+    // the photo (halftone)
+    const pw = W - 2 * m, ph = H * 0.4;
+    const photo = halftone(bridgePhoto(Math.round(pw), Math.round(ph)), Math.max(3, W / 150));
+    c.drawImage(photo, m, H * 0.32);
+    c.strokeStyle = '#1A1816';
+    c.lineWidth = 1;
+    c.strokeRect(m, H * 0.32, pw, ph);
+    // the caption (bold italic, as captions were)
+    r = fitText(c, w.caption, { x: m, y: H * 0.725, w: W - 2 * m, h: H * 0.07 }, { id: 'try/v1/clip-caption', family: 'Fraunces', weight: 700, italic: true, maxSize: H * 0.036, minSize: 8, align: 'center', valign: 'middle', upper: true, padding: 1 });
+    drawFitted(c, r);
+    // two columns of body text, greeked (too small to read at any distance it's seen)
+    const colW = (W - 2 * m - W * 0.04) / 2;
+    for (let col = 0; col < 2; col++) {
+      const x0 = m + col * (colW + W * 0.04);
+      for (let ln = 0; ln < 9; ln++) {
+        const y = H * (0.81 + ln * 0.021);
+        if (y > H * 0.985) break;
+        let x = x0;
+        while (x < x0 + colW - 6) {
+          const ww = 6 + 22 * h2(x, ln + col * 20, 5);
+          const ex = Math.min(x + ww, x0 + colW);
+          c.fillStyle = 'rgba(30,28,24,0.55)';
+          c.fillRect(x, y, ex - x, H * 0.008);
+          x = ex + 4;
+        }
+      }
+      if (col === 0) c.fillRect(x0 + colW + W * 0.02, H * 0.8, 1, H * 0.19);
+    }
+    // aged newsprint: blotches, a fold line
+    for (let k = 0; k < 40; k++) {
+      c.fillStyle = `rgba(170,130,60,${0.03 + 0.05 * h2(k, 31)})`;
+      c.beginPath();
+      c.ellipse(h2(k, 32) * W, h2(k, 33) * H, 20 + 60 * h2(k, 34), 10 + 30 * h2(k, 35), h2(k, 36) * 3, 0, 6.28);
+      c.fill();
+    }
+    c.fillStyle = 'rgba(255,255,255,0.18)';
+    c.fillRect(0, H * 0.52, W, 2);
+    c.fillStyle = 'rgba(0,0,0,0.08)';
+    c.fillRect(0, H * 0.52 + 2, W, 2);
+  };
+}
+
+// ---------------------------------------------------------------- cyanotype
+/** a cyanotype patent drawing: Prussian blue paper, white lines (with a bleed), a title block */
+export function cyanotypeDraw(w: { title: string; sub: string; year: string; sheet: string }) {
+  return (c: CanvasRenderingContext2D, W: number, H: number) => {
+    // the blue: uneven, mottled, darker where the sensitiser pooled
+    c.fillStyle = FT.cyanotype;
+    c.fillRect(0, 0, W, H);
+    const img = c.getImageData(0, 0, W, H);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        const n = vnoise2(x / 40, y / 40, 11) * 0.6 + vnoise2(x / 9, y / 9, 12) * 0.3 + h2(x, y, 13) * 0.1;
+        const k = 0.75 + 0.5 * n;
+        img.data[i] = Math.min(255, 29 * k);
+        img.data[i + 1] = Math.min(255, 78 * k);
+        img.data[i + 2] = Math.min(255, 137 * k + 10);
+      }
+    c.putImageData(img, 0, 0);
+    // brush-edge: the coated area stops short of the paper edge on one side
+    c.fillStyle = 'rgba(235,232,220,0.9)';
+    c.beginPath();
+    c.moveTo(W, 0);
+    for (let y = 0; y <= H; y += 10) c.lineTo(W - 6 - 14 * vnoise2(0, y / 30, 14), y);
+    c.lineTo(W, H);
+    c.fill();
+    const L = (lw: number) => {
+      c.lineWidth = lw;
+      c.strokeStyle = 'rgba(240,244,250,0.95)';
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+    };
+    // the drawing (drawn twice: a soft bleed, then the line)
+    const draw = () => {
+      const cx = W * 0.5, cy = H * 0.42, s = W * 0.0042;
+      // wing: a bat-like membrane with radiating ribs (the hilltop jumper's glider)
+      c.beginPath();
+      c.moveTo(cx - 95 * s, cy + 6 * s);
+      c.quadraticCurveTo(cx - 60 * s, cy - 40 * s, cx, cy - 34 * s);
+      c.quadraticCurveTo(cx + 60 * s, cy - 40 * s, cx + 95 * s, cy + 6 * s);
+      // the scalloped trailing edge
+      for (let k = 0; k <= 10; k++) {
+        const x = cx + 95 * s - (190 * s * k) / 10;
+        c.quadraticCurveTo(x - 9.5 * s, cy + 18 * s, x - 19 * s, cy + 6 * s);
+      }
+      c.stroke();
+      for (let k = -5; k <= 5; k++) {
+        if (!k) continue;
+        c.beginPath();
+        c.moveTo(cx, cy - 10 * s);
+        c.lineTo(cx + k * 18 * s, cy + 4 * s - Math.abs(k) * 1.5 * s - (5 - Math.abs(k)) * 5 * s);
+        c.stroke();
+      }
+      // the tail
+      c.beginPath();
+      c.moveTo(cx, cy - 10 * s);
+      c.lineTo(cx, cy + 70 * s);
+      c.moveTo(cx - 14 * s, cy + 70 * s);
+      c.lineTo(cx + 14 * s, cy + 70 * s);
+      c.lineTo(cx, cy + 58 * s);
+      c.closePath();
+      c.moveTo(cx, cy + 58 * s);
+      c.lineTo(cx, cy + 80 * s);
+      c.stroke();
+      // the pilot hanging below, arms on the frame
+      c.beginPath();
+      c.arc(cx, cy + 6 * s, 4 * s, 0, 6.28);
+      c.moveTo(cx, cy + 10 * s);
+      c.lineTo(cx, cy + 34 * s);
+      c.moveTo(cx - 10 * s, cy - 2 * s);
+      c.lineTo(cx, cy + 14 * s);
+      c.lineTo(cx + 10 * s, cy - 2 * s);
+      c.moveTo(cx, cy + 34 * s);
+      c.lineTo(cx - 6 * s, cy + 52 * s);
+      c.moveTo(cx, cy + 34 * s);
+      c.lineTo(cx + 7 * s, cy + 50 * s);
+      c.stroke();
+      // dimension line across the span
+      c.beginPath();
+      c.moveTo(cx - 95 * s, cy - 52 * s);
+      c.lineTo(cx + 95 * s, cy - 52 * s);
+      for (const sx of [-1, 1]) {
+        c.moveTo(cx + sx * 95 * s, cy - 56 * s);
+        c.lineTo(cx + sx * 95 * s, cy - 44 * s);
+      }
+      c.stroke();
+    };
+    c.save();
+    c.filter = 'blur(2px)';
+    L(5);
+    c.globalAlpha = 0.35;
+    draw();
+    c.restore();
+    L(1.8);
+    draw();
+    // the border and title block
+    L(2.4);
+    c.strokeRect(W * 0.04, H * 0.04, W * 0.92, H * 0.92);
+    L(1.4);
+    const tb = { x: W * 0.04, y: H * 0.76, w: W * 0.92, h: H * 0.2 };
+    c.strokeRect(tb.x, tb.y, tb.w, tb.h);
+    c.beginPath();
+    c.moveTo(tb.x, tb.y + tb.h * 0.5);
+    c.lineTo(tb.x + tb.w, tb.y + tb.h * 0.5);
+    c.moveTo(tb.x + tb.w * 0.72, tb.y + tb.h * 0.5);
+    c.lineTo(tb.x + tb.w * 0.72, tb.y + tb.h);
+    c.stroke();
+    c.fillStyle = 'rgba(240,244,250,0.95)';
+    let r = fitText(c, w.title, { x: tb.x, y: tb.y, w: tb.w, h: tb.h * 0.5 }, { id: 'try/v1/cyan-title', family: 'Big Shoulders Display', weight: 700, maxSize: tb.h * 0.42, minSize: 8, tracking: 0.18, align: 'center', valign: 'middle', upper: true });
+    drawFitted(c, r);
+    r = fitText(c, w.sub, { x: tb.x, y: tb.y + tb.h * 0.5, w: tb.w * 0.72, h: tb.h * 0.5 }, { id: 'try/v1/cyan-sub', family: 'Martian Mono', weight: 300, maxSize: tb.h * 0.2, minSize: 6, tracking: 0.04, align: 'center', valign: 'middle', upper: true });
+    drawFitted(c, r);
+    r = fitText(c, `${w.year} · ${w.sheet}`, { x: tb.x + tb.w * 0.72, y: tb.y + tb.h * 0.5, w: tb.w * 0.28, h: tb.h * 0.5 }, { id: 'try/v1/cyan-year', family: 'Martian Mono', weight: 300, maxSize: tb.h * 0.2, minSize: 6, align: 'center', valign: 'middle', upper: true });
+    drawFitted(c, r);
+  };
+}
+
+// ---------------------------------------------------------------- checklist
+export function checklistDraw(title: string, items: string[], idBase: string) {
+  return (c: CanvasRenderingContext2D, W: number, H: number) => {
+    c.fillStyle = '#FBF8EE';
+    c.fillRect(0, 0, W, H);
+    // pale ruled lines
+    c.strokeStyle = 'rgba(127,166,207,0.5)';
+    c.lineWidth = 1;
+    for (let y = H * 0.3; y < H; y += H * 0.16) {
+      c.beginPath();
+      c.moveTo(0, y);
+      c.lineTo(W, y);
+      c.stroke();
+    }
+    const m = W * 0.07;
+    let r = fitText(c, title, { x: m, y: H * 0.04, w: W - 2 * m, h: H * 0.2 }, { id: `${idBase}-title`, family: 'Martian Mono', weight: 500, maxSize: H * 0.13, minSize: 8, tracking: 0.04, align: 'left', valign: 'middle', upper: true });
+    c.fillStyle = '#1C1B1F';
+    drawFitted(c, r);
+    items.forEach((it, i) => {
+      const y = H * (0.3 + i * 0.16);
+      c.strokeStyle = '#1C1B1F';
+      c.lineWidth = 2;
+      c.strokeRect(m, y + H * 0.03, H * 0.1, H * 0.1);
+      r = fitText(c, it, { x: m + H * 0.16, y: y + H * 0.01, w: W - 2 * m - H * 0.16, h: H * 0.14 }, { id: `${idBase}-item${i}`, family: 'Martian Mono', weight: 300, maxSize: H * 0.085, minSize: 6, tracking: 0.02, align: 'left', valign: 'middle', upper: true });
+      c.fillStyle = '#2A292E';
+      drawFitted(c, r);
+    });
+  };
+}
+
+// ---------------------------------------------------------------- pen drawings (page cm strokes)
+/** a suspension bridge elevation with a deep stiffening truss under the deck, w cm wide, origin bottom-left */
+export function bridgeStrokes(w: number): Strokes {
+  const S: Strokes = [];
+  const h = w * 0.36, deck = h * 0.32;
+  const t0 = w * 0.18, t1 = w * 0.82;
+  // towers
+  for (const x of [t0, t1]) S.push([[x, 0], [x, h]], [[x - 0.25, h], [x + 0.25, h]]);
+  // the main cable
+  const cab: [number, number][] = [];
+  for (let k = 0; k <= 40; k++) {
+    const x = (w * k) / 40;
+    let y: number;
+    if (x < t0) y = deck + (h - deck) * (x / t0) ** 0.8;
+    else if (x > t1) y = deck + (h - deck) * ((w - x) / (w - t1)) ** 0.8;
+    else {
+      const u = (x - t0) / (t1 - t0);
+      y = h - (h - deck - 0.4) * 4 * u * (1 - u);
+    }
+    cab.push([x, y]);
+  }
+  S.push(cab);
+  // the deck: two chords and the deep truss between them (the redraw)
+  const d0 = deck - 0.9;
+  S.push([[0, deck], [w, deck]], [[0, d0], [w, d0]]);
+  const n = 18;
+  const zig: [number, number][] = [];
+  for (let k = 0; k <= n; k++) zig.push([(w * k) / n, k % 2 ? d0 : deck]);
+  S.push(zig);
+  // hangers
+  for (let k = 1; k < 12; k++) {
+    const x = t0 + ((t1 - t0) * k) / 12;
+    const u = (x - t0) / (t1 - t0);
+    S.push([[x, deck], [x, h - (h - deck - 0.4) * 4 * u * (1 - u)]]);
+  }
+  // water line
+  S.push([[-0.5, 0], [w + 0.5, 0]]);
+  return S;
+}
+
+/** a re-tried wing: a cleaner, stiffer outline with spars, w cm wide (origin centre-bottom) */
+export function wingStrokes(w: number): Strokes {
+  const S: Strokes = [];
+  const h = w * 0.28;
+  const top: [number, number][] = [];
+  for (let k = 0; k <= 24; k++) {
+    const u = k / 24 - 0.5;
+    top.push([u * w, h * (1 - 4 * u * u * 0.9)]);
+  }
+  S.push(top, [[-w / 2, h * 0.1], [w / 2, h * 0.1]]);
+  for (let k = -3; k <= 3; k++) S.push([[(k * w) / 8, h * 0.1], [(k * w) / 8, h * (1 - 4 * ((k / 8) ** 2) * 0.9)]]);
+  // a little arrow and "?" mark crossed out, then a tick (tried again)
+  return S;
+}
+
+/** the 1903 flyer sketched in a few lines (origin centre, w cm wide) */
+export function flyerStrokes(w: number): Strokes {
+  const s = w / 10;
+  const S: Strokes = [];
+  // two wings (top and bottom), struts
+  S.push([[-5 * s, 1.4 * s], [5 * s, 1.4 * s]], [[-5 * s, 0], [5 * s, 0]]);
+  for (let k = -4; k <= 4; k += 2) S.push([[k * s, 0], [k * s, 1.4 * s]]);
+  // front elevator on outriggers, rear rudder
+  S.push([[-1.5 * s, 0.7 * s], [-4 * s, 0.7 * s]]);
+  S.push([[-4.6 * s, 0.4 * s], [-3.4 * s, 0.4 * s]], [[-4.6 * s, 1.0 * s], [-3.4 * s, 1.0 * s]]);
+  S.push([[1.5 * s, 0.7 * s], [5.8 * s, 0.7 * s]], [[5.8 * s, 0.1 * s], [5.8 * s, 1.3 * s]]);
+  // the pilot lying on the lower wing
+  S.push([[-0.6 * s, 0.15 * s], [0.6 * s, 0.15 * s]]);
+  // ground and a motion line
+  S.push([[-6 * s, -0.8 * s], [6.5 * s, -0.8 * s]]);
+  return S;
+}
+
+/** a curved arrow from a to b, bulging by `bend` cm to its left, with a head */
+export function arrowStrokes(a: [number, number], b: [number, number], bend = 1): Strokes {
+  const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
+  const dx = b[0] - a[0], dy = b[1] - a[1];
+  const L = Math.hypot(dx, dy) || 1;
+  const nx = -dy / L, ny = dx / L;
+  const c: [number, number] = [mx + nx * bend, my + ny * bend];
+  const pts: [number, number][] = [];
+  for (let k = 0; k <= 20; k++) {
+    const u = k / 20;
+    pts.push([(1 - u) ** 2 * a[0] + 2 * (1 - u) * u * c[0] + u * u * b[0], (1 - u) ** 2 * a[1] + 2 * (1 - u) * u * c[1] + u * u * b[1]]);
+  }
+  const e = pts[pts.length - 1], p = pts[pts.length - 3];
+  const tx = e[0] - p[0], ty = e[1] - p[1];
+  const tl = Math.hypot(tx, ty) || 1;
+  const ux = tx / tl, uy = ty / tl;
+  const hd = 0.45;
+  return [pts, [[e[0] - ux * hd + uy * hd * 0.6, e[1] - uy * hd - ux * hd * 0.6], e, [e[0] - ux * hd - uy * hd * 0.6, e[1] - uy * hd + ux * hd * 0.6]]];
+}
+
+/** a datacenter rack in elevation (w × h cm, origin bottom-left): cabinet, rails, 10 server units with LEDs and vents */
+export function rackStrokes(w: number, h: number): Strokes {
+  const S: Strokes = [];
+  S.push([[0, 0], [w, 0], [w, h], [0, h], [0, 0]]);
+  S.push([[w * 0.08, h * 0.04], [w * 0.08, h * 0.96]], [[w * 0.92, h * 0.04], [w * 0.92, h * 0.96]]);
+  const n = 10;
+  for (let k = 0; k < n; k++) {
+    const y0 = h * 0.06 + ((h * 0.88) / n) * k, y1 = y0 + (h * 0.88) / n - h * 0.012;
+    S.push([[w * 0.1, y0], [w * 0.9, y0], [w * 0.9, y1], [w * 0.1, y1], [w * 0.1, y0]]);
+    // vents and a little LED
+    for (let v = 0; v < 6; v++) S.push([[w * (0.2 + v * 0.07), y0 + (y1 - y0) * 0.3], [w * (0.2 + v * 0.07), y0 + (y1 - y0) * 0.7]]);
+    S.push([[w * 0.8, (y0 + y1) / 2], [w * 0.83, (y0 + y1) / 2]]);
+  }
+  // feet
+  S.push([[w * 0.05, 0], [w * 0.05, -h * 0.03]], [[w * 0.95, 0], [w * 0.95, -h * 0.03]]);
+  return S;
+}
+
+/** a test tube in a little stand (origin bottom-centre, h cm tall) */
+export function tubeStrokes(h: number): Strokes {
+  const r = h * 0.12;
+  const S: Strokes = [];
+  const arc: [number, number][] = [];
+  for (let k = 0; k <= 12; k++) {
+    const a = Math.PI + (Math.PI * k) / 12;
+    arc.push([Math.cos(a) * r, r + Math.sin(a) * r]);
+  }
+  S.push([[-r, h], ...arc, [r, h]]);
+  S.push([[-r * 1.3, h], [r * 1.3, h]]);
+  S.push([[-r, h * 0.45], [r, h * 0.45]]);
+  return S;
+}
+
+/** a tick mark in a box (origin bottom-left of the box, size cm) */
+export function tickStrokes(size: number): Strokes {
+  return [[[size * 0.15, size * 0.55], [size * 0.42, size * 0.18], [size * 1.05, size * 1.1]]];
+}
+
+// ---------------------------------------------------------------- 3D props
+/** the LESSONS book: a cloth-bound ledger (cm), lying flat; `thick` scales the page block */
+export function buildBook(label: string, id: string, o: { w?: number; h?: number; open?: boolean } = {}) {
+  const w = o.w ?? 6.5, h = o.h ?? 8.5;
+  const g = new THREE.Group();
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x2b3a2f, roughness: 0.85 });
+  const pagesMat = new THREE.MeshStandardMaterial({ color: 0xeee7d4, roughness: 0.9 });
+  const [cv, c] = mkCanvas(512, 640);
+  c.fillStyle = '#2B3A2F';
+  c.fillRect(0, 0, 512, 640);
+  for (let k = 0; k < 3000; k++) {
+    c.fillStyle = `rgba(${h2(k, 1) > 0.5 ? '255,255,255' : '0,0,0'},${0.05 * h2(k, 2)})`;
+    c.fillRect(h2(k, 3) * 512, h2(k, 4) * 640, 2, 2);
+  }
+  // a paper label on the cover
+  c.fillStyle = '#EDE5CF';
+  c.fillRect(96, 220, 320, 130);
+  c.strokeStyle = '#7A1418';
+  c.lineWidth = 4;
+  c.strokeRect(106, 230, 300, 110);
+  const r = fitText(c, label, { x: 110, y: 234, w: 292, h: 102 }, { id, family: 'Big Shoulders Display', weight: 900, maxSize: 90, minSize: 12, tracking: 0.14, align: 'center', valign: 'middle', upper: true });
+  c.fillStyle = '#1A1A1E';
+  drawFitted(c, r);
+  const coverMat = new THREE.MeshStandardMaterial({ map: mkTexture(cv), roughness: 0.8 });
+  if (!o.open) {
+    const block = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 1, h - 0.3), pagesMat);
+    const bottom = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, h), cloth);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, h), [cloth, cloth, coverMat, cloth, cloth, cloth]);
+    // texture faces: BoxGeometry face order +x, -x, +y (top), -y, +z, -z; the cover's map is on +y
+    g.add(bottom, block, top);
+    g.userData.setThick = (t: number) => {
+      block.scale.y = t;
+      block.position.y = 0.15 + t / 2;
+      bottom.position.y = 0.075;
+      top.position.y = 0.15 + t + 0.075;
+    };
+    (g.userData.setThick as (t: number) => void)(0.4);
+  } else {
+    // open: two page blocks either side of the spine, blank pages
+    for (const s of [-1, 1]) {
+      const board = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, h), cloth);
+      board.position.set((s * w) / 2, 0.075, 0);
+      const pages = new THREE.Mesh(new THREE.BoxGeometry(w - 0.25, 0.3, h - 0.3), pagesMat);
+      pages.position.set((s * (w - 0.1)) / 2, 0.3, 0);
+      pages.rotation.z = -s * 0.04;
+      g.add(board, pages);
+    }
+  }
+  return g;
+}
+
+/** the AI's glow: an additive radial bloom texture (machine blue), for a plane laid on/over the page */
+let glowTex: THREE.CanvasTexture | null = null;
+export function glowTexture() {
+  if (glowTex) return glowTex;
+  const [cv, c] = mkCanvas(512, 512);
+  const g = c.createRadialGradient(256, 256, 0, 256, 256, 256);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.12, 'rgba(200,220,255,0.9)');
+  g.addColorStop(0.35, 'rgba(61,123,255,0.45)');
+  g.addColorStop(0.7, 'rgba(61,123,255,0.1)');
+  g.addColorStop(1, 'rgba(61,123,255,0)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, 512, 512);
+  // a faint lattice inside (grown, not built)
+  c.strokeStyle = 'rgba(255,255,255,0.08)';
+  for (let k = 0; k < 90; k++) {
+    const a = h2(k, 1) * 6.28, r0 = 30 + 120 * h2(k, 2);
+    c.beginPath();
+    c.moveTo(256 + Math.cos(a) * r0, 256 + Math.sin(a) * r0);
+    c.quadraticCurveTo(256 + Math.cos(a + 0.8) * r0 * 1.3, 256 + Math.sin(a + 0.8) * r0 * 1.3, 256 + Math.cos(a + 1.4) * r0 * 0.7, 256 + Math.sin(a + 1.4) * r0 * 0.7);
+    c.stroke();
+  }
+  glowTex = mkTexture(cv);
+  return glowTex;
+}
+export function glowMaterial(gain = 3) {
+  return new THREE.MeshBasicMaterial({ map: glowTexture(), color: new THREE.Color(gain, gain, gain), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+}
