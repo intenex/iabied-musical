@@ -33,6 +33,17 @@ State at the second usage-limit wrap-up (2026-10-02). Everything below is commit
   ```
   The dev server's hot reloads from other builders interrupt long runs, so retry if needed.
 
+## Director's round-4 notes on v1 (from his early look at r3, 16:9)
+1. **32.5–33.0:** flip the WOULD IT? panel back to its FRONT for v1 (`board: { would: 0 }`, not 1). The headline must have landed by "one" (it lands at `T.one - 0.3` with stagger 0.022 now; verify).
+2. **Text over text.** Give every lyric a clean dark band, with a per-shot `LYRIC_PLACE` constant as A did in ch1.ts:
+   - 43.5 and 45.2: the skeptic's lyric runs across his podium nameplate.
+   - 46.5: lyrics sit inside the red ✕.
+   - 49.4: the lyric runs across the scope's knob labels.
+   - 51.6: the lyric runs into the NO lamp.
+3. **38.5–39.4:** push in so the speaker and its tiny LED read beyond camera 2 (THE CAMERA SEES ONLY THE LIGHT).
+4. **54.4:** plaque 1 is cut off on the left and dark. Frame it whole and lit as it lands on "known!", then the caption.
+5. **The bow tie** still reads as a red-and-white blob in close shots (43.5, 51.6). Check the collar points' white against it; maybe simplify the collar points and darken the tie's knot so the butterfly reads.
+
 ## Next, in order
 1. **Re-run round 4** in both aspects (the review frame list is in EDIT.md › B › Re-render). Check:
    - **S1:** the take is visible; the headline lands on "one".
