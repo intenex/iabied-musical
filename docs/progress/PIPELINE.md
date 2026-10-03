@@ -5,14 +5,14 @@
 | order | film | take | state |
 |---|---|---|---|
 | 1 | No. 09 Could a Superintelligence Do That? | `songs/09-could-a-superintelligence-do-that/audio/take1.m4a` | **RELEASED r1** 2026-10-03 00:25; phone cuts sent. See [09-could-a-superintelligence-do-that.md](09-could-a-superintelligence-do-that.md) |
-| 2 | No. 10 Sixteen Hours | `songs/10-sixteen-hours/audio/take1.m4a` (4:34) | five builders (sh-a … sh-e) mid-build, paused with notes in `10-notes/`; resume them after each reset. See [10-sixteen-hours.md](10-sixteen-hours.md) |
-| 3 | No. 11 Sable-Mini | `songs/11-sable-mini/audio/take1.m4a` (3:32, saved, stamps read) | aligned + published (41aa388), storyboard on stamp times (re-key); scaffold + builders after No. 10 |
+| 2 | No. 10 Sixteen Hours | `songs/10-sixteen-hours/audio/take1.m4a` (4:34) | builders in review rounds (sh-b and sh-e done, sh-a/c/d finishing); director review, seams, release r1 next. See [10-sixteen-hours.md](10-sixteen-hours.md) |
+| 3 | No. 11 Sable-Mini | `songs/11-sable-mini/audio/take1.m4a` (3:32, saved, stamps read) | aligned + published; storyboard re-keyed; scaffold `mini-3d` (2f02a25); **five builders (mn-a … mn-e) running since 05:00** (briefs 842c5ca). See [11-sable-mini.md](11-sable-mini.md) |
 | 4 | No. 12 The World Doesn't End When You Die | `songs/12-the-world-doesnt-end-when-you-die/audio/take1.m4a` (5:03, saved, stamps read) | aligned + published (8bdf08d; 323/323), storyboard written (re-key); after No. 11 |
-| 5 | No. 13 First Try | `songs/13-first-try/audio/take1.m4a` (3:00, saved) | aligned + published (538b232; 424/424); brief + storyboard next; after No. 12 (the user added it 2026-10-02 22:40: "keep going ... resuming until they're all done without ever pausing") |
+| 5 | No. 13 First Try | `songs/13-first-try/audio/take1.m4a` (3:00, saved) | aligned + published; re-aligned 04:40 (the take sings the chorus tag 3× in ch1 and 2× in the final; score fixed, 7be62ec); brief + storyboard next; after No. 12 (the user added it 2026-10-02 22:40: "keep going ... resuming until they're all done without ever pausing") |
 
 - Nothing after No. 13 is queued; don't start No. 14+ unasked.
 - Each film follows the playbook in [../13-handoff.md](../13-handoff.md), all five standing directives in CLAUDE.md, and the style reference [../15-style-fidelity.md](../15-style-fidelity.md). Each gets its own progress file `docs/progress/NN-slug.md` and briefs file.
-- **Overlap is fine.** While one film's builders are in review rounds, the director may align and storyboard the next film. Keep at most about five builders running at once.
+- **Overlap is fine.** While one film's builders are in review rounds, the director may align and storyboard the next film. Keep at most about five builders running at once (2026-10-03 05:00: No. 10's last three builders overlap No. 11's five while they finish; the weekly limit, not concurrency, is what binds).
 - Send each finished film's phone cuts to the user with SendUserFile as it ships (they'll see them in the morning).
 
 ## The aligner's environment
@@ -45,3 +45,4 @@ On 2026-10-02 the 5-hour window filled at about 1% a minute with six builders ru
 - **2026-10-02 20:20 PDT:** first overnight pause at 93% (the reset is at 22:20). The director session sleeps across the reset and resumes builder B with SendMessage. The backstop task `iabied-resume-no09` is armed for 22:35.
 - **2026-10-02 22:21 PDT:** resumed after the reset (0%). qz-b resumed; No. 10's alignment QA'd and published. Found the aligner's Python removed (see above).
 - **2026-10-03 00:00–00:30 PDT:** second pause (80–86%). No. 09 released r1 and phone cuts sent; Nos. 11–13 aligned on the rebuilt venv (`~/.venvs/iabied-align`, the user's yes) and published; No. 10's five builders wrapped with notes. The director sleeps until 03:21 (reset 03:20); backstop armed for 03:35.
+- **2026-10-03 03:21 PDT:** resumed after the reset (0%, weekly 43%). No. 10 builders resumed; director notes (outro end card missing, opaque ghosts, blockout exterior; bridge lyric legibility). Aligner fix: word ends wait for the decay after the peak and a lasting drop, and a line's last word stops before the next line (a hand-placed word used to end after 0.07 s); Nos. 10–13 re-aligned (7be62ec). No. 13's score was missing two tag repeats in ch1 and one in the final (unprompted Whisper hears them); fixed and anchored. Lyric kit: readable exits (f9eb801). No. 11 storyboard re-keyed, scaffolded, briefed; mn-a … mn-e launched ~05:00. Usage 37% of the window and 48% of the week at 04:43: at this pace the weekly limit binds after about 20 more working hours.
