@@ -1,6 +1,6 @@
 # No. 09 · builder E (qz-e) resume note
 
-Sections ch2 (75.1–85.9), final (151.0–170.4) and outro (170.4–191.6). Shared hero: `heroes/qz-plaques.ts` (the proof plaques and THE FLOOR). Everything is committed and pushed. The last code commit is 21c9976.
+Sections ch2 (75.1–85.9), final (151.0–170.4) and outro (170.4–191.6). Shared hero: `heroes/qz-plaques.ts` (the proof plaques and THE FLOOR). Everything is committed and pushed. Round 4 is done (see the end); the last commit is f8fd805.
 
 ## Done (commits, oldest first)
 - **0824b4d, 736c4b6, 424f1c8** · qz-plaques: API published, a warm brass env, and the style pass (wax-filled engraving with a meniscus, burnish halo, buffing swirls, patina).
@@ -59,3 +59,19 @@ Run both qa-fit commands again with `--w 1080 --h 1920`. In zsh, pass these flag
 - The first frame of each section takes 2–5 s (shader compile). The steady state is 0.2–0.45 s per frame.
 - The final starts at the bar line 151.0, a hard cut from D's br2 tower crane to E's low frontal view of the plaque floor. The jolt and rise start on "Could" (152.05).
 - A's house walls are at x = ±11.5 (from z −2 forward), and the set's back wall spans x < 10.5 at z −6.65. Anything off stage must stay outside both.
+
+## Round 3–4 (after the limit reset)
+- **3fbbf68** · outro C: the whip swings out in front of the podium on a short shutter with 16 samples (no stepped ghosts); the storeroom moves upstage beyond A's house wall (`DARK_AT` (11.5, −1, −4.6)) and is seen from above, rows on rows under the bulb, the line set high.
+- **e3e25f5** · ch2 C: the crane starts tilted down, so the logo sits above the read-along; in 9:16 the words stay low until the crane lands.
+- **60bbbf9** · ch2 A: a wider pit lens (42°) keeps plaque 1 whole; 14 samples for the rack's bokeh.
+- **de38642, 0f0260d** · final: 12 samples on E and G; a harder lurch on "Could" (`RISE.jolt` 0.11, power 1.35).
+- **f8fd805** · EDIT.md updated.
+- Motion strips checked:
+  - ch2 crane (77.7–79.6)
+  - final lift-off (152.0–152.6)
+  - held-try climb (159.9–162.4)
+  - outro track (173–176)
+  - outro whip (176.7–177.6)
+  - CRT switch-off (188.7–189.4)
+- qa-fit passes in both aspects. Round-4 frames: `scratchpad/qz-e/r4l` and `r4p`.
+- CRT strengths need no change: the tube curvature, scanlines, squeeze to a line, dot and afterglow all read.
