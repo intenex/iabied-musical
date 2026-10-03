@@ -193,8 +193,8 @@ On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat un
 | "overnight" → "so" | E1 | the guard low, violet new-era lines streaming past; tags LISTENS FOR THIS / HEARS THIS | `CAM.E1a/E1b`; `V2.deaf` |
 | "so" → "all" | E2a | the panel: MONITOR: ALL QUIET blinks, then holds | `CAM.E2a`; `log.panel.set('monitor', …)` in setup |
 | "all" → "Half" | E2b | the printer types the SHARED.log monitor line (cued onto "them") | `log.cue(…)` in setup; `V2.allClear.caption` |
-| "Half" → "Half" | F | six padlocks with manila tags (v2-locks.ts `LockRows`); three spring open on "broke" and flicker (a double exposure); the same hasp on racks down the aisle | `LOCK_RACKS`, `LOCK_Y`, `CAM.Fa/Fb`; `V2.locks` (`broken` picks the hero rack's three) |
-| "Half" → end | G | cables of thought-light cinched by chain cuffs (v2-locks.ts `ChainedCables`); cuffs slip on "chains" / "hold" | `CABLES`, `CUFFS`, `CAM.Ga/Gb`; `V2.chains` |
+| "Half" → "Half" + 0.3 | F | six padlocks with manila tags (v2-locks.ts `LockRows`); the hero rack's three spring open on "just", between, and "broke", then flicker (a double exposure); the same hasp on racks down the aisle | `LOCK_RACKS`, `LOCK_Y`, `CAM.Fa/Fb`, the `starts` in update; `V2.locks` (`broken` picks the hero rack's three) |
+| "Half" + 0.3 → end | G | cables of thought-light cinched by chain cuffs (v2-locks.ts `ChainedCables`), seen three-quarter down the hero cable; cuffs slip on "chains" / "hold" (freed stretches swell and brighten: `CABLE.freeGain`, `freeSwell`), each hero cuff tagged SLIPPED / HOLDS | `CABLES`, `CUFFS`, `CAM.Ga/Gb`, `CUT.G` (negative: cuts after the word); `V2.chains` |
 
 ### PRE2 shot table (`sections/pre2.ts`, `pre2-map.ts`)
 | time (take) | shot | what | constants / copy |
@@ -214,6 +214,8 @@ The house caption look (film-edge strip, edge-print yellow) is `heroes/sh-captio
 - **The guard's rack, height or size:** `GUARD` in v2.ts.
 - **The poster's panel timings:** `POSTER_MOVE` (travel), the keys in `update` case 'C' (panel 2 on "words", panel 3 on "yesterday"); the red sweep: `BEACON`.
 - **When the chart takes over:** `CHANGE` (lead before "language", duration).
+- **The read-along over bright paper** (poster, woodcut/chart, printout): `gradND` in v2-hud.ts, called in hud() for shots C, D, E2b (`from` = where the darkening starts, `alpha` = how dark).
+- **The god of thunder:** the profile head is drawn in `woodKey` (v2-storm.ts), in a 0..1 (u, v) box around `STORM.low` of size `HS`; `lock()` draws one gouged lock of hair or beard.
 
 ### Re-render
 ```bash
