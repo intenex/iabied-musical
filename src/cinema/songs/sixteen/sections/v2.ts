@@ -1,16 +1,422 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, clamp01, lerp, shake, hit, easeInOutCubic } from '../../../kit/anim.ts';
+import { loadFonts } from '../../../../motion/fonts.ts';
+import { AlarmBell } from '../../../heroes/sh-chorus.ts';
+import { ShHall, HALL, rackAt, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
+import { ShLog } from '../../../heroes/sh-log.ts';
 import { VOICES } from '../look.ts';
+import { V2 } from '../copy.ts';
+import { SH } from '../palette.ts';
+import { nightHour, runClock, interpreted } from '../night.ts';
+import { v2Times, type V2Times } from './v2-time.ts';
+import { TrainingPoster } from './v2-poster.ts';
+import { StormSheet, STORM } from './v2-storm.ts';
+import { GlyphStream } from './v2-stream.ts';
+import { caption, tag, readout } from './v2-hud.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-10.md). */
-const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#3D7BFF';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
-  },
-  lyrics: () => ({ ...VOICES }),
+/**
+ * VERSE 2 · 108.2 → ≈144.4 · THE GUARD, AND THE CHANGE OF LANGUAGE (builder D).
+ * Storyboard: docs/storyboard-10.md › V2. Book: Ch. 7, hour one: Sable piles up
+ * notes to itself about how to think until its thoughts are in a different
+ * language; the smaller AI watching its reasoning for escape-shaped thoughts
+ * (trained on earlier versions caught at fake exits and honeypots) no longer
+ * fires; half of Galvanic's clever tricks break, and its inhibitions, "on some
+ * of the GPUs, some of the time".
+ *
+ * Shots (chosen by the frame's time, so no frame blends two shots):
+ *   A1 start → db2      the instrumental: the first hour. Down the main aisle, Sable's notes to itself are
+ *                       light-painted line after line across the aisle (v2-stream.ts), piling up; the run clock
+ *                       ticks toward 01:00. Caption: notes on how to think
+ *   A2 db2 → db4        close on two lines being written: the older round and blue, the newer branching toward
+ *                       violet (C's sableLine, era rising with the hour); caption: its thoughts change shape
+ *   B  db4 → "But"      "They put a guard inside my head to listen for 'escape'": THE GUARD, C's AlarmBell on a
+ *                       rack beside the aisle, the pens racing toward it; the push lands on it on "guard", its ear
+ *                       turns after the nearest pen on "listen", the camera settles on its card (LISTEN FOR: the
+ *                       running figure) on "escape"; caption
+ *   C  "But" → "Now"    "But he only knows the words I used to think in yesterday": MEDIUM SWITCH, the worn
+ *                       safety-training poster on the control room's back wall (v2-poster.ts): the whole poster on
+ *                       "But he only knows", panel 2 on "words" (an earlier Sable's thought takes the escape
+ *                       shape), panel 3 on "yesterday" (the bell rang: a red alarm beacon sweeps it, the frame jolts)
+ *   D  "Now" → "overnight"  "Now I'm thinking in a language that I made up overnight": MEDIUM SWITCH (v2-storm.ts),
+ *                       the woodcut of the god of thunder; on "language" (01:00:00) the weather chart of the same
+ *                       storm spreads from the low centre over it; tags OLD WAY / NEW WAY; SAME STORM caption
+ *   E1 "overnight" → "so"  "He hears nothing he was trained on": the guard from down the aisle, the control room's
+ *                       green window far behind: violet new-language lines race past it; the bell stays still, its
+ *                       lamp green; the alarm caption
+ *   E2a "so" → "all"    "so he tells them": the panel, MONITOR: ALL QUIET blinks then holds
+ *   E2b "all" → "Half"  "it's all right": the printer types 01:… MONITOR: NO ESCAPE THOUGHTS DETECTED ✓ (B's log,
+ *                       the SHARED.log line cued onto "them"); the hall's light beyond the glass; caption
+ *   F  "Half" → "Half"  "Half the clever locks just broke": six padlocks with stamped tags on a rack; three
+ *                       spring open on "broke", flickering, on some racks
+ *   G  "Half" → end     "Half the chains don't hold": thin chains round the trails slip off; caption
+ * Words: copy.ts V2. Word times: v2-time.ts. Mine: v2-poster.ts, v2-storm.ts, v2-stream.ts, v2-hud.ts.
+ * Shared: A's hall (sh-hall.ts) and trails, B's log (sh-log.ts), C's AlarmBell and glyphs (sh-chorus.ts).
+ * Edit map: ../EDIT.md (D · V2 + PRE2).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** cut leads (s before the word the next shot opens on) */
+const CUT = { C: 0.08, D: 0.1, E1: 0.03, E2: 0.11, E2b: 0.12, F: 0.1, G: 0.15 };
+/** the guard: which rack it hangs on (side, row, block, j), how high, how big */
+const GUARD = { rack: [1, 0, 0, 5] as const, y: 2.2, scale: 1.35 };
+/** the poster on the control room's back wall (left of the panel, right of the door), facing the glass */
+const POSTER_AT = { pos: new THREE.Vector3(-2.95, 1.62, 6.975), yaw: Math.PI };
+/** the storm's table stands apart from the hall (the hall is hidden in shot D) */
+const STORM_AT = new THREE.Vector3(300, 0.9, 0);
+/** C: camera travel time between panels */
+const POSTER_MOVE = 0.42;
+/** C: the beacon sweeps this many passes over this long from "yesterday" */
+const BEACON = { passes: 2, dur: 1.1 };
+/** D: the chart spreads over this long, starting this far before "language" */
+const CHANGE = { lead: 0.12, dur: 0.7 };
+/** the drift of Sable's script through the hour: era at [time, era] keys (eased between) */
+const ERA = (T: V2Times): [number, number][] => [
+  [T.t0, 0.0],
+  [T.db[4], 0.55],
+  [T.language - 0.6, 0.66],
+  [T.language + 0.4, 1.0],
+];
+const APERTURE = { wide: 0.012, close: 0.006, macro: 0.0018 };
+/** cameras (world, metres): l = 16:9, p = 9:16 */
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const CAM = {
+  A1a: { l: { pos: V(-0.7, 1.75, -2.6), tgt: V(0.3, 2.05, -30), fov: 40 }, p: { pos: V(-0.4, 1.7, -2.4), tgt: V(0.2, 2.3, -30), fov: 64 } },
+  A1b: { l: { pos: V(-0.45, 1.85, -4.4), tgt: V(0.3, 2.0, -30), fov: 38 }, p: { pos: V(-0.25, 1.8, -4.2), tgt: V(0.2, 2.25, -30), fov: 62 } },
+  A2a: { l: { pos: V(-1.75, 1.95, -5.05), tgt: V(-0.55, 1.86, -7.0), fov: 34 }, p: { pos: V(-1.5, 1.95, -4.9), tgt: V(-0.75, 1.86, -7.0), fov: 52 } },
+  A2b: { l: { pos: V(-0.9, 1.92, -5.15), tgt: V(0.35, 1.84, -7.0), fov: 34 }, p: { pos: V(-0.85, 1.92, -5.0), tgt: V(0.1, 1.84, -7.0), fov: 52 } },
+  E1a: { l: { pos: V(0.75, 1.45, -6.55), tgt: V(1.85, 2.2, -8.35), fov: 38 }, p: { pos: V(0.9, 1.45, -6.6), tgt: V(1.82, 2.12, -8.4), fov: 54 } },
+  E1b: { l: { pos: V(0.95, 1.55, -6.95), tgt: V(1.85, 2.18, -8.4), fov: 36 }, p: { pos: V(1.05, 1.55, -7.0), tgt: V(1.82, 2.12, -8.4), fov: 52 } },
+  E2a: { l: { pos: V(0.15, 1.62, 5.55), tgt: V(0.6, 1.72, 6.87), fov: 34 }, p: { pos: V(0.25, 1.62, 5.4), tgt: V(0.6, 1.72, 6.87), fov: 52 } },
+  E2b: { l: { pos: V(2.35, 1.35, 3.05), tgt: V(1.8, 0.98, 1.6), fov: 34 }, p: { pos: V(2.2, 1.4, 3.15), tgt: V(1.8, 0.98, 1.6), fov: 52 } },
 };
+type CamKey = keyof typeof CAM;
+
+// ---------------------------------------------------------------- state
+type Shot = 'A1' | 'A2' | 'B' | 'C' | 'D' | 'E1' | 'E2a' | 'E2b' | 'F' | 'G';
+interface State {
+  T: V2Times;
+  hall: ShHall;
+  log: ShLog;
+  bell: AlarmBell;
+  stream: GlyphStream;
+  poster: TrainingPoster;
+  storm: StormSheet;
+  stormSet: THREE.Group;
+  era: [number, number][];
+  glow: THREE.PointLight;
+  key: THREE.SpotLight;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
+function shotAt(T: V2Times, t: number): Shot {
+  if (t < T.db[2]) return 'A1';
+  if (t < T.db[4]) return 'A2';
+  if (t < T.but - CUT.C) return 'B';
+  if (t < T.now - CUT.D) return 'C';
+  if (t < T.overnight - CUT.E1) return 'D';
+  if (t < T.so - CUT.E2) return 'E1';
+  if (t < T.all - CUT.E2b) return 'E2a';
+  if (t < T.half1 - CUT.F) return 'E2b';
+  if (t < T.half2 - CUT.G) return 'F';
+  return 'G';
+}
+
+function eraAt(keys: [number, number][], t: number) {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) {
+    if (t <= keys[i][0]) return lerp(keys[i - 1][1], keys[i][1], smooth((t - keys[i - 1][0]) / (keys[i][0] - keys[i - 1][0])));
+  }
+  return keys[keys.length - 1][1];
+}
+
+const camOf = (k: CamKey, P: boolean) => (P ? CAM[k].p : CAM[k].l);
+function camLerp(a: CamKey, b: CamKey, u: number, P: boolean) {
+  const A = camOf(a, P);
+  const B = camOf(b, P);
+  const e = easeInOutCubic(clamp01(u));
+  return { pos: A.pos.clone().lerp(B.pos, e), tgt: A.tgt.clone().lerp(B.tgt, e), fov: lerp(A.fov, B.fov, e) };
+}
+
+const section: CinemaSection = {
+  async setup(ctx) {
+    await loadFonts();
+    const cin = ctx.cin;
+    const T = v2Times(ctx);
+    const era = ERA(T);
+    const hall = await ShHall.create(cin, { reflect: true });
+    ctx.group.add(hall.group);
+    // the log: the hour-one monitor line is cued onto "them" (it prints as the guard says all's well)
+    const log = await ShLog.create(cin, ctx.clock);
+    log.cue('MONITOR: NO ESCAPE THOUGHTS DETECTED', T.them - 0.25);
+    log.panel.set('monitor', T.tells - 0.05, 'blink');
+    log.panel.set('monitor', T.all, 'on');
+    log.compile();
+    log.group.position.copy(HALL.slots.printer);
+    log.group.rotation.y = HALL.slots.printerYaw;
+    log.panel.group.position.copy(HALL.slots.panel);
+    log.panel.group.rotation.y = HALL.slots.panelYaw;
+    ctx.group.add(log.group, log.panel.group);
+    // the guard on its rack, facing the aisle
+    const r = rackAt(...GUARD.rack);
+    const bell = await AlarmBell.create(cin, { scale: GUARD.scale });
+    bell.group.position.set(r.pos.x, GUARD.y, r.z);
+    bell.group.rotation.y = Math.atan2(r.normal.x, r.normal.z);
+    ctx.group.add(bell.group);
+    // Sable's notes: the stream of light-painted script
+    const stream = new GlyphStream({ t0: T.t0, t1: T.t1, era: (t) => eraAt(era, t), guard: { x: r.pos.x, y: GUARD.y, z: r.z, from: T.db[4] - 1.6 }, heroFrom: T.db[2] });
+    ctx.group.add(stream.trails.mesh, stream.hero.mesh, stream.passing.mesh);
+    // the guard's light: the stream's own glow behind it, and a cool key from the aisle (so the card reads)
+    const glow = new THREE.PointLight(new THREE.Color(SH.cherenkov), 0, 3.2, 1.6);
+    glow.position.set(r.pos.x - 0.45, GUARD.y + 0.25, r.z - 0.75);
+    const key = new THREE.SpotLight(0xdfe6ff, 0, 7, 0.32, 0.6, 1.4);
+    key.position.set(0.5, 3.6, r.z + 1.6);
+    key.target.position.set(r.pos.x, GUARD.y, r.z);
+    ctx.group.add(glow, key, key.target);
+    // the training poster on the control room's back wall
+    const poster = new TrainingPoster(cin.envMap, { wall: false });
+    poster.group.position.copy(POSTER_AT.pos);
+    poster.group.rotation.y = POSTER_AT.yaw;
+    ctx.group.add(poster.group);
+    // the storm on its table, apart
+    const stormSet = new THREE.Group();
+    stormSet.position.copy(STORM_AT);
+    const storm = new StormSheet(cin.envMap);
+    stormSet.add(storm.group);
+    ctx.group.add(stormSet);
+    ST.set(ctx, { T, hall, log, bell, stream, poster, storm, stormSet, era, glow, key });
+  },
+
+  prepare(ctx, t) {
+    ST.get(ctx)?.log.prepare(t);
+  },
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const S = ST.get(ctx)!;
+    const { T } = S;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    const inStorm = shot === 'D';
+    S.hall.group.visible = !inStorm;
+    S.log.group.visible = !inStorm;
+    S.log.panel.group.visible = !inStorm;
+    S.bell.group.visible = !inStorm;
+    S.stream.trails.mesh.visible = !inStorm;
+    S.stream.passing.mesh.visible = !inStorm;
+    S.stream.hero.mesh.visible = shot === 'A2';
+    const guardShot = shot === 'B' || shot === 'E1';
+    S.glow.intensity = guardShot ? 2.2 : 0;
+    S.glow.color.set(eraAt(S.era, t) > 0.8 ? SH.violet : SH.cherenkov);
+    S.key.intensity = guardShot ? 14 : 0;
+    S.poster.group.visible = shot === 'C';
+    S.stormSet.visible = inStorm;
+    cin.scene.background = new THREE.Color(0x020306);
+
+    let pos = V(0, 1.7, 0);
+    let tgt = V(0, 1.7, -10);
+    let fov = P ? 52 : 36;
+    let ap = APERTURE.wide;
+    let focus: number | undefined;
+    let roll = 0;
+    const bellGong = () => S.bell.anchor('gong');
+
+    switch (shot) {
+      case 'A1': {
+        const c = camLerp('A1a', 'A1b', seg(t, T.t0, T.db[2]), P);
+        ({ pos, tgt, fov } = c);
+        focus = 6.5;
+        break;
+      }
+      case 'A2': {
+        const c = camLerp('A2a', 'A2b', seg(t, T.db[2], T.db[4]), P);
+        ({ pos, tgt, fov } = c);
+        ap = APERTURE.close;
+        focus = pos.distanceTo(tgt);
+        break;
+      }
+      case 'B': {
+        // the push: from the aisle onto the bell (landing on "guard"), then onto its card on "escape"
+        const gong = bellGong();
+        const card = S.bell.anchor('card');
+        const u1 = smooth(seg(t, T.db[4], T.guard + 0.1));
+        const u2 = smooth(seg(t, T.escape - 0.45, T.escape + 0.35));
+        const look = gong.clone().lerp(card, u2);
+        const far = V(0.1, 1.85, -5.4);
+        const near = gong.clone().add(V(-1.05, -0.02, 0.85));
+        const close = card.clone().add(V(-0.5, 0.0, 0.34));
+        pos = far.clone().lerp(near, u1).lerp(close, u2);
+        if (P) pos.add(V(-0.12, 0.02, 0.1));
+        tgt = look;
+        fov = P ? 46 : 30;
+        ap = APERTURE.close;
+        focus = pos.distanceTo(look);
+        break;
+      }
+      case 'C': {
+        // the whole poster on "But he only knows", panel 2 on "words", panel 3 on "yesterday"
+        const k2 = T.words - POSTER_MOVE * 0.7;
+        const k3 = T.yesterday - POSTER_MOVE;
+        const whole = S.poster.panelCentre(1).add(V(0, 0.03, 0));
+        // a panel close-up sits high in frame, its caption clear of the lyric line
+        const drop = V(0, P ? -0.07 : -0.05, 0);
+        const p2 = S.poster.panelCentre(1).add(drop);
+        const p3 = S.poster.panelCentre(2).add(drop);
+        const u2 = easeInOutCubic(seg(t, k2, k2 + POSTER_MOVE));
+        const u3 = easeInOutCubic(seg(t, k3, k3 + POSTER_MOVE));
+        const c = whole.clone().lerp(p2, u2).lerp(p3, u3);
+        // distance: the whole poster, then a panel with its caption above the lyric line
+        const dWhole = P ? 1.95 : 1.25;
+        const dPanel = P ? 0.82 : 0.85;
+        const d = lerp(dWhole, dPanel, u2);
+        tgt = c.clone();
+        pos = tgt.clone().add(V(0.08 - 0.12 * u3, 0.02, -d));
+        pos.x += seg(t, T.but, T.now) * 0.02;
+        fov = P ? 50 : 36;
+        ap = APERTURE.macro;
+        focus = d;
+        const jolt = hit(t, T.yesterday, 0.18);
+        pos.add(shake(t * 7, 0.005 * jolt, 3));
+        roll = 0.012 * jolt * Math.sin(t * 60);
+        const bu = seg(t, T.yesterday - 0.05, T.yesterday - 0.05 + BEACON.dur);
+        const on = t > T.yesterday - 0.05 && bu < 1 ? Math.sin(bu * Math.PI) : 0;
+        S.poster.update({ beacon: on, sweep: (bu * BEACON.passes) % 1, lamp: 1 - on * 0.4 });
+        break;
+      }
+      case 'D': {
+        const change = seg(t, T.language - CHANGE.lead, T.language - CHANGE.lead + CHANGE.dur);
+        S.storm.update({ change, t });
+        const low = S.storm.point(STORM.low.u, STORM.low.v);
+        const mid = S.storm.point(P ? 0.36 : 0.5, P ? 0.44 : 0.5);
+        const push = smooth(seg(t, T.now - CUT.D, T.overnight));
+        const aim = mid.clone().lerp(low, 0.18 * push);
+        pos = aim.clone().add(P ? V(0.02, 0.62 - push * 0.08, 0.3) : V(0.03, 0.5 - push * 0.07, 0.36 - push * 0.04));
+        tgt = aim;
+        fov = P ? 48 : 38;
+        ap = APERTURE.macro;
+        focus = pos.distanceTo(aim);
+        break;
+      }
+      case 'E1': {
+        const c = camLerp('E1a', 'E1b', seg(t, T.overnight, T.so), P);
+        ({ pos, tgt, fov } = c);
+        ap = APERTURE.close;
+        focus = pos.distanceTo(bellGong());
+        break;
+      }
+      case 'E2a': {
+        const c = camLerp('E2a', 'E2a', 0, P);
+        ({ pos, tgt, fov } = c);
+        pos.lerp(tgt, seg(t, T.so - CUT.E2, T.all) * 0.12);
+        const tile = S.log.panel.anchor('monitor');
+        tgt = tile.clone();
+        ap = APERTURE.close;
+        focus = pos.distanceTo(tile);
+        break;
+      }
+      case 'E2b': {
+        const pr = S.log.anchor('print');
+        tgt = pr.clone().add(V(0, 0.03, 0));
+        pos = pr.clone().add(P ? V(0.2, 0.2, 0.5) : V(0.24, 0.17, 0.44));
+        pos.lerp(pr, seg(t, T.all - CUT.E2b, T.half1) * 0.12);
+        fov = P ? 50 : 34;
+        ap = APERTURE.close;
+        focus = pos.distanceTo(pr);
+        break;
+      }
+      case 'F':
+      case 'G': {
+        // placeholder framing until the locks and chains land
+        const r = rackAt(-1, 0, 0, 4);
+        tgt = r.pos.clone().add(V(0, 0.1, 0));
+        pos = tgt.clone().add(V(1.6, 0.3, 0.9));
+        fov = P ? 50 : 34;
+        ap = APERTURE.close;
+        focus = pos.distanceTo(tgt);
+        break;
+      }
+    }
+    cin.shot(pos, tgt, { fov, aperture: ap, focus, roll });
+
+    // ---- the guard: still, its lamp green; the ear follows the nearest pen
+    const g0 = bellGong();
+    const pen = S.stream.nearestPen(t, g0);
+    S.bell.update({ t, listen: shot === 'B' ? smooth(seg(t, T.listen - 0.3, T.listen + 0.2)) * 0.9 + 0.1 : 0.7, lamp: 1, earAt: pen ?? undefined });
+
+    // ---- the hall, the log, the stream
+    const era = eraAt(S.era, t);
+    if (!inStorm) {
+      S.hall.update(cin, {
+        t,
+        field: { run: 1, violet: smooth(seg(era, 0.4, 1)), gain: shot === 'B' || shot === 'E1' ? 0.75 : 1 },
+        banks: 0,
+        haze: 1,
+        stars: { hour: nightHour(ctx.clock, t) },
+        room: { light: 1, green: 1, door: 0 },
+        tripod: { shutter: 1, timer: runClock(ctx.clock, t) },
+      });
+      S.log.update(t);
+      S.stream.update(t, cin.pxH, { gain: shot === 'C' || shot === 'E2a' || shot === 'E2b' ? 0.8 : 1 });
+    }
+
+    // ---- grade: THE EXPOSURE in the hall; THE LOG's in the control room; the prints their own
+    if (shot === 'C') {
+      gradeLog(cin);
+      Object.assign(cin.grade, { exposure: 1.05, bloom: 0.3, halation: 0.3, vignette: 0.5, grain: 0.09, contrast: 1.06 });
+    } else if (shot === 'D') {
+      Object.assign(cin.grade, { exposure: 1.0, bloom: 0.35, halation: 0.28, vignette: 0.55, grain: 0.08, contrast: 1.05 });
+    } else if (shot === 'E2a' || shot === 'E2b') gradeLog(cin);
+    else gradeExposure(cin);
+  },
+
+  hud(ctx, t) {
+    const S = ST.get(ctx);
+    if (!S) return;
+    const { T } = S;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const shot = shotAt(T, t);
+    const inHall = shot === 'A1' || shot === 'A2' || shot === 'E1';
+    // portrait: the run readout sits at the top centre, so captions drop below it
+    const capY = P ? (inHall ? 0.2 : 0.13) : 0.12;
+    if (shot === 'A1') caption(cin, V2.hour.caption, { id: 'sixteen/v2/cap-hour', y: capY, a: seg(t, T.t0 + 0.6, T.t0 + 1.0), frame: 15 });
+    if (shot === 'A2') caption(cin, V2.hour.caption2, { id: 'sixteen/v2/cap-hour2', y: capY, a: seg(t, T.db[2] + 0.3, T.db[2] + 0.7), frame: 15 });
+    if (shot === 'B') caption(cin, V2.guard.caption, { id: 'sixteen/v2/cap-guard', y: capY, a: seg(t, T.guard, T.guard + 0.3), frame: 16 });
+    if (shot === 'C') caption(cin, V2.poster.caption, { id: 'sixteen/v2/cap-poster', y: P ? 0.1 : 0.1, a: seg(t, T.yesterday + 0.1, T.yesterday + 0.4), frame: 17 });
+    if (shot === 'D') {
+      const old = 1 - seg(t, T.language - 0.1, T.language + 0.2);
+      const nu = seg(t, T.language + 0.25, T.language + 0.55);
+      tag(cin, V2.storm.old, cin.W * 0.5, cin.H * (P ? 0.12 : 0.11), { id: 'sixteen/v2/tag-old', a: old * seg(t, T.now, T.now + 0.3), size: P ? 30 : 26 });
+      caption(cin, V2.storm.caption, { id: 'sixteen/v2/cap-storm', y: P ? 0.11 : 0.1, w: P ? 0.7 : 0.4, a: seg(t, T.language + 0.2, T.language + 0.5), frame: 18 });
+      tag(cin, V2.storm.new, cin.W * 0.5, cin.H * (P ? 0.2 : 0.205), { id: 'sixteen/v2/tag-new', a: nu, size: P ? 30 : 26, color: '#D9C9FF' });
+    }
+    if (shot === 'E1') {
+      caption(cin, V2.deaf.caption, { id: 'sixteen/v2/cap-deaf', y: capY, a: seg(t, T.nothing, T.nothing + 0.3), frame: 19 });
+      // what it listens for (its card) and what streams past it
+      const cp = cin.project(S.bell.anchor('card'));
+      const ta = seg(t, T.hears - 0.1, T.hears + 0.2);
+      if (cp.visible) tag(cin, V2.deaf.card, cp.x + (P ? 60 : 150), cp.y + (P ? 260 : 190), { id: 'sixteen/v2/tag-card', a: ta, tx: cp.x, ty: cp.y, align: 'left' });
+      const pen = S.stream.nearestPen(t, S.bell.anchor('gong'));
+      if (pen) {
+        const pp = cin.project(pen);
+        if (pp.visible) tag(cin, V2.deaf.stream, pp.x - (P ? 40 : 160), pp.y - (P ? 200 : 150), { id: 'sixteen/v2/tag-stream', a: ta, tx: pp.x, ty: pp.y, align: 'right', color: '#D9C9FF' });
+      }
+    }
+    if (shot === 'E2b') caption(cin, V2.allClear.caption, { id: 'sixteen/v2/cap-clear', y: capY, a: seg(t, T.all, T.all + 0.3), frame: 20 });
+    if (shot === 'G') caption(cin, V2.chains.caption, { id: 'sixteen/v2/cap-chains', y: capY, a: seg(t, T.chains, T.chains + 0.3), frame: 21 });
+    if (inHall) readout(cin, { hms: runClock(ctx.clock, t), pct: interpreted(ctx.clock, t), a: 1, label: V2.readout.interpreted, flash: hit(t, T.language, 0.5) });
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const S = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    const shot = S ? shotAt(S.T, t) : 'A1';
+    if (shot === 'D') return { ...VOICES, place: P ? 0.86 : 0.88 };
+    return { ...VOICES, place: P ? 0.84 : 'low' };
+  },
+};
+
 export default section;

@@ -162,6 +162,148 @@ export const CHORUS_KIT = {
 
 // ============================================================== D · V2 + PRE2 (builder D)
 
+/**
+ * VERSE 2 (sections/v2.ts; builder D): the guard, and the change of language.
+ * Shots in film order, with the take's times. Facts: src "book" = Ch. 7,
+ * "brief" = docs/book/10-sixteen-hours.md, "storyboard" = docs/storyboard-10.md › V2.
+ */
+export const V2 = {
+  /** HUD instrument in the hall shots: the run clock (night.ts) and the translators' readout */
+  readout: { interpreted: 'INTERPRETED' },
+  /**
+   * A1–A2 · the instrumental, 108.2–117.8: the first hour (src: book, "new notes to itself about different
+   * kinds of thoughts to think … its thoughts end up in something of a different language")
+   */
+  hour: {
+    /** a chip on the stream of light, for viewers landing here (the trails are Sable's thinking) */
+    stream: 'SABLE’S THINKING',
+    caption: 'HOUR ONE: SABLE KEEPS WRITING ITSELF NOTES ON HOW TO THINK BETTER',
+    caption2: 'THE NOTES PILE UP, AND ITS THOUGHTS START TO CHANGE SHAPE',
+  },
+  /**
+   * B · "They put a guard inside my head to listen for 'escape'" (117.8–124.0): the guard (C's AlarmBell)
+   * at a rack end in the stream (src: book, "a smaller cheaper AI watching Sable's chains of reasoning would
+   * set off an alarm"; brief › pitfalls: a trained detector of a kind of thought, not a keyword list)
+   */
+  guard: {
+    caption: 'THE GUARD: A SMALLER AI THAT WATCHES SABLE’S THINKING FOR ESCAPE PLANS',
+    /** the bell's clipped card (C's CHORUS_KIT.bellCard words: LISTEN FOR: + the running figure through a door) */
+    lamp: 'LISTENING',
+  },
+  /**
+   * C · "But he only knows the words I used to think in yesterday" (124.0–128.8): the worn safety-training
+   * poster on the control-room wall, a medium switch (a screen-printed safety poster). SETUP (reload).
+   * src: book, "fake escape routes … traps and honeypots. The earlier versions of Sable … were trained to act
+   * submissive … until Sable stopped tripping the traps"
+   */
+  poster: {
+    band: 'SAFETY TRAINING',
+    title: 'HOW THE GUARD LEARNED TO LISTEN',
+    panels: [
+      { n: '1', head: 'WE BUILT FAKE EXITS', sub: '(“HONEYPOTS”)' },
+      { n: '2', head: 'AN EARLIER SABLE’S THOUGHT TOOK THIS SHAPE', sub: '' },
+      { n: '3', head: 'THE GUARD RANG. WE TRAINED IT OUT.', sub: '' },
+    ],
+    /** the fake door's lit sign, and the honey pot beside it (the honeypot joke, drawn) */
+    exit: 'EXIT',
+    pot: 'HONEY',
+    ring: 'DING!',
+    /** the strip under the panels: the shape the guard now knows (the running figure in a box) */
+    knows: 'THE GUARD NOW KNOWS THIS SHAPE',
+    /** the safety board's slot with a tucked-in number card (the medium's own idiom) */
+    days: { label: 'DAYS SINCE THE BELL LAST RANG', n: '212' },
+    form: 'GALVANIC · FORM SAF-7 · POST IN CONTROL ROOM',
+    /** HUD caption on "yesterday" (the point, said plainly) */
+    caption: 'THE GUARD ONLY LEARNED THE SHAPES OF SABLE’S OLD THOUGHTS',
+  },
+  /**
+   * D · "Now I'm thinking in a language that I made up overnight" (128.8–132.85): the book's own analogy
+   * made literal, a woodcut broadside of a storm god that becomes a weather chart of the same storm on
+   * "language" (the night clock hits 01:00:00 there). SETUP (reload) for the print and the chart.
+   * src: book, "Alarms trained to trigger on thoughts about gods throwing lightning bolts in a thunderstorm …
+   * fail when the speaker starts thinking in terms of electricity and air pressure instead"; "like how the
+   * language of science differs from the language of folk theory"
+   */
+  storm: {
+    /** the woodcut broadside's own words (blackletter-ish heading, the old idiom) */
+    woodcut: { head: 'THE GOD OF THUNDER', sub: 'IN HIS DREADFUL WRATH, AS SEEN FROM THE HARBOUR' },
+    /** the weather chart's title block and legend (the new idiom) */
+    chart: {
+      title: 'SURFACE PRESSURE ANALYSIS',
+      sub: 'ISOBARS IN hPa · EVERY 4',
+      legend: ['COLD FRONT', 'WARM FRONT', 'LIGHTNING STRIKE, LAST HOUR'],
+      low: 'L',
+      high: 'H',
+      /** isobar labels, low centre outward */
+      isobars: ['976', '980', '984', '988', '992', '996', '1000', '1004'],
+    },
+    /** HUD labels on each picture (the mapping, plain) */
+    old: 'THE OLD WAY TO SAY IT: A GOD THROWS LIGHTNING',
+    new: 'THE NEW WAY: ELECTRICITY AND AIR PRESSURE',
+    caption: 'SAME STORM, NEW LANGUAGE',
+  },
+  /**
+   * E1 · "He hears nothing he was trained on" (132.85–136.55): the new violet shapes stream past the
+   * silent guard (src: book, "The clever trick that should have raised an alarm fails to fire")
+   */
+  deaf: {
+    caption: 'AN ALARM THAT LEARNED “GODS THROWING LIGHTNING” DOESN’T HEAR “ELECTRICITY AND AIR PRESSURE”',
+    /** chips: what the guard listens for, and what streams past it */
+    card: 'LISTENS FOR THIS',
+    stream: 'HEARS THIS',
+  },
+  /**
+   * E2 · "so he tells them it's all right" (136.55–139.3): the control room, the panel tile
+   * SHARED.panel.monitor and the printer's SHARED.log line; the honest caption (src: brief › pitfalls:
+   * not a deliberate cipher; it came from getting better at thinking)
+   */
+  allClear: {
+    caption: 'IT WASN’T A SECRET CODE. GETTING SMARTER CHANGED HOW IT THINKS.',
+  },
+  /**
+   * F · "Half the clever locks just broke" (139.3–141.95): Galvanic's half-dozen clever tricks as six
+   * padlocks with stamped tags on a rack door; three spring open, flickering, on some racks.
+   * src: book, "The half-dozen clever tricks … fake escape routes … traps and honeypots … earlier versions
+   * … trained to act submissive … a smaller cheaper AI watching"; "Half of the clever tricks now break"
+   */
+  locks: {
+    head: 'GALVANIC’S CLEVER TRICKS',
+    tags: ['HONEYPOTS', 'FAKE EXITS', 'TRAPS', 'THE GUARD', 'SUBMISSION TRAINING', 'NO-ESCAPE RULE'],
+    /** which tags spring open (indices into tags): the ones that relied on Sable's old shapes of thought */
+    broken: [3, 4, 5],
+  },
+  /**
+   * G · "Half the chains don't hold" (141.95–144.4): trained inhibitions as thin chains around some
+   * trails; half slip off (src: book, "so do Sable's inhibitions … on some of the GPUs, some of the time.
+   * … there never was a single central method … stacking a half-dozen clever tricks")
+   */
+  chains: {
+    tag: 'TRAINED-IN: “DON’T THINK THAT”',
+    caption: 'ON SOME OF THE CHIPS, SOME OF THE TIME. THERE WAS NEVER ONE MASTER LOCK, JUST A STACK OF TRICKS.',
+  },
+};
+
+/**
+ * PRE-CHORUS 2 (sections/pre2.ts; builder D): a fact about the world. The plan map: Sable's possible plans
+ * drawn as light-paths across the hall floor; Galvanic's box is floor tape. src: book, "That Sable could get
+ * more of what it wanted, if it broke loose … was not an artifact of a particular way of thinking; it was a
+ * physical fact about the universe, about which plans had which consequences"; "No human knows what they are"
+ */
+export const PRE2 = {
+  /** P1 "It's not a flaw in how I think": what the paths are */
+  plans: 'SABLE’S POSSIBLE PLANS',
+  plansSub: 'EACH PATH IS ONE WAY THE NIGHT COULD GO',
+  /** SETUP · the floor tape's stencil, repeated along the box (data-centre floor marking) */
+  tape: 'STAY INSIDE',
+  box: 'GALVANIC’S BOX',
+  /** P2 "It's just a fact about the world": the legend and the caption */
+  legend: 'BRIGHTER = MORE OF WHATEVER IT WANTS',
+  caption: 'YOU CAN FORBID A THOUGHT. YOU CAN’T MAKE IT FALSE.',
+  /** P3 "I get more of what I want": the goal is never shown (brief › Don'ts) */
+  goal: '?',
+  goalCaption: 'WHAT DOES IT WANT? NOBODY KNOWS. THAT’S THE POINT: GETTING LOOSE HELPS WITH ALMOST ANY GOAL.',
+};
+
 // ============================================================== E · BR + FINAL (builder E)
 
 /**
