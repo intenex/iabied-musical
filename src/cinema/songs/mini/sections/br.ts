@@ -158,7 +158,7 @@ const THUMB_REST = { x: 378, y: 826, lift: 12 };
 /** SCAN: the push into the footnote on the whisper (blend a → macro over [it - 0.35, it + 0.6]); macro size in points */
 const SCAN_PUSH = { lead: 0.3, dur: 0.6, size: { l: 110, p: 400 } };
 /** JOBS: the push into the last listing on "Barely" (macro size in points) */
-const JOBS_PUSH = { lead: 0.3, dur: 0.6, size: { l: 240, p: 470 } };
+const JOBS_PUSH = { lead: 0.3, dur: 0.6, size: { l: 250, p: 560 } };
 /** REPORT: the push to the orb on "I made it" (macro size in points) */
 const REPORT_PUSH = { lead: 0.1, dur: 0.6, size: 400 };
 /** ROUTES: where the magazine lies (world; far from the room) and the camera: a macro low over the hub (a), rising
@@ -203,6 +203,8 @@ const APERTURE = 0.006;
 const APERTURE_MACRO = 0.0022;
 /** how much of the held phone's lean the camera rolls out (0 = world-level horizon, 1 = the screen dead upright) */
 const LEVEL = 0.75;
+/** portrait: every phone framing sits this much higher (fractions of the half-frame), leaving the band below for the words */
+const PORTRAIT_LIFT = 0.07;
 /** the shutter during the macro pushes (a shorter one keeps the type crisp) */
 const PUSH_SHUTTER = 0.22;
 /** captions: in this long after their word, out over the last fade s of the shot */
@@ -312,7 +314,8 @@ function phoneShot(ctx: SectionCtx, phone: MnPhone, c: Cam, macro = 0) {
   const pos = target.clone().addScaledVector(dir, dist);
   const halfH = visH / 2;
   const halfW = halfH * (cin.W / cin.H);
-  const look = target.clone().addScaledVector(B.right, -c.off[0] * halfW).addScaledVector(B.up, -c.off[1] * halfH);
+  const offY = c.off[1] + (cin.portrait ? PORTRAIT_LIFT * (1 - macro) : 0);
+  const look = target.clone().addScaledVector(B.right, -c.off[0] * halfW).addScaledVector(B.up, -offY * halfH);
   // roll most of the phone's lean out, so the screen reads upright (a little lean stays: it's held)
   const f = look.clone().sub(pos).normalize();
   const r = new THREE.Vector3().crossVectors(f, V(0, 1, 0)).normalize();
@@ -546,6 +549,10 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // landscape: the phone sits right of centre and the words sit on the dark room at the left;
     // portrait: the phone fills the frame and the words sit low
+    // portrait: the phone sits high and the words take the band below it
+    if (P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.91, pulse: 0.3 };
+    // "Barely": the push fills the frame; the word sits at its foot
+    if (!P && st && shot === 'jobs' && t > st.T.barely - JOBS_PUSH.lead - 0.3) return { ...VOICES, place: 0.9, x: 0.5, width: 0.6, pulse: 0.3 };
     // in the macro push on the footnote, the words drop below it
     if (!P && st && shot === 'scan' && t > st.T.it - SCAN_PUSH.lead) return { ...VOICES, place: 0.8, x: 0.5, width: 0.7, pulse: 0.3 };
     // in the push to the orb on "I made it", the whisper sits low, under the cards

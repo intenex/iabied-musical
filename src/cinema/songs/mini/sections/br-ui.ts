@@ -1261,7 +1261,8 @@ function flickerAt(u: number) {
   if (u < 0) return 1;
   const k = Math.floor(u * 22);
   const on = hash(k * 1.37 + 0.5) > 0.42 - Math.min(0.3, u * 0.25);
-  return u > 0.75 ? 1 : on ? 1 : 0.15;
+  // a hard flicker (a failing light), so FILLED and Apply never ghost over each other
+  return u > 0.75 ? 1 : on ? 1 : 0;
 }
 
 /** a worker android's head (a rounded helmet, a visor, no weapon, no menace) */
@@ -1308,7 +1309,7 @@ export function screenAnchor(name: string, h: number, t = 0, T?: BrTimes): { u: 
     case 'scan.footnote': return P(SCAN.card.x + 124, SCAN.card.y + SCAN.card.h - 27);
     case 'contacts.grid': return P(SCREEN_W / 2, CONTACTS.y0 + CONTACTS.ch * 2.8);
     case 'jobs.list': return P(SCREEN_W / 2, JOBS.y0 + JOBS.pitch * 2.6);
-    case 'jobs.last': return P(SCREEN_W - 150, JOBS.y0 + JOBS.pitch * JOBS_BARELY + 30);
+    case 'jobs.last': return P(SCREEN_W / 2 + 10, JOBS.y0 + JOBS.pitch * JOBS_BARELY + 20);
     default: return P(SCREEN_W / 2, h / 2);
   }
 }
