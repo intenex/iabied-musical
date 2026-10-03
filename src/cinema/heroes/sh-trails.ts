@@ -911,7 +911,7 @@ export class Ghost {
         U.uProp.value[c].set(hand.x + off.x, hand.y + off.y, hand.z + off.z, U.uProp.value[c].w);
       }
     }
-    const m = 0.32 * (h / 1.75);
+    const m = 0.22 * (h / 1.75);
     bmin.subScalar(m);
     bmax.addScalar(m);
     bmin.y = Math.max(bmin.y, -0.02);

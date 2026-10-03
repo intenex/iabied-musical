@@ -62,6 +62,10 @@ const PRINT_LAG = 0.2;
 const BANK_STUTTER = 0.16;
 /** I7: the ghost's hand turns the timer from this long after "Sixteen" to "overnight"' end */
 const HAND_IN = 0.1;
+/** I7: where the ghost stands, relative to the timer dial (frame right of the close-up, within arm's reach) */
+const GHOST_FROM_DIAL = new THREE.Vector3(-0.45, 0, 0.04);
+/** I7: how solid the ghost reads (the dial must read through its arm) */
+const GHOST_OPACITY = 0.3;
 /** I7 → I7b: the cut up to the skylight, after "overnight" */
 const SKY_CUT_LAG = 0.55;
 /** I8: the plate slides in over PLATE_SLIDE s from "The" */
@@ -268,13 +272,14 @@ const section: CinemaSection = {
     // the ghost's hand on the timer (I7): standing beside the tripod, reaching for the dial's bezel
     const dial = hall.anchor('timer');
     const reachA = smooth(seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + 0.35)) * (1 - smooth(seg(t, T.overnightEnd, T.overnightEnd + 0.4)));
-    const rest = dial.clone().add(V3(0.3, -0.25, 0.25));
+    const rest = dial.clone().add(V3(-0.3, -0.25, -0.04));
     const turn = setU * 0.9;
     const hand = rest.clone().lerp(dial.clone().add(V3(0.02 + Math.cos(turn) * 0.035, Math.sin(turn) * 0.035, -0.03)), reachA);
     st.ghost.group.visible = shot === 'I7';
-    const gpos = dial.clone().add(V3(0.45, 0, 0.32)).setY(0);
+    // the ghost stands within arm's reach of the dial, on the close-up's frame-right side (outside its lens)
+    const gpos = dial.clone().add(GHOST_FROM_DIAL).setY(0);
     const gdir = dial.clone().sub(gpos);
-    st.ghost.update(t, { at: () => ({ pos: gpos, yaw: Math.atan2(-gdir.x, -gdir.z), gait: 0, arms: 'reach', reach: hand }), smear: 0.45, copies: 8, opacity: 0.5, light: 0.8 });
+    st.ghost.update(t, { at: () => ({ pos: gpos, yaw: Math.atan2(-gdir.x, -gdir.z), gait: 0, arms: 'reach', reach: hand }), smear: 0.45, copies: 8, opacity: GHOST_OPACITY, light: 0.7 });
 
     // ---- camera
     let pos = new THREE.Vector3();
