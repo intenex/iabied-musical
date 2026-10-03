@@ -109,13 +109,13 @@ const section: CinemaSection = {
       // track the writing along the header
       const x = -8 + 16 * minJerk(seg(t, HEADER_T0, HEADER_T1));
       const yh = t < (HEADER_T0 + HEADER_T1) / 2 ? 16.6 : 15.9;
-      const a = region(page, cin, x, yh, 11, 4.2, { tilt: 0.38, yaw: 0.05, fovL: 30, fovP: 50, low: 0.25 });
+      const a = region(page, cin, x, yh, 11, 4.2, { tilt: 0.38, yaw: 0.05, fovL: 30, fovP: 50, low: 0.04 });
       v = a;
     } else {
       // the ride down THE GAP
       const u = minJerk(seg(t, sh.a, s.end));
       const y = RIDE.y0 + (RIDE.y1 - RIDE.y0) * u;
-      const a = region(page, cin, 0, y, 9, 9, { tilt: RIDE.tilt - 0.25 * u, fovL: 34, fovP: 54, low: 0.2 });
+      const a = region(page, cin, 0, y, 9, 9, { tilt: RIDE.tilt - 0.25 * u, fovL: 34, fovP: 54, low: 0.08 + 0.2 * u });
       v = a;
       ap = 0.16;
     }
@@ -123,6 +123,6 @@ const section: CinemaSection = {
     apply(cin, v, { aperture: ap });
     deskGrade(cin.grade, 1);
   },
-  lyrics: () => ({ ...VOICES, place: 'low', scale: 1.15 }),
+  lyrics: (ctx) => ({ ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
 };
 export default section;

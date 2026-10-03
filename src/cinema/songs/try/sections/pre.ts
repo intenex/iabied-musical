@@ -9,7 +9,7 @@ import { FtPage, deskGrade, FT_CAM, warpZ, type Stamp } from '../../../heroes/ft
 import { FtGap, buildWrench } from '../../../heroes/ft-gap.ts';
 import { preTimes, v1Times, introTimes, type PreTimes } from './a-time.ts';
 import { region, blend, handheld, apply, type View } from './a-cam.ts';
-import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMaterial } from './a-art.ts';
+import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMaterial, glowSprite } from './a-art.ts';
 
 /**
  * PRE-CHORUS · 23.3–35.7 · "Before, the AI's small and weak…" (builder A).
@@ -34,23 +34,25 @@ import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMat
 const RACK = { x: -13.0, y: -10.4, w: 5.0, h: 8.4 };
 const RACK_LABEL = { x: -10.5, y: -1.1, size: 0.34 };
 const SMALL_GLOW = { x: -10.5, y: -6.2, size: 3.6, gain: 2.2 };
-const BEFORE_STAMP = { x: -8.0, y: -12.5, w: 10, h: 1.35, rot: -0.02 };
+const BEFORE_STAMP = { x: -4.4, y: -2.6, w: 7.4, h: 1.25, rot: -0.04 };
 const TUBES = [
-  { x: -5.6, y: -9.6, h: 2.6 },
-  { x: -4.4, y: -9.6, h: 2.3 },
-  { x: -3.2, y: -9.6, h: 2.7 },
+  { x: -5.6, y: -10.6, h: 2.6 },
+  { x: -4.4, y: -10.6, h: 2.3 },
+  { x: -3.2, y: -10.6, h: 2.7 },
 ];
-const WRENCH = { x: -4.2, y: -4.6, rot: 0.5 };
+const WRENCH = { x: -4.4, y: -6.0, rot: 0.35 };
 /** how far the lamp dims for each glow */
 const DIM_SMALL = 0.3;
 /** the glows' light on the paper */
 const SMALL_LIGHT = 6;
 const BIG_LIGHT = 30;
 const DIM_BIG = 0.95;
-const BIG_GLOW = { x: 7.6, y: -5.0, size: 30, gain: 0.11, layers: 5, rise: 2.2 };
-const AFTER_STAMP = { x: 7.3, y: -14.6, w: 12.4, h: 1.6, rot: 0.015 };
+const BIG_GLOW = { x: 7.6, y: -7.0, size: 30, gain: 0.2, layers: 5, rise: 1.2 };
+const AFTER_STAMP = { x: 7.3, y: -1.2, w: 12.4, h: 1.6, rot: 0.015 };
 /** the reach (page-local cm): from off the bottom-left into the glow */
-const REACH = { from: new THREE.Vector3(-26, -14, 2.2), to: new THREE.Vector3(4.0, -4.5, 1.8) };
+const REACH = { from: new THREE.Vector3(-36, -6, 4.6), to: new THREE.Vector3(-7, -6, 4.2) };
+/** S2: the profile across the line, low, from the reader's side (page cm) */
+const S2_CAM = { l: { pos: [-4, -30, 14], tgt: [4, -6, 2.4], fov: 32 }, p: { pos: [-3, -40, 20], tgt: [3.5, -6, 3.0], fov: 46 } };
 /** checklists: centres and tilts; they land on P3's words in order */
 const CHECKS = [
   { x: -7.6, y: -5.6, rot: 0.06 },
@@ -126,21 +128,21 @@ const section: CinemaSection = {
     page.sheet.add(wrench);
 
     // S2: the same glow, vast; the reach
-    // the vast glow: a stack of soft layers rising off the page (light with volume, not a sticker)
+    // the vast glow: camera-facing layers of light standing over the right half (it reads from any angle)
     const big = new THREE.Group();
     for (let k = 0; k < BIG_GLOW.layers; k++) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(BIG_GLOW.size * (1 - k * 0.12), BIG_GLOW.size * (1 - k * 0.12)), glowMaterial(BIG_GLOW.gain * (1 - k * 0.15)));
-      m.position.z = 0.08 + k * BIG_GLOW.rise;
-      m.rotation.z = k * 0.7;
-      m.renderOrder = 8 + k;
-      big.add(m);
+      const sp = glowSprite(BIG_GLOW.gain * (1 - k * 0.12));
+      const sz = BIG_GLOW.size * (1 - k * 0.15);
+      sp.scale.set(sz, sz, 1);
+      sp.position.set((k % 2 ? 1 : -1) * k * 0.8, (k % 3) * 0.6, 1 + k * BIG_GLOW.rise);
+      big.add(sp);
     }
     big.position.set(BIG_GLOW.x, BIG_GLOW.y, warpZ(BIG_GLOW.x, BIG_GLOW.y));
     page.sheet.add(big);
     const bigLight = new THREE.PointLight(0x3d7bff, 0, 0, 1.6);
     bigLight.position.set(BIG_GLOW.x, BIG_GLOW.y, 9);
     page.sheet.add(bigLight);
-    stamps.push(page.stamp(PRE.after.label, { ...AFTER_STAMP, t: T.smarter, tool: true, seed: 9 }));
+    stamps.push(page.stamp(PRE.after.label, { ...AFTER_STAMP, t: T.smarter, seed: 9, until: T.p3 - 0.08 }));
     if (gap.hand) {
       page.sheet.add(gap.hand.group);
       gap.hand.plan({ from: REACH.from, to: REACH.to, t0: T.all - 0.35, t1: T.late + 0.3, t2: T.change + 0.35, t3: T.ways + 0.3, prop: 'wrench', release: T.change, lose: true, up: new THREE.Vector3(0, 0, 1) });
@@ -159,7 +161,7 @@ const section: CinemaSection = {
       });
     });
     stamps.push(page.stamp(PRE.checklist.pass, { x: CHECKS[3].x + 1.6, y: CHECKS[3].y - 1.4, w: 3.8, h: 1.5, rot: -0.12, t: T.before, tool: true, seed: 13 }));
-    page.paper(slipDraw(PRE.slip, 'try/pre/slip'), { ...SLIP, t: T.side, tape: 'corners', curl: 0.02, drop: 0.3 });
+    page.paper(slipDraw(PRE.slip, 'try/pre/slip'), { ...SLIP, t: T.side, tape: 'top', curl: 0.02, drop: 0.3 });
 
     ST.set(ctx, { T, page, gap, small, big, smallLight, bigLight, wrench, stamps });
   },
@@ -184,8 +186,7 @@ const section: CinemaSection = {
     const bk = minJerk(seg(t, T.p2 - 0.05, T.smarter + 0.3)) * (1 - seg(t, T.p3 - 0.2, T.p3 + 0.4));
     s.big.visible = bk > 0;
     s.big.scale.setScalar(0.3 + 0.7 * bk);
-    s.big.children.forEach((m, k) => (((m as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = bk * (0.85 + 0.15 * Math.sin(t * 3.1 + k))));
-    s.big.rotation.z = t * 0.15;
+    s.big.children.forEach((m, k) => (((m as THREE.Sprite).material as THREE.SpriteMaterial).opacity = bk * (0.85 + 0.15 * Math.sin(t * 3.1 + k))));
     s.bigLight.intensity = BIG_LIGHT * bk;
     // the page wrench is the one in the hand from the reach on
     s.wrench.visible = t < T.p2 - 0.08;
@@ -200,9 +201,9 @@ const section: CinemaSection = {
       const b = region(page, cin, -8.2, -6.8, 11.6, 11.6, { tilt: 0.42, yaw: -0.04, fovL: 32, fovP: 52 });
       v = blend(a, b, t, sh.a, sh.b);
     } else if (sh.s === 'S2') {
-      const a = region(page, cin, 3.0, -6.4, 24, 16, { tilt: 0.22, fovL: 34, fovP: 56, low: 0.26 });
-      const b = region(page, cin, 3.6, -6.0, 22, 15, { tilt: 0.18, yaw: -0.05, fovL: 34, fovP: 56, low: 0.26 });
-      v = blend(a, b, t, sh.a, sh.b);
+      const c = cin.portrait ? S2_CAM.p : S2_CAM.l;
+      const drift = minJerk(seg(t, sh.a, sh.b));
+      v = { pos: page.point(c.pos[0] - 1.5 + 3 * drift, c.pos[1], c.pos[2]), target: page.point(c.tgt[0], c.tgt[1], c.tgt[2]), fov: c.fov };
     } else if (sh.s === 'S3') {
       const a = region(page, cin, -7.4, -6.4, 13.6, 12.4, { tilt: 0.4, fovL: 32, fovP: 52 });
       const b = region(page, cin, 7.2, -6.2, 13.6, 12.4, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 });
@@ -224,6 +225,6 @@ const section: CinemaSection = {
     cin.grade.gain = [cin.grade.gain[0] - 0.08 * cool, cin.grade.gain[1], cin.grade.gain[2] + 0.1 * cool];
   },
 
-  lyrics: () => ({ ...VOICES, place: 'low', scale: 1.15 }),
+  lyrics: (ctx) => ({ ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
 };
 export default section;

@@ -582,3 +582,11 @@ export function glowTexture() {
 export function glowMaterial(gain = 3) {
   return new THREE.MeshBasicMaterial({ map: glowTexture(), color: new THREE.Color(gain, gain, gain), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
 }
+
+/** the glow as a camera-facing sprite (it reads from any angle: light with volume, not a decal) */
+export function glowSprite(gain = 1) {
+  const m = new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color(gain, gain, gain), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const s = new THREE.Sprite(m);
+  s.renderOrder = 9;
+  return s;
+}

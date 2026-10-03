@@ -464,6 +464,10 @@ export function buildWrench() {
 
 // ---------------------------------------------------------------- the hand
 const Y_UP = new THREE.Vector3(0, 1, 0);
+/** the wrench's centre in the fist (hand frame, metres): held like a pointer, its open end forward past the knuckles */
+const WRENCH_GRIP = new THREE.Vector3(0.115, -0.026, -0.012);
+/** the wrench's axes in the hand frame: its long axis along the fingers (open end forward), lying flat (thickness along the back of the hand) */
+const WRENCH_BASIS = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)));
 const POSES: Record<'open' | 'grip' | 'empty', HandPose> = (() => {
   const open = restPose();
   open.fingers.forEach((f, i) => {
@@ -558,6 +562,21 @@ export class FtHand {
     this.root.add(this.mesh);
     this.root.updateMatrixWorld(true);
     this.mesh.bind(new THREE.Skeleton(this.bones), this.mesh.matrixWorld);
+    // the engineer's shirt sleeve over the forearm's cut end (hand frame, metres; it rides the root)
+    const cotton = new THREE.MeshStandardMaterial({ color: 0xe9e5db, roughness: 0.92 });
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.05, 0.6, 32, 1, true), cotton);
+    sleeve.rotation.z = Math.PI / 2;
+    sleeve.position.x = -0.08 - 0.3;
+    sleeve.scale.set(1, 1, 0.82);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.006, 12, 40), cotton);
+    cuff.rotation.y = Math.PI / 2;
+    cuff.position.x = -0.08;
+    cuff.scale.set(1, 0.82, 1);
+    const cuffBand = new THREE.Mesh(new THREE.CylinderGeometry(0.049, 0.049, 0.045, 32, 1, true), cotton);
+    cuffBand.rotation.z = Math.PI / 2;
+    cuffBand.position.x = -0.1;
+    cuffBand.scale.set(1, 1, 0.84);
+    this.root.add(sleeve, cuff, cuffBand);
     this.wrench = buildWrench();
     this.wrench.visible = false;
     this.group.add(this.wrench);
@@ -635,8 +654,8 @@ export class FtHand {
         const wp = this.wristAt(p, tt);
         const q = new THREE.Quaternion().setFromRotationMatrix(m);
         // the grip point: under the palm, across the fingers (hand frame metres → world)
-        const off = new THREE.Vector3(0.085, -0.03, 0.0).multiplyScalar(this.scale).applyQuaternion(q);
-        const rq = q.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, Math.PI / 2)));
+        const off = WRENCH_GRIP.clone().multiplyScalar(this.scale).applyQuaternion(q);
+        const rq = q.clone().multiply(WRENCH_BASIS);
         return { pos: wp.add(off), quat: rq };
       };
       if (holding) {

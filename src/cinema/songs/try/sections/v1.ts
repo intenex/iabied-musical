@@ -181,6 +181,6 @@ const section: CinemaSection = {
     deskGrade(cin.grade, 1);
   },
 
-  lyrics: () => ({ ...VOICES, place: 'low', scale: 1.15 }),
+  lyrics: (ctx) => ({ ...VOICES, place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 }),
 };
 export default section;
