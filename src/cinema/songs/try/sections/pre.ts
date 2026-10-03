@@ -9,6 +9,7 @@ import { FtPage, deskGrade, FT_CAM, warpZ, type Stamp } from '../../../heroes/ft
 import { FtGap, buildWrench } from '../../../heroes/ft-gap.ts';
 import { preTimes, v1Times, introTimes, type PreTimes } from './a-time.ts';
 import { region, blend, handheld, apply, type View } from './a-cam.ts';
+import { aTries } from './a-tries.ts';
 import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMaterial, glowSprite } from './a-art.ts';
 
 /**
@@ -90,6 +91,43 @@ function shotAt(T: PreTimes, ft: number): { s: ShotId; a: number; b: number } {
   return { s: cuts[i][0], a: Math.min(cuts[i][1], ft), b: cuts[i + 1]?.[1] ?? T.p4End + 0.3 };
 }
 
+/**
+ * Everything PRE puts on the page itself (the rack and tubes in pen, the stamps, the checklists and their
+ * ticks, the slip), keyed to PRE's words; the glows, the wrench and the reach are 3D, in setup(). Exported so
+ * the page can be rebuilt elsewhere (a-pages.ts › aPageArt, the chorus photocopy).
+ */
+export function prePage(page: FtPage, T: PreTimes) {
+  page.writeHeader(-20, -10);
+  const stamps: Stamp[] = [];
+  // S1: the rack, small and contained
+  const rack = rackStrokes(RACK.w, RACK.h).map((s) => s.map(([x, y]) => [x + RACK.x, y + RACK.y] as [number, number]));
+  page.ink(rack, { t0: T.p1 - 0.35, t1: T.ais - 0.05, weight: 0.04, liftCost: 0.15 });
+  page.ink(PRE.before.rack, { x: RACK_LABEL.x, y: RACK_LABEL.y, size: RACK_LABEL.size, align: 'center', t0: T.ais, t1: T.small + 0.2, weight: 0.04 });
+  TUBES.forEach((tb, i) => {
+    const st = tubeStrokes(tb.h).map((s) => s.map(([x, y]) => [x + tb.x, y + tb.y] as [number, number]));
+    page.ink(st, { t0: T.small + i * 0.12, t1: T.small + 0.35 + i * 0.12, weight: 0.035, color: 'blue' });
+  });
+  stamps.push(page.stamp(PRE.before.label, { ...BEFORE_STAMP, t: T.weak, tool: true, seed: 5 }));
+  // S2: the vast glow's label (the glow itself is 3D)
+  stamps.push(page.stamp(PRE.after.label, { ...AFTER_STAMP, t: T.smarter, seed: 9, until: T.p3 - 0.08 }));
+
+  // S3: checklists, every box ticked
+  const landT = [T.p3, T.safety, T.test, T.run];
+  CHECKS.forEach((c, i) => {
+    const card = page.paper(checklistDraw(PRE.checklist.title(i + 1), PRE.checklist.items, `try/pre/check${i + 1}`), { x: c.x, y: c.y, w: CHECK_W, h: CHECK_H, rot: c.rot, t: landT[i], tape: 'none', curl: 0, drop: 0.28, px: 70 });
+    // ticks in its four boxes, just after it lands (on top of the card)
+    PRE.checklist.items.forEach((_, k) => {
+      const bs = CHECK_H * 0.1;
+      const u0 = (0.07 - 0.5) * CHECK_W, v0 = (0.5 - (0.3 + k * 0.16 + 0.03 + 0.1)) * CHECK_H;
+      const st = tickStrokes(bs * 1.1).map((s) => s.map(([x, y]) => card.at(u0 + x, v0 + y)));
+      page.ink(st, { t0: landT[i] + 0.05 + k * 0.05, t1: landT[i] + 0.1 + k * 0.05, z: card.lift + 0.01, color: 'red', weight: 0.06, until: i < 3 ? landT[i + 1] : undefined });
+    });
+  });
+  stamps.push(page.stamp(PRE.checklist.pass, { x: CHECKS[3].x + 1.6, y: CHECKS[3].y - 1.4, w: 3.8, h: 1.5, rot: -0.12, t: T.before, tool: true, seed: 13 }));
+  page.paper(slipDraw(PRE.slip, 'try/pre/slip'), { ...SLIP, t: T.side, tape: 'top', curl: 0.02, drop: 0.3 });
+  return stamps;
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
     const T = preTimes(ctx);
@@ -98,22 +136,13 @@ const section: CinemaSection = {
     // the lamp dims so the AI's blue reads: a little for the small glow, a lot for the vast one
     const dim = (t: number) => 1 - DIM_SMALL * seg(t, T.ais - 0.1, T.ais + 0.3) * (1 - seg(t, T.p2 - 0.1, T.p2)) - DIM_BIG * seg(t, T.p2 - 0.1, T.smarter) * (1 - seg(t, T.p3 - 0.2, T.p3 + 0.4));
     const page = await FtPage.create(ctx.cin, { dim });
-    page.writeHeader(-20, -10);
     const gap = await FtGap.create(ctx.cin, { hand: true });
     gap.placeOn(page);
-    gap.left.click(I.four, 2).click(V.fell, 3).click(V.floor, 4).spin(V.learn, V.try + 0.25, 4, 4000);
+    aTries(gap, I, V);
     ctx.group.add(page.group);
-    const stamps: Stamp[] = [];
+    const stamps = prePage(page, T);
 
-    // S1: the rack, small and contained
-    const rack = rackStrokes(RACK.w, RACK.h).map((s) => s.map(([x, y]) => [x + RACK.x, y + RACK.y] as [number, number]));
-    page.ink(rack, { t0: T.p1 - 0.35, t1: T.ais - 0.05, weight: 0.04, liftCost: 0.15 });
-    page.ink(PRE.before.rack, { x: RACK_LABEL.x, y: RACK_LABEL.y, size: RACK_LABEL.size, align: 'center', t0: T.ais, t1: T.small + 0.2, weight: 0.04 });
-    TUBES.forEach((tb, i) => {
-      const st = tubeStrokes(tb.h).map((s) => s.map(([x, y]) => [x + tb.x, y + tb.y] as [number, number]));
-      page.ink(st, { t0: T.small + i * 0.12, t1: T.small + 0.35 + i * 0.12, weight: 0.035, color: 'blue' });
-    });
-    stamps.push(page.stamp(PRE.before.label, { ...BEFORE_STAMP, t: T.weak, tool: true, seed: 5 }));
+    // S1: the rack, small and contained (its ink and stamp: prePage)
     const small = new THREE.Mesh(new THREE.PlaneGeometry(SMALL_GLOW.size, SMALL_GLOW.size), glowMaterial(SMALL_GLOW.gain));
     small.position.set(SMALL_GLOW.x, SMALL_GLOW.y, warpZ(SMALL_GLOW.x, SMALL_GLOW.y) + 0.05);
     small.renderOrder = 8;
@@ -142,26 +171,10 @@ const section: CinemaSection = {
     const bigLight = new THREE.PointLight(0x3d7bff, 0, 0, 1.6);
     bigLight.position.set(BIG_GLOW.x, BIG_GLOW.y, 9);
     page.sheet.add(bigLight);
-    stamps.push(page.stamp(PRE.after.label, { ...AFTER_STAMP, t: T.smarter, seed: 9, until: T.p3 - 0.08 }));
     if (gap.hand) {
       page.sheet.add(gap.hand.group);
       gap.hand.plan({ from: REACH.from, to: REACH.to, t0: T.all - 0.35, t1: T.late + 0.3, t2: T.change + 0.35, t3: T.ways + 0.3, prop: 'wrench', release: T.change, lose: true, up: new THREE.Vector3(0, 0, 1) });
     }
-
-    // S3: checklists, every box ticked
-    const landT = [T.p3, T.safety, T.test, T.run];
-    CHECKS.forEach((c, i) => {
-      const card = page.paper(checklistDraw(PRE.checklist.title(i + 1), PRE.checklist.items, `try/pre/check${i + 1}`), { x: c.x, y: c.y, w: CHECK_W, h: CHECK_H, rot: c.rot, t: landT[i], tape: 'none', curl: 0, drop: 0.28, px: 70 });
-      // ticks in its four boxes, just after it lands (on top of the card)
-      PRE.checklist.items.forEach((_, k) => {
-        const bs = CHECK_H * 0.1;
-        const u0 = (0.07 - 0.5) * CHECK_W, v0 = (0.5 - (0.3 + k * 0.16 + 0.03 + 0.1)) * CHECK_H;
-        const st = tickStrokes(bs * 1.1).map((s) => s.map(([x, y]) => card.at(u0 + x, v0 + y)));
-        page.ink(st, { t0: landT[i] + 0.05 + k * 0.05, t1: landT[i] + 0.1 + k * 0.05, z: card.lift + 0.01, color: 'red', weight: 0.06, until: i < 3 ? landT[i + 1] : undefined });
-      });
-    });
-    stamps.push(page.stamp(PRE.checklist.pass, { x: CHECKS[3].x + 1.6, y: CHECKS[3].y - 1.4, w: 3.8, h: 1.5, rot: -0.12, t: T.before, tool: true, seed: 13 }));
-    page.paper(slipDraw(PRE.slip, 'try/pre/slip'), { ...SLIP, t: T.side, tape: 'top', curl: 0.02, drop: 0.3 });
 
     ST.set(ctx, { T, page, gap, small, big, smallLight, bigLight, wrench, stamps });
   },

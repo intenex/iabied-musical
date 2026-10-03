@@ -9,7 +9,8 @@ import { FtPage, deskGrade, FT_CAM, warpZ, type Stamp } from '../../../heroes/ft
 import { FtGap } from '../../../heroes/ft-gap.ts';
 import { v1Times, introTimes, type V1Times } from './a-time.ts';
 import { region, blend, handheld, apply, type View } from './a-cam.ts';
-import { slipDraw, clippingDraw, cyanotypeDraw, bridgeStrokes, wingStrokes, flyerStrokes, arrowStrokes, buildBook } from './a-art.ts';
+import { slipDraw, clippingDraw, cyanotypeDraw, bridgeStrokes, wingStrokes, flyerStrokes, arrowStrokes, buildBook, drawBookArt } from './a-art.ts';
+import { aTries, SPIN_TO } from './a-tries.ts';
 
 /**
  * VERSE 1 · 10.7–23.3 · "Every bridge that's ever standing…" (builder A).
@@ -53,8 +54,7 @@ const RBREAK = { x: 4.4, y: -12.6 };
 const PEN = { x: 1.6, y: -17.3, rot: 0.16 };
 const RBOOK = { x: 10.6, y: -13.2, rot: -0.08, w: 3.6, h: 4.8 };
 const SLIP3 = { x: 7.0, y: -9.9, w: 12.6, h: 1.35, rot: 0.012 };
-/** TRIES: 2 at the start of v1, +1 on "fell" and "floor", then the free spin through L3 to 4,000 */
-const SPIN_TO = 4000;
+/** TRIES: 2 at the start of v1, +1 on "fell" and "floor", then the free spin through L3 to SPIN_TO (a-tries.ts) */
 /** seconds before a lyric word a paper object starts falling (it lands ON the word) */
 const LAND = 0.0;
 
@@ -82,56 +82,67 @@ function shotAt(T: V1Times, ft: number): { s: ShotId; a: number; b: number } {
   return { s: cuts[i][0], a: Math.min(cuts[i][1], ft), b: cuts[i + 1]?.[1] ?? T.l4End + 0.3 };
 }
 
+/**
+ * Everything V1 puts on the page (ink, clippings, slips, stamps, the two books), keyed to V1's words.
+ * Exported so the page can be rebuilt elsewhere (a-pages.ts › aPageArt, the chorus photocopy).
+ */
+export function v1Page(page: FtPage, T: V1Times) {
+  page.writeHeader(-20, -10);
+  // ROW 1
+  page.paper(clippingDraw(V1.bridge), { ...CLIP, t: T.bridge + LAND, px: 90, stock: 'newsprint', tape: 'top', curl: 0.12 });
+  const bridge = bridgeStrokes(REDRAW.w).map((s) => s.map(([x, y]) => [x + REDRAW.x, y + REDRAW.y] as [number, number]));
+  page.ink(bridge, { t0: T.some - 0.05, t1: T.before + 0.25, weight: 0.045 });
+  page.ink(V1.bridge.redraw, { x: REDRAW.label.x, y: REDRAW.label.y, size: REDRAW.label.size, align: 'center', t0: T.before + 0.1, t1: T.l1End + 0.15, color: 'red', weight: 0.055 });
+  page.paper(slipDraw(V1.bridge.slip, 'try/v1/slip1'), { ...SLIP1, t: T.standing, tape: 'none', curl: 0.03, drop: 0.3 });
+
+  // ROW 2
+  page.paper(cyanotypeDraw(V1.glider), { ...CYAN, t: T.plane + LAND, px: 80, stock: 'none', tape: 'corners', curl: 0.1 });
+  const wing = wingStrokes(WING.w).map((s) => s.map(([x, y]) => [x + WING.x, y + WING.y] as [number, number]));
+  page.ink(wing, { t0: T.flying - 0.05, t1: T.wings - 0.05, weight: 0.045 });
+  page.ink(V1.glider.retry, { x: WING.label.x, y: WING.label.y, size: WING.label.size, align: 'center', t0: T.wings - 0.05, t1: T.hit, color: 'red', weight: 0.05 });
+  const flyer = flyerStrokes(FLYER.w).map((s) => s.map(([x, y]) => [x + FLYER.x, y + FLYER.y] as [number, number]));
+  page.ink(flyer, { t0: T.wings, t1: T.floor + 0.1, weight: 0.04 });
+  page.ink(V1.glider.wright, { x: FLYER.label.x, y: FLYER.label.y, size: FLYER.label.size, align: 'center', t0: T.hit, t1: T.l3 + 0.15, weight: 0.04 });
+  page.paper(slipDraw(V1.glider.slip, 'try/v1/slip2'), { ...SLIP2, t: T.flying + 0.1, tape: 'none', curl: 0.03, drop: 0.3 });
+
+  // ROW 3: the loop
+  const stamps: Stamp[] = [];
+  stamps.push(page.stamp(V1.loop.break, { ...LOOP.break, w: LOOP.w, h: LOOP.h, t: T.break, rot: -0.05, tool: true }));
+  page.ink(arrowStrokes([LOOP.break.x + 1.9, LOOP.break.y + 0.5], [LOOP.fix.x - 1.9, LOOP.fix.y + 0.5], 0.7), { t0: T.break + 0.2, t1: T.fix - 0.05, weight: 0.04 });
+  stamps.push(page.stamp(V1.loop.fix, { ...LOOP.fix, w: LOOP.w, h: LOOP.h, t: T.fix, rot: 0.04, tool: true, seed: 11 }));
+  page.ink(arrowStrokes([LOOP.fix.x, LOOP.fix.y - 0.9], [LOOP.try.x + 1.9, LOOP.try.y + 0.3], 0.7), { t0: T.fix + 0.2, t1: T.try - 0.05, weight: 0.04 });
+  stamps.push(page.stamp(V1.loop.try, { ...LOOP.try, w: LOOP.w, h: LOOP.h, t: T.try, rot: -0.03, tool: true, seed: 17 }));
+  page.ink(arrowStrokes([LOOP.try.x - 1.9, LOOP.try.y + 0.3], [LOOP.break.x, LOOP.break.y - 0.9], 0.7), { t0: T.try + 0.2, t1: T.l3End + 0.1, weight: 0.04 });
+  const book = buildBook(V1.loop.book, 'try/v1/book', { w: BOOK.w, h: BOOK.h });
+  page.sheet.add(book);
+  book.position.set(BOOK.x, BOOK.y, warpZ(BOOK.x, BOOK.y) + 0.01);
+  book.rotation.set(Math.PI / 2, BOOK.rot, 0);
+
+  // RIGHT, row 3: it breaks, and nobody writes it down
+  stamps.push(page.stamp(V1.loop.break, { ...RBREAK, w: LOOP.w, h: LOOP.h, t: T.breaks, rot: 0.06, tool: true, seed: 23 }));
+  page.penRest(PEN.x, PEN.y, PEN.rot, -1e9);
+  const rbook = buildBook(V1.after.book, 'try/v1/rbook', { open: true, w: RBOOK.w, h: RBOOK.h });
+  page.sheet.add(rbook);
+  rbook.position.set(RBOOK.x, RBOOK.y, warpZ(RBOOK.x, RBOOK.y) + 0.01);
+  rbook.rotation.set(Math.PI / 2, RBOOK.rot, 0);
+  page.paper(slipDraw(V1.after.slip, 'try/v1/slip3', { red: true }), { ...SLIP3, t: T.no, tape: 'none', curl: 0.03, drop: 0.3 });
+
+  // the books are 3D; the page's art (page.art) draws them flat
+  page.artLayer((c, S) => drawBookArt(c, S, BOOK.x, BOOK.y, BOOK.rot, BOOK.w, BOOK.h, V1.loop.book, 'try/v1/book-art', false));
+  page.artLayer((c, S) => drawBookArt(c, S, RBOOK.x, RBOOK.y, RBOOK.rot, RBOOK.w, RBOOK.h, V1.after.book, 'try/v1/rbook-art', true));
+  return { book, rbook, stamps };
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
     const T = v1Times(ctx);
     const I = introTimes(ctx);
     const page = await FtPage.create(ctx.cin, {});
-    page.writeHeader(-20, -10);
     const gap = await FtGap.create(ctx.cin);
     gap.placeOn(page);
-    gap.left.click(I.four, 2).click(T.fell, 3).click(T.floor, 4);
-    gap.left.spin(T.learn, T.try + 0.25, 4, SPIN_TO, (u) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2) ** 1.6);
+    aTries(gap, I, T);
     ctx.group.add(page.group);
-
-    // ROW 1
-    page.paper(clippingDraw(V1.bridge), { ...CLIP, t: T.bridge + LAND, px: 90, stock: 'newsprint', tape: 'top', curl: 0.12 });
-    const bridge = bridgeStrokes(REDRAW.w).map((s) => s.map(([x, y]) => [x + REDRAW.x, y + REDRAW.y] as [number, number]));
-    page.ink(bridge, { t0: T.some - 0.05, t1: T.before + 0.25, weight: 0.045 });
-    page.ink(V1.bridge.redraw, { x: REDRAW.label.x, y: REDRAW.label.y, size: REDRAW.label.size, align: 'center', t0: T.before + 0.1, t1: T.l1End + 0.15, color: 'red', weight: 0.055 });
-    page.paper(slipDraw(V1.bridge.slip, 'try/v1/slip1'), { ...SLIP1, t: T.standing, tape: 'none', curl: 0.03, drop: 0.3 });
-
-    // ROW 2
-    page.paper(cyanotypeDraw(V1.glider), { ...CYAN, t: T.plane + LAND, px: 80, stock: 'none', tape: 'corners', curl: 0.1 });
-    const wing = wingStrokes(WING.w).map((s) => s.map(([x, y]) => [x + WING.x, y + WING.y] as [number, number]));
-    page.ink(wing, { t0: T.flying - 0.05, t1: T.wings - 0.05, weight: 0.045 });
-    page.ink(V1.glider.retry, { x: WING.label.x, y: WING.label.y, size: WING.label.size, align: 'center', t0: T.wings - 0.05, t1: T.hit, color: 'red', weight: 0.05 });
-    const flyer = flyerStrokes(FLYER.w).map((s) => s.map(([x, y]) => [x + FLYER.x, y + FLYER.y] as [number, number]));
-    page.ink(flyer, { t0: T.wings, t1: T.floor + 0.1, weight: 0.04 });
-    page.ink(V1.glider.wright, { x: FLYER.label.x, y: FLYER.label.y, size: FLYER.label.size, align: 'center', t0: T.hit, t1: T.l3 + 0.15, weight: 0.04 });
-    page.paper(slipDraw(V1.glider.slip, 'try/v1/slip2'), { ...SLIP2, t: T.flying + 0.1, tape: 'none', curl: 0.03, drop: 0.3 });
-
-    // ROW 3: the loop
-    const stamps: Stamp[] = [];
-    stamps.push(page.stamp(V1.loop.break, { ...LOOP.break, w: LOOP.w, h: LOOP.h, t: T.break, rot: -0.05, tool: true }));
-    page.ink(arrowStrokes([LOOP.break.x + 1.9, LOOP.break.y + 0.5], [LOOP.fix.x - 1.9, LOOP.fix.y + 0.5], 0.7), { t0: T.break + 0.2, t1: T.fix - 0.05, weight: 0.04 });
-    stamps.push(page.stamp(V1.loop.fix, { ...LOOP.fix, w: LOOP.w, h: LOOP.h, t: T.fix, rot: 0.04, tool: true, seed: 11 }));
-    page.ink(arrowStrokes([LOOP.fix.x, LOOP.fix.y - 0.9], [LOOP.try.x + 1.9, LOOP.try.y + 0.3], 0.7), { t0: T.fix + 0.2, t1: T.try - 0.05, weight: 0.04 });
-    stamps.push(page.stamp(V1.loop.try, { ...LOOP.try, w: LOOP.w, h: LOOP.h, t: T.try, rot: -0.03, tool: true, seed: 17 }));
-    page.ink(arrowStrokes([LOOP.try.x - 1.9, LOOP.try.y + 0.3], [LOOP.break.x, LOOP.break.y - 0.9], 0.7), { t0: T.try + 0.2, t1: T.l3End + 0.1, weight: 0.04 });
-    const book = buildBook(V1.loop.book, 'try/v1/book', { w: BOOK.w, h: BOOK.h });
-    page.sheet.add(book);
-    book.position.set(BOOK.x, BOOK.y, warpZ(BOOK.x, BOOK.y) + 0.01);
-    book.rotation.set(Math.PI / 2, BOOK.rot, 0);
-
-    // RIGHT, row 3: it breaks, and nobody writes it down
-    stamps.push(page.stamp(V1.loop.break, { ...RBREAK, w: LOOP.w, h: LOOP.h, t: T.breaks, rot: 0.06, tool: true, seed: 23 }));
-    page.penRest(PEN.x, PEN.y, PEN.rot, -1e9);
-    const rbook = buildBook(V1.after.book, 'try/v1/rbook', { open: true, w: RBOOK.w, h: RBOOK.h });
-    page.sheet.add(rbook);
-    rbook.position.set(RBOOK.x, RBOOK.y, warpZ(RBOOK.x, RBOOK.y) + 0.01);
-    rbook.rotation.set(Math.PI / 2, RBOOK.rot, 0);
-    page.paper(slipDraw(V1.after.slip, 'try/v1/slip3', { red: true }), { ...SLIP3, t: T.no, tape: 'none', curl: 0.03, drop: 0.3 });
+    const { book, rbook, stamps } = v1Page(page, T);
 
     ST.set(ctx, { T, page, gap, book, rbook, stamps });
   },

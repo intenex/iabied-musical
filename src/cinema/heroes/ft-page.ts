@@ -79,6 +79,19 @@ import { SHARED, FT_PAGE } from '../songs/try/copy.ts';
  *                                        with it unless their `until` says otherwise: give them until = t0 + dur/2)
  *   page.update(t)                       every sub-frame
  *
+ * THE PAGE AS AN IMAGE (for a photocopy, a print, a zine: B's chorus scan, E's final):
+ *   page.art(t, o?) → HTMLCanvasElement  the page as it stands at song time t, flat: the printed sheet (paper,
+ *       grid, THE GAP, BEFORE | AFTER, the header form) and everything on it, stacked in the order it arrived:
+ *       ink drawn up to t, stamps landed, papers (clippings, cards, slips) with their tape and a lifted-edge
+ *       shadow, tape, the resting pen, the counters' faces (ft-gap's placeOn adds them, tag 'counters') and any
+ *       artLayer. Header at the top; the canvas is PAGE.w × PAGE.h (30 × 38) × px, THE GAP at its centre column.
+ *       o = { px (px per cm, 40 → 1200 × 1520), holes ('dark' default | 'clear' | '#hex'), skip (tags, e.g.
+ *       ['counters']), canvas (redraw into it) }. Synchronous; ~0.1–0.2 s at px 40: call it in setup().
+ *   page.artTexture(t, o?) → THREE.CanvasTexture   the same as a texture.
+ *   page.artLayer(draw(c, S, t), { t?, until?, tag? })   add 2D art for something you built in 3D on the page
+ *       (S.x(x), S.y(y), S.s(cm) map page cm to canvas px).
+ *   The page exactly as builder A's V1 or PRE left it: sections/a-pages.ts › await aPageArt(ctx, 'v1' | 'pre', o?).
+ *
  * THE LINE INTO THE WORLD:
  *   ftRedLine(o) → THREE.Group           a literal red line hanging in space (or a datacenter), with BEFORE /
  *       AFTER printed at its top. Its own units: o = { height (100), width (0.6), labels (true), label size
@@ -965,6 +978,109 @@ export interface PageOpts {
   dim?: (t: number) => number;
 }
 
+// ---------------------------------------------------------------- the page as an image (art)
+export interface PageArtOpts {
+  /** canvas px per page cm (40 → 1200 × 1520) */
+  px?: number;
+  /** the binding holes: 'dark' (default), 'clear' (alpha 0) or a colour */
+  holes?: 'dark' | 'clear' | string;
+  /** artLayer tags to leave out (e.g. 'counters') */
+  skip?: string[];
+  /** redraw into this canvas (reused when its size matches) */
+  canvas?: HTMLCanvasElement;
+}
+/** page cm → canvas px for art layers: x right, y up the page (S.y flips it), s = a length */
+export interface PageArtSpace {
+  px: number;
+  W: number;
+  H: number;
+  x(x: number): number;
+  y(y: number): number;
+  s(cm: number): number;
+}
+interface ArtItem {
+  key: number;
+  seq: number;
+  t?: number;
+  until?: number;
+  tag?: string;
+  draw: (c: CanvasRenderingContext2D, S: PageArtSpace, t: number) => void;
+}
+/** move the canvas origin to page (x, y) with a page rotation (page y is up, canvas y is down) */
+function placeCm(c: CanvasRenderingContext2D, S: PageArtSpace, x: number, y: number, rot: number) {
+  c.translate(S.x(x), S.y(y));
+  c.rotate(-rot);
+}
+/** a timed ink ribbon as 2D strokes up to time t (a faint bleed under a crisp line) */
+function drawInkArt(c: CanvasRenderingContext2D, S: PageArtSpace, timed: PenSample[][], weight: number, hex: string, t: number) {
+  c.save();
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.strokeStyle = hex;
+  for (const [wk, a] of [[1.6, 0.18], [1, 0.92]] as const) {
+    c.lineWidth = Math.max(0.6, S.s(weight) * wk);
+    c.globalAlpha = a;
+    c.beginPath();
+    for (const s of timed) {
+      if (!s.length || s[0].t > t) continue;
+      c.moveTo(S.x(s[0].x), S.y(s[0].y));
+      let i = 1;
+      for (; i < s.length && s[i].t <= t; i++) c.lineTo(S.x(s[i].x), S.y(s[i].y));
+      if (i < s.length && i > 0) {
+        const a0 = s[i - 1], b0 = s[i];
+        const u = seg(t, a0.t, b0.t);
+        c.lineTo(S.x(a0.x + (b0.x - a0.x) * u), S.y(a0.y + (b0.y - a0.y) * u));
+      } else if (s.length === 1) c.lineTo(S.x(s[0].x) + 0.5, S.y(s[0].y));
+    }
+    c.stroke();
+  }
+  c.restore();
+}
+/** a strip of masking tape (len × w cm) centred at page (x, y) */
+function drawTapeArt(c: CanvasRenderingContext2D, S: PageArtSpace, tape: HTMLCanvasElement, x: number, y: number, len: number, w: number, rot: number) {
+  c.save();
+  placeCm(c, S, x, y, rot);
+  c.drawImage(tape, -S.s(len) / 2, -S.s(w) / 2, S.s(len), S.s(w));
+  c.restore();
+}
+/** the technical pen lying on the page (tip at x, y; barrel along rot), seen from above */
+function drawPenArt(c: CanvasRenderingContext2D, S: PageArtSpace, x: number, y: number, rot: number) {
+  c.save();
+  placeCm(c, S, x, y, rot);
+  c.shadowColor = 'rgba(20,14,8,0.45)';
+  c.shadowBlur = S.s(0.3);
+  c.shadowOffsetY = S.s(0.15);
+  const seg2 = (x0: number, x1: number, r0: number, r1: number, fill: string | CanvasGradient) => {
+    c.fillStyle = fill;
+    c.beginPath();
+    c.moveTo(S.s(x0), -S.s(r0));
+    c.lineTo(S.s(x1), -S.s(r1));
+    c.lineTo(S.s(x1), S.s(r1));
+    c.lineTo(S.s(x0), S.s(r0));
+    c.closePath();
+    c.fill();
+  };
+  const barrel = c.createLinearGradient(0, -S.s(0.44), 0, S.s(0.44));
+  barrel.addColorStop(0, '#2a2c30');
+  barrel.addColorStop(0.3, '#55585e');
+  barrel.addColorStop(0.45, '#141518');
+  barrel.addColorStop(1, '#08090a');
+  const chrome = c.createLinearGradient(0, -S.s(0.3), 0, S.s(0.3));
+  chrome.addColorStop(0, '#9a9ea4');
+  chrome.addColorStop(0.35, '#f2f3f5');
+  chrome.addColorStop(1, '#5d6066');
+  seg2(0, 0.9, 0.03, 0.03, chrome);
+  seg2(0.9, 2.2, 0.09, 0.32, chrome);
+  seg2(2.2, 4.8, 0.36, 0.42, barrel);
+  seg2(4.8, 5.05, 0.43, 0.43, '#B3141A');
+  seg2(5.05, 12.55, 0.44, 0.44, barrel);
+  seg2(12.55, 13.1, 0.44, 0.38, barrel);
+  c.shadowColor = 'transparent';
+  c.fillStyle = chrome;
+  c.fillRect(S.s(8.3), -S.s(0.55), S.s(4.2), S.s(0.16));
+  c.restore();
+}
+
 interface Timed {
   obj: THREE.Object3D;
   t?: number;
@@ -991,6 +1107,12 @@ export class FtPage {
   private penPlan: ((t: number) => { pos: THREE.Vector3; yaw: number; tilt: number; show: boolean } | null)[] = [];
   private order = 0;
   private set!: PrintSet;
+  /** everything on the page, for art(): each item draws itself in 2D (page cm → px) */
+  private artItems: ArtItem[] = [];
+  private artSeq = 0;
+  private pushArt(key: number, it: Omit<ArtItem, 'key' | 'seq'>) {
+    this.artItems.push({ ...it, key, seq: this.artSeq++ });
+  }
 
   private constructor(readonly cin: Cinema, readonly opts: PageOpts) {
     this.lampOnT = opts.lampOn ?? -1e9;
@@ -1198,6 +1320,8 @@ export class FtPage {
     mesh.renderOrder = 2;
     mesh.frustumCulled = false;
     this.sheet.add(mesh);
+    const artHex = inkHex(o.color);
+    this.pushArt(o.t0, { t: o.t0, until: o.until, draw: (c, S, t) => drawInkArt(c, S, timed, weight, artHex, t) });
     const flat = timed.flat();
     const penAt = (t: number) => {
       if (!flat.length) return { x: ox, y: oy, down: false, active: false };
@@ -1272,6 +1396,18 @@ export class FtPage {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.renderOrder = 3;
     this.sheet.add(mesh);
+    this.pushArt(o.t, {
+      t: o.t,
+      until: o.until,
+      draw: (c, S, t) => {
+        c.save();
+        c.globalAlpha = 0.55 + 0.45 * seg(t, o.t, o.t + 0.08);
+        c.globalCompositeOperation = 'multiply';
+        placeCm(c, S, o.x, o.y, rot);
+        c.drawImage(cv, -S.s(o.w) / 2, -S.s(o.h) / 2, S.s(o.w), S.s(o.h));
+        c.restore();
+      },
+    });
     const st: Stamp = { mesh, impact: (t: number) => slam(t, o.t).impact };
     let tool: THREE.Group | undefined;
     if (o.tool) {
@@ -1309,6 +1445,8 @@ export class FtPage {
       P.setXYZ(i, x, y, warpZ(x, y) + zl);
     }
     const mat = this.envMat(new THREE.MeshStandardMaterial({ map: this.set.tape, transparent: true, roughness: 0.75, depthWrite: false }), 0.04);
+    const tapeCv = this.set.tape.image as HTMLCanvasElement;
+    this.pushArt(o.t ?? -1e9, { t: o.t, until: o.until, draw: (c, S) => drawTapeArt(c, S, tapeCv, o.x, o.y, o.len, w, rot) });
     const m = new THREE.Mesh(geo, mat);
     m.renderOrder = 5;
     this.sheet.add(m);
@@ -1359,6 +1497,27 @@ export class FtPage {
     }
     this.sheet.add(group);
     const rot = o.rot ?? 0;
+    {
+      // art(): the paper with a thin lifted-edge shadow, then its tape (card-local positions, as in 3D)
+      const tapeCv = this.set.tape.image as HTMLCanvasElement;
+      const tapeArt = tapes.map((tm) => ({ u: tm.position.x, v: tm.position.y, len: (tm.geometry as THREE.PlaneGeometry).parameters.width, rot: tm.rotation.z }));
+      this.pushArt(o.t ?? -1e9, {
+        t: o.t,
+        until: o.until,
+        draw: (c, S) => {
+          c.save();
+          placeCm(c, S, o.x, o.y, rot);
+          c.shadowColor = 'rgba(20,14,8,0.42)';
+          c.shadowBlur = S.s(0.22);
+          c.shadowOffsetX = S.s(0.06);
+          c.shadowOffsetY = S.s(0.1);
+          c.drawImage(cv, -S.s(o.w) / 2, -S.s(o.h) / 2, S.s(o.w), S.s(o.h));
+          c.restore();
+          const cr = Math.cos(rot), sr = Math.sin(rot);
+          for (const tp of tapeArt) drawTapeArt(c, S, tapeCv, o.x + tp.u * cr - tp.v * sr, o.y + tp.u * sr + tp.v * cr, tp.len, 1.5, rot + tp.rot);
+        },
+      });
+    }
     const lift = (o.lift ?? 0.02) + 0.01 * this.order++;
     const drop = o.drop ?? 0.45;
     this.timed.push({
@@ -1401,12 +1560,66 @@ export class FtPage {
 
   /** the pen lies on the page (no hand) from t */
   penRest(x: number, y: number, rot: number, t: number, until = Infinity) {
+    this.pushArt(t, { t, until, draw: (c, S) => drawPenArt(c, S, x, y, rot) });
     this.penPlan.push((tt) => (tt >= t && tt < until ? { pos: new THREE.Vector3(x, y, warpZ(x, y) + 0.44), yaw: rot, tilt: -1, show: true } : null));
   }
 
   /** turn the top sheet away (t0 → t0 + dur) */
   turn(t0: number, dur: number) {
     this.turnWin = [t0, dur];
+  }
+
+  // ------------------------------------------------------------ the page as an image
+  /**
+   * The page's art at song time t, as a flat 2D canvas: the printed sheet (paper, the grid, THE GAP with
+   * BEFORE | AFTER, the header form), then everything on it in the order it arrived (ink up to t, stamps
+   * that have landed, paper objects with their tape and a lifted-edge shadow, tape, the resting pen, and
+   * any artLayer()). Use it for a photocopy (B's scan, E's final) or a print. Page orientation: the
+   * header at the top, THE GAP at the centre column; the canvas is PAGE.w × PAGE.h (30 × 38) × px.
+   * o = { px (px per cm, 40 → 1200 × 1520), holes ('dark' (default: the binding holes read dark) | 'clear'
+   *       (alpha 0) | '#hex'), skip (tags to leave out, e.g. ['counters']), canvas (redraw into this one) }
+   */
+  art(t: number, o: PageArtOpts = {}): HTMLCanvasElement {
+    const px = o.px ?? 40;
+    const W = Math.round(PAGE.w * px), H = Math.round(PAGE.h * px);
+    let cv = o.canvas;
+    if (!cv || cv.width !== W || cv.height !== H) cv = mkCanvas(W, H)[0];
+    const c = cv.getContext('2d')!;
+    c.save();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, W, H);
+    const holes = o.holes ?? 'dark';
+    if (holes !== 'clear') {
+      c.fillStyle = holes === 'dark' ? '#17130F' : holes;
+      c.fillRect(0, 0, W, H);
+    }
+    const turned = this.turnWin && t >= this.turnWin[0] + this.turnWin[1];
+    const base = (turned ? this.set.under : this.set.map).image as HTMLCanvasElement;
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    // the sheet's binding holes are alpha 0 in its print: the fill above shows through them
+    c.drawImage(base, 0, 0, W, H);
+    const S: PageArtSpace = { px, W, H, x: (x) => (x + PAGE.w / 2) * px, y: (y) => (PAGE.h / 2 - y) * px, s: (cm) => cm * px };
+    const items = this.artItems.filter((it) => (it.t === undefined || t >= it.t) && (it.until === undefined || t < it.until) && !(it.tag && o.skip?.includes(it.tag)));
+    items.sort((a, b) => a.key - b.key || a.seq - b.seq);
+    for (const it of items) it.draw(c, S, t);
+    c.restore();
+    return cv;
+  }
+
+  /** art(t, o) as a CanvasTexture (sRGB, mipmapped) */
+  artTexture(t: number, o: PageArtOpts = {}) {
+    return mkTexture(this.art(t, o));
+  }
+
+  /**
+   * Add your own 2D drawing to art() for something you built in 3D on the page (a book, a prop, a glow):
+   * draw(c, S, t) in page cm through S.x(x), S.y(y), S.s(len) (canvas px). It stacks by arrival time `t`
+   * (default: there from the start); `until` hides it; `tag` lets art({ skip }) leave it out.
+   */
+  artLayer(draw: (c: CanvasRenderingContext2D, S: PageArtSpace, t: number) => void, o: { t?: number; until?: number; tag?: string } = {}) {
+    this.pushArt(o.t ?? -1e9, { t: o.t, until: o.until, tag: o.tag, draw });
+    return this;
   }
 
   /** the lamp's level 0..1 at t (a filament flicker as it snaps on) */

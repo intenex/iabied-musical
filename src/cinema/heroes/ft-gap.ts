@@ -40,8 +40,11 @@ import { FtPage, PAGE, mkCanvas, mkTexture, h2, vnoise2, pageFontsReady } from '
  *   counter.value(t) → number             the reading at t (fractional while rolling)
  *   counter.anchor(name) → local point    'window' (the digits' centre), 'plate', 'plunger', 'top'
  *   counter.update(t)
+ *   counter.drawFace(c, cx, cy, w, t)     its face in 2D (plate as labelled at t, the window's reading at t),
+ *                                         centred at (cx, cy) px, w px wide: for page art and prints
  * FtGap: { group, left, right, hand?, placeOn(page, o?), update(t) }. placeOn uses PAGE.counterL/R and
- *   o = { yawL, yawR (rad, default facing the page's bottom edge), scale (1) }.
+ *   o = { yawL, yawR (rad, default facing the page's bottom edge), scale (1) }; it also puts both counters'
+ *   faces on the page's art (page.art; tag 'counters', leave them out with art(t, { skip: ['counters'] })).
  *
  * FtHand (the reaching hand; skinned, meshed once at setup, ~1 s):
  *   const hand = await FtHand.create(ctx.cin, { scale: 100 })   // metres → world units (100 = cm)
@@ -181,6 +184,16 @@ function smallLabel(text: string, id: string) {
   c.fillStyle = 'rgba(20,20,22,0.85)';
   drawFitted(c, r);
   return mkTexture(cv);
+}
+
+function rr(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
 }
 
 interface Key {
@@ -400,6 +413,54 @@ export class FtCounter {
     for (const pl of this.plates) if (t >= pl.t) cur = pl;
     this.plateMesh.material = this.plateFaces(cur.mat);
     this.plunger.position.y = 0.15 + COUNTER.h - 0.32 * this.press(t);
+  }
+
+  /**
+   * Draw the counter's face (front elevation: the steel housing, its plate as labelled at t, the window with
+   * the wheels' reading at t) into a 2D canvas, centred at (cx, cy) px, `w` px wide. For page art and prints.
+   */
+  drawFace(c: CanvasRenderingContext2D, cx: number, cy: number, w: number, t: number) {
+    const C = COUNTER;
+    const k = w / C.w;
+    const h = C.h * k;
+    const x0 = cx - w / 2, y0 = cy - h / 2;
+    c.save();
+    // housing: satin steel with a soft top light, a dark foot line
+    const g = c.createLinearGradient(0, y0, 0, y0 + h);
+    g.addColorStop(0, '#d9dcdf');
+    g.addColorStop(0.5, '#aeb2b6');
+    g.addColorStop(1, '#7d8186');
+    c.fillStyle = g;
+    c.shadowColor = 'rgba(20,14,8,0.5)';
+    c.shadowBlur = 0.3 * k;
+    c.shadowOffsetY = 0.15 * k;
+    rr(c, x0, y0, w, h, 0.28 * k);
+    c.fill();
+    c.shadowColor = 'transparent';
+    c.strokeStyle = 'rgba(30,30,34,0.6)';
+    c.lineWidth = Math.max(1, 0.04 * k);
+    c.stroke();
+    // the plate as labelled at t
+    let cur = this.plates[0];
+    for (const pl of this.plates) if (t >= pl.t) cur = pl;
+    const plate = cur.mat.map?.image as HTMLCanvasElement | undefined;
+    const pw = (C.w - 0.5) * k, ph = C.plateH * k, py = y0 + h - (0.15 + C.h * 0.76) * k;
+    if (plate) c.drawImage(plate, cx - pw / 2, py - ph / 2, pw, ph);
+    // the window: dark recess, the digits (white on black wheels), a glint on the glass
+    const winW = (this.digits * (C.wheelW + 0.08) + 0.2) * k, winH = C.winH * k, wy = y0 + h - (0.15 + C.h * 0.36) * k;
+    c.fillStyle = '#0b0b0c';
+    c.fillRect(cx - winW / 2 - 0.08 * k, wy - winH / 2 - 0.08 * k, winW + 0.16 * k, winH + 0.16 * k);
+    const v = Math.max(0, Math.round(this.value(t)));
+    const s = String(v).padStart(this.digits, '0').slice(-this.digits);
+    c.fillStyle = '#F4F1E8';
+    c.font = `700 ${Math.round(winH * 0.86)}px "Big Shoulders Display"`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    const step = (C.wheelW + 0.08) * k;
+    for (let i = 0; i < this.digits; i++) c.fillText(s[i], cx - winW / 2 + 0.1 * k + step * (i + 0.5), wy + winH * 0.04);
+    c.fillStyle = 'rgba(255,255,255,0.12)';
+    c.fillRect(cx - winW / 2, wy - winH / 2, winW, winH * 0.3);
+    c.restore();
   }
 
   private faceCache = new Map<THREE.Material, THREE.Material[]>();
@@ -717,6 +778,10 @@ export class FtGap {
       c.group.rotation.set(Math.PI / 2, yaw, 0);
       c.group.scale.setScalar(s);
     }
+    // the page's art (page.art) shows both counters' faces where they stand (tag 'counters')
+    page.artLayer((c, S, t) => {
+      for (const [ctr, a] of [[this.left, PAGE.counterL], [this.right, PAGE.counterR]] as const) ctr.drawFace(c, S.x(a.x), S.y(a.y + (COUNTER.h * s) / 2), S.s(COUNTER.w * s), t);
+    }, { tag: 'counters' });
     return this;
   }
 

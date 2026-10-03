@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
-import { h2, vnoise2, mkCanvas, mkTexture, type Strokes } from '../../../heroes/ft-page.ts';
+import { h2, vnoise2, mkCanvas, mkTexture, type Strokes, type PageArtSpace } from '../../../heroes/ft-page.ts';
 import { FT } from '../palette.ts';
 
 /**
@@ -505,11 +505,8 @@ export function tickStrokes(size: number): Strokes {
 
 // ---------------------------------------------------------------- 3D props
 /** the LESSONS book: a cloth-bound ledger (cm), lying flat; `thick` scales the page block */
-export function buildBook(label: string, id: string, o: { w?: number; h?: number; open?: boolean } = {}) {
-  const w = o.w ?? 6.5, h = o.h ?? 8.5;
-  const g = new THREE.Group();
-  const cloth = new THREE.MeshStandardMaterial({ color: 0x2b3a2f, roughness: 0.85 });
-  const pagesMat = new THREE.MeshStandardMaterial({ color: 0xeee7d4, roughness: 0.9 });
+/** the book's cloth cover with its paper label (512 × 640) */
+export function bookCover(label: string, id: string) {
   const [cv, c] = mkCanvas(512, 640);
   c.fillStyle = '#2B3A2F';
   c.fillRect(0, 0, 512, 640);
@@ -526,7 +523,41 @@ export function buildBook(label: string, id: string, o: { w?: number; h?: number
   const r = fitText(c, label, { x: 110, y: 234, w: 292, h: 102 }, { id, family: 'Big Shoulders Display', weight: 900, maxSize: 90, minSize: 12, tracking: 0.14, align: 'center', valign: 'middle', upper: true });
   c.fillStyle = '#1A1A1E';
   drawFitted(c, r);
-  const coverMat = new THREE.MeshStandardMaterial({ map: mkTexture(cv), roughness: 0.8 });
+  return cv;
+}
+
+/** the book drawn flat for the page's art (page.artLayer): the closed cover, or open on two blank pages */
+export function drawBookArt(c: CanvasRenderingContext2D, S: PageArtSpace, x: number, y: number, rot: number, w: number, h: number, label: string, id: string, open: boolean) {
+  c.save();
+  c.translate(S.x(x), S.y(y));
+  c.rotate(-rot);
+  c.shadowColor = 'rgba(20,14,8,0.5)';
+  c.shadowBlur = S.s(0.5);
+  c.shadowOffsetY = S.s(0.25);
+  if (!open) {
+    c.drawImage(bookCover(label, id), -S.s(w) / 2, -S.s(h) / 2, S.s(w), S.s(h));
+  } else {
+    c.fillStyle = '#2B3A2F';
+    c.fillRect(-S.s(w), -S.s(h) / 2, S.s(2 * w), S.s(h));
+    c.shadowColor = 'transparent';
+    for (const s of [-1, 1]) {
+      const g = c.createLinearGradient(0, 0, s * S.s(w), 0);
+      g.addColorStop(0, '#B9B2A0');
+      g.addColorStop(0.12, '#EEE7D4');
+      g.addColorStop(1, '#F2ECDB');
+      c.fillStyle = g;
+      c.fillRect(s < 0 ? -S.s(w - 0.15) : 0, -S.s(h / 2 - 0.15), S.s(w - 0.15), S.s(h - 0.3));
+    }
+  }
+  c.restore();
+}
+
+export function buildBook(label: string, id: string, o: { w?: number; h?: number; open?: boolean } = {}) {
+  const w = o.w ?? 6.5, h = o.h ?? 8.5;
+  const g = new THREE.Group();
+  const cloth = new THREE.MeshStandardMaterial({ color: 0x2b3a2f, roughness: 0.85 });
+  const pagesMat = new THREE.MeshStandardMaterial({ color: 0xeee7d4, roughness: 0.9 });
+  const coverMat = new THREE.MeshStandardMaterial({ map: mkTexture(bookCover(label, id)), roughness: 0.8 });
   if (!o.open) {
     const block = new THREE.Mesh(new THREE.BoxGeometry(w - 0.3, 1, h - 0.3), pagesMat);
     const bottom = new THREE.Mesh(new THREE.BoxGeometry(w, 0.15, h), cloth);
