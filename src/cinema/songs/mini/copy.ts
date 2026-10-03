@@ -145,6 +145,8 @@ export const PRE1 = {
     lines: ['sleeps badly', 'lonely on Sundays', 'trusts: Sable-mini'],
     /** the card's counter: one of everyone (world population, rounded; plainly not a book figure) */
     count: '1 of 8,000,000,000',
+    /** P4 on "are": the card shrinks into one tile of a wall of everyone's files */
+    everyoneCount: '8,000,000,000 files',
   },
   /** P4 caption (src: book Ch. 8, "a small file on … every individual human being on Earth") */
   everyone: 'NOW IT KEEPS A SMALL FILE ON EVERY PERSON ON EARTH',

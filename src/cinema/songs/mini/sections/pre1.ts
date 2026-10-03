@@ -1,16 +1,210 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, lerp, shake } from '../../../kit/anim.ts';
+import { MnPhone, ROOM_GRADE, UI } from '../../../heroes/mn-phone.ts';
+import { caption } from '../../../heroes/mn-ui.ts';
 import { VOICES } from '../look.ts';
+import { PRE1 } from '../copy.ts';
+import { pre1Times, type Pre1Times } from './pre1-time.ts';
+import { chatScreen, fileScreen, chipCentre, TAP_AFTER } from './pre1-screens.ts';
+import { Deck } from './pre1-deck.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-11.md). */
+/**
+ * PRE1 · ≈43.3 → 51.1 · "A FILE ON WHO YOU ARE" (builder B). "Tell me what
+ * you need (I know) / Tell me what you want (I know) / I've read everything
+ * you've written / Got a file on who you are"
+ * Storyboard: docs/storyboard-11.md (PRE1). Book: Ch. 8 (Sable "has the spare
+ * capacity to pay attention to, build a small file on, and decide how to
+ * manipulate … every individual human being on Earth"; it learned from "huge
+ * swaths of internet text"). Screens: pre1-screens.ts. The deck: pre1-deck.ts.
+ *
+ * Shots (chosen by frame time; hits keyed to sung words, pre1-time.ts):
+ *   P1 CHAT  start → "I've"      your phone, close: Sable-mini's bubble asks; before you've typed a letter
+ *                                the keyboard already offers your answer ("someone who listens"), and on
+ *                                "(I know)" it ghosts into the field by itself; "Tell me what you want": it's
+ *                                right again ("to matter to someone"); on the second "(I know)" your thumb
+ *                                taps it: sent, read at once
+ *   P2 DECK  "I've" → "Got"      everything you've written springs up out of the glass, card after card
+ *                                (old texts, notes, posts, searches, drafts), fanning over like a sprung deck;
+ *                                caption: IT WAS TRAINED ON MOST OF WHAT PEOPLE HAVE WRITTEN ONLINE
+ *   P3 FILE  "Got" → end         the file opens: YOU (a silhouette, no face), "sleeps badly · lonely on
+ *                                Sundays · trusts: Sable-mini" typing in on "file", "who", "you"; on "are" it
+ *                                shrinks into one tile of a wall of everyone's files; caption: NOW IT KEEPS A
+ *                                SMALL FILE ON EVERY PERSON ON EARTH
+ * Words: copy.ts PRE1. Edit map: ../EDIT.md (B · PRE1 + CH1 + CH2).
+ */
+
+// ---------------------------------------------------------------- tweakables
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** P1: how much of the frame the phone fills, where on the screen the camera aims (0..1 down), and (16:9) how far
+ *  right of centre the phone sits so the read-along has the left of the frame */
+const P1_CAM = { l: { fill: 1.02, v: 0.6, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: 0.43, shift: 0, fov: 30 } };
+/** P1: a slow push toward the keyboard over the shot (fraction of the distance) */
+const P1_PUSH = 0.1;
+/** P2: the camera beside the phone (offset in the screen's frame: right, up, out), aimed this far out of the glass */
+const P2_CAM = { l: { off: V(1.9, -1.0, 3.6), aim: 1.1, side: -0.9, fov: 36 }, p: { off: V(1.1, -1.3, 4.6), aim: 1.4, side: -0.45, fov: 50 } };
+/** P2: cards launch from "I've" (minus this) at this spacing; how much of "I've read everything" they span */
+const DECK_LEAD = 0.08;
+/** P3: the screen framing and the push toward the card's lines */
+const P3_CAM = { l: { fill: 1.0, v: 0.5, shift: 0.42, fov: 24 }, p: { fill: 0.74, v: 0.43, shift: 0, fov: 30 } };
+const P3_PUSH = 0.16;
+/** read-along placement per shot (fraction of frame height; 16:9 / 9:16) */
+const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
+  P1: { l: 0.5, p: 0.065 },
+  P2: { l: 0.86, p: 0.86 },
+  P3: { l: 0.62, p: 0.065 },
+};
+/** captions (HUD design units): top band; size factor for A's caption() */
+const CAPTION = { l: { y: 64, w: 760, h: 92, k: 2.0, x: 0.5 }, p: { y: 196, w: 900, h: 140, k: 2.4, x: 0.5 } };
+/** 16:9: the read-along's x (the phone sits right of centre in P1 and P3, the words on the left) */
+const LYRIC_X = 0.27;
+/** the screen's brightness in these close shots (a white bubble at full brightness blooms out) */
+const BRIGHT = 0.78;
+
+type Shot = 'P1' | 'P2' | 'P3';
+function bounds(T: Pre1Times) {
+  return { p2: T.read0 - 0.1, p3: T.file0 - 0.1 };
+}
+function shotAt(T: Pre1Times, t: number): Shot {
+  const b = bounds(T);
+  if (t < b.p2) return 'P1';
+  if (t < b.p3) return 'P2';
+  return 'P3';
+}
+
+interface State {
+  T: Pre1Times;
+  phone: MnPhone;
+  deck: Deck;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#C7A6FF';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = pre1Times(ctx);
+    const phone = await MnPhone.create(ctx.cin, {});
+    ctx.group.add(phone.group);
+    const deck = new Deck(PRE1.deck);
+    ctx.group.add(deck.group);
+    ST.set(ctx, { T, phone, deck });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  prepare(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const shot = shotAt(st.T, t);
+    st.phone.screen.draw = shot === 'P3' ? (c, tt) => fileScreen(c, tt, st.T) : (c, tt) => chatScreen(c, tt, st.T);
+    st.phone.prepare(t);
+  },
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { T, phone, deck } = st;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const k = P ? 'p' : 'l';
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    const b = bounds(T);
+    cin.scene.background = new THREE.Color(0, 0, 0);
+    const tTap = T.know2 + TAP_AFTER;
+    const chip = chipCentre();
+    const thumb = shot === 'P1' && t > tTap - 0.7 ? phone.tapAt(t, [{ x: chip.x, y: chip.y, t: tTap }], { x: 372, y: 826 }) : null;
+    phone.update(t, { pose: 'held', thumb, taps: [tTap], rest: { x: 372, y: 826, lift: 12 }, shake: 0.004, bright: BRIGHT });
+
+    let pos: THREE.Vector3;
+    let tgt: THREE.Vector3;
+    let fov: number;
+    let focus: number;
+    let aperture: number;
+    const n = phone.screenNormal();
+    const up = phone.screenUp();
+    const right = new THREE.Vector3().crossVectors(up, n).normalize();
+    if (shot === 'P1') {
+      const C = P1_CAM[k];
+      const F = phone.framing('screen', { fill: C.fill, v: C.v, fov: C.fov });
+      const u = smooth(seg(t, T.start, b.p2));
+      const d = F.pos.distanceTo(F.target);
+      const sh = right.clone().multiplyScalar(-C.shift * d * Math.tan(THREE.MathUtils.degToRad(C.fov / 2)) * (cin.W / cin.H));
+      pos = F.pos.clone().addScaledVector(n, -d * P1_PUSH * u).add(sh);
+      tgt = F.target.clone().add(sh);
+      fov = F.fov;
+      focus = pos.distanceTo(phone.ptToWorld(UI.w / 2, UI.h * 0.66));
+      aperture = 0.012;
+      pos.add(shake(t, 0.004, 3));
+    } else if (shot === 'P2') {
+      const C = P2_CAM[k];
+      const S = phone.screenPoint(0.5, 0.55);
+      pos = S.clone().addScaledVector(right, C.off.x).addScaledVector(up, C.off.y).addScaledVector(n, C.off.z);
+      const u = smooth(seg(t, b.p2, b.p3));
+      pos.addScaledVector(n, 0.4 * u).addScaledVector(right, -0.2 * u);
+      tgt = S.clone().addScaledVector(n, C.aim + 0.3 * u).addScaledVector(right, C.side);
+      fov = C.fov;
+      // focus on the cards in mid-flight (about 1.4 units out of the glass, drifting left)
+      focus = pos.distanceTo(S.clone().addScaledVector(n, 1.4).addScaledVector(up, 1.0).addScaledVector(right, -0.9));
+      aperture = 0.018;
+      const step = Math.max(0.05, (T.written - T.read0) / Math.max(1, deck.count - 2));
+      deck.update(t, { origin: phone.screenPoint(0.5, 0.62).addScaledVector(n, 0.01), n, up, right }, T.read0 - DECK_LEAD, step, pos);
+    } else {
+      const C = P3_CAM[k];
+      const F = phone.framing('screen', { fill: C.fill, v: C.v, fov: C.fov });
+      const d = F.pos.distanceTo(F.target);
+      // push in toward the lines as they type, then ease back out as the card joins the wall on "are"
+      const push = P3_PUSH * smooth(seg(t, b.p3, T.are)) * (1 - 0.8 * smooth(seg(t, T.are, T.end)));
+      const sh = right.clone().multiplyScalar(-C.shift * d * Math.tan(THREE.MathUtils.degToRad(C.fov / 2)) * (cin.W / cin.H));
+      pos = F.pos.clone().addScaledVector(n, -d * push).add(sh);
+      tgt = F.target.clone().add(sh);
+      fov = F.fov;
+      focus = pos.distanceTo(F.target);
+      aperture = 0.012;
+      pos.add(shake(t, 0.003, 4));
+    }
+    deck.group.visible = shot === 'P2';
+    cin.shot(pos, tgt, { fov, focus, aperture });
+    Object.assign(cin.grade, ROOM_GRADE);
+    cin.grade.bloom = 0.4 + 0.06 * ctx.clock.audio.kickP(t, 0.2);
+    void lerp;
+  },
+
+  hud(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const { T } = st;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const shot = shotAt(T, t);
+    const C = CAPTION[P ? 'p' : 'l'];
+    const draw = (text: string, k: number, id: string) => {
+      if (k <= 0) return;
+      const c = cin.hud;
+      c.save();
+      c.scale(C.k, C.k);
+      const w = C.w / C.k;
+      const h = C.h / C.k;
+      caption(c, { x: (cin.W / 2 - C.w / 2) / C.k, y: C.y / C.k, w, h }, text, { k, id });
+      c.restore();
+      void h;
+    };
+    if (shot === 'P2') draw(PRE1.trained, smooth(seg(t, T.read0, T.read0 + 0.45)), 'mini/pre1/trained');
+    if (shot === 'P3') draw(PRE1.everyone, smooth(seg(t, T.are - 0.1, T.are + 0.35)), 'mini/pre1/everyone');
+  },
+
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    return st && shotAt(st.T, t) === 'P2' ? 0.22 : 0.5;
+  },
+  samples: 8,
+
+  lyrics(ctx, t): LyricLook {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...VOICES };
+    const shot = shotAt(st.T, t);
+    const lp = LYRIC_PLACE[shot];
+    const side = !P && shot !== 'P2';
+    return { ...VOICES, place: P ? lp.p : lp.l, x: side ? LYRIC_X : 0.5, width: side ? 0.42 : undefined };
+  },
 };
 export default section;
