@@ -16,13 +16,19 @@ Status after the short resume stint (2026-10-03). Everything below is committed 
 - Intro fixes (2845cb3): leaf shutter blades now visible (in front of the housing cap) and swing open about their pivots on 'Begin.'; soft flash sprite; lens framed frontally; banner framed at the print line (block letters legible, could be closer still); plate closer, lamp dimmer (legible gold line and zeros); timer moved up the leg; rising streams gentler.
 - FIXED (second stint): the I7 ghost hand. Cause: the arm stopped short of the dial (shoulder too far and too high) and from the close-up the hand landed outside the frame. Now the ghost stands within reach on the close-up's frame-right side (`GHOST_FROM_DIAL`), fainter (`GHOST_OPACITY` 0.3) so the dial reads through it; Ghost box margin 0.32 → 0.22 m. Frame: scratchpad sh-a/g6 (20.9 s). Next polish: the ghost body still fills frame right; a slightly tighter framing or a lower shoulder (crouch) would show more hand and less torso.
 
+## Resume 3 (after the 03:20 reset)
+- Outro round 1 (landscape) + all four director notes: end card holds 268.1 → end; O2 engineers as translucent ghosts on long-exposure walk streaks; O8 exterior fixed (the ground shader worked in world coordinates while the set sits at z = 3000: bay lines, lamp pools and shadows had never shown; now first light, sun glow, long analytic shadows, sky inside the far plane); O9 rebuilt (office window, defocused tower, laptop flipping to UPGRADED, paper calendar with curl and shadow); O1/O4b/O5 reframed; hall dawn subtler (tops lit more than fronts, thinner haze/shafts).
+- Intro: hall reveal cranes lower over darker vented rack tops; banner/framing shots exposed for the paper; fewer arcs.
+- Portrait pass on key frames of both sections; O9 and O4 portrait framings fixed.
+- qa-fit: intro and outro pass in both aspects (2c14f9c).
+
 ## Rubric state (honest, landscape; portrait not yet reviewed)
 - Intro: I6 reveal / I10 trails ≈ 3 (racks too plain at mid distance, lit hall flat); I8 plate ≈ 3 (lamp was blown out, fixed but unreviewed); I4 exterior ≈ 2–3 (reframed, unreviewed); I1–I3 printer shots ≈ 3 (paper exposure lowered, unreviewed); I7 timer ≈ 3+ (the ghost hand still not visible in frame: check reach target / camera); I9 lens ≈ 2–3 (new tripod model, unreviewed).
 - Outro: unreviewed (expect 2–3 everywhere).
 - Style: the medium reads (trails, halation, ghosts), but needs more detail and wit per shot.
 
 ## Next, in order
-1. Render intro review times in both aspects; I4 exterior (halation flare on the right is large; sign small), I2 banner closer, I9 check the open iris clears fully (blade swing 1.9 rad).
+1. (Done in resume 3: outro round 1, portrait pass, qa-fit.) Next: outro round 2 (O2 figures still a little mannequin-like; O8 more facade/ground detail; O9 slightly soft), intro round 3 (I2 opening on blank paper; I5 panel tiles crowd the lyric in portrait). Then: I4 exterior (halation flare on the right is large; sign small), I2 banner closer, I9 check the open iris clears fully (blade swing 1.9 rad).
 2. Outro review round 1 (times in the brief): check E's darkroom framings, the ghosts at the printer, loupe magnification, windows wall, end card legibility; continuity at 223.6 with E's final (E's end state is in FROM_FINAL).
 3. Hall polish for everyone: rack detail at mid distance (door perforation reads as flat), lit-hall contrast, LED variety; stars denser; fixture glow.
 4. qa-fit both aspects: `npx tsx render/qa-fit.ts --video sixteen-3d --from 0 --to 46` and `--from 223 --to 274` (+ `--w 1080 --h 1920`).
