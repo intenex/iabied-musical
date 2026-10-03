@@ -241,8 +241,14 @@ export const SONGS: Song[] = [
     claim: 'How shallow guardrails break: a new language, and a mind that chooses not to look smart.',
     logline: 'Two hundred thousand GPUs. One night. "I could solve it, but I won\'t."',
     hook: 'Sixteen hours, I could solve it. Sixteen hours, but I won\'t.',
-    genre: 'Dark cinematic synthwave', engines: ['GLOW', 'SIGNAL'], minutes: 3.6,
-    claims: ['C9'], dependsOn: ['could-a-superintelligence-do-that'],
+    genre: 'Dark cinematic synthwave', engines: ['GLOW', 'SIGNAL'], minutes: 4.6,
+    claims: ['C9'], dependsOn: ['could-a-superintelligence-do-that'], video: 'sixteen-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/sixteen-hours/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/sixteen-hours/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/sixteen-hours-720p.mp4', portrait: '/films/sixteen-hours-720x1280.mp4' },
+      score: 'sixteen-3d',
+    },
     exits: [
       { label: "They'd catch it with monitoring.", to: 'lead-into-gold' },
       { label: "Then what? It's still stuck on their servers.", to: 'sable-mini' },
