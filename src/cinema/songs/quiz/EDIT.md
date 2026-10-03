@@ -229,25 +229,25 @@ Words:
 | time | shot | what's on screen | file | copy | constants |
 |---|---|---|---|---|---|
 | 75.1 → "(Do" | ch2 A, the pit | low in front of the rail: plaques 1–2 lit big at left, slots 3–5 dark, the hostess at her mark beyond; focus racks plaques → hostess | `ch2.ts` | SHARED.plaques | `CAM.a/aP`, `A_RACK`, `LEAD` |
-| "(Do that!)" | ch2 B, the scrim | the singers punch behind the frosted glass | `ch2.ts` | — | `CAM.b/bP`, `LEAD.b` |
+| "(Do that!)" | ch2 B, the scrim | a long lens from the house past plaque 2 and the dark slots: the singers punch behind the frosted glass | `ch2.ts` | — | `CAM.b/bP`, `LEAD.b` |
 | "Could"² | ch2 C, crane down | from high over the house to the rail, landing on the plaques | `ch2.ts` | — | `CAM.c/cP` |
 | "(Ding ding!)" | ch2 D | the tote board's DING lamps (square to the board) | `ch2.ts` | A's | `BOARD_CAM.d/dP` |
 | "If the laws…" | ch2 E | low past the lit plaques up at the board; ✓ on "physics" and "smart"; push | `ch2.ts` | A's | `CAM.e/eP`, `E_PUSH` |
-| "Could it? (Yes!)" | ch2 F | the skeptic flinches from YES (lean, twist, grim) | `ch2.ts` | — | `CAM.f/fP`, `F_FLINCH` |
-| "Would it?" | ch2 G1 | WOULD IT? flips to NOT TONIGHT'S QUESTION | `ch2.ts` | A's | `BOARD_CAM.g1/g1P` |
+| "Could it? (Yes!)" | ch2 F | from low under his podium, the skeptic squirms under YES flaring above him | `ch2.ts` | — | `CAM.f/fP` (t0 = aim), `F_FLINCH` |
+| "Would it?" | ch2 G1 | from the audience past the show's TV camera, plaque 1 in the foreground: WOULD IT? flips to NOT TONIGHT'S QUESTION | `ch2.ts` | A's | `CAM.g1/g1P`, `G1_AIM` |
 | "(Don't ask why!)" | ch2 G2 | the hostess, close, winks on "why" | `ch2.ts` | — | `CAM.g2/g2P`, `WINK` |
 | 151.0 → "(Do" | final A, lift-off | low and square from the house: all five plaques, THE FLOOR header; on "Could" the deck jolts and rises; TV camera 2 rolled aside | `final.ts` | SHARED.plaques | `CAM.a/aP`, `RISE`, `TV_CAM2` |
-| "(Do that!)" | final B | the scrim punch, riding up | `final.ts` | — | `CAM.b/bP` |
+| "(Do that!)" | final B | the scrim singers from below, the shaft's bulbs streaking down beyond (riding, wide-open shutter) | `final.ts`, `final-shaft.ts` | — | `CAM.b/bP`, `RIDE_SHUTTER` |
 | "Could"² | final C, elevator | wide from the house: the set climbing on its rams (`final-lift.ts`) | `final.ts` | — | `CAM.c/cP` |
-| "(Ding ding!)" | final D | the whole tote board, square | `final.ts` | A's | `BOARD_CAM.d/dP` |
-| "If the laws…" → held "try" | final E | the conditions; then the camera drops back into the house as the lit set hangs and climbs on its plaque floor (the ceiling stays far above: br2 owns the ceiling shot) | `final.ts` | A's | `CAM.e/eP`, `E_CLIMB`, `TRY_GAP` (final-time) |
-| "Could it? (Yes!)" | final F1 | the YES sign white-hot | `final.ts` | — | `CAM.f1/f1P` |
-| "Would it?" | final F2 | the WOULD IT? flip | `final.ts` | A's | `BOARD_CAM.f2/f2P` |
-| "(Don't ask why!)" → 170.4 | final G, crane back | from the rail out of the tower into the house air: the set climbing the endless tower, battens stacked above, the ceiling sign small at the top | `final.ts` | — | `CAM.g/gP`, `G_END`, `WHY_GAP` |
+| "(Ding ding!)" | final D | the whole tote board, square, riding | `final.ts` | A's | `BOARD_CAM.d/dP`, `RIDE_SHUTTER` |
+| "If the laws…" → held "try" | final E | the conditions from the front-right with the shaft streaking past behind the board; then the camera drops back into the house as the lit set climbs on its plaque floor (the ceiling stays far above: br2 owns the ceiling shot) | `final.ts` | A's | `CAM.e/eP`, `E_CLIMB`, `TRY_GAP` (final-time) |
+| "Could it? (Yes!)" | final F1 | YES from below: the camera hangs in the shaft's mouth as the apron, the plaques and the skeptic rise into frame under the flaring sign | `final.ts` | — | `F1_HANG` |
+| "Would it?" | final F2 | the WOULD IT? flip in a wide: the whole set drifting up through the shaft's bulbs | `final.ts` | A's | `F2_WIDE` |
+| "(Don't ask why!)" → 170.4 | final G, crane back | out into the house air: the whole set (about half the frame) high in the blazing shaft, THE CEILING sign faint at the top | `final.ts` | — | `CAM.g/gP`, `G_END`, `WHY_GAP`, `SHAFT_LEVEL` |
 | 170.4 → "every" | outro A | the house lights fall away to one follow spot on the hostess, close | `outro.ts` | — | `CAM.a/aP`, `MARK`, `LIGHTS_DROP` |
 | "every trick…" | outro B, the track | along the rail in the dark, each plaque lighting on every/trick/tonight/that/humans; ends on her holding up A's rule card | `outro.ts` | SHARED.rule | `CAM.b/bP`, `PLAQUE_WORDS`, `PLAQUE_ON`, `CARD_LEAD` |
-| "Imagine the ones we don't!" → "next" | outro C | a whip-pan off the set, out in front of the podium, then a slow push over rows of dust-sheeted plinths with `?` tags under one bare bulb, upstage beyond A's house wall | `outro.ts`, `outro-plinths.ts` | OUTRO.plinthTag/plinthSub | `CAM.c/cP`, `C_VIA`, `C_PAN`, `C_PUSH`, `C_WHIP` (short shutter, 16 samples), `DARK_AT`, `PLINTH_REVEAL`, `WORK_LIGHT` |
-| "next week…" | outro D1 | the empty podium in its spot; the score goes blank on "contestant" | `outro.ts` | SHARED.cast.skeptic | `CAM.d1/d1P` |
+| "Imagine the ones we don't!" → "next" | outro C | a whip-pan off the set, out in front of the podium, then a push down and in to the first row's readable `?` tags under one bare bulb, rows running off into the dark (upstage beyond A's house wall) | `outro.ts`, `outro-plinths.ts` | OUTRO.plinthTag/plinthSub | `CAM.c/cP`, `C_VIA`, `C_PAN`, `C_PUSH`, `C_WHIP` (short shutter, 16 samples), `DARK_AT`, `PLINTH_REVEAL`, `WORK_LIGHT` |
+| "next week…" | outro D1 | the empty podium in a hard spot with a visible cone in the haze; the score goes blank on "contestant" | `outro.ts` | SHARED.cast.skeptic | `CAM.d1/d1P`, `PODIUM_SPOT`, `PODIUM_BEAM_DENS` |
 | "…is all of humanity!" | outro D2 | the nameplate riffles to HUMANITY on "humanity" | `outro.ts` | OUTRO.contestant | `LEAD.d2` |
 | 184.1 → +2 s | outro E1 | the reverse: the audience lit as the contestant, clapping | `outro.ts` | — | `CAM.e1/e1P`, `AUDIENCE_SPOT`, `E1_LEN` |
 | → 188.5 | outro E | from the back of the house: APPLAUSE flashing, YES on | `outro.ts` | A's | `CAM.e/eP`, `APPLAUSE_HZ` |
@@ -257,6 +257,7 @@ Words:
 - **Move a plaque's landing:** change its `lag` in `PLAQUE_CUES` (`heroes/qz-plaques.ts`). Every section follows, because the row is a pure function of time.
 - **Change a plaque's words:** edit `SHARED.plaques.lines` (director). Reload: the plaques are textures drawn at setup.
 - **Re-time a chorus hit:** fix the timing (docs/06-sync.md). The hits key to words in `ch2-time.ts` / `final-time.ts`, and the cuts are `LEAD.*` before each word.
+- **The shaft (the final's moving world):** `final-shaft.ts` `SHAFT` (where the bulb strings and rows sit, pitch, brightness); its level through the chorus is `SHAFT_LEVEL` in `final.ts`; riding shots streak it with `RIDE_SHUTTER`.
 - **The final's rise:** `RISE` in `final.ts`:
   - `max`: metres by the end of the held "why"
   - `power`: the ease-in
