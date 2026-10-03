@@ -116,8 +116,10 @@ const CAM = {
   E2b: { l: { pos: V(2.35, 1.35, 3.05), tgt: V(1.8, 0.98, 1.6), fov: 34 }, p: { pos: V(2.2, 1.4, 3.15), tgt: V(1.8, 0.98, 1.6), fov: 52 } },
   Fa: { l: { pos: V(-1.3, 1.38, -7.42), tgt: V(-1.99, 1.27, -7.6), fov: 34 }, p: { pos: V(-0.62, 1.42, -7.4), tgt: V(-1.99, 1.22, -7.6), fov: 50 } },
   Fb: { l: { pos: V(-1.22, 1.42, -7.3), tgt: V(-1.97, 1.27, -7.95), fov: 36 }, p: { pos: V(-0.55, 1.45, -7.25), tgt: V(-1.97, 1.22, -7.95), fov: 52 } },
-  Ga: { l: { pos: V(1.62, 2.66, -10.95), tgt: V(0.05, 2.95, -11.15), fov: 34 }, p: { pos: V(1.9, 2.62, -11.0), tgt: V(0.05, 2.95, -11.15), fov: 50 } },
-  Gb: { l: { pos: V(1.48, 2.7, -11.1), tgt: V(0.05, 2.95, -11.2), fov: 33 }, p: { pos: V(1.75, 2.66, -11.15), tgt: V(0.05, 2.95, -11.2), fov: 49 } },
+  // three-quarter along the hero cable, a touch below it: the cuffs recede (0 near, slips on "chains"; 1 holds;
+  // 2 far, slips on "hold"), the cable running diagonally through the frame
+  Ga: { l: { pos: V(1.55, 2.45, -9.15), tgt: V(0.05, 2.95, -11.0), fov: 36 }, p: { pos: V(1.4, 2.4, -8.85), tgt: V(0.05, 2.95, -11.05), fov: 52 } },
+  Gb: { l: { pos: V(1.42, 2.5, -9.35), tgt: V(0.05, 2.95, -11.1), fov: 35 }, p: { pos: V(1.3, 2.45, -9.05), tgt: V(0.05, 2.95, -11.15), fov: 51 } },
 };
 type CamKey = keyof typeof CAM;
 
@@ -255,7 +257,7 @@ const section: CinemaSection = {
     S.log.panel.group.visible = !inStorm;
     S.bell.group.visible = !inStorm;
     S.stream.trails.mesh.visible = !inStorm && shot !== 'G';
-    S.stream.passing.mesh.visible = !inStorm;
+    S.stream.passing.mesh.visible = !inStorm && shot !== 'F' && shot !== 'G';
     S.stream.hero.mesh.visible = shot === 'A2';
     const guardShot = shot === 'B' || shot === 'E1';
     S.glow.intensity = guardShot ? 2.2 : 0;
@@ -501,7 +503,17 @@ const section: CinemaSection = {
     if (shot === 'G') {
       caption(cin, V2.chains.caption, { id: 'sixteen/v2/cap-chains', y: capY, a: seg(t, T.chains, T.chains + 0.3), frame: 21 });
       const cp = cin.project(S.cables.cuffWorld(1));
-      if (cp.visible) tag(cin, V2.chains.tag, cp.x + (P ? -40 : 120), cp.y + (P ? 170 : 130), { id: 'sixteen/v2/tag-chain', a: seg(t, T.half2, T.half2 + 0.25), tx: cp.x, ty: cp.y, align: P ? 'center' : 'left' });
+      if (cp.visible) tag(cin, V2.chains.tag, cp.x + (P ? 0 : 60), cp.y + (P ? 260 : 190), { id: 'sixteen/v2/tag-chain', a: seg(t, T.half2, T.half2 + 0.25), tx: cp.x, ty: cp.y + 12, align: P ? 'center' : 'left' });
+      // each hero cuff says what it did, as it does it
+      for (const i of [0, 1, 2]) {
+        const st = S.cables.cuffState(i, t);
+        const at = i === 1 ? T.hold + 0.1 : (i === 0 ? T.chains : T.hold) + 0.2;
+        const q = cin.project(S.cables.cuffWorld(i));
+        const onScreen = q.visible && q.x > 80 && q.x < cin.W - 80 && q.y > 160 && q.y < cin.H - 120;
+        if (!onScreen || t < at) continue;
+        const word = st === 'held' ? V2.chains.holds : V2.chains.slipped;
+        tag(cin, word, q.x, q.y - (P ? 110 : 80), { id: `sixteen/v2/tag-cuff-${i}`, a: seg(t, at, at + 0.2), size: P ? 22 : 19, color: st === 'held' ? '#C9D2DC' : '#E9DDFF' });
+      }
     }
     if (inHall) readout(cin, { hms: runClock(ctx.clock, t), pct: interpreted(ctx.clock, t), a: 1, label: V2.readout.interpreted, flash: hit(t, T.language, 0.5) });
   },

@@ -446,6 +446,9 @@ export const V2 = {
    */
   chains: {
     tag: 'TRAINED-IN: “DON’T THINK THAT”',
+    /** each hero cuff's verdict, as it slips or holds */
+    slipped: 'SLIPPED',
+    holds: 'HOLDS',
     caption: 'ON SOME OF THE CHIPS, SOME OF THE TIME. THERE WAS NEVER ONE MASTER LOCK, JUST A STACK OF TRICKS.',
   },
 };

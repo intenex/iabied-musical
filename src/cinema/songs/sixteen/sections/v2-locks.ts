@@ -244,7 +244,7 @@ export interface CableOpts {
   cuffs: [number, number, number | null][];
 }
 
-const CABLE = { lights: 72, rFree: 0.15, rPinch: 0.028, speed: 5.5, pinchW: 0.2, links: 22, linkR: 0.024, linkT: 0.0045 };
+const CABLE = { lights: 72, rFree: 0.15, rPinch: 0.03, speed: 5.5, pinchW: 0.2, links: 20, linkR: 0.032, linkT: 0.0068, freeW: 0.4, freeGain: 1.6, freeSwell: 0.06 };
 
 export class ChainedCables {
   readonly group = new THREE.Group();
@@ -271,10 +271,12 @@ export class ChainedCables {
         this.trails.add(
           (t, out) => {
             const z = o.z0 - ((t * sp + off) % (o.z0 - o.z1));
-            const rad = this.radius(ci, z, t) * rr;
+            const fr = this.freed(ci, z, t);
+            const rad = (this.radius(ci, z, t) + CABLE.freeSwell * fr) * rr;
             const th = th0 + t * spin + z * 0.6;
             out.set(bx + Math.cos(th) * rad, o.y + Math.sin(th) * rad, z);
-            return 1;
+            // where a cuff has slipped, the freed thought runs brighter
+            return 1 + CABLE.freeGain * fr;
           },
           { t0: o.t0, t1: o.t1, width: 0.006, intensity: 1.1, color: r() < 0.6 ? SH.violet : SH.cherenkov, core: SH.violetHot, speedRef: 0 },
         );
@@ -285,9 +287,20 @@ export class ChainedCables {
     // chain links: alternating orientations along a helix round each cuff
     const lg = new THREE.TorusGeometry(CABLE.linkR, CABLE.linkT, 6, 14);
     lg.scale(1, 0.62, 1);
-    this.links = new THREE.InstancedMesh(lg, chromeMat(env, 0.3), o.cuffs.length * CABLE.links);
+    const linkMat = new THREE.MeshStandardMaterial({ color: '#7D848E', metalness: 1, roughness: 0.38, envMap: env, envMapIntensity: 0.7 });
+    this.links = new THREE.InstancedMesh(lg, linkMat, o.cuffs.length * CABLE.links);
     this.links.frustumCulled = false;
     this.group.add(this.links);
+  }
+
+  /** 0..1 how freed the cable is at z, time t (near a cuff that has slipped) */
+  freed(ci: number, z: number, t: number) {
+    let f = 0;
+    for (const [c, cz, slip] of this.o.cuffs) {
+      if (c !== ci || slip === null) continue;
+      f = Math.max(f, smooth(seg(t, slip + 0.05, slip + 0.45)) * Math.exp(-Math.pow((z - cz) / CABLE.freeW, 2)));
+    }
+    return f;
   }
 
   /** the cable's radius at z, time t: pinched by every cuff still holding */
@@ -313,7 +326,7 @@ export class ChainedCables {
         const th = u * Math.PI * 2 * 1.6;
         // loosen, then drop: the helix opens out and each link falls (staggered)
         const loose = slip === null ? 0 : smooth(seg(fall, 0, 0.25));
-        const rad = CABLE.rPinch + 0.012 + loose * 0.07;
+        const rad = CABLE.rPinch + CABLE.linkT * 1.5 + loose * 0.09;
         const fk = Math.max(0, fall - 0.12 - hash(k + cz) * 0.18);
         const y = this.o.y + Math.sin(th) * rad - 4.9 * fk * fk;
         const x = bx + Math.cos(th) * rad + fk * (hash(k * 3.1 + cz) - 0.5) * 0.6;
@@ -334,6 +347,13 @@ export class ChainedCables {
       }
     });
     this.links.instanceMatrix.needsUpdate = true;
+  }
+
+  /** the cuff's state at t: 'held' | 'slipping' (falling) | 'slipped' */
+  cuffState(i: number, t: number) {
+    const slip = this.o.cuffs[i][2];
+    if (slip === null || t < slip) return 'held' as const;
+    return t < slip + 0.6 ? ('slipping' as const) : ('slipped' as const);
   }
 
   cuffWorld(i: number, out = new THREE.Vector3()) {
