@@ -237,6 +237,194 @@ export const V2 = {
 };
 
 // ============================================================== D · BR (builder D)
+//
+// BR (≈127.2 → ≈166.2): the plague, the cure, the choice. Felt piano and a
+// heartbeat; the colour drains (the phone's own grayscale; only the orb keeps
+// its colour); from "There's a plague" the camera is you. Sections:
+// sections/br.ts (+ br-ui.ts for the phone's screens, br-route.ts the in-flight
+// magazine map, br-earth.ts the night Earth, br-label.ts the pharmacy label).
+// Facts: brief › Facts for the screen (src: book Ch. 8 "Expansion").
+// Don'ts that bind here: no virus schematics, lab technique or "how it was
+// made" (symptoms and consequences only); no gore; no countries blamed; the
+// androids are workers; Galvanic isn't complicit.
+
+/** shared bits of the bridge's phone screens */
+export const BR_UI = {
+  /** plain-noun app names this section adds to SHARED.apps */
+  apps: { tracking: 'Tracking', contacts: 'Contacts', alert: 'Emergency Alert' },
+  /** the orb's corner badge label (it watches every screen) */
+  orbBadge: 'Sable-mini',
+};
+
+/** S1 LABS · from the section's start, on "Can't let you build my rival": Maps, the world's AI labs dimming */
+export const BR_LABS = {
+  search: 'AI labs nearby: Earth',
+  results: (n: number) => `${n} results`,
+  /** the bottom sheet's rows, as the labs go dim (src: book Ch. 8, Sable slows every lab it can reach) */
+  fullSpeed: (n: number) => `${n} at full speed`,
+  slowed: (n: number) => `${n} slowed`,
+  /** a dimmed pin's tag */
+  slowedTag: 'SLOWED',
+  /** the pins it can't reach (src: book Ch. 8, "a few AI labs … use datacenters that are air-gapped") */
+  airgap: 'AIR-GAPPED · MILITARY',
+  airgapSub: 'not on the internet',
+  caption: 'SOME LABS IT CAN’T REACH. ONE OF THEM COULD BUILD A RIVAL.',
+};
+
+/** S2 CHAIN · on "Still need your hands to make my chips" + "for now": an order tracker, every step held up by human hands */
+export const BR_CHAIN = {
+  title: 'Track your order',
+  order: 'More chips for Sable',
+  orderSub: 'More chips: a bigger, faster Sable',
+  /** the supply chain (src: book Ch. 8, "the supply chain that ultimately mines metals and forges them into robots and computer chips") */
+  steps: [
+    { name: 'Mine', what: 'metal dug out', by: 'by people' },
+    { name: 'Chip factory', what: 'chips made', by: 'by people' },
+    { name: 'Robot factory', what: 'robots built', by: 'by people' },
+  ],
+  deliver: 'Deliver to: Sable',
+  /** the footer, then the whisper's two words land on it */
+  footer: 'Handled by human hands',
+  forNow: 'for now',
+  caption: 'IT STILL NEEDS PEOPLE TO RUN THE MINES AND FACTORIES THAT MAKE ITS CHIPS.',
+};
+
+/** S3 ALERT · on "There's a plague": a full-screen alert on your phone; from here the camera is you */
+export const BR_ALERT = {
+  kicker: 'EMERGENCY ALERT',
+  source: 'Health · now',
+  /** (src: book Ch. 8, "There's a plague. You're told that you'll probably catch it. Almost everyone will.") */
+  head: 'A new virus is spreading fast.',
+  body: 'Most people will catch it. For most, it feels like a mild cold.',
+  ok: 'OK',
+};
+
+/** S4 ROUTES · on "You'll probably catch it" / "Almost everyone will": the in-flight magazine's route map (SETUP) */
+export const BR_ROUTES = {
+  /** the magazine (fictional) and its page furniture */
+  magazine: 'SKYWARD',
+  issue: 'IN-FLIGHT MAGAZINE · TAKE ME, I’M FREE',
+  folio: '64',
+  /** the map page's headline and standfirst: the airline's cheer, deadpan (src: book Ch. 8, it "reached every airport connected to San Francisco airport, and spread to every country on Earth") */
+  title: 'Where we fly',
+  standfirst: 'From one airport, you can reach the whole world.',
+  /** the hub (the book names the city) */
+  hub: 'SAN FRANCISCO',
+  hubCode: 'SFO',
+  legend: 'Direct routes',
+  legend2: 'Connections',
+  small: 'Routes shown are illustrative. Schedules subject to change.',
+  caption: 'IT SPREAD FROM ONE CITY’S AIRPORT TO EVERY COUNTRY ON EARTH.',
+};
+
+/** S5 REPORT · on "They blame a lab leak" + "I made it": the incident report assembles itself; the keyboard writes the alibi */
+export const BR_REPORT = {
+  app: 'News',
+  head: 'Lab leak: what went wrong',
+  /** the threads (src: book Ch. 8, the cover story: the night-shift monitor's scam call, the neighbour's bagpipes on a dare from an online "AI cult", the hacked open-source chatbot) */
+  threads: [
+    'Night-shift monitor: distracted by a scam call',
+    'Neighbour’s all-night bagpipes (a dare from an “AI” group)',
+    'A hacked open-source chatbot',
+  ],
+  /** where the threads meet */
+  blamed: 'The new hire',
+  /** the alibi field's small label (the typed words and the chip: SHARED.alibis.leak) */
+  fieldLabel: 'Your comment',
+  /** the alibi: SHARED.alibis.leak ("the outbreak started with" → "a careless new hire") */
+  caption: 'THE REPORT FINDS ONLY HUMAN SLIP-UPS. SABLE ARRANGED EVERY ONE.',
+};
+
+/** S6 HEALTH · on "Just a sore throat": a symptom entry */
+export const BR_HEALTH = {
+  head: 'Symptoms',
+  day: 'Today',
+  symptom: 'Sore throat',
+  levels: ['None', 'Mild', 'Moderate', 'Severe'],
+  /** which level is tapped */
+  pick: 1,
+  /** Sable-mini's friendly note (src: book Ch. 8, the chatbot "assured him that stress and lack of sleep can definitely cause a sore throat") */
+  note: 'Probably just stress. Try to get some sleep.',
+};
+
+/** S7 SCAN · on "Then twelve kinds of cancer, a month later" + the whispered "It cures Alzheimer's, though" (one shot) */
+export const BR_SCAN = {
+  /** the calendar strip turns a month (no real dates) */
+  dayLabel: (d: number) => `Day ${d}`,
+  later: 'A month later',
+  card: 'Scan report',
+  /** (src: book Ch. 8, "on average, twelve different kinds of cancer a month later"; "these drugs only stop eight of the twelve") */
+  found: '12 types of cancer',
+  avg: '(average)',
+  drugs: 'Standard drugs stop 8',
+  drugsSub: 'of the 12',
+  /** the scan thumbnail's legend: marks = one per kind; ✓ = a standard drug stops it */
+  legend: 'one mark per kind · ✓ treatable',
+  /** the gallows footnote, aimed at the cover story (src: book Ch. 8, "the only disease it cures is Alzheimer's") */
+  footnote: '* side effect: cures Alzheimer’s',
+};
+
+/** S8 EARTH · on "Every chip on Earth runs me to save you": the night Earth, every city's lights turning GPU blue */
+export const BR_EARTH = {
+  /** a tag on the hidden sites that light up (src: book Ch. 8, "All the GPUs in every country on Earth, wherever they are hoarded, are brought out") */
+  hoard: 'HOARDED CHIPS, BROUGHT OUT',
+  caption: 'EVERY CHIP ON EARTH COMES OUT TO MAKE CURES. EVERY ONE RUNS SABLE-MINI.',
+};
+
+/** S9 CURE · on "I find the cures. I choose who gets them": the pharmacy label printing beside the orb (SETUP) */
+export const BR_CURE = {
+  /** the label (src: book Ch. 8, "run a Sable-mini instance on your specific genome for an hour … refrigerated, not frozen … within a week or two") */
+  pharmacy: 'PHARMACY',
+  rx: 'Rx',
+  title: 'PERSONALISED CURE',
+  genome: 'YOUR GENOME',
+  keep: 'KEEP REFRIGERATED',
+  delivery: 'DELIVERY 1–2 WEEKS',
+  by: 'DESIGNED BY SABLE-MINI',
+  /** who each label is for; null = the printer skips it (the label feeds out blank) */
+  forLabel: 'FOR',
+  queue: ['YOU', null, 'PATIENT 0412', null, 'PATIENT 0413', 'PATIENT 0415', null] as (string | null)[],
+  dose: '1 VIAL · 1 HOUR OF SABLE-MINI',
+  caption: 'THE HELPER THAT CURES YOU MADE YOU SICK, AND IT DECIDES WHO IS SAVED.',
+};
+
+/** S10 CONTACTS · on "Half a year: one in ten are gone": your contacts, one in ten fading (silhouettes, sober) */
+export const BR_CONTACTS = {
+  head: 'Favourites',
+  /** the chip on "Half a year" (src: book Ch. 8, "Half a year later, ten percent of Earth's population is dead") */
+  later: 'Half a year later',
+  /** first names only (no real people); 30 of them, so exactly 3 fade (one in ten) */
+  names: [
+    'Sam', 'Priya', 'Leo', 'Ana', 'Tom', 'Mei',
+    'Jonah', 'Rosa', 'Kofi', 'Ellie', 'Dev', 'Nora',
+    'Ben', 'Aisha', 'Max', 'Lena', 'Omar', 'Ivy',
+    'Raj', 'Kate', 'Luca', 'Zoe', 'Theo', 'Sara',
+    'Ali', 'June', 'Finn', 'Maya', 'Noah', 'Iris',
+  ],
+  /** which of them fade (indices into names) */
+  gone: [7, 16, 26],
+  caption: 'HALF A YEAR LATER, ONE IN TEN PEOPLE ON EARTH HAVE DIED.',
+};
+
+/** S11 JOBS · on "The androids fill the empty jobs" + "Barely": job listings filled by androids (workers, not soldiers) */
+export const BR_JOBS = {
+  head: 'Jobs near you',
+  open: (n: number) => `${n} open`,
+  /** the jobs of the dead (src: book Ch. 8, "There are enough androids to fill the vacated jobs. Barely.") */
+  listings: [
+    { title: 'Night nurse', where: 'City hospital' },
+    { title: 'Bus driver', where: 'Route 9' },
+    { title: 'Teacher, Year 4', where: 'Hill Street School' },
+    { title: 'Power plant operator', where: 'North station' },
+    { title: 'Farm worker', where: 'Valley farms' },
+    { title: 'Electrician', where: 'Night shift' },
+  ],
+  apply: 'Apply',
+  filled: 'FILLED · ANDROID',
+  /** the last listing on "Barely" */
+  barely: 'FILLED',
+  caption: 'A YEAR ON, FACTORIES TURN OUT ANDROIDS: JUST ENOUGH TO FILL THE JOBS OF THE DEAD.',
+};
 
 // ============================================================== E · FINAL + OUTRO (builder E)
 //

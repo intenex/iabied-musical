@@ -1,16 +1,375 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
 import { VOICES } from '../look.ts';
+import { BR_LABS, BR_CHAIN, BR_ROUTES, BR_REPORT, BR_EARTH, BR_CURE, BR_CONTACTS, BR_JOBS } from '../copy.ts';
+import { seg, lerp, clamp01 } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { MnPhone, PHONE, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
+import { orbBreath } from '../../../heroes/mn-orb.ts';
+import { caption as uiCaption, UI as KIT } from '../../../heroes/mn-ui.ts';
+import { brTimes, type BrTimes } from './br-time.ts';
+import { drawBrScreen, screenAnchor, reportTap, reportChip, HEALTH, type ScreenId } from './br-ui.ts';
+import { BR_HEALTH } from '../copy.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-11.md). */
-const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#C7A6FF';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+/**
+ * BRIDGE · ≈127.2–166.2 · THE PLAGUE, THE CURE, THE CHOICE (builder D). Felt
+ * piano and a slow heartbeat on the kick; the colour drains (the phone's own
+ * grayscale; only the orb keeps its colour); from "There's a plague" the
+ * camera IS you. Storyboard: docs/storyboard-11.md › BR. Book: Ch. 8
+ * "Expansion" (the deadline, the plague, the cover story, the cures, the toll).
+ *
+ * Shots (each starts LEAD before its line's first word; times from br-time.ts;
+ * the screens are br-ui.ts, the medium switches br-route.ts / br-earth.ts / br-label.ts):
+ *   LABS     → start      Maps: the world's AI labs on a globe; most dim (SLOWED), three stay lit,
+ *                         AIR-GAPPED · MILITARY; the colour drains        "Can't let you build my rival"
+ *   CHAIN    → "Still"    the hand holding the phone; an order tracker: mine, chip factory, robot
+ *                         factory, each held up by a human hand, "for now" lands on the footer
+ *                                                                          "Still need your hands to make my chips" (for now)
+ *   ALERT    → "There's"  POV: the emergency alert takes the screen; the phone buzzes   "There's a plague"
+ *   ROUTES   → "You'll"   the in-flight magazine's route map (halftone): red routes from one airport
+ *                         to every airport                                 "You'll probably catch it" / "Almost everyone will"
+ *   REPORT   → "They"     POV: the report's threads pin it on the new hire; the keyboard offers
+ *                         "a careless new hire", the thumb taps it; "I made it": blue threads to the orb
+ *                                                                          "They blame a lab leak" (I made it)
+ *   HEALTH   → "Just"     POV: Health, sore throat · mild, Sable-mini's note   "Just a sore throat"
+ *   SCAN     → "Then"     POV: a month of days flips by; the scan report (12 kinds, drugs stop 8);
+ *                         the camera pushes into the footnote, side effect: cures Alzheimer's
+ *                                                                          "Then twelve kinds of cancer, a month later" (It cures Alzheimer's, though)
+ *   EARTH    → "Every"    the night Earth from orbit: every city's lights turn GPU blue, the hoarded too
+ *                                                                          "Every chip on Earth runs me to save you"
+ *   CURE     → "find"     the pharmacy label printing beside the orb; some labels print, some don't
+ *                                                                          "I find the cures. I choose who gets them"
+ *   CONTACTS → "Half"     POV: your favourites, one in ten fading       "Half a year: one in ten are gone"
+ *   JOBS     → "The"      POV: Jobs, every listing FILLED · ANDROID; "Barely": the last flickers
+ *                                                                          "The androids fill the empty jobs" / "Barely"
+ * Words: copy.ts D block (BR_*). Edit map: ../EDIT.md (D block).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** each shot starts this long before its line's first word (s) */
+const LEAD = 0.12;
+/** the colour drains over the first line (grayscale 0 → 1), and the room's saturation with it */
+const DRAIN = { from: 'cant' as const, to: 'rivalEnd' as const, roomSat: 0.55 };
+/** how grey each screen is after the drain (the alert keeps a little of its red) */
+const GRAY: Partial<Record<ScreenId, number>> = { alert: 0.62 };
+/** the held phone's camera framings, per shot (u, v = the spot on the screen; size = visible height in UI points;
+ *  off = where that spot sits in frame (fractions of the half-frame, +x right, +y up); tilt = off-axis (rad, toward the
+ *  screen's right / top); a → b over the shot) */
+interface Cam {
+  u: number;
+  v: number;
+  size: number;
+  off: [number, number];
+  tilt: [number, number];
+  fov: number;
+}
+const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
+  labs: {
+    l: [
+      { u: 0.5, v: 0.5, size: 1150, off: [0.34, 0], tilt: [-0.32, 0.12], fov: 30 },
+      { u: 0.5, v: 0.44, size: 560, off: [0.3, 0.06], tilt: [-0.18, 0.1], fov: 30 },
+    ],
+    p: [
+      { u: 0.5, v: 0.5, size: 1000, off: [0, 0.05], tilt: [-0.2, 0.12], fov: 36 },
+      { u: 0.5, v: 0.46, size: 640, off: [0, 0.1], tilt: [-0.1, 0.1], fov: 36 },
+    ],
   },
-  lyrics: () => ({ ...VOICES }),
+  chain: {
+    l: [
+      { u: 0.45, v: 0.55, size: 1300, off: [0.32, -0.02], tilt: [0.5, -0.25], fov: 32 },
+      { u: 0.5, v: 0.72, size: 900, off: [0.3, -0.06], tilt: [0.42, -0.2], fov: 32 },
+    ],
+    p: [
+      { u: 0.5, v: 0.55, size: 1200, off: [0, 0.08], tilt: [0.4, -0.2], fov: 40 },
+      { u: 0.5, v: 0.7, size: 900, off: [0, 0.12], tilt: [0.32, -0.16], fov: 40 },
+    ],
+  },
+  alert: {
+    l: [
+      { u: 0.5, v: 0.52, size: 1500, off: [0, 0.02], tilt: [0.04, 0.2], fov: 34 },
+      { u: 0.5, v: 0.5, size: 1250, off: [0, 0.02], tilt: [0.03, 0.18], fov: 34 },
+    ],
+    p: [
+      { u: 0.5, v: 0.52, size: 1150, off: [0, 0.08], tilt: [0.03, 0.2], fov: 42 },
+      { u: 0.5, v: 0.5, size: 980, off: [0, 0.08], tilt: [0.02, 0.18], fov: 42 },
+    ],
+  },
+  report: {
+    l: [
+      { u: 0.5, v: 0.42, size: 640, off: [0.25, 0], tilt: [-0.06, 0.18], fov: 32 },
+      { u: 0.62, v: 0.3, size: 500, off: [0.22, 0.04], tilt: [-0.05, 0.16], fov: 32 },
+    ],
+    p: [
+      { u: 0.5, v: 0.48, size: 860, off: [0, 0.06], tilt: [-0.04, 0.18], fov: 40 },
+      { u: 0.55, v: 0.36, size: 640, off: [0, 0.1], tilt: [-0.03, 0.16], fov: 40 },
+    ],
+  },
+  health: {
+    l: [
+      { u: 0.5, v: 0.36, size: 520, off: [0.25, 0], tilt: [0.05, 0.18], fov: 32 },
+      { u: 0.5, v: 0.4, size: 460, off: [0.25, 0], tilt: [0.04, 0.16], fov: 32 },
+    ],
+    p: [
+      { u: 0.5, v: 0.38, size: 640, off: [0, 0.06], tilt: [0.04, 0.18], fov: 40 },
+      { u: 0.5, v: 0.4, size: 560, off: [0, 0.06], tilt: [0.03, 0.16], fov: 40 },
+    ],
+  },
+  scan: {
+    l: [
+      { u: 0.5, v: 0.42, size: 720, off: [0.25, 0], tilt: [-0.08, 0.16], fov: 32 },
+      { u: 0.5, v: 0.5, size: 600, off: [0.25, 0], tilt: [-0.06, 0.14], fov: 32 },
+    ],
+    p: [
+      { u: 0.5, v: 0.44, size: 860, off: [0, 0.06], tilt: [-0.06, 0.16], fov: 40 },
+      { u: 0.5, v: 0.5, size: 720, off: [0, 0.06], tilt: [-0.05, 0.14], fov: 40 },
+    ],
+  },
+  contacts: {
+    l: [
+      { u: 0.5, v: 0.48, size: 820, off: [0.25, 0], tilt: [0.1, 0.2], fov: 32 },
+      { u: 0.5, v: 0.52, size: 640, off: [0.25, 0], tilt: [0.06, 0.18], fov: 32 },
+    ],
+    p: [
+      { u: 0.5, v: 0.5, size: 900, off: [0, 0.04], tilt: [0.08, 0.2], fov: 40 },
+      { u: 0.5, v: 0.52, size: 760, off: [0, 0.04], tilt: [0.05, 0.18], fov: 40 },
+    ],
+  },
+  jobs: {
+    l: [
+      { u: 0.5, v: 0.5, size: 820, off: [0.25, 0], tilt: [-0.1, 0.18], fov: 32 },
+      { u: 0.5, v: 0.56, size: 660, off: [0.25, 0], tilt: [-0.08, 0.16], fov: 32 },
+    ],
+    p: [
+      { u: 0.5, v: 0.5, size: 900, off: [0, 0.04], tilt: [-0.08, 0.18], fov: 40 },
+      { u: 0.5, v: 0.56, size: 760, off: [0, 0.04], tilt: [-0.06, 0.16], fov: 40 },
+    ],
+  },
 };
+/** SCAN: the push into the footnote on the whisper (blend a → macro over [it - 0.35, it + 0.6]); macro size in points */
+const SCAN_PUSH = { lead: 0.35, dur: 0.95, size: 34 };
+/** JOBS: the push into the last listing on "Barely" (macro size in points) */
+const JOBS_PUSH = { lead: 0.3, dur: 0.75, size: 150 };
+/** REPORT: the push to the orb on "I made it" (macro size in points) */
+const REPORT_PUSH = { lead: 0.08, dur: 0.5, size: 230 };
+/** the aperture as a fraction of the camera distance (shallow phone-camera focus) */
+const APERTURE = 0.006;
+/** captions: in this long after their word, out over the last fade s of the shot */
+const CAP = { in: 0.2, fade: 0.3 };
+/** the shutter (fraction of a frame) */
+const SHUTTER = 0.5;
+
+type Shot = 'labs' | 'chain' | 'alert' | 'routes' | 'report' | 'health' | 'scan' | 'earth' | 'cure' | 'contacts' | 'jobs';
+const PHONE_SHOTS: Shot[] = ['labs', 'chain', 'alert', 'report', 'health', 'scan', 'contacts', 'jobs'];
+
+interface St {
+  T: BrTimes;
+  phone: MnPhone;
+}
+const ST = new WeakMap<SectionCtx, St>();
+
+/** which shot is on screen at frame time ft, and its start/end (always chosen from the FRAME time) */
+function shotAt(T: BrTimes, ft: number): { id: Shot; t0: number; t1: number } {
+  const cuts: [Shot, number][] = [
+    ['labs', T.start],
+    ['chain', T.still - LEAD],
+    ['alert', T.theres - LEAD],
+    ['routes', T.youll - LEAD],
+    ['report', T.they - LEAD],
+    ['health', T.just - LEAD],
+    ['scan', T.then - LEAD],
+    ['earth', T.every - LEAD],
+    ['cure', T.find - 0.18],
+    ['contacts', T.half - LEAD],
+    ['jobs', T.the - LEAD],
+  ];
+  let k = 0;
+  for (let i = 0; i < cuts.length; i++) if (ft >= cuts[i][1]) k = i;
+  return { id: cuts[k][0], t0: cuts[k][1], t1: cuts[k + 1]?.[1] ?? T.end };
+}
+
+/** which screen the phone shows in a shot */
+function screenFor(id: Shot, t: number, T: BrTimes): ScreenId {
+  if (id === 'alert') return t < T.theres - 0.02 ? 'lock' : 'alert';
+  return (PHONE_SHOTS.includes(id) ? id : 'lock') as ScreenId;
+}
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+/** the held phone's resting frame (no handheld drift): the camera frames this, so the phone's tremor shows */
+function baseFrame(phone: MnPhone) {
+  const P = phone.poseOf('held');
+  const m = new THREE.Matrix4().compose(P.pos, P.quat, V(1, 1, 1));
+  const n = V(0, 0, 1).applyQuaternion(P.quat);
+  const up = V(0, 1, 0).applyQuaternion(P.quat);
+  const right = V(1, 0, 0).applyQuaternion(P.quat);
+  const pt = (u: number, v: number) => V((u - 0.5) * PHONE.screenW, (0.5 - v) * PHONE.screenH, PHONE.d / 2).applyMatrix4(m);
+  return { n, up, right, pt };
+}
+
+const lerpCam = (a: Cam, b: Cam, k: number): Cam => ({
+  u: lerp(a.u, b.u, k),
+  v: lerp(a.v, b.v, k),
+  size: lerp(a.size, b.size, k),
+  off: [lerp(a.off[0], b.off[0], k), lerp(a.off[1], b.off[1], k)],
+  tilt: [lerp(a.tilt[0], b.tilt[0], k), lerp(a.tilt[1], b.tilt[1], k)],
+  fov: lerp(a.fov, b.fov, k),
+});
+
+/** pose the camera on the held phone's screen */
+function phoneShot(ctx: SectionCtx, phone: MnPhone, c: Cam) {
+  const cin = ctx.cin;
+  const B = baseFrame(phone);
+  const target = B.pt(c.u, c.v);
+  const visH = (c.size / KIT.h) * PHONE.screenH;
+  const dist = visH / 2 / Math.tan(THREE.MathUtils.degToRad(c.fov) / 2);
+  const dir = B.n.clone().multiplyScalar(Math.cos(c.tilt[0]) * Math.cos(c.tilt[1])).addScaledVector(B.right, Math.sin(c.tilt[0])).addScaledVector(B.up, Math.sin(c.tilt[1])).normalize();
+  const pos = target.clone().addScaledVector(dir, dist);
+  const halfH = visH / 2;
+  const halfW = halfH * (cin.W / cin.H);
+  const look = target.clone().addScaledVector(B.right, -c.off[0] * halfW).addScaledVector(B.up, -c.off[1] * halfH);
+  cin.shot(pos, look, { fov: c.fov, focus: dist, aperture: dist * APERTURE });
+}
+
+/** the room's low-light phone-camera grade, drained */
+function gradeRoom(ctx: SectionCtx, sat: number, exposure = 1) {
+  const g = ctx.cin.grade;
+  g.grain = ROOM_GRADE.grain;
+  g.halation = ROOM_GRADE.halation;
+  g.bloom = ROOM_GRADE.bloom;
+  g.vignette = ROOM_GRADE.vignette;
+  g.aberration = ROOM_GRADE.aberration;
+  g.contrast = ROOM_GRADE.contrast;
+  g.lift = [...ROOM_GRADE.lift];
+  g.saturation = sat;
+  g.exposure = exposure;
+}
+
+const section: CinemaSection = {
+  async setup(ctx) {
+    const cin = ctx.cin;
+    const T = brTimes(ctx);
+    const phone = await MnPhone.create(cin, { room: true, hand: true });
+    ctx.group.add(phone.group);
+    phone.screen.draw = (c, t) => {
+      const shot = shotAt(T, t);
+      const id = screenFor(shot.id, t, T);
+      const drain = minJerk(seg(t, T[DRAIN.from], T[DRAIN.to]));
+      const gray = id === 'labs' ? drain : (GRAY[id] ?? 1);
+      // the orb's core shows on "for now" and "I made it"
+      const core = Math.max(seg(t, T.for - 0.05, T.for + 0.15) * (1 - seg(t, T.nowEnd + 0.3, T.nowEnd + 0.9)), seg(t, T.i - 0.05, T.made) * (1 - seg(t, T.madeEnd + 0.4, T.madeEnd + 1.0)));
+      drawBrScreen(id, c, t, T, { gray, core, breath: orbBreath(ctx.clock, t) });
+    };
+    ST.set(ctx, { T, phone });
+  },
+
+  prepare(ctx, t) {
+    const st = ST.get(ctx)!;
+    if (PHONE_SHOTS.includes(shotAt(st.T, t).id)) st.phone.prepare(t);
+  },
+
+  update(ctx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { T, phone } = st;
+    const cin = ctx.cin;
+    const t = sub.t;
+    const P = cin.portrait;
+    const shot = shotAt(T, sub.frameT);
+    const u = clamp01((t - shot.t0) / (shot.t1 - shot.t0));
+    const kick = ctx.clock.audio.kickP(t);
+    const isPhone = PHONE_SHOTS.includes(shot.id);
+    phone.group.visible = isPhone;
+    cin.scene.background = new THREE.Color(0x000000);
+    if (isPhone) {
+      // the thumb: taps the alibi chip (REPORT) and "Mild" (HEALTH); rests otherwise
+      let thumb = null;
+      let taps: number[] = [];
+      if (shot.id === 'report') {
+        const q = reportChip();
+        thumb = phone.tapAt(t, [{ x: q.x, y: q.y, t: reportTap(T) }]);
+        taps = [reportTap(T)];
+      } else if (shot.id === 'health') {
+        const n = BR_HEALTH.levels.length;
+        const sw = (HEALTH.card.w - 28) / n;
+        const x = HEALTH.card.x + 14 + BR_HEALTH.pick * sw + sw / 2;
+        const y = HEALTH.card.y + 84 + 22;
+        thumb = phone.tapAt(t, [{ x, y, t: T.sore + 0.02 }]);
+        taps = [T.sore + 0.02];
+      } else if (shot.id === 'alert') {
+        // the alert's buzz: three pulses
+        taps = [T.theres, T.theres + 0.14, T.theres + 0.28];
+      }
+      phone.update(t, { pose: 'held', thumb, taps, bright: 1 + 0.04 * kick });
+      // the camera
+      const c = CAMS[shot.id][P ? 'p' : 'l'];
+      let cam = lerpCam(c[0], c[1], minJerk(u));
+      if (shot.id === 'scan') {
+        const fa = screenAnchor('scan.footnote', KIT.h);
+        const k = minJerk(seg(t, T.it - SCAN_PUSH.lead, T.it - SCAN_PUSH.lead + SCAN_PUSH.dur));
+        cam = lerpCam(cam, { ...cam, u: fa.u, v: fa.v, size: SCAN_PUSH.size, off: [0, 0], tilt: [cam.tilt[0] * 0.5, cam.tilt[1] * 0.5] }, k);
+      } else if (shot.id === 'jobs') {
+        const ja = screenAnchor('jobs.last', KIT.h);
+        const k = minJerk(seg(t, T.barely - JOBS_PUSH.lead, T.barely - JOBS_PUSH.lead + JOBS_PUSH.dur));
+        cam = lerpCam(cam, { ...cam, u: ja.u, v: ja.v, size: JOBS_PUSH.size, off: [0, 0] }, k);
+      } else if (shot.id === 'report') {
+        const oa = screenAnchor('report.orb', KIT.h);
+        const k = minJerk(seg(t, T.i - REPORT_PUSH.lead, T.i - REPORT_PUSH.lead + REPORT_PUSH.dur));
+        cam = lerpCam(cam, { ...cam, u: oa.u - 0.12, v: oa.v + 0.08, size: REPORT_PUSH.size }, k);
+      }
+      phoneShot(ctx, phone, cam);
+      const drain = minJerk(seg(t, T[DRAIN.from], T[DRAIN.to]));
+      gradeRoom(ctx, shot.id === 'labs' ? lerp(1, DRAIN.roomSat, drain) : DRAIN.roomSat, 1 + 0.05 * kick);
+    } else {
+      // PLACEHOLDERS (the medium switches land next): a black frame
+      cin.shot(V(0, 0, 10), V(0, 0, 0), { fov: 30, focus: 10, aperture: 0 });
+      gradeRoom(ctx, DRAIN.roomSat);
+    }
+  },
+
+  hud(ctx, t) {
+    const st = ST.get(ctx)!;
+    const { T } = st;
+    const cin = ctx.cin;
+    const c = cin.hud;
+    const shot = shotAt(T, t);
+    const P = cin.portrait;
+    const out = 1 - seg(t, shot.t1 - CAP.fade, shot.t1);
+    const cap = (text: string, tIn: number, id: string) => {
+      const k = seg(t, tIn, tIn + 0.45) * out;
+      if (k <= 0) return;
+      const w = P ? cin.W - 128 : 640;
+      const h = P ? 92 : 78;
+      const r = P ? { x: 64, y: 150, w, h } : { x: 64, y: 64, w, h };
+      uiCaption(c, r, text, { k, id: `mini/br/${id}` });
+    };
+    if (shot.id === 'labs') cap(BR_LABS.caption, T.rivalEnd + CAP.in, 'cap-labs');
+    if (shot.id === 'chain') cap(BR_CHAIN.caption, T.chipsEnd + CAP.in, 'cap-chain');
+    if (shot.id === 'routes') cap(BR_ROUTES.caption, T.everyone, 'cap-routes');
+    if (shot.id === 'report') cap(BR_REPORT.caption, T.leakEnd + 0.1, 'cap-report');
+    if (shot.id === 'earth') cap(BR_EARTH.caption, T.runs, 'cap-earth');
+    if (shot.id === 'cure') cap(BR_CURE.caption, T.choose, 'cap-cure');
+    if (shot.id === 'contacts') cap(BR_CONTACTS.caption, T.goneEnd, 'cap-contacts');
+    if (shot.id === 'jobs') cap(BR_JOBS.caption, T.fill + 0.6, 'cap-jobs');
+    if (!PHONE_SHOTS.includes(shot.id)) {
+      c.fillStyle = 'rgba(199,166,255,0.6)';
+      c.font = '600 28px "Inter Tight"';
+      c.fillText(`br · ${shot.id} (building)`, 64, cin.H - 200);
+    }
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const st = ST.get(ctx);
+    const shot = st ? shotAt(st.T, t).id : 'labs';
+    const P = ctx.cin.portrait;
+    // landscape: the phone sits right of centre and the words sit on the dark room at the left;
+    // portrait: the phone fills the frame and the words sit low
+    if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.62, x: 0.27, width: 0.4, pulse: 0.3 };
+    return { ...VOICES, place: 'low', pulse: 0.3 };
+  },
+
+  samples: 8,
+  shutter: SHUTTER,
+};
+
 export default section;
