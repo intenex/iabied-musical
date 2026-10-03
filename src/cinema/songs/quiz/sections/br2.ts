@@ -16,6 +16,7 @@ import { Protein } from './br1-protein.ts';
 import { Medal, swingAt } from './br2-medal.ts';
 import { flyCard, dropAt, tagOnRod } from './br2-cards.ts';
 import { showMats } from './bonus-kit.ts';
+import { EndlessShaft } from './br2-tower.ts';
 
 /**
  * BRIDGE 2 · 137.9–151.5 · builder D. Storyboard: docs/storyboard-09.md (BR2).
@@ -62,10 +63,19 @@ const MEDAL_LEAD = 0.15;
 const CARD_AT = { predicted: new THREE.Vector3(-1.2, 1.78, 0.75), happened: new THREE.Vector3(1.2, 1.78, 0.75) };
 /** the house camera for the floor (clear of A's TV cameras: above their heads, off their axis) */
 const HOUSE = { l: new THREE.Vector3(0.0, 1.75, 6.6), p: new THREE.Vector3(0.0, 2.0, 8.6) };
-/** the crane: up the fly tower to this height (m), arriving face to face with the ceiling sign (A's, at y 74 on the back wall) */
-const CRANE_TOP = 71.5;
-/** the crane up the tower starts this long after "floor" */
-const CRANE_LAG = 0.3;
+/** the crane: from the foot of the shaft (over the plaques) up A's fly tower, braking just below its ceiling sign
+ *  (y 74 on the back wall), seen from below so the shaft climbs on above it; 9:16 lower, so the 11 m sign fits */
+const CRANE_FOOT = new THREE.Vector3(0, 2.8, 2.2);
+const CRANE_END = { l: new THREE.Vector3(0, 73.2, 3.2), p: new THREE.Vector3(0, 73.4, 8.6) };
+/** the hold frames the sign low in frame (aim this far above it), the shaft climbing on above it */
+const SIGN_AIM_UP = 0.6;
+/** the push in and tilt up starts TILT_LEAD before "floor" and takes TILT_DUR */
+const TILT_LEAD = 0.2;
+const TILT_DUR = 0.5;
+/** the climb ends (the brake) this long before the section's end: the hold on the sign */
+const CRANE_HOLD = 0.3;
+/** the climb starts this long after "floor" */
+const CRANE_LAG = 0.15;
 /** grade: the future comes back in colour */
 const GRADE = { satFrom: 0.32, satTo: 1.0 };
 
@@ -83,6 +93,7 @@ interface World {
   row: FloorRow;
   blue: THREE.PointLight;
   from: THREE.Vector3[];
+  shaft: EndlessShaft;
 }
 let W: World;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -166,29 +177,41 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const tgt = a.tgt.lerp(tw.tgt, u).lerp(floor.tgt, w);
     return { pos, tgt, fov: lerp(P ? 44 : 32, P ? 50 : 42, Math.max(u, w)), ap: lerp(0.004, 0.008, w), focus: w > 0.5 ? pos.distanceTo(V(0, 0.4, STUDIO.slots.floor.pos.z)) : pos.distanceTo(V(0, 1.75, 0.75)) };
   }
-  // F: down onto THE FLOOR, then the crane straight up the fly tower to face the ceiling sign far above
+  // F: square on THE FLOOR; on "floor!" a push in over the plaques tilting up into the fly tower, then the crane
+  // straight up the endless shaft, accelerating, braking at the far sign seen from just below it (the shaft
+  // climbs on above it into the dark)
   const rowC = W.row.anchor(2);
   const sign = V(0, STUDIO.slots.tower.sign.y, STUDIO.slots.tower.sign.z);
   const u = easeInOutCubic(seg(t, T.natures - 0.12, T.just));
-  const w = seg(t, T.floor + CRANE_LAG, T.t1 - 0.3);
-  // the rise: a hard acceleration off the floor, a long deceleration into the hold on the sign
-  const rise = w <= 0 ? 0 : 1 - Math.pow(1 - w, 3);
+  const v = easeInOutCubic(seg(t, T.floor - TILT_LEAD, T.floor + TILT_DUR));
+  const w = seg(t, T.floor + CRANE_LAG, T.t1 - CRANE_HOLD);
+  const rise = climbCurve(w);
   const a = { pos: P ? HOUSE.p.clone().add(V(2.3, 0, 0)) : HOUSE.l.clone().add(V(1.0, 0, 0)), tgt: P ? V(2.85, 0.9, 2.2) : V(1.42, 0.65, 2.2) };
   // square on the whole finished row, all five plaques under the lit header, the read-along on the dark riser below
   const b = { pos: P ? V(0.0, 2.0, 9.0) : V(0.0, 1.55, 6.9), tgt: P ? V(0, 0.75, 2.6) : V(0, 0.62, 2.7) };
-  // 9:16 holds the sign from farther back so its whole width fits
-  const high = P ? V(0, CRANE_TOP - 3, 9.5) : V(0, CRANE_TOP, 2.3);
-  const pos = a.pos.lerp(b.pos, u);
+  // the foot of the shaft: over the plaques, looking up the tower
+  const foot = CRANE_FOOT.clone();
+  const high = P ? CRANE_END.p.clone() : CRANE_END.l.clone();
+  const pos = a.pos.lerp(b.pos, u).lerp(foot, v);
   const tgt = a.tgt.lerp(b.tgt, u);
+  // looking up the back wall (about 55°; 9:16 a little less, its fov is taller): the rails and lantern rows
+  // converge toward a vanishing point just above the frame, so the shaft never shows an end
+  const upAim = (p: THREE.Vector3) => p.clone().add(P ? V(0, 16, -14) : V(0, 20, -14));
+  tgt.lerp(upAim(pos), v);
   if (w > 0) {
     pos.lerp(high, rise);
-    // tilt off the plaques to the shaft's back wall as it rises (the bulbs streak down past the lens), and
-    // arrive level with the sign: THE CEILING, with the tower still climbing on above it into the dark
-    const look = smooth(seg(w, 0, 0.3));
-    const wall = V(0, pos.y + 7, STUDIO.slots.tower.z0 + 0.2);
-    tgt.lerp(wall, look).lerp(sign, smooth(seg(w, 0.55, 0.95)));
+    tgt.copy(upAim(pos)).lerp(sign.clone().add(V(0, SIGN_AIM_UP, 0)), smooth(seg(w, 0.62, 0.97)));
   }
-  return { pos, tgt, fov: lerp(lerp(P ? 50 : 42, P ? 62 : 48, u), P ? 66 : 46, smooth(seg(w, 0, 0.5))), ap: w > 0 ? 0 : 0.008, focus: w > 0.1 ? pos.distanceTo(sign) : pos.distanceTo(rowC) };
+  const fov = lerp(lerp(P ? 50 : 42, P ? 62 : 48, u), P ? 72 : 54, v);
+  return { pos, tgt, fov: lerp(fov, P ? 66 : 46, smooth(seg(w, 0.6, 1))), ap: v > 0.2 ? 0 : 0.008, focus: v > 0.2 ? 40 : pos.distanceTo(rowC) };
+}
+
+/** the climb: accelerating up the shaft (you feel the distance), then a hard brake into the hold on the sign */
+function climbCurve(w: number) {
+  if (w <= 0) return 0;
+  if (w >= 1) return 1;
+  const k = 0.75;
+  return w < k ? 0.8 * Math.pow(w / k, 2.4) : 0.8 + 0.2 * (1 - Math.pow(1 - (w - k) / (1 - k), 3));
 }
 
 // ---------------------------------------------------------------- the section
@@ -215,7 +238,9 @@ const section: CinemaSection = {
     const blue = new THREE.PointLight(QZ.cherenkov, 0, 6, 1.5);
     ctx.group.add(blue);
     B.hostess.speak(ctx.clock.linesIn('br2').filter((l) => l.voice === 'lead'));
-    W = { B, protein, medal, alpha, narrow, pred, happ, row, blue, from: [] };
+    const shaft = new EndlessShaft(cin);
+    ctx.group.add(shaft.group);
+    W = { B, protein, medal, alpha, narrow, pred, happ, row, blue, from: [], shaft };
     W.from = printedChain();
   },
 
@@ -288,7 +313,8 @@ const section: CinemaSection = {
     const camP = cin.camera.position;
     W.alpha.set({ base: W.B.top.clone().add(V(ROD.alpha.x, 0, ROD.alpha.z)), up: up(snapT() + TAG_LAG), height: ROD.alpha.h, face: camP });
     W.narrow.set({ base: W.B.top.clone().add(V(ROD.narrow.x, 0, ROD.narrow.z)), up: up(T.narrow - 0.1), height: ROD.narrow.h, face: camP });
-    const tower = s === 'F' ? smooth(seg(t, T.floor, T.floor + 0.8)) : 0;
+    const tower = s === 'F' ? smooth(seg(t, T.floor - TILT_LEAD, T.floor + 0.4)) : 0;
+    W.shaft.update(t, { level: tower, haze: 1 });
     W.B.light(cin, t, {
       spot: s === 'F' ? 1 - 0.6 * tower : 1,
       haze: 1,
@@ -309,7 +335,7 @@ const section: CinemaSection = {
     G.bloom = 0.32 + 0.15 * g;
   },
 
-  shutter: (ctx, t) => (shotAt(t) === 'F' && t > T.floor + CRANE_LAG ? 0.35 : shotAt(t) === 'A' && t > snapT() && t < snapT() + 0.7 ? 0.3 : 0.5),
+  shutter: (ctx, t) => (shotAt(t) === 'F' && t > T.floor - TILT_LEAD ? 0.35 : shotAt(t) === 'A' && t > snapT() && t < snapT() + 0.7 ? 0.3 : 0.5),
 
   hud(ctx, t) {
     // the engraving spark on the medal: a hot point with a short glow in the overlay
