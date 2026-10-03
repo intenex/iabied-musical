@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Cinema } from '../cinema.ts';
 import { CellProg, cellAt, DRUM, di, LETTERS, type CellState } from './flapboard.ts';
 import { springKick, wobble } from '../kit/motion.ts';
+import { boxOf, type Box } from '../kit/contact.ts';
 import { fitText, drawFitted, fitWidth } from '../kit/fit.ts';
 import { loadCanvasFonts, CF } from './ic-studio.ts';
 import { QZ } from '../songs/quiz/palette.ts';
@@ -45,6 +46,7 @@ import { CARD, cardTexture } from './qz-puppets-parts.ts';
  *                   u = 1 hide it here and show it in her glove with pose.card = n)
  *   lectern.anchor('stack' | 'top' | 'front', out?)   world points
  *   lectern.cardFrame(out?) → Frame        the top card's frame (for a reach)
+ *   lectern.topBox() / podium.topBox() → Box   the tops as oriented boxes for kit/contact.ts probes
  *
  * ── THE VERDICT FLASH (every section's "Buzz!" and "Ding ding!") ────────
  *   In update():  const v = verdict(t, tHit, kind)            kind 'buzz' | 'ding'
@@ -357,6 +359,7 @@ export class Podium {
   private bulbMat!: THREE.MeshPhysicalMaterial;
   private renameKey = '';
   private name = '';
+  private topMesh!: THREE.Mesh;
   private anchors: Record<string, THREE.Object3D> = {};
 
   static async create(cin: Cinema, o: { name?: string } = {}) {
@@ -390,7 +393,8 @@ export class Podium {
       B.add(box(w, 0.018, d, this.trim, 0, y, 0));
     }
     // the top: black lacquer with a gold edge
-    B.add(box(S.w + 0.03, 0.035, S.d + 0.03, this.trim, 0, 0.98, 0));
+    this.topMesh = box(S.w + 0.03, 0.035, S.d + 0.03, this.trim, 0, 0.98, 0);
+    B.add(this.topMesh);
     B.add(box(S.w, 0.02, S.d, black, 0, 1.0, 0));
     // the front panel: a deeper turquoise inset with a gold frame
     const fz = (S.d * 0.87) / 2 + 0.004;
@@ -514,6 +518,12 @@ export class Podium {
     return this.anchors[name].getWorldPosition(out);
   }
 
+  /** the podium's top slab as an oriented box (world; kit/contact.ts probes) */
+  topBox(): Box {
+    const S = PODIUM_SIZE;
+    return boxOf(this.topMesh, { x: S.w + 0.03, y: 0.06, z: S.d + 0.03 }, 'podium-top');
+  }
+
   /** the buzzer dome's top point and its world normal (for a hand landing on it) */
   buzzerTop() {
     this.group.updateMatrixWorld(true);
@@ -531,6 +541,7 @@ export class Lectern {
   private cards: THREE.Mesh[] = [];
   private stack = new THREE.Group();
   private anchors: Record<string, THREE.Object3D> = {};
+  private topMesh!: THREE.Mesh;
 
   static async create(cin: Cinema) {
     const l = new Lectern();
@@ -559,7 +570,8 @@ export class Lectern {
     const top = new THREE.Group();
     top.position.set(0, S.h - 0.04, 0);
     top.rotation.x = S.slope;
-    top.add(box(S.w, 0.03, S.d, gold, 0, 0, 0));
+    this.topMesh = box(S.w, 0.03, S.d, gold, 0, 0, 0);
+    top.add(this.topMesh);
     top.add(box(S.w * 0.86, 0.006, S.d * 0.8, black, 0, 0.017, 0));
     // the lip that stops the cards sliding off toward her
     top.add(box(S.w * 0.86, 0.02, 0.012, gold, 0, 0.025, -S.d * 0.42));
@@ -614,6 +626,12 @@ export class Lectern {
   anchor(name: 'stack' | 'top' | 'front', out = new THREE.Vector3()) {
     this.group.updateMatrixWorld(true);
     return this.anchors[name].getWorldPosition(out);
+  }
+
+  /** the slanted top as an oriented box (world; kit/contact.ts probes), the card stack's thickness on it */
+  topBox(): Box {
+    const S = LECTERN_SIZE;
+    return boxOf(this.topMesh, { x: S.w, y: 0.03 + 0.03, z: S.d }, 'lectern-top');
   }
 
   cardFrame() {

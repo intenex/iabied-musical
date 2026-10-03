@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { minJerk, move, springKick, wobble } from '../kit/motion.ts';
 import type { Frame } from '../kit/motion.ts';
-import type { Sphere } from '../kit/contact.ts';
+import type { Sphere, Box } from '../kit/contact.ts';
 import { buildPuppetParts, type PuppetParts, type HandShape, HAND_SHAPES } from './qz-puppets-parts.ts';
 
 /**
@@ -93,6 +93,7 @@ import { buildPuppetParts, type PuppetParts, type HandShape, HAND_SHAPES } from 
  *   puppet.wristForPalm(side, p, n)   world wrist target that lays that palm flat on point p with
  *                                     normal n (for ik; e.g. slamming the buzzer)
  *   puppet.spheres() → Sphere[]       the hands' collision spheres for kit/contact.ts probes
+ *   puppet.cardBox() → Box | null     the held card's oriented box (probe the other fingers against it)
  *   puppet.height                     crown height at scale 1 (m)
  *
  * ── Built to be edited ───────────────────────────────────────────────────
@@ -758,6 +759,11 @@ export class Puppet {
   /** collision spheres of both hands (kit/contact.ts) */
   spheres(): Sphere[] {
     return this.P ? this.P.spheres() : [];
+  }
+
+  /** the held question card's oriented box (world; kit/contact.ts), or null */
+  cardBox(): Box | null {
+    return this.P ? this.P.cardBox() : null;
   }
 }
 

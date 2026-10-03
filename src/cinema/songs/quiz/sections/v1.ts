@@ -4,6 +4,7 @@ import type { SubFrame } from '../../../cinema.ts';
 import type { LyricLook } from '../../../kit/lyrics.ts';
 import { seg, smooth, lerp, shake, hit } from '../../../kit/anim.ts';
 import { move, springKick } from '../../../kit/motion.ts';
+import { contactCheck } from '../../../kit/contact.ts';
 import { VOICES } from '../look.ts';
 import { V1 } from '../copy.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio, type StudioState } from '../../../heroes/qz-studio.ts';
@@ -67,11 +68,14 @@ const DOME_OFF = 0.7;
 /** S1: on the hostess at her lectern, the tote board behind her */
 const S1_CAM = { l: { pos: new THREE.Vector3(-2.55, 1.52, 3.35), tgt: new THREE.Vector3(-3.78, 1.84, 0.7), fov: 34 }, p: { pos: new THREE.Vector3(-2.6, 1.55, 3.95), tgt: new THREE.Vector3(-3.72, 1.9, 0.75), fov: 52 } };
 const S1_PUSH = 0.35;
+/** S1 starts this far lower (m) on her lectern and tilts up with the card */
+const S1_TILT = 0.55;
 /** S2: the exhibit; on "tiny" the lens pushes toward the light (PUSH_TINY of the way) */
-const S2_CAM = { l: { pos: new THREE.Vector3(0.42, 1.4, 2.0), fov: 30 }, p: { pos: new THREE.Vector3(0.38, 1.45, 2.3), fov: 44 } };
+const S2_CAM = { l: { pos: new THREE.Vector3(0.42, 1.4, 2.0), fov: 30 }, p: { pos: new THREE.Vector3(0.3, 1.78, 2.55), fov: 40 } };
 const PUSH_TINY = 0.62;
 /** S3: the macro camera, relative to the LED (start → end), its lens */
-const S3_CAM = { l: { a: new THREE.Vector3(0.14, 0.065, 0.24), b: new THREE.Vector3(0.095, 0.05, 0.205), fov: 30 }, p: { a: new THREE.Vector3(0.12, 0.07, 0.3), b: new THREE.Vector3(0.08, 0.055, 0.26), fov: 42 } };
+/** (a third off the axis: looking into the lens, the cup, the chip and the wire show through the clear dome) */
+const S3_CAM = { l: { a: new THREE.Vector3(0.12, 0.075, 0.24), b: new THREE.Vector3(0.085, 0.055, 0.2), fov: 30 }, p: { a: new THREE.Vector3(0.1, 0.08, 0.3), b: new THREE.Vector3(0.07, 0.06, 0.25), fov: 40 } };
 const S3_APERTURE = 0.0022;
 /** S4: camera 2's roll-in (house floor), and our camera over its right shoulder */
 const CAM2_FROM = new THREE.Vector3(0.4, -1.0, 5.9);
@@ -95,7 +99,7 @@ const SCOPE_FOV = { l: 30, p: 44 };
 /** S9a: the researchers' phone and the light */
 const S9A_CAM = { l: { pos: new THREE.Vector3(-0.42, 1.3, 2.05), fov: 30 }, p: { pos: new THREE.Vector3(-0.4, 1.36, 2.35), fov: 44 } };
 /** S12: low on the apron, plaque 1 (offset from its face: right, up, out) */
-const S12_OFF = { l: new THREE.Vector3(0.75, -0.08, 1.75), p: new THREE.Vector3(0.45, -0.05, 2.2) };
+const S12_OFF = { l: new THREE.Vector3(0.75, -0.08, 1.75), p: new THREE.Vector3(0.4, -0.02, 2.9) };
 const S12_FOV = { l: 30, p: 46 };
 /** how far ahead of the next line a cut lands (s), and the decode's pace (bytes over the phrase) */
 const CUT = 0.12;
@@ -373,13 +377,14 @@ const section: CinemaSection = {
     if (s === 'S1') {
       const c = S1_CAM[k];
       pos = c.pos.clone().addScaledVector(c.tgt.clone().sub(c.pos).normalize(), S1_PUSH * move(t, T.t0, T.oneEnd + 0.3, { pIn: 1.6, pOut: 2.4 }));
-      tgt = c.tgt.clone();
+      // tilt up from her lectern (she takes the card) with the card as it rises on "one"
+      tgt = c.tgt.clone().add(new THREE.Vector3(0, -S1_TILT * (1 - move(t, T.question + 0.3, T.one, { pIn: 1.8, pOut: 2.4 })), 0.15 * (1 - smooth(seg(t, T.question + 0.3, T.one)))));
       fov = c.fov;
       aperture = 0.01;
       focus = pos.distanceTo(hHead);
     } else if (s === 'S2') {
       const c = S2_CAM[k];
-      const center = PLINTH_TOP.clone().add(new THREE.Vector3(0.0, 0.08, 0.0));
+      const center = PLINTH_TOP.clone().add(new THREE.Vector3(0.0, cin.portrait ? 0.05 : 0.08, 0.0));
       const push = move(t, T.tiny - 0.05, T.power - 0.05, { pIn: 2.2, pOut: 1.4 }) * PUSH_TINY;
       tgt = center.clone().lerp(P.led, smooth(seg(t, T.tiny - 0.1, T.power - 0.1)));
       pos = c.pos.clone().lerp(P.led, push);
@@ -389,10 +394,9 @@ const section: CinemaSection = {
       focus = pos.distanceTo(tgt);
     } else if (s === 'S3') {
       const c = S3_CAM[k];
-      const led = MACRO_AT.clone().add(new THREE.Vector3(0, 0, 0.012));
       const m = smooth(u);
       pos = MACRO_AT.clone().add(c.a.clone().lerp(c.b, m));
-      tgt = led.clone().add(new THREE.Vector3(0.004, 0, 0));
+      tgt = st.macro.anchor('chip').lerp(st.macro.anchor('tip'), 0.3);
       fov = c.fov;
       aperture = S3_APERTURE;
       focus = pos.distanceTo(st.macro.anchor('chip'));
@@ -482,6 +486,10 @@ const section: CinemaSection = {
     st.skeptic.update(t, { pos: st.sPos, yaw: STUDIO.slots.podiumYaw, frameT: ft, ...skepticPose(T, t, sLook) });
     st.podium.update(t, { score: 0, answer: smooth(seg(t, T.not, T.not + 0.06)) * (1 - smooth(seg(t, T.buzz + 0.6, T.buzz + 1.0))), buzz: buzzLamp(t, T.buzz) });
     st.lectern.update(t, { taken: ft >= T.question + 0.22 ? 1 : 0 });
+    // contact QA (only with ?qacontact=1): her glove never passes through the card she holds or the lectern
+    // she takes it from; his hands never through his podium (the thumb and index may pinch the card)
+    contactCheck('v1 hostess', t, () => st.hostess.spheres(), () => [st.lectern.topBox(), ...(st.hostess.cardBox() ? [st.hostess.cardBox()!] : [])], { allow: [{ box: 'card', parts: ['L.thumb.', 'L.index.'], depth: 0.004 }], tol: 0.002 });
+    contactCheck('v1 skeptic', t, () => st.skeptic.spheres(), () => [st.podium.topBox()], { tol: 0.002 });
     // ---- the exhibit, the macro, the scope
     const led = ledSignal(t);
     st.ex.update(t, { tags: [T.phone, T.speaker, T.power], led, screen: 1, rigAt: T.humans - 0.12, rigScreen: 1 });

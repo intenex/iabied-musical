@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Sphere } from '../kit/contact.ts';
+import { boxOf, type Sphere, type Box } from '../kit/contact.ts';
 import { fitText, drawFitted } from '../kit/fit.ts';
 import { loadCanvasFonts, CF } from './ic-studio.ts';
 import { QZ } from '../songs/quiz/palette.ts';
@@ -168,6 +168,8 @@ export interface PuppetParts {
   /** finger shape; wrist = the hand bone's local rotation (keeps the hand's forearm stub along the forearm) */
   setHand(side: Side, h: HandShape, wrist?: THREE.Quaternion): void;
   spheres(): Sphere[];
+  /** the held card's oriented box (world), or null when no card is shown */
+  cardBox(): Box | null;
 }
 
 // ---------------------------------------------------------------- geometry, meshed once per page in workers
@@ -846,6 +848,11 @@ export async function buildPuppetParts(kind: PuppetKind, o: { env?: THREE.Textur
     spheres() {
       root.updateMatrixWorld(true);
       return [...hands.L.spheres('L'), ...hands.R.spheres('R')];
+    },
+    cardBox() {
+      if (!card.visible) return null;
+      root.updateMatrixWorld(true);
+      return boxOf(cardBody, { x: CARD.w, y: CARD.t, z: CARD.h }, 'card');
     },
   };
 }

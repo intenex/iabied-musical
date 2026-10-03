@@ -81,6 +81,56 @@ npx tsx render/qa-fit.ts --video quiz-3d --from 0 --to 32
 
 ## B · V1 (builder B)
 
+Files: `sections/v1.ts` (the 14 shots, cameras, lights, puppets' performance, HUD, lyric placement; every tweakable at the top), `v1-time.ts` (every word time, found by lyric text, with fallbacks), `v1-exhibit.ts` (the phone, hub, speaker and its power light, the brass tags, the researchers' phone on its tripod; `ledSignal`), `v1-led.ts` (the LED macro set, built 20× below the deck), `v1-scope.ts` (the oscilloscope: CRT canvas, graticule, readout), `v1-hud.ts` (supers, part labels), `v1-props.ts` (materials, the brass tag), `v1-dev.ts` (puppet look-dev, not in the film). Shared heroes: `heroes/qz-puppets.ts` (+ `-parts`, `-sculpt`, `-mesh`, `-mat`, `-worker`) and `heroes/qz-podium.ts`. Words: copy.ts `V1`, `PUPPETS`, `PODIUM`.
+
+### Shot table (v1, 32.08–54.98; shots are chosen by the frame's time)
+| time | shot | on screen | file | copy | constants |
+|---|---|---|---|---|---|
+| 32.08 | S1 "Question one!" | the hostess takes card 1 from her lectern (`take`), holds it up on "one" (`cardUp`, its face out); QUESTION 1 lands on the tote board; the WOULD IT? panel stays face down; the plinth rises | `v1.ts` | `V1.question`, `PUPPETS.card` | `S1_CAM`, `S1_PUSH`, `PLINTH_RISE` |
+| 33.40 | S2 "A phone is plugged into a speaker with a tiny…" | the exhibit under the jar; brass tags spring up on "phone", "speaker" (and "power"); on "tiny" the lens pushes at the light | `v1.ts`, `v1-exhibit.ts` | `V1.tags`, `V1.phone` | `S2_CAM`, `PUSH_TINY`, `EX`, `EX_SCALE` |
+| 35.94 | S3 "…power light" | the 3 mm LED macro (lens, cup, chip, wire), instrument labels | `v1-led.ts` | `V1.macro` | `S3_CAM`, `S3_APERTURE`, `MACRO_SCALE` |
+| 37.50 | S4 "Film that light and nothing else:" | camera 2 rolls in, its turret turns on "light"; over its shoulder its viewfinder shows only the light; focus racks to it on "nothing else" | `v1.ts` | `V1.filmIt`, `V1.viewfinder` | `CAM2_FROM`, `CAM2_TO`, `S4_OVER` |
+| 39.76 | S5a "can you steal the phone's secret…" | the phone's lock screen (padlock, SECRET CODE ••••••••) | `v1-exhibit.ts` | `V1.phone` | `S5A_DIST`, `S5A_FOV` |
+| 41.50 | S5b "…code tonight?" | the hostess presents the question to the skeptic (looks at him on "tonight") | `v1.ts` | | `S5B_CAM` |
+| 42.96 | S6 SKEPTIC "Pfft! Obviously not! …" | the scoff and raised brow on "Pfft", chin up on "Obviously not!", NO lamp on "not", points at the light on "little light", waves it off on "spill" | `v1.ts` (`skepticPose`) | `PODIUM.answer` | `S6_CAM` |
+| 46.36 | S7 "Buzz!" | the verdict flash (red ✕, kick), buzzer lamp; he flinches | `v1.ts`, `qz-podium.ts` | | `S7_CAM`, `VERDICT` |
+| 46.97 | S8 "It flickers with the secret," | the oscilloscope fills the frame: CH 1 dips with the phone's work; the super says what it means | `v1-scope.ts` | `V1.scope`, `V1.flicker` | `S8_DIST`, `SCOPE` |
+| 48.54 | S9a "and some humans…" | the researchers' phone pops up on its tripod, filming the light | `v1-exhibit.ts` | `V1.camPhone` | `S9A_CAM`, `EX.rig` |
+| 49.70 | S9b "…read it with a phone!" | CH 2 shows the bits read; the readout spells SECRET CODE: 3F 9A …; REAL RESEARCHERS DID THIS · 2023 | `v1-scope.ts` | `V1.decode`, `V1.researchers` | `S9B_DIST` |
+| 50.86 | S10 SKEPTIC "I thought this show stuck to the facts!" | the protest finger, leaning in | `v1.ts` | | `S10_CAM` |
+| 52.68 | S11 "That's the fact!" | the hostess's delighted reveal (smile, brow, lean, `present`) | `v1.ts` (`hostessPose`) | | `S11_CAM` |
+| 53.78 | S12 "It's already known!" | low on the apron: plaque 1 slams in on "known" (builder E's FloorRow), she winks; SO A SUPERINTELLIGENCE COULD DO IT TOO | `v1.ts` | `V1.ai`, `SHARED.plaques` | `S12_OFF`, `S12_FOV` |
+
+### THE PUPPETS (`heroes/qz-puppets.ts`; the full API is its header)
+- `new Puppet('hostess' | 'skeptic', { env })`, `await p.ready` (sculpts mesh once per page in Web Workers, ~3–7 s), `p.speak(lines)` (replacement mouths per syllable from the word times).
+- Every sub-frame: `p.update(t, { pos, yaw, frameT: sub.frameT, look, lookAmt, lean, sway, twist, nod, tilt, arms: 'present' | { mix } | armsAt(t, [[tWord, pose], …]), ik: { R, wR }, hands, smile, wink, brow, browL, browR, blink, eyesOpen, mouth, talk, card, cardText, cardFace, mic, breathe, visible })`.
+- Arm poses: rest, present, cardUp, mic, point, crossArms, scoff, protest, slam, shrug, podium, take, wave. A held-up card turns its face to the audience by itself (`cardFace` overrides).
+- Queries: `anchor('head' | 'eyes' | 'mouth' | 'chest' | 'top' | 'handL' | 'handR' | 'card' | 'mic' | 'feet')`, `grip(side)`, `wristForPalm(side, p, n)`, `spheres()`, `cardBox()`.
+- Never pass `cin.camera` as `look` (it holds the previous frame at sub-frame start): pass the shot's computed camera position.
+
+### THE PODIUM, LECTERN AND VERDICTS (`heroes/qz-podium.ts`)
+- `await Podium.create(cin, { name })`, `place({ pos, yaw })`, `update(t, { score, renameAt: { text, t }, answer, buzz, press, lights, flapGlow })`, `anchor(name)`, `buzzerTop()`, `topBox()`.
+- `await Lectern.create(cin)`, `place`, `update(t, { taken, lift })`, `anchor`, `cardFrame()`, `topBox()`.
+- Verdict: `verdict(t, tHit, 'buzz' | 'ding')` (add `kick` to the camera, pass `roll`), `applyVerdictGrade(cin, v)`, `drawVerdict(cin, t, tHit, kind)` in hud, `buzzLamp(t, tHit)`.
+
+### Recipes
+- **Move a hit:** every hit is a word time in `v1-time.ts` (`v1Times`); change the shot's offset constant in `v1.ts` (e.g. `CUT`, the `shots()` list, `PUSH_TINY`), never a bare second.
+- **Change a word:** copy.ts `V1` (tags, macro labels, scope plate, supers, the decoded bytes `V1.decode.bytes` also drive the scope's bits), `PUPPETS.card`, `PODIUM`.
+- **Reframe a shot:** its `S*_CAM` constant (l = 16:9, p = 9:16).
+- **The puppets' acting:** `hostessPose` / `skepticPose` in `v1.ts` (arm keys on words, brow, lean, nod, wink).
+- **Puppet look:** sculpts in `heroes/qz-puppets-sculpt.ts` (one comment per primitive), colours per region `LOOK` in `qz-puppets-parts.ts`, surface media in `qz-puppets-mat.ts`. Look-dev sheet: `npx tsx render/frames.ts --video quiz-3d --at 40,40.1,…,41.1 --q "&qzdev=hostess&qzsheet=1&qzlook=0,1.6,9" --sheet`.
+
+### Re-render
+```bash
+npx tsx render/frames.ts --video quiz-3d --at 32.5,34.0,36.7,38.5,40.5,41.8,43.5,46.5,47.5,49.4,50.7,51.6,53.3,54.6 --out /tmp/v1 --sheet
+npx tsx render/frames.ts --video quiz-3d --w 1080 --h 1920 --at 32.5,34.0,36.7,38.5,40.5,41.8,43.5,46.5,47.5,49.4,50.7,51.6,53.3,54.6 --out /tmp/v1p --sheet
+npx tsx render/qa-fit.ts --video quiz-3d --from 31.5 --to 55          # and with --w 1080 --h 1920
+npx tsx render/qa-contact.ts --video quiz-3d --from 32 --to 55
+```
+
+### Known issues
+- Camera 2's hood (builder A, `qz-house.ts`) is a solid box over its viewfinder; v1 hangs its own viewfinder face on the hood's back (WORKAROUND in `v1.ts` setup).
+
 ## C · V2 + V3 (builder C)
 
 Files (all in `sections/`): `v2.ts` (question two: the gutted computer) + `v2-time.ts` (word times; also exports the shared `findLine` / `wordT` / `wordEnd`), `v2-computer.ts` (the computer exhibit: case, board, chips, parts on springs, the REMOVED bin and its brass tags, the slamming panel, the SEALED band, and its X-ray density materials), `v2-radio.ts` (the radio rings and the phone on its stand), `v2-xray.ts` (the X-ray film around the case: label, lead marker, ruler, DO NOT OPEN, grease-pencil ring/arrow/label), `v2-hud.ts` (the show's caption card, chips and v2's part cards `partCard()`, both sections), `v2-props.ts` (brass/chrome/lacquer materials, the studio-ish env, fitted printed `plate()`s, both sections). `v3.ts` (question three: the smallest factory) + `v3-time.ts`, `v3-blueprint.ts` (HIS GUESS: the pull-down blueprint chart and its self-drawing sheet), `v3-lawn.ts` (behind the back door: sky, lawn, sun, the daylight shafts and floor patch pouring in through the door, exhibit 3's blade under the brass magnifier), `v3-plate.ts` (PLATE 9: the open textbook on the grass, CMYK halftone shader, the dividing algae cell). Words: `copy.ts` C block (`V2`, `V3`). Heroes used: A's `qz-studio.ts` (set, board, plinth, door, outside, lights, signs, audience), B's `qz-puppets.ts` + `qz-podium.ts` (hostess, skeptic, podium, lectern, verdict flash), E's `qz-plaques.ts` (FloorRow: plaque 2 lands on v2 "Humans", plaque 3 on v3 "Ooooh!"). Every hit is keyed to a sung word through `v2-time.ts` / `v3-time.ts` (their `FB_*` seconds are only fallbacks). Shots are chosen by the frame's time (`sub.frameT`), so no frame blends two shots.

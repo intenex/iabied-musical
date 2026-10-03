@@ -43,13 +43,13 @@ export class LedMacro {
     panelShape.lineTo(30 * K, 18 * K);
     panelShape.lineTo(-30 * K, 18 * K);
     const hole = new THREE.Path();
-    hole.absarc(0, 0, 2.3 * K, 0, Math.PI * 2, true);
+    hole.absarc(0, 0, 1.85 * K, 0, Math.PI * 2, true);
     panelShape.holes.push(hole);
     const panel = new THREE.Mesh(new THREE.ExtrudeGeometry(panelShape, { depth: 2 * K, bevelEnabled: false, curveSegments: 48 }), phys(env, { color: 0x1d1e21, roughness: 0.7, env: 0.2 }));
     panel.position.z = -2 * K;
     G.add(panel);
     // the chrome bezel ring round the light
-    const bezel = new THREE.Mesh(new THREE.TorusGeometry(2.55 * K, 0.55 * K, 16, 64), chrome);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(2.05 * K, 0.32 * K, 16, 64), chrome);
     bezel.position.z = 0.2 * K;
     G.add(bezel);
     // ---- the epoxy body: a 3 mm cylinder with a domed top, axis along +z, the dome 3.6 mm proud of the panel
@@ -66,14 +66,15 @@ export class LedMacro {
     }
     const lathe = new THREE.LatheGeometry(prof, 64);
     lathe.rotateX(Math.PI / 2); // the lathe's y axis → +z
-    const epoxy = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0xd8ffe2), roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.01, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.FrontSide });
+    const epoxy = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0x000000), roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.01, transparent: true, opacity: 1, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending });
     epoxy.envMap = env;
-    epoxy.envMapIntensity = 1.6;
+    epoxy.envMapIntensity = 0.7;
+    // (additive and black: the clear epoxy shows only its reflections and a faint green tint, the parts read through it)
     const dome = new THREE.Mesh(lathe, epoxy);
     dome.renderOrder = 5;
     G.add(dome);
     // a faint green glow filling the epoxy (light scattering inside it)
-    this.glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(QZ.led), transparent: true, opacity: 0.025, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide });
+    this.glowMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(QZ.led), transparent: true, opacity: 0.018, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.BackSide });
     const glow = new THREE.Mesh(lathe.clone().scale(0.97, 0.97, 0.99), this.glowMat);
     glow.renderOrder = 4;
     G.add(glow);
@@ -113,8 +114,8 @@ export class LedMacro {
     this.inner = new THREE.PointLight(new THREE.Color(QZ.led), 0.02, 6 * K, 2);
     this.inner.position.set(0.5 * K, 0, -0.9 * K);
     G.add(this.inner);
-    const key = new THREE.SpotLight(0xe8eeff, 3, 0, 0.5, 0.6, 1.5);
-    key.position.set(-0.25, 0.22, 0.3);
+    const key = new THREE.SpotLight(0xe8eeff, 3.5, 0, 0.5, 0.6, 1.5);
+    key.position.set(0.05, 0.3, 0.32);
     key.target.position.set(0, 0, 0);
     G.add(key, key.target);
     const rim = new THREE.SpotLight(0xffc890, 2.5, 0, 0.6, 0.6, 1.5);
@@ -140,7 +141,7 @@ export class LedMacro {
     this.group.visible = o.show;
     const g = o.glow ?? 1;
     this.chipMat.emissiveIntensity = 9 * g;
-    this.glowMat.opacity = 0.025 * g;
+    this.glowMat.opacity = 0.018 * g;
     this.inner.intensity = 0.02 * g;
   }
 
