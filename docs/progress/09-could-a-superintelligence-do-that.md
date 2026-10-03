@@ -88,10 +88,6 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 
 ## Next step
 
-**All five builders SIGNED OFF** (2026-10-02 23:20: the director reviewed v1 at full size in both aspects at HEAD; every row 4+, B's rubric table is in `09-notes/qz-b.md`). The EDIT.md Release section is filled in (acad4d6).
+**RELEASED r1 (2026-10-03 00:25 PDT).** Rendered from a worktree at 41aa388 (both aspects, 5748 frames each); HLS at `out/films-site/could-a-superintelligence-do-that/r1` deployed to Cloudflare (`iabied-films`, deployment 59c25fb0); 720p fallbacks in `public/films/`; catalog `film` entry with `minutes: 3.2` (8ef7b91); Vercel production deploy aliased to https://iabied-musical.vercel.app. Verified: both master playlists 200, the live bundle points at r1, fallbacks 200. Phone cuts sent to the user (highlights from 151.5 and the full film at 540p, both aspects).
 
-Remaining:
-1. Seams pass: section-boundary frames in both aspects; `npx tsx render/qa-fit.ts --video quiz-3d` (whole film, both aspects).
-2. **Release r1** per docs/11-editing.md "Re-release": worktree at HEAD, vite build to `out/dist-rc`, preview on :5180, render both aspects (`quiz-3d_final_1920x1080.mp4`, `_1080x1920.mp4`), `phone.sh` at 151.5, `hls.sh` into `out/films-site/could-a-superintelligence-do-that/r1`, the 720p fallbacks, wrangler deploy (never `--force`), the catalog `film` entry with `minutes: 3.2`, the vercel deploy.
-3. Verify live, then send the phone cuts to the user with SendUserFile.
-4. After release: tidy the TvCam viewfinder hood in qz-house.ts (a solid box).
+Open after release: tidy the TvCam viewfinder hood in qz-house.ts (a solid box); v1 works around it.
