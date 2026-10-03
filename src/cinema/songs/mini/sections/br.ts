@@ -9,11 +9,14 @@ import { minJerk } from '../../../kit/motion.ts';
 import { MnPhone, PHONE, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
 import { orbBreath } from '../../../heroes/mn-orb.ts';
 import { caption as uiCaption, UI as KIT } from '../../../heroes/mn-ui.ts';
+import { MN } from '../palette.ts';
 import { brTimes, type BrTimes } from './br-time.ts';
 import { drawBrScreen, screenAnchor, reportTap, reportChip, HEALTH, type ScreenId } from './br-ui.ts';
 import { BR_HEALTH } from '../copy.ts';
 import { RouteMap, SPREAD } from './br-route.ts';
 import { NightEarth, type EarthView } from './br-earth.ts';
+import { LabelPrinter, LABEL } from './br-label.ts';
+import { MnOrb } from '../../../heroes/mn-orb.ts';
 
 /**
  * BRIDGE · ≈127.2–166.2 · THE PLAGUE, THE CURE, THE CHOICE (builder D). Felt
@@ -180,6 +183,20 @@ const EARTH_CAM: { l: [EarthView, EarthView]; p: [EarthView, EarthView] } = {
   ],
 };
 const EARTH_GRADE = { sat: 1.0, exposure: 1.08 };
+/** CURE: where the counter is (world, far from the other sets); the orb behind the printer (offset from the counter
+ *  origin, radius); the camera low at the front (offset from the slot) looking at the strip just past the slot, a
+ *  slow push; the orb's core; when each label feeds out (the queue in BR_CURE: YOU, a blank on "choose", one on
+ *  "who", a blank on "them", one more) */
+const CURE_AT = V(-400, 0, 0);
+const CURE_ORB = { off: { l: V(1.85, 0.32, 0.35), p: V(0.85, 0.78, -0.6) }, r: 0.55, core: 0.32, coreFlare: 0.5, glow: 0.55 };
+const CURE_CAM = {
+  l: { a: V(-0.15, 1.45, 2.7), b: V(-0.05, 1.3, 2.4), look: V(0.55, 0.05, 0.75), fov: 36 },
+  p: { a: V(0.1, 1.9, 3.3), b: V(0.15, 1.75, 3.0), look: V(0.45, 0.1, 0.55), fov: 48 },
+  aperture: 0.012,
+};
+/** each label's feed starts this long before its word (find, choose, gets, them-end) and takes `dur` s; `start` = how far the first is out at the cut */
+const CURE_FEED = { dur: 0.36, lead: [0.12, 0.1, 0.05, -0.05], start: 0.55 };
+const CURE_GRADE = { sat: 0.8, exposure: 1.0 };
 /** the aperture as a fraction of the camera distance (shallow phone-camera focus) */
 const APERTURE = 0.006;
 /** captions: in this long after their word, out over the last fade s of the shot */
@@ -189,6 +206,7 @@ const SHUTTER = 0.5;
 
 type Shot = 'labs' | 'chain' | 'alert' | 'routes' | 'report' | 'health' | 'scan' | 'earth' | 'cure' | 'contacts' | 'jobs';
 void SPREAD;
+void LABEL;
 const PHONE_SHOTS: Shot[] = ['labs', 'chain', 'alert', 'report', 'health', 'scan', 'contacts', 'jobs'];
 
 interface St {
@@ -196,6 +214,9 @@ interface St {
   phone: MnPhone;
   routes: RouteMap;
   earth: NightEarth;
+  cure: LabelPrinter;
+  orb: MnOrb;
+  orbLight: THREE.PointLight;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -238,6 +259,15 @@ function earthView(T: BrTimes, t: number, P: boolean): EarthView {
     fov: lerp(a.fov, b.fov, k),
     roll: lerp(a.roll ?? 0, b.roll ?? 0, k),
   };
+}
+
+/** how many labels have fed out at t (each a short burst, keyed to the words) */
+function cureFeed(T: BrTimes, t: number) {
+  const starts = [T.find, T.choose, T.gets, T.themEnd].map((w, k) => w - CURE_FEED.lead[k]);
+  // the first label finishes coming out on "find"; each later one feeds a whole label
+  let f = CURE_FEED.start + (1 - CURE_FEED.start) * minJerk(seg(t, starts[0], starts[0] + CURE_FEED.dur));
+  for (let k = 1; k < starts.length; k++) f += minJerk(seg(t, starts[k], starts[k] + CURE_FEED.dur));
+  return f;
 }
 
 /** the overprint's two waves: the direct routes on "You'll probably catch it", the connections on "Almost everyone will" */
@@ -334,7 +364,16 @@ const section: CinemaSection = {
     ctx.group.add(routes.group);
     const earth = new NightEarth(cin);
     ctx.group.add(earth.group);
-    ST.set(ctx, { T, phone, routes, earth });
+    const cure = new LabelPrinter(cin);
+    cure.group.position.copy(CURE_AT);
+    cure.group.updateMatrixWorld(true);
+    ctx.group.add(cure.group);
+    const orb = new MnOrb();
+    ctx.group.add(orb.mesh);
+    // the orb's pastel light on the strip and the printer
+    const orbLight = new THREE.PointLight(new THREE.Color(MN.lilac), 6, 12, 2);
+    ctx.group.add(orbLight);
+    ST.set(ctx, { T, phone, routes, earth, cure, orb, orbLight });
   },
 
   prepare(ctx, t) {
@@ -357,6 +396,9 @@ const section: CinemaSection = {
     phone.group.visible = isPhone;
     st.routes.group.visible = shot.id === 'routes';
     st.earth.group.visible = shot.id === 'earth';
+    st.cure.group.visible = shot.id === 'cure';
+    st.orb.mesh.visible = shot.id === 'cure';
+    st.orbLight.visible = shot.id === 'cure';
     cin.scene.background = new THREE.Color(0x000000);
     if (isPhone) {
       // the thumb: taps the alibi chip (REPORT) and "Mild" (HEALTH); rests otherwise
@@ -426,9 +468,24 @@ const section: CinemaSection = {
       cin.grade.halation = 0.28;
       cin.grade.vignette = 0.5;
     } else {
-      // PLACEHOLDERS (the medium switches land next): a black frame
-      cin.shot(V(0, 0, 10), V(0, 0, 0), { fov: 30, focus: 10, aperture: 0 });
-      gradeRoom(ctx, DRAIN.roomSat);
+      // CURE: the label printer and the orb
+      const feed = cureFeed(T, t);
+      st.cure.update(t, feed);
+      const oc = CURE_AT.clone().add(P ? CURE_ORB.off.p : CURE_ORB.off.l);
+      const flare = seg(t, T.choose - 0.05, T.choose + 0.2) * (1 - seg(t, T.them, T.themEnd + 0.4));
+      st.orb.update({ center: oc, radius: CURE_ORB.r, t, breath: orbBreath(ctx.clock, t), core: CURE_ORB.core + CURE_ORB.coreFlare * flare, glow: CURE_ORB.glow, spin: t * 0.2 });
+      st.orbLight.position.copy(oc).add(V(-0.3, 0.25, 0.2));
+      st.orbLight.intensity = 0.9 + 2.2 * flare;
+      const c = P ? CURE_CAM.p : CURE_CAM.l;
+      const slot = st.cure.slot;
+      const pos = slot.clone().add(c.a.clone().lerp(c.b, minJerk(u)));
+      const look = slot.clone().add(c.look);
+      // focus on the strip's newest label; the orb behind stays a soft glowing presence
+      const lp = st.cure.labelPoint(Math.max(0, Math.ceil(feed) - 1), 0.5, 0.5, feed);
+      cin.shot(pos, look, { fov: c.fov, focus: pos.distanceTo(lp), aperture: CURE_CAM.aperture });
+      gradeRoom(ctx, CURE_GRADE.sat, CURE_GRADE.exposure);
+      cin.grade.grain = 0.07;
+      cin.grade.vignette = 0.45;
     }
   },
 
@@ -467,11 +524,6 @@ const section: CinemaSection = {
         tag(c, cin.W, q.x, q.y, BR_EARTH.hoard, ta, P);
       }
     }
-    if (shot.id === 'cure') {
-      c.fillStyle = 'rgba(199,166,255,0.6)';
-      c.font = '600 28px "Inter Tight"';
-      c.fillText(`br · ${shot.id} (building)`, 64, cin.H - 200);
-    }
   },
 
   lyrics(ctx, t): LyricLook {
@@ -481,6 +533,8 @@ const section: CinemaSection = {
     // landscape: the phone sits right of centre and the words sit on the dark room at the left;
     // portrait: the phone fills the frame and the words sit low
     if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.62, x: 0.27, width: 0.4, pulse: 0.3 };
+    // the cure: the words sit under the orb, right of the labels
+    if (!P && shot === 'cure') return { ...VOICES, place: 0.86, x: 0.7, width: 0.5, pulse: 0.3 };
     return { ...VOICES, place: 'low', pulse: 0.3 };
   },
 
