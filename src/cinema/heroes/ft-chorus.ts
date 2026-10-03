@@ -60,8 +60,8 @@ import { SHARED, CHORUS_KIT } from '../songs/try/copy.ts';
  *   ---- the copier
  *   const cop = await Copier.create(cin, { env? })
  *     cop.group                             origin = floor centre of the body, front = +z, the output slot on −x.
- *                                           Body ≈ 0.62 × 0.30 × 0.48 m; the glass is on top (y = Copier.H)
- *     cop.update({ t, scan?: 0..1 the bar's pass, lid?: 0..1 open, lcd?: string (SHARED.copier.left), lcdOn?: 0..1,
+ *                                           Body ≈ 0.64 × 0.30 × 0.50 m; Copier.GX/GZ/GW/GD = the platen glass; the glass is on top (y = Copier.H)
+ *     cop.update({ t, scan?: 0..1 the bar's pass, lid?: 0..1 open, glass?: opacity (0.82; ~0.1 for the under-glass view), lcd?: string (SHARED.copier.left), lcdOn?: 0..1,
  *                  start?: 0..1 the START key's glow, out?: 0..1 a sheet sliding out of the slot (its texture = sheetTex) })
  *     cop.glassWorld(u, v) → Vector3        a point on the glass (u, v in 0..1 across x, z)
  *     cop.slotWorld() / cop.lcdWorld()      world points (after update)
@@ -524,7 +524,7 @@ export function notebookArt(o: { w?: number; h?: number; seed?: number; cards?: 
  */
 export function xerox(src: HTMLCanvasElement, o: { skew?: number; gen?: number; surround?: number; seed?: number; streaks?: number } = {}) {
   const gen = o.gen ?? 1;
-  const sur = o.surround ?? 0.06;
+  const sur = o.surround ?? 0.09;
   const W = src.width;
   const H = src.height;
   const c = mkCanvas(W, H);
@@ -534,19 +534,20 @@ export function xerox(src: HTMLCanvasElement, o: { skew?: number; gen?: number; 
   g.fillStyle = '#000';
   g.fillRect(0, 0, W, H);
   g.save();
-  g.translate(W / 2 + (R() - 0.5) * W * 0.02, H / 2 + (R() - 0.5) * H * 0.01);
-  g.rotate(o.skew ?? (R() - 0.5) * 0.04);
+  g.translate(W / 2 + (R() - 0.5) * W * 0.03, H / 2 + (R() - 0.5) * H * 0.015);
+  g.rotate(o.skew ?? (R() < 0.5 ? -1 : 1) * (0.012 + R() * 0.02));
   const k = 1 - sur;
-  g.filter = `blur(${0.6 + gen * 0.35}px)`;
+  // toner spreads: a soft blur, thresholded low below, fattens every line
+  g.filter = `blur(${1.1 + gen * 0.5}px)`;
   g.drawImage(src, (-W / 2) * k, (-H / 2) * k, W * k, H * k);
   g.restore();
   g.filter = 'none';
   const img = g.getImageData(0, 0, W, H);
   const d = img.data;
-  const lo = 0.36 - 0.03 * gen;
-  const hi = 0.6 - 0.04 * gen;
-  const paper = [244, 242, 236];
-  const toner = [14, 14, 16];
+  const lo = 0.5 - 0.03 * gen;
+  const hi = 0.62 - 0.03 * gen;
+  const paper = [246, 244, 238];
+  const toner = [12, 12, 14];
   const streakX = Math.floor(W * (0.15 + R() * 0.7));
   const nStreak = o.streaks ?? 1;
   for (let y = 0; y < H; y++) {
@@ -557,15 +558,17 @@ export function xerox(src: HTMLCanvasElement, o: { skew?: number; gen?: number; 
       let lum = 0.16 * r + 0.26 * gg + 0.58 * b;
       const h1 = hash(x * 0.731 + y * 1.913 + gen * 7.1);
       const h2 = hash(x * 3.17 + y * 0.317 + 11.3);
-      // grain of the toner (low-frequency mottling + fine noise)
-      lum += (hash(Math.floor(x / 3) * 1.3 + Math.floor(y / 3) * 7.7) - 0.5) * 0.06 + (h1 - 0.5) * 0.05;
+      // mottled toner (low-frequency density) + fine grain; the edges of the glass copy darker
+      const mott = hash(Math.floor(x / 5) * 1.3 + Math.floor(y / 5) * 7.7) - 0.5;
+      const ex = Math.min(x, W - x) / W, ey = Math.min(y, H - y) / H;
+      lum += mott * 0.07 + (h1 - 0.5) * 0.06 - 0.05 * (1 - smooth(clamp01(Math.min(ex, ey) * 9)));
       let v = clamp01((lum - lo) / (hi - lo));
       v = v * v * (3 - 2 * v);
       // speckle on white, pinholes in black
-      if (v > 0.6 && h2 < 0.004 * gen) v = 0.05;
-      if (v < 0.4 && h2 > 1 - 0.01 * gen) v = 0.8;
+      if (v > 0.6 && h2 < 0.006 * gen) v = 0.04;
+      if (v < 0.4 && h2 > 1 - 0.02 * gen) v = 0.75;
       // a drum streak
-      if (nStreak > 0 && Math.abs(x - streakX) < 2 && hash(y * 0.05) > 0.25) v *= 0.45;
+      if (nStreak > 0 && Math.abs(x - streakX) < 2 && hash(y * 0.05) > 0.25) v *= 0.4;
       d[i] = toner[0] + (paper[0] - toner[0]) * v;
       d[i + 1] = toner[1] + (paper[1] - toner[1]) * v;
       d[i + 2] = toner[2] + (paper[2] - toner[2]) * v;
@@ -647,6 +650,20 @@ export function zineArt(src: HTMLCanvasElement, o: { seed?: number; marker?: boo
     marker(g, [[W * 0.53, H * 0.135], [W * 0.66, H * 0.138], [W * 0.75, H * 0.132]], W * 0.01);
     marker(g, [[W * 0.32, H * 0.5], [W * 0.5, H * 0.48], [W * 0.66, H * 0.5]], W * 0.011);
     marker(g, [[W * 0.62, H * 0.47], [W * 0.66, H * 0.5], [W * 0.62, H * 0.535]], W * 0.011);
+    // marker scrawl in the AFTER column (felt tip, a slanted hand)
+    CHORUS_KIT.marker.forEach((word, i) => {
+      g.save();
+      g.translate(W * 0.75, H * (0.3 + i * 0.09));
+      g.rotate(-0.08 + i * 0.06);
+      g.fillStyle = FT.gap;
+      g.globalAlpha = 0.9;
+      const r = fitText(g, word, { x: -W * 0.21, y: -H * 0.035, w: W * 0.42, h: H * 0.07 }, { id: `try/chorus/marker-${i}`, family: 'Big Shoulders Display', weight: 700, maxSize: 120, minSize: 20, upper: true, align: 'center', valign: 'middle', padding: 2 });
+      drawFitted(g, r);
+      g.globalAlpha = 0.3;
+      g.translate(2, 1.5);
+      drawFitted(g, r);
+      g.restore();
+    });
   }
   if (o.tape !== false) {
     gafferStrip(g, W * 0.08, H * 0.04, W * 0.24, W * 0.07, -0.6 + (R() - 0.5) * 0.2, 11);
@@ -677,7 +694,7 @@ function scanMaterial(cin: Cinema, map: THREE.Texture) {
         `#include <emissivemap_fragment>
         { float dx = vMapUv.x - uScan;
           float core = exp(-dx*dx/0.0006);
-          float halo = exp(-dx*dx/0.012);
+          float halo = exp(-dx*dx/0.003);
           vec3 base = diffuseColor.rgb;
           totalEmissiveRadiance += uScanGlow * (base * (core * 3.0 + halo * 0.6) + uScanCol * (core * 0.6 + halo * 0.35)); }`,
       );
@@ -705,7 +722,7 @@ export class ZineSheet {
     const curl = o.curl ?? 1;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i) / (s.w / 2), z = p.getZ(i) / (s.h / 2);
-      const cock = 0.0008 * Math.sin(x * 7.3 + z * 3.1) * Math.sin(z * 5.7);
+      const cock = 0.0009 + 0.0008 * Math.sin(x * 7.3 + z * 3.1) * Math.sin(z * 5.7); // always above its shadow
       const lift = curl * 0.006 * Math.pow(Math.max(0, Math.abs(x) * Math.abs(z) - 0.35), 2) * 4;
       p.setY(i, cock + lift);
     }
@@ -722,7 +739,7 @@ export class ZineSheet {
       s.group.add(st);
     }
     s.shadow = contactShadow(s.w, s.h, 0.3);
-    s.shadow.position.y = -0.0004;
+    s.shadow.position.y = -0.0002;
     s.group.add(s.shadow);
     return s;
   }
@@ -932,8 +949,8 @@ function stampCanvas(text: string, mirrored: boolean, seed: number, color: strin
         const i = (y * W + x) * 4;
         if (d[i + 3] === 0) continue;
         const n = hash(Math.floor(x / 6) * 3.1 + Math.floor(y / 6) * 17.3 + seed) * 0.6 + hash(x * 0.71 + y * 1.37 + seed) * 0.4;
-        const fade = 0.35 + 0.65 * smooth(seg(x / W, 0.0, 0.35)) * (0.75 + 0.25 * Math.sin(y * 0.02 + seed));
-        const a = n < 0.18 ? 0 : clamp01((n - 0.18) * 3) * fade;
+        const fade = 0.6 + 0.4 * smooth(seg(x / W, 0.0, 0.35)) * (0.8 + 0.2 * Math.sin(y * 0.02 + seed));
+        const a = n < 0.12 ? 0 : clamp01((n - 0.12) * 4) * fade;
         d[i + 3] = Math.round(d[i + 3] * a);
       }
     g.putImageData(img, 0, 0);
@@ -991,15 +1008,45 @@ export class Stamper {
     ]);
     rubber.position.y = 0.003;
     // the -y face carries the die: BoxGeometry face order is +x, -x, +y, -y, +z, -z
-    const wood = stdMat(cin, { color: '#8A5A33', roughness: 0.55, env: 0.12 });
-    const block = new THREE.Mesh(new RoundedBoxGeometry(w * 1.04, 0.03, d * 1.1, 3, 0.004), wood);
-    block.position.y = 0.006 + 0.015;
-    const knob = new THREE.Mesh(new THREE.SphereGeometry(d * 0.42, 24, 16), stdMat(cin, { color: '#2A1A10', roughness: 0.35, env: 0.2 }));
-    knob.scale.set(1, 0.8, 1);
-    knob.position.y = 0.036 + d * 0.5;
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(d * 0.16, d * 0.22, d * 0.5, 16), wood);
-    neck.position.y = 0.036 + d * 0.2;
-    s.body.add(rubber, block, neck, knob);
+    // the mount: grained beech with an index label on top (a real stamp tells you what it prints)
+    const grain = mkCanvas(512, 256);
+    const gg = grain.getContext('2d')!;
+    gg.fillStyle = '#B07A47';
+    gg.fillRect(0, 0, 512, 256);
+    for (let i = 0; i < 90; i++) {
+      gg.strokeStyle = `rgba(${hash(i) < 0.5 ? '90,50,20' : '210,160,110'},${0.12 + hash(i * 2.7) * 0.2})`;
+      gg.lineWidth = 1 + hash(i * 1.3) * 3;
+      gg.beginPath();
+      const y0 = hash(i * 3.9) * 256;
+      gg.moveTo(0, y0);
+      for (let x = 0; x <= 512; x += 32) gg.lineTo(x, y0 + Math.sin(x * 0.01 + i) * 6);
+      gg.stroke();
+    }
+    const wood = stdMat(cin, { map: tex(grain), roughness: 0.5, env: 0.15 });
+    const block = new THREE.Mesh(new RoundedBoxGeometry(w * 1.04, 0.026, d * 1.12, 3, 0.004), wood);
+    block.position.y = 0.006 + 0.013;
+    const label = mkCanvas(1024, 360);
+    const lg = label.getContext('2d')!;
+    lg.fillStyle = '#F2EEE2';
+    lg.fillRect(0, 0, 1024, 360);
+    lg.fillStyle = FT.gap;
+    const lr = fitText(lg, text, { x: 40, y: 40, w: 944, h: 280 }, { id: 'try/chorus/stamp-label', family: 'Big Shoulders Display', weight: 900, maxSize: 240, minSize: 40, upper: true, align: 'center', valign: 'middle', tracking: 0.06 });
+    drawFitted(lg, lr);
+    const labelM = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.86, d * 0.8), stdMat(cin, { map: tex(label), roughness: 0.7 }));
+    labelM.rotation.x = -Math.PI / 2;
+    labelM.position.y = 0.0325;
+    // a turned handle (lathe): a neck flaring into a round knob, lacquered dark
+    const prof: THREE.Vector2[] = [];
+    const hh = d * 1.5;
+    for (let i = 0; i <= 24; i++) {
+      const u = i / 24;
+      const r = u < 0.15 ? d * 0.32 - u * d * 0.9 : u < 0.55 ? d * 0.17 + Math.sin(((u - 0.15) / 0.4) * Math.PI) * d * 0.03 : d * 0.17 + Math.sin(((u - 0.55) / 0.45) * Math.PI) * d * 0.28;
+      prof.push(new THREE.Vector2(Math.max(0.001, r), u * hh));
+    }
+    prof.push(new THREE.Vector2(0.0005, hh));
+    const handle = new THREE.Mesh(new THREE.LatheGeometry(prof, 32), stdMat(cin, { color: '#3A2214', roughness: 0.28, env: 0.35 }));
+    handle.position.y = 0.032;
+    s.body.add(rubber, block, labelM, handle);
     s.group.add(s.body);
     return s;
   }
@@ -1045,14 +1092,22 @@ function lcdCanvas(text: string) {
 }
 
 export class Copier {
-  static W = 0.62;
+  static W = 0.64;
   static H = 0.3;
-  static D = 0.48;
+  static D = 0.5;
+  /** the platen glass: centre x, z and size (local) */
+  static GX = -0.07;
+  static GZ = 0.0;
+  static GW = 0.4;
+  static GD = 0.32;
   group = new THREE.Group();
   private lid = new THREE.Group();
   private bar!: THREE.Mesh;
   private barGlow!: THREE.Mesh;
   private barLight!: THREE.PointLight;
+  private glassMat!: THREE.MeshPhysicalMaterial;
+  private seam!: THREE.Mesh;
+  private shellParts: THREE.Object3D[] = [];
   private lcdMat!: THREE.MeshBasicMaterial;
   private lcdTex = new Map<string, THREE.Texture>();
   private startMat!: THREE.MeshStandardMaterial;
@@ -1063,94 +1118,124 @@ export class Copier {
   static async create(cin: Cinema, _o: { env?: THREE.Texture } = {}) {
     await chorusReady();
     const k = new Copier();
-    const { W, H, D } = Copier;
-    const plastic = stdMat(cin, { color: '#D9D4C8', roughness: 0.55, env: 0.25 });
-    const dark = stdMat(cin, { color: '#2B2D30', roughness: 0.45, env: 0.2 });
-    const body = new THREE.Mesh(new RoundedBoxGeometry(W, H, D, 4, 0.025), plastic);
-    body.position.y = H / 2;
-    k.group.add(body);
-    // a dark band and the output slot on the -x side
-    const band = new THREE.Mesh(new THREE.BoxGeometry(W * 1.002, 0.035, D * 1.002), dark);
-    band.position.y = H * 0.42;
-    k.group.add(band);
-    const slotM = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.012, 0.25), stdMat(cin, { color: '#050505', roughness: 0.9 }));
-    slotM.position.set(-W / 2 - 0.001, H * 0.55, 0);
+    const { W, H, D, GX, GZ, GW, GD } = Copier;
+    const plastic = stdMat(cin, { color: '#DCD7CB', roughness: 0.5, env: 0.3 });
+    const lower = stdMat(cin, { color: '#B9B3A6', roughness: 0.55, env: 0.25 });
+    const dark = stdMat(cin, { color: '#25272A', roughness: 0.42, env: 0.25 });
+    const black = stdMat(cin, { color: '#08090A', roughness: 0.8 });
+    // the cabinet (paper drawers) and the upper body, a dark seam between
+    const cab = new THREE.Mesh(new RoundedBoxGeometry(W, 0.17, D, 4, 0.02), lower);
+    cab.position.y = 0.085;
+    const up = new THREE.Mesh(new RoundedBoxGeometry(W, 0.128, D, 4, 0.022), plastic);
+    up.position.y = 0.17 + 0.064;
+    const seam = new THREE.Mesh(new THREE.BoxGeometry(W * 0.985, 0.008, D * 0.985), black);
+    seam.position.y = 0.171;
+    k.seam = seam;
+    k.shellParts = [cab, up, seam];
+    k.group.add(cab, up, seam);
+    // two drawers with recessed handles and a paper gauge
+    for (let i = 0; i < 2; i++) {
+      const y = 0.042 + i * 0.075;
+      const face = new THREE.Mesh(new RoundedBoxGeometry(W * 0.9, 0.064, 0.01, 2, 0.004), lower);
+      face.position.set(0, y, D / 2 + 0.002);
+      const handle = new THREE.Mesh(new RoundedBoxGeometry(0.12, 0.014, 0.012, 2, 0.005), dark);
+      handle.position.set(0.0, y + 0.012, D / 2 + 0.006);
+      const gauge = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.012), stdMat(cin, { color: '#E8862A', emissive: new THREE.Color('#5A2A05'), roughness: 0.3 }));
+      gauge.position.set(W * 0.34, y - 0.01, D / 2 + 0.0075);
+      k.group.add(face, handle, gauge);
+    }
+    // vents on the +x side
+    for (let i = 0; i < 9; i++) {
+      const v = new THREE.Mesh(new THREE.BoxGeometry(0.002, 0.006, 0.2), black);
+      v.position.set(W / 2 + 0.0005, 0.2 + i * 0.009, -0.06);
+      k.group.add(v);
+    }
+    // the output slot and tray on the −x side
+    const slotM = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.012, 0.25), black);
+    slotM.position.set(-W / 2 - 0.001, 0.205, 0);
     k.group.add(slotM);
-    k.slot.position.set(-W / 2 - 0.01, H * 0.55, 0);
+    k.slot.position.set(-W / 2 - 0.01, 0.205, 0);
     k.group.add(k.slot);
-    // an output tray
-    const tray = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.006, 0.3), plastic);
-    tray.position.set(-W / 2 - 0.11, H * 0.5, 0);
+    const tray = new THREE.Mesh(new RoundedBoxGeometry(0.24, 0.006, 0.3, 2, 0.002), lower);
+    tray.position.set(-W / 2 - 0.11, 0.185, 0);
     tray.rotation.z = -0.12;
     k.group.add(tray);
-    // the glass platen
+    // the platen: frame bars round the glass (hollow, so the under-glass view sees through)
     k.glassY = H + 0.001;
-    // the platen's frame: four bars round the glass (hollow, so the under-glass view sees through)
-    const gw = W * 0.74, gd = D * 0.68, fw = 0.03;
-    for (const [sx, sz, bw, bd] of [[0, -(gd + fw) / 2, gw + 2 * fw, fw], [0, (gd + fw) / 2, gw + 2 * fw, fw], [-(gw + fw) / 2, 0, fw, gd], [(gw + fw) / 2, 0, fw, gd]] as const) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.008, bd), dark);
-      bar.position.set(-0.03 + sx, H + 0.001, 0.02 + sz);
+    const fw = 0.026;
+    for (const [sx, sz, bw, bd] of [[0, -(GD + fw) / 2, GW + 2 * fw, fw], [0, (GD + fw) / 2, GW + 2 * fw, fw], [-(GW + fw) / 2, 0, fw, GD], [(GW + fw) / 2, 0, fw, GD]] as const) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.006, bd), dark);
+      bar.position.set(GX + sx, H - 0.001, GZ + sz);
       k.group.add(bar);
     }
-    const glass = new THREE.Mesh(
-      new THREE.PlaneGeometry(W * 0.74, D * 0.68),
-      new THREE.MeshPhysicalMaterial({ color: '#0B1410', roughness: 0.05, metalness: 0, transmission: 0, transparent: true, opacity: 0.82, envMap: cin.envMap, envMapIntensity: 0.6, clearcoat: 1 }),
-    );
+    k.glassMat = new THREE.MeshPhysicalMaterial({ color: '#0D1A14', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.82, envMap: cin.envMap, envMapIntensity: 0.6, clearcoat: 1, side: THREE.DoubleSide });
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(GW, GD), k.glassMat);
     glass.rotation.x = -Math.PI / 2;
-    glass.position.set(-0.03, H + 0.0025, 0.02);
+    glass.position.set(GX, H + 0.0015, GZ);
     k.group.add(glass);
-    // the light bar, under the glass (its sweep runs along x)
-    k.bar = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.004, D * 0.66), new THREE.MeshBasicMaterial({ color: new THREE.Color(FT.copier).multiplyScalar(0.6).add(new THREE.Color(3, 3, 3)) }));
-    k.bar.position.set(0, H - 0.006, 0.02);
+    // the light bar under the glass (the sweep runs along x), a white core in a green glow
+    k.bar = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.003, GD * 0.98), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 4, 3.4) }));
+    k.bar.position.set(0, H - 0.008, GZ);
     k.group.add(k.bar);
-    k.barGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.09, D * 0.7), new THREE.MeshBasicMaterial({ color: new THREE.Color(FT.copier).multiplyScalar(1.2), transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false }));
+    k.barGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.04, GD * 1.02), new THREE.MeshBasicMaterial({ color: new THREE.Color(FT.copier).multiplyScalar(1.0), transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false }));
     k.barGlow.rotation.x = -Math.PI / 2;
-    k.barGlow.position.set(0, H - 0.003, 0.02);
+    k.barGlow.position.set(0, H - 0.005, GZ);
     k.group.add(k.barGlow);
-    k.barLight = new THREE.PointLight(FT.copier, 0, 0.6, 2);
+    k.barLight = new THREE.PointLight(FT.copier, 0, 0.8, 2);
     k.group.add(k.barLight);
-    // the lid, hinged at the back
-    const lidM = new THREE.Mesh(new RoundedBoxGeometry(W * 0.9, 0.03, D * 0.86, 3, 0.012), plastic);
-    lidM.position.set(0, 0.015, D * 0.43);
-    const pad = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.84, D * 0.8), stdMat(cin, { color: '#F4F2EC', roughness: 0.9 }));
+    // the lid, hinged at the back, with a handle at its front edge
+    const LW = GW + 2 * fw + 0.02, LD = GD + 2 * fw + 0.02;
+    const lidM = new THREE.Mesh(new RoundedBoxGeometry(LW, 0.026, LD, 3, 0.01), plastic);
+    lidM.position.set(0, 0.013, LD / 2);
+    const pad = new THREE.Mesh(new THREE.PlaneGeometry(LW * 0.96, LD * 0.96), stdMat(cin, { color: '#F1EFE8', roughness: 0.95 }));
     pad.rotation.x = Math.PI / 2;
-    pad.position.set(0, -0.0005, D * 0.43);
-    k.lid.add(lidM, pad);
-    k.lid.position.set(-0.03, H + 0.004, -D * 0.43 + 0.02);
+    pad.position.set(0, -0.0006, LD / 2);
+    const lh = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.012, 0.016, 2, 0.005), dark);
+    lh.position.set(0, 0.016, LD + 0.004);
+    k.lid.add(lidM, pad, lh);
+    k.lid.position.set(GX, H + 0.003, GZ - LD / 2);
     k.group.add(k.lid);
-    // the control panel (front right): LCD, START key, a keypad
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.02, 0.11), dark);
-    panel.position.set(W / 2 - 0.1, H + 0.006, D / 2 - 0.08);
-    panel.rotation.x = 0.18;
-    k.group.add(panel);
+    // the control console (front right, tilted toward the operator): LCD, START, keypad
+    const cx = (GX + GW / 2 + fw + W / 2) / 2 + 0.005;
+    const cw = W / 2 - (GX + GW / 2 + fw) - 0.02;
+    const console_ = new THREE.Group();
+    console_.position.set(cx, H, D / 2 - 0.1);
+    console_.rotation.x = 0.32;
+    k.group.add(console_);
+    const cbox = new THREE.Mesh(new RoundedBoxGeometry(cw, 0.03, 0.17, 3, 0.008), dark);
+    cbox.position.y = 0.012;
+    console_.add(cbox);
     k.lcdMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const lcdM = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.031), k.lcdMat);
-    lcdM.rotation.x = -Math.PI / 2 + 0.18;
-    lcdM.position.set(W / 2 - 0.115, H + 0.0175, D / 2 - 0.1);
-    k.group.add(lcdM);
-    k.lcd.position.copy(lcdM.position);
-    k.group.add(k.lcd);
-    k.startMat = stdMat(cin, { color: '#1E9B55', emissive: new THREE.Color(FT.copier), emissiveIntensity: 0.2, roughness: 0.35 });
-    const start = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.008, 24), k.startMat);
-    start.position.set(W / 2 - 0.04, H + 0.02, D / 2 - 0.06);
-    start.rotation.x = 0.18;
-    k.group.add(start);
-    for (let i = 0; i < 9; i++) {
-      const b = new THREE.Mesh(new RoundedBoxGeometry(0.012, 0.006, 0.01, 2, 0.002), stdMat(cin, { color: '#BEB8AA', roughness: 0.5 }));
-      b.position.set(W / 2 - 0.175 + (i % 3) * 0.017, H + 0.017 + Math.floor(i / 3) * -0.002, D / 2 - 0.072 + Math.floor(i / 3) * 0.013);
-      b.rotation.x = 0.18;
-      k.group.add(b);
+    const lcdM = new THREE.Mesh(new THREE.PlaneGeometry(cw * 0.84, cw * 0.84 * 0.3125), k.lcdMat);
+    lcdM.rotation.x = -Math.PI / 2;
+    lcdM.position.set(0, 0.0275, -0.04);
+    console_.add(lcdM);
+    const bezel = new THREE.Mesh(new THREE.PlaneGeometry(cw * 0.9, cw * 0.9 * 0.36), black);
+    bezel.rotation.x = -Math.PI / 2;
+    bezel.position.set(0, 0.0272, -0.04);
+    console_.add(bezel);
+    k.lcd.position.set(0, 0.03, -0.04);
+    console_.add(k.lcd);
+    k.startMat = stdMat(cin, { color: '#1E9B55', emissive: new THREE.Color(FT.copier), emissiveIntensity: 0.2, roughness: 0.3, env: 0.4 });
+    const start = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.015, 0.008, 32), k.startMat);
+    start.position.set(cw * 0.3, 0.029, 0.04);
+    console_.add(start);
+    const keyMat = stdMat(cin, { color: '#CFC9BB', roughness: 0.45, env: 0.3 });
+    for (let i = 0; i < 12; i++) {
+      const b = new THREE.Mesh(new RoundedBoxGeometry(0.013, 0.006, 0.011, 2, 0.002), keyMat);
+      b.position.set(-cw * 0.32 + (i % 3) * 0.018, 0.029, 0.005 + Math.floor(i / 3) * 0.015);
+      console_.add(b);
     }
-    // the brand badge on the front
+    // the brand badge on the front of the upper body
     const badge = mkCanvas(512, 96);
     const bg = badge.getContext('2d')!;
-    bg.fillStyle = '#2B2D30';
+    bg.fillStyle = '#25272A';
     bg.fillRect(0, 0, 512, 96);
-    bg.fillStyle = '#D9D4C8';
+    bg.fillStyle = '#E3DED2';
     const br = fitText(bg, CHORUS_KIT.copier.brand, { x: 10, y: 10, w: 492, h: 76 }, { id: 'try/chorus/copier-brand', family: 'Inter Tight', weight: 800, italic: true, maxSize: 60, minSize: 16, upper: true, align: 'center', valign: 'middle', tracking: 0.12 });
     drawFitted(bg, br);
-    const badgeM = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.0375), stdMat(cin, { map: tex(badge), roughness: 0.4, env: 0.2 }));
-    badgeM.position.set(-0.12, H * 0.75, D / 2 + 0.001);
+    const badgeM = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.032), stdMat(cin, { map: tex(badge), roughness: 0.4, env: 0.2 }));
+    badgeM.position.set(-0.16, 0.24, D / 2 + 0.0008);
     k.group.add(badgeM);
     // the sheet sliding out of the slot
     const sg = new THREE.PlaneGeometry(0.297, 0.21);
@@ -1172,32 +1257,35 @@ export class Copier {
     }
     return t;
   }
-  update(o: { t: number; scan?: number; lid?: number; lcd?: string; lcdOn?: number; start?: number; out?: number }) {
-    const { W, D } = Copier;
+  update(o: { t: number; scan?: number; lid?: number; lcd?: string; lcdOn?: number; start?: number; out?: number; glass?: number }) {
+    const { W, GX, GW, GZ } = Copier;
     const scan = o.scan ?? -1;
     const on = scan >= 0 && scan <= 1;
-    const x = lerp(-W * 0.39, W * 0.33, clamp01(scan));
+    const x = lerp(GX - GW / 2 - 0.01, GX + GW / 2 + 0.01, clamp01(scan));
     this.bar.visible = on;
     this.barGlow.visible = on;
     this.bar.position.x = x;
     this.barGlow.position.x = x;
-    this.barLight.position.set(x, Copier.H + 0.02, 0.02);
-    this.barLight.intensity = on ? 0.6 : 0;
+    this.barLight.position.set(x, Copier.H - 0.03, GZ);
+    this.barLight.intensity = on ? 0.04 : 0;
+    this.glassMat.opacity = o.glass ?? 0.82;
+    this.glassMat.envMapIntensity = (o.glass ?? 0.82) > 0.5 ? 0.6 : 0.05;
+    // the under-glass view: the inner seam would block the camera inside the body
+    for (const m of this.shellParts) m.visible = (o.glass ?? 0.82) > 0.5;
     this.lid.rotation.x = -(o.lid ?? 0) * 1.25;
     const m = this.lcdMat;
     m.map = this.lcdFor(o.lcd ?? SHARED.copier.left);
-    m.color.setScalar(0.25 + 2.2 * (o.lcdOn ?? 1));
+    m.color.setScalar(0.25 + 1.6 * (o.lcdOn ?? 1));
     m.needsUpdate = true;
     this.startMat.emissiveIntensity = 0.15 + 2.5 * (o.start ?? 0);
     const out = o.out ?? 0;
     this.sheet.visible = out > 0.001 && out < 1;
     const u = smooth(out);
-    this.sheet.position.set(-W / 2 - 0.02 - u * 0.25, Copier.H * 0.55 - u * u * 0.03, 0);
+    this.sheet.position.set(-W / 2 - 0.02 - u * 0.25, 0.205 - u * u * 0.03, 0);
     this.sheet.rotation.z = -0.12 * u;
-    void D;
   }
   glassWorld(u: number, v: number, out = new THREE.Vector3()) {
-    out.set(-0.03 + (u - 0.5) * Copier.W * 0.74, this.glassY, 0.02 + (v - 0.5) * Copier.D * 0.68);
+    out.set(Copier.GX + (u - 0.5) * Copier.GW, this.glassY, Copier.GZ + (v - 0.5) * Copier.GD);
     return this.group.localToWorld(out);
   }
   slotWorld(out = new THREE.Vector3()) {
@@ -1266,17 +1354,17 @@ function cassetteLabel() {
 }
 
 function tapeCanvas(text: string) {
-  const W = 640, H = 200;
+  const W = 880, H = 400;
   const c = mkCanvas(W, H);
   const g = c.getContext('2d')!;
-  gafferStrip(g, W / 2, H / 2, W * 0.96, H * 0.8, 0, 21);
+  gafferStrip(g, W / 2, H / 2, W * 0.97, H * 0.92, 0, 21);
   // red marker on cloth tape: a little bleed
   g.save();
   g.fillStyle = FT.gap;
   g.globalAlpha = 0.92;
   g.translate(W / 2, H / 2 + 6);
   g.rotate(-0.04);
-  const r = fitText(g, text, { x: -W * 0.42, y: -H * 0.3, w: W * 0.84, h: H * 0.6 }, { id: 'try/chorus/tape', family: 'Big Shoulders Display', weight: 800, maxSize: 130, minSize: 30, upper: true, align: 'center', valign: 'middle', padding: 2 });
+  const r = fitText(g, text, { x: -W * 0.31, y: -H * 0.36, w: W * 0.62, h: H * 0.72 }, { id: 'try/chorus/tape', family: 'Big Shoulders Display', weight: 800, maxSize: 130, minSize: 30, upper: true, align: 'center', valign: 'middle', padding: 2 });
   drawFitted(g, r);
   g.globalAlpha = 0.25;
   g.translate(1.5, 1);
@@ -1402,32 +1490,34 @@ export class CassetteDeck {
       k.group.add(key);
       k.keys.push(key);
     });
-    // the gaffer tape over REW (index 2): a strip draped over the key's top and down its front
+    // the gaffer tape over REW (index 2): a strip across the key's top, draped down both its sides and pressed
+    // onto the neighbours' shoulders, so the key can't go down
     const rew = k.keys[2];
-    const tg = new THREE.PlaneGeometry(0.05, 0.11, 2, 22);
+    const TL = 0.075, TWd = 0.034;
+    const tg = new THREE.PlaneGeometry(TL, TWd, 40, 4);
+    tg.rotateX(-Math.PI / 2);
     const tp = tg.attributes.position as THREE.BufferAttribute;
+    const half = kw / 2 + 0.0008;
     for (let i = 0; i < tp.count; i++) {
-      const v = tp.getY(i); // -0.055..0.055 along the strip
       const x = tp.getX(i);
-      // the strip lies over the key top (z from back to front), then bends down over the front edge onto the body
-      const s = v + 0.055; // 0..0.11
-      let py: number, pz: number;
-      if (s < 0.065) {
-        py = 0.0075 + 0.0004 * Math.sin(s * 300 + x * 80);
-        pz = -0.035 + s;
-      } else {
-        const a = Math.min(1, (s - 0.065) / 0.012) * (Math.PI / 2);
-        const r = 0.006;
-        const extra = Math.max(0, s - 0.065 - 0.012 * 0.95);
-        py = 0.0075 - r * (1 - Math.cos(a)) - extra;
-        pz = 0.03 + r * Math.sin(a);
+      const z = tp.getZ(i);
+      const ax = Math.abs(x);
+      let px = x, py = 0.0072;
+      if (ax > half) {
+        // round the key's edge and down its side, then out across the neighbour's top (the gap is 4 mm)
+        const over = ax - half;
+        const down = Math.min(over, 0.006);
+        py = 0.0072 - down;
+        px = Math.sign(x) * (half + Math.max(0, over - 0.006) * 0.9 + 0.0004);
+        if (over > 0.006) py = 0.0072 - 0.006 + 0.0002;
       }
-      tp.setXYZ(i, x * (1 + 0.04 * Math.sin(s * 90)), py, pz);
+      py += 0.0003 * Math.sin(x * 900 + z * 300) * Math.sin(z * 200);
+      tp.setXYZ(i, px, py, z);
     }
     tg.computeVertexNormals();
-    k.tape = new THREE.Mesh(tg, stdMat(cin, { map: tex(tapeCanvas(CHORUS_KIT.cassette.tape)), roughness: 0.45, metalness: 0.15, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide, env: 0.35 }));
-    // rotate the canvas so the text reads along the strip's top run: map u across, v along; the text runs along the key's width
+    k.tape = new THREE.Mesh(tg, stdMat(cin, { map: tex(tapeCanvas(CHORUS_KIT.cassette.tape)), roughness: 0.42, metalness: 0.12, alphaTest: 0.4, side: THREE.DoubleSide, env: 0.4 }));
     k.tape.position.copy(rew.position);
+    k.tape.rotation.y = 0.05;
     k.group.add(k.tape);
     k.anchors.rew = rew;
     const keysA = new THREE.Object3D();

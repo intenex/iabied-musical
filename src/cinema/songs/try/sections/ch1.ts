@@ -45,9 +45,9 @@ const LEFT_BASE = 4012;
 /** copies already on the pile when ch1 starts */
 const PILE_BASE = 30;
 /** NOBODY stamp widths (m) on the zine page, one per tag: each bigger */
-const STAMPS = [0.1, 0.14, 0.2];
+const STAMPS = [0.1, 0.13, 0.18];
 /** S1: under the glass, looking up at the page (a → b drift with the bar); 16:9 / 9:16 */
-const S1_CAM = { l: { a: V(-0.86, 0.12, 0.06), b: V(-0.78, 0.13, 0.03), tgt: V(-0.63, 0.302, -0.1), fov: 52 }, p: { a: V(-0.8, 0.1, 0.03), b: V(-0.74, 0.11, 0.0), tgt: V(-0.65, 0.302, -0.1), fov: 74 } };
+const S1_CAM = { l: { dist: 0.26, fov: 56, roll: 0, drift: 0.015, tilt: 0.012 }, p: { dist: 0.3, fov: 62, roll: 0, drift: 0.015, tilt: 0.012 } };
 /** S2: over the zine page (a → b creep), kicked by each letter */
 const S2_CAM = { l: { a: V(0.3, 0.36, 0.62), b: V(0.31, 0.3, 0.55), tgt: V(0.3, 0, 0.26), fov: 34 }, p: { a: V(0.3, 0.5, 0.62), b: V(0.31, 0.44, 0.56), tgt: V(0.3, 0, 0.28), fov: 46 } };
 /** S3: the deck: wide on its front for the sticker, then a push into the taped REW key */
@@ -55,9 +55,13 @@ const S3_CAM = { l: { wide: V(0.08, 0.2, 0.42), close: V(0.07, 0.14, 0.17), fov:
 /** S3: the push starts on "do-overs" and lands just before "rewind!" */
 const S3_PUSH_LEAD = 0.05;
 /** S4: truck along the desk from the pile to the right copier (x from → to); height, distance, look height */
-const S4_CAM = { l: { x0: -1.1, x1: 0.62, y: 0.5, z: 0.95, ty: 0.12, tz: -0.15, fov: 40 }, p: { x0: -1.05, x1: 0.68, y: 0.62, z: 1.15, ty: 0.12, tz: -0.15, fov: 58 } };
+const S4_CAM = { l: { x0: -1.0, x1: 0.42, y: 0.66, z: 0.9, ty: 0.2, tz: -0.12, fov: 38, lcd: V(-0.02, 0.16, 0.2), lcdFov: 30 }, p: { x0: -0.95, x1: 0.5, y: 0.8, z: 1.1, ty: 0.2, tz: -0.12, fov: 56, lcd: V(-0.02, 0.2, 0.26), lcdFov: 44 } };
+/** S4: the push into the right copier's COPIES: 1 starts on "other" and lands by the line's end */
+const S4_PUSH = { from: -0.1, to: 0.35 };
 /** S5: on the zine page: close, then a pull-back per stamp (distance multipliers) */
-const S5_CAM = { l: { off: V(0.05, 0.3, 0.32), fov: 32, pulls: [1, 1.35, 1.8, 2.3] }, p: { off: V(0.04, 0.42, 0.36), fov: 46, pulls: [1, 1.3, 1.7, 2.15] } };
+const S5_CAM = { l: { off: V(0.04, 0.24, 0.24), fov: 32, pulls: [1, 1.12, 1.28, 1.45] }, p: { off: V(0.03, 0.36, 0.28), fov: 46, pulls: [1, 1.1, 1.24, 1.4] } };
+/** S5: where the camera aims on the zine page (u, v in −0.5..0.5): the AFTER column, where the stamps land */
+const S5_AIM = { u: 0.16, v: 0.0 };
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   S1: { l: 0.82, p: 0.8 },
@@ -103,11 +107,12 @@ function update(ctx: SectionCtx, sub: SubFrame) {
   // ---- the props (every shot poses everything; visibility by shot)
   S.interior.visible = shot === 'S1';
   S.scanPage.group.visible = shot === 'S1';
-  S.scanPage.update({ t, scan: shot === 'S1' ? c.scan : undefined, scanGlow: 1.6 });
-  S.copierL.update({ t, scan: shot === 'S1' ? c.scan : -1, lid: shot === 'S1' ? 1 : 0, lcd: SHARED.copier.left, lcdOn: 1, start: hit(t, T.l1, 0.4), out: 0 });
+  S.scanPage.update({ t, scan: shot === 'S1' ? c.scan : undefined, scanGlow: 0.55 });
+  S.copierL.update({ t, scan: shot === 'S1' ? c.scan : -1, lid: shot === 'S1' ? 1 : 0, glass: shot === 'S1' ? 0.12 : 0.82, lcd: SHARED.copier.left, lcdOn: 1, start: hit(t, T.l1, 0.4), out: 0 });
   S.copierR.update({ t, lid: 0, lcd: SHARED.copier.right, lcdOn: 0.6 + 0.4 * (Math.sin(t * 6) > 0 ? 1 : 0) });
-  S.hook.update({ t, at: c.hook });
-  S.hookFt.update({ t, at: c.hookFt });
+  // the hook slams on "first try!"; in S5 the same letters jump and slam again on the later "First try!"
+  S.hook.update({ t, at: shot === 'S5' ? c.hookFt : c.hook });
+  S.hookFt.group.visible = false;
   S.zine.update({ t });
   // the echo: a copy of the copy slides in over the lower right on "(First try!)"
   const echoIn = c.echoCopy;
@@ -135,10 +140,13 @@ function update(ctx: SectionCtx, sub: SubFrame) {
   G.grain = 0.1;
   G.vignette = 0.45;
   if (shot === 'S1') {
+    // straight up through the glass at the face-down page (a slight tilt keeps lookAt well defined); drifting
+    // along with the bar; rolled 90° in 9:16 so the page's long side runs up the frame
     const C = S1_CAM[P];
     const u = smooth(seg(t, T.start, T.first1));
-    const pos = C.a.clone().lerp(C.b, u);
-    cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.004 });
+    const g = S.copierL.glassWorld(0.5, 0.5);
+    const pos = V(g.x, g.y - C.dist, g.z + C.tilt - C.drift + 2 * C.drift * u);
+    cin.shot(pos, g, { fov: C.fov, focus: C.dist, aperture: 0.0015, roll: C.roll + jit(t, 0.004, 21) });
     cin.scene.background = new THREE.Color('#020403');
     G.bloom = 0.9;
     G.contrast = 1.15;
@@ -147,7 +155,7 @@ function update(ctx: SectionCtx, sub: SubFrame) {
     S.copierFill.intensity = 0;
   } else {
     cin.scene.background = new THREE.Color('#050505');
-    S.lamp.intensity = 14;
+    S.lamp.intensity = 7;
     S.copierFill.intensity = 0.8;
     G.contrast = 1.22;
     G.saturation = 0.85;
@@ -161,7 +169,7 @@ function update(ctx: SectionCtx, sub: SubFrame) {
     const kick = S.hook.impact(t, c.hook) * 0.006 + c.cue.echo * 0.004;
     pos.y -= kick;
     pos.x += jit(t, 0.002 + kick * 0.5, 3);
-    cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.006, roll: jit(t + 4, 0.004, 7) });
+    cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0025, roll: jit(t + 4, 0.004, 7) });
   } else if (shot === 'S3') {
     const C = S3_CAM[P];
     const rew = S.deck.anchor('rew');
@@ -169,17 +177,22 @@ function update(ctx: SectionCtx, sub: SubFrame) {
     const u = easeInOutCubic(seg(t, T.doovers + S3_PUSH_LEAD, T.rewind - 0.05));
     const tgt = win.clone().lerp(rew, u);
     const pos = PLACE.deck.clone().add(C.wide.clone().lerp(C.close, u));
-    pos.x += jit(t, 0.002 + 0.01 * c.cue.rewind, 5);
-    pos.y += jit(t + 2, 0.002 + 0.008 * c.cue.rewind + 0.004 * c.cue.second, 9);
-    cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.004 });
+    pos.x += jit(t, 0.001 + 0.003 * c.cue.rewind, 5);
+    pos.y += jit(t + 2, 0.001 + 0.003 * c.cue.rewind + 0.003 * c.cue.second, 9);
+    cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.0015 });
   } else if (shot === 'S4') {
     const C = S4_CAM[P];
-    const u = easeInOutCubic(seg(t, T.l3 - 0.1, T.side + 0.2));
+    const u = easeInOutCubic(seg(t, T.l3 - 0.1, T.other));
     const x = lerp(C.x0, C.x1, u);
     const pos = V(x, C.y, C.z);
-    pos.y += jit(t, 0.003, 11) + 0.004 * c.cue.beat;
     const tgt = V(x + 0.06, C.ty, C.tz);
-    cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.008 });
+    // then push into the right copier's display: COPIES: 1
+    const k = easeInOutCubic(seg(t, T.other + S4_PUSH.from, T.side + S4_PUSH.to));
+    const lcd = S.copierR.lcdWorld();
+    pos.lerp(lcd.clone().add(C.lcd), k);
+    tgt.lerp(lcd, k);
+    pos.y += jit(t, 0.002, 11) + 0.003 * c.cue.beat * (1 - k);
+    cin.shot(pos, tgt, { fov: lerp(C.fov, C.lcdFov, k), focus: pos.distanceTo(tgt), aperture: 0.003 });
   } else if (shot === 'S5') {
     const C = S5_CAM[P];
     const nIdx = c.stamps.filter((x) => t >= x).length; // pull back after each stamp
@@ -187,12 +200,12 @@ function update(ctx: SectionCtx, sub: SubFrame) {
     const k0 = C.pulls[Math.max(0, nIdx - 1)] ?? 1;
     const k1 = C.pulls[nIdx] ?? k0;
     const k = nIdx === 0 ? 1 : lerp(k0, k1, smooth(seg(t, pullT + 0.15, pullT + 0.9)));
-    const center = S.zineWorld(0.12, 0.05);
+    const center = S.zineWorld(S5_AIM.u, S5_AIM.v);
     const pos = center.clone().add(C.off.clone().multiplyScalar(k));
     const kick = c.cue.nobody * 0.012 + c.cue.first * 0.004;
     pos.y -= kick;
     pos.x += jit(t, 0.002 + kick * 0.4, 13);
-    cin.shot(pos, center, { fov: C.fov, focus: pos.distanceTo(center), aperture: 0.006, roll: jit(t + 1, 0.006 * c.cue.nobody, 17) });
+    cin.shot(pos, center, { fov: C.fov, focus: pos.distanceTo(center), aperture: 0.0025, roll: jit(t + 1, 0.006 * c.cue.nobody, 17) });
     G.flash = 0.25 * c.cue.nobody;
     G.flashColor = [1, 0.2, 0.15];
   }

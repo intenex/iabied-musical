@@ -220,11 +220,16 @@ export class ChorusSet {
     S.scanPage = await ZineSheet.create(cin, { art: S.pageArt, curl: 0.2, staple: false });
     const gp = S.copierL.glassWorld(0.5, 0.5);
     S.scanPage.group.position.set(gp.x, gp.y + 0.0012, gp.z);
-    S.scanPage.group.rotation.set(Math.PI, Math.PI / 2, 0); // face down, its top edge toward +x
+    S.scanPage.group.rotation.set(Math.PI, 0, 0); // face down, its top edge toward +z: from under the glass it reads upright, as the copier reads it
     R.add(S.scanPage.group);
     // the copier's insides, seen from under the glass: a dark shell, rails and the mirror carriage
-    const shell = new THREE.Mesh(new THREE.BoxGeometry(Copier.W * 0.94, Copier.H * 0.9, Copier.D * 0.9), new THREE.MeshStandardMaterial({ color: '#0A0B0C', roughness: 0.8, side: THREE.BackSide }));
-    shell.position.set(0, Copier.H * 0.5, 0);
+    // a dark shell with no top face (BoxGeometry faces: +x, −x, +y, −y, +z, −z), so the glass shows above
+    const shellMat = new THREE.MeshStandardMaterial({ color: '#0A0B0C', roughness: 0.8, side: THREE.BackSide });
+    shellMat.envMap = cin.envMap;
+    shellMat.envMapIntensity = 0.02;
+    const noFace = new THREE.MeshBasicMaterial({ visible: false });
+    const shell = new THREE.Mesh(new THREE.BoxGeometry(Copier.W * 0.94, Copier.H * 0.9, Copier.D * 0.9), [shellMat, shellMat, noFace, shellMat, shellMat, shellMat]);
+    shell.position.set(0, Copier.H * 0.45, 0);
     S.interior.add(shell);
     const railMat = new THREE.MeshStandardMaterial({ color: '#8E959C', metalness: 1, roughness: 0.25 });
     railMat.envMap = cin.envMap;
@@ -246,7 +251,7 @@ export class ChorusSet {
     R.add(S.echoSheet.group);
     // the right copier's single sheet in its tray
     S.rightCopy = await ZineSheet.create(cin, { art: S.zineCanvas, w: 0.21, h: 0.297 });
-    S.rightCopy.group.position.set(PLACE.copierR.x - Copier.W / 2 - 0.13, Copier.H * 0.5 + 0.005, PLACE.copierR.z);
+    S.rightCopy.group.position.set(PLACE.copierR.x - Copier.W / 2 - 0.12, 0.19, PLACE.copierR.z);
     S.rightCopy.group.rotation.set(0, Math.PI / 2, 0.12);
     R.add(S.rightCopy.group);
 
@@ -254,15 +259,18 @@ export class ChorusSet {
     S.hook = await RansomWord.create(cin, CHORUS_KIT.hook, { height: 0.034, seed: cfg.seed });
     S.hookFt = await RansomWord.create(cin, CHORUS_KIT.hook, { height: 0.03, seed: cfg.seed + 5 });
     S.zine.group.add(S.hook.group, S.hookFt.group);
-    S.hook.group.position.set(0, 0.0006, -0.06);
+    S.hook.group.position.set(0, 0.0022, -0.06);
     S.hook.group.rotation.y = 0.05;
-    S.hookFt.group.position.set(0.02, 0.0012, 0.035);
+    S.hookFt.group.position.set(0.02, 0.0024, 0.035);
     S.hookFt.group.rotation.y = -0.07;
 
-    // NOBODY stamps on the right half of the zine page, each bigger
+    // NOBODY stamps slammed diagonally across the right half of the zine page (the AFTER column), each bigger;
+    // the last one is so big it crosses the red line
+    const STAMP_AT: [number, number, number][] = [[0.052, 0.0, 0.42], [0.05, 0.05, 0.22], [0.045, 0.022, 0.5]];
     for (let i = 0; i < cfg.stamps.length; i++) {
-      const m = await StampMark.create(cin, CHORUS_KIT.stamp, { width: cfg.stamps[i], seed: cfg.seed * 10 + i, rot: [-0.18, 0.12, -0.08][i % 3] });
-      m.mesh.position.set([0.045, 0.03, 0.0][i % 3], 0.0016 + i * 0.0002, [0.095, -0.03, 0.0][i % 3]);
+      const [x, z, rot] = STAMP_AT[i % 3];
+      const m = await StampMark.create(cin, CHORUS_KIT.stamp, { width: cfg.stamps[i], seed: cfg.seed * 10 + i, rot });
+      m.mesh.position.set(x, 0.0019 + i * 0.0001, z);
       S.zine.group.add(m.mesh);
       S.marks.push(m);
     }

@@ -174,6 +174,8 @@ export const CHORUS_KIT = {
   sticker: { head: 'SECOND-CHANCE PLAN', counter: 'TRY 1 OF 1', foot: 'ALSO ONLY GETS ONE SHOT' },
   /** the gang's rubber stamp (src: storyboard › CH1) */
   stamp: 'NOBODY',
+  /** red marker scrawled down the zine's AFTER column */
+  marker: ['ONE SHOT.', 'NO REDOS.'],
   /** a zine's staple-corner colophon (medium-native wit, like the Risograph's) */
   colophon: 'FIRST TRY ZINE · ISSUE 1 OF 1 · PHOTOCOPIED, OBVIOUSLY',
 };
