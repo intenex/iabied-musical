@@ -1,6 +1,6 @@
 # mn-c (builder C): No. 11 v2 + the RESOURCES widget: resume note
 
-Wrapped up 2026-10-03 for the usage-window reset. Everything below is committed and pushed (HEAD at wrap: 6661a37).
+Resumed 2026-10-03 08:22. Everything below is committed and pushed.
 
 ## Done
 - **The RESOURCES widget** (`src/cinema/heroes/mn-resources.ts`, shared, d3c77fc). API in its header and in EDIT.md › C:
@@ -22,28 +22,36 @@ Wrapped up 2026-10-03 for the usage-window reset. Everything below is committed 
   - Words are in copy.ts › `V2` (C block).
 
 ## Next (in order)
-1. **Camera for M4–M8** (only M1–M3 have moves; the rest use a static `aim(…, 900/700)`). In 16:9, push into the region that matters. M5: track the newest note, macro on the microprint around "lobbyist", pull back on "coding task" to show the stack and the widget ticking. M6: tilt from the chart down to the chip for the tap on "trace". M8: close and dark, then pull back to the phone in the hand at about 109.6 for ch2.
-2. **Thumb**: aim at each `suggest()` layout's chip for its tap (`phone.tapAt(t, [{x: chip centre, y, t: tTap}])`, with tTap added to `taps`). M4 taps CHAPEL_TAP on "built". Right now the thumb only hovers at (330, 760).
-3. **Layout clashes seen in the r2 portrait frames**:
-   - The RESOURCES widget covers the caption and headlines on rival, news and report. Move it per shot in `WIDGET_AT` (v2.ts), or shorten it to 1 row.
-   - The chapel banner is translucent over the album header, so put an opaque backing under it.
-   - A's fingers wrap the left edge at pt x < 60, y 560–700. Keep content clear of that area. The money notes' app and title text currently sit under a finger: move the text block right of the oval.
-4. **Lyric zone**: in portrait, set `place: 0.86` and keep screen content above pt 700. In 16:9, choose per shot (the maps place card already uses 'high').
-5. **Medium polish (Style row)**:
-   - Notes: darker paper (they bloom white); stronger, crisper engraving lines; engraved hatch inside the numerals; a luminous oval glow, not the muddy multiply.
-   - Robots: more detail (panel lines, hands, joints).
-   - Barn bales: less blobby.
-   - Map: maybe sparser pivots.
-6. **Grade per shot**: the room (ROOM_GRADE) versus inside the screen (cleaner). Bloom on white notes.
-7. **QA**:
-   - `npx tsx render/qa-fit.ts --video mini-3d --from 80.8 --to 110.7`, both aspects
-   - `render/qa-contact.ts` around each tap
-   - three or more review rounds at full size against `docs/img/bar/` and `ref/styles/`
-   - EDIT.md › C: the shot table, recipes and constants
+1. **Camera for M4–M8** (only## Round 2 (after the reset)
+- Cameras for every shot in both aspects, keyed to words (`keysFor` in v2.ts).
+  - 16:9: the screen sits in the left 62% and the read-along in the right third (`LYRIC_L`). There are macros on the robots, the rose window, the banknote microprint (it reads at macro, subpixels and all) and the loss-curve kink.
+  - 9:16: the phone's bottom edge sits at 83% and the read-along in the band below (`LYRIC_P`), per the director's note.
+- The thumb taps the album photo and each chip on its word (`tapList`, `THUMB_REST`).
+  - mn-a has been told the IK misses targets at y ≈ 585: the pad lands about 160 pt high.
+- Screens re-laid out so no caption, card or widget is cut or covered:
+  - floating map place card
+  - cam caption under the feed
+  - chapel 1:1 photo with the caption below
+  - notes with the oval on the left
+  - widget slots per shot; the widget appears with its first tick
+- Polish:
+  - deeper chapel glass with the orb's petals
+  - robots outlined and lit
+  - night press photos
+  - darker note paper
+  - paper bloom 0.26
+  - shutter 0.3
+- qa-fit is clean in both aspects. EDIT.md › C has the full shot table, camera keys, recipes and gotchas.
 
-## Resume commands
-```bash
-cd /Users/intenex/Dropbox/code/iabied-musical
+## Next (in order)
+1. Re-check the chip taps once mn-a's IK fix lands (render 99.95, 103.85, 107.15).
+2. More Style polish if time allows:
+   - barn: the tyre, more bale detail
+   - the map's farm drawn at higher zoom
+   - the cards' backs
+3. Final rubric pass at full size in both aspects; report to the director.
+
+pbox/code/iabied-musical
 git log --oneline -- src/cinema/songs/mini/sections/v2*.ts src/cinema/heroes/mn-resources.ts
 S=/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/<session>/scratchpad/mn-c
 npx tsx render/frames.ts --video mini-3d --at 81.3,83.0,84.5,85.6,87.5,89.3,91.0,92.9,94.0,95.3,97.0,98.5,101.1,102.8,104.9,106.5,108.0,109.5 --out $S/r3 --sheet
