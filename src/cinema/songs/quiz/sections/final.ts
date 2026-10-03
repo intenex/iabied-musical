@@ -10,6 +10,7 @@ import { gradeStudio, STUDIO } from '../../../heroes/qz-studio.ts';
 import { armsAt } from '../../../heroes/qz-puppets.ts';
 import { EStage } from './ch2-stage.ts';
 import { FinalLift } from './final-lift.ts';
+import { FinalShaft } from './final-shaft.ts';
 import { finalTimes, type FinalTimes } from './final-time.ts';
 
 /**
@@ -22,22 +23,30 @@ import { finalTimes, type FinalTimes } from './final-time.ts';
  * already done is the FLOOR of what a superintelligence could do; the only
  * ceiling is the laws of physics (the far-up sign, A's tower).
  *
+ * Every shot shows the RISE (the brief: the final must top every chorus): the set climbs through the shaft's
+ * bulbs (final-shaft.ts, fixed to the tower), so riding cameras see the walls streak down (a wide-open shutter) and
+ * house cameras see the set climb through them.
+ *
  * Shots (keyed to the sung words in final-time.ts; each starts LEAD.x before its word):
  *   A  t0 → "(Do"         THE LIFT-OFF: low and square from the house: all five lit plaques across the rail, the
- *                         hostess beyond; on "Could" the deck jolts and starts to rise, the camera tilting after it
+ *                         hostess beyond; on "Could" the deck lurches and starts to rise
  *                                                    "Could a superintelligence do that?"
- *   B  → "Could"²         THE SCRIM: the singers punch, riding up, the tower's bulbs streaming past above them
- *                                                    "(Do that!)"
- *   C  → "(Ding"          THE ELEVATOR: wide from the house, the whole set climbing into the tower on its rams
+ *   B  → "Could"²         THE SCRIM FROM BELOW: the singers punch in silhouette, the shaft's bulbs streaking down
+ *                         beyond the scrim's top (riding)                         "(Do that!)"
+ *   C  → "(Ding"          THE ELEVATOR: wide from the house, the whole set climbing into the shaft on its rams
  *                                                    "Could a superintelligence do that?"
- *   D  → "If"             THE DING (riding with the set)                          "(Ding ding!)"
- *   E  → "Could it?"      THE CONDITIONS, then on the held "try" the camera drops back into the house and the
- *                         whole lit set climbs the shaft past it, the far sign THE CEILING small above, never reached
+ *   D  → "If"             THE DING (riding; the shaft streaks past the board)     "(Ding ding!)"
+ *   E  → "Could it?"      THE CONDITIONS from the front-right, low, the shaft streaking past behind the board;
+ *                         then on the held "try" the camera drops back into the house air and the whole lit set
+ *                         climbs away above it (the ceiling stays far above: br2 owns the shot that faces it)
  *                                                    "If the laws of physics let it, and it's smart enough to try"
- *   F1 → "Would"          THE YES SIGN white-hot                                  "Could it? (Yes!)"
- *   F2 → "(Don't"         THE PANEL flips: NOT TONIGHT'S QUESTION                 "Would it?"
- *   G  → end              THE CRANE BACK: from the rail out of the tower and down into the house, the widest shot
- *                         of the show: the set, tiny, rising up the endless tower over the audience
+ *   F1 → "Would"          THE YES FLARE FROM BELOW: the camera hangs in the shaft's mouth as the set rises past
+ *                         the lens, the apron and the skeptic climbing into the frame under YES
+ *                                                    "Could it? (Yes!)"
+ *   F2 → "(Don't"         THE FLIP IN THE SHAFT: a wide from the house air, the whole set drifting up through the
+ *                         bulbs as WOULD IT? turns to NOT TONIGHT'S QUESTION      "Would it?"
+ *   G  → end              THE CRANE BACK: out into the house air to the whole set (about half the frame) high in
+ *                         the blazing shaft, THE CEILING sign faint and far above at the top
  *                                                    "(Don't ask why!)"
  * Words: the chorus kit's and SHARED.plaques (the row, A's ceiling sign). Edit map: ../EDIT.md (E block).
  */
@@ -47,10 +56,10 @@ import { finalTimes, type FinalTimes } from './final-time.ts';
 const LEAD = { b: 0.06, c: 0.1, d: 0.08, e: 0.05, f1: 0.08, f2: 0.06, g: 0.1 };
 /**
  * THE RISE: the deck goes up RISE.max metres between "Could"¹ (+start) and the held "why"'s end, easing in
- * (power > 1 accelerates); a jolt as the rams take the weight. RISE.max stays low until builder A's tower
- * clears its battens above the rising set (requested); then ~44.
+ * (power > 1 accelerates); a jolt as the rams take the weight. Keep the set's top (rise + 13 m) under the ceiling
+ * sign (A's, y ≈ 74 on the tower's back wall, just behind the set's back wall), so it is never reached.
  */
-const RISE = { max: 44, start: -0.05, power: 1.35, jolt: 0.11 };
+const RISE = { max: 52, start: -0.05, power: 1.35, jolt: 0.11 };
 /** E: the crane up on the held "try": metres above the riding camera at the top, and when it starts (s after "try") */
 /**
  * E: on the held "try" the camera lets the set go: it drops back out of the tower into the house air and looks up
@@ -60,12 +69,30 @@ const RISE = { max: 44, start: -0.05, power: 1.35, jolt: 0.11 };
  * nothing: the house), looking at the set's front lip (stage-local `look`), with this fov.
  */
 const E_CLIMB = { lag: 0.1, hold: 0.25, pos: new THREE.Vector3(3.4, 16.6, 15.5), posP: new THREE.Vector3(2.8, 16.2, 17.5), look: new THREE.Vector3(0, 3.0, 1.2), fov: 42, fovP: 62 };
-/** G: the crane back's end, far out in the house air (world): position, where it looks (the set and the far sign), fov */
-const G_END = { pos: new THREE.Vector3(0.0, 30, 46), posP: new THREE.Vector3(0.0, 30, 52), look: new THREE.Vector3(0, 52, -3), fov: 44, fovP: 64 };
+/**
+ * F1 "Could it? (Yes!)": the YES flare from BELOW as the set rises past the lens. The camera hangs in the shaft's
+ * mouth (world x, z; its height starts at the deck's + `above` and climbs at `ride` × the set's speed), looking up
+ * at the YES sign; the apron, its rail and plaques climb up into the bottom of the frame as the sign sails up.
+ */
+const F1_HANG = { x: 3.6, z: 4.7, above: 2.3, ride: 0.55, xP: 3.9, zP: 5.6, aboveP: 2.3, fov: 46, fovP: 62 };
+/**
+ * F2 "Would it?": the WOULD IT? flip in a wide with the whole set in the shaft. The camera hangs in the house air and
+ * climbs at `ride` × the set's speed, so the set drifts up through the frame while the shaft's bulbs stream past.
+ * Position: world x, z; height = the deck's + `up`; it looks at stage-local `look`.
+ */
+const F2_WIDE = { x: -2.6, z: 14.5, up: 3.4, ride: 0.82, look: new THREE.Vector3(-2.2, 3.4, -1.5), fov: 42, xP: -3.4, zP: 17.5, upP: 3.8, lookP: new THREE.Vector3(-3.4, 3.6, -1.5), fovP: 58 };
+/**
+ * G: the crane back's end, far out in the house air (world): position, where it looks, fov. Framed so the lit set
+ * fills about 40-50% of the frame height inside the blazing shaft, the ceiling sign faint at the very top.
+ */
+const G_END = { pos: new THREE.Vector3(0.0, 51, 22.5), posP: new THREE.Vector3(0.0, 50, 30), look: new THREE.Vector3(0, 60.9, -3), fov: 50, fovP: 52 };
+/** the shaft's bulbs (final-shaft.ts): their level through the chorus (0 before the rise, blazing by "Could"² ) */
+const SHAFT_LEVEL = { from: 0.15, to: 1.0 };
 /** the hostess winks again on "why" (s after it, peak) and holds */
 const WINK = { lag: 0.05, hold: 0.5 };
-/** the shutter (fraction of a frame) */
+/** the shutter (fraction of a frame); the shots that ride with the set open it to `open` so the shaft's bulbs streak */
 const SHUTTER = 0.4;
+const RIDE_SHUTTER = { open: 0.9, shots: ['b', 'd', 'e'] as string[] };
 /** the house's TV cameras: camera 2 rolls aside so the lift-off shot sees the rail (house coordinates) */
 const TV_CAM2 = new THREE.Vector3(3.3, -1.0, 6.7);
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -81,14 +108,16 @@ interface Cam {
 const CAM: Record<string, Cam> = {
   a: { p0: V(0.0, 0.1, 7.6), p1: V(0.0, 0.25, 7.2), t0: V(0, 0.95, 1.4), fov: 44, w: true },
   aP: { p0: V(0.0, 0.15, 8.4), p1: V(0.0, 0.3, 8.0), t0: V(0, 1.3, 1.4), fov: 62, w: true },
-  b: { p0: V(2.5, 0.85, 0.7), p1: V(2.7, 0.85, 0.5), t0: V(5.3, 2.6, -2.7), t1: V(5.3, 2.7, -2.7), fov: 38 },
-  bP: { p0: V(2.7, 0.85, 1.3), p1: V(2.9, 0.85, 1.1), t0: V(5.3, 2.7, -2.7), t1: V(5.3, 2.8, -2.7), fov: 58 },
+  b: { p0: V(3.05, 0.35, 0.25), p1: V(3.15, 0.3, 0.05), t0: V(6.4, 4.4, -3.6), t1: V(6.6, 4.9, -3.8), fov: 46 },
+  bP: { p0: V(3.2, 0.35, 0.6), p1: V(3.3, 0.3, 0.4), t0: V(6.1, 4.8, -3.4), t1: V(6.3, 5.3, -3.6), fov: 64 },
   c: { p0: V(1.2, 2.6, 13.8), p1: V(0.8, 5.8, 12.6), t0: V(0, 3.2, -1.0), fov: 42, w: true },
   cP: { p0: V(1.0, 2.6, 15.6), p1: V(0.7, 6.0, 14.4), t0: V(0, 3.6, -1.0), fov: 64, w: true },
-  e: { p0: V(-1.2, 0.6, 5.9), t0: V(-4.6, 2.2, -1.6), fov: 36 },
-  eP: { p0: V(-1.7, 0.65, 6.8), t0: V(-4.7, 2.4, -1.6), fov: 56 },
-  f1: { p0: V(3.1, 3.7, 2.6), p1: V(3.25, 3.75, 2.3), t0: V(5.45, 5.6, -2.5), fov: 36 },
-  f1P: { p0: V(3.4, 3.7, 3.4), p1: V(3.55, 3.75, 3.1), t0: V(5.45, 5.6, -2.5), fov: 52 },
+  e: { p0: V(-0.9, 1.1, 3.6), p1: V(-1.15, 1.05, 3.2), t0: V(-6.4, 3.4, -2.6), fov: 40 },
+  eP: { p0: V(-1.3, 1.1, 4.6), p1: V(-1.5, 1.05, 4.2), t0: V(-6.0, 3.8, -2.6), fov: 60 },
+  f1: { p0: V(0, 0, 0), fov: 44, w: true },
+  f1P: { p0: V(0, 0, 0), fov: 62, w: true },
+  f2: { p0: V(0, 0, 0), fov: 42, w: true },
+  f2P: { p0: V(0, 0, 0), fov: 58, w: true },
   g: { p0: V(0.0, 1.05, 5.4), t0: V(0, 1.0, 1.0), fov: 38 },
   gP: { p0: V(0.0, 1.1, 6.2), t0: V(0, 1.2, 1.0), fov: 58 },
 };
@@ -96,8 +125,6 @@ const CAM: Record<string, Cam> = {
 const BOARD_CAM = {
   d: { d0: 5.6, d1: 5.0, lift: 0.1, side: 0.2 },
   dP: { d0: 8.4, d1: 7.8, lift: 0.1, side: 0.1 },
-  f2: { d0: 4.0, d1: 3.6, lift: 0.35, side: -0.2 },
-  f2P: { d0: 7.4, d1: 7.0, lift: 0.5, side: 0.0 },
 };
 
 type Shot = 'a' | 'b' | 'c' | 'd' | 'e' | 'f1' | 'f2' | 'g';
@@ -105,6 +132,7 @@ type Shot = 'a' | 'b' | 'c' | 'd' | 'e' | 'f1' | 'f2' | 'g';
 let S: EStage;
 let T: FinalTimes;
 let lift: FinalLift;
+let shaft: FinalShaft;
 
 /** the deck's rise (m) at t */
 export function riseAt(t: number) {
@@ -151,9 +179,19 @@ function camPos(ctx: SectionCtx, t: number, ft: number) {
   const u = seg(t, a, b);
   const e = easeInOutCubic(u);
   const c = CAM[P ? `${s}P` : s];
-  if (s === 'd' || s === 'f2') return { s, u, e, c, pos: new THREE.Vector3() };
+  if (s === 'd') return { s, u, e, c, pos: new THREE.Vector3() };
   let pos = c.p1 ? new THREE.Vector3().lerpVectors(c.p0, c.p1, e) : c.p0.clone();
   if (!c.w) pos = S.world(pos);
+  if (s === 'f1') {
+    // hangs still in the shaft's mouth at the deck's height at the cut + `above`
+    const r0 = riseAt(a);
+    pos.set(P ? F1_HANG.xP : F1_HANG.x, r0 + (riseAt(t) - r0) * F1_HANG.ride + (P ? F1_HANG.aboveP : F1_HANG.above), P ? F1_HANG.zP : F1_HANG.z);
+  }
+  if (s === 'f2') {
+    // climbs at `ride` × the set's rise from the cut, so the set drifts up through the frame
+    const r0 = riseAt(a);
+    pos.set(P ? F2_WIDE.xP : F2_WIDE.x, r0 + (riseAt(t) - r0) * F2_WIDE.ride + (P ? F2_WIDE.upP : F2_WIDE.up), P ? F2_WIDE.zP : F2_WIDE.z);
+  }
   if (s === 'e') {
     // the held "try": drop back into the house and let the set climb past
     const k = easeInOutCubic(seg(t, T.try + E_CLIMB.lag, T.tryHeld - E_CLIMB.hold));
@@ -192,15 +230,18 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof camPos>, kick: n
     const k = easeInOutCubic(seg(t, T.try + E_CLIMB.lag, T.tryHeld - E_CLIMB.hold));
     const board = S.world(c.t0!);
     tgt = board.lerp(S.world(E_CLIMB.look), smooth(seg(k, 0.0, 0.6)));
-    focus = k < 0.5 ? pos.distanceTo(S.studio.anchor('row1')) : pos.distanceTo(S.row.anchor(2));
+    focus = k < 0.5 ? pos.distanceTo(S.studio.anchor('board')) : pos.distanceTo(S.row.anchor(2));
     fov = lerp(c.fov, P ? E_CLIMB.fovP : E_CLIMB.fov, k);
     aperture = lerp(0.012, 0.006, k);
   } else if (s === 'f1') {
-    tgt = S.world(c.t0!);
+    // the YES sign sails up and away; the aim follows it a little behind
+    tgt = S.studio.anchor('yes').add(new THREE.Vector3(-0.6, -1.2, 0));
+    focus = pos.distanceTo(S.studio.anchor('yes'));
+    aperture = 0.03;
   } else if (s === 'f2') {
-    tgt = S.studio.anchor('would');
-    pos = boardCam(tgt, P ? BOARD_CAM.f2P : BOARD_CAM.f2, u);
-    fov = P ? 46 : 30;
+    tgt = S.world(P ? F2_WIDE.lookP : F2_WIDE.look);
+    focus = pos.distanceTo(S.studio.anchor('would'));
+    aperture = 0.008;
   } else {
     // G: from the rail and the hostess up to the whole set riding the tower
     const near = S.world(c.t0!);
@@ -220,6 +261,8 @@ const section: CinemaSection = {
     chorusProgram(S.studio.board, T);
     lift = new FinalLift(S.studio.env);
     S.studio.house.add(lift.group);
+    shaft = new FinalShaft();
+    S.studio.house.add(shaft.group);
   },
   update(ctx: SectionCtx, sub: SubFrame) {
     const t = sub.t;
@@ -242,6 +285,7 @@ const section: CinemaSection = {
       skeptic: { arms: shrug > 0.01 ? { shrug, crossArms: 1 - shrug } : 'crossArms', brow: 0.4 * shrug, look: p.pos },
     });
     lift.update(rise);
+    shaft.update(ctx.clock.map.timeToBeat(t), lerp(SHAFT_LEVEL.from, SHAFT_LEVEL.to, smooth(seg(t, T.could1, T.could2))));
     const kick = Math.max(c.cue.doThat, c.cue.ding, c.cue.yes, c.cue.would * 0.6, r.kick, springKick(t, T.could1, 7, 0.3) > 1 ? 0.5 : 0);
     shoot(ctx, t, p, kick);
     // the three TV cameras tilt up after the rising set, tallies red
@@ -255,9 +299,10 @@ const section: CinemaSection = {
     gradeStudio(cin, { bloom: 0.46 });
     cin.grade.flash = 0.1 * c.cue.yes;
   },
-  shutter: () => SHUTTER,
+  // riding shots open the shutter wide, so the shaft's bulbs streak down past the set (the rise made visible)
+  shutter: (ctx, t) => (RIDE_SHUTTER.shots.includes(shotAt(t).s) ? RIDE_SHUTTER.open : SHUTTER),
   // the climb-away on the held "try" and the crane back are fast moves: more samples so they blur, not step
-  samples: (ctx, t) => { const s = shotAt(t).s; return s === 'e' || s === 'g' ? 12 : 8; },
+  samples: (ctx, t) => { const s = shotAt(t).s; return s === 'e' || s === 'g' || s === 'b' || s === 'd' ? 12 : 8; },
   lyrics(ctx, t): LyricLook {
     const { s } = shotAt(t);
     // G: the words sit between the climbing set and the far sign, so neither is covered
