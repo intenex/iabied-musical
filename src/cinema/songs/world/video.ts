@@ -1,4 +1,5 @@
 import type { CinemaVideoDef } from '../../song.ts';
+import type { Clock } from '../../../motion/video.ts';
 import score from '../../../videos/the-world-doesnt-end-when-you-die/score.ts';
 
 /**
@@ -17,6 +18,54 @@ import score from '../../../videos/the-world-doesnt-end-when-you-die/score.ts';
  * Builders: A intro + v1 (the view, the woodblock look) · B v2 + ch1 (the
  * doubling counters, the chorus kit) · C v3 + ch2 · D br · E bd + outro.
  */
+/** a sung pickup takes the screen this long before its first word */
+const LEAD = 0.12;
+/** a line that runs past the next section's start keeps its section this long after it ends */
+const HOLD = 0.25;
+
+const cache = new WeakMap<Clock, number[]>();
+/**
+ * When each section takes the screen (seconds, in score order). Sections follow
+ * the singing, not the bar lines:
+ *  - the score floors each section's stamp onto the bar it falls in, so a section
+ *    whose first line comes in the second half of that bar starts on the next
+ *    bar line;
+ *  - pull-in: a sung pickup brings a section in LEAD before its first word;
+ *  - hold-back: the previous section's last line finishes first (+HOLD),
+ *    never past this section's first word.
+ * On the published timing (2026-10-03): intro 0 · v1 32.28 · v2 61.31 ·
+ * ch1 86.93 · v3 115.73 (ch1's last line holds it) · ch2 156.76 · br 185.34 ·
+ * bd 228.14 · outro 259.03. Section files can import this (or screenSpan) to
+ * know their own span on screen.
+ */
+export function screenStarts(clock: Clock): number[] {
+  const hit = cache.get(clock);
+  if (hit) return hit;
+  const secs = clock.score.sections;
+  const out = secs.map((s, i) => {
+    if (i === 0) return 0;
+    const bar0 = clock.T(s.bar);
+    const bar1 = clock.T(s.bar + 1);
+    const first = clock.linesIn(s.id)[0];
+    let t = first && first.t0 - bar0 > (bar1 - bar0) / 2 ? bar1 : bar0;
+    if (first && first.t0 - LEAD < t) t = first.t0 - LEAD;
+    const prev = clock.linesIn(secs[i - 1].id);
+    const last = prev[prev.length - 1];
+    if (last) t = Math.max(t, Math.min(last.t1 + HOLD, first ? first.t0 - LEAD : Infinity));
+    return t;
+  });
+  cache.set(clock, out);
+  return out;
+}
+
+/** [start, end) on screen of section `id` */
+export function screenSpan(clock: Clock, id: string): [number, number] {
+  const secs = clock.score.sections;
+  const i = secs.findIndex((s) => s.id === id);
+  const starts = screenStarts(clock);
+  return [starts[i], i + 1 < starts.length ? starts[i + 1] : Infinity];
+}
+
 const video: CinemaVideoDef = {
   kind: 'cinema',
   id: 'world-3d',
@@ -35,30 +84,11 @@ const video: CinemaVideoDef = {
     bd: () => import('./sections/bd.ts'),
     outro: () => import('./sections/outro.ts'),
   },
-  // Sections follow the singing, not the bar lines (as Nos. 10 and 11):
-  //  - pull-in: a sung pickup pulls the next section in just ahead of its first word;
-  //  - hold-back: when a section's last line runs past the next section's
-  //    downbeat, the earlier section keeps the screen until that line ends
-  //    (+0.25 s), never past the next section's first word.
-  sectionAt(clock) {
-    const LEAD = 0.12;
-    const secs = clock.score.sections;
-    const i = secs.indexOf(clock.section);
-    const next = secs[i + 1];
-    if (next) {
-      const first = clock.linesIn(next.id)[0];
-      if (first && first.t0 < clock.T(next.bar) && clock.t >= first.t0 - LEAD) return next.id;
-    }
-    const prev = secs[i - 1];
-    if (prev) {
-      const myFirst = clock.linesIn(clock.section.id)[0];
-      const prevLines = clock.linesIn(prev.id);
-      const prevLast = prevLines[prevLines.length - 1];
-      const start = clock.T(clock.section.bar);
-      const holdUntil = Math.min(prevLast ? prevLast.t1 + 0.25 : 0, myFirst ? myFirst.t0 - LEAD : 0);
-      if (myFirst && prevLast && prevLast.t1 > start && clock.t < holdUntil) return prev.id;
-    }
-    return clock.section.id;
+  sectionAt(clock, t) {
+    const starts = screenStarts(clock);
+    let k = 0;
+    for (let i = 1; i < starts.length; i++) if (t >= starts[i]) k = i;
+    return clock.score.sections[k].id;
   },
 };
 export default video;

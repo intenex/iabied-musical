@@ -22,7 +22,8 @@ import type { LyricLine, Score, Section } from '../../score/types.ts';
  * stem is silent from 17 to 32.4 s, so v1 (and its first line) starts at
  * 32.4, not 16.68; v2's first line is sung from 61.8 (stamp 57.61); ch1's
  * first line from 89.2 (stamp 86.41). v3's first line is stamped 114.89 but
- * sung from 122.7; the aligner finds it there. The final "Probes to every
+ * sung from 122.7, and sits there in the score: at the stamp, the beat grid
+ * stretched bar 31 to 10.6 s and squeezed the next six to 2.4 s to meet it. The final "Probes to every
  * star" is sung twice by the duet and once echoed by the choir.
  */
 
@@ -86,7 +87,7 @@ const lines: LyricLine[] = [
 
   ...chorus('ch1', [89.2, 94.95, 96.94, 102.13, 104.04, 110.98]),
 
-  At('v3', 114.89, 'A week with ribosomes, the tiny factories in cells, then it never needs them again', 12),
+  At('v3', 122.74, 'A week with ribosomes, the tiny factories in cells, then it never needs them again', 12),
   At('v3', 136.2, 'Diamond-hard machines the size of cells, a copy every hour, and then', 9),
   At('v3', 143.7, 'Coils in shapes no human mind could ever dream to draw', 6),
   At('v3', 148.48, "Fusion power like the sun's, and heat's the only wall", 9),
