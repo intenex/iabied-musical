@@ -47,7 +47,11 @@ Verify at full size in both aspects (frames `…/qz-b/r4c/`). The S1/S5b/S11 lyr
 
 ## Exactly what's left (in this order)
 1. **A full round in both aspects** at the EDIT.md › B › Re-render times. Check every round-4 fix at full size: 16:9 frames in `…/qz-b/r4c/`, 9:16 spot frames in `…/qz-b/r4c/p/` (not yet reviewed).
-2. **Re-run the contact QA:** `npx tsx render/qa-contact.ts --video quiz-3d --from 32 --to 55`. It got no result before the wrap-up; retry if a hot reload interrupts it.
+2. **Re-run the contact QA in short windows**, so each finishes before the 30-minute background limit and survives hot reloads. The first full 32–55 run was killed at that limit with no result.
+   ```bash
+   npx tsx render/qa-contact.ts --video quiz-3d --from 32 --to 38
+   ```
+   Then run `--from 38 --to 44`, `--from 44 --to 50` and `--from 50 --to 55` the same way.
 3. **Score the rubric** (every row, including Lyrics, Clarity and Style) at full size in both aspects. Then report to the director for full-size review, with the frame paths.
 
 ## Next, in order (detail)
