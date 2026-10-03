@@ -110,15 +110,21 @@ interface Cam {
   roll?: number;
 }
 /** a camera over the page: looking at page point (x, y) from `back` m toward the audience and `up` m above, slid by `dx` */
+/** 9:16: the page shots look more steeply down (the tall frame fills with page, not with the black studio) */
+const PORTRAIT_STEEP = { up: 1.05, back: 0.5 };
+let portrait = false;
 function overPage(x: number, y: number, up: number, back: number, dx = 0): { pos: THREE.Vector3; tgt: THREE.Vector3 } {
   // offsets were tuned on a 0.6 m page: scale to the page's real size
   const k = PAGE.w / 0.6;
   const tgt = W.page.at(x, y);
-  const pos = tgt.clone().add(V(dx * k, up * k, back * k));
+  const pu = portrait ? PORTRAIT_STEEP.up : 1;
+  const pb = portrait ? PORTRAIT_STEEP.back : 1;
+  const pos = tgt.clone().add(V(dx * k, up * k * pu, back * k * pb));
   return { pos, tgt };
 }
 function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   const P = ctx.cin.portrait;
+  portrait = P;
   const pt = W.top;
   if (s === 'O') {
     const u = easeInOutCubic(seg(t, T.t0, T.back + 0.9));
@@ -128,8 +134,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   if (s === 'M') {
     const u = smooth(seg(t, T.back + 0.9, T.experts - 0.35));
-    const a = overPage(0.42, 0.075, P ? 0.62 : 0.2, P ? 0.48 : 0.22, -0.04);
-    const b = overPage(P ? 0.62 : 0.7, 0.11, P ? 0.58 : 0.19, P ? 0.46 : 0.2, 0.02);
+    const a = overPage(0.42, P ? 0.3 : 0.075, P ? 0.62 : 0.2, P ? 0.48 : 0.22, -0.04);
+    const b = overPage(P ? 0.62 : 0.7, P ? 0.32 : 0.11, P ? 0.58 : 0.19, P ? 0.46 : 0.2, 0.02);
     const pos = a.pos.lerp(b.pos, u);
     const tgt = a.tgt.lerp(b.tgt, u);
     return { pos, tgt, fov: P ? 52 : 38, ap: AP_PAGE };
@@ -148,13 +154,13 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   if (s === 'H') {
     const u = easeInOutCubic(seg(t, T.never - 0.25, T.never + 0.2));
-    const a = overPage(0.5, 0.2, P ? 0.8 : 0.3, P ? 0.5 : 0.28);
-    const b = overPage(0.5, 0.22, P ? 1.0 : 0.38, P ? 0.62 : 0.3);
+    const a = overPage(0.5, P ? 0.4 : 0.2, P ? 0.8 : 0.3, P ? 0.5 : 0.28);
+    const b = overPage(0.5, P ? 0.42 : 0.22, P ? 1.0 : 0.38, P ? 0.62 : 0.3);
     return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 38, ap: AP_PAGE * 0.6 };
   }
   if (s === 'S') {
     const u = easeInOutCubic(seg(t, T.years, T.lab + 0.1));
-    const a = overPage(0.5, 0.26, P ? 1.0 : 0.26, P ? 0.62 : 0.24);
+    const a = overPage(0.5, P ? 0.42 : 0.26, P ? 1.0 : 0.26, P ? 0.62 : 0.24);
     const b = overPage(0.5, 0.71, 0.22, 0.2, 0.02);
     return { pos: a.pos.lerp(b.pos, u), tgt: a.tgt.lerp(b.tgt, u), fov: P ? 50 : 38, ap: AP_PAGE };
   }

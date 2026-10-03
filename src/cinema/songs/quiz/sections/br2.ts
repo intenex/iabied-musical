@@ -157,7 +157,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const two = P ? { pos: V(-0.9, 1.8, 3.9), tgt: CARD_AT.predicted.clone().add(V(0.1, 0, 0)) } : { pos: V(0, 1.8, 4.3), tgt: V(0, 1.72, 0.75) };
     const twoB = P ? { pos: V(0.9, 1.8, 3.9), tgt: CARD_AT.happened.clone().add(V(-0.1, 0, 0)) } : two;
     // the house view of THE FLOOR, favouring slot 5 (plaque 5 lands on "more")
-    const floor = { pos: P ? HOUSE.p.clone().add(V(1.6, 0, 0)) : HOUSE.l.clone().add(V(1.0, 0, 0)), tgt: P ? V(2.1, 0.9, 2.0) : V(1.42, 0.65, 2.2) };
+    const floor = { pos: P ? HOUSE.p.clone().add(V(2.3, 0, 0)) : HOUSE.l.clone().add(V(1.0, 0, 0)), tgt: P ? V(2.85, 0.9, 2.2) : V(1.42, 0.65, 2.2) };
     const u = easeInOutCubic(seg(t, T.if - 0.1, T.life + 0.1));
     const v = P ? easeInOutCubic(seg(t, T.mind - 0.35, T.mind + 0.1)) : 0;
     const w = easeInOutCubic(seg(t, T.and - 0.35, T.more - 0.05));
@@ -173,7 +173,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   const w = seg(t, T.floor + CRANE_LAG, T.t1 - 0.3);
   // the rise: a hard acceleration off the floor, a long deceleration into the hold on the sign
   const rise = w <= 0 ? 0 : 1 - Math.pow(1 - w, 3);
-  const a = { pos: P ? HOUSE.p.clone().add(V(1.6, 0, 0)) : HOUSE.l.clone().add(V(1.0, 0, 0)), tgt: P ? V(2.1, 0.9, 2.0) : V(1.42, 0.65, 2.2) };
+  const a = { pos: P ? HOUSE.p.clone().add(V(2.3, 0, 0)) : HOUSE.l.clone().add(V(1.0, 0, 0)), tgt: P ? V(2.85, 0.9, 2.2) : V(1.42, 0.65, 2.2) };
   // square on the whole finished row, all five plaques under the lit header, the read-along on the dark riser below
   const b = { pos: P ? V(0.0, 2.0, 9.0) : V(0.0, 1.55, 6.9), tgt: P ? V(0, 0.75, 2.6) : V(0, 0.62, 2.7) };
   // 9:16 holds the sign from farther back so its whole width fits

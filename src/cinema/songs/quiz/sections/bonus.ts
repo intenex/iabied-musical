@@ -246,8 +246,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   // B8: THE FLOOR in front (plaque 4's slot low in frame), the oak towering in the sun (between the TV cameras)
   const u = smooth(seg(t, T.on + 0.35, T.t1));
-  const pos = (P ? V(2.0, 1.3, 7.2) : V(2.45, 1.25, 5.6)).lerp(P ? V(1.9, 1.35, 6.8) : V(2.3, 1.3, 5.3), u);
-  const tgt = P ? V(1.3, 1.5, 1.6) : V(1.15, 0.95, 2.0);
+  const pos = (P ? V(2.4, 1.15, 6.6) : V(2.45, 1.25, 5.6)).lerp(P ? V(2.3, 1.2, 6.3) : V(2.3, 1.3, 5.3), u);
+  const tgt = P ? V(1.42, 1.6, 2.0) : V(1.15, 0.95, 2.0);
   return { pos, tgt, fov: P ? 62 : 48, ap: 0.01, focus: pos.distanceTo(V(1.42, 0.4, STUDIO.slots.floor.pos.z)) };
 }
 
