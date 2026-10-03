@@ -57,16 +57,20 @@ const B0_LINES = { z: [-9, -12.5, -16, -19.5, -23, -27, -31, -35], y: [2.7, 3.05
 const C1_CAM = { l: { a: V(0.15, 1.35, -12.6), b: V(0.05, 1.5, -13.4), tgt: V(0, 9.4, -25.5), fov: 52 }, p: { a: V(0.1, 1.35, -12.4), b: V(0.0, 1.5, -13.2), tgt: V(0, 9.6, -24.5), fov: 74 } };
 const C1_HOOK = { origin: V(0, 6.4, -21.6), height: 0.78, up: V(0, 0.85, 0.52).normalize() };
 /** C2: low from the side, through the glass at the readout (long lens) */
-const C2_CAM = { l: { a: V(3.7, 0.95, -3.4), b: V(3.4, 1.0, -3.1), fov: 22 }, p: { a: V(3.2, 0.95, -3.6), b: V(2.9, 1.0, -3.3), fov: 38 } };
+const C2_CAM = { l: { a: V(3.7, 0.95, -3.4), b: V(3.4, 1.0, -3.1), fov: 22, aim: V(0.9, -0.25, 0) }, p: { a: V(3.2, 1.75, -3.6), b: V(2.9, 1.8, -3.3), fov: 34, aim: V(0.5, -0.05, 0) } };
 /** C2: the script streaming across in front of the glass (z, heights; written toward −x = left to right on screen) */
 const C2_LINES = { z: [-1.1, -1.4, -1.25, -1.6, -1.35], y: [1.02, 1.3, 2.36, 2.62, 2.88], height: 0.14, x0: 5.5, x1: -4.5 };
 /** C3: low across the floor down the bell aisle toward side −1 (a → b dolly) */
-const C3_CAM = { l: { a: V(0.9, 1.05, -25.45), b: V(-0.4, 1.15, -25.4), tgt: V(-12, 2.15, -24.9), fov: 36 }, p: { a: V(0.8, 1.05, -25.5), b: V(-0.3, 1.15, -25.45), tgt: V(-12, 2.35, -24.9), fov: 56 } };
+const C3_CAM = { l: { a: V(0.6, 1.5, -25.2), b: V(-0.7, 1.56, -25.2), tgt: V(-22, 2.05, -25.2), fov: 32 }, p: { a: V(-0.4, 1.85, -25.2), b: V(-1.3, 1.88, -25.2), tgt: V(-22, 2.0, -25.2), fov: 32 } };
+/** C3/C4: the bells reflect the hall this strongly in the dark aisle */
+const BELL_SHINE = 2.6;
 /** C4: beside the card of the first side −1 bell on the near face (offset from the card; look down the aisle) */
-const C4_CAM = { l: { a: V(0.34, -0.06, -0.78), b: V(0.3, -0.07, -0.7), look: V(-1.2, 0.28, 0.3), fov: 40 }, p: { a: V(0.3, -0.08, -0.9), b: V(0.26, -0.09, -0.82), look: V(-0.9, 0.34, 0.3), fov: 58 } };
+const C4_CAM = { l: { a: V(0.5, 0.06, -1.2), b: V(0.44, 0.05, -1.1), look: V(-0.32, 0.16, 0.0), fov: 36 }, p: { a: V(0.42, 0.06, -1.35), b: V(0.38, 0.05, -1.25), look: V(-0.08, 0.24, 0.0), fov: 54 } };
 /** C4: the new script racing down the bell aisle just in front of the ears, above the cards (heights, z offsets toward
  *  the near face, body height); a second wave on "need" */
-const C4_LINES = { y: [2.32, 2.52, 2.72, 2.42, 2.62, 2.82], dz: [0.74, 0.7, 0.76, 0.72, 0.68, 0.74], height: 0.12 };
+const C4_LINES = { y: [2.08, 2.26, 2.44, 2.16, 2.34, 2.52], dz: [0.5, 0.44, 0.54, 0.48, 0.42, 0.52], height: 0.12 };
+/** C4: HEARS THIS points at the stream this far down the aisle from the card (m along −x) and at this height */
+const C4_HEARS = { along: 0.4, y: 2.28 };
 /** the bell aisle's centre (cross aisle 0) */
 const AISLE_Z = -25.2;
 /** the critical line: longer than ch1's (ten zeros), over the task cluster */
@@ -74,7 +78,7 @@ const LINE = { pos: V(0, 0.55, -19.6), height: 7.4, zeros: 10, yaw: Math.PI };
 /** C5: from behind the line looking back up the aisle toward the glass (a → b crane with the pen) */
 const C5_CAM = { l: { a: V(1.3, 0.9, -26.5), b: V(1.0, 4.6, -25.0), fov: 46 }, p: { a: V(1.1, 0.9, -26.8), b: V(0.9, 4.4, -25.4), fov: 68 } };
 /** C6: above the box looking down the line (offset from the box; a → b pull up as it folds) */
-const C6_CAM = { l: { a: V(0.7, 1.1, 1.2), b: V(1.6, 3.4, 3.6), fov: 40 }, p: { a: V(0.6, 1.2, 1.4), b: V(1.4, 3.6, 4.2), fov: 58 } };
+const C6_CAM = { l: { a: V(0.7, 1.1, -1.2), b: V(1.6, 3.4, -3.6), fov: 40 }, p: { a: V(0.6, 1.2, -1.4), b: V(1.4, 3.6, -4.2), fov: 58 } };
 const C6_HOLD = 1.1;
 const C6_GLOW = 0.6;
 /** C7: from the hall at the glass: the room, the printer and its stack (a → b push) */
@@ -86,7 +90,7 @@ const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   B0: { l: 0.86, p: 0.82 },
   C1: { l: 0.86, p: 0.84 },
   C2: { l: 0.9, p: 0.86 },
-  C3: { l: 0.16, p: 0.14 },
+  C3: { l: 0.88, p: 0.86 },
   C4: { l: 0.88, p: 0.86 },
   C5: { l: 0.86, p: 0.84 },
   C6: { l: 0.86, p: 0.84 },
@@ -152,8 +156,8 @@ function config(T: Ch2Times, portrait: boolean): WorldCfg {
     log: { prints: [], cues: [], tiles: [] },
     ambient: { rails: 0, arcs: 0 },
     fills: [
-      { pos: V(-6, 2.7, -25.2), color: '#8A6BFF', power: 4.0, dist: 16 },
-      { pos: V(-2.2, 2.4, -24.9), color: '#C9BCFF', power: 1.4, dist: 4 },
+      { pos: V(-6, 2.9, -25.6), color: '#8A6BFF', power: 5.0, dist: 16 },
+      { pos: V(-2.2, 2.4, -25.3), color: '#C9BCFF', power: 2.2, dist: 5 },
     ],
   };
 }
@@ -221,7 +225,7 @@ const section: CinemaSection = {
       const u = easeInOutCubic(seg(t, b.c2, b.c3));
       pos = C.a.clone().lerp(C.b, u);
       const ro = W.log.panel.anchor('readout');
-      tgt = ro.clone().add(V(0.9, -0.25, 0));
+      tgt = ro.clone().add(C.aim);
       fov = C.fov;
       const near = pos.distanceTo(V(1.0, 1.4, C2_LINES.z[1]));
       const far = pos.distanceTo(ro);
@@ -233,8 +237,8 @@ const section: CinemaSection = {
       pos = C.a.clone().lerp(C.b, u);
       tgt = C.tgt.clone();
       fov = C.fov;
-      focus = 3 + 2 * smooth(seg(t, T.listening - 0.3, T.word));
-      aperture = 0.02;
+      focus = lerp(4.6, 8, smooth(seg(t, T.listening - 0.3, T.word)));
+      aperture = 0.012;
     } else if (shot === 'C4') {
       const C = C4_CAM[k];
       const u = easeInOutCubic(seg(t, b.c4, b.c5));
@@ -296,7 +300,8 @@ const section: CinemaSection = {
       haze: shot === 'C3' || shot === 'C4' ? 1.25 : 1.05,
       fills: shot === 'C3' || shot === 'C4' ? [1, 1] : [0, 0],
       penLights: shot === 'C2' || shot === 'C4' ? 1 : 0,
-      streams: shot === 'C3' || shot === 'C4' ? { rail: 0.2 } : undefined,
+      bellShine: shot === 'C3' || shot === 'C4' ? BELL_SHINE : 1,
+      streams: undefined,
     });
     gradeExposure(cin, {});
     cin.grade.bloom += 0.15 * c.cue.i + 0.1 * c.cue.hook;
@@ -318,12 +323,10 @@ const section: CinemaSection = {
     if (shot === 'C4') {
       const card = cin.project(st.bell.anchor('card'));
       drawTag(cin, CH2.listensFor, card.x - (P ? 40 : 120), card.y - (P ? 260 : 200), { id: 'sixteen/ch2/listens', t, tIn: T.l4 + 0.05, tx: card.x, ty: card.y, size: P ? 28 : 24 });
-      // HEARS THIS: on the nearest writing pen in frame
-      const pen = W.pens.find((p) => p.s.seed >= 81 && p.s.seed < 90 && t >= p.s.t0 && t <= p.s.t1);
-      if (pen) {
-        const q = cin.project(pen.penAt(Math.min(t, pen.s.t0 + 0.35)).pos);
-        drawTag(cin, CH2.hears, q.x + (P ? 0 : 60), q.y + (P ? 200 : 150), { id: 'sixteen/ch2/hears', t, tIn: T.i4, tx: q.x, ty: q.y, size: P ? 28 : 24 });
-      }
+      // HEARS THIS: on the stream racing past, a little way down the aisle from the card
+      const cw = st.bell.anchor('card');
+      const q = cin.project(V(cw.x - C4_HEARS.along, C4_HEARS.y, AISLE_Z + C4_LINES.dz[1]));
+      drawTag(cin, CH2.hears, q.x + (P ? 0 : 40), q.y - (P ? 200 : 130), { id: 'sixteen/ch2/hears', t, tIn: T.i4, tx: q.x, ty: q.y, size: P ? 28 : 24 });
     }
     if (shot === 'C6' || shot === 'C7') drawCaption(cin, CHORUS_KIT.unsolved, { id: 'sixteen/ch2/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 63, w: P ? 0.86 : 0.5 });
   },

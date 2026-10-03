@@ -64,7 +64,9 @@ const S2_CAM = { l: { a: V(-0.35, 1.7, -8.6), b: V(-0.35, 1.72, -8.1), tgt: V(-0
 const S2_LINES = { z: [-2.5, -2.8, -2.65, -2.95], y: [2.18, 2.42, 2.66, 2.9], height: 0.12, x0: 2.0, x1: -2.6 };
 /** S3: down the bell aisle along the near block's back face (a → b dolly along +x): the bells on the right recede in a
  *  row, the far face's bells on the left; their ears swivel toward us (the main aisle) on "listening" */
-const S3_CAM = { l: { a: V(0.2, 1.62, -24.85), b: V(0.95, 1.7, -24.8), tgt: V(10, 2.05, -24.25), fov: 38 }, p: { a: V(0.2, 1.6, -24.9), b: V(0.85, 1.66, -24.85), tgt: V(10, 2.15, -24.3), fov: 58 } };
+const S3_CAM = { l: { a: V(-0.4, 2.02, -25.2), b: V(0.7, 2.06, -25.2), tgt: V(20, 2.0, -25.2), fov: 32 }, p: { a: V(-0.4, 2.0, -25.2), b: V(0.6, 2.04, -25.2), tgt: V(20, 2.0, -25.2), fov: 50 } };
+/** S3/S4: the bells reflect the hall this strongly in the dark aisle */
+const BELL_SHINE = 2.6;
 /** S4: the first bell in profile (offset from its gong, a → b drift); the script streams past its ear */
 const S4_CAM = { l: { a: V(-1.05, -0.38, -1.12), b: V(-0.92, -0.34, -1.02), look: V(0.75, 0.08, 0.05), fov: 40 }, p: { a: V(-0.85, -0.42, -1.3), b: V(-0.75, -0.38, -1.2), look: V(0.35, 0.12, 0.05), fov: 58 } };
 /** S4: the script streams down the bell aisle past the ears (heights, z offsets from the aisle's centre toward the
@@ -77,9 +79,12 @@ const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6 };
 /** S5: low and wide, the whole line from its foot to the empty Q.E.D. box (a → b crane up as the pen climbs) */
 const S5_CAM = { l: { a: V(1.55, 0.8, -12.4), b: V(1.3, 2.2, -13.2), aim: [0.42, 0.62], fov: 50 }, p: { a: V(1.3, 0.8, -12.0), b: V(1.1, 2.1, -12.8), aim: [0.45, 0.6], fov: 72 } };
 /** S6: close on the gap under the box, pulling back as the line folds */
-const S6_CAM = { l: { near: V(0.95, -0.3, 1.7), far: V(3.4, -3.0, 9.4), fov: 32 }, p: { near: V(0.8, -0.4, 2.1), far: V(2.9, -3.2, 10.6), fov: 50 } };
-/** S6: the gold dims a little this close (the frame and pen would bloom out) */
-const S6_GLOW = 0.55;
+const S6_CAM = { l: { near: V(0.55, -0.12, 1.25), far: V(2.6, -3.6, 10.5), fov: 30 }, p: { near: V(0.45, -0.16, 1.5), far: V(2.2, -3.8, 12.0), fov: 46 } };
+/** S6: the gold dims this close (the frame and pen would bloom out); full again as the camera pulls back */
+const S6_GLOW = 0.32;
+/** S6: the pull back starts this long after "won't" and takes S6_PULL s */
+const S6_PULL_AT = 0.45;
+const S6_PULL = 1.1;
 /** S6 runs this long past "won't"'s line end (the fold) before S7 */
 const S6_HOLD = 1.25;
 /** S7: in the control room in front of the printer (offset from its print line), the glass and the hall behind */
@@ -88,7 +93,11 @@ const S7_CAM = { l: { a: V(0.75, 0.32, 1.35), b: V(0.6, 0.28, 1.15), look: V(-0.
 const S8A_CAM = { l: { off: V(0.05, 0.1, 0.21), fov: 28 }, p: { off: V(0.04, 0.12, 0.26), fov: 40 } };
 const S8B_CAM = { l: { off: V(-0.35, -0.15, -1.9), fov: 30 }, p: { off: V(-0.25, -0.2, -2.5), fov: 44 } };
 /** S9: the after-glow crane (start → end), from the tripod up to the skylight */
-const S9_CAM = { l: { a: V(1.4, 1.5, -8.6), b: V(-3.6, 7.4, -5.5), ta: V(0, 1.45, -11.2), tb: V(1.5, 1.2, -55), fov: 44 }, p: { a: V(1.1, 1.5, -8.2), b: V(-3.0, 7.4, -5.0), ta: V(0, 1.45, -11.2), tb: V(1.0, 0.6, -45), fov: 66 } };
+/** S9: the after-glow: close on the tripod's timer (offset from it; its run hand on the night's first hour), then a
+ *  crane up past the camera to the skylight's star arcs (end position and look point; S9_HOLD = the share of the shot
+ *  spent on the timer) */
+const S9_CAM = { l: { timerOff: V(0.24, 0.07, -0.4), b: V(0.6, 1.45, -13.2), sky: V(0, 9.4, -25.5), fov: 30, fovB: 52 }, p: { timerOff: V(0.2, 0.07, -0.46), b: V(0.5, 1.45, -13.0), sky: V(0, 9.6, -24.5), fov: 44, fovB: 72 } };
+const S9_HOLD = 0.32;
 /** blank lines fed after each, so the printed line rises out of the printer into view */
 const PRINT_FEED = 3;
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
@@ -176,8 +185,8 @@ function config(T: Ch1Times, portrait: boolean): WorldCfg {
     ambient: { rails: 0, arcs: 0 },
     // the GPU field's glow in the bell aisle (index 0) and on the bells' faces from the main aisle (1)
     fills: [
-      { pos: V(6, 2.7, -25.2), color: '#5D86FF', power: 2.0, dist: 12 },
-      { pos: V(1.2, 2.3, -25.4), color: '#9DB6FF', power: 1.2, dist: 4 },
+      { pos: V(6, 2.9, -25.6), color: '#5D86FF', power: 5.0, dist: 14 },
+      { pos: V(2.0, 2.4, -25.3), color: '#B4C8FF', power: 2.2, dist: 5 },
     ],
   };
 }
@@ -219,6 +228,7 @@ const section: CinemaSection = {
     let fov = 40;
     let focus: number | undefined;
     let aperture = 0.02;
+    let s6pull = 0;
     const lineTop = LINE.pos.y + LINE.height;
     const penY = LINE.pos.y + (LINE.height / 3) * W.line.penY(c.pen.progress, c.pen.stop);
     if (shot === 'S1') {
@@ -248,8 +258,9 @@ const section: CinemaSection = {
       pos = C.a.clone().lerp(C.b, u);
       tgt = C.tgt.clone();
       fov = C.fov;
-      focus = 2.2 + 3.5 * smooth(seg(t, T.listening - 0.2, T.word));
-      aperture = 0.022;
+      // focus on the second pair of bells, pulling deeper down the row as the ears turn
+      focus = lerp(4.6, 7.5, smooth(seg(t, T.listening - 0.2, T.word)));
+      aperture = 0.012;
     } else if (shot === 'S4') {
       const C = S4_CAM[k];
       const u = easeInOutCubic(seg(t, b.s4, b.s5));
@@ -269,13 +280,16 @@ const section: CinemaSection = {
       aperture = 0.02;
     } else if (shot === 'S6') {
       const C = S6_CAM[k];
-      const box = V(LINE.pos.x, lineTop, LINE.pos.z);
-      const u = easeInOutCubic(seg(t, T.l6End, b.s7));
-      pos = box.clone().add(C.near.clone().lerp(C.far, u));
-      tgt = box.clone().add(V(0, -0.15 - 2.2 * u, 0));
+      // level with the gap under the box: the pen climbs into frame and stops a hair short; then the pull back
+      const gap = V(LINE.pos.x, lineTop - 0.06, LINE.pos.z);
+      const u = easeInOutCubic(seg(t, T.wont + S6_PULL_AT, T.wont + S6_PULL_AT + S6_PULL));
+      pos = gap.clone().add(C.near.clone().lerp(C.far, u));
+      // as the rule folds down toward its foot the aim follows it down
+      tgt = gap.clone().add(V(0, -0.02 - lerp(2.6, LINE.height - 1.6, smooth(seg(t, T.l6End + 0.3, b.s7))) * u, 0));
       fov = C.fov;
-      focus = pos.distanceTo(box.clone().add(V(0, -0.2 - 1.8 * u, 0)));
-      aperture = 0.02;
+      focus = pos.distanceTo(gap.clone().add(V(0, -2.2 * u, 0)));
+      aperture = lerp(0.012, 0.02, u);
+      s6pull = u;
     } else if (shot === 'S7') {
       const C = S7_CAM[k];
       const u = easeInOutCubic(seg(t, b.s7, b.s8a));
@@ -307,12 +321,16 @@ const section: CinemaSection = {
       aperture = 0.02;
     } else {
       const C = S9_CAM[k];
-      const u = easeInOutCubic(seg(t, b.s9, T.end));
-      pos = C.a.clone().lerp(C.b, u);
-      tgt = C.ta.clone().lerp(C.tb, smooth(seg(u, 0.1, 1)));
-      fov = C.fov;
-      focus = lerp(3.2, 30, smooth(seg(u, 0.1, 0.8)));
-      aperture = 0.02;
+      const timer = W.hall.anchor('timer');
+      const u = seg(t, b.s9, T.end);
+      const v = easeInOutCubic(seg(u, S9_HOLD, 1));
+      const near = timer.clone().add(C.timerOff).add(V(0, 0.03 * u, -0.06 * u));
+      pos = near.clone().lerp(C.b, v);
+      pos.y += Math.sin(Math.PI * v) * 0.35;
+      tgt = timer.clone().lerp(C.sky, smooth(seg(v, 0.05, 0.9)));
+      fov = lerp(C.fov, C.fovB, v);
+      focus = lerp(pos.distanceTo(timer), 14, smooth(seg(v, 0.0, 0.6)));
+      aperture = lerp(0.008, 0.015, v);
     }
     // a little life on the kick and the hook's hits
     pos.add(shake(t, 0.004 + 0.012 * c.cue.hook + 0.01 * c.cue.wont + 0.004 * kick, 3));
@@ -328,8 +346,9 @@ const section: CinemaSection = {
       hookGain: shot === 'S1' ? 1 : 0,
       listenAt: V(0.2, 2.2, W.aisleZ),
       lineShow: shot === 'S5' || shot === 'S6' || shot === 'S7' ? 1 : 0.0001,
-      lineGlow: shot === 'S6' ? S6_GLOW : 1,
-      streams: shot === 'S3' || shot === 'S4' ? { rail: 0.35 } : undefined,
+      lineGlow: shot === 'S6' ? lerp(S6_GLOW, 1, s6pull) : 1,
+      bellShine: shot === 'S3' || shot === 'S4' ? BELL_SHINE : 1,
+      streams: undefined,
       roomLight: inRoom ? 0.35 : 0.2,
       haze: shot === 'S4' || shot === 'S3' ? 1.2 : 1,
       fills: shot === 'S3' || shot === 'S4' ? [1, 1] : [0, 0],

@@ -57,6 +57,7 @@ import { lightWrite, type PathFn } from './sh-trails.ts';
  *       earAt?: THREE.Vector3               or a WORLD point for the ear to turn toward (overrides yaw/pitch)
  *       listen?: 0..1                       attention: the ear's throat glows faintly and the ear trembles
  *       card?: 0..1                         the reference card's visibility (default 1); flutter?: 0..1 a breeze
+ *       shine?: number                      how strongly metal and enamel reflect the hall (1; more in a dark aisle)
  *     })
  *     bell.anchor('gong' | 'lamp' | 'ear' | 'mouth' | 'card' | 'plate')   world points (after update)
  *     words default to copy.ts CHORUS_KIT.bellCard / bellPlate: { head, foot, plate }
@@ -69,7 +70,7 @@ import { lightWrite, type PathFn } from './sh-trails.ts';
  *                                           2.4 m apart at 2.1 m high, facing +x)
  *     row.group, row.bells
  *     row.update({ t, show?: 0..1 (bells fade/scale in down the row), listenAt?: Vector3 (the stream's world
- *                  point the ears turn toward, staggered), listen?: 0..1, ring?: 0, lamp?: number, flutter? })
+ *                  point the ears turn toward, staggered), listen?: 0..1, ring?: 0, lamp?: number, flutter?, shine? })
  *
  *   sableGlyph(id, era)  → { strokes: Stroke[], w }   one letter of Sable's alphabet (id is any integer; 24 letters)
  *   sableLine(seed, count, era, o?) → { strokes, w, glyphs } a run of letters with word gaps (and, in the new
@@ -86,7 +87,7 @@ import { lightWrite, type PathFn } from './sh-trails.ts';
  *   const line = await CriticalLine.create(cin, { height?, zeros?, words?, labels? })
  *     line.group                            origin = the foot of the line; the line runs up +y; the strip spans x ±0.5·width
  *     line.update({ t, progress: 0..1 (the pen's climb: 1 = touching the Q.E.D. box), stop?: 0..1 (where it halts;
- *                   default 0.985, a hair short), fold?: 0..1, show?: 0..1, glow?: number })
+ *                   default 0.975, a hair short), fold?: 0..1, show?: 0..1, glow?: number })
  *     line.penWorld() / line.boxWorld()     world points (after update) for cameras and callouts
  *     line.height, line.zeros               the zeros' imaginary parts drawn (14.13, 21.02, 25.01, 30.42, 32.94 …)
  *
@@ -316,6 +317,8 @@ export interface BellState {
   listen?: number;
   card?: number;
   flutter?: number;
+  /** how strongly the metal and enamel reflect the hall (1); raise it where the bells hang in a dark aisle */
+  shine?: number;
 }
 
 /** bell dimensions (m, at scale 1) */
@@ -451,6 +454,8 @@ export class AlarmBell {
   private cardPivot = new THREE.Group();
   private cardMat?: THREE.MeshStandardMaterial;
   private anchors: Record<string, THREE.Object3D> = {};
+  /** every reflective material with its base env intensity (for `shine`) */
+  private shiny: { m: THREE.MeshStandardMaterial; k: number }[] = [];
   readonly scale: number;
 
   static async create(cin: Cinema, o: BellOpts = {}) {
@@ -672,6 +677,13 @@ export class AlarmBell {
 
   update(s: BellState) {
     const t = s.t;
+    if (!this.shiny.length)
+      this.group.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+        if (m && m.envMap && m.envMapIntensity !== undefined && !this.shiny.some((x) => x.m === m)) this.shiny.push({ m, k: m.envMapIntensity });
+      });
+    const sh = s.shine ?? 1;
+    for (const x of this.shiny) x.m.envMapIntensity = x.k * sh;
     const ring = clamp01(s.ring ?? 0);
     // the most recent strike (pure: scan the list)
     let strike = 0;
@@ -757,6 +769,7 @@ export interface RowState {
   ring?: number;
   lamp?: number;
   flutter?: number;
+  shine?: number;
 }
 export class BellRow {
   readonly group = new THREE.Group();
@@ -788,7 +801,7 @@ export class BellRow {
       // ears turn toward the stream one after another
       const li = smooth(seg((s.listen ?? 0) * (n + 3) - i * 0.8, 0, 3));
       const aim = s.listenAt ? this.aim(b, s.listenAt) : { yaw: 0, pitch: 0 };
-      b.update({ t: s.t + i * 0.37, ring: s.ring ?? 0, lamp: (s.lamp ?? 1) * sh, earYaw: aim.yaw * li, earPitch: aim.pitch * li, listen: li, flutter: s.flutter, card: sh });
+      b.update({ t: s.t + i * 0.37, ring: s.ring ?? 0, lamp: (s.lamp ?? 1) * sh, earYaw: aim.yaw * li, earPitch: aim.pitch * li, listen: li, flutter: s.flutter, card: sh, shine: s.shine });
     }
   }
   private aim(b: AlarmBell, p: THREE.Vector3) {
@@ -1252,6 +1265,7 @@ export class CriticalLine {
   private guideMat: THREE.ShaderMaterial;
   private pen: THREE.Mesh;
   private penMat: THREE.MeshBasicMaterial;
+  private penHaloMat!: THREE.MeshBasicMaterial;
   private box = new THREE.Group();
   private boxMat: THREE.MeshBasicMaterial;
   private strip: THREE.Group = new THREE.Group();
@@ -1346,7 +1360,8 @@ export class CriticalLine {
     // the pen: a white-hot point with a gold halo
     this.penMat = new THREE.MeshBasicMaterial({ color: hdr('#FFF4D6', 14), transparent: true, depthWrite: false });
     this.pen = new THREE.Mesh(new THREE.SphereGeometry(0.022, 16, 10), this.penMat);
-    const penHalo = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), new THREE.MeshBasicMaterial({ color: hdr(gold, 0.7), map: radialTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.penHaloMat = new THREE.MeshBasicMaterial({ color: hdr(gold, 0.7), map: radialTex(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const penHalo = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), this.penHaloMat);
     this.pen.add(penHalo);
     this.group.add(this.pen);
     // the Q.E.D. box: a gold frame, empty inside; its letters only a faint outline
@@ -1434,7 +1449,8 @@ export class CriticalLine {
     // the pen rides the tip; during the fold it lifts away and goes out
     const lift = smooth(seg(fold, 0, 0.35));
     this.pen.position.set(0.05 * lift, py + 0.25 * lift, 0.05 * lift);
-    this.penMat.color.set('#FFF4D6').multiplyScalar(7 * show * (1 - lift) * (s.progress > 0 ? 1 : 0.2));
+    this.penMat.color.set('#FFF4D6').multiplyScalar(7 * show * Math.min(1, glow * glow * 1.4) * (1 - lift) * (s.progress > 0 ? 1 : 0.2));
+    this.penHaloMat.color.set(SH.gold).multiplyScalar(0.7 * show * glow * (1 - lift));
     this.pen.visible = show * (1 - lift) > 0.01;
     this.boxMat.color.set(SH.gold).multiplyScalar(2.2 * show * glow * (1 - 0.5 * gone));
     for (const l of this.labels) (l as unknown as { fillOpacity: number }).fillOpacity = show;
@@ -1610,7 +1626,7 @@ export function chorusState(T: ChorusTimes, t: number, o: ChorusStateOpts = {}) 
   const pen = {
     show: smooth(seg(t, T.l5 - 0.6, T.l5)),
     progress: 1 - Math.pow(1 - climb, 1.35),
-    stop: 0.985,
+    stop: 0.975,
     fold: smooth(seg(t, T.l6End + 0.15, T.l7 + 1.1)),
   };
   const caption = smooth(seg(t, T.wont + 0.1, T.wont + 0.5)) * (1 - smooth(seg(t, T.l7End + 0.3, T.l7End + 0.8)));
