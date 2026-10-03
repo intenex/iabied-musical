@@ -35,17 +35,19 @@ const FLIP1 = 1.85;
 /** I1 camera: low across the sheets */
 const I1_CAM = { pos: new THREE.Vector3(1.15, 0.42, 1.7), pos2: new THREE.Vector3(0.95, 0.5, 1.35), target: new THREE.Vector3(0, 0.1, 0), fov: 30, fovP: 46, aperture: 0.03 };
 /** I2/I3/I6 cameras, in the phone's frame: n = out of the screen, up, right (world units: 10 cm) */
-const I2_CAM = { d: 3.9, d2: 3.3, up: -0.42, right: -0.62, fov: 30, fovP: 40, aperture: 0.05 };
-const I3_CAM = { d: 2.6, d2: 2.15, up: -0.12, right: -0.25, fov: 30, fovP: 40, aperture: 0.03 };
-const I4_FILL = { from: 0.92, to: 1.04, fromP: 0.86, toP: 1.12 };
-const I5_FILL = { from: 0.92, to: 1.02, fromP: 0.92, toP: 1.0 };
+const I2_CAM = { d: 3.9, d2: 3.3, up: -0.42, right: -0.62, fov: 30, fovP: 36, aperture: 0.05 };
+const I3_CAM = { d: 2.6, d2: 2.15, up: -0.12, right: -0.25, fov: 30, fovP: 36, aperture: 0.03 };
+const I4_FILL = { from: 0.92, to: 1.04, fromP: 0.8, toP: 0.86 };
+const I5_FILL = { from: 0.92, to: 1.02, fromP: 0.8, toP: 0.86 };
 const I6_CAM = { d0: 2.0, d1: 4.6, up: -0.55, right: -1.15, fov: 32, fovP: 44, aperture: 0.06 };
+/** 9:16: the phone sits this much of the frame height above centre (the read-along takes the band below) */
+const PORTRAIT_LIFT = 0.07;
 /** 16:9: the phone sits left of centre by this much of its width (the read-along takes the right) */
 const SHIFT_L = 0.62;
 /** read-along placement: beside the phone in 16:9, low in 9:16 */
 const LYRIC_X = 0.72;
 const LYRIC_PLACE = 0.5;
-const LYRIC_PLACE_P = 0.86;
+const LYRIC_PLACE_P = 0.9;
 /** the soft city bokeh behind the phone (phone backdrop), 0..1 */
 const BACKDROP = 0.8;
 /** the phone's pose in I2–I6 */
@@ -95,6 +97,8 @@ function screenCam(phone: MnPhone, ctx: SectionCtx, fill: number, v = 0.5) {
   const visW = visH * aspect;
   const shift = ctx.cin.portrait ? 0 : Math.max(0, visW * 0.5 - 0.712 * 0.62 - visW * 0.06) * 0.62;
   const target = F.c.clone().addScaledVector(F.up, (0.5 - v) * 1.437).addScaledVector(F.right, shift);
+  // 9:16: the phone sits high, the read-along takes the band below it
+  if (ctx.cin.portrait) target.addScaledVector(F.up, -visH * PORTRAIT_LIFT);
   return { pos: target.clone().addScaledVector(F.n, dist), target, fov, dist };
 }
 
@@ -165,7 +169,7 @@ const section: CinemaSection = {
       const k = smooth(seg(t, t0, t1));
       const d = C.d + (C.d2 - C.d) * k;
       const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, C.up).addScaledVector(F.right, C.right);
-      const target = F.c.clone().addScaledVector(F.up, shot === 'LOCK' ? 0.05 : 0.18).addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * (shot === 'LOCK' ? 1.2 : 0.95));
+      const target = F.c.clone().addScaledVector(F.up, (shot === 'LOCK' ? 0.05 : 0.18) - (P ? 0.32 : 0)).addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * (shot === 'LOCK' ? 1.2 : 0.95));
       cin.shot(pos.addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * 0.5), target, { fov: P ? C.fovP : C.fov, aperture: C.aperture, focus: pos.distanceTo(F.c) });
       return;
     }
