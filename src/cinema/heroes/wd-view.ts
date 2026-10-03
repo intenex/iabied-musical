@@ -1280,12 +1280,13 @@ export class View {
       key: pineKey,
     };
     const PINES: [number, number, number, number][] = [
-      // [x, z, height, cut threshold of `field`]: a pair by the road and a stand on the left (the factory and the bay stay clear)
-      [-2.6, -12, 5.2, 0.42],
-      [-4.4, -20, 5.8, 0.32],
-      [-12, -34, 6.2, 0.55],
-      [-16, -40, 5.4, 0.24],
-      [-26, -52, 6.6, 0.36],
+      // [x, z, height, cut threshold of `field`]: a stand on the left, clear of the factory, the bay and the
+      // sun's sightline (the sun close-up looks over x ≈ -20..2 at these depths)
+      [-24, -34, 6.2, 0.55],
+      [-30, -40, 5.4, 0.24],
+      [-27, -46, 5.9, 0.42],
+      [-38, -52, 6.6, 0.36],
+      [-46, -60, 5.6, 0.32],
     ];
     PINES.forEach(([x, z, h, cut], k) => {
       const pm = buildPine(h, k + 3, pmats);
@@ -1564,7 +1565,7 @@ export class View {
       if (!vis) return;
       const L = ROAD.z0 - 4 - ROAD.z1;
       const u = (((t * 0.035 + i / Math.max(1, na)) % 1) + 1) % 1;
-      const z = -1 - u * (L - 20);
+      const z = -8 - u * (L - 26);
       const rt = (z - ROAD.z0) / (ROAD.z1 - ROAD.z0);
       const x = ROAD.x0 + (ROAD.x1 - ROAD.x0) * rt + 0.25;
       a.group.position.set(x, 0, z);
