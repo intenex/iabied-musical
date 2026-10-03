@@ -59,6 +59,11 @@ const TAG_LAG = 0.3;
 const MEDAL_PIVOT = new THREE.Vector3(0.05, 4.2, 1.42);
 const MEDAL_LEN = 2.4;
 const MEDAL_LEAD = 0.15;
+/** the hostess (in the pull-back and the floor shots only): out at stage left, clear of the cards in both aspects,
+ *  in a warm follow spot of HOSTESS_KEY */
+const HOSTESS_AT = new THREE.Vector3(-2.5, 0, 0.9);
+const HOSTESS_YAW = 0.7;
+const HOSTESS_KEY = 0.55;
 /** the cards: where they hang (stage-local) */
 const CARD_AT = { predicted: new THREE.Vector3(-1.2, 1.78, 0.75), happened: new THREE.Vector3(1.2, 1.78, 0.75) };
 /** the house camera for the floor (clear of A's TV cameras: above their heads, off their axis) */
@@ -291,17 +296,14 @@ const section: CinemaSection = {
     W.happ.set({ pos: CARD_AT.happened, drop: dropAt(t, T.mind), yaw: -0.28, swing: -0.03 * Math.sin((t - T.mind) * 3) * Math.exp(-(t - T.mind)) });
     // ---- the hostess beside the plinth presents each exhibit
     W.B.hostess.update(t, {
-      pos: V(-1.45, 0, 1.3),
-      yaw: 0.5,
+      pos: HOSTESS_AT,
+      yaw: HOSTESS_YAW,
       frameT: sub.frameT,
       look: s === 'F' ? null : fc,
-      arms: armsAt(t, [
-        [T.t0, 'mic'],
-        [T.life, 'present'],
-        [T.mind + 0.3, 'mic'],
-      ]),
+      arms: 'mic',
       smile: 0.6,
-      visible: s === 'L' || s === 'F',
+      // (9:16's card pan passes close to her: she joins at the pull-back to the floor)
+      visible: s === 'F' || (s === 'L' && (!cin.portrait || sub.frameT > T.and - 0.2)),
     });
     // ---- camera (with the plaque's slam kick), then the studio
     const rowOut = W.row.update(t, { count: undefined, header: 1, chase: s === 'F' ? 1 : 0.6, lit: (k) => 1 + 0.8 * hit(t, T.floor, 0.35) * (k < 5 ? 1 : 0) });
@@ -326,6 +328,8 @@ const section: CinemaSection = {
       yes: 0.35 + 0.65 * tower,
       down: s === 'L' || s === 'F' ? 0.55 * smooth(seg(t, T.and - 0.3, T.more)) : 0,
       foh: s === 'L' || s === 'F' ? 0.35 * smooth(seg(t, T.and - 0.3, T.more)) : 0,
+      // a warm follow spot finds the hostess whenever she is in shot (the ribbon's blue alone made her a ghost)
+      follow: s === 'L' || s === 'F' ? { level: HOSTESS_KEY * (1 - tower), target: HOSTESS_AT.clone().setY(1.3), radius: 0.75 } : undefined,
     });
     // ---- grade: colour returns with the blue
     const G = cin.grade;

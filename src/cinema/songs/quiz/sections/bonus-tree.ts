@@ -465,7 +465,7 @@ export async function growTree(ctx: SectionCtx): Promise<TreeHero> {
   const m4 = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const col = new THREE.Color();
-  const greens = ['#3E5F2A', '#4A6B2C', '#557535', '#36552A', '#5F7A34', '#46682E', '#6A7A32'];
+  const greens = ['#44602F', '#4E6A32', '#587238', '#3C562E', '#617538', '#4A6533', '#6B7538'];
   let li = 0;
   for (const tip of tips) {
     const tp = new THREE.Vector3().fromArray(tree.pos, tip * 3);

@@ -58,6 +58,8 @@ const GROW_END = 0.25;
 const THICK_TAIL = 0.6;
 /** the bell jar flies out this long before "tree" */
 const DOME_LEAD = 0.5;
+/** 9:16: where the skeptic's "The soil!" / "The sunlight!" sit (above his head, clear of the nameplate) */
+const SKEPTIC_LYRIC_P = 0.12;
 /** the sirens: on the tote board's two top corners (board-local x, from its centre), on from the start, out by "tree" */
 const SIREN_X = [-1.75, 1.75];
 const sirenAt = () => {
@@ -80,6 +82,10 @@ const RINGS = { r0: 0.09, dr: 0.1, n: 3 };
 /** the hero carbon sits in its leaf HERO_HOLD s after the split, then takes HERO_DOWN s down to the slice */
 const HERO_HOLD = 0.45;
 const HERO_DOWN = 1.3;
+/** B6: other molecules closer than this to the camera fade out (m), so the hero reads alone */
+const CANOPY_CLEAR = 1.6;
+/** B6/B7: the grade's saturation (the canopy's greens and the red oxygens calmer) */
+const CANOPY_SAT = 0.82;
 /** how many CO₂ models (the hero is molecule 0); one carbon each */
 const MOL_N = 22;
 
@@ -370,7 +376,8 @@ const section: CinemaSection = {
     W.scale.set({ needle: needleAt(t, T.grows, T.tons) });
     const sirenOn = 1 - smooth(seg(t, T.tree - 0.4, T.tree + 0.3));
     W.sirens.update(t, sirenOn);
-    W.co2.update(t);
+    // the canopy shot keeps one clear hero: the other molecules stay out of the lens's near space
+    W.co2.update(t, s === 'B6' ? { cam: camFor(ctx, 'B6', t).pos, near: CANOPY_CLEAR, keep: 0 } : undefined);
     W.co2.group.visible = s === 'B6' || s === 'B7' || s === 'B8';
     // ---- THE FLOOR row (plaque 4 lands on "sun!" by itself)
     const rowOut = W.row.update(t, { chase: 0.6 });
@@ -440,6 +447,7 @@ const section: CinemaSection = {
     W.motes.points.visible = sunOn > 0.01;
     W.sun.set({ from: SUN.pos, to: SUN.aim, angle: SUN.angle * 0.8, color: SUN.color, amt: SUN.haze * sunOn, t, floor: -1, fall: 0.003 });
     gradeStudio(cin);
+    if (s === 'B6' || s === 'B7') cin.grade.saturation = CANOPY_SAT;
     applyVerdictGrade(cin, v);
     // ---- the tags (posed after the shot so they face this sub-frame's camera)
     const cp = cin.camera.position;
@@ -489,7 +497,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
     if (s === 'B2') return { ...VOICES, place: P ? 0.86 : 'low' };
-    if (s === 'B4') return { ...VOICES, place: P ? 0.84 : 'low', x: P ? 0.5 : 0.36 };
+    // 9:16: the podium's nameplate and score fill the lower frame; his words go above his head instead
+    if (s === 'B4') return { ...VOICES, place: P ? SKEPTIC_LYRIC_P : 'low', x: P ? 0.5 : 0.36 };
     return { ...VOICES, place: P ? 0.86 : 'low' };
   },
 };

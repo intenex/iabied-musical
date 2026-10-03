@@ -154,7 +154,8 @@ export class Molecules {
     this.balls.castShadow = this.sticks.castShadow = true;
     this.group.add(this.balls, this.sticks);
   }
-  update(t: number) {
+  /** pose for time t; `clear` hides every molecule but `keep` within `near` m of the camera (calm foreground) */
+  update(t: number, clear?: { cam: THREE.Vector3; near: number; keep?: number }) {
     const m4 = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const zero = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -182,7 +183,11 @@ export class Molecules {
         continue;
       }
       const P = splitPose(t, m);
-      const sc = P.show;
+      let sc = P.show;
+      if (clear && k !== clear.keep) {
+        const d = Math.min(P.C.distanceTo(clear.cam), P.O1.distanceTo(clear.cam), P.O2.distanceTo(clear.cam));
+        sc *= smooth((d - clear.near) / (clear.near * 0.6));
+      }
       const oGone = clamp01((t - m.tSplit - 1.5) / 0.6);
       const oScale = sc * (1 - smooth(oGone));
       // on its ring the carbon becomes a small black inlay set into the wood
