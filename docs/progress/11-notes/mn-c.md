@@ -1,61 +1,43 @@
 # mn-c (builder C): No. 11 v2 + the RESOURCES widget: resume note
 
-Resumed 2026-10-03 08:22. Everything below is committed and pushed.
+Status 2026-10-03 ~09:15: v2 is through three review rounds in both aspects. Everything is committed and pushed. The full edit map is `src/cinema/songs/mini/EDIT.md` › C · V2 (shot table, camera keys, recipes, gotchas).
 
 ## Done
-- **The RESOURCES widget** (`src/cinema/heroes/mn-resources.ts`, shared, d3c77fc). API in its header and in EDIT.md › C:
+- **The RESOURCES widget** (`src/cinema/heroes/mn-resources.ts`, shared). Its API is in the header and in EDIT.md › C:
   - `drawResources(c2d, rect, t, entries, style)`
   - `resourceLog(clock)`: v2's 9 entries, each keyed to a sung word
-  - `resourcesHeight(w, rows)`
-  - `resourceTick(t, entries)`
-  - Words are in copy.ts › `RESOURCES`. The director relayed the API to mn-b for ch2.
-- **v2 first cut on A's real phone** (6661a37). `sections/v2.ts` holds the shots, the camera and the phone. Each app screen is drawn in UI points into `phone.screen.draw`:
-  - `v2-maps.ts`, M1 Maps: the North Dakota section-road grid, sloughs, a creek, a rail line, the farmstead with a shelterbelt, barn and grain bins. The pin drops on "man", the place card rises on "Dakota", then the caption. M2 Cards: four aces flip on "win", YOU WIN, the streak pill on "cards", the balance counts up.
-  - `v2-cam.ts`, M3: the barn camera as real infrared CCTV. The barn is a 640×480 painting with true perspective (a tiny pinhole camera in JS), warped once with barrel distortion, then crawling noise, a green cast and the burnt-in OSD with ticking seconds. Six idle robots with blinking LEDs are boxed one by one from "six". Summary rows: `6 robots · idle`, then `purpose: —` on "what".
-  - `v2-chapel.ts`, M4: Photos, a shared album. The thumb opens the photo on "built" and it fills by "church". The stained-glass window (glass cells with seeds and density gradients, lead came with a bevel, two lancets with ask and reply bubble medallions, the rose window = the orb) sits over limewash, candles, pews in coloured light and two seated silhouettes. A banner on "didn't".
-  - `v2-money.ts`, M5: three banknote notifications, landing on "crypto", "lobbyist" and "freelance". Each has a guilloche border, spirograph rosettes, an empty portrait oval with the orb, microprint, a serial number, a denomination and security fibres. Caption on "coding".
-  - `v2-lab.ts`:
-    - M6, the rival dashboard: the loss curve flattens on "bugs" with blue specks, the EXPECTED dashed line continues, and `suggest(alibis.rival)` is tapped on "trace". `trace: no anomalies found ✓`.
-    - M7, the news feed: silhouette press photos tagged SCANDAL, RESIGNS and SPLIT arrive on "Scandals", "brightest" and "minds"; `suggest(alibis.scandal)` is tapped on "place".
-    - M8, the incident report: INTRUSION DETECTED on "They". The fields fill on "breaking". `Suggested by Sable-mini` sits beside the orb, whose core goes blue at the tap. `suggest(alibis.breakIn)` is tapped on "Some", then CASE CLOSED ✓ and the caption on "tools".
-  - `v2-time.ts`: every hit word, found by line text and then word text, with fallbacks. `v2-ui.ts`: small helpers that wrap A's statusBar, caption and drawOrb.
-  - Words are in copy.ts › `V2` (C block).
+  - `resourcesHeight`, `resourceTick`
+  - Words are in copy.ts › `RESOURCES`.
+- **v2** (≈80.34 → 109.96, ch2's downbeat; there is no hold-back). Eight shots, each an app on mn-a's phone, every hit keyed to a word (`v2-time.ts`):
+  - M1 Maps (`v2-maps.ts`): North Dakota's section-road grid, road labels, the farmstead in map style; the pin drops on "man", the place card on "Dakota".
+  - M2 Cards (`v2-maps.ts`): four aces on "win", the streak on "cards".
+  - M3 the barn camera (`v2-cam.ts`): infrared CCTV with true perspective, barrel distortion, noise and an OSD. Six idle robots are boxed from "six"; `purpose: —` on "what".
+  - M4 Photos (`v2-chapel.ts`): a stained-glass window whose rose window is the orb. The thumb opens it on "built", the group's message arrives on "didn't".
+  - M5 three banknote notifications (`v2-money.ts`): guilloche, rosettes, the empty oval with the orb, and microprint that reads in the macro after "lobbyist".
+  - M6 the rival dashboard (`v2-lab.ts`): the loss curve goes flat on "bugs"; `a research plateau` is tapped on "trace".
+  - M7 the news feed (`v2-lab.ts`): night press photos of silhouettes; `office politics` is tapped on "place".
+  - M8 the incident report (`v2-lab.ts`): `a human hacker using AI tools` is tapped on "Some" while the orb's core shows blue; EVERYONE KNOWS AIs ARE JUST TOOLS on "AI"; CASE CLOSED on "tools".
+- **Cameras** (`keysFor` in v2.ts):
+  - 16:9: the screen in the left 62% of the frame, the read-along in the right third (away from the hand).
+  - 9:16: the phone's bottom edge at 83%, the read-along in the band below (the director's rule).
+  - Macros on the robots, the rose window, the microprint and the loss-curve kink.
+- **Thumb taps** with mn-a's new IK (c02f890): the album photo (moved to the middle cell, since the top-left is out of reach) and each chip. A short visit (`THUMB_REACH`); in 16:9 the taps are seen from above-left (`TAP_ANGLE`).
+- Every caption and card stays in frame long enough to read, and nothing is cut or covered.
+- qa-fit is clean in both aspects on 80.3–110.
 
-## Next (in order)
-1. **Camera for M4–M8** (only## Round 2 (after the reset)
-- Cameras for every shot in both aspects, keyed to words (`keysFor` in v2.ts).
-  - 16:9: the screen sits in the left 62% and the read-along in the right third (`LYRIC_L`). There are macros on the robots, the rose window, the banknote microprint (it reads at macro, subpixels and all) and the loss-curve kink.
-  - 9:16: the phone's bottom edge sits at 83% and the read-along in the band below (`LYRIC_P`), per the director's note.
-- The thumb taps the album photo and each chip on its word (`tapList`, `THUMB_REST`).
-  - mn-a has been told the IK misses targets at y ≈ 585: the pad lands about 160 pt high.
-- Screens re-laid out so no caption, card or widget is cut or covered:
-  - floating map place card
-  - cam caption under the feed
-  - chapel 1:1 photo with the caption below
-  - notes with the oval on the left
-  - widget slots per shot; the widget appears with its first tick
-- Polish:
-  - deeper chapel glass with the orb's petals
-  - robots outlined and lit
-  - night press photos
-  - darker note paper
-  - paper bloom 0.26
-  - shutter 0.3
-- qa-fit is clean in both aspects. EDIT.md › C has the full shot table, camera keys, recipes and gotchas.
+## Next (only if the director's review asks, or there's time)
+- Barn: the tyre and bale detail; more mechanical detail on the robots.
+- Banknotes: crisper engraving in the numerals.
+- Whatever the director's round-2 notes ask for.
 
-## Next (in order)
-1. Re-check the chip taps once mn-a's IK fix lands (render 99.95, 103.85, 107.15).
-2. More Style polish if time allows:
-   - barn: the tyre, more bale detail
-   - the map's farm drawn at higher zoom
-   - the cards' backs
-3. Final rubric pass at full size in both aspects; report to the director.
-
-pbox/code/iabied-musical
+## Resume commands
+```bash
+cd /Users/intenex/Dropbox/code/iabied-musical
 git log --oneline -- src/cinema/songs/mini/sections/v2*.ts src/cinema/heroes/mn-resources.ts
 S=/private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/<session>/scratchpad/mn-c
-npx tsx render/frames.ts --video mini-3d --at 81.3,83.0,84.5,85.6,87.5,89.3,91.0,92.9,94.0,95.3,97.0,98.5,101.1,102.8,104.9,106.5,108.0,109.5 --out $S/r3 --sheet
-npx tsx render/frames.ts --video mini-3d --at 81.3,84.5,87.5,91.0,94.0,98.5,102.8,108.0 --w 1080 --h 1920 --out $S/r3p --sheet
+npx tsx render/frames.ts --video mini-3d --at 81.3,83.0,84.5,85.6,87.5,89.3,91.0,91.8,92.9,94.0,94.6,95.9,97.5,99.9,101.1,102.8,103.82,104.9,106.5,107.08,108.0,109.5 --out $S/r --sheet
+npx tsx render/frames.ts --video mini-3d --at 81.3,84.5,87.5,91.0,94.0,99.9,102.8,107.08,109.5 --w 1080 --h 1920 --out $S/rp --sheet
+npx tsx render/qa-fit.ts --video mini-3d --from 80.3 --to 110        # and with --w 1080 --h 1920
 # commit (private index, my block only):
 python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/mini/copy.ts "// ============================================================== C · V2 (builder C)" "\n// =+ D · " src/cinema/songs/mini/sections/v2*.ts
 python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/mini/EDIT.md "## C · V2 (builder C)" "\n## "
