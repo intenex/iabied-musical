@@ -26,7 +26,7 @@ import { withoutTextAudit } from './fit.ts';
  * 'fire' = warm firelight (No. 08's skeptic, who trusts only the fire's circle);
  * 'gold' = showbiz gold (No. 09's hostess, the bulbs and every YES)
  */
-export type LyricTheme = 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout';
+export type LyricTheme = 'night' | 'paper' | 'red' | 'blue' | 'fire' | 'gold' | 'film' | 'ledger' | 'orb' | 'printout' | 'washi' | 'washiNight';
 export type LyricFont = 'serif' | 'display' | 'mono' | 'sans';
 
 export interface LyricLook {
@@ -85,6 +85,10 @@ const PAL: Record<LyricTheme, Palette> = {
   ledger: { hot: '#0E6B32', deep: 'rgba(16,24,18,0.16)', lit: '#151A16', dim: 'rgba(21,26,22,0.30)', accent: '#1E7A3E', glow: '#3DFF7A', scrim: 'rgba(226,238,222,0.86)', fringeA: '#C23A2B', fringeB: '#1E7A3E' },
   // the ledger's ink on its own torn-off strip of green-bar paper, for a dot-matrix voice over a dark scene (No. 11's THE LOG)
   printout: { hot: '#0E6B32', deep: 'rgba(16,24,18,0.16)', lit: '#151A16', dim: 'rgba(21,26,22,0.34)', accent: '#1E7A3E', glow: '#3DFF7A', scrim: 'rgba(233,238,224,1)', fringeA: '#C23A2B', fringeB: '#1E7A3E' },
+  // sumi ink on a printed poem slip (tanzaku) set into a woodblock print, karaoke fill in vermilion (No. 12)
+  washi: { hot: '#B5442C', deep: 'rgba(26,23,20,0.14)', lit: '#1A1714', dim: 'rgba(26,23,20,0.30)', accent: '#B5442C', glow: '#E07A4F', scrim: 'rgba(243,230,191,1)', fringeA: '#B5442C', fringeB: '#1F3A68' },
+  // the same slip printed in dark ink for the night prints, pale text, pale keyline
+  washiNight: { hot: '#FFD58A', deep: 'rgba(0,0,0,0.30)', lit: '#EFE6D2', dim: 'rgba(239,230,210,0.34)', accent: '#E07A4F', glow: '#E07A4F', scrim: 'rgba(42,38,34,1)', fringeA: '#B5442C', fringeB: '#6C8CC4' },
 };
 
 const FONTS: Record<LyricFont, { family: string; weight: number; italic: boolean; upper: boolean; track: number }> = {
@@ -288,10 +292,10 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
   if (vis > 0) {
     const totalH = (look.place === 'high' ? (newest ? blockH(newest.lay) : 0) + rise : span) + backH;
     const cy = look.place === 'high' ? anchorY - rise + totalH / 2 - 20 : anchorY - totalH / 2 + 10;
-    if (pal0 === PAL.printout) {
-      const textW = Math.max(...[...drawn, ...backLays].flatMap((d) => d.lay.rows.map((r) => r.width)));
-      printoutSlip(cin, anchorX, align, cy, textW, totalH, vis);
-    } else scrim(cin, anchorX, align, cy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
+    const textW = () => Math.max(...[...drawn, ...backLays].flatMap((d) => d.lay.rows.map((r) => r.width)));
+    if (pal0 === PAL.printout) printoutSlip(cin, anchorX, align, cy, textW(), totalH, vis);
+    else if (pal0 === PAL.washi || pal0 === PAL.washiNight) poemSlip(cin, anchorX, align, cy, textW(), totalH, vis, pal0 === PAL.washiNight);
+    else scrim(cin, anchorX, align, cy, maxWidth, totalH, pal0, vis * (drawn[0]?.lay.quiet ? 0.6 : 1));
   }
   for (const d of drawn) drawLine(cin, t, d.lay, d.w, anchorX, place(d), align, look.pulse ?? 0);
   const y = look.place === 'high' ? anchorY + (newest ? blockH(newest.lay) + 12 : 0) : anchorY;
@@ -305,7 +309,7 @@ function drawLyricsNow(cin: Cinema, clock: Clock, t: number, look: LyricLook = {
 }
 
 /** dark ink on a light ground: no additive fringes, no black drop shadow */
-const inky = (p: Palette) => p === PAL.paper || p === PAL.printout;
+const inky = (p: Palette) => p === PAL.paper || p === PAL.printout || p === PAL.washi;
 
 /**
  * The printout theme's ground: a torn-off strip of continuous green-bar paper
@@ -365,6 +369,60 @@ function printoutSlip(cin: Cinema, x: number, align: string, cy: number, textW: 
       c.arc(hx, hy, 4.2 * k, 0, Math.PI * 2);
       c.fill();
     }
+  c.restore();
+}
+
+/**
+ * The washi themes' ground: a poem slip printed into the woodblock print (no
+ * shadow: it's part of the print): flat title-slip yellow (or dark ink at
+ * night) with seeded paper fibres, a double sumi keyline, and a Prussian
+ * bokashi wiped along the top edge as on ukiyo-e poem slips.
+ */
+function poemSlip(cin: Cinema, x: number, align: string, cy: number, textW: number, h: number, a: number, night: boolean) {
+  const c = cin.hud;
+  const k = Math.min(c.canvas.width, c.canvas.height) / 1080;
+  const pw = textW + 68 * k;
+  const ph = h + 40 * k;
+  const cx = align === 'center' ? x : align === 'left' ? x + textW / 2 : x - textW / 2;
+  const x0 = cx - pw / 2;
+  const y0 = cy - ph / 2;
+  const ink = night ? '#CFC4AE' : '#1A1714';
+  c.save();
+  c.globalAlpha = a;
+  c.fillStyle = night ? '#2A2622' : '#F3E6BF';
+  c.fillRect(x0, y0, pw, ph);
+  c.save();
+  c.beginPath();
+  c.rect(x0, y0, pw, ph);
+  c.clip();
+  // the bokashi: Prussian blue wiped along the top, fading out over ~18% of the slip
+  const bk = c.createLinearGradient(0, y0, 0, y0 + ph * 0.18);
+  bk.addColorStop(0, night ? 'rgba(80,110,170,0.45)' : 'rgba(31,58,104,0.55)');
+  bk.addColorStop(1, 'rgba(31,58,104,0)');
+  c.fillStyle = bk;
+  c.fillRect(x0, y0, pw, ph * 0.18);
+  // kozo fibres, seeded by the slip's size so they hold still
+  c.strokeStyle = night ? 'rgba(240,230,210,0.07)' : 'rgba(120,96,60,0.10)';
+  c.lineWidth = Math.max(0.6, 0.8 * k);
+  const n = Math.round((pw * ph) / (900 * k * k));
+  const seed = Math.round(pw * 7 + ph * 13);
+  for (let i = 0; i < n; i++) {
+    const fx = x0 + hash(seed + i * 3) * pw;
+    const fy = y0 + hash(seed + i * 3 + 1) * ph;
+    const ang = (hash(seed + i * 3 + 2) - 0.5) * 2.2;
+    const len = (6 + 18 * hash(seed + i * 5)) * k;
+    c.beginPath();
+    c.moveTo(fx, fy);
+    c.quadraticCurveTo(fx + Math.cos(ang) * len * 0.5, fy + Math.sin(ang) * len * 0.5 + 2 * k, fx + Math.cos(ang) * len, fy + Math.sin(ang) * len);
+    c.stroke();
+  }
+  c.restore();
+  // the double keyline
+  c.strokeStyle = ink;
+  c.lineWidth = 2.6 * k;
+  c.strokeRect(x0 + 1.3 * k, y0 + 1.3 * k, pw - 2.6 * k, ph - 2.6 * k);
+  c.lineWidth = 1 * k;
+  c.strokeRect(x0 + 7 * k, y0 + 7 * k, pw - 14 * k, ph - 14 * k);
   c.restore();
 }
 

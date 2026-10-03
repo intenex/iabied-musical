@@ -5,8 +5,9 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  * voices on screen). No singer on screen: HER and HIM are the read-along, set
  * into the print like poem slips. Every section's lyrics() hook spreads one of these:
  *
- *   lyrics: (ctx, t) => ({ ...DAY, place: 'low' })     // over a pale print (ink on paper)
- *   lyrics: (ctx, t) => ({ ...NIGHT, place: 'low' })   // over a night print, the mind, the atlas
+ *   lyrics: (ctx, t) => ({ ...DAY, place: 'low' })          // on a print: sumi on a printed poem slip (washi)
+ *   lyrics: (ctx, t) => ({ ...NIGHT_PRINT, place: 'low' })  // on a night print: the slip in dark ink, pale text
+ *   lyrics: (ctx, t) => ({ ...NIGHT, place: 'low' })        // off the print: the mind, the atlas (no slip)
  *
  *   - HER (`lead`): the serif italic; HER first line (`spoken`) the same, smaller,
  *     like a print's dedication;
@@ -15,10 +16,19 @@ import type { LyricLook } from '../../kit/lyrics.ts';
  */
 export const DAY: LyricLook = {
   voices: {
-    lead: { font: 'serif', theme: 'paper' },
-    spoken: { font: 'serif', theme: 'paper', scale: 0.82 },
-    duet: { font: 'sans', theme: 'paper' },
-    choir: { font: 'display', theme: 'paper' },
+    lead: { font: 'serif', theme: 'washi' },
+    spoken: { font: 'serif', theme: 'washi', scale: 0.82 },
+    duet: { font: 'sans', theme: 'washi' },
+    choir: { font: 'display', theme: 'washi' },
+  },
+};
+
+export const NIGHT_PRINT: LyricLook = {
+  voices: {
+    lead: { font: 'serif', theme: 'washiNight' },
+    spoken: { font: 'serif', theme: 'washiNight', scale: 0.82 },
+    duet: { font: 'sans', theme: 'washiNight' },
+    choir: { font: 'display', theme: 'washiNight' },
   },
 };
 
