@@ -21,8 +21,7 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)); the user added it o
 - [x] Scaffold (769e0dc): video `try-3d`, palette `FT`, looks `VOICES`/`SPACE`/`CHORUS`, copy.ts SHARED (the gap, the counters, the header, the copier, the four probes' checked facts, the overflow numbers, the rules, the poster, end card), EDIT.md
 - [x] Builder briefs: [13-first-try-briefs.md](13-first-try-briefs.md) (ft-a … ft-e)
 - [ ] Builders, reviews, seams, release r1, phone cuts
-- [ ] Scaffold, builders, reviews, seams, release r1, phone cuts
 
 ## Next step
 
-Book brief and Ch. 10, then the storyboard. Alignment waits for the environment.
+Launch ft-a … ft-e from the briefs file when capacity and the weekly limit allow (after No. 12's builders are well along). Then reviews, seams, release r1, phone cuts.

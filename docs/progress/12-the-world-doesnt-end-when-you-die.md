@@ -24,4 +24,4 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 
 ## Next step
 
-Waits on the aligner environment and on Nos. 10–11. Then scaffold `world-3d` and launch wd-a … wd-e.
+Launch wd-a … wd-e from the briefs file at the next usage reset (No. 11's builders are running). Then reviews, seams, release r1, phone cuts.
