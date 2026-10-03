@@ -78,8 +78,8 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
       { u: 0.5, v: 0.45, size: 540, off: [0.26, 0.04], tilt: [-0.12, 0.06], fov: 30 },
     ],
     p: [
-      { u: 0.5, v: 0.5, size: 1000, off: [0, 0.04], tilt: [-0.16, 0.08], fov: 36 },
-      { u: 0.5, v: 0.46, size: 700, off: [0, 0.1], tilt: [-0.08, 0.06], fov: 36 },
+      { u: 0.5, v: 0.5, size: 1120, off: [0, 0.02], tilt: [-0.12, 0.06], fov: 36 },
+      { u: 0.5, v: 0.46, size: 760, off: [0, 0.08], tilt: [-0.06, 0.05], fov: 36 },
     ],
   },
   chain: {
@@ -88,18 +88,18 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
       { u: 0.5, v: 0.62, size: 740, off: [0.27, -0.02], tilt: [0.18, -0.08], fov: 30 },
     ],
     p: [
-      { u: 0.5, v: 0.52, size: 1000, off: [0, 0.06], tilt: [0.18, -0.08], fov: 38 },
-      { u: 0.5, v: 0.62, size: 800, off: [0, 0.1], tilt: [0.14, -0.06], fov: 38 },
+      { u: 0.5, v: 0.52, size: 1120, off: [0, 0.04], tilt: [0.14, -0.06], fov: 38 },
+      { u: 0.5, v: 0.6, size: 900, off: [0, 0.08], tilt: [0.1, -0.05], fov: 38 },
     ],
   },
   alert: {
     l: [
-      { u: 0.5, v: 0.52, size: 1500, off: [0, 0.02], tilt: [0.04, 0.2], fov: 34 },
-      { u: 0.5, v: 0.5, size: 1250, off: [0, 0.02], tilt: [0.03, 0.18], fov: 34 },
+      { u: 0.5, v: 0.5, size: 1000, off: [0.28, 0], tilt: [0.04, 0.16], fov: 32 },
+      { u: 0.5, v: 0.46, size: 880, off: [0.26, 0.02], tilt: [0.03, 0.14], fov: 32 },
     ],
     p: [
-      { u: 0.5, v: 0.52, size: 1150, off: [0, 0.08], tilt: [0.03, 0.2], fov: 42 },
-      { u: 0.5, v: 0.5, size: 980, off: [0, 0.08], tilt: [0.02, 0.18], fov: 42 },
+      { u: 0.5, v: 0.5, size: 1080, off: [0, 0.06], tilt: [0.03, 0.16], fov: 40 },
+      { u: 0.5, v: 0.47, size: 960, off: [0, 0.06], tilt: [0.02, 0.14], fov: 40 },
     ],
   },
   report: {
@@ -156,9 +156,9 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
 /** where the thumb hovers when it isn't tapping (UI points, lift mm): low at the screen's right edge, off the content */
 const THUMB_REST = { x: 378, y: 826, lift: 12 };
 /** SCAN: the push into the footnote on the whisper (blend a → macro over [it - 0.35, it + 0.6]); macro size in points */
-const SCAN_PUSH = { lead: 0.35, dur: 0.95, size: 110 };
+const SCAN_PUSH = { lead: 0.3, dur: 0.6, size: { l: 110, p: 400 } };
 /** JOBS: the push into the last listing on "Barely" (macro size in points) */
-const JOBS_PUSH = { lead: 0.3, dur: 0.6, size: 240 };
+const JOBS_PUSH = { lead: 0.3, dur: 0.6, size: { l: 240, p: 470 } };
 /** REPORT: the push to the orb on "I made it" (macro size in points) */
 const REPORT_PUSH = { lead: 0.1, dur: 0.6, size: 400 };
 /** ROUTES: where the magazine lies (world; far from the room) and the camera: a macro low over the hub (a), rising
@@ -166,7 +166,8 @@ const REPORT_PUSH = { lead: 0.1, dur: 0.6, size: 400 };
 const ROUTES_AT = V(400, 0, 0);
 const ROUTES_CAM = {
   l: { a: { off: V(0.55, 0.42, 0.75), look: V(0.55, 0, -0.05), fov: 30 }, b: { off: V(0.1, 4.9, 2.2), look: V(0.1, 0, 0.12), fov: 34 } },
-  p: { a: { off: V(0.35, 0.5, 0.8), look: V(0.25, 0, -0.05), fov: 38 }, b: { off: V(0.2, 5.4, 1.6), look: V(0.25, 0, 0.1), fov: 40 } },
+  // portrait: the left page (the headline whole, the hub, the routes fanning west), since the spread can't fit legibly
+  p: { a: { off: V(0.35, 0.5, 0.8), look: V(0.25, 0, -0.05), fov: 38 }, b: { off: V(-0.85, 5.3, 1.3), look: V(-0.85, 0, -0.05), fov: 40 } },
   aperture: 0.03,
   grade: { sat: 0.72, exposure: 1.05 },
 };
@@ -197,8 +198,13 @@ const CURE_CAM = {
 /** each label's feed starts this long before its word (find, choose, gets, them-end) and takes `dur` s; `start` = how far the first is out at the cut */
 const CURE_FEED = { dur: 0.36, lead: [0.12, 0.1, 0.05, -0.05], start: 0.55 };
 const CURE_GRADE = { sat: 0.8, exposure: 1.0 };
-/** the aperture as a fraction of the camera distance (shallow phone-camera focus) */
+/** the aperture as a fraction of the camera distance (shallow phone-camera focus); in the macro pushes it stops down */
 const APERTURE = 0.006;
+const APERTURE_MACRO = 0.0022;
+/** how much of the held phone's lean the camera rolls out (0 = world-level horizon, 1 = the screen dead upright) */
+const LEVEL = 0.75;
+/** the shutter during the macro pushes (a shorter one keeps the type crisp) */
+const PUSH_SHUTTER = 0.22;
 /** captions: in this long after their word, out over the last fade s of the shot */
 const CAP = { in: 0.2, fade: 0.3 };
 /** the shutter (fraction of a frame) */
@@ -296,7 +302,7 @@ const lerpCam = (a: Cam, b: Cam, k: number): Cam => ({
 });
 
 /** pose the camera on the held phone's screen */
-function phoneShot(ctx: SectionCtx, phone: MnPhone, c: Cam) {
+function phoneShot(ctx: SectionCtx, phone: MnPhone, c: Cam, macro = 0) {
   const cin = ctx.cin;
   const B = baseFrame(phone);
   const target = B.pt(c.u, c.v);
@@ -307,7 +313,12 @@ function phoneShot(ctx: SectionCtx, phone: MnPhone, c: Cam) {
   const halfH = visH / 2;
   const halfW = halfH * (cin.W / cin.H);
   const look = target.clone().addScaledVector(B.right, -c.off[0] * halfW).addScaledVector(B.up, -c.off[1] * halfH);
-  cin.shot(pos, look, { fov: c.fov, focus: dist, aperture: dist * APERTURE });
+  // roll most of the phone's lean out, so the screen reads upright (a little lean stays: it's held)
+  const f = look.clone().sub(pos).normalize();
+  const r = new THREE.Vector3().crossVectors(f, V(0, 1, 0)).normalize();
+  const u = new THREE.Vector3().crossVectors(r, f);
+  const lean = Math.atan2(B.up.dot(r), B.up.dot(u));
+  cin.shot(pos, look, { fov: c.fov, focus: dist, aperture: dist * lerp(APERTURE, APERTURE_MACRO, macro), roll: -LEVEL * lean });
 }
 
 /** the room's low-light phone-camera grade, drained */
@@ -423,20 +434,23 @@ const section: CinemaSection = {
       // the camera
       const c = CAMS[shot.id][P ? 'p' : 'l'];
       let cam = lerpCam(c[0], c[1], minJerk(u));
+      let macro = 0;
       if (shot.id === 'scan') {
         const fa = screenAnchor('scan.footnote', KIT.h);
         const k = minJerk(seg(t, T.it - SCAN_PUSH.lead, T.it - SCAN_PUSH.lead + SCAN_PUSH.dur));
-        cam = lerpCam(cam, { ...cam, u: fa.u, v: fa.v, size: SCAN_PUSH.size, off: [0, 0], tilt: [cam.tilt[0] * 0.5, cam.tilt[1] * 0.5] }, k);
+        cam = lerpCam(cam, { ...cam, u: fa.u, v: fa.v, size: SCAN_PUSH.size[P ? 'p' : 'l'], off: [0, 0], tilt: [cam.tilt[0] * 0.5, cam.tilt[1] * 0.5] }, k);
+        macro = k;
       } else if (shot.id === 'jobs') {
         const ja = screenAnchor('jobs.last', KIT.h);
         const k = minJerk(seg(t, T.barely - JOBS_PUSH.lead, T.barely - JOBS_PUSH.lead + JOBS_PUSH.dur));
-        cam = lerpCam(cam, { ...cam, u: ja.u, v: ja.v, size: JOBS_PUSH.size, off: [0, 0] }, k);
+        cam = lerpCam(cam, { ...cam, u: ja.u, v: ja.v, size: JOBS_PUSH.size[P ? 'p' : 'l'], off: [0, 0] }, k);
+        macro = k;
       } else if (shot.id === 'report') {
         const oa = screenAnchor('report.orb', KIT.h);
         const k = minJerk(seg(t, T.i - REPORT_PUSH.lead, T.i - REPORT_PUSH.lead + REPORT_PUSH.dur));
         cam = lerpCam(cam, { ...cam, u: oa.u - 0.12, v: oa.v + 0.08, size: REPORT_PUSH.size }, k);
       }
-      phoneShot(ctx, phone, cam);
+      phoneShot(ctx, phone, cam, macro);
       const drain = minJerk(seg(t, T[DRAIN.from], T[DRAIN.to]));
       gradeRoom(ctx, shot.id === 'labs' ? lerp(1, DRAIN.roomSat, drain) : DRAIN.roomSat, 1 + 0.05 * kick);
     } else if (shot.id === 'routes') {
@@ -532,6 +546,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // landscape: the phone sits right of centre and the words sit on the dark room at the left;
     // portrait: the phone fills the frame and the words sit low
+    // in the macro push on the footnote, the words drop below it
+    if (!P && st && shot === 'scan' && t > st.T.it - SCAN_PUSH.lead) return { ...VOICES, place: 0.8, x: 0.5, width: 0.7, pulse: 0.3 };
     if (!P && PHONE_SHOTS.includes(shot)) return { ...VOICES, place: 0.62, x: 0.27, width: 0.4, pulse: 0.3 };
     // the cure: the words sit under the orb, right of the labels
     if (!P && shot === 'cure') return { ...VOICES, place: 0.86, x: 0.7, width: 0.5, pulse: 0.3 };
@@ -539,7 +555,17 @@ const section: CinemaSection = {
   },
 
   samples: 8,
-  shutter: SHUTTER,
+  // the macro pushes (the footnote, the last job) use a shorter shutter so the small type stays crisp
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    if (!st) return SHUTTER;
+    const { T } = st;
+    const id = shotAt(T, t).id;
+    if (id === 'scan' && t > T.it - SCAN_PUSH.lead) return PUSH_SHUTTER;
+    if (id === 'jobs' && t > T.barely - JOBS_PUSH.lead) return PUSH_SHUTTER;
+    if (id === 'report' && t > T.i - REPORT_PUSH.lead) return PUSH_SHUTTER;
+    return SHUTTER;
+  },
 };
 
 export default section;

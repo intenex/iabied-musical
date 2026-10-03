@@ -1184,9 +1184,11 @@ function drawContacts(c: CanvasRenderingContext2D, W: number, H: number, t: numb
 // ---------------------------------------------------------------- S11 JOBS: filled by androids; "Barely"
 export const JOBS = { y0: 196, pitch: 96, h: 84 };
 
+/** the listings fill from the bottom up; the top one (the newest) fills last and is the one that flickers on "Barely" */
+export const JOBS_BARELY = 0;
 export function jobFillT(i: number, T: BrTimes) {
   const n = BR_JOBS.listings.length;
-  return T.androids + 0.1 + (i / (n - 1)) * (T.jobs - T.androids - 0.1);
+  return T.androids + 0.1 + ((n - 1 - i) / (n - 1)) * (T.jobs - T.androids - 0.1);
 }
 
 function drawJobs(c: CanvasRenderingContext2D, W: number, H: number, t: number, T: BrTimes, o: Required<ScreenOpts>) {
@@ -1215,7 +1217,7 @@ function drawJobs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
     line(c, L.where, 32, y + 59, W - 210, `jobs-where-${i}`, { size: 14, weight: 500 });
     const ft = jobFillT(i, T);
     let f = seg(t, ft, ft + 0.14);
-    if (i === n - 1) f *= bf;
+    if (i === JOBS_BARELY) f *= bf;
     // before: Apply; after: FILLED · ANDROID with the android's head
     const bx = W - 172;
     if (f < 1) {
@@ -1230,7 +1232,7 @@ function drawJobs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
       c.restore();
     }
     if (f > 0) {
-      const pop = 1 + 0.15 * Math.exp(-(t - ft) / 0.07) * (i === n - 1 && t >= T.barely ? 0 : 1);
+      const pop = 1 + 0.15 * Math.exp(-(t - ft) / 0.07) * (i === JOBS_BARELY && t >= T.barely ? 0 : 1);
       c.save();
       c.globalAlpha = f;
       c.translate(bx + 78, y + 42);
@@ -1243,7 +1245,7 @@ function drawJobs(c: CanvasRenderingContext2D, W: number, H: number, t: number, 
       c.stroke();
       androidHead(c, -60, 0, 10, tone('#C9D6EA'));
       c.fillStyle = tone('#C9D6EA');
-      txt(c, i === n - 1 && t >= T.barely ? BR_JOBS.barely : BR_JOBS.filled, { x: -46, y: -17, w: 118, h: 34 }, 'jobs-filled', { weight: 760, maxSize: 12.5, minSize: 7, maxLines: 1, tracking: 0.06 });
+      txt(c, i === JOBS_BARELY && t >= T.barely ? BR_JOBS.barely : BR_JOBS.filled, { x: -46, y: -17, w: 118, h: 34 }, 'jobs-filled', { weight: 760, maxSize: 12.5, minSize: 7, maxLines: 1, tracking: 0.06 });
       c.restore();
     }
   });
@@ -1298,10 +1300,10 @@ export function screenAnchor(name: string, h: number, t = 0, T?: BrTimes): { u: 
     case 'health.card': return P(SCREEN_W / 2, HEALTH.card.y + 100);
     case 'health.note': return P(SCREEN_W / 2, HEALTH.note.y + 35);
     case 'scan.card': return P(SCREEN_W / 2, SCAN.card.y + 170);
-    case 'scan.footnote': return P(SCAN.card.x + 120, SCAN.card.y + SCAN.card.h - 27);
+    case 'scan.footnote': return P(SCAN.card.x + 124, SCAN.card.y + SCAN.card.h - 27);
     case 'contacts.grid': return P(SCREEN_W / 2, CONTACTS.y0 + CONTACTS.ch * 2.8);
     case 'jobs.list': return P(SCREEN_W / 2, JOBS.y0 + JOBS.pitch * 2.6);
-    case 'jobs.last': return P(SCREEN_W - 94, JOBS.y0 + JOBS.pitch * (BR_JOBS.listings.length - 1) + 42);
+    case 'jobs.last': return P(SCREEN_W - 150, JOBS.y0 + JOBS.pitch * JOBS_BARELY + 30);
     default: return P(SCREEN_W / 2, h / 2);
   }
 }
