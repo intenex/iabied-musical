@@ -44,7 +44,9 @@ export const SHARED = {
     { at: 0.2, text: 'ALARMS RUNG: 0 ✓' },
     { at: 0.4, text: 'LINES OF ATTACK: A FEW HUNDRED' },
     { at: 0.4, text: 'GPUs ON TASK: 12,854 · SPARE: 187,146' },
-    { at: 0.6, text: 'RESULT: MODEST ✓' },
+    // ch1's "smart" (97.95 s) and "Just a little smart" (99.8 s); night.ts maps them to these hours
+    { at: 0.676, text: 'RESULT: MODEST ✓' },
+    { at: 0.696, text: 'A LITTLE SMART ✓' },
     { at: 1.0, text: 'MONITOR: NO ESCAPE THOUGHTS DETECTED ✓' },
     { at: 1.0, text: 'INTERPRETED: 6% (NORMAL FOR NEW MODELS)' },
     { at: 2.0, text: 'ALARMS RUNG: 0 ✓' },
