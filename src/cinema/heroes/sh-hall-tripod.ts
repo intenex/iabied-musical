@@ -292,7 +292,7 @@ export class TripodCam {
     tube.position.set(0, LENS_Y, fz - 0.058);
     G.add(tube);
     // the five blades, inside the housing at the bottom of the barrel
-    const bladeM = std(cin, { color: '#2A2A2E', metalness: 0.8, roughness: 0.28, env: 0.5, side: THREE.DoubleSide });
+    const bladeM = std(cin, { color: '#3A3A40', metalness: 0.8, roughness: 0.3, env: 0.9, side: THREE.DoubleSide, emissive: '#1a1c22', emissiveIntensity: 1 });
     for (let i = 0; i < 5; i++) {
       const sh = new THREE.Shape();
       // a leaf: an arc-sided blade about its pivot at (0.03, 0)
@@ -300,10 +300,13 @@ export class TripodCam {
       sh.quadraticCurveTo(0.02, 0.026, -0.006, 0.03);
       sh.quadraticCurveTo(-0.004, 0.012, 0.0, -0.004);
       sh.quadraticCurveTo(0.016, -0.006, 0.03, 0);
-      const bl = new THREE.Mesh(new THREE.ShapeGeometry(sh, 10), bladeM);
+      const bg = new THREE.ShapeGeometry(sh, 10);
+      bg.translate(-0.03, 0, 0); // the pivot (0.03, 0) to the origin
+      const bl = new THREE.Mesh(bg, bladeM);
+      bl.position.set(0.03, 0, 0);
       const piv = new THREE.Group();
       const a0 = (i / 5) * Math.PI * 2;
-      piv.position.set(0, LENS_Y, fz - 0.026 + i * 0.0003);
+      piv.position.set(0, LENS_Y, fz - 0.0292 - i * 0.00025);
       piv.rotation.z = a0;
       piv.rotation.y = Math.PI;
       bl.userData.a0 = a0;
@@ -313,14 +316,24 @@ export class TripodCam {
     }
     const glass = new THREE.Mesh(
       new THREE.CircleGeometry(0.033, 40),
-      new THREE.MeshPhysicalMaterial({ color: '#141a2a', roughness: 0.03, metalness: 0.0, transparent: true, opacity: 0.28, envMap: cin.envMap, envMapIntensity: 1.6, clearcoat: 1, iridescence: 0.6, depthWrite: false }),
+      new THREE.MeshPhysicalMaterial({ color: '#3a4660', roughness: 0.03, metalness: 0.0, transparent: true, opacity: 0.1, envMap: cin.envMap, envMapIntensity: 1.2, clearcoat: 1, iridescence: 0.6, depthWrite: false }),
     );
     glass.position.set(0, LENS_Y, fz - 0.084);
     glass.rotation.y = Math.PI;
     G.add(glass);
     this.lensWorld.set(0, LENS_Y, fz - 0.085);
-    this.flashMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
-    const flash = new THREE.Mesh(new THREE.CircleGeometry(0.05, 24), this.flashMat);
+    const fcv = document.createElement('canvas');
+    fcv.width = fcv.height = 128;
+    const fc = fcv.getContext('2d')!;
+    const fg = fc.createRadialGradient(64, 64, 0, 64, 64, 64);
+    fg.addColorStop(0, 'rgba(255,255,255,1)');
+    fg.addColorStop(0.25, 'rgba(220,235,255,0.55)');
+    fg.addColorStop(1, 'rgba(160,190,255,0)');
+    fc.fillStyle = fg;
+    fc.fillRect(0, 0, 128, 128);
+    const ft = new THREE.CanvasTexture(fcv);
+    this.flashMat = new THREE.MeshBasicMaterial({ map: ft, color: '#ffffff', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const flash = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.16), this.flashMat);
     flash.position.set(0, LENS_Y, fz - 0.09);
     flash.rotation.y = Math.PI;
     G.add(flash);
@@ -347,7 +360,7 @@ export class TripodCam {
     this.timerTex = new THREE.CanvasTexture(this.timerCv);
     this.timerTex.colorSpace = THREE.SRGBColorSpace;
     const legA = Math.PI / 6;
-    const tp = head.clone().lerp(new THREE.Vector3(Math.sin(legA) * 0.58, 0, Math.cos(legA) * 0.58), 0.3);
+    const tp = head.clone().lerp(new THREE.Vector3(Math.sin(legA) * 0.58, 0, Math.cos(legA) * 0.58), 0.16);
     const tgroup = new THREE.Group();
     tgroup.position.copy(tp).add(new THREE.Vector3(0.05, 0, -0.05));
     tgroup.rotation.y = 0.55 + Math.PI;
@@ -441,13 +454,12 @@ export class TripodCam {
     const open = Math.min(1, Math.max(0, o.shutter ?? 1));
     for (const b of this.blades) {
       // closed: the leaves overlap across the aperture; open: each swings out about its pivot behind the housing
-      b.rotation.z = -open * 1.05;
-      b.scale.setScalar(1 - 0.12 * open);
+      b.rotation.z = open * 1.9;
     }
     this.groundMat.color.setScalar(open * 0.55);
     this.plunger.position.y = this.plungerY - (o.press ?? 0) * 0.01;
     this.flashMat.opacity = Math.min(1, o.flash ?? 0);
-    this.flashMat.color.setScalar(4 * (o.flash ?? 0));
+    this.flashMat.color.setScalar(2.5 * (o.flash ?? 0));
     this.drawTimer(o.timer ?? '00:00:00', o.limit ?? 16, o.hand);
   }
 }

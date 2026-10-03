@@ -86,7 +86,7 @@ const PLATE_AT = V3(-2.55, 0.76, 0.78);
 const CAM = {
   I1: { l: { a: V3(3.0, 1.3, 3.6), b: V3(2.8, 1.25, 3.3), tgt: V3(1.6, 0.95, 1.4), fov: 34 }, p: { a: V3(2.9, 1.35, 3.9), b: V3(2.7, 1.3, 3.6), tgt: V3(1.65, 1.0, 1.4), fov: 52 } },
   /** I2: offsets from the print line (log.anchor('print')), looking at a point PRINT_UP above it */
-  I2: { l: { a: V3(0.12, 0.08, 0.62), b: V3(0.05, 0.2, 0.46), up: [0.04, 0.2], fov: 30 }, p: { a: V3(0.1, 0.1, 0.8), b: V3(0.04, 0.22, 0.62), up: [0.08, 0.26], fov: 46 } },
+  I2: { l: { a: V3(0.05, 0.0, 0.34), b: V3(0.02, 0.03, 0.27), up: [-0.005, 0.025], fov: 30 }, p: { a: V3(0.04, 0.01, 0.46), b: V3(0.02, 0.04, 0.38), up: [0.0, 0.035], fov: 44 } },
   I3: { l: { a: V3(0.35, 0.3, 0.9), b: V3(0.7, 0.45, 1.5), up: [0.15, 0.1], fov: 32 }, p: { a: V3(0.3, 0.32, 1.1), b: V3(0.6, 0.5, 1.8), up: [0.22, 0.2], fov: 50 } },
   /** I5: toward the panel on the back wall */
   I5: { l: { a: V3(1.6, 1.55, 4.3), b: V3(1.25, 1.6, 4.9), fov: 30 }, p: { a: V3(1.3, 1.55, 4.0), b: V3(1.0, 1.6, 4.6), fov: 46 } },
@@ -97,9 +97,9 @@ const CAM = {
   /** I7b: low behind the tripod, looking up at the skylight */
   I7b: { l: { a: V3(0.5, 0.5, -9.0), b: V3(0.45, 0.45, -9.4), tgt: V3(0, 9.6, -24), fov: 46 }, p: { a: V3(0.4, 0.5, -9.0), b: V3(0.35, 0.45, -9.4), tgt: V3(0, 9.6, -22), fov: 68 } },
   /** I8: over the plate on the bench (offset from PLATE_AT), the window behind */
-  I8: { l: { a: V3(0.05, 0.62, 0.62), b: V3(0.02, 0.48, 0.42), tgt: V3(0.02, 0.0, -0.04), fov: 34 }, p: { a: V3(0.04, 0.7, 0.72), b: V3(0.02, 0.56, 0.5), tgt: V3(0.02, 0.0, -0.02), fov: 50 } },
+  I8: { l: { a: V3(0.04, 0.5, 0.42), b: V3(0.02, 0.4, 0.3), tgt: V3(0.01, 0.0, -0.03), fov: 34 }, p: { a: V3(0.03, 0.62, 0.5), b: V3(0.02, 0.52, 0.38), tgt: V3(0.01, 0.0, -0.01), fov: 50 } },
   /** I9: close on the lens, three-quarter front (offset from HALL.slots.lens) */
-  I9: { l: { a: V3(0.42, 0.06, -0.6), b: V3(0.3, 0.04, -0.46), fov: 26 }, p: { a: V3(0.36, 0.06, -0.7), b: V3(0.26, 0.04, -0.54), fov: 40 } },
+  I9: { l: { a: V3(0.16, 0.05, -0.52), b: V3(0.1, 0.03, -0.4), fov: 24 }, p: { a: V3(0.14, 0.05, -0.62), b: V3(0.09, 0.03, -0.48), fov: 38 } },
   I10a: { l: { a: V3(1.0, 1.95, -7.0), b: V3(0.6, 1.75, -8.6), tgt: V3(0, 1.3, -60), fov: 40 }, p: { a: V3(0.8, 1.9, -6.6), b: V3(0.5, 1.75, -8.2), tgt: V3(0, 1.8, -60), fov: 64 } },
   I10b: { l: { a: V3(6.2, 1.05, -5.5), b: V3(6.6, 0.95, -15.0), tgt: V3(6.5, 1.15, -40), fov: 38 }, p: { a: V3(6.2, 1.05, -5.5), b: V3(6.6, 0.95, -14.0), tgt: V3(6.5, 1.4, -40), fov: 60 } },
   I10c: { l: { a: V3(1.3, 0.32, -30), b: V3(1.0, 0.36, -25), tgt: V3(0, 1.5, 0), fov: 34 }, p: { a: V3(1.1, 0.34, -30), b: V3(0.9, 0.38, -25), tgt: V3(0, 2.0, 0), fov: 54 } },
@@ -258,8 +258,8 @@ const section: CinemaSection = {
       banks,
       stars: { hour: nightHour(ctx.clock, t), open: begun },
       room: { light: roomLight, green: 1 },
-      tripod: { shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 1.5 },
-      streams: { level: begun ? 1 : 0, open: T.begin, exposure: 2.4, rail: 1, arc: 0.7, rise: 0.4, width: 1.1 },
+      tripod: { shutter, timer, limit: begun ? 16 : limit, hand: nightHour(ctx.clock, t), press: hit(t, T.begin - 0.04, 0.15) * (t > T.begin - 0.04 ? 1 : 0), flash: flash * 0.8 },
+      streams: { level: begun ? 1 : 0, open: T.begin, exposure: 2.4, rail: 1, arc: 0.55, rise: 0.12, width: 1.1 },
     });
     if (hall.streams) hall.streams.mat.uniforms.uGain.value = STREAM_GAIN * smooth(seg(sinceBegin, 0, 2.5));
     log.update(t);
@@ -268,11 +268,13 @@ const section: CinemaSection = {
     // the ghost's hand on the timer (I7): standing beside the tripod, reaching for the dial's bezel
     const dial = hall.anchor('timer');
     const reachA = smooth(seg(t, T.sixteen + HAND_IN, T.sixteen + HAND_IN + 0.35)) * (1 - smooth(seg(t, T.overnightEnd, T.overnightEnd + 0.4)));
-    const rest = dial.clone().add(V3(0.45, -0.25, 0.1));
+    const rest = dial.clone().add(V3(0.3, -0.25, 0.25));
     const turn = setU * 0.9;
     const hand = rest.clone().lerp(dial.clone().add(V3(0.02 + Math.cos(turn) * 0.035, Math.sin(turn) * 0.035, -0.03)), reachA);
     st.ghost.group.visible = shot === 'I7';
-    st.ghost.update(t, { at: () => ({ pos: HALL.slots.tripod.clone().add(V3(0.75, 0, 0.05)), yaw: Math.PI / 2 + 0.2, gait: 0, arms: 'reach', reach: hand }), smear: 0.45, copies: 8, opacity: 0.5, light: 0.8 });
+    const gpos = dial.clone().add(V3(0.45, 0, 0.32)).setY(0);
+    const gdir = dial.clone().sub(gpos);
+    st.ghost.update(t, { at: () => ({ pos: gpos, yaw: Math.atan2(-gdir.x, -gdir.z), gait: 0, arms: 'reach', reach: hand }), smear: 0.45, copies: 8, opacity: 0.5, light: 0.8 });
 
     // ---- camera
     let pos = new THREE.Vector3();

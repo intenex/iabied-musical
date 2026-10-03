@@ -314,7 +314,7 @@ export class RiemannPlate {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), this.bulbMat);
     bulb.position.set(-0.015, 0.37, -0.08);
     this.group.add(base, arm1, arm2, shade, bulb);
-    this.lamp = new THREE.SpotLight('#FFD2A0', 0.5, 2.5, 0.8, 0.7, 2);
+    this.lamp = new THREE.SpotLight('#FFD2A0', 0.3, 2.5, 0.8, 0.7, 2);
     this.lamp.position.set(-0.01, 0.36, -0.08);
     this.lamp.target.position.set(0.05, 0, 0.02);
     this.group.add(this.lamp, this.lamp.target);
@@ -326,7 +326,7 @@ export class RiemannPlate {
     this.page.position.set((1 - s) * -0.5, 0, (1 - s) * 0.05);
     this.page.rotation.y = (1 - s) * 0.25 + 0.06;
     const l = o.lamp ?? 1;
-    this.lamp.intensity = 0.5 * l;
+    this.lamp.intensity = 0.3 * l;
     this.bulbMat.color.setRGB(3 * l, 2.3 * l, 1.5 * l);
   }
 
