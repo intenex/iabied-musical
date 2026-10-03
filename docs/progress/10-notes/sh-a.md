@@ -24,6 +24,16 @@ Status after the short resume stint (2026-10-03). Everything below is committed 
 
 - Then (same session): O2 engineers as smears (never still, 2.2 s smear, fainter, walk streaks only while walking); intro I2 split (medium shot of the printer, then the banner close-up); I5 panel framing (portrait) and the read-along on the wall (landscape); 'Begin.' blades cover when closed and tuck under the rim when open; the blue wave runs at 22 m/s with a flaring front (hall wave.glow). Word-end re-alignment (7be62ec) checked: my t1-keyed hits move by ≤ 0.01 s.
 
+## r1 freeze (2026-10-03)
+- Last before the freeze: O8 at first light (three-quarter view, sunrise behind, sign readable, the engineers' cars, blinds, perimeter lamp posts off at dawn, asphalt cracks/patches/puddle glints; 92f0813); rack row-end side panels detailed.
+- Tried and reverted (r2): O2 camera down the main aisle from inside the room. From the left, the engineers' walk streaks cross the lens; from the right, the dark rack ends dominate. The committed O2 (from the room's right, ghosts at the printer) stays for r1.
+
+## r2 list (in order)
+1. O2 (director note 1): the hall behind the printer still reads grey and flat. Ideas: lower the room light during O2 so the hall through the glass carries; frame so the main aisle (LED rails, tripod) sits behind the printer, with the walk streak path kept off the lens (move exitPath's return route, or shorten WALK_GAIN near the camera).
+2. Intro ~9.5 s (director note 2): I3 repeats I1's wide framing. Make I3 a new angle (top-down on the paper feeding, or a raking macro of the head), never the 1.5 framing.
+3. I10: dim the overhead banks a touch at "Begin." so the blue wave carries (banks is per section; v1 starts at 1, so ease back up by 45.8 or coordinate with sh-b).
+4. I7b skylight shot; O9 slightly soft; a second full portrait sweep.
+
 ## Rubric state (honest, landscape; portrait not yet reviewed)
 - Intro: I6 reveal / I10 trails ≈ 3 (racks too plain at mid distance, lit hall flat); I8 plate ≈ 3 (lamp was blown out, fixed but unreviewed); I4 exterior ≈ 2–3 (reframed, unreviewed); I1–I3 printer shots ≈ 3 (paper exposure lowered, unreviewed); I7 timer ≈ 3+ (the ghost hand still not visible in frame: check reach target / camera); I9 lens ≈ 2–3 (new tripod model, unreviewed).
 - Outro: unreviewed (expect 2–3 everywhere).
