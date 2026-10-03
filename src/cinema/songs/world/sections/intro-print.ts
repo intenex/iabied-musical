@@ -25,7 +25,7 @@ import type { IntroTimes } from './intro-time.ts';
 export const SHEET = { start: 0.72, passes: 0.935, full: 1 };
 /** the sheet is laid down and slides into registration */
 export const LAY = [0.0, 1.3] as const;
-/** key-block parts: [start, end] */
+/** key-block parts: [start, end] (each start snaps to the nearest beat of the recording) */
 export const KEY_T = { keyWire: [1.5, 4.4], keyPoles: [4.2, 5.6], keyBirds: [5.6, 7.6], keyLand: [7.2, 9.4] } as const;
 /** the cartouche and margin print with the key block; the camera moves in from "one" to "ending" end */
 export const CART_AT = [8.4, 9.6] as const;
@@ -33,7 +33,8 @@ export const CART_AT = [8.4, 9.6] as const;
 export const SEAL_LAG = 0.05;
 /** colour passes start this long after the spoken line ends */
 export const PASS_LEAD = 0.55;
-/** the passes in order: blocks printed together, rub duration (s), and the pause after (lift, re-ink, lay) */
+/** the passes in order: blocks printed together, rub duration (s), and the pause after (lift, re-ink, lay); each
+ * pass starts on the beat nearest to where the last one left off */
 export const PASSES: { blocks: PassBlock[]; dur: number; gap: number }[] = [
   { blocks: ['field', 'hills', 'sea', 'road'], dur: 2.5, gap: 0.45 },
   { blocks: ['factory', 'androids', 'poles'], dur: 2.1, gap: 0.45 },
@@ -67,12 +68,13 @@ export interface IntroState {
 
 /** the timeline's derived times */
 export function introSchedule(T: IntroTimes) {
-  const passStart = T.predictionEnd + PASS_LEAD;
+  // every pass starts on a beat of the piano
+  const passStart = T.snap(T.predictionEnd + PASS_LEAD);
   const passes: { t0: number; t1: number; blocks: PassBlock[] }[] = [];
   let t = passStart;
   for (const p of PASSES) {
     passes.push({ t0: t, t1: t + p.dur, blocks: p.blocks });
-    t += p.dur + p.gap;
+    t = T.snap(t + p.dur + p.gap);
   }
   return { passStart, passes, passEnd: t };
 }
@@ -99,7 +101,11 @@ export function introState(T: IntroTimes, t: number): IntroState {
   }
   const passes: Partial<Record<PassBlock, number>> = {};
   const wet: Partial<Record<PassBlock, number>> = {};
-  for (const [k, [a, b]] of Object.entries(KEY_T) as [PassBlock, readonly [number, number]][]) passes[k] = seg(t, a, b);
+  // the key block's parts start on the piano's beats
+  for (const [k, [a, b]] of Object.entries(KEY_T) as [PassBlock, readonly [number, number]][]) {
+    const a2 = T.snap(a);
+    passes[k] = seg(t, a2, a2 + (b - a));
+  }
   let bar: IntroState['baren'] = null;
   S.passes.forEach((p, i) => {
     const u = seg(t, p.t0, p.t1);

@@ -47,7 +47,11 @@ export const FB_INTRO = {
   v1First: 32.4,
 };
 
-export type IntroTimes = Record<keyof typeof FB_INTRO, number> & { end: number };
+export type IntroTimes = Record<keyof typeof FB_INTRO, number> & {
+  end: number;
+  /** the nearest beat of the recording to t (the felt piano's pulse; the intro has no sung words before 9.86) */
+  snap: (t: number) => number;
+};
 
 export function introTimes(ctx: SectionCtx): IntroTimes {
   const F = FB_INTRO;
@@ -66,6 +70,7 @@ export function introTimes(ctx: SectionCtx): IntroTimes {
     predictionEnd: wordEnd(L, 'prediction', F.predictionEnd),
     v1First,
     end,
+    snap: (t: number) => ctx.clock.map.beatToTime(Math.round(ctx.clock.map.timeToBeat(t))),
   };
 }
 

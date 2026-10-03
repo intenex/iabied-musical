@@ -1530,7 +1530,9 @@ export class View {
         pos.z -= q * q * 4;
       }
       b.group.position.set(pos.x, pos.y + bob, pos.z);
-      b.group.scale.set(b.facing * BIRD_SCALE, BIRD_SCALE, BIRD_SCALE);
+      // arriving birds fly in facing their way of travel (left), then turn on the wire as they settle
+      const face = arrive < 1 && b.facing > 0 ? 2 * ss((arrive - 0.8) / 0.2) - 1 : b.facing;
+      b.group.scale.set((Math.abs(face) < 0.08 ? Math.sign(face || 1) * 0.08 : face) * BIRD_SCALE, BIRD_SCALE, BIRD_SCALE);
       b.group.rotation.z = -0.08 * b.facing + Math.sin(t * 0.7 + seed) * 0.03;
       b.head.rotation.z = 0.25 * sing + Math.sin(t * 0.5 + seed) * 0.08;
       b.lower.rotation.z = -0.55 * sing;
