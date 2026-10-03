@@ -153,8 +153,9 @@ const CAMS: Record<string, { l: [Cam, Cam]; p: [Cam, Cam] }> = {
     ],
   },
 };
-/** where the thumb hovers when it isn't tapping (UI points, lift mm): low at the screen's right edge, off the content */
-const THUMB_REST = { x: 378, y: 826, lift: 12 };
+/** where the thumb waits between taps (UI points, lift mm): on the glass's right border like A's default, but LOW, so it
+ *  never covers the right-hand content of the bridge's screens (the badges, the scan's findings, the alert's text) */
+const THUMB_REST = { x: 398, y: 836, lift: 0.8 };
 /** SCAN: the push into the footnote on the whisper (blend a → macro over [it - 0.35, it + 0.6]); macro size in points */
 const SCAN_PUSH = { lead: 0.3, dur: 0.6, size: { l: 110, p: 400 } };
 /** JOBS: the push into the last listing on "Barely" (macro size in points) */
