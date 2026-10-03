@@ -1,58 +1,128 @@
 import * as THREE from 'three';
 import type { CinemaSection, SectionCtx } from '../../../song.ts';
 import type { SubFrame } from '../../../cinema.ts';
-import { seg, shake } from '../../../kit/anim.ts';
+import { seg } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
 import { VOICES } from '../look.ts';
+import { SHARED, INTRO } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM } from '../../../heroes/ft-page.ts';
 import { FtGap } from '../../../heroes/ft-gap.ts';
-import { introTimes, type IntroTimes } from './a-time.ts';
+import { introTimes, v1Times, type IntroTimes } from './a-time.ts';
+import { region, blend, handheld, apply, type View } from './a-cam.ts';
+import { slipDraw } from './a-art.ts';
 
 /**
  * INTRO · 0–10.7 · the count-in and the riff (builder A). Storyboard: docs/storyboard-13.md › INTRO.
- * (First pass: the heroes' test bed. Shots to come.)
+ * Book: Ch. 10, the opening (the gap: before | after). The film's world is set up: the engineer's pad under
+ * the lamp, THE GAP down the middle with BEFORE | AFTER at its top, and the two TRIES counters.
+ *
+ * Shots (chosen by the FRAME's time):
+ *   S0  0 → "One!"          black: the lamp is off (only the room's faint blue)
+ *   S1  "One!" → "One,"     the lamp snaps on: the top of the page, both counters and BEFORE | AFTER
+ *   S2  "One," → +0.95 s    the left counter close: it clicks TRY 1 → TRY 2 on "four", and a typed slip lands
+ *                           under it: THE ONLY SECOND TRY IN THIS SONG (SHARED.tries.countIn)
+ *   S3  → HEADER_T0         a whip pan right to the right counter: TRY 1 OF 1, NO RESET
+ *   S4  → LINE_T0           the header fills itself in (SHARED.header, FT_PAGE); the camera tracks the writing
+ *   S5  → end               the camera finds the red line and rides down it, low, on the riff
+ * Words: copy.ts SHARED.tries, SHARED.header, INTRO. Word times: a-time.ts. Camera: a-cam.ts. Edit map: ../EDIT.md.
  */
+
+// ---------------------------------------------------------------- tweakables (page cm; seconds)
+/** the countIn slip under the left counter */
+const SLIP = { x: -7.25, y: 6.7, w: 9.6, h: 1.9, rot: -0.02 };
+/** the slip lands this long after "four" */
+const SLIP_AFTER_FOUR = 0.12;
+/** S2 lasts this long after "One," */
+const S2_LEN = 1.85;
+/** the header writes between these times; the line ride starts at LINE_T0 */
+const HEADER_T0 = 4.05;
+const HEADER_T1 = 7.2;
+const LINE_T0 = 7.35;
+/** S5: the ride down THE GAP (page y from → to), height of the lens above the line's travel */
+const RIDE = { y0: 12.0, y1: -15.5, tilt: 1.05 };
 
 interface St {
   T: IntroTimes;
   page: FtPage;
   gap: FtGap;
+  end: number;
 }
 const ST = new WeakMap<SectionCtx, St>();
+
+type ShotId = 'S0' | 'S1' | 'S2' | 'S3' | 'S4' | 'S5';
+function shotAt(T: IntroTimes, ft: number): { s: ShotId; a: number; b: number } {
+  const cuts: [ShotId, number][] = [
+    ['S0', 0],
+    ['S1', T.one - 0.02],
+    ['S2', T.one2 - 0.04],
+    ['S3', T.one2 + S2_LEN],
+    ['S4', HEADER_T0 - 0.15],
+    ['S5', LINE_T0],
+  ];
+  let i = 0;
+  while (i + 1 < cuts.length && ft >= cuts[i + 1][1]) i++;
+  return { s: cuts[i][0], a: Math.min(cuts[i][1], ft), b: cuts[i + 1]?.[1] ?? 10.7 };
+}
 
 const section: CinemaSection = {
   async setup(ctx) {
     const T = introTimes(ctx);
+    const V = v1Times(ctx);
     const page = await FtPage.create(ctx.cin, { lampOn: T.one });
     const gap = await FtGap.create(ctx.cin);
     gap.placeOn(page);
     gap.left.click(T.four, 2);
-    page.writeHeader(3.0, 7.5);
+    page.writeHeader(HEADER_T0, HEADER_T1);
+    page.paper(slipDraw(SHARED.tries.countIn, 'try/intro/slip', { red: true, sub: INTRO.countInNote }), { ...SLIP, t: T.four + SLIP_AFTER_FOUR, tape: 'none', curl: 0.03, drop: 0.25 });
+    page.penRest(11.6, -6.5, 2.3, -1e9);
     ctx.group.add(page.group);
-    ST.set(ctx, { T, page, gap });
+    ST.set(ctx, { T, page, gap, end: V.l1 });
   },
   update(ctx, sub: SubFrame) {
     const s = ST.get(ctx)!;
     const { cin } = ctx;
+    const { page, T } = s;
+    const t = sub.t;
     cin.camera.near = FT_CAM.near;
     cin.camera.far = FT_CAM.far;
     cin.scene.background = new THREE.Color(0x020203);
-    s.page.update(sub.t);
-    s.gap.update(sub.t);
-    const p = cin.portrait;
-    const a = s.page.framing('page', p), b = s.page.framing('top', p), c = s.page.framing('header', p);
-    const u = minJerk(seg(sub.t, 2.4, 3.2));
-    if (sub.t > 8.6) { const f = s.page.framing('counterL', p); cin.shot(f.pos, f.target, { fov: f.fov, aperture: 0.05 }); deskGrade(cin.grade, 1); return; }
-    const v = minJerk(seg(sub.t, 6.5, 8.0));
-    const pos = a.pos.clone().lerp(b.pos, u).lerp(c.pos, 0).add(shake(sub.t, 0.05));
-    const tgt = a.target.clone().lerp(b.target, u);
-    if (v > 0) {
-      pos.lerp(s.page.framing('lineDown', p).pos, v);
-      tgt.lerp(s.page.framing('lineDown', p).target, v);
+    page.update(t);
+    s.gap.update(t);
+    const sh = shotAt(T, sub.frameT);
+    const kick = ctx.clock.audio.kickP(t) ?? 0;
+    let v: View;
+    let ap = 0.1;
+    if (sh.s === 'S0' || sh.s === 'S1') {
+      const a = region(page, cin, 0, 11.8, 26, 9, { tilt: 0.85, fovL: 30, fovP: 50, z: 1.5, low: 0.25 });
+      v = { ...a, pos: a.pos.clone().lerp(a.target, 0.1 * seg(t, 0, sh.b)) };
+    } else if (sh.s === 'S2') {
+      const a = region(page, cin, -7.25, 8.3, 11, 9, { tilt: 0.85, fovL: 30, fovP: 50, z: 1.2, low: 0.3 });
+      v = { ...a, pos: a.pos.clone().lerp(a.target, 0.12 * seg(t, sh.a, sh.b)) };
+      ap = 0.06;
+    } else if (sh.s === 'S3') {
+      // the whip: a fast pan from left counter to right counter, then a hold
+      const a = region(page, cin, -7.25, 8.3, 11, 9, { tilt: 0.85, fovL: 30, fovP: 50, z: 1.2, low: 0.3 });
+      const b = region(page, cin, 7.25, 9.6, 9.5, 6.0, { tilt: 1.0, yaw: -0.12, fovL: 30, fovP: 50, z: 1.4, low: 0.22 });
+      v = blend(a, b, t, sh.a, sh.a + 0.22);
+      ap = 0.06;
+    } else if (sh.s === 'S4') {
+      // track the writing along the header
+      const x = -8 + 16 * minJerk(seg(t, HEADER_T0, HEADER_T1));
+      const yh = t < (HEADER_T0 + HEADER_T1) / 2 ? 16.6 : 15.9;
+      const a = region(page, cin, x, yh, 11, 4.2, { tilt: 0.38, yaw: 0.05, fovL: 30, fovP: 50, low: 0.25 });
+      v = a;
+    } else {
+      // the ride down THE GAP
+      const u = minJerk(seg(t, sh.a, s.end));
+      const y = RIDE.y0 + (RIDE.y1 - RIDE.y0) * u;
+      const a = region(page, cin, 0, y, 9, 9, { tilt: RIDE.tilt - 0.25 * u, fovL: 34, fovP: 54, low: 0.2 });
+      v = a;
+      ap = 0.16;
     }
-    cin.shot(pos, tgt, { fov: a.fov + (b.fov - a.fov) * u, aperture: 0.15 });
+    v = handheld(v, t, 0.05 + (sh.s === 'S5' ? 0.08 : 0), kick, 1);
+    apply(cin, v, { aperture: ap });
     deskGrade(cin.grade, 1);
   },
-  lyrics: () => ({ ...VOICES, place: 'low' }),
+  lyrics: () => ({ ...VOICES, place: 'low', scale: 1.15 }),
 };
 export default section;

@@ -560,8 +560,8 @@ export function glowTexture() {
   if (glowTex) return glowTex;
   const [cv, c] = mkCanvas(512, 512);
   const g = c.createRadialGradient(256, 256, 0, 256, 256, 256);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.12, 'rgba(200,220,255,0.9)');
+  g.addColorStop(0, 'rgba(170,200,255,1)');
+  g.addColorStop(0.12, 'rgba(90,145,255,0.85)');
   g.addColorStop(0.35, 'rgba(61,123,255,0.45)');
   g.addColorStop(0.7, 'rgba(61,123,255,0.1)');
   g.addColorStop(1, 'rgba(61,123,255,0)');

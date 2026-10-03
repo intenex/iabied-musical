@@ -51,7 +51,7 @@ import { FtPage, PAGE, mkCanvas, mkTexture, h2, vnoise2, pageFontsReady } from '
  *       to t2, and goes back to `from` by t3. With prop 'wrench' the hand holds a chrome wrench; at `release`
  *       the wrench is let go (it stays where it was let go, unless `lose` = true: it slips out of reach and
  *       fades: the wrench can't fix anything over there). From release the fingers close on nothing.
- *       `palm` = 'down' (default) | 'side'. Pose names: 'open' (reaching), 'grip' (round the wrench), 'empty'.
+ *       `palm` = 'down' (default) | 'side'. `up` = the parent's up (default +y; on page.sheet pass (0, 0, 1)). Pose names: 'open' (reaching), 'grip' (round the wrench), 'empty'.
  *   hand.update(t)    every sub-frame
  *   hand.tip(t) → THREE.Vector3   the middle fingertip (parent space), for cameras and contact checks
  *   buildWrench() → THREE.Group   a 15 cm chrome combination wrench (cm; long axis +x, centre at origin)
@@ -463,6 +463,7 @@ export function buildWrench() {
 }
 
 // ---------------------------------------------------------------- the hand
+const Y_UP = new THREE.Vector3(0, 1, 0);
 const POSES: Record<'open' | 'grip' | 'empty', HandPose> = (() => {
   const open = restPose();
   open.fingers.forEach((f, i) => {
@@ -516,6 +517,8 @@ export interface HandPlan {
   release?: number;
   lose?: boolean;
   palm?: 'down' | 'side';
+  /** the parent space's up (default +y; on page.sheet use (0, 0, 1)) */
+  up?: THREE.Vector3;
 }
 
 export class FtHand {
@@ -584,7 +587,7 @@ export class FtHand {
     else u = 1 - minJerk(seg(t, p.t2, p.t3));
     out.lerpVectors(p.from, p.to, u);
     // a slight arc up out of the paper on the way
-    out.y += Math.sin(u * Math.PI) * 0.06 * p.from.distanceTo(p.to) * (t < p.t2 ? 1 : 0.5);
+    out.addScaledVector(p.up ?? Y_UP, Math.sin(u * Math.PI) * 0.06 * p.from.distanceTo(p.to) * (t < p.t2 ? 1 : 0.5));
     return out;
   }
 
@@ -603,7 +606,7 @@ export class FtHand {
     const w = this.wristAt(p, t);
     // orientation: fingers along the reach (from → to), back of the hand up (palm down) or to the side
     const dir = p.to.clone().sub(p.from).normalize();
-    const up = new THREE.Vector3(0, 1, 0);
+    const up = (p.up ?? Y_UP).clone();
     const z = new THREE.Vector3().crossVectors(dir, up).normalize();
     const y = new THREE.Vector3().crossVectors(z, dir).normalize();
     const m = new THREE.Matrix4().makeBasis(dir, y, z);
@@ -646,12 +649,11 @@ export class FtHand {
         const a = t - p.release!;
         if (p.lose) {
           // it slips away (out of reach) and fades
-          this.wrench.position.copy(h.pos).addScaledVector(dir, a * 6).add(new THREE.Vector3(0, -a * 2, 0));
+          this.wrench.position.copy(h.pos).addScaledVector(dir, a * 6).addScaledVector(up, -a * 2);
           this.wrench.quaternion.copy(h.quat).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(a * 2, a * 1.3, 0)));
           this.wrench.scale.setScalar(Math.max(0.001, 1 - seg(a, 0.4, 1.2)));
         } else {
-          this.wrench.position.copy(h.pos);
-          this.wrench.position.y = Math.max(0.3, h.pos.y - a * a * 400);
+          this.wrench.position.copy(h.pos).addScaledVector(up, -Math.min(a * a * 400, Math.max(0, h.pos.dot(up) - 0.3)));
           this.wrench.quaternion.copy(h.quat);
         }
       }

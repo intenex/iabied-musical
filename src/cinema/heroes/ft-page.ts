@@ -69,7 +69,8 @@ import { SHARED, FT_PAGE } from '../songs/try/copy.ts';
  *             tape ('corners' | 'top' | 'none'), stock ('newsprint' | 'card' | 'photo' | 'none': grain/tone added over src) }
  *       Paper = { group (page-local), mesh, tex (CanvasTexture: redraw your canvas then tex.needsUpdate = true in prepare) }
  *   page.writeHeader(t0, t1)             ink the header values (SHARED.header) into the printed blanks; DATE and PAGE from FT_PAGE.
- *   page.lamp(t) → 0..1                  the lamp's level (snaps on at create's lampOn with a filament flicker)
+ *   page.lamp(t) → 0..1                  the lamp's level (snaps on at create's lampOn with a filament flicker;
+ *                                        create's { dim: (t) => 0..1 } dims it, e.g. so a glow reads)
  *   page.pen                             a technical pen (THREE.Group, page-local; its tip at the origin, +z the barrel).
  *       page.penFollow(ink, o?) makes it ride an Ink while it draws (o = { lead: 0.25 s in, tail: 0.35 s out });
  *       page.penRest(x, y, rot, t) lays it down on the page from t (the pen with no hand).
@@ -119,9 +120,11 @@ export const FT_CAM = { near: 0.05, far: 400 };
 /** canvas px per cm for the page print */
 const PX = 96;
 /** lamp colour (a warm 2900 K bulb) and the room's moonlight */
-const LAMP_COLOR = 0xffd2a1;
-const LAMP_INTENSITY = 1500;
+const LAMP_COLOR = 0xffe2c0;
+const LAMP_INTENSITY = 3400;
 const ROOM_AMBIENT = 0.05;
+/** the share of a material's own envMapIntensity it keeps under the lamp (the room's reflections) */
+const ENV_ADOPT = 0.35;
 
 export type Strokes = [number, number][][];
 type InkColor = 'ink' | 'red' | 'blue' | 'pencil' | string;
@@ -810,7 +813,7 @@ export function stampCanvas(content: string | HTMLCanvasElement, wcm: number, hc
 
 /** the motion of a hand stamp coming down onto paper at tSlam (heights in cm) */
 export function slam(t: number, tSlam: number, o: { hover?: number; drop?: number; hold?: number; lift?: number } = {}) {
-  const hover = o.hover ?? 14, drop = o.drop ?? 0.07, hold = o.hold ?? 0.22, lift = o.lift ?? 0.35;
+  const hover = o.hover ?? 10, drop = o.drop ?? 0.06, hold = o.hold ?? 0.12, lift = o.lift ?? 0.22;
   const a = t - tSlam;
   let height: number, show = 1;
   if (a < -drop - 0.14) {
@@ -833,6 +836,7 @@ export function slam(t: number, tSlam: number, o: { hover?: number; drop?: numbe
 
 function buildStampTool(w: number, h: number) {
   const g = new THREE.Group();
+  const k = Math.min(1, h / 1.6);
   const rubber = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.25), new THREE.MeshStandardMaterial({ color: 0x3a1512, roughness: 0.8 }));
   rubber.position.z = 0.125;
   const foam = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, h * 1.02, 0.25), new THREE.MeshStandardMaterial({ color: 0x1c1a18, roughness: 0.95 }));
@@ -840,10 +844,10 @@ function buildStampTool(w: number, h: number) {
   const woodMat = new THREE.MeshPhysicalMaterial({ color: 0x9a6a3c, roughness: 0.45, clearcoat: 0.6, clearcoatRoughness: 0.3 });
   const mount = new THREE.Mesh(new THREE.BoxGeometry(w * 1.08, h * 1.12, 1.6), woodMat);
   mount.position.z = 1.3;
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 3.2, 32), woodMat);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.6 * k, 0.9 * k, 3.2, 32), woodMat);
   neck.rotation.x = Math.PI / 2;
   neck.position.z = 3.6;
-  const knob = new THREE.Mesh(new THREE.SphereGeometry(1.5, 32, 20), woodMat);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(1.5 * k, 32, 20), woodMat);
   knob.scale.set(1, 1, 0.8);
   knob.position.z = 5.8;
   g.add(rubber, foam, mount, neck, knob);
@@ -957,6 +961,8 @@ export interface PageOpts {
   lampBody?: boolean;
   /** the desk props (ruler, pencil; default true) */
   props?: boolean;
+  /** a dimmer on the lamp (0..1 at song time t), e.g. to let a glow read */
+  dim?: (t: number) => number;
 }
 
 interface Timed {
@@ -1001,6 +1007,8 @@ export class FtPage {
   }
 
   private envMat<T extends THREE.MeshStandardMaterial>(m: T, k = 0.04) {
+    // an explicit envMap: envMapIntensity only scales material.envMap (scene.environment ignores it)
+    m.envMap = this.cin.envMap;
     m.envMapIntensity = k;
     m.userData.envBase = k;
     this.envMats.push(m);
@@ -1240,7 +1248,7 @@ export class FtPage {
       let size = 0.5;
       const w = letterStrokes(v, size).width;
       if (w > room) size *= room / w;
-      out.push(this.ink(v, { x: f.rule.x0 + 0.15, y: f.y + 0.1, size, t0: a, t1: b, weight: 0.03, slant: 0.1 }));
+      out.push(this.ink(v, { x: f.rule.x0 + 0.15, y: f.y + 0.1, size, t0: a, t1: b, weight: 0.05, slant: 0.1 }));
     }
     return out;
   }
@@ -1282,7 +1290,7 @@ export class FtPage {
           const s = slam(t, o.t);
           tool.visible = s.show > 0;
           tool.position.set(o.x, o.y, warpZ(o.x, o.y) + 0.01 + s.height - 0.06 * s.squash);
-          tool.rotation.set(0.25 * clamp01(s.height / 14), 0, rot);
+          tool.rotation.set(0.25 * clamp01(s.height / 10), 0, rot);
         }
       },
     });
@@ -1412,9 +1420,33 @@ export class FtPage {
     return 1 - 0.02 * Math.exp(-(a - 0.12) / 0.3);
   }
 
+  /**
+   * Bind the room's reflections to the lamp: every standard material under the page's world (counters, props,
+   * the hand, your own meshes) gets an explicit envMap whose strength follows the lamp (ENV_ADOPT × its own
+   * envMapIntensity). Runs once on the first update(); call it again for meshes added later.
+   */
+  adoptEnv(root: THREE.Object3D = this.group) {
+    root.traverse((o) => {
+      const mats = (o as THREE.Mesh).material;
+      if (!mats) return;
+      for (const m of Array.isArray(mats) ? mats : [mats]) {
+        const sm = m as THREE.MeshStandardMaterial;
+        if (!(sm as { isMeshStandardMaterial?: boolean }).isMeshStandardMaterial || sm.userData.envBase !== undefined) continue;
+        sm.envMap = this.cin.envMap;
+        sm.userData.envBase = sm.envMapIntensity * ENV_ADOPT;
+        this.envMats.push(sm);
+      }
+    });
+  }
+  private adopted = false;
+
   update(t: number) {
+    if (!this.adopted) {
+      this.adopted = true;
+      this.adoptEnv();
+    }
     this.uTime.value = t;
-    const L = this.lamp(t);
+    const L = this.lamp(t) * (this.opts.dim ? this.opts.dim(t) : 1);
     this.lampLight.intensity = LAMP_INTENSITY * L;
     this.lampBulb.color.setRGB(4 * L, 3.3 * L, 2.4 * L);
     const env = 0.25 + 0.75 * L;

@@ -27,7 +27,7 @@ export function region(page: FtPage, cin: Cinema, cx: number, cy: number, w: num
   const portrait = cin.portrait;
   const fov = portrait ? o.fovP ?? 50 : o.fovL ?? 34;
   const aspect = cin.W / cin.H;
-  const low = o.low ?? 0.3;
+  const low = o.low ?? 0.36;
   const vf = THREE.MathUtils.degToRad(fov);
   const hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
   // distance to fit the region (the vertical extent foreshortens with tilt)
