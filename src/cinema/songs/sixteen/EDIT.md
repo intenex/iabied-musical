@@ -118,16 +118,54 @@ npx tsx render/frames.ts --video sixteen-3d --at 112,121,126,130.1,134,138 --w 1
 
 ## E · BR + FINAL (builder E)
 
-**Shared hero: THE DARKROOM** `src/cinema/heroes/sh-darkroom.ts` (full API in its header). A real darkroom in metres under one red safelight: the sink with three trays (DEVELOPER / STOP / FIX, liquids that rock and catch the lamp), tongs, a drying line with pegs, a luminous timer, an enlarger, brown bottles, and THE DEVELOPING PRINT (a silver print of the night's long exposure whose image comes up with `develop`; the seeds come up first and darkest, with an amber gleam).
+**Shared hero: THE DARKROOM** `src/cinema/heroes/sh-darkroom.ts` (full API in its header). A real darkroom in metres under red safelights: the sink with three trays (DEVELOPER / STOP / FIX, liquids that rock and catch the lamp), tongs worked by a ghost hand, a drying line with pegs and test strips, a luminous timer, an enlarger, brown bottles, and THE DEVELOPING PRINT (a silver print of the night's long exposure whose image comes up with `develop`; the darkest tones first and the seeds first of all, with an amber gleam).
 
 ```ts
-const dr = new Darkroom(ctx.cin.envMap);          // words: copy.ts › DARKROOM (or pass your own)
-dr.group.position.set(40, 0, 0); ctx.group.add(dr.group);
+const dr = new Darkroom(ctx.cin);                  // its own red reflection map; words: copy.ts › DARKROOM (or pass your own)
+dr.group.position.set(HALL.slots.darkroom.pos.x - 0.9, 0, 2.38); dr.group.rotation.y = Math.PI;   // behind A's door (as br.ts)
 dr.update(sub.t, { develop, seeds, seedGlow, slide, lift, clip, rock, safelight, roomLight, enlarger, timer });
 const f = dr.framing('trayMacro', ctx.cin.portrait); ctx.cin.shot(f.pos, f.target, { fov: f.fov });
 // framings: wide · tray · trayMacro · line · timer · enlarger · safelight;  dr.printCenter(), dr.anchor('dev' | 'line' | …)
+// dr.light { safelight, safelight2, room };  DR (local layout), darkroomLineY(x) (peg your own prints)
 ```
 
-Words: `copy.ts` › `DARKROOM` (tray tape labels with the grease-pencil gloss `= TOMORROW'S TRAINING`, bottle labels, the door sign, the timer face, the print's back).
+### BR · ≈178.65–202.36 (`sections/br.ts`; word times `br-time.ts`; words copy.ts `BR`)
+| shot | starts | what | file / constants |
+|---|---|---|---|
+| S1 DOOR | screen start | the dark hall at hour 8 (heartbeat field), creep to A's darkroom door, red seam under it | `S1`, `DOOR_LAMP`, `FIELD`; `br-props.ts` DoorSeam |
+| S2 ANSWERS | "That" − 0.14 | answer sheets on A's bench, ✓ CORRECT stamps thump on the words; caption `BR.captionAnswers` | `S2`, `ANSWERS_AT`, `LAMP_AT`; `br-answers.ts` (FAN, STAMP, THUMP) |
+| S3 SEEDS | "So" − 0.12 | the braids of reasoning into the glass, amber beads pressed in on "hide"→"answer"; tag `BR.seedTag`, THE LOG SEES strip, caption `BR.captionSeeds` | `S3`, `S3_TAG`, `BRAIDS`; `br-seeds.ts` |
+| S4 DEVELOPER | "And" − 0.12 | the darkroom: the sheet slides into the developer, the camera sinks to the macro, the seeds come up first; caption `BR.captionGrow` | `S4.sink`; develop/slide in `update()` |
+| S5 PROOFS | "A" − 0.12 | three proof prints on the line, grease-pencil ticks on "few", "small", "proofs"; caption `BR.captionProofs` | `S5`; `br-props.ts` ProofPrints |
+| S6 NOT NOW | "The" − 0.12 | C's critical line climbs, stops at `LINE.stop` on "Not", fades on "now"; tag `BR.riemann`, caption `BR.captionRiemann` + `captionReal` | `LINE`, `S6` |
+| S7 CALENDAR | "And"(2) − 0.12 | desk calendar flips to SPRINGTIME MONDAY, red marker ring on "do" | `CAL_AT`, `S7`; `br-props.ts` DeskCalendar |
+| S8 PLUG | "Connect" − 0.12 | the uplink plug slides home on "world", link light, ports wake | `UPLINK_AT`, `S8`; `br-props.ts` Uplink |
+| S8b ONLINE | "world" end + 0.55 | the panel's NETWORK tile flips to `BR.network`; caption `BR.captionShip` | `S8B` |
+
+### FINAL · ≈202.36–223.6 (`sections/final.ts`; times `final-time.ts`; words copy.ts `FINAL`, `CHORUS_KIT`, `SHARED.morning`)
+C's ChorusWorld (`ch1-world.ts`) with `config()` here; amber seeds `final-seeds.ts` (SeedThreads on the racks, SeedRiver down the bell aisle).
+| shot | starts | what | constants |
+|---|---|---|---|
+| F1 HOOK | start | crane down out of the roof to the tripod; `FINAL.hook` light-painted | `F1`, `F1_HOOK` |
+| F2 LANGUAGE | line 2 − 0.1 | the new script across the glass, rack focus to INTERPRETED on "read"; tag `FINAL.interpreted` | `F2`, `F2_LINES` |
+| F3 ALARMS | line 3 − 0.1 | the long bell aisle (cross 1, both walls), ears turn on "listening", script + seeds pour toward us | `BELLS`, `F3`, `AISLE_LINES` |
+| F4 PASS | line 4 − 0.1 | close on one bell (nearest `F4.near`), script and seeds stream past; tag `FINAL.seeds` | `F4` |
+| F5 SOLVE | line 5 − 0.1 | under the critical line looking up as the pen climbs | `LINE`, `F5` |
+| F6 WONT | line 6 − 0.1 | above the Q.E.D. box: stop, fold; printer NOT SOLVED on "won't"; caption `CHORUS_KIT.unsolved` | `F6`, `F6_HOLD` |
+| F7 MODEST | line 6 end + `F6_HOLD` | the printer: THEOREM (MINOR) PROVEN ✓ ×3 on "smart"; tag `FINAL.modest` | `F7`, `PRINT_LEAD` |
+| F8a REPORT | line 8 − 0.1 | the panel: RESULTS: EXCELLENT, NORMAL FOR NEW MODELS relabel and flicker on; RELEASE warms; caption `FINAL.report` | `F8A`, `REPORT`, `RELEASE_WARM` |
+| F8b DAWN | line 8 end − 0.15 | behind the tripod: the first blue of dawn in the skylight (dawn → `DAWN.end` = 0.42 at 223.6) | `F8B`, `DAWN` |
+
+### Recipes
+- Move a hit: each shot's start is a named LEAD or a word in `br-time.ts` / `final-time.ts`; the prop hits are in `update()` keyed to `T.<word>`.
+- Change a caption or label: copy.ts E block (`BR`, `FINAL`, `DARKROOM`). Captions use the house look (`heroes/sh-caption.ts`) through `br-hud.ts`.
+- The print's image: `drawNightExposure()` in sh-darkroom.ts (the seeds: `SEED_PATH`, and the step along each stream).
+
+### Re-render
+```bash
+npx tsx render/frames.ts --video sixteen-3d --at 180.5,183.6,186.2,188.2,189.6,191.6,194.6,197.5,199.8,201.6 --out /tmp/sh-e/br --sheet
+npx tsx render/frames.ts --video sixteen-3d --at 203,204.5,206,208.5,211,213,215.6,218.4,220.6,222.6 --out /tmp/sh-e/final --sheet
+# add --w 1080 --h 1920 for portrait;  text QA: npx tsx render/qa-fit.ts --video sixteen-3d --from 177.9 --to 223.6
+```
 
 ## Release (director)
