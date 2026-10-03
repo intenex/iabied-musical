@@ -25,6 +25,8 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)); the user added it o
 
 ## Next step
 
+**2026-10-03 15:25 (main director):** ft-b done (both choruses and the kit; note `13-notes/ft-b.md`). ft-c (v2), ft-d (v3) and ft-e (br + final) launched; ft-a resumed for polish and to expose the page's art for B's scan and E's final (relay its API to ft-b's S1 when it lands). Then reviews, seams, release r1, phone cuts.
+
 **2026-10-03 14:05:** ft-a and ft-b launched (briefs as written; this session's scratchpad). ft-c, ft-d, ft-e launch as No. 12's builders finish.
 
 Launch ft-a … ft-e from the briefs file when capacity and the weekly limit allow (after No. 12's builders are well along). Then reviews, seams, release r1, phone cuts.
