@@ -66,6 +66,42 @@ export const A_PRINT = {
 
 // ============================================================== B · V2 + CH1 (builder B)
 
+/**
+ * THE DOUBLING COUNTERS (heroes/wd-chorus.ts; ch1 here, ch2 by builder C):
+ * a printed inset (a koma-e, the small framed picture a print sets into its
+ * corner) holding one log chart: machines (up, ×1000 per ten doublings) over
+ * days (across). `×2 / DAY` climbs a staircase, one step a day; `×2 / HOUR`
+ * climbs the same thirty steps in thirty hours, a cliff. Both stop at the
+ * ruled `HEAT LIMIT` (SHARED.counters). On screen from "Machines doubling
+ * every day" to the end of the chorus.
+ * src: book Ch. 9 (fusion plants doubling every hour, or every day if you
+ * prefer conservative bounds; the limit is shedding the heat, not fuel);
+ * brief › Facts › doubling arithmetic (2^10 ≈ a thousand, 2^20 ≈ a million,
+ * 2^30 ≈ a billion; the same curve, stretched). The thirty doublings to the
+ * line are illustrative (the book gives no count).
+ */
+export const B_CHORUS = {
+  /** the inset's title band */
+  title: 'MACHINES, DOUBLING',
+  /** the title band's right side: how to read the chart */
+  key: 'EACH STEP UP = ×2',
+  /** the log axis: ticks at 0, 10, 20 and 30 doublings */
+  yTicks: ['1', 'A THOUSAND', 'A MILLION', 'A BILLION'],
+  /** the time axis */
+  xLabel: 'DAYS',
+  /** the counters' clocks (n = doublings so far) */
+  dayClock: (n: number) => `DAY ${n}`,
+  hourClock: (n: number) => `HOUR ${n}`,
+  /** under the hour counter's clock once it stops: thirty hours */
+  hourNote: '= 1¼ DAYS',
+  /** the counters' unit */
+  unit: 'MACHINES',
+  /** under the ruled line: what the ceiling is (src: book Ch. 9, the heat-dissipation limit) */
+  limitNote: 'HOW FAST THE EARTH CAN SHED THEIR HEAT',
+  /** the inset's footer once the hour counter hits the line (src: storyboard › ch1) */
+  caption: 'THE SAME DOUBLINGS, 24 TIMES FASTER. THE SAME WALL.',
+};
+
 // ============================================================== C · V3 + CH2 (builder C)
 
 // ============================================================== D · BR (builder D)
