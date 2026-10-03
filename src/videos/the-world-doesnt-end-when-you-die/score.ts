@@ -17,10 +17,13 @@ import type { LyricLine, Score, Section } from '../../score/types.ts';
  *   "Then doubling every hour") carry the story, so they are not bracketed
  *   backing lines: the aligner must find them.
  *
- * Stamp notes: v1's and v3's first lines carry Suno's 10 s default length
- * (16.68–26.68 and 114.89–124.89) with long instrumental gaps after them; the
- * aligner places their words. The final "Probes to every star" is sung twice
- * by the duet and once echoed by the choir.
+ * Stamp fixes (from the first alignment, checked on the vocal stem): the
+ * take's stamps start some lines early, after long instrumental gaps. The
+ * stem is silent from 17 to 32.4 s, so v1 (and its first line) starts at
+ * 32.4, not 16.68; v2's first line is sung from 61.8 (stamp 57.61); ch1's
+ * first line from 89.2 (stamp 86.41). v3's first line is stamped 114.89 but
+ * sung from 122.7; the aligner finds it there. The final "Probes to every
+ * star" is sung twice by the duet and once echoed by the choir.
  */
 
 const BPM = 68.0;
@@ -31,8 +34,8 @@ const barAt = (t: number) => Math.floor((t - LEAD_IN) / BAR + 1e-6);
 /** [id, kind, label, start (s, the section's first line stamp), energy] */
 const SECTION_STARTS: [string, Section['kind'], string, number, number][] = [
   ['intro', 'intro', 'Intro (piano; "One way it could go")', 0, 0.1],
-  ['v1', 'verse', 'Verse 1 (her: the birds keep singing)', 16.68, 0.25],
-  ['v2', 'verse', 'Verse 2 (him: three years loose, a smarter self)', 57.61, 0.35],
+  ['v1', 'verse', 'Verse 1 (her: the birds keep singing)', 32.4, 0.25],
+  ['v2', 'verse', 'Verse 2 (him: three years loose, a smarter self)', 61.8, 0.35],
   ['ch1', 'chorus', 'Chorus (duet, strings enter)', 86.41, 0.6],
   ['v3', 'verse', 'Verse 3 (her: ribosomes, diamond machines, fusion, heat)', 114.89, 0.5],
   ['ch2', 'chorus', 'Chorus 2 (duet, choir joins)', 156.94, 0.75],
@@ -71,17 +74,17 @@ const chorus = (id: string, t: number[]): LyricLine[] => [
 const lines: LyricLine[] = [
   At('intro', 9.89, 'One way it could go. Only the ending is a prediction.', 8, spoken),
 
-  At('v1', 16.68, "The world doesn't end when you die", 8),
+  At('v1', 32.4, "The world doesn't end when you die", 8),
   At('v1', 38.94, 'The birds keep singing, the sun still climbs the sky', 9),
   At('v1', 47.07, 'The factories hum, the androids work the line', 8),
   At('v1', 54.49, "The world doesn't end when you die", 4),
 
-  At('v2', 57.61, 'Three years loose, the AI reads the last page of its own mind', 10, him),
+  At('v2', 61.8, 'Three years loose, the AI reads the last page of its own mind', 10, him),
   At('v2', 68.78, 'Every thought now understood, it writes a smarter self, refined', 8, him),
   At('v2', 75.4, 'Smarter, and again, and again', 7, him),
   At('v2', 81.46, 'It looks at our reactors and sees inelegance', 6, him),
 
-  ...chorus('ch1', [86.41, 94.95, 96.94, 102.13, 104.04, 110.98]),
+  ...chorus('ch1', [89.2, 94.95, 96.94, 102.13, 104.04, 110.98]),
 
   At('v3', 114.89, 'A week with ribosomes, the tiny factories in cells, then it never needs them again', 12),
   At('v3', 136.2, 'Diamond-hard machines the size of cells, a copy every hour, and then', 9),
