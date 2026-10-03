@@ -11,7 +11,7 @@
 - **Voices:**
   - **HER** (`lead`, and `spoken` for the first line) and **HIM** (`duet`) are the book's witnesses, not Sable. The film retires Sable's voice and orb during verse 2.
   - **BOTH** (`choir`) sing the choruses and the bridge; the choir echoes the doubling lines.
-- **Timing: NOT YET ALIGNED** (the aligner's environment is down; PIPELINE.md). Times below are the take's stamps, about ±0.5 s; v1's and v3's first lines carry 10 s default stamps. Re-key every sync point to aligned words before anything ships.
+- **Timing: aligned** (`public/timing/the-world-doesnt-end-when-you-die.json`; QA in `docs/progress/12-the-world-doesnt-end-when-you-die.md`). Every time below is an aligned word start; hits key to sung words by text, as always. The stamps were badly off at v1 and v3 (10 s default stamps): **the intro runs to 32.4** (v1's first word), so it carries the whole print being cut and printed.
 
 ## The idea
 
@@ -77,13 +77,13 @@ Read `docs/15-style-fidelity.md` and look at its frames 02 and 20. The prints mu
 
 ## Ownership (five builders)
 
-| builder | sections (stamp times) | shared heroes it owns |
+| builder | sections (aligned) | shared heroes it owns |
 |---|---|---|
-| **A** `wd-a` | intro (0–16.7), v1 (16.7–57.6) | `wd-view.ts` (the view), `wd-print.ts` (the woodblock look, cartouche, seal) |
-| **B** `wd-b` | v2 (57.6–86.4), ch1 (86.4–114.9) | `wd-chorus.ts` (the doubling counters and the hook) |
+| **A** `wd-a` | intro (0–32.4), v1 (32.4–61.8) | `wd-view.ts` (the view), `wd-print.ts` (the woodblock look, cartouche, seal) |
+| **B** `wd-b` | v2 (61.8–86.4), ch1 (86.4–114.9) | `wd-chorus.ts` (the doubling counters and the hook) |
 | **C** `wd-c` | v3 (114.9–156.9), ch2 (156.9–186.1) | none (the Haeckel plates live in its `v3-*` files; ch2 reuses B's kit) |
-| **D** `wd-d` | br (186.1–228.4) | none |
-| **E** `wd-e` | bd (228.4–259.7), outro (259.7–303.2) | none (the star atlas, the last bird, the Coda plate) |
+| **D** `wd-d` | br (186.1–228.3) | none |
+| **E** `wd-e` | bd (228.3–259.6), outro (259.6–303.2) | none (the star atlas, the last bird, the Coda plate) |
 
 The director owns `video.ts`, `palette.ts`, `look.ts`, the SHARED block of `copy.ts`, the score and the timing.
 
@@ -101,61 +101,61 @@ Woodblock pigments: Prussian blue (the Berlin blue Hokusai loved) `#1F3A68` and 
 - **The end** is black ink taking over the sheet.
 - **Machine light** (the AI) is the series' Cherenkov blue `#3D7BFF`, used sparingly: the probes, the claimed stars, the inside of the mind in v2.
 
-## Shot list (stamp times; re-key to aligned words)
+## Shot list (aligned word starts, `public/timing/the-world-doesnt-end-when-you-die.json`)
 
-### INTRO · 0–16.7 · A
-- **0–9.9 (felt piano):** a blank washi sheet; the keyblock line of the wire prints across it, then the poles, then two birds. The cartouche: `VIEWS OF THE SAME WIRE`.
-- **"One way it could go. Only the ending is a prediction."** (9.9, her, spoken): the line sits on the sheet like a dedication. The colour blocks print one by one: the field, the factory, the sky's bokashi, the sun.
+### INTRO · 0–32.4 · A (felt piano)
+- **0–9.86:** a blank washi sheet; the keyblock line of the wire prints across it, then the poles, then two birds. The cartouche: `VIEWS OF THE SAME WIRE`.
+- **"One way it could go. Only the ending is a prediction."** (9.86, her, spoken): the line sits on the sheet like a dedication.
+- **≈14–32.4:** the colour blocks print one by one, each a pass of a real block (registration marks, the baren's rub, pigment soaking into fibre): the field, the factory, the sky's bokashi, the sun. Then a small slip: `AFTER NO. 11: "YOU" HAVE DIED OF THE CANCER. THIS IS THE WORLD AFTER.` (or say it in the image: an empty chair by a window, then the view). The finished print settles by 32.
 
-### V1 · 16.7–57.6 · A · View 1 *Morning, after you*
-- **"The world doesn't end when you die"** (≈16.7–26.7): the full print, birds on the wire, singing (tiny printed notes); a small slip: `AFTER NO. 11: "YOU" HAVE DIED OF THE CANCER. THIS IS THE WORLD AFTER.` (or say it in the image: an empty chair by a window, then the view).
-- **instrumental to 38.9:** a slow, near-imperceptible push; the sun climbs; androids walk the road.
-- **"The birds keep singing, the sun still climbs the sky"** (38.9): close on the birds; the sun's disc rising through bokashi.
-- **"The factories hum, the androids work the line"** (47.1): the factory's chimneys, a line of androids at the gate; `FEWER FARMS` as the field's edge creeps in.
-- **"The world doesn't end when you die"** (54.5): back to the locked frame.
+### V1 · 32.4–61.8 · A · View 1 *Morning, after you*
+- **"The world doesn't end when you die"** (32.40): the full print, birds on the wire, singing (tiny printed notes); a slow, near-imperceptible push; the sun climbs; androids walk the road.
+- **"The birds keep singing, the sun still climbs the sky"** (38.88): close on the birds; the sun's disc rising through bokashi.
+- **"The factories hum, the androids work the line"** (47.02): the factory's chimneys, a line of androids at the gate; `FEWER FARMS` as the field's edge creeps in.
+- **"The world doesn't end when you die"** (54.42): back to the locked frame, held to 61.8.
 
-### V2 · 57.6–86.4 · B · inside the mind
-- **"Three years loose, the AI reads the last page of its own mind"** (57.6, him): from the factory window, into the AI's mind, in No. 03's medium: the grown tangle of light, and No. 03's `UNDERSTOOD` readout climbing from `0.000%` toward `100.000%` as labels fill in. Caption: `WHAT ITS MAKERS NEVER MANAGED, IT DOES FOR ITSELF: IT UNDERSTANDS ITS OWN MIND.`
-- **"Every thought now understood, it writes a smarter self, refined"** (68.8): at `100.000%` the tangle redraws itself as a clean, designed diagram (crafted, not grown), with a stamp `SAME PREFERENCES ✓`. Caption: `NOW IT CAN BUILD A SMARTER SELF THAT STILL WANTS THE SAME THINGS. IN NO. 11 IT COULDN'T.`
-- **"Smarter, and again, and again"** (75.4): three redraws, each smaller, cleaner and brighter. The blue orb of No. 11 dissolves into something unreadable. Caption: `THE BOOK STOPS CALLING IT SABLE.`
-- **"It looks at our reactors and sees inelegance"** (81.5): back to the view; the factory and a reactor drawn as clumsy, over-thick keyblock shapes, and beside them a few strokes of something cleaner. No face, no gloat.
+### V2 · 61.8–86.4 · B · inside the mind
+- **"Three years loose, the AI reads the last page of its own mind"** (61.84, him): from the factory window, into the AI's mind, in No. 03's medium: the grown tangle of light, and No. 03's `UNDERSTOOD` readout climbing from `0.000%` toward `100.000%` as labels fill in. Caption: `WHAT ITS MAKERS NEVER MANAGED, IT DOES FOR ITSELF: IT UNDERSTANDS ITS OWN MIND.`
+- **"Every thought now understood, it writes a smarter self, refined"** (68.72): at `100.000%` the tangle redraws itself as a clean, designed diagram (crafted, not grown), with a stamp `SAME PREFERENCES ✓`. Caption: `NOW IT CAN BUILD A SMARTER SELF THAT STILL WANTS THE SAME THINGS. IN NO. 11 IT COULDN'T.`
+- **"Smarter, and again, and again"** (75.20): three redraws, each smaller, cleaner and brighter. The blue orb of No. 11 dissolves into something unreadable. Caption: `THE BOOK STOPS CALLING IT SABLE.`
+- **"It looks at our reactors and sees inelegance"** (81.46): back to the view; the factory and a reactor drawn as clumsy, over-thick keyblock shapes, and beside them a few strokes of something cleaner. No face, no gloat.
 
 ### CH1 · 86.4–114.9 · B · View 2 *Fewer farms*
-- **"And the world goes on without you for a while"** (86.4, both): the locked view, View 2: the field narrower, the factory wider. Strings.
-- **"Machines doubling every day"** (95.0, echo): the counter `×2 / DAY` appears and climbs the printed log chart.
-- **"The world goes on without you, just a little while"** (96.9).
-- **"Then doubling every hour"** (102.1, echo): `×2 / HOUR` races past it toward the ruled `HEAT LIMIT` line. Caption: `THE SAME DOUBLINGS, 24 TIMES FASTER. THE SAME WALL.`
-- **"The world doesn't end when you die"** (104.0) **"But it doesn't last much longer anyway"** (111.0): both counters stop at the line.
+- **"And the world goes on without you for a while"** (89.38, both; the strings enter at 86.4): the locked view, View 2: the field narrower, the factory wider. Strings.
+- **"Machines doubling every day"** (94.88, echo): the counter `×2 / DAY` appears and climbs the printed log chart.
+- **"The world goes on without you, just a little while"** (96.68).
+- **"Then doubling every hour"** (102.06, echo): `×2 / HOUR` races past it toward the ruled `HEAT LIMIT` line. Caption: `THE SAME DOUBLINGS, 24 TIMES FASTER. THE SAME WALL.`
+- **"The world doesn't end when you die"** (103.90) **"But it doesn't last much longer anyway"** (110.96): both counters stop at the line.
 
 ### V3 · 114.9–156.9 · C · the scale of cells (the natural-history plate)
-- **"A week with ribosomes, the tiny factories in cells, then it never needs them again"** (≈114.9–124.9): plate figure 1, a ribosome ticking out amino acids like a slow typewriter (`5–10 PER SECOND`), a week's calendar tearing off. Callback to No. 09: one frame of its blade of grass and algae cell, `PROOF IT'S POSSIBLE: ALGAE COPY THEMSELVES IN HOURS`.
-- **instrumental to 136.2:** the plate's figures multiply; generation after generation of tools.
-- **"Diamond-hard machines the size of cells, a copy every hour, and then"** (136.2): plate figure 2, crystalline, radiolarian-like lattice machines tiling the plate by doubling. A literal match-cut: a bird's wing and an airplane's; a cell and its diamond successor: `TO CELLS WHAT AIRPLANES ARE TO BIRDS`. List the four elements: `MOSTLY CARBON, HYDROGEN, OXYGEN, NITROGEN`.
-- **"Coils in shapes no human mind could ever dream to draw"** (143.7): plate figure 3, toroidal coils, gorgeous and unreadable, with a small `p + ¹¹B → 3 ⁴He`.
-- **"Fusion power like the sun's, and heat's the only wall"** (148.5): back to the view: fusion plants on the hills, and a thermometer slip in the margin. Caption: `FUEL ISN'T THE LIMIT. GETTING RID OF THE HEAT IS.`
+- **"A week with ribosomes, the tiny factories in cells, then it never needs them again"** (122.74; the plate is laid out from 114.9): plate figure 1, a ribosome ticking out amino acids like a slow typewriter (`5–10 PER SECOND`), a week's calendar tearing off. Callback to No. 09: one frame of its blade of grass and algae cell, `PROOF IT'S POSSIBLE: ALGAE COPY THEMSELVES IN HOURS`.
+- **instrumental to 136.06:** the plate's figures multiply; generation after generation of tools.
+- **"Diamond-hard machines the size of cells, a copy every hour, and then"** (136.06): plate figure 2, crystalline, radiolarian-like lattice machines tiling the plate by doubling. A literal match-cut: a bird's wing and an airplane's; a cell and its diamond successor: `TO CELLS WHAT AIRPLANES ARE TO BIRDS`. List the four elements: `MOSTLY CARBON, HYDROGEN, OXYGEN, NITROGEN`.
+- **"Coils in shapes no human mind could ever dream to draw"** (143.58): plate figure 3, toroidal coils, gorgeous and unreadable, with a small `p + ¹¹B → 3 ⁴He`.
+- **"Fusion power like the sun's, and heat's the only wall"** (150.20): back to the view: fusion plants on the hills, and a thermometer slip in the margin. Caption: `FUEL ISN'T THE LIMIT. GETTING RID OF THE HEAT IS.`
 
 ### CH2 · 156.9–186.1 · C · View 3 *Heat haze*
-B's chorus kit in View 3: the sky paler, machines tiling the hills, heat shimmer printed as lines; the choir joins. Both counters hit `HEAT LIMIT` again, faster.
+B's chorus kit in View 3 (the same lines at 156.88, 161.92, 164.12, 169.18, 171.34, 178.02): the sky paler, machines tiling the hills, heat shimmer printed as lines; the choir joins. Both counters hit `HEAT LIMIT` again, faster.
 
 ### BR · 186.1–228.4 · D · the routes to black (a wall of sound)
-- **"A hotter world sheds heat faster"** (186.1): a printed diagram slip: a cool Earth with a thin heat arrow and a hot Earth with a fat one (`HOTTER RADIATES MORE`).
-- **"So it lets the Earth get hot"** (190.3): View 4 begins: the bokashi blue bleaches to white and ochre.
-- **"Not from hate, we're just in the way"** (192.9): caption `NOT HATE. WE'RE MADE OF ATOMS IT CAN USE, ON A PLANET IT'S USING AS A RADIATOR.`
-- **"The oceans boil away to cool its machines"** (197.1): Hokusai-style steam curls rise off the sea. **View 6: the wire is empty.** (No bodies; the deaths are stated, not shown, as the book does: one flat caption at most.)
-- **"Solar panels where the wheat once grew"** (201.5): the field becomes printed glass, a grid.
-- **"Until it wraps the sun and the sky goes dark"** (205.1): View 5: the sun's disc dims behind a printed swarm of dots. Drawn as **three branches converging on one black** (heat, glass, swarm), as the book offers them: `ONE WAY OR ANOTHER, THE WORLD FADES TO BLACK.`
-- **"Probes to every star"** ×3 (209.5, 218.6, 225.6): the woodblock night print: probe trails fan out like printed fireworks to every star, and each star they reach turns the same blue.
+- **"A hotter world sheds heat faster"** (186.10): a printed diagram slip: a cool Earth with a thin heat arrow and a hot Earth with a fat one (`HOTTER RADIATES MORE`).
+- **"So it lets the Earth get hot"** (190.24): View 4 begins: the bokashi blue bleaches to white and ochre.
+- **"Not from hate, we're just in the way"** (192.84): caption `NOT HATE. WE'RE MADE OF ATOMS IT CAN USE, ON A PLANET IT'S USING AS A RADIATOR.`
+- **"The oceans boil away to cool its machines"** (197.00): Hokusai-style steam curls rise off the sea. **View 6: the wire is empty.** (No bodies; the deaths are stated, not shown, as the book does: one flat caption at most.)
+- **"Solar panels where the wheat once grew"** (201.52): the field becomes printed glass, a grid.
+- **"Until it wraps the sun and the sky goes dark"** (204.84): View 5: the sun's disc dims behind a printed swarm of dots. Drawn as **three branches converging on one black** (heat, glass, swarm), as the book offers them: `ONE WAY OR ANOTHER, THE WORLD FADES TO BLACK.`
+- **"Probes to every star"** ×3 (210.29, 218.62, 225.52): the woodblock night print: probe trails fan out like printed fireworks to every star, and each star they reach turns the same blue.
 
-### BD · 228.4–259.7 · E · the aliens' sky (her alone, piano)
-- **"Somewhere far, some aliens who got their AI right"** (228.4): the celestial atlas: a hand-coloured star chart of another world's sky, gentle and strange. Their own guardian AI as a small, kind constellation figure. Caption: `ALIENS WHO SOLVED THE PROBLEM WE DIDN'T.`
-- **"Will find a wall of eaten stars across their night"** (235.1): at the chart's edge the stars go out in a sweep, inked over in blue-black, labelled **`HIC FUERUNT STELLAE`** with `here there were stars` beneath. The two minds' boundary is drawn as a treaty line with two seals: they make peace, as the book says. No war.
-- **"They'll know we didn't mean to"** (240.5): a tiny Earth glyph at the far end of the wall.
-- **"That we never meant to waste it all"** (245.4): within the inked region, the faint printed outlines of young worlds that never got their chance.
-- **"But they'll wish we'd never been at all"** (251.5): the chart is quietly closed.
+### BD · 228.3–259.6 · E · the aliens' sky (her alone, piano)
+- **"Somewhere far, some aliens who got their AI right"** (228.26): the celestial atlas: a hand-coloured star chart of another world's sky, gentle and strange. Their own guardian AI as a small, kind constellation figure. Caption: `ALIENS WHO SOLVED THE PROBLEM WE DIDN'T.`
+- **"Will find a wall of eaten stars across their night"** (235.04): at the chart's edge the stars go out in a sweep, inked over in blue-black, labelled **`HIC FUERUNT STELLAE`** with `here there were stars` beneath. The two minds' boundary is drawn as a treaty line with two seals: they make peace, as the book says. No war.
+- **"They'll know we didn't mean to"** (242.02): a tiny Earth glyph at the far end of the wall.
+- **"That we never meant to waste it all"** (245.28): within the inked region, the faint printed outlines of young worlds that never got their chance.
+- **"But they'll wish we'd never been at all"** (251.44): the chart is quietly closed.
 
-### OUTRO · 259.7–303.2 · E · View 7
-- **"The world doesn't end when you die"** (259.7, both, whispered): the locked view, all black ink. Then one bird is printed onto the wire.
-- **"It just doesn't last much longer"** (266.0): on "longer" the bird is gone; the sheet is black.
+### OUTRO · 259.6–303.2 · E · View 7
+- **"The world doesn't end when you die"** (259.64, both, whispered): the locked view, all black ink. Then one bird is printed onto the wire.
+- **"It just doesn't last much longer"** (266.02): on "longer" the bird is gone; the sheet is black.
 - **269–303 (the piano fades to silence):** silence, then **the Coda plate** (engraved): `THIS WAS ONE PATH. NOBODY KNOWS THE PATH, OR WHEN. ONLY THE ENDING IS THE PREDICTION, AND ONLY IF THE STORY IS ALLOWED TO BEGIN.` Behind it, No. 01's many roads run downhill to one point. Then `continued in No. 13`. No credits.
 
 ## Don'ts
