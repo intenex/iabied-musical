@@ -680,7 +680,6 @@ function skepticBody(T: Tagged, part: 'upper' | 'legs' = 'upper') {
   for (const y of [1.048, 0.968]) T.add(placed(cone([0, 0, -0.002], [0, 0, 0.002], 0.0085, 0.0082), [0.004, y, hf(0.004, y) + 0.003], new THREE.Euler(Math.PI / 2, 0, 0)), BI.spine, 0.0015, SR.hair);
   // ---- the shirt collar, and the red bow tie
   T.add(placed(torus([0, 0, 0], 0.061, 0.0105), [0, 1.348, -0.012], new THREE.Euler(0.42, 0, 0)), BI.neck, 0.004, SH);
-  for (const s of [1, -1]) T.add(cone([s * 0.02, 1.345, 0.062], [s * 0.044, 1.312, 0.083], 0.007, 0.004), BI.chest, 0.003, SH); // collar points
   // THE BOW TIE: a crisp butterfly in deep red silk: two wings pinched into a knot, each wing flaring out to
   // a notched end with a fold across it (two lobes), the wings tipped back a touch round the collar
   const tie: V3 = [0, 1.329, 0.0855];

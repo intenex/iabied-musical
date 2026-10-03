@@ -81,7 +81,7 @@ const S3_APERTURE = 0.0022;
 const CAM2_FROM = new THREE.Vector3(0.4, -1.0, 5.9);
 const CAM2_TO = new THREE.Vector3(0.18, -1.0, 4.25);
 /** our camera behind camera 2's viewfinder: back along its normal, to the right, up (metres), and the lens */
-const S4_OVER = { l: { back: 0.95, right: 0.58, up: 0.17, fov: 30 }, p: { back: 1.15, right: 0.34, up: 0.2, fov: 46 } };
+const S4_OVER = { l: { back: 1.25, right: 0.62, up: 0.2, fov: 26, end: 1.05 }, p: { back: 1.45, right: 0.36, up: 0.22, fov: 40, end: 1.3 } };
 /** S5a: on the phone's lock screen (distance from the screen) */
 const S5A_DIST = { l: 0.36, p: 0.44 };
 const S5A_FOV = { l: 30, p: 40 };
@@ -99,13 +99,32 @@ const SCOPE_FOV = { l: 30, p: 44 };
 /** S9a: the researchers' phone and the light */
 const S9A_CAM = { l: { pos: new THREE.Vector3(-0.42, 1.3, 2.05), fov: 30 }, p: { pos: new THREE.Vector3(-0.4, 1.36, 2.35), fov: 44 } };
 /** S12: low on the apron, plaque 1 (offset from its face: right, up, out) */
-const S12_OFF = { l: new THREE.Vector3(0.75, -0.08, 1.75), p: new THREE.Vector3(0.4, -0.02, 2.9) };
+const S12_OFF = { l: new THREE.Vector3(0.32, -0.06, 2.15), p: new THREE.Vector3(0.22, -0.02, 2.95) };
 const S12_FOV = { l: 30, p: 46 };
 /** how far ahead of the next line a cut lands (s), and the decode's pace (bytes over the phrase) */
 const CUT = 0.12;
 /** the exhibit's lighting (the other banks down, the cool spot on the plinth) */
 const EXHIBIT_LIGHTS = { foh: 0.55, down: 0.45, mid: 0.45, up: 0.55, back: 1, exhibit: 1.35, spill: 0.6 };
 const SCOPE_LIGHTS = { foh: 0.35, down: 0.3, mid: 0.35, up: 0.45, back: 0.9, exhibit: 0.9, spill: 0.4 };
+
+/** each shot's read-along band: on its calmest, darkest area and clear of any other text (x, y = 0..1 of the
+ *  frame, w = width fraction); l = 16:9, p = 9:16 */
+const LYRIC_PLACE: Record<string, { l: { y: number; x?: number; w?: number }; p: { y: number } }> = {
+  S1: { l: { y: 0.9, x: 0.32, w: 0.4 }, p: { y: 0.94 } },
+  S2: { l: { y: 0.9 }, p: { y: 0.92 } },
+  S3: { l: { y: 0.88 }, p: { y: 0.88 } },
+  S4: { l: { y: 0.9 }, p: { y: 0.9 } },
+  S5a: { l: { y: 0.9 }, p: { y: 0.9 } },
+  S5b: { l: { y: 0.9, x: 0.32, w: 0.44 }, p: { y: 0.94 } },
+  S6: { l: { y: 0.5, x: 0.78, w: 0.36 }, p: { y: 0.14 } },
+  S7: { l: { y: 0.09 }, p: { y: 0.88 } },
+  S8: { l: { y: 0.9 }, p: { y: 0.9 } },
+  S9a: { l: { y: 0.9 }, p: { y: 0.92 } },
+  S9b: { l: { y: 0.93, w: 0.62 }, p: { y: 0.93 } },
+  S10: { l: { y: 0.88, x: 0.4, w: 0.56 }, p: { y: 0.14 } },
+  S11: { l: { y: 0.9, x: 0.32, w: 0.44 }, p: { y: 0.94 } },
+  S12: { l: { y: 0.9 }, p: { y: 0.9 } },
+};
 
 type Shot = 'S1' | 'S2' | 'S3' | 'S4' | 'S5a' | 'S5b' | 'S6' | 'S7' | 'S8' | 'S9a' | 'S9b' | 'S10' | 'S11' | 'S12';
 
@@ -408,12 +427,17 @@ const section: CinemaSection = {
       const vf = tv.tiltPivot.localToWorld(new THREE.Vector3(0, 0.63, -0.502));
       const n = tv.tiltPivot.localToWorld(new THREE.Vector3(0, 0.63, -1.502)).sub(vf).normalize();
       const right = new THREE.Vector3().crossVectors(n.clone().negate(), new THREE.Vector3(0, 1, 0)).normalize();
-      pos = vf.clone().addScaledVector(n, c.back).addScaledVector(right, c.right).add(new THREE.Vector3(0, c.up, 0));
-      tgt = P.led.clone().lerp(vf, 0.3);
+      const start = vf.clone().addScaledVector(n, c.back).addScaledVector(right, c.right).add(new THREE.Vector3(0, c.up, 0));
+      // on "nothing else" we push past camera 2 toward the speaker until its light is plain to see
+      const push = move(t, T.nothing - 0.15, T.can - 0.15, { pIn: 1.8, pOut: 2.8 });
+      const end = P.led.clone().add(new THREE.Vector3(0.18, 0.12, c.end));
+      pos = start.clone().lerp(end, push);
+      tgt = P.led.clone().lerp(vf, 0.3 * (1 - push)).add(new THREE.Vector3(0, 0.02 * push, 0));
       fov = c.fov;
       aperture = 0.007;
-      // the focus racks from the exhibit to camera 2's viewfinder on "nothing else"
-      focus = lerp(pos.distanceTo(P.led), pos.distanceTo(vf), smooth(seg(t, T.nothing - 0.12, T.else + 0.1)));
+      // focus: the viewfinder while camera 2 frames up, then the light as we push in
+      const rack = smooth(seg(t, T.light2 - 0.1, T.light2 + 0.3)) * (1 - push);
+      focus = lerp(pos.distanceTo(P.led), pos.distanceTo(vf), rack);
     } else if (s === 'S5a') {
       const n = P.phoneScreen.clone().sub(P.phone).normalize();
       const scr = P.phoneScreen.clone().add(new THREE.Vector3(0, -0.006, 0));
@@ -468,7 +492,7 @@ const section: CinemaSection = {
       const face = st.row.anchor(0);
       const o = S12_OFF[k];
       pos = face.clone().add(new THREE.Vector3(o.x - 0.15 * u, o.y, o.z - 0.25 * u));
-      tgt = face.clone().add(new THREE.Vector3(0, 0.12, 0));
+      tgt = face.clone().add(new THREE.Vector3(0, 0.1, 0));
       fov = S12_FOV[k];
       aperture = 0.008;
       focus = pos.distanceTo(face);
@@ -513,11 +537,11 @@ const section: CinemaSection = {
     const state: StudioState = {
       t,
       ...studioBeat(ctx.clock, t),
-      lights: { ...lights, follow: herShot || hisShot ? 0.9 : 0 },
-      follow: { target: herShot ? hHead.clone().add(new THREE.Vector3(0, -0.35, 0)) : sHead.clone().add(new THREE.Vector3(0, -0.3, 0)), radius: 0.8 },
+      lights: { ...lights, follow: herShot || hisShot || s === 'S12' ? 0.9 : 0 },
+      follow: { target: s === 'S12' ? st.row.anchor(0) : herShot ? hHead.clone().add(new THREE.Vector3(0, -0.35, 0)) : sHead.clone().add(new THREE.Vector3(0, -0.3, 0)), radius: s === 'S12' ? 1.0 : 0.8 },
       plinth: { rise, turn: 0, dome, glow: 0.4 },
-      // the WOULD IT? panel stays face down since chorus 1 ("Would it? (Don't ask why!)")
-      board: { would: 1 },
+      // the WOULD IT? panel shows its front again in v1 (one answer on the board at a time)
+      board: { would: 0 },
       cams: [undefined, cam2Pose, undefined],
       chase: scopeShot || s === 'S3' ? 0.3 : 0.8,
     };
@@ -551,7 +575,7 @@ const section: CinemaSection = {
     if (s === 'S8') superCard(cin, V1.flicker, { id: 'quiz/v1/flicker', y: 0.13, a: fade(T.flickers + 0.12), w: P9 ? 0.9 : 0.74, size: P9 ? 40 : 38 });
     if (s === 'S9a') partLabel(cin, P.rigScreen, V1.camPhone.title, { id: 'quiz/v1/cam-phone', a: fade(T.humans + 0.15), side: -1, dy: -130, sub: V1.camPhone.sub });
     if (s === 'S9b') superCard(cin, V1.researchers, { id: 'quiz/v1/researchers', y: 0.13, a: fade(T.phone2 - 0.05) });
-    if (s === 'S12') superCard(cin, V1.ai, { id: 'quiz/v1/ai', y: 0.14, a: fade(st.plaque1 + 0.3), w: P9 ? 0.9 : 0.66 });
+    if (s === 'S12') superCard(cin, V1.ai, { id: 'quiz/v1/ai', y: 0.12, a: fade(st.plaque1 + 0.12), w: P9 ? 0.9 : 0.66 });
     drawVerdict(cin, t, T.buzz, 'buzz');
   },
 
@@ -572,10 +596,9 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     const P9 = ctx.cin.portrait;
     if (!st) return { ...VOICES };
-    const s = shotAt(st.T, t).s;
-    if (s === 'S8' || s === 'S9b') return { ...VOICES, place: P9 ? 0.86 : 0.9, scale: 0.92 };
-    if (s === 'S12') return { ...VOICES, place: P9 ? 0.82 : 0.86 };
-    return { ...VOICES, place: P9 ? 0.84 : 0.86 };
+    const lp = LYRIC_PLACE[shotAt(st.T, t).s];
+    if (P9) return { ...VOICES, place: lp.p.y };
+    return { ...VOICES, place: lp.l.y, ...(lp.l.x !== undefined ? { x: lp.l.x } : {}), ...(lp.l.w !== undefined ? { width: lp.l.w } : {}) };
   },
 };
 export default section;
