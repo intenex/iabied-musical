@@ -66,7 +66,7 @@ interface Cam {
   fov: number;
 }
 const CAM: Record<string, Cam> = {
-  a: { p0: V(-3.85, 0.78, 5.2), p1: V(-3.05, 0.82, 5.05), t0: V(-1.55, 0.8, 2.85), t1: V(-0.45, 1.25, 0.6), fov: 36 },
+  a: { p0: V(-3.75, 0.8, 5.25), p1: V(-2.95, 0.84, 5.1), t0: V(-1.85, 0.78, 2.85), t1: V(-0.55, 1.25, 0.6), fov: 42 },
   aP: { p0: V(-3.0, 0.8, 6.3), p1: V(-2.5, 0.84, 6.15), t0: V(-1.9, 0.95, 2.85), t1: V(-0.8, 1.5, 0.4), fov: 56 },
   b: { p0: V(1.25, 1.75, 0.45), p1: V(1.5, 1.72, 0.2), t0: V(5.25, 2.2, -2.7), t1: V(5.3, 2.25, -2.75), fov: 36 },
   bP: { p0: V(1.6, 1.75, 0.9), p1: V(1.8, 1.72, 0.7), t0: V(5.25, 2.2, -2.7), t1: V(5.3, 2.25, -2.75), fov: 54 },
@@ -225,6 +225,8 @@ const section: CinemaSection = {
     cin.grade.flash = 0.08 * c.cue.yes;
   },
   shutter: () => SHUTTER,
+  // the pit's rack leaves the engraved plaques far out of focus: more samples so the bokeh is smooth, not stepped
+  samples: (ctx, t) => (shotAt(t).s === 'a' ? 14 : 8),
   lyrics(ctx, t): LyricLook {
     const { s, a, b } = shotAt(t);
     // the words sit high when the hero is low (the pit, the crane's landing), low over the boards and the wink;
