@@ -10,10 +10,13 @@ Written at WRAP UP on 2026-10-03 (morning). Brief: `docs/progress/11-sable-mini-
 - EDIT.md D block written (shot table, cameras, recipes, re-render and QA commands).
 - qa-fit clean in both aspects (127.2–166.3). qa-contact: A's hand doesn't log contactCheck; the two taps checked visually at 12 fps (Mild lands cleanly; the alibi chip tap lands, the thumb covers the chip at the tap as expected).
 
-## Next
+## State after three review rounds (both aspects) — ready for director review
 
-1. Review round 2 and 3 at full size, both aspects (all 28 review times), against docs/img/bar/ and the style refs; score every rubric row; fix anything under 4.
-2. Final report to the director.
+Rounds: R1 (framing, roll, pushes, jobs order), R2 (portrait band for the read-along, hard flicker, Barely push), R3 (after A's hand/orb fixes c02f890: thumb rest low on the border). Final frames: scratchpad `mn-d/F` (16:9) and `mn-d/Fp` (9:16), 28 review times each. Render ≤ 0.4 s/frame.
+
+Rubric (self-scored, whole bridge; 16:9 / 9:16): Form 4/4 · Light & material 4/4 · Depth & optics 4/4 (phone shots have black backgrounds: the camera looks down onto the dark sheets) · Camera 4/4 · Type 4/4 · Sync 5/5 · Idea 4/4 · Lyrics 4/4 · Clarity 4/4 · Style 4/4 (ROUTES and CURE read as real print; the phone UI as the base medium).
+
+Could still improve: a little room depth behind the phone shots (sheet light, window bokeh: A's room); the LABS globe could get a subtle pixel-grid macro at the start; the cure's labels could get a printer-head sound-sync shimmer.
 
 ## Resume commands
 
