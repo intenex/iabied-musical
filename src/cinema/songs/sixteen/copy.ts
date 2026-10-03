@@ -153,6 +153,8 @@ export const INTRO = {
 export const OUTRO = {
   /** O1 · "Hour sixteen.": the shutter closes */
   closed: 'SHUTTER CLOSED · 16:00:00',
+  /** O2 · the panel's staff tile when the engineers come back (B's 'staff' tile counted 3 → 0 in v1) */
+  staff: 'STAFF ON SITE: 2',
   /** O3 · "Several small theorems proven.": the contact sheet's grease pencil (src: storyboard › Style fidelity) */
   sheetMark: '✓ MODEST — SHIP IT',
   /** O3 · the contact sheet's own edge print and a frame number style come from SHARED.edge */

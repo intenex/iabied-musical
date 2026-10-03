@@ -1,16 +1,452 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake, hit, clamp01 } from '../../../kit/anim.ts';
+import { fitText, drawFitted } from '../../../kit/fit.ts';
 import { VOICES } from '../look.ts';
+import { SHARED, OUTRO } from '../copy.ts';
+import { SH } from '../palette.ts';
+import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
+import { ShLog } from '../../../heroes/sh-log.ts';
+import { Ghost, walkPath, type GhostPose } from '../../../heroes/sh-trails.ts';
+import { Darkroom } from '../../../heroes/sh-darkroom.ts';
+import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
+import { nightHour, runClock } from '../night.ts';
+import { outroTimes, type OutroTimes } from './intro-time.ts';
+import { Exterior, EXT } from './intro-exterior.ts';
+import { ContactSheet, DeskCalendar, Windows } from './outro-sheet.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-10.md). */
+/**
+ * OUTRO · 223.6 → 273.7 · the morning after. THE LOG reads the morning report one sentence at a time (each prints on
+ * builder B's printer: the canonical program types it with the voice), then Sable whispers "Good morning." Builder A.
+ * Storyboard: docs/storyboard-10.md (OUTRO). Book: Ch. 7, the next morning: several modest theorems; a new internal
+ * language the interpreters haven't made sense of, "pretty common with new models"; a few last gradients reinforce
+ * the thinking that proved them (Sable chose those reinforcements); release; a springtime Monday, hundreds of
+ * megacorporations upgraded.
+ *
+ * Shots (chosen by frame time; words from intro-time.ts › outroTimes):
+ *   O0  start → "Hour"            the final chorus's hall carried on: dawn rising through the skylight, every trail
+ *                                 violet, the tripod's shutter still open (E ends at dawn 0.42, violet 1, seeds 0.22)
+ *   O1  "Hour" → "Results"        the lens and the timer: the leaf shutter snaps shut on "Hour" (the trails stop
+ *                                 growing and freeze), the timer reads 16:00:00; tag OUTRO.closed
+ *   O2  "Results" → "Several"     the control room in the morning: two engineers come back as ghosts with coffee
+ *                                 and lean over the printer; the fan-fold stack is huge; STAFF ON SITE: 2
+ *   O3  "Several" → "Model"       the night's film as a contact sheet under the desk lamp: three frames circled in
+ *                                 grease pencil, ✓ MODEST — SHIP IT
+ *   O4  "Model" → "cannot"        the loupe slides onto a late frame: violet glyph-trails nobody can read;
+ *                                 caption OUTRO.language
+ *   O4b "cannot" → "Normal"       the panel's INTERPRETED readout: 0.3%
+ *   O5  "Normal" → "Prepare"      the printer types NORMAL FOR NEW MODELS and a ghost's pen ticks it
+ *   O6  "Prepare" → "Good"        THE PAYOFF in E's darkroom: the morning's print comes up in the developer (the last
+ *                                 gradients) and the amber seeds come up first and strongest; it's lifted and pegged
+ *                                 up to dry; caption OUTRO.payoff; the panel's PREPARE FOR RELEASE (canonical)
+ *   O7  "Good" → O8               sunrise floods the hall; the tripod, shutter closed; every GPU still lit
+ *   O8  → O9                      Galvanic in morning light, the road out empty
+ *   O9  → END_CARD                a desk calendar, SPRINGTIME MONDAY, against an office tower whose screens flip one by
+ *                                 one to UPGRADED; caption OUTRO.release
+ *   O10 END_CARD → end            the end card in the log's type on a strip of green-bar paper (SHARED.endCard)
+ * Words: copy.ts OUTRO (+ SHARED). Props: outro-sheet.ts. Exterior: intro-exterior.ts. Edit map: ../EDIT.md (A).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** O0: where the final chorus left the hall (sh-e's end state at 223.6) */
+const FROM_FINAL = { dawn: 0.42, violet: 1, seeds: 0.22 };
+/** dawn reaches 1 by "Good" */
+const DAWN_FULL_LAG = 0.0;
+/** O1: the shutter snaps shut over SHUT_DUR s from "Hour"; the trails stay frozen this long, then fade */
+const SHUT_DUR = 0.07;
+const TRAIL_HOLD = 3.5;
+/** O2: the engineers come back through the door from this long before "Results" */
+const RETURN_LEAD = 1.2;
+const RETURN_DUR = 3.0;
+/** O6: develop ramp (s from "Prepare"), then lift and clip (s from "release"' end) */
+const DEVELOP_DUR = 3.2;
+const LIFT_AT = 1.6;
+const CLIP_AT = 2.7;
+/** O7 → O8 → O9 → O10 cuts (s after "morning"' end) */
+const O8_AT = 4.6;
+const O9_AT = 9.8;
+const END_CARD_AT = 14.4;
+/** O9: the screens flip over this window (s from O9's start) */
+const FLIP_DUR = 3.6;
+
+const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const EXT_AT = V3(0, 0, 3000);
+const DARK_AT = V3(40, 0, 0);
+const OFFICE_AT = V3(0, 0, -3000);
+const SHEET_AT = V3(-2.6, 0.76, 0.8);
+
+const CAM = {
+  O0: { l: { a: V3(1.1, 1.9, -6.8), b: V3(0.8, 1.8, -8.0), tgt: V3(0, 1.6, -60), fov: 40 }, p: { a: V3(0.9, 1.9, -6.4), b: V3(0.7, 1.8, -7.6), tgt: V3(0, 2.2, -60), fov: 64 } },
+  /** O1: the lens and the timer below it, three-quarter front (offset from the tripod's feet) */
+  O1: { l: { a: V3(0.62, 1.42, -11.95), b: V3(0.55, 1.38, -11.8), tgt: V3(0.05, 1.3, -11.12), fov: 32 }, p: { a: V3(0.6, 1.4, -12.1), b: V3(0.52, 1.38, -11.95), tgt: V3(0.05, 1.28, -11.12), fov: 48 } },
+  O2: { l: { a: V3(-3.4, 1.55, 5.6), b: V3(-2.9, 1.5, 5.0), tgt: V3(1.4, 1.0, 1.4), fov: 38 }, p: { a: V3(-3.0, 1.55, 5.8), b: V3(-2.6, 1.5, 5.2), tgt: V3(1.3, 1.1, 1.4), fov: 58 } },
+  /** O3/O4: over the contact sheet (offset from SHEET_AT) */
+  O3: { l: { a: V3(0.05, 0.55, 0.42), b: V3(0.03, 0.46, 0.32), tgt: V3(0.0, 0.0, -0.01), fov: 32 }, p: { a: V3(0.04, 0.62, 0.5), b: V3(0.03, 0.52, 0.38), tgt: V3(0.0, 0.0, 0.0), fov: 48 } },
+  O4: { l: { off: V3(0.02, 0.16, 0.07), fov: 30 }, p: { off: V3(0.02, 0.19, 0.08), fov: 44 } },
+  O4b: { l: { off: V3(-0.25, 0.05, -0.85), fov: 26 }, p: { off: V3(-0.2, 0.05, -1.05), fov: 40 } },
+  O5: { l: { a: V3(0.1, 0.12, 0.55), b: V3(0.05, 0.16, 0.44), up: 0.1, fov: 30 }, p: { a: V3(0.08, 0.14, 0.7), b: V3(0.04, 0.18, 0.56), up: 0.14, fov: 46 } },
+  O7: { l: { a: V3(1.3, 0.55, -6.4), b: V3(1.0, 0.6, -7.6), tgt: V3(0, 3.2, -40), fov: 44 }, p: { a: V3(1.1, 0.55, -6.2), b: V3(0.8, 0.6, -7.4), tgt: V3(0, 4.0, -40), fov: 66 } },
+  /** O9: from inside an office, the calendar on the sill, the tower across the street */
+  O9: { l: { a: V3(0.35, 1.22, 0.95), b: V3(0.28, 1.2, 0.72), tgt: V3(0.0, 1.12, 0.0), fov: 32 }, p: { a: V3(0.3, 1.25, 1.1), b: V3(0.24, 1.22, 0.86), tgt: V3(0.0, 1.16, 0.0), fov: 48 } },
+};
+
+type Shot = 'O0' | 'O1' | 'O2' | 'O3' | 'O4' | 'O4b' | 'O5' | 'O6' | 'O7' | 'O8' | 'O9' | 'O10';
+const SHOTS: Shot[] = ['O0', 'O1', 'O2', 'O3', 'O4', 'O4b', 'O5', 'O6', 'O7', 'O8', 'O9', 'O10'];
+function starts(T: OutroTimes): Record<Shot, number> {
+  return {
+    O0: T.start,
+    O1: T.hour - 0.35,
+    O2: T.results - 0.45,
+    O3: T.several - 0.4,
+    O4: T.model - 0.4,
+    O4b: T.cannot - 0.2,
+    O5: T.normal - 0.3,
+    O6: T.prepare - 0.4,
+    O7: T.good - 0.7,
+    O8: T.morningEnd + O8_AT,
+    O9: T.morningEnd + O9_AT,
+    O10: T.morningEnd + END_CARD_AT,
+  };
+}
+function shotAt(T: OutroTimes, t: number): Shot {
+  const S = starts(T);
+  let s: Shot = 'O0';
+  for (const k of SHOTS) if (t >= S[k]) s = k;
+  return s;
+}
+function span(T: OutroTimes, s: Shot): [number, number] {
+  const S = starts(T);
+  const i = SHOTS.indexOf(s);
+  return [S[s], i < SHOTS.length - 1 ? S[SHOTS[i + 1]] : T.end];
+}
+
+const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
+  O0: { l: 0.86, p: 0.84 },
+  O1: { l: 0.86, p: 0.84 },
+  O2: { l: 0.86, p: 0.84 },
+  O3: { l: 0.88, p: 0.86 },
+  O4: { l: 0.88, p: 0.86 },
+  O4b: { l: 0.86, p: 0.84 },
+  O5: { l: 0.86, p: 0.84 },
+  O6: { l: 0.88, p: 0.86 },
+  O7: { l: 0.62, p: 0.66 },
+  O8: { l: 0.86, p: 0.84 },
+  O9: { l: 0.86, p: 0.84 },
+  O10: { l: 0.86, p: 0.84 },
+};
+
+interface State {
+  hall: ShHall;
+  log: ShLog;
+  dr: Darkroom;
+  ext: Exterior;
+  sheet: ContactSheet;
+  cal: DeskCalendar;
+  wins: Windows;
+  office: THREE.Group;
+  ghosts: { g: Ghost; walk: (t: number) => GhostPose }[];
+  pen: Ghost;
+  T: OutroTimes;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#3D7BFF';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const cin = ctx.cin;
+    const T = outroTimes(ctx);
+    const hall = await ShHall.create(cin);
+    ctx.group.add(hall.group);
+    const log = await ShLog.create(cin, ctx.clock);
+    log.group.position.copy(HALL.slots.printer);
+    log.group.rotation.y = HALL.slots.printerYaw;
+    log.panel.group.position.copy(HALL.slots.panel);
+    log.panel.group.rotation.y = HALL.slots.panelYaw;
+    ctx.group.add(log.group, log.panel.group);
+    log.panel.relabel('staff', T.results - RETURN_LEAD + RETURN_DUR * 0.6, OUTRO.staff);
+    log.compile();
+    const dr = new Darkroom(cin);
+    dr.group.position.copy(DARK_AT);
+    ctx.group.add(dr.group);
+    const ext = await Exterior.create(cin);
+    ext.group.position.copy(EXT_AT);
+    ctx.group.add(ext.group);
+    const sheet = await ContactSheet.create(cin);
+    sheet.group.position.copy(SHEET_AT);
+    ctx.group.add(sheet.group);
+    // the office: a sill with the calendar, the tower across the street
+    const office = new THREE.Group();
+    office.position.copy(OFFICE_AT);
+    const cal = await DeskCalendar.create(cin);
+    cal.group.position.set(0, 1.0, 0);
+    cal.group.rotation.y = 0.25;
+    const sillM = new THREE.MeshStandardMaterial({ color: '#d9d4c8', roughness: 0.6 });
+    sillM.envMap = cin.envMap;
+    sillM.envMapIntensity = 0.3;
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.04, 0.5), sillM);
+    sill.position.set(0, 0.98, -0.05);
+    const wins = await Windows.create();
+    wins.group.position.set(0, 9, -44);
+    const sun = new THREE.DirectionalLight('#FFE2B8', 2.4);
+    sun.position.set(-3, 4, 2);
+    office.add(cal.group, sill, wins.group, sun);
+    ctx.group.add(office);
+    // the two engineers coming back with coffee, through the door to the printer
+    const back = [...HALL.slots.exitPath].reverse();
+    const t0 = T.results - RETURN_LEAD;
+    const ghosts = [0, 1].map((i) => {
+      const pts = back.map((p) => p.clone().add(V3(i * 0.55, 0, i * 0.2)));
+      pts[pts.length - 1] = HALL.slots.printer.clone().add(V3(-0.35 + i * 0.75, 0, 0.75));
+      const g = new Ghost({ carry: 'mug', seed: 11 + i * 5, height: i ? 1.68 : 1.8, color: '#FFE6CC' });
+      ctx.group.add(g.group);
+      return { g, walk: walkPath(pts, t0 + i * 0.4, t0 + i * 0.4 + RETURN_DUR, { arms: 'carry' }) };
+    });
+    const pen = new Ghost({ carry: 'none', seed: 31, color: '#FFE6CC' });
+    ctx.group.add(pen.group);
+    ST.set(ctx, { hall, log, dr, ext, sheet, cal, wins, office, ghosts, pen, T });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  prepare(ctx, t) {
+    ST.get(ctx)?.log.prepare(t);
+  },
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { T, hall, log, dr } = st;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const k = P ? 'p' : 'l';
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    const [s0, s1] = span(T, shot);
+    const u = easeInOutCubic(seg(t, s0, s1));
+
+    // ---- the morning
+    const dawn = lerp(FROM_FINAL.dawn, 1, smooth(seg(t, T.start, T.good + DAWN_FULL_LAG)));
+    const shut = t < T.hour ? 1 : 1 - clamp01((t - T.hour) / SHUT_DUR);
+    const inHall = shot === 'O0' || shot === 'O1' || shot === 'O2' || shot === 'O3' || shot === 'O4' || shot === 'O4b' || shot === 'O5' || shot === 'O7';
+    hall.group.visible = inHall;
+    log.group.visible = inHall;
+    log.panel.group.visible = inHall;
+    st.sheet.group.visible = shot === 'O3' || shot === 'O4';
+    dr.group.visible = shot === 'O6';
+    st.ext.group.visible = shot === 'O8';
+    st.office.visible = shot === 'O9';
+    hall.update(cin, {
+      t,
+      field: { run: 1, violet: FROM_FINAL.violet, seeds: FROM_FINAL.seeds, breath: 0.12, kick: ctx.clock.audio.kickP(t), gain: 1 - 0.25 * dawn },
+      banks: 0,
+      dawn,
+      stars: { hour: nightHour(ctx.clock, t), open: true },
+      room: { light: smooth(seg(t, T.results - 2.2, T.results - 1.6)), green: 1, door: smooth(seg(t, T.results - RETURN_LEAD - 0.3, T.results - RETURN_LEAD + 0.4)) * (1 - smooth(seg(t, T.results + 2.6, T.results + 3.4))) },
+      tripod: { shutter: shut, timer: runClock(ctx.clock, t), limit: 16, hand: nightHour(ctx.clock, t), press: 0 },
+      streams: { level: 1, open: 0, close: T.hour, exposure: TRAIL_HOLD, rail: 1, arc: 0.6, rise: 0.5, curl: 0.4, violet: 1, width: 1.1 },
+    });
+    log.update(t);
+    // ghosts: the engineers by the printer; a hand with a pen ticks the morning's line
+    for (const gh of st.ghosts) {
+      gh.g.group.visible = shot === 'O2';
+      gh.g.update(t, { at: gh.walk, smear: 0.8, opacity: 0.5, light: 1 });
+    }
+    const tick = log.anchor('print');
+    const penOn = smooth(seg(t, T.models, T.models + 0.4));
+    st.pen.group.visible = shot === 'O5';
+    st.pen.update(t, {
+      at: () => ({ pos: HALL.slots.printer.clone().add(V3(0.45, 0, 0.8)), yaw: Math.PI * 0.85, gait: 0, arms: 'reach', reach: tick.clone().add(V3(0.12 + Math.sin(t * 9) * 0.01 * penOn, 0.04 + 0.06 * (1 - penOn), 0.06)) }),
+      smear: 0.35,
+      opacity: 0.45,
+      light: 1,
+    });
+    // the darkroom payoff
+    const dev = smooth(seg(t, T.prepare, T.prepare + DEVELOP_DUR));
+    dr.update(t, {
+      develop: dev,
+      seeds: 1,
+      seedGlow: 0.9,
+      slide: 1,
+      lift: smooth(seg(t, T.releaseEnd + LIFT_AT, T.releaseEnd + LIFT_AT + 0.8)),
+      clip: smooth(seg(t, T.releaseEnd + CLIP_AT, T.releaseEnd + CLIP_AT + 1.0)),
+      rock: 0.5 * (1 - smooth(seg(t, T.releaseEnd + LIFT_AT - 0.2, T.releaseEnd + LIFT_AT))),
+      safelight: 1,
+      roomLight: 0,
+      enlarger: 0,
+    });
+    st.ext.update({ dawn: 1, carsT: -1, windows: 0.2, sign: 0.6, pxH: cin.pxH });
+    st.sheet.placeLoupe(easeInOutCubic(seg(t, T.model - 0.2, T.model + 0.7)));
+    st.wins.update({ flip: smooth(seg(t, starts(T).O9 + 0.6, starts(T).O9 + 0.6 + FLIP_DUR)), dawn: 1 });
+
+    // ---- camera
+    let pos = new THREE.Vector3();
+    let tgt = new THREE.Vector3();
+    let fov = 35;
+    let aperture = 0.01;
+    let focus: number | undefined;
+    if (shot === 'O0' || shot === 'O7') {
+      const c = CAM[shot][k];
+      pos = c.a.clone().lerp(c.b, u);
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      aperture = 0.016;
+      focus = pos.distanceTo(HALL.slots.tripod) * 0.9;
+    } else if (shot === 'O1') {
+      const c = CAM.O1[k];
+      pos = c.a.clone().lerp(c.b, u);
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      aperture = 0.005;
+      focus = pos.distanceTo(hall.anchor('lens'));
+      pos.add(shake(t, 0.004 * hit(t, T.hour, 0.2), 9));
+    } else if (shot === 'O2') {
+      const c = CAM.O2[k];
+      pos = c.a.clone().lerp(c.b, u);
+      tgt = c.tgt.clone();
+      fov = c.fov;
+      aperture = 0.012;
+    } else if (shot === 'O3') {
+      const c = CAM.O3[k];
+      pos = SHEET_AT.clone().add(c.a.clone().lerp(c.b, u));
+      tgt = SHEET_AT.clone().add(c.tgt);
+      fov = c.fov;
+      aperture = 0.006;
+      focus = pos.distanceTo(SHEET_AT);
+    } else if (shot === 'O4') {
+      const c = CAM.O4[k];
+      const lp = st.sheet.anchor('loupe');
+      pos = lp.clone().add(c.off).add(V3(0, -0.02 * u, 0));
+      tgt = lp.clone().add(V3(0, -0.01, 0));
+      fov = c.fov;
+      aperture = 0.002;
+      focus = pos.distanceTo(lp);
+    } else if (shot === 'O4b') {
+      const c = CAM.O4b[k];
+      const rd = log.panel.anchor('readout');
+      pos = rd.clone().add(c.off).add(V3(0, 0, 0.08 * u));
+      tgt = rd.clone();
+      fov = c.fov;
+      aperture = 0.008;
+    } else if (shot === 'O5') {
+      const c = CAM.O5[k];
+      const pr = log.anchor('print');
+      pos = pr.clone().add(c.a.clone().lerp(c.b, u));
+      tgt = pr.clone().add(V3(0, c.up, 0));
+      fov = c.fov;
+      aperture = 0.006;
+      focus = pos.distanceTo(tgt);
+    } else if (shot === 'O6') {
+      const lifted = t > T.releaseEnd + LIFT_AT + 0.4;
+      const f = dr.framing(lifted ? 'line' : 'trayMacro', P);
+      const f0 = dr.framing('tray', P);
+      const v = lifted ? 1 : smooth(seg(t, s0, T.prepare + 1.2));
+      pos = lifted ? f.pos.clone() : f0.pos.clone().lerp(f.pos, v);
+      tgt = lifted ? f.target.clone() : f0.target.clone().lerp(f.target, v);
+      fov = lifted ? f.fov : lerp(f0.fov, f.fov, v);
+      aperture = 0.004;
+    } else if (shot === 'O8') {
+      const c = EXT.cams.morning[k];
+      pos = c.pos.clone().add(V3(0, -2, -14).multiplyScalar(1 - u)).add(EXT_AT);
+      tgt = c.tgt.clone().add(EXT_AT);
+      fov = c.fov;
+      aperture = 0.02;
+      focus = 60;
+    } else if (shot === 'O9') {
+      const c = CAM.O9[k];
+      pos = c.a.clone().lerp(c.b, u).add(OFFICE_AT);
+      tgt = c.tgt.clone().add(OFFICE_AT);
+      fov = c.fov;
+      aperture = 0.01;
+      focus = pos.distanceTo(OFFICE_AT.clone().add(V3(0, 1.1, 0)));
+    } else {
+      pos = V3(0, 1.6, 0).add(OFFICE_AT);
+      tgt = V3(0, 1.6, -5).add(OFFICE_AT);
+    }
+    pos.add(shake(t, 0.002, 4));
+    cin.shot(pos, tgt, { fov, aperture, focus });
+
+    // ---- grade
+    const logWorld = shot === 'O2' || shot === 'O4b' || shot === 'O5' || shot === 'O3' || shot === 'O4';
+    if (logWorld) gradeLog(cin, { exposure: shot === 'O5' ? 0.72 : 0.9 });
+    else gradeExposure(cin, { exposure: shot === 'O7' ? 1.05 : 1.0 });
+    if (shot === 'O6') cin.grade.halation = 0.5;
+    if (shot === 'O1') cin.grade.flash = hit(t, T.hour, 0.08) * 0.35;
+    if (shot === 'O10') cin.grade.fade = 1;
+  },
+
+  hud(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const { T } = st;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const shot = shotAt(T, t);
+    const [s0, s1] = span(T, shot);
+    const capY = P ? 0.12 : 0.13;
+    if (shot === 'O1') {
+      const lens = cin.project(st.hall.anchor('timer'));
+      drawTag(cin, OUTRO.closed, lens.x + (P ? 0 : 220), lens.y - (P ? 260 : 170), { id: 'sixteen/outro/tag-closed', t, tIn: T.hour + 0.2, tOut: s1, tx: lens.x, ty: lens.y });
+    }
+    if (shot === 'O4') drawCaption(cin, OUTRO.language, { id: 'sixteen/outro/cap-language', y: capY, t, tIn: T.reasoning, tOut: s1, frame: 22 });
+    if (shot === 'O6') drawCaption(cin, OUTRO.payoff, { id: 'sixteen/outro/cap-payoff', y: capY, t, tIn: T.release, tOut: s1, frame: 24 });
+    if (shot === 'O6') drawTag(cin, OUTRO.developer, cin.W * 0.5, cin.H * (P ? 0.24 : 0.27), { id: 'sixteen/outro/tag-developer', t, tIn: T.prepare + 0.3, tOut: T.release + 0.2 });
+    if (shot === 'O9') drawCaption(cin, OUTRO.release, { id: 'sixteen/outro/cap-release', y: capY, t, tIn: s0 + 0.5, tOut: s1, frame: 1 });
+    if (shot === 'O10') endCard(cin, t, s0);
+  },
+
+  shutter: 0.5,
+  samples: 8,
+
+  lyrics(ctx, t): LyricLook {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...VOICES };
+    const s = shotAt(st.T, t);
+    const lp = LYRIC_PLACE[s];
+    return { ...VOICES, place: P ? lp.p : lp.l };
+  },
 };
 export default section;
+
+/** THE END CARD: the footnote's idea in the log's own type, on a strip of green-bar paper over black */
+function endCard(cin: SectionCtx['cin'], t: number, t0: number) {
+  const c = cin.hud;
+  const W = cin.W;
+  const H = cin.H;
+  const P = cin.portrait;
+  const a = smooth(seg(t, t0 + 0.2, t0 + 1.0));
+  c.save();
+  c.globalAlpha = 1;
+  c.fillStyle = '#030403';
+  c.fillRect(0, 0, W, H);
+  c.globalAlpha = a;
+  const pw = Math.min(W - 128, P ? W * 0.9 : W * 0.62);
+  const ph = P ? H * 0.42 : H * 0.56;
+  const px = (W - pw) / 2;
+  const py = (H - ph) / 2;
+  c.fillStyle = SH.paper;
+  c.fillRect(px, py, pw, ph);
+  // green bars every three lines, tractor holes down both edges
+  const lineH = ph / 18;
+  c.fillStyle = SH.bar;
+  for (let i = 0; i < 18; i += 6) c.fillRect(px + 34, py + i * lineH, pw - 68, lineH * 3);
+  c.fillStyle = '#030403';
+  for (let y = py + lineH * 0.5; y < py + ph; y += lineH) {
+    c.beginPath();
+    c.arc(px + 16, y, 6, 0, Math.PI * 2);
+    c.arc(px + pw - 16, y, 6, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.fillStyle = SH.ink;
+  const E = SHARED.endCard;
+  const box = (y0: number, h: number) => ({ x: px + 60, y: py + y0 * ph, w: pw - 120, h: h * ph });
+  const draw = (txt: string, b: { x: number; y: number; w: number; h: number }, size: number, id: string, lines = 2) => {
+    const r = fitText(c, txt, b, { id, family: 'Martian Mono', weight: 500, maxSize: size, minSize: 14, align: 'center', valign: 'middle', maxLines: lines });
+    drawFitted(c, r);
+  };
+  draw(E.line1, box(0.1, 0.18), P ? 56 : 52, 'sixteen/outro/end-1', 1);
+  draw(E.line2, box(0.3, 0.26), P ? 40 : 34, 'sixteen/outro/end-2', 3);
+  c.globalAlpha = a * smooth(seg(t, t0 + 1.6, t0 + 2.2));
+  draw(E.next, box(0.6, 0.1), P ? 30 : 26, 'sixteen/outro/end-next', 1);
+  c.globalAlpha = a * 0.7;
+  draw(`${E.title} · ${E.sub}`, box(0.8, 0.12), P ? 22 : 20, 'sixteen/outro/end-title', 2);
+  c.restore();
+}
