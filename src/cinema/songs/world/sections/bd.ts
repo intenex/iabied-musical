@@ -89,7 +89,7 @@ function camKeys(portrait: boolean): { t: number; tgt: THREE.Vector3; off: THREE
     // B5: back to the whole book, then down onto its closed cover
     { t: T.been, tgt: v(0, 0.6, 0.2), off: v(0, P ? 26 : 15.5, P ? 13 : 10), f: 1 },
     { t: T.all2End + 0.8, tgt: v(-1.6, 0.9, 0.2), off: v(0, P ? 22 : 13.5, P ? 11 : 8.5), f: 1 },
-    { t: T.all2End + 2.2, tgt: v(-4.1, 1.2, 0.3), off: v(0, P ? 17 : 11, P ? 8 : 6.5), f: 1 },
+    { t: T.all2End + 2.2, tgt: P ? v(-4.5, 1.2, 1.0) : v(-4.1, 1.2, 0.3), off: v(0, P ? 17 : 11, P ? 8 : 6.5), f: 1 },
   ];
 }
 
