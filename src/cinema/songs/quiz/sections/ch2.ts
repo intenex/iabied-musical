@@ -25,7 +25,8 @@ import { ch2Times, type ChorusTimes } from './ch2-time.ts';
  *                        three dark slots receding, the hostess singing at her mark beyond; the focus racks from
  *                        the plaques to her on "superintelligence"; a slow dolly along the rail
  *                                                   "Could a superintelligence do that?"
- *   B  → "Could"²        THE SCRIM: the three backing singers punch the air behind the frosted glass
+ *   B  → "Could"²        THE SCRIM, LONG LENS: from the house past plaque 2 and the dark slots, the three backing
+ *                        singers punching the air behind the frosted glass
  *                                                   "(Do that!)"
  *   C  → "(Ding"         THE CRANE DOWN: from high over the house (the whole set, the audience below) down to
  *                        the rail, landing on the two lit plaques and the dark slots on "that?"
@@ -35,9 +36,10 @@ import { ch2Times, type ChorusTimes } from './ch2-time.ts';
  *   E  → "Could it?"     THE CONDITIONS: low past the lit plaques up at the tote board; PHYSICS ALLOWS IT ✓
  *                        on "physics", SMART ENOUGH ✓ on "smart"; a slow push
  *                                                   "If the laws of physics let it, and it's smart enough to try"
- *   F  → "Would"         THE SKEPTIC SQUIRMS at his podium under the YES sign as it flares white-hot
+ *   F  → "Would"         THE SKEPTIC SQUIRMS, from low under his podium, the YES sign flaring white-hot above him
  *                                                   "Could it? (Yes!)"
- *   G1 → "(Don't"        THE PANEL: WOULD IT? flips over to NOT TONIGHT'S QUESTION
+ *   G1 → "(Don't"        THE PANEL FROM THE AUDIENCE: a long lens past the show's TV camera as WOULD IT? flips
+ *                        over to NOT TONIGHT'S QUESTION
  *   G2 → end             THE WINK: the hostess, close, winks on "why"
  *                                                   "Would it? (Don't ask why!)"
  * Words: the chorus kit's (A's CHORUS_WORDS) and SHARED.plaques (the row). Edit map: ../EDIT.md (E block).
@@ -54,6 +56,8 @@ const E_PUSH = 0.9;
 const F_FLINCH = { lean: -0.07, twist: 0.3, tilt: -0.1 };
 /** G2: the wink peaks this long after "why" starts and is held this long (s) */
 const WINK = { lag: 0.02, hold: 0.32 };
+/** G1: the aim sits this far off the panel (world m), leaving room below for the front row's heads */
+const G1_AIM = { l: new THREE.Vector3(0, -0.25, 0), p: new THREE.Vector3(0.3, 0.6, 0) };
 /** the shutter (fraction of a frame): shorter for the crane and the cuts */
 const SHUTTER = 0.4;
 /** cameras (stage-local; 16:9 / 9:16) */
@@ -68,18 +72,18 @@ interface Cam {
 const CAM: Record<string, Cam> = {
   a: { p0: V(-3.75, 0.8, 5.25), p1: V(-2.95, 0.84, 5.1), t0: V(-1.85, 0.78, 2.85), t1: V(-0.55, 1.25, 0.6), fov: 42 },
   aP: { p0: V(-3.0, 0.8, 6.3), p1: V(-2.5, 0.84, 6.15), t0: V(-1.9, 0.95, 2.85), t1: V(-0.8, 1.5, 0.4), fov: 56 },
-  b: { p0: V(1.25, 1.75, 0.45), p1: V(1.5, 1.72, 0.2), t0: V(5.25, 2.2, -2.7), t1: V(5.3, 2.25, -2.75), fov: 36 },
-  bP: { p0: V(1.6, 1.75, 0.9), p1: V(1.8, 1.72, 0.7), t0: V(5.25, 2.2, -2.7), t1: V(5.3, 2.25, -2.75), fov: 54 },
+  b: { p0: V(-3.5, 0.55, 5.3), p1: V(-3.3, 0.58, 5.2), t0: V(5.3, 2.05, -2.75), t1: V(5.3, 2.15, -2.75), fov: 24 },
+  bP: { p0: V(-2.9, 0.6, 5.6), p1: V(-2.7, 0.63, 5.5), t0: V(5.3, 1.45, -2.75), t1: V(5.3, 1.55, -2.75), fov: 40 },
   c: { p0: V(0.6, 9.4, 13.4), p1: V(-0.6, 0.85, 4.75), t0: V(0, 0.2, 1.0), t1: V(-1.6, 0.62, 2.85), fov: 40 },
   cP: { p0: V(0.5, 10.4, 15.0), p1: V(-0.7, 0.9, 5.4), t0: V(0, 0.6, 0.6), t1: V(-1.6, 0.7, 2.85), fov: 60 },
   d: { p0: V(-3.2, 2.9, 1.3), p1: V(-3.35, 2.95, 1.05), fov: 30 },
   dP: { p0: V(-3.0, 3.0, 2.2), p1: V(-3.15, 3.05, 1.95), fov: 48 },
   e: { p0: V(-1.0, 0.55, 5.7), t0: V(-4.6, 2.2, -1.6), fov: 36 },
   eP: { p0: V(-1.6, 0.6, 6.6), t0: V(-4.7, 2.4, -1.6), fov: 56 },
-  f: { p0: V(2.3, 1.5, 3.2), p1: V(2.45, 1.5, 2.95), fov: 32 },
-  fP: { p0: V(2.5, 1.45, 3.7), p1: V(2.65, 1.45, 3.45), fov: 46 },
-  g1: { p0: V(-3.6, 2.7, 0.9), p1: V(-3.75, 2.72, 0.7), fov: 30 },
-  g1P: { p0: V(-3.4, 2.8, 1.8), p1: V(-3.55, 2.82, 1.6), fov: 46 },
+  f: { p0: V(2.95, 0.95, 3.0), p1: V(3.05, 1.0, 2.85), t0: V(4.1, 2.45, 0.2), fov: 50 },
+  fP: { p0: V(2.9, 0.9, 3.6), p1: V(3.0, 0.95, 3.45), t0: V(4.0, 2.7, 0.2), fov: 64 },
+  g1: { p0: V(-2.25, 0.35, 9.35), p1: V(-2.3, 0.39, 9.2), fov: 22 },
+  g1P: { p0: V(-0.9, 0.55, 9.35), p1: V(-0.95, 0.59, 9.2), fov: 34 },
   g2: { p0: V(0.55, 1.62, 1.55), p1: V(0.42, 1.64, 1.25), fov: 30 },
   g2P: { p0: V(0.45, 1.64, 1.9), p1: V(0.35, 1.66, 1.6), fov: 44 },
 };
@@ -88,8 +92,6 @@ const CAM: Record<string, Cam> = {
 const BOARD_CAM = {
   d: { d0: 4.6, d1: 4.2, lift: 0.35, side: 0.25 },
   dP: { d0: 6.0, d1: 5.6, lift: 0.3, side: 0.15 },
-  g1: { d0: 4.0, d1: 3.6, lift: 0.35, side: -0.2 },
-  g1P: { d0: 7.4, d1: 7.0, lift: 0.5, side: 0.0 },
 };
 /** a camera square-on to the tote board (A: the board faces +z turned by STUDIO.slots.board.yaw) */
 function boardCam(anchor: THREE.Vector3, o: { d0: number; d1: number; lift: number; side: number }, u: number) {
@@ -155,8 +157,10 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof plan>, kick: num
     focus = lerp(plaqueD, hostD, smooth(seg(t, T.super1 + A_RACK[0], T.super1 + A_RACK[1])));
     aperture = 0.03;
   } else if (s === 'b') {
+    // long lens from the house past plaque 2 and the dark slots, the scrim singers punching beyond
     tgt = S.world(new THREE.Vector3().lerpVectors(c.t0!, c.t1!, u));
-    aperture = 0.025;
+    focus = pos.distanceTo(tgt);
+    aperture = 0.02;
   } else if (s === 'c') {
     tgt = S.world(new THREE.Vector3().lerpVectors(c.t0!, c.t1!, smooth(seg(u, 0.25, 1))));
     aperture = lerp(0.006, 0.02, e);
@@ -169,12 +173,16 @@ function shoot(ctx: SectionCtx, t: number, p: ReturnType<typeof plan>, kick: num
     focus = pos.distanceTo(S.studio.anchor('row1'));
     aperture = 0.012;
   } else if (s === 'f') {
-    // the skeptic's face, with headroom up toward the YES sign flaring above him
-    tgt = S.skeptic.anchor('head').add(new THREE.Vector3(0.05, -0.12, 0));
+    // low under the podium: the skeptic squirms below the YES sign flaring white-hot above him
+    tgt = S.world(c.t0!);
     focus = pos.distanceTo(S.skeptic.anchor('head'));
+    aperture = 0.015;
   } else if (s === 'g1') {
-    tgt = S.studio.anchor('would');
-    pos.copy(boardCam(tgt, ctx.cin.portrait ? BOARD_CAM.g1P : BOARD_CAM.g1, u));
+    // from the audience, a long lens past the show's own TV camera (soft, frame left) onto the WOULD IT? panel flipping
+    const panel = S.studio.anchor('would');
+    tgt = panel.clone().add(ctx.cin.portrait ? G1_AIM.p : G1_AIM.l);
+    focus = pos.distanceTo(panel);
+    aperture = 0.022;
   } else {
     tgt = S.hostess.anchor('head');
     aperture = 0.025;
