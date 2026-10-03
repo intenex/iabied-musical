@@ -1,16 +1,761 @@
-import type { CinemaSection } from '../../../song.ts';
-import { VOICES } from '../look.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame, Cinema } from '../../../cinema.ts';
+import { seg, clamp01, easeOutBack, noise1 } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { VOICES, SPACE } from '../look.ts';
+import { SHARED, V3 } from '../copy.ts';
+import { FT } from '../palette.ts';
+import { FtPage, PAGE, deskGrade, FT_CAM, warpZ, mkTexture, type Stamp, type Ink } from '../../../heroes/ft-page.ts';
+import { FtGap } from '../../../heroes/ft-gap.ts';
+import { slipDraw, glowSprite, glowMaterial } from './a-art.ts';
+import { v3Times, type V3Times } from './v3-time.ts';
+import { TYPE, TypeTray, Sorts, glyphAtlas, dropPose, tumblePose, cardCanvas, type GlyphAtlas } from './v3-type.ts';
+import { Odometer, ODO } from './v3-odometer.ts';
+import { clipping2026Draw, washCanvas, squareRow, rectStroke, boxWithSkip, braceStrokes, arrowStrokes, escapeStrokes } from './v3-art.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-13.md). */
+/**
+ * VERSE 3 · 96.9–125.8 · THE LOGIN SCREEN (builder D).
+ * Storyboard: docs/storyboard-13.md › V3. Brief: docs/book/13-first-try.md. Book: Ch. 10, COMPUTER SECURITY
+ * (the 280-letter name in a 256-letter slot, 24 spill and 8 overwrite which code runs next; one in 18 billion
+ * billion; an attacker who understands the system better plucks it out; "the curse of edge cases"; every
+ * constraint we put on an AI is searched by the intelligence it hinders) + the 2026 event (lyrics.md › Facts added).
+ * The medium is LETTERPRESS on the engineer's page: a compositor's tray of 256 slots and the hacker's metal
+ * sorts (reversed letters, inked faces), a brass odometer on the desk, four rule trays, a newspaper clipping.
+ * THE GAP is x = 0 on the page: our login screen, our tests and the 2026 sealed test sit BEFORE (left); the
+ * smarter searcher and the rules it searches sit AFTER (right), where pre left "SMARTER THAN US".
+ *
+ * Shots (chosen by the FRAME's time; each keyed to its line's first word):
+ *   S1 TRAY   → "Twenty-four"   the empty tray (LOGIN SCREEN · NAME (256 LETTERS)); the hacker's sorts drop in,
+ *                               one per word, then a flood of A's; full on "two-fifty-six" (the pen marks 256
+ *                               SLOTS), and the 257th teeters on the rim. The slip lands.
+ *   S2 SPILL  → "One"           24 sorts tumble over the rim into the squares past it (MEMORY THE NAME SHOULD
+ *                               NEVER TOUCH); the last 8, the weird letters, land in NEXT on "eight", which
+ *                               floods machine blue and is stamped HIJACKED on "hijack"
+ *   S3 ODDS   → "Unless"        the brass odometer on the desk: its plaque reads the odds while the wheels spin
+ *                               (random guesses); three guesses stop, NEXT re-rolls, CRASH ×3
+ *   S4 FIND   → "Every"         a blue light (something smarter) rises right of the line, crosses it, goes
+ *                               straight to the odometer and locks the wheels one by one; NEXT takes the weird
+ *                               letters again; FOUND · FIRST TRY
+ *   S5 RULES  → "Don't"         across the line: four rule trays land (SHARED.rules), the AI's glow over them
+ *   S6 CRACK  → "Twenty"        blue sorts flood tray 1 on "smarter", tray 3 on "humans"; the light feels along
+ *                               the other two, and on "crack" they spill too; the slip
+ *   S7 2026   → "Found"         back left: the 2026 clipping slaps down; the pen draws the sealed box, the AIs a
+ *                               blue point inside it
+ *   S8 HOLE   → end             push into the box's right side: a skip in the pen line nobody saw; the blue line
+ *                               feels along the walls, slips out through it and runs to the red line; pull back
+ * Words: copy.ts V3 (+ SHARED.overflow, SHARED.rules, SHARED.tries). Word times: v3-time.ts. Type, trays,
+ * sorts: v3-type.ts. Odometer: v3-odometer.ts. Art: v3-art.ts. Edit map: ../EDIT.md (D · V3).
+ */
+
+// ---------------------------------------------------------------- tweakables (page cm, z out of the paper; seconds)
+/** the 256-slot tray's grid centre */
+const TRAY = { x: -7.3, y: 1.6 };
+/** the rows of squares past the tray's front edge: A (16, the spill) and B (8, NEXT), their gaps below the rim */
+const ROW_A_DROP = 0.62;
+const ROW_B_DROP = 1.89;
+/** the brass odometer on the desk, left of the pad (its window faces the reader) */
+const ODO_AT = { x: -25.4, y: -6.4 };
+/** the odometer's front face (y) and the heights of its window and of its middle (page cm; the desk is z = -PAGE.padT) */
+const ODO_FACE_Y = ODO_AT.y - ODO.depth / 2;
+const ODO_WIN_Z = -PAGE.padT + ODO.plinthH + ODO.winAt;
+const ODO_MID_Z = -PAGE.padT + ODO.plinthH + ODO.height * 0.5;
+/** the winning number the smarter searcher locks (any 20 digits under 2^64) */
+const TARGET = '13079522640118375291';
+/** the four rule trays (8 × 8) on the AFTER side: grid centres */
+const RULES = [
+  { x: 3.85, y: 3.9 },
+  { x: 10.65, y: 3.9 },
+  { x: 3.85, y: -5.84 },
+  { x: 10.65, y: -5.84 },
+];
+/** the rule trays' rail (deeper than the login tray's, for a bigger card) */
+const RULE_RAIL = 1.7;
+/** the 2026 clipping, the sealed box beside it (its right side has the skip at skipY) and where the escape ends */
+const CLIP = { x: -10.1, y: -13.2, w: 8.0, h: 10.0, rot: 0.02 };
+const BOX = { x0: -5.5, y0: -15.0, x1: -2.6, y1: -11.0, skipY: -12.4 };
+const ESCAPE_END: [number, number] = [-0.22, -11.7];
+/** the typed slips: S1 (right of the line, cleared before the rule trays land), S4, S6 */
+const SLIP1 = { x: 7.0, y: -2.6, w: 12.0, h: 2.3, rot: -0.012 };
+const SLIP4 = { x: 7.0, y: -15.2, w: 12.0, h: 2.3, rot: 0.01 };
+const SLIP6 = { x: 7.0, y: -12.6, w: 12.4, h: 2.6, rot: -0.008 };
+/** stamps */
+const HIJACK_STAMP = { x: -4.6, y: -6.0, w: 4.4, h: 1.3, rot: -0.07 };
+const CRASH_STAMPS = [
+  { x: -11.2, y: -8.9, rot: -0.12 },
+  { x: -8.0, y: -9.7, rot: 0.08 },
+  { x: -10.6, y: -10.8, rot: -0.03 },
+];
+const FOUND_STAMP = { x: -4.4, y: -6.0, w: 5.0, h: 1.35, rot: 0.05 };
+/** the low raking key across the type (warm, from the left, casting real shadows); a soft fill on the odometer's face */
+const RAKE = { pos: [-44, 9, 9], aim: [-6, -1, 0], color: 0xffe4c4, intensity: 6500 };
+const ODO_FILL = { pos: [-18, -30, 10], color: 0xffe9d0, intensity: 900 };
+/** the lamp's dimmer during v3 (so the raking light reads) */
+const LAMP_DIM = 0.5;
+/** the searcher: where it rises (right of the line) */
+const SEARCH_FROM = new THREE.Vector3(7.5, -9.5, 3.2);
+/** the AI's glow over the rule trays */
+const AI_GLOW = new THREE.Vector3(7.25, 0.4, 6.5);
+/** where the left TRIES counter was when ch2 ended (ch1 started it at 4,012 and ch2 counted on every beat) */
+const CH1_LEFT_BASE = 4012;
+
+interface St {
+  T: V3Times;
+  page: FtPage;
+  gap: FtGap;
+  atlas: GlyphAtlas;
+  tray: TypeTray;
+  main: Sorts;
+  land: number[];
+  spill: { rim: number; t0: number; t1: number; to: THREE.Vector3; from: THREE.Vector3 }[];
+  odo: Odometer;
+  rules: TypeTray[];
+  ruleSorts: Sorts;
+  ruleFill: { t0: number; dur: number; spill: number }[];
+  ruleSpillTo: THREE.Vector3[][];
+  wash: THREE.Mesh;
+  nextLight: THREE.PointLight;
+  stamps: Stamp[];
+  orb: THREE.Group;
+  orbLight: THREE.PointLight;
+  aiGlow: THREE.Group;
+  aiLight: THREE.PointLight;
+  dot: THREE.Mesh;
+  escape: Ink;
+  rake: THREE.SpotLight;
+  crashT: number[];
+  weird: number[];
+  payload: number[];
+  fill: number;
+  lockT: number[];
+}
+const ST = new WeakMap<SectionCtx, St>();
+
+type ShotId = 'S1' | 'S2' | 'S3' | 'S4' | 'S5' | 'S6' | 'S7' | 'S8';
+function shotAt(T: V3Times, ft: number): { s: ShotId; a: number; b: number } {
+  const cuts: [ShotId, number][] = [
+    ['S1', -1e9],
+    ['S2', T.l2 - 0.05],
+    ['S3', T.l3 - 0.06],
+    ['S4', T.l4 - 0.06],
+    ['S5', T.l5 - 0.06],
+    ['S6', T.l6 - 0.06],
+    ['S7', T.l7 - 0.06],
+    ['S8', T.l8 - 0.06],
+  ];
+  let i = 0;
+  while (i + 1 < cuts.length && ft >= cuts[i + 1][1]) i++;
+  return { s: cuts[i][0], a: i === 0 ? T.start - 0.6 : cuts[i][1], b: cuts[i + 1]?.[1] ?? T.end + 0.5 };
+}
+
+// ---------------------------------------------------------------- cameras (page-local cm)
+interface View {
+  pos: THREE.Vector3;
+  target: THREE.Vector3;
+  fov: number;
+}
+/**
+ * Frame a w × h page-cm region centred at c, from direction `dir` (toward the camera), above the lyric band:
+ * `low` = the share of the frame height kept clear at the bottom for the lyrics.
+ */
+function frame(cin: Cinema, c: [number, number, number], w: number, h: number, dir: [number, number, number], o: { fovL?: number; fovP?: number; low?: number } = {}) {
+  const fov = cin.portrait ? o.fovP ?? 48 : o.fovL ?? 34;
+  const low = o.low ?? 0.3;
+  const aspect = cin.W / cin.H;
+  const vf = THREE.MathUtils.degToRad(fov);
+  const hf = 2 * Math.atan(Math.tan(vf / 2) * aspect);
+  const d = Math.max(w / 2 / Math.tan(hf / 2), h / 2 / (Math.tan(vf / 2) * (1 - low)));
+  const D = new THREE.Vector3(...dir).normalize();
+  const f = D.clone().negate();
+  const right = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 0, 1)).normalize();
+  const up = new THREE.Vector3().crossVectors(right, f).normalize();
+  const target = new THREE.Vector3(...c).addScaledVector(up, -low * d * Math.tan(vf / 2));
+  return { pos: target.clone().addScaledVector(D, d), target, fov } as View;
+}
+function mix(a: View, b: View, u: number): View {
+  return { pos: a.pos.clone().lerp(b.pos, u), target: a.target.clone().lerp(b.target, u), fov: a.fov + (b.fov - a.fov) * u };
+}
+function shake(v: View, t: number, amp: number, seed = 0): View {
+  const s = new THREE.Vector3(noise1(t * 0.9, seed) + 0.4 * noise1(t * 2.7, seed + 1), noise1(t * 0.8, seed + 2) + 0.4 * noise1(t * 2.3, seed + 3), noise1(t * 0.7, seed + 4) * 0.5).multiplyScalar(amp);
+  return { pos: v.pos.clone().add(s), target: v.target.clone().addScaledVector(s, 0.5), fov: v.fov };
+}
+
+// ---------------------------------------------------------------- the left counter's value at v3's start (ch2's last click)
+function leftAtStart(ctx: SectionCtx) {
+  const m = ctx.clock.map;
+  const [c1] = ctx.clock.range('ch1');
+  const [c2, e2] = ctx.clock.range('ch2');
+  const lb2 = CH1_LEFT_BASE + Math.floor(m.timeToBeat(c2) - m.timeToBeat(c1));
+  const b0 = Math.ceil(m.timeToBeat(c2)), b1 = Math.floor(m.timeToBeat(e2 + 0.5));
+  return lb2 + (b1 - b0) + 1;
+}
+
+const _v = new THREE.Vector3();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const UP = new THREE.Quaternion();
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E0262B';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = v3Times(ctx);
+    const page = await FtPage.create(ctx.cin, { dim: () => LAMP_DIM });
+    page.writeHeader(-20, -10);
+    const gap = await FtGap.create(ctx.cin);
+    gap.placeOn(page);
+    const base = leftAtStart(ctx);
+    gap.left.click(T.start - 2, base);
+    // the random tester's tries (S3): the TRIES counter runs while the wheels spin
+    gap.left.spin(T.l3, T.l3End, base, base + 2600);
+    ctx.group.add(page.group);
+    const sheet = page.sheet;
+
+    // ------------------------------------------------ the letterpress
+    const payloadChars = Array.from(V3.name.payload);
+    const weirdChars = Array.from('¥£¢¤§¶ÆØÞßµ¿¡ÐÇÑÅÖÜÉ±×÷°¬¦®©¼½¾ðþæø');
+    const letters = Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789');
+    const atlas = glyphAtlas([V3.name.fill, ...letters, ...payloadChars, ...weirdChars]);
+    const fill = atlas.index(V3.name.fill);
+    const payload = payloadChars.map((ch) => atlas.index(ch));
+    const weird = weirdChars.map((ch) => atlas.index(ch));
+
+    const tray = new TypeTray(16, 16, { card: cardCanvas(V3.tray.head, V3.tray.label, 'try/v3/tray-card', { w: 7.14, h: 0.84 }), cardW: 0.62, seed: 3 });
+    tray.group.position.set(TRAY.x, TRAY.y, warpZ(TRAY.x, TRAY.y));
+    sheet.add(tray.group);
+    const N = SHARED.overflow.typed, SLOTS = SHARED.overflow.slots, HIJ = SHARED.overflow.hijack;
+    const main = new Sorts(N, atlas, { seed: 2 });
+    sheet.add(main.group);
+
+    // landing times: the first four on the first four words, then a flood that fills the case by "two-fifty-six"
+    const land: number[] = [T.hacker, T.types, T.types + 0.3, T.name];
+    const t0 = T.twoEighty - 0.05, t1 = T.twoFiftySix;
+    const rest = SLOTS - land.length;
+    // gaps that shrink fast to a steady stream (the rows race down the case)
+    const gaps: number[] = [];
+    for (let k = 0; k < rest; k++) gaps.push(0.006 + 0.12 * Math.pow(0.82, k));
+    const sum = gaps.reduce((a, b) => a + b, 0);
+    let acc = t0;
+    for (let k = 0; k < rest; k++) {
+      land.push(acc);
+      acc += (gaps[k] * (t1 - t0)) / sum;
+    }
+    // the spill: sort 257 teeters on the rim through "-six"; the rest follow on "Twenty-four"; the last 8 on "eight"
+    const P = TYPE.pitch;
+    const rimY = TRAY.y + tray.y0 + TYPE.rim / 2;
+    const rowAy = TRAY.y + tray.y0 - ROW_A_DROP, rowBy = TRAY.y + tray.y0 - ROW_B_DROP;
+    const colX = (c: number) => TRAY.x - tray.gridW / 2 + (c + 0.5) * P;
+    const spill: St['spill'] = [];
+    const SP = N - SLOTS;
+    for (let k = 0; k < SP; k++) {
+      const col = k < SP - HIJ ? k : k - (SP - HIJ);
+      const toY = k < SP - HIJ ? rowAy : rowBy;
+      let rim: number, s0: number;
+      if (k === 0) {
+        rim = T.twoFiftySix + 0.16;
+        s0 = T.l2 + 0.02;
+      } else if (k < SP - HIJ) {
+        rim = T.l2 + 0.05 + (k - 1) * 0.052;
+        s0 = rim + 0.06;
+      } else {
+        rim = T.eight - 0.16 + (k - (SP - HIJ)) * 0.042;
+        s0 = rim + 0.05;
+      }
+      const dur = 0.3;
+      spill.push({
+        rim,
+        t0: s0,
+        t1: s0 + dur,
+        from: new THREE.Vector3(colX(col), rimY + 0.05, tray.group.position.z + tray.topZ + 0.06),
+        to: new THREE.Vector3(colX(col) + (h2s(k, 1) - 0.5) * 0.04, toY, warpZ(colX(col), toY)),
+      });
+    }
+
+    // the squares past the rim, drawn on the page; their labels; the brace; the dimension along the case
+    const pre = -20;
+    page.ink(squareRow(16, TRAY.x - tray.gridW / 2, rowAy, P * 0.86, P), { t0: pre, t1: pre + 1, color: 'pencil', weight: 0.03 });
+    page.ink(squareRow(HIJ, TRAY.x - tray.gridW / 2, rowBy, P * 0.86, P), { t0: pre, t1: pre + 1, weight: 0.035 });
+    page.ink(rectStroke(TRAY.x - tray.gridW / 2 - 0.06, rowBy - P * 0.55, TRAY.x - tray.gridW / 2 + HIJ * P + 0.06, rowBy + P * 0.55), { t0: pre, t1: pre + 1, weight: 0.07 });
+    page.ink(V3.spillRow, { x: TRAY.x - tray.gridW / 2 + 0.05, y: rowAy - P * 0.5 - 0.36, size: 0.24, t0: pre, t1: pre + 1, color: 'pencil', weight: 0.03 });
+    page.ink(V3.next, { x: TRAY.x - tray.gridW / 2 + 0.05, y: rowBy - P * 0.55 - 0.42, size: 0.27, t0: pre, t1: pre + 1, weight: 0.04 });
+    page.ink(braceStrokes(-14.0, rowBy - P * 0.5, rowAy + P * 0.5, 0.3), { t0: T.spill, t1: T.spill + 0.25, weight: 0.035 });
+    page.ink(String(SHARED.overflow.spill), { x: -14.82, y: (rowAy + rowBy) / 2 - 0.15, size: 0.3, t0: T.spill + 0.2, t1: T.over, weight: 0.04 });
+    const dimX = TRAY.x - tray.gridW / 2 - TYPE.rim - 0.42;
+    const dy0 = TRAY.y - tray.gridH / 2, dy1 = TRAY.y + tray.gridH / 2;
+    const dim = page.ink([[[dimX, dy0], [dimX, dy1]], ...arrowStrokes([dimX, dy0 + 1], [dimX, dy0], 0.22).slice(1), ...arrowStrokes([dimX, dy1 - 1], [dimX, dy1], 0.22).slice(1)], { t0: T.planned - 0.1, t1: T.twoFiftySix + 0.12, weight: 0.03 });
+    const dimTxt = page.ink(V3.dimSlots, { x: dimX - 0.12, y: (dy0 + dy1) / 2, size: 0.28, rot: Math.PI / 2, align: 'center', t0: T.twoFiftySix + 0.12, t1: T.twoFiftySix + 0.6, weight: 0.035 });
+    page.penFollow(dim, { lead: 0.2, tail: 0.05 });
+    page.penFollow(dimTxt, { lead: 0.05, tail: 0.3 });
+
+    // the hijacked NEXT box floods blue
+    const washTex = mkTexture(washCanvas(512, 72, 4));
+    const wash = new THREE.Mesh(new THREE.PlaneGeometry(HIJ * P + 0.7, P * 1.7), new THREE.MeshBasicMaterial({ map: washTex, transparent: true, opacity: 0, depthWrite: false, color: new THREE.Color(1.2, 1.2, 1.2) }));
+    wash.position.set(TRAY.x - tray.gridW / 2 + (HIJ * P) / 2, rowBy, warpZ(TRAY.x - 10, rowBy) + 0.008);
+    wash.renderOrder = 2;
+    sheet.add(wash);
+
+    const stamps: Stamp[] = [];
+    stamps.push(page.stamp(V3.hijacked, { ...HIJACK_STAMP, t: T.hijack, seed: 21, until: T.l3 - 0.06 }));
+    const crashT = [T.never, T.stumble, T.blind];
+    CRASH_STAMPS.forEach((c, i) => stamps.push(page.stamp(V3.crash, { x: c.x, y: c.y, w: 3.6, h: 1.25, rot: c.rot, t: crashT[i], seed: 31 + i, until: T.l7 + 0.2 })));
+    stamps.push(page.stamp(V3.found, { ...FOUND_STAMP, t: T.find, tool: true, color: FT.machine, seed: 41 }));
+
+    // ------------------------------------------------ the odometer (on the desk, left of the pad)
+    const odo = new Odometer({ plaque: [V3.odometer.head, `${V3.odometer.one} ${SHARED.overflow.odds}`, `(${V3.odometer.plain})`], strip: [V3.odometer.guess, V3.odometer.maker], id: 'try/v3/odo' });
+    odo.group.position.set(ODO_AT.x, ODO_AT.y, -PAGE.padT);
+    sheet.add(odo.group);
+    // the searcher locks the wheels left to right through "Then it's the first thing it'll find"
+    const lockT = Array.from({ length: ODO.n }, (_, i) => T.then + 0.12 + (i * (T.find - 0.08 - (T.then + 0.12))) / (ODO.n - 1));
+
+    // ------------------------------------------------ the rule trays (AFTER side) and the AI's sorts
+    const rules = RULES.map((r, i) => {
+      const tr = new TypeTray(8, 8, { card: cardCanvas(V3.ruleHead(i), SHARED.rules[i], `try/v3/rule${i}`, { w: 5.3, h: RULE_RAIL * 0.7 }), cardW: 0.92, rail: RULE_RAIL, seed: 10 + i });
+      tr.group.position.set(r.x, r.y, warpZ(r.x, r.y));
+      sheet.add(tr.group);
+      return tr;
+    });
+    const RS = 64 + 8;
+    const ruleSorts = new Sorts(4 * RS, atlas, { seed: 5 });
+    sheet.add(ruleSorts.group);
+    // tray 1 on "smarter", tray 3 on "humans", trays 2 and 4 on "crack"
+    const ruleFill = [
+      { t0: T.l6 + 0.02, dur: 0.34, spill: T.smarter6 + 0.05 },
+      { t0: T.crack - 0.4, dur: 0.34, spill: T.crack },
+      { t0: T.wait + 0.02, dur: 0.34, spill: T.humans + 0.06 },
+      { t0: T.crack - 0.36, dur: 0.34, spill: T.crack + 0.04 },
+    ];
+    const ruleSpillTo = rules.map((tr, j) =>
+      Array.from({ length: 8 }, (_, k) => {
+        const x = RULES[j].x + (h2s(j * 9 + k, 2) - 0.5) * tr.gridW * 1.05;
+        const y = RULES[j].y + tr.y0 - 0.45 - h2s(j * 9 + k, 3) * 1.1;
+        return new THREE.Vector3(x, y, warpZ(x, y));
+      }),
+    );
+
+    // ------------------------------------------------ the AI: the searcher's light, the glow over the rules
+    const orb = new THREE.Group();
+    for (let k = 0; k < 3; k++) {
+      const sp = glowSprite([1.6, 0.55, 0.22][k]);
+      sp.scale.setScalar([0.9, 2.2, 4.6][k]);
+      orb.add(sp);
+    }
+    sheet.add(orb);
+    const orbLight = new THREE.PointLight(0x3d7bff, 0, 14, 2);
+    sheet.add(orbLight);
+    const aiGlow = new THREE.Group();
+    for (let k = 0; k < 4; k++) {
+      const sp = glowSprite(0.32 * (1 - k * 0.15));
+      sp.scale.setScalar(12 + k * 5);
+      sp.position.set((k % 2 ? 1 : -1) * k * 0.6, (k % 3) * 0.5, k * 0.8);
+      aiGlow.add(sp);
+    }
+    aiGlow.position.copy(AI_GLOW);
+    sheet.add(aiGlow);
+    const aiLight = new THREE.PointLight(0x3d7bff, 0, 0, 1.6);
+    aiLight.position.copy(AI_GLOW);
+    sheet.add(aiLight);
+
+    // ------------------------------------------------ the slips
+    page.paper(slipDraw(V3.slip1, 'try/v3/slip1'), { ...SLIP1, t: T.letters, until: T.l5 - 0.1, tape: 'corners', curl: 0.02, drop: 0.3 });
+    page.paper(slipDraw(V3.slip4, 'try/v3/slip4'), { ...SLIP4, t: T.smarter, until: T.l7, tape: 'corners', curl: 0.02, drop: 0.3 });
+    page.paper(slipDraw(V3.slip6, 'try/v3/slip6'), { ...SLIP6, t: T.looking, tape: 'corners', curl: 0.02, drop: 0.3 });
+
+    // ------------------------------------------------ 2026: the clipping, the sealed box, the skip, the escape
+    page.paper(clipping2026Draw(V3.clip), { ...CLIP, t: T.l7 + 0.05, tape: 'corners', stock: 'newsprint', px: 90, curl: 0.12, drop: 0.32 });
+    const box = page.ink(boxWithSkip(BOX.x0, BOX.y0, BOX.x1, BOX.y1, BOX.skipY, 0.09), { t0: T.ais, t1: T.test + 0.3, weight: 0.05 });
+    page.penFollow(box, { lead: 0.25, tail: 0.1 });
+    const boxLbl = page.ink(V3.box, { x: (BOX.x0 + BOX.x1) / 2, y: BOX.y1 + 0.35, size: 0.34, align: 'center', t0: T.sealed, t1: T.tight + 0.25, weight: 0.045 });
+    page.penFollow(boxLbl, { lead: 0.1, tail: 0.3 });
+    const noteY = BOX.y0 - 0.95;
+    const note = page.ink(V3.hole, { x: (BOX.x0 + BOX.x1) / 2 + 0.6, y: noteY, size: 0.28, align: 'center', t0: T.nobody, t1: T.knew + 0.3, weight: 0.04, color: 'red' });
+    page.ink(arrowStrokes([BOX.x1 - 0.2, noteY + 0.42], [BOX.x1 + 0.05, BOX.skipY - 0.22], 0.2), { t0: T.knew + 0.3, t1: T.knew + 0.55, weight: 0.035, color: 'red' });
+    page.penFollow(note, { lead: 0.15, tail: 0.35 });
+    const start: [number, number] = [(BOX.x0 + BOX.x1) / 2, (BOX.y0 + BOX.y1) / 2 - 0.3];
+    const escape = page.ink(escapeStrokes(start, [BOX.x1, BOX.skipY], ESCAPE_END, BOX), { t0: T.l8 - 0.1, t1: T.outsideEnd, weight: 0.05, color: FT.machine, liftCost: 0 });
+    const dot = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), glowMaterial(2.6));
+    dot.renderOrder = 8;
+    sheet.add(dot);
+
+    // ------------------------------------------------ the raking key (real shadows across the type)
+    const rake = new THREE.SpotLight(RAKE.color, 0, 0, 0.62, 0.55, 2);
+    rake.position.set(RAKE.pos[0], RAKE.pos[1], RAKE.pos[2]);
+    rake.target.position.set(RAKE.aim[0], RAKE.aim[1], RAKE.aim[2]);
+    rake.castShadow = true;
+    rake.shadow.mapSize.set(2048, 2048);
+    rake.shadow.camera.near = 5;
+    rake.shadow.camera.far = 120;
+    rake.shadow.bias = -0.0002;
+    rake.shadow.normalBias = 0.02;
+    rake.shadow.radius = 3;
+    sheet.add(rake, rake.target);
+    const odoFill = new THREE.SpotLight(ODO_FILL.color, ODO_FILL.intensity, 0, 0.35, 0.8, 2);
+    odoFill.position.set(ODO_FILL.pos[0], ODO_FILL.pos[1], ODO_FILL.pos[2]);
+    odoFill.target.position.set(ODO_AT.x, ODO_AT.y, 1);
+    sheet.add(odoFill, odoFill.target);
+    // the hijacked NEXT box's own blue light (it lights the sorts standing in it)
+    const nextLight = new THREE.PointLight(0x3d7bff, 0, 5, 2);
+    nextLight.position.set(TRAY.x - tray.gridW / 2 + (HIJ * P) / 2, rowBy - 0.9, 1.4);
+    sheet.add(nextLight);
+    // the page and the desk take the shadows
+    page.group.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) o.receiveShadow = true;
+    });
+    for (const g of [odo.group]) g.traverse((o) => ((o as THREE.Mesh).isMesh ? ((o.castShadow = true), (o.receiveShadow = true)) : 0));
+
+    ST.set(ctx, { T, page, gap, atlas, tray, main, land, spill, odo, rules, ruleSorts, ruleFill, ruleSpillTo, wash, nextLight, stamps, orb, orbLight, aiGlow, aiLight, dot, escape, rake, crashT, weird, payload, fill, lockT });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx, sub: SubFrame) {
+    const s = ST.get(ctx)!;
+    const { cin } = ctx;
+    const { T, page } = s;
+    const t = sub.t;
+    cin.camera.near = FT_CAM.near;
+    cin.camera.far = FT_CAM.far;
+    cin.renderer.shadowMap.enabled = true;
+    cin.scene.background = new THREE.Color(0x020203);
+    page.update(t);
+    s.gap.update(t);
+    s.rake.intensity = RAKE.intensity * page.lamp(t);
+
+    poseMain(s, t);
+    poseOdometer(s, t);
+    poseRules(s, t);
+    const searcher = poseAI(s, t);
+
+    // ------------------------------------------------ camera
+    const sh = shotAt(T, sub.frameT);
+    const kick = ctx.clock.audio.kickP(t) ?? 0;
+    const impact = s.stamps.reduce((m, st) => Math.max(m, st.impact(t)), 0);
+    const L = 0.3;
+    let v: View;
+    let ap = 0.1;
+    if (sh.s === 'S1') {
+      // macro on the first slots and the card, then crane up and back as the flood fills the case
+      const a = frame(cin, [TRAY.x - 3.6, TRAY.y + 4.6, 0.9], 6.5, 4.2, [0.18, -0.75, 0.62], { fovL: 30, fovP: 40, low: L });
+      const b = frame(cin, [TRAY.x + 2.4, TRAY.y - 2.2, 0.4], 20, 15.5, [0.05, -0.62, 0.8], { fovL: 32, fovP: 46, low: L });
+      const u = minJerk(seg(t, T.twoEighty - 0.3, T.twoFiftySix - 0.1));
+      v = mix(a, b, u);
+      ap = 0.11 - 0.05 * u;
+    } else if (sh.s === 'S2') {
+      // low along the front rim: the spill tumbles toward us; then up over NEXT for "eight" and "hijack"
+      const a = frame(cin, [TRAY.x + 0.5, TRAY.y + s.tray.y0 - 0.9, 0.5], 13, 6.5, [0.32, -0.8, 0.42], { fovL: 32, fovP: 46, low: L });
+      const b = frame(cin, [TRAY.x - 1.4, TRAY.y + s.tray.y0 - 2.2, 0.4], 12.5, 5.6, [0.08, -0.52, 0.85], { fovL: 32, fovP: 46, low: L });
+      v = mix(a, b, minJerk(seg(t, T.over - 0.1, T.eight + 0.2)));
+      ap = 0.08;
+    } else if (sh.s === 'S3') {
+      if (sub.frameT < T.never - 0.14) {
+        // the whole odometer, its plaque reading the odds as they're sung (a slow push in)
+        const a = frame(cin, [ODO_AT.x, ODO_FACE_Y, ODO_MID_Z], 19.5, 7.4, [0.06, -1, 0.4], { fovL: 30, fovP: 40, low: L });
+        const b = frame(cin, [ODO_AT.x + 0.5, ODO_FACE_Y, ODO_MID_Z], 17.8, 6.8, [0.02, -1, 0.36], { fovL: 30, fovP: 40, low: L });
+        v = mix(a, b, seg(t, sh.a, T.never));
+      } else {
+        // cut: the odometer's end and the page beside it, where each random guess crashes
+        const a = frame(cin, [-17.5, -7.8, 0.8], 24, 10, [0.25, -0.82, 0.62], { fovL: 32, fovP: 50, low: L });
+        const b = frame(cin, [-16.5, -7.9, 0.8], 22, 9.2, [0.22, -0.82, 0.64], { fovL: 32, fovP: 50, low: L });
+        v = mix(a, b, seg(t, T.never - 0.14, sh.b));
+      }
+      ap = 0.07;
+    } else if (sh.s === 'S4') {
+      if (sub.frameT < T.searching - 0.04) {
+        // right of the line: the light rises (the slip lands on "smarter")
+        const a = frame(cin, [5.6, -11.0, 1.2], 15, 9, [-0.18, -0.78, 0.6], { fovL: 32, fovP: 48, low: L });
+        const b = frame(cin, [5.2, -11.4, 1.4], 13.6, 8.2, [-0.16, -0.76, 0.62], { fovL: 32, fovP: 48, low: L });
+        v = mix(a, b, seg(t, sh.a, T.searching));
+      } else if (sub.frameT < T.then - 0.04) {
+        // cut wide and high: it goes straight across the line, over the page, to the odometer
+        v = frame(cin, [-12.5, -6.5, 0.5], 46, 15, [0.0, -0.55, 0.84], { fovL: 34, fovP: 54, low: L });
+      } else if (sub.frameT < T.find - 0.04) {
+        // cut close: ride along the wheels as they lock, left to right
+        const a = frame(cin, [ODO_AT.x - 5.2, ODO_FACE_Y, ODO_WIN_Z + 0.5], 9.5, 3.8, [0.12, -1, 0.3], { fovL: 30, fovP: 40, low: L });
+        const b = frame(cin, [ODO_AT.x + 5.2, ODO_FACE_Y, ODO_WIN_Z + 0.5], 9.5, 3.8, [-0.08, -1, 0.3], { fovL: 30, fovP: 40, low: L });
+        v = mix(a, b, minJerk(seg(t, T.then, T.find)));
+      } else {
+        // FOUND: the locked number, NEXT blue again, the stamp
+        const a = frame(cin, [-15.0, -6.6, 0.8], 24, 9.5, [0.16, -0.84, 0.6], { fovL: 32, fovP: 50, low: L });
+        const b = frame(cin, [-14.4, -6.6, 0.8], 22.5, 9, [0.14, -0.84, 0.62], { fovL: 32, fovP: 50, low: L });
+        v = mix(a, b, seg(t, T.find - 0.04, sh.b));
+      }
+      ap = 0.07;
+    } else if (sh.s === 'S5') {
+      // across the line: the right half, the four rule trays landing
+      const a = frame(cin, [-2.5, 0.5, 0.5], 22, 16, [0.05, -0.7, 0.72], { fovL: 32, fovP: 50, low: L });
+      const b = frame(cin, [7.2, 1.2, 0.5], 18, 17, [0.0, -0.62, 0.8], { fovL: 32, fovP: 50, low: L });
+      v = mix(a, b, minJerk(seg(t, sh.a, T.give)));
+    } else if (sh.s === 'S6') {
+      const r1 = RULES[0], r3 = RULES[2];
+      const a = frame(cin, [r1.x, r1.y - 1.2, 0.6], 9, 8.5, [0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
+      const b = frame(cin, [r3.x, r3.y - 1.2, 0.6], 9, 8.5, [0.1, -0.7, 0.72], { fovL: 32, fovP: 48, low: L });
+      const c = frame(cin, [7.2, -1.8, 0.5], 18, 19, [0.0, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
+      const u1 = minJerk(seg(t, T.smarter6 + 0.25, T.wait + 0.1));
+      const u2 = minJerk(seg(t, T.humans + 0.4, T.looking + 0.3));
+      v = mix(mix(a, b, u1), c, u2);
+    } else if (sh.s === 'S7') {
+      // whip back left: the clipping and the sealed box beside it
+      const a = frame(cin, [-7.8, -12.6, 0.3], 15.5, 11, [0.08, -0.65, 0.76], { fovL: 32, fovP: 50, low: L });
+      const b = frame(cin, [-6.4, -12.6, 0.3], 13.5, 9.6, [0.04, -0.6, 0.8], { fovL: 32, fovP: 50, low: L });
+      v = mix(a, b, minJerk(seg(t, sh.a, sh.b)));
+    } else {
+      // push into the skip; the escape; pull back over the whole page for the tail
+      const a = frame(cin, [BOX.x1 - 0.6, BOX.skipY + 0.2, 0.1], 4.6, 3.0, [0.25, -0.62, 0.74], { fovL: 30, fovP: 40, low: L });
+      const b = frame(cin, [(BOX.x1 + ESCAPE_END[0]) / 2 - 1.2, -12.6, 0.2], 9, 6, [0.1, -0.62, 0.78], { fovL: 30, fovP: 44, low: L });
+      const c = frame(cin, [-8, -3, 0.5], 42, 30, [0.05, -0.55, 0.84], { fovL: 34, fovP: 52, low: L });
+      const u1 = minJerk(seg(t, sh.a, T.hole + 0.1));
+      const u2 = minJerk(seg(t, T.hacked - 0.2, T.outside + 0.1));
+      const u3 = minJerk(seg(t, T.outsideEnd + 0.1, T.end - 0.1));
+      v = mix(mix(mix(frame(cin, [-6.4, -12.6, 0.3], 13.5, 9.6, [0.04, -0.6, 0.8], { fovL: 32, fovP: 50, low: L }), a, u1), b, u2), c, u3);
+      ap = 0.1 - 0.05 * u3;
+    }
+    void searcher;
+    v = shake(v, t, 0.03 + 0.12 * impact, 13);
+    v.pos.addScaledVector(new THREE.Vector3(0, 0, -1), kick * 0.04);
+    const pos = page.sheet.localToWorld(v.pos.clone());
+    const tgt = page.sheet.localToWorld(v.target.clone());
+    cin.shot(pos, tgt, { fov: v.fov, aperture: ap });
+
+    deskGrade(cin.grade, 1);
+    cin.grade.contrast = 1.16;
+  },
+
+  lyrics: (ctx) => {
+    const T = ST.get(ctx)?.T;
+    const ft = ctx.clock.t;
+    const dark = T ? ['S3', 'S4'].includes(shotAt(T, ft).s) : false;
+    return { ...(dark ? SPACE : VOICES), place: 'low', scale: ctx.cin.portrait ? 1.3 : 1.15 };
+  },
 };
 export default section;
+
+// ---------------------------------------------------------------- posing
+function h2s(a: number, b: number) {
+  const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+/** the hacker's 280 sorts: dropped into the case, the 257th teetering, 24 tumbling over the rim, NEXT re-rolled */
+function poseMain(s: St, t: number) {
+  const { T, tray, main, land, spill, payload, fill, weird, crashT } = s;
+  const SLOTS = SHARED.overflow.slots;
+  const HIJ = SHARED.overflow.hijack;
+  const N = SHARED.overflow.typed;
+  for (let i = 0; i < SLOTS; i++) {
+    const rest = tray.slot(i, _v).add(tray.group.position).clone();
+    const p = dropPose(t, land[i], rest, { seed: i, h: i < 4 ? 4.5 : 2.8, fall: i < 4 ? 0.2 : 0.13 });
+    if (!p) main.hide(i);
+    else main.set(i, p.pos, p.q, fill, 0);
+  }
+  for (let k = 0; k < spill.length; k++) {
+    const i = SLOTS + k;
+    const sp = spill[k];
+    const isNext = k >= spill.length - HIJ;
+    let glyph = i >= N - HIJ ? payload[i - (N - HIJ)] : fill;
+    let ink = isNext ? 1 : 0;
+    // onto the rim (it drops there first), then over
+    let pose: { pos: THREE.Vector3; q: THREE.Quaternion } | null;
+    if (t < sp.t0) {
+      pose = dropPose(t, sp.rim, sp.from, { seed: i, h: 2.6, fall: 0.13 });
+      if (pose && k === 0 && t > sp.rim + 0.15) {
+        // the 257th teeters: rocking on the rim's edge, over the drop
+        const a = t - sp.rim;
+        _e.set(-0.18 - 0.12 * Math.sin(a * 9) * Math.exp(-a * 0.4), 0, 0.03);
+        pose.q = new THREE.Quaternion().setFromEuler(_e);
+        pose.pos.y -= 0.12;
+      }
+    } else pose = tumblePose(t, sp.t0, sp.t1, sp.from, sp.to, { seed: i, arc: 0.9 });
+    if (!pose) {
+      main.hide(i);
+      continue;
+    }
+    // S3: the random tester re-rolls the 8 in NEXT (each guess a flip to random letters, in black: CRASH); S4: the
+    // smarter searcher sets them to the one that works (blue again)
+    if (isNext && t > T.l3 - 0.06) {
+      const j = k - (spill.length - HIJ);
+      const rollStart = T.l3 + 0.1;
+      if (t < s.lockT[s.lockT.length - 1] + 0.08) {
+        // which guess is showing
+        const guesses = [rollStart, ...crashT];
+        let g = 0;
+        for (let q = 0; q < guesses.length; q++) if (t >= guesses[q] - 0.1) g = q;
+        const flip = guesses.map((gt) => seg(t, gt - 0.1, gt)).reduce((m, u) => (u > 0 && u < 1 ? u : m), 0);
+        glyph = weird[Math.floor(h2s(j * 7 + g * 13, 5) * weird.length)];
+        ink = 0;
+        if (flip > 0) {
+          _e.set(flip * Math.PI * 2, 0, 0);
+          pose.q.multiply(_q.setFromEuler(_e));
+          pose.pos.z += 0.5 * Math.sin(flip * Math.PI);
+        }
+        // between the guesses after "blind", they keep rolling until the searcher locks them
+        if (t > T.l3End) {
+          const r = (t * 9 + j * 0.37) % 1;
+          glyph = weird[Math.floor(h2s(j * 3 + Math.floor(t * 9), 6) * weird.length)];
+          _e.set(r * Math.PI * 2, 0, 0);
+          pose.q.multiply(_q.setFromEuler(_e));
+          pose.pos.z += 0.35 * Math.sin(r * Math.PI);
+        }
+      } else {
+        const lk = s.lockT[s.lockT.length - 1] + 0.08;
+        const u = seg(t, lk, lk + 0.12);
+        glyph = payload[j];
+        ink = 1;
+        if (u < 1) {
+          _e.set((1 - u) * Math.PI, 0, 0);
+          pose.q.multiply(_q.setFromEuler(_e));
+        }
+      }
+    }
+    main.set(i, pose.pos, pose.q, glyph, ink);
+  }
+  main.commit();
+  // the blue: on "hijack" (until the random guesses), then again from FOUND
+  const hij = seg(t, T.hijack - 0.06, T.hijack + 0.12) * (1 - seg(t, T.l3 + 0.05, T.l3 + 0.25));
+  const fnd = seg(t, T.find - 0.05, T.find + 0.15);
+  const blue = Math.max(hij, fnd);
+  (s.wash.material as THREE.MeshBasicMaterial).opacity = 0.75 * blue;
+  s.nextLight.intensity = 14 * blue;
+  main.uBlueGlow.value = 0.15 + 0.55 * blue;
+}
+
+/** the odometer: still until "One"; random guesses that stop on "never", "stumble", "blind" (CRASH); then locked */
+function poseOdometer(s: St, t: number) {
+  const { T, odo, crashT, lockT } = s;
+  for (let i = 0; i < ODO.n; i++) {
+    let val = 0;
+    if (t > T.l3 - 0.2) {
+      // the guess segments: from a random number at each stop to the next, with whole turns between (the right
+      // wheels turn more)
+      const stops = [T.l3 - 0.2, ...crashT, lockT[i]];
+      const digit = (g: number) => Math.floor(h2s(i * 31 + g * 17, 9) * 10);
+      let k = 0;
+      while (k + 1 < stops.length && t >= stops[k + 1]) k++;
+      if (k >= stops.length - 1) val = Number(TARGET[i]);
+      else {
+        const a = stops[k], b = stops[k + 1];
+        const from = k === 0 ? 0 : digit(k);
+        const isLock = k === stops.length - 2;
+        const to = isLock ? Number(TARGET[i]) : digit(k + 1);
+        const turns = (isLock ? 3 : 1) + Math.floor(1 + (i / ODO.n) * 4 + h2s(i, k) * 2);
+        const span = turns * 10 + ((to - from + 10) % 10);
+        const dur = b - a;
+        const hold = isLock ? 0 : Math.min(0.1, dur * 0.25);
+        const u = seg(t, a + hold, b);
+        // accelerate out of a stop and decelerate into the next; the lock lands with a little overshoot
+        const e = isLock ? easeOutBack(Math.min(1, seg(t, b - 0.18, b)) ) * 0.18 + 0.82 * Math.min(1, u / 0.82) : u * u * (3 - 2 * u);
+        val = from + span * Math.min(e, 1.05);
+      }
+    }
+    odo.set(i, val);
+  }
+}
+
+/** the rule trays land on "rule / give / AI / login"; the AI's blue sorts flood them and spill */
+function poseRules(s: St, t: number) {
+  const { T, rules, ruleSorts, ruleFill, ruleSpillTo, atlas, weird } = s;
+  const landT = [T.rule, T.give, T.ai, T.login];
+  rules.forEach((tr, j) => {
+    const r = RULES[j];
+    const u = seg(t, landT[j] - 0.3, landT[j]);
+    tr.group.visible = t >= landT[j] - 0.3;
+    const fall = 1 - u * u;
+    const settle = t > landT[j] ? Math.exp(-(t - landT[j]) / 0.06) * Math.sin((t - landT[j]) * 45) * 0.12 : 0;
+    tr.group.position.set(r.x, r.y + fall * 3, warpZ(r.x, r.y) + fall * 12 + Math.abs(settle));
+    tr.group.rotation.set(fall * 0.3, -fall * 0.2, fall * 0.25);
+  });
+  const RS = 72;
+  const glyphFor = (n: number) => {
+    // the AI's sorts: letters and odd glyphs in blue ink
+    const all = atlas.chars.length;
+    const pick = Math.floor(h2s(n, 4) * all);
+    return h2s(n, 8) < 0.35 ? weird[pick % weird.length] : pick;
+  };
+  rules.forEach((tr, j) => {
+    const f = ruleFill[j];
+    for (let i = 0; i < 64; i++) {
+      const n = j * RS + i;
+      const tl = f.t0 + (i / 63) * f.dur;
+      if (!tr.group.visible) {
+        ruleSorts.hide(n);
+        continue;
+      }
+      const rest = tr.slot(i, _v).add(tr.group.position).clone();
+      const p = dropPose(t, tl, rest, { seed: n, h: 4.5, fall: 0.12 });
+      if (!p) ruleSorts.hide(n);
+      else ruleSorts.set(n, p.pos, p.q, glyphFor(n), 1);
+    }
+    for (let k = 0; k < 8; k++) {
+      const n = j * RS + 64 + k;
+      const t0 = f.spill + k * 0.035;
+      const from = new THREE.Vector3(r0(tr, k), tr.group.position.y + tr.y0 + TYPE.rim / 2, tr.group.position.z + tr.topZ + 0.06);
+      const p = t < t0 - 0.12 ? null : t < t0 ? dropPose(t, t0, from, { seed: n, h: 2.5, fall: 0.12 }) : tumblePose(t, t0, t0 + 0.32, from, ruleSpillTo[j][k], { seed: n, arc: 0.8 });
+      if (!p) ruleSorts.hide(n);
+      else {
+        if (t > t0 + 0.32) p.q.multiply(_q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), (h2s(n, 3) - 0.5) * 1.4));
+        ruleSorts.set(n, p.pos, p.q, glyphFor(n), 1);
+      }
+    }
+  });
+  ruleSorts.commit();
+  ruleSorts.uBlueGlow.value = 0.45;
+}
+function r0(tr: TypeTray, k: number) {
+  return tr.group.position.x - tr.gridW / 2 + (k + 0.5) * TYPE.pitch;
+}
+
+/** the AI: the searcher's light (S4), the glow over the rules (S5–S6), the edge search, the point in the box (S7–S8) */
+function poseAI(s: St, t: number) {
+  const { T, orb, orbLight, aiGlow, aiLight, odo, dot, escape } = s;
+  const odoL = new THREE.Vector3(ODO_AT.x + odo.wheelX(0), ODO_FACE_Y - 0.7, ODO_WIN_Z + 0.1);
+  const odoR = new THREE.Vector3(ODO_AT.x + odo.wheelX(ODO.n - 1), odoL.y, odoL.z);
+  let p: THREE.Vector3 | null = null;
+  let k = 0;
+  if (t > T.l4 - 0.2 && t < T.l5 + 0.4) {
+    // rise right of the line, then straight to the odometer's first wheel, then along the wheels as they lock
+    const rise = seg(t, T.l4 - 0.2, T.smarter);
+    k = rise * (1 - seg(t, T.l5, T.l5 + 0.4));
+    const hover = SEARCH_FROM.clone().add(new THREE.Vector3(0.4 * Math.sin(t * 3.1), 0.3 * Math.sin(t * 2.3), 0.6 * (1 - rise)));
+    if (t < T.searching) p = hover;
+    else if (t < s.lockT[0]) p = hover.lerp(odoL, minJerk(seg(t, T.searching, s.lockT[0])));
+    else if (t < s.lockT[ODO.n - 1]) {
+      const u = seg(t, s.lockT[0], s.lockT[ODO.n - 1]);
+      p = odoL.clone().lerp(odoR, u);
+    } else p = odoR.clone().add(new THREE.Vector3(0, -0.4, 0.8 * seg(t, T.find, T.l5)));
+  } else if (t >= T.looking - 0.1 && t < T.crack + 0.3) {
+    // feeling along the edges of trays 2 and 4 for the crack
+    const u = seg(t, T.looking - 0.1, T.crack);
+    const r2 = RULES[1], r4 = RULES[3];
+    const pts = [
+      new THREE.Vector3(r2.x - 3.3, r2.y + 3.9, 1.0),
+      new THREE.Vector3(r2.x + 3.3, r2.y + 3.9, 1.0),
+      new THREE.Vector3(r2.x + 3.3, r2.y - 3.2, 1.0),
+      new THREE.Vector3(r4.x + 3.3, r4.y + 3.9, 1.0),
+      new THREE.Vector3(r4.x + 3.3, r4.y - 3.2, 1.0),
+      new THREE.Vector3(r4.x - 3.3, r4.y - 3.2, 1.0),
+    ];
+    const f = u * (pts.length - 1);
+    const i = Math.min(pts.length - 2, Math.floor(f));
+    p = pts[i].clone().lerp(pts[i + 1], f - i);
+    k = 0.8 * seg(t, T.looking - 0.1, T.looking + 0.1) * (1 - seg(t, T.crack + 0.1, T.crack + 0.3));
+  }
+  orb.visible = !!p && k > 0.001;
+  if (p) {
+    orb.position.copy(p);
+    orbLight.position.copy(p);
+  }
+  orb.children.forEach((c) => (((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = k * (0.9 + 0.1 * Math.sin(t * 17))));
+  orbLight.intensity = 40 * k;
+  // the glow over the rules
+  const g = seg(t, T.l5 - 0.2, T.rule + 0.2) * (1 - seg(t, T.l7 - 0.1, T.l7 + 0.2));
+  aiGlow.visible = g > 0.001;
+  aiGlow.children.forEach((c, i) => (((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = g * (0.8 + 0.2 * Math.sin(t * 2.7 + i))));
+  aiLight.intensity = 160 * g;
+  // the AIs in the sealed box: a blue point that rides the escape's pen tip
+  const shown = t > T.ais - 0.1;
+  dot.visible = shown;
+  if (shown) {
+    const pe = escape.penAt(Math.max(t, escape.t0));
+    dot.position.set(pe.x, pe.y, warpZ(pe.x, pe.y) + 0.03);
+    const a = seg(t, T.ais - 0.1, T.ais + 0.15);
+    dot.scale.setScalar((0.55 + 0.45 * a) * (1 + 0.08 * Math.sin(t * 9)));
+    (dot.material as THREE.MeshBasicMaterial).opacity = a;
+  }
+  return p;
+}
+void UP;
+void clamp01;

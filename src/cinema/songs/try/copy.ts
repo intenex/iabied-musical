@@ -210,6 +210,65 @@ export const CH2 = {
 
 // ============================================================== D · V3 (builder D)
 
+/**
+ * V3 · 96.9–125.8 (sections/v3.ts). SETUP (drawn into textures and inked at
+ * load: reload to see edits). The login screen as LETTERPRESS: a compositor's
+ * tray of 256 slots, the hacker's 280 metal sorts, 24 spilling past its edge and
+ * 8 landing on NEXT; the odds as a brass odometer; the rules as four more trays;
+ * the 2026 clipping. The numbers are SHARED.overflow, the rules SHARED.rules
+ * (src: book Ch. 10, COMPUTER SECURITY; brief › Facts).
+ */
+export const V3 = {
+  /** S1 TRAY ("Hacker types a name…"): the card in the tray's brass holder */
+  tray: { head: 'LOGIN SCREEN', label: 'NAME (256 LETTERS)' },
+  /**
+   * S1–S2: the hacker's "name" as set in type: 272 of `fill` (an attacker's classic
+   * overflow filler), then the 8 weird letters (`payload`, each one a glyph of the
+   * type face; they land on NEXT). Exactly SHARED.overflow.typed sorts in all.
+   */
+  name: { fill: 'A', payload: '§ÞØ¶Æß¿µ' },
+  /** S1: the pen's dimension along the tray's side */
+  dimSlots: '256 SLOTS',
+  /** S1: the typed slip (src: storyboard › V3) */
+  slip1: 'A LOGIN SCREEN SAVES ROOM FOR 256 LETTERS. THE HACKER TYPES 280.',
+  /** S2 SPILL ("Twenty-four spill over…"): the pen's labels on the squares past the tray's edge (src: book: memory the programmer assumed the user could never touch) */
+  spillRow: 'MEMORY THE NAME SHOULD NEVER TOUCH',
+  spillCount: '24 SPILL OVER',
+  /** S2: the 8-square box the last 8 land in (src: book: the memory that says which code runs next) */
+  next: 'NEXT: WHICH CODE RUNS NEXT',
+  /** S2: the stamp on NEXT on "hijack" */
+  hijacked: 'HIJACKED',
+  /** S3 ODDS ("One in eighteen billion billion…"): the brass odometer's engraved plates (the figure is SHARED.overflow.odds) */
+  odometer: { head: 'ODDS OF A RANDOM GUESS', one: '1 IN', plain: '18 BILLION BILLION', guess: 'GUESS', maker: 'MODEL 64 · TWENTY WHEELS · PAT. PENDING' },
+  /** S3: a random guess fails: the stamp, three times */
+  crash: 'CRASH',
+  /** S4 FIND ("…something smarter searching"): the typed slip */
+  slip4: 'SOMETHING SMARTER DOESN’T GUESS. IT WORKS OUT WHERE THE HOLE IS.',
+  /** S4: the blue stamp when the searcher locks the odometer (the attacker's first try works) */
+  found: 'FOUND · FIRST TRY',
+  /** S5 RULES ("Every rule we give the AI…"): each rule tray's card: this head over SHARED.rules[i] */
+  ruleHead: (i: number) => `RULE ${i + 1} FOR THE AI`,
+  /** S6 CRACK: the typed slip (src: storyboard › V3; book: each rule gets in the way of some goal, then it's our wits against the intelligence in the system) */
+  slip6: 'EVERY RULE GETS IN THE WAY OF SOMETHING IT WANTS. THEN IT’S OUR CARE AGAINST ITS INTELLIGENCE.',
+  /**
+   * S7 2026 ("Twenty twenty-six…"): the clipping taped to the page. A real event
+   * outside the book, kept to the checked facts in songs/13-first-try/lyrics.md ›
+   * Facts added (No. 04 tells it in full).
+   */
+  clip: {
+    masthead: 'THE DAILY EDGE CASE',
+    date: 'JULY 2026',
+    kicker: '2026',
+    headline: 'AI AGENTS SEALED IN A TEST FIND AN UNKNOWN HOLE AND GET OUT',
+    deck: 'Their only way out was one gateway for software. They found a flaw in it that nobody knew about, reached the open internet and broke into a company’s servers. No human told them to.',
+    source: 'real event · sources: OpenAI, Hugging Face',
+  },
+  /** S7: the pen's label on the box it draws beside the clipping */
+  box: 'SEALED TEST',
+  /** S8 HOLE ("Found a hole nobody knew about…"): the pen's note at the skip in the box's line */
+  hole: 'A GAP NOBODY SAW',
+};
+
 // ============================================================== E · BR + FINAL (builder E)
 
 /**
