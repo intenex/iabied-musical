@@ -45,7 +45,12 @@ Verify at full size in both aspects (frames `…/qz-b/r4c/`). The S1/S5b/S11 lyr
 4. **54.4:** plaque 1 is cut off on the left and dark. Frame it whole and lit as it lands on "known!", then the caption.
 5. **The bow tie** still reads as a red-and-white blob in close shots (43.5, 51.6). Check the collar points' white against it; maybe simplify the collar points and darken the tie's knot so the butterfly reads.
 
-## Next, in order
+## Exactly what's left (in this order)
+1. **A full round in both aspects** at the EDIT.md › B › Re-render times. Check every round-4 fix at full size: 16:9 frames in `…/qz-b/r4c/`, 9:16 spot frames in `…/qz-b/r4c/p/` (not yet reviewed).
+2. **Re-run the contact QA:** `npx tsx render/qa-contact.ts --video quiz-3d --from 32 --to 55`. It got no result before the wrap-up; retry if a hot reload interrupts it.
+3. **Score the rubric** (every row, including Lyrics, Clarity and Style) at full size in both aspects. Then report to the director for full-size review, with the frame paths.
+
+## Next, in order (detail)
 1. **Re-run round 4** in both aspects (the review frame list is in EDIT.md › B › Re-render). Check:
    - **S1:** the take is visible; the headline lands on "one".
    - **S3:** the macro reads (chip in its cup, wire, lens).
