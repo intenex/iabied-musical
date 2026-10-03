@@ -49,7 +49,7 @@ const FRAME_OUT = [0.55, 0.9] as const;
 /** B: the meter: 0 until "reads", MID_PCT by "mind", 1.000 on "understood" (the last region reads slowly) */
 const MID_PCT = 0.86;
 /** B–D: the mind's camera distance (both aspects) and fov */
-const MIND = { near: 8.6, far: 11.8, pnear: 11.2, pfar: 13.2, fov: 38, pfov: 50, aperture: 0.04, aim: -0.75, paim: -0.6 };
+const MIND = { near: 12.0, far: 12.6, pnear: 13.5, pfar: 14.2, fov: 38, pfov: 50, aperture: 0.04, aim: -1.0, paim: -0.4 };
 /** C: the redraw from grown to crafted (seconds after "understood") */
 const MORPH_DUR = 1.5;
 /** D: the three rewrites: scale, copies (k-fold), glow, tube thinness */
@@ -69,6 +69,8 @@ const E_CAM = {
 };
 /** E: where its clean sketch hangs (landscape: right of the reactor; portrait: above it) */
 const SKETCH_AT = { land: new THREE.Vector3(35.5, 7.6, -81), port: new THREE.Vector3(23.5, 17.6, -81) };
+/** E: the white flash the mind leaves on the cut back to the print */
+const E_FLASH = { amt: 0.55, dur: 0.25 };
 /** E: the sketch's size */
 const SKETCH_SCALE = 1.2;
 
@@ -235,7 +237,7 @@ const section: CinemaSection = {
         const s0 = lerp(T.sees - 0.1, T.inelegance + 0.6, i / n);
         setPass(m, smooth(seg(t, s0, s0 + (i < 2 ? 0.55 : 0.22))));
       });
-      const flash = Math.max(0, 1 - (t - T.it4) / 0.35) * 0.9;
+      const flash = Math.max(0, 1 - (t - T.it4) / E_FLASH.dur) * E_FLASH.amt;
       printGrade(cin, { glow: 0.35 });
       cin.grade.flash = t >= T.it4 ? flash : 0;
       cin.scene.background = hdr(WD.washi);
@@ -410,13 +412,14 @@ const section: CinemaSection = {
       c.restore();
     }
     // captions (top right in 16:9, under the readout in 9:16)
-    const capBox = pr ? { x: safe, y: 300, w: W - 2 * safe, h: 150 } : { x: W * 0.5, y: safe + 6, w: W * 0.5 - safe, h: 150 };
+    // captions: top right (16:9, beside the mind, above the PREFERENCES callout) or under the readout (9:16)
+    const capBox = pr ? { x: safe, y: 300, w: W - 2 * safe, h: 150 } : { x: Math.round(W * 0.645), y: safe + 4, w: Math.round(W * 0.355) - safe, h: 190 };
     const cap = (text: string, a: number, id: string) => {
       if (a <= 0.01) return;
       c.save();
       c.globalAlpha = a;
       c.fillStyle = HUD.bone;
-      drawFitted(c, fitText(c, text, capBox, { id, family: 'Martian Mono', weight: 500, maxSize: pr ? 34 : 28, minSize: 14, maxLines: 3, align: pr ? 'left' : 'right', tracking: 0.02, valign: 'top', padding: 2 }));
+      drawFitted(c, fitText(c, text, capBox, { id, family: 'Martian Mono', weight: 500, maxSize: pr ? 34 : 28, minSize: 14, maxLines: pr ? 3 : 5, align: pr ? 'left' : 'right', tracking: 0.02, valign: 'top', padding: 2 }));
       c.restore();
     };
     cap(B_V2.caption1, smooth(seg(t, T.reads, T.reads + 0.5)) * (1 - smooth(seg(t, T.understood - 0.4, T.understood))), 'world/v2/caption1');
@@ -435,11 +438,13 @@ const section: CinemaSection = {
         const L = Math.hypot(dx, dy) || 1;
         const out = pr ? 150 : 210;
         const lx = p.x + (dx / L) * out;
-        const ly = Math.min(H - (pr ? 420 : 300), p.y + (dy / L) * out * 0.75);
+        const ly = Math.max(pr ? 505 : 60, Math.min(H - (pr ? 420 : 335), p.y + (dy / L) * out * 0.75));
         let value = und >= 1 ? B_V2.read : B_V2.unread;
         if (t >= T.writes + 0.9) value = b < 3 ? B_V2.stronger : B_V2.same;
         const col = und >= 1 ? (b === 4 && t >= T.refined - 0.1 ? '#F2D9A6' : HUD.blue) : 'rgba(150,165,195,0.85)';
-        const a = regA * (0.45 + 0.55 * Math.max(und >= 1 ? 1 : 0.6, 0));
+        // the stamp takes over from the PREFERENCES callout on "refined"
+        const stampOver = b === 4 ? smooth(seg(t, T.refined - 0.1, T.refined + 0.1)) : 0;
+        const a = regA * (0.45 + 0.55 * Math.max(und >= 1 ? 1 : 0.6, 0)) * (1 - stampOver);
         callout(c, p.x, p.y, 10, lx, ly, B_V2.regions[b], value, a, col, pr ? 1.75 : 1.55);
       }
     }

@@ -26,8 +26,8 @@ import { WD } from '../palette.ts';
 
 // ───────────────────────────────────────────────────────────── tweakables
 /** shot 1: the print the chorus starts from (fractional view) and how long the change takes after the cut */
-const FROM_VIEW = 1.45;
-const CHANGE_DUR = 2.6;
+const FROM_VIEW = 1.3;
+const CHANGE_DUR = 7.0;
 /** shot 1: the cartouche re-prints over this long after the cut */
 const CARTOUCHE_DUR = 0.9;
 const CARTOUCHE_REPRINT = true;
@@ -57,7 +57,8 @@ const section: CinemaSection = {
     const { s } = state(ctx, t);
     const t0 = start(ctx);
     const u = seg(t, t0 + 0.15, t0 + CHANGE_DUR);
-    const vn = FROM_VIEW + (2 - FROM_VIEW) * (u * u * (3 - 2 * u));
+    // eases out: most of the change lands on the strings, the rest settles through the first line
+    const vn = FROM_VIEW + (2 - FROM_VIEW) * (1 - Math.pow(1 - u, 2.2));
     view.update(chorusView(s, viewState(vn)), t);
     chorusCam(ctx.cin, s, t);
     printGrade(ctx.cin);
