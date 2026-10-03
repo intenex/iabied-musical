@@ -220,7 +220,7 @@ const section: CinemaSection = {
       if (s === 'P1') tag(cin, PRE1.taskSub, cl.x + (P ? 0 : 220), cl.y - (P ? 190 : 130), { id: 'sixteen/pre1/task-sub', a: env(t, T.thousand + 0.2, b), align: P ? 'center' : 'left', size: P ? 26 : 22 });
     }
     if (s === 'P2') {
-      const far = cin.project(V(-9, 1.2, -78));
+      const far = cin.project(P ? V(4, 1.2, -82) : V(-9, 1.2, -78));
       tag(cin, PRE1.spare, far.x, far.y - (P ? 230 : 160), { id: 'sixteen/pre1/spare', a: env(t, T.eighty, T.freeEnd + 0.15), tx: far.x, ty: far.y });
       ledger(cin, [PRE1.total], { id: 'sixteen/pre1/total', x: 0.5, y: P ? 0.18 : 0.16, a: env(t, T.thousand2, T.freeEnd + 0.15), size: P ? 38 : 32 });
     }

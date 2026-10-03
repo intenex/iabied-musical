@@ -54,7 +54,7 @@ const DOOR_CLOSE = 1.1;
 /** S1: the glass from the hall past the tripod; dolly (m) over the shot */
 const S1_CAM = {
   l: { pos: new THREE.Vector3(1.0, 1.25, -5.4), tgt: new THREE.Vector3(-3.3, 1.72, 4.5), fov: 33 },
-  p: { pos: new THREE.Vector3(-0.2, 1.2, -5.6), tgt: new THREE.Vector3(-3.6, 1.8, 4.5), fov: 52 },
+  p: { pos: new THREE.Vector3(-1.2, 1.2, -4.6), tgt: new THREE.Vector3(-3.4, 1.62, 5.0), fov: 50 },
 };
 const S1_DOLLY = 0.8;
 /** S2a: the printer from its front (cut on "lights"); S2b: the STAFF tile (cut this long after "on") */
