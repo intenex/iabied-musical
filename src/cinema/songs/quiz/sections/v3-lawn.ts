@@ -26,7 +26,73 @@ import { brass, chrome, lacquer, canvas, canvasTex, plate } from './v2-props.ts'
  * Words: copy.ts V3.lawnSign.
  */
 
+/** the sun's direction of travel (outside-local: it shines from behind the door toward +z, into the studio) */
+export const SUN_DIR = new THREE.Vector3(0.16, -0.42, 1).normalize();
+/** the door opening the daylight comes through (outside-local, matches STUDIO.slots.door) and how far the shafts reach (m) */
+export const SHAFT = { w: 12, h: 6.5, reach: 20, slices: 36, gain: 0.07, apron: 9.9 };
 export const LAWN = { blade: new THREE.Vector3(0.0, 0, -1.5), bladeH: 0.5, lensR: 0.1, lensAt: new THREE.Vector3(-0.02, 0.2, -1.38) };
+
+
+const SHAFT_VS = /* glsl */ `
+  attribute float aZ;      // the slice's distance along +z from the door (m)
+  uniform vec3 uDir;       // the sun's direction of travel (normalized so z = 1)
+  uniform vec2 uAp;        // the aperture size (w, h)
+  varying vec2 vAp;        // the point's aperture coords (0..1 across, 0..1 up)
+  varying float vZ;
+  varying float vY;
+  varying vec3 vW;
+  void main() {
+    vec3 p = position;
+    vW = (modelMatrix * vec4(p, 1.0)).xyz;
+    vAp = vec2((p.x - uDir.x * aZ) / uAp.x + 0.5, (p.y - uDir.y * aZ) / uAp.y);
+    vZ = aZ;
+    vY = p.y;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  }
+`;
+const SHAFT_FS = /* glsl */ `
+  uniform float uGain;
+  uniform float uReach;
+  uniform float uTime;
+  uniform vec3 uCol;
+  varying vec2 vAp;
+  varying float vZ;
+  varying float vY;
+  varying vec3 vW;
+  float h11(float x) { return fract(sin(x * 127.1) * 43758.5453); }
+  float n1(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h11(i), h11(i + 1.0), f); }
+  void main() {
+    if (vAp.x < 0.0 || vAp.x > 1.0 || vAp.y < 0.0 || vAp.y > 1.0 || vY < 0.0) discard;
+    float edge = smoothstep(0.0, 0.08, vAp.x) * smoothstep(1.0, 0.92, vAp.x) * smoothstep(0.0, 0.1, vAp.y) * smoothstep(1.0, 0.85, vAp.y);
+    // dusty streaks along the beam (the haze isn't even), drifting slowly
+    float sn = n1(vAp.x * 18.0 + uTime * 0.12) * (0.55 + 0.45 * n1(vAp.x * 47.0 - uTime * 0.08));
+    float streak = 0.06 + 2.6 * sn * sn * sn;
+    float fade = pow(clamp(1.0 - vZ / uReach, 0.0, 1.0), 1.3) * smoothstep(0.0, 1.5, vZ);
+    float floorFade = smoothstep(0.0, 0.25, vY);
+    // slices right in front of the lens would veil the frame: fade them out near the camera
+    float nearFade = smoothstep(1.5, 6.0, distance(vW, cameraPosition));
+    gl_FragColor = vec4(uCol * uGain * edge * streak * fade * floorFade * nearFade, 1.0);
+  }
+`;
+const PATCH_FS = /* glsl */ `
+  uniform float uGain;
+  uniform vec3 uCol;
+  uniform vec3 uDir;
+  uniform vec2 uAp;
+  uniform float uReach;
+  uniform float uApron;
+  varying vec3 vP;
+  void main() {
+    // where the door's light lands on the floor: the aperture swept along the sun's direction to y = 0
+    float t = -uAp.y / uDir.y;                // z where the lintel's light reaches the floor
+    float zf = vP.z;
+    float u = (vP.x - uDir.x * zf) / uAp.x + 0.5;
+    float inZ = smoothstep(-0.2, 0.4, zf) * smoothstep(t + 1.5, t - 1.5, zf) * step(zf, uApron);
+    float inX = smoothstep(0.0, 0.05, u) * smoothstep(1.0, 0.95, u);
+    float fade = pow(clamp(1.0 - zf / (uReach * 1.2), 0.0, 1.0), 0.8);
+    gl_FragColor = vec4(uCol * uGain * inZ * inX * fade, 1.0);
+  }
+`;
 
 const GRASS_VS = /* glsl */ `
   attribute vec4 iBlade;   // x, z, height, phase
@@ -82,10 +148,13 @@ const GRASS_FS = /* glsl */ `
 function skyTexture() {
   const [cv, c] = canvas(1024, 512);
   const g = c.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#8FB9E8');
-  g.addColorStop(0.55, '#D9E8F2');
-  g.addColorStop(0.8, '#FFF4D6');
-  g.addColorStop(1, '#FFF0CC');
+  // a clear summer sky: deep blue overhead, paling to a warm haze at the horizon (v 0.91)
+  g.addColorStop(0, '#1F5BB8');
+  g.addColorStop(0.5, '#3478D0');
+  g.addColorStop(0.8, '#5B9BE0');
+  g.addColorStop(0.89, '#9CC6EE');
+  g.addColorStop(0.92, '#E6EEE8');
+  g.addColorStop(1, '#DCE3C8');
   c.fillStyle = g;
   c.fillRect(0, 0, 1024, 512);
   // soft fair-weather clouds
@@ -200,6 +269,12 @@ export class Outside {
   private magMat!: THREE.MeshBasicMaterial;
   private signPlate?: THREE.Group;
   private skyMat: THREE.MeshBasicMaterial;
+  private treeMat!: THREE.MeshStandardMaterial;
+  private groundMat!: THREE.MeshStandardMaterial;
+  private shaftMat!: THREE.ShaderMaterial;
+  private patchMat!: THREE.ShaderMaterial;
+  private shaftMesh!: THREE.Mesh;
+  private patchMesh!: THREE.Mesh;
 
   constructor(readonly env: THREE.Texture) {
     const g = this.group;
@@ -209,18 +284,23 @@ export class Outside {
     sky.position.set(0, -4, 0);
     g.add(sky);
     // the sun disc (HDR, blooms) low over the far lawn
-    const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(2.2, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(QZ.daylight).multiplyScalar(14), fog: false }));
-    sunDisc.position.set(-14, 22, -80);
+    // the sun: high behind the door and a little left, along SUN_DIR (the shafts come from it)
+    const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(2.6, 48), new THREE.MeshBasicMaterial({ color: new THREE.Color(QZ.daylight).multiplyScalar(9), fog: false }));
+    sunDisc.position.copy(SUN_DIR).multiplyScalar(-85).add(new THREE.Vector3(0, -4, 0));
     sunDisc.lookAt(0, 2, 0);
     g.add(sunDisc);
     // the ground
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 90), new THREE.MeshStandardMaterial({ map: lawnTexture(), roughness: 0.95, metalness: 0, envMap: env, envMapIntensity: 0.1 }));
+    const lt = lawnTexture();
+    this.groundMat = new THREE.MeshStandardMaterial({ map: lt, emissiveMap: lt, emissive: new THREE.Color(0.55, 0.75, 0.45), emissiveIntensity: 0, roughness: 0.95, metalness: 0, envMap: env, envMapIntensity: 0.1 });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(120, 90), this.groundMat);
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(0, 0.0, -45);
     ground.receiveShadow = true;
     g.add(ground);
     // a hedge and a row of round trees far off
-    const treeMat = new THREE.MeshStandardMaterial({ color: 0x2c5a26, roughness: 0.9, envMap: env, envMapIntensity: 0.1 });
+    // trees lit by the sky as well as the sun (their emissive is the blue-green skylight), never black cut-outs
+    this.treeMat = new THREE.MeshStandardMaterial({ color: 0x4a8a3a, roughness: 0.9, envMap: env, envMapIntensity: 0.1, emissive: new THREE.Color(0x44883a), emissiveIntensity: 0 });
+    const treeMat = this.treeMat;
     for (let i = 0; i < 26; i++) {
       const x = -40 + i * 3.3 + (hash(i * 2.1) - 0.5) * 2;
       const r = 1.4 + hash(i * 3.9) * 1.4;
@@ -279,10 +359,63 @@ export class Outside {
     g.add(tuft);
     // the magnifier: a brass-rimmed lens on an articulated brass arm over a heavy lacquered base
     this.buildMagnifier();
+    // ---- the daylight pouring IN through the door: stacked slices of the beam (additive: their sum reads as a
+    // volume of lit haze) and the bright patch it lays on the studio floor; both run toward +z, into the studio
+    {
+      const D = SUN_DIR.clone().multiplyScalar(1 / SUN_DIR.z);
+      const pos: number[] = [];
+      const az: number[] = [];
+      const idx: number[] = [];
+      for (let i = 0; i < SHAFT.slices; i++) {
+        const z = 0.3 + (i / (SHAFT.slices - 1)) * SHAFT.reach;
+        const x0 = -SHAFT.w / 2 + D.x * z - 0.5;
+        const x1 = SHAFT.w / 2 + D.x * z + 0.5;
+        const y1 = SHAFT.h + D.y * z + 0.2;
+        if (y1 <= 0) break;
+        const y0 = 0;
+        const b = pos.length / 3;
+        pos.push(x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z);
+        az.push(z, z, z, z);
+        idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('aZ', new THREE.Float32BufferAttribute(az, 1));
+      geo.setIndex(idx);
+      this.shaftMat = new THREE.ShaderMaterial({
+        vertexShader: SHAFT_VS,
+        fragmentShader: SHAFT_FS,
+        uniforms: { uDir: { value: D }, uAp: { value: new THREE.Vector2(SHAFT.w, SHAFT.h) }, uGain: { value: 0 }, uReach: { value: SHAFT.reach }, uTime: { value: 0 }, uCol: { value: new THREE.Color(QZ.daylight).multiplyScalar(SHAFT.gain) } },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        fog: false,
+      });
+      this.shaftMesh = new THREE.Mesh(geo, this.shaftMat);
+      this.shaftMesh.frustumCulled = false;
+      this.shaftMesh.renderOrder = 6;
+      g.add(this.shaftMesh);
+      const pg = new THREE.PlaneGeometry(SHAFT.w + 8, SHAFT.reach * 1.3, 1, 1);
+      pg.rotateX(-Math.PI / 2);
+      pg.translate(D.x * SHAFT.reach * 0.6, 0.012, SHAFT.reach * 0.65);
+      this.patchMat = new THREE.ShaderMaterial({
+        vertexShader: /* glsl */ `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: PATCH_FS,
+        uniforms: { uDir: { value: D }, uAp: { value: new THREE.Vector2(SHAFT.w, SHAFT.h) }, uGain: { value: 0 }, uReach: { value: SHAFT.reach }, uApron: { value: SHAFT.apron }, uCol: { value: new THREE.Color(0xfff0cf).multiplyScalar(0.4) } },
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        fog: false,
+      });
+      this.patchMesh = new THREE.Mesh(pg, this.patchMat);
+      this.patchMesh.renderOrder = 5;
+      g.add(this.patchMesh);
+    }
     // the sun: a warm directional light from the far lawn (its power follows the door)
     this.sun = new THREE.DirectionalLight(new THREE.Color(QZ.daylight), 0);
-    this.sun.position.set(-6, 12, -22);
-    this.sun.target.position.set(0, 0, 4);
+    this.sun.position.copy(SUN_DIR).multiplyScalar(-30);
+    this.sun.target.position.set(0, 0, 0);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.set(2048, 2048);
     this.sun.shadow.camera.left = -6;
@@ -398,15 +531,22 @@ export class Outside {
     this.signPlate = p.group;
   }
 
-  update(t: number, o: { sun: number; wind?: number }) {
+  update(t: number, o: { sun: number; wind?: number; shafts?: number; patch?: number; key?: number }) {
     this.grassMat.uniforms.uTime.value = t;
     this.grassMat.uniforms.uWind.value = o.wind ?? 1;
     this.grassMat.uniforms.uSun.value = 0.25 + 0.75 * clamp01(o.sun);
-    this.sun.intensity = 3.2 * clamp01(o.sun);
+    const sun = clamp01(o.sun);
+    this.sun.intensity = 1.8 * sun * (o.key ?? 1);
+    this.treeMat.emissiveIntensity = 0.9 * sun;
+    this.groundMat.emissiveIntensity = 0.45 * sun;
+    this.shaftMat.uniforms.uGain.value = sun * (o.shafts ?? 1);
+    this.shaftMat.uniforms.uTime.value = t;
+    this.patchMat.uniforms.uGain.value = sun * (o.patch ?? 1);
+    this.shaftMesh.visible = this.patchMesh.visible = sun > 0.001;
     // the hero blade sways a touch
     this.bladeMesh.rotation.z = Math.sin(t * 1.3) * 0.03 * (o.wind ?? 1);
     this.bladeMesh.rotation.x = Math.sin(t * 0.9 + 1) * 0.02 * (o.wind ?? 1);
-    this.skyMat.color.setScalar(0.35 + 0.65 * clamp01(o.sun));
+    this.skyMat.color.setScalar(0.3 + 0.8 * clamp01(o.sun));
   }
 
   anchor(name: 'tip' | 'mid' | 'base' | 'lens' | 'lensN' | 'sign', out = new THREE.Vector3()) {

@@ -150,3 +150,69 @@ export function checkFlash(cin: Cinema, t: number, t0: number) {
   }
   return a;
 }
+
+export interface PartCardO {
+  id: string;
+  /** card centre (design units) */
+  x: number;
+  y: number;
+  /** card width (design units) */
+  w: number;
+  a: number;
+  /** the part's screen point (the leader's end), or null for no leader */
+  to?: { x: number; y: number } | null;
+  /** title cap size (px) */
+  size?: number;
+}
+
+/**
+ * A part's moment (v2 shot B): the show's caption card, title in display caps and an
+ * explanatory serif sub-line, with a thin gold leader and ring out to the flying part.
+ * The card stays put (moving text can't be read); the leader follows the part.
+ */
+export function partCard(cin: Cinema, title: string, sub: string, o: PartCardO) {
+  if (o.a <= 0.01) return;
+  const c = cin.hud;
+  const size = o.size ?? (cin.portrait ? 54 : 46);
+  const padX = 22;
+  const padY = 14;
+  const titleH = size * 1.05;
+  const subH = sub ? size * 0.82 : 0;
+  const h = titleH + subH + padY * 2;
+  let x = o.x - o.w / 2;
+  let y = o.y - h / 2;
+  x = Math.max(SAFE, Math.min(cin.W - SAFE - o.w, x));
+  y = Math.max(SAFE, Math.min(cin.H - SAFE - h, y));
+  const pop = 1 - clamp01(o.a);
+  c.save();
+  c.globalAlpha = clamp01(o.a);
+  // leader: from the card's nearest edge to the part, a ring at the part
+  if (o.to) {
+    const cx = Math.max(x, Math.min(x + o.w, o.to.x));
+    const cy = o.to.y < y ? y : o.to.y > y + h ? y + h : y + h / 2;
+    c.strokeStyle = QZ.gold;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.moveTo(cx, cy);
+    c.lineTo(o.to.x, o.to.y);
+    c.stroke();
+    c.beginPath();
+    c.arc(o.to.x, o.to.y, 14, 0, Math.PI * 2);
+    c.stroke();
+  }
+  c.translate(0, pop * 10);
+  c.fillStyle = 'rgba(7,8,12,0.88)';
+  rrPath(c, x, y, o.w, h, 10);
+  c.fill();
+  c.strokeStyle = QZ.gold;
+  c.lineWidth = 1.6;
+  rrPath(c, x + 5, y + 5, o.w - 10, h - 10, 7);
+  c.stroke();
+  c.fillStyle = QZ.goldHot;
+  drawFitted(c, fitText(c, title, { x: x + padX, y: y + padY, w: o.w - padX * 2, h: titleH }, { id: o.id, family: 'Big Shoulders Display', weight: 800, maxSize: size, minSize: 18, upper: true, tracking: 0.04, padding: 2, maxLines: 1 }));
+  if (sub) {
+    c.fillStyle = QZ.cream;
+    drawFitted(c, fitText(c, sub, { x: x + padX, y: y + padY + titleH, w: o.w - padX * 2, h: subH }, { id: `${o.id}/sub`, family: 'Fraunces', weight: 500, italic: true, maxSize: size * 0.62, minSize: 14, padding: 2, maxLines: 1 }));
+  }
+  c.restore();
+}

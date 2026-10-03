@@ -13,10 +13,10 @@ import { VOICES } from '../look.ts';
 import { V2 } from '../copy.ts';
 import { QZ } from '../palette.ts';
 import { v2Times, type V2Times } from './v2-time.ts';
-import { Computer, PART_IDS, XRAY } from './v2-computer.ts';
+import { Computer, PART_IDS, XRAY, type PartId } from './v2-computer.ts';
 import { RadioRings, PhoneStand } from './v2-radio.ts';
 import { qzcEnv, plateFonts } from './v2-props.ts';
-import { caption, chip } from './v2-hud.ts';
+import { caption, chip, partCard } from './v2-hud.ts';
 import { xrayFilm, waxRing, waxArrow, waxLabel } from './v2-xray.ts';
 import { QzStudio, STUDIO, studioBeat, gradeStudio } from '../../../heroes/qz-studio.ts';
 
@@ -104,8 +104,14 @@ const XRAY_FIRE = 0.18;
 const F2_LAG = 0.28;
 /** F2 → G: the cut to the apron this long before plaque 2 lands (so we see it fall) */
 const G_LEAD = 0.3;
-/** G/H: the captions' height (fraction of the frame), below the lyrics hanging from the top */
-const CAPTION_Y_G = { l: 0.38, p: 0.47 };
+/** B: each part's card (centre, as fractions of the frame; width in design units) */
+const PART_CARD = { l: { x: 0.74, y: 0.45, w: 620, size: 50 }, p: { x: 0.5, y: 0.86, w: 980, size: 74 } };
+/** H: the cut from the OOOH! sign (H1) to the house wide (H2), this long after "Ooooh" starts */
+const H_CUT = 0.9;
+/** H: the captions' height (fraction of the frame), over the dark audience */
+const CAPTION_Y_H = { l: 0.85, p: 0.84 };
+/** H1: the researchers' caption (portrait: at the top, over the dark flies; the board is below the sign) */
+const CAPTION_Y_H1 = { l: 0.85, p: 0.14 };
 /** cameras (landscape / portrait): position, target, fov */
 const CAM = {
   A0: { l: { pos: new THREE.Vector3(-1.6, 1.65, 6.0), tgt: new THREE.Vector3(-3.9, 1.85, -0.2), fov: 32 }, p: { pos: new THREE.Vector3(-2.3, 1.7, 6.6), tgt: new THREE.Vector3(-3.8, 2.0, 0.4), fov: 46 } },
@@ -119,7 +125,8 @@ const CAM = {
   E: { l: { pos: new THREE.Vector3(-2.75, 1.5, 3.3), tgt: new THREE.Vector3(-3.6, 1.26, 1.1), fov: 30 }, p: { pos: new THREE.Vector3(-2.8, 1.5, 3.7), tgt: new THREE.Vector3(-3.6, 1.22, 1.1), fov: 44 } },
   F1: { l: { pos: new THREE.Vector3(0.0, 1.17, 3.3), tgt: new THREE.Vector3(0.1, 1.17, 0.9), fov: 21 }, p: { pos: new THREE.Vector3(0.0, 1.13, 4.1), tgt: new THREE.Vector3(0.06, 1.13, 0.9), fov: 25 } },
   F2: { l: { pos: new THREE.Vector3(-0.45, 1.1, 2.55), tgt: new THREE.Vector3(-0.52, 1.05, 1.45), fov: 32 }, p: { pos: new THREE.Vector3(-1.1, 1.02, 2.4), tgt: new THREE.Vector3(-0.8, 1.1, 1.82), fov: 44 } },
-  G: { l: { pos: new THREE.Vector3(-0.35, 0.5, 5.02), tgt: new THREE.Vector3(-1.42, 0.82, 2.87), fov: 32 }, p: { pos: new THREE.Vector3(-0.8, 0.55, 5.67), tgt: new THREE.Vector3(-1.42, 0.95, 2.87), fov: 44 } },
+  G: { l: { pos: new THREE.Vector3(-0.85, 2.25, 5.0), tgt: new THREE.Vector3(-1.42, 0.42, 2.9), fov: 34 }, p: { pos: new THREE.Vector3(-1.42, 2.6, 5.4), tgt: new THREE.Vector3(-1.42, 0.5, 2.9), fov: 58 } },
+  H1: { l: { pos: new THREE.Vector3(-4.55, 4.55, 1.5), tgt: new THREE.Vector3(-5.45, 4.85, -2.5), fov: 32 }, p: { pos: new THREE.Vector3(-5.0, 4.55, 1.0), tgt: new THREE.Vector3(-5.45, 4.7, -2.5), fov: 48 } },
   H: { l: { pos: new THREE.Vector3(-1.2, 2.95, 15.3), tgt: new THREE.Vector3(-2.6, 2.1, -2.5), fov: 46 }, p: { pos: new THREE.Vector3(-2.0, 2.8, 15.4), tgt: new THREE.Vector3(-3.2, 3.4, -2.5), fov: 60 } },
 };
 const APERTURE = { wide: 0.018, close: 0.006 };
@@ -128,7 +135,7 @@ const GRADE = { exposure: 1.05, bloom: 0.4, halation: 0.22, vignette: 0.42, cont
 const XRAY_GRADE = { exposure: 1.0, bloom: 0.22, bloomRadius: 0.9, halation: 0.04, vignette: 0.5, contrast: 1.15, saturation: 0.3, grain: 0.16, aberration: 0.2 };
 
 // ---------------------------------------------------------------- state
-type Shot = 'A' | 'B' | 'C' | 'D1' | 'D2' | 'E' | 'F1' | 'F2' | 'G' | 'H';
+type Shot = 'A' | 'B' | 'C' | 'D1' | 'D2' | 'E' | 'F1' | 'F2' | 'G' | 'H1' | 'H';
 interface State {
   T: V2Times;
   pc: Computer;
@@ -158,6 +165,7 @@ function shotAt(S: State, t: number): Shot {
   if (t < T.radio + F2_LAG) return 'F1';
   if (t < S.plaqueT - G_LEAD) return 'F2';
   if (t < T.ooh - 0.1) return 'G';
+  if (t < T.ooh + H_CUT) return 'H1';
   return 'H';
 }
 
@@ -241,6 +249,14 @@ const section: CinemaSection = {
     podium.place({ pos: LAYOUT.podium, yaw: LAYOUT.podiumYaw });
     lectern.place({ pos: LAYOUT.lectern, yaw: LAYOUT.lecternYaw });
     row.place({ pos: LAYOUT.floorRow });
+    // aim shot G at plaque 2's real seat (read once, after a settled update: pure from here on)
+    row.update(T.t1);
+    const p2 = row.anchor(1).clone();
+    for (const k of ['l', 'p'] as const) {
+      const dx = p2.x - CAM.G[k].tgt.x;
+      CAM.G[k].tgt.x += dx;
+      CAM.G[k].pos.x += dx;
+    }
     const plaqueT = plaqueTimes(ctx.clock)[1];
     const hello = text3d(V2.hello, { font: 'monoMed', size: 0.024, color: QZ.cherenkovHot, intensity: 3.2 });
     ctx.group.add(hello);
@@ -325,13 +341,19 @@ const section: CinemaSection = {
         ap = APERTURE.close;
         break;
       case 'G':
+        // from above: the plaque falls past the lens into its slot; the dark deck behind the lyric
         c = camLerp('G', 'G', 0, P);
-        c.pos.x += seg(t, S.plaqueT - G_LEAD, T.ooh) * 0.25;
+        c.pos.lerp(c.tgt, seg(t, S.plaqueT - G_LEAD, T.ooh) * 0.1);
+        break;
+      case 'H1':
+        // the OOOH! sign bangs on, close and legible
+        c = camLerp('H1', 'H1', 0, P);
+        c.pos.lerp(c.tgt, seg(t, T.ooh - 0.1, T.ooh + H_CUT) * 0.12);
         break;
       default:
         c = camLerp('H', 'H', 0, P);
-        c.pos.y += seg(t, T.ooh - 0.1, T.t1) * 0.15;
-        c.pos.z -= seg(t, T.ooh - 0.1, T.t1) * 1.2;
+        c.pos.y += seg(t, T.ooh + H_CUT, T.t1) * 0.1;
+        c.pos.z -= seg(t, T.ooh + H_CUT, T.t1) * 0.8;
     }
     const v = verdict(t, T.ding1, 'ding');
     let kk = 0;
@@ -370,6 +392,7 @@ const section: CinemaSection = {
       signs: { oooh },
       audience: { lean: t >= T.ooh ? smooth(seg(t, T.ooh, T.ooh + 0.5)) : 0 },
       haze: closeShot ? 0.6 : 1,
+      deck: { reflect: shot === 'G' ? 0.3 : 1 },
       chase: 0.85,
     });
     gradeStudio(cin, { exposure: 1.02, bloom: 0.32 });
@@ -460,6 +483,7 @@ const section: CinemaSection = {
       focus = lerp(dCase, dPhone, smooth(seg(t, T.radio + F2_LAG - 0.05, T.radio + F2_LAG + 0.25)));
     }
     if (shot === 'G') focus = c.pos.distanceTo(S.row.anchor(1));
+    if (shot === 'H1') focus = c.pos.distanceTo(studio.anchor('oooh'));
     if (focus !== undefined) cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap, roll, focus });
 
     // ---- grade
@@ -531,14 +555,31 @@ const section: CinemaSection = {
       const p = cin.project(S.phone.topWorld());
       if (p.visible) chip(cin, V2.nearby, p.x + (P ? 0 : 40), p.y - (P ? 70 : 60), { id: 'quiz/v2/nearby', a: clamp01((t - T.radio - F2_LAG) / 0.15) });
     }
-    // G / H: who did it, and what it means for AI
-    if (shot === 'G' && t < T.too) {
-      const a = clamp01((t - S.plaqueT - 0.1) / 0.25);
-      caption(cin, V2.researchers, { id: 'quiz/v2/researchers', y: CAPTION_Y_G[P ? 'p' : 'l'], a });
+    // B: each part gets its moment: a card (title + why) with a leader to the flying part
+    if (shot === 'B') {
+      const L = PART_CARD[P ? 'p' : 'l'];
+      const pops = [T.wifi, T.mics, T.speakers, T.every, T.t1 + 10];
+      const cards: [string, string, string, number][] = [
+        ['wifi', V2.parts.wifi.tag, V2.parts.wifi.sub, 0],
+        ['mic', V2.parts.mics.tag, V2.parts.mics.sub, 1],
+        ['spk', V2.parts.speakers.tag, V2.parts.speakers.sub, 2],
+        [t < T.drive ? 'hdd1' : 'hdd2', V2.parts.drives.tag, V2.parts.drives.sub, 3],
+      ];
+      for (const [id, title, sub, i] of cards) {
+        const t0 = pops[i];
+        const t1 = pops[i + 1];
+        if (t < t0 - 0.02 || t >= t1 - 0.04) continue;
+        const a = clamp01((t - t0 + 0.02) / 0.1) * (1 - seg(t, t1 - 0.12, t1 - 0.04));
+        const pp = cin.project(pc.partWorld(id as PartId));
+        partCard(cin, title, sub, { id: `quiz/v2/part-${i}`, x: L.x * cin.W, y: L.y * cin.H, w: L.w, size: L.size, a, to: pp.visible ? pp : null });
+      }
     }
-    if (shot === 'H' || (shot === 'G' && t >= T.too)) {
-      const a = shot === 'G' ? clamp01((t - T.too) / 0.2) : 1;
-      caption(cin, V2.ai, { id: 'quiz/v2/ai', y: shot === 'H' ? (P ? 0.8 : 0.84) : CAPTION_Y_G[P ? 'p' : 'l'], a, glow: 1 });
+    // H1 → H: who did it, then what it means for AI (after the choir's line, over the dark audience)
+    if (shot === 'H1' && t > T.ooh + 0.1) {
+      caption(cin, V2.researchers, { id: 'quiz/v2/researchers', y: CAPTION_Y_H1[P ? 'p' : 'l'], a: clamp01((t - T.ooh - 0.1) / 0.2) });
+    }
+    if (shot === 'H') {
+      caption(cin, V2.ai, { id: 'quiz/v2/ai', y: CAPTION_Y_H[P ? 'p' : 'l'], a: clamp01((t - T.ooh - H_CUT) / 0.15), glow: 1 });
     }
   },
 
@@ -546,8 +587,9 @@ const section: CinemaSection = {
     const S = ST.get(ctx);
     const shot = S ? shotAt(S, t) : 'A';
     const P = ctx.cin.portrait;
-    const high: Shot[] = ['B', 'G', 'H'];
-    const place: LyricLook['place'] = high.includes(shot) ? (P ? (shot === 'B' ? 0.2 : 0.36) : 'high') : shot === 'F1' ? (P ? 0.86 : 0.88) : P ? 0.84 : 'low';
+    const high: Shot[] = ['B', 'G'];
+    const place: LyricLook['place'] = high.includes(shot) ? (P ? 0.2 : 'high') : shot === 'F1' ? (P ? 0.86 : 0.88) : P ? 0.84 : 'low';
+    if (shot === 'H1') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.2 } }, place: P ? 0.7 : 0.7, x: P ? 0.5 : 0.72 };
     if (shot === 'H') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.0 } }, place: P ? 0.62 : 0.66, x: P ? 0.5 : 0.62 };
     return { ...VOICES, place };
   },

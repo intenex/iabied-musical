@@ -82,26 +82,31 @@ const DIVE_END = 0.1;
 const DIVIDE_DUR = 0.75;
 /** E → F: the cut to the apron this long before plaque 3 lands (we see it fall) */
 const F_LEAD = 0.3;
+/** F → F2: the cut from the plaque to the sunlit house wide (OOOH! sign, audience) this long after "Ooooh" */
+const F2_CUT = 0.75;
+/** D1/F2: the daylight: the studio's own banks dim to these levels as the door opens */
+const SUN_STUDIO = { foh: 0.4, down: 0.3, mid: 0.35, up: 0.25, back: 0.7 };
 /** where the plate's book lies (far off the set, its own little world) */
 const PLATE_AT = new THREE.Vector3(200, 0, 0);
 /** cameras (landscape / portrait): position, target, fov (stage-local; the plate's are relative to PLATE_AT) */
 const CAM = {
-  A: { l: { pos: new THREE.Vector3(-2.35, 1.45, 4.1), tgt: new THREE.Vector3(-4.0, 1.75, 0.2), fov: 30 }, p: { pos: new THREE.Vector3(-2.6, 1.5, 4.6), tgt: new THREE.Vector3(-3.9, 1.85, 0.3), fov: 44 } },
-  B1: { l: { pos: new THREE.Vector3(-2.65, 1.52, 3.15), tgt: new THREE.Vector3(-3.62, 1.5, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(-2.75, 1.52, 3.55), tgt: new THREE.Vector3(-3.62, 1.42, 1.1), fov: 42 } },
-  B2: { l: { pos: new THREE.Vector3(-3.1, 2.45, 2.3), tgt: new THREE.Vector3(-5.2, 2.2, -2.5), fov: 32 }, p: { pos: new THREE.Vector3(-3.0, 2.4, 4.1), tgt: new THREE.Vector3(-5.3, 2.4, -2.6), fov: 58 } },
-  C1: { l: { pos: new THREE.Vector3(4.55, 1.5, 3.2), tgt: new THREE.Vector3(3.62, 1.4, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(4.6, 1.5, 3.6), tgt: new THREE.Vector3(3.62, 1.34, 1.1), fov: 42 } },
+  A: { l: { pos: new THREE.Vector3(-2.35, 1.45, 4.1), tgt: new THREE.Vector3(-4.0, 1.75, 0.2), fov: 30 }, p: { pos: new THREE.Vector3(-2.7, 2.0, 4.9), tgt: new THREE.Vector3(-3.85, 1.25, 0.6), fov: 46 } },
+  B1: { l: { pos: new THREE.Vector3(-4.75, 1.62, 3.35), tgt: new THREE.Vector3(-3.4, 1.42, 1.1), fov: 30 }, p: { pos: new THREE.Vector3(-4.55, 1.6, 3.75), tgt: new THREE.Vector3(-3.5, 1.35, 1.1), fov: 44 } },
+  B2: { l: { pos: new THREE.Vector3(-2.15, 2.55, 2.35), tgt: new THREE.Vector3(-3.25, 2.55, -2.3), fov: 34 }, p: { pos: new THREE.Vector3(-4.6, 2.3, 3.0), tgt: new THREE.Vector3(-5.3, 2.6, -2.6), fov: 50 } },
+  C1: { l: { pos: new THREE.Vector3(4.55, 1.5, 3.2), tgt: new THREE.Vector3(3.62, 1.4, 1.1), fov: 28 }, p: { pos: new THREE.Vector3(4.4, 1.45, 3.8), tgt: new THREE.Vector3(3.62, 1.12, 1.1), fov: 44 } },
   C2: { l: { pos: new THREE.Vector3(0.42, 1.92, 3.6), tgt: new THREE.Vector3(0.3, 1.86, -1.6), fov: 38 }, p: { pos: new THREE.Vector3(0.3, 2.0, 2.6), tgt: new THREE.Vector3(-0.35, 2.05, -1.6), fov: 56 } },
-  D1: { l: { pos: new THREE.Vector3(0.5, 1.25, 3.4), tgt: new THREE.Vector3(0.0, 2.05, -6.5), fov: 42 }, p: { pos: new THREE.Vector3(0.4, 1.3, 3.0), tgt: new THREE.Vector3(0.0, 2.2, -6.5), fov: 62 } },
+  D1: { l: { pos: new THREE.Vector3(-4.6, 2.5, 10.4), tgt: new THREE.Vector3(0.6, 2.0, -6.5), fov: 38 }, p: { pos: new THREE.Vector3(-3.6, 3.2, 11.8), tgt: new THREE.Vector3(0.2, 3.7, -6.5), fov: 56 } },
   D2a: { l: { pos: new THREE.Vector3(0.3, 0.3, -7.0), tgt: new THREE.Vector3(-0.02, 0.25, -7.95), fov: 36 }, p: { pos: new THREE.Vector3(0.22, 0.32, -6.85), tgt: new THREE.Vector3(-0.02, 0.27, -7.95), fov: 52 } },
   D2b: { l: { pos: new THREE.Vector3(-0.005, 0.205, -7.6), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 34 }, p: { pos: new THREE.Vector3(-0.01, 0.205, -7.58), tgt: new THREE.Vector3(-0.02, 0.2, -7.95), fov: 50 } },
   E0: { l: { pos: new THREE.Vector3(0.587, 0.0, 0.4), tgt: new THREE.Vector3(0.587, 0.0, 0), fov: 30 }, p: { pos: new THREE.Vector3(0.587, 0.0, 0.42), tgt: new THREE.Vector3(0.587, 0.0, 0), fov: 44 } },
   E1: { l: { pos: new THREE.Vector3(0.14, -0.02, 2.1), tgt: new THREE.Vector3(0.14, -0.02, 0), fov: 34 }, p: { pos: new THREE.Vector3(0.5, 0.0, 2.32), tgt: new THREE.Vector3(0.5, 0.0, 0), fov: 44 } },
-  F: { l: { pos: new THREE.Vector3(0.6, 0.5, 5.1), tgt: new THREE.Vector3(0.0, 0.85, 2.87), fov: 32 }, p: { pos: new THREE.Vector3(0.4, 0.55, 5.7), tgt: new THREE.Vector3(0.0, 1.0, 2.87), fov: 46 } },
+  F: { l: { pos: new THREE.Vector3(0.55, 2.3, 5.05), tgt: new THREE.Vector3(0.0, 0.42, 2.9), fov: 34 }, p: { pos: new THREE.Vector3(0.0, 2.6, 5.4), tgt: new THREE.Vector3(0.0, 0.5, 2.9), fov: 58 } },
+  F2: { l: { pos: new THREE.Vector3(-1.4, 2.7, 15.2), tgt: new THREE.Vector3(-1.2, 2.6, -3.5), fov: 44 }, p: { pos: new THREE.Vector3(-1.6, 2.8, 15.6), tgt: new THREE.Vector3(-1.6, 3.2, -3.5), fov: 62 } },
 };
 const APERTURE = { wide: 0.016, close: 0.006, macro: 0.0012 };
 
 // ---------------------------------------------------------------- state
-type Shot = 'A' | 'B1' | 'B2' | 'C1' | 'C2' | 'D1' | 'D2' | 'E' | 'F';
+type Shot = 'A' | 'B1' | 'B2' | 'C1' | 'C2' | 'D1' | 'D2' | 'E' | 'F' | 'F2';
 interface State {
   T: V3Times;
   studio: QzStudio;
@@ -129,7 +134,8 @@ function shotAt(S: State, t: number): Shot {
   if (t < T.blade - 0.15) return 'D1';
   if (t < T.algae - 0.05) return 'D2';
   if (t < S.plaqueT - F_LEAD) return 'E';
-  return 'F';
+  if (t < T.ooh + F2_CUT) return 'F';
+  return 'F2';
 }
 
 const camOf = (k: keyof typeof CAM, P: boolean) => (P ? CAM[k].p : CAM[k].l);
@@ -187,6 +193,14 @@ const section: CinemaSection = {
     podium.place({ pos: SL.podium, yaw: SL.podiumYaw });
     lectern.place({ pos: SL.lectern, yaw: SL.lecternYaw });
     row.place({ pos: SL.floor.pos });
+    // aim shot F at plaque 3's real seat (read once, after a settled update: pure from here on)
+    row.update(T.t1);
+    const p3 = row.anchor(2).clone();
+    for (const k of ['l', 'p'] as const) {
+      const dx = p3.x - CAM.F[k].tgt.x;
+      CAM.F[k].tgt.x += dx;
+      CAM.F[k].pos.x += dx;
+    }
     const plaqueT = plaqueTimes(ctx.clock)[2];
     // the blueprint chart, centre stage
     const chart = new BlueprintChart(env);
@@ -288,9 +302,15 @@ const section: CinemaSection = {
         ap = 0.004;
         break;
       }
-      default:
+      case 'F':
+        // from above: plaque 3 falls past the lens into its slot, the sunlit deck behind it
         c = camLerp('F', 'F', 0, P);
-        c.pos.x -= seg(t, S.plaqueT - F_LEAD, T.t1) * 0.3;
+        c.pos.lerp(c.tgt, seg(t, S.plaqueT - F_LEAD, T.ooh + F2_CUT) * 0.1);
+        break;
+      default:
+        // the gasp: the whole studio from the house, daylight pouring through the open door over the audience
+        c = camLerp('F2', 'F2', 0, P);
+        c.pos.z -= seg(t, T.ooh + F2_CUT, T.t1) * 0.8;
     }
     const kick = shot === 'F' ? S.row.kick(t) : 0;
     const sh = shake(t * 2.0, (shot === 'D2' || shot === 'E' ? 0.0006 : 0.0035) + kick * 0.03, 11);
@@ -306,14 +326,17 @@ const section: CinemaSection = {
     studio.update(cin, {
       t,
       ...studioBeat(ctx.clock, t),
-      lights: { foh: chartFocus ? 0.45 : 0.9, down: lerp(0.85, 0.55, sun), mid: 0.8, up: lerp(0.7, 0.4, sun), back: 1, spill: 0.8 },
-      special: { pos: new THREE.Vector3(-1.5, 7.5, -12), target: new THREE.Vector3(0.4, 0, 1.2), color: QZ.daylight, power: (shot === 'F' ? 350 : 650) * sun, angle: 0.42 },
-      plinth: { rise: 0 },
+      // as the door opens the tungsten banks dim and the daylight takes over: a warm key from the sun's direction
+      lights: { foh: lerp(chartFocus ? 0.45 : 0.9, SUN_STUDIO.foh, sun), down: lerp(0.85, SUN_STUDIO.down, sun), mid: lerp(0.8, SUN_STUDIO.mid, sun), up: lerp(0.7, SUN_STUDIO.up, sun), back: lerp(1, SUN_STUDIO.back, sun), spill: lerp(0.8, 0.3, sun) },
+      special: { pos: new THREE.Vector3(-2.2, 12.0, -17), target: new THREE.Vector3(0.2, 0, -1.5), color: 0xfff1d6, power: (shot === 'F' ? 0 : 150) * sun, angle: 0.26 },
+      plinth: { rise: 0, glow: 0 },
       curtain,
       door,
       signs: { oooh },
       audience: { lean: t >= T.ooh ? smooth(seg(t, T.ooh, T.ooh + 0.5)) : 0 },
-      haze: lerp(1, 0.3, sun),
+      haze: lerp(1, 0.55, sun),
+      deck: { reflect: shot === 'F' ? 0.12 : lerp(1, 0.25, sun) },
+      bulbs: lerp(1, 0.55, sun),
       chase: 0.85,
     });
     gradeStudio(cin, { exposure: 1.02, bloom: 0.32, warmth: lerp(1, 0.6, sun) });
@@ -326,7 +349,8 @@ const section: CinemaSection = {
     S.chart.group.visible = unroll > 0.002;
 
     // ---- outside
-    S.out.update(t, { sun, wind: 1 });
+    // F: calm the daylight behind the plaque (the shafts and the floor patch would blow it out from above)
+    S.out.update(t, { sun, wind: 1, shafts: shot === 'F' ? 0.08 : 1, patch: shot === 'F' ? 0.08 : 1, key: shot === 'F' ? 0.1 : 1 });
 
     // ---- the cast
     const lift = seg(t, T.t0 + 0.05, T.t0 + 0.5);
@@ -377,6 +401,7 @@ const section: CinemaSection = {
     if (shot === 'D1') focus = c.pos.distanceTo(S.hostess.anchor('head')) * 1.6;
     if (shot === 'D2') focus = c.pos.distanceTo(S.out.anchor('lens'));
     if (shot === 'F') focus = c.pos.distanceTo(S.row.anchor(2));
+    if (shot === 'D1' || shot === 'F2') focus = c.pos.distanceTo(new THREE.Vector3(0, 1.2, 0));
     if (shot === 'E') focus = c.pos.distanceTo(S.plate.anchor('page'));
     if (focus !== undefined) cin.shot(c.pos, c.tgt, { fov: c.fov, aperture: ap, focus });
 
@@ -396,9 +421,14 @@ const section: CinemaSection = {
       cin.grade.bloom = 0.28;
       cin.grade.gain = [1.02, 1, 0.97];
     }
-    if (shot === 'D1' || shot === 'F') {
-      cin.grade.exposure = lerp(1.0, 0.86, sun);
-      cin.grade.bloom = lerp(0.32, 0.24, sun);
+    if (shot === 'D1' || shot === 'F' || shot === 'F2') {
+      // daylight: neutral-to-warm whites, more saturation (green lawn, blue sky), the tungsten no longer pushed warm
+      cin.grade.exposure = lerp(1.0, shot === 'F' ? 0.85 : 0.95, sun);
+      cin.grade.bloom = lerp(0.32, 0.16, sun);
+      cin.grade.halation = lerp(0.32, 0.12, sun);
+      cin.grade.contrast = lerp(1.08, 1.14, sun);
+      cin.grade.saturation = lerp(1.06, 1.14, sun);
+      cin.grade.gain = [lerp(1.04, 1.0, sun), 1, lerp(0.95, 1.02, sun)];
     }
   },
 
@@ -410,16 +440,17 @@ const section: CinemaSection = {
     const P = cin.portrait;
     const shot = shotAt(S, t);
     if (shot === 'B1') {
-      const a = clamp01((t - T.factory) / 0.25);
-      caption(cin, V3.board, { id: 'quiz/v3/board', y: P ? 0.2 : 0.15, a, sub: V3.boardSub, glow: 1 });
+      // the question as the show's own caption, big enough for a phone, over the dark proscenium
+      const a = clamp01((t - T.smallest) / 0.2);
+      caption(cin, V3.board, { id: 'quiz/v3/board', y: P ? 0.16 : 0.15, x: P ? 0.5 : 0.62, w: P ? 0.88 : 0.6, size: P ? 70 : 62, a, sub: V3.boardSub, glow: 1 });
     }
     if (shot === 'D2') {
       const a = clamp01((t - T.blade) / 0.2) * (1 - seg(t, T.algae - 0.3, T.algae - 0.05));
       caption(cin, V3.grassTag, { id: 'quiz/v3/grass', y: P ? 0.2 : 0.14, a, glow: 1 });
     }
-    if (shot === 'F') {
-      const a = clamp01((t - S.plaqueT - 0.35) / 0.25);
-      caption(cin, V3.ai, { id: 'quiz/v3/ai', y: P ? 0.47 : 0.38, a, glow: 1 });
+    if (shot === 'F2') {
+      const a = clamp01((t - T.ooh - F2_CUT) / 0.15);
+      caption(cin, V3.ai, { id: 'quiz/v3/ai', y: P ? 0.84 : 0.85, a, glow: 1 });
     }
   },
 
@@ -429,9 +460,16 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     // on the plate: landscape over the empty lower half of the left-hand page; portrait on the grass below the page
     if (shot === 'E') return P ? { ...VOICES, place: 0.95 } : { ...VOICES_ON_PAPER, place: 0.8, x: 0.27, width: 0.4 };
-    if (shot === 'F') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.0 } }, place: P ? 0.3 : 'high' };
+    if (shot === 'F') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.2 } }, place: P ? 0.2 : 'high' };
+    if (shot === 'F2') return { ...VOICES, voices: { ...VOICES.voices, backing: { theme: 'gold', scale: 2.0 } }, place: P ? 0.62 : 0.66, x: P ? 0.5 : 0.62 };
+    // B2: the board fills the left, the line sits beside it over the dark stage (never across the WOULD IT? panel)
+    if (shot === 'B2') return P ? { ...VOICES, place: 0.9 } : { ...VOICES, place: 0.55, x: 0.76, width: 0.4 };
     if (shot === 'C2') return { ...VOICES, place: P ? 0.88 : 0.9 };
+    // D1: the daylight is behind the words: ink them dark over the sunlit haze in the doorway, above the plaque rail
+    if (shot === 'D1') return { ...VOICES_ON_PAPER, place: P ? 0.66 : 0.72 };
     if (shot === 'D2') return { ...VOICES, place: P ? 0.84 : 'low' };
+    // A (portrait): below the gold lectern's top, over its dark teal base
+    if (shot === 'A') return { ...VOICES, place: P ? 0.93 : 'low' };
     return { ...VOICES, place: P ? 0.84 : 'low' };
   },
 };
