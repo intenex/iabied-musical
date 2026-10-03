@@ -159,11 +159,8 @@ const section: CinemaSection = {
     log.panel.group.position.copy(HALL.slots.panel);
     log.panel.group.rotation.y = HALL.slots.panelYaw;
     hall.group.add(log.group, log.panel.group);
-    // the log sees the answers come out right on the word
-    log.cue('ANSWERS CORRECT', T.right);
-    // the panel: NETWORK: OFFLINE all night, until the plug clicks home
-    log.panel.relabel('network', T.worldEnd + S8B.after + S8B.flip, BR.network);
-    log.panel.set('network', T.worldEnd + S8B.after + S8B.flip, 'flicker');
+    // THE LOG's canonical program (sh-log.ts) prints ANSWERS CORRECT ✓ on "right" and flips the panel's NETWORK tile
+    // to BR.network just after "world" (S8B.flip into S8b)
     log.compile();
     const dr = new Darkroom(cin);
     dr.group.position.copy(DARKROOM_AT.pos);

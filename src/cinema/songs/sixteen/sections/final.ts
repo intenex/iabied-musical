@@ -66,7 +66,7 @@ const F3 = { l: { a: V(17.5, 3.2, 0.25), b: V(13.2, 2.35, 0.12), tgt: V(0, 1.85,
 /** F3/F4: the script streaming down the bell aisle (heights; z offsets from the aisle's centre; body height) */
 const AISLE_LINES = { y: [2.0, 2.24, 2.48, 2.12, 2.36, 2.6, 2.06, 2.3], dz: [0.45, 0.3, 0.55, -0.35, -0.5, 0.2, -0.2, 0.4], height: 0.14 };
 /** F4: close on the bell nearest this point (x on the +x side, the near block's back face), offset from its gong */
-const F4 = { near: 7.5, l: { a: V(0.95, -0.28, -1.05), b: V(0.82, -0.24, -0.95), look: V(-0.55, 0.06, 0.0), fov: 40 }, p: { a: V(0.75, -0.32, -1.25), b: V(0.66, -0.28, -1.15), look: V(-0.3, 0.1, 0.0), fov: 58 } };
+const F4 = { near: 7.5, l: { a: V(0.78, -0.26, -1.12), b: V(0.68, -0.23, -1.02), look: V(-0.7, 0.04, -0.22), fov: 40 }, p: { a: V(0.6, -0.3, -1.3), b: V(0.52, -0.27, -1.2), look: V(-0.4, 0.08, -0.18), fov: 58 } };
 /** the critical line (C's place) */
 const LINE = { pos: V(0, 0.55, -19.6), height: 6.4, zeros: 6 };
 /** F5: from the floor under the line, looking up (the target follows the pen) */
@@ -77,18 +77,14 @@ const F6_HOLD = 0.9;
 /** F7: in front of the printer (offset from its print line) and where it looks */
 const F7 = { l: { a: V(0.34, 0.16, 0.46), b: V(0.28, 0.13, 0.4), look: V(-0.08, 0.02, -0.2), fov: 32 }, p: { a: V(0.26, 0.18, 0.56), b: V(0.22, 0.15, 0.5), look: V(-0.06, 0.04, -0.2), fov: 46 } };
 /** F8a: in front of the panel (offset from its centre: the panel faces −z), slow push */
-const F8A = { l: { a: V(0.7, -0.15, -2.6), b: V(0.55, -0.1, -2.15), fov: 34 }, p: { a: V(0.5, -0.2, -3.6), b: V(0.4, -0.15, -3.0), fov: 52 } };
+const F8A = { l: { a: V(0.7, -0.5, -3.0), b: V(0.55, -0.45, -2.6), drop: 0.42, fov: 34 }, p: { a: V(0.5, -0.6, -4.0), b: V(0.4, -0.55, -3.5), drop: 0.55, fov: 52 } };
 /** F8b: behind the tripod down the aisle to the paling skylight */
 const F8B = { l: { a: V(1.45, 1.3, -6.4), b: V(1.15, 1.45, -7.3), tgt: V(0, 3.6, -40), fov: 44 }, p: { a: V(1.1, 1.3, -6.0), b: V(0.9, 1.45, -6.9), tgt: V(0, 4.0, -40), fov: 66 } };
-/** the morning report's tiles (panel keys → SHARED.morning words), relabelled one by one from "Just", lit */
-const REPORT: { key: string; text: string; lag: number }[] = [
-  { key: 'status', text: SHARED.morning.results, lag: 0.0 },
-  { key: 'monitor', text: SHARED.morning.normal, lag: 0.4 },
-];
-/** PREPARE FOR RELEASE (the outro lights it on its word): here it only warms, a dim glow, on "smart" */
-const RELEASE_WARM = 0.25;
-/** the printer: the modest theorems all come out on "smart" (line 7), NOT SOLVED on "won't"; feeds lift each into view */
-const PRINT_LEAD = 0.45;
+/**
+ * The morning report (RESULTS: EXCELLENT on line 8's "Just", NORMAL FOR NEW MODELS 0.4 s later, PREPARE FOR RELEASE
+ * warming on "smart"), RIEMANN: NOT SOLVED on "won't" and the printer's modest theorems on line 7's "smart" − 0.45 s are
+ * THE LOG's canonical program now (heroes/sh-log.ts, keyed to these words), so every section's log agrees.
+ */
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   F1: { l: 0.86, p: 0.8 },
@@ -155,11 +151,10 @@ function config(T: FinalTimes, aisleZ: number): WorldCfg {
     streams,
     hooks: [{ text: FINAL.hook, t0: T.l1 - 0.05, t1: T.dark + 0.3, origin: F1_HOOK.origin, height: F1_HOOK.height }],
     log: {
+      // THE LOG's canonical program (sh-log.ts, be77c5f) already prints the modest theorems on line 7's "smart"
+      // (− PRINT_LEAD) and RIEMANN HYPOTHESIS: NOT SOLVED on "won't", and assembles the morning report's tiles
       prints: [],
-      cues: [
-        { match: 'THEOREM (MINOR)', at: T.smart1 - PRINT_LEAD },
-        { match: 'RIEMANN HYPOTHESIS: NOT SOLVED', at: T.wont },
-      ],
+      cues: [],
       tiles: [],
       feeds: [
         { n: 3, at: T.wont + 0.9 },
@@ -198,14 +193,6 @@ const section: CinemaSection = {
     const T = finalTimes(ctx);
     const aisleZ = crossZ(BELLS.cross);
     const W = await ChorusWorld.create(ctx, config(T, aisleZ));
-    // the morning report assembles on "Just a little smart"; RELEASE only warms (the outro lights it)
-    REPORT.forEach((r) => {
-      W.log.panel.relabel(r.key, T.l8 + r.lag, r.text);
-      W.log.panel.set(r.key, T.l8 + r.lag, 'flicker');
-    });
-    W.log.panel.relabel('riemann', T.wont, BR.riemann);
-    W.log.panel.set('riemann', T.wont, 'on');
-    W.log.panel.set('release', T.smart2, RELEASE_WARM);
     W.log.compile();
     const threads = new SeedThreads(420);
     ctx.group.add(threads.trails.mesh);
@@ -313,7 +300,8 @@ const section: CinemaSection = {
       const u = easeInOutCubic(seg(t, b.f8a, b.f8b));
       const ctr = W.log.panel.anchor('center');
       pos = ctr.clone().add(C.a.clone().lerp(C.b, u));
-      tgt = ctr.clone();
+      // aim below the centre so the tile grid sits high in the frame, the read-along under it on the cabinet
+      tgt = ctr.clone().add(V(0, -C.drop, 0));
       fov = C.fov;
       focus = pos.distanceTo(ctr);
       aperture = 0.02;
@@ -343,7 +331,7 @@ const section: CinemaSection = {
       hookGain: shot === 'F1' ? 1 : 0,
       listenAt: V(0.2, 2.2, W.aisleZ),
       lineShow: shot === 'F5' || shot === 'F6' ? 1 : 0.0001,
-      roomLight: inRoom ? 0.32 : 0.18,
+      roomLight: shot === 'F7' ? 0.14 : inRoom ? 0.3 : 0.18,
       haze: shot === 'F3' || shot === 'F4' ? 1.25 : 1.05,
       fills: shot === 'F3' || shot === 'F4' ? [1, 1] : [0, 0],
       penLights: shot === 'F2' || shot === 'F4' ? 1 : 0,
@@ -352,7 +340,7 @@ const section: CinemaSection = {
     st.threads.update(t, { gain: inRoom ? 0.5 : 1, exposure: 2.6 }, cin.pxH);
     st.river.update(t, { gain: shot === 'F3' || shot === 'F4' ? 1.1 : 0.0, exposure: 2.2 }, cin.pxH);
 
-    if (inRoom) gradeLog(cin, { exposure: shot === 'F7' ? 0.85 : 0.95 });
+    if (inRoom) gradeLog(cin, { exposure: shot === 'F7' ? 0.62 : 0.9 });
     else gradeExposure(cin, {});
     cin.grade.bloom += 0.15 * c.cue.i + 0.12 * c.cue.hook;
   },
