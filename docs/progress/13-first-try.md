@@ -25,7 +25,7 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)); the user added it o
 
 ## Next step
 
-**2026-10-03 15:25 (main director):** ft-b done (both choruses and the kit; note `13-notes/ft-b.md`). ft-c (v2), ft-d (v3) and ft-e (br + final) launched; ft-a resumed for polish and to expose the page's art for B's scan and E's final (relay its API to ft-b's S1 when it lands). Then reviews, seams, release r1, phone cuts.
+**2026-10-03 15:25 (main director):** ft-b done (both choruses and the kit; note `13-notes/ft-b.md`). ft-c (v2), ft-d (v3) and ft-e (br + final) launched; ft-a resumed for polish and to expose the page's art for B's scan and E's final (landed aba93fc: `page.art(t, o?)` / `artTexture`, and `aPageArt(ctx, 'v1'|'pre')` in `sections/a-pages.ts`; relayed to ft-e. **Still to do:** ch1/ch2's S1 scan still uses the `notebookArt` stand-in; ft-b is finished, so swap it to `aPageArt(ctx, 'pre')` during the director's polish pass or a short ft-b resume). Then reviews, seams, release r1, phone cuts.
 
 **2026-10-03 14:05:** ft-a and ft-b launched (briefs as written; this session's scratchpad). ft-c, ft-d, ft-e launch as No. 12's builders finish.
 
