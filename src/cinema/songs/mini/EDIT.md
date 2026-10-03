@@ -82,4 +82,41 @@ npx tsx render/qa-fit.ts --video mini-3d --from 110.6 --to 127.6
 
 ## E · FINAL + OUTRO (builder E)
 
+Files: `sections/final.ts`, `final-time.ts` (word times + the shared `findLine`/`wordT`/`screenSpan` helpers), `final-city.ts` (the city shots and their HUD, shared by final F2/F5 and outro O0), `final-screens.ts` (the final's phone screens), `final-lens.ts` (`phoneShot`: a normal lens on the phone's screen, with roll squaring and a sideways offset for the read-along), `sections/outro.ts`, `outro-time.ts`, `outro-screens.ts` (`outroScreen`: lock → health → chat), `outro-day.ts` (`Afternoon`: the drawn curtain and grey daylight), `outro-endcard.ts` (`EndCard`). Words: `copy.ts` › `FINAL`, `OUTRO` (+ `SHARED.chorusChip`, `SHARED.status.yearLater`, `SHARED.endCard`). Uses A's `MnPhone`/UI kit/orb, B's `Crowd`, `toolBadge`, `drawTally`, `drawTapMarks`.
+
+On screen: final ≈166.22 (0.12 s before "Sable-mini"; the bridge's "Barely" holds until then) → ≈181.78 (the outro's bar); outro ≈181.78 → 212.01. Shots are chosen by frame time from word times, never bare seconds.
+
+### Shot table
+| shot | when (word-keyed) | what | file · constants |
+|---|---|---|---|
+| F1 ALONE | start → "I'm here for you" − `LEAD.f2` | your phone face up on the dark sheets in its own pool of light (`SPILL`), a crane up and in to over the orb (small now) and its idle line | `final.ts` `F1`, `F1_BRIGHT`, `SPILL`; screen `final-screens.ts` `idleScreen`, `IDLE`; words `FINAL.idle` |
+| F2 CITY | → 2nd "Sable-mini" − `LEAD.f3` | B's crowd from the rooftops, fewer windows lit (`LIT` 0.48 vs ch1/ch2's 0.55) | `final-city.ts` `F2`, `LIT` |
+| F3 TOOL | → "Everybody" − `LEAD.f4` | the phone in hand, close on the orb; on "tool" B's JUST A TOOL badge snaps on | `final.ts` `F3`; `final-screens.ts` `toolScreen`, `TOOL` |
+| F4 CHIP | → "AIs" − `LEAD.f5` | close on the field and the chorus chip: "AI involvement: none" types in, the chip offers "AIs are just tools ✓", the thumb comes to it | `final.ts` `F4`; `final-screens.ts` `chipScreen`, `CHIP_CPS` |
+| F5 TAP | → end (carried on in O0) | high over the city: on "tools" every lit window taps AT ONCE (`TAP`), ✓ coins on `MARKS` windows, the tally pill "You and 7,214,000,000 others chose this"; then the lights go out (`QUIET`) | `final-city.ts` `F5`, `TAP`, `QUIET`, `TOAST`, `MARKS`; words `FINAL.together`, `FINAL.togetherN` |
+| O0 QUIET | start → "Another" − `O1_LEAD` | the same camera move and window states as F5, continued (the section cut is invisible) | `final-city.ts` (`f5Span`, `cityUpdate`, `drawCityHud`) |
+| O1 LOCK/HEALTH | → "I'm sorry." − `O3_LEAD` | the phone in hand a year later, 2:14 PM, curtains drawn on a grey afternoon; the camera reads the screen in turn: whole lock screen → the stack (THE LOG's ANOTHER YEAR PASSES.; Sable-mini's count to 365 from "passes") → on "doctor" the Health app: the doctor is the orb with a stethoscope badge; "The doctor will see you now" on "now"; Join tapped at "now." + `JOIN_LAG` | `outro.ts` `O1` (keys: `whole`, `stack`, `card`, `join`, `right`), `WAKE`, `JOIN_LAG`, `DAY`; `outro-screens.ts` `LOG_LEAD`, `COUNT_ROLL`, `OPEN`, `CARD`, `JOIN`; words `OUTRO.lock`, `OUTRO.health` |
+| O3 CHAT | → "I'm here for you" − `O4_LEAD` | the doctor's chat in the pearl bubbles: "I'm sorry." / "You have cancer."; from "cancer." the camera settles on the empty strip: No suggestions; the thumb hovers, nothing to tap | `outro.ts` `O3`, `O3_PUSH`, `CHAT_BRIGHT`; `outro-screens.ts` `KBD_H`, `NOSUGG_LAG`; words `OUTRO.chat` |
+| O4 DOTS | → whisper end + `O5_LAG` | typing dots that never become a message (from "cancer." end + `DOTS_LAG`) while she whispers; the screen dims (`DIM`) | `outro.ts` `O4`, `DIM`; `outro-screens.ts` `DOTS_LAG` |
+| O5 DOWN | → `END_CARD_AT` | face down on the sheets, the light leaking round its edges (`LEAK`, `LEAK_LIGHT`), going dark (`DARK`) | `outro.ts` `LEAK`, `LEAK_LIGHT`, `DARK`, `DAY.O5` |
+| O6 END | whisper end + `END_CARD_AT` (≈204.9) → end | the end card: `SHARED.endCard` in the LOG's 9-pin dot matrix on green-bar fan-fold paper under a lamp; fully legible from ≈205.8 | `outro-endcard.ts` `SHEET`, `blocks()`, `KEY`, `CAM`, `FADE` |
+
+The read-along per shot: `LYRIC_PLACE` (final) and `LYRIC` (outro). In 16:9 the outro's phone sits right of centre (`right`) and THE LOG / the doctor / the whisper sit on the dark to its left; in 9:16 they sit in the chat's empty space. The doctor's lines are `mode: 'quiet'` (the bubbles carry them).
+
+### Recipes
+- **Change the number in the tally:** `copy.ts` › `FINAL.togetherN` (and the template `FINAL.together`).
+- **The tap lands late or early:** `final-city.ts` `TAP.lead` (s before "tools"). Make it a ripple instead of all at once: lower `TAP.speed` (B's default is 140 m/s).
+- **Windows go dark faster or slower after the tap:** `final-city.ts` `QUIET` (`from`/`to` are seconds after the line ends).
+- **The count, the banners or the appointment:** words in `copy.ts` › `OUTRO`; timing in `outro-screens.ts` (`LOG_LEAD`, `COUNT_ROLL`, `OPEN`); what the camera reads when: `outro.ts` `O1` keys (each is `[visible screen height in pt, screen v]`).
+- **The end card comes earlier or later:** `outro.ts` `END_CARD_AT` (s after the whisper's last word); keep ≥ 4.5 s fully legible to the end. Its text is `SHARED.endCard` (director); its print sizes are `blocks()` in `outro-endcard.ts` (per aspect).
+- **The afternoon is too bright or too dim:** `outro-day.ts` `GLOW`, `KEY`, `FILL`; per shot `outro.ts` `DAY`.
+
+### Re-render and check
+```bash
+npx tsx render/frames.ts --video mini-3d --at 166.5,168.2,171.0,175.8,178.6,180.7,182.5 --out /tmp/e-final
+npx tsx render/frames.ts --video mini-3d --at 183.8,185.5,189.0,192.8,195.5,198.5,203.0,209.0 --out /tmp/e-outro
+# add --w 1080 --h 1920 for 9:16
+npx tsx render/qa-fit.ts --video mini-3d --from 166 --to 212            # and with --w 1080 --h 1920
+```
+
 ## Release (director)
