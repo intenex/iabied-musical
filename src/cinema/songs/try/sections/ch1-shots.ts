@@ -47,6 +47,10 @@ const S5_AIM = { l: { u: 0.16, v: 0.0 }, p: { u: 0.04, v: 0.02 } };
 /** S5: the reveal after the last stamp: when (s after it), how long at most (it shortens to fit the section), where the camera aims (world: between the zine
  *  and the counters) and from where (low in front, the counters' windows toward us, the zine behind) */
 const S5_REVEAL = { at: 0.3, dur: 1.2, l: { pos: V(0.0, 0.26, 1.1), aim: V(0.02, 0.04, 0.45) }, p: { pos: V(0.0, 0.44, 1.22), aim: V(0.0, 0.04, 0.6) } };
+/** the zine shots' grade: a cold copier-white key on the desk lamp, hard contrast, a little less colour, more grain */
+const ZINE_GRADE = { key: '#E9F1FF', contrast: 1.34, saturation: 0.78, grain: 0.13 };
+/** the desk lamp's warm key elsewhere */
+const LAMP_KEY = '#FFD8A8';
 /** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
 const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
   S1: { l: 0.82, p: 0.8 },
@@ -179,6 +183,15 @@ export function chorusSection(cfg: ChorusCfg): CinemaSection {
       G.saturation = 0.85;
       G.lift = [-0.01, -0.01, -0.008];
       G.bloom = 0.35;
+      // the zine shots (S2, S5): toner, not lamplight: a colder, harder key, crushed blacks, more grain
+      if (shot === 'S2' || shot === 'S5') {
+        S.lamp.color.set(ZINE_GRADE.key);
+        G.contrast = ZINE_GRADE.contrast;
+        G.saturation = ZINE_GRADE.saturation;
+        G.lift = [-0.02, -0.02, -0.018];
+        G.gain = [0.98, 1.0, 1.04];
+        G.grain = ZINE_GRADE.grain;
+      } else S.lamp.color.set(LAMP_KEY);
     }
     if (shot === 'S2') {
       const C = S2_CAM[P];
