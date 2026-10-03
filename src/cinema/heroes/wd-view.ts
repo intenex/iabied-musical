@@ -217,14 +217,14 @@ export interface ViewParams {
   wind: number;
 }
 
-/** the canonical state of each print (docs/storyboard-12.md › The idea) */
+/** the canonical state of each print (docs/storyboard-12.md › The idea). 4–6 are the bridge's triptych in lyric order (the three routes to black, not one sequence) */
 export const VIEW_STATES: Record<number, ViewParams> = {
   1: { view: 1, sun: 0.35, sunDim: 0, field: 0.86, glass: 0, factory: 1, reactor: 0, fusion: 0, machines: 0, androids: 0.6, humans: 1, heat: 0, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 0.7, ink: 0, inkBirds: 0, wind: 0.5 },
   2: { view: 2, sun: 0.55, sunDim: 0, field: 0.5, glass: 0, factory: 1.7, reactor: 1, fusion: 0, machines: 0.15, androids: 1, humans: 0.5, heat: 0.1, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.5 },
   3: { view: 3, sun: 0.7, sunDim: 0, field: 0.3, glass: 0, factory: 2, reactor: 1, fusion: 1, machines: 0.8, androids: 1, humans: 0, heat: 0.55, steam: 0, birds: 4, singing: 1, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.3 },
-  4: { view: 4, sun: 0.8, sunDim: 0, field: 0.05, glass: 0.9, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.6, humans: 0, heat: 0.85, steam: 0.6, birds: 3, singing: 0.6, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.2 },
-  5: { view: 5, sun: 0.82, sunDim: 0.85, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.3, humans: 0, heat: 0.9, steam: 0.8, birds: 0, singing: 0, flyOff: 1, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.2 },
-  6: { view: 6, sun: 0.8, sunDim: 0.3, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0, humans: 0, heat: 1, steam: 1, birds: 0, singing: 0, flyOff: 1, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.2 },
+  4: { view: 4, sun: 0.8, sunDim: 0.3, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0, humans: 0, heat: 1, steam: 1, birds: 0, singing: 0, flyOff: 1, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.2 },  // the heat route: the sea boiled off, the birds gone
+  5: { view: 5, sun: 0.8, sunDim: 0, field: 0.05, glass: 0.9, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.6, humans: 0, heat: 0.85, steam: 0.6, birds: 3, singing: 0.6, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.2 },  // the field under glass
+  6: { view: 6, sun: 0.82, sunDim: 0.85, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0.3, humans: 0, heat: 0.9, steam: 0.8, birds: 0, singing: 0, flyOff: 1, land: 1, windowGlow: 0, clumsy: 0, smoke: 1, ink: 0, inkBirds: 0, wind: 0.2 },  // the sun behind the swarm
   7: { view: 7, sun: 0.8, sunDim: 1, field: 0, glass: 1, factory: 2, reactor: 1, fusion: 1, machines: 1, androids: 0, humans: 0, heat: 1, steam: 0, birds: 0, singing: 0, flyOff: 0, land: 1, windowGlow: 0, clumsy: 0, smoke: 0, ink: 1, inkBirds: 1, wind: 0 },
 };
 
