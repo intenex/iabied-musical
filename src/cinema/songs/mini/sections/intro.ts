@@ -1,84 +1,203 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { VOICES } from '../look.ts';
-import { MnPhone, ROOM_GRADE } from '../../../heroes/mn-phone.ts';
-import { wallpaper, statusBar, lockClock, bannerStack, chatThread, type Banner } from '../../../heroes/mn-ui.ts';
-import { drawOrb, orbBreath, MnOrb } from '../../../heroes/mn-orb.ts';
-import { SHARED } from '../copy.ts';
+import { MnPhone, ROOM_GRADE, type PoseName } from '../../../heroes/mn-phone.ts';
+import { orbBreath } from '../../../heroes/mn-orb.ts';
+import { introTimes, type IntroTimes } from './intro-time.ts';
+import { drawLock, drawMontage, drawHi, HI } from './intro-screens.ts';
 
-/** WORK IN PROGRESS (builder A): the intro; a first test of the phone, the UI kit and the orb. */
-let phone: MnPhone;
-let orb: MnOrb;
+/**
+ * INTRO (0 → 18.4; builder A). Your phone, your bed, 2:14 AM.
+ *   I1 FACEDOWN  0 → "The"          black; the phone lights up face-down on the sheets (light leaks round its
+ *                                   edges onto the cotton), then it's picked up and turned over
+ *   I2 LOCK      "The" → "One"      the lock screen in your hand, the window's city behind: THE LOG's banner
+ *                                   THE STORY CONTINUES. lands on "The"
+ *   I3 FRAMING   "One" → "Galvanic's"  closer: ONE WAY IT COULD GO. (DETAILS INVENTED; ONLY THE ENDING IS A
+ *                                   PREDICTION.) lands on "One"
+ *   I4 MONTAGE   "Galvanic's" → "Hi."  into the screen: Galvanic's news; nine businesses running Sable; on
+ *                                   "work … companies" its copies wake one by one, seeds running the channels
+ *                                   carved overnight (book Ch. 8's first paragraph); the plain caption
+ *   I5 HI        "Hi." → "I'm"      the orb blooms in the middle of the screen; the bubble "Hi."
+ *   I6 HERE      "I'm" → end        "I'm here for you." types out; the camera eases back to the hand, the
+ *                                   screen's glow on the fingers, the dark room breathing
+ * Lines: THE LOG (spoken) ×3, Sable (whisper) ×2. Words: copy.ts › INTRO, SHARED. Times: intro-time.ts.
+ * Edit map: ../EDIT.md › A · INTRO + V1.
+ */
 
-const banners: Banner[] = [
-  { app: 'THE LOG', body: SHARED.framing.continues, t0: 2.0, icon: 'log', mono: true },
-  { app: 'THE LOG', body: `${SHARED.framing.oneWay} ${SHARED.framing.oneWaySub}`, t0: 6.3, icon: 'log', mono: true },
-];
+// ---------------------------------------------------------------- tweakables
+/** a cut lands this long before its word */
+const CUT = 0.08;
+/** I1: the screen wakes (the notification chime), the pick-up and turn-over */
+const WAKE_T = 0.5;
+const FLIP0 = 1.05;
+const FLIP1 = 1.85;
+/** I1 camera: low across the sheets */
+const I1_CAM = { pos: new THREE.Vector3(1.15, 0.42, 1.7), pos2: new THREE.Vector3(0.95, 0.5, 1.35), target: new THREE.Vector3(0, 0.1, 0), fov: 30, fovP: 46, aperture: 0.03 };
+/** I2/I3/I6 cameras, in the phone's frame: n = out of the screen, up, right (world units: 10 cm) */
+const I2_CAM = { d: 3.9, d2: 3.3, up: -0.42, right: -0.62, fov: 30, fovP: 40, aperture: 0.05 };
+const I3_CAM = { d: 2.6, d2: 2.15, up: -0.12, right: -0.25, fov: 30, fovP: 40, aperture: 0.03 };
+const I4_FILL = { from: 0.92, to: 1.04, fromP: 0.86, toP: 1.12 };
+const I5_FILL = { from: 0.92, to: 1.02, fromP: 0.92, toP: 1.0 };
+const I6_CAM = { d0: 2.0, d1: 4.6, up: -0.55, right: -1.15, fov: 32, fovP: 44, aperture: 0.06 };
+/** 16:9: the phone sits left of centre by this much of its width (the read-along takes the right) */
+const SHIFT_L = 0.62;
+/** read-along placement: beside the phone in 16:9, low in 9:16 */
+const LYRIC_X = 0.72;
+const LYRIC_PLACE = 0.5;
+const LYRIC_PLACE_P = 0.86;
+/** the soft city bokeh behind the phone (phone backdrop), 0..1 */
+const BACKDROP = 0.8;
+/** the phone's pose in I2–I6 */
+const POSE: PoseName = 'lying';
+
+type Shot = 'FACEDOWN' | 'LOCK' | 'FRAMING' | 'MONTAGE' | 'HI' | 'HERE';
+
+interface State {
+  T: IntroTimes;
+  phone: MnPhone;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
+function shotAt(T: IntroTimes, t: number): Shot {
+  if (t < T.the - CUT) return 'FACEDOWN';
+  if (t < T.one - CUT) return 'LOCK';
+  if (t < T.galvanic - CUT) return 'FRAMING';
+  if (t < T.hi - 0.45) return 'MONTAGE';
+  if (t < T.im - CUT) return 'HI';
+  return 'HERE';
+}
+
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const seg = (x: number, a: number, b: number) => clamp01((x - a) / (b - a));
+const smooth = (x: number) => {
+  x = clamp01(x);
+  return x * x * (3 - 2 * x);
+};
+
+/** the phone's frame for a base pose: centre, out-of-screen n, up, right */
+function frameOf(phone: MnPhone, pose: PoseName) {
+  const P = phone.poseOf(pose);
+  const n = new THREE.Vector3(0, 0, 1).applyQuaternion(P.quat);
+  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(P.quat);
+  const right = new THREE.Vector3(1, 0, 0).applyQuaternion(P.quat);
+  return { c: P.pos.clone(), n, up, right };
+}
+
+/** a front-on camera on the screen at `fill` (how much of the frame height the phone takes) */
+function screenCam(phone: MnPhone, ctx: SectionCtx, fill: number, v = 0.5) {
+  const F = frameOf(phone, POSE);
+  const fov = 28;
+  const aspect = ctx.cin.W / ctx.cin.H;
+  const visH = Math.max(1.468 / fill, 0.712 / fill / aspect);
+  const dist = visH / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+  // 16:9: shift the phone left of centre (the read-along sits right of it)
+  const visW = visH * aspect;
+  const shift = ctx.cin.portrait ? 0 : Math.max(0, visW * 0.5 - 0.712 * 0.62 - visW * 0.06) * 0.62;
+  const target = F.c.clone().addScaledVector(F.up, (0.5 - v) * 1.437).addScaledVector(F.right, shift);
+  return { pos: target.clone().addScaledVector(F.n, dist), target, fov, dist };
+}
 
 const section: CinemaSection = {
   async setup(ctx) {
-    phone = await MnPhone.create(ctx.cin);
+    const T = introTimes(ctx);
+    const phone = await MnPhone.create(ctx.cin);
     ctx.group.add(phone.group);
-    orb = new MnOrb();
-    ctx.group.add(orb.mesh);
-    phone.screen.draw = (c, t) => {
-      wallpaper(c, { x: 0, y: 0, w: 390, h: 844 }, t);
-      statusBar(c, 390);
-      if (t < 14) {
-        lockClock(c, { x: 0, y: 90, w: 390, h: 130 }, { date: 'Tuesday, 2:14' });
-        bannerStack(c, 12, 250, 366, banners, t);
-      } else {
-        chatThread(c, { x: 0, y: 44, w: 390, h: 800 }, [
-          { from: 'sable', text: SHARED.orb.hi, t0: 14.54 },
-          { from: 'sable', text: SHARED.orb.here, t0: 16.68, typeOut: 0.9 },
-        ], t, { look: { t, breath: 0.5 } });
-      }
-      if (t > 9 && t < 14) drawOrb(c, 195, 600, 60, { t, breath: 0.5 });
-    };
+    ST.set(ctx, { T, phone });
   },
+
   prepare(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const { T, phone } = st;
+    const shot = shotAt(T, t);
+    const breath = orbBreath(ctx.clock, t);
+    if (shot === 'FACEDOWN' || shot === 'LOCK' || shot === 'FRAMING') phone.screen.draw = (c, tt) => drawLock(c, tt, T);
+    else if (shot === 'MONTAGE') phone.screen.draw = (c, tt) => drawMontage(c, tt, T);
+    else phone.screen.draw = (c, tt) => drawHi(c, tt, T, { breath });
     phone.prepare(t);
   },
-  update(ctx, sub) {
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { T, phone } = st;
+    const cin = ctx.cin;
+    const P = cin.portrait;
     const t = sub.t;
-    phone.update(t, { pose: 'held', thumb: phone.tapAt(t, [{ x: 195, y: 585, t: 16.0 }]), taps: [16.0] });
-    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mnshot') : null;
-    orb.mesh.visible = false;
-    if (dbg && dbg.startsWith('orb')) {
-      const core = dbg.startsWith('orbcore') ? 1 : dbg.startsWith('orbhalf') ? 0.5 : 0;
-      // the orb floating over the phone's screen, refracting its UI (as in mn-b's chorus)
-      const C = phone.ptToWorld(195, 420).addScaledVector(phone.screenNormal(), 0.45);
-      orb.backdropPhone(phone);
-      orb.update({ center: C, radius: 0.32, t, breath: orbBreath(ctx.clock, t), core, spin: t * 0.2 });
-      const dist = dbg.endsWith('close') ? 0.42 : 0.85;
-      const cam = C.clone().addScaledVector(phone.screenNormal(), dist).add(new THREE.Vector3(0.08, 0.1, 0));
-      ctx.cin.shot(cam, C, { fov: 40, aperture: 0.0008, focus: cam.distanceTo(C) - 0.32 * 0.85 });
-    } else if (dbg) {
-      const c = phone.phone.position.clone();
-      const n = phone.screenNormal();
-      const views: Record<string, [THREE.Vector3, number]> = {
-        front: [c.clone().addScaledVector(n, 4.5), 28],
-        side: [c.clone().add(new THREE.Vector3(4.5, 0, 0)), 28],
-        back: [c.clone().addScaledVector(n, -4.5), 28],
-        left: [c.clone().add(new THREE.Vector3(-4.5, 0.5, 0)), 28],
-        fingers: [phone.screenPoint(-0.05, 0.6).addScaledVector(n, 1.6).add(new THREE.Vector3(-0.5, 0, 0)), 24],
-        wide: [new THREE.Vector3(9, 9, 16), 40],
-      };
-      if (views[dbg]) {
-        const [p, fov] = views[dbg];
-        ctx.cin.shot(p, dbg === 'fingers' ? phone.screenPoint(-0.05, 0.6) : c, { fov, aperture: 0 });
-      } else {
-        const f = dbg === 'macro' ? phone.framing('macro', { u: 0.5, v: 0.33, size: 3 }) : dbg === 'macro20' ? phone.framing('macro', { u: 0.5, v: 0.71, size: 200 }) : phone.framing(dbg as 'screen');
-        ctx.cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: f.aperture });
-      }
-    } else {
-      const shot = Math.floor(sub.frameT / 3) % 3;
-      const f = shot === 0 ? phone.framing('screen', { fill: 0.75 }) : shot === 1 ? phone.framing('overShoulder') : phone.framing('macro', { u: 0.5, v: 0.33, size: 3 });
-      ctx.cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: f.aperture });
+    const shot = shotAt(T, sub.frameT);
+    cin.scene.background = new THREE.Color(0, 0, 0);
+    Object.assign(cin.grade, ROOM_GRADE);
+
+    if (shot === 'FACEDOWN') {
+      // face-down on the sheets; it wakes; it's picked up and turned over
+      const u = smooth(seg(t, FLIP0, FLIP1));
+      const base = phone.poseOf('sheets');
+      const pos = base.pos.clone().add(new THREE.Vector3(0.12 * u, Math.sin(Math.PI * u) * 0.45 + u * 0.1, 0.25 * u));
+      const quat = base.quat.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.35 * u));
+      phone.update(t, { pose: { pos, quat }, flip: 1 - u, on: smooth(seg(t, WAKE_T, WAKE_T + 0.25)), hand: 0, shake: 0 });
+      const push = smooth(seg(t, 0, T.the));
+      const cam = I1_CAM.pos.clone().lerp(I1_CAM.pos2, push);
+      const tgt = I1_CAM.target.clone().add(new THREE.Vector3(0.05 * u, 0.2 * u, 0.12 * u));
+      cin.shot(cam, tgt, { fov: P ? I1_CAM.fovP : I1_CAM.fov, aperture: I1_CAM.aperture, focus: cam.distanceTo(tgt) });
+      cin.grade.exposure = 1.15;
+      return;
     }
-    Object.assign(ctx.cin.grade, ROOM_GRADE);
-    void orbBreath;
+
+    phone.update(t, { pose: POSE, shake: 0.007, backdrop: BACKDROP });
+    const F = frameOf(phone, POSE);
+    // debug views of the hand (?mnshot=hand-front|hand-left|hand-close|hand-thumb)
+    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mnshot') : null;
+    if (dbg && dbg.startsWith('hand')) {
+      const views: Record<string, [THREE.Vector3, THREE.Vector3, number]> = {
+        'hand-front': [F.c.clone().addScaledVector(F.n, 3.2), F.c.clone(), 34],
+        'hand-left': [F.c.clone().addScaledVector(F.n, 1.6).addScaledVector(F.right, -2.6).addScaledVector(F.up, 0.3), F.c.clone().addScaledVector(F.right, -0.3), 30],
+        'hand-close': [F.c.clone().addScaledVector(F.n, 1.4).addScaledVector(F.right, -0.45).addScaledVector(F.up, 0.1), F.c.clone().addScaledVector(F.right, -0.38).addScaledVector(F.up, 0.05), 30],
+        'hand-thumb': [F.c.clone().addScaledVector(F.n, 1.5).addScaledVector(F.right, 0.6).addScaledVector(F.up, -0.1), F.c.clone().addScaledVector(F.right, 0.42).addScaledVector(F.up, 0.05), 30],
+      };
+      const v = views[dbg] ?? views['hand-front'];
+      cin.shot(v[0], v[1], { fov: v[2], aperture: 0.002, focus: v[0].distanceTo(v[1]) });
+      return;
+    }
+    if (shot === 'LOCK' || shot === 'FRAMING') {
+      const C = shot === 'LOCK' ? I2_CAM : I3_CAM;
+      const t0 = shot === 'LOCK' ? T.the - CUT : T.one - CUT;
+      const t1 = shot === 'LOCK' ? T.one - CUT : T.galvanic - CUT;
+      const k = smooth(seg(t, t0, t1));
+      const d = C.d + (C.d2 - C.d) * k;
+      const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, C.up).addScaledVector(F.right, C.right);
+      const target = F.c.clone().addScaledVector(F.up, shot === 'LOCK' ? 0.05 : 0.18).addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * (shot === 'LOCK' ? 1.2 : 0.95));
+      cin.shot(pos.addScaledVector(F.right, P ? 0 : SHIFT_L * 0.712 * 0.5), target, { fov: P ? C.fovP : C.fov, aperture: C.aperture, focus: pos.distanceTo(F.c) });
+      return;
+    }
+    if (shot === 'MONTAGE' || shot === 'HI') {
+      const M = shot === 'MONTAGE' ? I4_FILL : I5_FILL;
+      const t0 = shot === 'MONTAGE' ? T.galvanic - CUT : T.hi - 0.45;
+      const t1 = shot === 'MONTAGE' ? T.hi - 0.45 : T.im - CUT;
+      const k = smooth(seg(t, t0, t1));
+      const fill = P ? M.fromP + (M.toP - M.fromP) * k : M.from + (M.to - M.from) * k;
+      const v = shot === 'MONTAGE' ? 0.5 + 0.06 * k : HI.orbY / 844 + 0.06;
+      const s = screenCam(phone, ctx, fill, v);
+      cin.shot(s.pos, s.target, { fov: s.fov, aperture: 0.004, focus: s.dist });
+      cin.grade.grain = 0.07;
+      return;
+    }
+    // HERE: ease back from the screen to the hand and the dark room
+    const k = smooth(seg(t, T.im - CUT, T.youEnd + 0.2));
+    const C = I6_CAM;
+    const d = C.d0 + (C.d1 - C.d0) * k;
+    const pos = F.c.clone().addScaledVector(F.n, d).addScaledVector(F.up, C.up * k).addScaledVector(F.right, C.right * k);
+    const target = F.c.clone().addScaledVector(F.up, -0.15 * k).addScaledVector(F.right, 0.25 * k);
+    cin.shot(pos, target, { fov: P ? C.fovP : C.fov, aperture: C.aperture * (0.4 + 0.6 * k), focus: pos.distanceTo(F.c) });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  lyrics(ctx, t) {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    const shot = st ? shotAt(st.T, t) : 'LOCK';
+    // the banners and bubbles already show these words: the read-along stays, calmer
+    const quiet = shot === 'LOCK' || shot === 'FRAMING' || shot === 'HI' || shot === 'HERE';
+    if (P) return { ...VOICES, place: LYRIC_PLACE_P, mode: quiet ? 'quiet' : 'full' };
+    return { ...VOICES, place: LYRIC_PLACE, x: LYRIC_X, width: 0.36, mode: quiet ? 'quiet' : 'full' };
+  },
 };
 export default section;

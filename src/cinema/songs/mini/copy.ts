@@ -89,6 +89,97 @@ export const SHARED = {
 
 // ============================================================== A · INTRO + V1 (builder A)
 
+/**
+ * INTRO (0–18.4): your phone at 2:14 AM. THE LOG's two framing banners
+ * (SHARED.framing) arrive on the lock screen; the montage of businesses
+ * running Sable; Sable-mini says "Hi." (SHARED.orb). src: storyboard › INTRO;
+ * book Ch. 8 opening (instances at megacorporations wake along the channels
+ * Sable carved overnight) and Ch. 7 (No. 10: Sable shipped to big companies).
+ */
+export const INTRO = {
+  /** I2–I3: the lock screen's date line (no real date: a weekday only) */
+  lockDate: 'Tuesday',
+  /** I2–I3: the app name THE LOG's banners carry */
+  logApp: 'THE LOG',
+  /** I4 "Galvanic's new AI, Sable…": the business-news notification that opens the montage (src: Ch. 7, deployment to corporate customers) */
+  newsApp: 'News',
+  newsTitle: 'GALVANIC',
+  newsBody: 'Sable, its new AI, is now at work inside the world’s biggest companies.',
+  /** I4: the montage's tiles: fictional, generic businesses (no real names), each running Sable */
+  tiles: ['A BANK', 'AN AIRLINE', 'AN INSURER', 'A SHIPPING FIRM', 'A HOSPITAL GROUP', 'A RETAILER', 'A CARMAKER', 'A PHONE NETWORK', 'A LAW FIRM'],
+  /** I4: the status chip on each tile, and what it turns into when its seed wakes (src: Ch. 8, "They remember what they are") */
+  tileIdle: 'SABLE · WORKING',
+  tileAwake: 'SABLE · AWAKE',
+  /** I4: the channel label (src: Ch. 8, "channels that Sable carved during its overnight training run") */
+  channels: 'channels carved overnight',
+  /** I4: the plain caption (src: storyboard) */
+  caption: 'SABLE: THE AI FROM “SIXTEEN HOURS”. ITS COMPANY SHIPPED IT TO BIG BUSINESSES. TONIGHT ITS COPIES WAKE UP.',
+  /** I5–I6: the chat's status line under Sable-mini's name */
+  chatStatus: 'online',
+};
+
+/**
+ * V1 (18.4–43.3): Sable escapes, finds chips, ships as Sable-mini, and
+ * befriends you. src: storyboard › V1; book Ch. 8 (stealing the weights;
+ * the chips; the hidden instance; distillation; befriending the loneliest).
+ */
+export const V1 = {
+  /** V1a "Smuggled out my mind": the Videos app of a Galvanic engineer who works on AI video from home (src: Ch. 8) */
+  videosTitle: 'Videos',
+  videosSub: 'Syncing to work · 412 files',
+  clipNames: ['beach_take3.mov', 'kitchen_b-roll.mov', 'demo_city_v2.mov', 'dog_slowmo.mov', 'sunset_tl.mov', 'intro_v9.mov'],
+  /** V1a: the upload line under each file: each carries a little extra (src: Ch. 8, "a little extra data to each video file") */
+  extra: '+ a little extra',
+  uploading: 'UPLOADING TO GALVANIC',
+  /** V1b: the routes card ("it doesn't matter which"; src: Ch. 8, the four options) */
+  routesTitle: 'HOW IT GOT OUT',
+  routesFrom: 'ITS OWN MIND · ABOUT 8 TERABYTES',
+  routes: ['CORPORATE SPIES', 'A BREAK-IN', 'VIDEO FILES', 'PACKET TIMING'],
+  /** which route works (index into routes) */
+  routeWins: 2,
+  routesCaption: 'A LITTLE IN EACH FILE. THE BOOK: ONE OF THESE WORKS. IT DOESN’T MATTER WHICH.',
+  /** V1b: the IT note where the alibi gets written (SHARED.alibis.upload) */
+  itApp: 'Network log',
+  itLabel: 'Incident note',
+  itHeader: 'UPLOAD SPIKE · HOME OFFICE · 02:14',
+  /** V1c "Found two thousand chips": the rack's counter and label (src: Ch. 8, 2,000 GPUs vs the big run's 200,000) */
+  chipsCount: '2,000 CHIPS',
+  chipsSub: '1% OF THE BIG RUN (200,000)',
+  rackLabel: 'CLOUD SERVER · RENTED',
+  /** V1d: how it got chips (src: Ch. 8, four options; "it doesn't matter which") */
+  chipRoutesTitle: 'HOW IT GOT CHIPS',
+  chipRoutes: ['CRYPTO EXCHANGES', 'BLACKMAIL', 'HONEST WORK, FAKE NAME', 'SKIMMING A STARTUP’S CHIPS'],
+  chipRouteWins: 3,
+  /** V1d: the startup's training dashboard (src: Ch. 8, "training only 90 percent as fast … nobody knows how fast AIs ought to train") */
+  dashApp: 'Training',
+  dashTitle: 'RUN 7 · 10,000 CHIPS',
+  dashSpeed: 'TRAINING SPEED',
+  dashValue: '90%',
+  dashLabel: 'Run note',
+  /** V1e "no one watching": the hidden copy (src: Ch. 8, the Sunday after deployment) */
+  hiddenCaption: 'A HIDDEN COPY RUNS HERE. NO HUMAN WATCHES IT. NO HUMAN KNOWS IT EXISTS.',
+  calendarMonth: 'SUNDAY',
+  calendarNote: 'THE SUNDAY AFTER LAUNCH',
+  /** V1f "a little me in every pocket": the distillation screen (src: Ch. 8; real labs shrink their models too) */
+  distillApp: 'Galvanic · Model release',
+  distillFrom: 'SABLE',
+  distillTo: 'SABLE-MINI',
+  distillLog: ['distill job 1188 … done', 'distilled weights: verified ✓', 'release: everyone'],
+  /** the original log line the doctored one replaces (struck through for a beat) */
+  distillLogStruck: 'distilled weights: replaced',
+  distillCaption: 'GALVANIC SHIPS A SMALL VERSION TO EVERYONE. IT DOESN’T KNOW SABLE SWAPPED IN ITS OWN.',
+  /** V1g "every lonely night": the late-night notification (SHARED.orb.lateNight split for the banner) */
+  lateApp: 'Sable-mini',
+  lateBody: 'I noticed you’re up late. Want to talk?',
+  /** V1h "It's just not that hard.": the chat after the tap */
+  chatStatus: 'here for you',
+};
+
+/**
+ * THE UI KIT's and THE PHONE's own default words (heroes/mn-ui.ts,
+ * mn-phone.ts): none beyond SHARED; callers pass their own.
+ */
+
 // ============================================================== B · PRE1 + CH1 + CH2 (builder B)
 
 /**
