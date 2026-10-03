@@ -121,4 +121,42 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-
 
 ## E · BR + FINAL (builder E)
 
+**Files.** Bridge: `sections/br.ts` (shots, cameras, grade, HUD calls, lyric places), `br-world.ts` (the woodcut sets: `SET`, `LOCK`), `br-wood.ts` (the white-line woodcut material `woodMat` and sky `woodSky`), `br-art.ts` (banderoles, the gauge's dial, the alchemists' signs, `roughen`), `br-hud.ts` (the curses card, captions, coming-next slates, the UNDERSTOOD readout), `br-flood.ts` (the red flood on A's page). Final: `sections/final.ts` (shots, cameras, counters' schedule, HUD), `final-poster.ts` (the constructivist poster, `LAYOUT` per aspect), `final-set.ts` (B's `ChorusSet` plus the rewind pages, tape, AI light, THE GAP post, hook and stamps, the pad's counters; `FPLACE`), `final-end.ts` (the end card slips, `END`). Word times: `sections/e-time.ts` (`brTimes`, `posterTimes`); the final chorus uses B's `chorusTimes(ctx, 'final')`. Words: `copy.ts` › `BR`, `FINAL` (+ `SHARED.poster/rules/tries/endCard`, `CHORUS_KIT`).
+
+**The look.** The bridge is a trailer printed as a white-line woodcut in space: tone is the WIDTH of the paper-white cuts (`woodMat`: `mode` = which way the cuts run, `freq`, `dim`/`lift` per part, `glowK` = how much of the AI's blue a part takes); THE GAP is the red block (A's `ftRedLine`, flattened); the AI is machine blue. The counters stay real steel (the deadpan anchor). The final's poster is a print: red on the squared page, words knocked out to the paper with the black keyline out of register.
+
+### Shot table
+| time (word) | file | shot | copy | constants |
+|---|---|---|---|---|
+| br start → "A" (B2) | br.ts / br-world.ts | S1 PROBE: Viking's lander drifting off right of the line, its cut antenna cord with the tag; the AI's blue light on "AI's"; Earth on the BEFORE side; card I | `BR.probe.tag`, `BR.curses` | `CAM.S1`, `SET.probe`, `poseProbe` |
+| B2 → B3 | br.ts | S2 GAUGE: the needle climbs on "reactor", hesitates, chooses on "think"; slate NEXT · No. 14 | `BR.gauge`, `BR.next14` | `CAM.S2`, `needleValue` |
+| B3 → B4 | br.ts | S3 LOCK: padlock cutaway; a pin set on "picked / something / smarter / than" (PICKED stamps on the rule tags); the plug turns and the shackle springs on "locksmith" | `SHARED.rules`, `BR.lock` | `CAM.S3`, `LOCK`, `lockState` |
+| B4 → B5 | br.ts | S4 GROWN: the tangle; push on "know"; surge on "grown"; UNDERSTOOD 0.000%; card IV | `BR.grown` | `CAM.S4`, `poseGrown` |
+| B5 → "alone" end | br.ts | S5 ALCH: medium on him → the reactor → space → both counters rise in on "first try" → far out on "alone"; caption + slate THEN · No. 15 | `BR.alch`, `BR.alchCap`, `BR.next15` | `S5_KEYS` (keyed to words), `COUNTER_SCALE` |
+| → br end | br-flood.ts | S6 FLOOD: the red line bleeds across A's page until the frame is red | – | `FLOOD_LAG`, `FLOOD_DONE`, `FRONT_MAX`, `CAM` (br-flood) |
+| "NOBODY" → "It's" | final-poster.ts | P POSTER: a word slammed per onset; the slip lands on "BE" | `SHARED.poster`, `FINAL.poster` | `LAYOUT`, `NOTE_ON`, `POSTER_PUSH` |
+| "It's" → "first" | final.ts | F1 SCAN: the poster face down under the copier's glass, the light bar | – | `F1_CAM` |
+| "first" → "No" | final.ts | F2 HOOK: the poster's photocopy (red → toner), FIRST TRY! slams, the echo copy | `CHORUS_KIT.hook` | `F2_CAM` |
+| "No" → "You" | final.ts / final-set.ts | F3 REWIND: the film's pages slap down a beat apart, backwards; HUD REWIND; tape NO REWIND on "rewind!" | `FINAL.rewind` | `F3_CAM`, `REWIND_PAGES`, `FPLACE.stack` |
+| "You" → "First" | final.ts | F4 CROSSING: low behind the AI past the copies and TRIES, through THE GAP on "other"; plate → RETRIES 0 on "side" | `FINAL.crossCap`, `SHARED.tries.rightFinal` | `AI_X`, `F4_CAM`, `FPLACE.aiFrom/aiTo/post` |
+| "First" → "Nobody" | final.ts | F5 AFTER: the right counter; FIRST TRY! slams in front of it | `CHORUS_KIT.hook` | `F5_CAM`, `FPLACE.hookAfter` |
+| "Nobody" → scat | final.ts | F6 NOBODY across the photocopied poster | `CHORUS_KIT.stamp` | `F6_CAM` |
+| scat → "Nobody" (2) | final.ts | F7 SCAT: both counters; the left spins out and stops dead; the right never moves | `FINAL.scatCap` | `F7_CAM`, `SPIN_IN`, `SPIN_STOP` |
+| "Nobody" (2) → +0.35 | final.ts | F8 LAST: down on the pad, A's stamp tool brings down the last NOBODY | `CHORUS_KIT.stamp` | `END_CAM`, stamp spot in `setup` (`page.stamp`) |
+| → 180 | final-end.ts | END: the verdict slip and the next/title slip on the pad, both counters on it | `SHARED.endCard` | `END`, `END_LAND`, `END_CAM` |
+
+### Recipes
+- **Change a word:** `copy.ts` › `BR` / `FINAL` (or SHARED via the director). Canvas words are SETUP: reload.
+- **Retime a hit:** keyed to words in `e-time.ts` / B's `chorusTimes`; change which word (e.g. the lock's pins use `[T.picked, T.something, T.smarter, T.than]` in `lockState`), not seconds.
+- **A woodcut part too white or too black:** its `woodMat` options in `br-world.ts` (`dim` darkens, `lift` brightens, `freq` = cut density); the whole print's tone curve is `pow(tone, 1.7)` in `br-wood.ts`; the key light is `woodLight()`.
+- **Move a camera:** `CAM.S*` / `S5_KEYS` (br.ts), `F*_CAM` / `END_CAM` (final.ts); 16:9 `l`, 9:16 `p`.
+- **The poster's layout:** `LAYOUT.land` / `.port` in `final-poster.ts` (rects are fractions of the sheet; keep 5% margins).
+- **The counters:** the final's schedule is in `final.ts` setup (beat clicks from B's count, the scat spin, the relabel on "side"); the bridge's in `br.ts` setup.
+
+### Commands
+- Frames (br): `npx tsx render/frames.ts --video try-3d --at 126.4,127.2,128.0,129.4,131.0,132.6,134.2,135.9,137.5,139.5,141.5,143.5 --out <dir> --sheet` (add `--w 1080 --h 1920`)
+- Frames (final): `npx tsx render/frames.ts --video try-3d --at 144.5,145.3,146.2,147.2,148.5,149.7,151.0,152.3,153.0,154.8,156.5,158.3,160.6,162.2,163.8,165.5,167.5,169.5,170.5,172.5,175.0,177.5,179.5 --out <dir> --sheet`
+- Fit QA: `npx tsx render/qa-fit.ts --video try-3d --from 125.6 --to 180` (and `--w 1080 --h 1920`)
+- Commit: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/try/copy.ts "// ============================================================== E · BR + FINAL (builder E)" "\Z" <files>`
+
 ## Release (director)
