@@ -22,6 +22,10 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)); the user added it o
 - [x] Builder briefs: [13-first-try-briefs.md](13-first-try-briefs.md) (ft-a … ft-e)
 - [ ] Builders, reviews, seams, release r1, phone cuts
 
+## Open before the builders start
+
+- **The beat grid is warped in two places** (the word times are right; only `clock.beat`/bar pulses are off there). Bars 77–81 (112.3–119.6 s, v3: two 2.16 s bars, then three 0.96 s) and the final from bar 99 (144.2 s: a 4.36 s bar, then 0.73 s bars; from 167 s on, 1.05 s bars to the end). The ch1 tag warp (bars 33–36) is fixed: the tags sit where they're sung. Find which score positions pull the grid in each region (as in No. 12's v3 and this ch1: a line placed at its stamp, not where it's sung) and re-align. The scan: `python3` over `scoreBeatTimes`, flag bars more than 25% off the median.
+
 ## Next step
 
 Launch ft-a … ft-e from the briefs file when capacity and the weekly limit allow (after No. 12's builders are well along). Then reviews, seams, release r1, phone cuts.
