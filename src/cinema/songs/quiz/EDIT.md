@@ -118,6 +118,8 @@ Files: `sections/v1.ts` (the 14 shots, cameras, lights, puppets' performance, HU
 - **Change a word:** copy.ts `V1` (tags, macro labels, scope plate, supers, the decoded bytes `V1.decode.bytes` also drive the scope's bits), `PUPPETS.card`, `PODIUM`.
 - **Reframe a shot:** its `S*_CAM` constant (l = 16:9, p = 9:16).
 - **The puppets' acting:** `hostessPose` / `skepticPose` in `v1.ts` (arm keys on words, brow, lean, nod, wink).
+- **A lyric clashes with something in a shot:** move that shot's band in `LYRIC_PLACE` (x, y, width; l = 16:9, p = 9:16).
+- **A shot's super:** `superCard(...)` calls in `hud()` (text from copy.ts `V1`, y position, fade-in word).
 - **Puppet look:** sculpts in `heroes/qz-puppets-sculpt.ts` (one comment per primitive), colours per region `LOOK` in `qz-puppets-parts.ts`, surface media in `qz-puppets-mat.ts`. Look-dev sheet: `npx tsx render/frames.ts --video quiz-3d --at 40,40.1,…,41.1 --q "&qzdev=hostess&qzsheet=1&qzlook=0,1.6,9" --sheet`.
 
 ### Re-render
@@ -125,8 +127,13 @@ Files: `sections/v1.ts` (the 14 shots, cameras, lights, puppets' performance, HU
 npx tsx render/frames.ts --video quiz-3d --at 32.5,34.0,36.7,38.5,40.5,41.8,43.5,46.5,47.5,49.4,50.7,51.6,53.3,54.6 --out /tmp/v1 --sheet
 npx tsx render/frames.ts --video quiz-3d --w 1080 --h 1920 --at 32.5,34.0,36.7,38.5,40.5,41.8,43.5,46.5,47.5,49.4,50.7,51.6,53.3,54.6 --out /tmp/v1p --sheet
 npx tsx render/qa-fit.ts --video quiz-3d --from 31.5 --to 55          # and with --w 1080 --h 1920
-npx tsx render/qa-contact.ts --video quiz-3d --from 32 --to 55
+# contact QA: run in 6 s windows (long runs hang); the report merges every hit of a part into one min–max range
+npx tsx render/qa-contact.ts --video quiz-3d --from 32 --to 38
+npx tsx render/qa-contact.ts --video quiz-3d --from 38 --to 44
+npx tsx render/qa-contact.ts --video quiz-3d --from 44 --to 50
+npx tsx render/qa-contact.ts --video quiz-3d --from 50 --to 55
 ```
+Contact rules in v1: her card pinch (L.thumb, L.index, 4 mm) and fingertips on the lectern's card stack (3 mm) are allowed; his left palm is pinned to the podium top in the world (`PALM_ON_PODIUM`, the `ik` override) whenever a pose rests it there (`L_ON_PODIUM`), so leaning never pushes it through.
 
 ### Known issues
 - Camera 2's hood (builder A, `qz-house.ts`) is a solid box over its viewfinder; v1 hangs its own viewfinder face on the hood's back (WORKAROUND in `v1.ts` setup).
