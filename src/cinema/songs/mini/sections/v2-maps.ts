@@ -29,6 +29,11 @@ const PIN_LEAD = 0.18;
 const FARM = { x: 0.32, y: 0.18 };
 /** where the farm sits on screen (points) once zoomed */
 const FARM_SCREEN = { x: 195, y: 330 };
+/** the place card under the pin (pt) and the scale bar's height */
+const PLACE = { y: 392, h: 104 };
+const SCALE_Y = 640;
+/** the cards screen's rows (pt): the caption top-left beside the RESOURCES widget, the fanned hand, YOU WIN, the streak, the balance, Sable-mini's bubble */
+const CL = { caption: 104, cards: 300, win: 438, streak: 498, balance: 552, bubble: 616 };
 /** the card flips (s between cards) */
 const FLIP_GAP = 0.07;
 
@@ -278,12 +283,12 @@ export function drawMaps(c: C2, t: number, T: V2Times) {
       c.strokeStyle = 'rgba(255,255,255,0.7)';
       c.lineWidth = 1.5;
       c.beginPath();
-      c.moveTo(22, ph - 128);
-      c.lineTo(22, ph - 124);
-      c.lineTo(22 + Math.min(len, 120), ph - 124);
-      c.lineTo(22 + Math.min(len, 120), ph - 128);
+      c.moveTo(22, SCALE_Y + 8);
+      c.lineTo(22, SCALE_Y + 12);
+      c.lineTo(22 + Math.min(len, 120), SCALE_Y + 12);
+      c.lineTo(22 + Math.min(len, 120), SCALE_Y + 8);
       c.stroke();
-      label(c, V2.maps.scale, 22, ph - 136, 60, { id: 'mini/v2/maps/scale', size: 11, weight: 600, color: 'rgba(255,255,255,0.75)' });
+      label(c, V2.maps.scale, 22, SCALE_Y, 60, { id: 'mini/v2/maps/scale', size: 11, weight: 600, color: 'rgba(255,255,255,0.75)' });
     }
   }
   // the search field (the query already typed) and the status bar
@@ -307,32 +312,36 @@ export function drawMaps(c: C2, t: number, T: V2Times) {
     c.stroke();
     label(c, V2.maps.search, 56, 76, 280, { id: 'mini/v2/maps/search', size: 17, weight: 500, color: MN.uiWhite });
   }
-  // the place card rises on "Dakota"; the caption sits above it
+  // the place card pops up under the pin on "Dakota" (a floating card, so both aspects see it); the caption under it
   {
-    const k = clamp01((t - (T.dakota - 0.1)) / 0.45);
+    const k = clamp01((t - (T.dakota - 0.1)) / 0.4);
     if (k > 0) {
-      const e = easeOutBack(k, 1.0);
-      const cardH = 168;
-      const y = ph - cardH * e + 8;
-      rrect(c, 0, y, PT_W, cardH + 40, 26);
+      const e = easeOutBack(k, 1.3);
+      const { y, h } = PLACE;
+      c.save();
+      c.globalAlpha = smooth(k * 2);
+      c.translate(PT_W / 2, y);
+      c.scale(0.9 + 0.1 * e, 0.9 + 0.1 * e);
+      c.translate(-PT_W / 2, -y);
+      // the little pointer up to the pin
+      c.beginPath();
+      c.moveTo(FARM_SCREEN.x - 9, y + 1);
+      c.lineTo(FARM_SCREEN.x, y - 10);
+      c.lineTo(FARM_SCREEN.x + 9, y + 1);
       c.fillStyle = 'rgba(30,31,33,0.97)';
+      c.fill();
+      rrect(c, 16, y, 358, h, 20);
       c.shadowColor = 'rgba(0,0,0,0.6)';
       c.shadowBlur = 24;
       c.fill();
       c.shadowColor = 'transparent';
-      rrect(c, PT_W / 2 - 18, y + 7, 36, 5, 2.5);
-      c.fillStyle = 'rgba(255,255,255,0.25)';
-      c.fill();
-      label(c, V2.maps.place, 22, y + 38, 300, { id: 'mini/v2/maps/place', size: 24, weight: 700, color: MN.uiWhite });
-      label(c, V2.maps.placeSub, 22, y + 66, 346, { id: 'mini/v2/maps/placeSub', size: 14.5, weight: 450, color: MN.uiGrey });
-      label(c, V2.maps.placeRow, 22, y + 90, 346, { id: 'mini/v2/maps/placeRow', size: 14.5, weight: 450, color: 'rgba(245,245,247,0.85)' });
-      rrect(c, 22, y + 110, 150, 38, 12);
-      c.fillStyle = MN.link;
-      c.fill();
-      label(c, '•  •  •', 97, y + 129, 120, { id: 'mini/v2/maps/dots', size: 14, weight: 700, color: '#FFFFFF', align: 'center' });
+      label(c, V2.maps.place, 32, y + 30, 300, { id: 'mini/v2/maps/place', size: 22, weight: 700, color: MN.uiWhite });
+      label(c, V2.maps.placeSub, 32, y + 58, 326, { id: 'mini/v2/maps/placeSub', size: 14, weight: 450, color: MN.uiGrey });
+      label(c, V2.maps.placeRow, 32, y + 82, 326, { id: 'mini/v2/maps/placeRow', size: 14, weight: 450, color: 'rgba(245,245,247,0.85)' });
+      c.restore();
     }
     const kc = clamp01((t - (T.dakota + 0.25)) / 0.4);
-    captionCard(c, V2.maps.caption, { x: 16, y: ph - 168 - 92, w: 358, h: 74 }, kc, { id: 'mini/v2/maps/caption' });
+    captionCard(c, V2.maps.caption, { x: 16, y: PLACE.y + PLACE.h + 12, w: 358, h: 62 }, kc, { id: 'mini/v2/maps/caption' });
   }
   c.restore();
 }
@@ -472,7 +481,7 @@ export function drawCards(c: C2, t: number, T: V2Times) {
   // the streak: one pill per hand won, the newest lights on "cards"
   const hands = V2.cards.hands;
   const won = t >= T.cards ? hands.length : hands.length - 1;
-  label(c, V2.cards.streak, PT_W / 2, 124, 200, { id: 'mini/v2/cards/streak', size: 11, weight: 700, color: 'rgba(232,178,58,0.9)', align: 'center', tracking: 0.1 });
+  label(c, V2.cards.streak, PT_W / 2, CL.streak, 200, { id: 'mini/v2/cards/streak', size: 11, weight: 700, color: 'rgba(232,178,58,0.9)', align: 'center', tracking: 0.1 });
   const pw = 62;
   const pgap = 6;
   const px0 = (PT_W - (hands.length * pw + (hands.length - 1) * pgap)) / 2;
@@ -482,7 +491,7 @@ export function drawCards(c: C2, t: number, T: V2Times) {
     const pop = isNew ? easeOutBack(clamp01((t - T.cards) / 0.3), 2) : 1;
     const x = px0 + i * (pw + pgap);
     c.save();
-    c.translate(x + pw / 2, 150);
+    c.translate(x + pw / 2, CL.streak + 26);
     c.scale(pop, pop);
     rrect(c, -pw / 2, -13, pw, 26, 13);
     c.fillStyle = on ? (isNew ? MN.glassGold : 'rgba(232,178,58,0.28)') : 'rgba(255,255,255,0.07)';
@@ -499,7 +508,7 @@ export function drawCards(c: C2, t: number, T: V2Times) {
     ['A', 'diamond'],
     ['7', 'spade'],
   ];
-  const cy = ph * 0.43;
+  const cy = CL.cards;
   const cw = 92;
   const chh = 132;
   const shake = haptic(t, T.win + 0.3, 2.5);
@@ -518,7 +527,7 @@ export function drawCards(c: C2, t: number, T: V2Times) {
     if (k > 0) {
       const e = easeOutBack(k, 2.2);
       c.save();
-      c.translate(PT_W / 2, ph * 0.62);
+      c.translate(PT_W / 2, CL.win);
       c.scale(e, e);
       c.shadowColor = 'rgba(232,178,58,0.8)';
       c.shadowBlur = 24;
@@ -533,11 +542,11 @@ export function drawCards(c: C2, t: number, T: V2Times) {
   {
     const k = smooth(clamp01((t - (T.win + 0.4)) / 0.9));
     const v = Math.round(lerp(23800 - 12400, 23800, k) / 100) * 100;
-    rrect(c, 24, ph * 0.72, 342, 56, 16);
+    rrect(c, 24, CL.balance, 342, 50, 16);
     c.fillStyle = 'rgba(0,0,0,0.32)';
     c.fill();
-    label(c, V2.cards.balance, 44, ph * 0.72 + 28, 140, { id: 'mini/v2/cards/balance', size: 12, weight: 700, color: 'rgba(255,255,255,0.6)', tracking: 0.08 });
-    label(c, `$${v.toLocaleString('en-US')}`, 346, ph * 0.72 + 28, 200, { id: 'mini/v2/cards/balanceValue', size: 22, weight: 800, color: MN.uiWhite, align: 'right' });
+    label(c, V2.cards.balance, 44, CL.balance + 25, 140, { id: 'mini/v2/cards/balance', size: 12, weight: 700, color: 'rgba(255,255,255,0.6)', tracking: 0.08 });
+    label(c, `$${v.toLocaleString('en-US')}`, 346, CL.balance + 25, 200, { id: 'mini/v2/cards/balanceValue', size: 22, weight: 800, color: MN.uiWhite, align: 'right' });
   }
   // Sable-mini's bubble and the caption
   {
@@ -545,7 +554,7 @@ export function drawCards(c: C2, t: number, T: V2Times) {
     if (kb > 0) {
       c.save();
       c.globalAlpha = smooth(kb);
-      const by = ph * 0.81 + (1 - easeOutBack(kb)) * 10;
+      const by = CL.bubble + (1 - easeOutBack(kb)) * 10;
       orbIcon(c, 36, by + 18, 12, t);
       rrect(c, 56, by, 230, 36, 18);
       c.fillStyle = 'rgba(58,52,74,0.95)';
@@ -554,7 +563,7 @@ export function drawCards(c: C2, t: number, T: V2Times) {
       c.restore();
     }
     const kc = clamp01((t - (T.let + 0.15)) / 0.35);
-    captionCard(c, V2.cards.caption, { x: 16, y: ph * 0.88, w: 358, h: 60 }, kc, { id: 'mini/v2/cards/caption' });
+    captionCard(c, V2.cards.caption, { x: 16, y: CL.caption, w: 200, h: 92 }, kc, { id: 'mini/v2/cards/caption' });
   }
   c.restore();
 }

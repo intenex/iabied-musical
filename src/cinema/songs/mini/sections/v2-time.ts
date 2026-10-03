@@ -69,6 +69,7 @@ const KEYS = {
   little1: [2, 'little', 0, 90.02],
   church: [2, 'church', 0, 90.32],
   didnt: [2, "didn't", 0, 91.04],
+  even: [2, 'even', 0, 91.64],
   ask: [2, 'ask', 0, 92.16],
   a3: [3, 'a', 0, 92.66],
   crypto: [3, 'crypto', 0, 92.98],

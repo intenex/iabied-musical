@@ -11,7 +11,7 @@ import { drawMaps, drawCards } from './v2-maps.ts';
 import { drawCam } from './v2-cam.ts';
 import { drawChapel, CHAPEL_TAP } from './v2-chapel.ts';
 import { drawMoney } from './v2-money.ts';
-import { drawRival, drawNews, drawReport } from './v2-lab.ts';
+import { drawRival, drawNews, drawReport, chipCentre } from './v2-lab.ts';
 
 /**
  * VERSE 2 · 80.8 → ≈110.7 · PEOPLE, MONEY, INFLUENCE; THE RIVALS SABOTAGED (builder C).
@@ -37,6 +37,11 @@ import { drawRival, drawNews, drawReport } from './v2-lab.ts';
 const CUT = 0.1;
 /** the RESOURCES widget's width (pt) */
 const WIDGET_W = 150;
+/** the read-along: 9:16 in the band below the phone; 16:9 in the room to the right of the phone */
+const LYRIC_P = { place: 0.915 };
+const LYRIC_L = { place: 0.44, x: 0.81, width: 0.33, align: 'center' as const };
+/** bloom on the shots with paper-white surfaces (the banknotes, the playing cards) */
+const GRADE_PAPER_BLOOM = 0.26;
 
 let T: V2Times;
 let phone: MnPhone;
@@ -64,13 +69,13 @@ function shotAt(t: number) {
 /** where the RESOURCES widget floats on each app (pt): out of the way of what the shot is about */
 const WIDGET_AT: Record<ShotId, { x: number; y: number; rows: number } | null> = {
   maps: { x: 390 - WIDGET_W - 14, y: 110, rows: 2 },
-  cards: { x: 390 - WIDGET_W - 14, y: 172, rows: 2 },
-  cam: { x: 390 - WIDGET_W - 14, y: 470, rows: 2 },
-  chapel: { x: 390 - WIDGET_W - 14, y: 740, rows: 1 },
-  money: { x: 390 - WIDGET_W - 14, y: 54, rows: 2 },
-  rival: { x: 390 - WIDGET_W - 14, y: 110, rows: 2 },
-  news: { x: 390 - WIDGET_W - 14, y: 110, rows: 2 },
-  report: { x: 390 - WIDGET_W - 14, y: 110, rows: 2 },
+  cards: { x: 390 - WIDGET_W - 14, y: 104, rows: 2 },
+  cam: { x: 390 - WIDGET_W - 14, y: 464, rows: 2 },
+  chapel: { x: 390 - WIDGET_W - 14, y: 406, rows: 1 },
+  money: { x: 390 - WIDGET_W - 14, y: 52, rows: 1 },
+  rival: { x: 390 - WIDGET_W - 14, y: 170, rows: 2 },
+  news: { x: 390 - WIDGET_W - 14, y: 52, rows: 1 },
+  report: { x: 390 - WIDGET_W - 14, y: 382, rows: 1 },
 };
 
 function drawScreen(c: CanvasRenderingContext2D, t: number) {
@@ -128,26 +133,158 @@ function blend(a: Aim, b: Aim, k: number): Aim {
   };
 }
 
+// ---------------------------------------------------------------- the shots' cameras (keyed to sung words)
+/**
+ * A camera key: from time `t` the camera eases (over `d` s) to look at screen height `v` (0 top .. 1 bottom)
+ * with `s` points of screen filling the frame's height, turned `yaw`/`pitch`° off the glass's normal.
+ * 16:9: the screen's centre sits at frame x `fx` (default 0.31), leaving the side away from the hand for the
+ * read-along. 9:16: the screen's bottom edge sits at 80% of the frame's height (the lyric band is below the
+ * phone), so only `s` (and the angles) matter.
+ */
+interface Key {
+  t: number;
+  v?: number;
+  s: number;
+  yaw?: number;
+  pitch?: number;
+  d?: number;
+  fx?: number;
+  /** the screen x (pt) placed at fx (default the screen's centre, 195) */
+  cx?: number;
+}
+/** the banknote's microprint line on the top note (screen v), for the macro on "lobbyist" */
+const MICRO_V = (150 + 49) / 844;
+/** where the screen's bottom edge sits in a 9:16 frame (the lyrics take the band below it) */
+const P_BOTTOM = 0.83;
+/** 16:9: the screen's centre in the frame (the read-along takes the right side) */
+const L_FX = 0.31;
+
+function keysFor(id: ShotId, P: boolean): Key[] {
+  const t = T;
+  if (P) {
+    // 9:16: the whole lower screen in view, the band below for the lyrics; gentle pushes and turns
+    const k: Record<ShotId, Key[]> = {
+      maps: [{ t: t.t0, s: 1250, yaw: 10, pitch: -6 }, { t: t.lonely, s: 960, yaw: 3, d: t.man - t.lonely + 0.1 }],
+      cards: [{ t: t.let - 0.1, s: 1000, yaw: -8, pitch: 5 }, { t: t.win - 0.1, s: 940, yaw: -3, pitch: 2, d: 1.2 }],
+      cam: [{ t: t.now - 0.1, s: 1000, yaw: 6, pitch: -3 }, { t: t.six - 0.1, s: 940, yaw: 2, d: 2.2 }],
+      chapel: [{ t: t.some - 0.1, s: 1000, yaw: -6 }, { t: t.built, s: 950, yaw: -2, d: 1.4 }, { t: t.didnt - 0.1, s: 980, yaw: 2, d: 1.2 }],
+      money: [{ t: t.a3 - 0.1, s: 980, yaw: 7, pitch: -4 }, { t: t.lobbyist, s: 940, yaw: 2, d: 1.6 }],
+      rival: [{ t: t.every - 0.1, s: 980, yaw: -6, pitch: 4 }, { t: t.bugs - 0.2, s: 940, yaw: -2, d: 1.2 }],
+      news: [{ t: t.scandals - 0.1, s: 980, yaw: 6 }, { t: t.minds, s: 940, yaw: 2, d: 1.4 }],
+      report: [{ t: t.they - 0.1, s: 1000, yaw: -4, pitch: 3 }, { t: t.shrug, s: 940, yaw: 0, d: 1.2 }, { t: t.toolsEnd + 0.15, s: 1500, yaw: 6, pitch: -4, d: 1.0 }],
+    };
+    return k[id];
+  }
+  // 16:9: the camera travels over the screen to what each word is about. At s >= 360 the whole screen width
+  // fits in the left 62% of the frame; the few closer keys (macros) put their subject `cx` at fx instead.
+  const k: Record<ShotId, Key[]> = {
+    maps: [
+      { t: t.t0, v: 0.5, s: 1100, yaw: 10, pitch: -6, fx: 0.33 },
+      { t: t.lonely, v: 0.4, s: 400, yaw: 3, d: t.man - t.lonely + 0.1 },
+      { t: t.dakota - 0.05, v: 0.56, s: 400, yaw: 1, d: 0.7 },
+    ],
+    cards: [
+      { t: t.let - 0.1, v: 0.3, s: 370, yaw: -8, pitch: 4 },
+      { t: t.win - 0.08, v: 0.5, s: 370, yaw: -3, pitch: 1, d: 0.5 },
+    ],
+    cam: [
+      { t: t.now - 0.1, v: 0.287, s: 370, yaw: 5, pitch: -2 },
+      { t: t.six - 0.08, v: 0.3, s: 240, cx: 190, yaw: 2, d: 0.55 },
+      { t: t.never1 - 0.12, v: 0.63, s: 370, yaw: 1, d: 0.6 },
+    ],
+    chapel: [
+      { t: t.some - 0.1, v: 0.3, s: 370, yaw: -6 },
+      { t: t.built, v: 0.34, s: 390, yaw: -3, d: 0.6 },
+      { t: t.church - 0.1, v: 0.19, s: 220, yaw: -1, d: 0.6 },
+      { t: t.didnt - 0.1, v: 0.2, s: 370, yaw: 0, d: 0.4 },
+      { t: t.even - 0.05, v: 0.58, s: 380, yaw: 2, d: 0.5 },
+    ],
+    money: [
+      { t: t.a3 - 0.1, v: 0.25, s: 370, yaw: 7, pitch: -3 },
+      { t: t.lobbyist - 0.04, v: MICRO_V, s: 70, cx: 205, yaw: 2, d: 0.34 },
+      { t: t.freelance - 0.2, v: 0.25, s: 370, yaw: 4, d: 0.22 },
+      { t: t.coding - 0.05, v: 0.45, s: 600, yaw: 6, pitch: -3, d: 0.7 },
+    ],
+    rival: [
+      { t: t.every - 0.1, v: 0.3, s: 380, yaw: -6, pitch: 3 },
+      { t: t.bugs - 0.12, v: 0.37, s: 240, cx: 249, yaw: -2, d: 0.45 },
+      { t: t.never2 - 0.25, v: 0.62, s: 370, yaw: 0, d: 0.45 },
+    ],
+    news: [
+      { t: t.scandals - 0.1, v: 0.27, s: 370, yaw: 6 },
+      { t: t.minds - 0.15, v: 0.4, s: 380, yaw: 3, d: 0.5 },
+      { t: t.keep - 0.15, v: 0.6, s: 370, yaw: 0, d: 0.5 },
+    ],
+    report: [
+      { t: t.they - 0.1, v: 0.29, s: 370, yaw: -4, pitch: 2 },
+      { t: t.breaking - 0.1, v: 0.27, s: 370, yaw: -2, d: 0.5 },
+      { t: t.shrug - 0.15, v: 0.6, s: 370, yaw: 0, d: 0.5 },
+      { t: t.tools - 0.25, v: 0.42, s: 400, yaw: 1, d: 0.5 },
+      { t: t.toolsEnd + 0.15, v: 0.5, s: 1300, yaw: 7, pitch: -5, fx: 0.33, d: 1.0 },
+    ],
+  };
+  return k[id];
+}
+
+function keyAt(keys: Key[], t: number) {
+  let i = 0;
+  for (let k = 0; k < keys.length; k++) if (t >= keys[k].t) i = k;
+  const cur = keys[i];
+  const prev = keys[Math.max(0, i - 1)];
+  const k = i === 0 ? 1 : easeInOutCubic(clamp01((t - cur.t) / (cur.d ?? 0.6)));
+  const L = (a: number | undefined, b: number | undefined, dflt: number) => lerp(a ?? dflt, b ?? dflt, k);
+  // a slow creep inward while a key holds (the camera never sits dead still)
+  const creep = 1 - 0.025 * Math.max(0, t - cur.t - (cur.d ?? 0.6));
+  return {
+    v: L(prev.v, cur.v, 0.5),
+    s: L(prev.s, cur.s, 400) * creep,
+    yaw: L(prev.yaw, cur.yaw, 0),
+    pitch: L(prev.pitch, cur.pitch, 0),
+    fx: L(prev.fx, cur.fx, L_FX),
+    cx: L(prev.cx, cur.cx, 195),
+  };
+}
+
 /** the shot's camera at sub-frame time t (the shot itself was chosen from the frame's time) */
-function camera(ctx: SectionCtx, id: ShotId, t: number, a: number): Aim {
+function camera(ctx: SectionCtx, id: ShotId, t: number): Aim {
   const P = ctx.cin.portrait;
-  if (id === 'maps') {
-    const k1 = easeInOutCubic(clamp01((t - a) / (T.man - a + 0.1)));
-    const k2 = easeInOutCubic(clamp01((t - (T.dakota - 0.1)) / 0.9));
-    const s0 = aim(ctx, 0.5, 0.5, P ? 1250 : 1150, { yaw: 9, pitch: -7 });
-    const s1 = aim(ctx, 0.5, 0.42, P ? 840 : 400, { yaw: 3, pitch: -2 });
-    const s2 = aim(ctx, 0.5, P ? 0.5 : 0.6, P ? 860 : 470, { yaw: 1, pitch: 0 });
-    return blend(blend(s0, s1, k1), s2, k2);
+  const c = keyAt(keysFor(id, P), t);
+  if (P) {
+    // the screen's bottom edge at P_BOTTOM of the frame
+    const v = (844 - (P_BOTTOM - 0.5) * c.s) / 844;
+    return aim(ctx, 0.5, v, c.s, { yaw: c.yaw, pitch: c.pitch });
   }
-  if (id === 'cards') {
-    const k = smooth((t - a) / 1.8);
-    return blend(aim(ctx, 0.5, P ? 0.5 : 0.45, P ? 900 : 440, { yaw: -12, pitch: 8 }), aim(ctx, 0.5, P ? 0.5 : 0.47, P ? 840 : 380, { yaw: -4, pitch: 3 }), k);
+  const aspect = ctx.cin.W / ctx.cin.H;
+  const u = (c.cx + (0.5 - c.fx) * c.s * aspect) / 390;
+  return aim(ctx, u, c.v, c.s, { yaw: c.yaw, pitch: c.pitch });
+}
+
+// ---------------------------------------------------------------- the thumb
+/** where the thumb waits, off the screen's lower right (pt, lift mm) */
+const THUMB_REST = { x: 412, y: 900, lift: 22 };
+/** the taps (pt, s): the album's first photo on "built", each alibi chip on its word */
+function tapList() {
+  return [
+    { ...CHAPEL_TAP, t: T.built - 0.05 },
+    { ...chipCentre('rival'), t: T.trace },
+    { ...chipCentre('news'), t: T.place },
+    { ...chipCentre('report'), t: T.some2 },
+  ];
+}
+/** the thumb path: from rest it reaches each tap (landing exactly on its t), presses, and returns */
+function thumbAt(t: number) {
+  for (const k of tapList()) {
+    if (t < k.t - 0.5 || t > k.t + 0.5) continue;
+    const go = smooth((t - (k.t - 0.5)) / 0.36);
+    const back = smooth((t - (k.t + 0.12)) / 0.38);
+    const u = go * (1 - back);
+    const x = lerp(THUMB_REST.x, k.x, u);
+    const y = lerp(THUMB_REST.y, k.y, u);
+    const down = t < k.t ? smooth((t - (k.t - 0.16)) / 0.16) : 1 - smooth((t - (k.t + 0.1)) / 0.12);
+    const lift = Math.max(0, lerp(THUMB_REST.lift, 5, u) * (1 - down));
+    return { x, y, lift };
   }
-  if (id === 'cam') {
-    const k = smooth((t - a) / 2.6);
-    return blend(aim(ctx, 0.5, P ? 0.48 : 0.33, P ? 880 : 420, { yaw: 6, pitch: -3 }), aim(ctx, 0.5, P ? 0.46 : 0.33, P ? 800 : 330, { yaw: 1, pitch: -1 }), k);
-  }
-  return aim(ctx, 0.5, 0.5, P ? 900 : 700);
+  return null;
 }
 
 const section: CinemaSection = {
@@ -164,18 +301,17 @@ const section: CinemaSection = {
   update(ctx: SectionCtx, sub: SubFrame) {
     const t = sub.t;
     const s = shotAt(sub.frameT);
-    const taps = log.map((e) => e.t);
-    phone.update(t, { pose: 'held', thumb: { x: 330, y: 760, lift: 9 }, taps, shake: 0.004 + 0.004 * resourceTick(t, log) });
-    const f = camera(ctx, s.id, t, s.a);
+    const taps = [...log.map((e) => e.t), ...tapList().map((k) => k.t)];
+    phone.update(t, { pose: 'held', thumb: thumbAt(t), rest: THUMB_REST, taps, shake: 0.004 + 0.004 * resourceTick(t, log) });
+    const f = camera(ctx, s.id, t);
     ctx.cin.shot(f.pos, f.target, { fov: f.fov, focus: f.focus, aperture: f.aperture, roll: f.roll });
     const g = ctx.cin.grade;
     Object.assign(g, ROOM_GRADE);
     g.grain = 0.07;
+    // the paper notes and the white cards bloom less than the room's default
+    if (s.id === 'money' || s.id === 'cards') g.bloom = GRADE_PAPER_BLOOM;
   },
-  lyrics: (ctx, t): LyricLook => {
-    const s = shotAt(t);
-    const high = s.id === 'maps' && t > T.dakota - 0.2 && !ctx.cin.portrait;
-    return { ...VOICES, place: high ? 'high' : 'low' };
-  },
+  // the read-along: 9:16 in the band below the phone; 16:9 on the right, away from the hand
+  lyrics: (ctx): LyricLook => (ctx.cin.portrait ? { ...VOICES, place: LYRIC_P.place } : { ...VOICES, ...LYRIC_L }),
 };
 export default section;

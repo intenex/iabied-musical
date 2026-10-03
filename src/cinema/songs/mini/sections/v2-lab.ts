@@ -1,6 +1,6 @@
 import { clamp01, smooth, easeOutBack, hash, lerp } from '../../../kit/anim.ts';
 import { fitText, drawFitted } from '../../../kit/fit.ts';
-import { suggest, appIcon, checkmark, type Rect, type SuggestLayout, type IconKind } from '../../../heroes/mn-ui.ts';
+import { suggest, suggestLayout, appIcon, checkmark, type Rect, type SuggestLayout, type IconKind } from '../../../heroes/mn-ui.ts';
 import { drawOrb } from '../../../heroes/mn-orb.ts';
 import { MN } from '../palette.ts';
 import { SHARED, V2 } from '../copy.ts';
@@ -33,6 +33,13 @@ import { rrect, rgba, label, statusBar, captionCard, setTrack, haptic, grainRect
 // ---------------------------------------------------------------- tweakables
 /** the suggest() area (pt): the field and keyboard fill the screen's lower part */
 const SUGGEST_AT: Rect = { x: 0, y: 440, w: PT_W, h: PT_H - 440 };
+/** each screen's alibi field height (pt) */
+const FIELD_H = { rival: 92, news: 74, report: 78 };
+/** the centre of a screen's suggestion chip (pt): where the thumb taps */
+export function chipCentre(id: 'rival' | 'news' | 'report') {
+  const L = suggestLayout(SUGGEST_AT, { fieldH: FIELD_H[id] });
+  return { x: L.chip.x + L.chip.w / 2, y: L.chip.y + L.chip.h / 2 };
+}
 /** typing starts this long before the tap (s) */
 const TYPE_LEAD = { rival: 1.55, news: 1.5, report: 1.1 };
 
@@ -148,7 +155,7 @@ export function drawRival(c: C2, t: number, T: V2Times): SuggestLayout {
   // the caption, top of the chart, on "rivals"
   const kc = clamp01((t - (T.rivals - 0.15)) / 0.4);
   captionCard(c, R.caption, { x: 60, y: 112, w: 306, h: 52 }, kc, { id: 'mini/v2/rival/caption' });
-  return suggest(c, SUGGEST_AT, SHARED.alibis.rival, T.trace, t, { tType: T.trace - TYPE_LEAD.rival, label: R.note, id: 'mini/v2/rival/suggest' });
+  return suggest(c, SUGGEST_AT, SHARED.alibis.rival, T.trace, t, { tType: T.trace - TYPE_LEAD.rival, label: R.note, id: 'mini/v2/rival/suggest', fieldH: FIELD_H.rival });
 }
 
 // ---------------------------------------------------------------- M7 the news feed
@@ -237,7 +244,7 @@ export function drawNews(c: C2, t: number, T: V2Times): SuggestLayout {
     const k = clamp01((t - arrive[i]) / 0.35);
     if (k <= 0) return;
     const e = easeOutBack(k, 1.05);
-    const y = 110 + i * 96 + (1 - e) * 120;
+    const y = 150 + i * 96 + (1 - e) * 120;
     c.save();
     c.globalAlpha = smooth(k * 1.8);
     rrect(c, 12, y, 366, 88, 14);
@@ -259,8 +266,8 @@ export function drawNews(c: C2, t: number, T: V2Times): SuggestLayout {
     c.restore();
   });
   const kc = clamp01((t - (T.keep - 0.2)) / 0.4);
-  captionCard(c, N.caption, { x: 40, y: 400, w: 334, h: 34 }, kc, { id: 'mini/v2/news/caption' });
-  return suggest(c, SUGGEST_AT, SHARED.alibis.scandal, T.place, t, { tType: T.place - TYPE_LEAD.news, label: N.note, id: 'mini/v2/news/suggest' });
+  captionCard(c, N.caption, { x: 16, y: 440, w: 358, h: 30 }, kc, { id: 'mini/v2/news/caption' });
+  return suggest(c, SUGGEST_AT, SHARED.alibis.scandal, T.place, t, { tType: T.place - TYPE_LEAD.news, label: N.note, id: 'mini/v2/news/suggest', fieldH: FIELD_H.news });
 }
 
 // ---------------------------------------------------------------- M8 the incident report
@@ -326,6 +333,6 @@ export function drawReport(c: C2, t: number, T: V2Times): SuggestLayout {
     c.restore();
   }
   const kc = clamp01((t - (T.tools + 0.1)) / 0.4);
-  captionCard(c, P.caption, { x: 40, y: 340, w: 334, h: 40 }, kc, { id: 'mini/v2/report/caption' });
-  return suggest(c, SUGGEST_AT, SHARED.alibis.breakIn, T.some2, t, { tType: T.some2 - TYPE_LEAD.report, label: P.note, id: 'mini/v2/report/suggest' });
+  captionCard(c, P.caption, { x: 16, y: 336, w: 358, h: 40 }, kc, { id: 'mini/v2/report/caption' });
+  return suggest(c, SUGGEST_AT, SHARED.alibis.breakIn, T.some2, t, { tType: T.some2 - TYPE_LEAD.report, label: P.note, id: 'mini/v2/report/suggest', fieldH: FIELD_H.report });
 }

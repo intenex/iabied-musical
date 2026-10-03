@@ -529,7 +529,7 @@ export function drawChapel(c: C2, t: number, T: V2Times) {
   c.restore();
   // the window photo: from its grid cell to full width, under the header
   const from = { x: gx, y: gy, w: s, h: s };
-  const to = { x: 0, y: 108, w: PHOTO.w, h: PHOTO.h };
+  const to = { x: 0, y: 108, w: PHOTO.w, h: PHOTO.w };
   const r = { x: lerp(from.x, to.x, open), y: lerp(from.y, to.y, open), w: lerp(from.w, to.w, open), h: lerp(from.h, to.h, open) };
   c.save();
   rrect(c, r.x, r.y, r.w, r.h, lerp(3, 0, open));
@@ -543,7 +543,7 @@ export function drawChapel(c: C2, t: number, T: V2Times) {
   // the candles flicker a touch (a live photo)
   c.restore();
   // the date under the photo, and the message on "didn't"
-  if (open > 0.5) label(c, V2.chapel.date, 20, 612, 300, { id: 'mini/v2/chapel/date', size: 13, weight: 500, color: MN.uiGrey });
+  if (open > 0.5) label(c, V2.chapel.date, 20, 512, 300, { id: 'mini/v2/chapel/date', size: 13, weight: 500, color: MN.uiGrey });
   const b: Banner = { app: V2.chapel.msgApp, title: V2.chapel.msgTitle, body: V2.chapel.msgBody, t0: T.didnt - 0.05, icon: 'messages' };
   const kb = clamp01((t - b.t0) / 0.5);
   if (kb > 0) {
@@ -555,5 +555,5 @@ export function drawChapel(c: C2, t: number, T: V2Times) {
     c.restore();
   }
   const kc = clamp01((t - (T.church + 0.2)) / 0.45);
-  captionCard(c, V2.chapel.caption, { x: 40, y: 636, w: 334, h: 96 }, kc, { id: 'mini/v2/chapel/caption' });
+  captionCard(c, V2.chapel.caption, { x: 16, y: 530, w: 358, h: 74 }, kc, { id: 'mini/v2/chapel/caption' });
 }

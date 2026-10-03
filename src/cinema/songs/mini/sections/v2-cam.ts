@@ -538,37 +538,39 @@ export function drawCam(c: C2, t: number, T: V2Times) {
   c.imageSmoothingQuality = 'high';
   c.drawImage(feed!, 0, fy, PT_W, fh);
   c.restore();
-  rrect(c, PT_W - 62, fy + fh + 10, 48, 22, 6);
+  // LIVE in the header
+  rrect(c, PT_W - 66, 58, 50, 22, 6);
   c.fillStyle = MN.alert;
   c.fill();
-  label(c, V2.cam.live, PT_W - 38, fy + fh + 21, 40, { id: 'mini/v2/cam/live', size: 12, weight: 800, color: '#FFFFFF', align: 'center' });
-  // the summary rows (the detector's count lands with the last box; purpose on "what")
-  const rowY = fy + fh + 50;
+  label(c, V2.cam.live, PT_W - 41, 69, 40, { id: 'mini/v2/cam/live', size: 12, weight: 800, color: '#FFFFFF', align: 'center' });
+  // the caption right under the feed (on "never")
+  const kcap = clamp01((t - (T.never1 - 0.1)) / 0.4);
+  captionCard(c, V2.cam.caption, { x: 16, y: fy + fh + 10, w: 358, h: 54 }, kcap, { id: 'mini/v2/cam/caption' });
+  // the summary (left column; the RESOURCES widget floats on the right): the count lands with the last box, purpose on "what"
+  const rowY = fy + fh + 76;
   const kc = clamp01((t - (T.six + ROBOTS.length * BOX_GAP)) / 0.25);
   if (kc > 0) {
     c.save();
     c.globalAlpha = smooth(kc);
-    rrect(c, 16, rowY, 358, 44, 12);
+    rrect(c, 16, rowY, 200, 42, 12);
     c.fillStyle = 'rgba(255,214,10,0.12)';
     c.fill();
-    label(c, V2.cam.count, 32, rowY + 22, 320, { id: 'mini/v2/cam/count', size: 18, weight: 700, color: '#FFD60A' });
+    label(c, V2.cam.count, 30, rowY + 21, 176, { id: 'mini/v2/cam/count', size: 17, weight: 700, color: '#FFD60A' });
     c.restore();
   }
   const kp = clamp01((t - (T.what - 0.05)) / 0.25);
   if (kp > 0) {
     c.save();
     c.globalAlpha = smooth(kp);
-    label(c, V2.cam.purpose, 32, rowY + 66, 320, { id: 'mini/v2/cam/purpose', size: 18, weight: 600, color: MN.uiWhite });
+    label(c, V2.cam.purpose, 30, rowY + 64, 186, { id: 'mini/v2/cam/purpose', size: 17, weight: 600, color: MN.uiWhite });
     c.restore();
   }
-  label(c, V2.cam.motion, 32, rowY + 98, 320, { id: 'mini/v2/cam/motion', size: 14, weight: 450, color: MN.uiGrey });
+  label(c, V2.cam.motion, 30, rowY + 94, 190, { id: 'mini/v2/cam/motion', size: 13, weight: 450, color: MN.uiGrey });
   // the motion timeline: flat (nothing has moved), the playhead at the right end
   c.fillStyle = 'rgba(255,255,255,0.08)';
-  rrect(c, 16, rowY + 120, 358, 30, 8);
+  rrect(c, 16, rowY + 120, 358, 26, 8);
   c.fill();
   c.fillStyle = MN.alert;
-  c.fillRect(366, rowY + 116, 2, 38);
-  const kcap = clamp01((t - (T.never1 - 0.1)) / 0.4);
-  captionCard(c, V2.cam.caption, { x: 16, y: ph - 210, w: 358, h: 74 }, kcap, { id: 'mini/v2/cam/caption' });
+  c.fillRect(366, rowY + 116, 2, 34);
   c.restore();
 }

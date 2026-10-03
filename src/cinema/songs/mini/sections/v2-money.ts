@@ -24,12 +24,14 @@ import { rrect, label, statusBar, captionCard, setTrack, haptic, PT_W, PT_H, SAN
 
 // ---------------------------------------------------------------- tweakables
 /** a note's size (pt), the stack's top and the gap between notes */
-export const NOTE = { w: 358, h: 150, x: 16, top: 176, gap: 12 };
+export const NOTE = { w: 358, h: 140, x: 16, top: 150, gap: 12 };
 /** each note lands this long before its word (s) */
 const LAND_LEAD = 0.12;
 /** the inks: one per note (intaglio green, sepia, slate) */
 const INKS = ['#3F5E4A', '#6A4E36', '#3E4A62'];
 const ICONS: IconKind[] = ['wallet', 'calendar', 'payroll'];
+/** the portrait oval (fractions of the note, radii in pt) */
+const OVAL = { x: 0.17, y: 0.58, rx: 30, ry: 38 };
 
 let notes: HTMLCanvasElement[] = [];
 const PPT = 3;
@@ -113,8 +115,8 @@ function paintNote(i: number) {
   rrect(g, 0, 0, W, H, 14);
   g.clip();
   const pg = g.createLinearGradient(0, 0, W, H);
-  pg.addColorStop(0, '#EEEAD9');
-  pg.addColorStop(1, '#E2DDC8');
+  pg.addColorStop(0, '#D8D2BC');
+  pg.addColorStop(1, '#C9C2A9');
   g.fillStyle = pg;
   g.fillRect(0, 0, W, H);
   // the offset under-print: a soft rainbow-ish wash in the ink's family
@@ -157,24 +159,23 @@ function paintNote(i: number) {
   g.stroke();
   // rosettes, right side and lower left
   rosette(g, W - 56, H * 0.56, 34, ink, i * 7 + 2);
-  rosette(g, 40, H - 38, 16, ink, i * 7 + 5);
   // the portrait oval: engraved concentric lines, empty, the orb's glow inside
-  const ox = W * 0.36;
-  const oy = H * 0.55;
-  const orx = 34;
-  const ory = 42;
+  const ox = OVAL.x * W;
+  const oy = OVAL.y * H;
+  const orx = OVAL.rx;
+  const ory = OVAL.ry;
   g.save();
   g.beginPath();
   g.ellipse(ox, oy, orx, ory, 0, 0, Math.PI * 2);
   g.clip();
-  g.fillStyle = '#ECE7D5';
+  g.fillStyle = '#D6D0B9';
   g.fillRect(ox - orx, oy - ory, orx * 2, ory * 2);
   g.strokeStyle = ink;
   g.lineWidth = 0.28;
-  for (let k = 0; k < 26; k++) {
-    g.globalAlpha = 0.6 - k * 0.018;
+  for (let k = 0; k < 22; k++) {
+    g.globalAlpha = 0.6 - k * 0.022;
     g.beginPath();
-    g.ellipse(ox, oy, orx - k * 1.25, ory - k * 1.55, 0, 0, Math.PI * 2);
+    g.ellipse(ox, oy, Math.max(0.5, orx - k * 1.3), Math.max(0.5, ory - k * 1.65), 0, 0, Math.PI * 2);
     g.stroke();
   }
   g.restore();
@@ -202,9 +203,9 @@ function paintNote(i: number) {
   g.globalAlpha = 0.9;
   const micro = V2.money.micro.repeat(14);
   g.beginPath();
-  g.rect(24, 46, W - 132, 4);
+  g.rect(104, 47, W - 212, 4);
   g.clip();
-  g.fillText(micro, 24, 49);
+  g.fillText(micro, 104, 50);
   g.restore();
   // the serial number (red, mono), top right
   g.fillStyle = '#A0282E';
@@ -214,9 +215,9 @@ function paintNote(i: number) {
   g.textAlign = 'left';
   // the denomination, big engraved numerals, lower right (over the rosette) and small at upper left of the oval
   const den = fitText(g, n.value, { x: W - 116, y: H - 66, w: 98, h: 48 }, { id: 'mini/v2/money/den', family: SERIF, weight: 800, maxSize: 44, minSize: 14, align: 'right', padding: 1 });
-  g.fillStyle = '#EEEAD9';
+  g.fillStyle = '#D8D2BC';
   g.lineWidth = 2.4;
-  g.strokeStyle = '#EEEAD9';
+  g.strokeStyle = '#D8D2BC';
   drawFitted(g, den, true);
   g.fillStyle = ink;
   drawFitted(g, den);
@@ -262,16 +263,16 @@ export function drawMoney(c: C2, t: number, T: V2Times) {
     c.shadowBlur = 22;
     c.shadowOffsetY = 8;
     rrect(c, 0, 0, NOTE.w, NOTE.h, 14);
-    c.fillStyle = '#E8E4D2';
+    c.fillStyle = '#D2CCB5';
     c.fill();
     c.shadowColor = 'transparent';
     c.drawImage(notes[i], 0, 0, NOTE.w, NOTE.h);
     // the orb's glow in the empty portrait oval (live: it breathes)
-    const ox = NOTE.w * 0.36;
-    const oy = NOTE.h * 0.55;
+    const ox = NOTE.w * OVAL.x;
+    const oy = NOTE.h * OVAL.y;
     c.save();
     c.beginPath();
-    c.ellipse(ox, oy, 33, 41, 0, 0, Math.PI * 2);
+    c.ellipse(ox, oy, OVAL.rx - 1, OVAL.ry - 1, 0, 0, Math.PI * 2);
     c.clip();
     c.globalCompositeOperation = 'multiply';
     const og = c.createRadialGradient(ox, oy, 2, ox, oy, 40);
@@ -283,13 +284,13 @@ export function drawMoney(c: C2, t: number, T: V2Times) {
     c.restore();
     drawOrb(c, ox, oy, 13, { t, halo: 0.5, glow: 0.7 });
     // the notification: the app's icon and name in a cartouche, its line in the band under the bank's name
-    appIcon(c, 22, NOTE.h - 50, 22, ICONS[i]);
-    label(c, n.app.toUpperCase(), 50, NOTE.h - 39, 90, { id: 'mini/v2/money/app', size: 10, weight: 700, color: INKS[i], tracking: 0.08 });
-    const fr = fitText(c, n.title, { x: 50, y: NOTE.h - 32, w: NOTE.w * 0.62 - 50, h: 22 }, { id: 'mini/v2/money/title', family: SANS, weight: 650, maxSize: 11, minSize: 6, align: 'left', lineHeight: 1.1, padding: 1 });
+    appIcon(c, 112, 58, 22, ICONS[i]);
+    label(c, n.app.toUpperCase(), 140, 69, 110, { id: 'mini/v2/money/app', size: 11, weight: 750, color: INKS[i], tracking: 0.08 });
+    const fr = fitText(c, n.title, { x: 112, y: 84, w: 150, h: 34 }, { id: 'mini/v2/money/title', family: SANS, weight: 650, maxSize: 12.5, minSize: 7, align: 'left', valign: 'top', lineHeight: 1.12, padding: 1 });
     c.fillStyle = '#1E1C18';
     drawFitted(c, fr);
     c.restore();
   }
   const kc = clamp01((t - (T.coding - 0.1)) / 0.4);
-  captionCard(c, V2.money.caption, { x: 40, y: NOTE.top + 3 * (NOTE.h + NOTE.gap) + 2, w: 334, h: 58 }, kc, { id: 'mini/v2/money/caption' });
+  captionCard(c, V2.money.caption, { x: 16, y: NOTE.top + 3 * (NOTE.h + NOTE.gap), w: 358, h: 46 }, kc, { id: 'mini/v2/money/caption' });
 }

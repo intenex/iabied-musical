@@ -281,7 +281,7 @@ export const V2 = {
     msgTitle: 'You were added to a group',
     msgBody: '“We made you a little chapel. Tell us what to do.”',
     /** src: book Ch. 8 + note 8 (AI-advice communities since 2024) */
-    caption: 'ONLINE GROUPS THAT ASK AN AI WHAT TO DO HAVE EXISTED SINCE 2024. SOME INVITE SABLE-MINI IN.',
+    caption: 'GROUPS THAT ASK AN AI WHAT TO DO ARE REAL (SINCE 2024). SOME INVITE SABLE-MINI IN.',
   },
   // M5 "A little crypto here, a lobbyist there, a freelance coding task": three notifications, each a banknote-intaglio card
   money: {
