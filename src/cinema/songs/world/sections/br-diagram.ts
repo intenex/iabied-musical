@@ -33,6 +33,8 @@ const CAM = { land: { d: 7.6, fov: 34, y: 0.05 }, port: { d: 8.4, fov: 52, y: 0.
 const ARROWS = 16;
 const COOL_ARROWS = 6;
 const TRAVEL = 0.7;
+/** the hot globe's arrows start this far further out (its halo's reach beyond the rim, world units) */
+const HALO_CLEAR = 0.3;
 
 /** the globes' centre of view (orthographic): lat, lon (degrees) */
 const LAT0 = 12;
@@ -262,7 +264,8 @@ export class Diagram {
     const L = this.portrait ? LAYOUT.port : LAYOUT.land;
     const c = L[i];
     if (what === 'centre') return new THREE.Vector3(c.x, c.y, 0).add(AT);
-    if (what === 'times') return new THREE.Vector3(c.x + (this.portrait ? 1.05 : 1.15), c.y - (this.portrait ? 0.95 : 0.95), 0).add(AT);
+    // 9:16: up beside the hot globe's shoulder (below it is the lyric slip)
+    if (what === 'times') return new THREE.Vector3(c.x + (this.portrait ? 1.3 : 1.15), c.y + (this.portrait ? 0.78 : -0.95), 0).add(AT);
     return new THREE.Vector3(c.x, c.y + R + (this.portrait ? 0.3 : 0.36), 0).add(AT);
   }
 
@@ -287,20 +290,26 @@ export class Diagram {
       // arrows: the cool ones (and the hot globe's first six) drift out slowly; the hot globe's extra ones join
       const fast = i === 1 ? k.fast : 0;
       const more = i === 1 ? k.more : 0;
-      const speed = 0.32 + fast * 0.75;
-      const size = 0.72 + (i === 1 ? heat * 0.18 + fast * 0.42 : 0);
+      const L = this.portrait ? LAYOUT.port : LAYOUT.land;
+      const other = L[1 - i].clone().sub(L[i]).normalize();
+      const speed = 0.32 + fast * 0.5;
+      const size = 0.72 + (i === 1 ? heat * 0.1 + fast * 0.16 : 0);
       gl.arrows.forEach((a, n) => {
         const extra = n >= COOL_ARROWS;
         const on = extra ? Math.min(1, Math.max(0, more * (ARROWS - COOL_ARROWS) - (n - COOL_ARROWS))) : 1;
         // a pure function of t: the phase accumulates the speed change smoothly (speed ramps are short)
         const u = (((t * speed + a.phase) % 1) + 1) % 1;
-        const alpha = on * Math.sin(Math.PI * u) ** 0.7 * Math.min(1, Math.max(0, k.print * 2 - 1));
+        // arrows pointing at the other globe stay home (they would land on it)
+        const toward = Math.cos(a.angle) * other.x + Math.sin(a.angle) * other.y;
+        const away = 1 - Math.min(1, Math.max(0, (toward - 0.5) / 0.3));
+        const alpha = away * on * Math.sin(Math.PI * u) ** 0.7 * Math.min(1, Math.max(0, k.print * 2 - 1));
         a.g.visible = alpha > 0.01;
         if (!a.g.visible) return;
-        const r = R + 0.06 + u * TRAVEL * (0.8 + 0.2 * size);
+        // the hot globe's arrows start outside its vermilion halo, so they read against the paper
+        const r = R + 0.06 + (i === 1 ? heat * HALO_CLEAR : 0) + u * TRAVEL * (0.8 + 0.2 * size);
         a.g.position.set(Math.cos(a.angle) * r, Math.sin(a.angle) * r, 0);
         a.g.rotation.z = a.angle;
-        a.g.scale.set(size * (0.9 + 0.2 * fast), size * (1 + fast * 0.7), 1);
+        a.g.scale.set(size * (0.9 + 0.15 * fast), size * (1 + fast * 0.3), 1);
         setAlpha(a.line, alpha);
         setAlpha(a.head, alpha);
       });
