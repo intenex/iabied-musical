@@ -35,7 +35,7 @@ export const SEAL_LAG = 0.05;
 export const PASS_LEAD = 0.55;
 /** the passes in order: blocks printed together, rub duration (s), and the pause after (lift, re-ink, lay) */
 export const PASSES: { blocks: PassBlock[]; dur: number; gap: number }[] = [
-  { blocks: ['field', 'hills'], dur: 2.5, gap: 0.45 },
+  { blocks: ['field', 'hills', 'sea', 'road'], dur: 2.5, gap: 0.45 },
   { blocks: ['factory', 'androids', 'poles'], dur: 2.1, gap: 0.45 },
   { blocks: ['sky', 'clouds'], dur: 2.7, gap: 0.45 },
   { blocks: ['sun'], dur: 1.1, gap: 0.4 },

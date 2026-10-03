@@ -587,62 +587,171 @@ function shaderMat(frag: string, extra: Record<string, THREE.IUniform>, o: { tra
 
 // ───────────────────────────────────────────────────────────── the swallow
 
-/** a barn swallow in profile, facing +x, standing on its perch point (0, 0); about 0.3 long, 0.2 tall */
-function buildBird(seed: number, mats: { back: THREE.Material; throat: THREE.Material; belly: THREE.Material; key: THREE.Material; eye: THREE.Material; ink: THREE.Material }) {
+/**
+ * A barn swallow in profile, facing +x, standing on its perch point (0, 0); about 0.36 long with its tail
+ * streamers, 0.2 tall: glossy Prussian-black back and long crossed wings, a rust forehead and throat, a dark
+ * breast band, a cream belly, the deep forked tail. One silhouette: the head's keyline is an open arc that
+ * runs into the back's, so no line crosses the bird.
+ */
+function buildBird(seed: number, mats: { back: THREE.Material; throat: THREE.Material; belly: THREE.Material; key: THREE.Material; eye: THREE.Material; ink: THREE.Material; glint: THREE.Material }) {
   const g = new THREE.Group();
   const V = (x: number, y: number) => new THREE.Vector2(x, y);
-  const key = { width: 0.0075, pressure: 0.3, taper: [0, 0] as [number, number], material: mats.key, seed };
-  // body: a teardrop, belly pale, back Prussian
-  const body = [V(0.085, 0.13), V(0.05, 0.155), V(-0.01, 0.15), V(-0.07, 0.115), V(-0.12, 0.075), V(-0.15, 0.05), V(-0.1, 0.03), V(-0.03, 0.02), V(0.04, 0.04), V(0.09, 0.08)];
-  const belly = [V(0.08, 0.1), V(0.07, 0.07), V(0.03, 0.035), V(-0.04, 0.025), V(-0.1, 0.035), V(-0.06, 0.06), V(0.0, 0.07), V(0.05, 0.09)];
-  const wing = [V(0.04, 0.135), V(-0.02, 0.14), V(-0.11, 0.1), V(-0.2, 0.05), V(-0.24, 0.035), V(-0.16, 0.06), V(-0.06, 0.085), V(0.02, 0.1)];
-  const tailA = [V(-0.13, 0.05), V(-0.28, 0.0), V(-0.3, -0.01), V(-0.21, 0.025), V(-0.14, 0.04)];
-  const tailB = [V(-0.13, 0.045), V(-0.25, -0.04), V(-0.265, -0.05), V(-0.19, 0.0), V(-0.135, 0.035)];
-  const bodyS = printShape(body, { fill: false, z: 0, fillMaterial: mats.back, key: key });
-  const bodyF = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(body), 8), mats.back);
-  g.add(bodyF, bodyS);
-  const tb = printShape(tailB, { fill: false, z: -0.002, key: key });
-  tb.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(tailB), 4), mats.back));
-  tb.children[tb.children.length - 1].position.z = -0.002;
-  g.add(tb);
-  const ta = printShape(tailA, { fill: false, z: -0.001, key: key });
-  ta.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(tailA), 4), mats.back));
-  ta.children[ta.children.length - 1].position.z = -0.001;
-  g.add(ta);
-  const bel = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(belly), 8), mats.belly);
-  bel.position.z = 0.001;
-  g.add(bel);
-  // the head group pivots at the neck for singing (tilt up, beak opens)
+  const key = { width: 0.0066, pressure: 0.35, taper: [0.06, 0.1] as [number, number], material: mats.key, seed };
+  const z = (m: THREE.Object3D, d: number) => ((m.position.z = d), m);
+  const mesh = (pts: THREE.Vector2[], mat: THREE.Material, d = 0) => z(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 8), mat), d);
+  // tail streamers (behind everything): two long, thin, forked blades
+  const streamer = (tip: THREE.Vector2, base: THREE.Vector2, w: number) => {
+    const d = tip.clone().sub(base);
+    const n = new THREE.Vector2(-d.y, d.x).normalize().multiplyScalar(w);
+    return [base.clone().add(n), base.clone().lerp(tip, 0.55).add(n.clone().multiplyScalar(0.45)), tip, base.clone().lerp(tip, 0.55).sub(n.clone().multiplyScalar(0.35)), base.clone().sub(n)];
+  };
+  const tA = streamer(V(-0.34, -0.012), V(-0.115, 0.07), 0.011);
+  const tB = streamer(V(-0.31, -0.055), V(-0.115, 0.06), 0.011);
+  const ta = new THREE.Group();
+  ta.add(mesh(tA, mats.back, -0.003), keyLine(tA.map((p) => new THREE.Vector3(p.x, p.y, -0.0025)), { ...key, closed: true, smooth: false, taper: [0, 0] }));
+  const tb = new THREE.Group();
+  tb.add(mesh(tB, mats.back, -0.004), keyLine(tB.map((p) => new THREE.Vector3(p.x, p.y, -0.0035)), { ...key, closed: true, smooth: false, taper: [0, 0] }));
+  g.add(ta, tb);
+  // body (closed for the fill) and its keyline (open: it stops where the head covers it)
+  const body = [V(0.07, 0.142), V(0.036, 0.152), V(-0.02, 0.15), V(-0.08, 0.124), V(-0.128, 0.086), V(-0.12, 0.058), V(-0.062, 0.031), V(0.0, 0.025), V(0.05, 0.044), V(0.084, 0.079), V(0.092, 0.11)];
+  g.add(mesh(body, mats.back, 0));
+  g.add(keyLine(body.slice(1, body.length).map((p) => new THREE.Vector3(p.x, p.y, 0.0004)), { ...key }));
+  // the cream belly with its dark breast band above
+  const belly = [V(0.086, 0.088), V(0.072, 0.064), V(0.035, 0.036), V(-0.03, 0.028), V(-0.09, 0.04), V(-0.06, 0.058), V(0.0, 0.068), V(0.05, 0.08), V(0.075, 0.094)];
+  g.add(mesh(belly, mats.belly, 0.001));
+  // the head pivots at the neck for singing (tilts up, the beak opens)
   const head = new THREE.Group();
-  head.position.set(0.07, 0.13, 0.002);
-  const headPts = circle(0.042, 32, 0.02, 0.02);
-  const hf = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(headPts), 8), mats.back);
-  const throat = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([V(0.03, -0.02), V(0.062, 0.005), V(0.058, 0.02), V(0.03, 0.012), V(0.0, -0.01)]), 4), mats.throat);
-  throat.position.z = 0.001;
-  const hk = keyLine(headPts.map((p) => new THREE.Vector3(p.x, p.y, 0.0015)), { ...key, closed: true });
-  const eye = new THREE.Mesh(new THREE.CircleGeometry(0.0085, 12), mats.eye);
-  eye.position.set(0.03, 0.03, 0.003);
+  head.position.set(0.062, 0.128, 0.0015);
+  const hp = ellipse(0.041, 0.037, 36, 0.018, 0.018);
+  head.add(mesh(hp, mats.back, 0));
+  const arc: THREE.Vector3[] = [];
+  for (let i = 0; i <= 30; i++) {
+    const a = ((205 - (i / 30) * 270) * Math.PI) / 180;
+    arc.push(new THREE.Vector3(0.018 + Math.cos(a) * 0.041, 0.018 + Math.sin(a) * 0.037, 0.0012));
+  }
+  head.add(keyLine(arc, { ...key, taper: [0.25, 0.2] }));
+  // rust forehead and throat
+  head.add(mesh([V(0.047, 0.036), V(0.059, 0.026), V(0.06, 0.015), V(0.05, 0.022)], mats.throat, 0.0008));
+  head.add(mesh([V(0.03, -0.017), V(0.058, 0.0), V(0.06, 0.012), V(0.04, 0.01), V(0.012, -0.012)], mats.throat, 0.0008));
+  // the eye, with a paper glint
+  const eye = mesh(circle(0.0078, 14, 0.033, 0.026), mats.eye, 0.002);
+  const glint = mesh(circle(0.0024, 8, 0.0355, 0.0285), mats.glint, 0.0025);
+  head.add(eye, glint);
   // beak: upper fixed, lower hinged
-  const upper = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([V(0.055, 0.025), V(0.1, 0.017), V(0.058, 0.012)]), 1), mats.ink);
-  upper.position.z = 0.002;
+  head.add(mesh([V(0.057, 0.024), V(0.094, 0.016), V(0.059, 0.011)], mats.ink, 0.002));
   const lowerG = new THREE.Group();
-  lowerG.position.set(0.056, 0.013, 0.002);
-  const lower = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape([V(0, 0), V(0.038, 0.002), V(0.002, -0.008)]), 1), mats.ink);
-  lowerG.add(lower);
-  head.add(hf, throat, hk, eye, upper, lowerG);
+  lowerG.position.set(0.058, 0.012, 0.002);
+  lowerG.add(mesh([V(0, 0), V(0.032, 0.003), V(0.002, -0.007)], mats.ink, 0));
+  head.add(lowerG);
   g.add(head);
-  // wing over the body (keyed)
+  // the long wing crossing over the tail
+  const wing = [V(0.045, 0.138), V(-0.02, 0.143), V(-0.1, 0.112), V(-0.19, 0.062), V(-0.255, 0.028), V(-0.17, 0.052), V(-0.07, 0.083), V(0.015, 0.103)];
   const wg = new THREE.Group();
-  const wf = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(wing), 8), mats.back);
-  const wk = keyLine(wing.map((p) => new THREE.Vector3(p.x, p.y, 0.003)), { ...key, closed: true });
-  wf.position.z = 0.0025;
-  wg.add(wf, wk);
+  wg.add(mesh(wing, mats.back, 0.0025), keyLine(wing.map((p) => new THREE.Vector3(p.x, p.y, 0.003)), { ...key, closed: true }));
+  // two flight-feather lines
+  wg.add(keyLine([V(-0.03, 0.118), V(-0.12, 0.085), V(-0.2, 0.05)].map((p) => new THREE.Vector3(p.x, p.y, 0.0032)), { ...key, width: 0.0035, taper: [0.2, 0.6] }));
   g.add(wg);
-  // feet: two short strokes gripping the wire
-  const feet = keyLine([V(0.0, 0.03), V(0.005, 0.0)], { ...key, width: 0.008 });
-  const feet2 = keyLine([V(0.025, 0.033), V(0.03, 0.0)], { ...key, width: 0.008 });
-  g.add(feet, feet2);
+  // feet gripping the wire
+  g.add(keyLine([V(-0.002, 0.03), V(0.004, 0.0)], { ...key, width: 0.0075, taper: [0, 0] }));
+  g.add(keyLine([V(0.024, 0.034), V(0.03, 0.0)], { ...key, width: 0.0075, taper: [0, 0] }));
   return { group: g, head, lower: lowerG, wing: wg, tail: [ta, tb] };
+}
+
+/**
+ * A pine in the Tokaido manner: a leaning, tapering trunk and three or four flat pads of needles with
+ * scalloped undersides, Prussian-green with a lighter top (bokashi). Height h, base at (0, 0).
+ */
+function buildPine(h: number, seed: number, mats: { trunk: THREE.Material; pad: THREE.Material; key: THREE.Material }) {
+  const g = new THREE.Group();
+  const R = rng(seed * 97 + 5);
+  const V = (x: number, y: number) => new THREE.Vector2(x, y);
+  const lean = (R() - 0.5) * 0.5 * h;
+  const key = { width: h * 0.012, pressure: 0.35, taper: [0.05, 0.05] as [number, number], material: mats.key, seed };
+  // the trunk: a curve with a little S, tapering
+  const spine: THREE.Vector2[] = [];
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12;
+    spine.push(V(lean * u * u + Math.sin(u * Math.PI * 1.3 + seed) * h * 0.04, u * h * 0.88));
+  }
+  const left: THREE.Vector2[] = [];
+  const right: THREE.Vector2[] = [];
+  spine.forEach((p, i) => {
+    const u = i / 12;
+    const w = h * (0.045 - 0.028 * u);
+    left.push(V(p.x - w, p.y));
+    right.push(V(p.x + w, p.y));
+  });
+  const trunk = [...left, ...right.reverse()];
+  g.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(trunk), 2), mats.trunk));
+  g.add(keyLine(trunk.map((p) => new THREE.Vector3(p.x, p.y, 0.001)), { ...key, closed: true, smooth: false }));
+  // the pads of needles
+  const tiers = 3 + Math.floor(R() * 2);
+  for (let k = 0; k < tiers; k++) {
+    const u = 0.55 + (k / tiers) * 0.45;
+    const sp = spine[Math.min(12, Math.round(u * 12))];
+    const w = h * (0.32 + 0.22 * Math.sin((k / Math.max(1, tiers - 1)) * Math.PI * 0.8 + 0.3)) * (0.85 + R() * 0.3);
+    const hh = h * (0.09 + R() * 0.03);
+    const cx = sp.x + (R() - 0.5) * h * 0.15;
+    const cy = sp.y + hh * 0.2;
+    const pts: THREE.Vector2[] = [];
+    const n = 9;
+    // top: a flat dome
+    for (let i = 0; i <= 16; i++) {
+      const a = Math.PI * (1 - i / 16);
+      pts.push(V(cx + Math.cos(a) * w * 0.5, cy + Math.sin(a) * hh * 0.7));
+    }
+    // underside: scallops, right to left
+    for (let i = 0; i < n; i++) {
+      const x0 = cx + w * 0.5 - (i / n) * w;
+      const x1 = cx + w * 0.5 - ((i + 1) / n) * w;
+      for (let j = 1; j <= 4; j++) {
+        const t = j / 4;
+        pts.push(V(x0 + (x1 - x0) * t, cy - Math.sin(t * Math.PI) * hh * 0.35 - hh * 0.05));
+      }
+    }
+    const pad = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(pts), 4), mats.pad);
+    pad.position.z = 0.002 + k * 0.001;
+    g.add(pad);
+    g.add(keyLine(pts.map((p) => new THREE.Vector3(p.x, p.y, 0.0025 + k * 0.001)), { ...key, closed: true, smooth: false, taper: [0, 0] }));
+  }
+  return g;
+}
+
+/** a small sailing boat: a dark hull, a mast, a square washi sail with its seams */
+function buildBoat(mats: { hull: THREE.Material; sail: THREE.Material; key: THREE.Material }, seed: number) {
+  const g = new THREE.Group();
+  const V = (x: number, y: number) => new THREE.Vector2(x, y);
+  const key = { width: 0.12, pressure: 0.3, taper: [0, 0] as [number, number], material: mats.key, seed, smooth: false };
+  const hull = [V(-3.2, 0.9), V(3.4, 0.9), V(2.6, 0), V(-2.4, 0)];
+  g.add(new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(hull), 1), mats.hull));
+  g.add(keyLine(hull.map((p) => new THREE.Vector3(p.x, p.y, 0.01)), { ...key, closed: true }));
+  const sail = [V(-1.9, 1.5), V(1.9, 1.5), V(2.1, 6.4), V(-1.7, 6.4)];
+  const sm = new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape(sail), 1), mats.sail);
+  sm.position.z = -0.01;
+  g.add(sm);
+  g.add(keyLine(sail.map((p) => new THREE.Vector3(p.x, p.y, 0.0)), { ...key, closed: true }));
+  for (const x of [-0.95, 0, 0.95]) g.add(keyLine([V(x, 1.5), V(x + 0.1, 6.4)].map((p) => new THREE.Vector3(p.x, p.y, 0.0)), { ...key, width: 0.06 }));
+  g.add(keyLine([V(0.05, 0.9), V(0.1, 7.2)].map((p) => new THREE.Vector3(p.x, p.y, 0.005)), { ...key, width: 0.14 }));
+  return g;
+}
+
+/** a tuft of grass blades for the foreground (green keyblock strokes) */
+function buildTuft(h: number, seed: number, mat: THREE.Material) {
+  const g = new THREE.Group();
+  const R = rng(seed * 31 + 7);
+  const n = 4 + Math.floor(R() * 4);
+  for (let i = 0; i < n; i++) {
+    const lean = (R() - 0.5) * 1.4;
+    const hh = h * (0.55 + R() * 0.6);
+    const x0 = (R() - 0.5) * h * 0.25;
+    const pts: THREE.Vector3[] = [];
+    for (let k = 0; k <= 6; k++) {
+      const u = k / 6;
+      pts.push(new THREE.Vector3(x0 + Math.sin(lean) * hh * u * u * 0.8, u * hh * Math.cos(lean * 0.5), 0));
+    }
+    g.add(keyLine(pts, { width: h * 0.075, taper: [0.0, 0.85], tip: 0.05, pressure: 0.2, material: mat, seed: seed * 10 + i }));
+  }
+  return g;
 }
 
 /** a tiny printed eighth note (the birds' song) */
@@ -744,6 +853,10 @@ export class View {
   private smoke: { mesh: THREE.Group; mats: THREE.ShaderMaterial[]; chimney: THREE.Vector3; phase: number }[] = [];
   private clouds: { mesh: THREE.Group; x0: number; speed: number }[] = [];
   private steams: { mesh: THREE.Group; mats: THREE.ShaderMaterial[]; x: number; z: number; phase: number }[] = [];
+  private pines: { mesh: THREE.Group; cut: number }[] = [];
+  private boats: { mesh: THREE.Group; x: number; z: number; phase: number }[] = [];
+  private tufts: { mesh: THREE.Group; phase: number }[] = [];
+  private crests: { mesh: THREE.Mesh; phase: number; x: number; z: number }[] = [];
   private headW = Array.from({ length: BIRDS }, () => new THREE.Vector3());
   private feetW = Array.from({ length: BIRDS }, () => new THREE.Vector3());
   private sunW = new THREE.Vector3();
@@ -755,6 +868,13 @@ export class View {
       this.blocks.key.push(m);
       this.all.push(m);
       this.keyParts[block === 'key' ? 'keyWire' : block === 'birds' ? 'keyBirds' : 'keyLand'].push(m);
+      return m;
+    };
+    // a line printed with a COLOUR block (green grass, white crests), not the key: it prints with that block's pass
+    const colourLine = (block: Block, o: Parameters<typeof keyMaterial>[0] = {}) => {
+      const m = keyMaterial(o);
+      this.blocks[block].push(m);
+      this.all.push(m);
       return m;
     };
     const hull = (mesh: THREE.Mesh, o: Parameters<typeof outline>[1]) => {
@@ -1067,6 +1187,7 @@ export class View {
       key: keyMat('birds', { rough: 0.2, voids: 0.1 }),
       eye: fill('birds', { ink: '#0E0C0A', grain: 0, seed: 113 }),
       ink: fill('birds', { ink: WD.sumi, grain: 0.1, seed: 114 }),
+      glint: fill('birds', { ink: '#F6F0E2', grain: 0, seed: 115 }),
     };
     for (let i = 0; i < BIRDS; i++) {
       const b = buildBird(i + 1, bmats);
@@ -1104,6 +1225,66 @@ export class View {
       const h = buildHuman(hmats, i);
       this.group.add(h.group);
       this.humans.push(h);
+    }
+
+    // ── pines along the road and on the shore (the Tokaido's pines); cut down as the farms go (param field)
+    const pineKey = keyMat('field', { rough: 0.3, voids: 0.2 });
+    const pmats = {
+      trunk: fill('field', { ink: '#6B4A30', ink2: '#3E2A1C', bokashi: { axis: 'x', from: 0.4, to: -0.4 }, grain: 0.7, grainScale: 2, grainAngle: Math.PI / 2, seed: 130 }),
+      pad: fill('field', { ink: '#2F4A35', ink2: '#5F7F4A', bokashi: { axis: 'y', from: 8, to: 3 }, grain: 0.3, pattern: 'lines', patternInk: '#22382A', patternScale: 3.2, patternAngle: 0.25, patternAmt: 0.45, patternWidth: 0.16, seed: 131 }),
+      key: pineKey,
+    };
+    const PINES: [number, number, number, number][] = [
+      // [x, z, height, cut threshold of `field`]: a pair by the road and a stand on the left (the factory and the bay stay clear)
+      [-2.6, -12, 5.2, 0.42],
+      [-4.4, -20, 5.8, 0.32],
+      [-12, -34, 6.2, 0.55],
+      [-16, -40, 5.4, 0.24],
+      [-26, -52, 6.6, 0.36],
+    ];
+    PINES.forEach(([x, z, h, cut], k) => {
+      const pm = buildPine(h, k + 3, pmats);
+      pm.position.set(x, 0, z);
+      this.group.add(pm);
+      this.pines.push({ mesh: pm, cut });
+    });
+    // ── sailing boats on the bay (gone once the heat comes)
+    const bmatsB = {
+      hull: fill('sea', { ink: '#3A2A20', grain: 0.5, seed: 140 }),
+      sail: fill('sea', { ink: '#F4EBD6', ink2: '#D9C9A8', bokashi: { axis: 'y', from: 1.5, to: 6.4 }, grain: 0.3, emboss: 0.4, embossScale: 0.8, seed: 141 }),
+      key: keyMat('sea', { rough: 0.25 }),
+    };
+    for (const [x, z, sc] of [
+      [34, -96, 1],
+      [58, -140, 1.1],
+      [26, -170, 1],
+    ] as const) {
+      const bt = buildBoat(bmatsB, x);
+      bt.position.set(x, 0, z);
+      bt.scale.setScalar(sc);
+      this.group.add(bt);
+      this.boats.push({ mesh: bt, x, z, phase: x * 0.1 });
+    }
+    // ── white crests along the shore: small Hokusai claws lying on the water
+    const crestKey = colourLine('sea', { ink: '#F4EEDF', rough: 0.3, voids: 0.1, paper: '#F4EEDF' });
+    for (let k = 0; k < 10; k++) {
+      const zc = -44 - k * 14 - R() * 6;
+      const xc = SHORE.x + SHORE.k * (zc - SHORE.z) + Math.sin(zc * 0.05) * 3 + 4 + R() * 9;
+      const c2 = curl({ r: 1.4 + R() * 0.8, turns: 0.85, dir: 1, tight: 0.6 });
+      const pts = c2.map((q) => new THREE.Vector3(q.x * 1.2, 0, -q.y * 2.6));
+      const ln = keyLine(pts, { width: 0.32, taper: [0.1, 0.6], pressure: 0.3, normal: new THREE.Vector3(0, 1, 0), material: crestKey, seed: 500 + k });
+      ln.position.set(xc, 0.03, zc);
+      this.group.add(ln);
+      this.crests.push({ mesh: ln, phase: R(), x: xc, z: zc });
+    }
+    // ── the foreground: tufts of grass along the bank we stand on
+    const grassKey = colourLine('field', { ink: '#3B5A2C', rough: 0.25, voids: 0.12 });
+    // (near enough that in 16:9 only their tops rise past the frame's lower edge; in 9:16 they fringe the bottom)
+    for (let k = 0; k < 30; k++) {
+      const tf = buildTuft(1.0 + R() * 0.55, k, grassKey);
+      tf.position.set(-4.6 + k * 0.36 + (R() - 0.5) * 0.25, 0, 7.6 + R() * 0.9);
+      this.group.add(tf);
+      this.tufts.push({ mesh: tf, phase: R() * 6 });
     }
 
     // ── steam off the sea (Hokusai curls), hidden until steam > 0
@@ -1220,6 +1401,20 @@ export class View {
       sm.mesh.scale.set(Math.max(0.01, p.smoke) * (1 + Math.sin(t * 0.4 + sm.phase * 6) * 0.05), Math.max(0.01, p.smoke), 1);
       sm.mesh.rotation.z = Math.sin(t * 0.3 + sm.phase * 4) * 0.03;
     }
+    // pines are cut as the farms go; boats leave once the heat comes; crests drift; the grass sways
+    for (const pn of this.pines) pn.mesh.visible = p.field > pn.cut;
+    for (const b of this.boats) {
+      b.mesh.visible = p.heat < 0.35 && p.steam < 0.2;
+      b.mesh.position.set(b.x + Math.sin(t * 0.05 + b.phase) * 2, Math.sin(t * 1.1 + b.phase) * 0.12, b.z);
+      b.mesh.rotation.z = Math.sin(t * 0.9 + b.phase) * 0.03;
+    }
+    for (const c of this.crests) {
+      const u = (((t * 0.12 + c.phase) % 1) + 1) % 1;
+      c.mesh.visible = p.steam < 0.5 && p.ink < 0.5;
+      c.mesh.position.x = c.x - u * 2.5;
+      c.mesh.scale.setScalar(0.6 + 0.4 * Math.sin(u * Math.PI));
+    }
+    for (const tf of this.tufts) tf.mesh.rotation.z = Math.sin(t * 1.3 + tf.phase) * 0.06 * (0.4 + p.wind);
     // steam
     for (const s of this.steams) {
       const u = (((t * 0.11 + s.phase) % 1) + 1) % 1;
