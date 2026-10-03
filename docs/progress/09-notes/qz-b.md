@@ -1,6 +1,6 @@
 # qz-b (builder B) resume note: No. 09 v1, and the shared puppets and podium
 
-State at the second usage-limit wrap-up (2026-10-02). Everything below is committed and pushed. Last v1 commit: 33c1aef (round 4, the director's notes).
+State at the second usage-limit wrap-up (2026-10-02). Everything below is committed and pushed. Last v1 commits: 2a642b2 (round 5, the full both-aspect round), d9c4bf9 (the lectern contact fix).
 
 ## Done (commits, newest first)
 - **e2ee0a1 v1 round 3:**
@@ -46,13 +46,25 @@ Verify at full size in both aspects (frames `…/qz-b/r4c/`). The S1/S5b/S11 lyr
 5. **The bow tie** still reads as a red-and-white blob in close shots (43.5, 51.6). Check the collar points' white against it; maybe simplify the collar points and darken the tie's knot so the butterfly reads.
 
 ## Exactly what's left (in this order)
-1. **A full round in both aspects** at the EDIT.md › B › Re-render times. Check every round-4 fix at full size: 16:9 frames in `…/qz-b/r4c/`, 9:16 spot frames in `…/qz-b/r4c/p/` (not yet reviewed).
-2. **Re-run the contact QA in short windows**, so each finishes before the 30-minute background limit and survives hot reloads. The first full 32–55 run was killed at that limit with no result.
-   ```bash
-   npx tsx render/qa-contact.ts --video quiz-3d --from 32 --to 38
-   ```
-   Then run `--from 38 --to 44`, `--from 44 --to 50` and `--from 50 --to 55` the same way.
-3. **Score the rubric** (every row, including Lyrics, Clarity and Style) at full size in both aspects. Then report to the director for full-size review, with the frame paths.
+**Step 1 is DONE:** the full round in both aspects, round 5, fixes in 2a642b2.
+- The lectern's cards lie face down.
+- The scope's readout stays dark until "humans".
+- Per-shot lyric bands.
+- Portrait S2 / S3 / S10 framings.
+- Frames: `…/qz-b/r5/` (16:9), `…/qz-b/r5/p/` (9:16), and checks in `…/qz-b/r5b/`.
+
+**Step 2 is IN PROGRESS:** the contact QA, in short windows.
+- Long runs hang; use 6 s windows. The script is `scratchpad/qa.sh`, which runs windows 32–38, 38–44, 44–50 and 50–55. Or run one window directly:
+  ```bash
+  npx tsx render/qa-contact.ts --video quiz-3d --from 32 --to 38 --fps 12
+  ```
+- In zsh, don't pass a window as one quoted word (`set -- $w` doesn't split).
+- The first test (32–32.5) found her glove 2–3 cm inside the lectern top in the rest and take poses. Fixed in d9c4bf9 (rest card closer to her waist; the take comes down from above). Re-run 32–38 to confirm, then the other three windows.
+- Fix any remaining hits (allowed: L.thumb and L.index on the card).
+
+**Step 3: score the rubric** (every row, including Lyrics, Clarity and Style) at full size in both aspects. Then report to the director for full-size review with the frame paths.
+- Provisional notes from r5: S8 scope Style 4, S12 plaque Clarity 4, S6 skeptic Idea 4.
+- The faces are calm by design: the comedy rides on poses and brows.
 
 ## Next, in order (detail)
 1. **Re-run round 4** in both aspects (the review frame list is in EDIT.md › B › Re-render). Check:
