@@ -119,6 +119,47 @@ Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-
 
 ## D · V3 (builder D)
 
+**Files.** `sections/v3.ts` (the section: setup, posing, `cameraAt()` with every framing, the lyric looks), `v3-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks), `v3-type.ts` (letterpress: the glyph atlas of REVERSED letters, `TypeTray` beech cases with a brass card holder, instanced `Sorts` with inked relief faces, `dropPose` / `tumblePose`, `cardCanvas`), `v3-odometer.ts` (the brass odometer: 20 ivory wheels, engraved plaque and strip), `v3-art.ts` (the 2026 clipping, the blue wash, pen strokes, the sealed box with its skip, the search and exit paths). Words: `copy.ts` › `V3` (+ `SHARED.overflow`, `SHARED.rules`). Built on A's `FtPage` / `FtGap` (page cm; THE GAP is x = 0) and A's typed slips and glow sprites (`a-art.ts` `slipDraw`, `glowSprite`, `glowMaterial`).
+
+**Layout (page cm, z out of the paper):** the 256-slot tray `TRAY` on the BEFORE half, the spill squares under its front rim (`ROW_A_DROP`, `ROW_B_DROP`), the odometer on the desk left of the pad (`ODO_AT`), the four rule trays on the AFTER half (`RULES`, `RULE_RAIL`), the clipping and the sealed box low on the BEFORE half (`CLIP`, `BOX`, `ESCAPE_END`), slips `SLIP1/4/6`, stamps `HIJACK_STAMP`, `CRASH_STAMPS`, `FOUND_STAMP`. Light: the low raking key `RAKE` (real shadows: v3 switches the renderer's shadow map on), `ODO_FILL`, the lamp dimmer `LAMP_DIM` / `DIM_SEARCH` / `DIM_RULES`.
+
+| time (word) | shot | what | copy | constants |
+|---|---|---|---|---|
+| start → "two-eighty" | S1a | the card LOGIN SCREEN · NAME (256 LETTERS), the TRIES counter behind; a sort drops on "Hacker", "types", "a", "name" | `V3.tray` | `TRAY`, `land[]` in setup |
+| "two-eighty" → "two-fifty-six" | S1b | cut wide: the flood fills the case row by row; the slip lands on "letters"; the pen marks 256 SLOTS on "planned" | `V3.slip1`, `V3.dimSlots` | `SLIP1` |
+| "two-fifty-six" → "spill" | S1c/S2a | cut: the front-left corner: the 257th sort lands on the rim and teeters; tips over on "Twenty-four" | – | `spill[]` in setup |
+| "spill" → "eight" | S2b | cut low along the rim: 16 sorts tumble into the squares (MEMORY THE NAME SHOULD NEVER TOUCH); the brace and 24 | `V3.spillRow`, `SHARED.overflow.spill` | `ROW_A_DROP` |
+| "eight" → "One" | S2c | cut over NEXT: the last 8 (the weird letters, blued steel) land in NEXT; it floods blue on "hijack" + HIJACKED | `V3.next`, `V3.hijacked`, `V3.name.payload` | `ROW_B_DROP`, `HIJACK_STAMP` |
+| "One" → "never" | S3a | the brass odometer: ODDS OF A RANDOM GUESS 1 IN 18,446,744,073,709,551,616 (18 BILLION BILLION); the wheels spin | `V3.odometer`, `SHARED.overflow.odds` | `ODO_AT` |
+| "never" → "Unless" | S3b | cut: the page beside it: a guess stops and CRASH on "never", "stumble", "on", "it", "blind"; NEXT re-rolls | `V3.crash` | `CRASH_STAMPS` |
+| "Unless" → "searching" | S4a | from behind the login tray across THE GAP: the room darkens, the AI's light rises right of the line; the slip | `V3.slip4` | `SEARCH_FROM`, `DIM_SEARCH`, `SLIP4` |
+| "searching" → "Then" | S4b | cut wide (9:16: from behind the odometer): it streaks straight across the line to the odometer (a trail) | – | `TRAIL` |
+| "Then" → "find" | S4c | cut: the odometer; the wheels lock left to right under the light on `TARGET` | – | `TARGET`, `lockT` in setup |
+| "find" → "Every" | S4d | FOUND · FIRST TRY (blue); NEXT blue again with the weird letters | `V3.found` | `FOUND_STAMP` |
+| "Every" → "Don't" | S5 | pan across the line: four rule trays land on "rule", "give", "AI", "login" (RULE n FOR THE AI + SHARED.rules) | `V3.ruleHead`, `SHARED.rules` | `RULES`, `RULE_RAIL`, `AI_GLOW` |
+| "Don't" → "looking" | S6a/b | tray 1 floods with the AI's blue sorts and spills on "smarter"; cut to tray 3 for "Wait for humans" | – | `ruleFill` in setup |
+| "looking" → "Twenty" | S6c | the four trays: the light feels along trays 2 and 4, both spill on "crack"; the slip | `V3.slip6` | `SLIP6` |
+| "Twenty" → "Found" | S7 | back left: the 2026 clipping lands on "twenty-six"; the pen draws the sealed box on "AIs on a test", SEALED TEST on "sealed"; a blue point inside | `V3.clip`, `V3.box` | `CLIP`, `BOX` |
+| "Found" → "hacked" | S8a | cut close: the point feels along the walls and finds the skip in the pen line on "hole"; A GAP / NOBODY SAW on "nobody knew" | `V3.hole` | `BOX.skipY` |
+| "hacked" → "outside" end | S8b | cut: out through the skip; a glowing blue line runs to THE GAP | – | `ESCAPE_END` |
+| → 125.8 | S8c | cut wide: the whole page, a slow pull back | – | – |
+
+**Counters.** `gap.placeOn(page)`; the left counter starts where ch2's last beat left it (`leftAtStart()`, from B's `CH1_LEFT_BASE` = 4,012 counted on every beat of ch1 and ch2) and spins +2,600 through "One in eighteen billion billion…" (the random tries); the right one never moves.
+
+**Recipes.**
+- Change any word: `copy.ts` › `V3` (canvases and inked words refresh on reload). The 8 weird letters are `V3.name.payload` (each must be a glyph Fraunces has; they are added to the atlas).
+- Retime a hit: change which word it keys to in `v3-time.ts` / the setup line (e.g. `T.hijack`), never seconds. Shot cuts are in `shotAt()` and `cameraAt()` (frame time).
+- Move a prop: its constant at the top of `v3.ts` (page cm; x right of THE GAP is AFTER).
+- A camera: the `frame(cin, centre, w, h, dir, { fovL, fovP, low })` call in its branch of `cameraAt()` (w × h = the page region to fit; `dir` = toward the camera; `low` = the share of the frame kept for the lyrics). 9:16 variants are the `P ?` branches.
+- The type's look: `v3-type.ts` face shader (metal shoulder colour, ink colours, `bumpScale` = relief), `TYPE` (pitch, body, heights), `BLUED` in `v3.ts` (the AI's blued steel).
+- The odometer's number: `TARGET` in `v3.ts`; its plaque words come from `V3.odometer` and `SHARED.overflow.odds`.
+
+**Re-render** (dev server at 127.0.0.1:5178):
+```bash
+npx tsx render/frames.ts --video try-3d --at 97.2,99.0,100.7,102.3,104.1,105.8,107.4,109.0,110.8,112.3,114.0,115.6,117.2,118.8,120.5,122.5,124.5 --out /tmp/v3 --sheet
+```
+Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video try-3d --from 96.8 --to 125.9` (and `--w 1080 --h 1920`).
+
 ## E · BR + FINAL (builder E)
 
 **Files.** Bridge: `sections/br.ts` (shots, cameras, grade, HUD calls, lyric places), `br-world.ts` (the woodcut sets: `SET`, `LOCK`), `br-wood.ts` (the white-line woodcut material `woodMat` and sky `woodSky`), `br-art.ts` (banderoles, the gauge's dial, the alchemists' signs, `roughen`), `br-hud.ts` (the curses card, captions, coming-next slates, the UNDERSTOOD readout), `br-flood.ts` (the red flood on A's page). Final: `sections/final.ts` (shots, cameras, counters' schedule, HUD), `final-poster.ts` (the constructivist poster, `LAYOUT` per aspect), `final-set.ts` (B's `ChorusSet` plus the rewind pages, tape, AI light, THE GAP post, hook and stamps, the pad's counters; `FPLACE`), `final-end.ts` (the end card slips, `END`). Word times: `sections/e-time.ts` (`brTimes`, `posterTimes`); the final chorus uses B's `chorusTimes(ctx, 'final')`. Words: `copy.ts` › `BR`, `FINAL` (+ `SHARED.poster/rules/tries/endCard`, `CHORUS_KIT`).
