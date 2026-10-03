@@ -62,7 +62,7 @@ const S5_KEYS = {
     { at: 'building', p: V(1.5, 0.7, 3.3), tgt: V(1.4, 0.45, -0.1), fov: 32 },
     { at: 'reactor2', p: V(1.6, 0.6, 3.7), tgt: V(1.55, 0.3, -0.2), fov: 34 },
     { at: 'space', p: V(1.0, 0.45, 5.6), tgt: V(1.0, 0.15, -0.2), fov: 36 },
-    { at: 'first', p: V(0.2, -0.45, 3.9), tgt: V(0.35, -0.55, 0.4), fov: 40 },
+    { at: 'first', p: V(0.25, 0.1, 4.6), tgt: V(0.4, 0.05, 0.4), fov: 38 },
     { at: 'alone', p: V(0.7, 0.2, 6.2), tgt: V(0.7, -0.15, 0), fov: 40 },
     { at: 'b5End', p: V(0.85, 0.6, 10.5), tgt: V(0.9, 0.05, 0), fov: 40 },
   ],
@@ -71,7 +71,7 @@ const S5_KEYS = {
     { at: 'building', p: V(1.35, 0.8, 3.3), tgt: V(1.3, 0.45, -0.1), fov: 46 },
     { at: 'reactor2', p: V(1.55, 0.6, 5.0), tgt: V(1.5, 0.25, -0.2), fov: 48 },
     { at: 'space', p: V(1.0, 0.6, 7.6), tgt: V(1.0, 0.2, -0.2), fov: 50 },
-    { at: 'first', p: V(0.35, -0.1, 7.4), tgt: V(0.3, -0.5, 0), fov: 52 },
+    { at: 'first', p: V(0.15, 0.05, 6.4), tgt: V(0.25, 0.0, 0.4), fov: 50 },
     { at: 'alone', p: V(0.5, 0.3, 8.6), tgt: V(0.5, -0.1, 0), fov: 52 },
     { at: 'b5End', p: V(0.7, 0.8, 14), tgt: V(0.8, 0.1, 0), fov: 52 },
   ],
@@ -198,9 +198,9 @@ const section: CinemaSection = {
     }
     if (shot === 'S5') {
       const a = smooth(seg(t, T.alchemists + 0.1, T.alchemists + 0.4));
-      printCaption(cin, BR.alchCap, { id: 'try/br/alch-cap', a, x: cin.portrait ? 0.5 : 0.2, y: cin.portrait ? 0.11 : 0.3, w: cin.portrait ? 0.88 : 0.3 });
+      printCaption(cin, BR.alchCap, { id: 'try/br/alch-cap', a, x: cin.portrait ? 0.5 : 0.2, y: cin.portrait ? 0.11 : 0.17, w: cin.portrait ? 0.88 : 0.3 });
       const a2 = smooth(seg(t, T.first, T.first + 0.3));
-      slate(cin, BR.next15.kicker, BR.next15.title, { id: 'try/br/next15', a: a2, sign: 'mercury', x: cin.portrait ? 0.5 : 0.2, y: cin.portrait ? 0.26 : 0.56 });
+      slate(cin, BR.next15.kicker, BR.next15.title, { id: 'try/br/next15', a: a2, sign: 'mercury', x: cin.portrait ? 0.5 : 0.2, y: cin.portrait ? 0.24 : 0.34 });
     }
   },
 

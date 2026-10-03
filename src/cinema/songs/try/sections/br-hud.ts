@@ -63,7 +63,7 @@ export function curseCard(cin: Cinema, head: string, items: string[], shown: num
   const rowH = rows.map((r) => r.lines.length * r.size * 1.12 + itemSize * 0.55);
   const headR = fitText(c, head, { x: x + pad, y: y + pad, w: w - pad * 2, h: headSize * 2.4 }, { id: `${o.id}/head`, family: 'Fraunces', weight: 800, maxSize: headSize, minSize: headSize * 0.6, upper: true, tracking: 0.06, align: 'left', valign: 'top', lineHeight: 1.1, maxLines: 2, padding: 1 });
   const headH = headR.lines.length * headR.size * 1.1 + 18;
-  const n = Math.min(items.length, Math.ceil(shown));
+  const n = Math.min(items.length, Math.ceil(shown - 0.02));
   let h = pad * 2 + headH;
   for (let i = 0; i < n; i++) h += rowH[i];
   panel(c, x, y, w, h, a);
@@ -155,7 +155,7 @@ export function meter(cin: Cinema, px: number, py: number, label: string, value:
   const c = cin.hud;
   const port = cin.portrait;
   const lx = port ? cin.W * 0.5 : Math.min(cin.W - 420, px + 260);
-  const ly = port ? cin.H * 0.2 : Math.max(120, py - 230);
+  const ly = port ? cin.H * 0.7 : Math.max(120, py - 230);
   c.save();
   c.globalAlpha = a;
   c.strokeStyle = 'rgba(160,190,255,0.9)';
@@ -164,8 +164,8 @@ export function meter(cin: Cinema, px: number, py: number, label: string, value:
   c.arc(px, py, 26, 0, Math.PI * 2);
   c.stroke();
   c.beginPath();
-  c.moveTo(px + 18, py - 18);
-  c.lineTo(lx - (port ? 0 : 20), ly + 40);
+  c.moveTo(px + 18, py + (port ? 18 : -18));
+  c.lineTo(lx - (port ? 0 : 20), port ? ly - 52 : ly + 40);
   c.stroke();
   const w = port ? 560 : 400;
   const bx = port ? lx - w / 2 : lx - 20;

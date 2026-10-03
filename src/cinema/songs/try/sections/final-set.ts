@@ -30,14 +30,14 @@ import { glowSprite } from './br-world.ts';
 /** where the final's own things sit (world, metres) */
 export const FPLACE = {
   /** the rewind stack (before the line, in front of the left copier) */
-  stack: new THREE.Vector3(-0.42, 0, 0.42),
+  stack: new THREE.Vector3(-0.44, 0, 0.84),
   /** the AI's path across the desk: from the pile to past the right counter */
-  aiFrom: new THREE.Vector3(-0.95, 0.055, 0.66),
-  aiTo: new THREE.Vector3(0.32, 0.055, 0.6),
+  aiFrom: new THREE.Vector3(-0.95, 0.055, 0.76),
+  aiTo: new THREE.Vector3(0.32, 0.055, 0.7),
   /** THE GAP standing up off the desk beside the AI's path */
-  post: new THREE.Vector3(0, 0, 0.8),
+  post: new THREE.Vector3(0, 0, 0.86),
   /** the AFTER side's hook and stamp (in front of the right counter) */
-  hookAfter: new THREE.Vector3(0.19, 0, 0.78),
+  hookAfter: new THREE.Vector3(0.17, 0, 0.73),
   stampAfter: new THREE.Vector3(0.24, 0, 0.47),
 };
 

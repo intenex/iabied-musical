@@ -32,9 +32,9 @@ export function endSlips(page: FtPage, t: number) {
       c.lineWidth = Math.max(2, w * 0.002);
       c.strokeRect(w * 0.015, h * 0.04, w * 0.97, h * 0.92);
       c.fillStyle = INK;
-      drawFitted(c, fitText(c, SHARED.endCard.line1, { x: w * 0.05, y: h * 0.1, w: w * 0.9, h: h * 0.38 }, { id: 'try/final/end-1', family: 'Martian Mono', weight: 700, maxSize: h * 0.3, minSize: 10, upper: true, align: 'center', valign: 'middle', maxLines: 1, padding: 2 }));
+      drawFitted(c, fitText(c, SHARED.endCard.line1, { x: w * 0.05, y: h * 0.1, w: w * 0.9, h: h * 0.38 }, { id: 'try/final/end-1', family: 'Martian Mono', weight: 800, maxSize: h * 0.3, minSize: 10, upper: true, align: 'center', valign: 'middle', maxLines: 1, padding: 2 }));
       c.fillStyle = FT.gapDeep;
-      drawFitted(c, fitText(c, SHARED.endCard.line2, { x: w * 0.05, y: h * 0.52, w: w * 0.9, h: h * 0.38 }, { id: 'try/final/end-2', family: 'Martian Mono', weight: 700, maxSize: h * 0.3, minSize: 10, upper: true, align: 'center', valign: 'middle', maxLines: 1, padding: 2 }));
+      drawFitted(c, fitText(c, SHARED.endCard.line2, { x: w * 0.05, y: h * 0.52, w: w * 0.9, h: h * 0.38 }, { id: 'try/final/end-2', family: 'Martian Mono', weight: 800, maxSize: h * 0.3, minSize: 10, upper: true, align: 'center', valign: 'middle', maxLines: 1, padding: 2 }));
     },
     { ...END.verdict, t, tape: 'top', stock: 'none', px: 60 },
   );

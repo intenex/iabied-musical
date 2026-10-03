@@ -54,7 +54,7 @@ const POSTER_AT = V(30, 0.5, 0);
 /** P: the slip lands on this poster word (index into SHARED.poster: 2 = BE) */
 const NOTE_ON = 2;
 /** P: the slow push across the shout (fraction of the distance) */
-const POSTER_PUSH = 0.05;
+const POSTER_PUSH = 0.04;
 /** F1 (B's under-glass view): distance, fov, drift; 16:9 / 9:16 */
 const F1_CAM = { l: { dist: 0.26, fov: 56, drift: 0.01, tilt: 0.03 }, p: { dist: 0.3, fov: 62, drift: 0.01, tilt: 0.03 } };
 /** F2 (B's hook view): over the photocopy, a → b creep */
@@ -66,9 +66,9 @@ const REWIND_PAGES = 8;
 /** F4: the AI's x along its path, keyed to the words (crosses x = 0 on "other") */
 const AI_X = { l3: -0.95, want: -0.55, counts: -0.24, other: 0.0, side: 0.12, ft: 0.17 };
 /** F4: the camera rides behind and in front of the AI: lag (s of the path), offset from the AI, look-ahead */
-const F4_CAM = { l: { lag: 0.12, off: V(-0.05, 0.05, 0.32), ahead: V(0.12, -0.01, -0.06), fov: 40 }, p: { lag: 0.12, off: V(-0.03, 0.08, 0.42), ahead: V(0.08, 0.0, -0.06), fov: 56 } };
+const F4_CAM = { l: { lag: 0.1, off: V(-0.06, 0.06, 0.26), ahead: V(0.12, -0.012, -0.1), fov: 42 }, p: { lag: 0.1, off: V(-0.04, 0.09, 0.36), ahead: V(0.08, 0.0, -0.1), fov: 58 } };
 /** F5: the right counter and the hook in front of it */
-const F5_CAM = { l: { a: V(0.15, 0.2, 1.08), b: V(0.15, 0.17, 1.0), tgt: V(0.14, 0.035, 0.66), fov: 32 }, p: { a: V(0.14, 0.3, 1.2), b: V(0.14, 0.27, 1.12), tgt: V(0.13, 0.03, 0.66), fov: 46 } };
+const F5_CAM = { l: { a: V(0.15, 0.22, 1.08), b: V(0.15, 0.19, 1.0), tgt: V(0.14, 0.02, 0.69), fov: 32 }, p: { a: V(0.14, 0.32, 1.2), b: V(0.14, 0.29, 1.12), tgt: V(0.13, 0.02, 0.7), fov: 46 } };
 /** F6: high over the photocopy on the AFTER side, the stamp coming down */
 const F6_CAM = { l: { pos: V(0.36, 0.42, 0.68), tgt: V(0.3, 0, 0.3), fov: 34 }, p: { pos: V(0.33, 0.62, 0.6), tgt: V(0.3, 0, 0.31), fov: 46 } };
 /** F7: low in front of both counters, THE GAP between them, a slow push */
@@ -77,7 +77,7 @@ const F7_CAM = { l: { a: V(0.0, 0.12, 1.08), b: V(0.0, 0.1, 0.92), tgt: V(0.0, 0
 const SPIN_IN = 0.15;
 const SPIN_STOP = 0.55;
 /** F8/END: the pad, top-down (page cm): the region framed, from → to */
-const END_CAM = { l: { a: { cx: 0, cy: -1.0, w: 50, h: 28 }, b: { cx: 0, cy: -1.5, w: 46, h: 26 } }, p: { a: { cx: 0, cy: 0, w: 30, h: 44 }, b: { cx: 0, cy: 0, w: 28, h: 41 } } };
+const END_CAM = { l: { a: { cx: 0, cy: -0.6, w: 58, h: 33 }, b: { cx: 0, cy: -1.0, w: 55, h: 31.5 } }, p: { a: { cx: 0, cy: 0, w: 30, h: 44 }, b: { cx: 0, cy: 0, w: 28, h: 41 } } };
 /** END: the slips land this long after the last tag ends */
 const END_LAND = 0.35;
 /** where the read-along sits per shot (fraction of frame height; 16:9 / 9:16) */
@@ -218,7 +218,7 @@ const section: CinemaSection = {
     F.poseRewind(t, s.rewindAt, T.rewind, shot === 'F3');
     // the hook on the AFTER side (the held "First … try!") and the big stamp across the photocopy
     F.hookAfter.update({ t, at: c.hookFt });
-    F.hookAfter.group.visible = t >= T.ft - 0.3;
+    F.hookAfter.group.visible = t >= T.ft - 0.3 && (shot === 'F5' || shot === 'F6');
     const nob = T.tags[0].nobody;
     F.stampAfter.update({ t, at: nob });
     F.stamperAfter.update({ t, at: nob, hold: 0.14, rise: 0.4 });
@@ -356,9 +356,9 @@ const section: CinemaSection = {
       const imp = s.lastStamp.impact(t);
       pos.y += -0.003 * imp + noise1(t * 0.7, 81) * 0.0015;
       cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.004, roll: noise1(t * 0.5, 83) * 0.004 });
-      S.lamp.intensity = 6;
-      G.exposure = 0.95;
-      G.contrast = 1.12;
+      S.lamp.intensity = 3.2;
+      G.exposure = 0.82;
+      G.contrast = 1.14;
       G.saturation = 0.95;
       G.lift = [0, 0, 0.002];
       G.vignette = 0.42;
@@ -399,7 +399,7 @@ const section: CinemaSection = {
   shutter: (ctx, t) => {
     const s = ST.get(ctx);
     const shot = s ? shotAt(s.T, t) : 'P';
-    return shot === 'P' || shot === 'F3' || shot === 'F6' ? 0.25 : 0.45;
+    return shot === 'P' || shot === 'F3' || shot === 'F6' || shot === 'F4' ? 0.25 : 0.45;
   },
 };
 export default section;

@@ -245,10 +245,10 @@ export class BrWorld {
   // ---------------------------------------------------------------- PROBE
   buildProbe() {
     const S = this.sets.probe;
-    S.add(gapLine(1.15));
+    S.add(gapLine(0.98));
     // Earth, small, before the line
-    this.earth = new THREE.Mesh(new THREE.SphereGeometry(0.75, 64, 48), this.mat({ mode: 'world', axis: V(0.2, 1, 0.1), freq: 26, px: 5 }));
-    this.earth.position.set(-2.9, -0.75, -6.5);
+    this.earth = new THREE.Mesh(new THREE.SphereGeometry(0.5, 64, 48), this.mat({ mode: 'world', axis: V(0.2, 1, 0.1), freq: 26, px: 5 }));
+    this.earth.position.set(-3.4, -1.1, -9);
     S.add(this.earth);
     // the lander: a hexagonal bus on three legs, a dish on a mast, two finned power units, a boom
     const P = this.probe;
@@ -318,7 +318,7 @@ export class BrWorld {
     const hatch = new THREE.Mesh(new THREE.CircleGeometry(0.075, 32), new THREE.MeshBasicMaterial({ color: WOOD.blue.clone().multiplyScalar(6) }));
     hatch.position.set(0, 0, 0.365);
     P.add(hatch);
-    this.probeCore = glowSprite(FT.machine, 0.7, 2.2);
+    this.probeCore = glowSprite(FT.machine, 0.42, 2.2);
     this.probeCore.position.set(0, 0, 0.42);
     P.add(this.probeCore);
     S.add(P);
@@ -849,9 +849,9 @@ export class BrWorld {
       });
       S.add(c.group);
     }
-    this.counterL.group.position.set(-1.1, -1.08, 0.5);
+    this.counterL.group.position.set(-0.6, -0.35, 1.45);
     this.counterL.group.rotation.set(0.25, 0.35, 0.08);
-    this.counterR.group.position.set(0.32, -1.14, 0.85);
+    this.counterR.group.position.set(0.42, -0.42, 1.65);
     this.counterR.group.rotation.set(0.22, -0.18, -0.05);
     const key = new THREE.DirectionalLight('#FFF4E6', 2.4);
     key.position.set(-3, 4, 3);
@@ -888,7 +888,7 @@ export class BrWorld {
     const away = smooth(seg(t, T.call, T.b2 + 0.4));
     P.position.set(1.55 + 0.35 * u + 0.5 * away, 0.05 - 0.1 * u, -0.9 - 0.6 * u - 1.4 * away);
     const tt = t - T.start;
-    P.rotation.set(0.28 + 0.05 * tt, -0.45 + 0.09 * tt, 0.1 + 0.04 * Math.sin(tt * 0.7));
+    P.rotation.set(-0.22 + 0.05 * tt, -0.45 + 0.09 * tt, 0.1 + 0.04 * Math.sin(tt * 0.7));
     const core = smooth(seg(t, T.ais - 0.05, T.ais + 0.2));
     this.probeCore.material.opacity = core * (0.85 + 0.15 * Math.sin(t * 9));
     P.updateMatrixWorld(true);
@@ -908,7 +908,7 @@ export class BrWorld {
     const tw = this.cordWave(tagX, t);
     this.cord.updateMatrixWorld(true);
     const tp = this.sets.probe.worldToLocal(this.cord.localToWorld(V(tagX, tw.y, tw.z)));
-    this.tag.position.copy(tp).add(V(0.02, -0.1, 0.02));
+    this.tag.position.copy(tp).add(V(0.05, -0.13, 0.04));
     this.tag.rotation.set(0.1 * Math.sin(t * 1.3), -0.25, 0.15 + 0.12 * Math.sin(t * 1.1));
     this.earth.rotation.y = t * 0.05;
     const L = this.L;
@@ -1031,8 +1031,10 @@ export class BrWorld {
     this.fire.material.opacity = 0.7 + 0.3 * noise1(t * 6, 3);
     this.counterL.update(t);
     this.counterR.update(t);
-    this.counterL.group.position.y = -1.08 + Math.sin(t * 0.8 + 2) * 0.03;
-    this.counterR.group.position.y = -1.14 + Math.sin(t * 0.7) * 0.03;
+    // the counters float up into the shot for "first try" (out of sight below before "space")
+    const rise = 1.6 * (1 - smooth(seg(t, T.space - 0.3, T.first + 0.1)));
+    this.counterL.group.position.y = -0.35 - rise + Math.sin(t * 0.8 + 2) * 0.03;
+    this.counterR.group.position.y = -0.42 - rise * 1.1 + Math.sin(t * 0.7) * 0.03;
     this.bandAnno.position.y = 1.45 + Math.sin(t * 0.9 + 0.5) * 0.02;
     this.bandPrimo.position.y = 1.35 + Math.sin(t * 0.8 + 1.5) * 0.02;
     const L = this.L;
@@ -1061,4 +1063,6 @@ export interface PoseTimes {
   grown: number;
   building: number;
   reactor2: number;
+  space: number;
+  first: number;
 }

@@ -193,7 +193,7 @@ export function woodMat(L: WoodLight, o: WoodOpts = {}): WoodMat {
         float f = s * F0;
         // the cut's width: tone → width (a hairline at the terminator, merging to white in full light)
         float idx = floor(f);
-        float chisel = 0.75 + 0.5 * vnoise(vec3(s2 * F0 * 0.35, idx * 1.7, 0.3));
+        float chisel = 0.6 + 0.8 * vnoise(vec3(s2 * F0 * 0.35, idx * 1.7, 0.3));
         float w = mix(0.0, 0.9, pow(tone, 1.7)) * chisel;
         w = max(w, uBold * step(0.08, tone));
         // breaks in the shade: the cutter lifts the gouge
@@ -202,7 +202,9 @@ export function woodMat(L: WoodLight, o: WoodOpts = {}): WoodMat {
         float keep = smoothstep(minW * 0.3, minW * 0.9, w) * brk;
         w = max(w, minW);
         float a0 = fwidth(f) * 1.0;
-        float L0 = 1.0 - smoothstep(w * 0.5 - a0, w * 0.5 + a0, abs(fract(f) - 0.5));
+        // the gouge's edge is never clean: it wanders a little along the cut
+        float rag = 0.07 * (vnoise(vec3(s2 * F0 * 2.6, idx * 5.3, 7.0)) - 0.5);
+        float L0 = 1.0 - smoothstep(w * 0.5 - a0, w * 0.5 + a0, abs(fract(f) - 0.5) + rag);
         float f1 = f * 2.0;
         float a1 = fwidth(f1) * 1.0;
         float w1 = w * (1.0 - 0.4 * fl);

@@ -33,37 +33,41 @@ type Rect = [number, number, number, number];
 interface WordSpec {
   rect: Rect;
   ink: 'paper' | 'black';
+  /** its own tilt (rad); ALLOWED rides the black wedge's angle */
+  tilt: number;
+  /** printed in a cream disc (the constructivist dot) */
+  disc?: boolean;
 }
-/** where each poster word sits (fractions of the sheet: x, y, w, h; y down), per layout */
+/** where each poster word sits (fractions of the sheet: x, y, w, h; y down), per layout; 5% safe margins */
 export const LAYOUT: Record<'land' | 'port', { words: WordSpec[]; note: Rect; hailer: Rect; band: number; wedge: [number, number, number, number, number] }> = {
   land: {
     words: [
-      { rect: [0.05, 0.06, 0.6, 0.33], ink: 'paper' },
-      { rect: [0.67, 0.09, 0.29, 0.15], ink: 'black' },
-      { rect: [0.7, 0.26, 0.15, 0.2], ink: 'paper' },
-      { rect: [0.28, 0.42, 0.42, 0.22], ink: 'paper' },
-      { rect: [0.74, 0.47, 0.12, 0.15], ink: 'black' },
-      { rect: [0.44, 0.6, 0.52, 0.28], ink: 'paper' },
+      { rect: [0.05, 0.06, 0.56, 0.31], ink: 'paper', tilt: TILT },
+      { rect: [0.64, 0.08, 0.3, 0.13], ink: 'black', tilt: TILT },
+      { rect: [0.66, 0.21, 0.13, 0.15], ink: 'black', tilt: TILT },
+      { rect: [0.2, 0.37, 0.52, 0.19], ink: 'paper', tilt: -0.2 },
+      { rect: [0.775, 0.27, 0.11, 0.17], ink: 'black', tilt: 0, disc: true },
+      { rect: [0.47, 0.6, 0.48, 0.28], ink: 'paper', tilt: TILT },
     ],
-    note: [0.035, 0.44, 0.22, 0.15],
-    hailer: [0.02, 0.6, 0.36, 0.3],
-    band: 0.9,
-    // the wedge: a black band from (x0, y0) to (x1, y1), thickness (fractions)
-    wedge: [-0.05, 0.86, 1.05, 0.4, 0.13],
+    note: [0.05, 0.4, 0.17, 0.13],
+    hailer: [0.05, 0.6, 0.34, 0.28],
+    band: 0.905,
+    // the wedge: a black band from (x0, y0) to (x1, y1) (its upper edge), thickness (fraction of the short side)
+    wedge: [-0.05, 0.6, 1.05, 0.23, 0.2],
   },
   port: {
     words: [
-      { rect: [0.05, 0.06, 0.9, 0.16], ink: 'paper' },
-      { rect: [0.06, 0.24, 0.52, 0.09], ink: 'black' },
-      { rect: [0.64, 0.23, 0.3, 0.11], ink: 'paper' },
-      { rect: [0.05, 0.37, 0.9, 0.15], ink: 'paper' },
-      { rect: [0.07, 0.55, 0.22, 0.09], ink: 'black' },
-      { rect: [0.3, 0.54, 0.65, 0.2], ink: 'paper' },
+      { rect: [0.06, 0.05, 0.88, 0.15], ink: 'paper', tilt: TILT },
+      { rect: [0.06, 0.205, 0.5, 0.075], ink: 'black', tilt: TILT },
+      { rect: [0.6, 0.2, 0.26, 0.085], ink: 'black', tilt: TILT },
+      { rect: [0.06, 0.345, 0.86, 0.12], ink: 'paper', tilt: -0.17 },
+      { rect: [0.74, 0.29, 0.2, 0.09], ink: 'black', tilt: 0, disc: true },
+      { rect: [0.3, 0.52, 0.64, 0.19], ink: 'paper', tilt: TILT },
     ],
-    note: [0.5, 0.775, 0.45, 0.095],
-    hailer: [0.03, 0.74, 0.45, 0.15],
+    note: [0.5, 0.76, 0.44, 0.085],
+    hailer: [0.05, 0.71, 0.42, 0.15],
     band: 0.91,
-    wedge: [-0.1, 0.72, 1.1, 0.42, 0.08],
+    wedge: [-0.1, 0.49, 1.1, 0.31, 0.15],
   },
 };
 
@@ -114,20 +118,17 @@ function drawRays(c: CanvasRenderingContext2D, W: number, H: number) {
   c.restore();
 }
 
-/** the black diagonal wedge */
+/** the black diagonal wedge: its upper edge from (x0, y0) to (x1, y1), widening to the right */
 function drawWedge(c: CanvasRenderingContext2D, W: number, H: number, w: [number, number, number, number, number]) {
   const [x0, y0, x1, y1, th] = w;
-  const dx = (x1 - x0) * W, dy = (y1 - y0) * H;
-  const len = Math.hypot(dx, dy);
-  const nx = -dy / len, ny = dx / len;
-  const t0 = th * Math.min(W, H) * 0.3, t1 = th * Math.min(W, H) * 1.3;
+  const t0 = th * Math.min(W, H) * 0.75, t1 = th * Math.min(W, H) * 1.15;
   c.save();
   c.fillStyle = BLACK;
   c.beginPath();
-  c.moveTo(x0 * W + nx * t0, y0 * H + ny * t0);
-  c.lineTo(x1 * W + nx * t1, y1 * H + ny * t1);
-  c.lineTo(x1 * W - nx * t1 * 0.2, y1 * H - ny * t1 * 0.2);
-  c.lineTo(x0 * W - nx * t0 * 0.2, y0 * H - ny * t0 * 0.2);
+  c.moveTo(x0 * W, y0 * H);
+  c.lineTo(x1 * W, y1 * H);
+  c.lineTo(x1 * W, y1 * H + t1);
+  c.lineTo(x0 * W, y0 * H + t0);
   c.closePath();
   c.fill();
   c.restore();
@@ -193,7 +194,19 @@ function drawHailer(c: CanvasRenderingContext2D, W: number, H: number, rect: Rec
 }
 
 /** one poster word into its rect, knocked out to the paper with the black keyline a hair out of register */
-function drawWord(c: CanvasRenderingContext2D, word: string, x: number, y: number, w: number, h: number, ink: 'paper' | 'black', id: string, scale: number) {
+function drawWord(c: CanvasRenderingContext2D, word: string, x: number, y: number, w: number, h: number, ink: 'paper' | 'black', id: string, scale: number, disc = false) {
+  if (disc) {
+    const R = Math.min(w, h) / 2;
+    c.fillStyle = PAPER;
+    c.beginPath();
+    c.arc(x + w / 2, y + h / 2, R, 0, Math.PI * 2);
+    c.fill();
+    const s2 = R * 1.25;
+    x = x + w / 2 - s2 / 2;
+    y = y + h / 2 - s2 * 0.42;
+    w = s2;
+    h = s2 * 0.84;
+  }
   const r = fitText(c, word, { x, y, w, h }, { id, family: 'Big Shoulders Display', weight: 900, maxSize: h * 1.3, minSize: 12, upper: true, tracking: -0.01, align: 'left', valign: 'middle', maxLines: 1, padding: 2, lineHeight: 0.86 });
   const off = Math.max(2, 5 * scale);
   if (ink === 'paper') {
@@ -256,8 +269,8 @@ export function drawPoster(W: number, H: number, layout: 'land' | 'port', o: { w
     const [x, y, w, h] = s.rect;
     c.save();
     c.translate((x + w / 2) * W, (y + h / 2) * H);
-    c.rotate(TILT);
-    drawWord(c, SHARED.poster[i], (-w / 2) * W, (-h / 2) * H, w * W, h * H, s.ink, `try/final/poster-${i}`, sc);
+    c.rotate(s.tilt);
+    drawWord(c, SHARED.poster[i], (-w / 2) * W, (-h / 2) * H, w * W, h * H, s.ink, `try/final/poster-${i}`, sc, s.disc);
     c.restore();
   });
   if (o.note) {
@@ -273,15 +286,17 @@ function wordPlate(W: number, H: number, layout: 'land' | 'port', i: number) {
   const L = LAYOUT[layout];
   const s = L.words[i];
   const [x, y, w, h] = s.rect;
-  const pad = 0.04;
-  const cw = (w + pad * 2) * W, ch = (h + pad * 2) * H;
+  // the crop holds the tilted word's whole box, plus a margin for the keyline and the roughened edge
+  const pw = w * W, ph = h * H;
+  const ca = Math.abs(Math.cos(s.tilt)), sa = Math.abs(Math.sin(s.tilt));
+  const cw = pw * ca + ph * sa + 0.06 * Math.min(W, H), ch = pw * sa + ph * ca + 0.06 * Math.min(W, H);
   const { cv, c } = canvas(cw, ch);
   const sc = Math.min(W, H) / 1350;
   c.translate(cw / 2, ch / 2);
-  c.rotate(TILT);
-  drawWord(c, SHARED.poster[i], (-w / 2) * W, (-h / 2) * H, w * W, h * H, s.ink, `try/final/poster-${i}`, sc);
+  c.rotate(s.tilt);
+  drawWord(c, SHARED.poster[i], -pw / 2, -ph / 2, pw, ph, s.ink, `try/final/poster-${i}`, sc, s.disc);
   roughen(cv, { seed: 90 + i, alpha: true, edge: 0.1, voids: 0.3 });
-  return { cv, cx: x + w / 2, cy: y + h / 2, w: w + pad * 2, h: h + pad * 2 };
+  return { cv, cx: x + w / 2, cy: y + h / 2, w: cw / W, h: ch / H };
 }
 
 export class Poster {
@@ -303,8 +318,8 @@ export class Poster {
     P.sheetW = port ? 0.9 : 1.6;
     P.sheetH = port ? 1.6 : 0.9;
     P.fov = 30;
-    // the frame sees 96% of the sheet's height: a little overscan for the kicks
-    P.camDist = (P.sheetH * 0.96) / 2 / Math.tan(THREE.MathUtils.degToRad(P.fov / 2));
+    // the frame sees the whole sheet; the push and the kicks only ever crop into its 5% margins
+    P.camDist = (P.sheetH * 0.995) / 2 / Math.tan(THREE.MathUtils.degToRad(P.fov / 2));
     const base = drawPoster(W, H, P.layout, { words: 0, note: false });
     const sheet = new THREE.Mesh(new THREE.PlaneGeometry(P.sheetW, P.sheetH), new THREE.MeshBasicMaterial({ map: texOf(base), color: new THREE.Color(1, 1, 1) }));
     P.group.add(sheet);
