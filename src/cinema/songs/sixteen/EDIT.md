@@ -98,8 +98,18 @@ On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat un
 | "overnight" → "so" | E1 | the guard low, violet new-era lines streaming past; tags LISTENS FOR THIS / HEARS THIS | `CAM.E1a/E1b`; `V2.deaf` |
 | "so" → "all" | E2a | the panel: MONITOR: ALL QUIET blinks, then holds | `CAM.E2a`; `log.panel.set('monitor', …)` in setup |
 | "all" → "Half" | E2b | the printer types the SHARED.log monitor line (cued onto "them") | `log.cue(…)` in setup; `V2.allClear.caption` |
-| "Half" → "Half" | F | six padlocks; three spring open on "broke", flickering, on some racks | (in progress) `V2.locks` |
-| "Half" → end | G | chains round the trails slip | (in progress) `V2.chains` |
+| "Half" → "Half" | F | six padlocks with manila tags (v2-locks.ts `LockRows`); three spring open on "broke" and flicker (a double exposure); the same hasp on racks down the aisle | `LOCK_RACKS`, `LOCK_Y`, `CAM.Fa/Fb`; `V2.locks` (`broken` picks the hero rack's three) |
+| "Half" → end | G | cables of thought-light cinched by chain cuffs (v2-locks.ts `ChainedCables`); cuffs slip on "chains" / "hold" | `CABLES`, `CUFFS`, `CAM.Ga/Gb`; `V2.chains` |
+
+### PRE2 shot table (`sections/pre2.ts`, `pre2-map.ts`)
+| time (take) | shot | what | constants / copy |
+|---|---|---|---|
+| ≈144.4 → "It's"(2) | P1 | high over the floor strip in front of the glass: plans fan out as light-paths from `ORIGIN`; Galvanic's box is floor tape | `ORIGIN`, `PATH_LEAD`, `PATH_EVERY`, `CAM.P1a/P1b`, `MAP` (pre2-map); `PRE2.plans`, `plansSub`, `box`, `tape` |
+| → "I" | P2 | over the tape's left edge: inside paths end dim, outside paths brighten and end bright; endpoints flare on "fact" | `CAM.P2a/P2b`; `PRE2.caption`, `legend` |
+| → "If" | P3 | along the strip at the goal: the brightest endpoint swells into a box of light, `?` light-painted on it ("want") | `GOAL`, `MARK`, `CAM.P3a/P3b` (keep z > −3.8: the racks start at −4); `PRE2.goal`, `goalCaption` |
+| → ≈154.5 | P4 | up and back over the map: the tape thins on each beat, inside paths lean out | `THIN_STEP`, `CAM.P4a/P4b` |
+
+The house caption look (film-edge strip, edge-print yellow) is `heroes/sh-caption.ts` (builder D): `drawCaption(cin, text, { id, y, x?, w?, align?, a? | t,tIn,tOut, frame?, size?, lines?, glow? })`, `drawTag(cin, text, x, y, { id, a?, tx?, ty?, size?, color?, align? })`, `captionFade`, `CAPTION`. Words stay in each caller's copy block.
 
 ### Recipes
 - **Move a cut:** `CUT` at the top of v2.ts (seconds before the word the next shot opens on).
@@ -114,6 +124,8 @@ On screen, v2 runs 108.2 → ≈144.4 (video.ts holds it past pre2's downbeat un
 ```bash
 npx tsx render/frames.ts --video sixteen-3d --at 109,112,115,118,119.8,121,123,124.2,126,127.5,129,130.1,131.5,133,134,136,138,139.5,141 --out /tmp/v2 --sheet
 npx tsx render/frames.ts --video sixteen-3d --at 112,121,126,130.1,134,138 --w 1080 --h 1920 --out /tmp/v2p --sheet
+npx tsx render/frames.ts --video sixteen-3d --at 142.2,143.5,144.6,145.8,147.1,148.6,149.7,151,152,153.5 --out /tmp/pre2 --sheet
+npx tsx render/qa-fit.ts --video sixteen-3d --from 108.3 --to 154.4 --step 0.5            # and --w 1080 --h 1920
 ```
 
 ## E · BR + FINAL (builder E)
