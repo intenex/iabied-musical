@@ -61,7 +61,7 @@ const MEDAL_LEAD = 0.15;
 /** the cards: where they hang (stage-local) */
 const CARD_AT = { predicted: new THREE.Vector3(-1.2, 1.78, 0.75), happened: new THREE.Vector3(1.2, 1.78, 0.75) };
 /** the house camera for the floor (clear of A's TV cameras: above their heads, off their axis) */
-const HOUSE = { l: new THREE.Vector3(0.0, 2.2, 7.6), p: new THREE.Vector3(0.0, 2.3, 9.4) };
+const HOUSE = { l: new THREE.Vector3(0.0, 1.75, 6.6), p: new THREE.Vector3(0.0, 2.0, 8.6) };
 /** the crane: up the fly tower to this height (m), arriving face to face with the ceiling sign (A's, at y 74 on the back wall) */
 const CRANE_TOP = 71.5;
 /** the crane up the tower starts this long after "floor" */
@@ -156,24 +156,26 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     // (continuous: 9:16 eases from the first card to the second; no hard switch inside the shot)
     const two = P ? { pos: V(-0.9, 1.8, 3.9), tgt: CARD_AT.predicted.clone().add(V(0.1, 0, 0)) } : { pos: V(0, 1.8, 4.3), tgt: V(0, 1.72, 0.75) };
     const twoB = P ? { pos: V(0.9, 1.8, 3.9), tgt: CARD_AT.happened.clone().add(V(-0.1, 0, 0)) } : two;
-    const floor = { pos: P ? HOUSE.p.clone() : HOUSE.l.clone(), tgt: P ? V(0, 1.05, 1.6) : V(0, 0.75, 2.0) };
+    // the house view of THE FLOOR, favouring slot 5 (plaque 5 lands on "more")
+    const floor = { pos: P ? HOUSE.p.clone().add(V(1.6, 0, 0)) : HOUSE.l.clone().add(V(1.0, 0, 0)), tgt: P ? V(2.1, 0.9, 2.0) : V(1.42, 0.65, 2.2) };
     const u = easeInOutCubic(seg(t, T.if - 0.1, T.life + 0.1));
     const v = P ? easeInOutCubic(seg(t, T.mind - 0.35, T.mind + 0.1)) : 0;
     const w = easeInOutCubic(seg(t, T.and - 0.35, T.more - 0.05));
     const tw = { pos: two.pos.clone().lerp(twoB.pos, v), tgt: two.tgt.clone().lerp(twoB.tgt, v) };
     const pos = a.pos.lerp(tw.pos, u).lerp(floor.pos, w);
     const tgt = a.tgt.lerp(tw.tgt, u).lerp(floor.tgt, w);
-    return { pos, tgt, fov: lerp(P ? 44 : 32, P ? 50 : 38, Math.max(u, w)), ap: lerp(0.004, 0.008, w), focus: w > 0.5 ? pos.distanceTo(V(0, 0.4, STUDIO.slots.floor.pos.z)) : pos.distanceTo(V(0, 1.75, 0.75)) };
+    return { pos, tgt, fov: lerp(P ? 44 : 32, P ? 50 : 42, Math.max(u, w)), ap: lerp(0.004, 0.008, w), focus: w > 0.5 ? pos.distanceTo(V(0, 0.4, STUDIO.slots.floor.pos.z)) : pos.distanceTo(V(0, 1.75, 0.75)) };
   }
   // F: down onto THE FLOOR, then the crane straight up the fly tower to face the ceiling sign far above
   const rowC = W.row.anchor(2);
   const sign = V(0, STUDIO.slots.tower.sign.y, STUDIO.slots.tower.sign.z);
   const u = easeInOutCubic(seg(t, T.natures - 0.12, T.just));
-  const w = seg(t, T.floor + CRANE_LAG, T.t1 - 0.12);
+  const w = seg(t, T.floor + CRANE_LAG, T.t1 - 0.3);
   // the rise: a hard acceleration off the floor, a long deceleration into the hold on the sign
   const rise = w <= 0 ? 0 : 1 - Math.pow(1 - w, 3);
-  const a = { pos: P ? HOUSE.p.clone() : HOUSE.l.clone(), tgt: P ? V(0, 1.05, 1.6) : V(0, 0.75, 2.0) };
-  const b = { pos: rowC.clone().add(P ? V(0.05, 0.85, 5.0) : V(0.1, 0.5, 2.4)), tgt: rowC.clone().add(V(0, P ? 0.2 : 0.08, 0)) };
+  const a = { pos: P ? HOUSE.p.clone().add(V(1.6, 0, 0)) : HOUSE.l.clone().add(V(1.0, 0, 0)), tgt: P ? V(2.1, 0.9, 2.0) : V(1.42, 0.65, 2.2) };
+  // square on the whole finished row, all five plaques under the lit header, the read-along on the dark riser below
+  const b = { pos: P ? V(0.0, 2.0, 9.0) : V(0.0, 1.55, 6.9), tgt: P ? V(0, 0.75, 2.6) : V(0, 0.62, 2.7) };
   // 9:16 holds the sign from farther back so its whole width fits
   const high = P ? V(0, CRANE_TOP - 3, 9.5) : V(0, CRANE_TOP, 2.3);
   const pos = a.pos.lerp(b.pos, u);
@@ -186,7 +188,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const wall = V(0, pos.y + 7, STUDIO.slots.tower.z0 + 0.2);
     tgt.lerp(wall, look).lerp(sign, smooth(seg(w, 0.55, 0.95)));
   }
-  return { pos, tgt, fov: lerp(P ? 66 : 34, P ? 66 : 46, smooth(seg(w, 0, 0.5))), ap: w > 0 ? 0 : 0.008, focus: w > 0.1 ? pos.distanceTo(sign) : pos.distanceTo(rowC) };
+  return { pos, tgt, fov: lerp(lerp(P ? 50 : 42, P ? 62 : 48, u), P ? 66 : 46, smooth(seg(w, 0, 0.5))), ap: w > 0 ? 0 : 0.008, focus: w > 0.1 ? pos.distanceTo(sign) : pos.distanceTo(rowC) };
 }
 
 // ---------------------------------------------------------------- the section
@@ -329,8 +331,8 @@ const section: CinemaSection = {
     const P = ctx.cin.portrait;
     const s = shotAt(t);
     if (s === 'A' && t < snapT()) return { ...VOICES, place: P ? 0.86 : 'low' };
-    // on THE FLOOR the header sign is low in frame: the words go up top, clear of it
-    if (s === 'F') return { ...VOICES, place: P ? 0.16 : 'high' };
+    // on THE FLOOR the header sign sits above the words: they take the dark riser below it
+    if (s === 'F') return { ...VOICES, place: P ? 0.86 : 'low' };
     return { ...VOICES, place: P ? 0.84 : 'low' };
   },
 };

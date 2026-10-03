@@ -232,7 +232,7 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
     const u = smooth(seg(t, T.air2 - 0.15, T.a2 + 0.1));
     const pos = leaf.clone().add(P ? V(-0.32, -0.3, 1.45) : V(-0.42, -0.24, 1.12)).add(V(0.1 * u, 0.05 * u, -0.18 * u));
     const tgt = leaf.clone().add(V(0.06, 0.06 - 0.22 * smooth(seg(t, T.wood2 + 0.1, T.a2 + 0.1)), -0.3));
-    return { pos, tgt, fov: P ? 54 : 42, ap: 0.011, focus: pos.distanceTo(leaf) };
+    return { pos, tgt, fov: P ? 54 : 42, ap: 0.0065, focus: pos.distanceTo(leaf) - 0.1 };
   }
   if (s === 'B7') {
     // looking down onto the trunk's slice, out on its rails: the carbon packs into rings, pith outward
@@ -246,8 +246,8 @@ function camFor(ctx: SectionCtx, s: Shot, t: number): Cam {
   }
   // B8: THE FLOOR in front (plaque 4's slot low in frame), the oak towering in the sun (between the TV cameras)
   const u = smooth(seg(t, T.on + 0.35, T.t1));
-  const pos = (P ? V(2.0, 1.25, 7.2) : V(2.45, 1.05, 5.6)).lerp(P ? V(1.9, 1.3, 6.8) : V(2.3, 1.1, 5.3), u);
-  const tgt = P ? V(1.3, 1.6, 1.6) : V(1.15, 1.0, 2.0);
+  const pos = (P ? V(2.0, 1.3, 7.2) : V(2.45, 1.25, 5.6)).lerp(P ? V(1.9, 1.35, 6.8) : V(2.3, 1.3, 5.3), u);
+  const tgt = P ? V(1.3, 1.5, 1.6) : V(1.15, 0.95, 2.0);
   return { pos, tgt, fov: P ? 62 : 48, ap: 0.01, focus: pos.distanceTo(V(1.42, 0.4, STUDIO.slots.floor.pos.z)) };
 }
 
@@ -433,7 +433,7 @@ const section: CinemaSection = {
     W.tags.co2.pose(t, { at: beside(m0.leaf, -0.34, 0.18), cam: cp, t0: T.air2 + 0.1, show: s === 'B6' && t < T.wood2 + 0.05 ? 1 : 0 });
     W.tags.oxygen.pose(t, { at: beside(m0.leaf, 0.3, 0.2), cam: cp, t0: T.wood2 + 0.15, show: s === 'B6' ? 1 : 0 });
     W.tags.carbon.pose(t, { at: beside(m0.leaf, -0.32, -0.16), cam: cp, t0: T.wood2 + 0.3, show: s === 'B6' ? 1 : 0 });
-    W.tags.note.pose(t, { at: beside(sliceTop(), 0.42, 0.34, 0.1), cam: cp, t0: T.factory, show: s === 'B7' ? 1 : 0, scale: 0.78 });
+    W.tags.note.pose(t, { at: beside(sliceTop(), 0.44, 0.2, 0.1), cam: cp, t0: T.factory, show: s === 'B7' ? 1 : 0, scale: 0.78 });
   },
 
   shutter: (ctx, t) => (shotAt(t) === 'B2' && t > T.grows ? 0.3 : 0.5),
