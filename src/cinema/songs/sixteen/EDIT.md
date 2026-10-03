@@ -278,3 +278,48 @@ npx tsx render/frames.ts --video sixteen-3d --at 203,204.5,206,208.5,211,213,215
 ```
 
 ## Release (director)
+Follow [docs/11-editing.md › Re-release after an edit](../../../../docs/11-editing.md#re-release-after-an-edit). This film uses **no downloaded models**, so the worktree needs only the `node_modules` symlink.
+
+| what | value |
+|---|---|
+| id | `sixteen-3d` |
+| audio | `public/audio/sixteen-hours.m4a` |
+| slug | `sixteen-hours` |
+| release folder | `out/films-site/sixteen-hours/r<N>` (r1 is the first release, rendered at fc37e08) |
+| phone highlight | starts at 81.5 (the first chorus: the hook light-painted in the hall, the bells listening, the gold line stopping short, "Just a little smart") |
+| catalog | No. 10's entry in `src/content/catalog.ts` |
+
+The catalog entry needs:
+- `film` URLs: `https://iabied-films.pages.dev/sixteen-hours/r<N>/{landscape,portrait}/master.m3u8`
+- fallbacks: `/films/sixteen-hours-720p.mp4` and `/films/sixteen-hours-720x1280.mp4`
+- `video: 'sixteen-3d'`, `score: 'sixteen-3d'`, and the real `minutes` (4.6)
+
+## Common edits (song-wide)
+- **Change any on-screen word:** edit `copy.ts`. Each builder block above names the group for every shot; SHARED holds the run log, the morning report, the panel tiles, the edge print and the end card.
+- **Move a hit to another word:** use the section's `*-time.ts` (each finds its word by line text, then word text, the k-th repeat when a word repeats). The chorus kit takes its word times from the caller.
+- **Move the night** (which word is which hour of the run) or the INTERPRETED curve: `night.ts` (`ANCHORS`, `INTERPRETED`).
+- **Retime after a new take:** re-run the aligner (docs/06-sync.md), check the sync sheet, then copy `songs/10-sixteen-hours/timing.json` to `public/timing/sixteen-hours.json`. Manual anchors: `songs/10-sixteen-hours/anchors.json`.
+- **The hall's layout** (tripod, control room, printer bench, panel wall, darkroom door, skylight, camera framings): `HALL.slots` / `HALL.cams` in `heroes/sh-hall.ts`.
+- **The lyric looks:** `look.ts` (Sable in light, `film`; THE LOG in ribbon ink, `ledger`).
+- **Colours:** `palette.ts`.
+
+## Re-render a single moment
+```bash
+npx tsx render/frames.ts --video sixteen-3d --at 31.2,82.5,200.9,225.4 --out /tmp/sh
+```
+```bash
+npx tsx render/frames.ts --video sixteen-3d --at 31.2,82.5,200.9,225.4 --w 1080 --h 1920 --out /tmp/sh-p
+```
+
+## Open for r2 (from the builders' notes, `docs/progress/10-notes/`)
+- A: O2's hall behind the printer reads grey; the intro's 9.5 s repeats I1's framing; I10's wave against the lit banks (agree the dimming with B); I7b; O9 softness; a second portrait sweep.
+- B: the LOG polish (the fan-fold stack's top page, ribbon re-ink, the window at a raking angle); P2b's camera (pan only after the line prints).
+- C: stronger B0 and C8 images; S7 framing; a 12 fps motion check around the cuts and the fold.
+- D: motion strips over each cut; a wider pre2 tape shot in portrait; more period detail on the woodcut.
+- E: the 9:16 Depth items (the answer sheets, the final's bell close-up); the darkroom print's image; the tongs.
+
+## Gotchas (song-wide)
+- **Shots and cuts:** choose a shot from `sub.frameT` and move within it on `sub.t`; otherwise the sub-frames of a cut frame blend two shots.
+- **Look-at targets:** never read the live `cin.camera`; use fixed points.
+- **The ghosts' render volume margin** is 0.22 m (`heroes/sh-trails.ts`): cameras closer than that to a ghost see inside it.
+- **No credits inside the film** (CLAUDE.md directive 5), and no downloaded models.
