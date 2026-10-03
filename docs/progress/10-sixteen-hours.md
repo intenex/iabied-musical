@@ -34,4 +34,4 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)). The playbook is in 
 
 ## Next step
 
-**Paused at the usage limit (2026-10-03 00:00; reset 03:20 PDT).** On resume, SendMessage each builder "RESUME: continue from your note; the window reset", relay C's open ask to A (rail streams stop at block ends) and tell C its green log-voice tag is fine. Then first director notes on each section at full size.
+**Paused at the usage limit (2026-10-03 00:00; reset 03:20 PDT).** On resume, SendMessage each builder "RESUME: continue from your note; the window reset". Tell C: A fixed the rail streams so they stop at block ends (76fa264), and C's green log-voice tag is fine. A's two short stints after the first wrap fixed the intro's lens, banner and plate (2845cb3) and the I7 ghost hand (74ff196); A's ghost volume margin is now 0.22 m (B's ghosts inherit it). Then first director notes on each section at full size.
