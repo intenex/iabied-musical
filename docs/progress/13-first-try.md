@@ -15,7 +15,7 @@ Part of the overnight pipeline ([PIPELINE.md](PIPELINE.md)); the user added it o
 
 - [x] Take saved (c124c04), stamps read
 - [x] Score matched to the take's stamps: 165.4 BPM by onset autocorrelation (the Style asked 172; the choruses sit exactly 32 bars apart), bar grid on the chorus downbeats (LEAD_IN 0.83)
-- [ ] **Aligned** — blocked on the aligner environment (PIPELINE.md, "For the user"). Then: `python3 tools/align/analyze.py --song first-try --audio songs/13-first-try/audio/take1.wav --asr-prompt --bpm 165.4` (convert the m4a to wav first, as for the others), QA, publish
+- [x] Aligned and QA'd: **424/424 words from audio** (3 lines anchored in `anchors.json` from the stem's band energies, checked against Whisper). `check-timing` ok. Published to `public/timing/first-try.json` and `public/audio/first-try.m4a`
 - [ ] Book brief and Ch. 10 read; `docs/storyboard-13.md`. Check the verse-3 line "Twenty twenty-six: AIs on a test, sealed up tight" against the brief (the book's own precedent is the 2024 container escape)
 - [ ] Scaffold, builders, reviews, seams, release r1, phone cuts
 

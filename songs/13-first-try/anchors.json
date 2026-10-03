@@ -1,0 +1,8 @@
+{
+  "note": "Word starts for the four words neither model placed, read off the vocal stem's band energies and checked against Whisper (+0.12 s, the run's ASR bias). null keeps the model's time.",
+  "lines": [
+    { "section": "v2", "text": "AI is grown, not built. Nobody knows a single bolt!", "words": [null, null, null, null, null, null, null, null, null, 80.9], "why": "'bolt' was interpolated at 80.68, inside 'single'. The 'b' closure dips at 80.82-80.86 and bursts at 80.88; Whisper heard it as 'bone' at 80.90 (+0.12 = 81.02)" },
+    { "section": "br", "text": "And we don't even know how it works, it's grown", "words": [null, null, null, null, null, null, null, null, null, 135.42], "why": "'grown' was interpolated at 135.22. After CTC's 'it's' (135.16) the voiced 'g' closure dips at 135.30-135.38 and bursts at 135.42; Whisper: 135.37 (+0.12 = 135.49)" },
+    { "section": "br", "text": "We're alchemists building a reactor, in space, on the first try, alone", "words": [135.72, 136.0, null, null, null, null, null, null, null, null, null, null], "why": "both were interpolated (135.32, 135.60). The voice comes back strongly at 135.70 after 'grown'; Whisper misheard 'We're alchemists' as 'But how' at 135.65/135.91 (+0.12 = 135.77/136.03), ahead of CTC's 'building' (136.50)" }
+  ]
+}
