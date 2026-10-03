@@ -102,6 +102,28 @@ export const SHARED = {
 // ============================================================== A · INTRO + OUTRO (builder A)
 
 // ============================================================== B · V1 + PRE1 (builder B)
+/**
+ * THE LOG's own words (heroes/sh-log.ts): the printer's badge, lamps and
+ * buttons, the paper carton, the panel's title plate. What it PRINTS is
+ * SHARED.log, the spoken lines, and each caller's own cues.
+ */
+export const LOG = {
+  /** the printer's model badge (a generic line printer: no brand) */
+  model: 'LP-132',
+  /** the lamps and buttons on the printer's control strip */
+  lamps: ['POWER', 'READY', 'PAPER OUT'],
+  buttons: ['ON LINE', 'FORM FEED', 'LINE FEED'],
+  /** the carton of blank forms on the stand's lower shelf */
+  carton: 'CONTINUOUS FORMS · 14 7/8 × 11 · GREEN BAR · 2,700 SHEETS',
+  /** the annunciator panel's engraved title plate */
+  panelTitle: 'SABLE-RUN-1 · STATUS',
+};
+
+/** VERSE 1 (45.8–67.4): what each shot shows in words (sections/v1.ts) */
+export const V1 = {};
+
+/** PRE-CHORUS 1 (67.4–81.8): the split (sections/pre1.ts) */
+export const PRE1 = {};
 
 // ============================================================== C · CH1 + CH2 (builder C)
 
