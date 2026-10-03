@@ -25,14 +25,14 @@ Last updated 2026-10-03 after the resume, round 3. Commits since the resume: c4a
 | final | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 |
 | outro | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 4/4 | 5/5 | 4/4 | 5/5 | 4/4 |
 
-Caveats, both in shared heroes:
+Caveat in a shared hero:
 - The hand's fingers read as soft blobs at close range. mn-a is fixing it; don't work around it here.
-- A street-lamp row pops in on single frames over the city (180.07, 180.40). Reported to mn-b.
+- (Fixed: the single-frame streak over the city at 180.07 / 180.40 was a bloomed sliver of windows, capped by mn-b in 2cb032c; verified clean.)
 
 ## Next
-1. F2: a closer, slower drift along one facade, so the rooms inside read. Use `crowd.windows` / `windowFrame` and frame a few lit rooms big.
+1. F2: tried a track along one facade (rooms big); it read as empty boxes in black, worse than the rooftop drift, so it was reverted. Keep the rooftop drift unless B's interiors gain more in close-up.
 2. F1: the sheets read as smooth velvet. Ask mn-a (via the director) whether the room's sheets could keep their folds near the phone in the 'sheets' pose.
-3. Re-check after A's hand fix and B's lamp fix: F3, F4 and O1–O4 (hand), F5 and O0 (lamps).
+3. Re-check after A's hand fix: F3, F4 and O1–O4.
 4. One more full-size pass in both aspects at the brief's review times.
 
 ## Resume commands
