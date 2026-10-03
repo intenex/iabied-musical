@@ -38,8 +38,10 @@ log.printSpoken(line) · log.banner('A STORY.', t) · log.feed(n, t) · log.cue(
 log.panel.set('capability', t, 'on' | 'off' | 'blink' | 'flicker' | 0..1) · log.panel.relabel(key, t, text)
 log.compile();                                         // after all calls
 prepare: log.prepare(t)  ·  update: log.update(sub.t)
-log.anchor('print' | 'head' | 'lid' | 'paperTop' | 'stackTop' | 'carton' | 'panel') · log.linePoint(k, t) · log.jobs
+log.anchor('print' | 'head' | 'lid' | 'paperTop' | 'stackTop' | 'carton' | 'panel') · log.linePoint(k, t) · log.paperPoint(sMm, col) · log.jobs
 ```
+- **Panel tiles** (`PANEL_KEYS`, 5 × 3 across the back wall, 4.4 × 1.6 m): SHARED.panel's eight, copy.ts `LOG.tiles` (`gpus`, `staff`, `network`, `cooling`, `power`) and `readout` (INTERPRETED, two cells tall). `NETWORK: OFFLINE` is the book's "no internet during training": relabel it when Sable gets connected.
+- **Auto tear-off:** idle for 1.1 s, the printer lifts its newest lines 12 lines up, clear of the ribbon and bail, and pulls them back before it prints again. To make one line readable the instant it prints, `log.feed(2, t)` right after it.
 - **Canonical program** (every section's tape and panel share it): the intro's spoken lines ("A story." as the banner page), every `SHARED.log` entry when the night reaches its hour (stamped `HH:MM:SS`), the outro's spoken lines; panel tiles light on the intro's "Sable", "Begin.", ch1's "smart", the outro's "release". Turn off with `{ defaults: false }` (or `spoken: false`, `auto: false`).
 - **Timing:** spoken lines keep their exact word times (each word's characters strike across its aligned time); every other job queues around them, ~165 characters a second, a line feed after each line.
 - **Tweak:** physical sizes, speeds, stack heights in `PRINTER` (top of `sh-log.ts`); tile sizes and lamp gain in `PANEL` (`sh-log-panel.ts`); the font in `sh-log-font.ts`; the printer badge and panel title in copy.ts `LOG`.
