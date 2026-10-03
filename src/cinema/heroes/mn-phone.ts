@@ -1,0 +1,849 @@
+import * as THREE from 'three';
+import type { Cinema } from '../cinema.ts';
+import { MN } from '../songs/mini/palette.ts';
+import { NOISE } from '../glsl/common.glsl.ts';
+import { initOrb } from './mn-orb.ts';
+import { loadUIFonts, UI } from './mn-ui.ts';
+import { MnHand } from './mn-hand.ts';
+
+/**
+ * THE PHONE, THE HAND, THE ROOM (No. 11 "Sable-Mini"; builder A, shared by
+ * every builder). The whole film is one phone, in your hand, at night.
+ *
+ *   the phone   a generic, original slab (no real design): an anodised
+ *               aluminium band, cover glass with a curved edge highlight,
+ *               buttons, a camera bump with three lenses; the display is a
+ *               canvas texture at real pixel density (`phone.screen`, 1170 ×
+ *               2532 px = 390 × 844 UI points) with a SUBPIXEL MACRO MODE (as
+ *               the camera pushes in, the OLED's RGB subpixels resolve, with
+ *               the black matrix between them and real display bloom on
+ *               white); the glass reflects the room (a window, the ceiling),
+ *               carries fingerprint smudges, a hairline scratch and dust; a
+ *               haptic micro-shake on taps; dims when idle; face-down it
+ *               leaks light round its edges onto the sheets.
+ *   the hand    a sculpted right hand (heroes/mn-hand.ts, after No. 02's
+ *               ay-hand) holding the phone, the thumb hovering, tapping and
+ *               scrolling, touching the glass without passing through it.
+ *   the room    your dark bedroom at 2 AM: sheets, a pillow, a bedside lamp
+ *               (off), the city at night through the window in bokeh (amber
+ *               and teal); the screen is the only warm light (a light that
+ *               takes the screen's own average colour).
+ *
+ * UNITS: 1 world unit = 10 cm (PHONE.unit), so the camera's 5 mm near plane
+ * allows true macro. The phone: 0.712 × 1.468 × 0.079 (71 × 147 × 8 mm). The
+ * bed's top sheet is the plane y = 0; the window is on the wall at z = -30.
+ * PHONE LOCAL FRAME: origin at the body's centre, screen facing +z, top +y.
+ *
+ * API
+ *   const phone = await MnPhone.create(cin, { room, hand, density })   in setup; add phone.group to ctx.group
+ *   phone.screen.draw = (c, t) => { ... }   your per-frame UI: c is the screen's 2D context, cleared to black and
+ *                                           scaled to UI POINTS (390 × 844); use heroes/mn-ui.ts
+ *   phone.prepare(t)                        in section.prepare(): runs screen.draw and uploads the texture
+ *   phone.update(t, state)                  in section.update() every sub-frame: poses phone, hand, room, lights
+ *   state (all optional) = {
+ *     pose:   'held' | 'sheets' | 'faceDown' | { pos, quat }   where the phone is (default 'held': in your hand above the bed)
+ *     flip:   0..1    turn the phone over about its long axis (1 = face down) on top of the pose
+ *     on:     0..1    display power (0 = black glass)
+ *     bright: 0..2    display brightness (1 normal; 0.35 idle-dim)
+ *     thumb:  { x, y, lift } | null   the thumb tip over the screen in UI points; lift in mm (0 = touching)
+ *     taps:   number[]               tap times: a haptic micro-shake after each
+ *     hand:   0..1    the hand's presence (0 hides it; default 1 when pose is 'held', else 0)
+ *     room:   0..1    the room's visibility (default 1)
+ *     lamp:   0..1    a little warm practical light (default 0: the lamp is off)
+ *     shake:  number  extra handheld drift amplitude (world units, default 0.006)
+ *   }
+ *   phone.screenPoint(u, v, out?)           world point on the glass at screen uv (0..1, u right, v DOWN from the top)
+ *   phone.ptToWorld(x, y, out?)             the same in UI points (x 0..390, y 0..844)
+ *   phone.screenNormal(out?)                the glass's outward normal (world)
+ *   phone.screenCorners()                   [topLeft, topRight, bottomRight, bottomLeft] world points
+ *   phone.framing(name, o?)                 a named camera framing for the CURRENT pose → { pos, target, fov, focus, aperture }:
+ *                                           'screen' (front-on, the screen filling the frame; o.fill 0..1),
+ *                                           'macro' (o.u, o.v, o.size = visible height in UI points; down to ~1 pt
+ *                                           resolves the subpixels), 'overShoulder', 'handOnSheets', 'window',
+ *                                           'faceDown'. Pass the result to cin.shot(pos, target, {fov, focus, aperture}).
+ *   phone.tapAt(t, taps)                    helper: a thumb path for a list of taps
+ *                                           [{ x, y, t, hold? }] → { x, y, lift } (hovers between taps, lands on t)
+ *   PHONE                                   dimensions (world units) and screen size (px, pt)
+ *
+ * Grade: the room wants a low-light phone-camera feel (deep blacks, grain
+ * 0.08–0.12, halation, bloom on the screen); see ROOM_GRADE for a starting point.
+ */
+
+export const PHONE = {
+  /** 1 world unit in metres */
+  unit: 0.1,
+  w: 0.712,
+  h: 1.468,
+  d: 0.079,
+  /** plan-view corner radius of the body */
+  corner: 0.108,
+  /** the display (active area) */
+  screenW: 0.664,
+  screenH: 1.4369,
+  screenCorner: 0.088,
+  /** screen canvas pixels and UI points */
+  px: [1170, 2532] as [number, number],
+  pt: [UI.w, UI.h] as [number, number],
+  ppt: 3,
+};
+
+/** a starting grade for the room shots */
+export const ROOM_GRADE = { grain: 0.1, halation: 0.35, bloom: 0.42, vignette: 0.5, aberration: 0.5, contrast: 1.1, lift: [0.002, 0.002, 0.006] as [number, number, number] };
+
+export type PoseName = 'held' | 'sheets' | 'faceDown';
+
+export interface ThumbState {
+  x: number;
+  y: number;
+  /** lift above the glass, mm (0 = touching) */
+  lift: number;
+}
+
+export interface PhoneState {
+  pose?: PoseName | { pos: THREE.Vector3Like; quat: THREE.Quaternion };
+  flip?: number;
+  on?: number;
+  bright?: number;
+  thumb?: ThumbState | null;
+  taps?: number[];
+  hand?: number;
+  room?: number;
+  lamp?: number;
+  shake?: number;
+}
+
+export interface Framing {
+  pos: THREE.Vector3;
+  target: THREE.Vector3;
+  fov: number;
+  focus: number;
+  aperture: number;
+}
+
+export interface PhoneScreen {
+  canvas: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  texture: THREE.CanvasTexture;
+  /** canvas pixels */
+  W: number;
+  H: number;
+  /** UI points (390 × 844) and px per point */
+  ptW: number;
+  ptH: number;
+  scale: number;
+  /** your per-frame UI (c is cleared to black and scaled to points) */
+  draw: ((c: CanvasRenderingContext2D, t: number) => void) | null;
+  /** the screen's average colour after the last draw (linear RGB, 0..1) */
+  avg: THREE.Color;
+}
+
+const lin = (hex: string) => new THREE.Color(hex);
+const clamp01 = (x: number) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const smooth = (x: number) => {
+  x = clamp01(x);
+  return x * x * (3 - 2 * x);
+};
+
+// ------------------------------------------------------------------ geometry
+function roundedRectShape(w: number, h: number, r: number) {
+  const s = new THREE.Shape();
+  const x = -w / 2;
+  const y = -h / 2;
+  s.moveTo(x + r, y);
+  s.lineTo(x + w - r, y);
+  s.absarc(x + w - r, y + r, r, -Math.PI / 2, 0, false);
+  s.lineTo(x + w, y + h - r);
+  s.absarc(x + w - r, y + h - r, r, 0, Math.PI / 2, false);
+  s.lineTo(x + r, y + h);
+  s.absarc(x + r, y + h - r, r, Math.PI / 2, Math.PI, false);
+  s.lineTo(x, y + r);
+  s.absarc(x + r, y + r, r, Math.PI, Math.PI * 1.5, false);
+  return s;
+}
+
+/** a flat rounded rect in the xy plane with uv 0..1 over its bounds */
+function roundedRectGeo(w: number, h: number, r: number, seg = 24) {
+  const g = new THREE.ShapeGeometry(roundedRectShape(w, h, r), seg);
+  const p = g.getAttribute('position');
+  const uv = g.getAttribute('uv');
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5);
+  return g;
+}
+
+// ------------------------------------------------------------------ the glass + display shader
+const GLASS_VERT = /* glsl */ `
+varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;
+void main(){
+  vUv = uv;
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWorld = w.xyz;
+  vN = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * w;
+}
+`;
+
+const GLASS_FRAG = /* glsl */ `
+precision highp float;
+uniform sampler2D tScreen;
+uniform vec2 uTex;          // canvas px
+uniform vec2 uGlass;        // glass size (world)
+uniform vec2 uDisp;         // display size (world)
+uniform float uDispR, uGlassR;
+uniform float uOn, uBright, uTime, uGain;
+uniform vec3 uWin, uWin2, uRoomTint;
+uniform float uSmudge, uRoom;
+varying vec2 vUv; varying vec3 vWorld; varying vec3 vN;
+${NOISE}
+
+float sdRR(vec2 p, vec2 b, float r){ vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+
+// the room as the glass sees it (a procedural reflection): a dark ceiling, the window's city bokeh, the screen's own glow on the ceiling
+vec3 roomEnv(vec3 R){
+  vec3 c = vec3(0.004, 0.0035, 0.007);
+  // ceiling: a faint lilac bounce of the screen's light
+  c += uRoomTint * 0.05 * smoothstep(0.2, 0.95, R.y);
+  // the window (behind and to the side): a soft rectangle of city glow with bokeh
+  vec2 w = vec2(atan(R.x, -R.z), R.y);
+  float win = smoothstep(0.08, 0.0, sdRR(w - vec2(0.55, 0.18), vec2(0.42, 0.26), 0.05));
+  vec2 bq = w * vec2(26.0, 30.0);
+  vec2 id = floor(bq); vec2 f = fract(bq) - 0.5;
+  float h = hash12(id);
+  float dotv = smoothstep(0.42, 0.1, length(f)) * step(0.55, h);
+  vec3 bok = mix(uWin, uWin2, step(0.78, fract(h*13.7))) * dotv * (0.4 + 0.6*fract(h*7.1));
+  c += win * (vec3(0.012, 0.014, 0.022) + bok * 0.45);
+  return c * uRoom;
+}
+
+// fingerprints: a few oval whorls of fine ridges, mostly in the thumb's zone
+float smudge(vec2 p){
+  float s = 0.0;
+  for(int i = 0; i < 5; i++){
+    float fi = float(i);
+    vec2 c = vec2(0.22 + 0.5*hash12(vec2(fi, 3.1)), 0.18 + 0.62*hash12(vec2(fi, 7.7)));
+    vec2 d = (p - c) * vec2(1.0, 0.62);
+    float r = length(d);
+    float blob = smoothstep(0.16, 0.02, r) * (0.5 + 0.5*hash12(vec2(fi, 1.9)));
+    float ridges = 0.5 + 0.5*sin(r * 520.0 + vnoise(vec3(p*40.0, fi))*6.0);
+    s += blob * (0.35 + 0.65*ridges);
+  }
+  // a broad greasy wipe
+  s += 0.25 * smoothstep(0.55, 0.85, fbm3(vec3(p*vec2(3.0, 1.6), 2.0)));
+  return clamp(s, 0.0, 1.0);
+}
+
+void main(){
+  // local glass coords (world units), from the uv over the glass
+  vec2 q = (vUv - 0.5) * uGlass;
+  float dGlass = sdRR(q, uGlass*0.5, uGlassR);
+  float dDisp = sdRR(q, uDisp*0.5, uDispR);
+  vec2 uvS = vec2(q.x / uDisp.x + 0.5, 0.5 - q.y / uDisp.y);   // v down, like the canvas
+  float px = fwidth(dDisp);
+  float inDisp = clamp(0.5 - dDisp / max(px, 1e-6), 0.0, 1.0);
+
+  // ---- the display
+  vec2 p = uvS * uTex;
+  vec2 fw = fwidth(p);
+  float spp = 1.0 / max(max(fw.x, fw.y), 1e-5);   // screen pixels per display pixel
+  float macro = smoothstep(2.2, 7.0, spp);
+  vec3 col = texture2D(tScreen, uvS).rgb;
+  if(macro > 0.0){
+    vec2 cell = floor(p);
+    vec2 f = fract(p);
+    vec3 cc = texture2D(tScreen, (cell + 0.5) / uTex).rgb;
+    // RGB stripe subpixels: rounded bars with the black matrix between them
+    float aa = clamp(1.5 / spp, 0.01, 0.2);
+    vec3 m;
+    float yb = smoothstep(0.08, 0.08 + aa, f.y) * smoothstep(0.92, 0.92 - aa, f.y);
+    m.r = smoothstep(0.04, 0.04 + aa, f.x) * smoothstep(0.30, 0.30 - aa, f.x);
+    m.g = smoothstep(0.37, 0.37 + aa, f.x) * smoothstep(0.63, 0.63 - aa, f.x);
+    m.b = smoothstep(0.70, 0.70 + aa, f.x) * smoothstep(0.96, 0.96 - aa, f.x);
+    m *= yb;
+    // each bar covers ~0.22 of its pixel: gain to keep the average, plus a little emitter glow
+    vec3 sub = cc * m * (1.0 / 0.22);
+    vec2 g = f - vec2(0.17, 0.5); vec2 gg = f - vec2(0.5, 0.5); vec2 gb = f - vec2(0.83, 0.5);
+    sub += cc * vec3(exp(-dot(g,g)*30.0), exp(-dot(gg,gg)*30.0), exp(-dot(gb,gb)*30.0)) * 0.35;
+    col = mix(col, sub, macro);
+  }
+  vec3 disp = col * uBright * uOn * uGain * inDisp;
+
+  // ---- the glass
+  vec3 V = normalize(cameraPosition - vWorld);
+  vec3 N = normalize(vN);
+  // the 2.5D edge: the glass curves down over its last ~1.6 mm
+  float edgeW = 0.016;
+  float e = smoothstep(-edgeW, 0.0, dGlass);
+  vec2 outward = normalize(q + 1e-6) ;
+  // the outward direction of the rounded rect (approx by gradient)
+  vec2 gq = vec2(sdRR(q + vec2(1e-3, 0.0), uGlass*0.5, uGlassR) - sdRR(q - vec2(1e-3, 0.0), uGlass*0.5, uGlassR),
+                 sdRR(q + vec2(0.0, 1e-3), uGlass*0.5, uGlassR) - sdRR(q - vec2(0.0, 1e-3), uGlass*0.5, uGlassR));
+  outward = normalize(gq + 1e-7);
+  // tangent frame of the glass in world (from the model matrix columns via derivatives)
+  vec3 dpx = dFdx(vWorld), dpy = dFdy(vWorld);
+  vec2 dux = dFdx(vUv), duy = dFdy(vUv);
+  float det = dux.x*duy.y - dux.y*duy.x;
+  vec3 Tu = normalize((dpx*duy.y - dpy*dux.y) / (det + 1e-12));
+  vec3 Tv = normalize(cross(N, Tu));
+  vec3 Nn = normalize(N + (Tu*outward.x + Tv*outward.y) * e * 1.6);
+  // smudges perturb and haze the reflection
+  float sm = smudge(vUv) * uSmudge;
+  vec3 R = reflect(-V, Nn);
+  float ndv = clamp(dot(Nn, V), 0.0, 1.0);
+  float F = 0.04 + 0.96*pow(1.0 - ndv, 5.0);
+  vec3 env = roomEnv(R);
+  // the edge highlight: a thin bright line where the curve catches the window and ceiling
+  float rim = e * (1.0 - e) * 4.0;
+  vec3 hi = (vec3(0.05, 0.05, 0.065) + uRoomTint*0.1) * rim * uRoom;
+  // hairline scratch: a long faint arc
+  float sc = abs(q.y - 0.18 - 0.35*q.x - 0.4*q.x*q.x);
+  float scratch = smoothstep(0.0012, 0.0, sc) * step(-0.26, q.x) * step(q.x, 0.12);
+  // dust: sparse bright motes
+  vec2 dq = vUv * vec2(90.0, 180.0);
+  float dh = hash12(floor(dq));
+  float dust = step(0.993, dh) * smoothstep(0.35, 0.0, length(fract(dq) - 0.5));
+  // smudge and dust catch light: the display's own glow and the room's
+  float lum = dot(col, vec3(0.3, 0.5, 0.2)) * uBright * uOn;
+  vec3 scatter = (vec3(0.02, 0.018, 0.026)*uRoom + col * 0.08 * uOn) * (sm * 0.6 + dust * 1.5 + scratch * 0.8);
+  vec3 refl = env * F * (1.0 - 0.5*sm) + hi + scatter;
+  // outside the display: the black border under the glass
+  vec3 o = disp + refl;
+  // outside the glass shape: transparent (the body shows)
+  float inGlass = clamp(0.5 - dGlass / max(fwidth(dGlass), 1e-6), 0.0, 1.0);
+  if(inGlass <= 0.0) discard;
+  gl_FragColor = vec4(o, 1.0);
+}
+`;
+
+// ------------------------------------------------------------------ the room
+const SHEET_VERT = /* glsl */ `
+varying vec3 vWorld; varying vec3 vN; varying vec2 vUv;
+void main(){ vUv = uv; vec4 w = modelMatrix*vec4(position,1.0); vWorld = w.xyz; vN = normalize(mat3(modelMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }
+`;
+
+/** soft folds for the sheets (deterministic, setup only) */
+function sheetHeight(x: number, z: number) {
+  const f1 = Math.sin(x * 0.55 + Math.sin(z * 0.21) * 1.7) * 0.22;
+  const f2 = Math.sin(z * 0.9 + x * 0.28 + Math.sin(x * 0.4) * 2.0) * 0.12;
+  const f3 = Math.sin((x * 0.8 - z * 0.6) * 1.3 + 1.7) * 0.05;
+  const ridge = Math.exp(-Math.pow((x * 0.35 + z * 0.9 + 3.0) / 1.4, 2)) * 0.5;
+  return f1 + f2 + f3 + ridge;
+}
+
+export class MnPhone {
+  readonly group = new THREE.Group();
+  /** the phone body (posed by update) */
+  readonly phone = new THREE.Group();
+  readonly screen: PhoneScreen;
+  readonly hand: MnHand | null;
+  readonly room = new THREE.Group();
+  readonly glassMat: THREE.ShaderMaterial;
+  readonly screenLight: THREE.SpotLight;
+  readonly leakLight: THREE.PointLight;
+  readonly lampLight: THREE.PointLight;
+  readonly windowLight: THREE.DirectionalLight;
+  readonly bokeh: THREE.Points;
+  private bokehMat: THREE.ShaderMaterial;
+  private avgCv: HTMLCanvasElement;
+  private state: Required<Omit<PhoneState, 'pose' | 'thumb'>> & { thumb: ThumbState | null } = { flip: 0, on: 1, bright: 1, taps: [], hand: 1, room: 1, lamp: 0, shake: 0.006, thumb: null };
+  private glassZ = PHONE.d / 2 + 0.0005;
+
+  private constructor(readonly cin: Cinema, o: { room: boolean; hand: MnHand | null; density: number }) {
+    const [W, H] = [Math.round(PHONE.px[0] * o.density), Math.round(PHONE.px[1] * o.density)];
+    const canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d')!;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = cin.renderer.capabilities.getMaxAnisotropy();
+    texture.generateMipmaps = true;
+    texture.minFilter = THREE.LinearMipmapLinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    this.screen = { canvas, ctx, texture, W, H, ptW: UI.w, ptH: UI.h, scale: W / UI.w, draw: null, avg: new THREE.Color(0, 0, 0) };
+    this.avgCv = document.createElement('canvas');
+    this.avgCv.width = 4;
+    this.avgCv.height = 8;
+
+    // ---- the body: an extruded rounded rect with rounded sides (the band)
+    const bevel = 0.016;
+    const body = new THREE.ExtrudeGeometry(roundedRectShape(PHONE.w - bevel * 2, PHONE.h - bevel * 2, PHONE.corner - bevel), {
+      depth: PHONE.d - bevel * 2,
+      bevelEnabled: true,
+      bevelThickness: bevel,
+      bevelSize: bevel,
+      bevelSegments: 8,
+      curveSegments: 24,
+    });
+    body.translate(0, 0, -(PHONE.d - bevel * 2) / 2);
+    body.computeVertexNormals();
+    const band = new THREE.MeshPhysicalMaterial({ color: lin('#4A4552'), metalness: 1, roughness: 0.32, clearcoat: 0.3, clearcoatRoughness: 0.4, envMap: cin.envMap, envMapIntensity: 0.25 });
+    const back = new THREE.MeshPhysicalMaterial({ color: lin('#2B2733'), metalness: 0.1, roughness: 0.55, clearcoat: 1, clearcoatRoughness: 0.35, envMap: cin.envMap, envMapIntensity: 0.18 });
+    const bodyMesh = new THREE.Mesh(body, [back, band]);
+    this.phone.add(bodyMesh);
+    // the black front under the glass (the body's front cap is back-glass material; cover it)
+    const front = new THREE.Mesh(roundedRectGeo(PHONE.w - 0.012, PHONE.h - 0.012, PHONE.corner - 0.006), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+    front.position.z = PHONE.d / 2 + 0.0001;
+    this.phone.add(front);
+    // ---- the glass + display
+    const gw = PHONE.w - 0.02;
+    const gh = PHONE.h - 0.02;
+    this.glassMat = new THREE.ShaderMaterial({
+      vertexShader: GLASS_VERT,
+      fragmentShader: GLASS_FRAG,
+      uniforms: {
+        tScreen: { value: texture },
+        uTex: { value: new THREE.Vector2(W, H) },
+        uGlass: { value: new THREE.Vector2(gw, gh) },
+        uDisp: { value: new THREE.Vector2(PHONE.screenW, PHONE.screenH) },
+        uDispR: { value: PHONE.screenCorner },
+        uGlassR: { value: PHONE.corner - 0.01 },
+        uOn: { value: 1 },
+        uBright: { value: 1 },
+        uTime: { value: 0 },
+        uGain: { value: 1.35 },
+        uWin: { value: lin(MN.amber) },
+        uWin2: { value: lin(MN.teal) },
+        uRoomTint: { value: lin(MN.lilac) },
+        uSmudge: { value: 1 },
+        uRoom: { value: 1 },
+      },
+      extensions: { derivatives: true } as never,
+    });
+    const glass = new THREE.Mesh(roundedRectGeo(gw, gh, PHONE.corner - 0.01, 32), this.glassMat);
+    glass.position.z = this.glassZ;
+    this.phone.add(glass);
+    // ---- buttons (right: power; left: two volume keys)
+    const btnMat = band;
+    const btn = (len: number, y: number, side: number) => {
+      const g = new THREE.CapsuleGeometry(0.009, len, 4, 12);
+      const m = new THREE.Mesh(g, btnMat);
+      m.position.set(side * (PHONE.w / 2 + 0.002), y, 0);
+      m.scale.set(0.6, 1, 1.4);
+      this.phone.add(m);
+    };
+    btn(0.13, 0.28, 1);
+    btn(0.085, 0.36, -1);
+    btn(0.085, 0.22, -1);
+    // ---- the camera bump (back, top-left as seen from the back = top-right in local x>0)
+    const bump = new THREE.ExtrudeGeometry(roundedRectShape(0.27, 0.27, 0.06), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 4, curveSegments: 16 });
+    const bumpMesh = new THREE.Mesh(bump, back);
+    bumpMesh.rotation.y = Math.PI;
+    bumpMesh.position.set(PHONE.w / 2 - 0.035 - 0.135, PHONE.h / 2 - 0.035 - 0.135, -PHONE.d / 2 + 0.002);
+    this.phone.add(bumpMesh);
+    const lensGlass = new THREE.MeshPhysicalMaterial({ color: 0x050508, metalness: 0, roughness: 0.05, clearcoat: 1, envMap: cin.envMap, envMapIntensity: 0.6 });
+    const ring = new THREE.MeshPhysicalMaterial({ color: lin('#55505E'), metalness: 1, roughness: 0.25, envMap: cin.envMap, envMapIntensity: 0.4 });
+    for (const [lx, ly] of [
+      [0.055, 0.055],
+      [-0.055, 0.055],
+      [0.055, -0.055],
+    ]) {
+      const r = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.044, 0.014, 32), ring);
+      r.rotation.x = Math.PI / 2;
+      r.position.set(bumpMesh.position.x + lx, bumpMesh.position.y + ly, -PHONE.d / 2 - 0.02);
+      this.phone.add(r);
+      const l = new THREE.Mesh(new THREE.CircleGeometry(0.031, 32), lensGlass);
+      l.rotation.y = Math.PI;
+      l.position.set(r.position.x, r.position.y, -PHONE.d / 2 - 0.0275);
+      this.phone.add(l);
+    }
+    this.group.add(this.phone);
+
+    // ---- lights: the screen's light (its average colour), the leak when face-down, a lamp, the window's cool spill
+    this.screenLight = new THREE.SpotLight(0xffffff, 0, 30, Math.PI * 0.42, 0.9, 2);
+    this.screenLight.position.set(0, 0, this.glassZ + 0.02);
+    this.screenLight.target.position.set(0, 0, 4);
+    this.phone.add(this.screenLight, this.screenLight.target);
+    this.leakLight = new THREE.PointLight(0xffffff, 0, 6, 2);
+    this.group.add(this.leakLight);
+    this.lampLight = new THREE.PointLight(lin(MN.amber), 0, 40, 2);
+    this.lampLight.position.set(-11, 6, -10);
+    this.group.add(this.lampLight);
+    this.windowLight = new THREE.DirectionalLight(lin(MN.teal), 0.0);
+    this.windowLight.position.set(8, 10, -30);
+    this.group.add(this.windowLight);
+
+    // ---- the room
+    if (o.room) this.buildRoom();
+    this.room.visible = o.room;
+    this.group.add(this.room);
+    // the city through the window: self-defocusing bokeh points
+    const N = 900;
+    const pos = new Float32Array(N * 3);
+    const seed = new Float32Array(N);
+    const col = new Float32Array(N * 3);
+    const amber = lin(MN.amber);
+    const teal = lin(MN.teal);
+    const white = new THREE.Color(1, 0.92, 0.8);
+    for (let i = 0; i < N; i++) {
+      const h = (k: number) => {
+        const x = Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453;
+        return x - Math.floor(x);
+      };
+      // buildings: rows of windows at various depths, framed by the window opening
+      const z = -60 - h(1) * 220;
+      const spread = (-z / 30) * 1.0;
+      pos[i * 3] = 8 + (h(2) - 0.5) * 12 * spread;
+      pos[i * 3 + 1] = 4 + h(3) * 13 * spread * 0.55 - spread * 1.5;
+      pos[i * 3 + 2] = z;
+      seed[i] = h(4);
+      const cpick = h(5);
+      const c = cpick < 0.62 ? amber : cpick < 0.85 ? teal : white;
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    const bg = new THREE.BufferGeometry();
+    bg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    bg.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    bg.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    this.bokehMat = new THREE.ShaderMaterial({
+      uniforms: { ...cin.lensUniforms, uTime: { value: 0 }, uAmt: { value: 1 } },
+      vertexShader: /* glsl */ `
+        attribute float seed; attribute vec3 color; uniform float uTime, uFocus, uCoC, uPxH;
+        uniform mat4 uBaseView, uBaseProj; varying float vA; varying float vSoft; varying vec3 vCol;
+        void main(){
+          vec4 mv = uBaseView * modelMatrix * vec4(position, 1.0);
+          gl_Position = uBaseProj * mv;
+          float z = max(0.2, -mv.z);
+          float core = (0.7 + 1.2*seed) * uPxH * 0.012 / z;
+          float coc = uCoC * abs(1.0/z - 1.0/uFocus);
+          float size = max(core, coc);
+          gl_PointSize = clamp(size, 1.0, 260.0);
+          float tw = 0.75 + 0.25*sin(uTime*(0.5 + seed*1.5) + seed*40.0);
+          vA = (0.35 + 0.65*fract(seed*7.3)) * clamp((core*core)/(size*size), 0.02, 1.0) * tw;
+          vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
+          vCol = color;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform float uAmt; varying float vA; varying float vSoft; varying vec3 vCol;
+        void main(){
+          vec2 c = gl_PointCoord - 0.5; float r = length(c)*2.0; if(r > 1.0) discard;
+          float fall = mix(1.0 - r*r, 0.8 + 0.2*smoothstep(0.6, 0.97, r), vSoft) * (1.0 - smoothstep(0.9, 1.0, r));
+          gl_FragColor = vec4(vCol * vA * uAmt * fall * 3.0, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.bokeh = new THREE.Points(bg, this.bokehMat);
+    this.bokeh.frustumCulled = false;
+    this.room.add(this.bokeh);
+    this.hand = o.hand;
+    if (this.hand) this.group.add(this.hand.group);
+  }
+
+  static async create(cin: Cinema, o: { room?: boolean; hand?: boolean; density?: number } = {}) {
+    await loadUIFonts();
+    initOrb(cin);
+    const hand = o.hand === false ? null : await MnHand.create(cin);
+    return new MnPhone(cin, { room: o.room ?? true, hand, density: o.density ?? 1 });
+  }
+
+  private buildRoom() {
+    // the sheets: a big folded plane
+    const g = new THREE.PlaneGeometry(40, 34, 220, 190);
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, 0, -6);
+    const p = g.getAttribute('position');
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i);
+      const z = p.getZ(i);
+      // flatten near the phone's resting spot so it lies flat
+      const flat = smooth(Math.hypot(x / 2.2, z / 2.8) - 0.6);
+      p.setY(i, sheetHeight(x, z) * flat - 0.02);
+    }
+    g.computeVertexNormals();
+    const sheets = new THREE.MeshPhysicalMaterial({ color: lin(MN.sheets), roughness: 0.92, sheen: 0.6, sheenRoughness: 0.5, sheenColor: lin('#5A5370'), envMap: this.cin.envMap, envMapIntensity: 0.012 });
+    sheets.onBeforeCompile = (sh) => {
+      // a fine weave in the normal (cotton percale)
+      sh.fragmentShader = sh.fragmentShader.replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        { vec3 wp = vViewPosition; }`,
+      );
+    };
+    const sheetMesh = new THREE.Mesh(g, sheets);
+    this.room.add(sheetMesh);
+    // the pillow: a soft squashed lozenge behind
+    const pg = new THREE.SphereGeometry(1, 64, 32);
+    const pp = pg.getAttribute('position');
+    for (let i = 0; i < pp.count; i++) {
+      let x = pp.getX(i);
+      let y = pp.getY(i);
+      let z = pp.getZ(i);
+      const sq = 1 - 0.18 * Math.pow(Math.abs(x), 6);
+      y *= sq;
+      z *= sq;
+      x *= 1 + 0.04 * Math.sin(z * 6);
+      pp.setXYZ(i, x * 7.2, y * 1.6, z * 3.6);
+    }
+    pg.computeVertexNormals();
+    const pillow = new THREE.Mesh(pg, new THREE.MeshPhysicalMaterial({ color: lin('#1E1B28'), roughness: 0.95, sheen: 0.5, sheenColor: lin('#4E4766'), envMap: this.cin.envMap, envMapIntensity: 0.01 }));
+    pillow.position.set(-1.5, 1.1, -13);
+    pillow.rotation.y = 0.12;
+    this.room.add(pillow);
+    // the wall with the window opening, and the frame
+    const wallMat = new THREE.MeshStandardMaterial({ color: lin('#121019'), roughness: 0.95, envMap: this.cin.envMap, envMapIntensity: 0.01 });
+    const wallShape = new THREE.Shape();
+    wallShape.moveTo(-40, -10);
+    wallShape.lineTo(40, -10);
+    wallShape.lineTo(40, 40);
+    wallShape.lineTo(-40, 40);
+    wallShape.closePath();
+    const hole = new THREE.Path();
+    hole.moveTo(2, 5);
+    hole.lineTo(16, 5);
+    hole.lineTo(16, 22);
+    hole.lineTo(2, 22);
+    hole.closePath();
+    wallShape.holes.push(hole);
+    const wall = new THREE.Mesh(new THREE.ShapeGeometry(wallShape), wallMat);
+    wall.position.z = -30;
+    this.room.add(wall);
+    const frameMat = new THREE.MeshStandardMaterial({ color: lin('#1A1722'), roughness: 0.7, envMap: this.cin.envMap, envMapIntensity: 0.02 });
+    const bar = (w: number, h: number, x: number, y: number) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.5), frameMat);
+      m.position.set(x, y, -29.8);
+      this.room.add(m);
+    };
+    bar(14.6, 0.5, 9, 5);
+    bar(14.6, 0.5, 9, 22);
+    bar(0.5, 17.4, 2, 13.5);
+    bar(0.5, 17.4, 16, 13.5);
+    bar(0.3, 17, 9, 13.5);
+    bar(14, 0.3, 9, 13.5);
+    // a curtain edge (a soft dark drape at the window's left)
+    const cg = new THREE.PlaneGeometry(4, 22, 40, 1);
+    const cp = cg.getAttribute('position');
+    for (let i = 0; i < cp.count; i++) cp.setZ(i, Math.sin(cp.getX(i) * 3.2) * 0.35);
+    cg.computeVertexNormals();
+    const curtain = new THREE.Mesh(cg, new THREE.MeshStandardMaterial({ color: lin('#0E0C14'), roughness: 1, side: THREE.DoubleSide, envMap: this.cin.envMap, envMapIntensity: 0.005 }));
+    curtain.position.set(2.6, 13, -29);
+    this.room.add(curtain);
+    // the bedside table and the lamp (off): silhouettes catching a little light
+    const wood = new THREE.MeshStandardMaterial({ color: lin('#17131A'), roughness: 0.6, envMap: this.cin.envMap, envMapIntensity: 0.02 });
+    const table = new THREE.Mesh(new THREE.BoxGeometry(5, 6, 4.5), wood);
+    table.position.set(-13, 0, -12);
+    this.room.add(table);
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, 0.4, 32), wood);
+    lampBase.position.set(-13, 3.2, -12.5);
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 3.4, 12), wood);
+    stem.position.set(-13, 5, -12.5);
+    const shade = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.7, 2.2, 40, 1, true), new THREE.MeshStandardMaterial({ color: lin('#2A2430'), roughness: 0.9, side: THREE.DoubleSide, envMap: this.cin.envMap, envMapIntensity: 0.01 }));
+    shade.position.set(-13, 7.3, -12.5);
+    this.room.add(lampBase, stem, shade);
+  }
+
+  // ------------------------------------------------------------------ per frame
+  /** run the screen's draw hook for frame time t and upload the texture (call from section.prepare) */
+  prepare(t: number) {
+    const s = this.screen;
+    const c = s.ctx;
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, s.W, s.H);
+    c.setTransform(s.scale, 0, 0, s.scale, 0, 0);
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
+    c.textBaseline = 'alphabetic';
+    c.textAlign = 'left';
+    if (s.draw) {
+      c.save();
+      s.draw(c, t);
+      c.restore();
+    }
+    s.texture.needsUpdate = true;
+    // the screen's average colour (it lights the hand and the room)
+    const a = this.avgCv.getContext('2d', { willReadFrequently: true })!;
+    a.drawImage(s.canvas, 0, 0, 4, 8);
+    const d = a.getImageData(0, 0, 4, 8).data;
+    let r = 0;
+    let g = 0;
+    let b = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      r += Math.pow(d[i] / 255, 2.2);
+      g += Math.pow(d[i + 1] / 255, 2.2);
+      b += Math.pow(d[i + 2] / 255, 2.2);
+    }
+    const n = d.length / 4;
+    s.avg.setRGB(r / n, g / n, b / n);
+  }
+
+  /** the default poses (world) */
+  poseOf(name: PoseName, out = { pos: new THREE.Vector3(), quat: new THREE.Quaternion() }) {
+    if (name === 'held') {
+      // held above the bed, tilted toward you (you lie on your back to the +z side)
+      out.pos.set(0.2, 3.2, 3.2);
+      out.quat.setFromEuler(new THREE.Euler(-0.95, 0.12, 0.05, 'YXZ'));
+    } else if (name === 'sheets') {
+      out.pos.set(0, PHONE.d / 2 + 0.01, 0);
+      out.quat.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.35, 'YXZ'));
+    } else {
+      out.pos.set(0, PHONE.d / 2 + 0.01, 0);
+      out.quat.setFromEuler(new THREE.Euler(Math.PI / 2, 0, -0.35, 'YXZ'));
+    }
+    return out;
+  }
+
+  /** pose everything for sub-frame time t (call from section.update) */
+  update(t: number, st: PhoneState = {}) {
+    const S = this.state;
+    const poseName = typeof st.pose === 'string' ? st.pose : st.pose ? null : 'held';
+    S.flip = st.flip ?? 0;
+    S.on = st.on ?? 1;
+    S.bright = st.bright ?? 1;
+    S.taps = st.taps ?? [];
+    S.room = st.room ?? 1;
+    S.lamp = st.lamp ?? 0;
+    S.shake = st.shake ?? 0.006;
+    S.thumb = st.thumb ?? null;
+    S.hand = st.hand ?? (poseName === 'held' ? 1 : 0);
+    const custom = typeof st.pose === 'object' ? st.pose : null;
+    const P = custom ? { pos: new THREE.Vector3(custom.pos.x, custom.pos.y, custom.pos.z), quat: custom.quat.clone() } : this.poseOf(poseName ?? 'held');
+    // handheld drift + haptic micro-shake
+    const hold = poseName === 'held' || (!poseName && S.hand > 0) ? 1 : 0;
+    const dr = S.shake * hold;
+    const off = new THREE.Vector3(Math.sin(t * 0.9) * dr + Math.sin(t * 2.3 + 1.2) * dr * 0.4, Math.sin(t * 0.7 + 2.0) * dr + Math.sin(t * 1.9) * dr * 0.3, Math.sin(t * 1.1 + 0.6) * dr * 0.5);
+    let hap = 0;
+    for (const tt of S.taps) {
+      const u = t - tt;
+      if (u >= 0 && u < 0.25) hap += Math.sin(u * 2 * Math.PI * 38) * Math.exp(-u / 0.045) * 0.0035;
+    }
+    const qx = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), S.flip * Math.PI);
+    const rotWobble = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(t * 0.8 + 0.4) * 0.012 * hold, Math.sin(t * 0.6 + 1.3) * 0.015 * hold, hap * 2));
+    this.phone.position.copy(P.pos).add(off);
+    this.phone.quaternion.copy(P.quat).multiply(rotWobble).multiply(qx);
+    this.phone.position.addScaledVector(new THREE.Vector3(0, 0, 1).applyQuaternion(this.phone.quaternion), hap);
+    this.phone.updateMatrixWorld(true);
+    // the display
+    const u = this.glassMat.uniforms;
+    u.uOn.value = S.on;
+    u.uBright.value = S.bright;
+    u.uTime.value = t;
+    u.uRoom.value = S.room;
+    // lights from the screen
+    const lum = S.on * S.bright;
+    const avg = this.screen.avg;
+    const glow = new THREE.Color(avg.r + 0.02, avg.g + 0.02, avg.b + 0.03);
+    this.screenLight.color.copy(glow).multiplyScalar(1 / Math.max(0.05, Math.max(glow.r, glow.g, glow.b)));
+    const avgL = avg.r * 0.3 + avg.g * 0.5 + avg.b * 0.2;
+    this.screenLight.intensity = lum * (6 + 70 * avgL) * (1 - S.flip * 0.9);
+    // face-down: the light leaks out round the edges onto the sheets
+    const down = new THREE.Vector3(0, 0, 1).applyQuaternion(this.phone.quaternion).y < -0.5 ? 1 : 0;
+    this.leakLight.position.copy(this.phone.position).add(new THREE.Vector3(0, -0.02, 0));
+    this.leakLight.color.copy(this.screenLight.color);
+    this.leakLight.intensity = down * lum * (0.6 + 6 * avgL);
+    this.lampLight.intensity = S.lamp * 120;
+    this.windowLight.intensity = 0.05 * S.room;
+    this.room.visible = S.room > 0.001;
+    this.bokehMat.uniforms.uTime.value = t;
+    this.bokehMat.uniforms.uAmt.value = S.room;
+    // the hand
+    if (this.hand) {
+      this.hand.group.visible = S.hand > 0.001;
+      if (this.hand.group.visible) this.hand.update(t, this, S.thumb, S.hand, glow, lum * (0.5 + 4 * avgL));
+    }
+  }
+
+  // ------------------------------------------------------------------ anchors
+  /** world point on the glass at screen uv (u right, v down; 0..1 over the display) */
+  screenPoint(u: number, v: number, out = new THREE.Vector3()) {
+    out.set((u - 0.5) * PHONE.screenW, (0.5 - v) * PHONE.screenH, this.glassZ);
+    return out.applyMatrix4(this.phone.matrixWorld);
+  }
+
+  /** world point on the glass at UI point (x, y) */
+  ptToWorld(x: number, y: number, out = new THREE.Vector3()) {
+    return this.screenPoint(x / UI.w, y / UI.h, out);
+  }
+
+  screenNormal(out = new THREE.Vector3()) {
+    return out.set(0, 0, 1).applyQuaternion(this.phone.getWorldQuaternion(new THREE.Quaternion())).normalize();
+  }
+
+  screenUp(out = new THREE.Vector3()) {
+    return out.set(0, 1, 0).applyQuaternion(this.phone.getWorldQuaternion(new THREE.Quaternion())).normalize();
+  }
+
+  screenCorners() {
+    return [this.screenPoint(0, 0), this.screenPoint(1, 0), this.screenPoint(1, 1), this.screenPoint(0, 1)];
+  }
+
+  /**
+   * A named camera framing for the phone's CURRENT pose (call after update()).
+   * Returns { pos, target, fov, focus, aperture } for cin.shot().
+   */
+  framing(name: 'screen' | 'macro' | 'overShoulder' | 'handOnSheets' | 'window' | 'faceDown', o: { fill?: number; u?: number; v?: number; size?: number; fov?: number; portrait?: boolean; aperture?: number } = {}): Framing {
+    const portrait = o.portrait ?? this.cin.portrait;
+    const aspect = this.cin.W / this.cin.H;
+    const n = this.screenNormal();
+    const up = this.screenUp();
+    if (name === 'screen' || name === 'macro') {
+      const u = o.u ?? 0.5;
+      const v = o.v ?? 0.5;
+      const target = this.screenPoint(u, v);
+      const fov = o.fov ?? (name === 'macro' ? 6 : 28);
+      // visible height in world units
+      let visH: number;
+      if (name === 'macro') visH = ((o.size ?? 40) / UI.h) * PHONE.screenH;
+      else {
+        const fill = o.fill ?? 0.9;
+        const needH = PHONE.h / fill;
+        const needW = PHONE.w / fill / aspect;
+        visH = Math.max(needH, needW);
+      }
+      const dist = visH / 2 / Math.tan(THREE.MathUtils.degToRad(fov) / 2);
+      const pos = target.clone().addScaledVector(n, dist);
+      // keep the camera's up = the screen's up (cin.shot uses world up; tilt slightly so lookAt is stable)
+      pos.addScaledVector(up, -dist * 0.0001);
+      return { pos, target, fov, focus: dist, aperture: o.aperture ?? (name === 'macro' ? dist * 0.004 : 0.004) };
+    }
+    const c = this.phone.position.clone();
+    if (name === 'overShoulder') {
+      const pos = c.clone().add(new THREE.Vector3(1.6, 2.6, 4.6));
+      const target = c.clone().add(new THREE.Vector3(-0.1, 0.0, -0.3));
+      return { pos, target, fov: o.fov ?? (portrait ? 40 : 30), focus: pos.distanceTo(c), aperture: o.aperture ?? 0.05 };
+    }
+    if (name === 'handOnSheets') {
+      const pos = c.clone().add(new THREE.Vector3(3.4, -1.9, 3.2));
+      pos.y = Math.max(0.6, pos.y);
+      const target = c.clone().add(new THREE.Vector3(-0.2, -0.4, 0));
+      return { pos, target, fov: o.fov ?? (portrait ? 36 : 28), focus: pos.distanceTo(c), aperture: o.aperture ?? 0.06 };
+    }
+    if (name === 'window') {
+      const pos = new THREE.Vector3(-4, 3.2, 8);
+      const target = new THREE.Vector3(6, 10, -30);
+      return { pos, target, fov: o.fov ?? (portrait ? 46 : 34), focus: pos.distanceTo(c), aperture: o.aperture ?? 0.08 };
+    }
+    // faceDown: low across the sheets
+    const pos = c.clone().add(new THREE.Vector3(2.6, 0.7, 2.4));
+    const target = c.clone().add(new THREE.Vector3(0, 0.05, 0));
+    return { pos, target, fov: o.fov ?? (portrait ? 34 : 26), focus: pos.distanceTo(target), aperture: o.aperture ?? 0.05 };
+  }
+
+  /**
+   * A thumb path for a list of taps (UI points): hovers 6 mm up between taps,
+   * eases down to land exactly on each tap's t, holds `hold` s, lifts.
+   */
+  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number }[], rest: { x: number; y: number } = { x: 300, y: 700 }): ThumbState {
+    if (!taps.length) return { x: rest.x, y: rest.y, lift: 9 };
+    const DOWN = 0.16;
+    const sorted = [...taps].sort((a, b) => a.t - b.t);
+    let prev = { x: rest.x, y: rest.y, t: -1e9, hold: 0 };
+    for (let i = 0; i < sorted.length; i++) {
+      const k = sorted[i];
+      const hold = k.hold ?? 0.12;
+      if (t < k.t + hold) {
+        // travelling from prev to k
+        const tStart = Math.max(prev.t + (prev.hold ?? 0.12), k.t - 0.6);
+        const u = smooth((t - tStart) / Math.max(0.05, k.t - tStart));
+        const x = prev.x + (k.x - prev.x) * u;
+        const y = prev.y + (k.y - prev.y) * u;
+        const dn = smooth((t - (k.t - DOWN)) / DOWN);
+        const lift = t >= k.t ? 0 : 6 * (1 - dn) + 1.5 * Math.sin(Math.PI * u) * (1 - dn);
+        return { x, y, lift };
+      }
+      prev = { x: k.x, y: k.y, t: k.t, hold };
+    }
+    const u = smooth((t - (prev.t + prev.hold)) / 0.25);
+    return { x: prev.x, y: prev.y, lift: 6 * u + 0 };
+  }
+}
