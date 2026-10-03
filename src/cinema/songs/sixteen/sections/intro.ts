@@ -78,7 +78,9 @@ const PLATE_SLIDE = 0.9;
 const BEGIN_LEAD = 1.7;
 const BEGIN_HOLD = 0.55;
 /** I10: the wave of blue spreads from the tripod at this speed (m/s); the cuts inside I10 (s after "Begin.") */
-const WAVE_SPEED = 42;
+const WAVE_SPEED = 22;
+/** I10: how hard the LEDs flare as the wave front passes them */
+const WAVE_GLOW = 7;
 const I10B_AT = 5.9;
 const I10C_AT = 10.5;
 /** I10: stream gain while the lab lights are still on (v1 dims them) */
@@ -263,7 +265,7 @@ const section: CinemaSection = {
       field: {
         standby: begun ? 1 - smooth(seg(sinceBegin, 0, 1.5)) : 1,
         run: begun ? 1 : 0,
-        wave: begun ? { center: HALL.slots.lens, radius: wave, width: 6 } : undefined,
+        wave: begun ? { center: HALL.slots.lens, radius: wave, width: 10, glow: WAVE_GLOW } : undefined,
         flash: flash * 0.5,
         breath: 0.2,
         kick: ctx.clock.audio.kickP(t),

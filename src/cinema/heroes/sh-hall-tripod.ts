@@ -296,14 +296,14 @@ export class TripodCam {
     for (let i = 0; i < 5; i++) {
       const sh = new THREE.Shape();
       // a leaf: an arc-sided blade about its pivot at (0.03, 0)
-      sh.moveTo(0.03, 0);
-      sh.quadraticCurveTo(0.02, 0.026, -0.006, 0.03);
-      sh.quadraticCurveTo(-0.004, 0.012, 0.0, -0.004);
-      sh.quadraticCurveTo(0.016, -0.006, 0.03, 0);
+      sh.moveTo(0.036, 0);
+      sh.quadraticCurveTo(0.024, 0.033, -0.008, 0.036);
+      sh.quadraticCurveTo(-0.006, 0.014, -0.002, -0.006);
+      sh.quadraticCurveTo(0.018, -0.008, 0.036, 0);
       const bg = new THREE.ShapeGeometry(sh, 10);
-      bg.translate(-0.03, 0, 0); // the pivot (0.03, 0) to the origin
+      bg.translate(-0.033, 0, 0); // the pivot (0.033, 0) to the origin
       const bl = new THREE.Mesh(bg, bladeM);
-      bl.position.set(0.03, 0, 0);
+      bl.position.set(0.033, 0, 0);
       const piv = new THREE.Group();
       const a0 = (i / 5) * Math.PI * 2;
       piv.position.set(0, LENS_Y, fz - 0.0292 - i * 0.00025);
@@ -454,7 +454,9 @@ export class TripodCam {
     const open = Math.min(1, Math.max(0, o.shutter ?? 1));
     for (const b of this.blades) {
       // closed: the leaves overlap across the aperture; open: each swings out about its pivot behind the housing
-      b.rotation.z = open * 1.9;
+      // open: each leaf swings about its pivot and tucks under the brass rim (as a real leaf shutter's do)
+      b.rotation.z = open * 1.3;
+      b.scale.setScalar(1 - 0.6 * open);
     }
     this.groundMat.color.setScalar(open * 0.55);
     this.plunger.position.y = this.plungerY - (o.press ?? 0) * 0.01;

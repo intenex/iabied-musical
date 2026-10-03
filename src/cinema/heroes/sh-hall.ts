@@ -50,8 +50,9 @@ import { TripodCam } from './sh-hall-tripod.ts';
  *       taskGold?: number,                 //   the task cluster's colour toward gold-white (pre1). 0
  *       violet?: number,                   //   every LED's blue slides toward violet (after hour one). 0
  *       seeds?: number,                    //   a sparse amber fraction (the seeds, bridge on). 0
- *       wave?: { center: Vector3Like, radius: number, width?: number },  // only LEDs inside the radius are on
- *                                          //   (a flare spreading from a point; width = soft edge, 3 m)
+ *       wave?: { center: Vector3Like, radius: number, width?: number, glow?: number },  // only LEDs inside the
+ *                                          //   radius are on (a flare spreading from a point; width = soft edge, 3 m;
+ *                                          //   glow = extra brightness of the LEDs at the moving front, 0)
  *       breath?: number, kick?: number,    //   breathe with the beat: level × (1 + breath × kick); pass
  *                                          //   kick = ctx.clock.audio.kickP(t)
  *       flash?: number,                    //   a white flare over everything (the shutter's click). 0
@@ -218,7 +219,7 @@ export interface HallField {
   taskGold?: number;
   violet?: number;
   seeds?: number;
-  wave?: { center: THREE.Vector3Like; radius: number; width?: number };
+  wave?: { center: THREE.Vector3Like; radius: number; width?: number; glow?: number };
   breath?: number;
   kick?: number;
   flash?: number;
@@ -397,7 +398,7 @@ const FIELD_VERT = (custom: string) => /* glsl */ `
   ${NOISE}
   attribute vec4 aG;   // id, grp (1 task), seed, facing x sign (the LED faces ±x)
   uniform float uT, uStandby, uRun, uTask, uSpare, uTaskGold, uViolet, uSeeds, uBreath, uKick, uFlash, uGain, uSize;
-  uniform vec4 uWave; uniform float uWaveW;
+  uniform vec4 uWave; uniform float uWaveW, uWaveGlow;
   uniform float uPxH, uFocus, uCoC;
   uniform vec3 uBlue, uCore, uRed, uGold, uVio, uAmber;
   varying vec3 vC; varying float vSoft;
@@ -412,7 +413,13 @@ const FIELD_VERT = (custom: string) => /* glsl */ `
     float act = 0.35 + 0.65 * vnoise(vec3(uT * (2.5 + 6.0 * seed), seed * 91.0, id * 0.0007));
     act *= 0.8 + 0.4 * step(0.985, fract(seed * 53.0 + floor(uT * 9.0) * 0.137));
     float lvl = uRun * mix(uSpare, uTask, grp);
-    if (uWave.w > 0.0) lvl *= 1.0 - smoothstep(uWave.w - uWaveW, uWave.w, length(w.xyz - uWave.xyz));
+    if (uWave.w > 0.0) {
+      float wd = length(w.xyz - uWave.xyz);
+      lvl *= 1.0 - smoothstep(uWave.w - uWaveW, uWave.w, wd);
+      // the wave front flares: every LED blazes as the front passes, then settles
+      float fr = (wd - (uWave.w - uWaveW * 0.5)) / uWaveW;
+      lvl += uRun * uWaveGlow * exp(-fr * fr * 2.0) * step(wd, uWave.w);
+    }
     lvl *= 1.0 + uBreath * uKick;
     vec3 blue = mix(uBlue, uVio, uViolet);
     vec3 run = mix(blue, uCore, 0.18 + 0.3 * act) * act * 3.0;
@@ -855,6 +862,7 @@ export class ShHall {
         uSize: { value: 1 },
         uWave: { value: new THREE.Vector4(0, 0, 0, 0) },
         uWaveW: { value: 3 },
+        uWaveGlow: { value: 0 },
         uPxH: cin.lensUniforms.uPxH,
         uFocus: cin.lensUniforms.uFocus,
         uCoC: cin.lensUniforms.uCoC,
@@ -1269,6 +1277,7 @@ export class ShHall {
     if (f.wave) {
       F.uWave.value.set(f.wave.center.x, f.wave.center.y, f.wave.center.z, Math.max(1e-3, f.wave.radius));
       F.uWaveW.value = f.wave.width ?? 3;
+      F.uWaveGlow.value = f.wave.glow ?? 0;
     } else F.uWave.value.set(0, 0, 0, 0);
     const runLvl = (f.run ?? 0) * (f.gain ?? 1) * ((f.task ?? 1) * 0.06 + (f.spare ?? 1) * 0.94);
     U.uSpill.value = runLvl * (f.wave ? Math.min(1, f.wave.radius / 60) : 1) + (f.flash ?? 0);
