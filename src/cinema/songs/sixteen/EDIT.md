@@ -72,24 +72,55 @@ Word times: `sections/intro-time.ts` (`introTimes`, `outroTimes`; every hit keye
 
 ## B · V1 + PRE1 (builder B)
 
-### THE LOG: shared hero API (`heroes/sh-log.ts`, with `sh-log-font.ts` and `sh-log-panel.ts`)
+### THE LOG: shared hero API (`heroes/sh-log.ts`, with `sh-log-font.ts`, `sh-log-printer.ts`, `sh-log-panel.ts`)
 A wide-carriage dot-matrix printer on a steel stand, green-bar paper rising out of it and falling into a fan-fold stack behind (height from `nightHour`), and the annunciator panel. Pure functions of song time. The paper's type is a shader (a real 9-pin font drawn dot by dot from a tape texture), so it stays sharp at any close-up.
 
 ```ts
 const log = await ShLog.create(ctx.cin, ctx.clock /*, { defaults, spoken, auto, panelDefaults, stack, env } */);
-ctx.group.add(log.group, log.panel.group);           // place both at HALL.slots (printer bench, panel wall)
+ctx.group.add(log.group, log.panel.group);           // place both at HALL.slots (printer, printerYaw; panel, panelYaw)
 log.printLine('RESULT: MODEST ✓', T.smart, { stamp: true });   // your cue, keyed to a sung word
 log.printSpoken(line) · log.banner('A STORY.', t) · log.feed(n, t) · log.cue('RESULT: MODEST', t)
 log.panel.set('capability', t, 'on' | 'off' | 'blink' | 'flicker' | 0..1) · log.panel.relabel(key, t, text)
 log.compile();                                         // after all calls
 prepare: log.prepare(t)  ·  update: log.update(sub.t)
-log.anchor('print' | 'head' | 'lid' | 'paperTop' | 'stackTop' | 'carton' | 'panel') · log.linePoint(k, t) · log.paperPoint(sMm, col) · log.jobs
+log.anchor('print' | 'head' | 'lid' | 'paperTop' | 'stackTop' | 'carton' | 'panel') · log.linePoint(k, t, col) · log.paperPoint(sMm, col) · log.jobs
 ```
-- **Panel tiles** (`PANEL_KEYS`, 5 × 3 across the back wall, 4.4 × 1.6 m): SHARED.panel's eight, copy.ts `LOG.tiles` (`gpus`, `staff`, `network`, `cooling`, `power`) and `readout` (INTERPRETED, two cells tall). `NETWORK: OFFLINE` is the book's "no internet during training": relabel it when Sable gets connected.
+- **Panel tiles** (`PANEL_KEYS`, 5 × 3 across the back wall, 4.4 × 1.6 m): SHARED.panel's eight, copy.ts `LOG.tiles` (`gpus`, `staff`, `network`, `cooling`, `power`) and `readout` (INTERPRETED, two cells tall).
 - **Auto tear-off:** idle for 1.1 s, the printer lifts its newest lines 12 lines up, clear of the ribbon and bail, and pulls them back before it prints again. To make one line readable the instant it prints, `log.feed(2, t)` right after it.
-- **Canonical program** (every section's tape and panel share it): the intro's spoken lines ("A story." as the banner page), every `SHARED.log` entry when the night reaches its hour (stamped `HH:MM:SS`), the outro's spoken lines; panel tiles light on the intro's "Sable", "Begin.", ch1's "smart", the outro's "release". Turn off with `{ defaults: false }` (or `spoken: false`, `auto: false`).
+- **Canonical program** (every section's tape and panel share it, so the history always agrees):
+  - tape: copy.ts `LOG.before` (the end of training) and a form feed; the intro's spoken lines ("A story." as the banner page); every `SHARED.log` entry when the night reaches its hour, stamped `HH:MM:SS`, except those keyed to words (ANSWERS CORRECT on br "right"; the three THEOREM (MINOR) 0.45 s before the final's line-7 "smart"; RIEMANN HYPOTHESIS: NOT SOLVED on the final's "won't"); the outro's spoken lines.
+  - panel: SABLE LOADED flickers on at the intro's "Sable"; the rest ripple on at "Begin."; RIEMANN blinks; STAFF ON SITE 3 → 0 on v1's "lab", "on", "tonight" (end); CAPABILITY on ch1's "smart"; NETWORK → `BR.network` 0.8 s after br's "world" ends; RIEMANN → `BR.riemann` on the final's "won't"; STATUS → `SHARED.morning.results` on the final's last "Just", MONITOR → `.normal` 0.4 s later; PREPARE FOR RELEASE warms to 0.25 on the final's last "smart" and lights on the outro's "release".
+  - Turn off with `{ defaults: false }` (or `spoken: false`, `auto: false`, `panelDefaults: false`). To change a canonical cue, edit `canonical()` in `sh-log.ts` / `sh-log-panel.ts` (keyed by line + word text).
 - **Timing:** spoken lines keep their exact word times (each word's characters strike across its aligned time); every other job queues around them, ~165 characters a second, a line feed after each line.
-- **Tweak:** physical sizes, speeds, stack heights in `PRINTER` (top of `sh-log.ts`); tile sizes and lamp gain in `PANEL` (`sh-log-panel.ts`); the font in `sh-log-font.ts`; the printer badge and panel title in copy.ts `LOG`.
+- **Tweak:** physical sizes, speeds, tear-off, stack heights in `PRINTER` (top of `sh-log.ts`; `PAPER_ALBEDO` for the stock); the printer body in `sh-log-printer.ts`; tile sizes and lamp gain in `PANEL` (`sh-log-panel.ts`); the font in `sh-log-font.ts`; the printer badge, lamps, buttons, panel title, extra tiles and prehistory in copy.ts `LOG`.
+
+### Shot table (v1, pre1)
+Shots are picked by the frame's time (`shotAt` in each file); cuts key to words from `sections/v1-time.ts` (`v1Times`, `pre1Times`).
+
+| time | shot | file | copy | constants |
+|---|---|---|---|---|
+| 45.8 → "lights" − 0.04 | S1 the lit control room through the glass from the hall's front gap; three ghosts out through the door on "lab", "on", "tonight" | `sections/v1.ts` | (panel: `LOG.staff`) | `S1_CAM`, `S1_DOLLY`, `GHOST_SPEED`, `GHOST_SMEAR`, `DOOR_OPEN/CLOSE` |
+| "lights" → "on" + 0.62 | S2a the printer alone on its stand, the hall's blue behind | v1.ts | (SHARED.log ALARMS RUNG) | `S2A_CAM` |
+| → "Set" − 0.06 | S2b STAFF ON SITE counts to 0 | v1.ts | `LOG.staff` | `S2B_AFTER_ON`, `S2B_CAM` |
+| "Set" → "A" − 0.1 | S3 the ten banks go out near to far, low in the main aisle | v1.ts | — | `S3_CAM`; bank times in `setup` (`banks`, "Set" → "light") |
+| "A" → "times" − 0.08 | S4 macro: one server's LED rail, 100 Hz dashes | v1.ts, `v1-trails.ts` (`railDashes`, `railBezel`, `RAIL`, `HERO_LED`) | `V1.thought`, `V1.rail`, `V1.dashes` | `S4_OFF`, `S4_TRACK`, `S4_FOV` |
+| "times" → "Fourteen" − 0.12 | S5 pull back over the hall; the web of links builds GPU to GPU | v1.ts, v1-trails.ts (`nerves`) | `V1.minds` | `S5_ARRIVE`, `S5_END`; arc count/width in `nerves()` |
+| "Fourteen" → 67.4 | S6 the sum on the printer (total on "Fourteen", years on "years", rate on "thinking", AT LEAST on "night") + the counter | v1.ts, `v1-hud.ts` (`ledger`) | `V1.sum`, `V1.years`, `V1.rate`, `V1.atLeast`, `V1.counter` | `S6_CAM` (`line`, `col`), `SUM_CPS`, `SUM_LIFT` |
+| 67.4 → "One" − 0.1 | P1 the task cluster flares gold on "Thirteen"; maths in light | `sections/pre1.ts`, `pre1-trails.ts` (`maths`, `mathStrokes`) | `PRE1.task`, `PRE1.taskSub`, `PRE1.maths` | `P1_CAM`, `P1_PUSH`, `SPARE_DIM` |
+| "One" → "free" end + 0.18 | P2 reverse angle from the far corner: small gold cluster, vast dim field; the wake on "free" | pre1.ts, `pre1-haze.ts` (`HazeGlow`), pre1-trails.ts (`WAKE_GLSL`) | `PRE1.spare`, `PRE1.total` | `P2_CAM`, `WAKE_SPEED` |
+| → "I" − 0.12 | P2b the printout of the split (SHARED.log cued here) | pre1.ts | (SHARED.log LINES OF ATTACK, GPUs ON TASK) | `P2B_CAM` |
+| "I" → "be" end + 0.05 | P3 down the main aisle as the spare field's curls rise | pre1.ts, pre1-trails.ts (`curls`) | `PRE1.wonder` | `P3_PUSH`, `CURL_EXPOSURE`; curl shape in `CURL_GLSL` |
+| → 81.8 | P4 the curls climb; tilt up to the skylight's star arcs | pre1.ts | — | `P4_CAM` |
+
+World (A's hall + B's log at the slots): `sections/v1-world.ts`. Thought-light along the racks: `streams()` in v1-trails.ts. HUD: captions and tags through the house kit (`heroes/sh-caption.ts`) via `v1-hud.ts` `caption()` / `tag()`; the green-bar strip is `ledger()`.
+
+### Recipes
+- **Move a cut or a hit:** the cut list is `shotAt()` at the top of v1.ts / pre1.ts (word times from v1-time.ts). Print cues are in `setup()` (v1: the sum keyed to "Fourteen", "years", "thinking", "night"; pre1: `log.cue(...)` after "free").
+- **Change a caption, tag or the sum's wording:** copy.ts `V1` / `PRE1` (the sum's lines are column-aligned: keep the spaces).
+- **Change what the printer or panel says everywhere:** copy.ts `SHARED.log` / `SHARED.panel` (director) or `LOG` (builder B); canonical cues in `sh-log.ts` / `sh-log-panel.ts` `canonical()`.
+- **The banks go out faster or slower:** `banks` in v1.ts `setup()` spreads them from "Set" to "light".
+- **More or fewer links in S5, curls in P3:** the count argument of `nerves(...)` / `curls(...)` in `setup()`.
+- **Re-render:** `npx tsx render/frames.ts --video sixteen-3d --at 48.6,51,53.9,57.2,60.8,63.5,66.5 --out /tmp/b` and `--at 68.1,69.5,72.5,73.8,76.8,79,81` (add `--w 1080 --h 1920`). Text QA: `npx tsx render/qa-fit.ts --video sixteen-3d --from 45.7 --to 81.8` (both aspects).
 
 ## C · CH1 + CH2 (builder C)
 
