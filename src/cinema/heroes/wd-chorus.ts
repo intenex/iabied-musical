@@ -67,7 +67,9 @@ import { viewCam, shotOn, type ViewParams } from './wd-view.ts';
  *                                            birds (shotOn 'birds', o.push max 0.55) and a small kick on each hit
  *
  *   drawCounters(cin, s, o?)                 the printed inset (call in hud()). o.box (design units; default
- *                                            countersBox(cin)), o.alpha, o.words (default B_CHORUS + SHARED.counters)
+ *                                            countersBox(cin)), o.alpha, o.words (any of B_CHORUS + SHARED.counters,
+ *                                            per call: e.g. { title, caption }), o.heat (0..1, default 0: the band
+ *                                            bleaches to ochre, the heat bokashi deepens, printed shimmer under the line)
  *   countersBox(cin) → FitBox               the default placement: the upper sky, clear of the sun, the birds,
  *                                            the cartouche and the low lyric, in both aspects
  *
@@ -376,7 +378,8 @@ const INK = {
 };
 
 /** THE DOUBLING COUNTERS: the printed inset (call in hud()) */
-export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alpha?: number; words?: Partial<CounterWords> } = {}) {
+export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alpha?: number; words?: Partial<CounterWords>; heat?: number } = {}) {
+  const heat = Math.min(1, Math.max(0, o.heat ?? 0));
   const a = (o.alpha ?? 1) * s.chart;
   if (a <= 0.002) return;
   const W = { ...DEFAULT_WORDS(), ...(o.words ?? {}) };
@@ -398,9 +401,11 @@ export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alp
   c.fillRect(x, y, w, h);
   const band = h * 0.075;
   const gb = c.createLinearGradient(0, y, 0, y + band * 1.8);
-  gb.addColorStop(0, 'rgba(31,58,104,0.92)');
-  gb.addColorStop(0.45, 'rgba(31,58,104,0.55)');
-  gb.addColorStop(1, 'rgba(31,58,104,0)');
+  // the band bleaches toward ochre with o.heat (as the view's sky does)
+  const bc = (a: number) => `rgba(${Math.round(31 + (199 - 31) * heat * 0.7)},${Math.round(58 + (154 - 58) * heat * 0.7)},${Math.round(104 + (59 - 104) * heat * 0.7)},${a})`;
+  gb.addColorStop(0, bc(0.92));
+  gb.addColorStop(0.45, bc(0.55));
+  gb.addColorStop(1, bc(0));
   c.globalAlpha = (o.alpha ?? 1) * pSheet * pCol;
   c.fillStyle = gb;
   c.fillRect(x + 1.5, y + 1, w - 3, band * 1.8);
@@ -484,15 +489,37 @@ export function drawCounters(cin: Cinema, s: ChorusState, o: { box?: FitBox; alp
   // ── HEAT LIMIT: the ruled vermilion line at N doublings, a bokashi of heat wiped down under it
   const ly = Y(N);
   c.globalAlpha = (o.alpha ?? 1) * pCol;
-  const hz = (cyBot - cyTop) * 0.3;
+  const hz = (cyBot - cyTop) * (0.3 + heat * 0.25);
   const gh = c.createLinearGradient(0, ly, 0, ly + hz);
-  gh.addColorStop(0, `rgba(217,71,43,${0.26 + s.flash * 0.3})`);
+  gh.addColorStop(0, `rgba(217,71,43,${0.26 + heat * 0.2 + s.flash * 0.3})`);
   gh.addColorStop(1, 'rgba(217,71,43,0)');
   c.fillStyle = gh;
   c.fillRect(cx0 + 1, ly, cx1 - cx0 - 1, hz);
   c.globalAlpha = (o.alpha ?? 1) * pKey;
   const lw = Math.max(2.6, S * (0.013 + s.flash * 0.01));
   brush(c, [[cx0 - pad * 0.3, ly + 0.8], [cx1 + pad * 0.2, ly - 0.6]], lw, INK.limit, 9, { taper: 0.03, wobble: 0.6 });
+  // o.heat: printed heat shimmer under the line (broken wavy rules, as in the view's hot sky), drifting with time
+  if (heat > 0.01) {
+    c.globalAlpha = (o.alpha ?? 1) * pCol * heat;
+    c.strokeStyle = 'rgba(160,48,28,0.55)';
+    c.lineWidth = Math.max(1, S * 0.0035);
+    for (let r = 0; r < 4; r++) {
+      const yy = ly + hz * (0.18 + r * 0.2);
+      const R = rng(70 + r);
+      c.beginPath();
+      let pen = false;
+      for (let xx = cx0 + 4; xx <= cx1; xx += 3) {
+        const on = Math.sin(xx * 0.045 + R() * 0.2 + r * 2.1 + s.t * 0.9) > -0.25;
+        const yv = yy + Math.sin(xx * 0.09 + s.t * 2.2 + r * 1.7) * S * 0.006;
+        if (on && !pen) {
+          c.moveTo(xx, yv);
+          pen = true;
+        } else if (on) c.lineTo(xx, yv);
+        else pen = false;
+      }
+      c.stroke();
+    }
+  }
   c.fillStyle = INK.limit;
   const limBox = { x: cx0 + (cx1 - cx0) * 0.3, y: ly - limitGap * 1.05, w: (cx1 - cx0) * 0.7 + pad * 0.2, h: limitGap };
   drawFitted(c, fitText(c, W.limit, limBox, { id: 'world/chorus/limit', family: 'Fraunces', weight: 800, maxSize: limitGap * 0.85, minSize: 9, maxLines: 1, upper: true, tracking: 0.08, align: 'right', valign: 'bottom', padding: 1 }));
