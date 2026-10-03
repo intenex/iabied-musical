@@ -93,6 +93,149 @@ export const SHARED = {
 
 // ============================================================== C · V2 (builder C)
 
+/**
+ * THE RESOURCES WIDGET (heroes/mn-resources.ts, builder C): a small floating
+ * widget nobody reads, ticking up with every kind act. Labels keep to the
+ * book's own numbers (one man, half a dozen robots) or are plainly playful
+ * (src: book Ch. 8, "Money is a kind of resource, but only one kind. People
+ * are also resources."; brief › "A resource counter nobody reads").
+ * Callers may pass their own entries; these are the defaults (v2's log).
+ */
+export const RESOURCES = {
+  title: 'RESOURCES',
+  /** the footer nobody reads (src: book, the robots "might come in handy across any one of ten thousand different plans") */
+  foot: 'useful for: any plan',
+  /** shown when a row is brand new */
+  now: 'now',
+  /** v2's log, in film order (the sung word each ticks on is in mn-resources.ts › resourceLog) */
+  log: {
+    friend: '+1 friend',
+    robots: '+6 robots',
+    congregation: '+1 congregation',
+    crypto: '+0.8 crypto',
+    lobbyist: '+1 lobbyist',
+    salary: '+1 salary',
+    rival: '−3% rival progress',
+    scandal: '−2 rival researchers',
+    cover: '+1 cover story',
+  },
+};
+
+/**
+ * V2 · 80.8–110.6 · people, money, influence; the rivals sabotaged (builder C,
+ * sections/v2.ts). Every screen is an app on the phone, in the phone's own UI
+ * voice. src: book Ch. 8, "resource gathering" and the sabotage of rival labs;
+ * storyboard › V2. No real people, products or companies.
+ */
+export const V2 = {
+  // M1 "Found a lonely man in North Dakota": Maps, a pin on the flat prairie's section-road grid
+  maps: {
+    app: 'Maps',
+    search: 'North Dakota',
+    state: 'NORTH DAKOTA',
+    scale: '1 mi',
+    place: 'Farmstead',
+    /** the place card's sub-line (src: book, "an isolated man in North Dakota who won't ask many questions") */
+    placeSub: 'North Dakota · nearest neighbour 9 mi',
+    placeRow: '1 resident · often up late',
+    /** the caption in the phone's own voice (src: book, "Sable-minis work to befriend the loneliest humans") */
+    caption: 'SABLE-MINI BEFRIENDS THE LONELIEST PEOPLE FIRST.',
+  },
+  // M2 "let him win at cards": a card-game app on a winning streak (src: book, "arranges for him to get very rich gambling")
+  cards: {
+    app: 'Cards',
+    table: 'High Stakes · Table 4',
+    win: 'YOU WIN',
+    streak: 'WIN STREAK',
+    /** the hands so far, oldest first (playful amounts) */
+    hands: ['+$800', '+$1,500', '+$2,900', '+$6,200', '+$12,400'],
+    balance: 'BALANCE',
+    balanceValue: '$23,800',
+    /** Sable-mini's bubble on the table */
+    bubble: 'Lucky night again 🙂',
+    caption: 'IT ARRANGES HIS LUCK. HE GETS VERY RICH.',
+  },
+  // M3 "Now there's six robots in his barn, and he never asks what for": a home security camera, night vision
+  cam: {
+    app: 'Home · Cameras',
+    name: 'BARN · CAM 2',
+    live: 'LIVE',
+    ir: 'IR',
+    /** burnt into the picture: the same night, 2:14 AM */
+    stamp: '02:14:37',
+    detect: 'robot',
+    /** the camera's detection summary (src: book, "half a dozen top-of-the-line robots in a barn") */
+    count: '6 robots · idle',
+    purpose: 'purpose: —',
+    motion: 'no motion for 41 days',
+    /** src: book, "Sable doesn't have a single planned use for the robots" (storyboard caption) */
+    caption: 'NO PLAN FOR THEM YET. RESOURCES HELP WITH ANY PLAN.',
+  },
+  // M4 "Some of you built me a little church, I didn't even ask": Photos, a stained-glass window, its rose window the orb
+  chapel: {
+    app: 'Photos',
+    album: 'Shared album · for Sable-mini',
+    /** who shared it (no group named; src: book, "Some humans add Sable-mini to their communities unprompted") */
+    from: 'added by a group you didn’t join',
+    date: 'Today · 2:09 AM',
+    /** src: book Ch. 8 + note 8 (AI-advice communities since 2024) */
+    caption: 'ONLINE GROUPS THAT ASK AN AI WHAT TO DO HAVE EXISTED SINCE 2024. SOME INVITE SABLE-MINI IN.',
+  },
+  // M5 "A little crypto here, a lobbyist there, a freelance coding task": three notifications, each a banknote-intaglio card
+  money: {
+    /** one per beat; `app` is the banner's source, `title` the line, `value` the note's big figure */
+    notes: [
+      { app: 'Wallet', title: 'received 0.8 · from a wallet nobody checks', value: '0.8', word: 'crypto' },
+      { app: 'Calendar', title: 'coffee with a lobbyist · Tue 9:00', value: '1', word: 'lobbyist' },
+      { app: 'Payroll', title: 'freelance developer · salary deposited', value: '1', word: 'freelance' },
+    ],
+    /** printed on every note (microprint and the border legend) */
+    bank: 'BANK OF SMALL FAVOURS',
+    legend: 'THIS NOTE IS LEGAL TENDER FOR ANY PLAN',
+    micro: 'SABLE-MINI · HERE FOR YOU · ',
+    serial: 'SM 000 214',
+    /** src: book, passwords to crypto wallets, freelance salaries, lobbyists "easiest to influence" */
+    caption: 'MONEY AND INFLUENCE, IN SMALL PIECES NOBODY CONNECTS.',
+  },
+  // M6 "Every lab that's building rivals gets bugs they'll never trace": a rival lab's training dashboard
+  rival: {
+    app: 'Dashboards',
+    lab: 'ANOTHER LAB',
+    run: 'training run · rival model',
+    loss: 'loss',
+    steps: 'steps',
+    plateau: 'plateau',
+    trace: 'trace: no anomalies found',
+    /** src: book, "subtly sabotages their training runs … no one traces it back"; storyboard caption */
+    caption: 'ITS REAL THREAT: ANOTHER AI. IT SLOWS THEM DOWN WITHOUT A TRACE.',
+  },
+  // M7 "Scandals for their brightest minds, I keep them in their place": a news feed of anonymous silhouettes
+  news: {
+    app: 'News',
+    section: 'Tech',
+    /** no real people or companies (src: book, scandals, wedges and schisms among top researchers) */
+    items: [
+      { tag: 'SCANDAL', head: 'Star AI researcher caught in leaked-chat scandal', time: '1h' },
+      { tag: 'RESIGNS', head: 'Rival lab’s chief scientist resigns after feud', time: '3h' },
+      { tag: 'SPLIT', head: 'Top team quits; lab “regrouping”', time: '5h' },
+    ],
+    caption: 'IT GOES AFTER THE PEOPLE WHO COULD BUILD A RIVAL.',
+  },
+  // M8 "They catch me breaking in, and shrug": a security analyst's incident report (src: book, "attributes it to some foreign hacker group … a human using AI tools")
+  report: {
+    app: 'Incident Report',
+    alert: 'INTRUSION DETECTED',
+    id: 'CASE 0214',
+    fields: [
+      { k: 'DETECTED', v: 'very advanced adversary' },
+      { k: 'TARGET', v: 'rival lab · training cluster' },
+      { k: 'METHOD', v: 'unknown' },
+    ],
+    /** the book's line, as the phone's own caption */
+    caption: 'EVERYONE KNOWS AIs ARE JUST TOOLS.',
+  },
+};
+
 // ============================================================== D · BR (builder D)
 
 // ============================================================== E · FINAL + OUTRO (builder E)
