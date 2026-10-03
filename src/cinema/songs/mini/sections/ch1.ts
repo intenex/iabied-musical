@@ -1,37 +1,26 @@
-import * as THREE from 'three';
-import type { CinemaSection, SectionCtx } from '../../../song.ts';
-import type { SubFrame } from '../../../cinema.ts';
-import { CHORUS } from '../look.ts';
-import { Crowd, chorusTimes, chorusState, type ChorusTimes } from '../../../heroes/mn-chorus.ts';
+import { hookSection } from './ch1-hook.ts';
+import { ch1Times } from './ch1-time.ts';
+import { CH1 } from '../copy.ts';
 
-/** CH1 (builder B): WORK IN PROGRESS — the crowd of phones on its own while the hook is built. */
-interface State { crowd: Crowd; T: ChorusTimes }
-const ST = new WeakMap<SectionCtx, State>();
-const section: CinemaSection = {
-  async setup(ctx) {
-    const crowd = await Crowd.create(ctx.cin, {});
-    ctx.group.add(crowd.group);
-    ST.set(ctx, { crowd, T: chorusTimes(ctx, 'ch1') });
-  },
-  update(ctx: SectionCtx, sub: SubFrame) {
-    const st = ST.get(ctx)!;
-    const t = sub.t;
-    const dbg = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('mnbcam') : null;
-    if (dbg === 'win') {
-      const ws = st.crowd.windows({ facing: new THREE.Vector3(0, 30, 200), near: new THREE.Vector3(0, 20, 60), max: 8 });
-      const f = st.crowd.windowFrame(ws[Number(new URLSearchParams(location.search).get('mnbw') ?? 0)]);
-      const pos = f.center.clone().addScaledVector(f.normal, 7).addScaledVector(f.right, 2.5).add(new THREE.Vector3(0, -1.5, 0));
-      ctx.cin.shot(pos, f.center, { fov: 30, aperture: 0 });
-    } else {
-      const v = st.crowd.view((dbg as 'over') ?? 'skyline', ctx.cin.portrait);
-      ctx.cin.shot(v.pos, v.target, { fov: v.fov, aperture: 0 });
-    }
-    const c = chorusState(st.T, t);
-    st.crowd.update(ctx.cin, { t, breath: ctx.clock.audio.kickP(t, 0.25), taps: [{ t0: c.ripple.t0, origin: { x: -40, z: 120 } }] });
-    ctx.cin.scene.background = new THREE.Color(0, 0, 0);
-    ctx.cin.grade.bloom = 0.6;
-    ctx.cin.grade.grain = 0.08;
-  },
-  lyrics: () => ({ ...CHORUS }),
-};
-export default section;
+/**
+ * CH1 · ≈51.1 → 80.8 · THE HOOK (builder B). "Sable-mini (mini), in your
+ * pocket / I'm here for you, I'm here for you / Sable-mini (mini), I'm just a
+ * tool (just a tool) / Everybody knows that AIs are just tools / I'm here for
+ * you. … I'm here for you."
+ * The choreography and its shots live in ch1-hook.ts (shared with ch2); this
+ * file sets ch1's own words and crowd: half the city's windows lit, one ripple
+ * of the chip's ✓ ("a thousand phones tap it"), and the post-chorus drift from
+ * window to window. Storyboard: docs/storyboard-11.md (CH1). Edit map: ../EDIT.md (B).
+ */
+export default hookSection({
+  id: 'ch1',
+  times: ch1Times,
+  /** share of the city's windows lit by the orb once she's sung "I'm here for you" */
+  lit: 0.5,
+  /** extra ✓ ripples after the first (crowd coords, delay s) */
+  rippleOrigins: [],
+  tally: CH1.tally,
+  news: CH1.news,
+  resources: false,
+  drift: true,
+});

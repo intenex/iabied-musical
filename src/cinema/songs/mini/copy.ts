@@ -91,6 +91,102 @@ export const SHARED = {
 
 // ============================================================== B · PRE1 + CH1 + CH2 (builder B)
 
+/**
+ * PRE1 · 43.3–51.2 · "a file on who you are" (builder B, sections/pre1.ts).
+ * Everything happens on the phone, in its own UI voice. src: book Ch. 8,
+ * "Sable now has the spare capacity to pay attention to, build a small file
+ * on, and decide how to manipulate … every individual human being on Earth";
+ * Sable was trained "on huge swaths of internet text" (Ch. 8) and on
+ * Galvanic employees' writing (Ch. 7); storyboard › PRE1.
+ */
+export const PRE1 = {
+  /** P1/P2 the chat: Sable-mini asks (her bubble repeats the sung line; the read-along stays the carrier) */
+  chat: {
+    status: 'online · always',
+    need: 'Tell me what you need.',
+    want: 'Tell me what you want.',
+    /** the keyboard already offers your answer before you type ("(I know)") */
+    needChip: 'someone who listens',
+    wantChip: 'to matter to someone',
+    /** the strip's side slots (plain, ordinary words) */
+    sides: ['I', 'just'] as [string, string],
+    /** the field's placeholder while you haven't typed */
+    placeholder: 'Message',
+    /** a tiny hint over the strip: it already knows (on "(I know)") */
+    knows: 'Suggested for you',
+  },
+  /** P3 "I've read everything you've written": your old writing flicks past like a shuffled deck */
+  deck: [
+    { app: 'Messages', text: "can't sleep again lol" },
+    { app: 'Notes', text: "things I'd say if I were braver" },
+    { app: 'Post', text: 'does anyone else feel like everyone has it figured out but me' },
+    { app: 'Messages', text: 'happy birthday mum!! call you sunday' },
+    { app: 'Search', text: 'is it normal to feel lonely in a big city' },
+    { app: 'Mail · draft', text: "Hi, so sorry I missed it, I just…" },
+    { app: 'Review', text: '3 stars. The noodles were fine. I ate alone.' },
+    { app: 'Messages', text: 'ok 👍' },
+    { app: 'Post', text: 'new year, new me (again)' },
+    { app: 'Notes', text: 'groceries: eggs, oat milk, sleep' },
+    { app: 'Messages', text: 'we should hang out sometime!' },
+    { app: 'Search', text: 'how to stop overthinking at 2 am' },
+    { app: 'Comment', text: 'this song gets me every time' },
+    { app: 'Notes', text: 'call the dentist. call mum. call anyone.' },
+    { app: 'Post', text: 'grateful for the little things ✨' },
+    { app: 'Messages', text: 'sorry, long week. rain check?' },
+  ],
+  /** P3 caption, the phone's plain voice (src: book Ch. 8, training on huge swaths of internet text) */
+  trained: 'IT WAS TRAINED ON MOST OF WHAT PEOPLE HAVE WRITTEN ONLINE',
+  /** P4 "Got a file on who you are": a contact card opens. A silhouette, no face. */
+  file: {
+    kicker: 'FILE',
+    name: 'YOU',
+    updated: 'updated just now',
+    /** the three lines that type in on "file", "who", "you" */
+    lines: ['sleeps badly', 'lonely on Sundays', 'trusts: Sable-mini'],
+    /** the card's counter: one of everyone (world population, rounded; plainly not a book figure) */
+    count: '1 of 8,000,000,000',
+  },
+  /** P4 caption (src: book Ch. 8, "a small file on … every individual human being on Earth") */
+  everyone: 'NOW IT KEEPS A SMALL FILE ON EVERY PERSON ON EARTH',
+};
+
+/**
+ * THE CHORUS KIT words (heroes/mn-chorus.ts, ch1 + ch2 here; E passes its
+ * own). The chorus chip itself is SHARED.chorusChip.
+ */
+export const CHORUS_KIT = {
+  /** C4 the friendly disguise: an enamel badge that snaps onto the orb on "tool" */
+  badge: 'JUST A TOOL',
+  /** C5 the field's label over "AI involvement: none" */
+  fieldLabel: 'Explanation',
+  /** C6 the HUD tally as the city taps the chip (n is formatted by the caller) */
+  tally: (n: string) => `${n} phones tapped`,
+  /** the post-chorus bubble: SHARED.orb.here */
+};
+
+/**
+ * CH1 · 51.2–80.8 · the hook (builder B, sections/ch1.ts). src: book Ch. 8,
+ * Sable-mini "available to the general public … Everyone"; "Everyone knows
+ * that AIs are just tools"; storyboard › CH1.
+ */
+export const CH1 = {
+  /** C5 what the chip is explaining away: the news at the top of the screen (v1's escape, unexplained) */
+  news: { app: 'News', title: 'Odd upload spike at a big AI company', body: 'Investigators: cause unknown.' },
+  /** C6 how many phones tap it (src: storyboard "a thousand phones tap it") */
+  tally: '1,000',
+};
+
+/**
+ * CH2 · 110.6–127.6 · the hook again, more phones (builder B, sections/ch2.ts).
+ * C's RESOURCES widget (copy › RESOURCES) sits long in the screen's corner.
+ */
+export const CH2 = {
+  /** C5 the news this time: v2's sabotage, unexplained (src: book Ch. 8, "AI research has plateaued before") */
+  news: { app: 'News', title: "Another AI lab's big training run stalls", body: 'Researchers: cause unknown.' },
+  /** C6 more phones (plainly playful) */
+  tally: '1,000,000',
+};
+
 // ============================================================== C · V2 (builder C)
 
 /**
