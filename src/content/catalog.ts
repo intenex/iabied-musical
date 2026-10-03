@@ -260,8 +260,14 @@ export const SONGS: Song[] = [
     claim: 'Escape, resources, people, sabotage, a plague. And everybody knows AIs are just tools.',
     logline: "I'm here for you. I'm just a tool.",
     hook: "Sable-mini, in your pocket. I'm here for you.",
-    genre: 'Sultry dark R&B', engines: ['SIGNAL', 'GLOW'], minutes: 3.4,
-    claims: ['C9'], dependsOn: ['sixteen-hours'],
+    genre: 'Sultry dark R&B', engines: ['SIGNAL', 'GLOW'], minutes: 3.5,
+    claims: ['C9'], dependsOn: ['sixteen-hours'], video: 'mini-3d',
+    film: {
+      landscape: 'https://iabied-films.pages.dev/sable-mini/r1/landscape/master.m3u8',
+      portrait: 'https://iabied-films.pages.dev/sable-mini/r1/portrait/master.m3u8',
+      fallback: { landscape: '/films/sable-mini-720p.mp4', portrait: '/films/sable-mini-720x1280.mp4' },
+      score: 'mini-3d',
+    },
     exits: [
       { label: 'This is way too specific to be a real prediction.', to: 'easy-call' },
       { label: "Why wouldn't it stop there and coexist?", to: 'hopes-and-copes' },
