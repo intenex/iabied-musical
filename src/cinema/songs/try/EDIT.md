@@ -24,6 +24,25 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 + PRE (builder A)
 
+Sections: `sections/intro.ts`, `v1.ts`, `pre.ts`; word times: `sections/a-time.ts` (every hit keyed by line text + word). Words: `copy.ts` › A block (`FT_PAGE`, `FT_GAP`, and the sections' own exports). Shot tables and recipes: coming with the sections.
+
+### Shared hero: THE PAGE (`heroes/ft-page.ts`)
+Centimetres. World: desk top y = 0, the pad centred at the origin, its top edge toward −z. **Page-local** (`page.sheet`; every page call uses it): origin at the sheet's centre, x right, y up the page, z out of the paper; 30 × 38 cm; THE GAP is x = 0. Anchors: `PAGE.left/right/lineTop/header/counterL/counterR/content`.
+- `const page = await FtPage.create(cin, { lampOn })`; `ctx.group.add(page.group)`; `page.update(t)` every sub-frame; `deskGrade(cin.grade)`.
+- `page.framing('page'|'left'|'right'|'line'|'lineDown'|'header'|'top'|'counterL'|'counterR', portrait)` → `{ pos, target, fov }`.
+- `page.point(x, y, z?)` → world point on the cockled sheet.
+- `page.ink(text | strokes, { x, y, size, t0, t1, color, weight, align, rot, until })` → the pen draws it (block capitals in the single-stroke font, or your own `[x, y][][]` polylines in page cm). `ink.penAt(t)`; `page.penFollow(ink)`; `page.penRest(x, y, rot, t)`.
+- `page.stamp(text | canvas, { x, y, w, h, t, rot, color, tool, until })` → a rubber-stamp impression landing at `t` (`tool: true` brings the wooden stamp down); `stamp.impact(t)` for camera shake.
+- `page.paper(canvas | draw(c, w, h), { x, y, w, h, rot, t, until, tape, stock })` → a clipping/card dropping onto the page and taped down; `paper.tex.needsUpdate = true` after redrawing.
+- `page.tape({ x, y, len, rot, t })`, `page.writeHeader(t0, t1)`, `page.turn(t0, dur)`, `page.lamp(t)`.
+- `ftRedLine({ height, width, labels, glow })` → the red line hanging in the world, BEFORE/AFTER at its top (its own units).
+
+### Shared hero: THE COUNTERS AND THE HAND (`heroes/ft-gap.ts`)
+- `const gap = await FtGap.create(cin, { hand? })`; `gap.placeOn(page)` (sits them at `PAGE.counterL/R`); `gap.update(t)`.
+- `gap.left` / `gap.right` are `FtCounter`s: `click(t, value?)`, `spin(t0, t1, from, to, ease?)`, `relabel(t, text)`, `value(t)`, `anchor('window'|'plate'|'plunger'|'top')`. Local frame cm, +y up, +z the window side. Right counter: red plate, 4 wheels, no reset knob (`NO RESET`).
+- `FtHand.create(cin, { scale: 100 })`: `hand.plan({ from, to, t0, t1, t2, t3, prop: 'wrench', release, lose })`, `hand.update(t)`, `hand.tip(t)`. `buildWrench()` → a 15 cm chrome wrench.
+
+
 ## B · CH1 + CH2 (builder B)
 
 **The chorus kit** `src/cinema/heroes/ft-chorus.ts` (shared; E reuses it in the final). Full API in the file header; summary:
