@@ -179,7 +179,7 @@ const section: CinemaSection = {
         phone.update(t, { pose: 'held', thumb });
         const C = F4[k];
         const u = easeInOutCubic(seg(t, b.f4, b.f5));
-        phoneShot(cin, phone, { v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 28, align: 0.9, shake: 0.004, t, seed: 5 });
+        phoneShot(cin, phone, { v: C.v, size: lerp(C.size[0], C.size[1], u), fov: 28, align: 0.9, shake: 0.004, t, seed: 5, aperture: 0.004 });
       }
       cin.scene.background = new THREE.Color('#030205');
       Object.assign(g, { ...ROOM_GRADE, lift: [...ROOM_GRADE.lift] as [number, number, number] });

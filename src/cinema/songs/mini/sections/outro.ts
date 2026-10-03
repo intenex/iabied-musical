@@ -73,6 +73,8 @@ const O3_PUSH = 2.2;
 /** O4: pulling back from the chat while the dots go on (size, v start → end) */
 const O4 = { l: { a: [520, 0.5], b: [940, 0.5], right: 0.15 }, p: { a: [640, 0.5], b: [1040, 0.5], right: 0 } };
 const DIM = 0.32;
+/** O3–O4: the chat's brightness (lower than the lock screen's so the pearl bubbles' ink doesn't wash out in the bloom) */
+const CHAT_BRIGHT = 0.72;
 /** O5: the light goes out over this window (s before the end card) */
 const DARK = { from: 2.4, to: 0.6 };
 /** O5: the screen's brightness as it lies face down (the light that leaks round the edges) */
@@ -84,9 +86,9 @@ const DAY = { O1: 1, O3: 1, O4: 0.9, O5: 0.5 };
 /** where the read-along sits per shot (fraction of frame height; x and width fractions of the frame width) */
 const LYRIC: Record<Shot, { l: LyricLook; p: LyricLook }> = {
   O0: { l: { place: 0.86 }, p: { place: 0.84 } },
-  O1: { l: { place: 0.5, x: 0.27, width: 0.36 }, p: { place: 0.93 } },
-  O3: { l: { place: 0.5, x: 0.27, width: 0.36, mode: 'quiet' }, p: { place: 0.3, mode: 'quiet' } },
-  O4: { l: { place: 0.5, x: 0.27, width: 0.36 }, p: { place: 0.28 } },
+  O1: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.93 } },
+  O3: { l: { place: 0.5, x: 0.21, width: 0.32, mode: 'quiet' }, p: { place: 0.3, mode: 'quiet' } },
+  O4: { l: { place: 0.5, x: 0.21, width: 0.32 }, p: { place: 0.28 } },
   O5: { l: { place: 0.82 }, p: { place: 0.8 } },
   O6: { l: { place: 0.86 }, p: { place: 0.84 } },
 };
@@ -207,12 +209,12 @@ const section: CinemaSection = {
       const sc = stripCenter();
       const come = smooth(seg(t, T.cancerEnd + 0.5, T.cancerEnd + 1.6));
       const thumb = { x: lerp(340, sc.x + 40, come), y: lerp(760, sc.y + 4, come), lift: lerp(10, 5, come) + 0.8 * Math.sin(t * 2.1) * come };
-      phone.update(t, { pose: 'held', thumb });
+      phone.update(t, { pose: 'held', thumb, bright: CHAT_BRIGHT });
       const C = O3[k];
       const u = easeInOutCubic(seg(t, T.cancerEnd, T.cancerEnd + O3_PUSH));
       phoneShot(cin, phone, { size: lerp(C.a[0], C.b[0], u), v: lerp(C.a[1], C.b[1], u), fov: 30, right: C.right, align: 0.85, shake: 0.004, t, seed: 23 });
     } else if (shot === 'O4') {
-      const bright = lerp(1, DIM, smooth(seg(t, T.hereEnd + 0.3, T.hereEnd + 1.2)));
+      const bright = lerp(CHAT_BRIGHT, DIM, smooth(seg(t, T.hereEnd + 0.3, T.hereEnd + 1.2)));
       phone.update(t, { pose: 'held', bright, rest: { x: 330, y: 700, lift: 9 } });
       const C = O4[k];
       const u = easeInOutCubic(seg(t, b.o4, b.o5));
