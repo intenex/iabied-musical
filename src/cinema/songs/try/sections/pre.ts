@@ -8,9 +8,9 @@ import { PRE } from '../copy.ts';
 import { FtPage, deskGrade, FT_CAM, warpZ, type Stamp } from '../../../heroes/ft-page.ts';
 import { FtGap, buildWrench } from '../../../heroes/ft-gap.ts';
 import { preTimes, v1Times, introTimes, type PreTimes } from './a-time.ts';
-import { region, blend, handheld, apply, type View } from './a-cam.ts';
+import { region, blend, handheld, apply, push, punch, type View } from './a-cam.ts';
 import { aTries } from './a-tries.ts';
-import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMaterial, glowSprite } from './a-art.ts';
+import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMaterial, hazeSprite, hazeMaterial } from './a-art.ts';
 
 /**
  * PRE-CHORUS · 23.3–35.7 · "Before, the AI's small and weak…" (builder A).
@@ -22,9 +22,11 @@ import { slipDraw, checklistDraw, rackStrokes, tubeStrokes, tickStrokes, glowMat
  * Shots (chosen by the FRAME's time):
  *   S1  → "After"     LEFT: a datacenter rack drawn in pen, a small blue glow inside on "AI's"; test tubes, the
  *                     wrench; WEAK · CONTAINED · FIXABLE stamped on "weak"
- *   S2  → "Every"     the whole lower page: on the right, the same glow, vast, from "After"; SMARTER THAN US ·
- *                     CAN'T BE CORRECTED on "smarter"; the hand reaches across the line with the wrench on "too
- *                     late", lets go (the wrench slips into the glow and is gone), and comes back empty by "ways"
+ *   S2  → "Every"     RIGHT: the same rack, vast, inked across the right half from "After", the glow filling it
+ *                     (light standing off the paper, a pool of blue on it); SMARTER THAN US · CAN'T BE CORRECTED on
+ *                     "smarter". S2b from "all": the reach, lit from the lamp's side, the hand crossing the line with
+ *                     the wrench; S2c on "change": an insert as the wrench slips out of the fingers into the blue and
+ *                     is gone; S2d: the hand comes back empty by "ways"
  *   S3  → "Only"      LEFT: checklists land one per beat, every box ticked; PASSED on "before"; then the camera
  *                     pans right on "side": the right side is blank, and the slip lands
  *   S4  → end         a hard push into the right counter: TRY 1 OF 1, a jolt on "counts"
@@ -47,13 +49,30 @@ const DIM_SMALL = 0.3;
 /** the glows' light on the paper */
 const SMALL_LIGHT = 6;
 const BIG_LIGHT = 30;
-const DIM_BIG = 0.82;
-const BIG_GLOW = { x: 7.6, y: -7.0, size: 30, gain: 0.2, layers: 5, rise: 1.2 };
-const AFTER_STAMP = { x: 7.3, y: -1.2, w: 12.4, h: 1.6, rot: 0.015 };
+const DIM_BIG = 0.62;
+/** the vast rack: the small one's drawing, 2.4× (page cm, bottom-left corner), inked fast from "After" */
+const BIG_RACK = { x: 1.6, y: -17.2, w: 12.0, h: 20.2 };
+/** the vast glow: light standing off the paper (camera-facing haze layers) and a pool of blue on it */
+const BIG_GLOW = { x: 7.6, y: -7.0, size: 34, gain: 0.24, layers: 6, rise: 1.6, back: 11, pool: { w: 26, h: 34, gain: 0.38 } };
+/** stamped across the vast rack on "smarter" (the camera crash-zooms onto it) */
+const AFTER_STAMP = { x: 7.4, y: -1.2, w: 13.0, h: 2.0, rot: 0.02 };
+/** S2a's crash zoom onto the label (page cm framed) */
+const LABEL_CAM = { cx: 7.4, cy: -1.6, w: 15.5, h: 6.0, tilt: 0.7, yaw: -0.22 };
 /** the reach (page-local cm): from off the bottom-left into the glow */
 const REACH = { from: new THREE.Vector3(-36, -6, 4.6), to: new THREE.Vector3(-7, -6, 4.2) };
-/** S2: the profile across the line, low, from the reader's side (page cm) */
-const S2_CAM = { l: { pos: [-4, -30, 14], tgt: [4, -6, 2.4], fov: 32 }, p: { pos: [-3, -40, 20], tgt: [3.5, -6, 3.0], fov: 46 } };
+/** a warm light from the lamp's side on the reaching hand (so it reads as skin, not a silhouette) */
+const HAND_LIGHT = { pos: new THREE.Vector3(-26, -34, 30), intensity: 2600, angle: 0.32 };
+/** S2 cameras (page cm): the vast side (from the left, across the line); the reach (3/4 from the front) */
+const S2_CAM = {
+  vast: { l: { pos: [-9, -30, 23], tgt: [6.2, -3.5, 2.6], fov: 34 }, p: { pos: [-6, -34, 38], tgt: [6.0, -4.5, 1.5], fov: 50 } },
+  reach: { l: { pos: [-3, -27, 11], tgt: [2.5, -6, 4.4], fov: 31 }, p: { pos: [-2, -36, 15], tgt: [2.8, -6, 4.8], fov: 46 } },
+};
+/** S2c, the insert on the release: the lens's offset from where the wrench is let go (page cm), its fov, how far
+ *  it drifts after the wrench (cm), and how long it holds after "change" (s) */
+const INSERT = { off: [-2.0, -12.0, 2.6], ahead: 5.0, fovL: 26, fovP: 38, lead: 3.0 };
+const INSERT_LEN = 0.62;
+/** the kick's crash zoom (share of the distance) */
+const KICK_PUNCH = 0.04;
 /** checklists: centres and tilts; they land on P3's words in order */
 const CHECKS = [
   { x: -7.6, y: -5.6, rot: 0.06 },
@@ -75,6 +94,9 @@ interface St {
   bigLight: THREE.PointLight;
   wrench: THREE.Group;
   stamps: Stamp[];
+  pool: THREE.Mesh;
+  handLight: THREE.SpotLight;
+  release: THREE.Vector3;
 }
 const ST = new WeakMap<SectionCtx, St>();
 
@@ -108,7 +130,10 @@ export function prePage(page: FtPage, T: PreTimes) {
     page.ink(st, { t0: T.small + i * 0.12, t1: T.small + 0.35 + i * 0.12, weight: 0.035, color: 'blue' });
   });
   stamps.push(page.stamp(PRE.before.label, { ...BEFORE_STAMP, t: T.weak, tool: true, seed: 5, hover: 6 }));
-  // S2: the vast glow's label (the glow itself is 3D)
+  // S2: the same rack, vast, on the right (gone with the glow: the right side is blank when the tests begin);
+  // the label on "smarter" (the glow itself is 3D)
+  const big = rackStrokes(BIG_RACK.w, BIG_RACK.h).map((s) => s.map(([x, y]) => [x + BIG_RACK.x, y + BIG_RACK.y] as [number, number]));
+  page.ink(big, { t0: T.p2 - 0.05, t1: T.smarter - 0.02, weight: 0.085, liftCost: 0.08, until: T.p3 - 0.1 });
   stamps.push(page.stamp(PRE.after.label, { ...AFTER_STAMP, t: T.smarter, seed: 9, until: T.p3 - 0.08 }));
 
   // S3: checklists, every box ticked
@@ -160,10 +185,11 @@ const section: CinemaSection = {
     // the vast glow: camera-facing layers of light standing over the right half (it reads from any angle)
     const big = new THREE.Group();
     for (let k = 0; k < BIG_GLOW.layers; k++) {
-      const sp = glowSprite(BIG_GLOW.gain * (1 - k * 0.12));
+      const sp = hazeSprite(BIG_GLOW.gain * (1 - k * 0.1));
       const sz = BIG_GLOW.size * (1 - k * 0.15);
       sp.scale.set(sz, sz, 1);
-      sp.position.set((k % 2 ? 1 : -1) * k * 0.8, (k % 3) * 0.6, 1 + k * BIG_GLOW.rise);
+      // standing at the back of the rack and rising (so the rack's ink reads dark against it)
+      sp.position.set((k % 2 ? 1 : -1) * k * 0.9, BIG_GLOW.back + (k % 3) * 0.8, 2 + k * BIG_GLOW.rise);
       big.add(sp);
     }
     big.position.set(BIG_GLOW.x, BIG_GLOW.y, warpZ(BIG_GLOW.x, BIG_GLOW.y));
@@ -171,12 +197,26 @@ const section: CinemaSection = {
     const bigLight = new THREE.PointLight(0x3d7bff, 0, 0, 1.6);
     bigLight.position.set(BIG_GLOW.x, BIG_GLOW.y, 9);
     page.sheet.add(bigLight);
+    // the pool of blue on the paper (additive, soft-edged), under the rack's ink
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(BIG_GLOW.pool.w, BIG_GLOW.pool.h), hazeMaterial(BIG_GLOW.pool.gain));
+    pool.position.set(BIG_GLOW.x, BIG_GLOW.y, warpZ(BIG_GLOW.x, BIG_GLOW.y) + 0.03);
+    pool.renderOrder = 4;
+    page.sheet.add(pool);
+    // the warm light on the reach (from the lamp's side, over the reader's left shoulder)
+    const handLight = new THREE.SpotLight(0xffd8b0, 0, 0, HAND_LIGHT.angle, 0.9, 2);
+    handLight.position.copy(HAND_LIGHT.pos);
+    handLight.target.position.copy(REACH.to).add(new THREE.Vector3(6, 0, 0));
+    page.sheet.add(handLight, handLight.target);
+    const release = new THREE.Vector3();
     if (gap.hand) {
       page.sheet.add(gap.hand.group);
       gap.hand.plan({ from: REACH.from, to: REACH.to, t0: T.all - 0.35, t1: T.late + 0.3, t2: T.change + 0.35, t3: T.ways + 0.3, prop: 'wrench', release: T.change, lose: true, up: new THREE.Vector3(0, 0, 1) });
+      // where the wrench is let go (page-local: the hand lives on page.sheet), for the insert's lens
+      gap.hand.update(T.change - 0.01);
+      release.copy(gap.hand.wrench.position);
     }
 
-    ST.set(ctx, { T, page, gap, small, big, smallLight, bigLight, wrench, stamps });
+    ST.set(ctx, { T, page, gap, small, big, smallLight, bigLight, wrench, stamps, pool, handLight, release });
   },
 
   update(ctx, sub: SubFrame) {
@@ -201,6 +241,17 @@ const section: CinemaSection = {
     s.big.scale.setScalar(0.3 + 0.7 * bk);
     s.big.children.forEach((m, k) => (((m as THREE.Sprite).material as THREE.SpriteMaterial).opacity = bk * (0.85 + 0.15 * Math.sin(t * 3.1 + k))));
     s.bigLight.intensity = BIG_LIGHT * bk;
+    s.pool.visible = bk > 0;
+    (s.pool.material as THREE.MeshBasicMaterial).opacity = bk;
+    s.handLight.intensity = HAND_LIGHT.intensity * seg(t, T.all - 0.4, T.all) * (1 - seg(t, T.ways + 0.2, T.p3));
+    // the wrench, let go, is swallowed by the blue
+    if (s.gap.hand) {
+      const k = seg(t, T.change, T.change + 0.7);
+      s.gap.hand.wrench.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshPhysicalMaterial | undefined;
+        if (m?.emissive) m.emissive.setRGB(0.15 * k, 0.35 * k, 1.1 * k);
+      });
+    }
     // the page wrench is the one in the hand from the reach on
     s.wrench.visible = t < T.p2 - 0.08;
 
@@ -214,9 +265,30 @@ const section: CinemaSection = {
       const b = region(page, cin, -8.2, -6.8, 11.6, 11.6, { tilt: 0.42, yaw: -0.04, fovL: 32, fovP: 52 });
       v = blend(a, b, t, sh.a, sh.b);
     } else if (sh.s === 'S2') {
-      const c = cin.portrait ? S2_CAM.p : S2_CAM.l;
-      const drift = minJerk(seg(t, sh.a, sh.b));
-      v = { pos: page.point(c.pos[0] - 1.5 + 3 * drift, c.pos[1], c.pos[2]), target: page.point(c.tgt[0], c.tgt[1], c.tgt[2]), fov: c.fov };
+      // sub-shots by the FRAME's time: the vast side → the reach → the insert on the release → back, empty
+      const ft = sub.frameT;
+      const P = (c: { pos: number[]; tgt: number[]; fov: number }, dx = 0): View => ({ pos: page.point(c.pos[0] + dx, c.pos[1], c.pos[2]), target: page.point(c.tgt[0] + dx * 0.5, c.tgt[1], c.tgt[2]), fov: c.fov });
+      if (ft < T.all - 0.25) {
+        // the vast side, then a crash zoom onto SMARTER THAN US · CAN'T BE CORRECTED as it slams
+        const c = cin.portrait ? S2_CAM.vast.p : S2_CAM.vast.l;
+        const wide = P(c, -1.5 + 2 * minJerk(seg(t, sh.a, T.all)));
+        const L = LABEL_CAM;
+        const lab = push(region(page, cin, L.cx, L.cy, L.w, L.h, { tilt: L.tilt, yaw: L.yaw, fovL: 32, fovP: 48 }), t, T.smarter, T.all, 0.06);
+        v = blend(wide, lab, t, T.smarter - 0.04, T.smarter + 0.12);
+      } else if (ft < T.change - 0.06) {
+        const c = cin.portrait ? S2_CAM.reach.p : S2_CAM.reach.l;
+        v = P(c, 2 * minJerk(seg(t, T.all - 0.25, T.change)));
+      } else if (ft >= T.change + INSERT_LEN) {
+        // S2d: follow the empty hand back across the line (and hold on the line as it leaves)
+        const c = cin.portrait ? S2_CAM.reach.p : S2_CAM.reach.l;
+        const wristX = REACH.to.x + (REACH.from.x - REACH.to.x) * minJerk(seg(t, T.change + 0.35, T.ways + 0.3));
+        v = P(c, Math.max(-6, wristX - REACH.to.x + 2));
+      } else {
+        const o = INSERT.off;
+        const tgt = s.release.clone().add(new THREE.Vector3(INSERT.ahead + INSERT.lead * minJerk(seg(t, T.change - 0.06, T.change + INSERT_LEN)), 0, -1.0));
+        v = { pos: page.point(tgt.x + o[0], tgt.y + o[1], tgt.z + o[2] - warpZ(tgt.x + o[0], tgt.y + o[1])), target: page.point(tgt.x, tgt.y, tgt.z - warpZ(tgt.x, tgt.y)), fov: cin.portrait ? INSERT.fovP : INSERT.fovL };
+        ap = 0.22;
+      }
     } else if (sh.s === 'S3') {
       const a = region(page, cin, -7.4, -6.4, 13.6, 12.4, { tilt: 0.4, fovL: 32, fovP: 52 });
       const b = region(page, cin, 7.2, -6.2, 13.6, 12.4, { tilt: 0.42, yaw: -0.05, fovL: 32, fovP: 52 });
@@ -230,6 +302,8 @@ const section: CinemaSection = {
       v.pos.lerp(v.target, 0.12 * seg(t, T.counts, sh.b));
       ap = 0.05;
     }
+    // the kicks crash-zoom the lens (not in the insert); the stamps hit harder
+    if (ap < 0.2) v = punch(v, Math.max(kick, impact * 1.6), KICK_PUNCH);
     v = handheld(v, t, 0.06 + 0.15 * impact + (sh.s === 'S4' ? 0.25 * Math.exp(-Math.max(0, t - T.counts) / 0.12) * (t > T.counts ? 1 : 0) : 0), kick * 0.6, 5);
     apply(cin, v, { aperture: ap });
     deskGrade(cin.grade, 1);

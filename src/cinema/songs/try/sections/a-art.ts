@@ -629,3 +629,41 @@ export function glowSprite(gain = 1) {
   s.renderOrder = 9;
   return s;
 }
+
+/**
+ * The vast glow's haze: a gaussian of machine blue with no edge at all (it reaches zero well inside the
+ * texture), mottled a little as if the light came through something grown, not built.
+ */
+let hazeTex: THREE.CanvasTexture | null = null;
+export function hazeTexture() {
+  if (hazeTex) return hazeTex;
+  const N = 512;
+  const [cv, c] = mkCanvas(N, N);
+  const img = c.createImageData(N, N);
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const u = (x / N) * 2 - 1, v = (y / N) * 2 - 1;
+      const r = Math.hypot(u, v);
+      const fall = Math.max(0, Math.exp(-r * r * 4.2) - Math.exp(-4.2 * 0.9 * 0.9)) / (1 - Math.exp(-4.2 * 0.9 * 0.9));
+      const mottle = 0.78 + 0.22 * (vnoise2(x / 38, y / 38, 7) * 0.6 + vnoise2(x / 11, y / 11, 8) * 0.4);
+      const core = Math.exp(-r * r * 30);
+      const i = (y * N + x) * 4;
+      img.data[i] = Math.round(70 + 150 * core);
+      img.data[i + 1] = Math.round(125 + 95 * core);
+      img.data[i + 2] = 255;
+      img.data[i + 3] = Math.round(255 * Math.min(1, fall * mottle));
+    }
+  c.putImageData(img, 0, 0);
+  hazeTex = mkTexture(cv);
+  return hazeTex;
+}
+export function hazeMaterial(gain = 1) {
+  return new THREE.MeshBasicMaterial({ map: hazeTexture(), color: new THREE.Color(gain, gain, gain), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+}
+/** the haze as a camera-facing sprite (light with volume, standing off the page) */
+export function hazeSprite(gain = 1) {
+  const m = new THREE.SpriteMaterial({ map: hazeTexture(), color: new THREE.Color(gain, gain, gain), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  const s = new THREE.Sprite(m);
+  s.renderOrder = 9;
+  return s;
+}
