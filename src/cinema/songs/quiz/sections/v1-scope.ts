@@ -272,7 +272,7 @@ export class Scope {
   }
 
   /** repaint the CRT and the readout for frame time t (call from prepare) */
-  draw(t: number, s: { decoded: number; ch2: number; trace: number }) {
+  draw(t: number, s: { decoded: number; ch2: number; trace: number; readout?: boolean }) {
     const { c, cv } = this.crt;
     const W = cv.width;
     const H = cv.height;
@@ -363,8 +363,14 @@ export class Scope {
     c.fillRect(0, 0, W, H);
     this.crt.tex.needsUpdate = true;
     // the readout: SECRET CODE: and the bytes decoded so far (warm white rear-projection characters)
-    const n = Math.max(0, Math.min(V1.decode.bytes.length, Math.floor(s.decoded)));
-    if (n !== this.roShown) {
+    const n = s.readout === false ? -2 : Math.max(0, Math.min(V1.decode.bytes.length, Math.floor(s.decoded)));
+    if (n !== this.roShown && n === -2) {
+      // the readout's window dark until someone reads the light
+      this.roShown = n;
+      this.ro.c.fillStyle = '#0a0806';
+      this.ro.c.fillRect(0, 0, this.ro.cv.width, this.ro.cv.height);
+      this.ro.tex.needsUpdate = true;
+    } else if (n !== this.roShown) {
       this.roShown = n;
       const r = this.ro.c;
       const RW = this.ro.cv.width;

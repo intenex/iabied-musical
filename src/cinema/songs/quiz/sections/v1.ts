@@ -71,7 +71,7 @@ const S1_PUSH = 0.35;
 /** S1 starts this far lower (m) on her lectern and tilts up with the card */
 const S1_TILT = 0.55;
 /** S2: the exhibit; on "tiny" the lens pushes toward the light (PUSH_TINY of the way) */
-const S2_CAM = { l: { pos: new THREE.Vector3(0.42, 1.4, 2.0), fov: 30 }, p: { pos: new THREE.Vector3(0.3, 1.78, 2.55), fov: 40 } };
+const S2_CAM = { l: { pos: new THREE.Vector3(0.42, 1.4, 2.0), fov: 30 }, p: { pos: new THREE.Vector3(0.3, 1.95, 3.25), fov: 40 } };
 const PUSH_TINY = 0.62;
 /** S3: the macro camera, relative to the LED (start → end), its lens */
 /** (a third off the axis: looking into the lens, the cup, the chip and the wire show through the clear dome) */
@@ -91,7 +91,7 @@ const S11_CAM = { l: { pos: new THREE.Vector3(-2.75, 1.42, 2.75), fov: 30 }, p: 
 /** S6, S7, S10: the skeptic at his podium */
 const S6_CAM = { l: { pos: new THREE.Vector3(2.15, 1.42, 3.3), fov: 30 }, p: { pos: new THREE.Vector3(2.15, 1.5, 3.95), fov: 48 } };
 const S7_CAM = { l: { pos: new THREE.Vector3(1.75, 1.3, 4.1), fov: 36 }, p: { pos: new THREE.Vector3(1.8, 1.4, 4.9), fov: 54 } };
-const S10_CAM = { l: { pos: new THREE.Vector3(2.95, 1.3, 2.75), fov: 28 }, p: { pos: new THREE.Vector3(2.95, 1.35, 3.2), fov: 44 } };
+const S10_CAM = { l: { pos: new THREE.Vector3(2.95, 1.3, 2.75), fov: 28 }, p: { pos: new THREE.Vector3(2.95, 1.35, 3.2), fov: 38 } };
 /** S8 / S9b: on the scope's screen (distance from the screen: start → end), its lens */
 const S8_DIST = { l: [0.95, 0.27], p: [1.2, 0.36] };
 const S9B_DIST = { l: 0.46, p: 0.6 };
@@ -110,19 +110,19 @@ const SCOPE_LIGHTS = { foh: 0.35, down: 0.3, mid: 0.35, up: 0.45, back: 0.9, exh
 /** each shot's read-along band: on its calmest, darkest area and clear of any other text (x, y = 0..1 of the
  *  frame, w = width fraction); l = 16:9, p = 9:16 */
 const LYRIC_PLACE: Record<string, { l: { y: number; x?: number; w?: number }; p: { y: number } }> = {
-  S1: { l: { y: 0.9, x: 0.32, w: 0.4 }, p: { y: 0.94 } },
+  S1: { l: { y: 0.9, x: 0.18, w: 0.3 }, p: { y: 0.94 } },
   S2: { l: { y: 0.9 }, p: { y: 0.92 } },
   S3: { l: { y: 0.88 }, p: { y: 0.88 } },
   S4: { l: { y: 0.9 }, p: { y: 0.9 } },
   S5a: { l: { y: 0.9 }, p: { y: 0.9 } },
-  S5b: { l: { y: 0.9, x: 0.32, w: 0.44 }, p: { y: 0.94 } },
+  S5b: { l: { y: 0.86, x: 0.79, w: 0.36 }, p: { y: 0.94 } },
   S6: { l: { y: 0.5, x: 0.78, w: 0.36 }, p: { y: 0.14 } },
   S7: { l: { y: 0.09 }, p: { y: 0.88 } },
   S8: { l: { y: 0.9 }, p: { y: 0.9 } },
   S9a: { l: { y: 0.9 }, p: { y: 0.92 } },
   S9b: { l: { y: 0.93, w: 0.62 }, p: { y: 0.93 } },
   S10: { l: { y: 0.88, x: 0.4, w: 0.56 }, p: { y: 0.14 } },
-  S11: { l: { y: 0.9, x: 0.32, w: 0.44 }, p: { y: 0.94 } },
+  S11: { l: { y: 0.93, w: 0.62 }, p: { y: 0.94 } },
   S12: { l: { y: 0.9 }, p: { y: 0.9 } },
 };
 
@@ -368,7 +368,7 @@ const section: CinemaSection = {
     // the scope: the beam on; CH 2 builds once it's read; the readout spells a byte at a time
     const decoded = 8 * seg(t, T.read, T.phone2End);
     const ch2 = seg(t, T.humans + 0.3, T.read + 0.5);
-    S.scope.draw(t, { decoded, ch2, trace: 1 });
+    S.scope.draw(t, { decoded, ch2, trace: 1, readout: t >= T.humans });
   },
 
   update(ctx, sub: SubFrame) {
@@ -456,7 +456,8 @@ const section: CinemaSection = {
     } else if (s === 'S6' || s === 'S10') {
       const c = s === 'S6' ? S6_CAM[k] : S10_CAM[k];
       pos = c.pos.clone().add(new THREE.Vector3(0.1 * smooth(u), 0, -0.3 * smooth(u)));
-      tgt = sHead.clone().add(new THREE.Vector3(-0.1, -0.16, 0));
+      // (portrait S10 sits a little higher: the podium's nameplate stays out of the frame, not cut at its edge)
+      tgt = sHead.clone().add(new THREE.Vector3(-0.1, s === 'S10' && cin.portrait ? -0.02 : -0.16, 0));
       fov = c.fov;
       aperture = 0.008;
       focus = pos.distanceTo(sHead);
@@ -567,9 +568,10 @@ const section: CinemaSection = {
     const { s } = shotAt(T, t);
     const fade = (t0: number, t1?: number) => smooth(seg(t, t0, t0 + 0.22)) * (t1 === undefined ? 1 : 1 - smooth(seg(t, t1 - 0.2, t1)));
     if (s === 'S3') {
-      partLabel(cin, st.macro.anchor('tip'), V1.macro.title, { id: 'quiz/v1/macro-title', a: fade(T.power + 0.05), side: -1, dy: -150, sub: V1.macro.sub, size: P9 ? 38 : 34 });
-      partLabel(cin, st.macro.anchor('dome'), V1.macro.parts[0], { id: 'quiz/v1/macro-lens', a: fade(T.light), side: 1, dy: -40 });
-      partLabel(cin, st.macro.anchor('chip'), V1.macro.parts[1], { id: 'quiz/v1/macro-chip', a: fade(T.light + 0.22), side: 1, dy: 110 });
+      // (portrait stacks the three labels above and below the light so they never collide)
+      partLabel(cin, st.macro.anchor('tip'), V1.macro.title, { id: 'quiz/v1/macro-title', a: fade(T.power + 0.05), side: -1, dy: P9 ? -380 : -150, sub: V1.macro.sub, size: P9 ? 38 : 34 });
+      partLabel(cin, st.macro.anchor('dome'), V1.macro.parts[0], { id: 'quiz/v1/macro-lens', a: fade(T.light), side: 1, dy: P9 ? -230 : -40 });
+      partLabel(cin, st.macro.anchor('chip'), V1.macro.parts[1], { id: 'quiz/v1/macro-chip', a: fade(T.light + 0.22), side: 1, dy: P9 ? 260 : 110 });
     }
     if (s === 'S4') superCard(cin, V1.filmIt.title, { id: 'quiz/v1/film-it', y: 0.14, a: fade(T.light2 + 0.15), sub: V1.filmIt.sub });
     if (s === 'S8') superCard(cin, V1.flicker, { id: 'quiz/v1/flicker', y: 0.13, a: fade(T.flickers + 0.12), w: P9 ? 0.9 : 0.74, size: P9 ? 40 : 38 });

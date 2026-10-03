@@ -534,6 +534,42 @@ export class Podium {
 }
 
 // ====================================================================== the lectern
+let cardBack: THREE.CanvasTexture | null = null;
+/** the question cards' back: turquoise card stock, a gold rule, a small gold starburst (no words) */
+function cardBackTexture() {
+  if (cardBack) return cardBack;
+  const W = 256;
+  const H = Math.round((W * CARD.h) / CARD.w);
+  const cv = document.createElement('canvas');
+  cv.width = W;
+  cv.height = H;
+  const c = cv.getContext('2d')!;
+  c.fillStyle = QZ.turquoise;
+  c.fillRect(0, 0, W, H);
+  c.strokeStyle = QZ.gold;
+  c.lineWidth = 5;
+  c.strokeRect(12, 12, W - 24, H - 24);
+  c.save();
+  c.translate(W / 2, H / 2);
+  c.fillStyle = QZ.gold;
+  for (let i = 0; i < 12; i++) {
+    c.rotate(Math.PI / 6);
+    c.beginPath();
+    c.moveTo(0, -4);
+    c.lineTo(i % 2 ? 26 : 44, 0);
+    c.lineTo(0, 4);
+    c.fill();
+  }
+  c.beginPath();
+  c.arc(0, 0, 9, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+  cardBack = new THREE.CanvasTexture(cv);
+  cardBack.colorSpace = THREE.SRGBColorSpace;
+  cardBack.anisotropy = 8;
+  return cardBack;
+}
+
 export const LECTERN_SIZE = { w: 0.56, h: 1.08, d: 0.42, slope: 0.32 };
 
 export class Lectern {
@@ -580,11 +616,13 @@ export class Lectern {
     this.stack.position.set(0, 0.022, -0.02);
     top.add(this.stack);
     const edge = mat(env, { color: lin(QZ.cream), roughness: 0.6, envI: 0.12 });
+    // the stacked cards lie FACE DOWN (a hostess turns a card over to read it): their turquoise backs up,
+    // each with a small gold studio star; the faces (cardTexture) show only once a card is in her glove
+    const back = mat(env, { color: 0xffffff, roughness: 0.55, envI: 0.12, map: cardBackTexture() });
+    const face = mat(env, { color: 0xffffff, roughness: 0.55, envI: 0.12, map: await cardTexture(PODIUM.cardText(1)) });
     const n = 6;
     for (let i = 0; i < n; i++) {
-      // card i (from the bottom) is question n - i: the top card is question 1
-      const face = mat(env, { color: 0xffffff, roughness: 0.55, envI: 0.12, map: await cardTexture(PODIUM.cardText(n - i)) });
-      const c = new THREE.Mesh(new THREE.BoxGeometry(CARD.w, CARD.t, CARD.h), [edge, edge, face, edge, edge, edge]);
+      const c = new THREE.Mesh(new THREE.BoxGeometry(CARD.w, CARD.t, CARD.h), [edge, edge, back, face, edge, edge]);
       c.position.set((i % 2 ? 0.002 : -0.002) * i, i * CARD.t * 1.05, 0);
       c.rotation.y = ((i % 3) - 1) * 0.02 + Math.PI;
       this.stack.add(c);
