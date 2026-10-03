@@ -392,6 +392,9 @@ def apply_anchors(lines: list[dict], song_dir: Path, log=print) -> int:
                 continue
             t1 = ts[k + 1] - 0.02 if k + 1 < len(ts) and ts[k + 1] is not None else ts[k] + 0.35
             w.update(t0=float(ts[k]), t1=float(t1), method='manual', confidence=0.8)
+            # a kept word just before an anchored one ends where the anchor starts
+            if k > 0 and l['words'][k - 1]['t1'] is not None and l['words'][k - 1]['t1'] > ts[k] - 0.02:
+                l['words'][k - 1]['t1'] = float(ts[k]) - 0.02
         n += 1
     log(f'  anchors: {n} line(s) placed from songs/{song_dir.name}/anchors.json')
     return n
