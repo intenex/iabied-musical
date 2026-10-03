@@ -144,7 +144,9 @@ Speed?
 Its chips switch faster than a chain reaction grows.
 Margins?
 [pause]
-For millions of years, apes got by. Then a little smarter,
+For millions of years, apes got by.
+[pause]
+Then a little smarter,
 and it's farms, then writing, then science, then the skies.
 From handy helper to a mind that takes off on its own
 might be that small a step. Nobody knows where it lies.
@@ -287,7 +289,7 @@ The user found this the hardest song to follow. The fast rap ran dense technical
 | *(Press Scram!)* | the gauge sings *Stop!* | parentheses aren't sung; "emergency stop" is plainer than "Scram" |
 | *Eighteen seconds for the rods to fall.* | *The rods take eighteen seconds to come down.* | plainer |
 | *A reactor never redesigned itself to burn / Never fooled its operators, waiting for its turn* | *A reactor can't think, can't plan, can't lie. / It never made itself hotter on purpose, / never told the crew that everything was fine.* | the book's lesson (reactors don't redesign themselves or lull their operators) in everyday words |
-| *Margins? Office helper to explosive: one hair. Nobody knows the size* | *For millions of years, apes got by. Then a little smarter, / and it's farms, then writing, then science, then the skies. / From handy helper to a mind that takes off on its own / might be that small a step. Nobody knows where it lies.* | **the line the user couldn't parse.** It now tells the book's own analogy: the jump from "smart enough to be a useful office worker" to "smart enough to take off" may be a tiny step, as it was for our ancestors, and nobody knows where it is |
+| *Margins? Office helper to explosive: one hair. Nobody knows the size* | *For millions of years, apes got by. / [pause] / Then a little smarter, / and it's farms, then writing, then science, then the skies. / From handy helper to a mind that takes off on its own / might be that small a step. Nobody knows where it lies.* | **the line the user couldn't parse.** It now tells the book's own analogy: the jump from "smart enough to be a useful office worker" to "smart enough to take off" may be a tiny step, as it was for our ancestors, and nobody knows where it is. "Apes got by" gets its own line and a pause (the user's note, 2026-10-03): the millions of years of getting by, then the sudden climb, lands only with a beat between them |
 | *Feeds itself? A smart enough A.I. could build a smarter A.I.* | *A smart enough AI could build a smarter one.* | lighter |
 | *Complications? Nobody wrote it. It was grown. Billions of numbers. What's inside?* | *Nobody wrote it. It was grown, / billions of numbers nobody can read.* | "nobody can read" says what "what's inside?" only asked |
 | *So when A.I. acts strange, don't pull the rods. Shut it down.* | *So when it starts acting strange, / don't pull the brake rods out. Shut it down.* | "brake rods" ties back to the Chernobyl story |
