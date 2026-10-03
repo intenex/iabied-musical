@@ -227,7 +227,7 @@ const section: CinemaSection = {
       pos = C.a.clone().lerp(C.b, u);
       tgt = C.tgt.clone();
       fov = C.fov;
-      focus = pos.distanceTo(HALL.slots.lens) * 0.6 + 6;
+      focus = pos.distanceTo(W.hall.anchor('lens')) * 0.6 + 6;
       aperture = 0.018;
     } else if (shot === 'S2') {
       const C = S2_CAM[k];

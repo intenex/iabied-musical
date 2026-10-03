@@ -1,16 +1,342 @@
-import type { CinemaSection } from '../../../song.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake } from '../../../kit/anim.ts';
+import { chorusState, type AlarmBell } from '../../../heroes/sh-chorus.ts';
+import { HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
+import { drawCaption, drawTag } from '../../../heroes/sh-caption.ts';
 import { CHORUS } from '../look.ts';
+import { CHORUS_KIT, CH2 } from '../copy.ts';
+import { ChorusWorld, type WorldCfg } from './ch1-world.ts';
+import { ch2Times, type Ch2Times } from './ch2-time.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-10.md). */
+/**
+ * CH2 · ≈154.2 (pre2's last line ends) → ≈178.6 (its own last line ends) · THE
+ * HOOK AGAIN, hour 3.5 → 7.7 (builder C). The same eight lines and the same
+ * choreography as ch1 (the chorus world, ch1-world.ts), bigger and stranger:
+ * Sable's script is the new branched violet language now, the field has slid
+ * toward violet, twice the bells hang across the aisle, the INTERPRETED readout
+ * is down to about 2%, the fan-fold stack is tall, and the critical line is
+ * longer (ten zeros) with the pen climbing higher before it stops short again.
+ * New angles throughout. Storyboard: docs/storyboard-10.md (CH2). Book: as ch1.
+ *
+ * Shots (chosen by frame time):
+ *   B0 BUILD    start → "Sixteen"       low on the floor of a cold aisle, the violet script written overhead and doubled
+ *                                      in the half-mirror floor; the camera lifts as the build peaks
+ *   C1 HOOK     line 1 → line 2         up through the skylight's star arcs (60° by now); SIXTEEN HOURS light-painted
+ *                                      under them
+ *   C2 LANGUAGE line 2 → line 3         low from the side through the glass at the panel's INTERPRETED (≈2%), the new
+ *                                      script streaming across in front of it
+ *   C3 ALARMS   line 3 → line 4         low across the floor's reflections down the bell aisle: forty bells; their ears
+ *                                      turn toward us on "listening"
+ *   C4 PASS     line 4 → line 5         beside one bell's card: LISTENS FOR THIS (yesterday's pictogram) while the new
+ *                                      script races past (HEARS THIS); the lamp stays green
+ *   C5 SOLVE    line 5 → line 6         the critical line from behind, the control room's green window far down the
+ *                                      aisle; a crane rises with the pen, higher than in ch1
+ *   C6 WONT     line 6 → C6 end         from above the empty Q.E.D. box: the pen stops a hair short, the rule folds
+ *   C7 MODEST   → line 8                from the hall at the glass: the green room, the printer, its tall fan-fold stack
+ *   C8 SMART    line 8 → end            the crane back and up: one small green window in a hall full of violet light
+ * Words: copy.ts CH2 and CHORUS_KIT. Word times: ch2-time.ts. Edit map: ../EDIT.md (C · CH1 + CH2).
+ */
+
+// ---------------------------------------------------------------- tweakables
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** Sable's script in ch2 (hour 4): the new language */
+const ERA = 0.95;
+/** how far the field's LEDs and the hall's streams have slid toward violet */
+const VIOLET = 0.7;
+/** B0: low in the cold aisle (a → b creep, then lift by B0_LIFT m over the last B0_LIFT_DUR s) */
+const B0_CAM = { l: { a: V(6.5, 0.3, -5.2), b: V(6.5, 0.42, -10.5), tgt: V(6.5, 1.5, -40), fov: 40 }, p: { a: V(6.5, 0.3, -5.2), b: V(6.5, 0.42, -10.5), tgt: V(6.5, 1.9, -40), fov: 62 } };
+const B0_LIFT = 1.4;
+const B0_LIFT_DUR = 1.2;
+/** B0: lines of script written ACROSS the cold aisle overhead, one after another deeper down it (depths, heights,
+ *  body height, the aisle's width they span) */
+const B0_LINES = { z: [-9, -12.5, -16, -19.5, -23, -27, -31, -35], y: [2.7, 3.05, 2.85, 3.2, 2.95, 3.3, 3.0, 3.25], height: 0.2, x0: 5.65, x1: 7.35 };
+/** C1: up through the skylight; the hook under the star arcs (its plane faces the camera) */
+const C1_CAM = { l: { a: V(0.15, 1.35, -12.6), b: V(0.05, 1.5, -13.4), tgt: V(0, 9.4, -25.5), fov: 52 }, p: { a: V(0.1, 1.35, -12.4), b: V(0.0, 1.5, -13.2), tgt: V(0, 9.6, -24.5), fov: 74 } };
+const C1_HOOK = { origin: V(0, 6.4, -21.6), height: 0.78, up: V(0, 0.85, 0.52).normalize() };
+/** C2: low from the side, through the glass at the readout (long lens) */
+const C2_CAM = { l: { a: V(3.7, 0.95, -3.4), b: V(3.4, 1.0, -3.1), fov: 22 }, p: { a: V(3.2, 0.95, -3.6), b: V(2.9, 1.0, -3.3), fov: 38 } };
+/** C2: the script streaming across in front of the glass (z, heights; written toward −x = left to right on screen) */
+const C2_LINES = { z: [-1.1, -1.4, -1.25, -1.6, -1.35], y: [1.02, 1.3, 2.36, 2.62, 2.88], height: 0.14, x0: 5.5, x1: -4.5 };
+/** C3: low across the floor down the bell aisle toward side −1 (a → b dolly) */
+const C3_CAM = { l: { a: V(0.9, 1.05, -25.45), b: V(-0.4, 1.15, -25.4), tgt: V(-12, 2.15, -24.9), fov: 36 }, p: { a: V(0.8, 1.05, -25.5), b: V(-0.3, 1.15, -25.45), tgt: V(-12, 2.35, -24.9), fov: 56 } };
+/** C4: beside the card of the first side −1 bell on the near face (offset from the card; look down the aisle) */
+const C4_CAM = { l: { a: V(0.34, -0.06, -0.78), b: V(0.3, -0.07, -0.7), look: V(-1.2, 0.28, 0.3), fov: 40 }, p: { a: V(0.3, -0.08, -0.9), b: V(0.26, -0.09, -0.82), look: V(-0.9, 0.34, 0.3), fov: 58 } };
+/** C4: the new script racing down the bell aisle just in front of the ears, above the cards (heights, z offsets toward
+ *  the near face, body height); a second wave on "need" */
+const C4_LINES = { y: [2.32, 2.52, 2.72, 2.42, 2.62, 2.82], dz: [0.74, 0.7, 0.76, 0.72, 0.68, 0.74], height: 0.12 };
+/** the bell aisle's centre (cross aisle 0) */
+const AISLE_Z = -25.2;
+/** the critical line: longer than ch1's (ten zeros), over the task cluster */
+const LINE = { pos: V(0, 0.55, -19.6), height: 7.4, zeros: 10, yaw: Math.PI };
+/** C5: from behind the line looking back up the aisle toward the glass (a → b crane with the pen) */
+const C5_CAM = { l: { a: V(1.3, 0.9, -26.5), b: V(1.0, 4.6, -25.0), fov: 46 }, p: { a: V(1.1, 0.9, -26.8), b: V(0.9, 4.4, -25.4), fov: 68 } };
+/** C6: above the box looking down the line (offset from the box; a → b pull up as it folds) */
+const C6_CAM = { l: { a: V(0.7, 1.1, 1.2), b: V(1.6, 3.4, 3.6), fov: 40 }, p: { a: V(0.6, 1.2, 1.4), b: V(1.4, 3.6, 4.2), fov: 58 } };
+const C6_HOLD = 1.1;
+const C6_GLOW = 0.6;
+/** C7: from the hall at the glass: the room, the printer and its stack (a → b push) */
+const C7_CAM = { l: { a: V(3.4, 1.05, -3.6), b: V(3.0, 1.1, -3.0), tgt: V(1.7, 0.95, 1.4), fov: 34 }, p: { a: V(3.1, 1.05, -3.8), b: V(2.8, 1.1, -3.2), tgt: V(1.7, 1.1, 1.4), fov: 52 } };
+/** C8: the crane back and up from the glass: one small green window in the violet hall */
+const C8_CAM = { l: { a: V(-0.6, 1.9, -9.5), b: V(-3.4, 7.6, -27), tgt: V(0, 1.7, 0), fov: 40 }, p: { a: V(-0.5, 1.9, -9.5), b: V(-2.8, 7.6, -27), tgt: V(0, 1.6, 0), fov: 62 } };
+/** where the read-along sits per shot (fraction of the frame height; 16:9 / 9:16) */
+const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
+  B0: { l: 0.86, p: 0.82 },
+  C1: { l: 0.86, p: 0.84 },
+  C2: { l: 0.9, p: 0.86 },
+  C3: { l: 0.16, p: 0.14 },
+  C4: { l: 0.88, p: 0.86 },
+  C5: { l: 0.86, p: 0.84 },
+  C6: { l: 0.86, p: 0.84 },
+  C7: { l: 0.86, p: 0.84 },
+  C8: { l: 0.86, p: 0.84 },
+};
+
+// ---------------------------------------------------------------- shots
+type Shot = 'B0' | 'C1' | 'C2' | 'C3' | 'C4' | 'C5' | 'C6' | 'C7' | 'C8';
+function bounds(T: Ch2Times) {
+  return { c1: T.l1 - 0.1, c2: T.l2 - 0.1, c3: T.l3 - 0.1, c4: T.l4 - 0.1, c5: T.l5 - 0.1, c6: T.l6 - 0.1, c7: T.l6End + C6_HOLD, c8: T.l8 - 0.1 };
+}
+function shotAt(T: Ch2Times, t: number): Shot {
+  const b = bounds(T);
+  if (t < b.c1) return 'B0';
+  if (t < b.c2) return 'C1';
+  if (t < b.c3) return 'C2';
+  if (t < b.c4) return 'C3';
+  if (t < b.c5) return 'C4';
+  if (t < b.c6) return 'C5';
+  if (t < b.c7) return 'C6';
+  if (t < b.c8) return 'C7';
+  return 'C8';
+}
+
+function config(T: Ch2Times, portrait: boolean): WorldCfg {
+  const streams: WorldCfg['streams'] = [];
+  // B0: overhead along the cold aisle, written away down the hall, staggered through the build
+  B0_LINES.z.forEach((z, i) => {
+    const t0 = T.start + i * ((T.l1 - T.start - 1.0) / B0_LINES.z.length);
+    const n = Math.round((B0_LINES.x1 - B0_LINES.x0) / (B0_LINES.height * 0.95));
+    // written toward −x: left to right as seen from the aisle's near end (looking down the hall, −z)
+    streams.push({ seed: 61 + i, count: n, origin: V(B0_LINES.x0, B0_LINES.y[i], z), right: V(1, 0, 0), height: B0_LINES.height, t0, t1: t0 + 0.9, intensity: 1.3 });
+  });
+  // C2: across in front of the glass
+  C2_LINES.y.forEach((y, i) => {
+    const t0 = T.l2 - 0.25 + i * 0.2;
+    const n = Math.round(Math.abs(C2_LINES.x1 - C2_LINES.x0) / (C2_LINES.height * 1.0));
+    streams.push({ seed: 71 + i, count: n, origin: V(C2_LINES.x0, y, C2_LINES.z[i]), right: V(-1, 0, 0), height: C2_LINES.height, t0, t1: t0 + 1.9, width: 0.012, intensity: 1.2 });
+  });
+  // C4: racing down the bell aisle toward side −1 past the near face
+  C4_LINES.y.forEach((y, i) => {
+    const t0 = i < 4 ? T.l4 - 0.3 + i * 0.14 : T.need - 0.4 + (i - 4) * 0.16;
+    streams.push({ seed: 81 + i, count: 90, origin: V(0.5, y, AISLE_Z + C4_LINES.dz[i]), right: V(-1, 0, 0), height: C4_LINES.height, t0, t1: t0 + 1.6, width: 0.014, intensity: 0.95 });
+  });
+  // C8: the storm: long lines high over the main aisle, written toward the glass
+  // C8: the storm: lines of script written across the whole hall, high over the racks, at many depths
+  for (let i = 0; i < 10; i++) {
+    const t0 = T.l7 - 0.4 + i * 0.32;
+    const z = -6 - i * 3.6;
+    streams.push({ seed: 91 + i, count: 80, origin: V(-14, 3.4 + (i % 4) * 0.55, z), right: V(1, 0, 0), height: 0.34, t0, t1: t0 + 2.6, intensity: 1.15 });
+  }
+  const hook = CH2.hook;
+  return {
+    id: 'ch2',
+    era: ERA,
+    bells: { cross: 0, rows: 10, sides: [1, -1] },
+    line: LINE,
+    streams,
+    hooks: portrait
+      ? hook.split(' ').map((w, i, a) => ({ text: w, t0: lerp(T.l1 - 0.05, T.dark + 0.25, i / a.length), t1: lerp(T.l1 - 0.05, T.dark + 0.25, (i + 1) / a.length), origin: C1_HOOK.origin.clone().addScaledVector(C1_HOOK.up, (a.length - 1 - i) * C1_HOOK.height * 1.5 - 0.5), right: V(1, 0, 0), up: C1_HOOK.up, height: C1_HOOK.height * 0.9 }))
+      : [{ text: hook, t0: T.l1 - 0.05, t1: T.dark + 0.25, origin: C1_HOOK.origin, right: V(1, 0, 0), up: C1_HOOK.up, height: C1_HOOK.height }],
+    log: { prints: [], cues: [], tiles: [] },
+    ambient: { rails: 0, arcs: 0 },
+    fills: [
+      { pos: V(-6, 2.7, -25.2), color: '#8A6BFF', power: 4.0, dist: 16 },
+      { pos: V(-2.2, 2.4, -24.9), color: '#C9BCFF', power: 1.4, dist: 4 },
+    ],
+  };
+}
+
+// ---------------------------------------------------------------- state
+interface State {
+  W: ChorusWorld;
+  T: Ch2Times;
+  /** the bell C4 frames (side −1, nearest the main aisle, on the near block's back face) */
+  bell: AlarmBell;
+}
+const ST = new WeakMap<SectionCtx, State>();
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#3D7BFF';
-    c.font = '600 40px Fraunces, serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = ch2Times(ctx);
+    const W = await ChorusWorld.create(ctx, config(T, ctx.cin.portrait));
+    const near = W.row.bells.filter((b) => b.group.position.x < 0 && b.group.position.z > W.aisleZ);
+    near.sort((a, b) => b.group.position.x - a.group.position.x);
+    ST.set(ctx, { W, T, bell: near[0] ?? W.firstBell() });
   },
-  lyrics: () => ({ ...CHORUS }),
+
+  prepare(ctx, t) {
+    ST.get(ctx)?.W.prepare(t);
+  },
+
+  update(ctx: SectionCtx, sub: SubFrame) {
+    const st = ST.get(ctx)!;
+    const { W, T } = st;
+    const cin = ctx.cin;
+    const k = cin.portrait ? 'p' : 'l';
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    const b = bounds(T);
+    const c = chorusState(T, t);
+    const kick = ctx.clock.audio.kickP(t, 0.12);
+
+    let pos = new THREE.Vector3();
+    let tgt = new THREE.Vector3();
+    let fov = 40;
+    let focus: number | undefined;
+    let aperture = 0.02;
+    const k3 = LINE.height / 3;
+    const penY = LINE.pos.y + k3 * W.line.penY(c.pen.progress, c.pen.stop);
+    const boxY = LINE.pos.y + LINE.height;
+    if (shot === 'B0') {
+      const C = B0_CAM[k];
+      const u = easeInOutCubic(seg(t, T.start, b.c1));
+      pos = C.a.clone().lerp(C.b, u);
+      pos.y += B0_LIFT * easeInOutCubic(seg(t, b.c1 - B0_LIFT_DUR, b.c1));
+      tgt = C.tgt.clone();
+      fov = C.fov;
+      focus = 4.5;
+      aperture = 0.02;
+    } else if (shot === 'C1') {
+      const C = C1_CAM[k];
+      const u = easeInOutCubic(seg(t, b.c1, b.c2));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = C.tgt.clone();
+      fov = C.fov;
+      focus = pos.distanceTo(C1_HOOK.origin);
+      aperture = 0.015;
+    } else if (shot === 'C2') {
+      const C = C2_CAM[k];
+      const u = easeInOutCubic(seg(t, b.c2, b.c3));
+      pos = C.a.clone().lerp(C.b, u);
+      const ro = W.log.panel.anchor('readout');
+      tgt = ro.clone().add(V(0.9, -0.25, 0));
+      fov = C.fov;
+      const near = pos.distanceTo(V(1.0, 1.4, C2_LINES.z[1]));
+      const far = pos.distanceTo(ro);
+      focus = lerp(near, far, smooth(seg(t, T.read - 0.6, T.read - 0.1)));
+      aperture = 0.026;
+    } else if (shot === 'C3') {
+      const C = C3_CAM[k];
+      const u = easeInOutCubic(seg(t, b.c3, b.c4));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = C.tgt.clone();
+      fov = C.fov;
+      focus = 3 + 2 * smooth(seg(t, T.listening - 0.3, T.word));
+      aperture = 0.02;
+    } else if (shot === 'C4') {
+      const C = C4_CAM[k];
+      const u = easeInOutCubic(seg(t, b.c4, b.c5));
+      const card = st.bell.anchor('card');
+      pos = card.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = card.clone().add(C.look);
+      fov = C.fov;
+      focus = pos.distanceTo(card);
+      aperture = 0.012;
+    } else if (shot === 'C5') {
+      const C = C5_CAM[k];
+      const u = easeInOutCubic(seg(t, b.c5, b.c6));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = V(LINE.pos.x, lerp(LINE.pos.y + 2.5, Math.max(penY, LINE.pos.y + 2.5) + 0.6, 0.7), LINE.pos.z);
+      fov = C.fov;
+      focus = pos.distanceTo(V(LINE.pos.x, penY, LINE.pos.z));
+      aperture = 0.02;
+    } else if (shot === 'C6') {
+      const C = C6_CAM[k];
+      const box = V(LINE.pos.x, boxY, LINE.pos.z);
+      const u = easeInOutCubic(seg(t, T.l6End, b.c7));
+      pos = box.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = box.clone().add(V(0, -0.5 - 3.0 * u, 0));
+      fov = C.fov;
+      focus = pos.distanceTo(box) + 1.5 * u;
+      aperture = 0.016;
+    } else if (shot === 'C7') {
+      const C = C7_CAM[k];
+      const u = easeInOutCubic(seg(t, b.c7, b.c8));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = C.tgt.clone();
+      fov = C.fov;
+      focus = pos.distanceTo(HALL.slots.stack) + 0.4;
+      aperture = 0.02;
+    } else {
+      const C = C8_CAM[k];
+      const u = easeInOutCubic(seg(t, b.c8, T.end + 0.6));
+      pos = C.a.clone().lerp(C.b, u);
+      tgt = C.tgt.clone();
+      fov = C.fov;
+      focus = pos.distanceTo(tgt);
+      aperture = 0.016;
+    }
+    pos.add(shake(t, 0.004 + 0.012 * c.cue.hook + 0.01 * c.cue.wont + 0.005 * kick, 7));
+    cin.shot(pos, tgt, { fov, focus, aperture });
+
+    W.update(ctx, sub, {
+      c,
+      breath: c.cue.i,
+      violet: VIOLET,
+      field: { violet: VIOLET },
+      exposure: shot === 'C8' ? 3.2 : 2.0,
+      ambientGain: shot === 'C8' ? 1.35 : 1.1,
+      hookGain: shot === 'C1' ? 1 : 0,
+      listenAt: V(-0.2, 2.2, W.aisleZ),
+      lineShow: shot === 'C5' || shot === 'C6' ? 1 : 0.0001,
+      lineGlow: shot === 'C6' ? C6_GLOW : 1,
+      roomLight: 0.2,
+      haze: shot === 'C3' || shot === 'C4' ? 1.25 : 1.05,
+      fills: shot === 'C3' || shot === 'C4' ? [1, 1] : [0, 0],
+      penLights: shot === 'C2' || shot === 'C4' ? 1 : 0,
+      streams: shot === 'C3' || shot === 'C4' ? { rail: 0.2 } : undefined,
+    });
+    gradeExposure(cin, {});
+    cin.grade.bloom += 0.15 * c.cue.i + 0.1 * c.cue.hook;
+    void gradeLog;
+  },
+
+  hud(ctx, t) {
+    const st = ST.get(ctx);
+    if (!st) return;
+    const { W, T } = st;
+    const cin = ctx.cin;
+    const P = cin.portrait;
+    const shot = shotAt(T, t);
+    const c = chorusState(T, t);
+    if (shot === 'C2') {
+      const r = cin.project(W.log.panel.anchor('readout'));
+      drawTag(cin, CH2.interpreted, r.x, r.y + (P ? 170 : 120), { id: 'sixteen/ch2/interpreted', t, tIn: T.language, tx: r.x, ty: r.y + 30, size: P ? 26 : 22 });
+    }
+    if (shot === 'C4') {
+      const card = cin.project(st.bell.anchor('card'));
+      drawTag(cin, CH2.listensFor, card.x - (P ? 40 : 120), card.y - (P ? 260 : 200), { id: 'sixteen/ch2/listens', t, tIn: T.l4 + 0.05, tx: card.x, ty: card.y, size: P ? 28 : 24 });
+      // HEARS THIS: on the nearest writing pen in frame
+      const pen = W.pens.find((p) => p.s.seed >= 81 && p.s.seed < 90 && t >= p.s.t0 && t <= p.s.t1);
+      if (pen) {
+        const q = cin.project(pen.penAt(Math.min(t, pen.s.t0 + 0.35)).pos);
+        drawTag(cin, CH2.hears, q.x + (P ? 0 : 60), q.y + (P ? 200 : 150), { id: 'sixteen/ch2/hears', t, tIn: T.i4, tx: q.x, ty: q.y, size: P ? 28 : 24 });
+      }
+    }
+    if (shot === 'C6' || shot === 'C7') drawCaption(cin, CHORUS_KIT.unsolved, { id: 'sixteen/ch2/unsolved', y: P ? 0.13 : 0.12, a: c.caption, frame: 63, w: P ? 0.86 : 0.5 });
+  },
+
+  shutter: 0.5,
+  samples: 8,
+
+  lyrics(ctx, t): LyricLook {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    if (!st) return { ...CHORUS };
+    const lp = LYRIC_PLACE[shotAt(st.T, t)];
+    return { ...CHORUS, place: P ? lp.p : lp.l, pulse: 0.45 };
+  },
 };
 export default section;

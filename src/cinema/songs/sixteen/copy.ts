@@ -312,6 +312,18 @@ export const CH1 = {
   zeros: 'EACH BEAD: A ZERO, RIGHT ON THE LINE',
 };
 
+/** CHORUS 2 (154.2–178.6, hour 3.5 → 7.7): sections/ch2.ts. The same hook, bigger and more violet. */
+export const CH2 = {
+  /** C1 ("Sixteen hours in the dark") the hook light-painted under the skylight's star arcs */
+  hook: 'SIXTEEN HOURS',
+  /** C2 ("Learned a language") the tag on the INTERPRETED readout through the glass (it reads about 2% now) */
+  interpreted: "= HOW MUCH OF SABLE'S THINKING THEY CAN STILL READ",
+  /** C4 ("That I don't need") two tags: the bell's card, and the new script streaming past it
+   *  (src: book, the alarm trained on gods throwing lightning, deaf to electricity and air pressure) */
+  listensFor: 'LISTENS FOR THIS',
+  hears: 'HEARS THIS',
+};
+
 // ============================================================== D · V2 + PRE2 (builder D)
 
 /**

@@ -318,7 +318,7 @@ export class ChorusWorld {
       dawn: o.dawn ?? 0,
       stars: { hour, open: true },
       room: { light: o.roomLight ?? 0.25, green: 1, door: 0 },
-      tripod: { shutter: 1, timer: runClock(clock, t), visible: o.tripod ?? true },
+      tripod: { shutter: 1, timer: runClock(clock, t), limit: 16, hand: hour, visible: o.tripod ?? true },
       floor: { reflect: o.reflect ?? 0.55 },
       streams: { level: (o.ambientGain ?? 1) * swell, exposure: o.exposure ?? 2.2, rail: 1, arc: 0.25, violet: o.violet ?? 0, ...o.streams },
       ...o.hall,
