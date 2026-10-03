@@ -86,11 +86,13 @@ const S6_CAM = { l: { near: V(0.55, -0.12, 1.25), far: V(2.6, -3.6, 10.5), fov: 
 const S6_GLOW = 0.32;
 /** S6: the pull back starts this long after "won't" and takes S6_PULL s */
 const S6_PULL_AT = 0.45;
+/** S6: how far below the gap the camera starts (it rides up with the pen), m */
+const S6_RIDE = 1.4;
 const S6_PULL = 1.1;
 /** S6 runs this long past "won't"'s line end (the fold) before S7 */
 const S6_HOLD = 1.25;
 /** S7: in the control room in front of the printer (offset from its print line), the glass and the hall behind */
-const S7_CAM = { l: { a: V(0.5, 0.24, 0.82), b: V(0.4, 0.2, 0.66), look: V(-0.12, 0.06, 0), fov: 34 }, p: { a: V(0.36, 0.26, 0.98), b: V(0.3, 0.22, 0.82), look: V(-0.05, 0.1, 0), fov: 50 } };
+const S7_CAM = { l: { a: V(0.14, 0.16, 0.42), b: V(0.1, 0.13, 0.34), look: V(0, 0.03, 0), fov: 30 }, p: { a: V(0.1, 0.18, 0.5), b: V(0.08, 0.15, 0.42), look: V(0, 0.05, 0), fov: 44 } };
 /** S8a: above the paper looking down at the newest lines; S8b: on the panel's CAPABILITY tile */
 const S8A_CAM = { l: { off: V(0.05, 0.1, 0.21), fov: 28 }, p: { off: V(0.04, 0.12, 0.26), fov: 40 } };
 const S8B_CAM = { l: { off: V(-0.35, -0.15, -1.9), fov: 30 }, p: { off: V(-0.25, -0.2, -2.5), fov: 44 } };
@@ -282,7 +284,9 @@ const section: CinemaSection = {
     } else if (shot === 'S6') {
       const C = S6_CAM[k];
       // level with the gap under the box: the pen climbs into frame and stops a hair short; then the pull back
-      const gap = V(LINE.pos.x, lineTop - 0.06, LINE.pos.z);
+      // the camera rides up with the pen and settles level with the gap as the pen stops
+      const gapTop = V(LINE.pos.x, lineTop - 0.06, LINE.pos.z);
+      const gap = V(LINE.pos.x, Math.min(gapTop.y, Math.max(penY + 0.08, gapTop.y - S6_RIDE)), LINE.pos.z);
       const u = easeInOutCubic(seg(t, T.wont + S6_PULL_AT, T.wont + S6_PULL_AT + S6_PULL));
       pos = gap.clone().add(C.near.clone().lerp(C.far, u));
       // as the rule folds down toward its foot the aim follows it down
@@ -292,15 +296,16 @@ const section: CinemaSection = {
       aperture = lerp(0.012, 0.02, u);
       s6pull = u;
     } else if (shot === 'S7') {
+      // on the paper where RESULT: MODEST ✓ is typed: the head zips along it, then the feed lifts it into view
       const C = S7_CAM[k];
       const u = easeInOutCubic(seg(t, b.s7, b.s8a));
-      const pr = W.log.anchor('print');
-      pos = pr.clone().add(C.a.clone().lerp(C.b, u));
-      tgt = pr.clone().add(C.look);
-      fov = C.fov;
-      focus = pos.distanceTo(pr);
-      aperture = 0.012;
       st.modestLine = st.modestLine ?? W.jobLine(CHORUS_KIT.print.modest.split(' ✓')[0]);
+      const ln = st.modestLine >= 0 ? W.log.linePoint(st.modestLine, t) : W.log.anchor('print');
+      pos = ln.clone().add(C.a.clone().lerp(C.b, u));
+      tgt = ln.clone().add(C.look);
+      fov = C.fov;
+      focus = pos.distanceTo(ln);
+      aperture = 0.008;
     } else if (shot === 'S8a') {
       const C = S8A_CAM[k];
       const u = easeInOutCubic(seg(t, b.s8a, b.s8b));
