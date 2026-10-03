@@ -740,8 +740,9 @@ export function keyboard(c: CanvasRenderingContext2D, r: Rect, t: number, o: Key
   // the strip
   const [s0, s1, s2] = o.suggestions ?? ['', '', ''];
   const third = L.strip.w / 3;
+  // the side words only when no completion chip is offered (the chip is wide: it covers their slots)
   for (const [i, s] of [s0, s2].entries()) {
-    if (!s) continue;
+    if (!s || s1) continue;
     const sx = L.strip.x + (i === 0 ? 0 : third * 2);
     uiText(c, s, { x: sx + 8, y: L.strip.y + 10, w: third - 16, h: L.strip.h - 20 }, UI.inkDim, { id: `${id}/side`, maxSize: 15, align: 'center' });
   }

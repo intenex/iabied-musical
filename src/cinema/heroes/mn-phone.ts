@@ -45,17 +45,19 @@ export { UI } from './mn-ui.ts';
  *   phone.prepare(t)                        in section.prepare(): runs screen.draw and uploads the texture
  *   phone.update(t, state)                  in section.update() every sub-frame: poses phone, hand, room, lights
  *   state (all optional) = {
- *     pose:   'held' | 'sheets' | 'faceDown' | { pos, quat }   where the phone is (default 'held': in your hand above the bed)
+ *     pose:   'held' | 'lying' | 'sheets' | 'faceDown' | { pos, quat }   where the phone is (default 'held': in your hand
+ *             above the bed, screen tilted up; 'lying': held up in front of your face as you lie in bed, the window behind it)
  *     flip:   0..1    turn the phone over about its long axis (1 = face down) on top of the pose
  *     on:     0..1    display power (0 = black glass)
  *     bright: 0..2    display brightness (1 normal; 0.35 idle-dim)
  *     thumb:  { x, y, lift } | null   the thumb tip over the screen in UI points; lift in mm (0 = touching)
- *     rest:   { x, y, lift }          where the thumb hovers while `thumb` is null (default 398, 520, 0.8 mm: on the glass's right border)
+ *     rest:   { x, y, lift }          where the thumb hovers while `thumb` is null (default 430, 490, -2 mm: beside the right edge, off the glass)
  *     taps:   number[]               tap times: a haptic micro-shake after each
  *     hand:   0..1    the hand's presence (0 hides it; default 1 when pose is 'held', else 0)
  *     room:   0..1    the room's visibility (default 1)
  *     lamp:   0..1    a little warm practical light (default 0: the lamp is off)
  *     shake:  number  extra handheld drift amplitude (world units, default 0.006)
+ *     backdrop: 0..1  soft city bokeh behind the phone from any camera angle (default 0): depth for close shots
  *   }
  *   phone.screenPoint(u, v, out?)           world point on the glass at screen uv (0..1, u right, v DOWN from the top)
  *   phone.ptToWorld(x, y, out?)             the same in UI points (x 0..390, y 0..844)
@@ -68,7 +70,7 @@ export { UI } from './mn-ui.ts';
  *                                           'faceDown'. Pass the result to cin.shot(pos, target, {fov, focus, aperture}).
  *   phone.tapAt(t, taps, rest?)             helper: a thumb path for a list of taps
  *                                           [{ x, y, t, hold? }] → { x, y, lift }: from the rest on the glass's
- *                                           right border (default 398, 520) it travels in, lands exactly on each
+ *                                           right edge (default 430, 490, lift -2: off the glass) it travels in, lands exactly on each
  *                                           t, holds, lifts, and goes back to the rest after the last tap
  *   PHONE                                   dimensions (world units) and screen size (px, pt)
  *
@@ -100,7 +102,7 @@ export const SCREEN_SPILL = 1.8;
 /** a starting grade for the room shots */
 export const ROOM_GRADE = { grain: 0.1, halation: 0.35, bloom: 0.42, vignette: 0.5, aberration: 0.5, contrast: 1.1, lift: [0.002, 0.002, 0.006] as [number, number, number] };
 
-export type PoseName = 'held' | 'sheets' | 'faceDown';
+export type PoseName = 'held' | 'lying' | 'sheets' | 'faceDown';
 
 export interface ThumbState {
   x: number;
@@ -115,13 +117,19 @@ export interface PhoneState {
   on?: number;
   bright?: number;
   thumb?: ThumbState | null;
-  /** where the thumb hovers when `thumb` is null (UI points, lift mm); default GRIP.rest (330, 650, 8 mm) */
+  /** where the thumb hovers when `thumb` is null (UI points, lift mm); default GRIP.rest (430, 490, -2 mm: beside the right edge) */
   rest?: ThumbState;
   taps?: number[];
   hand?: number;
   room?: number;
   lamp?: number;
   shake?: number;
+  /**
+   * 0..1 out-of-focus city bokeh behind the phone, whatever the camera angle
+   * (amber, teal, lilac discs ~2.5 m behind it, facing the camera): depth
+   * behind close phone shots instead of pure black. Default 0.
+   */
+  backdrop?: number;
 }
 
 export interface Framing {
@@ -356,9 +364,12 @@ export class MnPhone {
   readonly lampLight: THREE.PointLight;
   readonly windowLight: THREE.DirectionalLight;
   readonly bokeh: THREE.Points;
+  /** the camera-facing bokeh behind the phone (state.backdrop) */
+  readonly backBokeh: THREE.Points;
+  private backAmt = 0;
   private bokehMat: THREE.ShaderMaterial;
   private avgCv: HTMLCanvasElement;
-  private state: Required<Omit<PhoneState, 'pose' | 'thumb' | 'rest'>> & { thumb: ThumbState | null } = { flip: 0, on: 1, bright: 1, taps: [], hand: 1, room: 1, lamp: 0, shake: 0.006, thumb: null };
+  private state: Required<Omit<PhoneState, 'pose' | 'thumb' | 'rest' | 'backdrop'>> & { thumb: ThumbState | null } = { flip: 0, on: 1, bright: 1, taps: [], hand: 1, room: 1, lamp: 0, shake: 0.006, thumb: null };
   private glassZ = PHONE.d / 2 + 0.0005;
 
   private constructor(readonly cin: Cinema, o: { room: boolean; hand: MnHand | null; density: number }) {
@@ -390,7 +401,7 @@ export class MnPhone {
     });
     body.translate(0, 0, -(PHONE.d - bevel * 2) / 2);
     body.computeVertexNormals();
-    const band = new THREE.MeshPhysicalMaterial({ color: lin('#4A4552'), metalness: 1, roughness: 0.32, clearcoat: 0.3, clearcoatRoughness: 0.4, envMap: cin.envMap, envMapIntensity: 0.25 });
+    const band = new THREE.MeshPhysicalMaterial({ color: lin('#4A4552'), metalness: 1, roughness: 0.42, clearcoat: 0.2, clearcoatRoughness: 0.5, envMap: cin.envMap, envMapIntensity: 0.25 });
     const back = new THREE.MeshPhysicalMaterial({ color: lin('#2B2733'), metalness: 0.1, roughness: 0.55, clearcoat: 1, clearcoatRoughness: 0.35, envMap: cin.envMap, envMapIntensity: 0.18 });
     const bodyMesh = new THREE.Mesh(body, [back, band]);
     this.phone.add(bodyMesh);
@@ -523,7 +534,7 @@ export class MnPhone {
           float size = max(core, coc);
           gl_PointSize = clamp(size, 1.0, 260.0);
           float tw = 0.75 + 0.25*sin(uTime*(0.5 + seed*1.5) + seed*40.0);
-          vA = (0.35 + 0.65*fract(seed*7.3)) * clamp((core*core)/(size*size), 0.02, 1.0) * tw;
+          vA = (0.35 + 0.65*fract(seed*7.3)) * clamp((core*core)/(size*size), 0.07, 1.0) * tw;
           vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
           vCol = color;
         }`,
@@ -541,6 +552,58 @@ export class MnPhone {
     this.bokeh = new THREE.Points(bg, this.bokehMat);
     this.bokeh.frustumCulled = false;
     this.room.add(this.bokeh);
+    // the camera-facing backdrop bokeh (a disc of soft lights in its own plane, placed behind the phone at render time)
+    {
+      const NB = 70;
+      const bp = new Float32Array(NB * 3);
+      const bs = new Float32Array(NB);
+      const bc = new Float32Array(NB * 3);
+      const lilac = lin(MN.lilac);
+      for (let i = 0; i < NB; i++) {
+        const h = (k: number) => {
+          const x = Math.sin((i + 7) * 91.345 + k * 47.853) * 24634.6345;
+          return x - Math.floor(x);
+        };
+        const a = h(1) * Math.PI * 2;
+        const r = Math.sqrt(h(2));
+        bp.set([Math.cos(a) * r * 1.6, Math.sin(a) * r * 1.0 - 0.15, 0], i * 3);
+        bs[i] = h(3);
+        const p = h(4);
+        const c = p < 0.5 ? amber : p < 0.75 ? teal : p < 0.9 ? lilac : white;
+        bc.set([c.r, c.g, c.b], i * 3);
+      }
+      const g2 = new THREE.BufferGeometry();
+      g2.setAttribute('position', new THREE.BufferAttribute(bp, 3));
+      g2.setAttribute('seed', new THREE.BufferAttribute(bs, 1));
+      g2.setAttribute('color', new THREE.BufferAttribute(bc, 3));
+      const m2 = this.bokehMat.clone();
+      m2.uniforms = { ...cin.lensUniforms, uTime: { value: 0 }, uAmt: { value: 0 } };
+      // big soft discs keep more of their light (a backdrop, not a physical light count)
+      m2.vertexShader = m2.vertexShader.replace('clamp((core*core)/(size*size), 0.02, 1.0)', 'clamp((core*core)/(size*size), 0.22, 1.0)').replace('uPxH * 0.012 / z', 'uPxH * 0.05 / z');
+      this.backBokeh = new THREE.Points(g2, m2);
+      this.backBokeh.frustumCulled = false;
+      this.backBokeh.matrixAutoUpdate = false;
+      const inv = new THREE.Matrix4();
+      const camPos = new THREE.Vector3();
+      const ctr = new THREE.Vector3();
+      const dir = new THREE.Vector3();
+      const q = new THREE.Quaternion();
+      this.backBokeh.onBeforeRender = () => {
+        inv.copy(cin.lensUniforms.uBaseView.value).invert();
+        camPos.setFromMatrixPosition(inv);
+        this.phone.getWorldPosition(ctr);
+        dir.copy(ctr).sub(camPos);
+        const dist = dir.length();
+        dir.normalize();
+        const D = 25;
+        const pos = ctr.clone().addScaledVector(dir, D);
+        q.setFromRotationMatrix(new THREE.Matrix4().lookAt(camPos, pos, new THREE.Vector3(0, 1, 0)));
+        const sc = (D + dist) * 0.55;
+        this.backBokeh.matrixWorld.compose(pos, q, new THREE.Vector3(sc, sc, sc));
+        (this.backBokeh.material as THREE.ShaderMaterial).uniforms.uAmt.value = this.backAmt;
+      };
+      this.group.add(this.backBokeh);
+    }
     this.hand = o.hand;
     if (this.hand) this.group.add(this.hand.group);
   }
@@ -626,6 +689,22 @@ export class MnPhone {
     bar(0.5, 17.4, 16, 13.5);
     bar(0.3, 17, 9, 13.5);
     bar(14, 0.3, 9, 13.5);
+    // the night sky over the city, behind the window: deep violet, the city's amber-teal haze low down
+    const skyMat = new THREE.ShaderMaterial({
+      uniforms: { uAmber: { value: lin(MN.amber) }, uTeal: { value: lin(MN.teal) } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform vec3 uAmber, uTeal; varying vec2 vUv;
+        void main(){
+          float y = vUv.y;
+          vec3 c = mix(vec3(0.010, 0.010, 0.022), vec3(0.003, 0.003, 0.008), smoothstep(0.25, 0.9, y));
+          c += uAmber * 0.035 * exp(-pow((y - 0.18) / 0.10, 2.0));
+          c += uTeal * 0.02 * exp(-pow((y - 0.26) / 0.12, 2.0)) * (0.6 + 0.4 * sin(vUv.x * 9.0));
+          gl_FragColor = vec4(c, 1.0);
+        }`,
+    });
+    const sky = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), skyMat);
+    sky.position.set(9, 12, -58);
+    this.room.add(sky);
     // a curtain edge (a soft dark drape at the window's left)
     const cg = new THREE.PlaneGeometry(4, 22, 40, 1);
     const cp = cg.getAttribute('position');
@@ -690,6 +769,10 @@ export class MnPhone {
       // held above the bed, tilted toward you (you lie on your back to the +z side)
       out.pos.set(0.2, 3.2, 3.2);
       out.quat.setFromEuler(new THREE.Euler(-0.95, 0.12, 0.05, 'YXZ'));
+    } else if (name === 'lying') {
+      // you lie in bed and hold it up in front of your face: the screen faces you (+z), the window is behind it
+      out.pos.set(0.4, 3.6, 3.0);
+      out.quat.setFromEuler(new THREE.Euler(0.12, 0.16, 0.05, 'YXZ'));
     } else if (name === 'sheets') {
       out.pos.set(0, PHONE.d / 2 + 0.01, 0);
       out.quat.setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0.35, 'YXZ'));
@@ -712,11 +795,11 @@ export class MnPhone {
     S.lamp = st.lamp ?? 0;
     S.shake = st.shake ?? 0.006;
     S.thumb = st.thumb ?? null;
-    S.hand = st.hand ?? (poseName === 'held' ? 1 : 0);
+    S.hand = st.hand ?? (poseName === 'held' || poseName === 'lying' ? 1 : 0);
     const custom = typeof st.pose === 'object' ? st.pose : null;
     const P = custom ? { pos: new THREE.Vector3(custom.pos.x, custom.pos.y, custom.pos.z), quat: custom.quat.clone() } : this.poseOf(poseName ?? 'held');
     // handheld drift + haptic micro-shake
-    const hold = poseName === 'held' || (!poseName && S.hand > 0) ? 1 : 0;
+    const hold = poseName === 'held' || poseName === 'lying' || (!poseName && S.hand > 0) ? 1 : 0;
     const dr = S.shake * hold;
     const off = new THREE.Vector3(Math.sin(t * 0.9) * dr + Math.sin(t * 2.3 + 1.2) * dr * 0.4, Math.sin(t * 0.7 + 2.0) * dr + Math.sin(t * 1.9) * dr * 0.3, Math.sin(t * 1.1 + 0.6) * dr * 0.5);
     let hap = 0;
@@ -754,6 +837,9 @@ export class MnPhone {
     this.room.visible = S.room > 0.001;
     this.bokehMat.uniforms.uTime.value = t;
     this.bokehMat.uniforms.uAmt.value = S.room;
+    this.backAmt = (st.backdrop ?? 0) * 0.55;
+    (this.backBokeh.material as THREE.ShaderMaterial).uniforms.uTime.value = t;
+    this.backBokeh.visible = this.backAmt > 0.001;
     // the hand
     if (this.hand) {
       this.hand.group.visible = S.hand > 0.001;
@@ -847,8 +933,9 @@ export class MnPhone {
    * A thumb path for a list of taps (UI points): hovers 6 mm up between taps,
    * eases down to land exactly on each tap's t, holds `hold` s, lifts.
    */
-  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number }[], rest: { x: number; y: number } = { x: 398, y: 520 }): ThumbState {
-    if (!taps.length) return { x: rest.x, y: rest.y, lift: 0.8 };
+  tapAt(t: number, taps: { x: number; y: number; t: number; hold?: number }[], rest: { x: number; y: number; lift?: number } = { x: 430, y: 490, lift: -2 }): ThumbState {
+    const restLift = rest.lift ?? -2;
+    if (!taps.length) return { x: rest.x, y: rest.y, lift: restLift };
     const DOWN = 0.16;
     const sorted = [...taps].sort((a, b) => a.t - b.t);
     let prev = { x: rest.x, y: rest.y, t: -1e9, hold: 0 };
@@ -862,13 +949,16 @@ export class MnPhone {
         const x = prev.x + (k.x - prev.x) * u;
         const y = prev.y + (k.y - prev.y) * u;
         const dn = smooth((t - (k.t - DOWN)) / DOWN);
-        const lift = t >= k.t ? 0 : 6 * (1 - dn) + 1.5 * Math.sin(Math.PI * u) * (1 - dn);
+        const hover = 6 * (1 - dn) + 1.5 * Math.sin(Math.PI * u) * (1 - dn);
+        // ease off the start (the rest, or the glass after the previous tap) into the hover
+        const from = i === 0 ? restLift : 0;
+        const lift = t >= k.t ? 0 : from + (hover - from) * smooth((t - tStart) / 0.18);
         return { x, y, lift };
       }
       prev = { x: k.x, y: k.y, t: k.t, hold };
     }
     // back to the rest on the glass's edge after the last tap
     const u = smooth((t - (prev.t + prev.hold)) / 0.55);
-    return { x: prev.x + (rest.x - prev.x) * u, y: prev.y + (rest.y - prev.y) * u, lift: 0.8 * u + 6 * Math.sin(Math.PI * u) };
+    return { x: prev.x + (rest.x - prev.x) * u, y: prev.y + (rest.y - prev.y) * u, lift: restLift * u + 6 * Math.sin(Math.PI * u) };
   }
 }

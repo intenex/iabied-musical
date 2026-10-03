@@ -20,18 +20,26 @@ import type { MnPhone, ThumbState } from './mn-phone.ts';
 /** the grip: the hand's frame in the phone's frame (metres; the hand is scaled ×10 into world units) */
 export const GRIP = {
   /** hand X (fingers), Y (back of the hand) in the phone's frame; Z = X × Y (thumb toward -Z) */
-  X: new THREE.Vector3(-0.879, 0.477, -0.015),
+  X: new THREE.Vector3(-0.677, 0.736, -0.015),
   Y: new THREE.Vector3(0.009, -0.014, -1.0),
   /** the wrist joint (hand origin) in the phone's frame */
-  wrist: new THREE.Vector3(0.0718, -0.0838, -0.0228),
-  /** the thumb's rest when no thumb target is given (UI points, lift mm): on the glass's right border, off the display */
-  rest: { x: 398, y: 520, lift: 0.8 },
+  wrist: new THREE.Vector3(0.0798, -0.0838, -0.0228),
+  /** the thumb's rest when no thumb target is given (UI points, lift mm): beside the phone's right edge, off the glass, along the band */
+  rest: { x: 430, y: 490, lift: -2 },
   /** the thumb's roll follows the IK's swing and flexion: roll = r0 + kb·swing + ka·flex (turns the pad toward the glass) */
   roll: [-0.6, -0.8, -0.3],
   /** the brightest the skin may get (linear), before bloom: a lit thumb never outshines the screen's mid-greys */
   skinMax: 0.11,
+  /** how far forward the fingertips may come round the left edge (phone z, m): mid-band keeps them off the glass and out of front views */
+  tipStop: 0.002,
+  /** the skin relief's strength (creases, nail folds, knuckle wrinkles, pores): 1 = as authored */
+  bump: 1.0,
+  /** the skin's saturation under the screen's light (1 = as lit) */
+  skinSat: 0.62,
   /** the cool rim light's intensity (window side) */
-  rimLight: 0.6,
+  rimLight: 0.45,
+  /** where the thumb is when the hand is meshed (hovering clear of the glass, UI points / mm) */
+  bindThumb: { x: 300, y: 600, lift: 16 },
   /** the IK's natural thumb (flex0, swing, roll, MCP, IP) and its limits */
   q0: [0.5, 0.05, -0.6, 0.8, 0.7],
   lo: [-0.5, -1.1, -1.6, -0.4, -0.35],
@@ -61,7 +69,8 @@ function gripSDF(x: number, y: number, z: number) {
   const qx = Math.abs(x) - (hw - r);
   const qy = Math.abs(y) - (hh - r);
   const plan = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
-  const above = Math.max(plan, 0.0025 - z, z - 0.05);
+  // a wall level with the glass all round the phone: nothing of the fingers comes in front of the screen
+  const above = Math.max(plan - 0.08, GRIP.tipStop - z, z - 0.05);
   return Math.min(phoneSDF(x, y, z), above);
 }
 
@@ -81,14 +90,16 @@ function inHand(f: (x: number, y: number, z: number) => number) {
 function gripPose(): HandPose {
   const P0 = restPose();
   P0.fingers.forEach((f, i) => {
-    f.flex = [0.2 + i * 0.05, 0.15, 0.08];
+    f.flex = [0.15 + i * 0.05, 0.12, 0.1];
     f.yaw = [0.05, 0.0, -0.05, -0.12][i];
   });
   const q = GRIP.q0;
   P0.thumb = { flex0: q[0], swing: q[1], roll: q[2], flex: [q[3], q[4]] };
   P0.armDir = [-0.95, -0.1, 0.2];
   const P = solveGrip(P0, inHand(gripSDF), { press: 0.0006 });
-  P.thumb = { ...P0.thumb, flex: [...P0.thumb.flex] as [number, number] };
+  // the thumb is meshed hovering clear of the glass (so the phone never carves it flat), then posed live by the IK
+  const s = thumbIK(handBasis(), GRIP.bindThumb.x, GRIP.bindThumb.y, GRIP.bindThumb.lift);
+  P.thumb = { flex0: s.q[0], swing: s.q[1], roll: s.q[2], flex: [s.q[3], s.q[4]] };
   return P;
 }
 
@@ -212,7 +223,9 @@ export function solveThumbIK(T: THREE.Vector3, H: THREE.Matrix4, screenN = new T
 
 /** the IK for a thumb at UI point (x, y), lift in mm */
 export function thumbIK(H: THREE.Matrix4, x: number, y: number, lift: number) {
-  return solveThumbIK(new THREE.Vector3((x / 390 - 0.5) * 0.0664, (0.5 - y / 844) * 0.14369, 0.00395 + 0.0005 + Math.max(0, lift) / 1000), H);
+  // over the glass the pad never goes below it; beside the phone (off the glass) it may drop to the band
+  const minLift = x > 402 || x < -12 ? -3.5 : 0;
+  return solveThumbIK(new THREE.Vector3((x / 390 - 0.5) * 0.0664, (0.5 - y / 844) * 0.14369, 0.00395 + 0.0005 + Math.max(minLift, lift) / 1000), H);
 }
 
 const _v = new THREE.Vector3();
@@ -241,15 +254,21 @@ export class MnHand {
     this.mat.sheen = 0.12;
     // clamp the skin's brightness before bloom (a defocused thumb in front of the glass must never glow)
     const inner = this.mat.onBeforeCompile;
-    const skinMax = { value: GRIP.skinMax };
+    const lit = typeof location !== 'undefined' && location.search.includes('mnhandlit');
+    const skinMax = { value: lit ? 10 : GRIP.skinMax };
     this.mat.onBeforeCompile = (sh, r) => {
       inner.call(this.mat, sh, r);
       sh.uniforms.uSkinMax = skinMax;
+      sh.uniforms.uSkinSat = { value: GRIP.skinSat };
+      sh.uniforms.uBumpK = { value: GRIP.bump };
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uSkinMax;')
-        .replace('#include <opaque_fragment>', `{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= min(1.0, uSkinMax / max(lm, 1e-5)); }\n#include <opaque_fragment>`);
+        // the hand is scaled ×10 into world units (10 cm): its relief (creases, nail folds, pores) is authored in
+        // metres, so scale the bump height to match the view-space derivatives, or it vanishes
+        .replace('normal = bumpN(normal, -vViewPosition, gH);', 'normal = bumpN(normal, -vViewPosition, gH * 10.0 * uBumpK);')
+        .replace('#include <common>', '#include <common>\nuniform float uSkinMax, uSkinSat, uBumpK;')
+        .replace('#include <opaque_fragment>', `{ float lm = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); outgoingLight *= min(1.0, uSkinMax / max(lm, 1e-5)); outgoingLight = mix(vec3(dot(outgoingLight, vec3(0.3, 0.55, 0.15))), outgoingLight, uSkinSat); }\n#include <opaque_fragment>`);
     };
-    this.mat.customProgramCacheKey = () => 'mn-skin-1';
+    this.mat.customProgramCacheKey = () => 'mn-skin-3';
     this.group.add(this.root);
     this.bones = Array.from({ length: NBONES }, () => {
       const b = new THREE.Bone();
@@ -310,6 +329,6 @@ export class MnHand {
     const c = phone.screenPoint(0.5, 0.5);
     this.rim.target.position.copy(c);
     this.rim.position.copy(c).addScaledVector(n, -3.0).addScaledVector(up, 1.1).add(new THREE.Vector3(1.0, 0, 0));
-    this.rim.intensity = GRIP.rimLight * presence;
+    this.rim.intensity = GRIP.rimLight * presence * (typeof location !== 'undefined' && location.search.includes('mnhandlit') ? 6 : 1);
   }
 }
