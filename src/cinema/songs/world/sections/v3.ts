@@ -93,6 +93,8 @@ const OUT_VIEW = [2.5, 2.9] as const;
 const OUT_HEAT = { start: 0.18, perPlant: 0.06, wall: 0.5 };
 /** OUT: the thermometer's column (0..1 of its tube): before the plants, per plant, at the wall */
 const MERCURY = { start: 0.12, perPlant: 0.12, wall: 0.86 };
+/** OUT: where the thermometer stands in its column (0..1; the HEAT LIMIT label sits right of it) */
+const THERMO_X = 0.32;
 /** shutter: short on the push into the grass */
 const SHUTTER = { IN: 0.3, other: 0.5 };
 
@@ -399,7 +401,7 @@ function drawGauges(cin: Cinema, t: number) {
   const show = sm(t, T.fusion + 0.2, T.fusion + 0.7);
   if (show <= 0) return;
   const B = countersBox(cin);
-  const box = cin.portrait ? { x: B.x, y: B.y, w: B.w * 0.62, h: B.h } : { x: B.x + B.w * 0.12, y: B.y, w: B.w * 0.55, h: B.h * 0.92 };
+  const box = cin.portrait ? { x: B.x, y: B.y, w: B.w * 0.62, h: B.h } : { x: B.x + B.w * 0.12, y: B.y, w: B.w * 0.62, h: B.h * 0.74 };
   c.save();
   c.globalAlpha = show;
   // the inset's sheet: washi with a double keyline (a koma-e, as the counters' is)
@@ -426,16 +428,18 @@ function drawGauges(cin: Cinema, t: number) {
   gauge(c, inner.x, colW, tubeTop, tubeBot, 1, WD.prussian, false, t);
   // HEAT: a thermometer with the limit ruled near its top
   const lim = tubeBot - (tubeBot - tubeTop) * MERCURY.wall;
-  gauge(c, inner.x + colW, colW, tubeTop, tubeBot, mercuryAt(t), WD.vermilion, true, t);
+  // the thermometer stands left of centre in its column; the limit is ruled across it and labelled to its right
+  gauge(c, inner.x + colW, colW, tubeTop, tubeBot, mercuryAt(t), WD.vermilion, true, t, THERMO_X);
   c.strokeStyle = WD.vermilion;
   c.lineWidth = b * 1.2;
   c.beginPath();
-  c.moveTo(inner.x + colW * 1.08, lim);
-  c.lineTo(inner.x + colW * 1.92, lim);
+  c.moveTo(inner.x + colW * (1 + THERMO_X - 0.16), lim);
+  c.lineTo(inner.x + colW * 1.98, lim);
   c.stroke();
   const hitK = hit(t, T.wall, 0.25);
   c.fillStyle = WD.vermilion;
-  const rl = fitText(c, SHARED.counters.limit, { x: inner.x + colW * 1.0, y: lim - labH * 0.95, w: colW, h: labH * 0.85 }, { id: 'world/v3/gauge/limit', family: 'Fraunces', weight: 700, maxSize: labH * (0.6 + 0.12 * hitK), minSize: 8, upper: true, tracking: 0.06, align: 'center', valign: 'bottom', maxLines: 1, padding: 1 });
+  const lx = inner.x + colW * (1 + THERMO_X + 0.2);
+  const rl = fitText(c, SHARED.counters.limit, { x: lx, y: lim - labH * 1.25, w: inner.x + colW * 2 - lx, h: labH * 1.15 }, { id: 'world/v3/gauge/limit', family: 'Fraunces', weight: 700, maxSize: labH * (0.42 + 0.08 * hitK), minSize: 8, upper: true, tracking: 0.06, align: 'left', valign: 'bottom', maxLines: 2, padding: 1 });
   drawFitted(c, rl);
   // labels
   c.fillStyle = WD.sumi;
@@ -452,8 +456,8 @@ function drawGauges(cin: Cinema, t: number) {
   // the caption slip, on "heat's"
   const cap = sm(t, T.heats - 0.1, T.heats + 0.35);
   if (cap > 0) {
-    const cb = cin.portrait ? { x: B.x, y: B.y + B.h + 14, w: B.w, h: B.h * 0.36 } : { x: box.x + box.w + 18, y: box.y + box.h * 0.18, w: B.x + B.w - (box.x + box.w + 18), h: box.h * 0.64 };
-    slip(c, cb, C_V3.caption, { id: 'world/v3/caption', reveal: cap, size: cin.portrait ? 40 : 38, maxLines: 4 });
+    const cb = cin.portrait ? { x: B.x, y: B.y + B.h + 14, w: B.w, h: B.h * 0.36 } : { x: box.x, y: box.y + box.h + 12, w: box.w, h: box.h * 0.36 };
+    slip(c, cb, C_V3.caption, { id: 'world/v3/caption', reveal: cap, size: cin.portrait ? 44 : 40, maxLines: 2 });
   }
 }
 
@@ -461,8 +465,8 @@ let PAPER: HTMLCanvasElement | null = null;
 const paperTex = () => (PAPER ??= paperCanvas(512, 512, { base: '#F3E9D0', seed: 77 }));
 
 /** one printed gauge: a glass tube with a bulb (thermometer) or a tank (fuel), filled to `level` */
-function gauge(c: CanvasRenderingContext2D, x: number, w: number, top: number, bot: number, level: number, ink: string, bulb: boolean, t: number) {
-  const cx = x + w / 2;
+function gauge(c: CanvasRenderingContext2D, x: number, w: number, top: number, bot: number, level: number, ink: string, bulb: boolean, t: number, at = 0.5) {
+  const cx = x + w * at;
   const tw = Math.min(w * (bulb ? 0.2 : 0.42), (bot - top) * 0.2);
   const bR = tw * 1.15;
   const tubeBot = bulb ? bot - bR * 1.6 : bot;
