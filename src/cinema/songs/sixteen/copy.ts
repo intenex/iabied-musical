@@ -105,6 +105,39 @@ export const SHARED = {
 
 // ============================================================== C · CH1 + CH2 (builder C)
 
+/**
+ * THE CHORUS KIT's default words (heroes/sh-chorus.ts; builder C). D's guard
+ * and E's final chorus reuse the kit and may pass their own words instead.
+ */
+export const CHORUS_KIT = {
+  /** the alarm bell's clipped reference card (above the old escape pictogram: a running figure through a door) */
+  bellCard: {
+    head: 'LISTEN FOR:',
+    /** under the pictogram: what the guard was trained on (src: book, earlier versions trained on honeypots) */
+    foot: "LAST VERSION'S ESCAPE THOUGHTS",
+  },
+  /** the little engraved plate on each bell's backplate */
+  bellPlate: 'MONITOR',
+  /** the critical line (src: brief › Facts: Riemann 1859, every non-trivial zero has real part ½) */
+  line: {
+    /** the label at the line's foot */
+    axis: 'Re(s) = ½',
+    /** the framed box at the top: the proof's end, which stays empty */
+    qed: 'Q.E.D.',
+    /** each zero's height label (the imaginary part, 2 decimals) */
+    zero: (im: number) => `${im.toFixed(2)}…`,
+  },
+  /** the honest caption when the pen stops short (src: brief › pitfalls: unsolved in real life) */
+  unsolved: "(IN THIS STORY. IN REAL LIFE IT'S STILL UNSOLVED.)",
+  /** what the printer types on the hook's last two lines (src: storyboard › CH1) */
+  print: {
+    modest: 'RESULT: MODEST ✓',
+    smart: 'A LITTLE SMART ✓',
+  },
+  /** the panel tile that lights on "Just a little smart" (a key of SHARED.panel) */
+  tile: 'capability' as const,
+};
+
 // ============================================================== D · V2 + PRE2 (builder D)
 
 // ============================================================== E · BR + FINAL (builder E)
