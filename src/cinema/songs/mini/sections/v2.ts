@@ -265,7 +265,7 @@ function camera(ctx: SectionCtx, id: ShotId, t: number): Aim {
 
 // ---------------------------------------------------------------- the thumb
 /** where the thumb waits, off the screen's lower right (pt, lift mm) */
-const THUMB_REST = { x: 412, y: 900, lift: 22 };
+const THUMB_REST = { x: 450, y: 990, lift: 30 };
 /** the taps (pt, s): the album's first photo on "built", each alibi chip on its word */
 function tapList() {
   return [

@@ -551,6 +551,10 @@ export function drawChapel(c: C2, t: number, T: V2Times) {
     c.save();
     c.translate(0, (1 - e) * -140);
     c.globalAlpha = smooth(kb * 2);
+    // an opaque backing: the album header must not show through the banner's frosted glass
+    rrect(c, 10, 50, 370, 96, 22);
+    c.fillStyle = '#1D1B25';
+    c.fill();
     banner(c, { x: 10, y: 50, w: 370, h: 96 }, b, t, { id: 'mini/v2/chapel/msg' });
     c.restore();
   }
