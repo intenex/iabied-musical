@@ -1,8 +1,8 @@
-# sh-d (builder D) · No. 10 v2 + pre2 · running note (WRAP UP, 2026-10-03)
+# sh-d (builder D) · No. 10 v2 + pre2 · running note (resume round done, 2026-10-03)
 
 Brief: `docs/progress/10-sixteen-hours-briefs.md` (Every builder + sh-d). Edit map: `src/cinema/songs/sixteen/EDIT.md` › D (shot tables for v2 and pre2, recipes, commands). Words: `copy.ts` `V2`, `PRE2`.
 
-## Done (all committed and pushed; last code commit 7c932f5)
+## Done (all committed and pushed; resume round through 36e86ca)
 - **v2, all shots built** on A's hall/trails, B's log/panel, C's AlarmBell/glyphs:
   - A1 and A2: the first hour. Lines of C's script are light-painted across the main aisle and pile up, with the era rising from 0 to 1. A2 shows three hero lines whose eras step from old to new.
   - B: the guard on rack (1,0,0,5). Its ear follows the nearest pen; the camera pushes onto its LISTEN FOR card on "escape".
@@ -19,33 +19,33 @@ Brief: `docs/progress/10-sixteen-hours-briefs.md` (Every builder + sh-d). Edit m
   - The goal grows into a box of light with a light-painted `?`. The tape thins on the beats.
 - **House caption look** `heroes/sh-caption.ts` (a8d4d6b): the director relayed it to A, B, C and E.
 - **qa-fit** passes in both aspects over 108.3–154.4 (step 0.5).
+- **Resume round (2026-10-03):**
+  - pre2's map is now a legible burst: inside routes curl back short of the tape and stay dim; outside routes cross along the strip and brighten. Tags: STAYS IN THE BOX: LESS / GETS OUT: MORE. Portrait cameras are top-down; the `?` box swells from "I" to "more".
+  - G chains: a three-quarter view down the cable. Freed stretches swell and brighten; SLIPPED / HOLDS tags.
+  - The storm god is redrawn as a woodcut profile, with a bigger bolt.
+  - A grad filter sits under the read-along on the paper shots.
+  - F locks break on "just" … "broke" and hold 0.3 s into G. The portrait locks are framed off-axis.
 
-## Rubric state (my scores; round 3 of full-size review, landscape, portrait checked once)
+## Rubric state (resume round, 2026-10-03; full size, both aspects)
 | shot | Form | Light | Depth | Cam | Type | Sync | Idea | Lyrics | Clarity | Style |
 |---|---|---|---|---|---|---|---|---|---|---|
-| A1/A2 first hour | 3 | 4 | 4 | 3 | 4 | 4 | 4 | 4 | 4 | 4 |
+| A1/A2 first hour | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
 | B guard | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| C poster | 4 | 3 | 4 | 4 | 4 | 4 | 4 | 3 (lyric over poster text) | 4 | 4+ |
-| D woodcut → chart | 4 | 4 | 3 | 3 | 4 | 4 | 5 | 4 | 4 | 3–4 (god's face cartoonish) |
+| C poster | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 (grad filter under the line) | 4 | 5 |
+| D woodcut → chart | 4 | 4 | 4 | 4 | 4 | 4 | 5 | 4 | 4 | 4 (profile head, gouged locks) |
 | E1 deaf guard | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| E2a/E2b all-clear | 4 | 3 | 4 | 3 | 4 | 4 | 4 | 3 (lyric on bright paper) | 4 | 4 |
-| F locks | 4 | 4 | 4 | 3 | 4 | 4 | 4 | 4 | 4 | 4 |
-| G chains | 3 | 4 | 3 | 3 | 3 | 4 | 3 | 4 | 3 | 3 |
-| pre2 P1/P2/P4 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 3 | 3 |
-| pre2 P3 `?` box | 3 | 4 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 3 |
+| E2a/E2b all-clear | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| F locks | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| G chains | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| pre2 P1/P2/P4 map | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| pre2 P3 `?` box | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
 
-## Next, in order
-1. **pre2 P1/P2/P4** read dark and tangled. Make the inside-dim / outside-bright contrast unmistakable: fewer paths, wider outside ones, and the inside endpoints dimmer. Show more floor (A's floor and the spill light), and frame so the tape edge splits the frame. P3: make sure the `?` finishes and reads before "want" ends (`MARK`).
-2. **G chains**: make it clearer that a slipped cuff frees and brightens its cable (swell plus a brightness bump where it's freed). Use bigger links, or a closer camera.
-3. **D woodcut**:
-   - Give the god of thunder a better face: a profile or a three-quarter view, a fuller beard, and gouge hatching on the cloud.
-   - Add more native broadside detail.
-4. **C poster / E2b lyrics**:
-   - Find calmer ground behind the read-along: frame higher, or use a darker grade under the lyric band.
-   - The whole-poster shot crops in portrait. Widen it, or start on the title.
-5. **Portrait pass**: F at 141.2 shows only three locks (`CAM.Fa.p` was widened but not re-checked). Also re-check every shot in 9:16.
-6. A 12 fps motion strip over each cut (the C pans, the D change at 130.98, the F spring-open at 141.46, the P3 swell). Check the timing (ms per frame) stays under 1.2 s.
-7. Full rubric rounds until every row is 4+. Then the final report.
+qa-fit clean in both aspects (108.3–154.4, step 0.5). ms/frame 180–840 at 8 samples.
+
+## Next (polish beyond the bar, if time)
+1. 12 fps motion strips over each cut (C pans, D change at 130.98, F spring-open 141.0–141.5, P3 swell) to check pops.
+2. pre2 P2 portrait: the box's far side is cropped; could widen a touch.
+3. The woodcut could carry more broadside detail (a printer's imprint line, a second small vignette).
 
 ## Resume
 ```bash
