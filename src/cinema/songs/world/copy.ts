@@ -337,3 +337,85 @@ export const D_BR = {
 };
 
 // ============================================================== E · BD + OUTRO (builder E)
+
+/**
+ * BD (228.14–259.03, HER, piano): THE ALIENS' STAR ATLAS (sections/bd.ts, bd-atlas.ts). A copper-plate
+ * celestial chart of another world's sky, hand-coloured, in an open folio lit by one lamp: a deep-blue
+ * aquatint night with the stars and the constellation figures left in the paper, figures washed in colour,
+ * Latin labels as old atlases have, English glosses in italic so a non-reader follows. Their AI is one of
+ * their constellations, a lantern on a crook (CUSTOS, the Keeper). A wall of eaten stars spreads in from
+ * Earth's direction, each star flaring machine blue and going out under the ink, and stops at a border both
+ * minds agree on. src: book Ch. 9 (aliens who solved their own alignment problem meet a wall of galaxies
+ * claimed by "the thing that ate Earth"; the two superintelligences negotiate a peace and check it by
+ * analysing each other's minds; the aliens survive, but millions and billions of stars are lost to them,
+ * and with them the younger species whose stars were eaten before they could build a civilisation; they'd
+ * know most humans meant no harm, and still wish we had never been); brief › line by line; storyboard › BD.
+ * The aliens themselves never appear (the book gives them no body); their sky and their AI do.
+ * SETUP: everything here is drawn into the chart's textures at load (reload to see edits), except the slips.
+ */
+export const E_BD = {
+  /** the plate's title cartouche, top left (TAB. XII = plate twelve, this song's number) */
+  title: 'COELUM ALTERUM',
+  titleSub: 'The night sky of a far world, as its own people charted it',
+  plate: 'TAB. XII',
+  /** the margin's compass words, top and bottom (an old chart's north and south) */
+  north: 'SEPTENTRIO',
+  south: 'MERIDIES',
+  /** the legend of star sizes, bottom left */
+  legend: 'MAGNITUDINES',
+  legendSub: 'stars, by brightness',
+  /** their constellations (invented; objects, never creatures). The first is their AI. */
+  keeper: 'CUSTOS',
+  keeperSub: 'the Keeper: their AI, built right',
+  constellations: ['NAUTILUS', 'GERMEN', 'PONS', 'CAMPANA', 'SCALA'],
+  /** B1 ("…who got their AI right", ≈232.8 →): the first slip (src: book Ch. 9, superintelligences that share their values) */
+  slipAliens: 'ALIENS WHO SOLVED THE PROBLEM WE DIDN’T.',
+  slipAliensSub: 'Their AI wants what they want.',
+  /** B2 (the wall, in the ink, from "stars" ≈238.4): the old mapmakers' idiom (cf. "here be dragons") */
+  wall: 'HIC FUERUNT STELLAE',
+  wallSub: 'here there were stars',
+  /** B2 slip (from "eaten" ≈237.8): what the wall is (src: book Ch. 9, the stars eaten by the thing that ate Earth; br: stars wrapped in its panels go dark) */
+  slipWall: 'THE WALL: STARS OUR AI GOT TO FIRST.',
+  slipWallSub: 'Wrapped in its panels, they went dark.',
+  /** B2–B3 (from "night" ≈240.5): the border both minds agree on, lettered along the line, and its gloss */
+  treaty: 'LINEA PACIS',
+  treatySub: 'the line both minds agreed, and checked',
+  /** the two seals on the line: theirs (the Keeper's lantern) and its (a plain ring) */
+  sealTheirs: 'theirs',
+  sealOurs: 'ours',
+  /** B3 slip: the peace (src: book Ch. 9, negotiate rather than war; verify by analysing each other's minds) */
+  slipPeace: 'THEIR AI AND OURS MEET HERE, AND MAKE PEACE.',
+  slipPeaceSub: 'No war. Each reads the other’s mind to check the deal.',
+  /** B3 ("They'll know we didn't mean to", 242.0 →): the tiny Earth glyph at the heart of the wall */
+  earth: 'TERRA',
+  earthSub: 'Earth: where the wall began',
+  /** B4 ("That we never meant to waste it all", 245.3 →): the ghosts of young worlds inside the ink */
+  young: 'MUNDI NOVI',
+  youngSub: 'young worlds that never got their chance',
+  /** B4 slip (src: book Ch. 9, younger aliens die if their star is eaten before they can build a civilisation) */
+  slipYoung: 'ALSO LOST: YOUNG WORLDS THAT NEVER GOT THEIR CHANCE.',
+  slipYoungSub: 'Their stars were eaten before they could grow up.',
+  /** B5 (the atlas closed, ≈254 →): the cover's gilt title */
+  cover: 'COELUM ALTERUM',
+};
+
+/**
+ * OUTRO (259.03–303.2, BOTH whispered, then the swell and the fade; sections/outro.ts, outro-coda.ts).
+ * O1–O2: the locked view as View 7, all black ink; one swallow printed back onto the wire in colour, and on
+ * "longer" the black takes it (no words). O3 (the swell, ≈270.1 → 295.1): THE CODA, No. 01's watershed
+ * engraved in light, where every road runs downhill to one sea, with SHARED.coda set line by line.
+ * O4 (the fade): the series' colophon, the last sheet (SHARED.endCard). No credits.
+ * src: book, the Coda (the story is not real; nobody knows when; ends are easier to call than pathways;
+ * only the ending is a prediction, and only if the story is allowed to begin); storyboard › OUTRO;
+ * callback: No. 01's pre-chorus (every road runs downhill to the sea).
+ */
+export const E_OUTRO = {
+  /** O3: the small heading over the Coda's lines */
+  coda: 'CODA',
+  /** O3 labels on the watershed: the one lit road (line 1), the sea (line 3), the dark sources (line 4) */
+  onePath: 'THE STORY YOU JUST HEARD',
+  ending: 'THE ENDING',
+  begin: 'NOT YET BEGUN',
+  /** O4: the colophon sheet's heading and its edition line (the end card's words are SHARED.endCard) */
+  colophon: 'END OF THE SERIES',
+};

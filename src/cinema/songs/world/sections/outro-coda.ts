@@ -1,0 +1,428 @@
+import * as THREE from 'three';
+import type { Cinema } from '../../../cinema.ts';
+import { seg, smooth, easeInOutCubic, lerp, shake } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { fitText, drawFitted, fontString } from '../../../kit/fit.ts';
+import { callout } from '../../../hud.ts';
+import {
+  buildWatershed,
+  terrainMaterial,
+  terrainMesh,
+  ribbonGeometry,
+  ribbonMaterial,
+  seaMaterial,
+  seaMesh,
+  WsSky,
+  fogUniforms,
+  SEA_C,
+  type Watershed,
+  type Polyline,
+  type FogU,
+} from '../../../heroes/terrain.ts';
+import { SHARED, E_OUTRO } from '../copy.ts';
+import type { OutroTimes } from './bd-time.ts';
+
+/**
+ * THE CODA (No. 12 outro, builder E): the swell after the last word (≈270.1 → 295.1), the book's Coda set over
+ * No. 01's watershed, the land where every road runs downhill to one sea ("ends are easier to call than
+ * pathways"). It's the same land No. 01's pre-choruses flew over (heroes/terrain.ts, built from the same seed),
+ * engraved in light: bone contour lines on black, roads of Cherenkov light.
+ *
+ *   swell              looking straight down on the black: ONE road lights from a far ridge down to the sea
+ *                      ("THIS WAS ONE PATH."; tag THE STORY YOU JUST HEARD)
+ *   2 bars on          every other road lights, hundreds of them, all different ("NOBODY KNOWS THE PATH, OR
+ *                      WHEN."), and the camera cranes down out of the sky
+ *   4 bars on          the sea flares as all the light arrives ("ONLY THE ENDING IS THE PREDICTION,"; tag THE ENDING)
+ *   5 bars on          the light drains back up every road to its source, leaving one spark on the ridge where
+ *                      the story would start ("AND ONLY IF THE STORY IS ALLOWED TO BEGIN."; tag NOT YET BEGUN)
+ *   drop               it all fades to black (the colophon follows: outro-colophon.ts)
+ *
+ * The watershed takes a few seconds to grow, so it's built lazily (the first time a Coda frame is prepared),
+ * never in setup: the rest of the film loads without it.
+ *
+ *   const coda = new Coda(group)       in setup
+ *   await coda.ensure()                in prepare() when the Coda is near
+ *   coda.update(cin, t, T)             per sub-frame while on screen (poses the camera, sets the grade)
+ *   coda.hud(cin, t, T)                the Coda's lines and tags
+ * Words: SHARED.coda, E_OUTRO (copy.ts).
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the Coda's lines arrive this many bars after the swell's hit (the hit is a downbeat; line 1 rides the hit itself) */
+const LINE_BARS = [0, 2, 4, 5];
+/** line 1 lands this long after the swell's hit */
+const LINE1_LAG = 0.7;
+/** each line is engraved letter by letter over this long (s) */
+const ENGRAVE = 1.1;
+/** the story's road lights from its source to the sea over this long after the swell (s) */
+const STORY_RUN = 2.6;
+/** all the other roads light over this long from line 2 (s) */
+const ALL_RUN = 4.2;
+/** the light drains back up the roads over this long from line 4 (s) */
+const DRAIN = 4.5;
+/**
+ * The camera: straight down over the story's road (its source at the bottom of the frame, the sea at the top;
+ * `h` = height as a multiple of the road's length), then craned down to an oblique view from behind the road's
+ * source, looking down it to the sea (`back` = how far behind the source, `h` its height, `aim` how far past
+ * the sea's centre it looks).
+ */
+const CAM = {
+  top: { l: { h: 2.1, fov: 40, f: 0.5 }, p: { h: 1.45, fov: 58, f: 0.35 } },
+  low: { l: { along: 0.88, h: 34, fov: 42, aim: 4, side: 20 }, p: { along: 0.95, h: 40, fov: 62, aim: 2, side: 12 } },
+  /** the crane runs from the swell + a to line 3 + b (s) */
+  crane: [1.4, 0.6],
+};
+/** the grade (the house look: bloom on the light, a soft vignette, a little grain) */
+const GRADE = { bloom: 0.45, bloomRadius: 0.85, vignette: 0.5, contrast: 1.12, grain: 0.05, halation: 0.3 };
+const LIFT: [number, number, number] = [0.0008, 0.001, 0.0018];
+/** the Coda's type: bone caps, the heading a little smaller; box as fractions of the frame (l 16:9, p 9:16) */
+const TYPE = { l: { x: 0.12, y: 0.07, w: 0.76, h: 0.3 }, p: { x: 0.08, y: 0.07, w: 0.84, h: 0.34 } };
+const BONE = '#ECE6D8';
+/** the story's road: the longest river of all whose source lies at least this far from the sea's centre */
+const STORY_MIN_R = 55;
+
+const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+export interface CodaTimes {
+  /** when each of the four lines starts to engrave */
+  lines: number[];
+  swell: number;
+  drop: number;
+}
+
+/**
+ * The Coda's beats: whole bars after the swell's hit (the hit lands on a downbeat; the snares after it fall
+ * every two beats at the song's 68 BPM). `bar` = one bar in seconds (4 × the clock's seconds per beat).
+ */
+export function codaTimes(T: OutroTimes, bar: number): CodaTimes {
+  const lines = LINE_BARS.map((b, i) => (i === 0 ? T.swell + LINE1_LAG : T.swell + b * bar));
+  return { lines, swell: T.swell, drop: T.drop };
+}
+
+export class Coda {
+  readonly root = new THREE.Group();
+  private ws: Watershed | null = null;
+  private building: Promise<void> | null = null;
+  private fog!: FogU;
+  private sky!: WsSky;
+  private tmat!: THREE.ShaderMaterial;
+  private rivers!: THREE.Mesh;
+  private rivulets!: THREE.Mesh;
+  private story!: THREE.Mesh;
+  private sea!: THREE.Mesh;
+  /** the story's road (xz), its source, a point along it for the tag, its mouth */
+  private path: THREE.Vector2[] = [];
+  private pathLen = 1;
+  private maxRiver = 1;
+
+  constructor(group: THREE.Group) {
+    this.root.visible = false;
+    group.add(this.root);
+  }
+
+  get ready() {
+    return !!this.ws;
+  }
+
+  /** build the watershed once (a few seconds); safe to call every frame */
+  ensure(): Promise<void> {
+    if (!this.building) this.building = this.build();
+    return this.building;
+  }
+
+  private async build() {
+    const ws = await buildWatershed();
+    const fog = fogUniforms();
+    const sky = new WsSky(fog);
+    this.root.add(sky.mesh);
+    const tmat = terrainMaterial(ws, fog);
+    this.root.add(terrainMesh(tmat, 180, 760));
+    const sea = seaMesh(seaMaterial(ws, fog));
+    this.root.add(sea);
+    const rivers = new THREE.Mesh(ribbonGeometry(ws.rivers), ribbonMaterial(ws, fog));
+    const rivulets = new THREE.Mesh(ribbonGeometry(ws.rivulets), ribbonMaterial(ws, fog));
+    rivers.frustumCulled = rivulets.frustumCulled = false;
+    this.root.add(rivers, rivulets);
+    this.maxRiver = Math.max(...ws.rivers.map((r) => polyLen(r)), ...ws.rivulets.map((r) => polyLen(r)));
+    // the story's road: the longest river from the far rim, on into the sea (the camera ends behind its source)
+    const kids = new Uint8Array(ws.nodes.length);
+    for (const n of ws.nodes) if (n.parent >= 0) kids[n.parent] = 1;
+    const leaves = ws.nodes.map((n, i) => ({ n, i })).filter(({ n, i }) => n.parent >= 0 && !kids[i]);
+    const far = leaves.filter(({ n }) => Math.hypot(n.x - SEA_C.x, n.z - SEA_C.z) > STORY_MIN_R);
+    far.sort((a, b) => b.n.fd - a.n.fd);
+    const leaf = (far[0] ?? leaves.sort((a, b) => b.n.fd - a.n.fd)[0]).i;
+    const rp = ws.riverPath(ws.chainToSea(leaf), 0.25, 6);
+    this.path = rp.p;
+    this.pathLen = rp.s[rp.s.length - 1];
+    const story = new THREE.Mesh(ribbonGeometry([toPoly(rp.p, rp.s, 99)]), ribbonMaterial(ws, fog));
+    story.frustumCulled = false;
+    story.renderOrder = 2;
+    this.root.add(story);
+    Object.assign(this, { ws, fog, sky, tmat, rivers, rivulets, story, sea });
+  }
+
+  /** a point on the story's road at s (0 = its source) */
+  private pathAt(s: number) {
+    const p = this.path;
+    const ds = this.pathLen / (p.length - 1);
+    const f = Math.min(p.length - 1.001, Math.max(0, s / ds));
+    const i = Math.floor(f);
+    const q = p[i].clone().lerp(p[i + 1], f - i);
+    return v3(q.x, Math.max(0, this.ws!.height(q.x, q.y)) + 0.1, q.y);
+  }
+
+  update(cin: Cinema, t: number, C: CodaTimes, frameT: number) {
+    this.root.visible = !!this.ws;
+    if (!this.ws) {
+      cin.scene.background = new THREE.Color(0, 0, 0);
+      cin.shot(v3(0, 10, 10), v3(0, 0, 0), { fov: 40 });
+      return;
+    }
+    const P = cin.portrait;
+    const [l1, l2, l3, l4] = C.lines;
+    // ---- the look: night, the land coming up out of the black as the light arrives
+    const F = this.fog;
+    const su = this.sky.mat.uniforms;
+    F.uFogT.value = t;
+    F.uFogCol.value.setRGB(0.006, 0.008, 0.015);
+    F.uFogSun.value.setRGB(0.008, 0.01, 0.016);
+    F.uFogA.value = 0.03;
+    F.uFogH.value = 4.5;
+    F.uSeaFogCol.value.setRGB(0.05, 0.14, 0.5);
+    F.uSeaFog.value = 1.4 * smooth(seg(t, l2, l3));
+    F.uDeckA.value = 0.1;
+    F.uDeckY.value = 4.5;
+    F.uDeckW.value = 1.4;
+    F.uDeckN.value = 1;
+    F.uDeckR.value = 0;
+    su.uZen.value.setRGB(0.002, 0.003, 0.006);
+    su.uHor.value.setRGB(0.012, 0.016, 0.028);
+    su.uSunI.value = 0;
+    su.uStars.value = smooth(seg(t, l2, l3 + 2));
+    su.uTime.value = t;
+    // the land: a ghost of contours while the one road runs, up with the other roads
+    const land = 0.22 * smooth(seg(t, C.swell + 0.3, C.swell + 2)) + 0.78 * smooth(seg(t, l2, l3));
+    const drain = smooth(seg(t, l4, l4 + DRAIN));
+    const u = this.tmat.uniforms;
+    u.uTime.value = t;
+    u.uKeyCol.value.setRGB(0.7, 0.8, 1.0);
+    u.uKeyI.value = 0.32 * land * (1 - 0.45 * drain);
+    u.uAmb.value = 0.012 * land;
+    u.uSpill.value = 2.0 * smooth(seg(t, l2 + 0.5, l2 + ALL_RUN)) * (1 - 0.85 * drain);
+    u.uBaseLit.value = 0;
+    u.uSkyFill.value.setRGB(0, 0, 0);
+    // ---- the roads of light
+    const rm = this.rivers.material as THREE.ShaderMaterial;
+    const lm = this.rivulets.material as THREE.ShaderMaterial;
+    const sm = this.story.material as THREE.ShaderMaterial;
+    const pxA = (fov: number) => (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2)) / cin.pxH;
+    for (const m of [rm, lm, sm]) {
+      m.uniforms.uTime.value = t;
+      m.uniforms.uFront.value = -100;
+      m.uniforms.uFrontAmt.value = 0;
+    }
+    // every road lights from its source downhill (the head runs down each line), then drains back up
+    const all = easeInOutCubic(seg(t, l2, l2 + ALL_RUN));
+    const head = this.maxRiver * all * (1 - drain) + 0.25;
+    for (const m of [rm, lm]) {
+      m.uniforms.uHead.value = t < l2 ? -1 : head;
+      m.uniforms.uHeadGlow.value = (m === rm ? 1 : 0.15) * (0.9 * (1 - seg(t, l2 + ALL_RUN, l2 + ALL_RUN + 1)) + 1.2 * drain);
+    }
+    rm.uniforms.uWidth.value = 0.032;
+    rm.uniforms.uAmt.value = 2.2;
+    rm.uniforms.uLift.value = 0.04;
+    lm.uniforms.uWidth.value = 0.02;
+    lm.uniforms.uAmt.value = 1.3;
+    lm.uniforms.uLift.value = 0.03;
+    // the story's road: first, alone, white-hot; it drains last, to its spark at the source
+    const sRun = easeInOutCubic(seg(t, C.swell, C.swell + STORY_RUN));
+    const sDrain = smooth(seg(t, l4 + 0.6, l4 + DRAIN + 0.6));
+    sm.uniforms.uHead.value = this.pathLen * sRun * (1 - sDrain) + 0.35;
+    sm.uniforms.uHeadGlow.value = 1.4 * (1 - seg(t, C.swell + STORY_RUN, C.swell + STORY_RUN + 0.8)) + 1.6 * sDrain;
+    sm.uniforms.uWidth.value = lerp(0.42, 0.1, kcOf(t, C));
+    sm.uniforms.uAmt.value = 3.4 * (1 - 0.35 * all * (1 - drain));
+    sm.uniforms.uLift.value = 0.06;
+    (sm.uniforms.uHot.value as THREE.Color).setRGB(1.0, 0.97, 0.9);
+    // ---- the sea: dark until the light arrives; flares for the ending; dims as it drains
+    const ss = this.sea.material as THREE.ShaderMaterial;
+    ss.uniforms.uTime.value = t;
+    ss.uniforms.uSeaI.value = (0.03 + 0.25 * smooth(seg(t, C.swell + STORY_RUN * 0.8, C.swell + STORY_RUN + 0.6)) + 0.72 * smooth(seg(t, l2 + 1, l3))) * (1 - 0.8 * drain);
+    ss.uniforms.uFlare.value = (1.3 * Math.exp(-Math.max(0, t - l3) / 0.9) * (t >= l3 ? 1 : 0) + 0.35 * seg(t, l3, l3 + 0.4)) * (1 - drain);
+    ss.uniforms.uRings.value = smooth(seg(t, l3, l3 + 1)) * (1 - drain);
+    ss.uniforms.uSky.value.setRGB(0.01, 0.015, 0.03);
+    // ---- the camera: straight down on the road, then craned down behind its source, looking down it to the sea
+    const top = P ? CAM.top.p : CAM.top.l;
+    const low = P ? CAM.low.p : CAM.low.l;
+    const kc = kcOf(t, C);
+    const drift = seg(t, l3, C.drop + 1);
+    const sea = v3(SEA_C.x, 0, SEA_C.z);
+    const src = this.path[0];
+    const dir = new THREE.Vector2(src.x - sea.x, src.y - sea.z);
+    const L = dir.length();
+    dir.normalize();
+    const side = new THREE.Vector2(-dir.y, dir.x);
+    const mid = v3((src.x + sea.x) / 2, 0, (src.y + sea.z) / 2);
+    // straight down (a hair toward the source, so the sea is at the top of the frame; f slides the frame's centre
+    // from the road's middle toward the sea, to keep the sea clear of the Coda's lines)
+    const ctr = mid.clone().lerp(sea, top.f);
+    const topPos = ctr.clone().add(v3(dir.x * 2, top.h * L, dir.y * 2));
+    const topTgt = ctr.clone();
+    // the oblique view: above the road near its source, a little to the side, looking down it to the sea
+    const along = L * (low.along - 0.05 * drift);
+    const lowPos = v3(sea.x + dir.x * along + side.x * low.side, low.h - 3 * drift, sea.z + dir.y * along + side.y * low.side);
+    lowPos.x = Math.max(-80, Math.min(80, lowPos.x));
+    lowPos.z = Math.max(-80, Math.min(80, lowPos.z));
+    const lowTgt = v3(sea.x - dir.x * low.aim, 1.5, sea.z - dir.y * low.aim);
+    const pos = topPos.clone().lerp(lowPos, kc);
+    pos.y = lerp(topPos.y, lowPos.y, Math.pow(kc, 0.7));
+    const tgt = topTgt.clone().lerp(lowTgt, kc);
+    const fov = lerp(top.fov, low.fov, kc);
+    pos.add(shake(t, 0.02 + 0.25 * Math.exp(-Math.max(0, t - C.swell) / 0.25) * (t >= C.swell ? 1 : 0), 11));
+    cin.shot(pos, tgt, { fov, aperture: 0, focus: pos.distanceTo(tgt) });
+    for (const m of [rm, lm, sm]) m.uniforms.uPx.value = pxA(fov) * (m === sm ? 1.6 : m === rm ? 1.15 : 0.9);
+    // ---- the grade: fade up from the black on the swell, down to black at the drop
+    const G = cin.grade;
+    G.bloom = GRADE.bloom;
+    G.bloomRadius = GRADE.bloomRadius;
+    G.vignette = GRADE.vignette;
+    G.contrast = GRADE.contrast;
+    G.grain = GRADE.grain;
+    G.halation = GRADE.halation;
+    G.lift = LIFT;
+    G.flash = 0.05 * Math.exp(-Math.max(0, t - C.swell) / 0.12) * (t >= C.swell ? 1 : 0);
+    G.flashColor = [0.7, 0.8, 1.0];
+    G.fade = smooth(seg(t, C.drop - 0.2, C.drop + 1.1));
+    cin.scene.background = new THREE.Color(0, 0, 0);
+    void frameT;
+  }
+
+  /** the Coda's lines (engraved one by one) and its three tags */
+  hud(cin: Cinema, t: number, C: CodaTimes) {
+    const c = cin.hud;
+    const out = 1 - smooth(seg(t, C.drop - 0.2, C.drop + 1.0));
+    if (out <= 0) return;
+    const B = cin.portrait ? TYPE.p : TYPE.l;
+    const box = { x: B.x * cin.W, y: B.y * cin.H, w: B.w * cin.W, h: B.h * cin.H };
+    // the heading: CODA between two rules
+    const head = smooth(seg(t, C.lines[0] - 0.5, C.lines[0] + 0.3)) * out;
+    c.save();
+    const hs = cin.portrait ? 30 : 26;
+    c.font = fontString({ family: 'Fraunces', weight: 600 }, hs);
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = `${hs * 0.5}px`;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillStyle = BONE;
+    c.globalAlpha = head * 0.8;
+    const hy = box.y;
+    c.fillText(E_OUTRO.coda, cin.cx + hs * 0.25, hy);
+    c.strokeStyle = BONE;
+    c.lineWidth = 1.2;
+    const rw = box.w * 0.18 * head;
+    c.beginPath();
+    c.moveTo(cin.cx - hs * 2.4, hy);
+    c.lineTo(cin.cx - hs * 2.4 - rw, hy);
+    c.moveTo(cin.cx + hs * 2.4, hy);
+    c.lineTo(cin.cx + hs * 2.4 + rw, hy);
+    c.stroke();
+    (c as CanvasRenderingContext2D & { letterSpacing?: string }).letterSpacing = '0px';
+    c.restore();
+    // the four lines: one shared size (the longest fits), each engraved left to right as it arrives
+    const lines = SHARED.coda;
+    const top = box.y + hs * 1.4;
+    const lh = (box.h - hs * 1.4) / lines.length;
+    const fits = lines.map((s, i) =>
+      fitText(c, s, { x: box.x, y: top + i * lh, w: box.w, h: lh }, { id: `world/outro/coda-${i}`, family: 'Fraunces', weight: 560, maxSize: cin.portrait ? 64 : 58, minSize: 16, upper: true, tracking: 0.06, align: 'center', valign: 'middle', padding: 2 }),
+    );
+    const size = Math.min(...fits.map((f) => f.size));
+    lines.forEach((s, i) => {
+      const k = seg(t, C.lines[i], C.lines[i] + ENGRAVE);
+      if (k <= 0) return;
+      const r = fitText(c, s, { x: box.x, y: top + i * lh, w: box.w, h: lh }, { id: `world/outro/coda-${i}`, family: 'Fraunces', weight: 560, maxSize: size, minSize: 16, upper: true, tracking: 0.06, align: 'center', valign: 'middle', padding: 2 });
+      c.save();
+      c.globalAlpha = out;
+      // the engraving: the letters appear behind a bright cutting point
+      const L = r.lines;
+      const x0 = Math.min(...L.map((l) => l.x));
+      const x1 = Math.max(...L.map((l) => l.x + l.w));
+      const cut = x0 + (x1 - x0) * easeInOutCubic(k);
+      c.beginPath();
+      c.rect(0, 0, cut, cin.H);
+      c.clip();
+      c.fillStyle = BONE;
+      c.shadowColor = 'rgba(120,160,255,0.55)';
+      c.shadowBlur = size * 0.5;
+      drawFitted(c, r);
+      c.restore();
+      if (k < 1) {
+        const y = L[L.length - 1].y - size * 0.35;
+        const g = cin.glow;
+        g.save();
+        g.globalCompositeOperation = 'lighter';
+        const R = size * 0.32;
+        const rg = g.createRadialGradient(cut, y, 0, cut, y, R);
+        rg.addColorStop(0, 'rgba(255,255,255,0.7)');
+        rg.addColorStop(0.35, 'rgba(150,185,255,0.25)');
+        rg.addColorStop(1, 'rgba(60,120,255,0)');
+        g.fillStyle = rg;
+        g.fillRect(cut - R, y - R, R * 2, R * 2);
+        g.restore();
+      }
+    });
+    // the tags (projected from fixed points on the land)
+    if (!this.ws) return;
+    const [l1, l2, l3, l4] = C.lines;
+    const k1 = cin.portrait ? 2.1 : 1.9;
+    const tag = (p: THREE.Vector3, label: string, a: number, dx: number, dy: number) => {
+      if (a <= 0.01) return;
+      const q = cin.project(p);
+      callout(c, q.x, q.y, 9, q.x + dx, q.y + dy, label, '', a * out, '#9DBBFF', k1);
+    };
+    tag(this.pathAt(this.pathLen * 0.45), E_OUTRO.onePath, smooth(seg(t, l1 + 0.4, l1 + 0.9)) * (1 - smooth(seg(t, l2 + 0.6, l2 + 1.2))), cin.portrait ? 60 : 120, -70);
+    tag(v3(SEA_C.x, 0.2, SEA_C.z), E_OUTRO.ending, smooth(seg(t, l3 + 0.2, l3 + 0.7)) * (1 - smooth(seg(t, l4 + 1, l4 + 1.8))), cin.portrait ? 80 : 160, 60);
+    tag(this.pathAt(0.3), E_OUTRO.begin, smooth(seg(t, l4 + DRAIN * 0.7, l4 + DRAIN * 0.7 + 0.6)), cin.portrait ? 70 : 140, -60);
+    // the spark at the story's source: lit on the hit, before its light runs downhill; it waits there at the end
+    const spark = (Math.exp(-Math.max(0, t - C.swell) / 0.9) * (t >= C.swell ? 1 : 0) + smooth(seg(t, l4 + DRAIN * 0.5, l4 + DRAIN))) * out;
+    if (spark > 0.01) {
+      const q = cin.project(this.pathAt(0.05));
+      const g = cin.glow;
+      const R = (cin.portrait ? 26 : 22) * (1 + 0.15 * Math.sin(t * 3.1));
+      g.save();
+      g.globalCompositeOperation = 'lighter';
+      const rg = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, R);
+      rg.addColorStop(0, `rgba(255,250,240,${0.95 * spark})`);
+      rg.addColorStop(0.25, `rgba(200,215,255,${0.4 * spark})`);
+      rg.addColorStop(1, 'rgba(80,130,255,0)');
+      g.fillStyle = rg;
+      g.fillRect(q.x - R, q.y - R, R * 2, R * 2);
+      g.restore();
+    }
+  }
+}
+
+/** the crane's progress, straight down (0) → the oblique view (1) */
+function kcOf(t: number, C: CodaTimes) {
+  return minJerk(seg(t, C.swell + CAM.crane[0], C.lines[2] + CAM.crane[1]));
+}
+
+function polyLen(l: Polyline) {
+  let s = 0;
+  for (let q = 1; q < l.p.length / 2; q++) s += Math.hypot(l.p[q * 2] - l.p[q * 2 - 2], l.p[q * 2 + 1] - l.p[q * 2 - 1]);
+  return s;
+}
+
+function toPoly(pts: THREE.Vector2[], s: number[], id: number): Polyline {
+  const n = pts.length;
+  const p = new Float32Array(n * 2);
+  const fd = new Float32Array(n);
+  const w = new Float32Array(n);
+  const b = new Float32Array(n);
+  const L = s[n - 1];
+  for (let q = 0; q < n; q++) {
+    p[q * 2] = pts[q].x;
+    p[q * 2 + 1] = pts[q].y;
+    fd[q] = L - s[q];
+    w[q] = 0.5 + 0.5 * Math.min(1, s[q] / 2);
+    b[q] = 1.2;
+  }
+  return { p, fd, w, b, id };
+}
