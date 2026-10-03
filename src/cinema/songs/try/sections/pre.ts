@@ -46,7 +46,7 @@ const DIM_SMALL = 0.3;
 /** the glows' light on the paper */
 const SMALL_LIGHT = 6;
 const BIG_LIGHT = 30;
-const DIM_BIG = 0.95;
+const DIM_BIG = 0.82;
 const BIG_GLOW = { x: 7.6, y: -7.0, size: 30, gain: 0.2, layers: 5, rise: 1.2 };
 const AFTER_STAMP = { x: 7.3, y: -1.2, w: 12.4, h: 1.6, rot: 0.015 };
 /** the reach (page-local cm): from off the bottom-left into the glow */
