@@ -38,8 +38,8 @@ function dialCanvas(o: { label: string; sub: string; unit: string; maker: string
       img.data[i + 2] *= n * 0.99;
     }
   c.putImageData(img, 0, 0);
-  const cx = Wp / 2, cy = Hp * 0.88; // the pivot
-  const R = Hp * 0.7;
+  const cx = Wp / 2, cy = Hp * 0.86; // the pivot
+  const R = Hp * 0.58;
   c.strokeStyle = '#141418';
   c.fillStyle = '#141418';
   // the mirror band (silvered strip under the scale)
@@ -80,7 +80,7 @@ function dialCanvas(o: { label: string; sub: string; unit: string; maker: string
     }
   }
   // the words: what it measures, big; its small print
-  const r1 = fitText(c, o.label, { x: Wp * 0.18, y: cy - R * 0.62, w: Wp * 0.64, h: R * 0.26 }, { id: `${o.id}/label`, family: 'Big Shoulders Display', weight: 900, maxSize: R * 0.24, minSize: 14, tracking: 0.08, align: 'center', valign: 'middle', upper: true });
+  const r1 = fitText(c, o.label, { x: Wp * 0.16, y: cy - R * 0.66, w: Wp * 0.68, h: R * 0.3 }, { id: `${o.id}/label`, family: 'Big Shoulders Display', weight: 900, maxSize: R * 0.28, minSize: 14, tracking: 0.08, align: 'center', valign: 'middle', upper: true });
   drawFitted(c, r1);
   const r2 = fitText(c, o.sub, { x: Wp * 0.2, y: cy - R * 0.36, w: Wp * 0.6, h: R * 0.12 }, { id: `${o.id}/sub`, family: 'Martian Mono', weight: 500, maxSize: R * 0.075, minSize: 8, tracking: 0.06, align: 'center', valign: 'middle', upper: true });
   drawFitted(c, r2);
@@ -145,11 +145,11 @@ export class UnderstoodMeter {
     // the needle on its pivot
     this.needle = new THREE.Group();
     const black = env(new THREE.MeshStandardMaterial({ color: 0x0d0d0f, roughness: 0.45 }), 0.1);
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.035, d.R * 1.04, 0.012), black);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.07, d.R * 1.04, 0.02), black);
     blade.position.y = d.R * 0.52;
     const tail = new THREE.Mesh(new THREE.BoxGeometry(0.16, d.R * 0.22, 0.03), black);
     tail.position.y = -d.R * 0.08;
-    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.012, d.R * 0.25, 0.012), env(new THREE.MeshStandardMaterial({ color: 0xb3141a, roughness: 0.4 }), 0.1));
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.03, d.R * 0.25, 0.022), env(new THREE.MeshStandardMaterial({ color: 0xb3141a, roughness: 0.4 }), 0.1));
     tip.position.y = d.R * 0.98;
     const jewel = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.08, 20), env(new THREE.MeshStandardMaterial({ color: 0xb8bcc2, metalness: 1, roughness: 0.25 }), 0.6));
     jewel.rotation.x = Math.PI / 2;
@@ -159,7 +159,7 @@ export class UnderstoodMeter {
     // the glass: a thin pane that catches the lamp
     const glass = new THREE.Mesh(
       new THREE.PlaneGeometry(d.w + 0.1, d.h + 0.1),
-      env(new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, roughness: 0.04, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, depthWrite: false }), 1.2),
+      env(new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.05, roughness: 0.05, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, depthWrite: false }), 0.12),
     );
     glass.position.z = 0.16;
     glass.renderOrder = 7;
@@ -193,16 +193,16 @@ export class UnderstoodMeter {
     this.group.add(body);
     const lift = D * Math.sin(FACE_TILT);
     const front = D - D * Math.cos(FACE_TILT);
-    const bailMat = nickel;
+    const bailMat = env(new THREE.MeshStandardMaterial({ color: 0x8a8f96, metalness: 1, roughness: 0.45 }), 0.15);
     for (const sx of [-1, 1]) {
       const a = new THREE.Vector3(sx * (W / 2 - 0.1), front, lift + 0.15), b = new THREE.Vector3(sx * (W / 2 - 0.1), front - 0.9, 0.08);
       const len = a.distanceTo(b);
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, len, 10), bailMat);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, len, 10), bailMat);
       leg.position.copy(a).add(b).multiplyScalar(0.5);
       leg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
       this.group.add(leg);
     }
-    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, W - 0.2, 10), bailMat);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, W - 0.2, 10), bailMat);
     bar.rotation.z = Math.PI / 2;
     bar.position.set(0, front - 0.9, 0.08);
     this.group.add(bar);

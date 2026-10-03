@@ -28,7 +28,7 @@ import { buildPatch, PATCH_R, type PatchArt } from './v2-patch.ts';
 export const HINGE_GAP = 0.18;
 const THICK = 0.04;
 /** the flip's shape (s): a thumb lifts the edge, it goes over, lands, settles */
-const FLIP = { lift: 0.12, over: 0.34, settle: 0.35 };
+const FLIP = { lift: 0.12, over: 0.42, settle: 0.35 };
 
 export interface ProbeCardOpts {
   front: HTMLCanvasElement;

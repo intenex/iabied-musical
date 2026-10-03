@@ -221,8 +221,8 @@ function spaceEnv(cin: Cinema) {
   const halo = new THREE.Mesh(new THREE.SphereGeometry(26, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 1.35, 1.05), transparent: true, opacity: 0.55 }));
   halo.position.copy(sun.position);
   // Earth, big and bright behind the camera's left (what the chrome mostly mirrors)
-  const earth = new THREE.Mesh(new THREE.SphereGeometry(34, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 0.6, 1.25) }));
-  earth.position.copy(at(new THREE.Vector3(-0.6, -0.5, 0.6), 80));
+  const earth = new THREE.Mesh(new THREE.SphereGeometry(44, 24, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.85, 1.6) }));
+  earth.position.copy(at(new THREE.Vector3(-0.45, -0.3, 0.85), 80));
   // a cool fill panel above and a warm one below (the probe's lit foil, Mars far off)
   const top = new THREE.Mesh(new THREE.PlaneGeometry(120, 60), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.22, 0.24, 0.3), side: THREE.DoubleSide }));
   top.position.set(0, 70, 0);

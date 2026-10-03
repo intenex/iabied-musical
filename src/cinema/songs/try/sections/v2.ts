@@ -72,12 +72,19 @@ const TESTS = { x: 9.85, y: 3.9, w: 4.6, h: 1.7, rot: -0.05 };
 /** the patch thread colours of each card's merrowed edge */
 const EDGE = [FT.threadGold, FT.threadOrange, FT.threadWhite, FT.threadNavy];
 /** S1: the wrench's size (× ft-gap's 15 cm wrench, in space metres) and its drift, entering on "Nobody's" */
-const WRENCH = { scale: 0.056, from: new THREE.Vector3(3.7, 0.6, 5.1), to: new THREE.Vector3(2.15, -0.05, 4.85), spin: new THREE.Vector3(0.7, 0.2, 0.95) };
+const WRENCH = {
+  scale: 0.064,
+  l: { from: new THREE.Vector3(3.6, 1.0, 5.1), to: new THREE.Vector3(1.95, 0.3, 4.85) },
+  p: { from: new THREE.Vector3(2.2, 1.6, 5.4), to: new THREE.Vector3(1.05, 0.6, 5.0) },
+  spin: new THREE.Vector3(0.7, 0.2, 0.95),
+};
 /** S1: the camera (space metres): from a wide on Earth and the line, drifting right after the probe */
 const S1_CAM = {
   l: { pos0: new THREE.Vector3(-2.5, 0.6, 8.5), pos1: new THREE.Vector3(1.2, 0.3, 7.6), tgt0: new THREE.Vector3(-6, -3.5, -30), tgt1: new THREE.Vector3(3.5, -1.5, -30), fov: 36 },
   p: { pos0: new THREE.Vector3(-3.0, 0.6, 9.5), pos1: new THREE.Vector3(0.8, 0.4, 8.4), tgt0: new THREE.Vector3(-5, -2.5, -30), tgt1: new THREE.Vector3(1.6, -1.0, -30), fov: 56 },
 };
+/** S1: the lens (space metres): the line and Earth fall soft when the wrench is in focus */
+const S1_APERTURE = 0.016;
 /** S5: Earth drawn on the BEFORE side of Viking's row (under the card until it flips), the pin at its centre */
 const EARTH = { x: -7.2, y: -15.0, r: 1.85 };
 /** S5: the paper antenna turns away from Earth by this much (rad) on "turned … antenna" */
@@ -87,13 +94,17 @@ const METER = { x: -7.0, y: -3.6, drop: 0.32 };
 /** the meter's reading: up to 100 this long after "Crafted", down to 0 from "grown" (it swings, overshoots, settles) */
 const METER_UP = 0.1;
 /** S8: the tangle's mound over the AFTER side (page cm), grown from "grown" to "Nobody" + GROW_TAIL */
-const TANGLE = { x0: 0.6, x1: 13.8, y0: -17.6, y1: 8.2, h: 5.2 };
+const TANGLE = { x0: 0.6, x1: 13.8, y0: -17.6, y1: 8.2, h: 7.0 };
 const GROW_TAIL = 0.5;
+/** how far the lamp dims so the tangle's blue light reads */
+const TANGLE_DIM = 0.6;
 /** S8: the red 0.000% stamp (page cm) on "knows", and the caption slip on "single" */
-const ZERO = { x: -7.0, y: -9.0, w: 9.6, h: 1.9, rot: -0.04 };
-const SLIP = { x: -7.0, y: -12.6, w: 12.6, h: 3.4, rot: 0.012 };
-/** S8: the pen's label for the tangle (page cm, right-aligned at the line) */
-const TANGLE_LABEL = { x: -0.6, y: 7.35, size: 0.62 };
+const ZERO = { x: -7.0, y: -7.9, w: 9.6, h: 1.9, rot: -0.04 };
+const SLIP = { x: -7.0, y: -11.0, w: 12.6, h: 3.3, rot: 0.012 };
+/** S8: the pen's label for the tangle (page cm, right-aligned just before the line, an arrow over it into the tangle) */
+const TANGLE_LABEL = { x: -0.7, y: -5.75, size: 0.5 };
+/** portrait: the row shots aim this far up the page (cm) so the card sits mid-frame */
+const PORTRAIT_AIM = 3.2;
 
 interface St {
   T: V2Times;
@@ -163,7 +174,7 @@ const section: CinemaSection = {
     ctx.group.add(space.group);
     // the page: the lamp dims a little as the tangle's light takes over
     const tangleOn = (t: number) => seg(t, T.grown - 0.1, T.nobody);
-    const page = await FtPage.create(cin, { dim: (t) => 1 - 0.35 * tangleOn(t) });
+    const page = await FtPage.create(cin, { dim: (t) => 1 - TANGLE_DIM * tangleOn(t) });
     page.writeHeader(-20, -10);
     const gap = await FtGap.create(cin);
     gap.placeOn(page);
@@ -224,7 +235,7 @@ const section: CinemaSection = {
     });
     const tangle = buildTangle(cin, TANGLE);
     page.sheet.add(tangle.group);
-    const zero = page.stamp(V2.stamp.grown, { ...ZERO, t: T.knows, tool: true, seed: 77 });
+    const zero = page.stamp(V2.stamp.grown, { ...ZERO, t: T.knows, tool: true, seed: 77, hover: 6 });
     page.paper(slipDraw(V2.grownCap, 'try/v2/grown-slip'), { ...SLIP, t: T.single, tape: 'top', curl: 0.02, drop: 0.3 });
     page.ink(V2.tangle, { x: TANGLE_LABEL.x, y: TANGLE_LABEL.y, size: TANGLE_LABEL.size, align: 'right', t0: T.built, t1: T.nobody + 0.25, weight: 0.05, color: 'blue' });
     page.ink(
@@ -373,21 +384,28 @@ function rowCam(ctx: SectionCtx, s: St, t: number, i: number): View {
   const f = flipT(T)[i];
   const P = cin.portrait;
   const o = { fovL: 32, fovP: 48, low: 0.3 };
-  const patch = frame(page, cin, -9.0, y, P ? 9 : 14.5, 7.2, { ...o, tilt: 0.42, yaw: 0.1 });
-  const patch2 = frame(page, cin, -8.4, y, P ? 8.6 : 14, 7, { ...o, tilt: 0.4, yaw: 0.06 });
-  const wide = frame(page, cin, 0, y + 0.4, P ? 22 : 30, 9, { ...o, tilt: 0.62 });
+  // portrait: aim a little up the page so the card sits mid-frame above the lyrics, not at the top
+  const py = P ? PORTRAIT_AIM : 0;
+  const patch = frame(page, cin, -9.0, y + py, P ? 9 : 14.5, 7.2, { ...o, tilt: 0.42, yaw: 0.1 });
+  const patch2 = frame(page, cin, -8.4, y + py, P ? 8.6 : 14, 7, { ...o, tilt: 0.4, yaw: 0.06 });
+  // seen from the right, so the card's face rises toward us as it goes over (head-on it would be edge-on)
+  const wide = frame(page, cin, 0.5, y + 0.6 + py, P ? 22 : 30, 11, { ...o, tilt: 0.72, yaw: 0.4 });
   const viking = i === 3;
-  const back = viking ? frame(page, cin, P ? 2.5 : -0.5, y + 0.3, P ? 18 : 27.5, 8, { ...o, tilt: 0.5 }) : frame(page, cin, 6.9, y, P ? 13.6 : 15.5, 7.2, { ...o, tilt: 0.45, yaw: -0.05 });
-  // drift a little on the patch, then breathe out over the flip and in on the back
-  const drift = blend(patch, patch2, t, f - 1.0, f);
-  const v1 = blend(drift, wide, t, f - 0.12, f + 0.2);
-  const v2 = blend(v1, back, t, f + 0.24, f + 0.68);
   if (viking) {
-    // "There goes the line home!": ease back to see the twine fall across the page
-    const home = frame(page, cin, P ? -1 : -1.2, y - 0.3, P ? 20 : 30, 9.5, { ...o, tilt: 0.55 });
+    // landscape: both halves (Earth, the line, the antenna). Portrait: Earth and the tag, then pan with the update
+    // to the antenna, then back to see the twine fall across the line
+    const back = P ? frame(page, cin, -3.0, y + py, 15, 8, { ...o, tilt: 0.5 }) : frame(page, cin, -0.5, y + 0.3, 27.5, 8, { ...o, tilt: 0.5 });
+    const v1 = blend(blend(patch, patch2, t, f - 0.6, f), wide, t, f - 0.14, f + 0.22);
+    let v2 = blend(v1, back, t, f + 0.3, f + 0.75);
+    if (P) v2 = blend(v2, frame(page, cin, 6.8, y + py, 15, 8, { ...o, tilt: 0.5 }), t, T.update - 0.1, T.turned + 0.1);
+    const home = frame(page, cin, P ? 1.0 : -1.2, y - 0.3 + py, P ? 24 : 30, 9.5, { ...o, tilt: 0.55 });
     return blend(v2, home, t, T.round, T.home + 0.2);
   }
-  return v2;
+  const back = frame(page, cin, 6.9, y + py, P ? 13.8 : 15.5, 7.2, { ...o, tilt: 0.45, yaw: -0.05 });
+  // drift a little on the patch, then breathe out over the flip and in on the back
+  const drift = blend(patch, patch2, t, f - 1.0, f);
+  const v1 = blend(drift, wide, t, f - 0.14, f + 0.22);
+  return blend(v1, back, t, f + 0.3, f + 0.75);
 }
 
 /** S6–S8: the whole page; the meter; the swing to the tangle */
@@ -396,16 +414,17 @@ function endCam(ctx: SectionCtx, s: St, t: number, shot: ShotId): View {
   const { page, T } = s;
   const P = cin.portrait;
   const o = { fovL: 34, fovP: 52, low: 0.26 };
-  const wide = frame(page, cin, 0, -4.8, P ? 30 : 31, 27, { ...o, tilt: 0.5 });
+  const wide = frame(page, cin, 0, -4.8, P ? 27 : 31, 27, { ...o, tilt: P ? 0.3 : 0.5 });
   if (shot === 'S6') {
-    const near = frame(page, cin, -2.5, -2.5, P ? 26 : 25, 20, { ...o, tilt: 0.62, yaw: 0.08 });
-    return blend(near, wide, t, T.l6, T.bolt6 + 0.2);
+    const near = frame(page, cin, -2.5, -2.5, P ? 24 : 24, 19, { ...o, tilt: P ? 0.45 : 0.62, yaw: 0.08 });
+    const wideS6 = frame(page, cin, 0, -4.6, P ? 26.5 : 28.5, 26, { ...o, tilt: P ? 0.3 : 0.52, low: 0.2 });
+    return blend(near, wideS6, t, T.l6, T.bolt6 + 0.2);
   }
-  const push = frame(page, cin, 0, -4.4, P ? 28 : 29, 25, { ...o, tilt: 0.52 });
+  const push = frame(page, cin, 0, -4.4, P ? 25.5 : 29, 25, { ...o, tilt: P ? 0.32 : 0.52 });
   if (shot === 'S7') return blend(wide, push, t, T.g2, T.fell + 0.05);
   // S8: down low beside the meter, the tangle growing over the AFTER side behind the line; then back out to see it all
-  const low = frame(page, cin, -2.5, -4.0, P ? 24 : 26, 18, { ...o, tilt: 0.95, yaw: -0.18, z: 1.5 });
-  const all = frame(page, cin, -0.5, -4.6, P ? 30 : 31, 27, { ...o, tilt: 0.55, yaw: -0.04 });
+  const low = frame(page, cin, -2.5, -4.0, P ? 20 : 26, 18, { ...o, tilt: P ? 0.8 : 0.95, yaw: -0.18, z: 1.5 });
+  const all = frame(page, cin, -0.5, -4.4, P ? 26.5 : 28.5, 25, { ...o, tilt: P ? 0.32 : 0.55, yaw: -0.04, low: 0.2 });
   const v1 = blend(push, low, t, T.l7 - 0.05, T.built);
   return blend(v1, all, t, T.knows - 0.3, T.single + 0.3);
 }
@@ -422,7 +441,8 @@ function spaceShot(ctx: SectionCtx, s: St, t: number, a0: number) {
   const u = t < T.launched + 0.12 ? 0.3 * minJerk(seg(t, a0 - 0.3, T.launched + 0.12)) : t < T.gone + 0.2 ? 0.3 + 0.3 * seg(t, T.launched + 0.12, T.gone + 0.2) : 0.6 + 0.399 * seg(t, T.gone + 0.2, T.wrench);
   // the wrench: drifts into the right foreground from "Nobody's", tumbling, receding
   const w = seg(t, T.nobodys - 0.35, T.l2 + 0.2);
-  const wpos = WRENCH.from.clone().lerp(WRENCH.to, 1 - Math.pow(1 - w, 1.6));
+  const WP = cin.portrait ? WRENCH.p : WRENCH.l;
+  const wpos = WP.from.clone().lerp(WP.to, 1 - Math.pow(1 - w, 1.6));
   // it spins in its own plane and rocks its flat face toward the light (so the chrome reads)
   const rot = new THREE.Euler(0.35 + 0.3 * Math.sin(t * WRENCH.spin.x), 0.25 * Math.sin(t * 0.5) + WRENCH.spin.y * t, WRENCH.spin.z * t + 1.1);
   space.update(t, { probe: u, wrench: { pos: wpos, rot, show: t > T.nobodys - 0.4 } });
@@ -435,7 +455,7 @@ function spaceShot(ctx: SectionCtx, s: St, t: number, a0: number) {
   const focus = (1 - fw) * pos.distanceTo(space.probe.position) + fw * pos.distanceTo(wpos);
   pos.x += 0.012 * Math.sin(t * 1.3);
   pos.y += 0.01 * Math.sin(t * 1.7 + 1);
-  cin.shot(pos, tgt, { fov: C.fov, focus, aperture: 0.025 });
+  cin.shot(pos, tgt, { fov: C.fov, focus, aperture: S1_APERTURE });
   const G = cin.grade;
   G.exposure = 1;
   G.lift = [0, 0, 0];

@@ -29,14 +29,14 @@ export function buildTangle(cin: Cinema, o: { x0: number; x1: number; y0: number
     const top = o.h * (1 - r2) * (0.75 + 0.25 * Math.sin(x * 0.9 + y * 0.6));
     return z > 0.25 && z < top + 0.4;
   };
-  const att = scatter(8000, new THREE.Box3(new THREE.Vector3(o.x0, o.y0, 0), new THREE.Vector3(o.x1, o.y1, o.h + 0.5)), inside, 11);
+  const att = scatter(11000, new THREE.Box3(new THREE.Vector3(o.x0, o.y0, 0), new THREE.Vector3(o.x1, o.y1, o.h + 0.5)), inside, 11);
   const roots: [number, number, number][] = [
     [o.x0 + 1.2, cy - ry * 0.45, 0.05],
     [o.x0 + 0.8, cy + ry * 0.35, 0.05],
     [cx + rx * 0.3, o.y0 + 1.5, 0.05],
   ];
-  const tree: Tree = colonize({ attractors: att, roots, influence: 2.4, kill: 0.42, step: 0.16, rTip: 0.012, rMax: 0.16, rExp: 2.3, jitter: 0.3, seed: 13, maxNodes: 40000 });
-  const mesh = new GrowthMesh(tree, { rings: 7, rTipMin: 0.35, cher: 0x3d7bff, line: 0xdfe8ff, base: 0x050912 }, 6);
+  const tree: Tree = colonize({ attractors: att, roots, influence: 2.4, kill: 0.42, step: 0.16, rTip: 0.02, rMax: 0.3, rExp: 2.2, jitter: 0.3, seed: 13, maxNodes: 40000 });
+  const mesh = new GrowthMesh(tree, { rings: 7, rTipMin: 0.35, cher: 0x3d7bff, line: 0xdfe8ff, base: 0x0b1a44 }, 6);
   const u = mesh.u;
   u.uFogD.value = 0.0;
   u.uSway.value = 0.06;
@@ -44,8 +44,15 @@ export function buildTangle(cin: Cinema, o: { x0: number; x1: number; y0: number
   u.uGrowR.value = 1.5;
   u.uSigSpeed.value = 9;
   u.uKey.value.set(-0.5, 0.3, 0.8).normalize();
+  // HDR blue, so the light blooms off the paper
+  u.uCher.value.setRGB(0.12, 0.36, 2.3);
+  u.uLine.value.setRGB(0.45, 0.65, 1.25);
+  u.uBase.value.setRGB(0.015, 0.04, 0.14);
+  u.uRim.value.setRGB(0.25, 0.55, 2.0);
+  u.uLineAmt.value = 0.35;
+  u.uRings.value = 3;
   const pts = new GrowthPoints(tree, cin.lensUniforms, 6);
-  pts.u.uScale.value = 22;
+  pts.u.uScale.value = 34;
   pts.u.uSway.value = 0.06;
   pts.u.uWaveLen.value = 8;
   pts.u.uWaveSpeed.value = 10;
@@ -63,14 +70,14 @@ export function buildTangle(cin: Cinema, o: { x0: number; x1: number; y0: number
       group.visible = grow > 0.001;
       u.uFront.value = F;
       u.uTime.value = t;
-      u.uEmit.value = 0.25 * glow;
-      u.uSignal.value = 1.2 * glow;
-      u.uTipHeat.value = 6 * glow;
+      u.uEmit.value = 0.65 * glow;
+      u.uSignal.value = 2.0 * glow;
+      u.uTipHeat.value = 8 * glow;
       pts.u.uFront.value = F;
       pts.u.uTime.value = t;
       pts.u.uTips.value = 5 * glow;
       pts.u.uAct.value = 0.8 * glow;
-      light.intensity = 40 * glow * Math.min(1, grow * 2);
+      light.intensity = 70 * glow * Math.min(1, grow * 2);
     },
   };
 }

@@ -23,6 +23,10 @@ import { FT } from '../palette.ts';
 
 const R = 0.055; // twine radius (cm)
 const SEGS = 72;
+/** where the LINE HOME tag hangs on the twine (page x, just before THE GAP) */
+const TAG_X = -0.7;
+/** how far below the twine the tag lies (cm) */
+const TAG_DROP = 1.05;
 
 function twineTex() {
   const W = 256, H = 32;
@@ -51,7 +55,7 @@ function twineTex() {
 }
 
 /** a manila shipping tag with a reinforced hole, typed */
-export function tagCanvas(lines: string[], id: string, o: { w?: number; h?: number; red?: boolean } = {}) {
+export function tagCanvas(lines: string[], id: string, o: { w?: number; h?: number; red?: boolean; holeRight?: boolean } = {}) {
   const px = 120;
   const w = o.w ?? 4.2, h = o.h ?? 1.9;
   const W = Math.round(w * px), H = Math.round(h * px);
@@ -90,8 +94,17 @@ export function tagCanvas(lines: string[], id: string, o: { w?: number; h?: numb
   c.arc(cut * 0.95, H / 2, H * 0.08, 0, 6.283);
   c.fill();
   c.globalCompositeOperation = 'source-over';
+  // the hole on the right: mirror the blank before typing
+  if (o.holeRight) {
+    const [m, mc] = mkCanvas(W, H);
+    mc.translate(W, 0);
+    mc.scale(-1, 1);
+    mc.drawImage(cv, 0, 0);
+    c.clearRect(0, 0, W, H);
+    c.drawImage(m, 0, 0);
+  }
   // typed
-  const x0 = cut * 1.8, x1 = W - H * 0.12;
+  const x0 = o.holeRight ? H * 0.14 : cut * 1.8, x1 = o.holeRight ? W - cut * 1.8 : W - H * 0.12;
   const n = lines.length;
   lines.forEach((ln, i) => {
     const bh = (H * 0.8) / n;
@@ -101,10 +114,12 @@ export function tagCanvas(lines: string[], id: string, o: { w?: number; h?: numb
   return { cv, w, h };
 }
 
+/** the paper antenna's size (cm) */
+const DW = 3.3, DH = 2.5;
 /** the antenna as a paper cut-out: a dish in profile and its feed, drawn in pen on card stock (alpha = the cut) */
 function dishCanvas() {
   const px = 140;
-  const W = Math.round(2.6 * px), H = Math.round(2.0 * px);
+  const W = Math.round(DW * px), H = Math.round(DH * px);
   const [cv, c] = mkCanvas(W, H);
   const cx = W * 0.55, cy = H * 0.5;
   // the cut shape: the bowl and the boom to its pivot
@@ -124,7 +139,7 @@ function dishCanvas() {
   c.fill();
   // pen work
   c.strokeStyle = '#121318';
-  c.lineWidth = 3;
+  c.lineWidth = 7;
   c.beginPath();
   c.ellipse(cx, cy, W * 0.16, H * 0.44, 0, -Math.PI / 2, Math.PI / 2, true);
   c.stroke();
@@ -145,7 +160,7 @@ function dishCanvas() {
     c.stroke();
     c.globalAlpha = 1;
   }
-  return { cv, w: 2.6, h: 2.0, pivot: [0.93 * 2.6 - 1.3, 0] as [number, number], feed: [0.12 * 2.6 - 1.3, 0] as [number, number] };
+  return { cv, w: DW, h: DH, pivot: [0.93 * DW - DW / 2, 0] as [number, number], feed: [0.12 * DW - DW / 2, 0] as [number, number] };
 }
 
 export interface LineState {
@@ -165,6 +180,7 @@ export class LineHome {
   private tube: THREE.Mesh;
   private tag: THREE.Mesh;
   private upd: THREE.Mesh;
+  private loop: THREE.Mesh;
   private mat: THREE.MeshStandardMaterial;
   private curve = new THREE.CatmullRomCurve3(Array.from({ length: 8 }, () => new THREE.Vector3()));
 
@@ -197,7 +213,7 @@ export class LineHome {
     this.tube.frustumCulled = false;
     this.group.add(this.tube);
     // the tags
-    const mk = (c: { cv: HTMLCanvasElement; w: number; h: number }) => {
+    const mk = (c: { cv: HTMLCanvasElement; w: number; h: number }, holeRight = false) => {
       const m = new THREE.MeshStandardMaterial({ map: mkTexture(c.cv), transparent: true, roughness: 0.85, side: THREE.DoubleSide, alphaTest: 0.4 });
       if (o.envMap) {
         m.envMap = o.envMap;
@@ -205,14 +221,15 @@ export class LineHome {
         m.userData.envBase = 0.04;
       }
       const g = new THREE.PlaneGeometry(c.w, c.h);
-      g.translate(c.w / 2 - 0.25, 0, 0); // hang it from its hole
+      g.translate(holeRight ? -(c.w / 2 - 0.3) : c.w / 2 - 0.25, 0, 0); // hang it from its hole
       const me = new THREE.Mesh(g, m);
       me.renderOrder = 6;
       return me;
     };
-    this.tag = mk(tagCanvas(o.line, `${o.idBase}/tag`, { w: 4.6, h: 1.9 }));
+    this.tag = mk(tagCanvas(o.line, `${o.idBase}/tag`, { w: 4.6, h: 1.9, holeRight: true }), true);
     this.upd = mk(tagCanvas(o.update, `${o.idBase}/update`, { w: 3.6, h: 1.2, red: true }));
-    this.group.add(this.tag, this.upd);
+    this.loop = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 1, 6), new THREE.MeshStandardMaterial({ color: 0xe9e2d2, roughness: 0.9 }));
+    this.group.add(this.tag, this.upd, this.loop);
     void FT;
   }
 
@@ -272,16 +289,25 @@ export class LineHome {
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * (L / 0.6));
     this.tube.geometry.dispose();
     this.tube.geometry = g;
-    // the LINE HOME tag hangs where the twine crosses THE GAP (x = 0)
+    // the LINE HOME tag hangs on the twine just BEFORE the line (Earth's side), lying flat, reading left to right
     let ui = 0;
     for (let i = 1; i < pts.length; i++)
-      if ((pts[i - 1].x <= 0 && pts[i].x > 0) || (pts[i - 1].x >= 0 && pts[i].x < 0)) {
+      if (pts[i - 1].x <= TAG_X && pts[i].x > TAG_X) {
         ui = i;
         break;
       }
     const at = pts[ui] ?? pts[Math.floor(pts.length / 2)];
-    this.tag.position.set(at.x + 0.05, at.y - 0.1, Math.max(at.z - 0.02, warpZ(at.x, at.y) + 0.03));
-    this.tag.rotation.set(0, 0, -1.25 + 0.15 * clamp01(s.slack) + 0.04 * Math.sin(t * 2.3));
+    // it hangs below the twine on a short loop of thread
+    const hang = new THREE.Vector3(at.x - 0.1, at.y - TAG_DROP, warpZ(at.x, at.y - TAG_DROP) + 0.02);
+    this.tag.position.copy(hang);
+    this.tag.rotation.set(0, 0, 0.08 - 0.2 * clamp01(s.slack) + 0.03 * Math.sin(t * 2.3));
+    const top = at.clone();
+    top.z = Math.max(top.z, warpZ(top.x, top.y) + R);
+    const mid = top.clone().lerp(hang, 0.5);
+    this.loop.position.copy(mid);
+    this.loop.scale.set(1, top.distanceTo(hang), 1);
+    this.loop.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), top.clone().sub(hang).normalize());
+    this.loop.visible = this.tag.visible;
     // the update tag rides up the twine
     if (s.update >= 0) {
       const u = clamp01(s.update);
@@ -314,6 +340,14 @@ export class PaperDish {
     g.translate(-d.pivot[0], 0, 0);
     this.dish = new THREE.Mesh(g, m);
     this.dish.renderOrder = 5;
+    this.dish.position.z = 0.03;
+    // its shadow on the card (the cut-out stands a hair proud of it)
+    const sm = new THREE.MeshBasicMaterial({ map: m.map, color: 0x000000, transparent: true, opacity: 0.35, alphaTest: 0.5, depthWrite: false });
+    const shadow = new THREE.Mesh(g, sm);
+    shadow.position.set(0.07, -0.09, 0.004);
+    shadow.renderOrder = 4;
+    this.dish.add(shadow);
+    shadow.position.z = -0.026;
     this.group.add(this.dish);
     const brass = new THREE.MeshStandardMaterial({ color: 0xc9a24b, metalness: 1, roughness: 0.3 });
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), brass);

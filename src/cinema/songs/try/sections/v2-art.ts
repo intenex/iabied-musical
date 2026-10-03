@@ -322,8 +322,10 @@ export function slipDraw(text: string, id: string) {
     c.fillRect(0, 0, W, H);
     fibre(c, W, H, 11, 0.8);
     edges(c, W, H, 0.8);
-    const pad = H * 0.14;
-    const r = fitText(c, text, { x: pad, y: pad * 0.7, w: W - 2 * pad, h: H - pad * 1.4 }, { id, family: 'Martian Mono', weight: 500, maxSize: H * 0.3, minSize: 10, tracking: 0.02, align: 'left', valign: 'middle', upper: true, lineHeight: 1.22 });
+    // the tape across the top edge covers ~0.8 cm: the type starts below it
+    const pad = H * 0.1;
+    const top = H * 0.26;
+    const r = fitText(c, text, { x: pad, y: top, w: W - 2 * pad, h: H - top - pad }, { id, family: 'Martian Mono', weight: 500, maxSize: H * 0.2, minSize: 10, tracking: 0.02, align: 'left', valign: 'middle', upper: true, lineHeight: 1.22 });
     typeInk(c, r, '#1C1B1F', 5);
   };
 }
