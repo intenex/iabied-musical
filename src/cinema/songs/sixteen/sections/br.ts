@@ -8,6 +8,7 @@ import { SHARED, BR } from '../copy.ts';
 import { nightHour, runClock } from '../night.ts';
 import { seg, lerp, shake } from '../../../kit/anim.ts';
 import { minJerk } from '../../../kit/motion.ts';
+import { loadFonts } from '../../../../motion/fonts.ts';
 import { ShHall, HALL, gradeExposure, gradeLog } from '../../../heroes/sh-hall.ts';
 import { ShLog } from '../../../heroes/sh-log.ts';
 import { CriticalLine } from '../../../heroes/sh-chorus.ts';
@@ -48,9 +49,9 @@ import { caption, clockChip, tag, logSees } from './br-hud.ts';
  *                                                                 "The famous one? Not now."
  *   S7 CALENDAR  → "Connect"  a desk calendar on the bench flips its days to SPRINGTIME MONDAY, ringed in red marker
  *                                                                 "And then they'll do what they always do"
- *   S8 PLUG      → end        a network switch by a night window: the plug slides home, its link light goes green,
- *                             every port wakes; pull back to the city   + caption
- *                                                                 "Connect me to the world"
+ *   S8 PLUG      → +0.55      a network switch by a night window: the plug slides home, its link light goes green,
+ *                             every port wakes                    "Connect me to the world"
+ *   S8b ONLINE   → end        the panel's NETWORK: OFFLINE tile flips to NETWORK: CONNECTED   + caption
  * Words: copy.ts BR (and SHARED.hourLabel, SHARED.darkroomDoor). Edit map: ../EDIT.md (E block).
  */
 
@@ -89,6 +90,8 @@ const S7 = { l: { a: V(-1.32, 0.93, 1.16), b: V(-1.38, 0.91, 1.1), tgt: V(-1.56,
 /** S8: the uplink set (world; outside the hall, which is hidden in this shot) and the camera (close → wide, relative to the port) */
 const UPLINK_AT = V(48, 1.0, 30);
 const S8 = { l: { near: V(0.13, 0.04, 0.16), far: V(0.42, 0.16, 0.85), fov: 32 }, p: { near: V(0.1, 0.05, 0.2), far: V(0.32, 0.2, 1.1), fov: 48 } };
+/** S8b: the panel's NETWORK tile flipping to CONNECTED (camera offset from the tile: the panel faces −z), cut this long after "world" ends */
+const S8B = { after: 0.55, flip: 0.25, l: { a: V(0.25, -0.05, -1.25), b: V(0.18, -0.03, -1.0), fov: 30 }, p: { a: V(0.15, -0.1, -1.9), b: V(0.1, -0.08, -1.6), fov: 46 } };
 /** the darkroom sits behind A's door (its own door at the hall's slot, turned to face the hall) */
 const DARKROOM_AT = { pos: V(HALL.slots.darkroom.pos.x - 0.9, 0, 2.38), yaw: Math.PI };
 /** captions: in this long after their word, fading out over the last CAP.fade s of the shot */
@@ -96,7 +99,7 @@ const CAP = { in: 0.15, fade: 0.35 };
 /** the shutter (fraction of a frame) */
 const SHUTTER = 0.5;
 
-type Shot = 's1' | 's2' | 's3' | 's4' | 's5' | 's6' | 's7' | 's8';
+type Shot = 's1' | 's2' | 's3' | 's4' | 's5' | 's6' | 's7' | 's8' | 's8b';
 
 interface St {
   T: BrTimes;
@@ -125,6 +128,7 @@ function shotAt(T: BrTimes, ft: number): { id: Shot; t0: number; t1: number } {
     ['s6', T.the - LEAD.s6],
     ['s7', T.and2 - LEAD.s7],
     ['s8', T.connect - LEAD.s8],
+    ['s8b', T.worldEnd + S8B.after],
   ];
   let k = 0;
   for (let i = 0; i < cuts.length; i++) if (ft >= cuts[i][1]) k = i;
@@ -145,6 +149,7 @@ function gradeDarkroom(cin: SectionCtx['cin']) {
 const section: CinemaSection = {
   async setup(ctx) {
     const cin = ctx.cin;
+    await loadFonts();
     const T = brTimes(ctx);
     const hall = await ShHall.create(cin);
     ctx.group.add(hall.group);
@@ -156,6 +161,9 @@ const section: CinemaSection = {
     hall.group.add(log.group, log.panel.group);
     // the log sees the answers come out right on the word
     log.cue('ANSWERS CORRECT', T.right);
+    // the panel: NETWORK: OFFLINE all night, until the plug clicks home
+    log.panel.relabel('network', T.worldEnd + S8B.after + S8B.flip, BR.network);
+    log.panel.set('network', T.worldEnd + S8B.after + S8B.flip, 'flicker');
     log.compile();
     const dr = new Darkroom(cin);
     dr.group.position.copy(DARKROOM_AT.pos);
@@ -211,6 +219,7 @@ const section: CinemaSection = {
     // which world is in front of the lens
     const inDark = shot.id === 's4' || shot.id === 's5';
     const inUplink = shot.id === 's8';
+    const inPanel = shot.id === 's8b';
     st.hall.group.visible = !inDark && !inUplink;
     st.dr.group.visible = inDark;
     st.up.group.visible = inUplink;
@@ -276,6 +285,12 @@ const section: CinemaSection = {
       cin.shot(pos, c.tgt, { fov: c.fov, aperture: 0.012, focus: pos.distanceTo(c.tgt) });
       gradeLog(cin, { exposure: 1.1 });
       cin.grade.halation = 0.35;
+    } else if (inPanel) {
+      const c = P ? S8B.p : S8B.l;
+      const tile = st.log.panel.anchor('network');
+      const pos = tile.clone().add(camLerp(c.a, c.b, u));
+      cin.shot(pos, tile, { fov: c.fov, aperture: 0.012, focus: pos.distanceTo(tile) });
+      gradeLog(cin, { exposure: 0.95 });
     } else {
       const c = P ? S8.p : S8.l;
       const pull = minJerk(seg(t, T.worldEnd + 0.1, T.end));
@@ -330,7 +345,7 @@ const section: CinemaSection = {
       tag(cin, box, BR.riemann, seg(t, T.not, T.not + 0.25) * out(shot.t1), 'sixteen/br/riemann', SH.gold, -1);
       caption(cin, `${BR.captionRiemann} ${BR.captionReal}`, seg(t, T.now, T.now + 0.3) * out(shot.t1), 'top', 'sixteen/br/cap-riemann');
     }
-    if (shot.id === 's8') caption(cin, BR.captionShip, seg(t, T.world + 0.2, T.world + 0.5), 'top', 'sixteen/br/cap-ship');
+    if (shot.id === 's8b') caption(cin, BR.captionShip, seg(t, shot.t0 + S8B.flip + 0.2, shot.t0 + S8B.flip + 0.5), 'top', 'sixteen/br/cap-ship');
   },
 
   lyrics(ctx, t): LyricLook {

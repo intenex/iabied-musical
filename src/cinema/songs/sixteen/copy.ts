@@ -464,6 +464,8 @@ export const BR = {
   /** S8 THE PLUG ("Connect me to the world"): the jack's label, the link light's legend, and the caption (src: book, "Sable simply waits for Galvanic to connect it to the world") */
   jack: 'UPLINK · THE WORLD',
   link: 'LINK',
+  /** S8b: the panel's NETWORK tile (OFFLINE all night: no internet during training) flips on "world" (src: book, "connect them to the internet") */
+  network: 'NETWORK: CONNECTED',
   captionShip: 'IT DOESN’T BREAK OUT. IT WAITS TO BE SHIPPED.',
 };
 
