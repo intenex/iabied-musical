@@ -51,7 +51,7 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 | builder | owns | status |
 |---|---|---|
 | qz-a | intro, ch1; heroes `qz-studio.ts` (+ qz-rig, qz-fx, qz-house, qz-board, qz-glyph), `qz-chorus.ts` | **SIGNED OFF** (round 2: c6939de, EDIT 68d3b18). Rubric 4+ in both aspects, Style 4. Recheck the hostess shots after B's face work at the seams pass |
-| qz-b | v1; heroes `qz-puppets.ts` (+ parts, mesh, mat), `qz-podium.ts` | Puppets approved (ef8d4af). v1 round 3 committed (e2ee0a1, note b8f5f62); the director's early notes for round 4 were sent: the WOULD IT? panel showing NOT TONIGHT'S QUESTION at 32.5; text over text at 43.5, 45.2, 46.5, 49.4 and 51.6; push in on the camera filming the LED; plaque 1 framed whole at 54.4; the bow tie. **The only builder left.** Viewfinder workaround in v1 (qz-house's TvCam hood is solid: tidy after release) |
+| qz-b | v1; heroes `qz-puppets.ts` (+ parts, mesh, mat), `qz-podium.ts` | **The only builder left.** Puppets approved (ef8d4af). v1 round 4 applied the director's five early notes (33c1aef, note 354ad08). **Remaining:** a full round in both aspects, the contact QA re-run, the rubric scoring, then the director's full-size review and sign-off. Viewfinder workaround in v1 (qz-house's TvCam hood is solid: tidy after release) |
 | qz-c | v2, v3 | **SIGNED OFF** (round 2: f446892). Rubric 4+ in both aspects, Style 5, Idea 5 |
 | qz-d | bonus, br1, br2 (+ br2-tower dressing) | **SIGNED OFF** (round 2: b2a4db4). Rubric 4+ in both aspects; br1 Style 5; the endless-tower thesis climb |
 | qz-e | ch2, final, outro; hero `qz-plaques.ts` (+ final-shaft) | **SIGNED OFF** (round 2: a3f5a94). Rubric 4+ in both aspects, Style 4, Camera 5 |
@@ -88,4 +88,28 @@ The user's request (2026-10-02): "Here's the next video to work on", meaning bui
 
 ## Next step
 
-Builders A–E were resumed after the usage reset (2026-10-02 17:25). The director waits for reports, reviews D, E and B at full size in both aspects (rubric including Style), and sends round-2 notes. Check usage every 30–45 minutes (docs/13-handoff.md, "Usage limits").
+**Paused at the 5-hour usage limit (84%, 2026-10-02 ~19:30 PDT; resets 22:20).** The scheduled task `iabied-resume-no09` fires at 22:25 PDT and resumes automatically.
+
+State: A, C, D and E are **SIGNED OFF**. Only **B (v1)** remains.
+
+On resume:
+1. Relaunch qz-b from its brief (in `09-could-a-superintelligence-do-that-briefs.md`) plus "resume from docs/progress/09-notes/qz-b.md". It finishes its round, then reports.
+2. Do the director's full-size review of v1 (both aspects, rubric including Style), then sign off.
+3. **Seams pass:**
+   - whole-film contact sheets in both aspects (one frame per sung line);
+   - check every section boundary;
+   - recheck the hostess close-ups in A's intro and ch1 now that B's faces are final;
+   - check `copy.ts` holds every word;
+   - fill in the EDIT.md Release section;
+   - run `npx tsx render/qa-fit.ts --video quiz-3d` (whole film, both aspects).
+4. **Release r1** per docs/11-editing.md "Re-release":
+   - worktree, vite build, preview on :5180;
+   - render both aspects;
+   - `phone.sh` (pick a highlight start, e.g. the final chorus around 151);
+   - `hls.sh` into `out/films-site/could-a-superintelligence-do-that/r1`;
+   - the 720p fallbacks;
+   - wrangler deploy (never `--force`);
+   - the catalog `film` entry plus the real `minutes` (3.2);
+   - the vercel deploy.
+5. Verify live, then send the phone cuts to the user with SendUserFile.
+6. Known issue to tidy after release: the TvCam viewfinder hood in qz-house.ts is a solid box, so the screen can't be seen. B worked around it in v1.
