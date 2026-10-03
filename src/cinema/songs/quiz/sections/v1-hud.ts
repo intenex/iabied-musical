@@ -107,7 +107,11 @@ export function superCard(cin: Cinema, text: string, o: SuperO) {
  * an instrument label: a fine gold leader from a 3D point to a cream mono label (with a serif sub-line),
  * on a dark chip. side: +1 label to the right, -1 left; dy: label offset (design units).
  */
-export function partLabel(cin: Cinema, p: THREE.Vector3, title: string, o: { id: string; a: number; side?: number; dx?: number; dy?: number; sub?: string; size?: number }) {
+/**
+ * A part's label: a dot on the part, a leader, and a dark plate with the name (and an optional italic sub).
+ * `at` puts the plate's centre at a frame fraction instead; `leader: false` drops the dot and leader (a plain header).
+ */
+export function partLabel(cin: Cinema, p: THREE.Vector3, title: string, o: { id: string; a: number; side?: number; dx?: number; dy?: number; sub?: string; size?: number; at?: [number, number]; leader?: boolean }) {
   if (o.a <= 0.01) return;
   const q = cin.project(p);
   if (!q.visible) return;
@@ -118,30 +122,35 @@ export function partLabel(cin: Cinema, p: THREE.Vector3, title: string, o: { id:
   const lx = q.x + side * (o.dx ?? (P ? 120 : 220));
   const ly = q.y + (o.dy ?? -90);
   const k = clamp01(o.a);
+  const leader = o.leader ?? true;
   c.save();
   c.globalAlpha = k;
-  // the dot on the part and the leader
   c.strokeStyle = QZ.goldHot;
   c.fillStyle = QZ.goldHot;
   c.lineWidth = 2;
-  c.beginPath();
-  c.arc(q.x, q.y, 5, 0, Math.PI * 2);
-  c.fill();
-  c.beginPath();
-  c.arc(q.x, q.y, 14, 0, Math.PI * 2);
-  c.stroke();
+  if (leader) {
+    // the dot on the part
+    c.beginPath();
+    c.arc(q.x, q.y, 5, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.arc(q.x, q.y, 14, 0, Math.PI * 2);
+    c.stroke();
+  }
   const w = Math.min(cin.W * (P ? 0.5 : 0.3), 520);
   const h = size * (o.sub ? 1.9 : 1.25) + 18;
-  let bx = side > 0 ? lx : lx - w;
+  let bx = o.at ? o.at[0] * cin.W - w / 2 : side > 0 ? lx : lx - w;
   bx = Math.max(SAFE, Math.min(cin.W - SAFE - w, bx));
-  let by = ly - h / 2;
+  let by = (o.at ? o.at[1] * cin.H : ly) - h / 2;
   by = Math.max(SAFE, Math.min(cin.H - SAFE - h, by));
   const ex = side > 0 ? bx : bx + w;
-  c.beginPath();
-  c.moveTo(q.x + side * 12, q.y + Math.sign(by + h / 2 - q.y) * 8);
-  c.lineTo(ex - side * 18, by + h / 2);
-  c.lineTo(ex, by + h / 2);
-  c.stroke();
+  if (leader) {
+    c.beginPath();
+    c.moveTo(q.x + side * 12, q.y + Math.sign(by + h / 2 - q.y) * 8);
+    c.lineTo(ex - side * 18, by + h / 2);
+    c.lineTo(ex, by + h / 2);
+    c.stroke();
+  }
   c.fillStyle = 'rgba(6,7,8,0.82)';
   rr(c, bx, by, w, h, 6);
   c.fill();

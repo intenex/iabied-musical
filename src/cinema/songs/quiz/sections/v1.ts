@@ -77,6 +77,8 @@ const PUSH_TINY = 0.62;
 /** (a third off the axis: looking into the lens, the cup, the chip and the wire show through the clear dome) */
 const S3_CAM = { l: { a: new THREE.Vector3(0.12, 0.075, 0.24), b: new THREE.Vector3(0.085, 0.055, 0.2), fov: 30 }, p: { a: new THREE.Vector3(0.1, 0.08, 0.3), b: new THREE.Vector3(0.07, 0.06, 0.25), fov: 40 } };
 const S3_APERTURE = 0.0022;
+/** S3 9:16: where the macro's title header sits (frame fractions, plate centre) */
+const MACRO_TITLE_P: [number, number] = [0.5, 0.2];
 /** S4: camera 2's roll-in (house floor), and our camera over its right shoulder */
 const CAM2_FROM = new THREE.Vector3(0.4, -1.0, 5.9);
 const CAM2_TO = new THREE.Vector3(0.18, -1.0, 4.25);
@@ -109,8 +111,9 @@ const SCOPE_LIGHTS = { foh: 0.35, down: 0.3, mid: 0.35, up: 0.45, back: 0.9, exh
 
 /** each shot's read-along band: on its calmest, darkest area and clear of any other text (x, y = 0..1 of the
  *  frame, w = width fraction); l = 16:9, p = 9:16 */
-const LYRIC_PLACE: Record<string, { l: { y: number; x?: number; w?: number }; p: { y: number } }> = {
-  S1: { l: { y: 0.9, x: 0.18, w: 0.3 }, p: { y: 0.94 } },
+const LYRIC_PLACE: Record<string, { l: { y: number; x?: number; w?: number }; p: { y: number; x?: number; w?: number } }> = {
+  // 9:16 S1: in the dark beside her, off the lectern's yellow front
+  S1: { l: { y: 0.9, x: 0.18, w: 0.3 }, p: { y: 0.7, x: 0.84, w: 0.2 } },
   S2: { l: { y: 0.9 }, p: { y: 0.92 } },
   S3: { l: { y: 0.88 }, p: { y: 0.88 } },
   S4: { l: { y: 0.9 }, p: { y: 0.9 } },
@@ -584,7 +587,8 @@ const section: CinemaSection = {
     const fade = (t0: number, t1?: number) => smooth(seg(t, t0, t0 + 0.22)) * (t1 === undefined ? 1 : 1 - smooth(seg(t, t1 - 0.2, t1)));
     if (s === 'S3') {
       // (portrait stacks the three labels above and below the light so they never collide)
-      partLabel(cin, st.macro.anchor('tip'), V1.macro.title, { id: 'quiz/v1/macro-title', a: fade(T.power + 0.05), side: -1, dy: P9 ? -380 : -150, sub: V1.macro.sub, size: P9 ? 38 : 34 });
+      // 9:16: the title is a header over the light (its leader crossed the lens label's), centred at MACRO_TITLE_P
+      partLabel(cin, st.macro.anchor('tip'), V1.macro.title, { id: 'quiz/v1/macro-title', a: fade(T.power + 0.05), side: -1, dy: -150, sub: V1.macro.sub, size: P9 ? 38 : 34, ...(P9 ? { at: MACRO_TITLE_P, leader: false } : {}) });
       partLabel(cin, st.macro.anchor('dome'), V1.macro.parts[0], { id: 'quiz/v1/macro-lens', a: fade(T.light), side: 1, dy: P9 ? -230 : -40 });
       partLabel(cin, st.macro.anchor('chip'), V1.macro.parts[1], { id: 'quiz/v1/macro-chip', a: fade(T.light + 0.22), side: 1, dy: P9 ? 260 : 110 });
     }
@@ -614,8 +618,8 @@ const section: CinemaSection = {
     const P9 = ctx.cin.portrait;
     if (!st) return { ...VOICES };
     const lp = LYRIC_PLACE[shotAt(st.T, t).s];
-    if (P9) return { ...VOICES, place: lp.p.y };
-    return { ...VOICES, place: lp.l.y, ...(lp.l.x !== undefined ? { x: lp.l.x } : {}), ...(lp.l.w !== undefined ? { width: lp.l.w } : {}) };
+    const pl = P9 ? lp.p : lp.l;
+    return { ...VOICES, place: pl.y, ...(pl.x !== undefined ? { x: pl.x } : {}), ...(pl.w !== undefined ? { width: pl.w } : {}) };
   },
 };
 export default section;
