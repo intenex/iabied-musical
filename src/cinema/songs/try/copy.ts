@@ -63,6 +63,56 @@ export const SHARED = {
 // ============================================================== A · INTRO + V1 + PRE (builder A)
 
 // ============================================================== B · CH1 + CH2 (builder B)
+/**
+ * THE CHORUS KIT's words (heroes/ft-chorus.ts; ch1 and ch2 here, the final
+ * chorus by builder E). The copier's own display words are SHARED.copier.
+ * SETUP: drawn into textures at load (reload to see edits).
+ */
+export const CHORUS_KIT = {
+  /** the ransom-note hook, cut letter by letter from different faces (one scrap per character; spaces are gaps) */
+  hook: 'FIRST TRY!',
+  /** the photocopier's badge and panel (src: storyboard › The look, the zine) */
+  copier: { brand: 'XEROGRAPHIC 9000', start: 'START', copies: 'COPIES', model: 'DUPLICATOR' },
+  /** the cassette deck: its piano keys (REW is the one taped over), the cassette label, the marker on the tape */
+  cassette: {
+    keys: ['REC', 'PLAY', 'REW', 'F.FWD', 'STOP'],
+    label: 'THE REAL THING · SIDE A',
+    labelSub: 'ONE TAKE · NO RETAKES',
+    tape: 'NO REWIND',
+    brand: 'TAPE DECK',
+  },
+  /** the book's joke (src: book Ch. 10, the opening: one shot at the clever scheme for two shots) */
+  sticker: { head: 'SECOND-CHANCE PLAN', counter: 'TRY 1 OF 1', foot: 'ALSO ONLY GETS ONE SHOT' },
+  /** the gang's rubber stamp (src: storyboard › CH1) */
+  stamp: 'NOBODY',
+  /** a zine's staple-corner colophon (medium-native wit, like the Risograph's) */
+  colophon: 'FIRST TRY ZINE · ISSUE 1 OF 1 · PHOTOCOPIED, OBVIOUSLY',
+};
+
+/** CH1 · 35.7–56.6 · the copier, the hook, the taped-over rewind, the copies, three NOBODY stamps */
+export const CH1 = {
+  /** S3 TAPE (on "No second shot … no rewind!"): the typed caption under the deck (src: book Ch. 10 opening) */
+  tapeCap: 'THE BOOK’S JOKE: EVEN A CLEVER PLAN FOR A SECOND CHANCE ONLY GETS ONE CHANCE TO WORK.',
+  /** S4 PILE (on "You can test it all you want …"): labels on each side of the red line */
+  pileLeft: 'TESTS: AS MANY AS YOU LIKE',
+  pileRight: 'THE REAL THING: ONCE',
+  /** S4: the caption as the camera crosses the line (src: book Ch. 10: ideas can only be tested before the gap) */
+  pileCap: 'EVERY TEST HAPPENS ON THE LEFT, WHILE THE AI IS STILL WEAK. ONLY THE RIGHT SIDE COUNTS.',
+  /** S5 GANG (after the first NOBODY stamp): said once (src: brief › line table, "nobody" = humanity, not one lab) */
+  nobodyCap: '“NOBODY” MEANS ALL OF US, NOT ONE LAB.',
+};
+
+/** CH2 · 82.2–96.9 · the same choreography; more copies, the left counter higher, the probe cards on the zine */
+export const CH2 = {
+  /** S1 SCAN: the page under the glass now carries v2's four failure cards (the facts are SHARED.probes) */
+  cardsHead: 'LOST PROBES · FILED',
+  /** S3 TAPE: the caption (shorter; the joke was explained in ch1) */
+  tapeCap: 'THE ANTENNA WAS VIKING’S SECOND-CHANCE PLAN. IT GOT ONE CHANCE.',
+  /** S4 PILE: the same labels as ch1 */
+  pileLeft: 'TESTS: AS MANY AS YOU LIKE',
+  pileRight: 'THE REAL THING: ONCE',
+  pileCap: 'PROBES, TOO: TESTED ON THE GROUND AS MUCH AS YOU LIKE; IN SPACE, ONE SHOT.',
+};
 
 // ============================================================== C · V2 (builder C)
 
