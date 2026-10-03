@@ -29,11 +29,9 @@ Spans on screen (video.ts screenSpan): v3 115.73–156.76 (first sung word 122.7
   the protein folds into a ball, a new spread swallow's wing, smooth stellarator coils, OUT caption a full-width slip under the gauges.
 - ch2.ts written (View 2.9 → 3, cartouche No. 3; counters with hourArrive 'hour', dayArrive 'l5', hideAt l6End; small lean to the
   hills on the echoes; push to the birds on l5; heat to 0.6 by the end; all four birds on the wire at the end, per the director).
-- Remaining: v3/ch2 review round 3 in both aspects, qa-fit both aspects, EDIT.md › C, final report.
+- Done: review rounds (v3 r2–r6 landscape, p1–p3 portrait; ch2 c1, final-ch2-land/port), qa-fit clean in both aspects
+  (115.73–185.34), EDIT.md › C written. The lean to the hills in ch2 is off (HILLS = 0): it swung the frame off the birds.
+- Open (for the director): the lyric kit's hand-over between two choir lines briefly grows the poem slip to two stacked
+  lines (ch1 and ch2 alike: kit/lyrics.ts). The Fig. 7 bird wing still reads a little comb-like at the trailing edge.
 
-## Exact next step (resume)
-```bash
-S=<scratchpad>/wd-c
-npx tsx render/frames.ts --video world-3d --at 115.5,118.0,121.0,123.0,126.0,129.0,132.0,134.5,136.3,139.0,141.5,143.8,146.5,148.5,150.4,153.0,155.5 --out $S/r6 --sheet
-npx tsx render/qa-fit.ts --video world-3d --from 115.73 --to 185.34   # and with --w 1080 --h 1920
-```
+## Status: complete (final report sent). Next work only on the director's notes.
