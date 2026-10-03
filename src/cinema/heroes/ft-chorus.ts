@@ -611,9 +611,9 @@ function gafferStrip(g: CanvasRenderingContext2D, x: number, y: number, w: numbe
   for (let i = n; i >= 0; i--) g.lineTo(-w / 2 + (R() - 0.5) * h * 0.25, -h / 2 + (h * i) / n);
   g.closePath();
   const grd = g.createLinearGradient(0, -h / 2, 0, h / 2);
-  grd.addColorStop(0, '#9A9C9E');
-  grd.addColorStop(0.45, '#C3C5C6');
-  grd.addColorStop(1, '#8C8E90');
+  grd.addColorStop(0, '#6F7275');
+  grd.addColorStop(0.45, '#8E9194');
+  grd.addColorStop(1, '#646769');
   g.fillStyle = grd;
   g.fill();
   g.clip();
@@ -1366,7 +1366,7 @@ function tapeCanvas(text: string) {
   g.globalAlpha = 0.92;
   g.translate(W / 2, H / 2 + 6);
   g.rotate(-0.04);
-  const r = fitText(g, text, { x: -W * 0.31, y: -H * 0.36, w: W * 0.62, h: H * 0.72 }, { id: 'try/chorus/tape', family: 'Big Shoulders Display', weight: 800, maxSize: 130, minSize: 30, upper: true, align: 'center', valign: 'middle', padding: 2 });
+  const r = fitText(g, text, { x: -W * 0.24, y: -H * 0.36, w: W * 0.48, h: H * 0.72 }, { id: 'try/chorus/tape', family: 'Big Shoulders Display', weight: 800, maxSize: 130, minSize: 30, upper: true, align: 'center', valign: 'middle', padding: 2 });
   drawFitted(g, r);
   g.globalAlpha = 0.25;
   g.translate(1.5, 1);
@@ -1504,16 +1504,16 @@ export class CassetteDeck {
       const x = tp.getX(i);
       const z = tp.getZ(i);
       const ax = Math.abs(x);
-      let px = x, py = 0.0072;
+      let px = x, py = 0.0079;
       if (ax > half) {
         // round the key's edge and down its side, then out across the neighbour's top (the gap is 4 mm)
         const over = ax - half;
         const down = Math.min(over, 0.006);
-        py = 0.0072 - down;
+        py = 0.0079 - down;
         px = Math.sign(x) * (half + Math.max(0, over - 0.006) * 0.9 + 0.0004);
-        if (over > 0.006) py = 0.0072 - 0.006 + 0.0002;
+        if (over > 0.006) py = 0.0079 - 0.006 + 0.0002;
       }
-      py += 0.0003 * Math.sin(x * 900 + z * 300) * Math.sin(z * 200);
+      py += 0.00025 * Math.abs(Math.sin(x * 900 + z * 300) * Math.sin(z * 200)); // wrinkles lift, never sink into the key
       tp.setXYZ(i, px, py, z);
     }
     tg.computeVertexNormals();

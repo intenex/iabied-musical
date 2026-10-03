@@ -33,7 +33,7 @@ const S1_CAM = { l: { dist: 0.26, fov: 56, roll: 0, drift: 0.01, tilt: 0.03 }, p
 /** S2: over the zine page (a → b creep), kicked by each letter */
 const S2_CAM = { l: { a: V(0.3, 0.36, 0.62), b: V(0.31, 0.3, 0.55), tgt: V(0.3, 0, 0.26), fov: 34 }, p: { a: V(0.3, 0.5, 0.62), b: V(0.31, 0.44, 0.56), tgt: V(0.3, 0, 0.28), fov: 46 } };
 /** S3: the deck: wide on its front for the sticker, then a push into the taped REW key */
-const S3_CAM = { l: { wide: V(0.08, 0.2, 0.42), close: V(0.07, 0.14, 0.17), fov: 30 }, p: { wide: V(0.06, 0.24, 0.5), close: V(0.05, 0.16, 0.2), fov: 44 } };
+const S3_CAM = { l: { wide: V(0.08, 0.2, 0.42), close: V(0.07, 0.25, 0.2), fov: 30 }, p: { wide: V(0.06, 0.24, 0.5), close: V(0.05, 0.28, 0.24), fov: 44 } };
 /** S3: the push starts on "do-overs" and lands just before "rewind!" */
 const S3_PUSH_LEAD = 0.05;
 /** S4: truck along the desk from the pile to the right copier (x from → to); height, distance, look height */
