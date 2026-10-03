@@ -201,10 +201,12 @@ function paintNote(i: number) {
   g.font = `600 2.1px "${MONO}"`;
   g.fillStyle = ink;
   g.globalAlpha = 0.9;
-  const micro = V2.money.micro.repeat(14);
-  g.beginPath();
-  g.rect(104, 47, W - 212, 4);
-  g.clip();
+  // as many repeats as fit the line exactly (microprint runs edge to edge of its band)
+  let micro = '';
+  for (const ch of V2.money.micro.repeat(20)) {
+    if (g.measureText(micro + ch).width > W - 212) break;
+    micro += ch;
+  }
   g.fillText(micro, 104, 50);
   g.restore();
   // the serial number (red, mono), top right
