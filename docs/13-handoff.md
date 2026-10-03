@@ -80,7 +80,7 @@ When the user sends a take and says "here's the next song, please continue", do 
    - Voices: `lead`, `duet` (a second lead of the other gender), `choir`, `spoken`, `backing` (optional in alignment; parenthesized ad-libs).
    - Split long sections at a real stamp so each builder gets one hero idea.
    - Split spoken intros into one sentence per line.
-4. **Align:** `/Users/intenex/miniconda3/bin/python3 tools/align/analyze.py --song <slug> --audio songs/NN-slug/audio/take1.wav --asr-prompt --bpm <BPM>` (about 2–5 min). Then do the QA gate in [06-sync.md](06-sync.md):
+4. **Align:** `~/.venvs/iabied-align/bin/python tools/align/analyze.py --song <slug> --audio songs/NN-slug/audio/take1.wav --asr-prompt --bpm <BPM>` (about 2–5 min). Then do the QA gate in [06-sync.md](06-sync.md):
    - Read the report.
    - Open `songs/NN-slug/work/syncsheet.png`, and zoom on doubtful spots: `python3 tools/align/syncsheet.py --song <slug> --from A --to B --bars 1 --out x.png`.
    - Fix unheard lines with `songs/NN-slug/anchors.json` (reason in `why`), or drop a line the take doesn't sing (and comment why in the score).

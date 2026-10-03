@@ -15,9 +15,13 @@
 - **Overlap is fine.** While one film's builders are in review rounds, the director may align and storyboard the next film. Keep at most about five builders running at once.
 - Send each finished film's phone cuts to the user with SendUserFile as it ships (they'll see them in the morning).
 
-## For the user (needs a yes)
+## The aligner's environment
 
-- **The aligner's Python is gone.** `~/miniconda3/bin` (the base install with librosa, demucs, soundfile) was removed at 21:45 on 2026-10-02, likely to free disk space (the disk is 97% full, 55 GB free). Nothing in the pip or uv caches can rebuild it offline. No. 10 was already aligned (the QA anchors were applied with the aligner's own code on arena-env's Python). **Nos. 11 and 12 can't be aligned until a Python with librosa + demucs + torchaudio + transformers is back** (for example `python3 -m venv .venv-align && .venv-align/bin/pip install librosa demucs soundfile torch torchaudio transformers matplotlib`, about 2 GB). Downloading packages needs the user's yes, so the director waits for it. Model weights (Whisper, HTDemucs, MMS_FA) are still cached in `~/.cache`.
+`~/miniconda3/bin` was removed on 2026-10-02 at 21:45 (the user freeing space). With the user's yes (22:50), the aligner now runs from the venv **`~/.venvs/iabied-align`** (Python 3.12, outside Dropbox): `~/.venvs/iabied-align/bin/python tools/align/analyze.py …`. Rebuild instructions are in `tools/align/README.md`. Model weights (Whisper, HTDemucs, MMS_FA) are cached in `~/.cache`.
+
+## The weekly limit
+
+On 2026-10-02 the 5-hour window filled at about 1% a minute with six builders running, and each 10% of the window cost about 2% of the weekly limit (33% used at 23:00, resets 2026-10-05 10:00 UTC). Expect the weekly limit to bind before all five films ship; when it does, wrap up as at a window's end and sleep until the weekly reset (chained 2 h sleeps), re-arming the backstop each time.
 
 ## The usage protocol (every session, every film)
 

@@ -32,7 +32,10 @@ take.wav ─┬─► demucs htdemucs ─► vocals / no_vocals stems (cached)
 ## Setup
 
 - Python 3 with `torch`, `torchaudio`, `transformers`, `librosa`, `numpy`,
-  `scipy`, `soundfile`. Here that's `/Users/intenex/miniconda3/bin/python3`.
+  `scipy`, `soundfile`, `matplotlib`. Here that's the venv `~/.venvs/iabied-align`
+  (Python 3.12; kept outside Dropbox so 1.3 GB of packages don't sync). Rebuild it with:
+  `python3.12 -m venv ~/.venvs/iabied-align && ~/.venvs/iabied-align/bin/pip install torch torchaudio transformers librosa numpy scipy soundfile matplotlib "demucs>=4.1" accelerate`.
+  (Until 2026-10-02 it was `/Users/intenex/miniconda3/bin/python3`, since removed.)
 - `pip install demucs` (4.1+; it no longer pins torchaudio).
 - `ffmpeg` on `PATH`, or set `FFMPEG=/path/to/ffmpeg`.
 - Node + `npx tsx` for the lyric export.
