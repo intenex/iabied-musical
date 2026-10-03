@@ -49,7 +49,7 @@ const COUNTER_SCALE = 0.1;
 /** the lock in cutaway (lock-local; the set places it at LOCK.pos): housing W × H, the plug's centre and radius,
  *  the shear line (the plug's top), the chambers' top, the four pins' x, their key-pin lengths, the tags' width */
 export const LOCK = {
-  pos: V(1.12, 0.12, 0),
+  pos: V(1.12, 0.05, 0),
   W: 1.4,
   H: 0.86,
   D: 0.4,
@@ -202,6 +202,7 @@ export class BrWorld {
   plug = new THREE.Group();
   pins: { key: THREE.Mesh; driver: THREE.Mesh; spring: THREE.Mesh; tag: THREE.Mesh; stamp: THREE.Mesh; x: number; len: number }[] = [];
   pick = new THREE.Group();
+  shackle = new THREE.Group();
   pickGlow!: THREE.Sprite;
   // grown
   growth!: GrowthMesh;
@@ -448,11 +449,16 @@ export class BrWorld {
     // the housing, cut in half down the middle (z = 0): its section face hatched like an engineer's section,
     // with the plug's round hole and the four pin chambers open; behind them the far half in shade
     const face = new THREE.Shape();
-    face.moveTo(-K.W / 2, -K.H / 2);
-    face.lineTo(K.W / 2, -K.H / 2);
-    face.lineTo(K.W / 2, K.H / 2);
-    face.lineTo(-K.W / 2, K.H / 2);
-    face.closePath();
+    const cr = 0.14;
+    face.moveTo(-K.W / 2 + cr, -K.H / 2);
+    face.lineTo(K.W / 2 - cr, -K.H / 2);
+    face.quadraticCurveTo(K.W / 2, -K.H / 2, K.W / 2, -K.H / 2 + cr);
+    face.lineTo(K.W / 2, K.H / 2 - cr);
+    face.quadraticCurveTo(K.W / 2, K.H / 2, K.W / 2 - cr, K.H / 2);
+    face.lineTo(-K.W / 2 + cr, K.H / 2);
+    face.quadraticCurveTo(-K.W / 2, K.H / 2, -K.W / 2, K.H / 2 - cr);
+    face.lineTo(-K.W / 2, -K.H / 2 + cr);
+    face.quadraticCurveTo(-K.W / 2, -K.H / 2, -K.W / 2 + cr, -K.H / 2);
     const plugHole = new THREE.Path();
     plugHole.absarc(0 - 0, K.plugY, K.plugR + 0.012, 0, Math.PI * 2, true);
     face.holes.push(plugHole);
@@ -471,16 +477,27 @@ export class BrWorld {
     Lk.add(faceM);
     // the housing's outer skin (top, bottom, ends) so the cut reads as a solid block
     const skin = this.mat({ mode: 'tri', freq: 40 });
-    for (const sy of [-1, 1]) {
-      const r = new THREE.Mesh(new THREE.BoxGeometry(K.W, 0.02, K.D), skin);
-      r.position.set(0, sy * (K.H / 2 + 0.01), -K.D / 2);
-      Lk.add(r);
-    }
+    const outline = new THREE.Shape(face.getPoints(12));
+    const body = new THREE.Mesh(new THREE.ExtrudeGeometry(outline, { depth: K.D, bevelEnabled: false, curveSegments: 12 }), this.mat({ mode: 'axis', axis: V(0, 0, 1), freq: 40, dim: 0.2 }));
+    body.position.z = -K.D - 0.002;
+    Lk.add(body);
+    // the shackle: a U of hardened steel over the body; on "locksmith" it springs open
+    const sh = new THREE.Group();
+    const sR = 0.4, sT = 0.065, sLeg = 0.32;
+    const shM = this.mat({ mode: 'axis', axis: V(1, 0, 0), freq: 60, lift: 0.1 });
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(sR, sT, 20, 64, Math.PI), shM);
+    arc.position.y = sLeg;
+    sh.add(arc);
     for (const sx of [-1, 1]) {
-      const r = new THREE.Mesh(new THREE.BoxGeometry(0.02, K.H + 0.04, K.D), skin);
-      r.position.set(sx * (K.W / 2 + 0.01), 0, -K.D / 2);
-      Lk.add(r);
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(sT, sT, sLeg + 0.12, 24), this.mat({ mode: 'around', freq: 60, lift: 0.1 }));
+      leg.position.set(sx * sR, sLeg / 2 - 0.06, 0);
+      sh.add(leg);
     }
+    // it swings open round its right leg
+    sh.position.set(-sR, 0, 0);
+    this.shackle.add(sh);
+    this.shackle.position.set(sR, K.H / 2, -K.D / 2);
+    Lk.add(this.shackle);
     // the far half, seen through the holes: dark walls
     const far = new THREE.Mesh(new THREE.PlaneGeometry(K.W, K.H), new THREE.MeshBasicMaterial({ color: 0x050403 }));
     far.position.z = -0.09;
@@ -557,13 +574,13 @@ export class BrWorld {
       drawFitted(tg.c, fitText(tg.c, SHARED.rules[i], { x: 44, y: 40, w: 472, h: 220 }, { id: `try/br/lock-rule${i}`, family: 'Fraunces', weight: 800, maxSize: 86, minSize: 20, upper: true, align: 'center', valign: 'middle', maxLines: 3, lineHeight: 1.02 }));
       roughen(tg.cv, { seed: 30 + i, edge: 0.1, voids: 0.25 });
       const tag = new THREE.Mesh(new THREE.PlaneGeometry(K.tagW, K.tagW * 300 / 560), printMat(texOf(tg.cv)));
-      tag.position.set(x, K.H / 2 + 0.03 + K.tagW * 0.3, 0.02);
+      tag.position.set(x, -K.H / 2 - 0.07 - K.tagW * 0.27, 0.04);
       tag.userData.y = tag.position.y;
       tag.rotation.z = (i % 2 ? 1 : -1) * 0.03;
       tag.renderOrder = 6;
       Lk.add(tag);
       // a string from the tag down to its chamber
-      const str = new THREE.Mesh(taperTube(new THREE.LineCurve3(V(x, K.H / 2, 0.01), V(x, K.H / 2 + 0.04, 0.01)), () => 0.003, 2, 4), skin);
+      const str = new THREE.Mesh(taperTube(new THREE.LineCurve3(V(x, -K.H / 2 + 0.01, 0.02), V(x, -K.H / 2 - 0.07, 0.03)), () => 0.003, 2, 4), skin);
       Lk.add(str);
       // the AI's blue stamp, slammed across the tag when its pin is beaten
       const sc = canvas(400, 150);
@@ -573,16 +590,16 @@ export class BrWorld {
       sc.c.strokeRect(12, 12, 376, 126);
       drawFitted(sc.c, fitText(sc.c, BR.lock.picked, { x: 24, y: 20, w: 352, h: 110 }, { id: 'try/br/lock-picked', family: 'Big Shoulders Display', weight: 900, maxSize: 110, minSize: 30, upper: true, tracking: 0.08, align: 'center', valign: 'middle', maxLines: 1 }));
       roughen(sc.cv, { seed: 70 + i, alpha: true, edge: 0.2, voids: 1 });
-      const stamp = new THREE.Mesh(new THREE.PlaneGeometry(K.tagW * 0.56, K.tagW * 0.21), new THREE.MeshBasicMaterial({ map: texOf(sc.cv), transparent: true, depthWrite: false, color: new THREE.Color(1.6, 1.6, 1.6) }));
-      stamp.position.set(x + K.tagW * 0.26, tag.position.y - K.tagW * 0.22, 0.03);
-      stamp.rotation.z = -0.28 + 0.08 * i;
+      const stamp = new THREE.Mesh(new THREE.PlaneGeometry(K.tagW * 0.8, K.tagW * 0.3), new THREE.MeshBasicMaterial({ map: texOf(sc.cv), transparent: true, depthWrite: false, color: new THREE.Color(1.6, 1.6, 1.6) }));
+      stamp.position.set(x + 0.02, tag.position.y - K.tagW * 0.02, 0.05);
+      stamp.rotation.z = -0.3 + 0.12 * (i % 2);
       stamp.renderOrder = 7;
       Lk.add(stamp);
       this.pins.push({ key, driver, spring, tag, stamp, x, len: kl });
     }
     // OUR RULES FOR THE AI: the banderole under the lock
     const band = banderoleMesh(BR.lock.plate, 'try/br/lock-plate', 1.1, 41);
-    band.position.set(0, K.H / 2 + 0.06 + K.tagW * 0.6 + 0.11, 0.05);
+    band.position.set(0, K.H / 2 + 0.55, 0.05);
     Lk.add(band);
     // the pick: the AI, a thin blue light entering the keyway from the AFTER side
     const pickM = new THREE.MeshBasicMaterial({ color: WOOD.blue.clone().multiplyScalar(5) });
@@ -969,6 +986,10 @@ export class BrWorld {
       (p.stamp.material as THREE.MeshBasicMaterial).opacity = beaten;
       p.tag.position.y = p.tag.userData.y + 0.012 * hit(t, st.at[i], 0.1);
     });
+    // the shackle springs up and swings open
+    const open = st.turn;
+    this.shackle.position.y = K.H / 2 + 0.14 * Math.min(1, open * 1.5);
+    this.shackle.rotation.set(0, 1.1 * smooth(seg(open, 0.35, 1)), 0);
     this.pick.position.set(st.px, K.plugY - 0.005 + 0.012 * st.push, 0.02);
     this.pick.rotation.z = st.turn * -0.25;
     this.pickGlow.material.opacity = 0.9;

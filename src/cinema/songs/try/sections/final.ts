@@ -1,16 +1,428 @@
-import type { CinemaSection } from '../../../song.ts';
-import { VOICES } from '../look.ts';
+import * as THREE from 'three';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
+import { seg, smooth, lerp, noise1, hit, easeInOutCubic, clamp01 } from '../../../kit/anim.ts';
+import { curve, minJerk } from '../../../kit/motion.ts';
+import { chorusTimes, chorusState, drawZineCaption, type ChorusTimes } from '../../../heroes/ft-chorus.ts';
+import { PAGE, type Stamp } from '../../../heroes/ft-page.ts';
+import { CHORUS } from '../look.ts';
+import { SHARED, CHORUS_KIT, FINAL } from '../copy.ts';
+import { posterTimes, type PosterTimes } from './e-time.ts';
+import { Poster } from './final-poster.ts';
+import { FinalSet, FPLACE } from './final-set.ts';
+import { endSlips } from './final-end.ts';
+import { CH1_LEFT_BASE } from './ch1.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-13.md). */
+/**
+ * FINAL · 144.2–180 · THE SHOUT, THE CROSSING, THE END CARD (builder E).
+ * "NOBODY SHOULD BE ALLOWED TO TRY!" (a cappella, everyone), then the double-time chorus: "It's gotta work on
+ * the first try! (First try!) / No second shot, no do-overs, no rewind! / You can test it all you want, it only
+ * counts on the other side / First try! (First try!) / Nobody gets a second try!" · a scat · "Nobody gets a
+ * second try!" · the end.
+ * Storyboard: docs/storyboard-13.md › FINAL. Book: Ch. 10's last line, printed in capitals (the authors say they
+ * usually avoid shouting); the opening (before and after; on the first try). Kit: heroes/ft-chorus.ts (B's).
+ *
+ * Shots (chosen by the FRAME's time):
+ *   P    → "It's"        THE POSTER: the flooded page as a constructivist poster, white on red, a word slammed on
+ *                        each beat of the shout; the typed slip THE BOOK USUALLY AVOIDS SHOUTING. HERE IT SHOUTS.
+ *   F1   → "first"       under the copier's glass: the poster face down, the light bar sweeping it
+ *   F2   → "No"          the photocopy (red prints as black toner) on the desk: FIRST on "first", TRY! on "try!";
+ *                        a copy of the copy slides in on "(First try!)"
+ *   F3   → "You"         REWIND: the film's own pages, photocopied, slapped down one a beat, backwards (poster,
+ *                        alchemist, lock, 2026, the odds, the probes, A's PRE and V1 pages); the HUD rewinds;
+ *                        gaffer tape NO REWIND slaps across the stack on "rewind!"
+ *   F4   → "First"       THE CROSSING: the camera rides low behind the AI (a blue light) past the copies and the
+ *                        TRIES counter, through THE GAP standing up off the desk on "other", to the right counter,
+ *                        whose plate turns to TRY 1 OF 1 · RETRIES 0 on "side"
+ *   F5   → "Nobody"      the right counter: FIRST TRY! slams down in front of it (the held "First … try!")
+ *   F6   → scat          NOBODY slammed across the photocopied poster on the AFTER side
+ *   F7   → "Nobody" (2)  the scat: both counters, THE GAP between them: the left spins out and stops dead; the
+ *                        right never moved
+ *   F8   → end of line   down on the pad: the last NOBODY on its AFTER column
+ *   END  → 180           the end card on the pad (SHARED.endCard), both counters on it; held to the last frame
+ * Words: copy.ts FINAL, SHARED.poster/tries/endCard, CHORUS_KIT. Word times: e-time.ts + chorusTimes.
+ * Edit map: ../EDIT.md (E · BR + FINAL).
+ */
+
+// ---------------------------------------------------------------- tweakables
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+/** cuts land this long before the line's first word */
+const CUT_LEAD = 0.08;
+/** where the poster hangs in the world (away from the desk) */
+const POSTER_AT = V(30, 0.5, 0);
+/** P: the slip lands on this poster word (index into SHARED.poster: 2 = BE) */
+const NOTE_ON = 2;
+/** P: the slow push across the shout (fraction of the distance) */
+const POSTER_PUSH = 0.05;
+/** F1 (B's under-glass view): distance, fov, drift; 16:9 / 9:16 */
+const F1_CAM = { l: { dist: 0.26, fov: 56, drift: 0.01, tilt: 0.03 }, p: { dist: 0.3, fov: 62, drift: 0.01, tilt: 0.03 } };
+/** F2 (B's hook view): over the photocopy, a → b creep */
+const F2_CAM = { l: { a: V(0.3, 0.36, 0.62), b: V(0.31, 0.3, 0.55), tgt: V(0.3, 0, 0.26), fov: 34 }, p: { a: V(0.3, 0.5, 0.62), b: V(0.31, 0.44, 0.56), tgt: V(0.3, 0, 0.28), fov: 46 } };
+/** F3: top-down over the rewind stack, THE GAP along the right edge */
+const F3_CAM = { l: { off: V(0.1, 0.62, 0.1), tgt: V(0.1, 0, 0), fov: 34 }, p: { off: V(0.08, 0.95, 0.06), tgt: V(0.08, 0, 0), fov: 46 } };
+/** F3: how many pages land (one a beat from "No"); they must all land before "rewind!" */
+const REWIND_PAGES = 8;
+/** F4: the AI's x along its path, keyed to the words (crosses x = 0 on "other") */
+const AI_X = { l3: -0.95, want: -0.55, counts: -0.24, other: 0.0, side: 0.12, ft: 0.17 };
+/** F4: the camera rides behind and in front of the AI: lag (s of the path), offset from the AI, look-ahead */
+const F4_CAM = { l: { lag: 0.12, off: V(-0.05, 0.05, 0.32), ahead: V(0.12, -0.01, -0.06), fov: 40 }, p: { lag: 0.12, off: V(-0.03, 0.08, 0.42), ahead: V(0.08, 0.0, -0.06), fov: 56 } };
+/** F5: the right counter and the hook in front of it */
+const F5_CAM = { l: { a: V(0.15, 0.2, 1.08), b: V(0.15, 0.17, 1.0), tgt: V(0.14, 0.035, 0.66), fov: 32 }, p: { a: V(0.14, 0.3, 1.2), b: V(0.14, 0.27, 1.12), tgt: V(0.13, 0.03, 0.66), fov: 46 } };
+/** F6: high over the photocopy on the AFTER side, the stamp coming down */
+const F6_CAM = { l: { pos: V(0.36, 0.42, 0.68), tgt: V(0.3, 0, 0.3), fov: 34 }, p: { pos: V(0.33, 0.62, 0.6), tgt: V(0.3, 0, 0.31), fov: 46 } };
+/** F7: low in front of both counters, THE GAP between them, a slow push */
+const F7_CAM = { l: { a: V(0.0, 0.12, 1.08), b: V(0.0, 0.1, 0.92), tgt: V(0.0, 0.035, 0.6), fov: 30 }, p: { a: V(0.0, 0.16, 1.3), b: V(0.0, 0.13, 1.12), tgt: V(0.0, 0.04, 0.6), fov: 44 } };
+/** F7: the left counter spins out from (scat start + SPIN_IN) and stops dead SPIN_STOP before the last tag */
+const SPIN_IN = 0.15;
+const SPIN_STOP = 0.55;
+/** F8/END: the pad, top-down (page cm): the region framed, from → to */
+const END_CAM = { l: { a: { cx: 0, cy: -1.0, w: 50, h: 28 }, b: { cx: 0, cy: -1.5, w: 46, h: 26 } }, p: { a: { cx: 0, cy: 0, w: 30, h: 44 }, b: { cx: 0, cy: 0, w: 28, h: 41 } } };
+/** END: the slips land this long after the last tag ends */
+const END_LAND = 0.35;
+/** where the read-along sits per shot (fraction of frame height; 16:9 / 9:16) */
+const LYRIC_PLACE: Record<Shot, { l: number; p: number }> = {
+  P: { l: 0.95, p: 0.955 },
+  F1: { l: 0.82, p: 0.8 },
+  F2: { l: 0.16, p: 0.14 },
+  F3: { l: 0.86, p: 0.86 },
+  F4: { l: 0.86, p: 0.86 },
+  F5: { l: 0.15, p: 0.13 },
+  F6: { l: 0.15, p: 0.13 },
+  F7: { l: 0.86, p: 0.86 },
+  F8: { l: 0.86, p: 0.88 },
+  END: { l: 0.86, p: 0.88 },
+};
+
+type Shot = 'P' | 'F1' | 'F2' | 'F3' | 'F4' | 'F5' | 'F6' | 'F7' | 'F8' | 'END';
+function shotAt(T: ChorusTimes, ft: number): Shot {
+  if (ft < T.l1 - CUT_LEAD) return 'P';
+  if (ft < T.first1 - 0.06) return 'F1';
+  if (ft < T.l2 - CUT_LEAD) return 'F2';
+  if (ft < T.l3 - CUT_LEAD) return 'F3';
+  if (ft < T.ft - CUT_LEAD) return 'F4';
+  if (ft < T.tags[0].t0 - CUT_LEAD) return 'F5';
+  if (ft < T.tags[0].t1 + 0.15) return 'F6';
+  if (ft < (T.tags[1]?.t0 ?? T.end) - CUT_LEAD) return 'F7';
+  if (ft < (T.tags[1]?.t1 ?? T.end) + END_LAND) return 'F8';
+  return 'END';
+}
+
+interface St {
+  T: ChorusTimes;
+  PT: PosterTimes;
+  poster: Poster;
+  F: FinalSet;
+  rewindAt: number[];
+  leftAt: (t: number) => number;
+  spin: [number, number];
+  lastStamp: Stamp;
+  aiKeys: { t: number; v: number }[];
+}
+const ST = new WeakMap<SectionCtx, St>();
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#E0262B';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const T = chorusTimes(ctx, 'final');
+    const PT = posterTimes(ctx);
+    const poster = await Poster.create(ctx.cin);
+    poster.group.position.copy(POSTER_AT);
+    ctx.group.add(poster.group);
+    const F = await FinalSet.create(ctx);
+    ctx.group.add(F.root);
+    const m = ctx.clock.map;
+    // REWIND: a page a beat from "No"
+    const b0 = Math.round(m.timeToBeat(T.l2));
+    const rewindAt = Array.from({ length: REWIND_PAGES }, (_, i) => Math.min(m.beatToTime(b0 + i), T.rewind - 0.12 - (REWIND_PAGES - 1 - i) * 0.05));
+    // the counters: the left ticks every beat (B's count, from ch1's downbeat); in the scat it spins out and stops
+    const start = T.start;
+    const leftBase = CH1_LEFT_BASE + Math.floor(m.timeToBeat(start) - m.timeToBeat(ctx.clock.range('ch1')[0]));
+    const scat0 = T.tags[0].t1 + SPIN_IN;
+    const stop = (T.tags[1]?.t0 ?? T.end) - SPIN_STOP;
+    const bs = Math.ceil(m.timeToBeat(start));
+    const be = Math.floor(m.timeToBeat(scat0));
+    for (const c of [F.S.counterL, F.pageGap.left]) {
+      c.click(start - 1, leftBase);
+      for (let b = bs; b <= be; b++) c.click(m.beatToTime(b), leftBase + (b - bs) + 1);
+      c.spin(scat0, stop, leftBase + (be - bs) + 1, 999999, (u) => (u < 0.7 ? Math.pow(u / 0.7, 1.6) * 0.995 : 0.995 + 0.005 * Math.sin(((u - 0.7) / 0.3) * Math.PI / 2)));
+    }
+    for (const c of [F.S.counterR, F.pageGap.right]) c.relabel(T.side, SHARED.tries.rightFinal);
+    const leftAt = (t: number) => F.S.counterL.value(t);
+    // the end card on the pad, and the last stamp (A's page: the wooden stamp comes down)
+    const page = F.S.page;
+    page.writeHeader(-20, -10);
+    const tEnd = (T.tags[1]?.t1 ?? T.end) + END_LAND;
+    endSlips(page, tEnd);
+    const lastStamp = page.stamp(CHORUS_KIT.stamp, { x: 7.4, y: 5.4, w: 11, h: 3.8, t: T.tags[1]?.nobody ?? T.end, rot: 0.08, tool: true, seed: 41 });
+    const aiKeys = (['l3', 'want', 'counts', 'other', 'side', 'ft'] as const).map((k) => ({ t: (T as unknown as Record<string, number>)[k], v: AI_X[k] }));
+    ST.set(ctx, { T, PT, poster, F, rewindAt, leftAt, spin: [scat0, stop], lastStamp, aiKeys });
   },
-  lyrics: () => ({ ...VOICES }),
+
+  update(ctx, sub: SubFrame) {
+    const s = ST.get(ctx);
+    if (!s) return;
+    const { cin } = ctx;
+    const { T, PT, poster, F } = s;
+    const S = F.S;
+    const t = sub.t;
+    const shot = shotAt(T, sub.frameT);
+    const P = cin.portrait ? 'p' : 'l';
+    const G = cin.grade;
+    const c = chorusState(T, t, { leftBase: 0 });
+
+    // ---------------------------------------------------------------- P: the poster
+    poster.group.visible = shot === 'P';
+    F.root.visible = shot !== 'P';
+    if (shot === 'P') {
+      cin.camera.near = 0.05;
+      cin.camera.far = 100;
+      cin.scene.background = new THREE.Color('#0A0405');
+      poster.pose(t, PT.words, PT.words[NOTE_ON] + 0.12);
+      const kick = poster.impact(t, PT.words);
+      const push = POSTER_PUSH * smooth(seg(t, PT.g - 0.2, T.l1));
+      const pos = POSTER_AT.clone().add(V(noise1(t * 0.9, 3) * 0.004, -kick * 0.012 + noise1(t * 0.8, 5) * 0.004, poster.camDist * (1 - push)));
+      cin.shot(pos, POSTER_AT.clone().add(V(0, -kick * 0.006, 0)), { fov: poster.fov, focus: poster.camDist, aperture: 0.002, roll: noise1(t * 0.6, 7) * 0.004 + kick * 0.008 });
+      G.exposure = 1.0;
+      G.contrast = 1.08;
+      G.saturation = 1.04;
+      G.bloom = 0.12;
+      G.halation = 0.1;
+      G.vignette = 0.32;
+      G.grain = 0.085;
+      G.flash = 0.12 * kick;
+      G.flashColor = [1, 0.96, 0.9];
+      return;
+    }
+
+    // ---------------------------------------------------------------- the desk (B's set), every shot
+    cin.camera.near = 0.01;
+    cin.camera.far = 400;
+    S.interior.visible = shot === 'F1';
+    S.scanPage.group.visible = shot === 'F1';
+    S.scanPage.update({ t, scan: shot === 'F1' ? c.scan : undefined, scanGlow: 0.55 });
+    S.copierL.update({ t, scan: shot === 'F1' ? c.scan : -1, lid: shot === 'F1' ? 1 : 0, glass: shot === 'F1' ? 0.12 : 0.82, lcd: SHARED.copier.left, lcdOn: 1, start: hit(t, T.l1, 0.4), out: 0 });
+    S.copierR.update({ t, lid: 0, lcd: SHARED.copier.right, lcdOn: 0.6 + 0.4 * (Math.sin(t * 6) > 0 ? 1 : 0) });
+    S.hook.update({ t, at: c.hook });
+    S.hookFt.group.visible = false;
+    S.zine.update({ t });
+    const echoIn = c.echoCopy;
+    const zp = S.zineWorld(0.32, 0.25, 0.0025);
+    S.echoSheet.group.position.set(zp.x + (1 - echoIn) * 0.35, zp.y, zp.z + 0.02);
+    S.echoSheet.group.rotation.y = 0.14 - 0.1 * echoIn;
+    S.echoSheet.update({ t, show: echoIn > 0.001 && shot === 'F2' ? 1 : 0 });
+    S.deck.update({ t, play: 1, rewind: 0, sticker: -1 });
+    S.pile.update({ count: 300 + Math.max(0, (t - T.l1) * 6), from: S.copierL.slotWorld() });
+    S.updateHeroes(t);
+    S.marks.forEach((mk) => mk.update({ t, at: Infinity }));
+    S.stamper.update({ t, at: Infinity });
+    F.poseRewind(t, s.rewindAt, T.rewind, shot === 'F3');
+    // the hook on the AFTER side (the held "First … try!") and the big stamp across the photocopy
+    F.hookAfter.update({ t, at: c.hookFt });
+    F.hookAfter.group.visible = t >= T.ft - 0.3;
+    const nob = T.tags[0].nobody;
+    F.stampAfter.update({ t, at: nob });
+    F.stamperAfter.update({ t, at: nob, hold: 0.14, rise: 0.4 });
+    F.stampAfter.mesh.position.copy(S.zineWorld(0.02, 0.06, 0.0024));
+    F.stamperAfter.group.position.copy(F.stampAfter.mesh.position);
+    F.stampPage.mesh.visible = false;
+    F.stamperPage.group.visible = false;
+    F.pageGap.update(t);
+    // the desk's counters stand in front of the pad; the pad's own pair only shows in the end shots
+    const onPad = shot === 'F8' || shot === 'END';
+    F.pageGap.group.visible = onPad;
+    S.counterL.group.visible = !onPad;
+    S.counterR.group.visible = !onPad;
+    // the AI: on its way across from "You"; it waits over the right counter after
+    const ax = curve(t, s.aiKeys);
+    const aiOn = smooth(seg(t, T.l3 - 0.3, T.l3)) * (shot === 'F4' || shot === 'F5' || shot === 'F6' || shot === 'F7' ? 1 : 0);
+    const az = lerp(FPLACE.aiFrom.z, FPLACE.aiTo.z, clamp01((ax - FPLACE.aiFrom.x) / (FPLACE.aiTo.x - FPLACE.aiFrom.x)));
+    F.ai.position.set(ax, FPLACE.aiFrom.y + 0.006 * Math.sin(t * 9) + (t > T.ft ? 0.06 * smooth(seg(t, T.ft, T.ft + 0.8)) : 0), az);
+    F.ai.visible = aiOn > 0.01;
+    F.aiLight.intensity = 0.25 * aiOn;
+    F.aiGlow.material.opacity = aiOn * (0.85 + 0.15 * Math.sin(t * 11));
+    F.post.visible = shot === 'F4' || shot === 'F7';
+
+    // ---------------------------------------------------------------- grade
+    G.grain = 0.1;
+    G.vignette = 0.45;
+    cin.scene.background = new THREE.Color('#050505');
+    S.lamp.intensity = 6;
+    S.copierFill.intensity = 0.8;
+    S.lamp.color.set('#FFD8A8');
+    G.exposure = 0.9;
+    G.contrast = 1.22;
+    G.saturation = 0.85;
+    G.lift = [-0.01, -0.01, -0.008];
+    G.bloom = 0.35;
+    if (shot === 'F2' || shot === 'F3' || shot === 'F6') {
+      // toner, not lamplight (B's zine grade)
+      S.lamp.color.set('#E9F1FF');
+      G.contrast = 1.34;
+      G.saturation = 0.78;
+      G.lift = [-0.02, -0.02, -0.018];
+      G.gain = [0.98, 1.0, 1.04];
+      G.grain = 0.13;
+    }
+
+    // ---------------------------------------------------------------- cameras
+    const jit = (amp: number, seed: number) => (noise1(t * 1.3, seed) + 0.5 * noise1(t * 3.1, seed + 1)) * amp;
+    if (shot === 'F1') {
+      const C = F1_CAM[P];
+      const u = smooth(seg(t, T.l1 - CUT_LEAD, T.first1));
+      const g = S.copierL.glassWorld(0.5, 0.5);
+      const pos = V(g.x, g.y - C.dist, g.z + C.tilt - C.drift + 2 * C.drift * u);
+      cin.shot(pos, g, { fov: C.fov, focus: C.dist, aperture: 0.0015, roll: jit(0.004, 21) });
+      cin.scene.background = new THREE.Color('#020403');
+      G.bloom = 0.9;
+      G.contrast = 1.15;
+      G.exposure = 1.1;
+      S.lamp.intensity = 0;
+      S.copierFill.intensity = 0;
+    } else if (shot === 'F2') {
+      const C = F2_CAM[P];
+      const u = smooth(seg(t, T.first1 - 0.1, T.l2));
+      const pos = C.a.clone().lerp(C.b, u);
+      const kick = S.hook.impact(t, c.hook) * 0.006 + c.cue.echo * 0.004;
+      pos.y -= kick;
+      pos.x += jit(0.002 + kick * 0.5, 3);
+      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0025, roll: jit(0.004, 7) });
+    } else if (shot === 'F3') {
+      const C = F3_CAM[P];
+      const land = s.rewindAt.reduce((k, x) => Math.max(k, hit(t, x, 0.08)), 0) + 1.6 * hit(t, T.rewind, 0.1);
+      const pos = FPLACE.stack.clone().add(C.off);
+      const tgt = FPLACE.stack.clone().add(C.tgt);
+      pos.y -= 0.012 * land;
+      pos.x += jit(0.003 + 0.004 * land, 31);
+      cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(tgt), aperture: 0.002, roll: jit(0.01 * land, 33) });
+    } else if (shot === 'F4') {
+      const C = F4_CAM[P];
+      const axLag = curve(t - C.lag, s.aiKeys);
+      const azLag = lerp(FPLACE.aiFrom.z, FPLACE.aiTo.z, clamp01((axLag - FPLACE.aiFrom.x) / (FPLACE.aiTo.x - FPLACE.aiFrom.x)));
+      const ai = V(axLag, FPLACE.aiFrom.y, azLag);
+      const pos = ai.clone().add(C.off);
+      const tgt = ai.clone().add(C.ahead);
+      // the crossing: a jolt as the camera passes through THE GAP
+      const cross = hit(t, T.other, 0.12);
+      pos.y += jit(0.003, 41) - 0.006 * cross;
+      cin.shot(pos, tgt, { fov: C.fov, focus: pos.distanceTo(F.ai.position), aperture: 0.004, roll: jit(0.006, 43) + 0.02 * cross });
+      // past the line the lamp falls away: it's cold and dark over there
+      const after = smooth(seg(t, T.other - 0.05, T.side));
+      S.lamp.intensity = lerp(6, 2.2, after);
+      G.gain = [1 - 0.06 * after, 1 - 0.02 * after, 1 + 0.06 * after];
+      G.flashUnder = 0.35 * cross;
+      G.flashColor = [1, 0.1, 0.08];
+    } else if (shot === 'F5') {
+      const C = F5_CAM[P];
+      const u = smooth(seg(t, T.ft - CUT_LEAD, T.tags[0].t0));
+      const pos = C.a.clone().lerp(C.b, u);
+      const kick = F.hookAfter.impact(t, c.hookFt) * 0.006 + c.cue.echo * 0.004;
+      pos.y -= kick;
+      pos.x += jit(0.002 + kick * 0.5, 51);
+      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.003, roll: jit(0.004, 53) });
+      S.lamp.intensity = 2.6;
+      G.gain = [0.95, 0.98, 1.06];
+    } else if (shot === 'F6') {
+      const C = F6_CAM[P];
+      const kick = hit(t, nob, 0.12);
+      const pos = C.pos.clone();
+      pos.y -= 0.02 * kick;
+      pos.x += jit(0.002 + 0.006 * kick, 61);
+      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0025, roll: jit(0.012 * kick, 63) });
+      G.flash = 0.25 * kick;
+      G.flashColor = [1, 0.2, 0.15];
+      S.lamp.intensity = 3.2;
+    } else if (shot === 'F7') {
+      const C = F7_CAM[P];
+      const u = smooth(seg(t, T.tags[0].t1, T.tags[1]?.t0 ?? T.end));
+      const pos = C.a.clone().lerp(C.b, u);
+      const stopK = hit(t, s.spin[1], 0.15);
+      pos.y += jit(0.002, 71) - 0.004 * stopK;
+      cin.shot(pos, C.tgt, { fov: C.fov, focus: pos.distanceTo(C.tgt), aperture: 0.0035, roll: jit(0.003, 73) });
+      S.lamp.intensity = 4;
+    } else {
+      // F8 / END: down on the pad
+      const page = S.page;
+      const C = END_CAM[P];
+      const t0 = (T.tags[1]?.t0 ?? T.end) - CUT_LEAD;
+      const u = minJerk(seg(t, t0, T.end));
+      const r = { cx: lerp(C.a.cx, C.b.cx, u), cy: lerp(C.a.cy, C.b.cy, u), w: lerp(C.a.w, C.b.w, u), h: lerp(C.a.h, C.b.h, u) };
+      const fov = cin.portrait ? 46 : 32;
+      const vf = THREE.MathUtils.degToRad(fov);
+      const aspect = cin.W / cin.H;
+      const d = Math.max(r.h / 2 / Math.tan(vf / 2), r.w / 2 / (Math.tan(vf / 2) * aspect));
+      const tilt = 0.18;
+      const tgt = page.point(r.cx, r.cy, 0);
+      const pos = page.point(r.cx, r.cy - Math.sin(tilt) * d, Math.cos(tilt) * d);
+      const imp = s.lastStamp.impact(t);
+      pos.y += -0.003 * imp + noise1(t * 0.7, 81) * 0.0015;
+      cin.shot(pos, tgt, { fov, focus: pos.distanceTo(tgt), aperture: 0.004, roll: noise1(t * 0.5, 83) * 0.004 });
+      S.lamp.intensity = 6;
+      G.exposure = 0.95;
+      G.contrast = 1.12;
+      G.saturation = 0.95;
+      G.lift = [0, 0, 0.002];
+      G.vignette = 0.42;
+      G.flash = 0.18 * imp;
+      G.flashColor = [1, 0.25, 0.2];
+    }
+  },
+
+  hud(ctx, t) {
+    const s = ST.get(ctx);
+    if (!s) return;
+    const { cin } = ctx;
+    const { T } = s;
+    const shot = shotAt(T, t);
+    if (shot === 'F3') {
+      // the film tries to rewind: a tape deck's REWIND readout, until the tape stops it
+      const on = t < T.rewind && Math.floor(t * 4) % 2 === 0;
+      if (on) rewindOSD(cin);
+    }
+    if (shot === 'F4') {
+      const a = smooth(seg(t, T.counts - 0.1, T.counts + 0.2));
+      drawZineCaption(cin, FINAL.crossCap, { id: 'try/final/cross-cap', y: cin.portrait ? 0.13 : 0.13, a });
+    }
+    if (shot === 'F7') {
+      const a = smooth(seg(t, T.tags[0].t1 + 0.3, T.tags[0].t1 + 0.6));
+      drawZineCaption(cin, FINAL.scatCap, { id: 'try/final/scat-cap', y: cin.portrait ? 0.14 : 0.14, a });
+    }
+  },
+
+  lyrics(ctx, t): LyricLook {
+    const s = ST.get(ctx);
+    const shot = s ? shotAt(s.T, t) : 'P';
+    const pl = LYRIC_PLACE[shot][ctx.cin.portrait ? 'p' : 'l'];
+    if (shot === 'P') return { ...CHORUS, voices: { ...CHORUS.voices, choir: { font: 'display', theme: 'night' } }, mode: 'quiet', place: pl };
+    return { ...CHORUS, place: pl, pulse: ctx.clock.audio.kickP(t, 0.12) };
+  },
+
+  shutter: (ctx, t) => {
+    const s = ST.get(ctx);
+    const shot = s ? shotAt(s.T, t) : 'P';
+    return shot === 'P' || shot === 'F3' || shot === 'F6' ? 0.25 : 0.45;
+  },
 };
 export default section;
+
+/** a tape deck's on-screen readout: two left triangles and REWIND (design px, top left; 64 px from the edges) */
+function rewindOSD(cin: SectionCtx['cin']) {
+  const c = cin.hud;
+  const s = cin.portrait ? 1.3 : 1;
+  const x = 80 * s, y = 96 * s;
+  c.save();
+  c.fillStyle = '#F4F2EC';
+  c.shadowColor = 'rgba(0,0,0,0.6)';
+  c.shadowBlur = 6;
+  for (const dx of [0, 34 * s]) {
+    c.beginPath();
+    c.moveTo(x + dx + 32 * s, y - 20 * s);
+    c.lineTo(x + dx, y);
+    c.lineTo(x + dx + 32 * s, y + 20 * s);
+    c.closePath();
+    c.fill();
+  }
+  c.font = `600 ${Math.round(40 * s)}px "Martian Mono"`;
+  c.textBaseline = 'middle';
+  c.fillText(FINAL.rewind.osd, x + 84 * s, y + 2 * s);
+  c.restore();
+}

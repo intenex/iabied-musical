@@ -305,3 +305,35 @@ export const BR = {
   next14: { kicker: 'NEXT', title: 'No. 14 · PROMPT CRITICAL' },
   next15: { kicker: 'THEN', title: 'No. 15 · LEAD INTO GOLD' },
 };
+
+/**
+ * FINAL · 144.2–180 (sections/final.ts, final-poster.ts, final-set.ts). SETUP except the HUD.
+ * The a cappella line as a constructivist poster (one word per beat: SHARED.poster), then the double-time
+ * chorus on B's chorus kit (heroes/ft-chorus.ts: the copier, the hook, the stamp; its words are CHORUS_KIT),
+ * the film rewinding through its own pages until the tape stops it, the camera crossing THE GAP with the AI,
+ * the right counter's plate SHARED.tries.rightFinal, the last stamp, the end card (SHARED.endCard).
+ */
+export const FINAL = {
+  /** P POSTER: the small print (src: book Ch. 10, the authors on why they usually avoid shouting) */
+  poster: {
+    note: 'THE BOOK USUALLY AVOIDS SHOUTING. HERE IT SHOUTS.',
+    colophon: 'PRINT RUN: 1 OF 1',
+    number: '№ 13 · CH. 10',
+  },
+  /** F3 REWIND ("No second shot, no do-overs, no rewind!"): the film's pages, copied, going backwards; the HUD
+   *  readout while it rewinds; the gaffer tape that stops it on "rewind!" */
+  rewind: {
+    osd: 'REWIND',
+    tape: 'NO REWIND',
+    /** the zine pages drawn for the rewind (A's real v1 and pre pages come from a-pages.ts); film order reversed */
+    alch: { title: 'PRIMO CONATU', sub: 'ANNO MC · IN SPACE · ALONE' },
+    lock: { title: 'OUR RULES FOR THE AI', foot: 'PICKED' },
+    clip: { head: '2026', body: 'AI AGENTS SEALED IN A TEST FIND AN UNKNOWN HOLE AND GET OUT', foot: 'REAL EVENT' },
+    odds: { head: 'ONE IN', foot: 'YOU’LL NEVER STUMBLE ON IT BLIND' },
+    probes: { head: 'LOST PROBES', foot: 'UNDERSTOOD: 100% · AND THEY STILL FELL' },
+  },
+  /** F4 CROSS ("…it only counts on the other side"): the typed caption as the camera crosses with the AI */
+  crossCap: 'THE OTHER SIDE OF THE LINE: THE AI IS STRONGER THAN US NOW. THIS IS THE TRY THAT COUNTS.',
+  /** F7 SCAT: the left counter's caption as it spins out and stops */
+  scatCap: 'ALL THOSE TRIES WERE ON THE LEFT. ON THE RIGHT, ONE.',
+};

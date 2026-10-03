@@ -1,0 +1,317 @@
+import * as THREE from 'three';
+import type { Cinema } from '../../../cinema.ts';
+import type { SectionCtx } from '../../../song.ts';
+import { fitText, drawFitted } from '../../../kit/fit.ts';
+import { seg, smooth, clamp01, hit } from '../../../kit/anim.ts';
+import { ZineSheet, RansomWord, StampMark, Stamper, xerox, zineArt, contactShadow } from '../../../heroes/ft-chorus.ts';
+import { ftRedLine, PAGE } from '../../../heroes/ft-page.ts';
+import { FtGap } from '../../../heroes/ft-gap.ts';
+import { FT } from '../palette.ts';
+import { SHARED, CHORUS_KIT, FINAL } from '../copy.ts';
+import { ChorusSet, PLACE } from './ch1-set.ts';
+import { aPageArt } from './a-pages.ts';
+import { drawPoster } from './final-poster.ts';
+import { drawSign, rng, canvas, texOf } from './br-art.ts';
+import { glowSprite } from './br-world.ts';
+
+/**
+ * THE FINAL'S SET (builder E): B's chorus desk (ch1-set.ts: A's walnut desk and pad, the two copiers, the
+ * cassette deck, the pile, the zine page, both TRIES counters, THE GAP across the desk) plus what the final
+ * adds:
+ *   - the poster on the copier's glass (the scan) and its photocopy (the zine page): red prints as black toner
+ *   - REWIND: the film's own pages, photocopied, slapped down one per beat in reverse (the poster, the
+ *     alchemist, the lock, the 2026 clipping, the odds, the lost probes, A's PRE and V1 pages), and the gaffer
+ *     tape that stops it (NO REWIND)
+ *   - the AI: a blue light that crosses the desk; THE GAP standing up off the desk as a red line it passes
+ *   - the hook and the NOBODY stamps on the AFTER side; the end card on the pad, with the counters on it
+ * World: metres, desk top y = 0, THE GAP along z at x = 0 (BEFORE −x). Pose everything from final.ts.
+ */
+
+/** where the final's own things sit (world, metres) */
+export const FPLACE = {
+  /** the rewind stack (before the line, in front of the left copier) */
+  stack: new THREE.Vector3(-0.42, 0, 0.42),
+  /** the AI's path across the desk: from the pile to past the right counter */
+  aiFrom: new THREE.Vector3(-0.95, 0.055, 0.66),
+  aiTo: new THREE.Vector3(0.32, 0.055, 0.6),
+  /** THE GAP standing up off the desk beside the AI's path */
+  post: new THREE.Vector3(0, 0, 0.8),
+  /** the AFTER side's hook and stamp (in front of the right counter) */
+  hookAfter: new THREE.Vector3(0.19, 0, 0.78),
+  stampAfter: new THREE.Vector3(0.24, 0, 0.47),
+};
+
+const PAPER = '#F4F2EC';
+const INK = '#141414';
+
+// ---------------------------------------------------------------- the rewind pages (drawn in ink, then xeroxed)
+function page(w = 1240, h = 1754) {
+  const { cv, c } = canvas(w, h);
+  c.fillStyle = PAPER;
+  c.fillRect(0, 0, w, h);
+  return { cv, c, w, h };
+}
+function txt(c: CanvasRenderingContext2D, s: string, x: number, y: number, w: number, h: number, o: { id: string; size: number; family?: string; weight?: number; align?: 'left' | 'center' | 'right'; lines?: number; color?: string }) {
+  c.fillStyle = o.color ?? INK;
+  drawFitted(c, fitText(c, s, { x, y, w, h }, { id: o.id, family: o.family ?? 'Big Shoulders Display', weight: o.weight ?? 900, maxSize: o.size, minSize: 12, upper: true, align: o.align ?? 'center', valign: 'middle', maxLines: o.lines ?? 3, lineHeight: 1.0, padding: 2 }));
+}
+
+function alchPage() {
+  const P = page();
+  const { c, w, h } = P;
+  txt(c, FINAL.rewind.alch.title, 80, 90, w - 160, 220, { id: 'try/final/rw-alch-t', size: 210, lines: 1 });
+  // the robed figure: a cut-paper silhouette, hooded, holding tongs to a round vessel with the trefoil
+  c.fillStyle = INK;
+  c.beginPath();
+  c.moveTo(330, 1500);
+  c.quadraticCurveTo(300, 1000, 420, 760);
+  c.quadraticCurveTo(440, 620, 520, 600);
+  c.quadraticCurveTo(600, 560, 640, 640);
+  c.quadraticCurveTo(700, 760, 690, 1000);
+  c.quadraticCurveTo(720, 1300, 760, 1500);
+  c.closePath();
+  c.fill();
+  c.beginPath();
+  c.arc(560, 560, 90, 0, Math.PI * 2);
+  c.fill();
+  c.lineWidth = 16;
+  c.strokeStyle = INK;
+  c.beginPath();
+  c.moveTo(660, 820);
+  c.lineTo(850, 900);
+  c.stroke();
+  c.beginPath();
+  c.arc(950, 1060, 190, 0, Math.PI * 2);
+  c.lineWidth = 26;
+  c.stroke();
+  drawSign(c, 'trefoil', 950, 1060, 220);
+  for (let k = 0; k < 4; k++) c.fillRect(870 + k * 52, 760 - (k % 2) * 40, 18, 120 + (k % 2) * 40);
+  txt(c, FINAL.rewind.alch.sub, 80, 1560, w - 160, 120, { id: 'try/final/rw-alch-s', size: 90, family: 'Martian Mono', weight: 600, lines: 1 });
+  return P.cv;
+}
+
+function lockPage() {
+  const P = page();
+  const { c, w } = P;
+  txt(c, FINAL.rewind.lock.title, 80, 80, w - 160, 200, { id: 'try/final/rw-lock-t', size: 150, lines: 1 });
+  // a padlock: shackle and body
+  c.strokeStyle = INK;
+  c.lineWidth = 60;
+  c.beginPath();
+  c.arc(w / 2, 560, 200, Math.PI, 0);
+  c.lineTo(w / 2 + 200, 720);
+  c.moveTo(w / 2 - 200, 560);
+  c.lineTo(w / 2 - 200, 720);
+  c.stroke();
+  c.fillStyle = INK;
+  c.fillRect(w / 2 - 330, 700, 660, 480);
+  c.fillStyle = PAPER;
+  c.beginPath();
+  c.arc(w / 2, 900, 50, 0, Math.PI * 2);
+  c.fill();
+  c.fillRect(w / 2 - 22, 900, 44, 150);
+  SHARED.rules.forEach((r, i) => {
+    txt(c, `${i + 1}. ${r}`, 120, 1240 + i * 110, w - 240, 100, { id: `try/final/rw-lock-${i}`, size: 80, family: 'Martian Mono', weight: 600, align: 'left', lines: 1 });
+    c.fillStyle = INK;
+    c.fillRect(120, 1336 + i * 110, w - 240, 5);
+  });
+  return P.cv;
+}
+
+function clipPage() {
+  const P = page();
+  const { c, w } = P;
+  // a newspaper clipping taped on the page
+  c.save();
+  c.translate(w / 2, 900);
+  c.rotate(-0.04);
+  c.fillStyle = '#E9E3D3';
+  c.fillRect(-470, -560, 940, 1120);
+  c.fillStyle = INK;
+  txt(c, FINAL.rewind.clip.head, -430, -530, 860, 200, { id: 'try/final/rw-clip-h', size: 200, family: 'Fraunces', weight: 900, lines: 1 });
+  c.fillRect(-430, -320, 860, 8);
+  txt(c, FINAL.rewind.clip.body, -430, -290, 860, 520, { id: 'try/final/rw-clip-b', size: 120, family: 'Fraunces', weight: 800, lines: 4 });
+  for (let k = 0; k < 9; k++) c.fillRect(-430 + (k % 2) * 450, 260 + Math.floor(k / 2) * 46, 410, 20);
+  txt(c, FINAL.rewind.clip.foot, -430, 470, 860, 70, { id: 'try/final/rw-clip-f', size: 60, family: 'Martian Mono', weight: 600, lines: 1 });
+  c.restore();
+  return P.cv;
+}
+
+function oddsPage() {
+  const P = page();
+  const { c, w } = P;
+  txt(c, FINAL.rewind.odds.head, 80, 200, w - 160, 240, { id: 'try/final/rw-odds-h', size: 240, lines: 1 });
+  // the brass odometer's wheels as boxes, two rows
+  const digits = SHARED.overflow.odds;
+  const rows = [digits.slice(0, 10), digits.slice(10)];
+  rows.forEach((row, ri) => {
+    const n = row.length;
+    const bw = (w - 160) / n;
+    [...row].forEach((ch, i) => {
+      const x = 80 + i * bw, y = 560 + ri * 300;
+      c.fillStyle = INK;
+      c.fillRect(x + 4, y, bw - 8, 240);
+      c.fillStyle = PAPER;
+      txt(c, ch, x + 8, y + 10, bw - 16, 220, { id: 'try/final/rw-odds-d', size: 200, lines: 1, color: PAPER });
+    });
+  });
+  txt(c, FINAL.rewind.odds.foot, 80, 1300, w - 160, 260, { id: 'try/final/rw-odds-f', size: 110, lines: 2 });
+  return P.cv;
+}
+
+function probesPage() {
+  const P = page();
+  const { c, w } = P;
+  txt(c, FINAL.rewind.probes.head, 80, 70, w - 160, 200, { id: 'try/final/rw-pr-h', size: 190, lines: 1 });
+  const probes = [SHARED.probes.observer, SHARED.probes.climate, SHARED.probes.polar, SHARED.probes.viking];
+  probes.forEach((p, i) => {
+    const x = 80 + (i % 2) * 550, y = 320 + Math.floor(i / 2) * 620;
+    c.strokeStyle = INK;
+    c.lineWidth = 10;
+    c.strokeRect(x, y, 520, 580);
+    txt(c, `${p.name} · ${p.year}`, x + 20, y + 20, 480, 150, { id: 'try/final/rw-pr-n', size: 70, family: 'Martian Mono', weight: 700, lines: 2 });
+    txt(c, p.cost, x + 20, y + 180, 480, 170, { id: 'try/final/rw-pr-c', size: 160, lines: 1 });
+    txt(c, p.cause, x + 20, y + 360, 480, 200, { id: 'try/final/rw-pr-x', size: 46, family: 'Martian Mono', weight: 500, lines: 4 });
+  });
+  txt(c, FINAL.rewind.probes.foot, 80, 1580, w - 160, 120, { id: 'try/final/rw-pr-f', size: 70, family: 'Martian Mono', weight: 600, lines: 1 });
+  return P.cv;
+}
+
+/** the gaffer tape with NO REWIND in marker */
+function tapeCanvas() {
+  const { cv, c } = canvas(1600, 260);
+  const r = rng(77);
+  c.fillStyle = '#9EA2A6';
+  c.beginPath();
+  c.moveTo(0, 18);
+  for (let x = 0; x <= 1600; x += 40) c.lineTo(x, 14 + r() * 10);
+  for (let x = 1600; x >= 0; x -= 40) c.lineTo(x, 236 + r() * 12);
+  c.closePath();
+  c.fill();
+  // the cloth weave
+  c.globalAlpha = 0.18;
+  c.fillStyle = '#5A5E62';
+  for (let x = 0; x < 1600; x += 7) c.fillRect(x, 0, 2, 260);
+  for (let y = 0; y < 260; y += 7) c.fillRect(0, y, 1600, 1.5);
+  c.globalAlpha = 1;
+  c.fillStyle = '#C8151B';
+  drawFitted(c, fitText(c, FINAL.rewind.tape, { x: 80, y: 30, w: 1440, h: 200 }, { id: 'try/final/rw-tape', family: 'Big Shoulders Display', weight: 900, maxSize: 190, minSize: 40, upper: true, tracking: 0.04, align: 'center', valign: 'middle', maxLines: 1 }));
+  return cv;
+}
+
+// ---------------------------------------------------------------- the set
+export interface FinalTimes {
+  /** each rewind page lands at these times (film order reversed); the tape lands at tapeT */
+  rewindAt: number[];
+  tapeT: number;
+}
+
+export class FinalSet {
+  S!: ChorusSet;
+  root = new THREE.Group();
+  posterA4!: HTMLCanvasElement;
+  rewind: { sheet: ZineSheet; rot: number; off: THREE.Vector2 }[] = [];
+  tape!: THREE.Mesh;
+  ai = new THREE.Group();
+  aiLight!: THREE.PointLight;
+  aiGlow!: THREE.Sprite;
+  post!: THREE.Group;
+  hookAfter!: RansomWord;
+  stampAfter!: StampMark;
+  stamperAfter!: Stamper;
+  stampPage!: StampMark;
+  stamperPage!: Stamper;
+  pageGap!: FtGap;
+
+  static async create(ctx: SectionCtx) {
+    const cin = ctx.cin;
+    const F = new FinalSet();
+    F.S = await ChorusSet.create(cin, { seed: 3, pileBase: 300, stamps: [0.2] });
+    F.root.add(F.S.root);
+    // the poster on the glass, and its photocopy (red prints as black toner)
+    F.posterA4 = drawPoster(1240, 1754, 'port', { words: 6, note: true, seed: 11 });
+    F.S.scanPage.setArt(F.posterA4);
+    const zine = zineArt(F.posterA4, { seed: 13, marker: false, tape: true, colophon: true });
+    F.S.zine.setArt(zine);
+    F.S.rightCopy.setArt(zine);
+    F.S.echoSheet.setArt(xerox(zine, { seed: 19, gen: 2, surround: 0.03 }));
+
+    // REWIND: the film's pages, photocopied, in reverse order
+    const v1 = await aPageArt(ctx, 'v1', { px: 40 });
+    const pre = await aPageArt(ctx, 'pre', { px: 40 });
+    const arts = [F.posterA4, alchPage(), lockPage(), clipPage(), oddsPage(), probesPage(), pre, v1];
+    const R = rng(5);
+    for (let i = 0; i < arts.length; i++) {
+      const a = arts[i];
+      const isPage = a === v1 || a === pre;
+      const sheet = await ZineSheet.create(cin, { art: xerox(a, { seed: 40 + i, gen: 1, surround: 0.05 }), w: 0.21, h: isPage ? 0.21 * (PAGE.h / PAGE.w) : 0.297, curl: 0.1 });
+      F.root.add(sheet.group);
+      F.rewind.push({ sheet, rot: (R() - 0.5) * 0.5, off: new THREE.Vector2((R() - 0.5) * 0.05, (R() - 0.5) * 0.04) });
+    }
+    const tapeGeo = new THREE.PlaneGeometry(0.3, 0.05);
+    tapeGeo.rotateX(-Math.PI / 2);
+    F.tape = new THREE.Mesh(tapeGeo, new THREE.MeshStandardMaterial({ map: texOf(tapeCanvas()), transparent: true, roughness: 0.55, depthWrite: false }));
+    (F.tape.material as THREE.MeshStandardMaterial).envMap = cin.envMap;
+    (F.tape.material as THREE.MeshStandardMaterial).envMapIntensity = 0.08;
+    F.tape.renderOrder = 9;
+    F.root.add(F.tape);
+
+    // the AI: a small blue light that lights the desk as it goes
+    F.aiGlow = glowSprite(FT.machine, 0.12, 2.6);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.008, 16, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(FT.machine).multiplyScalar(8) }));
+    F.aiLight = new THREE.PointLight(FT.machine, 0, 0.8, 1.6);
+    F.ai.add(F.aiGlow, core, F.aiLight);
+    F.root.add(F.ai);
+    // THE GAP standing up off the desk, where the AI crosses it
+    F.post = ftRedLine({ height: 0.5, width: 0.004, labels: true, labelH: 0.022, glow: 0.4 });
+    F.post.position.copy(FPLACE.post);
+    F.root.add(F.post);
+
+    // the AFTER side: the hook again, a NOBODY stamp on the desk
+    F.hookAfter = await RansomWord.create(cin, CHORUS_KIT.hook, { height: 0.045, seed: 23 });
+    F.hookAfter.group.position.copy(FPLACE.hookAfter);
+    F.hookAfter.group.rotation.y = -0.08;
+    F.root.add(F.hookAfter.group);
+    F.stampAfter = await StampMark.create(cin, CHORUS_KIT.stamp, { width: 0.26, seed: 31, rot: 0.18 });
+    F.stampAfter.mesh.position.copy(FPLACE.stampAfter).setY(0.0007);
+    F.stamperAfter = await Stamper.create(cin, CHORUS_KIT.stamp, { width: 0.26, seed: 31 });
+    F.stamperAfter.group.position.copy(FPLACE.stampAfter);
+    F.stamperAfter.group.rotation.y = 0.18;
+    F.root.add(F.stampAfter.mesh, F.stamperAfter.group);
+    // the last stamp, on the pad's AFTER column, and the counters standing on the pad for the end card
+    F.stampPage = await StampMark.create(cin, CHORUS_KIT.stamp, { width: 0.13, seed: 37, rot: 0.32 });
+    F.stamperPage = await Stamper.create(cin, CHORUS_KIT.stamp, { width: 0.13, seed: 37 });
+    F.root.add(F.stampPage.mesh, F.stamperPage.group);
+    F.pageGap = await FtGap.create(cin);
+    F.pageGap.placeOn(F.S.page);
+    F.pageGap.group.traverse((o) => {
+      const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      if (m && 'envMapIntensity' in m && !m.envMap) {
+        m.envMap = cin.envMap;
+        m.envMapIntensity = m.metalness > 0.5 ? 0.35 : 0.06;
+        m.needsUpdate = true;
+      }
+    });
+    return F;
+  }
+
+  /** the rewind pages: each slaps down onto the stack at its time; the tape on top at tapeT */
+  poseRewind(t: number, at: number[], tapeT: number, show: boolean) {
+    const base = FPLACE.stack;
+    this.rewind.forEach((r, i) => {
+      const t0 = at[i] ?? Infinity;
+      const vis = show && t >= t0 - 0.12;
+      r.sheet.group.visible = vis;
+      const u = seg(t, t0 - 0.12, t0);
+      const drop = (1 - u * u) * 0.12;
+      r.sheet.group.position.set(base.x + r.off.x - (1 - u) * 0.08, 0.0008 + i * 0.0006 + drop, base.z + r.off.y - (1 - u) * 0.05);
+      r.sheet.group.rotation.set(0, r.rot + (1 - u) * 0.6, 0);
+      r.sheet.update({ t, show: vis ? 1 : 0, lift: 0 });
+    });
+    const tu = seg(t, tapeT - 0.08, tapeT);
+    this.tape.visible = show && t >= tapeT - 0.08;
+    this.tape.position.set(base.x, 0.0008 + this.rewind.length * 0.0006 + 0.0006 + (1 - tu) * 0.05, base.z);
+    this.tape.rotation.y = -0.22 + (1 - tu) * 0.3;
+    this.tape.scale.setScalar(1 + (1 - tu) * 0.3);
+  }
+}
