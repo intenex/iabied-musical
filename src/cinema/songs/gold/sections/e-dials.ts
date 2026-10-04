@@ -166,6 +166,9 @@ export async function buildDials(book: GdBook, T: ETimes): Promise<Dials> {
     safe: sp.right.point(DIAL_AT.x, DIAL_AT.y, 0),
     goldBack: sp.left.point(DIAL_AT.x, DIAL_AT.y - 0.6, 0),
     safeBack: sp.right.point(DIAL_AT.x, DIAL_AT.y - 0.6, 0),
+    // 9:16: between the dial and its box, so the box sits above the lyric scroll
+    goldLow: sp.left.point(DIAL_AT.x, DIAL_AT.y - 3.6, 0),
+    safeLow: sp.right.point(DIAL_AT.x, DIAL_AT.y - 3.6, 0),
     dials: sp.left.point(11, 0, 0).lerp(sp.right.point(-11, 0, 0), 0.5),
     errata: L.point(ERRATA.x, ERRATA.y, 0),
     endcard: R.point(0, 0.3, 0),

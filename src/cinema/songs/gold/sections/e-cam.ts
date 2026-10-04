@@ -122,15 +122,15 @@ export function shotKeys(E: EBook, P: boolean): Key[] {
   // O6 "You didn't fail from one mistake": low over the riffling leaves, the stamp in view
   k.push(key(U.riffle + 0.75, 0.8, view(F.at('riffle'), P ? 26 : 25, P, { elev: 40, az: 14, ap: AP_PLATE }), { push: 0.02 }));
   // O7 the dials spread lands: the brother's dial
-  k.push(key(U.dials + 0.75, 0.8, view(D.at('gold'), P ? 17 : 17, P, { elev: 56, az: 8, ap: AP_PLATE })));
+  k.push(key(U.dials + 0.75, 0.8, view(D.at(P ? 'goldLow' : 'gold'), 17, P, { elev: 56, az: 8, ap: AP_PLATE })));
   // O8 "You were never close": closer as it is turned over and laid down (the candle rakes across it)
-  k.push(key(T.never + 0.5, 1.2, view(D.at('goldBack'), P ? 12.5 : 12.5, P, { elev: 50, az: 16, ap: AP_PLATE }), { push: 0.008 }));
+  k.push(key(T.never + 0.5, 1.2, view(D.at(P ? 'goldLow' : 'goldBack'), P ? 15 : 12.5, P, { elev: 50, az: 16, ap: AP_PLATE }), { push: 0.008 }));
   // O9 "You only thought you were": in on the back and its loose thread
   k.push(key(T.thought + 0.4, 1.6, view(D.at('goldBack'), P ? 9 : 9.5, P, { elev: 44, az: 22, ap: AP_PLATE * 1.4 })));
   // O10 across the gutter to today's dial
-  k.push(key(T.and - 0.05, 2.4, view(D.at('safe'), P ? 17 : 17, P, { elev: 56, az: 8, ap: AP_PLATE })));
+  k.push(key(T.and - 0.05, 2.4, view(D.at(P ? 'safeLow' : 'safe'), 17, P, { elev: 56, az: 8, ap: AP_PLATE })));
   // O11 "And neither are they.": closer as it too is turned over
-  k.push(key(T.neither + 0.7, 1.2, view(D.at('safeBack'), P ? 12.5 : 12.5, P, { elev: 50, az: 16, ap: AP_PLATE }), { push: 0.006 }));
+  k.push(key(T.neither + 0.7, 1.2, view(D.at(P ? 'safeLow' : 'safeBack'), P ? 15 : 12.5, P, { elev: 50, az: 16, ap: AP_PLATE }), { push: 0.006 }));
   // O12 the last spread: the errata slip pasted in, the colophon
   k.push(key(U.end + TURN_END.dur, 1.0, view(P ? D.at('errata') : D.at('end'), P ? 23 : 31, P, { elev: 68, ap: AP_PLATE })));
   // O13 the end card, held still to the last frame
