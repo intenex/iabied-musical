@@ -62,6 +62,7 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *   annunciator per-tile 0..1+ for the band of frosted tiles above the board (default a few lit; alarm flashes red ones)
  *   clock       hours  the wall clock above UNIT 4 (default 01:20:55 + t, so it reads 01:23:40 at t = 165)
  *   chairs      0..1   the three operators' chairs in front of the board (default 1; 0 hides them)
+ *   curseSign   0..1   the illuminated sign FOUR THINGS THAT MAKE A MACHINE HARD TO CONTROL over the curse panels lit
  *
  * Pieces you draw on (each holds a canvas; draw in prepare(), then call .refresh()):
  *   room.crt.canvas (1024×768)      the phosphor CRT: draw in colour on black (CRT_INK from pc-sparks.ts);
@@ -87,15 +88,19 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *
  * Anchors (room.anchor(name); room = world): header, unit4, board, chart, chartPen0, chartPen1, rods,
  *   rodsCounter, rodsRule, rod{i}, crt, gauge, gaugeAI, curses (REACTOR centre), cursesAI (the AI twin at rest),
- *   cursesBoth, curseLamp{0..3}, aiLamp{0..3}, aiWorse{0..3}, reactorExtra, aiExtra, aiPlate, reactorPlate,
+ *   cursesBoth, curseSign, clock, curseLamp{0..3}, aiLamp{0..3}, aiWorse{0..3}, reactorExtra, aiExtra, aiPlate, reactorPlate,
  *   specimen, timer, desk, estop, estopCap, estopGuardEdge, estopHinge, off, offTip, offAxis, lever{0..7},
  *   leverTip{0..7}, levers, clipboard, clipboardClip, needle{i}, lamp{i}, hallEnd, tube{i}.
  *   Moving parts (ai slide, estop guard, off lever, levers) give their anchors for the state you last passed
  *   to update(); pass the same state first if you need them before the frame.
  * Framings (room.framing(name, aspect = the camera's)): hall (down the hall from the right end), wide (the
  *   whole board), board, header, unit4, chart, rods, rodsCounter, crt, gauge, gaugeAI, gauges, curses,
- *   cursesAI, cursesBoth, curseLamp{0..3}, aiLamp{0..3}, specimen, timer, desk, estop, off, levers, clipboard.
+ *   cursesAI, cursesBoth, curseSign, curseLamp{0..3}, aiLamp{0..3}, specimen, timer, desk, estop, off, levers, clipboard.
  *   Each returns { pos, target, fov } fitted so the piece fills the frame in 16:9 and 9:16.
+ *
+ * Also: room.materials (the room's enamel, enamelDark, bakelite, chrome, brass, black, glass, red, face, needle…,
+ * for your own props; they already carry cin.envMap), room.rodCount, room.deskPoint(x, s, lift), room.deskNormal(),
+ * bezelGeometry(w, h, holeW, holeH, depth) (a moulded bezel with a window).
  *
  * Words: SHARED.room, SHARED.curses, SHARED.night (director's), PC_ROOM (builder A's block: panel plates,
  * meter legends). Owner: builder A. Stable API; it only grows.
@@ -167,6 +172,8 @@ export interface RoomState {
   clock?: number;
   /** the operators' chairs shown (default 1) */
   chairs?: number;
+  /** the illuminated sign over the curse panels (SHARED.curses.caption) lit 0..1 (default 0: readable, unlit) */
+  curseSign?: number;
 }
 
 export interface Framing {
@@ -435,6 +442,31 @@ function screw(c: CanvasRenderingContext2D, x: number, y: number, rad: number, s
   c.stroke();
 }
 
+
+/** a moulded bezel: a rounded rectangle with a rounded window cut through it, bevelled, depth along +z from z = 0 */
+export function bezelGeometry(w: number, h: number, hw: number, hh: number, depth: number, r = 0.02, hr = 0.015, bevel = 0.006) {
+  const rr = (sh: THREE.Path | THREE.Shape, W: number, H: number, R: number) => {
+    sh.moveTo(-W / 2 + R, -H / 2);
+    sh.lineTo(W / 2 - R, -H / 2);
+    sh.quadraticCurveTo(W / 2, -H / 2, W / 2, -H / 2 + R);
+    sh.lineTo(W / 2, H / 2 - R);
+    sh.quadraticCurveTo(W / 2, H / 2, W / 2 - R, H / 2);
+    sh.lineTo(-W / 2 + R, H / 2);
+    sh.quadraticCurveTo(-W / 2, H / 2, -W / 2, H / 2 - R);
+    sh.lineTo(-W / 2, -H / 2 + R);
+    sh.quadraticCurveTo(-W / 2, -H / 2, -W / 2 + R, -H / 2);
+  };
+  const shape = new THREE.Shape();
+  rr(shape, w - bevel * 2, h - bevel * 2, Math.max(0.001, r - bevel));
+  const hole = new THREE.Path();
+  rr(hole, hw + bevel * 2, hh + bevel * 2, hr + bevel);
+  shape.holes.push(hole);
+  const g = new THREE.ExtrudeGeometry(shape, { depth: Math.max(0.001, depth - bevel * 2), bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 10 });
+  g.translate(0, 0, bevel);
+  g.computeVertexNormals();
+  return g;
+}
+
 // ---------------------------------------------------------------- paper helpers (exported for callers)
 /** the strip-chart's printed grid on its paper, scrolled by `scroll` metres of paper fed (paper moves down) */
 export function drawChartPaper(c: CanvasRenderingContext2D, w: number, h: number, scroll = 0) {
@@ -578,6 +610,14 @@ export class PcRoom {
   readonly chart = new CanvasPiece(768, 1024, true);
 
   private mats!: Record<string, THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial>;
+  /** the room's own materials (enamel, enamelDark, bakelite, chrome, brass, black, glass, red, face, needle, wall, floor, ceiling), to match them in your own props */
+  get materials() {
+    return this.mats;
+  }
+  /** how many brake rods the rod board shows (rod{i} anchors, rods.out indices) */
+  get rodCount() {
+    return this.rodPos.length;
+  }
   private meters: Meter[] = [];
   private lamps: Lamp[] = [];
   private reactorPanel!: CursePanel;
@@ -606,6 +646,7 @@ export class PcRoom {
   private pens: THREE.Group[] = [];
   private chartLamp!: THREE.MeshStandardMaterial;
   private shutter!: THREE.Mesh;
+  private signMat!: THREE.MeshStandardMaterial;
   private anchors = new Map<string, THREE.Vector3>();
   /** the hall and the board's carcass (not instruments: they cast no painted shadow) */
   private structure = new Set<THREE.Object3D>();
@@ -743,6 +784,7 @@ export class PcRoom {
     for (let k = 0; k < secs.length; k++) {
       const x = B.x0 + SEC * (k + 0.5);
       if (Math.abs(x) < SEC) continue; // UNIT 4 lives in the middle
+      if (Math.abs(x - (ROOM.at.curses + ROOM.at.cursesAI) / 2) < SEC * 0.6) continue; // the curse sign spans these two
       const p = this.plateMesh(secs[k], 0.62, 0.075, `pc/room/section-${k}`, { screws: true });
       p.position.set(x, B.faceY1 + fasH * 0.5, 0.062);
       G.add(p);
@@ -1408,30 +1450,42 @@ export class PcRoom {
     const g = new THREE.Group();
     g.position.set(x, y, 0);
     this.group.add(g);
-    // the recorder's housing: a black bezel round a recessed window
-    this.addMesh(new RoundedBoxGeometry(C.w + 0.12, C.h + 0.16, 0.06, 3, 0.01), M.bakelite, g, 0, 0, 0.0);
+    // the recorder's housing: a moulded black bezel round a recessed window (front at z 0.07)
+    this.addMesh(bezelGeometry(C.w + 0.12, C.h + 0.16, C.w + 0.01, C.h + 0.01, 0.07, 0.02, 0.006), M.bakelite, g, 0, 0, 0);
+    // the recess: dark walls and a back plate behind the paper
+    this.addMesh(new THREE.PlaneGeometry(C.w + 0.02, C.h + 0.02), M.black, g, 0, 0, 0.004);
     const paperMat = new THREE.MeshStandardMaterial({ map: this.chart.texture, roughness: 0.85, envMapIntensity: 0.2, emissive: '#ffffff', emissiveMap: this.chart.texture, emissiveIntensity: 0 });
     this.chartLamp = paperMat;
-    this.addMesh(new THREE.PlaneGeometry(C.w, C.h), paperMat, g, 0, 0, 0.012);
-    // the pen rail and pens
+    // the paper curls slightly over a roller at the top and bottom
+    const pgeo = new THREE.PlaneGeometry(C.w, C.h, 1, 24);
+    const pp = pgeo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < pp.count; i++) {
+      const v = pp.getY(i) / (C.h / 2);
+      pp.setZ(i, 0.008 * (1 - v * v * v * v));
+    }
+    pgeo.computeVertexNormals();
+    this.addMesh(pgeo, paperMat, g, 0, 0, 0.014);
+    // the pen rail and pens (writing on the paper at penRow)
     const railY = C.h / 2 - C.h * C.penRow;
-    const rail = this.addMesh(new THREE.CylinderGeometry(0.004, 0.004, C.w, 10), M.chrome, g, 0, railY + 0.012, 0.03);
+    const rail = this.addMesh(new THREE.CylinderGeometry(0.004, 0.004, C.w + 0.01, 10), M.chrome, g, 0, railY + 0.02, 0.042);
     rail.rotation.z = Math.PI / 2;
     for (let k = 0; k < 2; k++) {
       const pen = new THREE.Group();
-      pen.position.set(0, railY, 0.02);
+      pen.position.set(0, railY, 0.022);
       g.add(pen);
-      this.addMesh(new THREE.BoxGeometry(0.018, 0.03, 0.016), M.bakelite, pen, 0, 0.012, 0.008);
-      this.addMesh(new THREE.ConeGeometry(0.004, 0.014, 10), k ? M.red : M.black, pen, 0, -0.004, 0.0).rotation.x = Math.PI;
+      this.addMesh(new RoundedBoxGeometry(0.02, 0.034, 0.02, 2, 0.004), M.bakelite, pen, 0, 0.016, 0.018);
+      const arm = this.addMesh(new THREE.CylinderGeometry(0.0018, 0.0018, 0.02, 8), M.chrome, pen, 0, 0.004, 0.009);
+      arm.rotation.x = 0.6;
+      this.addMesh(new THREE.ConeGeometry(0.0035, 0.01, 10), k ? M.red : M.black, pen, 0, -0.001, 0.001).rotation.x = Math.PI;
       this.pens.push(pen);
     }
-    this.addMesh(new THREE.PlaneGeometry(C.w + 0.02, C.h + 0.02), M.glass, g, 0, 0, 0.036);
+    this.addMesh(new THREE.PlaneGeometry(C.w + 0.01, C.h + 0.01), M.glass, g, 0, 0, 0.062);
     const plate = this.plateMesh(PC_ROOM.chartPlate, 0.3, 0.045, 'pc/room/chart-plate');
-    plate.position.set(0, -C.h / 2 - 0.05, 0.033);
+    plate.position.set(0, -C.h / 2 - 0.05, 0.073);
     g.add(plate);
     this.anchors.set('chart', new THREE.Vector3(x, y, 0.03));
-    this.anchors.set('chartPen0', new THREE.Vector3(x, y + railY, 0.03));
-    this.anchors.set('chartPen1', new THREE.Vector3(x, y + railY, 0.03));
+    this.anchors.set('chartPen0', new THREE.Vector3(x, y + railY, 0.025));
+    this.anchors.set('chartPen1', new THREE.Vector3(x, y + railY, 0.025));
     void B;
   }
 
@@ -1562,7 +1616,8 @@ export class PcRoom {
     const g = new THREE.Group();
     g.position.set(x, y, 0);
     this.group.add(g);
-    this.addMesh(new RoundedBoxGeometry(C.w + 0.12, C.h + 0.12, 0.08, 4, 0.03), M.bakelite, g, 0, 0, 0.0);
+    this.addMesh(bezelGeometry(C.w + 0.14, C.h + 0.14, C.w - 0.01, C.h - 0.01, 0.075, 0.035, 0.045, 0.008), M.bakelite, g, 0, 0, 0);
+    this.addMesh(new THREE.PlaneGeometry(C.w + 0.02, C.h + 0.02), M.black, g, 0, 0, 0.004);
     this.crtMat = new THREE.ShaderMaterial({
       uniforms: { tMap: { value: this.crt.texture }, uPower: { value: 1 }, uGain: { value: 1.6 }, uTime: { value: 0 } },
       vertexShader: QUAD_VERT,
@@ -1576,12 +1631,12 @@ export class PcRoom {
       pos.setZ(i, 0.018 * (1 - 0.5 * (u * u + v * v)));
     }
     geo.computeVertexNormals();
-    this.addMesh(geo, this.crtMat, g, 0, 0, 0.03);
+    this.addMesh(geo, this.crtMat, g, 0, 0, 0.04);
     const glass = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.05, transparent: true, opacity: 0.025, envMapIntensity: 0.5, depthWrite: false });
     const gg = geo.clone();
-    this.addMesh(gg, glass, g, 0, 0, 0.034);
+    this.addMesh(gg, glass, g, 0, 0, 0.0425);
     const plate = this.plateMesh(PC_ROOM.crtPlate, 0.34, 0.045, 'pc/room/crt-plate');
-    plate.position.set(0, -C.h / 2 - 0.1, 0.012);
+    plate.position.set(0, -C.h / 2 - 0.105, 0.012);
     g.add(plate);
     this.anchors.set('crt', new THREE.Vector3(x, y, 0.05));
   }
@@ -1709,10 +1764,14 @@ export class PcRoom {
     this.aiPanel = this.buildCursePanel(SHARED.curses.aiPanel, true);
     this.aiPanel.root.position.set(ROOM.aiOffX, railY, 0.0);
     this.group.add(this.aiPanel.root);
-    const cap = this.plateMesh(SHARED.curses.caption, 1.7, 0.06, 'pc/room/curses-caption');
-    cap.position.set((ROOM.at.curses + ROOM.at.cursesAI) / 2, railY + 0.2, 0.065);
-    cap.visible = false; // the caption is the section's (A's intro draws it); the plate stays for later use
-    this.group.add(cap);
+    // the illuminated sign over both curse panels: SHARED.curses.caption (state.curseSign lights it)
+    const sw = SEC * 2 - 0.1, sh = 0.17;
+    const sc = tileCanvas(SHARED.curses.caption, 1400, 136, 'pc/room/curses-sign');
+    this.signMat = new THREE.MeshStandardMaterial({ map: mkTexture(sc), emissive: '#FFF1D6', emissiveMap: mkTexture(sc), emissiveIntensity: 0, roughness: 0.4, color: '#bdb8aa' });
+    const sx = (ROOM.at.curses + ROOM.at.cursesAI) / 2, sy = ROOM.board.faceY1 + 0.27;
+    this.addMesh(new RoundedBoxGeometry(sw + 0.04, sh + 0.04, 0.07, 2, 0.01), M.bakelite, this.group, sx, sy, 0.065);
+    this.addMesh(new THREE.PlaneGeometry(sw, sh), this.signMat, this.group, sx, sy, 0.101);
+    this.anchors.set('curseSign', new THREE.Vector3(sx, sy, 0.1));
   }
 
   private buildSpecimen() {
@@ -1918,6 +1977,8 @@ export class PcRoom {
         return this.fitFraming(this.anchor('cursesAI'), front, 1.0, 1.15, 32, aspect);
       case 'cursesBoth':
         return this.fitFraming(this.anchor('cursesBoth'), front, 2.0, 1.2, 32, aspect);
+      case 'curseSign':
+        return this.fitFraming(this.anchor('curseSign'), new THREE.Vector3(0, -0.2, 1), 1.9, 0.5, 30, aspect);
       case 'curseLamp':
         return this.fitFraming(this.anchor(`curseLamp${i}`).add(new THREE.Vector3(0.26, 0, 0)), front, 0.7, 0.24, 30, aspect);
       case 'aiLamp':
@@ -2087,6 +2148,7 @@ export class PcRoom {
       const step = Math.floor(sec) + Math.min(1, stepU / 0.08) + (stepU > 0.08 ? 0.04 * Math.exp(-(stepU - 0.08) * 30) * Math.sin((stepU - 0.08) * 90) : 0);
       this.clockHands[2].rotation.z = -(step / 60) * Math.PI * 2;
       this.chairs.visible = (s.chairs ?? 1) > 0.5;
+      this.signMat.emissiveIntensity = clamp01(s.curseSign ?? 0) * 1.3 + 0.03;
     }
 
     // ---- specimen shutter
