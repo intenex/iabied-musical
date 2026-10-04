@@ -165,12 +165,15 @@ export class Balance {
   private panL = new THREE.Group();
   private panR = new THREE.Group();
   readonly town: GdFigure[] = [];
+  private stand: THREE.Group;
+  private ups: { t0: number; dur: number; to: number }[] = [];
   private keys: { t0: number; dur: number; to: number; slam?: boolean }[] = [];
   tTown = Infinity;
   constructor(book: GdBook, page: GdPage, x: number, y: number) {
     const mount = page.mount(x, y, 0);
     mount.add(contactShadow(6.2, 6.2, true, 0.4));
-    mount.add(standUp(this.group));
+    this.stand = standUp(this.group);
+    mount.add(this.stand);
     const B = BALANCE;
     const brass = new THREE.Group();
     this.group.add(brass);
@@ -269,6 +272,25 @@ export class Balance {
     this.keys.sort((a, b) => a.t0 - b.t0);
     return this;
   }
+  /** stands up off the page from t0 (a pop-up opening) / folds back down flat from t0 (before its page turns) */
+  rise(t0: number, dur = 0.6) {
+    this.ups.push({ t0, dur, to: 1 });
+    this.ups.sort((a, b) => a.t0 - b.t0);
+    return this;
+  }
+  fold(t0: number, dur = 0.35) {
+    this.ups.push({ t0, dur, to: 0 });
+    this.ups.sort((a, b) => a.t0 - b.t0);
+    return this;
+  }
+  private upAt(t: number) {
+    let v = this.ups.length && this.ups[0].to === 1 ? 0 : 1;
+    for (const k of this.ups) {
+      if (t <= k.t0) break;
+      v = v + (k.to - v) * minJerk(seg(t, k.t0, k.t0 + k.dur));
+    }
+    return v;
+  }
   /** the town rises in its pan from t0 (one after another) */
   townAt(t0: number) {
     this.tTown = t0;
@@ -287,6 +309,9 @@ export class Balance {
     return v;
   }
   update(t: number) {
+    const up = this.upAt(t);
+    this.stand.rotation.x = (Math.PI / 2) * up;
+    this.stand.visible = up > 0.01;
     const th = this.tiltAt(t);
     this.beam.rotation.z = th;
     const B = BALANCE;
@@ -330,15 +355,15 @@ export class PrinciplesCard {
       fleuron(c, S, 0, H - 1.0, 0.5);
       setType(c, S, P.title, { x: -W + 0.9, y: H - 1.45, w: w - 1.8, h: 1.25 }, { caps: true, weight: 700, id: `${id}-title`, lines: 2 });
       ruleOrn(c, S, -W + 1.4, W - 1.4, H - 2.95);
-      setType(c, S, subtitle, { x: -W + 0.9, y: H - 3.15, w: w - 1.8, h: 0.75 }, { italic: true, id: `${id}-sub`, lines: 1 });
+      setType(c, S, subtitle, { x: -W + 0.7, y: H - 3.1, w: w - 1.4, h: 1.0 }, { italic: true, id: `${id}-sub`, lines: 1, weight: 520 });
       // the numbered lines, every one of them empty
       const nums = ['I.', 'II.', 'III.', 'IV.'];
       nums.forEach((n, i) => {
-        const yy = H - 4.6 - i * 1.05;
-        setType(c, S, n, { x: -W + 0.9, y: yy + 0.42, w: 0.9, h: 0.5 }, { id: `${id}-n${i}`, align: 'right', lines: 1 });
-        burin(c, S, sub([-W + 2.0, yy], [W - 1.0, yy]), 0.022, { taper: 0.04 });
+        const yy = H - 5.0 - i * 0.95;
+        setType(c, S, n, { x: -W + 0.6, y: yy + 0.55, w: 1.2, h: 0.62 }, { id: `${id}-n${i}`, align: 'right', lines: 1 });
+        burin(c, S, sub([-W + 2.0, yy], [W - 1.0, yy]), 0.03, { taper: 0.04 });
       });
-      setType(c, S, note, { x: -W + 0.9, y: -H + 1.55, w: w - 1.8, h: 0.6 }, { italic: true, id: `${id}-note`, lines: 1 });
+      setType(c, S, note, { x: -W + 0.7, y: -H + 1.75, w: w - 1.4, h: 0.85 }, { italic: true, id: `${id}-note`, lines: 1, weight: 520 });
     };
     const p = book.piece(w, h, { px: 120, draw: face(P.front, P.frontNote, 'gold/v2/card-front'), back: face(P.back, P.backNote, 'gold/v2/card-back') });
     const geo = new THREE.PlaneGeometry(w, h);

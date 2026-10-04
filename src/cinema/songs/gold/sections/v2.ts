@@ -35,8 +35,16 @@ const ELDERS_STAGGER = 0.11;
 /** the elders' heads on the pull-tab: first set (on "elders"), second set (on "thing") */
 const HEADS_A = [0.85, -0.75, 0.6, -0.9, 0.55];
 const HEADS_B = [-0.7, 0.8, -0.85, 0.65, -0.6];
-/** which elders also swivel round on their folds while the heads turn */
+/** which elders swivel round on their folds on "agree"; and the one who turns his back (his card's blank side) on "never" */
 const ELDERS_TURN = [1, 3];
+const ELDER_BACK = 2;
+/** pop-ups fold flat before their page turns over them, and rise after a leaf lands (s) */
+const FOLD_BEFORE = 0.3;
+const RISE_AFTER = 0.05;
+/** the card shots: how much of the frame height the PRINCIPLES card fills (16:9) */
+const CARD_FILL = 0.7;
+/** the card's half turn (s); it lands on "won't" */
+const CARD_TURN = 0.7;
 /** how long a figure takes to fold flat ("stop every alchemist") */
 const FOLD_DOWN = 0.42;
 /** the camera's thin-lens aperture */
@@ -65,7 +73,7 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const over = (p: GdPage, x: number, y: number, up: number, toward = 0) => p.point(x, Math.max(-16, Math.min(16, y)), 0).add(V(0, up, toward));
 
 interface Shot {
-  id: 'council' | 'row' | 'heads' | 'scales' | 'name' | 'turned';
+  id: 'council' | 'row' | 'heads' | 'scales' | 'name' | 'card' | 'swivel' | 'sister';
   t0: number;
   t1: number;
 }
@@ -75,8 +83,10 @@ function shots(): Shot[] {
     { id: 'row', t0: T.stop - 0.06, t1: T.eThe - 0.08 },
     { id: 'heads', t0: T.eThe - 0.08, t1: TURN_SCALES.at },
     { id: 'scales', t0: TURN_SCALES.at, t1: TURN_PRIN.at },
-    { id: 'name', t0: TURN_PRIN.at, t1: T.cWhy - 0.35 },
-    { id: 'turned', t0: T.cWhy - 0.35, t1: T.end + 1 },
+    { id: 'name', t0: TURN_PRIN.at, t1: T.name - 0.12 },
+    { id: 'card', t0: T.name - 0.12, t1: T.cWhy - 0.3 },
+    { id: 'swivel', t0: T.cWhy - 0.3, t1: T.cName - 0.12 },
+    { id: 'sister', t0: T.cName - 0.12, t1: T.end + 1 },
   ];
 }
 function shotAt(t: number) {
@@ -132,16 +142,21 @@ const section: CinemaSection = {
     };
     const K = LAYOUT.council;
     // ---- council: the sister pleads, the elders rise behind their table, the chest is locked
-    sister1 = add(new GdFigure({ role: 'sister', height: FIG_H, facing: 1 }), R1, K.sister[0], K.sister[1], TO_CANDLE);
+    const landIn = TURN_IN.at + TURN_IN.dur + RISE_AFTER;
+    const foldS = TURN_SCALES.at - FOLD_BEFORE;
+    sister1 = add(new GdFigure({ role: 'sister', height: FIG_H, facing: 1, raised: 0 }), R1, K.sister[0], K.sister[1], TO_CANDLE);
+    sister1.raise(TURN_IN.at + 0.2, 0.5).lower(foldS, FOLD_BEFORE);
     sister1.pose(T.go - 0.2, 'plead', 0.5).pose(T.lock - 0.15, 'point', 0.3, 'spring').pose(T.tight + 0.3, 'plead', 0.5);
     sung(sister1, T.sisterWords, [T.lines.S, T.lines.Y]);
     K.eldersX.forEach((x, i) => {
-      const e = add(new GdFigure({ role: 'elder', variant: i, height: FIG_H, facing: i % 2 ? -1 : 1, raised: 0 }), R1, x, K.eldersY, TO_CANDLE * 0.6 + (i - 2) * 0.04);
-      e.raise(T.elders - 0.1 + i * ELDERS_STAGGER, 0.55);
+      // the one who turns his back is printed on one side only: turned round, he shows his blank paper back
+      const e = add(new GdFigure({ role: 'elder', variant: i, height: FIG_H, facing: i % 2 ? -1 : 1, raised: 0, back: i === ELDER_BACK ? 'plain' : 'print' }), R1, x, K.eldersY, TO_CANDLE * 0.6 + (i - 2) * 0.04);
+      e.raise(T.elders - 0.1 + i * ELDERS_STAGGER, 0.55).lower(foldS + 0.04 * i, FOLD_BEFORE);
       // the pull-tab turns their heads every which way; they never agree
       e.pose(T.eElders, { head: HEADS_A[i], lean: HEADS_A[i] * 0.12 }, 0.35, 'spring');
       e.pose(T.thing, { head: HEADS_B[i], lean: HEADS_B[i] * 0.12, armN: 0.4 + 0.3 * (i % 2) }, 0.3, 'spring');
-      if (ELDERS_TURN.includes(i)) e.turn(T.never + 0.05 * i, 0.4);
+      if (ELDERS_TURN.includes(i)) e.turn(T.agree + 0.05 * i, 0.4);
+      if (i === ELDER_BACK) e.turn(T.never - 0.12, 0.45);
     });
     const cw = chamberWall(K.wallW, K.wallH);
     wall = book.fold(R1, { x: 0, y: K.wallY, w: K.wallW, h: K.wallH, draw: cw.draw, paint: cw.paint, px: 60 });
@@ -155,38 +170,46 @@ const section: CinemaSection = {
     const row: GdFigure[] = [];
     K.rowX.forEach((x, i) => {
       const isBro = i === K.rowX.length - 1;
-      const f = add(new GdFigure({ role: isBro ? 'brother' : 'alchemist', variant: isBro ? 0 : i, height: FIG_H, facing: 1 }), L1, x, K.rowY, TO_CANDLE);
-      f.lower(foldTimes[i] + 0.02, FOLD_DOWN);
+      // they stand up as the leaf lands, one after another, and fall flat on the sister's words
+      const f = add(new GdFigure({ role: isBro ? 'brother' : 'alchemist', variant: isBro ? 0 : i, height: FIG_H, facing: 1, raised: 0 }), L1, x, K.rowY, TO_CANDLE);
+      f.raise(landIn + 0.08 * i, 0.5).lower(foldTimes[i] + 0.02, FOLD_DOWN);
       row.push(f);
     });
     brother1 = row[row.length - 1];
     // he won't stay down
-    brother1.raise(T.eThe - 0.05, 0.45);
+    brother1.raise(T.eThe - 0.05, 0.45).lower(foldS, FOLD_BEFORE);
     brother1.pose(T.eThe, 'shrug', 0.35, 'spring').pose(T.agree, 'present', 0.35).pose(T.eCost - 0.1, 'stop', 0.3, 'spring');
     sung(brother1, T.brotherWords, [T.lines.E]);
     L1.note(GD_V2.council.note, K.note, { t0: T.every, t1: T.trying + 0.35, size: 0.62, lines: 2 });
     L1.note(GD_V2.council.youIncluded, K.you, { t0: T.you, t1: T.tonight + 0.1, ink: 'red', size: 0.95, lines: 1 });
     // ---- scales
     const KS = LAYOUT.scales;
-    balance = new Balance(book, R2, KS.balance[0], KS.balance[1]);
+    const landS = TURN_SCALES.at + TURN_SCALES.dur + RISE_AFTER;
+    const foldP = TURN_PRIN.at - FOLD_BEFORE;
+    balance = new Balance(book, R2, KS.balance[0], KS.balance[1]).rise(TURN_SCALES.at + 0.25, 0.6).fold(foldP, FOLD_BEFORE);
     balance.townAt(T.wCost - 0.1).tilt(T.wrong - 0.04, BALANCE.tiltTown, 0.5, true);
-    const brother2 = add(new GdFigure({ role: 'brother', height: FIG_H, facing: 1 }), L2, KS.brother[0], KS.brother[1], TO_CANDLE);
+    const brother2 = add(new GdFigure({ role: 'brother', height: FIG_H, facing: 1, raised: 0 }), L2, KS.brother[0], KS.brother[1], TO_CANDLE);
+    brother2.raise(landS, 0.5).lower(foldP, FOLD_BEFORE);
     brother2.pose(TURN_SCALES.at + 0.3, 'present', 0.4).pose(T.wrong + 0.05, 'recoil', 0.35, 'spring').pose(T.lost, 'rest', 0.8);
     sung(brother2, T.brotherWords, [T.lines.E]);
-    const sister2 = add(new GdFigure({ role: 'sister', height: FIG_H, facing: -1 }), R2, KS.sister[0], KS.sister[1], TO_CANDLE);
+    const sister2 = add(new GdFigure({ role: 'sister', height: FIG_H, facing: -1, raised: 0 }), R2, KS.sister[0], KS.sister[1], TO_CANDLE);
+    sister2.raise(TURN_SCALES.at + 0.3, 0.5).lower(foldP, FOLD_BEFORE);
     sister2.pose(T.wAnd - 0.1, 'present', 0.4).pose(T.wrong - 0.1, 'stop', 0.25, 'spring').pose(T.wThink, 'plead', 0.5);
     sung(sister2, T.sisterWords, [T.lines.W]);
     // ---- principles
     const KP = LAYOUT.principles;
-    card = new PrinciplesCard(book, R3, KP.card[0], KP.card[1]).raise(TURN_PRIN.at + TURN_PRIN.dur - 0.05, 0.6).turn(T.wont - 0.25, 0.75);
-    brother3 = add(new GdFigure({ role: 'brother', height: FIG_H, facing: 1 }), L3, KP.brother[0], KP.brother[1], TO_CANDLE);
+    // the card turns round as she sings "won't" (it lands on the word), then holds still to be read
+    card = new PrinciplesCard(book, R3, KP.card[0], KP.card[1]).raise(TURN_PRIN.at + 0.45, 0.6).turn(T.wont - CARD_TURN, CARD_TURN);
+    brother3 = add(new GdFigure({ role: 'brother', height: FIG_H, facing: 1, raised: 0 }), R3, KP.brother[0], KP.brother[1], TO_CANDLE);
+    brother3.raise(TURN_PRIN.at + 0.3, 0.5);
     brother3.pose(T.nWhy, 'hips', 0.4).pose(T.name - 0.1, 'point', 0.3, 'spring').pose(T.cant, 'boast', 0.3, 'spring').pose(T.wont, 'recoil', 0.4);
     sung(brother3, T.brotherWords, [T.lines.N]);
-    sister3 = add(new GdFigure({ role: 'sister', height: FIG_H, facing: -1 }), R3, KP.sister[0], KP.sister[1], TO_CANDLE);
-    sister3.pose(T.cWhy - 0.2, 'gesture', 0.4).pose(T.wont - 0.3, 'reach', 0.4, 'spring').pose(T.cName, 'point', 0.3, 'spring');
+    sister3 = add(new GdFigure({ role: 'sister', height: FIG_H, facing: -1, raised: 0 }), R3, KP.sister[0], KP.sister[1], TO_CANDLE);
+    sister3.raise(TURN_PRIN.at + 0.4, 0.5);
+    sister3.pose(T.cWhy - 0.2, 'gesture', 0.4).pose(T.wont - CARD_TURN - 0.1, 'reach', 0.4, 'spring').pose(T.cCant, 'point', 0.3, 'spring').pose(T.can, 'present', 0.5);
     sung(sister3, T.sisterWords, [T.lines.C]);
-    R3.note(GD_V2.principles.noteRecipes, KP.noteRecipes, { t0: T.fail + 0.25, t1: T.name + 0.2, size: 0.6, lines: 4 });
-    R3.note(GD_V2.principles.noteBurden, KP.noteBurden, { t0: T.cName, t1: T.cName + 1.2, size: 0.7, lines: 1 });
+    R3.note(GD_V2.principles.noteRecipes, KP.noteRecipes, { t0: T.fail + 0.25, t1: T.name + 0.1, size: 0.72, lines: 3 });
+    R3.note(GD_V2.principles.noteBurden, KP.noteBurden, { t0: T.cName + 0.3, t1: T.cName + 1.6, size: 0.95, lines: 2 });
   },
 
   update(ctx, sub) {
@@ -197,10 +220,11 @@ const section: CinemaSection = {
     balance.update(t);
     card.update(t);
     // the chamber rises with the page as it lands, then the table, then the elders one by one
-    wall.set(minJerk(seg(t, TURN_IN.at + TURN_IN.dur - 0.2, TURN_IN.at + TURN_IN.dur + 0.5)));
-    table.set(minJerk(seg(t, T.elders - 0.3, T.elders + 0.3)));
+    const foldS = 1 - minJerk(seg(t, TURN_SCALES.at - FOLD_BEFORE, TURN_SCALES.at));
+    wall.set(minJerk(seg(t, TURN_IN.at + TURN_IN.dur - 0.2, TURN_IN.at + TURN_IN.dur + 0.5)) * foldS);
+    table.set(minJerk(seg(t, T.elders - 0.3, T.elders + 0.3)) * foldS);
     // the pull-tab: drawn out while the heads turn, pushed back on "thing"
-    pull.set(minJerk(seg(t, T.eElders - 0.15, T.never + 0.1)) - 0.6 * minJerk(seg(t, T.thing - 0.1, T.thing + 0.25)));
+    pull.set(minJerk(seg(t, T.eElders - 0.15, T.never + 0.05)) - 0.85 * minJerk(seg(t, T.thing - 0.12, T.thing + 0.18)));
     const shot = shotAt(sub.frameT);
     const u = (a: number, b: number) => minJerk(seg(t, a, b));
     const P = ctx.cin.portrait;
@@ -230,11 +254,14 @@ const section: CinemaSection = {
         break;
       }
       case 'heads': {
-        // from beside the brother (left page, by the gutter) across to the elders, their heads turning on the tab
-        const k = u(shot.t0, shot.t1 + 0.4);
-        pos = over(L1, 7.2, -16, P ? 14 : 12.0, P ? 12 : 7.0).lerp(over(L1, 8.4, -16, P ? 13 : 11.2, P ? 10 : 5.4), k);
-        tgt = over(R1, -2.0, 4.6, 3.6);
-        focus = over(R1, -1.0, 5.6, 4.5);
+        // the brother springs back up (left), then a push in on the elders by "never": their heads whip about on
+        // the pull-tab, one turns his blank back, two swivel away on "agree"
+        const k = u(shot.t0 + 0.25, T.never - 0.05);
+        const a = over(L1, 7.2, -16, P ? 14 : 12.0, P ? 12 : 7.0);
+        const b = over(R1, -1.6, -8.5, P ? 13 : 10.5, P ? 6 : 3.0);
+        pos = a.lerp(b, k);
+        tgt = over(R1, -2.0, 4.6, 3.6).lerp(over(R1, -1.2, 4.6, P ? 4.6 : 4.4), k);
+        focus = over(R1, -1.0, 6.0, 4.5);
         fov = P ? 56 : 38;
         break;
       }
@@ -255,32 +282,62 @@ const section: CinemaSection = {
         break;
       }
       case 'name': {
-        // the card rises; the brother demands the reason, pointing at it; a slow push toward the blank card on
-        // "Name the reason" that stops while the card's head still sits under the banderole's band
-        const kIn = u(shot.t0, shot.t0 + 1.2);
-        const kCard = u(T.name - 0.2, T.name + 1.6);
-        const cardP = card.world(new THREE.Vector3());
-        const a = over(R3, -8.6, -16, P ? 21 : 19, P ? 25 : 24);
-        const b = over(R3, -8.0, -16, P ? 19.5 : 18, P ? 22 : 21);
-        const c = over(R3, -5.6, -16, P ? 18 : 16.5, P ? 18 : 16.5);
-        pos = a.lerp(b, kIn).lerp(c, kCard);
-        tgt = over(R3, P ? -8.6 : -7.4, -5.6, 6.0).lerp(cardP.clone().add(V(P ? -3.0 : -2.2, 0.6, 0)), kCard);
-        focus = over(R3, -6.0, -5.2, 4.0);
-        fov = P ? 58 : 38;
+        // the page lands; a medium on the brother (hands on hips, then demanding), the card rising behind him;
+        // the reader's note writes itself at his feet after "fail?"
+        const k = u(shot.t0 + 0.4, shot.t1);
+        const KP = LAYOUT.principles;
+        pos = over(R3, KP.brother[0] - (P ? 1.5 : 3.0), KP.brother[1], P ? 9.0 : 8.0, P ? 20 : 17.5).lerp(over(R3, KP.brother[0] - (P ? 1.2 : 2.6), KP.brother[1], P ? 9.0 : 8.0, P ? 19 : 16.8), k);
+        tgt = over(R3, KP.brother[0] + (P ? 1.6 : 3.6), KP.brother[1] - 0.6, P ? 5.2 : 5.0);
+        focus = over(R3, KP.brother[0], KP.brother[1], 3.5);
+        fov = P ? 56 : 40;
+        break;
+      }
+      case 'card': {
+        // close on the card, square to it, held almost still so it reads: its title, its four empty lines,
+        // "(The Authour hath found none.)"; the brother's pointing hand comes in from the left
+        const KP = LAYOUT.principles;
+        const cardH = 10.4, cardW = 8.6;
+        const vfov = P ? 58 : 30;
+        const tanH = Math.tan(THREE.MathUtils.degToRad(vfov / 2));
+        // 16:9: the card fills CARD_FILL of the height; 9:16: it fills 80% of the width
+        const d = P ? cardW / 0.8 / (2 * tanH * ctx.cin.aspect) : cardH / CARD_FILL / (2 * tanH);
+        const k = u(shot.t0, shot.t1);
+        const cx = KP.card[0] + (P ? -0.6 : -2.6);
+        pos = over(R3, cx, KP.card[1], cardH * 0.56, d * (1.05 - 0.05 * k));
+        tgt = over(R3, cx, KP.card[1], cardH * 0.5 + (P ? 0.6 : 1.4));
+        focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);
+        fov = vfov;
+        break;
+      }
+      case 'swivel': {
+        // from the right, a little closer and held still: the card swings round on "won't" — big in frame — and
+        // its back reads: "which prove that it CAN be done", "(Nor any of these neither.)"
+        const KP = LAYOUT.principles;
+        const cardH = 10.4, cardW = 8.6;
+        const vfov = P ? 58 : 30;
+        const tanH = Math.tan(THREE.MathUtils.degToRad(vfov / 2));
+        const d = P ? cardW / 0.86 / (2 * tanH * ctx.cin.aspect) : cardH / (CARD_FILL + 0.14) / (2 * tanH);
+        pos = over(R3, KP.card[0] + (P ? 2.0 : 5.0), KP.card[1], cardH * 0.52, d * 0.97);
+        tgt = over(R3, KP.card[0] + (P ? 0.2 : 1.4), KP.card[1], cardH * 0.5 + (P ? 0.5 : 0.9));
+        focus = over(R3, KP.card[0], KP.card[1], cardH * 0.5);
+        fov = vfov;
         break;
       }
       default: {
-        // the card turned round on him; the sister; the note at her feet
-        const k = u(shot.t0, T.cName);
-        const cardP = card.world(new THREE.Vector3());
-        pos = over(R3, -1.2, -16, P ? 19 : 17.5, P ? 22 : 18.5).lerp(over(R3, 0.6, -16, P ? 19 : 17.5, P ? 21 : 17.5), k);
-        tgt = cardP.clone().add(V(2.2, 0.8, 0)).lerp(over(R3, 1.4, -6.8, 4.2), k);
-        focus = over(R3, 2.5, -6.5, 4);
-        fov = P ? 58 : 40;
+        // the sister close, singer and scroll together (from her right, the card out of frame); then up and back to
+        // a high look down on the note at her feet as it writes itself, she standing whole above it
+        const KP = LAYOUT.principles;
+        const k = u(T.cName + 0.5, T.cName + 1.7);
+        const nb = KP.noteBurden;
+        const noteC: [number, number] = [nb.x + nb.w / 2, nb.y - nb.h / 2];
+        pos = over(R3, KP.sister[0] + (P ? 1.2 : 2.2), KP.sister[1], P ? 9.0 : 7.6, P ? 17 : 15).lerp(over(R3, noteC[0] + 0.6, -16, P ? 23 : 19, P ? 15 : 13), k);
+        tgt = over(R3, KP.sister[0] - (P ? 0.2 : 1.0), KP.sister[1], P ? 5.6 : 5.2).lerp(over(R3, noteC[0] + 0.6, noteC[1] + (P ? 3.6 : 3.2), P ? 4.8 : 4.2), k);
+        focus = over(R3, KP.sister[0], KP.sister[1], 4).lerp(over(R3, noteC[0], noteC[1], 0), k);
+        fov = P ? 56 : 38;
         break;
       }
     }
-    const ap = shot.id === 'name' || shot.id === 'turned' || shot.id === 'row' ? APERTURE * 0.5 : APERTURE;
+    const ap = shot.id === 'card' || shot.id === 'swivel' ? APERTURE * 0.3 : shot.id === 'name' || shot.id === 'sister' || shot.id === 'row' ? APERTURE * 0.5 : APERTURE;
     ctx.cin.shot(pos, tgt, { fov, aperture: ap, focus: focus ? pos.distanceTo(focus) : pos.distanceTo(tgt) });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
@@ -297,11 +354,15 @@ const section: CinemaSection = {
       case 'row':
         return { ...BOOK, place: P ? 0.17 : 0.23, x: 0.5, width: P ? 0.86 : 0.62 };
       case 'heads':
-        return { ...BOOK, ...bandAbove(ctx.cin, brother1) };
+        return { ...BOOK, ...bandAbove(ctx.cin, brother1, { place: P ? 0.13 : 0.15 }) };
       case 'scales':
         return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : 0.6 };
       case 'name':
         return { ...BOOK, ...bandAbove(ctx.cin, brother3, { width: P ? 0.7 : 0.46, place: P ? 0.15 : 0.18 }) };
+      case 'card':
+      case 'swivel':
+        // over the card's head, never over its words
+        return { ...BOOK, place: P ? 0.14 : 0.16, x: 0.5, width: P ? 0.86 : 0.56 };
       default:
         return { ...BOOK, ...bandAbove(ctx.cin, sister3, { side: 'front', width: P ? 0.7 : 0.46, place: P ? 0.15 : 0.18 }) };
     }

@@ -34,7 +34,7 @@ export const LAYOUT = {
     plate: { x0: -9.6, y0: 1.2, x1: 9.6, y1: 14.2 },
     chest: [5.0, -6.4] as P,
     sister: [-5.6, -8.4] as P,
-    pull: { x: 6.6, y: 2.45, w: 1.0, len: 3.4, travel: 1.9 },
+    pull: { x: -4.4, y: 2.5, w: 1.1, len: 3.6, travel: 3.0 },
     /** the reader's note at the foot of the left page, under the row */
     note: { x: -9.4, y: -8.6, w: 18.8, h: 2.6 },
     you: { x: 1.2, y: -5.7, w: 9.0, h: 1.7 },
@@ -46,12 +46,13 @@ export const LAYOUT = {
     sister: [7.4, -11.2] as P,
   },
   principles: {
-    card: [-2.0, -4.6] as P,
-    brother: [8.2, -6.8] as P,
-    sister: [6.8, -9.6] as P,
-    /** the reader's notes on the right page, in front of the card (recipes after 'fail?'; the burden from 'name') */
-    noteRecipes: { x: -9.6, y: -6.9, w: 9.8, h: 3.4 },
-    noteBurden: { x: -9.6, y: -11.0, w: 19.2, h: 2.4 },
+    /** all on the right page: the brother left of the card (his pointing hand reaches its edge), the sister right */
+    card: [-1.0, -4.6] as P,
+    brother: [-8.4, -6.6] as P,
+    sister: [6.4, -7.4] as P,
+    /** the reader's notes: the recipes note at the brother's feet (after 'fail?'), the burden at the sister's (from 'name') */
+    noteRecipes: { x: -10.4, y: -9.0, w: 9.6, h: 3.6 },
+    noteBurden: { x: -1.8, y: -9.6, w: 11.6, h: 4.4 },
   },
 };
 
@@ -279,14 +280,14 @@ export function drawPrinciples(L: GdPage, R: GdPage) {
   const K = LAYOUT.principles;
   L.draw((c, S) => {
     head(c, S, C.headL, C.folioL, -1, 'gold/v2/prin-L');
-    ground(c, S, K.brother[0] - 3.6, K.brother[0] + 3.0, K.brother[1], 1.5, 4);
-    // the page above him is empty but for a fleuron: nothing to set down
+    // the page is empty but for a fleuron: there is nothing to set down
     fleuron(c, S, 0, 10.5, 1.0);
   });
   R.draw((c, S) => {
     head(c, S, C.headR, C.folioR, 1, 'gold/v2/prin-R');
     ground(c, S, K.card[0] - 5.4, K.card[0] + 5.4, K.card[1], 1.2, 6);
-    ground(c, S, K.sister[0] - 2.6, K.sister[0] + 2.6, K.sister[1], 1.2, 8);
+    ground(c, S, K.brother[0] - 2.2, K.brother[0] + 2.4, K.brother[1], 1.2, 4);
+    ground(c, S, K.sister[0] - 2.4, K.sister[0] + 2.4, K.sister[1], 1.2, 8);
   });
   void INKC;
 }
