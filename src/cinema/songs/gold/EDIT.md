@@ -31,6 +31,15 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## B · CHORUSES + DEATH (builder B)
 
+### Shared heroes (B owns; full API in each file's header)
+- **`heroes/gd-crucible.ts`**, the crucible and its two readouts. Units: cm on the page (local +x right, +y up the page, +z out of the paper); `o.scale` = world units per cm.
+  - `GdCrucible.create({ scale, kind: 'gold'|'safe', link, layout: 'plate'|'tall' })` → `rig.group`, `rig.dial`, `rig.protons`, `rig.furnace`, `rig.update(t)`, `rig.anchor('dial'|'pointer'|'protons'|'crucible'|'mouth'|'fire')`. The melt's ochre wash follows the dial (never gold).
+  - `GdDial.create({ kind: 'gold'|'safe', scale, title?, stops?, back? })`: the HOW GOLD IT LOOKS volvelle (or the azurite twin HOW SAFE IT LOOKS). `set(t, v)`, `turn(t0, t1, to)`, `creep(t0, t1, to)` (v in stops: 0 GREY … 4 SO CLOSE), `flip(t0, t1)` / `unflip` (the disc lifts on its thread and turns over: the back's caption, the thread tied to nothing), `reading(t)`, `anchor('center'|'pointer'|'title'|'stop0..4'|'knot'|'back')`, `update(t)`.
+  - `GdProtons.create({ scale })`: the PROTONS wheel in its window. `set(t, n)`, `click(t0, to = 79, step = 0.32)` (one number per click, a paper detent's snap), `value(t)`, `anchor('window'|'label'|'caption'|'rim')`, `update(t)`.
+  - `GdFurnace.create({ scale })`: the athanor and the Hessian crucible as 3D engravings. `fire(t0, level, dur)`, `sheen(t0, t1, from, to)`, `anchor('mouth'|'crucible'|'fire'|'top')`, `update(t)`.
+- **`heroes/gd-death.ts`**, Death: a jointed woodcut skeleton cut out of paper, pinned with knotted thread. `GdDeath.create({ scale, prop: 'hourglass'|'none', facing: 1|-1 })` → `group` (origin between the feet, ≈ 7.2 cm tall), `parts`, `pose(t0, { armL, armR, legL, legR, head, lean, bob }, dur)`, `dance(t0, t1, { step, amp })`, `update(t)`, `anchor('head'|'mouth'|'hand'|'feet'|'top')`.
+- Words: `copy.ts` › `SHARED.dial`, `SHARED.protons`; the twin's stops and back in `GD_CRUCIBLE` (B's block). Paper, ink and light are a marked stand-in (`heroes/gd-b-standin.ts`) until gd-a's `gd-book.ts` lands; then they switch behind the same API.
+
 ## C · V2 (builder C)
 
 ## D · ALCH + ROCKET (builder D)
