@@ -14,13 +14,19 @@
 ## Self-scores (round 3; 16:9 / 9:16)
 Form 4/4 · Light 4/4 · Depth 4/4 · Camera 4/4 · Type 4/4 · Sync 4/4 · Idea 4/4 · Lyrics 4/4 · Clarity 4/4 · Style 4/4 for S0–S11 and D0; the drop D1–D3 Light/Style 3+ (the white-hot core still reads a little flat and the hall behind is busy).
 
-## Next
-1. Use `room.adopt(obj, { shadows?, env? })` for the core, the timer and any prop (the plate page, the hand) so they go dark with the room (A's new API); then drop my own `timer.setEnv` and shadow traversal if adopt covers them.
-2. The rod board now defaults to 23 rods in (`ROOM.rodsInDefault`, the same 23 my night starts from). Check that my `rods.out` (the 23 in `st.rodIn` IN, the rest OUT; pulled down to 8) still matches A's default set, so there's no jump at the build's first frame. Never pass rods.out = 0 for every rod.
-3. qa-fit: the setup overflow "0" on a 1280×256 canvas was my `digitStrip` (fixed in 5cd2807 with `withoutTextAudit`). Run qa-fit in both aspects for 146–191 and confirm it's clean. Use a static snapshot if HMR reloads keep killing the run (commands below).
-4. Drop polish: D1–D3 white-hot structure (C added hairline joints at heat ≥ 3.4); a darker or cleaner background behind the lid turning over (D3); maybe the lid's silhouette against steam lit from below.
-5. S8 hand: check the thumb against the cap at 165.9–166.4 at 12 fps (`render/qa-contact.ts` in a short window); the fingers' approach at 164.6–164.9.
-6. S6 9:16: the lyric "CLIMBING." sits over the lamp labels; consider `place: 'high'` or a lower framing.
+## Round 4 (2026-10-04 after the 02:10 reset; commit 297124c, NOT yet rendered)
+- Director note 1 done: the test sheet's red RULE box is gone (a blank ruled REMARKS box, `BUILD.sheet.remarksLabel`); the rule lives only on the rod board (S4b). Checked at 152.5 / 154.6 (16:9, r8 frames rendered before the drop changes): the strikes and ATTEMPT 4 read, and the printout slip sits on the blank remarks box.
+- Director note 2 checked in 16:9 (r8, r8b): the `printout` strip reads over the clock, the clipboard, the rod board, the chart, the lamps, the hall, the e-stop, the timer, the core and the plate. 9:16 is NOT yet checked with the printout strip.
+- digitStrip overflow fixed (5cd2807, `withoutTextAudit`).
+- `room.adopt(core.group)` (pc-c's request), `room.adopt(timer.group)`, `room.adopt(hand.group)` and `room.adopt(page)` are IN (build.ts setup). `SplitTimer.setEnv` is now unused (it's still in build-timer.ts; delete it in a later edit).
+- Drop light (unrendered): after the hit the tubes brown out to `LIGHTS_DROP` 0.08 (dipping on kicks) while the white-hot core is the key (`CORE_KEY` 26 on `coreLight`, `UP_KEY` 14 on a new `upLight` over the core's top lighting the lid's underside); in D4 the tubes come back to `LIGHTS_HALL` 0.32, then fail one by one; everything fades from D3 (downs[3]) to the black.
+
+## Next (exact next step first)
+1. RENDER round 4 and look at full size, both aspects: `--at 152.5,154.6,178.5,180.4,182.8,184.2,185.2,186.6,188.0,189.5` (and `--w 1080 --h 1920`). Tune `LIGHTS_DROP`, `CORE_KEY`, `UP_KEY`, `DROP_EXPOSURE` so the white core keeps its block structure, the lid reads as a silhouette lit from below against a dark ceiling (D3), and the hall in D4 still shows its tubes dying.
+2. Ask pc-c: with `frame: 0` the brake rods' chrome hangers still run up to where the gantry was (pc-core.ts `m.hanger.scale.y` uses CORE.gantry) and glare as long white lines through D2–D3 (185.2). They should end just above the rods (or follow `frame`).
+3. 9:16 check of the printout strip over the clipboard (S1, S3), the rod board (S4a/b) and the timer (S9); fit QA both aspects (use the snapshot commands below).
+4. S8 hand contact at 12 fps (164.6–166.4, `render/qa-contact.ts`); S6 9:16 lyric over the lamp labels.
+5. Delete `SplitTimer.setEnv` (unused since adopt).
 
 ## Commands
 ```bash
