@@ -29,6 +29,46 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 (builder A)
 
+Files: `sections/intro.ts`, `intro-art.ts` (the title page, the text page, the gate, the broadside and its woodcut border, the wax seal, the purse, the marbled pastedown), `v1.ts`, `v1-art.ts` (the workshop room, jars, decree on the wall, furnace wall), `a-time.ts` (word times), `a-town.ts` (THE TOWN, shared), `a-art.ts` (facades, bird's-eye houses, walls, trees, fields, river, ashlar). Shared heroes: `heroes/gd-book.ts`, `heroes/gd-print.ts`. Words: `copy.ts` › `A_BOOK`, `A_TOWN`, `A_INTRO`, `A_V1` (+ `SHARED.book`, `.decree`, `.protons.note`, `.town`).
+
+### Shots
+| time (aligned word) | shot | file › function | copy | constants |
+|---|---|---|---|---|
+| 0 → 1.26 | the closed book on the desk; the cover swings open | `intro.ts` › `shotAt` (desk → cover) | — | `COVER` |
+| 1.26 "Long" → 4.2 | the engraved title page; the King rises on "King", holds out his purse on "promise", folds flat before the turn | `intro-art.ts` › `drawTitlePage`; `intro.ts` setup (king) | `SHARED.book`, `A_INTRO.plinthL/R/motto` | `KING`, `TITLE_KING` |
+| 4.22 → 5.08 | page turn to the decree spread | `intro.ts` › `book.schedule` | — | `TURN1` |
+| 5.1 → 7.98 | the broadside on the gate: BY THE KING, the prize (16:9: the slip in the right margin) | `intro-art.ts` › `drawBroadside`, `drawGatePlate` | `SHARED.decree`, `A_INTRO.border/decreeFoot/gate*` | `BROADSIDE`, `RULE_BOX` |
+| 8.94 "frauds" | the King's wax seal drops on the rule | `intro-art.ts` › `WaxSeal`; `intro.ts` update | — | `SEAL`, `SEAL_AT` |
+| 9.9 → 13.66 | the rule clause, then the whole broadside with its border of townsfolk | `intro.ts` › `shotAt` (rule → full) | — | — |
+| 13.66 → 14.58 | page turn on "whole hometown" to the town | schedule | — | `TURN2` |
+| 14.6 → 18.09 | the town stands up (folds + people); the reader's note writes after "them" while the camera holds; glide to the workshop | `a-town.ts`; `intro.ts` | `SHARED.decree.note`, `A_TOWN` | `POPUP`, `NOTE` |
+| 18.09 → 18.9 | the town folds flat, the leaf turns to the workshop | `v1.ts` | — | `TURN_W`, `FOLD_DOWN` |
+| 18.82 → 25.0 | the furnace; dial → BRASSY on "brassy" (21.22); the jars on "sulfur"; → A YELLOW SHEEN on "yellow" (23.76) | `v1.ts`; `v1-art.ts` › `drawRoom`, `vessel` | `A_V1.jars` | `DIAL` |
+| 25.14 → 28.3 | the decree on the wall, its purse of gold, on "fortune" | `v1-art.ts` › `drawWallDecree` | `A_V1.wallDecree`, `SHARED.decree.head` | `WS.decree` |
+| 28.34 → 31.7 | CLOSE! on "close", nudged on "so close"; PROTONS 82; the note writes from "feel" | `v1.ts` | `SHARED.protons.note` | `DIAL`, `PNOTE` |
+| 31.94 / 33.28 | the sister stands up in the doorway: "And if you fail?"; "I won't fail!" (9:16 cuts between them) | `v1.ts` (sister, brother) | — | `WS.sister`, `WS.brother` |
+| 33.8 → 34.66 | the leaf turns back to the town | schedule | — | `TURN_T` |
+| 38.88 → 43.7 | the flap lifts; the people stand as she names them, named in a reader's hand | `v1.ts` (row) | `SHARED.town`, `A_V1.you` | `FLAP`, `PEOPLE` |
+| 43.7 → 45.64 | the whole town (ch1's rivals rise from here) | `v1.ts` | — | — |
+
+### Recipes
+- **Change any word**: `copy.ts` › `A_INTRO` / `A_V1` / `A_TOWN` / `A_BOOK` (or `SHARED` via the director). Plates are drawn at setup: reload.
+- **Move a hit**: everything keys to words in `a-time.ts` (`introTimes`, `v1Times`): change the word or the offset constant at the top of `intro.ts` / `v1.ts`, never a number in the shot code.
+- **Re-frame a shot**: `cams()` in `intro.ts` / `v1.ts` (each a `view(target, dist, elev°, azim°)`; 9:16 has its own values). Targets are fixed points set at the end of setup (`P.*`).
+- **The dial's readings**: `v1.ts` setup, `rig.dial.turn(...)` (stops 0 GREY … 4 SO CLOSE). PROTONS never moves in v1.
+- **Who stands under the flap**: `v1.ts` setup, `names` (role, x, word time, label).
+- **The town's people / pop-ups**: `a-town.ts` › `TOWN_FOLK`, `FOLDS`, `TOWN_SPOTS`.
+- **Light and grade (film-wide)**: `gd-book.ts` › `LIGHT`, `bookGrade`.
+
+### Shared heroes (API summaries; full API in each file's header)
+- **gd-book** (`heroes/gd-book.ts`): `GdBook.create(cin, { at, cover })`; `book.spread(name)` → `{ left, right }` pages; `page.draw` (ink: `INKC.black/red/gold`), `page.paint` (washes), `page.plate(rect)`, `page.text`, `page.note` (written into the paper, between t0 and t1), `page.mount(x, y, z)`, `page.point`; `book.schedule([{ t, show, dur }])` page turns; `book.update(t, { morning, candle, cover })`; materials `gdPaperMaterial`, `gdInkMaterial`, `gdKeyline`, `book.engrave`, `book.adopt`; movables `book.volvelle/flap/pullTab/fold/piece`; `contactShadow`; light `LIGHT`, `bookGrade`, `candleOut`; `book.framing(name, portrait, o)`, `book.anchor`. Debug: `?gdbare`.
+- **gd-print** (`heroes/gd-print.ts`): engraving in page cm: `burin`, `hatch` (parallel / bend / rings / flow, cross-hatch by tone, woodcut), `stipple`, `outline`, `borderRules`, `gouge`, `setType`, `dropCap`, `fleuron`, `ruleOrn`, `manicule`, `washPath`; paths `pathCm`, `smooth`, `ellipsePts`, `rectPts`.
+- **The town** (`sections/a-town.ts`): `TownPlate.build(book, name, { flap })`, `town.update(t, { raise, flap })`, `town.spot(name)`, `town.point(name)`, `townFolk(book, town)`, `drawTownView(c, S, box)`, `TOWN_SPOTS`, `TOWN_FLAP`.
+
+### Re-render and QA (Node 22)
+- Stills: `npx tsx render/frames.ts --video gold-3d --at 1,2.5,5.5,8.5,11,14,17,19.5,21,23.5,26.5,29,30.5,32.3,33.6,35.5,37.5,40,42.5,44.5 --out <dir> --sheet` (add `--w 1080 --h 1920`).
+- Text fit: `npx tsx render/qa-fit.ts --video gold-3d --from 0 --to 45.6` (and `--w 1080 --h 1920`). Passes for A's ids in both aspects (the remaining setup overflows belong to other blocks).
+
 ## B · CHORUSES + DEATH (builder B)
 
 Four sections, one book each (every section builds its own `GdBook`): ch1 45.64–58.95 (held to "still!"), death1 –71.44, ch2 97.22–110.55 (held), death2 –123.10. Hits key to words through `sections/b-time.ts` (`chorusTimes(ctx, 'ch1'|'ch2')`, `deathTimes(ctx, 'death1'|'death2')`). Every on-screen word: `copy.ts` › `CH1`, `DEATH1`, `CH2`, `DEATH2`, `GD_CRUCIBLE`. Camera: `sections/b-cam.ts` › `pageShot(page, x, y, { w, tilt, yaw, fov, aspect, lift })` (w = cm of page across the frame's width; tilt = rad from straight down toward the reader). Leaves turn on downbeats (`book.schedule`); the section on either side of a turn builds both spreads so the hand-off is seamless (`b-dance.ts` › `turnTime`, `turnTime2`, `turnShot`, `TURN_DUR`).
