@@ -4,6 +4,8 @@ Resume: read this, my EDIT.md block (`## B · CHORUSES + DEATH (builder B)`), an
 
 ## Done
 - b045b69 / ef08e04: `heroes/gd-crucible.ts` (dial + twin, PROTONS slip, furnace printed from an offscreen 3D engraving) and `heroes/gd-death.ts` on gd-book. API in the file headers and EDIT.md › B. Helpers: `heroes/gd-b-paper.ts` (alpha ink → book ink, cut parts, animated layers, offscreen engraver), `heroes/gd-b-art.ts` (canvas burin/hatch/wash/arcText/traceOutline).
+- 9602032: ch1 + death1 first pass; Death + procession as woodcut cut-outs (`heroes/gd-b-woodcut.ts`); flip({ rest }), nucleus: false (gd-e's asks).
+- 19e5020 / f10054d / 8726343: ch2 (the map, `b-road.ts`) + death2 (night woodcut, `b-dance.ts`); ch1/death1 round 2; EDIT.md › B shot table + recipes; qa-fit clean for my text in both aspects (gd-a's town plate labels overrun the other page's canvas: reported).
 
 ## Section switch times (video.ts sectionAt)
 ch1 45.64–58.95 (hold-back to "still!" end) · death1 58.95–71.44 · ch2 97.22–110.55 · death2 110.55–123.10.
@@ -16,7 +18,7 @@ Downbeats: ch1 45.64 47.26 48.87 50.49 52.10 53.71 55.33 56.94 · death1 58.55 6
 - DEATH2: `dance2` (night woodcut across the spread: the chain dance now carries the whole town: washing-woman and baby, the sister, neighbours); 117.10 the dial at SO CLOSE beside PROTONS 82 ("Hope moved the dial. Nothing moved the 82."); 120.31 the last of the town into the grave.
 
 ## Next
-- Death redrawn as a bold woodcut + the procession; `sections/b-*.ts` (time, spreads, camera); then the four sections; three review rounds each, both aspects.
+- Review rounds 3+ in both aspects (frames at the brief's review times on the 5202 snapshot): ch2 map richness, the walkers' engraving weight, 9:16 framings of ch2/death2, the death2 dial page exposure; score the rubric; then the final report.
 
 ## Commands
 - Node 22: `export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH`
