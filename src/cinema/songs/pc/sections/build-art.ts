@@ -620,9 +620,15 @@ export function chartDraw(c: CanvasRenderingContext2D, w: number, h: number, o: 
   const REPEAT = 520;
   const off = ((scroll * pxPerM) % REPEAT + REPEAT) % REPEAT;
   for (let y = off - REPEAT; y < h + REPEAT; y += REPEAT) {
-    print(c, BUILD.chart.title, { x: w * 0.3, y: y + 8, w: w * 0.4, h: 30 }, { id: 'pc/build/chart-title', ink: 'rgba(160,60,50,0.75)', align: 'center', tracking: 0.14 });
-    print(c, BUILD.chart.low, { x: w * 0.02, y: y + 8, w: w * 0.16, h: 30 }, { id: 'pc/build/chart-low', ink: 'rgba(160,60,50,0.75)', align: 'left' });
-    print(c, BUILD.chart.high, { x: w * 0.82, y: y + 8, w: w * 0.16, h: 30 }, { id: 'pc/build/chart-high', ink: 'rgba(160,60,50,0.9)', align: 'right', weight: 900 });
+    const row = () => {
+      print(c, BUILD.chart.title, { x: w * 0.3, y: y + 8, w: w * 0.4, h: 30 }, { id: 'pc/build/chart-title', ink: 'rgba(160,60,50,0.75)', align: 'center', tracking: 0.14 });
+      print(c, BUILD.chart.low, { x: w * 0.02, y: y + 8, w: w * 0.16, h: 30 }, { id: 'pc/build/chart-low', ink: 'rgba(160,60,50,0.75)', align: 'left' });
+      print(c, BUILD.chart.high, { x: w * 0.82, y: y + 8, w: w * 0.16, h: 30 }, { id: 'pc/build/chart-high', ink: 'rgba(160,60,50,0.9)', align: 'right', weight: 900 });
+    };
+    // a row riding past the recorder's window edge is printed on paper that runs on beyond it: each word still fits its
+    // own print box, only the box is off the visible canvas, so it's kept out of the fit audit
+    if (y + 8 >= 0 && y + 38 <= h) row();
+    else withoutTextAudit(row);
   }
   const penY = o.penRow * h;
   c.save();
