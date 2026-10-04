@@ -211,3 +211,72 @@ function typeRuns(c: CanvasRenderingContext2D, r: FitResult, dt: number, ink: st
   }
   c.globalAlpha = 1;
 }
+
+// ---------------------------------------------------------------- dust in the beams (the intro's hall shot)
+/** motes drifting in the hall; brightest in the cones under the fixtures (deterministic in t; defocus with the lens) */
+export class HallDust {
+  readonly points: THREE.Points;
+  private u: Record<string, THREE.IUniform>;
+  constructor(lens: Record<string, THREE.IUniform>, n = 1800) {
+    const g = new THREE.BufferGeometry();
+    const pos = new Float32Array(n * 3);
+    const seed = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      pos[i * 3] = -7.2 + h1(i * 1.31 + 0.1) * 14.6;
+      pos[i * 3 + 1] = 0.3 + h1(i * 2.17 + 0.2) * 2.8;
+      pos[i * 3 + 2] = 0.4 + h1(i * 3.73 + 0.3) * 3.4;
+      seed[i] = h1(i * 5.91 + 0.4);
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('seed', new THREE.BufferAttribute(seed, 1));
+    this.u = { ...lens, uTime: { value: 0 }, uAmt: { value: 0 } };
+    const mat = new THREE.ShaderMaterial({
+      uniforms: this.u,
+      vertexShader: /* glsl */ `
+        attribute float seed;
+        uniform float uTime, uFocus, uCoC, uPxH;
+        uniform mat4 uBaseView, uBaseProj;
+        varying float vA; varying float vSoft;
+        void main(){
+          vec3 p = position;
+          p.x += sin(uTime*0.13 + seed*40.0)*0.05 + uTime*0.006*(seed-0.5);
+          p.y += sin(uTime*0.11 + seed*23.0)*0.04 - uTime*0.004*seed;
+          p.z += cos(uTime*0.12 + seed*31.0)*0.05;
+          vec4 wp = modelMatrix * vec4(p, 1.0);
+          // the cones under the fixtures (columns every 1.6 m from x = -7.2, centred on z = 1.75)
+          float cx = wp.x + 7.2; float d = abs(cx - 1.6*floor(cx/1.6 + 0.5));
+          float r = 0.25 + 0.35 * (3.2 - wp.y);
+          float beam = exp(-(d*d)/(r*r*0.5)) * exp(-pow(wp.z - 1.8, 2.0)/(r*r*0.9));
+          vec4 mv = uBaseView * wp;
+          gl_Position = uBaseProj * mv;
+          float z = max(0.05, -mv.z);
+          float core = (0.5 + 1.2*seed) * uPxH * 0.0008 / z;
+          float coc = uCoC * abs(1.0/z - 1.0/uFocus);
+          float size = max(core, coc);
+          gl_PointSize = clamp(size, 1.0, 80.0);
+          float tw = 0.5 + 0.5*sin(uTime*(1.2 + seed*2.5) + seed*60.0);
+          vA = (0.08 + beam) * tw * clamp((core*core)/(size*size), 0.02, 1.0);
+          vSoft = clamp(coc / max(size, 1.0), 0.0, 1.0);
+          if (z < 0.1) vA = 0.0;
+        }`,
+      fragmentShader: /* glsl */ `
+        uniform float uAmt; varying float vA; varying float vSoft;
+        void main(){
+          vec2 c = gl_PointCoord - 0.5; float r = length(c)*2.0; if (r > 1.0) discard;
+          float fall = mix(1.0 - r*r, 0.85, vSoft) * (1.0 - smoothstep(0.9, 1.0, r));
+          gl_FragColor = vec4(vec3(0.95, 0.97, 1.0) * vA * uAmt * fall * 2.2, 1.0);
+        }`,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    this.points = new THREE.Points(g, mat);
+    this.points.frustumCulled = false;
+  }
+  /** amt 0..1: how much of the hall is lit (the motes only show in light) */
+  update(t: number, amt: number) {
+    this.u.uTime.value = t;
+    this.u.uAmt.value = amt;
+    this.points.visible = amt > 0.001;
+  }
+}

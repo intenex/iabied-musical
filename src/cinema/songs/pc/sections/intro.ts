@@ -6,7 +6,7 @@ import { PcRoom, ROOM, flickerOn, type RoomState } from '../../../heroes/pc-room
 import { minJerk, springKick } from '../../../kit/motion.ts';
 import { shake } from '../../../kit/anim.ts';
 import { introTimes, type IntroTimes } from './a-time.ts';
-import { Calendar, drawLog } from './a-art.ts';
+import { Calendar, drawLog, HallDust } from './a-art.ts';
 import { fitDist, mountDarkGauge, rodsBefore } from './a-cam.ts';
 
 /**
@@ -39,6 +39,11 @@ const BOARD_RISE = 2.2;
 const CUT_LEAD = 0.35;
 /** S2: the page starts to tear this long before "twenty-sixth" (so the 26 shows as he says it) */
 const TEAR_LEAD = 0.25;
+/** S1: the hall's light: pools under the fixtures, the even fill turned down, the grade's contrast, the dust */
+const HALL_POOLS = 1;
+const HALL_FILL = 0.45;
+const HALL_CONTRAST = 1.26;
+const HALL_DUST = 0.9;
 /** S5: the needles fall over this long after "blew" (s) */
 const NEEDLE_FALL = 0.28;
 /** S6: lamp-test step between the four lamps (s) */
@@ -60,6 +65,7 @@ let room: PcRoom;
 let rodOut: (i: number) => number = () => 0;
 let gauge: Awaited<ReturnType<typeof mountDarkGauge>>;
 let cal: Calendar;
+let dust: HallDust;
 let T: IntroTimes;
 let shots: Shot[] = [];
 
@@ -98,7 +104,10 @@ function state(t: number): RoomState {
   const slide = t >= T.all4 ? 1 + springKick(t, T.all4, 4, 0.35) * 0.012 : (offX - ax) / (offX - restX);
   const stamp = t < T.worse ? 0 : Math.min(1, (t - T.worse) / 0.12);
   const tubesFn = tubes(t);
+  const hall = t < T.april - CUT_LEAD;
   return {
+    pools: hall ? HALL_POOLS : 0,
+    fill: hall ? HALL_FILL : 1,
     tubes: (i, tb) => tubesFn(i, tb) * dip,
     needleGain: boardOn * (1 - minJerk(drop)),
     lampGain: t < T.blew ? 0.3 + 0.7 * boardOn : 0.15 * (1 - drop),
@@ -120,6 +129,8 @@ const section: CinemaSection = {
     cal = new Calendar(ctx.cin.envMap);
     ctx.group.add(cal.group);
     room.adopt(cal.group);
+    dust = new HallDust(ctx.cin.lensUniforms);
+    ctx.group.add(dust.points);
     shots = [
       { id: 'hall', t0: 0, t1: T.april - CUT_LEAD },
       { id: 'date', t0: T.april - CUT_LEAD, t1: T.chernobyl - CUT_LEAD },
@@ -149,6 +160,7 @@ const section: CinemaSection = {
     room.update(t, state(t));
     gauge.update(t);
     cal.update(t, T.sixth - TEAR_LEAD);
+    dust.update(t, shot.id === 'hall' ? HALL_DUST * (1 - Math.min(1, Math.max(0, (TUBE_START + 3 - t) / 3))) : 0);
     const aspect = cin.camera.aspect;
     const portrait = aspect < 1;
     const g = cin.grade;
@@ -170,6 +182,7 @@ const section: CinemaSection = {
         aperture = 0.015;
         const dark = 1 - Math.min(1, Math.max(0, (t - TUBE_START) / 3));
         g.exposure = 1.0 + 0.4 * dark;
+        g.contrast = HALL_CONTRAST;
         break;
       }
       case 'date': {

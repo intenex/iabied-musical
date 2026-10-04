@@ -68,6 +68,8 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *   annunciator per-tile 0..1+ for the band of frosted tiles above the board (default a few lit; alarm flashes red ones)
  *   clock       hours  the wall clock above UNIT 4 (default 01:20:55 + t, so it reads 01:23:40 at t = 165)
  *   chairs      0..1   the three operators' chairs in front of the board (default 1; 0 hides them)
+ *   pools       0..1+  pools of light under the fixtures (spotlights per column; default 0)
+ *   fill        ≥ 0    the even fill (area lights, sky fill, half the env) × this (default 1); with pools for contrast
  *   curseSign   0..1   the illuminated sign FOUR THINGS THAT MAKE A MACHINE HARD TO CONTROL over the curse panels lit
  *
  * Pieces you draw on (each holds a canvas; draw in prepare(), then call .refresh()):
@@ -120,6 +122,8 @@ const LIGHT = {
   area: 0.55,
   /** hemisphere fill at full tubes */
   hemi: 0.12,
+  /** each pool spotlight under a fixture column at full tubes (× state.pools) */
+  pool: 9,
   /** the overhead shadow-casting key at full tubes, and its shadow map size */
   key: 3.2,
   shadowMap: 2048,
@@ -193,6 +197,10 @@ export interface RoomState {
   clock?: number;
   /** the operators' chairs shown (default 1) */
   chairs?: number;
+  /** pools of light under the fixtures, 0..1+ (default 0); pair with fill < 1 for a less even, more contrasty hall */
+  pools?: number;
+  /** the even fill (area lights, sky fill, half the env reflection) × this (default 1) */
+  fill?: number;
   /** the illuminated sign over the curse panels (SHARED.curses.caption) lit 0..1 (default 0: readable, unlit) */
   curseSign?: number;
 }
@@ -668,6 +676,7 @@ export class PcRoom {
   private areaLights: THREE.RectAreaLight[] = [];
   private hemi!: THREE.HemisphereLight;
   private key!: THREE.DirectionalLight;
+  private poolLights: THREE.SpotLight[] = [];
   private alarmLights: THREE.PointLight[] = [];
   private alarmMats: THREE.MeshStandardMaterial[] = [];
   private emergencyLights: THREE.PointLight[] = [];
@@ -926,6 +935,15 @@ export class PcRoom {
     this.key.shadow.normalBias = 0.012;
     this.key.shadow.radius = 4;
     this.key.target.position.set(0, 1.0, 0.6);
+    // pools of light under the fixtures (state.pools; off by default so other shots keep their light)
+    for (let col = 0; col < 10; col++) {
+      const x = -7.2 + col * 1.6;
+      const L = new THREE.SpotLight('#F2F6FF', 0, 7, 0.75, 0.85, 2);
+      L.position.set(x, ROOM.ceilY - 0.12, 1.75);
+      L.target.position.set(x, 0, 1.9);
+      G.add(L, L.target);
+      this.poolLights.push(L);
+    }
     G.add(this.key, this.key.target);
     // alarm beacons on the fascia ends and emergency bulkheads
     for (const x of [-5.4, 5.4]) {
@@ -2270,7 +2288,10 @@ export class PcRoom {
       colLevels[tb.col] += lv / 2;
       sum += lv;
     }
-    for (let k = 0; k < this.areaLights.length; k++) this.areaLights[k].intensity = ((colLevels[k * 2] + colLevels[k * 2 + 1]) / 2) * LIGHT.area;
+    const fill = Math.max(0, s.fill ?? 1);
+    for (let k = 0; k < this.areaLights.length; k++) this.areaLights[k].intensity = ((colLevels[k * 2] + colLevels[k * 2 + 1]) / 2) * LIGHT.area * fill;
+    const pools = Math.max(0, s.pools ?? 0);
+    for (let col = 0; col < this.poolLights.length; col++) this.poolLights[col].intensity = colLevels[col] * LIGHT.pool * pools;
     {
       const lit = sum / ROOM.tubes.length;
       this.key.intensity = lit * LIGHT.key;
@@ -2279,8 +2300,8 @@ export class PcRoom {
       this.key.position.set(0.4 + Math.cos(a) * r, 3.25, 2.9 + Math.sin(a) * r);
     }
     const avg = sum / ROOM.tubes.length;
-    this.hemi.intensity = 0.02 + LIGHT.hemi * avg;
-    const envK = LIGHT.env * avg + 0.04 * clamp01(s.emergency ?? 0);
+    this.hemi.intensity = (0.02 + LIGHT.hemi * avg) * fill;
+    const envK = LIGHT.env * avg * (0.5 + 0.5 * fill) + 0.04 * clamp01(s.emergency ?? 0);
     for (const e of this.envMats) e.m.envMapIntensity = e.base * envK;
     const alarm = Math.max(0, s.alarm ?? 0);
     for (const L of this.alarmLights) L.intensity = alarm * 6;
