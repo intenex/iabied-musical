@@ -95,6 +95,32 @@ export const SHARED = {
 
 // ============================================================== B · DEF + HOOK + FINAL (builder B)
 
+/**
+ * THE GAUGE's own engraved and printed words (heroes/pc-gauge.ts; SETUP:
+ * reload to see edits). Its numbers (the nixies, the dial's scale 9,000 –
+ * 11,000, the red line at 10,065) come from the readings the sections give it.
+ */
+export const PC_GAUGE = {
+  /** the engraved title plate over the nixies: the reactor's, and the twin's (blue plate) */
+  title: SHARED.gauge.title,
+  aiTitle: SHARED.gauge.aiTitle,
+  /** printed on the dial face under the hub */
+  dialUnit: 'SPARKS PER 10,000',
+  /** the AI twin's dial: the same counting (storyboard: "same digits, same creep") */
+  aiUnit: 'SPARKS PER 10,000',
+  /** printed along the scale's two halves (src: book: below 100% a chain reaction peters out, above it cascades) */
+  diesOut: 'DIES OUT',
+  grows: 'GROWS',
+  /** the AI twin's two halves (src: book's lesson 2; the same words as v3's chart marks) */
+  aiLow: 'HANDY HELPER',
+  aiHigh: 'TAKES OFF',
+  /** the instrument maker's small print (panel meters print their accuracy class) */
+  maker: 'TYPE NK-4 · CLASS 0.5',
+  /** the engraved plates under the two lamps */
+  lampSafe: SHARED.gauge.safe,
+  lampGone: SHARED.gauge.gone,
+};
+
 // ============================================================== C · V2 (builder C)
 
 // ============================================================== D · BUILD + DROP (builder D)
