@@ -90,6 +90,10 @@ const LAMP_LIFT = { wide: 0.12, close: 0.3, wideP: 0.05, closeP: 0.22 };
 const LAMP_SHOT = { yaw: 38, pitch: 5, hw: 0.4, hwP: 0.3, hh: 0.17, labelDx: 0.27, truck: 0.05, rackAt: 0.3, rackDur: 0.5, aperture: 0.03 };
 /** the core shots raise their subject by this fraction of the frame so the lyric band (low) falls on the stand */
 const LYRIC_LIFT = 0.1;
+/** the room's light (pc-room state, as the rest of the film): reflections from a probe of the hall itself (chrome and
+ *  gloss mirror its tubes and walls) and the ceiling round each fixture lit by its tubes */
+const ROOM_ENV = true;
+const CEILING_GLOW = 1;
 /** the cameras' lens (m of aperture: shallow focus on the model and the page) */
 const APERTURE = { core: 0.0035, close: 0.0028, page: 0.0016, room: 0.002 };
 
@@ -156,7 +160,7 @@ function coreState(T: V2Times, s: ShotId, t: number): Partial<CoreState> {
 
 /** the room's state at t (pure): the curse lamps as the verse leaves them (SPEED, NARROW MARGINS already lit) */
 function roomState(T: V2Times, t: number): RoomState {
-  return { reactor: { lamps: [1, 1, lamp(t, T.feeds), lamp(t, T.complications)] } };
+  return { reactor: { lamps: [1, 1, lamp(t, T.feeds), lamp(t, T.complications)] }, roomEnv: ROOM_ENV, ceilingGlow: CEILING_GLOW };
 }
 
 type Framing = { pos: THREE.Vector3; target: THREE.Vector3; fov: number };
