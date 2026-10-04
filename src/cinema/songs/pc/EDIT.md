@@ -24,13 +24,13 @@ Section boundaries are decided by `sectionAt` in `video.ts` (pull-in for sung pi
 
 ## A · INTRO + V1 (builder A)
 
-**Files.** `sections/intro.ts` (the intro: `shots` built in `setup()` from word times, `shotAt()` picks the shot from the FRAME's time, `state(t)` = the room as a pure function of t, every camera in `update()`'s switch, `lyrics()` placement per shot), `sections/v1.ts` (verse 1, same layout; the hand plan in `setup()`), `a-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks), `a-crt.ts` (everything the SPARK MONITOR CRT shows in v1, as pure functions of t: `screenAt()`, `drawV1Crt()`), `a-art.ts` (the tear-off `Calendar` on the far wall; the operator's log `drawLog()` typed on the clipboard), `a-cam.ts` (`fitDist()` for portrait framings; `mountDarkGauge()` bolts builder B's gauge in, unpowered). Words: `copy.ts` › `PC_ROOM`, `PC_INTRO`, `PC_V1` (+ `SHARED.room`, `SHARED.curses`, `SHARED.sparks`).
+**Files.** `sections/intro.ts` (the intro: `shots` built in `setup()` from word times, `shotAt()` picks the shot from the FRAME's time, `state(t)` = the room as a pure function of t, every camera in `update()`'s switch, `lyrics()` placement per shot), `sections/v1.ts` (verse 1, same layout; the hand plan in `setup()`), `a-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks), `a-crt.ts` (everything the SPARK MONITOR CRT shows in v1, as pure functions of t: `screenAt()`, `drawV1Crt()`, the ledger macro's window `macroWindow()`/`macroRect()`), `a-art.ts` (the tear-off `Calendar` on the far wall; the operator's log `drawLog()` typed on the clipboard and the `Pencil` beside it; the hall's `HallDust`; the `Stopwatch` hung by the CRT in v1), `a-cam.ts` (`fitDist()` for portrait framings; `mountDarkGauge()` bolts builder B's gauge in, unpowered; `ShotLight`, each shot's pool of light from the panel light over its subject). Words: `copy.ts` › `PC_ROOM`, `PC_INTRO`, `PC_V1` (+ `SHARED.room`, `SHARED.curses`, `SHARED.sparks`).
 
 ### Shared hero: THE CONTROL ROOM (`heroes/pc-room.ts`)
-Full API in the file header. Metres, y up, the instrument face is the plane z = 0 (facing +z). `const room = await PcRoom.create(cin)`; `ctx.group.add(room.group)`; `room.update(sub.t, state)` every sub-frame (a pure function of `RoomState`: lights, tubes, emergency, alarm, needles/needleGain, lamps/lampGain, reactor { lamps, extra, extraPhrases, power }, ai { slide, lamps, worse, extra, extraPhrases, power, stamp }, rods { out, counter, rule, ruleGlow }, levers, estop { guard, press, lit }, off, crt, chart { pens, scroll, light, inks }, specimen, gaugeLight, annunciator, clock, chairs, curseSign). Canvases: `room.crt` (1024×768), `room.clipboard` (1024×1448), `room.chart` (768×1024): `.draw((c, w, h) => …)` in `prepare()`. Slots (metres; scale cm heroes by 0.01 or pc-gauge's `ROOM_SCALE`): `slots.gauge`, `slots.gaugeAI`, `slots.specimen`, `slots.timer`. `room.anchor(name)` / `room.framing(name, aspect)` (lists in the header). `room.materials`, `room.rodCount`, `room.deskPoint(x, s, lift)`, `bezelGeometry()`. Tweak the light at the top of the file (`LIGHT`: area fill, overhead key, shadow map, env), the painted enamel (`PAINT`), the layout (`ROOM`), the shimmering tube (`TIRED_TUBE`).
+Full API in the file header. Metres, y up, the instrument face is the plane z = 0 (facing +z). `const room = await PcRoom.create(cin)`; `ctx.group.add(room.group)`; `room.update(sub.t, state)` every sub-frame (a pure function of `RoomState`: lights, tubes, emergency, alarm, needles/needleGain, lamps/lampGain, reactor { lamps, extra, extraPhrases, power }, ai { slide, lamps, worse, extra, extraPhrases, power, stamp }, rods { out, counter, rule, ruleGlow }, levers, estop { guard, press, lit }, off, crt, chart { pens, scroll, light, inks }, specimen, gaugeLight, annunciator, clock, chairs, curseSign). Light (opt-in, defaults unchanged): `pools`, `fill`, `ceilingGlow` (the tiles round each fixture lit), `roomEnv` (reflections from a probe of the hall instead of the studio env; stops white blooms on chrome and lamp lenses). Intro and v1 use `roomEnv: true, ceilingGlow: 1` and `fill` ≈ 0.5 with a `ShotLight`. Canvases: `room.crt` (1024×768; v1 swaps in a 2048×1536 canvas with `setCanvas` and draws scaled), `room.clipboard` (1024×1448), `room.chart` (768×1024): `.draw((c, w, h) => …)` in `prepare()`. Slots (metres; scale cm heroes by 0.01 or pc-gauge's `ROOM_SCALE`): `slots.gauge`, `slots.gaugeAI`, `slots.specimen`, `slots.timer`. `room.anchor(name)` / `room.framing(name, aspect)` (lists in the header). `room.materials`, `room.rodCount`, `room.deskPoint(x, s, lift)`, `bezelGeometry()`. Tweak the light at the top of the file (`LIGHT`: area fill, overhead key, shadow map, env), the painted enamel (`PAINT`), the layout (`ROOM`), the shimmering tube (`TIRED_TUBE`).
 
 ### Shared hero: THE SPARKS (`heroes/pc-sparks.ts`)
-Numbers: `SPARKS` (10,000 · 65 · 10,006 · 10,065, `withoutSlow`), `population`, `fmt`. 2D on any canvas: `drawChain` (one spark splitting; `layout: 'down'` = a family tree), `drawGrid` (the 100×100 ledger: fill, blue, lift, extra, refill), `drawBurst` (fast fly, slow hang), `drawTrack`, `CRT_INK`, `SLOW_CELLS`. 3D: `new SparkCloud(cin, { count, origin, … })`, `cloud.update(t, { tau, alive, gain, intensity })`.
+Numbers: `SPARKS` (10,000 · 65 · 10,006 · 10,065, `withoutSlow`), `population`, `fmt`. 2D on any canvas: `drawChain` (one spark splitting; `layout: 'down'` = a family tree; `yScale` stretches a young tree's rows to fill the screen, `treeRowY()` gives a row's height), `drawGrid` (the 100×100 ledger: fill, blue, lift, extra, refill), `drawBurst` (fast fly, slow hang), `drawTrack`, `CRT_INK`, `SLOW_CELLS`. 3D: `new SparkCloud(cin, { count, origin, … })`, `cloud.update(t, { tau, alive, gain, intensity })`.
 
 ### INTRO (0–36.4)
 | time (word) | shot | what | copy | constants |
@@ -44,31 +44,46 @@ Numbers: `SPARKS` (10,000 · 65 · 10,006 · 10,065, `withoutSlow`), `population
 | "AI" → "Worse" | S7 AI | the AI twin rolls in on its rail (enters frame on "AI", brakes into place by "four"); the camera pans with it | `SHARED.curses.aiPanel` | `AI_RUN_IN`, `AI_ENTER_X` |
 | "Worse" → end | S8 WORSE | the red WORSE stamp slams onto the AI panel beside its name plate; camera kick | `SHARED.curses.worse` | `STAMP_KICK` |
 
+Light per shot: `SHOT_LIGHT` at the top of `intro.ts` (each shot's even fill, the pool's lux and cone, and its fixture if not straight above); `subject()` says where each pool lands. The hall: `HALL_POOLS`, `HALL_FILL`, `HALL_CONTRAST`, `HALL_DUST`; the ceiling's glow `CEILING_GLOW`. The pencil by the log: `PENCIL_AT`, `PENCIL_TURN`. The lamp test's brightness: `LAMP_TEST_LEVEL`.
+
 ### V1 (36.4–80.1)
 | time (word) | shot | what | copy | constants |
 |---|---|---|---|---|
-| start → "Split" | S1 SPEED | both panels → the REACTOR panel → macro on SPEED, which strikes on "Speed." | `SHARED.curses.lamps` | `SPEED_LAG` |
-| "Split" → "So" | S2 CHAIN | CRT: one atom splits (AN ATOM SPLITS, SPARKS), EACH SPARK SPLITS ANOTHER ATOM, then STEP n · n MILLIONTHS OF A SECOND as the tree fills | `PC_V1.chain` | `chainGen()` keys, `CHAIN_MAX` (a-crt) |
+| start → "Curse" | S1 PANELS | both curse panels; the camera steps in on three kicks (REACTOR panel, SPEED row, SPEED lamp), short shutter on each step | `SHARED.curses.lamps` | `STEP_BEATS`, `STEP_DUR`, `STEP_SHUTTER` |
+| "Curse" → "Split" | S1b NAME | "Curse one." / "Speed." large over the soft SPEED lamp in a dimmed room; it strikes on "Speed." | – | `NAME_LEAD`, `NAME_SCALE`, `NAME_DIST`, `NAME_APERTURE`, `NAME_SAMPLES`, `NAME_LIGHTS`, `NAME_FILL`, `SPEED_LAG` |
+| "Split" → "every" | S2a ATOM | the operator's view of the CRT in its panel (RODS IN, the gauge beside): AN ATOM SPLITS, SPARKS | `PC_V1.chain` | `chainGen()` keys, `CHAIN_MAX`, `CHAIN_STRETCH` (a-crt) |
+| "every" → "millionth" | S2b CHAIN | square on, closer: EACH SPARK SPLITS ANOTHER ATOM | `PC_V1.chain.each` | – |
+| "millionth" → "one" | S2c STEPS | angled along the board: STEP n · n MILLIONTHS OF A SECOND | `PC_V1.chain.step/elapsed` | – |
+| "one" → "So" | S2d DEEP | pushing into the tube as the tree fills it | – | – |
 | "So" → "Out" | S3 STEER | the operator's hand hovers over brake-rod lever 4, hesitating (no contact: fingertips 3.5 cm above the knob) | – | `STEER_LEVER`, `STEER_HOVER`, `HAND_ARRIVE`, `HESITATE` |
-| "Out" → "They" | S4 LEDGER | CRT: the 100×100 grid counts up to 10,000 SPARKS; 65 turn blue on "sixty-five" | `PC_V1.ledger`, `SHARED.sparks.slowLabel` | `BLUE_DUR` (a-crt) |
-| "They" → "Ten" | S5 BURST | CRT: fast ones fly at once, slow ones hang (to "fly", then again to "owed"); THAT WAIT IS OUR TIME TO STEER | `SHARED.sparks.fastLabel/slowWait`, `PC_V1.burst` | – |
-| "Ten" → "Now" | S6 ROUNDS | CRT: THIS ROUND 10,000 → NEXT ROUND 10,000 (STEADY) · 10,006 (lift the slow ones: 9,941, IT DIES OUT; back) · 10,065 (lift them: the extras fill the holes, still 10,000: THE FAST ONES ALONE) | `PC_V1.rounds`, `SHARED.sparks` | `LIFT_DUR`, `REFILL_DUR`, `BACK_LAG` (a-crt) |
-| "Now" → end | S7 BLINK | CRT: the chain again, doubling until it whites out on "blink"; the white blooms into the room | `PC_V1.blink` | `BLINK_FLASH` |
+| "Out" → "sixty-five" + 0.5 | S4a LEDGER | the 100×100 grid counts up to 10,000 SPARKS; 65 turn blue on "sixty-five" | `PC_V1.ledger`, `SHARED.sparks.slowLabel` | `BLUE_DUR` (a-crt) |
+| → "They" | S4b MACRO | into the phosphor: one slow (blue) spark ringed among the fast; 65 IN 10,000 ARE SLOW on a black band | `SHARED.sparks.slowLabel` | `MACRO_AFTER`, `MACRO_APERTURE`; `MACRO` (a-crt: the window in cells per aspect, the band, the label size) |
+| "They" → "seconds" | S5a HANG | the CRT from the right, the stopwatch hanging beside it; fast fly, slow hang | `SHARED.sparks.fastLabel/slowWait` | `WATCH_HOOK`, `WATCH_LEAD` |
+| "seconds" → "fly" | S5b WATCH | the stopwatch close (a-art `Stopwatch`): the sweep hand starts on "They" and jumps in fifths of a second | – (dial numerals only) | `WATCH_LEAD` |
+| "fly" → "Ten" | S5c BURST | the CRT: the slow ones fly; THAT WAIT IS OUR TIME TO STEER | `PC_V1.burst` | – |
+| "Ten" → "Make" (L12) | S6a ROUNDS | THIS ROUND → NEXT ROUND; on "make" the push onto the counts: 10,000 → 10,000 STEADY · IT HOLDS | `PC_V1.rounds`, `SHARED.sparks` | `PUSH`; `COUNTS` (the screen rect pushed onto) |
+| → "Make" (L13) | S6b SIX | from the right: the push on "six" onto 10,006 SAFE; without the slow 9,941 IT DIES OUT; back | `PC_V1.rounds` | `LIFT_DUR`, `BACK_LAG` (a-crt) |
+| → "Now" | S6c SIXTY-FIVE | the push on "sixty-five" onto 10,065; the slow lifted away, the extras fill the holes: still 10,000 · THE FAST ONES ALONE · IT KEEPS GOING (held still to "own") | `PC_V1.rounds`, `SHARED.sparks.gone` | `REFILL_DUR` (a-crt) |
+| "Now" → end | S7 BLINK | into the tube as the chain doubles; on "blink" the middle of the tube fills the frame and whites out; the lyric turns to ink on the white | `PC_V1.blink` | `BLINK_FLASH` |
 
-All CRT shots keep the CRT high in frame so the lyric sits on the panel under it (`CRT_FILL`, `CRT_DROP`); the CRT's own captions stay inside its safe area (`SAFE` in a-crt).
+Every v1 shot's camera is `camera(shot, t, aspect)` in `v1.ts`; CRT shots are built with `frameScreen(rect, …)` (a canvas rect of the tube, seen from a direction, fitted, lifted so the lyric sits under it). 9:16: `P_LIFT`, `P_LYRIC`, `P_DIR`. Light: `FILL`, `POOL_LUX`, `POOL_ANGLE`; `subject()` says where each pool lands. The CRT canvas resolution: `CRT_RES`.
+
+All CRT shots keep the tube high in frame so the lyric sits on the bezel and panel under it (`lift` in each `frameScreen` call; 9:16 `P_LIFT`); the CRT's own captions stay inside its safe area (`SAFE` in a-crt).
 
 **Recipes.**
 - Change any word: `copy.ts` (`PC_ROOM` for the room's plates and poster, `PC_INTRO`, `PC_V1`; canvases built at setup refresh on reload).
 - Move a hit: the named constant in the shot table (positive = later).
 - A CRT screen's timing: the keys in `a-crt.ts` (each keyed to a `V1Times` word).
-- The room looks too bright or too flat: `LIGHT` at the top of `heroes/pc-room.ts`; per shot, the grade block at the top of `update()`.
+- The room looks too bright or too flat: per shot, `SHOT_LIGHT` (intro) or `FILL` / `POOL_LUX` (v1), then the grade block in `update()`; the whole room, `LIGHT` / `POOL` / `CEIL_GLOW` / `PROBE` at the top of `heroes/pc-room.ts` (those change every builder's shots that opt in).
+- Reframe a CRT shot: its case in `camera()` (v1.ts): the screen rect (`FULL`, `COUNTS`, or your own canvas px), the direction it's seen from, `margin`, `lift`.
+- Move the stopwatch: `WATCH_HOOK` (where its hook enters the panel).
 
 **Re-render** (dev server at 127.0.0.1:5178; Node 22):
 ```bash
 npx tsx render/frames.ts --video pc-3d --at 2.0,6.0,10.5,15.5,19.8,22.0,24.5,28.0,32.0,35.4 --out /tmp/intro --sheet
 ```
 ```bash
-npx tsx render/frames.ts --video pc-3d --at 41.2,42.6,44.5,47.0,49.5,52.0,54.0,56.5,60.0,62.5,65.5,70.0,74.5,78.2 --out /tmp/v1 --sheet
+npx tsx render/frames.ts --video pc-3d --at 38.6,41.2,42.7,44.5,47.0,49.5,52.0,54.0,56.5,58.3,59.6,60.3,62.5,64.5,67.5,69.5,71.9,74.0,76.0,78.2,79.0,79.8 --out /tmp/v1 --sheet
 ```
 Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video pc-3d --from 0 --to 80.2` (and `--w 1080 --h 1920`).
 
