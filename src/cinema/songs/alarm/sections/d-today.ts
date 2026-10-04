@@ -58,7 +58,7 @@ export class Calendar {
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), silverMat(cin, 0.08, { rough: 0.9, env: 0.01 }));
     wall.position.set(0, 0.6, -0.5);
     this.group.add(wall);
-    const key = new THREE.SpotLight(0xffffff, 10, 3, 0.5, 0.6, 1.5);
+    const key = new THREE.SpotLight(0xffffff, 3.5, 3, 0.4, 0.6, 1.6);
     key.position.set(-0.5, 0.8, 0.7);
     key.target.position.set(0, 0.09, 0);
     this.group.add(key, key.target);
@@ -131,132 +131,94 @@ export async function todayPage(cin: Cinema) {
  */
 function paintTestBox(c: CanvasRenderingContext2D, w: number, h: number) {
   const r = rng(2026);
-  // the tiled wall, flash falloff from the upper left
-  const wall = c.createRadialGradient(w * 0.3, h * 0.25, 0, w * 0.4, h * 0.4, w * 0.9);
-  wall.addColorStop(0, '#d8d8d8');
-  wall.addColorStop(1, '#6a6a6a');
+  // a flash-lit back wall: near white at the upper left, falling off to mid grey
+  const wall = c.createRadialGradient(w * 0.28, h * 0.2, 0, w * 0.35, h * 0.35, w * 0.95);
+  wall.addColorStop(0, '#f4f4f4');
+  wall.addColorStop(1, '#9a9a9a');
   c.fillStyle = wall;
   c.fillRect(0, 0, w, h);
-  c.strokeStyle = 'rgba(0,0,0,0.18)';
-  c.lineWidth = Math.max(1, w * 0.003);
-  const tile = w * 0.06;
-  for (let y = 0; y < h * 0.72; y += tile) {
-    c.beginPath();
-    c.moveTo(0, y);
-    c.lineTo(w, y);
-    c.stroke();
-  }
-  for (let x = 0; x < w; x += tile) {
-    c.beginPath();
-    c.moveTo(x, 0);
-    c.lineTo(x, h * 0.72);
-    c.stroke();
-  }
-  // the floor
-  const fl = c.createLinearGradient(0, h * 0.72, 0, h);
-  fl.addColorStop(0, '#5a5a5a');
-  fl.addColorStop(1, '#2a2a2a');
-  c.fillStyle = fl;
-  c.fillRect(0, h * 0.72, w, h * 0.28);
-  // the cabinet: front face, side in shade, top
-  const bx = w * 0.3, by = h * 0.16, bw = w * 0.34, bh = h * 0.62, sd = w * 0.1;
-  // its hard shadow on the wall (the flash is up and left)
-  c.fillStyle = 'rgba(0,0,0,0.45)';
+  // the floor, darker, with the cabinet's hard shadow thrown down and right
+  c.fillStyle = '#6e6e6e';
+  c.fillRect(0, h * 0.76, w, h * 0.24);
+  const bx = w * 0.36, by = h * 0.14, bw = w * 0.3, bh = h * 0.64, sd = w * 0.08;
+  c.fillStyle = 'rgba(0,0,0,0.5)';
   c.beginPath();
-  c.moveTo(bx + bw + sd, by - sd * 0.5);
-  c.lineTo(bx + bw + sd + w * 0.12, by + h * 0.05);
-  c.lineTo(bx + bw + sd + w * 0.12, by + bh);
-  c.lineTo(bx + bw + sd, by + bh);
-  c.fill();
-  const side = c.createLinearGradient(bx + bw, 0, bx + bw + sd, 0);
-  side.addColorStop(0, '#3a3a3a');
-  side.addColorStop(1, '#202020');
-  c.fillStyle = side;
-  c.beginPath();
-  c.moveTo(bx + bw, by);
-  c.lineTo(bx + bw + sd, by - sd * 0.5);
-  c.lineTo(bx + bw + sd, by + bh - sd * 0.5);
+  c.moveTo(bx + bw + sd, by - sd * 0.4);
+  c.lineTo(bx + bw + sd + w * 0.14, by + h * 0.04);
+  c.lineTo(bx + bw + sd + w * 0.14, by + bh + h * 0.03);
   c.lineTo(bx + bw, by + bh);
   c.fill();
-  c.fillStyle = '#9a9a9a';
+  // the cabinet: a light top, a dark side, a mid-grey front frame round the black empty inside
+  c.fillStyle = '#d0d0d0';
   c.beginPath();
   c.moveTo(bx, by);
-  c.lineTo(bx + sd, by - sd * 0.5);
-  c.lineTo(bx + bw + sd, by - sd * 0.5);
+  c.lineTo(bx + sd, by - sd * 0.4);
+  c.lineTo(bx + bw + sd, by - sd * 0.4);
   c.lineTo(bx + bw, by);
   c.fill();
-  // the open doorway: the dark empty inside
-  const fr = c.createLinearGradient(bx, by, bx + bw, by + bh);
-  fr.addColorStop(0, '#8c8c8c');
-  fr.addColorStop(1, '#505050');
-  c.fillStyle = fr;
-  c.fillRect(bx, by, bw, bh);
-  c.fillStyle = '#0c0c0c';
-  c.fillRect(bx + bw * 0.08, by + bh * 0.06, bw * 0.84, bh * 0.88);
-  // a shelf inside and a dangling cable, just visible
-  c.fillStyle = '#2a2a2a';
-  c.fillRect(bx + bw * 0.08, by + bh * 0.45, bw * 0.84, bh * 0.025);
-  c.strokeStyle = '#444';
-  c.lineWidth = w * 0.006;
+  c.fillStyle = '#3c3c3c';
   c.beginPath();
-  c.moveTo(bx + bw * 0.6, by + bh * 0.06);
-  c.bezierCurveTo(bx + bw * 0.55, by + bh * 0.3, bx + bw * 0.75, by + bh * 0.35, bx + bw * 0.7, by + bh * 0.6);
-  c.stroke();
-  // the door: wrenched open toward us on its left hinge, hanging askew (a skewed quad, bright edge-on)
-  const dg = c.createLinearGradient(bx - bw * 0.55, 0, bx, 0);
-  dg.addColorStop(0, '#d0d0d0');
-  dg.addColorStop(1, '#7a7a7a');
+  c.moveTo(bx + bw, by);
+  c.lineTo(bx + bw + sd, by - sd * 0.4);
+  c.lineTo(bx + bw + sd, by + bh - sd * 0.4);
+  c.lineTo(bx + bw, by + bh);
+  c.fill();
+  c.fillStyle = '#8a8a8a';
+  c.fillRect(bx, by, bw, bh);
+  c.fillStyle = '#050505';
+  c.fillRect(bx + bw * 0.1, by + bh * 0.07, bw * 0.8, bh * 0.86);
+  // the stencilled lettering band across the top of the frame (a white band with a dark word)
+  c.fillStyle = '#efefef';
+  c.fillRect(bx + bw * 0.1, by + bh * 0.015, bw * 0.8, bh * 0.045);
+  c.fillStyle = '#202020';
+  for (let k = 0; k < 6; k++) c.fillRect(bx + bw * (0.16 + k * 0.115), by + bh * 0.023, bw * 0.07, bh * 0.03);
+  // the door: wrenched open toward us on its left hinge, bright in the flash, buckled at the lock edge
+  const dg = c.createLinearGradient(bx - bw * 0.62, 0, bx, 0);
+  dg.addColorStop(0, '#fafafa');
+  dg.addColorStop(1, '#a8a8a8');
   c.fillStyle = dg;
   c.beginPath();
-  c.moveTo(bx, by + bh * 0.03);
-  c.lineTo(bx - bw * 0.52, by + bh * 0.1);
-  c.lineTo(bx - bw * 0.5, by + bh * 1.02);
-  c.lineTo(bx, by + bh * 0.97);
+  c.moveTo(bx, by + bh * 0.02);
+  c.lineTo(bx - bw * 0.6, by + bh * 0.12);
+  c.lineTo(bx - bw * 0.56, by + bh * 0.62);
+  c.lineTo(bx - bw * 0.64, by + bh * 0.7);
+  c.lineTo(bx - bw * 0.58, by + bh * 1.04);
+  c.lineTo(bx, by + bh * 0.98);
   c.fill();
-  // the door's dented edge and rivets
-  c.fillStyle = '#3c3c3c';
-  for (let i = 0; i < 9; i++) {
-    const u = (i + 0.5) / 9;
-    for (const v of [0.12, 0.88]) {
-      const x = lerp(bx - bw * 0.05, bx - bw * 0.47, v);
-      const y = lerp(by + bh * 0.05, by + bh * 0.99, u) + v * bh * 0.05;
-      c.beginPath();
-      c.arc(x, y, w * 0.006, 0, Math.PI * 2);
-      c.fill();
-    }
-  }
-  // the bent bolt and the broken seal hanging off it
-  c.fillStyle = '#1a1a1a';
-  c.fillRect(bx - bw * 0.48, by + bh * 0.5, bw * 0.08, bh * 0.03);
-  c.fillStyle = '#e4e4e4';
+  // its thick edge (dark), the hinges, the torn bolt
+  c.strokeStyle = '#1a1a1a';
+  c.lineWidth = w * 0.012;
   c.beginPath();
-  c.ellipse(bx - bw * 0.36, by + bh * 0.6, w * 0.022, w * 0.03, 0.3, 0, Math.PI * 2);
-  c.fill();
-  // the placard on top: a white card (its words are too small to read in the screen: a printed SEALED notice)
-  c.fillStyle = '#efefef';
-  c.save();
-  c.translate(bx + bw * 0.55, by - sd * 0.25 - h * 0.05);
-  c.rotate(-0.04);
-  c.fillRect(-bw * 0.32, -h * 0.05, bw * 0.64, h * 0.1);
+  c.moveTo(bx - bw * 0.6, by + bh * 0.12);
+  c.lineTo(bx - bw * 0.56, by + bh * 0.62);
+  c.lineTo(bx - bw * 0.64, by + bh * 0.7);
+  c.lineTo(bx - bw * 0.58, by + bh * 1.04);
+  c.stroke();
   c.fillStyle = '#1a1a1a';
-  for (let k = 0; k < 3; k++) c.fillRect(-bw * 0.26, -h * 0.03 + k * h * 0.025, bw * (0.52 - k * 0.12), h * 0.012);
-  c.restore();
-  // scraps on the floor (the forced seal's bits) and a soft vignette from the flash
-  c.fillStyle = '#d8d8d8';
-  for (let i = 0; i < 14; i++) c.fillRect(bx - bw * 0.6 + r() * bw * 1.2, by + bh + h * 0.02 + r() * h * 0.12, w * 0.01 + r() * w * 0.012, h * 0.006);
-  const vg = c.createRadialGradient(w * 0.45, h * 0.45, w * 0.2, w * 0.5, h * 0.5, w * 0.75);
-  vg.addColorStop(0, 'rgba(0,0,0,0)');
-  vg.addColorStop(1, 'rgba(0,0,0,0.35)');
-  c.fillStyle = vg;
-  c.fillRect(0, 0, w, h);
+  for (const v of [0.18, 0.5, 0.82]) c.fillRect(bx - w * 0.008, by + bh * v, w * 0.016, bh * 0.06);
+  c.fillRect(bx - bw * 0.7, by + bh * 0.64, bw * 0.12, bh * 0.025);
+  // the broken seal: a white disc on a cord, hanging from the bolt
+  c.strokeStyle = '#2a2a2a';
+  c.lineWidth = w * 0.004;
+  c.beginPath();
+  c.moveTo(bx - bw * 0.66, by + bh * 0.66);
+  c.quadraticCurveTo(bx - bw * 0.7, by + bh * 0.74, bx - bw * 0.66, by + bh * 0.8);
+  c.stroke();
+  c.fillStyle = '#f2f2f2';
+  c.beginPath();
+  c.arc(bx - bw * 0.66, by + bh * 0.83, w * 0.022, 0, Math.PI * 2);
+  c.fill();
+  // scraps of the seal's tape on the floor
+  c.fillStyle = '#e6e6e6';
+  for (let i = 0; i < 10; i++) c.fillRect(bx - bw * 0.5 + r() * bw * 1.3, by + bh + h * 0.03 + r() * h * 0.1, w * 0.02 + r() * w * 0.02, h * 0.008);
 }
 
 // ================================================================ THE TEA TABLE
 /** the bow's control points (card-local metres, at the card's top centre): untied (draped) and tied */
 const RIB_UNTIED: [number, number, number][] = [
-  [-0.078, -0.07, 0.003], [-0.075, -0.035, 0.003], [-0.068, -0.004, 0.003], [-0.052, 0.004, 0.003], [-0.036, 0.006, 0.003],
-  [-0.018, 0.006, 0.003], [0, 0.006, 0.003], [0.018, 0.006, 0.003], [0.036, 0.006, 0.003], [0.052, 0.004, 0.003],
-  [0.068, -0.004, 0.003], [0.075, -0.035, 0.003], [0.078, -0.07, 0.003],
+  [-0.094, -0.118, 0.004], [-0.088, -0.07, 0.004], [-0.079, -0.022, 0.004], [-0.06, 0.003, 0.004], [-0.04, 0.008, 0.004],
+  [-0.02, 0.009, 0.004], [0, 0.009, 0.004], [0.02, 0.009, 0.004], [0.04, 0.008, 0.004], [0.062, 0.002, 0.004],
+  [0.083, -0.03, 0.004], [0.095, -0.08, 0.004], [0.088, -0.126, 0.004],
 ];
 const RIB_TIED: [number, number, number][] = [
   [-0.034, -0.068, 0.006], [-0.014, -0.024, 0.008], [0, 0, 0.012], [-0.03, 0.02, 0.014], [-0.058, 0.01, 0.012],
@@ -269,7 +231,7 @@ export class Ribbon {
   readonly mesh: THREE.Mesh;
   private geo: THREE.BufferGeometry;
   private N = 160;
-  constructor(cin: Cinema, readonly width = 0.011) {
+  constructor(cin: Cinema, readonly width = 0.0095) {
     this.geo = new THREE.BufferGeometry();
     const pos = new Float32Array((this.N + 1) * 2 * 3);
     const uv = new Float32Array((this.N + 1) * 2 * 2);
@@ -339,11 +301,11 @@ export class Tea {
     const g = this.group;
     g.position.copy(TEA_AT);
     // the table under a fringed cloth, a papered wall behind
-    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), silverMat(cin, 0.88, { rough: 0.9, env: 0.01 }));
+    const cloth = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), silverMat(cin, 0.62, { rough: 0.9, env: 0.005 }));
     cloth.rotation.x = -Math.PI / 2;
     cloth.position.y = 0.72;
     g.add(cloth);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), silverMat(cin, 0.3, { rough: 0.9, env: 0.01 }));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(4, 2.5), silverMat(cin, 0.14, { rough: 0.9, env: 0.004 }));
     wall.position.set(0, 1.4, -0.7);
     g.add(wall);
     // the silver salver: a shallow round tray with a raised rim and chased border
@@ -368,14 +330,14 @@ export class Tea {
     handle.rotation.z = -0.6;
     g.add(handle);
     // the light: a lamp from the left (warm; amber on the print), a soft fill, a rim
-    const key = new THREE.SpotLight(0xffffff, 16, 4, 0.55, 0.6, 1.5);
+    const key = new THREE.SpotLight(0xffffff, 8, 4, 0.42, 0.65, 1.6);
     key.position.set(-0.8, 1.5, 0.9);
     key.target.position.set(0.05, 0.85, 0);
     key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024);
     key.shadow.bias = -0.0004;
     g.add(key, key.target);
-    const fill = new THREE.HemisphereLight(0xffffff, 0x000000, 0.12);
+    const fill = new THREE.HemisphereLight(0xffffff, 0x000000, 0.04);
     g.add(fill);
     const rimL = new THREE.SpotLight(0xffffff, 8, 4, 0.5, 0.6, 1.5);
     rimL.position.set(0.7, 1.3, -0.6);

@@ -54,7 +54,7 @@ export class Desk {
     g.position.copy(DESK_AT);
     const env = 0.03;
     // the room: a dark panelled wall, the floor
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), silverMat(cin, 0.18, { rough: 0.9, env }));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), silverMat(cin, 0.09, { rough: 0.9, env: 0.005 }));
     wall.position.set(0, 2, -1.6);
     g.add(wall);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), silverMat(cin, 0.08, { rough: 0.9, env }));
@@ -65,7 +65,7 @@ export class Desk {
     const top = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.04, 0.9), wood);
     top.position.set(0, TOP - 0.02, 0);
     g.add(top);
-    const leather = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.7), silverMat(cin, 0.3, { rough: 0.75, env: 0.03 }));
+    const leather = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 0.7), silverMat(cin, 0.2, { rough: 0.75, env: 0.03 }));
     leather.rotation.x = -Math.PI / 2;
     leather.position.set(0, TOP + 0.001, 0.02);
     g.add(leather);
@@ -84,17 +84,17 @@ export class Desk {
     const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), new THREE.MeshBasicMaterial({ color: silver(1).multiplyScalar(4) }));
     bulb.position.set(-0.55, TOP + 0.37, -0.18);
     g.add(base, stem, shade, bulb);
-    this.lamp = new THREE.SpotLight(0xffffff, 9, 4, 0.95, 0.55, 1.6);
+    this.lamp = new THREE.SpotLight(0xffffff, 7, 4, 0.85, 0.6, 1.8);
     this.lamp.position.set(-0.52, TOP + 0.36, -0.15);
     this.lamp.target.position.set(0.15, TOP, 0.1);
     this.lamp.castShadow = true;
     this.lamp.shadow.mapSize.set(1024, 1024);
     this.lamp.shadow.bias = -0.0005;
     g.add(this.lamp, this.lamp.target);
-    const fill = new THREE.PointLight(0xffffff, 0.6, 6, 2);
+    const fill = new THREE.PointLight(0xffffff, 0.12, 6, 2);
     fill.position.set(0.8, 1.8, 1.4);
     g.add(fill);
-    const rim = new THREE.SpotLight(0xffffff, 6, 5, 0.5, 0.6, 1.5);
+    const rim = new THREE.SpotLight(0xffffff, 3, 5, 0.5, 0.6, 1.5);
     rim.position.set(0.9, 2.1, -1.2);
     rim.target.position.set(0, TOP + 0.1, 0);
     g.add(rim, rim.target);

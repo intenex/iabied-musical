@@ -156,7 +156,7 @@ const section: CinemaSection = {
         const push = minJerk(u) * 0.35;
         const pos = f.pos.clone().add(WEDDING_AT).add(new THREE.Vector3(0, 0, -push));
         const at = f.look.clone().add(WEDDING_AT);
-        cin.shot(pos, at, { fov: f.fov, focus: pos.distanceTo(at.clone().setZ(WEDDING_AT.z - 2.6)), aperture: 0.012 });
+        cin.shot(pos, at, { fov: f.fov, focus: 3.4, aperture: 0.006 });
         wed.update(t, sub.frameT, { flash: t - T.weddings, fallout: clamp01(seg(t, T.fallout - 0.6, T.fallout + 0.2)), cam: cin.camera });
         look.tint = TINT.wedding;
         // the flash powder: a white frame on the print

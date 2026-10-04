@@ -380,6 +380,24 @@ export const D_TODAY = {
   doily: ['the makers announce', SHARED.facts.today.response],
 };
 
+/**
+ * BRIDGE (the TEENY-TONE CARTOON, then the film burns; ≈146.68–173.98). Shots in order:
+ *   TITLE (≈146.7–148.4)    the cartoon's title, lettered by hand                                  → title
+ *   ENGINEER (≈148.4–152.6) an engineer at his drafting board (no words)
+ *   SALARY (≈152.6–156.4)   his pay envelope over his eyes; SHARED.facts.sinclair                  → pay
+ *   DREAM … SEE (≈156.4–164.4) the balloon, the bottle, the flowers, the rocket, the galaxy (no words)
+ *   SHIPS (≈164.4–170.2)    the Titanic going down; the second ship and her lifeboats; SHARED.facts.lifeboats
+ *   ONE SHIP (≈170.2–171.7) one ship alone, lettered on her bow                                     → ai
+ *   BURN, DARK HOUSE (≈171.7–173.98) no words
+ */
+export const D_BRIDGE = {
+  title: ['A TEENY-TONE CARTOON', 'drawn by hand, one line at a time'],
+  /** on the pay envelope that slides over his eyes on "salary" (src: book: Upton Sinclair's observation) */
+  pay: 'PAY',
+  /** on the one ship's bow (src: book: "With ASI, there is no second time") */
+  ai: 'AI',
+};
+
 // ============================================================== E · FINAL + OUTRO (builder E)
 
 /**

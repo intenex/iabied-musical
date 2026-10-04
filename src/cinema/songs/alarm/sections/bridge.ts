@@ -1,16 +1,279 @@
+import * as THREE from 'three';
 import type { CinemaSection } from '../../../song.ts';
 import { REEL } from '../look.ts';
+import { SHARED, D_BRIDGE } from '../copy.ts';
+import { seg, clamp01, lerp } from '../../../kit/anim.ts';
+import { minJerk, move } from '../../../kit/motion.ts';
+import { FilmStock, loadFilmFonts, type FilmLook } from '../../../heroes/al-film.ts';
+import { House } from '../../../heroes/al-house.ts';
+import { pressReady } from '../../../heroes/al-press.ts';
+import { dTimes, type DTimes } from './d-time.ts';
+import {
+  Cartoon, engineer, design, envelope, balloon, bottle, bloom, rocket, galaxy, sea, liner, lifeboat, star, morph, xf, circle,
+  type Stroke,
+} from './d-cartoon.ts';
+import { DarkHouse } from './d-darkhouse.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-16.md). */
+/**
+ * BRIDGE (builder D): A TEENY-TONE CARTOON, then the film burns. docs/storyboard-16.md › BRIDGE; words in
+ * copy.ts › D_BRIDGE (+ SHARED.facts.sinclair, lifeboats); word times in d-time.ts; the drawings and the
+ * cartoon's renderer in d-cartoon.ts; the dark house in d-darkhouse.ts.
+ *
+ * The cartoon is a white pen line on black (a negative print of a pen drawing), boiling 12 times a second, each
+ * drawing turning into the next. Every beat keys to a sung word:
+ *   TITLE      bridgeOn → "It's"          A TEENY-TONE CARTOON, lettered by hand
+ *   ENGINEER   "It's" → "When"            an engineer at his drafting board, drawn on as we watch; he works happily
+ *   SALARY     "When" → "And"             his pay envelope floats in and slides over his eyes on "salary"; he keeps
+ *                                           drawing blind; — UPTON SINCLAIR, NOVELIST
+ *   DREAM      "And" → "To"               the envelope turns into a thought balloon; on "builds AI" his design glows;
+ *                                           on "dream" he looks up and the balloon fills the screen
+ *   CURE/STARS/SEE "To" → "We"            a medicine bottle that blooms ("cure", "sick"), becomes a rocket climbing
+ *                                           among stars ("reach the stars"), whose trail curls into a galaxy with
+ *                                           cities on its arms ("see what we could be"). Tender, never sarcastic
+ *   SHIPS      "We" → "But"               the galaxy becomes the sea and the Titanic, going down on "sinking"; a
+ *                                           second ship sails in; on "lifeboats" boats pop in all along her deck;
+ *                                           AFTER THE TITANIC: LIFEBOATS FOR EVERYONE ABOARD (1914)
+ *   ONE SHIP   "But" → "no"               stop-time: one ship, alone; AI lettered on her bow on "AI"
+ *   BURN       "no" → BURN_END            the film stops in the gate on "no"; it blisters on "second" and burns
+ *                                           through on "ship" (A's gate burn), the lamp's white, then dark
+ *   DARK HOUSE BURN_END → finalOn         the dark house: the dead screen, smoke curling out of the booth port and
+ *                                           through where the beam was, the red EXIT signs (hand to al-e at 173.98)
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the engineer is drawn on over this long from "It's" */
+const DRAW_ON = 1.3;
+/** the envelope floats in from this long before "salary" and covers his eyes this long after it */
+const ENV_IN = 0.75;
+const ENV_ON = 0.12;
+/** the Sinclair credit shows from "salary" + this, until "And" */
+const SINCLAIR_AFTER = 0.35;
+/** the dream balloon fills the frame over this long from "dream" */
+const BALLOON_FILL = 0.9;
+/** the bottle draws on over this long from "cure"; flowers bloom from "sick" over BLOOM s */
+const BOTTLE_DRAW = 0.45;
+const BLOOM = 0.55;
+/** the bottle becomes the rocket over this long before "reach" … the rocket climbs until "see" */
+const TO_ROCKET = 0.32;
+/** the rocket's trail becomes the galaxy from "see" − this */
+const TO_GALAXY = 0.25;
+/** the galaxy becomes the sea and the Titanic from "We" − this, over SEA_IN s */
+const TO_SEA = 0.15;
+const SEA_IN = 0.55;
+/** the Titanic sinks from "sinking" over SINK s */
+const SINK = 1.25;
+/** the second ship sails in from "build" − SAIL_LEAD over SAIL s; lifeboats pop from "lifeboats", one every POP s */
+const SAIL_LEAD = 0.5;
+const SAIL = 0.85;
+const POP = 0.05;
+/** the lifeboats caption from "lifeboats" + this until "But" − 0.1 */
+const CAPTION_AFTER = 0.25;
+/** the liner becomes the one ship from "But" − this */
+const TO_ONE = 0.3;
+/** the burn: blister from "second" − this; through by "ship" + BURN_THROUGH; the lamp dies by BURN_END */
+const BLISTER_LEAD = 0.05;
+const BURN_THROUGH = 0.25;
+const BURN_END_AFTER_SHIP = 0.42;
+
+let T: DTimes;
+let film: FilmStock;
+let cart: Cartoon;
+let dark: DarkHouse;
+let tBurnEnd = 0;
+
+/** the whole cartoon at time t (prepare): what's on the drawing and how far each part is drawn */
+function drawCartoon(t: number, portrait: boolean) {
+  const c = cart;
+  const E = c.extent();
+  const B = D_BRIDGE;
+  const id = 'alarm/bridge';
+  // ---- TITLE
+  if (t < T.its - 0.1) {
+    const k = clamp01((t - T.bridgeOn) / 0.9);
+    c.text(B.title[0], { x: -1.1, y: 0.15, w: 2.2, h: 0.5 }, { id: `${id}/title`, family: 'Big Shoulders Display', weight: 900, upper: true, outline: true, alpha: Math.min(1, k * 2.5), maxLines: portrait ? 2 : 1, tracking: 0.06 });
+    c.text(B.title[1], { x: -0.9, y: -0.15, w: 1.8, h: 0.2 }, { id: `${id}/title2`, family: 'Fraunces', weight: 500, italic: true, alpha: clamp01(k * 2.5 - 0.6) });
+    c.stroke([{ pts: [[-0.75, 0.08], [-0.2, 0.06], [0.3, 0.09], [0.75, 0.07]] }], { draw: clamp01(k * 2 - 0.3) });
+    return;
+  }
+  // ---- the scene's beats
+  const arm = t * 1.0;
+  const look = minJerk(seg(t, T.dream - 0.35, T.dream + 0.1));
+  const blind = t >= T.salary + ENV_ON - 0.05 && t < T.and6 + 0.1;
+  const fill = minJerk(seg(t, T.dream, T.dream + BALLOON_FILL));
+  const toSea = minJerk(seg(t, T.we8 - TO_SEA, T.we8 - TO_SEA + SEA_IN));
+  // the engineer and his board (he shrinks into the corner as the dream fills the screen; gone at the sea)
+  if (toSea < 1) {
+    const s = lerp(1, 0.42, fill);
+    const ox = lerp(0, portrait ? -0.62 : -1.05, fill), oy = lerp(0, portrait ? -0.95 : -0.62, fill);
+    let man = xf(engineer({ look, arm, blind }), { s, x: ox, y: oy });
+    const des = xf(design(), { s, x: ox, y: oy });
+    const drawK = clamp01((t - T.its + 0.1) / DRAW_ON);
+    const a = 1 - toSea;
+    c.stroke(man, { draw: drawK, stagger: drawK < 1, alpha: a, seed: 1 });
+    // his design on the board glows (a second, brighter pass) on "builds AI"; on "dream" its lines lift away
+    const lift = minJerk(seg(t, T.dream - 0.1, T.dream + 0.7));
+    const glow = Math.exp(-Math.max(0, t - T.aiB) / 0.5) * (t >= T.aiB ? 1 : 0);
+    if (lift < 1) c.stroke(xf(des, { y: lift * 0.9, s: 1 }), { draw: clamp01((t - T.its - 0.5) / 0.8), alpha: a * (1 - lift), seed: 2, w: 1 + glow * 0.8 });
+    // the envelope: floats in, slides over his eyes on "salary", stays; on "And" it lifts and becomes the balloon
+    const inK = minJerk(seg(t, T.salary - ENV_IN, T.salary + ENV_ON));
+    const toBalloon = minJerk(seg(t, T.and6 - 0.05, T.and6 + 0.7));
+    if (t > T.salary - ENV_IN && toBalloon < 1) {
+      const hx = -0.47 * s + ox, hy = 0.355 * s + oy;
+      const ex = lerp(1.35, hx + 0.02, inK), ey = lerp(0.55, hy, inK) + Math.sin(t * 5) * 0.02 * (1 - inK);
+      const env = envelope(ex, ey, 0.34 * s, 0.13 * s, lerp(0.6, -0.08, inK));
+      const bal = balloon(-0.2 * s + ox, 0.82 * s + oy, 0.42 * s, 0.24 * s, -0.4 * s + ox, 0.5 * s + oy, s);
+      c.stroke(morph(env, bal, toBalloon), { seed: 3 });
+      if (toBalloon < 0.3) c.text(B.pay, { x: ex - 0.12 * s, y: ey - 0.045 * s, w: 0.24 * s, h: 0.09 * s }, { id: `${id}/pay`, family: 'Big Shoulders Display', weight: 900, upper: true, alpha: 1 - toBalloon / 0.3 });
+    }
+    // the balloon (after the envelope became it) grows to fill the screen on "dream"
+    if (toBalloon >= 1 && toSea < 1) {
+      const bx = lerp(-0.2 * s + ox, 0.1, fill), by = lerp(0.82 * s + oy, portrait ? 0.15 : 0.1, fill);
+      const rx = lerp(0.42 * s, portrait ? 1.15 : 1.45, fill), ry = lerp(0.24 * s, portrait ? 1.25 : 0.95, fill);
+      c.stroke(balloon(bx, by, rx, ry, ox - 0.2 * s, oy + 0.5 * s, s), { alpha: 1 - toSea, seed: 3 });
+      // the lines that lifted off the board float up into it
+      if (lift > 0 && fill < 1) c.stroke(xf(des, { y: lift * 0.9 }), { alpha: lift * (1 - fill), seed: 2 });
+    }
+  }
+  // ---- the dream: bottle → flowers → rocket and stars → galaxy and cities
+  const inDream = t >= T.cure - 0.1 && t < T.we8 - TO_SEA + SEA_IN;
+  const dreamA = 1 - toSea;
+  let dreamNow: Stroke[] = [];
+  if (inDream) {
+    const toRocket = minJerk(seg(t, T.reach - TO_ROCKET, T.reach + 0.05));
+    const climb = minJerk(seg(t, T.reach, T.see - 0.2));
+    const toGal = minJerk(seg(t, T.see - TO_GALAXY, T.see + 0.3));
+    const by = portrait ? -0.2 : -0.15;
+    const bot = bottle(0.1, by, 0.9);
+    const fl = bloom(0.1, by + 0.2, seg(t, T.sick, T.sick + BLOOM), 0.9);
+    const drawB = clamp01((t - T.cure + 0.05) / BOTTLE_DRAW);
+    const rx = 0.1 + climb * 0.25, ry = by + 0.1 + climb * (portrait ? 0.9 : 0.55);
+    const rk = rocket(rx, ry, 0.9, -0.25 * climb, 1);
+    const gal = galaxy(0.1, portrait ? 0.15 : 0.05, portrait ? 1.0 : 1.2, seg(t, T.see + 0.2, T.be + 0.1), t * 0.15);
+    if (toRocket <= 0) {
+      c.stroke(bot, { draw: drawB, stagger: drawB < 1, alpha: dreamA, seed: 4 });
+      c.stroke(fl, { alpha: dreamA, seed: 5 });
+      dreamNow = [...bot, ...fl];
+    } else if (toGal <= 0) {
+      const m = morph([...bot, ...fl], rk, toRocket);
+      c.stroke(m, { alpha: dreamA, seed: 4 });
+      dreamNow = m;
+    } else {
+      const m = morph(rk, gal, toGal);
+      c.stroke(m, { alpha: dreamA, seed: 4 });
+      dreamNow = m;
+    }
+    // the stars pop on round the rocket on "stars" and stay through the galaxy
+    const nStars = 14;
+    for (let i = 0; i < nStars; i++) {
+      const k = seg(t, T.stars + i * 0.04, T.stars + i * 0.04 + 0.12);
+      if (k <= 0) continue;
+      const a = i * 2.39996;
+      const r = 0.35 + (i % 5) * 0.2;
+      const sx = 0.1 + Math.cos(a) * r * (portrait ? 0.9 : 1.25);
+      const sy = (portrait ? 0.25 : 0.1) + Math.sin(a) * r * (portrait ? 1.1 : 0.7);
+      const pop = k < 1 ? k * (1 + 0.5 * Math.sin(Math.PI * k)) : 1;
+      c.stroke([star(sx, sy, 0.035 * pop, i)], { alpha: dreamA * (1 - toSea), seed: 40 + i });
+    }
+  }
+  // ---- the ships
+  const seaY = portrait ? -0.45 : -0.5;
+  if (t >= T.we8 - TO_SEA) {
+    const waves = sea(seaY, E.x0 - 0.1, E.x1 + 0.1, t * 0.6);
+    const sinkK = minJerk(seg(t, T.sinking, T.sinking + SINK));
+    const titanic = liner(portrait ? 0.0 : -0.15, seaY - sinkK * 0.5, portrait ? 0.62 : 0.8, -sinkK * 0.32);
+    const seaK = toSea;
+    const sail = minJerk(seg(t, T.build - SAIL_LEAD, T.build - SAIL_LEAD + SAIL));
+    const toOne = minJerk(seg(t, T.but9 - TO_ONE, T.but9 + 0.1));
+    const shipS = portrait ? 0.62 : 0.8;
+    const drift = (t - T.build) * 0.02;
+    const shipX = lerp(E.x0 - 1.0, portrait ? 0.0 : 0.05, sail) + Math.max(0, drift) * (1 - toOne);
+    const second = liner(shipX, seaY, shipS);
+    // the sea arrives with the metamorphosis from the dream
+    if (seaK < 1 && dreamNow.length) {
+      c.stroke(morph(dreamNow, [...waves, ...titanic], seaK), { seed: 6 });
+    } else {
+      c.stroke(waves, { seed: 6 });
+      if (sinkK < 1) {
+        c.clipAbove(waves[0].pts);
+        c.stroke(titanic, { seed: 7 });
+        c.unclip();
+      }
+    }
+    // the second ship and her lifeboats
+    if (sail > 0) {
+      c.stroke(second, { seed: 8 });
+      const boats: Stroke[] = [];
+      for (let i = 0; i < 16; i++) {
+        const k = seg(t, T.lifeboats + i * POP, T.lifeboats + i * POP + 0.18) * (1 - toOne);
+        const x = shipX + (-0.42 + i * 0.056) * (shipS / 0.8) * 1.0;
+        boats.push(...lifeboat(x, seaY + 0.305 * shipS, k, shipS / 0.8));
+      }
+      c.stroke(boats, { seed: 9 });
+      // the AI on her bow, drawn on on "AI"
+      const ai = clamp01((t - T.aiS) / 0.3);
+      if (ai > 0) c.text(B.ai, { x: shipX + 0.47 * shipS, y: seaY + 0.05 * shipS, w: 0.24 * shipS, h: 0.14 * shipS }, { id: `${id}/ai`, family: 'Big Shoulders Display', weight: 900, upper: true, outline: false, alpha: ai });
+    }
+    // the 1914 caption
+    const cap = seg(t, T.lifeboats + CAPTION_AFTER, T.lifeboats + CAPTION_AFTER + 0.3) * (1 - seg(t, T.but9 - 0.4, T.but9 - 0.1));
+    if (cap > 0) c.text(SHARED.facts.lifeboats, { x: E.x0 + 0.15, y: portrait ? 0.95 : 0.72, w: E.x1 - E.x0 - 0.3, h: portrait ? 0.32 : 0.2 }, { id: `${id}/lifeboats`, family: 'Fraunces', weight: 500, italic: true, alpha: cap, maxLines: portrait ? 3 : 1 });
+  }
+  // the Sinclair credit
+  const sin = seg(t, T.salary + SINCLAIR_AFTER, T.salary + SINCLAIR_AFTER + 0.3) * (1 - seg(t, T.and6 - 0.3, T.and6));
+  if (sin > 0) c.text(SHARED.facts.sinclair, { x: -1.1, y: portrait ? 0.95 : 0.78, w: 2.2, h: portrait ? 0.16 : 0.14 }, { id: `${id}/sinclair`, family: 'Fraunces', weight: 500, italic: true, alpha: sin });
+}
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D8322A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    await Promise.all([loadFilmFonts(), pressReady()]);
+    T = dTimes(ctx);
+    film = new FilmStock(ctx.group, { seed: 51 });
+    cart = new Cartoon(ctx.group);
+    dark = new DarkHouse(ctx.cin);
+    await dark.ready;
+    ctx.group.add(dark.group);
+    tBurnEnd = T.ship + BURN_END_AFTER_SHIP;
   },
-  lyrics: () => ({ ...REEL }),
+
+  prepare(ctx, t) {
+    if (t >= tBurnEnd) return;
+    // the film stops in the gate on "no": the drawing holds its last frame
+    const tt = Math.min(t, T.no);
+    cart.begin(ctx.cin, tt);
+    drawCartoon(tt, ctx.cin.portrait);
+    cart.end();
+  },
+
+  update(ctx, sub) {
+    const cin = ctx.cin;
+    const t = sub.t;
+    const ft = sub.frameT;
+    cin.scene.background = new THREE.Color(0x000000);
+    if (ft < tBurnEnd) {
+      dark.group.visible = false;
+      cart.shoot(cin);
+      const burnP = clamp01(seg(t, T.second - BLISTER_LEAD, T.ship + BURN_THROUGH));
+      const lamp = 1 - clamp01(seg(t, T.ship + BURN_THROUGH, tBurnEnd));
+      const at = cart.frac([0.15, -0.2]);
+      const look: FilmLook = {
+        tint: 'none', contrast: 1.12, halation: 0.9, cut: T.bridgeOn,
+        freeze: ft >= T.no ? T.no : undefined,
+        burn: burnP > 0 ? { p: burnP, x: at.x, y: at.y, lamp } : null,
+        exposure: 1 - 0.85 * clamp01(seg(t, tBurnEnd - 0.12, tBurnEnd)),
+      };
+      film.look(cin, sub, look);
+    } else {
+      cart.mesh.visible = false;
+      dark.group.visible = true;
+      dark.update(cin, sub, { t0: tBurnEnd, t1: T.finalOn });
+      film.look(cin, sub, { on: false, grade: false } as FilmLook);
+    }
+  },
+
+  lyrics(ctx, t) {
+    const P = ctx.cin.portrait;
+    const L = { ...REEL, width: P ? 0.9 : 0.92, scale: P ? 1 : 0.86 };
+    return { ...L, place: P ? 0.88 : 0.92 };
+  },
 };
 export default section;
+export { House, circle, move };

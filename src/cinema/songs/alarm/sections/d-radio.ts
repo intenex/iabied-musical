@@ -29,8 +29,8 @@ export const STUDIO_AT = new THREE.Vector3(0, 0, 600);
 export const RADIO_AT = new THREE.Vector3(0, 0, -600);
 
 export const STUDIO_CAM = {
-  land: { pos: new THREE.Vector3(0.55, 1.42, 2.6), look: new THREE.Vector3(-0.15, 1.38, -0.4), fov: 36, push: 0.35 },
-  port: { pos: new THREE.Vector3(0.2, 1.4, 3.3), look: new THREE.Vector3(-0.15, 1.5, -0.4), fov: 52, push: 0.4 },
+  land: { pos: new THREE.Vector3(0.3, 1.52, 1.85), look: new THREE.Vector3(0.12, 1.6, -0.6), fov: 42, push: 0.35 },
+  port: { pos: new THREE.Vector3(0.1, 1.55, 2.5), look: new THREE.Vector3(0.05, 1.62, -0.6), fov: 58, push: 0.4 },
 };
 export const RADIO_CAM = {
   land: { pos: new THREE.Vector3(0.18, 1.08, 1.25), look: new THREE.Vector3(0.12, 0.98, 0), fov: 34, push: 0.12 },
@@ -84,15 +84,15 @@ export class Studio {
     // the door at the back right, with the ON AIR lamp over it
     const doorMat = silverMat(cin, 0.26, { rough: 0.4, clearcoat: 0.5, env: 0.05 });
     const door = new THREE.Mesh(new THREE.BoxGeometry(0.95, 2.1, 0.06), doorMat);
-    door.position.set(1.55, 1.05, -1.72);
+    door.position.set(1.05, 1.05, -1.72);
     g.add(door);
-    for (const [x, y] of [[1.55, 1.55], [1.55, 0.6]] as const) {
+    for (const [x, y] of [[1.05, 1.55], [1.05, 0.6]] as const) {
       const panel = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.02), silverMat(cin, 0.3, { rough: 0.4, clearcoat: 0.5, env: 0.05 }));
       panel.position.set(x, y, -1.68);
       g.add(panel);
     }
     const knobD = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), silverMat(cin, 0.8, { metal: 0.9, rough: 0.25, env: 0.5 }));
-    knobD.position.set(1.18, 1.0, -1.66);
+    knobD.position.set(0.68, 1.0, -1.66);
     g.add(knobD);
     // the ON AIR lamp: a box with a glass front lettered ON AIR
     const [lcv, lc] = mkCanvas(512, 160);
@@ -104,14 +104,14 @@ export class Studio {
     this.lampTex = new THREE.CanvasTexture(lcv);
     this.lampTex.colorSpace = THREE.SRGBColorSpace;
     const box = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.22, 0.12), silverMat(cin, 0.15, { rough: 0.4, metal: 0.4, env: 0.2 }));
-    box.position.set(1.55, 2.38, -1.68);
+    box.position.set(1.05, 2.3, -1.68);
     g.add(box);
     this.lampMat = new THREE.MeshBasicMaterial({ map: this.lampTex, color: silver(1).multiplyScalar(0.05) });
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.175), this.lampMat);
-    glass.position.set(1.55, 2.38, -1.618);
+    glass.position.set(1.05, 2.3, -1.618);
     g.add(glass);
     this.lampLight = new THREE.PointLight(0xffffff, 0, 3, 1.5);
-    this.lampLight.position.set(1.55, 2.3, -1.4);
+    this.lampLight.position.set(1.05, 2.2, -1.4);
     g.add(this.lampLight);
     // THE MICROPHONE: a marble block on springs inside a brass ring, on a floor stand
     const mic = new THREE.Group();
@@ -216,8 +216,8 @@ export class Studio {
     this.board.group.position.set(0, 0.78 + 0.33, 0.02);
     this.board.group.rotation.x = -0.08;
     easel.add(this.board.group);
-    easel.position.set(-1.05, 0, -0.55);
-    easel.rotation.y = 0.35;
+    easel.position.set(-0.78, 0, -0.42);
+    easel.rotation.y = 0.32;
     this.group.add(easel);
   }
 
@@ -266,7 +266,7 @@ export class Radio {
     wt.colorSpace = THREE.SRGBColorSpace;
     wt.wrapS = wt.wrapT = THREE.RepeatWrapping;
     wt.repeat.set(4, 2);
-    const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), silverMat(cin, 0.45, { rough: 0.9, env: 0.01, map: wt }));
+    const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), silverMat(cin, 0.3, { rough: 0.9, env: 0.005, map: wt }));
     wall.position.set(0, 1.5, -0.45);
     g.add(wall);
     const rail = new THREE.Mesh(new THREE.BoxGeometry(6, 0.05, 0.03), silverMat(cin, 0.3, { rough: 0.4, clearcoat: 0.5, env: 0.05 }));
@@ -290,14 +290,14 @@ export class Radio {
     const lampBase = new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(0.07, 0), new THREE.Vector2(0.08, 0.02), new THREE.Vector2(0.03, 0.06), new THREE.Vector2(0.055, 0.18), new THREE.Vector2(0.012, 0.3)], 20), silverMat(cin, 0.7, { rough: 0.25, metal: 0.8, env: 0.4 }));
     lampBase.position.set(0.33, 0.715, -0.2);
     g.add(lampBase);
-    const key = new THREE.PointLight(0xffffff, 1.4, 4, 1.5);
+    const key = new THREE.PointLight(0xffffff, 0.9, 3, 1.8);
     key.position.set(0.33, 1.02, -0.12);
     g.add(key);
-    const front = new THREE.SpotLight(0xffffff, 10, 5, 0.5, 0.6, 1.5);
+    const front = new THREE.SpotLight(0xffffff, 4, 5, 0.45, 0.6, 1.5);
     front.position.set(-0.9, 1.9, 1.4);
     front.target.position.set(0, 0.95, -0.1);
     g.add(front, front.target);
-    const rim = new THREE.SpotLight(0xffffff, 8, 4, 0.5, 0.6, 1.5);
+    const rim = new THREE.SpotLight(0xffffff, 5, 4, 0.5, 0.6, 1.5);
     rim.position.set(-0.6, 1.6, -0.4);
     rim.target.position.set(0, 1.0, -0.1);
     g.add(rim, rim.target);

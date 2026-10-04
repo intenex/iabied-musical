@@ -31,8 +31,8 @@ const HZ = 0.14;
 
 /** the town shot's camera (16:9 and 9:16): a boulevard at eye height, looking to the horizon */
 export const TOWN_CAM = {
-  land: { pos: new THREE.Vector3(4, 1.7, 30), look: new THREE.Vector3(-6, 11, -300), fov: 36 },
-  port: { pos: new THREE.Vector3(-2, 1.6, 34), look: new THREE.Vector3(-8, 26, -300), fov: 56 },
+  land: { pos: new THREE.Vector3(4, 1.3, 30), look: new THREE.Vector3(2, 14, -300), fov: 38 },
+  port: { pos: new THREE.Vector3(2, 1.3, 34), look: new THREE.Vector3(0, 30, -300), fov: 58 },
   /** a slow tripod pan (rad) over the shot */
   pan: 0.025,
 };
@@ -206,7 +206,7 @@ export class Town {
     const lampMat = new THREE.MeshBasicMaterial({ color: silver(1).multiplyScalar(3.2) });
     for (let i = 0; i < 8; i++) {
       const s = i % 2 ? 1 : -1;
-      const z = 14 - i * 18;
+      const z = -6 - i * 16;
       const x = 2 + s * 3.8 + z * -0.05;
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 4.2, 8), poleMat);
       pole.position.set(x, 2.1, z);
@@ -276,8 +276,8 @@ export class Town {
         wheel.add(leg);
       }
     }
-    wheel.position.set(-42, R + 2.5, -90);
-    wheel.rotation.y = 0.42;
+    wheel.position.set(-6, R + 2.5, -120);
+    wheel.rotation.y = 0.3;
     g.add(wheel);
     // THE POWER STATION on the horizon (built at its true distance, then the whole horizon group is scaled
     // toward the camera so it sits inside the camera's far plane at the same apparent size)
@@ -426,7 +426,7 @@ export class Wedding {
     g.add(this.glass);
     // the room: a back wall with a draped curtain, a wall lamp, a table with flowers
     const room = new THREE.Group();
-    const backMat = silverMat(cin, 0.62, { rough: 0.9, env });
+    const backMat = silverMat(cin, 0.38, { rough: 0.9, env: 0.005 });
     const back = new THREE.Mesh(new THREE.PlaneGeometry(9, 4), backMat);
     back.position.set(0, 2, -4.2);
     room.add(back);
@@ -449,7 +449,7 @@ export class Wedding {
     const dp = dg.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < dp.count; i++) dp.setZ(i, Math.sin(dp.getX(i) * 14) * 0.06 + Math.sin(dp.getX(i) * 5.3) * 0.03);
     dg.computeVertexNormals();
-    const drape = new THREE.Mesh(dg, silverMat(cin, 0.8, { rough: 0.7, sheen: 0.6, env: 0.03 }));
+    const drape = new THREE.Mesh(dg, silverMat(cin, 0.6, { rough: 0.7, sheen: 0.6, env: 0.02 }));
     drape.position.set(0.25, 1.55, -4.05);
     room.add(drape);
     // a garland of paper flowers along the drape's top
@@ -496,10 +496,10 @@ export class Wedding {
     this.bouquet.add(ribbon);
     g.add(this.bouquet);
     // the room's light (a chandelier off-frame), the flash, the flash's smoke
-    this.roomLight = new THREE.PointLight(0xffffff, 5, 9, 1.8);
+    this.roomLight = new THREE.PointLight(0xffffff, 3, 9, 1.8);
     this.roomLight.position.set(0.6, 2.9, -1.6);
     g.add(this.roomLight);
-    const keyIn = new THREE.SpotLight(0xffffff, 26, 14, 0.6, 0.6, 1.4);
+    const keyIn = new THREE.SpotLight(0xffffff, 18, 14, 0.5, 0.6, 1.4);
     keyIn.position.set(-2.5, 2.6, -0.6);
     keyIn.target.position.set(0.3, 1.2, -2.6);
     g.add(keyIn, keyIn.target);

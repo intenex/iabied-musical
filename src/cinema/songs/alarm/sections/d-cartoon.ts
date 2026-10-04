@@ -1,0 +1,542 @@
+import * as THREE from 'three';
+import type { Cinema } from '../../../cinema.ts';
+import { fitText, drawFitted, type FitOptions } from '../../../kit/fit.ts';
+import { clamp01, lerp } from '../../../kit/anim.ts';
+import { AL } from '../palette.ts';
+
+/**
+ * THE TEENY-TONE CARTOON (builder D, the bridge): a 1908 "fantasmagorie" in the manner of the first animated
+ * cartoons. Drawn in black ink on white paper and printed in NEGATIVE, so the screen shows a white pen line on
+ * black. Its material signatures:
+ *   - BOIL: every drawing is redrawn by hand, so the line shivers 12 times a second (a fresh tremor per drawing,
+ *     smooth along each stroke, the same for every sub-frame of a film frame);
+ *   - DRAW-ON: lines appear as the pen draws them (a stroke grows along its length);
+ *   - METAMORPHOSIS: one drawing turns into the next (strokes resampled and blended point by point);
+ *   - one weight of pen line, round ends, a little blot where the pen rests; lettering by hand (Big Shoulders
+ *     outlines for the title, Fraunces for the captions).
+ * The film stock (al-film) prints it: grain, dust, weave, flicker, the gate burn.
+ *
+ *   const cart = new Cartoon(parent);          // a plane on its own stage; cart.shoot(cin) fills the frame
+ *   prepare: cart.begin(cin, t) → c.stroke(strokes, { draw, alpha }), c.text(...), cart.end()
+ *
+ * Drawing space ("units"): y up, the subject box x ∈ [-1.2, 1.2], y ∈ [-1, 1]; in 16:9 the box fills 90% of
+ * the frame's height (lines may run past it to the frame's edges); in 9:16 it fills 94% of the width and sits a
+ * little above centre. Shapes are polylines [[x, y], …] built with the helpers below.
+ */
+
+export type Pt = [number, number];
+export interface Stroke {
+  pts: Pt[];
+  closed?: boolean;
+  /** line weight multiplier */
+  w?: number;
+}
+
+/** 12 drawings a second (the boil) */
+export const BOIL_FPS = 12;
+const LINE = AL.line;
+
+// ---------------------------------------------------------------- shape helpers (units)
+export function circle(cx: number, cy: number, r: number, n = 40, a0 = 0, a1 = Math.PI * 2, ry = r): Stroke {
+  const pts: Pt[] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * ry]);
+  }
+  return { pts };
+}
+export function line(...pts: Pt[]): Stroke {
+  return { pts };
+}
+/** a smooth curve through points (Catmull-Rom, n samples per span) */
+export function curve(ctrl: Pt[], n = 8, closed = false): Stroke {
+  const m = ctrl.length;
+  if (m < 3) return { pts: ctrl.slice(), closed };
+  const get = (i: number) => (closed ? ctrl[((i % m) + m) % m] : ctrl[Math.max(0, Math.min(m - 1, i))]);
+  const out: Pt[] = [];
+  const spans = closed ? m : m - 1;
+  for (let i = 0; i < spans; i++) {
+    const p0 = get(i - 1), p1 = get(i), p2 = get(i + 1), p3 = get(i + 2);
+    for (let k = 0; k < n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      out.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]);
+    }
+  }
+  if (!closed) out.push(ctrl[m - 1]);
+  else out.push(out[0]);
+  return { pts: out, closed };
+}
+/** move, scale and rotate strokes (about the origin, then offset) */
+export function xf(ss: Stroke[], o: { x?: number; y?: number; s?: number; sx?: number; sy?: number; r?: number }): Stroke[] {
+  const c = Math.cos(o.r ?? 0), s = Math.sin(o.r ?? 0);
+  const kx = (o.sx ?? 1) * (o.s ?? 1), ky = (o.sy ?? 1) * (o.s ?? 1);
+  return ss.map((st) => ({
+    ...st,
+    pts: st.pts.map(([x, y]) => {
+      const X = x * kx, Y = y * ky;
+      return [X * c - Y * s + (o.x ?? 0), X * s + Y * c + (o.y ?? 0)] as Pt;
+    }),
+  }));
+}
+/** resample a stroke to n points evenly along its length */
+export function resample(st: Stroke, n: number): Pt[] {
+  const p = st.pts;
+  if (p.length < 2) return Array.from({ length: n }, () => (p[0] ?? [0, 0]) as Pt);
+  const L: number[] = [0];
+  for (let i = 1; i < p.length; i++) L.push(L[i - 1] + Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]));
+  const tot = L[L.length - 1] || 1;
+  const out: Pt[] = [];
+  let j = 1;
+  for (let i = 0; i < n; i++) {
+    const d = (tot * i) / (n - 1);
+    while (j < L.length - 1 && L[j] < d) j++;
+    const u = (d - L[j - 1]) / Math.max(1e-9, L[j] - L[j - 1]);
+    out.push([lerp(p[j - 1][0], p[j][0], clamp01(u)), lerp(p[j - 1][1], p[j][1], clamp01(u))]);
+  }
+  return out;
+}
+/** the metamorphosis: drawing A becomes drawing B (k 0..1); extra strokes shrink to a point or grow from one */
+export function morph(A: Stroke[], B: Stroke[], k: number, n = 48): Stroke[] {
+  if (k <= 0) return A;
+  if (k >= 1) return B;
+  const m = Math.max(A.length, B.length);
+  const centre = (ss: Stroke[]): Pt => {
+    let x = 0, y = 0, c = 0;
+    for (const s of ss) for (const p of s.pts) (x += p[0]), (y += p[1]), c++;
+    return c ? [x / c, y / c] : [0, 0];
+  };
+  const ca = centre(A), cb = centre(B);
+  const out: Stroke[] = [];
+  // each stroke's own timing staggers a little, so the change ripples through the drawing
+  for (let i = 0; i < m; i++) {
+    const a = A[i] ? resample(A[i], n) : Array.from({ length: n }, () => ca);
+    const b = B[i] ? resample(B[i], n) : Array.from({ length: n }, () => cb);
+    const kk = clamp01((k - 0.25 * (i / m)) / 0.75);
+    const e = kk * kk * (3 - 2 * kk);
+    // the line bulges sideways mid-change, like a drawing caught between drawings
+    const pts = a.map((p, j) => {
+      const q = b[j];
+      const bulge = Math.sin(Math.PI * e) * 0.06 * Math.sin(j * 0.4 + i);
+      return [lerp(p[0], q[0], e) + bulge, lerp(p[1], q[1], e) - bulge * 0.5] as Pt;
+    });
+    out.push({ pts, w: lerp(A[i]?.w ?? 1, B[i]?.w ?? 1, e) });
+  }
+  return out;
+}
+/** a five-pointed star outline */
+export function star(cx: number, cy: number, r: number, rot = 0): Stroke {
+  const pts: Pt[] = [];
+  for (let i = 0; i <= 10; i++) {
+    const a = rot + Math.PI / 2 + (i * Math.PI) / 5;
+    const rr = i % 2 ? r * 0.42 : r;
+    pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]);
+  }
+  return { pts, closed: true };
+}
+
+// ---------------------------------------------------------------- the drawings (units)
+/** the engineer at his drafting board. o.look: 0 = down at the board, 1 = up and away (dreaming); o.arm: pencil phase */
+export function engineer(o: { look?: number; arm?: number; blind?: boolean; smile?: number } = {}): Stroke[] {
+  const look = o.look ?? 0;
+  const ph = o.arm ?? 0;
+  const S: Stroke[] = [];
+  // the floor
+  S.push(line([-1.25, -0.95], [1.25, -0.95]));
+  // the stool
+  S.push(line([-0.82, -0.36], [-0.44, -0.36]));
+  S.push(line([-0.78, -0.36], [-0.86, -0.95]), line([-0.48, -0.36], [-0.4, -0.95]), line([-0.82, -0.68], [-0.44, -0.68]));
+  // his back and seat: a comfortable curve
+  S.push(curve([[-0.66, -0.34], [-0.72, -0.12], [-0.66, 0.08], [-0.55, 0.16]]));
+  // the front of his waistcoat and lap
+  S.push(curve([[-0.42, 0.1], [-0.36, -0.06], [-0.4, -0.22], [-0.5, -0.32]]));
+  // thigh, knee, shin, foot
+  S.push(curve([[-0.6, -0.34], [-0.4, -0.33], [-0.24, -0.34]]), line([-0.24, -0.34], [-0.27, -0.86]), line([-0.3, -0.88], [-0.15, -0.9]));
+  // the head: tilted down to the board (0) or up to the sky (1)
+  const hx = -0.47 + look * 0.02, hy = 0.33 + look * 0.03;
+  const tilt = lerp(-0.25, 0.5, look);
+  S.push(circle(hx, hy, 0.14, 30));
+  // nose (a bump on the side he faces), ear, a curl of hair
+  const nx = hx + Math.cos(tilt) * 0.14, ny = hy + Math.sin(tilt) * 0.14;
+  S.push(curve([[nx - 0.01, ny + 0.03], [nx + 0.06, ny - 0.0], [nx - 0.005, ny - 0.035]], 6));
+  S.push(circle(hx - 0.04, hy - 0.01, 0.03, 12, Math.PI * 0.4, Math.PI * 1.6));
+  S.push(curve([[hx - 0.06, hy + 0.13], [hx - 0.01, hy + 0.2], [hx + 0.03, hy + 0.15], [hx + 0.0, hy + 0.12]], 6));
+  if (!o.blind) {
+    // the eye: a dot looking down at his work, or a happy closed arc looking up
+    const ex = hx + Math.cos(tilt + 0.55) * 0.085, ey = hy + Math.sin(tilt + 0.55) * 0.085;
+    if (look < 0.5) S.push(circle(ex, ey, 0.012, 8));
+    else S.push(circle(ex, ey - 0.005, 0.024, 10, Math.PI * 0.15, Math.PI * 0.85));
+  }
+  // the smile
+  const mx = hx + Math.cos(tilt - 0.5) * 0.09, my = hy + Math.sin(tilt - 0.5) * 0.09;
+  S.push(circle(mx, my + 0.02, 0.035, 10, Math.PI * 1.15, Math.PI * 1.85));
+  // the drawing arm: shoulder, elbow, hand with the pencil, scribbling (a small loop on the board)
+  const hand: Pt = [0.0 + Math.cos(ph * 9) * 0.03 * (1 - look), 0.08 + Math.sin(ph * 7) * 0.02 * (1 - look) + look * 0.06];
+  S.push(curve([[-0.45, 0.08], [-0.25, -0.06], hand], 6));
+  S.push(line(hand, [hand[0] + 0.07, hand[1] + 0.07]));
+  // the drafting board: a tilted board on a post, a lamp hanging over it
+  S.push(...boardOutline());
+  S.push(line([0.45, -0.2], [0.45, -0.95]), line([0.3, -0.95], [0.6, -0.95]), line([0.45, -0.6], [0.3, -0.95]), line([0.45, -0.6], [0.6, -0.95]));
+  S.push(line([0.35, 1.05], [0.35, 0.86]), curve([[0.24, 0.72], [0.3, 0.84], [0.4, 0.84], [0.46, 0.72]], 5), line([0.24, 0.72], [0.46, 0.72]));
+  return S;
+}
+function boardOutline(): Stroke[] {
+  // corners of the tilted board
+  return [{ pts: [[-0.08, -0.2], [0.88, -0.12], [0.8, 0.58], [-0.14, 0.48], [-0.08, -0.2]], closed: true }];
+}
+/** his design on the board: a round "mind" with lines to little nodes (what he's building) */
+export function design(o: { x?: number; y?: number; s?: number } = {}): Stroke[] {
+  const S: Stroke[] = [];
+  const cx = 0.38, cy = 0.17;
+  S.push(circle(cx, cy, 0.11, 24));
+  for (let k = 0; k < 6; k++) {
+    const a = (k / 6) * Math.PI * 2 + 0.3;
+    const x1 = cx + Math.cos(a) * 0.11, y1 = cy + Math.sin(a) * 0.11;
+    const x2 = cx + Math.cos(a) * 0.22, y2 = cy + Math.sin(a) * 0.19;
+    S.push(line([x1, y1], [x2, y2]), circle(x2, y2, 0.02, 8));
+  }
+  S.push(curve([[cx - 0.05, cy + 0.02], [cx, cy + 0.06], [cx + 0.05, cy + 0.0], [cx, cy - 0.05]], 4));
+  return xf(S, { x: o.x ?? 0, y: o.y ?? 0, s: o.s ?? 1 });
+}
+/** the pay envelope (a rectangle, its flap's V); the word is drawn separately */
+export function envelope(cx: number, cy: number, w = 0.34, h = 0.2, r = 0): Stroke[] {
+  const S: Stroke[] = [
+    { pts: [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2], [-w / 2, -h / 2]], closed: true },
+    line([-w / 2, h / 2], [0, 0.02], [w / 2, h / 2]),
+  ];
+  return xf(S, { x: cx, y: cy, r });
+}
+/** a thought balloon: a bumpy cloud of radius r at (cx, cy), and three little puffs trailing to (tx, ty) */
+export function balloon(cx: number, cy: number, r: number, ry: number, tx: number, ty: number, puffs = 1): Stroke[] {
+  const pts: Pt[] = [];
+  const n = 11;
+  for (let i = 0; i < n; i++) {
+    const a0 = (i / n) * Math.PI * 2;
+    const a1 = ((i + 1) / n) * Math.PI * 2;
+    for (let k = 0; k <= 8; k++) {
+      const a = lerp(a0, a1, k / 8);
+      const bump = Math.sin((k / 8) * Math.PI) * 0.12;
+      pts.push([cx + Math.cos(a) * r * (1 + bump), cy + Math.sin(a) * ry * (1 + bump)]);
+    }
+  }
+  const S: Stroke[] = [{ pts, closed: true }];
+  for (let k = 0; k < 3; k++) {
+    const u = (k + 1) / 4;
+    const px = lerp(tx, cx + (tx - cx) * 0.0 - Math.sign(cx - tx) * r * 0.7, 1 - u);
+    const py = lerp(ty, cy - ry * 0.8, 1 - u);
+    S.push(circle(lerp(tx, px, 0.5 + 0.5 * u), lerp(ty, py, 0.5 + 0.5 * u), (0.02 + 0.02 * k) * puffs, 12));
+  }
+  return S;
+}
+/** a medicine bottle (a cross on its label) */
+export function bottle(cx: number, cy: number, s = 1): Stroke[] {
+  const S: Stroke[] = [
+    curve([[-0.05, 0.2], [-0.05, 0.12], [-0.16, 0.04], [-0.17, -0.4], [-0.12, -0.46], [0.12, -0.46], [0.17, -0.4], [0.16, 0.04], [0.05, 0.12], [0.05, 0.2]], 6),
+    line([-0.065, 0.2], [0.065, 0.2], [0.06, 0.28], [-0.06, 0.28], [-0.065, 0.2]),
+    { pts: [[-0.11, -0.28], [0.11, -0.28], [0.11, -0.04], [-0.11, -0.04], [-0.11, -0.28]], closed: true },
+    line([0, -0.23], [0, -0.09]),
+    line([-0.07, -0.16], [0.07, -0.16]),
+  ];
+  return xf(S, { x: cx, y: cy, s });
+}
+/** flowers blooming from (x, y): stems that grow by k (0..1), each with a flower */
+export function bloom(x: number, y: number, k: number, s = 1): Stroke[] {
+  const S: Stroke[] = [];
+  const stems: [number, number, number][] = [[-0.32, 0.46, -0.5], [-0.12, 0.62, -0.15], [0.1, 0.66, 0.15], [0.3, 0.5, 0.5], [0.0, 0.38, 0.0]];
+  stems.forEach(([dx, dy, lean], i) => {
+    const kk = clamp01(k * 1.4 - i * 0.08);
+    if (kk <= 0) return;
+    const tip: Pt = [x + dx * kk * s, y + dy * kk * s];
+    S.push(curve([[x, y], [x + dx * 0.3 * kk * s + lean * 0.05, y + dy * 0.5 * kk * s], tip], 6));
+    const r = 0.06 * s * clamp01(kk * 1.6 - 0.4);
+    if (r > 0.004) {
+      S.push(circle(tip[0], tip[1], r * 0.35, 10));
+      for (let p = 0; p < 6; p++) {
+        const a = (p / 6) * Math.PI * 2 + i;
+        S.push(circle(tip[0] + Math.cos(a) * r * 0.8, tip[1] + Math.sin(a) * r * 0.8, r * 0.45, 10));
+      }
+    }
+    // a leaf on each stem
+    if (kk > 0.5) S.push(circle(x + dx * 0.45 * s + 0.03 * Math.sign(dx || 1), y + dy * 0.4 * s, 0.04 * s, 10, 0, Math.PI * 2, 0.018 * s));
+  });
+  return S;
+}
+/** a rocket of the old pictures: an ogive nose, a round body with a porthole, three fins; its trail of puffs below */
+export function rocket(cx: number, cy: number, s = 1, r = 0, trail = 1): Stroke[] {
+  const S: Stroke[] = [
+    curve([[-0.07, -0.22], [-0.08, 0.05], [-0.05, 0.2], [0, 0.3], [0.05, 0.2], [0.08, 0.05], [0.07, -0.22]], 6),
+    line([-0.07, -0.22], [0.07, -0.22]),
+    circle(0, 0.06, 0.03, 12),
+    line([-0.07, -0.1], [-0.15, -0.26], [-0.07, -0.22]),
+    line([0.07, -0.1], [0.15, -0.26], [0.07, -0.22]),
+    line([0, -0.22], [0, -0.29]),
+  ];
+  const T: Stroke[] = [];
+  for (let k = 0; k < 6 * trail; k++) T.push(circle((k % 2 ? 1 : -1) * 0.02 * k, -0.34 - k * 0.1, 0.03 + k * 0.012, 12));
+  return xf([...S, ...T], { x: cx, y: cy, s, r });
+}
+/** a spiral galaxy with little cities along its arms (k: how many cities have appeared, 0..1) */
+export function galaxy(cx: number, cy: number, R: number, k: number, spin = 0): Stroke[] {
+  const S: Stroke[] = [];
+  for (let arm = 0; arm < 2; arm++) {
+    const pts: Pt[] = [];
+    for (let i = 0; i <= 60; i++) {
+      const u = i / 60;
+      const a = spin + arm * Math.PI + u * Math.PI * 2.4;
+      const rr = R * (0.12 + 0.88 * u);
+      pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr * 0.6]);
+    }
+    S.push({ pts });
+  }
+  S.push(circle(cx, cy, R * 0.1, 16, 0, Math.PI * 2, R * 0.07));
+  // cities along the arms: a skyline (towers, a dome, a spire) sitting on the arm
+  const n = 10;
+  for (let i = 0; i < n; i++) {
+    if (i / n >= k) break;
+    const arm = i % 2;
+    const u = 0.25 + 0.7 * ((i * 0.37) % 1);
+    const a = spin + arm * Math.PI + u * Math.PI * 2.4;
+    const rr = R * (0.12 + 0.88 * u);
+    const x = cx + Math.cos(a) * rr, y = cy + Math.sin(a) * rr * 0.6;
+    const w = 0.05 + 0.03 * ((i * 0.53) % 1);
+    S.push(line([x - w, y], [x - w, y + 0.03], [x - w * 0.5, y + 0.03], [x - w * 0.5, y + 0.06], [x, y + 0.06], [x, y + 0.035], [x + w * 0.6, y + 0.035], [x + w * 0.6, y + 0.02], [x + w, y + 0.02], [x + w, y]));
+    S.push(circle(x - w * 0.25, y + 0.06, 0.015, 8, 0, Math.PI));
+  }
+  return S;
+}
+/** the sea: a wavy horizon across the whole frame at height y, with a few crests (x0..x1 in units) */
+export function sea(y: number, x0: number, x1: number, phase = 0): Stroke[] {
+  const pts: Pt[] = [];
+  const n = 90;
+  for (let i = 0; i <= n; i++) {
+    const x = lerp(x0, x1, i / n);
+    pts.push([x, y + Math.sin(x * 9 + phase) * 0.012 + Math.sin(x * 23 + phase * 1.7) * 0.005]);
+  }
+  const S: Stroke[] = [{ pts }];
+  for (let k = 0; k < 9; k++) {
+    const x = lerp(x0, x1, (k + 0.5) / 9) + Math.sin(k * 3.1 + phase * 0.3) * 0.05;
+    const yy = y - 0.08 - (k % 3) * 0.07;
+    S.push(curve([[x - 0.06, yy], [x - 0.02, yy + 0.025], [x + 0.02, yy + 0.015]], 5));
+  }
+  return S;
+}
+/**
+ * a liner in profile (bow to the right): the hull, the deck line, a row of portholes, `funnels` raked funnels
+ * with bands, two masts and the wire between. Unit length ≈ 1.6 at s = 1; (cx, cy) = the waterline's centre.
+ */
+export function liner(cx: number, cy: number, s = 1, r = 0, funnels = 4): Stroke[] {
+  const S: Stroke[] = [];
+  // the hull: a long low shape, a raked bow (right) and a counter stern (left)
+  S.push(curve([[-0.78, 0.2], [-0.82, 0.08], [-0.76, 0.0], [0.7, 0.0], [0.8, 0.12], [0.84, 0.24]], 8));
+  S.push(line([-0.78, 0.2], [0.84, 0.24]));
+  // the superstructure and the boat deck
+  S.push(line([-0.5, 0.21], [-0.5, 0.29], [0.48, 0.3], [0.48, 0.225]));
+  // portholes
+  for (let i = 0; i < 16; i++) S.push(circle(-0.66 + i * 0.088, 0.1, 0.011, 6));
+  // the funnels (raked aft), each with a band at the top
+  for (let i = 0; i < funnels; i++) {
+    const fx = -0.3 + i * 0.22;
+    S.push(line([fx, 0.3], [fx - 0.03, 0.56], [fx + 0.07, 0.56], [fx + 0.1, 0.3]));
+    S.push(line([fx - 0.026, 0.5], [fx + 0.074, 0.5]));
+  }
+  // masts and the wire between
+  S.push(line([-0.62, 0.21], [-0.66, 0.74]), line([0.62, 0.23], [0.6, 0.72]), line([-0.66, 0.74], [0.6, 0.72]));
+  return xf(S, { x: cx, y: cy, s, r });
+}
+/** a lifeboat hanging at the boat deck (a small hull under two davits) at deck x, appearing with pop k (0..1+) */
+export function lifeboat(x: number, y: number, k: number, s = 1): Stroke[] {
+  if (k <= 0) return [];
+  const sc = s * (k < 1 ? k * (1 + 0.35 * Math.sin(Math.PI * k)) : 1);
+  const S: Stroke[] = [
+    curve([[-0.045, 0.03], [-0.04, 0.0], [0.04, 0.0], [0.045, 0.03]], 4),
+    line([-0.045, 0.03], [0.045, 0.03]),
+    line([-0.04, 0.03], [-0.045, 0.08], [-0.03, 0.09]),
+    line([0.04, 0.03], [0.045, 0.08], [0.03, 0.09]),
+  ];
+  return xf(S, { x, y, s: sc });
+}
+
+// ---------------------------------------------------------------- the renderer
+const CART_STAGE = new THREE.Vector3(0, -5200, 0);
+
+export class Cartoon {
+  readonly mesh: THREE.Mesh;
+  readonly canvas = document.createElement('canvas');
+  private tex: THREE.CanvasTexture;
+  private c!: CanvasRenderingContext2D;
+  private S = 1;
+  private cx = 0;
+  private cy = 0;
+  private k = 1;
+  private fi = 0;
+  readonly at = CART_STAGE.clone();
+
+  constructor(parent: THREE.Object3D) {
+    this.canvas.width = 1920;
+    this.canvas.height = 1080;
+    this.tex = new THREE.CanvasTexture(this.canvas);
+    this.tex.colorSpace = THREE.SRGBColorSpace;
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.tex, color: new THREE.Color(1.15, 1.15, 1.15) }));
+    this.mesh.position.copy(this.at);
+    parent.add(this.mesh);
+  }
+
+  /** start a drawing for time t (prepare): clears to black and sets the boil's drawing index */
+  begin(cin: Cinema, t: number) {
+    const w = Math.round(cin.W), h = Math.round(cin.H);
+    const kk = Math.max(1, 1920 / Math.max(w, h));
+    const W = Math.round(w * kk), H = Math.round(h * kk);
+    if (this.canvas.width !== W || this.canvas.height !== H) {
+      this.canvas.width = W;
+      this.canvas.height = H;
+    }
+    this.mesh.scale.set((2 * w) / h, 2, 1);
+    const c = (this.c = this.canvas.getContext('2d')!);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.fillStyle = '#000';
+    c.fillRect(0, 0, W, H);
+    const portrait = H > W;
+    if (portrait) {
+      this.S = (W * 0.94) / 2.4;
+      this.cx = W / 2;
+      this.cy = H * 0.44;
+    } else {
+      this.S = (H * 0.9) / 2;
+      this.cx = W / 2;
+      this.cy = H * 0.46;
+    }
+    this.k = Math.min(W, H) / 1080;
+    this.fi = Math.floor(t * BOIL_FPS + 1e-6);
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.strokeStyle = LINE;
+    c.fillStyle = LINE;
+    return c;
+  }
+  /** units → canvas px */
+  px(p: Pt): [number, number] {
+    return [this.cx + p[0] * this.S, this.cy - p[1] * this.S];
+  }
+  /** the frame's extent in units (for things that run to the edges) */
+  extent() {
+    const W = this.canvas.width, H = this.canvas.height;
+    return { x0: -this.cx / this.S, x1: (W - this.cx) / this.S, y0: -(H - this.cy) / this.S, y1: this.cy / this.S };
+  }
+  /** the boil: a smooth tremor along each stroke, fresh for every drawing */
+  private jit(si: number, j: number, amp: number): Pt {
+    const f = this.fi;
+    const n = (a: number) => Math.sin(a * 12.9898 + f * 78.233 + si * 37.719) * 43758.5453 % 1;
+    const s1 = j * 0.07;
+    const i0 = Math.floor(s1), u = s1 - i0, e = u * u * (3 - 2 * u);
+    const nx = lerp(n(i0 * 1.3 + 0.1), n((i0 + 1) * 1.3 + 0.1), e);
+    const ny = lerp(n(i0 * 1.7 + 5.3), n((i0 + 1) * 1.7 + 5.3), e);
+    return [nx * amp, ny * amp];
+  }
+  /**
+   * draw strokes: draw 0..1 grows each stroke along its length (the pen drawing it), all at once or `stagger`ed
+   * one after another; alpha fades; boil = tremor amplitude in units (0.006 ≈ 3 px)
+   */
+  stroke(ss: Stroke[], o: { draw?: number; stagger?: boolean; alpha?: number; boil?: number; w?: number; seed?: number } = {}) {
+    const c = this.c;
+    const draw = o.draw ?? 1;
+    if (draw <= 0 || (o.alpha ?? 1) <= 0) return;
+    c.save();
+    c.globalAlpha = o.alpha ?? 1;
+    const amp = o.boil ?? 0.006;
+    const n = ss.length;
+    ss.forEach((st, si) => {
+      const kk = o.stagger ? clamp01(draw * n - si) : draw;
+      if (kk <= 0 || st.pts.length < 2) return;
+      // length so far
+      const pts = st.pts;
+      let tot = 0;
+      for (let i = 1; i < pts.length; i++) tot += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+      const lim = tot * kk;
+      c.lineWidth = 3.1 * this.k * (st.w ?? 1) * (o.w ?? 1) * (0.92 + 0.16 * ((this.fi * 7 + si * 13) % 5) / 5);
+      c.beginPath();
+      let run = 0;
+      const seed = (o.seed ?? 0) * 101 + si;
+      const p0 = this.jit(seed, 0, amp);
+      const [x0, y0] = this.px([pts[0][0] + p0[0], pts[0][1] + p0[1]]);
+      c.moveTo(x0, y0);
+      for (let i = 1; i < pts.length; i++) {
+        const seglen = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+        let p = pts[i];
+        if (run + seglen > lim) {
+          const u = (lim - run) / Math.max(1e-9, seglen);
+          p = [lerp(pts[i - 1][0], pts[i][0], u), lerp(pts[i - 1][1], pts[i][1], u)];
+        }
+        const j = this.jit(seed, i, amp);
+        const [x, y] = this.px([p[0] + j[0], p[1] + j[1]]);
+        c.lineTo(x, y);
+        run += seglen;
+        if (run >= lim) break;
+      }
+      c.stroke();
+      // a little blot where the pen rests at the end of a stroke being drawn
+      if (kk < 1) {
+        const last = c.lineWidth * 0.9;
+        const cur = this.px(pts[Math.min(pts.length - 1, Math.max(1, Math.round(kk * (pts.length - 1))))]);
+        c.beginPath();
+        c.arc(cur[0], cur[1], last, 0, Math.PI * 2);
+        c.fill();
+      }
+    });
+    c.restore();
+  }
+  /** hand lettering: text fitted into a box (units), filled or outlined, boiling with the drawing */
+  text(text: string, box: { x: number; y: number; w: number; h: number }, o: Partial<FitOptions> & { outline?: boolean; alpha?: number; id: string }) {
+    const c = this.c;
+    const [x, y] = this.px([box.x, box.y + box.h]);
+    const w = box.w * this.S, h = box.h * this.S;
+    const r = fitText(c, text, { x, y, w, h }, { family: 'Fraunces', weight: 500, maxSize: h, minSize: 10, align: 'center', ...o, id: o.id });
+    c.save();
+    c.globalAlpha = o.alpha ?? 1;
+    const j = this.jit(991, 0, 0.004);
+    c.translate(j[0] * this.S, j[1] * this.S);
+    if (o.outline) {
+      c.lineWidth = 2.4 * this.k;
+      c.strokeStyle = LINE;
+      const saveFill = c.fillStyle;
+      c.fillStyle = 'rgba(0,0,0,0)';
+      drawFitted(c, r, true);
+      c.fillStyle = saveFill;
+    } else drawFitted(c, r);
+    c.restore();
+    return r;
+  }
+  /** keep drawing only above a curve (the sea hides what's sunk): call clipAbove, draw, then unclip */
+  clipAbove(pts: Pt[]) {
+    const c = this.c;
+    c.save();
+    const W = this.canvas.width;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.lineTo(W, 0);
+    for (let i = pts.length - 1; i >= 0; i--) {
+      const [x, y] = this.px(pts[i]);
+      c.lineTo(x, y);
+    }
+    c.closePath();
+    c.clip();
+  }
+  unclip() {
+    this.c.restore();
+  }
+  /** finish the drawing (upload) */
+  end() {
+    this.tex.needsUpdate = true;
+  }
+  /** the camera on the cartoon so it fills the frame */
+  shoot(cin: Cinema) {
+    this.mesh.visible = true;
+    const fov = 30;
+    const d = 1 / Math.tan((fov * Math.PI) / 360);
+    cin.shot(this.at.clone().add(new THREE.Vector3(0, 0, d)), this.at, { fov, aperture: 0, focus: d });
+  }
+  /** a point (units) as a fraction of the frame (0..1, y down): for the gate burn's centre */
+  frac(p: Pt) {
+    const [x, y] = this.px(p);
+    return { x: x / this.canvas.width, y: y / this.canvas.height };
+  }
+}
