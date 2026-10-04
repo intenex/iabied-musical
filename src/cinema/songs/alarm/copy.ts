@@ -170,4 +170,40 @@ export const SHARED = {
 
 // ============================================================== D · V3 + TODAY + BRIDGE (builder D)
 
+/**
+ * THE PRESS (heroes/al-press.ts): the words printed on THE EVENING UNDERSTATEMENT's pages around whatever headline
+ * a section gives it (the masthead and motto are SHARED.press). Seen whenever a page is on screen: v1 ≈35 s (A),
+ * today 135.9–139.9 s (D). The column heads and the body are small (the page's texture, read only in a hold), but
+ * every one is a real-looking item in the paper's deadpan voice.
+ */
+export const PRESS = {
+  /** the two boxes beside the masthead ("ears") */
+  ears: ['WEATHER: FAIR, WITH A TEENY CHANCE OF FIRE', 'LATE CITY EDITION · NOTHING TO WORRY ABOUT'],
+  /** the date line's left and right parts (the centre is the page's own date) */
+  volume: 'VOL. LXXI · No. 23,904',
+  price: 'TWO CENTS',
+  /** column heads for the filler columns (Big Shoulders caps), cycled */
+  heads: [
+    'EXPERTS URGE CALM',
+    'BAND PLAYS ON',
+    'CITY HALL: NO CAUSE FOR ALARM',
+    'SMOKE REPORTED; SMOKE DENIED',
+    'LOCAL MAN STAYS POSITIVE',
+    'BULLETIN: ALL QUIET',
+  ],
+  /** the body text of the filler columns (Fraunces), cycled sentence by sentence */
+  body: [
+    'Officials said on Tuesday there was no cause for alarm, and promised to say so again tomorrow, a little more quietly.',
+    'A spokesman described the smell of smoke as “a matter of opinion” and asked the public to keep its voice down.',
+    'The orchestra was praised for playing on.',
+    'Residents were advised to remain calm, remain seated, and remain where they were.',
+    'Asked whether anything was the matter, the committee said it would form a committee.',
+    'Weather: fair and mild, with a teeny chance of fire toward evening.',
+    'A reader writes to ask why everyone is whispering. The editors regret they could not hear the question.',
+    'Nobody wished to be thought excitable.',
+  ],
+  /** a photo's caption when a section gives none */
+  caption: 'Photograph by our staff.',
+};
+
 // ============================================================== E · FINAL + OUTRO (builder E)
