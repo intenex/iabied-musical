@@ -21,6 +21,8 @@ export interface TagSpec {
 
 /** the safe margin to the frame edge (docs/08-quality-bar.md: ≥ 64 px) */
 const SAFE = 72;
+/** the lyric band (v2's lyrics sit low): a plate never comes below this fraction of the frame's height */
+const LYRIC_TOP = { landscape: 0.76, portrait: 0.77 };
 
 export function tagSize(cin: Cinema, spec: TagSpec) {
   const w = cin.portrait ? Math.min(cin.W - 2 * SAFE, 620) : Math.min(cin.W * 0.3, 560);
@@ -33,7 +35,8 @@ export function drawTag(cin: Cinema, spec: TagSpec, pin: { x: number; y: number 
   const c = cin.hud;
   const { w, h } = tagSize(cin, spec);
   const cx = Math.max(SAFE + w / 2, Math.min(cin.W - SAFE - w / 2, plate.x));
-  const cy = Math.max(SAFE + h / 2, Math.min(cin.H - SAFE - h / 2, plate.y));
+  const floor = cin.H * (cin.portrait ? LYRIC_TOP.portrait : LYRIC_TOP.landscape) - h / 2 - 12;
+  const cy = Math.max(SAFE + h / 2, Math.min(floor, plate.y));
   const drop = Math.min(1, a * 2.2);
   const wire = Math.max(0, Math.min(1, (a - 0.35) / 0.5));
   const kind = spec.kind ?? 'black';

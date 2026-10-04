@@ -28,7 +28,8 @@ import { PC_CORE } from '../songs/pc/copy.ts';
  * plain numbers chosen by the caller from its own word times (pure functions of time; no stored history).
  *   power     reaction strength: 0 cold · 1 normal running · 2–3 climbing · 6+ runaway. Drives the spark
  *             density and the heat map (the local reaction = power × the brakes and boosts below)
- *   bias      where the reaction pools vertically: −1 at the BOTTOM (that night: xenon on top) · 0 even · +1 top
+ *   bias      where the reaction pools vertically: −1 at the BOTTOM (that night: xenon on top; the bottom quarter
+ *             glows like embers even at low power) · 0 even · +1 top
  *   glow      how strongly the graphite shows the heat map (0 plain graphite · 1 default · 2 bright)
  *   whiteHot  0..1 a white-hot front climbing from the bottom (1 = the whole core white; the drop)
  *   water     cooling water left in the fuel channels: 1 full (the brake is ON) … 0 boiled away (brake OFF).
@@ -41,7 +42,8 @@ import { PC_CORE } from '../songs/pc/copy.ts';
  *             (CORE.rods.length, left to right). Rods behind the face follow `rodsBack` (default: the mean)
  *   rodsBack  insertion of the rods seen in the back rows above the plate (default: mean of `rods`)
  *   flare     strength of the red tips' speed-up (1 default; the sparks and glow around a tip flare)
- *   xenon     0..1 the grey xenon blanket across the TOP of the core (swallows sparks there)
+ *   xenon     0..1 the grey xenon blanket across the TOP third of the core: thick felt-grey with a soft billowing
+ *             lower edge; the sparks die out inside it
  *   plate     { lift (cm up), tilt (rad, about x: turning over), roll (rad, about z) } of the upper plate and
  *             everything on it (guide tubes, gantry)
  *   pop       0..1 the guide tubes / channel tops jump loose from the plate (staggered, deterministic)
@@ -49,7 +51,10 @@ import { PC_CORE } from '../songs/pc/copy.ts';
  *   shake     cm of jitter on the whole model (deterministic in t)
  *   sparks    spark density multiplier (1 default; 0 none)
  *   glass     0..1 the glass case (1 on; fade it for macro shots)
- *   lit       0..1 the model's own label lamp and brass gleam (the room's lights failing: 0)
+ *   lit       0..1 the case light, the brass plate's gleam, the water's and xenon's own light (the room's lights
+ *             failing: 0)
+ *   frame     0..1 the drive gantry over the plate (brass posts, rail, drums) and the glass guide tubes; 0 hides
+ *             them (the case's own posts go with glass 0)
  *
  * Reading the model (core-local cm; turn into world with core.group.localToWorld(v.clone())):
  *   CORE                         every dimension (R, H, y0, y1, pitch, channel x positions, fuel/rod channel lists)
@@ -146,6 +151,8 @@ export interface CoreState {
   sparks: number;
   glass: number;
   lit: number;
+  /** 0 hides the drive gantry over the plate (its brass posts, rail, drums) and the glass guide tubes */
+  frame: number;
 }
 export const CORE_DEFAULT: CoreState = {
   power: 1,
@@ -164,9 +171,12 @@ export const CORE_DEFAULT: CoreState = {
   sparks: 1,
   glass: 1,
   lit: 1,
+  frame: 1,
 };
 
 // ---------------------------------------------------------------- the physics of the picture (tweakables)
+/** the museum case light's intensity at lit = 1 (candela, for the model at metre scale 0.01) */
+const CASE_LIGHT = 3.2;
 /** the heat map's level for a given reaction (1 = running normally shows a dull ember red) */
 const HEAT_SHOWN = 0.62;
 /** how much full water brakes the reaction next to a fuel channel (0..1) */
@@ -235,12 +245,44 @@ export function rodY(u: number) {
 }
 
 // ---------------------------------------------------------------- textures
+/** the water in a channel, as a model maker paints clear resin: deeper blue below, lighter toward the surface, with
+ *  faint wavering caustic lines (tiled vertically; scrolled slowly so it shimmers) */
+function waterTex() {
+  const W = 64, H = 512;
+  const [cv, c] = mkCanvas(W, H);
+  c.fillStyle = '#5d95c6';
+  c.fillRect(0, 0, W, H);
+  // across the channel: darker at the edges (the curve of the bore), a soft highlight off-centre
+  const g = c.createLinearGradient(0, 0, W, 0);
+  g.addColorStop(0, 'rgba(10,30,60,0.45)');
+  g.addColorStop(0.3, 'rgba(255,255,255,0.10)');
+  g.addColorStop(0.42, 'rgba(255,255,255,0.22)');
+  g.addColorStop(0.6, 'rgba(0,0,0,0)');
+  g.addColorStop(1, 'rgba(10,30,60,0.5)');
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  // caustic lines: thin bright wavering threads running up
+  c.lineWidth = 1.3;
+  for (let k = 0; k < 9; k++) {
+    c.strokeStyle = `rgba(220,240,255,${0.12 + 0.18 * h2(k, 71)})`;
+    c.beginPath();
+    const x0 = 6 + h2(k, 72) * (W - 12);
+    for (let y = 0; y <= H; y += 8) {
+      const x = x0 + Math.sin((y / H) * Math.PI * 2 * (2 + Math.floor(h2(k, 73) * 3)) + k) * (3 + 4 * h2(k, 74));
+      if (y === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    c.stroke();
+  }
+  return mkTexture(cv, true, true);
+}
+
 /** machined graphite: fine horizontal tool marks, faint mottling (albedo + roughness) */
 function graphiteTex() {
   const W = 512, H = 512;
   const [cv, c] = mkCanvas(W, H);
   const [rv, r] = mkCanvas(W, H);
-  c.fillStyle = '#3a3c3f';
+  c.fillStyle = '#4c5054';
   c.fillRect(0, 0, W, H);
   r.fillStyle = '#8c8c8c';
   r.fillRect(0, 0, W, H);
@@ -345,10 +387,11 @@ function plateLabelTex() {
 
 // ---------------------------------------------------------------- the heat glow on graphite
 const HEAT_W = 64, HEAT_H = 40;
-function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: { uGlow: THREE.IUniform }) {
+function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: { uGlow: THREE.IUniform; uEmber: THREE.IUniform }) {
   mat.onBeforeCompile = (s) => {
     s.uniforms.uHeat = { value: heat };
     s.uniforms.uGlow = u.uGlow;
+    s.uniforms.uEmber = u.uEmber;
     s.uniforms.uY0 = { value: CORE.y0 };
     s.uniforms.uHt = { value: CORE.H };
     s.uniforms.uR = { value: CORE.R };
@@ -365,7 +408,7 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
         vObjN = normal;`,
       );
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uHeat; uniform float uGlow; varying vec2 vHeatUV; varying vec3 vObjN;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uHeat; uniform float uGlow, uEmber; varying vec2 vHeatUV; varying vec3 vObjN;')
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
@@ -377,10 +420,15 @@ function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: 
           // vertical joints between columns least (they read as stripes)
           // the face itself only glows once it runs hot (above ~2); the joints between blocks always show embers
           float hf = smoothstep(1.8, 3.6, hh);
-          float w = abs(on.z) > 0.7 ? 0.04 + 0.7 * hf : abs(on.y) > 0.7 ? 1.0 : abs(on.x) > 0.9 ? 0.1 + 0.55 * hf : 1.0;
-          vec3 c1 = vec3(0.35, 0.03, 0.0), c2 = vec3(1.0, 0.33, 0.10), c3 = vec3(1.0, 0.86, 0.55), c4 = vec3(1.0, 0.97, 0.88);
-          vec3 hc = hh < 1.0 ? mix(vec3(0.0), c1, hh) : hh < 2.0 ? mix(c1, c2, hh - 1.0) : hh < 3.0 ? mix(c2, c3, hh - 2.0) : mix(c3, c4, clamp(hh - 3.0, 0.0, 1.0));
-          float amp = hh < 3.0 ? 1.0 : 1.0 + (hh - 3.0) * 6.0;
+          // white-hot: the joints and grooves stay a shade darker than the face, so the blocks keep their form
+          float hw = smoothstep(3.4, 5.0, hh);
+          // the reaction pooled low (bias < 0): the face itself shows a dim ember glow where it's pooled
+          float ember = uEmber * smoothstep(0.05, 0.6, hh);
+          float w = abs(on.z) > 0.9 ? 0.04 + 0.7 * hf + 0.5 * ember + 0.3 * hw : abs(on.y) > 0.7 ? mix(1.0, 0.45, hw) : abs(on.x) > 0.9 ? mix(0.1 + 0.55 * hf, 0.35, hw) : mix(1.0, 0.5, hw);
+          // ember red → orange → amber; white only when it's really running away (above ~3.5)
+          vec3 c1 = vec3(0.35, 0.03, 0.0), c2 = vec3(1.0, 0.3, 0.07), c3 = vec3(1.0, 0.6, 0.18), c4 = vec3(1.0, 0.95, 0.82);
+          vec3 hc = hh < 1.0 ? mix(vec3(0.0), c1, hh) : hh < 2.0 ? mix(c1, c2, hh - 1.0) : hh < 3.2 ? mix(c2, c3, (hh - 2.0) / 1.2) : mix(c3, c4, clamp((hh - 3.2) / 1.3, 0.0, 1.0));
+          float amp = hh < 3.2 ? 1.0 : 1.0 + (hh - 3.2) * 5.0;
           totalEmissiveRadiance += hc * amp * w * uGlow;
         }`,
       );
@@ -480,6 +528,28 @@ const STEAM_FRAG = /* glsl */ `
     gl_FragColor = vec4(vec3(0.9, 0.93, 0.96) * (0.75 + 0.45 * wisp), clamp(a, 0.0, 0.8));
   }`;
 
+// ---------------------------------------------------------------- xenon (a grey felt blanket on top)
+const XENON_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const XENON_FRAG = /* glsl */ `
+  uniform float uAmt, uT, uLit, uEdge;
+  varying vec2 vUv;
+  float hs(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float vn(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
+    return mix(mix(hs(i), hs(i+vec2(1,0)), u.x), mix(hs(i+vec2(0,1)), hs(i+vec2(1,1)), u.x), u.y); }
+  float fbm(vec2 p){ float a = 0.5, s = 0.0; for (int k = 0; k < 5; k++) { s += a * vn(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
+  void main(){
+    // the lower edge (uEdge of the plane up from its bottom) billows slowly; above it the blanket is thick
+    float e = uEdge + 0.12 * (fbm(vec2(vUv.x * 5.0, uT * 0.07)) - 0.5) + 0.04 * sin(vUv.x * 9.0 + uT * 0.4);
+    float cov = smoothstep(e - 0.14, e + 0.1, vUv.y);
+    // felt: matted fibres (stretched noise) and a soft cloudy body
+    float fib = fbm(vec2(vUv.x * 60.0, vUv.y * 14.0)) * 0.55 + fbm(vec2(vUv.x * 9.0 + uT * 0.02, vUv.y * 4.0)) * 0.45;
+    vec3 col = vec3(0.23, 0.24, 0.255) * (0.7 + 0.55 * fib) * uLit;
+    float a = uAmt * cov * (0.8 + 0.18 * fib);
+    gl_FragColor = vec4(col, clamp(a, 0.0, 0.94));
+  }`;
+
 // ---------------------------------------------------------------- the hero
 export class PcCore {
   /** the whole model (cm); add to your scene, scale it as you like */
@@ -492,22 +562,26 @@ export class PcCore {
   readonly glassCase = new THREE.Group();
   private heat: THREE.DataTexture;
   private heatData: Uint8Array;
-  private glowU = { uGlow: { value: 1 } };
+  private glowU = { uGlow: { value: 1 }, uEmber: { value: 0 } };
   private sparks = new SparkSprites(SPARKS_N);
   private rodMeshes: { abs: THREE.Mesh; tip: THREE.Mesh; cup: THREE.Mesh; hanger: THREE.Mesh }[] = [];
   private backRods!: THREE.InstancedMesh;
   private backRodPos: { x: number; z: number }[] = [];
-  private water: { body: THREE.Mesh; face: THREE.Mesh; mat: THREE.MeshStandardMaterial }[] = [];
+  private water: { body: THREE.Mesh; face: THREE.Mesh; mat: THREE.MeshStandardMaterial; faceMat: THREE.MeshStandardMaterial; men: THREE.Mesh; tex: THREE.Texture }[] = [];
   private steamMats: THREE.ShaderMaterial[] = [];
   private bubbles!: THREE.InstancedMesh;
   private xenon!: THREE.Mesh;
-  private xenonMat!: THREE.MeshBasicMaterial;
+  private xenonMat!: THREE.ShaderMaterial;
   private puffs: THREE.Sprite[] = [];
   private tubes: THREE.Object3D[] = [];
   private glassMats: THREE.Material[] = [];
+  private gantry!: THREE.Group;
   private labelMat!: THREE.MeshStandardMaterial;
+  /** the museum case light (its intensity at lit = 1; scaled by the group's world scale at pose time) */
+  caseLight!: THREE.SpotLight;
   private s: CoreState = { ...CORE_DEFAULT };
   private tmpM = new THREE.Matrix4();
+  private tmpV = new THREE.Vector3();
 
   static async create(cin: Cinema, o: CoreOpts = {}) {
     await loadFonts();
@@ -622,19 +696,29 @@ export class PcCore {
     const waterFaceGeo = new THREE.PlaneGeometry(rc * 1.88, 1);
     waterFaceGeo.translate(0, 0.5, 0);
     const steamGeo = new THREE.PlaneGeometry(rc * 1.9, H);
+    const wTex = waterTex();
+    const menGeo = new THREE.PlaneGeometry(rc * 1.9, 0.32);
+    const menMat = new THREE.MeshBasicMaterial({ color: '#d8ecff', transparent: true, opacity: 0.85, depthWrite: false });
     for (const i of CORE.fuel) {
       const x = CORE.x[i];
       const f = new THREE.Mesh(fuelGeo, fuelMat);
       f.position.set(x, y0 + H / 2, -rc * 0.25);
       this.model.add(f);
       const mat = new THREE.MeshStandardMaterial({ color: PC.water, emissive: PC.water, emissiveIntensity: 0.25, transparent: true, opacity: 0.62, roughness: 0.06, metalness: 0.1, depthWrite: false, userData: { env: 0.9 } });
+      const wt = wTex.clone();
+      wt.needsUpdate = true;
+      const faceMat = new THREE.MeshStandardMaterial({ color: '#ffffff', map: wt, emissive: '#2c5f8e', emissiveIntensity: 0.35, transparent: true, opacity: 0.8, roughness: 0.08, metalness: 0.05, depthWrite: false, userData: { env: 0.8 } });
       const body = new THREE.Mesh(waterBodyGeo, mat);
-      const face = new THREE.Mesh(waterFaceGeo, mat);
+      const face = new THREE.Mesh(waterFaceGeo, faceMat);
       body.position.set(x, y0, 0);
       face.position.set(x, y0, 0.02);
       body.renderOrder = face.renderOrder = 2;
-      this.model.add(body, face);
-      this.water.push({ body, face, mat });
+      // the meniscus: a thin bright line where the water meets the steam
+      const men = new THREE.Mesh(menGeo, menMat);
+      men.position.set(x, y0 + H, 0.05);
+      men.renderOrder = 3;
+      this.model.add(body, face, men);
+      this.water.push({ body, face, mat, faceMat, men, tex: wt });
       const sm = new THREE.ShaderMaterial({
         vertexShader: STEAM_VERT,
         fragmentShader: STEAM_FRAG,
@@ -773,7 +857,7 @@ export class PcCore {
       }
     this.backRods = new THREE.InstancedMesh(absGeo, absMat, this.backRodPos.length);
     this.model.add(this.backRods);
-    const gantry = new THREE.Group();
+    const gantry = (this.gantry = new THREE.Group());
     const rail = new THREE.Mesh(new RoundedBoxGeometry(2 * R + 6, 2.4, 3.2, 2, 0.4), brass);
     rail.position.set(0, CORE.gantry + 1.2, -rc * 0.12);
     gantry.add(rail);
@@ -816,28 +900,28 @@ export class PcCore {
       this.group.add(cab, kick);
     }
 
-    // --- xenon: a grey haze across the top band of the face
+    // --- xenon: a thick grey felt-like blanket over the top third of the face, its lower edge soft and billowing
     {
-      const [cv, c] = mkCanvas(512, 256);
-      const gr = c.createLinearGradient(0, 0, 0, 256);
-      gr.addColorStop(0, 'rgba(170,176,182,0.95)');
-      gr.addColorStop(0.55, 'rgba(150,156,162,0.7)');
-      gr.addColorStop(1, 'rgba(140,146,152,0)');
-      c.fillStyle = gr;
-      c.fillRect(0, 0, 512, 256);
-      for (let q = 0; q < 1400; q++) {
-        const y = 256 * Math.pow(h2(q, 31), 1.6);
-        c.fillStyle = `rgba(${h2(q, 32) > 0.5 ? '220,224,228' : '90,94,98'},${0.25 * (1 - y / 256)})`;
-        c.beginPath();
-        c.arc(h2(q, 33) * 512, y, 1 + 3 * h2(q, 34), 0, 6.283);
-        c.fill();
-      }
-      this.xenonMat = new THREE.MeshBasicMaterial({ map: mkTexture(cv), transparent: true, opacity: 0, depthWrite: false });
-      this.xenon = new THREE.Mesh(new THREE.PlaneGeometry(2 * R, H * XE_DEPTH * 1.2), this.xenonMat);
-      this.xenon.position.set(0, y1 - (H * XE_DEPTH * 1.2) / 2, 0.6);
+      this.xenonMat = new THREE.ShaderMaterial({
+        vertexShader: XENON_VERT,
+        fragmentShader: XENON_FRAG,
+        uniforms: { uAmt: { value: 0 }, uT: { value: 0 }, uLit: { value: 1 }, uEdge: { value: 1 - 1 / 1.4 } },
+        transparent: true,
+        depthWrite: false,
+      });
+      const xh = H * XE_DEPTH * 1.4;
+      this.xenon = new THREE.Mesh(new THREE.PlaneGeometry(2 * R + 1, xh, 1, 1), this.xenonMat);
+      this.xenon.position.set(0, y1 - xh / 2, 0.7);
       this.xenon.renderOrder = 4;
       this.model.add(this.xenon);
     }
+
+    // --- the case light: a small museum spot in the top front corner of the case, raking across the cut face so
+    // the blocks' chamfers and the rods catch it (s.lit dims it with the room)
+    this.caseLight = new THREE.SpotLight('#fff4e6', 0, 0, 0.62, 0.65, 2);
+    this.caseLight.position.set(-34, CORE.caseTop - 6, 26);
+    this.caseLight.target.position.set(4, y0 + H * 0.45, 0);
+    this.lift.add(this.caseLight, this.caseLight.target);
 
     // --- sparks
     this.model.add(this.sparks.mesh);
@@ -1008,7 +1092,7 @@ export class PcCore {
     const vv = clamp01(v);
     const even = 0.6 + 0.4 * Math.sin(Math.PI * (0.08 + 0.84 * vv));
     const b = s.bias;
-    const prof = b < 0 ? lerp(even, 0.18 + 1.45 * Math.pow(1 - vv, 2.2), -b) : lerp(even, 0.18 + 1.45 * Math.pow(vv, 2.2), b);
+    const prof = b < 0 ? lerp(even, 0.08 + 2.4 * Math.pow(1 - vv, 3), -b) : lerp(even, 0.08 + 2.4 * Math.pow(vv, 3), b);
     a *= prof * (0.72 + 0.28 * Math.cos(((x / R) * Math.PI) / 2));
     // the water brake: liquid in the fuel channels near x at height v
     let wsum = 0, gsum = 0;
@@ -1054,9 +1138,12 @@ export class PcCore {
       sh * 0.4 * Math.sin(t * 47.9 + 0.7),
     );
 
-    // heat map
+    // heat map (pooled low at low power, the embers are shown brighter than the reaction alone would make them, so
+    // "stalling, but still burning down here" reads)
     const gl = s.glow;
+    const lowBoost = 1 + 1.6 * clamp01(-s.bias) * clamp01(1 - s.power);
     this.glowU.uGlow.value = gl;
+    this.glowU.uEmber.value = clamp01(-s.bias);
     for (let j = 0; j < HEAT_H; j++) {
       const v = (j + 0.5) / HEAT_H;
       for (let i = 0; i < HEAT_W; i++) {
@@ -1064,7 +1151,7 @@ export class PcCore {
         const a = this.reaction(x, v);
         const o = (j * HEAT_W + i) * 4;
         // shown heat: a little below 1 at normal running (a dull red-orange), white from ~3
-        this.heatData[o] = Math.min(255, Math.round(a * HEAT_SHOWN * 64));
+        this.heatData[o] = Math.min(255, Math.round(a * HEAT_SHOWN * lowBoost * 64));
       }
     }
     this.heat.needsUpdate = true;
@@ -1077,10 +1164,16 @@ export class PcCore {
       const w = this.water[k];
       const hgt = Math.max(0.001, level * H);
       w.body.scale.y = w.face.scale.y = hgt;
+      // the paint's caustics tile every 20 cm and drift up slowly; the meniscus rides the surface
+      w.tex.repeat.set(1, hgt / 20);
+      w.tex.offset.set(0, (-t * 0.04 + k * 0.37) % 1);
+      w.men.position.y = y0 + hgt;
+      w.men.visible = level > 0.01 && level < 0.995;
       w.body.visible = w.face.visible = level > 0.002;
       // the surface trembles while boiling
       const boil = clamp01(at(s.boil, k));
       w.mat.emissiveIntensity = 0.25 + 0.2 * boil;
+      w.faceMat.emissiveIntensity = (0.35 + 0.2 * boil) * (0.3 + 0.7 * clamp01(s.lit));
       const sm = this.steamMats[k];
       sm.uniforms.uT.value = t;
       sm.uniforms.uLo.value = level;
@@ -1135,7 +1228,9 @@ export class PcCore {
     });
 
     // xenon
-    this.xenonMat.opacity = 0.85 * clamp01(s.xenon);
+    this.xenonMat.uniforms.uAmt.value = clamp01(s.xenon);
+    this.xenonMat.uniforms.uT.value = t;
+    this.xenonMat.uniforms.uLit.value = 0.35 + 0.65 * clamp01(s.lit);
     this.xenon.visible = s.xenon > 0.002;
 
     // sparks: each slot lives a short cycle, born where the reaction is (alive with a probability that follows
@@ -1191,6 +1286,11 @@ export class PcCore {
     // glass and the room's light on the model
     for (const m of this.glassMats) (m as THREE.MeshPhysicalMaterial).opacity = clamp01(s.glass);
     this.glassCase.visible = s.glass > 0.002;
+    this.gantry.visible = s.frame > 0.5;
+    for (const tb of this.tubes) tb.visible = s.frame > 0.5;
     this.labelMat.color.setScalar(0.25 + 0.75 * clamp01(s.lit));
+    // the case light: CASE_LIGHT candela at lit 1; physically based falloff, so scale for the model's world size
+    const ws = this.group.getWorldScale(this.tmpV).x || 1;
+    this.caseLight.intensity = CASE_LIGHT * clamp01(s.lit) * ws * ws * 1e4;
   }
 }

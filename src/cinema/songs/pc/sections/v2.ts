@@ -53,11 +53,13 @@ const TAG_FUEL = 2;
 const RODS_HALF = 0.5;
 /** S6: the rods lifted to this insertion (the brake in the top of the core, the red tip below it) */
 const TIP_SHOW = 0.2;
+/** S6: the tip's speed-up once revealed on "speeds it up" (CoreState.flare) */
+const TIP_FLARE = 2.8;
 /** S8: slammed to SLAM_A by "fast", then on to SLAM_B by "down" (the tips down in the bottom of the core) */
 const SLAM_A = 0.32;
 const SLAM_B = 0.68;
 /** S8: how hard the tips speed things up round them (CoreState.flare) */
-const SLAM_FLARE = 1.5;
+const SLAM_FLARE = 2.2;
 /** the manual lies open on the desk here (room x, m; s 0..1 from the board's face to the desk's front edge) */
 const MANUAL_AT = { x: 2.85, s: 0.52 };
 /** S3/S7: page regions the camera frames (u, v, w, h fractions of the page; regions may run off the page, which
@@ -65,16 +67,20 @@ const MANUAL_AT = { x: 2.85, s: 0.52 };
  *  b = panel 3b and the loop under it; 9:16 pAll = the page sitting high (the lyric low on the desk), pPanels = the
  *  two panels. S7: l = the page right of centre (the lyric on the left), down = ALL THE WAY DOWN and its tick */
 const S3_FRAMES = {
-  a: { u: 0.04, v: -0.05, w: 0.92, h: 0.52 },
-  b: { u: 0.04, v: 0.36, w: 0.92, h: 0.52 },
+  a: { u: 0.04, v: -0.02, w: 0.92, h: 0.67 },
+  b: { u: 0.04, v: 0.27, w: 0.92, h: 0.67 },
   pAll: { u: 0.0, v: 0.0, w: 1.0, h: 1.26 },
   pPanels: { u: 0.02, v: 0.1, w: 0.96, h: 0.86 },
 };
 const S7_FRAMES = {
   l: { u: -0.42, v: 0.0, w: 1.44, h: 1.0 },
-  down: { u: 0.5, v: 0.22, w: 0.46, h: 0.5 },
+  down: { u: 0.58, v: 0.15, w: 0.5, h: 0.66 },
   pAll: { u: 0.0, v: 0.0, w: 1.0, h: 1.26 },
 };
+/** S1/S4: the curse panel raised in the frame (fraction of its height) so the lyric band falls under the lamp */
+const LAMP_LIFT = { wide: 0.12, close: 0.3 };
+/** the core shots raise their subject by this fraction of the frame so the lyric band (low) falls on the stand */
+const LYRIC_LIFT = 0.1;
 /** the cameras' lens (m of aperture: shallow focus on the model and the page) */
 const APERTURE = { core: 0.0035, close: 0.0028, page: 0.0016, room: 0.002 };
 
@@ -125,12 +131,12 @@ function coreState(T: V2Times, s: ShotId, t: number): Partial<CoreState> {
     case 'S6': {
       const lift = minJerk(seg(t, T.t1 - 0.1, T.rod + 0.15));
       const flare = minJerk(seg(t, T.speeds - 0.1, T.up));
-      return { power: 0.8, rods: 1 - (1 - TIP_SHOW) * lift, flare: 0.05 + 2.0 * flare, water: 1 };
+      return { power: 0.8, rods: 1 - (1 - TIP_SHOW) * lift, flare: 0.05 + TIP_FLARE * flare, water: 1 };
     }
     case 'S8': {
       const a = THREE.MathUtils.smootherstep(t, T.slam - 0.05, T.fast) * SLAM_A;
       const b = minJerk(seg(t, T.fast, T.down3 + 0.3)) * (SLAM_B - SLAM_A);
-      return { power: 1.15, bias: -0.3, rods: a + b, flare: SLAM_FLARE, water: 1, shake: kick(t, T.slam, 0.35) };
+      return { power: 1.1, bias: -0.3, rods: a + b, flare: SLAM_FLARE, water: 1, shake: kick(t, T.slam, 0.35) };
     }
     default:
       return { power: 1.1, rods: 0 };
@@ -145,15 +151,18 @@ function roomState(T: V2Times, t: number): RoomState {
 type Framing = { pos: THREE.Vector3; target: THREE.Vector3; fov: number };
 /**
  * a camera on the core: look at `tgt` (core-local cm) from yaw/pitch (deg; yaw + = from the right), far enough to
- * show hw × hh cm around it in this aspect; returned in world space
+ * show hw × hh cm around it in this aspect; `lift` raises the subject in the frame by that fraction of the frame's
+ * height (so the lyric band at the bottom falls on the stand, not the action); returned in world space
  */
-function onCore(core: PcCore, tgt: THREE.Vector3, hw: number, hh: number, yaw: number, pitch: number, fov: number, asp: number): Framing {
+function onCore(core: PcCore, tgt: THREE.Vector3, hw: number, hh: number, yaw: number, pitch: number, fov: number, asp: number, lift = LYRIC_LIFT): Framing {
   const tan = Math.tan(THREE.MathUtils.degToRad(fov) / 2);
   const d = Math.max(hh / tan, hw / (tan * asp));
   const y = THREE.MathUtils.degToRad(yaw), p = THREE.MathUtils.degToRad(pitch);
-  const pos = tgt.clone().add(new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)).multiplyScalar(d));
+  const t2 = tgt.clone();
+  t2.y -= lift * 2 * d * tan;
+  const pos = t2.clone().add(new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)).multiplyScalar(d));
   core.group.updateMatrixWorld(true);
-  return { pos: core.group.localToWorld(pos), target: core.group.localToWorld(tgt.clone()), fov };
+  return { pos: core.group.localToWorld(pos), target: core.group.localToWorld(t2), fov };
 }
 /** a camera on a region of the manual's page (u, v, w, h fractions), from a reading angle `tilt` (deg) */
 function onPage(m: Manual, R: { u: number; v: number; w: number; h: number }, tilt: number, fov: number, asp: number, margin = 1.12): Framing {
@@ -165,6 +174,11 @@ function onPage(m: Manual, R: { u: number; v: number; w: number; h: number }, ti
   const a = THREE.MathUtils.degToRad(tilt);
   const dir = n.clone().multiplyScalar(Math.cos(a)).addScaledVector(top, -Math.sin(a)).normalize();
   return { pos: c.clone().addScaledVector(dir, d), target: c, fov };
+}
+/** move a framing down by `k` of its frame height (its subject rises in the frame) */
+function raise(f: Framing, k: number): Framing {
+  const h = 2 * f.pos.distanceTo(f.target) * Math.tan(THREE.MathUtils.degToRad(f.fov) / 2);
+  return { pos: f.pos.clone().setY(f.pos.y - k * h), target: f.target.clone().setY(f.target.y - k * h), fov: f.fov };
 }
 const blend = (a: Framing, b: Framing, k: number): Framing => ({ pos: a.pos.clone().lerp(b.pos, k), target: a.target.clone().lerp(b.target, k), fov: a.fov + (b.fov - a.fov) * k });
 const V = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z);
@@ -178,17 +192,18 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
   switch (sh.s) {
     case 'S1':
     case 'S4': {
-      const a = room.framing('curses', asp), b = room.framing(sh.s === 'S1' ? 'curseLamp2' : 'curseLamp3', asp);
+      // the whole panel → the lamp; both lifted so the lyric band falls under the lamp, not on the next plate
+      const a = raise(room.framing('curses', asp), LAMP_LIFT.wide), b = raise(room.framing(sh.s === 'S1' ? 'curseLamp2' : 'curseLamp3', asp), LAMP_LIFT.close);
       const k = minJerk(seg(t, sh.a, sh.s === 'S1' ? T.feeds : T.complications));
       return { f: blend(a, b, k), ap: APERTURE.room };
     }
     case 'S2': {
       // A: the case in the room, high 3/4 → the face by "water"; B: on toward the lower channels; C: close on the
       // boiling; D: back out, the whole core running hotter
-      const wide = onCore(core, core.anchor('case'), 70, 95, 34, 16, 34, asp);
+      const wide = onCore(core, core.anchor('case'), 70, 95, 34, 16, 34, asp, 0.04);
       const face = onCore(core, V(0, y0 + H * 0.48), CORE.R + 6, H * 0.62, 14, 5, 30, asp);
-      const near = onCore(core, V(fx * 0.6, y0 + H * 0.36), P ? 22 : 30, P ? 40 : 22, 12, 3, 28, asp);
-      const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + 10, H * 0.7, -10, 6, 30, asp);
+      const near = onCore(core, V(fx * 0.6, y0 + H * 0.4), P ? 22 : 30, P ? 40 : 22, 12, 3, 28, asp, 0.14);
+      const back = onCore(core, V(0, y0 + H * 0.5), CORE.R + 10, H * 0.7, -10, 6, 30, asp, 0.16);
       let f = blend(wide, face, minJerk(seg(t, sh.a, T.water)));
       f = blend(f, near, minJerk(seg(t, T.boils - 0.5, T.boils + 0.4)));
       f = blend(f, back, minJerk(seg(t, T.gone + 0.15, T.still + 0.2)));
@@ -207,7 +222,7 @@ function camera(st: St, sh: { s: ShotId; a: number; b: number }, t: number, asp:
     }
     case 'S8': {
       const a = onCore(core, V(0, y0 + H * 0.56), CORE.R + 4, H * 0.66, 16, 7, 30, asp);
-      const b = onCore(core, V(0, y0 + H * 0.2), P ? 30 : CORE.R * 0.8, P ? 46 : H * 0.36, 8, 3, 28, asp);
+      const b = onCore(core, V(0, y0 + H * 0.2), P ? 30 : CORE.R * 0.8, P ? 46 : H * 0.36, 8, 3, 28, asp, 0.16);
       const f = blend(a, b, minJerk(seg(t, T.fast, T.first + 0.4)));
       // the slam's kick: a short jolt on the camera
       const j = kick(t, T.slam, 0.006, 5);
@@ -302,8 +317,8 @@ const section: CinemaSection = {
       const ch = core.anchor('channel', TAG_FUEL);
       const wy = ch.clone();
       wy.y = y0 + CORE.H * Math.max(0.1, level * 0.45);
-      tag(V2.water, wy, P ? 0.2 : 0.22, P ? 0.16 : 0.14, show(T.cooling, T.boils - 0.1));
-      tag(V2.boils, wy, P ? 0.2 : 0.2, P ? 0.15 : 0.13, show(T.boils, T.gone - 0.05));
+      tag(V2.water, wy, P ? 0.2 : 0.22, P ? 0.12 : 0.08, show(T.cooling, T.boils - 0.1));
+      tag(V2.boils, wy, P ? 0.2 : 0.24, P ? -0.1 : -0.12, show(T.boils, T.gone - 0.05));
       const gy = ch.clone();
       gy.y = y0 + CORE.H * 0.62;
       tag({ ...V2.gone, kind: 'red' }, gy, P ? 0.18 : 0.22, P ? 0.14 : 0.12, show(T.gone, sh.b));
@@ -318,7 +333,7 @@ const section: CinemaSection = {
       const ab = core.anchor('rod', 2);
       ab.y = (r.absBottom + core.anchor('rodTop').y) / 2 + 1;
       tag(V2.absorber, ab, P ? -0.08 : -0.24, P ? -0.12 : -0.06, show(T.rod, sh.b));
-      tag({ ...V2.tip, kind: 'red' }, core.tip(2, TIP_SHOW), P ? 0.06 : 0.24, P ? 0.15 : 0.08, show(T.tip, sh.b));
+      tag({ ...V2.tip, kind: 'red' }, core.tip(2, TIP_SHOW), P ? 0.08 : 0.26, P ? 0.1 : -0.04, show(T.tip, sh.b));
     } else if (sh.s === 'S8') {
       const u = typeof cs.rods === 'number' ? cs.rods : 0;
       tag({ ...V2.first, kind: 'red' }, core.tip(3, u), P ? -0.12 : 0.14, P ? 0.15 : 0.2, show(T.first, sh.b + 1));
@@ -328,10 +343,12 @@ const section: CinemaSection = {
     const st = ST.get(ctx);
     if (!st) return { ...ROOM_LOOK };
     const s = shotAt(st.T, t).s;
+    // low everywhere (so a line handed across a cut never jumps), the shots composed to keep the band clear;
+    // 16:9's FIG. 7 sits right of centre with the lyric low on the left, over the binder's open board
     const P = ctx.cin.portrait;
-    if (s === 'S3') return { ...MANUAL_LOOK, place: P ? 'low' : 'high' };
-    if (s === 'S7') return P ? { ...MANUAL_LOOK, place: 'low' } : { ...ROOM_LOOK, place: 'mid', x: 0.06, align: 'left', width: 0.3 };
-    return { ...ROOM_LOOK, place: s === 'S2' || s === 'S8' ? 'high' : 'low' };
+    if (s === 'S3') return { ...MANUAL_LOOK, place: 'low' };
+    if (s === 'S7') return P ? { ...MANUAL_LOOK, place: 'low' } : { ...ROOM_LOOK, place: 'low', x: 0.06, align: 'left', width: 0.32 };
+    return { ...ROOM_LOOK, place: 'low' };
   },
 };
 export default section;
