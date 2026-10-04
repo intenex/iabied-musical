@@ -50,16 +50,26 @@ Style 3.5. v1: Form 4, Light 3.5, Depth 3.5, Camera 3.5, Type 4, Sync 4, Idea 4.
   10.5, 15.5, 19.8, 22.0, 24.5, 28.0, 32.0, 35.4 (the log shot's lyric sits right of the clipboard in 16:9, at 0.86
   in 9:16; the curses shot at x 0.73).
 
-## Next (remaining round items)
-1. Light and Style to 4+: the room still reads a touch CG-even. Try more contrast in the grade per shot; pools of light
-   under the troffers; dust motes in the hall shot (the Motes pattern in heroes/hc-office.ts with cin.lensUniforms).
-2. Portrait checks: in 35.4/36.3 the AI panel's blue lamps bloom white (check that ai.lamps are 0 in the intro, or
-   tame the bloom); the 41.2 "Curse one." lyric sits on the desk near a lever; the log (19.8) header is cut at the top.
-3. The v1 S1 instrumental (36.4–41) is a slow drift; consider a beat-timed move.
-4. The chain screen's bottom half is empty until late generations: maybe start the tree lower, or add a 1 → 2 → 4 → 8
-   count down the right edge.
-5. Final full-size round both aspects; re-run qa-fit both aspects; then the final report (files, API summaries,
-   scores per section and aspect, frame paths).
+## Session 3 (2026-10-04, resumed in a new director session)
+Scratchpad: /private/tmp/claude-501/-Users-intenex-Dropbox-code-iabied-musical/c5056e79-2b39-4f91-9430-ef05daebb54a/scratchpad/pc-a/
+(snapshot: `snap.sh` there rebuilds `dist/`; `npx vite preview --outDir <scratch>/pc-a/dist --port 5192 --strictPort --host 127.0.0.1`;
+render with `--base http://127.0.0.1:5192`).
+- DONE 29e8635 light pass (intro): pc-room `roomEnv` (a probe of the hall for reflections; fixes the 9:16 35.4 white
+  lamp rings), `ceilingGlow`, tighter pools (all opt-in, defaults unchanged, director told); a-cam `ShotLight` (a soft
+  pool from the panel light over each subject) with the fill turned down per shot (`SHOT_LIGHT` in intro.ts); the hall
+  shows its ceiling and floor pools (director's round-2 note 3); the gauge's lamp off while unpowered; a pencil by the log;
+  the 9:16 curses strip moved off the OFF lever.
+- DONE af54879 v1 rework (director's round-2 notes 1, 2, 4 + my items 3, 4): 15 shots (see EDIT.md › A › V1): stepped
+  push-ins on the kicks in the instrumental; the operator's view, closer, angled, deep for the chain (the young tree
+  stretched to fill the tube: pc-sparks `yScale`/`treeRowY`, opt-in); a macro into the phosphor for "sixty-five are
+  slow"; a stopwatch (a-art) for "seconds"; pushes onto the counts on "ten thousand / six more / sixty-five more", held
+  for 10,000 · THE FAST ONES ALONE; the whiteout fills the frame; 9:16 CRT shots lower (P_LIFT, P_LYRIC, P_DIR); the
+  name card in a dimmed room (no tube dots in the soft lamp).
+- qa-fit 0–80.2 clean in both aspects after the rework.
+
+## Next
+1. Final full-size review round of intro and v1, both aspects; score every row; fold in any director notes.
+2. Final report (SubagentHandback).
 
 ## Commands (Node 22 first: export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH)
 - tsc: `npx tsc --noEmit -p .`
@@ -69,7 +79,7 @@ Style 3.5. v1: Form 4, Light 3.5, Depth 3.5, Camera 3.5, Type 4, Sync 4, Idea 4.
 - commit copy: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/copy.ts "// ============================================================== A · INTRO + V1 (builder A)" "\n// =+ B · " <files>`
 - commit EDIT.md: `python3 tools/dev/commit-block.py "<msg>" src/cinema/songs/pc/EDIT.md "## A · INTRO + V1 (builder A)" "\n## "`
 - other files: `git commit -m "..." -- <paths>` then `git push origin main` (on rejection, `git pull --rebase origin main` first)
-- Last review frames: 16:9 <scratch>/pc-a/final16/, 9:16 <scratch>/pc-a/final9/ (scratch = the launching session's scratchpad)
+- Last review frames: 16:9 <scratch>/pc-a/final16/, 9:16 <scratch>/pc-a/final9/ (scratch = this session's scratchpad above)
 
 ## Director's round-1 notes (2026-10-04 00:35, from a full-film review of 55 frames per aspect)
 1. "Curse one." / "Speed." (41.03 / 42.38): the storyboard wants each curse name big and alone in frame; at 42.6 "Speed." is a small lyric at mid-left beside the lamp. Give the two curse words a frame of their own (lyric large, centred, the lamp behind).

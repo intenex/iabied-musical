@@ -804,7 +804,7 @@ export class PcRoom {
     const seen = new Set<THREE.Material>();
     // soft shadows from the overhead key (the renderer's shadow map is switched on for the film's sections)
     cin.renderer.shadowMap.enabled = true;
-    cin.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    cin.renderer.shadowMap.type = THREE.PCFShadowMap; // (three now filters PCF softly; PCFSoftShadowMap is gone)
     this.group.traverse((o) => {
       const me = o as THREE.Mesh;
       if (me.isMesh) {
