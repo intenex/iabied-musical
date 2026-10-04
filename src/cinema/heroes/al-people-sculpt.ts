@@ -89,7 +89,7 @@ export function specFor(role: Role, variant = 0): Spec {
     case 'crooner':
       return {
         body: { ...B0, jacket: 'dinner', hem: 0.855, lapel: 'peak', vBottom: 1.075, tie: 'bow', stripe: true, cummerbund: true },
-        face: { ...F0, eyesClosed: true, smile: 1, jaw: 0.98, chin: 1.05, nose: 1.0, brow: 0.8, cheek: 1.05, age: 0.15, hair: 'slick', part: 0, mouthW: 0.0235 },
+        face: { ...F0, eyesClosed: true, smile: 1, jaw: 0.9, chin: 1.04, nose: 1.02, brow: 0.9, cheek: 0.86, age: 0.12, hair: 'slick', part: 0, mouthW: 0.0235 },
       };
     case 'barber': {
       const g = [1.0, 0.94, 1.22, 1.06][v % 4];
@@ -299,7 +299,7 @@ function bodySculpt(T: Tagged, b: BodySpec) {
   const { chest, belly, f: torso } = torsoField(b);
   T.add(chest, BI.chest, 0.05, JK);
   T.add(belly, BI.spine, 0.07, JK);
-  for (const s of [1, -1]) T.add(cone([0, 1.44, -0.02], [s * 0.165 * W, 1.43, -0.022], 0.055, 0.058), BI.chest, 0.04, JK); // the shoulder line
+  for (const s of [1, -1]) T.add(cone([0, 1.44, -0.02], [s * 0.16 * W, 1.425, -0.022], 0.05, 0.052), BI.chest, 0.04, JK); // the shoulder line
   if (b.jacket === 'jersey') {
     // a knitted pullover: ribbed hem at the waist, a rolled crew neck
     T.add(cut(ellipsoid([0, 0.96, 0.006], [0.162 * W, 0.12, 0.112 * W]), [0, 0.88, 0], [0, -1, 0], 0.004), BI.hips, 0.05, JK);
@@ -476,7 +476,7 @@ function armsSculpt(T: Tagged, b: BodySpec) {
     const ye = y0 - J.upper;
     const yw = ye - J.fore;
     // the shoulder pad over the top of the arm
-    if (JK === R.jacket) T.add(placed(ellipsoid([0, 0, 0], [0.056 * W, 0.037, 0.066 * W]), [x, y0 - 0.02, z], new THREE.Euler(0, 0, s * 0.16)), up, 0.03, JK);
+    if (JK === R.jacket) T.add(placed(ellipsoid([0, 0, 0], [0.05 * W, 0.031, 0.058 * W]), [x - s * 0.006, y0 - 0.026, z], new THREE.Euler(0, 0, s * 0.2)), up, 0.026, JK);
     else T.add(sphere([x, y0 - 0.02, z], 0.058), up, 0.03, JK);
     T.add(cone([x, y0 - 0.02, z], [x, ye, z - 0.002], 0.054 * W, 0.048 * W), up, 0.014, JK);
     T.add(sphere([x, ye, z - 0.004], 0.05 * W), fo, 0.014, JK);
@@ -632,12 +632,14 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
   // ---- the face: one full oval, cheeks filled under the cheekbones (no hollows), the static back of the jaw
   T.add(ellipsoid([0, 0.084, 0.032], [0.068 * F.jaw, 0.078, 0.068]), h, 0.024, S);
   for (const s of [1, -1]) {
-    T.add(ellipsoid([s * 0.04, 0.06, 0.056], [0.03 * F.cheek, 0.03, 0.028]), h, 0.03, S); // the cheek, full and smooth
-    T.add(sphere([s * 0.044, 0.087 + 0.004 * F.smile, 0.062 + 0.002 * F.smile], 0.0195 * F.cheek), h, 0.03, S); // the cheekbone's apple (a smile lifts it)
-    T.add(cone([s * 0.06 * F.jaw, 0.076, -0.015], [s * 0.046 * F.jaw, 0.028, 0.034], 0.018, 0.017 - 0.003 * fem), h, 0.03, S); // the back of the jaw
+    T.add(ellipsoid([s * 0.04 * F.jaw, 0.06, 0.056], [0.028 * F.cheek, 0.029, 0.027]), h, 0.03, S); // the cheek, full and smooth
+    T.add(sphere([s * 0.044, 0.087 + 0.004 * F.smile, 0.062 + 0.002 * F.smile], 0.0195 * F.cheek), h, 0.02, S); // the cheekbone's apple (a smile lifts it): a crisp plane
+    T.sub(ellipsoid([s * 0.067, 0.122, 0.042], [0.008, 0.018, 0.016]), 0.012); // the temple, softly hollowed
+    T.add(cone([s * 0.058 * F.jaw, 0.076, -0.015], [s * 0.043 * F.jaw, 0.026, 0.034], 0.017, 0.016 - 0.003 * fem), h, 0.022, S); // the back of the jaw: a defined angle
     if (F.age > 0.4) T.add(sphere([s * 0.047 * F.jaw, 0.032, 0.05], 0.017 * F.age), h, 0.03, S); // jowls
   }
   T.add(ellipsoid([0, 0.052, 0.077], [0.029, 0.021, 0.0205]), h, 0.02, S); // the muzzle under the nose (behind the lip line)
+  for (const s of [1, -1]) T.add(cone([s * 0.0042, 0.06, 0.0975], [s * 0.0052, 0.05, 0.0985], 0.0011, 0.0013), h, 0.003, S); // the philtrum's ridges
   const jawPrims = (jaw: THREE.Matrix4, half: THREE.Matrix4) => {
     for (const s of [1, -1]) T.add(xform(cone([s * 0.039 * F.jaw, 0.022, 0.054], [s * 0.014, 0.009, 0.073], 0.0165 - 0.002 * fem, 0.0152), jaw), h, 0.026, S); // the front of the jaw
     T.add(xform(ellipsoid([0, 0.007, 0.079], [0.021 * F.chin, 0.0172 * F.chin, 0.017]), jaw), h, 0.018, S); // the chin
@@ -687,7 +689,7 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
         const u = i / 8;
         fold.push([c[0] + s * (-0.012 + 0.025 * u), c[1] + 0.0108 + 0.0016 * Math.sin(Math.PI * u), c[2] + 0.0118 - 0.004 * (2 * u - 1) * (2 * u - 1)]);
       }
-      T.sub(chain(fold, fold.map((_, i) => 0.0009 + 0.0007 * Math.sin((Math.PI * i) / 8)), 0.0015), 0.003);
+      T.sub(chain(fold, fold.map((_, i) => 0.0011 + 0.0009 * Math.sin((Math.PI * i) / 8)), 0.0015), 0.0034);
     } else {
       // the eyeball (its iris painted), the lower lid's rim
       const eye = sphere([c[0], c[1], c[2] + 0.0008], FACE.eyeR);
@@ -757,7 +759,9 @@ function hairSculpt(T: Tagged, F: FaceSpec) {
       const ph = (style === 'slick' ? (z + 0.25 * Math.abs(fromPart)) * (TAU / 0.026) : (z * 0.6 + 0.8 * Math.abs(fromPart)) * (TAU / 0.012)) + 1.2 * vnoise3(x * 60, y * 60, z * 60);
       const wave = (style === 'slick' ? 0.0009 : 0.0006) * Math.sin(ph);
       // a little volume over the crown; the hair tapers into the skin at its edges (no step)
-      const vol = thick * (0.45 + 0.55 * mask) + wave * mask + 0.002 * Math.max(0, (y - 0.15) / 0.06) * mask;
+      // the waves stay off the hair's edge, so the hairline meets the skin in one clean line
+      const inner = Math.max(0, Math.min(1, (mask - 0.75) / 0.25));
+      const vol = thick * (0.45 + 0.55 * mask) + wave * inner + 0.002 * Math.max(0, (y - 0.15) / 0.06) * mask;
       const hgt = mask * vol - (1 - mask) * 0.0025;
       let d = d0 - hgt;
       d = smax(d, -earL(x, y, z) - 0.002, 0.004);
