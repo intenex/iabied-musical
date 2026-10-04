@@ -1,0 +1,127 @@
+import type { SectionCtx } from '../../../song.ts';
+import { GdBook, candleOut } from '../../../heroes/gd-book.ts';
+import { eTimes, type ETimes } from './e-time.ts';
+import { buildSplit, LAND, type Split } from './e-split.ts';
+import { buildFold, type Fold } from './e-fold.ts';
+import { buildRiffle, RIFFLE, type Riffle } from './e-riffle.ts';
+import { buildDials, type Dials } from './e-dials.ts';
+
+/**
+ * BUILDER E'S BOOK: one gd-book shared by the final and the outro (built once, kept in ctx.shared, re-parented into
+ * whichever section is on screen), so the page turn from the split spread to the fold-out runs straight across the
+ * final → outro cut. Everything is a pure function of song time.
+ *
+ * Spreads, in book order (each turn lifts the right page over to the left):
+ *   e-pre     the dialogue's title (glimpsed as the leaf lands at the final's first bar)
+ *   e-split   THE SPLIT SPREAD (e-split.ts): the brother's page in red, the sister's in black, the slip in the gutter
+ *   e-fold    THE FOLD-OUT (e-fold.ts): the book's closing text · the GREAT RING, a plate three pages wide
+ *   e-r1…e-r5 THE RIFFLE (e-riffle.ts): trial after trial, a flip-book of the dial creeping and the 82 that never moves
+ *   e-dials   THE TWO DIALS (e-dials.ts): the brother's HOW GOLD IT LOOKS · the new alchemists' HOW SAFE IT LOOKS
+ *   e-end     THE END (e-dials.ts): the ERRATA page (the slip pasted in on "they") · the colophon = the end card
+ *
+ *   const E = await getEBook(ctx);  E.attach(ctx);  E.prepare(t) (once a frame);  E.update(sub.t)
+ */
+
+// ---------------------------------------------------------------- tweakables (s)
+/** how far through the book these spreads lie (0..1): near the middle keeps the gutter even under the slip */
+export const BOOK_AT = 0.56;
+/** the turn from the split spread to the fold-out: this long after the last "Death" ends, and its length */
+export const TURN_FOLD = { after: 1.5, dur: 0.9 };
+/** the turn to the last spread: this long after the twin dial has turned over, and its length */
+export const TURN_END = { after: 0.15, dur: 0.9 };
+/** the candle is snuffed this long after "they" ends (the end card then reads by the window's cool light) */
+export const CANDLE_OUT_AFTER = 1.7;
+/** with the candle out, the window's light rises a little (gd-book's `morning`, 0..1) so the last page stays legible */
+export const MOON = 0.32;
+
+export interface Turns {
+  land: number;
+  fold: number;
+  riffle: number;
+  dials: number;
+  end: number;
+  candleOut: number;
+}
+
+export class EBook {
+  readonly T: ETimes;
+  readonly turns: Turns;
+  split!: Split;
+  fold!: Fold;
+  riffle!: Riffle;
+  dials!: Dials;
+
+  private constructor(
+    readonly book: GdBook,
+    ctx: SectionCtx,
+  ) {
+    const T = (this.T = eTimes(ctx));
+    const riffle = T.didnt - RIFFLE.lead;
+    const n = RIFFLE.leaves;
+    this.turns = {
+      land: T.finalStart - LAND.before,
+      fold: T.death3End + TURN_FOLD.after,
+      riffle,
+      dials: riffle + (n - 1) * RIFFLE.step,
+      end: 0,
+      candleOut: T.theyEnd + CANDLE_OUT_AFTER,
+    };
+  }
+
+  static async create(ctx: SectionCtx) {
+    const book = await GdBook.create(ctx.cin, { at: BOOK_AT });
+    const E = new EBook(book, ctx);
+    await E.build();
+    return E;
+  }
+
+  private async build() {
+    const { book, T, turns: U } = this;
+    this.split = await buildSplit(book, T, U.fold);
+    this.fold = await buildFold(book, T, U.fold + TURN_FOLD.dur);
+    this.riffle = buildRiffle(book);
+    this.dials = await buildDials(book, T);
+    U.end = this.dials.flipped + TURN_END.after;
+    this.dials.schedule(U.end, TURN_END.dur);
+    const steps = [
+      { t: -1e9, show: 'e-pre' },
+      { t: U.land, show: 'e-split', dur: LAND.dur },
+      { t: U.fold, show: 'e-fold', dur: TURN_FOLD.dur },
+      ...this.riffle.names.map((name, i) => ({ t: U.riffle + i * RIFFLE.step, show: name, dur: RIFFLE.dur })),
+      { t: U.dials, show: 'e-dials', dur: RIFFLE.dur },
+      { t: U.end, show: 'e-end', dur: TURN_END.dur },
+    ];
+    book.schedule(steps);
+    book.update(0);
+  }
+
+  /** put the book into the section on screen */
+  attach(ctx: SectionCtx) {
+    if (this.book.group.parent !== ctx.group) ctx.group.add(this.book.group);
+  }
+
+  /** the candle's level (1 lit … 0 out) */
+  candle(t: number) {
+    return candleOut(t, this.turns.candleOut);
+  }
+
+  update(t: number) {
+    const k = this.candle(t);
+    this.book.update(t, { candle: k, morning: MOON * (1 - k) });
+    this.split.update(t);
+    this.fold.update(t);
+    this.dials.update(t);
+  }
+
+  /** once per output frame */
+  prepare(t: number) {
+    this.fold.prepare(t);
+  }
+}
+
+/** the one book (built by whichever of the two sections sets up first) */
+export function getEBook(ctx: SectionCtx): Promise<EBook> {
+  const sh = ctx.shared as { gdE?: Promise<EBook> };
+  sh.gdE ??= EBook.create(ctx);
+  return sh.gdE;
+}

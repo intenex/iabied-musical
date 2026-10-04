@@ -1,16 +1,80 @@
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { LyricLook } from '../../../kit/lyrics.ts';
 import { BOOK } from '../look.ts';
+import { getEBook, type EBook } from './e-book.ts';
+import { shotKeys, camAt, type Key } from './e-cam.ts';
+import { eGrade, fastAt } from './final.ts';
+import { RIFFLE } from './e-riffle.ts';
 
-/** PLACEHOLDER: the section's builder replaces this file (docs/storyboard-15.md). */
+/**
+ * OUTRO · 196.28–227.6 · NEVER CLOSE (builder E). Storyboard: docs/storyboard-15.md › OUTRO. Brief:
+ * docs/book/15-lead-into-gold.md (the closing: transmutation is possible with nuclear physics at more cost than it's
+ * worth; not one mistake: they were never near). The same book as the final (e-book.ts): the page turns across the cut.
+ *
+ * Shots (the framings are the shot list in e-cam.ts):
+ *   O0 (196.3) the fold-out spread lands: the closing text; a plate folded into the book (e-fold.ts)
+ *   O1 "Lead can turn to gold"            the plate unfolds over the desk, three pages wide: THE GREAT RING, a 27-km tunnel
+ *                                          under the fields, a whole town inside it for scale, the tunnel cut open
+ *   O2 "with atom smashers"               over the ring toward the cutaway (its blue magnets, one after another)
+ *   O3 (≈202) the PROTONS slip clicks 82 → 79 beside the diagram (lead → three protons knocked out → gold); the reader's
+ *                                          note: SHARED.protons.fact
+ *   O4 "at a cost far more than it's worth"  THE BILL; the reader writes the total in red on "worth"; the plate folds away
+ *   O5 "You didn't fail from one mistake"  the leaves riffle: trial after trial, the dial creeping, PROTONS 82, NOT GOLD
+ *                                          (e-riffle.ts)
+ *   O6 "You were never close"             the brother's dial turned over and laid down: THIS DIAL MEASURES COLOUR, NOT
+ *                                          GOLD; its thread tied to nothing (e-dials.ts)
+ *   O7 "You only thought you were"        in on the back and the loose thread
+ *   O8 "And neither are they."            across the gutter: today's dial turned over too (MANNERS, NOT MINDS); the page
+ *                                          turns to the last spread; the errata slip is pasted in on "they"
+ *   O9 (≈222.3–227.6) the candle is snuffed; the colophon is the end card, held still in the window's light to the end
+ * Words: copy.ts › E_OUTRO, E_TRIALS, E_DIALS, E_END, SHARED. Word times: e-time.ts. Edit map: ../EDIT.md.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the lyric scroll: low on the page in most shots; high while the bill and the slip fill the lower frame */
+const BAND = { low: 0.87, high: 0.14, lowP: 0.88, highP: 0.11 };
+/** the riffle's shutter (the leaves are fast) */
+const SHUTTER_RIFFLE = 0.3;
+
+interface St {
+  E: EBook;
+  keys: Key[];
+}
+const ST = new WeakMap<SectionCtx, St>();
+
 const section: CinemaSection = {
-  setup() {},
-  update() {},
-  hud(ctx) {
-    const c = ctx.cin.hud;
-    c.fillStyle = '#D2462A';
-    c.font = '600 40px "Inter Tight", sans-serif';
-    c.fillText(`${ctx.id} · placeholder`, 64, 96);
+  async setup(ctx) {
+    const E = await getEBook(ctx);
+    E.attach(ctx);
+    ST.set(ctx, { E, keys: shotKeys(E, ctx.cin.portrait) });
   },
-  lyrics: () => ({ ...BOOK }),
+  prepare(ctx, t) {
+    ST.get(ctx)?.E.prepare(t);
+  },
+  update(ctx, sub) {
+    const st = ST.get(ctx)!;
+    st.E.attach(ctx);
+    st.E.update(sub.t);
+    const p = camAt(st.keys, sub.t, sub.frameT);
+    ctx.cin.shot(p.pos, p.target, { fov: p.fov, aperture: p.ap, focus: p.pos.distanceTo(p.target) });
+    eGrade(ctx, st.E, sub.t);
+  },
+  shutter: (ctx, t) => {
+    const st = ST.get(ctx);
+    if (!st) return 0.5;
+    const U = st.E.turns;
+    if (t > U.riffle && t < U.dials + RIFFLE.dur) return SHUTTER_RIFFLE;
+    return fastAt(st.E, st.keys, t) ? 0.3 : 0.5;
+  },
+  lyrics: (ctx, t) => {
+    const st = ST.get(ctx);
+    const P = ctx.cin.portrait;
+    const low: LyricLook = { ...BOOK, place: P ? BAND.lowP : BAND.low };
+    if (!st) return low;
+    const T = st.E.T;
+    // the bill and the red total sit low in their shot: the scroll goes high there
+    if (t > T.cost - 0.2 && t < T.worthEnd + 0.4) return { ...BOOK, place: P ? BAND.highP : BAND.high };
+    return low;
+  },
 };
 export default section;

@@ -1,0 +1,136 @@
+import * as THREE from 'three';
+import { minJerk } from '../../../kit/motion.ts';
+import { noise1 } from '../../../kit/anim.ts';
+import type { EBook } from './e-book.ts';
+import { LAND } from './e-split.ts';
+
+/**
+ * Builder E's camera (final + outro): a reader's macro rig over the book. A KEY is a framing (`view`: a fixed world
+ * point, `size` cm across the frame's SHORT side, elevation and azimuth); it arrives at time t after a move of `dur`
+ * seconds (minJerk), then holds with an optional slow push. A key with `cut` is a hard cut at t, chosen by the FRAME's
+ * time (docs/07-cinema.md: choose shots from sub.frameT, move within them on sub.t). Look-at points are fixed world
+ * points from the parts' spots, never live poses or the live camera.
+ *
+ * The SHOT LIST is shotKeys() below: one list across both sections (the final's last move runs into the outro).
+ */
+
+export interface Pose {
+  pos: THREE.Vector3;
+  target: THREE.Vector3;
+  fov: number;
+  ap: number;
+}
+export interface Key extends Pose {
+  t: number;
+  dur: number;
+  push?: number;
+  cut?: boolean;
+}
+
+/** a framing of world point `at` with `size` cm across the short side: o.elev (deg above the desk), o.az (deg round from
+ *  the reader, + = from the right), o.lift (cm: raise the target), o.fov, o.ap (aperture) */
+export function view(at: THREE.Vector3, size: number, portrait: boolean, o: { elev?: number; az?: number; lift?: number; fov?: number; ap?: number } = {}): Pose {
+  const target = at.clone();
+  if (o.lift) target.y += o.lift;
+  const fov = o.fov ?? (portrait ? 40 : 30);
+  const aspect = portrait ? 9 / 16 : 16 / 9;
+  const tv = Math.tan((fov * Math.PI) / 360);
+  const half = portrait ? tv * aspect : tv;
+  const dist = size / 2 / half;
+  const el = ((o.elev ?? 55) * Math.PI) / 180, az = ((o.az ?? 0) * Math.PI) / 180;
+  const pos = target.clone().addScaledVector(new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)), dist);
+  return { pos, target, fov, ap: o.ap ?? 0.1 };
+}
+
+export function key(t: number, dur: number, p: Pose, o: { push?: number; cut?: boolean } = {}): Key {
+  return { ...p, pos: p.pos.clone(), target: p.target.clone(), t, dur: o.cut ? 0 : dur, push: o.push, cut: o.cut };
+}
+
+function pushed(k: Key, t: number): Pose {
+  if (!k.push) return k;
+  const f = Math.max(0.55, 1 - k.push * Math.max(0, t - k.t));
+  return { pos: k.target.clone().add(k.pos.clone().sub(k.target).multiplyScalar(f)), target: k.target, fov: k.fov, ap: k.ap };
+}
+
+/** where the camera is at sub-time t of the frame at frameT (keys sorted by t) */
+export function camAt(keys: Key[], t: number, frameT: number): Pose {
+  let i = 0;
+  while (i + 1 < keys.length) {
+    const n = keys[i + 1];
+    if (n.cut ? n.t <= frameT : n.t - n.dur <= t) i++;
+    else break;
+  }
+  const k = keys[i];
+  let p: Pose;
+  if (i > 0 && !k.cut && t < k.t && k.dur > 0) {
+    const a = pushed(keys[i - 1], k.t - k.dur);
+    const u = minJerk(Math.min(1, Math.max(0, (t - (k.t - k.dur)) / k.dur)));
+    p = { pos: a.pos.clone().lerp(k.pos, u), target: a.target.clone().lerp(k.target, u), fov: a.fov + (k.fov - a.fov) * u, ap: a.ap + (k.ap - a.ap) * u };
+  } else p = pushed(k, Math.max(t, k.t));
+  // a breath of drift (a hand-held rig at rest), a millimetre or two
+  const pos = p.pos.clone().add(new THREE.Vector3(0.08 * noise1(t * 0.31, 3), 0.05 * noise1(t * 0.27, 4), 0.07 * noise1(t * 0.23, 5)));
+  return { pos, target: p.target, fov: p.fov, ap: p.ap };
+}
+
+// ---------------------------------------------------------------- the shot list (tweak framings here)
+/** apertures: figures (shallow), plates (deeper, so a page reads edge to edge) */
+const AP_FIG = 0.16;
+const AP_PLATE = 0.06;
+/** how high above the page the figures' chests sit (cm) */
+const CHEST = 3.9;
+
+export function shotKeys(E: EBook, P: boolean): Key[] {
+  const { T, turns: U, split: S, fold: F, dials: D } = E;
+  const k: Key[] = [];
+  const mid = (a: THREE.Vector3, b: THREE.Vector3, u: number) => a.clone().lerp(b, u);
+  // ---------- FINAL
+  // F0 the leaf lands on the split spread (a cut on the section's first bar)
+  k.push(key(T.finalStart, 0, view(S.at('spread'), P ? 30 : 33, P, { elev: 52, lift: 2, ap: AP_PLATE }), { cut: true, push: 0.01 }));
+  // F1 "If I don't go": the brother leading, his rivals rising behind him
+  k.push(key(T.if + 0.35, T.finalStart - LAND.before + LAND.dur - T.finalStart + 0.4, view(mid(S.at('brother'), S.at('rivals'), 0.3), P ? 14 : 16, P, { elev: 20, az: -16, lift: CHEST, ap: AP_FIG }), { push: 0.018 }));
+  // F2 the sister's answer (a whip across the gutter); Death rises behind her
+  k.push(key(T.there1 - 0.02, 0.48, view(mid(S.at('sister'), S.at('death'), 0.42), P ? 15 : 17, P, { elev: 20, az: 16, lift: CHEST, ap: AP_FIG }), { push: 0.018 }));
+  // F3 "Somebody worse": back across, the shabbier rival springs up
+  k.push(key(T.somebody - 0.02, 0.48, view(mid(S.at('brother'), S.at('rivals'), 0.55), P ? 16 : 18, P, { elev: 21, az: -12, lift: CHEST, ap: AP_FIG }), { push: 0.018 }));
+  // F4 "There is no winner but Death!": wide along the road: the rivals fall flat as Death dances
+  k.push(key(T.there2 + 0.1, 0.55, view(S.at('card'), P ? 24 : 31, P, { elev: 26, lift: 3.2, ap: AP_PLATE }), { push: 0.012 }));
+  // F5 "With the gold we'll feed the hungry": the brother, then up to his vision as the cloud lifts
+  k.push(key(T.with + 0.15, 0.5, view(S.at('brother'), P ? 15 : 17, P, { elev: 16, az: -8, lift: 5, ap: AP_FIG })));
+  k.push(key(T.feed + 0.6, 0.75, view(S.at('cloud'), P ? 13 : 13, P, { elev: 9, az: -4, lift: 7.4, ap: AP_PLATE }), { push: 0.012 }));
+  // F6 "You don't know how!": a cut to the gutter: the slip, 82, the sister pointing at it
+  k.push(key(T.you, 0, view(S.at('card'), P ? 9.5 : 10.5, P, { elev: 13, az: 7, lift: 5.0, ap: AP_FIG }), { cut: true, push: 0.05 }));
+  // F7 "There is no winner but Death" (both): pull back and up over the whole spread
+  k.push(key(T.there3 + 0.75, 1.1, view(S.at('spread'), P ? 28 : 33, P, { elev: 32, lift: 2.5, ap: AP_PLATE }), { push: 0.015 }));
+  // F8 everything folds flat; up over the book for the turn
+  k.push(key(U.fold + 0.1, 1.3, view(S.at('spread'), P ? 32 : 36, P, { elev: 58, lift: 0.5, ap: AP_PLATE })));
+  // ---------- OUTRO
+  // O0 the folded plate on the right page
+  k.push(key(U.fold + 1.0, 0.9, view(F.at('page'), P ? 26 : 30, P, { elev: 62, az: 8, ap: AP_PLATE })));
+  // O1 "Lead can turn to gold": up and back as the plate unfolds over the desk, the great ring
+  k.push(key(F.times.open1 + 0.25, F.times.open1 - F.times.open0 + 0.2, view(P ? F.at('ring') : F.at('plate'), P ? 46 : 38, P, { elev: 70, ap: AP_PLATE * 0.6 }), { push: 0.01 }));
+  // O2 "with atom smashers": over the ring and its town, toward the cutaway
+  k.push(key(T.atom + 0.5, 0.9, view(F.at('ring'), P ? 30 : 24, P, { elev: 64, lift: 0, ap: AP_PLATE }), { push: 0.012 }));
+  // O3 the slip clicks 82 → 79 beside the diagram; the reader's note
+  k.push(key(F.times.click0 - 0.05, 0.85, view(mid(F.at('slip'), F.at('diagram'), 0.35), P ? 13 : 13.5, P, { elev: 64, ap: AP_PLATE }), { push: 0.01 }));
+  // O4 "at a cost far more than it's worth": the bill, the red total
+  k.push(key(T.cost + 0.3, 0.7, view(F.at('bill'), P ? 13 : 14, P, { elev: 66, ap: AP_PLATE }), { push: 0.01 }));
+  // O5 the plate folds back into the book
+  k.push(key(F.times.refold1 + 0.1, 1.0, view(F.at('page'), P ? 28 : 30, P, { elev: 52, az: 10, ap: AP_PLATE })));
+  // O6 "You didn't fail from one mistake": low over the riffling leaves
+  k.push(key(U.riffle + 0.7, 0.8, view(F.at('page'), P ? 27 : 26, P, { elev: 34, az: 14, lift: 2, ap: AP_PLATE }), { push: 0.02 }));
+  // O7 the dials spread lands: the brother's dial
+  k.push(key(U.dials + 0.75, 0.8, view(D.at('gold'), P ? 17 : 17, P, { elev: 60, az: -4, ap: AP_PLATE })));
+  // O8 "You were never close": closer as it is turned over and laid down
+  k.push(key(T.never + 0.5, 1.2, view(D.at('goldBack'), P ? 12.5 : 12.5, P, { elev: 66, ap: AP_PLATE }), { push: 0.008 }));
+  // O9 "You only thought you were": in on the back and its loose thread
+  k.push(key(T.thought + 0.4, 1.6, view(D.at('goldBack'), P ? 9 : 9.5, P, { elev: 52, az: 14, ap: AP_PLATE * 1.4 })));
+  // O10 across the gutter to today's dial
+  k.push(key(T.and - 0.05, 2.4, view(D.at('safe'), P ? 17 : 17, P, { elev: 60, az: 4, ap: AP_PLATE })));
+  // O11 "And neither are they.": closer as it too is turned over
+  k.push(key(T.neither + 0.7, 1.2, view(D.at('safeBack'), P ? 12.5 : 12.5, P, { elev: 66, ap: AP_PLATE }), { push: 0.006 }));
+  // O12 the last spread: the errata slip pasted in, the colophon
+  k.push(key(U.end + 1.0, 1.1, view(P ? D.at('errata') : D.at('end'), P ? 23 : 31, P, { elev: 68, ap: AP_PLATE })));
+  // O13 the end card, held still to the last frame
+  k.push(key(T.theyEnd + 1.8, 1.1, view(D.at('endcard'), P ? 24 : 26, P, { elev: 72, ap: AP_PLATE * 0.7 })));
+  return k;
+}

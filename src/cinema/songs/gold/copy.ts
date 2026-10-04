@@ -416,3 +416,127 @@ export const D_ROCKET = {
 };
 
 // ============================================================== E · FINAL + OUTRO (builder E)
+
+/**
+ * FINAL (173.55–196.28): THE SPLIT SPREAD (sections/final.ts; pages and parts: e-split.ts). Strict call and
+ * response, set as a printed dialogue: the brother's page is printed in red ink (his reasons), the sister's in black
+ * (her answer). The racers' road runs across both pages into Death's grave; the PROTONS slip (SHARED.protons) stands on
+ * the road exactly in the gutter, a milestone neither of them moves. On the last line both voices join (the lyric
+ * kit's gold banderole). SETUP (reload to see edits) except the note, which writes itself on "how".
+ * src: book, the parable (the race, "There is no winner of this competition except Death!", the feeding and the doctors).
+ */
+export const E_FINAL = {
+  /** F0 · the page glimpsed as the leaf lands on the spread (173.55–174.1): the dialogue's title page */
+  pre: {
+    head: 'A DIALOGVE',
+    sub: 'betweene the Brother, who would goe to the King, and his Sister, who would stay him.',
+    tail: 'The Speakers.',
+    who: ['THE BROTHER, in red.', 'THE SISTER, in black.'],
+  },
+  /** the running heads: the speakers' names, as a printed dialogue sets them (left in red ink, right in black) */
+  headL: 'THE BROTHER.',
+  headR: 'THE SISTER.',
+  folioL: '112',
+  folioR: '113',
+  /** left page, upper plate: his vision of plenty, under a cloud (the cloud lifts on "feed"; the sick man sits up on "cure") */
+  cloud: 'IF I GO',
+  fed: 'the hungry fed',
+  cured: 'every ill cured',
+  /** the road's milestone at the left page's edge (where the racers come from) and the post over the grave (right page) */
+  road: 'TO THE KING',
+  post: 'THE WINNER',
+  prize: 'THE KING’S PRIZE',
+  /** the captions under each page's plate (italic; red on the left, black on the right) */
+  capL: 'His reasons: if I don’t go, someone worse will; and the gold would feed and heal us all.',
+  capR: 'Her answer: whoever wins the race, the road ends in the grave.',
+  /** the reader's note by the gutter's slip, written on "how" (190.5) */
+  note: '☞ Whoever goes first, it is still 82.',
+};
+
+/**
+ * OUTRO (196.28–227.6): the payoff (sections/outro.ts). Spreads, in book order: the FOLD-OUT (e-fold.ts), the
+ * RIFFLE of trials (e-riffle.ts), the two DIALS turned over (e-dials.ts), the ERRATA and the END CARD (e-end.ts).
+ */
+export const E_OUTRO = {
+  /** O1 · the fold-out spread's left page: the book's closing, paraphrased in its own voice (src: book, the closing:
+   *  transmutation is possible "with nuclear physics and a lot more money than it's worth"; not one technical mistake) */
+  textHead: 'OF THE TRVE TRANSMVTATION.',
+  textCap: 'L',
+  textBody:
+    'ead may indeed be made Gold: not by any fire, nor calamine, nor sulphur, but only by breaking the very heart of the atom, in a great Ring under the ground, and at a cost far greater than the Gold is worth. The old Alchemists did not fail for want of one more trial. They were never near it.',
+  /** the folded plate's outside (folded on the right page, 196.6–197.2) */
+  foldBack: 'A FOLDING PLATE',
+  foldBackSub: 'Unfold it, to see how Lead is truly made Gold.',
+  /** the plate: P1 is the page itself, P2 and P3 unfold over the desk */
+  plateNo: 'PLATE XXI.',
+  title: 'THE GREAT RING',
+  titleSub: 'in which, in our own time, Lead is truly made Gold',
+  /** P1 · the diagram, three steps (src: ALICE at CERN, 2025: in near-miss collisions of lead nuclei, a nucleus can lose
+   *  three protons and become gold; alice-collaboration.web.cern.ch/2025-alice-lead-to-gold) */
+  steps: ['Lead: 82 protons', 'Two pass close. Three protons are knocked out.', 'Gold: 79 protons, for a moment.'],
+  /** P2–P3 · the ring's labels (src: CERN, "Facts and figures about the LHC", home.cern: a 27-km ring of magnets) */
+  ring: 'THE RING, a tunnel 27 km round, deep under the fields',
+  town: 'a whole towne, for scale',
+  cutaway: 'THE TUNNEL, CUT OPEN: great magnets, one after another',
+  /** P1 · THE BILL (src: CERN facts and figures: 1,232 dipole magnets, each 15 m long, at 1.9 K, "colder than outer space";
+   *  the machine and its areas, 3,756 million Swiss francs, 4,332 million with CERN's share of the detectors and computing.
+   *  ALICE 2025: LHC Run 2 (2015–2018) made about 86 billion gold nuclei, 29 picograms, each gone in a fraction of a second) */
+  billHead: 'THE BILL',
+  bill: [
+    { what: 'A tunnel, 27 km round', n: '' },
+    { what: '1,232 great magnets, each 15 m long', n: '' },
+    { what: 'cooled colder than outer space', n: '' },
+    { what: 'The whole machine', n: 'over 4 billion Swiss francs' },
+  ],
+  goldHead: 'THE GOLD IT MADE, 2015–2018:',
+  gold: '29 trillionths of a gram, each speck gone in a fraction of a second.',
+  /** the total, written in red on "worth": SHARED.closing.smasherCost; the reader's note by the slip: SHARED.protons.fact */
+};
+
+/**
+ * O2 · THE RIFFLE (206.6–209.4, "You didn't fail from one mistake"): the treatise's leaves turn by fast, trial after
+ * trial, a flip-book: each page prints the dial creeping toward SO CLOSE (SHARED.dial.stops) while the PROTONS box never
+ * changes from 82 (src: book, the parable's recipes; the closing: not one technical mistake). SETUP.
+ */
+export const E_TRIALS = {
+  head: 'TRIAL',
+  /** looks: the dial's reading printed on the page (0 GREY … 4 SO CLOSE) */
+  trials: [
+    { n: 'No. 1', recipe: 'Lead, heated with calamine.', looks: 1 },
+    { n: 'No. 2', recipe: 'Lead, boiled with sulphur and aged urine.', looks: 2 },
+    { n: 'No. 17', recipe: 'Lead, with more calamine, and more heat.', looks: 2.6 },
+    { n: 'No. 64', recipe: 'Lead, with mercury, salt, and a prayer.', looks: 3.1 },
+    { n: 'No. 212', recipe: 'Lead, with everything at once.', looks: 3.7 },
+  ],
+  looks: 'IT LOOKS',
+  verdict: 'NOT GOLD.',
+};
+
+/**
+ * O3–O4 · THE TWO DIALS (209.4–220.3): the brother's HOW GOLD IT LOOKS (left) and the new alchemists' HOW SAFE IT
+ * LOOKS (right), both at SO CLOSE, each turned over in its turn ("never", "neither"): the backs are SHARED.dial.back and
+ * GD_CRUCIBLE.safeBack, their threads tied to nothing. Beside each, what it never measured. SETUP.
+ */
+export const E_DIALS = {
+  headL: 'THE BROTHER’S DIAL',
+  headR: 'THE NEW ALCHEMISTS’ DIAL',
+  yearL: 'in the year 1617',
+  yearR: 'in our own time',
+  capL: 'It read SO CLOSE.',
+  capR: 'It reads SO CLOSE.',
+  /** the printed boxes beside the dials: what each dial never touched (src: brief Facts, protons; book, Ch. 11: nobody
+   *  can read or set what an AI wants) */
+  insideL: { label: 'PROTONS', value: '82' },
+  insideR: { label: 'WHAT IT WANTS', value: '?' },
+};
+
+/**
+ * O5 · THE END (220.3–227.6): the book's last spread. Left: the ERRATA page, where the errata slip (SHARED.closing.errata)
+ * is pasted in on "they"; right: the colophon, which is the end card (SHARED.endCard: line1, line2, title, sub; `next`
+ * is set as the catchword at the page's foot, as a printer points to what follows). SETUP.
+ */
+export const E_END = {
+  errataHead: 'ERRATA.',
+  errataSub: 'Faults escaped in the printing, which the Reader is desired to amend.',
+  finis: 'FINIS.',
+};

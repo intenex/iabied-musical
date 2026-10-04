@@ -1,0 +1,601 @@
+import * as THREE from 'three';
+import { GdBook, INKC, contactShadow, mkCanvas, scaleFor, h2, vnoise2, type GdPage, type Scale } from '../../../heroes/gd-book.ts';
+import { burin, hatch, outline, pathCm, smooth, ellipsePts, rectPts, setType, bboxOf, washPath, borderRules, dropCap, ruleOrn, type P } from '../../../heroes/gd-print.ts';
+import { GdProtons } from '../../../heroes/gd-crucible.ts';
+import { engraveRender, type EngraveItem } from '../../../heroes/gd-b-paper.ts';
+import { seg } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { SHARED, E_OUTRO } from '../copy.ts';
+import { GD } from '../palette.ts';
+import { paragraph } from './intro-art.ts';
+import { drawTownView } from './a-town.ts';
+import { furniture, nucleus, nucleusWash, offScale, cloud, cloudPts } from './e-art.ts';
+import type { ETimes } from './e-time.ts';
+
+/**
+ * THE FOLD-OUT (builder E; the outro's payoff, "Lead can turn to gold, with atom smashers, at a cost far more than it's
+ * worth"). A plate three pages wide, folded into the book: P1 is the right page itself; P2 is hinged to its fore-edge
+ * and folded back over it, with P3 hinged to P2's far edge and folded in between (a roll fold). On "Lead" P2 swings
+ * open over the desk (carrying P3), then P3 swings out: THE GREAT RING, a 27-km tunnel under the fields, engraved as a
+ * bird's-eye country with a whole town inside it for scale and the tunnel cut open (an offscreen 3D engraving of its
+ * magnets). On P1: the title, the diagram (lead 82 → three protons knocked out → gold 79), the PROTONS slip that only
+ * now clicks 82 → 79, the reader's note (SHARED.protons.fact) and THE BILL, whose total the reader writes in red on
+ * "worth" (SHARED.closing.smasherCost). Before the riffle the plate folds back into the book.
+ *
+ *   const F = await buildFold(book, T, landed)   (setup; draws the spread 'e-fold')
+ *   F.update(t) per sub-frame; F.prepare(t) per frame; F.at(name) → world point
+ *   look-at names: 'page' (P1's centre) | 'plate' (the whole plate's centre, open) | 'ring' | 'slip' | 'bill' | 'cutaway' | 'diagram'
+ * Plate coordinates U (cm): x from −11 (the gutter) to 55 (P3's far edge), y = page y; P1 x −11…11, P2 11…33, P3 33…55.
+ * Words: copy.ts › E_OUTRO, SHARED.protons, SHARED.closing. Times: e-time.ts.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** panel timing (s): P2 opens from "Lead" (lead before it, duration), P3 right after; folding back after "worth" */
+export const UNFOLD = { lead: 0.05, p2: 1.15, gap: 0.05, p3: 1.0 };
+export const REFOLD = { after: 0.12, p3: 0.42, gap: 0.0, p2: 0.5 };
+/** the slip's clicks: start this long before "smashers" ends, one click every `step` s */
+export const CLICK = { lead: 0.35, step: 0.32 };
+/** the reader's notes: the fact by the slip after the last click; the red total from "far" to past "worth" */
+const NOTE_DUR = 1.4;
+/** the ring (U cm): centre and radii (a circle seen in a bird's-eye perspective) */
+export const RING = { x: 33, y: 0.2, rx: 17.4, ry: 8.4 };
+/** the cutaway inset (U cm) */
+export const CUT = { x0: 21.5, x1: 44.5, y0: -14.4, y1: -8.3 };
+/** P1's layout (U = page cm) */
+export const P1 = {
+  title: { y: 14.0 },
+  diagram: { y: 6.6, r: 1.55 },
+  slip: { x: -5.6, y: 0.0, size: 1.0 },
+  note: { x: -1.6, y: 1.9, w: 11.6, h: 3.6 },
+  bill: { y: -3.6 },
+  total: { x: -9.4, y: -12.45, w: 18.8, h: 1.9 },
+};
+/** the panels' canvas resolution (px per cm) */
+const PANEL_PX = 84;
+
+export interface Fold {
+  update(t: number): void;
+  prepare(t: number): void;
+  at(name: string): THREE.Vector3;
+  /** the open state 0..1 of P2 and P3 at t */
+  open(t: number): { p2: number; p3: number };
+  times: { open0: number; open1: number; click0: number; refold0: number; refold1: number };
+}
+
+const BLK = INKC.black;
+const RED = INKC.red;
+
+// ---------------------------------------------------------------- drawing in plate coordinates
+type Box = { x0: number; x1: number; y0: number; y1: number };
+const hits = (b: Box, dx: number) => b.x1 > dx - 11.5 && b.x0 < dx + 11.5;
+
+/** knock out (clear the ink under) a shape */
+function knock(c: CanvasRenderingContext2D, S: Scale, pts: P[]) {
+  c.save();
+  c.globalCompositeOperation = 'source-over';
+  c.fillStyle = '#000';
+  c.fill(pathCm(S, pts));
+  c.restore();
+}
+
+/** the sky, the far hills and the clouds over the plain (P2–P3 and a little of P1's right edge) */
+function drawCountry(c: CanvasRenderingContext2D, S: Scale, dx: number) {
+  const X0 = 11.3, X1 = 54.2, HZ = 9.6, TOP = 14.0;
+  if (!hits({ x0: X0, x1: X1, y0: -15, y1: 15 }, dx)) return;
+  // sky lines
+  for (let y = HZ + 0.2; y < TOP; y += 0.09) {
+    const k = (y - HZ) / (TOP - HZ);
+    const pts: P[] = [];
+    for (let x = Math.max(X0, dx - 11.6); x <= Math.min(X1, dx + 11.6); x += 0.2) pts.push([x, y]);
+    burin(c, S, pts, 0, { taper: 0.01, widthAt: (x) => {
+      const cl = vnoise2(x * 0.18, y * 0.8, 3) * 0.7 + vnoise2(x * 0.5, y * 2, 5) * 0.3;
+      return cl > 0.6 ? 0 : 0.008 + 0.024 * k;
+    } });
+  }
+  // a cloud bank or two, left as paper with a hatched underside
+  for (const [cx, cy, w] of [[19, 12.2, 6], [41, 12.6, 7.5]] as [number, number, number][]) cloud(c, S, cloudPts(cx - w / 2, cx + w / 2, cy - 0.6, 1.4, cx), { tone: 0.45, seed: cx });
+  // the far mountains and hills along the horizon
+  for (let r = 0; r < 3; r++) {
+    const ridge: P[] = [];
+    for (let x = X0; x <= X1; x += 0.25) ridge.push([x, HZ - 0.2 + r * -0.5 + (1.6 - r * 0.45) * (0.5 + 0.5 * Math.sin(x * 0.21 + r * 1.7)) * (0.6 + 0.4 * vnoise2(x * 0.3, r, 2))]);
+    const area: P[] = [...ridge, [X1, HZ - 1.6 - r * 0.5], [X0, HZ - 1.6 - r * 0.5]];
+    knock(c, S, area);
+    hatch(c, S, pathCm(S, area), { box: bboxOf(area), gap: 0.06 + r * 0.01, angle: 0.25 - r * 0.2, tone: (x) => 0.32 + 0.25 * Math.sin(x * 0.4 + r) * 0.5 - r * 0.06, cross: 0.6, third: 2 });
+    burin(c, S, ridge, 0.03 - r * 0.005, { taper: 0.02 });
+  }
+}
+
+/** the plain: a perspective patchwork of fields, a river, roads, villages and trees */
+function drawPlain(c: CanvasRenderingContext2D, S: Scale, dx: number, wash?: CanvasRenderingContext2D, SW?: Scale) {
+  const X0 = 11.3, X1 = 54.2, HZ = 8.2, BOT = -7.6;
+  if (!hits({ x0: X0, x1: X1, y0: BOT, y1: HZ }, dx)) return;
+  // rows of fields, shallower toward the horizon
+  const rows: number[] = [];
+  for (let y = BOT, h = 2.6; y < HZ - 0.3; y += h, h = Math.max(0.55, h * 0.84)) rows.push(y);
+  rows.push(HZ);
+  for (let r = 0; r < rows.length - 1; r++) {
+    const ya = rows[r], yb = rows[r + 1];
+    const depth = (ya - BOT) / (HZ - BOT);
+    const wN = 5.5 - 3.6 * depth;
+    let x = X0 + (h2(r, 3) - 0.5) * wN;
+    let k = 0;
+    while (x < X1) {
+      const w = wN * (0.65 + 0.7 * h2(r, k));
+      const xa = Math.max(X0, x), xb = Math.min(X1, x + w);
+      x += w;
+      k++;
+      if (xb - xa < 0.3) continue;
+      if (xb < dx - 11.6 || xa > dx + 11.6) continue;
+      const sk = (h2(r, k, 2) - 0.5) * 0.6;
+      const f: P[] = [[xa + sk * (1 - depth), ya], [xb + sk * (1 - depth), ya], [xb, yb], [xa, yb]];
+      const ang = h2(r, k, 5) < 0.5 ? Math.PI / 2 + (xa + xb - 2 * 33) * 0.012 : 0.02;
+      hatch(c, S, pathCm(S, f), { box: bboxOf(f), gap: 0.09 + 0.05 * (1 - depth), angle: ang, tone: () => 0.18 + 0.3 * h2(r, k, 7), cross: 2, third: 2, jitter: 0.012 });
+      outline(c, S, f, 0.022);
+      if (wash && SW) washPath(wash, SW, f, h2(r, k, 9) < 0.55 ? '#8DB08A' : h2(r, k, 9) < 0.8 ? GD.ochre : '#B9A36A', { alpha: 0.42 + 0.2 * h2(r, k, 11), stray: 0.08, seed: r * 31 + k });
+    }
+  }
+  // the river winding across the plain
+  const river: P[] = smooth([[X0, 2.4], [17, 0.6], [24, -3.4], [30, -5.2], [38, -4.4], [46, -6.2], [X1, -5.4]], false, 12);
+  for (let k = 0; k <= 6; k++) {
+    const off = (k / 6 - 0.5) * 0.7;
+    burin(c, S, river.map(([x, y]) => [x, y + off + 0.03 * Math.sin(x * 2 + k)] as P), 0.014 + 0.02 * Math.abs(k / 6 - 0.5) * 2, { taper: 0.05 });
+  }
+  if (wash && SW) washPath(wash, SW, [...river.map(([x, y]) => [x, y + 0.4] as P), ...river.slice().reverse().map(([x, y]) => [x, y - 0.4] as P)], GD.azurite, { alpha: 0.55, stray: 0.1, seed: 13 });
+  // villages: clusters of little roofs (not inside the ring's town)
+  for (const [vx, vy, n] of [[15.5, 4.8, 6], [47.5, 5.6, 5], [51, -3.4, 7], [24.5, 6.6, 4], [13.6, -4.2, 5]] as [number, number, number][]) {
+    if (vx < dx - 12.5 || vx > dx + 12.5) continue;
+    for (let i = 0; i < n; i++) {
+      const hx = vx + (h2(i, vx) - 0.5) * 2.4, hy = vy + (h2(i, vy) - 0.5) * 1.0;
+      const s = 0.42 * (1 - (hy - BOT) / (HZ - BOT) * 0.4);
+      const roofL: P[] = [[hx - s, hy], [hx, hy + s * 0.7], [hx, hy - s * 0.1]];
+      const roofR: P[] = [[hx, hy + s * 0.7], [hx + s, hy], [hx, hy - s * 0.1]];
+      const wall = rectPts(hx - s, hy - s * 0.5, hx + s, hy);
+      for (const q of [wall, roofL, roofR]) knock(c, S, q);
+      hatch(c, S, pathCm(S, roofR), { box: bboxOf(roofR), gap: 0.035, angle: 0.4, tone: () => 0.8, cross: 0.5 });
+      hatch(c, S, pathCm(S, wall), { box: bboxOf(wall), gap: 0.035, angle: Math.PI / 2, tone: () => 0.3, cross: 2 });
+      for (const q of [wall, roofL, roofR]) outline(c, S, q, 0.018);
+      if (wash && SW) washPath(wash, SW, [...roofL, ...roofR], GD.vermilion, { alpha: 0.7, stray: 0.03, seed: i });
+    }
+  }
+  // trees in the hedgerows
+  for (let i = 0; i < 46; i++) {
+    const tx = X0 + 0.6 + (X1 - X0 - 1.2) * h2(i, 41), ty = BOT + 0.6 + (HZ - BOT - 1.2) * h2(i, 43);
+    if (tx < dx - 11.6 || tx > dx + 11.6) continue;
+    const dr = (tx - RING.x) / RING.rx, dyy = (ty - RING.y) / RING.ry;
+    if (Math.abs(Math.hypot(dr, dyy) - 1) < 0.08) continue;
+    const r = 0.22 * (1 - 0.45 * (ty - BOT) / (HZ - BOT));
+    const crown = ellipsePts(tx, ty + r, r, r * 0.9, 14);
+    knock(c, S, crown);
+    hatch(c, S, pathCm(S, crown), { box: bboxOf(crown), gap: Math.max(0.025, r * 0.18), angle: -0.7, tone: (x, y) => 0.3 + 0.8 * Math.max(0, (x - tx - (y - ty - r)) / (2 * r) + 0.2), cross: 0.65 });
+    outline(c, S, crown, 0.014);
+    burin(c, S, [[tx, ty], [tx, ty + r * 0.4]], 0.03, { taper: 0 });
+    if (wash && SW) washPath(wash, SW, crown, GD.verdigris, { alpha: 0.6, stray: 0.03, seed: i });
+  }
+}
+
+/** the ring: a tunnel under the fields (dashed, as a map shows works underground), its magnets, its four halls, the lead's
+ *  course in red, the town inside for scale; its label */
+function drawRing(c: CanvasRenderingContext2D, S: Scale, dx: number, wash?: CanvasRenderingContext2D, SW?: Scale) {
+  const R = RING;
+  if (!hits({ x0: R.x - R.rx - 1, x1: R.x + R.rx + 1, y0: -15, y1: 15 }, dx)) return;
+  const ring = (k: number, n = 360): P[] => Array.from({ length: n + 1 }, (_, i) => {
+    const a = (i / n) * Math.PI * 2;
+    return [R.x + Math.cos(a) * (R.rx + k), R.y + Math.sin(a) * (R.ry + k * (R.ry / R.rx))] as P;
+  });
+  // the ground disturbed over the tunnel: a pale band (knocked out of the fields), then the tunnel's two walls dashed
+  const band: P[] = [...ring(0.45), ...ring(-0.45).reverse()];
+  knock(c, S, band);
+  for (const k of [-0.32, 0.32]) {
+    const pts = ring(k, 720);
+    for (let i = 0; i < 720; i += 6) burin(c, S, pts.slice(i, i + 4), 0.05, { taper: 0.05 });
+  }
+  // the magnets: little blocks one after another all the way round
+  for (let i = 0; i < 180; i++) {
+    const a = (i / 180) * Math.PI * 2;
+    const x = R.x + Math.cos(a) * R.rx, y = R.y + Math.sin(a) * R.ry;
+    const tx = -Math.sin(a) * R.rx, ty = Math.cos(a) * R.ry;
+    const tl = Math.hypot(tx, ty);
+    burin(c, S, [[x - (tx / tl) * 0.11, y - (ty / tl) * 0.11], [x + (tx / tl) * 0.11, y + (ty / tl) * 0.11]], 0.12, { taper: 0 });
+  }
+  // the lead's course: a fine red line inside, with arrows (anticlockwise)
+  const course = ring(-0.12, 720);
+  burin(c, S, course, 0.022, { taper: 0, ink: RED });
+  for (let k = 0; k < 8; k++) {
+    const i = Math.round((k / 8) * 720 + 40);
+    const [ax, ay] = course[i % 720], [bx, by] = course[(i + 6) % 720];
+    const ang = Math.atan2(by - ay, bx - ax);
+    for (const s of [-1, 1]) burin(c, S, [[bx, by], [bx - Math.cos(ang + s * 0.5) * 0.35, by - Math.sin(ang + s * 0.5) * 0.35]], 0.03, { taper: 0.2, ink: RED });
+  }
+  // the four halls where the beams meet (little engraved sheds over shafts), the first one marked
+  [Math.PI * 1.0, Math.PI * 1.5, 0, Math.PI * 0.5].forEach((a, k) => {
+    const x = R.x + Math.cos(a) * R.rx, y = R.y + Math.sin(a) * R.ry;
+    const s = 0.55 - 0.15 * (y - R.y) / R.ry;
+    const hall: P[] = [[x - s, y], [x + s, y], [x + s, y + s * 0.8], [x, y + s * 1.4], [x - s, y + s * 0.8]];
+    knock(c, S, hall);
+    hatch(c, S, pathCm(S, hall), { box: bboxOf(hall), gap: 0.035, angle: Math.PI / 2, tone: (xx) => 0.2 + 0.5 * Math.max(0, (xx - x) / s), cross: 0.6 });
+    outline(c, S, hall, 0.03);
+    if (wash && SW) washPath(wash, SW, hall, k === 0 ? GD.vermilion : '#B8AE9A', { alpha: 0.7, seed: k });
+  });
+  // the whole town, for scale, inside the ring
+  const tb = { x0: R.x - 2.3, x1: R.x + 2.3, y0: R.y - 2.2, y1: R.y + 0.6 };
+  if (hits(tb, dx)) drawTownView(c, S, tb, { wash, SW });
+  setType(c, S, E_OUTRO.town, { x: R.x - 4, y: tb.y0 - 0.15, w: 8, h: 0.7 }, { id: 'gold/outro/town', italic: true, size: 0.4, lines: 1 });
+  burin(c, S, [[R.x, tb.y0 - 0.85], [R.x, tb.y0 - 1.3]], 0.02, { taper: 0.3 });
+  // the ring's label, on a ribbon above it
+  const lx0 = R.x - 9.4, lx1 = R.x + 9.4, ly = R.y + R.ry + 1.0;
+  const rib: P[] = [];
+  for (let i = 0; i <= 30; i++) rib.push([lx0 + ((lx1 - lx0) * i) / 30, ly + 0.55 + 0.18 * Math.sin((i / 30) * Math.PI * 2)]);
+  for (let i = 30; i >= 0; i--) rib.push([lx0 + ((lx1 - lx0) * i) / 30, ly - 0.55 + 0.18 * Math.sin((i / 30) * Math.PI * 2)]);
+  knock(c, S, rib);
+  outline(c, S, rib, 0.035);
+  for (const s of [-1, 1]) {
+    const ex = s < 0 ? lx0 : lx1;
+    const tail: P[] = [[ex, ly + 0.55], [ex + s * 1.0, ly + 0.4], [ex + s * 0.6, ly], [ex + s * 1.0, ly - 0.5], [ex, ly - 0.55]];
+    hatch(c, S, pathCm(S, tail), { box: bboxOf(tail), gap: 0.05, angle: 0.6, tone: () => 0.55, cross: 0.4 });
+    outline(c, S, tail, 0.03);
+  }
+  setType(c, S, E_OUTRO.ring, { x: lx0 + 0.3, y: ly + 0.5, w: lx1 - lx0 - 0.6, h: 1.0 }, { id: 'gold/outro/ring', italic: true, size: 0.52, lines: 1 });
+}
+
+/** the cutaway's ground: a block of earth (strata, stones), grass on top, the tunnel's engraving printed into it */
+function drawCutaway(c: CanvasRenderingContext2D, S: Scale, dx: number, eng: { ink: HTMLCanvasElement; mask: HTMLCanvasElement } | null, wash?: CanvasRenderingContext2D, SW?: Scale) {
+  const B = CUT;
+  if (!hits(B, dx)) return;
+  const block = rectPts(B.x0, B.y0, B.x1, B.y1);
+  knock(c, S, block);
+  // strata: wavy level lines, closer and darker lower down; stones
+  for (let y = B.y0 + 0.12, k = 0; y < B.y1 - 0.5; y += 0.11, k++) {
+    const pts: P[] = [];
+    for (let x = Math.max(B.x0, dx - 11.6); x <= Math.min(B.x1, dx + 11.6); x += 0.25) pts.push([x, y + 0.05 * Math.sin(x * 0.9 + k * 0.7)]);
+    burin(c, S, pts, 0.012 + 0.022 * (1 - (y - B.y0) / (B.y1 - B.y0)), { taper: 0.02, jitter: 0.01, seed: k });
+  }
+  for (let i = 0; i < 40; i++) {
+    const x = B.x0 + 0.4 + (B.x1 - B.x0 - 0.8) * h2(i, 51), y = B.y0 + 0.3 + (B.y1 - B.y0 - 1.2) * h2(i, 53);
+    const st = ellipsePts(x, y, 0.14 + 0.1 * h2(i, 55), 0.09, 10);
+    knock(c, S, st);
+    hatch(c, S, pathCm(S, st), { box: bboxOf(st), gap: 0.03, angle: 0.7, tone: () => 0.5, cross: 2 });
+    outline(c, S, st, 0.016);
+  }
+  // the grass along the top
+  burin(c, S, [[B.x0, B.y1 - 0.45], [B.x1, B.y1 - 0.45]], 0.05, { taper: 0 });
+  for (let x = B.x0 + 0.1; x < B.x1; x += 0.14) burin(c, S, [[x, B.y1 - 0.45], [x + 0.05, B.y1 - 0.2 - 0.15 * h2(x, 3)]], 0.02, { taper: 0.4 });
+  // the tunnel itself: the offscreen engraving, its silhouette knocked out of the earth first
+  if (eng) {
+    const tx0 = B.x0 + 0.3, ty1 = B.y1 - 0.75, tw = B.x1 - B.x0 - 0.6, th = B.y1 - B.y0 - 1.0;
+    const dxp = S.x(tx0), dyp = S.y(ty1), dw = S.s(tw), dh = S.s(th);
+    const tint = (src: HTMLCanvasElement, col: string) => {
+      const [tv, t] = mkCanvas(src.width, src.height);
+      t.fillStyle = col;
+      t.fillRect(0, 0, tv.width, tv.height);
+      t.globalCompositeOperation = 'destination-in';
+      t.drawImage(src, 0, 0);
+      return tv;
+    };
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    c.drawImage(tint(eng.mask, '#000'), dxp, dyp, dw, dh);
+    c.restore();
+    c.save();
+    c.globalCompositeOperation = 'lighter';
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(tint(eng.ink, BLK), dxp, dyp, dw, dh);
+    c.restore();
+  }
+  outline(c, S, block, 0.05, { closed: true });
+  setType(c, S, E_OUTRO.cutaway, { x: B.x0 + 0.2, y: B.y1 + 1.05, w: B.x1 - B.x0 - 0.4, h: 0.8 }, { id: 'gold/outro/cutaway', italic: true, size: 0.42, lines: 1 });
+  // a dotted leader up to the ring's front
+  for (let y = B.y1 + 0.15; y < RING.y - RING.ry - 0.5; y += 0.3) burin(c, S, [[RING.x, y], [RING.x, y + 0.12]], 0.035, { taper: 0 });
+  if (wash && SW) {
+    washPath(wash, SW, block, '#A08060', { alpha: 0.32, stray: 0.1, seed: 21 });
+    washPath(wash, SW, rectPts(B.x0, B.y1 - 0.5, B.x1, B.y1), GD.verdigris, { alpha: 0.55, stray: 0.06, seed: 22 });
+  }
+}
+
+/** the magnets' blue (the real ring's magnets are blue; the colourist's azurite), laid over the cutaway's mask */
+function paintCutawayMagnets(wash: CanvasRenderingContext2D, SW: Scale, eng: { magnets: HTMLCanvasElement } | null) {
+  if (!eng) return;
+  const B = CUT;
+  const tx0 = B.x0 + 0.3, ty1 = B.y1 - 0.75, tw = B.x1 - B.x0 - 0.6, th = B.y1 - B.y0 - 1.0;
+  const [tv, t] = mkCanvas(eng.magnets.width, eng.magnets.height);
+  t.fillStyle = GD.azurite;
+  t.fillRect(0, 0, tv.width, tv.height);
+  t.globalCompositeOperation = 'destination-in';
+  t.drawImage(eng.magnets, 0, 0);
+  wash.save();
+  wash.globalAlpha = 0.75;
+  wash.drawImage(tv, SW.x(tx0), SW.y(ty1), SW.s(tw), SW.s(th));
+  wash.restore();
+}
+
+/** the plate's frame: a heavy rule and a hairline running round all three panels */
+function drawFrame(c: CanvasRenderingContext2D, S: Scale) {
+  borderRules(c, S, { x0: -10.2, y0: -14.9, x1: 54.4, y1: 14.75 }, { w: 0.075, gap: 0.2 });
+}
+
+/** P1's own matter: the title, the diagram, the slip's place, the bill */
+function drawP1(c: CanvasRenderingContext2D, S: Scale) {
+  const T = P1;
+  setType(c, S, E_OUTRO.plateNo, { x: -9, y: 14.35, w: 18, h: 0.6 }, { id: 'gold/outro/plateNo', caps: true, size: 0.32, tracking: 0.2, lines: 1 });
+  setType(c, S, E_OUTRO.title, { x: -9.2, y: 13.75, w: 18.4, h: 1.7 }, { id: 'gold/outro/title', caps: true, size: 1.05, weight: 680, tracking: 0.16, lines: 1 });
+  setType(c, S, E_OUTRO.titleSub, { x: -9, y: 11.95, w: 18, h: 0.9 }, { id: 'gold/outro/titleSub', italic: true, size: 0.5, lines: 1 });
+  ruleOrn(c, S, -6, 6, 10.7, 0.03);
+  // the diagram: lead (82) → two pass close, three knocked out → gold (79)
+  const dy = T.diagram.y, r = T.diagram.r;
+  nucleus(c, S, -6.6, dy, r, 82, { seed: 1 });
+  // the near miss: two nuclei passing (one above, one below, their paths drawn), three small balls flying off
+  nucleus(c, S, 0, dy + 0.75, r * 0.62, 30, { seed: 2 });
+  nucleus(c, S, 0.5, dy - 1.0, r * 0.62, 30, { seed: 3 });
+  for (const [ax, ay, bx, by] of [[-2.2, dy + 0.75, -1.1, dy + 0.75], [2.7, dy - 1.0, 1.6, dy - 1.0]]) {
+    for (let x = Math.min(ax, bx); x < Math.max(ax, bx); x += 0.22) burin(c, S, [[x, ay], [x + 0.12, by]], 0.025, { taper: 0 });
+  }
+  for (const [px, py] of [[1.6, dy + 1.6], [2.0, dy + 0.9], [1.3, dy + 2.15]] as P[]) {
+    nucleus(c, S, px, py, 0.16, 1, { seed: px });
+    burin(c, S, [[0.8, dy + 0.9], [px - 0.1, py - 0.05]], 0.018, { taper: 0.6 });
+  }
+  nucleus(c, S, 6.6, dy, r * 0.985, 79, { seed: 4 });
+  for (const ax of [-3.95, 3.25]) {
+    burin(c, S, [[ax, dy], [ax + 0.8, dy]], 0.06, { taper: 0.05 });
+    burin(c, S, [[ax + 0.55, dy + 0.25], [ax + 0.85, dy], [ax + 0.55, dy - 0.25]], 0.05, { taper: 0.1 });
+  }
+  E_OUTRO.steps.forEach((s, i) => setType(c, S, s, { x: -9.4 + i * 6.3, y: dy - 1.9, w: 6.2, h: 1.3 }, { id: `gold/outro/step${i}`, italic: true, size: 0.4, lines: 2 }));
+  // the bill
+  const by = T.bill.y;
+  setType(c, S, E_OUTRO.billHead, { x: -9, y: by, w: 18, h: 1.0 }, { id: 'gold/outro/billHead', caps: true, size: 0.62, weight: 680, tracking: 0.22, lines: 1 });
+  burin(c, S, [[-8.6, by - 1.05], [8.6, by - 1.05]], 0.035, { taper: 0 });
+  E_OUTRO.bill.forEach((row, i) => {
+    const y = by - 1.3 - i * 1.05;
+    setType(c, S, row.what, { x: -8.6, y, w: 10.6, h: 0.9 }, { id: `gold/outro/bill${i}`, size: 0.42, align: 'left', lines: 1 });
+    if (row.n) setType(c, S, row.n, { x: 2.2, y, w: 6.4, h: 0.9 }, { id: `gold/outro/billN${i}`, size: 0.42, align: 'right', lines: 1, weight: 560 });
+    else for (let x = 2.4; x < 8.4; x += 0.28) burin(c, S, [[x, y - 0.62], [x + 0.06, y - 0.62]], 0.04, { taper: 0 });
+  });
+  const gy = by - 1.3 - E_OUTRO.bill.length * 1.05 - 0.2;
+  burin(c, S, [[-8.6, gy + 0.05], [8.6, gy + 0.05]], 0.02, { taper: 0 });
+  setType(c, S, E_OUTRO.goldHead, { x: -8.6, y: gy - 0.1, w: 17.2, h: 0.8 }, { id: 'gold/outro/goldHead', caps: true, size: 0.38, tracking: 0.12, weight: 620, align: 'left', lines: 1 });
+  setType(c, S, E_OUTRO.gold, { x: -8.6, y: gy - 0.85, w: 17.2, h: 1.2 }, { id: 'gold/outro/gold', italic: true, size: 0.44, align: 'left', lines: 2 });
+  // the SUMMA line, left for the reader's red hand
+  const sy = P1.total.y + 0.25;
+  burin(c, S, [[-8.6, sy], [8.6, sy]], 0.04, { taper: 0 });
+  burin(c, S, [[-8.6, sy - 0.12], [8.6, sy - 0.12]], 0.02, { taper: 0 });
+}
+
+/** the closing text (the fold-out spread's left page) */
+function drawTextPage(page: GdPage) {
+  furniture(page, 'THE GOLDEN VVORKE', '214', 'gold/outro/L');
+  page.draw((c, S) => {
+    setType(c, S, E_OUTRO.textHead, { x: -8.5, y: 12.4, w: 17, h: 1.2 }, { id: 'gold/outro/textHead', caps: true, size: 0.62, weight: 640, tracking: 0.18, lines: 1 });
+    dropCap(c, S, E_OUTRO.textCap, { x: -8.5, y: 10.4, s: 3.0 }, { id: 'gold/outro/cap' });
+    paragraph(c, S, E_OUTRO.textBody, { x: -8.5, y: 10.4, w: 17, h: 13.5 }, { size: 0.52, indent: { lines: 4, w: 3.35 }, id: 'gold/outro/textBody' });
+    ruleOrn(c, S, -4, 4, -5.6, 0.03);
+    // a tailpiece: the alchemist's sign for gold (a sun) in a little wreath
+    const cx = 0, cy = -9.2;
+    outline(c, S, ellipsePts(cx, cy, 1.0, 1.0, 40), 0.05);
+    c.beginPath();
+    c.arc(S.x(cx), S.y(cy), S.s(0.16), 0, Math.PI * 2);
+    c.fill();
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      burin(c, S, [[cx + Math.cos(a) * 1.15, cy + Math.sin(a) * 1.15], [cx + Math.cos(a) * (k % 2 ? 1.5 : 1.75), cy + Math.sin(a) * (k % 2 ? 1.5 : 1.75)]], 0.05, { taper: 0.5 });
+    }
+    setType(c, S, 'The', { x: 5.2, y: -14.3, w: 4.2, h: 0.6 }, { id: 'gold/outro/catch', size: 0.34, align: 'right', lines: 1 });
+  });
+}
+
+// ---------------------------------------------------------------- the tunnel, modelled and engraved offscreen
+function engraveTunnel(book: GdBook) {
+  const B = CUT;
+  const tw = B.x1 - B.x0 - 0.6, th = B.y1 - B.y0 - 1.0;
+  const items: EngraveItem[] = [];
+  const root = new THREE.Group();
+  // the tunnel's back half: a half cylinder along x (radius R), uv.y along x (rings), uv.x round
+  const R = 2.1, L = 30;
+  {
+    const nu = 80, nv = 24;
+    const pos: number[] = [], uv: number[] = [], idx: number[] = [];
+    for (let i = 0; i <= nu; i++)
+      for (let j = 0; j <= nv; j++) {
+        const x = -L / 2 + (L * i) / nu;
+        const a = Math.PI * 0.62 + (Math.PI * 1.36 * j) / nv;
+        pos.push(x, R * Math.cos(a) * -1 + 0, R * Math.sin(a) * -1);
+        uv.push(j / nv, i / nu);
+      }
+    for (let i = 0; i < nu; i++)
+      for (let j = 0; j < nv; j++) {
+        const a = i * (nv + 1) + j, b = a + nv + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g);
+    root.add(m);
+    items.push({ mesh: m, o: { freq: [110, 26], darken: 0.12, keyline: 0.03 } });
+  }
+  // the floor (a walkway along the tunnel)
+  {
+    const g = new THREE.BoxGeometry(L, 0.12, 1.6);
+    const m = new THREE.Mesh(g);
+    m.position.set(0, -1.55, 0.55);
+    root.add(m);
+    items.push({ mesh: m, o: { freq: [40, 90], keyline: 0.025 } });
+  }
+  // the magnets: blue cylinders end to end on little stands
+  const magnets: THREE.Mesh[] = [];
+  for (let k = -5; k <= 5; k++) {
+    const g = new THREE.CylinderGeometry(0.72, 0.72, 2.55, 40, 1, false);
+    g.rotateZ(Math.PI / 2);
+    const m = new THREE.Mesh(g);
+    m.position.set(k * 2.75, -0.45, -0.55);
+    root.add(m);
+    magnets.push(m);
+    items.push({ mesh: m, o: { freq: [34, 50], spec: 0.5, keyline: 0.03 } });
+    for (const s of [-1, 1]) {
+      const fg = new THREE.CylinderGeometry(0.8, 0.8, 0.12, 40);
+      fg.rotateZ(Math.PI / 2);
+      const f = new THREE.Mesh(fg);
+      f.position.set(k * 2.75 + s * 1.25, -0.45, -0.55);
+      root.add(f);
+      items.push({ mesh: f, o: { freq: [8, 60], darken: 0.25, keyline: 0.02 } });
+    }
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.45, 0.6));
+    st.position.set(k * 2.75, -1.25, -0.55);
+    root.add(st);
+    items.push({ mesh: st, o: { freq: [30, 30], darken: 0.3, keyline: 0.02 } });
+  }
+  // a lamp bracket every so often on the wall
+  const view = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.42, -0.38, 0, 'XYZ'));
+  root.updateMatrixWorld(true);
+  const rect: [number, number, number, number] = [-tw / 2, -th / 2 - 0.25, tw, th];
+  const eng = engraveRender(book.cin.renderer, items, { rect, px: PANEL_PX, ss: 2, view, key: new THREE.Vector3(-0.5, 0.7, 0.5) });
+  // a magnets-only silhouette for the colourist's blue
+  const mag = engraveRender(book.cin.renderer, magnets.map((m) => ({ mesh: m, o: { keyline: 0 } })), { rect, px: PANEL_PX / 2, ss: 1, view });
+  // occlusion: magnets in front of the wall's engraving only (the mask of the magnets is fine for a wash)
+  return { ink: eng.ink, mask: eng.mask, magnets: mag.mask };
+}
+
+// ---------------------------------------------------------------- build
+export async function buildFold(book: GdBook, T: ETimes, landed: number): Promise<Fold> {
+  const sp = book.spread('e-fold', { px: PANEL_PX });
+  drawTextPage(sp.left);
+  const R = sp.right;
+  let eng: ReturnType<typeof engraveTunnel> | null = null;
+  try {
+    eng = engraveTunnel(book);
+  } catch (e) {
+    console.warn('gd-e: the tunnel engraving failed', e);
+  }
+  // P1 = the right page: the plate's left third and its own matter (ink and the colourist's washes drawn together,
+  // the washes into a scratch canvas laid into the page's hand-colour after)
+  const washFor = (w: number, h: number) => {
+    const px = 24;
+    const [cv, c] = mkCanvas(w * px, h * px);
+    c.globalCompositeOperation = 'multiply';
+    return { cv, c, S: scaleFor(w, h, px) };
+  };
+  const W1 = washFor(22, 32);
+  R.draw((c, S) => {
+    drawFrame(c, S);
+    drawP1(c, S);
+  });
+  nucleusWash(W1.c, W1.S, -6.6, P1.diagram.y, P1.diagram.r);
+  nucleusWash(W1.c, W1.S, 6.6, P1.diagram.y, P1.diagram.r * 0.985, GD.ochre, 0.55);
+  R.paint((c, S) => c.drawImage(W1.cv, S.x(-11), S.y(16), S.s(22), S.s(32)));
+  // P2 and P3: pieces drawn in plate coordinates
+  const panel = (dx: number, back?: (c: CanvasRenderingContext2D, S: Scale) => void) => {
+    const Wp = washFor(22, 32);
+    const WO = offScale(Wp.S, dx);
+    washPath(Wp.c, WO, rectPts(dx - 11, 9.6, dx + 11, 14.4), '#9DB6D8', { alpha: 0.4, stray: 0.2, seed: dx });
+    return book.piece(22, 32, {
+      px: PANEL_PX,
+      seed: dx,
+      draw: (c, S) => {
+        const O = offScale(S, dx);
+        drawFrame(c, O);
+        drawCountry(c, O, dx);
+        drawPlain(c, O, dx, Wp.c, WO);
+        drawRing(c, O, dx, Wp.c, WO);
+        drawCutaway(c, O, dx, eng, Wp.c, WO);
+        paintCutawayMagnets(Wp.c, WO, eng);
+      },
+      paint: (c, S) => c.drawImage(Wp.cv, S.x(-11), S.y(16), S.s(22), S.s(32)),
+      back,
+    });
+  };
+  const p2 = panel(22, (c, S) => {
+    // the outside of the folded plate (drawn as seen from behind)
+    setType(c, S, E_OUTRO.foldBack, { x: -7, y: 2.0, w: 14, h: 1.2 }, { id: 'gold/outro/foldBack', caps: true, size: 0.6, weight: 640, tracking: 0.22, lines: 1 });
+    setType(c, S, E_OUTRO.foldBackSub, { x: -7, y: 0.6, w: 14, h: 1.4 }, { id: 'gold/outro/foldBackSub', italic: true, size: 0.46, lines: 2 });
+    ruleOrn(c, S, -3, 3, -1.3, 0.03);
+  });
+  const p3 = panel(44);
+  // the hinges: P2 at the right page's fore-edge, P3 at P2's far edge
+  const zA = 0.07;
+  const mountA = R.mount(11, 0, zA);
+  const hingeA = new THREE.Group();
+  mountA.add(hingeA);
+  const mk = (p: ReturnType<typeof panel>) => {
+    const g = new THREE.Group();
+    const geo = new THREE.PlaneGeometry(22, 32, 2, 2);
+    geo.translate(11, 0, 0);
+    const f = new THREE.Mesh(geo, p.front), b = new THREE.Mesh(geo, p.back);
+    for (const m of [f, b]) {
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
+    }
+    // the paper's thin cut edge along the free side
+    return g;
+  };
+  const panelA = mk(p2);
+  hingeA.add(panelA);
+  const hingeB = new THREE.Group();
+  hingeB.position.set(22, 0, 0.022);
+  hingeA.add(hingeB);
+  hingeB.add(mk(p3));
+  // the stack's contact shadow on the page while folded
+  const stackShadow = contactShadow(22.2, 32.2, false, 0.32, -zA + 0.004);
+  stackShadow.position.x = -11 + 0.09;
+  mountA.add(stackShadow);
+  // the droop: the open plate lies down onto the desk beyond the fore-edge
+  book.group.updateMatrixWorld(true);
+  const edge = R.point(11, 0, 0);
+  const deskY = book.group.localToWorld(new THREE.Vector3(0, 0, 0)).y;
+  const drop = Math.max(0, edge.y - deskY - 0.12);
+  const droop = Math.asin(Math.min(0.25, drop / 44));
+
+  // the slip: pasted on P1 (hidden under the folded panels until the plate opens)
+  const prot = await GdProtons.create({ book, page: R, x: P1.slip.x, y: P1.slip.y, size: P1.slip.size, nucleus: false });
+  // the reader's notes: the fact by the slip, the red total on the SUMMA line
+  const times = {
+    open0: T.lead - UNFOLD.lead,
+    open1: T.lead - UNFOLD.lead + UNFOLD.p2 + UNFOLD.gap + UNFOLD.p3,
+    click0: T.smashersEnd - CLICK.lead,
+    refold0: T.worthEnd + REFOLD.after,
+    refold1: T.worthEnd + REFOLD.after + REFOLD.p3 + REFOLD.gap + REFOLD.p2,
+  };
+  prot.click(times.click0, SHARED.protons.gold, CLICK.step);
+  const lastClick = times.click0 + (SHARED.protons.lead - SHARED.protons.gold) * CLICK.step;
+  R.note(SHARED.protons.fact, { x: P1.note.x, y: P1.note.y, w: P1.note.w, h: P1.note.h }, { t0: lastClick + 0.15, t1: lastClick + 0.15 + NOTE_DUR, size: 0.62, lines: 3, id: 'gold/outro/fact' });
+  R.note(SHARED.closing.smasherCost, { x: P1.total.x, y: P1.total.y, w: P1.total.w, h: P1.total.h }, { t0: T.far - 0.1, t1: T.worthEnd + 0.15, size: 0.66, lines: 2, ink: 'red', align: 'center', id: 'gold/outro/total' });
+
+  const open = (t: number) => {
+    const a0 = times.open0, a1 = a0 + UNFOLD.p2, b0 = a1 + UNFOLD.gap, b1 = b0 + UNFOLD.p3;
+    const r0 = times.refold0, r1 = r0 + REFOLD.p3, r2 = r1 + REFOLD.gap, r3 = r2 + REFOLD.p2;
+    const p2v = minJerk(seg(t, a0, a1)) * (1 - minJerk(seg(t, r2, r3)));
+    const p3v = minJerk(seg(t, b0, b1)) * (1 - minJerk(seg(t, r0, r1)));
+    return { p2: p2v, p3: p3v };
+  };
+
+  // look-at points (world), the plate taken as open
+  const P = {
+    page: R.point(0, 0, 0),
+    slip: R.point(P1.slip.x + 3.2, P1.slip.y + 0.2, 0),
+    bill: R.point(0, -8.2, 0),
+    diagram: R.point(0, P1.diagram.y - 0.5, 0),
+    plate: R.point(11, 0, 0).add(new THREE.Vector3(11, 0, 0)),
+    ring: R.point(11, 0, 0).add(new THREE.Vector3(RING.x - 11, 0, -RING.y)),
+    cutaway: R.point(11, 0, 0).add(new THREE.Vector3((CUT.x0 + CUT.x1) / 2 - 11, -0.6, -(CUT.y0 + CUT.y1) / 2)),
+  };
+  void landed;
+
+  return {
+    times,
+    open,
+    at(name: string) {
+      return ((P as Record<string, THREE.Vector3>)[name] ?? P.page).clone();
+    },
+    prepare() {},
+    update(t: number) {
+      const o = open(t);
+      // P2: −π (folded over the page) → droop (lying out over the desk); P3: −π (folded onto P2's face) → 0
+      hingeA.rotation.y = -Math.PI + (Math.PI + droop) * o.p2;
+      hingeB.rotation.y = -Math.PI * (1 - o.p3);
+      // a little life in the paper as it swings: the free panel bows
+      panelA.rotation.x = 0.02 * Math.sin(Math.PI * o.p2);
+      (stackShadow.material as THREE.MeshBasicMaterial).opacity = 0.32 * (1 - Math.min(1, o.p2 * 3));
+      const showSlip = o.p2 > 0.55;
+      for (const ch of prot.group.children) ch.visible = showSlip;
+      prot.update(t);
+    },
+  };
+}
