@@ -218,10 +218,10 @@ const SHEET_FRAG = /* glsl */ `
   float field(vec2 p, float t){
     float k = 1.0 / uTongue;
     // the licks curl: warp x by a slow noise that grows with height
-    float wv = fbm3(vec3(p.x * k * 0.8, p.y * k * 0.6 - t * 0.9, t * 0.2 + 9.0)) - 0.5;
-    p.x += wv * uTongue * 0.45;
-    float n = fbm3(vec3(p.x * k * 3.0, p.y * k * 0.85 - t * 1.7, t * 0.22));
-    float m = fbm3(vec3(p.x * k * 6.5 + 3.1, p.y * k * 2.0 - t * 3.1, t * 0.4 + 2.0));
+    float wv = fbm3(vec3(p.x * k * 0.7, p.y * k * 0.55 - t * 0.9, t * 0.2 + 9.0)) - 0.5;
+    p.x += wv * uTongue * 0.7;
+    float n = fbm3(vec3(p.x * k * 2.3, p.y * k * 1.05 - t * 1.7, t * 0.22));
+    float m = fbm3(vec3(p.x * k * 5.0 + 3.1, p.y * k * 2.4 - t * 3.1, t * 0.4 + 2.0));
     return n * 0.65 + m * 0.35;
   }
   // how much fire at p (0..1) and how hot
@@ -233,14 +233,20 @@ const SHEET_FRAG = /* glsl */ `
     // front, thinning as they rise: dense at the foot, torn tongues at the tips
     float foot = front - uBand + (vnoise(vec3(p.x * 4.0 / uTongue, 1.3, 2.0)) - 0.5) * uBand * 0.35 + (vnoise(vec3(p.x * 14.0 / uTongue, 2.7, t * 0.5)) - 0.5) * uTongue * 0.18;
     float rise = p.y - foot;
-    float prof = rise < 0.0 ? 0.0 : 1.0 - rise / (uBand + tongue);
-    prof *= smoothstep(0.0, 0.08 * uTongue, rise);
+    // the foot is soft: the flames thin into the glowing char below rather than stopping on a line
+    float prof = 1.0 - max(rise, 0.0) / (uBand + tongue);
+    prof *= smoothstep(-0.12 * uTongue, 0.22 * uTongue, rise + (vnoise(vec3(p.x * 9.0 / uTongue, p.y * 3.0 / uTongue, t * 0.7)) - 0.5) * 0.25 * uTongue);
     prof *= step(0.0015, uFront) * smoothstep(-0.02, 0.06, p.y + 0.02);
     // fbm sits in a narrow band round 0.5: stretch it to 0..1 so the profile's threshold carves real tongues
     float f = clamp((field(p, t) - 0.5) * 2.6 + 0.5, 0.0, 1.0);
     float v = f + prof - 1.0;
     temp = clamp(prof * 0.75 + (f - 0.5) * 0.7, 0.0, 1.0);
-    return smoothstep(0.0, 0.12, v) * smoothstep(0.0, 0.15, lv);
+    float flame = smoothstep(0.0, 0.12, v);
+    // under the flames, the burnt cloth's ember bed: a dull glow that winks
+    float bed = (1.0 - smoothstep(0.0, 0.35 * uTongue, -rise)) * (1.0 - smoothstep(-0.05 * uTongue, 0.1 * uTongue, rise)) * step(0.0015, uFront);
+    bed *= 0.25 + 0.75 * smoothstep(0.45, 0.75, vnoise(vec3(p.x * 14.0 / uTongue, p.y * 14.0 / uTongue, t * 0.9)));
+    temp = mix(0.12, temp, flame);
+    return max(flame, bed * 0.45) * smoothstep(0.0, 0.15, lv);
   }
   void main(){
     float t = uTime;
