@@ -64,6 +64,9 @@ const QUARTET_SPREAD = 0.3;
 const GAIN = 1.0;
 const SLIDE_FILL = 0.84;
 const PUSH = 0.32;
+/** the opening iris: it starts opening this long before his first word and is open this long after */
+const IRIS_LEAD = 0.35;
+const IRIS_OPEN = 0.15;
 /** the soft "Hollywood" diffusion on his close-up (al-film halation; its default is 0.6) */
 const HALATION_CLOSE = 0.95;
 /** the tiny card's push into its tiny type: zoom at the end (the apology fills the frame's middle) */
@@ -280,6 +283,8 @@ const section: CinemaSection = {
       tintMix,
       cut: shot.t0,
       cueAt: T.reelChange,
+      // the sound short opens with an iris on him (the period's transition back from the newsreel)
+      iris: irisAt(t),
       halation,
     });
   },
@@ -301,6 +306,13 @@ const section: CinemaSection = {
     }
   },
 };
+
+/** the iris opening on his first word: closed until IRIS_LEAD before it, open IRIS_OPEN after */
+function irisAt(t: number) {
+  const u = seg(t, T.i1 - IRIS_LEAD, T.i1 + IRIS_OPEN);
+  if (u >= 1) return null;
+  return { x: 0.5, y: 0.42, r: 1.25 * (1 - Math.pow(1 - u, 3)), soft: 0.05 };
+}
 
 /** his arms through ch2, keyed to words */
 function armsFor(t: number) {

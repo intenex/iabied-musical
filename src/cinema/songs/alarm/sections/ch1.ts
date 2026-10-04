@@ -47,6 +47,9 @@ const BLACK_START = 0.38;
 /** the knob: he starts reaching this long before "make" and lets go this long after "scene" */
 const REACH_LEAD = 0.55;
 const REACH_HOLD = 0.55;
+/** the opening iris: it starts opening this long before his first word and is open this long after */
+const IRIS_LEAD = 0.55;
+const IRIS_OPEN = 0.25;
 /** the soft "Hollywood" diffusion on his close-ups (al-film halation; its default is 0.6) */
 const HALATION_CLOSE = 0.95;
 /** the knob shot leans in on the dial: how far toward it (0 two-shot … 1 the dial) and when it lands (s after "scene") */
@@ -289,6 +292,8 @@ const section: CinemaSection = {
       tintAmt,
       cut: shot.t0,
       cueAt: T.reelChange,
+      // the sound short opens with an iris on him (the period's transition back from the newsreel)
+      iris: irisAt(t),
       hair: shot.id === 'gauge' ? 0.4 : 0,
       // the lantern's slides want little bloom; his close-ups the period's soft diffusion
       halation: shot.id === 'slides' ? 0.25 : shot.id === 'mcu' || shot.id === 'whisper' ? HALATION_CLOSE : undefined,
@@ -328,6 +333,13 @@ function setAdd(m: THREE.Mesh, add: boolean) {
     mat.needsUpdate = true;
   }
   m.renderOrder = add ? 3 : 0;
+}
+
+/** the iris opening on his first word: closed until IRIS_LEAD before it, open IRIS_OPEN after */
+function irisAt(t: number) {
+  const u = seg(t, T.i1 - IRIS_LEAD, T.i1 + IRIS_OPEN);
+  if (u >= 1) return null;
+  return { x: 0.5, y: 0.42, r: 1.25 * (1 - Math.pow(1 - u, 3)), soft: 0.05 };
 }
 
 /** his arms through ch1, keyed to words */
