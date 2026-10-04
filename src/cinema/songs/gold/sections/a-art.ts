@@ -419,30 +419,37 @@ export function townWall(c: CanvasRenderingContext2D, S: Scale, pts: P[], o: { t
   }
 }
 
-/** a tree: scalloped foliage over a short trunk, shaded to the lower right */
+/** a tree: a trunk and a crown of rounded clumps, each lit at its upper left and hatched dark at its lower right */
 export function tree(c: CanvasRenderingContext2D, S: Scale, x: number, y: number, r: number, seed = 0, wash?: CanvasRenderingContext2D, SW?: Scale) {
-  burin(c, S, [[x, y - r * 1.4], [x + 0.02, y - r * 0.4]], r * 0.22, { taper: 0.1 });
-  const pts: P[] = [];
-  const n = 11;
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const rr = r * (0.85 + 0.25 * h2(seed, i));
-    pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.9]);
-  }
-  const crown = smooth(pts, true, 6);
-  // scallops along the outline
-  hatch(c, S, pathCm(S, crown), { box: bboxOf(crown), gap: Math.max(0.032, r * 0.08), kind: 'rings', center: [x - r * 0.4, y + r * 0.4], tone: (xx, yy) => Math.max(0, Math.min(1, 0.42 + 0.6 * (((xx - x) - (yy - y)) / (2 * r) + 0.4))), cross: 0.6 });
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2;
-    const bx = x + Math.cos(a) * r * 0.95, by = y + Math.sin(a) * r * 0.86;
+  // the trunk and its little cast shadow on the ground
+  burin(c, S, [[x - r * 0.05, y - r * 1.25], [x, y - r * 0.3]], r * 0.2, { taper: 0.05 });
+  burin(c, S, [[x + r * 0.1, y - r * 1.25], [x + r * 0.9, y - r * 1.1]], r * 0.18, { taper: 0.4 });
+  const clumps: [number, number, number][] = [[0, 0.1, 0.62], [-0.45, -0.2, 0.48], [0.45, -0.18, 0.5], [-0.2, 0.5, 0.45], [0.28, 0.45, 0.42], [0.0, -0.45, 0.42]];
+  const all: P[] = [];
+  clumps.forEach(([dx, dy, rr], k) => {
+    const cx = x + dx * r, cy = y + dy * r;
+    const R = rr * r * (0.9 + 0.2 * h2(seed, k));
+    const pts = ellipsePts(cx, cy, R, R * 0.9, 20);
+    all.push(...pts);
+    // knock out what's behind, then the clump: rings of short strokes, dense to the lower right
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#000';
+    c.fill(pathCm(S, pts));
+    c.restore();
+    hatch(c, S, pathCm(S, pts), { box: bboxOf(pts), gap: Math.max(0.03, r * 0.075), angle: -0.7, tone: (xx, yy) => Math.max(0, Math.min(1, 0.25 + 0.95 * (((xx - cx) - (yy - cy)) / (2 * R) + 0.35))), cross: 0.65, jitter: r * 0.02 });
+    // its edge: a run of little scallops (leaves), heavier on the shadow side
     const arc: P[] = [];
-    for (let k = 0; k <= 6; k++) {
-      const aa = a - 0.9 + (k / 6) * 1.8;
-      arc.push([bx + Math.cos(aa) * r * 0.32, by + Math.sin(aa) * r * 0.3]);
+    for (let i = 0; i <= 26; i++) {
+      const a = (i / 26) * Math.PI * 2;
+      const wob = 1 + 0.12 * Math.abs(Math.sin(a * 5 + k));
+      arc.push([cx + Math.cos(a) * R * wob, cy + Math.sin(a) * R * 0.9 * wob]);
     }
-    burin(c, S, arc, Math.max(0.02, r * 0.05), { taper: 0.3 });
+    burin(c, S, arc, 0, { taper: 0, widthAt: (xx, yy) => Math.max(0.006, r * 0.06 * (0.4 + 0.8 * (((xx - cx) - (yy - cy)) / (2 * R) + 0.5))) });
+  });
+  if (wash && SW) {
+    clumps.forEach(([dx, dy, rr], k) => washPath(wash, SW, ellipsePts(x + dx * r, y + dy * r, rr * r, rr * r * 0.9, 16), PIG.green, { alpha: 0.75, stray: r * 0.08, seed: seed + k }));
   }
-  if (wash && SW) washPath(wash, SW, crown, PIG.green, { alpha: 0.85, stray: r * 0.1, seed });
 }
 
 /** a field of furrows (a parallelogram patch, ploughed at an angle) */

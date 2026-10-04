@@ -1,93 +1,256 @@
 import * as THREE from 'three';
-import type { CinemaSection } from '../../../song.ts';
+import type { CinemaSection, SectionCtx } from '../../../song.ts';
+import type { SubFrame } from '../../../cinema.ts';
 import { BOOK } from '../look.ts';
-import { GdBook, INKC, bookGrade } from '../../../heroes/gd-book.ts';
-import { GD } from '../palette.ts';
 import { SHARED } from '../copy.ts';
-import { TownPlate } from './a-town.ts';
-import { hatch, pathCm, ellipsePts, stipple, dropCap, fleuron, ruleOrn, manicule, outline, washPath, smooth } from '../../../heroes/gd-print.ts';
+import { GdBook, bookGrade, contactShadow, type GdPage } from '../../../heroes/gd-book.ts';
+import { GdFigure, preloadRoles } from '../../../heroes/gd-figures.ts';
+import { clamp01, shake } from '../../../kit/anim.ts';
+import { minJerk } from '../../../kit/motion.ts';
+import { introTimes, type IntroTimes } from './a-time.ts';
+import { TownPlate, townFolk } from './a-town.ts';
+import { drawTitlePage, paintTitlePage, TITLE_KING, TITLE_PLATE, drawTextPage, drawGatePlate, paintGatePlate, GATE_PLATE, drawBroadside, paintBroadside, BROADSIDE, RULE_BOX, SEAL_AT, WaxSeal, drawPurse, paintPurse, cutPurse } from './intro-art.ts';
 
-/** WORK IN PROGRESS (builder A): the book's look-dev harness; the intro's shots replace it. */
+/**
+ * INTRO (0 → 18.09; builder A). The sister tells it (spoken, the book's own letterpress on a slip):
+ *   S0  0 → 1.26      the closed book on the desk by the candle; its cover swings open (COVER)
+ *   S1  1.26 → 4.2    "Long ago, a King made a promise." the engraved title page; the King, printed flat atop its arch,
+ *                     rises off the page on "King" and holds out his hand on "promise"
+ *   S2  4.2 → 5.1     a page turn (TURN1) to the decree spread: the parable in type (left), the town gate (right)
+ *   S3  5.1 → 7.98    "Whoever turns lead into gold gets a fortune." the broadside pasted on the gate: BY THE KING, the prize
+ *   S4  7.98 → 9.9    "But the King hates frauds." down to the rule (red); the King's seal drops on "frauds"
+ *   S5  9.9 → 12.4    "Whoever tries and fails, he hangs," on the rule clause
+ *   S6  12.4 → 13.7   "…and their" pulling back to the whole broadside, its woodcut border of the town's people
+ *   S7  13.7 → 14.6   a page turn (TURN2) on "whole hometown" to the town: its buildings and its people stand up
+ *   S8  14.6 → 18.09  "…with them." the whole town; a reader's note writes itself under the plate
+ *                     (SHARED.decree.note); a glide to the brother's workshop (v1 picks up from introEndCam)
+ * Words: SHARED.book / SHARED.decree, A_INTRO (copy.ts). Art: intro-art.ts. Times: a-time.ts › introTimes.
+ */
+
+// ---------------------------------------------------------------- tweakables
+/** the cover swings open over [COVER.t0, COVER.t1] (s) */
+const COVER = { t0: 0.28, t1: 1.22 };
+/** page turns: TURN1 starts this long before "Whoever" (4.56), TURN2 this long before "whole" (14.28); durations (s) */
+const TURN1 = { lead: 0.34, dur: 0.86 };
+const TURN2 = { lead: 0.62, dur: 0.92 };
+/** the King rises on "King" (lead before the word, duration), offers his purse on "promise", and folds flat before the turn */
+const KING = { lead: 0.2, rise: 0.75, offer: 0.45, lowerLead: 0.42, lower: 0.34 };
+/** the seal lands this long after "frauds" starts, and kicks the camera (cm) */
+const SEAL = { after: 0.08, kick: 0.22 };
+/** the town's folds stand up around the turn's landing: delay, duration, stagger per fold (s) */
+const POPUP = { delay: -0.25, dur: 0.75, stagger: 0.08 };
+/** the reader's note under the town writes itself from just before "with them" over this long (s) */
+const NOTE = { lead: 0.25, dur: 1.3 };
+/** the lyric slip's size (the director: ~0.7 of the default) */
+const SLIP_SCALE = 0.7;
+
+// ---------------------------------------------------------------- state
 let book: GdBook;
 let town: TownPlate;
+let king: GdFigure;
+let seal: WaxSeal;
+let folk: ReturnType<typeof townFolk>;
+let purse: THREE.Mesh;
+let T: IntroTimes;
+const P: Record<string, THREE.Vector3> = {};
+
+/** a camera looking at `target` from `dist` cm, `elev` degrees above the desk, `azim` degrees round from the reader */
+export function view(target: THREE.Vector3, dist: number, elev: number, azim: number) {
+  const e = (elev * Math.PI) / 180, a = (azim * Math.PI) / 180;
+  return target.clone().add(new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)).multiplyScalar(dist));
+}
+export interface Cam {
+  pos: THREE.Vector3;
+  tgt: THREE.Vector3;
+  fov: number;
+  ap?: number;
+}
+export const lerpCam = (a: Cam, b: Cam, u: number): Cam => ({ pos: a.pos.clone().lerp(b.pos, u), tgt: a.tgt.clone().lerp(b.tgt, u), fov: a.fov + (b.fov - a.fov) * u, ap: (a.ap ?? 0.05) + ((b.ap ?? 0.05) - (a.ap ?? 0.05)) * u });
+
+/** the shot list as camera poses (16:9 or 9:16) */
+function cams(portrait: boolean) {
+  const pf = portrait ? 1.5 : 1;
+  // in 16:9 the broadside sits left of centre so the spoken slip can sit on the page margin to its right
+  const off = (v: THREE.Vector3) => v.clone().add(new THREE.Vector3(portrait ? 0 : 2.8, 0, 0));
+  return {
+    desk: { pos: view(P.deskTgt, portrait ? 120 : 92, 40, 8), tgt: P.deskTgt, fov: 32, ap: 0.08 },
+    cover: { pos: view(P.titleMid, portrait ? 66 : 50, 52, 6), tgt: P.titleMid, fov: 34, ap: 0.08 },
+    title: { pos: view(P.titleMid, portrait ? 58 : 42, 64, 2), tgt: P.titleMid, fov: 36, ap: 0.05 },
+    king: { pos: view(P.titleKing, portrait ? 22 : 16, 30, 6), tgt: P.titleKing, fov: 34, ap: 0.05 },
+    turn1: { pos: view(P.spread, portrait ? 96 : 70, 62, 0), tgt: P.spread, fov: 34, ap: 0.05 },
+    head: { pos: view(P.bsHead, portrait ? 34 : 30, 68, 0), tgt: off(P.bsHead), fov: 30 * pf, ap: 0.04 },
+    headEnd: { pos: view(P.bsPrize, portrait ? 32 : 28, 70, 0), tgt: off(P.bsPrize), fov: 30 * pf, ap: 0.04 },
+    rule: { pos: view(P.bsRule, portrait ? 28 : 25, 66, -2), tgt: off(P.bsRule), fov: 30 * pf, ap: 0.04 },
+    ruleEnd: { pos: view(P.bsRule, portrait ? 26 : 22, 64, -4), tgt: off(P.bsRule), fov: 30 * pf, ap: 0.05 },
+    full: { pos: view(P.bsFull, portrait ? 46 : 40, 66, 0), tgt: off(P.bsFull), fov: 34 * pf, ap: 0.04 },
+    turn2: { pos: view(P.spread, portrait ? 100 : 74, 60, 0), tgt: P.spread, fov: 34, ap: 0.05 },
+    town: { pos: view(P.townMid, portrait ? 92 : 66, 56, 0), tgt: P.townMid, fov: 34, ap: 0.05 },
+    note: { pos: view(P.noteTgt, portrait ? 48 : 40, 50, -6), tgt: P.noteTgt, fov: 34, ap: 0.06 },
+    workshop: { pos: view(P.workshop, portrait ? 32 : 26, 30, -14), tgt: P.workshop, fov: 34, ap: 0.08 },
+  } satisfies Record<string, Cam>;
+}
+
+/** the intro's last camera (v1 opens from it) */
+export function introEndCam(portrait: boolean) {
+  return cams(portrait).workshop;
+}
+
+function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
+  const C = cams(ctx.cin.portrait);
+  const ft = sub.frameT, t = sub.t;
+  const seg = (a: number, b: number) => minJerk(clamp01((t - a) / (b - a)));
+  const turn1 = T.whoever - TURN1.lead;
+  const turn2 = T.whole - TURN2.lead;
+  const v1 = ctx.clock.T(ctx.clock.sec('v1').bar);
+  if (ft < T.long) return lerpCam(C.desk, C.cover, seg(0, T.long));
+  if (ft < T.king - 0.3) return lerpCam(C.cover, C.title, seg(T.long - 0.4, T.king - 0.3));
+  if (ft < turn1 - 0.1) return lerpCam(C.title, C.king, seg(T.king - 0.3, T.promise + 0.2));
+  if (ft < turn1 + TURN1.dur) return lerpCam(C.king, C.turn1, seg(turn1 - 0.1, turn1 + TURN1.dur));
+  if (ft < T.gold) return lerpCam(C.turn1, C.head, seg(turn1 + TURN1.dur - 0.15, T.gold));
+  if (ft < T.but - 0.2) return lerpCam(C.head, C.headEnd, seg(T.gold, T.but));
+  if (ft < T.whoever2) return lerpCam(C.headEnd, C.rule, seg(T.but - 0.2, T.frauds - 0.15));
+  if (ft < T.hangs + 0.1) return lerpCam(C.rule, C.ruleEnd, seg(T.whoever2, T.hangs + 0.1));
+  if (ft < turn2 - 0.05) return lerpCam(C.ruleEnd, C.full, seg(T.hangs + 0.1, turn2 - 0.05));
+  if (ft < turn2 + TURN2.dur) return lerpCam(C.full, C.turn2, seg(turn2 - 0.05, turn2 + TURN2.dur));
+  const land = turn2 + TURN2.dur;
+  if (ft < T.them) return lerpCam(C.turn2, C.town, seg(land - 0.1, T.them));
+  if (ft < T.themEnd + 1.0) return lerpCam(C.town, C.note, seg(T.them - 0.1, T.themEnd + 0.6));
+  return lerpCam(C.note, C.workshop, seg(T.themEnd + 1.0, v1));
+}
+
 const section: CinemaSection = {
   async setup(ctx) {
-    book = await GdBook.create(ctx.cin, { at: 0.0, cover: true });
+    T = introTimes(ctx);
+    preloadRoles(['king']);
+    book = await GdBook.create(ctx.cin, { at: 0.04, cover: true });
     ctx.group.add(book.group);
-    const a = book.spread('title');
-    a.left.text('Ad Lectorem.', { x: -8, y: 12, w: 16, h: 1.4 }, { italic: true });
-    a.left.text('Here beginneth the worke of the Alchemists, who would make Gold of Lead; and of the Kings rule, and of the Towne.', { x: -8, y: 9, w: 16, h: 12 }, { size: 0.55, align: 'left', valign: 'top' });
-    a.right.text(SHARED.book.title, { x: -9, y: 13, w: 18, h: 2.6 }, { caps: true, weight: 700 });
-    a.right.text(SHARED.book.sub, { x: -8, y: 9.8, w: 16, h: 3 }, { italic: true, size: 0.7 });
-    a.right.text(SHARED.book.imprint, { x: -8, y: -11, w: 16, h: 1.6 }, { caps: true, ink: 'red', size: 0.5 });
-    a.right.plate({ x0: -7, y0: -9, x1: 7, y1: 5.5 });
-    a.right.draw((c, S) => {
-      // a hatched sphere lit from the upper left
-      const sph = ellipsePts(-2.5, -1.5, 3, 3, 64);
-      const lx = -0.6, ly = 0.6;
-      const tone = (x: number, y: number) => {
-        const dx = (x + 2.5) / 3, dy = (y + 1.5) / 3;
-        const z = Math.sqrt(Math.max(0, 1 - dx * dx - dy * dy));
-        return Math.min(1, Math.max(0, 1 - (dx * lx + dy * ly + z * 0.55) * 1.05));
-      };
-      hatch(c, S, pathCm(S, sph), { box: { x0: -5.5, y0: -4.5, x1: 0.5, y1: 1.5 }, gap: 0.075, kind: 'rings', center: [-3.4, -0.6], tone });
-      outline(c, S, sph, 0.05);
-      // a stippled cheek
-      const face = ellipsePts(3.5, -1.5, 2, 2.6, 48);
-      stipple(c, S, pathCm(S, face), { box: { x0: 1.5, y0: -4.1, x1: 5.5, y1: 1.1 }, gap: 0.06, r: 0.022, tone: (x, y) => Math.max(0, ((x - 3.5) / 2) * 0.8 + 0.2 - (y + 1.5) * 0.05) });
-      outline(c, S, face, 0.035);
-      dropCap(c, S, 'W', { x: -6.5, y: 5, s: 2.2 }, { id: 'gold/test/cap' });
-      fleuron(c, S, 0, 4, 0.8);
-      ruleOrn(c, S, -6, 6, -7.5);
-      manicule(c, S, -6, -5.6, 1.6);
-    });
-    a.right.paint((c, S) => {
-      washPath(c, S, ellipsePts(-2.5, -1.5, 3, 3, 64), GD.ochre, { alpha: 0.75, stray: 0.12 });
-      washPath(c, S, ellipsePts(3.5, -1.5, 2, 2.6, 48), GD.vermilion, { alpha: 0.35, stray: 0.1, seed: 3 });
-    });
-    a.right.note('☞ The King’s rule: if one fails, the whole town dies.', { x: 2, y: 13.5, w: 8.5, h: 2.2 }, { t0: 2.0, t1: 3.6 });
-    const b = book.spread('king');
-    b.left.text('PLATE II', { x: -8, y: 13, w: 16, h: 1.2 }, { caps: true });
-    b.right.text('BY THE KING', { x: -8, y: 13, w: 16, h: 2 }, { caps: true, weight: 800 });
-    b.right.text(SHARED.decree.prize, { x: -8, y: 10, w: 16, h: 4 }, { size: 0.9 });
-    book.volvelle(b.right, {
-      x: 0,
-      y: -5,
-      r: 5,
-      draw: (c, S) => {
-        c.lineWidth = S.s(0.04);
-        c.beginPath();
-        c.arc(S.x(0), S.y(0), S.s(4.8), 0, Math.PI * 2);
-        c.stroke();
-        c.fillStyle = INKC.black;
-        c.font = `600 ${S.s(0.6)}px Fraunces`;
-        c.textAlign = 'center';
-        c.fillText('HOW GOLD IT LOOKS', S.x(0), S.y(2.6));
-      },
-      paint: (c, S) => {
-        c.fillStyle = GD.ochre;
-        c.globalAlpha = 0.6;
-        c.beginPath();
-        c.arc(S.x(0), S.y(0), S.s(3), 0, Math.PI * 2);
-        c.fill();
-      },
-    });
+    book.group.updateMatrixWorld(true);
+
+    // 1. the title (the inside of the front cover faces the engraved title page)
+    const title = book.spread('title');
+    title.right.draw((c, S) => drawTitlePage(c, S));
+    title.right.paint((c, S) => paintTitlePage(c, S));
+    title.right.plate(TITLE_PLATE);
+    king = new GdFigure({ role: 'king', height: TITLE_KING.h, facing: 1, raised: 0 });
+    title.right.mount(TITLE_KING.x, TITLE_KING.y).add(king.group);
+    book.adopt(king.group);
+    king.raise(T.king - KING.lead, KING.rise);
+    king.pose(T.promise - 0.1, 'present', KING.offer, 'spring');
+    king.lower(T.whoever - TURN1.lead - KING.lowerLead, KING.lower);
+    // the fortune he promises: a purse of gold hanging from his hand (a paper cut-out, gold leaf at its mouth)
+    {
+      const pz = book.piece(1.0, 1.3, { px: 260, draw: drawPurse, paint: paintPurse, cut: cutPurse, seed: 9 });
+      const g = new THREE.PlaneGeometry(1.0, 1.3);
+      purse = new THREE.Mesh(g, pz.front);
+      purse.add(new THREE.Mesh(g, pz.back));
+      purse.rotation.x = Math.PI / 2;
+      purse.castShadow = true;
+      king.group.add(purse);
+    }
+
+    // 2. the decree: the parable in type (left), the town gate with the broadside pasted on it (right)
+    const decree = book.spread('decree');
+    decree.left.draw((c, S) => drawTextPage(c, S));
+    const gate = decree.right;
+    gate.draw((c, S) => drawGatePlate(c, S));
+    gate.paint((c, S) => paintGatePlate(c, S));
+    gate.plate(GATE_PLATE);
+    const bs = book.piece(BROADSIDE.w, BROADSIDE.h, { px: 150, draw: drawBroadside, paint: paintBroadside, seed: 4 });
+    {
+      const g = new THREE.PlaneGeometry(BROADSIDE.w, BROADSIDE.h, 40, 50);
+      const pos = g.getAttribute('position') as THREE.BufferAttribute;
+      // pasted at its head and middle: a little cockle, the lower corners lifting off the stone
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i);
+        const lx = Math.abs(x) / (BROADSIDE.w / 2), ly = (BROADSIDE.h / 2 - y) / BROADSIDE.h;
+        const corner = Math.pow(Math.max(0, lx - 0.6) / 0.4, 2) * Math.pow(Math.max(0, ly - 0.75) / 0.25, 2);
+        pos.setZ(i, 0.015 * Math.sin(x * 1.3 + y * 0.7) * Math.sin(y * 0.9) + 0.45 * corner);
+      }
+      g.computeVertexNormals();
+      const m = gate.mount(BROADSIDE.x, BROADSIDE.y, 0.03);
+      const f = new THREE.Mesh(g, bs.front);
+      const b = new THREE.Mesh(g, bs.back);
+      // it lies on the stone: no self-shadow (the low candle makes acne of its cockle); the contact shadow does it
+      f.receiveShadow = true;
+      // its contact shadow lies under it (between the stone and the paper's lowest cockle)
+      m.add(f, b, contactShadow(BROADSIDE.w * 0.86, BROADSIDE.h * 0.88, false, 0.32, -0.026));
+      seal = new WaxSeal(ctx.cin.envMap);
+      seal.group.position.set(SEAL_AT[0], SEAL_AT[1], 0.02);
+      seal.group.rotation.z = 0.25;
+      m.add(seal.group);
+    }
+    // 3. the town (its folds and its people rise as the leaf lands); a reader's note under the plate
     town = TownPlate.build(book, 'town', { flap: true });
+    folk = townFolk(book, town);
+    town.right.note(SHARED.decree.note, { x: -9.4, y: -11.95, w: 18.8, h: 1.45 }, { t0: T.them - NOTE.lead, t1: T.them - NOTE.lead + NOTE.dur, size: 0.56, lines: 1 });
+
     book.schedule([
-      { t: 0, show: 'title' },
-      { t: 6, show: 'king', dur: 1.2 },
-      { t: 9, show: 'town', dur: 1.0 },
+      { t: -1e9, show: 'title' },
+      { t: T.whoever - TURN1.lead, show: 'decree', dur: TURN1.dur },
+      { t: T.whole - TURN2.lead, show: 'town', dur: TURN2.dur },
     ]);
+
+    // camera targets (world)
+    book.group.updateMatrixWorld(true);
+    const R = (x: number, y: number, z = 0) => title.right.point(x, y, z);
+    P.deskTgt = new THREE.Vector3(-6, 2, 0);
+    P.titleMid = R(0, 0.5);
+    P.titleKing = R(0, 11.0, 2.2);
+    P.spread = new THREE.Vector3(0, 2.2, -0.5);
+    const bsy = BROADSIDE.y;
+    P.bsHead = R(0, bsy + 4.6);
+    P.bsPrize = R(0, bsy + 2.6);
+    P.bsRule = R(RULE_BOX.x + RULE_BOX.w / 2, bsy + RULE_BOX.y - RULE_BOX.h / 2 - 0.3);
+    P.bsFull = R(0, bsy);
+    P.noteTgt = R(1.0, -7.0);
+    P.townMid = new THREE.Vector3(0, 2.5, 1.5);
+    P.workshop = town.point('workshop', 0.5);
   },
+
   update(ctx, sub) {
-    const cv = Math.min(1, Math.max(0, (sub.t - 0.2) / 1.1));
-    book.update(sub.t, { cover: cv * cv * (3 - 2 * cv) });
-    town.update(sub.t, { raise: Math.min(1, Math.max(0, (sub.t - 9.6) / 1.2)), flap: Math.min(0.5, Math.max(0, (sub.t - 12) / 1.5)) });
-    const f = sub.frameT >= 9 ? book.framing('spread', ctx.cin.portrait) : book.framing(sub.frameT < 1.5 ? 'desk' : sub.frameT < 5.9 ? 'plate' : sub.frameT < 5 ? 'right' : sub.frameT < 9 ? 'spread' : 'raking', ctx.cin.portrait, { page: 1, x: -1, y: -1.5, size: 12 });
-    ctx.cin.shot(f.pos, f.target, { fov: f.fov, aperture: 0.15, focus: f.focus });
+    const t = sub.t;
+    // the cover's swing: slow off the block, quick as it falls past upright
+    const cu = clamp01((t - COVER.t0) / (COVER.t1 - COVER.t0));
+    const coverK = cu < 0.5 ? 2 * cu * cu : 1 - Math.pow(-2 * cu + 2, 2.4) / 2;
+    book.update(t, { cover: coverK });
+    king.update(t);
+    if (purse) {
+      const hnd = king.anchor('handN');
+      purse.position.set(hnd.x + 0.05, hnd.y - 0.06, hnd.z - 0.62);
+      purse.visible = t > T.promise - 0.15 && t < T.whoever - TURN1.lead - KING.lowerLead;
+    }
+    // the town's folds and people stand as the leaf lands
+    const landed = T.whole - TURN2.lead + TURN2.dur;
+    const order = ['gate', 'church', 'house2', 'house1', 'house3', 'cottage', 'workshop', 'house4'];
+    town.update(t, {
+      raise: (name) => minJerk(clamp01((t - (landed + POPUP.delay + Math.max(0, order.indexOf(name)) * POPUP.stagger)) / POPUP.dur)),
+      flap: 0,
+    });
+    folk.update(t, (i) => minJerk(clamp01((t - (landed + POPUP.delay + 0.3 + i * POPUP.stagger * 0.7)) / POPUP.dur)));
+    const kick = seal.update(t, T.frauds + SEAL.after);
+    // the camera
+    const c = shotAt(ctx, sub);
+    const pos = c.pos.clone().add(shake(t, 0.06, 3)).add(shake(t * 3, SEAL.kick * kick, 7));
+    ctx.cin.shot(pos, c.tgt, { fov: c.fov, aperture: c.ap ?? 0.05, focus: pos.distanceTo(c.tgt) });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
+    // the first moments come out of the dark
+    ctx.cin.grade.exposure *= 0.55 + 0.45 * minJerk(clamp01(t / 0.6));
   },
-  lyrics: () => ({ ...BOOK, place: 'low' }),
+
+  // the turns are fast: a shorter shutter keeps the leaf from smearing
+  shutter: (_ctx, t) => {
+    const a = T.whoever - TURN1.lead, b = T.whole - TURN2.lead;
+    return (t > a && t < a + TURN1.dur) || (t > b && t < b + TURN2.dur) ? 0.3 : 0.5;
+  },
+
+  lyrics: (ctx, t) => {
+    const pt = ctx.cin.portrait;
+    // the spoken slip sits clear of the plates: on the desk below the book in the wide shots; beside the broadside
+    // in its close shots (16:9: on the page margin to its right), below it in 9:16
+    if (t < T.whoever - TURN1.lead) return { ...BOOK, scale: SLIP_SCALE, place: 0.9 };
+    if (t < T.whole - TURN2.lead + 0.3) return pt ? { ...BOOK, scale: SLIP_SCALE * 1.05, place: 0.9 } : { ...BOOK, scale: SLIP_SCALE, place: 0.5, x: 0.8, width: 0.34 };
+    return { ...BOOK, scale: SLIP_SCALE, place: 0.9 };
+  },
 };
 export default section;

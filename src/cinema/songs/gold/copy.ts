@@ -139,7 +139,12 @@ export const A_INTRO = {
   plinthR: 'GOLD',
   /** the printer's device: a crucible in a cartouche with his motto (foreshadowing: the brother won't) */
   motto: 'MAKE HASTE SLOWLY',
-  /** 4.56 the spread after the turn: the King's plate (left page), its caption */
+  /** 4.56 the spread after the turn: the book's text page (left) tells the parable in its own type */
+  textHead: 'OF THE KINGS PROMISE',
+  textCap: 'T',
+  textBody:
+    'here was once a King, who promised a great Fortune to whosoever could turn Lead into Gold. But the King was wary of Frauds, & of such as waste his time: and so he set down this Rule, that whosoever tried & failed should hang, & his whole Towne with him. He was that sort of King.',
+  textTail: 'The Decree followeth, as it was set upon the Towne Gate.',
   kingPlate: 'PLATE I',
   kingCaption: 'The King, and his Promise.',
   /** the gate's own plate (right page) holds the broadside (SHARED.decree.head/prize/rule) */

@@ -226,9 +226,9 @@ export const GD_PAPER_GLSL = /* glsl */ `
     float cx = p.x / 2.5 + 0.18 * vnoise(vec3(p.y * 0.12, 3.0, uGdSeed)) + 0.37;
     float chain = exp(-pow((fract(cx) - 0.5) * 2.5 / 0.05, 2.0)) * (1.0 - smoothstep(0.02, 0.1, aa));
     float fib = fbm3(vec3(p * 7.0, uGdSeed + 2.0));
-    float cock = fbm3(vec3(p * 0.22, uGdSeed + 9.0));
+    float cock = fbm3(vec3(p * 0.13, uGdSeed + 9.0));
     float plateH = -0.022 * pl.x;
-    return flatK * (0.0032 * laid + 0.0011 * chain + 0.0045 * fib) + 0.05 * cock + plateH;
+    return flatK * (0.0032 * laid + 0.0011 * chain + 0.0045 * fib) + 0.014 * cock + plateH;
   }
   // the paper's colour (albedo) at p (cm)
   vec3 gdPaperAlbedo(vec2 p, float aa){
@@ -751,7 +751,7 @@ export class GdPage {
     const fo: FitOptions = {
       id: o.id ?? `gold/note/${this.name}/${body.slice(0, 18)}`,
       family: 'Fraunces',
-      weight: hand ? 470 : 440,
+      weight: hand ? 560 : 440,
       italic: true,
       maxSize: sizePx,
       minSize: px * 0.14,
@@ -797,7 +797,7 @@ export class GdPage {
     if (mani && r.lines[0]) drawManicule(c, 0, r.lines[0].y - r.size * 0.62, maniW * 0.9, '#ff0000', hand);
     const tex = mkTexture(cv, false);
     const ink = o.ink ?? (hand ? 'brown' : 'black');
-    const col = ink === 'brown' ? [0.11, 0.06, 0.03] : ink === 'red' ? RED_RGB : INK_RGB;
+    const col = ink === 'brown' ? [0.05, 0.028, 0.016] : ink === 'red' ? RED_RGB : INK_RGB;
     const uRev = { value: hand ? 0 : 1 };
     const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(col[0], col[1], col[2]), roughness: 0.55, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
     mat.onBeforeCompile = (sh) => {
@@ -891,6 +891,12 @@ export const LIGHT = {
   windowIntensity: 0.7,
   morningIntensity: 2.6,
   ambient: 0.16,
+  /**
+   * the flame's size (cm): the light is jittered across a disc this wide, one point per sub-frame (stratified by the
+   * sub-frame's phase in the shutter), so the averaged shadows get a real penumbra: a paper sliver seen edge-on casts
+   * a soft, faint shadow (no razor lines), while things touching the page keep crisp contact shadows
+   */
+  flameR: 1.8,
 };
 
 /** the warm book grade (k = 1 full) */
@@ -1045,7 +1051,8 @@ export class GdBook {
     this.pageR = new THREE.Mesh(this.pageGeometry(1), new THREE.MeshStandardMaterial());
     for (const p of [this.pageL, this.pageR]) {
       p.receiveShadow = true;
-      p.castShadow = true;
+      // a static page casting would shade (with acne) whatever lies a hair above it; its curve shades itself
+      p.castShadow = false;
     }
     this.sideL.add(this.pageL);
     this.sideR.add(this.pageR);
@@ -1402,8 +1409,8 @@ export class GdBook {
     L.candle.shadow.camera.near = 2;
     L.candle.shadow.camera.far = 200;
     L.candle.shadow.bias = -0.0002;
-    L.candle.shadow.normalBias = 0.02;
-    L.candle.shadow.radius = 4;
+    L.candle.shadow.normalBias = 0.035;
+    L.candle.shadow.radius = 5;
     // a candle's flame is a broad source: its shadows are soft and never black
     (L.candle.shadow as THREE.LightShadow & { intensity: number }).intensity = 0.72;
     // the shadow camera covers the book, not the whole wide cone (sharper, no acne at the cone's edge)
@@ -1556,6 +1563,12 @@ export class GdBook {
     L.candle.intensity = LIGHT.candleIntensity * lev;
     // the flame sways a few mm: the shadows breathe
     const sway = new THREE.Vector3(0.08 * noise1(t * 2.1, 11), 0.05 * noise1(t * 3.3, 12), 0.08 * noise1(t * 1.7, 13));
+    // an area light by accumulation: this sub-frame's point on the flame's disc
+    const cin = this.cin;
+    const ph = (((t * cin.fps + 0.5) % 1) + 1) % 1 - 0.5;
+    const u = (((ph / Math.max(0.05, cin.shutter) + 0.5) % 1) + 1) % 1;
+    const ang = u * Math.PI * 2 * 2.618, rad = LIGHT.flameR * Math.sqrt((u * 0.9 + 0.05));
+    sway.add(new THREE.Vector3(Math.cos(ang) * rad, Math.sin(ang) * rad * 0.5, Math.sin(ang) * rad * 0.85));
     L.candle.position.copy(LIGHT.candleAt).add(sway);
     L.flame.scale.set(1 + 0.08 * fl * 3, (1 + 0.12 * noise1(t * 5.1, 21)) * Math.max(0.001, k), 1 + 0.08 * fl * 3);
     L.flame.rotation.z = 0.06 * noise1(t * 2.3, 22);
@@ -1716,7 +1729,7 @@ export class GdBook {
   flap(page: GdPage, o: { x: number; y: number; w: number; h: number; hinge: 'top' | 'bottom' | 'left' | 'right'; draw: Drawer; paint?: Drawer; back?: Drawer; px?: number }) {
     const root = page.mount(o.x, o.y, 0.02);
     const p = this.piece(o.w, o.h, { px: o.px ?? 80, draw: o.draw, paint: o.paint, back: o.back });
-    const csh = contactShadow(o.w + 0.2, o.h + 0.2, false, 0.38);
+    const csh = contactShadow(o.w + 0.2, o.h + 0.2, false, 0.38, -0.017);
     root.add(csh);
     const geo = new THREE.PlaneGeometry(o.w, o.h, 24, 24);
     const base = (geo.getAttribute('position') as THREE.BufferAttribute).clone();
@@ -1769,7 +1782,7 @@ export class GdBook {
     const f = new THREE.Mesh(geo, p.front);
     f.castShadow = f.receiveShadow = true;
     slide.add(f);
-    slide.add(contactShadow(o.len + 0.18, o.w + 0.18, false, 0.34));
+    slide.add(contactShadow(o.len + 0.18, o.w + 0.18, false, 0.34, -0.012));
     // the slits: two dark cuts in the page the strip passes under (drawn on the page's ink)
     const S = page.S;
     page.draw((c) => {
@@ -2032,7 +2045,7 @@ function coverTextures() {
 // ---------------------------------------------------------------- contact shadows, the manicule
 let shadowTexs: Record<string, THREE.CanvasTexture> = {};
 /** a soft dark blob under a thin paper piece, nudged away from the candle (page +x, a little −y) */
-export function contactShadow(w: number, h: number, round: boolean, opacity = 0.35) {
+export function contactShadow(w: number, h: number, round: boolean, opacity = 0.35, z = 0.002) {
   const key = round ? 'r' : 'q';
   let tex = shadowTexs[key];
   if (!tex) {
@@ -2051,7 +2064,7 @@ export function contactShadow(w: number, h: number, round: boolean, opacity = 0.
     new THREE.PlaneGeometry(w / 0.8, h / 0.8),
     new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: tex, transparent: true, opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
   );
-  m.position.set(0.09, -0.05, 0.002);
+  m.position.set(0.09, -0.05, z);
   m.renderOrder = 1;
   return m;
 }

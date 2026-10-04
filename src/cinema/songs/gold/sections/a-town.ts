@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { GdBook, GdPage, INKC, type Scale } from '../../../heroes/gd-book.ts';
+import { GdFigure, type Role } from '../../../heroes/gd-figures.ts';
 import { burin, hatch, outline, pathCm, rectPts, ellipsePts, washPath, setType, bboxOf, smooth, borderRules, fleuron, type P } from '../../../heroes/gd-print.ts';
 import { A_TOWN, A_BOOK } from '../copy.ts';
 import { facade, facadeWash, facadeCut, birdHouse, townWall, tree, field, river, hills, sky, banner, compass, ground, spreadScale, PIG, type FacadeOpts } from './a-art.ts';
@@ -21,6 +22,8 @@ import { facade, facadeWash, facadeCut, birdHouse, townWall, tree, field, river,
  *   town.flap?.set(open)                                           (flap: true) the foreground flap on the right page
  *                                                                  (v1: it lifts to stand behind the people of the town)
  *   town.point(name, z?) → world point (look-at targets: any spot or fold name)
+ *   const folk = townFolk(book, town, { height })                  the town's people at their spots (C's paper figures,
+ *                                                                  printed flat until raised): folk.update(t, raise)
  *   drawTownView(c, S, box, o?)                                    a small flat engraved view of the town into any
  *                                                                  canvas (cm box), e.g. a porthole or an emblem
  * SPREAD COORDINATES (X, Y cm): X from −22 (left page's fore-edge) to +22, the gutter at X = 0; left page x = X + 11,
@@ -369,6 +372,9 @@ export class TownPlate {
           for (let X = F.X + F.w / 2 + 1; X >= F.X - F.w / 2 - 1; X -= 0.5) band.push([X, riverY(X) - 0.75]);
           washPath(c, FS, band, PIG.water, { alpha: 0.55, stray: 0.1, seed: 77 });
           washPath(c, FS, rectPts(F.X - F.w / 2, F.Y - F.h / 2, F.X + F.w / 2, riverY(F.X) - 0.8), PIG.greenLight, { alpha: 0.25 });
+          for (const [tx, ty, tr, sd] of [[F.X + 3.2, F.Y - 1.4, 0.55, 31], [F.X - 4.6, F.Y - 2.0, 0.5, 32]]) {
+            for (const [dx, dy, rr] of [[0, 0.1, 0.62], [-0.45, -0.2, 0.48], [0.45, -0.18, 0.5], [-0.2, 0.5, 0.45], [0.28, 0.45, 0.42], [0.0, -0.45, 0.42]]) washPath(c, FS, ellipsePts(tx + dx * tr, ty + dy * tr, rr * tr, rr * tr * 0.9, 16), PIG.green, { alpha: 0.75, seed: sd });
+          }
         },
         back: (c, S) => {
           // its back (seen when it stands): an engraved curtain, a stage for the people of the town
@@ -413,4 +419,45 @@ export class TownPlate {
     }
     if (this.flap) this.flap.set(o.flap ?? 0);
   }
+}
+
+// ---------------------------------------------------------------- the town's people
+/** who stands where in the town (spot, role, variant, which way they face, a turn toward the candle) */
+export const TOWN_FOLK: { spot: string; role: Role; variant: number; facing: 1 | -1; turn: number }[] = [
+  { spot: 'square', role: 'townswoman', variant: 1, facing: 1, turn: -0.4 },
+  { spot: 'squareL', role: 'townsman', variant: 0, facing: 1, turn: -0.3 },
+  { spot: 'squareR', role: 'child', variant: 1, facing: -1, turn: 0.2 },
+  { spot: 'yard', role: 'washer', variant: 0, facing: 1, turn: -0.5 },
+  { spot: 'gate', role: 'townsman', variant: 1, facing: 1, turn: -0.35 },
+  { spot: 'lane1', role: 'townswoman', variant: 0, facing: -1, turn: 0.3 },
+  { spot: 'lane2', role: 'child', variant: 0, facing: 1, turn: -0.3 },
+  { spot: 'lane4', role: 'townsman', variant: 2, facing: -1, turn: 0.3 },
+  { spot: 'church', role: 'townswoman', variant: 2, facing: 1, turn: -0.4 },
+  { spot: 'lane5', role: 'townsman', variant: 3, facing: 1, turn: -0.4 },
+];
+
+/**
+ * The town's people standing in the town plate's streets (C's paper figures, `height` cm for a grown man; printed
+ * flat on the page until raised). folk.update(t, raise) with raise a number or (index) => 0..1; folk.figs[i].
+ */
+export function townFolk(book: GdBook, town: TownPlate, o: { height?: number; who?: typeof TOWN_FOLK } = {}) {
+  const who = o.who ?? TOWN_FOLK;
+  const figs = who.map((w) => {
+    const f = new GdFigure({ role: w.role, variant: w.variant, height: o.height ?? 2.7, facing: w.facing, raised: 0 });
+    const sp = town.spot(w.spot);
+    const m = sp.page.mount(sp.x, sp.y);
+    f.group.rotation.z = w.turn;
+    m.add(f.group);
+    book.adopt(f.group);
+    return f;
+  });
+  return {
+    figs,
+    update(t: number, raise: number | ((i: number) => number)) {
+      figs.forEach((f, i) => {
+        f.setRaised(typeof raise === 'function' ? raise(i) : raise);
+        f.update(t);
+      });
+    },
+  };
 }

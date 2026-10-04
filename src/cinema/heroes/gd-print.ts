@@ -402,23 +402,35 @@ export function dropCap(c: CanvasRenderingContext2D, S: Scale, letter: string, b
   c.restore();
 }
 
-/** a printer's flower (an aldine leaf) */
+/** a printer's flower: the aldine ivy leaf (a heart-shaped leaf on a curling stem, a white vein down its middle) */
 export function fleuron(c: CanvasRenderingContext2D, S: Scale, x: number, y: number, size: number, rot = 0) {
   c.save();
   c.translate(S.x(x), S.y(y));
   c.rotate(-rot);
   const u = S.s(size);
   c.beginPath();
-  c.moveTo(-0.5 * u, 0);
-  c.bezierCurveTo(-0.45 * u, -0.42 * u, 0.1 * u, -0.48 * u, 0.32 * u, -0.1 * u);
-  c.bezierCurveTo(0.42 * u, 0.05 * u, 0.3 * u, 0.25 * u, 0.12 * u, 0.24 * u);
-  c.bezierCurveTo(0.0, 0.22 * u, -0.05 * u, 0.06 * u, 0.06 * u, 0.0);
-  c.bezierCurveTo(-0.08 * u, 0.12 * u, -0.3 * u, 0.12 * u, -0.5 * u, 0);
+  c.moveTo(0.48 * u, 0);
+  c.bezierCurveTo(0.3 * u, -0.26 * u, -0.08 * u, -0.42 * u, -0.3 * u, -0.17 * u);
+  c.quadraticCurveTo(-0.32 * u, -0.04 * u, -0.2 * u, 0);
+  c.quadraticCurveTo(-0.32 * u, 0.04 * u, -0.3 * u, 0.17 * u);
+  c.bezierCurveTo(-0.08 * u, 0.42 * u, 0.3 * u, 0.26 * u, 0.48 * u, 0);
+  c.closePath();
   c.fill();
-  c.lineWidth = u * 0.05;
+  // the stem, curling back
+  c.lineCap = 'round';
+  c.lineWidth = u * 0.06;
   c.beginPath();
-  c.moveTo(-0.5 * u, 0);
-  c.quadraticCurveTo(-0.7 * u, 0.12 * u, -0.62 * u, 0.3 * u);
+  c.moveTo(-0.22 * u, 0);
+  c.bezierCurveTo(-0.45 * u, 0.02 * u, -0.6 * u, -0.12 * u, -0.52 * u, -0.26 * u);
+  c.quadraticCurveTo(-0.46 * u, -0.34 * u, -0.38 * u, -0.28 * u);
+  c.stroke();
+  // the vein: cut back to paper
+  c.globalCompositeOperation = 'source-over';
+  c.strokeStyle = '#000';
+  c.lineWidth = u * 0.035;
+  c.beginPath();
+  c.moveTo(-0.16 * u, 0);
+  c.quadraticCurveTo(0.12 * u, -0.03 * u, 0.36 * u, 0);
   c.stroke();
   c.restore();
 }
