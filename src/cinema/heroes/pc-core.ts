@@ -5,6 +5,7 @@ import { fitText, drawFitted } from '../kit/fit.ts';
 import { loadFonts } from '../../motion/fonts.ts';
 import { PC } from '../songs/pc/palette.ts';
 import { PC_CORE } from '../songs/pc/copy.ts';
+import { NOISE } from '../glsl/common.glsl.ts';
 
 /**
  * THE CORE CUTAWAY (No. 14 "Prompt Critical", builder C; docs/storyboard-14.md › The look, V2, BUILD).
@@ -47,7 +48,10 @@ import { PC_CORE } from '../songs/pc/copy.ts';
  *   plate     { lift (cm up), tilt (rad, about x: turning over), roll (rad, about z) } of the upper plate and
  *             everything on it (guide tubes, gantry)
  *   pop       0..1 the guide tubes / channel tops jump loose from the plate (staggered, deterministic)
- *   steam     0..1 steam puffing out of the top of the core (the drop)
+ *   steam     0..1 steam pouring out of the top of the core (the drop): a raymarched cloud (jets out of the channel
+ *             tops merging into billows that rise, spread and thin into wisps), lit from below by the core's own
+ *             glow (white when whiteHot), shadowed by the plate, dimmed with the scene's ambient fill; with the glass
+ *             case on (glass > 0.5) it stays inside the case. Its height, rise speed, density and light: STEAM_*
  *   shake     cm of jitter on the whole model (deterministic in t)
  *   sparks    spark density multiplier (1 default; 0 none)
  *   glass     0..1 the glass case (1 on; fade it for macro shots)
@@ -201,6 +205,21 @@ const SLOW_HANG = 0.72;
 const WATER_CATCH = 0.6;
 /** one spark in this many is a slow (blue) one */
 const SLOW_EVERY = 28;
+/**
+ * the steam cloud out of the top (`steam`, the drop): its height above the core's top (cm) at steam 0 → 1; how fast it
+ * rises (cm/s at steam 0, and the extra at 1); how thick it is (extinction per cm at full density × steam); the core's
+ * light on it (× the core's own glow colour from its heat map) and how far that light reaches (cm); the soft glow of
+ * light diffusing through the thick of it; the room's fill on it (× the scene's hemisphere/ambient lights)
+ */
+const STEAM_TOP = [25, 90];
+const STEAM_RISE = [16, 26];
+const STEAM_SIGMA = 0.075;
+const STEAM_LIGHT = 1.3;
+const STEAM_REACH = 36;
+const STEAM_MS = 0.42;
+const STEAM_AMB = 0.12;
+/** the white-hot core's light on the steam (linear RGB × brightness; PC.heatWhite's warm white) */
+const STEAM_WHITE = [5.0, 4.4, 3.4];
 
 // ---------------------------------------------------------------- deterministic helpers
 const h1 = (n: number) => {
@@ -322,24 +341,6 @@ function hatchTex() {
   return mkTexture(cv, true, true);
 }
 
-/** soft steam puff */
-function puffTex() {
-  const [cv, c] = mkCanvas(128, 128);
-  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, 'rgba(255,255,255,0.9)');
-  g.addColorStop(0.45, 'rgba(255,255,255,0.35)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  c.fillStyle = g;
-  c.fillRect(0, 0, 128, 128);
-  for (let k = 0; k < 60; k++) {
-    c.fillStyle = `rgba(255,255,255,${0.05 * h2(k, 9)})`;
-    c.beginPath();
-    c.arc(30 + 68 * h2(k, 10), 30 + 68 * h2(k, 11), 6 + 14 * h2(k, 12), 0, 6.283);
-    c.fill();
-  }
-  return mkTexture(cv);
-}
-
 /** the engraved brass plate on the plinth's front */
 function plateLabelTex() {
   const W = 1024, H = 160;
@@ -392,6 +393,14 @@ function plateLabelTex() {
 }
 
 // ---------------------------------------------------------------- the heat glow on graphite
+/** the heat map's glow colour × brightness for a heat value hh (0..4), as heatPatch draws it on the face */
+function heatRGB(hh: number): [number, number, number] {
+  const c1 = [0.35, 0.03, 0.0], c2 = [1.0, 0.3, 0.07], c3 = [1.0, 0.6, 0.18], c4 = [1.0, 0.95, 0.82];
+  const mix = (a: number[], b: number[], u: number) => [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * clamp01(u));
+  const hc = hh < 1 ? mix([0, 0, 0], c1, hh) : hh < 2 ? mix(c1, c2, hh - 1) : hh < 3.2 ? mix(c2, c3, (hh - 2) / 1.2) : mix(c3, c4, (hh - 3.2) / 1.3);
+  const amp = hh < 3.2 ? 1 : 1 + (hh - 3.2) * 5;
+  return [hc[0] * amp, hc[1] * amp, hc[2] * amp];
+}
 const HEAT_W = 64, HEAT_H = 40;
 function heatPatch(mat: THREE.MeshStandardMaterial, heat: THREE.DataTexture, u: { uGlow: THREE.IUniform; uEmber: THREE.IUniform }) {
   mat.onBeforeCompile = (s) => {
@@ -534,6 +543,183 @@ const STEAM_FRAG = /* glsl */ `
     gl_FragColor = vec4(vec3(0.9, 0.93, 0.96) * (0.75 + 0.45 * wisp), clamp(a, 0.0, 0.8));
   }`;
 
+// ---------------------------------------------------------------- the steam cloud out of the top (a raymarched volume)
+/**
+ * Steam pouring out of the top of the core (the drop): a raymarched volume in a box over the core, in model cm.
+ * Density is noise, not spheres: jets out of the channel heads that merge into a billowing cloud, rising (the noise
+ * is advected up), spreading (its features grow with height) and thinning into wisps at its edges and top. It never
+ * makes a stem and cap (no mushroom cloud: it starts as wide as the core and thins out, it doesn't tower). Lit from
+ * BELOW by the core itself (its heat map's colour: ember red → orange → white-hot) with self-shadowing toward the core,
+ * a forward-scattering phase (thin steam between the camera and the glow shines), the plate's shadow, and the room's
+ * own fill (the scene's hemisphere/ambient lights, so it dims with the tubes). Pure in t: no stored state.
+ * The plate, the rods and the core occlude it analytically (they sit inside the box; the box's faces are depth tested
+ * against everything else). With the glass case on, the steam stays inside the case.
+ */
+const STEAM_BOX = { x0: -92, x1: 92, y0: CORE.y1 - 1, y1: CORE.y1 + 112, z0: -92, z1: 48 };
+const STEAM_RODS = 24;
+const STEAM_VOL_VERT = /* glsl */ `
+  varying vec3 vLocal;
+  void main(){ vLocal = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const STEAM_VOL_FRAG = /* glsl */ `
+  uniform float uT, uAmt, uTop, uRise, uSigma, uClipK, uLR, uMS;
+  uniform vec3 uCam, uLightCol, uAmb, uBoxMin, uBoxMax;
+  uniform vec4 uClip;
+  uniform float uClipTop;
+  uniform mat4 uPlateInv;
+  uniform vec4 uRods[${STEAM_RODS}];
+  uniform int uRodN;
+  varying vec3 vLocal;
+  ${NOISE}
+  const float Y0 = ${CORE.y0.toFixed(2)}, Y1 = ${CORE.y1.toFixed(2)}, RR = ${CORE.R.toFixed(2)}, PIT = ${CORE.pitch.toFixed(4)};
+  const float PT = ${(CORE.plateT / 2).toFixed(2)}, PR = ${CORE.plateR.toFixed(2)}, PC = ${(CORE.R * 0.42).toFixed(3)};
+  const float FREQ = 1.0 / 12.0;
+  const float STEAM_GAIN = 1.25, STEAM_ERODE = 0.62;
+  const int STEPS = 48;
+
+  // the upper plate (a half-disc slab; plate-local: |y| < PT, z < PC, x² + (z − PC)² < PR²): entry distance or 1e9
+  float hitPlate(vec3 ro, vec3 rd){
+    vec3 o = (uPlateInv * vec4(ro, 1.0)).xyz;
+    vec3 d = mat3(uPlateInv) * rd;
+    float tn = -1e9, tf = 1e9;
+    if (abs(d.y) < 1e-6) { if (abs(o.y) > PT) return 1e9; }
+    else { float a = (-PT - o.y) / d.y, b = (PT - o.y) / d.y; tn = max(tn, min(a, b)); tf = min(tf, max(a, b)); }
+    if (abs(d.z) < 1e-6) { if (o.z > PC) return 1e9; }
+    else { float a = (PC - o.z) / d.z; if (d.z > 0.0) tf = min(tf, a); else tn = max(tn, a); }
+    vec2 oc = vec2(o.x, o.z - PC), dc = vec2(d.x, d.z);
+    float A = dot(dc, dc), B = dot(oc, dc), C = dot(oc, oc) - PR * PR;
+    if (A < 1e-8) { if (C > 0.0) return 1e9; }
+    else { float disc = B * B - A * C; if (disc < 0.0) return 1e9; float s = sqrt(disc); tn = max(tn, (-B - s) / A); tf = min(tf, (-B + s) / A); }
+    if (tn > tf || tf < 0.0) return 1e9;
+    return max(tn, 0.0);
+  }
+  // the rods standing up out of the core (vertical cylinders x, z, radius, top y)
+  float hitRods(vec3 ro, vec3 rd){
+    float best = 1e9;
+    vec2 d = rd.xz;
+    float A = dot(d, d);
+    if (A < 1e-8) return best;
+    for (int i = 0; i < ${STEAM_RODS}; i++) {
+      if (i >= uRodN) break;
+      vec4 r = uRods[i];
+      vec2 oc = ro.xz - r.xy;
+      float B = dot(oc, d), C = dot(oc, oc) - r.z * r.z;
+      float disc = B * B - A * C;
+      if (disc < 0.0) continue;
+      float t = (-B - sqrt(disc)) / A;
+      if (t > 0.0 && ro.y + rd.y * t < r.w) best = min(best, t);
+    }
+    return best;
+  }
+  // the nearest point of the core's solid (the half cylinder under the top): where its light comes from
+  vec3 coreNear(vec3 p){
+    vec2 xz = vec2(p.x, min(p.z, 0.0));
+    float l = length(xz);
+    if (l > RR) xz *= RR / l;
+    return vec3(xz.x, clamp(p.y, Y0, Y1), xz.y);
+  }
+  // steam density at p (model cm). lod 0: full detail; 1: cheap (the light's shadow march)
+  float density(vec3 p, int lod){
+    float h = p.y - Y1;
+    float hn = h / uTop;
+    if (h < 0.0 || hn >= 1.0) return 0.0;
+    // the outline: the core's top half-disc, spreading as it rises and rolling forward out of the cut face
+    float sd = max(length(p.xz) - (RR * (1.0 + 0.45 * hn) + 2.0), p.z - (2.0 + 22.0 * hn));
+    // how far (cm) the noise may push the outline in or out: more as it rises
+    float sdN = sd / (18.0 + 26.0 * hn);
+    if (sdN > 1.7) return 0.0;
+    // features grow as it rises (spreading), and the whole pattern rises at uRise cm/s
+    float sp = 1.0 + 0.6 * hn;
+    vec3 q = vec3(p.x / sp, h * 0.8 - uT * uRise, p.z / sp) * FREQ;
+    vec3 w;
+    if (lod == 0) w = vec3(vnoise(q * 0.5 + vec3(0.0, 0.0, uT * 0.23)), vnoise(q * 0.5 + vec3(5.2, 1.3, -uT * 0.19)), vnoise(q * 0.5 + vec3(9.7, 7.1, uT * 0.17))) - 0.5;
+    else w = vec3(vnoise(q * 0.5 + vec3(0.0, 0.0, uT * 0.23)) - 0.5, 0.0, 0.0);
+    // big lobes rising to their own heights: a low noise breaks up the outline and the top (no box, no flat lid)
+    float lowN = vnoise(q * 0.32 + vec3(1.7, 0.0, uT * 0.07)) - 0.5;
+    float cov = clamp(0.55 - sdN * 0.85 + lowN * 1.3 + w.x * 0.7, 0.0, 1.0);
+    cov *= smoothstep(1.0, 0.5, hn + lowN * 0.55 - w.y * 0.2);
+    if (uClipK > 0.5) {
+      float inside = min(min(p.x - uClip.x, uClip.y - p.x), min(min(p.z - uClip.z, uClip.w - p.z), uClipTop - p.y));
+      cov *= smoothstep(0.0, 5.0, inside);
+    }
+    if (cov <= 0.001) return 0.0;
+    // dense at the source, thinning as it rises
+    // (it only spreads past the core's top as it rises: outside the footprint its underside slopes up, no flat floor)
+    float outside = max(max(length(p.xz) - RR, p.z - 1.0), 0.0);
+    float prof = smoothstep(0.0, 4.0, h - outside * 0.9) * pow(1.0 - hn, 1.4) * (0.4 + 0.6 * exp(-h / 30.0));
+    // near the source: jets out of the channel heads (a grid at the channel pitch) that merge as they rise
+    vec2 g = vec2(p.x / PIT, -p.z / PIT - 0.5);
+    vec2 f = g - floor(g + 0.5);
+    float jr = (1.2 + 0.42 * h) / PIT;
+    float jet = exp(-dot(f, f) / (jr * jr));
+    prof *= mix(1.0, 0.15 + 1.7 * jet, smoothstep(16.0, 2.0, h));
+    vec3 qd = q + w * 1.7;
+    // the body: billows (the noise remapped against the coverage: thick inside, only the peaks at the edges)
+    float n = lod == 0 ? fbm3(qd) : (vnoise(qd) * 0.5 + vnoise(qd * 2.03 + 17.1) * 0.25 + 0.11);
+    float lo = 1.0 - cov * 0.86 - 0.06;
+    float d = clamp((n - lo) / max(0.05, 1.0 - lo) * STEAM_GAIN, 0.0, 1.0);
+    if (lod == 0 && d > 0.0) {
+      // wisps: a fine, vertically stretched noise eats the thin parts (torn, streaky edges), and less the thick core
+      vec3 qe = vec3(qd.x * 4.3, qd.y * 2.2, qd.z * 4.3) + vec3(3.1, uT * 0.9, 7.7);
+      float det = vnoise(qe) * 0.65 + vnoise(qe * 2.3 + 5.5) * 0.35;
+      d = clamp((d - det * STEAM_ERODE * (1.0 - 0.6 * d)) / (1.0 - 0.5 * STEAM_ERODE), 0.0, 1.0);
+      // the thin parts go to fibres (a ridged noise stretched up the plume): torn, streaky wisps, not soft cotton
+      float fib = 1.0 - abs(2.0 * vnoise(vec3(qd.x * 6.1, qd.y * 1.9, qd.z * 6.1) + vec3(11.0, uT * 1.3, 2.0)) - 1.0);
+      d *= mix(fib * fib * 1.5, 1.0, smoothstep(0.08, 0.6, d));
+    }
+    return d * prof;
+  }
+  float hg(float c, float g){ float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * c, 1.5); }
+
+  void main(){
+    vec3 ro = uCam;
+    vec3 rd = normalize(vLocal - uCam);
+    vec3 inv = 1.0 / rd;
+    vec3 a0 = (uBoxMin - ro) * inv, a1 = (uBoxMax - ro) * inv;
+    vec3 mn = min(a0, a1), mx = max(a0, a1);
+    float tn = max(max(mn.x, mn.y), max(mn.z, 0.0));
+    float tf = min(min(mx.x, mx.y), mx.z);
+    tf = min(tf, hitPlate(ro, rd));
+    tf = min(tf, hitRods(ro, rd));
+    if (tf <= tn) discard;
+    float dt = max((tf - tn) / float(STEPS), 1.5);
+    float t = tn + dt * hash12(gl_FragCoord.xy + fract(uT * 13.7) * 211.0);
+    float Tr = 1.0;
+    vec3 col = vec3(0.0);
+    float sigK = uSigma * uAmt;
+    for (int i = 0; i < STEPS; i++) {
+      if (t >= tf || Tr < 0.015) break;
+      vec3 p = ro + rd * t;
+      float d = density(p, 0);
+      if (d > 0.002) {
+        // the core's light: from the nearest point of the core, falling off with distance
+        vec3 c = coreNear(p);
+        vec3 Lv = c - p;
+        float dl = length(Lv);
+        vec3 L = dl > 0.01 ? Lv / dl : vec3(0.0, -1.0, 0.0);
+        float att = 1.0 / (1.0 + dl * dl / (uLR * uLR));
+        // self-shadow toward the core (3 taps), and the plate's shadow
+        float od = 0.0;
+        if (dl > 3.0) od += density(p + L * 3.0, 1) * 6.0;
+        if (dl > 12.0) od += density(p + L * 12.0, 1) * 11.0;
+        float Tl = exp(-od * sigK);
+        float sh = hitPlate(p, L) < dl ? 0.4 : 1.0;
+        // forward scattering: looking toward the glow through thin steam is bright (normalised: isotropic = 1)
+        float cosT = dot(rd, L);
+        float ph = mix(hg(cosT, 0.6), hg(cosT, -0.2), 0.35);
+        // single scattering + a soft multiple-scattering glow (light diffusing through the cloud) + the room's fill
+        vec3 Li = uLightCol * att * sh * (Tl * ph + uMS * exp(-od * sigK * 0.25)) + uAmb * (0.55 + 0.45 * smoothstep(0.0, uTop, p.y - Y1));
+        float s = d * sigK;
+        float a = 1.0 - exp(-s * dt);
+        col += Tr * Li * 0.96 * a;
+        Tr *= 1.0 - a;
+      }
+      t += dt;
+    }
+    float A = 1.0 - Tr;
+    if (A < 0.002) discard;
+    gl_FragColor = vec4(col, A);
+  }`;
+
 // ---------------------------------------------------------------- xenon (a grey felt blanket on top)
 const XENON_VERT = /* glsl */ `
   varying vec2 vUv;
@@ -578,7 +764,10 @@ export class PcCore {
   private bubbles!: THREE.InstancedMesh;
   private xenon!: THREE.Mesh;
   private xenonMat!: THREE.ShaderMaterial;
-  private puffs: THREE.Sprite[] = [];
+  private steamVol!: THREE.Mesh;
+  private steamVolMat!: THREE.ShaderMaterial;
+  /** the scene's ambient fill for the steam (found at render time; it dims with the room's tubes) */
+  private steamAmbScene: THREE.Light[] | null = null;
   private tubes: THREE.Object3D[] = [];
   private glassMats: THREE.Material[] = [];
   private gantry!: THREE.Group;
@@ -949,14 +1138,8 @@ export class PcCore {
     // --- sparks
     this.model.add(this.sparks.mesh);
 
-    // --- steam puffs out of the top (the drop)
-    const ptex = puffTex();
-    for (let q = 0; q < 36; q++) {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: ptex, transparent: true, opacity: 0, depthWrite: false, color: '#f2f5f7' }));
-      sp.renderOrder = 6;
-      this.model.add(sp);
-      this.puffs.push(sp);
-    }
+    // --- the steam cloud out of the top (the drop): a raymarched volume in a box over the core
+    this.buildSteam();
 
     // --- the glass case: thin panes with brass corner posts and a top frame
     // glass: no diffuse at all, only the Fresnel reflection, added on top (so it never fogs what's behind it;
@@ -1147,6 +1330,130 @@ export class PcCore {
     return Math.max(0, a);
   }
 
+  // ---------------------------------------------------------------- the steam cloud
+  private buildSteam() {
+    const B = STEAM_BOX;
+    const geo = new THREE.BoxGeometry(B.x1 - B.x0, B.y1 - B.y0, B.z1 - B.z0);
+    geo.translate((B.x0 + B.x1) / 2, (B.y0 + B.y1) / 2, (B.z0 + B.z1) / 2);
+    const cx0 = -CORE.plinthW / 2 + 3, cx1 = CORE.plinthW / 2 - 3;
+    const pz = -CORE.R + CORE.plinthD / 2 - 12;
+    const mat = (this.steamVolMat = new THREE.ShaderMaterial({
+      vertexShader: STEAM_VOL_VERT,
+      fragmentShader: STEAM_VOL_FRAG,
+      uniforms: {
+        uT: { value: 0 },
+        uAmt: { value: 0 },
+        uTop: { value: STEAM_TOP[0] },
+        uRise: { value: STEAM_RISE[0] },
+        uSigma: { value: STEAM_SIGMA },
+        uLR: { value: STEAM_REACH },
+        uMS: { value: STEAM_MS },
+        uClipK: { value: 1 },
+        uClip: { value: new THREE.Vector4(cx0, cx1, pz - CORE.plinthD / 2 + 3, pz + CORE.plinthD / 2 - 3) },
+        uClipTop: { value: CORE.caseTop },
+        uCam: { value: new THREE.Vector3() },
+        uLightCol: { value: new THREE.Vector3() },
+        uAmb: { value: new THREE.Vector3() },
+        uBoxMin: { value: new THREE.Vector3(B.x0, B.y0, B.z0) },
+        uBoxMax: { value: new THREE.Vector3(B.x1, B.y1, B.z1) },
+        uPlateInv: { value: new THREE.Matrix4() },
+        uRods: { value: Array.from({ length: STEAM_RODS }, () => new THREE.Vector4()) },
+        uRodN: { value: 0 },
+      },
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      // premultiplied: the march returns in-scattered light and coverage
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.OneFactor,
+      blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    }));
+    const vol = (this.steamVol = new THREE.Mesh(geo, mat));
+    vol.renderOrder = 6;
+    vol.frustumCulled = false;
+    vol.visible = false;
+    const U = mat.uniforms;
+    const inv = new THREE.Matrix4();
+    const cam = new THREE.Vector3();
+    vol.onBeforeRender = (_r, scene, camera) => {
+      // the camera (this sub-frame's lens position) in the model's cm
+      cam.setFromMatrixPosition(camera.matrixWorld);
+      vol.worldToLocal(cam);
+      U.uCam.value.copy(cam);
+      // a camera inside the box sees its back faces (and the analytic occluders do the work)
+      const m = 3;
+      const inside = cam.x > B.x0 - m && cam.x < B.x1 + m && cam.y > B.y0 - m && cam.y < B.y1 + m && cam.z > B.z0 - m && cam.z < B.z1 + m;
+      mat.side = inside ? THREE.BackSide : THREE.FrontSide;
+      mat.depthTest = !inside;
+      // the plate: model → plate-local
+      this.plate.updateMatrix();
+      U.uPlateInv.value.copy(inv.copy(this.plate.matrix).invert());
+      // the room's fill: the scene's hemisphere and ambient lights (they follow the tubes)
+      if (!this.steamAmbScene || this.steamAmbScene.some((l) => !l.parent)) {
+        const ls: THREE.Light[] = [];
+        scene.traverse((o) => {
+          if ((o as THREE.HemisphereLight).isHemisphereLight || (o as THREE.AmbientLight).isAmbientLight) ls.push(o as THREE.Light);
+        });
+        this.steamAmbScene = ls;
+      }
+      const amb = U.uAmb.value as THREE.Vector3;
+      amb.set(0, 0, 0);
+      for (const l of this.steamAmbScene) {
+        if (!l.visible) continue;
+        const hl = l as THREE.HemisphereLight;
+        const k = l.intensity * STEAM_AMB;
+        if (hl.isHemisphereLight) amb.add(new THREE.Vector3(hl.color.r + hl.groundColor.r, hl.color.g + hl.groundColor.g, hl.color.b + hl.groundColor.b).multiplyScalar(0.5 * k));
+        else amb.add(new THREE.Vector3(l.color.r, l.color.g, l.color.b).multiplyScalar(k));
+      }
+    };
+    this.model.add(vol);
+  }
+  private poseSteam(t: number, s: CoreState) {
+    const amt = clamp01(s.steam);
+    this.steamVol.visible = amt > 0.002;
+    if (!this.steamVol.visible) return;
+    const U = this.steamVolMat.uniforms;
+    U.uT.value = t;
+    U.uAmt.value = amt;
+    U.uTop.value = STEAM_TOP[0] + (STEAM_TOP[1] - STEAM_TOP[0]) * Math.pow(amt, 0.75);
+    U.uRise.value = STEAM_RISE[0] + STEAM_RISE[1] * amt;
+    U.uClipK.value = s.glass > 0.5 ? 1 : 0;
+    // the core's light: its heat map's colour where the steam is (the top band weighted over the whole face)
+    let top = 0, all = 0, nt = 0, na = 0;
+    for (let j = 0; j < HEAT_H; j++)
+      for (let i = 0; i < HEAT_W; i += 2) {
+        const hh = (this.heatData[(j * HEAT_W + i) * 4] / 255) * 4;
+        all += hh;
+        na++;
+        if (j >= HEAT_H * 0.75) {
+          top += hh;
+          nt++;
+        }
+      }
+    const hh = 0.7 * (top / nt) + 0.3 * (all / na);
+    const c = heatRGB(hh);
+    // white-hot, it lights the steam the colour it looks: a warm white (PC.heatWhite), not the heat ramp's amber
+    const wh = clamp01(s.whiteHot);
+    const k = STEAM_LIGHT * s.glow;
+    (U.uLightCol.value as THREE.Vector3).set(
+      lerp(c[0], STEAM_WHITE[0], wh) * k,
+      lerp(c[1], STEAM_WHITE[1], wh) * k,
+      lerp(c[2], STEAM_WHITE[2], wh) * k,
+    );
+    // the rods standing up out of the core occlude it: the face rods and the back rows (x, z, radius, top)
+    const rods = U.uRods.value as THREE.Vector4[];
+    let n = 0;
+    for (let j = 0; j < CORE.rods.length && n < STEAM_RODS; j++) rods[n++].set(CORE.x[CORE.rods[j]], -CORE.rc * 0.12, CORE.rodR, rodY(at(s.rods, j)).absTop);
+    let mean = 0;
+    for (let j = 0; j < CORE.rods.length; j++) mean += clamp01(at(s.rods, j));
+    mean /= CORE.rods.length;
+    const bt = rodY(s.rodsBack ?? mean).absTop;
+    for (const p of this.backRodPos) if (n < STEAM_RODS) rods[n++].set(p.x, p.z, CORE.rodR, bt);
+    U.uRodN.value = n;
+  }
+
   // ---------------------------------------------------------------- pose (every sub-frame)
   pose(t: number, state: Partial<CoreState> = {}) {
     const s: CoreState = { ...CORE_DEFAULT, ...state, plate: { ...CORE_DEFAULT.plate, ...(state.plate ?? {}) } };
@@ -1316,23 +1623,8 @@ export class PcCore {
     }
     this.sparks.commit();
 
-    // steam puffs out of the top of the core (the drop)
-    this.puffs.forEach((sp, q) => {
-      const P = 1.6 + 0.9 * h1(q * 3.3);
-      const cyc = t / P + h1(q * 5.1);
-      const kc = Math.floor(cyc);
-      const u = cyc - kc;
-      const on = clamp01(s.steam * 1.3 - h1(q * 7.3) * 0.3);
-      const mat = sp.material as THREE.SpriteMaterial;
-      mat.opacity = on * 0.75 * smoothstep(0, 0.15, u) * smoothstep(1, 0.5, u);
-      sp.visible = mat.opacity > 0.003;
-      const x = -R * 0.9 + 1.8 * R * h2(q, kc, 41);
-      const z = -R * 0.8 * h2(q, kc, 42) + 2;
-      sp.position.set(x + (h2(q, kc, 43) - 0.5) * 12 * u, y1 + 4 + s.plate.lift * 0.5 + u * (20 + 30 * s.steam), z);
-      const sc = (8 + 14 * u) * (0.7 + 0.6 * h2(q, kc, 44)) * (0.6 + 0.6 * s.steam);
-      sp.scale.set(sc, sc, sc);
-      mat.rotation = h2(q, kc, 45) * 6.28 + u * 0.6;
-    });
+    // the steam cloud out of the top of the core (the drop)
+    this.poseSteam(t, s);
 
     // glass and the room's light on the model
     for (const m of this.glassMats) (m as THREE.MeshPhysicalMaterial).opacity = clamp01(s.glass);
