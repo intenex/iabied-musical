@@ -124,3 +124,13 @@ landing on "six"); MATH's crane strobed lamps into rings, fixed with `CRANE_SHUT
 pc-d / pc-e told: the glass change and deskLamp (off by default) need nothing from them.
 
 Next: the final full-size round of def, hook and final in both aspects; qa-fit both aspects (80–117, 235–262); report.
+
+## Round 2 final check (2026-10-04)
+- Final full-size round, both aspects, at def 80.8–91.5, hook 93.2–114.8 (+103.1), final 236.0–261.4 (+247.2): scratch
+  pc-b/F16 (16:9) and pc-b/F9 (9:16) of the c5056e79 session. "Safe."/"Gone." stand alone; the next line only arrives
+  once they have risen clear (247.2 shows GONE. leaving above PROMPT CRITICAL on its own row, no smear).
+- qa-fit (snapshot on :5193): 80–117 and 235–262, 16:9 and 9:16: "OK: no text overflow" in all four.
+- Self-scores (16:9 / 9:16): DEF 4 on every row (Light 4 now the page is lamp-lit); HOOK 4+ (Lyrics 4.5: no collisions,
+  never over the dial print); FINAL 4+ (Idea/Clarity 5: both dials in one held frame, tagged, in both aspects).
+- Open (minor): the 9:16 F-PULL hold has the UNIT 4 header and a clock rim at the top; the 16:9 HAIR flags' chips sit on the
+  dial's rim shadow (they read fine).
