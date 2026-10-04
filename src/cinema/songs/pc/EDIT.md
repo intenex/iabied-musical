@@ -144,31 +144,47 @@ npx tsx render/qa-fit.ts --video pc-3d --from 79 --to 117     # and --from 235 -
 
 ## D · BUILD + DROP (builder D)
 
-**Files.** `sections/build.ts` (the section: `shotAt()` picks the shot from the FRAME's time, the night's state as pure functions of t — `powerAt`, `chartAt`, `rodsAt`, `countAt` — the room and core poses, every camera in `update()`'s switch, the HUD placards, the lyric looks), `build-time.ts` (every hit keyed by line text + word; FB seconds only as fallbacks; the drop found from the loudness envelope: `DROP_LEVEL`, `DROP_HOLD`), `build-art.ts` (canvases: the test sheet `SheetArt`, the manual plate `PlateArt`, the strip-chart ink `chartDraw`, museum placards, engraved plates, the timer's dial and digit wheels), `build-timer.ts` (the split timer `SplitTimer`: rod clock + millisecond counter, mounted in A's `room.slots.timer`). Words: `copy.ts` › `BUILD` (+ `SHARED.night`, `SHARED.room`, `SHARED.curses`). Built on A's `PcRoom` (room = world, metres) and C's `PcCore` (stood at `CORE_AT`, scale 0.01).
+**Files.** `sections/build.ts` (the section: `shotAt()` picks the shot from the FRAME's time; the night as pure functions of t: `powerAt`, `chartAt`, `rodsAt`, `countAt`, `guardAt`; the room, core and gauge poses; every camera in `update()`'s switch; `poseHand()`; the HUD placards; the lyric looks), `build-time.ts` (every hit keyed by line text + word, FB seconds only as fallbacks; the drop found from the loudness envelope: `DROP_LEVEL` 0.75, `DROP_HOLD` 0.08 → 178.23; the drop's phases on the recording's downbeats), `build-art.ts` (canvases: the test sheet `SheetArt`/`SHEET`, the manual's fold-out plate `PlateArt`/`PLATE`, the strip-chart ink `chartDraw`, museum `placard`s, `engravedPlate`, the timer's `dialFace` and `digitStrip`), `build-timer.ts` (`SplitTimer`: the rod clock + millisecond counter in A's `room.slots.timer`), `build-hand.ts` (`OperatorHand`: No. 02's hand in a sleeve, placed by CONTACT: pads on the guard's edge, then the heel on the cap). Words: `copy.ts` › `BUILD` (+ `SHARED.night`, `SHARED.room`, `SHARED.curses`). Built on B's `buildSet` (A's `PcRoom` = world in metres, THE GAUGE at ROOM_SCALE, its twin, B's manual) and C's `PcCore` at `CORE_AT` (60 cm stand, scale 0.01).
+
+**The night's numbers on screen:** RODS IN rolls from `RODS_FROM` (23, never read while it spins) through 15 on "fifteen" to 8 on "eight" (no total rod count anywhere). The gauge (`GAUGE_NIGHT`): 9,988 stalling (SAFE lit) → 10,000 as the rods come out → 10,035 by the last "climbing" → creeping on after the stop → 10,063 when the drop hits → slammed to the stop pin, GONE lit (B powers it off at the v3 start). The wall clock reads 01:23:40 on "stop!" (outside fact: about 01:23 local). The rod clock runs 1 s per second from "stop!" (one turn = 18 s, `ROD_TRAVEL`); the core model's rods run on `ROD_MODEL_TRAVEL` (13.5 s, schematic) so the red tips reach the hot bottom on "hottest", and stick at `RODS_STUCK`.
 
 | time (word) | shot | what | copy | constants |
 |---|---|---|---|---|
-| start → "The reactor's" | S1 CLIPBOARD | the test sheet on the desk; push onto SAFETY TEST | `BUILD.sheet`, `SHARED.night.test`, `SHARED.room.date` | `SHEET` (build-art) |
-| "The reactor's" → "The test has" | S2 STALL | the core: xenon blanket on TOP, glow pooled low; placards 1, 2, STALLING | `BUILD.stall`, `SHARED.night.stalling` | `RODS_BEFORE`, `CORE_AT` |
-| "The test has" → "So" | S3 ATTEMPTS | strikes on "failed", "three", "times"; ATTEMPT 4 stamp on "fourth" | `BUILD.sheet.attempts`, `SHARED.night.attempt` | `STAMP_KICK`, `SHEET.stamp` |
-| "So" → "The rules" | S4a RODS | the rod board: dials flick out one by one | – | `RODS_FROM` |
-| "The rules" → "The power's" | S4b COUNTER | RODS IN rolls past 15 on "fifteen" (rule plate glows), stops at 8 on "eight" | `SHARED.night.rule`, `rodsIn` | `countAt()` |
-| "The power's" → "Climbing" 2 | S5 CHART | the strip-chart pen climbs; alarms start | `BUILD.chart` | `CHART_FEED`, `PEN2`, `chartAt()` |
-| "Climbing" 2 → 3 | S6 LAMPS | all four curse lamps overdriven; ALL FOUR CURSES AT ONCE | `BUILD.chart.allFour` | – |
-| "Climbing" 3 → "Press" | S7 HALL | down the hall at speed, red beacons | – | `SHUTTER_FAST` |
-| "Press" → "The brake rods" | S8 STOP | guard up on "Press", pressed on "stop!", the gauge's "Stop!" flash | `SHARED.room.emergencyStop` | – |
-| "The brake rods" → "And" | S9 RACE | rod clock (1 turn = 18 s) beside the millisecond counter | `BUILD.timer`, `SHARED.night.rodClock` | `ROD_TRAVEL` |
-| "And" → "A brake" | S10 TIPS | rods coming down, red tips into the hot bottom on "first", flare on "hottest" | `BUILD.tips` | `ROD_TRAVEL` |
-| "A brake" → drop | S11 PLATE | the manual plate: BRAKE pedal pressed, GAS needle into the red on "gas" | `BUILD.plate` | `PLATE_ON_DESK` |
-| drop → downbeats | D1–D6 | white-hot, steam, the plate lifts and turns over, the hall's lights fail, black | – | `build-time.ts` `DROP_LEVEL` |
+| start 146.2 → "safety" | S0 CLOCK | the wall clock over UNIT 4 at night, a slow tilt | – | `clock` in the room state |
+| "safety" → "The reactor's" | S1 CLIPBOARD | the test sheet; push onto SAFETY TEST | `BUILD.sheet`, `SHARED.night.test`, `SHARED.room.date` | `SHEET` |
+| "The reactor's" → "The test has" | S2 STALL | the core: C's xenon blanket on top, embers pooled low; placards 1 XENON, 2 STILL BURNING, STALLING | `BUILD.stall`, `SHARED.night.stalling` | `RODS_BEFORE`, `STALL_GLOW`, `STALL_FLARE`, `CORE_RAISE_L/P` |
+| "The test has" → "So" | S3 ATTEMPTS | strikes on "failed", "three", "times"; ATTEMPT 4 stamp on "fourth" (kick) | `BUILD.sheet.attempts`, `SHARED.night.attempt` | `STAMP_KICK`, `SHEET.stamp` |
+| "So" → "The rules" | S4a RODS | the rod board: dials flick out one by one; placard ONE DIAL = ONE BRAKE ROD | `BUILD.rods.key` | `RODS_FROM`, `countAt()` |
+| "The rules" → "The power's" | S4b COUNTER | RODS IN over the rule plate: past 15 on "fifteen" (plate glows red), 8 on "eight" | `SHARED.night.rule`, `rodsIn` | `countAt()` |
+| "The power's" → "Climbing" (2) | S5 CHART | the strip-chart pen climbs from the flat line; alarms start | `BUILD.chart` | `CHART_FEED`, `PEN2`, `INK_POWER`, `chartAt()` |
+| "Climbing" (2) → (3) | S6 LAMPS | the four curse lamps overdriven under the lit curse sign; ALL FOUR CURSES AT ONCE | `BUILD.chart.allFour` | `SHUTTER_FAST` |
+| "Climbing" (3) → "Press" | S7 HALL | down the hall from its left end at speed, red beacons, needles pegged | – | `HALL_LEFT` |
+| "Press" → "Stop!" (gauge) | S8 STOP | the hand flicks the guard up on "Press" and presses the cap heel-first, home on "stop!"; the EMERGENCY STOP plate in frame | `SHARED.room.emergencyStop` | `HAND_IN`, `HAND_STRIKE`, `HAND_TOUCH`, `HAND_FROM_RIGHT`, `LIFT_DUR` |
+| "Stop!" (gauge) → "The brake rods" | S8b GAUGE | THE GAUGE sings "Stop!" (its caps big): the needle still creeping under the red line | – | `GAUGE_NIGHT` |
+| "The brake rods" → "And" | S9 RACE | rod clock beside the millisecond counter (9:16: the clock, then across to the counter on "seconds") | `BUILD.timer`, `SHARED.night.rodClock` | `ROD_TRAVEL`, `TIMER` (build-timer) |
+| "And" → "A brake" | S10 TIPS | rods coming down; red tips in the hot bottom on "first", flare on "hottest"; placards | `BUILD.tips` | `ROD_MODEL_TRAVEL`, `RODS_STUCK` |
+| "A brake" → drop | S11 PLATE | the manual's fold-out plate: BRAKE pedal pressed on "brake", the GAS needle into the red on "gas" | `BUILD.plate` | `PLATE_ON_DESK`, `PLATE_W`, `PLATE` |
+| drop 178.23 → 179.41 | D0 GONE | THE GAUGE slammed past the red line to the stop pin; GONE strikes (flash) | – | `DROP_LEVEL`, `DROP_HOLD` |
+| 179.41 → 181.69 | D1 WHITE | the core white-hot from the bottom up; water flashing to steam | – | `DROP_EXPOSURE`, `LIGHTS_DROP` |
+| 181.69 → 183.97 | D2 LIFT | the lid lifts, the guide tubes jump | – | – |
+| 183.97 → 186.25 | D3 OVER | low and close: the lid turning over against the white core and steam | – | – |
+| 186.25 → end − 0.7 | D4 DARK | the hall: tubes fail one by one from the core outward, needles drop, lamps die | – | `failT()` in update |
+| last 0.7 s | D5 BLACK | black (v3 opens on the dark room) | – | `BLACK_HOLD` |
 
-(Work in progress: round 1. The table grows as the shots settle.)
+**Recipes.**
+- Change any word: `copy.ts` › `BUILD` (canvases are SETUP: reload). The sheet's layout is `SHEET`, the plate's `PLATE` (build-art).
+- Retime a hit: change the word it keys to in `build-time.ts` (e.g. `T.fourth`), never seconds. Shot cuts: `shotAt()` (frame time).
+- The drop lands wrong: `DROP_LEVEL` / `DROP_HOLD` in build-time.ts (the first moment after "gas" the rms stays above the level).
+- A camera: its `case` in `update()`'s switch; `fit(target, dir, w, h, fov, aspect, low)` fits a w × h subject (low = share of frame kept for the lyric); 9:16 variants are the `P ?` branches.
+- The hand misses the guard or the cap: `poseHand()` (bottom of build.ts): the contact points are exact (`hand.solve` puts the pads/heel ON the target); tune `HAND_*` and the fingers/back directions.
+- The room's light per shot: `SUBJECT_X` (which instrument the tube pool sits over), `POOL`, `LIGHTS_NIGHT/ALARM/DROP`.
 
 **Re-render** (dev server at 127.0.0.1:5178; Node 22):
 ```bash
-npx tsx render/frames.ts --video pc-3d --at 147.6,150.2,152.5,154.6,156.0,158.5,160.6,162.0,163.5,164.2,165.0,167.0,168.5,170.5,172.5,175.0,175.6,177.5,178.4,180.0,182.5,185.0,187.5,190.5 --out /tmp/build --sheet
+npx tsx render/frames.ts --video pc-3d --at 147.0,148.9,150.6,154.6,156.0,160.9,162.6,163.6,164.3,165.9,166.9,169.0 --out /tmp/build --sheet
+npx tsx render/frames.ts --video pc-3d --at 173.2,175.4,177.9,178.5,180.4,183.0,185.2,186.0,187.6,189.5,190.5 --out /tmp/build-b --sheet
 ```
-Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video pc-3d --from 146 --to 191.2` (and `--w 1080 --h 1920`).
+Add `--w 1080 --h 1920` for 9:16. Fit QA: `npx tsx render/qa-fit.ts --video pc-3d --from 146 --to 191.2` (and `--w 1080 --h 1920`). If other builders' saves keep reloading the dev server, build a snapshot (`npx vite build --outDir <scratch>/dist`, `npx vite preview --outDir <scratch>/dist --port 5191`) and pass `--base http://127.0.0.1:5191`.
 
 ## E · V3 + OUTRO (builder E)
 
