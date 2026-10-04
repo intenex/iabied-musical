@@ -203,8 +203,15 @@ function vessel(c: CanvasRenderingContext2D, S: Scale, x: number, y: number, w: 
   c.fillStyle = '#000';
   c.fill(pathCm(S, body));
   c.restore();
-  hatch(c, S, pathCm(S, body), { box: bboxOf(body), gap: 0.045, kind: kind === 'box' ? 'parallel' : 'bend', bend: 0.12, angle: kind === 'box' ? Math.PI / 2 : 0, tone: (xx) => Math.min(1, 0.22 + 0.75 * Math.max(0, (xx - x) / (w * 0.5) + 0.25)), cross: 0.55 });
-  outline(c, S, body, 0.045);
+  hatch(c, S, pathCm(S, body), { box: bboxOf(body), gap: 0.04, kind: kind === 'box' ? 'parallel' : 'bend', bend: 0.12, angle: kind === 'box' ? Math.PI / 2 : 0, tone: (xx, yy) => Math.min(1, 0.38 + 0.7 * Math.max(0, (xx - x) / (w * 0.5) + 0.2) + 0.15 * Math.max(0, (y + 0.4 - yy) / 0.4)), cross: 0.5, third: 0.82 });
+  // a highlight down its lit side, left as bare paper
+  if (kind !== 'box') {
+    c.save();
+    c.globalCompositeOperation = 'source-over';
+    burin(c, S, [[x - w * 0.24, y + h * 0.15], [x - w * 0.28, y + h * 0.5], [x - w * 0.2, y + h * 0.8]], w * 0.07, { taper: 0.4, ink: '#000' });
+    c.restore();
+  }
+  outline(c, S, body, 0.055);
   if (kind === 'flask') {
     const cork = rectPts(x - w * 0.12, y + h * 0.95, x + w * 0.12, y + h * 1.08);
     hatch(c, S, pathCm(S, cork), { box: bboxOf(cork), gap: 0.03, angle: 0, tone: () => 0.6, cross: 2 });
@@ -258,10 +265,13 @@ export function paintRoom(c: CanvasRenderingContext2D, S: Scale) {
   const W0 = WS.window;
   washPath(c, S, rectPts(W0.x - W0.w / 2, W0.y0, W0.x + W0.w / 2, W0.y1), '#B9CBDF', { alpha: 0.55 });
   // the jars: calamine a pale grey-green, sulphur yellow, the flask amber
-  washPath(c, S, rectPts(-6.8, WS.shelfY, -5.1, WS.shelfY + 2.4), '#9FB4A2', { alpha: 0.6 });
-  washPath(c, S, rectPts(-4.7, WS.shelfY, -3.0, WS.shelfY + 2.6), '#E3C64A', { alpha: 0.75 });
-  washPath(c, S, rectPts(-2.5, WS.shelfY, -1.0, WS.shelfY + 1.8), '#C9A04A', { alpha: 0.55 });
-  washPath(c, S, rectPts(-8.65, WS.shelfY, -7.15, WS.shelfY + 1.7), '#8E959C', { alpha: 0.6 });
+  washPath(c, S, rectPts(-6.8, WS.shelfY, -5.1, WS.shelfY + 2.4), '#7FA08A', { alpha: 0.85 });
+  washPath(c, S, rectPts(-4.7, WS.shelfY, -3.0, WS.shelfY + 2.6), '#E0B82A', { alpha: 0.95 });
+  washPath(c, S, rectPts(-2.5, WS.shelfY, -1.0, WS.shelfY + 2.9), '#B8862E', { alpha: 0.8 });
+  washPath(c, S, rectPts(-8.65, WS.shelfY, -7.15, WS.shelfY + 1.7), '#6E7882', { alpha: 0.85 });
+  // the lower shelf's glass and earthenware
+  washPath(c, S, rectPts(-8.5, WS.shelf2Y, -5.9, WS.shelf2Y + 2.3), '#8FA7A0', { alpha: 0.55 });
+  washPath(c, S, rectPts(-4.3, WS.shelf2Y, -2.9, WS.shelf2Y + 0.9), '#9C6A3E', { alpha: 0.6 });
   const D = WS.door;
   washPath(c, S, rectPts(D.x0 + 0.9, D.y0, D.x1, D.y1), PIG.timber, { alpha: 0.55 });
   washPath(c, S, rectPts(-3.2, -5.6, 6.6, -4.1), PIG.timber, { alpha: 0.55, seed: 4 });
@@ -318,7 +328,7 @@ export function drawFurnaceWall(c: CanvasRenderingContext2D, S: Scale) {
   setType(c, S, '37', { x: 9.4, y: 14.6, w: 1.2, h: 0.7 }, { id: 'gold/v1/folio-r', size: 0.34, align: 'right' });
   const IN = { x0: P0.x0 + 0.32, y0: P0.y0 + 0.32, x1: P0.x1 - 0.32, y1: P0.y1 - 0.32 };
   // a brick wall (smaller courses than the gate's stone), the floor continuing from the left page
-  ashlar(c, S, { x0: IN.x0, y0: WS.floorY, x1: IN.x1, y1: IN.y1 }, { course: 0.62, tone: 0.17, seed: 9 });
+  ashlar(c, S, { x0: IN.x0, y0: WS.floorY, x1: IN.x1, y1: IN.y1 }, { course: 0.62, tone: 0.26, seed: 9 });
   const floor = rectPts(IN.x0, IN.y0, IN.x1, WS.floorY);
   hatch(c, S, pathCm(S, floor), { box: bboxOf(floor), gap: 0.06, angle: 0, tone: (x, y) => 0.32 + 0.25 * Math.max(0, (y - IN.y0) / (WS.floorY - IN.y0)), cross: 0.65 });
   for (let k = -9; k <= 8; k++) burin(c, S, [[k * 1.25 - 1, WS.floorY], [k * 1.9 - 1, IN.y0]], 0.025, { taper: 0 });
@@ -330,7 +340,7 @@ export function drawFurnaceWall(c: CanvasRenderingContext2D, S: Scale) {
 }
 export function paintFurnaceWall(c: CanvasRenderingContext2D, S: Scale) {
   const P0 = WS.plateR;
-  washPath(c, S, rectPts(P0.x0 + 0.3, WS.floorY, P0.x1 - 0.3, P0.y1 - 0.3), '#C08A6A', { alpha: 0.38, stray: 0.2 });
+  washPath(c, S, rectPts(P0.x0 + 0.3, WS.floorY, P0.x1 - 0.3, P0.y1 - 0.3), '#C29A7E', { alpha: 0.4, stray: 0.2 });
   washPath(c, S, rectPts(P0.x0 + 0.3, P0.y0 + 0.3, P0.x1 - 0.3, WS.floorY), PIG.timber, { alpha: 0.5 });
   void GD;
 }

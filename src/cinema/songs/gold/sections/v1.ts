@@ -47,6 +47,8 @@ const PEOPLE = { lead: 0.3, rise: 0.55, name: 0.7 };
 /** the reader's note by the PROTONS window */
 const PNOTE = { dur: 1.3 };
 const SLIP_SCALE = 0.7;
+/** the workshop's grade on top of bookGrade (the close shots sit in the candle's pool) */
+const WORKSHOP_GRADE = { exposure: 0.9, contrast: 1.06, bloom: 0.5 };
 
 // ---------------------------------------------------------------- state
 let book: GdBook;
@@ -72,6 +74,7 @@ function cams(portrait: boolean) {
     shelf: { pos: view(P.shelf, portrait ? 22 : 19, 40, 6), tgt: P.shelf, fov: 34 * pf, ap: 0.04 },
     decree: { pos: view(P.decree, portrait ? 21 : 17, 46, -4), tgt: P.decree, fov: 34 * pf, ap: 0.04 },
     protons: { pos: view(P.protons, portrait ? 34 : 30, 56, -8), tgt: P.protons, fov: 34 * pf, ap: 0.04 },
+    both: { pos: view(P.both, portrait ? 46 : 36, 62, -4), tgt: P.both, fov: portrait ? 40 : 34, ap: 0.03 },
     // 9:16 can't hold both singers large: it cuts between them (sisterP, brotherP)
     pair: { pos: view(P.pair, portrait ? 66 : 33, 20, 0), tgt: P.pair, fov: 36, ap: 0.06 },
     sisterP: { pos: view(P.sister, 26, 22, 8), tgt: P.sister, fov: 40, ap: 0.05 },
@@ -95,14 +98,14 @@ function shotAt(ctx: SectionCtx, sub: SubFrame): Cam {
   if (ft < V.sulfur + 0.6) return lerpCam(C.dial, C.shelf, seg(V.boil - 0.1, V.sulfur));
   if (ft < V.theKing - 0.1) return lerpCam(C.shelf, C.dial, seg(V.sulfur + 0.6, V.yellow - 0.05));
   if (ft < V.imClose - 0.2) return lerpCam(C.dial, C.decree, seg(V.theKing - 0.1, V.fortune));
-  if (ft < V.feel - 0.3) return lerpCam(C.decree, C.dial, seg(V.imClose - 0.2, V.close));
-  if (ft < V.ifYouFail - 0.5) return lerpCam(C.dial, C.protons, seg(V.feel - 0.3, V.feel + 0.4));
+  // "I'm close!": the dial at CLOSE! and the PROTONS window together, both legible; the note lands under PROTONS
+  if (ft < V.ifYouFail - 0.5) return lerpCam(C.decree, C.both, seg(V.imClose - 0.25, V.close + 0.1));
   if (ctx.cin.portrait) {
-    if (ft < V.wont - 0.15) return lerpCam(C.protons, C.sisterP, seg(V.ifYouFail - 0.5, V.ifYouFail + 0.1));
+    if (ft < V.wont - 0.15) return lerpCam(C.both, C.sisterP, seg(V.ifYouFail - 0.5, V.ifYouFail + 0.1));
     if (ft < back) return lerpCam(C.sisterP, C.brotherP, seg(V.wont - 0.15, V.wont + 0.15));
     if (ft < back + TURN_T.dur) return C.town;
   }
-  if (ft < back) return lerpCam(C.protons, C.pair, seg(V.ifYouFail - 0.5, V.ifYouFail + 0.3));
+  if (ft < back) return lerpCam(C.both, C.pair, seg(V.ifYouFail - 0.5, V.ifYouFail + 0.3));
   // a hard cut to the town's wide on "If", where the leaf turns back
   if (ft < back + TURN_T.dur) return C.town;
   if (ft < V.me - FLAP.lead - 0.4) return lerpCam(C.town, C.townPush, seg(back + TURN_T.dur, V.town + 0.4));
@@ -222,6 +225,10 @@ const section: CinemaSection = {
     P.spread = new THREE.Vector3(0, 2.2, -0.5);
     P.furnace = ws.right.point(WS.rig.x - 2.6, WS.rig.y - 2.2, 2.5);
     P.dial = rig.point('dial');
+    {
+      const d = rig.at('dial'), pr = rig.protons.at('window');
+      P.both = ws.right.point(d.x * 0.62 + pr.x * 0.38 - 0.6, (d.y + pr.y) / 2 - 1.5, 0.4);
+    }
     P.protons = ws.right.point(rig.protons.at('caption').x - 0.6, rig.protons.at('caption').y - 0.6);
     P.shelf = ws.left.point(-4.8, WS.shelfY + 1.0);
     P.decree = ws.left.point(5.4, 5.6);
@@ -264,6 +271,14 @@ const section: CinemaSection = {
     ctx.cin.shot(pos, c.tgt, { fov: c.fov, aperture: c.ap ?? 0.05, focus: pos.distanceTo(c.tgt) });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
+    // the workshop's close shots look straight into the candle's pool: expose for the plate, keep the blacks
+    if (sub.frameT > v1Start && sub.frameT < V.ifYou) {
+      const g = ctx.cin.grade;
+      g.exposure *= WORKSHOP_GRADE.exposure;
+      g.contrast *= WORKSHOP_GRADE.contrast;
+      g.bloom *= WORKSHOP_GRADE.bloom;
+      g.halation *= WORKSHOP_GRADE.bloom;
+    }
     // 9:16's close shot of the sister stands on the near page, nearest the candle: trim it
     if (ctx.cin.portrait && sub.frameT > V.ifYouFail - 0.5 && sub.frameT < V.wont - 0.15) ctx.cin.grade.exposure *= 0.8;
   },
@@ -277,10 +292,12 @@ const section: CinemaSection = {
     const pt = ctx.cin.portrait;
     const band = (f: GdFigure) => ({ ...BOOK, scale: pt ? 0.9 : 0.8, ...bandLook(ctx.cin, f, { maxWidth: pt ? 0.86 : 0.42 }) });
     // 9:16, the brother at the foot of his furnace: the scroll goes up over the wall, clear of the fire
-    if (pt && t < V.ifYouFail - 0.3) return { ...BOOK, scale: 0.9, place: 0.12 };
-    // over the PROTONS window and its note: the scroll goes up out of their way
-    if (t > V.feel - 0.4 && t < V.ifYouFail - 0.3) return { ...BOOK, scale: pt ? 0.9 : 0.8, place: 0.1 };
-    if (t < V.ifYouFail - 0.3) return band(brother);
+    if (pt && t < V.ifYouFail - 0.3) return { ...BOOK, scale: 0.9, place: 0.1 };
+    // the furnace shot: beside the brother; the dial, shelf and decree close-ups: low, wholly in frame (he's out of
+    // shot); "I'm close!" over the dial and PROTONS: high, out of their way
+    if (t < V.brassy - 0.3) return band(brother);
+    if (t > V.imClose - 0.3 && t < V.ifYouFail - 0.3) return { ...BOOK, scale: 0.8, place: 0.09 };
+    if (t < V.ifYouFail - 0.3) return { ...BOOK, scale: 0.8, place: 0.9 };
     if (t < V.wont - 0.2) return band(sister);
     if (t < V.ifYou - 0.3) return band(brother);
     // in the town: high over the sky until she stands under the flap, then beside her
