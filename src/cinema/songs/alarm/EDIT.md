@@ -89,21 +89,65 @@ npx tsx render/qa-fit.ts --video alarm-3d --from 0 --to 41.7 --step 0.5   # and 
 
 ## B · CH1 + CH2 (builder B)
 
-Sections: `sections/ch1.ts`, `sections/ch2.ts` (in progress). Shared heroes: `src/cinema/heroes/al-gauge.ts` (THE GAUGE), `src/cinema/heroes/al-fire.ts` (THE FIRE). Full APIs in each file's header; summaries below.
+Sections: `sections/ch1.ts`, `sections/ch2.ts`. Helpers: `b-parlour.ts` (the set), `b-chorus.ts` (build, the lantern slides' art, `TinyCard`, `shootSlides`), `b-time.ts` (every word time and `reelChange`), `b-lab.ts` (gauge look-dev, `?gaugelab=1`). Words: `copy.ts` › `B_PARLOUR`, `B_CH1`, `B_CH2` and `SHARED` (gauge, estimates, calm). Shared heroes: `heroes/al-gauge.ts`, `heroes/al-fire.ts` (APIs below). Shots are chosen from `sub.frameT` in each file's `SHOTS` table (built in `setup` from word times).
+
+### CH1 shot table (41.69 → 71.15; amber; the parlour, a wisp)
+| time (≈) | shot id | what | words / keys | constants |
+|---|---|---|---|---|
+| 41.69–44.54 | `est` | the parlour, medium wide, slow push; the barometer at his left, the window at his back | "I don't want to be alarmist" | camera in `case 'est'` |
+| 44.54–45.85 | `no1` | the quartet pops up behind the spindled rail (square on) | (no, no) | `QUARTET_SPREAD` |
+| 45.85–48.11 | `knob` | he reaches back for ALARM without looking; black hand to TEENY on "scene" | make, scene | `REACH_LEAD`, `REACH_HOLD`; `g.knob(...)` in setup |
+| 48.11–49.04 | `no2` | the quartet, closer from the right | (no, no) | |
+| 49.04–57.41 | `slides` | the lantern: the irony slide (dissolving view to KILLS US ALL on "kills"), pushed to the 10% ad on "Say", to who-says-what on "twenty" | kills, Say, twenty | `GAIN`, `SLIDE_FILL`, `PUSH`, `DISSOLVE`, `TINT_SLIDE` |
+| 57.41–58.96 | `mcu` | his medium close-up from the right | alarmist (2nd) | |
+| 58.96–60.06 | `no3` | the quartet, low from the left | (no, no) | |
+| 60.06–63.12 | `gauge` | the barometer close; the red creeps to WORRYING on "absurd" | absurd | `CREEP_LEAD`, `CREEP_LAND`, `GAUGE_D0/1`, `RED_START`, `BLACK_START` |
+| 63.12–68.00 | `whisper` | megaphone turned round on "whisper"; the camera eases back to the window: smoke, a lick of flame at the sill on "fire" | whisper, house, fire | `WISP`, `LICK`, `MEGA_REST`, `MEGA_UP` |
+| 68.00–71.15 | `calm` | the tiny-type card (`SHARED.calm`); the cue dot before REEL 2 | words | `TINT_CARD`; `T.reelChange` |
+
+### CH2 shot table (86.87 → 116.35; amber crossing to rose; the curtains alight)
+| time (≈) | shot id | what | words / keys | constants |
+|---|---|---|---|---|
+| 86.87–89.66 | `low` | low past the barometer up at him; the lace burning at his back | "I don't want to be alarmist" | `LACE_LEVEL`, `LACE_FRONT` |
+| 89.66–90.79 | `no1` | the quartet through a lit haze | (no, no) | `HAZE`, `HAZE_GREY` |
+| 90.79–93.21 | `knob` | high over the barometer: the black hand had crept up in the heat; ALARM back to TEENY on "scene" | make, scene | `BLACK_CREPT`, `REACH_LEAD/HOLD` |
+| 93.21–94.14 | `no2` | the quartet through thicker haze, low | (no, no) | |
+| 94.14–98.18 | `silo` | wide and low: his calm figure against the burning window; the fire flares on "kills" | kills | the silo light values in `update` |
+| 98.18–103.60 | `slides` | the sober slides: 1 IN 100 (a rocket that carries people), pushed to WOULD YOU BOARD ONE AT 10 IN 100? on "between" | Say, between | `GAIN`, `SLIDE_FILL`, `PUSH` |
+| 103.60–105.16 | `no3` | the quartet through the thickest haze | (no, no) | |
+| 105.16–108.26 | `gauge` | the barometer from below right; the red climbs to ALARMING on "absurd" | absurd | `CLIMB_LEAD`, `CLIMB_LAND` |
+| 108.26–113.14 | `whisper` | his close-up, the megaphone turned round; the camera pulls back as the fire climbs; it flares on "fire" | whisper, house, fire | `LACE_LEVEL[2]`, `LACE_FRONT[2]` |
+| 113.14–116.35 | `calm` | the tiny card, and the push into its type finds his apology (`B_CH2.calmFoot`); the cue dot before REEL 3 | calmest → words | `CALM_ZOOM`, `CALM_ZOOM_PORTRAIT` |
+
+### Recipes
+- **Change a slide's words:** `copy.ts` › `B_CH1.irony` / `B_CH1.ad`, `SHARED.estimates` (who says what; the rocket slides use `.scale`, `.board`), `B_CH2.rocket.odds`. Their layout is in `b-chorus.ts` › `chorusSlides` (boxes as fractions of the slide's window). SETUP: reload.
+- **The sampler's words:** `B_PARLOUR.sampler`.
+- **Move a gauge hit:** the `g.knob` / `g.ease` calls in each section's `setup` (keyed to `T.make`, `T.scene`, `T.absurd`); the lead/landing constants at the top of the file.
+- **More or less fire:** ch1 `WISP`, `LICK` (the sill); ch2 `LACE_LEVEL`, `LACE_FRONT` (the lace: level and how far up it has climbed at the top, on "kills", on "fire"). Where the sill fire burns: `b-parlour.ts` › `SILL_FIRE`.
+- **The set:** `b-parlour.ts` constants `ROOM`, `WINDOW`, `ARCH`, `BAROMETER`, `CROONER`, `LAMP`, `GRAMOPHONE`, `LACE_TONE`; lights in the constructor (`key`, `back`, `fill`, `lamp`).
+- **Where the lyric slide sits:** each section's `lyrics()` (per shot id).
+- **Look-dev a gauge face:** `npx tsx render/frames.ts --video alarm-3d --q "&gaugelab=1" --at 42.5,43.5,44.5,45.5,46.5,47.5,48.5,49.5 --out /tmp/lab`.
+
+### Re-render
+```bash
+npx tsx render/frames.ts --video alarm-3d --at 42.3,46.6,51.8,61.0,66.0,69.0 --out /tmp/b
+npx tsx render/frames.ts --video alarm-3d --at 87.5,91.8,96.8,99.5,106.2,111.0,115.8 --w 1080 --h 1920 --out /tmp/b-p
+npx tsx render/qa-fit.ts --video alarm-3d --from 41.7 --to 116.4
+```
 
 ### THE GAUGE (`heroes/al-gauge.ts`) API summary
 - `const g = await AlGauge.create(cin, { face, mode: 'film' | 'live', legend = true, glass = true })`; faces `'parlour' | 'lead' | 'ship' | 'dose' | 'radio' | 'today'` (words from `SHARED.gauge.faces`). `g.group` is in METRES at real size: origin at the case's back centre, +z out of the face; `g.size = { w, h, d }`.
-- Red needle = THE READING (slim, arrow tip, crescent tail; stencil-dyed on film); black hand = SAID ALOUD (broad spade tip, in front), driven by the brass ALARM knob.
-- A `Stop` is a stop label (case-insensitive, or the face's reading/polite word, e.g. `'MORE THAN 50%'`) or a fraction 0..1 (polite end → the truth). `g.stopF(stop)`.
-- `g.set(hand, t, to)` · `g.ease(hand, t0, t1, to, { over = 0.04, settle = 0.45, antic })` · `g.knob(t0, t1, to, { lag = 0.07 })` (the knob turns, the black hand follows) · `g.tremble(hand, t0, t1, amp = 0.006)` · `g.pin(t)` (the red needle slams the stop pin) · `g.update(t)` every sub-frame.
-- `g.anchor('hub' | 'knob' | 'face' | 'redTip' | 'blackTip' | 'legend' | 'top' | 'bottom' | 'center')` (local), `g.stopPoint(stop, rFrac)` (local), `g.knobGrip(t)` → `{ pos, normal, axis }` (world: where fingertips meet the knob's rim, turning with it), `g.knobAngle(t)`.
-- `const row = await AlGauge.row(cin, { mode: 'live', height = 0.5, gap = 0.12, faces? })` → `row.group` (centred on x = 0, bottoms on y = 0), `row.gauges[face]`, `row.x[face]`, `row.settle(t0, step)` (every red to its reading, every black to its polite word, one after another), `row.update(t)`.
+- Red needle = THE READING (slim, arrow tip; stencil-dyed on film); black hand = SAID ALOUD (spade tip), driven by the brass ALARM knob. Panel meters (lead, dose) and the clinometer letter their stops outside the scale; the round faces inside, with a shorter black hand that points at its word.
+- A `Stop` is a stop label (case-insensitive, or the face's reading/polite word, e.g. `'MORE THAN 50%'` = 0.57 on the radio) or a fraction 0..1 (polite end → the truth). `g.stopF(stop)`.
+- `g.set(hand, t, to)` · `g.ease(hand, t0, t1, to, { over = 0.04, settle = 0.45, antic })` · `g.knob(t0, t1, to, { lag = 0.07 })` · `g.tremble(hand, t0, t1, amp = 0.006)` · `g.pin(t)` · `g.update(t)`.
+- `g.anchor('hub' | 'knob' | 'face' | 'redTip' | 'blackTip' | 'legend' | 'top' | 'bottom' | 'center')`, `g.stopPoint(stop, rFrac)`, `g.knobGrip(t)` → world `{ pos, normal, axis }`, `g.knobAngle(t)`.
+- `const row = await AlGauge.row(cin, { mode: 'live', height = 0.5, gap = 0.12, faces? })` → `row.group`, `row.gauges[face]`, `row.x[face]`, `row.settle(t0, step)`, `row.update(t)`.
 
 ### THE FIRE (`heroes/al-fire.ts`) API summary
-- `const f = AlFire.create(cin, { mode: 'film' | 'live', region, ceiling?, tongues?, embers?, puffs?, light = true, lightPower?, lightRange?, scale?, seed? })`; `f.group` is the region's local frame (metres).
-- Regions: `{ kind: 'line', a: [x,y,z], b: [x,y,z], h }` (a sill, a hem, footlights), `{ kind: 'box', w, d, h }` (a bed of fire), `{ kind: 'sheet', w, h, d? }` (a curtain or wall in the xy plane, y 0..h; the fire climbs as its front rises).
-- `f.level(keys | t0, t1, from, to)` 0..1.5 (0.1 a wisp, 0.3 a lick, 1 ablaze) · `f.smoke(...)` (default follows the level) · `f.front(...)` (sheet: how far up it has climbed) · `f.levelAt / smokeAt / frontAt(t)` · `f.flicker(t)` and `f.glowAt(t)` (to flicker rim lights elsewhere) · `f.light` (a PointLight: white on film, flame-orange live) · `f.scorch(mat, { holes, edge })` chars a Standard/Physical material behind the fire (holes = burning cloth) · `f.update(t)` every sub-frame.
-- Film: fire is light in the print with the flame stencil dye cut a little large and off register (stepping per film frame); live: HDR fire.
+- `const f = AlFire.create(cin, { mode, region, ceiling?, tongues?, embers?, puffs?, light = true, lightPower?, lightRange?, scale?, seed?, band?, intensity?, smokeColor? })`; `f.group` is the region's local frame (metres).
+- Regions: `{ kind: 'line', a, b, h }` and `{ kind: 'box', w, d, h }` burn as licking instanced tongues; `{ kind: 'sheet', w, h, d? }` burns as ONE continuous field on the cloth: flames rise from the burning band's ragged foot and lick past a climbing FRONT (`band` = how deep the band reaches, fraction of h).
+- `f.level(...)` 0..1.5 · `f.smoke(...)` · `f.front(...)` · `f.levelAt / smokeAt / frontAt(t)` · `f.flicker(t)`, `f.glowAt(t)` · `f.light` · `f.scorch(mat, { holes, holeDepth, edge, spread, blister, glow })` · `f.update(t)`.
+- Film: fire is light in the print with the flame stencil a hair larger and off register; live: HDR temperature colour.
 
 ## C · V2 (builder C)
 
