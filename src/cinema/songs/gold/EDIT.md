@@ -181,20 +181,27 @@ The bridge is ONE gd-book shared by both sections. `sections/d-bridge.ts` builds
 | "Those aren't blueprints." 144.46 | W1 BLUEPRINT | A BLUEPRINT beside the well | alch.ts, alch-wishes.ts | D_ALCH.wishes | `WISH_SIZE` |
 | "Those are wishes." 146.28 | W2 WISHES | low on the well: the slips drop in, one per `SLIP_IN_GAP`; the note writes itself | alch.ts, d-bridge.ts | D_ALCH.wishes.note | `WELL_SIZE`, `WELL_ELEV`, `SLIP_IN_GAP` |
 | after "wishes" | R0 TURN | the turn to `d-rocket`; the rocket, the sky, the figures rise | d-bridge.ts | | `TURN_ROCKET_AFTER/DUR` |
-| "My children are on that rocket!" 147.82 | R1 CHILDREN | two-shot (mother and rocket); the porthole opens on "children"; push to it (her two children); cut to the mother on "Tell" | rocket.ts, rocket-spread.ts | D_ROCKET.right.children | `R1_ELEV`, `TWO_AZ`, `TWO_SIZE`, `PORT_SIZE`, `PORT_LAND`, `PORT_MOVE` |
+| "My children are on that rocket!" 147.82 | R1 CHILDREN | two-shot (mother and rocket); the porthole opens on "children"; push to it (her two children); on "Tell" a cut to the mother from her left, low, with her questions and the rocket in frame | rocket.ts, rocket-spread.ts | D_ROCKET.right.children | `R1_ELEV`, `TWO_AZ`, `TWO_SIZE`, `PORT_SIZE`, `PORT_LAND`, `PORT_MOVE`, `TELL` |
 | "Relax! It won't!…" 152.00 | R2 RELAX | the engineer waves at the rocket's foot | rocket.ts | | `FIG_SIZE/ELEV/LIFT` |
-| "Rockets blow up all the time…" 155.18 | R3 NUMBERS | down the table row by row; on "Show me how you know!" back to her with the table | rocket.ts, rocket-art.ts | SHARED.rocket.rows, tableHead | `TABLE_ELEV`, `TABLE_SIZE`, `RK.table`, `STRIP_W` |
+| "Rockets blow up all the time…" 155.18 | R3 NUMBERS | down the table row by row (9:16: each row close, `ROW_P`); on "Show me how you know!" back to her with the table | rocket.ts, rocket-art.ts | SHARED.rocket.rows, tableHead | `TABLE_ELEV`, `TABLE_SIZE`, `ROW_P`, `RK.table`, `STRIP_W` |
 | "Can't know until we launch it!…" 159.04 | R4 STAMP | the shrug, PULL TO LAUNCH twitches on "launch"; the note on "experts"; the stamp presses on "twenty" | rocket.ts, rocket-spread.ts | SHARED.rocket.note, claim; D_ROCKET.left.claimBy | `stampContact()`, `RS.stamp`, `STAMP_SIZE` |
 | "Ten or twenty percent?!" 163.70 | R5 TEN | the two rows close: 1 burst in 100 over 10 to 20 | rocket.ts | | `STAMP_SIZE` |
 | "Only crazy people say it's more!" 165.22 | R6 CRAZY | the fool's cap drops on the expert's note on "crazy" | rocket-spread.ts | | `RS.cap` |
 | "That's how they talk about the AI." 167.78 | R7 TALK | the engineer folds down on "talk"; the AI maker behind him stands | rocket-spread.ts | D_ROCKET.right | `RS.engineer`, `RS.boss` |
-| "And the rocket is all of us." 170.70 | R8 ALL | the whole rocket, low; the hull door opens on "rocket"; everyone aboard; "Today the town is everyone." | rocket.ts, rocket-spread.ts | SHARED.town.everyone | `ALL_SIZE`, `ALL_ELEV`, `RK.hull` |
+| "And the rocket is all of us." 170.70 | R8 ALL | the whole rocket, low; the hull door opens on "rocket" on everyone aboard (gd-c figures on three lamp-lit decks: the sister, the brother, children, the washing-woman and her baby, an elder, townsfolk, the mother, an AI maker in his gown); push in through the door from "all"; the spoken slip right of the hull (16:9); "Today the town is everyone." | rocket.ts, rocket-spread.ts, rocket-art.ts | SHARED.town.everyone | `ALL_SIZE`, `ALL_ELEV`, `CROWD_SIZE(_P)`, `CROWD_SHIFT`, `CREW`, `CREW_DEPTH`, `DOOR_Z`, `RK.hull`, `CABIN` |
 
 ### Light and grade
 `d-bridge.ts`:
-- `MORNING_MAX` (0.6) caps gd-book's morning, because full morning floods the paper flat.
+- gd-book's `morning` (up to `MORNING_MAX`, from "Five" to "minds") is a shaft of daylight through a leaded window across the book.
 - `CANDLE_MORNING` sets the candle level in the morning.
 - `gradeBridge()` runs over `bookGrade` (`GRADE_CONTRAST`, `GRADE_EXPOSURE`, `GRADE_BLOOM`, `GRADE_HALATION`).
+
+### Lyric scrolls
+A singer's scroll sits beside the singer, never over the figure. `d-cam.ts › bandClear(cin, fig, { side, gap, tails, minW, maxW })`:
+- it projects the figure's head, hands, chest and feet, and sets the scroll on the side with room, its last row at mouth height;
+- with no room on either side it goes above the head, or low in the frame.
+
+The slogans wear `bandBlue`, low under the stage (`alch.ts › lyrics`).
 
 ### Recipes
 - **Retime a hit:** each section file's constants are in seconds after or before a named word. Word times come from `d-time.ts`, and the turns from `TURN_*` in `d-bridge.ts`.
