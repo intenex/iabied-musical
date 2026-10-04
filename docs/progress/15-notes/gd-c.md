@@ -10,6 +10,8 @@ Resume: read this, my EDIT.md block (`## C · V2 (builder C)`), and `git log -- 
 - v2 rounds 3–5: f4c543c, e28bb37, 636611a, a371ef0 (bandLook clamp, 9:16 framings, chamber wall, notes on the right page, low-eye row shot with a push on 'you included'). qa-fit: no v2 overflows in either aspect (the 27 listed are other sections' setup canvases). EDIT.md block has the shot table, recipes and commands.
 - Self-scores (16:9 and 9:16 alike): council 4 on every row; row 4 (Sync/Idea/Clarity 5); heads 4; scales 4 (Sync/Idea/Clarity 5); principles 4 (Type/Idea/Clarity 5).
 
+- Director round 2 (13ac87c, 2b82a4f, 4a9f3f8): the principles passage is four shots on the beat (`name` medium on the brother → `card` close and still, the pointing hand at its edge → `swivel` landing on "won't", held to read → `sister` close, then the burden note large); the heads gag bigger (push in, PULL in frame, the middle elder turns his blank back on "never"); pop-ups fold before each page turn and rise after the leaf lands. qa-fit OK in both aspects. Frames: scratch gd-c/r2final16, r2final9.
+
 ## Next (if more time)
 - The elders' heads gag could read bigger (wider tab travel in frame, one elder turning his back on cue).
 - Per-role character in the figures at council distance (elders' beards/faces), the camera energy in the principles shots.
