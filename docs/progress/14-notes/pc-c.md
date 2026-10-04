@@ -39,10 +39,17 @@
   public, assets, songs, content, server, scripts; `git show HEAD:<file>` for the old version; build distA/distB;
   serve each on 5194 in turn.
 
+- (done 0ce2494) v2 passes pc-room `roomEnv: true, ceilingGlow: 1` (ROOM_ENV, CEILING_GLOW): the hall's own
+  reflections on chrome and gloss, the ceiling round each fixture; the room now matches intro/v1/build. Told pc-d.
+- (done faa840a) LAMP_SHOT rack sooner (rackAt 0.18, rackDur 0.32): FEEDS ITSELF / COMPLICATIONS sharp by word+0.5
+  and held to the cut (S1 was only sharp in its last frame).
+- (done 3faa131) EDIT.md block: rack constants, room light, steam/white-hot tweakables, recipes.
+- Final round (this session): full-size v2 frames `scratchpad/pc-c/final2-l` (16:9) and `final2-p` (9:16); drop
+  steam frames `drop-l`, `drop-p` (181–189). qa-fit 115.7–146.3: 0 overflows in both aspects.
+
 ## Next
-- Director's relay: try pc-room's `roomEnv: true, ceilingGlow: 1` in v2's room shots (lamp shots, the core in the
-  hall); adopt if it reads better; tell pc-d if the core's chrome looks different.
-- Final full-size v2 round in both aspects, qa-fit both aspects (115.7–146.3), final report.
+- Nothing open. If the director wants more: the steam's top in 9:16 at 181 is a broad soft cloud (could tear more:
+  STEAM_ERODE in the shader, or a lower STEAM_TOP at low steam).
 
 ## Earlier (round 1)
 - (done 355ce8a, round 4) Director's round-1 notes: S1/S4 lamp shots now come at the panel from the left at 38°,
