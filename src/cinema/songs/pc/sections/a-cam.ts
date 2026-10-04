@@ -15,5 +15,7 @@ export async function mountDarkGauge(cin: Cinema, room: PcRoom) {
   const g = await PcGauge.create(cin);
   g.group.scale.setScalar(ROOM_SCALE);
   room.slots.gauge.add(g.group);
+  room.adopt(g.group);
+  if (g.light) g.light.intensity = 0;
   return g;
 }

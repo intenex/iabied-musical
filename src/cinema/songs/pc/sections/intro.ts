@@ -116,6 +116,7 @@ const section: CinemaSection = {
     gauge = await mountDarkGauge(ctx.cin, room);
     cal = new Calendar(ctx.cin.envMap);
     ctx.group.add(cal.group);
+    room.adopt(cal.group);
     shots = [
       { id: 'hall', t0: 0, t1: T.april - CUT_LEAD },
       { id: 'date', t0: T.april - CUT_LEAD, t1: T.chernobyl - CUT_LEAD },

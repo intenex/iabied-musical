@@ -102,6 +102,8 @@ import { SHARED, PC_ROOM } from '../songs/pc/copy.ts';
  *   cursesAI, cursesBoth, curseSign, curseLamp{0..3}, aiLamp{0..3}, specimen, timer, desk, estop, off, levers, clipboard.
  *   Each returns { pos, target, fov } fitted so the piece fills the frame in 16:9 and 9:16.
  *
+ * room.adopt(obj, { shadows?, env? }): bring your own hero into the room's light (cin.envMap with reflection
+ * scaled by the tubes, so it darkens with the room; shadows cast and received). Call once after building it.
  * Also: room.materials (the room's enamel, enamelDark, bakelite, chrome, brass, black, glass, red, face, needle…,
  * for your own props; they already carry cin.envMap), room.rodCount, room.deskPoint(x, s, lift), room.deskNormal(),
  * bezelGeometry(w, h, holeW, holeH, depth) (a moulded bezel with a window).
@@ -701,10 +703,37 @@ export class PcRoom {
     return r;
   }
 
+  /**
+   * Bring your own object into the room's light: its Standard/Physical materials get cin.envMap with their
+   * reflection scaled by the hall's tubes (as the room's own are), so it goes dark with the room; its opaque
+   * meshes cast and receive the overhead key's shadows (o.shadows, default true). Call once after building it.
+   */
+  adopt(obj: THREE.Object3D, o: { shadows?: boolean; env?: number } = {}) {
+    const seen = new Set<THREE.Material>(this.envMats.map((e) => e.m));
+    obj.traverse((n) => {
+      const me = n as THREE.Mesh;
+      if (!me.isMesh) return;
+      const mats = Array.isArray(me.material) ? me.material : [me.material];
+      if (o.shadows !== false) {
+        const glow = mats[0] instanceof THREE.MeshBasicMaterial || mats[0] instanceof THREE.ShaderMaterial || mats[0].transparent;
+        me.castShadow = !glow;
+        me.receiveShadow = !glow;
+      }
+      for (const m of mats) {
+        if (seen.has(m) || !(m instanceof THREE.MeshStandardMaterial)) continue;
+        seen.add(m);
+        m.envMap = this.envTex;
+        this.envMats.push({ m, base: o.env ?? (m.envMapIntensity === 1 ? 0.4 : m.envMapIntensity) });
+      }
+    });
+  }
+  private envTex: THREE.Texture | null = null;
+
   /** take control of the environment light (docs/07-cinema.md): every room material gets cin.envMap explicitly,
    *  and its reflection scales with the hall's light in update(), so a dark room is truly dark */
   private envMats: { m: THREE.MeshStandardMaterial; base: number }[] = [];
   private takeEnv(cin: Cinema) {
+    this.envTex = cin.envMap;
     const seen = new Set<THREE.Material>();
     // soft shadows from the overhead key (the renderer's shadow map is switched on for the film's sections)
     cin.renderer.shadowMap.enabled = true;

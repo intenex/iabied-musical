@@ -15,10 +15,15 @@ copy.ts block `A · INTRO + V1 (builder A)` (PC_ROOM, PC_INTRO, PC_V1), EDIT.md 
   (lights 0 + emergency 1 must be truly dark, the AI panel's blue the brightest thing).
 - pc-b: gauge slots in metres, origin = the gauge's back centre on the face plane; scale its cm hero by 0.01.
 
+- Room look: painted enamel (seams, screws, chips, finger marks, soft shadows), lino floor, ceiling tiles, annunciator
+  band, wall clock, chairs, plant mimic, door, poster, phone, binders, mug; real recessed CRT/chart windows; specimen
+  hole; overhead shadow-casting key (renderer shadows on); room.adopt(obj) for peers' heroes.
+- intro round 3 and v1 round 2 committed (intro.ts, v1.ts, a-time.ts, a-art.ts, a-crt.ts, a-cam.ts); EDIT.md block
+  written; qa-fit clean for my canvases (the remaining setup overflow is pc-d's digitStrip, told them).
+
 ## Next
-- Room look pass (style fidelity: a real 1980s control room): enamel wear, floor, ceiling, calendar `26 APRIL 1986`,
-  caption plate, grade.
-- intro shots, then v1 shots (docs/storyboard-14.md › INTRO, V1), word times in `a-time.ts`.
+- More review rounds at full size, both aspects (rubric 4+ on every row incl. Style, Lyrics, Clarity).
+- Ideas: v1 S1 instrumental stretch (36.4–41) could use more motion; CRT portrait framing (CRT a touch higher).
 
 ## Commands (Node 22 first: export PATH=$HOME/.nvm/versions/node/v22.23.0/bin:$PATH)
 - frames: `npx tsx render/frames.ts --video pc-3d --at 2.0,6.0,10.5,15.5,19.8,22.0,24.5,28.0,32.0,35.4 --out <scratch>/pc-a/rN --sheet` (+ `--w 1080 --h 1920`)

@@ -81,6 +81,7 @@ const section: CinemaSection = {
     gauge = await mountDarkGauge(ctx.cin, room);
     hand = await FtHand.create(ctx.cin, { scale: 1 });
     ctx.group.add(hand.group);
+    room.adopt(hand.group, { env: 0.25 });
     const start = ctx.clock.range('v1')[0];
     shots = [
       { id: 'speed', t0: start - 1, t1: V.split - CUT_LEAD - 0.1 },
