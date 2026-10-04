@@ -30,7 +30,9 @@ export interface Region {
 
 const INK = '#ffffff';
 /** the steam puffs (kettle units × scale): life (s), start and growth radius, drift right and rise over the life */
-export const STEAM = { life: 2.4, r0: 0.08, r1: 0.34, drift: 0.12, rise: 1.7 };
+/** the gas flame's tongues: per side, from x0 to x1 (kettle units, out from the base's centre), height and flicker */
+export const FLAME = { n: 5, x0: 0.8, x1: 1.16, h: 0.17, hv: 0.08 };
+export const STEAM = { life: 2.4, r0: 0.1, r1: 0.42, drift: 0.12, rise: 1.7, line: 0.0034 };
 
 const PAGE_FRAG = /* glsl */ `
   uniform sampler2D tPrint, tAnim, tEnd;
@@ -382,29 +384,34 @@ export class Page {
       c.drawImage(T.quote, tx, ty + T.hCap * u);
     }
     c.globalAlpha = 1;
-    // ---- the gas flame: a ring of engraved tongues under the kettle
+    // ---- the gas flame: engraved tongues licking out from under the kettle's base on both sides (the ones in front
+    // are hidden by the kettle itself), leaning outward, flickering
     if (o.flame > 0) {
       const k = this.kettleAt;
       const [cx, cy] = this.A(k.x, k.y);
-      const n = 11;
-      c.lineWidth = Math.max(1.2, u * 0.0014);
-      for (let i = 0; i < n; i++) {
-        const fx = cx + (i / (n - 1) - 0.5) * 1.6 * s * u;
-        const hgt = (0.08 + 0.05 * hash(i * 3.7 + Math.floor(t * 18) * 0.13)) * s * u * o.flame;
-        const wob = Math.sin(t * 23 + i) * 0.01 * s * u;
-        // each tongue: two curved strokes and a few hatch lines inside
-        c.beginPath();
-        c.moveTo(fx - 0.035 * s * u, cy + 0.02 * s * u);
-        c.quadraticCurveTo(fx - 0.03 * s * u + wob, cy - hgt * 0.6, fx + wob, cy - hgt);
-        c.quadraticCurveTo(fx + 0.03 * s * u + wob, cy - hgt * 0.6, fx + 0.035 * s * u, cy + 0.02 * s * u);
-        c.stroke();
-        for (let h = 1; h < 3; h++) {
+      c.lineWidth = Math.max(1.6, u * 0.0019);
+      for (const side of [-1, 1])
+        for (let i = 0; i < FLAME.n; i++) {
+          const f = i / (FLAME.n - 1);
+          const fx = cx + side * (FLAME.x0 + (FLAME.x1 - FLAME.x0) * f) * s * u;
+          const hgt = (FLAME.h + FLAME.hv * hash(i * 3.7 + side + Math.floor(t * 18) * 0.13)) * s * u * o.flame * (1 - 0.35 * f);
+          const lean = side * (0.03 + 0.06 * f) * s * u;
+          const wob = Math.sin(t * 23 + i * 1.3 + side) * 0.012 * s * u;
+          const bw = 0.04 * s * u;
+          const tipX = fx + lean + wob, tipY = cy - hgt;
+          // the tongue: an outline and two inner strokes (the hotter core), like a cut in the plate
           c.beginPath();
-          c.moveTo(fx - 0.012 * s * u * h, cy);
-          c.quadraticCurveTo(fx + wob * 0.5, cy - hgt * (0.3 + 0.15 * h), fx + 0.012 * s * u * h, cy);
+          c.moveTo(fx - bw, cy + 0.015 * s * u);
+          c.quadraticCurveTo(fx - bw * 0.8 + lean * 0.4, cy - hgt * 0.55, tipX, tipY);
+          c.quadraticCurveTo(fx + bw * 0.8 + lean * 0.4, cy - hgt * 0.55, fx + bw, cy + 0.015 * s * u);
           c.stroke();
+          for (let h = 1; h < 3; h++) {
+            c.beginPath();
+            c.moveTo(fx - bw * (1 - h * 0.3), cy);
+            c.quadraticCurveTo(fx + lean * 0.5 + wob * 0.5, cy - hgt * (0.35 + 0.18 * h), fx + bw * (1 - h * 0.3), cy);
+            c.stroke();
+          }
         }
-      }
     }
     // ---- steam puffs: billows of engraved curls rising from the spout
     const [sx, sy] = this.A(o.spout.x, o.spout.y);
@@ -417,7 +424,7 @@ export class Page {
       const px = sx + (0.1 + STEAM.drift * k + 0.1 * Math.sin(seed)) * s * u;
       const py = sy - (0.12 + STEAM.rise * k) * s * u;
       c.globalAlpha = Math.min(1, a * 6) * Math.pow(1 - k, 0.7) * (1 - o.hush);
-      billow(c, px, py, r, seed, Math.max(1.6, u * 0.0026));
+      billow(c, px, py, r, seed, Math.max(2.4, u * STEAM.line));
     }
     c.globalAlpha = 1;
     // ---- the whistle: a hard plume straight out of the cap and sound lines radiating from it

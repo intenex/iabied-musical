@@ -54,7 +54,13 @@ const ENGRAVE_VERT = /* glsl */ `
     gl_Position = projectionMatrix * viewMatrix * w;
   }`;
 
+/** where the engraving's crossing lines start (tone 0..1 of darkness): the first diagonal family, then the second */
+const XHATCH = 0.83;
+const XHATCH2 = 0.92;
+
 const ENGRAVE_FRAG = /* glsl */ `
+  #define XHATCH ${XHATCH.toFixed(3)}
+  #define XHATCH2 ${XHATCH2.toFixed(3)}
   uniform mat4 uPageInv;
   uniform vec2 uFreq;      // line families: along uv.y (primary) and uv.x (crossing)
   uniform vec3 uKey;
@@ -79,9 +85,12 @@ const ENGRAVE_FRAG = /* glsl */ `
     float tone = 0.22 + 0.9 * dif - 0.2 * rim;
     float D = clamp(1.0 - tone + uDarken - spec * (0.7 + 0.7 * uSpec), 0.0, 1.0);
     vec2 p = (uPageInv * vec4(vW, 1.0)).xy;
-    float c1 = lineCov(vUv.y * uFreq.x, clamp(0.06 + D * 0.85, 0.0, 0.9));
-    float c2 = lineCov(vUv.x * uFreq.y + 0.25, clamp((D - 0.66) * 1.7, 0.0, 0.8));
-    float c3 = lineCov((vUv.y * uFreq.x + vUv.x * uFreq.y) * 0.7071, clamp((D - 0.82) * 2.2, 0.0, 0.7));
+    // the primary contour lines swell with the tone (the burin cuts deeper in shadow); a second family crosses them
+    // on the diagonal only in the deep shadows, thinner (a grid of meridians read as a wire mesh in the mid-tones);
+    // the opposite diagonal joins it only in the darkest core
+    float c1 = lineCov(vUv.y * uFreq.x, clamp(0.05 + D * 0.95, 0.0, 0.92));
+    float c2 = lineCov((vUv.y * uFreq.x * 0.55 + vUv.x * uFreq.y) * 0.85 + 0.25, clamp((D - XHATCH) * 1.6, 0.0, 0.5));
+    float c3 = lineCov((vUv.y * uFreq.x * 0.55 - vUv.x * uFreq.y) * 0.85, clamp((D - XHATCH2) * 2.0, 0.0, 0.45));
     float ink = max(c1, max(c2, c3));
     vec3 col = mix(paperAt(p), inkAt(p), ink);
     gl_FragColor = vec4(col, 1.0);

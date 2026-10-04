@@ -281,7 +281,8 @@ export function handCanvas(text: string, o: HandOpts) {
     align: o.align ?? 'left',
     valign: 'middle',
     maxLines: o.maxLines ?? 1,
-    padding: Math.min(o.w, o.h) * 0.06,
+    // room for the hand's wobble (rotation, size and baseline jitter, the wax's second pass) inside the canvas
+    padding: Math.min(o.w, o.h) * 0.06 + o.h * 0.06,
   });
   const seed = o.seed ?? 1;
   const shake = o.shake ?? 1;
@@ -292,21 +293,26 @@ export function handCanvas(text: string, o: HandOpts) {
   let gi = 0;
   for (const L of fr.lines) {
     c.font = fr.font;
+    // glyph by glyph (no kerning) the line runs wider than the fitted one: squeeze it back to the fitted width
+    const adv = [...L.text].map((ch) => c.measureText(ch).width + fr.tracking);
+    const sum = adv.reduce((a, b) => a + b, 0);
+    const k = Math.min(1, (L.w + fr.tracking) / Math.max(1, sum));
     let x = L.x;
+    let li = 0;
     for (const ch of L.text) {
-      const wch = c.measureText(ch).width + fr.tracking;
+      const wch = adv[li++] * k;
       const r = (h2(seed + gi * 1.3, 2.1) - 0.5) * 0.09 * shake;
       const dy = (h2(seed + gi * 0.7, 5.3) - 0.5) * fr.size * 0.07 * shake + Math.sin(gi * 0.45 + seed) * fr.size * 0.03 * shake;
       const sc = 1 + (h2(seed + gi, 8.8) - 0.5) * 0.08 * shake;
       c.save();
       c.translate(x + wch / 2, L.y + dy);
       c.rotate(r);
-      c.scale(sc, sc);
-      c.fillText(ch, -wch / 2 + fr.tracking / 2, 0);
+      c.scale(sc * k, sc * k);
+      c.fillText(ch, (-wch / 2 + (fr.tracking * k) / 2) / k, 0);
       if (kind === 'wax') {
         // the waxy double pass
         c.globalAlpha = 0.5;
-        c.fillText(ch, -wch / 2 + fr.tracking / 2 + fr.size * 0.02, fr.size * 0.015);
+        c.fillText(ch, (-wch / 2 + (fr.tracking * k) / 2) / k + fr.size * 0.02, fr.size * 0.015);
         c.globalAlpha = 1;
       }
       c.restore();
