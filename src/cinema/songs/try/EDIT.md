@@ -107,6 +107,7 @@ Shot cuts are chosen from frame time in `shotAt()` (ch1-shots.ts), each keyed to
 - More or fewer copies: `PILE_BASE`, `COPIES_PER_BEAT` in ch1.ts / ch2.ts.
 - A camera: the named `S*_CAM` constant in `ch1-shots.ts` (16:9 `l`, 9:16 `p`).
 - The zine's photocopy look: `xerox()` in `heroes/ft-chorus.ts` (`lo`/`hi` threshold = how fat and dark the toner goes; speckle and streak rates beside them).
+- The page under the glass: `page` in ch1.ts (`aPageArt(ctx, 'pre')`, A's PRE page) / ch2.ts (`v2PageArt(ctx)`, C's v2 page), scanned at `PAGE_PX` (ch1.ts); the sheets take the page's 30:38 shape. The red marker's places on that page: `MARKS` in ch1.ts / ch2.ts (sheet fractions: `ring` [cx, cy, rx, ry], `under` [x0, x1, y], `scrawl` [x, y]; `zineArt` › `marks`).
 
 **Re-render** (dev server at 127.0.0.1:5178):
 ```bash
