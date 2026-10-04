@@ -123,6 +123,13 @@ export const PC_GAUGE = {
 
 // ============================================================== C · V2 (builder C)
 
+/** THE CORE CUTAWAY (heroes/pc-core.ts): the words on the model itself (on screen whenever the model is) */
+export const PC_CORE = {
+  /** the engraved brass plate on the plinth's front */
+  plinth: 'REACTOR CORE · CUTAWAY MODEL',
+  plinthSub: 'GRAPHITE · FUEL CHANNELS · COOLING WATER · BRAKE RODS',
+};
+
 // ============================================================== D · BUILD + DROP (builder D)
 
 // ============================================================== E · V3 + OUTRO (builder E)
