@@ -34,7 +34,8 @@ import { filmScreenMaterial, FILM_GLSL_NOISE, type Tint } from './al-film.ts';
  *   stars      0..1 the ceiling's star bulbs and cloud                                  [1]
  *   beam       0..1 the projector beam (and the booth port's glow)                      [0]
  *   haze       density multiplier for every beam                                        [1]
- *   screen     { on 0..1 (the lamp), tint, tintAmt, wear, intensity }                   [{ on: 0 }]
+ *   screen     { on 0..1 (the lamp), tint, tintAmt, wear, intensity, visible (false hides the mesh and its
+ *              spill: house.screenMesh is the mesh itself) }                                 [{ on: 0 }]
  *   tabs       0..1 how far the tab curtains are open                                   [0]
  *   fireCurtain 0..1 how far the fire curtain has dropped (1 = down on the stage)        [0]
  *   follow     { level 0..1, target: Vector3, radius (m at the target) }                 [off]
@@ -74,7 +75,7 @@ export interface HouseState {
   stars?: number;
   beam?: number;
   haze?: number;
-  screen?: { on?: number; tint?: Tint; tintAmt?: number; wear?: number; intensity?: number };
+  screen?: { on?: number; tint?: Tint; tintAmt?: number; wear?: number; intensity?: number; visible?: boolean };
   tabs?: number;
   fireCurtain?: number;
   follow?: { level: number; target: THREE.Vector3; radius?: number };
@@ -150,7 +151,9 @@ const BEAM_FRAG = /* glsl */ `
       float dens = 0.25 + 1.5 * smoothstep(0.35, 0.85, n);
       // the light spreads: the same flux over a bigger section further from the lamp
       float att = 1.0 / (1.0 + h * h * 0.004);
-      acc += fall * core * dens * att * dt;
+      // haze right at the lens doesn't scatter into the picture (a camera standing in the beam isn't fogged)
+      float near = smoothstep(0.6, 5.0, s);
+      acc += fall * core * dens * att * near * dt;
     }
     // forward scattering: brighter looking up the beam toward the lamp
     float cth = dot(-rd, uAz);
@@ -359,6 +362,8 @@ export class House {
   readonly size = { pros: { w: H.pros.w, h: H.pros.h, y0: H.stageY, z: H.pros.z }, screen: { ...H.screen } };
   readonly mounts: { tabs: THREE.Mesh[]; valance: THREE.Object3D; proscenium: THREE.Object3D; boothWall: THREE.Object3D };
   fireCurtainMat!: THREE.MeshStandardMaterial;
+  /** the screen's own mesh (hide it or swap it: al-e's burned screen hangs in its place) */
+  screenMesh!: THREE.Mesh;
 
   private screen!: ReturnType<typeof filmScreenMaterial>;
   private screenLight!: THREE.RectAreaLight;
@@ -505,7 +510,9 @@ export class House {
     this.screen.update(0, { aspect: H.screen.w / H.screen.h });
     const scr = new THREE.Mesh(new THREE.PlaneGeometry(H.screen.w, H.screen.h), this.screen.material);
     scr.position.set(0, H.screen.cy, H.screen.z);
+    scr.name = 'al-house-screen';
     G.add(scr);
+    this.screenMesh = scr;
     const maskMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#050404'), roughness: 1, envMap: cin.envMap, envMapIntensity: 0 });
     const mask = new THREE.Mesh(new THREE.PlaneGeometry(H.pros.w + 4, H.pros.h + 4), maskMat);
     mask.position.set(0, H.stageY + H.pros.h / 2, H.screen.z - 0.05);
@@ -952,7 +959,8 @@ export class House {
     const flick = 1 + (hash(Math.floor(t * 24) * 1.7) - 0.5) * 0.12;
     const tg = this.screen.uniforms.uTint.value as THREE.Vector3;
     this.screenLight.color.setRGB(tg.x, tg.y, tg.z);
-    this.screenLight.intensity = on * 1.6 * flick * (sc.intensity ?? 2.0) / 2.0;
+    this.screenLight.intensity = (sc.visible === false ? 0 : 1) * on * 1.6 * flick * (sc.intensity ?? 2.0) / 2.0;
+    this.screenMesh.visible = sc.visible !== false;
     // beam
     const beam = s.beam ?? 0;
     const haze = s.haze ?? 1;
