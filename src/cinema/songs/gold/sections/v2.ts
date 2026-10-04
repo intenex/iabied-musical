@@ -218,10 +218,15 @@ const section: CinemaSection = {
       case 'row': {
         // the left page: the row folds flat one by one, revealing the reader's note behind; "you included" in red
         const k = u(shot.t0, shot.t1);
-        pos = over(L1, -0.6, -16, P ? 19 : 15.5, P ? 12 : 9.5).lerp(over(L1, 0.6, -16, P ? 17.5 : 14, P ? 10 : 7.5), k);
-        tgt = over(L1, -0.2, -5.4, 1.6).lerp(over(L1, 0.8, -5.8, 1.4), k);
-        focus = over(L1, 0.5, -6.0, 1.5);
-        fov = P ? 58 : 40;
+        // …then, on "you included", a push toward the brother as he folds and the red ink writes beside him
+        const kYou = u(T.you - 0.3, shot.t1);
+        // a low eye (≈25°): figures folded flat read as flat, the note in the near foreground reads too
+        pos = over(L1, -0.6, -16, P ? 12 : 9.0, P ? 13 : 7.5).lerp(over(L1, 0.6, -16, P ? 11 : 8.2, P ? 11 : 5.8), k);
+        pos.lerp(over(L1, 4.0, -16, P ? 9.5 : 7.0, P ? 7 : 3.0), kYou * 0.6);
+        // the eye tilts down as they fall: their heads under the scroll at first, the note in view at the end
+        tgt = over(L1, -0.2, -5.2, P ? 3.4 : 3.4).lerp(over(L1, 0.8, -6.6, 1.0), k).lerp(over(L1, 4.8, -6.6, 1.2), kYou * 0.6);
+        focus = over(L1, 0.5, -7.0, 1.0);
+        fov = P ? 58 : 42;
         break;
       }
       case 'heads': {
@@ -275,7 +280,7 @@ const section: CinemaSection = {
         break;
       }
     }
-    const ap = shot.id === 'name' || shot.id === 'turned' ? APERTURE * 0.5 : APERTURE;
+    const ap = shot.id === 'name' || shot.id === 'turned' || shot.id === 'row' ? APERTURE * 0.5 : APERTURE;
     ctx.cin.shot(pos, tgt, { fov, aperture: ap, focus: focus ? pos.distanceTo(focus) : pos.distanceTo(tgt) });
     ctx.cin.scene.background = new THREE.Color(0x070504);
     bookGrade(ctx.cin.grade);
@@ -290,7 +295,7 @@ const section: CinemaSection = {
       case 'council':
         return { ...BOOK, ...bandAbove(ctx.cin, sister1) };
       case 'row':
-        return { ...BOOK, place: P ? 0.15 : 0.19, x: 0.5, width: P ? 0.86 : 0.62 };
+        return { ...BOOK, place: P ? 0.17 : 0.23, x: 0.5, width: P ? 0.86 : 0.62 };
       case 'heads':
         return { ...BOOK, ...bandAbove(ctx.cin, brother1) };
       case 'scales':
