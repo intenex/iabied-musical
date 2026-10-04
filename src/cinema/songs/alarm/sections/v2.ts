@@ -7,6 +7,7 @@ import { AL } from '../palette.ts';
 import { FilmStock, Intertitle, loadFilmFonts, filmT, drawDecoFrame, silver } from '../../../heroes/al-film.ts';
 import { fillFitted } from '../../../kit/fit.ts';
 import { AlPerson, preloadPeople } from '../../../heroes/al-people.ts';
+import { QuartetInset } from '../../../heroes/al-people-inset.ts';
 import { AlGauge } from '../../../heroes/al-gauge.ts';
 import { PrintedCard } from '../../../heroes/al-press.ts';
 import { move, minJerk } from '../../../kit/motion.ts';
@@ -113,6 +114,10 @@ let splitCaps: { deck: THREE.Mesh; dinghy: THREE.Mesh };
 let dye: THREE.Mesh;
 let divider: THREE.Mesh;
 let dinghy: THREE.Group;
+/** look-dev: ?alinset=1 shows THE PEOPLE's quartet iris inset over every v2 shot (for al-a and al-d to preview) */
+let inset: QuartetInset | null = null;
+/** look-dev: ?alpeople=<role>[,<variant>] puts that figure in a close-up on the deck for every frame */
+let lookdev: AlPerson | null = null;
 let people: { millionaire: AlPerson; friend: AlPerson; lady: AlPerson; sailorA: AlPerson; sailorB: AlPerson; loungeA: AlPerson; loungeB: AlPerson };
 
 const shotAt = (t: number) => shots.find((s) => t >= s.t0 && t < s.t1) ?? shots[t < shots[0].t0 ? 0 : shots.length - 1];
@@ -290,6 +295,17 @@ const section: CinemaSection = {
     divider = new THREE.Mesh(new THREE.PlaneGeometry(0.012, 3), new THREE.MeshBasicMaterial({ color: 0x000000 }));
     divider.renderOrder = 30;
     splitStage.add(divider);
+    const ld = typeof location !== 'undefined' ? /[?&]alpeople=([a-z]+)(?:,(\d))?/.exec(location.search) : null;
+    if (ld) {
+      lookdev = new AlPerson(ld[1] as 'crooner', { env, variant: Number(ld[2] ?? 0), detail: /[?&]hero=1/.test(location.search) ? 'hero' : undefined });
+      deck.group.add(lookdev.group);
+      await lookdev.ready;
+    }
+    if (typeof location !== 'undefined' && /[?&]alinset=1/.test(location.search)) {
+      inset = new QuartetInset(cin, ctx.group, { corner: 'tr' });
+      await inset.ready;
+      inset.asides(ctx.clock.linesIn('v1').filter((l) => l.voice === 'backing').map((l) => ({ words: l.words.map((w) => ({ ...w, t0: w.t0 + 40, t1: w.t1 + 40 })) })));
+    }
   },
 
   prepare(ctx) {
@@ -484,6 +500,19 @@ const section: CinemaSection = {
         break;
       }
     }
+    if (lookdev) {
+      shipStage.visible = splitStage.visible = passStage.visible = false;
+      reelCard.mesh.visible = saferCard.mesh.visible = sankPanel.visible = dye.visible = false;
+      deckStage.visible = true;
+      for (const p of Object.values(people)) p.group.visible = false;
+      const view = Math.floor(sub.frameT * 2) % 3;
+      lookdev.update(t, { pos: { x: 0, y: 0, z: -2 }, yaw: 0, arms: view === 2 ? 'present' : 'rest', smile: 0.4 });
+      const h = lookdev.height;
+      if (view === 0) cin.shot(W(new THREE.Vector3(0.12, h * 0.93, -2 + 0.62)), W(new THREE.Vector3(0, h * 0.91, -2)), { fov: 30, focus: 0.62, aperture: 0 });
+      else if (view === 1) cin.shot(W(new THREE.Vector3(0.45, h * 0.92, -2 + 0.5)), W(new THREE.Vector3(0, h * 0.9, -2)), { fov: 30, focus: 0.67, aperture: 0 });
+      else cin.shot(W(new THREE.Vector3(0.6, h * 0.62, -2 + 3.2)), W(new THREE.Vector3(0, h * 0.52, -2)), { fov: 36, focus: 3.2, aperture: 0 });
+    }
+    if (inset) inset.update(cin, sub, { open: seg(t, 72.0, 72.6) - seg(t, 85.5, 86.2), look: 'front' });
     stock.look(cin, sub, { tint, cut: shot.t0, exposure: shot.id === 'ship' ? 1.15 : 1, halation: shot.id === 'ship' ? 1.0 : 0.6 });
   },
 

@@ -689,7 +689,7 @@ export interface FigureParts {
   spec: Spec;
 }
 /** lid rotations (rad about the eye's X): open, closed */
-export const LID = { open: -0.55, closed: 1.32 };
+export const LID = { open: -0.32, closed: 1.32 };
 
 function bone(name: string, at: V3, parent: THREE.Object3D) {
   const b = new THREE.Bone();
@@ -731,7 +731,8 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   const bodyRegions: RegionLook[] = look.body.map((n, i) => (blz && (i === 1 || i === 2) ? { ...WARDROBE[n], ...blz } : WARDROBE[n]));
   const bodyMat = peopleMaterial({ regions: bodyRegions, mode, env, pleats: look.pleats ?? 0 });
   const headMat = peopleMaterial({ regions: [WARDROBE[look.skin], WARDROBE[look.lips], WARDROBE.inner, WARDROBE.teeth, WARDROBE.lash, WARDROBE.sclera, WARDROBE[look.iris], WARDROBE[look.skin]], mode, env });
-  const hairMat = peopleMaterial({ regions: [WARDROBE[look.hair]], mode, env, part: spec.face.part });
+  const hairL = WARDROBE[look.hair];
+  const hairMat = peopleMaterial({ regions: [hairL, { ...hairL, medium: 'fur', film: hairL.film * 0.62, live: hairL.live, rough: 0.7, coat: 0.1, cav: 0.7 }], mode, env, part: spec.face.part });
   const lidMat = peopleMaterial({ regions: [WARDROBE[look.skin], WARDROBE.lash], mode, env });
 
   // ---- the skinned body and arms
@@ -777,7 +778,7 @@ export async function buildFigure(role: Role, variant: number, mode: Mode, env?:
   if (geo.lid) {
     for (const s of [1, -1]) {
       const holder = new THREE.Object3D();
-      holder.position.set(s * FACE.eye[0], FACE.eye[1], FACE.eye[2] - 0.001);
+      holder.position.set(s * FACE.eye[0], FACE.eye[1], FACE.eye[2] + 0.0008);
       const l = rigid(geo.lid, lidMat);
       l.scale.x = s;
       holder.add(l);

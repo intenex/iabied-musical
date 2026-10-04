@@ -476,9 +476,9 @@ function armsSculpt(T: Tagged, b: BodySpec) {
     const ye = y0 - J.upper;
     const yw = ye - J.fore;
     // the shoulder pad over the top of the arm
-    if (JK === R.jacket) T.add(placed(ellipsoid([0, 0, 0], [0.064 * W, 0.046, 0.074 * W]), [x, y0 - 0.01, z], new THREE.Euler(0, 0, s * 0.12)), up, 0.03, JK);
+    if (JK === R.jacket) T.add(placed(ellipsoid([0, 0, 0], [0.056 * W, 0.037, 0.066 * W]), [x, y0 - 0.02, z], new THREE.Euler(0, 0, s * 0.16)), up, 0.03, JK);
     else T.add(sphere([x, y0 - 0.02, z], 0.058), up, 0.03, JK);
-    T.add(cone([x, y0 - 0.02, z], [x, ye, z - 0.002], 0.058 * W, 0.05 * W), up, 0.014, JK);
+    T.add(cone([x, y0 - 0.02, z], [x, ye, z - 0.002], 0.054 * W, 0.048 * W), up, 0.014, JK);
     T.add(sphere([x, ye, z - 0.004], 0.05 * W), fo, 0.014, JK);
     if (b.rolled) {
       // rolled shirt sleeves: a fat rolled cuff below the elbow, then the bare forearm
@@ -544,10 +544,10 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, jawPrims: (jaw: THREE.Matri
   const hw = F.mouthW * m.w * (1 - 0.25 * m.pucker) * (1 + 0.08 * F.smile);
   const my = FACE.my;
   const front = mouthFront(F);
-  const mz = front(0, my) + 0.0016;
+  const mz = front(0, my) + 0.0008;
   const curve = 0.046;
-  const ru = F.female ? 0.0032 : 0.0024;
-  const rl = F.female ? 0.0042 : 0.0032;
+  const ru = F.female ? 0.0029 : 0.002;
+  const rl = F.female ? 0.0038 : 0.0027;
   const N = 13;
   const up: V3[] = [];
   const lo: V3[] = [];
@@ -557,7 +557,7 @@ function addMouth(T: Tagged, F: FaceSpec, m: MouthP, jawPrims: (jaw: THREE.Matri
   for (let i = 0; i < N; i++) {
     const u = -1 + (2 * i) / (N - 1);
     const x = u * hw;
-    const zs = front(x, my) + 0.0016 + m.pucker * 0.005 * (1 - u * u);
+    const zs = front(x, my) + 0.0008 + m.pucker * 0.005 * (1 - u * u);
     const taper = Math.pow(Math.max(0, 1 - u * u), 0.55);
     const bow = 0.0009 * Math.exp(-(((Math.abs(u) - 0.3) / 0.16) ** 2)) - 0.0004 * Math.exp(-((u / 0.1) ** 2));
     // a smile lifts the corners (and stretches the upper lip thin)
@@ -651,7 +651,7 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
   for (const s of [1, -1]) {
     const c: V3 = [s * E[0], E[1], E[2]];
     if (F.eyesClosed) T.sub(placed(ellipsoid([0, 0, 0], [0.0175, 0.0098, 0.011]), [c[0], c[1] + 0.0035, c[2] + 0.0135], new THREE.Euler(0, s * 0.14, s * 0.04)), 0.009);
-    else T.sub(placed(ellipsoid([0, 0, 0], [0.0192, 0.0122, 0.0176]), [c[0], c[1] + 0.002, c[2] + 0.0125], new THREE.Euler(0, s * 0.14, s * 0.04)), 0.0045);
+    else T.sub(placed(ellipsoid([0, 0, 0], [0.0168, 0.0098, 0.0118]), [c[0], c[1] + 0.0014, c[2] + 0.0118], new THREE.Euler(0, s * 0.14, s * 0.04)), 0.006);
     if (F.eyesClosed) {
       // CLOSED IN BLISS: the lid lies over the eyeball, its lash line a soft downward crescent, a crease above
       T.add(placed(ellipsoid([0, 0, 0], [0.0158, 0.0102, 0.0132]), [c[0], c[1] + 0.0018, c[2] + 0.0046], new THREE.Euler(0, s * 0.14, 0)), h, 0.006, S);
@@ -690,9 +690,9 @@ function headSculpt(T: Tagged, F: FaceSpec, mouth: MouthP | null) {
       T.sub(chain(fold, fold.map((_, i) => 0.0009 + 0.0007 * Math.sin((Math.PI * i) / 8)), 0.0015), 0.003);
     } else {
       // the eyeball (its iris painted), the lower lid's rim
-      const eye = sphere([c[0], c[1], c[2] - 0.001], FACE.eyeR);
+      const eye = sphere([c[0], c[1], c[2] + 0.0008], FACE.eyeR);
       T.add(eye, h, 0.0008, H.sclera);
-      const ic: V3 = [c[0] + s * 0.0012, c[1] + 0.0006, c[2] - 0.001 + FACE.eyeR];
+      const ic: V3 = [c[0] + s * 0.0012, c[1] + 0.0004, c[2] + 0.0008 + FACE.eyeR];
       irisSD.push((x, y, z) => Math.hypot(x - ic[0], y - ic[1], z - ic[2]) - 0.0058);
       T.add(placed(ellipsoid([0, 0, 0], [0.014, 0.0026, 0.0042]), [c[0] + s * 0.001, c[1] - 0.0124, c[2] + 0.0128], new THREE.Euler(0, s * 0.15, 0)), h, 0.004, S);
     }
@@ -779,7 +779,7 @@ function hairSculpt(T: Tagged, F: FaceSpec) {
   // ---- the moustache over the upper lip
   if (F.moustache !== 'none') {
     const y = FACE.my + 0.0105;
-    const z = FACE.mz + 0.003;
+    const z = mouthFront(F)(0, y) + 0.0035;
     for (const s of [1, -1]) {
       let pts: V3[];
       let rr: number[];
@@ -793,7 +793,7 @@ function hairSculpt(T: Tagged, F: FaceSpec) {
         pts = [[0, y + 0.001, z], [s * 0.011, y, z - 0.001], [s * 0.019, y - 0.001, z - 0.004]];
         rr = [0.0034, 0.0034, 0.0026];
       }
-      T.add(chain(pts, rr, 0.003), h, 0.002, 0);
+      T.add(chain(pts, rr, 0.003), h, 0.002, 1); // region 1: the moustache (its own darker, fuzzier finish)
     }
   }
 }
@@ -934,7 +934,7 @@ export function buildPiece(role: Role, variant: number, piece: string, detail: D
     const fh = head.eval;
     const T = tagged(HEAD_MIN, HEAD_MAX, 0.015, 0.012);
     hairSculpt(T, F);
-    const g = meshSparse(T.eval, T.S.min, T.S.max, CELL.hair, { keepTri: (x, y, z) => fh(x, y, z) > -0.001 });
+    const g = meshSparse(T.eval, T.S.min, T.S.max, CELL.hair, { keepTri: (x, y, z) => fh(x, y, z) > -0.006 });
     const fa = T.eval;
     bakeAO(g, (x, y, z) => Math.min(fa(x, y, z), fh(x, y, z)), 0.0016, 0.28, 0.3);
     bakeRegions(g, T, 0.004);
